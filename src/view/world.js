@@ -489,8 +489,8 @@ const FLOOR_TONE = new Map(); let TONE_CV = null;
      copy on the chip; a piece let go paints it again. A dungeon keeps it (its pieces are laid again as it is explored) */
 export const GROUND_412 = {near: true, soft: true, k: 8, free: true};
 /* (Alastair, 23 Dec: a raid's ground stood plain, no cobbles nor grass, for some seconds at its start. Behind the raid's own
-   dark cover its ground was still painted at the few milliseconds a frame kept for a fight, fewer yet once frames ran late,
-   so the cover lifted on ground half painted)
+   dark cover the plain stand-ins laid in the first frame were taken for the ground itself in the second, so the cover lifted
+   on them; the ground then came at the few milliseconds a frame kept for a fight, fewer yet once frames ran late)
    - behind a cover (run.warming) the ground has all the cover's time;
    - open: a place shown with no cover (a hunt, a dungeon's floor, a scene) has this many ms a frame from its first frame
      till its ground is whole once, then GROUND.budget as ever;
@@ -1274,8 +1274,9 @@ export class WorldView {
       const snk = GROUND.on ? groundSnowKey(d)*8 + SEASONS.indexOf(SEASON.now) + 1 : 0;      // (the season too: the low things baked with the ground are drawn in it)
       const underSnow = GROUND.on && groundSnowKey(d) > 0 ? dc => SNOWED.test(dc.type) && (!d.sky || d.sky[dc.r*d.W + dc.c]) : null;      // (what lies on the ground is under the snow: leaves, moss, mud, a garden's rows)
       /* the ground still to paint on screen, nearest the middle first (GROUND_412.near): painted here up to the frame's deadline,
-         and the loop below lays what is ready (the first frame a place is seen, or while the last one waited on its ground) */
-      if (GROUND.on && GROUND_412.near && (first || waited) && performance.now() < Math.min(deadline, bakeBy)){ const todo = [], mx = W/2 - ox, my = H/2 - oy;
+         and the loop below lays what is ready (the first frame a place is seen, or while the last one waited on its ground); behind
+         a cover half its time, so pieces are laid as they come and none is let go before it is laid when many are on the screen */
+      if (GROUND.on && GROUND_412.near && (first || waited) && performance.now() < Math.min(deadline, bakeBy)){ const todo = [], nearBy = run.warming ? performance.now() + run.warming/2 : deadline, mx = W/2 - ox, my = H/2 - oy;
         for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
           const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
           if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
@@ -1284,7 +1285,7 @@ export class WorldView {
           if (ck && ck.cv.width && ck.seen === seen && ck.sig === sig && ck.sk === snk) continue; if (groundReady(d, c0, r0, sig)) continue;
           todo.push([Math.hypot((u0 + u1)/2 - mx, (v0 + v1)/2 - my), c0, r0, u0, v0, u1 - u0, v1 - v0, sig]); }
         todo.sort((a, b) => a[0] - b[0]);
-        for (const [, c0, r0, u0, v0, cw, chh, sig] of todo){ if (performance.now() > Math.min(deadline, bakeBy)) break; groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, Math.min(deadline, bakeBy)); } }
+        for (const [, c0, r0, u0, v0, cw, chh, sig] of todo){ if (performance.now() > nearBy) break; groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, nearBy); } }
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
         const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
         if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
@@ -1294,7 +1295,7 @@ export class WorldView {
         if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
         if (ck && ck.cv.__glLayer && !(g.__gpu && ck.cv.chip === g.chip)) ck = null;      /* (412: a piece laid on a graphics chip since lost, or on another: painted again here; Classic was handed the chip's layer, which a 2D canvas cannot draw, and the frame failed at the first piece, so the raid on the Quarter drew no scene once the chip was lost: tools/sceneframe.cjs) */
         if (!ck || ck.seen !== seen || ck.sig !== sig || ck.sk !== snk){ const was = ck && ck.cv.width && ck.seen === seen && ck.sig === sig ? ck : null;      // (only the snow has changed: the old ground stays up meanwhile)
-          if (performance.now() > bakeBy){ if (was){ g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
+          if (performance.now() > bakeBy){ if (was){ if (was.sk === -1) this.pending = true; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
           const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type) && !(underSnow && underSnow(dc)));
@@ -1304,7 +1305,7 @@ export class WorldView {
           // done each cell is a plain tone of its floor (iq-m5-192: the old tiles cell by cell flashed a checkerboard in the
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
-          if (GROUND.on && !G && was){ if (was.sk === -1) GROUND_FALLBACK.n++; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP)
+          if (GROUND.on && !G && was){ if (was.sk === -1){ GROUND_FALLBACK.n++; this.pending = true; } g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP: its ground is still to come, so a cover waits on it; before 425 the second frame took it for the ground itself)
           if (GROUND.on && !G && run.warming){ this.pending = true; continue; }      // (nothing of it is seen behind the cover: no stand-in laid)
           if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
             if (GROUND_412.soft) softFloor(q, list, Sx, c0, r0, cw, chh); else plainFloor(q, list); lowThings(q, Sx, c0, r0);

@@ -6955,3 +6955,16 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   up when the card would stand over its hero (`main.js followIn`), and lets go at a drag; a gold ring at the hero's feet says whose card it
   is (`view/world.js drawLabels`, `mark`).
 - `tools/taps422.cjs` presses the new way: the hall, a dungeon and a town; UI audit states `hallmap-hero`, `town-hero`, `run-hero-card`.
+
+## iq-m5-425: a raid's numbers by their fighters, its ground whole as it opens (23 Dec; the user: "Fix both raid faults")
+- **The numbers.** Each new one started a line under the lowest still rising near it, with no end to it, so in a crowd the line was
+  handed on from fighter to fighter: up to 833 px below in a raid of 52 against 14, 5% of them past 316. Now (`view/floatnums.js
+  stackUp`, `STACK`) it takes the nearest free place by its own fighter: its own line, a line or two lower but never under the chest,
+  else a step to either side; what still meets is lifted apart as it is drawn. Drawn 22 to 126 px over the feet everywhere measured
+  (raids, a hunt of twelve, dungeons of Grades III and VI). As many said as before. A heal is lowered only under a cast's name it would cross.
+- **The ground.** The plain stand-ins of a raid's first frame were taken for the ground itself in its second, so the dark cover lifted
+  at once and the ground was painted in sight at the few milliseconds a frame a fight allows. Now a cover waits for the ground itself
+  and gives it all its time (`GROUND_425`), no longer than `RAID_WARM.max` as before (a town's cover the same); a place with no
+  cover (a hunt, a dungeon, a scene) paints 40 ms a frame till its ground is whole once; and the ground just past the screen is painted
+  before the camera comes to it, only when nothing on the screen waits. Picture memory: the same caps.
+- View only. Check `tools/police/raid425.mjs` ("a raid's numbers and ground") and its canary.

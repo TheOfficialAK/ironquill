@@ -268,7 +268,7 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now(); try { townView.draw(wg, tv, 1, performance.now()/1000); } finally { DEPTH.left = Infinity; }
     c._pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - tv.warming));
     { const PB = globalThis.__IQ_PREBAKE; if (PB) PB.push({ms: Math.round(performance.now() - tb0), pending: !!townView.pending, depth: !!DEPTH.skipped, view: !!c.skipped}); }      // (tools/townopen135.cjs)
-    if (!townView.pending && !DEPTH.skipped && !c.skipped) c.prebaked = true; return true; }
+    if ((!townView.pending && !DEPTH.skipped && !c.skipped) || performance.now() - (c._pt = c._pt || tb0) > RAID_WARM.max*1000) c.prebaked = true; return true; }      // (never behind the cover longer than a raid may be)
   return false; };
 import { FINDER_HOOKS } from './sim/finder.js';
 import { rideCam, autoPlays, REEL_SET } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec); what plays by itself (only the player's own sends, by kind)
