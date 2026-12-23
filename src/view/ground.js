@@ -163,16 +163,16 @@ const INFO = new WeakMap();
    painter paints on: the map is read with PAD cells more about it (V below), each of them what lies as far inside the
    edge (so a pond, a patch of earth or a paved yard closes in a shape of its own), giving way at a ragged 1 to 6 cells to
    the country's own ground, which runs on for ever; a road and a river run on by their own middle lines (outTile) */
-const PAD = 14, DEEPI = new WeakMap(), OUTI = new WeakMap();
-const padOf = d => d && d.fk && (d.kind === 'scene' && !d.wear || d.estate && d.raid) ? PAD : 0;      // (the war's field has its own far country, view/warview.js)
+const PAD = 14, PADT = 24, DEEPI = new WeakMap(), OUTI = new WeakMap();
+const padOf = d => d && d.fk && (d.kind === 'scene' && !d.wear || d.estate && d.raid) ? PAD : d && d.outland ? PADT : 0;      // (a town's outland: view/citymap.js; the war's field has its own far country, view/warview.js)
 /* the cells of map d that are open country's (a guild's grounds: not the vault level laid beside them) */
 const landW = d => d.estate && d.raid && d.raid.zoneX != null ? Math.min(d.W, d.raid.zoneX) : d.W;
 /* the first column past a guild's own grounds: the bare rock from there to the vault level is country above, never a wall */
 const ENDS = new WeakMap();
 export function landEnd(d){ let e = ENDS.get(d); if (e === undefined){ e = landW(d); if (d.estate && e < d.W) while (e > 0 && !Array.from({length: d.H}, (_, r) => d.tiles[r*d.W + e - 1]).some(t => t !== TILE.WALL && t !== TILE.VOID)) e--; ENDS.set(d, e); } return e; }
-function padded(d, seed){ const P = PAD, W0 = landW(d), H0 = d.H, W = W0 + 2*P, H = H0 + 2*P, N = W*H, src = new Int32Array(N).fill(-1), T0 = d.tiles, K0 = d.fk;
+function padded(d, seed){ const P = padOf(d), O = d.outland ? townOut(d, seed, P) : null, W0 = landW(d), H0 = d.H, W = W0 + 2*P, H = H0 + 2*P, N = W*H, src = new Int32Array(N).fill(-1), T0 = d.tiles, K0 = d.fk;
   const fordS = d.ford ? new Set(d.ford) : null, LnR = d.line || (d.estate ? wayOut(d) : null);
-  const soft = i => T0[i] === TILE.WATER ? M_WATER : T0[i] === TILE.FLOOR && SOFT[K0[i]] && !(d.sky && !d.sky[i]) ? K0[i] : -1, plain = i => { const m = soft(i); return m >= 0 && !(m === M_WATER && d.stream) && !(d.road && d.road[i]) && !(fordS && fordS.has(i)) ? m : -1; };
+  const soft = i => T0[i] === TILE.WATER ? M_WATER : T0[i] === TILE.FLOOR && SOFT[K0[i]] && !(d.sky && !d.sky[i]) ? K0[i] : -1, plain = i => { const m = soft(i); return m >= 0 && !(m === M_WATER && d.stream) && !(d.road && d.road[i]) && !(fordS && fordS.has(i)) && !(O && (d.outland.street[i] || m === M_WATER && !O.fen)) ? m : -1; };      // (a town's streets and rivers are carried on by townOut, never turned back on themselves)
   // the country's own ground: what the map's edge is mostly made of (the open sea round a ship, a road scene's verge)
   const cnt = [0, 0, 0, 0, 0, 0, 0]; if (!d.estate) for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++){ const m = plain(y*d.W + x); if (m >= 0) cnt[m] += x && y && x < W0 - 1 && y < H0 - 1 ? .02 : 1; }
   let base = d.sea ? M_WATER : M_GRASS; if (!d.sea) for (let m = 3; m < 6; m++) if (cnt[m] > cnt[base]) base = m;
@@ -180,9 +180,11 @@ function padded(d, seed){ const P = PAD, W0 = landW(d), H0 = d.H, W = W0 + 2*P, 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const c = x - P, r = y - P, i = y*W + x;
     if (c >= 0 && r >= 0 && c < W0 && r < H0){ src[i] = r*d.W + c; tiles[i] = T0[src[i]]; fk[i] = K0[src[i]]; continue; }
     if (d.marginLand && d.marginLand.some(([c0, r0, c1, r1]) => c >= c0 && c < c1 && r >= r0 && r < r1)){ tiles[i] = TILE.FLOOR; fk[i] = M_COBBLE; continue; }      // (a town's paving past a quay)
-    const away = Math.max(-c, -r, c - W0 + 1, r - H0 + 1);
+    const away = Math.max(-c, -r, c - W0 + 1, r - H0 + 1), on = O ? O.at(c, r, away) : -1;
+    if (on >= 0){ if (on === M_WATER){ tiles[i] = TILE.WATER; fk[i] = M_GRASS; } else { tiles[i] = TILE.FLOOR; fk[i] = on; snow[i] = on === M_SAND ? 2 : 3; } continue; }
     if (base !== M_WATER && away < P - 3 && away <= 1 + vn(c*.31, r*.31, seed + 401)*5.5){ const mc = c < 0 ? -c - 1 : c >= W0 ? 2*W0 - 1 - c : c, mr = r < 0 ? -r - 1 : r >= H0 ? 2*H0 - 1 - r : r, j = mr*d.W + mc, m = mc >= 0 && mr >= 0 && mc < W0 && mr < H0 ? (d.under ? T0[j] === TILE.FLOOR ? K0[j] : -1 : plain(j)) : -1;
       if (m >= 0){ src[i] = j; tiles[i] = m === M_WATER ? TILE.WATER : TILE.FLOOR; fk[i] = m === M_WATER ? M_GRASS : m; } }
+    if (O && src[i] < 0 && O.pool(c, r, away)){ tiles[i] = TILE.WATER; fk[i] = M_GRASS; }
     if (LnR){ roadAt(LnR, c + .5, r + .5, seed); if (Math.abs(ROADS) < ROADHW) snow[i] = 2; } }
   const pad = (A, fill) => { if (!A) return null; const B = new A.constructor(N).fill(fill); for (let i = 0; i < N; i++) if (src[i] >= 0) B[i] = A[src[i]]; return B; };
   // the trees that shade the ground, and their fellows across the edge as far as the ground is the map's own: the woods' shade gives way as raggedly
@@ -190,8 +192,29 @@ function padded(d, seed){ const P = PAD, W0 = landW(d), H0 = d.H, W = W0 + 2*P, 
       for (const [x1, y1] of [[-x - 1, y], [2*W0 - 1 - x, y], [x, -y - 1], [x, 2*H0 - 1 - y]]){ const c = Math.floor(x1) + P, r = Math.floor(y1) + P; if ((x1 < 0 || x1 >= W0 || y1 < 0 || y1 >= H0) && c >= 0 && r >= 0 && c < W && r < H && src[r*W + c] >= 0) L.push({type, x: c, y: r, w: 1, h: 1}); } }
     return L; };
   return {W, H, tiles, fk, base, line: LnR, out: snow, pad, kind: d.kind, stream: d.stream, cinder: d.cinder, ash: pad(d.ash, 0), props: near(d.props), objs: near(d.objs), sky: pad(d.sky, 1), road: d.road ? inside(pad(d.road, 0)) : null,
-    ford: d.ford ? d.ford.map(i => (Math.floor(i/d.W) + P)*W + i % d.W + P) : null, walks: d.walks, P};
+    ford: d.ford ? d.ford.map(i => (Math.floor(i/d.W) + P)*W + i % d.W + P) : null, walks: d.walks, P, north: d.north, hole: O && O.hole, waterside: d.waterside && {...d.waterside, span: pad(d.waterside.span, 0)}};
   function inside(A){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < P || y < P || x >= P + W0 || y >= P + H0) A[y*W + x] = 0; return A; } }
+/* what a town's streets, rivers and shore do past the edge of its map (427, the user: "town edges"; the land stopped at a
+   straight black cut): a street narrows to a lane that wanders on, its setts giving way to earth, a boardwalk runs on
+   whole, a river keeps its breadth and winds, the sea lies open with the shore wandering; a fen breaks up into pools.
+   at(c, r, away): what lies there (-1: open country); pool: a fen's; hole: the cells of the map itself with nothing in
+   them that are open to its edge (the hill behind Cinderhold's cliff), painted as country too */
+function townOut(d, seed, P){ const W = d.W, H = d.H, T = d.tiles, K = d.fk, ST = d.outland.street, fen = !!(d.waterside && d.waterside.stilt), SIDES = [];
+  for (let q = 0; q < 4; q++){ const n = q < 2 ? W : H, cell = k => q === 0 ? k : q === 1 ? (H - 1)*W + k : q === 2 ? k*W : k*W + W - 1, kind = k => { const i = cell(k); return T[i] === TILE.WATER ? 2 : T[i] === TILE.FLOOR && ST[i] ? 1 : 0; }, runs = [];
+    for (let k = 0; k < n;){ const v = kind(k); let e = k; while (e < n && kind(e) === v) e++;
+      if (v === 1 && e - k > 2) runs.push({way: K[cell((k + e) >> 1)], a: k, b: e, m: (k + e)/2, hw: (e - k)/2, s: seed + q*37 + k}); else if (v === 2 && !fen && e - k > 3) runs.push({a: k ? k : -1e6, b: e < n ? e : 1e6, sea: !k || e === n, s: seed + q*37 + k}); k = e; }
+    SIDES.push(runs); }
+  const corner = (c, r) => (c < 0 || c >= W) && (r < 0 || r >= H) && !fen && T[(r < 0 ? 0 : H - 1)*W + (c < 0 ? 0 : W - 1)] === TILE.WATER;
+  let hole = null; { const q = []; for (let x = 0; x < W; x++) q.push(x, (H - 1)*W + x); for (let y = 0; y < H; y++) q.push(y*W, y*W + W - 1);
+    while (q.length){ const i = q.pop(); if (T[i] !== TILE.VOID || hole && hole[i]) continue; (hole || (hole = new Uint8Array(W*H)))[i] = 1; const x = i % W; if (x) q.push(i - 1); if (x < W - 1) q.push(i + 1); if (i >= W) q.push(i - W); if (i < W*(H - 1)) q.push(i + W); } }
+  return {fen, hole,
+    at(c, r, away){ if (corner(c, r)) return M_WATER; const q = away === -r ? 0 : away === r - H + 1 ? 1 : away === -c ? 2 : 3, k = q < 2 ? c : r, n = q < 2 ? W : H; let way = -1;
+      for (const R of SIDES[q]){ const t = away, go = (vn(t*.1, R.s*.13, seed + 421) - .5)*Math.min(9, t*.7);
+        if (R.way == null){ const g = R.sea ? go : go*.7; if (k >= R.a + g && k < R.b + g) return M_WATER; continue; }
+        if (R.way === M_PLANK){ if (k >= R.a && k < R.b) way = M_PLANK; continue; }
+        const hw = R.hw + (1.9 - R.hw)*Math.min(1, t/7); if (Math.abs(k + .5 - R.m - go) < hw) way = R.way === M_SAND || !d.cinder && t > 2 + vn(k*.4, t*.4, seed + 422)*5 ? M_SAND : M_COBBLE; }
+      return k < 0 || k >= n ? -1 : way; },
+    pool: (c, r, away) => fen && vn(c*.15, r*.15, seed + 423)*.7 + vn(c*.4, r*.4, seed + 424)*.3 > .4 + Math.max(0, away - 9)*.05}; }
 /* the lane out of a guild's gate, running on into the country: a road by its
    middle line like a scene's, from a few cells inside the grounds' edge */
 function wayOut(d){ const E = d.raid && d.raid.entry; return E ? {lane: true, x: E[0] + .5, y: E[1] - 1, H: d.H, hw: 1.45, ground: M_GRASS} : null; }
@@ -593,7 +616,7 @@ function snowOver(I, S, col, wc, wr, X, Y, i){
 /* the snow's fields of a map, made once (soft over their neighbours like the ash): from its own (d.snow, an epic
    dungeon's look) or its winter lay (view/snowlie.js snowLay) */
 function snowFields(I){ if (I.snowFs) return I.snowFs; const d = I.d, W = I.W, H = I.H, N = W*H, V = I.V, S0 = I.snowOwn || snowLay(d), SNW = I.P ? V.pad(S0, 1) : S0, BK = I.P ? V.pad(d.block, 0) : d.block;
-  if (I.P) for (let i = 0; i < N; i++) if (V.out[i] === 2 && SNW[i]) SNW[i] = 2;      // (the road out trodden, as inside)
+  if (I.P) for (let i = 0; i < N; i++) if (V.out[i] > 1 && SNW[i]) SNW[i] = V.out[i];      // (the road out trodden, as inside)
   const F = new Float32Array(N), T = new Float32Array(N), Pv = new Float32Array(N), K = new Float32Array(N);
   for (let i = 0; i < N; i++){ const v = SNW[i]; F[i] = v === 1 ? 1 : 0; T[i] = v === 2 ? 1 : 0; Pv[i] = v === 3 ? 1 : 0; }
   // what stands on the ground (hedges, fences, walls, buildings' feet: d.block) banks the snow against it
@@ -755,9 +778,9 @@ function edgeKind(I, j){ const ws = I.ws; if (ws.span && ws.span[j]) return -1; 
 const EDGE_LIST = new WeakMap();
 export function waterEdges(d){
   let L = EDGE_LIST.get(d); if (L) return L; L = []; EDGE_LIST.set(d, L);
-  if (!WSIDE.on || !d.waterside || !d.fk) return L; const I = info(d), W = d.W, H = d.H;
+  if (!WSIDE.on || !d.waterside || !d.fk) return L; const I = info(d), W = d.W, H = d.H, kindAt = (c, r) => c >= 0 && r >= 0 && c < W && r < H ? edgeKind(I, at(I, c, r)) : -1;
   for (let i = 0; i < W*H; i++){ if (d.tiles[i] !== TILE.WATER) continue; const c = i % W, r = (i / W) | 0;
-    const kW = c > 0 ? edgeKind(I, i - 1) : -1, kN = r > 0 ? edgeKind(I, i - W) : -1, kE = c < W - 1 ? edgeKind(I, i + 1) : -1, kS = r < H - 1 ? edgeKind(I, i + W) : -1;
+    const kW = kindAt(c - 1, r), kN = kindAt(c, r - 1), kE = kindAt(c + 1, r), kS = kindAt(c, r + 1);
     if (kW >= 0) L.push([c, r, 0, wsH(kW), kW]); if (kN >= 0) L.push([c, r, 1, wsH(kN), kN]); if (kE >= 0) L.push([c, r, 2, 0, kE]); if (kS >= 0) L.push([c, r, 3, 0, kS]); }
   return L; }
 /* how each side of a town's water meets what is beside it, for the policing (tools/police/water191.mjs): [c, r, side
@@ -765,13 +788,13 @@ export function waterEdges(d){
    from the eye: its arris and the lap), 'bank' (a soft bank's relief from its field), 'junction' (soft ground where a
    built edge meets it: the soft edge only), 'bridge' (a bridge's own art), 'bare' (nothing drawn: a flat edge) */
 export function waterSides(d){
-  const out = []; if (!d.waterside || !d.fk) return out; const I = info(d), W = d.W, H = d.H, span = I.ws && I.ws.span;
+  const out = []; if (!d.waterside || !d.fk) return out; const I = info(d), W = d.W, H = d.H, span = I.ws && d.waterside.span;
   if (!I.ws) return out;
-  const soft = j => I.tiles[j] === TILE.FLOOR && (d.fk[j] === M_GRASS || d.fk[j] === M_SAND);
-  for (let i = 0; i < W*H; i++){ if (I.tiles[i] !== TILE.WATER) continue; const c = i % W, r = (i / W) | 0;
-    let built = false; for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const x = c + dx, y = r + dy; if ((dx || dy) && x >= 0 && y >= 0 && x < W && y < H && (edgeKind(I, y*W + x) >= 0 || span && span[y*W + x])){ built = true; break; } }
-    [[c - 1, r], [c, r - 1], [c + 1, r], [c, r + 1]].forEach(([x, y], side) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const j = y*W + x; if (I.tiles[j] === TILE.WATER) return;
-      const k = edgeKind(I, j), as = span && span[j] ? 'bridge' : k >= 0 ? (side < 2 ? 'face' : 'away') : soft(j) ? (I.wdist && !built ? 'bank' : 'junction') : 'bare';
+  const soft = j => d.tiles[j] === TILE.FLOOR && (d.fk[j] === M_GRASS || d.fk[j] === M_SAND);
+  for (let i = 0; i < W*H; i++){ if (d.tiles[i] !== TILE.WATER) continue; const c = i % W, r = (i / W) | 0;
+    let built = false; for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const x = c + dx, y = r + dy; if ((dx || dy) && x >= 0 && y >= 0 && x < W && y < H && (edgeKind(I, at(I, x, y)) >= 0 || span && span[y*W + x])){ built = true; break; } }
+    [[c - 1, r], [c, r - 1], [c + 1, r], [c, r + 1]].forEach(([x, y], side) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const j = y*W + x; if (d.tiles[j] === TILE.WATER) return;
+      const k = edgeKind(I, at(I, x, y)), as = span && span[j] ? 'bridge' : k >= 0 ? (side < 2 ? 'face' : 'away') : soft(j) ? (I.wdist && !built ? 'bank' : 'junction') : 'bare';
       out.push([c, r, side, as]); }); }
   return out; }
 /* where the water meets a soft bank, as the ground draws it (iq-m5-209, the user's answer (8) of 11 Nov: "water laps
@@ -781,12 +804,13 @@ export function waterSides(d){
    side that looks to the eye (side -1), the lit edge across the water (side 1). Never where something built meets the
    water (a quay, a deck, a wall: those have their faces and their own lap, waterEdges), never under a roof, never by a
    ford or where the road wades. [wx, wy, nx, ny, side, k]: the point in cells, the way up the bank (towards the land),
-   and a hash for its phase; about four to a cell's side, worked out once per map. */
+   and a hash for its phase; about four to a cell's side, worked out once per map. `past`: a town's banks beyond its edge (427). */
 const BANK_LINE = new WeakMap();
 const wsBuilt = (I, i) => { if (!I.ws || I.tiles[i] !== TILE.WATER) return false; const W = I.W, H = I.H, c = i % W, r = (i / W) | 0;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const x = c + dx, y = r + dy; if ((dx || dy) && x >= 0 && y >= 0 && x < W && y < H && (edgeKind(I, y*W + x) >= 0 || I.ws.span && I.ws.span[y*W + x])) return true; } return false; };
 export function bankLine(d){
   let L = BANK_LINE.get(d); if (L) return L; L = []; BANK_LINE.set(d, L);
+  L.past = [];
   if (!d || !d.tiles || !d.W) return L; const I = info(d), P = I.P, W = I.W, H = I.H, s = I.seed, sky = I.sky;
   const ok = (wc, wr, wet) => { const c = Math.floor(wc) + P, r = Math.floor(wr) + P; if (c < 0 || r < 0 || c >= W || r >= H) return false; const i = r*W + c, m = matOf(I, i);
     if (m === M_FORD || I.ford && I.ford[i]) return false; if (sky && !sky[i] && m !== M_WATER) return false;
@@ -806,7 +830,7 @@ export function bankLine(d){
           for (let k = 0; k < 6; k++){ const m = (a + b)/2; if (eAt(ex + dx*m, ey + dy*m) - tg < 0) a = m; else b = m; }
           const px = ex + dx*a, py = ey + dy*a, e0 = field(I, I.wdist, px, py); if (Math.abs(e0) > 1.5 || !ok(px, py, true)) continue;
           const pc = Math.floor(px) + P, pr = Math.floor(py) + P; if (pc >= 0 && pr >= 0 && pc < W && pr < H && wsBuilt(I, pr*W + pc)) continue;
-          L.push([px, py, dx, dy, side, h2(c*4 + Math.round(t*8), r*4 + dx + 2*dy, s + 209)]); } } } }
+          (P && (px < 0 || py < 0 || px >= d.W || py >= d.H) && d.outland ? L.past : L).push([px, py, dx, dy, side, h2(c*4 + Math.round(t*8), r*4 + dx + 2*dy, s + 209)]); } } } }
   else if (I.stream){ const St = I.stream, Ln = I.line;
     for (let wr = .125 - P; wr < H - P; wr += .25){ const a = (wr - .5)*St.f + St.ph, cx = St.x0 + Math.sin(a)*St.amp, sl = Math.cos(a)*St.amp*St.f, k = Math.sqrt(1 + sl*sl);
       streamAt(St, cx, wr, s); const hw = STRHW;
@@ -885,10 +909,10 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   // a town's waterside (iq-m5-195): what is built about this water (west and north: its face shows; east and south: its
   // lit arris and the lap along it), or about this built cell (the water west or north of it: its arris catches the light)
   let kW = -1, kN = -1, kE = -1, kS = -1, arW = false, arN = false;
-  if (I.ws){ if (own === M_WATER){ kW = c > 0 ? edgeKind(I, i - 1) : -1; kN = r > 0 ? edgeKind(I, i - W) : -1; kE = c < W - 1 ? edgeKind(I, i + 1) : -1; kS = r < H - 1 ? edgeKind(I, i + W) : -1; }
-    else if (deckKind(own) >= 0 && !(I.ws.span && I.ws.span[i])){ arW = c > 0 && I.tiles[i - 1] === TILE.WATER; arN = r > 0 && I.tiles[i - W] === TILE.WATER; } }
+  if (I.ws){ if (own === M_WATER){ const k = (x, y) => { const j = at(I, x, y); return j < 0 ? -1 : edgeKind(I, j); }; kW = k(c - 1, r); kN = k(c, r - 1); kE = k(c + 1, r); kS = k(c, r + 1); }
+    else if (deckKind(own) >= 0 && !(I.ws.span && I.ws.span[i])){ const wj = at(I, c - 1, r), nj = at(I, c, r - 1); arW = wj >= 0 && I.tiles[wj] === TILE.WATER; arN = nj >= 0 && I.tiles[nj] === TILE.WATER; } }
   // (a soft bank's relief only where nothing built is about: a quay or a deck has its own face)
-  let built = false; if (I.ws){ if (deckKind(own) >= 0) built = true; else if (own === M_WATER) for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const x = c + dx, y = r + dy; if ((dx || dy) && x >= 0 && y >= 0 && x < W && y < H && (edgeKind(I, y*W + x) >= 0 || I.ws.span && I.ws.span[y*W + x])){ built = true; break; } } }
+  let built = false; if (I.ws){ if (deckKind(own) >= 0) built = true; else if (own === M_WATER) for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const j = at(I, c + dx, r + dy); if ((dx || dy) && j >= 0 && (edgeKind(I, j) >= 0 || I.ws.span && I.ws.span[j])){ built = true; break; } } }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (I.cinder){ corners(I, c, r, STONE_F); corners(I, c, r, DIRT_F); } if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
   if (edge || nearRoad || nearWalk){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
@@ -988,13 +1012,13 @@ export function outTile(d, tx, ty, deadline){
   const S = OUT.S, I = info(d), under = !!d.under, sk = under ? 0 : groundSnowKey(d), key = idOf(d) + ':out' + tx + ',' + ty; let e = BUF.get(key);
   if (e && e.none) return false; if (e && e.sk === sk && e.done) return e.cv || e.px;
   const X0 = tx*S, Y0 = ty*S, s0 = Math.floor(Y0/8) - 2, s1 = Math.ceil((Y0 + S)/8), k0 = Math.floor(X0/16) - 1, k1 = Math.ceil((X0 + S)/16) + 1, W0 = landW(d);
-  const inMap = (c, r) => c >= 0 && r >= 0 && c < W0 && r < d.H;
-  if (!e){ let any = false; const holes = !d.estate; for (let q = s0; q <= s1 && !any; q++) for (let k = k0 + ((k0 + q) & 1); k <= k1; k += 2){ const c = (q + k)/2, r = (q - k)/2; if (!inMap(c, r) || holes && d.tiles[r*d.W + c] === TILE.VOID){ any = true; break; } }      /* (a guild's walls stand over their own cells) */
+  const inMap = (c, r) => c >= 0 && r >= 0 && c < W0 && r < d.H, HO = d.outland ? I.V.hole : null, empty = (c, r) => HO ? HO[r*d.W + c] : !d.outland && d.tiles[r*d.W + c] === TILE.VOID;
+  if (!e){ let any = false; const holes = !d.estate; for (let q = s0; q <= s1 && !any; q++) for (let k = k0 + ((k0 + q) & 1); k <= k1; k += 2){ const c = (q + k)/2, r = (q - k)/2; if (!inMap(c, r) || holes && empty(c, r)){ any = true; break; } }      /* (a guild's walls stand over their own cells) */
     if (!any){ BUF.set(key, {none: true, done: true}, 0, () => {}); return false; } }
   if (!e || e.sk !== sk){ e = {px: new Uint32Array(S*S), cv: null, sk, row: s0, done: false}; BUF.set(key, e, S*S, dropGround);
     if (under) for (let y = 0, o = 0; y < S; y++) for (let x = 0; x < S; x++, o++){ const X = X0 + x, Y = Y0 + y, n = vn(X*.045, Y*.09, 411)*.55 + vn(X*.13, Y*.26, 412)*.3 + h2(X, Y, 413)*.15; e.px[o] = DEEPR[Math.max(0, Math.min(3, Math.floor((1 - n)*5.2 - .6)))]; } }
   { I.cur = sk ? curSnow(I) : null; let F = OUTI.get(d); if (!F){ F = Object.assign({}, I, {tiles: I.tiles.map(t => t === TILE.VOID ? TILE.FLOOR : t)}); F.fk = I.fk.map((m, i) => I.tiles[i] === TILE.VOID ? I.V.base === M_WATER ? M_GRASS : I.V.base : m); OUTI.set(d, F); } F.cur = I.cur; F.snowFs = I.snowFs;
-    while (e.row <= s1){ const q = e.row++; for (let k = k0 + ((k0 + q) & 1); k <= k1; k += 2){ const c = (q + k)/2, r = (q - k)/2, m = inMap(c, r); if (m && (under || d.tiles[r*d.W + c] !== TILE.VOID)) continue;
+    while (e.row <= s1){ const q = e.row++; for (let k = k0 + ((k0 + q) & 1); k <= k1; k += 2){ const c = (q + k)/2, r = (q - k)/2, m = inMap(c, r); if (m && (under || !empty(c, r))) continue;
         paintCell(m ? F : I, c, r, e.px, S, S, k*16 - 16 - X0, q*8 - Y0, k*16 - 16, q*8); }
       if (deadline != null && performance.now() > deadline) break; }
     if (e.row <= s1) return null; }
@@ -1005,7 +1029,7 @@ export function releaseOut(d, tx, ty){ const k = idOf(d) + ':out' + tx + ',' + t
 /* the plain tone the country past the edge stands in till its piece is painted */
 export function outTone(d){ if (d.under) return '#2b2521'; const I = info(d), b = I.V.base; if (b === M_WATER) return '#24506f'; const st = SNOWST.get(d); if (groundSnowKey(d) && (!st || st.lv > .5)) return '#dfe7f2'; if (b === M_SAND) return I.cinder ? '#4c4542' : '#c0a678'; if (b === M_COBBLE) return '#857c70'; const t = I.north && NGRASS[I.north]; return t ? `rgb(${t.join()})` : '#50823a'; }
 /* does a road or a stream run by here, past the edge? (the woods keep off it, view/margin.js) */
-export function wayBy(d, c, r){ const I = info(d); if (I.line){ roadAt(I.line, c, r, I.seed); if (Math.abs(ROADS) < ROADHW + 1) return true; } if (I.stream){ streamAt(I.stream, c, r, I.seed); if (Math.abs(STRS) < STRHW + 1) return true; } return false; }
+export function wayBy(d, c, r){ const I = info(d); if (d.outland){ for (const [x, y] of RING1.slice(0, 9)){ const j = at(I, Math.floor(c) + x, Math.floor(r) + y); if (I.V.out[j] > 1 || I.tiles[j] === TILE.WATER) return true; } return false; } if (I.line){ roadAt(I.line, c, r, I.seed); if (Math.abs(ROADS) < ROADHW + 1) return true; } if (I.stream){ streamAt(I.stream, c, r, I.seed); if (Math.abs(STRS) < STRHW + 1) return true; } return false; }
 /* where world.js puts chunk (c0, r0) of CH cells on the iso plane: [u0, v0, u1, v1] */
 export const chunkBox = (c0, r0, CH) => [(c0 - (r0 + CH - 1))*16 - 24, (c0 + r0)*8 - 48, ((c0 + CH - 1) - r0)*16 + 24, (c0 + CH - 1 + r0 + CH - 1)*8 + 40];
 /* paint ahead the ground of the chunks a phone's screen round cell (cx, cy) shows (a city's first-open pause), nearest

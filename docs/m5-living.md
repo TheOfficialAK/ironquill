@@ -7043,3 +7043,20 @@ The user, 23 Dec: "more in each place and then new places simultaneously". Two v
 - The ordinary raid's page test (`tools/sceneframe.cjs`, `RAID_READ`) reads the raid for six seconds after the page closes and judges its
   highest reading, where one moment was read before; the limit is the same (half the drawing before the page opened). A raid swings from
   430 to 3,600 quads within seconds, so one reading failed a healthy build about 1 time in 4 (the owner, 23 Dec: "Deploy 425 with all four").
+
+## A town's land goes on past its edge (for 427)
+
+The user, 24 Dec: "town edges then villages next". Every town's ground stopped at a straight cut, black past it, when the
+view reached the edge of its map. View only; the maps, their size and where anyone walks are unchanged.
+
+- `view/citymap.js` marks every town's map (`d.outland`: its street and its country). `view/ground.js padded` lays the
+  town's own country past the edge as far as the view can go (`townOut`): the street out of town runs on, narrowing to a
+  lane that wanders, its cobbles giving way to earth; a river runs on with its banks; the sea goes on past the corner; the
+  fen keeps its pools; snow lies on as in the town; the hill goes on behind Cinderhold's cliff.
+- `view/margin.js townMargin`: woods, groves and undergrowth by the country, off the lanes and the water.
+- `view/waterlap.js`: the lap goes on along the banks past the edge.
+- `view/world.js`: worked out and drawn only when the screen reaches past the edge (`pastEdge`).
+- Check: seven towns in "the ground past the edge of a map with no seam", its canary a town cut off as before.
+- With it: places added later (`late`) are dealt their inns, markets and house names after the older ones
+  (`world/identity.js`), so adding a village never changes an older one's.
+

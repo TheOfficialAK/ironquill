@@ -872,7 +872,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       const SOUTH_TREE = new Set(['f_tree', 'f_tree2', 'f_autumn', 'f_autumn2', 'f_sapling', 'f_bush_flower', 'f_flowers', 'f_bush_berry']);
       for (const q of props) if (SOUTH_TREE.has(q.type)) q.type = NT.bare ? (NT.country === 'shatter' ? 'f_rocks' : 'f_rock_snow') : /flower|berry/.test(q.type) ? 'f_tallgrass' : 'f_pine';      /* (no oak or apple on the tundra, iq-m5-352) */
       for (let k = props.length - 1; k >= 0; k--){ const q = props[k]; if (q.type === 'f_lamp' || q.type === 'f_planter' || q.type === 'f_lectern'){ props.splice(k, 1); const i = at(Math.floor(q.x), Math.floor(q.y)); if (i >= 0) used[i] = 0; } } }
-  const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs};      // (the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
+  const d = {W, H, tiles, block, props, deco, decals, sky, fk, wk, traps: [], gates: [], rooms: Object.values(rooms), lastFloor: false, low: objs.filter(o => !o.in), objs, outland: {street, country: COUNTRY}};      // (outland: the country goes on past the map's edge, view/ground.js townOut, view/margin.js; the low ones drawn there, every outdoor one's shadow; objs: the grass is shaded under the trees, view/ground.js)
   if (roundInfo) d.plaza = {x: roundInfo.c[0], y: roundInfo.c[1], R: roundInfo.R};
   /* the waterside (iq-m5-195, the lushness pass: depth at every water's edge): the faces of what is built at the water
      (view/ground.js townFace), the bridges left to their own art (span: their decks and sides), the fen's houses on
