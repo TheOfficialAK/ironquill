@@ -69,17 +69,19 @@ export function campDress(G, o){
       for (const [i, u, b, t] of cut) if (!gone(i)){ used[i] = u; block[i] = b; if (t != null) own.set(i, t); }
       if (!ok) continue;
       const out_ = new Set(cut.filter(q => gone(q[0])).flatMap(q => wild.get(q[0]))); for (let k = G.props.length - 1; k >= 0; k--) if (out_.has(G.props[k])) G.props.splice(k, 1);
-      it.site = Z.site; if (Z.swap) it.swap = Z.swap; (Z.ghost || Z.swap ? ghosts : out).push(it); return; } };
+      it.site = Z.site; if (Z.swap) it.swap = Z.swap; (Z.ghost || Z.swap ? ghosts : out).push(it); return true; } };
   (o.zones || []).forEach((Z, zi) => { if (!Z.n || !Z.pool || !Z.pool.length) return;
     const cells = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (Z.cell(x, y)) cells.push([x, y, hashSeed('cxcell', seed, zi, x, y) >>> 0]);
-    cells.sort(Z.near ? (a, b) => Math.hypot(a[0] - Z.near[0], a[1] - Z.near[1]) - Math.hypot(b[0] - Z.near[0], b[1] - Z.near[1]) || a[2] - b[2] : (a, b) => a[2] - b[2]);      // (near: as close to it as it fits)
+    const far = c => { const dx = c[0] + 1 - Z.near[0], dy = c[1] + 1 - Z.near[1]; return Math.hypot(dx, dy) + (Math.abs(dx - dy) > 11 ? 99 : 0); };      // (near: as close to it as it fits, and first within a phone's width of it on the screen)
+    cells.sort(Z.near ? (a, b) => far(a) - far(b) || a[2] - b[2] : (a, b) => a[2] - b[2]);
     const pool = Z.pool.slice().sort((a, b) => (hashSeed('cxpick', seed, zi, a) >>> 0) - (hashSeed('cxpick', seed, zi, b) >>> 0));      // this camp's own order of the pool
-    let got = 0;
+    let got = 0; const parts = Z.near ? [cells.filter(c => far(c) < 99), cells.filter(c => far(c) >= 99)] : [cells];
+    for (const cells of parts){
     for (const type of pool){ if (got >= Z.n) break; const look = hashSeed('cxlook', seed, type) % 4;
       for (const [x, y] of cells){ const it = P.put(type, x, y, look, Z.face ? {face: Z.face} : {}); if (!it) continue;
         if (!ringFree(it.x, it.y, it.w || 1, it.h || 1, Z.loose) || !Z.cell(it.x + (it.w || 1) - 1, it.y + (it.h || 1) - 1) || !joined()){ P.undo(it); continue; }      // (wedged, out of its zone, or cutting a way: taken back out)
         (Z.ghost || Z.swap ? ghosts : out).push(it); if (Z.site) it.site = Z.site; if (Z.swap) it.swap = Z.swap; got++; break; } }
-    if (!got && Z.site) felled(Z, seed, zi, cells); });
+    if (!got && Z.site && felled(Z, seed, zi, cells)) got++; } });
   // its ground kept while the rest was placed, nothing standing on it yet, or the timber it is being raised from: a growing
   // camp never shifts what already stands
   for (const it of ghosts){ P.undo(it); if (!it.swap) continue; let s = null; for (let y = it.y; y < it.y + (it.h || 1) && !s; y++) for (let x = it.x; x < it.x + (it.w || 1) && !s; x++) s = P.put(it.swap, x, y, 0, {});
