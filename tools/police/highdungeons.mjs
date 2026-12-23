@@ -1,6 +1,6 @@
 // The high dungeons on today's map (Dec 2026, src/sim/highdungeons.js; the plan world-growth/high-dungeons.md):
-//   data  every rank from C to S opens at least one of them near the hall; nothing at all is said of one before rank C,
-//         and each is still under the cloud two ranks before its own; no two alike (name, story, master, title); each on a
+//   data  every rank from C to S opens at least one of them near the hall; nothing at all is said of one before it is
+//         charted, no rumour either (a rumour gives its name away); no two alike (name, story, master, title); each on a
 //         spur of its own, dry and clear of every other dungeon; a door won through gives its key once, and only its own;
 //         each a floor deeper than its grade with foes that think above it (the owner: "interesting battles").
 // The canary hands judge() a dungeon known at rank D, two under one title and a pair on one spot.
@@ -26,8 +26,9 @@ export async function data(){
     const [x, y] = X.siteSpot(s); if (X.waterAt(x, y)) o.wet.push(s.id);
     for (const q of R.SITES) if (q !== s && !q.dyn) o.gaps.push([s.id, q.id, Math.hypot(s.x - q.x, s.y - q.y)]); }
   for (const rank of ['F', 'D', 'C', 'B']){ const g = G.newGuild(); g.realm.rank = rank; g.rooms = Object.assign({}, g.rooms, {maproom: 3}); R.chart(g);
-    const ri = R.RANKS.findIndex(q => q.id === rank || q === rank || q.n === rank);
-    for (const s of L) if (g.realm.sites[s.id] && (['F', 'D'].includes(rank) || s.grade > (rank === 'C' ? 5 : 6))) o.early.push([rank, s.id, ri]); }
+    for (const s of L){ const st = g.realm.sites[s.id]; if (st && (st.state !== 'charted' || ['F', 'D'].includes(rank) || s.grade > R.gradeTop(rank))) o.early.push([rank, s.id]); } }
+  { const g = G.newGuild(); g.realm.rank = 'C'; g.rooms = Object.assign({}, g.rooms, {maproom: 0}); const n = () => g.realm.feed.filter(f => /old seat's/.test(f.text || '')).length; R.chart(g); R.chart(g); g.rooms.maproom = 3; R.chart(g); R.chart(g);
+    if (n() !== 1) o.keys.push(`The ledger behind the chimney is told ${n()} times, not once as the first is charted.`); }
   const g = G.newGuild();
   for (const [sid, kid] of Object.entries(C.DOOR_KEYS)){ if (!L.some(s => s.id === sid)) o.keys.push(`The key ${kid} opens ${sid}, which is no high dungeon.`); if (!C.CURIOS[kid]) o.keys.push(`${sid}'s key ${kid} is not a curio.`);
     const own = () => [...((g.company && g.company.pack && g.company.pack.items) || []), ...(Array.isArray(g.cabinet) ? g.cabinet : [])].filter(q => q && q.kind === 'curio' && q.id === kid).length;

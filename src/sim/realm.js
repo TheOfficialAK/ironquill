@@ -344,10 +344,10 @@ export function chart(g){
   const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank), told = ri < rankIndex('C') || SITES.some(s => s.late && R.sites[s.id]);
   for (const s of SITES){ const st = R.sites[s.id];
     if (s.north && (ri < rankIndex(NORTH_RANK) || (s.karrow && !karrowWalked(g)))) continue;      // the north's dungeons: nothing said of them before the north opens, Karrowdeep's side halls before the Long Dark is walked (M6.8)
-    if (s.late && ri < rankIndex('C')) continue;      // the late dungeons: cloud on the map and not a word of them before rank C (sim/highdungeons.js)
-    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st) R.feed.push({day: dayNo(g), text: `The Map Room charts ${s.name}.`}); }
-    else if (!st && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
-  if (!told) R.feed.push({day: dayNo(g), text: `A ledger turned up behind the old seat's chimney: places the last masters locked, a short walk from the hall, and struck off their own map. The guild starts putting them back on.`, good: true});
+    if (s.late && ri < rankIndex('C')) continue;      // the late dungeons: not a word of them before rank C, and no rumour after it either: the cloud, then the chart (sim/highdungeons.js)
+    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st || (s.late && told)) R.feed.push({day: dayNo(g), text: s.late ? `Another door off the old seat's ledger: the Map Room charts ${s.name}.` : `The Map Room charts ${s.name}.`}); }
+    else if (!st && !s.late && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
+  if (!told && SITES.some(s => s.late && R.sites[s.id])) R.feed.push({day: dayNo(g), text: `A ledger turned up behind the old seat's chimney: places the last masters locked, a short walk from the hall, and struck off their own map. The guild starts putting them back on.`, good: true});
 }
 /* the level a site stands at now: sites left alone for a long time grow, up to 3 levels */
 export function siteLevel(g, s){ const st = g.realm.sites[s.id]; return s.level + ((st && st.grown) || 0); }
