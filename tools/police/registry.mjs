@@ -170,6 +170,7 @@ import * as WT408 from './wanted408.mjs';      // the Steward's wanted list: wha
 import * as DE407 from './deadends407.mjs';      // no dead ends: every squad under a hunt says ADD, LEAVE or why; CALLS rows say why (iq-m5-407)      // the faded building before a peeked room, keepers' rumours charted, the Save relic bid, squads' healers, rivals drawn (iq-m5-127)
 import * as RCH from './reach.mjs';      // the table of sheets: every sheet in it, its tab, what opens it, taps from the tab bar (iq-m5-162)
 import * as A136 from './fixA136.mjs';      // the next stop held, raids that come when they say, tolls gone round, the Cult's last chapter said plainly (iq-m5-136)
+import * as ONE423 from './onebody423.mjs';      // a monster's body in one piece (423)
 import * as LEG414 from './legs414.mjs';      // walking figures never lose their legs (iq-m5-407)
 import * as GLOW408 from './glow408.mjs';     // a glowing outline lines up with its piece (iq-m5-408)
 import * as STILL413 from './still413.mjs';      // the still frame kept on the graphics chip too (413)
@@ -266,6 +267,7 @@ import * as AP21 from './atlaspage.mjs';
 import * as H418 from './heal418.mjs';      // pictures gone blank seen and healed, a light never cut by its own bands (iq-m5-418)
 import * as L424 from './light424.mjs';      // no hard edge in a dungeon's light (iq-m5-424)
 import * as M424 from './mist424.mjs';      // the mist lies in banks, never one picture in rows (iq-m5-424)
+import * as RF425 from './raid425.mjs';      // a raid's numbers by their fighters, its ground whole as it opens (iq-m5-425)
 import * as LEDGER from './ledger.mjs';      // the roadmap ledger (1 Dec)
 import * as NS21 from './northsets21.mjs';
 import * as NU22 from './northuq22.mjs';
@@ -311,7 +313,9 @@ export function registry(o = {}){
     ['data', 'pictures gone blank healed, a light not cut by its bands (iq-m5-418)', () => H418.data()],
     ['data', 'no hard edge in the light (iq-m5-424)', () => L424.data()],
     ['data', 'the mist lies in banks (iq-m5-424)', () => M424.data()],
+    ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()],
     ['data', 'walking figures never lose their legs (iq-m5-407)', () => LEG414.check()],
+    ['data', 'a monster\'s body in one piece, in every frame (423)', () => ONE423.check()],
   ['data', 'a glowing outline lines up with its piece (iq-m5-408)', () => GLOW408.check()],
   ['data', 'the still frame kept on the graphics chip, pixel for pixel (413)', () => STILL413.check()],
     ['static', 'the drawing lint: no canvas made each frame, no pixel at a time in a loop (iq-m5-405)', () => DLINT.check()], ['static', 'every scene\'s frame budget checked before a deploy (iq-m5-405)', () => DLINT.reach()],

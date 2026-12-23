@@ -35,6 +35,7 @@ const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__d
 const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,camp@rain,camp@snow,raid@night,guard';
 const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
+const RAID_READ = 6;      // (seconds a raid's page test reads on after the page closes, iq-m5-425)
 const STALE_PX = 50;      // (a handful of pixels a picture is the edge of a soft shape laid in another order; a patch left stale is a patch's worth, hundreds)
 const MAX_WORK = +(process.env.MAX_WORK || 24), LIGHT = !!process.env.LIGHT || /^towns:/.test(SCENES0);
 const LV = +(process.env.LV || 34);
@@ -335,7 +336,12 @@ const SETUP = {
                          the close against half its median over the 30 just before the sheet opened; the canvas calls left outside the interface are fight words and
                          bubbles that swing with the fight. A scene frozen after the close lays no quads and still fails. Alastair, 20 Dec:
                          "Yes to both".) */
-        const QB = await quadsNow();
+        let QB = await quadsNow(); const qs = [QB];
+        /* (425: a raid is read on for RAID_READ seconds and its highest reading taken, the limit unchanged: with no sheet at all its fight
+           swings from 430 to 3,600 quads within seconds (probe 51317848477), so one reading failed a healthy build about 1 time in 4. A
+           scene frozen after the close lays no quads however long it is read. Alastair, 23 Dec: "Deploy 425 with all four", this change in it) */
+        if (kind === 'raid') for (const t0 = Date.now(); QB != null && Date.now() - t0 < RAID_READ*1000;){ const q = await quadsNow(); qs.push(q); QB = q == null ? null : Math.max(QB, q); }
+        if (kind === 'raid') console.log(`   the raid read after the close: ${qs.join(', ')} quads a frame, ${QA} before the sheet (at least half)`);
         if (QB == null || QB < .5*QA){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${QB == null ? 'the chip is off' : `${QB} quads a frame on the chip, ${QA} before the sheet`} (${FB.world} canvas calls)`); } }
       else if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
     rows.push(row);

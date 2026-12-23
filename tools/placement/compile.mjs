@@ -24,7 +24,8 @@ export const IDS = ${JSON.stringify(ids)};
 export const PIECES = ${JSON.stringify(pieces)};
 export const rolesOf = (piece, zone) => { const P = PIECES[piece]; return P ? zone ? P[zone] || [] : [].concat(...Object.values(P)) : []; };
 /* the rules a placed piece follows in a zone (dun, town, world): every rule of every role it is */
-export const pieceRules = (piece, zone) => { const out = []; for (const r of rolesOf(piece, zone)) for (const q of rulesFor(r, zone)) if (!out.includes(q)) out.push(q); return out; };
+const KEPT = new Map();      // (worked out once a piece and zone: read for every piece a hall or town tries, a third of a hall's building)
+export const pieceRules = (piece, zone) => { const k = piece + '|' + (zone || ''); let out = KEPT.get(k); if (!out){ out = []; for (const r of rolesOf(piece, zone)) for (const q of rulesFor(r, zone)) if (!out.includes(q)) out.push(q); KEPT.set(k, out); } return out; };
 export const ruleOf = id =>  /* id: 'dun:CW01', 'town:HB02', 'world:N03' */ { const r = IDS[id]; return r ? RULES[r[1]] : null; };
 export const zoneOf = id => { const r = IDS[id]; return r ? r[0] : null; };
 /* every rule whose role is this (a table is a table, whichever atlas drew it), by zone if given */
