@@ -16,19 +16,30 @@ env:
   PORT: 8765
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{os: ubuntu-latest, engine: chromium}, {os: macos-15, engine: webkit}]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: .github/ci/install-tools.sh
+      - if: matrix.engine == 'chromium'
+        run: .github/ci/install-tools.sh
+      - if: matrix.engine == 'webkit'
+        run: |
+          sudo mkdir -p "$NODE_TOOLS" && sudo chown "$(id -u):$(id -g)" "$NODE_TOOLS"
+          npm install --prefix "$NODE_TOOLS" --no-audit --no-fund --loglevel=error playwright@1.63.0
+          "$NODE_TOOLS/node_modules/.bin/playwright" install webkit
       - run: |
-          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
-          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
-      - run: node .github/ci/probe.cjs "$PORT" || true
+          (nohup python3 -m http.server 8765 > /dev/null 2>&1 &); sleep 2
+          node .github/ci/probe.cjs 8765
+        env:
+          ENGINE: ${{ matrix.engine }}
