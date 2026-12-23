@@ -2948,7 +2948,8 @@ function foeAct(run, f){
   f.target = tgt;
   // a party fighting beside the Company is fair game too (the user's addition, 7 Nov): a melee foe with one of theirs much
   // closer than its mark turns on them (sim/others.js othersFoe; their hurt is the party's own share of strength)
-  if (!f.kit && !f.boss && !f.lt && !k.proj && f.vsO == null && run.meet && !(f.vsNoT > run.t)){ const S = fairGame(run); if (S.length && run.meet.O && run.meet.O.hp > TAC.allyHp){ const s = S.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0];
+  const lost = k.proj && f.stuckA && run.t - f.stuckA[2] > 1.5 && (dist(f, tgt) > k.range*WX(run).range - .05 || !los(run.d, f.x, f.y, tgt.x, tgt.y));      /* (24 Dec: an archer hemmed in by its own, its mark gone out of sight, looses at the other party's knight at its elbow as a blade would; it stood 6 s, the Low Kings seed 4425) */
+  if (!f.kit && !f.boss && !f.lt && (!k.proj || lost) && f.vsO == null && run.meet && !(f.vsNoT > run.t)){ const S = fairGame(run); if (S.length && run.meet.O && run.meet.O.hp > TAC.allyHp){ const s = S.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0];
     if (dist(s, f) < 2.2 && dist(s, f) + .4 < dist(tgt, f) && !(f.taunt > 0)){ f.vsO = s.id; f.vsAlly = true; } } }
   if (f.vsAlly){ const S = fairGame(run), s = S.find(q => q.id === f.vsO);
     if (s && run.meet && run.meet.O && run.meet.O.hp > TAC.allyHp && !(f.taunt > 0) && dist(s, f) < 3.4){ const d1 = dist(s, f), P = f.vsP, rg = k.range || 1.1;
