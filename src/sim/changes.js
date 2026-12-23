@@ -96,7 +96,7 @@ export const PICK_ROADS = 57;      // the roads before iq-m5-069
 export function pickRoad(r){ const u = r(), N = ROADS.length, n0 = Math.min(PICK_ROADS, N); if (N <= n0 || u < n0/N) return ROADS[Math.min(n0 - 1, Math.floor(u*n0))]; return ROADS[n0 + Math.min(N - n0 - 1, Math.floor((u - n0/N)*N))]; }
 /* near one of the later villages (sim/world.js late): a spot found there is dropped after its draw, never drawn again, so
    the draws that follow stay as they were */
-const nearLate = ([x, y]) => PLACES.some(p => p.late && Math.hypot(NODES[p.node][0] - x, NODES[p.node][1] - y) < 170);
+const nearLate = ([x, y]) => PLACES.some(p => p.late && Math.hypot(NODES[p.node][0] - x, NODES[p.node][1] - y) < 90);
 export function spotByRoad(r, off){
   for (let k = 0; k < 60; k++){
     const road = pickRoad(r), i = r.int(0, road.length - 2), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5;
