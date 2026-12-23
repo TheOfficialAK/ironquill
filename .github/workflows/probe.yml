@@ -20,10 +20,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-15, engine: webkit, plan: "now:8772:hall@night classic:8772:hall@night"}
-          - {os: macos-15, engine: webkit, hour: 11, plan: "now:8772:hall@rain,hall"}
-          - {os: ubuntu-latest, engine: chromium, plan: "now:8772:hall@night"}
-          - {os: ubuntu-latest, engine: chromium, hour: 11, plan: "now:8772:hall@rain"}
+          - {os: macos-15, engine: webkit, plan: "before:8771:pix,hall@night now:8772:pix,hall@night"}
+          - {os: macos-15, engine: webkit, hour: 11, plan: "before:8771:hall@rain now:8772:hall@rain"}
+          - {os: ubuntu-latest, engine: chromium, plan: "before:8771:pix,hall@night now:8772:pix,hall@night"}
+          - {os: ubuntu-latest, engine: chromium, hour: 11, plan: "before:8771:hall@rain now:8772:hall@rain"}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
