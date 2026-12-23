@@ -7144,3 +7144,12 @@ The user, 23 Dec: "more in each place and then new places simultaneously". Two v
 - **A round-ended shrine's plot is paved** (`view/rangeart.js`, form B): the ground either side of its apse lay bare and dark, in the older villages too.
 - What there is to do: `src/sim/newplaces.js` (`barwind`, `barwatch`, `snarewalk`, `bedside`; four prizes, legends, epithets, small lasting helps; never gold or renown), talk `new_place` (`src/sim/newplacetalk.js`, private).
 - Check: `tools/police/newplaces426.mjs` (data) and its canary, a bridge that lifts with people on it.
+
+## iq-m5-426: the release's own changes (24 Dec)
+
+The owner's "Deploy 426 with all four" (24 Dec), answering which changes go in and that three page checks wait until the screen is drawn, with the same limits, and the mist check starts afresh.
+- **The screen audit** (`tools/uiaudit.cjs`): the "no bar at its foot" misses of 424 and 425 all read two words, the dark cover alone ("Entering <place>") that a town shows while it is built for the first time. A reading of that cover alone is thrown away and taken again once the cover has lifted and faded, a minute at most. Any other reading stands as before.
+- **The 11 Nov notes** (`tools/uifix203.cjs`): after each press on the way down to the vault level and back, the same waits and three frames the game itself has drawn. The fling: the game takes a finger held still for 80 ms before it lifts as no fling, and a slow frame made it one; such a gesture, timed as the page heard it, is made again, eight times at most. The glide asked of it is unchanged.
+- **The round trips** (`tools/navtrip215.cjs`): "feed to site and back" had pressed while the bar on the screen was still the feed's. It waits for the sheet's own bar, ten seconds at most; a sheet that never draws one is left open and fails.
+- **The mist check** (`tools/police/mist424.mjs`, `src/view/mist.js clearMist`): the kept pictures are let go before and after it; run after the weather's check in the same process it had found that check's stand-ins and seen no bank.
+- Each was shown to pass on a busy machine and to fail on a fault planted in a copy.
