@@ -6989,6 +6989,9 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   places with styles of their own keep their painter.
 - Each home is still one picture in the towns' capped store (`buildart.js BUDGET`). View only; `HOMES.on` false gives the old houses.
 - Yards inside a footprint have uneven edges, turf and thatch their tufts, no slab cut straight.
+- Cinderhold's huts wear thatch gone grey-brown with smoke (`propart.js` `sootthatch`) over bare boards, not clean plaster and gold.
+- Speed on the drawing chip at 402x874 and 3x, before and after, two rounds of seven views: 53 to 78 ms either way, the same within that
+  machine's swing; Highmoor, Saltmere and Cinderhold open in the same time; pictures kept 262, 295 and 294 MB (before 262, 296, 296).
 - Talk: `homes_here` in town (FEATURES `world-growth-4`, private). Checks: `tools/police/homes428.mjs` (world) and its canary, and
   `ranges10b.mjs`, which holds every form's solids, doors and rooflines.
 - Left: town and estate wall parts, for a small batch of their own.
