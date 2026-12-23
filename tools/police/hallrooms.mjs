@@ -56,7 +56,7 @@ export async function data(){
   return out; }
 
 /* one Quarter as the hall view lays it out */
-function judge(name, h, H, out, tally){
+function judge(name, h, H, out, tally, C){
   const L = h.L, d = L.d, W = d.W, solid = new Set(), anything = new Set();
   for (const p of d.props){ const i = Math.floor(p.y)*W + Math.floor(p.x); anything.add(i); if (p.solid) solid.add(i); }
   const raised = new Set();      // (a raised floor's cells, the loft or the gallery, iq-m5-336b: a floor of their own, never counted as the room crowded)
@@ -64,6 +64,12 @@ function judge(name, h, H, out, tally){
   for (const p of d.props) if (p.type === 'loftdeck' || p.m3 === 'loftbed') for (const [dx, dy] of [[0, 0], [0, 1], [0, -1]]) if ((p.type === 'loftdeck' && dy !== -1) || (p.m3 === 'loftbed' && dy !== -1)) raised.add((Math.floor(p.y) + dy)*W + Math.floor(p.x));
   for (const i of solid) if (d.block[i] !== 1) d.block[i] = d.block[i];      // (the view's grid already holds them)
   const say = (sev, text) => { out.push(F(sev, 'hall rooms', `${name}: ${text}`, at)); if (sev === 'error') tally.bad++; };
+  /* (24 Dec, the user of the forge: "forge furnace looks weird") the furnace stands at the room's angle, its mouth to the eye, and
+     none of the new wall pieces turns its back to the room or stands end on to its wall */
+  { const inner = (x, y) => (h.L.bld || []).some(b => b.state === 'built' && x >= b.ix && x < b.ix + b.iw && y >= b.iy && y < b.iy + b.ih);
+    for (const o of h.objs || []){ const e = C.CATALOGUE[o.type]; if (!/^hx_/.test(o.type) || !e || e.facing !== 'wall' || !inner(o.x, o.y)) continue; const [dx, dy] = C.DIRS[C.frontOf(o.type, o.v)];
+      if (dx + dy < 0 || inner(o.x - dx, o.y - dy)) say('error', `${o.type} at (${o.x}, ${o.y}) stands with its back to the room, not to its wall.`); }
+    if (h.L.rooms.forge && h.L.rooms.forge.tier > 0){ const f = h.r3.filter(o => o.type === 'smithforge' && h.roomAt(o.x, o.y) === 'forge'); if (!f.length) say('error', 'the forge has no furnace in 3D.'); for (const o of f) if (C.frontOf(o.type, o.v) > 1) say('error', 'the furnace turns its mouth from the eye.'); } }
   // a wall two buildings share (a wing joined to its room, iq-m5-336a) stands as the other's back wall: never a fault on this one's front
   const backOf = new Set(); for (const o of L.bld) if (o.state === 'built'){ for (let x = o.x; x < o.x + o.w; x++) backOf.add(o.y*W + x); for (let y = o.y; y < o.y + o.h; y++) backOf.add(y*W + o.x); }
   for (const B of L.bld){ if (B.state !== 'built') continue; tally.rooms++;
@@ -105,12 +111,12 @@ export async function screens(o = {}){
 export async function screensCanary(){ const bad = await screens({break: d => { const p = d.props.find(q => q.type === 'f_screen' && d.props.some(r => r.type === 'f_screen' && r.x === q.x && r.y === q.y + 1)); if (p) p.flip = !p.flip; }}); return bad.some(f => /across its row/.test(f.text || f.msg || JSON.stringify(f))); }
 
 export async function live(){
-  const out = [], HM = await imp('src/view/hallmap.js'), GU = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), HG = await imp('src/sim/hallgrid.js'), TR = await imp('src/sim/treasury.js'), WI = await imp('src/sim/wings.js');
+  const out = [], HM = await imp('src/view/hallmap.js'), GU = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), HG = await imp('src/sim/hallgrid.js'), C = await imp('src/world/catalogue.js'), TR = await imp('src/sim/treasury.js'), WI = await imp('src/sim/wings.js');
   const now0 = Date.now; Date.now = () => 1.7e12; const tally = {rooms: 0, bad: 0, fill: [], pieces: 0};
   for (const [name, tier, rank, wings] of [['early', 1, 'E', false], ['middle', 2, 'C', false], ['late', 3, 'S', true]]){
     const g = GU.newGuild(); for (const id of Object.keys(H.ROOMS)) g.rooms[id] = Math.min(tier, H.maxTier(id)); g.realm.rank = rank;
     if (wings) TR.fixTreasury(g).wings = Object.fromEntries(Object.keys(WI.WINGS).map(id => [id, {start: 0, until: 1, done: 1}]));
-    try { const h = new HM.HallMap(); h.sync(g, new Set()); judge(`the Quarter (${name})`, h, H, out, tally); } catch (e){ out.push(F('error', 'hall rooms', `Could not lay out the Quarter (${name}): ${e.message}`, 'src/view/hallmap.js')); } }
+    try { const h = new HM.HallMap(); h.sync(g, new Set()); judge(`the Quarter (${name})`, h, H, out, tally, C); } catch (e){ out.push(F('error', 'hall rooms', `Could not lay out the Quarter (${name}): ${e.message}`, 'src/view/hallmap.js')); } }
   Date.now = now0;
   { const g = GU.newGuild(); g.rooms.armoury = 2; g.rooms.forge = 2; const L = HG.buildHall(g, {raid: true}); if (!L.rooms.armoury || L.rooms.armoury.state !== 'built' || !L.bld.some(b => b.id === 'armoury')) out.push(F('error', 'hall rooms', 'The raid map has no armoury.', 'src/sim/hallgrid.js')); }
   const f = tally.fill.slice().sort((a, b) => a - b);

@@ -43,7 +43,7 @@ const S = {
   plinth: [115, 135], showstand: [165, 185], statueplinth: [240, 265], rockinghorse: [70, 100],
   // work: an anvil's face at the knuckles, a grindstone's axle at the hip, a loom and a spinning wheel's distaff
   anvil: [85, 110], grindstone: [110, 130], quench: [100, 125], cutwheel: [105, 125], loom: [150, 185], spinwheel: [115, 135], washstand: [95, 110], cookpot: [95, 115],
-  oven: [190, 220], alembic: [160, 180], greatforge: [330, 360],
+  oven: [190, 220], smithforge: [290, 330], alembic: [160, 180], greatforge: [330, 360],
   // a dungeon's and a wild place's furniture
   rimeurn: [150, 165], lampniche: [220, 240], hullribs: [210, 230], ropecoil: [35, 50], nest: [40, 55], eyrienest: [100, 115], creelheap: [65, 80], fallen: [65, 80], grave: [55, 130],
   icestall: [240, 260], oarrack: [280, 300], lightstone: [250, 315], rootknot: [300, 315], canopyrail: [195, 210],

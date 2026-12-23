@@ -12,7 +12,7 @@
 
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
 import { wantsWall } from '../world/placerules.js';      // the atlas's wall pieces (place3)
-import { faced, DIRS, modelOf, lookOf, rotOf, CATALOGUE } from '../world/catalogue.js';
+import { faced, DIRS, modelOf, lookOf, rotOf, frontOf, CATALOGUE } from '../world/catalogue.js';
 import { MODELS } from './propart.js';
 import { pieceKey, stripKey, segN, segRects } from './steady.js';
 import { USES, useSpots } from '../world/uses.js';      // (twice the art: a new piece nobody can reach to use taken out again)      // a great hearth turned to its wall (the user, 28 Nov)
@@ -314,8 +314,8 @@ export function hxDress(L, put, PL, objs, unput, salt){ salt = salt | 0;      /*
       if (!cells.length) continue; const k0 = Math.floor(hxh(B.x + id.length, B.y, got)*cells.length);
       const FS = B.id === 'great' && L.fireside, inFS = (x, y) => FS && x >= FS.x0 && x <= FS.x1 && y >= FS.y0 && y <= FS.y1;      // (the fireside's floor its own, 414)
       for (let k = 0; k < cells.length; k++){ const [x, y] = cells[(k0 + k) % cells.length]; if (nearDoor(x, y) || inFS(x, y)) continue;
-        const o = put(id, x, y, 0, {face: [cx, cy]}); if (!o) continue;
-        if (PL && (!frontFree(L.d, o) || onProp(o))){ (unput || PL.undo)(o); continue; }      // (and its cells let go, so a bed laid after may run there)      // (its working face kept clear: somebody can stand to it)
+        const side = y === y0 ? 0 : 1, o = put(id, x, y, 0, {face: where === 'wall' ? side : [cx, cy]}); if (!o) continue;      /* (a wall piece turned straight out from its own wall and never end on to it, not to the room's middle: near a corner that stood a tool bench, a range or a sink with its back to the eye; the user, 24 Dec, of the forge) */
+        if (PL && ((where === 'wall' && (frontOf(id, o.v) ?? side) !== side) || !frontFree(L.d, o) || onProp(o))){ (unput || PL.undo)(o); continue; }      // (and its cells let go, so a bed laid after may run there)      // (its working face kept clear: somebody can stand to it)
         got++; n++; break; } } }      /* (a piece with no room where it belongs is left out, never forced) */
   return n; }
 
