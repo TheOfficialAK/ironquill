@@ -56,7 +56,7 @@ function painted(t0, id, v, pose){ if (artReady(id, v, null, null, pose)) return
 export function doorBuildings(run, now){ const d = run && run.d, out = []; if (!DUNDOORS.on || !isDungeon(d, run) || !run.explored) return {out, chest: null};
   const st = GATE_STYLES[Math.max(0, GATE_STYLES.indexOf(gateStyle(run.where)))], t0 = performance.now(), ex = run.explored, sw = SWUNG.get(d) || SWUNG.set(d, new Map()).get(d), gw = giveWay(run); let units = null;
   for (const D of doorsOf(d, run.where)){ if (!D.cells.some(i => ex[i] && !(d.hide && d.hide[i])) || gw && D.cells.concat(D.back).some(i => gw.has(i))) continue;
-    const F = painted(t0, 'door' + D.n, faced(doorLook(st, D.kind), D.rot), 0); if (F) out.push({x: D.x, y: D.y, B: F, a: 1, birds: 0, strips: true});      /* (sorted a strip at a time, so whoever is in it stands under its lintel) */
+    const F = painted(t0, 'door' + D.n, faced(doorLook(st, D.kind), D.rot), 0); if (F) out.push({x: D.x, y: D.y, B: F, a: 1, birds: 0, strips: true, nofade: true});      /* (sorted a strip at a time, so whoever is in it stands under its lintel; never faded for them: they show through its opening) */
     if (D.kind !== 'leaves' && D.kind !== 'broken') continue;
     if (D.kind === 'leaves' && !sw.has(D)){ units = units || (run.heroes || []).concat(run.foes || []).filter(u => u.hp > 0 || u.hp == null); const mx = D.x + (D.ax*D.n + D.ay)/2, my = D.y + (D.ay*D.n + D.ax)/2, r = DUNDOORS.near + D.n/2; if (units.some(u => Math.hypot(u.x - mx, u.y - my) < r)) sw.set(D, now); }
     const pose = D.kind === 'leaves' ? sw.has(D) ? Math.max(0, Math.min(DOOR_FRAMES, Math.ceil((now - sw.get(D))/DUNDOORS.secs*DOOR_FRAMES))) : 0 : 0;

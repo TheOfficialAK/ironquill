@@ -6955,3 +6955,19 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - Kept, never painted each frame: pieces of 320 px in the ground's own store (`view/world.js`, `cache.out`), painted in the ground's
   frame budget; the old ring's picture (about 10 MB a scene) is gone. Checks: "the ground past the edge of a map with no seam" and
   its canary (`tools/police/groundedge.mjs`).
+
+## World growth 3: the dungeons' doorways, chest and safe traps (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- The owner's dungeon atlas has doors shut, open and broken, portcullises, chests shut, open and looted, traps armed and disarmed. In the
+  game every room's mouth was a bare gap, the vault's chest stayed shut after the party had emptied it, and a disarmed trap looked armed.
+- **Doorways** (`view/doorart.js` art, `view/dundoors.js` where): about half the mouths two to four cells wide in a built dungeon take an
+  arch of the place's own (`gateart.js` styles), by what the room is: the lair its two leaves, a guard room or the hall before the lair
+  often a portcullis up in its slot, a store or the vault often burst in (one leaf torn, the other's boards against the wall), a mine only
+  its props. The sim sees and walks through every mouth, so a door is never drawn shut: it stands ajar and swings back flat along the
+  passage's walls as the first hero or foe comes near. The far leaf is drawn behind whoever walks through, the near one before them.
+- **Never** at a secret room, a hidden way, a puzzle's barrier, a trap, a chasm or a stair; none in caves, dens, roots, ice, Rifts or the
+  Unending; a night camp's barricade takes its place.
+- **The vault's chest** opens on its gold, then stands empty with its lock on the floor; **a trap made safe** shows how: pegs in the
+  spikes' slots, a stake through the blade's arm, a rag in the head's mouth.
+- View only; painted once a look and a pose, a few milliseconds a frame at most. Talk: the dungeon's `left_behind` (FEATURES
+  `world-growth-3`, private). Check `tools/police/doors427.mjs` (world) and its canary, a doorway at a secret room.
+- Left: walls cracked or broken through, for a later batch.

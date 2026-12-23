@@ -22,8 +22,8 @@ const J = .2, H = 34;
 export const leafReach = side => side ? [1 - J + .02 - .095] : [J - .02 + .095];
 export function doorProps(MODELS, P){ const {box, cyl, cone, rod, sph} = P, NL = {noLine: true};
   const S = [      // the frame, the leaves, their bands, the keystone
-    {f: 'stone', d: 'oak', b: 'iron'}, {f: 'bark', d: 'wood', b: 'leaf'}, {f: 'pale', d: 'iron', b: 'snow'}, {f: 'basalt', d: 'iron', b: 'rust'},
-    {f: 'marble', d: 'bronze', b: 'gold'}, {f: 'basalt', d: 'black', b: 'crimson'}, {f: 'oak', d: 'wood', b: 'iron'}, {f: 'brick', d: 'oak', b: 'rust'}];
+    {f: 'stone', d: 'oak', b: 'iron'}, {f: 'bark', d: 'wood', b: 'leaf'}, {f: 'pale', d: 'iron', b: 'snow'}, {f: 'dark', d: 'iron', b: 'rust'},
+    {f: 'marble', d: 'bronze', b: 'gold'}, {f: 'dark', d: 'black', b: 'crimson'}, {f: 'oak', d: 'wood', b: 'iron'}, {f: 'brick', d: 'oak', b: 'rust'}];
   function door(n, v){ const st = v & 7, kind = DOOR_KINDS[(v >> 3) & 3], M = S[st], Y = 0, s = [], mid = n/2, y0 = Y + .34, y1 = Y + .74;
     /* the jambs on their plinths, a worn step between them, and the arch over: haunches stepping in to a keystone */
     for (const [a, b] of [[0, J], [n - J, n]]){
