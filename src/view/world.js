@@ -62,7 +62,8 @@ import { emIngest, drawEmFx } from './emeritusfx.js';      // Alastair in battle
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
-import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey, releaseGround, OUT, hasOut, outTile, outTone, releaseOut, landEnd } from './ground.js';
+import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey, releaseGround, OUT, hasOut, outTile, outTone, releaseOut, landEnd, paveOf } from './ground.js';
+import { circleCovered } from './paving.js';
 import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
@@ -1197,9 +1198,9 @@ export class WorldView {
     const pitAt = (c, r) => d.chasm && c >= 0 && r >= 0 && d.chasm[r*d.W + c];      // (a chasm's edge throws no wall's shade)
     // a chunk's stand-in while its painted ground bakes: each cell a flat diamond in its floor's own tone (the mean of its
     // tile, FLOOR_TONE), the stairs as they are, one path a tone (iq-m5-192; GROUND_FALLBACK counts it for the tools)
-    const plainFloor = (g, list) => { const by = new Map(), lay = GROUND.on && groundSnowKey(d) ? snowLay(d) : null; GROUND_FALLBACK.n++;
+    const plainFloor = (g, list) => { const by = new Map(), lay = GROUND.on && groundSnowKey(d) ? snowLay(d) : null, pvd = paveOf(d); GROUND_FALLBACK.n++;
       for (const [c, r, x, y] of list){ const t = at(c, r); let k = null;
-        const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = floorTone(n);
+        const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = pvd && t !== TILE.WATER ? pvd.tone : floorTone(n);
         if (lay && lay[r*d.W + c]) k = '#cfd4da';      /* (snow while its ground bakes, never a green field under snowy roofs, R8) */
         if (k){ let L = by.get(k); if (!L) by.set(k, L = []); L.push(x, y); } else if (n) spr(g, n, x, y);      // (one tile for all, never the alternating four)
         if (t === TILE.STAIRS) flight(g, c, r, x, y); }
@@ -1309,7 +1310,7 @@ export class WorldView {
           if (performance.now() > bakeBy){ if (was){ if (was.sk === -1) this.pending = true; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
-          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type) && !(underSnow && underSnow(dc)));
+          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type) && !(underSnow && underSnow(dc)) && !circleCovered(paveOf(d), d, dc));
           // the carpets: woven pieces painted into the floor as it is, any length either way, joined where they meet (view/carpet.js, iq-m5-320)
           const carpets = CARPET.on ? carpetsOf(d, allDc) : null, under = carpets && carpets.length ? (q0) => paintCarpets(q0, d, carpets, c0, r0, CH, u0, v0, cex ? ex : null) : null;
           // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is

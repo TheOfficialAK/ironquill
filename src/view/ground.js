@@ -50,7 +50,7 @@ const QA = new Float32Array(512), QB = new Float32Array(512), QC = new Float32Ar
 for (const k of TIN){ const u = TU[k], v = TV[k]; QA[k] = (1 - u)*(1 - v); QB[k] = u*(1 - v); QC[k] = (1 - u)*v; QD[k] = u*v; }
 
 /* ------------------------------------------------------------------ noise */
-function h2(x, y, s){ let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
+export function h2(x, y, s){ let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return ((h ^ (h >>> 16)) >>> 0)/4294967296; }
 /* value noise on a 256-periodic lattice of random values (a table, not a hash: it is the inner loop), each seed s
    reading its own far-off part of the lattice */
@@ -58,15 +58,15 @@ const PERM = new Uint8Array(512), RV = new Float32Array(256);
 { let z = 0x2545f491; const nx = () => { z ^= z << 13; z ^= z >>> 17; z ^= z << 5; return (z >>> 0)/4294967296; };
   const p = Array.from({length: 256}, (_, i) => i); for (let i = 255; i > 0; i--){ const j = Math.floor(nx()*(i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
   for (let i = 0; i < 512; i++) PERM[i] = p[i & 255]; for (let i = 0; i < 256; i++) RV[i] = nx(); }
-function vn(x, y, s){ const o = Math.imul(s | 0, 0x9e3779b1) >>> 22; x += o*.7316; y += o*.5171;
+export function vn(x, y, s){ const o = Math.imul(s | 0, 0x9e3779b1) >>> 22; x += o*.7316; y += o*.5171;
   const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx*fx*(3 - 2*fx); fy = fy*fy*(3 - 2*fy);
   const X0 = xi & 255, X1 = (xi + 1) & 255, Y0 = yi & 255, Y1 = (yi + 1) & 255, pa = PERM[X0], pb = PERM[X1];
   const a = RV[PERM[pa + Y0]], b = RV[PERM[pb + Y0]], c = RV[PERM[pa + Y1]], e = RV[PERM[pb + Y1]];
   return a + (b - a)*fx + (c - a)*fy + (a - b - c + e)*fx*fy; }
-const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5)/16 - .5);       // ordered dither, -.5..+.5
+export const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5)/16 - .5);       // ordered dither, -.5..+.5
 /* Voronoi in a grid of one jittered point per unit: the nearest and second nearest, the nearest's cell and offset */
-let V1 = 0, V2 = 0, VX = 0, VY = 0, VOX = 0, VOY = 0;
-function vor(gx, gy, s){ const ix = Math.floor(gx), iy = Math.floor(gy); let d1 = 9, d2 = 9;
+export let V1 = 0, V2 = 0, VX = 0, VY = 0, VOX = 0, VOY = 0;
+export function vor(gx, gy, s){ const ix = Math.floor(gx), iy = Math.floor(gy); let d1 = 9, d2 = 9;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const cx = ix + dx, cy = iy + dy, px = cx + .15 + h2(cx, cy, s)*.7, py = cy + .15 + h2(cx, cy, s + 1)*.7, ox = gx - px, oy = gy - py, dd = Math.sqrt(ox*ox + oy*oy);
     if (dd < d1){ d2 = d1; d1 = dd; VX = cx; VY = cy; VOX = ox; VOY = oy; } else if (dd < d2) d2 = dd; }
   V1 = d1; V2 = d2; }
@@ -74,8 +74,8 @@ function vor(gx, gy, s){ const ix = Math.floor(gx), iy = Math.floor(gy); let d1 
 /* ------------------------------------------------------------------ colours */
 const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 const pack = (r, g, b) => (0xff000000 | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0))) >>> 0;
-const P = s => { const [r, g, b] = hex(s); return pack(r, g, b); };
-const ramp = a => a.map(P);
+export const P = s => { const [r, g, b] = hex(s); return pack(r, g, b); };
+export const ramp = a => a.map(P);
 /* a colour scaled by f (stone tones), rounded to steps so a stone stays one flat tone */
 /* the north's ground (M6.7, iq-m5-352, the coordinator: the northern towns "look southern"): the same earth and grass
    recoloured by their country, keeping each pixel's light: dark peaty earth and short olive grass on the Fells, grey
@@ -109,8 +109,8 @@ function northShore(I, c, wc, wr, X, Y){ const e = field(I, I.wdist, wc, wr) + (
   if (st < .55*dense){ const tone = h2(px, py, s + 181), base = tone < .4 ? [150, 146, 140] : tone < .7 ? [172, 160, 136] : [118, 116, 114], lit = (X & 1) === 0 && (Y & 1) === 0, low = (X & 1) && (Y & 1);
     const f = lit ? 1.22 : low ? .72 : 1; return pack(base[0]*f, base[1]*f, base[2]*f); }      // a rounded stone of the shingle
   return scale(c, .9); }
-const scale = (c, f) => pack((c & 255)*f, ((c >>> 8) & 255)*f, ((c >>> 16) & 255)*f);
-const mix = (c, d, k) => pack((c & 255)*(1 - k) + (d & 255)*k, ((c >>> 8) & 255)*(1 - k) + ((d >>> 8) & 255)*k, ((c >>> 16) & 255)*(1 - k) + ((d >>> 16) & 255)*k);
+export const scale = (c, f) => pack((c & 255)*f, ((c >>> 8) & 255)*f, ((c >>> 16) & 255)*f);
+export const mix = (c, d, k) => pack((c & 255)*(1 - k) + (d & 255)*k, ((c >>> 8) & 255)*(1 - k) + ((d >>> 8) & 255)*k, ((c >>> 16) & 255)*(1 - k) + ((d >>> 16) & 255)*k);
 
 // grass: the tiles' greens (#3c652c #4a7a36 #5a9040 #6fa64a) with a shade either side, a yellower and a bluer run, and dry grass
 const GRASS = [ramp(['#33572a', '#3c652c', '#4a7a36', '#5a9040', '#6fa64a', '#80b456']),        // the tiles' own
@@ -204,6 +204,7 @@ const at = (I, c, r) => { c += I.P; r += I.P; if (c < 0 || r < 0 || c >= I.W || 
    between); tint, [r, g, b, share], the tone of the setting's stone laid over it (slimed brick, ember-scorched, rimed) */
 const LOOKS = new WeakMap();
 export function setGroundLook(d, look){ if (!d || LOOKS.has(d)) return; LOOKS.set(d, look || null); INFO.delete(d); DEEPI.delete(d); OUTI.delete(d); }
+export const paveOf = d => (LOOKS.get(d) || {}).pave || null;      // (a built dungeon's laid floor, view/paving.js)
 /* deep: a guild's vault level, laid beside its grounds, read as it is */
 function info(d0, deep){
   const store = deep ? DEEPI : INFO; let I = store.get(d0); if (I) return I;
@@ -267,14 +268,14 @@ function info(d0, deep){
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
   if (P && mid) for (let i = 0; i < N; i++) mid[i] -= P;
   const SO = d0.snow || (LK && LK.snow) || null;
-  I = {ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
+  I = {pave: LK && LK.pave || null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
   store.set(d0, I); return I;
 }
 /* the material of cell i (-1: no floor) */
 function matOf(I, i){ const t = I.tiles[i]; if (t === TILE.WATER) return M_WATER; if (t !== TILE.FLOOR && t !== TILE.STAIRS && t !== TILE.GATE && t !== TILE.SEAL) return -1;
   if (I.ford && I.ford[i]) return M_FORD; const m = I.fk ? I.fk[i] : M_STONE; return I.line && I.road && I.road[i] && m === M_SAND ? I.ground : m; }
 /* a per-cell field at a world point, blended between cell centres */
-function field(I, F, x, y){ x += I.P - .5; y += I.P - .5; const W = I.W, H = I.H; let x0 = Math.floor(x), y0 = Math.floor(y); const fx = x - x0, fy = y - y0;
+export function field(I, F, x, y){ x += I.P - .5; y += I.P - .5; const W = I.W, H = I.H; let x0 = Math.floor(x), y0 = Math.floor(y); const fx = x - x0, fy = y - y0;
   const xa = Math.max(0, Math.min(W - 1, x0)), xb = Math.max(0, Math.min(W - 1, x0 + 1)), ya = Math.max(0, Math.min(H - 1, y0)), yb = Math.max(0, Math.min(H - 1, y0 + 1));
   return (F[ya*W + xa]*(1 - fx) + F[ya*W + xb]*fx)*(1 - fy) + (F[yb*W + xa]*(1 - fx) + F[yb*W + xb]*fx)*fy; }
 const VOTE = new Float32Array(9);
@@ -347,10 +348,10 @@ function walkIn(Wk, wc, wr, s){ let best = -9; for (const [x0, y0, x1, y1, hw] o
 /* the slowly changing fields (broad patches, the green's hue, dry grass, drifts of flowers, tree shade, how near the
    walls) are worked out at the four corners of a cell and blended across it: the same at a shared corner, so they run
    on unbroken from cell to cell, and a cell costs four looks instead of one for each of its 256 pixels */
-const F_N1 = 0, F_N2 = 1, F_HUE = 2, F_DRY = 3, F_FP = 4, F_SH = 5, F_FC = 6, F_NEAR = 7, F_CORN = 8, F_MOSS = 9, F_STAIN = 10, F_TONE = 11, F_DIRT = 12, F_WAT = 13, F_JNT = 14, F_RL = 15, NF = 16;
+export const F_N1 = 0, F_N2 = 1, F_HUE = 2, F_DRY = 3, F_FP = 4, F_SH = 5, F_FC = 6, F_NEAR = 7, F_CORN = 8, F_MOSS = 9, F_STAIN = 10, F_TONE = 11, F_DIRT = 12, F_WAT = 13, F_JNT = 14, F_RL = 15, NF = 16;
 const CF = new Float32Array(NF*4);
 let Q0 = 0, Q1 = 0, Q2 = 0, Q3 = 0;
-const L = f => CF[f*4]*Q0 + CF[f*4 + 1]*Q1 + CF[f*4 + 2]*Q2 + CF[f*4 + 3]*Q3;
+export const L = f => CF[f*4]*Q0 + CF[f*4 + 1]*Q1 + CF[f*4 + 2]*Q2 + CF[f*4 + 3]*Q3;
 const GRASS_F = [F_N1, F_N2, F_HUE, F_DRY, F_FP, F_SH, F_FC, F_RL], DIRT_F = [F_DIRT, F_RL], STONE_F = [F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE], WOOD_F = [F_NEAR, F_TONE, F_STAIN], COB_F = [F_TONE, F_JNT], WAT_F = [F_WAT];
 const NEEDS = [STONE_F, WOOD_F, WOOD_F, COB_F, GRASS_F, DIRT_F, WAT_F, WAT_F, DIRT_F, STONE_F.concat(COB_F)];
 function cornerField(I, f, x, y){ const s = I.seed;
@@ -824,18 +825,19 @@ function bankAt(I, col, where, side, e, wc, wr, X, Y){
   const s = I.seed, B = B4[(Y & 3)*4 + (X & 3)];
   if (where === 1){ const d = -e;
     if (side < 0 && d < BANK.face){ const t = d/BANK.face;      // the cut face: lit a little at its top, dark at its foot
+      if (I.pave) return I.pave.lip(I, t, wc, wr, X, Y);      // (a laid floor's pool has a kerb of its own stone)
       vor(wc*5.2, wr*5.2, s + 151); if (V1 < .2 && V2 - V1 > .1) return PEB[V1 < .1 && (-VOX - VOY) > 0 ? 1 : 0];      // stones in the face
       if (h2(X, Y, s + 152) < .05) return DIRT[0];                                                                  // a root, a crack
       if (t > 1 - BANK.wet/BANK.face) return mix(DIRT[0], WATER[1], .35);                                          // the wet line
       return DIRT[Math.max(0, Math.min(3, Math.floor((1 - t)*3.2 + B*.8 + (vn(wc*3, wr*3, s + 153) - .5)*.8)))]; }
     if (side < 0 && d < BANK.face + BANK.shadow) return scale(col, .72 + Math.min(1, (d - BANK.face)/BANK.shadow)*.28 + B*.04);      // the bank's shadow on the water
     if (side > 0 && d < BANK.wet && vn(wc*4, wr*4, s + 154) > .3) return SHALLOW[4];      // the lit side's wet line, lapping
-    if (side > 0 && d < .28){ vor(wc*4.6, wr*4.6, s + 155); if (V1 < .14 && V2 - V1 > .12) return PEB[V1 < .07 ? 1 : 0]; }      // stones in the shallows
+    if (side > 0 && d < .28 && !I.pave){ vor(wc*4.6, wr*4.6, s + 155); if (V1 < .14 && V2 - V1 > .12) return PEB[V1 < .07 ? 1 : 0]; }      // stones in the shallows
     const k = Math.min(1, Math.max(0, (d - .2)/BANK.deep)); return k > .02 ? scale(col, 1 - k*.2 + B*.03) : col; }      // deeper in the middle
   // the edge on land: the lit lip of the east bank, the turf's dark edge over the west one's face, gravel at the water's edge
   if (side > 0 && e < BANK.lip) return scale(col, 1.2);
   if (side < 0 && e < BANK.lip*.7) return scale(col, .72);
-  if (e < BANK.gravel){ vor(wc*6, wr*6, s + 156); if (V1 < .17 && V2 - V1 > .08 && vn(wc*1.4, wr*1.4, s + 157) > .4) return PEB[V1 < .08 && (-VOX - VOY) > 0 ? 2 : 1]; }
+  if (e < BANK.gravel && !I.pave){ vor(wc*6, wr*6, s + 156); if (V1 < .17 && V2 - V1 > .08 && vn(wc*1.4, wr*1.4, s + 157) > .4) return PEB[V1 < .08 && (-VOX - VOY) > 0 ? 2 : 1]; }
   return col; }
 
 /* ------------------------------------------------------------------ chunks */
@@ -897,7 +899,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     let bank = 0, bankE = 0, bankS = 0;      // (iq-m5-146: the cut bank, the lip, the bank's shadow on the water)
     if (I.wdist && !built && (m === M_WATER || m === M_GRASS || m === M_SAND)){ const e0 = field(I, I.wdist, wc, wr); if (e0 < 1.6 && e0 > -1.6){      // a pool's or a shore's edge, by its own distance field
       const e = e0 + (vn(wc*1.3, wr*1.3, I.seed + 161) - .5)*(I.ws || I.dryOf ? .5 : .85) + (vn(wc*3.1, wr*3.1, I.seed + 162) - .5)*.16 + (I.dryOf ? (vn(wc*6.2, wr*6.2, I.seed + 163) - .5)*.3 : 0);      // (a dungeon's pools a finer, more broken edge)
-      if (e < 0){ m = M_WATER; bank = 1; } else { if (m === M_WATER) m = I.softN && I.softN[i] ? I.softN[i] - 1 : I.dryOf && I.dryOf[i] >= 0 ? I.dryOf[i] : I.ground; bank = e < .2 ? 2 : 0; }
+      if (e < 0){ m = M_WATER; bank = 1; } else { if (m === M_WATER) m = I.softN && I.softN[i] ? I.softN[i] - 1 : I.dryOf && I.dryOf[i] >= 0 ? I.dryOf[i] : I.pave ? M_STONE : I.ground; bank = e < .2 ? 2 : 0; }
       bankE = e; bankS = field(I, I.wdist, wc + .3, wr) - field(I, I.wdist, wc - .3, wr) + field(I, I.wdist, wc, wr + .3) - field(I, I.wdist, wc, wr - .3) < 0 ? -1 : 1; } }
     if (nearStream){ streamAt(St, wc, wr, I.seed); const a = Math.abs(STRS), fc = I.ford ? I.ford[at(I, Math.floor(wc), Math.floor(wr))] || 0 : 0;
       let onRoad = false; if (Ln){ roadAt(Ln, wc, wr, I.seed); onRoad = Math.abs(ROADS) < ROADHW; }
@@ -918,7 +920,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (col < 0) switch (m){
       case M_GRASS: col = grass(I, wc, wr, X, Y, wear); if (I.north) col = northTone(col, NGRASS[I.north], .7); break;
       case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); if (I.north){ col = northTone(col, NEARTH[I.north], .85); col = I.north === 'skerry' && I.wdist ? northShore(I, col, wc, wr, X, Y) : northWear(I, col, wc, wr, X, Y); } break;
-      case M_STONE: col = stone(I, wc, wr, X, Y); break;
+      case M_STONE: col = I.pave ? I.pave.paint(I, i, wc, wr, X, Y) : stone(I, wc, wr, X, Y); break;      // (a built dungeon's own paving, view/paving.js)
       case M_FLAG: col = flag(I, wc, wr, X, Y); break;
       case M_PLANK: col = plank(I, wc, wr, X, Y); break;
       case M_COBBLE: col = cobble(I, wc, wr, X, Y); break;
