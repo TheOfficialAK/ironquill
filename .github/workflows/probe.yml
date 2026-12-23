@@ -16,19 +16,37 @@ env:
   PORT: 8765
 jobs:
   probe:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, engine: webkit, plan: "now:8772:hall@night classic:8772:hall@night"}
+          - {os: macos-15, engine: webkit, hour: 11, plan: "now:8772:hall@rain,hall"}
+          - {os: ubuntu-latest, engine: chromium, plan: "now:8772:hall@night"}
+          - {os: ubuntu-latest, engine: chromium, hour: 11, plan: "now:8772:hall@rain"}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
-          fetch-depth: 1
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: .github/ci/install-tools.sh
+      - if: matrix.engine == 'chromium'
+        run: .github/ci/install-tools.sh
+      - if: matrix.engine == 'webkit'
+        run: |
+          sudo mkdir -p "$NODE_TOOLS" && sudo chown "$(id -u):$(id -g)" "$NODE_TOOLS"
+          npm install --prefix "$NODE_TOOLS" --no-audit --no-fund --loglevel=error playwright@1.63.0
+          "$NODE_TOOLS/node_modules/.bin/playwright" install webkit
       - run: |
-          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
-          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
-      - run: node .github/ci/probe.cjs "$PORT" || true
+          git worktree add -q --detach /tmp/w1 59756a0d; (cd /tmp/w1 && nohup python3 -m http.server 8771 > /dev/null 2>&1 &); (nohup python3 -m http.server 8772 > /dev/null 2>&1 &); sleep 3
+          node .github/ci/probe.cjs
+        env:
+          ENGINE: ${{ matrix.engine }}
+          HOUR: ${{ matrix.hour }}
+          KINDS: ${{ matrix.kinds || 1 }}
+          PLAN: ${{ matrix.plan }}
