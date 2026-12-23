@@ -841,6 +841,9 @@ export class WorldView {
       this.tagHits.push({id: 'npc:' + l.pid, x: mx - 9, y: my - 4, w: 19, h: 20}); }
     // the heroes themselves, as tap targets (a little larger than the sprite, for a thumb)
     for (const l of this.labels.filter(q => q.kind === 'hit').sort((a, b) => (a.trophy ? 1 : 0) - (b.trophy ? 1 : 0))){ const w = Math.max(18, 16*k), h = Math.max(26, 32*k); this.tagHits.push({id: l.unit != null ? 'unit:' + l.unit : l.keeper ? 'keeper:' + l.keeper : l.npc ? 'hallnpc:' + l.npc : l.trophyChest ? 'trophychest:' + l.trophyChest : l.trophy ? 'trophy:' + l.trophy : 'hero:' + l.who, info: l.info, x: Math.round(l.x*k - w/2), y: Math.round(l.y*k - h + 2*k), w, h, sprite: true}); }
+    // the hero whose card is open (main.js, iq-m5-424): a gold ring at their feet over the light, so the dark never hides it, open behind their legs
+    { const l = this.mark && this.labels.find(q => q.kind === 'hit' && q.who === this.mark); if (l){ const cx = l.x*k, cy = l.y*k, r = 12*k + Math.sin(performance.now()/250);
+        for (const [c, w] of [['rgba(12,10,16,.75)', 3], ['#ffd678', 1.5]]){ g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(cx, cy, r, r/2, 0, -.3*Math.PI, 1.3*Math.PI); g.stroke(); } } }
     // dice: a small dark tag with a d20 and the result, stacked so rolls from heroes standing together stay readable
     const tags = [];
     // loot on the floor (iq-m5-158): an epic or finer piece's name plate at its foot, a tap on any lying piece (its card),
@@ -1022,7 +1025,6 @@ export class WorldView {
       else if (!run.home && !run.raid && !run.scene && !run.camp && e.cls && e.maxHp && e.ally == null && (run.heroes || []).includes(e)) this.labels.push({kind: 'hit', x, y, who: e.name});      // one of the party in a dungeon: their card (iq-m5-424)
       else if (run.home && !run.town && e.staff && !e.away) this.labels.push({kind: 'hit', x, y, npc: e.id});      // someone of the Guild Quarter, tapped: who they are and what they are doing (iq-m5-143)
       else if (run.town && e.keeps && !e.away) this.labels.push({kind: 'hit', x, y, keeper: e.id, info: {pid: e.person ? e.person.id : null, name: e.name, title: e.title || e.role, svc: e.keeps.svc, bname: e.keeps.name || null}});      // the person in charge of a place: tapped, their card (iq-m5-115, view/keepercard.js)
-      if (this.mark && this.mark === e.name && !foe){ g.strokeStyle = `rgba(255,214,120,${(.7 + .2*Math.sin((now || 0)*4)).toFixed(2)})`; g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 12, 6, 0, -.3*Math.PI, 1.3*Math.PI); g.stroke(); }      // the hero whose card is open, a gold ring at their feet, open behind their legs (iq-m5-424)
       if (e.found && now - e.found >= 0 && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
       if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ const bx = Math.round(x - w/2), fw = Math.round(w*v), mk = e.boss ? 2 : e.elite ? 1 : 0, BC = g.globalAlpha === 1 ? hpBar(w, fw, foe, mk) : null;
         if (BC) g.drawImage(BC, bx - 5, top - 1);      /* (the bar laid as one kept picture, the very pixels the rects below lay: a big raid's sixty bars were three hundred calls a frame, iq-m5-407) */

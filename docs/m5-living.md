@@ -6918,5 +6918,5 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   itself as they were.
 - **Putting it away:** a tap outside, CLOSE, the same place in the party panel, or any sheet opened. In the hall and a town the view eases
   up when the card would stand over its hero (`main.js followIn`), and lets go at a drag; a gold ring at the hero's feet says whose card it
-  is (`view/world.js mark`).
+  is (`view/world.js drawLabels`, `mark`).
 - `tools/taps422.cjs` presses the new way: the hall, a dungeon and a town; UI audit states `hallmap-hero`, `town-hero`, `run-hero-card`.

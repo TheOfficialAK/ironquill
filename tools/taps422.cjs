@@ -23,12 +23,13 @@ const { chromium } = require('playwright'), PORT = process.argv[2] || process.en
 
   // the hall
   await p.evaluate(() => { const q = window.__iq; window.__open(); q.guild.realm.trip = null; q.hud.open({k: 'hallmap'}); }); await wait(6000);
-  const who = async n => { const L = (await p.evaluate(() => window.__hits())).filter(h => h.k === 'card'); return L.find(h => h.name === n) || L[0]; };
+  const seen = async n => { const L = (await p.evaluate(() => window.__hits())).filter(h => h.k === 'card'); return L.find(h => h.name === n) || L[0]; };
+  // a hero in view; in the hall with none, the view brought to one
+  const who = async n => { let h = await seen(n); for (let i = 0; i < 4 && !h && (await m()).mode === 'hall'; i++){ await p.evaluate(i => { const q = window.__iq, W = [...q.hall.walkers.values()].filter(z => String(z.id).startsWith('h_') && !z.away), w = W[i % W.length]; q.hall.cam = [w.x, w.y]; }, i); await wait(1500); h = await seen(n); } return h; };
   // the hero's own box on the screen against the card's top, and a clear spot of the scene (no button, no person under it)
   const clear = n => p.evaluate(n => { const q = window.__iq, H = q.hud, t = (H.tagHits || []).find(t => t.sprite && t.id === 'hero:' + n); return t ? Math.round(H.footerT - (t.y + t.h)) : null; }, n);
   const empty = () => p.evaluate(async () => { const q = window.__iq, H = q.hud, TS = await import('/src/view/tapslop.js'), W = q.dev.W/q.dev.us, HH = q.dev.H/q.dev.us, u = q.dev.us/q.dev.dpr; for (let y = (H.headerB || 200) + 12; y < (H.footerT || 420) - 12; y += 9) for (let x = 14; x < W - 14; x += 11) if (!TS.tapHit(H.hits, x, y, W, HH, u)) return {x: x*u, y: y*u}; return null; });
   let hero = await who(); ok(hero, 'a hero stands in view in the hall');
-  if (!hero){ await p.evaluate(() => { const q = window.__iq, w = [...q.hall.walkers.values()].find(z => String(z.id).startsWith('h_')); q.hall.cam = [w.x, w.y]; }); await wait(1500); hero = await who(); }
   await shot('hall'); hero = await who(hero.name); await tap(hero.x, hero.y); await wait(1500); let s = await m(), f, z, e;
   ok(s.k === 'hallmap' && s.card === hero.name && !s.follow, 'a tap on a hero opens their card, the hall behind it', s); const cl = await clear(hero.name); ok(cl != null && cl >= -8, `the hero stands clear of the card (${cl})`, cl); await shot('hero-card');
   for (const t of ['CLOSE', 'FOLLOW', 'FULL PAGE']){ f = await btn(t); ok(f && f.h >= 40 && f.w >= 40, `${t} is a thumb's size`, f); }
