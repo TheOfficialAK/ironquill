@@ -910,11 +910,14 @@ export function groundChunk(d, c0, r0, CH, u0, v0, w, h, sig, deadline){
 export const chunkBox = (c0, r0, CH) => [(c0 - (r0 + CH - 1))*16 - 24, (c0 + r0)*8 - 48, ((c0 + CH - 1) - r0)*16 + 24, (c0 + CH - 1 + r0 + CH - 1)*8 + 40];
 /* paint ahead the ground of the chunks a phone's screen round cell (cx, cy) shows (a city's first-open pause), nearest
    first, until the deadline: true when they are all done */
-export function warmGround(d, cx, cy, deadline, CH = 24, hw = 300, hh = 520){
-  if (!GROUND.on) return true; const X = (cx - cy)*16, Y = (cx + cy)*8, todo = [];
+export function warmGround(d, cx, cy, deadline, CH = 24, hw = 300, hh = 520, on = null){      // (on: cells the camera moves by next: the same window there painted after this one, no more in all than is kept)
+  if (!GROUND.on) return true; const X = (cx - cy)*16, Y = (cx + cy)*8, todo = [], U = on ? (on[0] - on[1])*16 : 0, V = on ? (on[0] + on[1])*8 : 0;
   for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){ const [u0, v0, u1, v1] = chunkBox(c0, r0, CH);
-    if (u1 < X - hw || u0 > X + hw || v1 < Y - hh || v0 > Y + hh) continue; todo.push([Math.hypot((u0 + u1)/2 - X, (v0 + v1)/2 - Y), c0, r0, u0, v0, u1, v1]); }
+    const past = u1 < X - hw || u0 > X + hw || v1 < Y - hh || v0 > Y + hh; if (past && (!on || u1 < X + U - hw || u0 > X + U + hw || v1 < Y + V - hh || v0 > Y + V + hh)) continue;
+    if (on){ let any = false; for (let r = r0; r < Math.min(d.H, r0 + CH) && !any; r++) for (let c = c0; c < Math.min(d.W, c0 + CH) && !any; c++) any = d.tiles[r*d.W + c] !== 0; if (!any) continue; }
+    todo.push([Math.hypot((u0 + u1)/2 - X, (v0 + v1)/2 - Y) + (past ? 1e4 : 0), c0, r0, u0, v0, u1, v1]); }
   todo.sort((a, b) => a[0] - b[0]);
+  if (on){ let px = 0; const n = todo.findIndex(t => (px += (t[5] - t[3])*(t[6] - t[4])) > GROUND.bufPx); if (n >= 0) todo.length = n; }
   for (const [, c0, r0, u0, v0, u1, v1] of todo){ if (performance.now() > deadline) return false;
     let sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) sig = (Math.imul(sig, 31) + d.tiles[r*d.W + c]) | 0;
     if (!groundChunk(d, c0, r0, CH, u0, v0, u1 - u0, v1 - v0, sig, deadline)) return false; }
