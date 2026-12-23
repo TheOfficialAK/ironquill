@@ -110,12 +110,12 @@ function glass(I, F, wc, wr, X, Y, i){ const s = I.seed, n2 = vn(wc*1.4, wr*1.4,
 function ledge(I, F, wc, wr, X, Y){ const s = I.seed, n2 = vn(wc*1.6, wr*1.6, s + 821), h0 = vn(wc*.26, wr*.26, s + 822)*5.5 + (wc*.32 + wr*.14) + (n2 - .5)*.5 + (vn(wc*4, wr*4, s + 823) - .5)*.16, b = Math.floor(h0), t = h0 - b, k = h2(b, 7, s + 824);
   let col = tone(F, 1.1 + k*1.5 + (n2 - .5)*1.7 + t*.5 - (L(F_TONE) - .5) + L(F_NEAR)*.5 + di(X, Y)*.5);
   if (t < .05) col = F.r[4]; else if (t < .13) col = mix(col, F.r[4], .45); else if (t > .93) col = F.r[0]; else { const u = h0*4 + k*3, v = u - Math.floor(u); if (v < .12 && h2(Math.floor(wc*2 - wr*2), b, s + 825) < .5) col = scale(col, .88); }      // (its thin beds)
-  vor(wc*1.5, wr*1.5, s + 826); let h = h2(VX, VY, s + 827), r = V1 + (vn(wc*7, wr*7, s + 828) - .5)*.3; const bare = vn(wc*.35, wr*.35, s + 829); if (h < bare*.75 - .2){ const S = LICHEN[Math.floor(h2(VX, VY, s + 830)*3)], R0 = .16 + h*.5; if (r < R0 && r > R0*.4) return S[r > R0*.72 ? 1 : 0]; if (r <= R0*.4 && h2(X, Y, s + 831) < .5) return S[1]; }
+  vor(wc*1.35, wr*1.35, s + 826); const h = 1 - h2(VX, VY, s + 827), bare = vn(wc*.35, wr*.35, s + 829); if (h < bare*.75 - .2){ const r = V1 + (vn(wc*7, wr*7, s + 828) - .5)*.3, S = LICHEN[Math.floor(h2(VX, VY, s + 830)*3)], R0 = .16 + h*.5; if (r < R0 && r > R0*.4) return S[r > R0*.72 ? 1 : 0]; if (r <= R0*.4 && h2(X, Y, s + 831) < .5) return S[1]; }
   // under the nests: sticks, a feather, a small bone, the white of droppings
   const nest = vn(wc*.42, wr*.42, s + 832) + L(F_NEAR)*.25 - .52; if (nest > 0){ const q = strewn(wc, wr, Math.min(.7, nest*2.6), [ROOT[0], ROOT[1], ROOT[3]], s + 833); if (q >= 0) return q; }
-  vor(wc*1.25, wr*1.25, s + 841); h = h2(VX, VY, s + 842); if (h < .1 + nest*.4){ const [a, o] = lying(s + 843), w = Math.abs(o);
-    if (h < .045){ if (a < .22 && w < .075*(1 - a*2.4)) return w < .014 ? PLUME[2] : Math.floor(a*14) & 1 ? PLUME[1] : PLUME[0]; }
-    else if (h < .08){ if (a < .15 && w < (a > .1 ? .05 : .026)) return BONE[o < 0 ? 0 : 1]; }
+  const j = 1 - h; if (j < .1 + nest*.4){ const [a, o] = lying(s + 843), w = Math.abs(o);
+    if (j < .045){ if (a < .22 && w < .075*(1 - a*2.4)) return w < .014 ? PLUME[2] : Math.floor(a*14) & 1 ? PLUME[1] : PLUME[0]; }
+    else if (j < .08){ if (a < .15 && w < (a > .1 ? .05 : .026)) return BONE[o < 0 ? 0 : 1]; }
     else if (V1 + (n2 - .5)*.25 < .12) return mix(col, PLUME[0], h2(X, Y, s + 844) < .25 ? .35 : .8); }
   return col; }
 /* frost-sorted ground: rings of small stones round frozen turf */
