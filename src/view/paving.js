@@ -12,6 +12,7 @@
    view/ground.js, so a frame draws exactly what it drew before. */
 import { h2, vn, vor, V1, V2, VX, VY, VOX, VOY, B4, P, ramp, scale, mix, L, field, F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE } from './ground.js';
 import { T as TILE } from '../sim/dungeon.js';
+import { CAVES, caveFamily, cavePaint, caveLip } from './cavefloor.js';      // (the natural floors, world growth 5)
 
 export const PAVE = {on: true};
 const FLAG = 1, BRICK = 2, COBBLE = 3, SLAB = 4, BASE = 5, INLAY = 6, MOSAIC = 7;
@@ -36,22 +37,22 @@ const FAM = {
 for (const F of Object.values(FAM)){ F.s = F.s.map(ramp); for (const k of ['j', 'a', 'b', 'p', 'dust', 'wet', 'glint']) if (F[k]) F[k] = P(F[k]); F.jm = mix(F.j, P('#4f6a34'), .6); }
 const MOSSY = ramp(['#46602f', '#567238']), RIME = ramp(['#c6d6e8', '#e6eff8']);
 
-/* which stone a place is laid in (null: the natural floors and the special ones keep their own: caves, roots, ice, the
-   Unending's bands, a Rift, all that lies under the open sky) */
+/* which stone a place is laid in, or which natural ground it has (null: the special ones keep their own: the Unending's
+   bands, a Rift, all that lies under the open sky); a dig opens an old crypt's halls */
 const BY_SET = {sewer: 'sewer', mine: 'mine', karrow: 'karrow', frost: 'frost', icecity: 'frost', feyhall: 'fey', forge: 'forge'};
-export function paveFamily(w){ if (!w || w.rift) return null; if (w.set && w.set !== 'crypt') return BY_SET[w.set] || null;
+export function paveFamily(w){ if (!w || w.rift) return null; if (w.set && w.set !== 'crypt') return BY_SET[w.set] || caveFamily(w);
   const t = w.terrain, k = w.kind; if (k === 'abbey') return t === 'marsh' || t === 'fen' ? 'flooded' : 'reliquary'; if (k === 'barrow' || k === 'tower' || k === 'gate') return k;
-  return k !== 'crypt' ? null : t === 'marsh' || t === 'fen' ? 'flooded' : t === 'ash' ? 'cult' : 'crypt'; }
+  return k !== 'crypt' && k !== 'dig' ? caveFamily(w) : t === 'marsh' || t === 'fen' ? 'flooded' : t === 'ash' ? 'cult' : 'crypt'; }
 
 const STATE = new Set(['boss', 'shrine', 'vault']), STATE_SET = new Set(['throne', 'ossuary', 'gallery', 'library']), SERVICE = new Set(['guard', 'armoury', 'library', 'key']);
 const HEAVY = /altar|sarc|coffin|statue|throne|pedestal|anvil|forge|pillar|tomb|font|chest|table|desk|bunk|bookcase/;
 const BASED = /altar|sarc|coffin|statue|throne|pedestal|anvil|forge|pillar|tomb|font/;
 /* the floor's laying, worked out once: each cell's paving, the bricks' run, the worn path, the inlaid line, the mosaics */
-export function planPaving(d, fam){ const F = FAM[fam]; if (!PAVE.on || !F || !d.rooms || !d.roomOf) return null;
+export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.on || !F || !d.rooms || !d.roomOf) return null;
   const W = d.W, H = d.H, N = W*H, T = d.tiles, kind = new Uint8Array(N), run = new Uint8Array(N), wear = new Float32Array(N), moz = new Uint8Array(N), mozs = [];
   const floor = i => { const t = T[i]; return t === TILE.FLOOR || t === TILE.STAIRS || t === TILE.GATE || t === TILE.SEAL; };
   const secret = new Set((d.secrets || []).map(s => s.room)); for (const rm of d.rooms) if (rm.type === 'secret') secret.add(rm.id);
-  const setOf = rm => rm.set && (rm.set.kind || rm.set), stateRoom = rm => !secret.has(rm.id) && (rm.type === 'boss' || !F.rough && (STATE.has(rm.type) || STATE_SET.has(setOf(rm))));
+  const setOf = rm => rm.set && (rm.set.kind || rm.set), stateRoom = rm => !F.raw && !secret.has(rm.id) && (rm.type === 'boss' || !F.rough && (STATE.has(rm.type) || STATE_SET.has(setOf(rm))));
   const state = new Uint8Array(N);
   for (const rm of d.rooms){ const u = h2(rm.x, rm.y, 611), st = stateRoom(rm), k = st ? SLAB : secret.has(rm.id) ? FLAG : SERVICE.has(rm.type) ? BRICK : u < .62 ? FLAG : u < .84 ? COBBLE : BRICK; let wet = false;
     for (let y = rm.y; y < rm.y + rm.h && !wet; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (T[y*W + x] === TILE.WATER){ wet = true; break; }      // (no inlaid line round a pool)
@@ -74,7 +75,7 @@ export function planPaving(d, fam){ const F = FAM[fam]; if (!PAVE.on || !F || !d
   for (const q of d.decals || []) if (/rug|runner|rail/.test(q.type)) mark(q.c, q.r);
   for (const t of d.traps || []) mark(t.x ?? t.c, t.y ?? t.r);
   for (const z of d.puzzles || []) for (const L0 of [z.cells, z.at, z.far, z.front, z.devices]) for (const c of Array.isArray(L0) ? L0 : L0 ? [L0] : []) if (typeof c === 'number') busy[c] = 1; else if (c && c.x != null) mark(c.x, c.y);
-  for (const rm of d.rooms){ if (!stateRoom(rm) && !(setOf(rm) === 'throne' && !secret.has(rm.id))) continue; let got = null;
+  for (const rm of d.rooms){ if (F.raw || !stateRoom(rm) && !(setOf(rm) === 'throne' && !secret.has(rm.id))) continue; let got = null;
     for (const R of [3.5, 2.5, 1.5]){ if (Math.min(rm.w, rm.h) < R*2 + 3) continue; const x0 = Math.floor(rm.cx - R), x1 = Math.ceil(rm.cx + R) - 1, y0 = Math.floor(rm.cy - R), y1 = Math.ceil(rm.cy + R) - 1, e0 = d.elev ? d.elev[y0*W + x0] : 0; let ok = true;
       for (let y = y0; y <= y1 && ok; y++) for (let x = x0; x <= x1; x++){ const i = y*W + x; if (d.roomOf[i] !== rm.id || T[i] !== TILE.FLOOR || busy[i] || d.chasm && d.chasm[i] || d.elev && d.elev[i] !== e0){ ok = false; break; } }
       if (ok){ got = {x: rm.cx, y: rm.cy, R, x0, x1, y0, y1}; break; } }
@@ -84,7 +85,7 @@ export function planPaving(d, fam){ const F = FAM[fam]; if (!PAVE.on || !F || !d
   for (let p = 0; p < 3; p++) for (let i = W + 1; i < N - W - 1; i++) if (bd[i]) bd[i] = Math.min(bd[i], 1 + Math.min(bd[i - 1], bd[i + 1], bd[i - W], bd[i + W], bd[i - W - 1] + .41, bd[i - W + 1] + .41, bd[i + W - 1] + .41, bd[i + W + 1] + .41));
   // where flags meet another paving the stones are toothed (paint looks up whose stone a pixel is on)
   const tooth = new Uint8Array(N); for (let i = W + 1; i < N - W - 1; i++) if (kind[i]) for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (kind[j] && kind[j] !== kind[i] && (kind[j] === FLAG || kind[i] === FLAG)){ tooth[i] = 1; break; }
-  return {fam, F, W, tone: `rgb(${[0, 8, 16].map(b => Math.round(((F.s[0][1] >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, paint, lip}; }
+  return {fam, F, W, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
 
 /* the small painted circle a mosaic is laid in place of (view/world.js leaves it out) */
 export const circleCovered = (pv, d, q) => !!pv && q.type === 'd_circle' && pv.moz[q.r*d.W + q.c] > 0;
