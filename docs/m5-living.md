@@ -7026,3 +7026,8 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - **Cost:** view only, painted once into the floor's chunks (`view/ground.js`), so a frame draws what it drew; a cell's one painting
   about a sixth longer (132 to 153 microseconds in Node), within the same few milliseconds a frame.
 - Check `tools/police/paving425.mjs` (world) and its canary, a path worn into a secret room.
+
+## iq-m5-425: the release's own change (23 Dec)
+- The ordinary raid's page test (`tools/sceneframe.cjs`, `RAID_READ`) reads the raid for six seconds after the page closes and judges its
+  highest reading, where one moment was read before; the limit is the same (half the drawing before the page opened). A raid swings from
+  430 to 3,600 quads within seconds, so one reading failed a healthy build about 1 time in 4 (the owner, 23 Dec: "Deploy 425 with all four").
