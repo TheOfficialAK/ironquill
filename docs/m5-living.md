@@ -7032,8 +7032,14 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   highest reading, where one moment was read before; the limit is the same (half the drawing before the page opened). A raid swings from
   430 to 3,600 quads within seconds, so one reading failed a healthy build about 1 time in 4 (the owner, 23 Dec: "Deploy 425 with all four").
 
-## The faults on 425's photos (24 Dec, branch `claude/photo-fixes-425-6dt4nu`, for the build after 426)
+## The five faults on 425's photos (24 Dec, branch `claude/photo-fixes-425-6dt4nu`, for the build after 426)
 
+- **Healing clerics strike from where they stand** (the user: "healing focus is range by default since it's a staff too, and they
+  stand at range"). A cleric reached 1.15 while the prayers reached 9.75, so they healed from range and struck at arm's length. The cleric and
+  the Oracle now loose a bolt of light at 8.25, slower (rate 4.2), so their harm stays as low as it was (4.0% of the party's at
+  Grade II against 3.9%, 3.2% at Grade III against 3.6%); the Inquisitor keeps the hammer at 1.15 (`sim/classes.js` `INQUISITOR`, `classOf`).
+  Guests, rivals and raiders by the same rows; drawn by `view/gearfx.js`, thrown at the far targets in the training yard (`view/hallmap.js`).
+  Held by `tools/police/classes.mjs` (live).
 - **The forge's furnace** stands at the room's angle (`view/propart.js` `smithforge`), its fire in its mouth and its light on the
   floor (`view/world.js`, `B.furnAt`), cold when a smithy shuts. With it, every wall piece of the hall faces out from its wall, never
   end-on or backwards (`view/hallrooms.js hxDress`; `tools/police/hallrooms.mjs`).
