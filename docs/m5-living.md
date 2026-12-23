@@ -7040,7 +7040,7 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 
 ## The vault's chest back, the vault's gold unchanged (23 Dec; the owner's pick: "Same total gold")
 - Since 416 the atlas's rules had refused the middle of the room for a closed chest and no vault held one. From floor version 6
-  (`sim/dungeon.js DUNGEON_GEN`, `VCHEST`) it stands on the cell nearest the middle that they take, in place of one of the vault's two heaps
+  (`sim/dungeon.js DUNGEON_GEN`, `VCHEST`) it stands by a back wall, on the cell nearest the middle that they take, its back to the wall, in place of one of the vault's two heaps
   of gold; nothing outside the vault moves. A contract under way keeps the floors it began with.
 - **It pays out of the vault's own gold** (`sim/run.js chestGold`): at Grades I and II a heap on the floor was often left lying and a chest never is,
   so there it holds a little less than a heap (`VCHEST.share`), and from Grade III a whole one: a vault pays what it paid. No piece of gear in it, as that would sell or be worn on top.

@@ -65,5 +65,6 @@ export function doorBuildings(run, now){ const d = run && run.d, out = []; if (!
   const c = (d.props || []).find(p => p.chest); let chest = null;
   if (c && ex[Math.floor(c.y)*d.W + Math.floor(c.x)] && !(d.hide && d.hide[Math.floor(c.y)*d.W + Math.floor(c.x)])){ if (c.opened && !LID.has(c)) LID.set(c, now);
     const q = c.opened ? (now - LID.get(c))/DUNDOORS.chest : -1, f = q < 0 ? 0 : q < 4 ? Math.min(CHEST_FRAMES - 1, 1 + Math.floor(q*3)) : CHEST_FRAMES;      // its lid up, the gold seen a moment, then taken
-    const B = painted(t0, 'dunchest', faced(GATE_STYLES.indexOf(st), 0), f); if (B){ out.push({x: Math.floor(c.x), y: Math.floor(c.y), B, a: 1, birds: 0}); chest = c; } }
+    const wall = (dx, dy) => !d.tiles[(Math.floor(c.y) + dy)*d.W + Math.floor(c.x) + dx], turn = wall(0, -1) ? 0 : wall(-1, 0) ? 1 : wall(0, 1) ? 2 : 3;      // its back to the wall it stands by
+    const B = painted(t0, 'dunchest', faced(GATE_STYLES.indexOf(st), turn), f); if (B){ out.push({x: Math.floor(c.x), y: Math.floor(c.y), B, a: 1, birds: 0}); chest = c; } }
   return {out, chest}; }

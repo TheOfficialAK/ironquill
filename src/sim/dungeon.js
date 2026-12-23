@@ -660,10 +660,11 @@ function buildFloor(seed, floor, opts, attempt){
         { const heap = putAny(rm, doors, 'f_gold', 0) || null, heap2 = putAny(rm, doors, 'f_gold', 0);
           for (let k = 0; k < 2; k++) putAny(rm, doors, 'f_urn_s', 0);
           /* (the chest, the user 23 Dec: "Same total gold": the atlas's rules had refused the middle of the room since 416, so no
-             vault held one. It stands on the cell nearest the middle that they take, and one of the two heaps of gold lies in it) */
+             vault held one. It stands by a back wall, on the cell nearest the middle that they take, and one of the two heaps of gold lies in it) */
           const g = heap || heap2; if (g && (opts.gen || 1) >= VCHEST.gen){ const near = [];
             for (let y = N; y <= S2; y++) for (let x = Wc; x <= E; x++) near.push([x, y]);
-            near.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy) || p[1] - q[1] || p[0] - q[0]);
+            const back = q => q[1] === N ? 0 : q[0] === Wc ? 1 : 2;      // (a back wall first, where its lid and its gold face the eye)
+            near.sort((p, q) => back(p) - back(q) || Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy) || p[1] - q[1] || p[0] - q[0]);
             PL.undo(g); if (!near.some(([x, y]) => at(x, y) === T.FLOOR && tryPut(rm, doors, 'ichest', x, y, {chest: true, solid: true, heap: true}))) tryPut(rm, doors, 'f_gold', Math.floor(g.x), Math.floor(g.y)); } }      // (a cupboard of a vault with no wall free for it keeps both heaps)
         wall(rm, [['ibanner', 2], ['itorch', 2]], .4, .4);
         scatter(rm, [['d_coins', 3], ['d_crack', 1]], .3); break;
