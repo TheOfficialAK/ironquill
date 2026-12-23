@@ -4288,10 +4288,16 @@ function onSide(run, fn){ const R = run.raid || run.hv, H = run.heroes, F = run.
   run.heroes = F.filter(f => f.hh && f.alive); run.foes = H.filter(h => h.alive && !h.downed && !h.safe); run.supplies = R.sup1; run.tac = R.tac1;
   if (own){ run.hzones = R.hz1; run.falls = R.falls1; }      /* (a fair bout: their zones and falling stars their own, iq-m5-403) */
   try { return fn(); } finally { R.tac1 = run.tac; if (own){ R.hz1 = run.hzones; R.falls1 = run.falls; run.hzones = Z; run.falls = M; } run.heroes = H; run.foes = F; run.supplies = S; run.tac = P; } }
+/* a raid's hall, laid out once and copied for each raid fought on it (the last few kept): laying out a full Quarter took
+   most of a second, at every raid's start and for each of the Steward's readings of it */
+const RAID_HALLS = new Map();
+function raidHall(g, look){ const k = JSON.stringify([g, look]); let L = RAID_HALLS.get(k);
+  if (!L){ L = buildHall(g, {raid: true, look}); RAID_HALLS.set(k, L); if (RAID_HALLS.size > 3) RAID_HALLS.delete(RAID_HALLS.keys().next().value); }
+  return structuredClone(L); }
 export function newRaid(o){
   // (the Quarter as it stood: its new wings and the founders' memorial, sim/vault.js hallTre; none in a raid that began before them)
   const H0 = o.hall || {}, tre = {wings: Object.fromEntries(Object.entries(H0.wings || {}).map(([id, st]) => [id, {start: 0, done: st === 'built' ? 0 : null}])), ...(H0.memorial ? {memorial: {start: 0, done: H0.memorial === 'built' ? 0 : null}} : {})};
-  const seed = o.seed >>> 0, L = buildHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F', tre, war: {fort: H0.fort || 0}}, clock: 0}, {raid: true, look: o.look || null}), d = L.d, P = d.raid, vt = o.vt || 0;
+  const seed = o.seed >>> 0, L = raidHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F', tre, war: {fort: H0.fort || 0}}, clock: 0}, o.look || null), d = L.d, P = d.raid, vt = o.vt || 0;
   const run = {seed, raid: {away: !!o.away, ours: !!o.ours, host: o.host || null, vt, home: o.home ? o.home.mult : HOME, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
       chamber: L.rooms.chamber.idx, maze: L.rooms.maze ? L.rooms.maze.idx : -1, hall: L.rooms.great.idx},
     grade: 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the hall',

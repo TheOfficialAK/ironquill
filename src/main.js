@@ -520,11 +520,13 @@ function watchWar(at, live){ const B = (guild.realm.war || {}).band, E0 = live &
   const E = {at, day: E0.day || Math.floor(at/DAY) + 1, name: E0.name, cols: E0.cols, inputs: E0.inputs, ours: true, replay: !live};
   raidAgain = {E, t: live ? Math.max(0, (guild.clock || 0) - at) : 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'});
   hud.banner = {text: live ? 'THE WARBAND' : 'THE RAID AGAIN', sub: `At ${poss(E.name)} hall${live ? '' : ', ' + onDay(E.day, guild)}`, t: 0}; return true; }
+/* is this raid fought in the living hall: one under way on our own hall, never a replay (the hall may have changed since) nor a rival's */
+const livingRaid = R => !!(R && R.raid && !raidAgain && !R.raid.away && (R.raid.mon || globalThis.__IQ_LIVING));
 function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
   if (!src){ raidRun = null; hud.raidLook = null; return null; }
-  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = raidAgain && takeRide(src.seed >>> 0) || newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
+  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = raidAgain && takeRide(src.seed >>> 0) || newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ if (!livingRaid(raidRun)) hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
   if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE; if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
   const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
   // a raid far ahead of what was last seen (opened under way, or the hall come back to) caught up behind the dark cover a
@@ -1108,12 +1110,14 @@ function frameBody(now){
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     // a raid's pieces painted before it is shown (view/hallmap.js raidWarm, iq-m5-406): a dark cover meanwhile, 20 ms a frame
     // (the Quarter shown instead painted its own pieces in its own looks at once, no quicker), the raid's banner over it
-    let cold = rv && (!!rv.catching || !hall.raidWarm(rv, 20));
+    // a raid on our own hall fought in the living hall itself: no second hall, no cover (view/hallsiege.js)
+    const inHall = livingRaid(rv); hall.siege(inHall && !rv.catching ? rv : null);
+    let cold = rv && (!!rv.catching || !inHall && !hall.raidWarm(rv, 20));
     const warm = (v, P, done) => { if (!P.t0){ P.t0 = performance.now(); P.pb = 0; } v.warming = Math.max(PREBAKE.ms, P.pb); DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now();
       try { hallView.draw(wg, v, 1, vt); } finally { DEPTH.left = Infinity; v.warming = 0; }
       P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
       if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max) done({ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}); else { cold = true; hv = null; } };      // (P: when it began and how far one draw ran over)
-    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall');
+    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (inHall){ hv = hall.siegeView(vdt); hallView.ingest(hv); hv.sky = skyAt('hall'); } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall');
       /* the Quarter come back to after a raid (422, his iPhone: "after viewing a raid assets load slowly"): the raid's ground had pushed the
          Quarter's own out of what is kept, and it was painted again in plain sight a few milliseconds a frame, less still while frames ran
          late. Now it is painted behind the raid's own dark cover, and nothing covers it when nothing was let go */
@@ -1562,6 +1566,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     lightcast: async (on, soft, mild) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; if (mild != null) LIGHTCAST.mild = !!mild; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode, free) => { const m = mode || hud.mode; if (z != null){ zoomFree[m] = !!free; zoomT[m] = free ? z : clampZ(m, z); } return zoomC[m]; },      /* (free: past the scene's limits, for the tools' shots) */
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)
+    get siege(){ return !!hall.sg; },      /* a raid being fought in the living hall */
     raidSoon: hours => { const R = fixVault(guild), pick = () => guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       let q = pick(); if (!q){ const z = guild.realm.rivals.list.find(z => z.alive && z.trip && z.heroes.length >= 3); if (z){ z.trip.end = guild.clock; rivalsHour(guild); q = pick() || (z.trip ? null : z); } }      /* (every rival on the road, as in bigger dungeons: one is brought home first, the harness only, iq-m5-402) */
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; raidRoad(guild, q, R.plan); return R.plan; },      // (their road from home, iq-m5-197)

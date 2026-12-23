@@ -67,6 +67,7 @@ import { sitesOf, siteWalls, siteDress, siteWork, WORK_AT, workWords, siteSay, s
 const SITE_TALK_HEARD = (text, k) => { const B = SITE_TALK[k]; return !!B && (B.any.includes(text) || Object.values(B.v).some(L => L.includes(text))); };      // a room being raised, by stages (iq-m5-198)
 import { placer, keepLedger } from '../world/place.js';
 import { USES, USE_TUNE, hallKinds, roomWorkKinds, useSpots, noteUse, leanOf } from '../world/uses.js';      // the furniture in use (iq-m5-155)
+import { siegeStart, siegeEnd, siegeWalk, siegeView } from './hallsiege.js';      // a raid fought in the living hall
 import { members as householdOf, stateOf, ROLES as HROLES, hhFx, shelterOf } from '../sim/household.js';
 import { dayPlan, phaseAt, dayKind, pickFree, freeWords, mealWords, roomName, useWords, QDAY, lodgePlan, bedWords } from './quarterday.js';      // life in the Guild Quarter: everyone's day (iq-m5-168)
 import { lineFits, grindWords } from './kitwords.js';
@@ -1362,6 +1363,7 @@ export class HallMap {
     lightsTick(this, dt);      // its lights by the hour and the watch, its windows by who is awake inside (BC1)
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
+      if ((this.sg || w.barred != null) && siegeWalk(this, w, g, dt)) continue;
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // settling onto a seat or getting up (view/seating.js, iq-m5-068)
       if (w.leave) continue;      // setting out together, or just come in (view/leave.js moves them)
       if (w.loftMove && loftStep(w, dt)) continue;      // on the loft's ladder or along its boards (iq-m5-336a)
@@ -1438,7 +1440,7 @@ export class HallMap {
     this.famTick(g, dt);      // (iq-m5-321)
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     if (this.seats && (this._sweep = (this._sweep || 0) - dt) <= 0){ this._sweep = SIT.sweep; sweep(this.seats, id => { for (const w of this.walkers.values()) if (w.id === id) return w; return (this._squires && this._squires.get(id)) || null; }); }
-    const live = this._live || (this._live = []); live.length = 0; for (const q of this.walkers.values()) if (!q.upstairs) live.push(q);      // (one array, kept: nothing new a frame)
+    const live = this._live || (this._live = []); live.length = 0; for (const q of this.walkers.values()) if (!q.upstairs && !(this.sg && this.sg.in.has(q.name))) live.push(q);      // (one array, kept: nothing new a frame)
     crowdStep(this.L.d, live, dt, this._crowd || (this._crowd = {}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     // steam off the sauna's hot stones and the tub (cosmetic: puffs the world view draws rising)
     if ((this.steamT = (this.steamT || 0) - dt) <= 0){ this.steamT = .5 + Math.random()*.6;
@@ -1450,6 +1452,7 @@ export class HallMap {
       if (l <= st){ if (s.kind === 'arrow' && s.butt){ const ux = dx/(l || 1), uy = dy/(l || 1); s.x = s.px = s.tx - ux*.22; s.y = s.py = s.ty - uy*.22; s.stuck = SHOW.stuck; continue; } s.done = true; if (s.burst) this.events.push({type: 'burst', x: s.tx, y: s.ty}); } else { s.x += dx/l*st; s.y += dy/l*st; } }
     this.shots = this.shots.filter(s => !s.done); { const n = this.shots.filter(s => s.stuck != null); if (n.length > SHOW.stuckMax*Math.max(1, (this.S && this.S.butt || []).length)) n[0].done = true; this.shots = this.shots.filter(s => !s.done); }
     // now and then someone says something about what they are doing
+    if (this.sg) return;      // (no small talk while the hall is fought over)
     this.guardTalk(g, dt);      // the guards' greetings (iq-m5-336a)
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.5);
     if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 4 + Math.random()*6;
@@ -1870,6 +1873,9 @@ export class HallMap {
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
     return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: true, guildN: this.g ? Object.keys(this.g.heroes).length : 0, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots(), spoils: this.spoilsSpots()};
   }
+  /* a raid on this hall fought in it (view/hallsiege.js): begun and ended as the run given comes and goes; the hall's view with the fight on it */
+  siege(run){ if (this.sg && this.sg.run === run) return; if (this.sg) siegeEnd(this); if (run) siegeStart(this, run); }
+  siegeView(dt){ this.cam = this.sg.run.cam.slice(); const hv = siegeView(this, this.view(), dt); this.doorTick(null, this.sg.run); return hv; }
   /* go down to the vault level, or back up to the hall */
   toggleBelow(){ const L = this.L; if (!L) return; const d = L.d, below = this.cam && this.cam[0] >= d.raid.zoneX;
     if (below){ const r = L.rooms.vault; this.cam = [r.x + r.w/2, r.y + r.h/2]; } else { const r = L.rooms.approach || L.rooms.landing; this.cam = [r.x + r.w/2, r.y + r.h/2]; } }
