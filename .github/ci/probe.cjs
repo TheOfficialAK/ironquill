@@ -1,6 +1,6 @@
 // temporary: Orrinsrest and The Guildmoot in a real browser at the iPhone 16 Pro's size, and the realm map's work beside the build before
 const { spawnSync, spawn } = require('child_process'); const port = process.argv[2];
-const VIEWS = [['orrinsrest', [52, 14], 11], ['orrinsrest', [52, 28], 16], ['orrinsrest', [50, 14], 23], ['guildmoot', [50, 13], 11, 1], ['guildmoot', [58, 12], 15, 1], ['guildmoot', [50, 13], 23, 1]];
+const VIEWS = [['guildmoot', [50, 13], 11, 1], ['guildmoot', [58, 12], 15, 1], ['guildmoot', [50, 13], 23, 1]];
 const INIT = () => { const Q = window.__cost = {ms: 0, frames: 0, draws: 0, tex: 0}; const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = f => raf(t => { const a = performance.now(); try { f(t); } finally { Q.ms += performance.now() - a; Q.frames++; } });
   window.__run = async () => { const Q = window.__cost; Object.assign(Q, {ms: 0, frames: 0}); await new Promise(r => setTimeout(r, 3000)); const f = Q.frames || 1; return {ms: +(Q.ms/f).toFixed(1), fps: +(f/3).toFixed(1)}; }; };
@@ -19,10 +19,4 @@ async function look(prt){
       console.log('look', id, hour, JSON.stringify(r)); await shot(`${id}${i}`); } catch (e){ console.log('look', id, String(e).split('\n')[0]); } }
   for (const [n, x, y] of [['maporrin', 1560, 1090], ['mapmoot', 2900, 2510]]) try { await p.evaluate(async ([x, y]) => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)), g = q.guild; g.clock = (Math.floor(g.clock/1800) + 1)*1800 + 11*75; q.hud.modal = null; q.hud.open({k: 'realm'}); await wait(2500); q.setSpeed(0); q.hud.arrived = null; q.hud.banner = null; const m = q.realmMap; m.follow = false; m.glide = null; if (m.clouds) m.clouds.length = 0; m.focus(x, y); q.zoom(2.2, 'realm'); await wait(9000); }, [x, y]); await shot(n); } catch (e){ console.log('look', n, String(e).split('\n')[0]); }
   console.log('page errors', errs.length, [...new Set(errs)].slice(0, 6).join(' | ')); await b.close(); }
-(async () => {
-  await look(port); const g = spawnSync('sh', ['-c', 'git fetch -q --depth 80 origin claude/new-places-1-m71bcs && git worktree add -q /tmp/before 9f67e7f9 && git -C /tmp/before log --oneline -1'], {encoding: 'utf8'}); console.log(g.stdout, g.stderr);
-  const s = spawn('python3', ['-m', 'http.server', '8766'], {cwd: '/tmp/before', stdio: 'ignore', detached: true}); await new Promise(r => setTimeout(r, 1500));
-  const R = (tag, args, env) => { const r = spawnSync('node', args, {encoding: 'utf8', env: Object.assign({}, process.env, env), timeout: 300000}); console.log(tag, (r.stdout || '').trim().split('\n').slice(-14).join('\n' + tag + ' '), (r.stderr || '').slice(-300)); };
-  for (const k of [1, 2]) for (const [n, q] of [['before', '8766'], ['after', port]]) R(`map ${n} ${k}`, ['tools/sceneframe.cjs', q], {SCENES: 'realm,realm@night', PORT: q});
-  R('towns', ['tools/sceneframe.cjs', port], {SCENES: 'town:orrinsrest,town:guildmoot,town:turfstead,town:coldwater', PORT: port}); process.kill(-s.pid); process.exit(0);
-})().catch(e => { console.log('probe', e.stack); process.exit(0); });
+look(port).catch(e => console.log('probe', e.stack)).then(() => process.exit(0));
