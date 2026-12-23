@@ -20,8 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-15, engine: webkit, plan: "before:8771:pix,pix now:8772:pix,pixnomix"}
-          - {os: macos-14, engine: webkit, plan: "before:8771:pix,pix now:8772:pix,pixnomix"}
+          - {os: macos-15, engine: webkit, plan: "before:8771:pixint now:8772:pixint twin:8772:hall@night"}
+          - {os: ubuntu-latest, engine: chromium, plan: "twin:8772:hall@night"}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
