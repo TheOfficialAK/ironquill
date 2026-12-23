@@ -1,0 +1,37 @@
+// temporary: another guild's hall painted on the ride, before (d3e9b8d0) and after (removed before the build)
+const pw = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process');
+const PORT = +(process.argv[2] || 8765), ROOT = path.join(__dirname, '../..'), wait = ms => new Promise(r => setTimeout(r, ms));
+const dir = path.join(ROOT, 'tools/savecorpus'), bd = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, 'veteran.json.br')));
+const keys = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, bd, 'veteran.json.br'))).toString()).keys;
+process.env.BIG = '1';
+const SF = fs.readFileSync(path.join(ROOT, 'tools/sceneframe.cjs'), 'utf8'), a = SF.indexOf('const COND = '), z = SF.indexOf('\n(async () => {\n', a);
+const {GROW} = new Function('process', 'const LV = 37;' + SF.slice(a, z) + '\nreturn {GROW, SETUP, COND};')(process);
+const MS = fs.readFileSync(path.join(ROOT, 'tools/memsize419.cjs'), 'utf8'), h0 = MS.indexOf('const HOOK = '), h1 = MS.indexOf('\nconst GROW = ', h0), HOOK = new Function(MS.slice(h0, h1) + '\nreturn HOOK;')();
+const CASES = [['realm', '&glhw=1'], ['hall', '&glhw=1'], ['realm', '&gl=0'], ['hall', '&gl=0']];
+const PLAY = async where => { const q = window.__iq, g = q.guild, wait = ms => new Promise(r => setTimeout(r, ms)), Wb = await import('/src/sim/warband.js'), W0 = await import('/src/view/world.js'), H = await import('/src/view/hallmap.js'), RP = await import('/src/view/ridepaint.js').catch(() => null);
+  q.run = null; q.hud.watchScene = false; g.realm.trip = null; q.hud.campAskCard = () => {}; q.hud.ladderNoteCard = (c, W, H, y) => y; (g.charter = g.charter || {}).epics = 'never'; if (g.realm.epics) g.realm.epics.ask = null; q.setSpeed(1);
+  q.hud.modal = null; q.hud.open({k: where === 'realm' ? 'realm' : 'hallmap'}); await wait(30000);
+  const F = []; let on = true, last = performance.now(); const step = () => { const n = performance.now(); F.push([n, n - last]); last = n; if (on) requestAnimationFrame(step); }; requestAnimationFrame(step);
+  const st = (a, b) => { const v = F.filter(f => f[0] >= a && f[0] < b).map(f => f[1]).sort((x, y) => x - y); return v.length ? `p50 ${v[v.length >> 1].toFixed(0)} p95 ${v[Math.floor(v.length*.95)].toFixed(0)} longest ${v.slice(-3).map(x => x.toFixed(0)).join(' ')} (${v.length})` : 'none'; };
+  const t0 = performance.now(); await wait(12000); const t1 = performance.now(), out = {quiet: st(t0, t1)};
+  const W = Wb.fixWar(g), z = g.realm.rivals.list.find(z => z.alive && z.heroes.length >= 4), at = g.clock + 75, inputs = Wb.raidInputs(g, z, {names: Object.keys(g.heroes).slice(0, 4)}, at);
+  W.band = {by: z.id, name: z.name, cols: z.banner.cols.slice(), seat: Wb.seatOf(z), start: g.clock, at, end: at + 900, names: [], company: [], squads: [], sell: 0, allies: [], coal: false, inputs, result: null, live: false};
+  const t2 = performance.now(); await wait(1500); const t3 = performance.now(); out.setout = st(t2, t3); while (performance.now() - t3 < 90000 && !(RP ? RP.RIDE.now && RP.RIDE.now.done : performance.now() - t3 > 25000)) await wait(100);
+  const t4 = performance.now(); out.ride = st(t3, t4); out.rideSecs = +((t4 - t3)/1000).toFixed(1); if (RP) out.paint = Object.assign({}, RP.RIDE.now, {run: !!(RP.RIDE.now || {}).run});
+  while (g.clock < at + 2) await wait(100); const f0 = performance.now(); out.afterwards = st(t4, f0);
+  globalThis.__OPEN = () => { let shown = null, n = 0, plain = 0; const VP = W0.WorldView.prototype, dr = VP.draw, tap = performance.now(); let D = null; VP.draw = function (c, run, ...r){ const n0 = W0.GROUND_FALLBACK.n; try { return dr.call(this, c, run, ...r); } finally { D = {warm: !!run.warming, raid: !!run.raid, plain: W0.GROUND_FALLBACK.n - n0}; } };
+    H.RAID_WARM.pre = null; q.hud.onWatchWar(at, true); return new Promise(ok => { const s = () => { const now = performance.now(); if (D && D.raid && !D.warm){ if (shown == null) shown = Math.round(now - tap); plain += D.plain; } D = null; n++; if (shown != null && now - tap > shown + 6000 || now - tap > 40000){ VP.draw = dr; on = false; const v = F.filter(f => f[0] >= tap).map(f => f[1]).sort((x, y) => y - x); ok({shown, plain, pre: H.RAID_WARM.pre, longest: v.slice(0, 4).map(Math.round), after: st(tap + (shown || 0) + 1000, now)}); } else requestAnimationFrame(s); }; requestAnimationFrame(s); }); };
+  return out; };
+(async () => { cp.execSync('git init -q /tmp/old && git -C /tmp/old fetch -q --depth 1 https://github.com/TheOfficialAK/ironquill d3e9b8d0cee6e48505c37d98d5bab158cd2bb195'); cp.execSync('git -C /tmp/old checkout -q FETCH_HEAD'); console.log('BEFORE IS ' + cp.execSync('git -C /tmp/old log --oneline -1').toString().trim());
+  cp.spawn('python3', ['-m', 'http.server', String(PORT + 1)], {cwd: '/tmp/old', stdio: 'ignore', detached: true}).unref(); await wait(1500);
+  const b = await pw.chromium.launch({args: ['--js-flags=--expose-gc']}), pic = (n, s) => { for (let i = 0; i < s.length; i += 4000) console.log('PIC:' + n + ':' + s.slice(i, i + 4000)); };
+  const mem = p => p.evaluate(async () => { for (let i = 0; i < 3; i++){ gc(); await new Promise(r => setTimeout(r, 200)); } const M = __MEMALL(), mb = v => +(v/1048576).toFixed(0), G = globalThis.__IQ_GROUND; return `${mb(Object.values(M.S).reduce((a, s) => a + s.b, 0))} MB (${Object.entries(M.S).map(([k, s]) => k + ' ' + mb(s.b)).join(', ')}; ground ${mb((G.bufPx + G.cvPx)*4)})`; });
+  for (const [where, url] of CASES) for (const [ver, port] of [['before', PORT + 1], ['after', PORT]]){ const name = where + (url === '&gl=0' ? '-classic' : ''), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: 'block'}), T0 = Date.now(), errs = []; try {
+      await c.addInitScript(HOOK); await c.addInitScript(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, keys);
+      const p = await c.newPage(); p.setDefaultTimeout(150000); p.on('pageerror', e => errs.push(String(e).slice(0, 200))); await p.goto(`http://localhost:${port}/?dev=1${url}`); await p.waitForFunction(() => window.__iq && window.__iq.guild); await p.waitForTimeout(2500);
+      for (let i = 0; i < 30 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1000); }
+      await p.evaluate(GROW); await p.evaluate(() => { window.__iq.guild.realm.welcomed = true; });
+      const o = await p.evaluate(PLAY, where), m1 = await mem(p); const s = p.evaluate(() => __OPEN()); const r = await s, m2 = await mem(p), gl = await p.evaluate(() => globalThis.__IQ_GL.on ? 'chip' : 'classic');
+      console.log(`== ${name} ${ver} (${gl}): ${JSON.stringify(o)}`); console.log(`   opening ${JSON.stringify(r)}`); console.log(`   pictures at the gate ${m1}; in the raid ${m2}`); pic(`${name}-${ver}`, (await p.screenshot({type: 'jpeg', quality: 70, scale: 'css'})).toString('base64')); console.log(`   ${Math.round((Date.now() - T0)/1000)} s, page errors ${errs.slice(0, 3).join(' ; ') || 'none'}`);
+    } catch (e){ console.log(`== ${name} ${ver} FAILED ${String(e && e.message || e).slice(0, 500)} | ${errs.slice(0, 3).join(' ; ')}`); } await c.close().catch(() => {}); }
+  await b.close(); process.exit(0); })().catch(e => { console.log('FAILED', e); process.exit(1); });
