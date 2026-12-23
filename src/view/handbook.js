@@ -1,3 +1,4 @@
+import { NEW_SIGS } from '../sim/newplaces.js';
 import { NORTH_SIGS } from '../sim/northplaces.js';      // the north (M6.7, iq-m5-352)
 /* The Guild's Handbook (iq-m5-044; the user, 31 Oct: "please ensure each feature or part of the game is well explained
    so we know how to actually play or complete"). Reworked short in iq-m5-329 (the roadmap's "every page short, with Where,
@@ -972,6 +973,8 @@ const KEY_PAGE = {fightMeter: 'contracts', meterTook: 'contracts', runTally: 'co
   'place:saltcote': 'sights', 'place:hythecross': 'sights', 'place:westmarch': 'sights', 'place:withyholme': 'sights'};
 /* the north (M6.7, iq-m5-352): its places' own things, buildings and ways */
 for (const S of NORTH_SIGS){ KEY_PAGE['sig:' + S.sig] = 'north'; KEY_PAGE['svc:' + S.bld] = 'north'; KEY_PAGE['bld:' + S.bld] = 'north'; }
+/* the new places on today's map (sim/newplaces.js) */
+for (const S of NEW_SIGS){ for (const k of ['sig:' + S.sig, 'svc:' + S.bld, 'bld:' + S.bld, 'place:' + S.place, 'curio:' + S.prize]) KEY_PAGE[k] = 'sights'; }
 for (const k of ['northDeeps', 'northKin', 'northBig', 'karrowHalls', 'tideHalls', 'auroraVault', 'woundShatter', 'northUniques']) KEY_PAGE[k] = 'northdeeps';
 for (const k of ['northOpen', 'northPasses', 'northSleds', 'northMoving', 'northCold', 'northIce', 'northBlight']) KEY_PAGE[k] = 'north';
 const PREFIX_PAGE = {'ggroup:': 'play', 'sight:': 'sights', 'raids:': 'raiding', 'bond:': 'bonds', 'preset:': 'steward', 'iset:': 'sets', 'htype:': 'types', 'power:': 'reading', 'order:': 'muster', 'deed:': 'collections', 'deedch:': 'collections', 'base:': 'reading', 'atype:': 'reading', 'pace:': 'reading', 'aura:': 'deeper', 'mod:': 'deeper', 'event:': 'deeper', 'twist:': 'deeper', 'mythic:': 'deeper', 'set:': 'settings', 'meet:': 'meetings', 'beyond:': 'beyond', 'banner:': 'banner', 'fitGear:': 'gear', 'questState:': 'questlog', 'tre:': 'treasury', 'out:treasury': 'treasury', 'temperament:': 'steward', 'purse:': 'steward', 'care:': 'steward', 'edict:': 'steward', 'steward:': 'steward', 'feasts:': 'feasts', 'supply:': 'contracts', 'mat:': 'forge',

@@ -29,7 +29,7 @@ import { collBoon } from './collections.js';      // the books' standing boon (i
 import { seasonStanding } from './fametitles.js';      // the Tourney champions' season title (the menu merges, 15 Dec)
 import { stressLife, stressEase, fearCare } from './stress.js';
 import { attendGo, attendBegin, attendMore, attendHour } from './attend.js';      // going to a town's happening, and what it gives (iq-m5-404)
-import { NORTH_SIGS } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
+import { PLACE_SIGS } from './newplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { like } from './classes.js';
 import { pilgrimStamp } from './pilgrims.js';
 import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or tavern (iq-m5-077)
@@ -628,7 +628,7 @@ act('friendwalk', 'walking with a friend', null, [1, 2], 'day', {bond: .8, fun: 
   [.35, {mood: .06, rel: .05, rumour: 1}, '{npc} tells {hero}, as a friend and in confidence: {rumour}'], [.2, {mood: .1, rel: .04, item: 'trinket'}, '{npc} presses {ware} on {hero} for the road, and will not hear a word against it.']],
   {cond: c => !!c.friend && !c.friendDone, trait: {loyal: .6, cheerful: .4}, say: ['Good to see you!', 'How is the family?', 'You look well.', 'Same as ever.', 'I missed this place.']});
 /* the north's places (M6.7, iq-m5-352; sim/northplaces.js): each place's own thing, added after every older activity */
-for (const S of NORTH_SIGS) act(S.act, S.title, S.bld, S.h, S.when === 'any' ? null : S.when, S.need, [[1, {pu: 1}, '{pu}']], {cond: c => !!c.pu[S.act], trait: S.trait, say: S.say});
+for (const S of PLACE_SIGS) act(S.act, S.title, S.bld, S.h, S.when === 'any' ? null : S.when, S.need, [[1, {pu: 1}, '{pu}']], {cond: c => !!c.pu[S.act], trait: S.trait, say: S.say});
 export const ACTIVITIES = A;
 
 /* ------------------------------------------------------------------ the quests
@@ -908,7 +908,7 @@ export const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P
   shearing: P => `The shears are going in the great barn at ${P.name}.`, sheepwash: P => `The brook is dammed below ${P.name}: it is the day of the sheep wash.`,
   withycut: P => `Billhooks are out in the willow holts round ${P.name}.`, basketweave: P => `The lamp is lit in the basket house at ${P.name}, and the makers are at work.`};
 /* the north's own (M6.7, iq-m5-352): the Company goes to its place's own thing and the town turns out for it */
-for (const N of NORTH_SIGS) SIG_PIECE[N.act] = P => `${N.name} at ${P.name}: the Company joins in.`;
+for (const N of PLACE_SIGS) SIG_PIECE[N.act] = P => `${N.name} at ${P.name}: the Company joins in.`;
 /* how likely each of a place's own things turns up a curio (sim/curios.js); the rest of a place's own, a little */
 const CURIO_P = {nightmarket: .1, weirs: .05, yarns: .04, quay: .05, mill: .06, coaching: .07, reedcut: .08, charcoal: .08, passwatch: .07, nets: .08, slaghills: .08, furs: .07,
   docks: .05, boat: .05, smugglers: .08, tattoo: .04, fishing: .04, masterwork: .06, mine: .07, jeweller: .05, longhouse: .07, hunt: .05, feast: .1, tourney: .1, arena: .04, duel: .05, noble: .04, gardens: .04, play: .05, song: .05, wager: .04, fortune: .25};

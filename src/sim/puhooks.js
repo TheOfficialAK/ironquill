@@ -36,6 +36,7 @@ export const PU_TUNE = {
   eggs: {slip: .12, ranger: .06, egg: .12},
   // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot's guides, mules and fell lamp; Fernhythe's woodcutters,
   // first loaf and the Wealdkin's moot
+  bar: {safe: .75}, snare: {safe: .75},      /* the new places (sim/newplaces.js): the bar book read, the snare lines walked */
   fell: {days: 6, safe: .7, slip: .1, staff: .1},
   mule: {kick: .06, bell: .1},
   lamp: {night: .5, climber: .4, light: .12, flint: .2, recruit: .06},
@@ -69,7 +70,10 @@ export const passOn = g => { const P = pu(g) && pu(g).pass; return !!(P && P.unt
 /* the fell guides' walk of the Crag Trail (Cragfoot) and the Wealdkin's word of the watched ways (Fernhythe), iq-m5-208 */
 export const fellOn = g => { const F = pu(g) && pu(g).fell; return !!(F && F.until >= dayNo(g)); };
 export const mootOn = g => { const M = pu(g) && pu(g).moot; return !!(M && M.until >= dayNo(g)); };
+const until = (g, k) => { const F = pu(g)[k]; return !!(F && F.until >= dayNo(g)); };
 export function roadDangerK(g, e, region){ if (!pu(g)) return 1;
+  if (region === 'heartland' && until(g, 'bar') && e.danger) return PU_TUNE.bar.safe;
+  if (region === 'vellmarch' && until(g, 'snare') && e.danger) return PU_TUNE.snare.safe;
   if (region === 'fells' && fellOn(g) && (e.danger || e.id === 'frost')) return PU_TUNE.fell.safe;
   if (region === 'deepweald' && mootOn(g) && e.danger) return PU_TUNE.moot.safe;
   if (region === 'frostspine' && passOn(g) && (e.danger || e.id === 'frost')) return PU_TUNE.pass.safe;
