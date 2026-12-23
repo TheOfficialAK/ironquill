@@ -29,14 +29,15 @@ function run1(map, w, sp, dt){ let left = sp*dt; const P = w.path; if (!P || !P.
 export function siegeWalk(map, w, g, dt){ const S = map.sg;
   if (!S){ if (w.barred == null) return false; if (map.clock < w.barred) return true;      // let out of the shelter one after another
     w.barred = null; w.upstairs = false; w.job = null; w.t = 0; return false; }
-  if (w.animal || w.leave) return false; const u = S.of.get(w.name);
+  if (w.leave || w.animal && w.animal.kind === 'horse') return false; const u = w.animal ? null : S.of.get(w.name);      // (the horses stay in their paddock, off the way in)
   if (u){ if (!S.in.has(w.name)){ if (w.upstairs || S.t > SIEGE.late || Math.hypot(u.x - w.x, u.y - w.y) < SIEGE.near) S.in.add(w.name);      // on their feet and at it
       else { if (!w.siegeGo || Math.hypot(w.siegeGo[0] - u.x, w.siegeGo[1] - u.y) > 2){ w.siegeGo = [u.x, u.y]; w.path = map.route(w, u.x, u.y); }
         if (run1(map, w, SIEGE.run, dt)) S.in.add(w.name); return true; } }
     w.upstairs = false; w.barred = null; w.x = w.px = u.x; w.y = w.py = u.y; w.path = null; return true; }
   if (w.staff && w.staff.fam) return false;      // the family keep to their own house (hallmap.js famJob)
-  if (w.barred != null || w.upstairs) return true; if (!w.staff) return false;      // the wounded in their beds
-  if (!w.siegeGo){ map.leavePrep(w); const to = roomFor(map, g), at = map.spot(to); w.siegeGo = at; w.path = map.route(w, at[0], at[1]); w.job = {room: to, act: 'shelter', dur: 1e9, words: 'Barred in until the fighting is over.'}; }
+  if (w.barred != null || w.upstairs) return true; if (!w.staff && !w.animal) return false;      // the wounded in their beds
+  if (!w.siegeGo){ if (!w.animal) map.leavePrep(w); const hen = w.animal && w.animal.kind === 'chicken', to = roomFor(map, g), at = hen && map.coopAt ? [map.coopAt[0] + .5, map.coopAt[1] + 1.5] : map.spot(to);      // the hens to their coop, the dog in with the household
+    w.siegeGo = at; w.path = map.route(w, at[0], at[1]); w.job = {room: to, act: 'shelter', dur: 1e9, words: 'Barred in until the fighting is over.'}; }
   if (run1(map, w, SIEGE.flee, dt)){ w.siegeGo = null; w.barred = Infinity; w.upstairs = true; w.upAt = [w.x, w.y]; }
   return true; }
 /* the hall's view with the fight on it: the hall's own people, the fighters as the raid has them, its foes and shots */

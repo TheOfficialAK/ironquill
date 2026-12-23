@@ -686,7 +686,7 @@ export class WorldView {
   landBlow(e, run, sk, kill, A, d){
     const u = unitAt(run, e), now = this.wNow || 0;
     if (u && e.n > 0 && !e.immune && !e.image){ const src = A || nearFoe(run, u); noteBlow(u, src, now + (d || 0), {heavy: isHeavy(e, u, kill), crit: !!e.crit, kill});
-      if (kill && (u.boss || u.lt || u.kind === 'boss' || u.bspec) && !run.home) kickShake(now + (d || 0), WEIGHT.shake.px, WEIGHT.shake.life); }      /* (a master or lieutenant falling: the world's small shake, through the one budget) */
+      if (kill && (u.boss || u.lt || u.kind === 'boss' || u.bspec) && (!run.home || run.siege)) kickShake(now + (d || 0), WEIGHT.shake.px, WEIGHT.shake.life); }      /* (a master or lieutenant falling: the world's small shake, through the one budget) */
     if (d > 0){ (this.waitHits || (this.waitHits = [])).push({e, sk, kill, at: now + d}); return; }
     dmgNum(this.nums, e, run, sk, kill); if (!e.immune && !e.image) hitFx(this.fx, e); }
   ingest(run){
@@ -730,6 +730,8 @@ export class WorldView {
       else if (e.type === 'taunt') this.fx.push({k: 'taunt', id: e.id, t: 0, life: .7});
       else if (e.type === 'slam') this.fx.push({k: 'slam', x: e.x, y: e.y, t: 0, life: .7});
       else if (e.type === 'die') this.dead.set(e.id, 0);
+      else if (e.type === 'wreckhit' || e.type === 'wrecked'){ const big = e.type === 'wrecked', parts = [], dust = []; for (let i = 0; i < (big ? 34 : 7); i++) parts.push([(Math.random() - .5)*(big ? 5 : 2.4), -1.2 - Math.random()*(big ? 3 : 1.6), Math.random()]); for (let i = 0; i < (big ? 12 : 3); i++) dust.push([(Math.random() - .5)*(big ? 5 : 2), Math.random() - .5, Math.random()]);      // monsters at a room's furniture: planks and dust, and the whole of it down at last
+        this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: big ? .9 : .6, parts, kind: 'crate'}, {k: 'dust', x: e.x, y: e.y, t: 0, life: big ? 1.6 : .8, parts: dust}); if (big) kickShake(this.wNow || 0, WEIGHT.shake.px, WEIGHT.shake.life); }
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
       else if (e.type === 'equip'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); else this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); if (e.n >= .05) this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + (e.n < 9.95 ? e.n : Math.round(e.n)) + '%', gold: true, dx: 0, dy: 10, follow: true}); }      // (the gain in the card's own number, iq-m5-170)      // a rare or finer piece is seen lying and picked up (view/floorloot.js, iq-m5-082)

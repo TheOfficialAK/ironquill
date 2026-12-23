@@ -1552,7 +1552,8 @@ export class HallMap {
     const spots = spotsOf(L, this.objs, tier, {cond: L.cond || 0, free, rack, gate: (L.rank || 0) >= 1, well, shards: list.some(t => !t.taken && trophyClass(t) === 'shard'), crests: list.some(t => !t.taken && trophyClass(t) === 'crest'), loftZ: LOFT_Z});
     const P = placeTrophies(list, spots); P.key = key; P.list = list; P.spots = spots; P.tier = tier; this._tp = P; return P; }
   trophySpots(){
-    const L = this.L, g = this.g; if (!g || !L) return []; const P = this.trophyPlacement(); if (!P || !P.list.length) return [];
+    const L = this.L, g = this.g; if (!g || !L) return []; const R = L.rooms.trophy, all = this.trophySpots1(); return R && (wreckStage(g, 'trophy') || this.broke && this.broke.has('trophy')) ? all.filter(q => !(q.x >= R.x - 1 && q.y >= R.y - 1 && q.x < R.x + R.w + 1 && q.y < R.y + R.h + 1)) : all; }      // (its trophies in crates while the hall is mended)
+  trophySpots1(){ const L = this.L, g = this.g; const P = this.trophyPlacement(); if (!P || !P.list.length) return [];
     return this.standing('trophy', P.key, () => this.trophiesNow(P)); }
   trophiesNow(P){
     const L = this.L, d = L.d, out = [], gone = new Set();
@@ -1721,10 +1722,10 @@ export class HallMap {
     const sleep = (half, words) => { const b = bedOf(half); return b ? out({spot: b, act: 'sleep', dur: 1e4, words}) : out({spot: {at: this.spot('quarters')}, act: 'stand', pose: 'look', dur: 20, words}); };
     const jas = F('jasmine'), jov = F('jovane'), A = F('alastair'), osric = this.walkers.get('s_steward');
     // raiders at the hall (iq-m5-321): the family in their house, Hesta and the sergeant inside its door facing out, Fennimore with them
-    if (this.famHide){ const Qr = this.L.rooms.quarters; if (Qr){ const dx = Qr.x + Math.floor(Qr.w/2), dy = Qr.y + Qr.h - 1, inDoor = k => [dx - .5 + k, dy - .5];
-        if (role === 'door' || role === 'ward'){ const at = inDoor(role === 'door' ? 1 : 0); return out({spot: {at, face: {x: at[0], y: at[1] + 3}}, act: 'stand', pose: 'look', dur: 30, phase: 'work', room: 'quarters', words: 'Inside the house\'s door, armed and facing out, while raiders are at the hall.'}); }
-        if (role === 'jovane'){ const at = jas ? [jas.x, jas.y] : this.famTable(); const sj = this.famSeat(w, this.famTable(), 6, 'quarters', {pose: 'sit', dur: 40, job: {kind: 'hide', words: 'Kept safe in the house with her mother while raiders are at the hall.'}}); if (sj) return out(sj); return out({spot: {at: this.famNear(w, at, 1)}, act: 'stand', pose: 'look', dur: 20, room: 'quarters', words: 'Kept safe in the house with her mother while raiders are at the hall.'}); }
-        const WD = {alastair: 'In the house with Jasmine and Jovane while raiders are at the hall, Truehold to hand.', jasmine: 'In the house with Jovane while raiders are at the hall, keeping her calm.', butler: 'Barring the house\'s shutters while raiders are at the hall.'};
+    if (this.famHide){ const who = (R => ((R.live || R.plan || {}).mon) ? 'monsters' : 'raiders')((g.realm || {}).raids || {}), Qr = this.L.rooms.quarters; if (Qr){ const dx = Qr.x + Math.floor(Qr.w/2), dy = Qr.y + Qr.h - 1, inDoor = k => [dx - .5 + k, dy - .5];
+        if (role === 'door' || role === 'ward'){ const at = inDoor(role === 'door' ? 1 : 0); return out({spot: {at, face: {x: at[0], y: at[1] + 3}}, act: 'stand', pose: 'look', dur: 30, phase: 'work', room: 'quarters', words: `Inside the house's door, armed and facing out, while ${who} are at the hall.`}); }
+        if (role === 'jovane'){ const at = jas ? [jas.x, jas.y] : this.famTable(); const sj = this.famSeat(w, this.famTable(), 6, 'quarters', {pose: 'sit', dur: 40, job: {kind: 'hide', words: `Kept safe in the house with her mother while ${who} are at the hall.`}}); if (sj) return out(sj); return out({spot: {at: this.famNear(w, at, 1)}, act: 'stand', pose: 'look', dur: 20, room: 'quarters', words: `Kept safe in the house with her mother while ${who} are at the hall.`}); }
+        const WD = {alastair: `In the house with Jasmine and Jovane while ${who} are at the hall, Truehold to hand.`, jasmine: `In the house with Jovane while ${who} are at the hall, keeping her calm.`, butler: `Barring the house's shutters while ${who} are at the hall.`};
         const sj = role !== 'butler' && this.famSeat(w, this.famTable(), 6, 'quarters', {pose: 'sit', dur: 40, job: {kind: 'hide', words: WD[role]}}); if (sj) return out(sj);
         return out({spot: {at: this.famNear(w, this.famTable(), 3)}, act: 'stand', pose: 'look', dur: 25, room: 'quarters', words: WD[role]}); } }
     if (role === 'door') return out({spot: {at: this.doorPost(), face: (q => ({x: q[0], y: q[1]}))(this.doorPost(-2, 3))}, act: 'stand', pose: 'look', dur: 20 + Math.random()*20, phase: 'work', words: this.hourF >= 21 || this.hourF < 6 ? 'Keeping the door of the Master Emeritus\'s house through the night.' : 'Keeping the door of the Master Emeritus\'s house.'});
