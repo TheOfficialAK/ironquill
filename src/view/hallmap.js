@@ -1303,7 +1303,7 @@ export class HallMap {
     // another guild's people calling at the Quarter (iq-m5-143): now and then, by day, one or two of a guild that is at home
     // walk in at the gate, see the Steward, look round the square and leave the way they came (view only, from the day)
     { const day = Math.floor((g.clock || 0)/DAY), RV = ((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && !q.trip && (q.heroes || []).some(x => x.name));
-      const q = RV.length && hsh(day, 7) % 100 < VISIT.p ? RV[hsh(day, 11) % RV.length] : null, on = q && hr >= VISIT.from && hr < VISIT.to, want = new Set();
+      const q = RV.length && hsh(day, 7) % 100 < VISIT.p ? RV[hsh(day, 11) % RV.length] : null, on = q && hr >= VISIT.from && hr < VISIT.to && !raidOn(g), want = new Set();
       if (q) for (const x of q.heroes.filter(x => x.name).slice(0, 1 + hsh(day, 13) % 2)){ const id = 'v_' + x.name; if (!on){ continue; } want.add(id);
         if (!this.walkers.has(id)){ const RD = this.settled && roadOf(this.leaveA()), [gx, gy] = RD ? RD[0] : gate(), st = {      /* (a visitor comes up the road from outside, 15 Dec) */id, name: x.name, cls: x.cls || 'knight', room: 'great', act: 'visit', say: VISIT.say, visitor: q.name, why: VISIT.why[hsh(day, q.id || 1) % VISIT.why.length]};
           const w = this.walker(id, x.name, st.cls, {}, gx, gy); w.staff = st; w.rival = q.name; w.banner = q.banner && q.banner.cols; w.wait = 0; this.walkers.set(id, w); } }

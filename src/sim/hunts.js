@@ -77,7 +77,7 @@ export function huntWhy(g, b){
   if (b.gate) return 'It is on its way to the hall: the guild meets it at the gate.';
   if (b.claim) return 'Another guild has posted a hunt for it: join theirs in the Party Finder\'s waiting room.';
   if (B.hunt) return 'The guild has another hunt in hand.';
-  const RR = R_(g).raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for the hall: nobody rides out until it is over.';
+  const RR = R_(g).raids || {}; if (RR.plan || RR.live) return 'The hall is about to be attacked: nobody rides out until it is over.';
   return null; }
 export function companyHuntWhy(g, b){ const w = huntWhy(g, b); if (w) return w;
   const B = fixBeasts(g); if (B.giant && !B.giant.answer) return 'The Company has a giant beyond a lair to answer first.';
