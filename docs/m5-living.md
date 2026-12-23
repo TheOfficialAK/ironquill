@@ -6784,6 +6784,39 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   judged by its own work at the usual machine's speed, 60 ms (his "Yes, adjust for speed").
 - **Heat and commissions over months**: its limit on GitHub 60 minutes, was 45 (his "Heat at 60"); what it measures is unchanged.
 
+## iq-m5-422: far less copied to the graphics chip, the grounds ready after a raid, Alastair ranked (23 Dec)
+
+- The user, 23 Dec: "hall seems sluggish still, (same as dungeon), after viewing a raid assets load slowly. also is Alastair part of the raid
+  defence? don't see him or see him listed in the damage rankings ever. map, i occasionally see the black hit/tap box of a place when i tap."
+- **Copies up** (`gfx/glbatch.js`): WebKit reads the whole of a canvas back for every copy to the chip, whatever box of it is asked for, and
+  waits on the phone's graphics for one it keeps there. A dungeon sent 32 tiny pieces a frame out of a canvas the size of the screen (the cut
+  walls' clip). Now a box is cut out first into a small canvas in the processor's memory (`cut`, `cuttable`), what the views paint and copy up
+  is kept there too (`upCtx`), a cut wall is painted once and kept (`view/world.js cutKept`), and the country past the Quarter is laid as tiles
+  (`view/margin.js`). The same pixels, every effect kept.
+- **The start-up self-test** (`selfTest`) draws its Canvas 2D side in the processor's memory too: WebKit smooths an edge otherwise on a canvas
+  there than on one the graphics keep, and with the scratch canvas moved the test would have failed on an iPhone and turned the chip off
+  (found on WebKit before the build).
+- **Measured on Apple's engine (WebKit on an Apple chip):** one copy up from a canvas the graphics keep costs 1 to 3 ms at 64 x 64, 2 to 4 at
+  512 x 512 and 6 to 15 at the phone's screen, whatever box is asked for; from one in the processor's memory nought to 1 at the first two.
+- **421 to 422 on that engine, 55 heroes:** dungeon copying 114 to 12 ms a frame, whole frame 224 to 96 (his phone on 421: 141 of 147);
+  hall by day copying 15 to 6, whole frame about the same (422 to 405).
+- **Left for later:** at night a guild of 55 shows more figure sheets than the four shared pages hold, so they are filled again some ten
+  times in 25 frames and 120 pictures a frame go up. Laying them in tighter rows, and using a let-go picture's place again, were tried and
+  changed nothing. To try: send only the frame drawn of a figure's sheet, not the sheet.
+- **People new to the light** (`view/unitlight.js feetOnChip`) are lit by the scene's own light for the frame or two till theirs is read, instead
+  of making the frame wait for the chip.
+- **After a raid** the Quarter's ground, which the raid's had pushed out, is painted behind the raid's own cover, not in view (`main.js warm`, `hall.back`).
+- **The map** answers a tap on a place with a gold ring, never a dark box (`view/tapfeel.js`).
+- **Alastair is ranked** in raids on the hall (`sim/meter.js`), display only; he keeps the great hall (the user, 23 Dec: "Keep him in the hall").
+- **Alastair's name** (the user: "make sure his name is always visible and in a different colour", and outside battles too): over him wherever
+  he is drawn, at home, in raids, hunts, guild raids and the Ashfall War, in `EM_NAME` (`view/emeritusart.js`), nobody else's; it never fades,
+  stepping up or down past a speech bubble (`KEEP_AT`), and his line on the meter is the same colour.
+- **The FRAME METER** has a fourth line: COPIES a frame, READ (millions of pixels read for them), TOP (the dearest one and its size).
+- **Taps on people** (the user, 23 Dec: "if i tap on a hero in the guild hall id like to view the hero info page with the stats and equips",
+  "if i tap on a squad in the realm, to open the hero page with the squad"): a hero tapped in the Quarter opens their page, a squad's figures or
+  its name tag on the map the squad's page, FOLLOW on both; raids, townsfolk and the Company as before; where people stand close, the one
+  under the finger (`view/tapslop.js near`). Tool `tools/taps422.cjs`.
+
 ## iq-m5-421: a big guild's hall and grounds drawn whole (22 Dec)
 
 - The user, 22 Dec: "Yes to all three" (the hall's speed), "Build it", "Yes, set 421 that way", then "Deploy 421".
@@ -6812,7 +6845,7 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   flat colour. Shown when the Company stays in a town from 21:00 to 05:00; by day there, or camped at a site, a fair or a forward camp,
   the hall's scenes as before (`startinfo.js startScene`; held by `tools/police/startcold401.mjs`).
 - **Seen at an angle** (the user, 23 Dec: "the town looks great, id figure it would be a bit more 3d though, everything face on looks odd
-  too"): the first drawing was flat to the front; the inn, houses, clock tower, stall and well are now solids turned to a corner and seen
+  too"): the first drawing was flat to the front; the inn, houses, clock tower and well are now solids turned to a corner and seen
   from a little above (`view/startsolid.js`), two sides showing, one lamplit and one to the moon, roofs shading the walls, steps climbing
   the hill between them.
 - **The heroes in it:** lit by the town's own light, warm from the inn's lanterns and cool from the moon (`startback.js` `o.lamp`), on

@@ -43,6 +43,7 @@ import { drawTorch, drawLantern, heldPoint, lightKind } from './heldlight.js';
 import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR, drawBeam, drawLootPlate, CALL, callOf, CALL_T } from './floorloot.js';
 import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
 import { spr, blit, glow, sprTint, META, atlas, big, pageImg } from '../gfx/draw.js';
+import { DEPTH } from '../gfx/depth.js';
 import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { T as TILE } from '../sim/dungeon.js';
@@ -54,7 +55,7 @@ import { drawPyreBrazier, drawMount, drawStanding, drawGreatMount, drawShelf, dr
 import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoenixState, FOE_FX, THEIRS } from './foefx.js';
 import { towerDanger, towerAbove, towerIngest, drawTowerFx, drawAshRise } from './towerfx.js';      // the Unending's band hazards (R10 U4)
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
-import { emLayers, drawJasmine, drawJovane } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
+import { emLayers, drawJasmine, drawJovane, EM_NAME } from './emeritusart.js';      // Alastair, Master Emeritus, and his family (iq-m5-321)
 import { founderIngest, drawFounderFx } from './founderfx.js';
 import { emIngest, drawEmFx } from './emeritusfx.js';      // Alastair in battle (1 Dec)      // the founders' moments (1 Dec)
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
@@ -109,7 +110,7 @@ function freshPiece(cv, w, h){ const q = cv.getContext('2d'); if (cv.__glLayer){
    straight down or slanting: a narrow rimmed line, narrowing to a point as speechBubble's tail does (gfx/draw.js) */
 export function speechTail(g, x0, y0, x1, y1, fill, edge){ fill = fill || '#e8e2f2'; edge = edge || '#121018'; const dx = x1 - x0, dy = y1 - y0, n = Math.max(1, Math.abs(dx), Math.abs(dy));
   for (const [col, wide, thin] of [[edge, 5, 3], [fill, 3, 1]]){ g.fillStyle = col; for (let i = 0; i <= n; i++){ const t = i/n, w = t > .8 ? thin : wide, px = Math.round(x0 + dx*t), py = Math.round(y0 + dy*t); g.fillRect(px - (w >> 1), py - (w >> 1), w, w); } } }
-export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = [], S = names.slice().sort((a, b) => b.y - a.y);
+export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = [], S = names.slice().sort((a, b) => (b.keep ? 1 : 0) - (a.keep ? 1 : 0) || b.y - a.y);      // (one that never gives way laid first)
   for (const l of S) if (l.bw) placed.push({x: Math.round((l.x - l.bw/2)*k) - 1, y: Math.round(l.y*k) - 1, w: Math.round(l.bw*k) + 2, h: Math.round(4*k) + 2});
   for (const l of S){ const tw = tw0(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = l.above ? Math.round(l.y*k) - th - 1 : Math.round(l.y*k) - 3; if ((maxY && y0 + th > maxY) || (minY && y0 < minY)) continue;
     for (let n = 0; n < 14; n++){ const hit = placed.find(q => x0 < q.x + q.w && x0 + tw > q.x && y0 < q.y + q.h && y0 + th > q.y); if (!hit) break;
@@ -123,6 +124,7 @@ export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = 
       y0 = hit.y - th - 1; }
     placed.push({x: x0, y: y0, w: tw, h: th}); out.push({l, x0, y0, tw, th}); }
   return out; }
+const KEEP_AT = [0, -10, 10, -20, 20, -30, 30, 40, -40, 50, 60];      // where a name that never fades tries, nearest first (UI px, 422)
 const NAME_SIDE = 10, NAME_ROW = 44;      // how far a name tag may step aside from over its hero (UI px) before it climbs instead (412); on a row it climbed to (417)
 /* (417) the guild's own heroes marked when another guild stands in the fight too: a raid on a hall, a hunt, a call answered
    together. Gold, as their names and the meter's rows (view/fightmeter.js OURS) */
@@ -319,8 +321,16 @@ function contactShadeAt(g, list, on, isFloor, pitAt){
 function capstone(g, x, T){ if (x !== Math.round(x) || T !== Math.round(T) || typeof document === 'undefined') return false;
   if (!CAPSTONE){ const c = document.createElement('canvas'); c.width = 34; c.height = 20; capstoneAt(c.getContext('2d'), 17, 1); CAPSTONE = c; }
   g.drawImage(CAPSTONE, x - 17, T - 1); return true; }
-function cutWall(g, n, x, y, own){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); if (!(own && own())) spr(g, n, x, y - WALL); g.restore();
+/* (422: with the chip drawing, each wall is cut once and kept: a clip that is not a box goes by the scratch canvas, and a dungeon's
+   thirty cut walls were each copied up on their own, every frame. pic: its built wall's picture, else the sprite's name; the same clip on the
+   same whole pixels) */
+const CUTW = new WeakMap(), CUTN = new Map();
+function cutKept(pic, n){ const K = pic ? CUTW : CUTN, k = pic || n + (DEPTH.on ? 1 : 0); let c = K.get(k); if (c) return c;
+  if (!pic && (!META[n] || !pageImg(META[n]).complete || DEPTH.on && DEPTH.left <= 0)) return null;      // (its sheet or its lit copy not to be had this frame: drawn as before)
+  c = document.createElement('canvas'); c.width = 34; c.height = 58; const q = c.getContext('2d'); q.imageSmoothingEnabled = false; cutWallAt(q, n, 17, CUT + 2, pic ? () => { q.drawImage(pic, 1, CUT + 2 - WALL); return true; } : null); K.set(k, c); return c; }      // (drawlint: once a wall picture, kept in CUTW or CUTN)
+function cutWall(g, n, x, y, own, pic){ const c = g.__gpu && x === Math.round(x) && y === Math.round(y) ? cutKept(pic, n) : null; if (c) g.drawImage(c, x - 17, y - CUT - 2); else cutWallAt(g, n, x, y, own);
   if (!capstone(g, x, y - CUT)) capstoneAt(g, x, y - CUT); }
+function cutWallAt(g, n, x, y, own){ g.save(); g.beginPath(); g.moveTo(x - 16, y + 8 - CUT); g.lineTo(x, y - CUT); g.lineTo(x + 16, y + 8 - CUT); g.lineTo(x + 16, y + 40); g.lineTo(x - 16, y + 40); g.closePath(); g.clip(); if (!(own && own())) spr(g, n, x, y - WALL); g.restore(); }
 function capstoneAt(g, x, T){
   const dia = (k, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x - 16, T + 8 + k); g.lineTo(x, T + k); g.lineTo(x + 16, T + 8 + k); g.lineTo(x, T + 16 + k); g.closePath(); g.fill(); };
   dia(1, '#4e4856'); dia(0, '#b4aeb8');      // the capstone: its edge in shade, then its lit top
@@ -815,8 +825,11 @@ export class WorldView {
       /* (412, the user 19 Dec) any name tag a bubble covers fades while the bubble shows, whoever's it is, not only the
          speaker's own; so does one a skill's name or another tag already drawn would sit on: two names never one on the other */
       const shownN = [], fl = this._floats || [], on = (x, y, w, h, q) => x < q.x + q.w && q.x < x + w && y < q.y + q.h && q.y < y + h;
-      for (const {l, x0, y0, tw, th} of lay){ if (shut(x0, y0, tw, th)) continue;
-        const cov = under(x0, y0, tw, th, 1) || fl.some(q => on(x0, y0, tw, th, q)) || shownN.some(q => on(x0, y0, tw, th, q)), al = (l.alpha == null ? 1 : l.alpha)*this.coverA('n:' + (l.who || l.text), cov), seen = !cov && al > .3;
+      for (const q of lay){ const {l, x0, tw, th} = q; let y0 = q.y0;
+        /* (422) one always shown steps up or down past a bubble, or in from the screen's edge, instead of fading */
+        if (l.keep){ const ok = d => !under(x0, y0 + d, tw, th, 1) && !shut(x0, y0 + d, tw, th), d = KEEP_AT.find(ok); if (d != null) y0 += d; }
+        if (shut(x0, y0, tw, th)) continue;
+        const cov = !l.keep && (under(x0, y0, tw, th, 1) || fl.some(q => on(x0, y0, tw, th, q)) || shownN.some(q => on(x0, y0, tw, th, q))), al = (l.alpha == null ? 1 : l.alpha)*this.coverA('n:' + (l.who || l.text), cov), seen = !cov && al > .3;
         if (seen){ rec('name tag', x0, y0, tw, th, l.text); tbox('name tag', x0, y0, tw, th, l.text); shownN.push({x: x0, y: y0, w: tw, h: th}); }      /* (a speaker's tag faded out: the bubble may cover where it was) */
         if (seen) keep.push({x: x0, y: y0, w: tw, h: th}); if (al < 1) g.globalAlpha = al; if (al > .02) T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
@@ -999,9 +1012,10 @@ export class WorldView {
   unitTop0(run, e, foe, dead, x, y, g, now){
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
-      if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || (ownRing(run, e, foe) ? OWN_GOLD : '#f2dca0'), who: e.stranger || e.staff ? null : e.name} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
-      if (!foe && !e.nameTag && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
-      if (run.raid && !run.home && !e.nameTag && e.name && ownRing(run, e, foe)) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
+      if (e.emeritus) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: EM_NAME, who: run.raid && !run.home ? e.name : null, keep: true, bw: run.home ? 0 : w});
+      else if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || (ownRing(run, e, foe) ? OWN_GOLD : '#f2dca0'), who: e.stranger || e.staff ? null : e.name} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
+      if (!foe && !e.nameTag && !e.emeritus && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
+      if (run.raid && !run.home && !e.nameTag && !e.emeritus && e.name && ownRing(run, e, foe)) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
       if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.raid && !run.home && e.id != null) this.labels.push({kind: 'hit', x, y, unit: e.id});      // a raid: anyone in it tapped to follow (the user, 11 Nov; iq-m5-203)
       else if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
@@ -1099,7 +1113,7 @@ export class WorldView {
     const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && run.raid && run.raid.away && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
     WALLART.left = WALLART.budget; if (WST) wallFloor(d);
     const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
-    const wallAt = (c, r, x, y, tall) => { const cv = wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
+    const wallPic = (c, r, tall) => wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt), wallAt = (c, r, x, y, tall) => { const cv = wallPic(c, r, tall); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
     // who carries the party's light this frame (iq-m5-082: drawn in their hand, view/heldlight.js): whoever lit the torch,
     // else the first of them standing, with a lantern; and where every unit's hands were drawn (view/rig.js holdOf)
     { const lit0 = (run.torchT || 0) > run.t, dark = !((!!run.home || OPEN) && !run.raid), B = dark && LIGHTCAST.on && LIGHTCAST.soft ? (lit0 && st.find(h => h.id === this.torchBy)) || st[0] : null;
@@ -1406,7 +1420,7 @@ export class WorldView {
         if (bk || (front && !behind && !cut)) add(c + r + 1, () => { drawCanvasWall(g, x, y, true, v); if (!bk) drawGuyRope(g, x, y, v); }, boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCanvasWall(g, x, y, false, v), null, {ob: [x - 16, y - 24, x + 16, y + 16]}); }
       else if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }      // (another guild's hall in its own stone, iq-m5-276)      // (faint where it hides someone, like any tall wall)
       else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
-      else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
+      else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null, WST ? wallPic(c, r, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
       else if (CAVE || (LK ? LK.rock : hw === 4)){ const rv = (c*7 + r*13 + (c*r) % 5) & 7, look = CAVE || (LK && LK.rock) || d.rock || 'plain';      // natural rock: a scene's cliffs, a gallery's face, a cave's or a den's hollow (view/cliffart.js, iq-m5-116, iq-m5-142)
         if (front && !behind) add(c + r + 1, () => drawCliff(g, look, rv, x, y - WALL, true, WALL), boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCliff(g, look, rv, x, y - 8, false, WALL)); }
       else if (front && !behind){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }

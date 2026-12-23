@@ -3,7 +3,7 @@
    from behind, come into a town's square after dark, the whole of it seen from a little above and turned to a corner, as
    the game's own places are. An inn at the left with its lattice windows lit and a mug on its sign, houses climbing the
    hill from terrace to terrace, steps between them to the clock tower, the town wall, the far range and a thin moon; a
-   market stall, a roofed well; wet cobbles growing towards us. Everything built is a solid (view/startsolid.js): two
+   roofed well; wet cobbles growing towards us. Everything built is a solid (view/startsolid.js): two
    sides showing, one lamplit and one to the moon, roofs that throw their shade on the walls under them. One light for the
    stones and the Company too (LT, view/startback.js lamp), so their shade falls to the right and the wet square holds a
    little of them. Live: the lanterns, the windows, chimney smoke, stars, the lamps' shine on the wet stones, the Company
@@ -107,24 +107,20 @@ export function* buildTown(info){
     const tip = T(w/2, w/2, H2 + 3.7), e = .05; for (const [p, q, n] of [[T(-e, -e, H2), T(w + e, -e, H2), N.a], [T(-e, w + e, H2), T(-e, -e, H2), N.b]]) S.face([p, q, tip], slate(.6, .8), {n: [n[0]*.95, .3, n[2]*.95]}); S.line(T(-e, -e, H2), tip, tile(-1), {n: N.a});
     for (const [a, b] of [[0, 0], [w, 0], [0, w]]){ block(S, (p, q, y) => T(a + p - .25, b + q - .25, y), .5, .5, H1, H2 + .7, rock(0), T); const c = T(a, b, H2 + 2), v = .3; for (const [p, q, n] of [[T(a - v, b - v, H2 + .7), T(a + v, b - v, H2 + .7), N.a], [T(a - v, b + v, H2 + .7), T(a - v, b - v, H2 + .7), N.b]]) S.face([p, q, c], tile(0), {n}); }
     // the clock on the side that looks down the square, narrow lancets under it on both
-    const cl = (u, v, e) => T(u, -e, v), r = 1.02, cy = 7.05, ring = (rr, e) => Array.from({length: 20}, (_, k) => cl(w/2 + Math.cos(k/10*Math.PI)*rr, cy + Math.sin(k/10*Math.PI)*rr, e));
-    S.face(ring(r + .16, .03), {emit: () => '#3a2a34'}, {n: N.a}); S.face(ring(r, .06), {emit: (k, x, y) => AMB[1], win: true}, {n: N.a});
-    S.line(cl(w/2, cy, .1), cl(w/2, cy + r*.72, .1), {emit: () => '#4a2820'}, {}); S.line(cl(w/2, cy, .1), cl(w/2 - r*.5, cy + r*.2, .1), {emit: () => '#4a2820'}, {});
+    const cl = (u, v, e) => T(u, -e, v), cy = 7.05, ring = (rr, e) => Array.from({length: 20}, (_, k) => cl(w/2 + Math.cos(k/10*Math.PI)*rr, cy + Math.sin(k/10*Math.PI)*rr, e));
+    S.face(ring(.8, .06), {emit: () => AMB[1], win: true}, {n: N.a});
     for (const u of [.55, 1.55]) S.face([cl(u, 2.6, .03), cl(u + .55, 2.6, .03), cl(u + .55, 4.3, .03), cl(u, 4.3, .03)], {win: true, block: (a, b) => b > .8 ? 1 : 0, emit: k => k ? AMB[1] : AMB[2]}, {n: N.a}); S.face([T(-.03, 1, 2.6), T(-.03, 1.7, 2.6), T(-.03, 1.7, 4.3), T(-.03, 1, 4.3)], {emit: () => AMB[3]}, {n: N.b}); }
   yield;
   // the houses up the hill, back to front, each on its own terrace
   house(S, at(68, 157, 1.9), {w: 2.6, d: 3, h: 2.1, ri: 1.7, b0: -2, ridge: 'b', win: [['a', .9, .7, .75, .8]], ch: [1.9, 1.6, 2.6, 4.4, .5]});
-  house(S, at(126, 156, 2.2), {w: 3.4, d: 3.2, h: 2.2, ri: 1.9, b0: -2, ridge: 'a', win: [['b', 1.2, .8, .8, .8], ['a', 1.2, .8, .7, .8]], ch: [2.2, 1.6, 2.6, 4.6, .55]});
-  house(S, at(107, 169, 1.2), {w: 2.8, d: 2.5, h: 2.1, ri: 1.7, b0: -1, ridge: 'b', win: [['a', .45, .75, .7, .85], ['a', 1.6, .75, .7, .85], ['b', .9, .75, .7, .85]], ch: [2.1, 1.4, 2.3, 4.4, .5]});
+  house(S, at(134, 158, 1.6), {w: 3.4, d: 3.2, h: 2.2, ri: 1.9, b0: -2, ridge: 'a', win: [['b', 1.2, .8, .8, .8], ['a', 1.2, .8, .7, .8]], ch: [2.2, 1.6, 2.6, 4.6, .55]});
+  house(S, at(111, 172, .9), {w: 2.8, d: 2.5, h: 2.1, ri: 1.7, b0: -1, ridge: 'b', win: [['a', .45, .75, .7, .85], ['a', 1.6, .75, .7, .85], ['b', .9, .75, .7, .85]], ch: [2.1, 1.4, 2.3, 4.4, .5]});
   yield;
   house(S, at(129, 184, .4), {w: 3, d: 2.7, h: 2.7, ri: 2, b0: -.5, ridge: 'a', mid: 1.5, base: 1.1, stone: stone(.36, .6), win: [['b', .45, 1.6, .7, .85], ['b', 1.5, 1.6, .7, .85], ['b', 1, 3, .65, .7], ['a', .6, 1.6, .7, .85], ['a', 1.8, 1.6, .7, .85]]});
   // the terrace the middle house stands on, its coping; the steps up beside it, a low wall on their other side
   { const T = TERR, m = stone(.4, .7), F = STEP; block(S, T, 5, 5, 0, 1.05, m, T, {R: LEAF, d: 1, block: (u, v) => Math.floor(u*2)*64 + Math.floor(v*2)}); block(S, (a, b, y) => T(a - .08, b - .08, y), 5.1, 5.1, 1.05, 1.22, rock(-1), T);
     for (let k = 0; k < 12; k++) block(S, (a, b, y) => F(a, b + k*.36, y), 1.9, 6 - k*.36, k*.18, (k + 1)*.18, rock(1), F, rock(-1), {noCast: true});
     block(S, (a, b, y) => F(a - .5, b, y), .45, 4.6, 0, 1.2, stone(.36, .6), F); }
-  yield;
-  // a market stall: a counter, four posts, a striped awning sloping to the front
-  { const F = at(106, 192, 0, 36), N = norm(F); stall(S, Object.assign((a, b, y) => F(b, a, y), {N: {a: N.b, b: N.a}}), 1.9, 1.2, 1); }
   yield;
   // the well: a kerb of dressed stone, two posts, the windlass and its bucket, a slate roof over them
   { const F = CAM.frame(WELL, 28); F.yaw = 28; drum(S, WELL, [[.9, 0], [.86, .75]], 14, {R: ROCK, block: bond(.26, .4), seam: [2, -1], g: 1.3}, {top: rock(-1), hole: .66, turn: .3});
@@ -140,6 +136,9 @@ export function* buildTown(info){
   for (const [p, rx, ry, s, d] of [...Array.from({length: 18}, (_, k) => { const y = .2 + k*.24; return [INN(-IN.jut - .05, .95 + 1.1*(hash(k, 3, 56) - .5) + k*.02, y), 3.4 + 2.4*hash(k, 1, 56), 3 + 2*hash(k, 2, 56), 57 + k, 1 + (k % 3 === 0 ? 1 : 0)]; }), [TERR(.3, .1, 1.3), 5, 2.6, 51, 0], [TERR(2.2, 0, 1.3), 5, 2.4, 52, 0], [TERR(2.6, -.1, .2), 5, 3, 54, 0], [at(129, 184)(-.1, 1, .2), 4, 2.6, 55, 0]]) bush(S, B, p, rx, ry, s, d);
   { const q = INN(IN.w + IN.jut + .02, -IN.jut - .2, IN.h1 + .98), [sx, sy] = CAM.at(q).map(Math.round); for (let y = 0; y < 13; y++) for (let x = 0; x < 11; x++){ const cut = y > 9 ? y - 9 : 0; if (x < cut || x > 10 - cut) continue; const e = x === cut || x === 10 - cut || y === 0 || y === 12; S.put(B, sx + x, sy + y + (x > 5 ? 1 : 0), q[2] - 1.2, hex(e ? (x < 5 ? '#7a5640' : '#c08850') : '#2c1c26')); }
     ['.###..', '#####.', '####.#', '####.#', '#####.', '####..'].forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') S.put(B, sx + 3 + x, sy + 4 + y, q[2] - 1.2, hex(y === 0 ? '#fff4d0' : y === 1 ? '#ffe08a' : x === 1 ? '#ffd070' : x > 3 ? '#c88a3c' : '#e8a848')); })); }
+  // the clock's face, an even oval: its rim, twelve, three, six and nine, four o'clock on its hands
+  { const q = TOWER(1.35, -.3, 7.05), [cx, cy] = CAM.at(q).map(Math.floor), put = (x, y, c) => S.put(B, cx + x, cy + y, q[2] - 1.5, hex(c)); for (let y = -7; y <= 7; y++) for (let x = -6; x <= 6; x++){ const d = (x/6.3)**2 + (y/7.3)**2, e = (x/5.2)**2 + (y/6.2)**2; if (d <= 1) put(x, y, e > 1 ? '#2a1e2c' : AMB[1]); }
+    for (const [x, y] of [[0, -5], [0, 5], [-4, 0], [4, 0]]) put(x, y, '#b06a34'); for (let k = 0; k <= 4; k++) put(0, -k, '#4a2820'); for (const [x, y] of [[1, 0], [1, 1], [2, 1], [2, 2]]) put(x, y, '#4a2820'); }
   for (const {p, x, y} of LAMPS){ const put = (a, b, c) => S.put(B, x + a, y + b, p[2] - .4, hex(c)); put(0, -4, '#1a1626'); for (let k = -1; k <= 1; k++) put(k, -3, '#1a1626'); for (let k = -2; k <= 2; k++) put(k, -2, '#2c2636'); for (let j = -1; j < 4; j++){ put(-2, j, '#1a1626'); put(2, j, '#1a1626'); for (let k = -1; k <= 1; k++) put(k, j, j < 1 ? AMB[0] : j < 3 ? AMB[1] : AMB[2]); } for (let k = -1; k <= 1; k++) put(k, 4, '#1a1626'); }
   // the shade on the stones: what stands in the square, against the inn's lanterns
   { const lp = INN(2.9, -.9, 2.6); for (let y = BACK; y < 240; y++) for (let x = 0; x < SW; x++){ if (S.F[y*SW + x] >= 0) continue; const p = CAM.ground(x + .5, y + .5), d = lp.map((q, i) => q - p[i]), L = Math.hypot(...d); if (S.blocked(p, d.map(q => q/L), L)) B.tint(x, y, DARK, .38);
@@ -152,12 +151,6 @@ export function* buildTown(info){
   const wins = []; S.faces.forEach((f, k) => { if (!f.m.win) return; const cols = []; for (let x = 0; x < SW; x++){ let a = -1, b = -1; for (let y = 90; y < 190; y++) if (S.F[y*SW + x] === k){ if (a < 0) a = y; b = y; } if (a >= 0) cols.push([x, a, b - a + 1]); } if (cols.length) wins.push(cols); });
   return townFrom(info, {base: B.canvas()}, {wins});
 }
-function stall(S, F, w, d, c){ const N = norm(F), cloth = c ? {warm: ['#e8b49c', '#c87c70', '#a0525c', '#743c50', '#522c42', '#3a2034', '#281828'], mid: ['#b88c9c', '#905c74', '#6e425e', '#50304a', '#3a243a', '#2a1a2c', '#1c1220'], cold: ['#a890c0', '#7c6098', '#5a4478', '#42325c', '#302446', '#221a34', '#161226']} : {warm: ['#dcc0a8', '#b09088', '#84687c', '#604c64', '#46384e', '#30283c', '#201c2c'], mid: ['#a8a0bc', '#807898', '#605878', '#48425e', '#343048', '#242234', '#181824'], cold: ['#98a0d0', '#7078a8', '#525a88', '#3c4268', '#2c304e', '#20223a', '#161828']};
-  for (const [a, b] of [[0, 0], [w, 0], [0, d], [w, d]]) block(S, (p, q, y) => F(a + p - .05, b + q - .05, y), .1, .1, 0, b ? 2 : 1.6, oak(0), F);
-  block(S, (p, q, y) => F(p + .1, q + .1, y), w - .2, d*.55, 0, .8, board(.28, -1), F, oak(-2)); block(S, (p, q, y) => F(p + .25, q + .15, y), .45, .35, .8, 1.05, oak(-1), F);
-  const o = .22, A = (u, v, y) => F(u*(w + 2*o) - o, v*(d + 2*o) - o, y), m = {R: cloth, block: u => Math.floor(u/.34), g: 1.3, wear: 0, d: 0, seam: [0, 0]}, stripes = e => ({...m, d: e});
-  for (let k = 0, n = Math.round((w + 2*o)/.34); k < n; k++){ const u0 = k/n, u1 = (k + 1)/n; S.face([A(u0, 0, 1.6), A(u1, 0, 1.6), A(u1, 1, 2.2), A(u0, 1, 2.2)], stripes(k % 2 ? 1 : -1), {cast: true}); S.face([A(u0, 0, 1.36), A(u1, 0, 1.36), A(u1, 0, 1.6), A(u0, 0, 1.6)], stripes(k % 2 ? 2 : 0), {n: N.a}); }
-  S.face([A(0, 0, 1.36), A(0, 0, 1.6), A(0, 1, 2.2), A(0, 1, 1.96)], stripes(1), {n: N.b}); S.line(A(0, 1, 2.2), A(1, 1, 2.2), {R: ROOF, d: 0, wear: 0}, {n: [0, 1, 0]}); }
 /* the inn: a ground floor of dressed stone with an arched door, a timbered floor jutting over it on brackets, a slate
    roof with a gable of its own over the door */
 function inn(S){ const F = Object.assign((a, b, y) => INN(a, b, y), {yaw: INN.yaw}), N = norm(F), {w, d, h1, h, ri, jut} = IN, J = Object.assign((a, b, y) => INN(a - jut, b - jut, y), {yaw: INN.yaw}), door = 1.48;

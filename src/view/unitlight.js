@@ -12,9 +12,9 @@
    the cells are tinted with their light at once (one texel of the light buffer each, stretched over the cell), and the
    order is replayed onto a mask: a person's cell laid on, a thing in front drawn as an eraser. Each scratch canvas is
    written, then read, once a frame. Cosmetic only. */
-import { markPainted, BatchContext } from '../gfx/glbatch.js';
+import { markPainted, BatchContext, upCtx } from '../gfx/glbatch.js';
 
-export const UNITLIGHT = {on: true, max: 48};      // a debug switch (__iq.unitLight(on)); at most this many people a frame are lit apart
+export const UNITLIGHT = {on: true, max: 48, wait: false, keep: 24};      // a debug switch (__iq.unitLight(on)); at most this many people a frame are lit apart; wait: a newcomer's light read at once, as before 422 (tools); keep: how many frames a last light stands
 
 let M = null, C = null, AV = null, MG = null, CG = null;      // (MG, CG: GPU mode's mask and cells, kept on the chip as layers, so the mask is no longer copied up each frame, iq-m5-410+)
 const onChip = (c, src, w, h, grow) => sized(c && c.chip === src.chip ? c : src.getContext('2d').layer(w, h), w, h, grow);
@@ -63,7 +63,7 @@ export function finishUnitLight(S){
   const gpu = !!S.src.__glLayer, Cc = gpu ? (CG = onChip(CG, S.src, 1024, y + row + 1, true)) : (C = sized(C, 1024, y + row + 1, true)); const c = ctx2(Cc); c.clearRect(0, 0, 1024, y + row + 1);
   for (const s of P){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; c.save(); c.beginPath(); c.rect(cx, cy, w, h); c.clip(); c.translate(cx - bx, cy - by); s.draw(c); c.restore(); ctx2(Cc); }
   // each one's light: the patch round their feet in the light buffer, averaged down to one pixel apiece
-  AV = sized(AV, Math.max(1, S.n), 1, true); const av = ctx2(AV); av.clearRect(0, 0, AV.width, 1); av.imageSmoothingEnabled = true; av.imageSmoothingQuality = 'high';
+  if (!AV) upCtx(AV = document.createElement('canvas')); AV = sized(AV, Math.max(1, S.n), 1, true); const av = ctx2(AV); av.clearRect(0, 0, AV.width, 1); av.imageSmoothingEnabled = true; av.imageSmoothingQuality = 'high';
   if (S.src.__glLayer) feetOnChip(S, av, P); else if (PEND){ BatchContext.readDrop(PEND.R); PEND = null; }      // (GPU mode: the light lies on the chip; each patch read back and averaged, the same average)
   else for (let i = 0; i < S.n; i++){ const [tx, ty] = S.at[i], ax = Math.max(0, tx - UL_FEET.x), ay = Math.max(0, ty - UL_FEET.y), bx = Math.min(S.src.width, tx + UL_FEET.x + 1), by = Math.min(S.src.height, ty + UL_FEET.y + 1);
     if (bx > ax && by > ay) av.drawImage(S.src, ax, ay, bx - ax, by - ay, i, 0, 1, 1); }
@@ -74,13 +74,13 @@ export function finishUnitLight(S){
   const old = gpu ? MG : M, fresh = !old || old.width !== S.W || old.height !== S.H || (gpu && old.chip !== S.src.chip);
   const Mc = gpu ? (MG = onChip(MG, S.src, S.W, S.H)) : (M = sized(M, S.W, S.H)); const m = ctx2(Mc); m.imageSmoothingEnabled = false; const v0 = Mc.__v, was = fresh ? null : Mc.__dirty;      // (v0, was: what this frame paints, told to the chip below)
   if (fresh) m.clearRect(0, 0, S.W, S.H); else { if (was) m.clearRect(...was); m.clearRect(...S.R); } Mc.__dirty = S.R;
-  for (const s of S.seq){ if (!s.cover){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; m.drawImage(Cc, cx, cy, w, h, bx, by, w, h); continue; }
+  for (const s of S.seq){ if (s.skip) continue; if (!s.cover){ const [bx, by, w, h] = s.r, [cx, cy] = s.c; m.drawImage(Cc, cx, cy, w, h, bx, by, w, h); continue; }
     m.save(); m.globalCompositeOperation = 'destination-out'; if (ULFAST.on) eraseOn(m, s.draw); else s.draw(eraser(m)); m.restore(); ctx2(Mc); }
   if (!gpu){ const R = S.R, P2 = fresh || !was ? R : [Math.min(R[0], was[0]), Math.min(R[1], was[1]), Math.max(R[0] + R[2], was[0] + was[2]), Math.max(R[1] + R[3], was[1] + was[3])];      // (GPU mode: only the part painted this frame sent to the chip, not the whole screen-sized mask)
     if (fresh || !was) markPainted(M, v0, 0, 0, S.W, S.H); else markPainted(M, v0, P2[0], P2[1], P2[2] - P2[0], P2[3] - P2[1]); }
   S.used = true; return (S.M = Mc);
 }
-let PEND = null, FEET = new Map();      // (GPU mode: the feet read back without waiting, a frame or two late: what is on its way, and the last light by person)
+let PEND = null, FEET = new Map(), TICK = 0;      // (GPU mode: the feet read back without waiting, a frame or two late: what is on its way, and the last light by person)
 const feetBox = (S, i) => { const [tx, ty] = S.at[i], ax = Math.max(0, tx - UL_FEET.x), ay = Math.max(0, ty - UL_FEET.y), bx = Math.min(S.src.width, tx + UL_FEET.x + 1), by = Math.min(S.src.height, ty + UL_FEET.y + 1); return bx > ax && by > ay ? [ax, ay, bx - ax, by - ay] : null; };
 /* a patch averaged as Canvas 2D draws it down (premultiplied, then back to straight colour): pre, the pixels already premultiplied
    (as the chip keeps them) */
@@ -88,16 +88,21 @@ const avg = (d, o, k, pre) => { let r = 0, g = 0, b = 0, a = 0; for (let j = o; 
   return a > 0 ? [r*255/a, g*255/a, b*255/a, a/k] : [0, 0, 0, 0]; };
 /* the light round each one's feet read from a light kept on the chip (GPU mode), the patch's pixels averaged as drawing it down to
    one pixel does. Read without waiting on the chip (readLater): this frame's patches go on their way and the last ones that
-   came back light everyone they were read for; only someone new to the light is read at once, the frame they first appear */
-function feetOnChip(S, av, P){ const q = S.src.getContext('2d'), n = Math.max(1, S.n), out = av.createImageData(n, 1), o = out.data;
-  if (PEND){ const d = BatchContext.readDone(PEND.R); if (d){ const F = new Map(); PEND.ids.forEach((id, k) => { const [, , w, h] = PEND.R.rects[k]; F.set(id, avg(d, PEND.R.at[k], w*h, true)); }); FEET = F; PEND = null; }
+   came back light everyone they were read for. Someone new to the light stands in the scene's own light, as the floor does, for the
+   frame or two till theirs comes back (422, his iPhone: LIGHT 26 ms with many about: each newcomer was read at once, and that one read
+   waited for everything the chip had still to draw); the very first are read at once */
+function feetOnChip(S, av, P){ const q = S.src.getContext('2d'), n = Math.max(1, S.n), now = ++TICK, out = av.createImageData(n, 1), o = out.data;
+  if (PEND){ const d = BatchContext.readDone(PEND.R); if (d){ const F = new Map(); if (!UNITLIGHT.wait) for (const [id, v] of FEET) if (now - v.t < UNITLIGHT.keep) F.set(id, v); FEET = F; PEND.ids.forEach((id, k) => { const [, , w, h] = PEND.R.rects[k]; const v = avg(d, PEND.R.at[k], w*h, true); v.t = now; FEET.set(id, v); }); PEND = null; }
     else if (d === false || ++PEND.age > 8){ BatchContext.readDrop(PEND.R); PEND = null; } }      // (a context lost, or the chip far behind: asked again)
+  const fresh = id => { const v = id != null ? FEET.get(id) : null; return v && (UNITLIGHT.wait || now - v.t < UNITLIGHT.keep) ? v : null; };
   const idOf = []; for (const s of P) if (s.li != null) idOf[s.li] = s.id;
-  const rects = [], ids = [];
-  for (let i = 0; i < S.n; i++){ const r = feetBox(S, i); if (!r) continue; const id = idOf[i]; let v = id != null ? FEET.get(id) : null;
-    if (!v){ const d = q.getImageData(...r).data; v = avg(d, 0, r[2]*r[3], false); if (id != null) FEET.set(id, v); }
+  const rects = [], ids = [], skip = new Set(), W8 = UNITLIGHT.wait || !idOf.some(fresh);
+  for (let i = 0; i < S.n; i++){ const r = feetBox(S, i); if (!r) continue; const id = idOf[i]; let v = fresh(id);
+    if (!v && id != null && !W8){ skip.add(i); rects.push(r); ids.push(id); continue; }
+    if (!v){ const d = q.getImageData(...r).data; v = avg(d, 0, r[2]*r[3], false); v.t = now; if (id != null) FEET.set(id, v); }
     o[i*4] = Math.round(v[0]); o[i*4 + 1] = Math.round(v[1]); o[i*4 + 2] = Math.round(v[2]); o[i*4 + 3] = Math.round(v[3]);
     if (id != null){ rects.push(r); ids.push(id); } }
   if (!PEND && rects.length){ const R = q.readLater(rects); if (R) PEND = {R, ids, age: 0}; }
+  if (skip.size) for (const s of P) if (skip.has(s.li)) s.skip = true;
   av.putImageData(out, 0, 0); }
 export const unitLightCanvases = () => ({M, C});      // tools: the frame's mask and its cells

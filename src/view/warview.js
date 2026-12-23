@@ -14,6 +14,7 @@ import { art } from './propart.js';
 import { rigDraw, figureStill } from './rig.js';
 import { spr, speechBubble } from '../gfx/draw.js';
 import { text as T, textWidth } from '../gfx/font.js';
+import { EM_NAME } from './emeritusart.js';
 import { warLine } from '../sim/wartalk.js';
 import { gearLayers } from './gearart.js';
 import { G as GK } from '../sim/warfield.js';
@@ -133,6 +134,7 @@ export class WarView {
       g.save(); g.globalAlpha = .45; for (const h of W.heroes){ if (h.down || h.x + h.y >= A.x + A.y) continue; const [sx, sy] = S(h.x, h.y); if (Math.abs(sx - ax) < 250*z && sy > top && sy < ay + 4) this.hero(g, h, sx, sy, z, now, far); } g.restore(); }
     if (z >= WV.far){ smokeSky(g, wv, wh, S, F, now); drawFieldFx(g, F, S, z, now, wv, wh, this.marks, this.burn); }
     this.light(g, W, S, z, now, wv, wh, sky);
+    if (!this.cine){ const em = W.heroes.find(h => h.em && !(h.down && h.y > F.wall + 4)); if (em){ const [x, y] = S(em.x, em.y), tk = this.talk, says = tk && tk.who === em && now - tk.t <= 3.2; T(g, em.name, Math.round(x), Math.round(says ? y + 4 : y - 40*z - 11), EM_NAME, 'center', '#1a0e08'); } }      // (422: his name always shown; at his feet while he speaks)
     if (!this.cine) this.speech(g, W, S, now, wv);
     g.restore();
   }

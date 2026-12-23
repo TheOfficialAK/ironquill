@@ -11,6 +11,7 @@
    within a budget, and the buffer is scaled up smoothly. Things standing near a light throw short soft shadows away
    from it (shadowBlob). Cosmetic only. */
 
+import { upCtx } from '../gfx/glbatch.js';
 const RAYS = 120;
 /* on: lights stopped by walls (off: plain round pools); soft: the soft light (off: the old banded pools, iq-m5-016).
    A debug switch: __iq.lightcast(on, soft) */
@@ -108,7 +109,7 @@ export function softPool(L, x, y, r, c, a){
    it sees with an equal share, and a little light bounces everywhere in reach (so nothing is cut hard). The shares are
    laid as flat fills into a mask, the pool's gradient is laid once through it, and the mask is stamped */
 let MK = null;
-const scratch = (w, h) => { if (!MK) MK = document.createElement('canvas'); if (MK.width < w || MK.height < h){ MK.width = Math.max(MK.width, w); MK.height = Math.max(MK.height, h); } return MK; };
+const scratch = (w, h) => { if (!MK) upCtx(MK = document.createElement('canvas')); if (MK.width < w || MK.height < h){ MK.width = Math.max(MK.width, w); MK.height = Math.max(MK.height, h); } return MK; };
 /* the moving light's working space kept on the chip with GPU drawing (a layer of the light's own chip), so a moving light
    is no longer copied up from a 2D canvas each frame (iq-m5-410+) */
 let MG = null;

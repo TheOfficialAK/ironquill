@@ -1103,13 +1103,18 @@ function frameBody(now){
     // a raid's pieces painted before it is shown (view/hallmap.js raidWarm, iq-m5-406): a dark cover meanwhile, 20 ms a frame
     // (the Quarter shown instead painted its own pieces in its own looks at once, no quicker), the raid's banner over it
     let cold = rv && (!!rv.catching || !hall.raidWarm(rv, 20));
-    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); } else { rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv);
+    const warm = (v, P, done) => { if (!P.t0){ P.t0 = performance.now(); P.pb = 0; } v.warming = Math.max(PREBAKE.ms, P.pb); DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now();
+      try { hallView.draw(wg, v, 1, vt); } finally { DEPTH.left = Infinity; v.warming = 0; }
+      P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
+      if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max) done({ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}); else { cold = true; hv = null; } };      // (P: when it began and how far one draw ran over)
+    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall');
+      /* the Quarter come back to after a raid (422, his iPhone: "after viewing a raid assets load slowly"): the raid's ground had pushed the
+         Quarter's own out of what is kept, and it was painted again in plain sight a few milliseconds a frame, less still while frames ran
+         late. Now it is painted behind the raid's own dark cover, and nothing covers it when nothing was let go */
+      if (hall.back) warm(hv, hall.back, R => { hall.back = null; RAID_WARM.back = R; }); } else { hall.back = {}; rv.ambient = hud.hallBelow ? 'rgb(84,78,102)' : hall.ambient(); rv.buildings = hall.raidDressing(rv);
       // then its first frames drawn behind the same cover, the hall's and the estate's ground baked and its pieces laid a few
       // a frame (run.warming in view/world.js, as a city's first opening), so the raid opens on a frame that only stamps them
-      if (!rv.prebaked){ const P = rv._pre || (rv._pre = {t0: performance.now(), pb: 0}); rv.warming = Math.max(PREBAKE.ms, P.pb); DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now();
-        try { hallView.draw(wg, rv, 1, vt); } finally { DEPTH.left = Infinity; rv.warming = 0; }
-        P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
-        if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max){ rv.prebaked = true; RAID_WARM.pre = {ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}; } else { cold = true; hv = null; } } }
+      if (!rv.prebaked) warm(rv, rv._pre || (rv._pre = {}), R => { rv.prebaked = true; RAID_WARM.pre = R; }); }
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
     if (!rv) rideCam(hud, guild, 'hall', hall, dt);      // a party riding out watched: the camera after it to the gate (view/ridenote.js)
     if (cold){ wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hallView.tagHits = []; }
@@ -1327,7 +1332,7 @@ function hallDoing(w){ if (w.leave) return leaveWords(w) + '.'; const J = w.job,
   return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
 
 /* on the hall and the realm maps, a drag looks around; a drag never counts as a tap */
-let drag = null, lastTap = 0;
+let drag = null, lastTap = 0, figT = 0;
 const pts = new Map(); let pinch = null;
 const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town' || hud.modal.k === 'camp' || hud.modal.k === 'bivouac');
 const zoomable = () => draggable() || (!hud.modal && (hud.mode === 'run' || hud.mode === 'scene'));        // the maps, and the dungeon when no sheet is open
@@ -1405,7 +1410,8 @@ function tap(ev){ feelUp();
   if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = zDef(md); zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : quarterZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
   const x = t.clientX * dev.dpr / dev.us, y = t.clientY * dev.dpr / dev.us;
-  { const h = tapHit(hud.hits, x, y, ui.width, ui.height, dev.us / dev.dpr); if (h){      // (a button's tap area grown to a thumb's size, view/tapslop.js, iq-m5-215)
+  if (!draggable() && ev.timeStamp - figT < 300) return;      // the second tap of a double tap on someone never lands on the page the first one opened
+  { const h = tapHit(hud.hits, x, y, ui.width, ui.height, dev.us / dev.dpr); if (h){ if (h.fig) figT = ev.timeStamp;      // (a button's tap area grown to a thumb's size, view/tapslop.js, iq-m5-215)
     if (h.fn){ soundTap(); asYou(h.fn); ev.preventDefault(); return; }      /* (what a tap sets going is the player's own send, sim/sentby.js) */
     if (hud.tapTip(h)){ ev.preventDefault(); return; }      // a term, stat or icon: its tip
     if (h.act === 'speed'){ speed = h.v; save(); }

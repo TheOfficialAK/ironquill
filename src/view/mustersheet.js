@@ -191,6 +191,7 @@ export function squadSheet(h, g, x, y, w, ht){
   line(orderLine(q), q.raidCall ? RED : orderByYou(q) ? GOLD : CREAM, q.raidCall ? 'raidCall' : 'order:' + k, 'CHANGE ORDER', () => { m.pop = q.id; }, 'orders');
   line(purseLine(G, q), q.resting && !q.trip ? AMBER : FAINT, 'squadPurse');
   { const wl = squadWantLine(G, q); if (wl) line(`The Steward: ${wl}`, GOLD, 'wanted', 'TAVERN', () => h.open({k: 'recruits', prev: m}), 'recruits', 'recruits'); }      // what it lacks (sim/wanted.js)
+  if (q.trip && q.trip.sq) line(`Their own work: ${q.trip.sq.title}. It pays the guild a share and moves none of the Company's quests.`, DIM, 'squadQuests');
   { const QQ = q.quests || {done: 0, gold: 0}; line(`${q.record.won} cleared  ·  ${q.record.lost} fell back  ·  ${QQ.done} quest${QQ.done === 1 ? '' : 's'} of their own  ·  ${money(q.record.gold + QQ.gold)} gold`, FAINT, 'squadQuests'); }
   { const RR = runsOfSquad(G, q.id), past = RR.length || (q.record.won + q.record.lost) > 0;      /* (iq-m5-290) */
     if (past) line(`Last run: ${lastRunLine(G, RR[0])}.`, RR.length ? DIM : FAINT, 'runCard', 'LAST RUNS', () => h.open({k: 'runcard', squad: q.id, prev: m}), 'runCard', 'runcard'); }
@@ -206,7 +207,7 @@ export function squadSheet(h, g, x, y, w, ht){
   B.push(groupTitle(h, g, x, 'ITS HEROES', 'moveSquad'));
   for (const n of q.members){ const hh = G.heroes[n]; if (!hh) continue; const hurt = injured(G, hh), lead = q.leader === n;
     const state = hurt ? 'Wounded' : lead ? (canCaptain(hh) ? 'The captain' : 'Leads it') : 'Fit';
-    B.push(heroRow(h, g, x, w, n, {sub: `${state}${sqPinOf(hh) === q.id ? ', placed here by you' : ''}`, scol: hurt ? AMBER : lead ? GOLD : DIM, chip: 'MOVE', chipTip: 'moveSquad', chipFn: () => { m.mv = n; }, open: () => h.open({k: 'ghero', name: n, prev: m})})); }
+    B.push(heroRow(h, g, x, w, n, {sub: `${state}${sqPinOf(hh) === q.id ? ', placed here by you' : ''}${m.who === n ? ', the one you tapped' : ''}`, scol: hurt ? AMBER : lead ? GOLD : DIM, chip: 'MOVE', chipTip: 'moveSquad', chipFn: () => { m.mv = n; }, open: () => h.open({k: 'ghero', name: n, prev: m})})); }
   // a seat the rank opened, yours to fill (iq-m5-407): the Steward suggests heroes in no squad, you ADD one or leave it open
   // a seat the Steward keeps filled shows too, with who could fill it now or why nobody is (no dead end: the owner, 14 Dec)
   { const open = SZ - q.members.length, kept = q.members.length < seatsOf(G, q); if (open > 0){
