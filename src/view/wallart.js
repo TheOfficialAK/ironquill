@@ -86,7 +86,7 @@ export function wallStyle(where, setWalls){
   if (!where) return 'crypt';
   if (where.rift) return 'rift';      // a Hollow Rift's own stone (M6.5)
   { const b = bandKey(where); if (b && STYLES['tw_' + b]) return 'tw_' + b; }      // a band of the Unending (view/towerdress.js)
-  if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || EPIC_WALL[where.set] || null;
+  if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || EPIC_WALL[where.set] || BY_WALLS[where.set] || null;      // (the north's eight have no wall sprites, so no setWalls: they stood in the crypt's grey brick until world growth 5)
   const k = where.kind, t = where.terrain;
   if (k === 'barrow' || k === 'cave' || k === 'den') return null;
   if (k === 'tower') return 'ashlar';
@@ -167,10 +167,10 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
   /* a breach: the stones gone from the coping down, course by course, the hole ragged as they lay (never into the block next
      door: a stone goes only if it lies whole within the two); behind it the wall's packed core, earth and broken stone */
   const GAP = FT && FT.gap != null ? FT : null, goneAt = (F, dx = 0) => { if (!GAP || F.f !== GAP.f || F.v < 0) return false; const st = stoneAt(F.f, F.u + dx, F.v), x0 = F.lu + dx + 16 - GAP.gap - st.a, x1 = x0 + st.len, top = Math.ceil(h/S.ch) - 1, k = Math.min(1, st.course/top);
-    return x0 > 1 && x1 < 31 && Math.abs((x0 + x1)/2 - 16) < 1 + k*13 + (hh(st.id, 3, 231, style.length) - .5)*6 && st.course*S.ch > 7; };
+    return x0 > 1 && x1 < 31 && Math.abs((x0 + x1)/2 - 16) < 4 + k*14 + (hh(st.id, 3, 231, style.length) - .5)*6 && st.course*S.ch > 7; };
   const core = (x, y, F) => { const cu = F.lu + 16 - GAP.gap, ci = Math.floor(cu/4), cj = Math.floor(F.v/3); let a = 9, b = 9, id = 0, ox = 0, oy = 0;
     for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++){ const qx = (i + hh(i, j, 233, 1))*4 - cu, qy = ((j + hh(i, j, 235, 1))*3 - F.v)*1.25, q = Math.hypot(qx, qy); if (q < a){ b = a; a = q; id = i*31 + j; ox = qx; oy = qy; } else if (q < b) b = q; }
-    const t = hh(id, 5, 237, 1), EARTH = mix([46, 36, 32], mix(R[4], [12, 10, 16], .5), .55), deep = .34 + .3*(1 - F.v/h); let q = b - a < .8 || t < .3 ? EARTH : mix(tone((F.f === 'L' ? 2 : 3) + (ox > .5 && oy < 0 ? -1 : ox < -.8 ? 1 : 0)), EARTH, deep);
+    const t = hh(id, 5, 237, 1), EARTH = R[2][0] < 70 ? [78, 54, 44] : mix([46, 36, 32], mix(R[4], [12, 10, 16], .5), .55), deep = .34 + .3*(1 - F.v/h); let q = b - a < .8 || t < .3 ? EARTH : mix(tone((F.f === 'L' ? 2 : 3) + (ox > .5 && oy < 0 ? -1 : ox < -.8 ? 1 : 0)), EARTH, deep);
     if (goneAt(F) && !goneAt(F, -2)) q = mix(q, [16, 12, 22], .6); else if (!goneAt(F, 2)) q = mix(tone(F.f === 'L' ? 1 : 2), EARTH, .25);      // its left side in the dark, the reveal on its right lit
     return q; };
   // ---- the faces

@@ -2,6 +2,7 @@
    growth batch 5):
      - every unbuilt kind of dungeon has a ground of its own, and no underground place is left with the old grey cobble;
      - painting it whole, the same each time, the sim's floor untouched, no secret given away by a worn path;
+     - a setting with no wall sprites of its own has its walls built (view/wallart.js), never the crypt's brick;
      - a breach only in a plain stretch of a built wall that still stands in the way: four wall cells in line, floor before
        them, none behind; never near a secret room or hidden way, the vault, a torch or banner; ten cells from the next;
    The canary: a breach beside a hidden way must be caught. */
@@ -28,6 +29,7 @@ export async function world(){ const out = [], bad = (m, f = 'src/view/cavefloor
     if (hole) bad(`The ${f}'s ground has ${hole} holes.`); if (tones.size < 12) bad(`The ${f}'s ground is flat (${tones.size} tones).`); }
   let n = 0, none = 0; for (let k = 0; k < built.length; k += 5){ const [s, w] = built[k], d = lay(w, 31 + k, s.grade), pv = G.paveOf(d); if (!pv || !pv.faults) continue; const e = wallFaults(d, pv.faults, T); if (e) bad(`${s.name} has ${e} broken stretches of wall where none should be.`, 'src/view/paving.js'); const m = [...pv.faults.values()].filter(v => v === 3 || v === 5).length; n += m; if (!m) none++;
     if ([...PV.planPaving(d, pv.fam).faults].join() !== [...pv.faults].join()) bad(`${s.name}'s walls are broken differently the second time.`, 'src/view/paving.js'); }
+  const A = await imp('src/view/wallart.js'), ST = await imp('src/sim/settings.js'); for (const k of Object.keys(ST.SETTINGS)) if (k !== 'crypt' && !A.wallStyle({set: k, kind: k}, null) && !['sewer', 'mine', 'feyhall', 'forge', 'frost'].includes(k)) bad(`The ${k}'s walls stand in the crypt's grey brick.`, 'src/view/wallart.js');
   if (!n) bad('No built dungeon has a broken wall.', 'src/view/paving.js');
   out.push(F('info', 'world', `${by.size} natural grounds; ${n} breaches on ${Math.ceil(built.length/5)} built floors (${none} with none).`, 'src/view/cavefloor.js')); return out; }
 
