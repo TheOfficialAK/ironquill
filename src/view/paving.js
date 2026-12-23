@@ -40,7 +40,7 @@ const MOSSY = ramp(['#46602f', '#567238']), RIME = ramp(['#c6d6e8', '#e6eff8']);
 /* which stone a place is laid in (null: the natural grounds, view/cavefloor.js caveFamily, and the special ones that keep
    their own: the Unending's bands, a Rift, all that lies under the open sky); a dig opens an old crypt's halls */
 const BY_SET = {sewer: 'sewer', mine: 'mine', karrow: 'karrow', frost: 'frost', icecity: 'frost', feyhall: 'fey', forge: 'forge'};
-export function paveFamily(w){ if (!w || w.rift) return null; if (w.set && w.set !== 'crypt') return BY_SET[w.set] || null;
+export function paveFamily(w){ if (!w || w.rift) return null; if (w.pave) return w.pave; if (w.set && w.set !== 'crypt') return BY_SET[w.set] || null;
   const t = w.terrain, k = w.kind; if (k === 'abbey') return t === 'marsh' || t === 'fen' ? 'flooded' : 'reliquary'; if (k === 'barrow' || k === 'tower' || k === 'gate') return k;
   return k !== 'crypt' && k !== 'dig' ? null : t === 'marsh' || t === 'fen' ? 'flooded' : t === 'ash' ? 'cult' : 'crypt'; }
 

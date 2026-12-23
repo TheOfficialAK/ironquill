@@ -3,7 +3,7 @@
    signature and its building, the feasts and the Charter's switch for them. Made from the tables themselves, so a new
    curio or signature has its tip the moment it exists. Pure data: nothing here draws or touches the guild. tips.js adds them (addTips) once its own glossary is made. */
 import { NEW_SIGS, NEW_PRIZE_HOW } from '../sim/newplaces.js';
-import { CURIOS, SETS, setOf, boonText, BOON_CAP } from '../sim/curios.js';
+import { CURIOS, DOOR_KEYS, SETS, setOf, boonText, BOON_CAP } from '../sim/curios.js';
 import { NORTH_PLACES } from '../sim/world.js';      // the north (M6.7, iq-m5-352)
 import { SIGS, BUILDINGS, FEASTS, STEPS, STEP_REWARD, TOP, topOf } from '../sim/places.js';
 import { ACTIVITIES } from '../sim/life.js';
@@ -219,6 +219,8 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     sg_chapelglass: 'Found now and then when the Company walks through St Brede\'s Chapel on the Brede road, if the restless dead of its yard do not drive it out.'};
   for (const [id, how] of Object.entries(PZ)){ const c = CURIOS[id]; if (!c) continue; if (c.set === 'sights') T['curio:' + id] = {title: c.name, what: c.what, forWhat: 'A keepsake of a sight by the road, kept on the cabinet\'s shelf of the sights. It has no power; it remembers a stop on the way.', how, page: 'sights'};
     else if (T['curio:' + id]) Object.assign(T['curio:' + id], {how, page: 'sights'}); }
+  T['curioset:doors'] = {title: 'Keys of the old seat', what: 'Keys to the places the hall\'s old masters sealed and struck off their own map.', forWhat: 'A shelf of its own, never a set to complete. No power and no boon. The places themselves are harder than their grade: whatever was shut in has had a lifetime to learn, and fights as cleverly as foes two grades deeper.', how: 'Win through a sealed place near the hall with the Company; the cloud over it on the MAP lifts as the guild\'s rank rises.', page: 'contracts'};
+  for (const [sid, id] of Object.entries(DOOR_KEYS)) T['curio:' + id] = {title: CURIOS[id].name, what: CURIOS[id].what, forWhat: 'A key of the old seat, kept in the cabinet. It has no power; it remembers a door the Company opened.', how: 'Brought home the first time the Company wins through the sealed place it belongs to, near the hall.', page: 'contracts'};
   T['curioset:sights'] = {title: 'Keepsakes of the sights', what: 'Things the Company found where it stopped by the roads: a pebble from a stone ring, an old arrowhead, a hermit\'s cord.', forWhat: 'A shelf of its own, never a set to complete. No power and no boon.', how: 'The Steward stops at the sights on his own when the Company\'s road passes close; now and then a stop turns one up.', page: 'sights'};
   const SIG = {'sa-mason-yard': ['Stoneacre', 'By day, once a day for each hero; strong heroes and front fighters work best.'], 'sa-bounds': ['Stoneacre', 'Once each stay, by day.'],
     'kb-bridge-lamp': ['Kellbridge', 'On the nights the carriers are late on the road, now and then.'], 'kb-carriers-ford': ['Kellbridge', 'By day, once a day for each hero.'],

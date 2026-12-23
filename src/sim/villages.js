@@ -56,7 +56,7 @@ const used = name => PLACES.some(p => p.name === name);
 /* the week's choice: three spots by the roads and four names */
 export function villageSpots(g){
   if (!treOpen(g, 'village')) return []; const T = fixVillages(g), win = Math.floor(dayNo(g)/VILLAGE_TUNE.window), r = rng(hashSeed('guildvillage', g.realm.seed, T.length, win)), out = [];
-  for (let k = 0; k < 12 && out.length < 3; k++){ const at = spotByRoad(r, [40, 70]); if (!at) continue; const [x, y, node] = at;
+  for (let k = 0; k < 12 && out.length < 3; k++){ const at = spotByRoad(r, [40, 70], g); if (!at) continue; const [x, y, node] = at;
     if (out.some(q => Math.hypot(q.x - x, q.y - y) < 200) || T.some(q => Math.hypot(q.x - x, q.y - y) < 260)) continue;
     const region = regionAt(x, y), near = nearestPlace(x, y); out.push({x, y, node, region, near: near ? near.id : null, where: `by the road ${dirFrom(near, x, y)} of ${near ? near.name : 'the hall'}, in ${REGIONS[region].name}`}); }
   return out;

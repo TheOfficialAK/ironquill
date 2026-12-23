@@ -57,6 +57,7 @@ import * as FT327 from './fight327.mjs';
 import * as WAR from './war.mjs';
 import * as PT353 from './patrol353.mjs';
 import * as BB368 from './bigbodies368.mjs';
+import * as HDUN from './highdungeons.mjs';
 import * as ND368 from './northdeeps368.mjs';
 import * as AP21 from './atlaspage.mjs';
 import * as LEDGER from './ledger.mjs';
@@ -249,6 +250,7 @@ export const CANARIES = [
   {name: 'the north\'s sets I', guards: 'data:the north\'s sets I: each power plays, each quest in its region, every piece drawn (G21)', fn: async () => NS21.canary()},
   {name: 'the roadmap ledger', guards: 'data:the roadmap ledger', fn: async () => LEDGER.canary()},
   {name: 'the atlas\'s pages', guards: 'data:the atlas\'s pages: every sprite read back from its own page (G21)', fn: async () => AP21.canary()},
+  {name: 'the high dungeons', guards: 'data:the high dungeons: every rank opens some by the hall', fn: async () => HDUN.canary() ? [] : fail('the high dungeons', 'a dungeon known too early, two under one title and a pair on one spot went unseen.', 'tools/police/highdungeons.mjs')},
   {name: 'the north\'s dungeons', guards: 'data:the north\'s dungeons held whole (M6.8)', fn: async () => (await ND368.canary()) ? [] : fail('the north\'s dungeons', 'an epic plan under an ordinary site, a dungeon open too early or Karrowdeep open before its time was not caught.', 'tools/police/northdeeps368.mjs')},
   {name: 'the north\'s big bodies', guards: 'live:the north\'s big bodies: a footprint, never in a wall, reached (M6.8)', fn: async () => BB368.CANARY.every(r => BB368.judge(r).length) && !BB368.judge({big: 1, inWall: 0, hit: 1, ended: true}).length ? [] : fail('the north\'s big bodies', 'a record with no big body, one in a wall, one never reached or a contract never ended was not caught (or a clean one was).', 'tools/police/bigbodies368.mjs')},
   {name: 'monsters on patrol', guards: 'live:monsters on patrol: set, met, never a master, nobody still (iq-m5-353)', fn: async () => PT353.canary() ? [] : fail('monsters on patrol', 'a record with no patrol, none met, a master on its rounds, two plays apart or a foe still with no reason was not caught (or a clean one was).', 'tools/police/patrol353.mjs')},

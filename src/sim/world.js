@@ -7,6 +7,7 @@
    Vellmarch keeps its own layout and all 24 of its sites; realm.js shifts it by VELLMARCH_AT to the continent's south
    west. Its peaks run north into the Frostspine, its fens east towards the Gloamfen, its ash fields north-east
    towards the Cinder Reach. */
+import { HIGH_NODES, HIGH_ROADS } from './highdungeons.js';      // the late dungeons' spurs (Dec 2026)
 
 export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-187 E3: the map runs from y = top to h; nothing south of y 0 moved)
 export const VELLMARCH_AT = [300, 2100];             // Vellmarch's old map (640 x 1120) sits here on the continent
@@ -507,6 +508,8 @@ NORTH7_TRAILS.push(
 export const ICE_ROADS = [{id: 'soundice', name: 'the ice road over the sound', ways: ['v_selsound', 'p_skerryholm']}];
 /* the north's road lines on the map: every way above (drawn with the roads and the trails) */
 NORTH_ROADS.push(...NORTH7_ROADS.map(R => R.ways));
+/* the twelve late dungeons' spurs (sim/highdungeons.js), after every older way */
+Object.assign(WORLD_NODES, HIGH_NODES); NORTH_ROADS.push(...HIGH_ROADS);
 TRAILS.push(...NORTH7_TRAILS);
 /* the Weald Road's carriers' coach, Fernhythe to Ambermouth */
 COACH_LINES.push(['v_fernhythe', 'v_honeyhallow', 'v_woodwards', 'p_ambermouth']);

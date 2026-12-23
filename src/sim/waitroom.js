@@ -23,7 +23,7 @@
 import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { rng, hashSeed } from './rng.js';
 import { fameJoint } from './fame.js';      // the Hall of Fame's joint runs (CG1)
-import { DAY, HOUR, dayNo, siteById, rankIndex, SITES, gradeTop, gainXp, xpNeed, perLevel, weatherAt, renownFor, rankUp } from './realm.js';
+import { DAY, HOUR, dayNo, siteById, rankIndex, SITES, unheard, gradeTop, gainXp, xpNeed, perLevel, weatherAt, renownFor, rankUp } from './realm.js';
 import { placeById } from './world.js';
 import { pathBetween, legHours, placeName, fixCompany, placePt } from './company.js';
 import { withNights, reversePath, hourOfClock } from './travel.js';
@@ -87,7 +87,7 @@ function trim(g){ const T = fixTogether(g); while (T.room.length > ROOM.keep){ c
 /* ------------------------------------------------------------------ joint runs (14A) */
 /* the sites a joint run could be for: what the Company could take now, near its level, never a quest's sealed part */
 export function jointSites(g, n){ const lv = coLv(g), top = gradeTop(R_(g).rank || 'F');
-  return SITES.filter(s => !s.gone && !s.quest && s.grade <= top && Math.abs((s.level || 1) - lv) <= ROOM.joint.lv + 2 && !(s.dyn && s.until != null && dayNo(g) >= s.until))
+  return SITES.filter(s => !s.gone && !unheard(g, s) && !s.quest && s.grade <= top && Math.abs((s.level || 1) - lv) <= ROOM.joint.lv + 2 && !(s.dyn && s.until != null && dayNo(g) >= s.until))
     .sort((a, b) => Math.abs((a.level || 1) - lv) - Math.abs((b.level || 1) - lv) || (a.id < b.id ? -1 : 1)).slice(0, n || 4); }
 /* who would come to a joint run the guild hosts: allies first, then a guild Friendly by a good margin, free, near the level */
 export function partnerFor(g, site){ const lv = site.level || coLv(g);

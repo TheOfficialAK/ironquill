@@ -31,6 +31,7 @@ import { NORTH_SET_TOPICS, NORTH_SET_SAMPLES, NORTH_SET_FEATURE, NORTH_UQ_FEATUR
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { show as colourShow, daysKnown, decorCount as colourDecor } from './colours.js';      /* the guild's colours read (iq-m5-345; read only) */
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
+import { DOOR_KEYS, CURIOS } from './curios.js';      // the old seat's doors (sim/highdungeons.js)
 import { SITES, DAY, HOUR, siteById, weatherAt, dayNo } from './realm.js';
 import { storyBeat } from './arcs.js';      // the story's work in between (iq-m5-328; read only)
 import { FAMILIES } from './monsters.js';
@@ -1858,6 +1859,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
   'iq-m5-395': {what: 'the Ashen Cult\'s last raid on the hall, and the Cult broken', topics: ['cult_lastraid', 'cult_broken']},
+  'high-dungeons': {what: 'the places the old seat sealed near the hall: their clouds lifting from rank C, and a door won through with its key brought home', topics: ['old_doors', 'door_key']},
   'raid-hall': {what: 'the treasure room behind the great hall and its defence, and the Counting House: the Steward at his desk, the clerks, the couriers and the guard at its door', topics: ['counting_house']},
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
@@ -2032,6 +2034,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
+  old_doors: [{site: 'the Siege Cistern'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
   tourney_watch: ['on', 'onhere', 'won', 'wonhere'].map(k => ({k, foe: 'the Gilded Horn', round: 'the half-final'})),      // (iq-m5-349)
@@ -2257,3 +2260,20 @@ TOPICS.push(
       ['Who keeps the door at night?', 'The night watch. Never left, not once. The relief comes before the other goes.'], ['What\'s on all those shelves?', 'Every coin in and out. Years of it.']),
     house: L('The day book wants carrying to the Steward\'s desk.', 'New quills for the Counting House.', 'Letters to sort in the pigeonholes before noon.', 'The night guard likes his broth hot. Take it over.'),
     folk: L('They say the guild\'s counting house never shuts its eyes.')});
+/* the old seat's sealed places near the hall (Dec 2026, sim/highdungeons.js): a door known and not yet won through, and a
+   door just opened, its key brought home */
+const doorSite = id => { const s = siteById(id); return s ? s.name.replace(/^The /, 'the ') : null; };
+TOPICS.push(
+  {id: 'old_doors', feat: ['high-dungeons'], where: 'hall', w: .8,
+    live: g => { const S = g.realm && g.realm.sites; if (!S) return null; const L = Object.keys(DOOR_KEYS).filter(id => S[id] && !S[id].clears); return L.length ? {site: doorSite(L[day(g) % L.length])} : null; },
+    say: L('calm|You can see where {site} lies from the wall. I never knew to look.', 'wry|The old masters locked {site} and told nobody. Very helpful of them.', 'tense|Who builds a hall a short walk from {site}?', 'grim|They struck {site} off their own map. People do that when they are ashamed.',
+      'calm|Osric keeps going back to that ledger. {site}, underlined twice.', 'wry|All those years walking to far-off ruins, and there was {site} behind the paddock.'),
+    ex: L(['tense|Did you know about {site}?', 'Nobody did. That was the idea.'], ['wry|Why lock {site} and not write down why?', 'Maybe they did. There is a page cut out.'], ['calm|How far is {site}?', 'You could be back for supper. If you came back.']),
+    house: L('tense|The porters won\'t cut wood out by {site} any more.', 'calm|My gran said never to graze a cow near {site}. She never said why.')},
+  {id: 'door_key', feat: ['high-dungeons'], where: 'hall', w: 1.4,
+    live: g => { const own = [...((g.company && g.company.pack && g.company.pack.items) || []), ...(Array.isArray(g.cabinet) ? g.cabinet : [])], t = day(g);
+      for (const [sid, id] of Object.entries(DOOR_KEYS)){ const q = own.find(z => z && z.kind === 'curio' && z.id === id); if (q && t - q.day < 7) return {site: doorSite(sid), key: CURIOS[id].name.replace(/^(The|A) /, '')}; } return null; },
+    say: L('proud|We opened {site}. The old seat never dared.', 'calm|The {key} is in the cabinet. I looked at it a good while.', 'wry|One door fewer. I slept better before I knew there were doors.', 'grim|I know now why they locked {site}. I would have too.'),
+    ex: L(['proud|What was it like, {site}?', 'Older than us. It is quiet now.'], ['calm|Are we keeping the {key}?', 'In the cabinet. Somebody should remember which door it was.']),
+    house: L('proud|They came home from {site}, every one of them.', 'calm|There\'s a new key in the archive, and nobody will tell me what it\'s for.'),
+    folk: L('proud|The «G» opened {site}, they say. That was shut before my grandfather.')});

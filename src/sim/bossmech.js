@@ -16,6 +16,9 @@
    sim/mechtalk.js (kept private: counts only). */
 import { hashSeed, rng } from './rng.js';
 import { HEAT_HOOKS } from './heat.js';
+/* the grade the foes think at: their dungeon's own, a step or two above it where the place has had long to learn
+   (`wits`, sim/highdungeons.js): the same foes with the same strength, better led */
+export const witOf = run => (run.grade || 1) + ((run.where && run.where.wits) || 0);
 
 export const MECH = {
   hp: .05,                                   // a master's health a mechanic (a little less for more to do)
@@ -105,7 +108,7 @@ export function mechDress(run, f){
   if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid || f.mech) return;
   if (!f.bspec && !run.site) return;      // (a test run with no site keeps the M1 tuning exactly)
   const fam = f.bspec ? f.bspec.fam : 'undead', nm = f.bspec ? f.bspec.name : f.name;      // (the Bone Warden keeps its name and lore, and walks the same ladder as the dead)
-  const keys = mechDraw(run.grade, fam, {site: run.site, name: nm, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (!keys.length) return;
+  const keys = mechDraw(witOf(run), fam, {site: run.site, name: nm, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (!keys.length) return;
   const W = famWords(fam);
   f.mech = {keys, seen: [], W, fam, ground: groundOf(fam, run.where && run.where.set), el: (f.bspec && f.bspec.el) || 'physical', tm: {}, n: 0};
   f.hp = f.maxHp = Math.round(f.maxHp*(1 - MECH.hp*Math.min(3, keys.length)));      // (at most three: a mythic's two more come on top)
