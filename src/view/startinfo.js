@@ -17,14 +17,22 @@ export const NIGHT = [21, 5];      // the night's hours on the realm's clock (B,
 /* iq-m5-400 (the user, 11 Dec: "it should be relation to whats happening in-game for real"): inside a dungeon or on an
    epic journey, the lair; on the road out or back, the Waystone, by day (road) or by night (waynight), or the camp by it
    when the Company has camped for the night (camp; camped by day, the road); otherwise at the hall, by day (hall) or the
-   wall walk by night (watch). Staying in a town by night, its square (town, iq-m5-423); by day there, or camped at a site
-   or a fair, the hall's scenes still: they have none of their own yet. */
+   wall walk by night (watch). Staying in a town by night, its square (town, iq-m5-423); camped by night at a dungeon's
+   mouth or in the forward camp, the camp too; by day there, or at a fair, the hall's scenes still: they have none of
+   their own yet. With the owner's painted pages (23 Dec), the first of these that is true: the Company inside a dungeon
+   or on an epic journey (lair); an assault on the hall coming or under way, a guild's or the Cult's, with the Company
+   there or on its way home (siege); a great beast hunted by the Company, waiting on your word, or prowling round the
+   place it is bound for or stays at (beast); then the road, the camp, the town or the hall. */
+const raided = (g, T) => { const R = g.realm.raids; return !!(R && (R.live || R.plan)) && (!T || T.phase === 'back' || (T.phase === 'out' ? T.dest === 'hall' : !T.place || T.place === 'hall')); };
+const beastNear = (g, T) => { const B = g.realm.beasts; if (!B) return false; if ((T && T.hunt) || B.ask || (B.hunt && !B.hunt.noCo)) return true; const at = T && (T.phase === 'out' ? T.dest : T.place); return !!at && (B.list || []).some(b => b.near === at && !b.gone); };
 export function startScene(g){
   const T = g.realm && g.realm.trip, hour = Math.floor(((g.clock || 0) % DAY)/(DAY/24)), night = hour >= NIGHT[0] || hour < NIGHT[1];
   if (T && (T.phase === 'delve' || T.phase === 'epic')) return 'lair';      // (an epic journey, iq-m5-187: under the mountain)
-  if (T && (T.phase === 'out' || T.phase === 'back')){ const at = partyAt(g); return !night ? 'road' : at && at.mode === 'camp' ? 'camp' : 'waynight'; }
+  if (g.realm && raided(g, T)) return 'siege'; if (g.realm && beastNear(g, T)) return 'beast';
+  if (T && (T.phase === 'out' || T.phase === 'back')) return !night ? 'road' : (partyAt(g) || {}).mode === 'camp' ? 'camp' : 'waynight';
   const P = night && T && T.phase === 'home' && T.place && T.place !== 'hall' && (T.place === 'town' ? {} : placeById(T.place));
-  return P && P.kind !== 'camp' && P.kind !== 'fair' ? 'town' : night ? 'watch' : 'hall';
+  if (night && T && T.phase === 'home' && T.place && ((P && P.kind === 'camp') || String(T.place).startsWith('camp:') || siteById(T.place))) return 'camp';
+  return P && P.kind !== 'fair' ? 'town' : night ? 'watch' : 'hall';
 }
 /* where the Company is, in a plain line */
 export function startWhere(g){
