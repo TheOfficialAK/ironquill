@@ -20,7 +20,7 @@ export const AIR = {crypt: null, sewer: 'rgb(60,74,66)', mine: 'rgb(78,66,54)', 
   rootdeep: 'rgb(84,62,40)', icecity: 'rgb(78,100,134)', shiphowe: 'rgb(62,54,48)', seacave: 'rgb(56,74,84)'};      // (the north's own underground, M6.8: amber-dark roots, ice light, a howe's peat dark, the sea's green-grey)      // (the epics' own, E4: the Mattock Kings' halls deep dark, the ice caves lit blue through the ice)
 /* the epics' snow lying on the floor (E4): the ledges' hollows and the ice caves' drifts (view/ground.js reads look.snow:
    1 lying, 2 trodden, 3 a dusting), more by the walls than in the middle of a way */
-const SNOWY = {fells: .55, rimeice: .14, eyrie: .35, lightsring: .6, icecity: .3};      // (the north's: snow on the ledges, deep round the stones, drifted in the frozen streets, M6.8)
+const SNOWY = {fells: .55, rimeice: .14, eyrie: .35, lightsring: .3, icecity: .3};      // (the north's: snow on the ledges, deep round the stones, drifted in the frozen streets, M6.8)
 function snowOf(d, k){ const W = d.W, N = W*d.H, out = new Uint8Array(N);
   for (let i = 0; i < N; i++){ const c = i % W, r = (i / W) | 0, t = d.tiles[i]; if (t === 0) continue; let walls = 0; for (const j of [i - 1, i + 1, i - W, i + W]) if (j >= 0 && j < N && d.tiles[j] === 0) walls++;
     const h = hash(c >> 1, r >> 1)*.6 + hash(c, r)*.4 + walls*.18; out[i] = h > 1 - k ? 1 : h > .9 - k ? 3 : 0; }
@@ -50,7 +50,7 @@ export function floorLook(run, d){
   // under the open sky: the walls broken low, but for a standing stretch here and there (a tenth, in runs of two or three)
   if (SNOWY[run.where.set] && d.tiles) L.snow = snowOf(d, SNOWY[run.where.set]);
   if (L.open){ const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;
-    const fk = new Uint8Array(d.W*d.H); for (let i = 0; i < fk.length; i++) fk[i] = d.roomOf && d.roomOf[i] >= 0 ? S.fk[0] : S.fk[1]; setGroundLook(d, {fk, snow: L.snow || null}); }
+    const fk = new Uint8Array(d.W*d.H); for (let i = 0; i < fk.length; i++) fk[i] = d.roomOf && d.roomOf[i] >= 0 ? S.fk[0] : S.fk[1]; const pave = planPaving(d, caveFamily(run.where)); if (pave && L.snow) for (let i = 0; i < fk.length; i++) if (pave.wear[i] && L.snow[i] === 1) L.snow[i] = 2; setGroundLook(d, pave ? {pave, snow: L.snow || null} : {fk, snow: L.snow || null}); }      /* (the crater, the eyrie, the lights ring: their own ground, view/cavefloor.js, the worn way trodden through its snow) */
   else if (S.floor){ const pave = US || bandKey(run.where) ? null : planPaving(d, paveFamily(run.where) || caveFamily(run.where)); setGroundLook(d, pave ? {pave, snow: L.snow || null} : {tint: S.floor, snow: L.snow || null}); }
   { const b = bandKey(run.where), TB = b && TOWER_BANDS[b]; if (TB && !L.open){ if (b === 'heights' && d.tiles) L.snow = snowOf(d, .35);      /* (the Frozen Heights' drifts lying on its floor, painted: never square) */ setGroundLook(d, {tint: TB.floor, snow: L.snow || null}); L.air = TB.amb || TB.air; } }      // a band of the Unending's own floor and air (R10)
   LOOK.set(d, L); return L;

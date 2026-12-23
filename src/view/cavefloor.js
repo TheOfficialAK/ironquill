@@ -8,6 +8,14 @@
    - the rootdeep: black mould over roots as thick as an arm, fallen leaves, amber beads, pale toadstools by the walls;
    - sea caves: wet sand combed by the tide, rock standing through it, shingle and weed along the walls, shells;
    - ship-howes: peat strewn with rushes, a walk of old ship's boards laid from door to door.
+   And three of the north's under the open sky (batch 7), whose rooms were grey cobble and their ways a tan sand:
+   - a starfall's crater: red grit, and over it the glass the star made, broken off plate by plate, star-fire in the
+     deepest of its cracks, its splinters and beads thrown about;
+   - the eyrie's cliffs: ledges stepping down in worn beds, lichened where the wind scours them, gravel in the lee, and
+     what falls from the nests (sticks, feathers, small bones, the white of droppings);
+   - the lights ring: ground the frost has worked for ages, its stones sorted into rings round frozen turf; the snow on it
+     and its rime hold a little of the lights' green and violet.
+   Where snow lies on these the worn way is trodden through it (view/settinglook.js).
    The way worn from door to door is paving.js's own (so a secret room, its door and a hidden way have none); every edge
    wanders or breaks off piece by piece. View only, painted once into the floor's chunks. */
 import { h2, vn, vor, V1, V2, VX, VY, VOX, VOY, B4, P, ramp, scale, mix, L, field, F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE } from './ground.js';
@@ -24,14 +32,18 @@ export const CAVES = {
   ice:   {f: ice, r: ['#d4ecf8', '#a9d0e8', '#86b6d8', '#6a9cc6', '#5284b2', '#406e9c'], s: [['#e2f2fc', '#a8cce4', '#5e8cb8'], ['#c4e0f0', '#8cb6d6', '#4c7aa8']], d: '#c6d8e6', w: '#34628e'},
   roots: {f: roots, r: ['#7e6448', '#685139', '#53402d', '#403123', '#2f241b'], s: [['#8a7a60', '#665844', '#40362a'], ['#7a6e58', '#594f3e', '#383026']], d: '#80684a', w: '#33302a'},
   sea:   {f: sea, r: ['#b4a78c', '#9e917a', '#877c6a', '#706759', '#59534b'], s: [['#aab4b6', '#7e888c', '#4f585e'], ['#c0b69c', '#928872', '#5e564c'], ['#9ca6a2', '#727c7a', '#485052']], d: '#b0a284', w: '#4a5a60'},
+  crater: {f: glass, r: ['#c68a66', '#ad7050', '#925743', '#754238', '#59322e', '#402526'], s: [['#b7a8d4', '#544d80', '#262344'], ['#92b4cc', '#3f5678', '#20243c'], ['#bc7c5c', '#8c5040', '#4c2c2a'], ['#c0cad4', '#76808e', '#3c4250']], d: '#b98a6a', w: '#33304a'},
+  ledge: {f: ledge, r: ['#cbc5b8', '#b1aba0', '#979189', '#7b7672', '#5f5b5c', '#46434a'], s: [['#cfcac0', '#a09a92', '#625e60'], ['#bab6b2', '#8a8686', '#535058'], ['#c4b8a0', '#968a78', '#5a5048']], d: '#b8a888', w: '#46525e'},
+  heath: {f: heath, r: ['#8b8169', '#756b57', '#605648', '#4c443b', '#3a3430'], s: [['#d6dadb', '#a2a8ac', '#626872'], ['#c4c6bc', '#90948e', '#565a5e'], ['#b8c0cc', '#848c9c', '#4c5264']], d: '#9a8e78', w: '#46607c', over: lights},
   howe:  {f: howe, r: ['#85705a', '#6f5c49', '#5a4a3b', '#46392f', '#342b25'], s: [['#a0988e', '#787068', '#4c4642'], ['#8e8274', '#695f54', '#443c36']], d: '#7a6650', w: '#38342f'}};
 for (const F of Object.values(CAVES)){ F.r = R(F.r); F.s = G3(F.s); for (const k of ['d', 'w', 'lime']) if (F[k]) F[k] = P(F[k]); F.raw = true; }
 const MOSSY = R(['#8a9c44', '#6a8236', '#4e6a2e', '#384f28']), STRAW = R(['#dcc27a', '#b8984e', '#8a6c38']), BONE = R(['#efe6cc', '#cbbd9c', '#8e8068']), SNOWY = R(['#f6fafe', '#dde8f4', '#bccfe2']);
 const ROOT = R(['#b08a5c', '#8a6843', '#634a31', '#3c2c20']), LEAF = R(['#a8743c', '#82552e', '#8a7a38', '#5e3e26']), AMBER = R(['#ffe08a', '#e89a34']), CAP = R(['#efe2c4', '#c8a47c']);
+const PLATE = G3([['#a79edc', '#4a4578', '#2c2850', '#1c1936'], ['#8ab6d4', '#3d5078', '#262c50', '#181a34'], ['#be98cc', '#5b3e74', '#352649', '#201830']]), FIRE = R(['#ffe0a0', '#ff9a48', '#b8482c']), LICHEN = G3([['#d6bc54', '#a68c38'], ['#cf8a48', '#9c6234'], ['#aebf9c', '#7f9276']]), PLUME = R(['#f2ead8', '#8a6a4a', '#5a4434']), TURF = R(['#b3ab74', '#8c8753', '#68693f', '#4a4c31']), GREENL = P('#9ff0c4'), VIOL = P('#b9a4f2');
 const WEED = R(['#7c9048', '#566e36', '#3a4e2c']), SHELL = R(['#f4ead8', '#d8b8a0']), BOARD = [['#a88a64', '#866a4a', '#5a4430'], ['#9a7e60', '#785e46', '#503c2c'], ['#b0946e', '#8e7252', '#604a34']].map(ramp), PITCH = P('#2a211c');
 
 /* which ground an unbuilt place has (null: built, under the sky, or its own already) */
-export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe'}[w.set] || null;
+export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'crater', eyrie: 'ledge', lightsring: 'heath'}[w.set] || null;
   return k === 'den' ? 'den' : k !== 'cave' ? null : t === 'ash' ? 'slag' : t === 'peaks' ? 'hoar' : t === 'wood' || t === 'marsh' || t === 'fen' ? 'glade' : 'cave'; }
 
 const di = (X, Y) => B4[(Y & 3)*4 + (X & 3)], tone = (F, v) => F.r[Math.max(0, Math.min(F.r.length - 1, Math.floor(v)))];
@@ -85,6 +97,34 @@ function howe(I, F, wc, wr, X, Y, i){ const s = I.seed, Q = I.pave, w = field(I,
   if (h > .07 && w > .4 + h2(n, 3 + Math.floor(o*.5), s + 785)*.35){ if (f < .1) return PITCH; const B = BOARD[Math.floor(h*2.99)]; if (h2(n, Math.floor(o*7), s + 786) < .05 && f > .4 && f < .7) return PITCH;      // a trenail
     return B[f < .24 ? 0 : f > .86 ? 2 : h2(Math.floor(o*3), Math.floor(g*5), s + 787) < .24 ? 2 : 1]; }
   return w > .3 ? scale(col, .84) : col; }
+
+/* the star's glass over its red grit: a plate is there or it is not, so the sheet ends plate by plate */
+function glass(I, F, wc, wr, X, Y, i){ const s = I.seed, n2 = vn(wc*1.4, wr*1.4, s + 801); let col = tone(F, swell(I, wc, wr, X, Y, 1, 6));
+  const z = wr*2.1 - wc + vn(wc*.8, wr*.8, s + 802)*2.4, q = z - Math.floor(z); if (vn(wc*.4, wr*.4, s + 803) > .56) col = scale(col, q < .22 ? 1.16 : q < .5 ? .86 : 1);      // grit combed by the wind
+  const x = wc*.85 + (n2 - .5)*.3, y = wr*.85 + (vn(wc*1.4, wr*1.4, s + 804) - .5)*.3; vor(x, y, s + 805); const px = (x - VOX)/.85, py = (y - VOY)/.85, on = p => vn(px*.3, py*.3, s + 806)*.75 + vn(px*.9, py*.9, s + 807)*.25 > p, e = V2 - V1;
+  if (!on(.47)){ const h = h2(X, Y, s + 808); return h < .006 ? PLATE[1][0] : h < .02 ? F.r[0] : col; }      // (a bead of glass)
+  const deep = on(.6), id = h2(VX, VY, s + 809); if (e < .05) return deep && id < .7 ? FIRE[e < .018 ? 0 : 1] : F.r[5]; if (deep && id < .7 && e < .1) return mix(PLATE[0][3], FIRE[2], .6);      // star-fire in the deepest cracks
+  const S = PLATE[Math.floor(h2(VX, VY, s + 810)*3)]; if (e < .1) return VOX + VOY*.4 < 0 ? S[0] : S[3];
+  const g = (wc - wr)*.5 + id*9 + n2*.6, b = g - Math.floor(g), d = di(X, Y); return b < .04 || h2(X, Y, s + 811) < .003 ? S[0] : S[b < .3 + d*.12 ? 1 : V1 + (n2 - .5)*.3 + d*.14 < .4 ? 2 : 3]; }
+/* a cliff's ledges: beds of stone stepping down, each with its lit lip and its own shade under it */
+function ledge(I, F, wc, wr, X, Y){ const s = I.seed, n2 = vn(wc*1.6, wr*1.6, s + 821), h0 = vn(wc*.26, wr*.26, s + 822)*5.5 + (wc*.32 + wr*.14) + (n2 - .5)*.5 + (vn(wc*4, wr*4, s + 823) - .5)*.16, b = Math.floor(h0), t = h0 - b, k = h2(b, 7, s + 824);
+  let col = tone(F, 1.1 + k*1.5 + (n2 - .5)*1.7 + t*.5 - (L(F_TONE) - .5) + L(F_NEAR)*.5 + di(X, Y)*.5);
+  if (t < .05) col = F.r[4]; else if (t < .13) col = mix(col, F.r[4], .45); else if (t > .93) col = F.r[0]; else { const u = h0*4 + k*3, v = u - Math.floor(u); if (v < .12 && h2(Math.floor(wc*2 - wr*2), b, s + 825) < .5) col = scale(col, .88); }      // (its thin beds)
+  vor(wc*1.5, wr*1.5, s + 826); let h = h2(VX, VY, s + 827), r = V1 + (vn(wc*7, wr*7, s + 828) - .5)*.3; const bare = vn(wc*.35, wr*.35, s + 829); if (h < bare*.75 - .2){ const S = LICHEN[Math.floor(h2(VX, VY, s + 830)*3)], R0 = .16 + h*.5; if (r < R0 && r > R0*.4) return S[r > R0*.72 ? 1 : 0]; if (r <= R0*.4 && h2(X, Y, s + 831) < .5) return S[1]; }
+  // under the nests: sticks, a feather, a small bone, the white of droppings
+  const nest = vn(wc*.42, wr*.42, s + 832) + L(F_NEAR)*.25 - .52; if (nest > 0){ const q = strewn(wc, wr, Math.min(.7, nest*2.6), [ROOT[0], ROOT[1], ROOT[3]], s + 833); if (q >= 0) return q; }
+  vor(wc*1.25, wr*1.25, s + 841); h = h2(VX, VY, s + 842); if (h < .1 + nest*.4){ const [a, o] = lying(s + 843), w = Math.abs(o);
+    if (h < .045){ if (a < .22 && w < .075*(1 - a*2.4)) return w < .014 ? PLUME[2] : Math.floor(a*14) & 1 ? PLUME[1] : PLUME[0]; }
+    else if (h < .08){ if (a < .15 && w < (a > .1 ? .05 : .026)) return BONE[o < 0 ? 0 : 1]; }
+    else if (V1 + (n2 - .5)*.25 < .12) return mix(col, PLUME[0], h2(X, Y, s + 844) < .25 ? .35 : .8); }
+  return col; }
+/* frost-sorted ground: rings of small stones round frozen turf */
+function heath(I, F, wc, wr, X, Y){ const s = I.seed; let col = tone(F, swell(I, wc, wr, X, Y, 1.2, 5)); vor(wc*.62 + (vn(wc*1.2, wr*1.2, s + 851) - .5)*.3, wr*.62 + (vn(wc*1.2, wr*1.2, s + 852) - .5)*.3, s + 853); const e = V2 - V1, id = h2(VX, VY, s + 854);
+  const hum = (a, b) => vn(a*2.3, b*2.3, s + 855)*.6 + vn(a*5.2, b*5.2, s + 856)*.4, m = hum(wc, wr) + Math.min(.3, e*.55) + id*.16; if (m > .72){ const lit = hum(wc, wr) - hum(wc - .13, wr - .04), f = lit + di(X, Y)*.05; col = m < .76 ? TURF[3] : TURF[f > .08 ? 0 : f > .01 ? 1 : f > -.07 ? 2 : 3]; if (f > .09 && h2(X, Y, s + 857) < .35) col = SNOWY[2]; }      // (its tips white with rime)
+  if (e < .26 && id < .93) col = stones(F, stones(F, col, wc, wr, 6.4, .5, s + 858), wc, wr, 4.2, Math.min(1, (.27 - e)*6), s + 862);
+  return col; }
+/* the lights' own colour in the snow and the rime of the ring: long slow curtains of green, violet at their hems */
+function lights(I, col, wc, wr, X, Y){ if (((col >>> 8) & 255) < 176) return col; const s = I.seed, z = (wc*.24 - wr*.17) + vn(wc*.3, wr*.3, s + 871)*1.7, q = z - Math.floor(z), k = vn(wc*.16, wr*.16, s + 872) + di(X, Y)*.16; if (k < .42) return col; return q < .2 ? mix(col, GREENL, q > .06 && q < .14 ? .34 : .2) : q < .32 ? mix(col, VIOL, .2) : col; }
 
 export function cavePaint(I, i, wc, wr, X, Y){ const Q = I.pave, F = Q.F, s = I.seed; let col = F.f(I, F, wc, wr, X, Y, i); const d = di(X, Y);
   if (F.f !== howe){ const w = field(I, Q.wear, wc, wr) + (vn(wc*1.7, wr*1.7, s + 791) - .5)*.8; if (w > .4) col = mix(col, F.d, w + d*.3 > .72 ? .42 : .2); }      // the way worn from door to door
