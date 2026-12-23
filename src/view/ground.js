@@ -186,7 +186,7 @@ function padded(d, seed){ const P = PAD, W0 = landW(d), H0 = d.H, W = W0 + 2*P, 
     if (LnR){ roadAt(LnR, c + .5, r + .5, seed); if (Math.abs(ROADS) < ROADHW) snow[i] = 2; } }
   const pad = (A, fill) => { if (!A) return null; const B = new A.constructor(N).fill(fill); for (let i = 0; i < N; i++) if (src[i] >= 0) B[i] = A[src[i]]; return B; };
   // the trees that shade the ground, and their fellows across the edge as far as the ground is the map's own: the woods' shade gives way as raggedly
-  const near = A => { const L = []; for (const o of A || []){ if (!(TREE.test(o.type) || BUSH.test(o.type)) || o.x >= W0) continue; const {type, x, y, w, h} = o; L.push({type, x: x + P, y: y + P, w, h});
+  const near = A => { const L = []; for (const o of A || []){ if (!(TREE.test(o.type) || BUSH.test(o.type) || o.type === 'ashvent') || o.x >= W0) continue; const {type, x, y, w, h} = o; L.push({type, x: x + P, y: y + P, w, h});
       for (const [x1, y1] of [[-x - 1, y], [2*W0 - 1 - x, y], [x, -y - 1], [x, 2*H0 - 1 - y]]){ const c = Math.floor(x1) + P, r = Math.floor(y1) + P; if ((x1 < 0 || x1 >= W0 || y1 < 0 || y1 >= H0) && c >= 0 && r >= 0 && c < W && r < H && src[r*W + c] >= 0) L.push({type, x: c, y: r, w: 1, h: 1}); } }
     return L; };
   return {W, H, tiles, fk, base, line: LnR, out: snow, pad, kind: d.kind, stream: d.stream, cinder: d.cinder, ash: pad(d.ash, 0), props: near(d.props), objs: near(d.objs), sky: pad(d.sky, 1), road: d.road ? inside(pad(d.road, 0)) : null,
@@ -203,6 +203,8 @@ const at = (I, c, r) => { c += I.P; r += I.P; if (c < 0 || r < 0 || c >= I.W || 
    never on the map itself (the sim's own): fk, the floor kinds under the open sky (paving in the rooms, turf or sand
    between); tint, [r, g, b, share], the tone of the setting's stone laid over it (slimed brick, ember-scorched, rimed) */
 const LOOKS = new WeakMap();
+/* open country's own ground (view/openland.js, which hands itself in here as it loads: it paints with this file's brushes) */
+let LAND = null; export const setOpenLand = api => { LAND = api; };
 export function setGroundLook(d, look){ if (!d || LOOKS.has(d)) return; LOOKS.set(d, look || null); INFO.delete(d); DEEPI.delete(d); OUTI.delete(d); }
 export const paveOf = d => (LOOKS.get(d) || {}).pave || null;      // (a built dungeon's laid floor, view/paving.js)
 /* deep: a guild's vault level, laid beside its grounds, read as it is */
@@ -268,7 +270,7 @@ function info(d0, deep){
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
   if (P && mid) for (let i = 0; i < N; i++) mid[i] -= P;
   const SO = d0.snow || (LK && LK.snow) || null;
-  I = {pave: LK && LK.pave || null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
+  I = {pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
   store.set(d0, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -890,7 +892,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   // (a soft bank's relief only where nothing built is about: a quay or a deck has its own face)
   let built = false; if (I.ws){ if (deckKind(own) >= 0) built = true; else if (own === M_WATER) for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const x = c + dx, y = r + dy; if ((dx || dy) && x >= 0 && y >= 0 && x < W && y < H && (edgeKind(I, y*W + x) >= 0 || I.ws.span && I.ws.span[y*W + x])){ built = true; break; } } }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (I.cinder){ corners(I, c, r, STONE_F); corners(I, c, r, DIRT_F); } if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
-  if (edge || nearRoad || nearWalk){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
+  if (edge || nearRoad || nearWalk || I.land && own === M_STONE){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
     let m = own, wear = 0;
@@ -916,7 +918,10 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (col < 0 && nearWalk && m === M_GRASS){ const e = walkIn(I.walks, wc, wr, I.seed);      // a footpath: packed earth, the grass creeping in at its edges in tufts, worn grass beside it
       if (e > 0){ const n = e < .3 ? vn(wc*2.4, wr*2.4, I.seed + 83)*.65 + h2(X, Y, I.seed + 84)*.35 : 1; if (n >= (1 - e/.3)*.95) col = dirt(I, wc, wr, X, Y, .06 + Math.min(.08, e*.06), 0); else wear = Math.max(wear, .8); }
       else if (e > -.6) wear = Math.max(wear, (1 + e/.6)*.7); }
+    let slabbed = false;
+    if (I.land && (m === M_STONE || m === M_SAND || m === M_GRASS)){ if (LAND.onSlab(I, wc, wr)){ slabbed = true; col = LAND.slab(I, wc, wr, X, Y); } else { if (m === M_STONE && I.land.slab) m = M_SAND; if (col >= 0) col = LAND.roadTone(I, col); } }      // (open country's ice and glass, its road's own earth, view/openland.js)
     if (col < 0 && I.cinder && (m === M_COBBLE || m === M_STONE || m === M_FLAG || m === M_SAND)){ col = m === M_COBBLE || m === M_STONE ? cinderCobble(I, wc, wr, X, Y) : m === M_FLAG ? cinderFlag(I, wc, wr, X, Y) : cinderDirt(I, wc, wr, X, Y); if (!I.sky || I.sky[i]) col = ashOver(I, col, wc, wr, X, Y); }      // (iq-m5-085; never ash drifted indoors)
+    const laid = col >= 0;      // (a road, a path, an old floor: already its own)
     if (col < 0) switch (m){
       case M_GRASS: col = grass(I, wc, wr, X, Y, wear); if (I.north) col = northTone(col, NGRASS[I.north], .7); break;
       case M_SAND: col = dirt(I, wc, wr, X, Y, .16, 0); if (I.north){ col = northTone(col, NEARTH[I.north], .85); col = I.north === 'skerry' && I.wdist ? northShore(I, col, wc, wr, X, Y) : northWear(I, col, wc, wr, X, Y); } break;
@@ -928,6 +933,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       case M_WATER: col = water(I, wc, wr, X, Y, false); break;
       case M_FORD: col = water(I, wc, wr, X, Y, true); break;
       default: col = 0; }
+    if (I.land && col && !slabbed && !laid){ if (m === M_GRASS || m === M_SAND) col = LAND.over(I, i, m, col, wc, wr, X, Y); else if (m === M_WATER) col = LAND.weedOn(I, col, wc, wr, X, Y); }
     if ((deckW >= 0 || deckN >= 0) && m === M_WATER && col) col = deckFace(I, c, r, TU[k], TV[k], deckW, deckN, col);
     if (I.ws && col){ const fu = TU[k], fv = TV[k];
       if (own === M_WATER && m === M_WATER){
@@ -938,8 +944,8 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (bank && col) col = bankAt(I, col, bank, bankS, bankE, wc, wr, X, Y);
     if (m === M_FORD && nearStream && Ln){ const t = (Math.abs(ROADS) - (ROADHW - .4))/.55; if (t > 0 && t + B4[(Y & 3)*4 + (X & 3)]*.9 > .45) col = water(I, wc, wr, X, Y, false); }      // the ford's shallows run off into the deep at its sides, never a hard edge
     if (I.cinder && m === M_PLANK && col && (!I.sky || I.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
-    if (I.cur && col && m !== M_WATER && m !== M_FORD && (!I.sky || I.sky[i])) col = snowOver(I, I.cur, col, wc, wr, X, Y, i);      // (never snow indoors, iq-m5-086; never on water)
-    if (RELIEF.on && (m === M_GRASS || m === M_SAND) && col) col = scale(col, 1 + L(F_RL));
+    if (I.cur && col && !slabbed && m !== M_WATER && m !== M_FORD && (!I.sky || I.sky[i])) { col = snowOver(I, I.cur, col, wc, wr, X, Y, i); if (I.land && I.land.land === 'frost') col = LAND.frost(I, col, wc, wr, X, Y); }      // (never snow indoors, iq-m5-086; never on water)
+    if (RELIEF.on && (m === M_GRASS || m === M_SAND) && !slabbed && col) col = scale(col, 1 + L(F_RL));
     if (I.d.wear && col && m !== M_WATER && m !== M_FORD) col = battleWorn(I, col, wc, wr, X, Y);      // a battlefield's trampled and burned ground, after the relief (its shading steps cell to cell, hidden on grass, plain on a smooth wash) (view/warfx.js wornOf)
     if (I.tint && col && m !== M_GRASS) col = mix(col, I.tintC, I.tint);      // the setting's own stone (iq-m5-067)
     buf[y*w + x] = col; }
@@ -1003,7 +1009,7 @@ export function outTile(d, tx, ty, deadline){
   return e.px; }
 export function releaseOut(d, tx, ty){ const k = idOf(d) + ':out' + tx + ',' + ty, e = BUF.map.get(k); if (e && e.done && !e.none){ BUF.map.delete(k); BUF.px -= e._px; STATS.bufPx = BUF.px; if (e._drop) e._drop(e); } }
 /* the plain tone the country past the edge stands in till its piece is painted */
-export function outTone(d){ if (d.under) return '#2b2521'; const I = info(d), b = I.V.base; if (b === M_WATER) return '#24506f'; const st = SNOWST.get(d); if (groundSnowKey(d) && (!st || st.lv > .5)) return '#dfe7f2'; if (b === M_SAND) return I.cinder ? '#4c4542' : '#c0a678'; if (b === M_COBBLE) return '#857c70'; const t = I.north && NGRASS[I.north]; return t ? `rgb(${t.join()})` : '#50823a'; }
+export function outTone(d){ if (d.under) return '#2b2521'; const I = info(d), b = I.V.base; if (b === M_WATER) return '#24506f'; const st = SNOWST.get(d); if (groundSnowKey(d) && (!st || st.lv > .5)) return '#dfe7f2'; if (I.land && LAND.landTone(d)) return LAND.landTone(d); if (b === M_SAND) return I.cinder ? '#4c4542' : '#c0a678'; if (b === M_COBBLE) return '#857c70'; const t = I.north && NGRASS[I.north]; return t ? `rgb(${t.join()})` : '#50823a'; }
 /* does a road or a stream run by here, past the edge? (the woods keep off it, view/margin.js) */
 export function wayBy(d, c, r){ const I = info(d); if (I.line){ roadAt(I.line, c, r, I.seed); if (Math.abs(ROADS) < ROADHW + 1) return true; } if (I.stream){ streamAt(I.stream, c, r, I.seed); if (Math.abs(STRS) < STRHW + 1) return true; } return false; }
 /* where world.js puts chunk (c0, r0) of CH cells on the iso plane: [u0, v0, u1, v1] */

@@ -424,7 +424,7 @@ export function makeSpec(b, P){
   const roof = u.roof || (area >= 120 && b.svc !== 'longhouse' && b.svc !== 'temple' ? 'hip' : 'gable');
   const ridge = b.svc === 'temple' ? (b.w >= b.h ? 'x' : 'y') : b.w >= b.h ? 'x' : 'y';
   const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
-  const SPEC = ownLook(b, P, {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
+  const SPEC = ownLook(b, P, {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, rich: !!b.rich, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
     wall: u.wall || look.wall, base: u.wall || (imp || poor ? look.wall : st.base || look.wall), timber: !u.wall && !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: u.roofMat || look.roof,
     soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: b.svc === 'fitter' && FITTER_SIGN[P.id] || u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
     dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,

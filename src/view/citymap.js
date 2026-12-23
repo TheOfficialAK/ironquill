@@ -73,7 +73,8 @@ import { identityOf, buildingLook, stallLook, stallV, FITTINGS, INN_NAMES, TAV_N
 import { guildPole, liveryCloth } from './bannerart.js';
 import { northTown, groundOf, northOwn } from './northtown.js';
 import { northLook } from './folklook.js';
-import { NORTH_WALL } from './wallart.js';      // the north's towns laid out their own way (M6.7, iq-m5-352)      // the guild's banner by its great works in a town (iq-m5-341)
+import { NORTH_WALL } from './wallart.js';
+import { dressBounds, boundLand, planRampart, towerOwn } from './bounds.js';      // the north's towns laid out their own way (M6.7, iq-m5-352)      // the guild's banner by its great works in a town (iq-m5-341)
 /* a prosperous town (iq-m5-341): stalls a step on its square, homes in its grown quarter, visitors drawn in, by step */
 export const PROSPER_STALLS = .06, PROSPER_HOMES = [0, 6, 12, 18], PROSPER_FOLK = [0, 4, 8, 12];      // each place's own inns, taverns, markets and frontages (iq-m5-269)
 
@@ -360,6 +361,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   /* a thing drawn in 3D (view/propart.js) on its footprint: every cell must be open ground no one has used */
   const obj = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   // the ground by kind and, for villages, camps and fairs, by region: snow in the Frostspine, ash in the Cinder Reach, fen in the Gloamfen
+  const ramp = [];      /* (the town walls' cells, for their own stone) */
   const camp = kind === 'camp' || kind === 'fair', loose = camp || kind === 'village', region = P.region || 'vellmarch';
   const snowy = kind === 'hold' || loose && region === 'frostspine' || region === 'rimefields' || region === 'hoarfast', ashy = kind === 'mining' || loose && region === 'cinder' || region === 'shatter', fen = kind === 'stilt' || loose && region === 'gloamfen';      /* (the north's snow countries and the Shatter's red plain, M6.7) */
   const ground = snowy || ashy ? FK.sand : FK.grass;
@@ -670,7 +672,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const ux = x - ox, uy = y - oy; if (ux >= 0 && uy >= 0 && ux < W0 && uy < H0) continue;
       const ex = Math.max(0, Math.min(W0 - 1, ux)), ey = Math.max(0, Math.min(H0 - 1, uy)), j = (ey + oy)*W + ex + ox;
       if (tiles[j] === T.WATER) water(x, y); else open(x, y, ground, true); }
-    if (ox || oy) shiftAll(ox, oy);
+    if (ox || oy) shiftAll(ox, oy); if (ox || oy) for (const q of ramp){ q[0] += ox; q[1] += oy; }
     Object.assign(PLG, {W, H, tiles, used, block}); }
   /* a mining and forge town's forges (iq-m5-145, Cinderhold's proposal of iq-m5-085): each forge and smithy's slag tipped
      beside it, a small heap on open ground off every street and clear of every door (the World Builder's placer, its
@@ -970,6 +972,8 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   const RIV = townRiver(P), river = RIV && bridgesL.length ? (() => { const main = bridgesL.slice().sort((a, b) => b.rank - a.rank || b.w*b.h - a.w*a.h)[0], q = market || {x: W/2, y: H/2, w: 0, h: 0}, half = Math.max(8, (x1 - x0)/2);
     return {side: RIV.through ? 'e' : (metro && metro.riverSide) || RIV.edge, run: RIV.through ? 'y' : 'x', edge: !RIV.through, at: [+((main.x + main.w/2 - q.x - q.w/2)/half).toFixed(3), +((main.y + main.h/2 - q.y - q.h/2)/half).toFixed(3)], bridges: bridgesL.length}; })() : null;
   PL.spanRuns({wood: woodOfStyle(styleKeyOf(P))});      /* (the streets' and yards' lines too: stumps sat on in pairs become a log, U9 in R1) */
+  /* the yards' boundaries by country and the walled cities' own walls (view/bounds.js, world growth 6): looks only */
+  { const sk = styleKeyOf(P); if (!NT || /^(fells|wealdedge)$/.test(sk)) dressBounds(objs, boundLand(sk, P)); if (ramp.length && !NT) d.rampart = planRampart(sk, [...new Set(ramp.map(([x, y]) => at(x, y)))].filter(i => i >= 0 && tiles[i] === T.VOID), W); }
   // what grew, for the realm map (src/world/grow.js) and the policing
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
@@ -1030,10 +1034,11 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     const TX = TRV && TRV.through ? {x: sqx + sqw + TRV.off, w: TRV.w} : null, riverX = y => TX.x + Math.round(Math.sin(y*.06 + .5)*1.2);
     if (TX) for (let y = cliff; y < H; y++){ const xc = riverX(y); for (let x = xc; x < xc + TX.w; x++){ water(x, y); const i = at(x, y); isRiver[i] = 1; ZN[i] = 9; } }
     const ox0 = walled ? x0 - 2 : 0, oy0 = walled ? (cliff || y0 - 2) : 0, ox1 = walled ? x1 + 1 : W - 1, oy1 = walled ? y1 + 1 : H - 1;
+    const townWall = (x, y, k) => { wall(x, y, k); ramp.push([x, y]); };
     // the walls (a port's stop at the quay), corner towers and the gates' towers
     if (walled){
-      for (let x = ox0; x <= ox1; x++) for (const y of [oy0, oy0 + 1, oy1 - 1, oy1]) if (!cliff || y > cliff + 1) wall(x, y, kind === 'hold' ? 2 : 1);
-      for (let y = oy0; y <= oy1; y++) for (const x of [ox0, ox0 + 1, ox1 - 1, ox1]) if (kind !== 'port' || x < ox1 - 1) wall(x, y, kind === 'hold' ? 2 : 1);
+      for (let x = ox0; x <= ox1; x++) for (const y of [oy0, oy0 + 1, oy1 - 1, oy1]) if (!cliff || y > cliff + 1) townWall(x, y, kind === 'hold' ? 2 : 1);
+      for (let y = oy0; y <= oy1; y++) for (const x of [ox0, ox0 + 1, ox1 - 1, ox1]) if (kind !== 'port' || x < ox1 - 1) townWall(x, y, kind === 'hold' ? 2 : 1);
     }
     const sqFloor = NT ? groundOf(NT.sq, FK) : stilt ? FK.plank : village ? FK.grass : FK.flag;
     if (!village){ fill(market, sqFloor, true); mark(market.x, market.y, market.w, market.h, 1); for (let y = market.y; y < market.y + market.h; y++) for (let x = market.x; x < market.x + market.w; x++) street[at(x, y)] = 4; }
@@ -1129,7 +1134,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (let k = 0; k < 2; k++) horses.push([kx + 3 + k*1.4 + .5, ky + castleH - 7 + .5]);
       for (let y = ky + 1; y < ky + castleH - 1; y++) for (let x = kx + 1; x < kx + castleW - 1; x++){ const i = at(x, y); if (tiles[i] === T.FLOOR && sky[i] && !street[i] && hashSeed('cw', x, y) % 7 === 0) decal(snowy ? 'd_snow2' : 'd_dirt', x, y); }
     }
-    for (const [tx, ty, v] of towers){ if (tx < 0 || ty < 0 || tx + 3 > W || ty + 3 > H) continue; for (let y = ty; y < ty + 3; y++) for (let x = tx; x < tx + 3; x++){ open(x, y, FK.stone, true); ZN[at(x, y)] = 9; used[at(x, y)] = 0; } obj('tower', tx, ty, (kind === 'hold' || kind === 'mining' ? 1 : 0)*1 + (v === 3 ? 2 : v === 2 ? 0 : 0) + (kind === 'mining' ? 0 : 0), {birds: v === 3 ? 1 : 0, why: 'structure'}); }      /* (place4: the town wall's own towers stand where the wall turns; the atlas's rules are for what is set about the town) */
+    for (const [tx, ty, v] of towers){ if (tx < 0 || ty < 0 || tx + 3 > W || ty + 3 > H) continue; for (let y = ty; y < ty + 3; y++) for (let x = tx; x < tx + 3; x++){ open(x, y, FK.stone, true); ZN[at(x, y)] = 9; used[at(x, y)] = 0; } obj('tower', tx, ty, (kind === 'hold' || kind === 'mining' ? 1 : 0)*1 + (v === 3 ? 2 : v === 2 ? 0 : 0) + towerOwn(styleKeyOf(P)), {birds: v === 3 ? 1 : 0, why: 'structure'}); }      /* (place4: the town wall's own towers stand where the wall turns; the atlas's rules are for what is set about the town) */
     for (const [bx, by] of braziers) nearPut('brazier', bx, by, 0, null, 1);
 
     /* ---------------- a great city's frame (METRO), laid before the special places: the river's embankments and bridges
@@ -1152,7 +1157,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       // the old town's wall (METRO inner): round the market at its half size, its gates on the four main streets
       if (BIG.inner){ const [hx, ht, hb] = BIG.inner, ix0 = Math.round(RC[0]) - hx, ix1 = Math.round(RC[0]) + hx, iy0 = Math.round(RC[1]) - ht, iy1 = Math.round(RC[1]) + hb;
         IR = {x: ix0, y: iy0, w: ix1 - ix0 + 1, h: iy1 - iy0 + 1}; plan.inner = true;
-        const wallC = (x, y) => { const i = at(x, y); if (i < 0 || street[i] >= 3) return; wall(x, y, 1); ZN[i] = 9; street[i] = 0; };
+        const wallC = (x, y) => { const i = at(x, y); if (i < 0 || street[i] >= 3) return; townWall(x, y, 1); ZN[i] = 9; street[i] = 0; };
         for (let x = ix0; x <= ix1; x++) for (const y of [iy0, iy0 + 1, iy1 - 1, iy1]) wallC(x, y);
         for (let y = iy0; y <= iy1; y++) for (const x of [ix0, ix0 + 1, ix1 - 1, ix1]) wallC(x, y);
         // the boulevard round it, where its ditch was filled in, and the lane along its inside

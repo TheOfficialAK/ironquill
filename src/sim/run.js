@@ -11,7 +11,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { generateFloor, T, GRAND, NORTH, DEEP } from './dungeon.js';
+import { generateFloor, T, GRAND, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
@@ -3597,7 +3597,7 @@ function resolveSearch(run, h, p){
   switch (out){
     case 'nothing': if (run.br() < .4) bubble(run, h, voiceLine(run, h, run.br.pick(NOTHING[p.search] || ['Nothing.'])), 2.2); break;
     case 'gold': { const g = Math.round((6 + run.r.int(0, 30) + run.floorIdx*10 + (p.search === 'dead' ? 30 : 0))*(1 + stat(h, 'gold') + (hasTrait(h, 'greedy') ? .1 : 0))*run.gs); if (g >= 40) note(run, 'gold', {who: h, n: g}); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); if (run.r() < .5) logLine(run, `${h.name} finds ${g} gold.`); break; }
-    case 'hoard': { const g = Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); logLine(run, `${h.name} scoops up ${g} gold.`, 'gold'); break; }
+    case 'hoard': { const g = hoardOf(run, h); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); logLine(run, `${h.name} scoops up ${g} gold.`, 'gold'); break; }
     case 'supply': { if (run.plan){ const roll = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]), k = run.plan[roll] > 0 && (run.supplies[roll] || 0) < run.plan[roll] ? roll : findFor(run, ['pot_hp', 'bandage', 'bread', 'torch']); if (k){      /* (what lies there is as rare as ever: a mana draught or a fire pot only when that is what is found, and needed; else the common thing the party is shortest of) */ run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); logLine(run, `${h.name} finds ${SUPPLY[k]}, just what the packs were short of.`); } else sellFind(run, h, p, roll); break; }      /* (the Steward's list: a find goes to what the party is shortest of, else it is sold with the haul, 15 Dec) */
       const k = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]); run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); if (run.r() < .5) logLine(run, `${h.name} finds ${SUPPLY[k]}.`); break; }
     case 'scroll': if (run.plan && (run.supplies.scroll || 0) >= scrollRoom(run)){ sellFind(run, h, p, 'scroll'); break; }      /* (never more old scrolls than floors still to read them on, 15 Dec) */
@@ -4128,13 +4128,16 @@ function trailWalk(run, h, f, L){
   if (Math.abs(dx - dy) > .08) h.facing = (dx - dy) > 0 ? 1 : -1; h.anim.walk += Math.min(l, st);
   return true;
 }
+/* a heap of gold's worth, on the floor or in the vault's chest (sim/dungeon.js VCHEST: the chest holds one of the vault's two heaps) */
+export const hoardOf = (run, h) => Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs);
+export const chestGold = (run, h, c) => c.heap ? Math.round(hoardOf(run, h)*VCHEST.share(run.grade)) : Math.round((250 + run.floorIdx*100)*run.gs);      // (a contract begun before version 6: the chest's own gold, as it was)
 function onArrive(run, g){
   const d = run.d, L = leader(run);
   if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k && !keeperOf(run)){ k.taken = true; run.keyHeld = true; run.supplies.key = 1; logLine(run, keyTaken(run, L), 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); if ((run.gen || 1) >= 3 && !run.descending && !run.engaging) run.pushOn = false; } run.goal = null; }      /* (never while its keeper stands; a key won, they look for its vault before pressing on: sim/keyguard.js) */
   else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; noteUse(run, 'key', L); for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; run.pathVer = (run.pathVer || 0) + 1; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
-  else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
+  else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = chestGold(run, L, c); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
-      obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
+      if (!c.heap) obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'through') run.goal = null;
   else if (g.why === 'hand'){ run.goal = null; if (g.cell != null) run.sighted[g.cell] = 1; }      /* (a room at hand: that corner seen, iq-m5-336l) */
   else if (g.why === 'hsearch'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); }

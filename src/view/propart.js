@@ -11,11 +11,13 @@
    signs, wayside shrines, stone benches, lamp posts, hitching rails (a horse tied up), tents and pavilions; and the
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
+import { boundProps } from './bounds.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
 import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
 import { longProps } from './longprops.js';
 import { gateProps } from './gateart.js';
+import { doorProps } from './doorart.js';      // the dungeons' doorways and the vault's chest (world growth 3)
 import { estateGateProps } from './estategate.js';      /* the guild estate's stone gate by rank (12 Dec) */
 import { trapProps } from './trapart.js';
 import { dunProps } from './dunlong.js';
@@ -32,6 +34,7 @@ import { TROPHY_MODELS } from './trophy3d.js';      // the trophies as models (i
 const TW = 16, TH = 8, K = 19.6;                  // K: a tile's length in z pixels, so round things stay round
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const pack = (r, g, b, a) => (((a == null ? 255 : a) << 24) | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0))) >>> 0;
+const NLT = {noLine: true};
 const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 /* ------------------------------------------------------------------ materials: five tones, light to dark, and a texture */
@@ -49,6 +52,7 @@ const MAT = {
   tile: {r: R5('#e08a66', '#c86c4e', '#ac563c', '#8c442e', '#62301e'), tex: 'tiles'}, slate: {r: R5('#98a2b6', '#7a8498', '#646e84', '#505870', '#363c50'), tex: 'tiles'},
   leaf: {r: R5('#9cd070', '#74b04e', '#56903a', '#3e722c', '#284e1e'), tex: 'leaf'}, yew: {r: R5('#5e9a5a', '#447e46', '#326436', '#244c2a', '#16341c'), tex: 'leaf'},
   hedge: {r: R5('#86c064', '#64a048', '#4c8238', '#38662a', '#244a1c'), tex: 'leaf'}, blossom: {r: R5('#ffffff', '#fbe4ee', '#f2c4d8', '#d89ab4', '#a86a88'), tex: 'leaf'},
+  sootthatch: {r: R5('#a8957a', '#8d7a62', '#72624e', '#584a3c', '#3a3028'), tex: 'bands'},      // (thatch under years of the soot town's smoke, world growth 4)
   turf: {r: R5('#7aa85a', '#62904a', '#4e783c', '#3e602e', '#2c4420'), tex: 'leaf'}, earth: {r: R5('#a88a64', '#8e704e', '#76593c', '#5c442c', '#3e2c1c'), tex: 'soil'}, grass: {r: R5('#a8d47c', '#86b85c', '#6a9a46', '#527a36', '#3a5626')},
   brick: {r: R5('#dc9878', '#c47a5c', '#a86248', '#8a4e3a', '#5e3226'), tex: 'brick'}, plaster: {r: R5('#f6eedc', '#eadfc6', '#d8caa8', '#bcae8a', '#92866a')},
   rope: {r: R5('#e2cc9a', '#c8ae78', '#a68c5a', '#846c42', '#5a4a2c')}, leather: {r: R5('#a06a44', '#844f30', '#683c22', '#4e2c18', '#321a0e')},
@@ -260,7 +264,7 @@ function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax =
   else { t = Math.min(1, Math.abs((ax ? y : x) - R.a)/R.hw); u = (ax ? x : y)*16; q = t*Math.hypot(R.hw*16, rs); }
   const sh = n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .25, at = k => Math.max(0, Math.min(4, k));
   let c = m.r, L = li;
-  if (R.mat === 'thatch' || R.mat === 'turf'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
+  if (R.mat === 'thatch' || R.mat === 'sootthatch' || R.mat === 'turf'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
     if (t > .9 + .02*Math.sin(u*.3)) L += 1; if (t < .14 && ((Math.floor(u/4) + Math.floor(q/4)) & 1) && (u + q) % 4 < 1) L += 1;
     if (sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5){ c = MAT.turf.r; L = Math.min(4, li + 1); } }
   else { const [ch, tw, va, alt] = ROOFT[R.mat] || ROOFT.tile, cc = Math.floor(q/ch), f = q/ch - cc, off = (cc & 1)*tw/2, ti = Math.floor((u + off)/tw), fx = (u + off)/tw - ti;
@@ -1652,10 +1656,14 @@ export const MODELS = {
     else { s.push(box(.08, .08, 0, .92, .92, 2, 'oak')); for (const [x, y] of [[.3, .3], [.7, .3], [.3, .7], [.7, .7]]) s.push(rod([x, y - .17, 6], [x, y + .17, 6], 4.4, 'oak')); }
     return {w: 1, h: 1, solids: s}; },
   // a corner or gate tower on the town wall: round, crenellated, a cone of slate
-  tower: (v) => { const s = [], c = 1.5, R = 1.42, Ht = 66, m = v % 2 ? 'dark' : 'stone';
+  tower: (v, sd) => { const own = (v >> 3) - 1; v &= 7; const s = [], c = 1.5, R = 1.42, Ht = 66, m = own < 0 ? v % 2 ? 'dark' : 'stone' : ['lime', 'whitewash', 'basalt', 'flint'][own], tr = ['trimstone', 'trimstone', 'char', 'slate'][own];
+    if (own >= 0){      /* (a walled city's, in its wall's stone, world growth 6: string courses, corbels under the top, a few stones worn or mended, ivy, damp or rime at its foot) */
+      for (const z of [21, 45]) s.push(cyl(c, c, R + .05, z, z + 1.8, tr, NLT)); for (let k = 0; k < 16; k++){ const a = (k + .5)/16*Math.PI*2; s.push(box(c + Math.cos(a)*(R + .02) - .06, c + Math.sin(a)*(R + .02) - .06, Ht - 4, c + Math.cos(a)*(R + .02) + .06, c + Math.sin(a)*(R + .02) + .06, Ht, tr, NLT)); }
+      for (let k = 0; k < 9; k++){ const a = -.5 + hh(k, sd, 3)*2.5, z = 8 + hh(k, sd, 4)*50; s.push(ell(c + Math.cos(a)*(R - .02), c + Math.sin(a)*(R - .02), z, .13, .13, 1.6, k % 3 ? tr : own > 1 ? 'grey' : 'rstone3', NLT)); }
+      for (let k = 0; k < (own === 0 ? 22 : 9); k++){ const a = .25 + hh(k, sd, 5)*(own === 0 ? .8 : 1.6), z = own === 0 ? hh(k, sd, 6)**1.6*38 : 1 + hh(k, sd, 6)*4; s.push(ell(c + Math.cos(a)*(R + .02), c + Math.sin(a)*(R + .02), z, .16, .16, 2.4, own === 3 ? 'snow' : own === 2 ? 'soot' : k % 2 ? 'hedge' : 'moss', NLT)); } }
     s.push(cyl(c, c, R + .06, 0, 6, m), cyl(c, c, R, 6, Ht, m, {dots: ['soot', .004]}), cyl(c, c, R + .1, Ht, Ht + 4, m));
     for (let k = 0; k < 10; k++){ const a = (k + .5)/10*Math.PI*2; s.push(box(c + Math.cos(a)*(R - .02) - .14, c + Math.sin(a)*(R - .02) - .14, Ht + 4, c + Math.cos(a)*(R - .02) + .14, c + Math.sin(a)*(R - .02) + .14, Ht + 10, m)); }
-    if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
+    if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, own === 1 ? 'tile' : 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
     if (v === 2) s.push(box(2.3, 0, 0, 2.7, 1.2, 12, m), box(2.3, 1.8, 0, 2.7, 3, 12, m));      /* (iq-m5-379) the ward's gate towers: the low wall's run carried in to the round wall, flush both ends */
     for (const z of [22, 46]) s.push(box(c + .3, c + R - .05, z, c + .45, c + R + .02, z + 9, 'soot', {noLine: true}), box(c + R - .05, c + .1, z + 6, c + R + .02, c + .25, z + 15, 'soot', {noLine: true}));
     return {w: 3, h: 3, solids: s, perch: v < 2 ? [] : [[c - R, c + R, Ht + 10, c + R, c + R, Ht + 10]]}; },
@@ -4604,7 +4612,9 @@ export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
 export const DUN_BUILD = dunProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
 export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
+export const DOOR_BUILD = doorProps(MODELS, {box, cyl, cone, rod, sph});
 export const ESTATE_GATE_BUILD = estateGateProps(MODELS, {box});
+boundProps(MODELS, {box, cyl, cone, ell, rod, obox, hh, K});      /* (the yards' boundaries by country, world growth 6) */
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
 export function hexMat(hex){ const k = 'hx' + hex; if (!MAT[k]){ const [r, g, b] = hexRGB(hex); MAT[k] = {r: [1.18, 1, .82, .64, .46].map(f => [Math.min(255, r*f), Math.min(255, g*f), Math.min(255, b*f)])}; } return k; }

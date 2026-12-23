@@ -4,6 +4,7 @@
 // meet as solids do: valleys, no holes. The design's mockups (tools/designs/bldmock.mjs reads this file) are these models.
 // x, y in cells from the footprint's north-west corner (the front, side A, to +y; side B to +x: the two faces the camera
 // sees), z in pixels (a storey SZ). Everything stays inside the footprint; doors where the sim has them (X.doors).
+import { homeForm, homeModels } from './homeart.js';      // world growth 4: homes by country and by means
 export const COUNTRIES = {
   heart: {name: 'the Heartland', wall: 'plaster', frame: 'oak', base: 'stone', roof: 'tile', trim: 'trimstone', chim: 'brick', sign: 'cred', snow: false, jetty: true},
   coast: {name: 'the Coast', wall: 'lime', frame: 'dark', base: 'pale', roof: 'slate', trim: 'pale', chim: 'pale', sign: 'cblue', snow: false, jetty: false},
@@ -34,7 +35,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
   const pent = (x0, y0, x1, y1, zHi, zLo, dir, m) => { const pl = [[0, 0, -1, -(zLo - 3)], [1, 0, 0, x1*K], [-1, 0, 0, -x0*K], [0, 1, 0, y1*K], [0, -1, 0, -y0*K]];
     if (dir === 'y'){ const n = n3([0, zHi - zLo, (y1 - y0)*K]); pl.push([n[0], n[1], n[2], n[1]*y0*K + n[2]*zHi]); } else { const n = n3([zHi - zLo, 0, (x1 - x0)*K]); pl.push([n[0], n[1], n[2], n[0]*x0*K + n[2]*zHi]); }
     return polyOf(pl, [x0, y0, zLo - 3, x1, y1, zHi], m, {roof: dir === 'y' ? {ax: 'x', a: y0, hw: y1 - y0, z0: zLo, z1: zHi, mat: m} : {ax: 'y', a: x0, hw: x1 - x0, z0: zLo, z1: zHi, mat: m}}); };      /* (its courses painted as a roof's, from its high side down) */
-  const pitch = (span, C) => Math.round(span*K*(C && C.roof === 'thatch' ? 1.35 : 1.2));      // steep: about 50 degrees (thatch 53), low enough not to hide the street at zoom 1
+  const pitch = (span, C) => Math.round(span*K*(C && /thatch$/.test(C.roof) ? 1.35 : 1.2));      // steep: about 50 degrees (thatch 53), low enough not to hide the street at zoom 1
   const hh = (a, b) => { let h = Math.imul(a + 7, 2654435761) ^ Math.imul(b + 3, 40503); h ^= h >>> 15; return ((h >>> 0) % 1000)/1000; };
   const nearDoor = (side, a0, a1) => X.doors.some(d => d.side === side && d.at > a0 - .45 && d.at < a1 + .45);      /* (a window never over a door) */
   /* windows on the seen faces of a block: leaded panes with a sill and a lintel; the panes light at night (glass) */
@@ -77,15 +78,15 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
      painter, view/propart.js roofPix), its end in the walls' stuff under the verge, a lit ridge cap sagging a pixel or two,
      the hip lines capped where it is half-hipped, carved bargeboards and a finial on the gable seen, a thatch's thick eave
      and ridge roll, snow on the ridge in the north */
-  const CAP = {cindertile: 'basalt', turf: 'turf', tile: 'tanbark', browntile: 'tile', slate: 'grey', bluetile: 'grey', darktile: 'grey', thatch: 'thatch', shingle: 'newwood'}, NL = {noLine: true};      /* (a ridge cap lit, a shade lighter than its roof, never outlined dark) */
-  const roofOn = (s, x0, y0, x1, y1, z0, z1, ax, C, o = {}) => { const h = {h0: o.h0, h1: o.h1}, th = C.roof === 'thatch', cap = CAP[C.roof] || 'grey', X1 = ax === 'x' ? x1 : y1, X0 = ax === 'x' ? x0 : y0, a = ax === 'x' ? (y0 + y1)/2 : (x0 + x1)/2, hw = (ax === 'x' ? y1 - y0 : x1 - x0)/2;
+  const CAP = {cindertile: 'basalt', turf: 'turf', tile: 'tanbark', browntile: 'tile', slate: 'grey', bluetile: 'grey', darktile: 'grey', thatch: 'thatch', sootthatch: 'sootthatch', shingle: 'newwood'}, NL = {noLine: true};      /* (a ridge cap lit, a shade lighter than its roof, never outlined dark) */
+  const roofOn = (s, x0, y0, x1, y1, z0, z1, ax, C, o = {}) => { const h = {h0: o.h0, h1: o.h1}, th = /thatch$/.test(C.roof), cap = CAP[C.roof] || 'grey', X1 = ax === 'x' ? x1 : y1, X0 = ax === 'x' ? x0 : y0, a = ax === 'x' ? (y0 + y1)/2 : (x0 + x1)/2, hw = (ax === 'x' ? y1 - y0 : x1 - x0)/2;
     const P = (u, v, z) => ax === 'x' ? [u, v, z] : [v, u, z], rs = z1 - z0, sl = rs/(hw*K), run = f => rs*f/sl/K;
     s.push(gable(x0, y0, x1, y1, z0, z1, ax, C.roof, h));
     if (!o.noEnd){ const pr = .025, ins = .12, [ax0, ay0, ax1, ay1] = ax === 'x' ? [x0 - pr, y0 + ins, x1 + pr, y1 - ins] : [x0 + ins, y0 - pr, x1 - ins, y1 + pr]; s.push(gable(ax0, ay0, ax1, ay1, z0, z1 - 3, ax, C.gend || C.wall, {wall: true, h0: o.h0 && o.h0 + .06, h1: o.h1 && o.h1 + .06})); }      /* (a hair proud of the roof's end along the ridge, in from its eaves: the gable seen is wall, never roof) */
     const r0 = X0 + (o.h0 ? run(o.h0) : 0), r1 = X1 - (o.h1 ? run(o.h1) : 0), mid = (r0 + r1)/2, sag = (r1 - r0) > 2.5 ? 1.4 : .6, rr = th ? 2.4 : 1.3;
     s.push(rod(P(r0, a, z1 + .4), P(mid, a, z1 + .4 - sag), rr, cap, NL), rod(P(mid, a, z1 + .4 - sag), P(r1, a, z1 + .4), rr, cap, NL));      /* (the ridge cap, settled a little in its middle) */
     for (const [f, e, rE] of [[o.h0, X0, r0], [o.h1, X1, r1]]) if (f){ const zc = z1 - rs*f, w = hw*f; s.push(rod(P(rE, a, z1 + .3), P(e, a - w, zc + .3), rr*.8, cap, NL), rod(P(rE, a, z1 + .3), P(e, a + w, zc + .3), rr*.8, cap, NL)); }
-    if (th) for (const v of [a - hw, a + hw]) s.push(rod(P(X0, v, z0 + 1.2), P(X1, v, z0 + 1.2), 1.8, 'thatch'));      /* (thatch's thick rounded eaves) */
+    if (th) for (const v of [a - hw, a + hw]) s.push(rod(P(X0, v, z0 + 1.2), P(X1, v, z0 + 1.2), 1.8, C.roof));      /* (thatch's thick rounded eaves) */
     if (!o.h1 && !th && C.frame){ const ee = X1 + .03, zt = z1 - .5;      /* carved bargeboards and a finial on the gable seen (the east or the front) */
       s.push(rod(P(ee, a - hw, z0 + .5), P(ee, a, zt), .9, C.frame, NL), rod(P(ee, a, zt), P(ee, a + hw, z0 + .5), .9, C.frame, NL));
       if (hw > .7){ const zw = z0 + rs*.28, [wx, wy] = ax === 'x' ? [ee - .02, a] : [a, ee - .02]; s.push(ax === 'x' ? box(wx, wy - .14, zw, wx + .03, wy + .14, zw + 9, 'glass', {noLine: true, glass: true}) : box(wx - .14, wy, zw, wx + .14, wy + .03, zw + 9, 'glass', {noLine: true, glass: true})); }      /* (a little window lights the loft in the gable) */
@@ -317,6 +318,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     const R = h + pitch((ax === 'x' ? dd : ww)/2 + .2) + (v % 2)*6; s.push(gable(-.2, -.2, ww + .2, dd + .2, h - 5, R, ax, C.roof)); const fa = frontAt(w, .7); s.push(gable(fa - .5, dd - .2, fa + .5, dd + .3, h - 2, h + 7, 'y', C.roof));
     if (o === 'B' && w - ww > .2){ s.push(box(ww, .4, 0, w, dd - .4, 16, C.frame), pent(ww, .3, w, dd - .3, 20, 13, 'x', C.roof)); } chimney(s, ax === 'x' ? ww - .7 : .4, .3, h, R - 5, C);
     doors(s, C, ww, dd, .4, 18); return s; };
+  { const HM = homeModels({box, cyl, cone, rod, ell, K, SZ, NL, hh, X: () => X, range, roofOn, gable, pent, pitch, windows, frame, chimney, doors, tower, frontAt}); M.home = (C, o, w, d, v, st) => HM[o](C, w, d, v, st); }      /* (each home's own form, view/homeart.js) */
   /* the Guild Quarter (R10b, the main session, 1 Dec: "the Quarter's buildings too, through the same composer"), view only:
      the great hall as ranges (an aisled hall, its nave's ridge broken by louvres, a clerestory of tall traceried lights,
      buttresses, the porch its own range with a cross gable, lodging ranges either side, two towers by the porch rising
@@ -409,6 +411,7 @@ const CIVIC = {forge: /^(smithy|forge|anvilhall|furnacehouse|bellfoundry|glasswo
   bays: /^(barracks|lodge|passhouse|watchhut|bellhut|icehut|herbhouse)$/, tower: /^(castle|manor)$/};
 export function rangeOf(sp){ const land = LAND[sp.style], w = sp.w, d = sp.h, svc = sp.svc; if (!land || !svc || sp.grand || Math.min(w, d) < 3) return null;      /* (a building with no trade named keeps the old painting) */
   const row = /^(town|capital|port|mining)$/.test(sp.style), city = sp.style === 'capital' || sp.style === 'port', pick = (kind, o) => ({kind, o, land});
+  if (svc === 'home'){ const f = homeForm(land, sp); if (f) return pick('home', f); }      /* (its country's and its means' own form, view/homeart.js) */
   if (svc === 'home') return land === 'fen' && Math.max(w, d) <= 6 ? pick('fenhome', 'B') : pick('house', row && w >= 4 && !sp.poor ? 'A' : 'B');      /* (a poor home alone, in its wattle and thatch, rangeMats) */
   if (land === 'fen' && Math.max(w, d) <= 7 && !CIVIC.forge.test(svc)) return pick('fenhome', 'A');      /* (the fens' small halls their own reed-thatched gable) */
   if (!sp.poor){

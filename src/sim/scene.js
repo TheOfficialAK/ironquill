@@ -350,7 +350,7 @@ export function buildArea(seed, map, land){
   if (isGal){ cover.length = 0; for (let y = 1; y < H - 1; y++) for (let x = mid + 10; x < W - 2; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cover.push([x + .5, y + .5]); } }
   r.shuffle(cover); spots.cover = cover.slice(0, 16);
   if (isGal){ sky.fill(0); wk.fill(4); }      // underground: no sky, and the walls are the dark rough rock of the deep (iq-m5-116: rock, not the crypt's brick)
-  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal, region, rock: isGal ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : fen || map === 'woods' || terrain === 'forest' ? 'moss' : 'plain',
+  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under: isGal, region, terrain, coast: !!(CC && CC.loc === 'coast'), rock: isGal ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : fen || map === 'woods' || terrain === 'forest' ? 'moss' : 'plain',
     bg: isGal ? '#0c0a10' : snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#18241c' : '#1c2816',
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
     // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle

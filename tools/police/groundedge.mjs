@@ -8,7 +8,7 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 export const EDGE = {run: 14, seg: 2, k: 1.7, slack: 2.2, off: [-5, -3.5, 3.5, 5]};
 const lum = p => .3*(p & 255) + .59*((p >> 8) & 255) + .11*((p >> 16) & 255);
 /* the painted ground of map d as a picture read by cell: at(c, r) its light there, or -1 where nothing is painted */
-function painted(G, d){ const S = G.OUT.S, tiles = new Map(), chunks = new Map(), CH = 24;
+export function painted(G, d){ const S = G.OUT.S, tiles = new Map(), chunks = new Map(), CH = 24;
   const tile = (tx, ty) => { const k = tx + ',' + ty; let T = tiles.get(k); if (T === undefined){ while ((T = G.outTile(d, tx, ty)) === null); T = T ? T.slice() : null; tiles.set(k, T); } return T; };
   const chunk = (c0, r0) => { const k = c0 + ',' + r0; let K = chunks.get(k); if (!K){ const [u0, v0, u1, v1] = G.chunkBox(c0, r0, CH); K = {u0, v0, w: u1 - u0, px: G.groundChunk(d, c0, r0, CH, u0, v0, u1 - u0, v1 - v0, 'edge').slice()}; chunks.set(k, K); } return K; };
   return (c, r) => { const X = Math.floor((c - r)*16), Y = Math.floor((c + r)*8); let p = 0;

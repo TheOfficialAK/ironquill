@@ -6921,6 +6921,100 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.
 
+## World growth, batch 2: the open country's grounds (23 Dec, branch `claude/world-growth-1-25z0zy`, for iq-m5-426)
+
+- The owner, 23 Dec: "more in each place and then new places simultaneously". Road scenes, hunts and camps in every country stood on the
+  same grass, sand or snow; the atlases have a ground of its own for each.
+- **Ten countries** (`view/openland.js`, `landOf`): farmland (stubble, plough and fallow away from the trees), woods (leaf litter under
+  the trees' own crowns, roots, loam, moss), the Weald (deeper moss, needles), fen (peat hags, black pools, silt round the water, duckweed
+  on it), hills (heather, scree at the slopes' feet, chalk, bent grass), frost (blue ice with cracks and blown snow over the lakes, gravel
+  the wind has scoured, long low ridges), ash (ropy basalt, crust round the vents, scoria), the Shatter (star-glass in the crater, its
+  splinters round it), coast (shingle, the tide's line of weed, shells), and a village burnt in green country (soot, embers, singed grass). The
+  crater's rim is natural rock now, no mine's timbers (`sim/battlefield.js`).
+- **No straight cuts:** every patch comes from the ground's own noise, the crowns or the distance to water, blended across the cells, and
+  runs on past the map's edge through the seam work's one painter (`ground.js outTile`). Towns, the hall, dungeons, the war field, the
+  lists and the decks keep their own.
+- **Cost:** view only, painted once into the chunks, so a frame draws what it drew; the painting itself takes longer (timed on the drawing chip on
+  the test machine at the iPhone 16 Pro's size, eight scenes: frames the same, 61 to 96 ms before and after; a scene's whole ground 40 to
+  390 ms before, 120 to 780 after, behind its opening, whose longest frame did not change).
+- Talk: `open_ground` (camp), a word on what the Company camps on, ten countries.
+- Check `tools/police/openland426.mjs` (world) and its canary, ground tiled cell by cell.
+
+## World growth 3: the dungeons' doorways, chest and safe traps (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- The owner's dungeon atlas has doors shut, open and broken, portcullises, chests shut, open and looted, traps armed and disarmed. In the
+  game every room's mouth was a bare gap, the vault's chest stayed shut after the party had emptied it, and a disarmed trap looked armed.
+- **Doorways** (`view/doorart.js` art, `view/dundoors.js` where): about half the mouths two to four cells wide in a built dungeon take an
+  arch of the place's own (`gateart.js` styles), by what the room is: the lair its two leaves, a guard room or the hall before the lair
+  often a portcullis up in its slot, a store or the vault often burst in (one leaf torn, the other's boards against the wall), a mine only
+  its props. The sim sees and walks through every mouth, so a door is never drawn shut: it stands ajar and swings back flat along the
+  passage's walls as the first hero or foe comes near. The far leaf is drawn behind whoever walks through, the near one before them.
+- **Never** at a secret room, a hidden way, a puzzle's barrier, a trap, a chasm or a stair; none in caves, dens, roots, ice, Rifts or the
+  Unending; a night camp's barricade takes its place.
+- **The vault's chest** opens on its gold, then stands empty with its lock on the floor; **a trap made safe** shows how: pegs in the
+  spikes' slots, a stake through the blade's arm, a rag in the head's mouth.
+- View only; painted once a look and a pose, a few milliseconds a frame at most. Talk: the dungeon's `left_behind` (FEATURES
+  `world-growth-3`, private). Check `tools/police/doors427.mjs` (world) and its canary, a doorway at a secret room.
+- A doorway stays solid as the party walks through it (`nofade`): they show through its opening. Speed: four dungeons before and after
+  on the drawing chip, the same frame time within a millisecond or two; 5 to 13 doorways a floor.
+- Found on the way: since 416 no vault had held a chest (615 vaults, none). Put right the same day: "The vault's chest back" below.
+- Left: walls cracked or broken through, for a later batch.
+
+## World growth 4: homes by country and by means (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- Every town home was one of three houses (`rangeart.js` house A, house B, the fen's), so the poor quarter, the rich one and an ordinary
+  street looked alike. The owner's settlements atlas has a hovel, a turf hut, a shack, a villa, a turret house and a courtyard house.
+- **`view/homeart.js`**: 16 forms, by who lives there and the country. The poor: `hovel` (daub under a low thatch), `turfhut` (cut sods),
+  `shack` (odd boards, a lean-to held on with stones). The rich: `villa` (a walled front garden), `turret` (a round stair tower at the
+  corner), `court` (round a gated yard). The Heartland: `cruck`, `wealden`, `byre` (people one end, beasts the other), `catslide`. The
+  Coast: `netloft`, `boatshed`. The North: `skali`, `loft`. The Cinder Reach: `collier`. The fens: `reedcot`.
+- `homeForm(land, sp)` picks by the home's own seed among the forms that suit its plot, storeys and means; an ordinary home still
+  gets the old house now and then. Footprints, doors and storeys are the ones a home had, so nothing round it moves. The seven northern
+  places with styles of their own keep their painter.
+- Each home is still one picture in the towns' capped store (`buildart.js BUDGET`). View only; `HOMES.on` false gives the old houses.
+- Yards inside a footprint have uneven edges, turf and thatch their tufts, no slab cut straight.
+- Cinderhold's huts wear thatch gone grey-brown with smoke (`propart.js` `sootthatch`) over bare boards, not clean plaster and gold.
+- Speed on the drawing chip at 402x874 and 3x, before and after, two rounds of seven views: 53 to 78 ms either way, the same within that
+  machine's swing; Highmoor, Saltmere and Cinderhold open in the same time; pictures kept 262, 295 and 294 MB (before 262, 296, 296).
+- Talk: `homes_here` in town (FEATURES `world-growth-4`, private). Checks: `tools/police/homes428.mjs` (world) and its canary, and
+  `ranges10b.mjs`, which holds every form's solids, doors and rooflines.
+- Left: town and estate wall parts, for a small batch of their own.
+
+## World growth 5: natural floors and broken walls (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- Batch 1 laid the built dungeons in their own stone; the ones nobody built still had one grey cobble under a tint.
+- **Natural grounds** (`view/cavefloor.js`, nine): caves in worn rock with cracks, gravel at the walls' feet and shallow basins under the
+  drips, by country (`cave`, mossed `glade`, ash-black `slag`, frosted `hoar`); `den` earth with straw, bones and claws' scores; the blue
+  `ice` with deep cracks and blown snow; the rootdeep's `roots` over black mould, leaves and amber; sea caves' tide-combed sand with
+  rock, weed and shells; ship-howes' peat with a walk of old boards. A dig opens an old crypt, so it takes the crypt's paving.
+  `caveFamily(where)` picks; `paving.js planPaving` lays (the worn way, nothing worn to a secret); Rifts and the Unending keep theirs.
+- **Broken walls** (`view/paving.js planFaults`, `view/wallart.js FAULT`): two to six places a built floor, by a chasm where there is one:
+  stones gone from the coping down in two blocks of a long wall, the packed core behind, a block cracked either side, the stones on the
+  floor under it. The wall still stands in the way. Never within five cells of a secret room or a hidden way, never at the vault, a
+  torch or a piece of furniture; none in raw rock or dry stone.
+- **Found on the way and put right:** the north's eight settings (crater, rootdeep, canopy, eyrie, ice city, ship-howe, sea cave, lights
+  ring) stood in the crypt's grey brick: they have no wall sprites, so `wallStyle` never reached the walls built for them in M6.8.
+- View only, painted once. Talk: the dungeon's `bare_ground` (FEATURES `world-growth-5`, private). Check `tools/police/caves429.mjs`
+  (world) and its canary, a wall broken beside a hidden way.
+
+## World growth 6: yards and city walls by country (23 Dec; the owner: "more in each place and then new places simultaneously")
+- **Yards** (`view/bounds.js`): the four pieces that keep a yard in (hedge, fence, paling, low wall) take their country's make: brick with a
+  coping in the capital, lime-washed walls under tile and driftwood by the sea, woven willow in the fen, tarred boards and brick in the
+  cinder country, whole logs and sharpened stakes in the north, drystone on the fells; the Heartland keeps its own, with laid hedges.
+  Every length ends in a post, a gate stands open where one empty cell parts two lengths, and by its cell a piece is whole, worn, mended
+  or broken. Looks only: every piece where it was, the same turn, the same way through.
+- **City walls:** Highmoor's, Saltmere's, Cinderhold's and Hrimgard's walls and towers are built in stone of their own through the dungeons' wall
+  painter (`view/wallart.js` `rp_*`: pale limestone with ivy, lime-washed rubble, sooted basalt, rimed fell-stone), with merlons on the
+  standing rows and cracked or mended lengths (FAULT 7 to 10: fresh stone in pale mortar).
+- View only. Talk `yard_walls` (FEATURES `world-growth-6`, private). Check `tools/police/bounds430.mjs` (world) and its canary, a gate hung
+  where a barrow stands.
+
+## The vault's chest back, the vault's gold unchanged (23 Dec; the owner's pick: "Same total gold")
+- Since 416 the atlas's rules had refused the middle of the room for a closed chest and no vault held one. From floor version 6
+  (`sim/dungeon.js DUNGEON_GEN`, `VCHEST`) it stands by a back wall, on the cell nearest the middle that they take, its back to the wall, in place of one of the vault's two heaps
+  of gold; nothing outside the vault moves. A contract under way keeps the floors it began with.
+- **It pays out of the vault's own gold** (`sim/run.js chestGold`): at Grades I and II a heap on the floor was often left lying and a chest never is,
+  so there it holds a little less than a heap (`VCHEST.share`), and from Grade III a whole one: a vault pays what it paid. No piece of gear in it, as that would sell or be worn on top.
+- Its lid, its gold and its emptied look are world growth 3's, and so is the talk over it. Check `tools/police/vaultchest431.mjs` (world) and its
+  canary, a vault with its chest and both heaps.
+
 ## iq-m5-424: mist that lies in banks (23 Dec; the owner, from a dungeon: "btw the mist looks bad")
 - What was wrong: a dungeon's fog and marsh vapour were one blurred picture, 160 by 64, laid edge to edge over the whole view, so a phone showed the same smudge in some thirty rows; a wide clearing round the party left it only over the dark. Towns, the hall, camps, road scenes and raids laid a larger one the same way. The realm map makes its fog from the land and never repeated: left alone.
 - Now (`view/mist.js`): separate banks and wisps, each with its own place, form and strength from its spot on the land, thick in some places and missing in others, drifting at two paces with a slow swell. In a dungeon they lie thin over the party and any foe in plain sight and thicken from where the party's sight ends, so the banks are what "shorter sight" looks like; fewer over the dark. A bank thins whole, so nothing cuts it; the dimmer far floor (`view/unseen.js`) goes under them.
