@@ -264,6 +264,7 @@ import * as BB368 from './bigbodies368.mjs';
 import * as ND368 from './northdeeps368.mjs';
 import * as AP21 from './atlaspage.mjs';
 import * as H418 from './heal418.mjs';      // pictures gone blank seen and healed, a light never cut by its own bands (iq-m5-418)
+import * as L424 from './light424.mjs';      // no hard edge in a dungeon's light (iq-m5-424)
 import * as LEDGER from './ledger.mjs';      // the roadmap ledger (1 Dec)
 import * as NS21 from './northsets21.mjs';
 import * as NU22 from './northuq22.mjs';
@@ -299,6 +300,7 @@ export function registry(o = {}){
     ['data', 'numbers the user signed off', () => RC.signed()], ['static', 'time waits for decisions', () => RC.clock()], ['static', 'the realm map\'s crowd budget', () => RC.crowd()], ['static', 'a native app\'s feel', () => RC.feel()], ['static', 'no model identifiers', () => RC.modelIds()], ['live', 'buildings stay shut', () => RC.shut({secs: quick ? 6 : 12})],
     ['static', 'the table of sheets and their reach', () => RCH.stat()],
     ['data', 'pictures gone blank healed, a light not cut by its bands (iq-m5-418)', () => H418.data()],
+    ['data', 'no hard edge in the light (iq-m5-424)', () => L424.data()],
     ['data', 'walking figures never lose their legs (iq-m5-407)', () => LEG414.check()],
   ['data', 'a glowing outline lines up with its piece (iq-m5-408)', () => GLOW408.check()],
   ['data', 'the still frame kept on the graphics chip, pixel for pixel (413)', () => STILL413.check()],
