@@ -165,7 +165,7 @@ const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
 /* a chip's own height in a card's rows: three rows or more, each chip a thumb tall less the gap, so the rows sit the same gap
    apart as the chips in a row (the user, 23 Nov: "big uneven gaps between its button rows"); else the old 14 */
 const coChipH = (h, nR) => nR >= 3 ? coStep(h, nR) - CO_GAP : 14;
-import { theCamp, CAMP_TUNE, CAMP_STAGES, campStage, campOrder, gaveParts, sendHaulNow, haulWaits } from '../sim/camps.js';
+import { theCamp, CAMP_TUNE, CAMP_STAGES, campStage, campRaising, campOrder, gaveParts, sendHaulNow, haulWaits } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
@@ -2609,7 +2609,7 @@ export class Hud {
         add(`Stores for ${sup} day${sup === 1 ? '' : 's'}${coming ? ', and a carrier is bringing more from the hall' : ''}.`, sup <= 1 && !coming ? AMBER_W : FAINT); }
       { const P0 = gaveParts(C), days = Math.max(1, d + 1), paid = Math.round((C.setup || 0) + (C.daily || 0)*days);      // what it has given so far (12 Dec: "it should matter")
         add(P0.length ? `So far, for ${whole(paid)} gold: ${P0.join('; ')}.` : `So far, for ${whole(paid)} gold: nothing yet. It pays off once the Company works from it.`, P0.length ? GREEN : FAINT); }
-      { const n = campStage(C); if (n) add(`${CAMP_STAGES[n].name}: ${CAMP_STAGES.slice(1, n + 1).map(s => s.built).join(', ')}${CAMP_STAGES[n + 1] ? '' : ', all it needs'}.`, CREAM); }      // (what it has grown, 24 Dec)
+      { const n = campStage(C); if (n) add(`${CAMP_STAGES[n].name}: ${CAMP_STAGES.slice(1, n + 1).map(s => s.built).join(', ')}${campRaising(C) ? ', going up now' : CAMP_STAGES[n + 1] ? '' : ', all it needs'}.`, CREAM); }      // (what it has grown, 24 Dec)
       add(C.keep ? 'You asked for it to be kept standing. Only empty stores or unpaid hands would strike it.' : C.dry != null ? 'There is little work left near it. The Steward will strike it in a few days unless you keep it.' : 'It stands while this country has work for the Company, and waits when they are called away.', C.dry != null && !C.keep ? AMBER_W : FAINT); }
     const CW = C && T0 && T0.phase === 'home' && T0.place === C.id ? firstOn(this.waits(), 'company') : null, cwH = this.waitLine(g, 0, 0, w - 8, CW, true), ry0 = y0 + cwH;      // (the Company's camp: COMPANY's card leads with what waits, iq-m5-184)
     const ph = cwH + 8 + rows.length*10 + (C ? 38 : 0) + 2; panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w); if (CW) this.waitLine(g, 8, y0 + 4, w - 8, CW); rows.forEach(([l, c], i) => T(g, l, 12, ry0 + 6 + i*10, c));
