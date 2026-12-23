@@ -16,6 +16,10 @@ env:
   PORT: 8765
 jobs:
   probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{mode: times, list: 'dungeon,beast,mammoth,tower', gl0: ''}, {mode: times, list: 'raid,dungeon,beast', gl0: ''}, {mode: pics, list: 'beast,mammoth,tower', gl0: ''}, {mode: pics, list: 'beast,tower', gl0: '1'}]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -29,6 +33,11 @@ jobs:
           node-version: '22'
       - run: .github/ci/install-tools.sh
       - run: |
-          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
-          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
-      - run: node .github/ci/probe.cjs "$PORT" || true
+          git fetch -q --depth 1 origin 4f3a835ad97aa055950173b7076e36882449fd8a
+          for x in "8773 4f3a835ad97aa055950173b7076e36882449fd8a" "8774 HEAD"; do set -- $x; git worktree add -q --detach /tmp/w$1 $2; (cd /tmp/w$1 && nohup python3 -m http.server $1 > /dev/null 2>&1 &); done; sleep 3
+      - run: node .github/ci/probe.cjs || true
+        env:
+          MODE: ${{ matrix.mode }}
+          LIST: ${{ matrix.list }}
+          GL0: ${{ matrix.gl0 }}
+          BUILDS: ${{ matrix.mode == 'times' && 'before:8773,after:8774,before:8773,after:8774' || 'before:8773,after:8774' }}
