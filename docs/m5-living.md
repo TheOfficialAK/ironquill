@@ -7034,6 +7034,16 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - The hall, towns, camps and raids are all in sight, so they never had the hard edge; they take the mild light.
 - Check `tools/police/light424.mjs` ("no hard edge in the light") and its canary.
 
+## The hall's people drawn in fewer lists (23 Dec, for the build after 424; the owner: "Start that next")
+- What cost the most in a full hall (55 heroes at home) was the heroes in glowing gear, not beds, long tables or sorting: every added glow,
+  smoothed picture and glow behind a body ended the list of pictures sent to the chip, some 400 lists and 30 to 70 passes a frame.
+- `gfx/glbatch.js`: added pictures ('lighter') and smoothed ones go in the same list as the rest (told in the corner's layer number: +8192,
+  +16384); a new picture on a fresh spot of the shared pages breaks no list; the glows of weapons behind the body are made side by side on one
+  512 x 256 layer (`BatchContext.aside`, `Chip.sideOn`, called by `view/gearart.js behind`); a layer covered whole says so (`covered`,
+  `view/lightcast.js evenOut`). `__IQ_GL.mix = false` draws the old way, to compare. Classic is untouched.
+- About 50 to 60 lists and 8 to 13 passes a frame. The picture: the same to the pixel in Chromium; on Apple's engine a few pixels inside the
+  glows, where a pixel falls just between two texels, may take the other one.
+- Guard: `tools/police/gldefault.mjs`.
 ## iq-m5-424: a hero's card at a tap (23 Dec, branch `claude/hero-popup-424-5pxeig`, on iq-m5-423's 4f3a835a)
 
 - The user, 23 Dec: "for heroes that i tap, can we have a concise popup of the full hero page in case i just wanna see some details but
