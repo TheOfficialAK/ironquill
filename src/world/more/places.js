@@ -32,5 +32,20 @@ export const PLACES_MORE = {
   px_endlamp: {g: 'street', foot: [1, 1], turns: 0, cm: [260, 460], front: [0, 'free'], light: {k: 'lamp', z: 50, sched: 'dusk'}, zones: Z, life: {use: 'tend', n: 1},
     use: ['hold', .6, 'the lamp at the broken end trimmed and filled', {by: 'toll-keeper', folk: true}]},
   px_salvhoist: {g: 'set', foot: [2, 2], turns: 0, cm: [260, 410], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2},
-    use: ['crank', .45, 'salvage hauled up from under the span', {by: 'salvager', folk: true}]}
+    use: ['crank', .45, 'salvage hauled up from under the span', {by: 'salvager', folk: true}]},
+  // Turfstead: the houses in the hill and its bare shoulders, the house the hill came down on (look 0 to 6, sim/newplaces.js digOf), the fold
+  px_turfhouse: {g: 'home', foot: [6, 5], turns: 0, cm: [250, 420], front: [0, 'free'], zones: Z, exempt: 'a house dug into the hill, somebody\'s home, goats on its roof'},
+  px_turfbank: {g: 'decor', foot: [5, 4], turns: 0, cm: [120, 300], front: [0, 'free'], zones: Z, exempt: 'a shoulder of the hill, grazed by the goats'},
+  px_digout: {g: 'set', foot: [6, 5], turns: 0, cm: [220, 330], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4},
+    use: ['pry', .35, 'the slide dug away from the buried house', {by: 'hill-herder', folk: true}]},
+  px_goatfold: {g: 'set', foot: [5, 4], turns: 0, cm: [90, 150], front: [0, 'free'], solo: true, zones: Z, life: {use: 'tend', n: 3},
+    use: ['scatter', .4, 'the herd counted in and fed', {by: 'hill-herder', folk: true}]},
+  // Merchants' Rise: the villas on their terraces, the common garden's pool, the feast laid out of doors and the painter's easel
+  px_villa: {g: 'home', foot: [7, 6], turns: 0, cm: [380, 520], front: [0, 'free'], zones: Z, exempt: 'a merchant\'s villa round its court, somebody\'s home'},
+  px_turrethouse: {g: 'home', foot: [5, 5], turns: 0, cm: [560, 760], front: [0, 'free'], zones: Z, exempt: 'a turret house, somebody\'s home'},
+  px_longpool: {g: 'decor', foot: [5, 3], turns: 0, cm: [120, 190], front: [0, 'free'], solo: true, zones: Z, life: {use: 'gather', n: 4}, exempt: 'the common garden\'s pool, its carp looked at'},
+  px_feasttable: {g: 'set', foot: [6, 2], turns: 0, cm: [200, 280], front: [0, 'free'], light: {k: 'lamp', z: 26, sched: 'dusk'}, solo: true, zones: Z, life: {use: 'eat', n: 8},
+    use: ['wipe', .42, 'the feast laid and cleared', {by: 'steward', folk: true}]},
+  px_easel: {g: 'set', foot: [2, 2], turns: 0, cm: [150, 210], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 1},
+    use: ['hold', .6, 'a portrait painted from the life', {by: 'painter', folk: true}]}
 };
