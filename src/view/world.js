@@ -1544,10 +1544,10 @@ export class WorldView {
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); if (rl.taken) drawGapPlate(g, x, y); else drawRelic(g, rl.id, x, y - 18, now); }); }      // (a relic carried off: its podium empty, a plate on it, iq-m5-403)
     // a raid on the trophy hall (iq-m5-403, view/raidload.js): its door, the heads on their stand, a relic's empty podium, and
     // whatever a fallen carrier dropped
-    { const RR = run.raid; if (RR && RR.relicMode){ const D = RR.tdoor;
+    { const RR = (run.siege || run).raid; if (RR && RR.relicMode){ const D = RR.tdoor;      /* (in the living hall its own trophies and podiums stand for the raid's: view/hallsiege.js) */
       if (D) D.cells.forEach((i, n) => { const c = i % d.W, r = Math.floor(i/d.W); if (!exp[i]) return; const [x, y] = S(c + .5, r + .5); add(c + r + .9, () => drawTrophyDoor(g, x, y, D.max ? Math.max(0, D.hp/D.max) : 1, n, now)); });
-      if (RR.headAt && RR.heads > 0){ const [x, y] = S(RR.headAt[0], RR.headAt[1]); add(RR.headAt[0] + RR.headAt[1], () => drawHeadStand(g, x, y, RR.heads)); }
-      for (const id in RR.pods || {}) if (!(run.relics || []).some(q => q.id === id)){ const [px0, py0] = RR.pods[id], [x, y] = S(px0, py0); add(px0 + py0, () => spr(g, 'pedestal_e', x, y + 6)); }
+      if (RR.headAt && RR.heads > 0 && !run.siege){ const [x, y] = S(RR.headAt[0], RR.headAt[1]); add(RR.headAt[0] + RR.headAt[1], () => drawHeadStand(g, x, y, RR.heads)); }
+      for (const id in run.siege ? {} : RR.pods || {}) if (!(run.relics || []).some(q => q.id === id)){ const [px0, py0] = RR.pods[id], [x, y] = S(px0, py0); add(px0 + py0, () => spr(g, 'pedestal_e', x, y + 6)); }
       for (const p of RR.drops || []){ const [x, y] = S(p.x, p.y); add(p.x + p.y - .05, () => drawDrop(g, p, x, y, now)); } } }
     for (const sp of run.spoils || []){ const [x, y] = S(sp.x, sp.y); add(sp.x + sp.y, () => drawSpoils(g, sp, x, y, now)); }      // a raid's spoils in the winners' trophy hall (iq-m5-403)
     // the trophies (view/hallmap.js trophySpots, iq-m5-335l): boards and plaques on the back walls, the grand piece on the far

@@ -523,7 +523,7 @@ function watchWar(at, live){ const B = (guild.realm.war || {}).band, E0 = live &
   raidAgain = {E, t: live ? Math.max(0, (guild.clock || 0) - at) : 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'});
   hud.banner = {text: live ? 'THE WARBAND' : 'THE RAID AGAIN', sub: `At ${poss(E.name)} hall${live ? '' : ', ' + onDay(E.day, guild)}`, t: 0}; return true; }
 /* is this raid fought in the living hall: one under way on our own hall, never a replay (the hall may have changed since) nor a rival's */
-const livingRaid = R => !!(R && R.raid && !raidAgain && !R.raid.away && (R.raid.mon || globalThis.__IQ_LIVING));
+const livingRaid = R => !!(R && R.raid && !raidAgain && !R.raid.away);
 function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;

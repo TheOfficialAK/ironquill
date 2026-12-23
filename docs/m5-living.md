@@ -7031,3 +7031,19 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - The ordinary raid's page test (`tools/sceneframe.cjs`, `RAID_READ`) reads the raid for six seconds after the page closes and judges its
   highest reading, where one moment was read before; the limit is the same (half the drawing before the page opened). A raid swings from
   430 to 3,600 quads within seconds, so one reading failed a healthy build about 1 time in 4 (the owner, 23 Dec: "Deploy 425 with all four").
+
+## Monsters at the hall, and raids in the living hall (24 Dec; for a build after the forward camp's)
+- **A dungeon spills over** (`src/sim/monraid.js`): from rank E and day 30, with five fit heroes outside the Company, a lasting dungeon
+  within 14 hours by road, about the guild's level and uncleared for 21 days may stir (7% a day, 40 days between two). It gathers for
+  about four days (its sheet, the feed and the towns say so; clearing it ends it), then marches for a bit over two. Three waves come at
+  the gate, lieutenants with them and the master last (`src/sim/run.js` MONRAID). The Steward weighs it against who is home and calls only
+  the squads needed; the Company stands only if it is home already.
+- **A great beast at the gate** (`src/sim/gatebeast.js`): from rank C and day 60, one that roams within 30 hours, no more than eight levels
+  above the guild, about once in 120 days at most. It is the beast on the map: killed here it is dead for good, beaten off it goes home and
+  remembers. Its card asks about the Company; no answer leaves the Company be.
+- **What a loss costs:** rooms wrecked (each a day or more by tier, one after another): the forge's work waits, the infirmary mends at half
+  the pace, and so on (`src/sim/wreck.js WRECK_STOPS`); everyone down also costs up to 3% of renown. Gold, relics and trophies are safe.
+- **The living hall** (`src/view/hallsiege.js`): the raid's own run is stepped as before and drawn in the Quarter as it stands. Measured on
+  GitHub at his size at night, WebGL: 212 ms a frame against 311 in the raid's own view and 246 for the quiet hall, since those who do not
+  fight are in shelter. Its end is worked out a slice a frame while it plays (`monPrep`), at once when the app is closed.
+- Check `tools/police/monraid430.mjs` and its canary.

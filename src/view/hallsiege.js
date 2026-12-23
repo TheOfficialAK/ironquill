@@ -11,7 +11,8 @@ import { shelterOf } from '../sim/household.js';
 import { breakRoom } from './wreckart.js';
 
 export const SIEGE = {run: 5.2, flee: 4.2, near: .7, late: 14, out: 9};      // tiles a second to a post and to the shelter; how near is there; the longest anyone takes to join (s); how long the shelter takes to empty (s)
-const roomFor = (map, g) => { const R = map.L.rooms, sh = shelterOf(g); return R[sh] && R[sh].tier > 0 ? sh : R.lodge && R.lodge.tier > 0 ? 'lodge' : 'great'; };
+const roomFor = (map, g, w) => { const R = map.L.rooms, sh = shelterOf(g); if (w.staff && w.staff.room === 'ward' && R.mess && R.mess.tier > 0) return 'mess';      // (the ward's own guards hold their mess hall's door: the shelter is the far side of the grounds)
+  return R[sh] && R[sh].tier > 0 ? sh : R.lodge && R.lodge.tier > 0 ? 'lodge' : 'great'; };
 export function siegeStart(map, run){
   map.sg = {run, of: new Map(run.heroes.map(h => [h.name, h])), in: new Set(), t: 0}; map.sgOut = null; map.bubbles = [];
   for (const w of map.walkers.values()) if (!w.animal && !w.leave && map.sg.of.has(w.name) && !w.upstairs) map.leavePrep(w); }
@@ -36,12 +37,12 @@ export function siegeWalk(map, w, g, dt){ const S = map.sg;
     w.upstairs = false; w.barred = null; w.x = w.px = u.x; w.y = w.py = u.y; w.path = null; return true; }
   if (w.staff && w.staff.fam) return false;      // the family keep to their own house (hallmap.js famJob)
   if (w.barred != null || w.upstairs) return true; if (!w.staff && !w.animal) return false;      // the wounded in their beds
-  if (!w.siegeGo){ if (!w.animal) map.leavePrep(w); const hen = w.animal && w.animal.kind === 'chicken', to = roomFor(map, g), at = hen && map.coopAt ? [map.coopAt[0] + .5, map.coopAt[1] + 1.5] : map.spot(to);      // the hens to their coop, the dog in with the household
-    w.siegeGo = at; w.path = map.route(w, at[0], at[1]); w.job = {room: to, act: 'shelter', dur: 1e9, words: 'Barred in until the fighting is over.'}; }
+  if (!w.siegeGo){ if (!w.animal) map.leavePrep(w); const hen = w.animal && w.animal.kind === 'chicken', to = roomFor(map, g, w), at = hen && map.coopAt ? [map.coopAt[0] + .5, map.coopAt[1] + 1.5] : map.spot(to);      // the hens to their coop, the dog in with the household
+    w.siegeGo = at; w.path = map.route(w, at[0], at[1]); w.job = {room: to, act: 'shelter', dur: 1e9, words: to === 'mess' ? 'Holding the mess hall\'s door until the fighting is over.' : 'Barred in until the fighting is over.'}; }
   if (run1(map, w, SIEGE.flee, dt)){ w.siegeGo = null; w.barred = Infinity; w.upstairs = true; w.upAt = [w.x, w.y]; }
   return true; }
 /* the hall's view with the fight on it: the hall's own people, the fighters as the raid has them, its foes and shots */
 export function siegeView(map, hv, dt){ const S = map.sg, R = S.run; S.t += dt; for (const [id, w] of Object.entries((R.raid || {}).wreck || {})) if (w.done && !(map.broke && map.broke.has(id))) breakRoom(map, id, 1);      // a room wrecked falls to pieces there and then
   const here = new Set([...map.walkers.values()].map(w => w.name));
   const fight = R.heroes.filter(h => S.in.has(h.name) || !here.has(h.name));      // (an ally's hero has nobody of the hall to run in as)
-  return Object.assign(hv, {siege: R, heroes: hv.heroes.filter(w => !S.in.has(w.name)).concat(fight), foes: R.foes, zones: R.zones, shots: hv.shots.concat(R.shots), bubbles: hv.bubbles.concat(R.bubbles), drops: R.drops, inFight: R.inFight, tac: R.tac, t: R.t, tick: R.tick, cam: R.cam, raidTalk: true}); }
+  return Object.assign(hv, {siege: R, heroes: hv.heroes.filter(w => !S.in.has(w.name)).concat(fight), foes: R.foes, zones: R.zones, shots: hv.shots.concat(R.shots), bubbles: hv.bubbles.concat(R.bubbles), drops: R.drops, relics: R.raid.relicMode ? (hv.relics || []).map(q => R.raid.pods[q.id] && !(R.relics || []).some(z => z.id === q.id) ? Object.assign({}, q, {taken: true}) : q) : hv.relics, inFight: R.inFight, tac: R.tac, t: R.t, tick: R.tick, cam: R.cam, raidTalk: true}); }
