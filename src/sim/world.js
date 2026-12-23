@@ -605,6 +605,6 @@ Object.assign(WORLD_NODES, NEW_NODES);
 WORLD_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend']);
 PLACES.push(
   {id: 'sallowbar', name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
-    blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a gate, a portcullis and a bridge that is wound up on its chains to let the barges by.'},
+    blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a bridge that is wound up on its chains to let the ore barges by.'},
   {id: 'hartsmend', name: 'Hartsmend', kind: 'village', hamlet: true, region: 'vellmarch', node: 'v_hartsmend', size: 1, pop: 13, districts: ['green'], services: ['inn', 'shrine', 'board'],
     blurb: 'A hamlet in the woods between Coldwater and Thornby, where hurt wild beasts are carried in from the snares, mended in pens on the green and let go again.'});
