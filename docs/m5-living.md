@@ -6794,6 +6794,8 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   canvases a second (28.7 before, limit 30). Every figure drawn the same pixel for pixel. Not yet read on the iPhone.
 - **The raid page test** (`tools/sceneframe.cjs`; his yes above): whether the scene is drawn again once a page closes is read as a median of
   30 frames both before and after; it had set a median after against a mean from earlier in the raid.
+- **A camp's spit in a dungeon** (`view/grandcamp.js campPlan`): beside a lantern it keeps its own clear floor from what is laid after it; the
+  weapon rack could stand at its corner (the Long Stair, seed 9117, found by `tools/police/place10.mjs` in the deploy run).
 - **Next target seen on the way:** a raid's soft light, about 17 ms a frame on Apple's engine (`view/lightcast.js`).
 
 ## Small fixes for iq-m5-423 (23 Dec, branch `claude/small-fixes-423-4cqeah`, from 422 at e6dd13be)

@@ -147,6 +147,7 @@ export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n +
   if (style === 'wild' && GCAMP.rules) add({type: 'spit', v: faced(0, 0), x: fx, y: fy, w: 1, h: 1, over: true});
   else if (!add(P.put('spit', fx + 1, fy, 0, {face: [N.x, N.y]}) || nearPut('spit', fx, fy, {face: [N.x, N.y]}, 2)) && GCAMP.rules)      // the spit beside the cook fire, turned to it
     add(nearPut('cx_crateopen', fx + 1, fy, {face: [N.x, N.y]}, 3) || nearPut('cx_waterbutt', fx + 1, fy, {face: [N.x, N.y]}, 3));      /* (place10b: a lantern camp has no fire to turn a spit over, so the stores stand in its place, opened to the camp; else the water butt) */
+  { const q = pieces[0]; if (q && q.type === 'spit' && !q.over && GCAMP.rules) ring(q.x, q.y, 1); }      /* (a spit laid beside a lantern keeps its own clear floor from what is laid after it: the weapon rack stood at its corner, the Long Stair seed 9117, 423) */
   const back = far ? [Math.round(far.cx + (far.cx - N.x)*.6), Math.round(far.cy + (far.cy - N.y)*.6)] : [fx - 3, fy - 3];
   add(nearPut(SHELTER[style] || 'tent', back[0], back[1], {face: [N.x, N.y]}, 4));      // the shelter behind the beds, its open side to the fire
   const rack = add(nearPut('weaponrack', fx + 2, fy - 2, {face: 'wall'}, 4));
