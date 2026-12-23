@@ -1,3 +1,0 @@
-// temporary: the painted start scenes in a real browser
-const { spawnSync } = require('child_process'); const port = process.argv[2], R = (n, a, e = {}) => { const r = spawnSync('node', a, {encoding: 'utf8', env: {...process.env, ...e}, timeout: 540000}); console.log('=== ' + n + ' exit ' + r.status + '\n' + (r.stdout + r.stderr).slice(-6000)); };
-R('still', ['tools/startstill.cjs', '/tmp/s', port]); R('cold', ['tools/startcold.cjs', port]); R('ui', ['tools/uiaudit.cjs', '/tmp/ui'], {PORT: port, ONLY: 'start-siege,start-beast,start-camp,start-hall-autumn,start-hall-ruined,start-hall-grand,start-lair,start-road,start-night,start-dawn', PHONE: 'iPhone 16 Pro'});
