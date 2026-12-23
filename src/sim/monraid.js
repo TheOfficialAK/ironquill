@@ -16,6 +16,7 @@ import { fixVault, raidRoad, addTrophy, RAID_RENOWN_WINS } from './vault.js';
 import { emJoins, emRide, emLevel } from './emeritus.js';
 import { newRaid, raidStep } from './run.js';
 import { wrecksOf } from './wreck.js';
+import { gateDay } from './gatebeast.js';
 import { the, The } from './words.js';
 
 export const SPILL = {rank: 'E', from: 30,      // from rank E and this many days into the realm
@@ -50,6 +51,7 @@ export function monHour(g, hr){
     if (t < S.at) return;
     if (R.plan || R.live || t < (R.protectUntil || 0)){ if (t > S.at + SPILL.wait*DAY){ M.stir = null; M.next = t + SPILL.gap*DAY; feed(g, `${The(s.name)} has gone quiet again: what was gathering there went back down into the dark.`, {site: s.id}); } return; }
     monMarch(g, s); return; }
+  if (hr % 24 === 9 && !R.plan && !R.live && t >= (R.protectUntil || 0) && gateDay(g)) return;      // a great beast turning on the hall (sim/gatebeast.js)
   if (hr % 24 !== 7 || t < M.next || rankIndex(g.realm.rank || 'F') < rankIndex(SPILL.rank) || dayNo(g) < SPILL.from || R.plan || R.live || spare(g) < SPILL.least) return;
   const r = rng(hashSeed('spill', dayNo(g), g.realm.seed)); if (r() >= SPILL.p) return;
   const C = mayStir(g); if (!C.length) return; const s = r.pick(C);

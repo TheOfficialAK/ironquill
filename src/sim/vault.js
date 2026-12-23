@@ -30,6 +30,7 @@ import { sellPrice, makeItem, starterKit } from './items.js';
 import { resolveRaid } from './run.js';
 import { bestiaryBonus } from './monsters.js';
 import { monHour, monInputs, monPrep, settleMon } from './monraid.js';      // monsters at the hall (24 Dec)
+import { gateInputs, settleGate } from './gatebeast.js';
 import { northWait } from './northrivals.js';
 import { avgLv, rivalChat, touchRival } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
@@ -392,11 +393,11 @@ function startRaid(g, hr, away){
 /* the horde at the gate (sim/monraid.js): the same defence as any raid's, no rival, nothing of the vault or the trophy hall
    in it; its result is worked out while it plays (monPrep) */
 function startMon(g, hr, away){
-  const R = g.realm.raids, P = R.plan, seed = hashSeed('monraid', P.site, g.clock | 0); R.plan = null;
+  const R = g.realm.raids, P = R.plan, seed = hashSeed('monraid', P.beast || P.site, g.clock | 0); R.plan = null;
   const inputs = {seed, level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away).concat(guestDefenders(g)), wardens: [], raiders: [],
-    rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(monInputs(P, seed))};
+    rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
   inputs.wardens = wardensAt(g, hr % 24, !inputs.defenders.length); if (emJoins(g, 'raid')) inputs.defenders.push(emParty(g));
-  R.live = {mon: true, pend: true, site: P.site, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: 'mon', name: P.name, cols: P.cols, read: P.read || null, seen: P.seen, bells: null, allies: null, joint: null, leadN: null, last: false};
+  R.live = {mon: true, pend: true, site: P.site, beast: P.beast || null, kind: P.kind || null, horde: P.horde, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: 'mon', name: P.name, cols: P.cols, read: P.read || null, seen: P.seen, bells: null, allies: null, joint: null, leadN: null, last: false};
   feed(g, `${P.name} is at the gate!`, {bad: true, col: P.cols[0], replay: g.clock, site: P.site});
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, runs for the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} and bars the door until it is over.`); }
 }
@@ -443,7 +444,7 @@ export function settleRaid(g){
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
     if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][roomT(g, 'infirmary')] * (1 - touchK(g, 'raidMend'))); }      // (the infirmary's surgeon's cabinet)      // within a day (the user's rule, 28 Oct)
   const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + (res.sealed || []).length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
-  if (L.mon) settleMon(g, L, out);
+  if (L.mon) (L.beast ? settleGate : settleMon)(g, L, out);
   else if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
     // what the beaten raiders left behind

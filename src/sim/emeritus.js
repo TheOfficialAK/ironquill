@@ -52,6 +52,7 @@ export const EM_SAY = {
   raid: who => `${FAMILY.alastair.full} takes up ${SWORD.name} and his place in the great hall: he will hold it with the guild against ${who}.`,
   monster: who => `${FAMILY.alastair.full} takes up ${SWORD.name}. When ${who} comes he will stand before the household's shelter until the last of them is in, and then go hunting.`,
   beast: who => `${FAMILY.alastair.full} rides out with the Company: he will stand with them against ${who}.`,
+  gate: who => `${FAMILY.alastair.full} takes up ${SWORD.name}. He means to meet ${who} at the gate with the front line.`,
   giant: who => `${FAMILY.alastair.full} goes with the Company into the dark: he will stand with them against ${who}.`,
   graid: who => `${FAMILY.alastair.full} rides with the Company to ${who}: he will fight beside them in the deep.`,
   coalition: who => `${FAMILY.alastair.full} rides with the coalition on ${who}.`,

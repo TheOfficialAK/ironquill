@@ -132,7 +132,7 @@ function useMove(run, f, m, H, tgt, A){
       A.ev({type: 'ltsig', key: m, fx: [M.fx], id: f.id, x: f.x, y: f.y, el: 'fire'}); });
     A.log(fill(M.say, f), 'warn'); return true; }
   if (M.call){ if (f.called >= 2 || (M.once && f.tm['_' + m])) { f.tm[m] = 99; return false; } f.called++; f.tm[m] = M.cd; if (M.once) f.tm['_' + m] = 1;
-    A.cast(f, mvName(f, m), 1.2, false, () => { const S = run.d.spots, edge = S.cover || [S.end]; for (let i = 0; i < M.call; i++){ const p = edge[(i + f.called*3) % Math.max(1, edge.length)] || S.end; A.spawn(M.foe || PACK_FOE, p[0], p[1]); } A.ev({type: 'ltsig', key: 'call', fx: ['sylvan_call'], id: f.id, x: f.x, y: f.y}); });
+    A.cast(f, mvName(f, m), 1.2, false, () => { const S = run.d.spots || {end: run.d.raid.entry}, edge = S.cover || [S.end]; for (let i = 0; i < M.call; i++){ const p = edge[(i + f.called*3) % Math.max(1, edge.length)] || S.end; A.spawn(M.foe || PACK_FOE, p[0], p[1]); } A.ev({type: 'ltsig', key: 'call', fx: ['sylvan_call'], id: f.id, x: f.x, y: f.y}); });
     A.log(fill(M.say, f), 'warn'); return true; }
   if (M.cast){ if (f.hp > f.maxHp*M.below) return false; f.tm[m] = M.cd;
     A.cast(f, mvName(f, m), M.cast, true, () => { const n = Math.round(f.maxHp*M.heal); f.hp = Math.min(f.maxHp, f.hp + n); A.ev({type: 'ltsig', key: 'mend', fx: ['sylvan_mend'], id: f.id, x: f.x, y: f.y, n}); A.log(`${f.name} mends its wounds.`, 'bad'); });
@@ -161,6 +161,7 @@ export function beastTick(run, H, A){
   if (run.zones.length) A.zoneStep();
   if (B.start == null) B.start = A.t();
   if (f){ B.hpF = Math.max(0, f.hp/f.maxHp); if (!f.alive) B.hpF = 0; }
+  if (!S) return;      /* (at the hall's gate, sim/run.js MONRAID: nobody falls back from their own hall, and the raid sees to the pack) */
   // its master down: the pack breaks and runs
   if (f && !f.alive) for (const q of run.foes) if (q.alive && q.packOf === f.id && !q.fleeing){ q.fleeing = true; q.exit = A.exit(q); }
   // the fall back: the party gives way while it still can carry its fallen

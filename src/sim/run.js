@@ -4418,7 +4418,7 @@ function turnOut(run){
    raid's own machinery, with three differences: they come in waves with their master last (o.mon), they want nothing in the
    vault and tear up the guild's rooms instead, and the defence goes out to hunt them rather than hold a way to the vault.
    Everyone fights with their own skills by the rules of any fight; the monsters by their roles and family as in a dungeon */
-export const MONRAID = {wave: 14, gap: 22, thin: .4,      // how many come at once; the next wave this long after the last (s), or once this share of the last is all that stands
+export const MONRAID = {bored: 5, wave: 14, gap: 22, thin: .4,      // how many come at once; the next wave this long after the last (s), or once this share of the last is all that stands
   reach: 6.5, room: [90, 30], master: 4,                  // how near a defender turns a monster from its wrecking; the work a room takes (s for one monster, and more a tier); the master's worth of it
   lt: 1.9, boss: 6, bossDmg: 1.35,                        // a lieutenant's and the master's health over an elite's of their kind, the master's blows
   safe: 15, em: [.34, .62], leash: 5,                     // how long Alastair keeps before the people running for shelter; when he falls back to a healer and when he comes on again; how far he goes from the others
@@ -4426,13 +4426,15 @@ export const MONRAID = {wave: 14, gap: 22, thin: .4,      // how many come at on
 /* the rooms they tear up: those the guild misses for some days (sim/monraid.js WRECK), never the shelter, the beds or the vault */
 export const WRECKABLE = ['forge', 'armoury', 'infirmary', 'yard', 'tavern', 'archive', 'trophy'];
 function monSetup(run, o, L){
-  const R = run.raid, M = o.mon, d = run.d; R.mon = {master: M.master.name, name: M.name}; run.grade = M.grade; run.useSkills = true; run.pk = 1; run.foeK = 1;
+  const R = run.raid, M = o.mon, d = run.d; R.mon = {master: M.master.name, name: M.name}; R.monBeast = M.beast || null; run.grade = M.grade; run.useSkills = true; run.pk = 1; run.foeK = 1;
   run.mr = rng(hashSeed(run.seed, 'mon')); run.famB = o.bestiary || {}; run.roster = {list: M.list, champ: null}; run.mon = {seen: new Set(), slain: [], champion: null};
   run.monMaster = M.master; R.mk = levelFactor(M.lv, run.level)*(M.k || 1); R.hitK = M.hit || 1; R.waves = [];
   const n = M.heads, one = i => ({slot: i % 5 === 4 ? 'elite' : i % 3 === 2 ? 'ranged' : 'front'}), all = Array.from({length: n}, (_, i) => one(i));
+  if (M.beast) R.waves.push([]);      /* (a great beast at the gate, sim/gatebeast.js: one wave, its retinue and itself) */
   while (all.length) R.waves.push(all.splice(0, all.length < MONRAID.wave*1.5 ? all.length : MONRAID.wave));
   for (let i = 0; i < (M.lts || 0); i++) R.waves[Math.min(R.waves.length - 1, 1 + i)].push({slot: 'elite', lt: true});
-  R.waves[R.waves.length - 1].push({slot: 'elite', master: true}); R.total = R.waves.reduce((a, w) => a + w.length, 0); R.waveAt = 0;
+  for (const q of M.pack || []) for (let i = 0; i < q.n; i++) R.waves[0].push({beast: q.kind, k: q.k, name: q.name, lt: q.lt});
+  R.waves[R.waves.length - 1].push(M.beast ? {beast: 'wb_' + M.beast.kind, k: 1, name: null, master: true} : {slot: 'elite', master: true}); R.total = R.waves.reduce((a, w) => a + w.length, 0); R.waveAt = 0;
   R.wreck = {}; for (const id of WRECKABLE){ const q = L.rooms[id]; if (!q || !(q.tier > 0) || q.state !== 'built') continue; let at = null;      // where they stand to it: the open cell nearest its middle
     for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++){ const i = y*d.W + x; if (d.tiles[i] !== T.FLOOR || d.block[i]) continue; const e = Math.hypot(x + .5 - q.x - q.w/2, y + .5 - q.y - q.h/2); if (!at || e < at[2]) at = [x + .5, y + .5, e]; }
     if (at) R.wreck[id] = {name: q.name, x: at[0], y: at[1], r: Math.min(q.w, q.h)/2 + 1, work: 0, need: MONRAID.room[0] + MONRAID.room[1]*q.tier, done: false}; } }
@@ -4450,17 +4452,27 @@ const WAY_REACH = {dead: .55, nest: .8, brute: .7};      // how far off a defend
 function monWave(run){
   const R = run.raid, d = run.d, P = d.raid, M = R.mon, W = R.waves.shift(), [ex, ey] = P.entry, GW = P.gate ? P.gate.w + 4 : 2, GX = P.gate ? P.gate.x - 2 : ex; R.waveAt = run.t; R.waveN = W.length; R.waveNo = (R.waveNo || 0) + 1;
   W.forEach((q, i) => { let x = GX + .5 + (i % GW), y = ey + .5 - Math.floor(i/GW)*.9; { const c = Math.floor(x), rr = Math.floor(y); if (rr < 0 || rr >= d.H || c < 0 || c >= d.W || d.tiles[rr*d.W + c] !== T.FLOOR || d.block[rr*d.W + c]){ x = ex + .5 + (i % 2); y = ey + .5 - Math.floor(i/2)*.9; } }
-    const f = spawnMonster(run, q.slot, x, y, -1, R.mk); f.aware = true; f.dormant = false; f.phase = 'in'; f.no = R.waveNo; f.tm = {}; f.cast = null; f.ghost = 0; f.scale *= R.hitK;
+    const f = q.beast ? gateFoe(run, q, x, y) : spawnMonster(run, q.slot, x, y, -1, R.mk); f.aware = true; f.dormant = false; f.phase = 'in'; f.no = R.waveNo; f.tm = {}; f.cast = null; f.ghost = 0; f.scale *= R.hitK;
+    if (q.beast) return;
     if (q.lt || q.master){ f.lt = true; f.hp = f.maxHp = Math.round(f.maxHp*(q.master ? MONRAID.boss : MONRAID.lt)); f.affixes = q.master ? [] : f.affixes; if (q.master) f.shield = f.shieldMax = 0; }
     if (q.master){ const sp = run.monMaster; f.master = true; f.scale *= MONRAID.bossDmg; f.name = sp.name; R.masterId = f.id;
       if (sp.layers){ f.bspec = sp; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam; if (sp.body) f.bodySize = sp.body; bigBody(run, f); if (sp.move && LT_MOVES[sp.move.key] && sp.move.key !== 'call') f.ltMove = sp.move; } } });
+  if (run.bt) logLine(run, `${M.master.replace(/^./, c => c.toUpperCase())} comes through the gate.`, 'warn');
   if (R.waveNo > 1) logLine(run, R.waves.length ? 'More of them come up the road.' : `${M.master} comes through the gate behind the last of them.`, 'warn');
-  if (!R.waves.length) monSay(run, 'master'); else if (R.waveNo > 1) monSay(run, 'more'); }
+  if (!R.waves.length) monSay(run, run.bt ? 'beast' : 'master'); else if (R.waveNo > 1) monSay(run, 'more'); }
+/* a great beast at the gate and what follows it: built as its hunt builds them (newScene), and grown with everyone who
+   stands against it by the hunt's own rule (sim/beastfight.js beastDress) */
+function gateFoe(run, q, x, y){ const R = run.raid, F = SCENE_FOE[q.beast], m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')), rk = R.mk*(q.k || 1);
+  k.hp = Math.round(k.hp*F.hp*rk); k.dmg = [k.dmg[0]*F.dmg*rk*R.hitK, k.dmg[1]*F.dmg*rk*R.hitK]; k.name = q.name || F.name;
+  const f = spawnFoe(run, 'mon', x, y, 0, {k, scale: 1}), B = R.monBeast; f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || (F.mon.look === 'bear' ? ['mq_beast_bear'] : layersFor(m)); f.role = m.role; f.name = k.name; f.sceneKind = q.beast; if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint;
+  if (q.master){ beastDress(run, f, B.kind, {learned: B.learned, answer: B.answer, remember: B.remember, ret: B.ret, em: B.em, parties: Math.max(1, Math.round(run.heroes.length/4))}); f.master = true; R.masterId = f.id; }
+  else if (q.lt) f.lt = true;
+  return f; }
 function monSay(run, k, who){ if (run.noTalk || !run.br || !MON_SAY[k]) return; const h = who || run.br.pick(standing(run).filter(q => !run.bubbles.some(b => b.id === q.id))); if (h) bubble(run, h, run.br.pick(MON_SAY[k]), 2.3); }
 function monTick(run){
   const R = run.raid, up = run.foes.filter(f => f.alive).length;
   if (R.waves.length && (!R.waveNo || run.t - R.waveAt > MONRAID.gap || up <= R.waveN*MONRAID.thin)) monWave(run);
-  if (!R.masterDown && R.masterId && !run.foes.some(f => f.id === R.masterId && f.alive)){ R.masterDown = true; monSay(run, 'win'); const left = run.foes.filter(f => f.alive); if (left.length) logLine(run, `With ${R.mon.master} down, the rest break and run.`, 'gold'); for (const f of left) f.phase = 'out'; }
+  if (!R.masterDown && R.masterId && run.foes.some(f => f.id === R.masterId && !f.alive)){ R.masterDown = true; monSay(run, 'win'); const left = run.foes.filter(f => f.alive); if (left.length) logLine(run, `With ${R.mon.master} down, the rest break and run.`, 'gold'); for (const f of left){ if (f.kind === 'cage') f.alive = false; f.phase = 'out'; } }
   if (!R.wiped && !standing(run).length && !run.heroes.some(h => h.safe && h.alive)){ R.wiped = true; R.wipeT = run.t; logLine(run, 'Everyone is down. The hall is theirs.', 'bad'); }
   if (!R.goneT && (R.wiped && run.t - R.wipeT > MONRAID.stay || run.t > MONRAID.cap)){ R.goneT = run.t; R.waves = []; for (const f of run.foes) f.phase = 'out'; }
   if (run.br && !run.noTalk && run.t > (R.sayT || 6)){ R.sayT = run.t + 9 + run.br()*8; monSay(run, 'fight'); } }
@@ -4473,10 +4485,10 @@ function monStands(run){
       if (y < G.y && y >= 0 && x >= 0 && x < d.W && d.tiles[i] === T.FLOOR && !d.block[i] && !taken.has(i)){ taken.add(i); return [x + .5, y + .5]; } } return null; };
   const row = {front: 0, mid: 0, back: 0}, W = Math.max(4, G.w + 4);
   for (const h of run.heroes){ if (h.tguard) continue;
-    const line = h.emeritus || isHealer(h) && !isFront(h) ? 'back' : isTank(h) || h.warden ? 'front' : isRanged(h) && !isFront(h) ? 'back' : 'mid', k = row[line]++, deep = {front: 1, mid: 4, back: 8}[line];
+    const line = h.emeritus && R.monBeast ? 'mid' : h.emeritus || isHealer(h) && !isFront(h) ? 'back' : isTank(h) || h.warden ? 'front' : isRanged(h) && !isFront(h) ? 'back' : 'mid', k = row[line]++, deep = {front: 1, mid: 4, back: 8}[line];
     const at = cell(mid + (h.emeritus ? 0 : (k % W) - (W - 1)/2), G.y - deep - Math.floor(k/W)); if (!at) continue;
     h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = line === 'front' ? 'gate' : 'stand'; h.stand = 'gate'; h.turn = true; h.facing = 1; h.resp = 0; h.ambush = true; }
-  R.alarm = 0; R.scouted = true; logLine(run, `${R.mon.name} on the road. The guild turns out to meet them, and the household runs for the shelter.`, 'warn'); monSay(run, 'turnout', run.heroes.find(h => h.turn && !h.warden)); }
+  R.alarm = 0; R.scouted = true; logLine(run, `${R.mon.name} on the road. The guild turns out to meet them, and the household runs for the shelter.`, 'warn'); monSay(run, R.monBeast ? 'beastout' : 'turnout', run.heroes.find(h => h.turn && !h.warden)); }
 /* they are through the gate: the line opens and everyone hunts what is nearest */
 function monPushed(run, heroes){ for (const h of heroes) if (h.turn){ h.turn = false; h.home = [h.x, h.y]; if (h.post !== 'gate' || !h.warden) h.post = 'home'; } monSay(run, 'hunt'); }
 /* Alastair against monsters: he keeps between them and the people running for shelter until they are in, then goes hunting
@@ -4485,7 +4497,7 @@ function emMonster(run, h, heroes, raiders){
   const R = run.raid, sp = CLASSES[h.cls].speed, mates = heroes.filter(q => q !== h && !q.warden && (isTank(q) || isHealer(q))), pool = mates.length ? mates : heroes.filter(q => q !== h), near1 = L => L.slice().sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
   if (h.emBack ? h.hp > h.maxHp*MONRAID.em[1] : h.hp > h.maxHp*MONRAID.em[0]) h.emBack = false; else if (pool.length){ h.emBack = true; const to = near1(heroes.filter(q => q !== h && isHealer(q))) || near1(pool);
     if (dist(to, h) > 1.8){ run.inFight = true; travel(run, h, to.x, to.y, sp*1.1, {near: 1.4}); return true; } }      // (beside the healer he fights on)
-  if (run.t < MONRAID.safe) return false;      // holding his place (holdSees): the household is still running
+  if (run.t < MONRAID.safe && !R.monBeast) return false;      // holding his place (holdSees): the household is still running
   if (!R.emGo){ R.emGo = true; emSay(run, h, null, 'hunt'); }
   h.turn = false; const sees = raiders.filter(f => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(run.d, h.x, h.y, f.x, f.y))), boss = sees.find(f => f.master);
   if (sees.length){ run.inFight = true; if (heroAct(run, h, boss ? [boss].concat(sees.filter(f => f !== boss && dist(f, h) < 2)) : sees)) return true; }
@@ -4502,15 +4514,19 @@ function monRaider(run, f){
   f.cd -= DT/bR; f.cd2 -= DT/bR; f.taunt -= DT; if (f.tm) for (const q in f.tm) f.tm[q] -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   if (f.dormant) f.dormant = false;
-  if (f.cast){ f.cast.t -= DT; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return; }
+  if (f.cast && !f.great){ f.cast.t -= DT; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return; }
   const H = standing(run), see = (a, b) => los(run.d, a.x, a.y, b.x, b.y);
+  if (f.great && f.phase !== 'out' && (f.cast || f.dash || f.pyre) && beastAct(run, f, H, f.target, beApi(run))) return;      /* (a great beast's own move once begun, whoever is near) */
   if (f.phase === 'out'){ const [ex, ey] = run.d.raid.entry, by = H.filter(h => dist(h, f) < 1.4)[0]; if (by && f.cd <= 0 && !k.proj && (f.blockT = (f.blockT || 0) + 1) < 4){ raiderFight(run, f, by, k); return; }
     if (Math.hypot(ex + .5 - f.x, ey + .5 - f.y) < 1.3){ R.escaped.push(f); run.foes = run.foes.filter(q => q !== f); return; } travel(run, f, ex + .5, ey + .5, sp*1.15, {near: .9}); return; }
   const way = f.master ? 'brute' : MON_WAY[f.fam || (f.m && f.m.fam)] || 'cunning', near = H.filter(h => dist(h, f) < MONRAID.reach*(f.master ? 1.4 : WAY_REACH[way] || 1) && see(f, h)), T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && dist(f.target, f) < 9 && see(f, f.target) ? f.target : null;
   const tgt = f.taunt > 0 && T0 || (near.length ? foeTarget(run, f, near, {los: see}) || near.slice().sort((a, b) => dist(a, f) - dist(b, f))[0] : T0);
-  if (tgt){ run.inFight = true; f.anim.work = 0; f.target = tgt; const HN = near.length ? near : [tgt];
+  /* a great beast that nobody will stand up to stops chasing and tears into the hall, till someone comes within its reach */
+  if (f.great){ f.loneT = near.some(h => dist(h, f) < 3) ? 0 : (f.loneT || 0) + DT; if (f.loneT > MONRAID.bored) f.roomT = run.t + 20; if (!f.loneT) f.roomT = 0; }
+  if (tgt && !(f.roomT > run.t)){ run.inFight = true; f.anim.work = 0; f.target = tgt; const HN = near.length ? near : [tgt];
+    if (f.great && beastAct(run, f, HN, tgt, beApi(run))) return;
     if (f.ltMove && ltSigStep(run, f, HN, tgt, 1)) return;
-    if (f.m && monsterAct(run, f, k, HN, tgt)) return;
+    if (!f.great && f.m && monsterAct(run, f, k, HN, tgt)) return;
     raiderFight(run, f, tgt, k); return; }
   // a pack hunts: whoever stands farthest from their friends, before any room
   if (way === 'pack' && H.length){ if (!f.preyT || run.t > f.preyT || !f.prey || f.prey.downed || !f.prey.alive){ f.preyT = run.t + 3; const lone = h => H.filter(o => o !== h && dist(o, h) < 4).length; f.prey = H.slice().sort((a, b) => dist(a, f) + lone(a)*5 - dist(b, f) - lone(b)*5 || a.id - b.id)[0]; }
@@ -4522,7 +4538,7 @@ function monRaider(run, f){
   if (!f.at){ const h = H.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0]; if (h) travel(run, f, h.x, h.y, sp, {near: 1}); else f.phase = 'out'; return; }
   const w = R.wreck[f.at]; if (Math.hypot(w.x - f.x, w.y - f.y) > w.r){ travel(run, f, w.x, w.y, sp, {near: 1}); return; }
   if (f.cd <= 0){ f.cd = k.rate || 1.4; f.anim.atk = .3; f.facing = (f.id + run.tick) % 2 ? 1 : -1; run.events.push({type: 'swing', id: f.id}); run.events.push({type: 'wreckhit', room: f.at, x: f.x + f.facing*.6, y: f.y}); }
-  if (!w.said){ w.said = true; logLine(run, `They are tearing up the ${w.name}!`, 'warn'); monSay(run, 'wreck'); }
+  if (!w.said){ w.said = true; logLine(run, `${f.great ? 'It is' : 'They are'} tearing up the ${w.name}!`, 'warn'); monSay(run, 'wreck'); }
   w.work += DT*(f.master ? MONRAID.master : way === 'brute' ? 2 : 1); f.still = 'tearing up a room'; f.stillT = run.t;
   if (w.work >= w.need){ w.done = true; run.events.push({type: 'wrecked', room: f.at, x: w.x, y: w.y}); logLine(run, `The ${w.name} is wrecked.`, 'bad'); } }
 /* another guild's house kit (iq-m5-276, sim/rivalhall.js): the cut of its armour and helms and its cloak, on everyone of
@@ -4762,6 +4778,7 @@ function raiderFight(run, f, tgt, k, close){
 }
 export function raidStep(run){ mendMark(run); raidCore(run); mendCut(run); }
 function raidCore(run){
+  if (run.bt) beastHeals(run);
   talHeals(run); run.tick++; run.t += DT; run.events.length = 0; if (run.emOn) emTick(run); if (run.mq && run.mq.length) mechQueue(run);      /* (a friend's answer to Alastair, iq-m5-418) */
   for (const e of [...run.heroes, ...run.foes]){ e.px = e.x; e.py = e.y; for (const a in e.anim) if (a !== 'walk' && a !== 'work') e.anim[a] = Math.max(0, e.anim[a] - DT); e.pathT -= DT; }
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
@@ -4825,7 +4842,7 @@ function raidCore(run){
   if (!R.mon && !R.retreat && (down*2 >= R.total || run.t > 300*(R.away ? BLOW.awayClock : 1))){ R.retreat = true; if (R.ours){ const f0 = run.foes.find(f => f.alive); if (f0) warSay(run, f0, 'out'); } for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
   if (R.hh){ const hr = raiders.filter(f => f.hh); if (hr.length) onSide(run, () => tacStep(run, hr, heroes.filter(h => hr.some(f => dist(f, h) < 9 && los(d, f.x, f.y, h.x, h.y))))); }      /* (their own kill order, job 2) */
   for (const f of run.foes) if (f.alive) (R.mon ? monRaider : raiderAct)(run, f);
-  if (R.mon){ zoneStep(run); skillFx(run); }
+  if (R.mon){ if (run.bt) beastTick(run, heroes, beApi(run)); else zoneStep(run); skillFx(run); }
   // traps in the approach: a raider who steps on one makes a saving throw or takes a fifth of their health
   for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; if (tr.sprung > 0) continue; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && Math.abs(tr.x - f.x) < .55 && Math.abs(tr.y - f.y) < .55 && !tr.got[f.id] && Math.hypot(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;
     const ok = 1 + Math.floor(run.r()*20) + 2 >= 13; hurt(run, null, f, f.maxHp*(ok ? .1 : .2), 'mech'); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, ok ? 'A raider half-dodges the spikes.' : 'A raider runs onto the spikes!', 'gold'); } }
@@ -4850,14 +4867,14 @@ function finishRaid(run){
   const carried = R.escaped.filter(f => f.carry).length, raiders = R.total;
   const fell = run.foes.filter(f => !f.alive && !R.escaped.includes(f));
   const relic = R.relicMode ? R.taken.relic || ((R.escaped.find(f => f.prize && f.prize.kind === 'relic') || {}).prize || {}).id || null : null, head = R.relicMode ? !!(R.taken.head || R.escaped.some(f => f.prize && f.prize.kind === 'head')) : false;
-  const won = R.mon ? R.masterDown && !R.wiped : carried === 0 && !relic && !head;      /* (a relic or a head carried out through the gate is a raid lost, iq-m5-403) */
-  if (R.mon) logLine(run, won ? `${R.mon.master} is dead and the rest are gone. The hall stands.` : R.wiped ? 'Nobody is left standing. The monsters have had their fill of the place and go.' : 'The monsters drift back the way they came, and leave a ruin behind them.', won ? 'gold' : 'bad'); else
+  const won = R.mon ? fell.some(f => f.id === R.masterId) && !R.wiped : carried === 0 && !relic && !head;      /* (a relic or a head carried out through the gate is a raid lost, iq-m5-403) */
+  if (R.mon) logLine(run, R.monBeast ? (won ? `${R.mon.master.replace(/^./, c => c.toUpperCase())} is dead before the gate. The hall stands.` : R.wiped ? 'Nobody is left standing. It has its fill of the place, and goes home.' : 'It has had enough, and goes home the way it came.') : won ? `${R.mon.master} is dead and the rest are gone. The hall stands.` : R.wiped ? 'Nobody is left standing. The monsters have had their fill of the place and go.' : 'The monsters drift back the way they came, and leave a ruin behind them.', won ? 'gold' : 'bad'); else
   if (!won && !carried) logLine(run, R.ours ? `The warband gets away with ${relic ? 'the relic' : 'a trophy'} and nothing more.` : `The raiders get away with ${relic ? 'a relic' : 'a trophy'} from the hall.`, R.ours ? 'gold' : 'bad'); else
   logLine(run, R.ours ? (won ? 'The warband is beaten off.' : `The warband gets away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of their things.`) : won ? 'The raid is beaten off.' : `The raiders get away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of the guild's things.`, (won !== !!R.ours) ? 'gold' : 'bad');
   run.result = {meter: meterOut(run), won, raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
     downed: run.heroes.filter(h => h.downed).map(h => h.name), alarm: R.alarm, door: R.door ? R.door.hp <= 0 : null,
     grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])),
-    ...(R.mon ? {wrecked: Object.keys(R.wreck).filter(id => R.wreck[id].done), wiped: !!R.wiped, slain: run.mon.slain.slice()} : {}),
+    ...(R.mon ? {wrecked: Object.keys(R.wreck).filter(id => R.wreck[id].done), wiped: !!R.wiped, slain: run.mon.slain.slice(), ...(run.bt ? {bt: beastOut(run)} : {})} : {}),
     ...(R.relicMode ? {relic, head, hallDoor: R.tdoor ? R.tdoor.hp <= 0 : null, tin: !!R.tin} : {})};      /* (the trophy hall: what was carried out of it, and whether its door was hacked in, iq-m5-403) */
   run.events.push({type: 'end', result: run.result});
 }
@@ -5469,10 +5486,10 @@ function afterStep(run){ const S = run.scene, A = S.after; A.t += DT; nudgeStep(
 function beApi(run){ return run.beA || (run.beA = {fury: () => huntFury(run), zone: z => addZone(run, z), cast: (f, name, dur, inter, done) => startCast(run, f, name, dur, inter, done), log: (t, k) => logLine(run, t, k),
   spawn: (kind, x, y) => sceneSpawn(run, kind, x, y), move: (e, x, y, spd) => moveToward(run, e, x, y, spd, {near: .2}), dist, r: () => run.r(), t: () => run.t, ev: e => run.events.push(e), exit: f => exitFor(run, f), zoneStep: () => zoneStep(run)}); }
 /* one of a scene's beasts brought in while it plays (a great beast's pack, iq-m5-277): as newScene makes them */
-function sceneSpawn(run, kind, x, y){ const F = SCENE_FOE[kind]; if (!F || !F.mon) return null; const d = run.d, ok = (a, b) => passable(d, Math.floor(a), Math.floor(b)); if (!ok(x, y)){ x = d.spots.end[0]; y = d.spots.end[1]; }
+function sceneSpawn(run, kind, x, y){ const F = SCENE_FOE[kind]; if (!F || !F.mon) return null; const d = run.d, ok = (a, b) => passable(d, Math.floor(a), Math.floor(b)), E = d.spots ? d.spots.end : d.raid.entry; if (!ok(x, y)){ x = E[0]; y = E[1]; }
   const m = Object.assign({}, F.mon), k = Object.assign({}, statsFor(m, 'front')); k.hp = Math.round(k.hp*F.hp); k.dmg = [k.dmg[0]*F.dmg, k.dmg[1]*F.dmg]; k.name = F.name;
   const f = spawnFoe(run, 'mon', x, y, 0, {k, scale: 1}); f.m = m; f.rank = 'normal'; f.affixes = []; f.layers = F.layers || layersFor(m); f.role = m.role; f.name = F.name; if (F.big) f.big = F.big; if (F.tint) f.tint = F.tint;
-  f.sceneKind = kind; f.aware = true; f.facing = -1; f.packOf = run.bt ? run.bt.id : null; run.events.push({type: 'spawn', id: f.id, x, y}); return f; }
+  f.sceneKind = kind; f.aware = true; f.facing = -1; f.packOf = run.bt ? run.bt.id : null; if (run.raid){ f.phase = 'in'; f.tm = {}; f.ghost = 0; } run.events.push({type: 'spawn', id: f.id, x, y}); return f; }
 /* who healed most in a great beast's fight: every heal a hero gave another (or themselves) in the tick just played, read only */
 function beastHeals(run){ const B = run.bt; if (!run.events.length) return; const ids = new Set(run.heroes.map(h => h.id));
   for (const e of run.events) if (e.type === 'heal' && e.src != null && e.n > 0 && ids.has(e.src) && ids.has(e.id)){ const H = B.healed || (B.healed = {}); H[e.src] = (H[e.src] || 0) + e.n; } }
