@@ -24,6 +24,8 @@ export function mootTents(g){ const R = g && g.realm; if (!R || !R.rivals) retur
   const come = R.rivals.list.filter(q => q.alive && !q.cult).sort((a, b) => (pacts.has(b.id) - pacts.has(a.id)) || hashSeed('moot', R.seed, a.id) - hashSeed('moot', R.seed, b.id)).slice(0, MOOT.tents);
   return come.sort((a, b) => rank(a) - rank(b)).map(q => ({id: q.id, name: q.name, cols: (q.banner || {}).cols || ['#8a8a96', '#c8c0b0'], q,
     look: war.has(q.id) ? 2 : q.trip && q.trip.end > t ? 1 : 0, stand: pacts.has(q.id) ? 'ally' : q.stand < -60 ? 'nemesis' : q.stand < -20 ? 'cool' : q.stand >= 20 ? 'friend' : 'plain'})); }
+/* the pitches in their order from ours to the far edge: the guilds from the near end, a Nemesis from the far one */
+export function mootPitches(g){ const A = mootTents(g), out = Array(MOOT.tents).fill(null); let a = 0, b = MOOT.tents - 1; for (const T of A) if (T.stand === 'nemesis') out[b--] = T; else out[a++] = T; return out; }
 /* who will step into the ring with ours: anyone whose tent stands, but never a Nemesis */
 export const sparTents = g => mootTents(g).filter(T => T.look < 2 && T.stand !== 'nemesis');
 export const hourKey = g => Math.floor(((g && g.clock) || 0)/HOUR);
