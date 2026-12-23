@@ -26,13 +26,22 @@
      Merchants' Rise, the rich men's villas (view/citymap.js villaRow):
        the feast watch (the long gallery, of an evening)   a hero stands guard over a feast laid out of doors
        sat for a portrait (the long gallery, by day)       a hero is painted: PU.portraits names who hangs in the gallery
+     Orrinsrest, the cloister of small holy things (view/citymap.js cloister; never a relic of the guild's, sim/relics.js):
+       the airing (the hall of small things, by day)       a hero carries one of them once round the cloister with a keeper
+       the vigil (the hall of small things, by night)      a hero sits up with them by lamplight, 21:00 to 03:00
+     The Guildmoot, the field where every guild may camp and none may draw (view/citymap.js mootField; sim/moot.js):
+       the ring (the marshal's lodge, by day)      a hero spars a hand of a guild camped there: gear, level and skills say
+                                 who has the better of it (no die), bruises only, a session of drill (sim/people.js DRILL)
+       the moot fire (the marshal's lodge, by night)       a hero sits at the one fire with the other guilds' watch
    Every reward is small and capped: no gold, never renown, a breath of experience at most, a wound of an hour. Draws only
    from the stream the life engine passes in, or seeded hashes, so a stay replays exactly. State: g.realm.pu and the
    stay's own record (L.puW), made as they are needed (old saves load as they were). */
 import { hashSeed } from './rng.js';
 import { NORTH_SIGS } from './northplaces.js';
+import { the, The } from './words.js';
+import { sparTents, mootTents, mootLines } from './moot.js';
 
-export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, span: {days: 6}, breach: {full: 24, stages: 8, knock: .08}, dig: {full: 18, stages: 6, slip: .08}, herd: {days: 6}, prize: 13};
+export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, span: {days: 6}, breach: {full: 24, stages: 8, knock: .08}, dig: {full: 18, stages: 6, slip: .08}, herd: {days: 6}, prize: 13, spar: {edge: 1.12, clear: 1.6}};
 const dayOf = g => Math.floor(((g && g.clock) || 0)/1800) + 1;
 const has = (h, t) => !!h && (h.traits || []).includes(t);
 const pick = (r, a) => a[Math.floor(r()*a.length) % a.length];
@@ -69,6 +78,22 @@ const GALLERY = {place: 'merchantsrise', bld: 'longgallery', bname: 'the long ga
   bwhat: 'A long pale house of tall windows, every wall of it hung with portraits, its floor waxed so well that visitors are asked to mind the corner.',
   bfor: 'The merchants give their feasts from here of an evening and want somebody steady to watch over them; by day the painter who keeps it looks for faces worth the paint.',
   size: [10, 6], vsize: [9, 6], use: {st: [2, 2], tall: 1.1, wide: 1, chim: 2, sign: 'crown', roofMat: 'slate', quoins: 1}, hours: [7, 26], role: ['steward', 'painter'], group: 'trade', kit: 'hall'};
+
+const SMALLS = {place: 'orrinsrest', bld: 'smallhall', bname: 'the hall of small things',
+  bwhat: 'A plain stone hall with one long window and a floor that people take their boots off for, unasked. Everything in it stands on its own stand, under its own lamp, and none of it is worth a penny.',
+  bfor: 'By day the keepers take the small things out for their airing, one at a time, once round the cloister; by night somebody sits up with them, so that nothing that was loved is left alone in the dark.',
+  size: [9, 7], vsize: [8, 6], use: {st: [1, 1], tall: 1.25, chim: 0, sign: 'lamp', roofMat: 'slate', quoins: 1, arched: 1}, hours: null, role: ['relic-keeper', 'pilgrim'], group: 'watch', kit: 'hall'};
+const MARSHAL = {place: 'guildmoot', bld: 'marshalhall', bname: 'the marshal\'s lodge',
+  bwhat: 'A stout timber lodge at the edge of the field with every guild\'s mark burned into its door, the old ones and the gone ones too. The rack by the hearth is for blades: they are hung up on the way in.',
+  bfor: 'The moot-marshal keeps the peace of the field from here. By day blunt swords are handed out for the ring; at night the marshal\'s kettle goes out to the one fire that all the guilds share.',
+  size: [9, 7], vsize: [8, 6], use: {st: [1, 2], tall: 1.05, wide: 1, chim: 1, sign: 'horn', roofMat: 'thatch', banner: 1}, hours: [5, 26], role: ['moot-marshal', 'groom'], group: 'watch', kit: 'hall'};
+
+/* the small things of Orrinsrest, in the order their stands are drawn (view/more/places.js px_reliquary's looks): never a
+   relic of the realm's (sim/relics.js), only what somebody once loved */
+export const SMALL_THINGS = [
+  ['the cracked handbell', 'a bell that called one goat for thirty years'], ['the book with no back', 'a book of hours read until its covers came off'],
+  ['the tin lamp', 'a lamp that stood in a window until he came home'], ['the wooden hand', 'a carved hand, worn smooth at the fingertips'],
+  ['the left shoe', 'a child\'s left shoe, mended five times'], ['the blue cup', 'a cup with a chip where everyone\'s lip went']];
 
 export const NEW_SIGS = [
   {...BAR, sig: 'sb-kings-bar', act: 'barwind', name: 'The king\'s bar', title: 'winding the king\'s bar',
@@ -214,7 +239,68 @@ export const NEW_SIGS = [
         '{hero} keeps still for the painter at {place} until the light goes, and is shown a stranger with kind eyes and a very good hat. It is hung in the long gallery between a duke and a cheese.',
         'The portrait of {hero} at {place} leaves nothing out: the scar, the odd boots, the look. The merchants stand in front of it quite quietly. It is hung where the sun reaches it in the morning.',
         'The painter at {place} has {hero} hold a sword, then an apple, then nothing, and says that nothing is best. By night it is hanging in the long gallery with a lamp under it.'])
-        : pick(r, ['{hero} sits to the painter at {place} again, for the hands this time. Hands are the hard part, says the painter, and draws them forty times.', '{hero} goes to look at the portrait in the gallery at {place}, and the painter, who was waiting, asks for one more hour with the chin.'])}; }}
+        : pick(r, ['{hero} sits to the painter at {place} again, for the hands this time. Hands are the hard part, says the painter, and draws them forty times.', '{hero} goes to look at the portrait in the gallery at {place}, and the painter, who was waiting, asks for one more hour with the chin.'])}; }},
+  {...SMALLS, sig: 'or-airing', act: 'smallairing', name: 'The airing', title: 'carrying a small thing round the cloister',
+    what: 'Orrin was a pilgrim who sat down here to rest and did not get up. People brought small things to keep him company, and they have been looked after ever since; every fair day each of them is carried once round the cloister, so that it has been somewhere.',
+    forWhat: 'Spirits up and a little strain let out; the hamlet\'s regard.',
+    perf: ['round', 'hold', 'carrying a small thing round the cloister, very carefully', 'on the way to the cloister', ['px_cloisterwalk', 'px_orrinrest'], {out: true}],
+    when: 'day', h: [2, 3], need: {rest: .5, faith: .5}, trait: {pious: .5, loyal: .3, greedy: .1, lazy: .1}, say: ['Mind the step.', 'It weighs nothing at all.', 'And this is the garden.', 'Nearly home.'],
+    ok: c => c.hr >= 7 && c.hr < 18, prize: 'pz_orrincord', how: 'By day, once a day for each hero.', epi: ['the Careful', 'of the Small Things'],
+    out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, T = pick(r, SMALL_THINGS);
+      if (r() < .1) return {fx: {mood: -.01, regard: 1}, luck: 0, text: `{hero} carries ${T[0]} round the cloister at {place}, trips on the one loose flag, and comes down on both knees holding it straight up in the air. It is quite all right. The knees are less so.`};
+      if (has(h, 'greedy')) return {fx: {mood: .03, regard: 1, xp: .001}, luck: 1, text: `{hero} asks the keepers at {place} what ${T[0]} would fetch. Nothing at all, they say, and hand it over to be carried. {hero} goes round twice.`};
+      return {fx: {mood: .05, stress: /^(paladin|cleric)$/.test(h.cls) ? .06 : .04, regard: 2, xp: .001}, luck: 1, text: pick(r, [
+        `{hero} is given ${T[0]} to carry round the cloister at {place}: ${T[1]}. Nobody says a word the whole way, and at the end the keeper thanks them both.`,
+        `The keepers at {place} walk ${T[0]} out into the sun and let {hero} take the long side. "It likes the corner with the ivy," one says, so they stop there a while.`,
+        `Once round the cloister at {place} with ${T[0]} takes {hero} as long as crossing a battlefield, and is a good deal quieter. It goes back under its lamp a little warmer than it came out.`])}; }},
+  {...SMALLS, sig: 'or-vigil', act: 'smallvigil', name: 'The vigil of small things', title: 'sitting up with the small things',
+    what: 'Two keepers watch the hall at Orrinsrest every night, one at the door and one walking the cloister with a lantern, and there is a third stool for whoever is passing and cannot sleep.',
+    forWhat: 'Strain let out and a quiet mind; the hamlet\'s regard. The hero sleeps in after it.',
+    perf: ['sit', 'readsit', 'sitting up with the small things by lamplight', 'on the way to the vigil at {b}', ['f_bench', 'bench', 'chair']],
+    when: 'night', h: [3, 4], need: {faith: .8, rest: .3}, trait: {pious: .8, superstitious: .3, vigilant: .2, lazy: -.3}, say: ['Somebody should.', 'All the lamps are lit.', 'Was that the ivy?', 'It is only the cat.'],
+    ok: c => (c.hr >= 21 || c.hr < 3) && !c.hurt, prize: 'pz_vigilwick', how: 'Of a night between nine and three, once a night for each hero who is not mending a wound.', epi: ['Lamp-Sitter', 'of the Long Night'],
+    out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, T = pick(r, SMALL_THINGS);
+      if (h.cls === 'warlock') return {fx: {mood: .01, regard: 1, xp: .002}, luck: 1, text: `{hero} sits the vigil at {place} with ${T[0]}, and something that usually whispers does not. It is the longest quiet in years. {hero} is not sure what to do with it.`};
+      if (r() < .1) return {fx: {mood: -.01, stress: .02, regard: 1}, luck: 0, text: '{hero} hears soft steps in the hall at {place} a little after one, and creeps the length of it with a candlestick. It is the cat, who has been here longer than anybody.'};
+      return {fx: {mood: .04, stress: /^(paladin|cleric)$/.test(h.cls) ? .07 : .05, regard: 1, xp: .001}, luck: 1, text: pick(r, [
+        `{hero} trims six lamps at {place} and sits down beside ${T[0]}: ${T[1]}. By the third hour it is hard to say who is keeping whom company.`,
+        `The keeper with the lantern passes the door at {place} every quarter of an hour and nods, and {hero} nods back. That is the whole of the night, and it is enough.`,
+        `Towards two {hero} finds that the person talking softly to ${T[0]} in the hall at {place} is {hero}. The keepers say that it happens to everybody.`])}; }},
+  {...MARSHAL, sig: 'gm-ring', act: 'mootring', name: 'The ring at the Guildmoot', title: 'sparring at the Guildmoot',
+    what: 'Any guild may pitch at the Guildmoot, and none may draw a sharp blade there. What cannot be settled with words is settled in the ring, with blunt swords, and everybody watches.',
+    forWhat: 'A session of drill against another guild\'s hands, and a breath of experience. It never changes how that guild stands with yours.',
+    perf: ['at', 'drill', 'sparring in the ring with blunt swords', 'on the way to the ring', ['px_pell'], {out: true}],
+    when: 'day', h: [2, 3], need: {train: 1}, trait: {brave: .5, strong: .3, cautious: -.2, lazy: -.6}, say: ['Again.', 'That one hurt.', 'Is that all your guild taught you?', 'Good. Good. Ow.'],
+    ok: c => c.hr >= 7 && c.hr < 19 && !c.hurt, prize: 'pz_bluntpoint', how: 'By day, once a day for each hero who is not mending a wound. The hero\'s gear, level and skills say who has the better of it; a Nemesis will not spar, and a guild at war with yours has struck its tent.', epi: ['of the Ring', 'Blunt-Sword'],
+    out: (g, L, name, place, H, r, X) => { const h = g.heroes[name] || {}, A = sparTents(g), T = A.length ? A[Math.floor(r()*A.length) % A.length] : null, k = T && X.spar ? X.spar(h, T.q) : 1, E = NEW_TUNE.spar;
+      if (!T) return {fx: {xp: .001, mood: .02, drill: 1}, luck: 1, text: 'No other guild will step into the ring at {place} today, so the marshal takes off a coat, rolls up both sleeves and gives {hero} a very thorough morning.'};
+      const G = the(T.name), cool = T.stand === 'cool', won = k >= E.edge, lost = k <= 1/E.edge;
+      if (won) return {fx: {xp: .002, mood: .05, drill: 1}, luck: 1, text: k >= E.clear ? pick(r, [
+          `${The(T.name)} send their best hand into the ring at {place} against {hero}, and then the next, and then the cook. {hero} thanks all three and helps the cook find his hat.`,
+          `{hero} puts a hand from ${G} out of the ring at {place} four times running, a little more gently each time. By the fourth the whole field is clapping both of them.`])
+        : cool ? `There is no love lost between {hero} and the hand from ${G} in the ring at {place}, and it is fought in perfect silence. {hero} has the last touch. Neither offers a hand, and the marshal makes both of them.`
+        : pick(r, [`{hero} takes three touches out of five from a hand of ${G} in the ring at {place}, and is shown, rather kindly, how the other two were done.`,
+          `It is close in the ring at {place} until the hand from ${G} steps on the wet patch that {hero} has been walking round all morning.`])};
+      if (lost) return {fx: {xp: .002, mood: cool ? -.02 : .02, drill: 1}, luck: 0, text: cool ? `The hand from ${G} hits hard in the ring at {place} and says things that hit harder. {hero} gets up each time, which seems to annoy them.`
+        : pick(r, [`A hand of ${G} puts {hero} on the grass at {place} five times, and on the fifth sits down as well and explains about feet.`,
+          `{hero} learns a great deal from a hand of ${G} in the ring at {place}, most of it lying down.`])};
+      return {fx: {xp: .002, mood: .04, drill: 1}, luck: 1, text: pick(r, [
+        `{hero} and a hand of ${G} go round and round in the ring at {place} until the marshal's kettle boils, and nobody has been touched. The marshal calls it even and pours for two.`,
+        `Touch for touch in the ring at {place}: {hero} and a hand of ${G} stop only when both blunt swords are bent the same way.`])}; }},
+  {...MARSHAL, sig: 'gm-fire', act: 'mootfire', name: 'The moot fire', title: 'sitting at the moot fire',
+    what: 'There is one fire at the Guildmoot at night, and every guild on the field leaves one hand awake at it. It is the only place in the realm where you can ask another guild how their winter was and be told.',
+    forWhat: 'Spirits up, strain let out and friends closer; the field\'s regard.',
+    perf: ['stand', 'warm', 'at the moot fire with the other guilds\' watch', 'on the way to the moot fire', ['px_mootfire'], {out: true}],
+    when: 'night', h: [2, 3], need: {bond: .8, rest: .4}, trait: {loyal: .3, curious: .4, brave: .1}, say: ['Whose kettle is this?', 'You were at that one too?', 'Budge up.', 'No blades. I know, I know.'],
+    ok: c => c.hr >= 20 || c.hr < 2, prize: 'pz_mootcup', how: 'Of a night, once a night for each hero.', epi: ['of the Moot Fire', 'Fire-Friend'],
+    out: (g, L, name, place, H, r) => { const A = mootTents(g).filter(T => T.look < 2), G = A.length ? A[Math.floor(r()*A.length) % A.length] : null;
+      if (!G) return {fx: {mood: .03, stress: .04, regard: 1}, luck: 1, text: '{hero} has the moot fire at {place} nearly alone tonight, and keeps it in for whoever comes tomorrow, which is the rule.'};
+      if (G.stand === 'nemesis') return {fx: {mood: .01, stress: .02, regard: 2}, luck: 1, text: `The watch from ${the(G.name)} sits down at the far side of the moot fire at {place}, and so {hero} does not get up. They look at each other across it until dawn. Nobody draws. The marshal says that is the whole point.`};
+      if (r() < .1) return {fx: {mood: -.01, regard: 1}, luck: 0, text: `{hero} tells the moot fire at {place} a very good story about a guild that ran from a cave of bats. The watch from ${the(G.name)} lets it finish, and then says which guild it was.`};
+      return {fx: {mood: .05, stress: .05, regard: 1, bondAll: .01}, luck: 1, text: pick(r, [
+        `The watch from ${the(G.name)} has a pan and no onions, and {hero} has onions. By midnight there are nine people round the moot fire at {place} and nothing left in the pan.`,
+        `{hero} and the watch from ${the(G.name)} find that they were both in the same dungeon the same week, two floors apart, each sure that the other's noise was a monster.`,
+        `Somebody at the moot fire at {place} starts a song that every guild knows with different words. {hero} and the watch from ${the(G.name)} sing both at once.`])}; }}
 ];
 /* the prizes, given now and then for a thing done well (sim/places.js PRIZES), and how each is got (view/placetips.js) */
 export const NEW_PRIZES = [
@@ -229,13 +315,19 @@ export const NEW_PRIZES = [
   ['pz_hearthspoon', 'A spoon from under the hill', 'prizes', 'turfstead', ['digout'], 'charm', ['#a07848', '#5a4430'], 'A wooden spoon, worn thin on one side by a hand that always stirred the same way round. It was still in the pot.'],
   ['pz_goatbell', 'Bishop\'s old bell', 'prizes', 'turfstead', ['herddown'], 'bell', ['#c8a050', '#6a5a3a'], 'A dented goat bell with one flat note. Its owner was given a new one, and has not forgiven anybody.'],
   ['pz_feastring', 'A napkin ring with teeth marks', 'prizes', 'merchantsrise', ['feastwatch'], 'ring', ['#d8c070', '#8a6a2a'], 'A silver-gilt ring for a napkin, bitten hard by somebody who wanted to know. It is real.'],
-  ['pz_miniature', 'A portrait no bigger than a thumb', 'prizes', 'merchantsrise', ['portraitsit'], 'card', ['#c8b090', '#4a5a8a'], 'The painter does one of these when a sitter has been good: the whole face, in about nine strokes of a very small brush.']];
+  ['pz_miniature', 'A portrait no bigger than a thumb', 'prizes', 'merchantsrise', ['portraitsit'], 'card', ['#c8b090', '#4a5a8a'], 'The painter does one of these when a sitter has been good: the whole face, in about nine strokes of a very small brush.'],
+  ['pz_orrincord', 'A keeper\'s carrying cord', 'prizes', 'orrinsrest', ['smallairing'], 'cord', ['#d8d0b8', '#7a6a9a'], 'A soft grey cord that goes round the neck and under whatever is being carried, in case of hands. It has never once been needed.'],
+  ['pz_vigilwick', 'The end of a vigil candle', 'prizes', 'orrinsrest', ['smallvigil'], 'stone', ['#e8dcb8', '#c8a05a'], 'A thumb of honey-coloured wax. The keepers give away the last inch: that part, they say, belongs to whoever saw it.'],
+  ['pz_bluntpoint', 'The tip of a blunt sword', 'prizes', 'guildmoot', ['mootring'], 'nail', ['#9a9aa4', '#6a5a4a'], 'A round steel tip as big as a hazelnut, knocked off in the ring and found in the grass. Two guilds have asked for it back.'],
+  ['pz_mootcup', 'A cup with nine marks', 'prizes', 'guildmoot', ['mootfire'], 'charm', ['#a07848', '#c8b07a'], 'A wooden cup from the moot fire, scratched underneath with the marks of nine guilds. There is room for one more.']];
 export const NEW_PRIZE_HOW = {pz_barpin: 'Given now and then by the bar-keeper of Sallowbar to a hero who winds the king\'s bar well.', pz_barquill: 'Given now and then by the bar-keeper of Sallowbar to a hero who keeps the bar through a night.',
   pz_snarewire: 'Given now and then by the menders of Hartsmend to a hero who walks the snare lines with them.', pz_mendsplint: 'Given now and then by the menders of Hartsmend to a hero who sits up with a hurt beast.',
   pz_thumbmortar: 'Given now and then by the masons of Breachwall to a hero who lays a course in the breach well.', pz_garrisonwhistle: 'Given now and then by the old sergeant of Breachwall to a hero who stands the wall watch.',
   pz_spancramp: 'Given now and then by the salvagers of the Halfspan to a hero who goes down under the span.', pz_lampbead: 'Given now and then by the toll-keeper of the Halfspan to a hero who lights the end lamp.',
   pz_hearthspoon: 'Given now and then by the people of Turfstead to a hero who digs at the buried house.', pz_goatbell: 'Given now and then by the herders of Turfstead to a hero who brings the herd off the hill.',
-  pz_feastring: 'Given now and then by the merchants of the Rise to a hero who stands guard at a feast.', pz_miniature: 'Given now and then by the painter of Merchants\' Rise to a hero who sits for a portrait.'};
+  pz_feastring: 'Given now and then by the merchants of the Rise to a hero who stands guard at a feast.', pz_miniature: 'Given now and then by the painter of Merchants\' Rise to a hero who sits for a portrait.',
+  pz_orrincord: 'Given now and then by the keepers of Orrinsrest to a hero who carries one of the small things round the cloister.', pz_vigilwick: 'Given now and then by the keepers of Orrinsrest to a hero who sits the vigil.',
+  pz_bluntpoint: 'Given now and then by the marshal of the Guildmoot to a hero who does well in the ring.', pz_mootcup: 'Given now and then at the moot fire of the Guildmoot to a hero who sits up at it.'};
 /* the north's rows and these, for the registries that read both */
 export const PLACE_SIGS = [...NORTH_SIGS, ...NEW_SIGS];
 
@@ -246,7 +338,7 @@ export const NEW_SIG_TABLE = Object.fromEntries(NEW_SIGS.map(S => [S.sig, {name:
 export const NEW_BLD_TABLE = {}; for (const S of NEW_SIGS) NEW_BLD_TABLE[S.bld] = NEW_BLD_TABLE[S.bld] || {name: S.bname, sig: S.sig, what: S.bwhat, forWhat: S.bfor};
 export const NEW_PLACE_IDS = [...new Set(NEW_SIGS.map(S => S.place))];
 /* who may take part now, each once a day (sim/pursuits.js pursuitCtx) */
-export function newCtx(g, L, name, place, H){ const own = NEW_OWN[place]; if (!own) return {}; const d = dayOf(g), seen = L.puW || {}, c = {hr: ((H % 24) + 24) % 24}, out = {};
+export function newCtx(g, L, name, place, H){ const own = NEW_OWN[place]; if (!own) return {}; const d = dayOf(g), seen = L.puW || {}, h = g.heroes[name], c = {hr: ((H % 24) + 24) % 24, hurt: !!(h && h.injuredUntil > (g.clock || 0))}, out = {};
   for (const act of own) if (((seen[act] || {})[name]) !== d) out[act] = !!NEW_BY_ACT[act].ok(c);
   return out; }
 /* what an activity comes to (sim/pursuits.js pursuit) */
@@ -257,7 +349,7 @@ export const NEW_DONE = Object.fromEntries(NEW_SIGS.map(S => [S.act, (g, L, name
   if (res.luck >= 1 && hashSeed('wprize', g.realm.seed, S.act, name, d) % 100 < NEW_TUNE.prize) fx.keep = S.prize;      /* (once: sim/life.js gives it only if not owned) */
   res.fx = fx; return res; }]));
 /* what the buildings' sheets say (sim/pursuits1.js placesLines) */
-export function newLines(g, P, svc){ const id = P && P.id, R = (g.realm && g.realm.pu) || {}, d = dayOf(g), on = k => !!(R[k] && R[k].until >= d);
+export function newLines(g, P, svc, kept){ const id = P && P.id, R = (g.realm && g.realm.pu) || {}, d = dayOf(g), on = k => !!(R[k] && R[k].until >= d);
   const rows = NEW_SIGS.filter(q => q.bld === svc && q.place === id); if (!rows.length) return [];
   const out = rows.map(S => ({text: S.what, col: 'faint', tip: 'sig:' + S.sig}));
   if (svc === 'barhouse' && on('bar')) out.push({text: 'The bar book has been read: the Heartland\'s roads hold fewer surprises for now.', col: 'gold', tip: 'sig:sb-bar-book'});
@@ -267,4 +359,6 @@ export function newLines(g, P, svc){ const id = P && P.id, R = (g.realm && g.rea
   if (svc === 'herdhall'){ const B = digOf(g); out.push({text: B.full ? 'The buried house is dug out, and there is a light in its window.' : B.n > 1 ? `The buried house is coming back into the light: ${B.n} days dug by the Company's hands.` : B.n ? 'The buried house is coming back into the light: one day dug by the Company\'s hands.' : 'The buried house lies under the hill, all but its chimney.', col: B.n ? 'gold' : 'faint', tip: 'sig:tf-buried-house'});
     if (on('herd')) out.push({text: 'The roads have been looked over from the hill: the Frostspine\'s hold fewer surprises for now.', col: 'gold', tip: 'sig:tf-herd-down'}); }
   if (svc === 'longgallery'){ const A = (R.portraits || []).slice(-8), more = (R.portraits || []).length - A.length; out.push({text: A.length ? `Hung in the long gallery: ${A.length > 1 ? A.slice(0, -1).join(', ') + (more ? ', ' : ' and ') + A[A.length - 1] : A[0]}${more ? ` and ${more} more of the guild` : ''}.` : 'None of the guild hangs in the long gallery yet.', col: A.length ? 'gold' : 'faint', tip: 'sig:mr-portrait'}); }
+  if (svc === 'smallhall' && kept) out.push({text: `One stand is kept empty with a card on it: ${kept}.`, col: 'faint', tip: 'sig:or-vigil'});
+  if (svc === 'marshalhall') out.push(...mootLines(g));
   return out; }
