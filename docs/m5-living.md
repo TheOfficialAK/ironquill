@@ -6866,7 +6866,10 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - **Which shows** (`view/startinfo.js startScene`), the first that is true: inside a dungeon or on an epic; a raid on the hall planned or
   under way, the Company there or on its way back; a great beast by the place it is bound for or stays at, or one it hunts; then the
   road by day, a camp by night, a town by night, the night wall, the hall. The road by night keeps the scene drawn for it.
-- **The hall by its stage and season:** the four pictures are stage 2, The grounds; every other stage keeps the drawn hall until its
-  pictures come (a `HALLS` row, the PNGs, `DO` and SHELL lines).
-- About 200 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
+- **The hall by its stage and season:** sixteen pictures, the ruin, the mended hall, the grounds and the grand hall in spring, summer,
+  autumn and winter by the game's calendar (the drawn hall only if a picture will not load). All set four rows lower, so the roofs and
+  the gold stand clear of the title. Live: the ruin's fire and smoke, the lamps, the guild's own banners, the grand hall's fountain,
+  petals, leaves or snow. By hand: the ruled shade across four pavings broken into dapples, the grand hall's blooms in the snow made
+  evergreens and berries, the painted cloths and smoke taken out.
+- About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.

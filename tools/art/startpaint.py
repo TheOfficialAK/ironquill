@@ -1,5 +1,5 @@
 """The owner's painted start pages (23 Dec) made into the start page's scenes: python3 tools/art/startpaint.py <folder of the
-pictures, 01 to 10> . Each 792 x 1760 picture is snapped to the scene's own 144 x 320 pixels (the commonest colour of each
+pictures> [the names' beginnings]. Each 792 x 1760 picture is snapped to the scene's own 144 x 320 pixels (the commonest colour of each
 cell, never a blend) and laid as panels side by side: sky | land (its sky cut out, so clouds, stars and the Unending pass
 behind it) | bits (what moves by itself: a raiders' flag, the great beast). What the game draws live is painted out here:
 the flames, the eyes in the dark, the guild's banners, the stars. Hand work by scene is below. View: src/view/startpaint.js."""
@@ -184,17 +184,69 @@ def beast(a):
         for x in range(19, 32):
             if a[y, x].astype(int).sum() < 215: a[y, x] = a[y, 33] if x > 25 or y < 112 else a[118, x]
     save('beast', sky, a, land, bits)
-def hall(name):
+D = 4                # every hall set a little lower, so its roofs and gold stand clear of the title
+SEASONS = ('spring', 'summer', 'autumn', 'winter')
+def snap_fine(f):
+    """a hall's 144 x 320: each cell the mean of its own commonest colour, so the gold, the lamps and the cloths keep their hue"""
+    im = Image.open(f).convert('RGB'); p = np.asarray(im.quantize(200, dither=0)); q = np.asarray(im).astype(int); o = np.zeros((H, W, 3), np.uint8)
+    for y in range(H):
+        for x in range(W):
+            s = (slice(int(y*5.5 + .5), int((y + 1)*5.5 + .5)), slice(int(x*5.5 + .5), int((x + 1)*5.5 + .5))); c = p[s]; o[y, x] = q[s][c == np.bincount(c.ravel()).argmax()].mean(0)
+    o = np.vstack([np.repeat(o[:1], D, 0), o[:H - D]]); return np.asarray(Image.fromarray(o).quantize(236, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=0).convert('RGB')).copy()
+def dapple(a, L, up=7, down=9):
+    """a shade that fell along a ruled line across the paving: broken into leaves of light and shade either side of it"""
+    x0, x1 = 34, 110; hi, lo = a[L - 5:L - 1, x0:x1].reshape(-1, 3), a[L + 2:L + 7, x0:x1].reshape(-1, 3); R = np.maximum(.2, np.median(lo, 0)/np.median(hi, 0)); b = a.copy(); cut = np.median(hi, 0).sum()*.5 + np.median(lo, 0).sum()*.5
+    pal = np.unique(a[L - up - 4:L + down + 6].reshape(-1, 3), axis=0).astype(int); near = lambda c: pal[np.abs(pal - c).sum(1).argmin()]
+    def n(x, y):      # soft blobs, wider than they are tall
+        v = 0
+        for w, h, k, s in ((11, 4, .6, 1), (5, 2, .4, 2)):
+            X, Y = x/w, y/h; i, j = int(X), int(Y); f, g = X - i, Y - j; f, g = f*f*(3 - 2*f), g*g*(3 - 2*g)
+            v += k*((rnd(i, j, s)*(1 - f) + rnd(i + 1, j, s)*f)*(1 - g) + (rnd(i, j + 1, s)*(1 - f) + rnd(i + 1, j + 1, s)*f)*g)
+        return v
+    for y in range(L - up, L + down + 1):
+        t = (y - (L - up))/(up + down)
+        for x in range(W):
+            c = a[y, x].astype(int); g = c.max() - c.min() > 70 and c[1] > c[0]      # (grass and snow keep their own)
+            if g or (c[2] > c[0] + 14 and c.sum() > 480): continue
+            shade = n(x, y) < .2 + t*.62
+            if shade and y < L: b[y, x] = near(c*R)
+            elif not shade and y >= L: b[y, x] = near(np.minimum(255, c/R))
+    a[:] = b
+def hall(st, se):
     def f(a):
-        land = rooted(~flood(a, 55, 16, 92))
-        # the painted cloths off both towers: their stone, course by course
-        for x0, x1, s in ((34, 46, 47), (102, 114, 115)):
-            for y in range(109, 135):
-                for x in range(x0, x1): a[y, x] = a[y, s - 1 - (x*3 + y//4) % 2] if a[y, s - 1].astype(int).sum() > 300 else a[y - 26, x]
-        save(name, sky_under(a, land), a, land)
-    return f
-DO = {'01': lair, '02': siege, '03': beast, '04': hall('hall2spring'), '05': hall('hall2summer'), '06': hall('hall2autumn'), '07': hall('hall2winter'), '08': watch, '09': road, '10': camp}
+        # the ruin's thread of smoke out of the sky and the broken bay, its fire down to embers: both live
+        if st == 0:
+            o = a.copy(); hill = a[96, 92].copy(); pal = np.unique(a.reshape(-1, 3), axis=0).astype(int)
+            for y in range(30, 142):
+                for x in range(86, 109):
+                    c = o[y, x].astype(int); v = c.sum()
+                    if y < 98:      # paler than the sky or the hill either side of it: smoke
+                        r = np.median(o[y, x - 6:x + 7].astype(int), axis=0)
+                        if v > r.sum() + 12 or np.abs(c - r).sum() > 30 and y < 82: a[y, x] = pal[np.abs(pal - r).sum(1).argmin()]
+                    elif y < 108 and 94 < x < 101 and v > 300: a[y, x] = hill
+                    elif y > 113 and 88 < x < 101 and v > 190 and c.max() - c.min() < 60: a[y, x] = (44, 32, 38) if rnd(x, y, 3) > .3 else (58, 42, 44)
+                    if y > 132 and 90 < x < 101 and c[0] > 170 and c[0] > c[2] + 60: a[y, x] = (150, 70, 40) if rnd(x, y, 4) > .5 else (112, 52, 40)
+        land = rooted(~flood(a, 55, 16, 92 + D))
+        # the painted cloths off both towers: their stone, course by course (their rods stay)
+        if st:
+            for x0, x1, s in ((34, 46, 46), (102, 113, 112)):
+                for y in range((113 if st == 1 else 109) + D, 135 + D):
+                    st1 = max(a[y, s].copy(), a[y, s - 1].copy(), key=lambda c: c.astype(int).sum())
+                    for x in range(x0, x1): a[y, x] = np.clip(st1*(.93 + .07*(rnd(x//3, y//2, 9) > .35)), 0, 255)
+        # the grand hall's flowers gone under the snow: evergreens, frost and a few red berries
+        if st == 3 and se == 'winter':
+            for x0, y0, x1, y1 in ((0, 144, 17, 170), (24, 144, 58, 174), (134, 146, 144, 166), (94, 147, 144, 192), (0, 174, 18, 200)):
+                for y in range(y0 + D, y1 + D):
+                    for x in range(x0, x1):
+                        c = a[y, x].astype(int); v = c.sum()
+                        if c[2] > c[1] + 34 and c[0] > c[1] + 8 and v > 300: a[y, x] = (188, 206, 238)
+                        elif c[0] > c[2] + 26 and not (x0 == 94 and y < 160 + D and x > 104) and c.max() - c.min() > 46: a[y, x] = (178, 52, 56) if c[0] > 150 and c[1] < 90 and rnd(x, y, 5) > .72 else (222, 234, 252) if v > 520 else (164, 188, 226) if v > 380 else (58, 100, 104) if v > 220 else (36, 70, 84)
+        L = {(0, 'summer'): 222, (0, 'winter'): 220, (1, 'summer'): 239, (1, 'winter'): 239}.get((st, se))
+        if L: dapple(a, L + D + 1)
+        save(f'hall{st}{se}', sky_under(a, land), a, land)
+    f.snap = snap_fine; return f
+DO = {'01-Dungeon': lair, '02-Siege': siege, '03-Great': beast, '08': watch, '09': road, '10': camp, **{f'0{4 + i}-Hall': hall(2, se) for i, se in enumerate(SEASONS)}, **{f'{n}-{se.capitalize()}': hall(st, se) for n, st in (('01-Ruined', 0), ('02-Mended', 1), ('03-Grand', 3)) for se in SEASONS}}
 if __name__ == '__main__':
     for f in sorted(glob.glob(os.path.join(sys.argv[1], '*.png'))):
-        k = os.path.basename(f)[:2]
-        if k in DO and (len(sys.argv) < 3 or k in sys.argv[2:]): DO[k](snap(f))
+        k = next((k for k in DO if os.path.basename(f).startswith(k)), None)
+        if k and (len(sys.argv) < 3 or any(k.startswith(q) for q in sys.argv[2:])): DO[k](getattr(DO[k], 'snap', snap)(f))
