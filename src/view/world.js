@@ -1122,6 +1122,11 @@ export class WorldView {
     const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
     const FLT = WST && !RIV && !NWL && (paveOf(d) || {}).faults;      // (where the wall has given way, view/paving.js)
     const wallPic = (c, r, tall) => wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt, FLT && tall ? FLT.get(r*d.W + c) : 0), wallAt = (c, r, x, y, tall) => { const cv = wallPic(c, r, tall); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
+    /* a walled city's own walls (view/bounds.js planRampart, world growth 6): in their own stone, a merlon on every other
+       block of the standing rows */
+    const RP = WALLART.on && !WST && d.rampart; if (RP) wallFloor(d);
+    const rampart = (c, r, x, y, tall) => { const f = RP.faults.get(r*d.W + c) || 0, cv = wallBlock(RP.look, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), null, f); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y));
+      if (tall && (c + r) % 2){ const m = wallBlock(RP.look, c, r, false, false, false, null, 0); if (m) g.drawImage(m, Math.round(x - 16), Math.round(y - 8)); } return true; };
     // who carries the party's light this frame (iq-m5-082: drawn in their hand, view/heldlight.js): whoever lit the torch,
     // else the first of them standing, with a lantern; and where every unit's hands were drawn (view/rig.js holdOf)
     { const lit0 = (run.torchT || 0) > run.t, dark = !((!!run.home || OPEN) && !run.raid), B = dark && LIGHTCAST.on && LIGHTCAST.soft ? (lit0 && st.find(h => h.id === this.torchBy)) || st[0] : null;
@@ -1442,6 +1447,7 @@ export class WorldView {
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
       if (hw === CANVAS_WK && !LK){ const v = (c*7 + r*3) % 4, cut = (d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]);      // a tent: canvas, never stone (R10); walls down, its cloth stands low
         if (bk || (front && !behind && !cut)) add(c + r + 1, () => { drawCanvasWall(g, x, y, true, v); if (!bk) drawGuyRope(g, x, y, v); }, boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCanvasWall(g, x, y, false, v), null, {ob: [x - 16, y - 24, x + 16, y + 16]}); }
+      else if (RP && RP.set.has(r*d.W + c)){ const up = front && !behind, n = up ? tall + ((c*7 + r*3) % 4) : low + ((c + r) % 2), h = up ? WALL : 8; add(c + r + 1, () => { if (!rampart(c, r, x, y - h, up)) spr(g, n, x, y - h); }, up ? boxOf(n, x, y - WALL) : null, up ? undefined : {ob: [x - 16, y - 24, x + 16, y + 16]}); }
       else if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }      // (another guild's hall in its own stone, iq-m5-276)      // (faint where it hides someone, like any tall wall)
       else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
       else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null, WST ? wallPic(c, r, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)

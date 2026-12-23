@@ -55,6 +55,13 @@ export const STYLES = {
   logwall:  {ramp: ['#c4a47c', '#a4845e', '#826444', '#5e462e', '#3a2a1a'], planks: true, fx: {}},
   sodwall:  {ramp: ['#8a9460', '#6e7a4a', '#566038', '#3e4628', '#262c18'], ch: 4, bl: [5, 9], moss: .6, roots: .3, fx: {}},
   fellwall: {ramp: ['#9aa09a', '#7c827e', '#626864', '#4a4e4c', '#303432'], ch: 6, bl: [6, 11], moss: .4, lichen: .4, cracks: .3, chips: .3, fx: {ring: 1, sconce: 1}},
+  // the four walled cities' own walls (world growth 6, view/bounds.js planRampart): the capital's pale dressed limestone,
+  // ivy in its joints; the port's lime-washed rubble, the wash worn thin over the damp; the mining town's sooted basalt
+  // in cyclopean blocks; the hold's fell-stone under rime
+  rp_city: {ramp: ['#e6dcc6', '#c8bca4', '#a49984', '#7c7364', '#554e46'], ch: 7, bl: [9, 15], ivy: .3, lichen: .25, damp: .25, cracks: .3, chips: .3, fx: {slit: 3, ring: 1}, fp: .12},
+  rp_port: {ramp: ['#f2ece0', '#dcd5c8', '#b8b2aa', '#8c8886', '#625f62'], mortar: '#a8a29a', ch: 6, bl: [7, 12], damp: .55, moss: .25, lichen: .25, cracks: .4, chips: .3, fx: {slit: 2, ring: 2}, fp: .12},
+  rp_soot: {ramp: ['#8c8684', '#6e6968', '#545052', '#3d3a40', '#282630'], mortar: '#242028', ch: 9, bl: [8, 16], soot: .55, damp: .2, cracks: .35, chips: .4, fx: {slit: 2, ring: 2}, fp: .12},
+  rp_hold: {ramp: ['#b4bcc0', '#929a9e', '#727a80', '#545a62', '#383c46'], ch: 8, bl: [7, 14], rime: true, lichen: .5, cracks: .3, chips: .35, fx: {slit: 2, ring: 1}, fp: .12},
   redwall:  {ramp: ['#c87c64', '#a8604a', '#884a38', '#683628', '#42221a'], ch: 6, bl: [8, 12], cracks: .35, chips: .3, fx: {sconce: 1}},
   // the north's dungeons (M6.8), each its own: a starfall crater's glassed basalt split by seams of star-fire with skyiron
   // spikes standing out of it; the rootdeep's earth bound in roots with amber weeping from it; a canopy hall's living
@@ -109,7 +116,8 @@ let MEMO = new Map(), MEMO_D = null;
 export function wallFloor(d){ if (d !== MEMO_D){ MEMO_D = d; MEMO = new Map(); } }
 /* where a wall has given way (view/paving.js planFaults), by code: 1 and 2 cracked, 3 to 6 the left and right half of a
    breach two blocks wide; odd pairs on the lit face, then the shaded one */
-export const FAULT = [null, {f: 'L'}, {f: 'R'}, {f: 'L', gap: 16}, {f: 'L', gap: 0}, {f: 'R', gap: 16}, {f: 'R', gap: 0}];
+export const FAULT = [null, {f: 'L'}, {f: 'R'}, {f: 'L', gap: 16}, {f: 'L', gap: 0}, {f: 'R', gap: 16}, {f: 'R', gap: 0},
+  {f: 'L', gap: 16, mend: 1}, {f: 'L', gap: 0, mend: 1}, {f: 'R', gap: 16, mend: 1}, {f: 'R', gap: 0, mend: 1}];      /* (7 to 10: such a hole built up again in fresh stone, world growth 6) */
 export function wallBlock(style, c, r, tall, faceL, faceR, fixAt, fault = 0){
   const S = STYLES[style]; if (!S) return null; if (!tall || S.rock || S.strata || S.planks || S.ossuary || S.breach) fault = 0;
   const mk = ((r*4096 + c)*2 + (tall ? 1 : 0))*4 + (faceL ? 2 : 0) + (faceR ? 1 : 0), mkey = MEMO.get(mk);
@@ -166,7 +174,7 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
 
   /* a breach: the stones gone from the coping down, course by course, the hole ragged as they lay (never into the block next
      door: a stone goes only if it lies whole within the two); behind it the wall's packed core, earth and broken stone */
-  const GAP = FT && FT.gap != null ? FT : null, goneAt = (F, dx = 0) => { if (!GAP || F.f !== GAP.f || F.v < 0) return false; const st = stoneAt(F.f, F.u + dx, F.v), x0 = F.lu + dx + 16 - GAP.gap - st.a, x1 = x0 + st.len, top = Math.ceil(h/S.ch) - 1, k = Math.min(1, st.course/top);
+  const HOLE = FT && FT.gap != null ? FT : null, GAP = HOLE && !HOLE.mend ? HOLE : null, goneAt = (F, dx = 0) => { if (!HOLE || F.f !== HOLE.f || F.v < 0) return false; const st = stoneAt(F.f, F.u + dx, F.v), x0 = F.lu + dx + 16 - HOLE.gap - st.a, x1 = x0 + st.len, top = Math.ceil(h/S.ch) - 1, k = Math.min(1, st.course/top);
     return x0 > 1 && x1 < 31 && Math.abs((x0 + x1)/2 - 16) < 4 + k*14 + (hh(st.id, 3, 231, style.length) - .5)*6 && st.course*S.ch > 7; };
   const core = (x, y, F) => { const cu = F.lu + 16 - GAP.gap, ci = Math.floor(cu/4), cj = Math.floor(F.v/3); let a = 9, b = 9, id = 0, ox = 0, oy = 0;
     for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++){ const qx = (i + hh(i, j, 233, 1))*4 - cu, qy = ((j + hh(i, j, 235, 1))*3 - F.v)*1.25, q = Math.hypot(qx, qy); if (q < a){ b = a; a = q; id = i*31 + j; ox = qx; oy = qy; } else if (q < b) b = q; }
@@ -233,6 +241,7 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
           if (cid >= 0 && hh(cid, 7, 229, 1) < S.cramps){ const up = st.cv > S.ch/2, rivet = st.a === 3 || st.b === 2; col = rivet ? (up ? [176, 178, 186] : [92, 94, 102]) : up ? [118, 120, 130] : [66, 68, 78]; } }
       }
     }
+    if (HOLE && HOLE.mend && goneAt(F)){ const st = stoneAt(F.f, F.u, F.v), J = st.cv < 1 || st.a === 0; col = J ? mix(R[1], [206, 198, 184], .5) : mix(mix(col, R[F.f === 'L' ? 0 : 1], .5), [214, 190, 158], hh(st.id, 11, 241, 1)*.3); }      // (mended: fresh stone in pale new mortar)
     if (GAP && goneAt(F)){ const under = goneAt({f: F.f, u: F.u, lu: F.lu, v: F.v - 1.6}); put(x, y, under ? core(x, y, F) : tone(F.f === 'L' ? 0 : 1)); continue; }      // (the ledge the hole ends on catches the light)
     // the coping's lip throws its shadow on the face's top rows; the wall darkens towards its foot
     if (F.k < 1.4 && h > 10) col = mix(col, [20, 16, 34], .32);
@@ -276,7 +285,7 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
     // cracks across the stones, a lit lip on their upper side
     if (S.cracks && hh(dress, 1, 111, sd) < S.cracks){ const p = pick(113); if (p){ let [x, y] = p; for (let d = 0; d < 7 + dress*2; d++){ if (!ON(x, y) || y < TOP + 1) break; put(x, y, R[4]); if (ON(x - 1, y - 1) && x < 16) tint(x - 1, y - 1, R[0], .35); x += hh(d, dress, 115, sd) < .5 ? 1 : hh(d, dress, 117, sd) < .5 ? -1 : 0; y += 1; } } }
     // the wall beside a breach split from its coping down, the crack forking once, its far side lit (world growth 5)
-    if (FT && !GAP){ const x0 = FT.f === 'L' ? 0 : 16, walk = (x, y, n, s2, lean) => { for (let d = 0; d < n; d++){ if (x <= x0 || x >= x0 + 15 || y >= foot(x) - 2) break; put(x, y, [22, 17, 26]); if (d < n*.6 && x > x0 + 1) put(x - 1, y, mix(R[4], [22, 17, 26], .5)); tint(x + 1, y, R[0], .5);
+    if (FT && !HOLE){ const x0 = FT.f === 'L' ? 0 : 16, walk = (x, y, n, s2, lean) => { for (let d = 0; d < n; d++){ if (x <= x0 || x >= x0 + 15 || y >= foot(x) - 2) break; put(x, y, [22, 17, 26]); if (d < n*.6 && x > x0 + 1) put(x - 1, y, mix(R[4], [22, 17, 26], .5)); tint(x + 1, y, R[0], .5);
         if (s2 < 9 && d === (n >> 1)) walk(x, y, Math.round(n*.45), 9, -lean); const j = hh(d, s2, 245, sd); x += j < .3 + lean ? 1 : j > .72 + lean ? -1 : 0; if (hh(d, s2, 247, sd) > .18) y++; } };
       const x = x0 + 5 + Math.floor(hh(dress, 3, 249, sd)*6); walk(x, topY(x) + 1, h - 8, dress, .08); }
     // a Rift's seams: a jagged line of violet light down the face, brightest at its heart, lighting itself (M6.5)

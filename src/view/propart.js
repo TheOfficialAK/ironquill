@@ -11,6 +11,7 @@
    signs, wayside shrines, stone benches, lamp posts, hitching rails (a horse tied up), tents and pavilions; and the
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
+import { boundProps } from './bounds.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
 import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
@@ -33,6 +34,7 @@ import { TROPHY_MODELS } from './trophy3d.js';      // the trophies as models (i
 const TW = 16, TH = 8, K = 19.6;                  // K: a tile's length in z pixels, so round things stay round
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const pack = (r, g, b, a) => (((a == null ? 255 : a) << 24) | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0))) >>> 0;
+const NLT = {noLine: true};
 const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 /* ------------------------------------------------------------------ materials: five tones, light to dark, and a texture */
@@ -1654,10 +1656,14 @@ export const MODELS = {
     else { s.push(box(.08, .08, 0, .92, .92, 2, 'oak')); for (const [x, y] of [[.3, .3], [.7, .3], [.3, .7], [.7, .7]]) s.push(rod([x, y - .17, 6], [x, y + .17, 6], 4.4, 'oak')); }
     return {w: 1, h: 1, solids: s}; },
   // a corner or gate tower on the town wall: round, crenellated, a cone of slate
-  tower: (v) => { const s = [], c = 1.5, R = 1.42, Ht = 66, m = v % 2 ? 'dark' : 'stone';
+  tower: (v, sd) => { const own = (v >> 3) - 1; v &= 7; const s = [], c = 1.5, R = 1.42, Ht = 66, m = own < 0 ? v % 2 ? 'dark' : 'stone' : ['lime', 'whitewash', 'basalt', 'flint'][own], tr = ['trimstone', 'trimstone', 'char', 'slate'][own];
+    if (own >= 0){      /* (a walled city's, in its wall's stone, world growth 6: string courses, corbels under the top, a few stones worn or mended, ivy, damp or rime at its foot) */
+      for (const z of [21, 45]) s.push(cyl(c, c, R + .05, z, z + 1.8, tr, NLT)); for (let k = 0; k < 16; k++){ const a = (k + .5)/16*Math.PI*2; s.push(box(c + Math.cos(a)*(R + .02) - .06, c + Math.sin(a)*(R + .02) - .06, Ht - 4, c + Math.cos(a)*(R + .02) + .06, c + Math.sin(a)*(R + .02) + .06, Ht, tr, NLT)); }
+      for (let k = 0; k < 9; k++){ const a = -.5 + hh(k, sd, 3)*2.5, z = 8 + hh(k, sd, 4)*50; s.push(ell(c + Math.cos(a)*(R - .02), c + Math.sin(a)*(R - .02), z, .13, .13, 1.6, k % 3 ? tr : own > 1 ? 'grey' : 'rstone3', NLT)); }
+      for (let k = 0; k < (own === 0 ? 22 : 9); k++){ const a = .25 + hh(k, sd, 5)*(own === 0 ? .8 : 1.6), z = own === 0 ? hh(k, sd, 6)**1.6*38 : 1 + hh(k, sd, 6)*4; s.push(ell(c + Math.cos(a)*(R + .02), c + Math.sin(a)*(R + .02), z, .16, .16, 2.4, own === 3 ? 'snow' : k % 2 ? 'hedge' : 'moss', NLT)); } }
     s.push(cyl(c, c, R + .06, 0, 6, m), cyl(c, c, R, 6, Ht, m, {dots: ['soot', .004]}), cyl(c, c, R + .1, Ht, Ht + 4, m));
     for (let k = 0; k < 10; k++){ const a = (k + .5)/10*Math.PI*2; s.push(box(c + Math.cos(a)*(R - .02) - .14, c + Math.sin(a)*(R - .02) - .14, Ht + 4, c + Math.cos(a)*(R - .02) + .14, c + Math.sin(a)*(R - .02) + .14, Ht + 10, m)); }
-    if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
+    if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, own === 1 ? 'tile' : own === 3 ? 'shingle' : 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
     if (v === 2) s.push(box(2.3, 0, 0, 2.7, 1.2, 12, m), box(2.3, 1.8, 0, 2.7, 3, 12, m));      /* (iq-m5-379) the ward's gate towers: the low wall's run carried in to the round wall, flush both ends */
     for (const z of [22, 46]) s.push(box(c + .3, c + R - .05, z, c + .45, c + R + .02, z + 9, 'soot', {noLine: true}), box(c + R - .05, c + .1, z + 6, c + R + .02, c + .25, z + 15, 'soot', {noLine: true}));
     return {w: 3, h: 3, solids: s, perch: v < 2 ? [] : [[c - R, c + R, Ht + 10, c + R, c + R, Ht + 10]]}; },
@@ -4608,6 +4614,7 @@ export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
 export const DOOR_BUILD = doorProps(MODELS, {box, cyl, cone, rod, sph});
 export const ESTATE_GATE_BUILD = estateGateProps(MODELS, {box});
+boundProps(MODELS, {box, cyl, cone, ell, rod, obox, hh, K});      /* (the yards' boundaries by country, world growth 6) */
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
 export function hexMat(hex){ const k = 'hx' + hex; if (!MAT[k]){ const [r, g, b] = hexRGB(hex); MAT[k] = {r: [1.18, 1, .82, .64, .46].map(f => [Math.min(255, r*f), Math.min(255, g*f), Math.min(255, b*f)])}; } return k; }
