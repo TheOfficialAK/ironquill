@@ -3062,7 +3062,7 @@ export class CityMap {
     (L.works || []).filter(q => q.site && q.spots && q.spots.length).forEach((q, n) => { for (let k = 0; k < 3; k++){ const at = q.spots[(k*5 + n) % q.spots.length], id = 'wk' + n + '_' + k;
       this.walkers.set(id, this.walker(id, '', [['tf_porter', 'tf_cart', 'tf_man_d'][k]], at[0], at[1], {worker: q, role: 'porter', wait: k})); } });
     if (L.moot) for (const p of L.moot.pitches) if (p.k >= 0) for (let j = 0; j < 2; j++){ const id = `mt${p.k}_${j}`; this.walkers.set(id, this.walker(id, '', [['tf_guard_b', 'tf_man_c', 'tf_porter', 'tf_man_d', 'tf_woman_c', 'tf_man_a'][(p.k + j*3) % 6]], p.front[j][0], p.front[j][1], {moot: [p.k, j], role: 'hand', bgone: true, wait: R(id)*2})); }
-    if (L.garth) for (let k = 0; k < 3; k++){ const id = 'gk' + k, at = L.garth.walk[k*2]; this.walkers.set(id, this.walker(id, '', [['tf_elder', 'tf_priest', 'tf_woman_a'][k]], at[0], at[1], {keeps: k, leg: k*2, role: 'relic-keeper', speed: 1, wait: R(id)*2})); }
+    if (L.garth) for (let k = 0; k < 3; k++){ const id = 'gk' + k, at = L.garth.walk[k*2]; this.walkers.set(id, this.walker(id, '', [['tf_elder', 'tf_priest', 'tf_woman_a'][k]], at[0], at[1], {airs: k, leg: k*2, role: 'relic-keeper', speed: 1, wait: R(id)*2})); }
     this.lamps = L.lamps || [];
     for (let k = 0; k < (this.lamps.length ? E.lighters : 0); k++){ const [x, y] = sAt('ll' + k); this.walkers.set('ll' + k, this.walker('ll' + k, '', ['tf_lamplighter'], x, y, {lighter: k, role: 'common', wait: 2})); }
     this.seats = null;      // the town's seats, found when first wanted (src/world/seats.js, view/seating.js)
@@ -3118,7 +3118,7 @@ export class CityMap {
   mootNight(g){ const up = this.L.moot.pitches.map(p => p.k).filter(k => k >= 0 && (q => q && q.look < 2)(this.mootAt(g, k))); return up.length ? up[Math.floor(((g && g.clock) || 0)/DAY + .5) % up.length] : -2; }
   /* Orrinsrest's keepers: by day a small thing taken once round the cloister for its airing; by night one of them walks it
      with a lantern and one stands by Orrin's rest, changed about at midnight, the third abed */
-  garthKeeper(w, o){ const G = this.L.garth, W = G.walk, day = Math.floor(((this.g && this.g.clock) || 0)/DAY), turn = (w.keeps + (o.night ? day*2 + (this.hour < 12 ? 0 : 1) : day)) % 3;      // (0 walks, 1 is by the rest, 2 sweeps the walk by day and is abed by night)
+  garthKeeper(w, o){ const G = this.L.garth, W = G.walk, day = Math.floor(((this.g && this.g.clock) || 0)/DAY), turn = (w.airs + (o.night ? day*2 + (this.hour < 12 ? 0 : 1) : day)) % 3;      // (0 walks, 1 is by the rest, 2 sweeps the walk by day and is abed by night)
     w.anim.work = null; w.next = null; w.hold = null; w.bgone = turn === 2 && !!o.night || turn && !!o.shelter; if (w.bgone) return null;
     if (o.night) w.hold = holdLantern; const face = {x: G.rest[0], y: G.rest[1] - 1.5};
     if (turn === 1){ w.next = {at: G.rest.slice(), face, act: o.night ? 'stand' : pick(['pray', 'wipe'])}; return G.rest.slice(); }
@@ -3254,7 +3254,7 @@ export class CityMap {
       if (w.animal === 'dog' && rnd < .5){ const ppl = [...this.walkers.values()].filter(q => q.person && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 10); const q = ppl.length && pick(ppl); if (q) return [q.x + .6, q.y + .4]; }
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
-    if (w.moot) return this.mootHand(w, o); if (w.keeps != null) return this.garthKeeper(w, o);
+    if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o);
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
     if (w.docker){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } const B = w.docker, cells = B.cells && B.cells.length ? B.cells : null; w.load = !w.load; w.anim.work = w.load ? 'sack' : rnd < .5 ? 'rummage' : null;      // (iq-m5-116)
       return cells ? cells[Math.floor(Math.random()*cells.length)].slice() : this.near(B); }
@@ -3426,7 +3426,7 @@ export class CityMap {
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
-      w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.keeps != null ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
+      w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
@@ -3547,7 +3547,7 @@ export class CityMap {
     if (w.danceNext){ w.danceNext = false; w.dance = 1; w.wait = 10 + Math.random()*14; if (w.hero) w.doing = 'dancing in the common room'; return; }
     if (w.pubAct === 'dance'){ w.dance = 1; return; } if (w.pubAct === 'up' && w.pub){ this.goUp(w, w.pub); return; }
     if (w.hero && w.bedAt && !w.upstairs){ const f = w.bedAt.pub.stair.foot; if (Math.hypot(w.x - f[0], w.y - f[1]) < 2.2){ this.goUp(w, w.bedAt); w.bedAt = null; return; } }      // up the stair on reaching its foot (iq-m5-076)
-    if ((w.moot || w.keeps != null) && w.next){ w.task = w.next; w.next = null; w.wait = (w.task.act === 'strike' ? 6 : 10) + Math.random()*10; return; }
+    if ((w.moot || w.airs != null) && w.next){ w.task = w.next; w.next = null; w.wait = (w.task.act === 'strike' ? 6 : 10) + Math.random()*10; return; }
     if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; noteUse(w.task.type, 'hero'); return; }
     if (w.sleepBed && !w.downed && Math.hypot(w.x - w.sleepBed.cx, w.y - w.sleepBed.cy) < 1.8){ w.x = w.px = w.sleepBed.cx; w.y = w.py = w.sleepBed.cy; w.downed = true; w.bed = w.sleepBed; w.path = null; w.anim.work = null; w.wait = 40 + Math.random()*30; noteUse(w.sleepType, 'the poor'); return; }      // lain down for the night (iq-m5-155)
     if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ w.anim.work = 'lift'; w.useLean = leanOf([w.x, w.y], {x: p.x + .5, y: p.y + .5}); w.wait = Math.max(w.wait || 0, 1.6); noteUse(p.type || 'lamp', 'lamplighter'); p.lit = this.day; p.claim = null; } }

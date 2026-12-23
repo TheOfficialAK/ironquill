@@ -9,6 +9,10 @@
 //   market  The Halfspan's stalls stand on the bridge, each with ground before it that joins the town's streets
 //   bridge  through ten barges with people crossing all the while: nobody on it off its bearings, no barge under it until it
 //           is right up, everyone over in the end (they press on at the bank all the while, as the town's people do)
+//   small   Orrinsrest's seven stands stand and its cloister can be walked; no small thing is a relic, by name or id
+//   moot    the Guildmoot's tents as the realm has them: struck at war once told, up again with a truce, a Nemesis last and
+//           never in the ring, the Cult never there, nothing written to the save; every tent's front, the ring and the fire
+//           can be walked to
 // Its canary (canary()): the same bridge with nobody held back must be caught.
 import { F, ROOT } from './lib.mjs';
 const A = 'the new places', AT = 'src/view/liftbridge.js', B = {x: 50, y: 38, w: 5, h: 6, ax: 'x', lift: true};
@@ -23,13 +27,23 @@ export async function crossing(LiftBridge, held = true){ const W = 78, H = 78, t
     const Q = L.barge; if (Q && L.k < 1 && Q.y + 6 > B.y - 1 && Q.y < B.y + B.h + 1) hit++; if (L.k === 1 && was < 1) up++; was = L.k; }
   return {on, hit, up, over, worst, barges: L.n}; }
 export const canary = async () => { const { LiftBridge } = await import(ROOT + '/' + AT), q = await crossing(LiftBridge, false); return q.on ? [F('error', A, 'People on the bridge as it lifts.', AT)] : []; };
+/* a realm of eight guilds: an ally, a Nemesis, one with a raid planned on the hall, one our warband rides on, one out, the Cult */
+export function mootFaults(tents, spar){ const out = [], Q = (id, stand, o = {}) => ({id, name: 'Guild ' + id, alive: true, stand, banner: {cols: ['#111', '#222']}, ...o});
+  const G = (o = {}) => ({clock: 90000, realm: {seed: 7, rivals: {list: [Q(1, 80), Q(2, -90), Q(3, -30), Q(4, 0), Q(5, 10, {trip: {end: 99999}}), Q(6, 0, {alive: false}), Q(7, 0, {cult: true})]}, together: {pacts: [{id: 1}]}, raids: {}, war: {}, ...o}});
+  const at = (g, id) => tents(g).find(t => t.id === id), base = G(), was = JSON.stringify(base), all = tents(base);
+  if (JSON.stringify(base) !== was) out.push('Looking at the field changes the save.'); if (at(base, 7) || at(base, 6)) out.push('The Cult or a guild that is gone has a tent on the field.');
+  if (all[0].id !== 1 || all[all.length - 1].id !== 2) out.push('The ally is not nearest or the Nemesis is not at the far edge.'); if (spar(base).some(t => t.id === 2)) out.push('A Nemesis steps into the ring.');
+  if (all.some(t => t.look === 2)) out.push('A tent is struck with no war told.'); if (at(base, 5).look !== 1) out.push('A guild that is out keeps an open tent.');
+  if (at(G({raids: {plan: {by: 3}}}), 3).look !== 2) out.push('A guild whose raid on the hall is told still camps on the field.'); if (at(G({war: {band: {by: 4}}}), 4).look !== 2) out.push('The guild our warband rides on still camps on the field.');
+  if (at(G({war: {log: [{ours: 1, by: 4, at: 90000 - 1800}]}}), 4).look !== 2 || at(G({war: {log: [{ours: 1, by: 4, at: 90000 - 3*1800}]}}), 4).look === 2) out.push('A tent does not come back two days after a raid.');
+  if (at(G({war: {log: [{ours: 1, by: 4, at: 89000}], truce: {4: 99999}}}), 4).look === 2) out.push('A truce does not bring the tent back.'); return out; }
 export async function data(){ const out = [], bad = (t, at) => out.push(F('error', A, t, at || 'src/sim/newplaces.js')), imp = p => import(ROOT + '/src/' + p);
   const N = await imp('sim/newplaces.js'), W = await imp('sim/world.js'), C = await imp('sim/company.js'), R = await imp('sim/realm.js'), CM = await imp('view/citymap.js'), S4 = await imp('view/townstage4.js'), { LiftBridge } = await imp('view/liftbridge.js');
   for (const id of N.NEW_PLACE_IDS){ const P = W.PLACES.find(p => p.id === id); if (!P){ bad(`${id} is not on the map.`); continue; }
     const way = C.pathBetween('hall', id); if (!way || way.length < 2) bad(`No road reaches ${P.name}.`);
     if (!P.late || R.ROADS.some(w => w.includes(P.node))) bad(`${P.name} is drawn on by the realm's older draws: the pace moves with it.`, 'src/sim/world.js');
     { const g = Object.assign((await imp('sim/guild.js')).newGuild(), {life: {places: {}}}), PL = await imp('sim/places.js'); let was = 0, now = 0; for (let d = 0; d < 360 && !now; d++){ g.clock = d*1800; g.realm.lastHour = d*24; if (!PL.feastsAhead(g.realm.seed, d*24, 48).some(q => q.place === id)) continue;
-        const goes = () => ['hall', 'town', 'millbrook', 'thornby', 'highmoor', 'ashcombe', 'saltmere', 'reedmarsh', 'cinderhold', 'fenwick', 'withyholme'].some(at => { const F = C.stewardFeast(g, at); return !!F && !F.here && F.q.place === id; }); g.life.places[id] = {visits: 0}; if (goes()) was++; g.life.places[id] = {visits: 1}; if (goes()) now++; }
+        const goes = () => ['hall', 'town', 'millbrook', 'thornby', 'highmoor', 'ashcombe', 'saltmere', 'reedmarsh', 'cinderhold', 'fenwick', 'withyholme', 'turfstead'].some(at => { const F = C.stewardFeast(g, at); return !!F && !F.here && F.q.place === id; }); g.life.places[id] = {visits: 0}; if (goes()) was++; g.life.places[id] = {visits: 1}; if (goes()) now++; }
       if (was) bad(`The Steward takes the Company to ${P.name} before you ever sent it there.`, 'src/sim/company.js'); if (!now) bad(`The Steward never goes back to ${P.name} for its fairs.`, 'src/sim/company.js'); }
     const L = CM.buildCity(id); for (const b of new Set(N.NEW_SIGS.filter(q => q.place === id).map(q => q.bld))) if (!L.bld.some(q => q.svc === b)) bad(`${P.name} has no ${b}.`, 'src/view/citymap.js');
     if (!L.objs.some(o => /^px_/.test(o.type) && !o.in)) bad(`${P.name} has nothing of its own out of doors.`, 'src/view/citymap.js');
@@ -42,6 +56,15 @@ export async function data(){ const out = [], bad = (t, at) => out.push(F('error
     if (n(M, 'px_villa') < 3 || !n(M, 'px_longpool') || !n(M, 'px_feasttable') || !n(M, 'px_easel')) bad('Merchants\' Rise is short of its villas or its garden.', 'src/view/citymap.js'); }
   { const L = CM.buildCity('halfspan'), d = L.d, T = (await imp('sim/dungeon.js')).T, S = L.span, q = [Math.floor(L.gate[1])*d.W + Math.floor(L.gate[0])], D = new Uint8Array(d.W*d.H); D[q[0]] = 1; for (let h = 0; h < q.length; h++) for (const e of [1, -1, d.W, -d.W]){ const j = q[h] + e; if (j >= 0 && j < D.length && !D[j] && d.tiles[j] === T.FLOOR && !d.block[j]){ D[j] = 1; q.push(j); } }
     if (!S || S.stalls.length < 5) bad(`The Halfspan has ${S ? S.stalls.length : 0} stalls on its bridge.`, 'src/view/citymap.js'); else for (const [who, k] of [['buyer', 'front'], ['keeper', 'back']]) if (S.stalls.some(b => !D[Math.floor(b[k][1])*d.W + Math.floor(b[k][0])])) bad(`A stall on The Halfspan has no way to its ${who}'s side.`, 'src/view/citymap.js'); }
+  { const T = (await imp('sim/dungeon.js')).T, M = await imp('sim/moot.js'), O = CM.buildCity('orrinsrest'), K = CM.buildCity('guildmoot'), n = (L, id, i) => L.objs.filter(o => o.type === id && !!o.in === !!i).length;
+    const far = (L, at) => { const d = L.d, q = [Math.floor(L.gate[1])*d.W + Math.floor(L.gate[0])], D = new Uint8Array(d.W*d.H); D[q[0]] = 1; for (let h = 0; h < q.length; h++) for (const e of [1, -1, d.W, -d.W]){ const j = q[h] + e; if (j >= 0 && j < D.length && !D[j] && d.tiles[j] === T.FLOOR && !d.block[j]){ D[j] = 1; q.push(j); } } return at.filter(([x, y]) => !D[Math.floor(y)*d.W + Math.floor(x)]).length; };
+    if (!O.garth || !n(O, 'px_orrinrest') || n(O, 'px_cloisterwalk') < 5 || n(O, 'px_reliquary', 1) < 7) bad('Orrinsrest is short of its cloister or its stands.', 'src/view/citymap.js'); else if (far(O, O.garth.walk)) bad('The keepers of Orrinsrest cannot walk their round.', 'src/view/citymap.js');
+    if (!K.moot || K.moot.pitches.length < M.MOOT.tents + 1 || n(K, 'px_moottent') < 7 || n(K, 'px_pell') < 3 || !n(K, 'px_mootfire')) bad('The Guildmoot is short of its tents, its ring or its fire.', 'src/view/citymap.js'); else if (far(K, K.moot.pitches.flatMap(p => p.front).concat([K.moot.ring]))) bad('A tent or the ring at the Guildmoot cannot be walked to.', 'src/view/citymap.js');
+    const RL = (await imp('sim/relics.js')).RELICS, names = new Set((Array.isArray(RL) ? RL : Object.values(RL)).map(q => String(q.name).toLowerCase())), ids = new Set(Array.isArray(RL) ? RL.map(q => q.id) : Object.keys(RL));
+    if (N.SMALL_THINGS.some(q => names.has(q[0].toLowerCase()) || names.has(q[0].replace(/^the /, '').toLowerCase()) || ids.has(q[0]))) bad('A small thing at Orrinsrest is one of the realm\'s relics.');
+    for (const t of mootFaults(M.mootTents, M.sparTents)) bad(t, 'src/sim/moot.js');
+    if (!mootFaults(g => M.mootTents(g).map(t => ({...t, look: 0})), M.sparTents).length) bad('A field where a guild at war still camps passed: this check no longer sees it.', 'src/sim/moot.js'); }
+  out.push(...(await (await import('./townlife.mjs')).perform({places: ['orrinsrest'], only: ['smallairing', 'smallvigil'], here: true})), ...(await (await import('./townlife.mjs')).perform({places: ['guildmoot'], only: ['mootring', 'mootfire'], here: true})));
   out.push(...(await (await import('./townlife.mjs')).perform({places: ['breachwall'], only: ['breachlay', 'wallwatch'], here: true})), ...(await (await import('./townlife.mjs')).perform({places: ['halfspan'], only: ['spansalvage', 'spanlamp'], here: true})),
     ...(await (await import('./townlife.mjs')).perform({places: ['turfstead'], only: ['digout', 'herddown'], here: true})), ...(await (await import('./townlife.mjs')).perform({places: ['merchantsrise'], only: ['feastwatch', 'portraitsit'], here: true})));
   const q = await crossing(LiftBridge); if (q.on) bad(`Someone was on the lifting bridge off its bearings (${q.on} frames).`, AT); if (q.hit) bad(`A barge met the bridge before it was up (${q.hit} frames).`, AT);
