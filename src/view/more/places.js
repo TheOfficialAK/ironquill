@@ -222,6 +222,8 @@ export function placesModels(MODELS, MAT, P){
   // the low shoulders by which one length of the hill runs into the next, and into the swell behind it
   const skirt = (s, w, y, z) => { for (const x of [0, w]) s.push(ell(x, y, 0, 1.15, 1.6, z, 'turf', {...NL, cut: [UG]})); s.push(ell(w/2, .1, 0, w*.42, 1.1, z*.9, 'turf', {...NL, cut: [UG]})); };
   const sward = (s, h, sd, n, x0, x1, y0, y1) => { for (let i = 0; i < n; i++){ const x = x0 + (x1 - x0)*H1(sd, i, 31), y = y0 + (y1 - y0)*H1(sd, i, 32), z = h(x, y); if (z < 2) continue; const k = i % 9; if (k === 0) s.push(ell(x, y, z, .16, .12, 1.8, 'stone')); else if (k < 3) s.push(sph(x, y, z + .6, .8, k === 1 ? 'flowers' : 'cream', NN)); else s.push(ell(x, y, z, .16 + H1(sd, i, 33)*.12, .14, 1.5 + H1(sd, i, 34), k % 2 ? 'grass' : 'leaf', NN)); } };
+  // the snow that lies on the hill where no hearth warms it, in soft patches on its back, never a straight edge
+  const drift = (s, sd, cx, cy, rx, ry, rz, n) => { for (let i = 0; i < n; i++){ const a = 2.6 + i*2.1 + H1(sd, i, 81), q = .52 + H1(sd, i, 82)*.16; s.push(ell(cx + Math.cos(a)*rx*.2, cy - ry*.12 + Math.sin(a)*ry*.14, 0, rx*q, ry*q, rz*(1.05 + H1(sd, i, 83)*.02), 'snow', {...NL, cut: [UG]})); } };
   // a front of fieldstone set into the cut face of the hill at y, from x0 to x1, h high at its door: the stones dry-laid
   const front = (s, x0, x1, y, h, sd, dx) => { s.push(box(x0, y - .3, 0, x1, y, h, 'stone'), box(x0 - .08, y - .36, h, x1 + .08, y + .14, h + 2, 'oak')); s.push(ell((x0 + x1)/2, y - .1, h + 2, (x1 - x0)/2 + .16, .34, 2.6, 'turf'));
     for (let i = 0; i < Math.round((x1 - x0)*3.4); i++) s.push(box(x0 + .05 + H1(sd, i, 35)*(x1 - x0 - .5), y - .01, 1 + H1(sd, i, 36)*(h - 5), x0 + .28 + H1(sd, i, 35)*(x1 - x0 - .5), y + .025, 3.6 + H1(sd, i, 36)*(h - 5), i % 3 ? 'rstone' : 'grey', cop));
@@ -247,7 +249,7 @@ export function placesModels(MODELS, MAT, P){
     s.push(ell(2.5, 1.9, 0, 2.45, 1.95, rz, 'turf', cut), ell(1.3, 2.2, 0, 1.2, 1.3, rz*.62, 'turf', {...NL, cut: [UG]}), ell(3.8, 1.8, 0, 1.1, 1.4, rz*.66, 'turf', {...NL, cut: [UG]}));
     for (let i = 0; i < 6; i++){ const x = .9 + H1(sd, i, 41)*3.2, y = 2.2 + H1(sd, i, 42)*1.1, t = H1(sd, i, 43)*3; if ((k & 1) && x > 1.5 && x < 3.5) continue; s.push(obox([x, y, h(x, y)], [Math.cos(t), Math.sin(t), .2], [-Math.sin(t), Math.cos(t), 0], [-.2, 0, 1], 5 + H1(sd, i, 44)*3, 3.6, 2.6, i % 2 ? 'stone' : 'rstone')); }
     if (k & 1){ s.push(box(1.9, 3.1, 0, 3.1, 3.3, 12, 'stone'), box(2.18, 3.28, 0, 2.82, 3.34, 10, 'oak'), box(1.8, 3.02, 12, 3.2, 3.42, 13.6, 'oak'), ell(2.5, 3.16, 13.4, .74, .28, 2, 'turf'), sph(2.72, 3.36, 5, .6, 'iron', NN)); for (const x of [1.72, 3.04]) wing(s, x, 3.1, 2, 11); }
-    sward(s, h, sd + 21, 20, .4, 4.6, .3, 3.4); if (k > 1) goat(s, 2.3, 1.7, h(2.3, 1.7) - .6, k === 2 ? 1 : -1, COAT[(sd + 1) % 5], e);
+    drift(s, sd + 23, 2.5, 1.9, 2.45, 1.95, rz, 3); sward(s, h, sd + 21, 20, .4, 4.6, .3, 3.4); if (k > 1) goat(s, 2.3, 1.7, h(2.3, 1.7) - .6, k === 2 ? 1 : -1, ['bark', 'russet', 'grey'][sd % 3], e);
     skirt(s, 5, 1.9, rz*.6); return {w: 5, h: 4, solids: s}; };
   // the buried house (6x5) at stage v: a slide of hill with a chimney standing out of it (0), then dug clear from the west,
   // its door found first, till the whole front stands in the light with a lamp in the window and a garland on the lintel (6)

@@ -919,7 +919,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     for (let i = 0; i < W*H; i++){ if (!sky[i] || tiles[i] !== T.FLOOR) continue; sn[i] = paved(i) ? 3 : street[i] ? 2 : 1; }
     d.snowLay = sn; }
   // the 3D things that give light (lamps and lamp posts, a wayside shrine's candles, a baker's oven), lit like the lamps (iq-m5-034)
-  d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
+  d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (!ls) continue; const q = {type: o.type, x: o.x + o.w/2 + (ls.dx || 0), y: o.y + o.h/2 + (ls.dy || 0), light: lightOf(o.type) || ls.k, z: ls.z, sched: ls.sched, o};
     if (ls.street && !o.in) q.street = true; d.olights.push(q); o.lq = q; }      // (o.lq: its light, put out by day, iq-m5-086)
   // the things drawn in 3D where they stand outdoors, so a square never has the same thing drawn two ways (iq-m5-034)
   yield 'lights';
