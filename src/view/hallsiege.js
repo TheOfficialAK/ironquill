@@ -39,6 +39,7 @@ export function siegeWalk(map, w, g, dt){ const S = map.sg;
   if (w.barred != null || w.upstairs) return true; if (!w.staff && !w.animal) return false;      // the wounded in their beds
   if (!w.siegeGo){ if (!w.animal) map.leavePrep(w); const hen = w.animal && w.animal.kind === 'chicken', to = roomFor(map, g, w), at = hen && map.coopAt ? [map.coopAt[0] + .5, map.coopAt[1] + 1.5] : map.spot(to);      // the hens to their coop, the dog in with the household
     w.siegeGo = at; w.path = map.route(w, at[0], at[1]); w.job = {room: to, act: 'shelter', dur: 1e9, words: to === 'mess' ? 'Holding the mess hall\'s door until the fighting is over.' : 'Barred in until the fighting is over.'}; }
+  if (S.t > SIEGE.late) w._thru = .2;      // (still held up behind someone: they squeeze by, view/crowd.js)
   if (run1(map, w, SIEGE.flee, dt)){ w.siegeGo = null; w.barred = Infinity; w.upstairs = true; w.upAt = [w.x, w.y]; }
   return true; }
 /* the hall's view with the fight on it: the hall's own people, the fighters as the raid has them, its foes and shots */
