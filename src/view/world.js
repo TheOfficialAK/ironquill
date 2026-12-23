@@ -888,7 +888,7 @@ export class WorldView {
       if (bx + tw < 0 || bx > W || by < (this.minLabelY || -th) || (this.maxLabelY && by + th > this.maxLabelY)) continue;      // never under the scene's header card, nor its buttons and cards at the bottom
       if (shut(bx - 1, by - 1, tw + 2, th + 2)) continue; rec('plate', bx - 1, by - 1, tw + 2, th + 2, l.text);
       g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = l.tier ? '#2a2436' : '#1a1722'; g.fillRect(bx, by, tw, th);
-      T(g, l.text, bx + tw/2, by + 3, l.busy ? '#f2c55e' : l.tier ? '#e8e2f2' : '#6f6888', 'center', false);
+      T(g, l.text, bx + tw/2, by + 3, l.wreck ? '#ff8a7a' : l.busy ? '#f2c55e' : l.tier ? '#e8e2f2' : '#6f6888', 'center', false);
       if (pips){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + 13, 5, 3); } }
       if (l.busy){ g.fillStyle = '#f2c55e'; g.fillRect(bx, by + th - 1, tw, 1); }
       this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th, tip: l.tip}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2}); }

@@ -1346,7 +1346,7 @@ export const TOPICS = [
     house: L('pirates|The Company had pirates on the river, they say. Came home grinning about it.', 'seabeast|Word is the Company saw something in the sea. Cook doesn\'t believe it.', 'overboard|One of ours went into the river after a deckhand, I hear.')},
   /* raids: the raid scouted, squads called home, the raiders on the road, the raid after (iq-m5-197) */
   {id: 'raid_coming', feat: ['iq-m5-197'], where: 'hall,town,camp', w: 2.2,
-    live: g => { const R = raids(g), P = R.plan; if (!P || R.live) return null; const called = squads(g).filter(q => q.raidCall).map(sqName).filter(Boolean), road = P.road && (g.clock || 0) >= (P.road.leave || 0);
+    live: g => { const R = raids(g), P = R.plan; if (!P || P.mon || R.live) return null; const called = squads(g).filter(q => q.raidCall).map(sqName).filter(Boolean), road = P.road && (g.clock || 0) >= (P.road.leave || 0);
       return {by: P.name || 'raiders', cap: called[0] || null, road: !!road}; },
     say: L('tense|{by} have scouted the hall. They\'re coming.', 'tense|Raiders on the road from their own hall. A day or two out.', 'tense|Lock the vault slots. Every one.',
       'called|The Steward\'s called {cap}\'s squad home to guard the hall.', 'called|Good. Squads coming home. Not all of them, just enough.', 'road|tense|Somebody saw {by}\'s colours on the road this morning.',
@@ -1358,7 +1358,7 @@ export const TOPICS = [
     keeper: L('Some of {by} stopped here for ale. Hoods up.', 'There\'s talk of raiders on the road. Your hall, they say.'),
     house: L('tense|Barricades on the store doors before dark.', 'tense|The Steward wants every lamp lit tonight.', 'called|A squad\'s come in from the roads to stand guard.')},
   {id: 'raid_after', feat: ['iq-m5-197'], where: 'hall,town,camp', w: 1.6,
-    live: g => { const R = raids(g), last = R.last; return last && (g.clock || 0) < (R.protectUntil || 0) ? {by: last.by || 'the raiders', won: !!last.won} : null; },
+    live: g => { const R = raids(g), last = R.last; return last && !last.mon && (g.clock || 0) < (R.protectUntil || 0) ? {by: last.by || 'the raiders', won: !!last.won} : null; },
     say: L('won|triumphant|{by} won\'t try that again in a hurry.', 'won|The squads held the gate. Good lads.', 'lost|grieving|They got into the vault. I can\'t believe it.',
       'lost|tense|We\'ll get it back. Three days to do it.', 'Two days\' grace, then we\'re fair game again.', 'Has anyone watched the raid back? I want to see how it went.'),
     ex: L(['won|Did you see {by} run?', 'Back the way they came, carrying their own.'],
@@ -2130,7 +2130,7 @@ TOPICS.push(
     greet: L('Wet one.', 'Get under cover.', 'Mind the mud.', 'Rain\'s not letting up.', 'Keep dry.', 'Boots full of water.', 'Mind the puddles.'),
     gex: L(['Wet enough for you?', 'Wetter than the pond.'], ['Rain\'s easing, maybe.', 'You said that an hour ago.']),
     hand: L(['Bring your cloak. Wet as a ditch.', 'Brought two.'])},
-  {id: 'patrol_raid', feat: ['iq-m5-336a'], where: 'hall', w: 1.4, live: g => patrolOn(g) && g.realm && g.realm.raids && (g.realm.raids.plan || g.realm.raids.live) ? {} : null,
+  {id: 'patrol_raid', feat: ['iq-m5-336a'], where: 'hall', w: 1.4, live: g => patrolOn(g) && g.realm && g.realm.raids && !(g.realm.raids.plan || g.realm.raids.live || {mon: true}).mon ? {} : null,
     say: L('tense|The guards are walking the wall twice as often since the scouts came in.', 'tense|Raiders on the way, and the guards have their halberds out.', 'The guards say they\'ll hold the gate with the wardens.'),
     ex: L(['Are the guards ready?', 'They\'ve been ready since the scouts came in.'], ['Where do the guards go when it starts?', 'The gate. With the wardens.']),
     greet: L('Stay close to the hall.', 'Keep your eyes open.', 'Not long now.', 'Steady.', 'Get the children in.', 'Weapons to hand.'),

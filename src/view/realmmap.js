@@ -52,7 +52,7 @@ import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dunge
 import { routeNodes } from '../sim/realm.js';
 import { carriersOf, carrierF } from '../sim/rivalcamps.js';      // the other guilds' carriers (14 Dec)
 import { raidersAt, raidersAll } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
-import { drawBeastsOnMap } from './beastmap.js';
+import { drawBeastsOnMap, drawHorde, drawStir } from './beastmap.js';
 import { drawTowerOnMap, TOWER_SPOT } from './towermap.js';      // the Unending at the Ashgate (R10)      // the great beasts on the map (iq-m5-277)
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
@@ -1672,6 +1672,7 @@ export class RealmMap {
       if (st.state === 'charted' && st.clears){ c.fillStyle = P.out; c.fillRect(fx, fy - 14, 1, 14); gflag(c, g, fx + 1, fy - 14, 6, 4, Math.sin(t*4 + s.x) > 0 ? 1 : 0); }
       const mid = y + sp.box[1] + Math.round(sp.box[3]*.6);
       if (st.grown && Math.sin(t*3) > -.2) glow(c, x, mid, 24, '230,70,50', .25 + .1*Math.sin(t*3));
+      else if (((g.realm.raids || {}).mon || {}).stir && g.realm.raids.mon.stir.site === s.id){ glow(c, x, mid, 26, '255,90,50', .26 + .12*Math.sin(t*2.4)); drawStir(c, x, mid + 6, s, t); }      /* its monsters gathering at the mouth (sim/monraid.js) */
       else if (st.fill && st.fill.k === 'new' && st.fill.told) glow(c, x, mid, 20, '190,130,255', .18 + .08*Math.sin(t*2));      // new tenants hold it (sim/refill.js, iq-m5-188): it stirs in their colour
       if (here && T.phase === 'delve') glow(c, x, mid, 28, '255,200,90', .35 + .15*Math.sin(t*5));
       this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
@@ -1896,7 +1897,10 @@ export class RealmMap {
     drawBeastsOnMap(this, c, S, g, t, vw, vh, {hit: (x, y, u) => unitHit(this, x, y, u), walker: (look, x, y, fl, fr) => putSprite(c, A.person(look, 'walk', 'r', fr), x, y, fl, 6), label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#ff9a8a'})});
     // raiders on the road to the hall (iq-m5-197, the user's point 7): from their guild's home, under its banner, camped by
     // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties
-    { const RP = R.raids && R.raids.plan, ra = RP && !RP.cult && raidersAt(g), q = ra && ra.phase === 'road' && (R.rivals ? R.rivals.list : []).find(z => z.id === RP.by);
+    { const RP = R.raids && R.raids.plan, ra = RP && RP.mon && raidersAt(g); if (ra && RP.road && ra.phase !== 'gate'){ let path = RP._path && RP._pk === RP.road.leave ? RP._path : null;      /* a horde out of a dungeon (sim/monraid.js) */
+        if (!path){ path = routeLine(routeNodes(RP.road.from, 'hall')).concat([[HALL.x, HALL.y]]); Object.defineProperty(RP, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(RP, '_pk', {value: RP.road.leave, writable: true, enumerable: false, configurable: true}); }
+        const [wx, wy] = along(path, ra.f), [x, y] = S(wx, wy); if (x >= -60 && x <= vw + 60 && y >= -40 && y <= vh + 40){ drawHorde(c, S, k => along(path, k), ra.f, plen(path), RP, t, ra.mode === 'camp'); this.labels.push({unit: true, x, y: y - 34, text: RP.name.toUpperCase(), col: '#ff9a8a'}); unitHit(this, x, y, {k: 'raiders'}); } } }
+    { const RP = R.raids && R.raids.plan, ra = RP && !RP.cult && !RP.mon && raidersAt(g), q = ra && ra.phase === 'road' && (R.rivals ? R.rivals.list : []).find(z => z.id === RP.by);
       if (q && RP.road){ let path = RP._path && RP._pk === RP.road.leave ? RP._path : null;
         if (!path){ path = routeLine(routeNodes(RP.road.from, 'hall')).concat([[HALL.x, HALL.y]]); Object.defineProperty(RP, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(RP, '_pk', {value: RP.road.leave, writable: true, enumerable: false, configurable: true}); }
         const [wx, wy] = along(path, ra.f), [x, y] = S(wx, wy);
@@ -1945,7 +1949,7 @@ export class RealmMap {
       figHits(this, drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', name: n, look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p', heraldryKey(g), A.GUILD[0], A.GUILD[1]]} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1), {k: 'squad', id: q.id}); void ddx; }
     // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
     // assault, its zealots on the ridge above the hall with their torches
-    { const plan = R.raids && R.raids.plan; if (plan && (g.clock || 0) < plan.at){
+    { const plan = R.raids && R.raids.plan; if (plan && !plan.mon && (g.clock || 0) < plan.at){
       { const [hx, hy] = S(HALL.x - 34, plan.cult ? HALL.y - 60 : HALL.y + 40); unitHit(this, hx, hy, {k: 'raiders'}); }      // the scouts or the Cult's zealots tapped: the raiders' card (iq-m5-197)
       if (plan.cult){ for (let i = 0; i < 5; i++){ const [x, y] = S(HALL.x - 34 + i*7, HALL.y - 62 + (i % 2)*4); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue; putPerson(c, `cultist|||${i}`, x, y, 1, 1, t, i, {hold: i % 2 ? 'torch' : i === 2 ? null : 'torch'}, lit ? lamps : null, true); } }
       else for (let i = 0; i < 2; i++){ const a = t*.06 + i*.5, wx = HALL.x - 34 + Math.cos(a)*14, wy = HALL.y + 40 + Math.sin(a)*8, [x, y] = S(wx, wy); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 20) continue;

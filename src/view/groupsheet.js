@@ -90,6 +90,13 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       const sw = standWord(q.stand || 0); B.push(h.tb(g, `Standing with the guild: ${sw}. ${STAND_WORD_LINE[sw]}`, x + 10, w - 20, (q.stand || 0) <= -20 ? RED : (q.stand || 0) >= 20 ? GREEN : DIM, 4, 'rivalStanding'));
       B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); }});
       ambushBlocks(h, g, x, w, q, B); } }
+  else if (U.k === 'raiders' && (((R.raids || {}).plan || (R.raids || {}).live) || {}).mon){ const P = R.raids.plan || R.raids.live, live = !R.raids.plan, s = siteById(P.site), A = raidersAt(G), CD = raidCountdown(G), M = P.horde || {}; title = 'THE HORDE';      /* monsters out of a dungeon (sim/monraid.js) */
+    B.push(h.tb(g, P.name + '.', x + 10, w - 20, GOLD, 3, 'horde'));
+    B.push(h.tb(g, live ? 'At the hall: the fight is under way.' : `${A && A.mode === 'camp' ? 'Gone to ground beside the road for now' : A && A.phase === 'road' ? 'On the road to «G»\'s hall' : 'Pouring out of the dungeon'}. They reach the gate ${CD ? CD.words.replace(' h', CD.hours === 1 ? ' hour' : ' hours') : 'any moment'}.`, x + 10, w - 20, '#ff9a8a', 3));
+    if (!live) B.push(h.tb(g, `They come in waves, with ${M.master} behind the last of them. They leave the treasure room alone and tear up the guild\'s rooms instead. With ${M.master} dead the rest run.`, x + 10, w - 20, CREAM, 3));
+    { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
+    B.push({h: 24, draw: by => { const bw = live ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, live ? 'WATCH THE FIGHT' : 'SQUADS', null); h.hits[h.hits.length - 1].fn = () => live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'muster', prev: m});
+      if (!live){ h.button(g, x + 14 + bw, by, bw, 'THE DUNGEON', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'site', id: s ? s.id : P.site, back: 'realm'}); } }}); }
   else if (U.k === 'raiders'){ const RD = R.raids || {}, P = RD.plan || RD.live, q = P && raidParty(G, P); title = P && P.cult ? 'THE ASHEN CULT' : 'RAIDERS';      // (iq-m5-197, the user's point 7)
     if (!P || !q) B.push(h.tb(g, 'They have gone.', x + 10, w - 20, FAINT));
     else { if (!P.cult) nameBlock(h, g, x, w, q, B);

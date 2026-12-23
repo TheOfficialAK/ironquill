@@ -490,8 +490,8 @@ function advance0(secs){
 let raidRun = null, raidSeen = {start: null, end: null};
 function raidNews(){
   const R = fixVault(guild); if (!R || catchUp) return;
-  if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; hud.banner = {text: 'RAID ON THE HALL', sub: `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name} raid the hall! WATCH it from the chip below.`, t: 0}; }
-  if (R.last && R.last.at !== raidSeen.end && raidSeen.start != null){ raidSeen.end = R.last.at; hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : `${R.last.by} got away with ${whole(R.last.gold)} gold and ${R.last.items.length} items.`, t: 0}; }
+  if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; const mon = R.live.mon; hud.banner = {text: mon ? 'MONSTERS AT THE HALL' : 'RAID ON THE HALL', sub: `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name} ${mon ? 'is at the gate' : 'raid the hall'}! WATCH it from the chip below.`, t: 0}; }
+  if (R.last && R.last.at !== raidSeen.end && raidSeen.start != null){ raidSeen.end = R.last.at; hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : R.last.mon ? `${R.last.by} left the hall in ruins behind it${(R.last.wrecked || []).length ? `: ${R.last.wrecked.length} room${R.last.wrecked.length > 1 ? 's' : ''} to mend` : ''}.` : `${R.last.by} got away with ${whole(R.last.gold)} gold and ${R.last.items.length} items.`, t: 0}; }
 }
 /* a raid watched again (iq-m5-136, the user's point 18: a missed raid can be watched afterwards): the kept inputs replay
    it exactly as it was fought (sim/vault.js raidReplays); its own clock runs with the game's speed (paused, it waits). A

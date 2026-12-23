@@ -36,6 +36,9 @@ export function mayStir(g){ const day = dayNo(g), gl = guildLevel(g);
   return SITES.filter(s => { if (s.dyn || s.gone || s.north || !s.node) return false; const st = (g.realm.sites || {})[s.id]; if (!st || st.state !== 'charted' || day - (st.cleared != null ? st.cleared : st.last || 0) < SPILL.quiet) return false;
     if (s.level < gl*.7 - 4 || s.level > gl + 6 || blocked(g, s)) return false; const h = roadOf(s); return h > 0 && h <= SPILL.hours && !!bossSpec(s); }); }
 const clearedSince = (g, S) => { const st = (g.realm.sites || {})[S.site]; return !!st && st.cleared != null && st.cleared >= S.day; };
+/* the dungeon's own sheet while it stirs or its monsters are out (null otherwise) */
+export function stirLine(g, s){ const R = (g.realm || {}).raids || {}, S = (R.mon || {}).stir; if (!S || S.site !== s.id) return null; const h = Math.ceil((S.at - (g.clock || 0))/HOUR);
+  return h > 0 ? `Its monsters are gathering at the mouth and will march on «G»'s hall in about ${h >= 36 ? Math.round(h/24) + ' days' : h + ' hours'}. Clear it first and nothing comes.` : 'Its monsters are ready to march on «G»\'s hall. Clear it now and nothing comes.'; }
 /* every hour (from sim/vault.js raidHour, before the guild raids' own dice): the masons, a stirring dungeon, the next one */
 export function monHour(g, hr){
   const R = fixVault(g), M = fixMon(g), t = g.clock || 0;
