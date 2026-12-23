@@ -300,7 +300,7 @@ class Chip {
       x0 = Math.floor(x0); y0 = Math.floor(y0); const w = Math.ceil(x1) - x0 + 1, h = Math.ceil(y1) - y0 + 1; if (this.sx + w > A.tw){ this.sx = 0; this.sy += this.sh; this.sh = 0; }
       if (w > A.tw || this.sy + h > A.th) this.sideF = -1;      // (no room left: this one the old way, the next begins the layer again)
       else { const sx = this.sx, sy = this.sy, W = this.white, B = this.B; this.L = W.p.layer; this.K = 0; B[0] = B[1] = -2; B[2] = B[3] = 3; this.n = i; this.quad4(sx, sy, sx + w, sy, sx, sy + h, sx + w, sy + h, W.u, W.v, 0xff000000);
-        for (let o = at; o < n*4*FL; o += FL){ F[o] += sx - x0 + 1/256; F[o + 1] += sy - y0 + 1/256; }      // (the 256th: a pixel's middle just on the line between two texels falls to one side always. Apple's chip rounds such a tie by where on the layer it is, and that changes from frame to frame)
+        for (let o = at; o < n*4*FL; o += FL){ F[o] += sx - x0; F[o + 1] += sy - y0; }
         this.an = n; this.sx += w; if (h > this.sh) this.sh = h; R = {sx, sy, w, h, x: x0, y: y0}; } }
     this.sideDone(); return R; }
   /* something is to be laid now (a page filled again, a picture painted again) while one is being made aside: what waited is laid, and
@@ -430,7 +430,10 @@ export class BatchContext {
   warp(x, y, r, kind, amp, ph, tm){ this.sync(); this.layGroup(); const m = this.st.m; return this.chip.warp(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5], r*Math.hypot(m[0], m[1]), kind === 'haze' ? 1 : 0, amp*Math.hypot(m[0], m[1]), ph, tm); }
   /* a glow drawn by glow(g), what cover(g) draws cut out of it, added to the screen where it stands: made aside with the frame's others
      (Chip.sideOn). False where it can't be (a scaled or turned screen, a clip that is no box, a layer, a picture of its own, no room):
-     nothing is drawn then, and the caller makes it its own way. The same pixels either way */
+     nothing is drawn then, and the caller makes it its own way. The same drawing
+     either way; on Apple's chip a pixel's middle that falls just on the line between two texels may go to the other one (it rounds such a
+     tie by where in its picture a glow is made, as the caller's own way does when its place there changes): a few pixels a frame, inside
+     the glows. A nudge off the tie (1/256 px) was tried and changed ten times as many */
   aside(glow, cover){ this.sync(); const m = this.st.m, ch = this.chip; if (this.T || GL.mix === false || !this.plain() || ch.lost || m[0] !== 1 || m[1] || m[2] || m[3] !== 1 || m[4] % 1 || m[5] % 1) return false;
     this.layGroup(); const i = ch.sideOn(); let cut = i, R = null; this.save();
     try { this.globalAlpha = 1; this.imageSmoothingEnabled = false; this.globalCompositeOperation = 'lighter'; glow(this); cut = ch.n; this.globalCompositeOperation = 'source-over'; cover(this); }
