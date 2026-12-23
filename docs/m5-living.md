@@ -6916,7 +6916,8 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   the country's ground; the roads, rivers, shores and the woods' shade with them), `outTile` paints the pieces past the edge from the
   same stores, `wayOut` runs a guild's road out of its gate, `outTone` is the tone a piece shows till it is painted. Cobbles break
   up stone by stone where they end (`cobField`, `stoneKept`), dirt and grass wander across their cells (`softMat`), small ponds are
-  round. Built floors and laid kerbs stay straight. Raids fought on a guild's grounds and rivals' halls take the same code.
+  round. The rock between a guild's grounds and its vault level (`landEnd`) is country too: no wall and no wall's shade there. Built
+  floors and laid kerbs stay straight. Raids fought on a guild's grounds and rivals' halls take the same code.
 - Kept, never painted each frame: pieces of 320 px in the ground's own store (`view/world.js`, `cache.out`), painted in the ground's
   frame budget; the old ring's picture (about 10 MB a scene) is gone. Checks: "the ground past the edge of a map with no seam" and
   its canary (`tools/police/groundedge.mjs`).
