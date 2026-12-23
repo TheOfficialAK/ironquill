@@ -602,7 +602,7 @@ HIDDEN_PLACES.push(...NORTH_PLACES);
    one and last in PLACES, so no older journey changes its hours (tools/northhours.mjs --against). */
 export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880]};
 Object.assign(WORLD_NODES, NEW_NODES);
-WORLD_ROADS.push(['w2', 'v_sallowbar'], ['n_hanging', 'v_hartsmend']);
+WORLD_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend']);
 PLACES.push(
   {id: 'sallowbar', name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
     blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a gate, a portcullis and a bridge that is wound up on its chains to let the barges by.'},

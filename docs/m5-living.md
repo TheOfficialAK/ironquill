@@ -6955,3 +6955,10 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   up when the card would stand over its hero (`main.js followIn`), and lets go at a drag; a gold ring at the hero's feet says whose card it
   is (`view/world.js drawLabels`, `mark`).
 - `tools/taps422.cjs` presses the new way: the hall, a dungeon and a town; UI audit states `hallmap-hero`, `town-hero`, `run-hero-card`.
+
+## New places on today's map, batch 1 (built 23 Dec, for a build after iq-m5-425)
+The user, 23 Dec: "more in each place and then new places simultaneously". Two villages on spurs of today's roads, so no journey between older places changes:
+- **Sallowbar** (the Sallow's young river, west of the Grey): the one bridge an ore barge cannot pass under, so its deck lifts. `src/view/liftbridge.js`, view only: down, clear, up, fall; nobody steps on once a barge is called, it never lifts with anyone on it, a barge lies to until it is right up; its nine drawings painted a slice at a time (2 ms a frame) before they are wanted; the river under the lifted leaf painted once from the same ground with the deck's cells water. Three cargoes, a crew of two. A hero winding the bar brings the next barge sooner. `TOWN_RIVER.sallowbar.lift`, `buildBridges` (plank deck, the frame's posts, the winch).
+- **Hartsmend** (the Weald's edge): the menders' beasts in their pens (`px_fawnpen`, `px_foxhutch`, `px_owlpost`), alive at their ease, and the wire they have taken up (`px_wirerack`).
+- What there is to do: `src/sim/newplaces.js` (`barwind`, `barwatch`, `snarewalk`, `bedside`; four prizes, legends, epithets, small lasting helps; never gold or renown), talk `new_place` (`src/sim/newplacetalk.js`, private).
+- Check: `tools/police/newplaces426.mjs` (data) and its canary, a bridge that lifts with people on it.
