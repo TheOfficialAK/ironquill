@@ -340,7 +340,7 @@ export function registry(o = {}){
     ['live', 'a search finished where it was begun (iq-m5-405)', () => PW405.searchLive({n: 2, grades: quick ? [4, 6] : [2, 4, 6]})],
     ['live', 'feet never slide', () => S154.check(quick ? {grades: [2], secs: 120, towns: [['town', 11]], townSecs: 15} : {})],
     ['live', 'bodies take up space', () => COL.live({n: quick ? 1 : 2, grades: quick ? [1, 4] : [1, 3, 5, 8], qgrades: quick ? [1] : [1, 5], secs: quick ? 40 : 90})],
-    ['data', 'the hall\'s rooms: armoury, wall pieces', () => HRM.data()], ['live', 'the hall\'s rooms furnished, back walls standing', () => HRM.live()],
+    ['data', 'the hall\'s rooms: armoury, wall pieces', () => HRM.data()], ['data', 'folding screens along their row (424)', () => HRM.screens()], ['live', 'the hall\'s rooms furnished, back walls standing', () => HRM.live()],
     ['data', 'town life: performances and poses', () => TL.data()], ['live', 'town life: no flicker', () => TL.flicker({secs: quick ? 15 : 40})], ['live', 'town life: staff keep their hours', () => TL.staff()], ['live', 'town life: doing what they say', () => TL.perform({secs: quick ? 40 : 60, n: quick ? 40 : 0})],
     ['world', 'the atlas\'s placement rules, every row read (place1)', () => AR1.world()],
     ['world', 'dungeon placement: nothing on another, on a doorway or cutting a room (place2)', () => PL2.world({quick})],

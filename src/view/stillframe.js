@@ -211,9 +211,8 @@ class Recorder {
     op.c1 = A1; op.c2 = A2; A1 = a1; A2 = a2; this.ops.push(op); this.own = false; }
   // a canvas drawn from this frame about to be painted over: what it held is kept for the entries that drew it
   snap(c){ const L = this.refs.get(c); c.__rf = -1; if (!L) return; STILL.n.snaps++;
-    if (c.__glLayer){ const cp = c.width && c.height ? spare(c) : null;      // (a layer on the chip: copied there, layer to layer, into one kept from an earlier frame's copies where one is its size)
-      if (cp){ const q = cp.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, cp.width, cp.height); q.drawImage(c, 0, 0); for (const op of L) op.img = cp; (this.snapped || (this.snapped = [])).push(cp); } this.refs.delete(c); return; }
-    const cp = mk(c.width, c.height); if (cp && c.width && c.height){ cp.getContext('2d').drawImage(c, 0, 0); for (const op of L) op.img = cp; } this.refs.delete(c); }
+    { const cp = c.width && c.height ? spare(c) : null;      // (into one kept from an earlier frame's copies where one is its size; a layer on the chip copied there, layer to layer. In Classic each copy was a new canvas, some hundreds a second in a full hall, 424)
+      if (cp){ const q = cp.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, cp.width, cp.height); q.drawImage(c, 0, 0); for (const op of L) op.img = cp; (this.snapped || (this.snapped = [])).push(cp); } this.refs.delete(c); } }
 }
 for (const k of PK) Object.defineProperty(Recorder.prototype, k, {get(){ const T = this.trk; if (T && !T.w.has(k)) T.r.add(k); return this.st[k]; }, set(v){ this._set(k, typeof v === 'number' && k === 'globalAlpha' && !(v >= 0 && v <= 1) ? this.st[k] : v); }});
 function grad(g, key){ if (!g) return g; STYLE_KEY.set(g, key); const add = g.addColorStop; g.addColorStop = function(o, c){ STYLE_KEY.set(this, STYLE_KEY.get(this) + '|' + o + ':' + c); return add.call(this, o, c); }; return g; }
@@ -240,6 +239,9 @@ const sameArr = (a, b) => { if (!a || !b || a.length !== b.length) return false;
 const sameClips = (a, b) => { if (!a || !b) return !a && !b; if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && (a[i].h1 !== b[i].h1 || a[i].h2 !== b[i].h2)) return false; return true; };
 function leans(st, e){ const L = e.lean, V = e.lv; for (let i = 0; i < L.length; i++){ const k = L[i], a = st[k], b = V[i]; if (a === b) continue;
     if (k === 't' || k === 'dash' ? !sameArr(a, b) : k === 'clips' ? !sameClips(a, b) : true) return false; } return true; }
+/* a piece's own key: its depth and its box; a building's strips by the columns laid (424: someone crossing between two of its strips parts a
+   run in two at the same depth, and the short run kept was laid for the whole one, the rest of a roof missing in a straight line) */
+export const keyOfPiece = (k, box, m) => k + '|' + (m && (m.sm || m.run) ? 's' + m.ob[0] + ',' + m.ob[2] : box ? box[0] + ',' + box[1] : '-');
 /* (C: the view's map of pieces, key to what it last drew; f: the piece's own drawing on R; L: the view's labels, a piece's own
    taps and names kept with it and laid again when it is kept, iq-m5-420) */
 export function piece(R, C, key, f, count, fr, L){
@@ -247,10 +249,10 @@ export function piece(R, C, key, f, count, fr, L){
   const W = PIECES.why; if (e && e.seen === fr){ if (W) W.dup = (W.dup || 0) + 1; f(); return; }      // (the same key twice in a frame: the second is always asked)
   if (e) e.seen = fr;
   if (e && e.dyn > fr){ if (W) W[e.dyn === Infinity ? 'side' : 'dyn'] = (W[e.dyn === Infinity ? 'side' : 'dyn'] || 0) + 1; f(); PIECES.n.run++; return; }
-  const imgs = () => { for (const o of e.ops) if (o.img !== o._i0) return false; return true; }, paths = () => !e.oldPath || R.ph[0] === e.p0[0] && R.ph[1] === e.p0[1];
+  const imgs = () => { for (const o of e.ops){ const q = o.img; if (q !== o._i0 || q && (q.__v || 0) + (q.__pv || 0) !== o._v0) return false; } return true; }, paths = () => !e.oldPath || R.ph[0] === e.p0[0] && R.ph[1] === e.p0[1];
   if (W){ const r = !e ? 'new' : e.ok < PIECES.trust ? 'untrusted' : fr >= e.next ? 'due' : R.stack.length !== e.sd ? 'stack' : !paths() ? 'path' : !leans(R.st, e) ? 'start' : !imgs() ? 'img' : 'kept'; W[r] = (W[r] || 0) + 1; }      /* (tools: why a piece was asked, PIECES.why) */
   if (e && e.ok >= PIECES.trust && fr < e.next && R.stack.length === e.sd && paths() && leans(R.st, e) && imgs()){
-    for (const o of e.ops){ R.ops.push(o); const img = o.img; if (img && img.getContext){ img.__rf = fr; let Q = R.refs.get(img); if (!Q) R.refs.set(img, Q = []); Q.push(o); } }      /* (the very entries, not copies, iq-m5-420: the frame's diff then knows them by themselves) */
+    for (const o of e.ops){ R.ops.push(o); const img = o.img; if (img && img.getContext){ img.__rf = STILL.frame; let Q = R.refs.get(img); if (!Q) R.refs.set(img, Q = []); Q.push(o); } }      /* (the very entries, not copies, iq-m5-420: the frame's diff then knows them by themselves) */
     if (e.lab && L) for (const q of e.lab) L.push(Object.assign({}, q));
     if (e.wEnd.length){ const st = Object.assign({}, R.st); st._h = null; st._hi = null; st._hx = null; for (const k of e.wEnd) st[k] = e.s1[k]; R.st = st; }
     R.own = false; R.path = e.path.slice(); R.pb = e.pb && e.pb.slice(); R.ph = e.p1; PIECES.n.kept++; return; }
@@ -259,7 +261,7 @@ export function piece(R, C, key, f, count, fr, L){
   try { f(); } finally { R.trk = T0; } PIECES.n.run++;
   let lab = L && L.length > nl ? L.slice(nl) : null, lk = ''; if (lab) try { lk = JSON.stringify(lab); } catch (x){ lk = null; }
   if (lk === null || R.bad !== bad0 || R.stack.length !== sd || (count && count() !== c0)){ if (e) e.dyn = Infinity; else C.set(key, {seen: fr, dyn: Infinity}); return; }
-  R.own = false; const ops = R.ops.slice(n0); for (const o of ops) o._i0 = o.img;
+  R.own = false; const ops = R.ops.slice(n0); for (const o of ops){ const q = o.img; o._i0 = q; o._v0 = q ? (q.__v || 0) + (q.__pv || 0) : 0; }      /* (its picture as it was: one painted over since, or emptied by the cache that held it, has the piece asked again, 424) */
   let ok = 1; if (e && e.ops){ if (e.ops.length === ops.length && e.lk === lk && ops.every((o, i) => o.c1 === e.ops[i].c1 && o.c2 === e.ops[i].c2)) ok = e.ok + 1;
     else if (e.ok >= PIECES.trust){ e.miss = (e.miss || 0) + 1; e.dyn = fr + PIECES.dyn*e.miss; PIECES.n.changed++; ok = 0; } }
   const E = e || {seen: fr}; E.ops = ops; E.ok = ok; E.s1 = R.st; E.sd = sd; E.p0 = p0; E.p1 = R.ph; E.path = R.path.slice(); E.pb = R.pb && R.pb.slice(); E.oldPath = R.oldPath; E.next = fr + PIECES.every;
@@ -303,7 +305,7 @@ const msNow = () => typeof performance !== 'undefined' ? performance.now() : Dat
 /* the copies of layers painted over in a frame (Recorder.snap) are kept, a few, for the next frame's copies: not a new texture
    on the chip for each one each frame */
 const SPARE = [];
-function spare(c){ const i = SPARE.findIndex(L => L.chip === c.chip && L.width === c.width && L.height === c.height); return i >= 0 ? SPARE.splice(i, 1)[0] : c.getContext('2d').layer(c.width, c.height); }
+function spare(c){ const i = SPARE.findIndex(L => L.chip === c.chip && L.width === c.width && L.height === c.height); return i >= 0 ? SPARE.splice(i, 1)[0] : c.__glLayer ? c.getContext('2d').layer(c.width, c.height) : mk(c.width, c.height); }
 function unspare(L){ for (const c of L){ if (SPARE.length < 8 && c.width) SPARE.push(c); else { c.width = 0; c.height = 0; } } }
 function dropSnaps(K){ if (!K.snapped) return; unspare(K.snapped); K.snapped = null; }
 function letGo(K){ const C = K.cv; if (C && C.__glLayer){ C.width = 0; C.height = 0; K.cv = null; STILL.n.letGo++; } K.ops = null; dropSnaps(K); KEPT.delete(K); }
@@ -375,7 +377,10 @@ export function stillEnd(V, R, g){
     for (const L of old.values()) for (const o of L) dirty(o.bb);
     STILL.nd = nd/(tw*th); if (nd > STILL.maxDirty*tw*th) full = true; if (DBG) (STILL.dbgs || (STILL.dbgs = [])).push({nd: STILL.nd, ops: DBG, prev: K.ops}); }
   if (STILL.debug) (STILL.why || (STILL.why = [])).push(first ? (sized ? 'size' : opsIn ? 'first?' : 'new') : R.bad ? 'bad' : full ? 'busy' : 'ok');      // (tools only: why a frame was laid whole)
-  const A = {};
+  /* an entry that cannot be laid (its picture gone) throws with the patch's clip still in force on the kept picture: every
+     patch after it was painted only inside that clip, the rest left as it was, camera after camera (424; the owner's iPhone, 23 Dec: the
+     hall a mosaic of squares). So a picture whose painting broke off is let go, and made new the next frame */
+  const A = {}; let done = false; try {
   if (full){ X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, W, H); X.restore(); for (const o of ops) lay(X, o, A); STILL.n.full++; STILL.n.replayed += ops.length; STILL.n.dirty += 1; }
   else if (nd && gpu){ STILL.n.part++; STILL.n.dirty += nd/(tw*th);
     // (on the chip, 413: box by box, each its own clip, each box cleared whole: every entry that touches a box laid in every box
@@ -397,6 +402,7 @@ export function stillEnd(V, R, g){
     X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.beginPath();
     for (let y = 0; y < th; y++){ let x = 0; while (x < tw){ if (!mark[y*tw + x]){ x++; continue; } const s = x; while (x < tw && mark[y*tw + x]) x++; X.rect(s*TS, y*TS, (x - s)*TS, TS); } }
     X.clip(); X.clearRect(0, 0, W, H); let n = 0; for (const o of ops) if (hit(o.bb)){ lay(X, o, A); n++; } X.restore(); STILL.n.replayed += n; }
+  done = true; } finally { if (!done){ letGo(K); K.cv = null; } }
   if (STILL.verify && !full && nd){ if (gpu) verifyGL(g, K.cv, ops, W, H); else verify(K.cv, ops, W, H); }      // (tools: the patched picture against the frame laid whole)
   if (prevSnaps) unspare(prevSnaps);      // (the layers kept for the last frame's entries: none of this frame's draws them)
   K.ops = ops; K.gen = GEN + 1; for (const o of ops) o.__in = K.gen;

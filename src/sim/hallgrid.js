@@ -263,7 +263,7 @@ export function buildHall(g, opts){
     return RA[i]; };
   const USED = new Uint8Array(W*H), PL = placer({W, H, tiles, used: USED, block, keep, props, deco, decals, objs, view: 'hall', zone: HALL_RULES.on ? 'town' : null, roomAt, roomBox: k => rooms[k], ruleSoft: true});      // (soft: the hall's own rooms are laid by hand, to the user's word room by room; their breaches are fixed in the layout itself, never moved here, place3)
   const place = (type, x, y, extra) => PL.put(type, x, y, 0, {why: 'structure', extra});
-  const put = (type, x, y, extra) => PL.put(type, x, y, 0, {extra});
+  const put = (type, x, y, extra) => PL.put(type, x, y, 0, extra && extra.aim != null ? {face: extra.aim} : {extra});      /* (aim: the way it faces, where the wall nearest it is no guide, 424) */
   const putV = (type, x, y, v, o) => PL.put(type, x, y, v, o);
   const PQ = (type, x, y, o) => PL.put(type, x, y, (o && o.v) || 0, o || {}), freeQ = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep.has(i) && !USED[i] && !block[i]; };      // (soldiers' quarters, iq-m5-334g)
   // the low walls' looks (cosmetic, the polish sweep, 30 Oct; view/propart.js lowWall): a broken wall's height at each
@@ -1109,7 +1109,7 @@ function mirrorEstate(o){ const {W, M} = o, mx = x => M - 1 - x;
   const kept = [...o.keep]; o.keep.clear(); for (const i of kept){ const x = i % W, y = (i / W) | 0; o.keep.add(x < M ? y*W + mx(x) : i); }
   const rot = v => (v & FACED) ? (v & ~(3 << 10)) | (FLIP_ROT[(v >> 10) & 3] << 10) : v;
   for (const q of o.objs) if (q.x < M){ q.x = M - q.x - (q.w || 1); if (q.v != null) q.v = rot(q.v); }
-  for (const p of o.props) if (p.x < M){ p.x = M - p.x; if (p.face === 1 || p.face === 3){ p.face = FLIP_ROT[p.face]; p.flip = !p.flip; } }
+  for (const p of o.props) if (p.x < M){ p.x = M - p.x; if (p.face === 1 || p.face === 3){ p.face = FLIP_ROT[p.face]; if (p.type !== 'f_screen') p.flip = !p.flip; } }      /* (a screen is alike on both sides: its row runs the same way mirrored, 424) */
   for (const q of o.decals) if (q.c < M) q.c = mx(q.c);
   const flipD = d => d === 'E' ? 'W' : d === 'W' ? 'E' : d;
   for (const rm of Object.values(o.rooms)) if (rm.x < M){ rm.x = M - rm.x - rm.w; rm.door = flipD(rm.door); if (rm.foot) rm.foot = Object.assign({}, rm.foot, {x: M - rm.foot.x - rm.foot.w}); }
@@ -1183,7 +1183,7 @@ function furnish(id, b, t, put, deco, decals, K, Q){
     put('f_apothecary', X, y); put('f_basin', X, Y); put('f_bandages', spa ? x0 : x0 + 1, spa ? cy + 1 : cy);
     if (!spa) put('f_candelabra', back, cy); else put('f_candelabra', x0, cy - 1);
     if (spa){
-      for (let r = y; r <= Y; r++) if (r !== cy) put('f_screen', px, r);
+      for (let r = y; r <= Y; r++) if (r !== cy) put('f_screen', px, r, {aim: 1});      /* (one straight row between ward and spa, every panel facing the beds; each had turned to the wall nearest it, some across the row, 424) */
       put('f_stove', x, y, {light: 'hearth'}); put('f_sauna_bench', x + 1, y); put('f_massage', x, cy); put('f_tub', x, Y); put('f_towels', x + 1, Y);
       if (t >= 3){ put('f_fern', x, y + 1); put('f_spa_bucket', x + 1, y + 1); put('f_spa_candles', x + 1, Y - 1); if (cy + 1 < Y) put('f_fern', x, cy + 1); }
       for (let r = y; r <= Y; r++) for (const c of [x, x + 1]) decals.push({c, r, type: 'd_spatile'});
