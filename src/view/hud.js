@@ -167,7 +167,7 @@ const coStep = (h, nR) => nR >= 3 ? Math.max(CO_STEP, h.thumb(0) + 1) : CO_STEP;
 /* a chip's own height in a card's rows: three rows or more, each chip a thumb tall less the gap, so the rows sit the same gap
    apart as the chips in a row (the user, 23 Nov: "big uneven gaps between its button rows"); else the old 14 */
 const coChipH = (h, nR) => nR >= 3 ? coStep(h, nR) - CO_GAP : 14;
-import { theCamp, CAMP_TUNE, gaveParts, sendHaulNow, haulWaits } from '../sim/camps.js';
+import { theCamp, CAMP_TUNE, CAMP_STAGES, campStage, campRaising, campOrder, gaveParts, sendHaulNow, haulWaits } from '../sim/camps.js';
 import { campWatch, campLine } from '../sim/campnight.js';
 import { SERVICE_USE, MOUNTS_N, inPersonOnly, fromAfarLine } from '../sim/services.js';
 import { svcsSheet, svcSheet, ledgerSheet, couriersTab, campStashSheet } from './servicesheet.js';
@@ -2464,7 +2464,7 @@ export class Hud {
   campAskGeom(W, y){
     const G = this.guild, A = G && G.realm && G.realm.campAsk; if (!A || A.answer) return null;
     const P = placeById(A.place), w = Math.min(W - 16, 300), x = Math.round((W - w)/2), c = A.cost || {setup: 0, daily: 0};
-    const L = wrap(`The Company is staying in ${P.name}, ${A.hours} hours' walk from the hall. A camp outside the gate costs ${whole(c.setup)} gold to set up and ${whole(c.daily)} a day: shorter walks to the work nearby, quicker rest and mending than the road, a small stash, a travelling smith who mends for less and tempers, and a messenger to and from the hall. It packs up when the Company moves on, or after ${CAMP_TUNE.idle} days unused.`, w - 20);
+    const L = wrap(`The Company is staying in ${P.name}, ${A.hours} hours' walk from the hall. A camp outside the gate costs ${whole(c.setup)} gold to set up and ${whole(c.daily)} a day: shorter walks to the work nearby, quicker rest and mending than the road, a small stash, a travelling smith who mends for less and tempers, and a messenger to and from the hall. It stands while the country has work for the Company, and grows the longer it is used.`, w - 20);
     return {x, y: y - 1, w, h: 18 + L.length*10 + 26 + 10, L}; }
   campAskCard(g, W, H, y){
     const Q = this.campAskGeom(W, y); if (!Q) return this.seatAskCard(g, W, H, y); const {x, w, L} = Q; this.deciding = true;
@@ -2613,11 +2613,15 @@ export class Hud {
         add(`Stores for ${sup} day${sup === 1 ? '' : 's'}${coming ? ', and a carrier is bringing more from the hall' : ''}.`, sup <= 1 && !coming ? AMBER_W : FAINT); }
       { const P0 = gaveParts(C), days = Math.max(1, d + 1), paid = Math.round((C.setup || 0) + (C.daily || 0)*days);      // what it has given so far (12 Dec: "it should matter")
         add(P0.length ? `So far, for ${whole(paid)} gold: ${P0.join('; ')}.` : `So far, for ${whole(paid)} gold: nothing yet. It pays off once the Company works from it.`, P0.length ? GREEN : FAINT); }
-      add(`It stands while the Company works this country. It packs up when they leave, after ${CAMP_TUNE.idle} days unused, or if its stores run out.`, FAINT); }
+      { const n = campStage(C); if (n) add(`${CAMP_STAGES[n].name}: ${CAMP_STAGES.slice(1, n + 1).map(s => s.built).join(', ')}${campRaising(C) ? ', going up now' : CAMP_STAGES[n + 1] ? '' : ', all it needs'}.`, CREAM); }      // (what it has grown, 24 Dec)
+      add(C.keep ? 'You asked for it to be kept standing. Only empty stores or unpaid hands would strike it.' : C.dry != null ? 'There is little work left near it. The Steward will strike it in a few days unless you keep it.' : 'It stands while this country has work for the Company, and waits when they are called away.', C.dry != null && !C.keep ? AMBER_W : FAINT); }
     const CW = C && T0 && T0.phase === 'home' && T0.place === C.id ? firstOn(this.waits(), 'company') : null, cwH = this.waitLine(g, 0, 0, w - 8, CW, true), ry0 = y0 + cwH;      // (the Company's camp: COMPANY's card leads with what waits, iq-m5-184)
-    const ph = cwH + 8 + rows.length*10 + (C ? 18 : 0) + 2; panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w); if (CW) this.waitLine(g, 8, y0 + 4, w - 8, CW); rows.forEach(([l, c], i) => T(g, l, 12, ry0 + 6 + i*10, c));
+    const ph = cwH + 8 + rows.length*10 + (C ? 38 : 0) + 2; panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w); if (CW) this.waitLine(g, 8, y0 + 4, w - 8, CW); rows.forEach(([l, c], i) => T(g, l, 12, ry0 + 6 + i*10, c));
     if (C){ chip(this, g, 12, ry0 + 6 + rows.length*10 + 2, 'STASH', () => this.open({k: 'campstash', back: 'camp'})); this.withTip('campStash');
       if (haulWaits(G)) { chip(this, g, 12 + textWidth('STASH') + 18, ry0 + 6 + rows.length*10 + 2, 'SEND THE HAUL NOW', () => sendHaulNow(G)); this.withTip('sendHaul'); }      // (the carrier at once, 14 Dec)
+      { const y2 = ry0 + 6 + rows.length*10 + 22, t1 = C.keep ? 'LET IT GO WHEN DONE' : 'KEEP IT STANDING', now = performance.now(), sure = this.campSure > now;      // (your word on it, 24 Dec; packing up asks once more)
+        chip(this, g, 12, y2, t1, () => campOrder(G, C.keep ? 'free' : 'keep')); this.withTip('campKeep');
+        chip(this, g, 12 + textWidth(t1) + 18, y2, sure ? 'PACK UP: SURE?' : 'PACK UP', () => { if (this.campSure > performance.now()){ this.campSure = 0; campOrder(G, 'pack'); } else this.campSure = performance.now() + 5000; }, sure ? RED : null); this.withTip('campPack'); }
       this.tipHit(8, ry0 + 4, w - 8, rows.length*10, 'forwardCamp'); }
     // the camp's guards tapped (iq-m5-323): their card over the foot, as the Guild Quarter's people have
     const nTop = this.npcCard(g, W, navY - 52);

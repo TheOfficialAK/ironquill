@@ -21,9 +21,10 @@ export const CAMP_POOL = {
   // inside the forward camp's fence: small pieces its folk use (the cook, the groom, the quartermaster, the guards)
   forwardIn: ['cx_tallyboard', 'cx_crateopen', 'cx_sackheap', 'cx_haulchest', 'cx_shieldstake', 'cx_bowrack', 'cx_waterbutt', 'cx_quern', 'cx_washtub', 'cx_saddlerack', 'cx_fodderbin',
     'cx_medchest', 'cx_harnesspost', 'cx_alarm', 'cx_shrine', 'cx_yokepails', 'cx_bedrolls', 'cx_spearstook', 'cx_chopblock', 'cx_cauldron', 'cx_tarpot', 'cx_lanternpole'],
-  // just outside it: the camp's bigger works, the haul, the horse lines, the wash, the earthworks
-  forwardOut: ['cx_watchtower', 'cx_well', 'cx_dryline', 'cx_earthwork', 'cx_ditch', 'cx_palisade', 'cx_ovens', 'cx_fieldkitchen', 'cx_haulsort', 'cx_farrier', 'cx_haynets', 'cx_surgeontent',
-    'cx_qmstores', 'cx_maptent', 'cx_haulcart', 'cx_laager', 'cx_firecircle', 'cx_archbutt', 'cx_latrine', 'cx_fieldsmithy', 'cx_messtent', 'cx_washplace', 'cx_armoury', 'cx_woodpile', 'cx_torchstake'],
+  // just outside it: the camp's bigger works, the haul, the horse lines, the wash, the earthworks (the field kitchen, the
+  // surgeon's tent and the stores tent are raised as the camp grows, sim/camps.js CAMP_STAGES, 24 Dec)
+  forwardOut: ['cx_watchtower', 'cx_well', 'cx_dryline', 'cx_earthwork', 'cx_ditch', 'cx_palisade', 'cx_ovens', 'cx_haulsort', 'cx_farrier', 'cx_haynets',
+    'cx_maptent', 'cx_haulcart', 'cx_laager', 'cx_firecircle', 'cx_archbutt', 'cx_latrine', 'cx_fieldsmithy', 'cx_messtent', 'cx_washplace', 'cx_armoury', 'cx_woodpile', 'cx_torchstake'],
   // a night's camp on the road: what such a camp leaves standing, at the clearing's edge
   road: ['cx_woodpile', 'cx_chopblock', 'cx_stump', 'cx_fallenlog', 'cx_cairn', 'cx_spoilheap', 'cx_waterbutt', 'cx_yokepails', 'cx_saddlerack', 'cx_tarpline', 'cx_dryline', 'cx_signpost'],
   // another guild's camp across the road, painted in its colours where it stands
@@ -55,16 +56,36 @@ export function campDress(G, o){
   const own = new Map(), ownFace = new Map(); if (CAMP_RULES.on){ for (const q of G.objs || []) for (let y = q.y; y < q.y + (q.h || 1); y++) for (let x = q.x; x < q.x + (q.w || 1); x++) if (x >= 0 && y >= 0 && x < W && y < H){ own.set(y*W + x, q.type); const f = frontOf(q.type, q.v | 0); if (f != null) ownFace.set(y*W + x, f); }
     for (const p of G.props || []){ const x = Math.floor(p.x), y = Math.floor(p.y); if (x >= 0 && y >= 0 && x < W && y < H) own.set(y*W + x, p.type); } }
   const P = placer({W, H, tiles: G.tiles, block, used, objs, road: G.road, view: 'camp', open: i => G.tiles[i] === 1 && !keep[i], zone: CAMP_RULES.on ? 'world' : null, own, ownFace});
-  const out = [];
+  const out = [], ghosts = [];
+  // no open ground left for a piece the camp raises: the hands clear the nearest bit of brush and scrub for it
+  const wild = new Map(); if (o.write) for (const p of G.props || []) if (/^f_/.test(p.type) && p.type !== 'f_sacks'){ const i = Math.floor(p.y)*W + Math.floor(p.x); wild.set(i, (wild.get(i) || []).concat(p)); }
+  const felled = (Z, sd, zi, cells) => { const type = Z.pool[0], look = hashSeed('cxlook', sd, type) % 4;
+    for (const [x, y] of cells){ const cut = []; for (let yy = y - 1; yy <= y + 3; yy++) for (let xx = x - 1; xx <= x + 3; xx++){ const i = yy*W + xx; if (xx > 0 && yy > 0 && xx < W - 1 && yy < H - 1 && wild.has(i)) cut.push([i, used[i], block[i], own.get(i)]); }
+      for (const [i] of cut){ used[i] = 0; block[i] = 0; own.delete(i); }
+      const it = P.put(type, x, y, look, Z.face ? {face: Z.face} : {}), w = it && (it.w || 1), h = it && (it.h || 1);
+      const ok = it && ringFree(it.x, it.y, w, h, Z.loose) && Z.cell(it.x + w - 1, it.y + h - 1) && joined();
+      if (!ok && it) P.undo(it);
+      const gone = i => { const X = i % W, Y = (i - X)/W; return ok && X >= it.x - 1 && X <= it.x + w && Y >= it.y - 1 && Y <= it.y + h; };
+      for (const [i, u, b, t] of cut) if (!gone(i)){ used[i] = u; block[i] = b; if (t != null) own.set(i, t); }
+      if (!ok) continue;
+      const out_ = new Set(cut.filter(q => gone(q[0])).flatMap(q => wild.get(q[0]))); for (let k = G.props.length - 1; k >= 0; k--) if (out_.has(G.props[k])) G.props.splice(k, 1);
+      it.site = Z.site; if (Z.swap) it.swap = Z.swap; (Z.ghost || Z.swap ? ghosts : out).push(it); return true; } };
   (o.zones || []).forEach((Z, zi) => { if (!Z.n || !Z.pool || !Z.pool.length) return;
     const cells = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (Z.cell(x, y)) cells.push([x, y, hashSeed('cxcell', seed, zi, x, y) >>> 0]);
-    cells.sort((a, b) => a[2] - b[2]);
+    const far = c => { const dx = c[0] + 1 - Z.near[0], dy = c[1] + 1 - Z.near[1]; return Math.hypot(dx, dy) + (Math.abs(dx - dy) > 11 ? 99 : 0); };      // (near: as close to it as it fits, and first within a phone's width of it on the screen)
+    cells.sort(Z.near ? (a, b) => far(a) - far(b) || a[2] - b[2] : (a, b) => a[2] - b[2]);
     const pool = Z.pool.slice().sort((a, b) => (hashSeed('cxpick', seed, zi, a) >>> 0) - (hashSeed('cxpick', seed, zi, b) >>> 0));      // this camp's own order of the pool
-    let got = 0;
+    let got = 0; const parts = Z.near ? [cells.filter(c => far(c) < 99), cells.filter(c => far(c) >= 99)] : [cells];
+    for (const cells of parts){
     for (const type of pool){ if (got >= Z.n) break; const look = hashSeed('cxlook', seed, type) % 4;
       for (const [x, y] of cells){ const it = P.put(type, x, y, look, Z.face ? {face: Z.face} : {}); if (!it) continue;
         if (!ringFree(it.x, it.y, it.w || 1, it.h || 1, Z.loose) || !Z.cell(it.x + (it.w || 1) - 1, it.y + (it.h || 1) - 1) || !joined()){ P.undo(it); continue; }      // (wedged, out of its zone, or cutting a way: taken back out)
-        out.push(it); got++; break; } } });
+        (Z.ghost || Z.swap ? ghosts : out).push(it); if (Z.site) it.site = Z.site; if (Z.swap) it.swap = Z.swap; got++; break; } }
+    if (!got && Z.site && felled(Z, seed, zi, cells)) got++; } });
+  // its ground kept while the rest was placed, nothing standing on it yet, or the timber it is being raised from: a growing
+  // camp never shifts what already stands
+  for (const it of ghosts){ P.undo(it); if (!it.swap) continue; let s = null; for (let y = it.y; y < it.y + (it.h || 1) && !s; y++) for (let x = it.x; x < it.x + (it.w || 1) && !s; x++) s = P.put(it.swap, x, y, 0, {});
+    if (s) out.push(Object.assign(s, {site: it.site})); }
   return out; }
 
 export function campModels(MODELS, MAT, P){

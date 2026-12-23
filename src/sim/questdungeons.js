@@ -191,7 +191,7 @@ function lapseGone(g, q, s){ q.state = 'lapsed'; q.closed = dayNo(g); if (q.npc 
 export function qdSiteGone(g, siteId){ const Q = fixQD(g); if (!Q) return; for (const q of Q.list) if (live(q) && q.site === siteId) lapseGone(g, q, siteById(siteId)); }
 /* ---------------------------------------------------------------- every hour (from basesHour, sim/camps.js) */
 export function qdHour(g){
-  const Q = fixQD(g); if (!Q) return; const now = g.clock || 0, at = restingAt(g);
+  const Q = fixQD(g); if (!Q) return; const now = g.clock || 0, r0 = restingAt(g), at = r0 && r0.startsWith('camp:') ? r0.slice(5) : r0;      // (the forward camp stands at its town's gate: whoever is brought out goes home from there, 24 Dec)
   for (const q of Q.list){
     // a town quest that lapsed or ended another way closes its dungeon: a captive is ransomed by their kin
     if (live(q) && q.src.startsWith('life:')){ const lq = ((g.life || {}).quests || []).find(x => x.id === +q.src.slice(5)); if (!lq || lq.state !== 'open'){ q.state = 'lapsed'; q.closed = dayNo(g);

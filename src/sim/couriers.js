@@ -131,7 +131,7 @@ export function sendSupplies(g, camp, days, fee){
   C.list.push(c); return c;
 }
 function supplyArrive(g, c){ const K = theCamp(g), now = g.clock || 0; c.state = 'done'; c.doneAt = now;
-  if (K && K.id === c.place){ K.sup = (K.sup == null ? 0 : K.sup) + (c.cargo.days || 0); c.text = `The guild's carrier reached the forward camp with ${c.cargo.days} days of stores.`; }
+  if (K && K.id === c.place){ K.sup = (K.sup == null ? 0 : K.sup) + (c.cargo.days || 0); c.text = `The guild's carrier reached the forward camp with ${c.cargo.days} days of stores.`; if (now - (K.at || 0) >= 14*DAY) K.post = true; }      // (weeks out: letters from home come with the stores, read when the Company is next at the camp, sim/camps.js, 24 Dec)
   else c.text = `The guild's carrier found the forward camp struck, and turned for home with its stores.`; }
 
 /* a carrier hired where the Company is, taking home what will not fit in its pack (sim/pack.js): the fee is paid now,

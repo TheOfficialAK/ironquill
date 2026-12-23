@@ -397,12 +397,15 @@ export function arcRoadDone(g, id, hero){ const s = stepOf(g, id); if (s && s.k 
 /* the sites the open arcs want cleared, that the Charter lets the Steward take up */
 export function arcSites(g){ const A = fixArcs(g), out = []; const order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
   for (const id of order){ const s = stepOf(g, id); if (s && s.k === 'clear' && takes(g, ARC[id]) && storyPaced(g, id) && !ownAway(g, id) && siteById(s.site) && (!s.qd || !qdLive(g, 'arc:' + id) || qdReady(g, qdLive(g, 'arc:' + id)))) out.push(s.site); } return out; }
+/* the main story's dungeons open now (what only the Company can do to move forward: sim/company.js questWait) */
+export const mainSites = g => { const A = fixArcs(g); return Object.keys(A.on).filter(id => ARC[id].kind === 'main').map(id => stepOf(g, id)).filter(s => s && s.k === 'clear').map(s => s.site); };
 /* a place an open arc wants the Company to go to next, if the Charter takes it up */
 /* (canTake: an escort is fetched only for a dungeon the Company will then take, sim/company.js questReach; iq-m5-060) */
-export function arcVisit(g, here, canTake){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
+/* (holds(place or site, main): the forward camp keeps the Company from it, sim/company.js; never the main story) */
+export function arcVisit(g, here, canTake, holds){ const A = fixArcs(g), order = Object.keys(A.on).sort((x, y) => (ARC[x].kind === 'main' ? 0 : 1) - (ARC[y].kind === 'main' ? 0 : 1));
   for (const id of order){ const s = stepOf(g, id), a = ARC[id], fetch = s && s.qd ? qdFetch(g, 'arc:' + id) : null;
-    if (fetch && takes(g, a) && storyPaced(g, id, here) && fetch !== here && placeById(fetch) && (!canTake || canTake(qdLive(g, 'arc:' + id).site))){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
-    if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !storyPaced(g, id, here) || !placeById(s.place) || s.place === here || ownAway(g, id)) continue;
+    if (fetch && takes(g, a) && storyPaced(g, id, here) && fetch !== here && placeById(fetch) && !(holds && (holds(fetch, a.kind === 'main') || holds(qdLive(g, 'arc:' + id).site, a.kind === 'main'))) && (!canTake || canTake(qdLive(g, 'arc:' + id).site))){ const q = qdLive(g, 'arc:' + id); return {place: fetch, why: `to fetch ${q.npc.name} for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
+    if (!s || (s.k !== 'visit' && s.k !== 'stay') || !takes(g, a) || !storyPaced(g, id, here) || !placeById(s.place) || s.place === here || ownAway(g, id) || (holds && holds(s.place, a.kind === 'main'))) continue;
     return {place: s.place, why: `for "${a.title}"`, purpose: {k: 'quest', quest: 'arc:' + id, title: a.title}}; }
   return null; }
 /* the realm map's quest marks: [{id, arc, title, main}] where id is a place or a site */

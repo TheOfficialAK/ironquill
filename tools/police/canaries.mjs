@@ -365,6 +365,7 @@ export const CANARIES = [
   {name: 'monsters never stand about ignored', guards: 'live:monsters never stand about ignored (iq-m5-289)', fn: () => ghostCanary()},
   {name: 'a hard line in the light', guards: 'data:no hard edge in the light (iq-m5-424)', fn: () => lightCanary()},
   {name: 'a raid\'s numbers and ground', guards: 'data:a raid\'s numbers and ground (iq-m5-425)', fn: async () => { const why = await (await import('./raid425.mjs')).canary(); return why ? fail('a raid\'s numbers and ground', why + '.', 'tools/police/raid425.mjs') : []; }},
+  {name: 'the forward camp lasts', guards: 'sim:the forward camp lasts, no raid calls the Company home', fn: async () => { const why = await (await import('./camplast.mjs')).canary(); return why ? fail('the forward camp lasts', why, 'tools/police/camplast.mjs') : []; }},
   {name: 'mist laid in rows', guards: 'data:the mist lies in banks (iq-m5-424)', fn: async () => (await import('./mist424.mjs')).canary().length ? [] : fail('mist laid in rows', 'one picture laid in rows was not caught.', 'tools/police/mist424.mjs')},
   {name: 'nobody held nose to nose', guards: 'live:nobody held nose to nose (iq-m5-289)', fn: () => heldCanary()},
   {name: 'every gear name its own', guards: 'static:every gear name its own (iq-m5-302)', fn: async () => (await (await import('./gearnames.mjs')).canary()) ? [] : fail('every gear name its own', 'a set piece planted with another piece\'s name was not caught.', 'tools/police/gearnames.mjs')},
