@@ -280,8 +280,9 @@ function endStart(){ const info = START.info; if (info && !START.test) setTimeou
   if (globalThis.__IQ_BOOT) globalThis.__IQ_BOOT.game = performance.now(); }
 /* the plain sky drawn while a scene is built, and the title's style, by backdrop */
 const SKY = {dawn: ['#12122e', '#3a2a58', '#b85c66', '#f0a46c', '#5a6a40', '#2a3424'], night: ['#120c10', '#1e1418', '#2a1a16', '#140c0c'], lair: ['#0c0c14', '#16141e', '#1a2a2c', '#0a0a10'], road: ['#1e2a58', '#6a88b0', '#dcd8cc', '#6a9a50', '#3a5a30'],
-  hall: ['#5d8fd2', '#8cb4e0', '#c2d2e2', '#a8a090', '#8c7e70'], watch: ['#0c0a1c', '#1b1d44', '#353c6c', '#46507e', '#2c2a34'], waynight: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230'], camp: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230']};
-const TITLE_OF = {dawn: 'forge', night: 'forge', lair: 'forge', road: 'forge', hall: 'forge', watch: 'forge', waynight: 'forge', camp: 'forge'};      // (one gold title on every backdrop, the user, 3 Nov)
+  hall: ['#5d8fd2', '#8cb4e0', '#c2d2e2', '#a8a090', '#8c7e70'], watch: ['#0c0a1c', '#1b1d44', '#353c6c', '#46507e', '#2c2a34'], waynight: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230'], camp: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230'],
+  town: ['#0b0920', '#131134', '#29285e', '#54404e', '#2c2743', '#1c1a32']};
+const TITLE_OF = {dawn: 'forge', night: 'forge', lair: 'forge', road: 'forge', hall: 'forge', watch: 'forge', waynight: 'forge', camp: 'forge', town: 'forge'};      // (one gold title on every backdrop, the user, 3 Nov)
 /* after the game is in: every backdrop this save could call for, built in the browser's idle time and kept, so the next
    launch paints whichever it is at once (none is built while the game is busy: a few milliseconds of idle at a time) */
 export function warmScenes(info){

@@ -9,7 +9,7 @@
 //   node tools/startstill.cjs <dir> [port]      (PHONE: iPhone 17 Pro size)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const STILL_MAX = .15, OUT = process.argv[2] || '/tmp/startstill', PORT = process.argv[3] || process.env.PORT || 8765, TIMES = [4, 14, 24, 34];
-const SCENES = [['A-dawn', {scene: 'dawn', stage: 1, rank: 'D'}], ['B-night', {scene: 'night', stage: 1}], ['C-lair', {scene: 'lair', stage: 1, where: 'The Company is inside the Greywater Catacombs.'}], ['D-road', {scene: 'road', stage: 1, where: 'The Company is on the road to Highmoor.'}]];
+const SCENES = [['A-dawn', {scene: 'dawn', stage: 1, rank: 'D'}], ['B-night', {scene: 'night', stage: 1}], ['C-lair', {scene: 'lair', stage: 1, where: 'The Company is inside the Greywater Catacombs.'}], ['D-road', {scene: 'road', stage: 1, where: 'The Company is on the road to Highmoor.'}], ['E-town', {scene: 'town', stage: 1, where: 'The Company is in Highmoor.', company: [{cls: 'paladin', name: 'Brann'}, {cls: 'ranger', name: 'Wren'}, {cls: 'mage', name: 'Odrin'}, {cls: 'berserker', name: 'Brynja'}]}]];
 (async () => { const bad = [];
   fs.mkdirSync(OUT, {recursive: true}); const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, isMobile: true, hasTouch: true}); const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1&start=1`); await p.waitForFunction(() => window.__iq && window.__iq.start, null, {timeout: 60000});

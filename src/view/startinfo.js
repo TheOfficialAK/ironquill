@@ -6,6 +6,7 @@
    loaded (src/boot.js). Read only: nothing here changes the guild. */
 import { placeName } from '../sim/company.js';
 import { siteById, dayNo, DAY } from '../sim/realm.js';
+import { placeById } from '../sim/world.js';
 import { partyAt } from '../sim/trip.js';
 import { hallStage } from '../sim/hallstage.js';
 import { guildCols, heraldryOf } from '../sim/heraldry.js';
@@ -16,12 +17,14 @@ export const NIGHT = [21, 5];      // the night's hours on the realm's clock (B,
 /* iq-m5-400 (the user, 11 Dec: "it should be relation to whats happening in-game for real"): inside a dungeon or on an
    epic journey, the lair; on the road out or back, the Waystone, by day (road) or by night (waynight), or the camp by it
    when the Company has camped for the night (camp; camped by day, the road); otherwise at the hall, by day (hall) or the
-   wall walk by night (watch). Staying at a town or a site still shows the hall: it has no scene of its own yet. */
+   wall walk by night (watch). Staying in a town by night, its square (town, iq-m5-423); by day there, or camped at a site
+   or a fair, the hall's scenes still: they have none of their own yet. */
 export function startScene(g){
   const T = g.realm && g.realm.trip, hour = Math.floor(((g.clock || 0) % DAY)/(DAY/24)), night = hour >= NIGHT[0] || hour < NIGHT[1];
   if (T && (T.phase === 'delve' || T.phase === 'epic')) return 'lair';      // (an epic journey, iq-m5-187: under the mountain)
   if (T && (T.phase === 'out' || T.phase === 'back')){ const at = partyAt(g); return !night ? 'road' : at && at.mode === 'camp' ? 'camp' : 'waynight'; }
-  return night ? 'watch' : 'hall';
+  const P = night && T && T.phase === 'home' && T.place && T.place !== 'hall' && (T.place === 'town' ? {} : placeById(T.place));
+  return P && P.kind !== 'camp' && P.kind !== 'fair' ? 'town' : night ? 'watch' : 'hall';
 }
 /* where the Company is, in a plain line */
 export function startWhere(g){

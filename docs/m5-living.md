@@ -6803,3 +6803,15 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   guard's notes wrap whole and say whom a kit's canvas was made for. Off, it costs one test a mark and a flush.
 - His iPhone 16 Pro on iq-m5-420, 22 Dec, two to three minutes in: close view of the hall 8 FPS, 98 ms of work, 1,485 draws; zoomed out
   5 FPS, 197 ms, 2,070 draws.
+
+## iq-m5-423: a town by night on the start page (23 Dec, branch `claude/town-start-page-duxbgu`, from main at iq-m5-421)
+
+- The user, 23 Dec, on a painted picture of a town at night: "doesnt really suit the app no, too many pixels bits?", then "yes, draw
+  the town. the heroes should not look pasted".
+- **The scene** (`view/starttown.js`): the picture's layout drawn new in the game's own pixels, larger and simpler shapes, each block one
+  flat colour. Shown when the Company stays in a town from 21:00 to 05:00; by day there, or camped at a site, a fair or a forward camp,
+  the hall's scenes as before (`startinfo.js startScene`; held by `tools/police/startcold401.mjs`).
+- **The heroes in it:** lit by the town's own light, warm from the inn's lanterns and cool from the moon (`startback.js` `o.lamp`), on
+  open cobbles, their shade falling away from the lanterns, a faint double in the wet stones, breathing with their feet planted.
+- **Live:** lanterns, windows, chimney smoke, stars and the shine on the stones; 1.4% of the scene moves over 30 s (the night wall 0.7%).
+  A frame's live drawing about half the night wall's in a render without a browser; not yet seen on an iPhone.

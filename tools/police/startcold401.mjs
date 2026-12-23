@@ -16,6 +16,9 @@ export async function statics(){
   if (!/hud\.meterFoot = dev\.meter \? safeTop : 0/.test(M) || !/PY = Math\.max\(h\.meterFoot \|\| 0/.test(HD)) out.push(F('error', 'ui', 'The place name\'s tap area reaches up into the frame meter\'s row again.', 'src/view/header.js'));
   const SWs = read('sw.js');
   if (!/const START_CACHE = 'iq-start'/.test(SWs) || !/k !== START_CACHE/.test(SWs) || !/async function loadNewest/.test(SP)) out.push(F('error', 'ui', 'The start page\'s kept backdrops no longer outlive a new build (sw.js START_CACHE), or the last look is no longer shown while the new build\'s is made (loadNewest): the first launch after every update shows the plain sky.', 'sw.js'));
+  // the backdrop by where the Company stays (iq-m5-423): a town's square by night only, never a site, a fair or a forward camp
+  const {startScene} = await import('../../src/view/startinfo.js'), {SITES, DAY} = await import('../../src/sim/realm.js'), at = (place, h, phase = 'home') => startScene({clock: h*DAY/24, realm: {trip: {phase, place}}});
+  for (const [p, h, want, ph] of [['highmoor', 23, 'town'], ['town', 2, 'town'], ['millbrook', 21, 'town'], ['highmoor', 12, 'hall'], ['hall', 23, 'watch'], [undefined, 23, 'watch'], ['camp:highmoor', 23, 'watch'], [SITES[0].id, 23, 'watch'], ['dyn_gone_1', 23, 'watch'], ['highmoor', 23, 'lair', 'delve']]) if (at(p, h, ph) !== want) out.push(F('error', 'ui', `The start page shows "${at(p, h, ph)}", not "${want}", with the Company at ${p} at ${h}:00.`, 'src/view/startinfo.js startScene'));
   if (!out.length) out.push(F('info', 'ui', 'The start page draws at the size the game laid; the frame meter has its own row.', 'src/boot.js'));
   return out; }
 export async function tools(){
