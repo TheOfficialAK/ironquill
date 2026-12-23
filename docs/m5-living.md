@@ -6905,6 +6905,22 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.
 
+## World growth, batch 2: the open country's grounds (23 Dec, branch `claude/world-growth-1-25z0zy`, for iq-m5-426)
+
+- The owner, 23 Dec: "more in each place and then new places simultaneously". Road scenes, hunts and camps in every country stood on the
+  same grass, sand or snow; the atlases have a ground of its own for each.
+- **Ten countries** (`view/openland.js`, `landOf`): farmland (stubble, plough and fallow away from the trees), woods (leaf litter under
+  the trees' own crowns, roots, loam, moss), the Weald (deeper moss, needles), fen (peat hags, black pools, silt round the water, duckweed
+  on it), hills (heather, scree at the slopes' feet, chalk, bent grass), frost (blue ice with cracks and blown snow over the lakes, gravel
+  the wind has scoured, long low ridges), ash (ropy basalt, crust round the vents, scoria), the Shatter (star-glass in the crater, its
+  splinters round it), coast (shingle, the tide's line of weed, shells), and a village burnt in green country (soot, embers, singed grass).
+- **No straight cuts:** every patch comes from the ground's own noise, the crowns or the distance to water, blended across the cells, and
+  runs on past the map's edge through the seam work's one painter (`ground.js outTile`). Towns, the hall, dungeons, the war field, the
+  lists and the decks keep their own.
+- **Cost:** view only, painted once into the chunks, so a frame draws what it drew; the painting itself takes longer (COSTLINE).
+- Talk: `open_ground` (camp), a word on what the Company camps on, ten countries.
+- Check `tools/police/openland426.mjs` (world) and its canary, ground tiled cell by cell.
+
 ## World growth, batch 1: the dungeons' floors (23 Dec, branch `claude/world-growth-1-25z0zy`, for iq-m5-425)
 
 - The owner, 21 Dec: the placement rules first, "THEN we expand the world and the new assets". The atlases against the game: furniture
