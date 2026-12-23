@@ -1905,6 +1905,7 @@ export const FEATURES = {
   'r8-elders': {what: 'the north\'s elder beasts roaming: the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent', topics: ['elder_north']},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'world-growth-2': {what: 'the open country\'s own grounds (23 Dec): what the Company camps on, by the country', topics: ['open_ground']},
+  'world-growth-3': {what: 'a dungeon as the party leaves it (23 Dec): the vault\'s chest open and emptied, a trap wedged and made safe', topics: [], run: ['left_behind']},
   'beasts-more': {what: 'more great beasts (2 Dec): the Gallows Drake, Old Bruin, the Ironshell and Mother Loom each as itself, and several beasts roaming at once', topics: ['beast_four', 'beasts_many']},
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},

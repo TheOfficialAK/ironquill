@@ -16,6 +16,7 @@ import { northProps } from './northprops.js';
 import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
 import { longProps } from './longprops.js';
 import { gateProps } from './gateart.js';
+import { doorProps } from './doorart.js';      // the dungeons' doorways and the vault's chest (world growth 3)
 import { estateGateProps } from './estategate.js';      /* the guild estate's stone gate by rank (12 Dec) */
 import { trapProps } from './trapart.js';
 import { dunProps } from './dunlong.js';
@@ -4604,6 +4605,7 @@ export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
 export const DUN_BUILD = dunProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
 export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
+export const DOOR_BUILD = doorProps(MODELS, {box, cyl, cone, rod, sph});
 export const ESTATE_GATE_BUILD = estateGateProps(MODELS, {box});
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
