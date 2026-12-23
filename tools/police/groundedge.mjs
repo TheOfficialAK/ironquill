@@ -33,6 +33,8 @@ export async function world(){ const G = await imp('src/view/ground.js'), { buil
   if (!out.length) out.push(F('info', 'world', `${n} edges of ${CASES.length + 1} maps painted on past with no seam.`, 'src/view/ground.js')); return out; }
 /* the Guild Quarter's ground, whole */
 async function hall(){ const { buildHall } = await imp('src/sim/hallgrid.js'), { newGuild } = await imp('src/sim/guild.js'); const L = buildHall(newGuild()); return {hallGrid: L && L.d}; }
-export async function canary(){ const G = await imp('src/view/ground.js'), { buildArea } = await imp('src/sim/scene.js'), d = buildArea(7, 'road', CASES[0][1]), at = painted(G, d), past = (c, r) => c < 0 || r < 0 || c >= d.W || r >= d.H;
+export async function canary(){ const doc = globalThis.document; delete globalThis.document;      // (read as pixels, whatever another canary left behind)
+  try { return await caught(); } finally { if (doc !== undefined) globalThis.document = doc; } }
+async function caught(){ const G = await imp('src/view/ground.js'), { buildArea } = await imp('src/sim/scene.js'), d = buildArea(7, 'road', CASES[0][1]), at = painted(G, d), past = (c, r) => c < 0 || r < 0 || c >= d.W || r >= d.H;
   const dark = seams((c, r) => at(c, r)*(past(c, r) ? .85 : 1), d.W, d.H), hair = seams((c, r) => c < 0 && c > -.06 ? -1 : at(c, r), d.W, d.H);
   return dark.filter(s => s.bad).length >= 3 && hair[1].bad; }
