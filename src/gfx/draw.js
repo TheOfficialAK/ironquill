@@ -102,13 +102,16 @@ export function big(g, str, x, y, col, align){
 /* speech and labels told apart at a glance (the user, 31 Oct): what someone says is a rounded bubble with a tail that
    points at the speaker; a place's name is a flat square plate (drawn where it is used); a group on the realm map
    (the Company, a squad, a rival party, travellers) wears a rounded tag in its own colour with a point towards it.
-   speechBubble: the box at (x, y) w by h, its tail under it at tx (towards the speaker), 4 px tall */
-export function speechBubble(g, x, y, w, h, tx, fill, edge){
+   speechBubble: the box at (x, y) w by h, its tail one clean wedge from its foot at tx down n rows (4) to a point over px
+   (the speaker's head, tx when not given), however far aside or below that is (24 Dec; the owner: "speech bubbles drawn weirdly") */
+export const TAIL_HALF = (i, n) => Math.round(3*(1 - i/Math.max(1, n - 1)));      // (the tail's half width at row i of n: 3, 2, 1, 0 at the usual four)
+export function speechBubble(g, x, y, w, h, tx, fill, edge, px = null, n = 4){
   fill = fill || '#e8e2f2'; edge = edge || '#121018'; tx = Math.round(Math.max(x + 4, Math.min(x + w - 5, tx)));
   g.fillStyle = edge; g.fillRect(x + 1, y - 1, w - 2, h + 2); g.fillRect(x - 1, y + 1, w + 2, h - 2); g.fillRect(x, y, w, h);      // the rim, its corners rounded off
-  for (let i = 0; i < 4; i++){ const half = 3 - i; g.fillRect(tx - half - 1, y + h + i, half*2 + 3, 1); }      // the tail's rim
+  const cx = i => px == null ? tx : Math.round(tx + (px - tx)*i/Math.max(1, n - 1));
+  for (let i = 0; i < n; i++){ const half = TAIL_HALF(i, n); g.fillRect(cx(i) - half - 1, y + h + i, half*2 + 3, 1); }      // the tail's rim
   g.fillStyle = fill; g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2);
-  for (let i = 0; i < 3; i++){ const half = 2 - i; g.fillRect(tx - half, y + h + i, half*2 + 1, 1); }
+  for (let i = 0; i < n; i++){ const half = TAIL_HALF(i, n) - 1; if (half >= 0) g.fillRect(cx(i) - half, y + h + i, half*2 + 1, 1); }
 }
 /* a group's tag: rounded, rimmed in the group's colour, with a point under it at x; returns its box {x, y, w, h} (the
    point included). y is the tag's top */

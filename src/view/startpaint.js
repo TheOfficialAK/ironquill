@@ -73,7 +73,9 @@ const PAINT = {
     men: {1: [[74, 196, 4, 'ready', .16]], 2: [[82, 191, 6, 'ready', .16], [54, 203, 18, 'ready', .13]], 3: [[76, 188, 2, 'ready', .16], [46, 202, 22, 'ready', .13], [104, 203, -20, 'ready', .14]], 4: [[78, 187, 2, 'ready', .16], [50, 197, 20, 'ready', .13], [108, 199, -20, 'ready', .14], [80, 211, 8, 'brace', .12]]},
     make: (info, L) => runesOf(L.land),
     back(g, t, info, own){ own.forEach((px, k) => { const a = Math.max(0, S(t*.7 - k*.75)); for (const [x, y] of px) dot(g, x, y, '#b8fff0', .15 + .75*a*a); });
-      for (const [x, y, k, w] of [[86, 140, 1, 3], [66, 151, 2, 2], [77, 133, 3, 2]]){ const q = (t*.11 + k*.37) % 1, op = q < .72 ? Math.min(1, q*9, (.72 - q)*9) : 0, bl = (t + k*1.3) % 4.2 < .16 ? 0 : 1; if (op*bl > 0) for (const s of [0, w*2 + 1]){ box(g, x + s, y, w, 1, '#9cfff0', op); box(g, x + s, y + 1, w, 1, '#38b8a8', op*.8); } }
+      for (const [x, y, k, w] of LAIR_EYES){ const q = (t*.11 + k*.37) % 1, op = q < .72 ? Math.min(1, q*9, (.72 - q)*9) : 0, bl = (t + k*1.3) % 4.2 < .16 ? 0 : 1; if (op*bl <= 0) continue;
+        halo(g, x + w + .5, y + .5, w + 3, '40,150,140', op*.22);
+        for (const [s, d] of [[0, 0], [w*2 - 1, 1]]){ box(g, x + s + d, y, w - 1, 1, '#38b8a8', op*.85); box(g, x + s + 1 - d, y + 1, w - 1, 1, '#9cfff0', op); } }
       mist(g, 52, 106, 164, 14, t, '#4cc0b4', .2, 9); for (const [x, k] of [[28, 1], [126, 5]]){ fire(g, x, 160, 16, 18, t, k, 34, .3); spark(g, x, 146, 40, t, 7, 30 + k); } }},
   /* the open road by day: the Company walking away up it to the town, at a walking pace (own.walk) */
   road: {tag: '#fff2c8', walk: [[70, 236], [70, 210], [72, 196], [74, 184], [74, 175], [82, 167], [87, 161], [85, 155], [80, 150], [82, 145], [90, 141], [101, 137], [105, 133], [100, 129], [92, 125], [93, 121], [104, 118], [108, 114]], lit: sunFrom(-24, 34, 12, DAY), shade: [.36, .38], men: {},
@@ -151,6 +153,9 @@ const hallRow = (H, se) => ({tag: se === 'autumn' ? '#5a2c34' : '#1e2c62', lit: 
   front(g, t){ drift(g, t, se); }});
 for (const [st, H] of Object.entries(HALLS)) for (const se of ['spring', 'summer', 'autumn', 'winter']) PAINT[`hall${st}${se}`] = hallRow(H, se);
 export const HALL_PICTURES = Object.keys(PAINT).filter(k => /^hall/.test(k));
+/* what watches from the dungeon's doorway: [x, y, its turn, an eye's width], each pair whole inside the dark of the opening
+   (x 77 to 100, y 126 to 152 of the picture; startcold401.mjs holds them to it) */
+export const LAIR_EYES = [[86, 139, 1, 3], [79, 146, 2, 2], [94, 132, 3, 2]];
 export const PAINT_LAYERS = ['sky', 'land'];
 export const paintFrom = id => (info, L, data) => { const Q = PAINT[id], own = Q.make ? Q.make(info, L) : null, P = Q.walk ? walkers(info, Q) : posed(info, Q.men, Q.lit, Q.shade);
   return {id, title: 'forge', tag: Q.tag, band: [84, 222], parts: {L, data}, layers: [{c: L.sky, live: 'sky'}, {c: L.land, live: 'all'}],

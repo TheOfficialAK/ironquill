@@ -320,8 +320,8 @@ export function settleStaff(map){
 export function lightsHour(map){
   const h = Math.floor(map.hour); if (map._lightH === h) return; map._lightH = h; const d = map.L.d;
   for (const B of map.closed){ if (!B.spec || !hoursOf(B)) continue;
-    if (!B._lights){ const inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h; B._lights = (d.props || []).filter(p => p.light && inB(Math.floor(p.x), Math.floor(p.y))); B._olights = (d.olights || []).filter(q => inB(Math.floor(q.x), Math.floor(q.y))); }
-    const shut = !isOpen(B, map.hour); B.shut = shut; for (const p of B._lights) p.off = shut; for (const q of B._olights) q.shutOff = shut; }
+    if (!B._lights){ const inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h; B._lights = (d.props || []).filter(p => p.light && inB(Math.floor(p.x), Math.floor(p.y))); B._olights = (d.olights || []).filter(q => inB(Math.floor(q.x), Math.floor(q.y))); B._fires = ((map.L && map.L.r3) || []).filter(q => q.type === 'smithforge' && inB(q.x, q.y)); }
+    const shut = !isOpen(B, map.hour); B.shut = shut; for (const p of B._lights) p.off = shut; for (const q of B._olights) q.shutOff = shut; for (const q of B._fires) q.cold = shut; }
 }
 
 /* the townsfolk's own work by their trade (role): what they do and where; ['where', pose, furniture]

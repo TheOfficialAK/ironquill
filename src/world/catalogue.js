@@ -352,6 +352,7 @@ for (const id of ['hoardpile', 'hoardmound', 'coinheap', 'reservecoffer', 'chest
 M('furniture', 'kingbed childbed wardrobe toychest rockinghorse swordstand masterchair highchair famtable famchair sofa teatable');
 set('kingbed', {foot: [2, 2], aff: ['emeritus']}); set('famtable', {foot: [2, 2], aff: ['emeritus']}); set('sofa', {foot: [2, 1], aff: ['emeritus']}); set('teatable', {aff: ['emeritus']});      /* (the grand round table two cells across, the sofa two long: iq-m5-336m) */ set('famchair', {aff: ['emeritus']}); set('childbed', {foot: [2, 1], aff: ['emeritus']}); for (const id of ['wardrobe', 'toychest', 'rockinghorse', 'swordstand']) set(id, {aff: ['emeritus']}); set('masterchair', {aff: ['hall']}); set('highchair', {aff: ['emeritus', 'hall']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
+M('furniture', 'smithforge'); set('smithforge', {turn: 4, aff: ['forge', 'smithy']}); set('iforge', {d3: ['smithforge', 0], in3d: ['smithforge', 1]});      /* (the smith's furnace, turned to the room it stands in: 24 Dec, the user: "forge furnace looks weird") */
 for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'}); set('destrier', {foot: [3, 1], unused: 'drawn only as a jousting horse on the move at the Guild Tourney (view/propart.js destrierArt, view/tourneyground.js), never placed'});
@@ -448,7 +449,7 @@ const FRONT = {
   // the yards'
   privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],
   // the guild's gear and indoors
-  pavilion: [0, 'free'], raidtent: [0, 'free'], tradetent: [0, 'free'], buildtent: [0, 'free'], bigtent: [0, 'free'], messtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
+  pavilion: [0, 'free'], raidtent: [0, 'free'], tradetent: [0, 'free'], buildtent: [0, 'free'], bigtent: [0, 'free'], messtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], smithforge: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
   bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], lairbed: [0, 'free'], couch: [0, 'free'],
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
@@ -591,7 +592,8 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
   const free = (x, y) => isFloor(x, y) && !busy.has(x + ',' + y) && !used.has(x + ',' + y) && !(o.blocked && o.blocked(x, y));
   for (const p of props){ const e = C[p.type]; if (!e || !e.in3d || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (o.only && !o.only(x, y)) continue;
     const [m0, n] = e.in3d, m = p.m3 || m0, look = p.m3v != null ? p.m3v : ((x*7 + y*13) >>> 0) % 4;      /* (p.m3: a bed of its own, the Master Emeritus's four-poster and Jovane's bed, iq-m5-321) */
-    if (n === 1){ p.r3 = true; out.push({type: m, v: 0, x, y, w: 1, h: 1, from: p}); continue; }
+    if (n === 1){ p.r3 = true; let v = 0; if (C[m] && C[m].front != null){ const dir = p.face != null ? p.face : [0, 1, 2, 3].find(k => !isFloor(x - DIRS[k][0], y - DIRS[k][1]) && isFloor(x + DIRS[k][0], y + DIRS[k][1])); v = faceAs(m, 0, dir != null ? dir : 0); }      /* (its back to the wall, its face to the room) */
+      out.push({type: m, v, x, y, w: 1, h: 1, from: p}); continue; }
     /* (the king-sized four-poster, one piece two cells across, iq-m5-321: laid by its first half; the second half keeps its
        cells and its sleeper's place, the bed drawn once over both) */
     if (m === 'kingbed' && p.m3dir){ const [dx, dy] = p.m3dir, ex = x + dx, ey = y + dy; used.add(ex + ',' + ey); if (o.block) o.block(ex, ey); p.r3 = true;

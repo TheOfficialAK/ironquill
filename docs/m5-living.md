@@ -7177,3 +7177,11 @@ view reached the edge of its map. View only; the maps, their size and where anyo
 - With it: places added later (`late`) are dealt their inns, markets and house names after the older ones
   (`world/identity.js`), so adding a village never changes an older one's.
 
+## The faults on 425's photos (24 Dec, branch `claude/photo-fixes-425-6dt4nu`, for the build after 426)
+
+- **The forge's furnace** stands at the room's angle (`view/propart.js` `smithforge`), its fire in its mouth and its light on the
+  floor (`view/world.js`, `B.furnAt`), cold when a smithy shuts. With it, every wall piece of the hall faces out from its wall, never
+  end-on or backwards (`view/hallrooms.js hxDress`; `tools/police/hallrooms.mjs`).
+- **Speech bubbles** keep a short pointer at any offset, and stand clear of the hall's notices at the foot. **The damage table** keeps
+  every row on a see-through ground, its letters lined in dark, its headings white, FIGHT 58 (`view/fightmeter.js`). **The start
+  page's eyes** only in the dark of the doorway (`view/startpaint.js`).
