@@ -6904,3 +6904,18 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   evergreens and berries, the painted cloths and smoke taken out.
 - About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.
+
+## World growth, batch 1: the dungeons' floors (23 Dec, branch `claude/world-growth-1-25z0zy`, for iq-m5-425)
+
+- The owner, 21 Dec: the placement rules first, "THEN we expand the world and the new assets". The atlases against the game: furniture
+  is nearly all there since December; what is missing is mostly the ground. Every built dungeon had the same grey cobbles under a tint.
+- **Thirteen stones** (`view/paving.js`), one for each kind of built dungeon (crypts by country, barrows, towers, gates, abbeys, sewers,
+  mines, the Mattock Kings' deeps, frost vaults, fey halls, forges), laid by the atlases' rules: flags in the halls and along the way,
+  toothed where they meet another paving; bricks in the service rooms, laid across the walk; small cobbles in the side ways; dressed
+  slabs in the rooms of state with an inlaid line, a mosaic of the place's own at the middle and an inlaid slab at each door; one slab
+  under anything heavy; a path worn from door to door; stone darkened round a pool, with a kerb of its own stone.
+- **Nothing given away:** a secret room, its door and a hidden way keep plain flags and no path. Caves, roots, ice, Rifts, the
+  Unending's bands and all under the open sky keep their floors.
+- **Cost:** view only, painted once into the floor's chunks (`view/ground.js`), so a frame draws what it drew; a cell's one painting
+  about a sixth longer (132 to 153 microseconds in Node), within the same few milliseconds a frame.
+- Check `tools/police/paving425.mjs` (world) and its canary, a path worn into a secret room.
