@@ -33,8 +33,9 @@ import { LRU_CLOCK } from '../gfx/lru.js';
 import { snowLay } from './snowlie.js';
 
 /* on: painted ground (off: the old tiles); budget: milliseconds a frame for painting ground, first: the first frame a
-   place is seen; bufPx, cvPx: the pixels kept painted (ground) and stamped (world.js chunks) before the oldest go */
-export const GROUND = {on: true, budget: 7, first: 140, bufPx: 6e6, cvPx: 10e6};
+   place is seen; bufPx, cvPx: the pixels kept painted (ground) and stamped (world.js chunks) before the oldest go;
+   ride: a little more kept painted, only while another guild's hall is held ready for a raid (view/ridepaint.js) */
+export const GROUND = {on: true, budget: 7, first: 140, bufPx: 6e6, cvPx: 10e6, ride: 0};
 const STATS = globalThis.__IQ_GROUND = {bakes: 0, ms: 0, px: 0, maxMs: 0, bufPx: 0, cvPx: 0};
 
 /* ------------------------------------------------------------------ the iso tile's pixels */
@@ -786,7 +787,7 @@ class Lru { constructor(budget, stat){ this.map = new Map(); this.px = 0; this.b
   trimIdle(age){ const before = LRU_CLOCK.t - age; let px = 0;
     for (const [k, e] of this.map){ if (e._t >= before) break; this.map.delete(k); this.px -= e._px; px += e._px; if (e._drop) e._drop(e); }
     STATS[this.stat] = this.px; return px; } }
-const BUF = new Lru(() => GROUND.bufPx, 'bufPx'), dropGround = e => { if (e.cv){ e.cv.width = 0; e.cv.height = 0; } e.px = null; };
+const BUF = new Lru(() => GROUND.bufPx + GROUND.ride, 'bufPx'), dropGround = e => { if (e.cv){ e.cv.width = 0; e.cv.height = 0; } e.px = null; };
 export const CANVAS = new Lru(() => GROUND.cvPx, 'cvPx');
 /* the ground not drawn in the last `age` seconds let go (view/memtrim.js, iq-m5-325): its painted pixels and stamped chunks */
 export const trimGround = age => BUF.trimIdle(age) + CANVAS.trimIdle(age);
@@ -917,7 +918,7 @@ export function warmGround(d, cx, cy, deadline, CH = 24, hw = 300, hh = 520, on 
     if (past){ let any = false; for (let r = r0; r < Math.min(d.H, r0 + CH) && !any; r++) for (let c = c0; c < Math.min(d.W, c0 + CH) && !any; c++) any = d.tiles[r*d.W + c] !== 0; if (!any) continue; }
     todo.push([Math.hypot((u0 + u1)/2 - X, (v0 + v1)/2 - Y) + (past ? 1e4 : 0), c0, r0, u0, v0, u1, v1]); }
   todo.sort((a, b) => a[0] - b[0]);
-  if (on){ let px = 0; const n = todo.findIndex(t => (px += (t[5] - t[3])*(t[6] - t[4])) > GROUND.bufPx*.88); if (n >= 0) todo.length = n; }
+  if (on){ let px = 0; const n = todo.findIndex(t => (px += (t[5] - t[3])*(t[6] - t[4])) > GROUND.bufPx + GROUND.ride/4); if (n >= 0) todo.length = n; }
   for (const [, c0, r0, u0, v0, u1, v1] of todo){ if (performance.now() > deadline) return false;
     let sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) sig = (Math.imul(sig, 31) + d.tiles[r*d.W + c]) | 0;
     if (!groundChunk(d, c0, r0, CH, u0, v0, u1 - u0, v1 - v0, sig, deadline)) return false; }
