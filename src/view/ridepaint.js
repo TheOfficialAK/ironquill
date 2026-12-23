@@ -31,7 +31,7 @@ export function ridePaint(g, o){ const B = g && g.realm && g.realm.war && g.real
   const t1 = performance.now(); if (R.done && t1 < R.look) return false; if (RIDE.credit < RIDEPAINT.min) return true;
   const until = t1 + RIDE.credit, run = R.run, d = run.d, zx = d.raid.zoneX, F = run.foes.filter(f => f.x < zx), n = F.length || 1, was = SEASON.now, wasR = SEASON.region;
   SEASON.region = 'vellmarch'; SEASON.now = viewSeason(SEASON.month, SEASON.region);      // (as the hall's view draws it, main.js)
-  try { setGroundSnow(d, snowNow(d, run.sky, !!d.snow));      // (as view/world.js sets it for a raid on another guild's hall)
+  try { if (run.snowAt === undefined) run.snowAt = snowNow(d, run.sky, !!d.snow); setGroundSnow(d, run.snowAt);      // (as view/world.js sets it for a raid on another guild's hall, and kept for the raid: a northern hall's snow followed the weather over our own, so what was painted was painted again as the raid opened)
     const ok = o.hall.raidWarm(run, until - t1, true) && performance.now() < until && warmGround(d, F.reduce((a, f) => a + f.x, 0)/n, F.reduce((a, f) => a + f.y, 0)/n, until, CH, o.w/2 + 16, o.h*.53 + 16);
     if (ok){ R.done = true; R.look = t1 + RIDEPAINT.hold*1000; }
     else if (R.done){ if (R.again++ >= RIDEPAINT.again) R.look = Infinity; else R.done = false; }      // (let go meanwhile for what is on screen: never fought over for long)
