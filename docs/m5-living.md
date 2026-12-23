@@ -6913,11 +6913,14 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   the trees' own crowns, roots, loam, moss), the Weald (deeper moss, needles), fen (peat hags, black pools, silt round the water, duckweed
   on it), hills (heather, scree at the slopes' feet, chalk, bent grass), frost (blue ice with cracks and blown snow over the lakes, gravel
   the wind has scoured, long low ridges), ash (ropy basalt, crust round the vents, scoria), the Shatter (star-glass in the crater, its
-  splinters round it), coast (shingle, the tide's line of weed, shells), and a village burnt in green country (soot, embers, singed grass).
+  splinters round it), coast (shingle, the tide's line of weed, shells), and a village burnt in green country (soot, embers, singed grass). The
+  crater's rim is natural rock now, no mine's timbers (`sim/battlefield.js`).
 - **No straight cuts:** every patch comes from the ground's own noise, the crowns or the distance to water, blended across the cells, and
   runs on past the map's edge through the seam work's one painter (`ground.js outTile`). Towns, the hall, dungeons, the war field, the
   lists and the decks keep their own.
-- **Cost:** view only, painted once into the chunks, so a frame draws what it drew; the painting itself takes longer (COSTLINE).
+- **Cost:** view only, painted once into the chunks, so a frame draws what it drew; the painting itself takes longer (timed on the drawing chip on
+  the test machine at the iPhone 16 Pro's size, eight scenes: frames the same, 61 to 96 ms before and after; a scene's whole ground 40 to
+  390 ms before, 120 to 780 after, behind its opening, whose longest frame did not change).
 - Talk: `open_ground` (camp), a word on what the Company camps on, ten countries.
 - Check `tools/police/openland426.mjs` (world) and its canary, ground tiled cell by cell.
 
