@@ -6970,4 +6970,9 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   spikes' slots, a stake through the blade's arm, a rag in the head's mouth.
 - View only; painted once a look and a pose, a few milliseconds a frame at most. Talk: the dungeon's `left_behind` (FEATURES
   `world-growth-3`, private). Check `tools/police/doors427.mjs` (world) and its canary, a doorway at a secret room.
+- A doorway stays solid as the party walks through it (`nofade`): they show through its opening. Speed: four dungeons before and after
+  on the drawing chip, the same frame time within a millisecond or two; 5 to 13 doorways a floor.
+- **Found on the way, not changed here:** since 416 no vault holds a chest: the atlas's rules refuse the middle of the room for a closed
+  chest, so `sim/dungeon.js` places none (615 vaults, no chest). The opened chest above shows only once that is put right, which gives
+  the gold back too, so it waits for the owner's word.
 - Left: walls cracked or broken through, for a later batch.
