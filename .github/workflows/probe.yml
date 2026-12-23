@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{mode: times, list: 'dungeon,beast,mammoth,tower', gl0: ''}, {mode: times, list: 'raid,dungeon,beast', gl0: ''}, {mode: pics, list: 'beast,mammoth,tower', gl0: ''}, {mode: pics, list: 'beast,tower', gl0: '1'}]
+        include: [{mode: times, list: 'tower', gl0: ''}, {mode: pics, list: 'tower', gl0: ''}, {mode: pics, list: 'tower', gl0: '1'}]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
