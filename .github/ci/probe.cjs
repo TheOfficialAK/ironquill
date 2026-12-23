@@ -1,6 +1,6 @@
-// temporary (the 425 photo fixes): the guild's pace on more seeds, this branch beside the live build; removed before the build
-const {spawn, execSync} = require('child_process'), path = require('path'), ROOT = path.join(__dirname, '../..'), LIVE = '/tmp/live';
+// temporary (the 425 photo fixes); removed before the build
+const {spawn, execSync} = require('child_process'), path = require('path'), fs = require('fs'), ROOT = path.join(__dirname, '../..'), LIVE = '/tmp/live', S = __dirname + '/raidpair.mjs';
 execSync('git fetch -q --depth 1 origin 7bd9ee89c7170c150695626e5f82965489ad0231 && git worktree add -q ' + LIVE + ' 7bd9ee89c7170c150695626e5f82965489ad0231', {cwd: ROOT, stdio: 'inherit'});
-const J = []; for (const s of [7300,8400]) for (const [n, d] of [['live', LIVE], ['mine', ROOT]]) J.push([n, d, s]);
-Promise.all(J.map(([n, d, s]) => new Promise(ok => { const t = Date.now(), p = spawn('node', ['--input-type=module', '-e', "import {milestones} from './tools/police/pace.mjs'; console.log(JSON.stringify(await milestones(" + s + ", 520)));"], {cwd: d}); let o = '';
-  p.stdout.on('data', x => o += x); p.stderr.on('data', x => o += x); p.on('close', () => { console.log('PACE ' + n + ' ' + s + ' ' + Math.round((Date.now() - t)/1000) + 's ' + o.trim().slice(-300)); ok(); }); }))).then(() => process.exit(0));
+const go = a => new Promise(ok => { const p = spawn('node', a, {cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit']}); p.on('close', ok); });
+(async () => { await Promise.all([4100, 6100, 8400, 5200].map(async s => { await go([S, 'take', LIVE, String(s), '/tmp/in' + s]); await go([S, 'fight', LIVE, '/tmp/in' + s, '/tmp/live' + s]); await go([S, 'fight', ROOT, '/tmp/in' + s, '/tmp/mine' + s]);
+  for (const n of ['live', 'mine']){ const L = JSON.parse(fs.readFileSync('/tmp/' + n + s)); for (const [w, f] of [['cleric defending', q => q[1]], ['cleric raiding only', q => !q[1] && q[2]], ['no cleric', q => !q[1] && !q[2]]]){ const K = L.filter(f), m = i => K.length ? (K.reduce((a, q) => a + q[i], 0)/K.length).toFixed(3) : '-'; console.log('PACE ' + s + ' ' + n + ' ' + w + ' n' + K.length + ' held ' + m(3) + ' down ' + m(4) + ' of ' + m(0) + ' raiders fallen ' + m(5) + ' sacks ' + m(6)); } } })); process.exit(0); })();
