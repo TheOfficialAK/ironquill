@@ -12,7 +12,7 @@ import { snowNow } from './snowlie.js';
 import { dressRival } from './rivalhall.js';
 
 export const RIDEPAINT = {on: true, lead: 240, share: .1, min: 1.5, max: 6, hold: 20, again: 2};      // (hold: seconds between looks that what was painted is still kept; again: how often it is painted once more when it was not)
-export const RIDE = {now: null, credit: 0};      // (now: {seed, run, taken, done, look, again, ms, long})
+export const RIDE = {now: null, credit: 0};      /* (now: the ride in hand: its seed, its hall, and how far the painting is) */
 const CH = 24;
 /* what was painted for a ride let go, unless the raid on screen is played on it */
 function letGo(){ const R = RIDE.now; RIDE.now = null; RIDE.credit = 0; if (!R || !R.run || R.taken) return;
