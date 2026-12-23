@@ -141,7 +141,7 @@ export function raidCallHour(g){
   const R = g.realm.raids || {}, t = g.clock || 0;
   /* (a squad is held only for the raid it was called for: under way, its plan still coming, or its two days of protection;
      a later raid scouted is the Steward's to call afresh, never a reason to keep the old call, iq-m5-407) */
-  const holds = c => !!R.live || (R.plan && (c.seen != null ? c.seen === R.plan.seen : Math.abs((R.plan.at || 0) - (c.at || 0)) < 1e-6)) || (c.at <= t && t < (R.protectUntil || 0));
+  const holds = c => !!R.live || (R.plan && (c.seen != null ? c.seen === R.plan.seen : Math.abs((R.plan.at || 0) - (c.at || 0)) < 1e-6)) || (c.at <= t && t < (R.protectUntil || 0) && !(R.last && R.last.mon));      /* (once monsters have been fought there is nobody left to guard against: straight back to their orders) */
   for (const q of (g.squads && g.squads.list) || []) if (q.raidCall && !holds(q.raidCall)){ delete q.raidCall;
     { const o = ORDERS[orderOf(q)].say, L = [`${q.name} goes back to its own orders: ${o}.`, `${q.name} stands down from guarding the hall and goes back to its orders: ${o}.`, `The raid behind it, ${q.name} returns to its own orders: ${o}.`];      // (a few ways of saying it, iq-m5-202)
       feed(g, L[(String(q.id).length + dayNo(g)) % L.length]); } }
