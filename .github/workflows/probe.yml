@@ -16,11 +16,7 @@ env:
   PORT: 8765
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        include: [{os: ubuntu-latest, engine: chromium, mode: pics, list: 'mist,fog'}, {os: ubuntu-latest, engine: chromium, mode: pics, list: 'hall,town'}, {os: ubuntu-latest, engine: chromium, mode: times, list: 'walk,mist,hall'}, {os: ubuntu-latest, engine: chromium, mode: layers, list: ''}]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -31,22 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - if: matrix.engine == 'chromium'
-        run: .github/ci/install-tools.sh
-      - if: matrix.engine == 'webkit'
-        run: |
-          sudo mkdir -p "$NODE_TOOLS" && sudo chown "$(id -u):$(id -g)" "$NODE_TOOLS"
-          npm install --prefix "$NODE_TOOLS" --no-audit --no-fund --loglevel=error playwright@1.63.0
-          "$NODE_TOOLS/node_modules/.bin/playwright" install --with-deps webkit
+      - run: .github/ci/install-tools.sh
       - run: |
-          git fetch -q --depth 1 origin 4179771504bbc3dd3fa75f35a192a8d49e40c6ac
-          for x in "8773 4179771504bbc3dd3fa75f35a192a8d49e40c6ac" "8774 HEAD"; do set -- $x; git worktree add -q --detach /tmp/w$1 $2; (cd /tmp/w$1 && nohup python3 -m http.server $1 > /dev/null 2>&1 &); done; sleep 3
-      - if: matrix.mode == 'layers'
-        run: for p in 8773 8774; do echo "== port $p"; node tools/weathershots94.cjs /tmp/wx $p layer-under-fog,layer-under-mist,layer-fog 48; done || true
-      - if: matrix.mode != 'layers'
-        run: node .github/ci/probe.cjs || true
-        env:
-          ENGINE: ${{ matrix.engine }}
-          MODE: ${{ matrix.mode }}
-          LIST: ${{ matrix.list }}
-          BUILDS: ${{ matrix.mode == 'times' && 'before:8773,after:8774,before2:8773,after2:8774' || 'before:8773,after:8774' }}
+          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
+      - run: node .github/ci/probe.cjs "$PORT" || true
