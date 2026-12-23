@@ -166,6 +166,9 @@ const PAD = 14, DEEPI = new WeakMap(), OUTI = new WeakMap();
 const padOf = d => d && d.fk && (d.kind === 'scene' && !d.wear || d.estate && d.raid) ? PAD : 0;      // (the war's field has its own far country, view/warview.js)
 /* the cells of map d that are open country's (a guild's grounds: not the vault level laid beside them) */
 const landW = d => d.estate && d.raid && d.raid.zoneX != null ? Math.min(d.W, d.raid.zoneX) : d.W;
+/* the first column past a guild's own grounds: the bare rock from there to the vault level is country above, never a wall */
+const ENDS = new WeakMap();
+export function landEnd(d){ let e = ENDS.get(d); if (e === undefined){ e = landW(d); if (d.estate && e < d.W) while (e > 0 && !Array.from({length: d.H}, (_, r) => d.tiles[r*d.W + e - 1]).some(t => t !== TILE.WALL && t !== TILE.VOID)) e--; ENDS.set(d, e); } return e; }
 function padded(d, seed){ const P = PAD, W0 = landW(d), H0 = d.H, W = W0 + 2*P, H = H0 + 2*P, N = W*H, src = new Int32Array(N).fill(-1), T0 = d.tiles, K0 = d.fk;
   const fordS = d.ford ? new Set(d.ford) : null, LnR = d.line || (d.estate ? wayOut(d) : null);
   const soft = i => T0[i] === TILE.WATER ? M_WATER : T0[i] === TILE.FLOOR && SOFT[K0[i]] && !(d.sky && !d.sky[i]) ? K0[i] : -1, plain = i => { const m = soft(i); return m >= 0 && !(m === M_WATER && d.stream) && !(d.road && d.road[i]) && !(fordS && fordS.has(i)) ? m : -1; };

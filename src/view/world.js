@@ -61,7 +61,7 @@ import { emIngest, drawEmFx } from './emeritusfx.js';      // Alastair in battle
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
-import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey, releaseGround, OUT, hasOut, outTile, outTone, releaseOut } from './ground.js';
+import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey, releaseGround, OUT, hasOut, outTile, outTone, releaseOut, landEnd } from './ground.js';
 import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
@@ -1422,8 +1422,9 @@ export class WorldView {
     const RING = WST && ringOf(run, d), RSEC = RING && ringSectors(RING, WST, WALL, CUT);      // the hall's ring one curved wall, not cell by cell (view/towerring.js)
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); } }
+    const E0 = d.estate ? landEnd(d) : 1e9, E1 = d.estate && d.raid ? d.raid.zoneX : 0;      // (the grounds' east edge runs on as country: no wall)
     for (const [c, r, x, y] of cells){
-      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
+      if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
