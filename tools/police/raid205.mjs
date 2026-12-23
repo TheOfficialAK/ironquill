@@ -48,10 +48,32 @@ export async function data(){
     if (!/hud\.onWatchLive\s*=/.test(M)) err('main.js gives the HUD no way back to the raid under way (onWatchLive).', 'src/main.js');
     if (!/U\.k === 'raiders'/.test(GS)) err('The raiders have no card (view/groupsheet.js).', 'src/view/groupsheet.js');
     if (!/k: 'raiders'/.test(RM)) err('The raiders cannot be tapped on the realm map.', 'src/view/realmmap.js'); }
+  for (const w of await turnedFaults()) err(`A squad called home on its way to a hunt: ${w}.`, 'src/sim/squadway.js');
   // the reading is the raid's own fight, the same twice
   if (RC.READ.fair > RC.READ.seeds || RC.READ.fair < Math.ceil(RC.READ.seeds/2)) err(`A fair fight reads as ${RC.READ.fair} held of ${RC.READ.seeds}: not about even.`);
   return out;
 }
+
+/* a squad turned from its road home onto a hunt, then called back for a raid at any hour of that ride, walks home from
+   where it stands: never a jump, and home when the Steward was told it would be (iq-m5-426: it was home in as long as it
+   had ridden since the turn, wherever that began). `old` calls it back the old way, for the canary */
+export async function turnedFaults(old){
+  const bad = [], G = await imp('src/sim/guild.js'), S = await imp('src/sim/squads.js'), W = await imp('src/sim/squadway.js'), C = await imp('src/sim/company.js'), T = await imp('src/sim/travel.js'), Re = await imp('src/sim/realm.js'), RC = await imp('src/sim/raidcall.js');
+  const { HOUR, DAY } = Re, g = G.newGuild(); g.realm.seed = 9426; const names = ['Ada Test', 'Bo Test', 'Cy Test', 'Di Test'], t0 = 3*DAY + 7*HOUR; let rides = 0;
+  Object.values(g.heroes).slice(0, 4).forEach((h, i) => { g.heroes[names[i]] = Object.assign(JSON.parse(JSON.stringify(h)), {name: names[i]}); });      // (four of the guild's own, none of them the Company's)
+  S.fixSquads(g).list.push({id: 91, name: 'The Turned', leader: names[0], members: names, cols: ['#400', '#fff'], readyAt: 0});
+  const out = C.pathBetween('hall', 'cinderhold', g), h = C.legHours(g, out), arrive = t0 + h*HOUR, done = arrive + 2*HOUR;
+  for (const share of [.2, .7]) for (const at of [.1, .5, .9]){
+    const q = g.squads.list.find(z => z.id === 91); q.huntNext = null;
+    q.trip = {site: 's10', dest: 'cinderhold', party: names.slice(), seed: 1, start: t0, arrive, done, end: done + h*HOUR, path: out, legs: out.legs || null, legsB: null, settled: true};
+    g.clock = done + share*h*HOUR; const way = W.waysTo(g, 'saltmere').find(z => z.q === q); if (!way){ bad.push('no way to a hunt from the road home'); continue; }
+    W.setWay(g, way, 'saltmere', names.slice(), 2, way.arrive + DAY); const Tr = q.trip; g.clock = Tr.start + at*(Tr.arrive - Tr.start);
+    const from = S.squadPt(g, q), hb = RC.homeBy(g, q, Tr.end - 1), t = g.clock, far = Math.hypot(from[0] - C.placePt('hall')[0], from[1] - C.placePt('hall')[1]);
+    if (old){ const f = T.legAt(Tr.legs, at).l; Object.assign(Tr, {recalled: true, turn: t, end: t + (t - Tr.start), f0: f}); } else if (!S.recall(g, q, 'the check')){ bad.push('the squad did not turn back'); continue; }
+    rides++; let last = from, most = 0; for (let k = 0; k <= 200; k++){ g.clock = t + (Tr.end - t)*k/200; const p = k < 200 ? S.squadPt(g, q) : C.placePt('hall'); most = Math.max(most, Math.hypot(p[0] - last[0], p[1] - last[1])); last = p; }
+    if (most > Math.max(12, far/20)) bad.push(`turned ${Math.round(share*100)}% home, called back ${Math.round(at*100)}% on: it jumps ${Math.round(most)} map px at once`);
+    if (!hb || !hb.turn || Math.abs(hb.at - Tr.end) > 1) bad.push('the Steward reckons another hour home than the squad takes'); }
+  if (!rides) bad.push('no ride was tried'); return bad; }
 
 export async function sim({quick} = {}){
   const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/raidcall.js'));

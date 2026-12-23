@@ -15,7 +15,7 @@
 import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { HOUR, along, pathLen } from './realm.js';
 import { pathBetween, legHours, placeName, placePt } from './company.js';
-import { withNights, reversePath, hourOfClock } from './travel.js';
+import { withNights, reversePath, hourOfClock, legAt } from './travel.js';
 import { fixSquads, squadAt } from './squads.js';
 import { injured } from './hall.js';
 import { heldByGear } from './wear.js';
@@ -89,12 +89,23 @@ function way(g, S, dest, co){
   const C = compose([{pts: best.z.pts, hours: best.z.hours}, best.L]);
   return {start: S.at, arrive: S.at + C.hours*HOUR, path: C.path, legs: C.legs, withCo: false, word: S.word}; }
 
+/* a squad called home on its outward road (iq-m5-426). homeBefore: for a squad turned from the road or a dungeon onto new
+   work, the way to the hall from where that way begins ({pts, hours}, kept on the trip as back0; null from the hall).
+   wayBack: its way to the hall from where it is now, back along its road and on to the hall: {path (from the hall), f0 (how
+   far along it the squad stands), hours}; null when its road never began at the hall and nothing says how it goes home */
+export function homeBefore(g, q){ const S = q.trip ? startOf(g, q) : null; if (!S) return null;
+  if (S.opts){ const o = S.opts.find(z => z.node === 'hall'); return o ? {pts: o.pts, hours: o.hours} : null; }
+  const L = roadLeg(g, S.node, 'hall', S.at); return L ? {pts: L.pts, hours: L.hours} : null; }
+export function wayBack(g, q){ const T = q.trip, t = g.clock || 0, f = legAt(T.legs, (t - T.start)/Math.max(1, T.arrive - T.start)).l, gone = Math.max(0, (t - T.start)/HOUR);
+  if (T.back0) return {path: T.back0.pts.slice().reverse().concat(cut(T.path, 0, f)), f0: 1, hours: gone + T.back0.hours};
+  return !T.path || same(T.path[0], placePt('hall')) ? {path: T.path, f0: f, hours: gone} : null; }
+
 /* a squad set on its way to a hunt: its trip (or, while it finishes a dungeon, the trip after it, q.huntNext), home again
    by the roads from dest after done; returns the trip */
 export function setWay(g, W, dest, party, seed, done, extra){
   const q = W.q, riders = W.kind !== 'hall' && W.kind !== 'after' && q.trip ? (q.trip.party || q.members).filter(n => q.members.includes(n) && !party.includes(n)) : [];      /* (the hurt ride along rather than vanish home, 28 Nov) */
-  party = party.concat(riders); const home = pathBetween('hall', dest, g), back = home ? withNights(reversePath(home), hourOfClock(done)) : null;
-  const trip = Object.assign({hunt: true, dest, party, seed, start: W.start, arrive: W.arrive, done: Math.max(done, W.arrive), end: 0, path: W.path, legs: W.legs, pathB: home ? reversePath(home).map(z => z.slice(0, 2)) : null, legsB: back ? back.legs || null : null, settled: true, way: W.word, wayKind: W.withCo ? 'co' : W.kind}, riders.length ? {riders} : {}, extra || {});      // (riders ride along and never fight: sim/wear.js wearFaults)
+  party = party.concat(riders); const back0 = homeBefore(g, q), home = pathBetween('hall', dest, g), back = home ? withNights(reversePath(home), hourOfClock(done)) : null;
+  const trip = Object.assign({hunt: true, dest, party, seed, start: W.start, arrive: W.arrive, done: Math.max(done, W.arrive), end: 0, path: W.path, legs: W.legs, pathB: home ? reversePath(home).map(z => z.slice(0, 2)) : null, legsB: back ? back.legs || null : null, settled: true, way: W.word, wayKind: W.withCo ? 'co' : W.kind}, riders.length ? {riders} : {}, back0 ? {back0} : {}, extra || {});      // (riders ride along and never fight: sim/wear.js wearFaults)
   trip.end = trip.done + (back ? legHours(g, back) : 0)*HOUR; markOwn(trip);      /* (a squad the player sent himself: own: 1, sim/sentby.js) */
   if (W.kind === 'after' && q.trip){ q.huntNext = trip; } else { q.trip = trip; q.huntNext = null; }
   return trip; }
