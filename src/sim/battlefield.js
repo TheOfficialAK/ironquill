@@ -118,7 +118,7 @@ export function buildField(seed, map, land){
     // the hunters come down, red plates thrust up out of the floor and a hot pit at its heart
     const R0 = r.int(16, 19), Rr = R0 + 3, ox = cx + r.int(-2, 3), oy = cy + r.int(-1, 2), gapA = r.range(2.6, 3.6);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const d = Math.hypot((x + .5 - ox)*.8, y + .5 - oy) + wob(x + y, .25, .7), a = Math.atan2(y - oy, x - ox), gap = Math.abs(((a - gapA + 9.42) % 6.283) - 3.14) < .45;
-      if (d < R0) ground(x, y, SFK.stone); else if (d < Rr && !gap) rock(x, y, 3); }
+      if (d < R0) ground(x, y, SFK.stone); else if (d < Rr && !gap) rock(x, y); }
     const np = r.int(5, 8); for (let k = 0; k < np; k++){ const a = r.range(0, 6.283), dd = r.range(6, R0 - 3), x = Math.round(ox + Math.cos(a)*dd/.8), y = Math.round(oy + Math.sin(a)*dd); for (let q = 0; q < 2; q++) rock(x + q, y + (q ? r.int(-1, 1) : 0), 3); }      // the upthrust plates
     waysIn(0);
   } else if (map === 'bf_fjord'){

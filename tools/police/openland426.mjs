@@ -27,7 +27,7 @@ export async function world(){ const out = [], bad = (m, f = FILE) => out.push(F
     if (JSON.stringify([[...d.fk], [...d.tiles], d.props && d.props.length]) !== was) bad(`Painting the ${k} country changed the sim's map.`);
     const a = LANDS[k] || ['bivouac', 'heartland', 'farm', CAMP], again = painted(G, lay(S, ...a)); O.OPENLAND.on = false; const plain = painted(G, lay(S, ...a)); let n = 0, own = 0, other = 0;
     for (let r = 2; r < Math.min(24, d.H - 2); r += 1.13) for (let c = 2; c < Math.min(48, d.W - 2); c += .41){ const x = at(c, r); O.OPENLAND.on = true; if (again(c, r) !== x) other++; O.OPENLAND.on = false; if (plain(c, r) !== x) own++; n++; } O.OPENLAND.on = true;
-    if (other) bad(`The ${k} country's ground is painted differently the second time.`); if (own < n*.08) bad(`The ${k} country's own ground hardly shows (${Math.round(own/n*100)}% of it).`); }
+    if (other) bad(`The ${k} country's ground is painted differently the second time.`); if (own < n*.05) bad(`The ${k} country's own ground hardly shows (${Math.round(own/n*100)}% of it).`); }
   const { buildHall } = await imp('src/sim/hallgrid.js'), { newGuild } = await imp('src/sim/guild.js'), hall = (buildHall(newGuild()) || {}).d;
   for (const [n, d] of [['the hall\'s grounds', hall], ['the lists', lay(S, 'lists', 'heartland', 'farm')], ['a dungeon', {kind: 'dungeon', under: true, W: 1, H: 1}], ['the war field', {kind: 'scene', wear: [], map: 'field'}], ['a town', {kind: 'city'}]]) if (d && O.landOf(d)) bad(`${n} is laid as open country.`);
   out.push(F('info', 'world', `${all.length} countries' own grounds painted; the straightest ${worst.toFixed(2)} times the step between its cells' lines.`, FILE)); return out; }

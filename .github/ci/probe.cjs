@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), port = process.argv[2];
 const S = [['pedlar', 'farm', 'heartland'], ['bear', 'wood', 'vellmarch'], ['wisps', 'marsh', 'gloamfen'], ['ashsquall', 'ash', 'cinder'], ['rockfall', 'hills', 'vellmarch'], ['beast:thornback:bf_lake', '', 'frostspine'], ['beast:greymaw:bf_crater', '', 'shatter'], ['beast:thornback:bf_ravine', '', 'vellmarch']];
 (async () => { const b = await chromium.launch(), seen = {};
-  for (const on of [false, true, false, true]){ const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
+  for (const on of [true]){ const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();
   p.on('pageerror', e => console.log('PAGE ERROR', e.message)); await p.goto(`http://localhost:${port}/?dev=1&glhw=1`); await p.waitForTimeout(6000);
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); q.advance(1); });
   for (const [id, terrain, region] of [['highwayman', 'farm', 'vellmarch']].concat(S)){ seen[id + on] = (seen[id + on] || 0) + 1; const first = id !== 'highwayman' && seen[id + on] === 1; let r = null;

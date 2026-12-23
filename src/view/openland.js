@@ -36,7 +36,7 @@ const MOSSY = ramp(['#80943a', '#647c30', '#4b642a', '#364a24']), PLOUGH = ramp(
 const SCREE = [['#b0aba6', '#8a8688', '#5d5b64'], ['#a49c98', '#7d777a', '#54515a'], ['#bcb4a8', '#968e86', '#66606a']].map(ramp), CHALK = [['#f4f1e4', '#d8d3c4', '#a7a49c'], ['#e9e4d2', '#c9c2b0', '#9a958e']].map(ramp);
 const HEATH = ramp(['#94688c', '#74506f', '#585244', '#404a32']), BLOOM = P('#c48ab8'), RUFF = ramp(['#c9b268', '#a08a4a', '#706036']);
 const PEAT = ramp(['#4e3e30', '#3b2e26', '#2a211e', '#1c1717']), SILT = ramp(['#94877a', '#7a6e63', '#61574f', '#4a4340']), POOL = ramp(['#8ea6a6', '#3c4a4c', '#26302f', '#1a2020']), WEED = ramp(['#a8bc4c', '#7c9636', '#54702c']);
-const ASHEN = ramp(['#26232a', '#312d32', '#3d383b', '#4a4445', '#575050', '#655d5a']), CRUST = ramp(['#8a8381', '#746e6e', '#686264', '#464147']), BLACKS = ramp(['#4c4852', '#2f2c35', '#24212a']), BURNT = ramp(['#211b1b', '#2e2624', '#40332d', '#54453a', '#7a6c60']), SCORIA = [['#c65a3c', '#963a2c', '#5c2426'], ['#a84a34', '#7c3028', '#4a1f24'], ['#d2744a', '#a24630', '#662a28']].map(ramp), CHIP = [['#7a7a88', '#53535f', '#2f2e38'], ['#6c6c78', '#484853', '#292831']].map(ramp), EMBER = ramp(['#ffb04a', '#e8602a']);
+const ASHEN = ramp(['#3a353a', '#474146', '#554e52', '#625a5c', '#706768', '#7e7472']), CRUST = ramp(['#8a8381', '#746e6e', '#686264', '#464147']), BLACKS = ramp(['#5c5762', '#403c46', '#322e38']), BURNT = ramp(['#211b1b', '#2e2624', '#40332d', '#54453a', '#7a6c60']), SCORIA = [['#c65a3c', '#963a2c', '#5c2426'], ['#a84a34', '#7c3028', '#4a1f24'], ['#d2744a', '#a24630', '#662a28']].map(ramp), CHIP = [['#7a7a88', '#53535f', '#2f2e38'], ['#6c6c78', '#484853', '#292831']].map(ramp), EMBER = ramp(['#ffb04a', '#e8602a']);
 const GRIT = ramp(['#4a2a28', '#643630', '#804538', '#9c5a44', '#b67254', '#cb8c68']), GLASS = [['#8f8cc4', '#4a4578', '#2c2850', '#1c1936'], ['#79a2c2', '#3d5078', '#262c50', '#181a34'], ['#a884bc', '#5b3e74', '#352649', '#201830']].map(ramp);
 const ICE = ramp(['#e4f4fc', '#b8daee', '#93c1e0', '#74a8d0', '#5a8fbe', '#477aab']), SNOWY = ramp(['#fbfdff', '#e6eef8', '#ccd9ea']), RIMED = [['#c3cad4', '#959daa', '#666c7c'], ['#b2b5ba', '#878a94', '#5b5e6c'], ['#a5a698', '#7c7e78', '#565a5e']].map(ramp), LICHEN = ramp(['#c4b84c', '#94923c']);
 const WETS = ramp(['#a48c66', '#8e7858', '#77654d']), SHINGLE = [['#d0cbbf', '#a29d96', '#6f6b6c'], ['#c2b290', '#968769', '#685d50'], ['#a9b0b4', '#7e858c', '#565a64'], ['#b89a86', '#8e7264', '#62504b']].map(ramp), WRACK = ramp(['#6c6a34', '#4c4a28', '#5e4230', '#332e22']), SHELL = ramp(['#fbf2e2', '#e8c6b0']);
@@ -114,14 +114,14 @@ export function roadTone(I, col){ const G = I.land; const R = {ash: ASHEN, shatt
 
 /* over the snow of a frozen country: gravel and lichened stones standing out of it at the slopes' feet and on the ridges
    the wind has scoured, each with a little snow in its lee, and the long low ridges the wind leaves in the open */
-export function frost(I, col, wc, wr, X, Y){ cell(I, wc, wr); const s = I.seed, wd = Math.min(4, near(0, I, I.wd, wc, wr)), foot = Math.max(0, 1 - (wd - .6)/1.7), ridge = patch(8, wc, wr, .15, s + 461), k = foot*.55 + Math.max(0, ridge - .64)*3.2;
+export function frost(I, col, wc, wr, X, Y){ cell(I, wc, wr); const s = I.seed, wd = Math.min(4, near(0, I, I.wd, wc, wr)), foot = Math.max(0, 1 - (wd - .6)/1.7)*Math.max(0, Math.min(1, wd*3 - .6)), ridge = patch(8, wc, wr, .15, s + 461), k = foot*.55 + Math.max(0, ridge - .64)*3.2;
   if (k > .02){ vor(wc*3.1, wr*3.1, s + 463); const h = h2(VX, VY, s + 464); if (h < k){ const r = .27 + h2(VX, VY, s + 465)*.2, e = Math.min(r - V1, (V2 - V1)*.6); if (e > 0){ const R = RIMED[Math.floor(h2(VX, VY, s + 466)*3)], q = VOX + VOY*.4; if (q < -.12) return e > .06 ? SNOWY[1] : R[0]; if (q < .16 && h2(X, Y, s + 467) < .35 && h2(VX, VY, s + 468) < .4) return LICHEN[h2(X, Y, s + 469) < .5 ? 0 : 1]; return R[q > .17 ? 2 : 1]; } if (VOX > .1 && e > -.13) return scale(col, .84); } }
   const lum = (col >>> 8) & 255; if (lum > 205){ const on = patch(10, wc, wr, .2, s + 472, 30); if (on > .52){ const n = slow(12, wc, wr, .5, s + 470), z0 = wc*.62 - wr*.2 + slow(13, wc, wr, .3, s + 471)*1.5, z = z0 - Math.floor(z0); const w = Math.min(1, (on - .52)*8)*(.5 + n*.6); if (z < .1*w) return SNOWY[0]; if (z < .3*w) return mix(col, SHADE, z < .2*w ? .3 : .15); } }
   return col; }
 const SHADE = P('#9fb4d6');
 
 /* a point of open country: col the grass or sand painted there, what its country lays over it */
-export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, wd = Math.min(4, near(0, I, I.wd, wc, wr)), foot = Math.max(0, 1 - (wd - .6)/1.9);      // (foot: 1 at a rock face's foot, gone two cells off)
+export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, wd = Math.min(4, near(0, I, I.wd, wc, wr)), foot = Math.max(0, 1 - (wd - .6)/1.9)*Math.max(0, Math.min(1, wd*3 - .6));      // (foot: 1 at a rock face's foot, gone two cells off)
   if (land === 'ash' || land === 'shatter'){ const glassy = land === 'shatter', R = glassy ? GRIT : ASHEN, a = patch(0, wc, wr, .16, s + 341), b = vn(wc*.6, wr*.6, s + 343), h = h2(X, Y, s + 344), B = B4[(Y & 3)*4 + (X & 3)];
     const v = near(3, I, G.vent, wc, wr) + (b - .5)*.5; let c = R[Math.max(0, Math.min(5, Math.floor(2.2 + (a - .5)*4 + (b - .5)*2.2 + B*.7)))];
     if (h < .012) c = R[5]; else if (h2(X - 1, Y - 1, s + 344) < .012) c = R[0];
@@ -161,7 +161,7 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
   if (land === 'hills'){ const a = patch(0, wc, wr, .17, s + 421), h = h2(X, Y, s + 422);
     if (a > .6){ const p = cushion(wc, wr, (a - .6)*7, HEATH, X, Y, s + 423, 2.3); if (p >= 0) return h < .1 ? BLOOM : p; }      // heather in cushions
     else if (a < .34){ const n = vn(wc*1.9, wr*1.9, s + 425); if (n > .45 && h < .55) c = RUFF[(Y & 1) + (h < .2 ? 0 : 1)]; }
-    const ch = patch(2, wc, wr, .2, s + 427, 21, 50); c = stones(c, wc, wr, 2.7, Math.max(0, ch - .62)*5, CHALK, s + 428); c = stones(c, wc, wr, 3.3, foot*.95, SCREE, s + 430); }
+    const ch = patch(2, wc, wr, .2, s + 427, 21, 50); c = stones(c, wc, wr, 2.7, Math.max(0, ch - .62)*5, CHALK, s + 428); c = stones(c, wc, wr, 3.3, foot*.6, SCREE, s + 430); }
   if (land === 'wood' || land === 'weald'){ const a = patch(0, wc, wr, .18, s + 441), k = land === 'weald' ? .06 : 0;
     if (a > .62 - k){ const q = (a - .62 + k)*9 + (vn(wc*2.8, wr*2.8, s + 443) - .5)*.8, h = h2(X, Y, s + 444); if (q > .4) c = h < .03 ? LITTER.wood[1][0] : LOAM[Math.max(0, Math.min(3, Math.floor(vn(wc*1.6, wr*1.6, s + 445)*3.2 + (h - .5)*.9 + .3)))]; else if (q > .1 && h < q*1.6) c = LOAM[2]; }
     c = moss(c, wc, wr, (patch(2, wc, wr, .21, s + 446, 11) - .56 + k)*3 + foot*.75, X, Y, s + 447); }
@@ -171,5 +171,5 @@ const SHALLOWGLINT = P('#c8c0a8'), SINGED = P('#5e5634');
 /* duckweed on a fen's still water, thick in the corners and by the banks */
 export function weedOn(I, col, wc, wr, X, Y){ if (I.land.land !== 'fen' || I.stream) return col; cell(I, wc, wr); const s = I.seed, e = I.wdist ? -near(6, I, I.wdist, wc, wr) : 1, k = patch(6, wc, wr, .42, s + 451) + Math.max(0, 1.4 - e)*.12; if (k < .6) return col; vor(wc*5.2, wr*5.2, s + 452); if (h2(VX, VY, s + 453) > (k - .56)*6) return col; return V1 > .42 ? col : WEED[VOX < -.05 ? 0 : V1 > .3 ? 2 : 1]; }
 /* the plain tone of a country's ground (its stand-in while a chunk is painted; null: the old one) */
-export const landTone = d => ({ash: '#3f3a3d', shatter: '#8a4c3c', burnt: '#3c312c'})[landOf(d)] || null;
+export const landTone = d => ({ash: '#574f53', shatter: '#8a4c3c', burnt: '#3c312c'})[landOf(d)] || null;
 setOpenLand({planLand, onSlab, slab, over, frost, weedOn, roadTone, landTone});
