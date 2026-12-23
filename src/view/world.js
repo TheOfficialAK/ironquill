@@ -1198,6 +1198,7 @@ export class WorldView {
       plainFloor(s, ring); s.setTransform(1, 0, 0, 1, 0, 0);
       const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y);
       q.save(); q.globalCompositeOperation = 'source-in'; q.imageSmoothingEnabled = true; q.drawImage(S, 0, 0, sw, sh, 0, 0, sw*k, sh*k); q.restore(); };
+    const E0 = d.estate ? landEnd(d) : 1e9, E1 = d.estate && d.raid ? d.raid.zoneX : 0;      // (the grounds' east edge runs on as country: no wall stands there, nor throws a shade)
     const past = hasOut(d) && !d.under, bare = (c, r) => isFloor(c, r) || past && (c < 0 || r < 0);      // (the country runs on past the edge: no wall stands there to throw a shade, 423's dotted line)
     const paintFloor = (g, list, Sx, decals, painted, under) => {
       for (const [c, r, x, y] of list){
@@ -1215,7 +1216,7 @@ export class WorldView {
       if (CS) for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
         if (!bare(c, r - 1) && !pitAt(c, r - 1)) g.drawImage(CS[0], x, y);
         if (!bare(c - 1, r) && !pitAt(c - 1, r)) g.drawImage(CS[1], x - 16, y); }
-      else contactShadeAt(g, list, SHADE.on, open, pitAt);
+      else contactShadeAt(g, list, SHADE.on, bare, pitAt);
       for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
@@ -1246,7 +1247,7 @@ export class WorldView {
       const wallShade0 = (q, Sx, c0, r0, cw, chh) => { const k = 2, fw = Math.ceil(cw/k), fh = Math.ceil(chh/k); let sun = null, ao = null;
         const P2 = (u, v) => { const [x, y] = Sx(u, v); return [x/k, y/k]; };
         for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CH); r++) for (let c = Math.max(0, c0 - 3); c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c;
-          if (d.tiles[i] !== TILE.VOID || !ex(i)) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
+          if (d.tiles[i] !== TILE.VOID || !ex(i) || c >= E0 && c < E1) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
           const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (d.back && d.back[i] ? BACK_SHADE : front && !behind ? (d.cut && d.cut[i] ? CUT : WALL) : 8);
           if (!sun){ sun = new Float32Array(fw*fh); ao = new Float32Array(fw*fh); }
           const pts = []; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pts.push(P2(c + u, r + v), P2(c + u + hg*SUN.x, r + v + hg*SUN.y));
@@ -1422,7 +1423,6 @@ export class WorldView {
     const RING = WST && ringOf(run, d), RSEC = RING && ringSectors(RING, WST, WALL, CUT);      // the hall's ring one curved wall, not cell by cell (view/towerring.js)
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); } }
-    const E0 = d.estate ? landEnd(d) : 1e9, E1 = d.estate && d.raid ? d.raid.zoneX : 0;      // (the grounds' east edge runs on as country: no wall)
     for (const [c, r, x, y] of cells){
       if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
