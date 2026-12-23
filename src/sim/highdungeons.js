@@ -10,7 +10,14 @@
    Each on a spur of its own, its node and road after every older one and last in SITES, so no older journey changes its
    hours (tools/northhours.mjs --against). late: nothing at all is said of them before rank C (sim/realm.js chart), and
    whatever draws over dungeons nobody has heard of yet leaves them out (unheard, sim/realm.js), so a guild's road to rank
-   C is the one it always was. pave: the stone its floor is laid in, where not its setting's own (view/paving.js). */
+   C is the one it always was. pave: the stone its floor is laid in, where not its setting's own (view/paving.js).
+   Closer fights than the older dungeons (the owner, 24 Dec: "let them fight interesting battles instead of wipe the floor
+   all the way"), by what is in them and never by a bonus: shut up for a lifetime, their foes think two grades cleverer
+   (wits: sim/bossmech.js witOf; the patrols, a master's mechanics and its turns too), more of their leaders carry an aura,
+   two in five foes have a second beside them (pack; the floor's usual pay split among them), and they go a floor deeper.
+   A short walk from the hall is a short trip, so each pays a little less renown and experience (rn, xp) and the pace
+   holds. read: how much harder the Steward and the time-away model take them to be. */
+export const HIGH = {wits: 2, deeper: 1, pack: .4, read: 1.25, rn: .8, xp: .85};
 import { SITE_SET } from './settings.js';
 
 export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_eighth: [388, 3140], n_hedgeking: [348, 3072], n_undercroft: [562, 3356],
@@ -21,9 +28,9 @@ export const HIGH_ROADS = [['hall', 'n_cistern'], ['hall', 'n_oldforge'], ['n_br
   ['n_hob', 'n_candle'], ['n_wendel', 'n_widow'], ['s9', 'n_larder'], ['w1', 'n_ninebells']];
 export const HIGH_ROWS = [
   // round the hall, under the cloud: what the seat's old masters locked
-  ['cistern', 'The Siege Cistern', 4, 39, 'n_cistern', 'farm', 'The old seat dug it to outlast a siege, and it did. When the lid was lifted after, something had been drinking with them the whole time, so they put the lid back and struck the place off the map.'],
-  ['coldarmoury', 'The Banked Armoury', 4, 42, 'n_oldforge', 'farm', 'The forge-cellars where the old seat made its arms, a short walk from the gate. The last smith banked the fire for one night and was told not to come back. It is still in.'],
-  ['graincut', 'The Grain Fleet', 4, 44, 'n_graincut', 'marsh', 'Nine barges of bad grain, run up a dead cut of the river and sunk on purpose in the famine year. The bargemen would not leave them, and the reeds have grown over the masts.'],
+  ['cistern', 'The Siege Cistern', 4, 34, 'n_cistern', 'farm', 'The old seat dug it to outlast a siege, and it did. When the lid was lifted after, something had been drinking with them the whole time, so they put the lid back and struck the place off the map.'],
+  ['coldarmoury', 'The Banked Armoury', 4, 38, 'n_oldforge', 'farm', 'The forge-cellars where the old seat made its arms, a short walk from the gate. The last smith banked the fire for one night and was told not to come back. It is still in.'],
+  ['graincut', 'The Grain Fleet', 4, 42, 'n_graincut', 'marsh', 'Nine barges of bad grain, run up a dead cut of the river and sunk on purpose in the famine year. The bargemen would not leave them, and the reeds have grown over the masts.'],
   ['eighthlamp', 'The Chapel of the Eighth Lamp', 5, 47, 'n_eighth', 'wood', 'The old masters swore their oaths here, a lamp to each. There were seven of them. One night somebody lit an eighth, and by morning the door was walled up.'],
   ['hedgeking', 'The Hedge King\'s Acre', 5, 52, 'n_hedgeking', 'wood', 'One field of the estate was let to a tenant who paid his rent in silver leaves. The lease ran out a hundred years ago. He has not gone, and the hedge is taller every spring.'],
   ['undercroft', 'The Undercroft Cut', 6, 60, 'n_undercroft', 'hills', 'The quarry that gave the hall its walls. The last gang split a face of good stone and found a doorway behind it, dressed and hung, a very long way older than the hill.'],

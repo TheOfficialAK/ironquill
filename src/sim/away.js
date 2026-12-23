@@ -17,6 +17,7 @@ import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from '
 import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, GRAND_BOSS, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
 import { PERKS, pickPerk, traitsOf } from './people.js';
 import { marksOf } from './ascension.js';
+import { HIGH } from './highdungeons.js';
 import { summaryMonsters } from './monsters.js';
 import { TALE } from './tales.js';
 import { rollGem } from './forge.js';
@@ -164,7 +165,7 @@ export function resolveContract(gs, opts, seed, know){
   const AW = opts.allies && opts.allies.length ? opts.allies.reduce((w, A, i) => w + ((A.heroes || []).length/4)*Math.pow(PT.dim, i + 1), 0) : 0;      /* (sim/parties.js, iq-m5-330b) */
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0), DK = deepAway(opts), DKT = DK > 1 ? DEEP_AWAY.time(opts.grade) : 1;      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN)*((GRADES[opts.grade] || {}).find || 1), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
-  const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L);
+  const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L)*(opts.where && opts.where.wits ? HIGH.xp : 1);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*((G || {}).xpK || 1)*h.xk*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };
   for (floor = 0; floor < opts.floors; floor++){
@@ -179,7 +180,7 @@ export function resolveContract(gs, opts, seed, know){
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
     const BF = opts.bosses && opts.bosses.final && opts.bosses.final.kind === opts.finalBoss ? opts.bosses.final : null;      // the site's own master (sim/monsters.js), at its measured strength: it sets every guardian's in its halls, as in a real run
-    const pWin = Math.min(.99, wxOdds(bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1), opts.floors), wxA.fight)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1)*(last && BF ? mechAway(opts.grade, !!BF.aura)*phaseAway(opts.grade, !!BF.aura) : 1)*(!last && G && G.foeK ? 1 - (G.foeK - 1)*FOE_AWAY : 1));      /* (the top grades' harder floors, 30 Nov) */      // a master's ways by grade (sim/bossmech.js, iq-m5-226)      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
+    const pWin = Math.min(.99, wxOdds(bossOdds(party, L, know, kit, floor, opts.grade, last, (BF ? BF.k || 1 : 1)*(opts.where ? SPRAWL_BOSS : 1)*(GRAND_BOSS[opts.grand || 0] || 1)*(opts.where && opts.where.wits ? HIGH.read : 1), opts.floors), wxA.fight)*Math.pow(.88, opts.remember || 0)*(sv ? SURVEY_AWAY.fight : 1)*(opts.tale && opts.tale.kind === 'hold' && opts.tale.truth !== 'told' ? TALE.away[opts.tale.truth] : 1)*(last ? HK.fight : 1)*(last && BF ? mechAway(opts.grade, !!BF.aura)*phaseAway(opts.grade, !!BF.aura) : 1)*(!last && G && G.foeK ? 1 - (G.foeK - 1)*FOE_AWAY : 1));      /* (the top grades' harder floors, 30 Nov) */      // a master's ways by grade (sim/bossmech.js, iq-m5-226)      // (a garrison's tale, true or not: sim/tales.js, iq-m5-188)      // a boss that saw them off before is ready for them
     const pWinB = gs.bondK ? Math.max(.01, Math.min(.99, pWin + gs.bondK)) : pWin, pWinC0 = gs.captK ? Math.min(.99, pWinB + Math.min(gs.captK, gs.captK*(1 - pWinB)*2)) : pWinB,      /* (a squad's bond: a few points either way at most, sim/bonds.js squadBondK, iq-m5-332) */ pWinC = AW ? Math.min(Math.max(pWinC0, PT_AWAY.cap), pWinC0 + (1 - pWinC0)*PT_AWAY.k*AW) : pWinC0;      /* (parties beside the Company: their help, each less than the last, iq-m5-330b) */      /* (a squad's captain: a few points better, at most about five, sim/muster.js CAPT, iq-m5-324b) */
     // the lair door of a Deathmark battle: the Steward weighs the odds against the Charter's bar (round 3, 28 Oct)
     if (last && opts.deathmark){ const call = doorCall(Math.min(.99, pWin*(sv ? SURVEY_AWAY.door : 1)*(opts.tale && opts.tale.spot && opts.tale.truth === 'worse' ? TALE.door : 1)), opts.temperament, rng(hashSeed(seed, 'door')));      // (as sim/run.js: a surveyed lair is read surer)

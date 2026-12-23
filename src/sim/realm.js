@@ -2,7 +2,7 @@
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { commLean } from './commissions.js';
-import { HIGH_ROWS, HIGH_OFF } from './highdungeons.js';      // twelve more on today's map, eight of them round the hall (Dec 2026)
+import { HIGH_ROWS, HIGH_OFF, HIGH } from './highdungeons.js';      // twelve more on today's map, eight of them round the hall (Dec 2026)
 import { NORTH_ROWS, NORTH_OFF, NORTH_IDS } from './northdungeons.js';      // the north's dungeons (M6.8)
 const NORTH_RANK = 'C';      // (the north opens at rank C: sim/northways.js NORTH.rank, kept here so no import goes round in a circle)
 import { auroraWhy, WOUND } from './northspecial.js';      // the north's specials (M6.11b)
@@ -224,7 +224,7 @@ Object.assign(OFF, NORTH_OFF);      // the north's own fifty-eight (sim/northdun
 Object.assign(OFF, HIGH_OFF); const LATES = new Set(HIGH_ROWS.map(r => r[0]));      // last of all, for the same reason
 export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROWS, ...HIGH_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
   const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
-  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined, special: (SITE_SET[id] || {}).special || undefined, unique: (SITE_SET[id] || {}).unique || undefined, pave: (SITE_SET[id] || {}).pave, late: LATES.has(id) || undefined};      /* (north: past the old map's top, the north's dungeons, M6.8) */
+  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined, special: (SITE_SET[id] || {}).special || undefined, unique: (SITE_SET[id] || {}).unique || undefined, pave: (SITE_SET[id] || {}).pave, late: LATES.has(id) || undefined, ...(LATES.has(id) ? {floors: GRADES[grade].floors + HIGH.deeper, wits: HIGH.wits} : null)};      /* (north: past the old map's top, the north's dungeons, M6.8) */
 });
 export const siteById = id => SITES.find(s => s.id === id);
 /* one of the late dungeons (sim/highdungeons.js) the guild has no word of yet: left out of whatever draws over places

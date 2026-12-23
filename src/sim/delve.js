@@ -11,6 +11,7 @@
 import { rng, hashSeed } from './rng.js';
 import { lineClear } from './path.js';
 import { LAD, AURAS, MODS, EVENTS, TWISTS, LADDER_HOOKS } from './ladder.js';
+import { witOf } from './bossmech.js';
 import { hookNote } from './talknote.js';
 import { hazardTick } from './towerhaz.js';      // the Unending's band hazards (R10 U4)      // the moment told to the talk hook (TK3, iq-m5-307; talk only)
 
@@ -83,7 +84,7 @@ function placeEvent(run, kind, rm, A){
 export function eliteAura(run, f, A){
   const L = run.lad; if (!L || !L.plan.auras.length || run.raid || run.scene) return;
   if (L.plan.heatAuras && L.plan.heatAuras.length){ giveAura(run, f, L.lr.pick(L.plan.heatAuras), A); f.affixes = []; f.name = `${AURAS[f.aura].name} ${f.baseName.charAt(0).toLowerCase() + f.baseName.slice(1)}`; return; }      // Heat: every elite carries the Heat's aura (sim/heat.js)
-  if (L.lr() >= LAD.elite[run.grade] && !(L.plan.deep && L.lr() < .3)) return;
+  if (L.lr() >= LAD.elite[Math.min(10, witOf(run))] && !(L.plan.deep && L.lr() < .3)) return;
   giveAura(run, f, L.lr.pick(L.plan.auras), A);
   f.affixes = []; f.name = `${AURAS[f.aura].name} ${f.baseName.charAt(0).toLowerCase() + f.baseName.slice(1)}`;
 }
