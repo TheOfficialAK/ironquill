@@ -97,14 +97,6 @@ export function drawShot(g, s, x, y, tx, ty, now){
     g.fillStyle = rgba('190,255,160', .9); g.beginPath(); g.arc(x, y0, 3, 0, Math.PI*2); g.fill(); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(30,10,40,.85)'; g.fillRect(Math.round(x) - 1, Math.round(y0) - 1, 2, 2);
     g.restore(); return;
   }
-  if (s.kind === 'light'){      // a healing cleric's bolt (24 Dec): a small star of pale gold light, motes falling away behind it
-    const tw = .8 + .2*Math.sin(now*26 + (s.src || 0)), X = Math.round(x), Y = Math.round(y0);
-    g.save(); g.globalCompositeOperation = 'lighter';
-    const gr = g.createRadialGradient(x, y0, 0, x, y0, 11); gr.addColorStop(0, rgba('255,236,170', .6*tw)); gr.addColorStop(1, rgba('255,200,90', 0)); g.fillStyle = gr; g.fillRect(x - 11, y0 - 11, 22, 22);
-    for (let i = 7; i >= 1; i--){ const d = i*2.7, sw = Math.sin(now*18 + i*1.9)*(.6 + i*.22), sz = i < 3 ? 2 : 1; g.fillStyle = rgba(i < 3 ? '255,246,206' : i < 5 ? '255,216,120' : '226,166,70', .8 - i*.09); g.fillRect(Math.round(x - ux*d - uy*sw), Math.round(y0 - uy*d + ux*sw + (i > 4 ? (i - 4)*.6 : 0)), sz, sz); }
-    g.fillStyle = rgba('255,232,160', .85*tw); g.fillRect(X - 3, Y, 7, 1); g.fillRect(X, Y - 3, 1, 7); g.fillStyle = 'rgb(255,252,236)'; g.fillRect(X - 1, Y - 1, 3, 3);
-    g.restore(); return;
-  }
   if (s.kind === 'note'){      // the bard's note: a gold quaver that bobs as it flies, a rose glow behind
     const bob = Math.sin(now*14 + (s.src || 0))*2, X = Math.round(x), Y = Math.round(y0 + bob);
     g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = rgba('240,122,176', .35); g.beginPath(); g.arc(X, Y, 5, 0, Math.PI*2); g.fill(); g.restore();

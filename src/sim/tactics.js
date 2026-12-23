@@ -26,7 +26,7 @@
    over the focused foe (view/world.js reads run.tac.mark), and the foes' own calls. Words only on the cosmetic stream.
    Determinism: the plan is made from what is on the floor, every list in a fixed order with ties broken by id, and no
    dice at all (the calls' words use the run's banter stream, which never touches the fight). */
-import { CLASSES, classOf, isTank, isFront, isHealer, isRanged, RANGE_K } from './classes.js';
+import { CLASSES, isTank, isFront, isHealer, isRanged, RANGE_K } from './classes.js';
 import { passable, los } from './path.js';
 import { stanceOf } from './phases.js';
 
@@ -287,7 +287,7 @@ function slotsFor(run, door, heroes, jobs){
   // (iq-m5-324b, the user's screenshot: the mage stood down the passage out of sight while the rest fought): a bow or a
   // spell stands where it has a line of fire through the doorway into the room, at the mouth just behind the holder,
   // never further back where it can see nothing; one that can find no such place has no slot and fights as usual
-  const into = [door.at[0] - u[0]*2.5, door.at[1] - u[1]*2.5], shoots = h => ['shoot', 'heal'].includes(jobs[h.id]) && ((classOf(h) || {}).range || 1.2) > 2.5;
+  const into = [door.at[0] - u[0]*2.5, door.at[1] - u[1]*2.5], shoots = h => ['shoot', 'heal'].includes(jobs[h.id]) && ((CLASSES[h.cls] || {}).range || 1.2) > 2.5;
   for (const h of list){ let at = null; const need = shoots(h);
     for (let tries = 0; tries < (need ? 6 : 4) && !at; tries++, k++){ const b = 1.05 + .95*(need ? tries*.6 : k), side = k % 2 ? -1 : 1;
       for (const lat of [.6*side, -.6*side, 0]){ const x = door.at[0] + u[0]*b + px*lat, y = door.at[1] + u[1]*b + py*lat;
@@ -326,7 +326,7 @@ function regroupPlan(run, R, heroes, pool, H, door, B, cx, cy, no){
    behind the holder (or to the regroup) and waits there; null: fight as usual */
 export function groundGoal(run, h, list){
   const P = run.tac && run.tac.plan; if (!P || !TAC.use.ground || run.scene) return null;
-  const reach = ((classOf(h) || {}).range || 1.2) + .7;
+  const reach = ((CLASSES[h.cls] || {}).range || 1.2) + .7;
   if (list.some(f => f.alive && f.kind !== 'cage' && D(f, h) < reach)) return null;      // a foe at them: they fight it
   if (P.jobs[h.id] === 'hold') return !isTank(h) && (P.door || P.regroup) && P.hold ? P.hold : null;      // (a line-up with no tank: the first at the front holds; the tank's own way is holdTarget)
   if (P.regroup){ const a = P.regroup.at; return Math.hypot(a[0] - h.x, a[1] - h.y) > TAC.regroup.back*.8 ? a : null; }
@@ -381,13 +381,13 @@ export function planTarget(run, h, list, role){
   const cur = h.target && h.target.alive && avail.has(h.target.id) ? h.target : null;
   if (cur && cur.hp < cur.maxHp*TAC.low && !falling(cur)) return cur;
   // already on one of the first two of the order, in reach: stay on it (no turning about every half second)
-  if (cur && !falling(cur) && P.order.slice(0, 2).includes(cur.id) && D(h, cur) <= ((classOf(h) || {}).range || 1.2) + .4) return cur;
+  if (cur && !falling(cur) && P.order.slice(0, 2).includes(cur.id) && D(h, cur) <= ((CLASSES[h.cls] || {}).range || 1.2) + .4) return cur;
   const melee = role === 'tank' || role === 'bruiser' || role === 'skirmisher' || role === 'healer';
-  const reach = ((classOf(h) || {}).range || 1.2) + .3;
+  const reach = ((CLASSES[h.cls] || {}).range || 1.2) + .3;
   // a blade already in a foe stays in it unless the called foe is as close (no walking off a foe mid-swing)
   if (melee && cur && !falling(cur) && D(h, cur) <= reach){ const foc = byid.get(P.focus); if (!foc || D(h, foc) > reach) return cur; }
   const blowOf = o => { const c = CLASSES[o.cls] || {}; return c.dmg ? (c.dmg[0] + c.dmg[1])/2*(o.mult || 1) : 0; };
-  const claimed = f => run.heroes.some(o => o !== h && o.alive && !o.downed && o.target === f && o.cd <= .6 && D(o, f) <= ((classOf(o) || {}).range || 1.2) + .2 && blowOf(o) >= f.hp);
+  const claimed = f => run.heroes.some(o => o !== h && o.alive && !o.downed && o.target === f && o.cd <= .6 && D(o, f) <= ((CLASSES[o.cls] || {}).range || 1.2) + .2 && blowOf(o) >= f.hp);
   for (const id of P.order){ const f = byid.get(id); if (!f) continue;
     if (falling(f) || claimed(f)) continue;
     if (melee && D(h, f) > (role === 'skirmisher' ? 4.5 : role === 'healer' ? 3 : 4)) continue;      // the front does not run the length of the room past other foes
@@ -531,7 +531,7 @@ export function dangerFoe(run, h, reach){
 /* a mark on its way to a foe: someone standing (this hero too) with a mark ready that reaches it, the foe worth marking */
 function markComing(run, h, T){
   if (!(T.kit || T.boss || T.lt || T.hp > T.maxHp*.4)) return false;
-  for (const o of run.heroes){ if (!o.alive || o.downed || o.asleep || (o.skG || 0) > .4) continue; const c = classOf(o) || {}, reach = c.proj ? (c.range || 9) : (c.range || 1.2) + .4;
+  for (const o of run.heroes){ if (!o.alive || o.downed || o.asleep || (o.skG || 0) > .4) continue; const c = CLASSES[o.cls] || {}, reach = c.proj ? (c.range || 9) : (c.range || 1.2) + .4;
     if (D(o, T) > reach + .6) continue;
     if ((o.skills || []).some(q => MARKS.has(q.kind) && q.cdT <= 0 && (q.kind !== 'shatter' || T.kit || T.boss || T.elite || T.rank === 'champion'))) return true; }
   return false;

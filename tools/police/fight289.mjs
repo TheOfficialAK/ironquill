@@ -17,7 +17,7 @@
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 /* the reaches before 14 Nov: what each must now beat by half */
-export const OLD = {hero: {ranger: 6, mage: 6, warlock: 6, bard: 5.5, cleric: 5.5}, melee: {knight: 1.15, paladin: 1.15, berserker: 1.2, rogue: 1.1},
+export const OLD = {hero: {ranger: 6, mage: 6, warlock: 6, bard: 5.5}, melee: {knight: 1.15, paladin: 1.15, berserker: 1.2, rogue: 1.1, cleric: 1.15},
   foes: {skel_archer: 5.5, gravecaller: 5.5, r_ranger: 6, r_mage: 6}, slot: 5.5, roles: {archer: 5.5, caster: 5, summoner: 4.5}};
 export const RANGED = {mid: 5.2, close: .18, slack: .15};
 const LINES = [[['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']], [['Brann', 'knight'], ['Wren', 'warlock'], ['Odrin', 'bard'], ['Brynja', 'cleric']]];

@@ -20,7 +20,7 @@
    takes their expected effect on the haul instead (MEET_AWAY, sim/away.js). Driven from sim/run.js through mApi. */
 import { WOUND } from './northspecial.js';
 import { rng, hashSeed } from './rng.js';
-import { isHealer, classOf } from './classes.js';
+import { isHealer, CLASSES } from './classes.js';
 import { the, The } from './words.js';
 import { rivalAt, rivalSays } from './rivals.js';
 import { allyTarget, laneStep, allySpot, allyApproach } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
@@ -196,7 +196,7 @@ function teamStep(run, M, A, heroes, fighting, D, S, dt){
   if (D.assist && !D.boss && !fighting && D.t > 1.2){ split(run, M, A, 'assist'); const greet = M.greet; endMode(run, M, A); if (greet) M.apart = null; return; }      // the fight over: their own way again (a first meeting still to come, they greet the party now)
   S.forEach((s, i) => { s.doing = fighting ? 'fight' : 'walk';
     if (fighting && A.mends && A.mends(s, dt)) return;      /* (a healer of theirs mends their own, then ours, 14 Nov: sim/run.js friendMends) */
-    if (fighting && foes.length){ const f = allyTarget(run, s, foes), ranged = !!(classOf(s) || {}).proj, reach = ranged ? 3.6 : 1.3;      // the Company's kill order, shared (iq-m5-167, sim/tactics.js)
+    if (fighting && foes.length){ const f = allyTarget(run, s, foes), ranged = !!(CLASSES[s.cls] || {}).proj, reach = ranged ? 3.6 : 1.3;      // the Company's kill order, shared (iq-m5-167, sim/tactics.js)
       const lane = ranged || Math.hypot(f.x - s.x, f.y - s.y) > reach + .5 ? laneStep(run, s, A.free) : null;      // out of the Company's firing lanes (a blade on its way in too; one at the foe is past the line)
       const held = Math.hypot(f.x - s.x, f.y - s.y) > reach + .6 ? allySpot(run, s, i) : null;      // a passage held or a regroup: they share it, behind the Company's people (iq-m5-171)
       const LK = s.lk && s.lk.until > run.t && A.free(s.lk.p[0], s.lk.p[1]) && Math.hypot(s.lk.p[0] - s.x, s.lk.p[1] - s.y) > .25 ? s.lk : null;
@@ -224,7 +224,7 @@ function blow(run, M, A, s, f, dt, ranged){ s.cd -= dt; s.facing = f.x > s.x ? 1
   const lift = k => ((M.O && M.O.buffs) || []).reduce((a, b) => a + (b.k === k && b.until > run.t ? b.v : 0), 0);      /* (a song or a rallying cry of the Company's on them, 14 Nov) */
   s.cd = MEET.helpEvery/(1 + lift('aspd'));
   const pct = f.boss || f.kit ? MEET.helpBoss : f.lt || f.elite || f.rank === 'champion' ? MEET.helpBig : MEET.helpHit, n = Math.max(1, Math.round(f.maxHp*pct*M.str*(1 + lift('dmg'))));
-  if (ranged){ s.anim.cast = .35; const P = (classOf(s) || {}).proj; A.shoot(s, f, P === 'fireball' ? 'fireball' : P, n); }
+  if (ranged){ s.anim.cast = .35; const P = (CLASSES[s.cls] || {}).proj; A.shoot(s, f, P === 'fireball' ? 'fireball' : P, n); }
   else { s.anim.atk = .3; A.hurt(f, n); }
   M.hits++; }
 /* the Company's fight is close to them: friends join it (a team for the fight), the others stand off and fight back only
@@ -245,7 +245,7 @@ function joinFight(run, M, A, dt){
   M.standT = run.tick;
   for (const s of S){ const on = foes.filter(f => f.vsO === s.id || Math.hypot(f.x - s.x, f.y - s.y) < 1.4).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y) || a.id - b.id)[0];
     s.anim.work = 0;
-    if (on){ s.doing = 'fight'; const ranged = !!(classOf(s) || {}).proj; if (Math.hypot(on.x - s.x, on.y - s.y) > (ranged ? 3.6 : 1.3)) A.moveE(s, on.x, on.y, A.speed, 1); else blow(run, M, A, s, on, dt, ranged); continue; }      // set upon: they fight back
+    if (on){ s.doing = 'fight'; const ranged = !!(CLASSES[s.cls] || {}).proj; if (Math.hypot(on.x - s.x, on.y - s.y) > (ranged ? 3.6 : 1.3)) A.moveE(s, on.x, on.y, A.speed, 1); else blow(run, M, A, s, on, dt, ranged); continue; }      // set upon: they fight back
     const nf = foes.reduce((a, b) => Math.hypot(b.x - s.x, b.y - s.y) < Math.hypot(a.x - s.x, a.y - s.y) ? b : a), dd = Math.hypot(nf.x - s.x, nf.y - s.y);
     s.facing = nf.x > s.x ? 1 : -1; s.doing = 'wait';
     if (dd < JOIN.off){ const l = dd || 1, tx = s.x + (s.x - nf.x)/l*JOIN.back, ty = s.y + (s.y - nf.y)/l*JOIN.back; if (A.free(tx, ty)){ A.moveE(s, tx, ty, A.speed, .2); s.doing = 'walk'; } } }      // keeping their distance, weapons out

@@ -16,14 +16,9 @@ export const CLASSES = {
   rogue:     {sprite: 'ranger', hp: 450, dmg: [32, 46], range: 1.1, rate: .8, speed: 2.25, armour: .14, role: 'skirmisher', dodge: .2},
   mage:      {sprite: 'mage', hp: 300, dmg: [44, 62], range: 9.0, rate: 2.3, speed: 1.8, armour: .05, role: 'caster', proj: 'fireball', aoe: 1.3},
   warlock:   {sprite: 'mage', hp: 330, dmg: [36, 52], range: 9.0, rate: 1.9, speed: 1.8, armour: .06, role: 'caster', proj: 'shadowbolt'},
-  cleric:    {sprite: 'cleric', hp: 400, dmg: [14, 20], range: 8.25, rate: 4.2, speed: 1.9, armour: .15, role: 'healer', proj: 'light', heal: [70, 92], healRate: 2.1},
+  cleric:    {sprite: 'cleric', hp: 400, dmg: [14, 20], range: 1.15, rate: 1.2, speed: 1.9, armour: .15, role: 'healer', heal: [70, 92], healRate: 2.1},
   bard:      {sprite: 'cleric', hp: 380, dmg: [28, 40], range: 8.25, rate: 1.2, speed: 1.95, armour: .10, role: 'support', proj: 'note'}
 };
-/* a cleric strikes from where he prays, a small bolt of light (the user, 24 Dec: "healing focus is range by default since
-   it's a staff too, and they stand at range"); only the Inquisitor, the cleric of the hammer, goes up to arm's length.
-   classOf: a hero's own row, by calling and path; read it wherever reach, pace or what is shot matters */
-const INQUISITOR = Object.assign({}, CLASSES.cleric, {range: 1.15, rate: 1.2, proj: null});
-export const classOf = h => h && h.sub === 'inquisitor' ? INQUISITOR : CLASSES[h && h.cls];
 /* the callings a guild can take on now (recruits, volunteers, rivals, tomes and books); a later part adds the rest */
 export const CALLINGS = ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard'];
 /* the founding four's old callings, for saves made before the change and for the old tests */
@@ -38,7 +33,7 @@ export const CLASS_INFO = {
   rogue:     {name: 'Rogue', col: '150,150,170', part: 'scouting and the kill', what: 'Daggers in the dark: slips behind a foe to backstab, poisons blades, steals a little life with a blow from behind or a critical one, and finds and disarms traps best of all.'},
   mage:      {name: 'Mage', col: '154,112,224', part: 'range and spells', what: 'Fire and frost at range: burns crowds and saves a great spell for a boss\'s opening.'},
   warlock:   {name: 'Warlock', col: '128,200,96', part: 'range and curses', what: 'Curses and pacts: weakens foes, drains their life into his own (every bolt pulls a quarter of its harm back to him), pays in health for power, and calls a lesser fiend to fight.'},
-  cleric:    {name: 'Cleric', col: '255,232,150', part: 'healing', what: 'Prayers and wards from the back line, and bolts of light between them: heals the party, cleanses rot and wards everyone before a great blow.'},
+  cleric:    {name: 'Cleric', col: '255,232,150', part: 'healing', what: 'Prayers and wards: heals the party, cleanses rot and wards everyone before a great blow.'},
   bard:      {name: 'Bard', col: '232,150,200', part: 'songs', what: 'Songs that lift the party and dull the foes, a charm that turns a foe aside; a help at riddles and with the townsfolk.'}
 };
 export const className = cls => (CLASS_INFO[cls] || {name: cls || 'Hero'}).name;

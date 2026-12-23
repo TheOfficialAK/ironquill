@@ -44,7 +44,7 @@ export const SUBS = {
   // the cleric
   oracle:     ['Oracle', 'A cleric who sees what comes: wards before the blow, and the fallen called back.', ['pious', 'cautious', 'bookish', 'calm'], {cape: '#6a5aa8', aura: '200,190,255'},
     {s_fore: ['Foresight', 10, 'wardall', 18, .1, 'Wards every ally within 6 paces for 10% of their health.'], s_veil: ['Veil of Stars', 30, 'buff', 24, .15, 'The party takes 15% less damage for 6 seconds.', {k: 'dr', dur: 6}], s_return: ['The Return', 60, 'raise', 70, .5, 'Raises a fallen ally at 50% health, once a contract.']}],
-  inquisitor: ['Inquisitor', 'A cleric of the hammer: goes up close and smites the dead and the Cult.', ['stubborn', 'proud', 'brave', 'grumpy'], {cape: '#8a2a2a', crest: '#e8c040', glow: '255,220,120'},
+  inquisitor: ['Inquisitor', 'A cleric of the hammer: smites the dead and the Cult.', ['stubborn', 'proud', 'brave', 'grumpy'], {cape: '#8a2a2a', crest: '#e8c040', glow: '255,220,120'},
     {s_smite: ['Holy Smite', 10, 'strike', 8, 1.8, 'Holy fire for 180% of a blow (half again on the undead).', {undead: 1.5}], s_purge: ['Purge', 30, 'blast', 14, 1, 'Everything around the target takes 100% of a blow.', {r: 1.8}], s_trial: ['Trial by Fire', 60, 'zone', 24, .45, 'The ground round her burns the wicked for 6 seconds.', {r: 2.4, dur: 6}]}],
   // the warlock
   demonologist: ['Demonologist', 'A warlock of the summoning: his fiend grows strong.', ['curious', 'proud', 'greedy', 'bookish'], {cape: '#3a1a3a', aura: '200,80,255'},
