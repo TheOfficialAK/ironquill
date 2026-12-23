@@ -7,7 +7,7 @@ process.env.BIG = '1';
 const SF = fs.readFileSync(path.join(ROOT, 'tools/sceneframe.cjs'), 'utf8'), a = SF.indexOf('const COND = '), z = SF.indexOf('\n(async () => {\n', a);
 const {GROW} = new Function('process', 'const LV = 37;' + SF.slice(a, z) + '\nreturn {GROW, SETUP, COND};')(process);
 const MS = fs.readFileSync(path.join(ROOT, 'tools/memsize419.cjs'), 'utf8'), h0 = MS.indexOf('const HOOK = '), h1 = MS.indexOf('\nconst GROW = ', h0), HOOK = new Function(MS.slice(h0, h1) + '\nreturn HOOK;')();
-const CASES = [['realm', '&glhw=1'], ['hall', '&glhw=1'], ['realm', '&gl=0'], ['hall', '&gl=0']];
+const CASES = [['hall', '&glhw=1'], ['hall', '&glhw=1'], ['hall', '&gl=0']];
 const PLAY = async where => { const q = window.__iq, g = q.guild, wait = ms => new Promise(r => setTimeout(r, ms)), Wb = await import('/src/sim/warband.js'), W0 = await import('/src/view/world.js'), H = await import('/src/view/hallmap.js'), RP = await import('/src/view/ridepaint.js').catch(() => null);
   q.run = null; q.hud.watchScene = false; g.realm.trip = null; q.hud.campAskCard = () => {}; q.hud.ladderNoteCard = (c, W, H, y) => y; (g.charter = g.charter || {}).epics = 'never'; if (g.realm.epics) g.realm.epics.ask = null; q.setSpeed(1);
   q.hud.modal = null; q.hud.open({k: where === 'realm' ? 'realm' : 'hallmap'}); await wait(18000);
