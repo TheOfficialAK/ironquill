@@ -1780,7 +1780,8 @@ function separate(run){
   const all = bodyList(run), L = run.leaderRef, n = all.length;
   const wOf = (e, other) => { const r = rankOf(run, e); if (r === RANK.fixed || e.rush) return 0;      /* a charger is never shoved off its run: it outran DASH.top when a body pushed it along (iq-m5-353) */ if (e.kit || e.boss) return .25; if (r === RANK.hold && other && friends(e, other)) return .2; if (other && friends(e, other) && e === L) return .15; return 1; };
   const rr = all.map(bodyR);      /* (a pair further apart than their two bodies, either way, cannot touch, squeeze or push: passed over first, iq-m5-407) */
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
+  /* two pressed from every side by a ring of others are pushed back into each other by the pairs after theirs: a second go, only when a pair is still held (a knight and a berserker with five foes round them, seed 4342) */
+  let held = false; for (let go = 0; go < 2 && (!go || held); go++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
     const a = all[i], b = all[j], R2 = rr[i] + rr[j], qx = b.x - a.x, qy = b.y - a.y; if (qx > R2 || qx < -R2 || qy > R2 || qy < -R2) continue;
     if (thru(run, a, b) || thru(run, b, a)) continue;
     /* two friends squeezing past each other that are still shoulder in shoulder when it runs out (both stopped to strike half way through a one-tile passage, seed 4476): it holds until they are through */
@@ -1801,6 +1802,7 @@ function separate(run){
        they move apart along whichever way is open, by what clears them (a berserker against a paladin's shoulder at a doorway, seed 4167;
        a rogue and a cleric stacked in a one-tile passage, seed 4476) */
     const ex = b.x - a.x, ey = b.y - a.y, l2 = Math.hypot(ex, ey);
+    if (min - l2 > BODY.tol) held = true;
     if (min - l2 > BODY.tol && min - l2 > (min - l)*.5){ const W = wa + wb, tie = (a.id | 0) < (b.id | 0) ? 1 : -1,
         sx = Math.abs(ex) > 1e-3 ? Math.sign(ex) : tie, sy = Math.abs(ey) > 1e-3 ? Math.sign(ey) : tie,
         nx = (Math.sqrt(Math.max(0, min*min - ey*ey)) - Math.abs(ex))*BODY.push, ny = (Math.sqrt(Math.max(0, min*min - ex*ex)) - Math.abs(ey))*BODY.push,
