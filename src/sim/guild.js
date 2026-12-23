@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { isFounder, FM_LV, MOMENTS } from './founders.js';      // the founders' moments (1 Dec)
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteMechs } from './bossmech.js';
@@ -220,7 +221,7 @@ export function settle(g, run){
       g.realm.fmGrow = {name: h.name, tier: st + 2, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name}'s ${M.name} grows: ${M.tiers[st + 1].replace(/^./, c => c.toLowerCase())}`, good: true}); } }
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
-    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')); }      // (the infirmary's herb-drying rack, sim/touches.js)
+    if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[roomT(g, 'infirmary')] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')); }      // (the infirmary's herb-drying rack, sim/touches.js)
   // gravely wounded in a Deathmark battle (round 3: never killed): home for about a week, and a scar for good
   for (const h of run.heroes) if (h.grave && !h.dead && g.heroes[h.name]) graveWound(g, g.heroes[h.name], h.name, run);
   // fallen for good (nothing kills a hero any more; kept for old saves)
@@ -441,7 +442,7 @@ function salvageRaw(g, i){
    seed among those the hero does not have, a memory, a line in the feed */
 export const GRAVE_DAYS = 7;
 function graveWound(g, hero, name, run){
-  const days = GRAVE_DAYS*(1 - .1*((g.rooms || {}).infirmary || 0))*(1 - relicPower(g, 'mend'));
+  const days = GRAVE_DAYS*(1 - .1*roomT(g, 'infirmary'))*(1 - relicPower(g, 'mend'));
   hero.injuredUntil = (g.clock || 0) + days*DAY; hero.graveUntil = hero.injuredUntil;
   const have = new Set(hero.scars || []), pool = Object.keys(SCARS).filter(k => !have.has(k)), r = rng(hashSeed('scar', run.seed >>> 0, name));
   const sc = pool.length ? pool[Math.floor(r()*pool.length)] : null; if (sc){ hero.scars = [...(hero.scars || []), sc]; hookNow(g, 'self:scar', {who: [name]}); }

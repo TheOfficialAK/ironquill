@@ -1180,7 +1180,7 @@ export const TOPICS = [
       ['raising|Will they be done before the next raid?', 'If the masons stop gossiping.']),
     house: L('Mind the masons\' ropes by the gate.', 'The wall is going up a course a day.')},
   {id: 'war_aftermath', feat: ['iq-m5-276'], where: 'hall', w: 1.1,
-    live: g => { const A = g.realm && g.realm.raids && g.realm.raids.after; if (!A || (g.clock || 0) >= A.until) return null; return {k: A.lost ? 'lost' : 'held', won: !A.lost, rival: A.by}; },
+    live: g => { const A = g.realm && g.realm.raids && g.realm.raids.after; if (!A || A.mon || (g.clock || 0) >= A.until) return null; return {k: A.lost ? 'lost' : 'held', won: !A.lost, rival: A.by}; },
     say: L('lost|gloomy|Look at the gate. They went through it like paper.', 'lost|tense|Ash on the step and the doors scorched. {rival} will pay for this.', 'lost|weary|We\'ll be sweeping up for days.',
       'held|triumphant|They forced the gate, but the hall held.', 'held|wry|They broke the gate. Pity they got nothing for it.', 'held|The masons have the gate back on its hinges by tomorrow.'),
     ex: L(['lost|gloomy|How bad is it?', 'Bad enough. The masons say a day or two.'], ['held|triumphant|Did you see them run?', 'Right back through the gate they broke.'],

@@ -22,11 +22,14 @@ export const SPILL = {rank: 'E', from: 30,      // from rank E and this many day
   quiet: 21, hours: 14, p: .07,                 // days a dungeon stands uncleared before it may stir, how far by road, the chance a day
   gather: 4, march: 2.2,                        // days it gathers (time to go and clear it), days from the first of them out to the gate
   gap: 40,                                      // days after one is over before the next can stir
-  home: .45,                                    // the horde is a match for this share of the guild's heroes: a guild that stays small is met by fewer
+  home: .5,                                     // the horde is a match for this share of the guild's heroes outside the Company: a small guild is met by fewer
+  least: 5,                                     // fit heroes outside the Company before anything stirs
   wait: 12};                                    // days a horde ready to march waits for another raid to be over; then it goes back down
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 export function fixMon(g){ const R = fixVault(g); if (!R) return null; const M = R.mon || (R.mon = {}); if (!M.wreck) M.wreck = {}; if (M.next == null) M.next = 0; if (M.stir === undefined) M.stir = null; return M; }
 const roadOf = s => { const p = route(s.node, 'hall'); let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l/95; };
+/* the guild's heroes outside the Company fit to stand at the hall: with fewer than this nothing stirs at all, so a new guild is never flattened */
+export const spare = g => { const C = new Set(((g.company || {}).members || [])); return Object.entries(g.heroes || {}).filter(([n, h]) => !C.has(n) && !injured(g, h)).length; };
 /* the dungeons that could stir today: lasting, on the map and open to the guild (it can always be stopped), near the hall by
    road, about the guild's own level, and quiet for weeks */
 export function mayStir(g){ const day = dayNo(g), gl = guildLevel(g);
@@ -44,14 +47,14 @@ export function monHour(g, hr){
     if (t < S.at) return;
     if (R.plan || R.live || t < (R.protectUntil || 0)){ if (t > S.at + SPILL.wait*DAY){ M.stir = null; M.next = t + SPILL.gap*DAY; feed(g, `${The(s.name)} has gone quiet again: what was gathering there went back down into the dark.`, {site: s.id}); } return; }
     monMarch(g, s); return; }
-  if (hr % 24 !== 7 || t < M.next || rankIndex(g.realm.rank || 'F') < rankIndex(SPILL.rank) || dayNo(g) < SPILL.from || R.plan || R.live) return;
+  if (hr % 24 !== 7 || t < M.next || rankIndex(g.realm.rank || 'F') < rankIndex(SPILL.rank) || dayNo(g) < SPILL.from || R.plan || R.live || spare(g) < SPILL.least) return;
   const r = rng(hashSeed('spill', dayNo(g), g.realm.seed)); if (r() >= SPILL.p) return;
   const C = mayStir(g); if (!C.length) return; const s = r.pick(C);
   M.stir = {site: s.id, day: dayNo(g), from: t, at: t + SPILL.gather*DAY + r.int(0, 12)*HOUR};
   feed(g, `${The(s.name)} is stirring. Nobody has cleared it for weeks and its monsters are gathering at the mouth. Clear it in the next ${SPILL.gather} days or they will march on «G»'s hall.`, {bad: true, site: s.id}); }
 /* they set out: the raid's plan, down the real road from the dungeon to the gate */
 export function monMarch(g, s){
-  const R = fixVault(g), M = fixMon(g), t = g.clock || 0, gl = guildLevel(g), n = Object.keys(g.heroes || {}).length, E = Math.max(3, n*SPILL.home), sp = bossSpec(s);
+  const R = fixVault(g), M = fixMon(g), t = g.clock || 0, gl = guildLevel(g), n = Object.keys(g.heroes || {}).length, E = Math.max(2.5, (n - Math.min(n, ((g.company || {}).members || []).length))*SPILL.home), sp = bossSpec(s);
   M.stir = null; M.n = (M.n || 0) + 1;
   const P = R.plan = {mon: true, by: 'mon', site: s.id, name: `The horde from ${the(s.name)}`, cols: ['#8fae5a', '#3c4a2a'], at: t + SPILL.march*DAY, seen: t, tries: 0,
     horde: {grade: s.grade, lv: Math.max(s.level, gl - 2), heads: Math.round(14 + 2*s.grade + n/4), lts: s.grade >= 6 ? 3 : 2, k: .8 + .075*E, hit: 1.2 + .07*E, match: E, master: sp.name}};
@@ -89,10 +92,10 @@ export function settleMon(g, L, out){
   const until = out.wrecked.length ? wreckRooms(g, out.wrecked) : 0, rooms = list(out.wrecked.map(id => `the ${ROOMS[id].name}`)), days = Math.max(1, Math.round((until - t)/DAY));
   if (res.won){
     out.renown = gr*gr; RL.renown += out.renown;      // a little: it was their own doorstep
-    if (s) addTrophy(g, s);
+    const hung = s && !(g.trophies || []).some(q => q.site === s.id); if (s){ addTrophy(g, s); const st = RL.sites[s.id]; if (st){ st.cleared = dayNo(g); st.fill = null; } }      // (its dungeon stands empty now, and fills again in its own time)
     const k = 1 + gr*.5, got = {scrap: Math.round(r.range(8, 14)*k), dust: Math.round(r.range(4, 8)*k), essence: Math.round(r.range(0, 1.4)*gr), ember: gr >= 5 && r() < .35 ? 1 : 0};
     for (const [m, n] of Object.entries(got)) if (n) g.materials[m] = (g.materials[m] || 0) + n; out.mats = got;
-    feed(g, `The hall held! The horde from ${where} is broken at our own gate and its master is dead: its head for the trophy hall, ${list(Object.entries(got).filter(([, n]) => n).map(([m, n]) => `${n} ${m}`))} from the dead, +${out.renown} renown.${rooms ? ` They wrecked ${rooms} first: the masons need ${days} day${days === 1 ? '' : 's'}.` : ''}`, {good: true, col: L.cols[0], replay: L.start, site: L.site});
+    feed(g, `The hall held! The horde from ${where} is broken at our own gate and its master is dead: ${hung ? 'its head for the trophy hall, ' : ''}${list(Object.entries(got).filter(([, n]) => n).map(([m, n]) => `${n} ${m}`))} from the dead, +${out.renown} renown.${rooms ? ` They wrecked ${rooms} first: the masons need ${days} day${days === 1 ? '' : 's'}.` : ''}`, {good: true, col: L.cols[0], replay: L.start, site: L.site});
   } else {
     if (out.wiped){ out.renown = Math.min(RL.renown, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }
     feed(g, `${out.wiped ? `Everyone who stood for the hall went down. The horde from ${where} did as it pleased and left` : `The horde from ${where} could not be broken, and left when it had had enough`}.${rooms ? ` ${The(rooms)} ${out.wrecked.length > 1 ? 'are' : 'is'} wrecked and no use until the masons have done, about ${days} day${days === 1 ? '' : 's'}.` : ''}${out.renown ? ` -${out.renown} renown.` : ''} The treasure room was never touched.`, {bad: true, col: L.cols[0], replay: L.start, site: L.site});

@@ -6,6 +6,7 @@
    When raiders or the Cult are seen coming, squads stay home and those still on the outward road turn back; the player
    can also call any squad home. Squad heroes can be promoted into the Company (sim/company.js).
    Seeded from the hall clock: the same hours give the same squads and the same contracts. */
+import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteBack } from './backs.js';
 import { fills, healRank, needsHealer, HEAL_AT } from './classes.js';
@@ -380,7 +381,7 @@ export function squadsHour(g, know){
   // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until
   // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
   // the raid and its two days of protection
-  { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at && (!P.mon || P.at - (g.clock || 0) <= 26*HOUR)) raidCall(g, P, recall); raidCallHour(g); }
+  { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at) raidCall(g, P, recall); raidCallHour(g); }
   for (const q of S.list){
     const T = q.trip;
     if (T){
@@ -490,7 +491,7 @@ export const squadDaily = (g, q, wage) => q.members.reduce((a, n) => a + (g.hero
 function restIfPoor(g, q){ if ((q.purse || 0) < PURSE.low*squadDaily(g, q, heroWage)){ if (!q.resting) feed(g, `${q.name} comes home to rest: its purse is near empty, and its heroes draw half a wage meanwhile.`); q.resting = true; } }
 /* a squad at home on a standing order that keeps it there (iq-m5-173): guarding, a quiet watch's XP as a guard's (sim/
    hall.js tickHall); training, the training yard's XP as a hero on its job, a little without one. An hour a call */
-function atHome(g, q, order){ if (q.resting) return; const days = 1/24, yard = (g.rooms || {}).yard || 0, f = 1 + .25*((g.perks || {}).yard || 0), wc = withCompany(g);
+function atHome(g, q, order){ if (q.resting) return; const days = 1/24, yard = roomT(g, 'yard'), f = 1 + .25*((g.perks || {}).yard || 0), wc = withCompany(g);
   for (const n of q.members){ const h = g.heroes[n]; if (!h || injured(g, h) || wc.has(n)) continue; const lv = h.lv || 1;
     const k = order === 'guard' ? .015*(1 + touchK(g, 'guardXp')) : yard ? yardFx(yard).xp*f*(1 + touchK(g, 'trainXp')) : .008;      // (the barracks' weapon rack, the yard's straw targets: sim/touches.js)
     if (gainXp(h, n, k*days*xpNeed(lv)/perLevel(lv), g)) feed(g, `${n} of ${q.name} reaches level ${h.lv} ${order === 'guard' ? 'on the hall\'s watch' : 'drilling at the hall'}.`); } }

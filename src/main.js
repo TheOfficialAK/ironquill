@@ -99,6 +99,8 @@ import { CityMap } from './view/citymap.js';
 import { perfWords } from './view/perform.js';      // the follow card's words from what is seen (iq-m5-083)
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
+import { roomT } from './sim/wreck.js';
+import { monPrep } from './sim/monraid.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidRoad, raidDue } from './sim/vault.js';
 import { warReplay, poss } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { ridePaint, takeRide, RIDE } from './view/ridepaint.js';      // that hall painted while the warband rides there (iq-m5-425)
@@ -423,7 +425,7 @@ function settleRun(){
 function homeLearning(){
   for (const [n, d] of Object.entries(guild.growthDue || {})) growth[n] = Math.min(.15, (growth[n] || 0) + d);
   guild.growthDue = {}; try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {}
-  const share0 = archiveShare((guild.rooms || {}).archive || 0) + .1*((guild.perks || {}).archive || 0), share = share0 + Math.min(touchK(guild, 'archiveShare'), Math.max(0, 1 - share0)); if (!share || !run) return;      // (the archive's shelves of chronicles, up to all of it: sim/touches.js)
+  const share0 = archiveShare(roomT(guild, 'archive')) + .1*((guild.perks || {}).archive || 0), share = share0 + Math.min(touchK(guild, 'archiveShare'), Math.max(0, 1 - share0)); if (!share || !run) return;      // (the archive's shelves of chronicles, up to all of it: sim/touches.js)
   const party = new Set(run.heroes.map(h => h.name)), home = Object.keys(guild.heroes).filter(n => !party.has(n));
   for (const [k, v] of Object.entries(know)){ const [who, mech] = k.split('.'); if (!mech || !party.has(who)) continue;
     for (const h of home){ const kk = h + '.' + mech; know[kk] = Math.max(know[kk] || 0, Math.round(v*share*100)/100); } }
@@ -1045,6 +1047,7 @@ function frameBody(now){
   if (FV.on){ presentHide(); dev.bottom = hud.bottom || 0; soundFrame({start: true, guild, saver: false}); finaleFrame(ctx, ug, dev, dt); if (!FV.on) finaleDone(); requestAnimationFrame(frame); return; }      // the finale: time stands still while it plays (R10, FN-U1)
   if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
   hallTime();
+  if (((guild.realm || {}).raids || {}).live) monPrep(guild, 5);      /* (a monster raid's end worked out ahead, 5 ms a frame: sim/monraid.js) */
   tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
