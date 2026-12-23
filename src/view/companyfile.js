@@ -5,9 +5,10 @@
    standard, two ride its bench, the wounded lie in its bed and the rest walk beside it; with the mule everyone walks and
    the mule carries the packs; in the coach they all ride. Read only. */
 import { isTank } from '../sim/classes.js';
+import { upAgain } from '../sim/company.js';
 const first = n => String(n).split(' ')[0];
 export function fileOf(g){ const T = g.realm && g.realm.trip, tier = (g.realm && g.realm.stable) || 0;
-  const fighters = ((T && T.party) || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), bed = ((T && T.carry) || []).filter(n => g.heroes[n]);
+  const up = upAgain(g), fighters = ((T && T.party) || []).concat(up).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), bed = ((T && T.carry) || []).filter(n => g.heroes[n] && !up.includes(n));
   if (tier === 3) return {tier, fighters, lead: null, ride: fighters.slice(), bed, walk: [], beside: []};
   if (tier === 2) return {tier, fighters, lead: fighters[0] || null, ride: fighters.slice(1, 3), bed, walk: fighters.slice(0, 1), beside: fighters.slice(3)};
   return {tier, fighters, lead: fighters[0] || null, ride: [], bed, walk: fighters.slice(), beside: []}; }

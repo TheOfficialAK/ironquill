@@ -336,11 +336,14 @@ function wanderer(run, N, A, e, w){
 }
 /* a fight in the night (sim/run.js step): the sleepers wake as the alarm reaches them (heard in time, at once; else a
    moment late); the beds stay where they lie */
-export function nightRouse(run){ const N = run.busy; if (!N || N.kind !== 'night') return; N.inFight = true; if (N.phase === 'sleep' && !N.alarmAt){ N.alarmAt = run.t; for (const h of run.heroes) if (h.asleep && h.wakeAt == null) h.wakeAt = run.t + .3; }
+export function nightRouse(run){ const N = run.busy; if (!N || N.kind !== 'night') return; if (!N.inFight) N.fightAt = run.t; N.inFight = true; if (N.phase === 'sleep' && !N.alarmAt){ N.alarmAt = run.t; for (const h of run.heroes) if (h.asleep && h.wakeAt == null) h.wakeAt = run.t + .3; }
   for (const h of run.heroes) if (h.asleep && h.wakeAt != null && run.t >= h.wakeAt){ getUp(h); }
   const C = run.qnpc; if (C && C.asleep && run.t >= N.alarmAt + 1) getUp(C); }
 /* the fight is over: back to bed if enough of the night is left, else break camp */
 export function nightAfterFight(run, A){ const N = run.busy; if (!N || N.kind !== 'night' || !N.inFight) return; N.inFight = false; N.alarmAt = null;
+  /* the night goes on while they fight (423: a visitor chased into the Gravecaller's hall, six hours of fighting, then the
+     whole rest of the night slept on top of them, 15.1 hours in all): its hours count, and what would have come in them is past */
+  if (N.phase === 'sleep' && N.fightAt != null){ N.t += run.t - N.fightAt; for (const e of N.evs) if (e.at <= N.t) e.done = true; } N.fightAt = null;
   for (const h of run.heroes){ if (h.asleep) getUp(h); h.wakeAt = null; }
   if (N.phase === 'sleep' && N.dur - N.t > DCAMP.regroup*HOUR){ N.phase = 'settle'; N.go = 0; A.log('They see to their hurts and lie down again.'); }
   else if (N.phase === 'sleep'){ N.phase = 'strike'; N.pt = 0; A.log('Too little of the night is left to sleep again. They pack up and go on.'); }

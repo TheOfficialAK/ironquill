@@ -217,14 +217,18 @@ export function movedFrac(T, clock){ const span = Math.max(1, T.end - T.start); 
   for (const e of T.events || []) if (e.halt){ halt += e.halt; if (e.firedAt != null) stood += Math.min(e.halt, Math.max(0, clock - e.firedAt)); }
   return Math.max(0, Math.min(1, (clock - T.start - stood) / Math.max(1, span - halt))); }
 const nightHalt = (g, T) => !!(T.legs && legAt(T.legs, movedFrac(T, g.clock || 0)).mode === 'camp');
+/* mended while they lay with the Company's wounded (T.carry keeps them till it next sets out): up again, and never shown or
+   spoken of as carried. They take it easy till then, with no errand, drill or town work (423) */
+export const upAgain = g => { const T = g.realm && g.realm.trip; return ((T && T.carry) || []).filter(n => g.heroes[n] && !injured(g, g.heroes[n])); };
 export function heroWhere(g, n){
   const T = g.realm && g.realm.trip, rq = ((g.realm && g.realm.rejoin) || []).find(q => q.name === n);
   if (rq) return rq.phase === 'mend' ? 'WITH THE HEALERS' : rq.phase === 'wait' ? 'WAITING FOR THE COMPANY' : 'ON THE ROAD ALONE';
   { const L = loanOf(g, n); if (L) return loanWhere(g, L); }      // lent to another guild (sim/loans.js, iq-m5-144)
   if (T && (T.carry || []).includes(n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
-    if (T.phase === 'delve') return 'WOUNDED, AT CAMP';
-    if (T.phase === 'out' || T.phase === 'back') return nightHalt(g, T) ? 'WOUNDED, CAMPED BY THE ROAD' : 'WOUNDED, ON THE ROAD';
-    return placeById(T.place) ? 'WOUNDED, IN ' + placeName(T.place).toUpperCase() : 'WOUNDED, AT CAMP'; }
+    const W = g.heroes[n] && !injured(g, g.heroes[n]) ? '' : 'WOUNDED, ';
+    if (T.phase === 'delve') return W + 'AT CAMP';
+    if (T.phase === 'out' || T.phase === 'back') return W + (nightHalt(g, T) ? 'CAMPED BY THE ROAD' : 'ON THE ROAD');
+    return W + (placeById(T.place) ? 'IN ' + placeName(T.place).toUpperCase() : 'AT CAMP'); }
   if (T && T.phase === 'epic' && ((T.party || []).includes(n) || (T.carry || []).includes(n))) return (T.carry || []).includes(n) ? 'WOUNDED, ON AN EPIC JOURNEY' : 'ON AN EPIC JOURNEY';      // (iq-m5-187)
   if (T && (T.party || []).includes(n)){
     if (T.phase === 'delve') return 'ON CONTRACT';

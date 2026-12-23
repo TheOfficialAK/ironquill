@@ -41,7 +41,7 @@ export async function player(seed){
 export async function guilds(opts){
   const N = opts.guilds || 4, DAYS = opts.days || 30, out = [];
   const [G, H, Tr, Re, Aw, To, Ri, Li, Ch, Va, Fo, Ho, Cu, Na, Co, Sq, Rl, Ct, It] = await Promise.all(['src/sim/guild.js', 'src/sim/hall.js', 'src/sim/trip.js', 'src/sim/realm.js', 'src/sim/away.js', 'src/sim/town.js', 'src/sim/rivals.js', 'src/sim/life.js', 'src/sim/changes.js', 'src/sim/vault.js', 'src/sim/forge.js', 'src/sim/houses.js', 'src/sim/cult.js', 'src/sim/names.js', 'src/sim/company.js', 'src/sim/squads.js', 'src/sim/relics.js', 'src/sim/continuity.js', 'src/sim/items.js'].map(imp));
-  const A = await imp('src/sim/arcs.js'), St = await imp('src/sim/steward.js'), Ba = await imp('src/sim/camps.js'), { DAY, HOUR, dayNo, siteById, RANKS, MAX_LV } = Re;
+  const Fl = await imp('src/view/companyfile.js'), A = await imp('src/sim/arcs.js'), St = await imp('src/sim/steward.js'), Ba = await imp('src/sim/camps.js'), { DAY, HOUR, dayNo, siteById, RANKS, MAX_LV } = Re;
   const seen = new Map(); const add = (sev, area, text, where, fix) => { const k = sev + area + text.replace(/\d+/g, '#'); if (seen.has(k)){ seen.get(k).n++; return; } const f = F(sev, area, text, where, fix); f.n = 1; seen.set(k, f); out.push(f); };
   for (let k = 0; k < N; k++){
     const g = G.newGuild(); g.realm.seed = 3001 + k*7717; const know = {}; let feedSeen = 0; const stashSeen = new Set(); const ever = new Set(Object.keys(g.heroes));
@@ -85,7 +85,9 @@ export async function guilds(opts){
       const T = g.realm.trip; if (T){ if ((T.phase === 'out' || T.phase === 'back') && !(T.end >= T.start)) add('error', 'journey', `A journey ends before it starts (${T.start} to ${T.end}).`, where);
         for (const e of T.events || []) if (!(e.at >= 0 && e.at <= 1)) add('error', 'journey', `A road event sits at ${e.at} of the way.`, where);
         for (const n of T.party || []) if (!g.heroes[n]) add('error', 'journey', `${n} is travelling with the Company but is not in the guild.`, where);
-        if (T.phase === 'out' && (T.party || []).some(n => (T.carry || []).includes(n))) add('error', 'journey', 'A hero both walks and is carried.', where); }
+        if (T.phase === 'out' && (T.party || []).some(n => (T.carry || []).includes(n))) add('error', 'journey', 'A hero both walks and is carried.', where);
+        for (const n of T.phase !== 'epic' ? T.carry || [] : []){ const h = g.heroes[n]; if (!h || (h.injuredUntil || 0) > (g.clock || 0)) continue;      /* (mended: up again, never shown as carried, 423) */
+          if (/WOUNDED/.test(Co.heroWhere(g, n) || '') || Fl.fileOf(g).bed.includes(n)) add('error', 'journey', `${n} is still shown as carried by the Company though the wound has mended.`, where); } }
       // rank never runs ahead of renown
       const ri = RANKS.findIndex(r => r[0] === g.realm.rank); if (ri >= 0 && (g.realm.renown || 0) < RANKS[ri][1]) add('error', 'realm', `Rank ${g.realm.rank} with only ${g.realm.renown} renown.`, where);
       // relics: one of each, shown only if owned

@@ -67,6 +67,7 @@ export const PERF = {
   shelter: W('sit', 'tavern inn longhouse', 'sipsit', 'sheltering from the rain in {b}', 'hurrying out of the rain to {b}', {at: TABLE}),
   // rest and care
   rest: W('sit', 'inn temple longhouse tavern', 'sit', 'resting a wound at {b}', 'on the way to {b} to rest a wound', {at: TABLE}),
+  easy: W('sit', 'inn temple longhouse tavern', 'sit', 'taking it easy at {b}', 'on the way to {b} to take it easy', {at: TABLE}),      // up from a wound mended this stay (sim/life.js, 423)
   bath: W('sit', 'bathhouse spa', 'soaksit', 'soaking at {b}', 'on the way to {b} for a soak', {at: ['f_tub', 'f_sauna_bench', 'f_massage', 'spapool'], keeper: 'talk'}),
   spa: W('sit', 'spa bathhouse', 'soaksit', 'soaking in the pools of {b}', 'on the way to the pools of {b}', {at: ['spapool', 'f_sauna_bench', 'f_massage', 'f_tub'], keeper: 'talk'}),
   heal: W('sit', 'temple shrine', 'sit', 'having wounds dressed in {b}', 'on the way to {b} to have wounds dressed', {at: ALTAR, keeper: 'talk'}),

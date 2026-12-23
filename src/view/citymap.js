@@ -27,6 +27,7 @@ import { rng, hashSeed } from '../sim/rng.js';
 import { outskirts209 } from './outskirts209.js';      // the fen's peat and withies, the Reach's old workings round their towns (iq-m5-209)
 import { townDress } from './more/town.js';      // twice the art (15 Dec): the towns' new pieces, placed view-only after the layout
 import { injured } from '../sim/hall.js';
+import { upAgain } from '../sim/company.js';
 import { DAY, HOUR, weatherAt } from '../sim/realm.js';
 import { gathering, HOUSES } from '../sim/houses.js';
 import { PLACES, SERVICES, placeById, HIDDEN_PLACES, NORTH_PLACES } from '../sim/world.js';
@@ -2980,7 +2981,7 @@ export class CityMap {
     // wants; only while the Company is here (refreshed now and then: reading the marks walks the quests)
     if (!this._mkT || this.ms() - this._mkT > 1500){ this._mkT = this.ms(); let MK = {}; try { MK = keeperMarks(g, this.place); } catch (e) {} for (const w of this.walkers.values()) if (w.person) w.mark = MK[w.person.id] || null; }
     const T0 = g.realm && g.realm.trip, staying = T0 && T0.phase === 'home' && (T0.place || 'hall') === this.place;
-    const here0 = staying ? new Set(T0.party || []) : new Set(), hurt0 = staying ? new Set(T0.carry || []) : new Set();
+    const here0 = staying ? new Set(T0.party || []) : new Set(), up0 = upAgain(g), hurt0 = staying ? new Set((T0.carry || []).filter(n => !up0.includes(n))) : new Set(); if (staying) for (const n of up0) here0.add(n);
     const here = Object.entries(g.heroes || {}).filter(([n, h]) => here0.has(n) || hurt0.has(n) || (this.place === 'town' && !away.has(n) && !injured(g, h) && (E ? h.duty !== 'guard' : h.duty === 'rest' || h.duty === 'party')));
     // (13 Nov, the user: "when they are in town and i tap in the first time, they appear to be just walking in"): the town's
     // view is built when first looked at, and heroes already staying here begin where they are, at what the card says they

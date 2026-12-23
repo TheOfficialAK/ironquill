@@ -6784,6 +6784,21 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   judged by its own work at the usual machine's speed, 60 ms (his "Yes, adjust for speed").
 - **Heat and commissions over months**: its limit on GitHub 60 minutes, was 45 (his "Heat at 60"); what it measures is unchanged.
 
+## Small fixes for iq-m5-423 (23 Dec, branch `claude/small-fixes-423-4cqeah`, from 422 at e6dd13be)
+
+- **A 15 hour night inside a dungeon** (Saint Orra's Reliquary, six, seed 8853): the hours of a fight in the night were not counted towards
+  the night, so a long one was slept again in full. They count now (`sim/dungeoncamp.js nightRouse`, `N.fightAt`): 15.1 hours to 10.6.
+- **Talk that repeated:** the berserker's shouts and her answers to a combo had few lines; more of them, and short shouts are remembered
+  over twelve, not eight (`sim/talk.js freshBark`).
+- **A master that stood still** (Kraune at the Gloamfen Necropolis, seed 1342): cornered by a hero, the archers' stepping away took over from
+  the master's own and shuffled it to and fro with its staff down. Cornered (`f.cornerT`) it fights where it stands (`sim/run.js foeAct`;
+  `tools/police/ghostfoes289.mjs corneredMaster`).
+- **Mended while the Company rests** (`sim/company.js upAgain`): a hero whose wound mends is up again at once and never shown or spoken of as
+  carried (the town, the forward camp, the camp by the road, the map's file and camp, the hero page). They take it easy at the inn till the
+  Company next sets out (`sim/life.js lifeNow`, `view/perform.js easy`), with no errand, drill or town work, as the journey's sums have always
+  had it, so the pace does not move. Giving them the town's work at once made it faster (417's version: seed 6100 at rank C on day 444;
+  resting but counted with the party, 431; as built, 492, the same as 422). Checked hourly on every played guild (`tools/police/sim.mjs`).
+
 ## iq-m5-422: far less copied to the graphics chip, the grounds ready after a raid, Alastair ranked (23 Dec)
 
 - The user, 23 Dec: "hall seems sluggish still, (same as dungeon), after viewing a raid assets load slowly. also is Alastair part of the raid

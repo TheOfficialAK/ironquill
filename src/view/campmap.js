@@ -21,7 +21,7 @@ import { crowdStep } from './crowd.js';
 import { beginLeave, cancelLeave, leaveTick, leaveWords } from './leave.js';      // breaking camp together and out by the road (iq-m5-194)
 import { campSleeps, talkFault, murmur } from '../sim/awake.js';      // the camp's night: who sleeps, and talk that knows it (iq-m5-144)
 import { DAY, HOUR, weatherAt } from '../sim/realm.js';
-import { isFounder } from '../sim/company.js';      // (the gate guard's greeting by who it is, iq-m5-323)
+import { isFounder, upAgain } from '../sim/company.js';      // (the gate guard's greeting by who it is, iq-m5-323)
 
 const SAY = {
   keeper: ['Fire\'s banked. Kettle\'s on.', 'Mind the guy ropes.', 'Wagon\'s loaded, if we have to move.', 'Rain\'s coming. Peg it down.', 'Another day\'s keep paid.', 'Quiet night, by the look of it.'],
@@ -110,10 +110,10 @@ export class CampMap {
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
   sync(g){
-    const T = g.realm && g.realm.trip, here = T && T.phase === 'home' && T.place === this.id, names = here ? [...(T.party || []), ...(T.carry || [])].filter(n => g.heroes[n]) : [];
+    const T = g.realm && g.realm.trip, here = T && T.phase === 'home' && T.place === this.id, names = here ? [...(T.party || []), ...(T.carry || [])].filter(n => g.heroes[n]) : [], up = upAgain(g);
     names.forEach((n, i) => { const h = g.heroes[n]; let w = this.walkers.get('h_' + n);
       if (!w){ const at = this.S.seats[i % this.S.seats.length]; w = {id: 'h_' + n, name: n, cls: h.cls, gear: h.gear, x: at[0], y: at[1], px: at[0], py: at[1], alive: true, downed: false, hp: 1, maxHp: 1, facing: i % 2 ? -1 : 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 2 + i, hero: true, seat: i % 4}; this.walkers.set(w.id, w); }
-      w.gear = h.gear; w.cls = h.cls; w.nameTag = true; w.hurt = (T.carry || []).includes(n); w.downed = w.hurt || !!w.lying; });
+      w.gear = h.gear; w.cls = h.cls; w.nameTag = true; w.hurt = (T.carry || []).includes(n) && !up.includes(n); w.downed = w.hurt || !!w.lying; });
     // the Company moving on (iq-m5-194): up, gathered where the trodden way meets the road, and off along it together
     // while the camp is looked at; dropped at once only when it is not
     { const go = []; for (const [k, w] of this.walkers){ if (!k.startsWith('h_')) continue; if (names.includes(k.slice(2))){ if (w.leave) cancelLeave(this, w); continue; } if (!w.leave) go.push(w); }
@@ -122,7 +122,7 @@ export class CampMap {
     for (const k of ['messenger', 'horse']){ const w = this.walkers.get(k); if (w) w.away = away; }
     // the night (iq-m5-144): the Company turns in one by one to the bedrolls round the fire (or the guild's tent), one of
     // them keeping the watch; the smith and the messenger sleep in the hands' tent; the keeper banks the fire and stays up
-    const hr = ((g.clock || 0) % DAY)/HOUR, Z = campSleeps(g.clock, names.filter(n => !((T && T.carry) || []).includes(n)));
+    const hr = ((g.clock || 0) % DAY)/HOUR, Z = campSleeps(g.clock, names.filter(n => up.includes(n) || !((T && T.carry) || []).includes(n)));
     this.night = hr >= 21 || hr < 6;
     names.forEach(n => { const w = this.walkers.get('h_' + n); if (!w || w.hurt) return; const want = Z.has(n); if (want !== !!w.sleepy){ w.sleepy = want; w.wait = 0; } });
     const hands = hr >= 22 || hr < 5; for (const k of ['smith', 'messenger', 'cook', 'groom', 'quarter']){ const w = this.walkers.get(k); if (w && !(k === 'messenger' && away)){ if (hands !== !!w.abed){ w.abed = hands; w.wait = 0; } } }

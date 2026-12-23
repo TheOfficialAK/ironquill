@@ -109,12 +109,32 @@ export async function cornered(o = {}){
   out.push(F('info', 'logic', `A cornered archer shoots: ${tried - quiet} of ${tried} archers set in a dead end with a blade before them loosed their bows.`, at));
   return out;
 }
+/* a master that keeps its distance (the Gravecaller's kit) backed into a dead end by a hero (423): its own stepping away and
+   the archers' ran one after the other, shuffling half a pace to and fro with its staff down, over 6 s at a time (Kraune at the
+   Gloamfen Necropolis, seed 1342 on 416). Cornered it fights where it stands: never CALM seconds without a shot */
+export async function corneredMaster(){
+  const RN = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), RL = await imp('src/sim/realm.js'), PA = await imp('src/sim/path.js'), CALM = 5, seed = 9003;
+  const site = RL.SITES.find(s => s.id === 'gloamfen'), run = RN.newRun(Object.assign({seed, party: LINE.map(([name, cls]) => ({name, cls, lv: site.level})), heard: new Set()}, RO.realOpts(site, seed, 3)));
+  for (let i = 0; i < 40; i++) RN.step(run);
+  const d = run.d, A = run.foes.find(f => f.alive && f.kit === 'gravecaller'); let spot = null;
+  for (let y = 2; y < d.H - 2 && !spot; y++) for (let x = 2; x < d.W - 2 && !spot; x++){ if (!PA.passable(d, x, y)) continue;
+    const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => PA.passable(d, x + a, y + b)); if (open.length === 1 && PA.passable(d, x + open[0][0]*2, y + open[0][1]*2)) spot = [x, y, open[0]]; }
+  if (!A || !spot){ const { setupFail } = await import('./honest.mjs'); return [setupFail('live', 'no master that keeps its distance, or no dead end to set it in.', at)]; }
+  for (const f of run.foes) if (f !== A) f.alive = false;
+  A.x = A.px = spot[0] + .5; A.y = A.py = spot[1] + .5; A.aware = true; A.dormant = false; A.path = null; A.hp = A.maxHp = 1e7; A.scaled = true; A.ltMove = null;
+  const H = run.heroes[0]; let last = run.t, gap = 0;
+  for (let i = 0; i < 600; i++){ for (const k of ['summon', 'bolt', 'hands', 'feast']) A.tm[k] = 99;      /* (its great moves held back: only its staff is watched) */
+    H.x = H.px = spot[0] + .5 + spot[2][0]*1.7; H.y = H.py = spot[1] + .5 + spot[2][1]*1.7;
+    for (const h of run.heroes){ h.hp = h.maxHp; h.downed = false; if (h !== H){ h.x = h.px = H.x + spot[2][0]*2; h.y = h.py = H.y + spot[2][1]*2; } }
+    const c = A.cd; RN.step(run); if (A.cd > c + .3) last = run.t; gap = Math.max(gap, run.t - last); }
+  return gap > CALM ? [F('error', 'logic', `${A.name}, cornered in a dead end by a hero, went ${gap.toFixed(1)} s without a shot (at most ${CALM}).`, at)] : [F('info', 'logic', `A cornered master fights where it stands: ${gap.toFixed(1)} s at most between its shots.`, at)];
+}
 export async function live(o = {}){
   const out = [], C = await cases(o); let fell = 0, shown = 0, runs = 0;
   for (const c of C){ const R = await oneRun(c, {secs: o.secs});
     if (R.setup){ const { setupFail } = await import('./honest.mjs'); out.push(setupFail('live', R.setup, at)); continue; }
     runs++; fell += R.fell; shown += R.shown; for (const b of R.bad) out.push(F('error', b.view ? 'view' : 'logic', b.t, b.view ? atV : at)); }
-  out.push(...await cornered());
+  out.push(...await cornered(), ...await corneredMaster());
   if (!fell){ const { setupFail } = await import('./honest.mjs'); out.push(setupFail('live', 'no foe fell in any contract, so there was nothing to see.', at)); }
   out.push(F('info', 'logic', `Monsters never stand about ignored: ${runs} contracts at every grade (sites of different settings, a quest dungeon, grand floors); no living foe stood within ${NEAR} paces of the party for ${SECS} s with neither side fighting; ${fell} foes fell and a view that never saw them fall drew none, a watching view each only while it faded (${shown} frames of fading).`, at));
   return out;

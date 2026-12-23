@@ -204,11 +204,12 @@ const BARK = {
   bard: {fight: ['Keep the beat!', 'Strike on three!', 'Sing up!', 'Here we go!', 'Louder!', 'Hit them!'], trap: ['Trap!', 'Careful, all.', 'Watch the floor!'],
     key: ['A key!', 'Ooh. Now where does this go?', 'That\'ll open something.'], loot: ['Ooh, pretty.', 'Oh, lovely.', 'That\'ll make a song.'], low: ['My voice is going!', 'Not the last verse!', 'A rest, please!'],
     rise: ['The dead dance? To my tune!', 'An encore? No thanks!', 'Up again? Rude.'], dodge: ['Not the lute!', 'Whoops!', 'Mind the strings!'], caged: ['A cage! Really?', 'Help!', 'Out, please!']},
-  berserker: {slam: ['Split, you!', 'Down you go!', 'Crack!', 'Break!'], storm: ['Round we go!', 'Dance with me!', 'Nobody leaves!', 'Feel the wind!'], fight: ['Come here!', 'Come on, then!', 'Who\'s first?', 'More! Bring more!', 'Fight me!', 'Ha! At last!'],
-    leap: ['Here I come!', 'Catch!', 'Got you!', 'Down you go!', 'Jump!', 'Ha!'], trap: ['Trap. Boring.', 'Spikes. Step over.', 'Watch the floor.'],
+  berserker: {slam: ['Split, you!', 'Down you go!', 'Crack!', 'Break!', 'Stay down!', 'Have that!', 'Into the floor!', 'Fall over!', 'Eat it!', 'That one\'s yours!', 'Flat!', 'Mind your toes!', 'Hold this for me!', 'And stay there!', 'There!', 'Heavy, isn\'t it?'],
+    storm: ['Round we go!', 'Dance with me!', 'Nobody leaves!', 'Feel the wind!', 'Mind your heads!', 'Everybody gets one!', 'Duck, friends!', 'Again! Round again!'], fight: ['Come here!', 'Come on, then!', 'Who\'s first?', 'More! Bring more!', 'Fight me!', 'Ha! At last!'],
+    leap: ['Here I come!', 'Catch!', 'Got you!', 'Down you go!', 'Jump!', 'Ha!', 'Up and over!', 'Look up!', 'Make room!', 'Coming through!', 'Mind out below!', 'Over I go!'], trap: ['Trap. Boring.', 'Spikes. Step over.', 'Watch the floor.'],
     key: ['A key. Fine.', 'Key. Somebody hold it.', 'Opens something.'], low: ['Only makes me angrier!', 'Is that all?', 'Not dead yet!'],
     rise: ['Again? Good!', 'Get up, then! I will knock you down!', 'Back for more?'], loot: ['Mine!', 'Ooh. Heavy.', 'Shiny axe?'],
-    dodge: ['Ha! Missed!', 'Out!', 'Too slow!'], cage: ['I break bars!', 'Out of my way, cage!', 'Smashing it!'], caged: ['LET ME OUT!', 'I will tear these bars!', 'Someone! Now!']}
+    dodge: ['Ha! Missed!', 'Out!', 'Too slow!', 'Try again!', 'Not even close!', 'Whoa, no!'], cage: ['I break bars!', 'Out of my way, cage!', 'Smashing it!'], caged: ['LET ME OUT!', 'I will tear these bars!', 'Someone! Now!']}
 };
 /* the kit's words, any calling (iq-m5-334t; said through each hero's own voice like every bark) */
 const KIT_BARK = {antidote: ['Bitter. Better.', 'That was burning in me.', 'Foul stuff. It works.', 'The sting is going.', 'Ugh. Thank you.'],
@@ -2977,7 +2978,7 @@ function foeAct(run, f){
   // an archer with a blade in its face steps back to shoot; backed into a corner where no step takes it further from the
   // blade, it shoots where it stands (it shuffled in a dead end beside the paladin with its bow down for ever, neither side
   // fighting the other: Sexton's Cellar, iq-m5-289)
-  if (k.proj && dd < 2.4){ const B = f.backing && (f.backing.id !== tgt.id || dd < f.backing.d + .3) && Math.hypot(f.x - f.backing.x, f.y - f.backing.y) < .5 ? f.backing : (f.backing = {id: tgt.id, d: dd, t: run.t, x: f.x, y: f.y});      /* (no way made from the blade, and hardly a step from where it began to back off: a shuffle to and fro against the wall, not an archer kiting a chaser; a mark that flips between two blades at its elbow each tick keeps the same count, or it backed off for ever in a crowd and never loosed: Ashfen, 12 Dec 2026) */
+  if (k.proj && dd < 2.4 && !(f.cornerT > run.t)){ const B = f.backing && (f.backing.id !== tgt.id || dd < f.backing.d + .3) && Math.hypot(f.x - f.backing.x, f.y - f.backing.y) < .5 ? f.backing : (f.backing = {id: tgt.id, d: dd, t: run.t, x: f.x, y: f.y});      /* (no way made from the blade, and hardly a step from where it began to back off: a shuffle to and fro against the wall, not an archer kiting a chaser; a mark that flips between two blades at its elbow each tick keeps the same count, or it backed off for ever in a crowd and never loosed: Ashfen, 12 Dec 2026) */
     if (run.t - B.t < .8){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; } }
   else f.backing = null;
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot

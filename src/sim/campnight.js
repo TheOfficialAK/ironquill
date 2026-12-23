@@ -34,6 +34,7 @@ import { move } from './ledger.js';
 import { legendsOf } from './legends.js';
 import { resolveScene } from './run.js';
 import { fixPack } from './pack.js';
+import { upAgain } from './company.js';
 import { HAPPEN, HAPPEN_BY, GARNISH } from './campscenes.js';
 
 /* the one table of what a happening moves (the user's sign-off; the open choices in docs/m5-living.md): by its fx key.
@@ -264,7 +265,8 @@ export function campWatch(g){ if (CN_TEST.rec){ const rec = CN_TEST.rec, h = Mat
   const h = Math.floor((g.clock || 0)/HOUR), s = rec.slots.filter(q => q.done && q.o && q.h <= h && h < q.h + (q.dur || 1)).pop() || null;
   return {rec, slot: s, hour: h, title: s ? HAPPEN_BY[s.id].title : rec.kind === 'site' ? 'CAMPED AT THE DUNGEON' : 'CAMPED BY THE ROAD'}; }
 /* the hour's quiet scene (no happening): cosmetic, the view's own; built from the same area and roles */
-export function routineOpts(g, rec, h){ return sceneOpts(g, rec, {h, id: null, cast: {}}, null); }
+export function routineOpts(g, rec, h){ const up = upAgain(g).filter(n => rec.carry.includes(n));      /* (mended since: up and round the fire, off the litter, 423) */
+  return sceneOpts(g, up.length ? Object.assign({}, rec, {party: rec.party.concat(up), carry: rec.carry.filter(n => !up.includes(n))}) : rec, {h, id: null, cast: {}}, null); }
 /* a short line for the HUD: where the camp is and what kind of night it is having */
 export function campLine(g){ const W = campWatch(g); if (!W) return null; const r = W.rec, L = r.land.camp;
   const LOC = {meadow: 'in a meadow', forest: 'in a clearing in the woods', fen: 'on a dry hummock in the fen', coast: 'in the dunes above the sea', mountain: 'under a shelf of rock', snow: 'in the snow', cinder: 'on the ash of the Reach'};
