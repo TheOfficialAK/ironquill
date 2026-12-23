@@ -15,16 +15,17 @@ export const LANDS = {
   coast: {wall_lo: 'whitewall', paling: 'driftwood', fence: 'driftwood', hedge: 'driftwood'},
   port: {wall_lo: 'whitewall', paling: 'driftwood', fence: 'driftwood'},
   fen: {hedge: 'wattle', fence: 'wattle', paling: 'wattle'},
-  cinder: {fence: 'tarboards', paling: 'tarboards', hedge: 'drystone'},
-  north: {fence: 'logs', paling: 'palisade', hedge: 'drystone', wall_lo: 'drystone'}, fells: {hedge: 'drystone', paling: 'drystone', fence: 'logs', wall_lo: 'drystone'}};
+  cinder: {fence: 'tarboards', paling: ['tarboards', 'brickwall'], hedge: 'drystone'},
+  north: {fence: ['logs', 'palisade'], paling: 'palisade', hedge: 'drystone', wall_lo: 'drystone'}, fells: {hedge: 'drystone', paling: 'drystone', fence: 'logs', wall_lo: 'drystone'}};
 const STYLE = {capital: 'city', port: 'port', stilt: 'fen', hold: 'north', mining: 'cinder', fells: 'fells', wealdedge: 'weald'};
 export const boundLand = (style, P) => STYLE[style] || (style === 'village' && (P.services || []).some(s => s === 'docks' || s === 'fishmarket') ? 'coast' : 'heart');
 const KINDS = new Set(['hedge', 'fence', 'paling', 'wall_lo']);
 const hash = (x, y, k) => { let h = Math.imul(x + 97, 374761393) ^ Math.imul(y + 13, 668265263) ^ Math.imul(k + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 export function dressBounds(objs, land){ if (!BOUNDS.on) return 0; const L = LANDS[land] || LANDS.heart, at = new Map(), all = new Map(); let n = 0;
   for (const o of objs){ const w = o.w || 1, h = o.h || 1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) all.set((o.x + x) + ',' + (o.y + y), 1); if (KINDS.has(o.type)) at.set(o.x + ',' + o.y, o); }
-  const laid = []; for (const o of at.values()){ const r = rotOf(o.type, o.v) & 1, dx = r ? 0 : 1, dy = r ? 1 : 0, of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return q && q.type === o.type && (rotOf(q.type, q.v) & 1) === r; };
-    const prev = of(-1), next = of(1), way = !next && of(2) && !all.has((o.x + dx) + ',' + (o.y + dy)), t = hash(o.x, o.y, 1) % 16, make = L[o.type];
+  const makeOf = o => { const m = L[o.type]; return Array.isArray(m) ? m[hash(o.x >> 5, o.y >> 5, 9) % m.length] : m; };      /* (two makes: by the quarter of the town) */
+  const laid = []; for (const o of at.values()){ const r = rotOf(o.type, o.v) & 1, dx = r ? 0 : 1, dy = r ? 1 : 0, make = makeOf(o), of = k => { const q = at.get((o.x + dx*k) + ',' + (o.y + dy*k)); return q && q.type === o.type && makeOf(q) === make && (rotOf(q.type, q.v) & 1) === r; };
+    const prev = of(-1), next = of(1), way = !next && of(2) && !all.has((o.x + dx) + ',' + (o.y + dy)), t = hash(o.x, o.y, 1) % 16;
     laid.push([o, 4096 | r << 10 | YARD | (make ? M(make) << 5 : OWN) | (t < 1 ? 3 : t < 3 ? 2 : t < 9 ? 1 : 0) | (prev && (o.x*dx + o.y*dy) % 4 ? 0 : 4) | (next ? 0 : 8) | (way ? 16 : 0)]); }
   /* (read whole before any is changed: rotOf reads the look; a turn of two or three quarters is the same line) */
   for (const [o, v] of laid){ o.v = v; n++; } return n; }

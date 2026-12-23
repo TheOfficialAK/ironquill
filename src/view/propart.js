@@ -1660,10 +1660,10 @@ export const MODELS = {
     if (own >= 0){      /* (a walled city's, in its wall's stone, world growth 6: string courses, corbels under the top, a few stones worn or mended, ivy, damp or rime at its foot) */
       for (const z of [21, 45]) s.push(cyl(c, c, R + .05, z, z + 1.8, tr, NLT)); for (let k = 0; k < 16; k++){ const a = (k + .5)/16*Math.PI*2; s.push(box(c + Math.cos(a)*(R + .02) - .06, c + Math.sin(a)*(R + .02) - .06, Ht - 4, c + Math.cos(a)*(R + .02) + .06, c + Math.sin(a)*(R + .02) + .06, Ht, tr, NLT)); }
       for (let k = 0; k < 9; k++){ const a = -.5 + hh(k, sd, 3)*2.5, z = 8 + hh(k, sd, 4)*50; s.push(ell(c + Math.cos(a)*(R - .02), c + Math.sin(a)*(R - .02), z, .13, .13, 1.6, k % 3 ? tr : own > 1 ? 'grey' : 'rstone3', NLT)); }
-      for (let k = 0; k < (own === 0 ? 22 : 9); k++){ const a = .25 + hh(k, sd, 5)*(own === 0 ? .8 : 1.6), z = own === 0 ? hh(k, sd, 6)**1.6*38 : 1 + hh(k, sd, 6)*4; s.push(ell(c + Math.cos(a)*(R + .02), c + Math.sin(a)*(R + .02), z, .16, .16, 2.4, own === 3 ? 'snow' : k % 2 ? 'hedge' : 'moss', NLT)); } }
+      for (let k = 0; k < (own === 0 ? 22 : 9); k++){ const a = .25 + hh(k, sd, 5)*(own === 0 ? .8 : 1.6), z = own === 0 ? hh(k, sd, 6)**1.6*38 : 1 + hh(k, sd, 6)*4; s.push(ell(c + Math.cos(a)*(R + .02), c + Math.sin(a)*(R + .02), z, .16, .16, 2.4, own === 3 ? 'snow' : own === 2 ? 'soot' : k % 2 ? 'hedge' : 'moss', NLT)); } }
     s.push(cyl(c, c, R + .06, 0, 6, m), cyl(c, c, R, 6, Ht, m, {dots: ['soot', .004]}), cyl(c, c, R + .1, Ht, Ht + 4, m));
     for (let k = 0; k < 10; k++){ const a = (k + .5)/10*Math.PI*2; s.push(box(c + Math.cos(a)*(R - .02) - .14, c + Math.sin(a)*(R - .02) - .14, Ht + 4, c + Math.cos(a)*(R - .02) + .14, c + Math.sin(a)*(R - .02) + .14, Ht + 10, m)); }
-    if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, own === 1 ? 'tile' : own === 3 ? 'shingle' : 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
+    if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, own === 1 ? 'tile' : 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
     if (v === 2) s.push(box(2.3, 0, 0, 2.7, 1.2, 12, m), box(2.3, 1.8, 0, 2.7, 3, 12, m));      /* (iq-m5-379) the ward's gate towers: the low wall's run carried in to the round wall, flush both ends */
     for (const z of [22, 46]) s.push(box(c + .3, c + R - .05, z, c + .45, c + R + .02, z + 9, 'soot', {noLine: true}), box(c + R - .05, c + .1, z + 6, c + R + .02, c + .25, z + 15, 'soot', {noLine: true}));
     return {w: 3, h: 3, solids: s, perch: v < 2 ? [] : [[c - R, c + R, Ht + 10, c + R, c + R, Ht + 10]]}; },

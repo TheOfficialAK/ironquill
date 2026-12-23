@@ -7027,7 +7027,18 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   ring) stood in the crypt's grey brick: they have no wall sprites, so `wallStyle` never reached the walls built for them in M6.8.
 - View only, painted once. Talk: the dungeon's `bare_ground` (FEATURES `world-growth-5`, private). Check `tools/police/caves429.mjs`
   (world) and its canary, a wall broken beside a hidden way.
-- Left: town and estate wall parts, the next small batch.
+
+## World growth 6: yards and city walls by country (23 Dec; the owner: "more in each place and then new places simultaneously")
+- **Yards** (`view/bounds.js`): the four pieces that keep a yard in (hedge, fence, paling, low wall) take their country's make: brick with a
+  coping in the capital, lime-washed walls under tile and driftwood by the sea, woven willow in the fen, tarred boards and brick in the
+  cinder country, whole logs and sharpened stakes in the north, drystone on the fells; the Heartland keeps its own, with laid hedges.
+  Every length ends in a post, a gate stands open where one empty cell parts two lengths, and by its cell a piece is whole, worn, mended
+  or broken. Looks only: every piece where it was, the same turn, the same way through.
+- **City walls:** Highmoor's, Saltmere's, Cinderhold's and Hrimgard's walls and towers are built in stone of their own through the dungeons' wall
+  painter (`view/wallart.js` `rp_*`: pale limestone with ivy, lime-washed rubble, sooted basalt, rimed fell-stone), with merlons on the
+  standing rows and cracked or mended lengths (FAULT 7 to 10: fresh stone in pale mortar).
+- View only. Talk `yard_walls` (FEATURES `world-growth-6`, private). Check `tools/police/bounds430.mjs` (world) and its canary, a gate hung
+  where a barrow stands.
 
 ## iq-m5-424: mist that lies in banks (23 Dec; the owner, from a dungeon: "btw the mist looks bad")
 - What was wrong: a dungeon's fog and marsh vapour were one blurred picture, 160 by 64, laid edge to edge over the whole view, so a phone showed the same smudge in some thirty rows; a wide clearing round the party left it only over the dark. Towns, the hall, camps, road scenes and raids laid a larger one the same way. The realm map makes its fog from the land and never repeated: left alone.
