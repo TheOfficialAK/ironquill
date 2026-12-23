@@ -6905,6 +6905,12 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.
 
+## iq-m5-424: mist that lies in banks (23 Dec; the owner, from a dungeon: "btw the mist looks bad")
+- What was wrong: a dungeon's fog and marsh vapour were one blurred picture, 160 by 64, laid edge to edge over the whole view, so a phone showed the same smudge in some thirty rows; a wide clearing round the party left it only over the dark. Towns, the hall, camps, road scenes and raids laid a larger one the same way. The realm map makes its fog from the land and never repeated: left alone.
+- Now (`view/mist.js`): separate banks and wisps, each with its own place, form and strength from its spot on the land, thick in some places and missing in others, drifting at two paces with a slow swell. In a dungeon they lie thin over the party and any foe in plain sight and thicken from where the party's sight ends, so the banks are what "shorter sight" looks like; fewer over the dark. A bank thins whole, so nothing cuts it; the dimmer far floor (`view/unseen.js`) goes under them.
+- No canvas is painted a frame (the old fog painted the whole view again each frame).
+- View only. Check `tools/police/mist424.mjs` ("the mist lies in banks") and its canary.
+
 ## iq-m5-424: a mild soft light, and no hard edge in it (23 Dec; the owner, from his iPhone on 422: "it's sharp boxes of light now", then "soft light doesnt need to be THAT detailed ... just something mild will do. just for show.")
 - **The hard edge:** the floor the party has seen but stands out of sight of was dimmed cell by cell, on or off, by a flat dark diamond
   (`view/world.js`), so a dead straight line crossed the floor 5.5 tiles from the party. The same in 421, 422 and 423 and since November;

@@ -1909,6 +1909,10 @@ export class WorldView {
     if (LITDBG && LITDBG.nopost) return;      // (tools: the frame as lit, without what is drawn over the light after it)
     const overFloor = (px, py) => { const u = (px - ox)/TW, v = (py - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); return isFloor(c, r) && exp[r*d.W + c]; };      // screen point to the cell under it
     gmark('weather');
+    // the floor seen before but out of the party's sight now lies dimmer, softly (view/unseen.js, iq-m5-424); where all is in sight (the hall, towns, camps, raids) there is none
+    // (under the mist and the fog, whose banks lie over the edge of the floor: laid over them it would cut them off there)
+    const misty = run.weather && /^(fog|mist)$/.test(run.weather.k), unseen = () => { if (run.sightR) drawUnseen(g, this.LC, cells, isFloor, run.heroes.filter(h => h.alive && !h.downed && !h.safe).map(h => [h.id, ...S(lerp(h, 'x'), lerp(h, 'y'))]), run.sightR, RSEC ? .28 : .5, now, this._unseen || (this._unseen = {}), d, W, H); };      /* (the Unending's round hall lit through by its band's light, R10: only a little dimmer) */
+    if (misty) unseen();
     drawWeather(g, run, W, H, now, S(cx, cy), ox, oy, cells, isFloor, S, overFloor);
     towerAbove(g, run, S, now); drawAshRise(g, run, W, H, now);      // the Oathstair's ash rising in a wave (view/towerfx.js)      // the visit's weather, as felt underground (view/weather.js)
     // ground hidden behind a building takes no puddles or splashes
@@ -1918,8 +1922,7 @@ export class WorldView {
     if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));
     if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
     gmark('glows');
-    // the floor seen before but out of the party's sight now lies dimmer, softly (view/unseen.js, iq-m5-424); where all is in sight (the hall, towns, camps, raids) there is none
-    if (run.sightR) drawUnseen(g, this.LC, cells, isFloor, run.heroes.filter(h => h.alive && !h.downed && !h.safe).map(h => [h.id, ...S(lerp(h, 'x'), lerp(h, 'y'))]), run.sightR, RSEC ? .28 : .5, now, this._unseen || (this._unseen = {}), d, W, H);      /* (the Unending's round hall lit through by its band's light, R10: only a little dimmer) */
+    if (!misty) unseen();
 
     // ---------------- emissive on top
     if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)
