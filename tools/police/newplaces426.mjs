@@ -64,6 +64,12 @@ export async function data(){ const out = [], bad = (t, at) => out.push(F('error
     if (N.SMALL_THINGS.some(q => names.has(q[0].toLowerCase()) || names.has(q[0].replace(/^the /, '').toLowerCase()) || ids.has(q[0]))) bad('A small thing at Orrinsrest is one of the realm\'s relics.');
     for (const t of mootFaults(M.mootTents, M.sparTents)) bad(t, 'src/sim/moot.js');
     if (!mootFaults(g => M.mootTents(g).map(t => ({...t, look: 0})), M.sparTents).length) bad('A field where a guild at war still camps passed: this check no longer sees it.', 'src/sim/moot.js'); }
+  /* the Company living real hours in each of them (sim/life.js lifeHour), its rivals settled as the game has them: every act played, nothing thrown, plain words */
+  { const g = (await imp('sim/guild.js')).newGuild(), LI = await imp('sim/life.js'), seen = new Set(); g.clock = 1800*3; (await imp('sim/rivals.js')).freshRivals(g.realm);
+    for (const place of N.NEW_PLACE_IDS){ g.realm.trip = {phase: 'home', place, party: Object.keys(g.heroes).slice(0, 4), arrived: g.clock, readyAt: 1e12, restUntil: 1e12}; const n0 = (g.realm.feed || []).length;
+      try { for (let h = 0; h < 24*10; h++){ g.clock += 75; LI.lifeHour(g); for (const a of Object.values(g.life.acts || {})) if (a && a.id) seen.add(a.id); } } catch (e){ bad(`Ten days in ${place} stop the game: ${e.message}.`, 'src/sim/life.js'); }
+      if (/undefined|NaN|\[object/.test(JSON.stringify((g.realm.feed || [])))) bad(`Ten days in ${place} leave broken words in the feed.`); }
+    const miss = N.NEW_SIGS.filter(q => !seen.has(q.act)).map(q => q.act); if (miss.length) out.push(F('warn', A, `Ten days in each: never seen ${miss.join(', ')}.`, AT)); }
   out.push(...(await (await import('./townlife.mjs')).perform({places: ['orrinsrest'], only: ['smallairing', 'smallvigil'], here: true})), ...(await (await import('./townlife.mjs')).perform({places: ['guildmoot'], only: ['mootring', 'mootfire'], here: true})));
   out.push(...(await (await import('./townlife.mjs')).perform({places: ['breachwall'], only: ['breachlay', 'wallwatch'], here: true})), ...(await (await import('./townlife.mjs')).perform({places: ['halfspan'], only: ['spansalvage', 'spanlamp'], here: true})),
     ...(await (await import('./townlife.mjs')).perform({places: ['turfstead'], only: ['digout', 'herddown'], here: true})), ...(await (await import('./townlife.mjs')).perform({places: ['merchantsrise'], only: ['feastwatch', 'portraitsit'], here: true})));

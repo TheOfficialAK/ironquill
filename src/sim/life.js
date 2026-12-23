@@ -949,7 +949,7 @@ function fortuneRead(g, L, place, name, H, r){
 /* our hero against one of another guild's hands in the ring (sim/newplaces.js mootring): each by gear, level and skills, no die;
    the hand nearest the hero's own level steps in */
 function sparK(g, h, q){ const A = (q.heroes || []).slice().sort((a, b) => Math.abs(a.lv - (h.lv || 1)) - Math.abs(b.lv - (h.lv || 1))); if (!A.length) return 1;
-  const F = heroFight(h), H2 = raiderHero(Object.assign({name: 'a hand of ' + q.name, rank: q.rank}, A[0]), rng(hashSeed('spar', g.realm.seed, q.id, Math.floor((g.clock || 0)/1800)))), E = heroFight(H2);
+  const F = heroFight(h), H2 = raiderHero(Object.assign({name: 'a hand of ' + q.name, rank: q.rank}, A[0]), rng(hashSeed('spar', g.realm.seed, q.id, Math.floor((g.clock || 0)/1800)))), E = heroFight(H2.hero);
   return Math.sqrt((F.dps + .7*F.hps)*F.tough)/Math.max(1, Math.sqrt((E.dps + .7*E.hps)*E.tough)); }
 /* the outcome of an activity: apply its effects, write its story */
 function finish(g, L, name, a, H){
