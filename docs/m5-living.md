@@ -6995,3 +6995,20 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - Talk: `homes_here` in town (FEATURES `world-growth-4`, private). Checks: `tools/police/homes428.mjs` (world) and its canary, and
   `ranges10b.mjs`, which holds every form's solids, doors and rooflines.
 - Left: town and estate wall parts, for a small batch of their own.
+
+## World growth 5: natural floors and broken walls (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- Batch 1 laid the built dungeons in their own stone; the ones nobody built still had one grey cobble under a tint.
+- **Natural grounds** (`view/cavefloor.js`, nine): caves in worn rock with cracks, gravel at the walls' feet and shallow basins under the
+  drips, by country (`cave`, mossed `glade`, ash-black `slag`, frosted `hoar`); `den` earth with straw, bones and claws' scores; the blue
+  `ice` with deep cracks and blown snow; the rootdeep's `roots` over black mould, leaves and amber; sea caves' tide-combed sand with
+  rock, weed and shells; ship-howes' peat with a walk of old boards. A dig opens an old crypt, so it takes the crypt's paving.
+  `caveFamily(where)` picks; `paving.js planPaving` lays (the worn way, nothing worn to a secret); Rifts and the Unending keep theirs.
+- **Broken walls** (`view/paving.js planFaults`, `view/wallart.js FAULT`): two to six places a built floor, by a chasm where there is one:
+  stones gone from the coping down in two blocks of a long wall, the packed core behind, a block cracked either side, the stones on the
+  floor under it. The wall still stands in the way. Never within five cells of a secret room or a hidden way, never at the vault, a
+  torch or a piece of furniture; none in raw rock or dry stone.
+- **Found on the way and put right:** the north's eight settings (crater, rootdeep, canopy, eyrie, ice city, ship-howe, sea cave, lights
+  ring) stood in the crypt's grey brick: they have no wall sprites, so `wallStyle` never reached the walls built for them in M6.8.
+- View only, painted once. Talk: the dungeon's `bare_ground` (FEATURES `world-growth-5`, private). Check `tools/police/caves429.mjs`
+  (world) and its canary, a wall broken beside a hidden way.
+- Left: town and estate wall parts, the next small batch.
