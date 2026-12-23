@@ -11,6 +11,7 @@ import { SETTINGS } from '../sim/settings.js';
 import { uniqueSet } from '../sim/northunique.js';
 import { META } from '../gfx/draw.js';
 import { setGroundLook } from './ground.js';
+import { paveFamily, planPaving } from './paving.js';
 
 /* the ambient light of each underground setting (the crypt's own: rgb(74,68,88)) */
 export const AIR = {crypt: null, sewer: 'rgb(60,74,66)', mine: 'rgb(78,66,54)', feyhall: 'rgb(66,88,84)', forge: 'rgb(98,58,46)', frost: 'rgb(74,88,112)',
@@ -40,8 +41,8 @@ export function floorLook(run, d){
   // brick"): a barrow's dry-stone and earth (natural rock, view/cliffart.js), a tower's dressed ashlar, an abbey's pale
   // stone with its ivy, the great gates' ancient blocks; a crypt keeps its grey brick, a fen crypt's green with damp
   if (run.where.rift){ const K = CRYPT_KIND.rift; L = {set: 'crypt', kind: 'rift', open: false, bg: null, tall: K.tall, low: K.low, rock: null, air: K.air, frost: false, rift: true}; setGroundLook(d, {tint: K.floor}); LOOK.set(d, L); return L; }      // a Hollow Rift (M6.5): the fey halls' pale stone gone violet, a bruise-coloured air
-  if (run.where.set === 'crypt'){ const K = CRYPT_KIND[run.where.kind === 'crypt' && run.where.terrain === 'marsh' ? 'fencrypt' : run.where.kind]; if (!K){ LOOK.set(d, null); return null; }
-    L = {set: 'crypt', kind: run.where.kind, open: false, bg: null, tall: K.tall || null, low: K.low || null, rock: K.rock || null, air: K.air || null, frost: false}; if (K.floor) setGroundLook(d, {tint: K.floor}); LOOK.set(d, L); return L; }
+  if (run.where.set === 'crypt'){ const K = CRYPT_KIND[run.where.kind === 'crypt' && run.where.terrain === 'marsh' ? 'fencrypt' : run.where.kind]; const pave = bandKey(run.where) ? null : planPaving(d, paveFamily(run.where)); if (!K){ if (pave) setGroundLook(d, {pave}); LOOK.set(d, null); return null; }      /* (its own stone, view/paving.js) */
+    L = {set: 'crypt', kind: run.where.kind, open: false, bg: null, tall: K.tall || null, low: K.low || null, rock: K.rock || null, air: K.air || null, frost: false}; if (pave || K.floor) setGroundLook(d, pave ? {pave} : {tint: K.floor}); LOOK.set(d, L); return L; }
   const US = uniqueSet(run), S2 = US ? SETTINGS[US] : S, key = S2.walls, has = META['dw_' + key + '_0'];      /* (the Deepbreak's lower floors the Mattock Kings' own, sim/northunique.js, M6.11c) */
   L = {set: US || run.where.set, open: !!S.open, bg: S.bg || null, tall: has ? 'dw_' + key + '_' : null, low: META['dws_' + key + '_0'] ? 'dws_' + key + '_' : null, air: AIR[US || run.where.set] || null, frost: !!S.frost, channel: run.where.set === 'sewer'};      // (channel: a sewer's water runs down its passages, iq-m5-116)
   if (bandKey(run.where)){ L.open = false; L.bg = null; }      // (the Unending's halls are inside its tower, whatever their country's setting: R10)
@@ -49,7 +50,7 @@ export function floorLook(run, d){
   if (SNOWY[run.where.set] && d.tiles) L.snow = snowOf(d, SNOWY[run.where.set]);
   if (L.open){ const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;
     const fk = new Uint8Array(d.W*d.H); for (let i = 0; i < fk.length; i++) fk[i] = d.roomOf && d.roomOf[i] >= 0 ? S.fk[0] : S.fk[1]; setGroundLook(d, {fk, snow: L.snow || null}); }
-  else if (S.floor) setGroundLook(d, {tint: S.floor, snow: L.snow || null});
+  else if (S.floor){ const pave = US || bandKey(run.where) ? null : planPaving(d, paveFamily(run.where)); setGroundLook(d, pave ? {pave, snow: L.snow || null} : {tint: S.floor, snow: L.snow || null}); }
   { const b = bandKey(run.where), TB = b && TOWER_BANDS[b]; if (TB && !L.open){ if (b === 'heights' && d.tiles) L.snow = snowOf(d, .35);      /* (the Frozen Heights' drifts lying on its floor, painted: never square) */ setGroundLook(d, {tint: TB.floor, snow: L.snow || null}); L.air = TB.amb || TB.air; } }      // a band of the Unending's own floor and air (R10)
   LOOK.set(d, L); return L;
 }

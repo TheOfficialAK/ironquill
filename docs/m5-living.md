@@ -6968,3 +6968,78 @@ The user, 23 Dec: "more in each place and then new places simultaneously". Two v
 - **The Halfspan** (batch 2; the Gloamfen's edge): `TOWN_RIVER.halfspan.half` lays the standing half of a great bridge over the river south of the town (`halfSpan`), broken in a wandering line (`px_spanlip`), a pier left alone in the water with a heron on it (`px_lonepier`), the far stump on the other bank. Six stalls on the deck, each with a keeper behind it and buyers before it, the way between kept clear; the end lamp and the salvage hoist at the broken end. The road in is from the west (`gateAt`).
 - **The pace held** (the user: "the pace gets faster and faster each build, stop it"): with four later villages both fixed seeds reached rank C 8 to 13 days sooner, because guild-wide draws picked among more places. `late: true` places are now left out of them: the beasts' rounds (`beasts.js placesIn`, `nearestPlace`), the Cult's raids and its web's targets (`cultwarn.js`, `ashcult.js`), allies' calls and caravans (`together.js`), the bearers' nearest village (`guild.js`), and ferries' and washouts' names (`roadcross.js`; an old ferry had been renamed after The Halfspan). A new place added later says `late: true` and any new draw over `PLACES` skips it.
 - Work out of doors: `spotsAt` only looked inside a building, so an act at a piece standing outside says `{out: true}` and `perform.js outwork` serves the ground at the piece's near sides.
+## iq-m5-425: a raid's numbers by their fighters, its ground whole as it opens (23 Dec; the user: "Fix both raid faults")
+- **The numbers.** Each new one started a line under the lowest still rising near it, with no end to it, so in a crowd the line was
+  handed on from fighter to fighter: up to 833 px below in a raid of 52 against 14, 5% of them past 316. Now (`view/floatnums.js
+  stackUp`, `STACK`) it takes the nearest free place by its own fighter: its own line, a line or two lower but never under the chest,
+  else a step to either side; what still meets is lifted apart as it is drawn. Drawn 22 to 126 px over the feet everywhere measured
+  (raids, a hunt of twelve, dungeons of Grades III and VI). As many said as before. A heal is lowered only under a cast's name it would cross.
+- **The ground.** The plain stand-ins of a raid's first frame were taken for the ground itself in its second, so the dark cover lifted
+  at once and the ground was painted in sight at the few milliseconds a frame a fight allows. Now a cover waits for the ground itself
+  and gives it all its time (`GROUND_425`), no longer than `RAID_WARM.max` as before (a town's cover the same); a place with no
+  cover (a hunt, a dungeon, a scene) paints 40 ms a frame till its ground is whole once; and the ground just past the screen is painted
+  before the camera comes to it, only when nothing on the screen waits. Picture memory: the same caps.
+- **Another guild's hall painted on the ride (the user: "Paint it on the ride").** A raid's inputs are settled as the warband sets out,
+  so its hall is built then and, in the ride's last four minutes, its pieces and its ground are painted a few milliseconds a frame, a
+  tenth of the time at most (`view/ridepaint.js`, `RIDEPAINT`): what the first frame shows, then where the raiders walk next
+  (`ground.js warmGround`). Its snow is settled then and kept (`run.snowAt`). `GROUND.ride` keeps under 5 MB more ground only while such a hall
+  is held; all of it is let go when the ride is off or over. A ride skipped opens behind the cover as before. A raid on our own hall is
+  not: its inputs are settled only as it begins.
+  Measured in a browser at 402 x 874, 3x, from the tap to the raid shown, nothing plain in its first six seconds: from the hall on the
+  graphics chip 5.5 to about 1.6 s, Classic 3.5 to 0.9; from the map 5.7 to between 2 and 3.4, Classic 4.6 to about 2. A ride's frames at most a few
+  ms longer than with no ride, one of 130 to 230 ms as the warband sets out. Pictures 326 MB at most, as before.
+- View only. Check `tools/police/raid425.mjs` ("a raid's numbers and ground") and its canary.
+
+## Monsters' bodies in one piece (423's feedback, branch `claude/monster-motion-az45mz`, for the build after 424)
+
+- The user, 23 Dec: "for all bosses or monsters, movement is emulated but the pixels shifting give it this weird splits across the
+  body", and of the Mirecoil: "is he walking or floating haha".
+- **Why:** the rig cut every beast, crawler, giant and robed master into straight pieces (head, neck, trunk, rump, upright strips of a
+  serpent) and slid each by whole pixels, so every cut opened or stepped as it moved; the bigger the beast, the wider. The shadow was
+  one small blob at the middle whatever the length. 36 of 236 looks came badly apart, 182 showed a loose piece somewhere.
+- **Now** (`view/onebody.js`): a pose bends the whole body as one smooth field, so no two neighbours part. Legs are found in the
+  drawing itself and turn about the very row they join; a serpent's bend runs down its length by the ground it covers, belly on the
+  floor; a robe or roots sway as one cloth; a swarm's creatures each move whole. The shadow lies along the body's own line, darkest
+  under the feet; only true flyers hover, higher, over a small shadow. The fallen sink where they stand in place of turning on end.
+- **Also found:** any walker turned straight about kept its old heading for ever (`strideStep`), both feet trailing as long as it
+  walked that way; heroes and townsfolk had it too.
+  The Ironshell and its hatchlings walked backwards: their art looks left (`rigdata.js LOOKS_LEFT`, read by the rig and the realm map).
+- Cost as before: each pose painted once onto the look's own sheet, no new canvas a frame, nothing bent while drawing.
+- View only. Check "a monster's body in one piece, in every frame" (`tools/police/onebody423.mjs`, 20 s) and its canary.
+
+## The ground runs on with no seam (after 423, 23 Dec, branch `claude/ground-seams-lmlmfd`)
+- The owner's photos of a hunt and of the guild grounds, and "Yes, fix the seams too": ground changing colour along ruler-straight
+  lines with a row of dark dots, black past the bottom left, the ward's cobbles and dirt ending in straight corners. His rule: "there
+  should never be any environmental asset that is straight cut like the snow on the floor".
+- Cause: past a map's edge the ground was painted a second way (`view/margin.js`: a coarse ring 16 cells wide, black past it; round a
+  guild's grounds a repeating tile), so every hunt, road, camp and place scene showed its map's edge as a line; the dots were the
+  border's pixels left bare and a wall's shade where no wall stood. Inside, lanes, yards and ponds followed their square cells.
+- Now one painter does both. `view/ground.js padded` carries the map on 14 cells about it (its own last cells mirrored raggedly, then
+  the country's ground; the roads, rivers, shores and the woods' shade with them), `outTile` paints the pieces past the edge from the
+  same stores, `wayOut` runs a guild's road out of its gate, `outTone` is the tone a piece shows till it is painted. Cobbles break
+  up stone by stone where they end (`cobField`, `stoneKept`), dirt and grass wander across their cells (`softMat`), small ponds are
+  round. The rock between a guild's grounds and its vault level (`landEnd`) is country too: no wall and no wall's shade there. Built
+  floors and laid kerbs stay straight. Raids fought on a guild's grounds and rivals' halls take the same code.
+- Kept, never painted each frame: pieces of 320 px in the ground's own store (`view/world.js`, `cache.out`), painted in the ground's
+  frame budget; the old ring's picture (about 10 MB a scene) is gone. Checks: "the ground past the edge of a map with no seam" and
+  its canary (`tools/police/groundedge.mjs`).
+
+## World growth, batch 1: the dungeons' floors (23 Dec, branch `claude/world-growth-1-25z0zy`, for iq-m5-425)
+
+- The owner, 21 Dec: the placement rules first, "THEN we expand the world and the new assets". The atlases against the game: furniture
+  is nearly all there since December; what is missing is mostly the ground. Every built dungeon had the same grey cobbles under a tint.
+- **Thirteen stones** (`view/paving.js`), one for each kind of built dungeon (crypts by country, barrows, towers, gates, abbeys, sewers,
+  mines, the Mattock Kings' deeps, frost vaults, fey halls, forges), laid by the atlases' rules: flags in the halls and along the way,
+  toothed where they meet another paving; bricks in the service rooms, laid across the walk; small cobbles in the side ways; dressed
+  slabs in the rooms of state with an inlaid line, a mosaic of the place's own at the middle and an inlaid slab at each door; one slab
+  under anything heavy; a path worn from door to door; stone darkened round a pool, with a kerb of its own stone.
+- **Nothing given away:** a secret room, its door and a hidden way keep plain flags and no path. Caves, roots, ice, Rifts, the
+  Unending's bands and all under the open sky keep their floors.
+- **Cost:** view only, painted once into the floor's chunks (`view/ground.js`), so a frame draws what it drew; a cell's one painting
+  about a sixth longer (132 to 153 microseconds in Node), within the same few milliseconds a frame.
+- Check `tools/police/paving425.mjs` (world) and its canary, a path worn into a secret room.
+
+## iq-m5-425: the release's own change (23 Dec)
+- The ordinary raid's page test (`tools/sceneframe.cjs`, `RAID_READ`) reads the raid for six seconds after the page closes and judges its
+  highest reading, where one moment was read before; the limit is the same (half the drawing before the page opened). A raid swings from
+  430 to 3,600 quads within seconds, so one reading failed a healthy build about 1 time in 4 (the owner, 23 Dec: "Deploy 425 with all four").

@@ -39,12 +39,23 @@ export function capNums(nums){
   const rank = m => (m.quiet ? -1 : m.tier === 'small' ? 0 : m.tier === 'big' ? 2 : 1);
   const order = nums.filter(isNum).sort((a, b) => rank(a) - rank(b) || b.t - a.t);
   for (const m of order){ if (k <= NUMS.cap) break; const i = nums.indexOf(m); if (i >= 0){ nums.splice(i, 1); k--; } } }
-/* (iq-m5-290, the visual sweep: a heal and a BLOCK risen over one hero at once were drawn one over the other) a new number
-   or word over a target where another young one is still rising starts a line lower (clear of a cast's name above), so each reads */
-export const STACK = {near: .9, young: .6, step: 11, big: 20};
-export function stackUp(nums, m){ let low = null; for (const o of nums){ if (o === m || o.quiet || o.t > STACK.young || !(o.dmg || o.heal || o.wordOf) || (o.heal && m.heal)) continue;      /* (numbers and words only: a cast's name keeps its own place above) */
-    if ((m.uid != null && o.uid === m.uid) || Math.abs(o.x - m.x) + Math.abs(o.y - m.y) < STACK.near){ const d = (o.dy || 0) - (m.tier === 'big' ? STACK.big : STACK.step); low = low == null ? d : Math.min(low, d); } }
-  if (low != null && low < (m.dy || 0)) m.dy = low; return m; }
+/* a number's height over its fighter's head as it rises, in world px (view/world.js draws it by this) */
+export const riseOf = m => (m.dmg || m.heal ? (m.t < .8 ? m.t : .8 + (m.t - .8)*.35) : m.t)*26 + (m.dy || 0);
+/* a new number or word where another is still rising (iq-m5-290: a heal and a BLOCK over one hero were drawn one over the
+   other) takes the nearest free place by its own fighter: its own line, else one a line or so lower, never under STACK.low
+   (its fighter's chest), else a step to its right or left. (Alastair, 23 Dec: in a big raid they stood far below the
+   fighters. Each had started a line under the lowest one near it with no end to it, so a crowd's blows handed the line on
+   from fighter to fighter: up to 833 px down.) Whatever still meets is lifted apart as it is drawn (world.js drawLabels) */
+export const STACK = {step: 11, big: 20, low: -24, side: 40};
+const halfW = m => (String(m.n).length*5 + 2)*numLook(m).sc/2;
+export function stackUp(nums, m){
+  const X = o => (o.x - o.y)*16 + (o.dx || 0), Y = o => (o.x + o.y)*8 - riseOf(o), x0 = m.dx || 0, y0 = m.dy || 0, wide = halfW(m);
+  const near = nums.filter(o => o !== m && !o.quiet && (o.dmg || o.heal || o.wordOf));      /* (numbers and words only: a cast's name keeps its own place above) */
+  const gap = o => o.tier === 'big' || m.tier === 'big' ? STACK.big : STACK.step, hit = () => near.find(o => Math.abs(X(o) - X(m)) < halfW(o) + wide && Math.abs(Y(o) - Y(m)) < gap(o));
+  for (let i = 0, d = 0; Math.abs(d) <= STACK.side; i++, d = (i % 2 ? 1 : -1)*Math.ceil(i/2)*(wide*2 + 2)){ m.dx = x0 + d; m.dy = y0;
+    for (let o; (o = hit());){ m.dy -= gap(o) - (Y(m) - Y(o)) + .01; if (m.dy < STACK.low) break; }
+    if (m.dy >= STACK.low) return m; }
+  m.dx = x0; m.dy = y0; return m; }
 /* a word over a target (IMMUNE, DODGED, BLOCK), once a moment there; BLOCK keeps its side's colour as before (team) */
 function wordAt(nums, e, u, text, team){
   if (nums.some(m => m.wordOf === text && (u ? m.uid === u.id : Math.abs(m.x - e.x) + Math.abs(m.y - e.y) < .9) && m.t < NUMS.word)) return;
@@ -58,7 +69,7 @@ export function dmgNum(nums, e, run, skill, kill){
   if (e.blocked) return wordAt(nums, e, u, 'BLOCK', e.team);      // (a blocked blow has always read BLOCK, not its number)
   const v = e.n*(run.ns || 1), max = u ? u.maxHp : 0;
   const q = u ? nums.find(m => m.dmg && m.uid === u.id && m.team === e.team && m.t - m.lastT < NUMS.merge && m.t < NUMS.span) : null;
-  if (q){ q.raw += e.n; q.sum += v; q.n = Math.max(1, Math.round(q.sum)); q.crit = q.crit || !!e.crit; q.skill = q.skill || !!skill; q.tier = tierOf(q.raw, max, q.crit, q.skill); q.kill = q.kill || !!kill; q.lastT = q.t; q.life = Math.max(q.life, q.t + lifeOf(q.tier)); if (q.quiet && shownBlow(q)){ q.quiet = false; q.t = Math.min(q.t, .1); q.lastT = q.t; q.life = q.t + lifeOf(q.tier); } return q; }
+  if (q){ q.raw += e.n; q.sum += v; q.n = Math.max(1, Math.round(q.sum)); q.crit = q.crit || !!e.crit; q.skill = q.skill || !!skill; q.tier = tierOf(q.raw, max, q.crit, q.skill); q.kill = q.kill || !!kill; q.lastT = q.t; q.life = Math.max(q.life, q.t + lifeOf(q.tier)); if (q.quiet && shownBlow(q)){ q.quiet = false; q.t = Math.min(q.t, .1); q.lastT = q.t; q.life = q.t + lifeOf(q.tier); stackUp(nums, q); } return q; }
   const tier = tierOf(e.n, max, e.crit, skill), m = {x: e.x, y: e.y, t: 0, lastT: 0, n: Math.max(1, Math.round(v)), raw: e.n, sum: v, dmg: true, crit: !!e.crit, skill: !!skill, team: e.team, kind: e.kind, tier,
     uid: u ? u.id : null, id: u ? u.id : undefined, foe: e.team === 1, follow: !!u, dx: (Math.random() - .5)*NUMS.jitter, dy: Math.random()*6, life: lifeOf(tier), kill: !!kill};
   m.quiet = !shownBlow(m); nums.push(stackUp(nums, m)); capNums(nums); return m; }

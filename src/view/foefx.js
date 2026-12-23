@@ -227,7 +227,7 @@ export function foeIngest(e, fx, nums, run){
 export function clearOfNames(nums, run, e){ let dy = 0; const sx = (e.x - e.y)*16, sy = (e.x + e.y)*8;
   for (const m of nums){ if (!m.skill || m.t > .9) continue; const c = (m.foe ? run.foes : run.heroes).find(h => h.id === m.id); if (!c) continue;
     const cx = (c.x - c.y)*16, cy = (c.x + c.y)*8, half = String(m.n).length*3.5 + 14; if (Math.abs(cx - sx) > half) continue;
-    const gap = (sy - 44) - (cy - 44 - (m.dy || 0) - m.t*26); if (gap < 12) dy = Math.min(dy, gap - 12); }
+    const gap = (sy - 44) - (cy - 44 - (m.dy || 0) - m.t*26); if (gap < 12 && gap > -12) dy = Math.min(dy, gap - 12); }      /* (only a name it would cross: one over a caster well below it sent the heal down after it) */
   return dy; }
 /* a heal number already rising close by (a pace and a half, just landed) for the same side, to sum into: numbers never sit on
    one another (the UI engine's rule) */

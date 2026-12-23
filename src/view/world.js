@@ -62,15 +62,16 @@ import { emIngest, drawEmFx } from './emeritusfx.js';      // Alastair in battle
 import { powerIngest, drawPowerFx } from './powerfx.js';      // legendary powers, seen (iq-m5-199)      // the fight affixes, seen (iq-m5-170)
 import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX, subCape, leechIngest, spellIngest, spellLights, setLive } from './skillfx.js';
 import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
-import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey, releaseGround } from './ground.js';
+import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey, releaseGround, OUT, hasOut, outTile, outTone, releaseOut, landEnd, paveOf } from './ground.js';
+import { circleCovered } from './paving.js';
 import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
-import { marginOf, marginSprite, countryFill, estateMargin } from './margin.js';
+import { marginOf, marginSprite, deepFill, estateMargin } from './margin.js';
 import { fxFrame, fxGovern, takeGlow } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
-import { NUMS, dmgNum, healNum, numLook, unitAt } from './floatnums.js';
+import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
 import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weight.js';      // fights with weight (iq-m5-342)      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
@@ -488,6 +489,15 @@ const FLOOR_TONE = new Map(); let TONE_CV = null;
      is let go once it is laid into its floor piece on the chip, so it is held once there and not also as a canvas and its own
      copy on the chip; a piece let go paints it again. A dungeon keeps it (its pieces are laid again as it is explored) */
 export const GROUND_412 = {near: true, soft: true, k: 8, free: true};
+/* (Alastair, 23 Dec: a raid's ground stood plain, no cobbles nor grass, for some seconds at its start. Behind the raid's own
+   dark cover the plain stand-ins laid in the first frame were taken for the ground itself in the second, so the cover lifted
+   on them; the ground then came at the few milliseconds a frame kept for a fight, fewer yet once frames ran late)
+   - behind a cover (run.warming) the ground has all the cover's time;
+   - open: a place shown with no cover (a hunt, a dungeon's floor, a scene) has this many ms a frame from its first frame
+     till its ground is whole once, then GROUND.budget as ever;
+   - ahead: the ground this many world px past the screen's edges painted before the camera comes to it, out of the same
+     budget and only when nothing on the screen waits (a place at home has its own way: every cell known) */
+export const GROUND_425 = {open: 40, ahead: 160};
 let SOFT_CV = null;
 export function floorTone(n){ let k = FLOOR_TONE.get(n); if (k !== undefined) return k; k = null; const m = META[n];
   if (!m) { FLOOR_TONE.set(n, null); return null; } const im = pageImg(m); if (!im || im.complete === false || !im.width) return null;      // (not kept till the atlas is in)
@@ -1127,9 +1137,9 @@ export class WorldView {
     const BG = d.bg || (OPEN && LK.bg) || '#07060a', ROCKY = !d.bg && !d.fk && !OPEN && !run.home && ROCK.on;      // an outdoor scene stands on its own country, not in the dark
     gmark('ground');      // the frame guard's layers (view/frameguard.js, iq-m5-405): the calls from here on are the ground's
     if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }
-    if (d.estate){ const deep = !!(run.cam && d.raid && run.cam[0] >= d.raid.zoneX); countryFill(g, deep, ox, oy, W, H);      // the Guild Quarter's country to every edge (view/margin.js, the user, 2 Dec)
-      if (!deep){ g.fillStyle = '#8a7656'; for (const [c, r] of estateMargin(d).road){ if (c >= 0 && r >= 0 && c < d.W && r < d.H) continue; const [x, y] = this.iso(c, r), X = x + ox, Y = y + oy; if (X < -40 || X > W + 40 || Y < -20 || Y > H + 20) continue; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + TW, Y + TH); g.lineTo(X, Y + 2*TH); g.lineTo(X - TW, Y + TH); g.fill(); } } }
-    const MG = marginOf(d); if (MG) g.drawImage(MG.cv, Math.round(ox - MG.ox), Math.round(oy - MG.oy));      // the country past a scene's edge (view/margin.js, iq-m5-116), laid over the background's fill, never under it (VS1: the fill had hidden it, every scene's edge a dark band)
+    const DEEPV = !!(d.estate && run.cam && d.raid && run.cam[0] >= d.raid.zoneX);      // (the camera down in a guild's vault level)
+    if (d.estate){ if (DEEPV) deepFill(g, ox, oy, W, H); else { g.fillStyle = outTone(d); g.fillRect(0, 0, W, H); } }      // the Guild Quarter's country to every edge (the user, 2 Dec): its plain tone here, its painted ground below (OUTG)
+    const MG = marginOf(d); if (MG) g.drawImage(MG.cv, 0, 0, W, H);      // the country past a scene's edge (view/margin.js, iq-m5-116): its plain tone laid over the background's fill, never under it (VS1), till its ground is painted (OUTG)
     if (ROCKY){ const tR = performance.now(); drawRockLayer(g, BG, d, run.explored, rockLook(run.where), ox, oy, WALL);      /* (the ground and the rock laid once as a layer and copied, iq-m5-338c) */ const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     waitFrame(run, now);      // every waiting foe's alpha eased once a frame (view/waitfoes.js, iq-m5-281)
     const exp = run.explored, vis = run.visible, at = (c, r) => (c < 0 || r < 0 || c >= d.W || r >= d.H) ? 0 : d.tiles[r*d.W + c];
@@ -1188,9 +1198,9 @@ export class WorldView {
     const pitAt = (c, r) => d.chasm && c >= 0 && r >= 0 && d.chasm[r*d.W + c];      // (a chasm's edge throws no wall's shade)
     // a chunk's stand-in while its painted ground bakes: each cell a flat diamond in its floor's own tone (the mean of its
     // tile, FLOOR_TONE), the stairs as they are, one path a tone (iq-m5-192; GROUND_FALLBACK counts it for the tools)
-    const plainFloor = (g, list) => { const by = new Map(), lay = GROUND.on && groundSnowKey(d) ? snowLay(d) : null; GROUND_FALLBACK.n++;
+    const plainFloor = (g, list) => { const by = new Map(), lay = GROUND.on && groundSnowKey(d) ? snowLay(d) : null, pvd = paveOf(d); GROUND_FALLBACK.n++;
       for (const [c, r, x, y] of list){ const t = at(c, r); let k = null;
-        const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = floorTone(n);
+        const n = t === TILE.FLOOR || t === TILE.GATE || t === TILE.STAIRS ? `${fp(c, r)}_0_0` : t === TILE.WATER ? 'iwater' : null; if (n) k = pvd && t !== TILE.WATER ? pvd.tone : floorTone(n);
         if (lay && lay[r*d.W + c]) k = '#cfd4da';      /* (snow while its ground bakes, never a green field under snowy roofs, R8) */
         if (k){ let L = by.get(k); if (!L) by.set(k, L = []); L.push(x, y); } else if (n) spr(g, n, x, y);      // (one tile for all, never the alternating four)
         if (t === TILE.STAIRS) flight(g, c, r, x, y); }
@@ -1203,6 +1213,8 @@ export class WorldView {
       plainFloor(s, ring); s.setTransform(1, 0, 0, 1, 0, 0);
       const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y);
       q.save(); q.globalCompositeOperation = 'source-in'; q.imageSmoothingEnabled = true; q.drawImage(S, 0, 0, sw, sh, 0, 0, sw*k, sh*k); q.restore(); };
+    const E0 = d.estate ? landEnd(d) : 1e9, E1 = d.estate && d.raid ? d.raid.zoneX : 0;      // (the grounds' east edge runs on as country: no wall stands there, nor throws a shade)
+    const past = hasOut(d) && !d.under, bare = (c, r) => isFloor(c, r) || past && (c < 0 || r < 0);      // (the country runs on past the edge: no wall stands there to throw a shade, 423's dotted line)
     const paintFloor = (g, list, Sx, decals, painted, under) => {
       for (const [c, r, x, y] of list){
         const t = at(c, r);
@@ -1217,9 +1229,9 @@ export class WorldView {
       // calls an edge, the most of a walk's world in tools/dunframe.cjs; one colour, so the bands' order changes nothing)
       const CS = typeof document !== 'undefined' ? contactShade(SHADE.on) : null;
       if (CS) for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
-        if (!isFloor(c, r - 1) && !pitAt(c, r - 1)) g.drawImage(CS[0], x, y);
-        if (!isFloor(c - 1, r) && !pitAt(c - 1, r)) g.drawImage(CS[1], x - 16, y); }
-      else contactShadeAt(g, list, SHADE.on, isFloor, pitAt);
+        if (!bare(c, r - 1) && !pitAt(c, r - 1)) g.drawImage(CS[0], x, y);
+        if (!bare(c - 1, r) && !pitAt(c - 1, r)) g.drawImage(CS[1], x - 16, y); }
+      else contactShadeAt(g, list, SHADE.on, bare, pitAt);
       for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
@@ -1231,7 +1243,7 @@ export class WorldView {
     const cex = homeB ? null : exp, ex = i => !cex || cex[i] === 1;
     if (homeB || GROUND.on){
       const CH = 24, FC = this.floorChunks || (this.floorChunks = {}), FK = (homeB ? 'home' : 'run') + (GROUND.on ? '' : '0') + (DUNDRESS.on ? '' : 'b'), FM = FC[FK] || (FC[FK] = new WeakMap()); let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
-      const first = !cache.seen, deadline = performance.now() + (cache.seen ? GROUND.budget*SHED.bake : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
+      const first = !cache.seen, deadline = performance.now() + (run.warming || (!cache.seen ? GROUND.first : !cache.whole && !homeB ? GROUND_425.open : GROUND.budget*SHED.bake)); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (homeB ? !d.low : !(run.raid && d.raidLow)) return; if (!homeB) return raidLow(q, Sx, c0, r0);
@@ -1250,7 +1262,7 @@ export class WorldView {
       const wallShade0 = (q, Sx, c0, r0, cw, chh) => { const k = 2, fw = Math.ceil(cw/k), fh = Math.ceil(chh/k); let sun = null, ao = null;
         const P2 = (u, v) => { const [x, y] = Sx(u, v); return [x/k, y/k]; };
         for (let r = Math.max(0, r0 - 2); r < Math.min(d.H, r0 + CH); r++) for (let c = Math.max(0, c0 - 3); c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c;
-          if (d.tiles[i] !== TILE.VOID || !ex(i)) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
+          if (d.tiles[i] !== TILE.VOID || !ex(i) || c >= E0 && c < E1) continue; let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; } if (!near) continue;
           const st = d.stand && d.stand.get(i), front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), hg = st || (d.back && d.back[i] ? BACK_SHADE : front && !behind ? (d.cut && d.cut[i] ? CUT : WALL) : 8);
           if (!sun){ sun = new Float32Array(fw*fh); ao = new Float32Array(fw*fh); }
           const pts = []; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) pts.push(P2(c + u, r + v), P2(c + u + hg*SUN.x, r + v + hg*SUN.y));
@@ -1261,12 +1273,22 @@ export class WorldView {
       const bakeBy = run.warming ? performance.now() + run.warming : Infinity, waited = this.pending; this.pending = false;
       // the snow lying on the ground now (iq-m5-336k, view/snowlie.js): by the month, the country and the weather, in steps;
       // a chunk painted with other snow is painted again, the old one shown till the new is done (never a flash)
-      if (GROUND.on) setGroundSnow(d, snowNow(d, run.sky, ((homeB || d.kind === 'scene') && !run.raid || !!(run.raid && d._rival && d.snow)) && !d.under && d.map !== 'bivouac'));      /* (a northern guild's hall in its country's snow, R8) */
+      if (GROUND.on) setGroundSnow(d, run.snowAt !== undefined ? run.snowAt : snowNow(d, run.sky, ((homeB || d.kind === 'scene') && !run.raid || !!(run.raid && d._rival && d.snow)) && !d.under && d.map !== 'bivouac'));      /* (a northern guild's hall in its country's snow, R8) */
       const snk = GROUND.on ? groundSnowKey(d)*8 + SEASONS.indexOf(SEASON.now) + 1 : 0;      // (the season too: the low things baked with the ground are drawn in it)
       const underSnow = GROUND.on && groundSnowKey(d) > 0 ? dc => SNOWED.test(dc.type) && (!d.sky || d.sky[dc.r*d.W + dc.c]) : null;      // (what lies on the ground is under the snow: leaves, moss, mud, a garden's rows)
+      /* the ground past the map's edge (423: "never any environmental asset that is straight cut"), under the map's own: the same
+         painter's pieces (view/ground.js outTile), laid once each on a kept canvas like a chunk; those still to paint are
+         painted below, once the map's own are */
+      const outDue = [], OUTG = GROUND.on && !DEEPV && hasOut(d);
+      if (OUTG){ const S0 = OUT.S, OP = cache.out || (cache.out = new Map()), sk = d.under ? 0 : groundSnowKey(d);
+        for (let ty = Math.floor(-oy/S0); ty*S0 + oy < H; ty++) for (let tx = Math.floor(-ox/S0); tx*S0 + ox < W; tx++){ const key = tx + ',' + ty; let P = OP.get(key); if (P && P.none) continue;
+          if (P && (P.cv.width === 0 || P.cv.__glLayer && !(g.__gpu && P.cv.chip === g.chip))) P = null;      // (let go to save memory, or on a chip since lost)
+          if (P){ CANVAS.get(cache.id + 'o' + key); g.drawImage(P.cv, tx*S0 + ox, ty*S0 + oy); }
+          if (!P || P.sk !== sk) outDue.push([Math.hypot((tx + .5)*S0 + ox - W/2, (ty + .5)*S0 + oy - H/2), tx, ty, key, P, sk]); } }
       /* the ground still to paint on screen, nearest the middle first (GROUND_412.near): painted here up to the frame's deadline,
-         and the loop below lays what is ready (the first frame a place is seen, or while the last one waited on its ground) */
-      if (GROUND.on && GROUND_412.near && (first || waited) && performance.now() < Math.min(deadline, bakeBy)){ const todo = [], mx = W/2 - ox, my = H/2 - oy;
+         and the loop below lays what is ready (the first frame a place is seen, or while the last one waited on its ground); behind
+         a cover half its time, so pieces are laid as they come and none is let go before it is laid when many are on the screen */
+      if (GROUND.on && GROUND_412.near && (first || waited) && performance.now() < Math.min(deadline, bakeBy)){ const todo = [], nearBy = run.warming ? performance.now() + run.warming/2 : deadline, mx = W/2 - ox, my = H/2 - oy;
         for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
           const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
           if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
@@ -1275,7 +1297,7 @@ export class WorldView {
           if (ck && ck.cv.width && ck.seen === seen && ck.sig === sig && ck.sk === snk) continue; if (groundReady(d, c0, r0, sig)) continue;
           todo.push([Math.hypot((u0 + u1)/2 - mx, (v0 + v1)/2 - my), c0, r0, u0, v0, u1 - u0, v1 - v0, sig]); }
         todo.sort((a, b) => a[0] - b[0]);
-        for (const [, c0, r0, u0, v0, cw, chh, sig] of todo){ if (performance.now() > Math.min(deadline, bakeBy)) break; groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, Math.min(deadline, bakeBy)); } }
+        for (const [, c0, r0, u0, v0, cw, chh, sig] of todo){ if (performance.now() > nearBy) break; groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, nearBy); } }
       for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){
         const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40;
         if (u1 + ox < 0 || u0 + ox > W || v1 + oy < 0 || v0 + oy > H) continue;
@@ -1285,17 +1307,18 @@ export class WorldView {
         if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
         if (ck && ck.cv.__glLayer && !(g.__gpu && ck.cv.chip === g.chip)) ck = null;      /* (412: a piece laid on a graphics chip since lost, or on another: painted again here; Classic was handed the chip's layer, which a 2D canvas cannot draw, and the frame failed at the first piece, so the raid on the Quarter drew no scene once the chip was lost: tools/sceneframe.cjs) */
         if (!ck || ck.seen !== seen || ck.sig !== sig || ck.sk !== snk){ const was = ck && ck.cv.width && ck.seen === seen && ck.sig === sig ? ck : null;      // (only the snow has changed: the old ground stays up meanwhile)
-          if (performance.now() > bakeBy){ if (was){ g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
+          if (performance.now() > bakeBy){ if (was){ if (was.sk === -1) this.pending = true; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
-          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type) && !(underSnow && underSnow(dc)));
+          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type) && !(underSnow && underSnow(dc)) && !circleCovered(paveOf(d), d, dc));
           // the carpets: woven pieces painted into the floor as it is, any length either way, joined where they meet (view/carpet.js, iq-m5-320)
           const carpets = CARPET.on ? carpetsOf(d, allDc) : null, under = carpets && carpets.length ? (q0) => paintCarpets(q0, d, carpets, c0, r0, CH, u0, v0, cex ? ex : null) : null;
           // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is
           // done each cell is a plain tone of its floor (iq-m5-192: the old tiles cell by cell flashed a checkerboard in the
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
-          if (GROUND.on && !G && was){ if (was.sk === -1) GROUND_FALLBACK.n++; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP)
+          if (GROUND.on && !G && was){ if (was.sk === -1){ GROUND_FALLBACK.n++; this.pending = true; } g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP: its ground is still to come, so a cover waits on it; before 425 the second frame took it for the ground itself)
+          if (GROUND.on && !G && run.warming){ this.pending = true; continue; }      // (nothing of it is seen behind the cover: no stand-in laid)
           if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
             if (GROUND_412.soft) softFloor(q, list, Sx, c0, r0, cw, chh); else plainFloor(q, list); lowThings(q, Sx, c0, r0);
             if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
@@ -1314,6 +1337,20 @@ export class WorldView {
           if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK); }
         else if (GROUND.on) CANVAS.get(cache.id + key);
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
+      if (outDue.length){ const by = first ? performance.now() + GROUND.first : Math.min(deadline, bakeBy), S0 = OUT.S; outDue.sort((a, b) => a[0] - b[0]);
+        for (const [, tx, ty, key, was, sk] of outDue){ if (performance.now() > by){ this.pending = true; break; }
+          const T = outTile(d, tx, ty, by); if (T === null){ this.pending = true; break; } if (T === false){ cache.out.set(key, {none: true}); continue; }
+          const cv = pieceCanvas(g, was && was.cv); cv.width = cv.height = S0; freshPiece(cv, S0, S0).drawImage(T, 0, 0); if (cv.__glLayer) g.chip.forget(T); releaseOut(d, tx, ty);
+          const P = was || {}; P.cv = cv; P.sk = sk; cache.out.set(key, P); CANVAS.set(cache.id + 'o' + key, P, S0*S0, DROP_CHUNK); this.pending = true; } }      // (laid from the next frame on)
+      if (!this.pending) cache.whole = true;
+      // the ground just past the screen painted before the camera comes to it (GROUND_425.ahead)
+      if (GROUND.on && !homeB && !this.pending && !run.warming){ const M = GROUND_425.ahead, at = [Math.round(ox/64), Math.round(oy/64), W, H, snk].join(); let A = cache.ahead;
+        if (!A || A.at !== at){ A = cache.ahead = {at, todo: []};
+          for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){ const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40, far = Math.max(-ox - u1, u0 + ox - W, -oy - v1, v0 + oy - H, 0);
+            if (!far || far > M) continue; let any = false, sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++){ const t = d.tiles[r*d.W + c]; if (t !== TILE.VOID) any = true; sig = (Math.imul(sig, 31) + t) | 0; }
+            const ck = cache.get(c0 + ',' + r0); if (any && !(ck && ck.cv.width && ck.sig === sig && ck.sk === snk)) A.todo.push([far, c0, r0, u0, v0, u1 - u0, v1 - v0, sig]); }
+          A.todo.sort((a, b) => b[0] - a[0]); }
+        while (A.todo.length && performance.now() < deadline){ const [, c0, r0, u0, v0, cw, chh, sig] = A.todo[A.todo.length - 1]; if (!groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline)) break; A.todo.pop(); } }
     } else paintFloor(g, cells, S, decalsOf(d, run).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
     // under the open sky: what is outside (the sky mask, or out of doors by the floor's kind; a ruin under the open sky is all
@@ -1413,7 +1450,7 @@ export class WorldView {
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
       add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); } }
     for (const [c, r, x, y] of cells){
-      if (isFloor(c, r) || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
+      if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
       if (!near) continue;
       const front = seenFloor(c + 1, r) || seenFloor(c, r + 1) || seenFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1);
@@ -1485,7 +1522,7 @@ export class WorldView {
       add(p.x + p.y + (p.dk || 0), () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); if (SMk) this.wisp(g, x + 1, y0 - FLc.lift - 12, (p.x*.37 + p.y*.11) % 1, now, 12); }, boxOf(name, x, y + 6, k));
     }
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
-    { const MT = MG ? MG.trees : d.estate && !(run.cam && d.raid && run.cam[0] >= d.raid.zoneX) ? estateMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
+    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
     // a crowd the scene keeps for the view (the King's Lists' stands, iq-m5-116): on their tiers, cheering in their own time
     for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
     // the party's campfire
@@ -2039,7 +2076,7 @@ export class WorldView {
     // floating numbers and speech bubbles
     for (const n of this.nums){ if (n.quiet) continue;      /* (a small blow: its flash and recoil only, view/floatnums.js, iq-m5-342) */
       if (n.follow && n.ids && n.ids.length > 1){ const es = run.heroes.filter(h => n.ids.includes(h.id)); if (es.length){ n.x = es.reduce((a, h) => a + h.x, 0)/es.length; n.y = Math.min(...es.map(h => h.y)); } } else if (n.follow){ const e = (n.foe ? run.foes : run.heroes).find(h => h.id === n.id) || (run.qnpc && run.qnpc.id === n.id ? run.qnpc : null); if (e){ n.x = e.x; n.y = e.y; } }
-      const L = n.life || .9, [x, y] = S(n.x, n.y); const up = (n.roll ? Math.min(n.t, .4) : n.dmg || n.heal ? (n.t < .8 ? n.t : .8 + (n.t - .8)*.35) : n.t) * 26 + (n.dy || 0), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
+      const L = n.life || .9, [x, y] = S(n.x, n.y); const up = n.roll ? Math.min(n.t, .4)*26 + (n.dy || 0) : riseOf(n), a = n.t > L - .3 ? 1 - (n.t - (L - .3))/.3 : 1; g.globalAlpha = Math.max(0, a);
       const col = n.col ? n.col : n.skill ? '#8fd0ff' : n.roll ? (n.nat ? (n.ok ? '#ffd24a' : '#ff5a4a') : n.ok ? '#9af07a' : '#ff9a8a') : n.gold ? '#ffd24a' : n.heal ? '#9af07a' : n.team === 0 ? '#ff7a6a' : n.crit ? '#ffc24a' : n.blocked ? '#a8dcff' : '#fff0d6';
       const NL = numLook(n); this.labels.push({kind: n.roll ? 'roll' : 'text', x: x + n.dx, y: y - 44 - up, text: n.blocked && !n.wordOf ? 'BLOCK' : String(n.n), col, alpha: Math.max(0, a)*NL.a, hold: !!n.lvl, sc: NL.sc, call: !!n.skill}); g.globalAlpha = 1; }      // (a big hit twice the size, a small one fainter: view/floatnums.js)
     // vignette (dungeons and raids)
