@@ -269,7 +269,7 @@ export const NEW_SIGS = [
   {...MARSHAL, sig: 'gm-ring', act: 'mootring', name: 'The ring at the Guildmoot', title: 'sparring at the Guildmoot',
     what: 'Any guild may pitch at the Guildmoot, and none may draw a sharp blade there. What cannot be settled with words is settled in the ring, with blunt swords, and everybody watches.',
     forWhat: 'A session of drill against another guild\'s hands, and a breath of experience. It never changes how that guild stands with yours.',
-    perf: ['at', 'drill', 'sparring in the ring with blunt swords', 'on the way to the ring', ['px_pell'], {out: true}],
+    perf: ['at', 'strike', 'sparring in the ring with blunt swords', 'on the way to the ring', ['px_pell'], {out: true}],
     when: 'day', h: [2, 3], need: {train: 1}, trait: {brave: .5, strong: .3, cautious: -.2, lazy: -.6}, say: ['Again.', 'That one hurt.', 'Is that all your guild taught you?', 'Good. Good. Ow.'],
     ok: c => c.hr >= 7 && c.hr < 19 && !c.hurt, prize: 'pz_bluntpoint', how: 'By day, once a day for each hero who is not mending a wound. The hero\'s gear, level and skills say who has the better of it; a Nemesis will not spar, and a guild at war with yours has struck its tent.', epi: ['of the Ring', 'Blunt-Sword'],
     out: (g, L, name, place, H, r, X) => { const h = g.heroes[name] || {}, A = sparTents(g), T = A.length ? A[Math.floor(r()*A.length) % A.length] : null, k = T && X.spar ? X.spar(h, T.q) : 1, E = NEW_TUNE.spar;

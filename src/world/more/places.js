@@ -52,13 +52,13 @@ export const PLACES_MORE = {
   px_cloisterwalk: {g: 'decor', foot: [4, 2], turns: 4, cm: [240, 330], front: [0, 'free'], zones: Z, exempt: 'the covered walk round the cloister, walked beside'},
   px_cloistercorner: {g: 'decor', foot: [2, 2], turns: 4, cm: [360, 480], front: [0, 'free'], zones: Z, exempt: 'the corner of the cloister with its bell'},
   px_orrinrest: {g: 'decor', foot: [3, 2], turns: 0, cm: [290, 400], front: [0, 'free'], light: {k: 'lamp', z: 9, sched: 'dusk', dy: .8}, solo: true, zones: Z, life: {use: 'gather', n: 3}, exempt: 'the pilgrim asleep under his canopy, candles brought to him'},
-  px_reliquary: {g: 'set', foot: [1, 1], turns: 0, cm: [140, 210], front: [0, 'free'], light: {k: 'lamp', z: 17, dx: -.14, dy: .18}, zones: Z, life: {use: 'tend', n: 1},
+  px_reliquary: {g: 'set', foot: [1, 1], turns: 0, cm: [140, 210], front: [0, 'free'], light: {k: 'lamp', z: 18, dx: -.14, dy: .18}, zones: Z, life: {use: 'tend', n: 1},
     use: ['wipe', .5, 'a small thing dusted on its stand', {by: 'relic-keeper', folk: true}]},
   // The Guildmoot: a tent for each guild that comes (drawn live, sim/moot.js), the ring, the fire and the peace post
   px_moottent: {g: 'set', foot: [3, 3], turns: 0, cm: [15, 360], front: [0, 'free'], light: {k: 'lamp', z: 12, sched: 'dusk', dx: .2, dy: .9}, zones: Z, exempt: 'a guild\'s tent on the field, theirs to sleep in'},
   px_ringrope: {g: 'set', foot: [4, 1], turns: 4, cm: [80, 120], front: [0, 'free'], zones: Z, exempt: 'the rope round the ring, leaned on'},
   px_pell: {g: 'set', foot: [1, 1], turns: 0, cm: [150, 210], front: [0, 'free'], zones: Z, life: {use: 'train', n: 1},
-    use: ['drill', .6, 'the ring\'s post struck with a blunt sword', {by: 'groom', folk: true}]},
+    use: ['strike', .6, 'the ring\'s post struck with a blunt sword', {by: 'groom', folk: true}]},
   px_mootfire: {g: 'set', foot: [2, 2], turns: 0, cm: [140, 190], front: [0, 'free'], light: {k: 'fire', z: 5}, solo: true, zones: Z, life: {use: 'gather', n: 5},
     use: ['warm', .3, 'the moot fire, kept in for whoever comes', {by: 'groom', folk: true}]},
   px_peacepost: {g: 'street', foot: [1, 1], turns: 0, cm: [320, 420], front: [0, 'free'], solo: true, zones: Z, exempt: 'the peace post, every guild\'s ribbon on it'}

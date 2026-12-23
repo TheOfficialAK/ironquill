@@ -357,7 +357,7 @@ export function placesModels(MODELS, MAT, P){
     if (v === 6) s.push(obox([.5, .54, z + 1.6], [1, 0, 0], [0, .5, .86], [0, -.86, .5], 4, 2, .3, 'cream'), rod([.36, .66, z + 1.1], [.58, .66, z + 1.1], .2, 'soot', NN), rod([.36, .6, z + 1.9], [.64, .6, z + 1.9], .2, 'soot', NN));
     else for (const [x, y] of [[.24, .24], [.76, .24], [.24, .76], [.76, .76]]) s.push(rod([x, y, T], [x, y, T + 9.4], .35, 'brass', NN));
     if (v !== 6) for (const [x0, y0, x1, y1] of [[.24, .24, .76, .24], [.76, .24, .76, .76], [.76, .76, .24, .76], [.24, .76, .24, .24]]) s.push(rod([x0, y0, T + 9.4], [x1, y1, T + 9.4], .4, 'brass', NL), rod([x0, y0, T + 9.4], [c, c, T + 12.4], .3, 'brass', NN));
-    s.push(cyl(.2, .8, .06, 0, 1, 'iron', NL), rod([.2, .8, 0], [.2, .8, T + 5], .4, 'iron', NL), rod([.2, .8, T + 5], [.36, .68, T + 6], .35, 'iron', NN), sph(.36, .68, T + 4.8, 1.1, 'lampglass', NN));
+    s.push(cyl(.2, .8, .06, 0, 1, 'iron', NL), rod([.2, .8, 0], [.2, .8, T + 6.2], .4, 'iron', NL), rod([.2, .8, T + 6.2], [.36, .68, T + 7.2], .35, 'iron', NN), sph(.36, .68, T + 6, 1.1, 'lampglass', NN));
     return {w: 1, h: 1, solids: s}; };
   // Orrin asleep under his canopy (3x2): the pilgrim in stone where he sat down, his hat over his eyes, his staff by him and
   // his boots off, candles and small gifts round the step; the keepers' cat on his lap
@@ -416,6 +416,7 @@ export function placesModels(MODELS, MAT, P){
   // the moot fire (2x2): a ring of stones, a kettle on its chain, and a split log on three sides, worn shiny
   MODELS.px_mootfire = (lk, sd) => { const s = []; for (let i = 0; i < 12; i++){ const a = i/12*6.283; s.push(ell(1 + Math.cos(a)*.44, 1 + Math.sin(a)*.4, .6, .11 + H1(sd, i, 1)*.03, .1, 1.7 + H1(sd, i, 2), i % 3 ? 'stone' : 'rstone', NL)); }
     s.push(ell(1, 1, 0, .38, .34, 1.2, 'char', NN)); for (let i = 0; i < 5; i++){ const a = i*1.257 + .3; s.push(rod([1 + Math.cos(a)*.32, 1 + Math.sin(a)*.28, .8], [1 - Math.cos(a)*.04, 1 - Math.sin(a)*.04, 4.4], .9, i % 2 ? 'char' : 'bark', NL)); }
+    s.push(cone(1, 1, .26, .02, 1.6, 11, 'fire', {noShadow: true, noLine: true}), cone(.84, 1.1, .15, .01, 1.6, 7.6, 'ember', {noShadow: true, noLine: true}), cone(1.14, .92, .14, .01, 1.6, 8.6, 'fire', {noShadow: true, noLine: true}));
     for (const a of [.5, 2.6, 4.7]) s.push(rod([1 + Math.cos(a)*.62, 1 + Math.sin(a)*.58, 0], [1, 1, 24], .7, 'iron')); s.push(rod([1, 1, 23], [1, 1, 14], .3, 'soot', NN), ell(1, 1, 11.4, .19, .19, 3, 'iron'), cyl(1, 1, .19, 12.6, 13.6, 'soot', NL));
     for (const [x0, y0, x1, y1] of [[.3, .16, 1.7, .12], [.12, .5, .16, 1.7]]) s.push(rod([x0, y0, 3], [x1, y1, 3], 2.4, 'bark'), rod([x0, y0, 5], [x1, y1, 5], 1, 'newwood', NL)); s.push(cyl(1.76, 1.7, .05, 0, 2, 'bronze', NL), cyl(1.62, 1.8, .05, 0, 2, 'wood', NL));
     return {w: 2, h: 2, solids: s}; };
