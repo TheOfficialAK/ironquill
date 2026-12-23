@@ -6904,3 +6904,19 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   evergreens and berries, the painted cloths and smoke taken out.
 - About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.
+
+## Monsters' bodies in one piece (423's feedback, branch `claude/monster-motion-az45mz`, for the build after 424)
+
+- The user, 23 Dec: "for all bosses or monsters, movement is emulated but the pixels shifting give it this weird splits across the
+  body", and of the Mirecoil: "is he walking or floating haha".
+- **Why:** the rig cut every beast, crawler, giant and robed master into straight pieces (head, neck, trunk, rump, upright strips of a
+  serpent) and slid each by whole pixels, so every cut opened or stepped as it moved; the bigger the beast, the wider. The shadow was
+  one small blob at the middle whatever the length. 36 of 236 looks came badly apart, 182 showed a loose piece somewhere.
+- **Now** (`view/onebody.js`): a pose bends the whole body as one smooth field, so no two neighbours part. Legs are found in the
+  drawing itself and turn about the very row they join; a serpent's bend runs down its length by the ground it covers, belly on the
+  floor; a robe or roots sway as one cloth; a swarm's creatures each move whole. The shadow lies along the body's own line, darkest
+  under the feet; only true flyers hover, higher, over a small shadow. The fallen sink where they stand in place of turning on end.
+- **Also found:** any walker turned straight about kept its old heading for ever (`strideStep`), both feet trailing as long as it
+  walked that way; heroes and townsfolk had it too.
+- Cost as before: each pose painted once onto the look's own sheet, no new canvas a frame, nothing bent while drawing.
+- View only. Check "a monster's body in one piece, in every frame" (`tools/police/onebody423.mjs`, 20 s) and its canary.

@@ -425,7 +425,7 @@ export function strideStep(st, wx, wy, now, moving, k, sk){
   const dt = now - st.t; if (dt <= 0) return st;
   const dx = wx - st.x, dy = wy - st.y, d = Math.hypot(dx, dy); st.x = wx; st.y = wy; st.t = now;
   st.v += (d/dt - st.v)*Math.min(1, dt/STRIDE.tau);
-  if (d > 1e-6){ const w = Math.min(1, d/.12); st.nx += (dx/d - st.nx)*w; st.ny += (dy/d - st.ny)*w; const l = Math.hypot(st.nx, st.ny) || 1; st.nx /= l; st.ny /= l; }
+  if (d > 1e-6){ const w = Math.min(1, d/.12); if (st.ax == null || Math.hypot(st.ax, st.ay) > 1.01){ st.ax = st.nx; st.ay = st.ny; } st.ax += (dx/d - st.ax)*w; st.ay += (dy/d - st.ay)*w; const l = Math.hypot(st.ax, st.ay); if (l > .05){ st.nx = st.ax/l; st.ny = st.ay/l; } }      // (smoothed before it is made a direction: turned straight about it never came round, and both feet trailed for as long as the walk went that way)
   const vr = st.v/k; if (st.gait === 'run'){ if (vr < STRIDE.toWalk) st.gait = 'walk'; } else if (vr > STRIDE.toRun) st.gait = 'run';
   const S = stepLen(st.gait, vr)*k*sk; st.S += (S - st.S)*Math.min(1, dt*6);
   st.ph = (st.ph + d/(2*st.S)) % 1;
