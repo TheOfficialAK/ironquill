@@ -10,18 +10,29 @@
        the snare walk (out from the mending house, by day)   a hero walks the poachers' lines with the menders, cutting
                                  beasts free: for some days Vellmarch's roads hold fewer surprises (snareOn)
        sitting up (the mending house, by night)    a hero sits with a hurt beast till morning: spirits, strain let out
+     Breachwall, the march fort broken in the old wars (its wall and breach view/marchwall.js):
+       the breach (the muster tower, by day)       a hero lays a course in the breach with the masons: PU.breach.n counts
+                                 the courses, and the gap in the wall is drawn closed by as much (breachOf), for good
+       the wall watch (the muster tower, by night)  a hero stands the old garrison's watch on the wall walk
+     The Halfspan, the market on half a bridge (view/citymap.js TOWN_RIVER half):
+       under the span (the toll tower, by day)     a hero goes down the piers for what the river has left there
+       the end lamp (the toll tower, by night)     a hero lights the lamp at the broken end: for some days the Gloamfen's
+                                 roads hold fewer surprises (sim/puhooks.js, span)
    Every reward is small and capped: no gold, never renown, a breath of experience at most, a wound of an hour. Draws only
    from the stream the life engine passes in, or seeded hashes, so a stay replays exactly. State: g.realm.pu and the
    stay's own record (L.puW), made as they are needed (old saves load as they were). */
 import { hashSeed } from './rng.js';
 import { NORTH_SIGS } from './northplaces.js';
 
-export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, prize: 13};
+export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, span: {days: 6}, breach: {full: 24, stages: 8, knock: .08}, prize: 13};
 const dayOf = g => Math.floor(((g && g.clock) || 0)/1800) + 1;
 const has = (h, t) => !!h && (h.traits || []).includes(t);
 const pick = (r, a) => a[Math.floor(r()*a.length) % a.length];
 const PU = g => g.realm.pu || (g.realm.pu = {});
 const late = c => c.hr >= 20 || c.hr < 3;
+
+/* the breach at Breachwall: the courses laid so far, how many stages the wall is drawn in and which it stands at */
+export function breachOf(g){ const B = NEW_TUNE.breach, n = Math.max(0, Math.min(B.full, ((((g && g.realm) || {}).pu || {}).breach || {}).n | 0)); return {n, full: n >= B.full, stage: Math.floor(n*B.stages/B.full)}; }
 
 const BAR = {place: 'sallowbar', bld: 'barhouse', bname: 'the bar house',
   bwhat: 'A squat tower of river stone at the bridge\'s foot, the winch of the king\'s bar on its ground floor and the bar-keeper\'s ledgers above.',
@@ -31,6 +42,14 @@ const MEND = {place: 'hartsmend', bld: 'mendhouse', bname: 'the mending house',
   bwhat: 'A long low barn of split oak under a deep thatch, its stalls bedded with straw, its shelves full of splints, salve and rolled bandage, a stove kept warm all night.',
   bfor: 'The menders bring in what the snares and the hunters leave: by day they set out from here along the lines, by night somebody sits up with the worst of them.',
   size: [10, 6], vsize: [9, 5], use: {st: [1, 1], tall: .95, wide: 1, chim: 1, sign: 'leaf', roofMat: 'thatch'}, hours: [5, 26], role: ['beast-mender', 'farmer'], group: 'horse', kit: 'farm'};
+const MUSTER = {place: 'breachwall', bld: 'mustertower', bname: 'the muster tower',
+  bwhat: 'The one tower of the old march fort that never fell, its ground floor the masons\' tool store, its upper room still hung with the last garrison\'s cloaks.',
+  bfor: 'By day the masons set out from here to the breach; by night the old sergeant calls the watch, and whoever answers goes up on the wall.',
+  size: [7, 7], vsize: [6, 6], use: {st: [2, 3], tall: 1.15, chim: 1, sign: 'shield', roofMat: 'slate', quoins: 1}, hours: null, role: ['garrison sergeant', 'mason'], group: 'watch', kit: 'hall'};
+const TOLL = {place: 'halfspan', bld: 'tolltower', bname: 'the toll tower',
+  bwhat: 'A tall narrow house of the bridge\'s own pale stone at the root of the span, where tolls were taken when there was another side to go to; ropes, hooks and lamp oil on its ground floor.',
+  bfor: 'By day the salvagers rope up here and go down the piers; by night the lamp for the broken end is filled and carried out from here.',
+  size: [7, 6], vsize: [6, 6], use: {st: [2, 3], tall: 1.1, chim: 1, sign: 'coin', roofMat: 'tilebrown', quoins: 1}, hours: null, role: ['toll-keeper', 'salvager'], group: 'trade', kit: 'goods'};
 
 export const NEW_SIGS = [
   {...BAR, sig: 'sb-kings-bar', act: 'barwind', name: 'The king\'s bar', title: 'winding the king\'s bar',
@@ -77,16 +96,70 @@ export const NEW_SIGS = [
       return {fx: {mood: .06, stress: .06, mend: .08, regard: 1}, luck: 1, text: pick(r, [
         'Towards morning the fawn {hero} has been sitting with at {place} lifts its head, thinks about it, and falls asleep across both boots.',
         '{hero} spends the night in the straw at {place} dripping milk off one finger into something small and furious; by dawn it has stopped shaking.',
-        'The she-wolf in the end stall at {place} watches {hero} all night and does not once show her teeth. The menders say that she does that for nobody.'])}; }}
+        'The she-wolf in the end stall at {place} watches {hero} all night and does not once show her teeth. The menders say that she does that for nobody.'])}; }},
+  {...MUSTER, sig: 'bw-breach', act: 'breachlay', name: 'The breach', title: 'laying stone in the breach',
+    what: 'The wall of the old march fort was broken open in the wars, and the people who live along it have been closing it ever since. Every course that a hero lays there stays laid, and the gap is that much smaller the next time you come.',
+    forWhat: 'The breach closes, course by course, for good; the hamlet\'s regard and a breath of experience.',
+    perf: ['at', 'hammer', 'laying a course in the breach with the masons', 'on the way to the breach', ['px_breach']],
+    when: 'day', h: [3, 4], need: {train: .6, bond: .5}, trait: {strong: .6, loyal: .4, lazy: -.6}, say: ['Mortar!', 'Down a hair. There.', 'Next stone.', 'Mind your fingers.'],
+    ok: c => c.hr >= 6 && c.hr < 19, prize: 'pz_thumbmortar', how: 'By day, once a day for each hero; strong heroes enjoy it most.', epi: ['Stone-Setter', 'of the Breach'],
+    out: (g, L, name, place, H, r) => { const T = NEW_TUNE.breach, was = breachOf(g);
+      if (r() < T.knock) return {fx: {wound: 1, regard: 1, xp: .001, mood: -.01}, luck: 0, text: 'A block comes off the hoist at {place} a moment early and {hero} finds out how heavy it is with one foot. The masons make a chair of their arms, and it is not the first time today.'};
+      if (!was.full) PU(g).breach = {n: was.n + 1, by: name}; const now = breachOf(g), done = [now.full && !was.full ? 'The last course is in: the wall at Breachwall is whole.' : now.full ? 'The wall is whole; the masons are dressing its parapet.' : 'Another course is in, and the breach is that much smaller.'];
+      return {fx: {regard: 2, xp: .003, mood: has(g.heroes[name], 'strong') ? .05 : .04}, luck: 1, done, text: now.full && !was.full
+        ? '{hero} sets the last stone in the breach at {place}. For a while nobody says anything; then the old sergeant walks the whole wall from end to end, slowly, which nobody living has done before.'
+        : now.full ? pick(r, ['With the breach at {place} closed there is still the parapet to dress, and {hero} spends a day on it, up in the wind, chipping a straight edge for nobody but the masons.', '{hero} points the new stone at {place} so that it will weather like the old; in a hundred years, the masons say, no one will find the join.'])
+        : pick(r, ['{hero} beds a course in the breach at {place} with the masons, and scratches a mark on the under side of the last stone where only the wall will know.',
+          'Half the stone in the breach at {place} was in the old wall; {hero} finds a block with a soldier\'s name cut in it, and sets it with the name facing home.',
+          'The hoist creaks, the line is stretched, the mortar goes down: by evening {hero} has a course laid at {place} and lime to the elbows.'])}; }},
+  {...MUSTER, sig: 'bw-wall-watch', act: 'wallwatch', name: 'The wall watch', title: 'standing the wall watch',
+    what: 'The fort\'s garrison was never told to stand down. Its last sergeant still calls the watch at dusk, and at Breachwall somebody always answers.',
+    forWhat: 'Spirits up and strain let out, and the hamlet\'s regard.',
+    perf: ['stand', 'look', 'standing the old garrison\'s watch under the wall', 'on the way to the wall watch', ['px_wallfire']],
+    when: 'night', h: [2, 3], need: {rest: .5, faith: .4, train: .3}, trait: {vigilant: .7, loyal: .4, lazy: -.3}, say: ['Who comes to the wall?', 'All quiet on the march.', 'Pass the cup along.', 'That was only an owl.'],
+    ok: late, prize: 'pz_garrisonwhistle', how: 'Of a night, once a night for each hero; vigilant heroes enjoy it most.', epi: ['Wall-Warden', 'of the Last Watch'],
+    out: (g, L, name, place, H, r) => { const full = breachOf(g).full;
+      return {fx: {mood: full ? .06 : .05, stress: .05, regard: 1, xp: .001}, luck: 1, text: pick(r, [
+        '{hero} stands the middle watch at {place}, looking out over a march that has not moved in ninety years, and is properly relieved at two by a man with a wooden sword and perfect boots.',
+        full ? 'The watch at {place} walks the wall end to end now, and {hero} counts the paces with the sergeant: two hundred and eleven, and no gap to jump.' : 'At {place} the watch must climb down one side of the breach and up the other. {hero} does it nine times before dawn and learns every stone.',
+        'The old sergeant tells {hero} the names of the last garrison at {place}, all forty, and asks to have them said back.'])}; }},
+  {...TOLL, sig: 'hs-under-span', act: 'spansalvage', name: 'Under the span', title: 'going down under the span',
+    what: 'When half the great bridge fell, everything on it went into the Sallow, and the river gives it back a little at a time. The salvagers of the Halfspan go down the piers on ropes at low water to see what it has left.',
+    forWhat: 'Now and then something the river has kept; the hamlet\'s regard and a breath of experience.',
+    perf: ['at', 'haul', 'hauling salvage up from under the span', 'on the way down under the span', ['px_salvhoist']],
+    when: 'day', h: [2, 3], need: {coin: .5, train: .5}, trait: {curious: .5, greedy: .4, cautious: -.4}, say: ['Rope!', 'Something\'s caught.', 'Lower. Lower. Stop.', 'That\'s no eel.'],
+    ok: c => c.hr >= 6 && c.hr < 18, prize: 'pz_spancramp', how: 'By day, once a day for each hero; curious heroes enjoy it most.', epi: ['Pier-Climber', 'of the Low Water'],
+    out: (g, L, name, place, H, r) => { if (r() < .12) return {fx: {mood: -.01, regard: 1, xp: .001}, luck: 0, text: '{hero} goes down the third pier at {place}, puts a foot on what looks like a ledge and is not, and is hauled up streaming, to applause from every stall on the span.'};
+      return {fx: {regard: 2, xp: .002, mood: .04}, luck: 1, text: pick(r, [
+        '{hero} comes up from under the span at {place} with a sack of wet iron, two bronze cramps and an eel that had not agreed to it.',
+        'Between two fallen stones at {place} {hero} finds a cartwheel, whole, with the cart\'s name still on the hub. An old woman at the cheese stall knows whose it was.',
+        'The river is low at {place} and {hero} can see the fallen half lying along the bottom, arch after arch, as if there were a second bridge down there for somebody else.'])}; }},
+  {...TOLL, sig: 'hs-end-lamp', act: 'spanlamp', name: 'The end lamp', title: 'lighting the end of the span',
+    what: 'A great lamp hangs at the broken end of the bridge, so that no cart drives off it and no boat runs on the fallen stones. Every night somebody walks out past the shut stalls to light it.',
+    forWhat: 'For about six days the Gloamfen\'s roads hold fewer surprises for the Company; the hamlet\'s regard.',
+    perf: ['at', 'warm', 'tending the lamp at the broken end of the span', 'walking out along the span with the lamp oil', ['px_endlamp']],
+    when: 'night', h: [1, 2], need: {lore: .4, faith: .5, rest: .3}, trait: {vigilant: .5, pious: .3, lazy: -.2}, say: ['Mind the edge.', 'Lit. Look, they\'re answering.', 'A boat, there.', 'Long way down.'],
+    ok: late, prize: 'pz_lampbead', how: 'Of a night, once a night for each hero.', epi: ['the Lamplighter', 'of the Broken End'],
+    out: (g, L, name, place, H, r) => { PU(g).span = {until: dayOf(g) + NEW_TUNE.span.days, from: name};
+      return {fx: {regard: 1, xp: .001, mood: .03}, luck: 1, done: ['The end lamp is lit and the boatmen answer it with news of the fen: for some days the Gloamfen\'s roads hold fewer surprises for the Company.'], text: pick(r, [
+        '{hero} carries the oil out along the span at {place}, past the shut stalls and a sleeping cat, and lights the lamp over nothing at all. Far down the river, one after another, the boats light theirs.',
+        'The wind takes the first three tapers at the end of the span at {place}. {hero} shields the fourth with a hat, and the river turns gold as far as the bend.',
+        'On the far bank at {place} the other stump of the bridge stands in the dark. {hero} lights the lamp and, for a moment, would swear that somebody over there had lifted a hand.'])}; }}
 ];
 /* the prizes, given now and then for a thing done well (sim/places.js PRIZES), and how each is got (view/placetips.js) */
 export const NEW_PRIZES = [
   ['pz_barpin', 'A shear-pin off the king\'s bar', 'prizes', 'sallowbar', ['barwind'], 'nail', ['#8a8a96', '#6a4a28'], 'An iron pin as long as a hand, sheared clean through on the day three barges came at once.'],
   ['pz_barquill', 'The bar-keeper\'s pen', 'prizes', 'sallowbar', ['barwatch'], 'feather', ['#e8e0cc', '#3a4a6a'], 'A goose quill cut so many times that it is hardly longer than a thumb. Every name in the bar book was written with one like it.'],
   ['pz_snarewire', 'A plait of snare wire', 'prizes', 'hartsmend', ['snarewalk'], 'cord', ['#c8a05a', '#5a4a3a'], 'Poachers\' brass wire, plaited into a ring by the menders\' children so that it can never be set again.'],
-  ['pz_mendsplint', 'An owl\'s splint', 'prizes', 'hartsmend', ['bedside'], 'charm', ['#c8b07a', '#e8e0d0'], 'A sliver of willow no longer than a finger, wound with thread. It held a wing for five weeks, and then it was not needed.']];
+  ['pz_mendsplint', 'An owl\'s splint', 'prizes', 'hartsmend', ['bedside'], 'charm', ['#c8b07a', '#e8e0d0'], 'A sliver of willow no longer than a finger, wound with thread. It held a wing for five weeks, and then it was not needed.'],
+  ['pz_thumbmortar', 'A thumb in mortar', 'prizes', 'breachwall', ['breachlay'], 'stone', ['#c8c0ae', '#7a7262'], 'A lump of old mortar out of the breach with a mason\'s thumb pressed in it three hundred years ago. Yours fits.'],
+  ['pz_garrisonwhistle', 'The last garrison\'s whistle', 'prizes', 'breachwall', ['wallwatch'], 'whistle', ['#9a9aa4', '#8a3a3a'], 'A tin whistle on a red cord. Two short blasts for all quiet; nobody remembers what the long one was for.'],
+  ['pz_spancramp', 'A bronze bridge cramp', 'prizes', 'halfspan', ['spansalvage'], 'nail', ['#b08a4a', '#4a7a6a'], 'One of the bronze staples that held the great span together, green from the river and still as strong as the day it was poured.'],
+  ['pz_lampbead', 'A drop of lamp glass', 'prizes', 'halfspan', ['spanlamp'], 'pearl', ['#e8c060', '#7a5a24'], 'A bead of amber glass from the first end lamp, which burned so hot in a gale that it ran. It is warm more often than it should be.']];
 export const NEW_PRIZE_HOW = {pz_barpin: 'Given now and then by the bar-keeper of Sallowbar to a hero who winds the king\'s bar well.', pz_barquill: 'Given now and then by the bar-keeper of Sallowbar to a hero who keeps the bar through a night.',
-  pz_snarewire: 'Given now and then by the menders of Hartsmend to a hero who walks the snare lines with them.', pz_mendsplint: 'Given now and then by the menders of Hartsmend to a hero who sits up with a hurt beast.'};
+  pz_snarewire: 'Given now and then by the menders of Hartsmend to a hero who walks the snare lines with them.', pz_mendsplint: 'Given now and then by the menders of Hartsmend to a hero who sits up with a hurt beast.',
+  pz_thumbmortar: 'Given now and then by the masons of Breachwall to a hero who lays a course in the breach well.', pz_garrisonwhistle: 'Given now and then by the old sergeant of Breachwall to a hero who stands the wall watch.',
+  pz_spancramp: 'Given now and then by the salvagers of the Halfspan to a hero who goes down under the span.', pz_lampbead: 'Given now and then by the toll-keeper of the Halfspan to a hero who lights the end lamp.'};
 /* the north's rows and these, for the registries that read both */
 export const PLACE_SIGS = [...NORTH_SIGS, ...NEW_SIGS];
 
@@ -113,4 +186,6 @@ export function newLines(g, P, svc){ const id = P && P.id, R = (g.realm && g.rea
   const out = rows.map(S => ({text: S.what, col: 'faint', tip: 'sig:' + S.sig}));
   if (svc === 'barhouse' && on('bar')) out.push({text: 'The bar book has been read: the Heartland\'s roads hold fewer surprises for now.', col: 'gold', tip: 'sig:sb-bar-book'});
   if (svc === 'mendhouse' && on('snare')) out.push({text: 'The snare lines are up: Vellmarch\'s roads hold fewer surprises for now.', col: 'gold', tip: 'sig:ht-snare-walk'});
+  if (svc === 'mustertower'){ const B = breachOf(g); out.push({text: B.full ? 'The breach is closed: the wall is whole again.' : B.n > 1 ? `The breach is closing: ${B.n} courses laid by the Company's hands.` : B.n ? 'The breach is closing: one course laid by the Company\'s hands.' : 'The breach stands open.', col: B.n ? 'gold' : 'faint', tip: 'sig:bw-breach'}); }
+  if (svc === 'tolltower' && on('span')) out.push({text: 'The end lamp is lit: the Gloamfen\'s roads hold fewer surprises for now.', col: 'gold', tip: 'sig:hs-end-lamp'});
   return out; }
