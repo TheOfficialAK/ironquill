@@ -12,6 +12,7 @@ import { hashSeed } from '../sim/rng.js';
 import { passable } from '../sim/path.js';
 import { newScene, sceneStep } from '../sim/run.js';
 import { campWatch, routineOpts } from '../sim/campnight.js';
+import { landOf } from './openland.js';      // the country's own ground, for a word about it
 import { as3d, inside3d } from '../world/catalogue.js';
 import { art } from './propart.js';
 import { guildPole, liveryCloth } from './bannerart.js';
@@ -95,7 +96,7 @@ export class CampWatch {
       if (Math.random() < .2 && !run.bubbles.some(b => b.id === h.id)){ const m = murmur(); this.said(h.name, m, asleep, H); run.bubbles.push({id: h.id, text: m, t: 2.2}); } else this.fx.push({k: 'zzz', x: h.x, y: h.y, t: 0, life: 2.4, seed: Math.random()*9}); } }
     if (run.result || this.playing && this.playing.startsWith('q:')){ if ((this.chat -= dt) <= 0){ this.chat = 5 + Math.random()*6; const aw = H.filter(h => !h.sleep && !h.downed && !run.bubbles.some(b => b.id === h.id)), awake = H.filter(h => !h.sleep).map(h => h.name);
         if (aw.length){ const h = aw[Math.floor(Math.random()*aw.length)], hero = g.heroes[h.name]; let text = null;
-          for (let k = 0; k < 4 && !text; k++){ const t = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name)}); if (t && hero){ const v = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, t); if (!talkFault(v, h.name, awake, asleep)) text = v; } }
+          for (let k = 0; k < 4 && !text; k++){ const t = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name), land: landOf(run.d)}); if (t && hero){ const v = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, t); if (!talkFault(v, h.name, awake, asleep)) text = v; } }
           if (h.rest === 'sit' && aw.length === 1 && Math.random() < .5){ h.anim.work = 'light'; h.workT = 2; text = null; }
           if (text){ this.said(h.name, text, asleep, H); run.bubbles.push({id: h.id, text, t: Math.min(5, 2 + text.length*.05)}); } } } } }
   /* every line said at the camp, with who was awake and asleep (read by the policing: tools/police/camp144.mjs) */
