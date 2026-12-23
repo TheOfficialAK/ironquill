@@ -289,7 +289,7 @@ export function buildField(seed, map, land){
   spots.cover = ways.slice(1).map(p => [Math.max(1.5, Math.min(W - 1.5, p[0] + .5)), Math.max(1.5, Math.min(H - 1.5, p[1] + .5))]);
   if (!spots.cover.length) spots.cover = [spots.end.slice()];
   spots.north = [spots.mid[0] + 2, spots.mid[1] - 4]; spots.south = [spots.mid[0] + 2, spots.mid[1] + 4]; spots.ways = ways.map(p => p.slice());
-  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under, region, field: true, beast, wx,
+  const d = {W, H, tiles, block, fk, wk, sky, decals, props, deco: [], traps: [], gates: [], objs, low: objs.slice(), hide: null, lastFloor: false, kind: 'scene', map, under, region, terrain, field: true, beast, wx,
     rock: under ? 'deep' : snowy ? 'snow' : ashy ? 'ash' : region === 'deepweald' || fen ? 'moss' : 'plain',
     bg: under ? '#0c0a10' : snowy ? '#3c4048' : ashy ? '#2a2420' : fen ? '#1a2418' : '#1c2816',
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road, line: null, ford: [], stream: null};
