@@ -335,6 +335,8 @@ export const GREAT_K = .6;
 /* sprites drawn at the size they stand in the world (R7b, the user, 1 Dec: bosses "have to feel 3 dimensional not 2d
    sticker"): how many times their old pixels they hold, so view/world.js draws them 1:1 where the old was blown up
    (tools/art/bosses7b.py; the 3D check fails a boss drawn past 1.25 of its pixels, tools/police/sweep7.mjs) */
+/* art drawn looking left, where every other beast looks right: turned about, so it walks and bites head first (423) */
+export const LOOKS_LEFT = new Set(['mgq_wb_ironshell']);
 export const NATIVE = {warden: 2, mx_rime: 2.12, mx_cinder: 1.77, mx_thunder: 1.76, mg_giant_jarl_x: 1.6, mg_undead_ghoulking_x: 1.63, mg_cultist_hierophant_x: 1.04, mq_champ_beast: 1.5, mc_champ_brood: 1.5, mq_champ_crag: 1.5, mq_champ_shard: 1.5, mc_champ_beetle: 1.5, mx_champ_aurora: 1.5, mx_champ_barrow: 1.5, mx_champ_blight: 1.5, mx_champ_bound: 1.5, mx_champ_construct: 1.5, mx_champ_crone: 1.5, mx_champ_cultist: 1.5, mx_champ_demon: 1.5, mx_champ_drowned: 1.5, mx_champ_fey: 1.5, mx_champ_finfolk: 1.5, mx_champ_fungal: 1.5, mx_champ_gaunt: 1.5, mx_champ_giant: 1.5, mx_champ_gloom: 1.5, mx_champ_lightless: 1.5, mx_champ_lurker: 1.5, mx_champ_moon: 1.5, mx_champ_rimeborn: 1.5, mx_champ_storm: 1.5, mx_champ_sylvan: 1.5, mx_champ_troll: 1.5, mx_champ_undead: 1.5, mx_champ_wraith: 1.5, mb_gaunt_body_x: 1.39, mb_aurora_body2_x: 1.39, mb_moon_were_x: 1.39, mb_shard_plate_x: 1.39, mb_fin_body_x: 1.39, mc_beetle_stag_x: 1.52, mg_lightless_matron_x: 1.04, mg_wraith_queen_x: 1.04, mgq_beast_boar_x: 1.04};
 Object.assign(NATIVE, {mt_watchstone: 1.3, mt_hallowed: 1.3, mt_clockwrought: 1.3, mt_hollowborn: 1.3, mt_rootbound: 1.3, mt_moonlost: 1.3,      /* (the Unending's families and wardens at their own size, R10 U7: sim/climb.js WARDEN_ART, sim/monsters.js B.big) */
   mtw_oathbreaker: 2.6, mtw_bellwarden: 2.6, mtw_gardener: 2.6, mtw_falsesaint: 2.6, mtw_stormcrown: 3.1, mtw_cantor: 2.6, mtw_astronomer: 2.6, mtw_skychained: 3.1, mtw_kingabove: 2.6, mtw_spire: 3.1,
@@ -425,7 +427,7 @@ export function strideStep(st, wx, wy, now, moving, k, sk){
   const dt = now - st.t; if (dt <= 0) return st;
   const dx = wx - st.x, dy = wy - st.y, d = Math.hypot(dx, dy); st.x = wx; st.y = wy; st.t = now;
   st.v += (d/dt - st.v)*Math.min(1, dt/STRIDE.tau);
-  if (d > 1e-6){ const w = Math.min(1, d/.12); st.nx += (dx/d - st.nx)*w; st.ny += (dy/d - st.ny)*w; const l = Math.hypot(st.nx, st.ny) || 1; st.nx /= l; st.ny /= l; }
+  if (d > 1e-6){ const w = Math.min(1, d/.12); if (st.ax == null || Math.hypot(st.ax, st.ay) > 1.01){ st.ax = st.nx; st.ay = st.ny; } st.ax += (dx/d - st.ax)*w; st.ay += (dy/d - st.ay)*w; const l = Math.hypot(st.ax, st.ay); if (l > .05){ st.nx = st.ax/l; st.ny = st.ay/l; } }      // (smoothed before it is made a direction: turned straight about it never came round, and both feet trailed for as long as the walk went that way)
   const vr = st.v/k; if (st.gait === 'run'){ if (vr < STRIDE.toWalk) st.gait = 'walk'; } else if (vr > STRIDE.toRun) st.gait = 'run';
   const S = stepLen(st.gait, vr)*k*sk; st.S += (S - st.S)*Math.min(1, dt*6);
   st.ph = (st.ph + d/(2*st.S)) % 1;

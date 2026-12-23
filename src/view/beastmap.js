@@ -9,6 +9,7 @@ import { atlas, pageImg } from '../gfx/draw.js';
 import { roadSegs } from '../sim/roadline.js';
 import { placePt } from '../sim/company.js';
 import { KINDS } from '../sim/beastdata.js';
+import { LOOKS_LEFT } from './rigdata.js';
 import { beastsOnMap, nestsOnMap } from '../sim/beasts.js';
 
 export const BEAST_MAP = {scale: .62, ash: '#2a2420', ember: '#d86a2a', smoke: 'rgba(60,54,52,.42)', bar: ['#e8e2d2', '#a82a24'], flee: 4};
@@ -44,7 +45,7 @@ export function drawBeastsOnMap(M, c, S, g, t, vw, vh, o){
     c.fillStyle = 'rgba(16,12,20,.34)'; c.beginPath(); c.ellipse(x + (flying ? 10 : 2), y + (flying ? 6 : 1), m ? m[2]*sc*(flying ? .62 : .45) : 12, m ? m[3]*sc*(flying ? .22 : .14) : 4, 0, 0, Math.PI*2); c.fill();
     if (m && atlas){ const [sx, sy, sw, sh, ax, ay] = m, face = B.trail.length > 1 ? Math.sign((B.trail[B.trail.length - 1][0] - B.trail[B.trail.length - 2][0]) - (B.trail[B.trail.length - 1][1] - B.trail[B.trail.length - 2][1])) || 1 : 1;
       const bob = B.moving && !flying ? Math.round(Math.sin(t*6 + B.id)*.6) : 0, dw = Math.round(sw*sc), dh = Math.round(sh*sc), dx0 = Math.round(x - ax*sc), dy0 = Math.round(y - ay*sc - lift + bob);
-      c.save(); c.imageSmoothingEnabled = false; if (face < 0){ c.translate(x*2, 0); c.scale(-1, 1); } c.drawImage(pageImg(m), sx, sy, sw, sh, dx0, dy0, dw, dh); c.restore(); }
+      c.save(); c.imageSmoothingEnabled = false; if (face < 0 !== LOOKS_LEFT.has(K.art)){ c.translate(x*2, 0); c.scale(-1, 1); } c.drawImage(pageImg(m), sx, sy, sw, sh, dx0, dy0, dw, dh); c.restore(); }
     else { c.fillStyle = '#3a2020'; c.fillRect(x - 8, y - 10, 16, 10); }
     // travellers on the roads near it turn and run
     if (!B.moving && o.walker) for (let k = 0; k < BEAST_MAP.flee; k++){ const a = hash(B.id, k)*Math.PI*2, q = (t*.12 + k/BEAST_MAP.flee) % 1, r = 18 + q*46, wx = B.pt[0] + Math.cos(a)*r, wy = B.pt[1] + Math.sin(a)*r*.7, [px, py] = S(wx, wy);

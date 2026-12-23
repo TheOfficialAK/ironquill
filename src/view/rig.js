@@ -21,10 +21,12 @@ import { GL, markPainted, upCtx } from '../gfx/glbatch.js';
 import { META, atlas, pageImg } from '../gfx/draw.js';
 import { backLayers } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
+import { shadeCanvas } from '../gfx/shade.js';
+import { bodyOf, bendBody, bendHem, shadeUnder } from './onebody.js';      // a monster's body bent, never cut (423's photos)
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
-import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -188,9 +190,11 @@ function buildLook(layers, key, build){
   L.gsh = {weap: [B0[1] + bo, -B0[0] + dw], off: [-bo, -B0[0] + dof], head: [0, -B0[0] + sqd(-28)], body: [0, -B0[0] + sqd(-12)], offB: offB0 && offB0.join() !== offN.join() ? Object.fromEntries(offN.map((n, i) => [n, offB0[i]])) : null};
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
-  // a great beast (iq-m5-333b, tools/art/beasts333b.py) moves by its own size: its gait's and its blow's steps, written in
-  // pixels for a hound, grow with its height (gk); a serpent glides on its belly, its coils never combed apart (serp)
-  if (GAITS.includes(fam) && /^(mgq_wb_|mgc_wb_|mgc_gb_)/.test(layers[0])){ L.gk = Math.max(1, Math.min(3, (bot - top)/30)); L.serp = /^mgc_wb_/.test(layers[0]); }
+  // every monster, and every beast on its gait, is one body, bent and never cut (view/onebody.js); a great beast moves by its
+  // own size: its gait's and its blow's steps, written in pixels for a hound, grow with its height (gk, iq-m5-333b)
+  L.one = L.gait || fam === 'mon' || fam === 'upright' || /^skel/.test(layers[0]); L.name = layers[0];
+  if (L.gait) L.gk = Math.max(1, Math.min(3, (bot - top)/30));
+  else if (L.one && !L.nk && bot - top > 40) L.nk = Math.min(3, (bot - top)/36);
   if (!L.gait && NATIVE[layers[0]] > 1.2) L.nk = NATIVE[layers[0]];      /* a form drawn at its own size (R7b) moves by it: a pose's steps are a person's pixels, so on a form of twice the pixels they read half as far */
   L.D = D; L.sets = {};      // the lit parts for each view and facing, cut when first wanted (setOf)
   if (!L.gait){
@@ -227,10 +231,10 @@ function setOf(L, view, flip, now){
   if (!spend(now)) return null; const t0 = performance.now();
   if (k[0] === 'b' && L.B === true) L.B = L.mkB();      // (the true back, composed the first time it is wanted)
   const src = k[0] === 'b' ? L.B : L.D, lit = lightData(L, src, flip);
-  const S = L.gait ? gaitParts(L, lit) : figureParts(L, lit, L.F);
+  const S = L.one ? oneParts(L, lit, k[0] === 'b') : figureParts(L, lit, L.F);
   const OD = k[0] === 'b' && L.OB ? L.OB : L.OD;
   S.off = OD ? part(L, lightData(L, OD, flip), () => true, true) : null;
-  for (const k in S) if (k !== 'la' && k !== 'lb' && S[k]) delete S[k].img;      // (a leg's pixels kept to paint its strides whole, legOf; no other part's)
+  for (const k in S) if (k !== 'la' && k !== 'lb' && S[k] && S[k].img) delete S[k].img;      // (a leg's pixels kept to paint its strides whole, legOf; no other part's)
   const dt = performance.now() - t0; RIG_BUDGET.left -= dt; ANIM.sets++; ANIM.setMs += dt; return (L.sets[k] = S);
 }
 /* a canvas cropped to what it holds: {c, x, y} (its top-left in the look's canvas), or null when empty */
@@ -261,15 +265,18 @@ function figureParts(L, D, F){
     lb: part(L, D, (rx, ry) => ry >= F.legs && rx > F.split),
     torso: part(L, D, (rx, ry) => ry > F.head && ry < F.legs && !inArm(rx, ry) && !inBack(rx, ry))};
 }
-/* a beast's parts: legs the bottom rows split front and back, the head the front columns above them, the body the rest */
-function gaitParts(L, D){
-  const [bx0, by0, bx1, by1] = L.box, H = by1 - by0 + 1, Wd = bx1 - bx0 + 1, cx = Math.round((bx0 + bx1)/2);
-  const legTop = by1 - Math.max(2, Math.round(H*(L.fam === 'crawl' ? .4 : L.fam === 'bird' ? .3 : .34))), headX = bx1 - Math.round(Wd*.34);
-  if (L.fam === 'swarm') return {la: part(L, D, rx => rx <= cx), lb: part(L, D, rx => rx > cx)};
-  if (L.fam === 'crawl') return {torso: part(L, D, (rx, ry) => ry < legTop), la: part(L, D, (rx, ry) => ry >= legTop && Math.floor((rx - bx0)/3) % 2 === 0), lb: part(L, D, (rx, ry) => ry >= legTop && Math.floor((rx - bx0)/3) % 2 === 1)};
-  return {head: part(L, D, (rx, ry) => ry < legTop && rx >= headX), torso: part(L, D, (rx, ry) => ry < legTop && rx < headX),
-    la: part(L, D, (rx, ry) => ry >= legTop && rx > cx), lb: part(L, D, (rx, ry) => ry >= legTop && rx <= cx)};
-}
+/* a monster or a beast: its lit pixels whole (pix), what the bend needs of it (B, view/onebody.js, one for each side seen), its
+   weapon's arm where it holds one, and its legs' pixels, each side's together, two rows of the body with them so they lie
+   under its edge */
+function oneBody(L, back){ const W = L.CW, k = back ? 'b' : 'f', C = L.bodies || (L.bodies = {}); if (C[k]) return C[k];
+  if (back && L.B === true) L.B = L.mkB(); const d = (back ? L.B : L.D).data; let x0 = W, y0 = L.CH, x1 = 0, y1 = 0; for (let y = 0; y < L.CH; y++) for (let x = 0; x < W; x++) if (d[(y*W + x)*4 + 3] > 40){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return (C[k] = bodyOf(d, W, L.CH, [x0, y0, x1, y1], L.name + (back && L.trueBack ? '_bk' : ''), L.gait ? null : L.F, L.AX, L.AY, L.fam === 'swarm')); }
+function oneParts(L, lit, back){
+  const B = oneBody(L, back), F = L.F, S = {B, pix: new Uint32Array(lit.data.buffer.slice(0))}, X = L.AX, Y = L.AY;
+  if (F && L.weap) S.arm = part(L, lit, (rx, ry) => rx >= F.arm[0] && ry >= F.arm[1] && ry <= F.arm[2]);
+  if (B.kind === 'legs') for (const [n, side] of [['la', 0], ['lb', 1]]){ const own = B.legs.filter(l => l.side === side), at = (x, y) => { const m = B.mask[(y - B.y0)*B.Wd + x - B.x0]; return m > 0 && B.legs[m - 1].side === side; };
+    S[n] = own.length ? part(L, lit, (rx, ry) => { const x = rx + X, y = ry + Y; return x >= B.x0 && x < B.x0 + B.Wd && y <= B.sole && (y >= B.h ? at(x, y) : y >= B.h - 2 && at(x, B.h)); }) : null; }
+  return S; }
 /* from behind: the face covered by the back of the head (hair, a hood, a helm's back), read off the colours round it;
    null when the figure shows no face (helmed, masked, a skull) */
 const EYES = new Set(['42,22,14', '37,20,13']);
@@ -387,14 +394,8 @@ function paint(L, view, flip, P, mode){
     if (P.pull && L.bow && weapon){ const B = L.bow, sx = B.x + g[0] + .5, gy = L.AY + F.pivot[1] + 2 + uy - up + .5, nx = sx - P.pull; ext(nx - 2, B.y0, sx - nx + 14, B.y1 - B.y0 + 2); q.strokeStyle = B.col; q.lineWidth = 1; q.beginPath(); q.moveTo(sx, B.y0 + 1 + uy - up); q.lineTo(nx, gy); q.lineTo(sx, B.y1 - 1 + uy - up); q.stroke();
       q.fillStyle = '#7a5530'; q.fillRect(Math.round(nx), Math.round(gy - .5), 9, 1); q.fillStyle = '#c8ccd4'; q.fillRect(Math.round(nx) + 9, Math.round(gy - .5) - 1, 2, 3); q.fillStyle = '#e8e2d0'; q.fillRect(Math.round(nx) - 1, Math.round(gy - .5) - 1, 2, 1); }
     q.restore(); Mt = BASE; };
-  if (L.gait){
-    const f = R(P.la), b = R(P.lb);
-    if (L.fam === 'swarm'){ put(S.lb, b[0], b[1]); put(S.la, f[0], f[1]); return cut(); }
-    if (!P.nolegs) for (let k = Math.min(0, g[1]); k <= 0; k++){ put(S.lb, b[0] + g[0], b[1] + k); put(S.la, f[0] + g[0], f[1] + k); }
-    put(S.torso, g[0], g[1]); if (L.gk) for (let k = Math.min(0, hd[1]) + 1; k < Math.max(0, hd[1]); k++) put(S.head, g[0] + hd[0], g[1] + (hd[1] < 0 ? k : k));      // (a great beast's head raised or lowered: the neck drawn along to it, never a slit, iq-m5-333b)
-    put(S.head, g[0] + hd[0], g[1] + hd[1]);
-    return cut();
-  }
+  if (L.one) { if (view === 'back') arm();
+    if (body) onePaint(L, S, P, flip, q, bb); put(S.off, g[0] + bk[0] + o[0], uy - up + bk[1] + o[1]); if (view !== 'back') arm(); return cut(); }
   if (view === 'back') arm();
   if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
   // a stool under one sat at their work (iq-m5-155: a loom, a spinning wheel): three legs and a round seat at the hip's
@@ -419,6 +420,15 @@ function paint(L, view, flip, P, mode){
   if (view !== 'back') arm();
   return cut();
 }
+/* a monster's body for a pose, bent whole (view/onebody.js) and laid on the frame being painted */
+const ONE = {im: null, px: null, c: null};
+function onePaint(L, S, P, flip, q, bb){ const W = L.CW, H = L.CH; if (!ONE.im || ONE.im.width !== W || ONE.im.height !== H){ ONE.im = new ImageData(W, H); ONE.px = new Uint32Array(ONE.im.data.buffer); } else ONE.px.fill(0);
+  if (!ONE.c || ONE.c.width < W || ONE.c.height < H) ONE.c = cv(Math.max(W, ONE.c ? ONE.c.width : 0), Math.max(H, ONE.c ? ONE.c.height : 0));
+  const F = L.F, k = L.nk || L.gk || 1, low = P.kneel ? 4 : P.sit ? 3 : P.low || 0, g = P.g || [0, 0], X = L.AX, Y = L.AY, arm = !!S.arm;
+  const b = bendBody(S.pix, ONE.px, W, H, S.B, Object.assign({}, P, {g: [g[0], g[1] + low*k], arm}), flip, k, arm ? (x, y) => !(x - X >= F.arm[0] + 2 && y - Y >= F.arm[1] + 2 && y - Y <= F.arm[2] - 1) : null); if (!b) return;
+  const w = b[2] - b[0] + 1, h = b[3] - b[1] + 1, z = ONE.c.getContext('2d'); z.clearRect(b[0], b[1], w, h); z.putImageData(ONE.im, 0, 0, b[0], b[1], w, h);
+  q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(ONE.c, b[0], b[1], w, h, b[0], b[1], w, h); q.restore();
+  bb[0] = Math.min(bb[0], b[0]); bb[1] = Math.min(bb[1], b[1]); bb[2] = Math.max(bb[2], b[2] + 1); bb[3] = Math.max(bb[3], b[3] + 1); }
 /* look C on a painted frame (gfx/depth.js lights each figure sprite the same way): a highlight in from the upper left,
    a shade in from the lower right, the lower third a touch darker; the weapon left as drawn */
 /* look C on a look's pixels (gfx/depth.js lights each figure sprite the same way): a highlight in from the upper left,
@@ -473,13 +483,13 @@ function tinted(f, key, col, now){ const k = key + col; let t = TINTS.get(k); if
 
 /* ------------------------------------------------------------------ the legs apart (iq-m5-154: feet that never slide) */
 /* where a look's legs are: the top of the legs as cut, the soles, the hip they turn about (rows of the look's canvas) */
-function legGeom(L){
-  if (L.lg) return L.lg; const [, by0, , by1] = L.box, sole = L.AY + by1;      // (the soles: the figure's lowest row)
-  let top; if (L.gait){ const H = by1 - by0 + 1; top = L.AY + by1 - Math.max(2, Math.round(H*(L.fam === 'crawl' ? .4 : L.fam === 'bird' ? .3 : .34))); }
-  else top = L.AY + L.F.legs;
+function legGeom(L, back){
+  if (L.one){ const B = oneBody(L, back && !!L.B && !L.gait); return B.lg || (B.lg = {top: B.h, sole: B.kind === 'legs' ? B.sole : B.box[3], hip: B.h, skirt: B.kind === 'hem'}); }      // (turned about the very row they join the body: nothing parts there)
+  if (L.lg) return L.lg; const sole = L.AY + L.box[3];      // (the soles: the figure's lowest row)
+  const top = L.AY + L.F.legs;
   // a long skirt or robe (the hem one run of cloth across both legs, four rows above the soles): only its foot steps out
-  let skirt = false; if (!L.gait && L.D){ const d = L.D.data; let min = 99; for (let y = sole - 5; y <= sole - 2; y++){ let run = 0, best = 0; for (let x = 0; x < L.CW; x++){ if (d[(y*L.CW + x)*4 + 3] > 40){ run++; best = Math.max(best, run); } else run = 0; } min = Math.min(min, best); } skirt = min >= 11; }      // (legs in hose or trousers are about 9 px across together; a skirt, a robe or a habit 11 to 13)
-  const hip = L.gait ? top - Math.max(2, Math.round((sole - top)*.8)) : skirt ? sole - STRIDE.skirt.hip : top - STRIDE.hip;
+  let skirt = false; if (L.D){ const d = L.D.data; let min = 99; for (let y = sole - 5; y <= sole - 2; y++){ let run = 0, best = 0; for (let x = 0; x < L.CW; x++){ if (d[(y*L.CW + x)*4 + 3] > 40){ run++; best = Math.max(best, run); } else run = 0; } min = Math.min(min, best); } skirt = min >= 11; }      // (legs in hose or trousers are about 9 px across together; a skirt, a robe or a habit 11 to 13)
+  const hip = skirt ? sole - STRIDE.skirt.hip : top - STRIDE.hip;
   return (L.lg = {top, sole, hip, skirt});
 }
 let LKN = 0; const legKey = l => l.k || (l.k = '#' + (++LKN));      // (a leg sprite's own name, for its tinted copies)
@@ -512,7 +522,7 @@ function legPages(L, sh){ const Q = L.pageQ || (L.pageQ = []); Q.push(sh);
 export const LEG_SPAGES = 6;
 function legSPages(L, sh){ const Q = L.lpageQ || (L.lpageQ = []); Q.push(sh);
   while (Q.length > LEG_SPAGES){ const old = Q.shift(); for (const k of old.keys) L.legO.delete(k); old.keys = []; if (L.lpages[old.pk] === old) delete L.lpages[old.pk]; retire(L, old.c); } }
-function legPair(L, view, flip, a, b, st, now){
+function legPair(L, view, flip, a, b, st, now, force){
   const M = L.legC || (L.legC = new Map()), key = (((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*262144 + legCode(a[0], a[1], st))*262144 + legCode(b[0], b[1], st);      // (a number: no string made a draw)
   let c = LEGPAIR.once === 2 ? undefined : M.get(key); if (c !== undefined) return c;
   /* a pair asked for the first time is drawn as its two legs (iq-m5-340): a striding foot's place changes by the pixel, so
@@ -520,6 +530,8 @@ function legPair(L, view, flip, a, b, st, now){
      pairs painted a second and a page let go every second or so, each page a texture sent to the screen again); a pair
      is laid on a page only once it is asked for again. The same pixels: the two legs at their own places in the
      figure, the far leg first, as the pair's page holds them */
+  const SB = L.one ? L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')] : null;
+  if (SB && SB.B.kind === 'hem') return hemOf(L, SB, view, flip, a, b, key, now, force);      // (a robe's foot: one cloth, never two halves)
   if (LEGPAIR.once){ const P = L.pairSeen || (L.pairSeen = new Set());
     if (!P.has(key) || LEGPAIR.once === 2){ const A = legOf(L, view, flip, a[2], a[0], a[1], st, now), B = A && legOf(L, view, flip, b[2], b[0], b[1], st, now); if (!A || !B) return null;
       if (P.size >= LEGPAIR.seen) P.clear(); P.add(key); ANIM.direct = (ANIM.direct || 0) + 1; return [A, B]; } }
@@ -533,13 +545,19 @@ function legPair(L, view, flip, a, b, st, now){
   markPainted(sh.c, v0, sx, 0, w, L.CH); sh.c.__cols.x = sh.x;      // (the graphics chip sends this pair alone, not its page)
   c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); sh.keys.push(key); ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
 }
+/* the foot of a robed or rooted body, its two ends where the two feet are (bendHem), on the look's page of pairs */
+function hemOf(L, S, view, flip, a, b, key, now, force){ if (!force && !spend(now)) return null; const t0 = performance.now(), B = S.B, [bx0, , bx1, by1] = B.box, x0 = bx0 + Math.min(0, a[0], b[0]) - 1, y0 = Math.max(0, B.h - 3 + Math.min(0, a[1], b[1])), w = bx1 + Math.max(0, a[0], b[0]) + 2 - x0, h = Math.min(L.CH, by1 + Math.max(0, a[1], b[1]) + 2) - y0;
+  const PG = L.pages || (L.pages = {}); let sh = PG.P; if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG.P = {c: pageOf(L, Math.max(512, w + 1)), x: 0, frames: [], keys: [], pk: 'P'}; legPages(L, sh); }
+  const im = new ImageData(w, h); bendHem(S.pix, L.CW, B, a, b, new Uint32Array(im.data.buffer), w, h, x0, y0, flip);
+  const sx = sh.x, v0 = sh.c.__v; sh.x += w + 1; gains(sh.c, () => sh.c.getContext('2d').putImageData(im, sx, y0)); markPainted(sh.c, v0, sx, 0, w, L.CH); sh.c.__cols.x = sh.x;
+  const c = {c: sh.c, sx, sy: y0, w, h, x: flip ? L.CW - x0 - w : x0, y: y0}; L.legC.set(key, c); sh.keys.push(key); RIG_BUDGET.left -= performance.now() - t0; return c; }
 /* a page gains a figure in a column nothing has drawn from yet: what this frame already drew from the page is as it was, so the
    still frame need not keep a copy of the page for it (view/stillframe.js touch: a copy made for each new stride, some 27 a second
    in a small hall at night). The same pixels */
 const gains = (c, f) => { const r = c.__rf; c.__rf = -1; try { f(); } finally { c.__rf = r; } };
 /* a leg bent to its foot laid on page q at column sx (legOf) */
 export const LEGWHOLE = globalThis.__IQ_LEGWHOLE = {on: true};
-function legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, whole){
+function legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, whole, one){
   /* painted whole (iq-m5-405): the leg's rows bent to the foot in the look's own pixels, then laid on its page in one
      call; it was a drawImage a row (with the rows stretched down and up, some thirty calls a leg, about ten thousand a
      second in a busy town). The same pixels: each row over the last as they were drawn, mirrored in place facing left */
@@ -549,6 +567,7 @@ function legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, whole){
         const j = (ty*w + tx)*4; if (a === 255 || !o[j + 3]){ o[j] = src[si]; o[j + 1] = src[si + 1]; o[j + 2] = src[si + 2]; o[j + 3] = a; continue; }
         const da = o[j + 3]/255, sa = a/255, ra = sa + da*(1 - sa); for (let c = 0; c < 3; c++) o[j + c] = Math.round((src[si + c]*sa + o[j + c]*da*(1 - sa))/ra); o[j + 3] = Math.round(ra*255); } };      // (over what is there, as a draw is)
     for (let r = 0; r < h0; r++){ const y = p.y + r, [ox, oy] = at(y), [, ny] = at(y + 1), reach = r < h0 - 1 ? Math.max(1, ny + 1 - oy) : 1;
+      if (one && r){ const o1 = at(y - 1)[0]; if (o1 !== ox) for (let k = 0; k < reach; k++) row(r, y + oy + k, p.x + o1 - X0); }      // (where the bend steps aside a pixel the row above still touches it: a thin shin never comes off its foot)
       for (let k = 0; k < reach; k++) row(r, y + oy + k, p.x + ox - X0);
       if (r === 0) for (let k = 1; k <= st; k++) row(0, y + oy - k, p.x + ox - X0); }
     q.putImageData(out, sx, Y0); ANIM.legWhole = (ANIM.legWhole || 0) + 1; }
@@ -562,7 +581,7 @@ function legOf(L, view, flip, which, dx, dy, st, now, force){
   const M = L.legO || (L.legO = new Map()), key = ((((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*2 + (which === 'la' ? 0 : 1)))*1e6 + legCode(dx, dy, st);
   let c = M.get(key); if (c !== undefined) return c;
   const S = L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')], p = S && S[which]; if (!p){ M.set(key, null); return null; }
-  if (!force && !spend(now)) return null; const t0 = performance.now(), G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.h;      // (force: a figure's standing legs, painted past the budget so a body drawn without its legs is never left without them, legsUnder)
+  if (!force && !spend(now)) return null; const t0 = performance.now(), G = legGeom(L, view === 'back'), span = Math.max(1, G.sole - G.hip), h0 = p.h;      // (force: a figure's standing legs, painted past the budget so a body drawn without its legs is never left without them, legsUnder)
   const at = y => { const f = Math.max(0, Math.min(1, (y - G.hip)/span)); return [Math.round(dx*f), Math.round(dy*f)]; };
   const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.w + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
   if (Y0 < 0 || Y0 + h > L.CH){ M.set(key, null); return null; }      // (never past the look's canvas: a foot that far is not drawn apart)
@@ -575,7 +594,7 @@ function legOf(L, view, flip, which, dx, dy, st, now, force){
   const pk = 'S', PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
   if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: pageOf(L, Math.max(512, w + 1)), x: 0, keys: [], pk}; legSPages(L, sh); }
   const sx = sh.x, q = sh.c.getContext('2d'), v0 = sh.c.__v; sh.x += w + 1;
-  gains(sh.c, () => legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on)); markPainted(sh.c, v0, sx, 0, w, L.CH); sh.c.__cols.x = sh.x;
+  gains(sh.c, () => legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && (LEGWHOLE.on || L.one), L.one)); markPainted(sh.c, v0, sx, 0, w, L.CH); sh.c.__cols.x = sh.x;
   const x = flip ? L.CW - X0 - w : X0;
   c = {c: sh.c, sx, sy: Y0, w, h, x, y: Y0}; sh.keys.push(key);
   M.set(key, c); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look; its page counted in the look's size for the looks' cache)
@@ -585,7 +604,7 @@ function legOf(L, view, flip, which, dx, dy, st, now, force){
 globalThis.__IQ_LEGCMP = function(){ let n = 0, bad = 0;
   for (const E of LOOKS.map.values()){ const L = E && E.v; if (!L || !L.sets) continue;
     for (const k in L.sets){ const S = L.sets[k]; if (!S) continue;
-      for (const which of ['la', 'lb']){ const p = S[which]; if (!p || !p.img) continue; const flip = k[1] === '1', G = legGeom(L), span = Math.max(1, G.sole - G.hip), h0 = p.h;
+      for (const which of ['la', 'lb']){ const p = S[which]; if (!p || !p.img) continue; const flip = k[1] === '1', G = legGeom(L, k[0] === 'b'), span = Math.max(1, G.sole - G.hip), h0 = p.h;
         for (const [dx, dy, st] of [[3, -2, 1], [-4, 0, 0], [2, -3, 2], [-1, -1, 0]]){
           const at = y => { const f = Math.max(0, Math.min(1, (y - G.hip)/span)); return [Math.round(dx*f), Math.round(dy*f)]; };
           const X0 = p.x + Math.min(0, dx) - 1, Y0 = p.y + Math.min(0, dy) - st - 1, w = p.w + Math.abs(dx) + 2, h = h0 + Math.abs(dy) + st + 2;
@@ -597,15 +616,20 @@ globalThis.__IQ_LEGCMP = function(){ let n = 0, bad = 0;
   return {n, bad}; };
 /* a figure's stride this frame (view/rigdata.js strideStep, strideLegs), by the ground its drawn place covers (o.wx, o.wy
    in tiles); null when it stands, is a swarm, or nothing says where it is drawn */
-function strideNow(s, e, L, o, sc, moving, now){
+function strideNow(s, e, L, o, sc, moving, now, back){
   if (!STRIDE.on || o.wx == null || L.fam === 'swarm' || e.downed || e.leapZ > 0 || e.seated || e.glide){ if (s.stride) s.stride.t = null; return null; }      // (sat, or gliding onto a seat: no steps; begun afresh when they rise)
   const st = s.stride || (s.stride = {ph: (s.ph/6.3) % 1});
-  const hgt = (L.box[3] - L.box[1] + 1)*sc, k = Math.max(.35, hgt/STRIDE.person*(STRIDE.fam[L.fam] || 1));
-  strideStep(st, o.wx, o.wy, now, moving, k, legGeom(L).skirt ? STRIDE.skirt.k : 1); if (globalThis.__IQ_STRIDE) globalThis.__IQ_STRIDE(e, st);
+  const hgt = (L.box[3] - L.box[1] + 1)*sc, G = legGeom(L, back), k = Math.max(.35, Math.min(hgt/STRIDE.person*(STRIDE.fam[L.fam] || 1), L.one ? (G.sole - G.hip)*sc*(G.skirt ? .09 : .15) : 99));      // (a monster's legs as long as they are drawn: a short leg takes short steps)
+  strideStep(st, o.wx, o.wy, now, moving, k, G.skirt ? STRIDE.skirt.k : 1); if (globalThis.__IQ_STRIDE) globalThis.__IQ_STRIDE(e, st);
   return st.on ? {st, k, at: strideLegs(st)} : null;
 }
 /* the body's pose while striding (its legs drawn apart): risen at the step's height, the arms swinging against the legs,
    leaning into a run */
+/* a legless body on its way (a serpent, a slug, a wraith's train): the wave down it goes by the ground covered, so it is the
+   floor that stands still; at rest it goes on, slow and small. As [the phase in eighths, how much] */
+function waveOf(s, L, B, o, sc, moving, now){ const w = s.wave || (s.wave = {d: s.ph, m: 0, t: now}), dt = Math.max(0, Math.min(.2, now - w.t)); w.t = now;
+  if (o.wx != null){ const X = (o.wx - o.wy)*16, Y = (o.wx + o.wy)*8; if (w.x != null){ const d = Math.hypot(X - w.x, (Y - w.y)*1.4); if (d < 30) w.d += d/(Math.max(12, (B.box[2] - B.box[0] + 1)*.62)*sc); } w.x = X; w.y = Y; } else if (moving) w.d += dt;
+  w.m += ((moving ? 1 : 0) - w.m)*Math.min(1, dt*5); w.d += dt*(B.go === 'trail' ? .45 : .22)*(1 - w.m); const i = ((Math.floor(w.d*8) % 8) + 8) % 8, big = w.m > .4; return [i/8, big ? 1 : .6, 'v' + i + (big ? 'm' : '')]; }
 function strideBody(SD, crowd){
   const A = SD.at, run = A.gait === 'run', sw = crowd ? (A.arm >= 0 ? 1 : -1) : A.arm, G = STRIDE[A.gait];
   const P = run ? {g: [A.lean, -A.bob], hd: [1, 0], ar: [.25*sw, -sw, 0], bk: [G.arm*sw, 0]} : {g: [0, -A.bob], ar: [.12*sw, -sw, 0], bk: [sw, 0]};
@@ -647,6 +671,7 @@ export function rigDraw(g, e, layers, x, y, fc, sc, now, o){ const T = globalThi
   const t = performance.now(), r = rigDraw0(g, e, layers, x, y, fc, sc, now, o); T.ms += performance.now() - t; T.n++; if (!r) T.miss++; return r; }      // (timed for tools/rigab65.cjs)
 function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!ANIM.on || !layers || !layers.length) return null;
+  if (LOOKS_LEFT.has(layers[0])) fc = -fc;
   lpSweep(FRAMEN());
   let L = BYARR.get(layers);      // (the same layers array as last time: its look without joining the names)
   if (L && (L.dead || LOOKS.peekV(L.key) !== L)) L = undefined;      // (a look let go, or one built anew under its name meanwhile: looked up again, iq-m5-406)
@@ -666,21 +691,21 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (e.seatView != null && !moving && SIT_WORK.has(A.work)){ view = e.seatView === 'back' && L.back && !L.gait ? 'back' : 'front'; if (e.seatView === 'back' && view === 'front') e.noBack = true; }      // (a look with no back of its own is told so, and keeps to seats facing the eye, view/seating.js)      // sat facing the way the seat faces (iq-m5-068, view/seating.js)
   const speed = Math.hypot(o.dx || 0, o.dy || 0)/.05, cyc = (name, n, ph) => { const C = (L.gait ? GAIT : CYCLES)[name]; let i = ((Math.floor(ph*C.length) % C.length) + C.length) % C.length;
     if (crowd && (name === 'walk' || name === 'run')) i = [0, 0, 2, 3, 3, 5][i]; else if (crowd && name === 'idle') i = i < 2 ? 0 : 1; pk += name + i; return C[i]; };
-  const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1, SD = strideNow(s, e, L, o, sc, moving, now);      // (the stride by the ground covered, iq-m5-154; walkPh only where nothing says where the figure is drawn)
+  const walkPh = ((A.walk || 0)*5.5/(2*Math.PI)) % 1, VB = L.one ? oneBody(L, view === 'back' && !!L.B && !L.gait) : null, WV = VB && VB.kind === 'belly' ? waveOf(s, L, VB, o, sc, moving, now) : null, SD = WV ? null : strideNow(s, e, L, o, sc, moving, now, view === 'back' && !L.gait);      // (the stride by the ground covered, iq-m5-154; walkPh only where nothing says where the figure is drawn)
   if (L.gait){
     const blow = ATTACKS[BEAST_ATK[layers[0].replace(/_bk$/, '')] || 'bite'], bn = BEAST_ATK[layers[0].replace(/_bk$/, '')] || 'bite', ak = (now - s.atk)/blow.dur;      // (a great beast's own blow, iq-m5-333b)
     if (ak >= 0 && ak < 1 && !e.downed){ const i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES)); P = atPose(blow, (i + .5)/ATK_FRAMES); pk = bn + i; }
     else if (A.wind > 0 && !e.downed){ P = atPose(blow, .5/ATK_FRAMES); pk = bn + 'W'; }      // a beast gathering itself before it strikes: held at its blow's first frame (sim/blows.js, 11 Dec 2026)
     else if (SD){ const b = L.fam === 'horse' ? 0 : SD.at.bob; P = {g: [0, -b], nolegs: 1}; pk = 'gS' + b; }      // striding: the legs drawn apart (iq-m5-154)
-    else if (moving) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
+    else if (moving && !WV) P = cyc(speed > 3.2 ? 'run' : 'walk', 4, L.fam === 'horse' ? walkPh*1.4 : walkPh*2);      // (the tables are read, never written: no copies a draw)
     else if (L.fam === 'bird' && (A.work === 'browse' || Math.sin(now*.9 + s.ph) > .82)) P = cyc('peck', 4, (now*1.6 + s.ph) % 1);
     else if (o.work && GAIT[o.work] && L.fam !== 'swarm') P = cyc(o.work, 4, (now*(WORK_RATE[o.work] || .4) + s.ph) % 1);      // a beast waiting at its post (iq-m5-281, view/waitfoes.js)
     else if (e.animal && L.fam !== 'swarm' && RIG_RM){ P = cyc('idle', 4, 0); }      // (still under reduce motion)
     else if (e.animal && L.fam !== 'swarm'){ const A2 = easeAt(now, s.ph); P = cyc(A2[0], 4, A2[1]); }      // an animal at its ease: grazing, looking about, a hoof cocked, a stamp; each on its own clock (iq-m5-324a)
     else P = cyc('idle', 4, (now*.35 + s.ph) % 1);
     if (L.fam === 'horse' && (P.la || P.lb)){ P = Object.assign({}, P, {la: (P.la || [0, 0]).map(v => v*2), lb: (P.lb || [0, 0]).map(v => v*2), g: null}); }      // (a horse's long legs carry the stride; its body keeps level)
-    if (L.gk && P){ const k = L.gk, sc = v => v && v.map(a => a*k), lg = v => v && [Math.max(-1, Math.min(1, v[0])), v[1]*k];      /* (a leg lifted at the beast's size, stepping a pixel at most, so the cut between the pairs never opens) */ const g0 = sc(P.g) || [0, 0], h0 = sc(P.hd) || [0, 0]; P = Object.assign({}, P, {g: [g0[0] + h0[0], g0[1]], hd: [0, h0[1]], la: L.serp ? null : lg(P.la), lb: L.serp ? null : lg(P.lb)}); }      // (a great beast's steps at its own size, iq-m5-333b; its head thrust with the whole body, so the cut between them never opens)
-    if (L.fam === 'swarm'){ const j = Math.floor((now*8 + s.ph) % 4); P = {la: [j % 2, j < 2 ? -1 : 0], lb: [-(j % 2), j < 2 ? 0 : -1]}; pk = 'sw' + j; }
+    if (L.gk > 1){ const k = L.gk, Q = {}; for (const n in P) Q[n] = Array.isArray(P[n]) ? P[n].map(a => a*k) : P[n]; P = Q; }      // (a great beast's steps at its own size, iq-m5-333b)
+    if (L.fam === 'swarm'){ const j = Math.floor((now*6 + s.ph*8) % 8); P = {j}; pk = 'sw' + j; }
   } else {
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
     const tempo = e.bt && e.bt.pace && e.team !== 1 ? blowTempo(e.bt.pace) : 1;      // a blow's timing by its weapon's base: a dirk flickers, a war axe falls slow and heavy (iq-m5-158, sim/bases.js)
@@ -703,9 +728,11 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
     else if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
+    if (WV && !(ak >= 0 && ak < 1) && !SD && moving && !work) P = {}, pk = 'go';
     if (L.nk && P) P = bigPose(P, L.nk);
     if (s.land > 0 && now - s.land < .22){ const k = (now - s.land)/.22; sq = [1 + .14*(1 - k), 1 - .16*(1 - k)]; }
   }
+  if (WV){ P = Object.assign({}, P, {wv: WV}); pk += WV[2]; }
   // a blow taken: knocked back a pixel and squashed for a moment
   // (iq-m5-342: away from the one who struck it, a heavy blow staggering it and sliding it back a few pixels, view/weight.js)
   const BL = blowLook(e, now, fc); let kx = 0, ky = 0;
@@ -714,26 +741,28 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // downed: the fall over a third of a second with a bounce, then lying; getting up again
   if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
+  if (L.one && (e.downed || rot) && (L.gait || VB.box[2] - VB.box[0] > (VB.box[3] - VB.box[1])*.9)){ const k = Math.abs(rot)/(Math.PI/2); rot = 0; sq = [1 + .12*k, 1 - .45*k]; }      // (a beast, or a form as wide as it is tall, sinks where it stands: turned on its side it stood on its nose)
   const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; s.fView = view; s.fNo = !!(P && P.nolegs); s.fP = P; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
   /* the contact shadow under its feet (o.blob, view/world.js, put off till here) and the shadows its layers throw drawn
      as one picture (iq-m5-405: two draws a figure, some eighty more a frame in a busy town); the same pixels, the contact
      shadow first */
-  const BB = o.blob && !o.blob.done ? o.blob : null;
+  let BB = o.blob && !o.blob.done ? o.blob : null; const GY = L.one ? groundY(L, VB, sc) : 0;
+  if (BB && L.one && !e.downed && VB.line){ const U = underOf(L, VB, sc, flip); if (U){ o.blob.done = true; BB = {c: U.c, x: Math.round(x) + U.x, y: Math.round((o.gy != null ? o.gy : y) + GY) + U.y, done: false}; } }      // (its own shadow, under the whole of it)
   let FIGSH = null; const ONEOK = ONE_FIG.on && crowd && !e.downed && !rot && !sq && g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over';
   if (ONE_FIG.on && crowd && !ONEOK){ const W = ONE_FIG.why, k = e.downed || rot || sq ? 'turned' : g.globalAlpha !== 1 ? 'alpha' : 'blend'; W[k] = (W[k] || 0) + 1; }
-  if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH){ const X = Math.round(x + SH.x*sc), Y = Math.round((o.gy != null ? o.gy : y) + SH.y*sc);
+  if (DEPTH.on && !e.downed){ const SH = shadowOf(L, flip, layers, now); if (SH){ const X = Math.round(x + SH.x*sc), Y = Math.round((o.gy != null ? o.gy : y) + GY + SH.y*sc);
       const C = BB && SHADOW_ONE.on ? shadowWithBlob(SH, sc, BB, X, Y, g.imageSmoothingEnabled) : null;
       if (C && ONEOK){ FIGSH = [C.c, X + C.x, Y + C.y]; BB.done = true; }      // (put off: a townsperson standing still is drawn with it as one picture, below)
       else if (C){ g.drawImage(C.c, X + C.x, Y + C.y); BB.done = true; ANIM.oneShadow = (ANIM.oneShadow || 0) + 1; }
       else { if (BB){ g.drawImage(BB.c, BB.x, BB.y); BB.done = true; } g.drawImage(SH.c, X, Y, SH.c.width*sc, SH.c.height*sc); } } }
   if (BB && !BB.done){ if (ONEOK) FIGSH = [BB.c, BB.x, BB.y]; else g.drawImage(BB.c, BB.x, BB.y); BB.done = true; }      // (no sun shadow, at night or under a roof: the contact shadow alone, put off the same way)
   if (ONEOK && !FIGSH){ const W = ONE_FIG.why; W.noshadow = (W.noshadow || 0) + 1; }
-  const ox = Math.round(x + kx), oy = Math.round(y + ky);
+  const ox = Math.round(x + kx), oy = Math.round(y + ky + GY - (VB && VB.fly && !e.downed ? (4 + 1.5*Math.sin(now*2.2 + s.ph))*Math.min(2, (VB.box[3] - VB.box[1])*sc/30) : 0));      // (what flies or drifts is held off the floor, rising and falling)
   // the legs apart (iq-m5-154): each foot where the ground says, a pixel at a time: on the ground it keeps its place on
   // the screen while the body passes over it (x + its offset, rounded once); lifted and swung forward in between
-  let LG = null; if (SD && P.nolegs){ const g0 = R(P.g), st = Math.max(0, -g0[1]), sgn = flip ? -1 : 1;
-    const leg = (which, l) => [Math.max(-31, Math.min(31, Math.round((x + l.ox - ox)/sc)*sgn)), Math.max(-31, Math.min(31, Math.round((y + l.oy - oy)/sc) - Math.round(l.lift))), which];
+  let LG = null; if (SD && P.nolegs){ const g0 = R(P.g), st = L.one ? 0 : Math.max(0, -g0[1]), sgn = flip ? -1 : 1;
+    const leg = (which, l) => [Math.max(-31, Math.min(31, Math.round((x + l.ox - ox)/sc)*sgn)), Math.max(-31, Math.min(31, Math.round((y + GY + l.oy - oy)/sc) - Math.round(l.lift))), which];
     const LP = legPair(L, view, flip, leg(L.gait ? 'lb' : 'la', L.gait ? SD.at.b : SD.at.a), leg(L.gait ? 'la' : 'lb', L.gait ? SD.at.a : SD.at.b), st, now); if (LP){ s.lp = Array.isArray(LP) ? LP : [LP]; s.lpK = L.id + view + flip; s.lpF = FRAMEN(); LPS.add(s); } LG = LP ? s.lp : s.lp && s.lpK === L.id + view + flip ? s.lp : null; if (LG && !LP) s.lpF = FRAMEN(); }      // (kept while it is still shown: let go only once the figure has not been drawn for a while, lpSweep)
   /* a body drawn without its legs is never left without them (the user, 14 Dec, the Guild Quarter: guards walking with no
      legs, torsos over the ground): on a busy frame the pair for this step may wait to be painted, and the last pair shown
@@ -741,8 +770,9 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
      one shown was a stride's, drawn without legs. Its standing legs then: a pair a way of facing, painted once past the
      budget and kept with the look (legOf) */
   const noLegs = f0 ? !!(P && P.nolegs) : !!s.fNo;
-  if (noLegs && !LG){ const v = f0 ? view : s.fView || view, fl = f0 ? flip : s.fFlip, st = SD && P.nolegs ? Math.max(0, -R(P.g)[1]) : 0, w = L.gait ? ['lb', 'la'] : ['la', 'lb'];
-    const A = legOf(L, v, fl, w[0], 0, 0, st, now, true), B = A && legOf(L, v, fl, w[1], 0, 0, st, now, true); if (A && B){ LG = [A, B]; ANIM.legStill = (ANIM.legStill || 0) + 1; } }      // (while a new pair waits for its turn to be painted, the last one is shown)
+  if (noLegs && !LG){ const v = f0 ? view : s.fView || view, fl = f0 ? flip : s.fFlip, st = !L.one && SD && P.nolegs ? Math.max(0, -R(P.g)[1]) : 0, w = L.gait ? ['lb', 'la'] : ['la', 'lb'];
+    const HM = L.one && VB.kind === 'hem' ? legPair(L, v, fl, [0, 0, 'la'], [0, 0, 'lb'], 0, now, true) : null; if (HM) LG = [HM];
+    const A = !HM && legOf(L, v, fl, w[0], 0, 0, st, now, true), B = A && legOf(L, v, fl, w[1], 0, 0, st, now, true); if (A && B){ LG = [A, B]; ANIM.legStill = (ANIM.legStill || 0) + 1; } }      // (while a new pair waits for its turn to be painted, the last one is shown)
   const place = (q, img, col) => { const im = img || f.c, sx = img ? 0 : f.sx, sy = img ? 0 : f.sy, T = rot || sq;
     if (T){ q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); } }
     if (LG) for (const l of LG){ if (col){ const c = tinted(l, 'L' + legKey(l), col, now); if (c) q.drawImage(c, 0, 0, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
@@ -758,6 +788,11 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     gear: gearAt(L, f0 ? P : s.fP || P, f0 ? view : s.fView || view, fc, sc, ox, oy, rot, sq, place),
     pose: pk, view, x: ox, y: oy, rot, body: [gg[0]*fc*sc, (gg[1] + low - (P.up ? 1 : 0))*sc]};      // (body: the torso's offset this frame, its bob in the stride, for what is worn on it: view/travelkit.js, iq-m5-209)
 }
+/* a look's own shadow on the floor (view/onebody.js shadeUnder), kept with it by its size and facing; and how far down it is
+   laid so the middle of what it stands on is on its spot (seen from behind its far feet stand up the screen) */
+function underOf(L, B, sc, flip){ const M = B.under || (B.under = new Map()), k = Math.round(sc*64)*2 + (flip ? 1 : 0); let U = M.get(k); if (U !== undefined) return U;
+  const A = shadeUnder(B, L.AX, L.AY, sc, flip, .55); U = A ? {c: shadeCanvas(null, A.a, A.w, A.h, 0, 1), x: A.x, y: A.y} : null; if (M.size > 5) M.delete(M.keys().next().value); M.set(k, U); return U; }
+const groundY = (L, B, sc) => { const G = B.line; return G && G.b ? Math.round((L.AY - (G.a + G.b*(G.x0 + G.x1)/2))*sc) : 0; };
 /* where a piece's sprite lies in the frame just drawn (iq-m5-408): at(q, kind) moves q's drawing from the figure's anchor to
    the piece as the rig drew it, kind 'weap' (with the near arm: its turn about the shoulder), 'off' (the far hand, its own
    offset in a guard), 'head' or 'body'; the pose is the one the frame shown was painted with (while a new pose waits for

@@ -6977,3 +6977,20 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   graphics chip 5.5 to about 1.6 s, Classic 3.5 to 0.9; from the map 5.7 to between 2 and 3.4, Classic 4.6 to about 2. A ride's frames at most a few
   ms longer than with no ride, one of 130 to 230 ms as the warband sets out. Pictures 326 MB at most, as before.
 - View only. Check `tools/police/raid425.mjs` ("a raid's numbers and ground") and its canary.
+
+## Monsters' bodies in one piece (423's feedback, branch `claude/monster-motion-az45mz`, for the build after 424)
+
+- The user, 23 Dec: "for all bosses or monsters, movement is emulated but the pixels shifting give it this weird splits across the
+  body", and of the Mirecoil: "is he walking or floating haha".
+- **Why:** the rig cut every beast, crawler, giant and robed master into straight pieces (head, neck, trunk, rump, upright strips of a
+  serpent) and slid each by whole pixels, so every cut opened or stepped as it moved; the bigger the beast, the wider. The shadow was
+  one small blob at the middle whatever the length. 36 of 236 looks came badly apart, 182 showed a loose piece somewhere.
+- **Now** (`view/onebody.js`): a pose bends the whole body as one smooth field, so no two neighbours part. Legs are found in the
+  drawing itself and turn about the very row they join; a serpent's bend runs down its length by the ground it covers, belly on the
+  floor; a robe or roots sway as one cloth; a swarm's creatures each move whole. The shadow lies along the body's own line, darkest
+  under the feet; only true flyers hover, higher, over a small shadow. The fallen sink where they stand in place of turning on end.
+- **Also found:** any walker turned straight about kept its old heading for ever (`strideStep`), both feet trailing as long as it
+  walked that way; heroes and townsfolk had it too.
+  The Ironshell and its hatchlings walked backwards: their art looks left (`rigdata.js LOOKS_LEFT`, read by the rig and the realm map).
+- Cost as before: each pose painted once onto the look's own sheet, no new canvas a frame, nothing bent while drawing.
+- View only. Check "a monster's body in one piece, in every frame" (`tools/police/onebody423.mjs`, 20 s) and its canary.
