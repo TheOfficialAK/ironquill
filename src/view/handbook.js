@@ -289,7 +289,7 @@ export const HANDBOOK = [
      ['carried', "Open a hero to choose the four skills they carry: CARRY IT or SET IT DOWN."],
      ['recruits', "Hire recruits once a Tavern stands. On a hero's page, REMOVE FROM PARTY keeps them in the guild; hold DISMISS to let them go for good."],
      ['level', "Each level hits harder, lasts longer, opens skills and stronger gear; the highest need the hardest grades."]],
-    "HEROES at the bottom; tap a hero for their page; STASH, TAVERN and RELICS at its top.",
+    "HEROES at the bottom, or a tap on a hero in a scene for a short card; STASH, TAVERN and RELICS at its top.",
     'roster'),
   P('bonds', 'Bonds between heroes',
     "How close two heroes have grown, in five steps from At odds to Close; every pair starts Neutral.",
