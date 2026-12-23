@@ -1,6 +1,0 @@
-// temporary (426): the raid on the chip, this build and 425, and a still hero at night; removed before the build
-const {spawn, execSync} = require('child_process'), path = require('path'), P = process.argv[2] || '8765', ROOT = path.join(__dirname, '../..');
-execSync('git fetch -q --depth 1 https://github.com/TheOfficialAK/ironquill 7bd9ee89 2>/dev/null || git fetch -q --depth 1 https://github.com/TheOfficialAK/ironquill main; git worktree add -q --detach /tmp/t425 FETCH_HEAD; git -C /tmp/t425 log --oneline -1', {cwd: ROOT, stdio: 'inherit'});
-spawn('python3', ['-m', 'http.server', '8766'], {cwd: '/tmp/t425', stdio: 'ignore', detached: true}).unref();
-const run = (TAG, GLQ, ONLY, port, TREE) => new Promise(r => { const c = spawn('node', [path.join(__dirname, 'see.cjs'), port], {env: {...process.env, TAG, GLQ, ONLY, TREE: TREE || ''}}); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); setTimeout(() => c.kill('SIGKILL'), 9*60000).unref(); c.on('close', () => { process.stdout.write(o + '\n', r); }); });
-(async () => { await new Promise(r => setTimeout(r, 2500)); await run('chip', '&glhw=1', 'still', P); await run('classic', '&gl=0', 'still', P); process.exit(0); })();

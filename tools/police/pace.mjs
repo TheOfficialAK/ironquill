@@ -1,5 +1,5 @@
 // The pace guard (iq-m5-213, the history audit's recommendation 12; kind 14, "pace drifting"): two guilds on two seeds
-// played for 500 game days with no player input, their milestones (the first founder at level 20 and at 40, ranks D and C, renown
+// played for 530 game days (500 before iq-m5-426, the 15% limit's own reach past day 461; Alastair, 24 Dec) with no player input, their milestones (the first founder at level 20 and at 40, ranks D and C, renown
 // on day 300) against the values stored from main (tools/police/pace.json). Outside about 15% fails. Rough on purpose
 // (the user, 4 Nov: "it shouldn't be so precise, thats the point of the game"): a guard against drift, not a tuning. The
 // touched tier runs it when a change touches the guild, the Steward, the squads or the realm (PACE_FILES).
@@ -10,7 +10,7 @@ import { player } from './sim.mjs';
 import { FOUNDERS } from '../../src/sim/people.js';
 
 export const PACE_FILES = ['src/sim/guild.js', 'src/sim/steward.js', 'src/sim/squads.js', 'src/sim/muster.js', 'src/sim/squadquests.js', 'src/sim/realm.js'];
-export const PACE = {seeds: [4100, 6100], days: 500, renownDay: 300, tol: .15};
+export const PACE = {seeds: [4100, 6100], days: 530, renownDay: 300, tol: .15};
 export const PACE_FILE = path.join(ROOT, 'tools/police/pace.json');
 const KEYS = ['lv20', 'lv40', 'rankD', 'rankC', 'renown300'];
 /* one guild's milestones: the day of each, and renown on the renown day */
