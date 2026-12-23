@@ -35,7 +35,7 @@ export const PLACES_MORE = {
     use: ['crank', .45, 'salvage hauled up from under the span', {by: 'salvager', folk: true}]},
   // Turfstead: the houses in the hill and its bare shoulders, the house the hill came down on (look 0 to 6, sim/newplaces.js digOf), the fold
   px_turfhouse: {g: 'home', foot: [6, 5], turns: 0, cm: [250, 420], front: [0, 'free'], zones: Z, exempt: 'a house dug into the hill, somebody\'s home, goats on its roof'},
-  px_turfbank: {g: 'decor', foot: [5, 4], turns: 0, cm: [120, 300], front: [0, 'free'], zones: Z, exempt: 'a shoulder of the hill, grazed by the goats'},
+  px_turfbank: {g: 'decor', foot: [5, 4], turns: 0, cm: [120, 325], front: [0, 'free'], zones: Z, exempt: 'a shoulder of the hill, grazed by the goats'},
   px_digout: {g: 'set', foot: [6, 5], turns: 0, cm: [220, 330], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4},
     use: ['pry', .35, 'the slide dug away from the buried house', {by: 'hill-herder', folk: true}]},
   px_goatfold: {g: 'set', foot: [5, 4], turns: 0, cm: [90, 150], front: [0, 'free'], solo: true, zones: Z, life: {use: 'tend', n: 3},
