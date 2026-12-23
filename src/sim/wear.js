@@ -12,7 +12,7 @@
    - It runs alongside the rest the Company already takes after a contract (the camp rest, a town's stay, the hall's
      rest), so after an ordinary contract it adds nothing; after a hard one a few hours. Only a contract waits for it
      (sim/trip.js: the player's pick and the Steward's alike; sim/squads.js): a walk to a town, the hall or the healers
-     never does, and the Company always goes home to defend the hall.
+     never does.
    - Fit to fight (iq-m5-092; the user, 3 Nov: "can we have a threshold for equipment before they actually need to be
      'repaired' otherwise we'd be wasting a lot of time just sitting around waiting for them to mend the equipment"):
      gear with WEAR.fit hours of work or less left (half the cap) is light wear and fit to fight; a contract waits only

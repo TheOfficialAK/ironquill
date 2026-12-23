@@ -12,6 +12,8 @@ export const CAMP_SAY = {
   coffers: ["The hands want paying and there's no gold for it. The camp's done.", "Can't pay the camp's people. We'll manage without it.", "No coin for the hands. Down it comes."],
   chapter: ["We've a chapter house here now. No need for tents.", "The chapter house does the camp's work better. Strike it.", "Real walls and a roof. The camp can go."],
   moved: ["We'll set up again somewhere nearer the work.", "New camp, new country. Pack up the old one.", "Moving the camp on. Load the carts."],
+  grown: ["Look at that. It's getting to be a proper camp.", "Keep this up and we'll be putting in a front door.", "The hands have been busy. It looks well."],
+  yours: ["Right, down it comes. Mind the guy ropes.", "Strike it, then. We've packed quicker.", "Time to move on. Load the wagon."],
   back: ["Back to the camp. Hot food and the smith.", "Let's get back to camp and drop this lot off.", "Camp's not far. We can rest properly there.", "To the camp. The carriers can take the haul home."],
   market: ["There's a market nearer than the camp. Let's sell what none of us can use.", "We're carrying junk. The market's closer, let's sell it there.", "Town first. No point hauling gear nobody wants."],
   care: ["{who} needs a temple for that scar. The camp can't do it.", "The temple first. That scar of {who}'s wants proper care.", "We go by the temple. {who} won't heal right at a camp fire."]};

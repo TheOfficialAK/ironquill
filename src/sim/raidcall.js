@@ -13,7 +13,8 @@
      he may, the hall coming first and the order coming back after; switched off, yours are left as you set them).
    - The defence's cap holds (sim/vault.js raidDefenders: as many as the old barracks held, until the guild growth's G5):
      a squad that would change nothing under it is not called, and the reading says the cap stopped him.
-   - The Company is not called here (sim/company.js stewardNext already brings it home when the hall is threatened).
+   - The Company is never called (24 Dec, the user: "any threat calls back the company? that's dumb"): it fights only when
+     it is at the hall anyway; sim/trip.js callCompanyHome is for your own yes.
    Hooks for G5: READ (its bar), readDefence (any defence party), and plan.read (what was read, for the boards).
    Deterministic: no dice, only the raid's own seeded fight on seeds of the plan. */
 import { DAY, HOUR, dayNo } from './realm.js';
@@ -25,7 +26,7 @@ import { guestDefenders } from './allyasks.js';
 import { guildLevel, injured, oldBeds } from './hall.js';
 import { cultParty } from './cult.js';
 import { ORDERS, orderOf, orderByYou } from './muster.js';
-import { awayNames, fixCompany, homeForRaid } from './company.js';
+import { awayNames, fixCompany } from './company.js';
 import { withCompany } from './pack.js';
 
 /* the reading: how many readings, how many of them must hold for a fair fight; at most `most` squads called */
@@ -71,12 +72,7 @@ export function readDefence(g, P, home, guard){
 }
 const strength = (g, q) => q.members.reduce((a, n) => a + ((g.heroes[n] && !injured(g, g.heroes[n])) ? (g.heroes[n].lv || 1) : 0), 0);
 const sig = D => D.map(d => d.name).sort().join('|');
-/* the Company as one more the Steward may call (iq-m5-407): its members, and when it could be at the hall (now if it is home,
-   else by the roads, sim/company.js homeForRaid); null when it cannot be back before the raid */
 const coMembers = g => (fixCompany(g).members || []).filter(n => g.heroes[n]);
-function coHomeBy(g, at){ const T = g.realm.trip, t = g.clock || 0, place = T ? (T.place || 'hall') : 'hall';
-  if (!T || !T.party || (T.phase === 'home' && place === 'hall')) return {at: t, turn: false};
-  return homeForRaid(g, place) ? {at: Math.min(at, t + 6*HOUR), turn: true} : null; }
 const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
 function feed(g, text, o){ const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 /* the Steward's call, once a plan is made (from sim/squads.js squadsHour, the hour after the scouting); recall: the
@@ -99,7 +95,6 @@ function raidCallRead(g, P, recall){
     if (orderByYou(q) && !mayYours){ out.yours.push(q.name); continue; }
     const hb = homeBy(g, q, P.at); if (!hb){ if (q.trip) out.late.push(q.name); continue; }
     reach.push({q, hb}); }
-  { const co = coMembers(g).filter(n => !injured(g, g.heroes[n])); if (co.length >= 2){ const hb = coHomeBy(g, P.at); if (hb) reach.push({q: {id: 'co', name: 'the Company', members: co}, hb}); else out.late.push('the Company'); } }
   // nearest first (by the six hours), then the best fit
   reach.sort((a, b) => Math.floor((a.hb.at - (g.clock || 0)) / (6*HOUR)) - Math.floor((b.hb.at - (g.clock || 0)) / (6*HOUR)) || strength(g, b.q) - strength(g, a.q) || a.q.id - b.q.id);
   const guard = new Set(); let cur = read0;
@@ -108,9 +103,9 @@ function raidCallRead(g, P, recall){
     const next = readDefence(g, P, h2, g2);
     if (sig(next.defenders) === sig(cur.defenders)){ out.capped = out.capped || next.defenders.length >= bellFor(next.most) + next.defenders.filter(d => d.post === 'guard').length; continue; }      // under the defence's cap it would change nothing
     guard.add(q.id); for (const n of q.members) home.add(n); cur = next;
-    out.called.push({id: q.id, name: q.name, turn: hb.turn, by: hb.at, own: q.id !== 'co' && orderByYou(q) ? q.order : null, n: q.members.length}); }
+    out.called.push({id: q.id, name: q.name, turn: hb.turn, by: hb.at, own: orderByYou(q) ? q.order : null, n: q.members.length}); }
   out.held = cur.held;
-  for (const c of out.called){ if (c.id === 'co'){ P.callCo = true; continue; } const q = L.find(z => z.id === c.id); q.raidCall = {by: P.name, at: P.at, seen: P.seen, was: orderOf(q)};
+  for (const c of out.called){ const q = L.find(z => z.id === c.id); q.raidCall = {by: P.name, at: P.at, seen: P.seen, was: orderOf(q)};
     if (c.turn) recall(g, q, 'the Steward calls it home to guard the hall'); }
   const who = P.cult ? 'the Ashen Cult\'s assault' : `${P.name}'s raid`, col = (P.cols || [])[0];
   if (out.called.length) feed(g, `The Steward calls ${and(out.called.map(c => c.name))} home to guard the hall against ${who}: without ${out.called.length === 1 ? 'it' : 'them'} the hall would very likely fall.${out.held >= READ.fair ? ' Now it should be a fair fight.' : ' Even so it will be hard.'}${out.late.length ? ` ${and(out.late)} cannot be home before the raiders arrive and ${out.late.length === 1 ? 'carries' : 'carry'} on with ${out.late.length === 1 ? 'its' : 'their'} orders.` : ''}`, {bad: out.held < READ.fair, col});

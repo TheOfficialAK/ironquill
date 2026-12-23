@@ -134,8 +134,7 @@ function boardDay(g, T){
 /* ------------------------------------------------------------------ joining */
 /* why the Company cannot join a listing now (null when it can) */
 export function companyWhy(g, L){
-  const RR = R_(g).raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for the hall: the Company stays to defend it.';
-  const at = resting(g); if (!at) return 'The Company is not at rest: it may join once it is.';
+  const at = resting(g); if (at === 'hall' && (R_(g).raids || {}).live) return 'Raiders are at the hall: the Company stays to defend it.'; if (!at) return 'The Company is not at rest: it may join once it is.';
   const B = fixBeasts(g); if (B && (B.hunt || B.giant)) return 'The Company has a hunt of its own in hand.';
   if (L.ours.company) return 'The Company is already in it.';
   if (L.k === 'climb' && (R_(g).epics || {}).on) return 'The Company is on a journey of its own.';

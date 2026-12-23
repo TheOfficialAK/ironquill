@@ -42,9 +42,9 @@ import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext, placeEnds } from './company.js';
+import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, questWait, placeNode, setNext, placeEnds } from './company.js';
 import { spend } from './ledger.js';
-import { isCamp, campStands, campArrive, campWork, campGave, campFirst, theCamp, nearCamp, CAMP_TUNE as FC_TUNE } from './camps.js';
+import { isCamp, campStands, campArrive, campWork, campGave, campRan, theCamp, nearCamp, CAMP_TUNE as FC_TUNE } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
 import { groomed, porterSupplies } from './household.js';
 import { unpackHall, unpackCamp, sellUseless } from './pack.js';
@@ -314,10 +314,17 @@ export function changeWhy(g, place){ const T = g.realm && g.realm.trip; if (!T) 
   if (T.phase === 'epic') return 'The Company is on an epic journey: it goes on by its own way until it comes back.';
   if (T.raid != null) return 'The Company rides with the warband to the rival\'s hall.';
   if (T.mend) return 'The Steward takes the wounded to the healers first.';
-  if (T.phase === 'back' || /defend/.test(T.why || '') || (g.realm.raids && g.realm.raids.live)) { const R = g.realm.raids; if ((R && R.live) || /defend/.test(T.why || '')) return 'The Steward brings the Company home to defend the hall.'; }
+  if (coCalled(g) && /defend/.test(T.why || '')) return 'You called the Company home to defend the hall.';
   if (sceneNow(g)) return 'Something is happening on the road: it changes its way once that is over.';
   if (place && (T.phase === 'out' || T.phase === 'back') && (T.phase === 'back' ? 'hall' : T.dest || T.site) === place) return 'It is on its way there already.';
   return null; }
+/* your yes to a call for the Company to come home and defend the hall, by the hour `until` (24 Dec): the one place it is
+   called from. At rest it sets out as soon as it is ready, on the road it turns, in a dungeon it comes when it is out; too far to be
+   there in time, it carries on (sim/company.js stewardNext). Nothing calls this by itself: ask first */
+export function callCompanyHome(g, until){ const T = g.realm && g.realm.trip; g.realm.coCall = {until}; if (!T) return false;
+  if (g.realm.next) setNext(g, null);
+  if ((T.phase === 'out' || T.phase === 'back') && changeDest(g, 'hall') === 'ok') g.realm.trip.why = 'you called it home to defend the hall';
+  return true; }
 export function changeDest(g, place){ const T = g.realm && g.realm.trip; if (!T || !place) return 'Nowhere to go.';
   const why = changeWhy(g, place); if (why) return why;
   if (T.phase === 'home'){ setNext(g, place); return 'next'; }      // (at rest, where it goes is its next stop)
@@ -496,7 +503,7 @@ export function tripStep(g){
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const rsite = dest ? null : riftNear(g, lv, place);      // a Hollow Rift open near by, there and done before it closes: three days only, ahead of the quests that wait (iq-m5-327)
-    const qs0 = dest || rsite ? null : questSite(g, lv), cf = qs0 ? campFirst(g, lv, qs0) : null, qsite = cf ? null : qs0;      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060; a forward camp's own work first, sim/camps.js campFirst)
+    const qs0 = dest || rsite ? null : questSite(g, lv), cf = questWait(g, lv, qs0), qsite = cf ? null : qs0;      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060; a forward camp's own work first, sim/camps.js campFirst)
     const cw = dest || qsite || rsite ? null : cf || campWork(g, lv), site = dest ? siteById(dest) : rsite || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
     const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
@@ -583,7 +590,7 @@ export function tripBack(g){
   const hurt = T.party.filter(n => g.heroes[n] && injured(g, g.heroes[n]) && !grave.includes(n));
   T.party = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n])); T.carry = [...new Set([...(T.carry || []), ...hurt])].filter(n => g.heroes[n]);
   if (hurt.length) R.feed.push({day: dayNo(g), text: `${listNames(hurt)} ${hurt.length > 1 ? 'are' : 'is'} wounded; the Company dresses the wounds at camp.`});
-  C.since = (C.since || 0) + 1;
+  C.since = (C.since || 0) + 1; campRan(g, site.id);
   // a camp rest is longer than one at the hall (wounds dressed in the field, gear mended, the dead buried): about as long as
   // the old walk home took, so the Company's pace (and the guild's gold) stays what it was before it camped (iq-m5-013)
   const campH = REST[g.charter.care || 'Balanced'] + CAMP_TUNE.k * legHours(g, pathBetween(site.id, 'hall', g));
@@ -635,8 +642,8 @@ const shortOnRun = g => { const out = companyOutOnRun(g); if (!out.length) retur
 export function mendTrip(g, place, hurt){
   const wait = Math.max(...hurt.map(n => ((g.heroes[n].injuredUntil || 0) - g.clock)/HOUR));
   let best = null;
-  for (const p of ['hall', ...templePlaces(g), ...chaptersOpen(g)]){ if (p === place) continue;      // a temple (or the chapel the guild built), the guild's chapter houses
-    const h = legHours(g, pathBetween(place, p, g)), done = p === 'hall' ? Math.max(h, wait) : chapterOpen(g, p) && !hasTemple(g, p) ? h + Math.max(0, wait - h)*chapterMend(g, p) : h + Math.max(0, wait - h)/2;
+  for (const p of ['hall', ...(theCamp(g) ? [theCamp(g).id] : []), ...templePlaces(g), ...chaptersOpen(g)]){ if (p === place) continue;      // a temple (or the chapel the guild built), the guild's chapter houses
+    const h = legHours(g, pathBetween(place, p, g)), done = p === 'hall' ? Math.max(h, wait) : isCamp(p) ? h + Math.max(0, wait - h)*FC_TUNE.mend : chapterOpen(g, p) && !hasTemple(g, p) ? h + Math.max(0, wait - h)*chapterMend(g, p) : h + Math.max(0, wait - h)/2;
     if (!best || done < best.done) best = {place: p, done, h}; }
   if (placeById(place) && (hasTemple(g, place) || chapterOpen(g, place))) return null;      // already where the healers are
   if (isCamp(place) && campStands(g, place)) return null;                                 // the forward camp tends its wounded
