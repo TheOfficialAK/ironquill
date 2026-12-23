@@ -1188,11 +1188,11 @@ export function resumeLine(run, h){ return pick(run.br, at(RESUME, voiceOf(h)));
    Returns the line, or null */
 /* a shout from a list, not one said lately (a shout of a word or two may come round again); null when all were */
 // (14 Dec, the talk check's variety: a short shout of one or two words, which the memory of lines does not hold, is not said
-//  again by anyone while it is among the last eight such shouts; wider, a hero's whole set, is tried before one is repeated)
+//  again by anyone while it is among the last twelve such shouts; wider, a hero's whole set, is tried before one is repeated)
 const isShort = t => t.split(' ').length < 3;
 export function freshBark(run, set, wider){ const M = vmem(run), R = run.shortBarks || (run.shortBarks = []), ok = set.filter(t => !saidLately(M, t)); if (!ok.length) return null;
   const notRecent = L => L.filter(t => !(isShort(t) && R.includes(t))), w = wider ? notRecent(wider.filter(t => !saidLately(M, t))) : [], pool = notRecent(ok).length ? notRecent(ok) : w.length ? w : ok;
-  const t = pick(run.br, pool); noteSaid(M, t); if (isShort(t)){ R.push(t); if (R.length > 8) R.shift(); } return t; }
+  const t = pick(run.br, pool); noteSaid(M, t); if (isShort(t)){ R.push(t); if (R.length > 12) R.shift(); } return t; }
 export function freshLine(run, h, text){ const M = vmem(run); if (saidLately(M, text)) return null; noteSaid(M, text); return inVoice(run, h, text); }
 /* how the way two heroes talked should move their bond, applied when the contract ends */
 export function talkBond(run, c){
@@ -1240,11 +1240,11 @@ export const BATTLE = {
     sly: ['Worse things in my purse.', 'Fine. Bill them.', 'Still pretty.'], cheerful: ['Fine! Ha!', 'Tickled!', 'Still smiling!'], stoic: ['Fine.', 'I stand.', 'On.'],
     fierce: ['That all?', 'Now I\'m cross.', 'Barely felt it!']}),
   // the fight is turning their way
-  turn: BT({gruff: ['They\'re breaking.', 'Push now.', 'Nearly there.'], dry: ['Oh, they\'re running out.', 'Almost done. Pity.', 'Is that all of them?'], grand: ['The tide turns!', 'They falter. Press on!', 'Almost done.'],
+  turn: BT({gruff: ['They\'re breaking.', 'Push now.', 'Nearly there.'], dry: ['Oh, they\'re running out.', 'Almost done. Pity.', 'Is that all of them?'], grand: ['The tide turns!', 'They falter. Press on!', 'Almost done.', 'The day is ours!', 'One last push!'],
     warm: ['Nearly there, loves!', 'Keep going, nearly done!', 'Not long now!'], eager: ['We\'re winning!', 'They\'re running!', 'Nearly done!'], nervous: ['Are we winning? We\'re winning?', 'Nearly done. Please.', 'Is that the last?'],
     blunt: ['Push.', 'Finish it.', 'Last ones.'], poetic: ['Hear that? They\'re quieter.', 'They\'re fading.', 'Nearly there.'], devout: ['Nearly through!', 'Hold, nearly done!', 'Steady, last few.'],
     sly: ['They\'re losing their nerve.', 'Nearly done. Pockets after.', 'They\'ve had enough.'], cheerful: ['Nearly done!', 'Ha! They\'re running!', 'Almost there!'], stoic: ['Nearly.', 'Finish it.', 'Last ones.'],
-    fierce: ['Don\'t run! Come back!', 'They\'re breaking!', 'More! Where are the rest?']}),
+    fierce: ['Don\'t run! Come back!', 'They\'re breaking!', 'More! Where are the rest?', 'Is that all you have?', 'No! It was just getting good!']}),
   turnBack: BT({gruff: ['About time.', 'Don\'t get cocky.', 'Keep it tight.'], dry: ['Don\'t jinx it.', 'Finally.', 'Shame.'], grand: ['As expected.', 'Quite.', 'Steady, now.'], warm: ['Careful still!', 'Nearly, love.', 'Stay close.'],
     eager: ['Yes!', 'Let\'s get them!', 'Come on!'], nervous: ['Don\'t say that!', 'Don\'t jinx it!', 'Nobody relax.'], blunt: ['Finish it.', 'Go.', 'Don\'t stop.'], poetic: ['Don\'t count it yet.', 'Steady.', 'Almost.'],
     devout: ['Steady still.', 'Keep your guard.', 'Not yet.'], sly: ['Pockets first.', 'Don\'t jinx it.', 'Ha.'], cheerful: ['Ha! Yes!', 'Come on!', 'Lovely!'], stoic: ['Not yet.', 'Finish.', 'Hm.'],
