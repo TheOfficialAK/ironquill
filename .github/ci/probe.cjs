@@ -17,7 +17,7 @@ const STAGE = (site, wx) => `${COND('day')} const G = q.guild, names = Object.ke
 const NIGHT = COND('night', 'hall');
 const SCENES = {fort: STAGE('harrowgate', 'null'), crypt: STAGE('orra', 'null'), dungeon: `return await (async () => { ${SETUP.dungeon('harrowgate').replace('weather: null', "weather: {k: 'flood', strength: 1}")} })()`,
   hall: `${NIGHT} ${SETUP.hall()}`, raid: `${COND('night')} ${SETUP.raid('', 'night')}`, camp: SETUP.camp('', '')};
-const LIST = {pics: ['fort', 'crypt', 'hall', 'raid', 'camp'], times: ['dungeon', 'hall', 'raid', 'camp']}[MODE];
+const LIST = process.env.LIST ? process.env.LIST.split(',') : {pics: ['fort', 'crypt', 'hall', 'raid', 'camp'], times: ['dungeon', 'hall', 'raid', 'camp']}[MODE];
 const TIMES = async secs => { const F = globalThis.__IQ_FM, G = globalThis.__IQ_GL, L = globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []}; F.times.reset(); let k = 0, q = 0; const t0 = performance.now(); while (performance.now() - t0 < secs*1000){ await new Promise(r => requestAnimationFrame(r)); k++; q += (G.last || {}).quads || 0; }
   globalThis.__IQ_LIGHT = null; const s = L.all.sort((a, b) => a - b), S = F.times.stats().scenes; return `LIGHT p50 ${(s[s.length >> 1] || 0).toFixed(2)} ms (its shadows ${((L.shadow || 0)/Math.max(1, L.n)).toFixed(2)}, people ${((L.ul || 0)/Math.max(1, L.n)).toFixed(2)}, moving ${((L.dyn || 0)/Math.max(1, L.n)).toFixed(2)}); quads ${Math.round(q/k)}, held ${G.texMB} MB, ${L.n} frames; ` + Object.entries(S).map(([s, P]) => s + ': ' + Object.entries(P).map(([k, v]) => k + ' ' + (+v.p50).toFixed(1)).join(' ')).join(' | '); };
 (async () => { const b = await pw[ENG].launch(); console.log(ENG, b.version(), 'save', bd);

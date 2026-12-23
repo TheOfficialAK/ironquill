@@ -20,9 +20,13 @@ export function drawUnseen(g, C, cells, isFloor, at, R, a, now, K, d, W, H){
   const s = 1 - Math.exp(-Math.max(0, Math.min(.25, now - K.t))/UNSEEN.ease); K.t = now; K.R += (R - K.R)*s;
   const live = new Set(); for (const [id, x, y] of at){ live.add(id); const e = K.k.get(id) || [0, x, y]; e[0] += (1 - e[0])*s; e[1] = x; e[2] = y; K.k.set(id, e); }
   for (const [id, e] of K.k) if (!live.has(id) && (e[0] -= e[0]*s) < .01) K.k.delete(id);
-  const S = strips(cells, isFloor); if (!S.length) return;
-  const L = C.getContext('2d'); L.save(); L.setTransform(1, 0, 0, 1, 0, 0); L.globalAlpha = 1; L.globalCompositeOperation = 'source-over'; L.clearRect(0, 0, W, H);
+  /* only the cells the veil reaches, and only the box they lie in: where all the seen floor is in sight nothing is drawn at all */
+  const E = [...K.k.values()], far = cells.filter(([, , x, y]) => { let v = 1; for (const [k, hx, hy] of E){ v *= 1 - k*(1 - veilAt((Math.hypot((x - hx)/16, (y + 8 - hy)/8)/Math.SQRT2 + .75)/K.R)); if (v < .008) return false; } return true; });
+  const S = strips(far, isFloor); let x0 = W, y0 = H, x1 = 0, y1 = 0; for (const q of S){ x0 = Math.min(x0, q.x0 - 16); y0 = Math.min(y0, q.y0); x1 = Math.max(x1, q.x1 + 16); y1 = Math.max(y1, q.y1 + 16); }
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); const w = Math.min(W, Math.ceil(x1)) - x0, h = Math.min(H, Math.ceil(y1)) - y0; if (w <= 0 || h <= 0) return;
+  const L = C.getContext('2d'); L.save(); L.setTransform(1, 0, 0, 1, 0, 0); L.globalAlpha = 1; L.globalCompositeOperation = 'source-over'; L.clearRect(x0, y0, w, h);
   L.fillStyle = `rgb(${UNSEEN.rgb})`; for (const q of S){ L.beginPath(); L.moveTo(q.x0, q.y0); L.lineTo(q.x1 + 16, q.y1 + 8); L.lineTo(q.x1, q.y1 + 16); L.lineTo(q.x0 - 16, q.y0 + 8); L.closePath(); L.fill(); }
-  const rx = K.R*UNSEEN.out*Math.SQRT2*16, ry = rx/2; L.globalCompositeOperation = 'destination-out'; L.imageSmoothingEnabled = true;
-  for (const [k, x, y] of K.k.values()){ if (x + rx < 0 || y + ry < 0 || x - rx > W || y - ry > H) continue; L.globalAlpha = Math.min(1, k); L.drawImage(hole(), x - rx, y - ry, rx*2, ry*2); }
-  L.restore(); g.save(); g.globalAlpha *= a; g.drawImage(C, 0, 0); g.restore(); }
+  const rx = K.R*UNSEEN.out*Math.SQRT2*16, ry = rx/2, n = UNSEEN.px; L.globalCompositeOperation = 'destination-out'; L.imageSmoothingEnabled = true;
+  for (const [k, x, y] of E){ const a0 = Math.max(x0, x - rx), b0 = Math.max(y0, y - ry), a1 = Math.min(x0 + w, x + rx), b1 = Math.min(y0 + h, y + ry); if (a1 <= a0 || b1 <= b0) continue;
+    L.globalAlpha = Math.min(1, k); L.drawImage(hole(), (a0 - x + rx)/rx/2*n, (b0 - y + ry)/ry/2*n, (a1 - a0)/rx/2*n, (b1 - b0)/ry/2*n, a0, b0, a1 - a0, b1 - b0); }
+  L.restore(); g.save(); g.globalAlpha *= a; g.drawImage(C, x0, y0, w, h, x0, y0, w, h); g.restore(); }
