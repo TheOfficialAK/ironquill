@@ -100,7 +100,7 @@ export const NEW_SIGS = [
   {...MUSTER, sig: 'bw-breach', act: 'breachlay', name: 'The breach', title: 'laying stone in the breach',
     what: 'The wall of the old march fort was broken open in the wars, and the people who live along it have been closing it ever since. Every course that a hero lays there stays laid, and the gap is that much smaller the next time you come.',
     forWhat: 'The breach closes, course by course, for good; the hamlet\'s regard and a breath of experience.',
-    perf: ['at', 'hammer', 'laying a course in the breach with the masons', 'on the way to the breach', ['px_breach'], {out: true}],
+    perf: ['at', 'mallet', 'laying a course in the breach with the masons', 'on the way to the breach', ['px_breach'], {out: true}],
     when: 'day', h: [3, 4], need: {train: .6, bond: .5}, trait: {strong: .6, loyal: .4, lazy: -.6}, say: ['Mortar!', 'Down a hair. There.', 'Next stone.', 'Mind your fingers.'],
     ok: c => c.hr >= 6 && c.hr < 19, prize: 'pz_thumbmortar', how: 'By day, once a day for each hero; strong heroes enjoy it most.', epi: ['Stone-Setter', 'of the Breach'],
     out: (g, L, name, place, H, r) => { const T = NEW_TUNE.breach, was = breachOf(g);

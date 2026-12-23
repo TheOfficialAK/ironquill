@@ -24,13 +24,13 @@ export const PLACES_MORE = {
   px_forttower: {g: 'decor', foot: [3, 3], turns: 0, cm: [300, 560], front: [0, 'free'], zones: Z, exempt: 'the old fort\'s towers, broken and mended'},
   px_wallhut: {g: 'home', foot: [3, 2], turns: 0, cm: [180, 300], front: [0, 'free'], zones: Z, exempt: 'a hut built against the old wall, somebody\'s home'},
   px_breach: {g: 'set', foot: [6, 2], turns: 0, cm: [160, 480], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4},
-    use: ['hammer', .4, 'stone laid in the breach', {by: 'mason', folk: true}]},
+    use: ['pry', .4, 'stone laid in the breach', {by: 'mason', folk: true}]},
   px_wallfire: {g: 'decor', foot: [1, 1], turns: 0, cm: [70, 130], front: [0, 'free'], light: {k: 'fire', z: 18, sched: 'dusk'}, zones: Z, life: {use: 'warm', n: 4}, exempt: 'the wall watch\'s fire, stood round'},
   // The Halfspan: the broken bridge's end, the pier left alone in the river, the lamp and the salvage hoist
   px_spanlip: {g: 'decor', foot: [1, 1], turns: 0, cm: [10, 130], front: [0, 'free'], zones: Z, exempt: 'the broken edge of the great bridge, hanging over the water'},
   px_lonepier: {g: 'decor', foot: [10, 3], turns: 0, cm: [60, 260], front: [0, 'free'], zones: Z, exempt: 'a pier of the fallen half, standing alone in the river'},
   px_endlamp: {g: 'street', foot: [1, 1], turns: 0, cm: [260, 360], front: [0, 'free'], light: {k: 'lamp', z: 50, sched: 'dusk'}, zones: Z, life: {use: 'tend', n: 1},
-    use: ['warm', .6, 'the lamp at the broken end trimmed and filled', {by: 'toll-keeper', folk: true}]},
+    use: ['hold', .6, 'the lamp at the broken end trimmed and filled', {by: 'toll-keeper', folk: true}]},
   px_salvhoist: {g: 'set', foot: [2, 2], turns: 0, cm: [260, 380], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2},
-    use: ['haul', .5, 'salvage hauled up from under the span', {by: 'salvager', folk: true}]}
+    use: ['crank', .45, 'salvage hauled up from under the span', {by: 'salvager', folk: true}]}
 };

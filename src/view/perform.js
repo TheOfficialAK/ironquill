@@ -398,10 +398,10 @@ function about(P, a){ return Object.assign({}, P, {how: 'round', b: [], pose: 'l
 }
 /* the building it is done in: the activity's own service first, then the table's, the nearest of each kind */
 /* work that stands out of doors (the breach, the salvage hoist, the end lamp; sim/newplaces.js): the ground round the
-   piece itself serves for the building, once a town */
+   piece itself serves for the building, its near sides only, once a town */
 function outwork(map, type){ const M = map._outw || (map._outw = {}); if (type in M) return M[type]; const o = (map.L.objs || []).find(q => q.type === type), d = map.L.d; if (!o) return (M[type] = null); const w = o.w || 1, h = o.h || 1, cells = [];
-  for (let y = o.y - 2; y < o.y + h + 2; y++) for (let x = o.x - 2; x < o.x + w + 2; x++){ const i = y*d.W + x; if (x > 0 && y > 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]) cells.push([x + .5, y + .5]); }
-  return (M[type] = cells.length ? {svc: 'outwork', name: 'the works', ix: o.x - 1, iy: o.y - 1, iw: w + 2, ih: h + 2, x: o.x, y: o.y, w, h, cells} : null); }
+  for (let y = o.y; y < o.y + h + 2; y++) for (let x = o.x; x < o.x + w + 2; x++){ const i = y*d.W + x; if (x > 0 && y > 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]) cells.push([x + .5, y + .5]); }
+  return (M[type] = cells.length ? {svc: 'outwork', name: 'the works', ix: o.x, iy: o.y, iw: w + 1, ih: h + 1, x: o.x, y: o.y, w, h, cells} : null); }
 function buildingFor(map, w, a, P){
   if (P.out){ const B = outwork(map, P.at[0]); if (B) return B; }
   for (const s of [a.service].concat(P.b)){ if (!s) continue; if (s === 'square') return {svc: 'square', name: 'the square', sq: true, cells: map.squareCells()};

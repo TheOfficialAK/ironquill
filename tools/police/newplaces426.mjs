@@ -5,6 +5,8 @@
 //   pace    its lane off the realm's roads and itself marked late, so no dungeon opens by it nor squad reads its board for
 //           being new (two lanes near the hall brought rank C a month forward before this was so), and the Steward takes the
 //           Company to its fairs only once you have sent it there
+//   breach  Breachwall's wall closes by what heroes lay there and never opens again, drawn in every stage (sim/newplaces.js breachOf)
+//   market  The Halfspan's stalls stand on the bridge, each with ground before it that joins the town's streets
 //   bridge  through ten barges with people crossing all the while: nobody on it off its bearings, no barge under it until it
 //           is right up, everyone over in the end (they press on at the bank all the while, as the town's people do)
 // Its canary (canary()): the same bridge with nobody held back must be caught.
@@ -27,11 +29,16 @@ export async function data(){ const out = [], bad = (t, at) => out.push(F('error
     const way = C.pathBetween('hall', id); if (!way || way.length < 2) bad(`No road reaches ${P.name}.`);
     if (!P.late || R.ROADS.some(w => w.includes(P.node))) bad(`${P.name} is drawn on by the realm's older draws: the pace moves with it.`, 'src/sim/world.js');
     { const g = Object.assign((await imp('sim/guild.js')).newGuild(), {life: {places: {}}}), PL = await imp('sim/places.js'); let was = 0, now = 0; for (let d = 0; d < 360 && !now; d++){ g.clock = d*1800; g.realm.lastHour = d*24; if (!PL.feastsAhead(g.realm.seed, d*24, 48).some(q => q.place === id)) continue;
-        const goes = () => ['hall', 'town', 'millbrook', 'thornby', 'highmoor'].some(at => { const F = C.stewardFeast(g, at); return !!F && !F.here && F.q.place === id; }); g.life.places[id] = {visits: 0}; if (goes()) was++; g.life.places[id] = {visits: 1}; if (goes()) now++; }
+        const goes = () => ['hall', 'town', 'millbrook', 'thornby', 'highmoor', 'ashcombe', 'saltmere', 'reedmarsh', 'cinderhold'].some(at => { const F = C.stewardFeast(g, at); return !!F && !F.here && F.q.place === id; }); g.life.places[id] = {visits: 0}; if (goes()) was++; g.life.places[id] = {visits: 1}; if (goes()) now++; }
       if (was) bad(`The Steward takes the Company to ${P.name} before you ever sent it there.`, 'src/sim/company.js'); if (!now) bad(`The Steward never goes back to ${P.name} for its fairs.`, 'src/sim/company.js'); }
     const L = CM.buildCity(id); for (const b of new Set(N.NEW_SIGS.filter(q => q.place === id).map(q => q.bld))) if (!L.bld.some(q => q.svc === b)) bad(`${P.name} has no ${b}.`, 'src/view/citymap.js');
     if (!L.objs.some(o => /^px_/.test(o.type) && !o.in)) bad(`${P.name} has nothing of its own out of doors.`, 'src/view/citymap.js');
     for (const q of N.NEW_SIGS.filter(q => q.place === id)) if (!S4.NORTH_STAGE[q.act]) bad(`${q.name} at ${P.name} has nothing to watch.`, 'src/view/townstage4.js'); }
+  { const g = {realm: {pu: {breach: {n: 0}}}}, B = N.NEW_TUNE.breach, seen = new Set(); let last = -1; for (let n = 0; n <= B.full + 3; n++){ g.realm.pu.breach.n = n; const s = N.breachOf(g).stage; if (s < last) bad('The breach at Breachwall opens again.'); last = s; seen.add(s); }
+    if (last !== B.stages || seen.size !== B.stages + 1) bad(`The breach is drawn in ${seen.size} stages and ends at ${last}.`); if (N.breachOf({}).stage !== 0) bad('An older save has the breach half closed.'); if (!CM.buildCity('breachwall').breach) bad('Breachwall has no breach.', 'src/view/citymap.js'); }
+  { const L = CM.buildCity('halfspan'), d = L.d, T = (await imp('sim/dungeon.js')).T, S = L.span, q = [Math.floor(L.gate[1])*d.W + Math.floor(L.gate[0])], D = new Uint8Array(d.W*d.H); D[q[0]] = 1; for (let h = 0; h < q.length; h++) for (const e of [1, -1, d.W, -d.W]){ const j = q[h] + e; if (j >= 0 && j < D.length && !D[j] && d.tiles[j] === T.FLOOR && !d.block[j]){ D[j] = 1; q.push(j); } }
+    if (!S || S.stalls.length < 5) bad(`The Halfspan has ${S ? S.stalls.length : 0} stalls on its bridge.`, 'src/view/citymap.js'); else for (const [who, k] of [['buyer', 'front'], ['keeper', 'back']]) if (S.stalls.some(b => !D[Math.floor(b[k][1])*d.W + Math.floor(b[k][0])])) bad(`A stall on The Halfspan has no way to its ${who}'s side.`, 'src/view/citymap.js'); }
+  out.push(...(await (await import('./townlife.mjs')).perform({places: ['breachwall'], only: ['breachlay', 'wallwatch'], here: true})), ...(await (await import('./townlife.mjs')).perform({places: ['halfspan'], only: ['spansalvage', 'spanlamp'], here: true})));
   const q = await crossing(LiftBridge); if (q.on) bad(`Someone was on the lifting bridge off its bearings (${q.on} frames).`, AT); if (q.hit) bad(`A barge met the bridge before it was up (${q.hit} frames).`, AT);
   if (q.up < 9) bad(`The bridge went right up ${q.up} times for ${q.barges} barges.`, AT); if (q.worst > 60) bad(`Someone took ${q.worst.toFixed(0)} s to cross.`, AT);
   out.push(F('info', A, `${N.NEW_PLACE_IDS.length} places; ${q.up} barges under the bar, ${q.over} people over it, the longest wait and walk ${q.worst.toFixed(0)} s.`, AT));
