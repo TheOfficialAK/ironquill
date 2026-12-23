@@ -61,7 +61,7 @@ export async function live(o){
    room unfinished; with it on, nothing on those floors */
 export async function canary(){
   const R = await imp('src/sim/run.js'), RO = await imp('tools/realopts.mjs'), why = [];
-  const cases = [[2, 0, 5101], [3, 1, 5203], [5, 0, 5305]];
+  const cases = [[3, 2, 5204], [4, 0, 5401], [5, 3, 5325]];      /* (new floors with iq-m5-426's vault chests: the three before had no such room left on them) */
   const mk = ([gr, k, seed]) => { const site = RO.gradeSites(gr)[k], opts = RO.realOpts(site, seed, 1); opts.seed = seed; opts.temperament = 'Bold'; opts.party = PARTY(site.level); return R.newRun(opts); };
   let off = 0, on = 0;
   R.HAND.on = false; try { for (const c of cases) off += (await watch(mk(c), 3000, 2)).left.length; } finally { R.HAND.on = true; }

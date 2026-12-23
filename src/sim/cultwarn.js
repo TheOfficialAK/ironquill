@@ -15,6 +15,7 @@ import { REBUILD_CALL } from './works.js';
 import { injured } from './hall.js';
 import { orderOf } from './muster.js';
 import { withNights, hourOfClock } from './travel.js';
+import { homeBefore } from './squadway.js';
 import { nightFight, callAnswerers } from './callsquads.js';      // every night on a town one real fight (iq-m5-411); who can reach it in time (412)
 import { markOwn } from './sentby.js';
 import { cellNear, heraldWord } from './ashcult.js';
@@ -110,5 +111,6 @@ export function sendHelp(g, who){ const W = cultWarned(g); if (!W) return 'The C
   const z = V.rows.find(y => who && y.id === who.squad); if (!z) return 'That squad is no longer in the guild.'; if (!z.can) return `${z.name} cannot go: ${z.why}.`;
   const q = g.squads.list.find(y => y.id === z.id), t0 = g.clock || 0, arrive = z.way.start + z.way.hours*HOUR, done = raidHourOf(W)*HOUR + 2*HOUR;
   const raw = pathBetween(P.id, 'hall', g) || [], back = withNights(raw, hourOfClock(done)), bh = legHours(g, back) || 1;
-  q.trip = markOwn({hold: P.id, dest: P.id, party: z.fit.slice(), start: t0, arrive, done, end: done + bh*HOUR, path: z.way.path, legs: z.way.legs || null, legsB: back.legs || null, order: orderOf(q)});
+  const back0 = homeBefore(g, q);      /* (turned from the road: its way home, should it be called back, iq-m5-426) */
+  q.trip = markOwn({...(back0 ? {back0} : {}), hold: P.id, dest: P.id, party: z.fit.slice(), start: t0, arrive, done, end: done + bh*HOUR, path: z.way.path, legs: z.way.legs || null, legsB: back.legs || null, order: orderOf(q)});
   W.squad = q.id; feed(g, `${q.name} rides out to hold ${P.name} against the Cult tonight.`, {good: true, squad: q.id}); return null; }
