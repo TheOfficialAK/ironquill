@@ -488,6 +488,15 @@ const FLOOR_TONE = new Map(); let TONE_CV = null;
      is let go once it is laid into its floor piece on the chip, so it is held once there and not also as a canvas and its own
      copy on the chip; a piece let go paints it again. A dungeon keeps it (its pieces are laid again as it is explored) */
 export const GROUND_412 = {near: true, soft: true, k: 8, free: true};
+/* (Alastair, 23 Dec: a raid's ground stood plain, no cobbles nor grass, for some seconds at its start. Behind the raid's own
+   dark cover its ground was still painted at the few milliseconds a frame kept for a fight, fewer yet once frames ran late,
+   so the cover lifted on ground half painted)
+   - behind a cover (run.warming) the ground has all the cover's time;
+   - open: a place shown with no cover (a hunt, a dungeon's floor, a scene) has this many ms a frame from its first frame
+     till its ground is whole once, then GROUND.budget as ever;
+   - ahead: the ground this many world px past the screen's edges painted before the camera comes to it, out of the same
+     budget and only when nothing on the screen waits (a place at home has its own way: every cell known) */
+export const GROUND_425 = {open: 40, ahead: 160};
 let SOFT_CV = null;
 export function floorTone(n){ let k = FLOOR_TONE.get(n); if (k !== undefined) return k; k = null; const m = META[n];
   if (!m) { FLOOR_TONE.set(n, null); return null; } const im = pageImg(m); if (!im || im.complete === false || !im.width) return null;      // (not kept till the atlas is in)
@@ -1231,7 +1240,7 @@ export class WorldView {
     const cex = homeB ? null : exp, ex = i => !cex || cex[i] === 1;
     if (homeB || GROUND.on){
       const CH = 24, FC = this.floorChunks || (this.floorChunks = {}), FK = (homeB ? 'home' : 'run') + (GROUND.on ? '' : '0') + (DUNDRESS.on ? '' : 'b'), FM = FC[FK] || (FC[FK] = new WeakMap()); let cache = FM.get(d); if (!cache){ cache = new Map(); FM.set(d, cache); }
-      const first = !cache.seen, deadline = performance.now() + (cache.seen ? GROUND.budget*SHED.bake : GROUND.first); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
+      const first = !cache.seen, deadline = performance.now() + (run.warming || (!cache.seen ? GROUND.first : !cache.whole && !homeB ? GROUND_425.open : GROUND.budget*SHED.bake)); cache.seen = true; if (!cache.id) cache.id = (homeB ? 'h' : 'r') + (WorldView.nid = (WorldView.nid || 0) + 1) + ':';
       // a city's things on the ground: every outdoor thing's shadow, and the low ones themselves (fences, hedges, low
       // walls, graves, flower beds with no street behind them; view/citymap.js), which no one passes behind
       const lowThings = (q, Sx, c0, r0) => { if (homeB ? !d.low : !(run.raid && d.raidLow)) return; if (!homeB) return raidLow(q, Sx, c0, r0);
@@ -1296,6 +1305,7 @@ export class WorldView {
           // Guild Quarter under a heavy load; plainFloor)
           const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
           if (GROUND.on && !G && was){ if (was.sk === -1) GROUND_FALLBACK.n++; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP)
+          if (GROUND.on && !G && run.warming){ this.pending = true; continue; }      // (nothing of it is seen behind the cover: no stand-in laid)
           if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
             if (GROUND_412.soft) softFloor(q, list, Sx, c0, r0, cw, chh); else plainFloor(q, list); lowThings(q, Sx, c0, r0);
             if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
@@ -1314,6 +1324,15 @@ export class WorldView {
           if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK); }
         else if (GROUND.on) CANVAS.get(cache.id + key);
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
+      if (!this.pending) cache.whole = true;
+      // the ground just past the screen painted before the camera comes to it (GROUND_425.ahead)
+      if (GROUND.on && !homeB && !this.pending && !run.warming){ const M = GROUND_425.ahead, at = [Math.round(ox/64), Math.round(oy/64), W, H, snk].join(); let A = cache.ahead;
+        if (!A || A.at !== at){ A = cache.ahead = {at, todo: []};
+          for (let r0 = 0; r0 < d.H; r0 += CH) for (let c0 = 0; c0 < d.W; c0 += CH){ const u0 = (c0 - (r0 + CH - 1))*TW - 24, u1 = ((c0 + CH - 1) - r0)*TW + 24, v0 = (c0 + r0)*TH - 48, v1 = (c0 + CH - 1 + r0 + CH - 1)*TH + 40, far = Math.max(-ox - u1, u0 + ox - W, -oy - v1, v0 + oy - H, 0);
+            if (!far || far > M) continue; let any = false, sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++){ const t = d.tiles[r*d.W + c]; if (t !== TILE.VOID) any = true; sig = (Math.imul(sig, 31) + t) | 0; }
+            const ck = cache.get(c0 + ',' + r0); if (any && !(ck && ck.cv.width && ck.sig === sig && ck.sk === snk)) A.todo.push([far, c0, r0, u0, v0, u1 - u0, v1 - v0, sig]); }
+          A.todo.sort((a, b) => b[0] - a[0]); }
+        while (A.todo.length && performance.now() < deadline){ const [, c0, r0, u0, v0, cw, chh, sig] = A.todo[A.todo.length - 1]; if (!groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline)) break; A.todo.pop(); } }
     } else paintFloor(g, cells, S, decalsOf(d, run).filter(dc => { if (!exp[dc.r*d.W + dc.c]) return false; const [x, y] = S(dc.c, dc.r); return !(x < -40 || x > W + 40 || y < -30 || y > H + 30); }));
     drawGroundWeather(g, run, cells, now, isFloor, S);      // standing water, puddles under drips, rime (view/weather.js)
     // under the open sky: what is outside (the sky mask, or out of doors by the floor's kind; a ruin under the open sky is all
