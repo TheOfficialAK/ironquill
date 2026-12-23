@@ -130,6 +130,9 @@ export function sendSupplies(g, camp, days, fee){
   const c = {id: C.n++, kind: 'supply', by: 'camp', place: camp.id, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items: [], days}, state: 'ride', fee: fee || 0};
   C.list.push(c); return c;
 }
+/* a hired trainer riding out to the forward camp (sim/trainers.js) */
+export function sendTeacher(g, camp, who){ const C = fixCouriers(g), now = g.clock || 0, L = leg(g, 'hall', camp.id, now, COURIER.pace);
+  const c = {id: C.n++, kind: 'teacher', by: 'guild', place: camp.id, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items: []}, state: 'ride', who}; C.list.push(c); return c; }
 function supplyArrive(g, c){ const K = theCamp(g), now = g.clock || 0; c.state = 'done'; c.doneAt = now;
   if (K && K.id === c.place){ K.sup = (K.sup == null ? 0 : K.sup) + (c.cargo.days || 0); c.text = `The guild's carrier reached the forward camp with ${c.cargo.days} days of stores.`; if (now - (K.at || 0) >= 14*DAY) K.post = true; }      // (weeks out: letters from home come with the stores, read when the Company is next at the camp, sim/camps.js, 24 Dec)
   else c.text = `The guild's carrier found the forward camp struck, and turned for home with its stores.`; }
@@ -174,6 +177,7 @@ export function couriersHour(g){
   for (const c of C.list){
     if (c.kind === 'rider'){ if (c.state === 'ride' && now >= c.end) riderAt(g, c); else if (c.state === 'back' && now >= c.end) arrive(g, c); continue; }
     if (c.kind === 'supply'){ if (c.state === 'ride' && now >= c.end) supplyArrive(g, c); continue; }
+    if (c.kind === 'teacher'){ if (now >= c.end){ c.state = 'done'; c.doneAt = now; c.text = `${c.who} reached the forward camp.`; } continue; }
     if (c.state === 'out' && now >= c.arrive) shop(g, c);
     if (c.state === 'back' && now >= c.end) arrive(g, c);
   }
@@ -256,6 +260,7 @@ export function courierLine(g, c){
   if (c.kind === 'walk') return `${listOf((c.recruits || []).map(p => p.name))} on the way from ${nm}: at the hall in about ${h(c.end)} h.`;
   if (c.kind === 'messenger') return `The forward camp's carrier, taking the Company's haul to the hall: about ${h(c.end)} h.`;
   if (c.kind === 'supply') return `The guild's carrier, taking ${(c.cargo || {}).days || 0} days of stores out to the forward camp: there in about ${h(c.end)} h.`;
+  if (c.kind === 'teacher') return `${c.who}, riding out to teach at the forward camp: there in about ${h(c.end)} h.`;
   if (c.kind === 'rider') return c.state === 'back' ? `The Steward's rider, riding home from ${nm}: at the hall in about ${h(c.end)} h.` : now >= c.end ? `The Steward's rider, waiting at ${nm} for the Company with ${riderWhat(c)}.` : `The Steward's rider, taking ${riderWhat(c)} to the Company at ${nm}: there in about ${h(c.end)} h.`;
   if (c.kind === 'carrier') return `A carrier with pieces from the Company's pack, riding to the hall from ${nm}: about ${h(c.end)} h.`;
   if (c.state === 'out') return `A courier riding to ${nm} for ${listOf(c.orders.map(lineWord))}: there in about ${h(c.arrive)} h, home in about ${h(c.end)} h.`;

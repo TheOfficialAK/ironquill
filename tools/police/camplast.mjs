@@ -4,6 +4,7 @@
 //            work has been gone some days, and stays when told to
 //   grows    its three pieces are placed at every camp, on the same ground while raised and after, nothing else moved
 //   calls    a raid scouted or under way never calls the Company home; only a yes does (sim/trip.js callCompanyHome)
+//   teacher  a hired trainer rides out to a camp a month old, teaches one of the Company there and goes home
 //   order    KEEP IT STANDING, LET IT GO WHEN DONE and PACK UP do what they say; an older save's camp plays on
 // Its canary: the old four idle days, the old call by any raid must both be caught.
 import { F, ROOT } from './lib.mjs';
@@ -29,6 +30,12 @@ export async function sim(bent = {}){
     // whoever was brought out of a dungeon goes home from the camp as from a town (never kept with the Company for weeks)
     g.realm.camp = C; Object.assign(g.realm.trip, {phase: 'home', place: C.id}); const QD = await imp('sim/questdungeons.js'), L = QD.fixQD(g).list, q = {id: 9999, kind: 'rescue', src: 'probe:1', state: 'done', site: g.realm.trip.site || 'barrow', npc: {name: 'Probe Miller', role: 'a miller', look: 'tf_man_a', home: 'saltmere', at: 'company'}};
     L.push(q); QD.qdHour(g); if (q.npc.at === 'company') say('Someone rescued stays with the Company at the camp instead of going home.', 'src/sim/questdungeons.js qdHour'); L.splice(L.indexOf(q), 1); QD.fixQD(g).walk = QD.fixQD(g).walk.filter(w => w.q !== 9999);
+    // a hired trainer rides out to a camp a month old, by the road, teaches there and leaves (sim/trainers.js)
+    { const TN = await imp('sim/trainers.js'), CR = await imp('sim/couriers.js'), co = CO.fixCompany(g).members, clock1 = g.clock, C1 = {at: C.at, sup: C.sup}, rank = g.realm.rank, by = 'src/sim/trainers.js'; g.realm.rank = 'C'; g.gold = 1e6; C.packed = false; C.at = clock1 - 29*DAY; Object.assign(g.realm.trip, {phase: 'home', place: C.id, party: co.slice()});
+      const cls = co.map(n => g.heroes[n].cls).find(c => TN.campPupils(g, c).length); delete (g.realm.tre || {}).trainer; if (!cls) say('Nobody of the Company could learn at a camp a month old: the check cannot set up its case.', by);
+      else { const why = TN.hireTrainer(g, cls, 'you'); let rode = false, taught = [], gone = false; for (let h = 0; h < 40*24 && !gone && !why; h++){ g.clock += HOUR; CR.couriersHour(g); TN.trainersHour(g); const t = g.realm.tre.trainer; rode = rode || t.at === C.id; if (t.at) taught = t.taught.filter(n => co.includes(n)); gone = !!t.done; }
+        if (why || !rode) say(`A hired trainer never rides out to a camp a month old (${why || 'stayed at the hall'}).`, by); else if (!taught.length) say('A trainer at the camp teaches nobody of the Company resting there.', by); else if (!gone) say('A trainer at the camp never goes home.', by); }
+      g.clock = clock1; C.at = C1.at; C.sup = C1.sup; g.realm.rank = rank; delete g.realm.tre.trainer; }
     // a raid scouted, then under way, with the Company far from the hall
     g.clock = clock; g.realm.trip = T; const R = g.realm.raids = g.realm.raids || {}, called = () => (bent.call || CO.coCalled)(g), keep = [R.plan, R.live];
     R.plan = {by: 1, name: 'Probe', at: clock + 2*DAY, seen: clock}; if (called()) say('A raid scouted on the hall calls the Company home.', 'src/sim/company.js coCalled');
