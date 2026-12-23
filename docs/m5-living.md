@@ -6361,6 +6361,11 @@ fault). With it (the user's addition): an amber or red line says when the cloud 
 write lands), the save light's tap the same with the date, "No cloud save yet this session." before one; UI audit states
 `save-offline-last`, `save-retry-last`, `save-none-yet` (the longest wording) on the 16 Pro and the 16 Pro Max.
 
+**A stuck line opened again (24 Dec, his photos of 425):** after the cloud's line dropped, its copy was asked for on the same dead line
+for ever and nothing went up. A read with no answer in 20 s, or refused as out of reach, now reopens the connection and is asked
+again, spaced 8 s to a minute, one try at a time, never while hidden, at once on return (`net/cloud.js ASK`, `again`, `askNow`);
+the light says the guild is saved on this device only when it is (`view/header.js`). Check `tools/cloudline427.mjs` and its canary.
+
 
 ## iq-m5-332 (24 Nov): bonds for every member; squads to a hunt from wherever they are (branch `work-332`, from main at a518582)
 
