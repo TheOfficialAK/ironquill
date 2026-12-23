@@ -6919,3 +6919,20 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - **Cost:** view only, painted once into the floor's chunks (`view/ground.js`), so a frame draws what it drew; a cell's one painting
   about a sixth longer (132 to 153 microseconds in Node), within the same few milliseconds a frame.
 - Check `tools/police/paving425.mjs` (world) and its canary, a path worn into a secret room.
+
+## The ground runs on with no seam (after 423, 23 Dec, branch `claude/ground-seams-lmlmfd`)
+- The owner's photos of a hunt and of the guild grounds, and "Yes, fix the seams too": ground changing colour along ruler-straight
+  lines with a row of dark dots, black past the bottom left, the ward's cobbles and dirt ending in straight corners. His rule: "there
+  should never be any environmental asset that is straight cut like the snow on the floor".
+- Cause: past a map's edge the ground was painted a second way (`view/margin.js`: a coarse ring 16 cells wide, black past it; round a
+  guild's grounds a repeating tile), so every hunt, road, camp and place scene showed its map's edge as a line; the dots were the
+  border's pixels left bare and a wall's shade where no wall stood. Inside, lanes, yards and ponds followed their square cells.
+- Now one painter does both. `view/ground.js padded` carries the map on 14 cells about it (its own last cells mirrored raggedly, then
+  the country's ground; the roads, rivers, shores and the woods' shade with them), `outTile` paints the pieces past the edge from the
+  same stores, `wayOut` runs a guild's road out of its gate, `outTone` is the tone a piece shows till it is painted. Cobbles break
+  up stone by stone where they end (`cobField`, `stoneKept`), dirt and grass wander across their cells (`softMat`), small ponds are
+  round. The rock between a guild's grounds and its vault level (`landEnd`) is country too: no wall and no wall's shade there. Built
+  floors and laid kerbs stay straight. Raids fought on a guild's grounds and rivals' halls take the same code.
+- Kept, never painted each frame: pieces of 320 px in the ground's own store (`view/world.js`, `cache.out`), painted in the ground's
+  frame budget; the old ring's picture (about 10 MB a scene) is gone. Checks: "the ground past the edge of a map with no seam" and
+  its canary (`tools/police/groundedge.mjs`).
