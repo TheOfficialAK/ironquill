@@ -27,8 +27,8 @@ export const PLACES_MORE = {
     use: ['pry', .4, 'stone laid in the breach', {by: 'mason', folk: true}]},
   px_wallfire: {g: 'decor', foot: [1, 1], turns: 0, cm: [70, 160], front: [0, 'free'], light: {k: 'fire', z: 18, sched: 'dusk'}, zones: Z, life: {use: 'warm', n: 4}, exempt: 'the wall watch\'s fire, stood round'},
   // The Halfspan: the broken bridge's end, the pier left alone in the river, the lamp and the salvage hoist
-  px_spanlip: {g: 'decor', foot: [1, 1], turns: 0, cm: [0, 130], front: [0, 'free'], zones: Z, exempt: 'the broken edge of the great bridge, hanging over the water'},
-  px_lonepier: {g: 'decor', foot: [10, 3], turns: 0, cm: [60, 310], front: [0, 'free'], zones: Z, exempt: 'a pier of the fallen half, standing alone in the river'},
+  px_spanlip: {g: 'decor', foot: [1, 1], turns: 0, cm: [0, 130], front: [0, 'free'], zones: Z, wet: true, exempt: 'the broken edge of the great bridge, hanging over the water'},
+  px_lonepier: {g: 'decor', foot: [10, 3], turns: 0, cm: [60, 310], front: [0, 'free'], zones: Z, wet: true, exempt: 'a pier of the fallen half, standing alone in the river'},
   px_endlamp: {g: 'street', foot: [1, 1], turns: 0, cm: [260, 460], front: [0, 'free'], light: {k: 'lamp', z: 50, sched: 'dusk'}, zones: Z, life: {use: 'tend', n: 1},
     use: ['hold', .6, 'the lamp at the broken end trimmed and filled', {by: 'toll-keeper', folk: true}]},
   px_salvhoist: {g: 'set', foot: [2, 2], turns: 0, cm: [260, 410], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2},
