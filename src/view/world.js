@@ -94,7 +94,7 @@ import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';     
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 import { boatBob } from './waterlap.js';
 import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
-import { stillBegin, stillEnd, stillDrop, instrumentBrowser, piece, piecesSweep, PIECES, STILL } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
+import { stillBegin, stillEnd, stillDrop, instrumentBrowser, piece, keyOfPiece, piecesSweep, PIECES, STILL } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 /* a floor piece's canvas: with GPU drawing a layer on the screen's own chip, painted there and drawn from there, so a piece
    painted again as cells are explored is not sent up to the chip whole (iq-m5-410+); a 2D canvas otherwise. One of the other
@@ -1869,6 +1869,7 @@ export class WorldView {
     const drawBy = run.warming ? performance.now() + run.warming : Infinity; if (!run.warming) this.drawnTo = 0; let di = 0;
     // a person lit as a whole (view/unitlight.js, iq-m5-113): each one near a light, and whatever is drawn after them over
     // them, noted in order; after the scene they are drawn again into a mask in the light at their feet
+    if (this._pcG !== gReal){ this._pcG = gReal; this._pc = null; }      /* (another screen, the chip lost: its pieces hold the chip's own layers, 424) */
     const PC = REC && PIECES.on && g === REC ? (this._pc || (this._pc = new Map())) : null, PF = this._pf = (this._pf || 0) + 1, PN = PC ? new Map() : null; if (!PC) this._pc = null; else if (PF % 120 === 0) piecesSweep(PC, PF);      /* (PF: this view's own frames; PN: a key's count this frame, so two pieces alike in key are each their own) */
     /* (what a piece does besides drawing on the recorder: a paint anywhere else, a tap's box or a label, an ember; any of it and the
        piece is asked every frame) */
@@ -1878,10 +1879,10 @@ export class WorldView {
       if (STRIPRUN.on && m && m.sm){ const s0 = m.sm; let x0 = s0.st.x, x1 = x0 + TW, y0 = s0.st.y0, y1 = s0.st.y1, gl = !!s0.st.g, j = ii;      // a building's strips side by side, nothing between: one call
         while (j + 1 < D.length){ const n = D[j + 1][3], q = n && n.sm; if (!q || q.b !== s0.b || D[j + 1][2] !== box) break; const qx = q.st.x; if (qx === x1) x1 += TW; else if (qx === x0 - TW) x0 = qx; else break;
           y0 = Math.min(y0, q.st.y0); y1 = Math.max(y1, q.st.y1); gl = gl || !!q.st.g; j++; }
-        if (j > ii){ const sp = s0.span; f = () => sp(x0, x1, y0, y1, gl); const X0 = m.ob[0] - s0.st.x, Y0 = m.ob[1] - s0.st.y0; m = {ob: [X0 + x0, Y0 + y0, X0 + x1, Y0 + y1]}; STRIPRUN.saved += j - ii; ii = j; } }
+        if (j > ii){ const sp = s0.span; f = () => sp(x0, x1, y0, y1, gl); const X0 = m.ob[0] - s0.st.x, Y0 = m.ob[1] - s0.st.y0; m = {ob: [X0 + x0, Y0 + y0, X0 + x1, Y0 + y1], run: true}; STRIPRUN.saved += j - ii; ii = j; } }
       if (di++ > (this.drawnTo || 0) && performance.now() > drawBy){ this.drawnTo = di; this.pending = true; break; } const FF = fadeFor(box, k); if (FF){ const FD = globalThis.__IQ_FADE; if (FD) FD.push({k, who: FF[5].name || FF[5].id, poi: !run.town || !!(FF[5].company || FF[5].id === run.follow), keys: Object.keys(FF[5]).filter(q => FF[5][q] === true || typeof FF[5][q] === 'string').slice(0, 12)}); }
       /* a piece that drew the same last time is not asked again (view/stillframe.js PIECES, iq-m5-419); a person only while they change (iq-m5-420) */
-      if (PC){ let pk = (FF ? 'F' : '') + (m && m.u ? 'u' + (m.u.id ?? m.u.name ?? k) : k + '|' + (box ? box[0] + ',' + box[1] : '-'));      /* (a person by who they are: one lying asleep or standing quite still is kept like any piece, iq-m5-420) */ const pn = PN.get(pk) || 0; PN.set(pk, pn + 1); if (pn) pk += '#' + pn; piece(REC, PC, pk, FF ? () => { g.save(); g.globalAlpha *= .38; f(); g.restore(); } : f, sideOf, PF, this.labels); }
+      if (PC){ let pk = (FF ? 'F' : '') + (m && m.u ? 'u' + (m.u.id ?? m.u.name ?? k) : keyOfPiece(k, box, m));      /* (a person by who they are: one lying asleep or standing quite still is kept like any piece, iq-m5-420) */ const pn = PN.get(pk) || 0; PN.set(pk, pn + 1); if (pn) pk += '#' + pn; piece(REC, PC, pk, FF ? () => { g.save(); g.globalAlpha *= .38; f(); g.restore(); } : f, sideOf, PF, this.labels); }
       else if (FF){ g.save(); g.globalAlpha *= .38; f(); g.restore(); } else f();
       if (UL && (m || box && !box.many)){ if (m && m.li >= 0) notePerson(UL, q => again(q, f, FF), m); else { const ob = m ? m.ob || m.box : box; if (coversOne(UL, ob)) noteCover(UL, q => again(q, f, FF), ob); } } }
     if (REC){ g = gReal; stillEnd(this, REC, gReal); }      // (the kept picture brought up to date and laid on the screen: the light and everything after it as before)

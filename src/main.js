@@ -985,6 +985,9 @@ let capsAt = 0;
    frame's end, so the screen stood still for good. Now the next frame is asked for whatever happens, and the error is
    kept (FRAME_ERR, localStorage 'ironquill.lasterr', a note on screen the first time) so it can be found and fixed at its cause */
 export const FRAME_ERR = {n: 0, last: null};
+/* a frame that broke off may leave a clip or a faintness in force on the world's or the interface's canvas, and every frame
+   after it would be drawn inside it (424): each given back its plain settings (a canvas given its size is) */
+const cleanSlate = () => { ui.width = ui.width; ug.imageSmoothingEnabled = false; if (GL.on) while (wg.stack.length) wg.restore(); else { world.width = world.width; wg.imageSmoothingEnabled = false; } };
 function frame(now){
   try { frameBody(now); crumbEnd(); }
   catch (e){ FRAME_ERR.n++; const msg = String((e && e.message) || e).slice(0, 160), at = String((e && e.stack) || '').split('\n').slice(1, 4).map(l => l.trim()).join(' | ').slice(0, 300);
@@ -992,6 +995,7 @@ function frame(now){
     try { localStorage.setItem('ironquill.lasterr', JSON.stringify(FRAME_ERR.last)); } catch (_) {}
     try { console.error('frame error', e); } catch (_) {}
     if (GL.on && /gfx\/glbatch\.js/.test(String((e && e.stack) || ''))) toClassic('a frame failed on the graphics chip: ' + msg.slice(0, 80));      // (GPU mode: Classic from the next frame on)
+    cleanSlate();
     if (FRAME_ERR.n === 1 && hud) hud.note = {text: `Something went wrong drawing that frame; the game carried on. (${msg.slice(0, 60)})`, t: 0};
     if (!warming) requestAnimationFrame(frame); }
 }
