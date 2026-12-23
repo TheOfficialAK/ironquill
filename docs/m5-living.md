@@ -6784,6 +6784,18 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   judged by its own work at the usual machine's speed, 60 ms (his "Yes, adjust for speed").
 - **Heat and commissions over months**: its limit on GitHub 60 minutes, was 45 (his "Heat at 60"); what it measures is unchanged.
 
+## iq-m5-423: painted start pages, the hall at night, small fixes (23 Dec)
+
+- The user, 23 Dec: "Deploy 423 with the start pages and the test change". It joins the hall at night (below), the small fixes, the town by
+  night and the painted scenes (each has its own section).
+- **The hall at night with a big guild** (`gfx/glbatch.js`, `view/rig.js`): the chip is sent only the frames drawn of a figure's sheet, not the
+  sheet whole, and a new stride goes in an unused column, so a page of walking legs is no longer copied each time. 55 heroes at night on
+  GitHub: drawing 57 to 89 ms a frame to 45 to 48, the shared pages filled again 8 to 12 times to once; a small hall made at most 16.3
+  canvases a second (28.7 before, limit 30). Every figure drawn the same pixel for pixel. Not yet read on the iPhone.
+- **The raid page test** (`tools/sceneframe.cjs`; his yes above): whether the scene is drawn again once a page closes is read as a median of
+  30 frames both before and after; it had set a median after against a mean from earlier in the raid.
+- **Next target seen on the way:** a raid's soft light, about 17 ms a frame on Apple's engine (`view/lightcast.js`).
+
 ## Small fixes for iq-m5-423 (23 Dec, branch `claude/small-fixes-423-4cqeah`, from 422 at e6dd13be)
 
 - **A 15 hour night inside a dungeon** (Saint Orra's Reliquary, six, seed 8853): the hours of a fight in the night were not counted towards
@@ -6869,7 +6881,7 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   A frame's live drawing a little under the night wall's in a render without a browser, the build 71 ms in steps of 16 at most (the wall
   13), then kept; not yet seen on an iPhone.
 
-## The build after iq-m5-423: the start page's painted scenes (23 Dec, branch `claude/painted-start-pages-9e0ba2`, on the town's)
+## iq-m5-423: the start page's painted scenes (23 Dec, branch `claude/painted-start-pages-9e0ba2`, on the town's)
 
 - The user, 23 Dec: ten pictures of his own for the start page, then "should we create one for each stage of the hall then?" and "the
   heroes are always standing straight ahead, weird? as some scenes are not exactly suitable". The pictures are used themselves, snapped
