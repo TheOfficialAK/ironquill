@@ -26,7 +26,7 @@ import { bodyOf, bendBody, bendHem, shadeUnder } from './onebody.js';      // a 
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
-import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
@@ -671,6 +671,7 @@ export function rigDraw(g, e, layers, x, y, fc, sc, now, o){ const T = globalThi
   const t = performance.now(), r = rigDraw0(g, e, layers, x, y, fc, sc, now, o); T.ms += performance.now() - t; T.n++; if (!r) T.miss++; return r; }      // (timed for tools/rigab65.cjs)
 function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (!ANIM.on || !layers || !layers.length) return null;
+  if (LOOKS_LEFT.has(layers[0])) fc = -fc;
   lpSweep(FRAMEN());
   let L = BYARR.get(layers);      // (the same layers array as last time: its look without joining the names)
   if (L && (L.dead || LOOKS.peekV(L.key) !== L)) L = undefined;      // (a look let go, or one built anew under its name meanwhile: looked up again, iq-m5-406)
