@@ -23,6 +23,10 @@ const PORT = process.argv[2] || process.env.PORT || 8765, OUT = process.argv[3] 
     const q = window.__iq, H = q.hud, SH = await import('/src/view/sheets.js'), out = {fail: [], skip: [], none: [], ok: 0, tabs: 0};
     const frames = n => new Promise(r => { const f = () => (n-- <= 0 ? r() : requestAnimationFrame(f)); f(); });
     const sleep = ms => new Promise(r => setTimeout(r, ms));
+    // (426, the user's yes of 24 Dec: read once the screen is drawn) the sheet on top has drawn the bar at its own foot, ten seconds
+    // at most: on a busy machine the bar still on the screen could be the sheet's before it, and nothing was pressed. A sheet that
+    // never draws its bar is left open and fails as before
+    const drawn = async () => { for (const t0 = performance.now(); H.modal && !isScene(H.modal.k) && !(H.footInfo && H.footInfo.of === H.modal) && performance.now() - t0 < 10000;) await frames(1); };
     const isScene = k => !!SH.SCENES[k];
     // the place on screen, as the player would see it: the scene, the town, the camera, the lit tab, the sheets
     const camOf = () => { const m = H.mode, C = m === 'realm' ? q.realm.cam : m === 'hall' ? q.hall.cam : m === 'town' && q.townOf ? (q.townOf(H.townPlace) || {}).cam : null; return C ? [Math.round(C[0]), Math.round(C[1])] : null; };
@@ -67,9 +71,9 @@ const PORT = process.argv[2] || process.env.PORT || 8765, OUT = process.argv[3] 
       // the place itself would; a way back up to the sheet that opened the place (the queue's BUILD) ends as that sheet does
       const SIB = ['roster', 'stash', 'recruits', 'relics'], sib = SIB.includes(src) && SIB.includes(x), up = ((SH.SHEETS[src] || {}).from || []).some(z => z.split('>')[0] === x);
       let want = null; if (sib || up){ const keepM = H._modal, F0 = H.footInfo; if (F0 && F0.of === keepM){ const g0 = H._ghost; H._ghost = true; F0.fn(); H._ghost = g0; await frames(2); await settle(); want = snap(); H.modal = keepM; await frames(2); await settle(); } }
-      const real0 = snap(), srcM = H._modal; h.fn(); await frames(3); const s0 = want && !(sib === false && H.modal && H.modal.prev === srcM) ? want : real0; const opened = H.modal ? {k: H.modal.k, back: typeof H.modal.back === 'object' ? 'obj:' + (H.modal.back && H.modal.back.k) : H.modal.back, prev: H.modal.prev ? H.modal.prev.k : null, bar: H.footInfo && H.footInfo.label, tip: typeof h.tip === 'string' ? h.tip : null, mode: H.mode} : null;
+      const real0 = snap(), srcM = H._modal; h.fn(); await frames(3); await drawn(); const s0 = want && !(sib === false && H.modal && H.modal.prev === srcM) ? want : real0; const opened = H.modal ? {k: H.modal.k, back: typeof H.modal.back === 'object' ? 'obj:' + (H.modal.back && H.modal.back.k) : H.modal.back, prev: H.modal.prev ? H.modal.prev.k : null, bar: H.footInfo && H.footInfo.label, tip: typeof h.tip === 'string' ? h.tip : null, mode: H.mode} : null;
       if (!H.modal || H.modal.k !== x){ out.fail.push(`${f} → ${x}: its button opened ${H.modal ? "'" + H.modal.k + "'" : 'nothing'}`); continue; }
-      for (let i = 0; i < 4; i++){ const F = H.footInfo; if (!F || F.of !== H.modal) break; const inner = F.inner; F.fn(); await frames(2); if (!inner) break; }
+      for (let i = 0; i < 4; i++){ const F = H.footInfo; if (!F || F.of !== H.modal) break; const inner = F.inner; F.fn(); await frames(2); if (!inner) break; await drawn(); }
       await settle(); const s1 = snap(), d = same(s0, s1);
       if (d.length) out.fail.push(`${f} → ${x} and back: ${d.join('; ')}  [opened ${JSON.stringify(opened)}, after: mode ${H.mode}]`); else out.ok++; }
     // every tab from every scene

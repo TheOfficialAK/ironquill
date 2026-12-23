@@ -24,6 +24,8 @@ const KEPT = new Map();
 function forms(tones){ const key = String(tones); let L = KEPT.get(key); if (L) return L; L = [[], []];
   for (const big of [0, 1]) for (let n = 0; n < MIST.forms; n++){ const f = mistForm(n + 1, big), c = document.createElement('canvas'); c.width = f.w; c.height = f.h; const g = c.getContext('2d'), im = g.createImageData(f.w, f.h); im.data.set(f.paint(tones)); g.putImageData(im, 0, 0); L[big].push(c); }      /* (drawlint: painted once a mist and kept in KEPT) */
   KEPT.set(key, L); return L; }
+/* the kept pictures let go, painted again when next asked for (tools/police/mist424.mjs starts from none) */
+export const clearMist = () => KEPT.clear();
 /* the mist over a view of W by H whose land's own corner lies at (ox, oy). K: what is kept from frame to frame; seed: the
    place's own; far(x, y, rx, ry): how much of a bank there shows, 0 to 1; wind: how far it has carried them, [x, y] a pace of 1 */
 export function drawMist(g, K, W, H, ox, oy, now, {tones, a, seed, far, wind}){
