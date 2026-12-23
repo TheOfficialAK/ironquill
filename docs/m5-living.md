@@ -6883,6 +6883,22 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   A frame's live drawing a little under the night wall's in a render without a browser, the build 71 ms in steps of 16 at most (the wall
   13), then kept; not yet seen on an iPhone.
 
+## 424: the torn hall, the Infirmary's screens and towels (23 Dec, branch `claude/infirmary-fixes-424-9w03vm`, from 4f3a835a)
+
+- The user, from his iPhone on 423: the whole hall a mosaic of old square patches in Classic ("its bugging out after i switched it
+  back"), and "some assets is not drawn, like the bed, the shed along the wall, and the panels in the infirmary facing weirdly".
+- **The torn picture** (`view/stillframe.js`): the figures' picture cache let a picture go while a kept piece still drew it. That draw
+  threw inside a patch's clip on the kept picture and the clip stayed, so every later camera move was painted only inside those
+  squares. Now a piece whose picture was emptied or painted again is asked anew (`piece()`), a kept picture whose painting broke off is
+  let go and made new (`stillEnd`), the canvases get a clean state after a frame error (`main.js cleanSlate`), and world.js drops its
+  kept pieces when the drawing chip is lost. A building's strips are kept under their own columns (`keyOfPiece`), so a short run is
+  never laid for a longer one (the straight cut through the shed and the bed's head).
+- **The screens** (`sim/hallgrid.js furnish`): each panel turned to the wall nearest it, so one partition stood along its row and across
+  it by turns; now one row, all facing the beds, the same in another guild's hall laid the other way about. Floors, blocked cells and
+  every other piece the same (hashed over five tiers, ours and a mirrored hall). `f_towels` redrawn as a folded stack.
+- Checks: the still frame's own (`still413run.mjs` `kept()`: plain, a picture emptied, painted again, a painting broken off, the chip
+  lost; each against the frame painted whole, pixel for pixel), `data:folding screens along their row (424)`, a canary each.
+
 ## iq-m5-423: the start page's painted scenes (23 Dec, branch `claude/painted-start-pages-9e0ba2`, on the town's)
 
 - The user, 23 Dec: ten pictures of his own for the start page, then "should we create one for each stage of the hall then?" and "the
@@ -7012,3 +7028,38 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - View only, painted once. Talk: the dungeon's `bare_ground` (FEATURES `world-growth-5`, private). Check `tools/police/caves429.mjs`
   (world) and its canary, a wall broken beside a hidden way.
 - Left: town and estate wall parts, the next small batch.
+
+## iq-m5-424: mist that lies in banks (23 Dec; the owner, from a dungeon: "btw the mist looks bad")
+- What was wrong: a dungeon's fog and marsh vapour were one blurred picture, 160 by 64, laid edge to edge over the whole view, so a phone showed the same smudge in some thirty rows; a wide clearing round the party left it only over the dark. Towns, the hall, camps, road scenes and raids laid a larger one the same way. The realm map makes its fog from the land and never repeated: left alone.
+- Now (`view/mist.js`): separate banks and wisps, each with its own place, form and strength from its spot on the land, thick in some places and missing in others, drifting at two paces with a slow swell. In a dungeon they lie thin over the party and any foe in plain sight and thicken from where the party's sight ends, so the banks are what "shorter sight" looks like; fewer over the dark. A bank thins whole, so nothing cuts it; the dimmer far floor (`view/unseen.js`) goes under them.
+- No canvas is painted a frame (the old fog painted the whole view again each frame).
+- View only. Check `tools/police/mist424.mjs` ("the mist lies in banks") and its canary.
+
+## iq-m5-424: a mild soft light, and no hard edge in it (23 Dec; the owner, from his iPhone on 422: "it's sharp boxes of light now", then "soft light doesnt need to be THAT detailed ... just something mild will do. just for show.")
+- **The hard edge:** the floor the party has seen but stands out of sight of was dimmed cell by cell, on or off, by a flat dark diamond
+  (`view/world.js`), so a dead straight line crossed the floor 5.5 tiles from the party. The same in 421, 422 and 423 and since November;
+  422 did not bring it in. Now one veil (`view/unseen.js`) thins towards each hero: clear well inside their sight, whole a little past it,
+  eased as a torch is lit or a hero falls, drawn only over the box it reaches and not at all when all the seen floor is in sight.
+- **The mild light** (`view/lightcast.js LIGHTCAST.mild`): every lamp, fire and held light is one plain soft pool. Nothing is cast from the
+  walls, baked or masked. No shadow edge can cross a person now, but beside a lamp even a soft pool fades over a body's height, so one
+  faint soft patch of the light at their middle is laid over them in the light itself (`evenOut`, `EVEN`: four small stamps, nobody drawn
+  again; drawing them again, `view/unitlight.js`, was nearly the whole cost of the light and now serves the detailed way only). The shadows people and props throw on the ground stay. The detailed way is still there with `mild` off
+  (`__iq.lightcast(true, true, false)`).
+- The hall, towns, camps and raids are all in sight, so they never had the hard edge; they take the mild light.
+- Check `tools/police/light424.mjs` ("no hard edge in the light") and its canary.
+
+## iq-m5-424: a hero's card at a tap (23 Dec, branch `claude/hero-popup-424-5pxeig`, on iq-m5-423's 4f3a835a)
+
+- The user, 23 Dec: "for heroes that i tap, can we have a concise popup of the full hero page in case i just wanna see some details but
+  not everything".
+- **The card** (`view/hud.js heroGeom`, `heroCard`; state `hud.peek`): at the foot of the scene, which goes on behind it: portrait, name,
+  level, calling and path, how they are and what they are doing, health, damage, armour (and healing), gear power, and the ten pieces worn,
+  each opening its item card. FULL PAGE is always there. The page and the card read the hero by one function (`heroRead`).
+- **Where:** the Guild Quarter (CLOSE, FOLLOW, FULL PAGE; in 422 the tap opened the page), a town (the tap follows as before, with the
+  card; a tap outside folds it to the small follow card, a tap on that opens it again) and a dungeon (the party panel's places, which
+  opened the page, and now the heroes on the floor too; the card stands over the chronicle). Raids, lists, the realm map and the page
+  itself as they were.
+- **Putting it away:** a tap outside, CLOSE, the same place in the party panel, or any sheet opened. In the hall and a town the view eases
+  up when the card would stand over its hero (`main.js followIn`), and lets go at a drag; a gold ring at the hero's feet says whose card it
+  is (`view/world.js drawLabels`, `mark`).
+- `tools/taps422.cjs` presses the new way: the hall, a dungeon and a town; UI audit states `hallmap-hero`, `town-hero`, `run-hero-card`.

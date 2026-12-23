@@ -981,9 +981,9 @@ function manaStep(run, h, foesNear){
   logLine(run, `${h.name} drinks a mana draught: ${q.name} is ready again.`);
 }
 function reveal(run){
-  const d = run.d; run.visible.fill(0);
+  const d = run.d, R = run.sightR = 5.5*lightOf(run); run.visible.fill(0);      // (sightR: read by the view, view/unseen.js)
   for (const h of standing(run)){
-    const R = 5.5*lightOf(run), x0 = Math.floor(h.x), y0 = Math.floor(h.y), RR = Math.ceil(R);
+    const x0 = Math.floor(h.x), y0 = Math.floor(h.y), RR = Math.ceil(R);
     for (let y = y0 - RR; y <= y0 + RR; y++) for (let x = x0 - RR; x <= x0 + RR; x++){
       if (x < 0 || y < 0 || x >= d.W || y >= d.H) continue;
       if (Math.hypot(x + .5 - h.x, y + .5 - h.y) > R) continue;

@@ -71,8 +71,9 @@ export async function data(){
         const W0 = Object.assign(X.asMix({k, sev}), {wet: k === 'rain' ? .9 : 0, wind: .2 + .8*f/150});      // (the wind rising all the while: the layers speed up, never leap)
         WX.drawSky(R.ctx, run, W0, cells, () => true, S, now, 400, 400, () => false); WX.drawWetGround(R.ctx, run, W0, cells, () => true, S, now);
         const [x0, y0] = S(0, 0), imgs = {};
-        for (const q of R.images){ const T = q.img, tw = q.a[6], key = T.width === 98 ? 'shadow' : 'fog'; if (!imgs[key]) imgs[key] = {x: circ(q.a[4] - x0, tw), y: circ(q.a[5] - y0, q.a[7]), a: q.alpha, tw}; }
-        if (lastImg) for (const key of Object.keys(imgs)) if (lastImg[key]){ slide[key] = Math.max(slide[key], Math.abs(circ(imgs[key].x - lastImg[key].x, imgs[key].tw))); alphaJ[key] = Math.max(alphaJ[key], Math.abs(imgs[key].a - lastImg[key].a)); }
+        for (const q of R.images){ const T = q.img, tw = q.a[6], key = T.width === 98 ? 'shadow' : 'fog'; if (key === 'fog'){ (imgs.banks || (imgs.banks = [])).push({img: T, x: q.a[0] - x0, y: q.a[1] - y0, a: q.alpha, in: q.a[0] > 12 && q.a[1] > 12 && q.a[0] + T.width < 388 && q.a[1] + T.height < 388}); continue; } if (!imgs[key]) imgs[key] = {x: circ(q.a[4] - x0, tw), y: circ(q.a[5] - y0, q.a[7]), a: q.alpha, tw}; }
+        if (lastImg && lastImg.banks) for (const b of imgs.banks || []){ if (!b.in) continue; let e = 9, m = null; for (const p of lastImg.banks) if (p.img === b.img){ const d = Math.hypot(p.x - b.x, p.y - b.y); if (d < e){ e = d; m = p; } } slide.fog = Math.max(slide.fog, m ? e : 0); alphaJ.fog = Math.max(alphaJ.fog, m ? Math.abs(b.a - m.a) : b.a); }      // (the fog's banks, each followed on the land: iq-m5-424)
+        if (lastImg) for (const key of ['shadow']) if (imgs[key] && lastImg[key]){ slide[key] = Math.max(slide[key], Math.abs(circ(imgs[key].x - lastImg[key].x, imgs[key].tw))); alphaJ[key] = Math.max(alphaJ[key], Math.abs(imgs[key].a - lastImg[key].a)); }
         lastImg = imgs;
         const ov = R.fills.find(q => /^rgba\(20,28,48,/.test(q.style)); if (ov && lastOv != null) alphaJ.overcast = Math.max(alphaJ.overcast, Math.abs(alphaOf(ov.style) - lastOv)); lastOv = ov ? alphaOf(ov.style) : null;
         const P = new Map(); for (const e of R.ells) if (/^rgba\(34,44,64,/.test(e.style)) P.set(Math.round(e.x - x0) + ',' + Math.round(e.y - y0), alphaOf(e.style));

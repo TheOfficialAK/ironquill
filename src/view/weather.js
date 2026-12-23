@@ -2,13 +2,14 @@
    below (run.weather, chosen in trip.js):
    - drip: water seeping through the vaults, falling in drops at fixed spots and pooling under them;
    - flood: the low rooms stand in water (floodedRooms in run.js), rippling round anyone wading;
-   - mist / fog: marsh vapour in soft banded banks, clearer near the party's light;
+   - mist / fog: marsh vapour in drifting banks (view/mist.js), thickest where the party's sight ends;
    - ash: ash sifting in from the cinder vents, with the odd live ember;
    - frost: rime along the wall bases, glinting ice, the party's breath in the cold;
    - draft: dust and grit carried along the passages (and torch flames lean, in world.js).
    Above ground (the hall's courtyard and Greywater; `run.sky`, the realm's weather today) rain falls on open ground
    only, in three strengths, with puddles in a downpour, lightning in a storm, fog as a haze and cloud shadows drifting
    over. Crisp pixels, no blur. Cosmetic only: nothing here touches the simulation (its effects live in run.js). */
+import { drawMist } from './mist.js';
 import { waitAlpha, WAIT } from './waitfoes.js';      // a waiting foe the party does not see leaves no ripple (iq-m5-281)
 import { floodedRooms } from '../sim/run.js';
 import { tideRooms } from '../sim/northspecial.js';
@@ -18,32 +19,14 @@ import { LRU_CLOCK } from '../gfx/lru.js';
 import { upCtx } from '../gfx/glbatch.js';
 import { T } from '../sim/dungeon.js';
 
-const FOG_COL = {fog: [184, 194, 186], mist: [170, 184, 196]};
+const FOG_COL = {fog: [[212, 220, 210], [178, 189, 180], [134, 147, 142]], mist: [[204, 214, 222], [166, 180, 192], [122, 136, 154]]};      // (a bank's crest, body and foot)
 const OLD = {rain: 'drip', snow: 'frost', wind: 'draft'};            // saves from before iq-m5-016
 const kindOf = W => W ? OLD[W.k] || W.k : null;
 const hash = (a, b, c) => { let h = (a*374761393 + b*668265263 + (c|0)*2147483647) | 0; h = (h ^ (h >>> 13))*1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-let st = null;                     // particles and the fog texture for the current run
+let st = null;                     // particles and the mist's banks for the current run
 
-/* a tileable fog texture: soft blotches in 4 bands of density, as see-through layers rather than a dither (the user's
-   point 26, 31 Oct: "fog weather flickers when zoomed out": a one-pixel dither drifting under a world scaled by a
-   fraction of a pixel shimmered as its columns took turns at one and two screen pixels). The bands keep the pixel look;
-   each band's edge is softened by a pixel so the drift reads as a slow roll of mist */
-function fogTexture(seed){
-  const w = 160, h = 64, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), img = g.createImageData(w, h);
-  const blobs = []; let s = seed % 2147483647 || 7; const rnd = () => (s = s*16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 10; i++) blobs.push([rnd()*w, rnd()*h, 10 + rnd()*16]);
-  const A = new Float32Array(w*h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
-    let v = 0; for (const [bx, by, r] of blobs) for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]){ const d = Math.hypot((x - bx - ox)*.45, (y - by - oy)*1.5); if (d < r) v += (1 - d/r)*.55; }
-    v = Math.min(1, v); A[y*w + x] = (v > .75 ? 4 : v > .5 ? 3 : v > .28 ? 2 : v > .1 ? 1 : 0)/4*.62; }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ let a = 0, n = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const k = dx || dy ? 1 : 4; a += A[((y + dy + h) % h)*w + (x + dx + w) % w]*k; n += k; }
-    const i = (y*w + x)*4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = Math.round(a/n*255); }
-  g.putImageData(img, 0, 0); return c;
-}
 function reset(run, W, H){
-  const W0 = run.weather, k = kindOf(W0); st = {seed: run.seed, k, s: W0.strength || 1, parts: [], ox: null, oy: null, t: 0, fog: null, layer: null};
-  if (k === 'fog' || k === 'mist') st.fog = fogTexture(run.seed >>> 0);
+  const W0 = run.weather, k = kindOf(W0); st = {seed: run.seed, k, s: W0.strength || 1, parts: [], ox: null, oy: null, t: 0, mist: {}};
   const n = ({ash: 12, draft: 7}[k] || 0) * W*H/10000;
   st.W = W; st.H = H; for (let i = 0; i < n*(.6 + .4*st.s); i++) st.parts.push(spawn(W, H, true));
 }
@@ -173,7 +156,7 @@ export function drawWeather(g, run, W, H, now, px, ox, oy, cells, isFloor, S, ov
   const jump = Math.abs(dx) > 40 || Math.abs(dy) > 40, wrap = (v, n) => ((v + 6) % (n + 12) + (n + 12)) % (n + 12) - 6;
   if (!jump) for (const p of st.parts){ p.x = wrap(p.x + dx, W); p.y = wrap(p.y + dy, H); }
   const k = st.k, s = st.s;
-  if (k === 'fog' || k === 'mist') return fog(g, W, H, now, px, ox, oy, k, s);
+  if (k === 'fog' || k === 'mist') return fog(g, run, W, H, now, ox, oy, k, s, S, overFloor);
   const tint = {drip: 'rgba(30,44,70,.10)', flood: 'rgba(24,40,64,.14)', ash: 'rgba(90,44,24,.10)', frost: 'rgba(180,205,255,.10)', draft: 'rgba(110,100,84,.05)'}[k];
   if (tint){ g.fillStyle = tint; g.fillRect(0, 0, W, H); }
   if (k === 'drip' && cells){
@@ -208,28 +191,16 @@ export function drawWeather(g, run, W, H, now, px, ox, oy, cells, isFloor, S, ov
     }
   }
 }
-/* fog: soft banks drifting at two speeds, banded clearer near the party's light (how far they can see). Both lie on the
-   floor's own place (iq-m5-094): the camera looks straight down its lines, so a layer sliding against the floor as the
-   view moves (the old 0.6 parallax) only read as the fog swimming */
-function fog(g, W, H, now, px, ox, oy, k, s){
-  const L = st.layer || (st.layer = document.createElement('canvas')); if (L.width !== W || L.height !== H){ L.width = W; L.height = H; }
-  const q = L.getContext('2d'); q.clearRect(0, 0, W, H); q.imageSmoothingEnabled = true;      // (smooth sub-pixel drift: no column ever pops)
-  const T = st.fog, tw = T.width, th = T.height;
-  for (const [sp, par, a] of [[3, 1, .8], [8, 1, 1]]){ const fx = ((ox*par + now*sp) % tw + tw) % tw, fy = ((oy*par + now*sp*.25) % th + th) % th;
-    q.globalAlpha = a; for (let y = -th + fy; y < H; y += th) for (let x = -tw + fx; x < W; x += tw) q.drawImage(T, x, y); }
-  q.globalAlpha = 1;
-  const [r, gg, b] = FOG_COL[k]; q.globalCompositeOperation = 'source-in'; q.fillStyle = `rgb(${r},${gg},${b})`; q.fillRect(0, 0, W, H);
-  q.globalCompositeOperation = 'destination-out';
-  const R = Math.min(W, H) * (k === 'fog' ? .36 : .5) * (1.15 - .3*s);
-  // (iq-m5-284, the user: "black round rings around the heroes, looks unnatural") the clear round the party's light in
-  // one smooth fade: clear to R, thinning out to 1.8 R with an eased fall, never the four hard-edged bands it was cut in
-  q.save(); q.translate(px[0], px[1] - 6); q.scale(1, .62);
-  const G = q.createRadialGradient(0, 0, 0, 0, 0, R*1.8);
-  for (let i = 0; i <= 12; i++){ const t = i/12, d = t*1.8, a = d <= 1 ? 1 : (() => { const u = (d - 1)/.8; return 1 - u*u*(3 - 2*u); })(); G.addColorStop(t, `rgba(0,0,0,${a.toFixed(3)})`); }
-  q.fillStyle = G; q.fillRect(-R*1.8, -R*1.8, R*3.6, R*3.6); q.restore();
-  q.globalCompositeOperation = 'source-over';
-  g.globalAlpha = (k === 'fog' ? .5 : .32) * (.7 + .3*s); g.drawImage(L, 0, 0); g.globalAlpha = 1;
+/* fog and marsh vapour: separate banks lying on the land (view/mist.js; iq-m5-424, the user, 23 Dec: "the mist looks bad"; it was
+   one small picture laid in rows). Thin where the party sees, thick from where its sight ends, so the banks are what the
+   shorter sight looks like; thinner again round any foe in plain sight; fewer over the dark where no floor is known */
+const smooth = u => (u = Math.max(0, Math.min(1, u)), u*u*(3 - 2*u));
+function fog(g, run, W, H, now, ox, oy, k, s, S, overFloor){
+  const R = (run.sightR || 5.5)*Math.SQRT2*16, at = run.heroes.filter(h => h.alive).map(h => S(h.x, h.y)), foes = run.foes.filter(f => f.alive && f.aware).map(f => S(f.x, f.y));
+  const far = (x, y, rx, ry) => { let v = 1; for (const [hx, hy] of at) v = Math.min(v, .12 + .88*smooth((Math.hypot(x - hx, (y - hy + 8)*2) - rx*.6)/R - .75)); for (const [fx, fy] of foes) v = Math.min(v, .25 + .75*smooth(Math.hypot((x - fx)/(rx + 24), (y - fy + 12)/(ry + 24)) - .5));
+    let n = 0; if (overFloor) for (const [a, b] of [[0, 0], [-.6, 0], [.6, 0], [0, -.7], [0, .7]]) if (overFloor(x + a*rx, y + b*ry)) n++; return v*(.45 + .55*Math.min(1, n/3)); };
   g.fillStyle = k === 'fog' ? 'rgba(150,164,158,.10)' : 'rgba(150,164,180,.06)'; g.fillRect(0, 0, W, H);
+  drawMist(g, st.mist, W, H, ox, oy, now, {tones: FOG_COL[k], a: (k === 'fog' ? .95 : .7)*(.7 + .3*s), seed: run.seed % 9973, far, wind: [now, now*.12]});
 }
 
 /* ------------------------------------------------------------------ above ground: towns, the Guild Quarter, camps, scenes
@@ -244,13 +215,13 @@ function fog(g, W, H, now, px, ox, oy, k, s){
    they catch less light at night; snow drifts down slowly and sways. Lightning is a soft flash from above, drawn from the
    clock (view/wxmix.js flashAt). Cosmetic only: the drops' own Math.random, never the sim's. */
 let sky = null;
+const SKY_MIST = [[222, 227, 232], [200, 207, 214], [166, 176, 188]];
 /* is a screen point over the inside of a building open to view (iq-m5-076b, "never rain indoors")? The cells whose room
    (the floor up to a wall's height, 44 px) covers the point lie below it on the screen: tried a cell's height apart.
    ox, oy: the screen's offset (world.js S); inside(c, r): an indoor floor cell open to view */
 export const skyIndoor = (px, py, ox, oy, inside, TW = 16, TH = 8, WALL = 44) => { for (let k = 0; k <= WALL; k += TH){ const u = (px - ox)/TW, v = (py + k - oy)/TH, c = Math.floor((u + v)/2), r = Math.floor((v - u)/2); if (inside(c, r)) return true; } return false; };
 /* the soft layers' textures, tileable, with a texel of the far side round each edge (so a tile scaled up smoothly never
-   shows a seam where it meets the next): cloud shadows (broken patches with soft edges and clear sky between) and fog
-   banks */
+   shows a seam where it meets the next): cloud shadows (broken patches with soft edges and clear sky between) */
 const TEX = {};
 function padded(w, h, val){ const c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2; const g = c.getContext('2d'), im = g.createImageData(w + 2, h + 2);
   for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++){ const [r, gg, b, a] = val((x + w) % w, (y + h) % h), i = ((y + 1)*(w + 2) + x + 1)*4; im.data[i] = r; im.data[i + 1] = gg; im.data[i + 2] = b; im.data[i + 3] = a; }
@@ -262,8 +233,6 @@ function blobsField(w, h, seed, n, rx, ry){ let s = seed; const rnd = () => (s =
   return A; }
 function shadowTex(){ if (TEX.shadow) return TEX.shadow; const w = 96, h = 48, A = blobsField(w, h, 9157, 3, 16, 9);
   return TEX.shadow = padded(w, h, (x, y) => { const v = A[y*w + x], a = v < .08 ? 0 : Math.min(1, (v - .08)*1.6); return [16, 18, 32, Math.round(a*255)]; }); }
-function fogTex(){ if (TEX.fog) return TEX.fog; const w = 120, h = 60, A = blobsField(w, h, 4721, 5, 20, 7), B = blobsField(w, h, 811, 7, 9, 4);
-  return TEX.fog = padded(w, h, (x, y) => { const v = Math.min(1, A[y*w + x]*.75 + B[y*w + x]*.35); return [204, 210, 216, Math.round(Math.min(1, .25 + v*.75)*255)]; }); }
 /* a tileable texture (made when first wanted) laid over the view, scaled up smoothly, its corner at (offX, offY) on the screen (any fraction) */
 function tile(g, Tf, sc, offX, offY, W, H, a){ if (!(a > .004)) return; const T = Tf(), tw = (T.width - 2)*sc, th = (T.height - 2)*sc;
   const x0 = ((offX % tw) + tw) % tw - tw, y0 = ((offY % th) + th) % th - th; g.save(); g.globalAlpha = Math.min(1, a); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'low';
@@ -349,7 +318,7 @@ function rbDraw(R, g){ const B = R.box, P = R.last, U = B && P ? [Math.min(B[0],
   if (B){ g.drawImage(R.c, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1); RAIN_ONE.frames++; RAIN_ONE.px += R.used.length; }
   const d = R.d; for (const i of R.used){ d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; } R.used.length = 0; R.last = B; }
 export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
-  if (!W0 || !cells.length) return; if (!sky) sky = {drops: [], st: {}, t: now};
+  if (!W0 || !cells.length) return; if (!sky) sky = {drops: [], st: {}, t: now, mist: {}};
   const M = easeMix(sky.st, asMix(W0), now), dt = Math.min(.1, Math.max(0, now - sky.t)); sky.t = now;
   const {light, sun} = lightOf(run, M.dim), [x0, y0] = S(0, 0), wind = M.wind || 0, P = M.rain || 0, kind = M.precip || 0;
   // the layers' drift, run on by the wind of each moment (a rising wind speeds them up; it never throws them across the view)
@@ -359,8 +328,8 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   // the overcast: the day greyer under cloud, rain and storm (the time of day is the ambient's, view/hallmap.js daylight)
   const ov = .045*M.cloud*(1 - (M.fog || 0)) + .07*P + .07*(M.storm || 0); if (ov > .004){ g.fillStyle = `rgba(20,28,48,${ov.toFixed(3)})`; g.fillRect(0, 0, W, H); }
   // fog banks and a still morning's mist, lying on the land and rolling slowly with the wind; dimmer at night
-  const fa = Math.max(M.fog || 0, M.mist || 0); if (fa > .01){ g.fillStyle = `rgba(196,202,210,${(.09*fa*(.4 + .6*light)).toFixed(3)})`; g.fillRect(0, 0, W, H);
-    tile(g, fogTex, 4, x0 + sky.fx, y0 + sky.fy, W, H, .44*fa*(.35 + .65*light)); }
+  const fa = Math.max(M.fog || 0, M.mist || 0); if (fa > .01){ g.fillStyle = `rgba(196,202,210,${(.13*fa*(.4 + .6*light)).toFixed(3)})`; g.fillRect(0, 0, W, H);
+    drawMist(g, sky.mist, W, H, x0, y0, now, {tones: SKY_MIST, a: .75*fa*(.35 + .65*light), seed: 4721, far: (x, y, rx) => !indoor ? 1 : 1 - .3*(indoor(x, y) + indoor(x - rx*.6, y) + indoor(x + rx*.6, y)), wind: [sky.fx*.8, sky.fy*.8]}); }
   // what falls: rain (sleet over snow out of the depth of winter, snow in it), landing on open ground in the world
   const ground = P > .01 ? cells.filter(([c, r]) => open(c, r)) : [];
   const want = !ground.length ? 0 : Math.min(kind === 2 ? 2000 : 1400, Math.round(W*H/(kind === 2 ? 420 : 950)*P));      // (a heavy fall of snow is thick with flakes; a downpour about one drop to a thousand pixels)

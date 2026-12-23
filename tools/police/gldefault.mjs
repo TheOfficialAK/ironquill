@@ -19,6 +19,7 @@ export async function data(){
     [/webglcontextlost[^\n]*toClassic\(/, 'a lost context sends the game to Classic'], [/function toClassic\([^)]*\)\{[^\n]*glFail\(\)/, 'every fall to Classic is remembered (glFail)'],
     [/GL\.on && \/gfx\\\/glbatch\\\.js\/\.test[^\n]*toClassic\(/, 'a frame failing on the chip sends the game to Classic'], [/getError\(\)[^\n]*toClassic\(/, 'an error the chip reports sends the game to Classic']];
   for (const [re, what] of need) if (!re.test(M)) out.push(F('error', A, `src/main.js: ${what} — not found`, 'src/main.js', 'keep the fallback wired (gfx/glbatch.js glChoice, toClassic)'));
+  if (/bufferSubData\(/.test(read(G).replace(/\/\*[\s\S]*?\*\//g, ''))) out.push(F('error', A, 'a draw\'s corners are written over a buffer the last draw still uses', G, 'Chip.flush: a small store of its own each draw (gl.bufferData); Apple\'s engine copies the whole old one otherwise, and the hall on an iPhone waits on it'));
   if (!/cur = localStorage\.getItem\('ironquill\.drawing'\) === 'classic' \? '0' : '1'/.test(H)) out.push(F('error', A, 'SETTINGS does not show GPU as the default drawing', 'src/view/hud.js', 'DRAWING: GPU unless the player chose CLASSIC'));
   if (!/\['1', 'GPU', 'drawing'\], \['0', 'CLASSIC', 'drawing'\]/.test(H)) out.push(F('error', A, 'SETTINGS has no GPU and CLASSIC choice', 'src/view/hud.js', 'DRAWING: GPU and CLASSIC, the player can always force Classic'));
   return out; }
