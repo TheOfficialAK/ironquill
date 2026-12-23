@@ -7,4 +7,5 @@ import { dunModels } from './dun.js';
 import { fieldModels } from './field.js';
 import { townbModels } from './townb.js';
 import { towerModels } from './tower.js';
-export function moreProps(MODELS, MAT, P){ for (const f of [hallModels, townModels, townbModels, campModels, dunModels, towerModels, fieldModels]) f(MODELS, MAT, P); return true; }
+import { placesModels } from './places.js';
+export function moreProps(MODELS, MAT, P){ for (const f of [hallModels, townModels, townbModels, campModels, dunModels, towerModels, fieldModels, placesModels]) f(MODELS, MAT, P); return true; }

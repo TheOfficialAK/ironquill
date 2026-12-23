@@ -94,6 +94,9 @@ const nearRiver = (x, y, m) => RIVERS.some(rv => rv.pts.some(([px, py]) => Math.
    were (a pick moves only when its draw falls in the last 1 in ROADS.length, where the last old road had it) */
 export const PICK_ROADS = 57;      // the roads before iq-m5-069
 export function pickRoad(r){ const u = r(), N = ROADS.length, n0 = Math.min(PICK_ROADS, N); if (N <= n0 || u < n0/N) return ROADS[Math.min(n0 - 1, Math.floor(u*n0))]; return ROADS[n0 + Math.min(N - n0 - 1, Math.floor((u - n0/N)*N))]; }
+/* near one of the later villages (sim/world.js late): a spot found there is dropped after its draw, never drawn again, so
+   the draws that follow stay as they were */
+const nearLate = ([x, y]) => PLACES.some(p => p.late && Math.hypot(NODES[p.node][0] - x, NODES[p.node][1] - y) < 90);
 export function spotByRoad(r, off){
   for (let k = 0; k < 60; k++){
     const road = pickRoad(r), i = r.int(0, road.length - 2), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5;
@@ -102,7 +105,7 @@ export function spotByRoad(r, off){
     const side = r() < .5 ? -1 : 1, o = off[0] + r()*(off[1] - off[0]), x = Math.round(px - dy/L*o*side), y = Math.round(py + dx/L*o*side);
     if (x < 60 || y < 60 || y > 3340 || x > coastX(y) - 50) continue;
     if (nearRiver(x, y, 24) || LAKES.some(([lx, ly, rx, ry]) => Math.hypot((x - lx)/(rx + 30), (y - ly)/(ry + 30)) < 1.2)) continue;
-    if (PLACES.some(p => Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
+    if (PLACES.some(p => !p.late && Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
     if (SITES.some(s => !s.gone && Math.hypot(s.x - x, s.y - y) < 60)) continue;
     return [x, y, t < .5 ? road[i] : road[i + 1]];
   }
@@ -195,7 +198,7 @@ export function worldDay(g){
   site('lair', .2, 3); site('ruin', .1, 2); site('cave', .08, 2); site('crypt', .06, 2);
   if (northTransientDay(g, day, northOpen(g), {openSite})) changed = true;      // the north's own short-lived dungeons (M6.10b), on a stream of their own
   const place = (kind, chance, max, days, make) => {
-    if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, kind === 'village' ? [40, 70] : [16, 26]); if (!at) return;
+    if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, kind === 'village' ? [40, 70] : [16, 26]); if (!at || nearLate(at)) return;
     const [x, y, node] = at, reg = regionAt(x, y), p = Object.assign({id: id(kind), region: reg, node, x, y, size: 1, dyn: kind, from: day, until: days ? day + r.int(days[0], days[1]) : null}, make(r, reg));
     D.places.push(p); PLACES.push(p); changed = true; feed(g, p.news, {good: true}); delete p.news; };
   place('caravan', .25, 2, [3, 6], r => { const n = fresh(r, () => `The ${r.pick(SUR)} caravan`); return {name: n, kind: 'camp', pop: r.int(14, 20), districts: ['camp'], services: ['tradepost', 'market', 'stables', 'board'],
@@ -224,7 +227,7 @@ export function openSite(g, kind, o){
   if (live.length >= (o.north ? NORTH_TR.cap : TRANSIENT.cap) && !o.quest && !o.rift && !o.cult) return null;      /* (the Cult's cells and strongholds are their own, sim/ashcult.js) */      // (a Hollow Rift is not counted among them, sim/rifts.js)      // (a quest's own dungeon has its own cap, sim/questdungeons.js QD_TUNE.cap)
   // spread: a few spots by the roads (near what opened it, when something did), the one furthest from the others; never a
   // third in one region
-  const cands = o.at ? [o.at] : []; if (!o.at) for (let k = 0; k < (o.near ? 4 : TRANSIENT.spots); k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at) cands.push(at); }
+  const cands = o.at ? [o.at] : []; if (!o.at) for (let k = 0; k < (o.near ? 4 : TRANSIENT.spots); k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at && !nearLate(at)) cands.push(at); }
   const room = o.quest || o.rift || o.cult || o.north ? cands : cands.filter(([x, y]) => { const rg = regionAt(x, y); return live.filter(s => s.region === rg).length < regionCapOf(rg); });
   if (!room.length) return null;
   const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y))), bare = o.near || o.quest || o.rift || o.cult || o.north ? () => 0 : ([x, y]) => Math.min(dungeonsNear(x, y), TRANSIENT.few);      /* drawn to the barest stretch first, then the furthest from the others (SF5) */
@@ -256,7 +259,7 @@ function spotNear(r, near, off){ const segs = [];
     const side = r() < .5 ? -1 : 1, o2 = off[0] + r()*(off[1] - off[0]), x = Math.round(px - dy/L*o2*side), y = Math.round(py + dx/L*o2*side);
     if (x < 60 || y < 60 || y > 3340 || x > coastX(y) - 50) continue;
     if (nearRiver(x, y, 24) || LAKES.some(([lx, ly, rx, ry]) => Math.hypot((x - lx)/(rx + 30), (y - ly)/(ry + 30)) < 1.2)) continue;
-    if (PLACES.some(p => Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
+    if (PLACES.some(p => !p.late && Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
     if (SITES.some(s => !s.gone && Math.hypot(s.x - x, s.y - y) < 60)) continue;
     return [x, y, t < .5 ? road[i] : road[i + 1]]; }
   return spotByRoad(r, off); }

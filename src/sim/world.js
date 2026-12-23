@@ -592,3 +592,21 @@ export const NORTH_PLACES = [
   NP({id: 'selsound', name: 'Selsound', kind: 'village', style: 'stave', region: 'skerry', node: 'v_selsound', size: 1, pop: 13, services: ['inn', 'docks', 'tradepost'],
     blurb: 'A sealers\' village at the fjord\'s head, where once a year the islanders and the Finfolk meet at the truce stone to trade.'})];
 HIDDEN_PLACES.push(...NORTH_PLACES);
+
+/* ---------------------------------------------------------------- new places on today's map, the first two (Dec 2026)
+   Alastair, 23 Dec: "more in each place and then new places simultaneously". The map as it is, two lasting hamlets where
+   it lay bare (sim/newplaces.js holds what each does; the plan lists seven more):
+   Sallowbar, on the Sallow below the Highmoor road, a hamlet either side of the king's lifting bridge, its river down
+   through it as Cinderhold's is (view/citymap.js TOWN_RIVER); Hartsmend, in the woods between Coldwater and Thornby,
+   where hurt wild beasts are mended and let go. Each at the end of a lane of its own, its node and road after every older
+   one and last in PLACES, so no older journey changes its hours (tools/northhours.mjs --against). late: the realm's
+   older draws over its places leave these out (sim/changes.js nearLate, sim/squadquests.js, sim/life.js), so a new village never moves what
+   opens where, nor the pace; what is done at one of them is its own. */
+export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880]};
+Object.assign(WORLD_NODES, NEW_NODES);
+NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
+PLACES.push(
+  {id: 'sallowbar', late: true, name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
+    blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a bridge that is wound up on its chains to let the ore barges by.'},
+  {id: 'hartsmend', late: true, name: 'Hartsmend', kind: 'village', hamlet: true, region: 'vellmarch', node: 'v_hartsmend', size: 1, pop: 13, districts: ['green'], services: ['inn', 'shrine', 'board'],
+    blurb: 'A hamlet in the woods between Coldwater and Thornby, where hurt wild beasts are carried in from the snares, mended in pens on the green and let go again.'});

@@ -10,6 +10,7 @@
    by what they did most. Once per hero per place, never two heroes with the same name in one town.
    State: g.life.epi {hero: {place: {n, acts: {act: n}}}}; the names on the heroes (h.epithets [{place, form, act, day}]).
    Pure data and small sums; the life engine counts and grants. Seeded and deterministic. */
+import { NEW_SIGS } from './newplaces.js';
 import { hashSeed } from './rng.js';
 import { placeById, REGIONS } from './world.js';
 import { dayNo, gradeOfLevel } from './realm.js';
@@ -46,10 +47,11 @@ const BY_ACT = {
   dressstone: ['Stone-Hand', 'of the Masons\' Yard'], bounds: ['Bound-Walker', 'of the Willow Wands'], bridgevigil: ['Lamp-on-the-Bridge', 'the Carriers\' Friend'], kellford: ['Wheel-Shoulder', 'of the Ford'],      // the south's hamlets (iq-m5-309)
   saltpan: ['Salt-Rake', 'of the Pans'], firstsalt: ['Salt-Bearer', 'of the Strand Shrine'], crossmarket: ['the Crier', 'of the Cross'], merepunt: ['Pole-Arm', 'of the Mere'],
   shearing: ['Fleece-Taker', 'of the Shears'], sheepwash: ['Wet-Fleece', 'of the Brook Pool'], withycut: ['Withy-Hand', 'of the Holts'], basketweave: ['Creel-Weaver', 'of the Basket House'],
+  ...Object.fromEntries(NEW_SIGS.map(S => [S.act, S.epi])),      /* the new places (sim/newplaces.js) */
   sortie: ['the House\'s Blade'], housedrill: ['the Drill-Master'], firstyear: ['the Settler\'s Friend']};      // (iq-m5-189, sim/wayfare.js: names are given only in lasting places, so the fitters and the champions count)
 /* a place's own, when what was done most has no form of its own */
 const BY_PLACE = {highmoor: 'the Highmoor Blade', saltmere: 'the Saltmere Lantern', cinderhold: 'Ash-Hand', hrimgard: 'Frost-Friend', reedmarsh: 'Reed-Walker', town: 'the Grey\'s Own',
-  millbrook: 'of the Mill Road', thornby: 'of the Hedges', fenwick: 'Fen-Friend', ashby: 'Soot-Brow', coldwater: 'of the Pass', gullhaven: 'of the Cove', cragfoot: 'Fell-Walker', fernhythe: 'of the Greenwood', larkspire: 'Leaf-Friend', stoneacre: 'of the Grey Stone', kellbridge: 'of the Old Bridge', saltcote: 'Salt-Brow', hythecross: 'of the Drove Road', westmarch: 'of the Far March', withyholme: 'Willow-Friend',
+  millbrook: 'of the Mill Road', thornby: 'of the Hedges', fenwick: 'Fen-Friend', ashby: 'Soot-Brow', coldwater: 'of the Pass', gullhaven: 'of the Cove', cragfoot: 'Fell-Walker', fernhythe: 'of the Greenwood', larkspire: 'Leaf-Friend', stoneacre: 'of the Grey Stone', kellbridge: 'of the Old Bridge', saltcote: 'Salt-Brow', hythecross: 'of the Drove Road', westmarch: 'of the Far March', withyholme: 'Willow-Friend', sallowbar: 'of the Lifting Bridge', hartsmend: 'Soft-Hand',
   varrowmill: 'Bread-Friend', ashcombe: 'of the Long Road', morrandt: 'of the North Wall'};
 /* a name with its local title: "Brann the Eel-Catcher", "Wren of the Long Hunt", "Odrin Long-Legs" */
 export const withEpithet = (name, form) => `${name} ${form}`;

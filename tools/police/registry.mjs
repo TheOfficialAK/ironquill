@@ -268,6 +268,7 @@ import * as H418 from './heal418.mjs';      // pictures gone blank seen and heal
 import * as L424 from './light424.mjs';      // no hard edge in a dungeon's light (iq-m5-424)
 import * as M424 from './mist424.mjs';      // the mist lies in banks, never one picture in rows (iq-m5-424)
 import * as RF425 from './raid425.mjs';      // a raid's numbers by their fighters, its ground whole as it opens (iq-m5-425)
+import * as NP426 from './newplaces426.mjs';      // the new places on today's map, and the bridge that lifts (iq-m5-426)
 import * as LEDGER from './ledger.mjs';      // the roadmap ledger (1 Dec)
 import * as NS21 from './northsets21.mjs';
 import * as NU22 from './northuq22.mjs';
@@ -314,6 +315,7 @@ export function registry(o = {}){
     ['data', 'no hard edge in the light (iq-m5-424)', () => L424.data()],
     ['data', 'the mist lies in banks (iq-m5-424)', () => M424.data()],
     ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()],
+    ['data', 'the new places (iq-m5-426)', () => NP426.data()],
     ['data', 'walking figures never lose their legs (iq-m5-407)', () => LEG414.check()],
     ['data', 'a monster\'s body in one piece, in every frame (423)', () => ONE423.check()],
   ['data', 'a glowing outline lines up with its piece (iq-m5-408)', () => GLOW408.check()],

@@ -2,6 +2,7 @@
    and each set, the cabinet, the five steps of a town's standing and what each gives, each place's best reward, each
    signature and its building, the feasts and the Charter's switch for them. Made from the tables themselves, so a new
    curio or signature has its tip the moment it exists. Pure data: nothing here draws or touches the guild. tips.js adds them (addTips) once its own glossary is made. */
+import { NEW_SIGS, NEW_PRIZE_HOW } from '../sim/newplaces.js';
 import { CURIOS, SETS, setOf, boonText, BOON_CAP } from '../sim/curios.js';
 import { NORTH_PLACES } from '../sim/world.js';      // the north (M6.7, iq-m5-352)
 import { SIGS, BUILDINGS, FEASTS, STEPS, STEP_REWARD, TOP, topOf } from '../sim/places.js';
@@ -228,5 +229,9 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
   for (const [id, [w, when]] of Object.entries(SIG)){ const S = SIGS[id]; if (!S) continue; const how = `${STAY(w)} ${when}`;
     if (T['sig:' + id]) Object.assign(T['sig:' + id], {how, page: 'sights'}); if (T['svc:' + S.bld] && !T['svc:' + S.bld].how){ T['svc:' + S.bld].how = how; T['bld:' + S.bld] = T['svc:' + S.bld]; } }
 }
+// the new places on today's map (sim/newplaces.js): how to take part, and how each prize is got
+for (const S of NEW_SIGS){ const how = `Make ${S.place === 'sallowbar' ? 'Sallowbar' : 'Hartsmend'} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays. ${S.how}`;
+  if (T['sig:' + S.sig]) Object.assign(T['sig:' + S.sig], {how, page: 'sights'}); if (T['svc:' + S.bld] && !T['svc:' + S.bld].how){ T['svc:' + S.bld].how = how; T['bld:' + S.bld] = T['svc:' + S.bld]; } }
+for (const [id, how] of Object.entries(NEW_PRIZE_HOW)) if (T['curio:' + id]) Object.assign(T['curio:' + id], {how, page: 'sights'});
 return T; }
 

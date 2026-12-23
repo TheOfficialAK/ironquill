@@ -62,14 +62,14 @@ export function timeAtLen(legs, l){
    hoursTo(a, b): the road's hours between two places */
 export function findQuest(g, q, lv, sites, hoursTo, r, o){
   if (r() >= (o && o.force ? 1 : SQQ_TUNE.odds)) return null;      // (o: a squad working the roads takes such work whenever the boards have it, iq-m5-173)
-  const towns = knownPlaces(g).filter(id => { const P = placeOf(id); return P && !(P.dyn && P.until) && hoursTo('hall', id) <= SQQ_TUNE.reach; });      /* (never from a caravan or fair that will be gone before the work is done) */
+  const towns = knownPlaces(g).filter(id => { const P = placeOf(id); return P && !P.late && !(P.dyn && P.until) && hoursTo('hall', id) <= SQQ_TUNE.reach; });      /* (never from a caravan or fair that will be gone before the work is done, nor the later villages: more boards near the hall would quicken the squads' pace) */
   if (!towns.length) return null;
   const A = towns[r.int(0, towns.length - 1)], kinds = (o && o.kinds) || ['bounty', 'bounty', 'escort', 'deliver', 'lair'], kind = kinds[r.int(0, kinds.length - 1)];
   const qlv = Math.min(lv, SQQ_TUNE.lvCap), purse = Math.round(SQQ_TUNE.purse[kind]*numScale(qlv)/numScale(10)*(.85 + r()*.3));
   const Q = {kind, from: A, purse, lv: qlv, id: `${q.id}-${Math.floor((g.clock || 0)/HOUR)}`};
   if (kind === 'bounty'){ const B = BEASTS[regionOf(A)] || BEASTS.vellmarch; Q.beast = B[r.int(0, B.length - 1)]; Q.dest = A; }
   else if (kind === 'deliver'){ Q.goods = GOODS[r.int(0, GOODS.length - 1)]; Q.dest = A; }
-  else if (kind === 'escort'){ const to = PLACES.filter(p => !p.dyn && p.id !== A).map(p => p.id).filter(id => { const h = hoursTo(A, id); return h >= 2 && h <= SQQ_TUNE.leg; });
+  else if (kind === 'escort'){ const to = PLACES.filter(p => !p.dyn && !p.late && p.id !== A).map(p => p.id).filter(id => { const h = hoursTo(A, id); return h >= 2 && h <= SQQ_TUNE.leg; });
     if (!to.length) return null; Q.to = to[r.int(0, to.length - 1)]; Q.dest = Q.to; Q.goods = GOODS[r.int(0, GOODS.length - 1)]; }
   else { const near = sites.map(s => [s, hoursTo(A, s.id)]).filter(([, h]) => h <= 10).sort((a, b) => a[1] - b[1]);
     if (!near.length) return null; Q.site = near[0][0].id; Q.dest = Q.site; }
