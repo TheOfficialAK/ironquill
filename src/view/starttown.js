@@ -10,7 +10,8 @@
    breathing with their feet planted; nothing solid moves. Built a step at a time and cached. View only. */
 import { Buf, Mask, hex, mix, hash, fbm, bayer, dot, box, lightAt, stepOf, rampFor, pick, clamp, DARK, stars, SW, SH } from './startbits.js';
 import { Cam, Solids, snap } from './startsolid.js';
-import { heroBack } from './startback.js';
+import { posed, drawPosed, STEP as STRIDE, BEATS } from './startpaint.js';
+import { FW, FX, FY } from './startfig.js';
 export const TOWN_LAYERS = ['base'];
 /* ---- the materials: a warm, a middle and a cold ramp each, lightest first */
 const PLAS = {warm: ['#f0cc98', '#cc9c76', '#a07462', '#785654', '#56404c', '#3c2f42', '#262032'], mid: ['#c8b0a8', '#a08a90', '#7c6a7c', '#5c5068', '#443c56', '#302c46', '#201e34'], cold: ['#a4acd8', '#8288ba', '#666a9c', '#4e5082', '#3c3d69', '#2c2d52', '#1e1e3c']};
@@ -178,18 +179,22 @@ function inn(S){ const F = Object.assign((a, b, y) => INN(a, b, y), {yaw: INN.ya
   // two barrels at the corner
   for (const [a, b, r] of [[-.42, -.5, .36], [-.95, -.1, .34]]) drum(S, F(a, b, 0), [[r*.85, 0], [r, .22], [r*1.02, .5], [r, .74], [r*.85, .96]], 10, i => i === 1 || i === 3 ? {R: ROCK, d: 2, wear: 0} : {R: OAK, d: 0, block: u => Math.floor(u/.14), seam: [1, 0]}, {top: oak(-1), hole: 0}); }
 /* the Company's places in the square, by how many they are: a loose group, never a rank */
-const SPOT = {1: [[76, 215]], 2: [[67, 214], [85, 216]], 3: [[63, 216], [79, 213], [95, 216]], 4: [[61, 215], [75, 212], [90, 216], [103, 213]]};
+/* the Company out in the square (one to four): [x, y, yaw, pose, pace, look, size] the ones who stand and talk by the inn's
+   lanterns; the others stroll the cobbles in a pair, to the well and back, stopping at each end to look at what is there */
+const STAND = {1: [], 2: [], 3: [[57, 211, 24, 'arms', .1, 30]], 4: [[49, 211, 70, 'talk', .2], [66, 209, -84, 'arms', .1, 20]]};
+const LANE = {x0: 44, x1: 104, y: [219, 217], gap: 14, pause: 7}, BLUE = [118, 124, 214];
+const lit = p => { const k = Math.max(0, Math.min(1, (p.x - 40)/90)); return {dir: [-.7, .8, .6], sd: [-26, 26, 12], T: [[1.14, .96, .78], [.9, .76, .7], [.54, .46, .64], [.3, .26, .46]].map(c => c.map((v, i) => v*(1 - k*.22) + (i === 2 ? k*.16 : 0))), edge: [255, 200, 120], ek: .5 - k*.2, far: BLUE, fk: .4}; };
+/* where the strolling pair is: x, which way they face, how far they have walked (their feet's own ground) */
+const stroll = t => { const way = LANE.x1 - LANE.x0, w = way/STRIDE/.8, all = 2*(w + LANE.pause), q = ((t + w*.45) % all + all) % all, back = q >= all/2, u = q - (back ? all/2 : 0), s = Math.min(1, u/w); return {x: back ? LANE.x1 - way*s : LANE.x0 + way*s, back, s: s*way, stop: u > w}; };
 /* one hero's shade on the stones: long and low, away from the inn's lanterns, thinning as it goes */
-const SHADE = {w: 34, h: 14};
-function shade(){ const B = new Buf(SHADE.w, SHADE.h), M = new Mask(SHADE.w, SHADE.h); M.poly([[1, 1], [10, 1], [25, 7], [22, 10], [6, 4]]); M.ell(25, 9.5, 4, 2.4); M.ell(5.5, 2, 5.5, 2);
-  M.each((x, y) => B.set(x, y, DARK, x < 12 ? .66 : x < 21 ? .54 : .36)); return B.canvas(); }
 /* a lantern's glow in three clean rings, no chequer on the pale stone */
 function glow(r){ const B = new Buf(27, 27); for (let y = 0; y < 27; y++) for (let x = 0; x < 27; x++){ const q = Math.hypot(x - 13, y - 13)/r; if (q < 1) B.set(x, y, [255, 168, 84], q < .42 ? .3 : q < .72 ? .17 : .08); } return B.canvas(); }
 /* a hero upside down in the wet stones: broken by the joints, fading out below the feet */
-function mirror(p){ const n = 15, B = new Buf(p.w, n), d = p.img.getContext('2d').getImageData(0, 0, p.w, p.h).data;
-  for (let y = 0; y < n; y++){ if ((y + p.foot) % 5 === 1) continue; const sy = p.h - 1 - Math.round(y*1.3); for (let x = 0; x < p.w; x++){ const i = (sy*p.w + x)*4; if (d[i + 3] > 128) B.set(x, y, [d[i], d[i + 1], d[i + 2]], .42*(1 - y/n)); } } return B.canvas(); }
+const wet = (g, p, k) => { for (let y = 0; y < 14; y++) if ((y + p.y) % 5 !== 1){ g.globalAlpha = .42*(1 - y/14); g.drawImage(p.fr[k], 0, FY - 1 - Math.round(y*1.3), FW, 1, p.x - FX, p.y + 1 + y, FW, 1); } g.globalAlpha = 1; };
 export function townFrom(info, L, data){
-  const C = (info.company || []).slice(0, 4), sh = shade(), gl = [glow(13), glow(9)], people = C.map((m, i) => { const [x, y] = SPOT[C.length][i], h = heroBack(m, {lx: -1, lamp: 1.1 - (x - 50)/140}), p = {img: h.img, w: h.w, h: h.h, x: x - 11, y: y - h.foot, foot: y}; p.wet = mirror(p); return p; }).sort((a, b) => a.foot - b.foot);
+  const C = (info.company || []).slice(0, 4), gl = [glow(13), glow(9)], n = C.length, idle = STAND[n] || [], still2 = posed({company: C.slice(0, idle.length)}, {[idle.length]: idle}, lit, [.4, .5]);
+  // the pair who stroll: walking either way, and stood at each end (the well, the inn's lanterns), each beat drawn once
+  const pair = C.slice(idle.length).map((m, i) => Object.assign({i}, ...[['out', 'walk', 88], ['home', 'walk', -88], ['well', 'arms', 30 - i*50], ['inn', 'talk', i ? -40 : 34]].map(([k, pose, yaw]) => ({[k]: posed({company: [m]}, {1: [[0, 0, yaw, pose, k === 'inn' ? .2 : .1]]}, () => lit({x: k === 'inn' ? 40 : k === 'well' ? 110 : 74}), [.4, .5])[0]}))));
   const sm = CAM.at(INN(.5, IN.d/2 + .1, IN.h + IN.ri + 1)), wins = data.wins || [];
   return {id: 'town', title: 'forge', tag: '#b4c4ee', band: [84, 222], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
     live(which, g, t, dt, still){
@@ -202,8 +207,9 @@ export function townFrom(info, L, data){
       SHINE.forEach((s, k) => { const f = Math.sin(t*(1.7 + hash(k, 3, 90)) + k*2.4); if (f > .1) box(g, s.x - (s.w >> 1), s.y, s.w, 1, '#ffdc94', f*s.a*.6); });
       // the lanterns' flame and glow
       LAMPS.forEach(({x, y}, k) => { const f = .5 + .5*(Math.sin(t*7.3 + k*2.1)*.4 + Math.sin(t*12.7 + k)*.25); g.globalAlpha = .55 + .45*f; g.drawImage(gl[k < 2 ? 0 : 1], x - 13, y - 12); g.globalAlpha = 1; box(g, x - 1, y + (f > .55 ? 0 : 1), 3, 2, '#fffbe0', .5 + .5*f); });
-      // the Company: their shade and their faint double in the wet, then each breathing with the feet planted
-      for (const p of people){ g.drawImage(p.wet, p.x, p.foot + 1); g.drawImage(sh, p.x + 6, p.foot - 2); }
-      for (const p of people){ const b = !still && Math.sin(t*1.1 + p.x) > .35 ? 1 : 0, cut = 23; g.drawImage(p.img, 0, cut, p.w, p.h - cut, p.x, p.y + cut, p.w, p.h - cut); g.drawImage(p.img, 0, 0, p.w, cut, p.x, p.y + b, p.w, cut); }
+      // the Company: their shade and their faint double in the wet stones, then each in their pose
+      const w = stroll(still ? 0 : t), P = [...still2, ...pair.map(h => { const f = w.stop ? (w.back ? h.inn : h.well) : w.back ? h.home : h.out, beat = Math.floor(((w.stop ? t*f.rate : w.s/STRIDE) + h.i*.5)*BEATS) % BEATS; return {...f, x: Math.round(w.x) + (h.i ? 1 : -1)*(pair.length > 1 ? LANE.gap/2 : 0), y: LANE.y[h.i], fr: w.stop && still ? [f.fr[0]] : [f.fr[beat]], one: true}; })].sort((a, b) => a.y - b.y);
+      for (const p of P) wet(g, p, p.one ? 0 : still ? 0 : Math.floor((t*p.rate + p.i*.31)*BEATS) % BEATS);
+      drawPosed(g, P.map(p => p.one ? {...p, rate: 0, i: 0} : p), t, still);
     }};
 }

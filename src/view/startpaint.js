@@ -100,7 +100,7 @@ const tower = (g, x, base, h, dark) => { for (let y = 0; y < h; y++){ const w = 
 function shadow(img, dir, S0){ const o = cv(96, 40), g = o.getContext('2d'), d = img.getContext('2d').getImageData(0, 0, FW, FH).data, im = g.createImageData(96, 40), len = S0[0]*Math.min(2.2, Math.hypot(dir[0], dir[2])/Math.max(8, dir[1])), n = Math.hypot(dir[0], dir[2]) || 1, ax = -dir[0]/n*len*1.6, ay = -dir[2]/n*len*.7;
   for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++){ if (!d[(y*FW + x)*4 + 3]) continue; const h = FY - y; for (const e of [0, .5]) for (const w of [-1, 0, 1]){ const X = Math.round(48 + (x - FX) + ax*(h + e)), Y = Math.round(20 + w + ay*(h + e) - (h < 0 ? h : 0)*.5); if (X < 0 || Y < 0 || X > 95 || Y > 39) continue; const i = (Y*96 + X)*4; im.data[i] = 14; im.data[i + 1] = 9; im.data[i + 2] = 26; im.data[i + 3] = Math.max(im.data[i + 3], Math.round(255*S0[1]*Math.max(.2, 1 - h/34))); } }
   g.putImageData(im, 0, 0); return o; }
-const BEATS = 12;
+export const BEATS = 12;
 /* the Company of a scene, each drawn in every beat of its pose */
 export function posed(info, men, lit, S0){ const C = (info.company || []).slice(0, 4), M = men[C.length] || [];
   return C.map((m, i) => { const [x, y, yaw, pose, rate, look, sc] = M[i], L = lit({x, y}), fr = Array.from({length: BEATS}, (_, k) => figure(m, {pose, yaw, look, q: k/BEATS, sc: sc || 1, lit: L})); return {x, y, rate, fr, i, sh: S0 ? shadow(fr[0], L.sd || L.dir, S0) : null}; }).sort((a, b) => a.y - b.y); }
@@ -108,7 +108,8 @@ export function drawPosed(g, P, t, still){ for (const p of P) if (p.sh) g.drawIm
   for (const p of P) g.drawImage(p.fr[still ? 0 : Math.floor((t*p.rate + p.i*.31)*BEATS) % BEATS], p.x - FX, p.y - FY); }
 /* the Company walking away along a road (a line of places on the picture), each smaller as it goes, the feet's own pace
    setting the way made: a stride covers the ground it steps over (STEP across, a quarter of it up the picture, seen so low) */
-const STEP = 14.4, LOW = .24;
+export const STEP = 14.4;
+const LOW = .24;
 function walkers(info, Q){ const C = (info.company || []).slice(0, 4), W2 = Q.walk, way = [0]; for (let i = 1; i < W2.length; i++) way.push(way[i - 1] + Math.hypot(W2[i][0] - W2[i - 1][0], (W2[i][1] - W2[i - 1][1])/LOW)/sizeAt((W2[i][1] + W2[i - 1][1])/2)); return {C: C.map((m, i) => ({m, i, key: '', side: [-5, 6, -7, 5][i], gap: [0, 48, 92, 140][i]})), Q, way, lit: Q.lit({}), n: C.length}; }
 const sizeAt = y => Math.max(.2, Math.min(1.04, .2 + (y - 112)/96*.8));
 function drawWalkers(g, P, t, still){ const {Q, way} = P, W2 = Q.walk, all = way[way.length - 1] + 150, o = [];
