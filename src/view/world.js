@@ -1198,7 +1198,7 @@ export class WorldView {
       plainFloor(s, ring); s.setTransform(1, 0, 0, 1, 0, 0);
       const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y);
       q.save(); q.globalCompositeOperation = 'source-in'; q.imageSmoothingEnabled = true; q.drawImage(S, 0, 0, sw, sh, 0, 0, sw*k, sh*k); q.restore(); };
-    const past = hasOut(d) && !d.under, open = (c, r) => isFloor(c, r) || past && (c < 0 || r < 0);      // (the country runs on past the edge: no wall stands there to throw a shade, 423's dotted line)
+    const past = hasOut(d) && !d.under, bare = (c, r) => isFloor(c, r) || past && (c < 0 || r < 0);      // (the country runs on past the edge: no wall stands there to throw a shade, 423's dotted line)
     const paintFloor = (g, list, Sx, decals, painted, under) => {
       for (const [c, r, x, y] of list){
         const t = at(c, r);
@@ -1213,8 +1213,8 @@ export class WorldView {
       // calls an edge, the most of a walk's world in tools/dunframe.cjs; one colour, so the bands' order changes nothing)
       const CS = typeof document !== 'undefined' ? contactShade(SHADE.on) : null;
       if (CS) for (const [c, r, x, y] of list){ if (!isFloor(c, r)) continue;
-        if (!open(c, r - 1) && !pitAt(c, r - 1)) g.drawImage(CS[0], x, y);
-        if (!open(c - 1, r) && !pitAt(c - 1, r)) g.drawImage(CS[1], x - 16, y); }
+        if (!bare(c, r - 1) && !pitAt(c, r - 1)) g.drawImage(CS[0], x, y);
+        if (!bare(c - 1, r) && !pitAt(c - 1, r)) g.drawImage(CS[1], x - 16, y); }
       else contactShadeAt(g, list, SHADE.on, open, pitAt);
       for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
