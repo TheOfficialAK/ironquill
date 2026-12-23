@@ -1,6 +1,6 @@
 // temporary: Orrinsrest and The Guildmoot in a real browser at the iPhone 16 Pro's size, and the realm map's work beside the build before
 const { spawnSync, spawn } = require('child_process'); const port = process.argv[2];
-const VIEWS = [['guildmoot', [55, 14], 15], ['guildmoot', [55, 14], 22]];
+const VIEWS = [['guildmoot', [55, 14], 22]];
 const INIT = () => { const Q = window.__cost = {ms: 0, frames: 0, draws: 0, tex: 0}; const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = f => raf(t => { const a = performance.now(); try { f(t); } finally { Q.ms += performance.now() - a; Q.frames++; } });
   window.__run = async () => { const Q = window.__cost; Object.assign(Q, {ms: 0, frames: 0}); await new Promise(r => setTimeout(r, 3000)); const f = Q.frames || 1; return {ms: +(Q.ms/f).toFixed(1), fps: +(f/3).toFixed(1)}; }; };

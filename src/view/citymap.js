@@ -3394,6 +3394,7 @@ export class CityMap {
     this.hour = hour; if (this._hourWas == null || (((hour - this._hourWas) % 24 + 24) % 24) > 1.5) settleStaff(this); this._hourWas = hour;      // (first seen, or the clock jumped more than an hour and a half: the staff where they would be)
     lightsHour(this);      // a shop's lights out when it shuts (view/perform.js)
     for (const q of this.L.d.olights || []) if (!q.street) q.off = q.shutOff || (q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false);      // a baker's oven by day, a shrine's candles always
+    if (this.L.moot) for (const q of this.L.d.olights || []) if (q.o && q.o.moot != null && !(m => m && m.look < 2)(this.mootAt(g, q.o.moot))) q.off = true;      // The Guildmoot: no lamp where no tent stands
     const o = {night, evening, dusk, shelter, taverns}; this.hour = hour;
     let paths = 0;
     const SB = this.seats;      // (made when someone first wants a seat)
