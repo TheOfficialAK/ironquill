@@ -256,7 +256,8 @@ export function campHour(g){
       campGave(g, 'walk', Math.max(0, legHours(g, pathBetween('hall', T.site, g)) - legHours(g, pathBetween(C.id, T.site, g)))); }
     if (campRaising(C) && (g.clock || 0) - (C.stageAt || 0) >= DAY/2) C.up = campStage(C);
     // its country worked out (24 Dec): no dungeon near it left at the Company's level for some days, looked at once a day
-    if (C.lookDay !== day){ C.lookDay = day; if (campLeft(g, coLevel(g))) C.dry = null; else if (C.dry == null) C.dry = day;
+    if (C.lookDay !== day){ C.lookDay = day; if (!C.keep && hoursFromHall(g, C.place) < CAMP_TUNE.far) return packUp(g, 'the hall itself stands close by now', 'near');      // (the Seat moved, sim/newseat.js)
+      if (campLeft(g, coLevel(g))) C.dry = null; else if (C.dry == null) C.dry = day;
       campGrow(g, C, day);
       if (!C.keep && C.dry != null && day - C.dry >= CAMP_TUNE.dry && !(T && T.phase === 'delve')) return packUp(g, 'its country has no more work for the Company, and the Steward will look for new ground', 'left'); }
     if (!C.keep && (g.clock || 0) - C.last > CAMP_TUNE.idle * DAY) return packUp(g, `nobody has used it for ${CAMP_TUNE.idle} days`, 'idle');
@@ -271,6 +272,7 @@ export function campHour(g){
       if (g.gold >= fee) sendSupplies(g, C, CAMP_TUNE.load, fee); else if (C.supNote !== day){ C.supNote = day; feed(g, `There is no gold for the forward camp's stores: it has ${C.sup} day${C.sup === 1 ? '' : 's'} of food and oil left.`, {bad: true}); } }
     // the Company at the camp takes the upgrades waiting in its stash
     if (T && T.phase === 'home' && T.place === C.id){ campEquip(g, C, T);
+      if (C.post){ delete C.post; const L = campLine(g, 'letters', T.party); if (L) feed(g, L.text, {talk: true}); }      // the letters that came with the stores (sim/couriers.js)
       for (const n of T.party || []){ const h = g.heroes[n]; if (h && (h.mood || 0) < 0) h.mood = Math.min(0, h.mood + CAMP_TUNE.ease/24); }      // low spirits lift by its fire, so nobody goes home for a rest (24 Dec)
       // the travelling smith: once a day while the Company rests here, he tempers one of its pieces (sim/forge.js campTemper)
       if (C.smithDay !== day){ C.smithDay = day; const t = campTemper(g, T.party || []); if (t){ campGave(g, 'tempered'); feed(g, `At the forward camp the travelling smith tempers ${t.who}'s ${t.name}: power ${t.power}.`); } } }

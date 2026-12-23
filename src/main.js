@@ -1082,7 +1082,7 @@ function frameBody(now){
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inBivouac ? 'bivouac' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
   hud.mode = mode; realm.zoom = 1; let grew = false;
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
-  { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : P ? P.region : 'vellmarch';
+  { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : mode === 'camp' && theCamp(guild) ? placeOf(theCamp(guild).place) : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : P ? P.region : 'vellmarch';
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
   const s = sceneScale(mode, dt), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136)

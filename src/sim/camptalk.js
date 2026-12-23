@@ -14,6 +14,8 @@ export const CAMP_SAY = {
   moved: ["We'll set up again somewhere nearer the work.", "New camp, new country. Pack up the old one.", "Moving the camp on. Load the carts."],
   grown: ["Look at that. It's getting to be a proper camp.", "Keep this up and we'll be putting in a front door.", "The hands have been busy. It looks well."],
   yours: ["Right, down it comes. Mind the guy ropes.", "Strike it, then. We've packed quicker.", "Time to move on. Load the wagon."],
+  near: ["The new hall's just up the road. What do we need tents for?", "We can sleep in our own beds now. Strike it.", "Hall's that way, camp's this way. Bit silly, keeping both."],
+  letters: ["A letter from the hall! They've kept my seat by the fire, it says.", "Post's come up with the flour. Everyone at home sends their best.", "They want to know when we're back. When the work's done, I'll tell them.", "There's a cake in with the letters. Mostly crumbs now, but still.", "Funny, reading about the hall from out here. I can almost smell the kitchen.", "Somebody's been sleeping in my bunk. It's here in writing."],
   back: ["Back to the camp. Hot food and the smith.", "Let's get back to camp and drop this lot off.", "Camp's not far. We can rest properly there.", "To the camp. The carriers can take the haul home."],
   market: ["There's a market nearer than the camp. Let's sell what none of us can use.", "We're carrying junk. The market's closer, let's sell it there.", "Town first. No point hauling gear nobody wants."],
   care: ["{who} needs a temple for that scar. The camp can't do it.", "The temple first. That scar of {who}'s wants proper care.", "We go by the temple. {who} won't heal right at a camp fire."]};

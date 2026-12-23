@@ -26,6 +26,9 @@ export async function sim(bent = {}){
     else {
       CA.campOrder(g, 'keep'); C.dry = dayNo(g) - 99; C.last = -99*DAY; g.clock += HOUR; C.sup = 9; CA.campHour(g); if (!CA.theCamp(g)) say('A camp told to stay packed up by itself.');
       if (CA.theCamp(g)){ CA.campOrder(g, 'free'); C.lookDay = dayNo(g); C.last = -99*DAY; CA.campHour(g); if (CA.theCamp(g)) say('A camp unused for weeks and let go never packs up.'); else { g.realm.camp = C; } CA.campOrder(g, 'pack'); if (CA.theCamp(g)) say('PACK UP leaves the camp standing.'); } }
+    // whoever was brought out of a dungeon goes home from the camp as from a town (never kept with the Company for weeks)
+    g.realm.camp = C; Object.assign(g.realm.trip, {phase: 'home', place: C.id}); const QD = await imp('sim/questdungeons.js'), L = QD.fixQD(g).list, q = {id: 9999, kind: 'rescue', src: 'probe:1', state: 'done', site: g.realm.trip.site || 'barrow', npc: {name: 'Probe Miller', role: 'a miller', look: 'tf_man_a', home: 'saltmere', at: 'company'}};
+    L.push(q); QD.qdHour(g); if (q.npc.at === 'company') say('Someone rescued stays with the Company at the camp instead of going home.', 'src/sim/questdungeons.js qdHour'); L.splice(L.indexOf(q), 1); QD.fixQD(g).walk = QD.fixQD(g).walk.filter(w => w.q !== 9999);
     // a raid scouted, then under way, with the Company far from the hall
     g.clock = clock; g.realm.trip = T; const R = g.realm.raids = g.realm.raids || {}, called = () => (bent.call || CO.coCalled)(g), keep = [R.plan, R.live];
     R.plan = {by: 1, name: 'Probe', at: clock + 2*DAY, seen: clock}; if (called()) say('A raid scouted on the hall calls the Company home.', 'src/sim/company.js coCalled');
