@@ -153,7 +153,7 @@ const SETUP = {
     const RR = g.realm.raids || (g.realm.raids = {}); RR.replays = (RR.replays || []).concat([{at: 777000, day: 1, name: 'The Iron Pact', cols: inputs.rival.cols, won: false, inputs}]);
     q.hud.modal = null; ${BIG ? "q.zoom(.8, 'hall'); " : ''}q.hud.onWatchRaid(777000); q.setSpeed(4);
     let up = 0; for (let k = 0; k < 160; k++){ await wait(150); const rr = q.raidRun; if (!rr || !rr.raid) continue; const fo = (rr.foes || []).filter(f => f.alive && f.aware).length; up = fo; if (rr.inFight && fo >= 3) break; }
-    q.setSpeed(1); const rr = q.raidRun; return rr && rr.raid ? 'raid on the Quarter, ' + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
+    q.setSpeed(1); ${process.env.WARM ? 'await wait(' + 1000*process.env.WARM + '); up = ((q.raidRun || {}).foes || []).filter(f => f.alive && f.aware).length;' : ''} const rr = q.raidRun; return rr && rr.raid ? 'raid on the Quarter, ' + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
   // the same raid under way on the hall and fought in the living hall (view/hallsiege.js), its defenders heroes of the guild at home
   siege: () => `const g = q.guild, IT = await import('/src/sim/items.js'), RG = await import('/src/sim/rng.js'), r = RG.rng(3), kit = (c, lv) => IT.starterKit(r, c, lv);
     q.run = null; g.realm.trip = null; g.realm.seatAsk = null; g.realm.welcomed = true; if (g.realm.ladder) g.realm.ladder.notes = []; g.realm.rank = ${BIG ? "'A'" : "'B'"}; q.hud.watchScene = false;
@@ -173,7 +173,7 @@ const SETUP = {
     if (MONS === 'wreck'){ if (g.realm.epics){ g.realm.epics.ask = null; g.charter.epics = 'never'; } const B = q.hall.L.bld.find(b => b.id === 'forge'); q.hall.cam = [B.x + B.w/2, B.y + B.h/2]; await wait(6000); return 'the hall after a lost fight'; }
     RR.live = {mon: !!mon, inputs, start: g.clock, end: g.clock + 1e6, result: {won: true, time: 1e6}, by: 'none', name: mon ? mon.name : 'The Iron Pact', cols: inputs.rival.cols}; q.setSpeed(4);
     let up = 0; for (let k = 0; k < 160; k++){ await wait(150); const rr = q.raidRun; if (!rr || !rr.raid) continue; const fo = (rr.foes || []).filter(f => f.alive && f.aware).length; up = fo; if (rr.inFight && fo >= 3) break; }
-    q.setSpeed(1); const rr = q.raidRun; return rr && rr.raid ? (q.siege ? 'a raid in the living hall, ' : 'NOT in the living hall, ') + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
+    q.setSpeed(1); ${process.env.WARM ? 'await wait(' + 1000*process.env.WARM + '); up = ((q.raidRun || {}).foes || []).filter(f => f.alive && f.aware).length;' : ''} const rr = q.raidRun; return rr && rr.raid ? (q.siege ? 'a raid in the living hall, ' : 'NOT in the living hall, ') + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
   // the Ashfall War watched, a minute and a half in
   war: () => `q.run = null; q.hud.modal = null; q.hud.watchScene = false; const W = q.testWar(7919, {t: 90}); q.setSpeed(1); await wait(2500);
     return q.hud.war || W ? 'the Ashfall War, 90 s in' : null;`,
