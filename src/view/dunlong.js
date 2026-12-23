@@ -39,7 +39,7 @@ export function dunProps(MODELS, P){ const {box, cyl, cone, rod, sph, ell, hh} =
     s.push(box(0, 0, 12, 2, 1.5, 15, m), box(.3, .2, 15, 1.7, 1.2, 22, m), box(.6, .4, 22, 1.4, 1, 48, m), box(.55, .35, 48, 1.45, 1.05, 50, 'dark'));      // the hood and the chimney
     s.push(box(1.92, .3, 2, 2, 1.1, 8, 'iron'));
     s.push(ell(.4, 1.7, 3, .3, .18, 3, 'leather'), rod([.12, 1.7, 3], [-.1, 1.7, 6], 1, 'oak'), box(.68, 1.6, 0, .78, 1.8, 3, 'oak'));      // the bellows at its side
-    return {w: 2, h: 2, solids: s, furn: [[1, 1.32, 4]]}; };
+    return {w: 2, h: 2, solids: s}; };
   MODELS.statueplinth = (v) => { const [m] = of(v), s = [box(.06, .06, 0, .94, .94, 2, m), box(.14, .14, 2, .86, .86, 5, m), box(.2, .2, 5, .8, .8, 6, m)];
     s.push(cone(.5, .5, .22, .14, 6, 26, m), box(.36, .36, 20, .64, .64, 30, m), sph(.5, .5, 33, 3.2, m));      // the robe, the shoulders, the head
     s.push(rod([.36, .44, 28], [.2, .3, 20], 1.6, m), rod([.64, .44, 28], [.62, .3, 16], 1.6, m), rod([.62, .3, 16], [.62, .3, 36], .7, m));      // an arm folded, the other holding a staff
