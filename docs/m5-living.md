@@ -6853,3 +6853,20 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - **Live:** lanterns, windows, chimney smoke, stars and the shine on the stones; 1.4% of the scene moves over 30 s (the night wall 0.7%).
   A frame's live drawing a little under the night wall's in a render without a browser, the build 71 ms in steps of 16 at most (the wall
   13), then kept; not yet seen on an iPhone.
+
+## The build after iq-m5-423: the start page's painted scenes (23 Dec, branch `claude/painted-start-pages-9e0ba2`, on the town's)
+
+- The user, 23 Dec: ten pictures of his own for the start page, then "should we create one for each stage of the hall then?" and "the
+  heroes are always standing straight ahead, weird? as some scenes are not exactly suitable". The pictures are used themselves, snapped
+  to the scene's own pixels and finished by hand where that hurt (`tools/art/startpaint.py`): the siege's raiders drawn anew, the great
+  beast set below the title, every banner the guild's own from the save, a still flame painted out wherever a live one burns.
+- **The heroes** (`view/startfig.js`): solids posed and turned any way, lit by each scene (`view/startpaint.js`): round the camp fire, up
+  the road, along the night wall, spread before the dungeon's mouth, making for the gate, braced before the beast, talking in the
+  court; in the town strolling in a pair and talking by the inn's lanterns. One to four of them, by their own look, calling and arms.
+- **Which shows** (`view/startinfo.js startScene`), the first that is true: inside a dungeon or on an epic; a raid on the hall planned or
+  under way, the Company there or on its way back; a great beast by the place it is bound for or stays at, or one it hunts; then the
+  road by day, a camp by night, a town by night, the night wall, the hall. The road by night keeps the scene drawn for it.
+- **The hall by its stage and season:** the four pictures are stage 2, The grounds; every other stage keeps the drawn hall until its
+  pictures come (a `HALLS` row, the PNGs, `DO` and SHELL lines).
+- About 200 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
+  without a browser; not yet seen on an iPhone.

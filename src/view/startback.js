@@ -2,7 +2,7 @@
    whats happening in-game for real"): each hero by their calling's kit (sim/classes.js CLASS_INFO colour), their own
    hair and build (view/herolook.js lookOf, from the name; a save's summary from before names were kept falls back to the
    calling), and what the calling carries. Lit by a key light from one side (lx -1 left, 1 right): by day in full colour,
-   at night dark with rims of the given lights; in a lamplit town (o.lamp) in their own colours as the lanterns show them. View only. */
+   at night dark with rims of the given lights. View only. */
 import { Buf, Mask, hex, mix } from './startbits.js';
 import { lookOf, BUILDS } from './herolook.js';
 import { CLASS_INFO } from '../sim/classes.js';
@@ -10,8 +10,6 @@ const rgb = s => s.split(',').map(Number);
 const r4 = (c, cool = [30, 26, 48]) => [mix(c, [255, 250, 236], .28), c, mix(c, cool, .38), mix(c, [14, 11, 22], .66)];
 const HAIR = {golden: [232, 190, 84], brown: [116, 78, 48], white: [232, 228, 220], flaxen: [230, 210, 150], grey: [170, 166, 160], black: [44, 36, 40], red: [176, 72, 44], auburn: [140, 62, 40], dark: [62, 44, 34], blond: [222, 194, 120]};
 const STEEL = r4([150, 156, 176]), WOODR = r4([130, 92, 60]), SKIN = r4([214, 160, 124]), FUR = r4([132, 112, 92]), BOOT = r4([84, 60, 46]), GOLD = r4([226, 182, 86]), LEATH = r4([122, 80, 52]);
-/* by lantern light (o.lamp, how near its warmth): each plane of the hero takes the light that falls on it, lit side first */
-const LAMP = [[1, .8, .6], [.68, .54, .5], [.46, .4, .54], [.5, .46, .72]];
 export function heroBack(m, o = {}){
   const L = lookOf(m.name || m.cls, m.cls), [bh, bw] = BUILDS[L.build] || [0, 0], cls = m.cls;
   const W = 22, H = 34, cx = 11, foot = H - 1, T = 25 + 2*bh, top = H - T, sw = 4 + bw*.7 + (cls === 'paladin' || cls === 'knight' || cls === 'berserker' ? .8 : 0);
@@ -64,10 +62,9 @@ export function heroBack(m, o = {}){
       if (up !== i && up >= 0 && up > i) k = Math.min(3, k + 1);  // under a nearer part: its shade
       if (night) k = Math.min(3, k + 1);
       let c = p.ramp[k];
-      if (o.lamp){ const T = LAMP[k], q = k < 3 ? o.lamp : 1; c = [c[0]*T[0]*q, c[1]*T[1]*q, c[2]*T[2]*q]; if (y < top + 20){ if (sideOut < 0) c = mix(c, [255, 196, 122], .38*o.lamp); else if (sideIn < 0) c = mix(c, [128, 146, 214], .5); } }
-      else if (night){ c = mix(c, [16, 13, 26], .55); for (const r of o.rims || []){ if (y > r.below + top) continue; if (at(x + r.side, y) < 0){ c = hex(r.col); break; } if (r.col2 && at(x + 2*r.side, y) < 0) c = mix(c, hex(r.col2), .55); } }
+      if (night){ c = mix(c, [16, 13, 26], .55); for (const r of o.rims || []){ if (y > r.below + top) continue; if (at(x + r.side, y) < 0){ c = hex(r.col); break; } if (r.col2 && at(x + 2*r.side, y) < 0) c = mix(c, hex(r.col2), .55); } }
       else if (sideOut < 0 && t > .3) c = mix(c, [255, 244, 214], .35);      // the sun's edge
-      if (up < 0 && !night && !o.lamp) c = mix(c, [255, 248, 230], .2);
+      if (up < 0 && !night) c = mix(c, [255, 248, 230], .2);
       B.set(x, y, c); } }
   return {img: B.canvas(), w: W, h: H, foot: foot};
 }

@@ -9,14 +9,18 @@
 //   node tools/startstill.cjs <dir> [port]      (PHONE: iPhone 17 Pro size)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const STILL_MAX = .15, OUT = process.argv[2] || '/tmp/startstill', PORT = process.argv[3] || process.env.PORT || 8765, TIMES = [4, 14, 24, 34];
-const SCENES = [['A-dawn', {scene: 'dawn', stage: 1, rank: 'D'}], ['B-night', {scene: 'night', stage: 1}], ['C-lair', {scene: 'lair', stage: 1, where: 'The Company is inside the Greywater Catacombs.'}], ['D-road', {scene: 'road', stage: 1, where: 'The Company is on the road to Highmoor.'}], ['E-town', {scene: 'town', stage: 1, where: 'The Company is in Highmoor.', company: [{cls: 'paladin', name: 'Brann'}, {cls: 'ranger', name: 'Wren'}, {cls: 'mage', name: 'Odrin'}, {cls: 'berserker', name: 'Brynja'}]}]];
+const FOUR = [{cls: 'paladin', name: 'Brann'}, {cls: 'ranger', name: 'Wren'}, {cls: 'mage', name: 'Odrin'}, {cls: 'berserker', name: 'Brynja'}];
+const SCENES = [['A-dawn', {scene: 'dawn', stage: 1, rank: 'D'}], ['B-night', {scene: 'night', stage: 1}], ['C-lair', {scene: 'lair', stage: 1, where: 'The Company is inside the Greywater Catacombs.'}], ['D-road', {scene: 'road', stage: 1, where: 'The Company is on the road to Highmoor.'}], ['E-town', {scene: 'town', stage: 1, where: 'The Company is in Highmoor.', company: [{cls: 'paladin', name: 'Brann'}, {cls: 'ranger', name: 'Wren'}, {cls: 'mage', name: 'Odrin'}, {cls: 'berserker', name: 'Brynja'}]}],
+  // the owner's painted scenes (view/startpaint.js): `id` the picture that must really be the one shown, never the drawn scene it falls back to
+  ...[['F-lair', 'lair', 214], ['G-siege', 'siege', 214], ['H-beast', 'beast', 214], ['I-watch', 'watch', 214], ['J-road', 'road', 214], ['K-camp', 'camp', 214], ['L-hall-spring', 'hall', 40, 'hall2spring'], ['M-hall-summer', 'hall', 130, 'hall2summer'], ['N-hall-autumn', 'hall', 214, 'hall2autumn'], ['O-hall-winter', 'hall', 300, 'hall2winter']].map(([n, scene, day, id = scene]) => [n, {scene, stage: 2, day, company: FOUR}, id])];
 (async () => { const bad = [];
   fs.mkdirSync(OUT, {recursive: true}); const b = await chromium.launch(); const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, isMobile: true, hasTouch: true}); const p = await c.newPage();
   await p.goto(`http://localhost:${PORT}/?dev=1&start=1`); await p.waitForFunction(() => window.__iq && window.__iq.start, null, {timeout: 60000});
   await p.addStyleTag({content: '#safe{height:62px !important} #safeb{height:34px !important}'}); await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await p.waitForTimeout(400);
-  for (const [name, info] of SCENES){
+  for (const [name, info, id] of SCENES){
     await p.evaluate(info => { window.__iq.startTest({info: Object.assign({fresh: false, where: 'The Company is at the hall.', at: Date.now() - 7*3600e3, day: 214}, info), ready: true, t: 4, still: false}); }, info);
     await p.waitForFunction(() => window.__iq.start.sc && !window.__iq.start.pend && !window.__iq.start.prev, null, {timeout: 60000}); await p.waitForTimeout(300);
+    const shown = await p.evaluate(() => window.__iq.start.sc.id); if (id && shown !== id) bad.push(`${name}: the picture ${id} was not shown (${shown} was)`);
     const r = await p.evaluate(async (TIMES) => { const cv = document.getElementById('screen'), W = cv.width, H = cv.height, frames = []; globalThis.__IQ_STILL = []; const laid = {};
       for (const t of TIMES){ window.__iq.start.t = t; await new Promise(r => setTimeout(r, 140)); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         const k = document.createElement('canvas'); k.width = W; k.height = H; k.getContext('2d').drawImage(cv, 0, 0); frames.push(k);
