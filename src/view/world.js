@@ -1830,7 +1830,7 @@ export class WorldView {
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const kb = winK(b); if (kb <= 0) continue;
       if (B.winRects && B.winRects.length) winLay(L, B, kb, X, Y); }      // (kept as two pictures a building, WINKEEP, iq-m5-406)
-    const tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
+    let tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
     gmark('pieces');      // (everyone and everything in depth order)
     D.sort((a, b) => a[0] - b[0]);
     // two people side by side at a hair's depth from each other keep one order, by who they are, so neither flickers in front
@@ -1857,8 +1857,8 @@ export class WorldView {
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;
-    const lt = lit || !lo ? L : LL; if (LAID.length && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const k = lit || !lo ? 1 : 1/lq, amb = (lift(run.ambient || 'rgb(74,68,88)').match(/[\d.]+/g) || [74, 68, 88]).slice(0, 3).map(Number); lt.save(); lt.setTransform(1, 0, 0, 1, 0, 0); lt.imageSmoothingEnabled = true;
-      for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue; evenOut(lt, k, LAID, amb, b); } lt.restore(); }      /* (the mild light: a faint even patch over each person beside a lamp, iq-m5-424) */
+    const lt = lit || !lo ? L : LL; if (LAID.length && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ gmark('light'); const tE = performance.now(), k = lit || !lo ? 1 : 1/lq, amb = (lift(run.ambient || 'rgb(74,68,88)').match(/[\d.]+/g) || [74, 68, 88]).slice(0, 3).map(Number); lt.save(); lt.setTransform(1, 0, 0, 1, 0, 0); lt.imageSmoothingEnabled = true;
+      for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue; evenOut(lt, k, LAID, amb, b); } lt.restore(); tLb += performance.now() - tE; gmark('pieces'); }      /* (the mild light: a faint even patch over each person beside a lamp, iq-m5-424) */
     if (LIGHTCAST.on && !(soft && LIGHTCAST.mild) && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const near = []; for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; m.li = -1; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue;
         if (LS.some(o => o.x + o.r > b[0] && o.x - o.r < b[2] && o.y + o.r*.62 > b[1] && o.y - o.r*.62 - WALL < b[3])) near.push(m); }
       if (near.length){ near.sort((p, q) => Math.abs(p.x - W/2) + Math.abs(p.y - H/2) - Math.abs(q.x - W/2) - Math.abs(q.y - H/2)); const full = lit || !lo;
