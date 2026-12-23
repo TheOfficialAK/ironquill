@@ -24,7 +24,8 @@ export async function data(){ const out = [], bad = t => out.push(F('error', A, 
     if (look(flat, 5.5).length === 0) bad('A veil on or off cell by cell passed: this check no longer sees a hard line.'); }
   finally { if (was === undefined) delete globalThis.document; else globalThis.document = was; }
   const W = read('src/view/world.js'); if (!/drawUnseen\(g, /.test(W) || /if \(vis\[r\*d\.W \+ c\] \|\| !isFloor\(c, r\)\) continue; g\.beginPath/.test(W)) bad('view/world.js lays the dimmer floor cell by cell again.');
-  const { LIGHTCAST, falloff } = await import(ROOT + '/src/view/lightcast.js'); let f = 0; for (let i = 1; i <= 400; i++) f = Math.max(f, Math.abs(falloff(i/400) - falloff((i - 1)/400))); if (f > .012 || falloff(1) !== 0) bad('A lamp\'s pool of light ends in an edge (lightcast.js falloff).');
+  const { LIGHTCAST, falloff, bodyFade, APART } = await import(ROOT + '/src/view/lightcast.js'); let f = 0; for (let i = 1; i <= 400; i++) f = Math.max(f, Math.abs(falloff(i/400) - falloff((i - 1)/400))); if (f > .012 || falloff(1) !== 0) bad('A lamp\'s pool of light ends in an edge (lightcast.js falloff).');
+  { const one = (dx, dy) => bodyFade([{x: 0, y: 0, r: 110, c: '255,190,110', a: .9}], [], 70, [dx - 8, dy - 30, dx + 8, dy]); if (!(one(28, 0) > APART.on) || one(28, -110) > .01 || bodyFade([], [], 70, [0, 0, 16, 30]) !== 0 || !(APART.off < APART.on && APART.on <= .3)) bad('A person beside a lamp is no longer found to be lit unevenly (lightcast.js bodyFade), so nobody there is lit as a whole.'); }
   if (!LIGHTCAST.mild) bad('The mild light is off (lightcast.js LIGHTCAST.mild): his choice of 23 Dec.');
   if (!out.length) out.push(F('info', A, 'The floor the party has left behind dims softly, and each lamp is one soft pool.', AT)); return out; }
 /* the old way: a cell is veiled or it is not */
