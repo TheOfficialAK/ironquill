@@ -6967,4 +6967,13 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   and gives it all its time (`GROUND_425`), no longer than `RAID_WARM.max` as before (a town's cover the same); a place with no
   cover (a hunt, a dungeon, a scene) paints 40 ms a frame till its ground is whole once; and the ground just past the screen is painted
   before the camera comes to it, only when nothing on the screen waits. Picture memory: the same caps.
+- **Another guild's hall painted on the ride (the user: "Paint it on the ride").** A raid's inputs are settled as the warband sets out,
+  so its hall is built then and, in the ride's last four minutes, its pieces and its ground are painted a few milliseconds a frame, a
+  tenth of the time at most (`view/ridepaint.js`, `RIDEPAINT`): what the first frame shows, then where the raiders walk next
+  (`ground.js warmGround`). Its snow is settled then and kept (`run.snowAt`). `GROUND.ride` keeps under 5 MB more ground only while such a hall
+  is held; all of it is let go when the ride is off or over. A ride skipped opens behind the cover as before. A raid on our own hall is
+  not: its inputs are settled only as it begins.
+  Measured in a browser at 402 x 874, 3x, from the tap to the raid shown, nothing plain in its first six seconds: from the hall on the
+  graphics chip 5.5 to about 1.6 s, Classic 3.5 to 0.9; from the map 5.7 to between 2 and 3.4, Classic 4.6 to about 2. A ride's frames at most a few
+  ms longer than with no ride, one of 130 to 230 ms as the warband sets out. Pictures 326 MB at most, as before.
 - View only. Check `tools/police/raid425.mjs` ("a raid's numbers and ground") and its canary.
