@@ -292,6 +292,7 @@ import * as OL426 from './openland426.mjs';      // the open country's own groun
 import * as CV429 from './caves429.mjs';      // the natural floors and the broken walls (world growth batch 5)
 import * as BD430 from './bounds430.mjs';      // the yards' boundaries and the walled cities' walls (world growth batch 6)
 import * as HM428 from './homes428.mjs';      // homes by country and by means (world growth batch 4)
+import * as VC431 from './vaultchest431.mjs';      // the vault's chest back, the vault's gold unchanged
 import * as DR427 from './doors427.mjs';      // the dungeons' doorways, chest and safe traps (world growth batch 3)
 import * as PV425 from './paving425.mjs';      // a dungeon's floor laid in its own stone (world growth batch 1)
 import * as GC11 from './groundcut.mjs';      // snow, blood, puddles and mud as organic patches, never cut to their cell (GROUND-NOCUT, the art pass of 11 Dec)
@@ -377,6 +378,7 @@ export function registry(o = {}){
     ['data', 'the Guild Tourney: the purse and what decides a bout, told (iq-m5-403)', () => AR403.data()], ['sim', 'the Guild Tourney: equal fours even, levels and gear decide it, nobody killed (iq-m5-403)', () => AR403.sim()],
     ['data', 'the Guild Tourney: the band, the queue and the live bout shown (iq-m5-404)', () => AR404.data()], ['sim', 'the Guild Tourney: queued heroes follow, reserves stand in, riders in the band (iq-m5-404)', () => AR404.sim()],
     ['data', 'the Guild Tourney: its ground, its beast and the joust set out (iq-m5-404, 15 Dec)', () => OV404.data()], ['sim', 'the Guild Tourney: the beast round before the final, the joust once signed up (iq-m5-404)', () => OV404.sim()], ['world', 'the tourney ground\'s barrier kept, its crowd alive and off the sand (iq-m5-404, 15 Dec)', () => OV404.world()],
+    ['world', 'the vault\'s chest in its vault, in place of a heap of its gold', () => VC431.world()],
     ['world', 'the vault key earned: in its own chamber, its keeper over it, the vault always reached (DUNGEON_GEN 3)', () => VK405.world({full})], ['live', 'the vault key earned: never taken while its keeper stands (DUNGEON_GEN 3)', () => VK405.sim({full})],
     ['data', 'raiding rival halls (iq-m5-276)', () => RD276.data()], ['sim', 'raids on rival halls over weeks (iq-m5-276)', () => RD276.sim({quick})],
     ['data', 'the raiders\' road and the raid watched (iq-m5-197)', () => RD205.data()], ['sim', 'squads called home for a raid (iq-m5-197)', () => RD205.sim({quick})],

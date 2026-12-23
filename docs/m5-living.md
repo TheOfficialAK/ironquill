@@ -6988,9 +6988,7 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   `world-growth-3`, private). Check `tools/police/doors427.mjs` (world) and its canary, a doorway at a secret room.
 - A doorway stays solid as the party walks through it (`nofade`): they show through its opening. Speed: four dungeons before and after
   on the drawing chip, the same frame time within a millisecond or two; 5 to 13 doorways a floor.
-- **Found on the way, not changed here:** since 416 no vault holds a chest: the atlas's rules refuse the middle of the room for a closed
-  chest, so `sim/dungeon.js` places none (615 vaults, no chest). The opened chest above shows only once that is put right, which gives
-  the gold back too, so it waits for the owner's word.
+- Found on the way: since 416 no vault had held a chest (615 vaults, none). Put right the same day: "The vault's chest back" below.
 - Left: walls cracked or broken through, for a later batch.
 
 ## World growth 4: homes by country and by means (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
@@ -7039,6 +7037,15 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   standing rows and cracked or mended lengths (FAULT 7 to 10: fresh stone in pale mortar).
 - View only. Talk `yard_walls` (FEATURES `world-growth-6`, private). Check `tools/police/bounds430.mjs` (world) and its canary, a gate hung
   where a barrow stands.
+
+## The vault's chest back, the vault's gold unchanged (23 Dec; the owner's pick: "Same total gold")
+- Since 416 the atlas's rules had refused the middle of the room for a closed chest and no vault held one. From floor version 6
+  (`sim/dungeon.js DUNGEON_GEN`, `VCHEST`) it stands on the cell nearest the middle that they take, in place of one of the vault's two heaps
+  of gold; nothing outside the vault moves. A contract under way keeps the floors it began with.
+- **It pays out of the vault's own gold** (`sim/run.js chestGold`): at Grades I and II a heap on the floor was often left lying and a chest never is,
+  so there it holds a little less than a heap (`VCHEST.share`), and from Grade III a whole one: a vault pays what it paid. No piece of gear in it, as that would sell or be worn on top.
+- Its lid, its gold and its emptied look are world growth 3's, and so is the talk over it. Check `tools/police/vaultchest431.mjs` (world) and its
+  canary, a vault with its chest and both heaps.
 
 ## iq-m5-424: mist that lies in banks (23 Dec; the owner, from a dungeon: "btw the mist looks bad")
 - What was wrong: a dungeon's fog and marsh vapour were one blurred picture, 160 by 64, laid edge to edge over the whole view, so a phone showed the same smudge in some thirty rows; a wide clearing round the party left it only over the dark. Towns, the hall, camps, road scenes and raids laid a larger one the same way. The realm map makes its fog from the land and never repeated: left alone.

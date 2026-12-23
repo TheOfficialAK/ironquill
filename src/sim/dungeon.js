@@ -16,7 +16,7 @@ export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
    way down is a stairwell two cells deep (its steps, then the drop into the dark) and the room that holds it, with the floor's
    lieutenant, is grown to STAIR_ROOM where the rock round it allows. A contract keeps the version it was started with
    (run.gen, saved in its options), so a floor already being played is laid as it was; a contract with none is version 1 */
-export const DUNGEON_GEN = 5;      // (5: deeper floors, a size larger with more foes, each lighter, their usual pay shared: DEEP, wishlist 1; 4: traps laid where the way must cross them, a field across a big hall's walking line: TRAPS, 412)
+export const DUNGEON_GEN = 6;      // (6: the vault's chest back, holding one of its two heaps of gold: VCHEST; 5: deeper floors, a size larger with more foes, each lighter, their usual pay shared: DEEP, wishlist 1; 4: traps laid where the way must cross them, a field across a big hall's walking line: TRAPS, 412)
 //      // (3: the vault key earned, in a chamber of its own with a keeper over it: sim/keyguard.js, the user 12 Dec)
 //      // (2: the bigger dungeons of 11 Dec, back with the parties playing them right; iq-m5-402)
 export const STAIR_ROOM = {w: 12, h: 11};
@@ -78,6 +78,9 @@ export const GRAND = {
    even more detailed"): a contract's floors from version DEEP.gen laid a size larger (big: added to the floor's own size, so a
    larger map and three more rooms a step) with more foes in each room (more: each room's budget); the Unending's tower floors
    as they were. Sized by the game work a monster costs (tools/dungeonwork.mjs) */
+/* (share, by grade: how much of a heap the chest holds. At Grades I and II a heap on the floor was often left lying, two in three
+   and four in five taken over 32 test contracts, where a chest never is; from Grade III every heap is taken. So a vault pays what it paid) */
+export const VCHEST = {gen: 6, share: gr => gr <= 1 ? .7 : gr === 2 ? .8 : 1};
 export const DEEP = {gen: 5, big: 1, more: 1.5, cap: 2, light: true};      // (light: each ordinary foe lighter by the north's rule, sim/run.js spawnFoe)      // (cap: the north's more and this together at most, the game work a phone carries)
 /* the share of more foes a deeper floor holds, the north's own counted in (NORTH.more x this at most DEEP.cap) */
 export const deepMore = opts => { const n = opts.where && opts.where.north ? (NORTH.more[Math.min(10, Math.max(4, opts.grade || 4))] || 1) : 1; return Math.max(1, Math.min(DEEP.more, DEEP.cap/n)); };
@@ -653,9 +656,15 @@ function buildFloor(seed, floor, opts, attempt){
         for (let x = Wc; x <= E; x++) if (r.chance(.25)) tryPut(rm, doors, 'f_urn', x, N);
         wall(rm, [['ibanner', 3], ['itorch', 2]], .4, .3); break;
       case 'vault':
-        place('ichest', cx + .5, cy + .5, {chest: true, solid: true}, 'centrepiece');
-        putAny(rm, doors, 'f_gold', 0); putAny(rm, doors, 'f_gold', 0);
-        for (let k = 0; k < 2; k++) putAny(rm, doors, 'f_urn_s', 0);
+        if ((opts.gen || 1) < VCHEST.gen) place('ichest', cx + .5, cy + .5, {chest: true, solid: true}, 'centrepiece');
+        { const heap = putAny(rm, doors, 'f_gold', 0) || null, heap2 = putAny(rm, doors, 'f_gold', 0);
+          for (let k = 0; k < 2; k++) putAny(rm, doors, 'f_urn_s', 0);
+          /* (the chest, the user 23 Dec: "Same total gold": the atlas's rules had refused the middle of the room since 416, so no
+             vault held one. It stands on the cell nearest the middle that they take, and one of the two heaps of gold lies in it) */
+          const g = heap || heap2; if (g && (opts.gen || 1) >= VCHEST.gen){ const near = [];
+            for (let y = N; y <= S2; y++) for (let x = Wc; x <= E; x++) near.push([x, y]);
+            near.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cy) - Math.hypot(q[0] - cx, q[1] - cy) || p[1] - q[1] || p[0] - q[0]);
+            PL.undo(g); if (!near.some(([x, y]) => at(x, y) === T.FLOOR && tryPut(rm, doors, 'ichest', x, y, {chest: true, solid: true, heap: true}))) tryPut(rm, doors, 'f_gold', Math.floor(g.x), Math.floor(g.y)); } }      // (a cupboard of a vault with no wall free for it keeps both heaps)
         wall(rm, [['ibanner', 2], ['itorch', 2]], .4, .4);
         scatter(rm, [['d_coins', 3], ['d_crack', 1]], .3); break;
       case 'stairs':
