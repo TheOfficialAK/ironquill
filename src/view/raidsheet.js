@@ -213,7 +213,7 @@ export function raidAskCard(h, g, W, H, y){ const Q = raidAskGeom(h, W, y); if (
 export function gateSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, W = fixWar(G), B = [], rows = [];
   for (const l of ((G.realm.raids || {}).log || [])){ const E = raidReplays(G).find(e => e.day === l.day && e.name === l.by);
-    rows.push({day: l.day, col: l.won ? GREEN : RED, text: `${l.by} raided the hall. ${l.won ? 'Beaten off.' : `They took ${[whole(l.gold) + ' gold', `${(l.items || []).length} piece${(l.items || []).length === 1 ? '' : 's'}`, l.trophy ? 'a trophy' : ''].filter(Boolean).join(', ')}.`}`, watch: E && (() => h.onWatchRaid && h.onWatchRaid(E.at))}); }
+    rows.push({day: l.day, col: l.won ? GREEN : RED, text: l.mon ? `${l.by} fell on the hall. ${l.won ? 'Beaten off.' : (l.wrecked || []).length ? `They wrecked ${l.wrecked.length} room${l.wrecked.length === 1 ? '' : 's'}.` : 'They overran it and went back to the dark.'}` : `${l.by} raided the hall. ${l.won ? 'Beaten off.' : `They took ${[whole(l.gold) + ' gold', `${(l.items || []).length} piece${(l.items || []).length === 1 ? '' : 's'}`, l.trophy ? 'a trophy' : ''].filter(Boolean).join(', ')}.`}`, watch: E && (() => h.onWatchRaid && h.onWatchRaid(E.at))}); }
   for (const l of (W.log || [])){ const E = warReplays(G).find(e => e.day === l.day && e.name === l.name);
     rows.push({day: l.day, col: l.won ? GREEN : RED, text: `The warband raided ${poss(l.name)} hall. ${l.won ? `Won ${[whole(l.gold) + ' gold', `${l.items.length} piece${l.items.length === 1 ? '' : 's'}`, l.relic ? RELICS[l.relic][0] : ''].filter(Boolean).join(', ')}.` : 'Beaten off.'}`, watch: E && (() => h.onWatchWar && h.onWatchWar(E.at, false))}); }
   rows.sort((a, b) => b.day - a.day);

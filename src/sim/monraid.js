@@ -53,7 +53,7 @@ export function monHour(g, hr){
   if (hr % 24 !== 7 || t < M.next || rankIndex(g.realm.rank || 'F') < rankIndex(SPILL.rank) || dayNo(g) < SPILL.from || R.plan || R.live || spare(g) < SPILL.least) return;
   const r = rng(hashSeed('spill', dayNo(g), g.realm.seed)); if (r() >= SPILL.p) return;
   const C = mayStir(g); if (!C.length) return; const s = r.pick(C);
-  M.stir = {site: s.id, day: dayNo(g), from: t, at: t + SPILL.gather*DAY + r.int(0, 12)*HOUR};
+  M.stir = {site: s.id, name: the(s.name), day: dayNo(g), from: t, at: t + SPILL.gather*DAY + r.int(0, 12)*HOUR};
   feed(g, `${The(s.name)} is stirring. Nobody has cleared it for weeks and its monsters are gathering at the mouth. Clear it in the next ${SPILL.gather} days or they will march on «G»'s hall.`, {bad: true, site: s.id}); }
 /* they set out: the raid's plan, down the real road from the dungeon to the gate */
 export function monMarch(g, s){
@@ -105,3 +105,10 @@ export function settleMon(g, L, out){
     feed(g, `${out.wiped ? `Everyone who stood for the hall went down. The horde from ${where} did as it pleased and left` : `The horde from ${where} could not be broken, and left when it had had enough`}.${rooms ? ` ${The(rooms)} ${out.wrecked.length > 1 ? 'are' : 'is'} wrecked and no use until the masons have done, about ${days} day${days === 1 ? '' : 's'}.` : ''}${out.renown ? ` -${out.renown} renown.` : ''} The treasure room was never touched.`, {bad: true, col: L.cols[0], replay: L.start, site: L.site});
   }
   return out; }
+export const MON_TIPS = {
+  stirring: {title: 'A dungeon stirring', what: 'A dungeon near the hall left uncleared for weeks: its monsters are gathering to march on the hall.', forWhat: 'A warning, days ahead. Clear it before they set out and nothing comes.',
+    how: 'From rank E, a charted dungeon within a day\'s road that stands uncleared for three weeks may stir. Send the Company or a squad there, or keep the near ones cleared.', page: 'monsterraids'},
+  horde: {title: 'A horde on the march', what: 'The monsters of a neglected dungeon on the road to the hall, their master walking behind them.', forWhat: 'They come to wreck rooms, never for the vault. Beat them for trophies, materials and a little renown; the dungeon then stands cleared.',
+    how: 'Tap them on the realm map to see where they are. The Steward calls home just enough squads; heroes at home and the guards turn out by themselves, and the Company need not come back.', page: 'monsterraids'},
+  wrecked: {title: 'A wrecked room', what: 'A room of the hall torn up by monsters. It gives nothing until the masons have it whole again.', forWhat: 'Its tier, its work and its people are safe. Work under way there waits and then goes on.',
+    how: 'The masons mend wrecked rooms one after another by themselves, a higher tier taking longer. The room\'s sheet says how many days are left.', page: 'monsterraids'}};
