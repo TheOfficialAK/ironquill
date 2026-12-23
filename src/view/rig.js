@@ -49,14 +49,17 @@ export const lpKept = () => LPS.size;
 function sheetFor(L, k, w){
   const S = L.sheets || (L.sheets = {}); let sh = S[k];
   if (!sh || sh.x + w + 1 > sh.c.width){ const W = Math.min(GL.on ? 512 : 4096, Math.max(256, sh ? sh.c.width*2 : 256));      // (on the graphics chip sheets of 512 at most: they then share its pages, one texture for a crowd, not one a look)
-    if (sh && sh.x + w + 1 <= W){ const c = cv(W, L.CH); c.getContext('2d').drawImage(sh.c, 0, 0); for (const f of sh.frames) f.c = c; addPx(L, (W - sh.c.width)*L.CH); sh.c = c; }
-    else { sh = S[k] = {c: cv(W, L.CH), x: 0, frames: []}; addPx(L, W*L.CH); } }
+    if (sh && sh.x + w + 1 <= W){ const c = cv(W, L.CH); c.getContext('2d').drawImage(sh.c, 0, 0); for (const f of sh.frames) f.c = c; c.__cols = sh.c.__cols; addPx(L, (W - sh.c.width)*L.CH); sh.c = c; }
+    else { sh = S[k] = {c: colsOf(cv(W, L.CH)), x: 0, frames: []}; addPx(L, W*L.CH); } }
   return sh;
 }
 /* a look's own canvases counted as they are made, in the looks' cache too (iq-m5-325: its sheets and pages had gone
    uncounted, so the cache held some twenty times its budget) */
 const addPx = (L, n) => { L.px += n; LOOKS.grow(L.key, n); };
 const live = f => !!f;
+/* a canvas filled in columns, each painted once and left as it is (423): __cols.x how far it is painted. The chip then holds
+   only the frames drawn from it, not the sheet whole (gfx/glbatch.js drawImage); a page wiped to be filled again starts anew */
+const colsOf = c => { c.__cols = {x: 0}; return c; };
 const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); if (GL.on) upCtx(c); return c; };      // (GPU mode: the figures' parts, sheets and pages, painted into one another and copied up as they walk, all in the processor's memory, 422)
 const rd = c => c.getContext('2d', {willReadFrequently: true});      // canvases whose pixels are read back (kept in memory, not on the GPU)
 /* the time a frame may spend cutting looks and painting new frames (ms); past it a figure is drawn the old way for that
@@ -361,7 +364,7 @@ function paint(L, view, flip, P, mode){
     const a = Math.max(0, sy0 - p.y), b = Math.min(p.h, sy1 - p.y + 1); if (b > a){ ext(p.x + dx, p.y + a + dy, p.w, b - a); q.drawImage(p.c, p.sx, p.sy + a, p.w, b - a, p.x + dx, p.y + a + dy, p.w, b - a); } };
   const cut = () => { const x0 = Math.max(0, Math.floor(bb[0])), y0 = Math.max(0, Math.floor(bb[1])), x1 = Math.min(L.CW, Math.ceil(bb[2])), y1 = Math.min(L.CH, Math.ceil(bb[3]));
     const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), sh = sheetFor(L, view + (flip ? 'f' : ''), w), sx = sh.x; sh.x += w + 1;
-    if (x1 > x0 && y1 > y0){ const v0 = sh.c.__v; sh.c.getContext('2d').drawImage(c, x0, y0, w, h, sx, y0, w, h); markPainted(sh.c, v0, sx, y0, w, h); }      // (the chip sends the new frame alone, not its sheet)
+    if (x1 > x0 && y1 > y0){ const v0 = sh.c.__v; sh.c.getContext('2d').drawImage(c, x0, y0, w, h, sx, y0, w, h); markPainted(sh.c, v0, sx, y0, w, h); } sh.c.__cols.x = sh.x;      // (the chip sends the new frame alone, not its sheet)
     const F = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; sh.frames.push(F); return F; };
   const legY = L.F ? L.AY + L.F.legs : 0, sd = L.F && L.F.sitDrop || 0, kd = L.F && L.F.kneel || 3, low = P.kneel ? kd : P.sit ? sd - 1 : P.low || 0, uy = g[1] + low;
   // the near arm and the weapon about the shoulder (behind the body when seen from behind)
@@ -501,8 +504,8 @@ const SPARES = [];      // every look's spares, oldest first, so a quiet look's 
 const trimSpares = now => { while (SPARES.length && now - SPARES[0].t > SPARE.life){ const o = SPARES.shift(), S = o.L.spare, i = S ? S.indexOf(o) : -1; if (i >= 0){ S.splice(i, 1); addPx(o.L, -o.c.width*o.c.height); } } };
 const retire = (L, c) => { const now = performance.now(), S = L.spare || (L.spare = []), o = {L, c, t: now}; S.push(o); SPARES.push(o);
   while (S.length > SPARE.keep){ const x = S.shift(), j = SPARES.indexOf(x); if (j >= 0) SPARES.splice(j, 1); addPx(L, -x.c.width*x.c.height); } trimSpares(now); };
-const pageOf = (L, w) => { const now = performance.now(); trimSpares(now); const S = L.spare; if (S) for (let i = 0; i < S.length; i++){ const o = S[i]; if (now - o.t >= SPARE.ms && o.c.width >= w && o.c.height === L.CH){ S.splice(i, 1); const j = SPARES.indexOf(o); if (j >= 0) SPARES.splice(j, 1); o.c.getContext('2d').clearRect(0, 0, o.c.width, o.c.height); return o.c; } }
-  addPx(L, w*L.CH); return cv(w, L.CH); };
+const pageOf = (L, w) => { const now = performance.now(); trimSpares(now); const S = L.spare; if (S) for (let i = 0; i < S.length; i++){ const o = S[i]; if (now - o.t >= SPARE.ms && o.c.width >= w && o.c.height === L.CH){ S.splice(i, 1); const j = SPARES.indexOf(o); if (j >= 0) SPARES.splice(j, 1); o.c.getContext('2d').clearRect(0, 0, o.c.width, o.c.height); return colsOf(o.c); } }
+  addPx(L, w*L.CH); return colsOf(cv(w, L.CH)); };
 function legPages(L, sh){ const Q = L.pageQ || (L.pageQ = []); Q.push(sh);
   while (Q.length > LEG_PAGES){ const old = Q.shift(); for (const k of old.keys) L.legC.delete(k); old.keys = []; if (L.pages[old.pk] === old) delete L.pages[old.pk]; retire(L, old.c); } }
 /* the pages of single legs kept a look (iq-m5-404): past it the oldest goes with its legs */
@@ -527,7 +530,7 @@ function legPair(L, view, flip, a, b, st, now){
   const pk = 'P', PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512){ sh = PG[pk] = {c: pageOf(L, 512), x: 0, frames: [], keys: [], pk}; legPages(L, sh); }      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
   const sx = sh.x, q = sh.c.getContext('2d'), v0 = sh.c.__v; sh.x += w + 1;
   gains(sh.c, () => { for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h); });      // (the far leg first, as the figure is painted)
-  markPainted(sh.c, v0, sx, 0, w, L.CH);      // (the graphics chip sends this pair alone, not its page)
+  markPainted(sh.c, v0, sx, 0, w, L.CH); sh.c.__cols.x = sh.x;      // (the graphics chip sends this pair alone, not its page)
   c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); sh.keys.push(key); ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
 }
 /* a page gains a figure in a column nothing has drawn from yet: what this frame already drew from the page is as it was, so the
@@ -572,7 +575,7 @@ function legOf(L, view, flip, which, dx, dy, st, now, force){
   const pk = 'S', PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
   if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: pageOf(L, Math.max(512, w + 1)), x: 0, keys: [], pk}; legSPages(L, sh); }
   const sx = sh.x, q = sh.c.getContext('2d'), v0 = sh.c.__v; sh.x += w + 1;
-  gains(sh.c, () => legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on)); markPainted(sh.c, v0, sx, 0, w, L.CH);
+  gains(sh.c, () => legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on)); markPainted(sh.c, v0, sx, 0, w, L.CH); sh.c.__cols.x = sh.x;
   const x = flip ? L.CW - X0 - w : X0;
   c = {c: sh.c, sx, sy: Y0, w, h, x, y: Y0}; sh.keys.push(key);
   M.set(key, c); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look; its page counted in the look's size for the looks' cache)
