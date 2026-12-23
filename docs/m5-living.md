@@ -6811,7 +6811,12 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - **The scene** (`view/starttown.js`): the picture's layout drawn new in the game's own pixels, larger and simpler shapes, each block one
   flat colour. Shown when the Company stays in a town from 21:00 to 05:00; by day there, or camped at a site, a fair or a forward camp,
   the hall's scenes as before (`startinfo.js startScene`; held by `tools/police/startcold401.mjs`).
+- **Seen at an angle** (the user, 23 Dec: "the town looks great, id figure it would be a bit more 3d though, everything face on looks odd
+  too"): the first drawing was flat to the front; the inn, houses, clock tower, stall and well are now solids turned to a corner and seen
+  from a little above (`view/startsolid.js`), two sides showing, one lamplit and one to the moon, roofs shading the walls, steps climbing
+  the hill between them.
 - **The heroes in it:** lit by the town's own light, warm from the inn's lanterns and cool from the moon (`startback.js` `o.lamp`), on
   open cobbles, their shade falling away from the lanterns, a faint double in the wet stones, breathing with their feet planted.
 - **Live:** lanterns, windows, chimney smoke, stars and the shine on the stones; 1.4% of the scene moves over 30 s (the night wall 0.7%).
-  A frame's live drawing about half the night wall's in a render without a browser; not yet seen on an iPhone.
+  A frame's live drawing a little under the night wall's in a render without a browser, the build 71 ms in steps of 16 at most (the wall
+  13), then kept; not yet seen on an iPhone.
