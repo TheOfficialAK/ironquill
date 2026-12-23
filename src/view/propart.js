@@ -50,6 +50,7 @@ const MAT = {
   tile: {r: R5('#e08a66', '#c86c4e', '#ac563c', '#8c442e', '#62301e'), tex: 'tiles'}, slate: {r: R5('#98a2b6', '#7a8498', '#646e84', '#505870', '#363c50'), tex: 'tiles'},
   leaf: {r: R5('#9cd070', '#74b04e', '#56903a', '#3e722c', '#284e1e'), tex: 'leaf'}, yew: {r: R5('#5e9a5a', '#447e46', '#326436', '#244c2a', '#16341c'), tex: 'leaf'},
   hedge: {r: R5('#86c064', '#64a048', '#4c8238', '#38662a', '#244a1c'), tex: 'leaf'}, blossom: {r: R5('#ffffff', '#fbe4ee', '#f2c4d8', '#d89ab4', '#a86a88'), tex: 'leaf'},
+  sootthatch: {r: R5('#a8957a', '#8d7a62', '#72624e', '#584a3c', '#3a3028'), tex: 'bands'},      // (thatch under years of the soot town's smoke, world growth 4)
   turf: {r: R5('#7aa85a', '#62904a', '#4e783c', '#3e602e', '#2c4420'), tex: 'leaf'}, earth: {r: R5('#a88a64', '#8e704e', '#76593c', '#5c442c', '#3e2c1c'), tex: 'soil'}, grass: {r: R5('#a8d47c', '#86b85c', '#6a9a46', '#527a36', '#3a5626')},
   brick: {r: R5('#dc9878', '#c47a5c', '#a86248', '#8a4e3a', '#5e3226'), tex: 'brick'}, plaster: {r: R5('#f6eedc', '#eadfc6', '#d8caa8', '#bcae8a', '#92866a')},
   rope: {r: R5('#e2cc9a', '#c8ae78', '#a68c5a', '#846c42', '#5a4a2c')}, leather: {r: R5('#a06a44', '#844f30', '#683c22', '#4e2c18', '#321a0e')},
@@ -261,7 +262,7 @@ function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax =
   else { t = Math.min(1, Math.abs((ax ? y : x) - R.a)/R.hw); u = (ax ? x : y)*16; q = t*Math.hypot(R.hw*16, rs); }
   const sh = n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .25, at = k => Math.max(0, Math.min(4, k));
   let c = m.r, L = li;
-  if (R.mat === 'thatch' || R.mat === 'turf'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
+  if (R.mat === 'thatch' || R.mat === 'sootthatch' || R.mat === 'turf'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
     if (t > .9 + .02*Math.sin(u*.3)) L += 1; if (t < .14 && ((Math.floor(u/4) + Math.floor(q/4)) & 1) && (u + q) % 4 < 1) L += 1;
     if (sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5){ c = MAT.turf.r; L = Math.min(4, li + 1); } }
   else { const [ch, tw, va, alt] = ROOFT[R.mat] || ROOFT.tile, cc = Math.floor(q/ch), f = q/ch - cc, off = (cc & 1)*tw/2, ti = Math.floor((u + off)/tw), fx = (u + off)/tw - ti;

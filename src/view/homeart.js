@@ -34,13 +34,13 @@ export function homeModels(H){ const {box, cyl, cone, rod, ell, K, SZ, NL, hh, X
 
   // ---- the poor
   /* a hovel: low daubed walls, patched, under a hipped thatch that comes down near the ground; its smoke finds its own way out through the ridge */
-  M.hovel = (C, w, d, v) => { const s = [], h = 19 + v % 5, T = Object.assign({}, C, {roof: 'thatch', frame: null}), ax = w === d ? (v >> 2 & 1 ? 'x' : 'y') : w > d ? 'x' : 'y', W = w - .4 - (v % 3)*.2, D = d - .4, ww = C.base === 'pale' || C.wall === 'whitewash' ? 'whitewash' : 'plaster';
+  M.hovel = (C, w, d, v) => { const s = [], h = 19 + v % 5, T = Object.assign({}, C, {roof: X().land === 'cinder' ? 'sootthatch' : 'thatch', frame: null}), ax = w === d ? (v >> 2 & 1 ? 'x' : 'y') : w > d ? 'x' : 'y', W = w - .4 - (v % 3)*.2, D = d - .4, ww = X().land === 'cinder' ? 'grey' : C.base === 'pale' || C.wall === 'whitewash' ? 'whitewash' : 'plaster';
     yard(s, 0, 0, w, d, 'earth'); s.push(box(.3, .3, 0, W, D, 3, 'stone'), box(.33, .33, 3, W - .02, D - .02, h, ww));
     for (let x = .5 + (v % 3)*.2; x < W - .5; x += 1.15) if (free('A', x, x + .5)) s.push(box(x, D - .03, 3, x + .34 + hh(x*9 | 0, v)*.2, D + .005, 7 + hh(v, x*7 | 0)*4, 'clay', NL));      /* (the daub gone at the foot, the clay showing) */
     windows(s, .3, .3, W, D, 8, Object.assign({}, C, {trim: 'oak', shutters: null}), {h: 6, step: 1.5});
     const R = h + pitch((ax === 'x' ? D : W)/2, T)*(.6 + (v % 7)*.04); roofOn(s, .1, .1, W + .16, D + .16, h - 3, R, ax, T, {h0: .5, h1: .86, noEnd: true});
     s.push(...(ax === 'x' ? [ell(W*.42, D/2 + .14, R - 1, .3, .22, 3, 'soot', NL)] : [ell(W/2 + .14, D*.42, R - 1, .22, .3, 3, 'soot', NL)])); smoke(ax === 'x' ? W*.42 : W/2 + .14, ax === 'x' ? D/2 : D*.42, R + 1);
-    for (const u of [.3, .55, .8]) s.push(ax === 'x' ? rod([W*u, D + .15, h - 2], [W*u + .05, D*.75, h + (R - h)*.5], .6, 'hay', NL) : rod([W + .15, D*u, h - 2], [W*.75, D*u, h + (R - h)*.5], .6, 'hay', NL));      /* (straw ropes holding the thatch down) */
+    for (const u of [.3, .55, .8]) s.push(ax === 'x' ? rod([W*u, D + .15, h - 2], [W*u + .05, D*.75, h + (R - h)*.5], .6, T.roof === 'thatch' ? 'hay' : 'rope', NL) : rod([W + .15, D*u, h - 2], [W*.75, D*u, h + (R - h)*.5], .6, T.roof === 'thatch' ? 'hay' : 'rope', NL));      /* (straw ropes holding the thatch down) */
     if (free('B', D - 1.1, D - .3)) logs(s, W - .02, D - 1.1, 2); if (free('A', .3, .8)) barrel(s, .55, D + .12, 9); doors(s, C, W, D + .04, .42, 16); return s; };
   /* a turf hut: thick walls of cut sods battered in as they rise, a shaggy turf roof, only its door end in boards, a barrel for a chimney */
   M.turfhut = (C, w, d, v) => { const s = [], h = 16 + v % 4, T = Object.assign({}, C, {roof: 'turf', gend: 'newwood', wall: 'newwood', frame: 'oak', dragon: false, snow: C.snow}), W = w - .15, D = d - .3, ax = X().doors.some(q => q.side === 'A') || !X().doors.length ? 'y' : 'x';
