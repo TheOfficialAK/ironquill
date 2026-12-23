@@ -15,9 +15,9 @@
    all the way"), by what is in them and never by a bonus: shut up for a lifetime, their foes think two grades cleverer
    (wits: sim/bossmech.js witOf; the patrols, a master's mechanics and its turns too), more of their leaders carry an aura,
    two in five foes have a second beside them (pack; the floor's usual pay split among them), and they go a floor deeper.
-   A short walk from the hall is a short trip, so each pays a little less renown and experience (rn, xp) and the pace
+   A short walk from the hall is a short trip, so each pays less renown and about half the experience (rn, xp) and the pace
    holds. read: how much harder the Steward and the time-away model take them to be. */
-export const HIGH = {wits: 2, deeper: 1, pack: .4, read: 1.25, rn: .8, xp: .85};
+export const HIGH = {wits: 2, deeper: 1, pack: .4, read: 1.25, rn: .8, xp: .55};
 import { SITE_SET } from './settings.js';
 
 export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_eighth: [388, 3140], n_hedgeking: [348, 3072], n_undercroft: [562, 3356],
