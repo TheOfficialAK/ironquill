@@ -118,7 +118,7 @@ export function ashDay(g, api){
   if (day >= A.next){ A.next = day + r.int(ASH.scheme.every[0], ASH.scheme.every[1]); if (A.schemes.filter(S => !S.done).length < ASH.scheme.live) launchScheme(g, api, r, day); }
 }
 function placeRec(g, id){ const L = g.life || (g.life = {}), PL = L.places || (L.places = {}); return PL[id] || (PL[id] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); }
-function nearTown(s, reach){ let best = null; for (const P of PLACES){ const at = posOf(P); if (P.dyn || P.kind === 'camp' || P.kind === 'fair' || !at) continue; const d = Math.hypot(at[0] - s.x, at[1] - s.y); if (d <= reach && (!best || d < best.d)) best = {P, d}; } return best && best.P; }
+function nearTown(s, reach){ let best = null; for (const P of PLACES){ const at = posOf(P); if (P.dyn || P.late || P.kind === 'camp' || P.kind === 'fair' || !at) continue; const d = Math.hypot(at[0] - s.x, at[1] - s.y); if (d <= reach && (!best || d < best.d)) best = {P, d}; } return best && best.P; }
 /* a new cell of a Herald's, in their region (or near the cell that raised it) */
 function openCell(g, api, r, H, from, gg, lv){
   const kind = r.pick(Object.keys(CELL_KINDS)), K = CELL_KINDS[kind], near = from ? [from.x, from.y] : (REGIONS[H.reg] || {at: [1500, 1500]}).at, grade = Math.max(1, gg - (r() < .8 ? 1 : 0));      /* (most a grade under the Company: a cell is the Cult's rank and file) */
@@ -174,7 +174,7 @@ function launchScheme(g, api, r, day){
   const A = fixAsh(g), cells = liveCells(g).filter(s => !A.schemes.some(S => !S.done && S.cell === s.id)); if (!cells.length) return null;
   const cell = r.pick(cells), H = A.heralds[cell.cell.herald], last = (A.schemes[A.schemes.length - 1] || {}).k;
   const opts = [];
-  const towns = PLACES.filter(P => { const at = posOf(P); return !P.dyn && P.kind !== 'camp' && P.kind !== 'fair' && at && Math.hypot(at[0] - cell.x, at[1] - cell.y) < 700; });
+  const towns = PLACES.filter(P => { const at = posOf(P); return !P.dyn && !P.late && P.kind !== 'camp' && P.kind !== 'fair' && at && Math.hypot(at[0] - cell.x, at[1] - cell.y) < 700; });
   if (towns.length) opts.push(['crops', 3], ['pilgrims', 2]);
   const caravans = PLACES.filter(P => P.dyn === 'caravan' && (P.until || 0) > day + 1);
   if (caravans.length) opts.push(['caravan', 2]);

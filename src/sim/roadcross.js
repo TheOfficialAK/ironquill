@@ -41,7 +41,7 @@ export function timeAt(legs, s){
 const NAMES = new Map();
 export function ferryName(c){
   let o = NAMES.get(c.id); if (o) return o;
-  let best = null, bd = Infinity; for (const P of PLACES){ if (P.dyn) continue; const n = NODES[P.node]; if (!n) continue; const d = Math.hypot(n[0] - c.x, n[1] - c.y); if (d < bd){ bd = d; best = P; } }
+  let best = null, bd = Infinity; for (const P of PLACES){ if (P.dyn || P.late) continue; const n = NODES[P.node]; if (!n) continue; const d = Math.hypot(n[0] - c.x, n[1] - c.y); if (d < bd){ bd = d; best = P; } }
   const w = waterAt(c.x, c.y), river = w && w.name && w.name !== 'lake' ? w.name : 'the river';
   o = {name: `${best ? best.name : 'The'} Ferry`, river, place: best ? best.id : null}; NAMES.set(c.id, o); return o;
 }
@@ -64,7 +64,7 @@ export const sceneFerry = F => F ? {id: F.id, name: F.name, river: F.river, w: F
 
 /* ---------------------------------------------------------------- the bridges washed out */
 /* the place nearest a point, by name (for the feed and the keepers) */
-export function nearName(x, y){ let best = null, bd = Infinity; for (const P of PLACES){ if (P.dyn) continue; const n = NODES[P.node]; if (!n) continue; const d = Math.hypot(n[0] - x, n[1] - y); if (d < bd){ bd = d; best = P; } } return best ? best.name : 'the road'; }
+export function nearName(x, y){ let best = null, bd = Infinity; for (const P of PLACES){ if (P.dyn || P.late) continue; const n = NODES[P.node]; if (!n) continue; const d = Math.hypot(n[0] - x, n[1] - y); if (d < bd){ bd = d; best = P; } } return best ? best.name : 'the road'; }
 export const washouts = g => (g && g.realm && g.realm.washouts) || [];
 /* a record's state on the day: 'mending' (still out, carpenters at it), 'mended' (stands again), or 'gone' (forgotten) */
 export function washState(g, w){ const a = dayNo(g) - w.day; return a < WASH.mend ? 'mending' : a < WASH.keep ? 'mended' : 'gone'; }

@@ -33,7 +33,7 @@ export function warnDay(g, day){
   if (C.warn && C.warn.day < day) C.warn = null;
   if (!C.warn && cultThreat(g) >= CULT_WARN.at){ const r = rng(hashSeed('cultwarn', day, g.realm.seed));
     if (r() < CULT_WARN.odds*(crusadeOn(g) ? CRUSADE.towns : 1)){
-      const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null, towns = PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair');
+      const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null, towns = PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair' && !p.late);
       const P = here && placeById(here) && r() < CULT_WARN.here ? placeById(here) : r.pick(towns);
       // the watchtower the guild built (iq-m5-341): its watch sees the fires a night sooner and lights the beacon, so the raid is warned two nights ahead
       const beacon = P && workDone(g, P.id, 'watchtower');

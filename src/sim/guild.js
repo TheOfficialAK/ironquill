@@ -463,7 +463,7 @@ export function rescue(g, run){
     text = `Every one of the Company fell in ${where}. Heroes of ${run.rival.name}, working the same halls, found ${who} where they lay and carried them out, keeping ${fee} gold of the haul for their trouble.`;
     const q = ((g.realm.rivals || {}).list || []).find(z => z.name === run.rival.name); if (q) touchRival(g, q, 5, 'dungeon', 'Carried the fallen Company out of a dungeon, for a share of the haul.'); }
   else if (squad){ by = 'squad'; hours = 2; text = `Every one of the Company fell in ${where}. ${squad.name}, out on the same contract, went in after them and brought ${who} out on their shoulders.`; }
-  else { by = 'bearers'; const P = site ? PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair').map(p => { const [x, y] = placePt(p.id); return [p, Math.hypot(x - site.x, y - site.y)]; }).sort((a, b) => a[1] - b[1])[0] : null, town = P ? P[0].name : 'the nearest village';
+  else { by = 'bearers'; const P = site ? PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair' && !p.late).map(p => { const [x, y] = placePt(p.id); return [p, Math.hypot(x - site.x, y - site.y)]; }).sort((a, b) => a[1] - b[1])[0] : null, town = P ? P[0].name : 'the nearest village';
     fee = Math.round(Math.max(R.gold*.3, 12*(1 + grade)*grade)); hours = 4 + Math.round(r()*4);
     const items = (run.items || []).filter(q => !BIG_FIND(q)).sort((a, b) => (a.power || 0) - (b.power || 0)); left = Math.min(items.length, Math.floor((run.items || []).length/2));      /* (the poorest half, never a legendary or ancestral: the owner, 20 Dec) */
     if (left){ const drop = new Set(items.slice(0, left)); run.items = shedGems(g, run.items, run.items.filter(it => !drop.has(it))); R.items = run.items.slice(); }
