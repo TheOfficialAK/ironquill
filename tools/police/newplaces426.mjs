@@ -3,7 +3,8 @@
 // with anyone on it nor lets a barge touch it.
 //   place   on the map, reached by the roads, its own building standing, its own pieces out of doors, a set piece for each act
 //   pace    its lane off the realm's roads and itself marked late, so no dungeon opens by it nor squad reads its board for
-//           being new (two lanes near the hall brought rank C a month forward before this was so)
+//           being new (two lanes near the hall brought rank C a month forward before this was so), and the Steward takes the
+//           Company to its fairs only once you have sent it there
 //   bridge  through ten barges with people crossing all the while: nobody on it off its bearings, no barge under it until it
 //           is right up, everyone over in the end (they press on at the bank all the while, as the town's people do)
 // Its canary (canary()): the same bridge with nobody held back must be caught.
@@ -25,6 +26,9 @@ export async function data(){ const out = [], bad = (t, at) => out.push(F('error
   for (const id of N.NEW_PLACE_IDS){ const P = W.PLACES.find(p => p.id === id); if (!P){ bad(`${id} is not on the map.`); continue; }
     const way = C.pathBetween('hall', id); if (!way || way.length < 2) bad(`No road reaches ${P.name}.`);
     if (!P.late || R.ROADS.some(w => w.includes(P.node))) bad(`${P.name} is drawn on by the realm's older draws: the pace moves with it.`, 'src/sim/world.js');
+    { const g = Object.assign((await imp('sim/guild.js')).newGuild(), {life: {places: {}}}), PL = await imp('sim/places.js'); let was = 0, now = 0; for (let d = 0; d < 360 && !now; d++){ g.clock = d*1800; g.realm.lastHour = d*24; if (!PL.feastsAhead(g.realm.seed, d*24, 48).some(q => q.place === id)) continue;
+        const goes = () => ['hall', 'town', 'millbrook', 'thornby', 'highmoor'].some(at => { const F = C.stewardFeast(g, at); return !!F && !F.here && F.q.place === id; }); g.life.places[id] = {visits: 0}; if (goes()) was++; g.life.places[id] = {visits: 1}; if (goes()) now++; }
+      if (was) bad(`The Steward takes the Company to ${P.name} before you ever sent it there.`, 'src/sim/company.js'); if (!now) bad(`The Steward never goes back to ${P.name} for its fairs.`, 'src/sim/company.js'); }
     const L = CM.buildCity(id); for (const b of new Set(N.NEW_SIGS.filter(q => q.place === id).map(q => q.bld))) if (!L.bld.some(q => q.svc === b)) bad(`${P.name} has no ${b}.`, 'src/view/citymap.js');
     if (!L.objs.some(o => /^px_/.test(o.type) && !o.in)) bad(`${P.name} has nothing of its own out of doors.`, 'src/view/citymap.js');
     for (const q of N.NEW_SIGS.filter(q => q.place === id)) if (!S4.NORTH_STAGE[q.act]) bad(`${q.name} at ${P.name} has nothing to watch.`, 'src/view/townstage4.js'); }
