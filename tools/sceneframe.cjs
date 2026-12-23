@@ -156,7 +156,7 @@ const SETUP = {
     q.setSpeed(1); const rr = q.raidRun; return rr && rr.raid ? 'raid on the Quarter, ' + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
   // the same raid under way on the hall and fought in the living hall (view/hallsiege.js), its defenders heroes of the guild at home
   siege: () => `const g = q.guild, IT = await import('/src/sim/items.js'), RG = await import('/src/sim/rng.js'), r = RG.rng(3), kit = (c, lv) => IT.starterKit(r, c, lv);
-    q.run = null; g.realm.trip = null; g.realm.seatAsk = null; g.realm.welcomed = true; g.realm.rank = ${BIG ? "'A'" : "'B'"}; q.hud.watchScene = false;
+    q.run = null; g.realm.trip = null; g.realm.seatAsk = null; g.realm.welcomed = true; if (g.realm.ladder) g.realm.ladder.notes = []; g.realm.rank = ${BIG ? "'A'" : "'B'"}; q.hud.watchScene = false;
     const names = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Sela', 'Tor', 'Ilsa', 'Garr'], cls = ['knight', 'ranger', 'mage', 'berserker', 'cleric', 'paladin', 'rogue', 'bard'];
     const inputs = {seed: 4242, level: 30, rank: ${BIG ? "'A'" : "'B'"}, rooms: ${BIG ? 'Object.assign({}, g.rooms)' : '{vault: 3, barracks: 3, yard: 3, tavern: 3, archive: 3, trophy: 3, chapel: 3, infirmary: 3, forge: 3, armoury: 3, maproom: 2}'}, vt: 3, scouted: true, wardens: [{name: 'Gareth', cls: 'knight', lv: 28, post: 'gate', room: 'gate', role: 'warden', k: .6}],
       defenders: Array.from({length: ${+process.env.RAIDN || 8}}, (_, i) => ({name: names[i % 8] + (i < 8 ? '' : ' ' + (i >> 3)), cls: cls[i % 8], lv: 30, acumen: .7, post: i ? 'home' : 'guard', room: 'great', gear: kit(cls[i % 8], 30)})),
