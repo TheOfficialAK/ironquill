@@ -232,10 +232,10 @@ export class Cloud {
       // (the save unpacked first; a read that fails never counts as an empty cloud: read again in a few seconds)
       const seq = ++this.readSeq, data = s.exists() ? s.data() : null;
       if (!s.metadata.fromCache) this.heard();      /* (a read from the server: the cloud is there, iq-m5-331) */
-      const take = R => { if (seq !== this.readSeq) return; this.remote = R; if (this.lastErr && (this.lastErr.kind === 'read' || this.lastErr.kind === 'listen')) this.lastErr = null; if (first){ first = false; this.dropAsk(); this.firstRead(); } };
+      const take = R => { if (seq !== this.readSeq || this.sess !== sess) return; this.remote = R; if (this.lastErr && (this.lastErr.kind === 'read' || this.lastErr.kind === 'listen')) this.lastErr = null; if (first){ first = false; this.dropAsk(); this.firstRead(); } };
       let tries = 0;
-      const retry = e => { if (seq !== this.readSeq) return; note('read', e && e.message); this.lastErr = {code: 'read: ' + (e && e.message), at: Date.now(), kind: 'read'};
-        setTimeout(async () => { if (seq !== this.readSeq || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, Math.min(ASK.most, 3000*2**Math.min(5, tries++))); };
+      const retry = e => { if (seq !== this.readSeq || this.sess !== sess) return; note('read', e && e.message); this.lastErr = {code: 'read: ' + (e && e.message), at: Date.now(), kind: 'read'};
+        setTimeout(async () => { if (seq !== this.readSeq || this.sess !== sess || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, Math.min(ASK.most, 3000*2**Math.min(5, tries++))); };
       this.readSave(data).then(take, retry);
     }, e => { if (this.status !== 'SAVED' || !this.heardAt || Date.now() - this.heardAt > HEARD_MS) this.status = this.offWord(); note('listen', e.code || e.message); this.lastErr = {code: 'listen: ' + (e.code || e.message), at: Date.now(), kind: 'listen'}; this.listenDead = true; this.relisten(); }));      /* (417, the user's 21 Dec photos: red "did not take the last save" with no reason for ten minutes was the listener reconnecting, not a save refused; kept as its own error so the light says so) */      /* (13 Nov: a listener that errors is gone for good; listen again once back online) */
     // (iq-m5-279) a backup: no first read from the listener within CONFIRM.wait while online, ask the server itself
