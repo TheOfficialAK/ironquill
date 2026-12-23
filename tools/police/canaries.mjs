@@ -363,6 +363,7 @@ export const CANARIES = [
   {name: 'the cloud never asks needlessly', guards: 'data:the cloud never asks needlessly (iq-m5-289)', fn: async () => (await CL289.canary()) ? [] : fail('the cloud never asks needlessly', 'iq-m5-288\'s settle (the card on coming back after playing on offline) was not caught.', 'tools/cloudresume289.mjs')},
   {name: 'monsters never stand about ignored', guards: 'live:monsters never stand about ignored (iq-m5-289)', fn: () => ghostCanary()},
   {name: 'a hard line in the light', guards: 'data:no hard edge in the light (iq-m5-424)', fn: () => lightCanary()},
+  {name: 'a bridge lifted with people on it', guards: 'data:the new places (iq-m5-426)', fn: async () => (await import('./newplaces426.mjs')).canary()},
   {name: 'mist laid in rows', guards: 'data:the mist lies in banks (iq-m5-424)', fn: async () => (await import('./mist424.mjs')).canary()},
   {name: 'nobody held nose to nose', guards: 'live:nobody held nose to nose (iq-m5-289)', fn: () => heldCanary()},
   {name: 'every gear name its own', guards: 'static:every gear name its own (iq-m5-302)', fn: async () => (await (await import('./gearnames.mjs')).canary()) ? [] : fail('every gear name its own', 'a set piece planted with another piece\'s name was not caught.', 'tools/police/gearnames.mjs')},
