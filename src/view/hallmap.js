@@ -684,9 +684,10 @@ export class HallMap {
         const x = fx > 0 ? o.x + w : fx < 0 ? o.x - 1 : mx, y = fy > 0 ? o.y + h : fy < 0 ? o.y - 1 : my; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1) S.hearth.push({at: [x + .5, y + .5], face: {x: mx + .5, y: my + .5}, grand: true}); }
       if (o.type === 'dummy'){ const at = beside(c, [[1, 0], [0, 1], [1, 1], [-1, 1]]); if (at) S.dummy.push({at, face: c}); }
       if (o.type === 'target'){ const [fx, fy] = DIRS[frontOf('target', o.v) || 0]; for (const k of [5, 4, 6]) if (free(o.x + fx*k, o.y + fy*k)){ S.butt.push({at: [o.x + fx*k + .5, o.y + fy*k + .5], face: c}); break; } } }
-    // a healing cleric's place at a dummy (24 Dec): three or four cells off it, the ground between clear
+    // a healing cleric's place at a dummy (24 Dec): three or four cells off it in the same
+    // yard, the ground between clear
     for (const q of S.dummy){ const X = Math.floor(q.face.x), Y = Math.floor(q.face.y);
-      far: for (const n of [4, 3]) for (const [dx, dy] of DIRS){ let k = 1; while (k <= n && free(X + dx*k, Y + dy*k)) k++; if (k > n){ S.far.push({at: [X + dx*n + .5, Y + dy*n + .5], face: q.face}); break far; } } }
+      far: for (const n of [4, 3]) for (const [dx, dy] of DIRS.concat([[1, 1], [-1, 1], [1, -1], [-1, -1]])){ let k = 1; while (k <= n && free(X + dx*k, Y + dy*k) && this.roomAt(X + dx*k, Y + dy*k) === this.roomAt(X, Y)) k++; if (k > n){ S.far.push({at: [X + dx*n + .5, Y + dy*n + .5], face: q.face}); break far; } } }
     return S;
   }
   /* every piece of the Quarter's furniture someone uses (iq-m5-155, src/world/uses.js), with its free spots and its room */
