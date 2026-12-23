@@ -16,7 +16,7 @@ import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
-import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
+import { CLASSES, classOf, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
@@ -154,7 +154,7 @@ const FOES = {
   r_knight:    {sprite: null, hp: 520, dmg: [32, 46], range: 1.15, rate: 1.0, speed: 1.9, armour: .28, name: 'Raider'},
   r_ranger:    {sprite: null, hp: 340, dmg: [24, 36], range: 9.0, rate: 1.05, speed: 2.0, armour: .1, proj: 'arrow', name: 'Raider'},
   r_mage:      {sprite: null, hp: 285, dmg: [40, 56], range: 9.0, rate: 2.3, speed: 1.8, armour: .05, proj: 'fireball', name: 'Raider'},
-  r_cleric:    {sprite: null, hp: 380, dmg: [13, 19], range: 1.15, rate: 1.2, speed: 1.9, armour: .15, heal: [64, 86], healRate: 2.3, name: 'Raider'}
+  r_cleric:    {sprite: null, hp: 380, dmg: [13, 19], range: 8.25, rate: 4.2, speed: 1.9, armour: .15, proj: 'light', heal: [64, 86], healRate: 2.3, name: 'Raider'}
 };
 /* how well each hero reads a fight: reaction time, noticing telegraphs, saving abilities for the right moment.
    Comes from experience and traits later; gear never raises it. */
@@ -477,7 +477,7 @@ export function heroSheetStats(h){
    (health against armour, blocks, a rogue's slips and plate); hps: healing a second while they heal (healers). In the
    fight's own units (tools/police/gearG1.mjs measures dps against a real fight); times ns for the numbers shown. */
 export function heroFight(h, gear){
-  const G = gear || h.gear || {}, H = {cls: h.cls, sub: h.sub, gear: G}, lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(H) / (powerAt(lv)*.82), {st, uq} = gearStats(H);
+  const G = gear || h.gear || {}, H = {cls: h.cls, sub: h.sub, gear: G}, lv = h.lv || 1, c = classOf(h), m = gearScore(H) / (powerAt(lv)*.82), {st, uq} = gearStats(H);
   for (const [pk, PT] of perkList(h)){ const P = PT[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;
@@ -562,14 +562,14 @@ function heroOffense(run, h){
 /* how much a hero's active skills add to their damage, roughly */
 const skillOffense = h => (h.skills || []).reduce((a, q) => a + (q.rare ? .05*q.rm : 0) + (['strike', 'splash', 'chain', 'whirl', 'blast', 'multi', 'dot', 'dash', 'mark', 'leapin', 'line', 'judge'].includes(q.kind) || ((q.kind === 'buff' || q.kind === 'frenzy') && (q.k === 'dmg' || q.k === 'aspd')) ? .03*q.rm : 0), 0);
 function heroOffense0(run, h){
-  const st = h.st || {}, c = CLASSES[h.cls];
+  const st = h.st || {}, c = classOf(h);
   const crit = .18 + (st.crit || 0) + (has(h, 'unwritten') ? .1 : 0), cm = (has(h, 'gauntlets') ? 2.4 : 1.9) + (st.critDmg || 0);
   return h.mult * (1 + (st.dmg || 0) + .7*(st.boss || 0) + .2*(st.adds || 0) + .2*(st.stagger || 0) + .5*(st.pierce || 0)*(1 - (c.role === 'healer' ? 1 : 0))
       + .33*(st.finisher || 0) + .8*(c.proj ? (st.far || 0) : (st.close || 0)) + .25*(st.bleed || 0) + .2*(st.sear || 0) + .5*(st.sworn || 0))      // (the fight affixes, iq-m5-170)
     * (1 + (st.aspd || 0) + (has(h, 'endless') ? .15 : 0)) * (1 + crit*(cm - 1)) / (1 + .18*.9) * (has(h, 'kingsbane') ? 1.2 : 1) * (1 + .5*(st.cdr || 0)) * (1 + pwFitOf(h, h.pw).dps);      // (its powers too, iq-m5-199)
 }
 function heroDefense(run, h){
-  const st = h.st || {}, c = CLASSES[h.cls], arm = Math.min(.6, c.armour + (st.armour || 0));
+  const st = h.st || {}, c = classOf(h), arm = Math.min(.6, c.armour + (st.armour || 0));
   return (h.maxHp / (c.hp * (h.lvF || 1))) / .95 * (1 - c.armour) / (1 - arm) * (1 + 4*(st.leech || 0) + .6*(st.mend || 0) + .6*(st.block || 0) + (has(h, 'orra') ? .25 : 0) + .3*(st.thorns || 0) + .25*(st.potion || 0) + .4*(st.heal || 0) + .3*(st.ward || 0) + (has(h, 'hollowmere') ? .15 : 0) + .7*(st.shoulder || 0) + .5*(st.wind || 0) + .3*(st.chill || 0)) * (1 + (h.pw ? (F => F.tough + .5*F.hps)(pwFitOf(h, h.pw)) : 0));
 }
 /* Good gear against bosses (iq-m5-170, the equipment spec's 3B, signed off 7 Nov): a master or lieutenant matches the kit
@@ -2403,7 +2403,7 @@ function outOfLane(run, h){
   return false; }
 function holdOff(run, h, f){
   h.still = 'holding off'; h.stillT = run.t;      // (out of its reach, ready, until its guard drops: the stillness watchdog's reason, iq-m5-327)
-  const c = CLASSES[h.cls], d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.min(Math.max(d0, 3), Math.max(3, c.range)) : Math.max(2.3, (KF(f).range || 1.5) + 1);
+  const c = classOf(h), d0 = dist(h, f) || 1, want = BACKLINE.has(c.role) ? Math.min(Math.max(d0, 3), Math.max(3, c.range)) : Math.max(2.3, (KF(f).range || 1.5) + 1);
   if (BACKLINE.has(c.role) && c.proj){ h.hoBl = los(run.d, h.x, h.y, f.x, f.y) ? 0 : (h.hoBl || 0) + DT;      /* (a bow or a staff holding off out of sight of the master goes round to ground with a shot at it, ready for when its guard drops: a ranger held off behind a pillar 9 s at Highvault, iq-m5-403) */
     if (h.hoBl > BLIND_T){ const ap = shotSpot(run, h, f, Math.max(3.2, c.range*.85)); if (ap && Math.hypot(ap[0] - h.x, ap[1] - h.y) > .3){ moveToward(run, h, ap[0], ap[1], c.speed, {near: .3}); h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; return; } } }
   if (d0 < want - .2){ moveToward(run, h, f.x + (h.x - f.x)/d0*want, f.y + (h.y - f.y)/d0*want, c.speed, {near: .2}); h.facing = (f.x - h.x - (f.y - h.y)) > 0 ? 1 : -1; return; }
@@ -2421,7 +2421,7 @@ function holdOff(run, h, f){
 const FAR_WALK = 3.2;      /* (beyond its reach by more than the widest ring pickSpot looks round, out of sight: walked to, 412) */
 const BLIND_T = 2;      /* (seconds a bow or a spell goes without a sight of its foe before it moves to get one, iq-m5-324b) */
 function heroAct(run, h, foesNear){
-  const c = CLASSES[h.cls];
+  const c = classOf(h);
   const bR = blowRate(run); { const ck = cmdK(run); for (const q of h.skills || []) q.cdT -= DT*ck/bR; } h.skG = (h.skG || 0) - DT/bR;      /* (Battle Command: the party's skills come round sooner while the Warmaster stands, iq-m5-319) */
   if (stat(h, 'wind') && h.windFight !== run.fightNo && h.hp > 0 && h.hp < h.maxHp*AFX.windAt && foesNear && foesNear.length) secondWind(run, h);      // once a fight (iq-m5-170)
   { const aT = (run.stressOn && h.shaken ? DT*stressAct(run, h) : DT)/bR; h.cd -= aT; h.cd2 -= aT; h.cd3 -= aT; }      // shaken: slower to act (sim/stress.js)
@@ -2606,7 +2606,7 @@ function slotX(run){ if (run._slotX != null) return run._slotX; const H = (run.h
   return (run._slotX = H.reduce((a, h) => a + Math.max(0, (h.skills || []).filter(q => q.kind !== 'passive').length - 4), 0)/H.length); }
 export const SKILL_TUNE = {dmg: .6, heal: .6, cd: 1.3, foeHp: .2, foeDmg: .08, fadeLv: 60};
 function skillCtx(run, h, tgt, foesNear, allies){
-  const c = CLASSES[h.cls], T = SKILL_TUNE;
+  const c = classOf(h), T = SKILL_TUNE;
   const blow = () => roll(run, c.dmg) * h.mult * (c.role === 'caster' ? 1 : 1), heal = () => roll(run, c.heal || [40, 60]) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal'));
   const kindOf = c.role === 'caster' ? 'fire' : c.proj ? 'shot' : 'melee', reach = (c.proj ? c.range : c.range + .4), near = foesNear.filter(f => f.alive && f.kind !== 'cage');
   const hurtAllies = allies.filter(a => a.hp < a.maxHp*.8 && dist(h, a) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp);
@@ -4264,9 +4264,9 @@ const RAIDER = {knight: 'r_knight', ranger: 'r_ranger', mage: 'r_mage', cleric: 
    f.hero for what comes next; the kit's grade the raiding guild's rank's (q.rank), else the old guess by level */
 export function raiderHero(q, r){ const gr = q.rank ? gradeTop(q.rank) : Math.max(1, Math.min(8, 1 + Math.floor((q.lv || 1)/12)));
   const H = {name: q.name, cls: q.cls, lv: q.lv || 1, traits: [], gear: q.gear || lootKit(r, q.cls, q.lv || 1, gr, capRarity), loadout: q.loadout, books: q.books, lessons: q.lessons, rare: q.rare};
-  H.sub = q.sub || ((q.lv || 1) >= 10 ? stewardSub(H) : null);      /* (our own warband's heroes keep their path and skills, job 4) */ const F = heroFight(H), c = CLASSES[q.cls] || CLASSES.knight, per = F.dps*F.period;
+  H.sub = q.sub || ((q.lv || 1) >= 10 ? stewardSub(H) : null);      /* (our own warband's heroes keep their path and skills, job 4) */ const F = heroFight(H), c = classOf(H) || CLASSES.knight, per = F.dps*F.period;
   H.form = formOf(H); H.stats = statsOf(H); H.slots = slotsFor(H); H.loadout = loadout(H).map(z => z.id); H.passives = passivesOf(H).map(z => z.id);      /* (after the rating: the fight reads only gear, path and level, as before) */
-  return {hero: H, gear: H.gear, sub: H.sub, k: Object.assign({}, FOES[RAIDER[q.cls] || 'r_knight'], {hp: Math.round(F.hp), dmg: [per*.85, per*1.15], rate: F.period, armour: F.arm, range: c.range,
+  return {hero: H, gear: H.gear, sub: H.sub, k: Object.assign({}, FOES[RAIDER[q.cls] || 'r_knight'], {hp: Math.round(F.hp), dmg: [per*.85, per*1.15], rate: F.period, armour: F.arm, range: c.range, proj: q.cls === 'cleric' ? c.proj || undefined : q.cls === 'bard' ? undefined : FOES[RAIDER[q.cls] || 'r_knight'].proj,
     heal: c.heal ? c.heal.map(v => v*F.hps*c.healRate*2/(c.heal[0] + c.heal[1])) : FOES[RAIDER[q.cls] || 'r_knight'].heal, healRate: c.healRate || FOES[RAIDER[q.cls] || 'r_knight'].healRate})}; }
 export const HOME = 1, WARY = .88, WARD_FALL = .16, WARD_FLOOR = .1;      // (the Steward's party falls back at a sixth of its health, never below a tenth)
 /* a defender's edge now: the hall's built defences (vault.js homeAdvantage), and the vault level below is fortified
@@ -4561,7 +4561,7 @@ function tdefAct(run, h, raiders){
   if (tg.length && heroAct(run, h, tg)) return;
   if (relicHome(run, h)) return;
   const c = run1.sort((a, b) => dist(a, h) - dist(b, h))[0];
-  if (c){ travel(run, h, c.x, c.y, (CLASSES[h.cls] || CLASSES.knight).speed*1.1, {near: (CLASSES[h.cls] || CLASSES.knight).range*.8}); return; }
+  if (c){ travel(run, h, c.x, c.y, (CLASSES[h.cls] || CLASSES.knight).speed*1.1, {near: (classOf(h) || CLASSES.knight).range*.8}); return; }
   if (Math.hypot(at[0] - h.x, at[1] - h.y) > 2.2) travel(run, h, at[0], at[1], (CLASSES[h.cls] || CLASSES.knight).speed*1.1, {near: 1.6}); }
 /* each tick: a carrier who falls drops what they carry where they fell (a raider, or a defender carrying it back) */
 function relicTick(run){
@@ -4667,7 +4667,7 @@ function raidCore(run){
   // a scouted raid (14 Nov): the line at the gate holds; the blades take the raiders as they come through it, the ranged
   // shoot from the wall at what they can reach; once a raider is past the line it gives ground back towards the vault
   const G = R.scouted && d.raid.gate, gx = G ? G.x + G.w/2 : 0, gy = G ? G.y : 0;
-  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? Math.hypot(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : Math.hypot(f.x - gx, f.y - gy) < TURN.engage) || isRanged(h) && !isFront(h) && dist(f, h) < CLASSES[h.cls].range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
+  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? Math.hypot(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : Math.hypot(f.x - gx, f.y - gy) < TURN.engage) || isRanged(h) && !isFront(h) && dist(f, h) < classOf(h).range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
   const holding = h => h.turn && (h.stand && h.stand !== 'gate' ? !h.loosed : !R.pushed);      /* (RAID-HALL: each holds their stand till raiders reach it; the gate's line till it is pushed) */
   if (G) for (const h of heroes) if (h.turn && h.stand && h.stand !== 'gate' && !h.loosed && holdSees(h).some(f => dist(f, h) < STAND.reach)) h.loosed = true;
   if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.back), 2.2); for (const h of heroes) if (h.stand === 'gate' && !h.warden && h.back){ h.home = h.back; h.stand = 'hall'; h.loosed = false; } }      /* (the gate's line falls back into the great hall, RAID-HALL) */
@@ -4690,13 +4690,13 @@ function raidCore(run){
     if (!respond(run, h)) continue;
     // guards hold the approach until the door is down, then follow the raiders in; everyone else goes for the nearest raider
     if (h.post === 'guard'){ const tgt = raiders.filter(f => zoneOf(run, f) === 1 && (run.gateOpen || dist(f, h) < 7)).sort((a, b) => dist(a, h) - dist(b, h))[0];
-      if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed, {near: CLASSES[h.cls].range*.8});
+      if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed, {near: classOf(h).range*.8});
       else if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
       continue; }
     if (holding(h)){ if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else h.facing = 1; continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
     const hot = f => R.relicMode && (f.prize || f.carry) && dist(f, h) < RELIC_RAID.fetch ? 0 : 1;      /* (a raider running with the relic, a head or a sack is chased first, iq-m5-403) */
     const tgt = raiders.slice().sort((a, b) => hot(a) - hot(b) || (zoneOf(run, a) !== zoneOf(run, h)) - (zoneOf(run, b) !== zoneOf(run, h)) || dist(a, h) - dist(b, h))[0];
-    if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: CLASSES[h.cls].range*.8});
+    if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: classOf(h).range*.8});
   }
   // the raiders lose heart when half of them are down, and nobody stays past the bells
   const down = run.foes.filter(f => !f.alive).length + R.sealed.length;
