@@ -2,6 +2,8 @@
 // each is somewhere to go, not a picture on the map, and Sallowbar's lifting bridge (src/view/liftbridge.js) never lifts
 // with anyone on it nor lets a barge touch it.
 //   place   on the map, reached by the roads, its own building standing, its own pieces out of doors, a set piece for each act
+//   pace    its lane off the realm's roads and itself marked late, so no dungeon opens by it nor squad reads its board for
+//           being new (two lanes near the hall brought rank C a month forward before this was so)
 //   bridge  through ten barges with people crossing all the while: nobody on it off its bearings, no barge under it until it
 //           is right up, everyone over in the end
 // Its canary (canary()): the same bridge with nobody held back must be caught.
@@ -19,9 +21,10 @@ export async function crossing(LiftBridge, held = true){ const W = 78, H = 78, t
   return {on, hit, up, over, worst, barges: L.n}; }
 export const canary = async () => { const { LiftBridge } = await import(ROOT + '/' + AT), q = await crossing(LiftBridge, false); return q.on ? [F('error', A, 'People on the bridge as it lifts.', AT)] : []; };
 export async function data(){ const out = [], bad = (t, at) => out.push(F('error', A, t, at || 'src/sim/newplaces.js')), imp = p => import(ROOT + '/src/' + p);
-  const N = await imp('sim/newplaces.js'), W = await imp('sim/world.js'), C = await imp('sim/company.js'), CM = await imp('view/citymap.js'), S4 = await imp('view/townstage4.js'), { LiftBridge } = await imp('view/liftbridge.js');
+  const N = await imp('sim/newplaces.js'), W = await imp('sim/world.js'), C = await imp('sim/company.js'), R = await imp('sim/realm.js'), CM = await imp('view/citymap.js'), S4 = await imp('view/townstage4.js'), { LiftBridge } = await imp('view/liftbridge.js');
   for (const id of N.NEW_PLACE_IDS){ const P = W.PLACES.find(p => p.id === id); if (!P){ bad(`${id} is not on the map.`); continue; }
     const way = C.pathBetween('hall', id); if (!way || way.length < 2) bad(`No road reaches ${P.name}.`);
+    if (!P.late || R.ROADS.some(w => w.includes(P.node))) bad(`${P.name} is drawn on by the realm's older draws: the pace moves with it.`, 'src/sim/world.js');
     const L = CM.buildCity(id); for (const b of new Set(N.NEW_SIGS.filter(q => q.place === id).map(q => q.bld))) if (!L.bld.some(q => q.svc === b)) bad(`${P.name} has no ${b}.`, 'src/view/citymap.js');
     if (!L.objs.some(o => /^px_/.test(o.type) && !o.in)) bad(`${P.name} has nothing of its own out of doors.`, 'src/view/citymap.js');
     for (const q of N.NEW_SIGS.filter(q => q.place === id)) if (!S4.NORTH_STAGE[q.act]) bad(`${q.name} at ${P.name} has nothing to watch.`, 'src/view/townstage4.js'); }
