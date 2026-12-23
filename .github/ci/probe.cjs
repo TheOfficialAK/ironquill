@@ -1,6 +1,6 @@
 // temporary (425): the four changes together, looked at; removed before the build
 const pw = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib');
-const PORT = +(process.argv[2] || 8765), ROOT = path.join(__dirname, '../..'), GLQ = '&glhw=1';
+const PORT = +(process.argv[2] || 8765), ROOT = path.join(__dirname, '../..'), GLQ = '&gl=0';
 const dir = path.join(ROOT, 'tools/savecorpus'), bd = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, 'veteran.json.br')));
 const keys = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, bd, 'veteran.json.br'))).toString()).keys;
 process.env.BIG = '1'; process.env.RAIDN = '52'; process.env.RAIDERS = '14';
@@ -22,6 +22,6 @@ const READ = async secs => { const F = globalThis.__IQ_FM; if (!F || !F.times) r
   for (let i = 0; i < 30 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1000); }
   await p.evaluate(GROW); await p.evaluate(() => { const g = window.__iq.guild; g.realm.welcomed = true; g.settings = Object.assign({}, g.settings || {}, {meter: 0}); }); console.log('build ' + await p.evaluate(() => window.APP_VERSION + ' gl ' + JSON.stringify({on: globalThis.__IQ_GL.on, why: globalThis.__IQ_GL.why})));
   for (const [n, [js, waits]] of Object.entries(V)){ const t = Date.now(); try { const r = await Promise.race([p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); ${js} })()`), new Promise((_, no) => setTimeout(() => no(new Error('took too long')), 200000))]); let i = 0;
-      for (const w of waits){ await p.waitForTimeout(w); const im = (await p.screenshot({type: 'jpeg', quality: 62})).toString('base64'); const k = `bchip-${n}${i++}`; console.log(`== ${k} (${r}) ${Date.now() - t} ms`); for (let j = 0; j < im.length; j += 6000) console.log(`PIC:${k}:${im.slice(j, j + 6000)}`); }
+      for (const w of waits){ await p.waitForTimeout(w); const im = (await p.screenshot({type: 'jpeg', quality: 62})).toString('base64'); const k = `bclassic-${n}${i++}`; console.log(`== ${k} (${r}) ${Date.now() - t} ms`); for (let j = 0; j < im.length; j += 6000) console.log(`PIC:${k}:${im.slice(j, j + 6000)}`); }
       console.log(`   ${n}: ${await p.evaluate(READ, 4)}`); } catch (e){ console.log(`== ${n} FAILED ${String(e).slice(0, 400)}`); } }
   await b.close(); process.exit(0); })().catch(e => { console.log('FAILED', e); process.exit(1); });
