@@ -90,7 +90,7 @@ export function ruleHelpers(G, at, open, taken, ownerAt){
       const free = (xx, yy) => { if (xx < X0 || yy < Y0 || xx > X1 || yy > Y1 || mine(xx, yy)) return false; const i = at(xx, yy); return i >= 0 && inRoom(i, r) && open(i) && !(G.block && G.block[i]); };
       const seen = new Set(); let n = 0; for (let yy = Y0; yy <= Y1; yy++) for (let xx = X0; xx <= X1; xx++){ const k = yy*W + xx; if (seen.has(k) || !free(xx, yy)) continue; n++; const q = [[xx, yy]]; seen.add(k);
         while (q.length){ const [a, b] = q.pop(); for (const [dx, dy] of DIRS){ const nx = a + dx, ny = b + dy, kk = ny*W + nx; if (!seen.has(kk) && free(nx, ny)){ seen.add(kk); q.push([nx, ny]); } } } } return n; };
-    return count(true) > Math.max(1, count(false)) || (solid && shut(true) > shut(false)); };      // (parts of 4 cells or more: a corner nook of three behind a chest is a nook, not a room cut in two)      // (a room already in parts is not made worse; a piece that would part it again is refused)
+    const parted = count(true); return parted > 1 && parted > count(false) || (solid && shut(true) > shut(false)); };      // (parts of 4 cells or more: a corner nook of three behind a chest is a nook, not a room cut in two)      // (a room already in parts is not made worse; a piece that would part it again is refused)
   const faceAt = i => G.ownFace ? G.ownFace.get(i) : undefined;
   return {at, open, taken, ownerAt, door, roomW, splits, faceAt}; }
 

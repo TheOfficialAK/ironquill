@@ -1589,12 +1589,13 @@ export class HallMap {
   /* a raid's pieces painted before it is shown (iq-m5-406, the night raid: its first frame painted some 185 of them at
      once, a freeze of seconds on a phone): ms milliseconds a frame, true once every piece is painted (or after RAID_WARM.max
      seconds, the rest painted as before). main.js shows the Quarter meanwhile. View only */
-  raidWarm(run, ms){ if (!RAID_WARM.on) return true; const W0 = this._rw;
+  raidWarm(run, ms, ahead){ if (!RAID_WARM.on) return true; const W0 = this._rw;
     if (!W0 || W0.seed !== run.seed){ const d = run.d, B = run.raid && run.raid.away ? [] : (this.L && this.L.bld) || [];
       if (!d._r3){ this.raidDressing(run, true); }      // (its feast and props laid, nothing painted: see raidDressing's dry)
       const keys = new Map(); for (const o of this.raidObjs(run)) if (!artReady(o.type, o.v, null, null, 0)) keys.set(o.type + '|' + (o.v | 0), [o.type, o.v]);
       this._rw = {seed: run.seed, todo: [...keys.values()], job: null, t0: performance.now(), n: keys.size, done: false}; }
     const R = this._rw; if (R.done) return true;
+    if (ahead) R.t0 = performance.now();      // (painted on the ride, view/ridepaint.js: nobody waits on it)
     const until = performance.now() + ms;
     while (R.todo.length || R.job){ if (performance.now() >= until) return false;
       if ((performance.now() - R.t0)/1000 > RAID_WARM.max){ R.done = true; RAID_WARM.late++; return true; }
