@@ -256,9 +256,10 @@ class Chip {
      what is there times one less the picture's alpha, plus the picture, so a picture sent with its alpha as nothing is simply
      added, the very sum 'lighter' makes. Each corner says which it is (K, in its layer number: vK in the shader). The Guild
      Quarter at night changed between the two some 370 times a frame, for the glows of the heroes' gear, each change a list of its
-     own to the chip. In a layer (its alpha is read later) 'lighter' stays a blend of its own. A smoothed picture from the shared pages
+     own to the chip. In a layer (its alpha is read later) 'lighter' stays a blend of its own, but for one its painter says is covered
+     whole (BatchContext.covered: nothing added changes its alpha). A smoothed picture from the shared pages
      is told in the same number (vS), so only a picture with a texture of its own changes how it is read */
-  use(t, blend, smooth, sc, layer, S){ const gl = this.gl; this.K = 0; if (blend === 1 && (this.side || !this.fb) && GL.mix !== false){ blend = 0; this.K = 8192; } if (layer != null && layer !== -1){ if (smooth) this.K += 16384; smooth = Math.max(0, this.smooth); } this.L = layer == null ? -1 : layer; const B = this.B; if (S){ B[0] = S.x*S.iw; B[2] = (S.x + S.w)*S.iw; if (S.flip){ B[1] = 1 - (S.y + S.h)*S.ih; B[3] = 1 - S.y*S.ih; } else { B[1] = S.y*S.ih; B[3] = (S.y + S.h)*S.ih; } } else { B[0] = B[1] = -2; B[2] = B[3] = 3; } if (t === this.arr) t = this.tex;      // (the pages are always there, on their own unit: drawing from one never changes what else is bound)
+  use(t, blend, smooth, sc, layer, S){ const gl = this.gl; this.K = 0; if (blend === 1 && (this.side || !this.fb || this.fb.solid) && GL.mix !== false){ blend = 0; this.K = 8192; } if (layer != null && layer !== -1){ if (smooth) this.K += 16384; smooth = Math.max(0, this.smooth); } this.L = layer == null ? -1 : layer; const B = this.B; if (S){ B[0] = S.x*S.iw; B[2] = (S.x + S.w)*S.iw; if (S.flip){ B[1] = 1 - (S.y + S.h)*S.ih; B[3] = 1 - S.y*S.ih; } else { B[1] = S.y*S.ih; B[3] = (S.y + S.h)*S.ih; } } else { B[0] = B[1] = -2; B[2] = B[3] = 3; } if (t === this.arr) t = this.tex;      // (the pages are always there, on their own unit: drawing from one never changes what else is bound)
     if (this.side){ if (t !== this.tex || layer === -1 || blend && blend !== 5) this.side = 2; return; }      // (drawn aside: from the shared pages only, added or cut out, or the old way, BatchContext.aside)
     if (t !== this.tex || blend !== this.blend || smooth !== this.smooth || sc !== this.sc){ if (this.n){ const W = GL.brk; W[t !== this.tex ? 'tex' : blend !== this.blend ? 'blend' : smooth !== this.smooth ? 'smooth' : 'clip']++;
         if (GL.trace && t !== this.tex){ const st = (new Error().stack || '').split('\n').slice(2).find(l => /\/src\/(?!gfx\/glbatch|view\/stillframe)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (S ? ` ${S.w}x${S.h}${S.layer < 0 ? (S.flip ? ' kept' : ' own') : ''}` : ' fill'); const A = GL.texAt || (GL.texAt = {}); A[k] = (A[k] || 0) + 1; } } this.flush();
@@ -437,6 +438,9 @@ export class BatchContext {
       R = ch.sideEnd(i, cut); }
     if (!R) return false; if (!R.w) return true;      // (no w: nothing glows this moment)
     this.save(); this.setTransform(1, 0, 0, 1, 0, 0); this.imageSmoothingEnabled = false; this.globalCompositeOperation = 'lighter'; this.drawImage(ch.sideL, R.sx, R.sy, R.w, R.h, R.x, R.y, R.w, R.h); this.restore(); return true; }
+  /* a layer's painter says it is covered whole, no pixel seen through, while on (425, the light laid over the scene): what is added to
+     it then goes in the one list (Chip.use). The screen always is */
+  covered(on){ if (this.T) this.T.solid = !!on; }
   reset(){ this.layGroup(); this.s.reset ? this.s.reset() : null; this.cv0 = -1; this.S.width = 0; this.sync(); }
   // ---- the transform
   setTransform(a, b, c, d, e, f){ this.sync(); if (typeof a === 'object' && a){ const M = a; this.st.m = [M.a ?? M.m11 ?? 1, M.b ?? M.m12 ?? 0, M.c ?? M.m21 ?? 0, M.d ?? M.m22 ?? 1, M.e ?? M.m41 ?? 0, M.f ?? M.m42 ?? 0]; } else if (arguments.length === 0) this.st.m = [1, 0, 0, 1, 0, 0]; else this.st.m = [+a, +b, +c, +d, +e, +f]; }
