@@ -996,7 +996,7 @@ export function outTile(d, tx, ty, deadline){
       if (deadline != null && performance.now() > deadline) break; }
     if (e.row <= s1) return null; }
   e.done = true; STATS.bakes++; STATS.px += S*S;
-  if (typeof document !== 'undefined'){ const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.px.buffer), S, S), 0, 0); e.cv = cv; e.px = null; return cv; }
+  if (typeof document !== 'undefined'){ const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.px.buffer), S, S), 0, 0); e.cv = cv; e.px = null; return cv; }      // (drawlint: once a piece as its painting ends, copied into the kept piece and let go)
   return e.px; }
 export function releaseOut(d, tx, ty){ const k = idOf(d) + ':out' + tx + ',' + ty, e = BUF.map.get(k); if (e && e.done && !e.none){ BUF.map.delete(k); BUF.px -= e._px; STATS.bufPx = BUF.px; if (e._drop) e._drop(e); } }
 /* the plain tone the country past the edge stands in till its piece is painted */
