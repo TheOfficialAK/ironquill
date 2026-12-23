@@ -6904,3 +6904,14 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   evergreens and berries, the painted cloths and smoke taken out.
 - About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.
+
+## iq-m5-424: a mild soft light, and no hard edge in it (23 Dec; the owner, from his iPhone on 422: "it's sharp boxes of light now", then "soft light doesnt need to be THAT detailed ... just something mild will do. just for show.")
+- **The hard edge:** the floor the party has seen but stands out of sight of was dimmed cell by cell, on or off, by a flat dark diamond
+  (`view/world.js`), so a dead straight line crossed the floor 5.5 tiles from the party. The same in 421, 422 and 423 and since November;
+  422 did not bring it in. Now one veil (`view/unseen.js`) thins towards each hero: clear well inside their sight, whole a little past it,
+  eased as a torch is lit or a hero falls, drawn only over the box it reaches and not at all when all the seen floor is in sight.
+- **The mild light** (`view/lightcast.js LIGHTCAST.mild`): every lamp, fire and held light is one plain soft pool. Nothing is cast from the
+  walls, baked or masked, and since no shadow edge can cross a person nobody is lit apart (`view/unitlight.js` sleeps). The shadows people
+  and props throw on the ground stay. The detailed way is still there with `mild` off (`__iq.lightcast(true, true, false)`).
+- The hall, towns, camps and raids are all in sight, so they never had the hard edge; they take the mild light.
+- Check `tools/police/light424.mjs` ("no hard edge in the light") and its canary.
