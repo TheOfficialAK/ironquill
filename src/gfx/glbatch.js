@@ -300,7 +300,7 @@ class Chip {
       x0 = Math.floor(x0); y0 = Math.floor(y0); const w = Math.ceil(x1) - x0 + 1, h = Math.ceil(y1) - y0 + 1; if (this.sx + w > A.tw){ this.sx = 0; this.sy += this.sh; this.sh = 0; }
       if (w > A.tw || this.sy + h > A.th) this.sideF = -1;      // (no room left: this one the old way, the next begins the layer again)
       else { const sx = this.sx, sy = this.sy, W = this.white, B = this.B; this.L = W.p.layer; this.K = 0; B[0] = B[1] = -2; B[2] = B[3] = 3; this.n = i; this.quad4(sx, sy, sx + w, sy, sx, sy + h, sx + w, sy + h, W.u, W.v, 0xff000000);
-        for (let o = at; o < n*4*FL; o += FL){ F[o] += sx - x0; F[o + 1] += sy - y0; }
+        for (let o = at; o < n*4*FL; o += FL){ F[o] += sx - x0 + 1/256; F[o + 1] += sy - y0 + 1/256; }      // (the 256th: a pixel's middle just on the line between two texels falls to one side always. Apple's chip rounds such a tie by where on the layer it is, and that changes from frame to frame)
         this.an = n; this.sx += w; if (h > this.sh) this.sh = h; R = {sx, sy, w, h, x: x0, y: y0}; } }
     this.sideDone(); return R; }
   /* something is to be laid now (a page filled again, a picture painted again) while one is being made aside: what waited is laid, and
