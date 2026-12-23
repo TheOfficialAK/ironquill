@@ -15,7 +15,7 @@ import { groundChunk, chunkBox } from './ground.js';
 import { faced } from '../world/catalogue.js';
 import { T } from '../sim/dungeon.js';
 
-export const LIFT = {first: 25, every: [70, 130], sooner: 12, speed: 1.6, rise: 4.2, call: 13, stop: 7, past: 5, wake: 5};
+export const LIFT = {first: 25, every: [70, 130], sooner: 12, speed: 1.6, rise: 4.2, call: 13, stop: 7, past: 5};
 const boatV = k => faced(k % 3, 2);      // (bows on to the way it goes, down the river)
 const BL = 6, BW = 3, CUDDY = 11;      // the barge's length and breadth in cells, its deck's height
 
