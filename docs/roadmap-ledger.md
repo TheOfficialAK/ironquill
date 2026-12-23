@@ -355,3 +355,4 @@ WG2 | World growth 2: open-world grounds for road scenes, hunts and camps (snow,
 WG3 | World growth 3: dungeon doors, chests, traps and walls in their other states | the owner, 21 Dec: "THEN we expand the world and the new assets" | missing | none | none
 WG4 | World growth 4: homes and wall parts by country | the owner, 21 Dec: "THEN we expand the world and the new assets" | missing | none | none
 WG5 | World growth 5: natural cave floors, riverbank, lake shore and cliff foot | the owner, 21 Dec: "THEN we expand the world and the new assets" | missing | none | none
+FC1 | The forward camp lasts for weeks, grows and is used more; ordinary quests elsewhere left to squads; raids on the hall never call the Company home | the owner, 24 Dec: "the forward base needs more use"; "any threat calls back the company? that's dumb" | built | src/sim/camps.js, src/sim/raidcall.js; tools/police/camplast.mjs | none
