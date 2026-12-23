@@ -4488,7 +4488,7 @@ function monStands(run){
     const line = h.emeritus && R.monBeast ? 'mid' : h.emeritus || isHealer(h) && !isFront(h) ? 'back' : isTank(h) || h.warden ? 'front' : isRanged(h) && !isFront(h) ? 'back' : 'mid', k = row[line]++, deep = {front: 1, mid: 4, back: 8}[line];
     const at = cell(mid + (h.emeritus ? 0 : (k % W) - (W - 1)/2), G.y - deep - Math.floor(k/W)); if (!at) continue;
     h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = line === 'front' ? 'gate' : 'stand'; h.stand = 'gate'; h.turn = true; h.facing = 1; h.resp = 0; h.ambush = true; }
-  R.alarm = 0; R.scouted = true; logLine(run, `${R.mon.name} on the road. The guild turns out to meet them, and the household runs for the shelter.`, 'warn'); monSay(run, R.monBeast ? 'beastout' : 'turnout', run.heroes.find(h => h.turn && !h.warden)); }
+  R.alarm = 0; R.scouted = true; logLine(run, `${R.mon.name.replace(/^./, c => c.toUpperCase())} is coming up the road. The guild turns out to meet them, and the household runs for the shelter.`, 'warn'); monSay(run, R.monBeast ? 'beastout' : 'turnout', run.heroes.find(h => h.turn && !h.warden)); }
 /* they are through the gate: the line opens and everyone hunts what is nearest */
 function monPushed(run, heroes){ for (const h of heroes) if (h.turn){ h.turn = false; h.home = [h.x, h.y]; if (h.post !== 'gate' || !h.warden) h.post = 'home'; } monSay(run, 'hunt'); }
 /* Alastair against monsters: he keeps between them and the people running for shelter until they are in, then goes hunting
