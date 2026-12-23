@@ -526,10 +526,14 @@ function legPair(L, view, flip, a, b, st, now){
   if (y0 < 0 || y0 + h > L.CH){ M.set(key, null); return null; }
   const pk = 'P', PG = L.pages || (L.pages = {}); let sh = PG[pk]; if (!sh || sh.x + w + 1 > 512){ sh = PG[pk] = {c: pageOf(L, 512), x: 0, frames: [], keys: [], pk}; legPages(L, sh); }      // (pages of a fixed size, never grown: a new pair painted sends only its page to the screen again, not a long sheet)
   const sx = sh.x, q = sh.c.getContext('2d'), v0 = sh.c.__v; sh.x += w + 1;
-  for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h);      // (the far leg first, as the figure is painted)
+  gains(sh.c, () => { for (const l of [A, B]) q.drawImage(l.c, l.sx, l.sy, l.w, l.h, sx + l.x - x0, l.y, l.w, l.h); });      // (the far leg first, as the figure is painted)
   markPainted(sh.c, v0, sx, 0, w, L.CH);      // (the graphics chip sends this pair alone, not its page)
   c = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; M.set(key, c); sh.keys.push(key); ANIM.pairs = (ANIM.pairs || 0) + 1; const dt = performance.now() - t0; ANIM.legMs = (ANIM.legMs || 0) + dt; RIG_BUDGET.left -= dt; return c;
 }
+/* a page gains a figure in a column nothing has drawn from yet: what this frame already drew from the page is as it was, so the
+   still frame need not keep a copy of the page for it (view/stillframe.js touch: a copy made for each new stride, some 27 a second
+   in a small hall at night). The same pixels */
+const gains = (c, f) => { const r = c.__rf; c.__rf = -1; try { f(); } finally { c.__rf = r; } };
 /* a leg bent to its foot laid on page q at column sx (legOf) */
 export const LEGWHOLE = globalThis.__IQ_LEGWHOLE = {on: true};
 function legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, whole){
@@ -568,7 +572,7 @@ function legOf(L, view, flip, which, dx, dy, st, now, force){
   const pk = 'S', PG = L.lpages || (L.lpages = {}); let sh = PG[pk];
   if (!sh || sh.x + w + 1 > sh.c.width){ sh = PG[pk] = {c: pageOf(L, Math.max(512, w + 1)), x: 0, keys: [], pk}; legSPages(L, sh); }
   const sx = sh.x, q = sh.c.getContext('2d'), v0 = sh.c.__v; sh.x += w + 1;
-  legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on); markPainted(sh.c, v0, sx, 0, w, L.CH);
+  gains(sh.c, () => legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, p.img && LEGWHOLE.on)); markPainted(sh.c, v0, sx, 0, w, L.CH);
   const x = flip ? L.CW - X0 - w : X0;
   c = {c: sh.c, sx, sy: Y0, w, h, x, y: Y0}; sh.keys.push(key);
   M.set(key, c); RIG_BUDGET.left -= performance.now() - t0; return c;      // (kept with its look; its page counted in the look's size for the looks' cache)
