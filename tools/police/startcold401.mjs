@@ -25,6 +25,9 @@ export async function statics(){
   const {SCENE_KINDS, sceneOf} = await import('../../src/view/startscenes.js');
   for (const [id, K] of Object.entries(SCENE_KINDS)) if (K.src){ const p = K.src.slice(2); if (!fs.existsSync(path.join(ROOT, p)) || fs.statSync(path.join(ROOT, p)).size > 40000 || !SWs.includes(`'${p}'`)) out.push(F('error', 'ui', `The start page's "${id}" picture is missing, over 40 KB, or not in the offline list (sw.js SHELL).`, p)); }
   for (const [i, want] of [[{scene: 'hall', stage: 2, day: 1}, 'hall2spring'], [{scene: 'dawn', stage: 2, day: 300}, 'hall2winter'], [{scene: 'hall', stage: 1, day: 1}, SCENE_KINDS.hall1spring ? 'hall1spring' : 'hall'], [{scene: 'night'}, 'watch'], [{scene: 'nowhere'}, 'hall'], [{}, 'hall']]) if (sceneOf(i) !== want) out.push(F('error', 'ui', `A summary of ${JSON.stringify(i)} opens "${sceneOf(i)}", not "${want}".`, 'src/view/startscenes.js sceneOf'));
+  // the eyes in the dungeon's doorway stay in its dark (24 Dec; the owner: "eyes drawn wrongly even on the walls of the entryway")
+  const {LAIR_EYES} = await import('../../src/view/startpaint.js');
+  for (const [x, y, , w] of LAIR_EYES) if (x < 77 || x + w*3 > 101 || y < 126 || y > 151) out.push(F('error', 'ui', `The dungeon start page draws a pair of eyes at ${x},${y}, off the dark of the doorway and onto its stone.`, 'src/view/startpaint.js LAIR_EYES'));
   if (!out.length) out.push(F('info', 'ui', 'The start page draws at the size the game laid; the frame meter has its own row.', 'src/boot.js'));
   return out; }
 export async function tools(){
