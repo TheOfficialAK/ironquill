@@ -5,9 +5,11 @@
 export const UNSEEN = {rgb: '7,6,10', in: .62, out: 1.38, ease: .35, px: 128};      // (where the veil starts and is whole, in the party's sight; how quickly it follows a torch lit or a hero down)
 /* how much of the veil lies at a distance of t sights from one hero, 0 to 1 */
 export const veilAt = t => { const u = Math.max(0, Math.min(1, (t - UNSEEN.in)/(UNSEEN.out - UNSEEN.in))); return u*u*(3 - 2*u); };
+const DARK = `rgb(${UNSEEN.rgb})`;
 let HOLE = null;
-function hole(){ if (HOLE) return HOLE; const n = UNSEEN.px, g = (HOLE = document.createElement('canvas'), HOLE.width = HOLE.height = n, HOLE.getContext('2d')), G = g.createRadialGradient(n/2, n/2, 0, n/2, n/2, n/2);
-  for (let i = 0; i <= 24; i++) G.addColorStop(i/24, `rgba(0,0,0,${(1 - veilAt(i/24*UNSEEN.out)).toFixed(4)})`);
+function hole(){ const n = UNSEEN.px; if (!HOLE) HOLE = document.createElement('canvas'); else return HOLE; HOLE.width = HOLE.height = n;
+  const g = HOLE.getContext('2d'), G = g.createRadialGradient(n/2, n/2, 0, n/2, n/2, n/2), stop = i => G.addColorStop(i/24, `rgba(0,0,0,${(1 - veilAt(i/24*UNSEEN.out)).toFixed(4)})`);
+  for (let i = 0; i <= 24; i++) stop(i);
   g.fillStyle = G; g.fillRect(0, 0, n, n); return HOLE; }
 /* the seen floor as strips along the rows: cells in the order they come, neighbours in a row joined (fewer shapes, no seams) */
 export function strips(cells, isFloor){ const out = []; let q = null;
@@ -25,7 +27,7 @@ export function drawUnseen(g, C, cells, isFloor, at, R, a, now, K, d, W, H){
   const S = strips(far, isFloor); let x0 = W, y0 = H, x1 = 0, y1 = 0; for (const q of S){ x0 = Math.min(x0, q.x0 - 16); y0 = Math.min(y0, q.y0); x1 = Math.max(x1, q.x1 + 16); y1 = Math.max(y1, q.y1 + 16); }
   x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); const w = Math.min(W, Math.ceil(x1)) - x0, h = Math.min(H, Math.ceil(y1)) - y0; if (w <= 0 || h <= 0) return;
   const L = C.getContext('2d'); L.save(); L.setTransform(1, 0, 0, 1, 0, 0); L.globalAlpha = 1; L.globalCompositeOperation = 'source-over'; L.clearRect(x0, y0, w, h);
-  L.fillStyle = `rgb(${UNSEEN.rgb})`; for (const q of S){ L.beginPath(); L.moveTo(q.x0, q.y0); L.lineTo(q.x1 + 16, q.y1 + 8); L.lineTo(q.x1, q.y1 + 16); L.lineTo(q.x0 - 16, q.y0 + 8); L.closePath(); L.fill(); }
+  L.fillStyle = DARK; for (const q of S){ L.beginPath(); L.moveTo(q.x0, q.y0); L.lineTo(q.x1 + 16, q.y1 + 8); L.lineTo(q.x1, q.y1 + 16); L.lineTo(q.x0 - 16, q.y0 + 8); L.closePath(); L.fill(); }
   const rx = K.R*UNSEEN.out*Math.SQRT2*16, ry = rx/2, n = UNSEEN.px; L.globalCompositeOperation = 'destination-out'; L.imageSmoothingEnabled = true;
   for (const [k, x, y] of E){ const a0 = Math.max(x0, x - rx), b0 = Math.max(y0, y - ry), a1 = Math.min(x0 + w, x + rx), b1 = Math.min(y0 + h, y + ry); if (a1 <= a0 || b1 <= b0) continue;
     L.globalAlpha = Math.min(1, k); L.drawImage(hole(), (a0 - x + rx)/rx/2*n, (b0 - y + ry)/ry/2*n, (a1 - a0)/rx/2*n, (b1 - b0)/ry/2*n, a0, b0, a1 - a0, b1 - b0); }
