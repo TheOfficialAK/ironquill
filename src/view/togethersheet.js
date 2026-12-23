@@ -22,6 +22,7 @@ import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, pledgeCom
 import { launchRaid } from '../sim/warband.js';
 import { huntInviteChoices, huntInvite, huntUninvite } from '../sim/hunts.js';      // a hunt of ours: guilds invited (the owner, 14 Dec)
 import { askWords, giantWords } from '../sim/beasts.js';
+import { gateWords } from '../sim/gatebeast.js';
 import { questAsk } from '../sim/questlog.js';
 import { onDay } from '../sim/calendar.js';
 import { siteById, HOUR } from '../sim/realm.js';
@@ -281,7 +282,7 @@ function hostBlocks(h, g, x, w){
 
 /* ------------------------------------------------------------------ the card */
 const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp || h.deciding) return true;
-  return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G) || askWords(G) || giantWords(G) || (R.war && R.war.ask)); };
+  return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G) || askWords(G) || giantWords(G) || gateWords(G) || (R.war && R.war.ask)); };
 export function togetherGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, O = offerWords(G), C = O || callsMode(G) === 'steward' ? null : callWords(G, {ally: true});      /* (under THE STEWARD'S CALL he answers it himself within the hour, iq-m5-337a) */ if (!O && !C) return null;
   const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap(O ? O.text + (O.full ? ` The guild holds ${TOG.max} pacts: end one on ALLIES first.` : '') : C.text, w - 20);
   const ask = !O && isAsk(C.C), rows = O ? [{t: 'old', label: 'SWEAR THE PACT', yes: true, ok: !O.full, hh: 26}, {t: 'old', label: 'NOT NOW', yes: false, ok: true, hh: 26}]

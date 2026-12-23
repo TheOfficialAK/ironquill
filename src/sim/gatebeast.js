@@ -57,6 +57,11 @@ export function answerGate(g, yes){ const Q = gateAsk(g, true); if (!Q) return n
   if (yes){ callCompanyHome(g, Q.P.at); feed(g, Q.away ? `You call the Company home to meet ${Q.P.horde.master} at the gate.` : `The Company stays at the hall to meet ${Q.P.horde.master} at the gate.`, {good: true}); }
   else feed(g, `The Company carries on. The guild will meet ${Q.P.horde.master} without it.`);
   return Q.P.ask.ans; }
+/* the card's words (view/beastcard.js): nobody answers it for you, and unanswered the Company is not called */
+export function gateWords(g){ const Q = gateAsk(g); if (!Q) return null; const w = n => `${n} hour${n === 1 ? '' : 's'}`, H = Q.P.horde;
+  const co = !Q.away ? ((g.realm.trip || {}).phase === 'home' ? 'The Company is at the hall now.' : 'The Company is already on its way home.') : `The Company is ${Q.inside ? 'inside a dungeon' : 'away'}, about ${w(Math.max(1, Math.round(Q.h)))} from home${Q.inside ? ' once it is out' : ''}.`;
+  return {title: 'A BEAST COMES FOR THE HALL', yes: Q.away ? 'CALL THE COMPANY HOME' : 'KEEP THE COMPANY HERE', no: Q.away ? 'LEAVE THEM BE' : 'LET THEM GO ON',
+    text: `${Q.P.name} is on its way to «G»'s hall and reaches the gate in about ${w(Q.left)}. ${co} Everyone at home will stand against ${H.master} either way.`}; }
 /* the fight's own part of the inputs (sim/run.js monSetup, monWave) */
 export function gateInputs(g, P){ const b = beastById(g, P.beast) || {kind: P.kind, tier: KINDS[P.kind].tier}, H = P.horde, em = emJoins(g, 'raid');
   return {name: P.name, grade: H.grade, lv: H.lv, heads: 0, lts: 0, k: GATE.hp, hit: GATE.dmg/GATE.hp, list: [], master: {name: H.master},

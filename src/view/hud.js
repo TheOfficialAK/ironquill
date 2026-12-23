@@ -3227,7 +3227,7 @@ export class Hud {
     const CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = W - 8 - tw - 2;
     g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = live ? '#3a1418' : '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = (Q.cols || ['#c42a2a'])[0]; g.fillRect(x + 1, ry, 3, ch);
     CL.forEach((l, i) => T(g, l, x + 8, ry + 4 + i*10, live ? '#ff9a8a' : GOLD));
-    this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => live ? (this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'})) : mon ? this.open({k: 'group', unit: {k: 'raiders'}}) : this.open({k: 'vault', back}), tip: mon ? 'horde' : cult ? 'cult' : live ? 'raids' : 'scouts'}); this.tallLast();
+    this.hits.push({x, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => live ? (this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'})) : mon ? this.open({k: 'group', unit: {k: 'raiders'}}) : this.open({k: 'vault', back}), tip: mon ? Q.beast ? 'gateBeast' : 'horde' : cult ? 'cult' : live ? 'raids' : 'scouts'}); this.tallLast();
   }
   /* the treasure room: its level and defences, the guards, what is safe and what is at risk, raids past and to come */
   /* pages: blocks of known height laid out between y0 and yMax; when they do not all fit, they go on pages with
@@ -3686,7 +3686,7 @@ export class Hud {
     // what raiders are up to
     const hrs = q => Math.max(0, (q - G.clock) / (DAY/24));
     if (R.live){ T(g, 'A RAID IS UNDER WAY', x + 10, ly, RED); this.button(g, x + w - 74, ly - 4, 64, 'WATCH', null); this.hits[this.hits.length - 1].fn = () => this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); ly += 16; }
-    else if (R.plan && R.plan.mon) this.tipHit(x + 8, ly - 2, w - 16, 22, 'horde'), ly = para(`${R.plan.name} is marching on the hall and reaches the gate ${raidCountdown(G).words}. Monsters want nothing in here: the treasure room is safe, the other rooms are not.`, x + 10, ly, w - 20, GOLD) + 6;
+    else if (R.plan && R.plan.mon) this.tipHit(x + 8, ly - 2, w - 16, 22, R.plan.beast ? 'gateBeast' : 'horde'), ly = para(`${R.plan.name} is marching on the hall and reaches the gate ${raidCountdown(G).words}. ${R.plan.beast ? 'It wants' : 'Monsters want'} nothing in here: the treasure room is safe, the other rooms are not.`, x + 10, ly, w - 20, GOLD) + 6;
     else if (R.plan) this.tipHit(x + 8, ly - 2, w - 16, 22, 'scouts'), ly = para(`Scouts in ${R.plan.name} colours are watching the hall. A raid is coming ${(CD => !CD || CD.hours < 1 ? 'any moment' : `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}`)(raidCountdown(G))}. ${Object.values(G.heroes).some(hh => hh.duty === 'guard') ? 'More guards on post would help.' : 'Nobody is on guard duty: every hero at home still fights when the bell rings, and SET GUARDS below puts heroes on watch.'}`, x + 10, ly, w - 20, GOLD) + 6;
     else if ((R.protectUntil || 0) > G.clock) this.tipHit(x + 8, ly - 2, w - 16, 12, 'protection'), ly = para(`Protected: no raid can come for ${((R.protectUntil - G.clock)/DAY).toFixed(1)} more days.`, x + 10, ly, w - 20, GREEN) + 6;
     else ly = para("No raiders about. Raider and nemesis guilds near the guild's level scout a hall a day before they strike.", x + 10, ly, w - 20, FAINT) + 6;
