@@ -8,6 +8,7 @@
    - siegeView: the hall's view with the fight laid on it (run.siege, read by view/world.js fightOf).
    - siegeEnd: the fighters carry on from where they stand, and the shelter empties a few at a time. */
 import { shelterOf } from '../sim/household.js';
+import { breakRoom } from './wreckart.js';
 
 export const SIEGE = {run: 5.2, flee: 4.2, near: .7, late: 14, out: 9};      // tiles a second to a post and to the shelter; how near is there; the longest anyone takes to join (s); how long the shelter takes to empty (s)
 const roomFor = (map, g) => { const R = map.L.rooms, sh = shelterOf(g); return R[sh] && R[sh].tier > 0 ? sh : R.lodge && R.lodge.tier > 0 ? 'lodge' : 'great'; };
@@ -39,6 +40,7 @@ export function siegeWalk(map, w, g, dt){ const S = map.sg;
   if (run1(map, w, SIEGE.flee, dt)){ w.siegeGo = null; w.barred = Infinity; w.upstairs = true; w.upAt = [w.x, w.y]; }
   return true; }
 /* the hall's view with the fight on it: the hall's own people, the fighters as the raid has them, its foes and shots */
-export function siegeView(map, hv, dt){ const S = map.sg, R = S.run; S.t += dt; const here = new Set([...map.walkers.values()].map(w => w.name));
+export function siegeView(map, hv, dt){ const S = map.sg, R = S.run; S.t += dt; for (const [id, w] of Object.entries((R.raid || {}).wreck || {})) if (w.done && !(map.broke && map.broke.has(id))) breakRoom(map, id, 1);      // a room wrecked falls to pieces there and then
+  const here = new Set([...map.walkers.values()].map(w => w.name));
   const fight = R.heroes.filter(h => S.in.has(h.name) || !here.has(h.name));      // (an ally's hero has nobody of the hall to run in as)
   return Object.assign(hv, {siege: R, heroes: hv.heroes.filter(w => !S.in.has(w.name)).concat(fight), foes: R.foes, zones: R.zones, shots: hv.shots.concat(R.shots), bubbles: hv.bubbles.concat(R.bubbles), drops: R.drops, inFight: R.inFight, tac: R.tac, t: R.t, tick: R.tick, cam: R.cam, raidTalk: true}); }

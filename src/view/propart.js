@@ -1347,6 +1347,15 @@ export const MODELS = {
     for (let k = 0; k < 7; k++){ const x = .2 + hh(k, sd, 21)*1.6, y = .15 + hh(k, sd, 22)*.7; s.push(rod([x, y, .5], [x + .12, y + (hh(k, sd, 23) - .5)*.2, .9], .5, k % 3 ? 'wood' : 'char', {noLine: true})); }
     s.push(box(1.3, .1, 0, 1.36, .16, 18, 'oak'), obox([1.33, .2, 14], [0, 1, 0], [1, 0, 0], [0, 0, 1], .05*K, .2*K, 3, 'oak', {noLine: true}), box(1.28, .14, 15, 1.38, .2, 16, 'iron', {noLine: true}));
     return {w: 2, h: 1, solids: s}; },
+  // a piece of furniture smashed by monsters (view/wreckart.js), four ways: a table split across its middle, a crate burst
+  // with its staves out, a chair on its side among its splinters, a shelf thrown down with what stood on it
+  wreckage: (v, sd) => { const s = [], k0 = v % 4;
+    if (k0 === 0) s.push(obox([.32, .42, 5], [.9, .2, -.42], [-.2, .97, 0], [.42, 0, .9], .24*K, .26*K, 1, 'oak'), obox([.72, .6, 4.4], [.86, -.26, .44], [.28, .95, 0], [-.44, 0, .9], .2*K, .25*K, 1, 'wood'), rod([.2, .8, .6], [.5, .92, 1.2], .9, 'oak'), rod([.86, .2, .6], [.98, .4, 4], .9, 'oak'));
+    else if (k0 === 1){ s.push(box(.3, .32, 0, .68, .7, 3, 'wood'), box(.3, .32, 3, .36, .7, 9, 'oak'), obox([.66, .5, 6], [.35, 0, .94], [0, 1, 0], [.94, 0, -.35], .14*K, .19*K, .7, 'oak')); for (let k = 0; k < 4; k++){ const a = k*1.7 + .4; s.push(rod([.5 + Math.cos(a)*.24, .5 + Math.sin(a)*.24, .6], [.5 + Math.cos(a)*.44, .5 + Math.sin(a)*.42, 1.4], .8, k % 2 ? 'wood' : 'oak')); } }
+    else if (k0 === 2) s.push(obox([.44, .5, 4], [.96, .1, .26], [-.1, .99, 0], [-.26, 0, .96], .16*K, .16*K, 1, 'wood'), obox([.66, .52, 7], [.3, 0, .95], [0, 1, 0], [.95, 0, -.3], .17*K, .16*K, .8, 'oak'), rod([.3, .38, 5], [.12, .34, 9], .8, 'oak'), rod([.3, .64, 5], [.1, .7, 8], .8, 'oak'));
+    else s.push(obox([.5, .5, 3], [.95, .3, 0], [-.3, .95, .1], [0, -.1, 1], .42*K, .17*K, 1.1, 'oak'), obox([.44, .36, 6], [.95, .3, 0], [-.3, .9, .4], [0, -.4, .9], .38*K, .05*K, 1.2, 'wood'), sph(.76, .8, 1.6, 1.7, 'leather'), box(.2, .74, 0, .34, .86, 2, 'red'));
+    for (let k = 0; k < 6; k++){ const x = .08 + hh(k, sd, 31)*.8, y = .08 + hh(k, sd, 32)*.8; s.push(rod([x, y, .4], [x + .06 + hh(k, sd, 33)*.1, y + (hh(k, sd, 34) - .5)*.2, .8], .45, k % 3 ? 'wood' : 'oak', {noLine: true})); }
+    return {w: 1, h: 1, solids: s}; },
   // a raider guild's spoil-pole: taken shields hung on a crossed post, a horned helm on its top, a ribbon in a taken colour
   spoilpole: (v, sd) => { const s = [cyl(.5, .5, .06, 0, 44, 'bark'), box(.18, .47, 34, .82, .53, 35.6, 'oak')], C = ['red', 'blue', 'green', 'ochre', 'black', 'purple', 'cream'];
     for (let k = 0; k < 3; k++){ const x = .22 + k*.28, z = 22 + (k % 2)*6, m = C[Math.floor(hh(k, sd, 12)*C.length)]; s.push(ell(x, .44, z, .13, .025, 6, m), sph(x, .41, z, 1.2, 'iron', {noLine: true}), rod([x, .46, z + 5.5], [x, .5, 34], .35, 'rope', {noLine: true})); }

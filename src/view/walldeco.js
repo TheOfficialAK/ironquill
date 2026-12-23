@@ -400,6 +400,9 @@ const PIECES = {
       P.p(X, Y, on ? C[1] : (x < -half + 1 ? F[0] : x >= half - 1 ? F[2] : F[1]), F[3]); } }
     P.r(7, 16, 2, 2, R.iron[1], R.iron[4]); P.outline(); } },
   // the smith's board of work: horseshoes on their nails in two rows, a pair of new hinges and a latch
+  wd_claw: {span: 1, hang: [7, 29], draw(P, v){ const F = R.stone, n = 3 + v % 2, s = v % 3 === 1 ? -1 : 1;      // monsters' claws raked down the wall: pale gouges with a dark lower lip, plaster gone in a ragged patch
+    for (let y = 9; y < 26; y++) for (let x = 2; x < 15; x++) if (hsh(x, y, 40 + v) % 100 < 62 - Math.abs(y - 17)*5 - Math.abs(x - 8)*4) P.p(x, y, F[2 + (x + y) % 2], F[3]);
+    for (let k = 0; k < n; k++){ const x0 = (s > 0 ? 3 : 12) + k*3*s, y0 = 8 + (k % 2)*2, l = 17 - (k % 3)*3; for (let i = 0; i < l; i++){ const x = Math.round(x0 + s*i*.22), y = y0 + i; P.p(x, y, i < 2 || i > l - 3 ? F[1] : F[0], F[3]); P.p(x + 1, y, R.oak[4], '#14101a'); } } } },
   wd_shoes: {span: 1, hang: [12, 26], draw(P, v){ P.r(1, 12, 14, 13, R.oak[2], R.oak[4]); P.r(1, 12, 14, 1, R.oak[1], R.oak[4]); P.r(1, 18, 14, 1, R.oak[3]);
     for (const [x, y] of [[2, 14], [6, 14], [10, 14], [3, 20], [7, 20]]){ P.r(x, y, 1, 4, R.iron[1], R.iron[4]); P.r(x + 2, y, 1, 4, R.iron[2], R.iron[4]); P.p(x + 1, y + 3, R.iron[2], R.iron[4]); P.p(x + 1, y - 1, R.iron[3]); }
     P.r(11, 20, 3, 1, R.iron[1], R.iron[4]); P.r(11, 22, 3, 1, R.iron[2], R.iron[4]); P.p(11, 21, R.iron[3]); P.outline(); } },
