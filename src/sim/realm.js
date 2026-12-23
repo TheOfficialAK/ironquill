@@ -407,6 +407,7 @@ export function pickContract(g, partyLv, focus, from, salt){
     if (st.grown) sc += 2*st.grown;                                                  // stirred and growing: richer
     if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
+    if (s.late && st.remember) sc -= HIGH.shy*st.remember;                           // a high dungeon whose master drove them off is let be a while, never tried over and over (sim/highdungeons.js)
     if (from){ const w = cityWay(s.id), P = w && placeOf(w.place), at = P && NODES[P.node], dw = at && Math.hypot(at[0] - from[0], at[1] - from[1]) < 1 ? 0 : Infinity;      // (a city's own way in: no road at all from the city, SF1)
       sc -= .3 * Math.min(dw, Math.hypot(s.x - from[0], s.y - from[1])) / 95; }            // hours on the road: nearer work first (realism, 28 Oct)
     sc += commLean(g, s).sc + RF.lean + ashLean(g, s).sc;      /* (the Cult's cells, a scheme's and a Herald's hold, sim/ashcult.js, iq-m5-346) */      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)
