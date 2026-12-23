@@ -606,7 +606,7 @@ HIDDEN_PLACES.push(...NORTH_PLACES);
    opens where, nor the pace; what is done at one of them is its own. */
 export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880], v_breachwall: [2940, 2220], v_halfspan: [2330, 3159]};
 Object.assign(WORLD_NODES, NEW_NODES);
-NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['g2', 'v_halfspan']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
+NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
 PLACES.push(
   {id: 'sallowbar', late: true, name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
     blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a bridge that is wound up on its chains to let the ore barges by.'},
