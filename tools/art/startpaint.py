@@ -186,12 +186,12 @@ def beast(a):
     save('beast', sky, a, land, bits)
 D = 4                # every hall set a little lower, so its roofs and gold stand clear of the title
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
-def snap_fine(f):
+def snap_fine(f, D=D):
     """a hall's 144 x 320: each cell the mean of its own commonest colour, so the gold, the lamps and the cloths keep their hue"""
-    im = Image.open(f).convert('RGB'); p = np.asarray(im.quantize(200, dither=0)); q = np.asarray(im).astype(int); o = np.zeros((H, W, 3), np.uint8)
+    im = Image.open(f).convert('RGB'); k = im.width/W; p = np.asarray(im.quantize(200, dither=0)); q = np.asarray(im).astype(int); o = np.zeros((H, W, 3), np.uint8)
     for y in range(H):
         for x in range(W):
-            s = (slice(int(y*5.5 + .5), int((y + 1)*5.5 + .5)), slice(int(x*5.5 + .5), int((x + 1)*5.5 + .5))); c = p[s]; o[y, x] = q[s][c == np.bincount(c.ravel()).argmax()].mean(0)
+            s = (slice(int(y*k + .5), int((y + 1)*k + .5)), slice(int(x*k + .5), int((x + 1)*k + .5))); c = p[s]; o[y, x] = q[s][c == np.bincount(c.ravel()).argmax()].mean(0)
     o = np.vstack([np.repeat(o[:1], D, 0), o[:H - D]]); return np.asarray(Image.fromarray(o).quantize(236, method=Image.Quantize.MEDIANCUT, kmeans=4, dither=0).convert('RGB')).copy()
 def dapple(a, L, up=7, down=9):
     """a shade that fell along a ruled line across the paving: broken into leaves of light and shade either side of it"""
@@ -245,7 +245,42 @@ def hall(st, se):
         if L: dapple(a, L + D + 1)
         save(f'hall{st}{se}', sky_under(a, land), a, land)
     f.snap = snap_fine; return f
-DO = {'01-Dungeon': lair, '02-Siege': siege, '03-Great': beast, '08': watch, '09': road, '10': camp, **{f'0{4 + i}-Hall': hall(2, se) for i, se in enumerate(SEASONS)}, **{f'{n}-{se.capitalize()}': hall(st, se) for n, st in (('01-Ruined', 0), ('02-Mended', 1), ('03-Grand', 3)) for se in SEASONS}}
+def waynight(a):
+    I = a.astype(int); base = lambda y: np.median(a[y, 74:84], axis=0).astype(int)
+    # the sky: blue all through and above the hills, the town and the tree
+    low = below([(0, 124), (16, 120), (30, 118), (46, 113), (62, 110), (68, 110), (79, 114), (80, 116), (86, 113), (89, 112), (93, 113), (94, 109), (95, 107), (97, 107), (98, 113), (104, 111), (106, 107), (109, 107), (111, 111), (113, 106), (116, 105), (119, 107), (120, 100), (122, 97), (123, 97), (125, 101), (126, 109), (130, 109), (133, 112), (140, 113), (143, 113)]); pal = np.unique(a.reshape(-1, 3), axis=0).astype(int); near = lambda v: pal[np.abs(pal - v).sum(1).argmin()]
+    cand = (I[..., 2] > I[..., 1] + 34) & (I[..., 2] > I[..., 0] + 30) & ~low; m = np.zeros((H, W), bool); m[:88, 50:] = True; m &= ~low
+    m[:66] |= cand[:66] | (np.arange(H)[:66, None] < 62); q = deque(zip(*np.nonzero(m)))
+    while q:
+        y, x = q.popleft()
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            v, u = y + dy, x + dx
+            if 0 <= v < H and 0 <= u < W and cand[v, u] and not m[v, u]: m[v, u] = True; q.append((v, u))
+    # the town's flag off its tower (it flies live)
+    for y in range(92, 102):
+        for x in range(120, 131):
+            if I[y, x, 0] > I[y, x, 2] - 34 and (x > 124 or y < 97): a[y, x] = a[y, 134]; m[y, x] = True
+    land = rooted(~m); sky = sky_under(a, land)
+    # the moon down from behind the title, clear of the clouds at the right; the painted stars out (the game's twinkle)
+    moon = [(y - 42, x - 118, a[y, x].copy()) for y in range(30, 55) for x in range(106, 131) if np.hypot(y - 42, x - 118) < 11.6 and I[y, x].sum() > 420]
+    clouds = below([(0, 57), (92, 88), (110, 78), (116, 75), (118, 66), (124, 63), (131, 62), (136, 59), (143, 57)])
+    for y in range(0, 88):
+        b = base(y) if y > 14 else np.median(a[y], axis=0).astype(int)
+        for x in range(W):
+            if land[y, x]: continue
+            r = np.median(sky[max(0, y - 3):y + 4, max(0, x - 3):x + 4].reshape(-1, 3), axis=0)
+            if np.hypot(y - 42, x - 118) < 25 + rnd(x//2, y, 8)*16 and not clouds[y, x]: sky[y, x] = near(b)
+            elif np.abs(I[y, x] - r).sum() > 46 and I[y, x].sum() > r.sum(): sky[y, x] = near(r)
+    cloud = lambda y, x: y > 57 and np.abs(sky[y, x].astype(int) - base(y)).sum() > 40
+    my, mx = 76, 86; put = [(y + my, x + mx, c) for y, x, c in moon if not cloud(y + my, x + mx)]
+    for y in range(my - 20, my + 21):
+        for x in range(mx - 20, mx + 21):
+            d = np.hypot(x - mx, y - my) + rnd(x, y, 6)*1.5
+            if d < 20 and not cloud(y, x): sky[y, x] = near(sky[y, x].astype(int) + np.array((34, 38, 52) if d < 13.5 else (18, 21, 32) if d < 16.5 else (8, 10, 16)))
+    for y, x, c in put: sky[y, x] = c
+    save('waynight', sky, a, land)
+waynight.snap = lambda f: snap_fine(f, 0)
+DO = {'09-Open-Road-Night': waynight, '01-Dungeon': lair, '02-Siege': siege, '03-Great': beast, '08': watch, '09': road, '10': camp, **{f'0{4 + i}-Hall': hall(2, se) for i, se in enumerate(SEASONS)}, **{f'{n}-{se.capitalize()}': hall(st, se) for n, st in (('01-Ruined', 0), ('02-Mended', 1), ('03-Grand', 3)) for se in SEASONS}}
 if __name__ == '__main__':
     for f in sorted(glob.glob(os.path.join(sys.argv[1], '*.png'))):
         k = next((k for k in DO if os.path.basename(f).startswith(k)), None)

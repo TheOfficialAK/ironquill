@@ -10,7 +10,7 @@ import { buildDawn, SW, SH } from './startdawn.js';
 import { buildNight, buildLair } from './startnight.js';
 import { buildHall, hallFrom, HALL_LAYERS } from './starthall.js';
 import { buildWatch } from './startwatch.js';
-import { buildWay, wayFrom, WAY_LAYERS } from './startway.js';
+import { buildWay } from './startway.js';
 import { seasonAt } from '../sim/calendar.js';
 import { buildTown, townFrom, TOWN_LAYERS } from './starttown.js';
 import { paintFrom, PAINT_LAYERS, HALL_PICTURES } from './startpaint.js';
@@ -29,7 +29,7 @@ export const SCENE_KINDS = {
   siege: painted('siege', buildWatch),
   beast: painted('beast', i => buildWay(i, 'day')),
   road: painted('road', i => buildWay(i, 'day')),
-  waynight: {build: i => buildWay(i, 'night'), from: wayFrom, layers: WAY_LAYERS},
+  waynight: painted('waynight', i => buildWay(i, 'night')),
   camp: painted('camp', i => buildWay(i, 'camp')),
   town: {build: buildTown, from: townFrom, layers: TOWN_LAYERS},
   ...Object.fromEntries(HALL_PICTURES.map(k => [k, painted(k, buildHall)]))};
