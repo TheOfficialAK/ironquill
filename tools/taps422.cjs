@@ -54,7 +54,7 @@ const { chromium } = require('playwright'), PORT = process.argv[2] || process.en
     return {n, close, wrong: wrong.length}; }); ok(near.n && near.close && !near.wrong, `standing close, the one under the finger (${near.close} of ${near.n} overlapped)`, near);
 
   // a dungeon: the party panel and the hero on the floor
-  await p.evaluate(() => { const q = window.__iq; window.__open(); q.testRun({seed: 4242, site: 'palewatch'}); q.step(60); q.hud.modal = null; q.hud.toast = null; q.setSpeed(0); }); await wait(2500);
+  await p.evaluate(() => { const q = window.__iq; window.__open(); q.testRun({seed: 4242, site: 'palewatch'}); q.step(60); q.hud.modal = null; q.hud.toast = null; q.setSpeed(1); }); await wait(7000); await p.evaluate(() => window.__iq.setSpeed(0)); await wait(400);
   const cell = () => p.evaluate(() => { const q = window.__iq, h = q.hud.hits.find(z => z.fn && z.party); return h ? Object.assign(window.__at(h), {name: h.party}) : null; });
   let c0 = await cell(); ok(c0, 'a hero is in the party panel'); if (c0){ await tap(c0.x, c0.y); await wait(600); s = await m(); ok(!s.k && s.mode === 'run' && s.card === c0.name, 'a tap on a hero in the party panel opens their card, the dungeon behind it', s); await shot('dungeon-card');
     f = await btn('FULL PAGE'); ok(f && f.h >= 40, 'FULL PAGE is a thumb\'s size there', f); await tap(c0.x, c0.y); await wait(600); s = await m(); ok(!s.card && !s.k, 'the same hero tapped again puts it away', s);
@@ -62,7 +62,7 @@ const { chromium } = require('playwright'), PORT = process.argv[2] || process.en
     hero = await who(); ok(hero, 'a hero on the dungeon\'s floor can be tapped'); if (hero){ await tap(hero.x, hero.y); await wait(600); s = await m(); ok(s.card === hero.name, 'and opens the same card', s); await shot('dungeon-floor'); e = await empty(); if (e){ await tap(e.x, e.y); await wait(500); s = await m(); ok(!s.card && !s.k, 'a tap outside puts it away', s); } } }
 
   // a town: a tap follows, with the card
-  await p.evaluate(() => { const q = window.__iq; window.__open(); q.run = null; q.hud.open({k: 'town', place: 'highmoor'}); }); await wait(9000); hero = await who();
+  await p.evaluate(() => { const q = window.__iq; window.__open(); q.run = null; const g = q.guild, T = g.realm.trip || (g.realm.trip = {}); Object.assign(T, {phase: 'home', place: 'highmoor', arrived: g.clock - 7200, party: g.company.members.slice()}); q.hud.open({k: 'town', place: 'highmoor'}); }); await wait(9000); hero = await who();
   if (!hero){ await p.evaluate(() => { const q = window.__iq, P = q.guild.realm.trip && q.guild.realm.trip.party || q.guild.company.members; q.hud.onFollow(P[1]); }); await wait(5000); await p.evaluate(() => { window.__iq.hud.follow = null; }); await wait(500); hero = await who(); }
   if (hero){ await tap(hero.x, hero.y); await wait(1500); s = await m(); ok(s.mode === 'town' && s.follow === hero.name && s.card === hero.name, 'in a town a tap follows them, with their card', s); await shot('town-card');
     e = await empty(); if (e){ await tap(e.x, e.y); await wait(500); s = await m(); ok(!s.card && s.follow === hero.name, 'a tap outside folds the card and goes on following', s); f = await p.evaluate(() => { const h = window.__iq.hud.hits.find(z => z.tip === 'heroCard' && z.fn); return h ? window.__at(h) : null; }); if (f){ await tap(f.x, f.y - f.h/2 + 8); await wait(500); s = await m(); ok(s.card, 'a tap on the small card opens it out again', s); } }

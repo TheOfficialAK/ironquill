@@ -818,7 +818,7 @@ export class Hud {
     const TICK = 6; let tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < TICK; i--){ const l = run.log[i]; if (l.kind === 'talk') continue;
       const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
       if (tick.length && tick.length + ls.length > TICK) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
-    if (run.result) this.peek = null; const PK = this.heroGeom(W, partyY - 2); if (PK) tick = []; else tick = tickHeld(this, '_tickRun', run, tick);      /* (412: never shorter again within a second, tickHeld; a hero's card stands where the chronicle does, iq-m5-424) */
+    if (run.result) this.peek = null; const PK = this.heroGeom(W, partyY - 8); if (PK) tick = []; else tick = tickHeld(this, '_tickRun', run, tick);      /* (412: never shorter again within a second, tickHeld; a hero's card stands where the chronicle does, iq-m5-424) */
     this.tickInfo = {n: tick.length, max: TICK, lines: tick.map(t => t[0]), room: W - 16};      /* (the UI audit's line check, iq-m5-215; six lines since iq-m5-324a) */
     if (tick.length){ const th = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - th - 4, W - 8, th);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - th - 2 + i*10, col); }); g.globalAlpha = 1; }
@@ -859,7 +859,7 @@ export class Hud {
     for (const R of fxRows){ const w = Math.max(this.thumb(), R.x1 - R.x0), x0 = R.x1 - w; this.hits.push({x: x0, y: R.y - 18, w, h: 40, fn: () => this.tip(fxListTip(R.h, effectsOf(run, R.h)), {x: x0, y: R.y - 18, w, h: 40}), tip: fxListTip(R.h, R.list)}); }      /* (a tap on a hero's effects: all of them on the tip card, each with its icon, who gave it and the time left) */
     /* (a row's tap 40 tall whatever the panel's own height: the two rows and the belt share the space above the tabs, iq-m5-333) */
     PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, ty = beltY - 84 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: ty, w: colw - 2, h: 40, party: h.name, fn: () => { if (this.guild && this.guild.heroes[h.name]) this.peek = this.peek && this.peek.name === h.name ? null : {name: h.name}; else this.open({k: 'hero', id: h.id}); }}); });
-    if (PK) this.heroCard(g, W, partyY - 2);      // a hero tapped, in the panel or on the floor: their card over the chronicle (iq-m5-424)
+    if (PK) this.heroCard(g, W, partyY - 8);      // a hero tapped, in the panel or on the floor: their card over the chronicle (iq-m5-424)
     belt.forEach((b, i) => { this.hits.push({x: 12 + i*step, y: beltY - 4, w: step, h: 38, fn: () => this.open({k: 'supply', key: BK[i]}), tip: 'supply:' + BK[i]}); });      /* (412: each slot's tap its whole step of the belt, side by side and never overlapping: a slot's 24 grown into the gaps was cut short to 37 to 39 CSS px where a hero's effects chip above sat diagonally beside it, view/tapslop.js splitting the corner) */
     if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop}), tip: {item: this.toast.drop}});
     this.hits.push({x: 4, y: y0 + 8, w: cw, h: cardH, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'}), tip: boss ? (boss.lt ? 'lieutenant' : run.deathmarkOn ? 'deathmark' : 'boss') : 'grade:' + run.grade});
@@ -2361,7 +2361,7 @@ export class Hud {
      opens its card), and FULL PAGE for the rest. A tap outside puts it away (main.js tap). Followed, it is the follow card
      opened out. peek: {name}; the geometry apart, so the world's speech keeps clear of it (footAhead) */
   heroGeom(W, bottom){ const n = this.follow ? this.follow.name : this.peek && this.peek.name, hh = n && this.guild && this.guild.heroes[n]; if (!this.peek || !hh) return null;
-    const run = this._run, R = this.heroRead(n, run), CP = callingParts(hh), w = W - 16, cw = w - 16 - 40, TB = this.thumb(), P = this.thumb(2), sep = '  ·  ', st = [];
+    const run = this._run, R = this.heroRead(n, run), CP = callingParts(hh), w = W - 16, cw = w - 16 - 40, TB = this.thumb(), P = TB, sep = '  ·  ', st = [];
     if (R.hr) R.cells.unshift(['HEALTH', `${Math.max(0, Math.round(R.hr.hp*R.ns))} / ${Math.round(R.hr.maxHp*R.ns)}`, 'health']);      /* (in a contract: what is left of it) */
     for (const sg of R.segs){ const l = st[st.length - 1], tw = textWidth(sg[0]), at = l ? l.w + textWidth(sep) : 0; if (l && at + tw <= cw){ l.p.push([sg, at]); l.w = at + tw; } else st.push({p: [[sg, 0]], w: tw}); }
     const I = this.followInfo, doing = !R.hr && I && I.doing ? wrap(I.doing, cw) : [], head = Math.max(40, 26 + (st.length + doing.length)*10 + 3), ch = 6 + head + 2*P + 4 + TB + 4;

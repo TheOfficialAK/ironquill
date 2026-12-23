@@ -6,5 +6,4 @@ const run = (tag, args, env) => new Promise(done => { const t0 = Date.now(), c =
   for (const n of ['hero-card', 'dungeon-card', 'town-card', 'follow', 'dungeon-floor']){ const f = `/tmp/taps/${n}.png`; if (!fs.existsSync(f)) continue; await p.setContent(`<body style="margin:0"><img style="width:402px" src="data:image/png;base64,${fs.readFileSync(f).toString('base64')}">`); const j = (await p.screenshot({type: 'jpeg', quality: 72})).toString('base64'); console.log(`PIC ${n} ` + j.length); for (let i = 0; i < j.length; i += 4000) console.log(`PIC:${n}:` + j.slice(i, i + 4000)); }
   await b.close();
   await run('audit', ['tools/uiaudit.cjs', '/tmp/ua'], {PORT: port, PHONE: 'iPhone 16 Pro,iPhone 16 Pro Max', PRESS_PHONE: 'iPhone 16 Pro', ONLY: 'hud,run-hero-card,hero-note,hallmap-hero,hallmap-npc,ghero-hall,town-hero,follow,follow-hall'});
-  await run('navtrip', ['tools/navtrip215.cjs', port], {});
 })();
