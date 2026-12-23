@@ -143,6 +143,13 @@ function letters(g, str, x, y, col, tight, nums){
   }
 }
 export function textWidth(str, tight){ str = fillGuild(String(str)); let w = 0; for (const ch of str) w += tight && ch === ' ' ? 2 : (G[ch] || G['?'])[0].length + 1; return Math.max(0, w - 1); }
+/* a line's letters a pixel out every way, in one colour: the dark line round words that stand over anything (the fight's meter) */
+export function ink(q, str, x, y, col){ const mw = str && str.maxw; str = fillGuild(String(str)); const tight = mw != null && textWidth(str) > mw;
+  q.fillStyle = col; const on = new Set(); let cx = x;
+  for (const ch of str){ if (tight && ch === ' '){ cx += 2; continue; } const gl = G[ch] || G['?'];
+    for (const [r, c, n] of spans(gl)) for (let d = -1; d <= 1; d++) for (let k = -1; k <= n; k++) on.add((y + r + d)*4096 + cx + c + k);
+    cx += gl[0].length + 1; }
+  q.beginPath(); for (const v of on) q.rect(v % 4096, Math.floor(v/4096), 1, 1); q.fill(); }
 /* draws pixel text with a 1 px drop shadow; align: 'left' | 'center' | 'right'; returns the width */
 /* how many lines have been written (the HUD's blank-sheet guard reads it, iq-m5-215) */
 export const DRAWN = {n: 0};
