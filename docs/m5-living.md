@@ -7031,3 +7031,9 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - The ordinary raid's page test (`tools/sceneframe.cjs`, `RAID_READ`) reads the raid for six seconds after the page closes and judges its
   highest reading, where one moment was read before; the limit is the same (half the drawing before the page opened). A raid swings from
   430 to 3,600 quads within seconds, so one reading failed a healthy build about 1 time in 4 (the owner, 23 Dec: "Deploy 425 with all four").
+
+## High dungeons on today's map (Dec 2026)
+- `src/sim/highdungeons.js`: thirteen lasting dungeons, Grade IV four (levels 39 to 46), V four, VI three, VII one, VIII one. Nine stand round the hall, sealed by the old seat, under the map's cloud until the guild's rank opens them; four within a day of it. Why: at rank C the Company (levels 40 to 50) had one dungeon at its level, the older Grade IV ones ending at 42.
+- `late: true`: nothing is said of one before rank C, and what draws over unheard dungeons leaves them out (`realm.js unheard`), so the road to rank C is unchanged. Each on its own spur after every older road. A first clear pays an ordinary win's renown.
+- The first win through a sealed door brings its key home: `curios.js DOOR_KEYS`, `doorKey`, the shelf Keys of the old seat (no boon). `pave` on a site lays its floor in a named stone (`view/paving.js`).
+- Talk `old_doors`, `door_key` (FEATURES `high-dungeons`, private). Check `tools/police/highdungeons.mjs` and its canary.

@@ -28,7 +28,7 @@ import { mythicDay } from './mythic.js';
 import { graidDay } from './guildraid.js';
 import { adaptDay } from './adapt.js';
 import { yearDay, fairK } from './year.js';
-import { GONE, SITES, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
+import { GONE, SITES, unheard, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
 import { rawLine as roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn (rawLine, iq-m5-067b: as before the roads were taken out of the rivers at wet waypoints, so nothing placed moves)
 import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLACES, larkspireReached, HOOKS } from './world.js';
 import { HOUSES } from './houses.js';
@@ -55,7 +55,7 @@ export const DYN_KINDS = {cell: 'Cult cell', hold: 'Herald\'s stronghold', rift:
 export const TRANSIENT = {kinds: ['lair', 'ruin', 'cave', 'crypt'], cap: 7, perRegion: 2, big: {heartland: 3}, spots: 6, bare: 420, few: 2};      /* (SF5, iq-m5-353: the Heartland, the largest region, holds three; a new one drawn to the barest stretch, bare: map px reckoned near; few: a stretch with this many or more counts as filled, iq-m5-353 pace) */
 export const regionCapOf = reg => (TRANSIENT.big || {})[reg] || TRANSIENT.perRegion;
 /* how many lasting dungeons stand near a spot (the short-lived weighting, SF5): fewer is barer */
-export const dungeonsNear = (x, y) => SITES.filter(s => !s.dyn && !s.gone && Math.hypot(s.x - x, s.y - y) < TRANSIENT.bare).length;
+export const dungeonsNear = (x, y) => SITES.filter(s => !s.dyn && !s.gone && !s.late && Math.hypot(s.x - x, s.y - y) < TRANSIENT.bare).length;
 export const NORTH_TR = {cap: 4};      /* (the north's short-lived dungeons live at once, M6.10b) */
 export const isTransient = s => !!(s && TRANSIENT.kinds.includes(s.dyn));
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -94,7 +94,7 @@ const nearRiver = (x, y, m) => RIVERS.some(rv => rv.pts.some(([px, py]) => Math.
    were (a pick moves only when its draw falls in the last 1 in ROADS.length, where the last old road had it) */
 export const PICK_ROADS = 57;      // the roads before iq-m5-069
 export function pickRoad(r){ const u = r(), N = ROADS.length, n0 = Math.min(PICK_ROADS, N); if (N <= n0 || u < n0/N) return ROADS[Math.min(n0 - 1, Math.floor(u*n0))]; return ROADS[n0 + Math.min(N - n0 - 1, Math.floor((u - n0/N)*N))]; }
-export function spotByRoad(r, off){
+export function spotByRoad(r, off, g){
   for (let k = 0; k < 60; k++){
     const road = pickRoad(r), i = r.int(0, road.length - 2), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 120) continue;
@@ -103,7 +103,7 @@ export function spotByRoad(r, off){
     if (x < 60 || y < 60 || y > 3340 || x > coastX(y) - 50) continue;
     if (nearRiver(x, y, 24) || LAKES.some(([lx, ly, rx, ry]) => Math.hypot((x - lx)/(rx + 30), (y - ly)/(ry + 30)) < 1.2)) continue;
     if (PLACES.some(p => Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
-    if (SITES.some(s => !s.gone && Math.hypot(s.x - x, s.y - y) < 60)) continue;
+    if (SITES.some(s => !s.gone && !unheard(g, s) && Math.hypot(s.x - x, s.y - y) < 60)) continue;
     return [x, y, t < .5 ? road[i] : road[i + 1]];
   }
   return null;
@@ -195,7 +195,7 @@ export function worldDay(g){
   site('lair', .2, 3); site('ruin', .1, 2); site('cave', .08, 2); site('crypt', .06, 2);
   if (northTransientDay(g, day, northOpen(g), {openSite})) changed = true;      // the north's own short-lived dungeons (M6.10b), on a stream of their own
   const place = (kind, chance, max, days, make) => {
-    if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, kind === 'village' ? [40, 70] : [16, 26]); if (!at) return;
+    if (r() >= chance || live(kind) >= max) return; const at = spotByRoad(r, kind === 'village' ? [40, 70] : [16, 26], g); if (!at) return;
     const [x, y, node] = at, reg = regionAt(x, y), p = Object.assign({id: id(kind), region: reg, node, x, y, size: 1, dyn: kind, from: day, until: days ? day + r.int(days[0], days[1]) : null}, make(r, reg));
     D.places.push(p); PLACES.push(p); changed = true; feed(g, p.news, {good: true}); delete p.news; };
   place('caravan', .25, 2, [3, 6], r => { const n = fresh(r, () => `The ${r.pick(SUR)} caravan`); return {name: n, kind: 'camp', pop: r.int(14, 20), districts: ['camp'], services: ['tradepost', 'market', 'stables', 'board'],
@@ -224,7 +224,7 @@ export function openSite(g, kind, o){
   if (live.length >= (o.north ? NORTH_TR.cap : TRANSIENT.cap) && !o.quest && !o.rift && !o.cult) return null;      /* (the Cult's cells and strongholds are their own, sim/ashcult.js) */      // (a Hollow Rift is not counted among them, sim/rifts.js)      // (a quest's own dungeon has its own cap, sim/questdungeons.js QD_TUNE.cap)
   // spread: a few spots by the roads (near what opened it, when something did), the one furthest from the others; never a
   // third in one region
-  const cands = o.at ? [o.at] : []; if (!o.at) for (let k = 0; k < (o.near ? 4 : TRANSIENT.spots); k++){ const at = o.near ? spotNear(r, o.near, [30, 46]) : spotByRoad(r, [30, 46]); if (at) cands.push(at); }
+  const cands = o.at ? [o.at] : []; if (!o.at) for (let k = 0; k < (o.near ? 4 : TRANSIENT.spots); k++){ const at = o.near ? spotNear(r, o.near, [30, 46], g) : spotByRoad(r, [30, 46], g); if (at) cands.push(at); }
   const room = o.quest || o.rift || o.cult || o.north ? cands : cands.filter(([x, y]) => { const rg = regionAt(x, y); return live.filter(s => s.region === rg).length < regionCapOf(rg); });
   if (!room.length) return null;
   const far = ([x, y]) => Math.min(9999, ...live.map(s => Math.hypot(s.x - x, s.y - y))), bare = o.near || o.quest || o.rift || o.cult || o.north ? () => 0 : ([x, y]) => Math.min(dungeonsNear(x, y), TRANSIENT.few);      /* drawn to the barest stretch first, then the furthest from the others (SF5) */
@@ -248,18 +248,18 @@ export function openSite(g, kind, o){
   return s;
 }
 /* a spot by a road near a point (what opened a site is there), else anywhere */
-function spotNear(r, near, off){ const segs = [];
+function spotNear(r, near, off, g){ const segs = [];
   for (const road of ROADS) for (let i = 0; i + 1 < road.length; i++){ const a = NODES[road[i]], b = NODES[road[i + 1]]; if (!a || !b) continue; if (Math.hypot((a[0] + b[0])/2 - near[0], (a[1] + b[1])/2 - near[1]) < 420) segs.push([road, i]); }
-  if (!segs.length) return spotByRoad(r, off);
+  if (!segs.length) return spotByRoad(r, off, g);
   for (let k = 0; k < 30; k++){ const [road, i] = r.pick(segs), a = NODES[road[i]], b = NODES[road[i + 1]], t = .25 + r()*.5, L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 120) continue;
     const [px, py, tx, ty] = lineAt(roadLine(road[i], road[i + 1]), t), tl = Math.hypot(tx, ty) || 1, dx = tx/tl*L, dy = ty/tl*L;
     const side = r() < .5 ? -1 : 1, o2 = off[0] + r()*(off[1] - off[0]), x = Math.round(px - dy/L*o2*side), y = Math.round(py + dx/L*o2*side);
     if (x < 60 || y < 60 || y > 3340 || x > coastX(y) - 50) continue;
     if (nearRiver(x, y, 24) || LAKES.some(([lx, ly, rx, ry]) => Math.hypot((x - lx)/(rx + 30), (y - ly)/(ry + 30)) < 1.2)) continue;
     if (PLACES.some(p => Math.hypot(...(p.x != null ? [p.x, p.y] : NODES[p.node]).map((v, j) => v - [x, y][j])) < (p.dyn ? 90 : 170))) continue;
-    if (SITES.some(s => !s.gone && Math.hypot(s.x - x, s.y - y) < 60)) continue;
+    if (SITES.some(s => !s.gone && !unheard(g, s) && Math.hypot(s.x - x, s.y - y) < 60)) continue;
     return [x, y, t < .5 ? road[i] : road[i + 1]]; }
-  return spotByRoad(r, off); }
+  return spotByRoad(r, off, g); }
 /* an under-vault (iq-m5-077, the unlock ladder): when a Grade VII or VIII master falls, the ground sometimes gives up a way
    into a sealed vault somewhere near (sim/ladder.js LAD.deep); a short-lived dungeon one floor deeper than its grade's,
    its master mythic (sim/monsters.js), gone once cleared. Its own stream, seeded by the contract */

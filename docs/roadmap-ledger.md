@@ -355,3 +355,6 @@ WG2 | World growth 2: open-world grounds for road scenes, hunts and camps (snow,
 WG3 | World growth 3: dungeon doors, chests, traps and walls in their other states | the owner, 21 Dec: "THEN we expand the world and the new assets" | missing | none | none
 WG4 | World growth 4: homes and wall parts by country | the owner, 21 Dec: "THEN we expand the world and the new assets" | missing | none | none
 WG5 | World growth 5: natural cave floors, riverbank, lake shore and cliff foot | the owner, 21 Dec: "THEN we expand the world and the new assets" | missing | none | none
+HD1 | More high dungeons 1: thirteen for every rank from C to S, nine under the cloud round the hall, each of those with its key | the owner, 24 Dec: "i want even more higher level dungeons starting from C, rank 4 and up"; "likewise for dungeons for higher ranks" | built | src/sim/highdungeons.js; tools/police/highdungeons.mjs and its canary | next
+HD2 | More high dungeons 2: Grades V and VI spread over the Gloamfen, the Cinder Reach and the east coast | the owner, 24 Dec: "likewise for dungeons for higher ranks and with higher dungeon ranks" | missing | none | none
+HD3 | More high dungeons 3: Grades VII and VIII spread over the south for rank S | the owner, 24 Dec: "likewise for dungeons for higher ranks and with higher dungeon ranks" | missing | none | none

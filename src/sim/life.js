@@ -41,7 +41,7 @@ import { PLACES, placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 const GONE_NAMES = {};
 const placeRegion = id => { const P = placeById(id); return (P && P.region) || null; };      // a town's region, for the Cabinet's regional sets (iq-m5-191)
 const pn = id => { const P = placeById(id); if (P){ GONE_NAMES[id] = P.name; return P.name; } return GONE_NAMES[id] || 'a camp now struck'; };
-import { gainXp, xpNeed, powerCap, SITES, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex, gradeTop } from './realm.js';
+import { gainXp, xpNeed, powerCap, SITES, unheard, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex, gradeTop } from './realm.js';
 import { traitsOf, pairKey, DRILL } from './people.js';
 import { gainBook } from './skills.js';
 import { addRep, HOUSES } from './houses.js';
@@ -841,7 +841,7 @@ function siteNear(g, place, r, terrains){
 }
 function rumourText(g, L, place, r, src){
   const R = g.realm, kinds = [];
-  const unknown = SITES.filter(s => !s.gone && (!R.sites[s.id] || R.sites[s.id].state === 'rumour'));
+  const unknown = SITES.filter(s => !s.gone && !unheard(g, s) && (!R.sites[s.id] || R.sites[s.id].state === 'rumour'));
   if (unknown.length) kinds.push(() => { const s = r.pick(unknown); if (!R.sites[s.id] && s.grade <= rankIndex(R.rank) + 3) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
     return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}${R.sites[s.id] ? tellTale(g, s, src || 'talk', place) : ''}`; });      // (with a tale of what is inside, true or not: sim/tales.js, iq-m5-188)
   // a tale of a charted dungeon near by, true or not (sim/tales.js, iq-m5-188): how well it is held, or a hoard in it
