@@ -11,7 +11,7 @@ import { warmGround, releaseGround, setGroundSnow } from './ground.js';
 import { snowNow } from './snowlie.js';
 import { dressRival } from './rivalhall.js';
 
-export const RIDEPAINT = {on: true, lead: 240, share: .1, min: 1.5, max: 6, hold: 20, again: 2, ahead: 10};      // (ahead: how many cells on towards the hall's door, where the camera goes with the raiders, the ground is painted too; hold: seconds between looks that what was painted is still kept; again: how often it is painted once more when it was not)
+export const RIDEPAINT = {on: true, lead: 240, share: .1, min: 1.5, max: 6, hold: 8, again: 6, ahead: 10};      // (ahead: how many cells on towards the hall's door, where the camera goes with the raiders, the ground is painted too; hold: seconds between looks that what was painted is still kept; again: how often it is painted once more when it was not)
 export const RIDE = {now: null, credit: 0};      /* (now: the ride in hand: its seed, its hall, and how far the painting is) */
 const CH = 24;
 /* what was painted for a ride let go, unless the raid on screen is played on it */
