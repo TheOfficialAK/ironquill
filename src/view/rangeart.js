@@ -4,6 +4,7 @@
 // meet as solids do: valleys, no holes. The design's mockups (tools/designs/bldmock.mjs reads this file) are these models.
 // x, y in cells from the footprint's north-west corner (the front, side A, to +y; side B to +x: the two faces the camera
 // sees), z in pixels (a storey SZ). Everything stays inside the footprint; doors where the sim has them (X.doors).
+import { homeForm, homeModels } from './homeart.js';      // world growth 4: homes by country and by means
 export const COUNTRIES = {
   heart: {name: 'the Heartland', wall: 'plaster', frame: 'oak', base: 'stone', roof: 'tile', trim: 'trimstone', chim: 'brick', sign: 'cred', snow: false, jetty: true},
   coast: {name: 'the Coast', wall: 'lime', frame: 'dark', base: 'pale', roof: 'slate', trim: 'pale', chim: 'pale', sign: 'cblue', snow: false, jetty: false},
@@ -317,6 +318,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     const R = h + pitch((ax === 'x' ? dd : ww)/2 + .2) + (v % 2)*6; s.push(gable(-.2, -.2, ww + .2, dd + .2, h - 5, R, ax, C.roof)); const fa = frontAt(w, .7); s.push(gable(fa - .5, dd - .2, fa + .5, dd + .3, h - 2, h + 7, 'y', C.roof));
     if (o === 'B' && w - ww > .2){ s.push(box(ww, .4, 0, w, dd - .4, 16, C.frame), pent(ww, .3, w, dd - .3, 20, 13, 'x', C.roof)); } chimney(s, ax === 'x' ? ww - .7 : .4, .3, h, R - 5, C);
     doors(s, C, ww, dd, .4, 18); return s; };
+  { const HM = homeModels({box, cyl, cone, rod, ell, K, SZ, NL, hh, X: () => X, range, roofOn, gable, pent, pitch, windows, frame, chimney, doors, tower, frontAt}); M.home = (C, o, w, d, v, st) => HM[o](C, w, d, v, st); }      /* (each home's own form, view/homeart.js) */
   /* the Guild Quarter (R10b, the main session, 1 Dec: "the Quarter's buildings too, through the same composer"), view only:
      the great hall as ranges (an aisled hall, its nave's ridge broken by louvres, a clerestory of tall traceried lights,
      buttresses, the porch its own range with a cross gable, lodging ranges either side, two towers by the porch rising
@@ -409,6 +411,7 @@ const CIVIC = {forge: /^(smithy|forge|anvilhall|furnacehouse|bellfoundry|glasswo
   bays: /^(barracks|lodge|passhouse|watchhut|bellhut|icehut|herbhouse)$/, tower: /^(castle|manor)$/};
 export function rangeOf(sp){ const land = LAND[sp.style], w = sp.w, d = sp.h, svc = sp.svc; if (!land || !svc || sp.grand || Math.min(w, d) < 3) return null;      /* (a building with no trade named keeps the old painting) */
   const row = /^(town|capital|port|mining)$/.test(sp.style), city = sp.style === 'capital' || sp.style === 'port', pick = (kind, o) => ({kind, o, land});
+  if (svc === 'home'){ const f = homeForm(land, sp); if (f) return pick('home', f); }      /* (its country's and its means' own form, view/homeart.js) */
   if (svc === 'home') return land === 'fen' && Math.max(w, d) <= 6 ? pick('fenhome', 'B') : pick('house', row && w >= 4 && !sp.poor ? 'A' : 'B');      /* (a poor home alone, in its wattle and thatch, rangeMats) */
   if (land === 'fen' && Math.max(w, d) <= 7 && !CIVIC.forge.test(svc)) return pick('fenhome', 'A');      /* (the fens' small halls their own reed-thatched gable) */
   if (!sp.poor){
