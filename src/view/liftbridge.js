@@ -57,7 +57,7 @@ export class LiftBridge {
   water(){ if (this._wet) return this._wet; const d = this.c.L.d, b = this.b, d2 = Object.assign(Object.create(Object.getPrototypeOf(d)), d, {tiles: d.tiles.slice(), fk: d.fk.slice()});
     for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) d2.tiles[y*d.W + x] = T.WATER;
     const n = Math.max(b.w, b.h + 2) + 1, [u0, v0, u1, v1] = chunkBox(b.x, b.y - 1, n), src = groundChunk(d2, b.x, b.y - 1, n, u0, v0, u1 - u0, v1 - v0, 'lift'); if (!src) return null;
-    const cv = document.createElement('canvas'); cv.width = u1 - u0; cv.height = v1 - v0; const g = cv.getContext('2d'), P = (x, y) => [(x - y)*16 - u0, (x + y)*8 - v0];
+    const cv = document.createElement('canvas') /* (kept in _wet) */; cv.width = u1 - u0; cv.height = v1 - v0; const g = cv.getContext('2d'), P = (x, y) => [(x - y)*16 - u0, (x + y)*8 - v0];
     g.drawImage(src, 0, 0); g.globalCompositeOperation = 'destination-in'; g.beginPath(); [[b.x, b.y - 1], [b.x + b.w, b.y - 1], [b.x + b.w, b.y + b.h + 1], [b.x, b.y + b.h + 1]].forEach((q, i) => { const [x, y] = P(...q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill();
     return this._wet = {cv, u0, v0}; }
   /* what the town draws of it: its pieces and the barge into buildings, the river and the wake onto the ground, the crew

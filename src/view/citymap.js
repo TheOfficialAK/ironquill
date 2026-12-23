@@ -3520,7 +3520,7 @@ export class CityMap {
     let liftG = null;
     const thin = thinOn(g); THIN.n = 0;      // (TOWN CROWDS: FEWER, iq-m5-406)
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)){ if (thin && thinned(w, this)){ THIN.n++; continue; } heroes.push(w); }
-    if (LB) LB.view(buildings, liftG = [], heroes);      /* the lifting bridge and its barge (view/liftbridge.js) */
+    if (LB){ LB.view(buildings, liftG = [], heroes); if (liftG.length) SV.ground = liftG.concat(SV.ground || []); }      /* the lifting bridge and its barge (view/liftbridge.js) */
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];
     const byId = this.byId || (this.byId = (() => { const m = new Map(); for (const q of this.closed) if (!m.has(q.id)) m.set(q.id, q); return m; })());
@@ -3528,7 +3528,7 @@ export class CityMap {
       const lift = b && b.painted ? Math.round(b.spec.hz*.9 + 14) : 0, sx = (x - y)*16, sy = (x + y)*8 - lift;
       if (placed.some(([px, py]) => Math.abs(px - sx) < 96 && Math.abs(py - sy) < 22)) continue;        // labels that would sit on each other: the first wins
       placed.push([sx, sy]); tags.push({id: rm.id, name: rm.name, tier: -1, x, y, lift, service: rm.service}); }
-    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: TOWN_STILL.on, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(liftG && liftG.length ? liftG.concat(SV.ground || []) : SV.ground), stageLights: SV.lights};
+    return {d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: TOWN_STILL.on, cam: this.cam, tags, town: true, follow: this.followId, place: this.place, raided: raidedNow(g, this.place), burnAge: this.burnAge, burning, buildings, stage: SV.stage, stageGround: this.lapGround(SV.ground), stageLights: SV.lights};
   }
   /* the ground layer's own: a happening's (flood water, soot) and the water lapping at the built edges with the boats'
      lines (iq-m5-195, view/waterlap.js) */

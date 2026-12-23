@@ -858,7 +858,7 @@ function rumourText(g, L, place, r, src){
   const rv = R.rivals && R.rivals.list && R.rivals.list.filter(q => q.alive);
   if (rv && rv.length) kinds.push(() => { const q = r.pick(rv); return `${q.name} are hiring, and their leader ${q.leader || 'has a temper'}.`; });
   kinds.push(() => { const w = place ? tellRoad(g, place, src || 'talk') : '';      // a road out of the town, true or not (sim/roadtales.js, iq-m5-265); else the old word of the roads
-    return w ? 'o' + w.trim().slice(1) : `the road to ${r.pick(PLACES.filter(p => p.id !== place)).name} is ${r.pick(['flooded at the ford', 'watched by bandits', 'safe this month', 'full of pilgrims'])}.`; });
+    return w ? 'o' + w.trim().slice(1) : `the road to ${r.pick(PLACES.filter(p => p.id !== place && !p.late)).name} is ${r.pick(['flooded at the ford', 'watched by bandits', 'safe this month', 'full of pilgrims'])}.`; });
   kinds.push(() => `the Ashen Cult ${((R.cult && R.cult.threat) || 0) > 50 ? 'grows bolder every week' : 'is quiet, for now'}.`);
   // a local legend (sim/legends.js), of this place or one the guild knows: heard, it goes in the journal
   { const near = [place, ...Object.keys(L.places || {}).filter(id => id !== place && placeById(id))].flatMap(id => legendsOf(placeById(id), R.seed)).filter(q => !legendRec(L, q.id));
@@ -1053,7 +1053,7 @@ function questCtx(g, L, place, giverId, r){
   return {placeId: place, giver: giverId, giverP,
     near: (rr, ter) => siteNear(g, place, rr, ter).id,
     deep: rr => { const pool = SITES.filter(s => !s.gone && s.grade >= 4 && g.realm.sites[s.id] && g.realm.sites[s.id].state === 'charted'); return (pool.length ? rr.pick(pool) : siteNear(g, place, rr)).id; },
-    other: rr => rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village').concat(PLACES.filter(p => p.id !== place))).id,
+    other: rr => rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village').concat(PLACES.filter(p => p.id !== place && !p.late))).id,
     scholar: rr => { const sc = PLACES.filter(p => p.services.includes('library')).flatMap(p => worksAt(p.id, 'library')); return sc.length ? rr.pick(sc).id : giverId; },
     someoneIn: rr => { const P2 = rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village' && p.kind !== 'camp' && p.kind !== 'fair')); const pp = P2 ? population(P2.id).filter(p => p.work && p.head && ['market', 'tradepost', 'inn', 'docks', 'bank'].includes(p.work)) : []; return pp.length ? rr.pick(pp).id : null; }};
 }
