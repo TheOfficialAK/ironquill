@@ -6851,3 +6851,40 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   guard's notes wrap whole and say whom a kit's canvas was made for. Off, it costs one test a mark and a flush.
 - His iPhone 16 Pro on iq-m5-420, 22 Dec, two to three minutes in: close view of the hall 8 FPS, 98 ms of work, 1,485 draws; zoomed out
   5 FPS, 197 ms, 2,070 draws.
+
+## iq-m5-423: a town by night on the start page (23 Dec, branch `claude/town-start-page-duxbgu`, from main at iq-m5-421)
+
+- The user, 23 Dec, on a painted picture of a town at night: "doesnt really suit the app no, too many pixels bits?", then "yes, draw
+  the town. the heroes should not look pasted".
+- **The scene** (`view/starttown.js`): the picture's layout drawn new in the game's own pixels, larger and simpler shapes, each block one
+  flat colour. Shown when the Company stays in a town from 21:00 to 05:00; by day there, or camped at a site, a fair or a forward camp,
+  the hall's scenes as before (`startinfo.js startScene`; held by `tools/police/startcold401.mjs`).
+- **Seen at an angle** (the user, 23 Dec: "the town looks great, id figure it would be a bit more 3d though, everything face on looks odd
+  too"): the first drawing was flat to the front; the inn, houses, clock tower and well are now solids turned to a corner and seen
+  from a little above (`view/startsolid.js`), two sides showing, one lamplit and one to the moon, roofs shading the walls, steps climbing
+  the hill between them.
+- **The heroes in it:** lit by the town's own light, warm from the inn's lanterns and cool from the moon (`startback.js` `o.lamp`), on
+  open cobbles, their shade falling away from the lanterns, a faint double in the wet stones, breathing with their feet planted.
+- **Live:** lanterns, windows, chimney smoke, stars and the shine on the stones; 1.4% of the scene moves over 30 s (the night wall 0.7%).
+  A frame's live drawing a little under the night wall's in a render without a browser, the build 71 ms in steps of 16 at most (the wall
+  13), then kept; not yet seen on an iPhone.
+
+## The build after iq-m5-423: the start page's painted scenes (23 Dec, branch `claude/painted-start-pages-9e0ba2`, on the town's)
+
+- The user, 23 Dec: ten pictures of his own for the start page, then "should we create one for each stage of the hall then?" and "the
+  heroes are always standing straight ahead, weird? as some scenes are not exactly suitable". The pictures are used themselves, snapped
+  to the scene's own pixels and finished by hand where that hurt (`tools/art/startpaint.py`): the siege's raiders drawn anew, the great
+  beast set below the title, every banner the guild's own from the save, a still flame painted out wherever a live one burns.
+- **The heroes** (`view/startfig.js`): solids posed and turned any way, lit by each scene (`view/startpaint.js`): round the camp fire, up
+  the road, along the night wall, spread before the dungeon's mouth, making for the gate, braced before the beast, talking in the
+  court; in the town strolling in a pair and talking by the inn's lanterns. One to four of them, by their own look, calling and arms.
+- **Which shows** (`view/startinfo.js startScene`), the first that is true: inside a dungeon or on an epic; a raid on the hall planned or
+  under way, the Company there or on its way back; a great beast by the place it is bound for or stays at, or one it hunts; then the
+  road by day, a camp by night, a town by night, the night wall, the hall. The road by night keeps the scene drawn for it.
+- **The hall by its stage and season:** sixteen pictures, the ruin, the mended hall, the grounds and the grand hall in spring, summer,
+  autumn and winter by the game's calendar (the drawn hall only if a picture will not load). All set four rows lower, so the roofs and
+  the gold stand clear of the title. Live: the ruin's fire and smoke, the lamps, the guild's own banners, the grand hall's fountain,
+  petals, leaves or snow. By hand: the ruled shade across four pavings broken into dapples, the grand hall's blooms in the snow made
+  evergreens and berries, the painted cloths and smoke taken out.
+- About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
+  without a browser; not yet seen on an iPhone.

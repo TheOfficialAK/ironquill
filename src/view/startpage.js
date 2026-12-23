@@ -12,7 +12,7 @@
    frame rate capped at 30 a second; reduce motion (the system setting) shows one still frame and only redraws when the
    bar moves. Cosmetic: nothing here reads the random streams or changes the guild. */
 import { topFade, TOP_FADE } from './topfade.js';      // the gentle fade at the top (iq-m5-136)
-import { MAKERS, BUILDERS, SCENE_KINDS, SCENE_WAS, SW, SH } from './startscenes.js';
+import { MAKERS, BUILDERS, SCENE_KINDS, sceneOf, SW, SH } from './startscenes.js';
 import { TITLE, titleImage, canvasOf, R } from './startkit.js';
 import { text, textWidth, wrap } from '../gfx/font.js';
 import { setGuildName, fillGuild } from '../sim/guildname.js';
@@ -46,7 +46,7 @@ export function openStart(reason, info){
 /* the save's summary (view/startinfo.js); a new backdrop crossfades in when the save's state calls for another */
 export function startInfo(info){
   if (!info) return; if (START.leftAt) info = Object.assign({}, info, {at: START.leftAt}); START.info = info; if (info.name) setGuildName(info.name);
-  const sid = SCENE_WAS[info.scene] || info.scene, want = MAKERS[sid] ? sid : 'hall', key = sceneKey(info, want);      // (a summary from before iq-m5-400 names the old backdrops)
+  const want = sceneOf(info), key = sceneKey(info, want);      // (a summary from before iq-m5-400 names the old backdrops)
   if ((START.sc && START.sc.key === key) || (START.pend && START.pend.key === key)) return;
   // a scene is built a few milliseconds a frame (BUILDERS) and kept once built (Cache Storage), so a launch after the
   // first paints it whole at once; the others are built and kept in the idle time after the game is in (warmScenes)
@@ -68,7 +68,10 @@ function buildStep(){ const P = START.pend; if (!P || !P.G) return; const t0 = p
   while (performance.now() - t0 < START_TUNE.budget){ const r = P.G.next(); if (r.done){ START.pend = null; place(r.value, P.key); saveCached(P.key, P.want, r.value.parts); return; } } }
 /* the cache of the built dawn: its five layers as pictures and the places of its live bits, by the version and the save's look */
 const CACHE = 'iq-start', ckey = key => encodeURIComponent((globalThis.APP_VERSION || '') + '|' + key), curl = (key, id, n) => `./__start/${id}/${ckey(key)}/${n}`;
-async function loadCached(key, id){ try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; return await loadAt(await caches.open(CACHE), n => curl(key, id, n), id); } catch (e) { return null; } }
+async function loadCached(key, id){ if (SCENE_KINDS[id].src) return loadPainted(id); try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; return await loadAt(await caches.open(CACHE), n => curl(key, id, n), id); } catch (e) { return null; } }
+/* a scene the owner painted (view/startpaint.js): its picture, an asset kept offline with the game, cut into its panels */
+async function loadPainted(id){ try { if (!globalThis.createImageBitmap) return null; const q = await fetch(SCENE_KINDS[id].src); if (!q.ok) return null; const im = await createImageBitmap(await q.blob()), L = {};
+    ['sky', 'land', 'bits'].forEach((n, i) => { if (i*SW >= im.width) return; const cv = L[n] = canvasOf(SW, SH); cv.getContext('2d').drawImage(im, -i*SW, 0); }); if (im.close) im.close(); return {L, data: {}}; } catch (e) { return null; } }
 /* the last look of a scene kept by any build (start-screen-403): shown while this build's is made, which then crossfades in */
 async function loadNewest(key, id){
   try { if (!globalThis.caches || !globalThis.createImageBitmap) return null; const C = await caches.open(CACHE), mark = `/__start/${id}/`;
@@ -81,11 +84,11 @@ async function loadAt(C, at, id){
     for (const q of got){ if (!q) return null; const cv = canvasOf(SW, SH); cv.getContext('2d').drawImage(q[1], 0, 0); L[q[0]] = cv; }
     return {L, data}; } catch (e) { return null; } }
 async function saveCached(key, id, parts){
-  try { if (!globalThis.caches || !parts) return; const C = await caches.open(CACHE);
+  try { if (!globalThis.caches || !parts || SCENE_KINDS[id].src) return; const C = await caches.open(CACHE);
     for (const q of await C.keys()) if (q.url.includes(`/__start/${id}/`) && !q.url.includes(ckey(key))) await C.delete(q);      // only the latest look of each scene is kept
     for (const n of SCENE_KINDS[id].layers){ const b = await new Promise(r => parts.L[n].toBlob(r, 'image/png')); if (b) await C.put(curl(key, id, n + '.png'), new Response(b, {headers: {'Content-Type': 'image/png'}})); }
     await C.put(curl(key, id, 'data.json'), new Response(JSON.stringify(parts.data), {headers: {'Content-Type': 'application/json'}})); (START.kept = START.kept || {})[key] = 1; } catch (e) {} }      // (START.kept: the backdrop now kept for the next launch, read by tools/startcold.cjs)
-export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', id === 'night' || id === 'lair' ? (info.company || []).map(m => m.cls).join() : '', info.tower ? 'U' : ''].join('|');      // (the Unending drawn into the backdrops once risen, iq-m5-400)
+export const sceneKey = (info, id) => [id, info.stage | 0, (info.cols || []).join(), info.design ? info.design.div + info.design.em : '', SCENE_KINDS[id].src ? (info.company || []).map(m => m.cls + m.name).join() : '', info.tower ? 'U' : ''].join('|');      // (the Unending drawn into the backdrops once risen, iq-m5-400)
 /* a step's progress (0 to 1, never back) */
 export function startStep(id, p){ START.p[id] = Math.max(START.p[id] || 0, Math.min(1, p)); }
 export const startDone = id => startStep(id, 1);
@@ -280,12 +283,14 @@ function endStart(){ const info = START.info; if (info && !START.test) setTimeou
   if (globalThis.__IQ_BOOT) globalThis.__IQ_BOOT.game = performance.now(); }
 /* the plain sky drawn while a scene is built, and the title's style, by backdrop */
 const SKY = {dawn: ['#12122e', '#3a2a58', '#b85c66', '#f0a46c', '#5a6a40', '#2a3424'], night: ['#120c10', '#1e1418', '#2a1a16', '#140c0c'], lair: ['#0c0c14', '#16141e', '#1a2a2c', '#0a0a10'], road: ['#1e2a58', '#6a88b0', '#dcd8cc', '#6a9a50', '#3a5a30'],
-  hall: ['#5d8fd2', '#8cb4e0', '#c2d2e2', '#a8a090', '#8c7e70'], watch: ['#0c0a1c', '#1b1d44', '#353c6c', '#46507e', '#2c2a34'], waynight: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230'], camp: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230']};
-const TITLE_OF = {dawn: 'forge', night: 'forge', lair: 'forge', road: 'forge', hall: 'forge', watch: 'forge', waynight: 'forge', camp: 'forge'};      // (one gold title on every backdrop, the user, 3 Nov)
+  hall: ['#5d8fd2', '#8cb4e0', '#c2d2e2', '#a8a090', '#8c7e70'], watch: ['#0c0a1c', '#1b1d44', '#353c6c', '#46507e', '#2c2a34'], waynight: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230'], camp: ['#0b0a1c', '#171b40', '#2a325c', '#2a3048', '#1c2230'],
+  town: ['#0b0920', '#131134', '#29285e', '#54404e', '#2c2743', '#1c1a32'],
+  siege: ['#0c1a3c', '#16285a', '#3a2a52', '#8a3440', '#1c3a4c', '#101c38'], beast: ['#2c1638', '#5a2448', '#b03444', '#4a3450', '#8a5a4c', '#2c1a30']};
+const TITLE_OF = {dawn: 'forge', night: 'forge', lair: 'forge', road: 'forge', hall: 'forge', watch: 'forge', waynight: 'forge', camp: 'forge', town: 'forge'};      // (one gold title on every backdrop, the user, 3 Nov)
 /* after the game is in: every backdrop this save could call for, built in the browser's idle time and kept, so the next
    launch paints whichever it is at once (none is built while the game is busy: a few milliseconds of idle at a time) */
 export function warmScenes(info){
-  if (!globalThis.caches || START.warming) return; START.warming = true; const ids = Object.keys(SCENE_KINDS); let G = null, id = null, key = null;
+  if (!globalThis.caches || START.warming) return; START.warming = true; const ids = Object.keys(SCENE_KINDS).filter(k => !SCENE_KINDS[k].src); let G = null, id = null, key = null;
   const idle = globalThis.requestIdleCallback || (f => setTimeout(() => f({timeRemaining: () => 6}), 200));
   const next = async () => { while (ids.length){ id = ids.shift(); key = sceneKey(Object.assign({}, info, {scene: id}), id); if (!(await loadCached(key, id))){ G = SCENE_KINDS[id].build(info); return true; } } return false; };
   const work = async dl => { if (START.on){ if (G){ ids.unshift(id); G = null; } idle(work); return; }      // (the start page is up again: it builds what it needs itself; this one begins again after)
