@@ -96,9 +96,9 @@ export function placesModels(MODELS, MAT, P){
     return {w: 3, h: 2, solids: s}; };
   // the hutch (2x1) under a turf roof: a fox with a bandaged paw on one side of the partition, a hedgehog in hay on the other
   MODELS.px_foxhutch = (lk, sd) => { const s = [], p = E(), h = E(), up = p.look ? .8 : 0, br = p.k ? .3 : 0, x = .66, tl = .05*(p.tail || 0);
-    s.push(box(.06, .1, 1.4, 1.94, .9, 2.6, 'oak'), box(.06, .1, 2.6, 1.94, .16, 15, 'wood'), box(.06, .1, 2.6, .12, .9, 13, 'wood'), box(1.88, .1, 2.6, 1.94, .9, 13, 'wood'), box(1.18, .14, 2.6, 1.22, .88, 13, 'wood', NL));
+    s.push(box(.06, .1, 1.4, 1.94, .9, 2.6, 'oak'), box(.06, .1, 2.6, 1.94, .16, 12.6, 'wood'), box(.06, .1, 2.6, .12, .46, 11, 'wood'), box(.06, .46, 2.6, .12, .9, 6.4, 'wood'), box(1.88, .1, 2.6, 1.94, .46, 11, 'wood'), box(1.88, .46, 2.6, 1.94, .9, 6.4, 'wood'), box(1.18, .14, 2.6, 1.22, .46, 11, 'wood', NL), box(1.18, .46, 2.6, 1.22, .88, 6.4, 'wood', NL));
     for (const q of [.14, 1.86]) s.push(box(q - .06, .7, 0, q + .06, .84, 1.4, 'stone', NL));
-    s.push(gable(-.04, -.06, 2.04, .5, 14.6, 18.4, 'x', 'turf'));
+    s.push(gable(-.04, -.06, 2.04, .5, 11.9, 15.3, 'x', 'turf'));
     straw(s, .2, .3, 1.1, .8, sd + 5, 7); straw(s, 1.28, .3, 1.8, .8, sd + 9, 6);
     s.push(ell(x, .52, 5, .24, .15, 2 + br, 'russet'), sph(x + .24, .6 + .03*(p.look || 0), 6.4 + up, 1.5, 'russet'), cone(x + .33, .64 + .03*(p.look || 0), .04, .012, 5.6 + up, 6.6 + up, 'cream', NN), sph(x + .37, .66, 5.8 + up, .35, 'black', NN));
     s.push(cone(x + .19, .54, .04, .01, 7.4 + up, 9.2 + up - (p.ear ? .8 : 0), 'russet', NL), cone(x + .27, .64, .04, .01, 7.4 + up, 9.2 + up, 'russet', NL), rod([x + .1, .66, 3.6], [x + .32, .82, 3.2], .8, 'russet', NL), rod([x + .2, .74, 3.5], [x + .33, .83, 3.3], 1.05, 'whitewash', NN));
@@ -107,8 +107,8 @@ export function placesModels(MODELS, MAT, P){
     s.push(cyl(1.38, .8, .06, 2.6, 3.4, 'stone', NL), cyl(1.38, .8, .045, 3.3, 3.5, 'water', NN)); for (let i = 0; i < 5; i++) s.push(rod([.18 + i*.24, .89, 2.6], [.18 + i*.24, .89, 5.2], .22, 'oak', NN)); s.push(rod([.1, .89, 5.2], [1.9, .89, 5.2], .35, 'oak', NL));
     return {w: 2, h: 1, solids: s}; };
   // an owl on a post, one wing bound to its side in white linen, its round face turned now one way, now the other
-  MODELS.px_owlpost = (lk) => { const s = [], p = E(), t = (p.look || 0)*.05, m = lk & 1 ? 'cream' : 'bark', z = 17 + (p.cock ? .4 : 0), sq = p.k ? .3 : 0;
-    s.push(box(.42, .42, 0, .58, .58, 14, 'oak'), box(.3, .44, 13.4, .7, .56, 15, 'wood'), rod([.42, .5, 8], [.32, .5, 13.4], .6, 'oak', NL), box(.36, .36, 0, .64, .64, 1.2, 'stone', NL));
+  MODELS.px_owlpost = (lk) => { const s = [], p = E(), t = (p.look || 0)*.05, m = lk & 1 ? 'cream' : 'bark', z = 15.1 + (p.cock ? .4 : 0), sq = p.k ? .3 : 0;
+    s.push(box(.42, .42, 0, .58, .58, 12.1, 'oak'), box(.3, .44, 11.5, .7, .56, 13.1, 'wood'), rod([.42, .5, 6.5], [.32, .5, 11.5], .6, 'oak', NL), box(.36, .36, 0, .64, .64, 1.2, 'stone', NL));
     s.push(ell(.5, .5, z + 1.6 - sq, .13, .12, 3.8, m), ell(.56, .56, z + 1.4 - sq, .09, .09, 3, 'cream', NN), ell(.4, .55, z + 1.6 - sq, .05, .1, 3.2, m, NL), ell(.6, .45, z + 1.6 - sq, .05, .1, 3.2, m, NL), box(.36, .42, z + .6, .44, .66, z + 2.6, 'whitewash', NN));
     s.push(ell(.5, .5, z + 6.4 - sq, .12, .11, 2.3, m), ell(.56 + t, .56 - t, z + 6.4 - sq, .075, .075, 1.7, 'cream', NN));
     for (const q of [-1, 1]) s.push(sph(.61 + t + q*.035, .61 - t - q*.035, z + 6.8 - sq, .5, 'black', NN)); s.push(sph(.62 + t, .62 - t, z + 5.9 - sq, .32, 'ochre', NN));
