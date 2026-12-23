@@ -31,7 +31,7 @@ import { dressRival, rivalLook, rivalPieces } from './rivalhall.js';      // eve
 import { captainsOf } from '../sim/muster.js';      // the captains at the war table (iq-m5-276)
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
-import { trainerNow, TRAINERS } from '../sim/trainers.js';
+import { trainerNow, TRAINERS, TRAINER_SAY } from '../sim/trainers.js';
 import { weatherAt, dayNo } from '../sim/realm.js';
 import { guardShift, trophyLook, trophyTier } from '../sim/vault.js';
 import { spotsOf, placeTrophies, trophyClass, doorCells } from './trophyplace.js';      // where every trophy hangs (iq-m5-335l)
@@ -179,10 +179,6 @@ const ASK = ['Anything need doing?', 'Steward, what\'s wanted?', 'Put me to work
 
 /* the hall's own people: where they work and what they do there (they appear once their room is built) */
 /* what a famous trainer says while staying the week (Treasury II, sim/trainers.js) */
-const TRAINER_SAY = {knight: ['Again. Slower.', 'Your guard drops when you breathe.', 'Footwork first, then the blade.', 'Good. Now do it tired.'],
-  ranger: ['Breathe out, then loose.', 'Wind from the left. Allow for it.', 'Your anchor wanders.', 'Better. Ten more.'],
-  mage: ['Shape it before you push it.', 'Less flourish, more focus.', 'The words matter less than the will.', 'Again, and mind the curtains.'],
-  cleric: ['Pressure here, then bind it.', 'Clean hands, clean wound.', 'Calm voice. They listen to calm.', 'Splint it straight or it heals crooked.']};
 /* the trophy hall's guards' kit (11 Dec, the user: "heavily armed"): full plate, helm to boots, the halberd drawn over it
    (drawGuardKit); no blade in the hand (w.armsOff) */
 const PLATE = Object.fromEntries([['chest', 'Plate Cuirass'], ['helm', 'Great Helm'], ['gloves', 'Gauntlets'], ['boots', 'Sabatons']].map(([kind, name]) => [kind, {kind, name, rar: 'epi', lv: 30}]));
@@ -1276,7 +1272,7 @@ export class HallMap {
     this.famSync(g);      // the Master Emeritus and his family (iq-m5-321)
     { const t = performance.now(); if (!this._livT || t - this._livT > 500){ this._livT = t; dressQuarter(this, g); } }      // the staff and guards in the guild's colours (iq-m5-345)
     // a famous trainer staying the week (Treasury II, C3, sim/trainers.js): in the training field, or the square
-    { const Tn = trainerNow(g), on = !!(Tn && (g.clock || 0)/(DAY/24) >= Tn.from), w0 = this.walkers.get('s_trainer');
+    { const Tn = trainerNow(g), on = !!(Tn && !Tn.at && (g.clock || 0)/(DAY/24) >= Tn.from), w0 = this.walkers.get('s_trainer');
       if (w0 && (!on || w0.name !== Tn.who)) this.walkers.delete('s_trainer');
       if (on && !this.walkers.has('s_trainer')){ const st = {id: 's_trainer', name: Tn.who, cls: Tn.kind, room: R.yard && R.yard.tier > 0 ? 'yard' : 'court', act: 'stand', say: TRAINER_SAY[Tn.kind] || TRAINER_SAY.knight};
         const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; this.walkers.set(st.id, w); } }

@@ -18,7 +18,8 @@ import { art } from './propart.js';
 import { speak, freshPick } from '../sim/voices.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
-import { beginLeave, cancelLeave, leaveTick, leaveWords } from './leave.js';      // breaking camp together and out by the road (iq-m5-194)
+import { trainerNow, TRAINER_SAY } from '../sim/trainers.js';      // a hired trainer out at a long-standing camp (24 Dec)
+import { beginLeave, beginArrive, cancelLeave, leaveTick, leaveWords } from './leave.js';      // breaking camp together and out by the road (iq-m5-194)
 import { campSleeps, talkFault, murmur } from '../sim/awake.js';      // the camp's night: who sleeps, and talk that knows it (iq-m5-144)
 import { DAY, HOUR, weatherAt } from '../sim/realm.js';
 import { CAMP_STAGES, campStage, campRaising } from '../sim/camps.js';
@@ -123,6 +124,10 @@ export class CampMap {
         const who = up ? {cx_fieldkitchen: ['cook'], cx_surgeontent: ['surgeon'], cx_qmstores: ['quarter']}[o.site] : ['keeper', 'smith', 'quarter', 'groom'];
         spots.slice(0, up ? 1 : 3).forEach((at, i) => { const face = {x: Math.max(o.x + .5, Math.min(o.x + (o.w || 1) - .5, at[0])), y: Math.max(o.y + .5, Math.min(o.y + (o.h || 1) - .5, at[1]))};
           this.grownU.push({at, face, lean: leanOf(at, face), type: o.type, who, pose: up ? {cx_fieldkitchen: 'stir', cx_surgeontent: 'bandage', cx_qmstores: 'rummage'}[o.site] : ['mallet', 'saw', 'mallet'][i]}); }); } }
+    // the trainer's lesson (24 Dec): two on open ground a pace apart by the fire, facing each other; the pupil's place first
+    { const free = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x] && !(d.road && d.road[y*d.W + x]), F = this.S.fire, C = [];
+      for (let y = Math.floor(F[1]) - 7; y <= F[1] + 7; y++) for (let x = Math.floor(F[0]) - 7; x <= F[0] + 7; x++){ const r = Math.hypot(x + 1.5 - F[0], y + .5 - F[1]); if (r > 2.4 && free(x, y) && free(x + 1, y) && free(x + 2, y)) C.push([x, y, r - (y > F[1] ? 1 : 0)]); }
+      C.sort((a, b) => a[2] - b[2] || a[0] - b[0] || a[1] - b[1]); const q = C.find(([x, y]) => findPath(d, F[0], F[1] + 1, x + .5, y + .5, WALK)) || null; this.lesson = q && [[q[0] + 2.5, q[1] + .5], [q[0] + .5, q[1] + .5]]; }
     this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v, ref: o}));
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
@@ -135,6 +140,11 @@ export class CampMap {
     // while the camp is looked at; dropped at once only when it is not
     { const go = []; for (const [k, w] of this.walkers){ if (!k.startsWith('h_')) continue; if (names.includes(k.slice(2))){ if (w.leave) cancelLeave(this, w); continue; } if (!w.leave) go.push(w); }
       if (go.length && !beginLeave(this, this.leaveA(), go, {id: 'company:' + ((g.clock || 0) | 0), who: 'company'})) for (const w of go){ unseat(w, this.seats); this.walkers.delete(w.id); } }
+    // a hired trainer, in by the road when they arrive, teaching till they go (sim/trainers.js)
+    { const Tn = trainerNow(g), on = !!(Tn && Tn.at === this.id && (g.clock || 0)/HOUR >= Tn.from), w0 = this.walkers.get('trainer'); this.pupils = on && !this.night ? names.filter(n => g.heroes[n].cls === Tn.kind && !Tn.taught.includes(n)) : [];
+      if (w0 && !on && !w0.leave && !beginLeave(this, this.leaveA(), [w0], {id: 'trainer', who: 'trainer'})) this.walkers.delete('trainer');
+      if (on && !w0){ const at = this.lesson ? this.lesson[1] : this.S.fire, w = {id: 'trainer', name: Tn.who, cls: Tn.kind, gear: {}, role: 'trainer', nameTag: true, npc: true, say: TRAINER_SAY[Tn.kind] || TRAINER_SAY.knight, x: at[0], y: at[1], px: at[0], py: at[1], alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 1};
+        this.walkers.set('trainer', w); if ((g.clock || 0)/HOUR < Tn.from + 3) beginArrive(this, this.leaveA(), [w], {id: 'trainer', who: 'trainer'}); } }
     const away = ((g.realm.couriers && g.realm.couriers.list) || []).some(c => c.kind === 'messenger' && c.from === this.id && c.state !== 'done');
     for (const k of ['messenger', 'horse']){ const w = this.walkers.get(k); if (w) w.away = away; }
     // the night (iq-m5-144): the Company turns in one by one to the bedrolls round the fire (or the guild's tent), one of
@@ -142,7 +152,7 @@ export class CampMap {
     const hr = ((g.clock || 0) % DAY)/HOUR, Z = campSleeps(g.clock, names.filter(n => up.includes(n) || !((T && T.carry) || []).includes(n)));
     this.night = hr >= 21 || hr < 6;
     names.forEach(n => { const w = this.walkers.get('h_' + n); if (!w || w.hurt) return; const want = Z.has(n); if (want !== !!w.sleepy){ w.sleepy = want; w.wait = 0; } });
-    const hands = hr >= 22 || hr < 5; for (const k of ['smith', 'messenger', 'cook', 'groom', 'quarter', 'surgeon']){ const w = this.walkers.get(k); if (w && !(k === 'messenger' && away)){ if (hands !== !!w.abed){ w.abed = hands; w.wait = 0; } } }
+    const hands = hr >= 22 || hr < 5; for (const k of ['smith', 'messenger', 'cook', 'groom', 'quarter', 'surgeon', 'trainer']){ const w = this.walkers.get(k); if (w && !(k === 'messenger' && away)){ if (hands !== !!w.abed){ w.abed = hands; w.wait = 0; } } }
     this.g = g;
     // the camp's standard flies the guild's banner, its design in its livery's colours (iq-m5-066e, view/bannerart.js)
     const gk = heraldryKey(g) + guildCols(g).join(''); if (this._gk !== gk){ this._gk = gk; for (const b of this.buildings){ if (b.type === 'bannerpole') b.B = guildPole(art('bannerpole', b.v), heraldryOf(g), guildCols(g)); if (b.type === 'pavilion' || (b.type === 'bigtent' && (b.v & 3) === 1)) b.B = liveryCloth(art(b.type, b.v), guildCols(g)); } }      /* (the pavilion's stripes in the livery too, iq-m5-323) */
@@ -180,6 +190,8 @@ export class CampMap {
       if (w.seatGo && !(w.path && w.path.length)){ land(w, this.seats); continue; }
       if (w.path && w.path.length){ const [tx, ty] = w.path[0], dx = tx - w.x, dy = ty - w.y, dist = Math.hypot(dx, dy), sp = (w.animal ? (w.speed || .5) : 1.2)*dt;
         if (dist <= sp){ w.x = tx; w.y = ty; w.path.shift(); if (!w.path.length && w.useAt) this.atUse(w); } else { w.x += dx/dist*sp; w.y += dy/dist*sp; } turnTo(w, dx, dy); w.anim.walk += dt; continue; }
+      if (w.anim.atk > 0) w.anim.atk = Math.max(0, w.anim.atk - dt);
+      if (w.useAt && w.useAt.blows && (this.blowT = (this.blowT || 0) - dt) <= 0){ this.blowT = .9 + Math.random()*.7; w.anim.atk = .3; }      // the pupil at the trainer's exercise
       if ((w.wait -= dt) > 0) continue;
       if (w.seated){ rise(w); continue; }
       w.useLean = null; w.useAt = null; const tgt = this.goal(w); w.anim.work = w.role === 'smith' && tgt === this.S.anvil ? 'pry' : null;
@@ -199,7 +211,7 @@ export class CampMap {
       const all = [...this.walkers.values()].filter(w => up(w) && !this.bubbles.some(b => b.id === w.id));
       const w = all.length ? pick(all) : null; if (w){ const H = w.hero && g.heroes[w.name], mates = [...this.walkers.values()].filter(q => q.hero && up(q) && g.heroes[q.name]).map(q => q.name);
         let text = null, ans = null;
-        for (let k = 0; k < 4 && !text; k++){ const hr0 = ((g.clock || 0) % DAY)/HOUR, wk = (weatherAt(g) || {}).k, wet = wk === 'rain' || wk === 'storm'; let t = w.hero ? freshPick(nowLines(this.stage ? SAY.hero.concat(...GROWN.slice(1, this.stage + 1)) : SAY.hero, hr0, wet)) : pick(nowLines(SAY[w.role] || SAY.keeper, hr0, wet)); if (w.hero && Math.random() < .6) t = heroChat(g, w.name, 'camp', {mates, night: this.night}) || t;      // (sim/chitchat.js, iq-m5-064)
+        for (let k = 0; k < 4 && !text; k++){ const hr0 = ((g.clock || 0) % DAY)/HOUR, wk = (weatherAt(g) || {}).k, wet = wk === 'rain' || wk === 'storm'; let t = w.hero ? freshPick(nowLines(this.stage ? SAY.hero.concat(...GROWN.slice(1, this.stage + 1)) : SAY.hero, hr0, wet)) : pick(nowLines(w.say || SAY[w.role] || SAY.keeper, hr0, wet)); if (w.hero && Math.random() < .6) t = heroChat(g, w.name, 'camp', {mates, night: this.night}) || t;      // (sim/chitchat.js, iq-m5-064)
           // an exchange round the fire in the camp's mood (iq-m5-078, sim/mood.js): the night, the weather, the road, a wound
           let a = null; if (H && mates.length > 1 && Math.random() < .4){ a = heroExchange(g, w.name, 'camp', {road: true, mates}); if (a && a.by === w.name) t = a.text; else a = null; }
           if (!t) continue; if (H) t = speak({name: w.name, cls: H.cls, traits: H.traits || []}, t, null, a && a.mood, {names: Object.keys(g.heroes)});
@@ -235,6 +247,9 @@ export class CampMap {
   useGoal(w, key){ const taken = new Set([...this.walkers.values()].filter(o => o !== w && o.useAt).map(o => o.useAt.at.join())), C = (this.U || []).filter(q => q.who.includes(key) && !taken.has(q.at.join()) && q.type !== w.lastUse);
     const q = C.length ? C[Math.floor(Math.random()*C.length)] : null; if (!q) return null; w.lastUse = q.type; w.useAt = Object.assign({}, q); return q.at.slice(); }
   goal(w){ const S = this.S, r = Math.random();
+    if (this.lesson && !w.hurt && this.pupils && (w.role === 'trainer' || (w.hero && w.name === this.pupils[0] && this.walkers.has('trainer'))) && r < (w.role === 'trainer' ? .85 : .7)){ const k = w.hero ? 0 : 1, at = this.lesson[k], o = this.lesson[1 - k];
+      if (w.hero || this.pupils.length){ w.useAt = {at, face: {x: o[0], y: o[1]}, lean: null, type: 'lesson', pose: w.hero ? 'look' : pick(['point', 'talk', 'look']), blows: !!w.hero}; return at.slice(); } }
+    if (w.role === 'trainer'){ const s = r > .3 && this.sit(w); return s || (r < .6 ? S.fire : S.wagon); }
     if (!w.animal && !w.hero && r < .6){ const u = (this.grownU || []).filter(q => q.who.includes(w.role) && ![...this.walkers.values()].some(o => o !== w && o.useAt && o.useAt.at.join() === q.at.join())); if (u.length && Math.random() < .8){ w.useAt = Object.assign({}, pick(u)); return w.useAt.at.slice(); } }
     if (w.role === 'surgeon'){ const s = r > .7 && this.sit(w); return s || (r < .85 ? S.tentA : S.wagon); }
     if (!w.animal && !w.hurt && w.role !== 'guard' && r < .3){ const u = this.useGoal(w, w.hero ? 'hero' : w.role); if (u) return u; }

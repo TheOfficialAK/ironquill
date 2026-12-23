@@ -56,6 +56,6 @@ export const hourNow = G => G.realm.lastHour != null ? G.realm.lastHour : Math.f
 export const daysLeft = (G, until) => Math.max(0, (until - hourNow(G))/24);
 export const dayWord = d => d < 1 ? 'less than a day' : `${Math.ceil(d)} day${Math.ceil(d) === 1 ? '' : 's'}`;
 /* a sim call from a button: its refusal said, else saved and a line of thanks */
-export const act = (h, fn, ok) => () => { const why = fn(); if (why) say(h, why); else { save(h); say(h, ok); } };
+export const act = (h, fn, ok) => () => { const why = fn(); if (why) say(h, why); else { save(h); say(h, typeof ok === 'function' ? ok() : ok); } };
 /* a line saying an item waits for a rank */
 export const locked = (h, g, x, w, rank) => h.tb(g, `Opens at rank ${rank}.`, x + 10, w - 20, FAINT, 4);
