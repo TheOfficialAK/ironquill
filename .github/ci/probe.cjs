@@ -8,13 +8,14 @@ const SF = fs.readFileSync(path.join(ROOT, 'tools/sceneframe.cjs'), 'utf8'), a =
 const {GROW, SETUP, COND} = new Function('process', 'const LV = 37;' + SF.slice(a, z) + '\nreturn {GROW, SETUP, COND};')(process);
 const BUILDS = (process.env.BUILDS || '421:8771,422:8772,423:8773,424:8774').split(',').map(s => s.split(':'));
 /* the party stood still at the first moment with much seen floor out of sight near it, the same on every build */
-const STAGE = (site, wx) => `const G = q.guild, names = Object.keys(G.heroes).slice(0, 5); for (const n of names) G.heroes[n].lv = 37; G.realm.trip = Object.assign(G.realm.trip || {}, {party: names}); q.hud.modal = null; q.hud.showResult = null;
-  const run = q.testRun({seed: 57, site: '${site}', weather: ${wx}}); q.setSpeed(0); let n = 0, k = 0;
-  const far = () => { const d = run.d, L = run.heroes[0]; let m = 0; for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) if (run.explored[r*d.W + c] && !run.visible[r*d.W + c] && d.tiles[r*d.W + c] === 1 && Math.hypot(c - L.x, r - L.y) < 9) m++; return m; };
-  for (k = 0; k < 6000 && !run.result; k += 5){ q.step(5); if (k > 600 && !run.inFight && !run.busy && (n = far()) > 45) break; }
-  q.hud.modal = null; q.hud.banner = null; q.zoom(null, 'run'); await wait(2500); return 'tick ' + run.tick + ', far cells ' + n + ', ' + run.heroes.map(h => h.name + ' ' + h.x.toFixed(2) + ',' + h.y.toFixed(2)).join(' ');`;
+const STAGE = (site, wx) => `${COND('day')} const G = q.guild, names = Object.keys(G.heroes).slice(0, 5); for (const n of names) G.heroes[n].lv = 37; G.realm.trip = Object.assign(G.realm.trip || {}, {party: names}); q.hud.modal = null; q.hud.showResult = null;
+  const go = () => { const r = q.testRun({seed: 57, site: '${site}', weather: ${wx}}); q.setSpeed(0); return r; };
+  const far = run => { const d = run.d, L = run.heroes[0]; let m = 0; for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) if (run.explored[r*d.W + c] && !run.visible[r*d.W + c] && d.tiles[r*d.W + c] === 1 && Math.abs((c - L.x) - (r - L.y)) < 9 && Math.abs((c - L.x) + (r - L.y)) < 22) m++; return m; };
+  let run = go(), best = 0, at = 0; for (let k = 0; k < 9000 && !run.result; k += 20){ q.step(20); if (run.busy || run.inFight || run.heroes.some(h => h.asleep)) continue; const n = far(run); if (n > best){ best = n; at = run.tick; } if (k % 1000 === 0) await wait(1); }
+  run = go(); while (run.tick < at) q.step(Math.min(20, at - run.tick));
+  q.hud.modal = null; q.hud.banner = null; q.zoom(null, 'run'); await wait(2500); return 'tick ' + run.tick + ', far cells ' + best + ' ' + far(run) + ', ' + run.heroes.map(h => h.name + ' ' + h.x.toFixed(2) + ',' + h.y.toFixed(2)).join(' ');`;
 const NIGHT = COND('night', 'hall');
-const SCENES = {fort: STAGE('harrowgate', "{k: 'flood', strength: 1}"), crypt: STAGE('orra', 'null'), dungeon: `return await (async () => { ${SETUP.dungeon('harrowgate').replace('weather: null', "weather: {k: 'flood', strength: 1}")} })()`,
+const SCENES = {fort: STAGE('harrowgate', 'null'), crypt: STAGE('orra', 'null'), dungeon: `return await (async () => { ${SETUP.dungeon('harrowgate').replace('weather: null', "weather: {k: 'flood', strength: 1}")} })()`,
   hall: `${NIGHT} ${SETUP.hall()}`, raid: `${COND('night')} ${SETUP.raid('', 'night')}`, camp: SETUP.camp('', '')};
 const LIST = {pics: ['fort', 'crypt', 'hall', 'raid', 'camp'], times: ['dungeon', 'hall', 'raid', 'camp']}[MODE];
 const TIMES = async secs => { const F = globalThis.__IQ_FM, G = globalThis.__IQ_GL, L = globalThis.__IQ_LIGHT = {n: 0, ms: 0, max: 0, all: []}; F.times.reset(); let k = 0, q = 0; const t0 = performance.now(); while (performance.now() - t0 < secs*1000){ await new Promise(r => requestAnimationFrame(r)); k++; q += (G.last || {}).quads || 0; }
@@ -25,12 +26,13 @@ const TIMES = async secs => { const F = globalThis.__IQ_FM, G = globalThis.__IQ_
       const p = await c.newPage(); p.on('pageerror', e => console.log(name, 'PAGE ERROR', String(e).slice(0, 300)));
       await p.goto(`http://localhost:${port}/?dev=1&glhw=1`); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 180000}); await p.waitForTimeout(2000);
       for (let i = 0; i < 30 && await p.evaluate(() => window.__iq.start && window.__iq.start.on); i++){ await p.keyboard.press('Enter'); await p.waitForTimeout(1500); }
-      await p.evaluate(GROW); await p.evaluate(() => { const g = window.__iq.guild; g.realm.welcomed = true; g.settings = Object.assign({}, g.settings || {}, {meter: 1}); });
+      await p.evaluate(GROW); await p.evaluate(MM => { const g = window.__iq.guild; g.realm.welcomed = true; g.settings = Object.assign({}, g.settings || {}, {meter: MM}); }, MODE === 'times' ? 1 : 0);
       console.log(name, 'gl', await p.evaluate(() => JSON.stringify({on: globalThis.__IQ_GL.on, why: globalThis.__IQ_GL.why})));
       for (const s of LIST){ if (MODE === 'pics' && s !== 'fort' && +name < 423) continue; const t0 = Date.now(); let r;
         try { r = await p.evaluate(`(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${SCENES[s]} })()`);
           if (MODE === 'times'){ await p.waitForTimeout(3000); console.log(`== ${name} ${s} (${r}): ` + await p.evaluate(TIMES, 5)); continue; }
           if (s !== 'fort' && s !== 'crypt'){ await p.evaluate(() => window.__iq.setSpeed(0)); await p.waitForTimeout(800); }
+          await p.evaluate(() => { const L = window.__iq.guild.realm.ladder; if (L) L.notes = []; }); await p.waitForTimeout(700);
           const im = (await p.screenshot({type: 'jpeg', quality: 72, timeout: 90000})).toString('base64'); console.log(`== ${name} ${s} (${r}) ${Date.now() - t0} ms, picture ${im.length}`);
           for (let i = 0; i < im.length; i += 6000) console.log(`PIC ${name}-${s} ${im.slice(i, i + 6000)}`); }
         catch (e){ console.log(`== ${name} ${s} FAILED ${String(e).slice(0, 300)}`); } }
