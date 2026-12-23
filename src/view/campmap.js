@@ -124,10 +124,13 @@ export class CampMap {
         const who = up ? {cx_fieldkitchen: ['cook'], cx_surgeontent: ['surgeon'], cx_qmstores: ['quarter']}[o.site] : ['keeper', 'smith', 'quarter', 'groom'];
         spots.slice(0, up ? 1 : 3).forEach((at, i) => { const face = {x: Math.max(o.x + .5, Math.min(o.x + (o.w || 1) - .5, at[0])), y: Math.max(o.y + .5, Math.min(o.y + (o.h || 1) - .5, at[1]))};
           this.grownU.push({at, face, lean: leanOf(at, face), type: o.type, who, pose: up ? {cx_fieldkitchen: 'stir', cx_surgeontent: 'bandage', cx_qmstores: 'rummage'}[o.site] : ['mallet', 'saw', 'mallet'][i]}); }); } }
-    // the trainer's lesson (24 Dec): two on open ground a pace apart by the fire, facing each other; the pupil's place first
+    // the trainer's lesson (24 Dec): two on open ground two paces apart, facing each other, on the clearest spot a few steps
+    // from the fire, away from its seats and where the others work; the pupil's place first
     { const free = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x] && !(d.road && d.road[y*d.W + x]), F = this.S.fire, C = [];
-      for (let y = Math.floor(F[1]) - 7; y <= F[1] + 7; y++) for (let x = Math.floor(F[0]) - 7; x <= F[0] + 7; x++){ const r = Math.hypot(x + 1.5 - F[0], y + .5 - F[1]); if (r > 2.4 && free(x, y) && free(x + 1, y) && free(x + 2, y)) C.push([x, y, r - (y > F[1] ? 1 : 0)]); }
-      C.sort((a, b) => a[2] - b[2] || a[0] - b[0] || a[1] - b[1]); const q = C.find(([x, y]) => findPath(d, F[0], F[1] + 1, x + .5, y + .5, WALK)) || null; this.lesson = q && [[q[0] + 2.5, q[1] + .5], [q[0] + .5, q[1] + .5]]; }
+      const busy = [...Object.values(this.S).filter(q => Array.isArray(q) && typeof q[0] === 'number'), ...(this.U || []).map(q => q.at), ...(this.grownU || []).map(q => q.at), ...d.objs.filter(o => o.seat || /bench|log|stool|settle/.test(o.type)).map(o => [o.x + .5, o.y + .5])];
+      for (let y = Math.floor(F[1]) - 8; y <= F[1] + 8; y++) for (let x = Math.floor(F[0]) - 8; x <= F[0] + 8; x++){ const r = Math.hypot(x + 1.5 - F[0], y + .5 - F[1]); if (r < 2.6 || r > 7.5) continue; let ok = true; for (let i = 0; i < 3 && ok; i++) for (let k = -1; k < 4 && ok; k++) if (k < 1 ? !free(x + i, y + k) : d.block[(y + k)*d.W + x + i + k] && k < 3) ok = false; if (!ok) continue;      /* (room behind, nothing tall in front) */
+        C.push([x, y, Math.min(3.5, ...busy.map(q => Math.hypot(q[0] - x - 1.5, q[1] - y - .5))) - r*.12]); }
+      C.sort((a, b) => b[2] - a[2] || a[0] - b[0] || a[1] - b[1]); const q = C.find(([x, y]) => { const w = findPath(d, F[0], F[1] + 1, x + .5, y + .5, WALK); return w && w.length <= 12; }) || null; this.lesson = q && [[q[0] + 2.5, q[1] + .5], [q[0] + .5, q[1] + .5]]; }
     this.buildings = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, v: o.v, ref: o}));
   }
   /* who is here: the Company when it rests at the camp; the messenger and the horse when no messenger is on the road */
