@@ -1,7 +1,8 @@
 /* The new places on today's map (world-growth/new-places.md; src/sim/newplaces.js): the pieces made for them and nowhere
    else, data only (src/world/more/index.js says what each field is); their models are in src/view/more/places.js.
    Sallowbar's lifting bridge is drawn by src/view/liftbridge.js (its posts alone stand on the ground); Hartsmend's pens
-   stand about its mending house, their beasts alive at their ease. */
+   stand about its mending house, their beasts alive at their ease. Breachwall's wall and
+   The Halfspan's bridge are laid out by src/view/citymap.js (marchWall, halfSpan). */
 const Z = ['town'];
 export const PLACES_MORE = {
   // Sallowbar: the king's bar
@@ -17,5 +18,19 @@ export const PLACES_MORE = {
   px_foxhutch: {g: 'set', foot: [2, 1], turns: 4, cm: [60, 110], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
     use: ['mend', .4, 'the bandaged fox and the hedgehog given their water', {by: 'beast-mender', folk: true}]},
   px_owlpost: {g: 'decor', foot: [1, 1], turns: 4, cm: [120, 170], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1}, exempt: 'an owl with a mending wing: looked at, never touched'},
-  px_wirerack: {g: 'decor', foot: [2, 1], turns: 4, cm: [150, 215], front: [0, 'lane'], zones: Z, exempt: 'the snares and traps the menders have taken up, hung where all can see'}
+  px_wirerack: {g: 'decor', foot: [2, 1], turns: 4, cm: [150, 215], front: [0, 'lane'], zones: Z, exempt: 'the snares and traps the menders have taken up, hung where all can see'},
+  // Breachwall: the old march fort's wall, and the breach drawn closed course by course (look 0 to 8, sim/newplaces.js breachOf)
+  px_fortwall: {g: 'decor', foot: [4, 1], turns: 4, cm: [120, 420], front: [0, 'free'], zones: Z, exempt: 'a length of the old fort\'s wall'},
+  px_forttower: {g: 'decor', foot: [3, 3], turns: 0, cm: [300, 560], front: [0, 'free'], zones: Z, exempt: 'the old fort\'s towers, broken and mended'},
+  px_wallhut: {g: 'home', foot: [3, 2], turns: 0, cm: [180, 300], front: [0, 'free'], zones: Z, exempt: 'a hut built against the old wall, somebody\'s home'},
+  px_breach: {g: 'set', foot: [6, 2], turns: 0, cm: [160, 480], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4},
+    use: ['hammer', .4, 'stone laid in the breach', {by: 'mason', folk: true}]},
+  px_wallfire: {g: 'decor', foot: [1, 1], turns: 0, cm: [70, 130], front: [0, 'free'], light: {k: 'fire', z: 18, sched: 'dusk'}, zones: Z, life: {use: 'warm', n: 4}, exempt: 'the wall watch\'s fire, stood round'},
+  // The Halfspan: the broken bridge's end, the pier left alone in the river, the lamp and the salvage hoist
+  px_spanlip: {g: 'decor', foot: [1, 1], turns: 0, cm: [10, 130], front: [0, 'free'], zones: Z, exempt: 'the broken edge of the great bridge, hanging over the water'},
+  px_lonepier: {g: 'decor', foot: [10, 3], turns: 0, cm: [60, 260], front: [0, 'free'], zones: Z, exempt: 'a pier of the fallen half, standing alone in the river'},
+  px_endlamp: {g: 'street', foot: [1, 1], turns: 0, cm: [260, 360], front: [0, 'free'], light: {k: 'lamp', z: 50, sched: 'dusk'}, zones: Z, life: {use: 'tend', n: 1},
+    use: ['warm', .6, 'the lamp at the broken end trimmed and filled', {by: 'toll-keeper', folk: true}]},
+  px_salvhoist: {g: 'set', foot: [2, 2], turns: 0, cm: [260, 380], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2},
+    use: ['haul', .5, 'salvage hauled up from under the span', {by: 'salvager', folk: true}]}
 };

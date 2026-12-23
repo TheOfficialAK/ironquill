@@ -599,7 +599,7 @@ HIDDEN_PLACES.push(...NORTH_PLACES);
    Sallowbar, on the Sallow below the Highmoor road, a hamlet either side of the king's lifting bridge, its river down
    through it as Cinderhold's is (view/citymap.js TOWN_RIVER); Hartsmend, in the woods between Coldwater and Thornby,
    where hurt wild beasts are mended and let go. Then two more ("Build both", 23 Dec): Breachwall, a march fort of the old
-   wars east of Highmoor, its hamlet living along the broken wall it is slowly closing (view/marchwall.js); The Halfspan,
+   wars east of Highmoor, its hamlet living along the broken wall it is slowly closing (view/citymap.js marchWall); The Halfspan,
    on the lower Sallow, a market on the half that still stands of the old kings' bridge. Each at the end of a lane of its own, its node and road after every older
    one and last in PLACES, so no older journey changes its hours (tools/northhours.mjs --against). late: the realm's
    older draws over its places leave these out (sim/changes.js nearLate, sim/squadquests.js, sim/life.js), so a new village never moves what

@@ -10,7 +10,7 @@
        the snare walk (out from the mending house, by day)   a hero walks the poachers' lines with the menders, cutting
                                  beasts free: for some days Vellmarch's roads hold fewer surprises (snareOn)
        sitting up (the mending house, by night)    a hero sits with a hurt beast till morning: spirits, strain let out
-     Breachwall, the march fort broken in the old wars (its wall and breach view/marchwall.js):
+     Breachwall, the march fort broken in the old wars (its wall and breach view/citymap.js marchWall):
        the breach (the muster tower, by day)       a hero lays a course in the breach with the masons: PU.breach.n counts
                                  the courses, and the gap in the wall is drawn closed by as much (breachOf), for good
        the wall watch (the muster tower, by night)  a hero stands the old garrison's watch on the wall walk
@@ -100,7 +100,7 @@ export const NEW_SIGS = [
   {...MUSTER, sig: 'bw-breach', act: 'breachlay', name: 'The breach', title: 'laying stone in the breach',
     what: 'The wall of the old march fort was broken open in the wars, and the people who live along it have been closing it ever since. Every course that a hero lays there stays laid, and the gap is that much smaller the next time you come.',
     forWhat: 'The breach closes, course by course, for good; the hamlet\'s regard and a breath of experience.',
-    perf: ['at', 'hammer', 'laying a course in the breach with the masons', 'on the way to the breach', ['px_breach']],
+    perf: ['at', 'hammer', 'laying a course in the breach with the masons', 'on the way to the breach', ['px_breach'], {out: true}],
     when: 'day', h: [3, 4], need: {train: .6, bond: .5}, trait: {strong: .6, loyal: .4, lazy: -.6}, say: ['Mortar!', 'Down a hair. There.', 'Next stone.', 'Mind your fingers.'],
     ok: c => c.hr >= 6 && c.hr < 19, prize: 'pz_thumbmortar', how: 'By day, once a day for each hero; strong heroes enjoy it most.', epi: ['Stone-Setter', 'of the Breach'],
     out: (g, L, name, place, H, r) => { const T = NEW_TUNE.breach, was = breachOf(g);
@@ -115,7 +115,7 @@ export const NEW_SIGS = [
   {...MUSTER, sig: 'bw-wall-watch', act: 'wallwatch', name: 'The wall watch', title: 'standing the wall watch',
     what: 'The fort\'s garrison was never told to stand down. Its last sergeant still calls the watch at dusk, and at Breachwall somebody always answers.',
     forWhat: 'Spirits up and strain let out, and the hamlet\'s regard.',
-    perf: ['stand', 'look', 'standing the old garrison\'s watch under the wall', 'on the way to the wall watch', ['px_wallfire']],
+    perf: ['stand', 'look', 'standing the old garrison\'s watch under the wall', 'on the way to the wall watch', ['px_wallfire'], {out: true}],
     when: 'night', h: [2, 3], need: {rest: .5, faith: .4, train: .3}, trait: {vigilant: .7, loyal: .4, lazy: -.3}, say: ['Who comes to the wall?', 'All quiet on the march.', 'Pass the cup along.', 'That was only an owl.'],
     ok: late, prize: 'pz_garrisonwhistle', how: 'Of a night, once a night for each hero; vigilant heroes enjoy it most.', epi: ['Wall-Warden', 'of the Last Watch'],
     out: (g, L, name, place, H, r) => { const full = breachOf(g).full;
@@ -126,7 +126,7 @@ export const NEW_SIGS = [
   {...TOLL, sig: 'hs-under-span', act: 'spansalvage', name: 'Under the span', title: 'going down under the span',
     what: 'When half the great bridge fell, everything on it went into the Sallow, and the river gives it back a little at a time. The salvagers of the Halfspan go down the piers on ropes at low water to see what it has left.',
     forWhat: 'Now and then something the river has kept; the hamlet\'s regard and a breath of experience.',
-    perf: ['at', 'haul', 'hauling salvage up from under the span', 'on the way down under the span', ['px_salvhoist']],
+    perf: ['at', 'haul', 'hauling salvage up from under the span', 'on the way down under the span', ['px_salvhoist'], {out: true}],
     when: 'day', h: [2, 3], need: {coin: .5, train: .5}, trait: {curious: .5, greedy: .4, cautious: -.4}, say: ['Rope!', 'Something\'s caught.', 'Lower. Lower. Stop.', 'That\'s no eel.'],
     ok: c => c.hr >= 6 && c.hr < 18, prize: 'pz_spancramp', how: 'By day, once a day for each hero; curious heroes enjoy it most.', epi: ['Pier-Climber', 'of the Low Water'],
     out: (g, L, name, place, H, r) => { if (r() < .12) return {fx: {mood: -.01, regard: 1, xp: .001}, luck: 0, text: '{hero} goes down the third pier at {place}, puts a foot on what looks like a ledge and is not, and is hauled up streaming, to applause from every stall on the span.'};
@@ -137,7 +137,7 @@ export const NEW_SIGS = [
   {...TOLL, sig: 'hs-end-lamp', act: 'spanlamp', name: 'The end lamp', title: 'lighting the end of the span',
     what: 'A great lamp hangs at the broken end of the bridge, so that no cart drives off it and no boat runs on the fallen stones. Every night somebody walks out past the shut stalls to light it.',
     forWhat: 'For about six days the Gloamfen\'s roads hold fewer surprises for the Company; the hamlet\'s regard.',
-    perf: ['at', 'warm', 'tending the lamp at the broken end of the span', 'walking out along the span with the lamp oil', ['px_endlamp']],
+    perf: ['at', 'warm', 'tending the lamp at the broken end of the span', 'walking out along the span with the lamp oil', ['px_endlamp'], {out: true}],
     when: 'night', h: [1, 2], need: {lore: .4, faith: .5, rest: .3}, trait: {vigilant: .5, pious: .3, lazy: -.2}, say: ['Mind the edge.', 'Lit. Look, they\'re answering.', 'A boat, there.', 'Long way down.'],
     ok: late, prize: 'pz_lampbead', how: 'Of a night, once a night for each hero.', epi: ['the Lamplighter', 'of the Broken End'],
     out: (g, L, name, place, H, r) => { PU(g).span = {until: dayOf(g) + NEW_TUNE.span.days, from: name};

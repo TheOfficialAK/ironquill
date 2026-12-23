@@ -14,6 +14,10 @@
 export const NORTH_STAGE = {
   // the new places in the south (src/sim/newplaces.js): the bar wound and its book kept, the snares walked, a hurt beast sat with
   barwind: {k: 'work', prop: ['ropecoil', 0], n: 4, hold: 'stick', looks: ['tf_man_c', 'tf_farmer', 'tf_man_d']},
+  breachlay: {k: 'work', prop: ['blockpile', 0], n: 5, hold: 'stick', looks: ['tf_man_c', 'tf_man_d', 'tf_farmer', 'tf_guard_b']},
+  wallwatch: {k: 'quiet', out: true, prop: ['px_wallfire', 0], light: ['255,150,70', .7], looks: ['tf_guard_b', 'tf_man_d']},
+  spansalvage: {k: 'work', prop: ['ropecoil', 0], n: 4, looks: ['tf_man_d', 'tf_man_c', 'tf_farmer']},
+  spanlamp: {k: 'quiet', out: true, prop: ['ropecoil', 0], light: ['255,190,100', .7], looks: ['tf_man_c', 'tf_guard_b']},
   barwatch: {k: 'quiet', out: true, prop: ['firebasket', 0], light: ['255,150,70', .7], looks: ['tf_guard_b', 'tf_man_c']},
   snarewalk: {k: 'gather', prop: ['px_wirerack', 0], n: 4, r: 1.8, looks: ['tf_farmer', 'tf_woman_a', 'tf_man_d']},
   bedside: {k: 'quiet', looks: ['tf_woman_a', 'tf_elder']},
@@ -45,7 +49,9 @@ export const NORTH_STAGE = {
   ntrucetide: {k: 'gather', prop: ['runestone', 3], n: 6, r: 2.2, more: [['hidestall', 1]], looks: ['tf_n_fisher', 'tf_n_woman_b', 'tf_n_elder']}};
 /* what each says now and then (a word or a call: kept short, plain and of the place) */
 const WORDS = {
-  barwind: ['Off the bar!', 'Heave, and hold.', 'She is over the pins.', 'Barge coming down!', 'Let her down easy.'], barwatch: ['Write the name down.', 'Lantern, upriver.', 'Two more before dawn.'],
+  barwind: ['Off the bar!', 'Heave, and hold.', 'She is over the pins.', 'Barge coming down!', 'Let her down easy.'], breachlay: ['Stone up!', 'Bed it, tap it, leave it.', 'Mortar here!', 'Is she level?', 'That is another course.'], wallwatch: ['Who goes there?', 'All quiet on the march.', 'Keep the fire in.'],
+  spansalvage: ['Haul away!', 'Carved, this one.', 'Mind the drop.', 'Bronze, by the weight of it.'], spanlamp: ['Trim it low, it burns longer.', 'They can see it from the fen.', 'Shield the flame.'],
+  barwatch: ['Write the name down.', 'Lantern, upriver.', 'Two more before dawn.'],
   snarewalk: ['Mind your feet.', 'Another by the hedge.', 'Hang it with the rest.', 'This one is new wire.'], bedside: ['Drink a little.', 'She is warmer.', 'Hold the lamp lower.'],
   nhotpools: ['Mind, it is hot.', 'Snow on my nose.', 'Another night of this.', 'My bones thank you.'], nhornwatch: ['Long note, then two.', 'Hear it come back off the ice?', 'Steady breath.'],
   neyrie: ['Easy, girl.', 'Watch her eye.', 'She sees the hare.'], nrestring: ['Haul!', 'Make it fast.', 'Another span.', 'Mind the drop.'], nforecast: ['Wind backing west.', 'Snow by the third day.', 'Write it down.'],
