@@ -6976,3 +6976,19 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   chest, so `sim/dungeon.js` places none (615 vaults, no chest). The opened chest above shows only once that is put right, which gives
   the gold back too, so it waits for the owner's word.
 - Left: walls cracked or broken through, for a later batch.
+
+## World growth 4: homes by country and by means (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- Every town home was one of three houses (`rangeart.js` house A, house B, the fen's), so the poor quarter, the rich one and an ordinary
+  street looked alike. The owner's settlements atlas has a hovel, a turf hut, a shack, a villa, a turret house and a courtyard house.
+- **`view/homeart.js`**: 16 forms, by who lives there and the country. The poor: `hovel` (daub under a low thatch), `turfhut` (cut sods),
+  `shack` (odd boards, a lean-to held on with stones). The rich: `villa` (a walled front garden), `turret` (a round stair tower at the
+  corner), `court` (round a gated yard). The Heartland: `cruck`, `wealden`, `byre` (people one end, beasts the other), `catslide`. The
+  Coast: `netloft`, `boatshed`. The North: `skali`, `loft`. The Cinder Reach: `collier`. The fens: `reedcot`.
+- `homeForm(land, sp)` picks by the home's own seed among the forms that suit its plot, storeys and means; an ordinary home still
+  gets the old house now and then. Footprints, doors and storeys are the ones a home had, so nothing round it moves. The seven northern
+  places with styles of their own keep their painter.
+- Each home is still one picture in the towns' capped store (`buildart.js BUDGET`). View only; `HOMES.on` false gives the old houses.
+- Yards inside a footprint have uneven edges, turf and thatch their tufts, no slab cut straight.
+- Talk: `homes_here` in town (FEATURES `world-growth-4`, private). Checks: `tools/police/homes428.mjs` (world) and its canary, and
+  `ranges10b.mjs`, which holds every form's solids, doors and rooflines.
+- Left: town and estate wall parts, for a small batch of their own.
