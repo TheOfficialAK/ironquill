@@ -42,6 +42,7 @@ export class LiftBridge {
       if (this.t <= 0 && !this.need.length && !this._gen) this.barge = {y: this.run[0], k: this.n++ % 3, sp: LIFT.speed}; return this.hold(); }
     const front = B.y + BL, gap = b.y - 1 - front, aft = B.y - (b.y + b.h + 1);
     if (this.st === 'down' && gap < LIFT.call && gap > 0 && ![...this.c.walkers.values()].some(w => w.leave)) this.st = 'clear';
+    this.hold();      // (first, or whoever tries a step from the bank reads as on it and the leaf never lifts)
     if (this.st === 'clear' && ![...this.c.walkers.values()].some(w => !w.away && this.on(w.x, w.y))) this.st = 'up';
     if (this.st === 'up') this.k = Math.min(1, this.k + dt/LIFT.rise);
     if (this.st === 'up' && aft > LIFT.past) this.st = 'fall';
@@ -49,7 +50,7 @@ export class LiftBridge {
     const stop = this.k < 1 && gap < LIFT.stop && gap > -.5, want = stop ? Math.max(0, Math.min(1, (gap - 1.2)/4))*LIFT.speed : LIFT.speed;      // (it eases to a stand well short of a leaf not yet up)
     B.sp += (want - B.sp)*Math.min(1, dt*1.2); if (stop && gap < 1.6) B.sp = Math.min(B.sp, .02); B.y += B.sp*dt;
     if (B.y > this.run[1]){ this.barge = null; this.t = LIFT.every[0] + Math.random()*(LIFT.every[1] - LIFT.every[0]); }
-    const s = this.k*this.k*(3 - 2*this.k); this.v = Math.round(s*LIFT_N); this.hold(); }
+    const s = this.k*this.k*(3 - 2*this.k); this.v = Math.round(s*LIFT_N); }
   /* nobody steps on while it is called or moving: they stand on the bank until it is down */
   hold(){ if (this.st === 'down') return;
     for (const w of this.c.walkers.values()){ if (w.away || w.temp === 'barge' || !this.on(w.x, w.y) || this.on(w.px, w.py)) continue; w.x = w.px; w.y = w.py; w._stk = 0; if (!w.leave) w.wait = Math.max(w.wait || 0, .3); } }

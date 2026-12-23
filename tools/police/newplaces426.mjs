@@ -5,7 +5,7 @@
 //   pace    its lane off the realm's roads and itself marked late, so no dungeon opens by it nor squad reads its board for
 //           being new (two lanes near the hall brought rank C a month forward before this was so)
 //   bridge  through ten barges with people crossing all the while: nobody on it off its bearings, no barge under it until it
-//           is right up, everyone over in the end
+//           is right up, everyone over in the end (they press on at the bank all the while, as the town's people do)
 // Its canary (canary()): the same bridge with nobody held back must be caught.
 import { F, ROOT } from './lib.mjs';
 const A = 'the new places', AT = 'src/view/liftbridge.js', B = {x: 50, y: 38, w: 5, h: 6, ax: 'x', lift: true};
@@ -15,7 +15,7 @@ export async function crossing(LiftBridge, held = true){ const W = 78, H = 78, t
   let n = 0, seed = 7, on = 0, hit = 0, up = 0, over = 0, worst = 0, was = 0; const r = () => (seed = (seed*1103515245 + 12345) % 2147483648)/2147483648;
   for (let t = 0, dt = 1/30; L.n < 11 && t < 2400; t += dt){
     if (r() < dt*.5){ const e = r() < .5; walkers.set(++n, {id: n, x: e ? 58.5 : 46.5, y: B.y + .5 + r()*5, to: e ? 46 : 59, sp: 1 + r()*.6, since: t}); }
-    for (const w of walkers.values()){ w.px = w.x; w.py = w.y; if (w.wait > 0){ w.wait -= dt; continue; } w.x += Math.sign(w.to - w.x)*w.sp*dt; if (Math.abs(w.to - w.x) < .1){ over++; worst = Math.max(worst, t - w.since); walkers.delete(w.id); } }
+    for (const w of walkers.values()){ w.px = w.x; w.py = w.y; w.x += Math.sign(w.to - w.x)*w.sp*dt; if (Math.abs(w.to - w.x) < .1){ over++; worst = Math.max(worst, t - w.since); walkers.delete(w.id); } }
     L.tick(dt); if (L.k > 0 && [...walkers.values()].some(w => L.on(w.x, w.y))) on++;
     const Q = L.barge; if (Q && L.k < 1 && Q.y + 6 > B.y - 1 && Q.y < B.y + B.h + 1) hit++; if (L.k === 1 && was < 1) up++; was = L.k; }
   return {on, hit, up, over, worst, barges: L.n}; }
