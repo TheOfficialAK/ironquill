@@ -6918,5 +6918,6 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   under the feet; only true flyers hover, higher, over a small shadow. The fallen sink where they stand in place of turning on end.
 - **Also found:** any walker turned straight about kept its old heading for ever (`strideStep`), both feet trailing as long as it
   walked that way; heroes and townsfolk had it too.
+  The Ironshell and its hatchlings walked backwards: their art looks left (`rigdata.js LOOKS_LEFT`, read by the rig and the realm map).
 - Cost as before: each pose painted once onto the look's own sheet, no new canvas a frame, nothing bent while drawing.
 - View only. Check "a monster's body in one piece, in every frame" (`tools/police/onebody423.mjs`, 20 s) and its canary.
