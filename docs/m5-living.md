@@ -6904,3 +6904,19 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   evergreens and berries, the painted cloths and smoke taken out.
 - About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.
+
+## 424: the torn hall, the Infirmary's screens and towels (23 Dec, branch `claude/infirmary-fixes-424-9w03vm`, from 4f3a835a)
+
+- The user, from his iPhone on 423: the whole hall a mosaic of old square patches in Classic ("its bugging out after i switched it
+  back"), and "some assets is not drawn, like the bed, the shed along the wall, and the panels in the infirmary facing weirdly".
+- **The torn picture** (`view/stillframe.js`): the figures' picture cache let a picture go while a kept piece still drew it. That draw
+  threw inside a patch's clip on the kept picture and the clip stayed, so every later camera move was painted only inside those
+  squares. Now a piece whose picture was emptied or painted again is asked anew (`piece()`), a kept picture whose painting broke off is
+  let go and made new (`stillEnd`), the canvases get a clean state after a frame error (`main.js cleanSlate`), and world.js drops its
+  kept pieces when the drawing chip is lost. A building's strips are kept under their own columns (`keyOfPiece`), so a short run is
+  never laid for a longer one (the straight cut through the shed and the bed's head).
+- **The screens** (`sim/hallgrid.js furnish`): each panel turned to the wall nearest it, so one partition stood along its row and across
+  it by turns; now one row, all facing the beds, the same in another guild's hall laid the other way about. Floors, blocked cells and
+  every other piece the same (hashed over five tiers, ours and a mirrored hall). `f_towels` redrawn as a folded stack.
+- Checks: the still frame's own (`still413run.mjs` `kept()`: plain, a picture emptied, painted again, a painting broken off, the chip
+  lost; each against the frame painted whole, pixel for pixel), `data:folding screens along their row (424)`, a canary each.
