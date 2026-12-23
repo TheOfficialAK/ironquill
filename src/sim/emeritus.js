@@ -50,6 +50,7 @@ export function emRide(g, kind, who, feed){ feed(g, EM_SAY[kind](who), {good: tr
 /* the words before a battle (the feed, the battle's card) */
 export const EM_SAY = {
   raid: who => `${FAMILY.alastair.full} takes up ${SWORD.name} and his place in the great hall: he will hold it with the guild against ${who}.`,
+  monster: who => `${FAMILY.alastair.full} takes up ${SWORD.name}. When ${who} comes he will stand before the household's shelter until the last of them is in, and then go hunting.`,
   beast: who => `${FAMILY.alastair.full} rides out with the Company: he will stand with them against ${who}.`,
   giant: who => `${FAMILY.alastair.full} goes with the Company into the dark: he will stand with them against ${who}.`,
   graid: who => `${FAMILY.alastair.full} rides with the Company to ${who}: he will fight beside them in the deep.`,
@@ -68,6 +69,7 @@ export const EM_TALK = {
   raid: [['Not in my old hall, they don\'t.', 'Not while we stand, Master.'], ['Let them come through the gate. They will not go back out of it.', 'Truehold is hungry, then.']],
   /* (iq-m5-418, the user: "no chatter, no skills nothing": more of his words in every major battle, any friend near him answering) */
   hold: [['To your places. This hall has been held before.', 'We hold it again, Master.'], ['Let the gate give if it must. The hall will not.', 'Then we stand with you.'], ['Lanterns up, blades out. Nobody runs past the high table.', 'Nobody, Master.']],
+  hunt: [['They are all inside. Now we hunt.', 'With you, Master.'], ['The household is safe. Room by room, lads.', 'Lead on.'], ['Enough standing about. Where is the big one?', 'Follow the noise, Master.']],
   wake: [['Down!', ''], ['Stand clear of my blade!', 'Clear!'], ['Ground\'s mine now.', ''], ['Back, the lot of you!', 'Gods, look at that.']],
   kill: [['One.', ''], ['Next.', ''], ['Stay down.', ''], ['Too slow, friend.', ''], ['Old, not dead.', 'Not even close, Master.']],
   fallen: [['Hold on! I am coming to you.', ''], ['Get behind me!', 'Behind you, Master.'], ['Not that one. Not while I stand.', ''], ['Stay with me, lad. Stay with me.', 'I am... still here.']],

@@ -380,7 +380,7 @@ export function squadsHour(g, know){
   // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until
   // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
   // the raid and its two days of protection
-  { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at) raidCall(g, P, recall); raidCallHour(g); }
+  { const P = R.raids && R.raids.plan; if (P && !P.read && (g.clock || 0) < P.at && (!P.mon || P.at - (g.clock || 0) <= 26*HOUR)) raidCall(g, P, recall); raidCallHour(g); }
   for (const q of S.list){
     const T = q.trip;
     if (T){

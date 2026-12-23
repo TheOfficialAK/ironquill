@@ -1824,6 +1824,14 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   hallin: L('They\'re in the hall!', 'Through the doors! Meet them at the tables!', 'They\'ve breached the hall. Every blade to me!', 'In the hall now. Use the pillars.', 'Inside! Don\'t let them reach the back.', 'Doors are gone. Fight them here.'),
   hightable: L('Hold the high table!', 'Not past the high seat!', 'Over the tables, behind the pillars. Make them come.', 'Keep the dais. This is our hall.', 'Behind the board! Let them climb to us.', 'We stand where we eat. Hold!'),
   laststand: L('This door holds or nothing does.', 'Last stand. The treasure room stays ours.', 'Nobody touches the vault while I breathe.', 'Back to the door! All of you!', 'Here. We end it here.', 'The strongroom\'s behind me. Come on, then.')};
+/* monsters at the hall (sim/run.js MONRAID): turning out, waves, rooms torn up, the hunt through the grounds, their master */
+export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the household inside, then meet me at the gate.', 'They followed the road right to our door.', 'Tanks up. Healers behind. You know this.'),
+  more: L('There\'s more behind them!', 'Another lot coming up the road!', 'Catch your breath. Here come the rest.', 'Did anyone count these?'),
+  hunt: L('They\'re in! Hunt them down!', 'Spread out, room by room!', 'After them! Don\'t let them settle!', 'In pairs! Nobody goes round a corner alone!'),
+  wreck: L('They\'re smashing the place up!', 'I just swept in there!', 'Get them out of that room!', 'That took the masons a month!'),
+  fight: L('On your left!', 'This one\'s mine!', 'Keep them off the healers!', 'It bites! Of course it bites.', 'Down! Next!', 'Is the household safe?', 'Watch the roofs!', 'Together now, on the big one!', 'They fight better at home. So do we.', 'Drive them back to the road!'),
+  master: L('There it is. The one that leads them.', 'That\'s the master. All together!', 'It came itself. Good.', 'Bring that one down and the rest will run!'),
+  win: L('It\'s down! They\'re running!', 'That\'s the master done. Chase them out!', 'Off our land, the lot of you!', 'Somebody fetch a broom. A big one.')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
