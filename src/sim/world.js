@@ -595,18 +595,20 @@ HIDDEN_PLACES.push(...NORTH_PLACES);
 
 /* ---------------------------------------------------------------- new places on today's map (Dec 2026)
    Alastair, 23 Dec: "more in each place and then new places simultaneously". The map as it is, lasting hamlets where
-   it lay bare (sim/newplaces.js holds what each does; the plan lists five more):
+   it lay bare (sim/newplaces.js holds what each does; the plan lists three more):
    Sallowbar, on the Sallow below the Highmoor road, a hamlet either side of the king's lifting bridge, its river down
    through it as Cinderhold's is (view/citymap.js TOWN_RIVER); Hartsmend, in the woods between Coldwater and Thornby,
    where hurt wild beasts are mended and let go. Then two more ("Build both", 23 Dec): Breachwall, a march fort of the old
    wars east of Highmoor, its hamlet living along the broken wall it is slowly closing (view/citymap.js marchWall); The Halfspan,
-   on the lower Sallow, a market on the half that still stands of the old kings' bridge. Each at the end of a lane of its own, its node and road after every older
+   on the lower Sallow, a market on the half that still stands of the old kings' bridge. Then the next two ("town edges then
+   villages next", 24 Dec): Turfstead, under the Frostspine, whose houses are dug into one long hill with its goats on their
+   roofs (view/citymap.js turfHill); Merchants' Rise, east of Highmoor, where the rich have built their villas (villaRow). Each at the end of a lane of its own, its node and road after every older
    one and last in PLACES, so no older journey changes its hours (tools/northhours.mjs --against). late: the realm's
    older draws over its places leave these out (sim/changes.js nearLate, sim/squadquests.js, sim/life.js), so a new village never moves what
    opens where, nor the pace; what is done at one of them is its own. */
-export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880], v_breachwall: [2940, 2220], v_halfspan: [2330, 3159]};
+export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880], v_breachwall: [2940, 2220], v_halfspan: [2330, 3159], v_turfstead: [1620, 700], v_merchantsrise: [3200, 1740]};
 Object.assign(WORLD_NODES, NEW_NODES);
-NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
+NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan'], ['w6', 'v_turfstead'], ['w7', 'v_merchantsrise']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
 PLACES.push(
   {id: 'sallowbar', late: true, name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
     blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a bridge that is wound up on its chains to let the ore barges by.'},
@@ -615,4 +617,8 @@ PLACES.push(
   {id: 'breachwall', late: true, name: 'Breachwall', kind: 'village', hamlet: true, region: 'heartland', node: 'v_breachwall', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
     blurb: 'A hamlet inside an old march fort whose wall was broken open in the wars. Its masons have been closing the breach ever since, a course at a time.'},
   {id: 'halfspan', late: true, name: 'The Halfspan', kind: 'village', hamlet: true, region: 'gloamfen', node: 'v_halfspan', size: 1, pop: 15, districts: ['green'], services: ['inn', 'shrine', 'board'],
-    blurb: 'A market on half a bridge: the old kings\' great span over the Sallow fell long ago, and the stallholders keep the half that stands, right out to its broken end.'});
+    blurb: 'A market on half a bridge: the old kings\' great span over the Sallow fell long ago, and the stallholders keep the half that stands, right out to its broken end.'},
+  {id: 'turfstead', late: true, name: 'Turfstead', kind: 'village', hamlet: true, style: 'fells', region: 'frostspine', node: 'v_turfstead', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
+    blurb: 'A hamlet dug into the side of one long hill, its doors in a row under the grass and its goats on the roofs. One house was lost when the hill slipped, and they mean to have it back.'},
+  {id: 'merchantsrise', late: true, name: 'Merchants\' Rise', kind: 'village', hamlet: true, style: 'rise', region: 'heartland', node: 'v_merchantsrise', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
+    blurb: 'Where Highmoor\'s merchants go when they have done well: villas round their courts, a garden with a pool, and a feast most nights that somebody has to guard.'});

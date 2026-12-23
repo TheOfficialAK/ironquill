@@ -18,13 +18,21 @@
        under the span (the toll tower, by day)     a hero goes down the piers for what the river has left there
        the end lamp (the toll tower, by night)     a hero lights the lamp at the broken end: for some days the Gloamfen's
                                  roads hold fewer surprises (sim/puhooks.js, span)
+     Turfstead, the houses dug into one long hill (view/citymap.js turfHill):
+       the buried house (the herd hall, by day)    a hero digs at the house that the hill came down on: PU.dig.n counts the
+                                 days, and it is drawn dug out by as much (digOf), for good
+       the herd comes down (the herd hall, towards evening)   a hero brings the goats off the hill: for some days the
+                                 Frostspine's roads hold fewer surprises (sim/puhooks.js, herd)
+     Merchants' Rise, the rich men's villas (view/citymap.js villaRow):
+       the feast watch (the long gallery, of an evening)   a hero stands guard over a feast laid out of doors
+       sat for a portrait (the long gallery, by day)       a hero is painted: PU.portraits names who hangs in the gallery
    Every reward is small and capped: no gold, never renown, a breath of experience at most, a wound of an hour. Draws only
    from the stream the life engine passes in, or seeded hashes, so a stay replays exactly. State: g.realm.pu and the
    stay's own record (L.puW), made as they are needed (old saves load as they were). */
 import { hashSeed } from './rng.js';
 import { NORTH_SIGS } from './northplaces.js';
 
-export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, span: {days: 6}, breach: {full: 24, stages: 8, knock: .08}, prize: 13};
+export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, span: {days: 6}, breach: {full: 24, stages: 8, knock: .08}, dig: {full: 18, stages: 6, slip: .08}, herd: {days: 6}, prize: 13};
 const dayOf = g => Math.floor(((g && g.clock) || 0)/1800) + 1;
 const has = (h, t) => !!h && (h.traits || []).includes(t);
 const pick = (r, a) => a[Math.floor(r()*a.length) % a.length];
@@ -33,6 +41,8 @@ const late = c => c.hr >= 20 || c.hr < 3;
 
 /* the breach at Breachwall: the courses laid so far, how many stages the wall is drawn in and which it stands at */
 export function breachOf(g){ const B = NEW_TUNE.breach, n = Math.max(0, Math.min(B.full, ((((g && g.realm) || {}).pu || {}).breach || {}).n | 0)); return {n, full: n >= B.full, stage: Math.floor(n*B.stages/B.full)}; }
+/* the buried house at Turfstead: the days dug so far, and how much of its front stands in the light */
+export function digOf(g){ const B = NEW_TUNE.dig, n = Math.max(0, Math.min(B.full, ((((g && g.realm) || {}).pu || {}).dig || {}).n | 0)); return {n, full: n >= B.full, stage: Math.floor(n*B.stages/B.full)}; }
 
 const BAR = {place: 'sallowbar', bld: 'barhouse', bname: 'the bar house',
   bwhat: 'A squat tower of river stone at the bridge\'s foot, the winch of the king\'s bar on its ground floor and the bar-keeper\'s ledgers above.',
@@ -50,6 +60,15 @@ const TOLL = {place: 'halfspan', bld: 'tolltower', bname: 'the toll tower',
   bwhat: 'A tall narrow house of the bridge\'s own pale stone at the root of the span, where tolls were taken when there was another side to go to; ropes, hooks and lamp oil on its ground floor.',
   bfor: 'By day the salvagers rope up here and go down the piers; by night the lamp for the broken end is filled and carried out from here.',
   size: [7, 6], vsize: [6, 6], use: {st: [2, 3], tall: 1.1, chim: 1, sign: 'coin', roofMat: 'tilebrown', quoins: 1}, hours: null, role: ['toll-keeper', 'salvager'], group: 'trade', kit: 'goods'};
+
+const HERD = {place: 'turfstead', bld: 'herdhall', bname: 'the herd hall',
+  bwhat: 'A long hall sunk to its eaves in the hill, warm at one end from the hearth and at the other from the goats; bells of every size hang along the beam, one for each beast that ever led the herd.',
+  bfor: 'By day the diggers take their picks from here to the buried house; towards evening the herders set out up the hill to bring the goats down.',
+  size: [9, 6], vsize: [8, 6], use: {st: [1, 1], tall: .9, wide: 1, chim: 1, sign: 'goat', roofMat: 'turf'}, hours: [5, 26], role: ['hill-herder', 'digger'], group: 'horse', kit: 'farm'};
+const GALLERY = {place: 'merchantsrise', bld: 'longgallery', bname: 'the long gallery',
+  bwhat: 'A long pale house of tall windows, every wall of it hung with portraits, its floor waxed so well that visitors are asked to mind the corner.',
+  bfor: 'The merchants give their feasts from here of an evening and want somebody steady to watch over them; by day the painter who keeps it looks for faces worth the paint.',
+  size: [10, 6], vsize: [9, 6], use: {st: [2, 2], tall: 1.1, wide: 1, chim: 2, sign: 'crown', roofMat: 'slate', quoins: 1}, hours: [7, 26], role: ['steward', 'painter'], group: 'trade', kit: 'hall'};
 
 export const NEW_SIGS = [
   {...BAR, sig: 'sb-kings-bar', act: 'barwind', name: 'The king\'s bar', title: 'winding the king\'s bar',
@@ -144,7 +163,58 @@ export const NEW_SIGS = [
       return {fx: {regard: 1, xp: .001, mood: .03}, luck: 1, done: ['The end lamp is lit and the boatmen answer it with news of the fen: for some days the Gloamfen\'s roads hold fewer surprises for the Company.'], text: pick(r, [
         '{hero} carries the oil out along the span at {place}, past the shut stalls and a sleeping cat, and lights the lamp over nothing at all. Far down the river, one after another, the boats light theirs.',
         'The wind takes the first three tapers at the end of the span at {place}. {hero} shields the fourth with a hat, and the river turns gold as far as the bend.',
-        'On the far bank at {place} the other stump of the bridge stands in the dark. {hero} lights the lamp and, for a moment, would swear that somebody over there had lifted a hand.'])}; }}
+        'On the far bank at {place} the other stump of the bridge stands in the dark. {hero} lights the lamp and, for a moment, would swear that somebody over there had lifted a hand.'])}; }},
+  {...HERD, sig: 'tf-buried-house', act: 'digout', name: 'The buried house', title: 'digging out the buried house',
+    what: 'One wet spring the hill slipped at Turfstead and took a house with it, whole, with the kettle on. Nobody was at home. They have been digging it out ever since, and every barrow that a hero wheels away stays away.',
+    forWhat: 'The house comes back into the light, a little at a time, for good; the hamlet\'s regard and a breath of experience.',
+    perf: ['at', 'pry', 'digging out the buried house', 'on the way to the slide', ['px_digout'], {out: true}],
+    when: 'day', h: [3, 4], need: {train: .6, bond: .5}, trait: {strong: .5, curious: .4, lazy: -.6}, say: ['Barrow!', 'That\'s glass. Go gently.', 'Prop it there.', 'I can hear hollow.'],
+    ok: c => c.hr >= 6 && c.hr < 19, prize: 'pz_hearthspoon', how: 'By day, once a day for each hero; strong heroes enjoy it most.', epi: ['Hill-Digger', 'of the Buried House'],
+    out: (g, L, name, place, H, r) => { const T = NEW_TUNE.dig, was = digOf(g);
+      if (r() < T.slip) return {fx: {wound: 1, regard: 1, xp: .001, mood: -.01}, luck: 0, text: 'A yard of the hill comes down at {place} all at once and {hero} with it, to the waist. It takes four people and a goat to pull a hero out of wet clay, and the goat takes the credit.'};
+      if (!was.full) PU(g).dig = {n: was.n + 1, by: name}; const now = digOf(g), done = [now.full && !was.full ? 'The buried house at Turfstead stands in the light again.' : now.full ? 'The house is dug out and lived in; its front garden is being made.' : 'Another day\'s earth is gone, and a little more of the house is showing.'];
+      return {fx: {regard: 2, xp: .003, mood: has(g.heroes[name], 'curious') ? .05 : .04}, luck: 1, done, text: now.full && !was.full
+        ? '{hero} takes the last prop away at {place} and the door opens, stiffly, on a swept room with the kettle still on its hook. The old woman whose house it was goes in, looks round, and asks who has been moving her chair.'
+        : now.full ? pick(r, ['With the house at {place} dug out, {hero} spends a day cutting steps down to its door, and is given soup out of a kettle that was under a hill for eleven years.', '{hero} lays new turf over the scar at {place}. The goats are on it before it is pegged.'])
+        : pick(r, ['{hero} wheels forty barrows of wet hill away from the slide at {place}, and at the bottom of the last one there is a blue cup, not even chipped.',
+          'By evening {hero} has dug as far as a windowsill at {place}. There is a candle standing on the inside of it. Everybody has a look.',
+          '{hero} props, digs and props again at {place} with half the hamlet behind passing the earth down in baskets, and the old woman whose house it is says where everything will be.'])}; }},
+  {...HERD, sig: 'tf-herd-down', act: 'herddown', name: 'The herd comes down', title: 'bringing the herd off the hill',
+    what: 'By day Turfstead\'s goats go where they like, which is up. Towards evening somebody must climb the hill after them, and from the top of it a sharp eye can see every road under the mountains.',
+    forWhat: 'For about six days the Frostspine\'s roads hold fewer surprises for the Company; the hamlet\'s regard.',
+    perf: ['at', 'scatter', 'counting the herd into the fold', 'up on the hill after the goats', ['px_goatfold'], {out: true}],
+    when: 'day', h: [2, 3], need: {rest: .4, train: .5}, trait: {vigilant: .5, loyal: .3, greedy: -.3}, say: ['Thirty-one. Thirty-two. Where\'s Bishop?', 'Off the roof, you.', 'Hup! Down with you.', 'Is that smoke, on the pass?'],
+    ok: c => c.hr >= 15 && c.hr < 21, prize: 'pz_goatbell', how: 'Late in the afternoon and in the evening, once a day for each hero.', epi: ['Goat-Caller', 'of the Long Hill'],
+    out: (g, L, name, place, H, r) => { PU(g).herd = {until: dayOf(g) + NEW_TUNE.herd.days, from: name}; const done = ['From the top of the hill every road under the mountains can be seen: for some days the Frostspine\'s roads hold fewer surprises for the Company.'];
+      if (r() < .1) return {fx: {mood: -.01, regard: 1, xp: .001}, luck: 0, done, text: 'The herd at {place} comes down very well without {hero}, who is found at dusk on the roof of the third house, sitting quite still, with a billy goat between hero and ladder.'};
+      return {fx: {regard: 2, xp: .001, mood: .04}, luck: 1, done, text: pick(r, [
+        '{hero} climbs up behind {place} for the goats and stays to look: three carts, a pedlar, somebody\'s camp fire where no camp should be. The goats have seen it too.',
+        'The oldest nanny at {place} will come down only for a song. {hero} knows one. By the second verse the whole herd is walking behind, and so are the children.',
+        '{hero} counts the herd into the fold at {place} twice and gets a different number each time; the third time a kid is found asleep in the hood of {hero}\'s cloak.'])}; }},
+  {...GALLERY, sig: 'mr-feast-watch', act: 'feastwatch', name: 'The feast watch', title: 'standing guard at a feast',
+    what: 'There is a feast on the Rise most nights, laid out of doors under strings of lamps, with more silver on the table than most villages will ever see. The merchants like to have somebody at each end of it who looks as if they could do something.',
+    forWhat: 'Spirits up, strain let out by way of the kitchen, and the hamlet\'s regard.',
+    perf: ['stand', 'look', 'standing guard at the feast', 'on the way to the feast tables', ['px_feasttable'], {out: true}],
+    when: 'night', h: [2, 3], need: {coin: .4, bond: .4, rest: .3}, trait: {vigilant: .6, brave: .2, greedy: .3, lazy: -.2}, say: ['Counted the spoons. All there.', 'Your invitation, sir?', 'Is that a whole swan?', 'Do we get what they don\'t finish?'],
+    ok: c => c.hr >= 18 || c.hr < 1, prize: 'pz_feastring', how: 'Of an evening, once a night for each hero; vigilant heroes enjoy it most.', epi: ['Spoon-Counter', 'of the Long Table'],
+    out: (g, L, name, place, H, r) => { if (r() < .12) return {fx: {mood: -.01, regard: 1, xp: .001}, luck: 0, text: '{hero} stops a man in a torn coat at the feast at {place}, quite firmly, and he turns out to be the richest person there. He is delighted, and tells it at every table.'};
+      return {fx: {mood: .05, stress: .05, regard: 2, xp: .001}, luck: 1, text: pick(r, [
+        'Somebody at the feast at {place} has eleven spoons up one sleeve. {hero} shakes hands with him, warmly, up and down, until they have all come out.',
+        '{hero} stands at the end of the long table at {place} from the soup to the speeches, looks at nobody, and is sent home by the cook with a parcel as big as a shield.',
+        'At {place} two merchants want {hero} to stand behind only one of them. {hero} stands exactly half way between, and both pay the compliment of pretending that it was their idea.'])}; }},
+  {...GALLERY, sig: 'mr-portrait', act: 'portraitsit', name: 'Sat for a portrait', title: 'sitting for a portrait',
+    what: 'The merchants of the Rise have every portrait that money can buy, and would like some faces in the gallery that have done something. A painter keeps an easel by the pool for any hero who can keep still.',
+    forWhat: 'A portrait hung in the long gallery, spirits and a quiet hour; the hamlet\'s regard.',
+    perf: ['at', 'look', 'keeping still for the painter', 'on the way to the painter\'s easel', ['px_easel'], {out: true}],
+    when: 'day', h: [2, 3], need: {rest: .5, lore: .3}, trait: {brave: .3, lazy: .4, curious: .2, cautious: -.2}, say: ['Which is my good side?', 'May I scratch my nose?', 'Is the sword too much?', 'I am holding still. This is still.'],
+    ok: c => c.hr >= 8 && c.hr < 18, prize: 'pz_miniature', how: 'By day, once a day for each hero. The first time that it goes well the portrait is hung.', epi: ['of the Long Gallery', 'the Painted'],
+    out: (g, L, name, place, H, r) => { if (r() < .15) return {fx: {mood: -.01, regard: 1}, luck: 0, text: '{hero} sneezes at the wrong moment at {place}. The painter looks at the canvas for some time, turns it upside down, and says that it will do very well for a storm at sea.'};
+      const A = PU(g).portraits || (PU(g).portraits = []), first = !A.includes(name); if (first) A.push(name);
+      return {fx: {mood: .05, stress: .04, regard: 1, xp: .001}, luck: 1, done: first ? ['A portrait of ' + name + ' hangs in the long gallery at Merchants\' Rise.'] : [], text: first ? pick(r, [
+        '{hero} keeps still for the painter at {place} until the light goes, and is shown a stranger with kind eyes and a very good hat. It is hung in the long gallery between a duke and a cheese.',
+        'The portrait of {hero} at {place} leaves nothing out: the scar, the odd boots, the look. The merchants stand in front of it quite quietly. It is hung where the sun reaches it in the morning.',
+        'The painter at {place} has {hero} hold a sword, then an apple, then nothing, and says that nothing is best. By night it is hanging in the long gallery with a lamp under it.'])
+        : pick(r, ['{hero} sits to the painter at {place} again, for the hands this time. Hands are the hard part, says the painter, and draws them forty times.', '{hero} goes to look at the portrait in the gallery at {place}, and the painter, who was waiting, asks for one more hour with the chin.'])}; }}
 ];
 /* the prizes, given now and then for a thing done well (sim/places.js PRIZES), and how each is got (view/placetips.js) */
 export const NEW_PRIZES = [
@@ -155,11 +225,17 @@ export const NEW_PRIZES = [
   ['pz_thumbmortar', 'A thumb in mortar', 'prizes', 'breachwall', ['breachlay'], 'stone', ['#c8c0ae', '#7a7262'], 'A lump of old mortar out of the breach with a mason\'s thumb pressed in it three hundred years ago. Yours fits.'],
   ['pz_garrisonwhistle', 'The last garrison\'s whistle', 'prizes', 'breachwall', ['wallwatch'], 'whistle', ['#9a9aa4', '#8a3a3a'], 'A tin whistle on a red cord. Two short blasts for all quiet; nobody remembers what the long one was for.'],
   ['pz_spancramp', 'A bronze bridge cramp', 'prizes', 'halfspan', ['spansalvage'], 'nail', ['#b08a4a', '#4a7a6a'], 'One of the bronze staples that held the great span together, green from the river and still as strong as the day it was poured.'],
-  ['pz_lampbead', 'A drop of lamp glass', 'prizes', 'halfspan', ['spanlamp'], 'pearl', ['#e8c060', '#7a5a24'], 'A bead of amber glass from the first end lamp, which burned so hot in a gale that it ran. It is warm more often than it should be.']];
+  ['pz_lampbead', 'A drop of lamp glass', 'prizes', 'halfspan', ['spanlamp'], 'pearl', ['#e8c060', '#7a5a24'], 'A bead of amber glass from the first end lamp, which burned so hot in a gale that it ran. It is warm more often than it should be.'],
+  ['pz_hearthspoon', 'A spoon from under the hill', 'prizes', 'turfstead', ['digout'], 'charm', ['#a07848', '#5a4430'], 'A wooden spoon, worn thin on one side by a hand that always stirred the same way round. It was still in the pot.'],
+  ['pz_goatbell', 'Bishop\'s old bell', 'prizes', 'turfstead', ['herddown'], 'bell', ['#c8a050', '#6a5a3a'], 'A dented goat bell with one flat note. Its owner was given a new one, and has not forgiven anybody.'],
+  ['pz_feastring', 'A napkin ring with teeth marks', 'prizes', 'merchantsrise', ['feastwatch'], 'ring', ['#d8c070', '#8a6a2a'], 'A silver-gilt ring for a napkin, bitten hard by somebody who wanted to know. It is real.'],
+  ['pz_miniature', 'A portrait no bigger than a thumb', 'prizes', 'merchantsrise', ['portraitsit'], 'card', ['#c8b090', '#4a5a8a'], 'The painter does one of these when a sitter has been good: the whole face, in about nine strokes of a very small brush.']];
 export const NEW_PRIZE_HOW = {pz_barpin: 'Given now and then by the bar-keeper of Sallowbar to a hero who winds the king\'s bar well.', pz_barquill: 'Given now and then by the bar-keeper of Sallowbar to a hero who keeps the bar through a night.',
   pz_snarewire: 'Given now and then by the menders of Hartsmend to a hero who walks the snare lines with them.', pz_mendsplint: 'Given now and then by the menders of Hartsmend to a hero who sits up with a hurt beast.',
   pz_thumbmortar: 'Given now and then by the masons of Breachwall to a hero who lays a course in the breach well.', pz_garrisonwhistle: 'Given now and then by the old sergeant of Breachwall to a hero who stands the wall watch.',
-  pz_spancramp: 'Given now and then by the salvagers of the Halfspan to a hero who goes down under the span.', pz_lampbead: 'Given now and then by the toll-keeper of the Halfspan to a hero who lights the end lamp.'};
+  pz_spancramp: 'Given now and then by the salvagers of the Halfspan to a hero who goes down under the span.', pz_lampbead: 'Given now and then by the toll-keeper of the Halfspan to a hero who lights the end lamp.',
+  pz_hearthspoon: 'Given now and then by the people of Turfstead to a hero who digs at the buried house.', pz_goatbell: 'Given now and then by the herders of Turfstead to a hero who brings the herd off the hill.',
+  pz_feastring: 'Given now and then by the merchants of the Rise to a hero who stands guard at a feast.', pz_miniature: 'Given now and then by the painter of Merchants\' Rise to a hero who sits for a portrait.'};
 /* the north's rows and these, for the registries that read both */
 export const PLACE_SIGS = [...NORTH_SIGS, ...NEW_SIGS];
 
@@ -188,4 +264,7 @@ export function newLines(g, P, svc){ const id = P && P.id, R = (g.realm && g.rea
   if (svc === 'mendhouse' && on('snare')) out.push({text: 'The snare lines are up: Vellmarch\'s roads hold fewer surprises for now.', col: 'gold', tip: 'sig:ht-snare-walk'});
   if (svc === 'mustertower'){ const B = breachOf(g); out.push({text: B.full ? 'The breach is closed: the wall is whole again.' : B.n > 1 ? `The breach is closing: ${B.n} courses laid by the Company's hands.` : B.n ? 'The breach is closing: one course laid by the Company\'s hands.' : 'The breach stands open.', col: B.n ? 'gold' : 'faint', tip: 'sig:bw-breach'}); }
   if (svc === 'tolltower' && on('span')) out.push({text: 'The end lamp is lit: the Gloamfen\'s roads hold fewer surprises for now.', col: 'gold', tip: 'sig:hs-end-lamp'});
+  if (svc === 'herdhall'){ const B = digOf(g); out.push({text: B.full ? 'The buried house is dug out, and there is a light in its window.' : B.n > 1 ? `The buried house is coming back into the light: ${B.n} days dug by the Company's hands.` : B.n ? 'The buried house is coming back into the light: one day dug by the Company\'s hands.' : 'The buried house lies under the hill, all but its chimney.', col: B.n ? 'gold' : 'faint', tip: 'sig:tf-buried-house'});
+    if (on('herd')) out.push({text: 'The roads have been looked over from the hill: the Frostspine\'s hold fewer surprises for now.', col: 'gold', tip: 'sig:tf-herd-down'}); }
+  if (svc === 'longgallery'){ const A = (R.portraits || []).slice(-8), more = (R.portraits || []).length - A.length; out.push({text: A.length ? `Hung in the long gallery: ${A.length > 1 ? A.slice(0, -1).join(', ') + (more ? ', ' : ' and ') + A[A.length - 1] : A[0]}${more ? ` and ${more} more of the guild` : ''}.` : 'None of the guild hangs in the long gallery yet.', col: A.length ? 'gold' : 'faint', tip: 'sig:mr-portrait'}); }
   return out; }

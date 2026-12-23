@@ -219,6 +219,8 @@ export function placesModels(MODELS, MAT, P){
   const COAT = ['whitewash', 'bark', 'grey', 'russet', 'cream'];
   // the hill's own shape under a house or a shoulder: how high its grass stands at (x, y)
   const hillAt = (cx, cy, rx, ry, rz) => (x, y) => { const q = 1 - ((x - cx)/rx)**2 - ((y - cy)/ry)**2; return q > 0 ? rz*Math.sqrt(q) : 0; };
+  // the low shoulders by which one length of the hill runs into the next, and into the swell behind it
+  const skirt = (s, w, y, z) => { for (const x of [0, w]) s.push(ell(x, y, 0, 1.15, 1.6, z, 'turf', {...NL, cut: [UG]})); s.push(ell(w/2, .1, 0, w*.42, 1.1, z*.9, 'turf', {...NL, cut: [UG]})); };
   const sward = (s, h, sd, n, x0, x1, y0, y1) => { for (let i = 0; i < n; i++){ const x = x0 + (x1 - x0)*H1(sd, i, 31), y = y0 + (y1 - y0)*H1(sd, i, 32), z = h(x, y); if (z < 2) continue; const k = i % 9; if (k === 0) s.push(ell(x, y, z, .16, .12, 1.8, 'stone')); else if (k < 3) s.push(sph(x, y, z + .6, .8, k === 1 ? 'flowers' : 'cream', NN)); else s.push(ell(x, y, z, .16 + H1(sd, i, 33)*.12, .14, 1.5 + H1(sd, i, 34), k % 2 ? 'grass' : 'leaf', NN)); } };
   // a front of fieldstone set into the cut face of the hill at y, from x0 to x1, h high at its door: the stones dry-laid
   const front = (s, x0, x1, y, h, sd, dx) => { s.push(box(x0, y - .3, 0, x1, y, h, 'stone'), box(x0 - .08, y - .36, h, x1 + .08, y + .14, h + 2, 'oak')); s.push(ell((x0 + x1)/2, y - .1, h + 2, (x1 - x0)/2 + .16, .34, 2.6, 'turf'));
@@ -239,14 +241,14 @@ export function placesModels(MODELS, MAT, P){
     else if (k === 1) for (let i = 0; i < 8; i++) s.push(rod([4 + (i % 4)*.15, f + .14, 1.4 + (i >> 2)*2.6], [4 + (i % 4)*.15, f + .62, 1.4 + (i >> 2)*2.6], 1.3, i % 2 ? 'birch' : 'bark', NL));
     else if (k === 2) s.push(box(1.85, f + .16, 4.6, 2.85, f + .48, 6, 'wood'), box(1.95, f + .2, 0, 2.05, f + .44, 4.6, 'oak'), box(2.65, f + .2, 0, 2.75, f + .44, 4.6, 'oak'));
     else for (const x of [1.7, 4.1]) s.push(cyl(x, f + .34, .17, 0, 4.4, 'brick'), ell(x, f + .34, 6, .2, .2, 3, 'leaf'), sph(x + .08, f + .42, 8.6, 1, 'flowers', NL), sph(x - .08, f + .4, 7.6, 1, 'flowers', NL));
-    return {w: 6, h: 5, solids: s}; };
+    skirt(s, 6, 1.7, rz*.5); return {w: 6, h: 5, solids: s}; };
   // a bare shoulder of the same hill (5x4), rock breaking through its grass, sometimes a store dug in under a low door
   MODELS.px_turfbank = (lk, sd) => { const s = [], k = lk & 3, rz = 20 + k*3, h = hillAt(2.5, 1.9, 2.45, 1.95, rz), e = E(), cut = {cut: k & 1 ? [UG, box(1.9, 3.1, -2, 3.1, 6, 13, 'earth')] : [UG]};
     s.push(ell(2.5, 1.9, 0, 2.45, 1.95, rz, 'turf', cut), ell(1.3, 2.2, 0, 1.2, 1.3, rz*.62, 'turf', {...NL, cut: [UG]}), ell(3.8, 1.8, 0, 1.1, 1.4, rz*.66, 'turf', {...NL, cut: [UG]}));
     for (let i = 0; i < 6; i++){ const x = .9 + H1(sd, i, 41)*3.2, y = 2.2 + H1(sd, i, 42)*1.1, t = H1(sd, i, 43)*3; if ((k & 1) && x > 1.5 && x < 3.5) continue; s.push(obox([x, y, h(x, y)], [Math.cos(t), Math.sin(t), .2], [-Math.sin(t), Math.cos(t), 0], [-.2, 0, 1], 5 + H1(sd, i, 44)*3, 3.6, 2.6, i % 2 ? 'stone' : 'rstone')); }
     if (k & 1){ s.push(box(1.9, 3.1, 0, 3.1, 3.3, 12, 'stone'), box(2.18, 3.28, 0, 2.82, 3.34, 10, 'oak'), box(1.8, 3.02, 12, 3.2, 3.42, 13.6, 'oak'), ell(2.5, 3.16, 13.4, .74, .28, 2, 'turf'), sph(2.72, 3.36, 5, .6, 'iron', NN)); for (const x of [1.72, 3.04]) wing(s, x, 3.1, 2, 11); }
     sward(s, h, sd + 21, 20, .4, 4.6, .3, 3.4); if (k > 1) goat(s, 2.3, 1.7, h(2.3, 1.7) - .6, k === 2 ? 1 : -1, COAT[(sd + 1) % 5], e);
-    return {w: 5, h: 4, solids: s}; };
+    skirt(s, 5, 1.9, rz*.6); return {w: 5, h: 4, solids: s}; };
   // the buried house (6x5) at stage v: a slide of hill with a chimney standing out of it (0), then dug clear from the west,
   // its door found first, till the whole front stands in the light with a lamp in the window and a garland on the lintel (6)
   MODELS.px_digout = (lk) => { const v = Math.min(6, lk & 7), s = [], f = 3.1, rz = 34, h = hillAt(3, 1.9, 2.95, 2.4, rz), x0 = 1.2, x1 = 4.8, dug = x0 + (x1 - x0)*Math.min(1, v/5);
@@ -257,7 +259,7 @@ export function placesModels(MODELS, MAT, P){
       s.push(ell(.75, f + 1.15, 0, .6, .5, 5 + v, 'earth', {cut: [UG]}), rod([1.1, f + 1.2, 0], [1.3, f + .95, 14], .6, 'wood'), box(1.0, f + 1.17, 0, 1.2, f + 1.22, 4, 'iron', NL), rod([1.5, f + 1.4, 1], [1.9, f + 1.2, 11], .6, 'wood', NL));
       s.push(box(2.5, f + 1.1, 3.4, 3.3, f + 1.6, 8, 'wood', {cut: [box(2.56, f + 1.16, 4.4, 3.24, f + 1.54, 12, 'wood')]}), ell(2.9, f + 1.35, 6.4, .34, .2, 3, 'earth', NL), cyl(3.42, f + 1.35, .16, 0, .1, 'oak'), sph(3.46, f + 1.35, 2.2, 2.2, 'oak'), rod([2.5, f + 1.16, 4], [2, f + 1.1, 5.4], .6, 'oak', NL), rod([2.5, f + 1.54, 4], [2, f + 1.6, 5.4], .6, 'oak', NL)); }
     else { wing(s, x0 - .22, f - .3, 5, 22); wing(s, x1 - .04, f - .3, 5, 22); for (let i = 0; i < 9; i++) s.push(sph(1.62 + i*.1, f + .16, 21.4 - Math.sin(i/8*Math.PI)*2.2, 1.2, i % 3 ? 'leaf' : 'flowers', NL)); s.push(box(2.86, f + .05, 9, 3.2, f + .08, 13, 'ember', NN), box(3.5, f + .2, 4.6, 4.5, f + .5, 6, 'wood'), box(3.6, f + .24, 0, 3.7, f + .46, 4.6, 'oak'), box(4.3, f + .24, 0, 4.4, f + .46, 4.6, 'oak')); }
-    return {w: 6, h: 5, solids: s}; };
+    skirt(s, 6, 1.7, rz*.5); return {w: 6, h: 5, solids: s}; };
   // the herd's fold (5x4): hurdles on a drystone foot, a hay rack, and the goats that came down off the hill, no two alike
   MODELS.px_goatfold = (lk, sd) => { const s = [], H = 11; for (const [a, b, c, d] of [[.12, .12, 4.88, .12], [.12, .12, .12, 3.88], [4.88, .12, 4.88, 3.88], [.12, 3.88, 1.7, 3.88], [3.1, 3.88, 4.88, 3.88]]){ s.push(box(Math.min(a, c) - .1, Math.min(b, d) - .1, 0, Math.max(a, c) + .1, Math.max(b, d) + .1, 3, 'rstone')); hurdle(s, a, b, c, d, H); }
     for (const x of [1.7, 3.1]) s.push(box(x - .08, 3.8, 0, x + .08, 3.96, 17, 'oak')); s.push(rod([1.7, 3.88, 4], [2.4, 4.0, 4], .7, 'oak', NL), rod([1.7, 3.88, 10], [2.4, 4.0, 10], .7, 'oak', NL), rod([2.38, 4, 2], [2.38, 4, 12], .7, 'oak', NL)); straw(s, .5, .6, 4.4, 3.4, sd + 3, 26);
