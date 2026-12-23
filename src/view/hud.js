@@ -2294,7 +2294,7 @@ export class Hud {
     // building opens its counter and any other named building what the guild knows of it; nothing opens for a look inside
     const fTop = this.followCard(g, W, navY - 26); this.footerT = Math.min(fTop, navY - 26);
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 2 && t.y + t.h < Math.min(navY - 14, fTop)){
-      if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => { this.onFollow && this.onFollow(n); this.peek = {name: n}; }, fig: true}); continue; }
+      if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => { this.onFollow && this.onFollow(n); this.peek = {name: n}; }, fig: true, near: t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null}); continue; }
       if (String(t.id).startsWith('keeper:')){ const info = t.info; if (info) this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.openKeeper(place, info), tip: 'keeper'}); continue; }      // the person in charge, tapped anywhere on them (iq-m5-115): a staffed keeper's talk card (openTalk), else theirs
       if (String(t.id).startsWith('npc:')){ const pid = t.id.slice(4); this.hits.unshift({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.openTalk(pid), tip: 'keeper'}); continue; }      // the mark over a keeper's head (iq-m5-111)
       if ((t.service || String(t.id).split('-')[0]) === 'recordstone'){ this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.open({k: 'unending', back: 'town'}), tip: 'recordStone'}); continue; }      // the Foot's record stone: the tower's records (the user, 2 Dec)
