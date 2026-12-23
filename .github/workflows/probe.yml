@@ -21,7 +21,7 @@ jobs:
       matrix:
         include:
           - {os: macos-15, engine: webkit, plan: "before:8771:pix,pix now:8772:pix,pixnomix"}
-          - {os: ubuntu-latest, engine: chromium, plan: "before:8771:pix now:8772:pix,pixnomix"}
+          - {os: macos-14, engine: webkit, plan: "before:8771:pix,pix now:8772:pix,pixnomix"}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 50
     steps:
