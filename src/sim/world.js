@@ -606,7 +606,7 @@ HIDDEN_PLACES.push(...NORTH_PLACES);
    one and last in PLACES, so no older journey changes its hours (tools/northhours.mjs --against). late: the realm's
    older draws over its places leave these out (sim/changes.js nearLate, sim/squadquests.js, sim/life.js), so a new village never moves what
    opens where, nor the pace; what is done at one of them is its own. */
-export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880], v_breachwall: [2940, 2220], v_halfspan: [2330, 3159], v_turfstead: [1620, 700], v_merchantsrise: [3200, 1740]};
+export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880], v_breachwall: [2940, 2220], v_halfspan: [2330, 3159], v_turfstead: [1620, 700], v_merchantsrise: [3150, 1780]};
 Object.assign(WORLD_NODES, NEW_NODES);
 NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan'], ['w6', 'v_turfstead'], ['w7', 'v_merchantsrise']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
 PLACES.push(
