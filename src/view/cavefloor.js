@@ -31,7 +31,7 @@ const ROOT = R(['#b08a5c', '#8a6843', '#634a31', '#3c2c20']), LEAF = R(['#a8743c
 const WEED = R(['#7c9048', '#566e36', '#3a4e2c']), SHELL = R(['#f4ead8', '#d8b8a0']), BOARD = [['#a88a64', '#866a4a', '#5a4430'], ['#9a7e60', '#785e46', '#503c2c'], ['#b0946e', '#8e7252', '#604a34']].map(ramp), PITCH = P('#2a211c');
 
 /* which ground an unbuilt place has (null: built, under the sky, or its own already) */
-export function caveFamily(w){ const k = w.kind, t = w.terrain; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe'}[w.set] || null;
+export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe'}[w.set] || null;
   return k === 'den' ? 'den' : k !== 'cave' ? null : t === 'ash' ? 'slag' : t === 'peaks' ? 'hoar' : t === 'wood' || t === 'marsh' || t === 'fen' ? 'glade' : 'cave'; }
 
 const di = (X, Y) => B4[(Y & 3)*4 + (X & 3)], tone = (F, v) => F.r[Math.max(0, Math.min(F.r.length - 1, Math.floor(v)))];

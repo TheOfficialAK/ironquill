@@ -1916,6 +1916,7 @@ export const FEATURES = {
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'world-growth-2': {what: 'the open country\'s own grounds (23 Dec): what the Company camps on, by the country', topics: ['open_ground']},
   'world-growth-4': {what: 'homes by country and by means (23 Dec): the fine houses, the poor huts and each country\'s own', topics: ['homes_here']},
+  'world-growth-5': {what: 'the ground of a place nobody built (23 Dec): caves, dens, the ice, the rootdeep, sea caves and ship-howes', topics: [], run: ['bare_ground']},
   'world-growth-3': {what: 'a dungeon as the party leaves it (23 Dec): the vault\'s chest open and emptied, a trap wedged and made safe', topics: [], run: ['left_behind']},
   'beasts-more': {what: 'more great beasts (2 Dec): the Gallows Drake, Old Bruin, the Ironshell and Mother Loom each as itself, and several beasts roaming at once', topics: ['beast_four', 'beasts_many']},
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
