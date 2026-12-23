@@ -1,5 +1,5 @@
 // temporary: the raid faults, before (326da8ce) and after: the ground's opening second by second, the numbers in a crowd (removed before the build)
-const PART = 'C';
+const PART = 'B';
 const pw = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process');
 const PORT = +(process.argv[2] || 8765), ROOT = path.join(__dirname, '../..'), wait = ms => new Promise(r => setTimeout(r, ms));
 const dir = path.join(ROOT, 'tools/savecorpus'), bd = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, 'veteran.json.br')));
