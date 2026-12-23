@@ -1,4 +1,4 @@
-// world growth batch 2: the open country's grounds before and after, seen and timed on the drawing chip (prints only; removed before the build)
+// world growth batch 2, final pictures: the open country's grounds before and after, seen and timed on the drawing chip (prints only; removed before the build)
 const { chromium } = require('playwright'), port = process.argv[2];
 const S = [['pedlar', 'farm', 'heartland'], ['bear', 'wood', 'vellmarch'], ['wisps', 'marsh', 'gloamfen'], ['ashsquall', 'ash', 'cinder'], ['rockfall', 'hills', 'vellmarch'], ['beast:thornback:bf_lake', '', 'frostspine'], ['beast:greymaw:bf_crater', '', 'shatter'], ['beast:thornback:bf_ravine', '', 'vellmarch']];
 (async () => { const b = await chromium.launch(), seen = {};

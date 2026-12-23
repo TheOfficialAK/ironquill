@@ -60,7 +60,11 @@ export function planLand(d, V, isTree){ const land = landOf(d); if (!land) retur
     for (let i = 0; i < N; i++) if (T[i] !== TILE.FLOOR || V.fk[i] !== M_GRASS || V.road && V.road[i]) busy[i] = 1;
     for (const o of d.objs || []) spot(busy, o.x + P0 + (o.w || 1)/2, o.y + P0 + (o.h || 1)/2, 1.6 + (o.w || 1)/2, 3);
     blur(busy, W, H, 1); for (let i = 0; i < N; i++) clear[i] = 1 - Math.min(1, busy[i]*1.6); }
-  return {land, leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
+  // the feet of the rocks standing on the map (1 beside a face, fading in three cells), fading out towards the map's edge, where a face is only cut off
+  const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
+  for (let y = P1; y < P1 + d.H; y++) for (let x = P1; x < P1 + d.W; x++){ if (face(x, y)) continue; let q = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (face(x + a, y + b)) q = Math.min(q, Math.hypot(a, b));
+    if (q < 3.5) foot[y*W + x] = Math.max(0, 1.3 - q*.38)*Math.min(1, Math.min(x - P1, y - P1, P1 + d.W - 1 - x, P1 + d.H - 1 - y)/4); }
+  return {land, foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
 
 /* a piece lying on the ground (a stone, a leaf, a plate) about the last point vor() found: lit on its upper left, dark
    at its lower right, a gap of shade round it */
@@ -114,14 +118,14 @@ export function roadTone(I, col){ const G = I.land; const R = {ash: ASHEN, shatt
 
 /* over the snow of a frozen country: gravel and lichened stones standing out of it at the slopes' feet and on the ridges
    the wind has scoured, each with a little snow in its lee, and the long low ridges the wind leaves in the open */
-export function frost(I, col, wc, wr, X, Y){ cell(I, wc, wr); const s = I.seed, wd = Math.min(4, near(0, I, I.wd, wc, wr)), foot = Math.max(0, 1 - (wd - .6)/1.7)*Math.max(0, Math.min(1, wd*3 - .6)), ridge = patch(8, wc, wr, .15, s + 461), k = foot*.55 + Math.max(0, ridge - .64)*3.2;
+export function frost(I, col, wc, wr, X, Y){ cell(I, wc, wr); const s = I.seed, foot = near(0, I, I.land.foot, wc, wr), ridge = patch(8, wc, wr, .15, s + 461), k = foot*.55 + Math.max(0, ridge - .64)*3.2;
   if (k > .02){ vor(wc*3.1, wr*3.1, s + 463); const h = h2(VX, VY, s + 464); if (h < k){ const r = .27 + h2(VX, VY, s + 465)*.2, e = Math.min(r - V1, (V2 - V1)*.6); if (e > 0){ const R = RIMED[Math.floor(h2(VX, VY, s + 466)*3)], q = VOX + VOY*.4; if (q < -.12) return e > .06 ? SNOWY[1] : R[0]; if (q < .16 && h2(X, Y, s + 467) < .35 && h2(VX, VY, s + 468) < .4) return LICHEN[h2(X, Y, s + 469) < .5 ? 0 : 1]; return R[q > .17 ? 2 : 1]; } if (VOX > .1 && e > -.13) return scale(col, .84); } }
   const lum = (col >>> 8) & 255; if (lum > 205){ const on = patch(10, wc, wr, .2, s + 472, 30); if (on > .52){ const n = slow(12, wc, wr, .5, s + 470), z0 = wc*.62 - wr*.2 + slow(13, wc, wr, .3, s + 471)*1.5, z = z0 - Math.floor(z0); const w = Math.min(1, (on - .52)*8)*(.5 + n*.6); if (z < .1*w) return SNOWY[0]; if (z < .3*w) return mix(col, SHADE, z < .2*w ? .3 : .15); } }
   return col; }
 const SHADE = P('#9fb4d6');
 
 /* a point of open country: col the grass or sand painted there, what its country lays over it */
-export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, wd = Math.min(4, near(0, I, I.wd, wc, wr)), foot = Math.max(0, 1 - (wd - .6)/1.9)*Math.max(0, Math.min(1, wd*3 - .6));      // (foot: 1 at a rock face's foot, gone two cells off)
+export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, foot = near(0, I, I.land.foot, wc, wr);      // (foot: 1 at a rock face's foot, gone two cells off)
   if (land === 'ash' || land === 'shatter'){ const glassy = land === 'shatter', R = glassy ? GRIT : ASHEN, a = patch(0, wc, wr, .16, s + 341), b = vn(wc*.6, wr*.6, s + 343), h = h2(X, Y, s + 344), B = B4[(Y & 3)*4 + (X & 3)];
     const v = near(3, I, G.vent, wc, wr) + (b - .5)*.5; let c = R[Math.max(0, Math.min(5, Math.floor(2.2 + (a - .5)*4 + (b - .5)*2.2 + B*.7)))];
     if (h < .012) c = R[5]; else if (h2(X - 1, Y - 1, s + 344) < .012) c = R[0];
