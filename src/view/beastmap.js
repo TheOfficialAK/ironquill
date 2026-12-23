@@ -71,7 +71,7 @@ function drawNest(c, S, N, t, vw, vh, o){ const [x, y] = S(N.pt[0], N.pt[1]); if
 const MINI = new Map();
 function mini(layers, k){ const id = layers.join('+') + k; let S = MINI.get(id); if (S) return S; if (!atlas) return null;
   const L = layers.map(n => META[n]).filter(Boolean); if (!L.length) return null; const W = Math.max(...L.map(m => Math.max(m[4], m[2] - m[4])))*2, H = Math.max(...L.map(m => m[5])) + Math.max(0, ...L.map(m => m[3] - m[5]));
-  const top = Math.max(...L.map(m => m[5])), c = document.createElement('canvas'); c.width = Math.ceil(W*k) + 2; c.height = Math.ceil(H*k) + 2; const q = c.getContext('2d'); q.imageSmoothingEnabled = true;
+  const top = Math.max(...L.map(m => m[5])), c = document.createElement('canvas'); c.width = Math.ceil(W*k) + 2; c.height = Math.ceil(H*k) + 2; const q = c.getContext('2d'); q.imageSmoothingEnabled = true; /* (drawlint: made once a look and size, kept in MINI) */
   for (const m of L) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], (W/2 - m[4])*k + 1, (top - m[5])*k + 1, m[2]*k, m[3]*k);
   S = {c, ax: W/2*k + 1, ay: top*k + 1, left: LOOKS_LEFT.has(layers[0])}; if (MINI.size > 60) MINI.clear(); MINI.set(id, S); return S; }
 function putMini(c, S, x, y, fl, bob){ if (!S) return; const w = S.c.width; c.fillStyle = 'rgba(16,12,20,.34)'; c.beginPath(); c.ellipse(x + 1, y, w*.3, w*.12, 0, 0, Math.PI*2); c.fill();

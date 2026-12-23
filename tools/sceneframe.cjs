@@ -170,7 +170,7 @@ const SETUP = {
     if (mon) Object.assign(inputs, {mon, raiders: [], rival: {id: 'mon', name: mon.name, cols: ['#c86a4a', '#3a2420']}});
     if (MONS === 'wreck'){ const MR = await import('/src/sim/monraid.js'); MR.fixMon(g); MR.wreckRooms(g, ['forge', 'tavern', 'infirmary', 'armoury']); g.realm.raids.after = {at: g.clock, until: g.clock + 3600, mon: true, fam: 'undead', dead: 30}; }
     const RR = g.realm.raids || (g.realm.raids = {}); q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(${BIG ? 9000 : 5000}); ${BIG ? "q.zoom(.8, 'hall'); " : ''}
-    if (MONS === 'wreck'){ const B = q.hall.L.bld.find(b => b.id === 'forge'); q.hall.cam = [B.x + B.w/2, B.y + B.h/2]; await wait(6000); return 'the hall after a lost fight'; }
+    if (MONS === 'wreck'){ if (g.realm.epic) g.realm.epic.ask = null; const B = q.hall.L.bld.find(b => b.id === 'forge'); q.hall.cam = [B.x + B.w/2, B.y + B.h/2]; await wait(6000); return 'the hall after a lost fight'; }
     RR.live = {mon: !!mon, inputs, start: g.clock, end: g.clock + 1e6, result: {won: true, time: 1e6}, by: 'none', name: mon ? mon.name : 'The Iron Pact', cols: inputs.rival.cols}; q.setSpeed(4);
     let up = 0; for (let k = 0; k < 160; k++){ await wait(150); const rr = q.raidRun; if (!rr || !rr.raid) continue; const fo = (rr.foes || []).filter(f => f.alive && f.aware).length; up = fo; if (rr.inFight && fo >= 3) break; }
     q.setSpeed(1); const rr = q.raidRun; return rr && rr.raid ? (q.siege ? 'a raid in the living hall, ' : 'NOT in the living hall, ') + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,

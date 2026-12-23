@@ -916,7 +916,7 @@ export const HB_GROUPS = [
   {id: 'quests', name: 'QUESTS AND THE STORY', line: 'The quest book, the story, legends and epic journeys', pages: ['questlog', 'givers', 'journal', 'questdungeons', 'legends', 'epics', 'northepics', 'storyepics', 'karrowdeep', 'highcountry', 'larkspire', 'skyiron', 'budgets']},
   {id: 'world', name: 'THE WORLD AND TRAVEL', line: 'Towns and their people, feasts, the year, the Cult', pages: ['towns', 'keepers', 'couriers', 'camps', 'feasts', 'feasts2', 'places3', 'sights', 'villages', 'names', 'districts', 'world', 'year', 'cult', 'ashweb', 'houses']},
   {id: 'guild', name: 'THE GUILD AND ITS HALL', line: 'The Quarter, squads, the Treasury, the books', pages: ['hall', 'lodgings', 'household', 'vault', 'squads', 'muster', 'squad-quests', 'treasury', 'tre-world', 'prosperity', 'tre-company', 'tre-holdings', 'tre-power', 'banner', 'collections', 'curios']},
-  {id: 'guilds', name: 'OTHER GUILDS', line: 'Rivals and their rankings, allies, the Party Finder, raids and the Tourney', pages: ['rivals', 'together', 'asks', 'tourney', 'finder', 'raiding', 'guildraids']},
+  {id: 'guilds', name: 'OTHER GUILDS', line: 'Rivals and their rankings, allies, the Party Finder, raids, monsters at the gate and the Tourney', pages: ['rivals', 'together', 'asks', 'tourney', 'finder', 'raiding', 'monsterraids', 'guildraids']},
   {id: 'late', name: 'LATE GAME', line: 'The end game, mythic grades, Rifts, beasts', pages: ['north', 'northdeeps', 'endgame', 'ashfall', 'unending', 'mythic', 'rifts', 'beasts', 'phoenix', 'phoenixdown', 'hunts', 'emeritus', 'seat']},
 ];
 export const hbGroup = id => HB_GROUPS.find(G => G.id === id) || null;
