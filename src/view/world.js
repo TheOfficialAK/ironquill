@@ -36,6 +36,7 @@ const DEPTH_TIE = .2;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
+import { drawUnseen } from './unseen.js';      // the floor out of the party's sight, softly dimmer (iq-m5-424)
 import { lightShape, lightShapes, tracePath, LIGHTCAST, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
 import { drawSetFx } from './setfx.js';
@@ -1798,7 +1799,7 @@ export class WorldView {
     const SPR = this.lightSprites || (this.lightSprites = new Map());
     let dyn = 0, bakeMs = 0;
     const olamp = (tx, ty, x, y, r, rBase, c, a, key, rad) => {
-      if (x + r < 0 || x - r > W || y + r*.62 < 0 || y - r*.62 - WALL > H) return; if (!LIGHTCAST.on) return lamp(x, y, r, c, a);
+      if (x + r < 0 || x - r > W || y + r*.62 < 0 || y - r*.62 - WALL > H) return; if (!LIGHTCAST.on || soft && LIGHTCAST.mild) return lamp(x, y, r, c, a);      /* (mild: one soft pool a light, view/lightcast.js) */
       if (!key){ if (!soft) return shaped(L, tx, ty, x, y, r, rBase, c, a, null, S);
         if (dyn >= QQ.dyn) return softPool(LL, x, y, r, c, a); const n = dyn++ === 0 && !open ? QQ.partyPts : 3, qx = Math.round(tx*QQ.quant)/QQ.quant, qy = Math.round(ty*QQ.quant)/QQ.quant;      // rays cached by where the light stands, to a twelfth of a cell (a sixth under the battery saver, view/quality.js)
         const key = 'd' + d._lid + ':' + qx + ',' + qy + ':' + n + ':' + rad + ':' + rBase + ':' + QQ.rayK + ':' + Math.round(y - S(tx, ty)[1]), [fx, fy] = S(qx, qy), oy = y - S(tx, ty)[1];
@@ -1856,7 +1857,7 @@ export class WorldView {
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;
-    if (LIGHTCAST.on && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const near = []; for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; m.li = -1; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue;
+    if (LIGHTCAST.on && !(soft && LIGHTCAST.mild) && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const near = []; for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; m.li = -1; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue;
         if (LS.some(o => o.x + o.r > b[0] && o.x - o.r < b[2] && o.y + o.r*.62 > b[1] && o.y - o.r*.62 - WALL < b[3])) near.push(m); }
       if (near.length){ near.sort((p, q) => Math.abs(p.x - W/2) + Math.abs(p.y - H/2) - Math.abs(q.x - W/2) - Math.abs(q.y - H/2)); const full = lit || !lo;
         UL = beginUnitLight(W, H, full ? this.LC : lo, full ? 1 : lq); for (const m of near) m.li = sampleFeet(UL, m.x, m.y); } }
@@ -1915,9 +1916,8 @@ export class WorldView {
     if (open && run.sky) drawSky(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));
     if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
     gmark('glows');
-    // unexplored edges fall to black, explored but unseen floor is dimmed
-    g.fillStyle = RSEC ? 'rgba(7,6,10,.28)' : 'rgba(7,6,10,.5)';      /* (the Unending's round hall lit through by its band's light, R10: what is out of sight only a little dimmer) */
-    for (const [c, r, x, y] of cells){ if (vis[r*d.W + c] || !isFloor(c, r)) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x - 16, y + 8); g.closePath(); g.fill(); }
+    // the floor seen before but out of the party's sight now lies dimmer, softly (view/unseen.js, iq-m5-424); where all is in sight (the hall, towns, camps, raids) there is none
+    if (run.sightR) drawUnseen(g, this.LC, cells, isFloor, run.heroes.filter(h => h.alive && !h.downed && !h.safe).map(h => [h.id, ...S(lerp(h, 'x'), lerp(h, 'y'))]), run.sightR, RSEC ? .28 : .5, now, this._unseen || (this._unseen = {}), d, W, H);      /* (the Unending's round hall lit through by its band's light, R10: only a little dimmer) */
 
     // ---------------- emissive on top
     if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)

@@ -15,7 +15,11 @@ import { upCtx } from '../gfx/glbatch.js';
 const RAYS = 120;
 /* on: lights stopped by walls (off: plain round pools); soft: the soft light (off: the old banded pools, iq-m5-016).
    A debug switch: __iq.lightcast(on, soft) */
-export const LIGHTCAST = {on: true, soft: true};
+/* mild (iq-m5-424; the user, 23 Dec: "soft light doesnt need to be THAT detailed as i suspect it kills performance greatly. so
+   just something mild will do. just for show"): every light one soft pool stamped once, no rays, no masks, nothing baked for a
+   lamp; with no shadow's edge in the light nobody is cut by one, so nobody is drawn again to be lit apart either (view/world.js).
+   Off, the light shaped by what stops it, as before 424 (__iq.lightcast) */
+export const LIGHTCAST = {on: true, soft: true, mild: true};
 /* cast from (lx, ly) in tile units out to R tiles; blocked(c, r) says whether a cell stops light. Returns the points
    where the rays stop, each marked when it stopped on a wall (so its face can be lit) */
 export function castLight(blocked, lx, ly, R, rays){
