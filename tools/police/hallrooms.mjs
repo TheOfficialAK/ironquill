@@ -90,6 +90,20 @@ function judge(name, h, H, out, tally){
     const open = inner.filter(i => (d.tiles[i] === 1 || d.tiles[i] === 3) && !d.block[i]), cut = open.filter(i => !seen.has(i));
     if (cut.length) say('error', `${cut.length} open cells of the ${B.name} cannot be reached from its door (first at ${cut[0] % W},${(cut[0] / W) | 0}).`); }
 }
+/* folding screens run along their row (424; the user, 23 Dec: "the panels in the infirmary facing weirdly"): each panel
+   turned to the wall nearest it, so one partition's panels stood along the row and across it by turns. The infirmary at
+   every tier, our own Quarter and another guild's laid the other way about. o.break(d) a known-bad case for the canary */
+export async function screens(o = {}){
+  const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), HG = await imp('src/sim/hallgrid.js'), RH = await imp('src/sim/rivalhall.js'), look = Object.assign({}, RH.hallLook({id: 1, name: 'G1', style: 'raider', home: 'town', banner: null}, 4100), {mirror: true}), out = []; let rows = 0;
+  for (const mirror of [false, true]) for (let t = 1; t <= H.maxTier('infirmary'); t++){
+    const g = G.newGuild(); g.realm.rank = 'S'; g.rooms.infirmary = t; const d = HG.buildHall(g, mirror ? {raid: true, look} : {}).d; if (o.break) o.break(d);
+    const S = d.props.filter(p => p.type === 'f_screen'), at = new Map(S.map(p => [Math.floor(p.x) + ',' + Math.floor(p.y), p])), where = `${mirror ? 'another guild\'s' : 'our'} infirmary at tier ${t}`;
+    for (const p of S){ const x = Math.floor(p.x), y = Math.floor(p.y), v = at.has(x + ',' + (y + 1)) || at.has(x + ',' + (y - 1)), h = at.has((x + 1) + ',' + y) || at.has((x - 1) + ',' + y); if (v === h) continue; rows++;
+      if (!!p.flip !== v) out.push(F('error', 'folding screens', `${where}: the panel at (${x}, ${y}) stands across its row.`, 'src/sim/hallgrid.js furnish')); } }
+  if (rows < 10) out.push(F('error', 'folding screens', `Only ${rows} panels in a row were found: the check has nothing to read (setup).`, 'tools/police/hallrooms.mjs'));
+  return out; }
+export async function screensCanary(){ const bad = await screens({break: d => { const p = d.props.find(q => q.type === 'f_screen' && d.props.some(r => r.type === 'f_screen' && r.x === q.x && r.y === q.y + 1)); if (p) p.flip = !p.flip; }}); return bad.some(f => /across its row/.test(f.text || f.msg || JSON.stringify(f))); }
+
 export async function live(){
   const out = [], HM = await imp('src/view/hallmap.js'), GU = await imp('src/sim/guild.js'), H = await imp('src/sim/hall.js'), HG = await imp('src/sim/hallgrid.js'), TR = await imp('src/sim/treasury.js'), WI = await imp('src/sim/wings.js');
   const now0 = Date.now; Date.now = () => 1.7e12; const tally = {rooms: 0, bad: 0, fill: [], pieces: 0};

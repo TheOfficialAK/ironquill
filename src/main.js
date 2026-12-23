@@ -985,6 +985,9 @@ let capsAt = 0;
    frame's end, so the screen stood still for good. Now the next frame is asked for whatever happens, and the error is
    kept (FRAME_ERR, localStorage 'ironquill.lasterr', a note on screen the first time) so it can be found and fixed at its cause */
 export const FRAME_ERR = {n: 0, last: null};
+/* a frame that broke off may leave a clip or a faintness in force on the world's or the interface's canvas, and every frame
+   after it would be drawn inside it (424): each given back its plain settings (a canvas given its size is) */
+const cleanSlate = () => { ui.width = ui.width; ug.imageSmoothingEnabled = false; if (GL.on) while (wg.stack.length) wg.restore(); else { world.width = world.width; wg.imageSmoothingEnabled = false; } };
 function frame(now){
   try { frameBody(now); crumbEnd(); }
   catch (e){ FRAME_ERR.n++; const msg = String((e && e.message) || e).slice(0, 160), at = String((e && e.stack) || '').split('\n').slice(1, 4).map(l => l.trim()).join(' | ').slice(0, 300);
@@ -992,6 +995,7 @@ function frame(now){
     try { localStorage.setItem('ironquill.lasterr', JSON.stringify(FRAME_ERR.last)); } catch (_) {}
     try { console.error('frame error', e); } catch (_) {}
     if (GL.on && /gfx\/glbatch\.js/.test(String((e && e.stack) || ''))) toClassic('a frame failed on the graphics chip: ' + msg.slice(0, 80));      // (GPU mode: Classic from the next frame on)
+    cleanSlate();
     if (FRAME_ERR.n === 1 && hud) hud.note = {text: `Something went wrong drawing that frame; the game carried on. (${msg.slice(0, 60)})`, t: 0};
     if (!warming) requestAnimationFrame(frame); }
 }
@@ -1095,6 +1099,7 @@ function frameBody(now){
   const gk = hid ? 'sheet' : hud.war ? 'war' : mode === 'hall' ? (hud.raidRun ? 'raid' : zoomC.hall < .6 ? 'estate' : 'hall') : mode === 'scene' ? (sv && sv.d && sv.d.ring ? 'arena' : 'scene')
     : mode === 'run' || !['town', 'camp', 'bivouac', 'realm'].includes(mode) ? (run && run.d && run.d.ring ? 'arena' : run && (run.tower || run.deathmark) ? 'tower' : 'dungeon') : mode;
   gmark(gk); tscene(gk);
+  view.mark = hallView.mark = townView.mark = hud.peek ? hud.follow ? hud.follow.name : hud.peek.name : null;      // whose card is open: a gold ring at their feet (iq-m5-424)
   if (hud.war){ warFrame(vdt*speed, hid); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.seenT = performance.now(); hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hud.gateN = settingOut(hall);      /* (those still on the grounds on their way out, iq-m5-410) */ hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
@@ -1192,7 +1197,7 @@ function frameBody(now){
   tlap('ui');
   if (GL.on){ glFrameEnd(); if (++glAsk >= 120){ glAsk = 0; const gl = wg.chip.gl, er = gl.getError(), bad = er && er !== gl.CONTEXT_LOST_WEBGL; if (bad && glErr) toClassic(`the graphics chip reported error ${er}`); else if (bad){ GL.lastErr = er; console.warn(`(GPU) the chip reported error ${er} once; Classic only if it comes again`); } glErr = !!bad; } }      /* (410: a single error, one call the chip turned down, costs one picture; the same again at the next ask means the pictures are wrong, so Classic. One stray error had sent a whole session, and its next ones, to Classic) */      // (asked twice a minute or so: an error the chip reports means a wrong picture, so Classic)
   if (!warming) guardFrame(gk, now);      // the frame held to its scene's budget (view/frameguard.js, iq-m5-405)
-  if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if (t.it && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158)
+  if (mode === 'run' && run && run.d && !run.result && !hud.modal) for (const t of view.tagHits || []) if ((t.it || String(t.id).startsWith('hero:') && guild.heroes[t.id.slice(5)] && !hud.deciding && !(run.door && !run.doorPick)) && !(hud.reserve || []).some(q => t.x < q.x + q.w && q.x < t.x + t.w && t.y < q.y + q.h && q.y < t.y + t.h)) hud.hits.push(t.it ? {x: t.x, y: t.y, w: t.w, h: t.h, fn: () => hud.tip({item: t.it, where: 'floor'})} : {x: t.x, y: t.y, w: t.w, h: t.h, fn: () => { hud.peek = {name: t.id.slice(5)}; }, fig: true, near: t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null});      // a tap on a piece lying on the floor: its card, the fight going on (iq-m5-158) (a hero's card not while the lair door or another card asks: a hero stood by it took NOT YET's room to grow, 424)
   tlap('gpu');
   if (!warming && !grew) townWarm(mode, dt, now);      // the town likely opened next, built in the background on the realm map and in the hall (iq-m5-135)
   tlap('warm');
@@ -1299,6 +1304,10 @@ function bgLife(mode, dt){
 /* following a hero: the camera eases to them, the card says what they are up to, the next hero is ready for NEXT HERO.
    list: the heroes walking this scene; doing(w), where(w): the card's two lines; map: the scene (its cam) */
 function followIn(mode, list, doing, where, dt, map){
+  // a hero's card open with nobody followed (iq-m5-424): what they are doing, and the view eased up when the card would
+  // stand over them (never against the finger: a drag lets go)
+  if (hud.peek && !hud.follow){ const P = hud.peek, w = list.find(q => q.name === P.name), t = !P.free && (hud.tagHits || []).find(t => t.sprite && t.id === 'hero:' + P.name); hud.followInfo = w ? {doing: doing(w)} : null;
+    if (w && t && map.cam && hud.footerT && t.y + t.h > hud.footerT - 6){ const k = Math.min(1, dt*3); map.cam[0] += (w.x - map.cam[0])*k; map.cam[1] += (w.y - map.cam[1])*k; } }
   const F = hud.follow; if (!F || F.mode !== mode){ if (F && F.mode !== mode && hud.mode !== F.mode) hud.follow = null; return; }
   const names = list.map(w => w.name).filter(Boolean).sort(), i = names.indexOf(F.name); hud.followNext = names.length ? names[(i + 1) % names.length] : null;
   const w = list.find(q => q.name === F.name);
@@ -1385,6 +1394,7 @@ function move(ev){
   if (drag.moved > 6 && hud.war && !hud.modal){ const X = hud.war, sx = dx*dev.dpr/(dev.ws*X.z), sy = dy*dev.dpr/(dev.ws*X.z); X.follow = null; X.cam = [Math.max(0, Math.min(X.W.F.W, X.cam[0] - (sx/16 + sy/8)/2)), Math.max(-20, Math.min(X.W.F.H, X.cam[1] - (sy/8 - sx/16)/2))]; return; }      /* the war's field: look round (AW4) */
   if (drag.moved > 6 && !hud.modal && hud.mode === 'scene') panScene(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a road scene: look round (12 Nov)
   if (drag.moved > 6 && !drag.onHud && !hud.modal && hud.mode === 'run' && run && run.d && !run.cam) view.lookBy(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a dungeon: look round, and it glides back to the party once let go (iq-m5-338c)
+  if (drag.moved > 6 && hud.peek){ if (hud.follow) hud.peek = null; else hud.peek.free = true; }
   if (drag.moved > 6 && hud.follow) hud.follow = null;      // looking around lets go of the hero being followed
   if (drag.moved > 6 && hud.followSquad && hud.modal && hud.modal.k === 'realm') hud.followSquad = null;      // and of the squad
 }
@@ -1422,6 +1432,7 @@ function tap(ev){ feelUp();
     if (h.act === 'keep_cloud') cloud.resolve('cloud');
     ev.preventDefault(); return;
   } }
+  if (hud.peek){ hud.peek = null; ev.preventDefault(); return; }      // a tap outside a hero's card puts it away (iq-m5-424)
   // a building on the hall map, tapped on its walls or floor (iq-m5-184, F1: "a building on the hall map opens its
   // sheet"): the cell under the finger, between the card and the foot of the screen
   if (hud.mode === 'hall' && hud.modal && hud.modal.k === 'hallmap' && !raidRun && !hud.follow && y > (hud.headerB || 0) && y < (hud.footerT || 1e9)){ const B = hallBuildingAt(x, y); if (B && hud.openBuilding(B.annexOf || B.id)){ ev.preventDefault(); return; }      /* (a wing opens its room's sheet, iq-m5-336a) */ }
@@ -1483,7 +1494,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onNpc = (id, next) => { const now = performance.now()/1000;
     if (hud.mode === 'camp' && campMap){ const L = campMap.namedPeople(); if (next){ const i = L.findIndex(w => w.id === id), n = L[(i + 1) % Math.max(1, L.length)]; if (!n) return; id = n.id; } if (!campMap.personInfo(id)) return; hud.follow = null; hud.followInfo = null; hud.npc = {id}; return; }
     if (next){ const L = hall.namedPeople().map(w => hall.personInfo(w.id, guild)).filter(I => I && I.worth); const i = L.findIndex(I => I.id === id), n = L[(i + 1) % Math.max(1, L.length)]; if (!n) return; id = n.id; }
-    const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.followInfo = null;
+    const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.peek = null; hud.followInfo = null;
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e); hud.onWatchReel = e => !!e && watchReel(e);      // a contract played again from its line in the feed (view/workreel.js)
   hud.onWatchBoss = e => watchBoss(e);

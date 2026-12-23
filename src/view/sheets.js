@@ -85,7 +85,7 @@ export const SHEETS = {
   curios: {name: 'THE CABINET', tab: 'guild', from: ['collections', 'room']},      // (a book of COLLECTIONS since iq-m5-191; the archive's door where it stands)
   // heroes (the HEROES tab: HEROES · STASH · TAVERN · RELICS · FINDER, tabs of one sheet)
   roster: {name: 'HEROES', tab: 'heroes', from: ['tab:heroes', 'vault', 'room', 'forge', 'finder', 'company'], often: true},      // (SET DUTIES on a room and the forge, iq-m5-184)
-  ghero: {name: null, tab: 'heroes', from: ['roster', 'feed', 'hallmap'], often: true},
+  ghero: {name: null, tab: 'heroes', from: ['roster', 'feed', 'hallmap', 'town'], often: true},
   runcard: {name: 'THE RUN', tab: null, from: ['feed', 'muster', 'ghero', 'away']},      // a squad's contract, a lent day or a Party Finder run on one card (iq-m5-290, view/runcardsheet.js)
   muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guildgroup', 'charter', 'lodgings', 'company', 'warmuster', 'climbmuster']},      // every squad, its captain and its orders (iq-m5-173)
   squad: {name: null, tab: 'heroes', from: ['roster', 'muster', 'company', 'realm']},      // one squad's card: its captain, order, purse and heroes, each MOVE (iq-m5-334r, view/mustersheet.js squadSheet)

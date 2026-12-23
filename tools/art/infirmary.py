@@ -188,10 +188,13 @@ def tub():
 tub()
 
 def towels():
-    def extra(s, O):
-        for k, c in enumerate((APRON, [SAGE[0], SAGE[1], SAGE[2]], APRON, [SAGE[0], SAGE[1], SAGE[2]], APRON)):
-            x, y = P_(O, .5, .5, 7 + k * 2.2); s.rect(x - 6, y - 2, 12, 3, c[0]); s.rect(x - 6, y, 12, 1, c[1]); s.p(x + 5, y - 1, c[2])
-    mk('f_towels', 20, [(.15, .2, 0, .7, .6, 6, wood_paint(CEDAR))], extra)
+    # (424) folded and stacked square to the stand, each a slab with its own top and two sides: it was one flat rectangle seen face on
+    def fold(c):
+        def p(f, u, v, z): return c[0] if f == 't' else c[1] if f == 'l' else c[2]
+        return p
+    WHITE = [APRON[0], APRON[1], APRON[2]]; GREEN = [SAGE[0], SAGE[1], SAGE[2]]
+    pile = [(.24, .28, 6 + k * 2, .52, .44, 2, fold(GREEN if k % 2 else WHITE)) for k in range(5)]
+    mk('f_towels', 20, [(.15, .2, 0, .7, .6, 6, wood_paint(CEDAR))] + pile)
 towels()
 
 def massage():

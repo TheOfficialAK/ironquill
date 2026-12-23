@@ -53,5 +53,5 @@
 "src/view/warart.js":{"canvas":2,"pixel":0},
 "src/view/warfx.js":{"canvas":1,"pixel":3},
 "src/view/warview.js":{"canvas":1,"pixel":2},
-"src/view/weather.js":{"canvas":2,"pixel":1},
+"src/view/weather.js":{"canvas":1,"pixel":1},
 "src/view/world.js":{"canvas":5,"pixel":8}}

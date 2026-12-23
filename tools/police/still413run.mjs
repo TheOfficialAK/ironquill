@@ -39,7 +39,8 @@ class PixBase {
     for (let yy = Math.max(0, Y0); yy < Math.min(C.height, Y1); yy++) for (let xx = Math.max(0, X0); xx < Math.min(C.width, X1); xx++) if (this.inClip(xx, yy)) blend(C.data, (yy*C.width + xx)*4, r, g, b, a, this.globalCompositeOperation, this.globalAlpha); }
   clearRect(x, y, w, h){ CALLS.n++; const C = this.canvas, [X0, Y0, X1, Y1] = this.box(x, y, w, h);
     for (let yy = Math.max(0, Y0); yy < Math.min(C.height, Y1); yy++) for (let xx = Math.max(0, X0); xx < Math.min(C.width, X1); xx++) if (this.inClip(xx, yy)){ const j = (yy*C.width + xx)*4; C.data[j] = C.data[j + 1] = C.data[j + 2] = C.data[j + 3] = 0; } }
-  drawImage(img, a, b, c, d, e, f){ CALLS.n++; let sx = 0, sy = 0, w = img.width, h = img.height, dx = a, dy = b; if (arguments.length >= 9){ sx = a; sy = b; w = c; h = d; dx = e; dy = f; }
+  drawImage(img, a, b, c, d, e, f){ CALLS.n++; if (!img.width || !img.height) throw new Error('InvalidStateError: a picture of no size');      // (as a browser does)
+    let sx = 0, sy = 0, w = img.width, h = img.height, dx = a, dy = b; if (arguments.length >= 9){ sx = a; sy = b; w = c; h = d; dx = e; dy = f; }
     const C = this.canvas, D = img.data, t = this.t, X0 = Math.round(t[4] + dx), Y0 = Math.round(t[5] + dy), op = this.globalCompositeOperation, ga = this.globalAlpha;
     for (let v = 0; v < h; v++) for (let u = 0; u < w; u++){ const X = X0 + u, Y = Y0 + v; if (X < 0 || Y < 0 || X >= C.width || Y >= C.height || !this.inClip(X, Y)) continue;
       const i = ((sy + v)*img.width + sx + u)*4; if (!D[i + 3] && op !== 'copy') continue; blend(C.data, (Y*C.width + X)*4, D[i], D[i + 1], D[i + 2], D[i + 3], op, ga); } }
@@ -122,5 +123,23 @@ if (G.live > 6) fault(`${G.live} layers left on the chip after 20 frames (the sh
 /* a hall-sized scene for the calls a frame (402 x 874 at 1x, 3,600 fixed pieces, 30 that move), on the chip */
 { const r = play(true, scene(402, 874, 3600, 30), 12, -1), c = play(false, scene(402, 874, 3600, 30), 12, -1), b0 = STILL.n.rects, p0 = STILL.n.part, q = play(true, scene(402, 874, 3600, 30), 12, -1);
   out.hall = {fixed: 3600, moving: 30, direct: r.steadyDirect, still: r.steadyStill, classicStill: c.steadyStill, boxes: Math.round((STILL.n.rects - b0)/Math.max(1, STILL.n.part - p0)), offPx: r.offPx + c.offPx + q.offPx}; }
+/* 424 (the owner's iPhone in Classic, 23 Dec: the hall a mosaic of squares from other camera places, a shed's roof cut straight): fixed
+   pieces kept (piece()) whose pictures a cache empties, or paints over, while they are kept; the camera moved and stopped; one entry that
+   cannot be laid at all; the chip lost for Classic half way. Every frame after equals the frame drawn whole */
+const { piece, keyOfPiece } = S;
+function kept(name, hurt, swapAt = -1){ const W = 160, H = 120, V = {}, B = new PixCanvas(W, H), mk = gpu => { const c = new PixCanvas(W, H); c.ctx = gpu ? new FakeGL(c, CHIP) : new PixCtx(c); return c; };
+  let A = mk(swapAt >= 0), pc = null, pcG = null, bad = 0, threw = 0; const art = [], tone = [];
+  const get = (i, g) => { let c = art[i]; if (!c || !c.width || !!c.__glLayer !== !!g.__gpu){ c = art[i] = g.__gpu ? g.layer(10, 10) : new PixCanvas(10, 10); const q = c.getContext('2d'); q.fillStyle = hex(40 + i*5, 200 - i*4, (tone[i] || 0)*90); q.fillRect(0, 0, 10, 10); } return c; };
+  const draw = (g, cam, f, ask) => { g.fillStyle = hex(20, 30, 40); g.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++){ const x = (i % 8)*19 + cam, y = Math.floor(i/8)*22 + 4; ask('p' + i, () => { if (hurt === 'broken' && f >= 12 && !threw && i === 20 && g !== B.getContext('2d')){ g.drawImage(new PixCanvas(0, 4), x, y); return; } g.drawImage(get(i, g), x, y); }); }
+    g.fillStyle = hex(250, 250, 0); g.fillRect((f*7) % 150, 60, 6, 12); };
+  for (let f = 0; f < 60; f++){ if (f === swapAt) A = mk(false); const cam = Math.floor(f/14)*5, ga = A.ctx, i = f % 40;
+    const v0 = art[i] && art[i].__v; if (f > 6 && art[i]){ if (hurt === 'emptied') art[i].width = 0; else if (hurt === 'painted'){ tone[i] = 1; const q = art[i].getContext('2d'); q.fillStyle = hex(40 + i*5, 200 - i*4, 90); q.fillRect(0, 0, 10, 10); } if (process.env.IQ_CANARY) art[i].__v = v0; }      // (the canary: a picture emptied or painted over with nothing said of it, as before 424)
+    let ok = true; try { const R = stillBegin(V, ga, [cam, W, H], false, true), g = R || ga; if (pcG !== ga){ pcG = ga; pc = null; } if (!R) pc = null; else if (!pc) pc = new Map(); draw(g, cam, f, R ? (k, q) => piece(R, pc, k, q, null, f) : (k, q) => q()); if (R) stillEnd(V, R, ga); } catch (e){ ok = false; threw++; STILL.rec = null; }
+    draw(B.getContext('2d'), cam, f, (k, q) => q()); if (ok){ const n = off(A.data, B.data); if (n){ bad++; if (bad < 3) fault(`Pieces kept, ${name}: frame ${f} is ${n} pixels off the frame drawn whole`); } } }
+  if (threw > (hurt === 'broken' ? 1 : 0)) fault(`Pieces kept, ${name}: ${threw} frames broke off`);
+  return {bad, threw}; }
+out.kept = {plain: kept('as they are', null), emptied: kept('their pictures emptied by a cache', 'emptied'), painted: kept('their pictures painted over', 'painted'), broken: kept('one entry that cannot be laid', 'broken'), lost: kept('the chip lost for Classic', null, 34)};
+if (!out.kept.broken.threw) fault('the entry that cannot be laid was never laid (the check\'s own fault)');
+{ const st = {ob: [32, 0, 48, 40], sm: {}}, run = {ob: [32, 0, 96, 40], run: true}, box = {many: []}; if (keyOfPiece(7.99, box, st) === keyOfPiece(7.99, box, run)) fault('a run of a building\'s strips and a shorter one at the same depth share a key: the short one kept is laid for the whole, a straight cut'); }
 out.ok = !out.faults.length;
 console.log(JSON.stringify(out));
