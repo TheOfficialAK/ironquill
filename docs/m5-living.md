@@ -7156,3 +7156,14 @@ The owner's "Deploy 426 with all four" (24 Dec), answering which changes go in a
 - **The pace** (`tools/police/pace.mjs PACE.days` 530, was 500; the owner, 24 Dec): with the two villages rank C comes on days 502 and 492 on seeds 4100 and 6100 (491 and 492 before them; chance happenings that name the new villages, nothing quicker). The 15% limit and the stored values stand; the guard now plays to where that limit ends for day 461.
 - **A called-back squad walks home** (`sim/squadway.js homeBefore`, `wayBack`; `squads.js recall`, `raidcall.js homeBy`): the first final run found a squad of five at the hall an hour after it was called back near Cinderhold. An old fault: a squad turned from the road or a dungeon onto a hunt, an ally's call or a town's defence keeps a road that begins where it turned, and a recall counted that beginning as the hall. The trip now keeps the way home from there (`back0`), and a recall walks back along it and on to the hall; the Steward reckons the same hours when he counts who can be back for a raid. A trip in an older save with no such way finishes its work first. Held by `tools/police/raid205.mjs turnedFaults` and its canary.
 - **The canary of "a room at hand finished"** (`tools/police/hand336l.mjs canary`): its three fixed contracts had no unfinished room left on the floors the vault chests lay out; three others that do. The check itself is unchanged.
+
+## World growth 7: the north's open grounds (24 Dec, for the build after iq-m5-427, branch `claude/world-growth-1-25z0zy`)
+- The crater, eyrie and lights ring dungeons (sixteen of them, and the epics' own) had grey cobble in their rooms and tan sand between.
+- **Three more natural grounds** (`view/cavefloor.js` `crater`, `ledge`, `heath`): red grit under broken star-glass, star-fire in its
+  deepest cracks; cliff ledges stepping down with lichen, sticks, feathers, small bones and droppings; frost-sorted rings of stones
+  round frozen turf, the northern lights' green and violet in the snow (`lights`, laid after the snow by `ground.js` through `F.over`).
+- Every edge ends plate by plate, stone by stone or bed by bed. Where snow lies, the worn way is trodden through it (`settinglook.js`);
+  the lights ring's snow is thinner (`SNOWY` .3, was .6) so its ground shows. The Unending's bands keep their own floors.
+- Footsteps: stone in the crater and the eyrie, snow in the ring (`audio/sound.js groundOf`), grass before.
+- View only, painted once; nothing in a save knows its floor, so an older save standing on one simply shows the new ground.
+- Talk: the three join `bare_ground` (private). Check: `tools/police/caves429.mjs` holds them too.
