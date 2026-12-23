@@ -86,7 +86,7 @@ import { QK, FORK_TUNE, LATE_TUNE, HAGGLE_TUNE, knackFor, lateWords, hasLimit } 
 import { rivalDeed } from './rivals.js';
 import { wallPost } from './wall.js';
 import { siteLevel } from './realm.js';
-import { legHours, pathBetween } from './company.js';
+import { legHours, pathBetween, upAgain } from './company.js';
 
 /* ------------------------------------------------------------------ the people */
 const FIRST = ['Ada', 'Aldo', 'Alys', 'Bram', 'Bertha', 'Cass', 'Cuthbert', 'Dov', 'Dagny', 'Edda', 'Elric', 'Finn', 'Fenna', 'Greta', 'Godric', 'Hal', 'Hesper', 'Ines', 'Ivo', 'Jory',
@@ -1516,6 +1516,8 @@ function endStay(g, L, H){
 export function lifeNow(g){
   const place = stayingAt(g); if (!place || !g.life || g.life.place !== place) return null;
   const out = {}; for (const [n, a] of Object.entries(g.life.acts)) out[n] = {act: a.id, title: a.title, service: a.service, npc: a.npc, say: a.say, away: !!a.away, why: a.why || null, from: a.from};      // (from: the hour it began, so the view tells one stint from the next, iq-m5-196)
+  /* (up from a wound this stay: at the inn till the Company sets out, 423) */
+  const hr = Math.floor((g.clock || 0)/HOUR) % 24; for (const n of upAgain(g)) out[n] = {act: hr >= 21 || hr < 6 ? 'sleep' : 'easy', title: hr >= 21 || hr < 6 ? 'asleep upstairs for the night' : 'taking it easy, the wound just mended', service: 'inn', npc: null, say: null, away: false, why: 'to get their strength back before the next setting out', from: null};
   return {place, acts: out};
 }
 

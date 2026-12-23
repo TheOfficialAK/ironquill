@@ -21,7 +21,7 @@ import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default 
 import { isTank } from '../sim/classes.js';
 import { arcMarks, ARCS } from '../sim/arcs.js';
 import { questMarks, pursuedBanner } from '../sim/questlog.js';      // the quest marks by kind and the pursued road (iq-m5-111)
-import { pathBetween, legHours, placePt, nextStop, stewardPreview } from '../sim/company.js';
+import { pathBetween, legHours, placePt, nextStop, stewardPreview, upAgain } from '../sim/company.js';
 import { squadAt } from '../sim/squads.js';
 import { reversePath } from '../sim/travel.js';
 import { glow } from '../gfx/draw.js';
@@ -1953,7 +1953,7 @@ export class RealmMap {
     // the Company at rest by a site: two tents (one in the guild's blue), the banner planted, a fire with a pot on the
     // stones, the fighters sitting round it (the knight standing watch by the banner) and the wounded lying by the warmth
     const campScene = (x0, y0, x, y, tag = true, fc = null) => {      // (tag: false when the Company's tag is put on by the road party below, so it is never named twice; fc: the forward camp's own fire, its tents and standard already drawn, iq-m5-323)
-      const fx = fc ? fc[0] : x + 10, fy = fc ? fc[1] : y + 5, list = [], fighters = (T.party || []).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = (T.carry || []).filter(n => g.heroes[n]);
+      const fx = fc ? fc[0] : x + 10, fy = fc ? fc[1] : y + 5, list = [], up = upAgain(g), fighters = (T.party || []).concat(up).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), hurt = (T.carry || []).filter(n => g.heroes[n] && !up.includes(n));
       if (!fc) list.push({y: y - 6, d: () => putSprite(c, A.camptent(0, A.GUILD), x - 10, y - 6, false, 18)}, {y: y - 12, d: () => putSprite(c, A.camptent(1), x + 14, y - 12, false, 18)});
       if (!fc) list.push({y: y - 1, d: () => { c.fillStyle = P.out; c.fillRect(x + 1, y - 19, 1, 19); c.fillStyle = '#e8c860'; c.fillRect(x + 1, y - 20, 1, 1); const wv = Math.floor(t*3) & 1;
         gflag(c, g, x + 2, y - 18, 6, 5, wv); }});

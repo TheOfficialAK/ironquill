@@ -201,7 +201,7 @@ import { bannerSheet } from './bannersheet.js';      // the guild's banner desig
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf, finishOf, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
-import { stewardFeast, stewardPreview, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
+import { upAgain, stewardFeast, stewardPreview, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
 import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
@@ -401,12 +401,12 @@ function heroActivity(G, n, hh, out, shift){
   if (out.has(n) && injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)), w = heroWhere(G, n) || '';
     return `Wounded, ${/CAMPED/.test(w) ? 'resting by the road with the Company' : /ROAD/.test(w) ? 'travelling with the Company' : /^(WOUNDED, )?IN /.test(w) ? 'resting in ' + w.replace(/^(WOUNDED, )?IN /, '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : 'resting at camp with the Company'}${careLine(G, hh) ? `, ${careLine(G, hh)}` : ''} (heals in ${hrs} h)`; }      // dressed or dosed (sim/care.js)
   { const q = squadOf(G, n); if (q && q.trip && (q.trip.party || q.members).includes(n) && out.has(n)) return `${q.leader === n && canCaptain(hh) ? `Captain of ${q.name}` : `With ${q.name}`}: ${squadLine(G, q).replace(/^\w/, c => c.toLowerCase())}`; }      // where the squad is and what it is at (iq-m5-071)
+  if (out.has(n) && upAgain(G).includes(n)){ const T = G.realm.trip, at = T.phase === 'delve' && T.site ? siteById(T.site) : null;      /* (carried while hurt, mended since: they join in when the Company next sets out) */
+    return at ? `Mended at the Company's camp at ${at.name}; goes in with it next time` : T.phase === 'out' || T.phase === 'back' ? 'Mended, travelling with the Company' : 'Mended, resting with the Company'; }
   if (out.has(n)) { const w = heroWhere(G, n); if (w && /^IN /.test(w)) return `In ${w.slice(3).toLowerCase().replace(/\b\w/g, c => c.toUpperCase())} with the Company`; }
   if (out.has(n)){ const L = loanOf(G, n); if (L){ const t = loanLine(G, L), c = t.startsWith(n + ' is ') ? t.slice(n.length + 4) : t; return c.replace(/^./, ch => ch.toUpperCase()); } }      /* (on a Party Finder run, lent for a day or at a hunt: where, with whom and when back; it had read only "Out of the hall", iq-m5-324) */
-  if (out.has(n)){ const w = heroWhere(G, n) || '', T = G.realm && G.realm.trip;
-    if (/EPIC/.test(w)) return 'On an epic journey with the Company';
-    if (/^WOUNDED, /.test(w) && T && (T.carry || []).includes(n)){ const at = T.phase === 'delve' && T.site ? siteById(T.site) : null;      /* (carried while hurt, mended since: they join in when the Company next sets out) */
-      return at ? `Mended at the Company's camp at ${at.name}; goes in with it next time` : T.phase === 'out' || T.phase === 'back' ? 'Mended, travelling with the Company' : 'Mended, resting with the Company'; } }
+  if (out.has(n)){ const w = heroWhere(G, n) || '';
+    if (/EPIC/.test(w)) return 'On an epic journey with the Company'; }
   if (out.has(n)) return ({'ON CONTRACT': 'On a contract with the Company', 'ON THE ROAD': 'On the road with the Company', 'CAMPED BY THE ROAD': 'Camped by the road for the night', 'AT CAMP': 'At camp with the Company', 'IN GREYWATER': 'In Greywater with the Company', 'SQUAD CONTRACT': 'On a squad contract', 'SQUAD ON ROAD': 'On the road with their squad'})[heroWhere(G, n)] || awayWords(G, n);
   if (injured(G, hh)){ const hrs = Math.max(1, Math.round((hh.injuredUntil - G.clock) / DAY * 24)); return `Wounded: mending, ${hrs} hour${hrs === 1 ? '' : 's'} to go`; }
   const d = hh.duty || 'party';
@@ -2537,7 +2537,7 @@ export class Hud {
     else if (!CW) add('The Company has struck camp and moved on.', FAINT);
     else { add(CW.slot ? CW.title.charAt(0) + CW.title.slice(1).toLowerCase() : 'A quiet hour at the camp.', CREAM); add(campLine(G) || '', DIM);
       const R = CW.rec, h = Math.floor(((G.clock || 0) % DAY)/(DAY/24)); if (h >= 22 || h < 5){ const w0 = R.party.length ? R.party[Math.floor(CW.hour/2) % R.party.length] : null; if (w0) add(`${w0} has the watch.`, FAINT); }
-      if (R.carry.length) add(`${R.carry.length > 1 ? R.carry.slice(0, -1).join(', ') + ' and ' + R.carry[R.carry.length - 1] + ' lie' : R.carry[0] + ' lies'} on a litter by the fire.`, FAINT); }
+      const up = upAgain(G), LY = R.carry.filter(n => !up.includes(n)); if (LY.length) add(`${LY.length > 1 ? LY.slice(0, -1).join(', ') + ' and ' + LY[LY.length - 1] + ' lie' : LY[0] + ' lies'} on a litter by the fire.`, FAINT); }
     const ph = 8 + rows.length*10 + 2; panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyCamp');
     this.headerB = y0 + Math.max(ph, 18); this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
