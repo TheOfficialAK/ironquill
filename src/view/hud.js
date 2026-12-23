@@ -496,7 +496,7 @@ export class Hud {
     if (m && m.back === 'realm' && m.realmCo == null) m.realmCo = this.realmCo;      // the map it was opened over: the Company's (COMPANY) or the map to browse (MAP), so closing it goes back to the same (iq-m5-172)
     if (this.cardOpen && (!m || !this.modal || m.k !== this.modal.k)){ this.cardOpen = null; this.cardOut = null; this._cardWas = null; }      // a piece's card belongs to the sheet it was opened on: another sheet opening never shows it on top (410, the guild tiles under a shop card)
     if (m){ if (m.k === 'realm' || m.k === 'town') this.sceneHeld = false; else if (this.watchScene) this.sceneHeld = true; }      /* (412: a page opened over a road scene being watched: closing it goes back to the scene, never to the map under it) */
-    this.modal = m; this.sel = null; if (m) this.watchScene = false; if (m && m.k !== 'hallmap'){ this.npc = null; this.trophy = null; } }
+    this.modal = m; this.sel = null; if (m) this.watchScene = false; this.peek = null; if (m && m.k !== 'hallmap'){ this.npc = null; this.trophy = null; } }
   /* ---------------------------------------------------------------- what waits for you (iq-m5-184, the UI redesign's B1) */
   /* everything waiting now (view/waits.js), read at most a few times a second and again as soon as a sheet opens */
   waits(){ const now = performance.now(), G = this.guild; if (this._w && this._w.g === G && now - this._w.t < 400) return this._w.list;
@@ -580,7 +580,7 @@ export class Hud {
     if (!this._modal && this._pst){ if (this._pst.cv){ this._pst.cv.width = 0; this._pst.cv.height = 0; } this._pst = null; }      // (no page open: its kept picture let go, SHEET_STILL)
     this.holdTick();      // a button held down to confirm (iq-m5-280: DISMISS)
     this.deciding = false; this.cardFloor = 0;      // set by any decision card drawn this frame: time stands still until the player answers (main.js; the user, 30 Oct)
-    if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; }
+    if (this.mode !== this.lastMode){ if (this.lastMode) A.mode = 0; this.lastMode = this.mode; this.peek = null; }
     // time away being settled (iq-m5-072): the cover alone, over a dark screen; the scene fades in afterwards
     if (this.catchUp){ A.mode = 0; this.hits = []; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); this.catchUpCard(g, W, H); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); return; }
     if (this.mode === 'town' && this.arriving){ A.mode = 0; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); T(g, `Entering ${placeName(this.arriving)}`, W/2, H/2 - 4, DIM, 'center'); return; }
@@ -818,19 +818,20 @@ export class Hud {
     const TICK = 6; let tick = []; for (let i = run.log.length - 1; i >= 0 && tick.length < TICK; i--){ const l = run.log[i]; if (l.kind === 'talk') continue;
       const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
       if (tick.length && tick.length + ls.length > TICK) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
-    tick = tickHeld(this, '_tickRun', run, tick);      // (412: never shorter again within a second, tickHeld)
+    if (run.result) this.peek = null; const PK = this.heroGeom(W, partyY - 8); if (PK) tick = []; else tick = tickHeld(this, '_tickRun', run, tick);      /* (412: never shorter again within a second, tickHeld; a hero's card stands where the chronicle does, iq-m5-424) */
     this.tickInfo = {n: tick.length, max: TICK, lines: tick.map(t => t[0]), room: W - 16};      /* (the UI audit's line check, iq-m5-215; six lines since iq-m5-324a) */
     if (tick.length){ const th = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - th - 4, W - 8, th);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - th - 2 + i*10, col); }); g.globalAlpha = 1; }
     // the boxes over the dungeon a speech bubble keeps clear of (the user's photo, 11 Nov: a bubble under the minimap):
     // the strip and the left card, the speed buttons and the map, and from the chronicle down (view/world.js avoid)
-    this.runBoxes = [{x: 0, y: 0, w: W, h: y0 + 8}, {x: 0, y: y0 + 8, w: 4 + cw + 2, h: cardH + 2 + QH}, {x: W - 109, y: y0 + 6, w: 109, h: 110}, {x: 0, y: (tick.length ? partyY - (tick.length*10 + 4) - 4 : partyY) - 2, w: W, h: H}];
+    this.runBoxes = [{x: 0, y: 0, w: W, h: y0 + 8}, {x: 0, y: y0 + 8, w: 4 + cw + 2, h: cardH + 2 + QH}, {x: W - 109, y: y0 + 6, w: 109, h: 110}, {x: 0, y: (PK ? PK.y : tick.length ? partyY - (tick.length*10 + 4) - 4 : partyY) - 2, w: W, h: H}];
     const CM = ((this.guild && this.guild.company && this.guild.company.members) || []).map(m => m.name || m), at = h => { const i = CM.indexOf(h.name); return i < 0 ? 99 : i; }, PH = (run.allies ? run.heroes.filter(h => h.ally == null) : run.heroes).slice().sort((a, b) => at(a) - at(b)), nAl = run.heroes.length - PH.length;      /* (the parties beside the Company are on the floor, not in its panel: iq-m5-330b; in the Company's own order, never shuffled by a contract's marching order, the user 30 Nov) */
     panel(g, 4, partyY, W - 8, 74, nAl ? `PARTY (+${nAl} BESIDE)` : 'PARTY');
     const cols = PH.length > 4 ? 3 : 2, colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (a Company of five or six: three to a row, first names; it never splits, iq-m5-093)
     const fxRows = [];
     PH.forEach((h, i) => {
       const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*40, bw = colw - 34;
+      if (PK && PK.n === h.name){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x - 2.5, y - 3.5, colw - 3, 25); }
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       T(g, nm(h), x + 22, y, h.dead || h.grave ? RED : h.downed ? FAINT : CREAM);
@@ -856,7 +857,9 @@ export class Hud {
 
     // tap targets: party portraits, the supply belt, the cards, the ticker and the map
     for (const R of fxRows){ const w = Math.max(this.thumb(), R.x1 - R.x0), x0 = R.x1 - w; this.hits.push({x: x0, y: R.y - 18, w, h: 40, fn: () => this.tip(fxListTip(R.h, effectsOf(run, R.h)), {x: x0, y: R.y - 18, w, h: 40}), tip: fxListTip(R.h, R.list)}); }      /* (a tap on a hero's effects: all of them on the tip card, each with its icon, who gave it and the time left) */
-    PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, ty = beltY - 84 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: ty, w: colw - 2, h: 40, fn: () => this.open({k: 'hero', id: h.id})}); });      /* (a row's tap 40 tall whatever the panel's own height: the two rows and the belt share the space above the tabs, iq-m5-333) */
+    /* (a row's tap 40 tall whatever the panel's own height: the two rows and the belt share the space above the tabs, iq-m5-333) */
+    PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, ty = beltY - 84 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: ty, w: colw - 2, h: 40, party: h.name, fn: () => { if (this.guild && this.guild.heroes[h.name]) this.peek = this.peek && this.peek.name === h.name ? null : {name: h.name}; else this.open({k: 'hero', id: h.id}); }}); });
+    if (PK) this.heroCard(g, W, partyY - 8);      // a hero tapped, in the panel or on the floor: their card over the chronicle (iq-m5-424)
     belt.forEach((b, i) => { this.hits.push({x: 12 + i*step, y: beltY - 4, w: step, h: 38, fn: () => this.open({k: 'supply', key: BK[i]}), tip: 'supply:' + BK[i]}); });      /* (412: each slot's tap its whole step of the belt, side by side and never overlapping: a slot's 24 grown into the gaps was cut short to 37 to 39 CSS px where a hero's effects chip above sat diagonally beside it, view/tapslop.js splitting the corner) */
     if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop}), tip: {item: this.toast.drop}});
     this.hits.push({x: 4, y: y0 + 8, w: cw, h: cardH, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'}), tip: boss ? (boss.lt ? 'lieutenant' : run.deathmarkOn ? 'deathmark' : 'boss') : 'grade:' + run.grade});
@@ -957,19 +960,20 @@ export class Hud {
       if (P) this.tipHit(8, y0 + 4 + stageN*10, w - 8, (rows.length - stageN)*10 + 2, 'building'); }
     this.headerB = y0 + Math.max(ph, 18);
     const out = awayNames(G).filter(n => G.heroes[n]).length, home = Object.keys(G.heroes).length - out;
+    if (RR) this.peek = null;
     const fTop = this.trophyCard(g, W, this.npcCard(g, W, this.followCard(g, W, navY - 4))); this.footerT = Math.min(fTop, navY - 14);
     if (RR && RR.tal && !RR.result){ const my = this.headerB + 4; this.meterBox = drawMeter(this, g, RR, W - FM.w - 4, my, this.footerT - 60 - my); }      // a raid's meter, the whole raid (view/fightmeter.js)
-    if (!this.follow && !this.npc && !this.trophy && !AW){ const gn = Math.min(out, this.gateN || 0), msg = `${home} at home${gn ? `  ·  ${gn} setting out` : ''}${out - gn ? `  ·  ${out - gn} out` : ''}`, ls = wrap(msg, W - 28), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
+    if (!this.follow && !this.peek && !this.npc && !this.trophy && !AW){ const gn = Math.min(out, this.gateN || 0), msg = `${home} at home${gn ? `  ·  ${gn} setting out` : ''}${out - gn ? `  ·  ${out - gn} out` : ''}`, ls = wrap(msg, W - 28), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
       nine(g, 'slate', Math.round(W/2 - tw/2), by, tw, bh, 4); ls.forEach((l, i) => T(g, l, W/2, by + 3 + i*10, DIM, 'center')); }
     const PP = this.thumb(0), cy = Math.round(Math.min(navY - 20, fTop) - PP/2) - 7;      /* (above the at-home plate) */      // (a thumb apart, iq-m5-215)
     this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (this.threat() ? PP : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : this.threat() ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
     const nearOf = t => t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null;      /* (where people stand close, the one under the finger: view/tapslop.js) */
-    for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('unit:')){ const id = t.id.slice(5), uid = /^\d+$/.test(id) ? +id : id; this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onRaidFollow && this.onRaidFollow(uid), fig: true}); } else if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = null; if (this.onNpc) this.onNpc(id); }, tip: 'hallPeople', fig: true, near: nearOf(t)}); } else if (String(t.id).startsWith('trophychest:')){ const n = +t.id.slice(12); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = null; this.open({k: 'trophies', back: 'hallmap'}); }, tip: trophyChestTip(n), fig: true});      /* (the chest of what has no place yet: how many, and TROPHIES lists them all, iq-m5-337b) */ } else if (String(t.id).startsWith('trophy:')){ const key = t.id.slice(7); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = this.trophy === key ? null : key; this.npc = null; }, tip: 'trophyCard', fig: true});      /* (tapped again, put away) */ } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5), page = !RR && !!this.guild.heroes[n]; this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => page ? this.open({k: 'ghero', name: n, back: 'hallmap'}) : this.onFollow && this.onFollow(n), fig: true, near: nearOf(t)});      /* (their page, the owner, 23 Dec: "i'd like to view the hero info page"; FOLLOW is on it; in a raid a tap still follows) */ } else if (t.tip){ const open = /^(great|lodge)$/.test(t.id); this.hits.push(Object.assign({x: t.x, y: t.y, w: t.w, h: t.h, fig: true, tip: t.tip}, open ? {fn: () => this.openBuilding(t.id)} : {})); }      /* (a building with no tiers: its sheet where it has one, else its tip, the user, 2 Dec) */
+    for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('unit:')){ const id = t.id.slice(5), uid = /^\d+$/.test(id) ? +id : id; this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onRaidFollow && this.onRaidFollow(uid), fig: true}); } else if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = null; if (this.onNpc) this.onNpc(id); }, tip: 'hallPeople', fig: true, near: nearOf(t)}); } else if (String(t.id).startsWith('trophychest:')){ const n = +t.id.slice(12); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = null; this.open({k: 'trophies', back: 'hallmap'}); }, tip: trophyChestTip(n), fig: true});      /* (the chest of what has no place yet: how many, and TROPHIES lists them all, iq-m5-337b) */ } else if (String(t.id).startsWith('trophy:')){ const key = t.id.slice(7); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = this.trophy === key ? null : key; this.npc = null; this.peek = null; }, tip: 'trophyCard', fig: true});      /* (tapped again, put away) */ } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5), page = !RR && !!this.guild.heroes[n]; this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => page ? (this.npc = this.trophy = null, this.peek = {name: n}, this.onFollow && this.onFollow(null)) : this.onFollow && this.onFollow(n), fig: true, near: nearOf(t)});      /* (their page, the owner, 23 Dec: "i'd like to view the hero info page"; FOLLOW is on it; in a raid a tap still follows) */ } else if (t.tip){ const open = /^(great|lodge)$/.test(t.id); this.hits.push(Object.assign({x: t.x, y: t.y, w: t.w, h: t.h, fig: true, tip: t.tip}, open ? {fn: () => this.openBuilding(t.id)} : {})); }      /* (a building with no tiers: its sheet where it has one, else its tip, the user, 2 Dec) */
     else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fig: true, plate: true, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
     finaleCard(this, g, W, H, y0 + ph + 6); epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) marchCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); this.welcomeCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact offered or an ally's call (iq-m5-291)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
-    this.firstTip('hall', 'Drag to look around. Tap a hero for their page.');
+    this.firstTip('hall', 'Drag to look around. Tap a hero for their card.');
     if (this.note){ const lines = wrap(this.note.text, W - 40), tw = Math.max(...lines.map(l => textWidth(l))) + 16, th = lines.length*10 + 6, x = Math.round((W - tw)/2), ny = (chipTop != null ? chipTop - 4 : Math.min(fTop - 4, navY - 24)) - th;
       g.globalAlpha = Math.max(0, Math.min(1, (3.2 - this.note.t)*3)); panel(g, x, ny, tw, th); lines.forEach((l, i) => T(g, l, W/2, ny + 4 + i*10, CREAM, 'center')); g.globalAlpha = 1; }
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
@@ -1461,6 +1465,26 @@ export class Hud {
     this.hits.push({x, y, w, h, fn: () => {}});
   }
   /* a hero of the guild: level, job and where they are, traits and what they mean, mood, bonds and gear */
+  /* a hero as they are now, for their page and their card (iq-m5-405; the card iq-m5-424): the live hero of a contract under
+     way (hr), the record merged with it (hv), the plain words of where they are, whether they are ready and their mood
+     (segs: text, colour, tip, tap), and their numbers (cells) */
+  heroRead(n, run){
+    const G = this.guild, hh = G.heroes[n], hr = run && !run.result && (run.heroes || []).find(z => z && z.name === n && z.ally == null) || null, ns = (run && run.ns) || 1;
+    const hv = hr ? Object.assign({}, hh, {lv: hr.lv || hh.lv, xp: hr.xp ?? hh.xp, gear: hr.gear || hh.gear, mood: hr.mood ?? hh.mood, stress: hr.stress ?? hh.stress}) : hh;
+    const lv = hv.lv || 1, hurt = !hr && injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n), gear = hv.gear || {};
+    const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR)), up = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const stW = hr && (hr.dead ? 'Fallen' : hr.grave ? 'Gravely wounded' : hr.downed ? 'Down' : hr.caged ? 'Caged' : run.inFight ? 'Fighting' : hr.act ? 'Searching' : 'Exploring');      // (in a contract: what they are doing now)
+    const segs = [[inCo ? 'In the Company' : q ? `In ${q.name}` : 'At the hall', '#a8b8e8', inCo ? 'company' : q ? 'followSquad' : 'jobs', !inCo && q ? () => this.followSquadOn(q.id) : null],
+      hr ? [stW, hr.dead || hr.downed || hr.grave || hr.caged ? '#ff9a8a' : GREEN, 'heroStatus'] : hurt ? [`Wounded, heals in ${hrs} h`, '#ffb070', 'wounded'] : heldByGear(G, n) ? [up(wornLine(G, n)), '#e8c890', 'worn'] : wornLine(G, n) ? ['Ready, light wear', GREEN, 'mending'] : ['Ready', GREEN, 'ready']];
+    { const cl0 = hurt && careLine(G, hh); if (cl0) segs.push([up(cl0), '#a8d8c8', 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
+    segs.push([`Mood: ${moodWord(hv.mood || 0).toLowerCase()}`, DIM, 'mood']);
+    // the numbers at their own level: health, damage per blow, armour, and a healer's prayer
+    let cells; if (hr){ const c = CLASSES[hh.cls], st = hr.st || {}, F = (hr.mult || 1)*(hr.lvF || 1)*ns, learned = (hr.acumen || 0) - (hr.baseAcumen || hr.acumen || 0);      /* (in a contract: by the party's own numbers at the contract's scale, as the fight reckons them) */
+        cells = [['DAMAGE', `${Math.round((c.dmg[0] + c.dmg[1])/2*F*paceOf(gear)*(1 + (st.dmg || 0)))} a blow`, 'damage'], ['ARMOUR', `${Math.round(Math.min(.6, c.armour + (st.armour || 0))*100)}%`, 'armour']]
+          .concat(c.heal ? [['HEALS', `${Math.round((c.heal[0] + c.heal[1])/2*(.55 + .45*(hr.mult || 1))*(hr.lvF || 1)*(1 + (st.heal || 0))*ns)} a prayer`, 'heals']] : [])
+          .concat(hr.acumen != null ? [['ACUMEN', hr.acumen.toFixed(2) + (learned > .004 ? ` +${learned.toFixed(2)}` : ''), 'acumen']] : []); }
+      else { const S0 = heroSheetStats(Object.assign({}, hh, {gear})); cells = [['HEALTH', String(S0.hp), 'health'], ['DAMAGE', `${S0.dmg} a blow`, 'damage'], ['ARMOUR', `${S0.armour}%`, 'armour']].concat(S0.heal ? [['HEALS', `${S0.heal} a prayer`, 'heals']] : []); }
+    return {hh, hr, hv, ns, lv, hurt, q, inCo, gear, segs, cells}; }
   gheroSheet(g, x, y, w, h, closeBtn, para, run, nm){      /* run: the contract under way; nm: the hero, from the party bar's sheet (iq-m5-405) */
     const G = this.guild, m = this.modal, n = nm || m.name, hh = G.heroes[n]; if (!hh){ this.modal = m.prev || null; return; }
     { const fp = formOf(hh); if (fp && hh.formSeen === fp) markSeen(['form:' + n + ':' + fp]); }
@@ -1483,9 +1507,7 @@ export class Hud {
        stress are what they wear and are now, here and on HEROES alike (the guild's own record only catches up when the
        contract ends); and the page adds what a fight needs: health, the status, kills, damage at the contract's scale,
        acumen and the calling's instincts with their cooldowns. Arrows at the top go to the hero before and after. */
-    const hr = run && !run.result && (run.heroes || []).find(z => z && z.name === n && z.ally == null) || null, ns = (run && run.ns) || 1;
-    const hv = hr ? Object.assign({}, hh, {lv: hr.lv || hh.lv, xp: hr.xp ?? hh.xp, gear: hr.gear || hh.gear, mood: hr.mood ?? hh.mood, stress: hr.stress ?? hh.stress}) : hh;
-    const out = new Set(awayNames(G)), lv = hv.lv || 1, hurt = !hr && injured(G, hh), q = squadOf(G, n), inCo = fixCompany(G).members.includes(n);
+    const {hr, hv, ns, lv, hurt, q, inCo, segs, cells} = this.heroRead(n, run);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
     // the hero before and after: the party in the contract, else the Company, else every hero of the guild in the HEROES order
     { const L = hr ? run.heroes.filter(z => z && z.ally == null && G.heroes[z.name]).map(z => z.name) : inCo ? fixCompany(G).members.filter(z => G.heroes[z]) : Object.keys(G.heroes), i = L.indexOf(n);
@@ -1501,12 +1523,6 @@ export class Hud {
     { const PW = 32, PH = 36, bx = x + 10 + PW + 10, cw = x + w - 10 - bx, CP = callingParts(hh), lvT = `LV ${lv}`, sep = ' · ';
       const pct = lv < 100 ? `${Math.round(100*(hv.xp || 0)/xpNeed(lv))}% of the way to level ${lv + 1}` : 'At the top level';
       const subBeside = CP.sub && textWidth(CP.cls + sep + CP.sub) + 8 + textWidth(lvT) <= cw;
-      const hrs = Math.max(1, Math.round(((hh.injuredUntil || 0) - G.clock)/HOUR)), up = t => t.charAt(0).toUpperCase() + t.slice(1);
-      const stW = hr && (hr.dead ? 'Fallen' : hr.grave ? 'Gravely wounded' : hr.downed ? 'Down' : hr.caged ? 'Caged' : run.inFight ? 'Fighting' : hr.act ? 'Searching' : 'Exploring');      // (in a contract: what they are doing now)
-      const segs = [[inCo ? 'In the Company' : q ? `In ${q.name}` : 'At the hall', '#a8b8e8', inCo ? 'company' : q ? 'followSquad' : 'jobs', !inCo && q ? () => this.followSquadOn(q.id) : null],
-        hr ? [stW, hr.dead || hr.downed || hr.grave || hr.caged ? '#ff9a8a' : GREEN, 'heroStatus'] : hurt ? [`Wounded, heals in ${hrs} h`, '#ffb070', 'wounded'] : heldByGear(G, n) ? [up(wornLine(G, n)), '#e8c890', 'worn'] : wornLine(G, n) ? ['Ready, light wear', GREEN, 'mending'] : ['Ready', GREEN, 'ready']];
-      { const cl0 = hurt && careLine(G, hh); if (cl0) segs.push([up(cl0), '#a8d8c8', 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
-      segs.push([`Mood: ${moodWord(hv.mood || 0).toLowerCase()}`, DIM, 'mood']);
       // the line laid out part by part, wrapping between parts (a part too long for a line wraps on its own)
       const SL = []; { let cur = [], cx0 = 0; for (const sg of segs){ const pieces = textWidth(sg[0]) > cw ? wrap(sg[0], cw) : [sg[0]];
         for (const pc of pieces){ const pw = textWidth(pc), need = (cur.length ? textWidth(sep) : 0) + pw; if (cur.length && cx0 + need > cw){ SL.push(cur); cur = []; cx0 = 0; }
@@ -1583,12 +1599,7 @@ export class Hud {
         else for (const L of LY){ const mm = META[L]; if (mm) g.drawImage(pageImg(mm), mm[0], mm[1], mm[2], mm[3], fx + (13 - mm[4])*2, fy + (34 - mm[5])*2, mm[2]*2, mm[3]*2); } } g.restore();      // by each layer's anchor (gloves and boots are cropped)
       this.tipT(g, `GEAR ${gearPower(hv)}`, x + w/2, fy + 82, DIM, 'center', 'gearPower'); }});
     // the hero's numbers at their own level: health, damage per blow, armour, and a healer's prayer
-    { let cells; if (hr){ const c = CLASSES[hh.cls], st = hr.st || {}, F = (hr.mult || 1)*(hr.lvF || 1)*ns, learned = (hr.acumen || 0) - (hr.baseAcumen || hr.acumen || 0);      /* (in a contract: by the party's own numbers at the contract's scale, as the fight reckons them) */
-        cells = [['DAMAGE', `${Math.round((c.dmg[0] + c.dmg[1])/2*F*paceOf(gear)*(1 + (st.dmg || 0)))} a blow`, 'damage'], ['ARMOUR', `${Math.round(Math.min(.6, c.armour + (st.armour || 0))*100)}%`, 'armour']]
-          .concat(c.heal ? [['HEALS', `${Math.round((c.heal[0] + c.heal[1])/2*(.55 + .45*(hr.mult || 1))*(hr.lvF || 1)*(1 + (st.heal || 0))*ns)} a prayer`, 'heals']] : [])
-          .concat(hr.acumen != null ? [['ACUMEN', hr.acumen.toFixed(2) + (learned > .004 ? ` +${learned.toFixed(2)}` : ''), 'acumen']] : []); }
-      else { const S0 = heroSheetStats(Object.assign({}, hh, {gear})); cells = [['HEALTH', String(S0.hp), 'health'], ['DAMAGE', `${S0.dmg} a blow`, 'damage'], ['ARMOUR', `${S0.armour}%`, 'armour']].concat(S0.heal ? [['HEALS', `${S0.heal} a prayer`, 'heals']] : []); }
-      const per = cells.length, CWn = (w - 20)/per;      /* (the numbers in the same grid as the stats, never a word wrapped on its own, iq-m5-334h) */
+    { const per = cells.length, CWn = (w - 20)/per;      /* (the numbers in the same grid as the stats, never a word wrapped on its own, iq-m5-334h) */
       B.push({h: 24, draw: by => cells.forEach(([a, v, k], i) => { const cx = x + 10 + i*CWn; g.fillStyle = '#121418'; g.fillRect(cx, by, CWn - 3, 20);
         T(g, a, cx + 3, by + 2, FAINT); T(g, fit(v, CWn - 8), cx + 3, by + 11, CREAM); this.tipHit(cx, by - 1, CWn - 3, 22, k); })}); }
     // the squad, and MOVE TO SQUAD (iq-m5-334l): a hero outside the Company, its squad or none and whose choice that is
@@ -2283,7 +2294,7 @@ export class Hud {
     // building opens its counter and any other named building what the guild knows of it; nothing opens for a look inside
     const fTop = this.followCard(g, W, navY - 26); this.footerT = Math.min(fTop, navY - 26);
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 2 && t.y + t.h < Math.min(navY - 14, fTop)){
-      if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => this.onFollow && this.onFollow(n), fig: true}); continue; }
+      if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => { this.onFollow && this.onFollow(n); this.peek = {name: n}; }, fig: true, near: t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null}); continue; }
       if (String(t.id).startsWith('keeper:')){ const info = t.info; if (info) this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.openKeeper(place, info), tip: 'keeper'}); continue; }      // the person in charge, tapped anywhere on them (iq-m5-115): a staffed keeper's talk card (openTalk), else theirs
       if (String(t.id).startsWith('npc:')){ const pid = t.id.slice(4); this.hits.unshift({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.openTalk(pid), tip: 'keeper'}); continue; }      // the mark over a keeper's head (iq-m5-111)
       if ((t.service || String(t.id).split('-')[0]) === 'recordstone'){ this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.open({k: 'unending', back: 'town'}), tip: 'recordStone'}); continue; }      // the Foot's record stone: the tower's records (the user, 2 Dec)
@@ -2300,7 +2311,7 @@ export class Hud {
       CL.forEach((l, i) => T(g, l, x0 + 8, ry + 4 + i*10, GOLD)); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); this.tallLast(); chipTop = ry - 2; }
     finaleCard(this, g, W, H, y0 + ph + 6); epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) marchCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact or a call (iq-m5-291)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
-    this.firstTip('town', 'Tap a hero to follow them.');
+    this.firstTip('town', 'Tap a hero to follow them and see their card.');
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
@@ -2344,16 +2355,51 @@ export class Hud {
      before the HUD is drawn, so kept clear of last frame's cards only, a card a line taller now came down over a bubble */
   footAhead(W, H){ const hall = this.mode === 'hall', F = this.followGeom(W, H - 40 - (this.bottom || 0) - (hall ? 4 : 26)), N = hall ? this.npcGeom(W, F ? F.y - 2 : H - 44 - (this.bottom || 0)) : null, y = N ? N.y - 2 : F ? F.y - 2 : 0;
     return y && this.footerT ? Math.min(y, this.footerT) : y || this.footerT || 0; }
-  followGeom(W, bottom){ const I = this.followInfo; if (!this.follow) return null;
+  /* a hero tapped (iq-m5-424, the user, 23 Dec: "a concise popup of the full hero page in case i just wanna see some
+     details but not everything"): their card at the foot of the scene, which goes on behind it, in the Guild Quarter, a town
+     and a dungeon: who they are, how they are and what they are doing, their numbers and the ten pieces they wear (each
+     opens its card), and FULL PAGE for the rest. A tap outside puts it away (main.js tap). Followed, it is the follow card
+     opened out. peek: {name}; the geometry apart, so the world's speech keeps clear of it (footAhead) */
+  heroGeom(W, bottom){ const n = this.follow ? this.follow.name : this.peek && this.peek.name, hh = n && this.guild && this.guild.heroes[n]; if (!this.peek || !hh) return null;
+    const run = this._run, R = this.heroRead(n, run), CP = callingParts(hh), w = W - 16, cw = w - 16 - 40, TB = this.thumb(), P = TB, sep = '  ·  ', st = [];
+    if (R.hr) R.cells.unshift(['HEALTH', `${Math.max(0, Math.round(R.hr.hp*R.ns))} / ${Math.round(R.hr.maxHp*R.ns)}`, 'health']);      /* (in a contract: what is left of it) */
+    for (const sg of R.segs){ const l = st[st.length - 1], tw = textWidth(sg[0]), at = l ? l.w + textWidth(sep) : 0; if (l && at + tw <= cw){ l.p.push([sg, at]); l.w = at + tw; } else st.push({p: [[sg, 0]], w: tw}); }
+    const I = this.followInfo, doing = !R.hr && I && I.doing ? wrap(I.doing, cw) : [], head = Math.max(40, 26 + (st.length + doing.length)*10 + 3), ch = 6 + head + 2*P + 4 + TB + 4;
+    return {n, R, CP, w, cw, TB, P, sep, st, doing, head, ch, y: bottom - ch}; }
+  heroCard(g, W, bottom){
+    const Q = this.heroGeom(W, bottom); if (!Q) return bottom; const {n, R, CP, w, cw, TB, P, sep, st, doing, head, ch, y} = Q, {hh, hr, hv, hurt, gear} = R, tx = 56, live = this.mode === 'run';
+    panel(g, 8, y, w, ch); heroPortrait(g, Object.assign({name: n}, hv), heroLayers(Object.assign({name: n}, hv)), 16, y + 6, 1, {expr: hurt || (hr && (hr.downed || hr.grave)) ? 'worried' : exprOfMood(hv.mood)});
+    T(g, fullName(n, hh).toUpperCase(), tx, y + 6, GOLD); T(g, `LV ${R.lv}`, 8 + w - 8, y + 6, GOLD, 'right');
+    { const cx = tx + T(g, CP.cls, tx, y + 16, CREAM); if (CP.sub) T(g, CP.sub, cx + T(g, sep, cx, y + 16, FAINT), y + 16, PATH_COL); }
+    let ly = y + 26; for (const l of st){ l.p.forEach(([sg, ox], i) => { if (i) T(g, sep, tx + ox - textWidth(sep), ly, FAINT); T(g, sg[0], tx + ox, ly, sg[1]); this.tipHit(tx + ox - 2, ly - 2, textWidth(sg[0]) + 4, 11, sg[2]); }); ly += 10; }
+    doing.forEach(l => { T(g, l, tx, ly, DIM); ly += 10; });
+    // the ten pieces in two rows of five, a thumb apart, their numbers beside them
+    const gy = y + 6 + head, nx = 16 + 5*P + 6, nw = 8 + w - 8 - nx; g.fillStyle = '#121418'; g.fillRect(12, gy - 2, w - 8, 2*P + 2);
+    ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'].forEach((sl, i) => { const it = gear[sl], cx = 16 + (i % 5)*P, cy = gy + Math.floor(i/5)*P, sx = cx + ((P - 26) >> 1), sy = cy + ((P - 26) >> 1); blit(g, 'bslot', sx, sy);
+      if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); this.hits.push({x: cx, y: cy, w: P, h: P, fn: () => this.tip({item: it}), tip: {item: it}}); }
+      else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(pageImg(ek), ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } } });
+    { const N = R.cells.filter(c => c[2] !== 'acumen').concat([['GEAR', String(gearPower(hv)), 'gearPower']]), rh = Math.floor(2*P/N.length);
+      N.forEach(([a, v, k], i) => { const ry = gy + i*rh + ((rh - 8) >> 1); T(g, a, nx, ry, FAINT); T(g, v, nx + nw, ry, CREAM, 'right'); this.tipHit(nx - 2, gy + i*rh, nw + 4, rh, k); }); }
+    // the buttons: following, STOP FOLLOWING and NEXT HERO; else CLOSE and, in the hall or a town, FOLLOW; always FULL PAGE
+    const close = () => { this.peek = null; }, page = () => this.open(hr && live ? {k: 'hero', id: hr.id} : {k: 'ghero', name: n, back: this.mode === 'town' ? 'town' : 'hallmap'});
+    const BT = (this.follow ? [['STOP FOLLOWING', () => { this.onFollow && this.onFollow(null); close(); }], ['NEXT HERO', () => { const t = this.followNext || n; this.onFollow && this.onFollow(t); this.peek = {name: t}; }]]
+      : [['CLOSE', close]].concat(live ? [] : [['FOLLOW', () => this.onFollow && this.onFollow(n), 'followHero']])).concat([['FULL PAGE', page, 'heroCard']]);
+    const by = y + ch - 4 - TB, bw = Math.floor((w - 16 - (BT.length - 1)*6)/BT.length);
+    BT.forEach(([t, fn, tip], i) => { const bx = 16 + i*(bw + 6), main = i === BT.length - 1; nine(g, 'plate', bx, by + ((TB - 20) >> 1), bw, 20, 4, main ? 'brass' : null); T(g, t, bx + bw/2, by + ((TB - 20) >> 1) + 7, main ? ON_BRASS : GOLD, 'center');
+      this.hits.push(Object.assign({x: bx, y: by, w: bw, h: TB, fn, btn: t}, tip ? {tip} : {})); });      /* (btn, and party in the dungeon's panel: which is which for tools/taps422.cjs) */
+    this.hits.push({x: 8, y, w, h: ch, fn: () => {}, tip: 'heroCard', keep: true});
+    return y - 2; }
+  followGeom(W, bottom){ if (this.peek){ const Q = this.heroGeom(W, bottom); if (Q) return Q; } const I = this.followInfo; if (!this.follow) return null;
     const w = W - 16, L = wrap(I && I.doing ? I.doing : 'Looking for them...', w - 16), Wh = I && I.where ? wrap(I.where, w - 16) : [], ch = 16 + (L.length + Wh.length)*10 + 22; return {w, L, Wh, ch, y: bottom - ch}; }
   followCard(g, W, bottom){
+    if (this.peek && this.guild.heroes[this.follow ? this.follow.name : this.peek.name]) return this.heroCard(g, W, bottom);
     const F = this.follow, Q = this.followGeom(W, bottom); if (!Q) return bottom; const {w, L, Wh, ch, y} = Q;
     panel(g, 8, y, w, ch); T(g, `FOLLOWING ${F.name.toUpperCase()}`, 16, y + 5, GOLD);
     L.forEach((l, i) => T(g, l, 16, y + 16 + i*10, CREAM)); Wh.forEach((l, i) => T(g, l, 16, y + 16 + (L.length + i)*10, FAINT));
     const by = y + ch - 20, bw = Math.floor((w - 28)/2);
     [['STOP FOLLOWING', () => this.onFollow && this.onFollow(null)], ['NEXT HERO', () => this.onFollow && this.onFollow(this.followNext || F.name)]].forEach(([t, fn], i) => { const bx = 16 + i*(bw + 12);
       nine(g, 'plate', bx, by, bw, 16, 4); T(g, t, bx + bw/2, by + 5, GOLD, 'center'); this.hits.push({x: bx - 2, y: by + 8 - Math.max(32, this.thumb())/2, w: bw + 4, h: Math.max(32, this.thumb()), fn}); });
-    this.hits.push({x: 8, y, w, h: ch, fn: () => {}});
+    this.hits.push({x: 8, y, w, h: ch, fn: () => { this.peek = {name: F.name}; }, tip: 'heroCard'});      /* (a tap on it opens the hero's card out again, iq-m5-424) */
     return y - 2;
   }
   /* following a squad (iq-m5-071, the user, 2 Nov: "we should be able to tap to follow or view where the other squads are in

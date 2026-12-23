@@ -6939,3 +6939,19 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   (`__iq.lightcast(true, true, false)`).
 - The hall, towns, camps and raids are all in sight, so they never had the hard edge; they take the mild light.
 - Check `tools/police/light424.mjs` ("no hard edge in the light") and its canary.
+
+## iq-m5-424: a hero's card at a tap (23 Dec, branch `claude/hero-popup-424-5pxeig`, on iq-m5-423's 4f3a835a)
+
+- The user, 23 Dec: "for heroes that i tap, can we have a concise popup of the full hero page in case i just wanna see some details but
+  not everything".
+- **The card** (`view/hud.js heroGeom`, `heroCard`; state `hud.peek`): at the foot of the scene, which goes on behind it: portrait, name,
+  level, calling and path, how they are and what they are doing, health, damage, armour (and healing), gear power, and the ten pieces worn,
+  each opening its item card. FULL PAGE is always there. The page and the card read the hero by one function (`heroRead`).
+- **Where:** the Guild Quarter (CLOSE, FOLLOW, FULL PAGE; in 422 the tap opened the page), a town (the tap follows as before, with the
+  card; a tap outside folds it to the small follow card, a tap on that opens it again) and a dungeon (the party panel's places, which
+  opened the page, and now the heroes on the floor too; the card stands over the chronicle). Raids, lists, the realm map and the page
+  itself as they were.
+- **Putting it away:** a tap outside, CLOSE, the same place in the party panel, or any sheet opened. In the hall and a town the view eases
+  up when the card would stand over its hero (`main.js followIn`), and lets go at a drag; a gold ring at the hero's feet says whose card it
+  is (`view/world.js drawLabels`, `mark`).
+- `tools/taps422.cjs` presses the new way: the hall, a dungeon and a town; UI audit states `hallmap-hero`, `town-hero`, `run-hero-card`.
