@@ -16,11 +16,7 @@ env:
   PORT: 8765
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        include: [{os: ubuntu-latest, engine: chromium, mode: people}, {os: ubuntu-latest, engine: chromium, mode: times, list: 'dungeon,hall,raid'}]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -31,22 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - if: matrix.engine == 'chromium'
-        run: .github/ci/install-tools.sh
-      - if: matrix.engine == 'webkit'
-        run: |
-          sudo mkdir -p "$NODE_TOOLS" && sudo chown "$(id -u):$(id -g)" "$NODE_TOOLS"
-          npm install --prefix "$NODE_TOOLS" --no-audit --no-fund --loglevel=error playwright@1.63.0
-          "$NODE_TOOLS/node_modules/.bin/playwright" install webkit
+      - run: .github/ci/install-tools.sh
       - run: |
-          git fetch -q --depth 1 origin 6a58f0d259c2f767a476a9bb92a98b4c3ca44e0a e6dd13be3f35b4ab18cd2bae2f22d690d7ab0d00 4f3a835ad97aa055950173b7076e36882449fd8a
-          for x in "8771 6a58f0d259c2f767a476a9bb92a98b4c3ca44e0a" "8772 e6dd13be3f35b4ab18cd2bae2f22d690d7ab0d00" "8773 4f3a835ad97aa055950173b7076e36882449fd8a" "8774 HEAD"; do set -- $x; git worktree add -q --detach /tmp/w$1 $2; (cd /tmp/w$1 && nohup python3 -m http.server $1 > /dev/null 2>&1 &); done; sleep 3
-      - if: matrix.mode == 'people'
-        run: node tools/unitlight113.cjs /tmp/ul 8774 || true
-      - if: matrix.mode != 'people'
-        run: node .github/ci/probe.cjs || true
-        env:
-          ENGINE: ${{ matrix.engine }}
-          MODE: ${{ matrix.mode }}
-          LIST: ${{ matrix.list }}
-          BUILDS: ${{ matrix.mode == 'times' && '423:8773,424:8774,423:8773,424:8774' || '421:8771,422:8772,423:8773,424:8774' }}
+          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
+      - run: node .github/ci/probe.cjs "$PORT" || true
