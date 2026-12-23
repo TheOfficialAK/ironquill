@@ -37,11 +37,15 @@ const by = (fx, fy, L = FIRE, up = .35, near = 60) => p => { const d = Math.hypo
 const NIGHT_FIRE = {T: [[1.08, .88, .74], [.86, .68, .66], [.52, .44, .64], [.28, .24, .46]], edge: [255, 190, 118], ek: .5, far: [138, 140, 226], fk: .45};
 const DOOR = {T: [[1.1, .92, .74], [.86, .72, .62], [.5, .48, .54], [.32, .33, .42]], edge: [255, 176, 92], ek: .55, far: [70, 168, 164], fk: .45};
 const SIEGE = {T: [[1.12, .88, .72], [.86, .66, .62], [.5, .42, .6], [.34, .28, .5]], edge: [255, 150, 86], ek: .6, far: [120, 140, 226], fk: .45};
+const MOON = {T: [[1, 1.04, 1.24], [.76, .79, 1.06], [.5, .52, .82], [.28, .29, .54]], edge: [206, 220, 255], ek: .62, dir: [18, 30, -12]};
 const DUSK = {T: [[1.1, .82, .7], [.84, .64, .64], [.54, .42, .56], [.28, .22, .38]], edge: [255, 128, 88], ek: .6, far: [130, 90, 150], fk: .4};
 const sunFrom = (dx, up, dz, L) => () => Object.assign({dir: [dx, up, dz]}, L);
 /* the runes on the arch, each its own pixels, read off the picture, waking one after another */
 const RUNES = [[33, 131, 39, 143], [35, 97, 46, 107], [49, 82, 61, 94], [70, 66, 85, 89], [93, 83, 106, 95], [108, 97, 119, 107], [115, 132, 122, 144]];
 const runesOf = c => { const d = c.getContext('2d').getImageData(0, 0, SW, 160).data; return RUNES.map(([x0, y0, x1, y1]) => { const o = []; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = (y*SW + x)*4; if (d[i + 1] > 140 && d[i + 2] > 120 && d[i] < 130) o.push([x, y]); } return o; }); };
+/* lit windows and lamps in a town, their own pixels read off the picture */
+const lampsOf = c => { const d = c.getContext('2d').getImageData(0, 0, SW, 130).data, o = []; for (let y = 104; y < 128; y++) for (let x = 80; x < SW; x++){ const i = (y*SW + x)*4; if (d[i + 3] && d[i] > 170 && d[i] > d[i + 2] + 60) o.push([x, y]); } return o; };
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v)*k);
 /* the raiders under the wall: a few figures drawn once and shared, each at his own beat; torches in some hands */
 const FOE = [['berserker', [150, 44, 48], 'strike'], ['rogue', [96, 44, 66], 'torch'], ['knight', [112, 60, 74], 'strike'], ['rogue', [118, 40, 52], 'climb'], ['berserker', [104, 52, 60], 'torch']], BAND = [[10, 178, 1, 24], [20, 175, 0, 10], [31, 179, 2, 14], [42, 176, 4, 8], [53, 178, 0, 14], [78, 173, 2, 10], [87, 171, 0, 2], [97, 173, 0, -10], [107, 175, 1, -12], [118, 171, 2, -10], [138, 170, 4, -20]], LADDER = [[66, 174, 47, 126], [133, 167, 116, 126]];
 const raiders = () => FOE.map(([cls, kit, pose], i) => Array.from({length: 6}, (_, k) => figure({cls, name: ['Hroth', 'Skarn', 'Varg', 'Dreng', 'Ulf'][i], kit}, {pose, yaw: pose === 'climb' ? -10 : i % 2 ? 12 : -8, q: k/6, sc: .7, lit: Object.assign({dir: [i % 2 ? 6 : -6, 14, 8]}, SIEGE)})));
@@ -76,6 +80,17 @@ const PAINT = {
     sky(g, t, info){ if (info.tower) tower(g, 47, 104, 30, 0); for (const [x, y, w, k] of [[20, 70, 16, 1], [96, 64, 22, 2]]){ const X = (x + t*.7*k + 40) % 210 - 40; for (let r = 0; r < 4; r++) box(g, Math.round(X + r*2.5), y - r, Math.max(2, Math.round(w - r*6)), 1, r > 1 ? '#fff6e2' : '#d4dcf4', .85); } birds(g, t, 3, 74, 41, '#2c4470'); },
     back(g, t){ for (let k = 0; k < 16; k++){ const y = 151 + Math.floor(hash(k, 2, 8)*18), x = Math.floor(hash(k, 1, 8)*(y < 158 ? 12 : 30)) + (y < 158 ? 28 : 3), q = (t*.6 + hash(k, 3, 8)) % 1; if (y < 157 || x > 11 && x < 28 || y > 160) box(g, Math.round(x - q*3), y, 2 + (k % 3), 1, k % 3 ? '#a8dcf8' : '#f4fcff', S(q*Math.PI)*.75); }
       streamer(g, 122, 88, 7, 3, t, 1, ['#f0a040', '#c87830', '#a05a28']); for (let k = 0; k < 2; k++){ const q = (t*.07 + k*.5) % 1; dot(g, Math.round(34 + q*46 + S(t*1.4 + k*3)*4), Math.round(96 + q*110), k ? '#a8c838' : '#d8d84a', q < .9 ? 1 : 0); } }},
+  /* the same road by night: the moon on the Company's right shoulder, the fence's lantern warm on whoever is passing it */
+  waynight: {tag: '#c4ccf8', far: 125, walk: [[72, 240], [73, 214], [74, 200], [71, 190], [77, 182], [84, 176], [87, 170], [83, 164], [80, 159], [86, 155], [95, 151], [103, 147], [105, 143], [98, 139], [93, 135], [98, 131], [107, 127]],
+    lit: p => { const d = Math.hypot(42 - p.x, (196 - p.y)*1.5), w = Math.max(0, 1 - d/62); return Object.assign({}, MOON, {far: mix([116, 120, 196], [255, 168, 88], Math.min(1, w*2)), fk: .3 + .5*w, T: MOON.T.map((c, i) => mix(c, FIRE.T[i], w*.45))}); }, shade: [.42, .46], men: {},
+    make: (info, L) => ({win: lampsOf(L.land)}),
+    sky(g, t, info){ twinkle(g, 58, 88, 102, t); if (info.tower) tower(g, 58, 112, 30, 1); },
+    back(g, t, info, own){ mist(g, 14, 72, 126, 14, t, '#8c9cf0', .2, 17); mist(g, 30, 84, 118, 9, t*.8, '#7c88e0', .14, 19);
+      for (const [x, y] of own.win) box(g, x, y, 1, 1, '#fff0b0', .5*fl(t*.35, x + (y >> 2)));  halo(g, 107, 122, 9, '255,190,90', .12 + .12*fl(t*.5, 3));
+      for (let k = 0; k < 18; k++){ const x = 20 + k % 9*2, q = (t*.9 + hash(k, 1, 12)) % 1; box(g, x, 167 + Math.floor(q*9), 1, 2, k % 3 ? '#8cbcfc' : '#e4f0ff', S(q*Math.PI)*.55); }
+      for (let k = 0; k < 14; k++){ const y = 173 + Math.floor(hash(k, 2, 14)*7), x = 2 + Math.floor(hash(k, 1, 14)*32), q = (t*.5 + hash(k, 3, 14)) % 1; box(g, Math.round(x - q*3), y, 2 + (k % 3), 1, k % 3 ? '#8cb8fc' : '#eef6ff', S(q*Math.PI)*.7); }
+      streamer(g, 122, 95, 7, 3, t, 1, ['#d03c48', '#9c2a3c', '#741e34']);
+      const f = fl(t, 5); halo(g, 42, 193, 19, '255,170,70', .1 + .16*f); halo(g, 52, 206, 24, '255,160,80', .04 + .08*f); box(g, 41, 191, 2, 4, '#fff2b8', .3 + .6*f); for (let k = 0; k < 3; k++){ const a = t*(.7 + k*.2) + k*2.1; dot(g, Math.round(42 + Math.cos(a)*(5 + k)), Math.round(191 + S(a*1.3)*4), '#ffe8b0', .5 + .4*S(t*9 + k)); } }},
   /* an assault on the hall: the raiders at the wall and on the ladders, the Company come to meet them */
   siege: {tag: '#ffc8a4', lit: by(76, 166, SIEGE, .3, 90), shade: [.3, .5],
     men: {1: [[72, 202, 2, 'ready', .2]], 2: [[56, 200, 12, 'ready', .2], [90, 205, -8, 'ready', .17]], 3: [[72, 197, 2, 'ready', .2], [42, 206, 16, 'ready', .17], [104, 206, -16, 'brace', .18]], 4: [[62, 197, 6, 'ready', .2], [92, 199, -8, 'ready', .17], [36, 207, 18, 'brace', .18], [116, 208, -18, 'ready', .19]]},
@@ -110,11 +125,11 @@ export function drawPosed(g, P, t, still){ for (const p of P) if (p.sh) g.drawIm
    setting the way made: a stride covers the ground it steps over (STEP across, a quarter of it up the picture, seen so low) */
 export const STEP = 14.4;
 const LOW = .24;
-function walkers(info, Q){ const C = (info.company || []).slice(0, 4), W2 = Q.walk, way = [0]; for (let i = 1; i < W2.length; i++) way.push(way[i - 1] + Math.hypot(W2[i][0] - W2[i - 1][0], (W2[i][1] - W2[i - 1][1])/LOW)/sizeAt((W2[i][1] + W2[i - 1][1])/2)); return {C: C.map((m, i) => ({m, i, key: '', side: [-8, 8, -9, 9][i], gap: [0, 50, 108, 158][i]})), Q, way, lit: Q.lit({}), n: C.length}; }
-const sizeAt = y => Math.max(.2, Math.min(1.04, .2 + (y - 112)/96*.8));
-function drawWalkers(g, P, t, still){ const {Q, way} = P, W2 = Q.walk, all = way[way.length - 1] + 150, o = [];
-  for (const h of P.C){ const s = ((still ? 0 : t*STEP*.95) + 215 - h.gap + all) % all; if (s >= way[way.length - 1]) continue; let i = 1; while (way[i] < s) i++; const q = (s - way[i - 1])/(way[i] - way[i - 1]), A = W2[i - 1], B = W2[i], y = A[1] + (B[1] - A[1])*q, z = sizeAt(y), x = A[0] + (B[0] - A[0])*q + h.side*z*z*z, dir = k => Math.atan2(W2[k][0] - W2[k - 1][0], (W2[k - 1][1] - W2[k][1])/LOW)*180/Math.PI, yaw = dir(i) + (i < W2.length - 1 && q > .5 ? (dir(i + 1) - dir(i))*(q - .5) : i > 1 && q < .5 ? (dir(i - 1) - dir(i))*(.5 - q) : 0);
-    const beat = Math.floor(s/STEP*BEATS) % BEATS, key = beat + '|' + Math.round(z*30) + '|' + Math.round(yaw/6); if (h.key !== key){ h.key = key; h.img = figure(h.m, {pose: 'walk', yaw: Math.round(yaw/6)*6, q: beat/BEATS, sc: Math.round(z*30)/30, lit: P.lit, on: h.img}); h.sh = shadow(h.img, P.lit.dir, Q.shade, h.sh); } o.push([h, Math.round(x), Math.round(y)]); }
+function walkers(info, Q){ const C = (info.company || []).slice(0, 4), W2 = Q.walk, way = [0]; for (let i = 1; i < W2.length; i++) way.push(way[i - 1] + Math.hypot(W2[i][0] - W2[i - 1][0], (W2[i][1] - W2[i - 1][1])/LOW)/sizeAt((W2[i][1] + W2[i - 1][1])/2, Q.far)); return {C: C.map((m, i) => ({m, i, key: '', side: [-8, 9, -9, 9][i], gap: [0, 104, 200, 292][i]})), Q, way}; }
+const sizeAt = (y, far = 112) => Math.max(.2, Math.min(1.04, .2 + (y - far)/(208 - far)*.8));
+function drawWalkers(g, P, t, still){ const {Q, way} = P, W2 = Q.walk, all = way[way.length - 1] + 300, o = [];
+  for (const h of P.C){ const s = ((still ? 0 : t*STEP*.95) + 352 - h.gap + all) % all; if (s >= way[way.length - 1]) continue; let i = 1; while (way[i] < s) i++; const q = (s - way[i - 1])/(way[i] - way[i - 1]), A = W2[i - 1], B = W2[i], y = A[1] + (B[1] - A[1])*q, z = sizeAt(y, Q.far), x = A[0] + (B[0] - A[0])*q + h.side*z*z, dir = k => Math.atan2(W2[k][0] - W2[k - 1][0], (W2[k - 1][1] - W2[k][1])/LOW)*180/Math.PI, yaw = dir(i) + (i < W2.length - 1 && q > .5 ? (dir(i + 1) - dir(i))*(q - .5) : i > 1 && q < .5 ? (dir(i - 1) - dir(i))*(.5 - q) : 0);
+    const beat = Math.floor(s/STEP*BEATS) % BEATS, key = beat + '|' + Math.round(z*30) + '|' + Math.round(yaw/6), lit = Q.lit({x, y}); if (h.key !== key){ h.key = key; h.img = figure(h.m, {pose: 'walk', yaw: Math.round(yaw/6)*6, q: beat/BEATS, sc: Math.round(z*30)/30, lit, on: h.img}); h.sh = shadow(h.img, lit.dir, Q.shade, h.sh); } o.push([h, Math.round(x), Math.round(y)]); }
   o.sort((a, b) => a[2] - b[2]); for (const [h, x, y] of o) g.drawImage(h.sh, x - 48, y - 20); for (const [h, x, y] of o) g.drawImage(h.img, x - FX, y - FY); }
 /* the hall as the owner painted it, by its stage (sim/hallstage.js) and the season: one row a stage, the seasons differing
    in their light and what is in the air. The Company at ease in the court, turned to each other, talking */

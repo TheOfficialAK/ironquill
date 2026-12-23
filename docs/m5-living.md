@@ -6892,7 +6892,9 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   court; in the town strolling in a pair and talking by the inn's lanterns. One to four of them, by their own look, calling and arms.
 - **Which shows** (`view/startinfo.js startScene`), the first that is true: inside a dungeon or on an epic; a raid on the hall planned or
   under way, the Company there or on its way back; a great beast by the place it is bound for or stays at, or one it hunts; then the
-  road by day, a camp by night, a town by night, the night wall, the hall. The road by night keeps the scene drawn for it.
+  road by day, a camp by night, a town by night, the night wall, the hall. The road by night is his own picture too (`waynight`): the moon
+  brought down clear of the title, the Company cool from it and warm from the fence's lantern as they pass; walkers
+  keep well apart on both roads.
 - **The hall by its stage and season:** sixteen pictures, the ruin, the mended hall, the grounds and the grand hall in spring, summer,
   autumn and winter by the game's calendar (the drawn hall only if a picture will not load). All set four rows lower, so the roofs and
   the gold stand clear of the title. Live: the ruin's fire and smoke, the lamps, the guild's own banners, the grand hall's fountain,
