@@ -37,7 +37,7 @@ import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashA
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
 import { drawUnseen } from './unseen.js';      // the floor out of the party's sight, softly dimmer (iq-m5-424)
-import { lightShape, lightShapes, tracePath, LIGHTCAST, APART, bodyFade, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
+import { lightShape, lightShapes, tracePath, LIGHTCAST, evenOut, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
 import { drawSetFx } from './setfx.js';
 import { drawTorch, drawLantern, heldPoint, lightKind } from './heldlight.js';
@@ -1788,7 +1788,7 @@ export class WorldView {
     const lampOn = (L, x, y, r, c, a) => { const gr = L.createRadialGradient(x, y, 0, x, y, r);
       for (const [p0, p1, k] of [[0, .28, 1], [.28, .5, .72], [.5, .72, .46], [.72, .9, .22], [.9, 1, .08]]){ gr.addColorStop(p0, `rgba(${c},${a*k})`); gr.addColorStop(p1 - .001, `rgba(${c},${a*k})`); }
       gr.addColorStop(1, `rgba(${c},0)`); L.fillStyle = gr; L.save(); L.translate(x, y); L.scale(1, .62); L.translate(-x, -y); L.fillRect(x - r, y - r, r*2, r*2); L.restore(); };
-    const lamp = (x, y, r, c, a) => soft ? softPool(LL, x, y, r, c, a) : lampOn(LL, x, y, r, c, a);
+    const LAID = [], mild = soft && LIGHTCAST.mild, lamp = (x, y, r, c, a) => mild ? (LAID.push([x, y, r, c, a]), softPool(LL, x, y, r, c, a)) : soft ? softPool(LL, x, y, r, c, a) : lampOn(LL, x, y, r, c, a);
     // light stopped by walls and tall pieces (view/lightcast.js): each light fills only what its rays reach
     const shaped = (L2, tx, ty, x, y, r, rBase, c, a, key, Sx) => { const shapes = lightShape(blocked, tx, ty, rBase/17, key);
       for (const pts of shapes){ L2.save(); tracePath(L2, pts, Sx, WALL); L2.clip(); lampOn(L2, x, y, r, c, a*.27); L2.restore(); }
@@ -1857,9 +1857,9 @@ export class WorldView {
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;
-    const mild = soft && LIGHTCAST.mild, WAS = this._apart || (this._apart = new WeakMap()), ambM = mild ? (lift(run.ambient || 'rgb(74,68,88)').match(/[\d.]+/g) || [74, 68, 88]).slice(0, 3).reduce((s, v) => s + +v, 0)/3 : 0;      /* (mild: only those a pool fades on over their height, iq-m5-424) */
-    if (LIGHTCAST.on && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const near = []; for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; m.li = -1; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue;
-        if (mild){ const on = bodyFade(LS, pools, ambM, b) > (WAS.get(m.u) ? APART.off : APART.on); if (on !== !!WAS.get(m.u)) WAS.set(m.u, on); if (on) near.push(m); continue; }
+    const lt = lit || !lo ? L : LL; if (LAID.length && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const k = lit || !lo ? 1 : 1/lq, amb = (lift(run.ambient || 'rgb(74,68,88)').match(/[\d.]+/g) || [74, 68, 88]).slice(0, 3).map(Number); lt.save(); lt.setTransform(1, 0, 0, 1, 0, 0); lt.imageSmoothingEnabled = true;
+      for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue; evenOut(lt, k, LAID, amb, b); } lt.restore(); }      /* (the mild light: a faint even patch over each person beside a lamp, iq-m5-424) */
+    if (LIGHTCAST.on && !(soft && LIGHTCAST.mild) && UNITLIGHT.on && !(LITDBG && LITDBG.nounit)){ const near = []; for (const it of D){ const m = it[3]; if (!m || !m.u || m.u.art) continue; m.li = -1; const b = m.box; if (b[2] < 0 || b[0] > W || b[3] < 0 || b[1] > H) continue;
         if (LS.some(o => o.x + o.r > b[0] && o.x - o.r < b[2] && o.y + o.r*.62 > b[1] && o.y - o.r*.62 - WALL < b[3])) near.push(m); }
       if (near.length){ near.sort((p, q) => Math.abs(p.x - W/2) + Math.abs(p.y - H/2) - Math.abs(q.x - W/2) - Math.abs(q.y - H/2)); const full = lit || !lo;
         UL = beginUnitLight(W, H, full ? this.LC : lo, full ? 1 : lq); for (const m of near) m.li = sampleFeet(UL, m.x, m.y); } }

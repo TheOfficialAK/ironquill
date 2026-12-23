@@ -17,7 +17,7 @@ const RAYS = 120;
    A debug switch: __iq.lightcast(on, soft) */
 /* mild (iq-m5-424; the user, 23 Dec: "soft light doesnt need to be THAT detailed as i suspect it kills performance greatly. so
    just something mild will do. just for show"): every light one soft pool stamped once, no rays, no masks, nothing baked for a
-   lamp; no shadow's edge can cut a person, so only the few a pool fades on over their height are lit apart (bodyFade below).
+   lamp; no shadow's edge can cut a person, so nobody is drawn again to be lit apart: one beside a lamp gets a faint even patch (evenOut below).
    Off, the light shaped by what stops it, as before 424 (__iq.lightcast) */
 export const LIGHTCAST = {on: true, soft: true, mild: true};
 /* cast from (lx, ly) in tile units out to R tiles; blocked(c, r) says whether a cell stops light. Returns the points
@@ -93,16 +93,28 @@ export function tracePath(L, pts, S, wallH){
    flame), eased to exactly nothing at the reach so a pool has no edge. */
 const KNEE = 1.6, GAIN = 1.25;
 export const falloff = t => { if (t >= 1) return 0; if (t <= 0) return 1; const u = 1 - t*t; return Math.min(1, GAIN*u*u/(1 + KNEE*t*t)); };
-/* how much the light changes over a person who stands in soft pools (iq-m5-424): the most less the least of it at their feet,
-   head and sides, against its middle. Beside a lamp even a soft pool fades over a body's height: only the few it fades on
-   (over APART.on, till it is under APART.off, so nobody flips with a flame's flicker) are still lit as a whole
-   (view/unitlight.js). LS the frame's lights, pools its plain ones [x, y, r, c, a], amb the ambient's middle, 0 to 255 */
-export const APART = {on: .22, off: .15};
-const LUM = new Map(), lumOf = c => { let v = LUM.get(c); if (v == null){ const m = String(c).match(/[\d.]+/g) || [0, 0, 0]; if (LUM.size > 200) LUM.clear(); LUM.set(c, v = (+m[0] + +m[1] + +m[2])/3); } return v; };
-export function bodyFade(LS, pools, amb, b){ const w = b[2] - b[0], h = b[3] - b[1], cx = b[0] + w/2, my = b[1] + h*.55, P = [cx, b[3] - h*.04, cx, b[1] + h*.12, cx, my, b[0] + w*.2, my, b[2] - w*.2, my], V = [amb, amb, amb, amb, amb]; let any = false;
-  const add = (x, y, r, c, a) => { if (!(r > 0) || x + r < b[0] || x - r > b[2] || y + r*.62 < b[1] || y - r*.62 > b[3]) return; any = true; const l = lumOf(c)*Math.min(1, a); for (let i = 0; i < 5; i++) V[i] += l*falloff(Math.hypot(P[i*2] - x, (P[i*2 + 1] - y)/.62)/r); };
-  for (const o of LS) add(o.x, o.y, o.r, o.c, o.a); for (const q of pools) add(q[0], q[1], q[2], q[3], q[4]); if (!any) return 0;
-  const C = V.map(v => Math.min(255, v)).sort((p, q) => p - q); return (C[4] - C[0])/Math.max(5, C[2]); }
+/* a person beside a lamp in the mild light (iq-m5-424): even a soft pool fades over a body's height there, so one faint soft
+   patch of the light at their middle is laid over them in the light itself, the stronger the more it fades on them (EVEN: from
+   where to where, and how strong at most), none where it hardly does. Four small stamps each, nobody drawn again
+   (view/unitlight.js does that for the detailed light). laid: the frame's lamps as laid [x, y, r, c, a]; amb the ambient
+   [r, g, b]; b their box on the screen; k the light buffer's scale. Returns how strong the patch was */
+export const EVEN = {from: .1, to: .3, most: .7, pad: 13, px: 48};
+const RGBC = new Map(), rgbOf = c => { let v = RGBC.get(c); if (!v){ v = (String(c).match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number); if (RGBC.size > 200) RGBC.clear(); RGBC.set(c, v); } return v; };
+export function bodyLight(laid, amb, b){ const w = b[2] - b[0], h = b[3] - b[1], cx = b[0] + w/2, my = b[1] + h*.55, P = [cx, b[3] - h*.04, cx, b[1] + h*.12, cx, my, b[0] + w*.2, my, b[2] - w*.2, my], V = [0, 1, 2, 3, 4].map(() => [amb[0], amb[1], amb[2]]); let any = false;
+  for (const [x, y, r, c, a] of laid){ if (!(r > 0) || x + r < b[0] || x - r > b[2] || y + r*.62 < b[1] || y - r*.62 > b[3]) continue; any = true; const C = rgbOf(c), q = Math.min(1, a);
+    for (let i = 0; i < 5; i++){ const f = q*falloff(Math.hypot(P[i*2] - x, (P[i*2 + 1] - y)/.62)/r); V[i][0] += C[0]*f; V[i][1] += C[1]*f; V[i][2] += C[2]*f; } }
+  if (!any) return null; for (const v of V) for (let i = 0; i < 3; i++) v[i] = Math.min(255, v[i]);
+  const S = V.map(v => (v[0] + v[1] + v[2])/3).sort((p, q) => p - q); return {fade: (S[4] - S[0])/Math.max(5, S[2]), rgb: [0, 1, 2].map(i => V.reduce((s, v) => s + v[i], 0)/5)}; }
+const PATCH = [null, null, null, null], PRGB = [[0, 0, 0], [255, 0, 0], [0, 255, 0], [0, 0, 255]];
+/* one stamp: whole over the body, eased to nothing past it, its corners round */
+export const patchAt = (u, v) => { const d = Math.cbrt(Math.abs(u)**3 + Math.abs(v)**3), t = Math.max(0, Math.min(1, (d - .5)/.5)); return 1 - t*t*(3 - 2*t); };
+function patchOf(i){ if (PATCH[i]) return PATCH[i]; const n = EVEN.px, cv = PATCH[i] || (PATCH[i] = document.createElement('canvas')); cv.width = cv.height = n; const g = cv.getContext('2d'), D = g.createImageData(n, n), [r, q, b] = PRGB[i];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){ const o = (y*n + x)*4; D.data[o] = r; D.data[o + 1] = q; D.data[o + 2] = b; D.data[o + 3] = Math.round(255*patchAt((x + .5)/n*2 - 1, (y + .5)/n*2 - 1)); }
+  g.putImageData(D, 0, 0); return cv; }
+export function evenOut(L, k, laid, amb, b){ const q = bodyLight(laid, amb, b); if (!q || q.fade <= EVEN.from) return 0; const t = Math.min(1, (q.fade - EVEN.from)/(EVEN.to - EVEN.from)), m = EVEN.most*t*t*(3 - 2*t); if (m < .02) return 0;
+  const x = (b[0] - EVEN.pad)*k, y = (b[1] - EVEN.pad)*k, w = (b[2] - b[0] + EVEN.pad*2)*k, h = (b[3] - b[1] + EVEN.pad*2)*k;
+  L.globalCompositeOperation = 'source-over'; L.globalAlpha = m; L.drawImage(patchOf(0), x, y, w, h);
+  L.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++){ L.globalAlpha = m*q.rgb[i]/255; L.drawImage(patchOf(i + 1), x, y, w, h); } return m; }
 const STOPS = 24, STOP_T = Array.from({length: STOPS + 1}, (_, i) => Math.pow(i/STOPS, 1.25)), STOP_F = STOP_T.map(falloff);
 /* a pool of light at (x, y) on the screen, reach r, colour c ('r,g,b'), strength a, squashed to the floor's slope;
    drawn into ctx L (which should be in 'lighter'). poolExact lays the gradient itself (for what is baked once); softPool
