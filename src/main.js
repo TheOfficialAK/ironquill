@@ -713,7 +713,7 @@ function groundPic(w, h, live, names){
   let F = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes: sr.foes.filter(f => !f.hidden), home: true, bars: !!live, cam: cam0 ? cam0.slice() : null, buildings, sky, ambient: daylight(placeHour('highmoor'), sky), stage: null});
   F = groundFrame(F, sr, guild, performance.now()/1000);
   const g = GTH.cv.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#1a1c22'; g.fillRect(0, 0, W, H);
-  try { GTH.view.draw(g, F, 1, performance.now()/1000); } catch (e) { return null; }
+  try { GTH.view.draw(g, F, 1, performance.now()/1000); } catch (e) { console.error('frame error', e); return null; }
   GTH.n++; const nb = B.bakes || 0; GTH.calm = nb === GTH.bakes ? GTH.calm + 1 : 0; GTH.bakes = nb; GTH.busy = true;
   return GTH.cv; }
 /* (iq-m5-324a) the guild's own mount in the Company's road scene met on foot (sim/town.js STABLE, read by sim/travel.js on the
@@ -999,15 +999,17 @@ export const FRAME_ERR = {n: 0, last: null};
 /* a frame that broke off may leave a clip or a faintness in force on the world's or the interface's canvas, and every frame
    after it would be drawn inside it (424): each given back its plain settings (a canvas given its size is) */
 const cleanSlate = () => { ui.width = ui.width; ug.imageSmoothingEnabled = false; if (GL.on) while (wg.stack.length) wg.restore(); else { world.width = world.width; wg.imageSmoothingEnabled = false; } };
+/* a frame's fault kept for LAST PROBLEM, and the canvases given back clean */
+function frameFault(e){ FRAME_ERR.n++; const msg = String((e && e.message) || e).slice(0, 160), at = String((e && e.stack) || '').split('\n').slice(1, 4).map(l => l.trim()).join(' | ').slice(0, 300);
+  FRAME_ERR.last = {msg, at, ver: APP_VERSION_SEEN(), mode: hud && hud.mode, when: Date.now()};
+  try { localStorage.setItem('ironquill.lasterr', JSON.stringify(FRAME_ERR.last)); } catch (_) {}
+  try { console.error('frame error', e); } catch (_) {}
+  if (GL.on && /gfx\/glbatch\.js/.test(String((e && e.stack) || ''))) toClassic('a frame failed on the graphics chip: ' + msg.slice(0, 80));      // (GPU mode: Classic from the next frame on)
+  cleanSlate();
+  if (FRAME_ERR.n === 1 && hud) hud.note = {text: `Something went wrong drawing that frame; the game carried on. (${msg.slice(0, 60)})`, t: 0}; }
 function frame(now){
   try { frameBody(now); crumbEnd(); }
-  catch (e){ FRAME_ERR.n++; const msg = String((e && e.message) || e).slice(0, 160), at = String((e && e.stack) || '').split('\n').slice(1, 4).map(l => l.trim()).join(' | ').slice(0, 300);
-    FRAME_ERR.last = {msg, at, ver: APP_VERSION_SEEN(), mode: hud && hud.mode, when: Date.now()};
-    try { localStorage.setItem('ironquill.lasterr', JSON.stringify(FRAME_ERR.last)); } catch (_) {}
-    try { console.error('frame error', e); } catch (_) {}
-    if (GL.on && /gfx\/glbatch\.js/.test(String((e && e.stack) || ''))) toClassic('a frame failed on the graphics chip: ' + msg.slice(0, 80));      // (GPU mode: Classic from the next frame on)
-    cleanSlate();
-    if (FRAME_ERR.n === 1 && hud) hud.note = {text: `Something went wrong drawing that frame; the game carried on. (${msg.slice(0, 60)})`, t: 0};
+  catch (e){ frameFault(e);
     if (!warming) requestAnimationFrame(frame); }
 }
 /* pictures gone blank (view/heal.js, iq-m5-418): the game saved and loaded again by itself, straight back in */
@@ -1079,7 +1081,8 @@ function frameBody(now){
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q), attend: q.at === 'town' ? attendWord(guild, happenKey(q), cp) : null} : null; }
   { const CN = guild.realm.campNote; if (CN && hud.campNoteAt !== CN.at && !catchUp){ hud.campNoteAt = CN.at; if (guild.clock - CN.at < DAY/4) hud.note = {text: CN.text, t: 0}; } }      // the Steward's forward camp, told when it goes up (sim/camps.js)
   { const TN = guild.realm.treNote; if (TN && hud.treNoteAt !== TN.at && !catchUp){ hud.treNoteAt = TN.at; if (guild.clock - TN.at < DAY/4) hud.note = {text: TN.text, t: 0}; } }      // a commission handed over at the forge: the hall's moment (sim/forge.js)
-  autoWatch(); let sv = sceneView(); hud.watchCtl = forcedScene && forcedScene.frame ? frameCtl(forcedScene, guild, {skip: frameSkip, close: frameClose}) : null;
+  let sv = null; try { autoWatch(); sv = sceneView(); } catch (e){ frameFault(e); forcedScene = null; }      /* (a scene that cannot be built or stepped is left for the map, below) */
+  hud.watchCtl = forcedScene && forcedScene.frame ? frameCtl(forcedScene, guild, {skip: frameSkip, close: frameClose}) : null;
   // how it ended (iq-m5-196, the user's point 4, after iq-m5-064's card): a road scene that has played out, the Company
   // gone on towards the map's edge (by coach, everyone back aboard), fades away by itself and the map comes back with a
   // small card of how it ended (hud.sceneToast: a tap or a while closes it); only the view waits, the clock goes on
@@ -1113,6 +1116,9 @@ function frameBody(now){
     : mode === 'run' || !['town', 'camp', 'bivouac', 'realm'].includes(mode) ? (run && run.d && run.d.ring ? 'arena' : run && (run.tower || run.deathmark) ? 'tower' : 'dungeon') : mode;
   gmark(gk); tscene(gk);
   view.mark = hallView.mark = townView.mark = hud.peek ? hud.follow ? hud.follow.name : hud.peek.name : null;      // whose card is open: a gold ring at their feet (iq-m5-424)
+  /* whatever goes wrong drawing the place on screen, the interface below is still drawn, so there is always a way out
+     (431, the user's iPhone, 25 Dec: a colour the light could not read left the tourney with no people and no buttons) */
+  try {
   if (hud.war){ warFrame(vdt*speed, hid); hud.tagHits = []; }      // the Ashfall War watched (AW2 to AW4, sim/war.js, view/warview.js)
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     hall.seenT = performance.now(); hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.sync(guild, new Set(outNames())); hall.vnow = vt*1000; hall.tick(guild, vdt); hud.gateN = settingOut(hall);      /* (those still on the grounds on their way out, iq-m5-410) */ hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
@@ -1201,6 +1207,7 @@ function frameBody(now){
     if (!hid){ view.draw(wg, run, alpha, vt);
     view.avoid = mode === 'run' && !hud.modal ? hud.reserve || hud.runBoxes || null : null; view.drawLabels(ug, k, ui.width); }      // (speech keeps clear of the dungeon's cards, map and party panel, iq-m5-203)
   }
+  } catch (e){ frameFault(e); hud.tagHits = []; }
   bgLife(mode, vdt);
   if (!capsAt || now - capsAt > 1000){ capsAt = now; try { globalThis.__IQ_CAPTAINS = new Set(captainsOf(guild)); } catch (e){ globalThis.__IQ_CAPTAINS = null; } }      /* (the squads' captains, marked where they are drawn: view/travelkit.js captainOver, iq-m5-324a) */
   if (!warming) soundFrame({mode: hud.war ? 'war' : mode, war: hud.war ? hud.war.W : null, guild, run, scene: mode === 'scene' ? sv : null, raid: mode === 'hall' ? hud.raidRun : null, town: mode === 'town' ? lastTown : null, hall, hud, place: hud.townPlace || 'town', region: hud.realmPlace, sky: SKY, vt, saver: SV.on && SV.a >= 1});      // the score and the sounds of what is on the screen (audio/sound.js)

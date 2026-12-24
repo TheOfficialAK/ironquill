@@ -7362,3 +7362,15 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 - Looked at on the chip at 402 x 874, 3x: set heroes in dungeons and on their pages, five set pages, both moments, the item card, What's New. The moments cost no more than the hall behind them.
 - A set's moment gives way to a page opened under it (`src/view/setshow.js setMoment`), and what else was found is written in the readable grey. The UI audit puts a moment away before it reads a page, as it does a note, and reads both moments as states of their own (`set-moment`, `set-moment-whole`).
 - Every deploy check plays the same guild (`tools/police/fixedguild.cjs`), and the 11 Nov notes answer an open decision card.
+
+## A watched scene drawn whole, its buttons always there (431, 25 Dec)
+
+The user's iPhone, 25 Dec, "the tourney shows this when i try to watch": the ground and the shadows, no people, no tents, no buttons.
+- The cause: the tourney's three lanterns gave their light a hex colour where a light takes 'r,g,b' (`src/view/tourneyground.js`), so the
+  soft light threw on every frame, before the standing pieces, the names and the interface. At every hour, live or again, on either renderer.
+- `src/main.js`: whatever throws while the place on screen is drawn is kept for LAST PROBLEM (`frameFault`) and the interface is still
+  drawn, so there is always a way out; a scene that cannot be built is left for the map.
+- The scuffed earth on fight grounds (`d_dirt`) was a tile-shaped patch: now a soft uneven one like its fellows (`src/view/softpatch.js`).
+- The check `tools/police/scenewhole431.mjs` (its game in `tools/scenewhole431.mjs`, no browser) and its canary: a bout of each kind drawn to its
+  end with people and buttons, then the world broken on purpose and the buttons still there. `tools/sceneframe.cjs` now fails on a frame the
+  game's own net caught, which it had let by in silence; `tools/uiaudit.cjs` prints one.

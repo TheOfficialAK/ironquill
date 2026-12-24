@@ -173,7 +173,7 @@ const SETUP = {
   await c.addInitScript(HOOK);
   if (process.env.NOGUARD) await c.addInitScript(() => { globalThis.__IQ_NOGUARD = true; });      // (the game's frame guard left unwrapped, to tell its own cost)
   await c.addInitScript(K => { localStorage.clear(); for (const [k, v] of Object.entries(K)) localStorage.setItem(k, v); }, corpus('veteran'));      /* (laid before the game's first line at every load: laid from outside, a game quick to start saves its own new guild of four over it as the page is reloaded, 419) */
-  const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200)));
+  const p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(String(e.message || e).slice(0, 200))); p.on('console', m => { if (m.type() === 'error' && m.text().startsWith('frame error')) errs.push(m.text().slice(0, 200)); });      /* a frame's own net keeps the game alive, so a scene broken off is only said there (431: the tourney) */
   await p.goto(`http://localhost:${PORT}/?dev=1${GPU ? '&glhw=1' : '&gl=0'}`);      // (GPU: no word from the player, the chip taken by default, its software one taken as a phone's; else Classic chosen) await p.waitForTimeout(1500);
   if (process.env.PAGE_EVAL) await p.evaluate(process.env.PAGE_EVAL);      // (a probe's own switch, e.g. a drawing path turned off to tell its cost)
   await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(2500);

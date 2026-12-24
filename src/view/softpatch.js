@@ -15,6 +15,7 @@ const KINDS = {
   d_snow2: {rx: 12, ry: 6, clumps: 2, lobes: 5, rough: .32, ramp: [[214, 222, 232], [186, 196, 210], [150, 160, 176]], a0: .85, a1: .45, drops: 5, depth: 0},   // trodden slush
   d_stain: {rx: 7, ry: 3.6, lobes: 5, rough: .42, ramp: [[112, 22, 22], [92, 18, 20], [70, 14, 18]], a0: .85, a1: .55, drops: 5, depth: 0, spatter: true},      // blood
   d_puddle: {rx: 10, ry: 5, lobes: 3, rough: .22, ramp: [[86, 110, 132], [64, 86, 108], [46, 62, 80]], a0: .8, a1: .5, drops: 2, depth: 0, glint: true},
+  d_dirt:  {rx: 13, ry: 6, lobes: 4, rough: .34, ramp: [[126, 102, 72], [116, 94, 66], [106, 86, 60]], a0: .4, a1: .16, drops: 5, depth: 0},      // scuffed earth (431: it lay on the tourney's sand as bare cells)
   d_mud:   {rx: 11, ry: 5.5, lobes: 4, rough: .3, ramp: [[92, 70, 48], [74, 56, 40], [58, 44, 32]], a0: .85, a1: .45, drops: 3, depth: 0},
   d_spawet: {rx: 12, ry: 6, lobes: 3, rough: .22, ramp: [[150, 186, 204], [120, 158, 180], [94, 128, 150]], a0: .55, a1: .3, drops: 2, depth: 0, glint: true}};
 export const SOFT_PATCH = Object.keys(KINDS);

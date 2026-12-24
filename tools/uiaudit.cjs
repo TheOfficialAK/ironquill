@@ -709,7 +709,7 @@ const STATES = [
       [...`iq-audit:${w}x${h}@${dpr}:${process.env.IQ_SEED_SALT || ''}`].reduce((hh, ch) => Math.imul(hh ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261));
     const p = await c.newPage();
     if (short) await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'standalone', {get: () => true, configurable: true}); });      // (an app on the home screen)
-    const errs = []; p.on('pageerror', e => errs.push(String(e)));
+    const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error' && m.text().startsWith('frame error')) errs.push(m.text().slice(0, 200)); });
     await p.goto(`http://localhost:${process.env.PORT || 8765}/?dev=1`); await p.waitForTimeout(1500);
     await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(1200);
     await p.waitForFunction(() => window.__iq && window.__iq.guild && !(window.__iq.start && window.__iq.start.on), null, {timeout: 180000});      // (the start page goes by itself under automation, iq-m5-088)
