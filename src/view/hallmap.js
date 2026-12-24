@@ -7,7 +7,7 @@
 import { ESTATE_GATE, estateGateV } from './estategate.js';      /* the estate's stone gate (12 Dec) */
 import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
-import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn, TALKY, CHAT, remark, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
+import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn, TALKY, CHAT, remark, hearer, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
@@ -1441,7 +1441,7 @@ export class HallMap {
         if (J.act === 'pipe' && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 3 + Math.random()*3; this.events.push({type: 'puff', x: w.x, y: w.y, z: 23, dx: w.facing*3}); } }
       else if (J.act === 'use') w.anim.work = J.pose;      // at the furniture: winding the well, at the washstand, sorting the shelves (iq-m5-155)
       else if (J.act === 'peck') w.anim.work = Math.random() < .03 ? null : 'browse';
-      else if (J.act === 'ask' && J.mate){ face(J.mate); if (!J.said){ J.said = true; const h = g.heroes[w.name], [job, line] = this.stewardSays(g, w, h || {}); w.told = job;
+      else if (J.act === 'ask' && J.mate){ face(J.mate); if (!J.said && hearer(w, [J.mate])){ J.said = true; const h = g.heroes[w.name], [job, line] = this.stewardSays(g, w, h || {}); w.told = job;
           this.bubbles = this.bubbles.filter(b => b.id !== w.id && b.id !== J.mate.id); this.bubbles.push({id: w.id, text: pick(ASK), t: 0}, {id: J.mate.id, text: line, t: 0}); J.mate.facing = (w.x - J.mate.x - (w.y - J.mate.y)) > 0 ? 1 : -1; } }
       else if (J.act === 'idle' || J.act === 'rest' || J.act === 'stand'){ if (Math.random() < dt*.15) w.facing = -w.facing; }
     }

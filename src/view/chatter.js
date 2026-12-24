@@ -15,7 +15,7 @@ import { lifeTalk, library } from './lifetalk.js';
 export const CHAT = {each: 5, max: 4, near: 3.4, apart: 6, clear: 3, three: .24, stay: 4.5, warm: 2, look: 1};
 /* the chance a second that somebody begins a talk, by what they are at; night: what is left of it late at night (and
    low: after a defeat); remark: a single word to a neighbour against a whole talk */
-export const TALKY = {table: .013, back: .014, hearth: .011, free: .006, camp: .022, street: .0045, work: .0016, guard: .0009, night: .1, low: .4, remark: .3};
+export const TALKY = {table: .013, back: .014, hearth: .011, free: .006, camp: .042, street: .014, work: .0016, guard: .0009, night: .1, low: .4, remark: .3};
 const rnd = ([a, b]) => a + Math.random()*(b - a), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), first = p => p[0];
 /* how long a line stands before the next one speaks: read at an easy pace; a silence is a short one */
 export const lineTime = t => t === '...' ? 1.3 : 1.3 + t.length*.036;
