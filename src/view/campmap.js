@@ -175,7 +175,7 @@ export class CampMap {
       w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : w.role === 'guard' ? (w.duty === 'patrol' ? (w.cornerWait || 2) : 3 + Math.random()*4) : 5 + Math.random()*9; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     crowdStep(d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent && !w.away), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js); a sleeper is never shoved
-    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter(b => bubbleOn(b, 4.2)), g, SAY_AT);
+    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT);
     this.lifeChat(g, dt);
     if ((this.chat -= dt) <= 0){ this.chat = (this.night ? 4 : 2) + Math.random()*3;
       // who is awake and who asleep (sim/awake.js): a sleeper only murmurs now and then; a line put to someone needs
