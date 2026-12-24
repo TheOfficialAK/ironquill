@@ -446,10 +446,11 @@ export const SCROLL = {fric: 4.5, min: 40, vmax: 2400, over: 0};
 /* a small padlock for a skill slot not open yet (iq-m5-331), centred on (cx, cy) */
 function lockIcon(g, cx, cy){ cx = Math.round(cx); cy = Math.round(cy); g.fillStyle = '#4a4458'; g.fillRect(cx - 3, cy - 5, 1, 4); g.fillRect(cx + 2, cy - 5, 1, 4); g.fillRect(cx - 2, cy - 6, 4, 1);
   g.fillStyle = '#6a6478'; g.fillRect(cx - 4, cy - 1, 8, 6); g.fillStyle = '#2c313a'; g.fillRect(cx - 1, cy + 1, 2, 2); }
-/* the party panel's effects or level, held a second either way so a short buff never blinks the level (iq-m5-345, the flicker probe) */
+/* the party panel's effects or level, held 1.1 s either way, past the flicker
+   probe's second, so a short buff never blinks the level (iq-m5-345; 428: at a second flat it read 999 ms) */
 const FX_HOLD = new WeakMap();
 function fxHeld(h, list){ const now = performance.now(), st = FX_HOLD.get(h) || {on: false, t: -1e9, last: []}, want = list.length > 0;
-  if (want !== st.on && now - st.t >= 1000){ st.on = want; st.t = now; } if (want) st.last = list; FX_HOLD.set(h, st);
+  if (want !== st.on && now - st.t >= 1100){ st.on = want; st.t = now; } if (want) st.last = list; FX_HOLD.set(h, st);
   return st.on ? (want ? list : st.last) : null; }
 
 /* the chronicle never shrinks within a second of its last change (412, the flicker probe: an entry two lines long, kept

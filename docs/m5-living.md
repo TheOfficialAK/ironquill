@@ -7258,3 +7258,8 @@ Drawing only (`src/view`): where the party camps, its beds, the watch, what a ni
 - **An older fault put right**: a guard's rounds took in a doorway across a great hall, over ten paces from the fire, and paused there out of the camp's sight (Hollowmere, seed 9100, in iq-m5-426 too); the rounds keep within `GCAMP.postMax`.
 - **Speed** on the chip at 402 x 874, 3x, five camps, three rounds turn about with 426: 36.1 ms a frame before, 35.3 after, the same within the noise.
 - Check: `tools/police/nightcamp130.mjs` (every setting its own camp; every night played, each piece on open floor) and the canary "a camp's kit on open floor".
+
+## iq-m5-428: the release's own changes (24 Dec)
+
+- Joined on 427 (67835dc3): the save sent and never answered (74bff051), the map's row, press and clouds (516b3339), plate armour, quivers and side-on shields (758e1472), the hall's talk (c17ce080), dungeon camps (87928356). Each has its own section above.
+- The dungeon's party panel holds its effects or level 1.1 s (`src/view/hud.js fxHeld`, was 1 s): the anti-flicker check's own limit is a second, and it once read 999 ms.
