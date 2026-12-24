@@ -23,14 +23,17 @@ export async function data(){ const out = [], bad = (m, f = FILE) => out.push(F(
   const who = Object.keys(g.heroes)[0]; put('slag', 0); ST.fixSets(g).whole = {[`${who}:oath`]: 3}; SH.showWatch(h, g, false); { const Pl = SH.momentNow(); if (!Pl || Pl.k !== 'whole') bad('A whole set did not come before a piece found.'); else if (!Pl.rest.length) bad('What came with the whole set is not named under it.'); } SH.playMoment(null);
   SH.showWatch(h, g, false); none('A moment came twice.'); put('fen', 2); g.stash.pop(); SH.showWatch(h, g, false); none('A piece already gone had its moment.'); put('fen', 1); SH.showWatch(h, g, false); some('A piece found had no moment.');
   const was = JSON.stringify([g.heroes, g.stash]), rnd = Math.random; let dice = 0; Math.random = () => { dice++; return rnd(); }; const C = SH.wholeFor(g, 'oath', who); Math.random = rnd; if (dice || JSON.stringify([g.heroes, g.stash]) !== was) bad('Reckoning the whole set changed the guild.'); if (!(C.B.tough > 0)) bad('The whole set reckons to nothing.');
-  await chests(bad, D, I, rng); out.push(F('info', A, `${D.SET_IDS.length} suits cast.`, FILE)); return out; }
-/* every set's chest seen on whoever wears it (the owner, 24 Dec: "Yes, show set chests"): drawn front and back, nothing of the
-   calling's own chest left over or under it, on every calling at every band, and every other chest as it was */
-async function chests(bad, D, I, rng){ const GA = await imp('src/view/gearart.js'), M = await imp('src/view/setmodel.js'), { META } = await imp('src/gfx/atlas-meta.js'), C = await imp('src/sim/classes.js'), at = 'tools/art/setchests430.py';
-  for (const id of D.SET_IDS){ const p = D.SETS[id].pieces.findIndex(q => q[0] === 'chest'); if (p < 0) continue; const n = 'hb_set_' + id; for (const k of [n, n + '_bk']) if (!META[k]) bad(`${D.SETS[id].name}'s chest is not drawn (${k}).`, at);
-    if (GA.CAPED.has(id) !== / cape\b/.test(M.DRESS[id].p[p])) bad(`${D.SETS[id].name}'s cape on its stand and on a hero do not agree (CAPED).`, 'src/view/gearart.js');
-    for (const cls of C.CALLINGS) for (const lv of [8, 40, 80]){ const chest = I.makeSetPiece(rng(p + lv), lv, 0, id, p), L = GA.gearLayers({name: 'Try', cls, lv, gear: {chest}}), body = L.filter(k => chestOf(k)); if (body.join() !== n) bad(`${D.SETS[id].name}'s chest on a ${cls} at level ${lv} is drawn as ${body.join(', ') || 'nothing'}.`, 'src/view/gearart.js'); } }
-  for (const cls of C.CALLINGS){ const it = I.makeItem(rng(5), 40, 0, 'epi', {slot: 'chest', cls}); if (it && !it.set && GA.gearLayers({name: 'Try', cls, lv: 40, gear: {chest: it}}).some(k => /hb_set_/.test(k))) bad(`A ${cls}'s plain chest is drawn as a set's.`, 'src/view/gearart.js'); } }
-const chestOf = k => /(^|_)h[ab]_/.test(k) || /^hpelt_brute(_harness)?$/.test(k);
+  await worn(bad, D, I, rng); out.push(F('info', A, `${D.SET_IDS.length} suits cast.`, FILE)); return out; }
+/* every set's armour seen on whoever wears it, from its first piece (the owner, 24 Dec: "Yes, show set chests", "Yes, draw them"): one
+   drawing a piece, front and back, on every calling at every band, nothing of the calling's own piece left over or under it; the
+   stand's cape and a hero's agree; the stone that glows lies on the chest; and every other piece as it was */
+const WORN = {helm: ['hh', /^hh_/], chest: ['hb', /^h[ab]_|^hpelt_brute(_harness)?$/], gloves: ['hgl', /^hgl_/], boots: ['hbt', /^hbt_/]};
+async function worn(bad, D, I, rng){ const GA = await imp('src/view/gearart.js'), M = await imp('src/view/setmodel.js'), { META, HERO_ART, SET_GEM } = await imp('src/gfx/atlas-meta.js'), C = await imp('src/sim/classes.js'), art = 'tools/art/setsuits430.py', at = 'src/view/gearart.js';
+  for (const id of D.SET_IDS) D.SETS[id].pieces.forEach(([slot, name], p) => { if (!WORN[slot]) return; const [k, of] = WORN[slot], n = k + '_set_' + id;
+    for (const q of slot === 'gloves' ? [n] : [n, n + '_bk']) if (!META[q]) bad(`${name} is not drawn (${q}).`, art); if (slot === 'helm' && !HERO_ART.cover[n]) bad(`${name} does not say how much hair it covers.`, art);
+    if (slot === 'chest'){ if (GA.CAPED.has(id) !== / cape\b/.test(M.DRESS[id].p[p])) bad(`${D.SETS[id].name}'s cape on its stand and on a hero do not agree (CAPED).`, at);
+      const G = SET_GEM[id], m = META[n]; if (G && m && (G[0] < 13 - m[4] || G[0] >= 13 - m[4] + m[2] || G[1] < 34 - m[5] || G[1] >= 34 - m[5] + m[3])) bad(`${name}'s stone glows beside it.`, art); }
+    for (const cls of C.CALLINGS) for (const lv of [8, 40, 80]){ const L = GA.gearLayers({name: 'Try', cls, lv, gear: {[slot]: I.makeSetPiece(rng(p + lv), lv, 0, id, p)}}), got = L.filter(q => of.test(q)); if (got.join() !== n) bad(`${name} on a ${cls} at level ${lv} is drawn as ${got.join(', ') || 'nothing'}.`, at); } });
+  for (const cls of C.CALLINGS) for (const slot of Object.keys(WORN)){ const it = I.makeItem(rng(5), 40, 0, 'epi', {slot, cls}); if (it && !it.set && GA.gearLayers({name: 'Try', cls, lv: 40, gear: {[slot]: it}}).some(k => /_set_/.test(k))) bad(`A ${cls}'s plain ${slot} is drawn as a set's.`, at); } }
 
 export async function canary(){ const ids = new Int8Array(400).fill(-9); ids.fill(0, 0, 40); ids.fill(1, 40, 45); return unseen(ids, 2).join() === '1' && !unseen(ids.fill(1, 40, 90), 2).length; }

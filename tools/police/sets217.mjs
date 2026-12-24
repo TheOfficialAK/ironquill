@@ -47,10 +47,8 @@ export async function data(){
     // tips and art
     for (const k of ['iset:' + id]){ const t = T.tipOf(k); if (!t || !t.how || !t.page) out.push(F('error', A, `The tip "${k}" is missing a HOW or a page.`, 'src/sim/sets.js setTips')); }
     S.pieces.forEach(([sl], p) => { if (!M[`ic_st_${id}_${p}`] || !M[`lf_st_${id}_${p}`]) out.push(F('error', A, `${S.pieces[p][1]} has no icon or floor sprite of its own.`, 'tools/art/sets217.py'));
-      const OLD6 = ['oath', 'fen', 'cinder', 'rime', 'dawn', 'way'], rk = S.rar || 'leg';      /* (a newer set's gloves and boots show the plain piece by type and only its helm is drawn, the user, 29 Nov, iq-m5-353) */
-      if (!OLD6.includes(id) && sl === 'helm') for (const c of cls){ const miss = [`st_${id}_hh_${c}_${rk}`, `st_${id}_hh_${c}_${rk}_bk`].filter(n => !M[n]); if (miss.length) out.push(F('error', A, `${S.pieces[p][1]} on a ${c} lacks its helm: ${miss.join(', ')}.`, 'tools/art/armoury353.py')); }
-      if (OLD6.includes(id) && ['helm', 'gloves', 'boots'].includes(sl)) for (const c of cls){ const want = sl === 'helm' ? [`st_${id}_hh_${c}_leg`, `st_${id}_hh_${c}_leg_bk`] : sl === 'gloves' ? [1, 2, 3].map(b => `st_${id}_hgl_${c}_leg_${b}`) : [1, 2, 3].flatMap(b => [`st_${id}_hbt_${c}_leg_${b}`, `st_${id}_hbt_${c}_leg_${b}_bk`]);
-        const miss = want.filter(n => !M[n]); if (miss.length) out.push(F('error', A, `${S.pieces[p][1]} on a ${c} lacks its set layers: ${miss.join(', ')}.`, 'tools/art/sets217.py')); } }); }
+      const k = {helm: 'hh', chest: 'hb', gloves: 'hgl', boots: 'hbt'}[sl], miss = k ? [`${k}_set_${id}`].concat(k === 'hgl' ? [] : `${k}_set_${id}_bk`).filter(n => !M[n]) : [];      /* one drawing a piece, front and back, on whoever wears it (24 Dec, tools/art/setsuits430.py) */
+      if (miss.length) out.push(F('error', A, `${S.pieces[p][1]} is not drawn on its wearer: ${miss.join(', ')}.`, 'tools/art/setsuits430.py')); }); }
   for (const k of ['itemSet', 'setSeal', 'setQuest']){ const t = T.tipOf(k); if (!t || !t.how || !t.page) out.push(F('error', A, `The tip "${k}" is missing a HOW or a page.`, 'src/sim/sets.js setTips')); }
   if (!HB.HANDBOOK.some(p => p.id === 'sets')) out.push(F('error', A, 'No handbook page for item sets.', 'src/view/handbook.js'));
   if (!out.some(f => f.sev === 'error')) out.push(F('info', A, `Six sets of four: worn whole by their callings, bonuses at two and four, powers for their own callings only, tips, a page and art for every piece.`, 'src/sim/setdata.js'));

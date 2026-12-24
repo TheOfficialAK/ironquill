@@ -11,17 +11,15 @@ const imp = f => import(path.join(ROOT, f));
 const A = 'sets look the part', at = 'tools/art/sets305.py';
 const TYPE_CALLINGS = {front: ['knight', 'paladin', 'berserker', 'cleric'], slayer: ['berserker', 'rogue', 'paladin', 'ranger', 'mage', 'warlock', 'bard'], hunter: ['ranger', 'rogue', 'mage', 'warlock'],
   caster: ['mage', 'warlock', 'rogue', 'cleric', 'bard', 'ranger'], mender: ['cleric', 'bard', 'knight', 'paladin']};
-const LAYER = {helm: c => `hh_${c}_leg`, gloves: c => `hgl_${c}_leg_2`, boots: c => `hbt_${c}_leg_2`};
 export async function data(){
   await imp('src/sim/guild.js');
   const out = [], M = (await imp('src/gfx/atlas-meta.js')).META, D = await imp('src/sim/setdata.js'), T = await imp('src/sim/types.js'), I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js');
   const FX = await imp('src/view/setfx.js'), FL = await imp('src/view/floorloot.js'), NL = await imp('src/view/namelook.js'), TP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), SU = await imp('src/sim/subclasses.js');
-  for (const id of D.SET_IDS){ const S = D.SETS[id], old = ['oath', 'fen', 'cinder', 'rime', 'dawn', 'way'].includes(id);      /* (a newer set has no mark and only its helm drawn, the user, 29 Nov, iq-m5-353) */
+  for (const id of D.SET_IDS){ const S = D.SETS[id], old = ['oath', 'fen', 'cinder', 'rime', 'dawn', 'way'].includes(id);      /* (a newer set has no mark; its pieces are held by sets217 and setshow) */
     if (old) for (const n of ['sw_' + id, 'sw_' + id + '_bk']) if (!M[n]) out.push(F('error', A, `${S.name} has no full-set mark ${n}.`, at));
     if (M['sw_' + id + '_top'] && !M['sw_' + id + '_top_bk']) out.push(F('error', A, `${S.name}'s top piece has no back.`, at));
     if (S.type && old){ const cls = [...new Set(TYPE_CALLINGS[S.type].concat(S.also || []))], want = [...new Set(T.TYPES[S.type].home.concat(T.TYPES[S.type].paths.map(p => T.PATH_CALLING[p]), S.also || []))];
-      for (const c of want) if (!cls.includes(c)) out.push(F('error', A, `The art's callings for ${S.name} leave out the ${c}, a calling of its type.`, at));
-      for (const [slot] of S.pieces) if (LAYER[slot]) for (const c of want){ const n = `st_${id}_${LAYER[slot](c)}`; if (!M[n]) out.push(F('error', A, `${S.name}'s ${slot} has no trim on a ${c}: ${n}.`, at)); } }
+      for (const c of want) if (!cls.includes(c)) out.push(F('error', A, `The art's callings for ${S.name} leave out the ${c}, a calling of its type.`, at)); }
     // worn whole by a hero of its type: the mark in their layers; by a hero outside it, never
     const r = Rg.rng(3051 + id.length), home = S.type ? T.TYPES[S.type].home[0] : 'knight', other = S.type ? ['knight', 'ranger', 'mage', 'cleric', 'berserker'].find(c => !T.typesOf({cls: c}).includes(S.type) && !(S.also || []).includes(c)) : null;
     for (const [c, want] of [[home, true], [other, false]]){ if (!c) continue; const gear = I.starterKit(r, c, 50); for (let p = 0; p < S.pieces.length; p++){ const it = I.makeSetPiece(r, 50, 0, id, p); gear[I.slotFor({gear}, it)] = it; }

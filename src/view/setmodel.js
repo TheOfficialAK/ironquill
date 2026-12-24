@@ -21,59 +21,59 @@ const WOOD = ramp('#6a5240'), DARK = ramp('#2c2a38'), SKIN = {pale: '#eec8ac', f
    each piece in words read by the builders below (its form first, then what it carries) */
 const GOLD = '#e2b24c', SILVER = '#c4ccda', BRASS = '#b48a42', IRON = '#4a4a58', BONE = '#e0d4b6', COPPER = '#c07040';
 export const DRESS = {
-  oath: {c: [null, GOLD, '#e4e6ee', '#ffe89a'], p: ['great cross wings', 'plate cross cape', 'seal', 'signet']},
+  oath: {c: [null, GOLD, '#e4e6ee', '#ffe89a'], p: ['great cross wings', 'plate cross cape spaul sash', 'seal', 'signet']},
   fen: {c: [null, BONE, '#6a4884', '#b0f080'], p: ['witch feather', 'wraps', 'claw', 'bones']},
-  cinder: {c: [null, '#3a2826', '#7a2c14', '#ffb04a'], p: ['jerkin ember fur', 'bracers ember', 'boots ember', 'band']},
+  cinder: {c: [null, '#3a2826', '#7a2c14', '#ffb04a'], p: ['jerkin ember fur collar tassets', 'bracers ember', 'boots ember', 'band']},
   rime: {c: [null, SILVER, '#e8eef4', '#bfe8ff'], p: ['hood fur frost', 'boots fur', 'torc', 'horn']},
-  dawn: {c: [null, GOLD, '#c86a4a', '#fff0b8'], p: ['robe stole sun', 'sandals', 'sun', 'gem']},
+  dawn: {c: [null, GOLD, '#c86a4a', '#fff0b8'], p: ['robe stole sun collar wingp', 'sandals', 'sun', 'gem']},
   way: {c: [null, GOLD, '#2a5a6a', '#9affe0'], p: ['drop', 'gem', 'band', 'coin']},
-  watch: {c: [null, SILVER, '#b8c0cc', '#ffe0a0'], p: ['kettle', 'brigandine', 'boots']},
-  saltoil: {c: [null, '#6a5a2a', '#3a5a6a', '#ffe8a0'], p: ['souwester', 'coat', 'waders']},
+  watch: {c: [null, SILVER, '#b8c0cc', '#ffe0a0'], p: ['kettle', 'brigandine sash', 'boots']},
+  saltoil: {c: [null, '#6a5a2a', '#3a5a6a', '#ffe8a0'], p: ['souwester', 'coat collar', 'waders']},
   wolves: {c: [null, '#3a2a2a', '#b8a890', '#ff9a7a'], p: ['mask fur', 'bracers', 'tooth']},
-  reed: {c: [null, '#d8c078', '#4a4a2a', '#e8f0a0'], p: ['straw', 'jerkin', 'waders']},
+  reed: {c: [null, '#d8c078', '#4a4a2a', '#e8f0a0'], p: ['straw', 'jerkin fringe', 'waders']},
   poacher: {c: [null, '#8a6a42', '#3a3a24', '#e0e8a0'], p: ['cap feather', 'wraps', 'boots']},
   candle: {c: [null, GOLD, '#d8ccb0', '#ffd87a'], p: ['skullcap', 'wraps', 'candle']},
   boglamp: {c: [null, BRASS, '#3a4a3a', '#c8ff7a'], p: ['cowl lamp', 'band', 'lantern']},
   pilgrim: {c: [null, '#d8ccb0', '#5a4a3a', '#fff0d0'], p: ['wide shell', 'sandals', 'shell']},
-  vigil: {c: [null, SILVER, '#8a8a9a', '#ffe0a0'], p: ['robe stole', 'wraps', 'lantern']},
+  vigil: {c: [null, SILVER, '#8a8a9a', '#ffe0a0'], p: ['robe stole chain', 'wraps', 'lantern']},
   pennies: {c: [null, BRASS, '#5a4a2a', '#ffe08a'], p: ['coin', 'signet', 'chain']},
   militia: {c: [null, BRASS, '#c8b890', '#ffb08a'], p: ['badge', 'cockade', 'gem']},
-  slag: {c: [null, '#4a3630', '#3a2a26', '#ff9a3a'], p: ['great furnace crest', 'plate furnace rivets', 'gauntlets rivets', 'sabatons rivets']},
-  gravelord: {c: [null, BRASS, '#6a6a5a', '#a8f0a0'], p: ['crown veil', 'robe tatter ribs', 'torc', 'signet']},
-  wintercourt: {c: [null, SILVER, '#f0f4fa', '#d8f4ff'], p: ['circlet frost', 'robe mantle fur frost', 'wraps', 'gem']},
-  riftward: {c: [null, '#9a8ad8', '#2a2444', '#d09aff'], p: ['visor crest', 'plate rift', 'gauntlets rift', 'sabatons rift']},
-  hollowstep: {c: [null, '#6a6a9a', '#22223a', '#a8a0ff'], p: ['hood mask', 'jerkin rift', 'wraps', 'boots']},
-  seamseek: {c: [null, BRASS, '#184450', '#8af0ff'], p: ['hood lens', 'coat rift', 'bracers', 'lens']},
-  unmade: {c: [null, '#c89ae0', '#2c1a38', '#ff9aff'], p: ['circlet gem', 'robe runes', 'signet', 'scroll']},
-  stitched: {c: [null, GOLD, '#8a7ab0', '#fff0ff'], p: ['circlet sun', 'robe stitch stole', 'wraps', 'drop']},
+  slag: {c: [null, '#4a3630', '#3a2a26', '#ff9a3a'], p: ['great furnace crest', 'plate furnace rivets spaul spikes', 'gauntlets rivets', 'sabatons rivets']},
+  gravelord: {c: [null, BRASS, '#6a6a5a', '#a8f0a0'], p: ['crown veil', 'robe tatter ribs spikes chain', 'torc', 'signet']},
+  wintercourt: {c: [null, SILVER, '#f0f4fa', '#d8f4ff'], p: ['circlet frost', 'robe mantle fur frost jewel tails', 'wraps', 'gem']},
+  riftward: {c: [null, '#9a8ad8', '#2a2444', '#d09aff'], p: ['visor crest', 'plate rift crystal tassets', 'gauntlets rift', 'sabatons rift']},
+  hollowstep: {c: [null, '#6a6a9a', '#22223a', '#a8a0ff'], p: ['hood mask', 'jerkin rift collar tails', 'wraps', 'boots']},
+  seamseek: {c: [null, BRASS, '#184450', '#8af0ff'], p: ['hood lens', 'coat rift collar chain', 'bracers', 'lens']},
+  unmade: {c: [null, '#c89ae0', '#2c1a38', '#ff9aff'], p: ['circlet gem', 'robe runes crystal sash', 'signet', 'scroll']},
+  stitched: {c: [null, GOLD, '#8a7ab0', '#fff0ff'], p: ['circlet sun', 'robe stitch stole collar jewel', 'wraps', 'drop']},
   hollowreg: {c: [null, '#b08ae0', '#1c1030', '#c07aff'], p: ['circlet spikes', 'gem', 'band', 'eye', 'shard']},
   spiremarks: {c: [null, GOLD, '#8aa0c8', '#ffffff'], p: ['circlet star', 'boots wings', 'gem', 'star', 'token']},
   rootmarks: {c: [null, BRASS, '#3a2a4a', '#ffb8ff'], p: ['circlet lamp', 'bracers bark', 'band', 'chain', 'key']},
-  lesserhunt: {c: [null, BONE, '#4a3422', '#ffd8a0'], p: ['jerkin quills fur', 'teeth', 'bracers scales']},
-  elderhunt: {c: [null, BONE, '#8a6a4a', '#a8e0ff'], p: ['plate tusks fur', 'hood plume', 'band', 'sabatons ember']},
+  lesserhunt: {c: [null, BONE, '#4a3422', '#ffd8a0'], p: ['jerkin quills fur fringe chain', 'teeth', 'bracers scales']},
+  elderhunt: {c: [null, BONE, '#8a6a4a', '#a8e0ff'], p: ['plate tusks fur spikes tassets', 'hood plume', 'band', 'sabatons ember']},
   eyrie: {c: [null, '#8a6a42', '#5a6a80', '#ffe8b0'], p: ['hood plume', 'gauntlets', 'boots fur', 'whistle']},
-  hornward: {c: [null, BONE, '#5a3a2a', '#ffd0a0'], p: ['robe mantle fur', 'hood horns', 'boots', 'horn']},
-  sledgejarl: {c: [null, BONE, '#6a4a32', '#c8f0ff'], p: ['nasal antlers fur', 'lamellar fur', 'mitts fur', 'boots fur']},
-  lightsveil: {c: [null, SILVER, '#6a4aa0', '#8affc8'], p: ['circlet veil', 'robe stars', 'gem', 'band']},
-  lightsing: {c: [null, GOLD, '#f0e8d8', '#ffe890'], p: ['cap bells fur', 'coat stitch', 'curl', 'bell']},
-  woodward: {c: [null, '#8a6a42', '#2f4a1e', '#d8ff8a'], p: ['hood leaves', 'jerkin bark leaves', 'bracers leaves', 'boots leaves']},
-  amber: {c: [null, GOLD, '#fff0c8', '#ffc84a'], p: ['circlet gem', 'robe stole comb', 'drop', 'gem']},
-  skyiron: {c: [null, SILVER, '#2e3a5a', '#a8d8ff'], p: ['visor star', 'plate star rivets', 'gauntlets', 'sabatons']},
-  starread: {c: [null, GOLD, '#5a6ab0', '#fff0a8'], p: ['cowl star', 'robe stars', 'astrolabe', 'gem']},
-  shardbreak: {c: [null, IRON, '#8a7a60', '#9af0e8'], p: ['cap goggles', 'jerkin rivets glass', 'gauntlets rivets', 'boots']},
-  harpoon: {c: [null, BONE, '#5a4a38', '#a8e0f0'], p: ['hood', 'coat rope', 'wraps', 'band']},
+  hornward: {c: [null, BONE, '#5a3a2a', '#ffd0a0'], p: ['robe mantle fur sash jewel', 'hood horns', 'boots', 'horn']},
+  sledgejarl: {c: [null, BONE, '#6a4a32', '#c8f0ff'], p: ['nasal antlers fur', 'lamellar fur spaul tassets', 'mitts fur', 'boots fur']},
+  lightsveil: {c: [null, SILVER, '#6a4aa0', '#8affc8'], p: ['circlet veil', 'robe stars wingp sash', 'gem', 'band']},
+  lightsing: {c: [null, GOLD, '#f0e8d8', '#ffe890'], p: ['cap bells fur', 'coat stitch collar tails', 'curl', 'bell']},
+  woodward: {c: [null, '#8a6a42', '#2f4a1e', '#d8ff8a'], p: ['hood leaves', 'jerkin bark leaves tassets jewel', 'bracers leaves', 'boots leaves']},
+  amber: {c: [null, GOLD, '#fff0c8', '#ffc84a'], p: ['circlet gem', 'robe stole comb collar jewel', 'drop', 'gem']},
+  skyiron: {c: [null, SILVER, '#2e3a5a', '#a8d8ff'], p: ['visor star', 'plate star rivets spaul tassets', 'gauntlets', 'sabatons']},
+  starread: {c: [null, GOLD, '#5a6ab0', '#fff0a8'], p: ['cowl star', 'robe stars collar sash', 'astrolabe', 'gem']},
+  shardbreak: {c: [null, IRON, '#8a7a60', '#9af0e8'], p: ['cap goggles', 'jerkin rivets glass crystal fringe', 'gauntlets rivets', 'boots']},
+  harpoon: {c: [null, BONE, '#5a4a38', '#a8e0f0'], p: ['hood', 'coat rope collar fringe', 'wraps', 'band']},
   truce: {c: [null, SILVER, '#4a7a8a', '#d0f8ff'], p: ['torc', 'gem', 'band', 'stone']},
-  mosslight: {c: [null, '#8a6a42', '#3a5a2a', '#c8ff70'], p: ['cowl leaves caps', 'robe bark leaves', 'drop', 'gem']},
-  longwatch: {c: [null, IRON, '#5a3a24', '#ffc060'], p: ['nasal crest', 'lamellar cape', 'mitts fur', 'firepot']},
-  runecarve: {c: [null, BONE, '#3a4a68', '#a8e8ff'], p: ['robe runes fur', 'wraps', 'torc', 'stone runes']},
-  unlitiron: {c: [null, '#4a3e2e', '#2e2620', '#ffb050'], p: ['great lamp crown', 'plate rivets', 'gauntlets rivets', 'sabatons', 'chain']},
-  greymother: {c: [null, BONE, '#4a4a5a', '#dfe8ff'], p: ['wolf', 'jerkin fur cape', 'bracers claws fur', 'boots fur', 'tooth']},
-  starwatch: {c: [null, GOLD, '#3a4a8a', '#fff4c0'], p: ['hood lens', 'coat stars', 'bracers', 'star', 'gem']},
-  finwife: {c: [null, '#f0ecf4', '#2e6a7a', '#fff0fa'], p: ['circlet pearls', 'robe mantle scales pearls', 'comb', 'gem', 'pearls']},
-  starwell: {c: [null, SILVER, '#22305e', '#d8ecff'], p: ['visor crest star', 'plate star stars cape', 'gauntlets', 'sabatons', 'gem']},
-  deepship: {c: [null, COPPER, '#12323c', '#8af0e0'], p: ['nasal horns', 'lamellar scales cape', 'bracers rope', 'boots', 'signet']},
-  heartwood: {c: [null, '#8a6236', '#3a2c1c', '#e0ff8a'], p: ['circlet antlers leaves', 'robe bark leaves', 'wraps leaves', 'boots leaves', 'drop']},
-  crownlight: {c: [null, SILVER, '#3a5a8a', '#b8ffe0'], p: ['crown veil gem', 'robe mantle stars', 'wraps', 'boots frost', 'shard']}};
+  mosslight: {c: [null, '#8a6a42', '#3a5a2a', '#c8ff70'], p: ['cowl leaves caps', 'robe bark leaves jewel sash', 'drop', 'gem']},
+  longwatch: {c: [null, IRON, '#5a3a24', '#ffc060'], p: ['nasal crest', 'lamellar cape spaul chain tassets', 'mitts fur', 'firepot']},
+  runecarve: {c: [null, BONE, '#3a4a68', '#a8e8ff'], p: ['robe runes fur sash', 'wraps', 'torc', 'stone runes']},
+  unlitiron: {c: [null, '#4a3e2e', '#2e2620', '#ffb050'], p: ['great lamp crown', 'plate rivets spikes jewel tails', 'gauntlets rivets', 'sabatons', 'chain']},
+  greymother: {c: [null, BONE, '#4a4a5a', '#dfe8ff'], p: ['wolf', 'jerkin fur cape spikes chain fringe', 'bracers claws fur', 'boots fur', 'tooth']},
+  starwatch: {c: [null, GOLD, '#3a4a8a', '#fff4c0'], p: ['hood lens', 'coat stars collar wingp sash', 'bracers', 'star', 'gem']},
+  finwife: {c: [null, '#f0ecf4', '#2e6a7a', '#fff0fa'], p: ['circlet pearls', 'robe mantle scales pearls crystal jewel sash', 'comb', 'gem', 'pearls']},
+  starwell: {c: [null, SILVER, '#22305e', '#d8ecff'], p: ['visor crest star', 'plate star stars cape wingp jewel tassets', 'gauntlets', 'sabatons', 'gem']},
+  deepship: {c: [null, COPPER, '#12323c', '#8af0e0'], p: ['nasal horns', 'lamellar scales cape spikes jewel tassets', 'bracers rope', 'boots', 'signet']},
+  heartwood: {c: [null, '#8a6236', '#3a2c1c', '#e0ff8a'], p: ['circlet antlers leaves', 'robe bark leaves collar jewel sash', 'wraps leaves', 'boots leaves', 'drop']},
+  crownlight: {c: [null, SILVER, '#3a5a8a', '#b8ffe0'], p: ['crown veil gem', 'robe mantle stars crystal jewel sash', 'wraps', 'boots frost', 'shard']}};
 const CKEY = {helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', amulet: 'amulet', ring: 'ring', trinket: 'trinket'};
 
 /* ------------------------------------------------------------------ distances */
@@ -243,6 +243,20 @@ function build(id, o){ const S = SETS[id], D = DRESS[id] || {c: [null, GOLD, '#8
     if (on('pearls')) for (let i = 0; i < 13; i++){ const a = -1.4 + i*.233; ball(p, [cx + sin(a)*27, cy + 93.5, cz + cos(a)*18.6], 1.7, () => set(TRIM, 2, 1.2)); }
     if (on('frost')) for (let i = 0; i < 10; i++){ const s = i % 2 ? 1 : -1, r = floor(i/2), a = [s*(10 + r*3.6), 114 - r*1.6, 2 - r], b = [s*(13 + r*5), 126 - r*2.6, -1 - r]; A(9, (x, y, z) => capD(x, y, z, a, b, 1.9, .3), (x, y) => set(GEM, 3, (y - a[1])*.1 - .4), lerp(a, b, .5)); }
     if (on('rope')) A(30, (x, y, z) => { const v = y - 96 - x*.72; return (abs(v) < 6 ? max(abs(F0(x, y, z)) - 1.5, abs(v) - 1.5) : abs(v) - 1.5)*.6; }, (x, y) => set(BN, 1, sin((x - y)*1.8) > .2 ? .2 : -1.2), [0, 96, 0]);
+    /* what makes it grander still (the user, 24 Dec: "make sure they have some fanciness so it doesnt look so flat"), as it is worn (tools/art/setsuits430.py FLAIR) */
+    if (on('collar')) A(20, (x, y, z) => { const t = (y - 112)/13, r = len2(x/(9.5 + t*6), (z + 1)/(8 + t*5)); return max(abs(r - 1)*9 - .9, abs(y - 118.5) - 6.5 - .5*sin(x*.9), z > 0 ? 4.5 + t*4 - abs(x) : -9)*.7; }, (x, y) => set(y > 122.5 ? TRIM : SEC, y > 122.5 ? 2 : 0, y > 122.5 ? .5 : (y - 117)*.1), [0, 118, 0]);
+    if (on('jewel')){ A(9, (x, y, z) => max((abs(x) + abs(y - 101)) - 7.4, abs(z - 16) - 1.6)*.6, () => set(TRIM, 2, .3), [0, 101, 16]); gem(p, [cx, 101 + cy, cz + 18], 4.4, .8); }
+    if (on('chain')) for (let i = 0; i < 15; i++){ const u = i/7 - 1, q = [u*15, 97 + u*u*12, 16.5 - u*u*5]; ball(p, [q[0] + cx, q[1] + cy, q[2] + cz], i === 7 ? 2.6 : 1.5, () => set(i === 7 ? GEM : TRIM, i === 7 ? 3 : 2, i % 2 ? .8 : -.3)); }
+    if (on('sash')) A(34, (x, y, z) => { const t = (78 - y)/50; return max(abs(z - 14.5 - t*(robe ? 8.5 : 3.5) - .8*sin(x*.9 + 1)) - 1, abs(x) - 5.2 - t*1.6, y - 78, 28 + .8*sin(x*1.1) - y)*.7; }, (x, y) => { set(SEC, 0, sin(x*.9 + 1) > .3 ? .8 : -.3); if (y < 32 || abs(x) > 4.4 + (78 - y)/50*1.6) set(TRIM, 2, .2); else if (abs(y - 37) + abs(x) < 2.4) set(GEM, 3, .3); }, [0, 53, 17]);
+    if (on('tassets')) for (const s of [-1, 1]) A(18, (x, y, z) => max(eD(x - s*15, y - 62, z - 5, 9, 15, 13), y - 74, abs(((y + 60) % 7.5) - 3.7) < 3.2 ? -9 : -.2)*.8, (x, y) => { set(MAIN, plate || lam ? 2 : 1, ((y + 60) % 7.5) < 1.3 ? -1.7 : .3); if (y < 51.5 || ((y + 60) % 7.5) > 6.4) set(TRIM, 2); }, [s*15, 62, 5]);
+    if (on('fringe')) for (let i = 0; i < 18; i++){ const u = i*PI/9, R = robe || coat ? 21 : 17.5, q = [sin(u)*R, 62, cos(u)*R*.76], e = [q[0]*1.1, 48 - (i % 3)*2.2, q[2]*1.1]; A(11, (x, y, z) => capD(x, y, z, q, e, 1.5, .9), (x, y) => set(y < 50 ? TRIM : SEC, 1, i % 2 ? .6 : -.5), lerp(q, e, .5)); }
+    if (on('tails')) for (const s of [-1, 1]) A(36, (x, y, z) => { const t = (76 - y)/56; return max(abs(len2(x*.9, z + 5) - 15 - t*11 - .9*sin(y*.2 + x*.5)) - .9, y - 76, 18 + 3*sin(x*.35) - y, 3 + t*4 - s*x, z - 8)*.65; }, (x, y) => { set(MAIN, 0, sin(x*.7) > .3 ? .6 : -.5); if (y < 23 + 3*sin(x*.35)) set(TRIM, 2, .2); }, [s*14, 47, -6]);
+    for (const k of [0, 1]){ const s = k ? 1 : -1, a = [sh[k][0] - cx, sh[k][1] - cy, sh[k][2] - cz], R = (r, d, m, c0) => A(r, d, m, c0);
+      if (on('spaul')) for (let i = 0; i < 2; i++){ const c0 = [a[0] + s*(2 + i*3), a[1] + 6 - i*7, a[2]]; R(18, (x, y, z) => max(abs(eD(x - c0[0], y - c0[1] + 3, z - c0[2], 13 - i*.5, 11.5, 13.5 - i)) - 1.1, c0[1] - 3.5 - y)*.8, (x, y) => { set(MAIN, 2, .4); if (y < c0[1] - 1 || abs(y - c0[1] - 6) < .7) set(TRIM, 2, .3); }, c0); }
+      if (on('spikes')) for (let i = 0; i < 3; i++){ const b = [a[0] + s*(i*4.5 - 2), a[1] + 8 - i*3, a[2]], e = [a[0] + s*(4 + i*8), a[1] + 25 - i*7.5, a[2] - 3]; R(13, (x, y, z) => capD(x, y, z, b, e, 2.9, .2), (x, y) => set(TRIM, 2, (y - b[1])*.08), lerp(b, e, .5)); }
+      if (on('crystal')) for (let i = 0; i < 4; i++){ const b = [a[0] + s*(i*3.6 - 3), a[1] + 6, a[2] + (i % 2 ? 4 : -3)], e = [a[0] + s*(1 + i*5.6), a[1] + 20 - abs(i - 1)*4, a[2] + (i % 2 ? 6 : -5)]; R(12, (x, y, z) => { const v = lerp(b, e, clamp((y - b[1])/(e[1] - b[1]), 0, 1)), t = (y - b[1])/(e[1] - b[1]); return max((abs(x - v[0]) + abs(z - v[2])) - 3.4*(t > .6 ? (1 - t)*2.5 : 1), b[1] - 3 - y, y - e[1])*.6; }, (x, y, z) => set(GEM, 3, (x < lerp(b, e, .5)[0] ? .7 : -.6)), lerp(b, e, .5)); }
+      if (on('wingp')) for (let i = 0; i < 6; i++){ const b = [a[0] + s*2, a[1] + 5 - i*1.2, a[2] - 3], e = [a[0] + s*(8 + i*3.2), a[1] + 25 - i*5.4, a[2] - 8]; R(15, (x, y, z) => capD(x, y, z, b, e, 2.7, 1.1), (x, y, z) => set(SEC, 0, (i % 2 ? .7 : -.2) + (y - b[1])*.03), lerp(b, e, .5)); }
+      if (on('wingp')) ball(p, [a[0] + s*3 + cx, a[1] + 5 + cy, a[2] + 5 + cz], 3.4, () => set(TRIM, 2, .4)); }
     function F0(x, y, z){ return (len2(x/20.8, z/14) - 1)*13; } }
 
   function glove(p, k){ const w = words.gloves, f = w[0], on = q => w.includes(q), a = J.el[k], b = J.ha[k], m = lerp(a, b, .28), d = lerp(a, b, 1.12), hard = f === 'gauntlets' ? 2 : f === 'wraps' ? 0 : 1, n = [(b[0] - a[0]), (b[1] - a[1]), (b[2] - a[2])], nl = len3(...n), al = (x, y, z) => ((x - a[0])*n[0] + (y - a[1])*n[1] + (z - a[2])*n[2])/(nl*nl);

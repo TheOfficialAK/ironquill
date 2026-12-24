@@ -35,7 +35,7 @@ import { whole } from '../sim/numfmt.js';
 import { fitWord } from '../sim/fitting.js';
 import { nine, blit, big } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
-import { itemIcon, setBody } from './gearart.js';
+import { itemIcon, setWorn } from './gearart.js';
 import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT, affixRange, topRoll, rollAt, pc, skillCalling, powerLine } from '../sim/items.js';
 import { TYPES } from '../sim/types.js';
 import { POWERS, PWR, powerRange, powerFor, altsOf, setPowerFor, powerText } from '../sim/powers.js';
@@ -271,7 +271,7 @@ export function cardRows(hud, g, G, it, o, x, w){
   // DETAILS, folded until tapped: how it is made and looks, who made it, where it was found, the wearer's condition
   rule(); button(st.det ? 'HIDE DETAILS' : 'DETAILS', () => { st.det = !st.det; }, 'cardDetails', st.det);
   if (st.det){
-    if (setBody(it)) line('Seen on any hero who wears it.', DIM, 'iset:' + it.set.id); else { const tw = typeWord(it); if (tw) line(`Worn as ${tw}.`, DIM, typeTip(it)); }      // how it is made (iq-m5-242)
+    if (setWorn(it)) line('Seen on any hero who wears it.', DIM, 'iset:' + it.set.id); else { const tw = typeWord(it); if (tw) line(`Worn as ${tw}.`, DIM, typeTip(it)); }      // how it is made (iq-m5-242)
     // the name is the look (iq-m5-304, G8): a named legendary's base and power under its name, what its name shows, who made it
     { const rw = it.dn ? rolledWhat(it) : null; if (rw) line(rw[0].toUpperCase() + rw.slice(1) + '.', '#e8c89a', 'rolledName');
       if (it.wasUnique) line('One of a kind: the guild holds the unique of its kind already, so this one came as its own.', '#c8b890', 'oneOfAKind');
