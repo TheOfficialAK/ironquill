@@ -475,7 +475,7 @@ export function commDay(g){
     const h = g.heroes[c.hero], M = MASTERS[c.master] || {name: 'The master'};
     const it = commPiece(g, c, h); g.stash.push(it);
     const away = new Set(awayNames(g)), home = h && !away.has(c.hero), worn = home && canUse(h.cls, it, h.lv) && handOver(g, c.hero, it);
-    const story = !h ? `${M.name} finishes ${it.name}, but ${c.hero} is no longer with the guild; it goes into the stash.` : worn ? `${M.name} hands ${c.hero} ${it.name} at the forge, still warm from the quench. ${it.made.line}` : home ? `${M.name} finishes ${it.name} for ${c.hero}, who has found better in the meantime; it goes into the stash.` : `${M.name} finishes ${it.name} for ${c.hero}; it waits at the hall for them to come home.`;
+    const story = !h ? `${M.name} finishes ${it.name}, but ${c.hero} is no longer with the guild; it goes into the stash.` : worn ? `${M.name} hands ${c.hero} ${it.name} at the forge, still warm from the quench. ${it.made.line}` : home ? `${M.name} finishes ${it.name} for ${c.hero}, who has found better in the meantime; it goes into the stash.` : `${M.name} finishes ${it.name} for ${c.hero}; ${g.realm && g.realm.camp && !g.realm.camp.packed ? 'it goes out to them with the forward camp\'s carrier, or waits for them here' : 'it waits at the hall for them to come home'}.`;
     feed(g, story, true);
     if (g.realm) g.realm.treNote = {at: g.clock || 0, text: `${it.name} is finished for ${c.hero}.`};
     treNote(g, 'commission', `${it.name} made for ${c.hero}`); }

@@ -130,7 +130,7 @@ export function treItem(G, k){
     else out.why = 'Nobody has asked for anything lately. Heroes ask now and then.';
     return out; }
   if (k === 'trainer'){ const T = trainerNow(G);
-    if (T) run(`${T.who}, ${TRAINERS[T.kind].name}`, hourOf(G) < T.from ? 'TOMORROW' : dWord(daysTo(G, T.until)), '', {bar: frac(G, T.from, T.until)});
+    if (T) run(`${T.who}, ${TRAINERS[T.kind].name}`, hourOf(G) < T.from ? (T.at ? 'ON THE ROAD' : 'TOMORROW') : dWord(daysTo(G, T.until)), '', {bar: frac(G, T.from, T.until)});
     else { const C = Object.keys(TRAINERS).filter(c => learners(G, c).length);
       if (C.length) fund(`${g$(trainerCost(G))} A WEEK`, `Lessons left for ${list([...new Set(C.flatMap(c => learners(G, c)))])}.`, trainerCost(G));
       else out.why = 'Nobody has a lesson left that a trainer could give.'; }

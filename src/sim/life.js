@@ -1328,6 +1328,9 @@ export function lifeAfterContract(g, siteId, won){
   // a deed: the nearest town the guild knows is glad of a clear on its doorstep (standing, iq-m5-042)
   { const S = siteById(siteId); if (S){ let best = null, bd = 420; for (const [id, rec] of Object.entries(L.places)){ const P = placeById(id); if (!P || !rec.visits) continue; const [px, py] = P.x != null ? [P.x, P.y] : NODES[P.node] || [0, 0], dd = Math.hypot(S.x - px, S.y - py); if (dd < bd){ bd = dd; best = id; } }
     if (best){ addRegard(L.places[best], 1); standingCheck(g, L, best, H); } } }
+  questCleared(g, siteId, L, H, r); }
+/* a dungeon the open town quests want cleared is cleared: by the Company, or by a squad sent in its place (sim/squads.js) */
+export function questCleared(g, siteId, L = fixLife(g), H = hourOf(g), r = rng(hashSeed('lifeq', g.realm.seed, H, siteId))){
   for (const q of L.quests){ if (q.state !== 'open') continue; const s = q.steps[q.step]; if (!s) continue;
     if (s.k === 'clear' && s.site === siteId && !(s.qd && qdLive(g, 'life:' + q.id))){ log(L, H, q.place, `"${q.name}": ${(siteById(siteId) || {}).name} is cleared.`, 1); advance(g, L, q, H, r); }
     else if (s.k === 'slay'){ const n = ((g.monsters && g.monsters.named) || []).find(x => x.id === s.named); if (n && (n.deaths || 0) > s.deaths) advance(g, L, q, H, r); } }
