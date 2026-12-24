@@ -60,7 +60,7 @@ import { wearHour } from './wear.js';
    reach of the way home; its smith mends at repair of the usual price; a camp rest is stay hours; a camp's tending
    halves what is left of a wound (mend) */
 export const CAMP_TUNE = {far: 12, need: 30, setup: 55, daily: 11, idle: 28, dry: 5, stash: 6, reach: .6, repair: .75, stay: 4, mend: .5, minSetup: 12, minDaily: 3, restK: .75, temper: 1,
-  sup: 6, low: 3, load: 6, supShare: .5, outing: 10, sell: 3, pack: 1.5, care: 7, ease: .5, pay: .85, out: .96};
+  sup: 6, low: 3, load: 6, supShare: .5, outing: 10, sell: 3, pack: 1.5, care: 7, ease: .5, pay: .85};
 /* (14 Dec, the user: forward camps last while the Company works their country, and it goes back to them to rest and unload):
    sup days of stores laid in at setting up, low the days left when the guild's carrier sets out from the hall with load more;
    supShare of the daily keep is the stores (paid as a carrier sets out), the rest the hands' wages, so a camp costs what it
@@ -153,11 +153,10 @@ export function nearCamp(g, C, dest){
   const s = siteById(dest); if (!s) return false;
   return legHours(g, pathBetween(C.id, dest, g)) < legHours(g, pathBetween('hall', dest, g)) * CAMP_TUNE.reach;
 }
-/* the Company's renown and experience from a contract in a standing camp's country, against the same contract elsewhere: the
-   walks saved must never make the road to the north shorter (24 Dec, the user: "decrease the renown gained or the exp"). Elsewhere too the Company, no longer
-   called home by every raid scouted, takes about one contract in twenty-five more, so its renown there is out of what it was */
-export const campPay = (g, siteId, else_ = 1) => { const C = theCamp(g); return C && nearCamp(g, C, siteId) ? CAMP_TUNE.pay : else_; };
-export const renownPay = (g, siteId) => campPay(g, siteId, CAMP_TUNE.out);
+/* the Company's experience from a contract in a standing camp's country, against the same contract elsewhere: the walks
+   saved must never make the road to the north shorter (24 Dec, the user: "decrease the renown gained or the exp"). Its renown
+   is whole again since a lost dungeon costs some (sim/realm.js renownLoss): both together left the early months far too slow */
+export const campPay = (g, siteId) => { const C = theCamp(g); return C && nearCamp(g, C, siteId) ? CAMP_TUNE.pay : 1; };
 const campTop = (g, lv) => lv + ({Bold: 2, Steady: 0, Careful: -2})[(g.charter || {}).temperament || 'Steady'];
 /* work for the Company near a camp (standing, or one that might be set up at placeId): the best site within reach of
    the camp at the party's level (a touch under it, as the Steward likes), or null */

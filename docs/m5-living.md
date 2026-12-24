@@ -7342,7 +7342,7 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
   sounds keep their own pitch. The background, time away and the Ashfall War (already at its natural pace) are untouched.
 - Check: the static "a watched scene keeps the game's pace" (the ease, the hold, the way back) and, in a browser, `tools/watchpace289.cjs`.
 
-## A lost dungeon costs renown (24 Dec, for 430)
+## A lost dungeon costs renown (24 Dec, for 431)
 
 The user, 24 Dec: "can we make losing a dungeon us lose renown? in case its not already in place." It was not: a lost run paid up to about an eighth of a win, and more with lieutenants slain.
 
@@ -7351,3 +7351,14 @@ The user, 24 Dec: "can we make losing a dungeon us lose renown? in case its not 
 - **Nothing lost:** a way in that would not open (`sim/progress.js endOut`) and a guild raid's heart shut by the others' wings (`result.noFault`); an epic's deep (its price is a day and a share of the finds); another guild's run by the Party Finder (it pays nothing and costs nothing).
 - **Said:** the dungeon's sheet (IF LOST), the lair door, the feed's one line, the result card, a squad's run card, Since you left in one figure, the tip `lossRenown` and the rank page of the handbook. The Steward's bars at the stairs and the lair door are unchanged.
 - **Older saves:** nothing stored, nothing to change. Check `tools/police/lost430.mjs` and its canary.
+
+## The pace of the camp, the clerics and the lost dungeons together (24 Dec, for 431)
+
+Four builds joined on 429 (5c6994d2): the forward camp (9bf8e465), clerics at the back (d49b5c20), high dungeons 2 and 3 with the Steward trying new ones (d31c9073) and a lost dungeon's renown. The user, 24 Dec: "drop the ex/renown if needed, but leave the equipments drop rates etc untouched."
+
+- **What ran quicker:** joined as they came, rank C fell on days 467, 475 and 402 (seeds 4100, 6100, 8400) against 491, 492 and 487 on 428. Not levels: the same few named monsters, always coming back, were slain about five times as often, each time for about two wins' worth.
+- **The trim** (`sim/monsters.js settleMonsters`): a named monster's first death pays in full, each later one three quarters. Half was tried: 526, 539, 485 and 445, too near the pace check's slow limit (530 and 552) to live beside the next build.
+- **The camp's own cut in renown is gone** (`sim/camps.js`; its experience cut near the camp, .85, stays): on top of a loss that costs, the first 300 days fell to 7,684 on seed 4100, a quarter under the stored 10,226.
+- Items, drops, rarity, materials and gold untouched; the stored baseline and its 15% limit untouched.
+- **Conflicts settled:** `sim/company.js stewardNext` asks the camp's `questWait` first, then `freshFirst`, then the quest; `sim/guild.js settleSite` keeps the high dungeons' `HIGH.rn` with the loss; `view/campmap.js` the camp's grown zones with 428's `SAY_AT`.
+
