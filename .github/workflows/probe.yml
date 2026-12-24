@@ -15,16 +15,20 @@ env:
   NODE_PATH: /opt/node-tools/node_modules
   PORT: 8765
 jobs:
-  a:
-    uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ inputs.ref }}", roads: '[1, 2]', part: 1, secs: 60}
-  b:
-    needs: [a]
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ inputs.ref }}", roads: '[1, 2]', part: 2, from: 1, secs: 60}
-  c:
-    needs: [b]
-    if: ${{ !cancelled() }}
-    uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ inputs.ref }}", roads: '[1, 2]', part: 3, from: 2, secs: 60}
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: .github/ci/install-tools.sh
+      - run: |
+          nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
+          for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
+      - run: node .github/ci/probe.cjs "$PORT" || true

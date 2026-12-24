@@ -144,27 +144,60 @@ jobs:
             /tmp/full-${{ matrix.shard }}.json
           if-no-files-found: ignore
 
-  # (19 Dec, Alastair: "run only when there's a new deploy and once only") after a deploy that went live, once, against the
-  # commit just deployed; never before or beside it, never for a run that deployed nothing. Roads 1 and 2 are longer than a
-  # job may run, so they are played in up to three parts, each taking up where the last stopped (25 Dec); road 3 fits in one
   long:
-    name: Long roads
+    name: Long road ${{ matrix.long }}
+    # (19 Dec, Alastair: "run only when there's a new deploy and once only") after a deploy that went live, once,
+    # against the commit just deployed; never before or beside it, never for a run that deployed nothing
     needs: [deploy]
     if: needs.deploy.outputs.deployed == 'true' && (github.event_name != 'workflow_dispatch' || inputs.long)
-    uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ needs.deploy.outputs.commit }}", roads: '[1, 2, 3]', part: 1}
-  long-2:
-    name: Long roads, part 2
-    needs: [deploy, long]
-    if: ${{ !cancelled() && needs.long.result != 'skipped' }}
-    uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ needs.deploy.outputs.commit }}", roads: '[1, 2]', part: 2, from: 1}
-  long-3:
-    name: Long roads, part 3
-    needs: [deploy, long-2]
-    if: ${{ !cancelled() && needs.long-2.result != 'skipped' }}
-    uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ needs.deploy.outputs.commit }}", roads: '[1, 2]', part: 3, from: 2}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        long: [1, 2, 3]      # (19 Dec, Alastair's "Deploy now") 3: the Treasury's long road, which holds no deploy either
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_REF }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Bring back this road's saved check result
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/checks.json
+          key: checks-long-${{ matrix.long }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            checks-long-${{ matrix.long }}-
+      - name: Run this long road, full length
+        env:
+          CHECKS_CACHE_PASSED: '1'
+          CHECKS_SLOW: '3'
+        run: |
+          CHECKS="$(node .github/ci/shard.mjs --long=${{ matrix.long }})"
+          node tools/checks.mjs --tier=full --workers=1 --checks="$CHECKS" \
+            --report=docs/police-report.md --json=/tmp/long-${{ matrix.long }}.json
+      - name: Show every error in full
+        if: failure()
+        run: awk '/^## /{p = ($0 ~ /[Ee]rror|[Ff]ail/)} p' docs/police-report.md || true
+      - name: Save this road's check result for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/checks.json
+          key: checks-long-${{ matrix.long }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: long-road-${{ matrix.long }}
+          path: |
+            docs/police-report.md
+            /tmp/long-${{ matrix.long }}.json
+          if-no-files-found: ignore
 
   canary:
     name: Canaries
@@ -217,7 +250,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      commit: ${{ steps.done.outputs.commit }}      # (the commit put live: a later part of a long road plays the same one)
       deployed: ${{ steps.done.outputs.deployed }}      # (true only when this run put the build live: the long roads run after it)
     steps:
       - uses: actions/checkout@v4
@@ -256,4 +288,3 @@ jobs:
         run: |
           echo "Live at https://ironquill-eaa9f.web.app" >> "$GITHUB_STEP_SUMMARY"
           echo "deployed=true" >> "$GITHUB_OUTPUT"
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
