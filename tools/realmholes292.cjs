@@ -3,7 +3,7 @@
 // a fixed 60, so each new chunk threw away one still in view and the view never filled. This draws the map at the least
 // zoom's size on a 17 Pro and a 16 Pro Max, waits until every chunk in view is painted, pans and waits again.
 // Usage: node tools/realmholes292.cjs <port>         prints "the realm map fills when zoomed out" when it holds
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = process.argv[2] || '8765';
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}}), p = await c.newPage();

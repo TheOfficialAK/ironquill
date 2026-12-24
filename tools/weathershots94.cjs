@@ -18,7 +18,7 @@
 // Writes one screenshot a case (<outdir>/<case>.png) and <outdir>/weather94.json.
 // Usage: node tools/weathershots94.cjs <outdir> <port> [only] [frames]   (only: cases whose name starts with one of these)
 //        PERF=1 [SLOW=4] node tools/weathershots94.cjs <outdir> <port> [only]   (frame times instead: the game's own work a frame)
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const OUT = process.argv[2] || '/tmp/wx94', PORT = process.argv[3] || '8841', ONLY = process.argv[4] && process.argv[4] !== 'all' ? process.argv[4].split(',') : null, NF = +(process.argv[5] || 48);
 (async () => {
   require('fs').mkdirSync(OUT, {recursive: true});

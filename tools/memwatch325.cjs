@@ -9,7 +9,7 @@
 // Usage: node tools/memwatch325.cjs [port] [minutes] [json out]
 //   STEP=seconds a scene (default 25), SPEED= the game's speed (default 3), TRACE=0 no per-maker grouping,
 //   SLOW= CPU throttling (default 1), OFFLINE=1 after the run: cut the network, reload, play a minute (the offline check)
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const fs = require('fs');
 const PORT = process.argv[2] || '19325', MIN = +(process.argv[3] || 10), OUT = process.argv[4] || null;
 const STEP = +(process.env.STEP || 25), SPEED = +(process.env.SPEED || 3), TRACE = process.env.TRACE !== '0', SLOW = +(process.env.SLOW || 1);

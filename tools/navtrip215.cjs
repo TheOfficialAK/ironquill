@@ -10,7 +10,7 @@
 //                realm to browse, HALL the Quarter above ground, GUILD the Guild screen) with its tab lit and no sheet under it
 //   blank sheets the HUD's guard (src/view/hud.js drawModalBody): no sheet drew nothing on the way (hud.faults)
 // Usage: node tools/navtrip215.cjs [port] [shotdir]   (prints "navigation round trips hold" when all is well)
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = process.argv[2] || process.env.PORT || 8765, OUT = process.argv[3] || null;
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 2, hasTouch: true, isMobile: true}), p = await c.newPage();

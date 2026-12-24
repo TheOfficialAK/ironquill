@@ -3,7 +3,7 @@
 // the header's card and the foot (BACK TO MAP and the tab bar), at a readable zoom, and the camera still for three seconds
 // once framed. Prints "ok <camp>" or "FAIL <why>" a camp, and "the camps hold their frame" when all hold.
 // Usage: node tools/camp285.cjs [port]   (serve the folder first: python3 -m http.server <port>)
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = process.argv[2] || process.env.PORT || '19285';
 const PHONES = [{name: 'iPhone 16 Pro', w: 402, h: 874}, {name: 'iPhone 17 Pro Max', w: 440, h: 956}];
 const CAMPS = [{name: 'bedrolls at night', hour: 1, o: {loc: 'meadow', kit: {shelter: 'roll', fire: 1, banner: false, cart: null, mules: 0}, wx: 'clear'}},

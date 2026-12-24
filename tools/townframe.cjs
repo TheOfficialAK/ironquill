@@ -9,7 +9,7 @@
 // and the drawing calls of a frame at full speed (the median, some 1550 there; MAX_CALLS at most), and after the camera
 // jumps to the house farthest from the square, how long a house on the screen stays a plain box before its painting is
 // up (MAX_BOX seconds at most at full speed)
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = process.argv[2] || process.env.PORT || '8765', PLACES = (process.argv[3] || 'town,highmoor,saltmere').split(',');
 const MAX_CV = +(process.env.MAX_CV || 150), MAX_CALLS = +(process.env.MAX_CALLS || 1450), MAX_BOX = +(process.env.MAX_BOX || 20);
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 4), SETTLE = +(process.env.SETTLE || 90), CLOSE = process.env.CLOSE != null ? process.env.CLOSE : 'highmoor', PHONE = process.env.PHONE != null ? process.env.PHONE : 'highmoor';

@@ -3,7 +3,7 @@
 // and effects at once), samples the canvas every 150 ms while a fight is on, and fails a frame whose mean
 // brightness jumps past WASH.jump above the floor's own quiet level, or past WASH.abs outright. Needs the local server.
 // Usage: PORT=8765 node tools/washout116.cjs [outdir] [contracts=3]   (prints "no white-out" when every frame held)
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const fs = require('fs');
 const WASH = {jump: 38, abs: 150};
 const out = process.argv[2] || null, N = +(process.argv[3] || 4), PORT = process.env.PORT || 8765;

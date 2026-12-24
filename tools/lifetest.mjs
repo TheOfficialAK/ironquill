@@ -2,6 +2,7 @@
 // came to (gold, XP as a share of a level, items, quests, renown, mood) plus a sample of the stories, to check the
 // balance (gold about break-even; XP and items small beside contracts) and the variety. It also checks a stay replays
 // exactly. Usage: node tools/lifetest.mjs [stays] [level]
+import './police/fixedguild.cjs';      /* (the same guild every run) */
 import { newGuild } from '../src/sim/guild.js';
 import { lifeHour, fixLife, lifeNow, ACTIVITIES, QUESTS, lifeAfterContract, population } from '../src/sim/life.js';
 import { PLACES, stayHours } from '../src/sim/world.js';

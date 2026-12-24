@@ -9,7 +9,7 @@
 // THE GATE (Alastair, 22 Dec: "Deploy 419 with limit"): no build goes live holding more than LIMIT MB in its worst place,
 // after collecting. It fails too when it could not tell: a place not shown, a guild under 55, nothing measured.
 //   LIMIT=MB  another limit (0: none, measure only)
-const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
+const { chromium } = require('./police/fixedguild.cjs'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..'), ROUNDS = +(process.env.ROUNDS || 2), DWELL = +(process.env.DWELL || 12), TOP = +(process.env.TOP || 14), LIMIT = +(process.env.LIMIT ?? 380), HEROES = 55;      // (the most any place may hold, MB: the worst place 335 on this build, 550 on 417)
 const SCENES = (process.env.SCENES || 'hall,estate,realm,town:highmoor,dungeon:cinderfield,raid,heroes,town:saltmere,realm').split(','), wait = ms => new Promise(r => setTimeout(r, ms));
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));
