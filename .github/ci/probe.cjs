@@ -1,6 +1,0 @@
-// temporary: this branch and iq-m5-426 turn about, the same camps; removed before the build
-const {spawn, execSync} = require('child_process'), path = require('path'), P = process.argv[2] || '8765', ROOT = path.join(__dirname, '../..');
-execSync('git fetch -q --depth 1 https://github.com/TheOfficialAK/ironquill eaf1f79b55d64d911aef8217604f1b2be46aaef1 2>/dev/null || git fetch -q --depth 1 https://github.com/TheOfficialAK/ironquill main; git worktree add -q --detach /tmp/old FETCH_HEAD; git -C /tmp/old log --oneline -1', {cwd: ROOT, stdio: 'inherit'});
-spawn('python3', ['-m', 'http.server', '8766'], {cwd: '/tmp/old', stdio: 'ignore', detached: true}).unref();
-const run = (TAG, port, PIC) => new Promise(r => { const c = spawn('node', [path.join(__dirname, 'see.cjs'), port], {env: {...process.env, TAG, PIC: PIC ? '1' : ''}}); let o = ''; c.stdout.on('data', d => o += d); c.stderr.on('data', d => o += d); const t = setTimeout(() => c.kill('SIGKILL'), 7*60000); c.on('close', () => { clearTimeout(t); process.stdout.write(o + '\n', r); }); });
-(async () => { await new Promise(r => setTimeout(r, 2500)); for (let k = 0; k < 3; k++){ await run('new', P, !k); await run('old', '8766', !k); } process.exit(0); })();

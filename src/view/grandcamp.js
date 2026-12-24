@@ -168,7 +168,7 @@ export function campPlan(run, N){ const d = run.d, W = d.W, H = d.H, key = N.n +
   const work = bench ? [bench.x + .5, bench.y + 1.5] : [N.x + 1.5, N.y + 1.5];
   /* the guards' rounds while the Company sleeps: a doorway, the fire's side, the edge of the light all round, the other doorway */
   const edge = []; for (let k = 0; k < 8; k++){ const a = k*Math.PI/4, x = N.x + Math.cos(a)*3.6, y = N.y + Math.sin(a)*3.6, i = Math.floor(y)*W + Math.floor(x); if (inRoom(i) && okCell(run, i) && !clear.has(i)) edge.push([x, y]); }
-  const P0 = post(0), P1 = post(1), round = [P0.at, ...edge.slice(0, 4), P1.at, ...edge.slice(4), [N.x + .9, N.y + .9]];
+  const P0 = post(0), P1 = post(1), round = [P0.at, ...edge.slice(0, 4), P1.at, ...edge.slice(4), [N.x + .9, N.y + .9]].filter(q => Math.hypot(q[0] - N.x, q[1] - N.y) <= GCAMP.postMax);      /* (a doorway across a great hall is no part of it: a guard paused there was out of the camp's sight, Hollowmere seed 9100) */
   const plan = {key, pieces, posts: [P0, P1], work, rolls, round, refused: P.refused}; S.plan = plan; return plan; }
 /* the point at the edge of the camp's light nearest a doorway too far from the fire to stand watch at (GCAMP.postMax) */
 function nearEdge(plan, at, N){ let best = null, bd = Infinity; for (const q of plan.round){ if (Math.hypot(q[0] - N.x, q[1] - N.y) > GCAMP.postMax) continue; const dd = Math.hypot(q[0] - at[0], q[1] - at[1]); if (dd < bd){ bd = dd; best = q; } } return best || [N.x + .9, N.y + .9]; }
