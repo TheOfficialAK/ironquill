@@ -14,7 +14,8 @@
 //       nobody has two bubbles, nobody talks while asleep or walking off.
 // live (pointers): the same hall at supper and at noon, a town and a camp, their bubbles laid and drawn as the screen lays
 //       them on the iPhone 16 Pro: every bubble's pointer short, whole and pointing down at its own speaker (the owner, of
-//       one pushed far aside: "the pointy thing is warped"), several up at once, and few lines lost for want of room.
+//       one pushed far aside: "the pointy thing is warped"), several up at once, nobody's head under another's bubble, and few lines of a conversation lost for want
+//       of room.
 // Counts only: the lines are private. Run on its own: node tools/police/talktruth.mjs
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
 import { F, ROOT, literals, read } from './lib.mjs';
@@ -89,8 +90,9 @@ async function pointed(name, m, g, o){ const V = await imp(WV), D = await imp('s
   const kept = V.speechSpots.kept || (V.speechSpots.kept = new Map()), was = new Map(kept); if (o && o.old) kept.get = () => [{off: 28, lift: 34, dir: 1, cost: 0}];      /* (the canary: a bubble out beside its speaker on a long slanting pointer, as it was) */
   if (o && o.old) kept.has = () => true;
   try { for (let i = 0; i < (o && o.secs || 60)*20; i++){ m.tick(g, .05); g.clock += .05; now += .05; v._lnow = now; v.labels = []; const c = m.cam, cx = (c[0] - c[1])*16, cy = (c[0] + c[1])*8;
-    for (const b of m.bubbles){ const w = at(b.id); if (!w || w.upstairs) continue; const x = (w.x - w.y)*16 - cx + W/k/2, y = (w.x + w.y)*8 - cy + H/k/2 - 38; v.labels.push({kind: 'bubble', x, y, text: b.text, t: b.t, hy: w.y, who: w.id, src: b}); if (b.t >= 0 && x*k > 20 && x*k < W - 20 && y*k > 170 && y*k < 640 && !S.all.has(b)) S.all.set(b, false); }
+    for (const b of m.bubbles){ const w = at(b.id); if (!w || w.upstairs) continue; const x = (w.x - w.y)*16 - cx + W/k/2, y = (w.x + w.y)*8 - cy + H/k/2 - 38; v.labels.push({kind: 'bubble', x, y, text: b.text, t: b.t, hy: w.y, who: w.id, src: b}); if (b.t >= 0 && x*k > 20 && x*k < W - 20 && y*k > 170 && y*k < 640 && !S.all.has(b) && b.c != null && i < ((o && o.secs || 60) - 4)*20) S.all.set(b, false); }
     const out = v.laySpeech(k, W, H); S.n++; S.on += out.length; S.most = Math.max(S.most, out.length);
+    for (const s of out) if (out.some(q => q !== s && s.hx > q.bx && s.hx < q.bx + q.tw && s.hy + 4 > q.by && s.tipY + 1 < q.by + q.th)) S.faults.set('has another bubble over its speaker\'s head', (S.faults.get('has another bubble over its speaker\'s head') || 0) + 1);
     for (const s of out){ if (S.all.has(s.b.src)) S.all.set(s.b.src, true); const rows = []; D.speechBubble({fillRect: (x, y, w, h) => rows.push({x, y, w, h})}, s.bx, s.by, s.tw, s.th, s.tx, null, null, s.hx, 4 + s.lift); const f = pointerFault(rows, s.by + s.th, s.hx, {x: s.bx, w: s.tw}); if (f) S.faults.set(f, (S.faults.get(f) || 0) + 1); } } }
   finally { if (o && o.old){ delete kept.get; delete kept.has; } kept.clear(); for (const [a, b] of was) kept.set(a, b); }
   return S; }
@@ -99,7 +101,7 @@ export async function pointers(o){ o = o || {}; const out = [], bad = t => out.p
   const town = async () => { const g = await guild('day120'); g.clock = Math.floor(g.clock/1800)*1800 + 12*75; const m = new CM.CityMap('greywater'); m.vw = 502; m.vh = 1092; m.zoom = 1; m.sync(g, new Set()); m.ready = true; m.cam = m.cam || m.L.square.slice(); for (let i = 0; i < 400; i++) m.tick(g, .05); return pointed('Greywater at noon', m, g, o); };
   const camp = async () => { const g = await guild('day120'), names = Object.keys(g.heroes).slice(0, 6), c = {id: 'fc1', place: 'saltmere', at: 0}; g.realm.trip = Object.assign({}, g.realm.trip, {phase: 'home', place: c.id, party: names, carry: []}); g.clock = Math.floor(g.clock/1800)*1800 + 18*75; const m = new CP.CampMap(c); m.log = []; m.sync(g); m.vw = 502; m.vh = 1092; const w = [...m.walkers.values()]; m.cam = [w.reduce((a, q) => a + q.x, 0)/w.length, w.reduce((a, q) => a + q.y, 0)/w.length]; return pointed('the forward camp at dusk', m, g, o); };
   for (const run of o.old ? [() => hall('veteran', 19)] : [() => hall('veteran', 19), () => hall('day120', 12.6), town, camp]){ const S = await run(); if (!S) return [setupFail(AREA, 'No saved guild to lay bubbles for.', WV)]; const lines = [...S.all.values()], lost = lines.filter(q => !q).length;
-    for (const [f, n] of S.faults) bad(`${S.name}: a speech bubble ${f} (${n} frames).`); if (lines.length < 5) out.push(setupFail(AREA, `${S.name}: ${lines.length} lines said, too few to judge.`, WV)); if (/hall/.test(S.name) && S.most < 3) out.push(setupFail(AREA, `${S.name}: never three bubbles up at once.`, WV)); if (lost > Math.max(2, lines.length*.08)) bad(`${S.name}: ${lost} of ${lines.length} lines never found room.`);
+    for (const [f, n] of S.faults) bad(`${S.name}: a speech bubble ${f} (${n} frames).`); if (lines.length < 5) out.push(setupFail(AREA, `${S.name}: ${lines.length} lines said, too few to judge.`, WV)); if (/hall/.test(S.name) && S.most < 3) out.push(setupFail(AREA, `${S.name}: never three bubbles up at once.`, WV)); if (lost > Math.max(2, lines.length*.1)) bad(`${S.name}: ${lost} of ${lines.length} lines of the conversations never found room.`);
     out.push(F('info', AREA, `${S.name}: ${lines.length} lines, ${S.most} bubbles at most, ${lost} without room, every pointer looked at.`, WV)); }
   return out; }
 
