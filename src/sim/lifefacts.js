@@ -35,11 +35,12 @@ export function factsOf(p){ const n = p.name, key = n + '|' + (p.cls || '') + '|
     if (!F.old && !p.folk && pct(n, 'haspet') < 40){ F.pet = pet[0]; F.petn = pet[1]; } }
   FACTS.set(key, F); return F; }
 /* the libraries' form: "# id cond cond..." a topic, "[cond !cond] ~a / b / a" a conversation ('~' the other one opens;
-   "A: ... / B: ..." names the turns of three) */
+   "A: ... B: ..." names the turns of three or more, up to F, with or without the slashes). n: how many voices a
+   conversation wants. A topic written in two files is one topic */
 export function parseTalk(files){ const LIB = []; let T = null;
   for (const s of files) for (const raw of s.split('\n')){ const l = raw.trim(); if (!l) continue;
-    if (l[0] === '#'){ const [id, ...cond] = l.slice(1).trim().split(/\s+/); LIB.push(T = {id, cond, lines: [], n: LIB.length}); continue; }
+    if (l[0] === '#'){ const [id, ...cond] = l.slice(1).trim().split(/\s+/); T = LIB.find(q => q.id === id && q.cond.join() === cond.join()); if (!T) LIB.push(T = {id, cond, lines: [], n: LIB.length}); continue; }
     const m = /^\[([^\]]*)\]\s*/.exec(l); let body = m ? l.slice(m[0].length) : l; const flip = body[0] === '~'; if (flip) body = body.slice(1);
-    const named = /^[ABC]: /.test(body), turns = body.split(' / ').map((t, i) => { const q = named && /^([ABC]): (.*)$/.exec(t); return q ? [q[1].toLowerCase(), q[2]] : [(i % 2 === (flip ? 1 : 0)) ? 'a' : 'b', t]; });
-    T.lines.push({cond: m ? m[1].trim().split(/\s+/) : [], turns, id: T.id + '#' + T.lines.length}); }
+    const named = /^[A-F]: /.test(body), turns = body.split(named ? /(?: \/)? (?=[A-F]: )/ : ' / ').map((t, i) => { const q = named && /^([A-F]): (.*)$/.exec(t); return q ? [q[1].toLowerCase(), q[2]] : [(i % 2 === (flip ? 1 : 0)) ? 'a' : 'b', t]; });
+    T.lines.push({cond: m ? m[1].trim().split(/\s+/) : [], turns, n: Math.max(...turns.map(t => t[0].charCodeAt(0) - 96)), id: T.id + '#' + T.lines.length}); }
   return LIB; }
