@@ -1597,7 +1597,7 @@ export class RealmMap {
     if (pa){ let [x, y, dx, dy] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); { const sq = sightPos(g, [x, y]); if (sq){ dx = sq[0] - x; dy = sq[1] - y; [x, y] = sq; } } party = {x, y, dx, dy, mode: sightNow(g) ? 'foot' : pa.mode || 'foot'}; }      // (stopped at a sight on the way: walked out to it and back, on foot, sim/sights.js)
     if (!this.cam){ const T = g.realm.trip, s = T && T.site && SITES.find(q => q.id === T.site), P0 = T && T.place && placeById(T.place);
       this.cam = party ? [party.x, party.y] : s ? [s.x, s.y] : P0 ? NODES[P0.node].slice() : [HALL.x + 30, HALL.y - 60]; this.follow = !!party; }
-    if (party && this.follow){ this.cam[0] += (party.x - this.cam[0])*.05; this.cam[1] += (party.y - this.cam[1])*.05; }
+    if (party && this.follow){ const o = this.off || 0; this.cam[0] += (party.x + o - this.cam[0])*.05; this.cam[1] += (party.y + o - this.cam[1])*.05; }
     this.clamp();
     const cIX = IX(this.cam[0], this.cam[1]), cIY = IY(this.cam[0], this.cam[1]), ox = Math.round(cIX - vw/2), oy = Math.round(cIY - vh/2);
     odoCam(ox, oy, now); const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))]; this.lastS = S;      /* (kept for the finale's beats laid over the map, view/finale.js) */      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
@@ -2153,6 +2153,9 @@ export class RealmMap {
       c.globalAlpha = cl.a*f; c.drawImage(cl.img, X, Y);
       if (NKc > .01 || DKc > .01){ const sil = cl.sil || (cl.sil = silhouette(cl.img)); if (DKc > .01){ c.globalAlpha = cl.a*f*DKc*.3; c.drawImage(sil.dusk, X, Y); } if (NKc > .01){ c.globalAlpha = cl.a*f*NKc*.8; c.drawImage(sil.night, X, Y); } }
       c.globalAlpha = 1; }
+    // the spot the map has just glided to: two gold rings opening on it, gone in a moment and a half (the user, 24 Dec)
+    if (this.spot){ const a = (performance.now() - this.spot.t0)/1000, q = this.spot.to || this.companyPt(g); if (a > 1.5 || !q) this.spot = null; else { const [x, y] = S(q[0], q[1]); c.save();
+      for (const d of [0, .35]){ const u = (a - d)/1.1; if (u <= 0 || u >= 1) continue; const r = 12 + 30*(1 - (1 - u)*(1 - u)), al = Math.min(1, (1 - u)*1.6); for (const [w, m] of [[4, .28], [1.5, 1]]){ c.strokeStyle = `rgba(255,216,120,${(al*m).toFixed(3)})`; c.lineWidth = w; c.beginPath(); c.ellipse(x, y, r, r*.55, 0, 0, Math.PI*2); c.stroke(); } } c.restore(); } }
     // the weather over everything, eased (iq-m5-094: a fog's veil, a storm's dark and a downpour's grey came on at once)
     if (SK.fog > .01){ c.fillStyle = `rgba(190,196,210,${(.1*SK.fog).toFixed(3)})`; c.fillRect(0, 0, vw, vh); }      // (the banks themselves lie over the low ground: fogLayer)
     const dk = .36*(SK.storm || 0) + .16*Math.max(0, Math.min(1, ((SK.rain || 0) - .7)/.3))*(1 - (SK.storm || 0)); if (dk > .004){ c.fillStyle = `rgba(20,24,40,${dk.toFixed(3)})`; c.fillRect(0, 0, vw, vh); }
@@ -2211,12 +2214,19 @@ function millSails(a){ const Q = Math.PI/2, k = ((Math.round(a/Q*32) % 32) + 32)
 export function makeCloud(x, y, k){
   const storm = k === 'storm', wet = k === 'rain' || storm, R = Math.random;
   const w = (storm ? 70 + R()*40 : wet ? 56 + R()*34 : 40 + R()*44) | 0, ch = Math.round(w*(.42 + R()*.12));
-  const shaft = wet ? (storm ? 22 : 15) : 0, h = ch + shaft, base = ch - 2;
+  const shaft = wet ? (storm ? 22 : 15) : 0, base = ch - 2;
+  // the underside: no straight cut (the user, 24 Dec: "there should never be any environmental asset that is straight cut").
+  // Soft bellies of their own widths hang under the puffs, deep under a storm, a pixel or two under a fair cloud, and the
+  // ends lift; low[px] is the last row of each column
+  const sag = Math.max(3, Math.round(ch*(storm ? .26 : wet ? .19 : .08))), low = new Int16Array(w), L = [], h = ch + sag + shaft;
+  for (let q = w*(.02 + R()*.06); q < w; ){ const lw = w*(.13 + R()*.17); L.push([q + lw/2, lw*.62, .35 + R()*.65]); q += lw*(.72 + R()*.2); }
+  for (let px = 0; px < w; px++){ const e = Math.min(1, Math.min(px + .5, w - px - .5)/(w*.26)), rise = (1 - e)*(1 - e); let b = 0; for (const [cx, r, k2] of L){ const d = (px + .5 - cx)/r; if (d > -1 && d < 1) b = Math.max(b, Math.sqrt(1 - d*d)*k2); }
+    low[px] = Math.round(base + sag*(b*(.35 + .65*e) - .25) - ch*.2*rise + Math.sin(px*.5 + w)*.55 + Math.sin(px*.19 + w*2)*.9); }
   const img = document.createElement('canvas'), sh = document.createElement('canvas'); img.width = sh.width = w; img.height = sh.height = h;
   const g = img.getContext('2d'), s = sh.getContext('2d'), gi = g.createImageData(w, h), si = s.createImageData(w, h), gd = gi.data, sd = si.data;
   // (each pixel goes straight into the picture's own data and the picture is laid once, not one fill a pixel: a storm's
   // clouds come and go every few seconds and each cost thousands of draws; iq-m5-407, the realm map on a phone in a storm)
-  const hexRGB = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], put = (d, px, py, c) => { const o = (py*w + px)*4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; };
+  const hexRGB = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], put = (d, px, py, c, a = 255) => { const o = (py*w + px)*4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = a; };
   // the dome first (furthest back), then the side puffs stepping down, then the wisp and the front puffs low along the base
   const P = [], domeX = w*(.42 + R()*.16), domeR = Math.min(ch*(.52 + R()*.08), w*.27), left = R() < .5;
   P.push([domeX, base - domeR*.82, domeR, 0]);
@@ -2231,22 +2241,24 @@ export function makeCloud(x, y, k){
   for (const q of P) q[2] = Math.max(2, Math.min(q[2], q[0] - 1, w - 2 - q[0], q[1] - 1));
   const BLACK = [0, 0, 0], C0 = storm ? {body: '#8a8ca2', band: '#6e7088', line: '#5a5c74', rain: '#5e6078'} : wet ? {body: '#d4d8e2', band: '#b6bccb', line: '#9ea5b8', rain: '#98a0b4'} : {body: '#ffffff', band: '#e4ebf2', line: '#c9d6e2', rain: null}, C = {}; for (const k in C0) if (C0[k]) C[k] = hexRGB(C0[k]);
   const inside = (px, py, upto) => { for (let i = 0; i < upto; i++){ const [cx, cy, r] = P[i]; if ((px - cx)**2 + (py - cy)**2 < r*r) return true; } return false; };
-  for (let py = 0; py <= base; py++) for (let px = 0; px < w; px++){
-    let top = -1; for (let i = P.length - 1; i >= 0; i--){ const [cx, cy, r] = P[i]; if ((px + .5 - cx)**2 + (py + .5 - cy)**2 < r*r){ top = i; break; } }
+  const foot = new Int16Array(w).fill(-1); let f0 = w, f1 = 0; for (let px = 0; px < w; px++){ for (let py = base; py >= 0; py--) if (inside(px + .5, py + .5, P.length)){ foot[px] = py; break; } if (foot[px] === base){ f0 = Math.min(f0, px); f1 = px; } }
+  for (let py = 0; py <= base + sag; py++) for (let px = 0; px < w; px++){ const lo = low[px]; if (py > lo) continue; const qy = px >= f0 && px <= f1 ? Math.min(py, foot[px]) : py;      /* (a belly belongs to the puff above it, and no notch is left between two puffs) */
+    let top = -1; for (let i = P.length - 1; i >= 0; i--){ const [cx, cy, r] = P[i]; if ((px + .5 - cx)**2 + (qy + .5 - cy)**2 < r*r){ top = i; break; } }
     if (top < 0) continue;
-    const [cx, cy, r] = P[top], d = Math.hypot(px + .5 - cx, py + .5 - cy);
+    const [cx, cy, r] = P[top], d = Math.hypot(px + .5 - cx, qy + .5 - cy);
     // a curl line: a short arc on the upper left of a puff that sits in front of another one (only a few puffs carry one)
     const ang = Math.atan2(py + .5 - cy, px + .5 - cx), curl = P[top][3] && d > r - 1.1 && ang > -2.5 && ang < -1.1 && inside(px, py - 1, top);
     // the shade underneath follows each puff's own curve (its lower part), with a checkered step where it meets the body,
     // and only the last row or two along the flat base is solid shade: soft, never a straight cut
     // the shade's upper edge is scalloped: it rises under each puff of the base row and dips between them
     let scal = 0; for (const q of P) if (q[1] + q[2]*.5 > base - 2){ const dx = (px + .5 - q[0])/q[2]; if (dx > -1 && dx < 1) scal = Math.max(scal, Math.sqrt(1 - dx*dx)); }
-    const top2 = base - 1 - Math.round(scal*Math.max(2, ch*.2)), shade = py > top2 || (py === top2 && ((px + py) & 1)) || (py + .5 - cy)/r > .55;
-    put(gd, px, py, curl ? C.line : shade ? C.band : C.body); put(sd, px, py, BLACK); }
+    const top2 = lo - 1 - Math.round(scal*Math.max(2, ch*.2)), shade = py > top2 || (py === top2 && ((px + py) & 1)) || (qy + .5 - cy)/r > .55, left2 = lo - py, belly = wet && lo > base + sag*.3 && (left2 < 2 || (left2 < 4 && ((px + py) & 1)));      /* (the hanging bellies darkest at their foot) */
+    const a = left2 === 0 ? 120 : left2 === 1 && wet ? 200 : 255;      /* (the last row or two thin into the air) */
+    put(gd, px, py, curl || belly ? C.line : shade ? C.band : C.body, a); put(sd, px, py, BLACK, a); }
   // rain hanging beneath in soft grey shafts, thinning towards the ground
   if (wet){ const Bm = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
     for (let px = 4; px < w - 4; px++){ const band = Math.sin(px*.23 + w) + Math.sin(px*.07 + 1.3); if (band < (storm ? -.6 : .1)) continue;
-      for (let py = base + 1; py < h; py++){ const f = (py - base)/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4) && (px + py*2) % 3 === 0) put(gd, px - Math.round(f*3), py, C.rain); } } }
+      for (let py = low[px] + 1; py < low[px] + shaft; py++){ const f = (py - low[px])/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4) && (px + py*2) % 3 === 0) put(gd, px - Math.round(f*3), py, C.rain); } } }
   g.putImageData(gi, 0, 0); s.putImageData(si, 0, 0);
   return {x, y, w, h, img, shadow: sh, a: storm ? .95 : wet ? .92 : .9};
 }
