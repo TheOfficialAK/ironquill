@@ -6366,6 +6366,12 @@ for ever and nothing went up. A read with no answer in 20 s, or refused as out o
 again, spaced 8 s to a minute, one try at a time, never while hidden, at once on return (`net/cloud.js ASK`, `again`, `askNow`);
 the light says the guild is saved on this device only when it is (`view/header.js`). Check `tools/cloudline427.mjs` and its canary.
 
+**A hung save freed (24 Dec, his 426 photos):** a save sent and never answered waited five minutes for the line to be reopened, taken
+for a slow upload, and the light could read green meanwhile. Where this session's last save landed fast the line is quick, so a save
+unanswered for 20 s reopens it at once, then after one and two minutes (`net/cloud.js STALL.quick`, `quick`); a slow line is let finish
+as before; the same write goes again, never a second; a device's hold never answered is freed too, and the light is green only once the
+save has landed. Check `tools/cloudwrite428.mjs` and its canary.
+
 
 ## iq-m5-332 (24 Nov): bonds for every member; squads to a hunt from wherever they are (branch `work-332`, from main at a518582)
 
