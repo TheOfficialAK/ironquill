@@ -2042,7 +2042,7 @@ export class Hud {
     const inner = m.k === 'stash' && this.sel && (this.guild.stash || []).some(q => q.uid === this.sel) ? () => { this.sel = null; this.keepMode = null; }      /* (a stash piece opened, and the forge's chosen piece or job: iq-m5-334s) */
       : m.k === 'forge' && (m.fj || (this.sel && forgeTabOf(m) === 'work')) ? () => { if (m.fj) m.fj = null; else this.sel = null; }
       : m.k === 'raids' && m.plan != null ? () => { m.plan = null; m.skip = []; }      /* (RAIDS' plan back to its targets, not out of RAIDS: the owner, 14 Dec) */
-      : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; m.sp = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
+      : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; m.sp = null; } : m.seat ? () => { m.seat = null; m.sp = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
     const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
     const B = barOf(m, dest, inner), label = B.label;
     let drawn = '‹ ' + label; const fn = inner || close, A = this.footAct, shown = drawn, bh = SHEET_FOOT - 6, ty = fy + 2 + Math.round(bh/2) - 3;

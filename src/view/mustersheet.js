@@ -21,18 +21,21 @@ import { callLine } from '../sim/raidcall.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
-import { HEAL_AT, fills } from '../sim/classes.js';
-import { fixSquads, squadLine, squadCap, squadSize, squadOf, sqPinOf, moveToSquad, recall, seatsOf, seatPicks, newSquadWhy } from '../sim/squads.js';
-import { setCaptain, captainWhy } from '../sim/muster.js';      // the captain you choose (iq-m5-324b)
+import { CLASS_INFO, HEAL_AT, fills } from '../sim/classes.js';
+import { fixSquads, squadLine, squadCap, squadSize, squadOf, sqPinOf, moveToSquad, moveWhy, lead, recall, seatsOf, seatPicks, newSquadWhy } from '../sim/squads.js';
+import { setCaptain, captainWhy, knack } from '../sim/muster.js';      // the captain you choose (iq-m5-324b)
 import { ORDERS, orderOf, orderByYou, setOrder, canCaptain, captainsOf, poolSeason, leadLine, orderLine, purseLine } from '../sim/muster.js';
 import { titled } from './sheets.js';
+import { PART_CHIPS, partsOf, squadLoss, squadUnder, whereTag, figure, numsNow, underChip, pickRow, pickChips } from './pickrow.js';      // the row and the chips every list of heroes to pick shares (433)
+import { seatNums } from '../sim/itemread.js';
 import { runsOfSquad } from '../sim/runcards.js';
 import { lastRunLine } from './runcardwords.js';      // a squad's last runs, each on its card (iq-m5-290)
 import { fixCompany } from '../sim/company.js';
-import { stewardWanted, squadWantLine } from '../sim/wanted.js';      // what each squad lacks, rolled up (the owner, 14 Dec)
+import { ROLES, fitsRole, squadNeeds, stewardWanted, squadWantLine } from '../sim/wanted.js';      // what each squad lacks, rolled up (the owner, 14 Dec)
 import { loanOf } from '../sim/loans.js';
 import { rejoinOf } from '../sim/rejoin.js';
 import { injured } from '../sim/hall.js';
+import { HOUR } from '../sim/realm.js';
 import { fullName } from '../sim/people.js';
 import { callingLine } from './calling.js';
 import { drawPortrait } from './gearart.js';
@@ -99,17 +102,59 @@ function orderPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = ()
       h.tipT(g, word, x + 14, by + 1, on ? GOLD : CREAM, 'left', k ? 'order:' + k : 'orders'); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, on ? CREAM : DIM));
       h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { setOrder(G, q.id, k); save(); h.note = {text: k ? `${q.name} will ${ORDERS[k].say}.` : `The Steward will set ${q.name}'s orders.`, t: 0}; m.pop = null; }, tip: k ? 'order:' + k : 'orders'}); }}); }
   h.pagedBlocks(g, key + '_pick', B, x, y + 14, w, y + ht - 8); }
-function captainPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = () => { h.onGuild && h.onGuild(); }, B = [];
+/* the captain's choice (433: the swap page's rows): those who could lead, the surest hand first, then the Steward's own pick,
+   then those who cannot, each with why */
+export function captainRows(G, q){ const L = q.members.filter(n => G.heroes[n]).map(n => ({n, h: G.heroes[n], why: captainWhy(G, q, n)})), by = (a, b) => knack(b.h) - knack(a.h) || (b.h.lv || 1) - (a.h.lv || 1);
+  return {can: L.filter(r => !r.why).sort(by), not: L.filter(r => r.why).sort(by), next: q.members.filter(n => canCaptain(G.heroes[n])).sort((a, b) => lead(G.heroes[b]) - lead(G.heroes[a]))[0] || null}; }
+function captainPicker(h, g, x, y, w, ht, q, m, key){ const G = h.guild, save = () => { h.onGuild && h.onGuild(); }, B = [], C = captainRows(G, q);
   B.push(h.tb(g, `The captain of ${q.name}. The Steward picks the best lead among those with the knack; one you choose leads until they leave the squad, are gravely wounded or join the Company.`, x + 10, w - 20, DIM, 6, 'captain'));
-  const rows = [...q.members.map(n => [n, captainWhy(G, q, n)]), [null, null]];
-  for (const [n, why] of rows){ const hh = n ? G.heroes[n] || {} : null, on = n ? q.capt === n : !q.capt, line = n ? (why || `${hh.cls} ${hh.lv || 1}${q.leader === n ? ', leading now' : ''}`) : 'He picks the best lead among those with the knack, each time the squad is at home.', DL = wrap(line, w - 34), bh = 14 + DL.length*10 + 4;
-    B.push({h: bh + 4, draw: by => { g.fillStyle = on ? '#2e4a2a' : '#252a32'; g.fillRect(x + 8, by - 2, w - 16, bh);
-      T(g, n ? n.toUpperCase() : 'LEAVE IT TO THE STEWARD', x + 14, by + 1, why ? FAINT : on ? GOLD : CREAM); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, why ? FAINT : on ? CREAM : DIM));
-      h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } if (on){ m.cap = null; return; }
-        const go = () => { const r = setCaptain(G, q.id, n); if (r){ h.note = {text: r, t: 0}; return; } fixSquads(G); save(); h.note = {text: n ? `${n} captains ${q.name}.` : `The Steward will pick ${q.name}'s captain.`, t: 0}; m.cap = null; };
-        if (!n || !q.leader || q.leader === n){ go(); return; }      /* (a new captain over the one leading now asks first, iq-m5-406) */
-        askFirst(h, {title: `Make ${n} captain of ${q.name}?`, lines: [`${q.leader} stops leading it.${q.ownName ? '' : ' The squad takes its new captain\'s name.'}`], yes: 'MAKE CAPTAIN', act: go}); }, tip: 'captain'}); }}); }
-  h.pagedBlocks(g, key + '_cap', B, x, y + 14, w, y + ht - 8); }
+  if (q.trip) B.push(h.tb(g, 'The squad is out: change its captain once it is home.', x + 10, w - 20, AMBER, 6, 'captCannot'));
+  const tap = (n, why, on) => () => { if (why){ h.note = {text: `${n}: ${why}`, t: 0}; return; } if (on){ m.cap = null; return; }
+    const go = () => { const r = setCaptain(G, q.id, n); if (r){ h.note = {text: r, t: 0}; return; } fixSquads(G); save(); h.note = {text: n ? `${n} captains ${q.name}.` : `The Steward will pick ${q.name}'s captain.`, t: 0}; m.cap = null; };
+    if (!n || !q.leader || q.leader === n){ go(); return; }      /* (a new captain over the one leading now asks first, iq-m5-406) */
+    askFirst(h, {title: `Make ${n} captain of ${q.name}?`, lines: [`${q.leader} stops leading it.${q.ownName ? '' : ' The squad takes its new captain\'s name.'}`], yes: 'MAKE CAPTAIN', act: go}); };
+  const row = r => { const on = q.capt === r.n, now = q.leader === r.n; B.push(pickRow(h, g, x, w, {n: r.n, h: r.h, lv: r.h.lv || 1, on, tag: now ? {tag: 'LEADS NOW', col: GOLD} : whereTag(G, r.n), mid: {word: `knack ${whole(knack(r.h)*100)}`, col: r.why ? DIM : GREEN}, foot: [on ? 'chosen by you' : '', GOLD],
+    no: r.why ? [q.trip ? 'Once the squad is home.' : r.why] : null, under: [`${upFirst((CLASS_INFO[r.h.cls] || {}).part)}${now ? '' : `, under ${first(q.leader || q.name)} now`}`, upFirst((CLASS_INFO[r.h.cls] || {}).part)], why: r.n === C.next && !on ? ['The Steward would pick them.'] : null,
+    pick: tap(r.n, r.why, on), open: () => h.open({k: 'ghero', name: r.n, prev: m}), tip: 'captRow'})); };
+  if (C.can.length){ B.push(groupTitle(h, g, x, 'COULD LEAD IT', 'captRow', 'you choose', GOLD)); C.can.forEach(row); }
+  { const on = !q.capt, DL = wrap('He picks the best lead among those with the knack, each time the squad is at home.', w - 34), bh = 14 + DL.length*10 + 6;
+    B.push({h: bh + 4, row: true, draw: by => { nine(g, 'plate', x + 8, by - 2, w - 16, bh, 4); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(x + 8.5, by - 1.5, w - 17, bh - 1); }
+      T(g, 'LEAVE IT TO THE STEWARD', x + 14, by + 2, on ? GOLD : CREAM); DL.forEach((l, j) => T(g, l, x + 14, by + 13 + j*10, on ? CREAM : DIM)); h.hits.push({x: x + 8, y: by - 2, w: w - 16, h: bh, fn: tap(null, null, on), tip: 'captain'}); }}); }
+  if (C.not.length){ B.push(groupTitle(h, g, x, q.trip ? 'NOT WHILE THEY ARE OUT' : 'CANNOT LEAD YET', 'captCannot', null, AMBER)); C.not.forEach(row); }
+  h.pagedBlocks(g, key + '_cap', stickTitles(B), x, y + 14, w, y + ht - 8); }
+/* a squad's open seat (433, the swap page's rows): everyone outside the squad, read once: rows with what the page shows and
+   `best` the names suggested, each with why. Those suggested are the Steward's (sim/squads.js seatPicks: heroes in no squad
+   only), what the squad wants first; a hero in another squad is under the chips, never suggested (13 Dec) */
+export const SEAT = {card: 3, best: 5};      // suggested on the squad's card, and on the page of its own
+export function seatList(h, q){
+  const G = h.guild, ck = [q.id, Math.floor((G.clock || 0)/HOUR), G.realm.rank, fixSquads(G).list.map(z => `${z.id}${z.trip ? 'o' : ''}:${z.seats}:${z.members.length}`), Object.entries(G.heroes).map(([n, z]) => `${n}${z.duty}${z.sqPin}`)].join('|');
+  if (h._seat && h._seat.ck === ck && h._seat.G === G) return h._seat.S;      // (fifty heroes read once an hour of the game or a change of who serves where, never a frame)
+  const asks = squadNeeds(G, q).asks.slice().sort((a, b) => !!b.hard - !!a.hard), wants = c => asks.findIndex(a => fitsRole(c, a.role)), at = c => { const i = wants(c); return i < 0 ? asks.length : i; };
+  const rows = Object.keys(G.heroes).filter(n => !q.members.includes(n)).map(n => { const hh = G.heroes[n], s = squadOf(G, n);
+    return {n, h: hh, lv: hh.lv || 1, no: moveWhy(G, n, q.id), num: numsNow(h, n), parts: partsOf(hh.cls), w: whereTag(G, n), squad: s ? s.name : null, out: !!(s && s.trip), loss: squadLoss(G, n)}; });
+  const best = seatPicks(G, q, Object.keys(G.heroes).length).map(n => rows.find(r => r.n === n)).filter(r => r && !r.no).sort((a, b) => at(a.h.cls) - at(b.h.cls)).slice(0, SEAT.best);
+  for (const r of best){ const i = wants(r.h.cls); r.why = i >= 0 ? [`The squad wants this: ${ROLES[asks[i].role].why}.`, `Wanted: ${ROLES[asks[i].role].why}.`] : ['One of the nearest to the squad\'s level.']; }
+  const S = {rows, best}; h._seat = {ck, G, S}; return S; }
+/* the work a hero leaves when a squad takes them */
+const LEAVES = {train: 'leaves training', build: 'leaves the building work', smith: 'leaves the forge', guard: 'leaves the guard', rest: 'leaves their rest'};
+function seatRow(h, g, x, w, q, r, k, why){ const G = h.guild, m = h.modal, job = LEAVES[r.h.duty], mine = r.h.sqPin === q.id;      // (mine: chosen already, on their way here)
+  const pick = () => { if (r.no){ h.note = {text: r.no, t: 0}; return; } if (mine){ h.note = {text: `${r.n} is on the way to ${q.name} already.`, t: 0}; return; } const now = squadOf(G, r.n), go = () => { h.note = {text: moveToSquad(G, r.n, q.id), t: 0}; h.onGuild && h.onGuild(); };
+    if (!now){ go(); return; }      /* (from no squad nobody is left short: no need to ask, as before) */
+    askFirst(h, {title: `Move ${r.n} to ${q.name}?`, lines: [`${first(r.n)} leaves ${now.name}${now.trip ? ' when it is back' : ''}, and that seat stays open for you to fill.`, r.loss ? r.loss[1] : ''].filter(Boolean), yes: `MOVE ${first(r.n).toUpperCase()}`, act: go}); };
+  const wait = r.out || !r.w.now ? 'joins once back' : q.trip ? 'joins when it is back' : 'joins at once';
+  return pickRow(h, g, x, w, {n: r.n, h: r.h, lv: r.lv, tag: r.w, mid: figure(k, r.num[k]), foot: [wait, FAINT], no: r.no ? [r.no] : null, on: mine && !r.no, under: mine ? ['Chosen by you for this seat', 'Chosen by you'] : r.squad ? squadUnder(r) : job ? [`In no squad, ${job}`, upFirst(job)] : ['In no squad'], warn: !!r.loss, why, pick, open: () => h.open({k: 'ghero', name: r.n, prev: m}), tip: 'seatRow'}); }
+/* the page of its own (m.seat): the suggested, then everyone else by what they do in a fight, those refused last */
+function seatPicker(h, g, x, y, w, ht, q, m){ const B = [], S = seatList(h, q), tab = m.sp || 'best', own = r => seatNums(r.h.cls)[0], open = squadSize(h.guild) - q.members.length;
+  let ly = y + 14; ly += headBox(h, g, x, ly, w, open === 1 ? 'Who fills the open seat?' : `Who fills the ${open} open seats?`, `${q.name}: ${q.members.map(first).join(', ')}.`, 'seatBest') + 5;
+  ly = pickChips(h, g, x, ly, w, PART_CHIPS, tab, k => { m.sp = k; }, 'seatChips');
+  if (tab === 'best'){ B.push(groupTitle(h, g, x, 'BEST FOR THE SEAT', 'seatBest', S.best.length ? 'you choose' : null, GOLD)); for (const r of S.best) B.push(seatRow(h, g, x, w, q, r, own(r), r.why));
+    if (!S.best.length) B.push(h.tbGo(g, 'Nobody free fits this seat. The others are under the chips above, and the tavern may have one.', x + 10, w - 20, FAINT, 4, 'TAVERN', () => h.open({k: 'recruits', prev: m}), 'recruits', 'seatBest'));
+    const left = S.rows.length - S.best.length; if (left > 0) B.push(h.tb(g, `${whole(left)} more ${left === 1 ? 'hero is' : 'heroes are'} under the chips above, by what they do in a fight.`, x + 10, w - 20, FAINT, 4, 'seatChips')); }
+  else { const U = underChip(S.rows, tab);
+    if (U.can.length) B.push(groupTitle(h, g, x, U.title, 'seatChips', U.sub)); for (const r of U.can) B.push(seatRow(h, g, x, w, q, r, U.key(r)));
+    if (U.not.length) B.push(groupTitle(h, g, x, 'CANNOT TAKE THIS SEAT', 'seatCannot', null, AMBER)); for (const r of U.not) B.push(seatRow(h, g, x, w, q, r, U.key(r)));
+    if (!U.L.length) B.push(h.tb(g, 'Nobody outside this squad does this.', x + 10, w - 20, FAINT, 4, 'seatChips')); }
+  h.pagedBlocks(g, `seat_${tab}`, stickTitles(B), x, ly, w, y + ht - 8); }
 /* MOVE TO SQUAD for one member (m.mv), on the squad's card: the squads, no squad, or the Steward's to place */
 function movePicker(h, g, x, y, w, ht, n, m){ const G = h.guild, hh = G.heroes[n], S = fixSquads(G), now = squadOf(G, n), pin = sqPinOf(hh), SZ = squadSize(G), save = () => { h.onGuild && h.onGuild(); }, B = [];
   B.push(h.tb(g, `Where should ${first(n)} serve? Your choice is kept until you change it; the Steward never moves them.`, x + 10, w - 20, DIM, 6, 'moveSquad'));
@@ -181,6 +226,8 @@ export function squadSheet(h, g, x, y, w, ht){
   if (m.cap != null){ captainPicker(h, g, x, y, w, ht, q, m, 'squad'); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   if (m.pop != null){ orderPicker(h, g, x, y, w, ht, q, m, 'squad'); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   if (m.mv){ movePicker(h, g, x, y, w, ht, m.mv, m); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
+  if (m.seat && q.members.length >= squadSize(G)){ m.seat = null; m.sp = null; }      // (the last seat filled: back to the squad)
+  if (m.seat){ seatPicker(h, g, x, y, w, ht, q, m); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   const save = () => { h.onGuild && h.onGuild(); }, B = [], k = orderOf(q), SZ = squadSize(G);
   let ly = y + 12; ly += headBox(h, g, x, ly, w, `${q.members.length} OF ${SZ} HEROES  ·  ${ORDERS[k].word}`, upFirst(squadLine(G, q) + (q.trip && q.trip.callHome ? ', then home' : '')) + '.', 'squadCard') + 4;
   const line = (text, col, tip, btn, fn, btip, go) => { const bw = btn ? textWidth(btn) + 12 : 0, L = wrap(text, w - 30 - bw), bh = Math.max(L.length*10 + 4, btn ? h.thumb(0) + 2 : 0);
@@ -211,13 +258,13 @@ export function squadSheet(h, g, x, y, w, ht){
   // a seat the rank opened, yours to fill (iq-m5-407): the Steward suggests heroes in no squad, you ADD one or leave it open
   // a seat the Steward keeps filled shows too, with who could fill it now or why nobody is (no dead end: the owner, 14 Dec)
   { const open = SZ - q.members.length, kept = q.members.length < seatsOf(G, q); if (open > 0){
-    const P = seatPicks(G, q, 3); B.push(groupTitle(h, g, x, open === 1 ? 'AN OPEN SEAT' : `${open} OPEN SEATS`, 'moveSquad', kept ? 'the Steward fills it' : 'yours to fill'));
+    const S = seatList(h, q), P = S.best.slice(0, SEAT.card); B.push(groupTitle(h, g, x, open === 1 ? 'AN OPEN SEAT' : `${open} OPEN SEATS`, 'moveSquad', kept ? 'the Steward fills it' : 'yours to fill'));
     const must = q.members.length + 1 >= HEAL_AT && !q.members.some(n => G.heroes[n] && fills(G.heroes[n].cls, 'healer'));      // (five strong or more takes a healer: the owner, 14 Dec)
     if (must) line(`A squad of ${HEAL_AT} or more takes someone who heals: a Cleric, or a Paladin at the least. Only they can fill this seat.`, AMBER, 'moveSquad');
     if (!P.length) line(must ? 'No Cleric or Paladin is free to suggest. Hire one, or MOVE one here from where they are.' : kept ? `The Steward fills ${open === 1 ? 'this seat' : 'these seats'} from free heroes on the Squads job; nobody is free now. MOVE a hero here from another squad if you want one.` : 'Nobody is free to suggest: every hero is in a squad or the Company. Nobody leaves a squad to fill this seat; MOVE a hero here yourself if you want one.', FAINT, 'moveSquad');
-    else { line(kept ? `The Steward fills ${open === 1 ? 'this seat' : 'these seats'} from free heroes on the Squads job each hour, or ADD one now${q.trip ? ' (they join when the squad is back)' : ''}.` : `The Steward suggests heroes in no squad. Nobody leaves another squad for it; it stays open until you ADD one${q.trip ? ' (they join when the squad is back)' : ''}.`, DIM, 'moveSquad');
-      for (const n of P){ const hh = G.heroes[n]; B.push(heroRow(h, g, x, w, n, {sub: `Level ${hh.lv || 1}, ${injured(G, hh) ? 'wounded' : 'at the hall'}, in no squad`, scol: DIM, chip: 'ADD', chipTip: 'moveSquad',
-        chipFn: () => { const said = moveToSquad(G, n, q.id); save(); h.note = {text: said, t: 0}; }, open: () => h.open({k: 'ghero', name: n, prev: m})})); } } } }
+    else { line(kept ? `The Steward fills ${open === 1 ? 'this seat' : 'these seats'} from free heroes on the Squads job each hour, or tap one now${q.trip ? ' (they join when the squad is back)' : ''}.` : `The Steward suggests heroes in no squad. Nobody leaves another squad for it; it stays open until you tap one${q.trip ? ' (they join when the squad is back)' : ''}.`, DIM, 'moveSquad');
+      for (const r of P) B.push(seatRow(h, g, x, w, q, r, seatNums(r.h.cls)[0], r.why)); }
+    const left = S.rows.length - P.length; if (left > 0) line(`${whole(left)} more ${left === 1 ? 'hero' : 'heroes'}, by what they do in a fight, with who cannot and why.`, FAINT, 'seatChips', 'SEE ALL', () => { m.seat = true; m.sp = P.length ? 'best' : 'all'; }, 'seatChips'); } }
   h.pagedBlocks(g, 'squad', stickTitles(B), x, ly, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

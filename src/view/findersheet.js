@@ -17,7 +17,9 @@ import { finderView, finderMode, putOnFinder, takeOffFinder, finderWhy, onQueue,
 import { whole } from '../sim/numfmt.js';
 import { finderHead, finderGroups, modeLine, WHO_CHIPS, WHO_LONG, whoFilter, carryWithout } from './finderlists.js';
 export { carryWithout };      // the shared menu pattern (iq-m5-334y)
-import { headBox, stickTitles } from './mustersheet.js';
+import { headBox, groupTitle, stickTitles } from './mustersheet.js';
+import { whereTag, figure, numsNow, pickRow, pickChips, up } from './pickrow.js';      // the row and the chips every list of heroes to pick shares (433)
+import { seatNums } from '../sim/itemread.js';
 import { roomView } from '../sim/waitroom.js';
 const first = s => String(s).split(' ')[0];
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
@@ -35,7 +37,7 @@ const isCo = (G, n) => ((G.company && G.company.members) || []).includes(n);
    first (an ask waiting for your answer and its time left, else who is out and when back, else the asks open) with how
    many may be out at this rank, the Charter's switch in one line with CHARTER beside it; then the groups as short rows
    (view/finderlists.js): ASKS FOR A HAND (a tap on the one waiting opens it: choose who goes, ACCEPT or DECLINE), OUT ON
-   RUNS (a tap opens the hero), ON THE QUEUE (TAKE OFF), WHO COULD GO (PUT ON, chips to filter once the list is long),
+   RUNS (a tap opens the hero), ON THE QUEUE (TAKE OFF), WHO COULD GO (a tap puts them on, chips to filter once the list is long),
    FOR SEVERAL PARTIES (the waiting room) and LAST RUNS, folded to the newest */
 export function finderSheet(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, save = () => { h.onGuild && h.onGuild(); }, say = t => { h.note = {text: t, t: 0}; }, B = [];
@@ -65,14 +67,17 @@ export function finderSheet(h, g, x, y, w, ht){
   head('ON THE QUEUE', 'finderQueue', GR.queue.length ? null : 'nobody yet');
   if (!GR.queue.length) B.push(h.tb(g, GR.mode === 'steward' ? 'The Steward puts free heroes on it once a day, or put one on below.' : 'Put a hero on below.', x + 10, w - 20, FAINT, 4));
   for (const r of GR.queue) row(r, () => h.open({k: 'ghero', name: r.name, prev: m}), ['TAKE OFF', () => { if (takeOffFinder(G, r.name)){ save(); say(`${r.name} is off the Party Finder.`); } }, GOLD, 'finderQueue']);
-  // WHO COULD GO: those fitting an open ask flagged, the Company's own by your hand; chips once the list is long
-  { const all = GR.who, k = m.fwho && WHO_CHIPS.some(c => c[0] === m.fwho) ? m.fwho : 'all', L = all.length > WHO_LONG ? whoFilter(all, k) : all;
-    head('WHO COULD GO', 'finderWho', all.length ? null : 'nobody free now');
-    if (all.length > WHO_LONG) B.push({h: Math.max(22, h.thumb(0, 28)) + 4, draw: by => { let cx = x + 10; const cy = by + 4;
-      for (const [ck, lb] of WHO_CHIPS){ const on = ck === k, cw = textWidth(lb) + 12; if (cx + cw > x + w - 10) break; chip(h, g, cx, cy, lb, () => { m.fwho = ck; m.pg = m.pg || {}; m.pg.finder = m.pg.finder || 0; }, on ? GOLD : FAINT);
-        if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, cy + .5, cw - 1, 13); } h.withTip('finderFilter'); h.tallLast(); cx += cw + 4; } }});
-    if (all.length > WHO_LONG && !L.length) B.push(h.tb(g, 'Nobody of that kind is free now.', x + 10, w - 20, FAINT, 4));
-    for (const c of L) row(c, () => h.open({k: 'ghero', name: c.n, prev: m}), ['PUT ON', () => { if (!c.ok){ say(`${c.n} cannot go now: ${c.reason}.`); return; } if (putOnFinder(G, c.n, true)){ save(); say(`${c.n} is on the Party Finder.`); } else say(`${c.n} cannot go on the Party Finder now.`); }, c.ok ? GOLD : FAINT, 'finderQueue']);
+  // WHO COULD GO (433: the swap page's rows): the few to try first, everyone else under the chips, those who cannot last
+  { const all = GR.who, long = all.length > WHO_LONG, k = !long ? 'all' : WHO_CHIPS.some(c => c[0] === m.fwho) ? m.fwho : 'best', L = whoFilter(all, k), can = L.filter(c => !c.no), not = L.filter(c => c.no);
+    head('WHO COULD GO', 'finderWho', all.some(c => !c.no) ? 'tap to put on' : 'nobody free now');
+    if (long) B.push({h: pickChips(h, g, x, 4, w, WHO_CHIPS, k, null, null, true) + 1, draw: by => pickChips(h, g, x, by + 4, w, WHO_CHIPS, k, ck => { m.fwho = ck; }, 'finderFilter')});
+    const pick = c => () => { if (c.no){ say(`${c.n} cannot go now: ${c.no}.`); return; } if (putOnFinder(G, c.n, true)){ save(); say(`${c.n} is on the Party Finder.`); } else say(`${c.n} cannot go on the Party Finder now.`); };
+    const who = c => { const f = seatNums(c.h.cls)[0]; B.push(pickRow(h, g, x, w, {n: c.n, h: c.h, lv: c.lv, tag: whereTag(G, c.n), mid: figure(f, numsNow(h, c.n)[f]), foot: ['PUT ON', GOLD], no: c.no ? [`Cannot go: ${c.no}.`] : null,
+      under: c.mend ? ['Waits on the queue until fit', 'Waits until fit'] : c.alone ? [`Of the Company: ${c.alone}`, up(c.alone), 'Of the Company'] : ['In no squad'], warn: c.alone === 'the Company would wait', why: c.fit ? [`Fits an ask: ${c.fit} want such a hand.`, `${c.fit} want such a hand.`, 'Fits an ask.'] : null,
+      pick: pick(c), open: () => h.open({k: 'ghero', name: c.n, prev: m}), tip: 'finderPick'})); };
+    if (long && !L.length) B.push(h.tb(g, k === 'best' ? 'Nobody outside the Company is free now. Everyone is under ALL, with why they cannot go.' : 'Nobody of that kind is free now.', x + 10, w - 20, FAINT, 4));
+    can.forEach(who); if (not.length) B.push(groupTitle(h, g, x, 'CANNOT GO NOW', 'finderCannot', null, AMBER)); not.forEach(who);
+    if (k === 'best' && all.length > L.length) B.push(h.tb(g, `${whole(all.length - L.length)} more under the chips above, those who cannot go last with why.`, x + 10, w - 20, FAINT, 4, 'finderFilter'));
     B.push(h.tbGo(g, 'Heroes in a squad, on a guard post or away from the hall cannot go; change a hero\'s job on the HEROES list.', x + 10, w - 20, FAINT, 4, 'SET DUTIES', () => h.open({k: 'roster', page: 0, prev: h.modal}), 'roster', 'jobs')); }
   // FOR SEVERAL PARTIES: the waiting room (iq-m5-291, 8c), in the same row style
   { let n = 0; try { n = roomView(G).length; } catch (e) { n = 0; }

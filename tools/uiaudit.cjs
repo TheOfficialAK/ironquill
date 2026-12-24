@@ -82,6 +82,8 @@ const STATES = [
   ['muster-squad', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, prev: {k: 'muster', prev: {k: 'roster'}}});`],      // a squad's card (iq-m5-334r)
   ['squad-map', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, who: L.length ? L[0].members[0] : null, back: 'realm'});`],      // a squad tapped on the realm map
   ['muster-move', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, mv: L.length ? L[0].members[0] : null, prev: {k: 'muster', prev: {k: 'roster'}}});`],
+  ['muster-seat', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, seat: true, sp: 'all', prev: {k: 'muster', prev: {k: 'roster'}}});`],      // a squad's open seat, everyone with those refused last, and its captain (433, view/mustersheet.js)
+  ['muster-captain', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, cap: L.length ? L[0].id : null, prev: {k: 'muster', prev: {k: 'roster'}}});`],
   ['roster-ready', `q.hud.open({k: 'roster', rf: 'ready'});`],      // HEROES' chips (iq-m5-334r)
   ['roster-hurt', `q.hud.open({k: 'roster', rf: 'hurt'});`],
   ['muster-pick', `const L = q.guild.squads.list; q.hud.open({k: 'muster', prev: {k: 'roster'}, pop: L.length ? L[0].id : null});`],
@@ -238,6 +240,7 @@ const STATES = [
     (G.realm.loans = G.realm.loans || []).push({id: 9003, name: co[co.length - 1], kind: 'finder', from: r.id, guild: r.name, col: r.banner.cols[0], site: s.id, comp: true, phase: 'job', start: G.clock, end: G.clock + 900, jobEnd: G.clock + 600, inAt: G.clock, outAt: G.clock + 600, path: null});
     q.hud.open({k: 'finder'});`],
   ['finder-folds', `q.hud.open({k: 'finder', flog: true, fwho: 'fit'});`],      // THE PARTY FINDER in the shared pattern: the last runs unfolded (iq-m5-334y)
+  ['finder-all', `q.hud.open({k: 'finder', fwho: 'all'});`],      // WHO COULD GO, everyone, those who cannot last with why (433)
   ['finder-hero', `const G = q.guild, n = Object.keys(G.heroes).find(n => !G.company.members.includes(n)); q.hud.open({k: 'ghero', name: n, prev: {k: 'finder'}});`],
   ['finder-hero-out', `const G = q.guild, co = G.company.members.filter(n => G.heroes[n]); q.hud.open({k: 'ghero', name: co[co.length - 1], prev: {k: 'roster'}});`],
   ['finder-roster', `q.hud.open({k: 'roster'});`],
