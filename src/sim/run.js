@@ -19,6 +19,7 @@ import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
+import { deepHolds } from './deeptalk.js';      /* friends talking inside (24 Dec) */
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
@@ -3656,7 +3657,7 @@ function talkStep(run, fighting){
     tk.cur.t -= DT;
     if (tk.cur.t <= 0){
       tk.cur.i++;
-      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut){ tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
+      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut || !deepHolds(run, tk.cur)){ tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
       speak(run);
     }
     return;
@@ -3806,7 +3807,8 @@ function stepCore(run){
   if (!fighting && run.busy && run.busy.kind === 'night') nightStep(run, heroes, nApi(run));
   else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
-  if (!(N && N.phase !== 'go' && !fighting)) talkStep(run, fighting);
+  /* a night's camp: they talk over supper and as they get up again, and nobody says a word while they sleep (24 Dec) */
+  if (N && N.phase !== 'go' && !fighting){ const tk = run.talk; if (N.phase !== 'pitch' && N.phase !== 'strike') tk.cur = tk.paused = null; else { if (tk.night !== N.phase){ tk.night = N.phase; tk.cur = tk.paused = null; tk.next = run.t + (N.phase === 'pitch' && run.br() < .6 ? 5 : 1); } talkStep(run, false); } } else { run.talk.night = null; talkStep(run, fighting); }
   skillFx(run);
   for (const f of run.foes) if (f.alive) foeAct(run, f);
   if (run.zones.length || heroes.some(h => h.rot)) zoneStep(run);
