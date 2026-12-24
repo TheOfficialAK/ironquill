@@ -36,7 +36,7 @@ export const PU_TUNE = {
   eggs: {slip: .12, ranger: .06, egg: .12},
   // the trailhead hamlets (iq-m5-208, sim/pursuits2.js): Cragfoot's guides, mules and fell lamp; Fernhythe's woodcutters,
   // first loaf and the Wealdkin's moot
-  bar: {safe: .75}, snare: {safe: .75}, span: {safe: .75},      /* the new places (sim/newplaces.js): the bar book read, the snare lines walked, the end lamp lit */
+  bar: {safe: .75}, snare: {safe: .75}, span: {safe: .75}, herd: {safe: .75},      /* the new places (sim/newplaces.js): the bar book read, the snare lines walked, the end lamp lit, the herd brought down */
   fell: {days: 6, safe: .7, slip: .1, staff: .1},
   mule: {kick: .06, bell: .1},
   lamp: {night: .5, climber: .4, light: .12, flint: .2, recruit: .06},
@@ -53,6 +53,10 @@ export const siteRegion = s => s && s.x != null ? regionAt(s.x, s.y) : null;
 
 /* the Beggar King's children watching the roads to the hall: one more day's warning while it lasts */
 export const beggarWarn = g => { const B = pu(g) && pu(g).beggar; return B && B.until >= dayNo(g) ? 1 : 0; };
+/* Barefold's word (sim/newplaces.js, the cold watch): while it stands the Cult's own raids are known of sooner, its assault
+   on the hall by COLD_WORD.hours and its raid on a town by a night; nobody else's */
+export const COLD_WORD = {hours: 12};
+export const coldWord = g => { const W = pu(g) && pu(g).word; return !!(W && W.until >= dayNo(g)); };
 /* the militia's level today: what it was drilled to, slackening a step for each week left alone */
 export function militiaLv(g){ const M = pu(g) && pu(g).militia; if (!M) return 0; return Math.max(0, M.lv - Math.floor(Math.max(0, dayNo(g) - M.day)/PU_TUNE.militia.slack)); }
 export const militiaSteady = g => militiaLv(g) >= PU_TUNE.militia.steady;
@@ -78,6 +82,7 @@ export function roadDangerK(g, e, region){ if (!pu(g)) return 1;
   if (region === 'fells' && fellOn(g) && (e.danger || e.id === 'frost')) return PU_TUNE.fell.safe;
   if (region === 'deepweald' && mootOn(g) && e.danger) return PU_TUNE.moot.safe;
   if (region === 'frostspine' && passOn(g) && (e.danger || e.id === 'frost')) return PU_TUNE.pass.safe;
+  if (region === 'frostspine' && until(g, 'herd') && e.danger) return PU_TUNE.herd.safe;
   if (region === 'cinder' && cairnOn(g) && (e.danger || e.id === 'ashsquall')) return PU_TUNE.cairn.safe;
   return 1; }
 /* a thread's lead for a site, a knot-cord reading for a site of the Gloamfen */

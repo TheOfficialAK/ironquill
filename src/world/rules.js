@@ -217,6 +217,8 @@ export const PLACE_STYLE = {
   weald: {wall: 'livewood', base: 'carved', roofs: ['leafshingle', 'leafshingle', 'leafshingle'], imp: {wall: 'carved', roof: 'leafshingle'}, poor: {wall: 'livewood', roof: 'leafshingle'}, lamps: 'glass', tall: 1},
   // the High Fells' hamlets (Cragfoot): rubble stone and turf, low against the wind
   fells: {wall: 'stone', base: 'stone', roofs: ['turf', 'turf', 'slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'stone', roof: 'turf'}, steep: 1.1},
+  // Merchants' Rise: limewash and warm tile over pale stone, the houses tall and well kept
+  rise: {wall: 'whitewash', base: 'stone', roofs: ['tile', 'tile', 'slate'], imp: {wall: 'stone', roof: 'slate'}, poor: {wall: 'plaster', roof: 'tile'}, tall: 1},
   // the forest's edge (Fernhythe): logs and shingle
   wealdedge: {wall: 'logs', base: 'stone', roofs: ['thatch', 'tilebrown', 'thatch'], imp: {wall: 'logs', roof: 'tilebrown'}, poor: {wall: 'logs', roof: 'thatch'}},
   // the north (M6.7, iq-m5-352; the design's section 3): each country built its own way, never a southern style renamed.

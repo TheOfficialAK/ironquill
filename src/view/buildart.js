@@ -100,6 +100,8 @@ export const WEATHERING = {
   hold: {foot: [226, 232, 244], footH: 7, footK: .5, streak: [62, 52, 46], streakK: .4, stain: .3, fall: 0},
   stilt: {foot: [56, 88, 50], footH: 16, footK: .56, streak: [52, 60, 48], streakK: .5, stain: .42, fall: 0},
   village: {foot: [116, 92, 62], footH: 9, footK: .4, streak: [66, 62, 54], streakK: .4, stain: .28, fall: .8},
+  // Merchants' Rise (world-growth/new-places.md): limewash kept up by its owners: garden damp at the foot, a little of the tile's red run down
+  rise: {foot: [104, 108, 74], footH: 7, footK: .3, streak: [120, 78, 58], streakK: .28, stain: .16, fall: .15},
   // the new country (iq-m5-187): Larkspire's living walls greened with moss at the foot and streaked by the drip from the
   // leaves; the fells' stone with lichen and the snow's damp; the forest's edge earthy and mossy
   weald: {foot: [74, 104, 58], footH: 12, footK: .46, streak: [56, 70, 48], streakK: .5, stain: .3, fall: 0},

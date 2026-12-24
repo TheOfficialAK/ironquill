@@ -49,7 +49,8 @@ import { matsFound, fixPack } from './pack.js';
 import { fixLarder, CAMP_CAP } from './campnight.js';
 import { costOf, gemName, GEM_TIER } from './forge.js';
 import { writ } from './pastimes.js';
-import { freeRelics } from './relics.js';
+import { the } from './words.js';
+import { freeRelics, holders, RELICS } from './relics.js';
 import { LEGENDS, legendsOf } from './legends.js';
 import { touchRival } from './rivals.js';
 import { PU_TUNE, regionOfNode, siteRegion, beggarWarn, militiaLv, militiaSteady, militiaTurns, flourK, cairnOn, cairnK, passOn, roadDangerK, leadFor, cordsFor, tonics, placesDepart } from './puhooks.js';
@@ -64,6 +65,10 @@ const has = (h, t) => !!h && (h.traits || []).includes(t);
 const night = H => Math.floor((H - 12)/24);
 const PU = g => g.realm.pu || (g.realm.pu = {});
 const cycleOf = g => Math.floor((dayNo(g) - 1)/28);
+/* the empty stand at Orrinsrest: a relic that another guild holds, a new card each week; the hall itself never holds, gives or
+   sells one (24 Dec) */
+function emptyStand(g){ const held = holders(g), A = ((g.realm.rivals || {}).list || []).filter(q => q.alive), out = Object.keys(RELICS).filter(id => A.some(q => q.id === held[id])); if (!out.length) return 'for whatever is brought next';
+  const id = out[hashSeed('stand', g.realm.seed, Math.floor(dayNo(g)/7)) % out.length]; return `${RELICS[id][0]}, which ${the(A.find(q => q.id === held[id]).name)} hold, and which the keepers would like to see just once`; }
 /* renown, at most once a festival month for a thing (key) */
 function renownOk(g, key){ const R = PU(g), C = R.ren || (R.ren = {}), c = cycleOf(g); for (const k of Object.keys(C)) if (C[k].c !== c) delete C[k];
   const e = C[key] || (C[key] = {c, n: 0}); if (e.n >= PU_TUNE.renownCap) return false; e.n++; return true; }
@@ -409,6 +414,6 @@ export function placesLines(g, P, svc, H){ if (!P || !g.realm) return []; const 
   if (svc === 'passhouse') out.push(passOn(g) ? {text: `The pass log says ${R.pass.log}: the Frostspine's roads hold fewer surprises for now.`, col: 'gold', tip: 'passLog'} : {text: 'Each stay a hero climbs to the col to read the snow for the log.', col: 'faint', tip: 'passLog'});
   if (svc === 'driftstore') next('moontide', 'the next moon tide');
   out.push(...northLines(g, P, svc));
-  out.push(...hamletLines(g, P, svc), ...newLines(g, P, svc));
+  out.push(...hamletLines(g, P, svc), ...newLines(g, P, svc, svc === 'smallhall' ? emptyStand(g) : null));
   if (svc === 'eggerhut') out.push({text: eggSeason(g) ? 'The gulls are nesting: the cove\'s young go down the cliffs for eggs.' : 'The gulls nest from Seedtide to Highsun; until then the ropes hang in the hut.', col: eggSeason(g) ? 'cream' : 'faint', tip: 'sig:gh-cliff-eggs'});
   return out; }
