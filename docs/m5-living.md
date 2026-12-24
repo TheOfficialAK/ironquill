@@ -7204,3 +7204,21 @@ view reached the edge of its map. View only; the maps, their size and where anyo
 - Where two pieces met: a new lair or village keeps off the high dungeons' nodes and leaves unheard sites out of its draw (`src/sim/changes.js` `spotByRoad`, `spotNear`, both given `g`); a place's haze on the map follows fa042007 while each high dungeon keeps its own size and lean (`src/view/realmmap.js`); door keys and the new places' signatures share `src/view/placetips.js`.
 - Seen at iPhone 16 Pro size on the chip: the country past a town's edge shows its plain tone for up to about 5 seconds on the test machine as a town opens, then its painted ground.
 - The pace, side by side with 426 on the two fixed seeds: rank C on days 491 (4100; 502 in 426) and 492 (6100; 492). 426's 502 came of chance draws that named Sallowbar and Hartsmend; the new places now stand out of those draws, so the road to rank C is 425's again. After it the high dungeons ran ahead, so they pay half the renown (`HIGH.rn` .5, was .65; the owner, 24 Dec: "decrease the renown gained or the exp"): seed 4100 on day 750 at 36,358 renown against 36,400.
+
+## A set's showpiece (24 Dec, branch `claude/set-showpiece-9ivlnx`, for a build after 427)
+
+- The owner: "can it also have a showpiece so we know what so great about the armour? text alone doesnt feel like its important".
+- **The suit** (`src/view/setmodel.js`): each of the 53 sets modelled as solids from what its pieces are (`DRESS`: its colours, and a word or
+  two a piece: great, winged, crown, robe, claws), cast in pixels by one lamp; the pieces held lit, the rest dark shapes with a faint edge.
+  Rings, tokens and trinkets lie large on cushions; a set of nothing but jewellery stands on a bust.
+- **The page** (`src/view/setshow.js`, row `setshow`): SEE THE SET on a set quest's card, its dungeon's sheet and a piece's card, or a tap on
+  the forge's row. Its true rarity (epic, legendary, ancestral), the pieces with their icons from the atlas, the tale, the power in plain
+  words, up to five heroes it suits (the Company first) and each one's damage, toughness and healing a second now and with the whole set
+  (`itemread.js numsOf`; pieces held as they are, the rest the mean of five drops at the hero's level). When what is worn is stronger it says so.
+- **The moments**: a piece found slides onto the stand (5.5 s); a set worn whole by one of the Company, the wearer in it with its power
+  drawn large by the power's own look (9 s). A tap ends either. Only over the map, the hall, a town or a camp with nothing else asking;
+  one for all that came together, the greatest of it, the rest named under it; after time away, once its page is closed.
+- **The save** gains `g.sets.shown`, the moments already shown (so another device does not show them again); a save without it takes all it
+  holds as shown. Nothing of the sim reads it.
+- The suit is cast a few milliseconds a frame and kept only while looked at, let go four seconds after.
+- Check `data:a set's showpiece and its moments`, with a canary.

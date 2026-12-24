@@ -135,7 +135,7 @@ import * as WR92 from './wear92.mjs';
 import * as GG1 from './gearG1.mjs';
 import * as GG2 from './gearG2.mjs';      // the equipment spec's G2 (iq-m5-170)
 import * as GG3 from './gearG3.mjs';      // the equipment spec's G3: legendary powers, the Roll, the art (iq-m5-199)
-import * as SETS217 from './sets217.mjs';
+import * as SETS217 from './sets217.mjs'; import * as SETSHOW from './setshow.mjs';
 import * as GN302 from './gearnames.mjs';
 import * as AR353 from './armoury353.mjs';      // the Armoury Plan's south, G10 to G18 (iq-m5-353)      // the name registry (iq-m5-302, the Armoury Plan's G6)
 import * as TY302 from './types302.mjs';      // the five types of hero (iq-m5-302)
@@ -436,6 +436,7 @@ export function registry(o = {}){
     ['data', 'sights and hamlets: placed, drawn, tipped, talked of (iq-m5-309)', () => SIGHTS309.data()], ['sim', 'sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', () => SIGHTS309.sim()],
     ['world', 'snow lying on the buildings: a cap, uneven, never one tone (iq-m5-352)', () => ROOFSNOW352.world()], ['data', 'the north: its regions, places, styles, buildings, tips and talk (iq-m5-352)', () => NORTH352.data()], ['sim', 'the north: closed before rank C, older journeys unchanged, every place reachable every month, the passes, the ice road, the moving towns, the places\' own things (iq-m5-352)', () => NORTH352.sim()],
     ['static', 'the realm map fills when zoomed out', () => RH292.statics()], ['sim', 'the realm map fills when zoomed out: in Node', () => RH292.fills()], ['tools', 'the realm map fills when zoomed out: in the browser', () => RH292.tools()],
+    ['data', 'a set\'s showpiece and its moments', () => SETSHOW.data()],
     ['static', 'the start page draws at the size the game laid (start-screen-401)', () => SC401.statics()], ['tools', 'the start page\'s first frames and the frame meter\'s row: in the browser (start-screen-401)', () => SC401.tools()],
     ['static', 'road scenes hold their frame', () => SC274.statics()], ['tools', 'road scenes hold their frame: every scene in the browser', () => SC274.tools()],
     ['static', 'camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)', () => CP285.statics()], ['world', 'sleepers in their beds, every bed and facing (iq-m5-285)', () => CP285.sleepers()], ['world', 'sitters on their seats, every seat and facing (iq-m5-285)', () => CP285.seats()],

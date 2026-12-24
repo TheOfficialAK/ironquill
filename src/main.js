@@ -8,7 +8,7 @@ crumbBoot();
 /* (411) the page put away or left as it should be: no crash note (view/crumb.js lifeBeat) */
 try { window.addEventListener('pagehide', lifeClean); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') lifeClean(); }); } catch (_) {}
 import { captainsOf } from './sim/muster.js';      // the captains marked (iq-m5-324a)
-import { SETFX, wholeSetOf } from './view/setfx.js';
+import { SETFX, wholeSetOf } from './view/setfx.js'; import { showWatch, showTick } from './view/setshow.js';
 import { SET_IDS as SET_IDS_MAIN } from './sim/setdata.js';
 import { missingOf as setMissing } from './sim/sets.js';
 import { NAMELOOK } from './view/namelook.js';
@@ -1658,4 +1658,5 @@ function lookTick(){ const now = performance.now(); if (now - lookAt < 1000 || !
   try { const N = {}; for (const id of SET_IDS_MAIN) if (((guild.sets || {}).got || {})[id]) N[id] = setMissing(guild, id); NAMELOOK.need = N; } catch (e) { NAMELOOK.need = {}; }      /* (what a set still wants, for the floor's SET COMPLETE!, iq-m5-305) */
   { let seen; try { seen = new Set(JSON.parse(localStorage.getItem('ironquill.whole') || '[]')); } catch (e) { seen = null; }      /* the set is whole: once a set and hero on this device (iq-m5-305) */
     if (seen){ let grew = false; for (const [n, h] of Object.entries(guild.heroes || {})){ const id = wholeSetOf(Object.assign({name: n}, h)); if (!id || seen.has(n + ':' + id)) continue; seen.add(n + ':' + id); grew = true; SETFX.moment[n] = {sid: id, t0: null}; }
-      if (grew) try { localStorage.setItem('ironquill.whole', JSON.stringify([...seen])); } catch (e) { /* (private window) */ } } } }
+      if (grew) try { localStorage.setItem('ironquill.whole', JSON.stringify([...seen])); } catch (e) { /* (private window) */ } } }
+  showTick(); showWatch(hud, guild, START.on || hud.mode === 'run' || !!raidRun || !!raidAgain || !!forcedScene || document.hidden); }      /* a set's piece found or a set worn whole has its moment, never over a fight (view/setshow.js, 24 Dec) */

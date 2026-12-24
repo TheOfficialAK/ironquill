@@ -9,6 +9,7 @@
      NOT FOR US; PURSUE NOW or WHEN IT SUITS; GIVE IT UP (its cost said first).
    Drawn by the UI engine's rules (sheets sized to content, pages with arrows, every line in full). Reads the log
    (sim/questlog.js) and calls its actions; decides nothing itself. */
+import { setKnown, openShow } from './setshow.js';
 import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -136,6 +137,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
   else B.push(h.tb(g, e.why || '', x + 10, w - 20, DIM, 4, e.tip));
   // a choice waiting now
   if (live && e.ask){ sect(h, g, x, B, 'A CHOICE TO MAKE', 'questChoice'); B.push(h.tb(g, e.ask.text, x + 10, w - 20, CREAM, 4)); choiceBlocks(h, g, x, w, B, e.key, e.ask); }
+  if (e.src === 'set' && e.set && setKnown(G, e.set)) B.push({h: 26, draw: by => { const bw = Math.min(w - 20, 170); h.button(g, Math.round(x + w/2 - bw/2), by + 2, bw, 'SEE THE SET', null, GOLD); h.hits[h.hits.length - 1].fn = () => openShow(h, e.set); h.withTip('setShow'); }});      /* its showpiece (24 Dec, view/setshow.js) */
   if (live){ sect(h, g, x, B, 'NOW', 'questNow'); B.push(h.tb(g, e.now || '', x + 10, w - 20, CREAM, 2));
     if (t.wait) B.push(h.tb(g, t.wait, x + 10, w - 20, AMBER, 2, 'questWait')); else if (t.far) B.push(h.tb(g, `${t.far}.`, x + 10, w - 20, AMBER, 2, 'questWait')); B.push({h: 2, draw: () => {}}); }
   // the buttons, by state, right under NOW (the owner, 14 Dec: never after the story so far)
