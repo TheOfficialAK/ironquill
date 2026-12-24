@@ -8,9 +8,11 @@
 //   - the title drawn centred on the canvas (within one art pixel) and whole on it, every frame;
 //   - nothing drawn larger than the canvas it is drawn on (the interface's layer, every frame);
 //   - once settled: the backdrop built and shown, CONTINUE or BEGIN on the screen above the home indicator;
-//   - a launch with the backdrop kept shows it from its first frame;
-//   - the first launch after an update (the kept looks made by an older build) opens on the last look, never the plain
-//     sky, and the new build's crossfades in (start-screen-403).
+//   - every launch opens on the night sky and the title, the picture iOS shows before it, and the title keeps its place and
+//     size to the pixel in every frame after (429);
+//   - a launch with the backdrop kept finds it at its first look, and no other takes the stage before it;
+//   - the first launch after an update (the kept looks made by an older build) brings up the last look, and the new build's
+//     crossfades in (start-screen-403).
 // Prints "start page first frames hold" when every case holds, and FAIL lines otherwise.
 // Usage: node tools/startcold.cjs [port]   (serve the folder first: python3 -m http.server <port>)
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -98,8 +100,10 @@ async function meterCheck(p, fails, notes){
       const btn = R.ui && R.hits.find(h => h.w >= 96 && h.y + h.h <= R.ui.h - R.ui.bottom && h.y > R.ui.h/2);
       if (!R.gate && !btn) fails.push(`${tag}: no CONTINUE or BEGIN on the screen once settled (${JSON.stringify(R.hits.slice(0, 3))})`);
       const L1 = (R.looks || [])[0], same = L1 && L1.key === lastKey;      // (the save can call for another backdrop than the last launch built, its hour or trip moved on: that one is built anew, rightly)
-      if (pass === 'cold, backdrop kept' && saved && F.length && F[0].sky && (same || (L1 && L1.hit))) fails.push(`${tag}: the backdrop kept from the last launch was not there in the first frame (the plain sky for ${F.filter(f => f.sky).length} frames; the first look ${L1 ? (L1.hit ? 'found it' : 'found none') + ' in ' + L1.ms + ' ms' : 'never made'})`);
-      if (pass === 'after an update' && F.length && F[0].sky) fails.push(`${tag}: the first launch after an update showed the plain sky for ${F.filter(f => f.sky).length} frames, not the last look kept (the first look ${L1 && L1.old ? 'found the last look' : 'found no look kept'})`);
+      if (F.length && !F[0].sky) fails.push(`${tag}: the first frame was not the night sky and the title`);
+      const at = [...new Set(F.map(f => `${f.x},${f.y}`))]; if (at.length > 1) fails.push(`${tag}: the title moved while the start page showed (${at.slice(0, 4).join(' then ')})`);
+      if (pass === 'cold, backdrop kept' && saved && same && L1 && !L1.hit) fails.push(`${tag}: the backdrop kept from the last launch was not found (the first look took ${L1.ms} ms)`);
+      if (pass === 'after an update' && L1 && !L1.old && !L1.hit) fails.push(`${tag}: the first launch after an update found no look kept: nothing but the night sky until the new build's is made`);
       if (pass === 'after an update' && /\|last$/.test(R.key || '')) fails.push(`${tag}: the new build's backdrop never took over from the last look kept`);
       if (pass === 'cold, backdrop kept' && L1 && !same) notes.push(`${tag}: the save called for another backdrop than the launch before built (${lastKey} then ${L1.key})`);
       lastKey = R.key;
