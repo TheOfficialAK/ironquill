@@ -910,16 +910,16 @@ export class WorldView {
      SPEECH.fade; the ones already showing are laid first and keep their place while it stays free, so a new one fits round
      them. Each takes the nearest free spot of speechSpots: its tail's tip SPEECH.near over its speaker's head, the bubble
      out to the left or right of it, then a short way up on a longer tail; never over another bubble or its tail, the HUD's
-     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room */
+     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room (never a line of a conversation, b.c, whose moment has gone: view/chatter.js, 24 Dec) */
   laySpeech(k, W, Hc){
     const now = this._lnow || 0, ST = this._spT || (this._spT = new Map()), here = new Set(), A = [];
     for (const b of this.labels) if (b.kind === 'bubble' && !(b.t < 0)){      // (an answer waiting its turn, iq-m5-078: said once its t passes nought)
       const key = (b.who != null ? b.who : Math.round(b.x)) + '|' + b.text; here.add(key); let st = ST.get(key);
-      if (!st){ st = {at: Math.max(now, (this._spLast != null ? this._spLast : -9) + SPEECH.stagger), who: b.who, text: b.text, late: b.late || null}; this._spLast = st.at; ST.set(key, st); }
+      if (!st){ st = {at: Math.max(now, (this._spLast != null ? this._spLast : -9) + SPEECH.stagger), who: b.who, text: b.text, late: b.late || null, src: b.src || null}; this._spLast = st.at; ST.set(key, st); }
       if (b.late){ b.late.left -= st.from != null ? Math.max(0, Math.min(.2, now - (b.late.t || now))) : 0; b.late.t = now; }      // (a line said late counts its time from when it shows)
       A.push({b, st, key, hx: Math.round(b.x*k), hy: Math.round(b.y*k)}); }
     // a line whose time ran out before there was room for it is kept, and said late (render puts it back over its speaker)
-    for (const [key, st] of [...ST]) if (!here.has(key)){ if (st.from == null && !st.late && st.who != null){ const L = this._late || (this._late = []); L.push({id: st.who, text: st.text, left: Math.min(4, 1.4 + String(st.text).length*.04)}); if (L.length > SPEECH.late) L.shift(); } ST.delete(key); }
+    for (const [key, st] of [...ST]) if (!here.has(key)){ if (st.from == null && !st.late && st.who != null && !(st.src && st.src.c != null)){ const L = this._late || (this._late = []); L.push({src: st.src, id: st.who, text: st.text, left: Math.min(4, 1.4 + String(st.text).length*.04)}); if (L.length > SPEECH.late) L.shift(); } ST.delete(key); }
     // what speech keeps clear of: the HUD's own boxes, and the plates of the rooms and the pieces on the floor
     const obst = (this.avoid || []).slice();
     for (const l of this.labels) if (l.kind === 'tag'){ const pips = !(l.tier < 0) && l.tier > 0, tw = Math.max(textWidth(l.text), 26) + 10, th = pips ? 19 : 13; obst.push({x: Math.round(l.x*k - tw/2) - 1, y: Math.round(l.y*k) - th - 1, w: tw + 2, h: th + 2}); }
@@ -2096,10 +2096,10 @@ export class WorldView {
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip}); }
     const spk = id => run.heroes.find(q => q.id === id) || (run.qnpc && run.qnpc.id === id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === id && q.alive), talking = new Set();
     for (const b of run.bubbles){ talking.add(b.id); const h = spk(b.id); if (!h || h.downed && !h.talks) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
-      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
+      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id, src: b}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
     /* a line that found no room in its own time, said late once there is (laySpeech, 412), unless its speaker is saying
        something else now; one whose speaker is gone or down goes with them */
-    if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone);
+    if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone && !(run.sayTrue && !run.sayTrue(L)));      /* (and one no longer true is not said, 24 Dec: sim/talktruth.js) */
       for (const L of this._late){ if (talking.has(L.id)) continue; const h = spk(L.id); if (!h || h.downed && !h.talks){ L.gone = true; continue; } const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
         this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: L.text, t: L.left, hy: h.y, who: h.id, late: L}); } }
     for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y, who: 'f:' + (b.f.id != null ? b.f.id : b.f.name)}); }      /* a camp follower's own words (view/grandcamp.js) */

@@ -21,6 +21,7 @@
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's uniques (iq-m5-353) */
+import { isTrue } from './talkgate.js';      /* what a line says of the guild holds as it is said (24 Dec) */
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { greatStarSince } from './northplaces.js';      // (the great star, N7)
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';
@@ -1675,7 +1676,7 @@ const BACK_DAY = 1800;
    'them': the speaker welcomes, the returner answers, another (or the speaker) gives the news; 'me': the returner opens,
    a friend answers and gives the news */
 export function reunionExchange(g, name, o, r, seen){ const R = r || Math.random, v = TOPIC_FORCE.on ? (TOPIC_FORCE.on.reunion ? Object.assign({}, TOPIC_FORCE.on.reunion) : null) : reunionLive(g, Object.assign({}, o, {name})); if (!v) return null;
-  const grave = friendHurt(g, Object.assign({}, o, {name})), ls = linesOf(REUNION, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply)))); if (!ls.length) return null;
+  const grave = friendHurt(g, Object.assign({}, o, {name})), ls = linesOf(REUNION, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply))) && [x.text, x.reply].every(t => isTrue(g, {where: o && o.where || 'hall'})(t, 'reunion', v.rec && v.rec.names))); if (!ls.length) return null;
   const l = ls[Math.floor(R()*ls.length)], here = ((o && o.mates) || []).filter(n => n !== name), others = here.filter(n => !v.rec.names.includes(n));
   const replyBy = v.side === 'them' ? v.who : (others[Math.floor(R()*others.length)] || null); if (!replyBy || replyBy === name) return null;
   const teller = v.side === 'them' ? (others.find(n => n !== name) || name) : replyBy, news = backNews(g, v.rec, [name].concat(here), R).filter(t => !(seen && seen(t))).slice(0, 1);
@@ -1769,7 +1770,7 @@ export function topicChat(g, name, where, o, r, seen){ const R = r || Math.rando
   const grave = friendHurt(g, Object.assign({}, o, {name})), pool = [];
   const me = name ? new RegExp(`\\b${String(name).replace(/\W/g, '')}\\b`) : null;      // (never a line that names its own speaker: natural talk, iq-m5-217)
   const gone = absentOf(g, name, o);
-  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text)) && !(gone && gone.test(x.text)) && !(me && me.test(x.text))); if (ls.length) pool.push([T, ls]); }
+  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text)) && !(gone && gone.test(x.text)) && !(me && me.test(x.text)) && isTrue(g, {where})(x.text, T.id)); if (ls.length) pool.push([T, ls]); }
   if (!pool.length) return null; let x = R()*pool.reduce((a, p) => a + p[0].w, 0);
   for (const [T, ls] of pool){ x -= T.w; if (x <= 0){ const l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; } }
   const [T, ls] = pool[pool.length - 1], l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; }
@@ -1778,12 +1779,12 @@ export function topicExchange(g, name, where, o, r, seen){ const R = r || Math.r
   const grave = friendHurt(g, Object.assign({}, o, {name})), pool = [];
   const gone = absentOf(g, name, o);
   for (const {T, v} of live){ if (T.id === 'reunion') continue;      // (a reunion's reply is the returner's own: reunionExchange)
-    const ls = linesOf(T, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply))) && !(gone && (gone.test(x.text) || gone.test(x.reply)))); if (ls.length) pool.push([T, ls, v.mate || null]); }
+    const ls = linesOf(T, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply))) && !(gone && (gone.test(x.text) || gone.test(x.reply))) && [x.text, x.reply].every(t => isTrue(g, {where})(t, T.id))); if (ls.length) pool.push([T, ls, v.mate || null]); }
   if (!pool.length) return null; const [T, ls, about] = pool[Math.floor(R()*pool.length)], l = ls[Math.floor(R()*ls.length)]; return {text: l.text, reply: l.reply, mood: l.mood, topic: T.id, about}; }
 /* a townsperson's, keeper's or the household's line about what is going on (kind 'folk' | 'keeper' | 'house') */
 export function otherLine(g, kind, where, o, r, seen){ const R = r || Math.random, live = liveTopics(g, where, o || {}), grave = friendHurt(g, o || {}), pool = [];
   for (const {T, v} of live){ if (kind === 'folk' && T.id === 'country' && o && o.place){ const P = placeById(o.place); if (P && P.kind === 'port') v.port = true; }
-    const ls = linesOf(T, kind, v, {grave}).filter(x => !(seen && seen(x.text))); if (ls.length) pool.push(...ls.map(l => Object.assign(l, {topic: T.id}))); }
+    const ls = linesOf(T, kind, v, {grave}).filter(x => !(seen && seen(x.text)) && isTrue(g, {where})(x.text, T.id)); if (ls.length) pool.push(...ls.map(l => Object.assign(l, {topic: T.id}))); }
   return pool.length ? pool[Math.floor(R()*pool.length)] : null; }
 
 /* Godhand grows, G3 to G5 (iq-m5-218): a room raised past tier III, the great hall at its proudest, a lodging raised in

@@ -1,0 +1,36 @@
+/* Several talks at once (24 Dec, the owner, of his great hall: "not enough people talk (seems unnaturally quiet)"). One
+   person in the whole Quarter spoke every four to ten seconds, wherever they stood, on the screen or off it. The Chatter
+   keeps conversations going among the people on the screen who stand or sit near each other (view/lifetalk.js finds the
+   words): one for every five or so of them, four at most, each beginning a little away from the last so its bubbles have
+   room; one at a time at night and after a defeat; and now and then a lull. A conversation breaks off, its next words
+   unsaid, when somebody in it leaves, falls asleep, sits down elsewhere or is called to arms. Every map hands it who can
+   talk (tick's m): {g, dt, bubbles, people: () => [{w, p, soft}], fit: id => walker or null, o: lifeTalk's place, quiet}.
+   View only: draws from Math.random, keeps nothing in the save */
+import { lifeTalk, library } from './lifetalk.js';
+export const CHAT = {each: 5, max: 4, near: 3.4, apart: 6, clear: 3, gap: [1.1, 3.2], still: [7, 15], lull: .07, rest: [6, 11], three: .24, stay: 4.5, warm: 2};
+const rnd = ([a, b]) => a + Math.random()*(b - a), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), first = p => p[0];
+/* how long a line stands before the next one speaks: read at an easy pace; a silence is a short one */
+export const lineTime = t => t === '...' ? 1.3 : 1.3 + t.length*.036;
+let CID = 0;
+export class Chatter {
+  constructor(){ this.next = 1 + Math.random(); this.live = []; this.chk = 0; this.age = 0; this.began = 0; }
+  /* words not yet said are dropped, those on the screen are let finish */
+  hush(bubbles, id){ const cs = id != null ? this.live.filter(L => L.ids.includes(id)) : this.live.slice(); if (!cs.length) return bubbles; const S = new Set(cs.map(L => L.c)); this.live = this.live.filter(L => !S.has(L.c)); return bubbles.filter(b => !(S.has(b.c) && b.t < 0)); }
+  tick(m){ let B = m.bubbles; this.age += m.dt; if (this.age > CHAT.warm && !this.read){ this.read = true; library(); return B; }      /* (the library read once, on a frame of its own) */
+    if ((this.chk -= m.dt) <= 0){ this.chk = .4; for (const L of this.live.slice()){ const ws = L.ids.map(m.fit); if (ws.some(w => !w) || ws.some(w => far(w, ws[0]) > CHAT.apart)) B = this.hush(B, L.ids[0]); }
+      this.live = this.live.filter(L => B.some(b => b.c === L.c)); }
+    if (!this.read || (this.next -= m.dt) > 0) return B;
+    const P = m.people(); if (P.length < 2){ this.next = 1.5; return B; }
+    const cap = m.quiet ? 1 : Math.max(1, Math.min(CHAT.max, Math.round(P.length/CHAT.each))); if (this.live.length >= cap){ this.next = .5; return B; }
+    this.next = m.quiet ? rnd(CHAT.still) : Math.random() < CHAT.lull ? rnd(CHAT.rest) : rnd(CHAT.gap)*(cap > 1 ? 1 : 1.8);
+    const busy = new Set(B.map(b => b.id)), talking = B.map(b => m.fit(b.id)).filter(Boolean), free = P.filter(q => !busy.has(q.w.id)), room = free.filter(q => !talking.some(t => far(t, q.w) < CHAT.clear)), from = room.length ? room : free;
+    for (let k = 0; k < 4 && from.length; k++){ const A = from.splice(Math.floor(Math.random()*from.length), 1)[0], near = free.filter(q => q !== A && far(q.w, A.w) <= CHAT.near && (!m.near || m.near(A.w, q.w))).map(q => [far(q.w, A.w) + Math.random()*1.4, q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); if (!near.length) continue;
+      const C = near.length > 1 && Math.random() < CHAT.three ? near[1] : null, o = Object.assign({}, m.o(A.w)); o.soft = A.soft || near[0].soft || !!C && C.soft;
+      const T = C && lifeTalk(m.g, A.p, near[0].p, C.p, o) || lifeTalk(m.g, A.p, near[0].p, null, o); if (!T) continue;
+      const by = new Map([A, near[0], C].filter(Boolean).map(q => [q.p, q.w])), c = ++CID, ids = [...new Set(T.turns.map(first))].map(p => by.get(p).id); let at = 0;
+      T.turns.forEach(([p, text], i) => { const w = by.get(p), mine = lineTime(text), nx = T.turns[i + 1]; B.push({id: w.id, text, t: at ? -at : 0, c, till: Math.min(CHAT.stay, mine + (nx ? lineTime(nx[1])*.8 : 1.2))}); at += mine; });
+      this.live.push({c, ids}); this.began++; this.last = T; for (const w of by.values()) if (!w.seated && !(w.path && w.path.length) && !(w.anim && w.anim.work)){ const q = [...by.values()].find(z => z !== w); w.facing = (q.x - w.x - (q.y - w.y)) > 0 ? 1 : -1; }
+      return B; }
+    return B; } }
+/* a bubble's time on the screen: its own (till), else the view's */
+export const bubbleOn = (b, stay) => b.t < (b.till || stay);
