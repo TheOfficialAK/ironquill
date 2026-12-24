@@ -145,7 +145,7 @@ export const SPELLS = {
   c_judge:    ['holy', [['emblem', {k: 'scales', at: 't'}], ['pillar', {k: 'gold', at: 't', w: 14}], ['burst', {k: 'holy', big: 1}]], ['scales', '', 'holy']],
   c_beacon:   ['holy', [['pillar', {k: 'beacon', at: 't', w: 12, far: 1}], ['bloom', {k: 'holy', who: 't'}]], ['beacon', 'rays', 'holy']],
   c_aegis:    ['holy', [['emblem', {k: 'aegis'}], ['surge', {k: 'aegis'}]], ['shield', 'wings', 'holy']],
-  c_dawn:     ['dawn', [['nova', {k: 'dawn', r: 50}], ['bloom', {k: 'dawn', who: 'party'}]], ['sun', 'horizon', 'dawn']],
+  c_dawn:     ['dawn', [['nova', {k: 'dawn', r: 50, at: 't'}], ['bloom', {k: 'dawn', who: 'party'}]], ['sun', 'horizon', 'dawn']],
   c_raise:    ['holy', [['revive', {k: 'angel'}]], ['figure', 'wings', 'holy']],
   c_choir:    ['holy', [['notes', {k: 'choir'}], ['bloom', {k: 'choir', who: 'party'}]], ['candles', 'notes', 'holy']],
   c_ground:   ['holy', [['erupt', {k: 'hallow', at: 'h'}]], ['circle', 'rays', 'holy']],

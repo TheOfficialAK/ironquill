@@ -7190,6 +7190,27 @@ view reached the edge of its map. View only; the maps, their size and where anyo
 
 ## The faults on 425's photos (24 Dec, branch `claude/photo-fixes-425-6dt4nu`, for the build after 426)
 
+- **Healing clerics strike from where they stand** (the user: "healing focus is range by default since it's a staff too, and they
+  stand at range"). A cleric reached 1.15 while the prayers reached 9.75, so they healed from range and struck at arm's length. The cleric and
+  the Oracle now loose a bolt of light at 8.25, slower (rate 4.2), so their harm stays as low as it was (4.0% of the party's at
+  Grade II against 3.9%, 3.2% at Grade III against 3.6%); the Inquisitor keeps the hammer at 1.15 (`sim/classes.js` `INQUISITOR`, `classOf`).
+  Guests, rivals and raiders by the same rows; drawn by `view/gearfx.js`, thrown at the far targets in the training yard (`view/hallmap.js`).
+  Held by `tools/police/classes.mjs` (live).
+- **Healing clerics stand in the back line** (24 Dec, the user: they "stand right next to monsters instead of the back with other range
+  heroes. the skills are range too right?"). A cleric's place in a fight was 2.6 paces from the tank, from when they struck up close, and
+  the ranged heroes' rules of keeping away left them out. `sim/classes.js` `isBack` (every ranged calling, and a cleric but the
+  Inquisitor) now says who stands back, read by `run.js` `backline`, `pickSpot` and the raid's holds, and by `tactics.js` (the pocket 5
+  paces behind the tank, clear lanes for the bolts, the kill order); seats, finders and wanted lists still read `isRanged`. The
+  Inquisitor as before. From 3.6 paces off the tank to 5, and 4.2 off the nearest blade to 5.3, as the ranger and the mage; within three
+  paces of one a quarter of a fight before, about a sixth now, when something gets past.
+- **The back line keeps together** (with it): a blade that keeps pace is not outrun, so after 2.5 seconds of giving ground (`KITE.run`)
+  they turn and fight it for 3 (`KITE.turn`) and the tank catches it up (a healer ran half a floor from one hurt hound); more than
+  7.5 paces from the tank weighs three times as much (`KITE.lone`); a bow, a staff or a prayer whose own mark is out of reach strikes
+  the foe upon a friend of the back line instead.
+- **Every prayer reaches from there**: those that cover the friends about the cleric do so for 9 paces (`run.js` `PRAYER`, 5 to 8
+  before), and the words say so: Prayer of Mending, Sanctuary, Foresight, Raise the Fallen, Dawnfire, Avatar of Dawn, and those that say
+  the party. Dawnfire's and the Avatar's fire falls round the foe the cleric fights, Hallowed Ground and Hearthlight under the friends
+  at blows, no longer at the cleric's own feet. A paladin's and a bard's keep their reach. Held by `tools/police/classes.mjs` (data, live).
 - **The forge's furnace** stands at the room's angle (`view/propart.js` `smithforge`), its fire in its mouth and its light on the
   floor (`view/world.js`, `B.furnAt`), cold when a smithy shuts. With it, every wall piece of the hall faces out from its wall, never
   end-on or backwards (`view/hallrooms.js hxDress`; `tools/police/hallrooms.mjs`).

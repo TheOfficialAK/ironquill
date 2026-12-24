@@ -26,7 +26,7 @@
    over the focused foe (view/world.js reads run.tac.mark), and the foes' own calls. Words only on the cosmetic stream.
    Determinism: the plan is made from what is on the floor, every list in a fixed order with ties broken by id, and no
    dice at all (the calls' words use the run's banter stream, which never touches the fight). */
-import { CLASSES, isTank, isFront, isHealer, isRanged, RANGE_K } from './classes.js';
+import { CLASSES, classOf, isTank, isFront, isHealer, isBack, RANGE_K } from './classes.js';
 import { passable, los } from './path.js';
 import { stanceOf } from './phases.js';
 import { witOf } from './bossmech.js';
@@ -53,7 +53,7 @@ export const TAC = {
   even: .3,                  // the bare reckoning of weight (health × harm a second) leaves out armour, healing, draughts and skills, which at level make a party some three times what the bare numbers say: a room weighing this much against the party is an even fight (set on the first plans of real contracts at Grades II to VII so that Steady uses a chokepoint about once in twenty to forty fights, as the user asked: the foes weighed .055 at the median, .3 to .38 at the 97th)
   standoff: 5,               // seconds the foes hang back from a held passage before they come on (no stand-off without end; 7 in build 2)
   regroup: {secs: 3.5, gap: 14, max: 2, hurt: .35, chased: 1.5, back: 2.2, far: 5},      // stepping back to regroup (3A): how long, how often, the line broken (two badly hurt, the healer chased so long, a second pack), how far
-  pocket: 2.3,               // paces behind the tank, away from the foes, the healer keeps to (her safe pocket)
+  pocket: 5,                 // paces behind the tank, away from the foes, the healer keeps to (her safe pocket, with the bows and staffs; an Inquisitor half of it)
   lane: 3, cover: 1.3, spread: 1, kite: .7,      // the ranged: a friend in the firing lane, cover from foe archers (a wall or the tank), room from a friend while a foe caster is about, kiting towards the tank
   leash: 4.6,                // the tank keeps within this of his back line while the foes come on (the line in front of the back line, build 1's measured step, now with cover and the regroup)
   screen: 1.4,               // paces behind its own brute a foe archer or caster keeps (4A's formations, from Grade III)
@@ -105,7 +105,7 @@ export function foeRole(run, f){
 }
 const ranged = (run, f) => !!kf(run, f).proj;
 /* the back line: the heroes who shoot, cast and heal from behind (and a bard) */
-const backOf = h => isRanged(h) || h.cls === 'cleric';
+const backOf = isBack;
 /* the leader (1A): the tank standing, else the sharpest hero standing (ties by id) */
 /* Alastair's Battle Counsel (iq-m5-336e, the user's pick): a contract the Company set out on from the hall while he is home
    is planned a little better, as if the leader were a touch sharper; small and capped */
@@ -288,7 +288,7 @@ function slotsFor(run, door, heroes, jobs){
   // (iq-m5-324b, the user's screenshot: the mage stood down the passage out of sight while the rest fought): a bow or a
   // spell stands where it has a line of fire through the doorway into the room, at the mouth just behind the holder,
   // never further back where it can see nothing; one that can find no such place has no slot and fights as usual
-  const into = [door.at[0] - u[0]*2.5, door.at[1] - u[1]*2.5], shoots = h => ['shoot', 'heal'].includes(jobs[h.id]) && ((CLASSES[h.cls] || {}).range || 1.2) > 2.5;
+  const into = [door.at[0] - u[0]*2.5, door.at[1] - u[1]*2.5], shoots = h => ['shoot', 'heal'].includes(jobs[h.id]) && ((classOf(h) || {}).range || 1.2) > 2.5;
   for (const h of list){ let at = null; const need = shoots(h);
     for (let tries = 0; tries < (need ? 6 : 4) && !at; tries++, k++){ const b = 1.05 + .95*(need ? tries*.6 : k), side = k % 2 ? -1 : 1;
       for (const lat of [.6*side, -.6*side, 0]){ const x = door.at[0] + u[0]*b + px*lat, y = door.at[1] + u[1]*b + py*lat;
@@ -327,7 +327,7 @@ function regroupPlan(run, R, heroes, pool, H, door, B, cx, cy, no){
    behind the holder (or to the regroup) and waits there; null: fight as usual */
 export function groundGoal(run, h, list){
   const P = run.tac && run.tac.plan; if (!P || !TAC.use.ground || run.scene) return null;
-  const reach = ((CLASSES[h.cls] || {}).range || 1.2) + .7;
+  const reach = ((classOf(h) || {}).range || 1.2) + .7;
   if (list.some(f => f.alive && f.kind !== 'cage' && D(f, h) < reach)) return null;      // a foe at them: they fight it
   if (P.jobs[h.id] === 'hold') return !isTank(h) && (P.door || P.regroup) && P.hold ? P.hold : null;      // (a line-up with no tank: the first at the front holds; the tank's own way is holdTarget)
   if (P.regroup){ const a = P.regroup.at; return Math.hypot(a[0] - h.x, a[1] - h.y) > TAC.regroup.back*.8 ? a : null; }
@@ -344,9 +344,9 @@ export function spotCtx(run, h, tgt, foes){
   const live = foes.filter(f => f.alive && f.kind !== 'cage'), archers = live.filter(f => ranged(run, f) && D(f, h) < 13), melee = live.filter(f => !ranged(run, f));
   const casting = live.some(f => foeRole(run, f) === 'caster');
   let pocket = null; if (healer && tank && melee.length){ const mx = melee.reduce((a, f) => a + f.x, 0)/melee.length, my = melee.reduce((a, f) => a + f.y, 0)/melee.length, l = Math.hypot(tank.x - mx, tank.y - my) || 1;
-    pocket = [tank.x + (tank.x - mx)/l*TAC.pocket, tank.y + (tank.y - my)/l*TAC.pocket]; }
+    const pk = TAC.pocket*(isBack(h) ? 1 : .46); pocket = [tank.x + (tank.x - mx)/l*pk, tank.y + (tank.y - my)/l*pk]; }
   const anchor = P && P.regroup ? P.regroup.at : null, slot = P && P.held && P.held.slot ? P.held.slot[h.id] : null, room = P && P.held && P.held.kind === 'pull' ? P.held.room : null;
-  const pressed = melee.some(f => D(f, h) < 2.6), aim = tgt && tgt.alive && tgt.team !== h.team && !healer ? tgt : null, lanes = aim ? bodies.filter(o => D(o, aim) > 1.3) : [];      // (a friend at blows with the foe is past the line, not in it)
+  const pressed = melee.some(f => D(f, h) < 2.6), aim = tgt && tgt.alive && tgt.team !== h.team && (isBack(h) || !healer) ? tgt : null, lanes = aim ? bodies.filter(o => D(o, aim) > 1.3) : [];      // (a friend at blows with the foe is past the line, not in it)
   return (x, y) => {
     let s = 0; const a = {x, y};
     if (aim && inLane(a, aim, lanes)) s -= TAC.lane;
@@ -382,13 +382,13 @@ export function planTarget(run, h, list, role){
   const cur = h.target && h.target.alive && avail.has(h.target.id) ? h.target : null;
   if (cur && cur.hp < cur.maxHp*TAC.low && !falling(cur)) return cur;
   // already on one of the first two of the order, in reach: stay on it (no turning about every half second)
-  if (cur && !falling(cur) && P.order.slice(0, 2).includes(cur.id) && D(h, cur) <= ((CLASSES[h.cls] || {}).range || 1.2) + .4) return cur;
-  const melee = role === 'tank' || role === 'bruiser' || role === 'skirmisher' || role === 'healer';
-  const reach = ((CLASSES[h.cls] || {}).range || 1.2) + .3;
+  if (cur && !falling(cur) && P.order.slice(0, 2).includes(cur.id) && D(h, cur) <= ((classOf(h) || {}).range || 1.2) + .4) return cur;
+  const melee = role === 'tank' || role === 'bruiser' || role === 'skirmisher' || (role === 'healer' && !isBack(h));
+  const reach = ((classOf(h) || {}).range || 1.2) + .3;
   // a blade already in a foe stays in it unless the called foe is as close (no walking off a foe mid-swing)
   if (melee && cur && !falling(cur) && D(h, cur) <= reach){ const foc = byid.get(P.focus); if (!foc || D(h, foc) > reach) return cur; }
   const blowOf = o => { const c = CLASSES[o.cls] || {}; return c.dmg ? (c.dmg[0] + c.dmg[1])/2*(o.mult || 1) : 0; };
-  const claimed = f => run.heroes.some(o => o !== h && o.alive && !o.downed && o.target === f && o.cd <= .6 && D(o, f) <= ((CLASSES[o.cls] || {}).range || 1.2) + .2 && blowOf(o) >= f.hp);
+  const claimed = f => run.heroes.some(o => o !== h && o.alive && !o.downed && o.target === f && o.cd <= .6 && D(o, f) <= ((classOf(o) || {}).range || 1.2) + .2 && blowOf(o) >= f.hp);
   for (const id of P.order){ const f = byid.get(id); if (!f) continue;
     if (falling(f) || claimed(f)) continue;
     if (melee && D(h, f) > (role === 'skirmisher' ? 4.5 : role === 'healer' ? 3 : 4)) continue;      // the front does not run the length of the room past other foes
@@ -437,10 +437,10 @@ export function allyTarget(run, s, foes){
    way, or nowhere clear) */
 const laneOff = (h, t, x, y) => { const dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy); if (l < 1) return Infinity; const u = ((x - h.x)*dx + (y - h.y)*dy)/(l*l);
   if (u <= .05 || u >= .95) return Infinity; return Math.hypot(x - (h.x + dx*u), y - (h.y + dy*u)); };
-const laneClear = (run, x, y) => run.heroes.every(h => !h.alive || h.downed || !isRanged(h) || !h.target || !h.target.alive || laneOff(h, h.target, x, y) >= LANE_STEP.clear);
+const laneClear = (run, x, y) => run.heroes.every(h => !h.alive || h.downed || !isBack(h) || !h.target || !h.target.alive || laneOff(h, h.target, x, y) >= LANE_STEP.clear);
 export const LANE_STEP = {near: .8, clear: .9, steps: [1, 1.5, 2.1, 2.8], back: [1.2, 1.9, 2.7]};      /* (back: paces behind the one shooting, iq-m5-402) */
 export function laneStep(run, s, free){
-  const lanes = run.heroes.filter(h => h.alive && !h.downed && isRanged(h) && h.target && h.target.alive).map(h => [h, h.target]);
+  const lanes = run.heroes.filter(h => h.alive && !h.downed && isBack(h) && h.target && h.target.alive).map(h => [h, h.target]);
   const hit = lanes.find(([h, t]) => laneOff(h, t, s.x, s.y) < LANE_STEP.near); if (!hit) return null;
   const [h, t] = hit, dx = t.x - h.x, dy = t.y - h.y, l = Math.hypot(dx, dy) || 1, px = -dy/l, py = dx/l;
   const base = ((s.x - h.x)*px + (s.y - h.y)*py) >= 0 ? 1 : -1;
@@ -464,7 +464,7 @@ const straight = (run, x0, y0, x1, y1) => { const n = Math.max(1, Math.ceil(Math
 export const APPROACH = {dirs: 12, clear: 1.1, every: 1, lane: 6};
 export function allyApproach(run, s, f, reach, free){
   const A = s.appr; if (A && A.id === f.id && A.until > run.t) return A.at;
-  const lanes = run.heroes.filter(h => h.alive && !h.downed && isRanged(h) && h.target && h.target.alive).map(h => [h, h.target]);
+  const lanes = run.heroes.filter(h => h.alive && !h.downed && isBack(h) && h.target && h.target.alive).map(h => [h, h.target]);
   if (!lanes.length){ s.appr = {id: f.id, until: run.t + APPROACH.every, at: null}; return null; }
   const r = Math.max(.9, reach*.85); let best = null;
   for (let i = 0; i < APPROACH.dirs; i++){ const a = i/APPROACH.dirs*Math.PI*2, x = f.x + Math.cos(a)*r, y = f.y + Math.sin(a)*r;
@@ -532,7 +532,7 @@ export function dangerFoe(run, h, reach){
 /* a mark on its way to a foe: someone standing (this hero too) with a mark ready that reaches it, the foe worth marking */
 function markComing(run, h, T){
   if (!(T.kit || T.boss || T.lt || T.hp > T.maxHp*.4)) return false;
-  for (const o of run.heroes){ if (!o.alive || o.downed || o.asleep || (o.skG || 0) > .4) continue; const c = CLASSES[o.cls] || {}, reach = c.proj ? (c.range || 9) : (c.range || 1.2) + .4;
+  for (const o of run.heroes){ if (!o.alive || o.downed || o.asleep || (o.skG || 0) > .4) continue; const c = classOf(o) || {}, reach = c.proj ? (c.range || 9) : (c.range || 1.2) + .4;
     if (D(o, T) > reach + .6) continue;
     if ((o.skills || []).some(q => MARKS.has(q.kind) && q.cdT <= 0 && (q.kind !== 'shatter' || T.kit || T.boss || T.elite || T.rank === 'champion'))) return true; }
   return false;
@@ -608,7 +608,7 @@ export function guardOf(run, f, cands){
       const g = run.foes.filter(q => q !== K && q.alive && q.aware && q.team === K.team && q.kind !== 'cage' && !q.kit && !q.lt && q.rank !== 'champion' && !ranged(run, q) && q.room === K.room && D(q, K) < TAC.guard.r).sort((a, b) => D(a, K) - D(b, K) || byId(a, b)).slice(0, TAC.guard.n);
       for (const q of g) R.guards[q.id] = K.id; } }
   const kid = R.guards[f.id]; if (kid == null) return null; const K = run.foes.find(q => q.id === kid && q.alive); if (!K) return null;
-  const T = cands.filter(h => !isRanged(h) && h.cls !== 'cleric' && D(h, K) < 4.5).sort((a, b) => (isTank(b) - isTank(a)) || D(a, K) - D(b, K) || byId(a, b))[0];
+  const T = cands.filter(h => !isBack(h) && D(h, K) < 4.5).sort((a, b) => (isTank(b) - isTank(a)) || D(a, K) - D(b, K) || byId(a, b))[0];
   if (!T) return null; const l = D(T, K) || 1, s = Math.min(.95, l*.5);
   // the hero already at blows with its master (iq-m5-337d): the place between them is inside the two bodies, and the guard
   // kept walking at it, pushed off round them for the rest of the fight; it turns on that hero where it can reach him
@@ -705,7 +705,7 @@ function screened(f, h, tank){ const dx = h.x - f.x, dy = h.y - f.y, l = Math.hy
    its own side that is under attack */
 function guardCaster(run, f, cands){
   const mine = run.foes.filter(q => q !== f && q.alive && q.aware && q.team === f.team && !q.kit && ['healer', 'caster', 'summoner'].includes(foeRole(run, q)) && D(q, f) < 5).sort(byId);
-  for (const c of mine){ const h = cands.filter(x => !isRanged(x) && D(x, c) < 2.2).sort((a, b) => D(a, c) - D(b, c) || byId(a, b))[0]; if (h) return h; }
+  for (const c of mine){ const h = cands.filter(x => !isBack(x) && D(x, c) < 2.2).sort((a, b) => D(a, c) - D(b, c) || byId(a, b))[0]; if (h) return h; }
   return null; }
 /* from Grade III a pack going for the back line goes round the tank's flank, not through his shield: a point beside the
    target on the side away from the tank, while the tank stands near the straight way there (null: go straight) */
@@ -748,7 +748,7 @@ export function foeGround(run, f, k, tgt, heroes, mv){
   // families that think; between shots)
   if (TAC.use.form && k.proj && g >= 3 && st !== 'press' && st !== 'hold' && f.cd > .3){
     if ((run.tick + f.id) % 10 === 0){ f.screenAt = null;
-      const blade = heroes.filter(h => !isRanged(h) && h.cls !== 'cleric').sort((a, b) => D(a, f) - D(b, f) || byId(a, b))[0];
+      const blade = heroes.filter(h => !isBack(h)).sort((a, b) => D(a, f) - D(b, f) || byId(a, b))[0];
       if (blade && D(blade, f) < 5.5){
         const mates = run.foes.filter(q => q !== f && q.alive && q.aware && q.team === f.team && q.kind !== 'cage' && !ranged(run, q) && !q.kit && D(q, f) < 4.5).sort((a, b) => D(a, f) - D(b, f) || byId(a, b));
         const shielded = mates.some(q => screened(blade, f, q));

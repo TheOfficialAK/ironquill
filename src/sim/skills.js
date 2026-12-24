@@ -57,17 +57,17 @@ export const SKILLS = {
     m_soul:    ['Soulfire', 0, 'strike', 18, 2.6, 'Burns the target for 260% of a spell.']
   },
   cleric: {
-    c_mend:    ['Prayer of Mending', 1, 'heal', 10, .35, 'Every ally within 5 paces heals for 35% of a heal.'],
+    c_mend:    ['Prayer of Mending', 1, 'heal', 10, .35, 'Every ally within 9 paces heals for 35% of a heal.'],
     c_smite:   ['Smite', 3, 'strike', 8, 1.5, 'Holy fire for 150% of a blow (half again on the undead).', {undead: 1.5}],
     c_bless:   ['Blessing', 6, 'buff', 18, .08, 'The party gains 8% armour for 8 seconds.', {k: 'armour', dur: 8}],
     c_renew:   ['Renew', 9, 'hot', 9, .6, 'The most hurt ally heals for 60% of a heal over 5 seconds.'],
     c_grace:   ['Grace', 12, 'passive', 0, .08, 'Always: +8% healing.', {k: 'heal'}],
-    c_sanct:   ['Sanctuary', 16, 'wardall', 24, .12, 'Wards every ally within 6 paces for 12% of their health.'],
-    c_rise:    ['Raise the Fallen', 18, 'revive', 90, .2, 'Lifts a fallen ally within 7 paces back to their feet at 20% of their health, once a contract.'],      // the user's point 9 (iq-m5-063): a revive in reach of the middle game; Resurrection and Miracle stay the stronger rare forms
+    c_sanct:   ['Sanctuary', 16, 'wardall', 24, .12, 'Wards every ally within 9 paces for 12% of their health.'],
+    c_rise:    ['Raise the Fallen', 18, 'revive', 90, .2, 'Lifts a fallen ally within 9 paces back to their feet at 20% of their health, once a contract.'],      // the user's point 9 (iq-m5-063): a revive in reach of the middle game; Resurrection and Miracle stay the stronger rare forms
     c_judge:   ['Judgement', 20, 'blast', 14, 1, 'Everything around the target takes 100% of a blow.', {r: 1.6}],
     c_beacon:  ['Beacon of Light', 25, 'beacon', 40, .6, 'The most hurt ally heals for 60% of their health.'],
     c_aegis:   ['Aegis of Saint Orra', 0, 'buff', 30, .15, 'The party takes 15% less damage for 6 seconds.', {k: 'dr', dur: 6}],
-    c_dawn:    ['Dawnfire', 0, 'heal', 22, .5, 'Heals every ally within 5 paces for 50% of a heal and burns foes near her for 80%.', {burn: .8}]
+    c_dawn:    ['Dawnfire', 0, 'heal', 22, .5, 'Heals every ally within 9 paces for 50% of a heal and burns the foes round her target for 80%.', {burn: .8}]
   },
   // iq-m5-066: the paladin (the front and healing: gold and white light) and the berserker (the front: blood-red and ember)
   paladin: {      // iq-m5-137 (the user, 7 Nov: "leans too much on healing and not enough on damage"): a holy warrior who deals real damage (smites, a charge, a radiant sweep, a storm, a judgement on the mightiest foe), keeping two tools of mercy (Holy Light, Lay on Hands) so he still covers the healing when no cleric is there
@@ -178,15 +178,15 @@ export const RARE = {
     m_unmake:   ['Unmaking', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply ceases; a great foe loses 15% of its health.']
   },
   cleric: {
-    c_hearth:   ['Hearthlight', 'M', 65, 'zone', 26, .3, 'Kindles the hearth-fire of Hrimgard on the ground for 6 seconds: allies by it heal, foes in it burn.', {r: 2.5, dur: 6, holy: true, north: true}],
+    c_hearth:   ['Hearthlight', 'M', 65, 'zone', 26, .3, 'Kindles the hearth-fire of Hrimgard among the friends at blows for 6 seconds: allies by it heal, foes in it burn.', {r: 2.5, dur: 6, holy: true, north: true}],
     c_raise:    ['Resurrection', 'M', 60, 'raise', 60, .4, 'Raises a fallen ally at 40% health, once a contract.'],
     c_choir:    ['Choir of Saints', 'M', 70, 'choir', 30, .9, 'Heals the whole party for 90% of a heal over 6 seconds and washes out burns and poison.'],
-    c_ground:   ['Hallowed Ground', 'M', 80, 'zone', 26, .35, 'Hallows the ground for 6 seconds: allies on it heal, foes on it burn.', {r: 2.5, dur: 6, holy: true}],
+    c_ground:   ['Hallowed Ground', 'M', 80, 'zone', 26, .35, 'Hallows the ground under the friends at blows for 6 seconds: allies on it heal, foes on it burn.', {r: 2.5, dur: 6, holy: true}],
     c_mercy:    ['Orra\'s Mercy', 'L', 50, 'mercy', 50, 3, 'For 3 seconds nobody in the party can fall.', {deed: 'named'}],
     c_martyr:   ['Martyr\'s Vow', 'L', 50, 'martyr', 36, .5, 'Gives half her health to the most hurt ally and wards the party for 10% of their health.', {deed: 'deathmark'}],
     c_lantern:  ['Lantern of the Lost', 'L', 50, 'buff', 30, .15, 'For 6 seconds every blow the party lands heals them for 15% of it.', {deed: 'relic:lantern', k: 'leech', dur: 6}],
     c_elder:    ['Elder Benison', 'L', 50, 'choir', 30, .8, 'A blessing older than the temples: the party heals for 80% of a heal over 6 seconds, and burns and poison wash out.', {deed: 'elder'}],
-    c_avatar:   ['Avatar of Dawn', 'A', 100, 'form', 50, .3, 'Wings of light for 8 seconds: every second she heals all around her and smites the foes beside her.', {dur: 8, pulse: 'dawn', every: 1}],
+    c_avatar:   ['Avatar of Dawn', 'A', 100, 'form', 50, .3, 'Wings of light for 8 seconds: every second she heals every ally within 9 paces and smites the foes round her target.', {dur: 8, pulse: 'dawn', every: 1}],
     c_miracle:  ['Miracle', 'A', 100, 'miracle', 0, .3, 'Once a contract, when two of the party are down, raises every fallen ally at 30% health.']
   },
   paladin: {
