@@ -7392,6 +7392,11 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 - A set's moment gives way to a page opened under it (`src/view/setshow.js setMoment`), and what else was found is written in the readable grey. The UI audit puts a moment away before it reads a page, as it does a note, and reads both moments as states of their own (`set-moment`, `set-moment-whole`).
 - Every deploy check plays the same guild (`tools/police/fixedguild.cjs`), and the 11 Nov notes answer an open decision card.
 
+## iq-m5-431: the release's own changes (25 Dec)
+
+- Joined on 430 (38e355a1), in this order: the forward camp, clerics at the back, high dungeons 2 and 3 and a lost dungeon's renown with the pace settled (c5cf7bfb); twice the jokes that come back (bd9d1338); people talk only to someone near (b8154ebb); long roads 1 and 2 played in parts (c2d5357); watched fights at 1.15 (release/fight-pace-115.patch). Each has its own section above or below.
+- Settled in the join: a site's sheet shows IF LOST and SEE THE SET HERE together, and its height counts both (`view/hud.js`); `view/lifetalk.js` keeps both the jokes told at home (named heroes only) and the nameless passer-by.
+
 ## A lost dungeon costs renown (24 Dec, for 431)
 
 The user, 24 Dec: "can we make losing a dungeon us lose renown? in case its not already in place." It was not: a lost run paid up to about an eighth of a win, and more with lieutenants slain.
