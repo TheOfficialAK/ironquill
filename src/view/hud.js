@@ -154,7 +154,7 @@ import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a pi
 import { companyOut, companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf, seatsOf, newSquadWhy, urgentSquads, sendUrgent } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
-import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
+import { SITES, GRADES, RANKS, rankIndex, siteById, lossNow, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
 import { asYou } from '../sim/sentby.js';      // a held button is the player's own tap (sim/sentby.js, 15 Dec)
@@ -799,15 +799,15 @@ export class Hud {
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
-    if (run.door && run.state === 'run' && !run.doorPick){ const D = run.door, w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), ask = this.doorAsk;
+    if (run.door && run.state === 'run' && !run.doorPick){ const D = run.door, w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), ask = this.doorAsk, ls = siteById(run.site), LB = ls ? lossNow(this.guild, ls) : 0, LW = ls ? lossNow(this.guild, ls, true) : 0;      /* (what a loss costs the guild's name, realm.js renownLoss) */
       if (ask){ this.deciding = true;
-        const Q = wrap(ask === 'in' ? `Go in now? The fight with ${run.bossName} begins at once.` : 'Fall back now? You leave with part of the finds, and can come back later.', w - 20), bw = Math.floor((w - 30)/2), by = y + 16 + Q.length*10;
+        const Q = wrap(ask === 'in' ? `Go in now? The fight with ${run.bossName} begins at once.` : `Fall back now? You leave with part of the finds${LB ? ` and lose ${whole(LB)} renown` : ''}, and can come back later.`, w - 20), bw = Math.floor((w - 30)/2), by = y + 16 + Q.length*10;
         panel(g, x, y, w, Q.length*10 + 40, 'THE LAIR DOOR'); Q.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM));
         [['CONFIRM', () => { this.doorAsk = null; this.onDoor && this.onDoor(ask); }], ['NOT YET', () => { this.doorAsk = null; }]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10);
           g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, 16); T(g, t, bx + bw/2, by + 4, i ? DIM : GOLD, 'center'); this.hits.unshift({x: bx, y: by - 2, w: bw, h: 20, fn}); }); }
       else {
       const L = wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}.`, w - 20).concat(D.read ? wrap(`${D.read.who} reads it: ${D.read.name.replace(/^./, c => c.toLowerCase())}. ${D.read.line}`, w - 20) : []),      /* (Odrin's Reading the Master, sim/founders.js) */ S = wrap(`The Steward says: ${D.call.back ? 'fall back' : 'go in'}.`, w - 20), bw = Math.floor((w - 30)/2);
-      const SUB = {in: wrap(`Fight ${run.bossName} now`, bw), back: wrap('Leave with part of the finds; come back later', bw)}, sn = Math.max(SUB.in.length, SUB.back.length);
+      const SUB = {in: wrap(`Fight ${run.bossName} now${LW ? `; -${whole(LW)} renown if all are beaten down` : ''}`, bw), back: wrap(`Leave with part of the finds${LB ? ` and -${whole(LB)} renown` : ''}; come back later`, bw)}, sn = Math.max(SUB.in.length, SUB.back.length);
       const ll = wrap(`Goes ahead by itself in ${Math.max(0, Math.ceil(D.t))} s: the Steward's call`, w - 20);
       const by = y + 14 + (L.length + S.length)*10, ch = (L.length + S.length)*10 + 14 + 18 + sn*10 + 4 + ll.length*10 + 10;
       panel(g, x, y, w, ch, 'THE LAIR DOOR'); L.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM)); S.forEach((l, i) => T(g, l, x + 10, y + 12 + (L.length + i)*10, GOLD));
@@ -3854,7 +3854,8 @@ export class Hud {
     const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
     const AL = rum ? null : ashLines(G, s), ashH = AL ? 14 + wrap(AL.text, w - 20).length*10 + 4 : 0, ashDyn = s.dyn === 'cell' || s.dyn === 'hold';      /* the Cult's web (sim/ashcult.js, iq-m5-346) */
     const RL = rum ? null : riftLines(G, s), rtx = RL ? RL.conds.map(c => c.name).join(', ') + '. ' + RL.when + ' ' + RL.pays : '', riftH = RL ? 14 + wrap(rtx, w - 20).length*10 + 4 : 0;      // a Hollow Rift (M6.5)
-    const ph = Math.min(h, rum ? 70 : 92 + riftH + ashH + (graidOpen(G) && raidOf(GRAID_API, s.id) ? 24 : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const LB = rum ? 0 : lossNow(G, s), LW = rum ? 0 : lossNow(G, s, true), ifLost = LW ? `${LB ? `-${whole(LB)} renown for falling back, ` : ''}-${whole(LW)} if all are beaten down` : `No renown: rank ${G.realm.rank} is safe`, lossH = rum ? 0 : wrap(ifLost, w - LX - 10).length*10 + 1;      /* what losing it costs, before going in (realm.js renownLoss) */
+    const ph = Math.min(h, rum ? 70 : 92 + lossH + riftH + ashH + (graidOpen(G) && raidOf(GRAID_API, s.id) ? 24 : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
@@ -3869,6 +3870,7 @@ export class Hud {
     this.tipT(g, 'BEST DROP', x + 10, ly, FAINT, 'left', 'bestDrop'); this.tipT(g, RNAME[Gr.best], x + LX, ly, RCOL[Gr.best], 'left', 'rarity:' + Gr.best); ly += 11;
     { const P = pathBetween(companyPlace(G) || 'hall', s.id, G), ms = [...new Set((P.legs || []).map(L => L.mode).filter(m => m !== 'foot'))]; this.tipT(g, 'ROAD', x + 10, ly, FAINT, 'left', 'road'); T(g, fit(`${P.hours.toFixed(1)} hours from ${placeName(companyPlace(G) || 'hall')}${ms.length ? ', partly ' + ms.map(m => ({coach: 'by coach', boat: 'by boat', ship: 'by ship'})[m]).join(' and ') : ''}${P.why === 'quick' && P.fare ? ` (${P.fare} gold, quicker)` : P.why === 'cheap' ? ', on foot (the fares too dear)' : P.why === 'poor' ? ', on foot (no gold for fares)' : ''}`      /* (how it travels and why, iq-m5-334: sim/travel.js journeyPlan) */, w - LX - 14), x + LX, ly, CREAM); ly += 11; }
     this.tipT(g, 'RECORD', x + 10, ly, FAINT, 'left', 'contract'); T(g, fit(st.clears ? `Cleared ${st.clears} time${st.clears > 1 ? 's' : ''}${st.last ? `, last on ${onDay(st.last, G)}` : ''}` : st.visits ? `${st.visits} attempt${st.visits > 1 ? 's' : ''}, not cleared yet` : 'Never visited', w - LX - 10), x + LX, ly, CREAM); ly += 11;
+    this.tipT(g, 'IF LOST', x + 10, ly, FAINT, 'left', 'lossRenown'); ly = para(ifLost, x + LX, ly, w - LX - 10, CREAM) + 1;
     if (st.grown) { this.tipT(g, 'STIRRING', x + 10, ly, FAINT, 'left', 'stirring'); ly = para(`Grown ${st.grown} level${st.grown > 1 ? 's' : ''} while left alone: richer, and harder`, x + LX, ly, w - LX - 10, '#ff8a6a') + 1; }
     if ((st.quietUntil || 0) > G.clock){ this.tipT(g, 'QUIET', x + 10, ly, FAINT, 'left', 'quiet'); T(g, `Thin pickings for ${((st.quietUntil - G.clock)/DAY).toFixed(1)} more days`, x + LX, ly, DIM); ly += 11; }
     if (held){ this.tipT(g, 'HELD BY', x + 10, ly, FAINT, 'left', 'tenants'); ly = para(held, x + LX, ly, w - LX - 10, '#d8b0ff') + 1; }
@@ -3902,7 +3904,7 @@ export class Hud {
   awaySheet(g, x, y, w, h, closeBtn, para){
     const Rp = this.guild.realm.report; if (!Rp){ this.modal = {k: 'realm'}; return; }
     panel(g, x, y, w, h, 'SINCE YOU LEFT'); closeBtn();
-    const won = Rp.log.filter(e => e.won).length; let ly = y + 12;
+    const won = Rp.log.filter(e => e.won).length, lostRn = Rp.log.reduce((a, e) => a + Math.max(0, -(e.renown || 0)), 0); let ly = y + 12;
     // how long you were gone and what the realm lived of it, in plain words (iq-m5-072, the user, 2 Nov: time away slows)
     { const hw = v => v < 1 ? `${Math.max(1, Math.round(v*60))} minutes` : `${v.toFixed(1)} hours`, lived = Rp.lived != null ? Rp.lived : Rp.hours, gd = lived*3, inRealm = gd < 1 ? `${Math.max(1, Math.round(gd*24))} hour${Math.round(gd*24) === 1 ? '' : 's'}` : `${gd < 10 ? gd.toFixed(1).replace(/\.0$/, '') : Math.round(gd)} day${gd === 1 ? '' : 's'}`;
       const top = `Away ${hw(Rp.hours)}  ·  the realm lived ${lived < Rp.hours - .05 ? hw(lived) + ' of it' : 'all of it'}`;
@@ -3910,7 +3912,7 @@ export class Hud {
       ly = para(`About ${inRealm} in the realm.${lived < Rp.hours - .05 ? ' ' + AWAY_WORDS : ''}`, x + 10, ly, w - 20, FAINT) + 2;
       if (Rp.inside || Rp.door) ly = para(Rp.inside ? 'The Company is still in the dungeon: the rest of the contract plays as you watch.' : 'The Company has just reached its next dungeon: the contract begins now, for you to watch.', x + 10, ly, w - 20, CREAM) + 2; }
     // the Company's own contracts (the user, 28 Nov: "0 contracts" read as nothing done while the squads cleared dungeons below)
-    this.tipHit(x + 8, ly - 2, w - 16, 12, 'renown'); ly = para(`The Company: ${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  the guild ${Rp.renown >= 0 ? '+' : '-'}${whole(Math.abs(Rp.renown))} renown${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 2;
+    this.tipHit(x + 8, ly - 2, w - 16, 12, 'renown'); ly = para(`The Company: ${Rp.log.length} contract${Rp.log.length === 1 ? '' : 's'}, ${won} cleared  ·  the guild ${Rp.renown >= 0 ? '+' : '-'}${whole(Math.abs(Rp.renown))} renown${lostRn ? ` (-${whole(lostRn)} of it for dungeons the Company lost)` : ''}${Rp.rank ? `  ·  now rank ${Rp.rank}` : ''}`, x + 10, ly, w - 20, CREAM) + 2;
     // the gold in plain words: what came in, what went out and on what, and where the coffers ended (the user, 30 Oct: "+-95 gold" was unclear)
     { const B = Rp.books, m = v => whole(Math.abs(v)), top = side => Object.entries((B || {})[side] || {}).filter(([, v]) => Math.round(v) > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => (side === 'i' ? IN_KINDS : OUT_KINDS)[k].toLowerCase()).join(' and ');
       const net = Rp.gold, end = net > 0 ? `The coffers are ${m(net)} gold up.` : net < 0 ? `The coffers are ${m(net)} gold down.` : 'The coffers are where they were.';
@@ -4032,7 +4034,7 @@ export class Hud {
     const sums = haulSums(R.haul || []);
     const ups = Object.entries(R.grow || {}).map(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv ? `${n.split(' ')[0]} ${q.lv}` : null; }).filter(Boolean);
     const head = [...wrap(`Depth ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
-      ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  +${R.renown} renown` : ''}${sums.gold ? `  ·  +${whole(sums.gold)} gold from sales` : ''}`, iw).map(t => [t, GOLD, 'gold']),
+      ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  ${R.renown > 0 ? '+' : '-'}${whole(Math.abs(R.renown))} renown` : ''}${sums.gold ? `  ·  +${whole(sums.gold)} gold from sales` : ''}`, iw).map(t => [t, GOLD, 'gold']),
       ...(sums.matLine ? wrap(`Salvage: ${sums.matLine}`, iw).map(t => [t, CREAM, 'haul']) : []),
       ...(ups.length ? wrap(`Level up: ${ups.join('  ·  ')}`, iw).map(t => [t, GREEN, 'level']) : []),      /* (one compact row of names and new levels, the owner, 12 Dec) */
       ...runTallyLines(R.meter, this.guild).flatMap(([t, c]) => wrap(t, iw).map(l => [l, c, 'runTally']))];      // the contract's summary from the fight's meter (sim/meter.js, the owner, 14 Dec)

@@ -7265,3 +7265,13 @@ Drawing only (`src/view`): where the party camps, its beds, the watch, what a ni
 - The dungeon's party panel holds its effects or level 1.1 s (`src/view/hud.js fxHeld`, was 1 s): the anti-flicker check's own limit is a second, and it once read 999 ms.
 - A town's nameless crowd are never called by their ids ("I'd hold cw8's coat", seen on the phone pictures): `anon` in `view/citymap.js lifeChat`, read by `view/lifetalk.js`; a line that needs a name is left for people who have one. Held by `tools/police/talktruth.mjs data`.
 - A hero's name no longer shows through the foot of a speech bubble coming in just above it (a bubble comes in from 3 px under its place; the first final run's screen check caught it once): `view/world.js drawLabels` keeps the names, floats and dice clear of that much more. Held by `tools/police/talktruth.mjs names`, run with the pointers.
+
+## A lost dungeon costs renown (24 Dec, for 430)
+
+The user, 24 Dec: "can we make losing a dungeon us lose renown? in case its not already in place." It was not: a lost run paid up to about an eighth of a win, and more with lieutenants slain.
+
+- **The rule** (`sim/realm.js`): `LOSS.back` .1 of what a plain clear there pays for falling back, `LOSS.beaten` .3 when every one of the Company's own lies beaten; never less than the grade below. Grade III: 3 and 8 beside a win's 27; Grade V: 16 and 49 beside 164. `lossFrom` stops at the present rank's own line. `renownFor` pays nothing for a lost run, so floors reached and lieutenants no longer pay there (two or three lieutenants would have outweighed the loss); a named monster's own renown is kept.
+- **Who by:** quest, story, escort, sealed, Rift, urgent, grand and guild-raid dungeons all by the same plain cost, with no bonus of theirs on it; squads by their share (`renownShare`, their pool less by it, `sim/muster.js notePool`); a fall back at your own order as the Steward's; other guilds by the same rule at the worth of their own wins (`sim/rivals.js`).
+- **Nothing lost:** a way in that would not open (`sim/progress.js endOut`) and a guild raid's heart shut by the others' wings (`result.noFault`); an epic's deep (its price is a day and a share of the finds); another guild's run by the Party Finder (it pays nothing and costs nothing).
+- **Said:** the dungeon's sheet (IF LOST), the lair door, the feed's one line, the result card, a squad's run card, Since you left in one figure, the tip `lossRenown` and the rank page of the handbook. The Steward's bars at the stairs and the lair door are unchanged.
+- **Older saves:** nothing stored, nothing to change. Check `tools/police/lost430.mjs` and its canary.
