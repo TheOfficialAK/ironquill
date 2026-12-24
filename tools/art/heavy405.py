@@ -186,6 +186,9 @@ def _H405():
     TABARD_BK = {21: (11, 'CDDDC'), 22: (11, 'CDCDC'), 23: (11, 'CDBDC'), 24: (11, 'CD0CC'), 25: (11, 'CD0CB'), 26: (11, 'CC.CB'), 28: (11, 'pp.oo')}
     def band(cls, rar, b, bk, bare):
         im = Image.new('RGBA', (W, H)); p = pal_of(cls, rar)
+        if not bare and cls == 'knight' and b == 2:                     # over a plain breastplate a riveted brigandine in a colour of its own (the user, 11 Nov): crimson, royal blue under gold
+            p = dict(p, C=ramp((52, 84, 196) if rar == 'leg' else (166, 40, 52)))
+            draw(im, {y: v for y, v in (BACK if bk else CHEST['brig']).items() if 13 <= y <= 22}, dict(p, S=p['C']) if bk else p)
         if not bare: draw(im, TABARD_BK if bk else TABARD, p)
         q = gold(p, rar)
         draw(im, (PAULD_BK if bk else PAULD)[b], q); draw(im, ELBOW, q)
