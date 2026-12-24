@@ -24,6 +24,7 @@
    Talk: g.realm.bondNote, the last pair to cross into Friendly or Cool by these, read by the talk bank (bonds_grown). */
 import { pairKey, hasTrait } from './people.js';
 import { rng, hashSeed } from './rng.js';
+import { jokesTogether } from './jokes.js';      /* what they laugh about passes round with them (24 Dec) */
 
 export const BONDS = {
   squad: {won: .008, lost: .004, capt: 1.5, sour: .25, souring: -.02},      /* a squad's contract: each pair's gain by the result, less the closer they are already; the captain's pairs half again; a grumpy pair's chance to sour on a loss */
@@ -80,7 +81,7 @@ export function squadBondK(g, names){
 export function finderBonds(g, name, mates, won){ let n = 0; for (const m of mates || []) if (nudge(g, name, m, (won ? BONDS.finder.won : BONDS.finder.lost)*traitK(g, name, m), 'finder')) n++; return n; }
 /* the names who rode after a beast together (sim/hunts.js) */
 export function huntBonds(g, names, won){ const N = (names || []).filter(n => g.heroes[n]).slice().sort(); let n = 0;
-  for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) if (nudge(g, N[i], N[j], (won ? BONDS.hunt.won : BONDS.hunt.lost)*traitK(g, N[i], N[j]), 'hunt')) n++; return n; }
+  for (let i = 0; i < N.length; i++) for (let j = i + 1; j < N.length; j++) if (nudge(g, N[i], N[j], (won ? BONDS.hunt.won : BONDS.hunt.lost)*traitK(g, N[i], N[j]), 'hunt')) n++; jokesTogether(g, [N], 'hunt'); return n; }
 
 /* ------------------------------------------------------------------ where each hero is, for who is together */
 /* a key a hero: 'co' (with the Company in the field), 'hall' (at home), 'sq:<id>' (out with a squad), 'f:<guild>:<site>'
@@ -122,7 +123,9 @@ export function driftDay(g, W){
 /* the day's bonds (sim/changes.js worldDay): who met at home, then the drift */
 export function bondsDay(g){
   if (!g || !g.heroes || !g.realm) return; const R = g.realm, day = dayOf(g); if (R.bondsDay === day) return; R.bondsDay = day;
-  const W = whereKeys(g); quarterDay(g, W); driftDay(g, W); }
+  const W = whereKeys(g); quarterDay(g, W); driftDay(g, W);
+  const by = {}; for (const n of Object.keys(W)) if (W[n] && W[n] !== 'co') (by[W[n]] || (by[W[n]] = [])).push(n);      /* (jokes pass between those together, sim/jokes.js, 24 Dec) */
+  jokesTogether(g, Object.keys(by).sort().map(k => by[k]), 'day', true); }
 
 /* ------------------------------------------------------------------ the policing's reads */
 export function bondFaults(g){ const out = [];

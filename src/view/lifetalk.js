@@ -1,6 +1,6 @@
 /* People talking about their lives (24 Dec, the owner: "double the current library of conversations and topics and keep it
    relevant to whatever is going on for them", then "not necessarily about work. about life too. natural language
-   conversations"). One library of conversations (sim/talklines/life1.js to life8.js) for the hall, the towns and the camp:
+   conversations"). One library of conversations (sim/talklines/life1.js to life9.js) for the hall, the towns and the camp:
      # id cond cond...          a topic, said only while every condition holds
      [cond !cond] ~a / b / a     a conversation, its turns by the slash; '~' the other one opens; A: B: C: name the turns of
                                  three; a turn of dots is a silence
@@ -11,12 +11,13 @@
    of them; a fact they have not got leaves the line out. To add lines: another file in FILES; to add something to speak
    about: a row in WORLD, ONE or SLOT. View only: reads the guild, writes nothing, never draws from the sim's streams */
 import l1 from '../sim/talklines/life1.js'; import l2 from '../sim/talklines/life2.js'; import l3 from '../sim/talklines/life3.js'; import l4 from '../sim/talklines/life4.js';
-import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js';
+import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js'; import l9 from '../sim/talklines/life9.js';
 import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { runsOfHero } from '../sim/runcards.js';
 import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
+import { jokeLibrary, JOKE } from '../sim/jokes.js';
 export { factsOf };
-const FILES = [l1, l2, l3, l4, l5, l6, l7, l8], DAY = 1800, HOUR = 75;
-export const LIFE = {max: 84, tries: 14, lately: 2, w: {now: 3, sky: 1.2, place: 1.6, plain: 1}};
+const FILES = [l1, l2, l3, l4, l5, l6, l7, l8, l9], DAY = 1800, HOUR = 75;
+export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1}};
 /* ---------------------------------------------------------------- the conditions */
 const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, bondOf = (g, a, b) => (g.bonds || {})[[a.name, b.name].sort().join('|')] || 0;
 const lead = p => !!FOUNDER_PART[p.name], hurt = (g, p) => !!H(p) && (H(p).injuredUntil || 0) > (g.clock || 0), squadOf = (g, p) => H(p) ? ((g.squads && g.squads.list) || []).find(q => (q.members || []).includes(p.name) || q.leader === p.name) || null : null;
@@ -28,7 +29,8 @@ const WORLD = {any: () => true, plain: () => true, '@hall': X => X.where === 'ha
   dawn: hr(4, 8), morning: hr(5, 11.5), day: hr(7, 19), evening: hr(17, 23), night: hr(21, 5), meal: X => !!X.meal, breakfast: X => X.meal === 'breakfast', lunch: X => X.meal === 'lunch', dinner: X => X.meal === 'dinner',
   rain: X => X.wx === 'rain' || X.wx === 'storm' && X.season !== 'winter', storm: X => X.wx === 'storm', snow: C('snow'), fog: X => X.wx === 'fog', clear: X => X.wx === 'clear', cold: C('cold'), hot: C('hot'), spring: C('spring'), summer: C('summer'), autumn: C('autumn'), winter: C('winter'),
   build: X => !!X.g.project, newroom: ({g}) => { const N = g.hallNews; return !!N && dayOf(g) - (N.day || 0) <= 3; }, coaway: ({g}) => !companyHome(g), cohome: ({g}) => companyHome(g), squadsout: ({g}) => squadsOut(g),
-  won: C('won'), lost: C('lost'), grave: X => X.grave, raidsoon: ({g}) => { const R = (g.realm || {}).raids || {}; return !!R.plan && !R.live; }, raidwon: ({g}) => raidLast(g, true), raidlost: ({g}) => raidLast(g, false), poor: C('poor'), rich: C('rich'), cult: C('cult'),
+  won: C('won'), lost: C('lost'), grave: X => X.grave, raidsoon: ({g}) => { const R = (g.realm || {}).raids || {}; return !!R.plan && !R.live; }, raidwon: ({g}) => raidLast(g, true), raidlost: ({g}) => raidLast(g, false), big: ({g}) => Object.keys(g.heroes || {}).length >= 24,
+  huntsoon: ({g}) => !!((g.realm || {}).beasts || {}).hunt, huntwon: ({g}) => { const L = ((g.realm || {}).trip || {}).lastHunt; return !!L && !!L.won && dayOf(g) - (L.day || 0) <= 2; }, poor: C('poor'), rich: C('rich'), cult: C('cult'),
   feast: X => !!X.feast, rival: X => !!rivalOf(X), payday: ({g}) => dayOf(g) % 7 === 1, dog: X => !!X.dog, coop: X => !!X.coop, horses: X => !!X.horses, nell: X => !!X.nell, cookhere: X => !!X.nell, three: X => !!X.c,
   'r.trophy': room('trophy'), 'r.chapel': room('chapel'), 'r.forge': room('forge'), 'r.archive': room('archive'), 'r.infirmary': room('infirmary'), 'near.hero': X => !!X.nearHero, cleared: X => !!siteOf(X), room: X => !!SLOT.room(X)};
 const PAIR = {own: X => !lead(X.a) && !lead(X.b) && !(X.c && lead(X.c)), friend: X => bondOf(X.g, X.a, X.b) >= .25, close: X => bondOf(X.g, X.a, X.b) >= .6, odds: X => bondOf(X.g, X.a, X.b) <= -.25,
@@ -60,7 +62,7 @@ function rivalOf(X){ if (X._riv === undefined){ const L = (((X.g.realm || {}).ri
 /* the last place the Company cleared, by the guild's own memory: one it has been to, never one still unseen */
 function siteOf(X){ if (X._site === undefined){ let s = null; for (const m of X.g.memory || []){ const q = /^when we cleared (.+)$/.exec(m.text || ''); if (q) s = q[1]; } X._site = s ? s.replace(/^The /, 'the ') : null; } return X._site; }
 const mateOf = (X, p, up) => { const o = p === X.a ? X.b : X.a; let best = null, v = up ? .25 : -.2; for (const [k, b] of Object.entries(X.g.bonds || {})){ const [m, n] = k.split('|'); if (m !== p.name && n !== p.name) continue; const q = m === p.name ? n : m; if (q === o.name || X.c && q === X.c.name || !X.g.heroes[q]) continue; if (up ? b > v : b < v){ v = b; best = q; } } return best && first(best); };
-const SLOT = {rival: rivalOf, site: siteOf, room: X => ({tavern: 'tavern', infirmary: 'infirmary', yard: 'training yard', archive: 'archive', forge: 'forge', armoury: 'armoury', chapel: 'chapel', trophy: 'trophy hall', barracks: 'barracks', maproom: 'Map Room'})[(X.g.project || {}).room] || null};
+const SLOT = {owner: X => X.owner ? first(X.owner) : null, rival: rivalOf, site: siteOf, room: X => ({tavern: 'tavern', infirmary: 'infirmary', yard: 'training yard', archive: 'archive', forge: 'forge', armoury: 'armoury', chapel: 'chapel', trophy: 'trophy hall', barracks: 'barracks', maproom: 'Map Room'})[(X.g.project || {}).room] || null};
 const OWN = {friend: (X, p) => H(p) ? mateOf(X, p, true) : null, cold: (X, p) => H(p) ? mateOf(X, p, false) : null, squad: (X, p) => (squadOf(X.g, p) || {}).name || null, chief: (X, p) => { const q = squadOf(X.g, p); return q && q.leader !== p.name ? first(q.leader) : null; },
   went: (X, p) => { const r = runsOfHero(X.g, p.name)[0]; return r && r.site && dayOf(X.g) - (r.day || 0) <= 6 ? String(r.site).replace(/^The /, 'the ') : null; }, weapon: (X, p) => { const w = H(p) && H(p).gear && H(p).gear.weapon; return w && /^(axe|sword|bow|mace|staff|dagger|hammer|spear|lute|wand)$/.test(w.kind || '') ? w.kind : null; }, name: (X, p) => p.anon ? null : first(p.name)};      /* (one of the crowd has no name to be called by: the line is left for others, iq-m5-428) */
 export const slotKnown = k => { const m = /^([abc])\.(\w+)$/.exec(k); return m ? !!OWN[m[2]] || m[2] in factsOf({name: 'Someone', cls: 'knight'}) : !!SLOT[k]; };
@@ -86,12 +88,21 @@ const KIN_WORD = /\b[Mm]y (?:old )?(mother|father|gran|sister|brother|uncle|aunt
 function mouthOk(p, t, X){ for (const q of [X.a, X.b, X.c]){ if (!q) continue; const n = esc(first(q.name)); if (!new RegExp('\\b' + n + '\\b').test(t)) continue; if (q === p || !new RegExp('(^|[.!?] )' + n + '[,.!?]|, ' + n + '[,.!?]').test(t)) return !!X.c && q !== p; }
   if (p.folk) return true; const F = X.F[p === X.a ? 'a' : p === X.b ? 'b' : 'c']; for (const m of t.matchAll(KIN_WORD)){ if (lead(p) && !(p.name === 'Brynja' && m[1] === 'gran')) return false; if ((m[1] === 'sister' || m[1] === 'brother') && F.kin !== m[1]) return false; }
   return true; }
+/* one of the jokes they carry (sim/jokes.js), at home: between two who share it, or told to one who was not there. Read only */
+const DEEP_ONLY = /\b(in here|down here|the dark|dungeon)\b/i;
+function homeJoke(g, X){ const ok = [], due = j => dayOf(g) - 1 - (j.d || 0) <= JOKE.again; for (const j of Array.isArray(g.jokes) ? g.jokes : []){ if (!j || !Array.isArray(j.in) || j.k >= 9 || !g.heroes[j.o] || !due(j)) continue; const T = jokeLibrary().find(t => t.id === j.id); if (!T) continue;
+    for (const [p, q] of [[X.a, X.b], [X.b, X.a]]) if (j.in.includes(p.name)){ if (q.name === j.o) ok.push([T, 'home', p, q, j]); else if (p.name !== j.o && !j.in.includes(q.name)) ok.push([T, 'tell', p, q, j]); } }
+  const P = pickOne(ok); if (!P) return null; const [T, w, a, b, j] = P, Y = Object.assign({}, X, {a, b, owner: j.o, F: {a: factsOf(a), b: factsOf(b), c: null}});
+  const l = pickOne(T.lines.filter(q => q.n === 2 && q.cond.length === 1 && q.cond[0] === w && !MEM.said.has(T.id + w) && !MEM.ring.includes(q.id) && !q.turns.some(t => DEEP_ONLY.test(t[1])))); if (!l) return null;
+  const turns = l.turns.map(([q, t]) => [Y[q], /^\.+$/.test(t) ? '...' : fill(t, Y, new Set())]); if (!turns.every(([p, t]) => p && t && t.length <= LIFE.max && mouthOk(p, t, Y) && !falseClaim(t, g, {where: X.where, wx: X.wx}))) return null;
+  MEM.said.add(T.id + w); MEM.ring.push(l.id); return {topic: 'joke', id: l.id, turns, mood: null}; }
 /* a conversation for these people now, or null. a, b, c: {name, anon (nobody knows it), cls, id, h (the save's hero), staff, folk, role, house, act}; o: {where, place, placeName, meal, dog, coop, horses, nell,
    nearHero, feast, grave, soft (only plain words: one of them is hurt or low), wx} -> {topic, id, turns: [[person, text], ...], mood} */
 export function lifeTalk(g, a, b, c, o){ o = o || {}; const day = dayOf(g); if (MEM.day !== day){ if (Math.abs(day - MEM.day) > 4) MEM.pair.clear(); MEM.day = day; MEM.said.clear(); }
   const wx = o.wx || (weatherAt(g) || {}).k || 'clear', CX = ctxOf(g, {wx}), season = ['spring', 'summer', 'autumn', 'winter'].find(s => CX.has(s));
   const X = Object.assign({}, o, {g, a, b, c: c || null, wx, C: CX, season, hour: hourOf(g), day, grave: !!o.grave || raidLast(g, false)}), flip = Object.assign({}, X, {a: b, b: a});
   const FA = factsOf(a), FB = factsOf(b), FC = c ? factsOf(c) : null; X.F = {a: FA, b: FB, c: FC}; flip.F = {a: FB, b: FA, c: FC};
+  if (!c && !X.grave && !X.soft && H(a) && H(b) && Math.random() < LIFE.joke){ const J = homeJoke(g, X); if (J) return J; }
   const folk = a.folk || b.folk, live = []; let sum = 0;
   for (const T of library()){ if (T.id === MEM.lately[0] || T.id === MEM.lately[1]) continue; const named = T.cond.some(k => PAIRING.test(k)); if (folk && !named && T.lines.length && /^(now|guild|kitchen|home|dog|hens|horses|three)\b/.test(T.id)) continue; if ((X.grave || X.soft) && !T.cond.includes('plain')) continue;
     if (!!c !== T.cond.includes('three')) continue; const e = (MEM.pair.get(pairKey(a, b)) || new Map()).get(T.id), back = !!e && e.day === day;
