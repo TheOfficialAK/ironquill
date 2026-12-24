@@ -7304,3 +7304,16 @@ The owner: "yes please do, variety is king and it should be naturally sounding l
 
 - Joined on 428 (ff0741d7): new places, batches 3 to 5 (c344028a), the north's open grounds (cfc8f57b), who takes the seat (ed80fec), the opening pictures (cff15356), friends talking inside dungeons with the jokes that come back (2402c95b). Each has its own section above, the opening pictures the next line.
 - **The app opens on its title and a night sky** (the user, 24 Dec: "whichever you recommend that blends and suits best"): the pictures iOS shows while the app opens (`icons/open-*.png`, made by `tools/openshots.mjs`) are the start page's own first frame, the title where the page draws it, and the painting comes up behind it in about a second (`view/startpage.js`, `view/startkit.js`). Held by `tools/police/startcold401.mjs` and `tools/startcold.cjs`.
+
+## Watched fights at their natural pace (24 Dec; its own commit from 428, ahead of the raids' build)
+
+The user, 24 Dec: "raids can run slower, unlike dungeons where everythign feels sped up", then "Yes, slow the fights". At 1x the
+game runs half as fast again as the sim (`src/main.js PACE`), so fights looked sped up.
+- `src/view/fightpace.js`: while a fight is on screen the clock eases over half a second to the sim's own rate, two thirds of
+  today's 1x, and holds there three seconds after it, so foes coming one after another never jerk it. 2x and 4x by the same share.
+- Which (`src/main.js fightSeen`, by what the last frame showed): a contract's fight, a scene's (the road, a great beast, a squad's
+  work, the Tourney's bouts), a camp's, and the whole of a raid, ours or theirs, live or again. Walking, puzzles and camps keep their pace.
+- One place (`campPace`): the realm's clock, the contract and the fight slow together, so the same seed gives the same fight and the
+  same game days. A master's last moment slows on top. Effects, numbers, warnings and bubbles last as long against the blows as before;
+  sounds keep their own pitch. The background, time away and the Ashfall War (already at its natural pace) are untouched.
+- Check: the static "a watched scene keeps the game's pace" (the ease, the hold, the way back) and, in a browser, `tools/watchpace289.cjs`.
