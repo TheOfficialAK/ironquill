@@ -343,43 +343,7 @@ def _H405():
         cls, kind, rar, b, bk = m.group(1), m.group(2) or 'heater', m.group(3), int(m.group(4) or 2), bool(m.group(5))
         OUT[n] = shield(cls, kind, rar, b, bk, (v[2], v[3], 13 - v[4], 34 - v[5]))
     # ---------------------------------------------------------------- the heavy sets, uniques and named pieces: the same shapes in each one's own colours
-    import io, subprocess, colorsys, zlib
-    def base_pages():
-        """the pages as they were before this redraw (commit d71bd03f), so a set's colours are read from its own old art"""
-        try:
-            here = os.path.dirname(os.path.abspath(globals().get('__file__', '.'))) if '__file__' in globals() else '.'
-            root = globals().get('repo', '.')
-            out = []
-            for f in ('atlas.png', 'atlas2.png'):
-                b = subprocess.run(['git', '-C', root, 'show', 'd71bd03f:assets/' + f], capture_output=True, check=True).stdout
-                out.append(Image.open(io.BytesIO(b)).convert('RGBA'))
-            meta = subprocess.run(['git', '-C', root, 'show', 'd71bd03f:src/gfx/atlas-meta.js'], capture_output=True, check=True).stdout.decode()
-            return out, json.loads(re.search(r'export const META = (\{.*?\});\n', meta, re.S).group(1))
-        except Exception:
-            return globals().get('PAGES'), M
-    BP, BM = base_pages()
-    def old_px(n):
-        v = BM.get(n)
-        if not v or not BP: return []
-        pg = BP[1 if len(v) > 6 and v[6] == 1 else 0]; x, y, w, h = v[:4]
-        im = pg.crop((x, y, x + w, y + h))
-        return [c[:3] for c in im.getdata() if c[3] > 200 and 50 < sum(c[:3])/3 < 236]
-    def palette(px):
-        """the main colour (the metal) and an accent (the trim) of a piece's old art"""
-        if len(px) < 8: return None, None
-        q = {}
-        mid = [c for c in px if 70 < sum(c)/3 < 215] or px                # the main tone from the lit middle, not the shadows
-        for c in mid: k = (c[0]//32, c[1]//32, c[2]//32); q.setdefault(k, []).append(c)
-        groups = sorted(q.values(), key=len, reverse=True)
-        avg = lambda g: tuple(sum(c[i] for c in g)//len(g) for i in range(3))
-        main = avg(groups[0]); hm, lm, sm = colorsys.rgb_to_hls(*[v/255 for v in main])
-        acc = None; best = 0
-        for g in groups[1:8]:
-            a = avg(g); h, l, sat = colorsys.rgb_to_hls(*[v/255 for v in a])
-            dh = min(abs(h - hm), 1 - abs(h - hm))*360
-            score = (sat + .2)*math.sqrt(len(g))*(1 if dh > 25 or abs(l - lm) > .25 else .3)
-            if score > best and sat > .2: best, acc = score, a
-        return main, acc
+    import zlib
     def with_pal(cls, rar, steel, trim, f, *a):
         keep = (STEEL['knight'][rar], STEEL['paladin'][rar], TRIM[rar], CLOTH[cls][rar], MARK[cls][rar])
         STEEL['knight'][rar] = STEEL['paladin'][rar] = steel
@@ -398,8 +362,10 @@ def _H405():
         if cov == 'coif': return 'kettle'
         return 'nasal'
     BODY_OF = {'royalcuirass': 'plate', 'rimeforge': 'mail', 'hearthstone': 'mail', 'frostlamellar': 'lamellar'}      # (the sail brigandine is sailcloth: kept)
-    PAL = {'cinder': ((66, 58, 62), (238, 106, 40)), 'dawn': ((228, 220, 198), (226, 150, 70)), 'royalcuirass': ((222, 226, 234), (62, 98, 184)),
-           'rimeforge': ((112, 124, 152), (156, 176, 206)), 'rimeforge_anc': ((62, 66, 86), (214, 70, 46))}      # where the old art's own colours read wrongly from a count
+    # each one's metal and trim, as its old art had them (written down, so the art comes out the same whenever it is laid)
+    PAL = {'cinder': ((66, 58, 62), (238, 106, 40)), 'dawn': ((228, 220, 198), (226, 150, 70)), 'oath_knight': ((90, 127, 176), (176, 134, 42)),
+           'oath_paladin': ((156, 192, 224), (226, 188, 82)), 'royalcuirass': ((222, 226, 234), (62, 98, 184)), 'hearthstone': ((255, 190, 106), (142, 115, 35)),
+           'rimeforge': ((112, 124, 152), (156, 176, 206)), 'rimeforge_anc': ((62, 66, 86), (214, 70, 46)), 'frostlamellar': ((160, 164, 186), (118, 66, 158))}
     groups = {}
     for n in M:
         m = re.match(r'^st_([a-z0-9]+)_(hb|hh|ha|hgl|hbt)_(knight|paladin)_(unc|rar|epi|leg|anc)(?:_([123]))?(_bk)?$', n)
@@ -407,8 +373,8 @@ def _H405():
     for (st, cls, rar), items in groups.items():
         src = [n for n, k, b, bk in items if k == 'hb' and not bk] or [n for n, k, b, bk in items if k == 'ha' and not bk]
         if not src: continue                                          # a set that is only a helm keeps its own drawn helm
-        steel, trim = PAL.get(st) or palette(sum((old_px(n) for n in src), []))
-        if not steel: continue
+        if not (PAL.get(st) or PAL.get(st + '_' + cls)): continue
+        steel, trim = PAL.get(st) or PAL[st + '_' + cls]
         seed = zlib.crc32(st.encode())
         for n, k, b, bk in items:
             if k == 'hb': OUT[n] = with_pal(cls, rar, steel, trim, body, cls, 'plate', rar, bk)
@@ -419,9 +385,9 @@ def _H405():
         m = re.match(r'^(hb)_(knight|paladin)_(u|n)_([a-z]+?)(?:_(leg|anc))?(_bk)?$', n)          # the uniques' and named helms keep their own drawn shapes
         if not m: continue
         k, cls, un, nm, rar, bk = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5) or 'epi', bool(m.group(6))
-        steel, trim = PAL.get(nm + '_' + rar) or PAL.get(nm) or palette(old_px(re.sub(r'_bk$', '', n)))
-        if not steel: continue
-        if k == 'hb' and nm in BODY_OF: OUT[n] = with_pal(cls, rar, steel, trim, body, cls, BODY_OF[nm], rar, bk)
+        if nm not in BODY_OF: continue
+        steel, trim = PAL.get(nm + '_' + rar) or PAL[nm]
+        OUT[n] = with_pal(cls, rar, steel, trim, body, cls, BODY_OF[nm], rar, bk)
     return OUT
 
 HEAVY405 = _H405()

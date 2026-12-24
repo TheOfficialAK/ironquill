@@ -131,7 +131,7 @@ for n, im in HEAVY405.items():
         pg.paste(im.crop((wx, wy, wx + w, wy + h)), (x, y)); done += 1
     else: add.append((n, im.crop(bb), 13 - bb[0], 34 - bb[1]))
 if add:
-    # into the windows the old pieces leave free first (and any other bare spot of page 2), a pixel of air round each; the same picture once
+    # into the windows the old pieces leave free first (and any other bare spot of page 2), a pixel of air round each, every name its own
     a2 = np.array(P2); moved = {n for n, *_ in add}; full = np.zeros((P2.height + 400, P2.width), bool); full[:P2.height] = a2[..., 3] > 0
     on2 = [(n, v) for n, v in META.items() if len(v) > 6 and v[6] == 1]
     for n, v in on2:
@@ -139,20 +139,18 @@ if add:
     old = np.array(P2)
     for n, v in on2:
         if n not in moved: b = np.s_[v[1]:v[1] + v[3], v[0]:v[0] + v[2]]; full[b] = True; a2[b] = old[b]
-    laid, at = {}, {}      # at: where the search for a size left off (room only ever fills up, so nothing free is behind it)
+    at = {}      # at: where the search for a size left off (room only ever fills up, so nothing free is behind it)
     out2 = np.zeros((full.shape[0], P2.width, 4), np.uint8); out2[:P2.height] = a2; full = np.pad(full, 1)
     for n, im, ax, ay in sorted(add, key=lambda t: (-t[1].height, -t[1].width, t[0])):
-        key = (im.size, im.tobytes())
-        if key not in laid:
-            W, H = im.width + 2, im.height + 2; y0 = at.get(im.size, 0)
-            while True:
-                I = np.pad(full[y0:y0 + H + 63].astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
-                free = (I[H:, W:] - I[:-H, W:] - I[H:, :-W] + I[:-H, :-W]) == 0
-                if free.any(): break
-                y0 += 64
-            y, x = np.unravel_index(np.argmax(free), free.shape); y += y0; at[im.size] = y0
-            full[y + 1:y + H - 1, x + 1:x + W - 1] = True; out2[y:y + im.height, x:x + im.width] = np.array(im); laid[key] = (int(x), int(y))
-        x, y = laid[key]; META[n] = [x, y, im.width, im.height, ax, ay, 1]
+        W, H = im.width + 2, im.height + 2; y0 = at.get(im.size, 0)
+        while True:
+            I = np.pad(full[y0:y0 + H + 63].astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+            free = (I[H:, W:] - I[:-H, W:] - I[H:, :-W] + I[:-H, :-W]) == 0
+            if free.any(): break
+            y0 += 64
+        y, x = np.unravel_index(np.argmax(free), free.shape); y += y0; at[im.size] = y0
+        full[y + 1:y + H - 1, x + 1:x + W - 1] = True; out2[y:y + im.height, x:x + im.width] = np.array(im)
+        META[n] = [int(x), int(y), im.width, im.height, ax, ay, 1]
     foot = max(P2.height, max(v[1] + v[3] for v in META.values() if len(v) > 6 and v[6] == 1))
     PAGES[1] = Image.fromarray(out2[:foot], 'RGBA')
     text = text[:m.start(1)] + json.dumps(META) + text[m.end(1):]
