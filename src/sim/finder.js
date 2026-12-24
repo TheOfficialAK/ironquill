@@ -45,6 +45,7 @@ import { touchRival, standWord, avgLv, planHeldTrip, tripIn, tripOut, routeLen }
 import { wallThread, wallPost } from './wall.js';
 import { notePool, poolK } from './muster.js';
 import { bossOdds, MOVES, DOOR_BAR } from './away.js';
+import { HIGH } from './highdungeons.js';
 import { starterKit, makeItem } from './items.js';
 import { wantedBy, clearStash } from './guild.js';
 import { noteBeyond, snapParty } from './beyond.js';
@@ -322,11 +323,11 @@ export const unfilled = (g, stand) => companyOutOnRun(g).filter(L => !Object.pro
 /* never a suicide mission (the user: "if no stand-in available, they should only agree to enter a dungeon or otherwise if
    it isnt a suicide mission"): the Steward's read of a short Company's odds at every floor's guardian (sim/away.js bossOdds,
    as at the lair door), against the Charter's bar; well under it (FINDER.suicide of the bar), the contract is not taken */
-export function longOdds(g, site, names){ const s = typeof site === 'string' ? siteById(site) : site; if (!s) return false; const G = GRADES[s.grade]; if (!G) return false;
+export function longOdds(g, site, names, bark = FINDER.suicide){ const s = typeof site === 'string' ? siteById(site) : site; if (!s) return false; const G = GRADES[s.grade]; if (!G) return false;
   const party = names.filter(n => g.heroes[n]).map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, acumen: h.acumen || .65, traits: h.traits, gear: h.gear || {}, stress: h.stress || 0}; });
   if (party.length === 3) party.three = true;
-  let p = 1; for (let fl = 0; fl < G.floors; fl++){ const last = fl === G.floors - 1; p *= Math.min(.99, bossOdds(party, s.level, g.know || {}, last ? 'warden' : fl ? 'sentinel' : 'gravecaller', fl, s.grade, last, 1, G.floors)); }
-  const bar = (DOOR_BAR[(g.charter || {}).temperament] || DOOR_BAR.Steady)*FINDER.suicide;
+  let p = 1; for (let fl = 0; fl < G.floors; fl++){ const last = fl === G.floors - 1; p *= Math.min(.99, bossOdds(party, s.level, g.know || {}, last ? 'warden' : fl ? 'sentinel' : 'gravecaller', fl, s.grade, last, s.wits ? HIGH.read : 1, G.floors)); }
+  const bar = (DOOR_BAR[(g.charter || {}).temperament] || DOOR_BAR.Steady)*bark;
   return p < bar ? {p, bar} : false; }
 
 /* ---------------------------------------------------------------- the Company carries on (F1, amended) */

@@ -291,7 +291,7 @@ export const setTips = () => Object.assign({
     how: 'Nothing to do: the call, a gold chronicle line and the finder\'s word come with the last piece the guild wanted of a set.', page: 'sets'},
   oneSetPower: {title: 'One whole set at a time', what: 'Only one whole set\'s power is alive on a hero at once: the larger set, then the finer.', forWhat: 'Keeps the numbers honest across ten slots.',
     how: 'Another set\'s two pieces still give their stats beside it. Sets never take the weapon or the off hand.', page: 'sets'},
-  setQuest: {title: 'A set\'s quest', what: 'One dungeon in each set\'s home keeps what is left of it.', forWhat: 'Clearing it again and again is the sure way to finish the set: a piece always comes in the end.',
+  setQuest: {title: 'A set\'s quest', what: 'One dungeon in each set\'s home keeps what is left of it.', forWhat: 'Clearing it again and again is the sure way to finish the set: a piece always comes in the end. Between goes the Steward tries a dungeon near by the Company has never been in, if it is a fair fight.',
     how: 'In the quest book once a piece is found or the Company nears its level, open until every Company hero of the set\'s type has it whole. Each dry clear makes the next likelier. PURSUE NOW sends the Company.'}
 }, Object.fromEntries(SET_IDS.map(id => [`iset:${id}`, {title: SETS[id].name, what: SETS[id].tale, forWhat: `Two pieces: ${twoWords(id)}. ${SETS[id].steps ? 'Three, four and five' : 'All ' + ({3: 'three', 4: 'four', 5: 'five'})[SETS[id].pieces.length]}: ${fourWords(id)}${SETS[id].steps ? ' (half of it at three, all of it at four, more at five).' : ''}`,
   how: `${wornBy(id)} ${whereFrom(id)}`}])));

@@ -1860,7 +1860,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
   'iq-m5-395': {what: 'the Ashen Cult\'s last raid on the hall, and the Cult broken', topics: ['cult_lastraid', 'cult_broken']},
-  'high-dungeons': {what: 'the places the old seat sealed near the hall: their clouds lifting from rank C, and a door won through with its key brought home', topics: ['old_doors', 'door_key']},
+  'high-dungeons': {what: 'the places the old seat sealed near the hall: their clouds lifting from rank C, and a door won through with its key brought home', topics: ['old_doors', 'door_key', 'far_door', 'far_won']},
   'raid-hall': {what: 'the treasure room behind the great hall and its defence, and the Counting House: the Steward at his desk, the clerks, the couriers and the guard at its door', topics: ['counting_house']},
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
@@ -2035,7 +2035,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
-  old_doors: [{site: 'the Siege Cistern'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
+  old_doors: [{site: 'the Siege Cistern'}], far_door: [{site: 'the Refectory of Saint Oll', tale: 'there are still forty candles burning down that old lead mine'}], far_won: [{site: 'the Refectory of Saint Oll'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
   tourney_watch: ['on', 'onhere', 'won', 'wonhere'].map(k => ({k, foe: 'the Gilded Horn', round: 'the half-final'})),      // (iq-m5-349)
@@ -2263,6 +2263,11 @@ TOPICS.push(
     folk: L('They say the guild\'s counting house never shuts its eyes.')});
 /* the old seat's sealed places near the hall (Dec 2026, sim/highdungeons.js): a door known and not yet won through, and a
    door just opened, its key brought home */
+const FAR_TALES = {candledrift: 'there are still forty candles burning down that old lead mine', widowsmuster: 'a lady up in the hills never heard the war was over', giantslarder: 'the pits under those great flat stones aren\'t empty', ninebells: 'there are nine bells in that wood, and somebody counted ten',
+  assize: 'there\'s a trial still sitting under the fen', tallyman: 'the mine never paid what it owed, and he can count', menagerie: 'a king lost a shipload of beasts, and not to the sea', refectory: 'the fen brothers lay one more place at table every year',
+  unlit: 'there\'s a furnace kept ready ninety years and never lit', mastwood: 'the king\'s oaks closed ranks on the men who came to fell them',
+  lowtide: 'Saltmere\'s lost ships still pay their mooring', playhouse: 'that play outside Highmoor is still on its fifth act', saltchurch: 'one of the salt pillars turned round', stayedfair: 'the fair by Hythe Cross has never packed up',
+  hourmill: 'you could sell a bad hour to the miller at Millbrook', goodwell: 'nobody has ever died at the House of Good Water'};
 const doorSite = id => { const s = siteById(id); return s ? s.name.replace(/^The /, 'the ') : null; };
 TOPICS.push(
   {id: 'old_doors', feat: ['high-dungeons'], where: 'hall', w: .8,
@@ -2277,4 +2282,17 @@ TOPICS.push(
     say: L('proud|We opened {site}. The old seat never dared.', 'calm|The {key} is in the cabinet. I looked at it a good while.', 'wry|One door fewer. I slept better before I knew there were doors.', 'grim|I see why they locked {site}. I would have too.'),
     ex: L(['proud|What was it like, {site}?', 'Older than us. It is quiet now.'], ['calm|Are we keeping the {key}?', 'In the cabinet. Somebody should remember which door it was.']),
     house: L('proud|They came home from {site}, every one of them.', 'calm|There\'s a new key in the archive, and nobody will tell me what it\'s for.'),
-    folk: L('proud|The «G» opened {site}, they say. Shut for lifetimes.')});
+    folk: L('proud|The «G» opened {site}, they say. Shut for lifetimes.')},
+  /* the high dungeons farther off, each its own country's tale: one charted and not yet won through, and one the Company
+     has just won ({tale} a clause a listener could pass on, never what waits inside) */
+  {id: 'far_door', feat: ['high-dungeons'], where: 'hall,town,camp', w: .8,
+    live: g => { const S = g.realm && g.realm.sites; if (!S) return null; const L = Object.keys(FAR_TALES).filter(id => S[id] && !S[id].clears), id = L[day(g) % (L.length || 1)]; return id ? {site: doorSite(id), tale: FAR_TALES[id]} : null; },
+    say: L('calm|They say {tale}.', 'wry|Sober men tell me {tale}.', 'grim|I keep thinking about {site}. I wish I didn\'t.', 'tense|Nobody I ask has been to {site} and come back talking.',
+      'proud|{site}. That one\'s ours to finish, I reckon.', 'wry|If {site} is just rats, I want my boots back.'),
+    ex: L(['calm|You heard that {tale}?', 'I heard. I was hoping you hadn\'t.'], ['tense|Are we ready for {site}?', 'Ask me at the door.'], ['wry|Who names a place like {site}?', 'Whoever got out of it.']),
+    folk: L('calm|My uncle always said {tale}.', 'tense|You\'re not going to {site}? Oh. You are.', 'grim|We don\'t send the children out toward {site}.')},
+  {id: 'far_won', feat: ['high-dungeons'], where: 'hall,town,camp', w: 1.2,
+    live: g => { const S = g.realm && g.realm.sites; if (!S) return null; const id = Object.keys(FAR_TALES).find(k => S[k] && S[k].clears === 1 && S[k].wonAt != null && (g.clock || 0) - S[k].wonAt < 6*DAY); return id ? {site: doorSite(id)} : null; },
+    say: L('proud|{site}, done. I\'d like that on my stone.', 'calm|I dreamt I was still in {site}. Woke up and counted us all.', 'wry|I\'ll tell the story of {site} better with a drink in me.', 'grim|I felt a bit sorry for it, at the end. Only a bit.'),
+    ex: L(['proud|We did it. {site}.', 'We did. Say it again tomorrow, I might believe it.'], ['calm|What do you remember of it?', 'Your back. I stayed behind it.']),
+    folk: L('proud|The «G» walked back out of {site}. I\'d not have bet on it.', 'calm|It\'s quieter at night, since {site}. You notice it.')});

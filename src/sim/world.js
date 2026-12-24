@@ -508,7 +508,7 @@ NORTH7_TRAILS.push(
 export const ICE_ROADS = [{id: 'soundice', name: 'the ice road over the sound', ways: ['v_selsound', 'p_skerryholm']}];
 /* the north's road lines on the map: every way above (drawn with the roads and the trails) */
 NORTH_ROADS.push(...NORTH7_ROADS.map(R => R.ways));
-/* the twelve late dungeons' spurs (sim/highdungeons.js), after every older way */
+/* the late dungeons' spurs (sim/highdungeons.js), after every older way */
 Object.assign(WORLD_NODES, HIGH_NODES); NORTH_ROADS.push(...HIGH_ROADS);
 TRAILS.push(...NORTH7_TRAILS);
 /* the Weald Road's carriers' coach, Fernhythe to Ambermouth */
