@@ -7,7 +7,7 @@
 import { ESTATE_GATE, estateGateV } from './estategate.js';      /* the estate's stone gate (12 Dec) */
 import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
-import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn } from './chatter.js';      /* several talks at once (24 Dec) */
+import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn, TALKY, CHAT, remark, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
@@ -16,7 +16,7 @@ import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { staffGrow } from '../sim/growtalk.js';      // the staff on the guild growing (iq-m5-201)
 import { otherLine, TALKBANK_TUNE, guardWord } from '../sim/talkbank.js';
 import { shelf } from '../sim/curios.js';
-import { findPath, passable } from '../sim/path.js';
+import { findPath, los, passable } from '../sim/path.js';
 import { injured, DAY } from '../sim/hall.js';
 import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER, DRILL, WARD, WALL_RING, qmx, rootsMark, spireMark, HALL_RULES } from '../sim/hallgrid.js';
 import { squiresFor } from './squireview.js';
@@ -405,7 +405,7 @@ function loftStep(w, dt){ const M = w.loftMove, P = M.pts; if (M.i >= P.length -
   w.dk = (w.lift || 0) > 4 ? 2 : 0; w.downed = false; w.bed = null; w.anim.walk += dt*(up ? .5 : 1); w.anim.work = up ? 'lift' : null; if (!up) turnTo(w, b[0] - a[0], b[1] - a[1]); return true; }
 
 export class HallMap {
-  constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 4; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
+  constructor(){ this.key = null; this.L = null; this.walkers = new Map(); this.bubbles = []; this.cam = null; this.events = []; this.shots = []; this.clock = 0; this.below = false; }
   /* the Guild Quarter's things drawn in 3D (view/propart.js), by the rank, the great hall's condition and the rooms'
      tiers: racks, stands, banner poles, dummies, a target and a grindstone on the training field; banners before the
      great doors and at the gate; the kitchen garden's beds, hives and the hens' coop; the orchard's fruit trees in rows
@@ -1177,7 +1177,7 @@ export class HallMap {
     for (const w of G){ if ((w.gT = (w.gT || 0) - dt) > 0) continue; w.gT = .6;
       if (this.sky && this.sky.shelter && w.job.patrol){ w.job.dur = 0; w.job.chain = null; w.job.patrol = false; if (w.path) w.path.length = 0; continue; }  /* a downpour come on: the round broken off for a roof */
       if (this.bubbles.some(b => b.id === w.id)) continue;
-      for (const o of this.walkers.values()){ if (o === w || o.animal || o.upstairs || o.downed || (o.job && o.job.act === 'sleep')) continue; if (Math.hypot(o.x - w.x, o.y - w.y) > 1.8) continue;
+      for (const o of this.walkers.values()){ if (o === w || o.animal || o.upstairs || o.downed || (o.job && /^(sleep|loft|ownroom)$/.test(o.job.act))) continue; if (Math.hypot(o.x - w.x, o.y - w.y) > 1.8 || !los(this.L.d, w.x, w.y, o.x, o.y)) continue;      /* (awake, and no wall between, iq-m5-431) */
         const k = w.id + '|' + o.id, last = this.greeted.get(k); if (last != null && this.clock - last < 90) continue; this.greeted.set(k, this.clock);
         const guard = o.staff && o.staff.act === 'patrol', kind = guard && w.job.handover ? 'hand' : Math.random() < .3 ? 'gex' : 'greet', seen = t => this.guardSaid.includes(t), L = guardWord(g, kind, null, seen) || guardWord(g, 'greet', null, seen);
         if (!L) break; this.guardSaid.push(L.text); if (this.guardSaid.length > 24) this.guardSaid.shift(); this.guardCount = (this.guardCount || 0) + 1;
@@ -1332,7 +1332,8 @@ export class HallMap {
         // the rest by their squads (15 Dec, the owner: "everyone crowding then slowly moving off"): each squad gathers in its own places and files out by itself
         const BY = new Map(); for (const w of B){ const q = squadOf(g, w.name), k = q ? 'sq' + q.id : 'guild'; if (!BY.has(k)) BY.set(k, []); BY.get(k).push(w); }
         [[A, 'company'], ...[...BY].map(([k, ws]) => [ws, k]), [LG, 'letgo']].filter(([ws]) => ws.length).forEach(([ws, id], i) => { if (!beginLeave(this, this.leaveA(), ws, {id: id + ':' + ck, who: id === 'company' || id === 'letgo' ? id : 'guild', delay: Math.min(i*LEAVE.groupGap, LEAVE.groupGapMax)})) for (const w of ws) this.walkers.delete(w.name); }); }
-      if (fresh.length && this.settled){      /* (one alone too: up the road from outside, never popped in at the gate, 15 Dec) */ const co = new Set(((g.company || {}).members) || []);      // coming home: the Company and each squad in by the gate one after another, each to its own places (15 Dec)
+      if (fresh.length && this.settled){ for (const w of fresh) w.backAt = g.clock || 0;      /* (just home: talkative a while, view/chatter.js) */
+            /* (one alone too: up the road from outside, never popped in at the gate, 15 Dec) */ const co = new Set(((g.company || {}).members) || []);      // coming home: the Company and each squad in by the gate one after another, each to its own places (15 Dec)
         arriveGroups(this, this.leaveA(), fresh, w => co.has(w.name) ? 'company' : (q => q ? 'sq' + q.id : 'guild')(squadOf(g, w.name)), {id: 'in:' + ((g.clock || 0) | 0), who: 'guild'}); } }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
     rideHall(this, g, fresh);      // rides seen (15 Dec): the standard out through the gate, the homecoming worn, allies come to hold the hall (view/ridehall.js)
@@ -1462,8 +1463,12 @@ export class HallMap {
     this.guardTalk(g, dt);      // the guards' greetings (iq-m5-336a)
     for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.5, B)), g, SAY_AT);
     this.lifeChat(g, dt);
-    if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 4 + Math.random()*6;
-      const w = pick([...this.walkers.values()].filter(q => !q.animal && !q.downed && !q.upstairs && !(q.path && q.path.length) && !this.bubbles.some(b => b.id === q.id) && this.onScreen(q.x, q.y))); if (w){
+    idleLife(this, dt, this.walkers.values(), this.hour >= 21 || this.hour < 7, w => !w.downed && !w.upstairs && w.job && /^(idle|rest|stand|chat|watch)$/.test(w.job.act) && !raidOn(g) && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about (iq-m5-431)
+    /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark): the masons, visitors and the family
+       with a talk of their own say theirs so, and what is new at the guild is said here (the talk bank) */
+    const same = (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y) && this.inside(a) === this.inside(b);
+    { const R = raidOn(g) ? null : remark(this, dt, () => { const out = [], busy = new Set(this.bubbles.map(b => b.id)); for (const q of this.walkers.values()) if (!q.animal && !q.downed && !q.upstairs && !q.leave && !busy.has(q.id) && this.onScreen(q.x, q.y) && !(q.job && /^(sleep|loft|ownroom)$/.test(q.job.act))) out.push({w: q, k: q.path && q.path.length || this.inside(q) ? 0 : this.talky(q)}); return out; }, same), w = R && R.w;
+      const nigh = q => q.name && g.heroes[q.name] && !q.downed && !q.upstairs && Math.hypot(q.x - w.x, q.y - w.y) < CHAT.apart && same(q, w); if (w){
         let text, kind = null;
         const jobSite = w.job && w.job.act === 'build' && this.sites && (this.sites.find(q => q.room === w.job.site) || this.sites[0]), atSite = !!jobSite;      // the sounds of the work at a room being raised (iq-m5-198)
         // the work talked about by those who see it (iq-m5-198, "talk for every new feature"): the masons coming in, the
@@ -1476,19 +1481,25 @@ export class HallMap {
           text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (w.staff.visitor ? (Math.random() < EVERY.guild && guildLine(Math.random, ctxOf(g))) || pick(w.staff.say) : staffGrow(g, w.staff) || tl('house', .35) || (Math.random() < EVERY.house && houseLine(Math.random, ctxOf(g))) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); kind = gk || x && x.topic || null; }
         else { const h = g.heroes[w.name]; if (!h) return; if (this.famHeard(g, w)) return;      /* (to the Master Emeritus's family by them, iq-m5-321) */ const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
-          { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h) && (!INDOOR_LINES.has(l) || this.inside(w))); text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
+          { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h) && (!INDOOR_LINES.has(l) || this.inside(w))); text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(nigh).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
           if (topic && act !== 'hurt') text = siteRemark(topic, v, Math.random());
           const mw = moodWord(h.mood || 0); if (mw === 'Downcast' || mw === 'Uneasy') text = freshPick(SHAKEN); else if (mw === 'Inspired' && Math.random() < .4) text = freshPick(INSPIRED);
           if (w.job && w.job.below && Math.random() < .5) text = freshPick(BELOW);
           // an exchange in the hall's mood (iq-m5-078, sim/mood.js): the weather, the guild's purse, a friend away mending
-          let ans = null; if ((act === 'idle' || act === 'rest') && mw !== 'Downcast' && !(w.job && w.job.below) && Math.random() < .3){ ans = heroExchange(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed && !q.path && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 7).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
+          let ans = null; if ((act === 'idle' || act === 'rest') && mw !== 'Downcast' && !(w.job && w.job.below) && Math.random() < .3){ ans = heroExchange(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => nigh(q) && !q.path).map(q => q.name)}); if (ans && ans.by === w.name) text = ans.text; else ans = null; }
           if (!text) return; text = speak(who, text, null, ans ? ans.mood : topic && SITE_TALK_HEARD(text, topic) ? SITE_MOOD[topic] : null, {names: Object.keys(g.heroes)});
           if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
             if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } 
-          for (const f of followOn(ans, text)){ const m = [...this.walkers.values()].find(q => q.name === f.name && !q.downed && !this.bubbles.some(b => b.id === q.id)), h3 = m && g.heroes[m.name];      // the rest of a full Company joining in (iq-m5-147)
+          for (const f of followOn(ans, text)){ const m = [...this.walkers.values()].find(q => q.name === f.name && nigh(q) && !this.bubbles.some(b => b.id === q.id)), h3 = m && g.heroes[m.name];      // the rest of a full Company joining in (iq-m5-147)
             if (h3) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h3.cls || m.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } }
-        if (isTrue(g, SAY_AT)(text, kind)) this.bubbles.push({id: w.id, text, kind, t: 0}); else this.chat = .5; } }
+        if (isTrue(g, SAY_AT)(text, kind)) this.bubbles.push({id: w.id, text, kind, t: 0}); } }
   }
+  /* how likely somebody is to speak up, by what they are at (view/chatter.js TALKY): most at table, by the fire, over cards
+     or a drink and when just home; a word now and then at work or on watch; next to none late at night; less after a defeat */
+  talky(w){ const J = w.job || {}, S = w.staff, g = this.g, hr = this.hourF != null ? this.hourF : this.hour || 12;
+    const k = J.meal ? TALKY.table : w.backAt != null && (g.clock || 0) - w.backAt < DAY/12 ? TALKY.back : J.pose === 'cardsit' || J.pose === 'warm' || /^(fire|drink|game|chat)$/.test(J.kind || '') ? TALKY.hearth
+      : TALK_ACT[J.act] === 'guard' || S && /^(stand|patrol|doorguard)$/.test(S.act || '') && J.phase === 'work' ? TALKY.guard : J.phase === 'work' || /^(build|hammer|use|sweep|serve|tend|count|strike|spar|shoot|pray)$/.test(J.act || '') ? TALKY.work : TALKY.free;
+    return k*(hr >= 22 || hr < 5.5 ? TALKY.night : this.low ? TALKY.low : 1); }
   /* the talk of people near each other on the screen (24 Dec, the owner: "not enough people talk"): the guild's heroes,
      the staff and the household, at table, at work or at rest; view/chatter.js keeps it going, view/lifetalk.js has the
      words. Out of it: Alastair's family and another guild's callers, who have words of their own, the hired masons,
@@ -1496,9 +1507,9 @@ export class HallMap {
   lifeChat(g, dt){ const T = this.chatter || (this.chatter = new Chatter()); if (raidOn(g)){ this.bubbles = T.hush(this.bubbles); return; }
     const can = w => w && !w.animal && !w.downed && !w.upstairs && !w.leave && !w.leaving && !(w.job && /^(sleep|loft|ownroom)$/.test(w.job.act)), mine = w => can(w) && !(w.staff && (w.staff.fam || w.staff.visitor || w.staff.mason || w.staff.bowman)) && (w.staff ? !!staffRole(w.staff) : !!g.heroes[w.name]);
     const hr = this.hourF != null ? this.hourF : this.hour || 12;
-    this.bubbles = T.tick({g, dt, bubbles: this.bubbles, quiet: hr >= 22 || hr < 5.5 || sombre(g), fit: id => { const w = this.walkers.get(id) || this.walkers.get(String(id).replace(/^h_/, '')); return can(w) ? w : null; }      /* (a hero is kept by name here) */,
+    this.bubbles = T.tick({g, dt, bubbles: this.bubbles, quiet: hr >= 22 || hr < 5.5 || (this.low = sombre(g)), fit: id => { const w = this.walkers.get(id) || this.walkers.get(String(id).replace(/^h_/, '')); return can(w) ? w : null; }      /* (a hero is kept by name here) */,
       people: () => { const out = []; for (const w of this.walkers.values()) if (mine(w) && !(w.path && w.path.length) && !this.inside(w) && this.onScreen(w.x, w.y)){ const h = g.heroes[w.name], S = w.staff, J = w.job || {}, hurt = !S && injured(g, h), role = S ? staffRole(S) : null;
-          out.push({w, soft: hurt || !S && (h.mood || 0) < -.45, p: {name: w.name, cls: S ? S.cls : h.cls || w.cls, id: S ? S.id : null, h: S ? null : h, staff: !!S, role, house: !!(S && S.hh), act: J.pose === 'cardsit' ? 'cards' : TALK_ACT[J.act] || J.act || null}}); } return out; },
+          out.push({w, k: this.talky(w), soft: hurt || !S && (h.mood || 0) < -.45, p: {name: w.name, cls: S ? S.cls : h.cls || w.cls, id: S ? S.id : null, h: S ? null : h, staff: !!S, role, house: !!(S && S.hh), act: J.pose === 'cardsit' ? 'cards' : TALK_ACT[J.act] || J.act || null}}); } return out; },
       near: (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y),
       o: w => { const by = (id, R) => { for (const q of this.walkers.values()) if (q.animal && (id === 'dog' ? q.id === 'a_dog' : q.animal.kind === id) && Math.hypot(q.x - w.x, q.y - w.y) < R) return true; return false; };
         return {where: 'hall', meal: (w.job && w.job.meal) || null, dog: by('dog', 5), coop: by('chicken', 6), horses: by('horse', 6), nell: this.walkers.has('s_cook'), wx: this.sky && this.sky.k || null}; }}); }

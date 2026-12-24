@@ -1468,7 +1468,7 @@ export const TOPICS = [
       ['shabby|wry|{who}, your {piece} is falling apart.', 'Then it\'ll fall apart on someone else first.']),
     folk: L('The «G» name their blades, like the old companies did.', 'Saw a «G» shield with their colours on the face.'),
     keeper: L('A piece with a name of its own fetches a story, not a price.', 'Rust like that wants a whetstone and an honest week.'),
-    house: L('The armourer keeps a list of the named pieces now.', 'Someone scratched a name on the rack where that blade hangs.')},
+    house: L('The armourer keeps a list of the named pieces now.', 'Somebody\'s scratched a name over a peg on the weapon rack.')},
   /* sets look the part (iq-m5-305, the Armoury Plan's G9): a hero seen in a whole set for the first time, and whoever is
      near has something to say */
   {id: 'set_whole', feat: ['iq-m5-305'], where: 'hall,town,camp', w: 1,
