@@ -77,7 +77,7 @@ const oldNames = P => { const r = rng(hashSeed('city', P.id)); return {inn: r.sh
    its sign's devices; a dynamic place keeps its old name */
 let NAMED = null, NAMEDN = -1;
 function namesAll(){ if (NAMED && NAMEDN === PLACES.length) return NAMED; NAMED = new Map(); NAMEDN = PLACES.length; const used = new Set(['The Grey Heron', 'The Drowned Lantern']);
-  for (const P of PLACES.filter(q => !q.dyn && !q.hid).sort((a, b) => (b.size || 0) - (a.size || 0) || (b.pop || 0) - (a.pop || 0) || (a.id < b.id ? -1 : 1))){ if (P.id === 'town') continue; const O = oldNames(P), M = MANY_PUBS[P.kind] || {}, dv = DEVICE_BY[styleKey(P)] || DEVICE_BY.town;      // (the bigger places keep theirs first)
+  for (const P of PLACES.filter(q => !q.dyn && !q.hid).sort((a, b) => !!a.late - !!b.late || (b.size || 0) - (a.size || 0) || (b.pop || 0) - (a.pop || 0) || (a.id < b.id ? -1 : 1))){ if (P.id === 'town') continue; const O = oldNames(P), M = MANY_PUBS[P.kind] || {}, dv = DEVICE_BY[styleKey(P)] || DEVICE_BY.town;      // (the bigger places keep theirs first)
     for (const svc of ['inn', 'tavern']) if (P.services.includes(svc) || svc === 'inn') for (let n = 0; n < (M[svc] || 1); n++){ let nm = O[svc][n % O[svc].length], d = NAME_DEVICE[nm];
       if (used.has(nm)){ nm = null; const h = hashSeed('name268', P.id, svc, n); for (let k = 0; k < dv.length*2 && !nm; k++){ const dd = dv[(h + k) % dv.length], c = DEVICES[dd][(k + h) & 1]; if (!used.has(c)){ nm = c; d = dd; } } }
       if (nm){ used.add(nm); NAMED.set(P.id + ':' + svc + ':' + n, {name: nm, device: d}); } } }
@@ -155,10 +155,11 @@ export const SHOP_KINDS = ['smithy', 'temple', 'shrine', 'stables', 'apothecary'
 export const TOWERS = ['spire', 'bell', 'pyramid'];
 
 /* ------------------------------------------------------------------ dealing them out */
-/* the lasting places of a style, in a fixed order, so each takes the next hand of the style's deck */
+/* the lasting places of a style, in a fixed order, so each takes the next hand of the style's deck; a place added later
+   (`late`) is dealt after them, so no older town's looks change with it (427) */
 let LAST = null, LASTN = -1;
 function lasting(){ if (LAST && LASTN === PLACES.length) return LAST; LAST = new Map(); LASTN = PLACES.length;
-  for (const p of PLACES.filter(q => !q.dyn && !q.hid).sort((a, b) => a.id < b.id ? -1 : 1)){ const k = styleKey(p); if (!LAST.has(k)) LAST.set(k, []); LAST.get(k).push(p.id); }
+  for (const p of PLACES.filter(q => !q.dyn && !q.hid).sort((a, b) => !!a.late - !!b.late || (a.id < b.id ? -1 : 1))){ const k = styleKey(p); if (!LAST.has(k)) LAST.set(k, []); LAST.get(k).push(p.id); }
   return LAST; }
 /* a seeded permutation of 0..n-1 */
 function deck(n, seed){ const a = Array.from({length: n}, (_, i) => i); let s = seed >>> 0;
@@ -185,7 +186,7 @@ export function identityOf(P){ if (!P || !P.id) return null; const key = P.id + 
   if (P.kind !== 'camp' && P.kind !== 'fair') for (const [L, svc] of [[inn, 'inn'], [tavern, 'tavern']]){ const N = houseName(P, svc, 0); L.name = N.name; if (N.device) L.device = N.device; }
   if (tavern.device === inn.device){ const alt = dev.find(d => d !== inn.device && d !== tavern.device); if (alt) tavern.device = alt; }      // (never one picture over both doors)
   const goods = GOODS_BY[fit] || GOODS_BY.lowland;
-  const market = {layout: P.id === 'highmoor' || P.id === 'saltmere' ? 'ring' : MARKET_LAYOUTS[at(MARKET_LAYOUTS.length, 9)], mix: SHAPE_MIX[at(SHAPE_MIX.length, 10)], cloth: fit, goods, lead: goods[at(goods.length, 11)]};
+  const market = {layout: P.id === 'highmoor' || P.id === 'saltmere' ? 'ring' : MARKET_LAYOUTS[at(MARKET_LAYOUTS.length, 9)], mix: SHAPE_MIX[(at(SHAPE_MIX.length, 10) + (i > 11 ? i/12 | 0 : 0)) % SHAPE_MIX.length], cloth: fit, goods, lead: goods[at(goods.length, 11)]};
   const shops = {}; let s = 12; for (const svc of SHOP_KINDS){ shops[svc] = {form: SHOP_FORMS[at(SHOP_FORMS.length, s)], board: brd[at(brd.length, s + 1)], tower: TOWERS[at(TOWERS.length, s + 2)]}; s += 3; }
   I = {style: k, fit, inn, tavern, market, shops, cloth: fit};
   CACHE.set(key, I); return I; }

@@ -2736,6 +2736,20 @@ export const MODELS = {
     for (const x of [.06, .94]){ s.push(rod([x, .5, 0], [x, .5, z], 1.2, 'oak')); s.push(rod([x, .5, z - 1], [x - .06, .5, z + 3], .7, 'oak', {noLine: true}), rod([x, .5, z - 1], [x + .06, .5, z + 3], .7, 'oak', {noLine: true})); }
     s.push(rod([.02, .5, z], [1.02, .5, z], .6, 'iron'), rod([1.02, .5, z], [1.02, .5, z - 4], .5, 'iron', {noLine: true}), ell(.5, .5, z, .2, .12, 4, 'bread'), ell(.5, .5, z + 1.5, .12, .08, 2, 'leather', {noLine: true}));
     return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  // the smith's furnace (1x1, its mouth to +y; the user, 24 Dec: "forge furnace looks weird"): a brick-lined mouth in a block of
+  // coursed stone under an iron-bound breast, a hood drawn in to its stack; the bed of coals in the mouth, its flames the
+  // view's own (md.furn: where they burn, view/world.js), an iron lip before it and the poker leant by it
+  smithforge: (v, sd) => { const s = [], NL = {noLine: true}, NN = {noLine: true, noShadow: true};
+    s.push(box(.02, .02, 0, .98, .98, 1.6, 'granite'), box(.05, .05, 1.6, .95, .94, 5, 'granite', {dots: ['soot', .03]}));      // the footing and the sill
+    s.push(box(.05, .05, 5, .95, .4, 17, 'granite'), box(.05, .4, 5, .18, .94, 17, 'granite', {dots: ['soot', .02]}), box(.82, .4, 5, .95, .94, 17, 'granite', {dots: ['soot', .02]}));      // the back and the cheeks
+    s.push(box(.18, .4, 5, .82, .44, 17, 'soot', NN), box(.18, .44, 5, .2, .9, 16, 'brick', NN), box(.8, .44, 5, .82, .9, 16, 'brick', NN));      // the sooted back, the brick lining
+    s.push(box(.18, .42, 5, .82, .9, 6.4, 'ember', NN)); for (let k = 0; k < 5; k++) s.push(ell(.28 + k*.11, .8 + .05*hh(sd, k, 1), 6.2, .06, .05, 1.1 + .7*hh(sd, k, 2), k & 1 ? 'char' : 'ember', NN));      // the coals
+    s.push(box(.18, .78, 15, .82, .95, 17, 'brick'), box(.18, .8, 13.4, .33, .94, 15, 'brick', NL), box(.67, .8, 13.4, .82, .94, 15, 'brick', NL));      // the arch over the mouth, its springers
+    s.push(box(.2, .93, 4.4, .8, .99, 5.4, 'iron', NL));      // the iron lip
+    s.push(box(.01, .01, 17, .99, .99, 19, 'trimstone'), box(.04, .96, 11.2, .18, .965, 12.4, 'iron', NN), box(.82, .96, 11.2, .96, .965, 12.4, 'iron', NN));      // the shelf over it, the iron bands
+    s.push(box(.08, .05, 19, .92, .86, 24, 'granite', {dots: ['soot', .02]}), box(.16, .05, 24, .84, .74, 29, 'granite', {dots: ['soot', .03]}), box(.24, .05, 29, .76, .6, 43, 'granite', {dots: ['soot', .02]}), box(.2, .02, 43, .8, .64, 45, 'trimstone'), box(.32, .14, 45, .68, .5, 45.3, 'soot', NN));      // the hood drawn in, the stack and its cap
+    s.push(rod([.93, .99, 0], [.9, .95, 14], .45, 'iron', NN), box(.3, .8, 19, .36, .86, 21, 'iron', NL), cyl(.68, .9, .05, 19, 20.6, 'iron', NL));      // the poker, a tool and a pot on the shelf
+    return {w: 1, h: 1, solids: s, furn: [[.5, .84, 6]]}; },
   // the smith's field forge (2x1): a hearth of stacked stone at a working height, its bed of glowing coals under a small
   // iron hood and flue, a leather bellows worked from the side, a quench tub and a rack of tongs
   fieldforge: (v) => { const s = [];
@@ -4477,6 +4491,7 @@ export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.
   const da = -rot*Math.PI/2;
   if (md.jets) md.jets = md.jets.map(j => { const [x, y] = P(j[0], j[1]), q = [x, y, ...j.slice(2)]; if (j[3] === 2 && j[4] != null) q[4] = j[4] + da; return q; });
   if (md.chim) md.chim = md.chim.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
+  if (md.furn) md.furn = md.furn.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
   if (md.perch) md.perch = md.perch.map(r => [...P(r[0], r[1]), r[2], ...P(r[3], r[4]), r[5]]);
   if (rot & 1){ md.w = H; md.h = W; } return md; }
 /* the model as placed: built as drawn, then turned (the policing and the scale checks read it) */

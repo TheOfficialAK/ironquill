@@ -39,7 +39,7 @@ const famsAt = s => s.family && FAMILIES[s.family] ? [s.family] : famsOf(s);
 /* where new tenants of a family come from: the nearest lair or dungeon close by that breeds them, else the wild */
 export function tenantFrom(s, fam){
   let best = null;
-  for (const q of SITES){ if (q.id === s.id || q.gone || q.x == null || !famsAt(q).includes(fam)) continue; const d = Math.hypot(q.x - s.x, q.y - s.y); if (d > REFILL.near) continue; if (!best || d < best.d || (d === best.d && q.id < best.q.id)) best = {q, d}; }
+  for (const q of SITES){ if (q.id === s.id || q.gone || q.late || q.x == null || !famsAt(q).includes(fam)) continue; const d = Math.hypot(q.x - s.x, q.y - s.y); if (d > REFILL.near) continue; if (!best || d < best.d || (d === best.d && q.id < best.q.id)) best = {q, d}; }
   return best ? {from: best.q.id, d: best.d} : {wild: WILD[s.terrain] || WILD.farm, d: REFILL.near*.6};
 }
 /* the resettling of one clear (pure: the same site cleared the same number of times always fills the same way) */

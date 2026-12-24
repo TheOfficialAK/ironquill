@@ -24,7 +24,7 @@ import { otherLine, TALKBANK_TUNE } from './talkbank.js';
 import { personById, hearLegendFrom } from './life.js';
 import { speak } from './voices.js';
 import { placeById } from './world.js';
-import { SITES, NODES, weatherAt, HOUR, rankIndex, chart } from './realm.js';
+import { SITES, unheard, NODES, weatherAt, HOUR, rankIndex, chart } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { standingAt, feastAt } from './places.js';
 import { raidedNow } from './changes.js';
@@ -174,7 +174,7 @@ export function keeperRumour(g, K){
   const L = g.life || {}, heardL = id => !!(L.legends && L.legends[id]);
   for (const q of legendsOf(P, R.seed || 0)) opts.push([heardL(q.id) ? 'heard' : 'legend', () => ({text: `They say ${q.rumour}.`, legend: q})]);
   const at = P && NODES[P.node];
-  if (at){ const near = SITES.filter(s => !s.gone && s.x != null).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4);
+  if (at){ const near = SITES.filter(s => !s.gone && !unheard(g, s) && s.x != null).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4);
     for (const [s] of near){ const dx = s.x - at[0], dy = s.y - at[1], dir = Math.abs(dx) > Math.abs(dy) * 2 ? (dx > 0 ? 'east' : 'west') : Math.abs(dy) > Math.abs(dx) * 2 ? (dy > 0 ? 'south' : 'north') : `${dy > 0 ? 'south' : 'north'}-${dx > 0 ? 'east' : 'west'}`;
       const st = R.sites && R.sites[s.id], known = !!(st && st.state === 'charted'), fear = s.grade >= rankIndex(R.rank || 'F') + 3 ? 'Nobody who went in last year came out.' : s.grade >= 4 ? 'Dangerous, they say.' : 'Not so bad, if you keep your wits.';
       opts.push([known ? 'known' : 'dungeon', () => ({text: known ? `You'll know ${the(s.name)}, ${dir} of here. ${fear}` : `Have you heard of ${the(s.name)}, ${dir} of here? ${fear}`, site: known ? null : s, about: s})]); } }

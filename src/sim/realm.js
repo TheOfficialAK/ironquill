@@ -2,6 +2,7 @@
    Steward's choice of contract. Everything here is plain data and pure functions of the guild and the hall clock, so it
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { commLean } from './commissions.js';
+import { HIGH_ROWS, HIGH_OFF, HIGH } from './highdungeons.js';      // twelve more on today's map, eight of them round the hall (Dec 2026)
 import { NORTH_ROWS, NORTH_OFF, NORTH_IDS } from './northdungeons.js';      // the north's dungeons (M6.8)
 const NORTH_RANK = 'C';      // (the north opens at rank C: sim/northways.js NORTH.rank, kept here so no import goes round in a circle)
 import { auroraWhy, WOUND } from './northspecial.js';      // the north's specials (M6.11b)
@@ -143,7 +144,7 @@ export function renownFor(site, R, first){
 /* the highest grade a rank opens (iq-m5-275, the weave audit): each grade's own rank, so rank S opens Grades VII and VIII;
    the same as the old `rank's index + 1` for Grades I to VII, which never charted Grade VIII even at rank S */
 export const gradeTop = rank => { const ri = rankIndex(rank || 'F'); let t = 1; for (let k = 1; k <= 8; k++) if (rankIndex(GRADES[k].rank) <= ri) t = k; return t; };
-export const provingSite = grade => SITES.filter(s => s.grade === grade && !s.dyn).sort((a, b) => b.level - a.level)[0];
+export const provingSite = grade => SITES.filter(s => s.grade === grade && !s.dyn && !s.late).sort((a, b) => b.level - a.level)[0];
 export function rankUp(g){
   const R = g.realm; let i = rankIndex(R.rank), changed = false;
   while (i < RANKS.length - 1 && R.renown >= RANKS[i + 1][1]){
@@ -220,11 +221,15 @@ const MYTHIC_ROWS = [
   ['lastgate', 'The Gate Below the Gate', 10, 100, 's20', 'peaks', 'The Ashgate was built to shut one door. This is the other one.']];
 Object.assign(OFF, {emberthrone: [-6, -78], hollowheart: [-96, -74], lastgate: [70, -100]});
 Object.assign(OFF, NORTH_OFF);      // the north's own fifty-eight (sim/northdungeons.js, M6.8 to M6.11), listed last so every older site keeps its place
-export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
+Object.assign(OFF, HIGH_OFF); const LATES = new Set(HIGH_ROWS.map(r => r[0]));      // last of all, for the same reason
+export const SITES = [...SITE_ROWS, ...WORLD_SITES, ...MYTHIC_ROWS, ...NORTH_ROWS, ...HIGH_ROWS].map(([id, name, grade, level, node, terrain, blurb]) => {
   const [nx, ny] = NODES[node], [ox, oy] = OFF[id] || WORLD_OFF[id];
-  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined, special: (SITE_SET[id] || {}).special || undefined, unique: (SITE_SET[id] || {}).unique || undefined};      /* (north: past the old map's top, the north's dungeons, M6.8) */
+  return {id, name, grade, level, node, terrain, blurb, x: nx + ox, y: ny + oy, floors: GRADES[grade].floors, set: (SITE_SET[id] || {}).set || null, north: ny + oy < 0 || NORTH_IDS.has(id), karrow: !!(SITE_SET[id] || {}).karrow || undefined, special: (SITE_SET[id] || {}).special || undefined, unique: (SITE_SET[id] || {}).unique || undefined, pave: (SITE_SET[id] || {}).pave, late: LATES.has(id) || undefined, ...(LATES.has(id) ? {floors: GRADES[grade].floors + HIGH.deeper, wits: HIGH.wits} : null)};      /* (north: past the old map's top, the north's dungeons, M6.8) */
 });
 export const siteById = id => SITES.find(s => s.id === id);
+/* one of the late dungeons (sim/highdungeons.js) the guild has no word of yet: left out of whatever draws over places
+   nobody has heard of, so adding them moves no guild's road before rank C */
+export const unheard = (g, s) => !!s.late && !(g && g.realm && g.realm.sites && g.realm.sites[s.id]);
 /* the names of passing dungeons that have closed and left the lists (sim/changes.js keeps them in the save), so a piece
    found there still says where (sim/company.js placeName) */
 export const GONE = new Map();
@@ -336,11 +341,13 @@ export function mythicWhy(g, grade){ const top = mythicTop(g); if (grade <= top)
 export function mapReach(g){ const t = (g.rooms || {}).maproom || 0; return [2, 4, 6, 8, 8][Math.min(4, t)]; }      // (tier IV the War Room charts no further, iq-m5-276)
 /* bring the sites in line with the guild's rank and Map Room; called whenever either may have changed */
 export function chart(g){
-  const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank);
+  const R = g.realm, reach = mapReach(g), ri = rankIndex(R.rank), told = ri < rankIndex('C') || SITES.some(s => s.late && R.sites[s.id]);
   for (const s of SITES){ const st = R.sites[s.id];
     if (s.north && (ri < rankIndex(NORTH_RANK) || (s.karrow && !karrowWalked(g)))) continue;      // the north's dungeons: nothing said of them before the north opens, Karrowdeep's side halls before the Long Dark is walked (M6.8)
-    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st) R.feed.push({day: dayNo(g), text: `The Map Room charts ${s.name}.`}); }
-    else if (!st && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
+    if (s.late && ri < rankIndex('C')) continue;      // the late dungeons: not a word of them before rank C, and no rumour after it either: the cloud, then the chart (sim/highdungeons.js)
+    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st || (s.late && told)) R.feed.push({day: dayNo(g), text: s.late ? `Another door off the old seat's ledger: the Map Room charts ${s.name}.` : `The Map Room charts ${s.name}.`}); }
+    else if (!st && !s.late && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
+  if (!told && SITES.some(s => s.late && R.sites[s.id])) R.feed.push({day: dayNo(g), text: `A ledger turned up behind the old seat's chimney: places the last masters locked, a short walk from the hall, and struck off their own map. The guild starts putting them back on.`, good: true});
 }
 /* the level a site stands at now: sites left alone for a long time grow, up to 3 levels */
 export function siteLevel(g, s){ const st = g.realm.sites[s.id]; return s.level + ((st && st.grown) || 0); }
@@ -400,6 +407,7 @@ export function pickContract(g, partyLv, focus, from, salt){
     if (st.grown) sc += 2*st.grown;                                                  // stirred and growing: richer
     if (focus && Object.keys(focus).length) sc += 1.5;                               // any contract can serve an objective; deeper ones more
     if (st.last && dayNo(g) - st.last < 1) sc -= 3;                                  // a change of scene
+    if (s.late && st.remember) sc -= HIGH.shy*st.remember;      // let be a while (highdungeons.js)
     if (from){ const w = cityWay(s.id), P = w && placeOf(w.place), at = P && NODES[P.node], dw = at && Math.hypot(at[0] - from[0], at[1] - from[1]) < 1 ? 0 : Infinity;      // (a city's own way in: no road at all from the city, SF1)
       sc -= .3 * Math.min(dw, Math.hypot(s.x - from[0], s.y - from[1])) / 95; }            // hours on the road: nearer work first (realism, 28 Oct)
     sc += commLean(g, s).sc + RF.lean + ashLean(g, s).sc;      /* (the Cult's cells, a scheme's and a Herald's hold, sim/ashcult.js, iq-m5-346) */      // a commission it would serve on the guild board, a pinned one more (sim/commissions.js, iq-m5-203)

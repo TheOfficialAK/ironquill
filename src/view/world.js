@@ -10,7 +10,7 @@ import { grandHere, campFollowers, followerSays } from './grandcamp.js';
 import { drawKit } from './epickit.js';
 import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver } from './travelkit.js';
 import { liveryOver } from './guildlivery.js';
-import { speechBubble } from '../gfx/draw.js';
+import { speechBubble, TAIL_HALF } from '../gfx/draw.js';
 /* (412) the room two floating words keep between them (UI px): side by side, a word's space; one over another, a pixel */
 export const FLOAT_GAP = {x: 4, y: 1};
 /* (412, the user 19 Dec: "text bubble sitting weirdly above", a bubble lifted up to 120 px over the name tags with its tail
@@ -21,15 +21,16 @@ export const FLOAT_GAP = {x: 4, y: 1};
    never in one column; bubbles begun together come in turn, stagger seconds apart, each fading in over fade seconds. No
    line is dropped: one with no room yet waits its turn and comes when there is room, after its speaker's own time if need
    be (late: the most kept waiting so) */
-export const SPEECH = {near: 7, rise: 42, stagger: .2, fade: .15, lifts: [0, 6, 12, 20, 30, 42], sides: [.5, .3, .7, .1, .9, 0, 1], out: [0, 12, 24, 36], outLifts: [0, 6, 12, 20, 30], late: 12};
+export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 6, 12, 20, 30], sides: [.5, .3, .7, .1, .9, 0, 1], out: [0, 6, 14, 24], outLifts: [6, 12, 20, 30], late: 12};
 /* the places a bubble tw wide may take over its speaker, the nearest first: off is where the bubble's left edge stands from
    the speaker's head (UI px), lift how far up it stands on a longer tail, dir which side of the head it leans to (-1 left,
    0 over it, 1 right). First over the head with the tail somewhere along its foot (sides: .5 the middle, 0 its left end, so
    the bubble out to the right), then the same a little higher; then wholly beside the head, a short way out (out), its tail
-   slanting down to the head, for a speaker in a huddle whose neighbours' bubbles stand over them */
+   slanting down to the head, for a speaker in a huddle whose neighbours' bubbles stand over them; never further aside than
+   it stands up, so the tail is always a short wedge and never lies flat (24 Dec) */
 export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept = new Map()); if (K.has(tw)) return K.get(tw); if (K.size > 200) K.clear(); const out = [], r = Math.max(0, tw - 12), dir = off => Math.abs(off + tw/2) <= 4 ? 0 : off + tw/2 < 0 ? -1 : 1;
   for (const lift of SPEECH.lifts) for (const q of SPEECH.sides){ const off = Math.round(-6 - r*q); out.push({off, lift, dir: dir(off), cost: lift*1.2 + Math.abs(q - .5)*r*.6}); }
-  for (const lift of SPEECH.outLifts) for (const o of SPEECH.out) for (const off of [10 + o, -10 - tw - o]) out.push({off, lift, dir: dir(off), cost: 14 + o*.8 + lift*1.2 + r*.3});
+  for (const lift of SPEECH.outLifts) for (const o of SPEECH.out) if (o <= lift - 6) for (const off of [4 + o, -4 - tw - o]) out.push({off, lift, dir: dir(off), cost: 14 + o*.8 + lift*1.2 + r*.3});
   out.sort((a, b) => a.cost - b.cost); K.set(tw, out); return out; }      // (kept by width: the same few widths come every frame)
 /* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
 const DEPTH_TIE = .2;
@@ -69,7 +70,7 @@ import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
-import { marginOf, marginSprite, deepFill, estateMargin } from './margin.js';
+import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } from './margin.js';
 import { fxFrame, fxGovern, takeGlow } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
 import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
@@ -109,10 +110,6 @@ function freshPiece(cv, w, h){ const q = cv.getContext('2d'); if (cv.__glLayer){
 /* the Company's name tags, stacked upward when heroes stand close so every name stays readable (front ones first); a
    hero's bar (l.bw, a dungeon's) is ground no other name is laid over, so in a huddle the names climb above every bar (VS1,
    2 Dec). Pure: labels {x, y, text, above, bw} in world units, k the scale; [{l, x0, y0, tw, th}] in screen pixels */
-/* (412) a bubble's longer tail, from under its own short one at (x0, y0) to its tip at (x1, y1) on the speaker's head,
-   straight down or slanting: a narrow rimmed line, narrowing to a point as speechBubble's tail does (gfx/draw.js) */
-export function speechTail(g, x0, y0, x1, y1, fill, edge){ fill = fill || '#e8e2f2'; edge = edge || '#121018'; const dx = x1 - x0, dy = y1 - y0, n = Math.max(1, Math.abs(dx), Math.abs(dy));
-  for (const [col, wide, thin] of [[edge, 5, 3], [fill, 3, 1]]){ g.fillStyle = col; for (let i = 0; i <= n; i++){ const t = i/n, w = t > .8 ? thin : wide, px = Math.round(x0 + dx*t), py = Math.round(y0 + dy*t); g.fillRect(px - (w >> 1), py - (w >> 1), w, w); } } }
 export function stackNames(names, k, tw0, minY, maxY){ const placed = [], out = [], S = names.slice().sort((a, b) => (b.keep ? 1 : 0) - (a.keep ? 1 : 0) || b.y - a.y);      // (one that never gives way laid first)
   for (const l of S) if (l.bw) placed.push({x: Math.round((l.x - l.bw/2)*k) - 1, y: Math.round(l.y*k) - 1, w: Math.round(l.bw*k) + 2, h: Math.round(4*k) + 2});
   for (const l of S){ const tw = tw0(l.text) + 4, th = 9; let x0 = Math.round(l.x*k - tw/2), y0 = l.above ? Math.round(l.y*k) - th - 1 : Math.round(l.y*k) - 3; if ((maxY && y0 + th > maxY) || (minY && y0 < minY)) continue;
@@ -893,8 +890,7 @@ export class WorldView {
     /* the speech, drawn last over everything it was laid clear of (laySpeech, 412): each bubble tight over its speaker, a
        longer tail down to the head where it stands a little higher, coming in on its turn */
     for (const sp of SP){ const {b, lines, tw, th, bx, tx, hx} = sp, by = sp.by + sp.rise, tipY = sp.tipY + sp.rise;
-      g.globalAlpha = sp.a; speechBubble(g, bx, by, tw, th, tx);
-      if (sp.tail) speechTail(g, tx, by + th + 3, hx, tipY);
+      g.globalAlpha = sp.a; speechBubble(g, bx, by, tw, th, tx, null, null, hx, 4 + sp.lift);
       rec('bubble', bx, by, tw, th + 4, lines.join(' ')); tbox('bubble', bx, by, tw, th, lines.join(' '));
       const tl = sp.boxes.slice(2).map(q => ({x: q.x, y: q.y + sp.rise, w: q.w, h: q.h})); for (const q of tl) rec('bubble', q.x, q.y, q.w, q.h, '');      // (its longer tail, a piece at a time: each kept clear of the HUD)
       if (AU) AU.speech.push({x: bx, y: by, w: tw, h: th, tip: sp.tail ? {x: hx, y: tipY} : {x: tx, y: by + th + 4}, head: {x: sp.hx, y: sp.hy}, text: b.text});
@@ -944,7 +940,7 @@ export class WorldView {
         const bx = hx + c.off, by = tipY - 4 - c.lift - th, tx = Math.max(bx + 6, Math.min(bx + tw - 6, hx));
         if (bx < 2 || bx + tw > W - 2 || by < minY || tipY + rise > maxY) continue;
         const body = {x: bx, y: by, w: tw, h: th, k: 'b'}, bits = [body, {x: tx - 3, y: by + th, w: 7, h: 4, k: 't'}], tail = c.lift > 0 || tx !== hx;
-        if (tail){ const x0 = tx, y0 = by + th + 3, n = Math.max(1, Math.ceil(Math.hypot(hx - x0, tipY - y0)/2)); for (let i = 1; i <= n; i++) bits.push({x: Math.round(x0 + (hx - x0)*i/n) - 2, y: Math.round(y0 + (tipY - y0)*i/n) - 2, w: 4, h: 4, k: 't'}); }
+        if (tail){ const n = 4 + c.lift; for (let i = 3; i < n; i += 3){ const w = TAIL_HALF(i, n)*2 + 4; bits.push({x: Math.round(tx + (hx - tx)*i/(n - 1)) - (w >> 1), y: by + th + i, w, h: Math.min(3, n - i), k: 't'}); } }
         if (bits.some(a => taken.some(q => meets(a, q, a.k === 'b' && q.k === 'b' ? 2 : 1)))) continue;
         if (bits.some(a => obst.some(q => meets(rise ? {x: a.x, y: a.y, w: a.w, h: a.h + rise} : a, q, a.k === 'b' ? 2 : 0)))) continue;
         const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
@@ -1146,6 +1142,8 @@ export class WorldView {
     if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }
     const DEEPV = !!(d.estate && run.cam && d.raid && run.cam[0] >= d.raid.zoneX);      // (the camera down in a guild's vault level)
     if (d.estate){ if (DEEPV) deepFill(g, ox, oy, W, H); else { g.fillStyle = outTone(d); g.fillRect(0, 0, W, H); } }      // the Guild Quarter's country to every edge (the user, 2 Dec): its plain tone here, its painted ground below (OUTG)
+    const PAST = d.outland ? pastEdge(d, ox, oy, W, H) : true;      // (a town's own country past its edge (427): looked at only when the screen reaches it)
+    if (d.outland && PAST){ g.fillStyle = outTone(d); g.fillRect(0, 0, W, H); g.fillStyle = BG; g.beginPath(); for (const [c, r] of [[0, 0], [d.W, 0], [d.W, d.H], [0, d.H]]){ const [x, y] = S(c, r); g[c || r ? 'lineTo' : 'moveTo'](x, y); } g.closePath(); g.fill(); }      // (its plain tone till its ground is painted, never inside the map, where a building's hidden inside stays dark)
     const MG = marginOf(d); if (MG) g.drawImage(MG.cv, 0, 0, W, H);      // the country past a scene's edge (view/margin.js, iq-m5-116): its plain tone laid over the background's fill, never under it (VS1), till its ground is painted (OUTG)
     if (ROCKY){ const tR = performance.now(); drawRockLayer(g, BG, d, run.explored, rockLook(run.where), ox, oy, WALL);      /* (the ground and the rock laid once as a layer and copied, iq-m5-338c) */ const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     waitFrame(run, now);      // every waiting foe's alpha eased once a frame (view/waitfoes.js, iq-m5-281)
@@ -1286,7 +1284,7 @@ export class WorldView {
       /* the ground past the map's edge (423: "never any environmental asset that is straight cut"), under the map's own: the same
          painter's pieces (view/ground.js outTile), laid once each on a kept canvas like a chunk; those still to paint are
          painted below, once the map's own are */
-      const outDue = [], OUTG = GROUND.on && !DEEPV && hasOut(d);
+      const outDue = [], OUTG = GROUND.on && !DEEPV && PAST && hasOut(d);
       if (OUTG){ const S0 = OUT.S, OP = cache.out || (cache.out = new Map()), sk = d.under ? 0 : groundSnowKey(d);
         for (let ty = Math.floor(-oy/S0); ty*S0 + oy < H; ty++) for (let tx = Math.floor(-ox/S0); tx*S0 + ox < W; tx++){ const key = tx + ',' + ty; let P = OP.get(key); if (P && P.none) continue;
           if (P && (P.cv.width === 0 || P.cv.__glLayer && !(g.__gpu && P.cv.chip === g.chip))) P = null;      // (let go to save memory, or on a chip since lost)
@@ -1530,7 +1528,7 @@ export class WorldView {
       add(p.x + p.y + (p.dk || 0), () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); if (SMk) this.wisp(g, x + 1, y0 - FLc.lift - 12, (p.x*.37 + p.y*.11) % 1, now, 12); }, boxOf(name, x, y + 6, k));
     }
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
-    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
+    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : d.outland && PAST ? townMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
     // a crowd the scene keeps for the view (the King's Lists' stands, iq-m5-116): on their tiers, cheering in their own time
     for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
     // the party's campfire
@@ -1600,6 +1598,13 @@ export class WorldView {
       const a = b.a == null ? 1 : b.a, fa = b.fa == null || b.fa > .999 ? 1 : b.fa, nv = night && (B.glass.length || B.hot && B.hot.length) && !b.dark ? cachedNight(B) : null, base = b.x + b.y;
       // a house burned out in a raid: its embers glow in the ashes for the first hours (view/buildart.js burnWalls)
       const ea = B.burn && B.burn.emb && run.burnAge != null && run.burnAge < EMBER_H ? Math.min(1, (1 - run.burnAge/EMBER_H)*(.8 + .35*nightK))*(.72 + .28*Math.sin(now*1.6 + B.burn.ph*5)) : 0, em = ea > .02 ? cachedEmber(B) : null;
+      // a furnace among the pieces (view/propart.js smithforge): its flames lick up out of the coals in its
+      // mouth, turned with its face, breathing with its glow, and its light falls on the floor before it (furnL, below)
+      if (B.obj && B.furnAt && B.furnAt.length && !b.cold && a > .5) for (const [fx, fy, tx, ty] of B.furnAt){ const ox1 = tx - B.w/2, oy1 = ty - B.h/2, sd = Math.abs(ox1) > Math.abs(oy1) ? -1 : 1; if (ox1 + oy1 < 0) continue;
+        const ph = (b.x*13 + b.y*7) % 17, n = 1; add(pieceKey(b.x, b.y, B.w, B.h, b.dk) + .002, () => { const f = flick(now)(ph*3.1, 1.2);
+          for (let k = -n; k <= n; k++) spr(g, 'flame' + (Math.floor(now*(7 + (k & 1)*2) + k*3 + ph) & 1), X + fx + k*4, Y + fy + k*2*sd - (Math.sin(now*5.3 + k*2.1 + ph) > .3 ? 1 : 0));
+          glow(g, X + fx, Y + fy - 3, 10 + 3*f, '255,150,60', .45*f); this.ember(X + fx, Y + fy - 6, 1.2); });
+        furnL.push([b.x + tx + (sd < 0 ? .6 : 0), b.y + ty + (sd > 0 ? .6 : 0), X + fx, Y + fy, ph]); }
       if (B.obj && B.w + B.h <= 3 && !b.strips){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
       if (B.obj && B.segs){ for (const sg of B.segs){ const [sx, sy] = segXY(X, Y, B, sg); if (sx > W || sx + sg.cw < 0 || sy > H || sy + sg.ch < 0) continue;      /* a long feast board or bench: each two-cell section one image at a two-cell piece's depth (view/steady.js segRects, 412: a call each, not one a strip) */
           add(pieceKey(b.x + sg.fx, b.y + sg.fy, sg.fw, sg.fh, b.dk), () => g.drawImage(sg.cv, sx, sy), b.nofade ? null : [sx, sy, sx + sg.cw, sy + sg.ch]); } continue; }

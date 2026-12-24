@@ -320,8 +320,8 @@ export function settleStaff(map){
 export function lightsHour(map){
   const h = Math.floor(map.hour); if (map._lightH === h) return; map._lightH = h; const d = map.L.d;
   for (const B of map.closed){ if (!B.spec || !hoursOf(B)) continue;
-    if (!B._lights){ const inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h; B._lights = (d.props || []).filter(p => p.light && inB(Math.floor(p.x), Math.floor(p.y))); B._olights = (d.olights || []).filter(q => inB(Math.floor(q.x), Math.floor(q.y))); }
-    const shut = !isOpen(B, map.hour); B.shut = shut; for (const p of B._lights) p.off = shut; for (const q of B._olights) q.shutOff = shut; }
+    if (!B._lights){ const inB = (x, y) => x >= B.x && x < B.x + B.w && y >= B.y && y < B.y + B.h; B._lights = (d.props || []).filter(p => p.light && inB(Math.floor(p.x), Math.floor(p.y))); B._olights = (d.olights || []).filter(q => inB(Math.floor(q.x), Math.floor(q.y))); B._fires = ((map.L && map.L.r3) || []).filter(q => q.type === 'smithforge' && inB(q.x, q.y)); }
+    const shut = !isOpen(B, map.hour); B.shut = shut; for (const p of B._lights) p.off = shut; for (const q of B._olights) q.shutOff = shut; for (const q of B._fires) q.cold = shut; }
 }
 
 /* the townsfolk's own work by their trade (role): what they do and where; ['where', pose, furniture]
@@ -397,7 +397,13 @@ function lingerStart(map, w, a, o){
 function about(P, a){ return Object.assign({}, P, {how: 'round', b: [], pose: 'look', now: (a.title || 'busy') + ' about {p}', way: null});
 }
 /* the building it is done in: the activity's own service first, then the table's, the nearest of each kind */
+/* work that stands out of doors (the breach, the salvage hoist, the end lamp; sim/newplaces.js): the ground round the
+   piece itself serves for the building, its near sides only, once a town */
+function outwork(map, type){ const M = map._outw || (map._outw = {}); if (type in M) return M[type]; const o = (map.L.objs || []).find(q => q.type === type), d = map.L.d; if (!o) return (M[type] = null); const w = o.w || 1, h = o.h || 1, cells = [];
+  for (let y = o.y; y < o.y + h + 2; y++) for (let x = o.x; x < o.x + w + 2; x++){ const i = y*d.W + x; if (x > 0 && y > 0 && x < d.W && y < d.H && d.tiles[i] === T.FLOOR && !d.block[i]) cells.push([x + .5, y + .5]); }
+  return (M[type] = cells.length ? {svc: 'outwork', name: 'the works', ix: o.x, iy: o.y, iw: w + 1, ih: h + 1, x: o.x, y: o.y, w, h, cells} : null); }
 function buildingFor(map, w, a, P){
+  if (P.out){ const B = outwork(map, P.at[0]); if (B) return B; }
   for (const s of [a.service].concat(P.b)){ if (!s) continue; if (s === 'square') return {svc: 'square', name: 'the square', sq: true, cells: map.squareCells()};
     const A = map.bySvc[s]; if (A && A.length){ const O = A.filter(b => isOpen(b, map.hour)); if (O.length) return nearestB(O, w); } }
   for (const s of [a.service].concat(P.b)){ const A = s && map.bySvc[s]; if (A && A.length) return nearestB(A, w); }      // (all of them shut: the nearest, waited at till it opens)
@@ -488,7 +494,7 @@ function startPerf(map, w, a, o, avoid, over){
   if (w.seated || w.seatGo){ map.unseatW(w); }
   w.dance = 0;
   // heavy rain (the weather engine's shelter): nothing out in the open; under a roof till it passes, and the card says so
-  const open = P.how === 'round' || P.how === 'haul' || P.how === 'stand' && !(map.bySvc[P.b[0]] || []).some(b => b.spec) || P.how === 'at' && !(map.bySvc[a.service || P.b[0]] || []).some(b => b.spec); pf.outdoor = open && !over;
+  const open = P.how === 'round' || P.how === 'haul' || P.how === 'stand' && !(map.bySvc[P.b[0]] || []).some(b => b.spec) || P.out || P.how === 'at' && !(map.bySvc[a.service || P.b[0]] || []).some(b => b.spec); pf.outdoor = open && !over;
   if (o && o.shelter && open && !over){ w.pf = null; startPerf(map, w, {act: a.act, service: null}, o, null, PERF.shelter); if (w.pf){ w.pf.act = a.act; w.pf.sheltered = true; } return; }
   const B = P.how === 'gate' || P.how === 'round' && !P.b.length ? null : buildingFor(map, w, a, P); pf.B = B;
   if (!B && P.how !== 'gate' && P.how !== 'round'){ pf.P = about(P, a); pf.pose = 'look'; pf.now = pf.P.now; pf.way = null; roundStart(map, w, null); return; }

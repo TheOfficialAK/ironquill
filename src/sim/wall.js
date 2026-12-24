@@ -14,7 +14,7 @@
    g.realm.wallLog (the last texts), g.realm.wallSeen (what has been reacted to). */
 import { anyCls } from './classes.js';
 import { rng, hashSeed } from './rng.js';
-import { dayNo, HOUR, DAY, SITES, rankIndex, gradeTop, weatherAt, siteById } from './realm.js';
+import { dayNo, HOUR, DAY, SITES, unheard, rankIndex, gradeTop, weatherAt, siteById } from './realm.js';
 import { placeById } from './world.js';
 import { captainsOf } from './muster.js';
 import { heroName } from './names.js';
@@ -216,12 +216,12 @@ function replies(g, p, on, r, vars){
 export function wallThread(g, q, key, vars, on){ const r = rng(hashSeed('wallthread', g.clock | 0, q.id, key, g.realm.seed)), p = wallPost(g, q, key, vars, r); if (p && on) replies(g, p, on, r, vars || {}); return p; }
 
 /* ---------------------------------------------------------------- the hour: what happened, and the old timer's chatter */
-const pickSite = (r, q) => r.pick(SITES.filter(z => !z.gone && z.grade <= gradeTop(q.rank))) || SITES[0];
+const pickSite = (r, q, g) => r.pick(SITES.filter(z => !z.gone && !unheard(g, z) && z.grade <= gradeTop(q.rank))) || SITES[0];
 const townOf = (r, g) => { const known = Object.keys(((g.life || {}).places) || {}).filter(id => placeById(id)); return (placeById(known.length ? r.pick(known) : 'town') || placeById('town') || {name: 'Greywater'}).name; };
 const SLOTS = ['ring', 'helm', 'bow', 'staff', 'shield', 'blade', 'amulet', 'cloak', 'bracer', 'belt'];
 export function wallEvents(g, on, ctx){
   const R = g.realm, H = hourOf(g), day = dayNo(g), Sn = R.wallSeen || (R.wallSeen = {}), r = rng(hashSeed('wallev', H, R.seed)), q0 = () => r.pick(on);
-  const base = q => ({site: pickSite(r, q).name, town: townOf(r, g), cls: anyCls(r), lv: Math.max(1, Math.round(ctx.avgLv(q))), g: pickSite(r, q).grade});
+  const base = q => ({site: pickSite(r, q, g).name, town: townOf(r, g), cls: anyCls(r), lv: Math.max(1, Math.round(ctx.avgLv(q))), g: pickSite(r, q, g).grade});
   // the weather of the day, once, in the morning
   if (Sn.wx !== day && H % 24 >= 7){ Sn.wx = day; const W = weatherAt(g); if (W.k !== 'cloud' && r() < (W.k === 'clear' ? .25 : .7)){ const q = q0(); wallThread(g, q, 'wx', Object.assign(base(q), {wxk: W.k === 'rain' && W.sev < 2 ? 'rain' : W.k}), on); } }
   // the Cult's meter crossing a line
@@ -245,7 +245,7 @@ export function wallEvents(g, on, ctx){
       wallThread(g, q, 'auction', Object.assign(base(q), {lot: String(lot.name || 'the top lot').replace(/^The /, 'the ')}), on); } } }
   // the guild growing (iq-m5-201): the roster passing a band, a captain named, its squads out on the roads; on a stream
   // of its own, so the posts above come out as before
-  if (on.length){ const rg = rng(hashSeed('wallgrow', H, R.seed)), n = Object.keys(g.heroes || {}).length, band = n >= 72 ? 4 : n >= 52 ? 3 : n >= 36 ? 2 : n >= 20 ? 1 : 0, caps = captainsOf(g).length, gb = q => ({site: pickSite(rg, q).name, town: townOf(rg, g), cls: anyCls(rg), lv: Math.max(1, Math.round(ctx.avgLv(q))), g: pickSite(rg, q).grade}), out = ((g.squads && g.squads.list) || []).filter(z => z.trip).length;
+  if (on.length){ const rg = rng(hashSeed('wallgrow', H, R.seed)), n = Object.keys(g.heroes || {}).length, band = n >= 72 ? 4 : n >= 52 ? 3 : n >= 36 ? 2 : n >= 20 ? 1 : 0, caps = captainsOf(g).length, gb = q => ({site: pickSite(rg, q, g).name, town: townOf(rg, g), cls: anyCls(rg), lv: Math.max(1, Math.round(ctx.avgLv(q))), g: pickSite(rg, q, g).grade}), out = ((g.squads && g.squads.list) || []).filter(z => z.trip).length;
     if (Sn.grow == null) Sn.grow = band; if (Sn.caps == null) Sn.caps = caps;
     if (band > Sn.grow){ Sn.grow = band; const q = rg.pick(on); wallThread(g, q, (q.stand || 0) < -20 ? 'you_grow_bad' : 'you_grow', gb(q), on); }
     else if (caps > Sn.caps){ Sn.caps = caps; if (rg() < .7){ const q = rg.pick(on); wallThread(g, q, 'you_captain', gb(q), on); } }

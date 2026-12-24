@@ -7,6 +7,7 @@
    Vellmarch keeps its own layout and all 24 of its sites; realm.js shifts it by VELLMARCH_AT to the continent's south
    west. Its peaks run north into the Frostspine, its fens east towards the Gloamfen, its ash fields north-east
    towards the Cinder Reach. */
+import { HIGH_NODES, HIGH_ROADS } from './highdungeons.js';      // the late dungeons' spurs (Dec 2026)
 
 export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-187 E3: the map runs from y = top to h; nothing south of y 0 moved)
 export const VELLMARCH_AT = [300, 2100];             // Vellmarch's old map (640 x 1120) sits here on the continent
@@ -507,6 +508,8 @@ NORTH7_TRAILS.push(
 export const ICE_ROADS = [{id: 'soundice', name: 'the ice road over the sound', ways: ['v_selsound', 'p_skerryholm']}];
 /* the north's road lines on the map: every way above (drawn with the roads and the trails) */
 NORTH_ROADS.push(...NORTH7_ROADS.map(R => R.ways));
+/* the twelve late dungeons' spurs (sim/highdungeons.js), after every older way */
+Object.assign(WORLD_NODES, HIGH_NODES); NORTH_ROADS.push(...HIGH_ROADS);
 TRAILS.push(...NORTH7_TRAILS);
 /* the Weald Road's carriers' coach, Fernhythe to Ambermouth */
 COACH_LINES.push(['v_fernhythe', 'v_honeyhallow', 'v_woodwards', 'p_ambermouth']);
@@ -593,20 +596,26 @@ export const NORTH_PLACES = [
     blurb: 'A sealers\' village at the fjord\'s head, where once a year the islanders and the Finfolk meet at the truce stone to trade.'})];
 HIDDEN_PLACES.push(...NORTH_PLACES);
 
-/* ---------------------------------------------------------------- new places on today's map, the first two (Dec 2026)
-   Alastair, 23 Dec: "more in each place and then new places simultaneously". The map as it is, two lasting hamlets where
-   it lay bare (sim/newplaces.js holds what each does; the plan lists seven more):
+/* ---------------------------------------------------------------- new places on today's map (Dec 2026)
+   Alastair, 23 Dec: "more in each place and then new places simultaneously". The map as it is, lasting hamlets where
+   it lay bare (sim/newplaces.js holds what each does; the plan lists five more):
    Sallowbar, on the Sallow below the Highmoor road, a hamlet either side of the king's lifting bridge, its river down
    through it as Cinderhold's is (view/citymap.js TOWN_RIVER); Hartsmend, in the woods between Coldwater and Thornby,
-   where hurt wild beasts are mended and let go. Each at the end of a lane of its own, its node and road after every older
+   where hurt wild beasts are mended and let go. Then two more ("Build both", 23 Dec): Breachwall, a march fort of the old
+   wars east of Highmoor, its hamlet living along the broken wall it is slowly closing (view/citymap.js marchWall); The Halfspan,
+   on the lower Sallow, a market on the half that still stands of the old kings' bridge. Each at the end of a lane of its own, its node and road after every older
    one and last in PLACES, so no older journey changes its hours (tools/northhours.mjs --against). late: the realm's
    older draws over its places leave these out (sim/changes.js nearLate, sim/squadquests.js, sim/life.js), so a new village never moves what
    opens where, nor the pace; what is done at one of them is its own. */
-export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880]};
+export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880], v_breachwall: [2940, 2220], v_halfspan: [2330, 3159]};
 Object.assign(WORLD_NODES, NEW_NODES);
-NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
+NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
 PLACES.push(
   {id: 'sallowbar', late: true, name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
     blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a bridge that is wound up on its chains to let the ore barges by.'},
   {id: 'hartsmend', late: true, name: 'Hartsmend', kind: 'village', hamlet: true, region: 'vellmarch', node: 'v_hartsmend', size: 1, pop: 13, districts: ['green'], services: ['inn', 'shrine', 'board'],
-    blurb: 'A hamlet in the woods between Coldwater and Thornby, where hurt wild beasts are carried in from the snares, mended in pens on the green and let go again.'});
+    blurb: 'A hamlet in the woods between Coldwater and Thornby, where hurt wild beasts are carried in from the snares, mended in pens on the green and let go again.'},
+  {id: 'breachwall', late: true, name: 'Breachwall', kind: 'village', hamlet: true, region: 'heartland', node: 'v_breachwall', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
+    blurb: 'A hamlet inside an old march fort whose wall was broken open in the wars. Its masons have been closing the breach ever since, a course at a time.'},
+  {id: 'halfspan', late: true, name: 'The Halfspan', kind: 'village', hamlet: true, region: 'gloamfen', node: 'v_halfspan', size: 1, pop: 15, districts: ['green'], services: ['inn', 'shrine', 'board'],
+    blurb: 'A market on half a bridge: the old kings\' great span over the Sallow fell long ago, and the stallholders keep the half that stands, right out to its broken end.'});

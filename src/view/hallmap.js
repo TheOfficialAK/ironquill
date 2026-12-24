@@ -588,6 +588,9 @@ export class HallMap {
     // the beds, cots, bedrolls and the massage couch two cells long, at a person's size, and the forge's anvils on their
     // stumps (iq-m5-055, src/world/catalogue.js inside3d); a bed's second cell is kept clear here, in the view's own copy
     // of the grid (the sim's raids build their own and are unchanged)
+    // (24 Dec, the user: "forge furnace looks weird": its fire burned in a brazier on the floor a step from an empty mouth) the
+    // forge's fire is in its furnace now: the loose brazier's cell holds the coal for it
+    if (R.forge) for (const p of d.props) if (p.type === 'brazier' && this.roomAt(Math.floor(p.x), Math.floor(p.y)) === 'forge'){ p.r3 = true; p.off = true; this.r3.push({type: 'coalbin', v: faced(0, 3), x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); }
     this.r3 = this.r3.concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < W && y < d.H && (d.tiles[y*W + x] === 1 || d.tiles[y*W + x] === 3), {blocked: (x, y) => held.has(y*W + x), block: (x, y) => { d.block[y*W + x] = 1; }}));
     hxPrune(L, objs, PL, this.r3);      // (a new piece closed in by what came after taken up again, view/hallrooms.js)
     this.siteDress(held, keep);
