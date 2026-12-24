@@ -29,7 +29,7 @@ import { SITE_SET } from './settings.js';
 export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_eighth: [388, 3140], n_hedgeking: [348, 3072], n_undercroft: [562, 3356],
   n_barrowfirst: [408, 3310], n_winterdoor: [310, 2954], n_lowtower: [248, 3228], n_graincut: [452, 3096],
   n_candle: [346, 2796], n_widow: [892, 2806], n_larder: [650, 2678], n_ninebells: [1034, 3078],
-  n_assize: [2148, 2744], n_refectory: [2486, 2902], n_tallyman: [2888, 1266], n_unlit: [2620, 762], n_menagerie: [3512, 2526], n_mastwood: [3294, 1526]};
+  n_assize: [2148, 2744], n_refectory: [2556, 2834], n_tallyman: [2888, 1266], n_unlit: [2620, 762], n_menagerie: [3512, 2526], n_mastwood: [3294, 1526]};
 export const HIGH_ROADS = [['hall', 'n_cistern'], ['hall', 'n_oldforge'], ['n_brack', 'n_eighth'], ['n_brack', 'n_hedgeking'], ['hall', 'n_undercroft'],
   ['n_cistern', 'n_barrowfirst'], ['n_hob', 'n_winterdoor'], ['n_eighth', 'n_lowtower'], ['n_brack', 'n_graincut'],
   ['n_hob', 'n_candle'], ['n_wendel', 'n_widow'], ['s9', 'n_larder'], ['w1', 'n_ninebells'],
@@ -73,7 +73,7 @@ export const HIGH_SET = {
   widowsmuster: H('fort', 'undead', ['undead', 'barrow', 'beast'], 'the Roll-Caller'),
   giantslarder: H('giant', 'giant', ['giant', 'troll', 'beast'], 'the Home-Comer'),
   ninebells: H('temple', 'crone', ['crone', 'sylvan', 'wraith'], 'the Tenth Bell'),
-  assize: H('sewer', 'lurker', ['lurker', 'drowned', 'wraith'], 'the Acquitted', {pave: 'flooded'}),
+  assize: H('crypt', 'lurker', ['lurker', 'drowned', 'wraith'], 'the Acquitted', {pave: 'flooded'}),
   tallyman: H('quarry', 'troll', ['troll', 'construct', 'demon'], 'the Creditor'),
   menagerie: H('wreck', 'beast', ['beast', 'brood', 'lurker'], 'the Keeper\'s Favourite'),
   refectory: H('temple', 'fungal', ['fungal', 'undead', 'gloom'], 'the Father Cellarer'),
@@ -83,7 +83,7 @@ Object.assign(SITE_SET, HIGH_SET);
 /* each one's place off its node */
 export const HIGH_OFF = {cistern: [-16, 16], coldarmoury: [-16, 18], eighthlamp: [-18, 10], hedgeking: [-18, -12], undercroft: [8, 24], firstmound: [-18, 10],
   winterdoor: [-20, 16], lowtower: [-18, 12], graincut: [-12, -16], candledrift: [-16, -16], widowsmuster: [18, -16], giantslarder: [20, 12], ninebells: [-4, 22],
-  assize: [20, 6], refectory: [19, 2], tallyman: [12, -16], unlit: [20, -2], menagerie: [-12, 14], mastwood: [20, -7]};
+  assize: [20, 6], refectory: [18, -4], tallyman: [12, -16], unlit: [20, -2], menagerie: [-12, 14], mastwood: [20, -7]};
 /* a spur of these is the way to its own dungeon only: an older dungeon (or one that comes and goes) standing by it is
    still reached by the roads it always was, so no older journey changes its line or its hours (sim/travel.js roadBeside) */
 const SPOTS = new Set(HIGH_ROWS.map(([id, , , , n]) => (HIGH_NODES[n][0] + HIGH_OFF[id][0]) + ',' + (HIGH_NODES[n][1] + HIGH_OFF[id][1])));
