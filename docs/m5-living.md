@@ -7358,3 +7358,6 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 
 - Joined on 429 (7866da84): a set's showpiece, every set's suit on its wearer and shields in a whole set's colour (96ad9c12). Each has its own section above.
 - A hero sitting down again in a town no longer flickers the follow card's words: getting up keeps them until the next thing is chosen (`src/view/citymap.js`, `w.upNow`).
+- The sword a hero raises when their set is whole keeps its blade (`src/view/setmodel.js`): it was cast in steps longer than the blade is thick, so only its foot showed.
+- Looked at on the chip at 402 x 874, 3x: set heroes in dungeons and on their pages, five set pages, both moments, the item card, What's New. The moments cost no more than the hall behind them.
+- Every deploy check plays the same guild (`tools/police/fixedguild.cjs`), and the 11 Nov notes answer an open decision card.
