@@ -7353,3 +7353,8 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
   same game days. A master's last moment slows on top. Effects, numbers, warnings and bubbles last as long against the blows as before;
   sounds keep their own pitch. The background, time away and the Ashfall War (already at its natural pace) are untouched.
 - Check: the static "a watched scene keeps the game's pace" (the ease, the hold, the way back) and, in a browser, `tools/watchpace289.cjs`.
+
+## iq-m5-430: the release's own changes (24 Dec)
+
+- Joined on 429 (7866da84): a set's showpiece, every set's suit on its wearer and shields in a whole set's colour (96ad9c12). Each has its own section above.
+- A hero sitting down again in a town no longer flickers the follow card's words: getting up keeps them until the next thing is chosen (`src/view/citymap.js`, `w.upNow`).
