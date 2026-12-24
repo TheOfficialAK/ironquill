@@ -7164,3 +7164,11 @@ The user, of Brann: "looks like he's wearing a bowl and a blanket". Every heavy 
 - **The portrait** (`src/view/bustrig.js`, `portrait.js`) wears the same: the visor and its brow band, the plume, a collar of mail in place of a bare neck, the breastplate and its clasp.
 - Drawing only: no stat, rule, save or pace. With the chip on, frames and picture memory read the same as iq-m5-426 (GitHub run 51476216860: dungeon 18 ms, hero page 50 ms, picture memory 6 to 10 MB lower).
 - Held by "monster backs (iq-m5-209)" (the brigandine), "a glowing outline lines up" and the armour checks of iq-m5-242 and 405.
+- Another branch that changed the atlas: take its atlas files, then run `python3 tools/art/armour405.py .` and `python3 tools/art/offside428.py .` once, in that order.
+
+## Quivers behind the hero, shields side-on (24 Dec, the same branch, for the build after iq-m5-427)
+The user: a quiver "should appear behind the hero", a shield "held and hero is standing sideways it should appear correct"; "just the quick fix will do. it otherwise looks fine." No true side views of the heroes.
+- **Quivers** (`src/view/rig.js` `SLUNG`, `strapOn`): from the front the quiver is drawn first, behind the body, with only its mouth and the arrows' fletching over the far shoulder and its strap across the chest, buckle and all; from behind it is as it was, on the back over the cloak. One worn at the hip hangs from the belt, whole.
+- **Shields**: a third picture, `<name>_sd`, the board seen nearly edge-on, made from each shield's own pixels (`tools/art/offside428.py`, 272 of them). Shown walking within some forty degrees of straight across the screen (`SIDE`, with a gap and a fifth of a second's hold, so it never flickers) and kept as the hero stops. In a fight, on guard, in a bash, sat down or fallen the shield shows its face as before.
+- What glows or shines on a shield or a quiver follows the picture shown, and is hidden where the body covers a quiver (`gearAt` `off`, `offBehind`; `view/gearart.js behind`). Tomes, daggers, hatchets, lutes and keepsakes are as they were. Rivals, guards and raiders take it with the same pieces.
+- Drawing only: no stat, rule, save or pace. Held by "off-hands from behind" (`tools/police/offbacks23.mjs`: every shield its side, two canaries).
