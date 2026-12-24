@@ -62,7 +62,11 @@ export function crowdStep(d, list, dt, o){
   opts.open = open;
   // 1. every step taken again round the others (in a steady order, so nothing jitters frame to frame)
   for (let i = 0; i < B.length; i++){ const w = B[i]; if (!w._mv){ w._bkT = 0; w._vx = w._vy = 0; continue; }
-    let dx = w.x - w._cx, dy = w.y - w._cy; const st = Math.hypot(dx, dy); if (st > 1.2 || w._thru > 0 || w.glide || w.seated) continue;      // (settling onto a seat or getting up from it: a glide, not a step, src/view/seating.js)      // a jump (a door, the stairs, "simply there"), or slipping through: left as it is
+    let dx = w.x - w._cx, dy = w.y - w._cy; const st = Math.hypot(dx, dy);
+    // slipping through people is never slipping through furniture: pushed off its way first, the straight line back to it
+    // cut across a bench's cell; it slides along the edge instead, and only a step shut both ways is left as it is
+    if (w._thru > 0 && st <= 1.2 && w.path && w.path.length && !w.glide && !w.climbing && !w.seated && open(w._cx, w._cy) && !open(w.x, w.y)){ if (open(w.x, w._cy)) w.y = w._cy; else if (open(w._cx, w.y)) w.x = w._cx; }
+    if (st > 1.2 || w._thru > 0 || w.glide || w.seated) continue;      // (settling onto a seat or getting up from it: a glide, not a step, src/view/seating.js)      // a jump (a door, the stairs, "simply there"), or slipping through: left as it is
     w.x = w._cx; w.y = w._cy;
     // passing someone coming the other way: both keep to their right a little before they meet (as people do), so two
     // in a street never walk nose to nose; where the right is a wall, the left
