@@ -22,15 +22,16 @@ def _H405():
     W, H = 26, 40
     def hx(s): return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
     def mix(a, b, t): return tuple(int(round(a[i] + (b[i] - a[i])*t)) for i in range(3))
-    DEEP, LIGHT = (22, 18, 40), (255, 249, 232)
+    DEEP, LIGHT, COOL = (22, 18, 40), (255, 249, 232), (246, 251, 255)
     def ramp(k):
         """outline, dark, mid-dark, mid, light, glint: the darks cooler, the lights warmer, never black (gilt shades to bronze)"""
         if k[0] > 180 and k[2] < 110: return [mix(k, (40, 18, 22), .84), mix(k, (92, 44, 30), .56), mix(k, (120, 64, 34), .3), k, mix(k, LIGHT, .42), mix(k, LIGHT, .8)]
+        if k[2] >= k[0] and k[0] > 90: return [mix(k, (16, 15, 22), .9), mix(k, (36, 37, 62), .6), mix(k, (46, 48, 86), .32), k, mix(k, COOL, .5), mix(k, COOL, .88)]      # steel: a cold light and a deep seam, so a warm lamp leaves it silver
         return [mix(k, DEEP, .8), mix(k, (36, 32, 66), .5), mix(k, (44, 40, 74), .24), k, mix(k, LIGHT, .4), mix(k, LIGHT, .78)]
     LX, LY, LZ = -.56, -.6, .57
     RARS = ['unc', 'rar', 'epi', 'leg', 'anc']
-    STEEL = {'knight': {'unc': (118, 124, 140), 'rar': (104, 132, 184), 'epi': (158, 162, 186), 'leg': (184, 190, 212), 'anc': (74, 68, 88)},
-             'paladin': {'unc': (140, 146, 160), 'rar': (122, 152, 204), 'epi': (176, 180, 202), 'leg': (206, 212, 230), 'anc': (86, 78, 98)}}
+    STEEL = {'knight': {'unc': (118, 124, 140), 'rar': (104, 132, 184), 'epi': (146, 158, 188), 'leg': (174, 186, 212), 'anc': (74, 68, 88)},
+             'paladin': {'unc': (140, 146, 160), 'rar': (122, 152, 204), 'epi': (162, 176, 208), 'leg': (182, 200, 238), 'anc': (86, 78, 98)}}
     TRIM = {'unc': (150, 118, 76), 'rar': (214, 228, 248), 'epi': (222, 172, 70), 'leg': (232, 176, 58), 'anc': (214, 70, 46)}
     GLOW = {'leg': (255, 226, 130), 'anc': (255, 84, 48)}
     CLOTH = {'knight': {'unc': (112, 92, 68), 'rar': (56, 82, 150), 'epi': (104, 60, 142), 'leg': (156, 40, 44), 'anc': (44, 36, 48)},
@@ -139,7 +140,8 @@ def _H405():
         S = ramp(STEEL[cls][rar]); T = ramp(TRIM[rar]) if rar != 'unc' else [S[0], S[0], S[1], S[2], S[3], S[4]]
         return {'S': S, 'T': T, 'C': ramp(CLOTH[cls][rar]), 'P': ramp((56, 104, 214) if cls == 'paladin' and rar == 'leg' else PLUME[rar]), 'L': ramp(LEATH), 'g': GLOW.get(rar)}
     def gold(p, rar):
-        """the raised pieces (pauldrons, knees, cuffs) in the trim's metal on legendary plate, edged pale"""
+        """the pauldrons in the trim's metal on legendary plate, edged pale (the elbows, cuffs and knees stay steel with a line of
+        trim: all gold, the whole man read as one brown shape on a dungeon's floor)"""
         return dict(p, S=p['T'], T=ramp(mix(TRIM[rar], (255, 252, 240), .62))) if rar == 'leg' else p
     PLUME = {'unc': (196, 52, 48), 'rar': (70, 110, 210), 'epi': (140, 80, 200), 'leg': (214, 44, 48), 'anc': (170, 30, 36)}
 
@@ -150,8 +152,8 @@ def _H405():
     ARMS = {12: [(6, '0332'), (17, '3320')], 13: [(5, '03442'), (17, '34420')], 14: [(5, '03432'), (17, '24332.')], 15: [(5, '0221'), (18, '02210')], 16: [(5, '0342'), (18, '03420')],
             18: [(5, '0453'), (18, '03420')], 20: [(5, '0232'), (18, '03420')], 21: [(5, '0232'), (19, '0342')], 22: [(5, '0121'), (19, '0232')]}
     CHEST = {  # the torso by how it is made, from the gorget to the hips: broad at the breast, drawn in at the waist
-        'plate': {11: (10, '0244310'), 12: (10, '1233211'), 13: (9, '034452210'), 14: (9, '045453321'), 15: (9, '044453221'), 16: (9, '013342210'), 18: (9, '002442100'), 20: (9, '0wyyqpyw0'),
-                  21: (9, '034432210'), 22: (9, '011111110'), 23: (8, '02443033210')},
+        'plate': {11: (10, '0244310'), 12: (10, '1233211'), 13: (9, '045543210'), 14: (9, '045543320'), 15: (9, '044543210'), 16: (9, '013443210'), 18: (9, '003442100'), 20: (9, '0wyyqpyw0'),
+                  21: (9, '045443210'), 22: (9, '011111110'), 23: (8, '03454045320')},
         'mail': {11: (10, '0233210'), 12: (10, '1232211'), 13: (9, '032DED210'), 14: (9, '03DEEDC10'), 15: (9, '03DEEDC10'), 16: (9, '03DEDDC10'), 18: (9, '00DEDC100'), 20: (9, '0wyyqpyw0'),
                  21: (9, '03DEDCC10'), 22: (9, '03DEDCC10'), 23: (8, '033DE0DC210'), 24: (8, '023DD0DC210'), 25: (8, '0.2CD0CB10')},
         'scale': {11: (10, '0233210'), 12: (10, '1233211'), 13: (9, '034432210'), 14: (9, '034433210'), 15: (9, '034432210'), 16: (9, '023332210'), 18: (9, '003332100'), 20: (9, '0wyyqpyw0'),
@@ -170,16 +172,16 @@ def _H405():
         if bk: draw(im, BACK, dict(p, S=p['C']) if typ in ('mail', 'brig') else p, tex if typ != 'mail' else None)
         else: draw(im, CHEST[typ], p, tex)
         if typ == 'plate' and rar != 'unc' and not bk:                  # the breast edged in the trim, the calling's mark upon it
-            draw(im, {12: (10, '1qrqpo1'), 18: (9, '00pqpo00')}, p)
-            draw(im, {13: (13, 'q'), 14: (12, 'qrp'), 15: (13, 'q'), 16: (13, 'p')} if cls == 'paladin' else {14: (13, 'r'), 15: (12, 'q.p'), 16: (11, 'q...o')}, p)
+            draw(im, {12: (10, '1qrqpo1')} if rar != 'leg' else {12: (10, '1344321')}, p)      # (golden pauldrons lie either side of it: the breast itself stays silver)
+            draw(im, {13: (13, 'q'), 14: (12, 'qqp'), 15: (13, 'p'), 16: (13, 'o')} if cls == 'paladin' else {14: (13, 'r'), 15: (12, 'q.p'), 16: (11, 'q...o')}, p)
         return im
 
     # the band's pieces: the shoulders' great plates over the arms, the elbows, and at the belt a narrow tabard slit to the hem
     PAULD = {2: {11: [(5, '03443'), (16, '34432')], 12: [(4, '0454321'), (16, '1454320')], 13: [(4, '0443210'), (16, '0344320')], 14: [(4, '0qqpo0'), (16, '0qqppo0')], 15: [(4, '02321'), (18, '233210')], 16: [(5, '0110'), (18, '01110')]},
-             3: {9: [(8, '45'), (16, '43')], 10: [(5, '03442'), (15, '2.34420')], 11: [(4, '0454431'), (15, '14544310')], 12: [(3, '04543320'), (15, '045443210')], 13: [(3, '0qrqqp0'), (15, '0qrqqppo0')],
+             3: {9: [(8, '45'), (16, '43')], 10: [(5, '03442'), (15, '2.34420')], 11: [(4, '0454431'), (15, '14544310')], 12: [(3, '0454320'), (16, '05443210')], 13: [(3, '0qrqqp0'), (16, '0rqqppo0')],
                  14: [(3, '0334210'), (16, '03443210')], 15: [(4, '0qqpo'), (17, '0qqppo0')], 16: [(4, '01110'), (18, '011110')]}}
     PAULD_BK = {2: {11: [(5, '02332'), (16, '23321')], 12: [(4, '0233321'), (16, '1233210')], 13: [(4, '0233210'), (16, '0233210')], 14: [(4, '0oppo0'), (16, '0oppon0')], 15: [(4, '02221'), (18, '122210')], 16: [(5, '0110'), (18, '01110')]},
-                3: {9: [(8, '23'), (16, '32')], 10: [(5, '02332'), (15, '2.23320')], 11: [(4, '0233321'), (15, '12333210')], 12: [(3, '02333220'), (15, '023332210')], 13: [(3, '0opppo0'), (15, '0oppppoo0')],
+                3: {9: [(8, '23'), (16, '32')], 10: [(5, '02332'), (15, '2.23320')], 11: [(4, '0233321'), (15, '12333210')], 12: [(3, '0233320'), (16, '03332210')], 13: [(3, '0opppo0'), (16, '0ppppoo0')],
                     14: [(3, '0223210'), (16, '02332210')], 15: [(4, '0oppo'), (17, '0opppo0')], 16: [(4, '01110'), (18, '011110')]}}
     ELBOW = {18: [(4, '0453'), (18, '03442')], 20: [(5, '0121'), (18, '0121')]}
     TABARD = {21: (11, 'DEDDC'), 22: (11, 'DqrpC'), 23: (11, 'EDqDC'), 24: (11, 'ED0DC'), 25: (11, 'DD0DC'), 26: (11, 'DC.CB'), 28: (11, 'qp.po')}
@@ -191,7 +193,7 @@ def _H405():
             draw(im, {y: v for y, v in (BACK if bk else CHEST['brig']).items() if 13 <= y <= 22}, dict(p, S=p['C']) if bk else p)
         if not bare: draw(im, TABARD_BK if bk else TABARD, p)
         q = gold(p, rar)
-        draw(im, (PAULD_BK if bk else PAULD)[b], q); draw(im, ELBOW, q)
+        draw(im, (PAULD_BK if bk else PAULD)[b], q); draw(im, ELBOW, p)
         if rar == 'anc' and b >= 3: draw(im, {10: [(4, '3'), (22, '2')], 9: [(3, '4'), (23, '3')]}, p)      # the blackened plate's spikes
         return im
 
@@ -200,8 +202,8 @@ def _H405():
         hand = {21: [(5, '03432'), (19, '03443')], 22: [(5, '04321'), (19, '0343')], 23: [(6, '011'), (20, '011')]}
         draw(im, hand, dict(p, S=p['L']) if typ == 'brig' else p, tex)
         cuff = {18: [(4, '03442'), (18, '03443')], 20: [(5, '0342'), (18, '03440')]} if b >= 2 else {20: [(5, '0342'), (18, '03420')]}
-        draw(im, cuff, gold(p, rar))
-        if b >= 3: draw(im, {18: [(4, '0qrqp'), (18, '0qrqp')]}, gold(p, rar))
+        draw(im, cuff, p)
+        if b >= 3: draw(im, {18: [(4, '0qrqp'), (18, '0qrqp')]}, p)
         return im
 
     def boots(typ, rar, b, bk):
@@ -209,7 +211,7 @@ def _H405():
         q = dict(p, S=p['L']) if typ == 'brig' else p; src = LEGS_BK if bk else LEGS
         draw(im, {y: v for y, v in src.items() if y >= 30}, q, tex)
         knee = {26: (9, '034200342.'), 28: (8, '034420034420')} if b >= 2 else {28: (9, '0342003420')}
-        draw(im, {y: (x, t.replace('4', '3')) for y, (x, t) in knee.items()} if bk else knee, gold(p, rar))
+        draw(im, {y: (x, t.replace('4', '3')) for y, (x, t) in knee.items()} if bk else knee, p)
         if b >= 3: draw(im, {30: (10, 'qp..qp') if not bk else (10, 'po..po'), 33: (10, 'qp..qqp')}, p)
         return im
 
