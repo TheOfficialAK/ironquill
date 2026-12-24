@@ -44,6 +44,16 @@ export async function data(){
   // an older save: a founder swapped out before the Company of six takes their seat back
   { const g2 = G.newGuild(); g2.realm.seed = 9302; const C2 = Co.fixCompany(g2); g2.heroes['Garran Holt'] = {cls: 'knight', lv: 1, xp: 0, perks: [], acumen: .6, traits: [], gear: {}, mood: 0, duty: 'party', came: {by: 'start'}};
     C2.members[1] = 'Garran Holt'; Co.fixCompany(g2); if (!C2.members.includes(FOUND[1]) || C2.members.includes('Garran Holt')) out.push(F('error', 'swap', `An older save with ${FOUND[1]} swapped out did not put them back (${C2.members.join(', ')}).`, at)); }
+  // WHO TAKES THE SEAT (view/companyswap.js, 429): it suggests only heroes who may take the seat and do its work, five at
+  // most, and loses nobody: everyone outside the Company is on the list, whoever cannot with the reason
+  { const CS = await imp('src/view/companyswap.js'), IT = await imp('src/sim/items.js'), CL = await imp('src/sim/classes.js'), R = await imp('src/sim/rng.js'), r = R.rng(429), g4 = G.newGuild(); g4.realm.seed = 9303; g4.realm.rank = 'A'; const C4 = Co.fixCompany(g4);
+    const put = (n, cls, lv) => { g4.heroes[n] = {cls, lv, xp: 0, perks: [], acumen: .6, traits: [], gear: IT.starterKit(r, cls, lv), mood: 0, duty: 'party', came: {by: 'start'}}; };
+    put('Aelred Northey', 'cleric', 20); C4.members.push('Aelred Northey'); CL.CALLINGS.forEach((c, i) => { put(`Ada Marsh${i}`, c, 22); put(`Bram Holt${i}`, c, 6 + i); }); g4.heroes[C4.members[0]].cls = 'knight';
+    for (const o of ['Aelred Northey', null]){ const S = CS.swapList(g4, o), all = Object.keys(g4.heroes).filter(n => !C4.members.includes(n));
+      if (S.rows.length !== all.length) out.push(F('error', 'swap', `Who takes the seat lists ${S.rows.length} of ${all.length} heroes.`, 'src/view/companyswap.js'));
+      if (!S.best.length || S.best.length > CS.SWAP.best || S.best.some(q => q.no || !q.why || (o && !CL.isHealer(q.h.cls)))) out.push(F('error', 'swap', `Who takes the seat suggests ${S.best.map(q => `${q.n} (${q.h.cls}${q.no ? ', refused' : ''})`).join(', ') || 'nobody'} for ${o || 'the open seat'}.`, 'src/view/companyswap.js'));
+      if (o && !S.rows.some(q => q.no) || S.rows.some(q => (q.no || null) !== (Co.swapWhy(g4, q.n, o) || null))) out.push(F('error', 'swap', 'Who takes the seat does not say who cannot, and why.', 'src/view/companyswap.js'));
+      for (const q of S.rows) for (const t of [q.why, q.loss && q.loss[1]]) if (t && (lineFaults(t).length || /undefined|NaN/.test(t))) out.push(F('error', 'swap', `"${t}" reads badly.`, 'src/view/companyswap.js')); } }
   // a tale of a hero's own waits while they are not with the Company (sim/arcs.js ownAway): the extra seat's hero emptied out
   { const A = await imp('src/sim/arcs.js'), QL = await imp('src/sim/questlog.js'), Ar = A.fixArcs(g), n = C.members.find(m => !FOUND.includes(m));
     Ar.touched = n; Ar.on.own_touched = {step: 1, since: 1, hours: 0}; Co.dismiss(g, n);

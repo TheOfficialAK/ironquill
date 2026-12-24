@@ -7281,3 +7281,10 @@ Drawing only (`src/view`): where the party camps, its beds, the watch, what a ni
 - Footsteps: stone in the crater and the eyrie, snow in the ring (`audio/sound.js groundOf`), grass before.
 - View only, painted once; nothing in a save knows its floor, so an older save standing on one simply shows the new ground.
 - Talk: the three join `bare_ground` (private). Check: `tools/police/caves429.mjs` holds them too.
+
+## Who takes the seat, laid out again (24 Dec, for 429)
+
+- The user, of HEROES > THE COMPANY > "Who takes X's seat?": "this page is a mess too." It was every hero by level alone, sixteen rows of one grey line a page. Now `src/view/companyswap.js`: the hero leaving on a card (face, calling and path, what they do, the figures the others are read against, what follows the swap), then up to five suggested stand-ins with a few words why, then everyone else behind FRONT, HEALERS, CLOSE, RANGE and ALL.
+- One row a hero, every row the same height: the face (a tap opens their page), name, level, calling and path; at the right where they are, one figure against the hero leaving and when they could join; under the name their squad, in amber when their going leaves it short. Whoever cannot take the seat comes last, greyed, with `swapWhy`'s reason.
+- Suggested by the seat's own weights (`run.js seatWeights`) over the item card's figures (`itemread.js numsOf`: gear, skills, level, calling), the same calling a little ahead; one free now and whose squad can spare them a little sooner; one saved for the Company first. The open seat uses the same page: the Steward's pick first, then what the Company lacks. It only suggests; taking someone out asks first, now with what it costs the squad.
+- View only: the rules of a swap (`sim/company.js`) are untouched. Check `tools/police/swap.mjs`.
