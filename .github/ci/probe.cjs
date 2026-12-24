@@ -45,19 +45,13 @@ const MOMENT = (M) => `${CLEAR} const SH = await import('/src/view/setshow.js');
 const A1 = [['Brann', 'starwell', 'leg'], ['Wren', 'starwatch', null], ['Odrin', 'crownlight', null], ['Brynja', 'greymother', null]];
 const A2 = [['Brann', 'slag', 'epi'], ['Wren', 'woodward', null], ['Odrin', 'mosslight', null], ['Brynja', 'cinder', null]];
 const A3 = [['Brann', 'watch', 'rar'], ['Wren', 'poacher', null], ['Odrin', 'candle', null], ['Brynja', 'reed', null]];
+const NOASK = `clearInterval(window.__na); window.__na = setInterval(() => { const B = q.guild.realm.beasts; if (B) B.ask = null; q.hud.ask = null; }, 30); `;
 const V = {
- dun1: [DUNSET(A1, 41, 2.4), [0, 2500, 2500]],
- dun2: [DUNSET(A2, 41, 2.4), [0, 2500, 2500]],
- dun3: [DUNSET(A3, 41, 2.4), [0, 2500]],
- dunfar: [DUNSET(A1, 44, 'null'), [2000, 5000]],
- hero1: [`${CLEAR} ${DRESSUP(A1)} q.hud.open({k: 'ghero', name: 'Brann', back: 'roster'}); await wait(2500); SH.playMoment(null); await wait(300); return q.hud.mode;`, [0]],
- hero2: [`${CLEAR} ${DRESSUP(A2)} q.hud.open({k: 'ghero', name: 'Brynja', back: 'roster'}); await wait(2500); SH.playMoment(null); await wait(300); return q.hud.mode;`, [0]],
- hall: [`{ ${DRESSUP(A1)} } ` + hall(`(H, D) => { const r = q.hall.L.rooms.great; return [r.x + r.w/2, r.y + r.h/2]; }`, 1.6), [0]],
- pageleg: [PAGE('slag', [0, 1]), [0]], pageanc: [PAGE('starwell', [0, 1, 2, 3, 4]), [0]], pageepi: [PAGE('watch', [2]), [0]], pagemage: [PAGE('lightsveil', [0, 1, 2]), [0]], pagerange: [PAGE('woodward', [1, 3]), [0]],
- piece: [MOMENT(`{k: 'piece', id: 'slag', p: 1, held: [0, 1]}`), [900, 1300]],
- whole: [`${DRESSUP(A1)} ` + MOMENT(`{k: 'whole', id: 'starwell', who: 'Brann', held: [0, 1, 2, 3, 4]}`).replace("const SH = await import('/src/view/setshow.js');", ''), [900, 2200]],
- card: [`${CLEAR} const I = await import('/src/sim/items.js'), {rng} = await import('/src/sim/rng.js'), SH = await import('/src/view/setshow.js'); window.__keepMoment = 0; SH.playMoment(null); q.hud.open({k: 'hallmap'}); q.hud.modal = null; await wait(800); q.hud.tip({item: I.makeSetPiece(rng(5), 88, 0, 'slag', 1), who: 'Brann'}, [200, 300]); await wait(1500); return String(!!q.hud.cardOpen);`, [0]],
- log: [`${CLEAR} q.hud.cardOpen = null; q.hud.open({k: 'changelog'}); await wait(1500); return q.hud.mode;`, [0]]};
+ piece: [NOASK + MOMENT(`{k: 'piece', id: 'slag', p: 1, held: [0, 1]}`), [900, 1300]],
+ whole: [`${NOASK} ${CLEAR} ${DRESSUP(A1)} ` + MOMENT(`{k: 'whole', id: 'starwell', who: 'Brann', held: [0, 1, 2, 3, 4]}`).replace("const SH = await import('/src/view/setshow.js');", ''), [900, 2200]],
+ dun1: [NOASK + 'window.__keepMoment = 0;' + DUNSET(A1, 41, 4), [0, 3000, 3000]],
+ dun2: [NOASK + DUNSET(A2, 41, 4), [0, 3000, 3000]],
+ hall: [`${NOASK} { ${DRESSUP(A1)} } ` + hall(`(H, D) => { const r = q.hall.L.rooms.great; return [r.x + r.w/2, r.y + r.h/2]; }`, 1.6), [0]]};
 
 const READ = async secs => { const F = globalThis.__IQ_FM; if (!F || !F.times) return 'no meter'; F.times.reset(); let k = 0; const T = [], t0 = performance.now(); let l = t0; while (performance.now() - t0 < secs*1000){ await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); T.push(t - l); l = t; k++; } T.sort((a, b) => a - b); return `frame p50 ${T[k >> 1].toFixed(0)} p95 ${T[Math.floor(k*.95)].toFixed(0)} ms, held ${(globalThis.__IQ_GL || {}).texMB || 0} MB on the chip`; };
 (async () => { const b = await pw.chromium.launch(); for (const [TAG, GLQ] of [['chip', '&glhw=1']]){ const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: 'block'});
