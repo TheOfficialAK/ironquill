@@ -3479,7 +3479,7 @@ export class CityMap {
     { const S = this._pf.share; this.closed.forEach((b, i) => { const sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
       if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0))))); }); }
     if ((this.chat -= dt) <= 0){ this.chat = 1.2 + Math.random()*2.4;
-      const thin = thinOn(g), all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id) && !(thin && thinned(q, this)));      // (one left out by TOWN CROWDS never speaks unseen, iq-m5-406)
+      const thin = thinOn(g), all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.dead && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id) && !(thin && thinned(q, this)));      // (one left out by TOWN CROWDS never speaks unseen, iq-m5-406)
       const w = all.length && pick(all);
       if (w){ const E = this.event; let text, answer = null;
         // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
