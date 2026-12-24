@@ -418,11 +418,13 @@ function settleSite(g, run){
   const rk0 = RL.rank; rankUp(g); chart(g);
   if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
 }
+/* a champion's fall in renown by the contract's grade: mult its worth (a named monster's sim/monsters.js namedPay), share a squad's */
+export const championRenown = (grade, mult, share) => Math.round(3*Math.pow(grade, 1.35)*mult*(share == null ? 1 : share));
 /* the monsters met on a contract: the Bestiary, champions slain (a trophy and renown for a named one) and the named that got away */
 function settleBeasts(g, run){
   const RL = g.realm; if (!RL || !run.result || !run.result.monsters) return;
   const grade = run.grade || (run.ropts && run.ropts.grade) || 1;
-  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? Math.round(3*Math.pow(grade, 1.35)*mult*(run.renownShare == null ? 1 : run.renownShare)) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
+  settleMonsters(g, run, (text, good, mult) => { const rn = mult ? championRenown(grade, mult, run.renownShare) : 0; if (rn){ RL.renown += rn; run.result.renown = (run.result.renown || 0) + rn; }
       RL.feed.push({day: dayNo(g), text: text + (rn ? ` +${rn} renown.` : ''), good: !!good, bad: good === false}); },
     t => { fixVault(g); g.trophies.push({site: 'named:' + t.name, name: t.name, grade: t.grade, day: dayNo(g), named: true, fam: t.fam || null}); });
   const rk0 = RL.rank; rankUp(g); if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});

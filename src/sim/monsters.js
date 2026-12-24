@@ -339,6 +339,13 @@ const menagerieOn = g => { const w = ((((g || {}).realm || {}).tre || {}).wings 
    (sim/muster.js poolK), so many squads never bring the named back sooner than one did; an older save starts it at its
    contracts (g.beastClock, kept in sim/guild.js settle) */
 export const beastClock = g => (g && g.beastClock != null) ? g.beastClock : ((g && g.contracts) || 0);
+/* what a named monster's death is worth, against a plain champion's (sim/guild.js championRenown): its first pays in full,
+   each one after it three quarters (431: clerics at the back slay them five times as often, and the same few paid a win's
+   worth twice over every week or so); capped like their strength: a monster slain for the tenth time is no greater a deed
+   than the fourth (the policing engine's long road: uncapped, it gave 95% of all renown). n as it stands once slain; ahead
+   1 for its next death (the Bestiary's page, 433) */
+export const AGAIN = .75;
+export const namedPay = (n, ahead) => { const d = (n.deaths || 0) + (ahead || 0); return 2*Math.min(4, (n.returns || 0) + d)*(d > 1 ? AGAIN : 1); };
 /* ---------------------------------------------------------------- after a contract: the Bestiary and the named */
 export function settleMonsters(g, run, feed, trophy){
   const M = fixMonsters(g), BZ = g.bestiary, R = run.result, mon = R.monsters; if (!mon) return;
@@ -368,7 +375,7 @@ export function settleMonsters(g, run, feed, trophy){
     if (named){ const was = `${named.given} ${named.title}`, met = (named.met || named.returns + 1);
       trophy({name: `The head of ${was}`, grade: run.grade || 1, fam: named.spec.fam});
       named.deaths = (named.deaths || 0) + 1; named.slainOn = beastClock(g); named.dueAt = beastClock(g) + 8 + rr.int(0, 7); named.title = namedTitle(named);
-      feed(`The guild settles the score: ${was} is slain after ${met} meeting${met > 1 ? 's' : ''}. ${RETURN_LINE[named.spec.fam]}`, true, 2*Math.min(4, named.returns + named.deaths)*(named.deaths > 1 ? .75 : 1)); }      // its first death pays in full, each one after it three quarters (431: clerics at the back slay them five times as often, and the same few paid a win's worth twice over every week or so); capped like their strength: a monster slain for the tenth time is no greater a deed than the fourth (the policing engine's long road: uncapped, it gave 95% of all renown)
+      feed(`The guild settles the score: ${was} is slain after ${met} meeting${met > 1 ? 's' : ''}. ${RETURN_LINE[named.spec.fam]}`, true, namedPay(named)); }
     else feed(`${C.name}, a champion, is cut down.`, true, 1);
     return;
   }

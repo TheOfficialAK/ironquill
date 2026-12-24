@@ -87,6 +87,10 @@ export async function monsters(){
   for (const fam of Object.keys(M.FAMILIES)) for (const role of M.ROLES) for (const look of ['skel', 'ghoul', 'hound', 'crawler', 'mites', 'red', 'black', 'wolf', 'boar', 'beetle', 'centipede', 'rats', 'bats']){
     let L; try { L = M.layersFor({fam, look, role, el: 'physical', head: 0}); } catch (e) { continue; }
     for (const n of L) if (n && !META[n]) out.push(F('error', 'monsters', `Monster ${fam}/${look}/${role} asks for sprite "${n}", which is not in the atlas.`, 'src/sim/monsters.js')); }
+  // the renown the Bestiary shows for a named monster's next death (433) is what settling it pays: the first in full, later ones less
+  { const G = await imp('src/sim/guild.js'); for (const [returns, deaths] of [[0, 0], [2, 0], [0, 1], [1, 2], [3, 6]]){ const g = G.newGuild(), n = {id: 1, given: 'Skarn', title: 'the Test', base: 'the Test', spec: {fam: 'undead', look: 'ghoul', role: 'brute', el: 'frost', head: 0, affixes: []}, returns, deaths, dueAt: 0}; M.fixMonsters(g).named.push(n);
+      const said = M.namedPay(n, 1); let paid = null; M.settleMonsters(g, {seed: 5, grade: 3, result: {monsters: {seen: [], slain: [], champion: {named: 1, slain: true, spec: n.spec, downed: [], name: 'Skarn'}}}}, (t, good, mult) => { if (mult) paid = mult; }, () => {});
+      if (paid !== said || n.deaths !== deaths + 1 || (deaths > 0) !== (said < 2*Math.min(4, returns + deaths + 1))) out.push(F('error', 'monsters', `A named monster slain ${deaths} times: the Bestiary says its next death is worth ${said}, settling it paid ${paid}.`, 'src/sim/monsters.js namedPay')); } }
   return out; }
 
 export async function world(){

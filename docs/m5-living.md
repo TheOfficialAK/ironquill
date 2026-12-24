@@ -7362,3 +7362,10 @@ Four builds joined on 429 (5c6994d2): the forward camp (9bf8e465), clerics at th
 - Items, drops, rarity, materials and gold untouched; the stored baseline and its 15% limit untouched.
 - **Conflicts settled:** `sim/company.js stewardNext` asks the camp's `questWait` first, then `freshFirst`, then the quest; `sim/guild.js settleSite` keeps the high dungeons' `HIGH.rn` with the loss; `view/campmap.js` the camp's grown zones with 428's `SAY_AT`.
 
+## Easier squad, hero and monster pages (24 Dec, for 433)
+
+View only: no rule, reward, pace or save change.
+
+- **One row for every list of heroes to pick** (`view/pickrow.js`, taken out of the swap page): a squad's open seat (three on its card, SEE ALL for five and the chips), its captain (who could lead it, the Steward's own pick marked, those who cannot last) and Party Finder's WHO COULD GO (five to try first, then the chips). The row picks; the face opens the hero's page. Refused heroes last, with the sim's own reason (`sim/squads.js moveWhy`, which `moveToSquad` now asks itself; `sim/finder.js finderWhy`; `sim/muster.js captainWhy`). Nobody out of another squad, and nobody of the Company, is ever suggested; taking one from another squad asks first.
+- **The arrows on a hero's page** (`view/hud.js heroBeside`): the party in a contract; the Company for its own; from the HEROES list every hero, as before; from anywhere else the hero's own squad; a hero in no squad, every hero. The middle says whose.
+- **Named monsters** (the Bestiary): each says how often the guild has slain it and what its next death pays, by the settling's own sums (`sim/monsters.js namedPay`, `sim/guild.js championRenown`), at the Company's own grade now. The count was already kept (`n.deaths`), so nothing new is saved.
