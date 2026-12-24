@@ -109,7 +109,7 @@ export class CampWatch {
     const PX = this.px || (this.px = new Map()), OWN = ['downed', 'bed', 'talks', 'x', 'px', 'y', 'py', 'facing', 'seatView', 'dk', 'seated', 'anim'];
     const heroes = run.heroes.filter(h => !(h.sleep && h.inTent)).map(h => { let p = PX.get(h); if (!p){ p = Object.create(h); PX.set(h, p); } for (const k of OWN) p[k] = h[k];
       if (h.sleep){ p.downed = true; p.bed = this.bedOf.get(h.bedI) || null;
-        if (!p.bed){ const b = (d.spots.beds || [])[h.bedI], c = b && b.cell; p.bed = {cx: c ? c[0] + .5 : h.x, cy: c ? c[1] + .5 : h.y, dx: 1, dy: 0, look: (h.bedI || 0) % 4, type: 'bedroll'}; } }      // (never sat up: a sleeper lies down, iq-m5-144)
+        if (!p.bed){ const b = (d.spots.beds || [])[h.bedI], c = b && b.cell; p.bed = {cx: c ? c[0] + .5 : h.x, cy: c ? c[1] + .5 : h.y, dx: 1, dy: 0, look: (h.bedI || 0) % 4, type: 'bedroll', bare: true}; } }      // (never sat up: a sleeper lies down, iq-m5-144)
       else if (h.carried){ p.downed = true; p.talks = true; }
       else if (h.rest === 'sit' && Math.hypot(h.x - h.px, h.y - h.py) < .001){ const q = (d.spots.seatSpots || []).find(z => Math.hypot(z.ap[0] - h.x, z.ap[1] - h.y) < .45);
         // sat on the log or the stump whose approach they stand at, facing the fire (src/world/seats.js); a moment's work
@@ -129,7 +129,7 @@ export class CampWatch {
     for (let i = 0; i < n; i++){ let u = R[i]; const [ox, oy] = SPOT[i], x = f[0] + .5 + ox, y = f[1] + .5 + oy;
       if (!u) u = R[i] = {id: 'rt_' + i, name: 'Outrider', extra: true, layers: [i % 2 ? 'tf_guard_b' : 'tf_guard'], alive: true, hp: 1, maxHp: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}};
       const sleep = night && i > 0; u.downed = sleep; u.lying = sleep;
-      u.bed = sleep ? {cx: x, cy: y, dx: 1, dy: 0, look: (i + 1) % 4, type: 'bedroll'} : null;
+      u.bed = sleep ? {cx: x, cy: y, dx: 1, dy: 0, look: (i + 1) % 4, type: 'bedroll', bare: true} : null;
       if (sleep || u.x == null){ u.x = u.px = x; u.y = u.py = y; u.facing = ox > 0 ? -1 : 1; u.anim.work = sleep ? null : 'look'; u.tgt = null; u.wait = 2 + i; continue; }
       /* awake: a slow stroll round the camp's edge on open ground, a pause, another spot (iq-m5-376); the stride follows the
          ground covered (view/rig.js), as the squires' */

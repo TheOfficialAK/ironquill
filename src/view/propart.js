@@ -843,6 +843,8 @@ function hoardOf(v, w, d){ const n = Math.max(1, Math.min(15, v & 15)), grand = 
   if (grand) for (let k = 0; k < 2 + (n >> 3); k++){ const a = turn*.7 + k*2.4, x = cx + Math.cos(a)*rx*.62, y = cy + Math.sin(a)*ry*.62, z = onSlope(x, y)*.7, c = Math.cos(a + 1.3), sn = Math.sin(a + 1.3);      // a grand vault's bars lying in the slope
     s.push(obox([x, y, z + .9], [c, sn, 0], [-sn, c, 0], [0, 0, 1], .13*K, .045*K, .9, 'gold')); }
   return {w, h: d, solids: s}; }
+/* a sleeping bag's four cloths: bottle green, madder, ochre and woad, dyed at home and worn (bedroll, bedcover) */
+const BAG = ['cgreen', 'cred', 'cochre', 'cblue'];
 export const MODELS = {
   // the trophies modelled in the room's own angle (iq-m5-337b, view/trophy3d.js)
   trophyboard: v => TROPHY_MODELS.trophyboard(v), trophyroundel: v => TROPHY_MODELS.trophyroundel(v), trophyplaque: v => TROPHY_MODELS.trophyplaque(v), trophygreat: v => TROPHY_MODELS.trophygreat(v), trophycase: v => TROPHY_MODELS.trophycase(v), trophystand: v => TROPHY_MODELS.trophystand(v), shardcase: v => TROPHY_MODELS.shardcase(v), trophyplinth: v => TROPHY_MODELS.trophyplinth(v), trophyrack: v => TROPHY_MODELS.trophyrack(v), trophychest: v => TROPHY_MODELS.trophychest(v),
@@ -2949,17 +2951,31 @@ export const MODELS = {
     s.push(box(.17, .18, 7.5, 1.81, .8, 10.5, 'cloth'), ell(.38, .49, 11.6, .15, .24, 2.1, 'cloth'), box(.66, .16, 10, 1.83, .82, 11.8, B), box(.62, .16, 10.2, .74, .82, 12.1, 'cloth'));
     return {w: 2, h: 1, solids: s, dims: {long: (1.86 - .12)*K, lie: 11.8}}; },
   // a bedroll laid on the ground: a blanket on a hide, the rolled cloak for a pillow
-  /* (the user, 12 Dec: "in dungeons should get realistically designed sleeping bags") a sleeping bag on its groundsheet
-     (2x1, along x, the head at x = 0): a waxed groundsheet with a rolled edge, the bag quilted in baffles and tapering to a
-     rounded foot, its top turned down to show the flannel lining, a rolled cloak for a pillow, a waterskin and the strap of a
-     pack at its head; v % 4 the bag's cloth */
-  bedroll: (v) => { const B = ['green', 'red', 'ochre', 'blue'][v % 4], L = ['cream', 'cream', 'cloth', 'cream'][v % 4], s = [];
-    s.push(ell(.98, .5, .3, .92, .4, .7, 'leather', {noLine: true, noShadow: true}), rod([.12, .86, .6], [1.84, .88, .6], .7, 'leather', {noLine: true}));
-    s.push(ell(1.08, .5, 2.1, .66, .3, 2.5, B), ell(1.62, .5, 1.8, .26, .24, 2, B), ell(.56, .5, 2.4, .16, .31, 2.6, L));
-    s.push(rod([.62, .2, 1.6], [1.86, .5, 1.2], .3, 'soot', {noLine: true, noShadow: true}));      /* (the side seam and its toggle) */
-    s.push(ell(.24, .5, 2.4, .14, .3, 2.3, 'cloth'), rod([.14, .22, 2.4], [.14, .78, 2.4], .5, 'rope', {noLine: true}));
-    s.push(ell(.16, .88, 1.6, .09, .07, 1.6, 'leather'), rod([.16, .88, 3.2], [.24, .78, 4], .35, 'rope', {noLine: true}));
-    return {w: 2, h: 1, solids: s, dims: {long: (1.86 - .1)*K, lie: 3}}; },
+  /* (the user, 12 Dec: "in dungeons should get realistically designed sleeping bags"; 24 Dec: "the bed rolls looks weird
+     designed and placed") a sleeping bag on what the ground asks for (2x1, along x, the head at x = 0): the quilted bag open
+     at the top with its lining turned back, a stuffed pillow, the foot rounded. v % 4 the bag's cloth (BAG); v >> 2 what
+     it lies on: 0 a waxed groundsheet, 1 furs, 2 duckboards, 3 reeds and leaves, 4 straw. Whoever sleeps in it is covered
+     by its top (bedcover), painted after them */
+  bedroll: (v) => { const B = BAG[v % 4], s = [], mat = (v >> 2) % 5, sd = 61 + v, NN = {noLine: true, noShadow: true}, NL = {noLine: true};
+    if (mat === 0) s.push(ell(.98, .5, .2, .95, .43, .7, 'leather', NN), ell(.5, .52, .25, .46, .46, .7, 'leather', NN), ell(1.5, .47, .25, .45, .44, .7, 'leather', NN));
+    else if (mat === 1) for (const [x, y, rx, ry, m] of [[.52, .52, .5, .46, 'mane'], [1.42, .48, .54, .45, 'bay'], [.98, .54, .42, .46, 'chestnut']]) s.push(ell(x, y, .4, rx, ry, 1.2, m, NN));
+    else if (mat === 2){ for (const y of [.2, .8]) s.push(box(.04, y - .03, 0, 1.96, y + .03, 1, 'oak', NL)); for (let k = 0; k < 11; k++){ const x = .04 + k*.176, o = (hh(sd, k, 1) - .5)*.07; s.push(box(x, .07 + o, 1, x + .13, .93 + o*.6, 1.8, k % 3 ? 'wood' : 'oak', NL)); } }
+    else for (let k = 0; k < 22; k++){ const x = .1 + hh(sd, k, 1)*1.8, y = .12 + hh(sd, k, 2)*.76, a = hh(sd, k, 3)*3.14, l = .12 + hh(sd, k, 4)*.1; s.push(rod([x - Math.cos(a)*l, y - Math.sin(a)*l, .5], [x + Math.cos(a)*l, y + Math.sin(a)*l, .9], .8, mat === 4 ? k % 3 ? 'straw' : 'hay' : ['osier', 'olive', 'russet', 'moss'][k % 4], NN)); }
+    const z = mat === 2 ? 1.6 : mat > 2 ? .8 : .4;
+    s.push(ell(1.02, .5, z + 1, .74, .33, 2, B), ell(1.6, .5, z + 1, .3, .27, 1.9, B, NL), ell(.62, .5, z + 1.5, .3, .29, 1.9, 'cloth', NL));      /* the bag, and the lining where it lies open */
+    s.push(ell(.27, .5, z + 2.2, .15, .27, 2.4, 'cream'), ell(.27, .27, z + 2, .07, .06, 1.6, 'cloth', NL), ell(.27, .73, z + 2, .07, .06, 1.6, 'cloth', NL));      /* the pillow, pinched at its corners */
+    return {w: 2, h: 1, solids: s, dims: {long: (1.9 - .1)*K, lie: 3}}; },
+  /* the top of a sleeping bag drawn up over whoever is asleep in it: shoulder, hip, knee and foot under the quilt, the
+     stitched folds across it, the lining turned down at the chest. v % 4 the cloth, v >> 2 how they lie (0 on the back, 1
+     curled to one side, 2 to the other); pose 0 to 2 a slow breath */
+  bedcover: (v, sd, c, p) => { const B = BAG[v % 4], s = [], lie = (v >> 2) % 3, y = lie === 0 ? 0 : lie === 1 ? .07 : -.07, br = (p | 0)*.55, NL = {noLine: true}, NN = {noLine: true, noShadow: true};
+    s.push(ell(1.16, .5, .8, .72, .35, 2.1, B));      /* the quilt where it lies on the ground */
+    s.push(ell(.84, .5, 2.8, .32, .32, 3.7 + br, B, NL), ell(1.16, .5 + y*.6, 2.6, .34, .29, 3.5 + br*.4, B, NL));
+    if (lie) s.push(ell(1.42, .5 + y*2.2, 2.4, .25, .2, 3.3, B, NL), ell(1.68, .5 + y*.4, 1.8, .2, .17, 2.9, B, NL));
+    else s.push(ell(1.44, .43, 2.2, .34, .15, 2.7, B, NL), ell(1.44, .58, 2.2, .34, .15, 2.6, B, NL), ell(1.76, .5, 2.4, .12, .2, 3.3, B, NL));
+    for (const [x, w, h] of [[.98, .3, 6.2 + br*.7], [1.28, .27, 5.1], [1.56, .22, 4.3]]) s.push(rod([x - .02, .5 - w, 1.6], [x + .01, .5 - w*.45 + y, h], .3, B, NN), rod([x + .01, .5 - w*.45 + y, h], [x + .02, .5 + w*.5 + y, h], .3, B, NN), rod([x + .02, .5 + w*.5 + y, h], [x - .01, .5 + w, 1.6], .3, B, NN));      /* the baffles' seams */
+    s.push(ell(.6, .5, 2.7 + br*.5, .09, .31, 2.6 + br*.6, 'cloth'));      /* the lining turned down over it */
+    return {w: 2, h: 1, solids: s}; },
   // the spa's massage couch: a padded top on turned legs, a folded towel at its foot
   couch: () => { const s = [];
     for (const x of [.2, 1.72]) for (const y of [.22, .7]) s.push(box(x, y, 0, x + .08, y + .08, 13, 'oak'));

@@ -7,6 +7,7 @@
    lie in their bedrolls (view/world.js sleeper), the watch stands at the doorway. View only: nothing here changes the run. */
 import { art } from './propart.js';
 import { faced } from '../world/catalogue.js';
+import { bedRot, lieOut, bedDrawn } from './bedlay.js';
 import { glow } from '../gfx/draw.js';
 import { grandPieces } from './grandcamp.js';      /* the grand camp's own pieces and the followers' bundles (the user, 1 Dec) */
 
@@ -15,7 +16,7 @@ const laid = N => N.phase === 'sleep' || N.phase === 'settle' || (N.phase === 'p
 /* the camp's 3D pieces for this frame (bedrolls, the barricade, the kit), as run.buildings entries */
 export function campBuildings(run){ const N = nightOf(run), out = [], put = (type, v, x, y) => out.push({x, y, B: art(type, v), a: 1, birds: 0});
   for (const q of grandPieces(run) || []) put(q.type, q.v, q.x, q.y); if (!N) return out;
-  if (laid(N)) for (const b of N.beds){ const [x, y] = b.cell, rot = b.dx > 0 ? 0 : b.dx < 0 ? 2 : b.dy > 0 ? 3 : 1; put('bedroll', faced(b.look, rot), Math.min(x, x + b.dx), Math.min(y, y + b.dy)); }
+  if (laid(N)) for (const q of N.beds){ const b = lieOut(q, 0), [x, y] = b.cell; put('bedroll', faced(b.look, bedRot(b)), Math.min(x, x + b.dx), Math.min(y, y + b.dy)); }
   const fx = Math.floor(N.x), fy = Math.floor(N.y);
   if (N.lit && N.phase !== 'go'){ if (N.style === 'wild'){ put('firepit', 0, fx, fy); put('firewood', 0, fx, fy + 1); put('cookpot', 0, fx + 1, fy); }      // (a ring of stones round the fire, as the camp above ground keeps from rank B)
     put('sacks', (fx + fy) % 3, fx + 1, fy + 1); }
@@ -31,7 +32,7 @@ export function drawCampPieces(run, S, add, g, now, spr, ember){ const N = night
   const [x, y] = S(N.x, N.y), out = N.phase === 'strike' && N.pt > 8;
   if (N.style === 'wild'){ if (!out) add(N.x + N.y + .05, () => { spr(g, 'bflame' + (Math.floor(now*9) % 3), x, y - 3); smoke(g, x, y - 12, now, 9); }); /* (and its thin smoke while it burns, the user, 12 Dec) */ else add(N.x + N.y + .05, () => smoke(g, x, y, now, N.pt - 8)); }      // the flames licking up out of the pit (its stones and coals a 3D piece, campBuildings); put out as they strike camp, its smoke (iq-m5-285)
   else add(N.x + N.y - .1, () => lantern(g, x, y, now, out));
-  if (N.phase === 'sleep' && !N.inFight) for (const h of run.heroes){ if (!h.asleep || !h.bed) continue; const b = h.bed, [hx, hy] = S(b.cx - b.dx*.4, b.cy - b.dy*.4), ph = (now*.45 + h.id*.37) % 1;
+  if (N.phase === 'sleep' && !N.inFight) for (const h of run.heroes){ if (!h.asleep || !h.bed) continue; const b = bedDrawn(h.bed), [hx, hy] = S(b.cx - b.dx*.4, b.cy - b.dy*.4), ph = (now*.45 + h.id*.37) % 1;
     add(b.cx + b.cy + .6, () => zees(g, hx, hy - 8, ph)); } }
 /* over the dark: the glow round the fire or the lantern, and the fire's embers */
 export function drawCampGlow(run, S, g, now, ember){ const N = nightOf(run); if (!N || !N.lit || N.phase === 'go' || (N.phase === 'strike' && N.pt > 8)) return;
