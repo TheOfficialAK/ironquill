@@ -21,8 +21,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        t: [washout116, _washold]
-        n: [1, 2, 3, 4]
+        t:
+          - node tools/townframe.cjs 8765 town
+          - node tools/townframe.cjs 8765 highmoor
+          - node tools/townframe.cjs 8765 saltmere
+          - node tools/scenecam274.cjs 8765
+          - OFFLINE=1 POP=1 MEMFAST=6 STEP=15 TRACE=0 node tools/memwatch325.cjs 8765 10 /tmp/mw.json
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,4 +40,4 @@ jobs:
       - run: |
           nohup python3 -m http.server "$PORT" > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -s -f -o /dev/null "http://localhost:$PORT/src/main.js" && break; sleep 1; done
-      - run: node tools/${{ matrix.t }}.cjs /tmp/wo 3 | tail -25
+      - run: ( ${{ matrix.t }} ) 2>&1 | tail -30 | cut -c1-400
