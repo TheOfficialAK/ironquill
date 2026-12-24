@@ -119,10 +119,13 @@ if SOFT:
         v = META[n]; pg = PAGES[1 if len(v) > 6 and v[6] == 1 else 0]; x, y, w, h = v[:4]
         if w < 2 or h < 2: continue
         pg.paste(form(pg.crop((x, y, x + w, y + h)), False, rarity(n)), (x, y)); done += 1
-# the heavy armour drawn again: laid where the old piece lay when it fits its window there, else below page 2's foot
+# the heavy armour drawn again: laid where the old piece lay when it fits its window there, else in page 2's free room
 P2 = PAGES[1]; add = []
+# what floats or stands on the helm goes up with the taller crown (the Sunwarden's halo, the Ironwall's crest): its foot in rows above the feet
+for n, foot in (('pf_sunwarden_top', 36), ('pf_ironwall_top', 36)):
+    for m2 in (n, n + '_bk'): META[m2][5] = foot
 for n, im in HEAVY405.items():
-    if n not in META: continue
+    if n not in META or n.startswith('ho_'): continue      # the shields as they lie (some were touched up since)
     bb = im.getbbox()
     if not bb: continue
     v = META[n]; pg = PAGES[1 if len(v) > 6 and v[6] == 1 else 0]; x, y, w, h, ax, ay = v[:6]
@@ -131,16 +134,30 @@ for n, im in HEAVY405.items():
         pg.paste(im.crop((wx, wy, wx + w, wy + h)), (x, y)); done += 1
     else: add.append((n, im.crop(bb), 13 - bb[0], 34 - bb[1]))
 if add:
-    used = max(v[1] + v[3] for v in META.values() if len(v) > 6 and v[6] == 1)
-    X, Y, rowh = 0, used + 1, 0
-    for n, im, ax, ay in add:
-        if X + im.width + 1 > P2.width: X = 0; Y += rowh + 1; rowh = 0
-        META[n] = [X, Y, im.width, im.height, ax, ay, 1]; X += im.width + 1; rowh = max(rowh, im.height)
-    big = Image.new('RGBA', (P2.width, max(P2.height, Y + rowh + 1))); big.paste(P2, (0, 0))
-    for n, im, ax, ay in add: big.paste(im, tuple(META[n][:2]))
-    PAGES[1] = big
+    # into the windows the old pieces leave free first (and any other bare spot of page 2), a pixel of air round each, every name its own
+    a2 = np.array(P2); moved = {n for n, *_ in add}; full = np.zeros((P2.height + 400, P2.width), bool); full[:P2.height] = a2[..., 3] > 0
+    on2 = [(n, v) for n, v in META.items() if len(v) > 6 and v[6] == 1]
+    for n, v in on2:
+        if n in moved: full[v[1]:v[1] + v[3], v[0]:v[0] + v[2]] = False; a2[v[1]:v[1] + v[3], v[0]:v[0] + v[2]] = 0
+    old = np.array(P2)
+    for n, v in on2:
+        if n not in moved: b = np.s_[v[1]:v[1] + v[3], v[0]:v[0] + v[2]]; full[b] = True; a2[b] = old[b]
+    at = {}      # at: where the search for a size left off (room only ever fills up, so nothing free is behind it)
+    out2 = np.zeros((full.shape[0], P2.width, 4), np.uint8); out2[:P2.height] = a2; full = np.pad(full, 1)
+    for n, im, ax, ay in sorted(add, key=lambda t: (-t[1].height, -t[1].width, t[0])):
+        W, H = im.width + 2, im.height + 2; y0 = at.get(im.size, 0)
+        while True:
+            I = np.pad(full[y0:y0 + H + 63].astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+            free = (I[H:, W:] - I[:-H, W:] - I[H:, :-W] + I[:-H, :-W]) == 0
+            if free.any(): break
+            y0 += 64
+        y, x = np.unravel_index(np.argmax(free), free.shape); y += y0; at[im.size] = y0
+        full[y + 1:y + H - 1, x + 1:x + W - 1] = True; out2[y:y + im.height, x:x + im.width] = np.array(im)
+        META[n] = [int(x), int(y), im.width, im.height, ax, ay, 1]
+    foot = max(P2.height, max(v[1] + v[3] for v in META.values() if len(v) > 6 and v[6] == 1))
+    PAGES[1] = Image.fromarray(out2[:foot], 'RGBA')
     text = text[:m.start(1)] + json.dumps(META) + text[m.end(1):]
-print('placed', done, 'in place,', len(add), 'below page 2, page 2', PAGES[1].size)
+print('placed', done, 'in place,', len(add), 'moved, page 2', PAGES[1].size)
 dst = to or repo
 if to: os.makedirs(os.path.join(to, 'assets'), exist_ok=True); os.makedirs(os.path.join(to, 'src', 'gfx'), exist_ok=True)
 PAGES[0].save(os.path.join(dst, 'assets', 'atlas.png')); PAGES[1].save(os.path.join(dst, 'assets', 'atlas2.png'))

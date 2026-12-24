@@ -372,6 +372,9 @@ function smithNext(g, place){
 /* the feast the Steward would take the Company to from where it is (by the Charter's FEASTS AND FESTIVALS), or null:
    {q (the feast), why (what it is and what it is for, said on the next-stop card and in the feed), here, hours} */
 export const FEAST_TUNE = {ahead: 24, reach: 12, again: 28, steer: 16, wait: 6};
+/* one of the later villages (sim/world.js late) the Company has never stayed in: the Steward goes there of his own accord
+   only once you have sent it there, so the road to each rank keeps its length (tools/police/pace.mjs) */
+const newTo = (g, id) => !!(placeById(id) || {}).late && !(((g.life || {}).places || {})[id] || {}).visits;
 export function stewardFeast(g, from){
   const R = g.realm; if (!R || (g.charter || {}).feasts === false) return null;
   const H = R.lastHour != null ? R.lastHour : Math.floor((g.clock || 0) / 1800 * 24), day = Math.floor(H/24), seen = R.feasts || {};
@@ -379,7 +382,7 @@ export function stewardFeast(g, from){
   if (from && from !== 'hall' && placeById(from)){ const q = feastAt(R.seed, from, H) || feastsAhead(R.seed, H, FEAST_TUNE.wait).find(f => f.place === from);
     if (q && H < q.end - 1) return {q, here: true, hours: 0, why: `stays in ${placeById(from).name} for ${q.name}${q.start > H ? ', which starts soon' : ''} (${feastFor(q)})`}; }
   if (R.feastSteer != null && day - R.feastSteer < FEAST_TUNE.steer) return null;      // a feast now and then, not every week
-  for (const q of feastsAhead(R.seed, H, FEAST_TUNE.ahead)){ if (q.place === from || FEASTS[q.k].steer === false) continue;      // (a town's own round, steer: false, is stayed for, never gone to) if (seen[q.k + ':' + q.place] != null && day - seen[q.k + ':' + q.place] < FEAST_TUNE.again) continue;
+  for (const q of feastsAhead(R.seed, H, FEAST_TUNE.ahead)){ if (q.place === from || FEASTS[q.k].steer === false || newTo(g, q.place)) continue;      // (a town's own round, steer: false, is stayed for, never gone to) if (seen[q.k + ':' + q.place] != null && day - seen[q.k + ':' + q.place] < FEAST_TUNE.again) continue;
     const hrs = legHours(g, pathBetween(from || 'hall', q.place, g)); if (hrs > FEAST_TUNE.reach) continue;
     if (H + hrs + 1 > q.end - 2) continue;      // too late to see it
     return {q, here: false, hours: hrs, why: `for ${q.name} (${feastFor(q)})`}; }

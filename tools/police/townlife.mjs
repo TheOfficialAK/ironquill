@@ -103,7 +103,7 @@ export async function perform(o){
     const now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;
     const names = Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: 'town', party: names, carry: [], arrived: 0, readyAt: 1e9};
     for (const h of Object.values(g.heroes)){ h.duty = 'rest'; h.injuredUntil = 0; }
-    const maps = new Map(), placeFor = svc => { for (const id of ['town', 'highmoor', 'saltmere', 'cinderhold', 'hrimgard', 'reedmarsh', 'millbrook', 'thornby', 'coldwater', 'gullhaven', 'fenwick', 'ashby']){ const P = W0.PLACES.find(p => p.id === id); if (P && (!svc || PL.hasBuilding(P, svc))) return id; } return null; };
+    const maps = new Map(), placeFor = svc => { for (const id of o.places || ['town', 'highmoor', 'saltmere', 'cinderhold', 'hrimgard', 'reedmarsh', 'millbrook', 'thornby', 'coldwater', 'gullhaven', 'fenwick', 'ashby']){ const P = W0.PLACES.find(p => p.id === id); if (P && (!svc || PL.hasBuilding(P, svc))) return id; } return null; };
     const acts = LI.ACTIVITIES.filter(a => a.id !== 'sleep' && !a.away && !a.event && !a.feast || a.feast && a.at);
     const tally = {samples: 0, ok: 0, idleWorst: 0, acts: 0}, low = [], idlers = [], never = [];
     for (const a of acts.slice(0, o.n || acts.length).filter(a => !o.only || o.only.includes(a.id))){
@@ -140,7 +140,7 @@ export async function perform(o){
     if (never.length) out.push(F('error', 'town life', `Activities never got to in ${o.secs || 60} s from a street nearby: ${never.slice(0, 14).join(', ')}${never.length > 14 ? ` and ${never.length - 14} more` : ''}.`, at));
     out.push(F('info', 'town life', `${tally.acts} activities played: the card matched what was seen ${Math.round(all*100)}% of the time; the longest stretch doing nothing said ${tally.idleWorst.toFixed(1)} s${PF ? '' : ' (no view/perform.js)'}.`, at));
     // the townsfolk at their trades by day (Greywater and Highmoor)
-    if (PF){ for (const id of ['town', 'highmoor']){ const c = maps.get(id) || await town(id, 11, g); g.clock = 1800*4 + 11*75; let n = 0, tr = 0;
+    if (PF && !o.here){ for (const id of ['town', 'highmoor']){ const c = maps.get(id) || await town(id, 11, g); g.clock = 1800*4 + 11*75; let n = 0, tr = 0;
       for (let i = 0; i < 40*30; i++){ c.tick(g, 1/30); if (i < 20*30 || i % 15) continue; for (const q of c.walkers.values()){ if (!q.person || q.pub || q.away || !PF.tradeOf(q.role)) continue; n++; if (q.trade && (q.task || q.trade.patrol || q.trade.play || q.path && q.path.length)) tr++; } }
       out.push(F(n && tr/n < .35 ? 'warn' : 'info', 'town life', `${id === 'town' ? 'Greywater' : 'Highmoor'} by day: townsfolk with a trade at it or on the way ${Math.round(100*tr/(n || 1))}% of the time.`, at)); } }
   } finally { Math.random = R0; }

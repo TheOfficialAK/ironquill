@@ -16,7 +16,7 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 export const NEAR = 1.2, SPREAD = 5.5;
 const AT = 'src/view/leave.js';
 
-function stubCanvas(){ if (globalThis.document) return;
+export function stubCanvas(){ if (globalThis.document) return;
   const ctx = () => new Proxy({}, {get: (t, k) => { if (k in t) return t[k]; if (k === 'getImageData' || k === 'createImageData') return (a, b, w, h) => ({data: new Uint8ClampedArray(Math.max(4, (w || a || 1)*(h || b || 1)*4)), width: w || a, height: h || b});
     if (k === 'measureText') return () => ({width: 1}); if (k === 'canvas') return {width: 1, height: 1}; return () => ({addColorStop(){}}); }, set: (t, k, v) => { t[k] = v; return true; }});
   globalThis.document = {__leave200: true, createElement: () => ({width: 1, height: 1, getContext: ctx, style: {}})};

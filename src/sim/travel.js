@@ -12,6 +12,7 @@ import { roadWeigh, roadTrue, roadTalesKey } from './roadtales.js';      // tale
 import { roadLine, groundAt } from './roadline.js';
 import { northWalk, northK, northKey, northOpen, riverFrozen, isNorthEdge, isNorthNode } from './northways.js';      // the north's ways (M6.7, iq-m5-352): open from rank C, the passes shut in winter, sleds, the ice road      // the roads' own lines (iq-m5-067): walked along the curve the map draws
 import { touchK } from './touches.js';      // the Map Room's finishing touches (the owner, 12 Dec)
+import { notItsSpur } from './highdungeons.js';      // a sealed door's spur is its own dungeon's way only
 
 const FOOT = WALK_PX;                                               // map px an hour on foot
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -50,9 +51,9 @@ export const travelLines = () => edges().map(e => ({a: e[0], b: e[1], mode: e[2]
 const footOf = (pts, p) => { let best = null; for (let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0])*dx + (p[1] - a[1])*dy)/L2)), q = [a[0] + dx*t, a[1] + dy*t], d = dist(q, p); if (!best || d < best.d) best = {d, i, q}; } return best; };
 const BESIDE = 70;
 const BESIDES = new Map();
-export function roadBeside(p, id){ const ck = id ? id + '@' + p[0] + ',' + p[1] : null; if (ck && BESIDES.has(ck)) return BESIDES.get(ck); let best = null; for (const e of edges()){ if (e[2] !== 'foot' || e[7] === 'underway' || e[0] > e[1] || !NODES[e[0]] || !NODES[e[1]]) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.d)) best = {u: e[0], v: e[1], d: f.d}; } if (ck){ if (BESIDES.size > 2000) BESIDES.clear(); BESIDES.set(ck, best); } return best; }
+export function roadBeside(p, id){ const ck = id ? id + '@' + p[0] + ',' + p[1] : null; if (ck && BESIDES.has(ck)) return BESIDES.get(ck); let best = null; for (const e of edges()){ if (e[2] !== 'foot' || e[7] === 'underway' || e[0] > e[1] || notItsSpur(e, p) || !NODES[e[0]] || !NODES[e[1]]) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.d)) best = {u: e[0], v: e[1], d: f.d}; } if (ck){ if (BESIDES.size > 2000) BESIDES.clear(); BESIDES.set(ck, best); } return best; }
 function roadWalk(n, p){ let best = null;
-  for (const e of ADJ().get(n) || []){ if (e[2] !== 'foot' || e[7] === 'underway' || !e[3] || e[3].length < 2) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.f.d)) best = {e, f}; }
+  for (const e of ADJ().get(n) || []){ if (e[2] !== 'foot' || e[7] === 'underway' || notItsSpur(e, p) || !e[3] || e[3].length < 2) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.f.d)) best = {e, f}; }
   if (!best || dist(best.f.q, NODES[n]) < 2) return [NODES[n], p];
   const pts = best.e[3].slice(0, best.f.i + 1).map(q => q.slice()); pts[0] = NODES[n].slice(); pts.push(best.f.q, p.slice()); return pts; }
 function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { const d = dist(q, p); if (d < bd){ bd = d; best = i; } }); return best; }

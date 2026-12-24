@@ -1495,7 +1495,7 @@ export class RealmMap {
     // change of weather turns the sky over gradually: a cloud of the wrong kind thins away and one of the new kind thickens
     // in, never popping in or out of view; the old count changed and the old clouds lingered all day)
     const W = W0, M = this.sky || asMix(W0), want = Math.round(3 + 13*M.cloud*(1 - .6*(M.fog || 0))), ck = M.storm > .5 ? 'storm' : M.rain > .15 ? 'rain' : 'clear', cam = this.cam || [HALL.x, HALL.y];
-    const live = this.clouds.filter(c => !c.out); if (live.length < want && Math.random() < dt*.6) this.clouds.push(Object.assign(makeCloud(cam[0] - 700 + Math.random()*900, cam[1] - 500 + Math.random()*1000, ck), {kind: ck, f: 0}));
+    const live = this.clouds.filter(c => !c.out); if (live.length < want && Math.random() < dt*.6) { const c = nextCloud(this.clouds, cam, ck); if (c) this.clouds.push(Object.assign(c, {kind: ck, f: 0})); }
     if (live.length > want + 1) live[0].out = true; for (const c of this.clouds) if (c.kind !== ck && c.kind) c.out = true;
     for (const c of this.clouds){ c.x += dt*(2 + 8*(M.wind || 0)); c.f = Math.max(0, Math.min(1, (c.f == null ? 1 : c.f) + dt*(c.out ? -1/6 : 1/5))); }
     this.clouds = this.clouds.filter(c => Math.hypot(c.x - cam[0], c.y - cam[1]) < 1600 && !(c.out && c.f <= 0));
@@ -1597,7 +1597,7 @@ export class RealmMap {
     if (pa){ let [x, y, dx, dy] = along(pa.back ? pa.p.slice().reverse() : pa.p, pa.f); if (pa.mode === 'ship') [x, y] = seaward(x, y); { const sq = sightPos(g, [x, y]); if (sq){ dx = sq[0] - x; dy = sq[1] - y; [x, y] = sq; } } party = {x, y, dx, dy, mode: sightNow(g) ? 'foot' : pa.mode || 'foot'}; }      // (stopped at a sight on the way: walked out to it and back, on foot, sim/sights.js)
     if (!this.cam){ const T = g.realm.trip, s = T && T.site && SITES.find(q => q.id === T.site), P0 = T && T.place && placeById(T.place);
       this.cam = party ? [party.x, party.y] : s ? [s.x, s.y] : P0 ? NODES[P0.node].slice() : [HALL.x + 30, HALL.y - 60]; this.follow = !!party; }
-    if (party && this.follow){ this.cam[0] += (party.x - this.cam[0])*.05; this.cam[1] += (party.y - this.cam[1])*.05; }
+    if (party && this.follow){ const o = this.off || 0; this.cam[0] += (party.x + o - this.cam[0])*.05; this.cam[1] += (party.y + o - this.cam[1])*.05; }
     this.clamp();
     const cIX = IX(this.cam[0], this.cam[1]), cIY = IY(this.cam[0], this.cam[1]), ox = Math.round(cIX - vw/2), oy = Math.round(cIY - vh/2);
     odoCam(ox, oy, now); const XS = Wd.crossings, S = (x, y) => [Math.round(IX(x, y) - ox), Math.round(IY(x, y) - oy - deckZ(XS, x, y))]; this.lastS = S;      /* (kept for the finale's beats laid over the map, view/finale.js) */      // (on a bridge's deck a traveller walks on it, src/world/crossings.js deckZ)
@@ -1657,7 +1657,7 @@ export class RealmMap {
       for (let k = 0; k < 18; k++){ const an = strHash(a.id + k) % 628/100, d = (strHash(k + a.id) % 100)/100*rr*.8; c.fillStyle = k % 5 === 0 ? 'rgba(200,90,40,.55)' : 'rgba(46,42,40,.5)'; c.fillRect(Math.round(ax + Math.cos(an)*d), Math.round(ay + Math.sin(an)*d*.62), 1, 1); } }
     const QP = {}, siteLamps = [];      // where the quest marks go (sim/arcs.js); the sites' torches, for the night
     for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(...siteSpot(s)); if (x < -70 || x > vw + 70 || y < -50 || y > vh + 100) continue;
-      if (!st){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*3, dy = Math.sin(t*.09 + y*.013)*1.5; c.save(); c.imageSmoothingEnabled = true; c.drawImage(this.fog, x - 84 + dx, y - 62 + dy, 168, 92); c.globalAlpha = .55; c.drawImage(this.fog, x - 70 - dx*1.5, y - 52, 140, 74); c.restore(); continue; }      // (two layers drifting apart a little, iq-m5-145)
+      if (!st){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*3, dy = Math.sin(t*.09 + y*.013)*1.5; c.save(); c.imageSmoothingEnabled = true; const h = strHash(s.id), kx = .92 + h % 7*.045, ky = .92 + (h >> 4) % 5*.05, sx = (h >> 8) % 21 - 10; c.drawImage(this.fog, x - 84*kx + dx, y - 16 - 46*ky + dy, 168*kx, 92*ky); c.globalAlpha = .55; c.drawImage(this.fog, x - 70 + sx - dx*1.5, y - 52, 140, 74); c.restore(); continue; }      // (two layers drifting apart a little, iq-m5-145; each place's bank its own size and lean, so several near the hall never look stamped)
       // the site as a small scene of its own (30 Oct): its kind, its grade's dread, calm once cleared (and not grown back),
       // dim while only rumoured; its pieces cast their own shadows, so only the soft light is added here
       const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.dyn === 'cell' && s.cell ? [1, 1, 3, 6][s.cell.size] || 1 : s.grade, cleared: !!st.clears && !st.grown && !st.fill, terrain: s.terrain, cap: siteCap(s)}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
@@ -2153,10 +2153,13 @@ export class RealmMap {
             if (hh <= 2) continue; c.globalAlpha = lk*.21*pulse; c.fillStyle = `rgb(${r0},${g0},${b0})`; c.fillRect(x, yy, 2*sc, hh);
             c.globalAlpha = lk*.36*pulse; c.fillRect(x, yy + hh - 3*sc, 2*sc, 3*sc); } }
         c.globalAlpha = 1; } }
-    for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; const X = Math.round(x - cl.w/2), Y = Math.round(y - cl.h/2 - 60), f = cl.f == null ? 1 : cl.f; if (f <= 0) continue;
+    for (const cl of this.clouds){ const [x, y] = S(cl.x, cl.y); if (x < -200 || x > vw + 200 || y < -200 || y > vh + 200) continue; const X = Math.round(x - cl.w/2), Y = Math.round(y - cl.h/2 - cl.up), f = cl.f == null ? 1 : cl.f; if (f <= 0) continue;
       c.globalAlpha = cl.a*f; c.drawImage(cl.img, X, Y);
       if (NKc > .01 || DKc > .01){ const sil = cl.sil || (cl.sil = silhouette(cl.img)); if (DKc > .01){ c.globalAlpha = cl.a*f*DKc*.3; c.drawImage(sil.dusk, X, Y); } if (NKc > .01){ c.globalAlpha = cl.a*f*NKc*.8; c.drawImage(sil.night, X, Y); } }
       c.globalAlpha = 1; }
+    // the spot the map has just glided to: two gold rings opening on it, gone in a moment and a half (the user, 24 Dec)
+    if (this.spot){ const a = (performance.now() - this.spot.t0)/1000, q = this.spot.to || this.companyPt(g); if (a > 1.5 || !q) this.spot = null; else { const [x, y] = S(q[0], q[1]); c.save();
+      for (const d of [0, .35]){ const u = (a - d)/1.1; if (u <= 0 || u >= 1) continue; const r = 12 + 30*(1 - (1 - u)*(1 - u)), al = Math.min(1, (1 - u)*1.6); for (const [w, m] of [[4, .28], [1.5, 1]]){ c.strokeStyle = `rgba(255,216,120,${(al*m).toFixed(3)})`; c.lineWidth = w; c.beginPath(); c.ellipse(x, y, r, r*.55, 0, 0, Math.PI*2); c.stroke(); } } c.restore(); } }
     // the weather over everything, eased (iq-m5-094: a fog's veil, a storm's dark and a downpour's grey came on at once)
     if (SK.fog > .01){ c.fillStyle = `rgba(190,196,210,${(.1*SK.fog).toFixed(3)})`; c.fillRect(0, 0, vw, vh); }      // (the banks themselves lie over the low ground: fogLayer)
     const dk = .36*(SK.storm || 0) + .16*Math.max(0, Math.min(1, ((SK.rain || 0) - .7)/.3))*(1 - (SK.storm || 0)); if (dk > .004){ c.fillStyle = `rgba(20,24,40,${dk.toFixed(3)})`; c.fillRect(0, 0, vw, vh); }
@@ -2185,11 +2188,13 @@ function silhouette(img){ const mk = col => { const k = document.createElement('
    new fog's way"): no longer a grey speckled blob, but a bank of the map's own fog (P.fog), soft as the banks are,
    worked out on a coarse grid and laid smooth, thickest at its heart where it hides what is there, its top catching the
    light and its underside in a cool shade, thinning out to nothing at its rim; drawn drifting a little (RealmMap.draw) */
+/* how thick it is e of the way from its heart to its rim (v its unevenness, 0 to 1): nothing at all past the rim. Past it
+   both parts fell below nought and made a haze again between them, so the corners of its box showed as pale squares */
+export const hazeAt = (e, v) => e >= 1 ? 0 : Math.max(0, Math.min(.84, ((1 - e)*2.1 + (v - .5)*1.3)*Math.min(1, (1 - e)*2.4)));
 function makeFog(){
   const w = 40, h = 22, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), n = valueNoise(991), im = g.createImageData(w, h), D = im.data;
   const F = hex(P.fog), TOP = [232, 236, 244], LOW = [150, 158, 178];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const ex = (x + .5 - w/2)/(w/2), ey = (y + .5 - h/2)/(h/2), e = Math.hypot(ex, ey), v = n(x/4.5, y/3.5, 3)*.65 + n((x + 40)/10, y/7, 2)*.35;
-    const a = Math.max(0, Math.min(.84, ((1 - e)*2.1 + (v - .5)*1.3)*Math.min(1, (1 - e)*2.4))); const i = (y*w + x)*4; if (a <= .02) continue;      // (nothing at its rim, so no edge of the box shows)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const ex = (x + .5 - w/2)/(w/2), ey = (y + .5 - h/2)/(h/2), e = Math.hypot(ex, ey), v = n(x/4.5, y/3.5, 3)*.65 + n((x + 40)/10, y/7, 2)*.35, a = hazeAt(e, v); const i = (y*w + x)*4; if (a <= .02) continue;      // (nothing at its rim, so no edge of the box shows)
     const up = Math.max(0, -ey)*.7*(v > .5 ? 1 : .6), dn = Math.max(0, ey)*.55, col = F.map((q, k) => Math.round(q + (TOP[k] - q)*up + (LOW[k] - q)*dn));
     D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = Math.round((a < .25 ? a*a/.25 : a)*255); }
   g.putImageData(im, 0, 0); return c;
@@ -2212,45 +2217,97 @@ function millSails(a){ const Q = Math.PI/2, k = ((Math.round(a/Q*32) % 32) + 32)
   cv = document.createElement('canvas'); cv.width = cv.height = 24; const c = cv.getContext('2d'), a0 = k/32*Q;      /* (drawlint: kept in MILLS, made once a step) */
   for (let i = 0; i < 4; i++){ const ang = a0 + i*Q; c.fillStyle = '#e8dcc0'; for (let s = 2; s < 10; s++) c.fillRect(Math.round(12 + Math.cos(ang)*s), Math.round(12 + Math.sin(ang)*s*.9), 1, 1); c.fillStyle = '#5a3a22'; c.fillRect(Math.round(12 + Math.cos(ang)*10), Math.round(12 + Math.sin(ang)*9), 1, 1); }
   c.fillStyle = '#3a2416'; c.fillRect(11, 11, 2, 2); return MILLS[k] = cv; }
-export function makeCloud(x, y, k){
-  const storm = k === 'storm', wet = k === 'rain' || storm, R = Math.random;
-  const w = (storm ? 70 + R()*40 : wet ? 56 + R()*34 : 40 + R()*44) | 0, ch = Math.round(w*(.42 + R()*.12));
-  const shaft = wet ? (storm ? 22 : 15) : 0, h = ch + shaft, base = ch - 2;
+/* the clouds' forms (the user, 24 Dec, of a storm's clouds all cut from one dome: "the clouds wont actually repet like this
+   right"). Each its own width [least, most] in a storm, height over width, weight in a storm, in rain and in fair weather,
+   how high it rides (up, map pixels) and how it rains (0 none to 1) */
+export const CLOUDS = {
+  heap:   {w: [66, 106], h: [.42, .54], n: [2, 3, 3], up: [52, 66], rain: [.4, 1]},
+  bank:   {w: [120, 164], h: [.2, .28], n: [3, 3, 2], up: [44, 54], rain: [.5, .9]},
+  twin:   {w: [92, 134], h: [.36, .46], n: [3, 2, 2], up: [52, 64], rain: [.4, 1]},
+  range:  {w: [108, 144], h: [.31, .39], n: [2, 2, 2], up: [54, 68], rain: [.3, .8]},
+  tower:  {w: [64, 86], h: [.72, .92], n: [2, 1, 1], up: [62, 78], rain: [.7, 1]},
+  castle: {w: [112, 146], h: [.42, .52], n: [1, 1, 0], up: [62, 78], rain: [.8, 1]},
+  scraps: {w: [70, 112], h: [.27, .35], n: [3, 3, 4], up: [40, 48], rain: [0, .15]}};
+/* one form's puffs [x, y, radius, carries a curl line], back to front, resting on the base; and its pieces [x0, x1, lift] */
+function cloudPuffs(form, w, ch, base){ const R = Math.random, P = [], D = R() < .5 ? 1 : -1, X = u => w*(.5 + D*(u - .5)), rest = (u, r, curl, lift = 0) => P.push([X(u), base - lift - r*(.62 + R()*.14), r, curl || 0]);
+  let pieces = null;
+  /* a head: a round top at u, its shoulders stepping down either side */
+  const head = (u, r, l, rr) => { P.push([X(u), base - Math.max(r*.8, ch - r - 2)*(.94 + R()*.06), r, 0]); if (ch > r*2.1) P.push([X(u + (R() - .5)*.06), base - ch*.42, r*1.08, 0]);
+    for (const [d, n] of [[-1, l], [1, rr]]){ let q = r, v = u; for (let i = 0; i < n; i++){ const q2 = q*(.6 + R()*.2); v += d*(q*.55 + q2*.45)/w; q = q2; rest(v, q, i === 0 ? 1 : 0); } } };
+  if (form === 'heap'){ head(.4 + R()*.12, Math.min(ch*.56, w*.26), 2, 3); rest(.35 + R()*.3, ch*(.24 + R()*.08), 1); }
+  else if (form === 'bank'){ const n = 8 + (R()*3 | 0); for (let i = 0; i < n; i++){ const u = .07 + .86*(i + (R() - .5)*.5)/(n - 1), r = ch*(.3 + R()*.3)*(.62 + .38*Math.sin(Math.PI*Math.max(.05, Math.min(.95, u)))); rest(u, r, R() < .3 ? 1 : 0); } for (let i = 0; i < 3; i++) rest(.2 + i*.27 + R()*.1, ch*(.24 + R()*.1), 1); }
+  else if (form === 'twin'){ const r = Math.min(ch*.52, w*.21), H = ch; head(.27 + R()*.05, r, 2, 1); ch = H*(.66 + R()*.14); head(.68 + R()*.06, r*(.74 + R()*.1), 1, 2); rest(.48 + R()*.05, H*.3, 1); }
+  else if (form === 'range'){ const H = ch, a = [.6 + R()*.15, 1, .7 + R()*.18]; if (R() < .5) a.push(a.shift()); a.forEach((q, i) => { ch = H*q; head(.2 + i*.3 + (R() - .5)*.06, Math.min(ch*.48, w*.14), i ? 0 : 2, i === 2 ? 2 : 0); }); for (let i = 0; i < 7; i++) rest(.14 + i*.12 + (R() - .5)*.05, H*(.2 + R()*.12), i % 3 === 1 ? 1 : 0); }
+  /* a pile: rows of puffs narrowing as they climb, leaning a little downwind; the castle's rises off centre out of a long low bank */
+  else if (form === 'tower' || form === 'castle'){ const c = form === 'castle', ww = c ? w*(.5 + R()*.08) : w, m = c ? .36 + R()*.08 : .48, lean = (R()*.16 - .04)*ww/w, r0 = ww*(c ? .2 : .23), r1 = r0*(c ? .74 : .82), H = ch - r1*1.05 - 2 - r0*.7, rows = Math.max(3, Math.ceil(H/(r0*.72)) + 1), bulge = R()*6;
+    for (let i = rows - 1; i >= 0; i--){ const t = i/(rows - 1), r = r0 + (r1 - r0)*t, half = Math.max(r*.35, (.5 - (c ? .3 : .24)*t + .05*Math.sin(i*2.1 + bulge))*ww - r), n = half > r*1.15 ? 3 : 2; for (let q = 0; q < n; q++){ const at = q/(n - 1)*2 - 1, drop = i === rows - 1 && (q > 0) === (bulge > 3) ? r*.5 : 0; P.push([X(m + lean*t + at*half*(.8 + R()*.35)/w), base - r0*.7 - t*H + drop + (R() - .5)*r*.3, r*(.86 + R()*.26), i < rows - 1 && R() < .4 ? 1 : 0]); } }
+    if (!c) rest(m, r0*.9);
+    if (c){ const n = 7; for (let i = 0; i < n; i++){ const u = .07 + .86*(i + (R() - .5)*.5)/(n - 1); rest(u, ch*(.2 + R()*.12)*(.62 + .38*Math.sin(Math.PI*u)), R() < .3 ? 1 : 0); } } }
+  /* scraps: two to four torn wisps, one the largest, at their own heights */
+  else { pieces = []; const n = 2 + (R()*(w > 74 ? 2.4 : 1.6) | 0), big = R()*n | 0, gap = .05 + R()*.05, sh = Array.from({length: n}, (_, i) => i === big ? 1.5 + R()*.6 : .55 + R()*.5), sum = sh.reduce((a, b) => a + b, 0), all = .97 - gap*(n - 1); let u = .015;
+    for (let i = 0; i < n; i++){ const du = all*sh[i]/sum, lift = Math.round(R()*ch*.5), k = 4 + (i === big ? 2 : 0), top = Math.min((ch - lift)*.5, du*w*.2); for (let q = 0; q < k; q++){ const t = q/(k - 1), v = u + du*(.12 + .76*t); rest(v, Math.max(3, top*(.5 + .5*Math.sin(Math.PI*(.12 + .76*t)))*(.8 + R()*.35)), q === 2 ? 1 : 0, lift); } pieces.push([X(u), X(u + du)].sort((a, b) => a - b).concat(lift)); u += du + gap; } }
+  for (const q of P){ if (q[0] < q[2] + 1) q[0] = Math.min(w/2, q[2] + 1 + R()*w*.05); else if (q[0] > w - 2 - q[2]) q[0] = Math.max(w/2, w - 2 - q[2] - R()*w*.05); }      /* (drawn in from the picture's edge unevenly: no upright side) */
+  for (const q of P) q[2] = Math.max(2, Math.min(q[2], q[0] - 1, w - 2 - q[0], q[1] - 1));
+  if (!pieces){ const L = P.filter(q => q[1] + q[2] >= base - 1); pieces = [[Math.max(0, Math.min(...L.map(q => q[0] - q[2]))), Math.min(w, Math.max(...L.map(q => q[0] + q[2]))), 0]]; }
+  return [P, pieces]; }
+/* a cloud's form by its weight in this weather, never one that a cloud near by already has; null when each is near */
+export function cloudForm(k, not = []){ const i = k === 'storm' ? 0 : k === 'rain' ? 1 : 2, A = Object.keys(CLOUDS).filter(f => CLOUDS[f].n[i] && !not.includes(f)); let q = Math.random()*A.reduce((a, f) => a + CLOUDS[f].n[i], 0); return A.find(f => (q -= CLOUDS[f].n[i]) < 0) || A[0] || null; }
+/* where a cloud's body stands on the screen (map pixels), and whether three stand in a line: down, across or along either
+   slant of the map, within SKY.line of straight, near enough to be seen together */
+export const SKY = {line: 36, span: [640, 900], tries: 40, twin: [230, 230], screen: [300, 620]};
+export const cloudAt = c => [IX(c.x, c.y), IY(c.x, c.y) - c.mid];
+const ACROSS = [p => p[0], p => p[1], p => (p[0]*.5 + p[1])*.894, p => (p[1] - p[0]*.5)*.894], room3 = (a, b, i, d) => Math.max(a[i], b[i]) - Math.min(a[i], b[i]) < d;
+export function inLine(p, L, tol = SKY.line){ for (let i = 0; i < L.length; i++){ const a = L[i]; if (!room3(p, a, 0, SKY.span[0]) || !room3(p, a, 1, SKY.span[1])) continue; for (const f of ACROSS){ const u = f(p), v = f(a); if (Math.abs(u - v) >= tol) continue;
+      for (let j = i + 1; j < L.length; j++){ const b = L[j], w = f(b); if (Math.max(u, v, w) - Math.min(u, v, w) < tol && room3(p, b, 0, SKY.span[0]) && room3(p, b, 1, SKY.span[1]) && room3(a, b, 0, SKY.span[0]) && room3(a, b, 1, SKY.span[1])) return true; } } } return false; }
+/* the next cloud of the sky, its place chosen by where the others stand (those still fading too): never the third in a line,
+   of a form not on the same phone's screen while there is one to spare, and never near one of its own, else as clear of the rest as it can be. Some grow onto a cloud already there, so a few
+   drift as one great bank, more of them in a storm. They all go at the wind's one pace, so what was well spaced stays so
+   however long they drift. Null when no place will do: another is tried a moment later */
+let GANG = 0;
+export function nextCloud(clouds, cam, k){ const R = Math.random, at = clouds.map(cloudAt), near = (p, d) => clouds.filter((c, i) => Math.abs(at[i][0] - p[0]) < d[0] && Math.abs(at[i][1] - p[1]) < d[1]).map(c => c.form);
+  const host = R() < (k === 'storm' ? .45 : k === 'rain' ? .3 : .15) ? clouds.filter(c => !c.out && c.form !== 'scraps' && clouds.filter(o => o.gang === c.gang).length < 4) : [], c0 = host[R()*host.length | 0], h0 = c0 && cloudAt(c0); let best = null, bs = -1e9;
+  for (let i = 0; i < SKY.tries; i++){ const x = cam[0] - 700 + R()*900, y = cam[1] - 500 + R()*1000, d = c0 && i < SKY.tries/2 ? (R() < .5 ? -1 : 1)*(c0.w*.38 + 26 + R()*26) : 0, p = d ? [h0[0] + d, h0[1] + (R() < .5 ? -1 : 1)*(12 + R()*24)] : [IX(x, y), IY(x, y) - 60]; if (inLine(p, at)) continue; if (d){ best = p; bs = 0; break; }
+    let q = 0; for (const a of at) q -= Math.max(0, 1 - Math.hypot(a[0] - p[0], (a[1] - p[1])*1.2)/260); if (q > bs){ bs = q; best = p; if (!q) break; } }
+  const form = best && (cloudForm(k, near(best, SKY.screen)) || cloudForm(k, near(best, SKY.twin))); if (!form) return null; const c = makeCloud(0, 0, k, form), o = cloudAt(c), X = best[0] - o[0], Y = best[1] - o[1], e = IX(1, 0), g = IY(1, 0); c.x = (X/e + Y/g)/2; c.y = (Y/g - X/e)/2; if (c0 && bs === 0 && Math.abs(best[0] - h0[0]) < c0.w*.38 + 53 && Math.abs(best[1] - h0[1]) < 37) c.gang = c0.gang; return c; }
+export function makeCloud(x, y, k, form = cloudForm(k)){
+  const storm = k === 'storm', wet = k === 'rain' || storm, R = Math.random, K = CLOUDS[form], pick = ([a, b]) => a + R()*(b - a);
+  const w = Math.round(pick(K.w)*(storm ? 1 : wet ? .82 : .66)), ch = Math.max(9, Math.round(w*pick(K.h))), pour = wet ? pick(K.rain) : 0;
+  const shaft = pour > .05 ? Math.round((storm ? 26 : 18)*(.45 + .55*pour)) : 0, base = ch - 2, [P, pieces] = cloudPuffs(form, w, ch, base);
+  // the underside: no straight cut (the user, 24 Dec: "there should never be any environmental asset that is straight cut").
+  // Soft bellies of their own widths hang under the puffs, deep under a storm, a pixel or two under a fair cloud, and the
+  // ends lift; low[px] is the last row of each column
+  const body = Math.min(ch, w*.42), sag = Math.max(form === 'scraps' ? 2 : 3, Math.round(body*(form === 'scraps' ? .12 : storm ? .26 : wet ? .19 : .08))), low = new Int16Array(w).fill(base), bot = new Int16Array(w).fill(base), pc = new Int8Array(w).fill(-1), L = [], h = ch + sag + shaft;
+  for (let q = w*(.02 + R()*.06); q < w; ){ const lw = Math.min(w*(.13 + R()*.17), 34); L.push([q + lw/2, lw*.62, .35 + R()*.65]); q += lw*(.72 + R()*.2); }
+  pieces.forEach(([x0, x1, lift], n) => { for (let px = Math.max(0, Math.floor(x0)); px < Math.min(w, x1); px++){ const e = Math.max(0, Math.min(1, Math.min(px + .5 - x0, x1 - px - .5)/((x1 - x0)*.26))), rise = (1 - e)*(1 - e); let b = 0; for (const [cx, r, k2] of L){ const d = (px + .5 - cx)/r; if (d > -1 && d < 1) b = Math.max(b, Math.sqrt(1 - d*d)*k2); }
+    pc[px] = n; bot[px] = base - lift; low[px] = Math.round(base - lift + sag*(b*(.35 + .65*e) - .25) - body*.18*rise + Math.sin(px*.5 + w)*.55 + Math.sin(px*.19 + w*2)*.9); } });
   const img = document.createElement('canvas'), sh = document.createElement('canvas'); img.width = sh.width = w; img.height = sh.height = h;
   const g = img.getContext('2d'), s = sh.getContext('2d'), gi = g.createImageData(w, h), si = s.createImageData(w, h), gd = gi.data, sd = si.data;
   // (each pixel goes straight into the picture's own data and the picture is laid once, not one fill a pixel: a storm's
   // clouds come and go every few seconds and each cost thousands of draws; iq-m5-407, the realm map on a phone in a storm)
-  const hexRGB = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], put = (d, px, py, c) => { const o = (py*w + px)*4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255; };
-  // the dome first (furthest back), then the side puffs stepping down, then the wisp and the front puffs low along the base
-  const P = [], domeX = w*(.42 + R()*.16), domeR = Math.min(ch*(.52 + R()*.08), w*.27), left = R() < .5;
-  P.push([domeX, base - domeR*.82, domeR, 0]);
-  // side puffs step down, each overlapping the last by about half, all resting on the flat base
-  for (const dir of [-1, 1]){ let cx = domeX, r = domeR;
-    for (let i = 0; i < 3; i++){ let r2 = r*(.62 + R()*.12); const nx = cx + dir*(r*.55 + r2*.45); r2 = Math.min(r2, nx - 1, w - 2 - nx); if (r2 < 3) break; cx = nx; r = r2; P.push([cx, base - r*.7, r, i === 0 ? 1 : 0]); } }      // shrink to fit rather than stop, so the dome never stands alone
-  // a low wisp trailing off one end, joined to the last puff on that side
-  const end = P.filter(q => left ? q[0] < domeX : q[0] > domeX).sort((a, b) => left ? a[0] - b[0] : b[0] - a[0])[0] || P[0], tw = w*(.18 + R()*.1);
-  for (let i = 0; i < 4; i++){ const t = (i + 1)/4, r = Math.max(3, end[2]*(.55 - t*.3)), x = end[0] + (left ? -1 : 1)*(end[2]*.5 + t*tw*.8); if (x - r < 1 || x + r > w - 2) break; P.push([x, base - r*.5, r, 0]); }
-  // one or two puffs low in front, the ones that carry a curl line
-  for (let i = 0; i < 1 + (w > 70 ? 1 : 0); i++){ const r = ch*(.24 + R()*.08); P.push([domeX + (R() - .5)*w*.35, base - r*.55, r, 1]); }
-  for (const q of P) q[2] = Math.max(2, Math.min(q[2], q[0] - 1, w - 2 - q[0], q[1] - 1));
-  const BLACK = [0, 0, 0], C0 = storm ? {body: '#8a8ca2', band: '#6e7088', line: '#5a5c74', rain: '#5e6078'} : wet ? {body: '#d4d8e2', band: '#b6bccb', line: '#9ea5b8', rain: '#98a0b4'} : {body: '#ffffff', band: '#e4ebf2', line: '#c9d6e2', rain: null}, C = {}; for (const k in C0) if (C0[k]) C[k] = hexRGB(C0[k]);
+  const hexRGB = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)], put = (d, px, py, c, a = 255) => { const o = (py*w + px)*4; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = a; };
+  const BLACK = [0, 0, 0], C0 = storm ? {body: '#8a8ca2', band: '#6e7088', line: '#5a5c74', rain: '#5e6078'} : wet ? {body: '#d4d8e2', band: '#b6bccb', line: '#9ea5b8', rain: '#98a0b4'} : {body: '#ffffff', band: '#e4ebf2', line: '#c9d6e2', rain: null}, C = {}; const tone = (R() - (storm ? .5 : wet ? .6 : .85))*(storm ? 26 : wet ? 20 : 16); for (const q in C0) if (C0[q]) C[q] = hexRGB(C0[q]).map(v => Math.max(0, Math.min(255, Math.round(v + tone))));      /* (each its own grey) */
   const inside = (px, py, upto) => { for (let i = 0; i < upto; i++){ const [cx, cy, r] = P[i]; if ((px - cx)**2 + (py - cy)**2 < r*r) return true; } return false; };
-  for (let py = 0; py <= base; py++) for (let px = 0; px < w; px++){
-    let top = -1; for (let i = P.length - 1; i >= 0; i--){ const [cx, cy, r] = P[i]; if ((px + .5 - cx)**2 + (py + .5 - cy)**2 < r*r){ top = i; break; } }
+  const foot = new Int16Array(w).fill(-1), F0 = pieces.map(() => w), F1 = pieces.map(() => 0), scal = new Float32Array(w); for (let px = 0; px < w; px++){ for (let py = base; py >= 0; py--) if (inside(px + .5, py + .5, P.length)){ foot[px] = py; break; } const n = pc[px]; if (n >= 0 && foot[px] >= bot[px]){ F0[n] = Math.min(F0[n], px); F1[n] = px; }
+    /* the shade's upper edge is scalloped: it rises under each puff of the base row and dips between them */
+    for (const q of P) if (q[1] + q[2]*.5 > bot[px] - 2){ const dx = (px + .5 - q[0])/q[2]; if (dx > -1 && dx < 1) scal[px] = Math.max(scal[px], Math.sqrt(1 - dx*dx)); } }
+  const sc0 = scal.slice(); for (let px = 0; px < w; px++){ let a = 0, n = 0; for (let q = Math.max(0, px - 4); q <= Math.min(w - 1, px + 4); q++){ a += sc0[q]; n++; } scal[px] = a/n; }
+  for (let py = 0; py <= base + sag; py++) for (let px = 0; px < w; px++){ const lo = low[px]; if (py > lo) continue; const n = pc[px], qy = n >= 0 && px >= F0[n] && px <= F1[n] && foot[px] >= bot[px] - body*.24 ? Math.min(py, foot[px]) : py;      /* (a belly belongs to the puff above it, and no notch is left between two puffs) */
+    let top = -1; for (let i = P.length - 1; i >= 0; i--){ const [cx, cy, r] = P[i]; if ((px + .5 - cx)**2 + (qy + .5 - cy)**2 < r*r){ top = i; break; } }
     if (top < 0) continue;
-    const [cx, cy, r] = P[top], d = Math.hypot(px + .5 - cx, py + .5 - cy);
+    const [cx, cy, r] = P[top], d = Math.hypot(px + .5 - cx, qy + .5 - cy), shy = Math.hypot(px + .5 - cx, qy + .5 - cy + r*.42);      /* (the shade under a puff a crescent, never a chord) */
     // a curl line: a short arc on the upper left of a puff that sits in front of another one (only a few puffs carry one)
     const ang = Math.atan2(py + .5 - cy, px + .5 - cx), curl = P[top][3] && d > r - 1.1 && ang > -2.5 && ang < -1.1 && inside(px, py - 1, top);
     // the shade underneath follows each puff's own curve (its lower part), with a checkered step where it meets the body,
     // and only the last row or two along the flat base is solid shade: soft, never a straight cut
-    // the shade's upper edge is scalloped: it rises under each puff of the base row and dips between them
-    let scal = 0; for (const q of P) if (q[1] + q[2]*.5 > base - 2){ const dx = (px + .5 - q[0])/q[2]; if (dx > -1 && dx < 1) scal = Math.max(scal, Math.sqrt(1 - dx*dx)); }
-    const top2 = base - 1 - Math.round(scal*Math.max(2, ch*.2)), shade = py > top2 || (py === top2 && ((px + py) & 1)) || (py + .5 - cy)/r > .55;
-    put(gd, px, py, curl ? C.line : shade ? C.band : C.body); put(sd, px, py, BLACK); }
+    const top2 = lo - 1 - Math.round(scal[px]*Math.max(2, body*.2)), shade = py > top2 || (py === top2 && ((px + py) & 1)) || shy > r*1.12 || (shy > r*1.04 && ((px + py) & 1)), left2 = lo - py, belly = wet && lo > bot[px] + sag*.3 && (left2 < 2 || (left2 < 4 && ((px + py) & 1)));      /* (the hanging bellies darkest at their foot) */
+    const a = left2 === 0 ? 120 : left2 === 1 && wet ? 200 : 255;      /* (the last row or two thin into the air) */
+    put(gd, px, py, curl || belly ? C.line : shade ? C.band : C.body, a); put(sd, px, py, BLACK, a); }
+  /* a crumb torn off by the ragged foot is taken out: only whole pieces of cloud hang in the sky */
+  { const seen = new Uint8Array(w*h), least = form === 'scraps' ? 40 : w*ch*.08, Q = []; for (let i = 0; i < w*h; i++) if (gd[i*4 + 3] && !seen[i]){ Q.length = 0; Q.push(i); seen[i] = 1; for (let q = 0; q < Q.length; q++){ const j = Q[q], X = j % w; for (const m of [X ? j - 1 : -1, X < w - 1 ? j + 1 : -1, j - w, j + w]) if (m >= 0 && m < w*h && !seen[m] && gd[m*4 + 3]){ seen[m] = 1; Q.push(m); } } if (Q.length < least) for (const j of Q) gd[j*4 + 3] = sd[j*4 + 3] = 0; } }
   // rain hanging beneath in soft grey shafts, thinning towards the ground
-  if (wet){ const Bm = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-    for (let px = 4; px < w - 4; px++){ const band = Math.sin(px*.23 + w) + Math.sin(px*.07 + 1.3); if (band < (storm ? -.6 : .1)) continue;
-      for (let py = base + 1; py < h; py++){ const f = (py - base)/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4) && (px + py*2) % 3 === 0) put(gd, px - Math.round(f*3), py, C.rain); } } }
+  if (shaft){ const thick = .45 + .75*pour, lean = R()*6, Bm = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+    for (let px = 4; px < w - 4; px++){ if (foot[px] < bot[px] - 2) continue; const band = Math.sin(px*.23 + w) + Math.sin(px*.07 + 1.3); if (band < (storm ? .5 - 1.3*pour : .7 - .8*pour)) continue;
+      for (let py = low[px] + 1; py < low[px] + shaft; py++){ const f = (py - low[px])/shaft, th = Bm[py & 3][px & 3]/16; if (th < (1 - f)*(storm ? .55 : .4)*thick && (px + py*2) % 3 === 0) put(gd, Math.max(0, px - Math.round(f*lean)), py, C.rain); } } }
   g.putImageData(gi, 0, 0); s.putImageData(si, 0, 0);
-  return {x, y, w, h, img, shadow: sh, a: storm ? .95 : wet ? .92 : .9};
+  const up = Math.round(pick(K.up)); return {x, y, w, h, form, gang: ++GANG, up, mid: up + Math.round((h - Math.max(...low))/2), img, shadow: sh, a: storm ? .95 : wet ? .92 : .9};
 }

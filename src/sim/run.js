@@ -11,7 +11,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { generateFloor, T, GRAND, NORTH, DEEP } from './dungeon.js';
+import { generateFloor, T, GRAND, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
@@ -47,6 +47,7 @@ import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './
 import { BODY, BIG, bigBody, bodyR, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
+import { HIGH } from './highdungeons.js';
 import { leaderOf, heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
@@ -299,7 +300,7 @@ export function newRun(opts){
   // boss strength by grade (tuned so a party that knows the bosses wins about 4 in 5); test runs without a site keep the M1 tuning
   run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
-  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = Gr.xpK || 1; }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
+  { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = (Gr.xpK || 1)*(opts.where && opts.where.wits ? HIGH.xp : 1); }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
@@ -638,7 +639,7 @@ function enterFloor(run, idx){
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.depRaw = idx * Math.min(1, 2 / Math.max(1, run.floors - 1)); run.dep = run.depRaw*((GRADES[run.grade] || {}).depK || 1);      /* (Grade V's floors and their guardians a little softer, the master as it was: iq-m5-353, GRADES[5].depK) */
   const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0, gen: run.gen}, run.crowd ? {crowd: run.crowd} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
-  run.share = d.share || 1; run.roomShare = d.roomShare || 1;      // (a deeper floor's ordinary kills and rooms share its usual pay: sim/dungeon.js worthOf)
+  run.share = (d.share || 1)/(run.where && run.where.wits ? 1 + HIGH.pack : 1); run.roomShare = d.roomShare || 1;      // (a deeper floor's ordinary kills and rooms share its usual pay: sim/dungeon.js worthOf)
   run.skipWing = new Set(); run.wingDone = new Set();
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
   if (run.fortune === 'trap' && d.traps && d.traps.length) d.traps[0].seen = true;
@@ -667,7 +668,7 @@ function enterFloor(run, idx){
     d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt})));
       else keepWatch(run, f, spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale)); });      /* (the key's keeper keeps its title: sim/keyguard.js) */
   }
-  if (run.more) crowdFoes(run, d, idx, scale);      // more foes for the parties beside the Company (iq-m5-330b)
+  { const more = Math.max(run.more || 0, run.where && run.where.wits ? HIGH.pack : 0); if (more) crowdFoes(run, d, idx, scale, more); }      // more foes for the parties beside the Company (iq-m5-330b)
   if (run.graid) wingFloor(run, idx);
   planPatrols(run, d, idx);      // some foes on their rounds (iq-m5-353, sim/patrol.js)
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5; h.leap = null; h.rush = null; h.leapZ = 0; h.spot = null; h.hoAt = null; h.dodge = null;      // (a leap begun on the floor above ends with it: a berserker struck down mid-leap flew on to the old floor's landing point into the new floor's rock and walked out through the walls, the policing's "nobody left behind" on main, iq-m5-225; struck down in the air she now comes down where she is)
@@ -859,8 +860,8 @@ function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
 export function leader(run){ const st = standing(run); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
 /* the floor's foes grown in heads for the parties beside the Company (iq-m5-330b, sim/parties.js moreOf): a slot's second
    foe of the same kind beside it, on a stream of its own, so a contract with none is exactly what it was */
-function crowdFoes(run, d, idx, scale){ const cr = rng(hashSeed(run.seed, 'crowdfoes', idx)), base = run.foes.slice();
-  for (const f of base){ if (!f.alive || f.boss || f.lt || f.kit || f.rank === 'champion' || f.kind === 'cage' || f.room < 0 || f.dormant) continue; if (cr() >= run.more) continue;
+function crowdFoes(run, d, idx, scale, more){ const cr = rng(hashSeed(run.seed, 'crowdfoes', idx)), base = run.foes.slice();
+  for (const f of base){ if (!f.alive || f.boss || f.lt || f.kit || f.rank === 'champion' || f.kind === 'cage' || f.room < 0 || f.dormant) continue; if (cr() >= more) continue;
     let at = null; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]){ const x = f.x + dx, y = f.y + dy; if (passable(d, Math.floor(x), Math.floor(y)) && d.roomOf[Math.floor(y)*d.W + Math.floor(x)] === f.room && !run.foes.some(q => Math.hypot(q.x - x, q.y - y) < .8)){ at = [x, y]; break; } }
     if (!at) continue; const q = f.m ? spawnMonster(run, f.rank === 'elite' ? 'elite' : f.role === 'archer' || f.role === 'caster' ? 'ranged' : 'front', at[0], at[1], f.room, scale, f.m) : spawnFoe(run, f.kind, at[0], at[1], f.room, {elite: !!f.elite, scale});
     q.crowd = true; } }
@@ -1242,7 +1243,7 @@ const andList = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.le
 /* the Steward's read of the master, as the lair door reads it (also the dungeon's card before the door: view/dungeoncard.js) */
 export function doorOdds(run){
   const party = run.heroes.filter(h => !h.dead && !h.grave), kit = bossKit(run.finalBoss), hp = avgHp(run);
-  return bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*sizeRead(party.length)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
+  return bossOdds(party, run.level, run.know, kit, run.floorIdx, run.grade, true, (run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? run.bosses.final.k : 1)*(run.sprawl ? SPRAWL_TUNE.boss : 1)*(run.where && run.where.wits ? HIGH.read : 1), run.floors)*sizeRead(party.length)*(.6 + .4*hp)*Math.pow(.88, run.remember || 0)*(run.survey ? 1.08 : 1)*(run.tale && run.tale.spot && run.tale.truth === 'worse' ? TALE.door : 1);      // (a survey: the Steward reads the lair surer, sim/scholars.js; a worse tale seen through, warier: sim/tales.js)
 }
 function startDoor(run){
   const odds = doorOdds(run);
@@ -1317,7 +1318,7 @@ function stairRead(run){
   if (!party.length) return false;
   const kind = last ? run.finalBoss : (run.lts && run.lts[next]) || 'sentinel', kit = bossKit(kind);
   const k = last && run.bosses && run.bosses.final ? run.bosses.final.k || 1 : 1;
-  const odds = bossOdds(party, run.level, run.know, kit, next, run.grade, last, k*(run.sprawl ? SPRAWL_TUNE.boss : 1), run.floors)*sizeRead(party.length)*(.6 + .4*avgHp(run))*Math.pow(.88, run.remember || 0);
+  const odds = bossOdds(party, run.level, run.know, kit, next, run.grade, last, k*(run.sprawl ? SPRAWL_TUNE.boss : 1)*(run.where && run.where.wits ? HIGH.read : 1), run.floors)*sizeRead(party.length)*(.6 + .4*avgHp(run))*Math.pow(.88, run.remember || 0);
   const call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'stair' + next))), turn = call.read < call.bar*STAIR.far;
   tacAudit('stair', run, {read: call.read, bar: call.bar, turn, grade: run.grade || 1, level: run.level, floor: next, temper: run.charter.temperament || 'Steady'});
   if (!turn) return false;
@@ -3597,7 +3598,7 @@ function resolveSearch(run, h, p){
   switch (out){
     case 'nothing': if (run.br() < .4) bubble(run, h, voiceLine(run, h, run.br.pick(NOTHING[p.search] || ['Nothing.'])), 2.2); break;
     case 'gold': { const g = Math.round((6 + run.r.int(0, 30) + run.floorIdx*10 + (p.search === 'dead' ? 30 : 0))*(1 + stat(h, 'gold') + (hasTrait(h, 'greedy') ? .1 : 0))*run.gs); if (g >= 40) note(run, 'gold', {who: h, n: g}); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); if (run.r() < .5) logLine(run, `${h.name} finds ${g} gold.`); break; }
-    case 'hoard': { const g = Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); logLine(run, `${h.name} scoops up ${g} gold.`, 'gold'); break; }
+    case 'hoard': { const g = hoardOf(run, h); run.gold += g; run.events.push({type: 'gold', x: p.x, y: p.y, n: g}); logLine(run, `${h.name} scoops up ${g} gold.`, 'gold'); break; }
     case 'supply': { if (run.plan){ const roll = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]), k = run.plan[roll] > 0 && (run.supplies[roll] || 0) < run.plan[roll] ? roll : findFor(run, ['pot_hp', 'bandage', 'bread', 'torch']); if (k){      /* (what lies there is as rare as ever: a mana draught or a fire pot only when that is what is found, and needed; else the common thing the party is shortest of) */ run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); logLine(run, `${h.name} finds ${SUPPLY[k]}, just what the packs were short of.`); } else sellFind(run, h, p, roll); break; }      /* (the Steward's list: a find goes to what the party is shortest of, else it is sold with the haul, 15 Dec) */
       const k = run.r.weighted([['pot_hp', 2], ['bandage', 3], ['bread', 3], ['torch', 1], ['pot_mp', 1], ['bomb', .5]]); run.supplies[k]++; run.events.push({type: 'supply', x: p.x, y: p.y, k}); if (run.r() < .5) logLine(run, `${h.name} finds ${SUPPLY[k]}.`); break; }
     case 'scroll': if (run.plan && (run.supplies.scroll || 0) >= scrollRoom(run)){ sellFind(run, h, p, 'scroll'); break; }      /* (never more old scrolls than floors still to read them on, 15 Dec) */
@@ -4128,13 +4129,16 @@ function trailWalk(run, h, f, L){
   if (Math.abs(dx - dy) > .08) h.facing = (dx - dy) > 0 ? 1 : -1; h.anim.walk += Math.min(l, st);
   return true;
 }
+/* a heap of gold's worth, on the floor or in the vault's chest (sim/dungeon.js VCHEST: the chest holds one of the vault's two heaps) */
+export const hoardOf = (run, h) => Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs);
+export const chestGold = (run, h, c) => c.heap ? Math.round(hoardOf(run, h)*VCHEST.share(run.grade)) : Math.round((250 + run.floorIdx*100)*run.gs);      // (a contract begun before version 6: the chest's own gold, as it was)
 function onArrive(run, g){
   const d = run.d, L = leader(run);
   if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k && !keeperOf(run)){ k.taken = true; run.keyHeld = true; run.supplies.key = 1; logLine(run, keyTaken(run, L), 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); if ((run.gen || 1) >= 3 && !run.descending && !run.engaging) run.pushOn = false; } run.goal = null; }      /* (never while its keeper stands; a key won, they look for its vault before pressing on: sim/keyguard.js) */
   else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; noteUse(run, 'key', L); for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; run.pathVer = (run.pathVer || 0) + 1; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
-  else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = Math.round((250 + run.floorIdx*100)*run.gs); run.gold += cg;
+  else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = chestGold(run, L, c); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
-      obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
+      if (!c.heap) obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'through') run.goal = null;
   else if (g.why === 'hand'){ run.goal = null; if (g.cell != null) run.sighted[g.cell] = 1; }      /* (a room at hand: that corner seen, iq-m5-336l) */
   else if (g.why === 'hsearch'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); }

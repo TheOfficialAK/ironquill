@@ -451,6 +451,7 @@
  ],
  "town|forge": [
   "iforge",
+  "smithforge",
   "tx_openforge"
  ],
  "town|kitchen counter": [

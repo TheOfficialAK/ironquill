@@ -1,4 +1,4 @@
-import { NORTH_SIGS } from '../sim/northplaces.js';
+import { PLACE_SIGS } from '../sim/newplaces.js';
 import { NORTH_PROPS } from '../view/northprops.js';
 import { LONG_IDS } from '../view/longprops.js';
 import { DUN_LONG } from '../view/dunlong.js';
@@ -101,6 +101,7 @@ M('furniture', LONG_IDS.join(' ')); for (const id of LONG_IDS) set(id, {foot: [+
    mechanisms, the pieces whole across their footprints; laid by sim/dungeon.js bigPut and drawn by view/world.js */
 const GATE_IDS = ['gate2', 'gate3', 'gate4', 'gate5', 'gate6'], TRAP_IDS = ['trapspikes', 'trapblade', 'trapdarts'];
 M('set', GATE_IDS.concat(TRAP_IDS).join(' ')); for (const id of GATE_IDS) set(id, {foot: [+id.slice(4), 1], turn: 4, aff: ['dungeon']}); for (const id of TRAP_IDS) set(id, {aff: ['dungeon']});
+const DOOR_IDS = {door2: [2, 1], door3: [3, 1], door4: [4, 1], doorleaf: [1, 2]}; M('set', Object.keys(DOOR_IDS).concat('dunchest').join(' ')); for (const id in DOOR_IDS) set(id, {foot: DOOR_IDS[id], turn: 4, b: 'walk', aff: ['dungeon']}); set('dunchest', {turn: 4, aff: ['dungeon']});      // a room's doorway, the vault's chest (view/doorart.js, world growth 3)
 M('furniture', DUN_LONG.join(' ')); const DUN_FOOT = {sarcophagus: [2, 1], altar2: [2, 1], greatforge: [2, 2], statueplinth: [1, 1], dais3: [3, 2], dais4: [4, 2], boneshelf2: [2, 1], boneshelf3: [3, 1], boneshelf4: [4, 1], fallen: [2, 2]};
 for (const id of DUN_LONG) set(id, {foot: DUN_FOOT[id], turn: 4, aff: ['dungeon']});
 M('nature', 'oak birch willow poplar autumntree blossomtree fir yew fruittree');
@@ -303,7 +304,7 @@ set('bier', {foot: [2, 1], turn: 4}); M('furniture', 'coffin'); set('hullribs', 
 // size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
 M('furniture', 'bed cot bedroll lairbed couch bunkbed locker'); for (const id of ['bed', 'cot', 'bedroll', 'lairbed', 'couch', 'bunkbed']) set(id, {foot: [2, 1]}); set('bunkbed', {aff: ['barracks', 'lodging']}); set('locker', {aff: ['barracks', 'lodging']});      // (the soldiers' two-tier bunk, iq-m5-334g)
-set('bedroll', {b: 'soft'});
+set('bedroll', {b: 'soft'}); M('furniture', 'bedcover'); set('bedcover', {foot: [2, 1], b: 'soft'});      // (its top drawn up over a sleeper, view/world.js sleeper)
 // seats anyone may sit on, and a home's things (iq-m5-068, the user's Round 12 notes): a chair at a table, a chapel pew, a
 // log and a stump by a camp's fire (src/world/seats.js says where on each a person sits and which way they face); a
 // weaver's loom and a spinning wheel, a wash stand, a cooking pot on its tripod by the hearth, a dresser of plates
@@ -352,6 +353,7 @@ for (const id of ['hoardpile', 'hoardmound', 'coinheap', 'reservecoffer', 'chest
 M('furniture', 'kingbed childbed wardrobe toychest rockinghorse swordstand masterchair highchair famtable famchair sofa teatable');
 set('kingbed', {foot: [2, 2], aff: ['emeritus']}); set('famtable', {foot: [2, 2], aff: ['emeritus']}); set('sofa', {foot: [2, 1], aff: ['emeritus']}); set('teatable', {aff: ['emeritus']});      /* (the grand round table two cells across, the sofa two long: iq-m5-336m) */ set('famchair', {aff: ['emeritus']}); set('childbed', {foot: [2, 1], aff: ['emeritus']}); for (const id of ['wardrobe', 'toychest', 'rockinghorse', 'swordstand']) set(id, {aff: ['emeritus']}); set('masterchair', {aff: ['hall']}); set('highchair', {aff: ['emeritus', 'hall']});
 set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedroll', {in3d: ['bedroll', 2]}); set('f_massage', {in3d: ['couch', 2]}); set('ianvil', {in3d: ['anvil', 1]});
+M('furniture', 'smithforge'); set('smithforge', {turn: 4, aff: ['forge', 'smithy']}); set('iforge', {d3: ['smithforge', 0], in3d: ['smithforge', 1]});      /* (the smith's furnace, turned to the room it stands in: 24 Dec, the user: "forge furnace looks weird") */
 for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
 set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'}); set('destrier', {foot: [3, 1], unused: 'drawn only as a jousting horse on the move at the Guild Tourney (view/propart.js destrierArt, view/tourneyground.js), never placed'});
@@ -413,7 +415,7 @@ const USES = {home: [4, 4], inn: [8, 6], tavern: [7, 6], smithy: [6, 5], forge: 
   boilinghouse: [7, 4], crosshouse: [5, 5], shearbarn: [9, 5], baskethouse: [8, 4],
   // the new districts (round 6, sim/districts.js): found only in a city's new district, raised with its hall
   mcompanies: [9, 7], glassworks: [8, 7], chandlery: [7, 6], ropewalk: [14, 4], assayhouse: [7, 6], bellfoundry: [9, 7], meadhall: [12, 7], tannery: [9, 6]};
-for (const S of NORTH_SIGS) USES[S.bld] = [S.vsize[0] - 1, S.vsize[1] - 1];      // the north's places' own buildings (M6.7, iq-m5-352)
+for (const S of PLACE_SIGS) USES[S.bld] = [S.vsize[0] - 1, S.vsize[1] - 1];      // the north's places' own buildings (M6.7, iq-m5-352)
 for (const [use, foot] of Object.entries(USES)) C['bld_' + use] = {id: 'bld_' + use, k: 'building', g: 'building', b: 'solid', art: use, foot, cond: true, season: true, aff: [use]};
 C.bld_chapterhouse.unused = 'a guild\'s chapter house in a city (the Treasury, iq-m5-035); placed through addWork';
 for (const u of ['mcompanies', 'glassworks', 'chandlery', 'ropewalk', 'assayhouse', 'bellfoundry', 'meadhall', 'tannery']) C['bld_' + u].unused = 'found only in a city\'s new district, raised with its market or craft hall (sim/districts.js); placed through addWork';
@@ -449,13 +451,13 @@ const FRONT = {
   // the yards'
   privy: [0, 'lane'], kennel: [0, 'lane'], coop: [0, 'lane'], shed: [0, 'lane'], woodstack: [0, 'wall'], tent: [v => (v & 1023) >= 4 ? 0 : 1, 'centre'],
   // the guild's gear and indoors
-  pavilion: [0, 'free'], raidtent: [0, 'free'], tradetent: [0, 'free'], buildtent: [0, 'free'], bigtent: [0, 'free'], messtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], strongbox: [0, 'wall'],
+  pavilion: [0, 'free'], raidtent: [0, 'free'], tradetent: [0, 'free'], buildtent: [0, 'free'], bigtent: [0, 'free'], messtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], smithforge: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
-  bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], lairbed: [0, 'free'], couch: [0, 'free'],
+  bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], bedcover: [0, 'free'], lairbed: [0, 'free'], couch: [0, 'free'],
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),
-  ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6', 'sarcophagus', 'altar2', 'greatforge', 'statueplinth', 'dais3', 'dais4', 'fallen'].map(id => [id, [0, 'free']])), ...Object.fromEntries(['boneshelf2', 'boneshelf3', 'boneshelf4'].map(id => [id, [0, 'wall']])), trapdarts: [1, 'wall'],
+  ...Object.fromEntries(['gate2', 'gate3', 'gate4', 'gate5', 'gate6', 'door2', 'door3', 'door4', 'doorleaf', 'dunchest', 'sarcophagus', 'altar2', 'greatforge', 'statueplinth', 'dais3', 'dais4', 'fallen'].map(id => [id, [0, 'free']])), ...Object.fromEntries(['boneshelf2', 'boneshelf3', 'boneshelf4'].map(id => [id, [0, 'wall']])), trapdarts: [1, 'wall'],
   ...Object.fromEntries(LONG_IDS.map(id => [id, [/^(backbench|pew|countdesk)/.test(id) ? 2 : 0, /^(bookcase|longshelf|armsrack|countdesk)/.test(id) ? 'wall' : 'free']])),      /* (a backed bench, a pew and a desk sat at from -y, their backs at +y, as a chair; a counter served across and a shelf taken from at +y) */
   masterchair: [2, 'free'], highchair: [2, 'free'], famchair: [2, 'free'], famtable: [0, 'free'], sofa: [2, 'free'], teatable: [0, 'free'], kingbed: [0, 'free'], childbed: [0, 'free'], wardrobe: [0, 'wall'], toychest: [0, 'wall'], rockinghorse: [0, 'free'], swordstand: [0, 'wall'],      // (iq-m5-321)
   hisettle: [2, 'free'], armchair: [2, 'free'], firebench: [2, 'free'], hearthchair: [2, 'free'], trestleboard: [0, 'free'], trestlebench: [2, 'free'], loftdeck: [0, 'free'], loftbed: [0, 'free'], deckladder: [2, 'free'], cloisterbay: [0, 'free'], armsawning: [0, 'free'],      // (iq-m5-336a)
@@ -505,7 +507,7 @@ set('tryworks', {light: {k: 'fire', z: 6, sched: 'always'}}); set('glassoven', {
 for (const id of ['whalearch', 'oillamp', 'firebasket', 'stavecross', 'mootpole', 'armillary', 'starstone', 'runestone']) set(id, {solo: true});
 /* twice the art (15 Dec, src/world/more/): every zone's new pieces, each its group, footprint, facings, light and what
    people will do with it */
-for (const [id, e] of Object.entries(MORE)){ if (C[id]) throw new Error('more: ' + id + ' is already in the catalogue'); M(e.g, id); set(id, Object.assign({foot: e.foot}, e.turns >= 2 ? {turn: 4} : {}));
+for (const [id, e] of Object.entries(MORE)){ if (C[id]) throw new Error('more: ' + id + ' is already in the catalogue'); M(e.g, id); set(id, Object.assign({foot: e.foot}, e.turns >= 2 ? {turn: 4} : {}, e.wet ? {wet: true} : {}));
   for (const k of ['solo', 'space', 'aff', 'biomes', 'season', 'cond', 'life', 'low']) if (e[k] != null) set(id, {[k]: e[k]});
   if (e.light) set(id, {light: typeof e.light === 'string' ? LIGHT[e.light] : e.light}); if (e.b) set(id, {b: e.b});
   FRONT[id] = e.front || [0, 'free']; }
@@ -592,7 +594,8 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
   const free = (x, y) => isFloor(x, y) && !busy.has(x + ',' + y) && !used.has(x + ',' + y) && !(o.blocked && o.blocked(x, y));
   for (const p of props){ const e = C[p.type]; if (!e || !e.in3d || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (o.only && !o.only(x, y)) continue;
     const [m0, n] = e.in3d, m = p.m3 || m0, look = p.m3v != null ? p.m3v : ((x*7 + y*13) >>> 0) % 4;      /* (p.m3: a bed of its own, the Master Emeritus's four-poster and Jovane's bed, iq-m5-321) */
-    if (n === 1){ p.r3 = true; out.push({type: m, v: 0, x, y, w: 1, h: 1, from: p}); continue; }
+    if (n === 1){ p.r3 = true; let v = 0; if (C[m] && C[m].front != null){ const dir = p.face != null ? p.face : [0, 1, 2, 3].find(k => !isFloor(x - DIRS[k][0], y - DIRS[k][1]) && isFloor(x + DIRS[k][0], y + DIRS[k][1])); v = faceAs(m, 0, dir != null ? dir : 0); }      /* (its back to the wall, its face to the room) */
+      out.push({type: m, v, x, y, w: 1, h: 1, from: p}); continue; }
     /* (the king-sized four-poster, one piece two cells across, iq-m5-321: laid by its first half; the second half keeps its
        cells and its sleeper's place, the bed drawn once over both) */
     if (m === 'kingbed' && p.m3dir){ const [dx, dy] = p.m3dir, ex = x + dx, ey = y + dy; used.add(ex + ',' + ey); if (o.block) o.block(ex, ey); p.r3 = true;

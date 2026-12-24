@@ -29,7 +29,7 @@ import { collBoon } from './collections.js';      // the books' standing boon (i
 import { seasonStanding } from './fametitles.js';      // the Tourney champions' season title (the menu merges, 15 Dec)
 import { stressLife, stressEase, fearCare } from './stress.js';
 import { attendGo, attendBegin, attendMore, attendHour } from './attend.js';      // going to a town's happening, and what it gives (iq-m5-404)
-import { NORTH_SIGS } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
+import { PLACE_SIGS } from './newplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { like } from './classes.js';
 import { pilgrimStamp } from './pilgrims.js';
 import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or tavern (iq-m5-077)
@@ -41,7 +41,7 @@ import { PLACES, placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 const GONE_NAMES = {};
 const placeRegion = id => { const P = placeById(id); return (P && P.region) || null; };      // a town's region, for the Cabinet's regional sets (iq-m5-191)
 const pn = id => { const P = placeById(id); if (P){ GONE_NAMES[id] = P.name; return P.name; } return GONE_NAMES[id] || 'a camp now struck'; };
-import { gainXp, xpNeed, powerCap, SITES, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex, gradeTop } from './realm.js';
+import { gainXp, xpNeed, powerCap, SITES, unheard, siteById, dayNo, HOUR, DAY, gradeOfLevel, roman, NODES, mapReach, rankIndex, gradeTop } from './realm.js';
 import { traitsOf, pairKey, DRILL } from './people.js';
 import { gainBook } from './skills.js';
 import { addRep, HOUSES } from './houses.js';
@@ -628,7 +628,7 @@ act('friendwalk', 'walking with a friend', null, [1, 2], 'day', {bond: .8, fun: 
   [.35, {mood: .06, rel: .05, rumour: 1}, '{npc} tells {hero}, as a friend and in confidence: {rumour}'], [.2, {mood: .1, rel: .04, item: 'trinket'}, '{npc} presses {ware} on {hero} for the road, and will not hear a word against it.']],
   {cond: c => !!c.friend && !c.friendDone, trait: {loyal: .6, cheerful: .4}, say: ['Good to see you!', 'How is the family?', 'You look well.', 'Same as ever.', 'I missed this place.']});
 /* the north's places (M6.7, iq-m5-352; sim/northplaces.js): each place's own thing, added after every older activity */
-for (const S of NORTH_SIGS) act(S.act, S.title, S.bld, S.h, S.when === 'any' ? null : S.when, S.need, [[1, {pu: 1}, '{pu}']], {cond: c => !!c.pu[S.act], trait: S.trait, say: S.say});
+for (const S of PLACE_SIGS) act(S.act, S.title, S.bld, S.h, S.when === 'any' ? null : S.when, S.need, [[1, {pu: 1}, '{pu}']], {cond: c => !!c.pu[S.act], trait: S.trait, say: S.say});
 export const ACTIVITIES = A;
 
 /* ------------------------------------------------------------------ the quests
@@ -841,7 +841,7 @@ function siteNear(g, place, r, terrains){
 }
 function rumourText(g, L, place, r, src){
   const R = g.realm, kinds = [];
-  const unknown = SITES.filter(s => !s.gone && (!R.sites[s.id] || R.sites[s.id].state === 'rumour'));
+  const unknown = SITES.filter(s => !s.gone && !unheard(g, s) && (!R.sites[s.id] || R.sites[s.id].state === 'rumour'));
   if (unknown.length) kinds.push(() => { const s = r.pick(unknown); if (!R.sites[s.id] && s.grade <= rankIndex(R.rank) + 3) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0};
     return `there's a place called ${s.name} in ${REGIONS[regionOfSite(s)].name}. ${s.blurb}${R.sites[s.id] ? tellTale(g, s, src || 'talk', place) : ''}`; });      // (with a tale of what is inside, true or not: sim/tales.js, iq-m5-188)
   // a tale of a charted dungeon near by, true or not (sim/tales.js, iq-m5-188): how well it is held, or a hoard in it
@@ -858,7 +858,7 @@ function rumourText(g, L, place, r, src){
   const rv = R.rivals && R.rivals.list && R.rivals.list.filter(q => q.alive);
   if (rv && rv.length) kinds.push(() => { const q = r.pick(rv); return `${q.name} are hiring, and their leader ${q.leader || 'has a temper'}.`; });
   kinds.push(() => { const w = place ? tellRoad(g, place, src || 'talk') : '';      // a road out of the town, true or not (sim/roadtales.js, iq-m5-265); else the old word of the roads
-    return w ? 'o' + w.trim().slice(1) : `the road to ${r.pick(PLACES.filter(p => p.id !== place)).name} is ${r.pick(['flooded at the ford', 'watched by bandits', 'safe this month', 'full of pilgrims'])}.`; });
+    return w ? 'o' + w.trim().slice(1) : `the road to ${r.pick(PLACES.filter(p => p.id !== place && !p.late)).name} is ${r.pick(['flooded at the ford', 'watched by bandits', 'safe this month', 'full of pilgrims'])}.`; });
   kinds.push(() => `the Ashen Cult ${((R.cult && R.cult.threat) || 0) > 50 ? 'grows bolder every week' : 'is quiet, for now'}.`);
   // a local legend (sim/legends.js), of this place or one the guild knows: heard, it goes in the journal
   { const near = [place, ...Object.keys(L.places || {}).filter(id => id !== place && placeById(id))].flatMap(id => legendsOf(placeById(id), R.seed)).filter(q => !legendRec(L, q.id));
@@ -908,7 +908,7 @@ export const SIG_PIECE = {seam: P => `The shift bell rings at the pithead of ${P
   shearing: P => `The shears are going in the great barn at ${P.name}.`, sheepwash: P => `The brook is dammed below ${P.name}: it is the day of the sheep wash.`,
   withycut: P => `Billhooks are out in the willow holts round ${P.name}.`, basketweave: P => `The lamp is lit in the basket house at ${P.name}, and the makers are at work.`};
 /* the north's own (M6.7, iq-m5-352): the Company goes to its place's own thing and the town turns out for it */
-for (const N of NORTH_SIGS) SIG_PIECE[N.act] = P => `${N.name} at ${P.name}: the Company joins in.`;
+for (const N of PLACE_SIGS) SIG_PIECE[N.act] = P => `${N.name} at ${P.name}: the Company joins in.`;
 /* how likely each of a place's own things turns up a curio (sim/curios.js); the rest of a place's own, a little */
 const CURIO_P = {nightmarket: .1, weirs: .05, yarns: .04, quay: .05, mill: .06, coaching: .07, reedcut: .08, charcoal: .08, passwatch: .07, nets: .08, slaghills: .08, furs: .07,
   docks: .05, boat: .05, smugglers: .08, tattoo: .04, fishing: .04, masterwork: .06, mine: .07, jeweller: .05, longhouse: .07, hunt: .05, feast: .1, tourney: .1, arena: .04, duel: .05, noble: .04, gardens: .04, play: .05, song: .05, wager: .04, fortune: .25};
@@ -1053,7 +1053,7 @@ function questCtx(g, L, place, giverId, r){
   return {placeId: place, giver: giverId, giverP,
     near: (rr, ter) => siteNear(g, place, rr, ter).id,
     deep: rr => { const pool = SITES.filter(s => !s.gone && s.grade >= 4 && g.realm.sites[s.id] && g.realm.sites[s.id].state === 'charted'); return (pool.length ? rr.pick(pool) : siteNear(g, place, rr)).id; },
-    other: rr => rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village').concat(PLACES.filter(p => p.id !== place))).id,
+    other: rr => rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village').concat(PLACES.filter(p => p.id !== place && !p.late))).id,
     scholar: rr => { const sc = PLACES.filter(p => p.services.includes('library')).flatMap(p => worksAt(p.id, 'library')); return sc.length ? rr.pick(sc).id : giverId; },
     someoneIn: rr => { const P2 = rr.pick(PLACES.filter(p => p.id !== place && p.kind !== 'village' && p.kind !== 'camp' && p.kind !== 'fair')); const pp = P2 ? population(P2.id).filter(p => p.work && p.head && ['market', 'tradepost', 'inn', 'docks', 'bank'].includes(p.work)) : []; return pp.length ? rr.pick(pp).id : null; }};
 }

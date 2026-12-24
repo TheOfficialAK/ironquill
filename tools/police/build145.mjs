@@ -52,6 +52,8 @@ export async function industry(){
 
 export async function realm(){
   const out = [], MAP = 'src/view/realmmap.js', err = (t, w) => out.push(F('error', 'realm map (iq-m5-145)', t, w || MAP)), map = src(MAP), art = src('src/view/realmart.js');
+  // the haze over an uncharted place: nothing past its rim, or its box's corners show as pale squares cut straight
+  { const { hazeAt } = await imp(MAP); let worst = 0; for (let e = 1; e < 1.5; e += .01) for (let v = 0; v <= 1; v += .05) worst = Math.max(worst, hazeAt(e, v)); if (worst > 0 || hazeAt(0, .5) < .5) err(`The haze over an uncharted place reaches past its rim (${worst.toFixed(2)}) or is too thin at its heart: pale squares cut straight on the map.`); }
   const fog = map.indexOf('if (F) this.fogLayer(c, ox, oy, vw, vh, t, F)'), occ = map.indexOf('occlude(c, got, ox, oy, TRACK'), marks = map.indexOf('let QM = []; try { QM = questMarks(g); }');
   if (fog < 0 || occ < 0 || fog < occ) err('The fog is laid before the trees drawn again over the travellers (occlude) or the travellers: they poke out of it (the user, 7 Nov).');
   if (marks >= 0 && fog > marks) err('The quest marks are laid under the fog.');

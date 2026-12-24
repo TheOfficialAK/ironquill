@@ -23,7 +23,8 @@ import { auroraSettle, woundSettle } from './northspecial.js';      // the north
 import { notePuzzles } from './puzzles.js';
 import { noteLadder, ladderNotes, topGradeOf, LAD } from './ladder.js';      // the unlock ladder (iq-m5-077)
 import { openDeep } from './changes.js';
-import { siteRegion, riftCurio, findCurioId } from './curios.js';
+import { siteRegion, riftCurio, findCurioId, doorKey } from './curios.js';
+import { HIGH } from './highdungeons.js';
 import { collBoon } from './collections.js';      // the books' boons under one cap (iq-m5-191)
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter, fameRift, fameWound } from './fame.js';
@@ -379,7 +380,8 @@ function settleSite(g, run){
   const BS = R.boss && R.boss.slain && R.boss.site === s.id ? bossSpec(s) : null, bRec = BS ? recordBoss(g, BS, dayNo(g)) : null;
   if (bRec && bRec.kills === 1) RL.feed.push({day: dayNo(g), text: `The Bestiary records a new master: ${BS.name}, ${({undead: 'one of the undead', cultist: 'of the Ashen Cult', beast: 'a great beast', construct: 'an engine of the old smiths', fungal: 'a great growth of the dark', drowned: 'one of the drowned', fey: 'one of the Old Folk', demon: 'a demon out of the pit', barrow: 'a king of the barrow dead', sylvan: 'an old spirit of the woods', bound: 'a spirit that broke its bindings', troll: 'a troll grown old and huge', giant: 'a lord of the giants', gloom: 'a seer of the Sightless', crone: 'a mother of the rook-crones', wraith: 'a queen of the pale spirits', brood: 'a brood queen of the spiders', lurker: 'a lurker grown huge in the dark'})[BS.fam] || 'a great foe'}, the lord of ${s.name}.`, good: true});
   if (R.won && !R.summary && R.time > 0 && !run.squadName){ const mn = Math.round(R.time/60*10)/10; if (st.fast == null || mn < st.fast) st.fast = mn; }      // the guild's fastest clear here, played out (the leaderboards, sim/rivals.js boards)
-  if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; if (!run.squadName) st.wonAt = g.clock || 0; }      // (the Company's own win, for a giant beyond the lair: sim/beasts.js, iq-m5-277)
+  if (R.won){ st.clears++; st.grown = 0; st.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY*(s.late ? HIGH.rest : 1); if (!run.squadName) st.wonAt = g.clock || 0; }      // (the Company's own win, for a giant beyond the lair: sim/beasts.js, iq-m5-277)
+  if (R.won && !run.squadName){ const K = doorKey(g, s.id, (run.heroes.find(h => !h.dead && !h.ally) || {}).name, s.name); if (K) RL.feed.push({day: dayNo(g), text: `${K.name.replace(/^./, m => m.toUpperCase())} comes home from ${s.name}, for the cabinet.`, good: true}); }      // a door the old seat locked (sim/highdungeons.js)
   refillAfter(g, s, R.won, !run.squadName);
   if (!run.squadName) settleTale(g, run);      // the Company has seen for itself: the rumour settled in the quest book (sim/tales.js)      // a clear empties it until it fills again; a fall back leaves it whole (sim/refill.js, iq-m5-188)
   // a Deathmark call: turned back at the lair door, or fell back out of the arena (the boss heals, and remembers them)
@@ -396,7 +398,7 @@ function settleSite(g, run){
   if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won, !!run.squadName), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first)*urgent*(1 + relicPower(g, 'renown'))*(1 + touchK(g, 'renown'))*(run.renownShare == null ? renownPay(g, s.id) : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
+  const rn = Math.round(renownFor(s, R, first && !s.late)*(s.late ? HIGH.rn : 1)*urgent*(1 + relicPower(g, 'renown'))*(1 + touchK(g, 'renown'))*(run.renownShare == null ? renownPay(g, s.id) : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.nights && R.nights.n && !run.squadName) RL.feed.push({day: dayNo(g), text: `Deep in ${The(s.name).replace(/^The /, 'the ')} the Company made camp to sleep before going on.`});      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130): said once, never counted
   if (R.urgent) RL.feed.push({day: dayNo(g), text: `The urgent notice for ${s.name} is answered: half again the gold and renown.`, good: true});
@@ -465,7 +467,7 @@ export function rescue(g, run){
     text = `Every one of the Company fell in ${where}. Heroes of ${run.rival.name}, working the same halls, found ${who} where they lay and carried them out, keeping ${fee} gold of the haul for their trouble.`;
     const q = ((g.realm.rivals || {}).list || []).find(z => z.name === run.rival.name); if (q) touchRival(g, q, 5, 'dungeon', 'Carried the fallen Company out of a dungeon, for a share of the haul.'); }
   else if (squad){ by = 'squad'; hours = 2; text = `Every one of the Company fell in ${where}. ${squad.name}, out on the same contract, went in after them and brought ${who} out on their shoulders.`; }
-  else { by = 'bearers'; const P = site ? PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair').map(p => { const [x, y] = placePt(p.id); return [p, Math.hypot(x - site.x, y - site.y)]; }).sort((a, b) => a[1] - b[1])[0] : null, town = P ? P[0].name : 'the nearest village';
+  else { by = 'bearers'; const P = site ? PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair' && !p.late).map(p => { const [x, y] = placePt(p.id); return [p, Math.hypot(x - site.x, y - site.y)]; }).sort((a, b) => a[1] - b[1])[0] : null, town = P ? P[0].name : 'the nearest village';
     fee = Math.round(Math.max(R.gold*.3, 12*(1 + grade)*grade)); hours = 4 + Math.round(r()*4);
     const items = (run.items || []).filter(q => !BIG_FIND(q)).sort((a, b) => (a.power || 0) - (b.power || 0)); left = Math.min(items.length, Math.floor((run.items || []).length/2));      /* (the poorest half, never a legendary or ancestral: the owner, 20 Dec) */
     if (left){ const drop = new Set(items.slice(0, left)); run.items = shedGems(g, run.items, run.items.filter(it => !drop.has(it))); R.items = run.items.slice(); }

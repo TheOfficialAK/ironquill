@@ -32,6 +32,7 @@ import { entry, faced, rotToward } from '../world/catalogue.js';
 import { floorPlacer } from '../world/place.js';      // the placer over a finished floor, the atlas's rules on (place2)
 import { GIANT_SCALE } from '../world/rules.js';
 import { art, artReady, artSteps } from './propart.js';
+import { campLay, swept, scrubbed } from './campset.js';      /* a night's camp: its small pieces' cells, the litter cleared */
 const T = {VOID: 0, FLOOR: 1};
 /* groups: false brings back iq-m5-195's one or two standing pieces a room (the shots' before); empty: the share of rooms
    left bare; perRoom: groups by the room's floor area [cells, groups]...; budget: ms a frame to paint new 3D pieces */
@@ -484,19 +485,19 @@ function oldStanding(d, rm, inR, clear, nearProp, mark, at, K, seed, got){ const
 /* a piece gives way, at draw time, to what the run puts on the floor that the floor alone cannot foresee: a night's camp
    (its beds, its fire, its barricade) and a quest's aim */
 const WAY = new WeakMap();      // (kept beside the run, never on it)
-function giveWay(run){ const d = run.d, N = run.busy && run.busy.kind === 'night' ? run.busy : null, qo = run.qo; if (!N && !qo) return null;
+export function giveWay(run){ const d = run.d, N = run.busy && run.busy.kind === 'night' ? run.busy : null, qo = run.qo; if (!N && !qo) return null;
   const key = (N ? N.x + ',' + N.y + ':' + (N.bar || []).length : '') + '|' + (qo ? qo.x + ',' + qo.y : ''); const was = WAY.get(run); if (was && was.key === key) return was.cells;
   const cells = new Set(), ring = (x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) cells.add((y + dy)*d.W + x + dx); };
-  if (N){ ring(Math.floor(N.x), Math.floor(N.y), 1); for (const b of N.beds || []){ const [x, y] = b.cell; ring(x, y, 0); ring(x + b.dx, y + b.dy, 0); } for (const q of N.bar || []) ring(q.c, q.r, 0); }
+  if (N){ ring(Math.floor(N.x), Math.floor(N.y), 1); for (const b of N.beds || []){ const [x, y] = b.cell; ring(x, y, 0); ring(x + b.dx, y + b.dy, 0); } for (const q of N.bar || []) ring(q.c, q.r, 0); for (const i of campLay(run, N).cells) cells.add(i); }
   if (qo) ring(Math.floor(qo.x), Math.floor(qo.y), 1);
   WAY.set(run, {key, cells}); return cells; }
 const way = (p, cells, W) => { if (!cells) return false; const x = Math.floor(p.x), y = Math.floor(p.y); for (let j = 0; j < (p.w || 1)*(p.h || 1); j++){ const cx = x + (p.w > 1 ? j : 0), cy = y + (p.h > 1 ? j : 0); if (cells.has(cy*W + cx)){ if (globalThis.__IQ_DRESS) globalThis.__IQ_DRESS.gave = (globalThis.__IQ_DRESS.gave || 0) + 1; return true; } } return false; };
 /* what the view draws on a floor: its own decals and props with the dressing beside them (the same arrays when not a dungeon) */
-export function decalsOf(d, run){ if (!isDungeon(d, run)) return d.decals || []; const D = dungeonDress(d, run.where); if (!D.decals.length) return d.decals || [];
-  if (D.base !== d.decals || D.baseN !== (d.decals || []).length){ D.base = d.decals; D.baseN = (d.decals || []).length; D.allDecals = (d.decals || []).concat(D.decals); } return D.allDecals; }
-export function propsOf(d, run){ if (!isDungeon(d, run)) return d.props; const D = dungeonDress(d, run.where); if (!D.props.length) return d.props;
+export function decalsOf(d, run){ if (!isDungeon(d, run)) return d.decals || []; const D = dungeonDress(d, run.where); if (!D.decals.length) return scrubbed(d, d.decals || []);
+  if (D.base !== d.decals || D.baseN !== (d.decals || []).length){ D.base = d.decals; D.baseN = (d.decals || []).length; D.allDecals = (d.decals || []).concat(D.decals); } return scrubbed(d, D.allDecals); }
+export function propsOf(d, run){ if (!isDungeon(d, run)) return d.props; const D = dungeonDress(d, run.where), nw = q => q.some(p => swept(run, p)) ? q.filter(p => !swept(run, p)) : q; if (!D.props.length) return nw(d.props);
   if (D.pbase !== d.props || D.pbaseN !== d.props.length){ D.pbase = d.props; D.pbaseN = d.props.length; D.allProps = d.props.concat(D.props); }
-  const gw = giveWay(run); if (!gw) return D.allProps; return D.allProps.filter(p => !p.dress || !way(p, gw, d.W)); }
+  const gw = giveWay(run); if (!gw) return nw(D.allProps); return D.allProps.filter(p => p.dress ? !way(p, gw, d.W) : !swept(run, p)); }
 /* the standing 3D pieces as the view's buildings (main.js adds them to run.buildings with the floor's own 3D pieces):
    those in rooms seen, each painted once (a slice a frame within DUNDRESS.budget; a piece not yet painted waits) */
 const PAINTING = new Map();

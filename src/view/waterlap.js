@@ -15,6 +15,7 @@
    zoom moves it with the ground and nothing pops; with the system's reduce motion it stands still (a lap, no bob).
    Off with LAP.bank (the soft banks) and LAP.bob = 0 (the boats still). */
 import { waterEdges, bankLine } from './ground.js';
+import { pastEdge } from './margin.js';
 import { keyedPath, pathKey, pathBox } from './stillframe.js';      // the foam's paths told apart by what they hold (iq-m5-405)
 
 export const LAP = {on: true, speed: .22, per: 2, alpha: .55, breathe: .9,
@@ -66,7 +67,7 @@ export function lapLayer(d){
   return (g, now, H) => {
     if (!LAP.on) return; const S = H.S, E = waterEdges(d), m = g.getTransform(), sx = m.a || 1, sy = m.d || 1;
     const X0 = -m.e/sx - 40, X1 = (g.canvas.width - m.e)/sx + 40, Y0 = -m.f/sy - 40, Y1 = (g.canvas.height - m.f)/sy + 40;
-    if (LAP.bank) drawBanks(g, now, S, bankLine(d), X0 + 32, X1 - 32, Y0 + 32, Y1 - 32);      // (iq-m5-209) the soft banks
+    if (LAP.bank){ const P = bankLine(d); drawBanks(g, now, S, P, X0 + 32, X1 - 32, Y0 + 32, Y1 - 32); if (P.past.length && pastEdge(d, m.e/sx, m.f/sy, g.canvas.width/sx, g.canvas.height/sy)) drawBanks(g, now, S, P.past, X0 + 32, X1 - 32, Y0 + 32, Y1 - 32); }      // (iq-m5-209) the soft banks, and on past the town's edge when it is in sight (427)
     if (stillWater()) now = 0;
     // (iq-m5-405: the foam's dashes gathered by their strength into a path each and filled once: two calls a dash was some
     //  1,700 calls a frame along Reedmarsh's waterside)

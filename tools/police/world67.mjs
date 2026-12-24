@@ -33,7 +33,7 @@ export async function data(){
     if (!(S.north && WA.builtWalls(S.set, set.walls)) && (!META['dw_' + set.walls + '_0'] || !META['dws_' + set.walls + '_0'])) out.push(F('error', 'dungeons', `${S.name}: its setting's walls (${set.walls}) are not in the atlas.`, 'tools/art/world67.py'));
     const kind = PZ.siteKindOf(S); if (kind !== set.kind) out.push(F('error', 'dungeons', `${S.name}: its art kind is ${kind}, not its setting's ${set.kind}.`, 'src/sim/puzzles.js'));
     const fit = Object.values(PZ.PUZZLES).filter(P => (P.fits || {})[kind]); if (fit.length < 3) out.push(F('error', 'dungeons', `${S.name}: only ${fit.length} kinds of puzzle fit a ${kind}.`, 'src/sim/puzzles.js'));
-    const fams = S.north ? ST.famsOf(S) : set.fams;      /* (a northern site breeds its own list, M6.8) */
+    const fams = S.north || S.late ? ST.famsOf(S) : set.fams;      /* (a northern site breeds its own list, M6.8; so does a high dungeon, sim/highdungeons.js) */
     const B = M.bossSpec(S); if (!B || !fams.includes(B.fam)) out.push(F('error', 'dungeons', `${S.name}: its master is not of its setting's families.`, 'src/sim/monsters.js'));
     const ros = M.directorRoster({contracts: 1}, S, 7); if (ros.list.some(m => !fams.includes(m.fam))) out.push(F('error', 'dungeons', `${S.name}: the roster brings a family that does not live in a ${set.name.toLowerCase()}.`, 'src/sim/monsters.js'));
     if (!TI.tipOf('site:' + id) || !TI.tipOf('set:' + S.set)) out.push(F('error', 'dungeons', `${S.name}: no tip for it or its setting.`, 'src/view/tips.js'));

@@ -6,6 +6,7 @@
    (the views' Math.random), and nothing here touches the guild.
    heroChat(g, name, where, o, rnd): where 'town' | 'hall' | 'camp'; o: {place, mates: [names], night, wet}. Returns a
    line or null (the caller then uses its old lines). */
+import { isTrue } from './talkgate.js';      /* what a line says of the guild holds as it is said (24 Dec) */
 import { placeById, RIVERS } from './world.js';
 import { weatherAt, DAY, HOUR, powerAt, NODES, HALL, dayNo } from './realm.js';
 import { bellNow } from './militiabell.js';      // the bell rung when raiders passed (iq-m5-216)
@@ -86,7 +87,16 @@ const PLACE_SAY = {
   withyholme: {bright: ['Every yard\'s got willow stacked in it. Smells green.', 'The basket-makers never stop talking, even weaving.', 'An island of willows in the fen. Who\'d have thought it.',
       'I\'m buying a creel before we go. I\'ve decided.', 'Lovely evening for it, out on the holme.'],
     gloom: ['The fen\'s right up to the doors. Mind your step at night.', 'That big willow on the point gives me the shivers.', 'Lights out on the fen again. Don\'t look at them.',
-      'The causeway floods if it rains hard. Then we\'re stuck.', 'Hear that? Just the rods knocking in the dyke. Probably.']}};
+      'The causeway floods if it rains hard. Then we\'re stuck.', 'Hear that? Just the rods knocking in the dyke. Probably.']},
+  // the new places on today's map (sim/newplaces.js)
+  sallowbar: {bright: ['Look at that. A whole bridge, standing on end.', 'The bargemen wave at everyone. Everyone!', 'I could watch that bar go up all day.', 'Ore from Cinderhold, carts from the capital, and one inn. Clever inn.', 'The children bet on the barges. I\'ve lost twice.'],
+    gloom: ['The river\'s loud tonight. I don\'t like it so near the bed.', 'Somebody\'s in the bar house window with a lantern. Good.', 'What comes down a river at this hour?', 'The chains creak even when the bar\'s down.', 'Nobody\'s crossed for an hour.']},
+  hartsmend: {bright: ['There\'s a fox in there with a bandage. He hates it.', 'That owl turned its head all the way round to watch me.', 'They mend anything here. Not swords. I asked.', 'The fawn walked today. Three steps. The whole hamlet clapped.', 'Even the goats look well rested.'],
+    gloom: ['Something\'s crying in the end stall. Shall we go and see?', 'Wire. All through those woods. Who does that?', 'Walk softly here at night. They only just got them to sleep.', 'The wolf\'s awake. She\'s looking at the door.', 'There\'s a row of little mounds behind that hedge.']},
+  breachwall: {bright: ['Somebody\'s hung their washing on the battlements. I love it here.', 'You can tell the new stone from the old. Give it a winter.', 'The masons sing. Badly. All of them, all day.', 'That old man saluted me. I saluted back. It felt right.', 'The hens go in and out through the hole in the wall like generals.'],
+    gloom: ['The wind comes straight in through that gap.', 'What broke a wall that thick?', 'Forty names, he said. He knows every one.', 'I keep looking at the breach. Anything could walk in.', 'Listen. Somebody\'s still on the wall.']},
+  halfspan: {bright: ['A market on a bridge to nowhere. Who thought of this?', 'I dropped a bun off the end. A pike had it before it landed.', 'They\'ve named the stalls after the arches that fell.', 'Best view in the fen, and you can buy cheese while you look at it.', 'The cat walks the parapet. The whole parapet. I can\'t watch.'],
+    gloom: ['Don\'t go near the end in this light.', 'You can hear the river going round the fallen stones.', 'It just stops. The whole road just stops.', 'I saw a light on the other stump. There\'s nobody over there.', 'How many were on it when it went?']}};
 /* the quest in hand, said the way people mention a job (iq-m5-114: its title is the journal's, never said in quotes) */
 const QUEST_SAY = ['We\'re not here for the sights. There\'s the job.', 'Don\'t forget why we came.', 'Somebody\'s counting on us for this one.', 'After this job, I want a long sleep.', 'What do you make of this business we\'ve taken on?', 'I keep turning this job over in my head.',
   'The sooner it\'s done, the sooner we\'re home.', 'Any word on the job?', 'This job\'s been nagging at me.', 'Let\'s not dawdle. People are waiting on us.'];
@@ -194,7 +204,7 @@ export function heroChat(g, name, where, o, rnd){
       add(squadSay(cap, voiceFor(h0), gr, q.leader), FRIEND_TUNE.squad*(cap ? 1.4 : 1), {}, 'squad'); } }
   if (!pool.length) return null;
   // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
-  for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
+  const ok = isTrue(g, {where}); for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2])) && ok(fill(t, p[2]), p[3] && p[3].replace(/^\w+:/, ''))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
   let t = r()*live.reduce((a, p) => a + p[1], 0); for (const [lines, w, v, kind] of live){ t -= w; if (t <= 0){ LAST.kind = kind; return fill(pick(lines), v); } }
   const [lines, , v, kind] = live[live.length - 1]; LAST.kind = kind; return fill(pick(lines), v);
 }
@@ -233,7 +243,10 @@ export function townMood(g, where, o){
 const asHero = (g, n) => { const h = g.heroes && g.heroes[n]; return h ? {name: n, cls: h.cls, traits: h.traits || [], mood: h.mood || 0} : null; };
 /* an exchange between two of the Company in a town, the hall or a camp: {text, reply: {name, text}} (the reply said a
    moment later by its hero), or {text} alone, or null. Lines are plain: the caller puts each in its speaker's voice */
-export function heroExchange(g, name, where, o, rnd){
+export function heroExchange(g, name, where, o, rnd){ const ok = isTrue(g, {where});      /* (every turn of it true, or another is found) */
+  for (let i = 0; i < 3; i++){ const x = exchangeOf(g, name, where, o, rnd); if (!x || [x.text, x.reply && x.reply.text, ...(x.more || []).map(m => m.text)].every(t => !t || ok(t, x.topic || x.fam))) return x; }
+  return null; }
+function exchangeOf(g, name, where, o, rnd){
   const r = rnd || Math.random, me = asHero(g, name); if (!me) return null;
   const mates = ((o && o.mates) || []).filter(n => n !== name).map(n => asHero(g, n)).filter(Boolean), ctx = townMood(g, where, o);
   if (!mates.length){ const s = moodLine(ctx, me, r); return s ? {text: s.text, by: name, mood: s.mood, fam: s.fam, reply: null} : null; }
@@ -247,7 +260,7 @@ export function heroExchange(g, name, where, o, rnd){
     if (tx){ const by = mates.filter(m => !tx.about || m.name !== tx.about), b = by.length ? by[Math.floor(r()*by.length)] : null;
       if (b) return {text: tx.text, by: name, mood: tx.mood, fam: 'topic', topic: tx.topic, reply: {name: b.name, text: tx.reply}}; } }
   // what just happened, talked over (sim/talkhook.js, TK1): the speaker's opener in their voice and one of the others' answer
-  if (r() < HOOK.reply){ const hx = reactExchange(g, voiceFor(g.heroes[name]), where, Object.assign({}, o, {me: name, ctx: ctxOf(g, o)}), r); if (hx){ const [A, B2] = hx.pair.map(s => s.replace(/^([a-z]+\|)+/, '')); if (!saidLately(null, A)){ const b = mates[Math.floor(r()*mates.length)]; return {text: A, by: name, mood: null, fam: 'hook', topic: hx.kind, reply: {name: b.name, text: B2}}; } } }
+  if (r() < HOOK.reply){ const hx = reactExchange(g, voiceFor(g.heroes[name]), where, Object.assign({}, o, {me: name, ctx: ctxOf(g, o)}), r); if (hx){ const [A, B2] = hx.pair.map(s => s.replace(/^([a-z]+\|)+/, '')); const L2 = hx.by ? mates.filter(m => hx.by.includes(m.name)) : mates; if (!saidLately(null, A) && L2.length){ const b = L2[Math.floor(r()*L2.length)]; return {text: A, by: name, mood: null, fam: 'hook', topic: hx.kind, reply: {name: b.name, text: B2}}; } } }
   // the speaker opens (else another of them, when nothing fits the speaker); one of the others answers. Those who may
   // answer are drawn from everyone there (iq-m5-147: before, only the first three, so a fifth or sixth never answered)
   const pool = mates.slice(); for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }

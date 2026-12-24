@@ -141,6 +141,19 @@ C.push(
   ['sg_chapelglass', 'A pane from St Brede\'s', 'sights', 'varrowmill', ['sight'], 'shard', ['#a04a4a', '#c8b060'], 'A diamond of red glass from the fallen chapel on the Brede road, a saint\'s halo still in its lead.']);
 for (const P of PLACES.filter(q => q.kind === 'village' && !q.dyn)) C.push([`pz_badge_${P.id}`, `${P.name}'s wake badge`, 'prizes', `village:${P.id}`, ['wake'], 'badge', ['#e0e4ec', ['#3a6ab8', '#b83a3a', '#2e7a4e', '#6a3a8a', '#c8962e', '#3a8a8a'][P.id.length % 6]],
   `A pilgrim's badge of ${saintOf(P)}, ${P.name}'s own saint, given at its wake to those who walked in the procession.`]);
+// the keys of the old seat's doors (Dec 2026, sim/highdungeons.js): each brought out by the Company the first time it wins
+// through the sealed place it belongs to, near the hall (doorKey, from sim/guild.js settleSite); a shelf, never a set
+export const DOOR_KEYS = {cistern: 'ok_lidkey', coldarmoury: 'ok_forgekey', graincut: 'ok_bargepin', eighthlamp: 'ok_lampkey', hedgeking: 'ok_leafkey', undercroft: 'ok_stonekey', firstmound: 'ok_guildkey', winterdoor: 'ok_twinkey', lowtower: 'ok_stairkey'};
+C.push(
+  ['ok_lidkey', 'The key to the cistern lid', 'doors', '*', [], 'wardkey', ['#6f8a7c', '#3f5f5c'], 'Bronze gone green, as long as a forearm, with the seat\'s mark filed off the bow so nobody would ask what it opened.'],
+  ['ok_forgekey', 'The last smith\'s key', 'doors', '*', [], 'cogkey', ['#4e4644', '#e0662e'], 'Black iron, still warm a week after it was carried out. The smith wore it round his neck, and there is a burn in the cord to match.'],
+  ['ok_bargepin', 'The Grain Fleet\'s mooring pin', 'doors', '*', [], 'pinkey', ['#a8885a', '#5a4632'], 'A locking pin of horn and brass from the chain that held nine barges. The chain was locked on the land side.'],
+  ['ok_lampkey', 'The eighth lamp\'s key', 'doors', '*', [], 'lampkey', ['#d8b45a', '#f6e6a0'], 'A little gilt key for trimming a chapel lamp. Seven were made and seven are written down. This is the other one.'],
+  ['ok_leafkey', 'The tenant\'s silver key', 'doors', '*', [], 'leafkey', ['#c8d4dc', '#6a9a5a'], 'Silver, and it grows: there is a bud on the bow now that was not there when the Company brought it home.'],
+  ['ok_stonekey', 'A key cut from the hill', 'doors', '*', [], 'stonekey', ['#8e8778', '#5b554b'], 'One piece of grey stone, worn by hands with too few fingers. It fits the quarry\'s door and no lock anyone has made since.'],
+  ['ok_guildkey', 'The first guild\'s gate key', 'doors', '*', [], 'crownkey', ['#9a7a3e', '#8a2a2a'], 'A gate key with a guild\'s badge on it, scratched out. It turns in the hall\'s own gate, if anybody cares to try.'],
+  ['ok_twinkey', 'The two keys of the Winter Door', 'doors', '*', [], 'twinkeys', ['#a8bcd4', '#5a3a34'], 'Two keys on one ring, the same to the last notch: one was in the lock outside, and one was in a hand.'],
+  ['ok_stairkey', 'The key of the lowest floor', 'doors', '*', [], 'stairkey', ['#6e6a84', '#e0b45c'], 'It opens the bottom door of the Downward Tower, and there is a blank beside it on the ring for the floor below.']);
 C.push(...NORTH_CURIOS, ...NORTH_PRIZES);
 export const CURIOS = Object.fromEntries(C.map(([id, name, set, where, src, shape, cols, what]) => [id, {id, name, set, where, src, shape, cols, what}]));
 /* the sets: one for each region, and the wanderers'; a full set's boon, small and capped */
@@ -159,6 +172,8 @@ export const SETS = {
   prizes: {name: 'Prizes of the places', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Prizes and keepsakes the places gave the Company: won, saved, earned or given.'},
   // the sights' keepsakes (iq-m5-309): a shelf, never a set to complete
   sights: {name: 'Keepsakes of the sights', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keepsakes the Company found where it stopped by the roads to look round.'},
+  // the old seat's keys: a shelf, and how many doors were locked is never said
+  doors: {name: 'Keys of the old seat', region: null, boon: {gold: 0, standing: 0}, open: true, blurb: 'Keys to the places the old seat locked and struck off its own map.'},
   ...NORTH_CURIO_SETS};
 export const BOON_CAP = .05;
 export const setOf = k => Object.values(CURIOS).filter(c => c.set === k);
@@ -197,6 +212,8 @@ export function findCurioId(g, id, placeId, hero, how){
   if (companyAway(g)) packGear(g, entry, 'found', from); else (g.cabinet || (g.cabinet = [])).push(Object.assign(entry, {home: g.clock || 0}));
   return c;
 }
+/* a sealed door's key, brought out when the Company wins through it, once */
+export const doorKey = (g, siteId, hero, name) => DOOR_KEYS[siteId] ? findCurioId(g, DOOR_KEYS[siteId], siteId, hero, `Brought out of ${name}`) : null;
 /* the sets made whole since last asked (the life engine tells each once): [set key] */
 export function newSets(g){ const S = g.cabinetSets || (g.cabinetSets = []), out = [];
   for (const k of Object.keys(SETS)) if (!SETS[k].open && !S.includes(k) && setOf(k).every(c => shelf(g).some(q => q.id === c.id))){ S.push(k); out.push(k); }

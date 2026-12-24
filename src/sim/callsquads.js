@@ -25,7 +25,7 @@ import { placeById } from './world.js';
 import { pathBetween, legHours, placeName, placePt } from './company.js';
 import { withNights, hourOfClock } from './travel.js';
 import { fixSquads, squadAt, SQ_TUNE } from './squads.js';
-import { startOf, compose } from './squadway.js';
+import { startOf, compose, homeBefore } from './squadway.js';
 import { injured } from './hall.js';
 import { gearHold } from './wear.js';
 import { markOwn } from './sentby.js';
@@ -145,7 +145,8 @@ export function sendToCall(g, C, id){
   const q = fixSquads(g).list.find(y => y.id === id), W = callWindow(g, C), way = z.way, t = g.clock || 0;
   const dest = W.then || W.node, arrive = way.start + way.hours*HOUR, done = C.k === 'hold' ? Math.max(arrive, (C.day - 1)*DAY + CALLSQ.wait*HOUR) : arrive + HOUR;
   const raw = pathBetween(dest, 'hall', g) || [placePt(dest), placePt('hall')], back = withNights(raw, hourOfClock(done)), bh = legHours(g, back) || 1;
-  q.trip = markOwn({call: C.n, callK: C.k, ally: C.id, allyName: C.name, sledge: !!C.sledge, dest, from: C.from || null, party: z.fit.slice(), seed: hashSeed('callsquad', q.id, t | 0, g.realm.seed) >>> 0,
+  const back0 = homeBefore(g, q);
+  q.trip = markOwn({...(back0 ? {back0} : {}), call: C.n, callK: C.k, ally: C.id, allyName: C.name, sledge: !!C.sledge, dest, from: C.from || null, party: z.fit.slice(), seed: hashSeed('callsquad', q.id, t | 0, g.realm.seed) >>> 0,
     start: t, arrive, done, end: done + bh*HOUR, path: way.path, legs: way.legs, legsB: back.legs || null, pathB: back});
   return null; }
 /* the call's state set for a squad (the Company's road never stages it: set: true) */

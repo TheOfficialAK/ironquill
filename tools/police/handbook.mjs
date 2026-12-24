@@ -128,7 +128,7 @@ export async function pages(H, T, words, o){ o = o || {}; const out = [], hb = '
 export const CURIO_WAYS = {'src/sim/life.js': [/trades/i, /Harvest Home/, /legend/i], 'src/sim/gullrock.js': [/Gull Rock/], 'src/sim/beasts.js': [/great beast/i],
   'src/sim/guild.js': [/Rift/], 'src/sim/rifts.js': [/Rift/], 'src/sim/pursuits1.js': [/prize/i], 'src/sim/pursuits2.js': [/prize/i], 'src/sim/pastimes.js': [/prize/i], 'src/sim/wayfare.js': [/prize/i],
   'src/sim/sights.js': [/sight/i], 'src/sim/hamlets.js': [/prize/i]};
-const SET_WORD = {wanderers: /wanderers/i, beasts: /great beasts/i, rifts: /Rifts/, legends: /legends/i, prizes: /prizes/i, sights: /sight/i};
+const SET_WORD = {wanderers: /wanderers/i, beasts: /great beasts/i, rifts: /Rifts/, legends: /legends/i, prizes: /prizes/i, sights: /sight/i, doors: /old seat/i};
 export async function curioWays(o){ o = o || {}; const out = [], H = await imp('src/view/handbook.js'), C = await imp('src/sim/curios.js'), T = await imp('src/view/tips.js'), hb = 'src/view/handbook.js';
   const P = o.page || H.HANDBOOK.find(p => p.id === 'curios'), text = P ? ['what', 'you', 'guild', 'finish', 'where'].map(k => P[k] || '').join(' ') : '';
   if (!P){ out.push(F('error', 'handbook', 'No page "Curios and the cabinet".', hb)); return out; }

@@ -10,6 +10,21 @@ const X = (...a) => a;
    about, 'other' anyone else) */
 import { NORTH_RUN } from './northdeeptalk.js';
 export const RUN_BANK = [
+  /* the ground of a place nobody built (view/cavefloor.js; world growth 5) */
+  {id: 'bare_ground', feat: ['world-growth-5'], a: 'any', b: 'other',
+    live: run => { const w = run.where; if (run.inFight || !w || w.rift || run.t < 40) return null; const k = {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe'}[w.set] || (!w.set || w.set === 'crypt') && (w.kind === 'cave' || w.kind === 'den') && w.kind; return k ? {k} : null; },
+    ex: X(['cave|Watch the pale rims. There\'s water inside them.', 'Found one already. With my boot.'], ['cave|calm|Nobody cut this. It just wore down.', 'Took its time, too.'],
+      ['den|tense|That straw\'s been slept on.', 'Then let\'s not be here at bedtime.'], ['den|wry|Bones by the bed. Untidy sort of host.', 'I\'ll mention it if we meet.'],
+      ['ice|You can see right down into it.', 'I\'d rather look ahead, thanks.'], ['ice|tense|Was that crack there before?', 'Keep walking. Lightly.'],
+      ['roots|Mind the roots. They come up higher than they look.', 'So does my dinner, at this rate.'], ['roots|calm|There\'s amber lying about down here.', 'Leave the small ones. We\'d never get out.'],
+      ['sea|The sand\'s still wet.', 'Then the sea was here this morning. Don\'t dawdle.'], ['sea|wry|I\'ve half a beach in my boots.', 'Carry it out. Somebody may want it.'],
+      ['howe|These boards came off a ship.', 'She\'s carrying us, then. Step kindly.'], ['howe|calm|They laid rushes for him, all the way in.', 'Somebody was fond of him.'])},
+  /* what the party has done to the place shows (view/dundoors.js, view/trapart.js; world growth 3): the vault's chest emptied, a trap made safe */
+  {id: 'left_behind', feat: ['world-growth-3'], a: 'any', b: 'other',
+    live: run => { if (run.inFight || !run.d) return null; if ((run.d.props || []).some(p => p.chest && p.opened)) return {k: 'chest'}; return (run.d.traps || []).some(t => t.disarmed) ? {k: 'trap'} : null; },
+    ex: X(['chest|wry|Did you get the coins at the bottom?', 'I got the lining and two splinters. Yes.'], ['chest|Should we shut the lid again?', 'Leave it open. Saves the next lot the trouble.'],
+      ['chest|calm|Somebody packed that chest thinking they\'d be back for it.', 'A long time ago. They won\'t mind now.'], ['trap|Is that thing truly safe now?', 'It\'s wedged. Still, don\'t dance on it.'],
+      ['trap|wry|You left your good peg in that trap.', 'It\'s doing more good there than in my pocket.'], ['trap|tense|How many more of those, do you think?', 'More than we\'ve found. Watch the floor.'])},
   {id: 'tactics', feat: ['iq-m5-167', 'iq-m5-171'], a: 'any', b: 'other',
     live: run => { const c = run.talk && run.talk.called; return c && !run.inFight && run.t - c.t < 120 ? {k: c.kind} : null; },
     ex: X(['pull|That doorway saved our skins.', 'Ten of them, one at a time. That\'s the trick of it.'], ['pull|Good call, pulling back to the door.', 'Better than standing in the middle of them.'],

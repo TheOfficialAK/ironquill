@@ -188,18 +188,18 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now, R){
   if (wpn && wl && wpn.finish) on('weap', q => motes(q, wl, x, y, flip, s, wpn.finish === 'star' ? '255,236,168' : '196,232,255', now + 1.1, 2));      // rime- or star-forged (R9): a cold or a starlit drift off it
   if (wpn && wl && wpn.beast && PRIZES[wpn.beast]) on('weap', q => motes(q, wl, x, y, flip, s, PRIZES[wpn.beast].glow, now + .7, 3));      // a great beast's prize: its colour drifting off it (iq-m5-277)
   if (off && ol && off.beast && PRIZES[off.beast]) on('off', q => motes(q, ol, x, y, flip, s, PRIZES[off.beast].glow, now + 1.9, 2));
-  for (const [kind, L] of Q){ if (kind === 'weap' && R.behind){ behind(g, R, x, y, s, q => { for (const fn of L){ q.globalCompositeOperation = 'lighter'; fn(q); } }); continue; }      // (added on the one picture, as each was added on the scene)
+  for (const [kind, L] of Q){ if (kind === 'weap' ? R.behind : kind === 'off' && R.offBehind){ behind(g, R, kind, x, y, s, q => { for (const fn of L){ q.globalCompositeOperation = 'lighter'; fn(q); } }); continue; }      // (added on the one picture, as each was added on the scene)
     g.save(); R.at(g, kind); for (const fn of L) fn(g); g.restore(); }
 }
-/* what glows off a weapon drawn behind the body (iq-m5-408): drawn on a picture of its own, the figure cut out of it (as it
+/* what glows off a weapon or a quiver drawn behind the body (iq-m5-408): drawn on a picture of its own, the figure cut out of it (as it
    covers the weapon itself), then laid added as it would have been; at its full strength where it shows */
 const BEH = {c: null, gl: null};
-function behind(g, R, x, y, s, fn){ if (typeof document === 'undefined') return; const w = 112*s, h = 112*s, X = Math.round(x - 56*s), Y = Math.round(y - 84*s);
+function behind(g, R, kind, x, y, s, fn){ if (typeof document === 'undefined') return; if (g.aside && g.aside(q => { R.at(q, kind); fn(q); }, R.cover)) return;      /* (425: on the chip made aside with the frame's others, gfx/glbatch.js) */ const w = 112*s, h = 112*s, X = Math.round(x - 56*s), Y = Math.round(y - 84*s);
   const gpu = !!g.__gpu; let c = gpu ? BEH.gl : BEH.c;      // (GPU mode, WebGL stage 3: the glow's picture kept on the chip, so it is not sent there each frame)
   if (gpu && !(c && c.chip === g.chip)){ c = BEH.gl = g.layer(Math.ceil(w), Math.ceil(h)); }
   if (!c || c.width < w || c.height < h){ if (gpu){ c.width = Math.max(c.width, Math.ceil(w)); c.height = Math.max(c.height, Math.ceil(h)); } else { c = BEH.c = document.createElement('canvas'); c.width = w; c.height = h; } }      /* (drawlint: one kept picture, cleared a use) */
   const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, c.width, c.height); q.imageSmoothingEnabled = false;
-  q.setTransform(1, 0, 0, 1, -X, -Y); q.save(); R.at(q, 'weap'); fn(q); q.restore(); R.cover(q); q.setTransform(1, 0, 0, 1, 0, 0);
+  q.setTransform(1, 0, 0, 1, -X, -Y); q.save(); R.at(q, kind); fn(q); q.restore(); R.cover(q); q.setTransform(1, 0, 0, 1, 0, 0);
   g.save(); g.globalCompositeOperation = 'lighter'; g.drawImage(c, 0, 0, w, h, X, Y, w, h); g.restore(); }
 /* skyiron's own look (iq-m5-219): the meteoric iron's cold blue-grey catching the light, a sheen that runs down the
    piece's length now and then (the skyiron ramp of view/propart.js: #b8c4dc lightest, #66708e its middle) */

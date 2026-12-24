@@ -21,15 +21,18 @@
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
 import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's uniques (iq-m5-353) */
+import { isTrue } from './talkgate.js';      /* what a line says of the guild holds as it is said (24 Dec) */
 import { placeById, RIVERS, CITY_WAYS } from './world.js';
 import { greatStarSince } from './northplaces.js';      // (the great star, N7)
 import { HAMLET_PLACES as HAMLET_IDS } from './hamlets.js';
+import { NEW_TOPICS, NEW_SAMPLES, NEW_FEATURE } from './newplacetalk.js';      // the new places on today's map
 import { NORTH_TOPICS, NORTH_SAMPLES, NORTH_FEATURE } from './northtalk.js';      // the north (M6.7, iq-m5-352)      // the south's hamlets (iq-m5-309; read only)
 import { NORTH_DEEP_TOPICS, NORTH_DEEP_SAMPLES, NORTH_DEEP_FEATURE } from './northdeeptalk.js';      // the north's dungeons (M6.8)
 import { NORTH_SET_TOPICS, NORTH_SET_SAMPLES, NORTH_SET_FEATURE, NORTH_UQ_FEATURE, MYTHIC_SET_FEATURE, NORTH_SET2_FEATURE } from './northsettalk.js';      // the north's legendary sets I (G21)
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { show as colourShow, daysKnown, decorCount as colourDecor } from './colours.js';      /* the guild's colours read (iq-m5-345; read only) */
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
+import { DOOR_KEYS, CURIOS } from './curios.js';      // the old seat's doors (sim/highdungeons.js)
 import { SITES, DAY, HOUR, siteById, weatherAt, dayNo } from './realm.js';
 import { storyBeat } from './arcs.js';      // the story's work in between (iq-m5-328; read only)
 import { FAMILIES } from './monsters.js';
@@ -290,6 +293,35 @@ export const TOPICS = [
     house: L('here|tense|The Steward says the roads near {place} are shut until it moves on.', 'far|There\'s talk of {beast} in every letter that comes in.')},
   /* the four lesser beasts of 2 Dec (docs/designs/beasts-more.html): the Gallows Drake, Old Bruin, the Ironshell and Mother
      Loom, each spoken of as itself while it roams; and several beasts loose in the realm at once */
+  /* the ground of the country the Company camps in (view/openland.js; k: the country; only the camp by the road says which) */
+  {id: 'open_ground', feat: ['world-growth-2'], where: 'camp', w: .6,
+    live: (g, o) => o && o.land ? {k: o.land} : null,
+    say: L('farm|Stubble. Mind where you put your blanket down.', 'farm|calm|You can smell the hay from here. Good country, this.', 'wood|calm|All these leaves. Softest bed I\'ve had this week.', 'wood|wry|I shook half the wood out of my boots just now.',
+      'weald|The moss swallows every step. You\'d never hear anyone coming.', 'weald|tense|It\'s too quiet underfoot here. I\'ll take an early watch.', 'fen|wry|I found the dry patch. It lasted until I sat on it.', 'fen|That black water has no bottom, they say. Stay on the peat.',
+      'hills|calm|Heather makes a fair mattress, if you lie the right way.', 'hills|Loose stones all down that slope. Watch your ankles.', 'frost|The wind\'s scoured it down to the gravel over there. Pitch on the snow side.', 'frost|wry|My blanket\'s frozen to the ground. At least it won\'t blow away.',
+      'ash|I\'ve got cinders in places cinders shouldn\'t be.', 'ash|grim|That rock ran like water once. Think on that while you sleep.', 'shatter|awed|The ground looks back at you here. It\'s all glass.', 'shatter|tense|Keep your boots on. One of those splinters would go clean through.',
+      'coast|calm|Shingle\'s noisy. Good. Nobody creeps up on us tonight.', 'coast|wry|There\'s sand in the bread again.', 'burnt|grim|The ash is still warm under the top of it.', 'burnt|The grass will be back by spring. It always is.'),
+    ex: L(['farm|Whose field is this?', 'Someone who\'s got the harvest in. They won\'t mind us.'], ['wood|You\'ve a leaf in your hair.', 'I\'ve several. I\'m keeping them.'], ['weald|Is that a root or a snake?', 'A root. I stepped on it earlier to be sure.'], ['fen|wry|Why are you sitting on your shield?', 'Because it floats.'],
+      ['hills|Is that a sheep up there?', 'It\'s a white stone. I waved at it too.'], ['frost|Is the ice safe to cross?', 'Where it\'s blue. Not where it\'s cracked.'], ['ash|Does it ever cool?', 'On top. Don\'t go digging.'], ['shatter|Can I take a piece home?', 'If you wrap it. Twice.'],
+      ['coast|What are you looking for?', 'Flat ones. They skip better.'], ['burnt|grim|Who lived here?', 'I don\'t know. Let\'s keep the fire small tonight.'])},
+  /* the homes of the place, by its country (view/homeart.js; k as own_place's) */
+  {id: 'homes_here', feat: ['world-growth-4'], where: 'town', w: .5,
+    live: (g, o) => { const P = o && o.place && placeById(o.place), I = P && P.kind !== 'camp' && P.kind !== 'fair' && identityOf(P); return I ? {k: I.fit, place: P.name} : null; },
+    say: L('capital|You can tell who has money here by counting the chimneys.', 'capital|wry|A tower on a house. What\'s he watching for, the baker?', 'capital|grim|Fine houses up there. Down this end the roof\'s held on with stones.', 'capital|One of those courtyards would do me. Just the courtyard.',
+      'port|Somebody\'s stood his old boat on its end and filled it with rope.', 'port|calm|Nets drying on every other wall. It\'s a working town.', 'fen|calm|Boards round the house and reeds to the door. You could fish from bed.', 'fen|wry|Do the houses here ever just float off?',
+      'mine|Black walls, black roofs. I\'d lose my own house coming home.', 'mine|grim|That hut\'s boards never matched. They used what the pit threw out.', 'frost|The roofs are steep so the snow slides. I asked.', 'frost|wry|Beasts carved on the gables. I\'d sleep facing the wall.',
+      'lowland|calm|I like a roof that comes down that low. Looks like it\'s pulled its hat on.', 'lowland|People at one end, cows at the other. Warm, they say.', 'weald|Whole trees in those walls. You can see where they bent.'),
+    ex: L(['Which one would you have?', 'The one with smoke coming out of it.'], ['capital|Could we afford one of those?', 'The gate, perhaps.'], ['port|wry|Is that a boat or a shed?', 'It was a boat. It\'s retired.'], ['fen|What\'s that hanging by the door?', 'Eel traps. Don\'t put your hand in.'],
+      ['mine|Is it always this dark?', 'Only the walls. The people are cheerful enough.'], ['frost|Why\'s the door so small?', 'So the cold has to bend down.'], ['lowland|Did that house just moo?', 'The back half did.']),
+    folk: L('My grandfather built that roof. My father mended it. I complain about it.', 'It\'s a small house, but it\'s dry.')},
+  {id: 'yard_walls', feat: ['world-growth-6'], where: 'town', w: .4,
+    live: (g, o) => { const P = o && o.place && placeById(o.place), I = P && P.kind !== 'camp' && P.kind !== 'fair' && identityOf(P); return I ? {k: I.fit, place: P.name} : null; },
+    say: L('capital|They\'ve patched the city wall again. New stone, same hole.', 'capital|wry|Brick round the garden, ivy on the brick. That\'s money with a hat on.', 'port|Half these fences came in on the tide.', 'port|calm|They limewash the wall every spring. The sea has it off by autumn.',
+      'fen|Willow, woven wet. It\'ll take root if you turn your back.', 'fen|wry|A fence like that keeps out a duck, if the duck\'s polite.', 'mine|Everything\'s tarred here. Mind your sleeve on that fence.', 'mine|grim|Somebody hit that wall with a cart. Or the cart hit back.',
+      'frost|Whole logs, laid flat. That\'s for the drifts, not the neighbours.', 'frost|wry|Sharpened stakes round a cabbage patch. What are their rabbits like?', 'lowland|calm|That hedge has been laid by somebody who knew how.', 'lowland|There\'s a rail down. I could fix that.', 'weald|They don\'t saw them here. They just lay the tree down.'),
+    ex: L(['Shut the gate after you.', 'It was open when I came.'], ['Why don\'t they mend that fence?', 'They did. Twice, by the look of it.'], ['capital|How old\'s that wall?', 'Which bit?'], ['port|Is that a ship\'s plank in the fence?', 'It\'s got a name on it. Well, half of one.'], ['frost|wry|Good stout fence.', 'It\'s to stop the snow getting in.'],
+      ['mine|You\'ve tar on your elbow.', 'I leaned. I won\'t again.'], ['lowland|I used to jump hedges like that.', 'Over them, or into them?']),
+    folk: L('Mind that rail. I\'ve been meaning to see to it since the thaw.', 'A good fence and a shut gate, that\'s all I ask.')},
   {id: 'beast_four', feat: ['beasts-more'], where: 'town,hall,camp', w: 1,
     live: (g, o) => { const L = ((g.realm && g.realm.beasts && g.realm.beasts.list) || []).filter(b => !b.gone && ['drake', 'bruin', 'ironshell', 'loom'].includes(b.kind)); if (!L.length) return null; const b = L[(o && o.n) ? o.n % L.length : 0];
       return {k: b.kind, place: placeName(b.near) || 'the roads'}; },
@@ -1660,7 +1692,7 @@ const BACK_DAY = 1800;
    'them': the speaker welcomes, the returner answers, another (or the speaker) gives the news; 'me': the returner opens,
    a friend answers and gives the news */
 export function reunionExchange(g, name, o, r, seen){ const R = r || Math.random, v = TOPIC_FORCE.on ? (TOPIC_FORCE.on.reunion ? Object.assign({}, TOPIC_FORCE.on.reunion) : null) : reunionLive(g, Object.assign({}, o, {name})); if (!v) return null;
-  const grave = friendHurt(g, Object.assign({}, o, {name})), ls = linesOf(REUNION, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply)))); if (!ls.length) return null;
+  const grave = friendHurt(g, Object.assign({}, o, {name})), ls = linesOf(REUNION, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply))) && [x.text, x.reply].every(t => isTrue(g, {where: o && o.where || 'hall'})(t, 'reunion', v.rec && v.rec.names))); if (!ls.length) return null;
   const l = ls[Math.floor(R()*ls.length)], here = ((o && o.mates) || []).filter(n => n !== name), others = here.filter(n => !v.rec.names.includes(n));
   const replyBy = v.side === 'them' ? v.who : (others[Math.floor(R()*others.length)] || null); if (!replyBy || replyBy === name) return null;
   const teller = v.side === 'them' ? (others.find(n => n !== name) || name) : replyBy, news = backNews(g, v.rec, [name].concat(here), R).filter(t => !(seen && seen(t))).slice(0, 1);
@@ -1727,7 +1759,7 @@ const fits = (keys, v) => keys.every(k => (k === 'open' ? v.wrong === null : k =
   Object.values(v).includes(k)));
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null && v[k] !== false && v[k] !== true ? String(v[k]) : m);
 /* a test hook for the policing: situations forced on with their slots ({id: slots}) */
-TOPICS.push(...NORTH_TOPICS, ...NORTH_DEEP_TOPICS, ...NORTH_SET_TOPICS);      // the north's talk (M6.7, iq-m5-352; sim/northtalk.js)
+TOPICS.push(...NEW_TOPICS, ...NORTH_TOPICS, ...NORTH_DEEP_TOPICS, ...NORTH_SET_TOPICS);      // the north's talk (M6.7, iq-m5-352; sim/northtalk.js)
 export const TOPIC_FORCE = {on: null};
 /* the situations going on for this speaker here: [{T, v}] */
 export function liveTopics(g, where, o = {}){ const out = [];
@@ -1754,7 +1786,7 @@ export function topicChat(g, name, where, o, r, seen){ const R = r || Math.rando
   const grave = friendHurt(g, Object.assign({}, o, {name})), pool = [];
   const me = name ? new RegExp(`\\b${String(name).replace(/\W/g, '')}\\b`) : null;      // (never a line that names its own speaker: natural talk, iq-m5-217)
   const gone = absentOf(g, name, o);
-  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text)) && !(gone && gone.test(x.text)) && !(me && me.test(x.text))); if (ls.length) pool.push([T, ls]); }
+  for (const {T, v} of live){ const ls = linesOf(T, 'say', v, {grave}).filter(x => !(seen && seen(x.text)) && !(gone && gone.test(x.text)) && !(me && me.test(x.text)) && isTrue(g, {where})(x.text, T.id)); if (ls.length) pool.push([T, ls]); }
   if (!pool.length) return null; let x = R()*pool.reduce((a, p) => a + p[0].w, 0);
   for (const [T, ls] of pool){ x -= T.w; if (x <= 0){ const l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; } }
   const [T, ls] = pool[pool.length - 1], l = ls[Math.floor(R()*ls.length)]; return {text: l.text, mood: l.mood, topic: T.id}; }
@@ -1763,12 +1795,12 @@ export function topicExchange(g, name, where, o, r, seen){ const R = r || Math.r
   const grave = friendHurt(g, Object.assign({}, o, {name})), pool = [];
   const gone = absentOf(g, name, o);
   for (const {T, v} of live){ if (T.id === 'reunion') continue;      // (a reunion's reply is the returner's own: reunionExchange)
-    const ls = linesOf(T, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply))) && !(gone && (gone.test(x.text) || gone.test(x.reply)))); if (ls.length) pool.push([T, ls, v.mate || null]); }
+    const ls = linesOf(T, 'ex', v, {grave}).filter(x => !(seen && (seen(x.text) || seen(x.reply))) && !(gone && (gone.test(x.text) || gone.test(x.reply))) && [x.text, x.reply].every(t => isTrue(g, {where})(t, T.id))); if (ls.length) pool.push([T, ls, v.mate || null]); }
   if (!pool.length) return null; const [T, ls, about] = pool[Math.floor(R()*pool.length)], l = ls[Math.floor(R()*ls.length)]; return {text: l.text, reply: l.reply, mood: l.mood, topic: T.id, about}; }
 /* a townsperson's, keeper's or the household's line about what is going on (kind 'folk' | 'keeper' | 'house') */
 export function otherLine(g, kind, where, o, r, seen){ const R = r || Math.random, live = liveTopics(g, where, o || {}), grave = friendHurt(g, o || {}), pool = [];
   for (const {T, v} of live){ if (kind === 'folk' && T.id === 'country' && o && o.place){ const P = placeById(o.place); if (P && P.kind === 'port') v.port = true; }
-    const ls = linesOf(T, kind, v, {grave}).filter(x => !(seen && seen(x.text))); if (ls.length) pool.push(...ls.map(l => Object.assign(l, {topic: T.id}))); }
+    const ls = linesOf(T, kind, v, {grave}).filter(x => !(seen && seen(x.text)) && isTrue(g, {where})(x.text, T.id)); if (ls.length) pool.push(...ls.map(l => Object.assign(l, {topic: T.id}))); }
   return pool.length ? pool[Math.floor(R()*pool.length)] : null; }
 
 /* Godhand grows, G3 to G5 (iq-m5-218): a room raised past tier III, the great hall at its proudest, a lodging raised in
@@ -1854,6 +1886,7 @@ const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 
 export const FEATURES = {
   'iq-m5-430': {what: 'monsters at the hall: a dungeon stirring, the horde on the road, the fight in the grounds, the days after with rooms wrecked or the hall held', topics: ['mon_stir', 'mon_after']},
   'iq-m5-395': {what: 'the Ashen Cult\'s last raid on the hall, and the Cult broken', topics: ['cult_lastraid', 'cult_broken']},
+  'high-dungeons': {what: 'the places the old seat sealed near the hall: their clouds lifting from rank C, and a door won through with its key brought home', topics: ['old_doors', 'door_key']},
   'raid-hall': {what: 'the treasure room behind the great hall and its defence, and the Counting House: the Steward at his desk, the clerks, the couriers and the guard at its door', topics: ['counting_house']},
   'iq-m5-341': {what: 'town works that matter: a town prospering on the guild\'s works, its plaque and banner, the watchtower\'s beacon, the chapel\'s priest, and a Quarter room\'s finishing touches', topics: ['town_prosper', 'work_beacon', 'work_priest', 'hall_finish']},
   'iq-m5-344': {what: 'more with other guilds by a pact\'s warmth (a guest hero, drill together, a shared camp, the ball), the Guild Tourney at Highmoor, and raiders in force', topics: ['ally_guest', 'ally_drill', 'ally_camp', 'ally_ball', 'tourney_soon', 'tourney_after', 'raid_force']},
@@ -1919,6 +1952,11 @@ export const FEATURES = {
   'r8-rivals': {what: 'the north\'s own guilds: the Rime Oath at Frostwold, the Starfall Claim Company, and the passes shut to raids in winter', topics: ['north_guilds']},
   'r8-elders': {what: 'the north\'s elder beasts roaming: the Hornfather, Old Tusk, the Thunder Elk, the Skerry Serpent', topics: ['elder_north']},
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
+  'world-growth-2': {what: 'the open country\'s own grounds (23 Dec): what the Company camps on, by the country', topics: ['open_ground']},
+  'world-growth-4': {what: 'homes by country and by means (23 Dec): the fine houses, the poor huts and each country\'s own', topics: ['homes_here']},
+  'world-growth-5': {what: 'the ground of a place nobody built (23 Dec): caves, dens, the ice, the rootdeep, sea caves and ship-howes', topics: [], run: ['bare_ground']},
+  'world-growth-6': {what: 'yards and city walls by country (23 Dec): fences, hedges, gates and mended lengths', topics: ['yard_walls']},
+  'world-growth-3': {what: 'a dungeon as the party leaves it (23 Dec): the vault\'s chest open and emptied, a trap wedged and made safe', topics: [], run: ['left_behind']},
   'beasts-more': {what: 'more great beasts (2 Dec): the Gallows Drake, Old Bruin, the Ironshell and Mother Loom each as itself, and several beasts roaming at once', topics: ['beast_four', 'beasts_many']},
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
@@ -1955,7 +1993,7 @@ export const FEATURES = {
   'iq-m5-309': {what: 'the south filled: a city\'s own way into its dungeons (Highmoor\'s and Saltmere\'s), gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre, Kellbridge, Saltcote, Hythe Cross, Westmarch End and Withy Holme', topics: ['city_way', 'sight', 'hamlet']}
 };
 FEATURES['R10c'] = {what: 'a master turning at a mark of its health into its next phase: the call as it turns and a friend\'s answer', topics: [], battle: ['phaseCall', 'phaseBack']};
-FEATURES['iq-m5-352'] = NORTH_FEATURE;
+FEATURES['iq-m5-352'] = NORTH_FEATURE; FEATURES['iq-m5-426'] = NEW_FEATURE;
 FEATURES['m6-8'] = NORTH_DEEP_FEATURE;
 FEATURES['g21'] = NORTH_SET_FEATURE;
 FEATURES['g25'] = MYTHIC_SET_FEATURE;
@@ -2023,6 +2061,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
+  old_doors: [{site: 'the Siege Cistern'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
   tourney_watch: ['on', 'onhere', 'won', 'wonhere'].map(k => ({k, foe: 'the Gilded Horn', round: 'the half-final'})),      // (iq-m5-349)
@@ -2086,7 +2125,7 @@ export const SAMPLES = {
   keepsake: ['bellrope', 'ninthlamp', 'glenleaf', 'caravanseal', 'starshard', 'wardknot'].map(k => ({k, who: 'Wren', item: 'a keepsake'})),
   north_guilds: [{k: 'frostwold', guild: 'The Rime Oath'}, {k: 'starfall', guild: 'The Starfall Claim Company'}, {k: 'pass', guild: 'The Rime Oath'}],
   elder_north: ['ram', 'tusk', 'elk', 'serpent'].map(k => ({k, place: 'Frostwold'})),
-  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), beast_four: ['drake', 'bruin', 'ironshell', 'loom'].map(k => ({k, place: 'Ashcombe'})), beasts_many: [{k: 'two', n: '2', a: 'the Gallows Drake', b: 'Old Bruin'}, {k: 'many', n: '4', a: 'Mother Loom', b: 'the Ironshell'}], phoenix: ['near', 'risen', 'flame', 'nest', 'fell'].map(k => ({k, place: 'Cinderhold'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked', 'sledge', 'fire'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
+  beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), yard_walls: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, place: 'Saltmere'})), homes_here: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, place: 'Saltmere'})), open_ground: ['farm', 'wood', 'weald', 'fen', 'hills', 'frost', 'ash', 'shatter', 'coast', 'burnt'].map(k => ({k})), beast_four: ['drake', 'bruin', 'ironshell', 'loom'].map(k => ({k, place: 'Ashcombe'})), beasts_many: [{k: 'two', n: '2', a: 'the Gallows Drake', b: 'Old Bruin'}, {k: 'many', n: '4', a: 'Mother Loom', b: 'the Ironshell'}], phoenix: ['near', 'risen', 'flame', 'nest', 'fell'].map(k => ({k, place: 'Cinderhold'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked', 'sledge', 'fire'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],
   afloat: ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'].map(ev => ({ev})),
   epic_waits: [{story: true, season: false}], epic_trailhead: [{place: 'Cragfoot'}], epic_journey: [{road: 'the Greenway'}], epic_larkspire: [{}], epic_makers: [{item: 'The Bow That Sings'}], epic_skyiron: [{k: 'piece'}], epic_runner: [{}], epic_joining: [{name: 'Maud Ferrers'}],
   refill: [{site: 'the Sunken Crypt', coming: true}], tale: [{site: 'the Sunken Crypt', wrong: 'worse'}, {site: 'the Sunken Crypt', wrong: 'better'}, {site: 'the Sunken Crypt', wrong: null}],
@@ -2101,7 +2140,7 @@ export const SAMPLES = {
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
   raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}],
   reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Halvard\'s Wardens', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};
-Object.assign(SAMPLES, NORTH_SAMPLES, NORTH_DEEP_SAMPLES, NORTH_SET_SAMPLES);
+Object.assign(SAMPLES, NEW_SAMPLES, NORTH_SAMPLES, NORTH_DEEP_SAMPLES, NORTH_SET_SAMPLES);
 /* the guild's guards on their rounds (iq-m5-336a; the user: "a couple of guards ... that patrol the compound but greet people
    and some basic natural language"). Each situation: the heroes' own talk of them (say, ex), and the guards' greet (a nod
    or a word to whoever they pass), gex (a word in passing, the one passed answering) and hand (the watch handed over at
@@ -2249,3 +2288,20 @@ TOPICS.push(
       ['Who keeps the door at night?', 'The night watch. Never left, not once. The relief comes before the other goes.'], ['What\'s on all those shelves?', 'Every coin in and out. Years of it.']),
     house: L('The day book wants carrying to the Steward\'s desk.', 'New quills for the Counting House.', 'Letters to sort in the pigeonholes before noon.', 'The night guard likes his broth hot. Take it over.'),
     folk: L('They say the guild\'s counting house never shuts its eyes.')});
+/* the old seat's sealed places near the hall (Dec 2026, sim/highdungeons.js): a door known and not yet won through, and a
+   door just opened, its key brought home */
+const doorSite = id => { const s = siteById(id); return s ? s.name.replace(/^The /, 'the ') : null; };
+TOPICS.push(
+  {id: 'old_doors', feat: ['high-dungeons'], where: 'hall', w: .8,
+    live: g => { const S = g.realm && g.realm.sites; if (!S) return null; const L = Object.keys(DOOR_KEYS).filter(id => S[id] && !S[id].clears); return L.length ? {site: doorSite(L[day(g) % L.length])} : null; },
+    say: L('calm|You can see {site} from the wall. I never looked.', 'wry|They locked {site} and told nobody. Helpful.', 'tense|Who builds a hall a short walk from {site}?', 'grim|They struck {site} off their own map. In shame, I think.',
+      'calm|In Osric\'s ledger: {site}, underlined twice.', 'wry|All those far-off ruins, and {site} next door.'),
+    ex: L(['tense|Did you know about {site}?', 'Nobody did. That was the idea.'], ['wry|Why lock {site} and not write down why?', 'Maybe they did. There is a page cut out.'], ['calm|How far is {site}?', 'You could be back for supper. If you came back.']),
+    house: L('tense|The porters won\'t cut wood out by {site} any more.', 'calm|Gran never let a cow graze near {site}.')},
+  {id: 'door_key', feat: ['high-dungeons'], where: 'hall', w: 1.4,
+    live: g => { const own = [...((g.company && g.company.pack && g.company.pack.items) || []), ...(Array.isArray(g.cabinet) ? g.cabinet : [])], t = day(g);
+      for (const [sid, id] of Object.entries(DOOR_KEYS)){ const q = own.find(z => z && z.kind === 'curio' && z.id === id); if (q && t - q.day < 7) return {site: doorSite(sid), key: CURIOS[id].name.replace(/^(The|A) /, '')}; } return null; },
+    say: L('proud|We opened {site}. The old seat never dared.', 'calm|The {key} is in the cabinet. I looked at it a good while.', 'wry|One door fewer. I slept better before I knew there were doors.', 'grim|I see why they locked {site}. I would have too.'),
+    ex: L(['proud|What was it like, {site}?', 'Older than us. It is quiet now.'], ['calm|Are we keeping the {key}?', 'In the cabinet. Somebody should remember which door it was.']),
+    house: L('proud|They came home from {site}, every one of them.', 'calm|There\'s a new key in the archive, and nobody will tell me what it\'s for.'),
+    folk: L('proud|The «G» opened {site}, they say. Shut for lifetimes.')});

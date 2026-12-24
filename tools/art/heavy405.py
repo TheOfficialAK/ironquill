@@ -1,20 +1,18 @@
 # The heavy armour drawn again (iq-m5-405; the user, 12 Dec: "heavy armour looks cheap and flat. you should be able to see
 # that it's cool armour even that helmet"). Exec'd by tools/art/armour405.py, which places what this draws. Every piece of
 # the knight's and paladin's armour is drawn on the shared hero canvas (26x40, feet at 13,34, the joints of heroes82.py, so
-# view/rig.js cuts it as before) as real shapes lit from the upper left, never one flat block:
-#   - each plate is a shape of its own, shaded as a sphere or a cylinder in a five-tone ramp (the darks cooler, the lights
-#     warmer, never black), its top lip catching the light and its lower edge falling into shadow, so the breastplate with
-#     its ridge, the fauld's lames, the couters, poleyns and pauldrons read as overlapping steel, with a glint on the domes;
-#   - mail as rings (a two-tone weave), scale as rows of tips, a brigandine as velvet with its rivet rows, lamellar as laced
-#     columns; the tabard or surcoat in the calling's colours with its emblem (the paladin's sun and cross, the knight's
-#     chevron);
-#   - rarity in the metal and its trim: plain steel (uncommon), blued steel with silver edges (rare), bright steel with
-#     gilt edges and rivets (epic), gilded plate (legendary), blackened steel with ember-red edges (ancient); legendary and
-#     ancient full helms glow at the eye slit;
-#   - the power band in the pieces: band 1 spaulders, band 2 pauldrons of two lames with couters, band 3 great flared
-#     pauldrons with a raised haute-piece and trim, a war belt; helms gain a plume, a crest, wings or a circlet at band 3;
-#   - the helms: a great helm with its brow, eye slit and breaths; a sallet with its swept tail and bevor; a kettle hat's
-#     brim over a mail coif; a nasal helm's cone and nose bar; a mail coif; never a flat box.
+# view/rig.js cuts it as before). Drawn once more after iq-m5-427 (the user, 24 Dec, on Brann: "looks like he's wearing a
+# bowl and a blanket"): each piece is now a small picture laid out by hand, a row of tone letters a line (TONES), since at
+# this size a shaded sphere reads as a bowl and a surcoat over the whole chest as a blanket:
+#   - a knight's shape first: a helm no wider than the head with a dark slit, a gorget, pauldrons standing clear of the
+#     arms, a breastplate drawn in to a belted waist, two legs with air between them, gauntlets and sabatons;
+#   - the tabard hangs from the belt only, narrow and split up its middle, so it parts as they walk;
+#   - mail as rings, scale as rows of tips, a brigandine as cloth with its rivets, lamellar as laced columns;
+#   - rarity in the metal and its trim: plain steel (uncommon), blued steel edged in silver (rare), bright steel edged in
+#     gilt (epic), bright steel with golden pauldrons, knees and brow (legendary), blackened steel with ember edges and
+#     eyes that glow (ancient); the paladin's legendary cloth and plume sapphire, the knight's crimson;
+#   - the power band in the pieces: band 1 small spaulders, band 2 pauldrons of two lames with elbow and knee cops, band 3
+#     great pauldrons; full helms gain a falling plume, a nasal helm wings, a coif a circlet at band 3.
 # Look only: no number of the game reads any of it. Defines HEAVY405: {atlas name: 26x40 RGBA image}.
 import math
 from PIL import Image
@@ -24,19 +22,24 @@ def _H405():
     W, H = 26, 40
     def hx(s): return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
     def mix(a, b, t): return tuple(int(round(a[i] + (b[i] - a[i])*t)) for i in range(3))
-    DEEP, LIGHT = (22, 18, 40), (255, 249, 232)
+    DEEP, LIGHT, COOL = (22, 18, 40), (255, 249, 232), (246, 251, 255)
+    # an ancestral piece's edges burn from maroon through red to gold, like a coal's, so it outshines the legendary's gilt (its lights
+    # went to a dull salmon; the user, 24 Dec: "as long as high rarity looks cooler")
+    ANC = (214, 70, 46); EMBER = [(52, 10, 22), (124, 20, 30), (186, 38, 32), (238, 78, 38), (255, 146, 58), (255, 222, 132)]
     def ramp(k):
         """outline, dark, mid-dark, mid, light, glint: the darks cooler, the lights warmer, never black (gilt shades to bronze)"""
+        if k == ANC: return EMBER
         if k[0] > 180 and k[2] < 110: return [mix(k, (40, 18, 22), .84), mix(k, (92, 44, 30), .56), mix(k, (120, 64, 34), .3), k, mix(k, LIGHT, .42), mix(k, LIGHT, .8)]
+        if k[2] >= k[0] and k[0] > 90: return [mix(k, (16, 15, 22), .9), mix(k, (36, 37, 62), .6), mix(k, (46, 48, 86), .32), k, mix(k, COOL, .5), mix(k, COOL, .88)]      # steel: a cold light and a deep seam, so a warm lamp leaves it silver
         return [mix(k, DEEP, .8), mix(k, (36, 32, 66), .5), mix(k, (44, 40, 74), .24), k, mix(k, LIGHT, .4), mix(k, LIGHT, .78)]
     LX, LY, LZ = -.56, -.6, .57
     RARS = ['unc', 'rar', 'epi', 'leg', 'anc']
-    STEEL = {'knight': {'unc': (118, 124, 140), 'rar': (104, 132, 184), 'epi': (158, 162, 186), 'leg': (214, 164, 64), 'anc': (74, 68, 88)},
-             'paladin': {'unc': (140, 146, 160), 'rar': (122, 152, 204), 'epi': (176, 180, 202), 'leg': (228, 180, 76), 'anc': (86, 78, 98)}}
-    TRIM = {'unc': (150, 118, 76), 'rar': (214, 228, 248), 'epi': (238, 194, 90), 'leg': (255, 236, 168), 'anc': (214, 70, 46)}
+    STEEL = {'knight': {'unc': (118, 124, 140), 'rar': (104, 132, 184), 'epi': (146, 158, 188), 'leg': (174, 186, 212), 'anc': (62, 58, 84)},
+             'paladin': {'unc': (140, 146, 160), 'rar': (122, 152, 204), 'epi': (162, 176, 208), 'leg': (182, 200, 238), 'anc': (72, 66, 94)}}
+    TRIM = {'unc': (150, 118, 76), 'rar': (214, 228, 248), 'epi': (222, 172, 70), 'leg': (232, 176, 58), 'anc': (214, 70, 46)}
     GLOW = {'leg': (255, 226, 130), 'anc': (255, 84, 48)}
     CLOTH = {'knight': {'unc': (112, 92, 68), 'rar': (56, 82, 150), 'epi': (104, 60, 142), 'leg': (156, 40, 44), 'anc': (44, 36, 48)},
-             'paladin': {'unc': (222, 210, 176), 'rar': (64, 100, 176), 'epi': (112, 66, 150), 'leg': (236, 230, 214), 'anc': (150, 30, 36)}}
+             'paladin': {'unc': (222, 210, 176), 'rar': (64, 100, 176), 'epi': (112, 66, 150), 'leg': (48, 82, 168), 'anc': (150, 30, 36)}}
     MARK = {'knight': {'unc': (196, 170, 110), 'rar': (226, 232, 244), 'epi': (238, 194, 90), 'leg': (240, 200, 90), 'anc': (214, 70, 46)},
             'paladin': {'unc': (214, 164, 54), 'rar': (240, 240, 250), 'epi': (240, 196, 92), 'leg': (220, 160, 40), 'anc': (30, 24, 34)}}
     LEATH = (112, 74, 46); CORD = {'unc': (150, 60, 50), 'rar': (60, 90, 170), 'epi': (120, 70, 160), 'leg': (200, 150, 60), 'anc': (150, 30, 30)}
@@ -104,264 +107,152 @@ def _H405():
     def rivet(cv, x, y, col):
         tr = ramp(col); cv.put(x, y, tr[5], tr, 'm')
 
-    # ---------------------------------------------------------------- the body: hb_<cls>_<type>_<rar>
-    TORSO = rows({13: (9, 17), 14: (9, 17), 15: (9, 17), 16: (9, 17), 17: (9, 17), 18: (9, 17), 19: (9, 17), 20: (10, 16)})
-    GORGET = rows({11: (11, 16), 12: (10, 17)})
-    FAULD = [rows({21: (9, 17)}), rows({22: (9, 17)}), rows({23: (9, 17)})]
-    TASSET = [rows({23: (9, 12), 24: (9, 12), 25: (9, 12)}), rows({23: (14, 17), 24: (14, 17), 25: (14, 17)})]
-    THIGH = [rows({y: (9, 12) for y in range(24, 30)}), rows({y: (14, 17) for y in range(24, 30)})]
-    KNEE = [rows({29: (9, 12), 30: (9, 12)}), rows({29: (14, 17), 30: (14, 17)})]
-    SHIN = [rows({31: (9, 12), 32: (9, 12)}), rows({31: (14, 17), 32: (14, 17)})]
-    FOOT = [rows({33: (9, 12), 34: (8, 12), 35: (9, 12)}), rows({33: (14, 18), 34: (14, 19), 35: (14, 18)})]
-    FAR_UP = rows({14: (6, 8), 15: (6, 8), 16: (6, 8), 17: (6, 8)}); FAR_EL = rows({18: (6, 8), 19: (6, 8)}); FAR_LO = rows({20: (6, 8), 21: (6, 8), 22: (6, 8), 23: (7, 8)})
-    NEAR_UP = rows({14: (17, 19), 15: (17, 19), 16: (17, 19), 17: (18, 20)}); NEAR_EL = rows({18: (18, 20), 19: (18, 21)}); NEAR_LO = rows({20: (20, 22), 21: (20, 22), 22: (21, 22)})
-    SP_FAR = rows({12: (7, 9), 13: (6, 9), 14: (6, 9)}); SP_NEAR = rows({12: (16, 19), 13: (16, 20), 14: (17, 20), 15: (17, 20)})
-
-    def emblem(cv, cls, rar, bk, x0=13, y0=16):
-        mk = MARK[cls][rar]; mr = ramp(mk)
-        if bk: return
-        if cls == 'paladin':                                          # a sun with a cross through it
-            for (x, y) in ((x0, y0 - 2), (x0, y0 - 1), (x0, y0), (x0, y0 + 1), (x0, y0 + 2), (x0 - 1, y0), (x0 + 1, y0)): cv.put(x, y, mr[4] if x <= x0 else mr[3], mr, 'c')
-            for (x, y) in ((x0 - 1, y0 - 1), (x0 + 1, y0 + 1), (x0 + 1, y0 - 1), (x0 - 1, y0 + 1)): cv.put(x, y, mr[2], mr, 'c')
-        else:                                                         # a chevron
-            for i in range(3): cv.put(x0 - i, y0 + i - 1, mr[4], mr, 'c'); cv.put(x0 + i, y0 + i - 1, mr[3], mr, 'c')
-
-    def arms(cv, S, T, rar, kind, band):
-        if kind == 'mail':
-            for P in (FAR_UP, FAR_EL, FAR_LO, NEAR_UP, NEAR_EL, NEAR_LO): shade(cv, P, S, 'cyl', glint=False, lip=False, tex=MAILTX)
-            return
-        shade(cv, FAR_UP, S, 'cyl', glint=False); shade(cv, FAR_LO, S, 'cyl', glint=False)
-        shade(cv, NEAR_UP, S, 'cyl', glint=False); shade(cv, NEAR_LO, S, 'cyl', glint=False)
-        shade(cv, FAR_EL, S, 'sphere', c=(6.6, 18.4), r=(2.2, 1.6)); shade(cv, NEAR_EL, S, 'sphere', c=(19.2, 18.4), r=(2.2, 1.6))
-        if rar in ('epi', 'leg', 'anc'): rivet(cv, 7, 18, T); rivet(cv, 19, 18, T)
-
     MAILTX = lambda x, y, i: i - 1 if (x + y) % 2 == 0 and i > 1 else i
     def SCALETX(x, y, i): return i - 1 if y % 2 == 1 and (x + (y//2)) % 2 == 0 and i > 1 else (i + 1 if y % 2 == 0 and (x + (y//2)) % 2 == 1 and i < 4 else i)
     def LAMTX(x, y, i): return i - 1 if x % 2 == 1 and i > 1 else i
 
+    # ---------------------------------------------------------------- the figure drawn by hand (428; the user, 24 Dec, on Brann:
+    # "looks like he's wearing a bowl and a blanket"): every piece a small drawing in tones, one character a pixel, so each
+    # plate has its own lit edge and its own dark seam. The rig takes the rows 17, 19, 27, 29 and 31 out of every figure
+    # (view/rigdata.js PROP), so those are never drawn here but copied from the row above. 0 to 5 the steel, outline to glint;
+    # m to r the trim's metal in the same steps; A to F the cloth; G to L the plume; w x y leather; k the dark of a slit;
+    # g its glow, dark where the piece has none
+    TONES = {c: ('S', i) for i, c in enumerate('012345')}
+    for keys, k in (('mnopqr', 'T'), ('ABCDEF', 'C'), ('GHIJKL', 'P')): TONES.update({c: (k, i) for i, c in enumerate(keys)})
+    TONES.update({'w': ('L', 1), 'x': ('L', 2), 'y': ('L', 3)})
+    CUT = (17, 19, 27, 29, 31)
+    def draw(im, spec, pal, tex=None, dx=0):
+        """lay a drawing {row: (first column, tones)} on the layer in the piece's own colours"""
+        px = im.load(); full = dict(spec)
+        for y in CUT:
+            if y not in full and y - 1 in full and any(r > y for r in spec): full[y] = full[y - 1]
+        for y, runs in full.items():
+            for x0, s in (runs if isinstance(runs, list) else [runs]):
+                for i, ch in enumerate(s):
+                    x = x0 + i + dx
+                    if ch == '.' or not (0 <= x < W and 0 <= y < H): continue
+                    if ch == 'k' or ch == 'g' and not pal.get('g'): c = mix(pal['S'][0], (14, 11, 24), .55)
+                    elif ch == 'g': c = pal['g']
+                    else:
+                        k, t = TONES[ch]
+                        if tex and k == 'S' and 0 < t < 5: t = max(1, min(5, tex(x, y, t)))
+                        c = pal[k][t]
+                    px[x, y] = tuple(c) + (255,)
+        return im
+    def pal_of(cls, rar):
+        """a calling's colours at a rarity: plain steel has no trim of its own, legendary plate is bright steel under gold"""
+        S = ramp(STEEL[cls][rar]); T = ramp(TRIM[rar]) if rar != 'unc' else [S[0], S[0], S[1], S[2], S[3], S[4]]
+        return {'S': S, 'T': T, 'C': ramp(CLOTH[cls][rar]), 'P': ramp(PLUME[rar]) if rar != 'leg' else ramp((56, 104, 214) if cls == 'paladin' else PLUME[rar])[:4] + [(250, 206, 104), (255, 242, 190)], 'L': ramp(LEATH), 'g': GLOW.get(rar)}
+    def gold(p, rar):
+        """the pauldrons in the trim's metal on legendary plate, edged pale (the elbows, cuffs and knees stay steel with a line of
+        trim: all gold, the whole man read as one brown shape on a dungeon's floor)"""
+        return dict(p, S=p['T'], T=ramp(mix(TRIM[rar], (255, 252, 240), .62))) if rar == 'leg' else p
+    PLUME = {'unc': (196, 52, 48), 'rar': (70, 110, 210), 'epi': (140, 80, 200), 'leg': (214, 44, 48), 'anc': ANC}
+
+    LEGS = {24: (8, '0344200342210'), 25: (8, '0344200332210'), 26: (9, '034200342.'), 28: (9, '0343003420'), 30: (9, '0342003420'), 32: (9, '0242003420'),
+            33: (9, '03420034210'), 34: (8, '0344200344210'), 35: (8, '0111100011110')}
+    LEGS_BK = {24: (8, '0233200233210'), 25: (8, '0233200232210'), 26: (9, '023200232.'), 28: (9, '0232002320'), 30: (9, '0231002310'), 32: (9, '0221002210'),
+               33: (9, '02310023210'), 34: (9, '023210022210'), 35: (9, '011110001110')}
+    ARMS = {12: [(7, '033'), (17, '3320')], 13: [(6, '0344'), (17, '34420')], 14: [(6, '0343'), (17, '24330')], 15: [(6, '0221'), (18, '0220')], 16: [(6, '0342'), (18, '0340')],
+            18: [(6, '0453'), (18, '0340')], 20: [(6, '0232'), (18, '0340')], 21: [(6, '0232'), (19, '0342')], 22: [(6, '0121'), (19, '0232')]}
+    CHEST = {  # the torso by how it is made, from the gorget to the hips: broad at the breast, drawn in at the waist
+        'plate': {11: (10, '0244310'), 12: (10, '1233211'), 13: (9, '045543210'), 14: (9, '045543320'), 15: (9, '044543210'), 16: (9, '013443210'), 18: (9, '003442100'), 20: (9, '0wyyqpyw0'),
+                  21: (9, '045443210'), 22: (9, '011111110'), 23: (8, '03454045320')},
+        'mail': {11: (10, '0233210'), 12: (10, '1232211'), 13: (9, '032DED210'), 14: (9, '03DEEDC10'), 15: (9, '03DEEDC10'), 16: (9, '03DEDDC10'), 18: (9, '00DEDC100'), 20: (9, '0wyyqpyw0'),
+                 21: (9, '03DEDCC10'), 22: (9, '03DEDCC10'), 23: (8, '033DE0DC210'), 24: (8, '023DD0DC210'), 25: (8, '0.2CD0CB10')},
+        'scale': {11: (10, '0233210'), 12: (10, '1233211'), 13: (9, '034432210'), 14: (9, '034433210'), 15: (9, '034432210'), 16: (9, '023332210'), 18: (9, '003332100'), 20: (9, '0wyyqpyw0'),
+                  21: (9, '034332210'), 22: (9, '033332210'), 23: (8, '03333032210'), 24: (8, '02222022210')},
+        'brig': {11: (10, '0233210'), 12: (10, '1233211'), 13: (9, '0DEEEDDC0'), 14: (9, '0EqEEqDq0'), 15: (9, '0DEEDDCB0'), 16: (9, '0DqEDqCp0'), 18: (9, '00DEDCB00'), 20: (9, '0wyyqpyw0'),
+                 21: (9, '0EqEDqCp0'), 22: (9, '0CDDCCBB0'), 23: (8, '03343033210')},
+        'lamellar': {11: (10, '0233210'), 12: (10, '1233211'), 13: (9, '034343210'), 14: (9, '0DEDEDCB0'), 15: (9, '034343210'), 16: (9, '023232110'), 18: (9, '00EDDCB00'), 20: (9, '0wyyqpyw0'),
+                     21: (9, '034343210'), 22: (9, '0EDEDCCB0'), 23: (8, '03434032320')}}
+    BACK = {11: (10, '0122210'), 12: (10, '1233211'), 13: (9, '023323210'), 14: (9, '033323210'), 15: (9, '023323210'), 16: (9, '012212110'), 18: (9, '002322100'), 20: (9, '0wxxwxxw0'),
+            21: (9, '023323210'), 22: (9, '011111110'), 23: (8, '02332032210')}
     def body(cls, typ, rar, bk):
-        cv = Cv(); S = ramp(STEEL[cls][rar]); T = TRIM[rar]; C = ramp(CLOTH[cls][rar]); gilt = rar in ('epi', 'leg', 'anc')
-        # legs first (the fauld and the tabard lie over them)
-        for i in (0, 1):
-            if typ == 'mail':
-                shade(cv, THIGH[i] | KNEE[i] | SHIN[i], S, 'cyl', glint=False, lip=False, tex=MAILTX)
-                shade(cv, KNEE[i], S, 'sphere', c=(10.5 + 5*i, 29.5), r=(2.2, 1.4))
-            else:
-                shade(cv, THIGH[i], S, 'cyl', c=(10.3 + 5*i, 26), r=(2.2, 4))
-                shade(cv, KNEE[i], S, 'sphere', c=(10.3 + 5*i, 29.3), r=(2.2, 1.6))
-                shade(cv, SHIN[i], S, 'cyl', c=(10.3 + 5*i, 32), r=(2.2, 2), glint=False)
-                if not bk:                                            # a polished streak down the thigh and the greave
-                    x0 = min(x for (x, y) in THIGH[i]) + 1
-                    for y, t in ((25, 5), (26, 4), (27, 4), (31, 4), (32, 4)):
-                        if (x0, y) in THIGH[i] | SHIN[i]: cv.put(x0, y, S[t], S, 'm')
-            shade(cv, FOOT[i], S, 'hcyl', c=(10.5 + 5*i, 33.6), r=(3, 1.6))
-        for y in range(25, 36): cv.put(13, y, S[0], S)
-        arms(cv, S, T, rar, typ, 1)
-        if typ == 'plate':
-            shade(cv, TORSO, S, 'sphere', c=(12.4, 15.2), r=(5.6, 5.2))
-            if not bk:
-                for y in range(14, 20): cv.put(13, y, S[4] if y < 18 else S[3], S, 'm'); cv.put(14, y, S[2], S, 'm')
-                cv.put(13, 14, S[5], S, 'm')
-                for y, t in ((14, 5), (15, 4), (16, 4)):                  # the polished streak on the breast
-                    if (10, y) in TORSO: cv.put(10, y, S[t], S, 'm')
-                for x in range(10, 17): cv.put(x, 18, S[1], S, 'm'); cv.put(x, 19, S[4] if x < 13 else S[3] if x < 15 else S[2], S, 'm')
-            else:
-                for y in range(14, 20): cv.put(13, y, S[2], S, 'm')
-            for j, P in enumerate(FAULD): shade(cv, P, S, 'hcyl', c=(12.6, 21 + j), r=(5, 1), glint=False)
-            for P in TASSET: shade(cv, P, S, 'sphere', glint=False)
-            if gilt: trim_edge(cv, rows({20: (10, 16)}), T); [rivet(cv, x, 22, T) for x in (10, 16)]
-            if cls == 'paladin' and not bk:                            # a short tabard over the fauld
-                tab = rows({y: (11, 15) for y in range(21, 27)}); shade(cv, tab, C, 'flat', metal=False); emblem(cv, cls, rar, bk, 13, 23)
-        elif typ == 'mail':
-            shade(cv, TORSO, S, 'sphere', c=(12.4, 15.2), r=(5.6, 5.2), glint=False, lip=False, tex=MAILTX)
-            for P in FAULD: shade(cv, P, S, 'hcyl', glint=False, lip=False, tex=MAILTX)
-            sur = rows({14: (10, 16), 15: (10, 16), 16: (10, 16), 17: (10, 16), 18: (10, 16), 19: (10, 16), 20: (10, 16), 21: (10, 16), 22: (10, 16),
-                        23: (10, 16), 24: (10, 12), 25: (10, 12), 26: (10, 12)}) | rows({24: (14, 16), 25: (14, 16), 26: (14, 16)})
-            shade(cv, sur, C, 'flat', metal=False, c=(12.6, 18), r=(4, 8)); emblem(cv, cls, rar, bk, 13, 17)
-            belt = rows({21: (10, 16)}); shade(cv, belt, ramp(LEATH), 'hcyl', metal=False); rivet(cv, 13, 21, T if gilt else (190, 170, 120))
-        elif typ == 'scale':
-            sc = TORSO | FAULD[0] | FAULD[1] | FAULD[2] | rows({24: [(9, 12), (14, 17)], 25: [(9, 12), (14, 17)]})
-            shade(cv, sc, S, 'sphere', c=(12.4, 16.5), r=(6, 7), glint=False, lip=False, foot=False, tex=SCALETX)
-            belt = rows({21: (9, 17)}); shade(cv, belt, ramp(LEATH), 'hcyl', metal=False); rivet(cv, 13, 21, T if gilt else (190, 170, 120))
-            if gilt: trim_edge(cv, rows({25: [(9, 12), (14, 17)]}), T)
-        elif typ == 'brig':
-            V = ramp(mix(CLOTH[cls][rar], (40, 30, 50), .3))
-            shade(cv, TORSO | FAULD[0], V, 'sphere', metal=False, c=(12.4, 15.5), r=(5.6, 5.6))
-            for y in (14, 17, 20):
-                for x in range(10 + (y % 2), 17, 3): rivet(cv, x, y, T if gilt else (176, 172, 168))
-            for j, P in enumerate(FAULD[1:]): shade(cv, P, S, 'hcyl', glint=False, lip=False, tex=MAILTX)
-            for P in TASSET: shade(cv, P, S, 'cyl', glint=False, lip=False, tex=MAILTX)
-        elif typ == 'lamellar':
-            lm = TORSO | FAULD[0] | FAULD[1] | FAULD[2] | rows({24: [(9, 12), (14, 17)], 25: [(9, 12), (14, 17)]})
-            shade(cv, lm, S, 'sphere', c=(12.4, 16.5), r=(6, 7), glint=False, lip=False, foot=False, tex=LAMTX)
-            cr = ramp(CORD[rar])
-            for y in (15, 18, 21, 24):
-                for x in range(9, 18):
-                    if (x, y) in lm: cv.put(x, y, cr[3] if x < 13 else cr[2], cr, 'c')
-        shade(cv, GORGET, S, 'hcyl', c=(13, 11.6), r=(4, 1.4), glint=False)
-        shade(cv, SP_FAR, S, 'sphere', c=(7.2, 12.6), r=(2.4, 2)); shade(cv, SP_NEAR, S, 'sphere', c=(17.6, 12.8), r=(2.8, 2.2))
-        if gilt: trim_edge(cv, SP_FAR, T); trim_edge(cv, SP_NEAR, T)
-        return cv.outline().im
+        im = Image.new('RGBA', (W, H)); p = pal_of(cls, rar)
+        tex = {'mail': MAILTX, 'scale': SCALETX}.get(typ)
+        draw(im, LEGS_BK if bk else LEGS, p, MAILTX if typ == 'mail' else None)
+        draw(im, ARMS, p, MAILTX if typ in ('mail', 'brig') else tex)
+        if bk: draw(im, BACK, dict(p, S=p['C']) if typ in ('mail', 'brig') else p, tex if typ != 'mail' else None)
+        else: draw(im, CHEST[typ], p, tex)
+        if typ == 'plate' and rar != 'unc' and not bk:                  # the breast edged in the trim, the calling's mark upon it
+            draw(im, {12: (10, '1qrqpo1')} if rar != 'leg' else {12: (10, '1344321')}, p)      # (golden pauldrons lie either side of it: the breast itself stays silver)
+            draw(im, {13: (13, 'q'), 14: (12, 'qqp'), 15: (13, 'p'), 16: (13, 'o')} if cls == 'paladin' else {14: (13, 'r'), 15: (12, 'q.p'), 16: (11, 'q...o')}, p)
+        # the two finest are finished further: gilt shoulders, collar, cuffs and hem on the legendary; ember seams all down the ancestral
+        if rar in FINE: draw(im, FINE[rar][1 if bk else 0], p)
+        return im
+    FINE = {'leg': ({12: [(8, 'qr'), (17, 'qqp')], 13: [(7, 'qrq'), (18, 'rqp')], 14: [(7, 'pqp'), (18, 'ppo')], 20: [(7, 'qrq'), (19, 'qp')], 22: (10, 'pqrqqpo'), 33: [(10, 'qp'), (15, 'qqp')]},
+                    {12: [(8, 'pq'), (17, 'ppo')], 13: [(7, 'pqp'), (18, 'qpo')], 14: [(7, 'opo'), (18, 'ppo')], 20: [(7, 'pqp'), (19, 'pp')], 22: (10, 'oppqppo')}),
+            'anc': ({12: [(8, 'rq'), (18, 'qp')], 14: [(7, 'qrq'), (18, 'qqp')], 20: [(7, 'qrq'), (19, 'qp')], 22: (10, 'pqrqqpo'), 24: [(11, 'q'), (17, 'p')], 26: [(11, 'q'), (16, 'p')], 28: [(11, 'p'), (16, 'p')], 33: [(10, 'qr'), (15, 'qrq')]},
+                    {12: [(8, 'pq'), (18, 'pp')], 14: [(7, 'pqp'), (18, 'ppo')], 16: (13, 'q'), 15: (12, 'pqp'), 20: [(7, 'pqp'), (19, 'pp')], 22: (10, 'oppqppo')})}
 
-    # ---------------------------------------------------------------- band pieces: ha_<cls>_<rar>_<band>[_p]
+    # the band's pieces: the shoulders' great plates over the arms, the elbows, and at the belt a narrow tabard slit to the hem
+    PAULD = {2: {12: [(6, '0443'), (16, '34430')], 13: [(5, '045431'), (16, '045430')], 14: [(5, '0qqpo0'), (16, '0qqpo0')], 15: [(6, '0231'), (18, '2320')], 16: [(6, '0110'), (18, '0110')]},
+             3: {11: [(6, '03442'), (16, '34430')], 12: [(5, '045432'), (16, '1454320')], 13: [(5, '0qrqp0'), (16, '0qrqqp0')], 14: [(5, '034421'), (16, '0344320')], 15: [(5, '0qqp0'), (17, '0qqpo0')], 16: [(6, '0110'), (18, '01110')]}}
+    PAULD_BK = {2: {12: [(6, '0233'), (16, '33320')], 13: [(5, '023321'), (16, '023320')], 14: [(5, '0oppo0'), (16, '0oppo0')], 15: [(6, '0221'), (18, '2220')], 16: [(6, '0110'), (18, '0110')]},
+                3: {11: [(6, '02332'), (16, '23320')], 12: [(5, '023322'), (16, '1233320')], 13: [(5, '0oppo0'), (16, '0opppo0')], 14: [(5, '022321'), (16, '0233210')], 15: [(5, '0opo0'), (17, '0oppo0')], 16: [(6, '0110'), (18, '01110')]}}
+    ELBOW = {18: [(6, '0453'), (18, '0442')], 20: [(6, '0121'), (18, '0121')]}
+    TABARD = {21: (11, 'DEDDC'), 22: (11, 'DqrpC'), 23: (11, 'EDqDC'), 24: (11, 'ED0DC'), 25: (11, 'DD0DC'), 26: (11, 'DC.CB'), 28: (11, 'qp.po')}
+    TABARD_BK = {21: (11, 'CDDDC'), 22: (11, 'CDCDC'), 23: (11, 'CDBDC'), 24: (11, 'CD0CC'), 25: (11, 'CD0CB'), 26: (11, 'CC.CB'), 28: (11, 'pp.oo')}
     def band(cls, rar, b, bk, bare):
-        cv = Cv(); S = ramp(STEEL[cls][rar]); T = TRIM[rar]; gilt = rar in ('epi', 'leg', 'anc')
-        kk = -.22 if bk else 0.0                                      # seen from behind the plates turn from the light
-        if not bare:                                                  # over an old plain body the band brings its tabard (its own colour over the chest)
-            col = (CLOTH[cls][rar] if cls == 'paladin' else (42, 64, 156) if rar == 'leg' else (150, 36, 42))
-            tab = rows({13: (10, 16), 14: (10, 16), 15: (10, 16), 16: (10, 16), 17: (10, 16), 18: (10, 16), 19: (10, 16), 20: (10, 16), 21: (10, 16), 22: (10, 16), 23: (11, 15)})
-            shade(cv, tab, ramp(col), 'flat', metal=False, c=(12.4, 16), r=(4, 7), k=kk)
-            if not bk: emblem(cv, cls, rar, bk, 13, 17)
-            else:
-                for y in range(14, 23): cv.put(13, y, ramp(col)[1], ramp(col), 'c')      # the back seam
-        if b >= 3:
-            far = [rows({10: (6, 9), 11: (5, 10), 12: (4, 10), 13: (4, 9)}), rows({14: (4, 9), 15: (5, 8)})]
-            near = [rows({10: (16, 20), 11: (15, 21), 12: (15, 22), 13: (16, 22)}), rows({14: (16, 22), 15: (17, 21)}), rows({16: (18, 21)})]
-        else:
-            far = [rows({11: (6, 9), 12: (5, 10), 13: (5, 9)}), rows({14: (5, 9)})]
-            near = [rows({11: (16, 20), 12: (15, 21), 13: (16, 21)}), rows({14: (16, 21)}), rows({15: (17, 20)})]
-        for j, P in enumerate(far): shade(cv, P, S, 'sphere' if j == 0 else 'hcyl', c=(7.4, 11.8) if j == 0 else None, r=(3.2, 2.4) if j == 0 else None, glint=j == 0 and not bk, k=kk)
-        for j, P in enumerate(near): shade(cv, P, S, 'sphere' if j == 0 else 'hcyl', c=(17.8, 11.8) if j == 0 else None, r=(3.6, 2.6) if j == 0 else None, glint=j == 0 and not bk, k=kk)
-        if b >= 3:                                                    # the haute-piece: a raised ridge standing at the neck
-            for x, y in ((10, 10), (10, 9), (15, 10), (15, 9)): cv.put(x, y, S[4] if x < 13 else S[3], S, 'm')
-            if gilt or rar == 'rar':
-                for P in far + near: trim_edge(cv, P, T)
-            if rar == 'anc':                                          # the blackened plate's spikes
-                for x, y in ((5, 10), (20, 9), (21, 10)): cv.put(x, y, S[3], S, 'm')
-            if not bare:                                              # a war belt with its buckle
-                bl = rows({22: (9, 17)}); shade(cv, bl, ramp(LEATH), 'hcyl', metal=False)
-                tr = ramp(T if gilt else (196, 176, 130)); cv.put(13, 22, tr[4], tr, 'm'); cv.put(14, 22, tr[3], tr, 'm')
-        else:
-            if gilt: trim_edge(cv, far[0], T); trim_edge(cv, near[0], T)
-        # couters
-        shade(cv, rows({18: (5, 8), 19: (6, 8)}), S, 'sphere', c=(6.4, 18.2), r=(2.2, 1.6), k=kk, glint=not bk)
-        shade(cv, rows({18: (18, 21), 19: (19, 21)}), S, 'sphere', c=(19.4, 18.2), r=(2.2, 1.6), k=kk, glint=not bk)
-        if gilt and not bk: rivet(cv, 7, 18, T); rivet(cv, 20, 18, T)
-        return cv.outline().im
+        im = Image.new('RGBA', (W, H)); p = pal_of(cls, rar)
+        if not bare and cls == 'knight' and b == 2:                     # over a plain breastplate a riveted brigandine in a colour of its own (the user, 11 Nov): crimson, royal blue under gold
+            p = dict(p, C=ramp((52, 84, 196) if rar == 'leg' else (166, 40, 52)))
+            draw(im, {y: v for y, v in (BACK if bk else CHEST['brig']).items() if 13 <= y <= 22}, dict(p, S=p['C']) if bk else p)
+        if not bare: draw(im, TABARD_BK if bk else TABARD, p)
+        q = gold(p, rar)
+        draw(im, (PAULD_BK if bk else PAULD)[b], q); draw(im, ELBOW, p)
+        if rar == 'anc' and b >= 3: draw(im, {10: [(6, '4'), (20, '3')], 9: [(5, '3'), (21, '2')]}, p)      # the blackened plate's spikes
+        return im
 
-    # ---------------------------------------------------------------- gloves: hgl_<type>_<rar>_<band>
     def gloves(typ, rar, b):
-        cv = Cv(); cls = 'knight'; S = ramp(STEEL['paladin'][rar]); T = TRIM[rar]; gilt = rar in ('epi', 'leg', 'anc')
-        far_cuff = rows({18: (6, 9), 19: (6, 9)}) if b >= 2 else rows({19: (6, 9)})
-        far_hand = rows({20: (6, 9), 21: (6, 9), 22: (6, 9), 23: (7, 9)})
-        near_cuff = rows({17: (18, 21), 18: (18, 21)}) if b >= 2 else rows({18: (19, 21)})
-        near_hand = rows({19: (19, 22), 20: (19, 22), 21: (19, 22), 22: (20, 22)})
-        tex = MAILTX if typ == 'mail' else SCALETX if typ == 'scale' else LAMTX if typ == 'lamellar' else None
-        if typ == 'brig':
-            L = ramp(LEATH); shade(cv, far_hand, L, 'sphere', metal=False); shade(cv, near_hand, L, 'sphere', metal=False)
-            shade(cv, far_cuff, S, 'hcyl'); shade(cv, near_cuff, S, 'hcyl')
-            for x, y in ((7, 21), (20, 20)): rivet(cv, x, y, T if gilt else (200, 196, 190))
-        else:
-            shade(cv, far_hand, S, 'sphere', c=(7, 20.5), r=(2.4, 2), tex=tex); shade(cv, near_hand, S, 'sphere', c=(20, 19.5), r=(2.4, 2), tex=tex)
-            shade(cv, far_cuff, S, 'hcyl', c=(7.4, 18.6), r=(2.6, 1.2)); shade(cv, near_cuff, S, 'hcyl', c=(19.4, 17.6), r=(2.6, 1.2))
-            if typ == 'plate':                                        # the knuckle plate
-                for x in range(6, 10): cv.put(x, 22, S[2] if x > 7 else S[3], S, 'm')
-                for x in range(19, 23): cv.put(x, 21, S[2] if x > 20 else S[3], S, 'm')
-        if gilt or b >= 3 and rar == 'rar': trim_edge(cv, far_cuff, T); trim_edge(cv, near_cuff, T)
-        if b >= 3 and rar == 'anc': cv.put(10, 18, S[3], S, 'm'); cv.put(22, 17, S[3], S, 'm')
-        return cv.outline().im
+        im = Image.new('RGBA', (W, H)); p = pal_of('paladin', rar); tex = {'mail': MAILTX, 'scale': SCALETX, 'lamellar': LAMTX}.get(typ)
+        hand = {21: [(6, '0343'), (19, '0344')], 22: [(6, '0432'), (19, '0343')], 23: [(6, '011'), (20, '011')]}
+        draw(im, hand, dict(p, S=p['L']) if typ == 'brig' else p, tex)
+        cuff = {18: [(5, '03442'), (18, '0344')], 20: [(6, '0342'), (18, '0344')]} if b >= 2 else {20: [(6, '0342'), (18, '0342')]}
+        draw(im, cuff, p)
+        if b >= 3: draw(im, {18: [(5, '0qrqp'), (18, '0qrq')]}, p)
+        return im
 
-    # ---------------------------------------------------------------- boots: hbt_<type>_<rar>_<band>
     def boots(typ, rar, b, bk):
-        cv = Cv(); S = ramp(STEEL['paladin'][rar]); T = TRIM[rar]; gilt = rar in ('epi', 'leg', 'anc')
-        tex = MAILTX if typ == 'mail' else SCALETX if typ == 'scale' else LAMTX if typ == 'lamellar' else None
-        kk = -.2 if bk else 0.0                                       # the calves turned from the light
-        for i in (0, 1):
-            x0 = 9 + 5*i; cxl = x0 + 1.4
-            knee = rows({26: (x0, x0 + 3), 27: (x0, x0 + 3)}) if b >= 2 else rows({27: (x0, x0 + 3)})
-            shin = rows({y: (x0, x0 + 3) for y in range(28, 33)})
-            foot = rows({33: (x0, x0 + 3 + i), 34: (x0 - 1 + i, x0 + 3 + 2*i), 35: (x0, x0 + 3 + i)})
-            if typ == 'brig':
-                L = ramp(LEATH); shade(cv, shin | foot, L, 'cyl', metal=False, c=(cxl, 31), r=(2, 4), k=kk)
-                for y in (29, 31): rivet(cv, x0 + 1, y, T if gilt else (200, 196, 190))
-            else:
-                shade(cv, shin, S, 'cyl', c=(cxl, 30), r=(2.1, 3), tex=tex, glint=typ == 'plate' and not bk, k=kk)
-                if typ == 'plate' and not bk: cv.put(x0 + 1, 29, S[4], S, 'm'); cv.put(x0 + 1, 30, S[4], S, 'm')
-                shade(cv, foot, S, 'hcyl', c=(cxl + i, 34), r=(3, 1.5), tex=tex if typ != 'plate' else None, k=kk)
-                if typ == 'plate':
-                    for x in range(x0, x0 + 4 + i): cv.put(x, 34, S[2], S, 'm') if (x, 34) in foot and x % 2 == 0 else None
-            shade(cv, knee, S, 'sphere', c=(cxl, 26.8), r=(2.2, 1.5), k=kk, glint=not bk)
-            if bk:                                                    # the greave's strap behind the calf
-                for x in range(x0, x0 + 4): cv.put(x, 30, ramp(LEATH)[2], ramp(LEATH), 'c') if (x, 30) in shin else None
-            if b >= 2 and not bk: cv.put(x0 + 3, 27, S[2], S, 'm')            # the poleyn's wing
-            if gilt or b >= 3 and rar == 'rar': trim_edge(cv, knee, T)
-            if b >= 3 and gilt: trim_edge(cv, rows({33: (x0, x0 + 3 + i)}), T, 'top')
-        return cv.outline().im
+        im = Image.new('RGBA', (W, H)); p = pal_of('paladin', rar); tex = {'mail': MAILTX, 'scale': SCALETX, 'lamellar': LAMTX}.get(typ)
+        q = dict(p, S=p['L']) if typ == 'brig' else p; src = LEGS_BK if bk else LEGS
+        draw(im, {y: v for y, v in src.items() if y >= 30}, q, tex)
+        knee = {26: (9, '034200342.'), 28: (8, '034420034420')} if b >= 2 else {28: (9, '0342003420')}
+        draw(im, {y: (x, t.replace('4', '3')) for y, (x, t) in knee.items()} if bk else knee, p)
+        if b >= 3: draw(im, {30: (10, 'qp..qp') if not bk else (10, 'po..po'), 33: (10, 'qp..qqp')}, p)
+        return im
 
-    # ---------------------------------------------------------------- helms: hh_<cls>_<type>_<rar>[_3]
-    PLUME = {'unc': (196, 52, 48), 'rar': (70, 110, 210), 'epi': (140, 80, 200), 'leg': (246, 240, 224), 'anc': (170, 30, 36)}
-    def plume(cv, rar, x0=12, y0=3, crest=False, bk=False):
-        Pm = ramp(PLUME[rar])
-        if crest:                                                     # a fan crest along the skull
-            pts = [(10, 1), (11, 0), (12, 0), (13, 0), (14, 0), (15, 1), (10, 2), (11, 1), (12, 1), (13, 1), (14, 1), (15, 2), (16, 2)]
-        else:                                                         # a plume rising and falling back over the left
-            pts = [(x0, y0), (x0, y0 - 1), (x0 + 1, y0 - 1), (x0 - 1, y0 - 2), (x0, y0 - 2), (x0 + 1, y0 - 2), (x0 - 2, y0 - 2), (x0 - 1, y0 - 3), (x0, y0 - 3),
-                   (x0 - 3, y0 - 1), (x0 - 2, y0 - 1), (x0 - 4, y0), (x0 - 3, y0), (x0 - 4, y0 + 1)]
-        for (x, y) in pts:
-            i = 4 if (x + y) % 3 == 0 else 3 if x < x0 else 2
-            cv.put(x, y, Pm[i], Pm, 'p')
+    # ---------------------------------------------------------------- helms: each no wider than the head (nine columns), taller than
+    # it is wide, drawn up to a ridge or a point and in to the neck, after the portrait's (the user, 24 Dec: "walnut", "i like the portrait")
+    HELM = {
+        'great': {0: (13, '0'), 1: (12, '040'), 2: (11, '04520'), 3: (10, '0345210'), 4: (10, '03455210'), 5: (9, '034455210'), 6: (9, 'pqqrrrqpo'), 7: (9, '0kkgqkgk0'), 8: (9, '0344q2210'), 9: (9, '0344q2k20'), 10: (10, '0344q2k0'), 11: (10, '01333210'), 12: (11, '01110')},
+        'sallet': {0: (12, '0r0'), 1: (11, '03q20'), 2: (10, '034q210'), 3: (10, '0345q210'), 4: (9, '03445q210'), 5: (9, '03445q210'), 6: (9, '0qqrrrqqp0'), 7: (9, '034kkgkkk0'), 8: (9, '0214543210'), 9: (9, '0224543210'), 10: (10, '01454210'), 11: (11, '0343210'), 12: (12, '01110')},
+        'kettle': {1: (12, '0330'), 2: (11, '034420'), 3: (11, '045320'), 4: (10, '03454210'), 5: (10, '03454210'), 6: (8, '0qrrrrqqppo0'), 7: (9, '010.....10'), 8: (9, '02......0'), 9: (9, '02......0'), 10: (10, '023..210'), 11: (10, '02332210'), 12: (11, '01110')},
+        'nasal': {0: (13, '00'), 1: (12, '0340'), 2: (11, '034520'), 3: (11, '045420'), 4: (10, '03455210'), 5: (10, '03455210'), 6: (9, '0qqrrrqp0'), 7: (9, '03...42.0'), 8: (9, '03...42.0'), 9: (9, '02...31.0'), 10: (9, '02......0'), 11: (10, '021...10'), 12: (11, '0...0')},
+        'coif': {2: (11, '023320'), 3: (10, '02344210'), 4: (10, '03444210'), 5: (9, '034444210'), 6: (9, '033333210'), 7: (9, '03......0'), 8: (9, '03......0'), 9: (9, '03......0'), 10: (9, '033...210'), 11: (10, '03332210'), 12: (10, '0122210')}}
+    HELM_BK = {
+        'great': {0: (13, '0'), 1: (12, '030'), 2: (11, '02320'), 3: (10, '0233210'), 4: (10, '02332110'), 5: (9, '023332110'), 6: (9, '0oppqpoo0'), 7: (9, '023332110'), 8: (9, '023332110'), 9: (9, '022332110'), 10: (10, '0233210'), 11: (10, '0122110'), 12: (11, '01110')},
+        'sallet': {0: (12, '0q0'), 1: (11, '03q20'), 2: (10, '033q210'), 3: (10, '033q2210'), 4: (9, '0233q2110'), 5: (9, '0233q2110'), 6: (9, '0opqrqpo0'), 7: (9, '023332110'), 8: (9, '023332110'), 9: (9, '022332110'), 10: (10, '0233210'), 11: (10, '0122110'), 12: (11, '01110')},
+        'kettle': {1: (12, '0220'), 2: (11, '023310'), 3: (11, '023320'), 4: (10, '02333210'), 5: (10, '02333210'), 6: (8, '0oppppppooo0'), 7: (9, '0111111110'), 8: (9, '022322210'), 9: (9, '022322210'), 10: (10, '0222210'), 11: (10, '0122110'), 12: (11, '01110')},
+        'nasal': {0: (13, '00'), 1: (12, '0230'), 2: (11, '023310'), 3: (11, '023320'), 4: (10, '02333210'), 5: (10, '02333210'), 6: (9, '0oppppoo0'), 7: (9, '012222110'), 8: (9, '022222110'), 9: (9, '022222110'), 10: (9, '012222110'), 11: (10, '0122110'), 12: (11, '01110')},
+        'coif': {2: (11, '022210'), 3: (10, '02333210'), 4: (10, '02333210'), 5: (9, '023333210'), 6: (9, '023332210'), 7: (9, '023332210'), 8: (9, '023332210'), 9: (9, '023332210'), 10: (9, '022322210'), 11: (10, '0122210'), 12: (10, '0122110')}}
+    # what the top band adds: a plume falling behind from the crown's ridge, a sweep of feathers, wings, a circlet
+    PLUMED = {0: (8, 'GJKKG'), 1: (6, 'GJKLKJ'), 2: (5, 'GJKLKI'), 3: (5, 'GJKJH'), 4: (4, 'GIJJHG'), 5: (4, 'GIJHG'), 6: (4, 'GHIHG'), 7: (4, 'GHHG'), 8: (5, 'GHG'), 9: (5, 'GG')}
+    TOP = {'great': PLUMED, 'sallet': PLUMED,
+           'kettle': {0: (7, 'GJKKJG'), 1: (5, 'GJKLKJG'), 2: (4, 'GJKJIHG'), 3: (4, 'GIJIHG'), 4: (4, 'GHIHG'), 5: (5, 'GHHG'), 6: (5, 'GHG')},
+           'nasal': {0: [(6, '0'), (20, '0')], 1: [(5, '0q0'), (19, '0q0')], 2: [(5, '0rq0'), (18, '0qp0')], 3: [(5, '0rrq0'), (17, '0qqp0')], 4: [(6, '0rrq0'), (17, '0qpo0')], 5: [(7, '0qp'), (17, 'ppo0')]},
+           'coif': {3: [(10, 'q'), (13, 'r'), (16, 'p')], 4: (9, 'mrqqrqqpm'), 5: (9, 'mppqrpppo')}}
+    # the two finest helms: a gilt comb as broad as a coronet on the legendary, a burning ridge with seams down the bowl on the ancestral
+    CROWN = {'leg': ({3: (12, 'qrq'), 4: (12, 'qrqp'), 5: [(10, 'q'), (12, 'qrqp'), (16, 'p')]}, {3: (12, 'pqp'), 4: (12, 'pqpo'), 5: [(10, 'p'), (12, 'pqpo'), (16, 'o')]}),
+             'anc': ({3: (13, 'rq'), 4: [(11, 'q'), (13, 'rq'), (16, 'p')], 5: [(10, 'r'), (13, 'rr'), (16, 'q')]}, {3: (13, 'qp'), 4: [(11, 'p'), (13, 'qp'), (16, 'o')], 5: [(10, 'q'), (13, 'qp'), (16, 'p')]})}
     def helm(cls, typ, rar, b3, bk):
-        cv = Cv(); S = ramp(STEEL[cls][rar]); T = TRIM[rar]; gilt = rar in ('epi', 'leg', 'anc')
-        g = GLOW.get(rar)
-        if typ == 'great':
-            P = rows({3: (11, 16), 4: (10, 17), 5: (9, 18), 6: (9, 18), 7: (9, 18), 8: (9, 18), 9: (9, 18), 10: (9, 18), 11: (10, 17), 12: (11, 16)})
-            shade(cv, P, S, 'cyl', c=(12.6, 7.5), r=(5, 5))
-            shade(cv, rows({3: (11, 16), 4: (10, 17)}), S, 'sphere', c=(12.6, 4.8), r=(4.5, 2))     # the domed crown
-            if not bk:
-                for x in range(10, 18): cv.put(x, 7, (g if g and 11 <= x <= 16 else S[0]))                # the eye slit
-                for x in range(10, 18): cv.put(x, 6, S[4] if x < 13 else S[3], S, 'm')                 # its brow
-                for (x, y) in ((15, 9), (16, 9), (15, 10), (16, 10)): cv.put(x, y, S[1], S, 'm') if (x + y) % 2 else None      # the breaths
-                for y in range(8, 12): cv.put(13, y, S[4], S, 'm')                                      # the face ridge
-                if cls == 'paladin' or gilt:
-                    tr = ramp(T if gilt else (196, 156, 78))
-                    for y in range(3, 7): cv.put(13, y, tr[4], tr, 'm')
-                    for x in range(11, 17): cv.put(x, 6, tr[4] if x < 13 else tr[3], tr, 'm')
-            if gilt: trim_edge(cv, rows({12: (11, 16)}), T)
-            if b3: plume(cv, rar, 13, 2)
-        elif typ == 'sallet':
-            P = rows({3: (11, 15), 4: (9, 17), 5: (8, 18), 6: (8, 18), 7: (8, 18), 8: (7, 18), 9: (6, 18)})
-            shade(cv, P, S, 'sphere', c=(12, 5.4), r=(6, 4.6))
-            bev = rows({9: (11, 18), 10: (10, 18), 11: (11, 17), 12: (12, 16)})
-            shade(cv, bev, S, 'sphere', c=(14, 10), r=(4.4, 2.4))
-            if not bk:
-                for x in range(11, 19): cv.put(x, 7, (g if g and x >= 12 else S[0]))
-                for x in range(12, 19): cv.put(x, 8, S[2], S, 'm')
-                cv.put(16, 11, S[1], S, 'm'); cv.put(17, 10, S[1], S, 'm')
-            if gilt or rar == 'rar': trim_edge(cv, rows({9: (6, 10)}), T); trim_edge(cv, rows({12: (12, 16)}), T)
-            if b3: plume(cv, rar, crest=True)
-        elif typ == 'kettle':
-            coif = rows({6: (9, 18), 7: (9, 18), 8: (9, 18), 9: (9, 18), 10: (9, 18), 11: (10, 17), 12: (10, 17)})
-            face = rows({7: (12, 16), 8: (12, 16), 9: (12, 16)}) if not bk else set()
-            shade(cv, coif - face, S, 'cyl', c=(13, 9), r=(5, 4), glint=False, lip=False, tex=MAILTX)
-            cap = rows({2: (11, 16), 3: (10, 17), 4: (10, 17), 5: (10, 17)})
-            shade(cv, cap, S, 'sphere', c=(12.4, 3.6), r=(4, 2.6))
-            brim = rows({5: (9, 18), 6: (8, 19)}) | rows({7: [(7, 8), (19, 20)]})       # a wide brim that sweeps down at the sides
-            shade(cv, brim, S, 'hcyl', c=(12.6, 5.4), r=(7, 1.4), glint=False)
-            if not bk:
-                for x in range(10, 18): cv.put(x, 4, S[1] if x > 12 else S[2], S, 'm')       # the crease where the bowl meets the brim
-            if gilt or rar == 'rar': trim_edge(cv, rows({6: (8, 19)}) | rows({7: [(7, 8), (19, 20)]}), T)
-            if b3: plume(cv, rar, 16, 3)
-        elif typ == 'nasal':
-            cone = rows({1: (13, 14), 2: (12, 15), 3: (11, 16), 4: (10, 17), 5: (10, 17), 6: (9, 18)})
-            shade(cv, cone, S, 'sphere', c=(12.6, 3.8), r=(4.4, 3.4))
-            if not bk:
-                for y in (7, 8, 9): cv.put(14, y, S[3] if y < 9 else S[2], S, 'm')                      # the nose bar
-            if b3:                                                    # an aventail, and small wings
-                av = rows({9: [(9, 10), (17, 18)], 10: [(9, 11), (16, 18)], 11: (10, 17), 12: (10, 17)})
-                if bk: av = rows({7: (9, 18), 8: (9, 18), 9: (9, 18), 10: (9, 18), 11: (10, 17), 12: (10, 17)})
-                shade(cv, av, S, 'cyl', glint=False, lip=False, tex=MAILTX)
-                Wr = ramp(TRIM[rar] if gilt else (226, 230, 240))
-                for (x, y) in ((8, 4), (7, 3), (7, 2), (8, 3), (19, 4), (20, 3), (20, 2), (19, 3)): cv.put(x, y, Wr[4] if x < 13 else Wr[3], Wr, 'c')
-            trim_edge(cv, rows({6: (9, 18)}), T if (gilt or rar == 'rar') else mix(STEEL[cls][rar], (40, 36, 60), .4))
-        else:                                                         # coif
-            P = rows({3: (11, 16), 4: (10, 17), 5: (9, 18), 6: (9, 18), 7: (9, 18), 8: (9, 18), 9: (9, 18), 10: (9, 18), 11: (9, 18), 12: (10, 17)})
-            face = rows({6: (12, 16), 7: (12, 16), 8: (12, 16), 9: (12, 16), 10: (13, 15)}) if not bk else set()
-            shade(cv, P - face, S, 'sphere', c=(12.4, 6), r=(5.2, 5.4), glint=False, lip=False, tex=MAILTX)
-            if b3 or gilt:                                            # a circlet over it
-                tr = ramp(T if gilt else (214, 220, 236))
-                for x in range(9, 19): cv.put(x, 5, tr[4] if x < 13 else tr[3], tr, 'm')
-                if b3 and not bk: cv.put(13, 4, tr[5], tr, 'm'); cv.put(14, 4, tr[4], tr, 'm')
-        return cv.outline().im
+        im = Image.new('RGBA', (W, H)); p = pal_of(cls, rar)
+        if b3 and typ in ('great', 'sallet', 'kettle') and not bk: draw(im, TOP[typ], p)
+        draw(im, (HELM_BK if bk else HELM)[typ], p, MAILTX if typ == 'coif' else None)
+        if rar in CROWN and typ in ('great', 'sallet', 'kettle', 'nasal'): draw(im, CROWN[rar][1 if bk else 0], p)
+        if b3 and (typ in ('nasal', 'coif') or bk): draw(im, TOP[typ], p)
+        return im
 
     OUT = {}
     for cls in ('knight', 'paladin'):
@@ -388,6 +279,14 @@ def _H405():
             for cls in ('knight', 'paladin'):
                 OUT['hgl_%s_%s_%d' % (cls, rar, b)] = gloves('plate', rar, b)
                 for bk in (False, True): OUT['hbt_%s_%s_%d%s' % (cls, rar, b, '_bk' if bk else '')] = boots('plate', rar, b, bk)
+    # the Sunwarden's sun (tools/art/forms319.py) small upon the breast and between the shoulders: as a great disc it hid the silver
+    SUN = {'r': (255, 240, 168), 'l': (250, 214, 110), 'm': (226, 184, 74), 'd': (150, 104, 34)}
+    for n, bk in (('pf_sunwarden', False), ('pf_sunwarden_bk', True)):
+        im = Image.new('RGBA', (W, H)); px = im.load()
+        for y, x0, t in ((13, 11, '..r..' if not bk else 'r.r.r'), (14, 12, 'llm'), (15, 11, 'rlmdr'), (16, 12, 'mdd'), (18, 11, '..r..' if not bk else 'r.r.r')):
+            for i, ch in enumerate(t):
+                if ch != '.': px[x0 + i, y] = SUN[ch] + (255,)
+        OUT[n] = im
     # ---------------------------------------------------------------- shields: ho_<knight|cleric>_shield_<type>_<rar>_<band>, in their old windows
     FIELD = {'com': (124, 88, 52), 'unc': (112, 124, 146), 'rar': (52, 86, 190), 'epi': (118, 66, 186), 'leg': (226, 170, 60), 'anc': (64, 56, 76)}
     RIM = {'com': (98, 98, 108), 'unc': (150, 118, 76), 'rar': (214, 228, 248), 'epi': (238, 194, 90), 'leg': (255, 236, 168), 'anc': (214, 70, 46)}
@@ -467,43 +366,7 @@ def _H405():
         cls, kind, rar, b, bk = m.group(1), m.group(2) or 'heater', m.group(3), int(m.group(4) or 2), bool(m.group(5))
         OUT[n] = shield(cls, kind, rar, b, bk, (v[2], v[3], 13 - v[4], 34 - v[5]))
     # ---------------------------------------------------------------- the heavy sets, uniques and named pieces: the same shapes in each one's own colours
-    import io, subprocess, colorsys, zlib
-    def base_pages():
-        """the pages as they were before this redraw (commit d71bd03f), so a set's colours are read from its own old art"""
-        try:
-            here = os.path.dirname(os.path.abspath(globals().get('__file__', '.'))) if '__file__' in globals() else '.'
-            root = globals().get('repo', '.')
-            out = []
-            for f in ('atlas.png', 'atlas2.png'):
-                b = subprocess.run(['git', '-C', root, 'show', 'd71bd03f:assets/' + f], capture_output=True, check=True).stdout
-                out.append(Image.open(io.BytesIO(b)).convert('RGBA'))
-            meta = subprocess.run(['git', '-C', root, 'show', 'd71bd03f:src/gfx/atlas-meta.js'], capture_output=True, check=True).stdout.decode()
-            return out, json.loads(re.search(r'export const META = (\{.*?\});\n', meta, re.S).group(1))
-        except Exception:
-            return globals().get('PAGES'), M
-    BP, BM = base_pages()
-    def old_px(n):
-        v = BM.get(n)
-        if not v or not BP: return []
-        pg = BP[1 if len(v) > 6 and v[6] == 1 else 0]; x, y, w, h = v[:4]
-        im = pg.crop((x, y, x + w, y + h))
-        return [c[:3] for c in im.getdata() if c[3] > 200 and 50 < sum(c[:3])/3 < 236]
-    def palette(px):
-        """the main colour (the metal) and an accent (the trim) of a piece's old art"""
-        if len(px) < 8: return None, None
-        q = {}
-        mid = [c for c in px if 70 < sum(c)/3 < 215] or px                # the main tone from the lit middle, not the shadows
-        for c in mid: k = (c[0]//32, c[1]//32, c[2]//32); q.setdefault(k, []).append(c)
-        groups = sorted(q.values(), key=len, reverse=True)
-        avg = lambda g: tuple(sum(c[i] for c in g)//len(g) for i in range(3))
-        main = avg(groups[0]); hm, lm, sm = colorsys.rgb_to_hls(*[v/255 for v in main])
-        acc = None; best = 0
-        for g in groups[1:8]:
-            a = avg(g); h, l, sat = colorsys.rgb_to_hls(*[v/255 for v in a])
-            dh = min(abs(h - hm), 1 - abs(h - hm))*360
-            score = (sat + .2)*math.sqrt(len(g))*(1 if dh > 25 or abs(l - lm) > .25 else .3)
-            if score > best and sat > .2: best, acc = score, a
-        return main, acc
+    import zlib
     def with_pal(cls, rar, steel, trim, f, *a):
         keep = (STEEL['knight'][rar], STEEL['paladin'][rar], TRIM[rar], CLOTH[cls][rar], MARK[cls][rar])
         STEEL['knight'][rar] = STEEL['paladin'][rar] = steel
@@ -522,8 +385,10 @@ def _H405():
         if cov == 'coif': return 'kettle'
         return 'nasal'
     BODY_OF = {'royalcuirass': 'plate', 'rimeforge': 'mail', 'hearthstone': 'mail', 'frostlamellar': 'lamellar'}      # (the sail brigandine is sailcloth: kept)
-    PAL = {'cinder': ((66, 58, 62), (238, 106, 40)), 'dawn': ((228, 220, 198), (226, 150, 70)), 'royalcuirass': ((222, 226, 234), (62, 98, 184)),
-           'rimeforge': ((112, 124, 152), (156, 176, 206)), 'rimeforge_anc': ((62, 66, 86), (214, 70, 46))}      # where the old art's own colours read wrongly from a count
+    # each one's metal and trim, as its old art had them (written down, so the art comes out the same whenever it is laid)
+    PAL = {'cinder': ((66, 58, 62), (238, 106, 40)), 'dawn': ((228, 220, 198), (226, 150, 70)), 'oath_knight': ((90, 127, 176), (176, 134, 42)),
+           'oath_paladin': ((156, 192, 224), (226, 188, 82)), 'royalcuirass': ((222, 226, 234), (62, 98, 184)), 'hearthstone': ((255, 190, 106), (142, 115, 35)),
+           'rimeforge': ((112, 124, 152), (156, 176, 206)), 'rimeforge_anc': ((62, 66, 86), (214, 70, 46)), 'frostlamellar': ((160, 164, 186), (118, 66, 158))}
     groups = {}
     for n in M:
         m = re.match(r'^st_([a-z0-9]+)_(hb|hh|ha|hgl|hbt)_(knight|paladin)_(unc|rar|epi|leg|anc)(?:_([123]))?(_bk)?$', n)
@@ -531,8 +396,8 @@ def _H405():
     for (st, cls, rar), items in groups.items():
         src = [n for n, k, b, bk in items if k == 'hb' and not bk] or [n for n, k, b, bk in items if k == 'ha' and not bk]
         if not src: continue                                          # a set that is only a helm keeps its own drawn helm
-        steel, trim = PAL.get(st) or palette(sum((old_px(n) for n in src), []))
-        if not steel: continue
+        if not (PAL.get(st) or PAL.get(st + '_' + cls)): continue
+        steel, trim = PAL.get(st) or PAL[st + '_' + cls]
         seed = zlib.crc32(st.encode())
         for n, k, b, bk in items:
             if k == 'hb': OUT[n] = with_pal(cls, rar, steel, trim, body, cls, 'plate', rar, bk)
@@ -543,9 +408,9 @@ def _H405():
         m = re.match(r'^(hb)_(knight|paladin)_(u|n)_([a-z]+?)(?:_(leg|anc))?(_bk)?$', n)          # the uniques' and named helms keep their own drawn shapes
         if not m: continue
         k, cls, un, nm, rar, bk = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5) or 'epi', bool(m.group(6))
-        steel, trim = PAL.get(nm + '_' + rar) or PAL.get(nm) or palette(old_px(re.sub(r'_bk$', '', n)))
-        if not steel: continue
-        if k == 'hb' and nm in BODY_OF: OUT[n] = with_pal(cls, rar, steel, trim, body, cls, BODY_OF[nm], rar, bk)
+        if nm not in BODY_OF: continue
+        steel, trim = PAL.get(nm + '_' + rar) or PAL[nm]
+        OUT[n] = with_pal(cls, rar, steel, trim, body, cls, BODY_OF[nm], rar, bk)
     return OUT
 
 HEAVY405 = _H405()

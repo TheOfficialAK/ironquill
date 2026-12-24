@@ -55,6 +55,13 @@ export const STYLES = {
   logwall:  {ramp: ['#c4a47c', '#a4845e', '#826444', '#5e462e', '#3a2a1a'], planks: true, fx: {}},
   sodwall:  {ramp: ['#8a9460', '#6e7a4a', '#566038', '#3e4628', '#262c18'], ch: 4, bl: [5, 9], moss: .6, roots: .3, fx: {}},
   fellwall: {ramp: ['#9aa09a', '#7c827e', '#626864', '#4a4e4c', '#303432'], ch: 6, bl: [6, 11], moss: .4, lichen: .4, cracks: .3, chips: .3, fx: {ring: 1, sconce: 1}},
+  // the four walled cities' own walls (world growth 6, view/bounds.js planRampart): the capital's pale dressed limestone,
+  // ivy in its joints; the port's lime-washed rubble, the wash worn thin over the damp; the mining town's sooted basalt
+  // in cyclopean blocks; the hold's fell-stone under rime
+  rp_city: {ramp: ['#e6dcc6', '#c8bca4', '#a49984', '#7c7364', '#554e46'], ch: 7, bl: [9, 15], ivy: .3, lichen: .25, damp: .25, cracks: .3, chips: .3, fx: {slit: 3, ring: 1}, fp: .12},
+  rp_port: {ramp: ['#f2ece0', '#dcd5c8', '#b8b2aa', '#8c8886', '#625f62'], mortar: '#a8a29a', ch: 6, bl: [7, 12], damp: .55, moss: .25, lichen: .25, cracks: .4, chips: .3, fx: {slit: 2, ring: 2}, fp: .12},
+  rp_soot: {ramp: ['#8c8684', '#6e6968', '#545052', '#3d3a40', '#282630'], mortar: '#242028', ch: 9, bl: [8, 16], soot: .55, damp: .2, cracks: .35, chips: .4, fx: {slit: 2, ring: 2}, fp: .12},
+  rp_hold: {ramp: ['#b4bcc0', '#929a9e', '#727a80', '#545a62', '#383c46'], ch: 8, bl: [7, 14], rime: true, lichen: .5, cracks: .3, chips: .35, fx: {slit: 2, ring: 1}, fp: .12},
   redwall:  {ramp: ['#c87c64', '#a8604a', '#884a38', '#683628', '#42221a'], ch: 6, bl: [8, 12], cracks: .35, chips: .3, fx: {sconce: 1}},
   // the north's dungeons (M6.8), each its own: a starfall crater's glassed basalt split by seams of star-fire with skyiron
   // spikes standing out of it; the rootdeep's earth bound in roots with amber weeping from it; a canopy hall's living
@@ -86,7 +93,7 @@ export function wallStyle(where, setWalls){
   if (!where) return 'crypt';
   if (where.rift) return 'rift';      // a Hollow Rift's own stone (M6.5)
   { const b = bandKey(where); if (b && STYLES['tw_' + b]) return 'tw_' + b; }      // a band of the Unending (view/towerdress.js)
-  if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || EPIC_WALL[where.set] || null;
+  if (where.set && where.set !== 'crypt') return BY_WALLS[setWalls] || EPIC_WALL[where.set] || BY_WALLS[where.set] || null;      // (the north's eight have no wall sprites, so no setWalls: they stood in the crypt's grey brick until world growth 5)
   const k = where.kind, t = where.terrain;
   if (k === 'barrow' || k === 'cave' || k === 'den') return null;
   if (k === 'tower') return 'ashlar';
@@ -107,16 +114,20 @@ export const wallStats = {painted: 0, ms: 0};
 let MEMO = new Map(), MEMO_D = null;
 /* the floor being drawn: each cell's key is worked out once a floor (view/world.js calls this every frame) */
 export function wallFloor(d){ if (d !== MEMO_D){ MEMO_D = d; MEMO = new Map(); } }
-export function wallBlock(style, c, r, tall, faceL, faceR, fixAt){
-  const S = STYLES[style]; if (!S) return null;
+/* where a wall has given way (view/paving.js planFaults), by code: 1 and 2 cracked, 3 to 6 the left and right half of a
+   breach two blocks wide; odd pairs on the lit face, then the shaded one */
+export const FAULT = [null, {f: 'L'}, {f: 'R'}, {f: 'L', gap: 16}, {f: 'L', gap: 0}, {f: 'R', gap: 16}, {f: 'R', gap: 0},
+  {f: 'L', gap: 16, mend: 1}, {f: 'L', gap: 0, mend: 1}, {f: 'R', gap: 16, mend: 1}, {f: 'R', gap: 0, mend: 1}];      /* (7 to 10: such a hole built up again in fresh stone, world growth 6) */
+export function wallBlock(style, c, r, tall, faceL, faceR, fixAt, fault = 0){
+  const S = STYLES[style]; if (!S) return null; if (!tall || S.rock || S.strata || S.planks || S.ossuary || S.breach) fault = 0;
   const mk = ((r*4096 + c)*2 + (tall ? 1 : 0))*4 + (faceL ? 2 : 0) + (faceR ? 1 : 0), mkey = MEMO.get(mk);
   if (mkey !== undefined && mkey.s === style){ const got = CACHE.get(mkey.k); if (got !== undefined) return got; }
   const h = tall ? 44 : 8, pc = mod(c, PER), pr = mod(r, PER), dress = Math.floor(hh(c, r, 5, 7)*4);
-  const fx = tall ? fixtureAt(style, c, r, faceL, faceR, fixAt) : null;
-  const key = style + (tall ? 'T' : 'l') + pc + pr + dress + (fx ? fx.k + fx.f : ''); MEMO.set(mk, {s: style, k: key});
+  const fx = tall && !fault ? fixtureAt(style, c, r, faceL, faceR, fixAt) : null;
+  const key = style + (tall ? 'T' : 'l') + pc + pr + dress + (fx ? fx.k + fx.f : '') + (fault ? '!' + fault : ''); MEMO.set(mk, {s: style, k: key});
   const got = CACHE.get(key); if (got !== undefined) return got;
   if (WALLART.left <= 0) return null;      // painted on a later frame: the old sprite stands in till then
-  const t0 = performance.now(), cv = paint(S, style, pc, pr, h, dress, fx), dt = performance.now() - t0;
+  const t0 = performance.now(), cv = paint(S, style, pc, pr, h, dress, fx, null, FAULT[fault]), dt = performance.now() - t0;
   wallStats.painted++; wallStats.ms += dt; WALLART.left -= dt;
   return CACHE.set(key, cv);
 }
@@ -136,7 +147,7 @@ export function fixtureAt(style, c, r, faceL, faceR, fixAt){
 }
 
 /* ---------------------------------------------------------------- the painting */
-function paint(S, style, pc, pr, h, dress, fx, flat){
+function paint(S, style, pc, pr, h, dress, fx, flat, FT){
   const TOP = flat ? 0 : TOP0, H = TOP + h, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), img = g.createImageData(W, H), px = img.data, R = S.ramp.map(hx), MORT = S.mortar ? hx(S.mortar) : R[4];
   const solid = new Uint8Array(W*H), glow = new Uint8Array(W*H);
@@ -161,6 +172,15 @@ function paint(S, style, pc, pr, h, dress, fx, flat){
     return {course, cv: cv0, a: u - s0, b: s1 - 1 - u, id: (course*97 + mod(i, 99))|0, len: s1 - s0}; };
   const nz = (x, y, s) => { const xi = x >> 2, yi = y >> 2, fx2 = (x & 3)/4, fy2 = (y & 3)/4, A = hh(xi, yi, s, 1), B = hh(xi + 1, yi, s, 1), C = hh(xi, yi + 1, s, 1), D = hh(xi + 1, yi + 1, s, 1); return A + (B - A)*fx2 + (C - A)*fy2 + (A - B - C + D)*fx2*fy2; };
 
+  /* a breach: the stones gone from the coping down, course by course, the hole ragged as they lay (never into the block next
+     door: a stone goes only if it lies whole within the two); behind it the wall's packed core, earth and broken stone */
+  const HOLE = FT && FT.gap != null ? FT : null, GAP = HOLE && !HOLE.mend ? HOLE : null, goneAt = (F, dx = 0) => { if (!HOLE || F.f !== HOLE.f || F.v < 0) return false; const st = stoneAt(F.f, F.u + dx, F.v), x0 = F.lu + dx + 16 - HOLE.gap - st.a, x1 = x0 + st.len, top = Math.ceil(h/S.ch) - 1, k = Math.min(1, st.course/top);
+    return x0 > 1 && x1 < 31 && Math.abs((x0 + x1)/2 - 16) < 4 + k*14 + (hh(st.id, 3, 231, style.length) - .5)*6 && st.course*S.ch > 7; };
+  const core = (x, y, F) => { const cu = F.lu + 16 - GAP.gap, ci = Math.floor(cu/4), cj = Math.floor(F.v/3); let a = 9, b = 9, id = 0, ox = 0, oy = 0;
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++){ const qx = (i + hh(i, j, 233, 1))*4 - cu, qy = ((j + hh(i, j, 235, 1))*3 - F.v)*1.25, q = Math.hypot(qx, qy); if (q < a){ b = a; a = q; id = i*31 + j; ox = qx; oy = qy; } else if (q < b) b = q; }
+    const t = hh(id, 5, 237, 1), EARTH = R[2][0] < 70 ? [78, 54, 44] : mix([46, 36, 32], mix(R[4], [12, 10, 16], .5), .55), deep = .34 + .3*(1 - F.v/h); let q = b - a < .8 || t < .3 ? EARTH : mix(tone((F.f === 'L' ? 2 : 3) + (ox > .5 && oy < 0 ? -1 : ox < -.8 ? 1 : 0)), EARTH, deep);
+    if (goneAt(F) && !goneAt(F, -2)) q = mix(q, [16, 12, 22], .6); else if (!goneAt(F, 2)) q = mix(tone(F.f === 'L' ? 1 : 2), EARTH, .25);      // its left side in the dark, the reveal on its right lit
+    return q; };
   // ---- the faces
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
     const F = faceOf(x, y); if (!F) continue; const base = F.f === 'L' ? 1 : 2; let col;
@@ -221,6 +241,8 @@ function paint(S, style, pc, pr, h, dress, fx, flat){
           if (cid >= 0 && hh(cid, 7, 229, 1) < S.cramps){ const up = st.cv > S.ch/2, rivet = st.a === 3 || st.b === 2; col = rivet ? (up ? [176, 178, 186] : [92, 94, 102]) : up ? [118, 120, 130] : [66, 68, 78]; } }
       }
     }
+    if (HOLE && HOLE.mend && goneAt(F)){ const st = stoneAt(F.f, F.u, F.v), J = st.cv < 1 || st.a === 0; col = J ? mix(R[1], [206, 198, 184], .5) : mix(mix(col, R[F.f === 'L' ? 0 : 1], .5), [214, 190, 158], hh(st.id, 11, 241, 1)*.3); }      // (mended: fresh stone in pale new mortar)
+    if (GAP && goneAt(F)){ const under = goneAt({f: F.f, u: F.u, lu: F.lu, v: F.v - 1.6}); put(x, y, under ? core(x, y, F) : tone(F.f === 'L' ? 0 : 1)); continue; }      // (the ledge the hole ends on catches the light)
     // the coping's lip throws its shadow on the face's top rows; the wall darkens towards its foot
     if (F.k < 1.4 && h > 10) col = mix(col, [20, 16, 34], .32);
     const fk = F.v < 7 ? (7 - F.v)/7 : 0; if (fk) col = mix(col, [24, 20, 34], .26*fk);
@@ -241,10 +263,13 @@ function paint(S, style, pc, pr, h, dress, fx, flat){
     else { const half = x + 2*y < 32 ? 0 : 1, t = hh(pc*2 + half, pr, 83, style.length), wear = nz(x + pc*32, y*2 + pr*16, 85); col = mix(tone(3), tone(t < .4 ? 2 : 3), .55); if (wear < .2) col = mix(col, R[4], .4);
       if (Math.abs(x + 2*y - 32) < 1) col = R[4]; }
     if (rim && !back) col = R[3];
+    // (over a breach the coping is gone too, from the lip inward, as deep as the hole is wide there)
+    if (GAP && (GAP.f === 'L' ? x < 16 && y >= 8 : x >= 16 && y >= 8)){ const X2 = x < 16 ? x : x - 16, lip2 = GAP.f === 'L' ? 8 + X2*.5 : 16 - X2*.5, in2 = lip2 - y, F = {f: GAP.f, u: (GAP.f === 'L' ? pc*16 : mod(-pr, PER)*16) + X2, lu: X2, v: h - 1};
+      if (in2 >= 0 && in2 < 4 + nz(X2*3, 5, 239)*4 && goneAt(F)) col = mix(core(x, y, {...F, v: h + in2*1.6}), [20, 16, 24], .25); }
     put(x, y, col); }
   if (!flat) for (let x = 0; x < 16; x++){ put(x, Math.floor(8 - x*.5), R[1]); put(31 - x, Math.floor(8 - x*.5), R[2]); }      // the back rim, lit
-  if (!flat) for (let x = 0; x < 16; x++) put(x, Math.floor(8 + x*.5), mix(R[0], [255, 250, 240], .12));      // the lit edge where top meets the lit face
-  if (!flat) for (let x = 16; x < 32; x++) put(x, Math.floor(16 - (x - 15)*.5), R[2]);
+  if (!flat) for (let x = 0; x < 16; x++) if (!(GAP && GAP.f === 'L' && goneAt({f: 'L', u: pc*16 + x, lu: x, v: h - 1}))) put(x, Math.floor(8 + x*.5), mix(R[0], [255, 250, 240], .12));      // the lit edge where top meets the lit face
+  if (!flat) for (let x = 16; x < 32; x++) if (!(GAP && GAP.f === 'R' && goneAt({f: 'R', u: mod(-pr, PER)*16 + x - 16, lu: x - 16, v: h - 1}))) put(x, Math.floor(16 - (x - 15)*.5), R[2]);
 
   const faces = []; for (let y = TOP; y < H; y++) for (let x = 0; x < W; x++) if (solid[y*W + x]){ const F = faceOf(x, y); if (F) faces.push([x, y, F]); }
   const pick = s => faces.length ? faces[Math.floor(hh(s, dress, 91, style.length)*faces.length)] : null;
@@ -259,6 +284,10 @@ function paint(S, style, pc, pr, h, dress, fx, flat){
       for (let d = 0; d < L; d++){ const y = y0 + d; if (y >= foot(x)) break; tint(x, y, style === 'sewer' ? [40, 60, 34] : [30, 32, 44], .32*(1 - d/L)); if (d > 2 && hh(k, d, 109, 1) < .3) tint(x + (x < 15 ? 1 : -1), y, [30, 32, 44], .15); } }
     // cracks across the stones, a lit lip on their upper side
     if (S.cracks && hh(dress, 1, 111, sd) < S.cracks){ const p = pick(113); if (p){ let [x, y] = p; for (let d = 0; d < 7 + dress*2; d++){ if (!ON(x, y) || y < TOP + 1) break; put(x, y, R[4]); if (ON(x - 1, y - 1) && x < 16) tint(x - 1, y - 1, R[0], .35); x += hh(d, dress, 115, sd) < .5 ? 1 : hh(d, dress, 117, sd) < .5 ? -1 : 0; y += 1; } } }
+    // the wall beside a breach split from its coping down, the crack forking once, its far side lit (world growth 5)
+    if (FT && !HOLE){ const x0 = FT.f === 'L' ? 0 : 16, walk = (x, y, n, s2, lean) => { for (let d = 0; d < n; d++){ if (x <= x0 || x >= x0 + 15 || y >= foot(x) - 2) break; put(x, y, [22, 17, 26]); if (d < n*.6 && x > x0 + 1) put(x - 1, y, mix(R[4], [22, 17, 26], .5)); tint(x + 1, y, R[0], .5);
+        if (s2 < 9 && d === (n >> 1)) walk(x, y, Math.round(n*.45), 9, -lean); const j = hh(d, s2, 245, sd); x += j < .3 + lean ? 1 : j > .72 + lean ? -1 : 0; if (hh(d, s2, 247, sd) > .18) y++; } };
+      const x = x0 + 5 + Math.floor(hh(dress, 3, 249, sd)*6); walk(x, topY(x) + 1, h - 8, dress, .08); }
     // a Rift's seams: a jagged line of violet light down the face, brightest at its heart, lighting itself (M6.5)
     if (S.seams && hh(dress, 7, 201, sd) < S.seams){ let x = 3 + Math.floor(hh(dress, 8, 203, sd)*26), y = topY(x) + 1; const L = Math.max(6, h - 6);
       const SC = S.seamCol;      /* (a seam's own colours: star-fire, amber, the lights; a Rift's violet else, M6.8) */

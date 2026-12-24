@@ -36,8 +36,14 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
     if (F1.sy || F1.by) bad.push('feed: the page itself moved');
     // a fling: let go while moving and it glides on
     const p2 = await p.evaluate(Z => { const d = window.__iq.dev; const k = d.us / d.dpr; return {x: (Z.x + Z.w/2)*k, y: (Z.y + Z.h*.8)*k, top: (Z.y + Z.h*.2)*k}; }, F0.zone);
-    await p.evaluate(() => { const S = window.__iq.hud.scrollZone.S; S.off = 0; S.vel = 0; S.stick = false; }); await frames(2); const o1 = 0;
-    await p.mouse.move(p2.x, p2.y); await p.mouse.down(); for (let i = 1; i <= 6; i++){ await p.mouse.move(p2.x, p2.y - i*(p2.y - p2.top)/6); await p.waitForTimeout(8); } await p.mouse.up();
+    // (426, the user's yes of 24 Dec) the game takes a finger held still for 80 ms before it lifts as no fling (src/main.js up); on a
+    // busy machine a slow frame between the last move and the lift made it one. Timed as the page heard it, such a gesture is made
+    // again once a frame is drawn, eight times at most; a finger lifted in time that does not glide fails as before
+    await p.evaluate(() => { window.__fl = {mv: 0, gap: 0}; addEventListener('pointermove', () => { window.__fl.mv = performance.now(); }, true); addEventListener('pointerup', () => { window.__fl.gap = performance.now() - window.__fl.mv; }, true); }); const o1 = 0;
+    for (let k = 0; k < 8; k++){
+      await p.evaluate(() => { const S = window.__iq.hud.scrollZone.S; S.off = 0; S.vel = 0; S.stick = false; }); await frames(2);
+      await p.mouse.move(p2.x, p2.y); await p.mouse.down(); for (let i = 1; i <= 6; i++){ await p.mouse.move(p2.x, p2.y - i*(p2.y - p2.top)/6); await p.waitForTimeout(8); } await p.mouse.up();
+      if (await p.evaluate(() => window.__fl.gap) < 75) break; await frames(20); }
     const g0 = await p.evaluate(() => window.__iq.hud.scrollZone.S.off); await frames(20); const g1 = await p.evaluate(() => window.__iq.hud.scrollZone.S.off);
     const travel = (p2.y - p2.top) / (await p.evaluate(() => window.__iq.dev.us / window.__iq.dev.dpr)), mx = await p.evaluate(() => window.__iq.hud.scrollZone.S.max);
     if (!(g1 > o1 + travel*1.15 || (g1 >= mx - 1 && o1 + travel < mx - 1))) bad.push(`feed: a fling did not glide past the finger's own travel (${Math.round(o1)} + ${Math.round(travel)} → ${Math.round(g1)})`);
@@ -53,10 +59,11 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
     const M = q.hud.modal; return M && M.k === 'raids' && M.tab === 'guilds' && typeof M.k === 'string' ? 'ok' : `closing the rival page went to ${M ? JSON.stringify(Object.keys(M)) + ' k=' + typeof M.k : 'nothing'} (its bar said ${label})`; });
   if (R !== 'ok') bad.push('rival: ' + R);
 
-  // 3. the HALL tab from the vault level
-  const V = await p.evaluate(async () => { const q = window.__iq, H = q.hud; H.open({k: 'hallmap'}); await new Promise(f => setTimeout(f, 400)); const hm = q.hallMap || null;
-    H.onBelow(); await new Promise(f => setTimeout(f, 200)); const was = H.hallBelow; H.open({k: 'vault', back: 'hallmap'}); await new Promise(f => setTimeout(f, 100));
-    H.tabTo('hall'); await new Promise(f => setTimeout(f, 300)); return {was, now: H.hallBelow, k: H.modal && H.modal.k}; });
+  // 3. the HALL tab from the vault level (426, the user's yes of 24 Dec: read once the screen is drawn: after each press the
+  // same wait, and three frames the game itself has drawn, thirty seconds at most: on a busy machine none had been)
+  const V = await p.evaluate(async () => { const q = window.__iq, H = q.hud, drew = async ms => { const n = globalThis.__IQ_FRAMEN || 0, t0 = performance.now(); await new Promise(f => setTimeout(f, ms)); while ((globalThis.__IQ_FRAMEN || 0) < n + 3 && performance.now() - t0 < 30000) await new Promise(f => requestAnimationFrame(f)); };
+    H.open({k: 'hallmap'}); await drew(400); H.onBelow(); await drew(200); const was = H.hallBelow; H.open({k: 'vault', back: 'hallmap'}); await drew(100);
+    H.tabTo('hall'); await drew(300); return {was, now: H.hallBelow, k: H.modal && H.modal.k}; });
   if (!V.was) bad.push('hall tab: could not go down to the vault level to test'); else if (V.now || V.k !== 'hallmap') bad.push(`hall tab: from the vault level it left the camera below (${JSON.stringify(V)})`);
 
   // 4. a raid: drag looks around, a tap follows

@@ -32,7 +32,7 @@
 import { like, isFront, isRanged, usesMana } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { placeById, PLACES } from './world.js';
-import { dayNo, gradeOfLevel, SITES, NODES } from './realm.js';
+import { dayNo, gradeOfLevel, SITES, unheard, NODES } from './realm.js';
 import { addRep, HOUSES } from './houses.js';
 import { findCurioId } from './curios.js';
 import { addRegard, STEP_AT, stepOf } from './places.js';
@@ -131,7 +131,7 @@ function fartales(g, L, name, place, H, r, X){
     if (s){ R.sites[s.id] = Object.assign(R.sites[s.id] || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'});
       X.feed(`Round the fire of ${X.P.name}, a merchant tells ${name} of ${s.name}, far out past the guild's usual roads; the guild charts it.`, true); done.push(`${s.name} is on the guild's map now.`);
       return {fx: {mood: .06, xp: .003}, done, luck: 1, text: `A merchant at the fire of {place} draws {hero} a map in the ashes with a stick: ${s.name}, far out past the guild's roads, and how to find it.`}; } }
-  if (r() < T.far){ const s = SITES.filter(q => !q.dyn && !R.sites[q.id]).sort((a, b) => far(b) - far(a))[0];
+  if (r() < T.far){ const s = SITES.filter(q => !q.dyn && !unheard(g, q) && !R.sites[q.id]).sort((a, b) => far(b) - far(a))[0];
     if (s){ R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; done.push(`The guild has heard of ${s.name} now, though it is not charted.`);
       return {fx: {mood: .05, xp: .002}, done, luck: 0, text: `By the fire of {place} an old drover tells {hero} of ${s.name}, at the far edge of the map; the kind of place, he says, a guild would mount an expedition for.`}; } }
   if (!keep(g, 'pz_fartale', place, name, `Given to ${name} by a merchant from past the edge of the map, at ${X.P.name}`, done)) return {fx: {mood: .06, curio: T.curio}, done, luck: 0, text: '{hero} sits late at the fire of {place} while the merchants talk of the far coasts and the lands past the Frostspine, where no guild has been.'};

@@ -40,6 +40,7 @@ import { poss } from './warband.js';
 import { fixTown } from './town.js'; import { HOUSES } from './houses.js';      // the urgent notice a squad may answer (iq-m5-327)      // a name's possessive (iq-m5-276)
 import { theCamp, campHolds } from './camps.js'; import { questSites, questCleared } from './life.js';      // a town quest cleared in the Company's place (24 Dec)
 import { callHour, callLine } from './callsquads.js';      // any squad may answer an ally's call (the owner, 16 Dec)
+import { wayBack } from './squadway.js';      // a called-back squad's true way home (iq-m5-426)
 import { markOwn } from './sentby.js';      // a squad the player sends himself (412)
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec)
 
@@ -299,8 +300,8 @@ function pickNear(g, q, at, r){ const c = candidates(g, q, true); if (!c.length)
 export function recall(g, q, why){
   const T = q.trip; if (!T || T.recalled || T.raid != null) return false; const t = g.clock || 0;      // (a squad with the warband rides on with it, iq-m5-276)
   if (t >= T.arrive){ T.callHome = true; return false; }
-  const f = legAt(T.legs, (t - T.start) / Math.max(1, T.arrive - T.start)).l;      // how far along the road it had got
-  Object.assign(T, {recalled: true, turn: t, end: t + (t - T.start), f0: f});
+  const B = wayBack(g, q); if (!B){ T.callHome = true; return false; }      // (its own road home, sim/squadway.js; none known: home once its work is done, never there in a blink, iq-m5-426)
+  Object.assign(T, {recalled: true, turn: t, end: t + B.hours*HOUR, f0: B.f0, path: B.path});
   feed(g, `${q.name} turns back for the hall${why ? `: ${why}` : ''}.`);
   return true;
 }

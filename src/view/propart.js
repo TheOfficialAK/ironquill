@@ -11,11 +11,13 @@
    signs, wayside shrines, stone benches, lamp posts, hitching rails (a horse tied up), tents and pavilions; and the
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
+import { boundProps } from './bounds.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
 import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
 import { longProps } from './longprops.js';
 import { gateProps } from './gateart.js';
+import { doorProps } from './doorart.js';      // the dungeons' doorways and the vault's chest (world growth 3)
 import { estateGateProps } from './estategate.js';      /* the guild estate's stone gate by rank (12 Dec) */
 import { trapProps } from './trapart.js';
 import { dunProps } from './dunlong.js';
@@ -32,6 +34,7 @@ import { TROPHY_MODELS } from './trophy3d.js';      // the trophies as models (i
 const TW = 16, TH = 8, K = 19.6;                  // K: a tile's length in z pixels, so round things stay round
 const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const pack = (r, g, b, a) => (((a == null ? 255 : a) << 24) | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0))) >>> 0;
+const NLT = {noLine: true};
 const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 /* ------------------------------------------------------------------ materials: five tones, light to dark, and a texture */
@@ -49,6 +52,7 @@ const MAT = {
   tile: {r: R5('#e08a66', '#c86c4e', '#ac563c', '#8c442e', '#62301e'), tex: 'tiles'}, slate: {r: R5('#98a2b6', '#7a8498', '#646e84', '#505870', '#363c50'), tex: 'tiles'},
   leaf: {r: R5('#9cd070', '#74b04e', '#56903a', '#3e722c', '#284e1e'), tex: 'leaf'}, yew: {r: R5('#5e9a5a', '#447e46', '#326436', '#244c2a', '#16341c'), tex: 'leaf'},
   hedge: {r: R5('#86c064', '#64a048', '#4c8238', '#38662a', '#244a1c'), tex: 'leaf'}, blossom: {r: R5('#ffffff', '#fbe4ee', '#f2c4d8', '#d89ab4', '#a86a88'), tex: 'leaf'},
+  sootthatch: {r: R5('#a8957a', '#8d7a62', '#72624e', '#584a3c', '#3a3028'), tex: 'bands'},      // (thatch under years of the soot town's smoke, world growth 4)
   turf: {r: R5('#7aa85a', '#62904a', '#4e783c', '#3e602e', '#2c4420'), tex: 'leaf'}, earth: {r: R5('#a88a64', '#8e704e', '#76593c', '#5c442c', '#3e2c1c'), tex: 'soil'}, grass: {r: R5('#a8d47c', '#86b85c', '#6a9a46', '#527a36', '#3a5626')},
   brick: {r: R5('#dc9878', '#c47a5c', '#a86248', '#8a4e3a', '#5e3226'), tex: 'brick'}, plaster: {r: R5('#f6eedc', '#eadfc6', '#d8caa8', '#bcae8a', '#92866a')},
   rope: {r: R5('#e2cc9a', '#c8ae78', '#a68c5a', '#846c42', '#5a4a2c')}, leather: {r: R5('#a06a44', '#844f30', '#683c22', '#4e2c18', '#321a0e')},
@@ -260,7 +264,7 @@ function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax =
   else { t = Math.min(1, Math.abs((ax ? y : x) - R.a)/R.hw); u = (ax ? x : y)*16; q = t*Math.hypot(R.hw*16, rs); }
   const sh = n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .25, at = k => Math.max(0, Math.min(4, k));
   let c = m.r, L = li;
-  if (R.mat === 'thatch' || R.mat === 'turf'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
+  if (R.mat === 'thatch' || R.mat === 'sootthatch' || R.mat === 'turf'){ const v = hh(Math.floor(u/1.5), Math.floor(q/3), sd + 1); L += v < .26 ? 1 : v > .9 ? -1 : 0; if (q % 7 < 1) L += 1;
     if (t > .9 + .02*Math.sin(u*.3)) L += 1; if (t < .14 && ((Math.floor(u/4) + Math.floor(q/4)) & 1) && (u + q) % 4 < 1) L += 1;
     if (sh && t > .55 && hh(Math.floor(u/5), Math.floor(q/4), sd + 9) < (t - .55)*.5){ c = MAT.turf.r; L = Math.min(4, li + 1); } }
   else { const [ch, tw, va, alt] = ROOFT[R.mat] || ROOFT.tile, cc = Math.floor(q/ch), f = q/ch - cc, off = (cc & 1)*tw/2, ti = Math.floor((u + off)/tw), fx = (u + off)/tw - ti;
@@ -839,6 +843,8 @@ function hoardOf(v, w, d){ const n = Math.max(1, Math.min(15, v & 15)), grand = 
   if (grand) for (let k = 0; k < 2 + (n >> 3); k++){ const a = turn*.7 + k*2.4, x = cx + Math.cos(a)*rx*.62, y = cy + Math.sin(a)*ry*.62, z = onSlope(x, y)*.7, c = Math.cos(a + 1.3), sn = Math.sin(a + 1.3);      // a grand vault's bars lying in the slope
     s.push(obox([x, y, z + .9], [c, sn, 0], [-sn, c, 0], [0, 0, 1], .13*K, .045*K, .9, 'gold')); }
   return {w, h: d, solids: s}; }
+/* a sleeping bag's four cloths: bottle green, madder, ochre and woad, dyed at home and worn (bedroll, bedcover) */
+const BAG = ['cgreen', 'cred', 'cochre', 'cblue'];
 export const MODELS = {
   // the trophies modelled in the room's own angle (iq-m5-337b, view/trophy3d.js)
   trophyboard: v => TROPHY_MODELS.trophyboard(v), trophyroundel: v => TROPHY_MODELS.trophyroundel(v), trophyplaque: v => TROPHY_MODELS.trophyplaque(v), trophygreat: v => TROPHY_MODELS.trophygreat(v), trophycase: v => TROPHY_MODELS.trophycase(v), trophystand: v => TROPHY_MODELS.trophystand(v), shardcase: v => TROPHY_MODELS.shardcase(v), trophyplinth: v => TROPHY_MODELS.trophyplinth(v), trophyrack: v => TROPHY_MODELS.trophyrack(v), trophychest: v => TROPHY_MODELS.trophychest(v),
@@ -1661,10 +1667,14 @@ export const MODELS = {
     else { s.push(box(.08, .08, 0, .92, .92, 2, 'oak')); for (const [x, y] of [[.3, .3], [.7, .3], [.3, .7], [.7, .7]]) s.push(rod([x, y - .17, 6], [x, y + .17, 6], 4.4, 'oak')); }
     return {w: 1, h: 1, solids: s}; },
   // a corner or gate tower on the town wall: round, crenellated, a cone of slate
-  tower: (v) => { const s = [], c = 1.5, R = 1.42, Ht = 66, m = v % 2 ? 'dark' : 'stone';
+  tower: (v, sd) => { const own = (v >> 3) - 1; v &= 7; const s = [], c = 1.5, R = 1.42, Ht = 66, m = own < 0 ? v % 2 ? 'dark' : 'stone' : ['lime', 'whitewash', 'basalt', 'flint'][own], tr = ['trimstone', 'trimstone', 'char', 'slate'][own];
+    if (own >= 0){      /* (a walled city's, in its wall's stone, world growth 6: string courses, corbels under the top, a few stones worn or mended, ivy, damp or rime at its foot) */
+      for (const z of [21, 45]) s.push(cyl(c, c, R + .05, z, z + 1.8, tr, NLT)); for (let k = 0; k < 16; k++){ const a = (k + .5)/16*Math.PI*2; s.push(box(c + Math.cos(a)*(R + .02) - .06, c + Math.sin(a)*(R + .02) - .06, Ht - 4, c + Math.cos(a)*(R + .02) + .06, c + Math.sin(a)*(R + .02) + .06, Ht, tr, NLT)); }
+      for (let k = 0; k < 9; k++){ const a = -.5 + hh(k, sd, 3)*2.5, z = 8 + hh(k, sd, 4)*50; s.push(ell(c + Math.cos(a)*(R - .02), c + Math.sin(a)*(R - .02), z, .13, .13, 1.6, k % 3 ? tr : own > 1 ? 'grey' : 'rstone3', NLT)); }
+      for (let k = 0; k < (own === 0 ? 22 : 9); k++){ const a = .25 + hh(k, sd, 5)*(own === 0 ? .8 : 1.6), z = own === 0 ? hh(k, sd, 6)**1.6*38 : 1 + hh(k, sd, 6)*4; s.push(ell(c + Math.cos(a)*(R + .02), c + Math.sin(a)*(R + .02), z, .16, .16, 2.4, own === 3 ? 'snow' : own === 2 ? 'soot' : k % 2 ? 'hedge' : 'moss', NLT)); } }
     s.push(cyl(c, c, R + .06, 0, 6, m), cyl(c, c, R, 6, Ht, m, {dots: ['soot', .004]}), cyl(c, c, R + .1, Ht, Ht + 4, m));
     for (let k = 0; k < 10; k++){ const a = (k + .5)/10*Math.PI*2; s.push(box(c + Math.cos(a)*(R - .02) - .14, c + Math.sin(a)*(R - .02) - .14, Ht + 4, c + Math.cos(a)*(R - .02) + .14, c + Math.sin(a)*(R - .02) + .14, Ht + 10, m)); }
-    if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
+    if (v < 2) s.push(cone(c, c, R - .1, .05, Ht + 2, Ht + 46, own === 1 ? 'tile' : 'slate'), cyl(c, c, .04, Ht + 46, Ht + 54, 'iron'));
     if (v === 2) s.push(box(2.3, 0, 0, 2.7, 1.2, 12, m), box(2.3, 1.8, 0, 2.7, 3, 12, m));      /* (iq-m5-379) the ward's gate towers: the low wall's run carried in to the round wall, flush both ends */
     for (const z of [22, 46]) s.push(box(c + .3, c + R - .05, z, c + .45, c + R + .02, z + 9, 'soot', {noLine: true}), box(c + R - .05, c + .1, z + 6, c + R + .02, c + .25, z + 15, 'soot', {noLine: true}));
     return {w: 3, h: 3, solids: s, perch: v < 2 ? [] : [[c - R, c + R, Ht + 10, c + R, c + R, Ht + 10]]}; },
@@ -2737,6 +2747,20 @@ export const MODELS = {
     for (const x of [.06, .94]){ s.push(rod([x, .5, 0], [x, .5, z], 1.2, 'oak')); s.push(rod([x, .5, z - 1], [x - .06, .5, z + 3], .7, 'oak', {noLine: true}), rod([x, .5, z - 1], [x + .06, .5, z + 3], .7, 'oak', {noLine: true})); }
     s.push(rod([.02, .5, z], [1.02, .5, z], .6, 'iron'), rod([1.02, .5, z], [1.02, .5, z - 4], .5, 'iron', {noLine: true}), ell(.5, .5, z, .2, .12, 4, 'bread'), ell(.5, .5, z + 1.5, .12, .08, 2, 'leather', {noLine: true}));
     return {w: 1, h: 1, solids: turn(s, v >= 4)}; },
+  // the smith's furnace (1x1, its mouth to +y; the user, 24 Dec: "forge furnace looks weird"): a brick-lined mouth in a block of
+  // coursed stone under an iron-bound breast, a hood drawn in to its stack; the bed of coals in the mouth, its flames the
+  // view's own (md.furn: where they burn, view/world.js), an iron lip before it and the poker leant by it
+  smithforge: (v, sd) => { const s = [], NL = {noLine: true}, NN = {noLine: true, noShadow: true};
+    s.push(box(.02, .02, 0, .98, .98, 1.6, 'granite'), box(.05, .05, 1.6, .95, .94, 5, 'granite', {dots: ['soot', .03]}));      // the footing and the sill
+    s.push(box(.05, .05, 5, .95, .4, 17, 'granite'), box(.05, .4, 5, .18, .94, 17, 'granite', {dots: ['soot', .02]}), box(.82, .4, 5, .95, .94, 17, 'granite', {dots: ['soot', .02]}));      // the back and the cheeks
+    s.push(box(.18, .4, 5, .82, .44, 17, 'soot', NN), box(.18, .44, 5, .2, .9, 16, 'brick', NN), box(.8, .44, 5, .82, .9, 16, 'brick', NN));      // the sooted back, the brick lining
+    s.push(box(.18, .42, 5, .82, .9, 6.4, 'ember', NN)); for (let k = 0; k < 5; k++) s.push(ell(.28 + k*.11, .8 + .05*hh(sd, k, 1), 6.2, .06, .05, 1.1 + .7*hh(sd, k, 2), k & 1 ? 'char' : 'ember', NN));      // the coals
+    s.push(box(.18, .78, 15, .82, .95, 17, 'brick'), box(.18, .8, 13.4, .33, .94, 15, 'brick', NL), box(.67, .8, 13.4, .82, .94, 15, 'brick', NL));      // the arch over the mouth, its springers
+    s.push(box(.2, .93, 4.4, .8, .99, 5.4, 'iron', NL));      // the iron lip
+    s.push(box(.01, .01, 17, .99, .99, 19, 'trimstone'), box(.04, .96, 11.2, .18, .965, 12.4, 'iron', NN), box(.82, .96, 11.2, .96, .965, 12.4, 'iron', NN));      // the shelf over it, the iron bands
+    s.push(box(.08, .05, 19, .92, .86, 24, 'granite', {dots: ['soot', .02]}), box(.16, .05, 24, .84, .74, 29, 'granite', {dots: ['soot', .03]}), box(.24, .05, 29, .76, .6, 43, 'granite', {dots: ['soot', .02]}), box(.2, .02, 43, .8, .64, 45, 'trimstone'), box(.32, .14, 45, .68, .5, 45.3, 'soot', NN));      // the hood drawn in, the stack and its cap
+    s.push(rod([.93, .99, 0], [.9, .95, 14], .45, 'iron', NN), box(.3, .8, 19, .36, .86, 21, 'iron', NL), cyl(.68, .9, .05, 19, 20.6, 'iron', NL));      // the poker, a tool and a pot on the shelf
+    return {w: 1, h: 1, solids: s, furn: [[.5, .84, 6]]}; },
   // the smith's field forge (2x1): a hearth of stacked stone at a working height, its bed of glowing coals under a small
   // iron hood and flue, a leather bellows worked from the side, a quench tub and a rack of tongs
   fieldforge: (v) => { const s = [];
@@ -2950,17 +2974,31 @@ export const MODELS = {
     s.push(box(.17, .18, 7.5, 1.81, .8, 10.5, 'cloth'), ell(.38, .49, 11.6, .15, .24, 2.1, 'cloth'), box(.66, .16, 10, 1.83, .82, 11.8, B), box(.62, .16, 10.2, .74, .82, 12.1, 'cloth'));
     return {w: 2, h: 1, solids: s, dims: {long: (1.86 - .12)*K, lie: 11.8}}; },
   // a bedroll laid on the ground: a blanket on a hide, the rolled cloak for a pillow
-  /* (the user, 12 Dec: "in dungeons should get realistically designed sleeping bags") a sleeping bag on its groundsheet
-     (2x1, along x, the head at x = 0): a waxed groundsheet with a rolled edge, the bag quilted in baffles and tapering to a
-     rounded foot, its top turned down to show the flannel lining, a rolled cloak for a pillow, a waterskin and the strap of a
-     pack at its head; v % 4 the bag's cloth */
-  bedroll: (v) => { const B = ['green', 'red', 'ochre', 'blue'][v % 4], L = ['cream', 'cream', 'cloth', 'cream'][v % 4], s = [];
-    s.push(ell(.98, .5, .3, .92, .4, .7, 'leather', {noLine: true, noShadow: true}), rod([.12, .86, .6], [1.84, .88, .6], .7, 'leather', {noLine: true}));
-    s.push(ell(1.08, .5, 2.1, .66, .3, 2.5, B), ell(1.62, .5, 1.8, .26, .24, 2, B), ell(.56, .5, 2.4, .16, .31, 2.6, L));
-    s.push(rod([.62, .2, 1.6], [1.86, .5, 1.2], .3, 'soot', {noLine: true, noShadow: true}));      /* (the side seam and its toggle) */
-    s.push(ell(.24, .5, 2.4, .14, .3, 2.3, 'cloth'), rod([.14, .22, 2.4], [.14, .78, 2.4], .5, 'rope', {noLine: true}));
-    s.push(ell(.16, .88, 1.6, .09, .07, 1.6, 'leather'), rod([.16, .88, 3.2], [.24, .78, 4], .35, 'rope', {noLine: true}));
-    return {w: 2, h: 1, solids: s, dims: {long: (1.86 - .1)*K, lie: 3}}; },
+  /* (the user, 12 Dec: "in dungeons should get realistically designed sleeping bags"; 24 Dec: "the bed rolls looks weird
+     designed and placed") a sleeping bag on what the ground asks for (2x1, along x, the head at x = 0): the quilted bag open
+     at the top with its lining turned back, a stuffed pillow, the foot rounded. v % 4 the bag's cloth (BAG); v >> 2 what
+     it lies on: 0 a waxed groundsheet, 1 furs, 2 duckboards, 3 reeds and leaves, 4 straw. Whoever sleeps in it is covered
+     by its top (bedcover), painted after them */
+  bedroll: (v) => { const B = BAG[v % 4], s = [], mat = (v >> 2) % 5, sd = 61 + v, NN = {noLine: true, noShadow: true}, NL = {noLine: true};
+    if (mat === 0) s.push(ell(.98, .5, .2, .95, .43, .7, 'leather', NN), ell(.5, .52, .25, .46, .46, .7, 'leather', NN), ell(1.5, .47, .25, .45, .44, .7, 'leather', NN));
+    else if (mat === 1) for (const [x, y, rx, ry, m] of [[.52, .52, .5, .46, 'mane'], [1.42, .48, .54, .45, 'bay'], [.98, .54, .42, .46, 'chestnut']]) s.push(ell(x, y, .4, rx, ry, 1.2, m, NN));
+    else if (mat === 2){ for (const y of [.2, .8]) s.push(box(.04, y - .03, 0, 1.96, y + .03, 1, 'oak', NL)); for (let k = 0; k < 11; k++){ const x = .04 + k*.176, o = (hh(sd, k, 1) - .5)*.07; s.push(box(x, .07 + o, 1, x + .13, .93 + o*.6, 1.8, k % 3 ? 'wood' : 'oak', NL)); } }
+    else for (let k = 0; k < 22; k++){ const x = .1 + hh(sd, k, 1)*1.8, y = .12 + hh(sd, k, 2)*.76, a = hh(sd, k, 3)*3.14, l = .12 + hh(sd, k, 4)*.1; s.push(rod([x - Math.cos(a)*l, y - Math.sin(a)*l, .5], [x + Math.cos(a)*l, y + Math.sin(a)*l, .9], .8, mat === 4 ? k % 3 ? 'straw' : 'hay' : ['osier', 'olive', 'russet', 'moss'][k % 4], NN)); }
+    const z = mat === 2 ? 1.6 : mat > 2 ? .8 : .4;
+    s.push(ell(1.02, .5, z + 1, .74, .33, 2, B), ell(1.6, .5, z + 1, .3, .27, 1.9, B, NL), ell(.62, .5, z + 1.5, .3, .29, 1.9, 'cloth', NL));      /* the bag, and the lining where it lies open */
+    s.push(ell(.27, .5, z + 2.2, .15, .27, 2.4, 'cream'), ell(.27, .27, z + 2, .07, .06, 1.6, 'cloth', NL), ell(.27, .73, z + 2, .07, .06, 1.6, 'cloth', NL));      /* the pillow, pinched at its corners */
+    return {w: 2, h: 1, solids: s, dims: {long: (1.9 - .1)*K, lie: 3}}; },
+  /* the top of a sleeping bag drawn up over whoever is asleep in it: shoulder, hip, knee and foot under the quilt, the
+     stitched folds across it, the lining turned down at the chest. v % 4 the cloth, v >> 2 how they lie (0 on the back, 1
+     curled to one side, 2 to the other); pose 0 to 2 a slow breath */
+  bedcover: (v, sd, c, p) => { const B = BAG[v % 4], s = [], lie = (v >> 2) % 3, y = lie === 0 ? 0 : lie === 1 ? .07 : -.07, br = (p | 0)*.55, NL = {noLine: true}, NN = {noLine: true, noShadow: true};
+    s.push(ell(1.16, .5, .8, .72, .35, 2.1, B));      /* the quilt where it lies on the ground */
+    s.push(ell(.84, .5, 2.8, .32, .32, 3.7 + br, B, NL), ell(1.16, .5 + y*.6, 2.6, .34, .29, 3.5 + br*.4, B, NL));
+    if (lie) s.push(ell(1.42, .5 + y*2.2, 2.4, .25, .2, 3.3, B, NL), ell(1.68, .5 + y*.4, 1.8, .2, .17, 2.9, B, NL));
+    else s.push(ell(1.44, .43, 2.2, .34, .15, 2.7, B, NL), ell(1.44, .58, 2.2, .34, .15, 2.6, B, NL), ell(1.76, .5, 2.4, .12, .2, 3.3, B, NL));
+    for (const [x, w, h] of [[.98, .3, 6.2 + br*.7], [1.28, .27, 5.1], [1.56, .22, 4.3]]) s.push(rod([x - .02, .5 - w, 1.6], [x + .01, .5 - w*.45 + y, h], .3, B, NN), rod([x + .01, .5 - w*.45 + y, h], [x + .02, .5 + w*.5 + y, h], .3, B, NN), rod([x + .02, .5 + w*.5 + y, h], [x - .01, .5 + w, 1.6], .3, B, NN));      /* the baffles' seams */
+    s.push(ell(.6, .5, 2.7 + br*.5, .09, .31, 2.6 + br*.6, 'cloth'));      /* the lining turned down over it */
+    return {w: 2, h: 1, solids: s}; },
   // the spa's massage couch: a padded top on turned legs, a folded towel at its foot
   couch: () => { const s = [];
     for (const x of [.2, 1.72]) for (const y of [.22, .7]) s.push(box(x, y, 0, x + .08, y + .08, 13, 'oak'));
@@ -4478,6 +4516,7 @@ export function turnModel(md, rot){ rot &= 3; if (!rot) return md; const W = md.
   const da = -rot*Math.PI/2;
   if (md.jets) md.jets = md.jets.map(j => { const [x, y] = P(j[0], j[1]), q = [x, y, ...j.slice(2)]; if (j[3] === 2 && j[4] != null) q[4] = j[4] + da; return q; });
   if (md.chim) md.chim = md.chim.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
+  if (md.furn) md.furn = md.furn.map(c => [...P(c[0], c[1]), ...c.slice(2)]);
   if (md.perch) md.perch = md.perch.map(r => [...P(r[0], r[1]), r[2], ...P(r[3], r[4]), r[5]]);
   if (rot & 1){ md.w = H; md.h = W; } return md; }
 /* the model as placed: built as drawn, then turned (the policing and the scale checks read it) */
@@ -4613,7 +4652,9 @@ export const cartReady = (v, dir, frame) => GO.has(v + ':' + dir + ':' + frame);
 export const DUN_BUILD = dunProps(MODELS, {box, cyl, cone, ell, rod, sph, hh});
 export const TRAP_BUILD = trapProps(MODELS, {box, cyl, cone, ell, rod, sph});
 export const GATE_BUILD = gateProps(MODELS, {box, cyl, cone, ell, rod, sph, MAT, R5});
+export const DOOR_BUILD = doorProps(MODELS, {box, cyl, cone, rod, sph});
 export const ESTATE_GATE_BUILD = estateGateProps(MODELS, {box});
+boundProps(MODELS, {box, cyl, cone, ell, rod, obox, hh, K});      /* (the yards' boundaries by country, world growth 6) */
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
 export function hexMat(hex){ const k = 'hx' + hex; if (!MAT[k]){ const [r, g, b] = hexRGB(hex); MAT[k] = {r: [1.18, 1, .82, .64, .46].map(f => [Math.min(255, r*f), Math.min(255, g*f), Math.min(255, b*f)])}; } return k; }

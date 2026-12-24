@@ -5,6 +5,8 @@
    (away riding to the hall while a messenger is on the road, sim/couriers.js) and their horse; and the Company when it
    rests here (sim/camps.js), round the fire. The guild's own camp is always open to the player, like the hall.
    Cosmetic only: it reads the guild and changes nothing in it. */
+import { Chatter, bubbleOn } from './chatter.js';      /* several talks at once (24 Dec) */
+import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { squiresFor } from './squireview.js';
 import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
 import { buildArea } from '../sim/scene.js';
@@ -74,6 +76,7 @@ export function dressForward(d, S, seed, C){ const F = d.objs.filter(o => o.type
 /* what the camp has grown (sim/camps.js CAMP_STAGES, 24 Dec): each stage's piece on ground of its own as near the fire as it
    fits; its ground kept clear before its time, and for its first half day a building site the hands work at */
 const grownZones = (C, cell, fire) => { const n = campStage(C); return CAMP_STAGES.map((s, i) => s.piece && {pool: [s.piece], swap: i === n && campRaising(C) ? 'timberstack' : null, n: 1, cell, face: fire, near: fire, loose: true, ghost: i > n, site: s.piece}).filter(Boolean); };
+const SAY_AT = {where: 'camp'};
 export class CampMap {
   constructor(camp){
     this.id = camp.id; this.place = camp.place; this.stage = campRaising(camp) ? campStage(camp) - 1 : campStage(camp); const P = placeById(camp.place) || {region: 'vellmarch'}, R = REGIONS[P.region] || REGIONS.vellmarch;
@@ -204,7 +207,8 @@ export class CampMap {
       w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : w.role === 'guard' ? (w.duty === 'patrol' ? (w.cornerWait || 2) : 3 + Math.random()*4) : 5 + Math.random()*9; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     crowdStep(d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent && !w.away), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js); a sleeper is never shoved
-    for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
+    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT);
+    this.lifeChat(g, dt);
     if ((this.chat -= dt) <= 0){ this.chat = (this.night ? 4 : 2) + Math.random()*3;
       // who is awake and who asleep (sim/awake.js): a sleeper only murmurs now and then; a line put to someone needs
       // someone awake to hear it, and nobody speaks to or of a sleeper as if awake (iq-m5-144, the user's point 10)
@@ -218,7 +222,7 @@ export class CampMap {
           // an exchange round the fire in the camp's mood (iq-m5-078, sim/mood.js): the night, the weather, the road, a wound
           let a = null; if (H && mates.length > 1 && Math.random() < .4){ a = heroExchange(g, w.name, 'camp', {road: true, mates}); if (a && a.by === w.name) t = a.text; else a = null; }
           if (!t) continue; if (H) t = speak({name: w.name, cls: H.cls, traits: H.traits || []}, t, null, a && a.mood, {names: Object.keys(g.heroes)});
-          if (!talkFault(t, w.name, awakeN, asleepN) && !(a && a.reply && talkFault(a.reply.text, a.reply.name, awakeN, asleepN))){ text = t; ans = a; } }
+          if (isTrue(g, SAY_AT)(t) && !(a && a.reply && !isTrue(g, SAY_AT)(a.reply.text)) && !talkFault(t, w.name, awakeN, asleepN) && !(a && a.reply && talkFault(a.reply.text, a.reply.name, awakeN, asleepN))){ text = t; ans = a; } }
         if (!text) return; this.bubbles.push({id: w.id, text, t: 0}); this.said(w.name, text, awakeN, asleepN);
         if (ans && ans.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === ans.reply.name && !this.bubbles.some(b => b.id === q.id)), h2 = m && g.heroes[m.name];
           if (h2){ const rt = speak({name: m.name, cls: h2.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}); this.bubbles.push({id: m.id, text: rt, t: -(1.4 + text.length*.035)}); this.said(m.name, rt, awakeN, asleepN); }
@@ -226,6 +230,12 @@ export class CampMap {
           for (const f of followOn(ans, text)){ const q3 = [...this.walkers.values()].find(q => q.hero && q.name === f.name && up(q) && !this.bubbles.some(b => b.id === q.id)), h3 = q3 && g.heroes[q3.name]; if (!h3) continue;
             const ft = speak({name: q3.name, cls: h3.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}); if (talkFault(ft, q3.name, awakeN, asleepN)) continue; this.bubbles.push({id: q3.id, text: ft, t: -f.at}); this.said(q3.name, ft, awakeN, asleepN); } } } }
   }
+  /* the Company talking among themselves round the fire (24 Dec; view/chatter.js, view/lifetalk.js): only those up */
+  lifeChat(g, dt){ const T = this.chatter || (this.chatter = new Chatter()), n = T.began, up = w => w && w.hero && g.heroes[w.name] && !w.away && !w.inTent && !w.lying && !w.leave;
+    this.bubbles = T.tick({g, dt, bubbles: this.bubbles, quiet: !!this.night, fit: id => { const w = this.walkers.get(id); return up(w) ? w : null; },
+      people: () => [...this.walkers.values()].filter(w => up(w) && !(w.path && w.path.length)).map(w => { const h = g.heroes[w.name]; return {w, soft: (h.injuredUntil || 0) > (g.clock || 0) || (h.mood || 0) < -.45, p: {name: w.name, cls: h.cls, id: w.id, h}}; }),
+      o: () => ({where: 'camp', dog: this.walkers.has('dog')})});
+    if (T.began > n){ const all = [...this.walkers.values()], awake = all.filter(q => q.name && !q.animal && !q.away && !q.inTent && !q.lying).map(q => q.name), asleep = all.filter(q => q.hero && (q.lying || q.inTent)).map(q => q.name); for (const [p, t] of T.last.turns) this.said(p.name, t, awake, asleep); } }
   /* every line said, with who was awake and asleep at the time (read by the policing: tools/police/camp144.mjs) */
   said(name, text, awake, asleep){ if (this.log) this.log.push({name, text, awake: awake.slice(), asleep: asleep.slice()}); }
   /* to bed: walk to the bedroll (or the tent's door) and lie down in it; true while on the way or once lying */
@@ -296,7 +306,7 @@ export class CampMap {
   view(){ const sl = [...this.walkers.values()].filter(w => w.lying), SM = this.smokeAt, P = this.pack;
     // (iq-m5-323) asleep under canvas: the slow breath drawn over the tent's door, one for each tent with a sleeper in it
     { const T = new Map(); for (const w of this.walkers.values()) if (w.inTent && (w.sleepy || w.abed)){ const at = w.abed ? this.S.tentB : this.tentFor(w); T.set(at.join(), {x: at[0], y: at[1] - .6, name: w.name}); } for (const z of T.values()) sl.push(z); }
-    return {stageGround: P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null, d: this.d, explored: this.explored, visible: this.visible, heroes: (A => A.concat(squiresFor(this, A, this.g)))([...this.walkers.values()].filter(w => !w.away && !w.inTent)),      /* each hero's squire a step behind (iq-m5-297) */ foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings,
+    return {stageGround: P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null, d: this.d, explored: this.explored, visible: this.visible, heroes: (A => A.concat(squiresFor(this, A, this.g)))([...this.walkers.values()].filter(w => !w.away && !w.inTent)),      /* each hero's squire a step behind (iq-m5-297) */ foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, sayTrue: L => !this.g || !L.src || keepTrue([L.src], this.g, SAY_AT).length > 0, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings,
       overlay: sl.length || SM ? (G, S, now) => { for (const w of sl) zees(G, S, w, now); if (SM) smokeOver(G, S, SM, now); } : null}; }
   pan(sx, sy){ this.cc.pan(sx, sy, this.d, performance.now()); if (this.cc.c){ this.cam[0] = this.cc.c[0]; this.cam[1] = this.cc.c[1]; } }      // a drag looks round; the frame comes back after it (view/campframe.js, iq-m5-285)
 }

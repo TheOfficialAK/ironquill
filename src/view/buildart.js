@@ -8,7 +8,7 @@
    first), with what the city needs to draw it: the strips it is cut into for depth sorting (`strips`), its windows
    (lit at night), its chimneys (smoke), its ridges (birds) and its ground shadow. Cosmetic only. */
 import { hashSeed } from '../sim/rng.js';
-import { NORTH_SIGS } from '../sim/northplaces.js';      // the north's places (M6.7, iq-m5-352)
+import { PLACE_SIGS } from '../sim/newplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { toneAt } from './bannerart.js';      // the guild's banner design (iq-m5-066e): sp.arms {div, em}
 import { PLACE_STYLE as STYLE, styleOf } from '../world/rules.js';
 import { buildingLook, BOARDS } from '../world/identity.js';
@@ -255,7 +255,7 @@ const USE = {
   bellfoundry: {st: [1, 1], tall: 1.5, big: 1, soot: 1, chim: 2, sign: 'bell', wide: 1, bigChim: 1},
   meadhall: {st: [1, 1], tall: 1.5, steep: 1.35, chim: 0, sign: 'horn', banner: 1, wide: 1, horns: 1, louvre: 1, roofMat: 'turf'},
   tannery: {st: [1, 1], tall: 1.1, wide: 1, steam: 1, chim: 1, sign: 'hide'}};
-for (const S of NORTH_SIGS) USE[S.bld] = S.use;      // the north's places' own buildings (M6.7, iq-m5-352)
+for (const S of PLACE_SIGS) USE[S.bld] = S.use;      // the north's places' own buildings (M6.7, iq-m5-352)
 
 /* a great city's landmarks (view/citymap.js METRO, the user, 30 Oct: "being expansive ... creates a sense of awe"):
    Highmoor's cathedral (its west tower and a spire seen from across the city, the tallest thing in the realm), its
@@ -424,7 +424,7 @@ export function makeSpec(b, P){
   const roof = u.roof || (area >= 120 && b.svc !== 'longhouse' && b.svc !== 'temple' ? 'hip' : 'gable');
   const ridge = b.svc === 'temple' ? (b.w >= b.h ? 'x' : 'y') : b.w >= b.h ? 'x' : 'y';
   const steep = (st.steep || 1)*(u.steep || 1)*(look.roof === 'thatch' ? 1.12 : 1);
-  const SPEC = ownLook(b, P, {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
+  const SPEC = ownLook(b, P, {kind: 'house', w: b.w, h: b.h, svc: b.svc, seed, storeys, hz, roof, ridge, steep, imp, poor, rich: !!b.rich, style: STYLE_KEY.get(st) || 'town', grandPalace: b.grand === 'palace',
     wall: u.wall || look.wall, base: u.wall || (imp || poor ? look.wall : st.base || look.wall), timber: !u.wall && !!st.timber && !imp && !(poor && look.wall === 'wattle' && rf(4) < .5), roofMat: u.roofMat || look.roof,
     soot: !!(st.soot || u.soot), chim: b.chim || (u.chim != null ? u.chim : 0), big: !!u.big, sign: b.svc === 'fitter' && FITTER_SIGN[P.id] || u.sign, awning: u.awning, banner: G && G.banner || u.banner, flowers: u.flowers || (b.svc === 'home' && !poor && rf(5) < .45 && st.wall !== 'logs'),
     dormers: u.dormers || (b.svc === 'home' && storeys >= 2 && rf(6) < .35), tower: G && G.tower || u.tower, towers: u.towers, ...(G ? {tw: G.tw, grand: b.grand} : {}), arched: u.arched, wide: u.wide, steam: u.steam,

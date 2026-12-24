@@ -31,7 +31,12 @@ const inTime = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => n
 const LEASE_MS = 150000, RENEW_MS = 60000;
 /* (iq-m5-292) how long one unanswered save holds the next back (ms; after CONFIRM.write it is said and the connection restarted)
    before a new one is sent anyway, and the restart's own limit */
-export const STALL = {drop: 120000, kick: 8000, again: [300000, 900000, 1800000]};
+export const STALL = {drop: 120000, kick: 8000, again: [300000, 900000, 1800000], quick: [60000, 120000]};
+/* (24 Dec, his 426 photos: a save sent at 08:19 still unanswered at 08:26 with full signal, the light green between) after a
+   save that had landed the next one unanswered was taken for a slow upload and left for STALL.again[0], five minutes. Now
+   how long this session's last save took tells them apart (took): where it landed inside half of CONFIRM.write the line is
+   quick, so a save unanswered for CONFIRM.write hangs, and the connection is reopened at once, then after STALL.quick, then
+   the long waits; a line that is slow, or not known yet, is let finish as before. The same write goes again, never a second */
 /* (iq-m5-324a, the user, 21 Nov: "The cloud did not take the last save; trying again." for hours) the cloud's writes spaced:
    every one carries the whole guild, so one in GAP ms is plenty while the game plays on (the device keeps every save at
    once); a save asked for sooner waits its turn, and the app being put away sends it at once (push(true)). Before, a save
@@ -50,6 +55,16 @@ export const GAP = {ms: 15000};
    again (the connection restarted at once, once more after RESUME.again if still unanswered), and no restart is ever made
    while the page is hidden (it is made on the way back instead). The same write goes again: nothing is lost or doubled */
 export const RESUME = {again: 12000};
+/* (24 Dec, the user's photos of 425: "read: unavailable" for ten minutes, the light red though no save was refused) after the
+   cloud's line drops nothing goes up until its copy has been read again, and that read was asked for every 8 s on the same
+   dead line, so it could stay stuck until the app was opened afresh. Now a read with no answer in ASK.wait, or refused as out
+   of reach, reopens the connection (kick) and is asked again after CONFIRM.wait, then twice as long each time, ASK.most at
+   most; one try at a time; with a save on its way the line is reopened once in STALL.drop at most, so a slow upload is
+   let finish; never while the app is hidden; at once when the app comes back or the phone is online again (again, askNow) */
+export const ASK = {wait: 20000, most: 60000};
+const OUT = /unavailable|deadline-exceeded|network|offline/i;
+/* a read that shows our own save still on its way, or only this session's copy, is no word from the cloud */
+const unsaid = s => !!(s.metadata && (s.metadata.hasPendingWrites || s.metadata.fromCache));
 /* a write refused for a passing reason, tried again once at once before the light turns red (cloud.failed) */
 const QUIET = /internal|unavailable|aborted|failed-precondition/i, QUIET_MS = 3000;
 const wire = o => JSON.parse(JSON.stringify(o));
@@ -207,7 +222,7 @@ export class Cloud {
     if (last && last !== u.uid){ this.h.setBase(0, null); writeSync({uid: u.uid}); }
     try { localStorage.setItem('ironquill.uid', u.uid); } catch (e) {}
     this.user = u; this.mode = 'google'; this.had = true; this.status = 'SYNCING';
-    const {doc, onSnapshot} = this.F;
+    const {doc, onSnapshot} = this.F, sess = this.sess = (this.sess || 0) + 1; this.dropAsk();      /* (sess: listened again on the same account, the round before asks no more) */
     this.runRef = doc(this.db, 'guilds', u.uid, 'lanes', 'run');
     this.leaseRef = doc(this.db, 'guilds', u.uid, 'lanes', 'lease');
     this.backupRef = doc(this.db, 'guilds', u.uid, 'lanes', 'run_backup');
@@ -222,30 +237,28 @@ export class Cloud {
       // (the save unpacked first; a read that fails never counts as an empty cloud: read again in a few seconds)
       const seq = ++this.readSeq, data = s.exists() ? s.data() : null;
       if (!s.metadata.fromCache) this.heard();      /* (a read from the server: the cloud is there, iq-m5-331) */
-      const take = R => { if (seq !== this.readSeq) return; this.remote = R; if (this.lastErr && (this.lastErr.kind === 'read' || this.lastErr.kind === 'listen')) this.lastErr = null; if (first){ first = false; this.firstRead(); } };
-      const retry = e => { if (seq !== this.readSeq) return; note('read', e && e.message); this.lastErr = {code: 'read: ' + (e && e.message), at: Date.now(), kind: 'read'};
-        setTimeout(async () => { if (seq !== this.readSeq || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, 3000); };
+      const take = R => { if (seq !== this.readSeq || this.sess !== sess) return; this.remote = R; if (this.lastErr && (this.lastErr.kind === 'read' || this.lastErr.kind === 'listen')) this.lastErr = null; if (first){ first = false; this.dropAsk(); this.firstRead(); } };
+      let tries = 0;
+      const retry = e => { if (seq !== this.readSeq || this.sess !== sess) return; note('read', e && e.message); this.lastErr = {code: 'read: ' + (e && e.message), at: Date.now(), kind: 'read'};
+        setTimeout(async () => { if (seq !== this.readSeq || this.sess !== sess || !this.user) return; try { const s2 = await this.F.getDoc(this.runRef); take(await this.readSave(s2.exists() ? s2.data() : null)); } catch (e2){ retry(e2); } }, Math.min(ASK.most, 3000*2**Math.min(5, tries++))); };
       this.readSave(data).then(take, retry);
     }, e => { if (this.status !== 'SAVED' || !this.heardAt || Date.now() - this.heardAt > HEARD_MS) this.status = this.offWord(); note('listen', e.code || e.message); this.lastErr = {code: 'listen: ' + (e.code || e.message), at: Date.now(), kind: 'listen'}; this.listenDead = true; this.relisten(); }));      /* (417, the user's 21 Dec photos: red "did not take the last save" with no reason for ten minutes was the listener reconnecting, not a save refused; kept as its own error so the light says so) */      /* (13 Nov: a listener that errors is gone for good; listen again once back online) */
     // (iq-m5-279) a backup: no first read from the listener within CONFIRM.wait while online, ask the server itself
     // (never the cache), and again every CONFIRM.wait until a read lands; the listener's own answer still counts if it comes
+    const waits = () => first && this.user === u && this.sess === sess, ask = async get => { const s = await get(this.runRef); if (unsaid(s)) throw {code: 'unsaid'}; return this.readSave(s.exists() ? s.data() : null); };
     const backup = async () => {
-      if (!first || this.user !== u) return;
+      if (!waits()) return;
       note('read', 'no answer yet: asking the server');
       try {
-        const s = await (this.F.getDocFromServer || this.F.getDoc)(this.runRef);
-        if (!first || this.user !== u) return;
-        const R = await this.readSave(s.exists() ? s.data() : null);
-        if (!first || this.user !== u) return;
-        ++this.readSeq; this.remote = R; if (this.lastErr && this.lastErr.kind === 'read') this.lastErr = null; this.heard(); first = false; this.firstRead();
-      } catch (e){ note('read', e.code || e.message);
+        let R; try { R = await inTime(ask(this.F.getDocFromServer || this.F.getDoc), ASK.wait); }
         /* (iq-m5-336h, the user's screenshot: Firestore refuses a read from the server while its own listener holds the same
            document, "already-exists", Target ID already exists; not a fault of the save: read it the plain way, said nowhere) */
-        if (/already-exists/.test(String(e.code || e.message))){ try { const s2 = await this.F.getDoc(this.runRef); if (!first || this.user !== u) return;
-          const R2 = await this.readSave(s2.exists() ? s2.data() : null); if (!first || this.user !== u) return; ++this.readSeq; this.remote = R2; this.heard(); first = false; this.firstRead(); return; } catch (e3){ note('read', e3.code || e3.message); } setTimeout(backup, CONFIRM.wait); return; }
-        this.lastErr = {code: 'read: ' + (e.code || e.message), at: Date.now(), kind: 'read'}; setTimeout(backup, CONFIRM.wait); }
+        catch (e){ if (!waits() || !/already-exists/.test(String(e.code || e.message))) throw e; note('read', 'already-exists'); R = await inTime(ask(this.F.getDoc), ASK.wait); }
+        if (!waits()) return;
+        ++this.readSeq; this.remote = R; if (this.lastErr && this.lastErr.kind === 'read') this.lastErr = null; this.heard(); first = false; this.dropAsk(); this.firstRead();
+      } catch (e){ if (waits()) this.again(backup, e); }
     };
-    setTimeout(backup, CONFIRM.wait);
+    this.askFn = backup; this.askT = setTimeout(() => this.asked(), CONFIRM.wait);
     this.unsubs.push(onSnapshot(this.leaseRef, s => {
       if (s.metadata.hasPendingWrites || !this.confirmed) return;
       const L = s.data();
@@ -255,12 +268,25 @@ export class Cloud {
 
   /* first confirmed read this session: decide whose save is the truth */
   async firstRead(){
+    // someone else holds the guild right now? (the line gone before it could say: asked again, never taken as nobody, 24 Dec)
+    const u = this.user, sess = this.sess, here = () => this.user === u && this.sess === sess;
+    let lease = null; try { const s = await inTime(this.F.getDoc(this.leaseRef), ASK.wait); lease = s.exists() ? s.data() : null; }
+    catch (e){ if (here() && OUT.test(String(e.code || e.message))){ this.again(() => this.firstRead(), e); return; } }
+    if (!here()) return;
     const R = this.remote, L = this.h.getLocal();
-    // someone else holds the guild right now?
-    let lease = null; try { const s = await this.F.getDoc(this.leaseRef); lease = s.exists() ? s.data() : null; } catch (e) {}
     if (lease && lease.device !== DEVICE && lease.until > Date.now()){ this.firstDone = true; this.overlay = {kind: 'elsewhere'}; this.h.pause(true); return; }
     this.settle(R, L);
   }
+  /* a read of the cloud's copy that got no answer: said, the connection reopened, and asked again later (ASK) */
+  again(fn, e){ const code = String((e && (e.code || e.message)) || 'failed'); this.dropAsk(); this.askFn = fn; const n = this.misses = (this.misses || 0) + 1;
+    if (code !== 'unsaid'){ note('read', code); this.lastErr = {code: 'read: ' + code, at: Date.now(), kind: 'read'}; this.status = this.offWord(); if (OUT.test(code)) this.reopen(); }
+    this.askT = setTimeout(() => this.asked(), Math.min(ASK.most, CONFIRM.wait*2**Math.min(6, n - 1))); }
+  /* its turn come: asked now, unless the app is hidden (then as it is seen again, askNow) or the line is just being reopened */
+  async asked(){ this.askT = 0; const fn = this.askFn; if (!fn || (typeof document !== 'undefined' && document.hidden)) return;
+    if (this.kicking) await this.kicking; if (this.askFn !== fn) return; this.askFn = null; fn(); }
+  askNow(){ if (!this.askFn || (!this.misses && this.askT)) return; clearTimeout(this.askT); this.askT = 0; this.misses = 1; if (typeof document === 'undefined' || !document.hidden) this.kick(); this.asked(); }
+  dropAsk(){ clearTimeout(this.askT); this.askT = 0; this.askFn = null; }
+  reopen(){ if ((typeof document !== 'undefined' && document.hidden) || (this.inflight && Date.now() - (this.kickedAt || 0) < STALL.drop)) return; this.kick(); }
   settle(R, L){
     this.firstDone = true;      /* (iq-m5-331: the cloud has been read; a fresh device's start page may go on) */
     if (!R){ this.confirm(); return; }                               // empty cloud: ours is the only save
@@ -300,7 +326,7 @@ export class Cloud {
       && (rg.contracts || 0) >= (lg.contracts || 0) && (rg.clock || 0) >= (lg.clock || 0)) return 'theirs';
     return 'fork'; }
   confirm(){
-    this.relistenN = 0; this.confirmed = true; this.status = 'SAVED'; this.claim(true);
+    this.relistenN = 0; this.misses = 0; this.dropAsk(); this.confirmed = true; this.status = 'SYNCING'; this.claim(true);      /* (never green before the save it asks for has landed: the light read SAVED with one still unanswered, 24 Dec) */
     this.queued = true; this.flush();
   }
   /* (412, an outside review of 411: KEEP CLOUD or KEEP THIS DEVICE went on when the save not chosen could not be written
@@ -331,11 +357,11 @@ export class Cloud {
     const o = this.overlay; if (this.taking || (o && o.kind !== 'elsewhere')) return false;
     const u = this.user; this.taking = true; this.status = 'SYNCING';
     let R = null;
-    try { const s = await this.F.getDoc(this.runRef);
+    try { const s = await inTime(this.F.getDoc(this.runRef), ASK.wait);
       if (s && s.metadata && s.metadata.fromCache) throw {code: 'unavailable', message: 'only this device\'s copy could be read'};
       R = await this.readSave(s.exists() ? s.data() : null); }
     catch (e){ this.taking = false; note('read', e.code || e.message); if (this.user !== u) return false;
-      this.lastErr = {code: 'read: ' + (e.code || e.message), at: Date.now(), kind: 'read'}; this.status = this.offWord(); return false; }
+      this.lastErr = {code: 'read: ' + (e.code || e.message), at: Date.now(), kind: 'read'}; this.status = this.offWord(); if (OUT.test(String(e.code || e.message))) this.reopen(); return false; }
     this.taking = false;
     if (this.user !== u || this.overlay !== o) return false;
     this.remote = R; this.heard(); if (this.lastErr && this.lastErr.kind === 'read') this.lastErr = null;
@@ -344,7 +370,12 @@ export class Cloud {
     this.h.pause(false); this.confirm(); return true;
   }
   async claim(force){      /* (force: the guild was just settled as this device's, or taken over by the player) */
-    if (!this.confirmed || !this.user) return;
+    if (!this.confirmed || !this.user || (this.claiming && !force)) return;      /* (claiming: one claim on its way at a time) */
+    /* (24 Dec) a hold the cloud never answers kept every save waiting: with no save on its way before it, the line is reopened */
+    const me = this.claiming = {}, hung = setTimeout(() => { if (this.claiming === me && !this.inflight) this.reopen(); }, ASK.wait);
+    try { await this.claim1(force); } finally { clearTimeout(hung); if (this.claiming === me) this.claiming = null; }
+  }
+  async claim1(force){
     if (!this.leaseHeld && !force){ try { const s = await this.F.getDoc(this.leaseRef), L = s.exists() ? s.data() : null;      /* (a claim tried again after a failure: never over another device that took the guild meanwhile) */
       if (L && L.device !== DEVICE && L.until > Date.now()){ this.overlay = {kind: 'elsewhere'}; this.h.pause(true); return; } } catch (e) {} }
     /* (iq-m5-334d, the user's light "(lease: invalid-argument)": a claim refused as invalid is tried once more with the
@@ -364,7 +395,7 @@ export class Cloud {
   onShow(){ const I = this.inflight; if (!I || !I.hid || (typeof document !== 'undefined' && document.hidden)) return; I.hid = false; note('push', 'woken on return');
     this.kick(); clearTimeout(this.stallT); this.stallT = setTimeout(() => { if (this.inflight !== I) return; I.kicks++; this.kick(); this.stalled(I); }, RESUME.again); }
   resume(back){ if (!this.user) return; if (back) this.resumedAt = Date.now();      /* (back: the app came back or online; watchNet's round every 15 s is not) */
-    if (back) this.onShow();
+    if (back){ this.onShow(); this.askNow(); }
     if (this.status === 'OFFLINE' && this.confirmed && !this.queued) this.queued = true;      /* (said offline with nothing waiting: a save sent proves the way is open again and clears the light) */
     if (this.listenDead){ this.relisten(); return; }
     if (this.F && this.F.enableNetwork && this.db && !this.kicking && (back || this.status === 'OFFLINE' || this.status === 'RETRYING')) this.F.enableNetwork(this.db).catch(() => {});      /* (nudge Firestore's own connection on the way back online; never while kick() has it off, nor from watchNet's round every 15 s while a save simply waits its turn: Firestore's network turned on and off under a write on its way is the likeliest cause of its own INTERNAL fault, the user, 27 Nov) */
@@ -378,15 +409,16 @@ export class Cloud {
      with a save waiting or no lease, try again (13 Nov) */
   watchNet(){ clearInterval(this.netT); let was = typeof navigator === 'undefined' || navigator.onLine !== false;
     this.netT = setInterval(() => { const on = typeof navigator === 'undefined' || navigator.onLine !== false;
+      if (this.askFn && !this.askT) this.asked();      /* (its turn passed while hidden and no event told of the return) */
       if (!was || this.listenDead || this.queued || this.status === 'OFFLINE' || (this.confirmed && !this.leaseHeld && !this.overlay)) this.resume(); was = on; }, 15000); }      /* (tried whatever the browser says of the connection: it is often wrong after the app returns) */
 
   /* the game saved locally: send it when we can */
   /* (iq-m5-292) a stalled connection restarted: Firestore's stream on an iPhone can hang after the app comes back, every write
      waiting behind it; turning its network off and on again opens a fresh stream and sends what was waiting */
-  async kick(){ if (this.kicking || !this.F || !this.db || !this.F.disableNetwork || !this.F.enableNetwork) return; this.kicking = true; note('push', 'connection restarted');
+  async kick(){ if (this.kicking || !this.F || !this.db || !this.F.disableNetwork || !this.F.enableNetwork) return this.kicking || undefined; let done; this.kicking = new Promise(r => { done = r; }); this.kickedAt = Date.now(); note('push', 'connection restarted');
     try { await inTime(this.F.disableNetwork(this.db), STALL.kick); } catch (e){}
     try { await inTime(this.F.enableNetwork(this.db), STALL.kick); } catch (e){}
-    this.kicking = false; }
+    this.kicking = false; done(); }
   push(now){ this.queued = true; if (now){ clearTimeout(this.timer); this.timer = 0; this.flush(); return; }
     if (!this.timer) this.timer = setTimeout(() => { this.timer = 0; this.flush(); }, Math.max(1500, GAP.ms - (Date.now() - (this.sentAt || 0)))); }      /* (one write in GAP.ms, iq-m5-324a) */
   async flush(){
@@ -410,13 +442,13 @@ export class Cloud {
       const uid = this.user.uid, P = await inTime(pack(payload, null, {part: this.partCap}), CONFIRM.pack); w = this.writeSave('run', payload, true, P); this.sentAt = Date.now();      /* (packed first: handed to Firestore at once, so saves reach the cloud in the order they were made) */
       const I = this.inflight = {w, at: Date.now(), kicks: 0, hid: typeof document !== 'undefined' && !!document.hidden}, mine = () => this.inflight === I;      /* (hid: sent while the app was away, woken on return: RESUME) */
       w.then(() => { this.heard(); if (this.user && this.user.uid === uid) this.landed(v, L.seed, payload);      /* (iq-m5-289) taken late, after the wait ran out: still ours, the base moves on */
-          this.landedAt = Date.now(); this.quietTried = false; if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); },
+          this.landedAt = Date.now(); this.took = this.landedAt - Math.max(I.at, this.kickedAt || 0); this.quietTried = false; if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.status = 'SAVED'; this.lastErr = null; this.backoff = 5000; if (this.queued) setTimeout(() => this.flush(), 0); },
         e => { if (!mine()) return; this.inflight = null; clearTimeout(this.stallT); this.failed(e); });
       await inTime(w, CONFIRM.write);      // (iq-m5-282) a save the cloud never answers in time is said; it stays on its way
     } catch (e){
       if (w && e && e.code === 'deadline-exceeded' && this.inflight && this.inflight.w === w){      /* (unanswered, not refused: said, the connection woken once, then again only after the long waits) */
         this.status = this.offWord(); note('push', e.code); this.lastErr = {code: e.code, at: Date.now(), kind: 'push'};
-        this.queued = true; const now = Date.now(); if (typeof document !== 'undefined' && document.hidden){ this.inflight.hid = true; this.flushing = false; return; }      /* (never restarted while hidden: the new stream would freeze too; woken on return, RESUME) */ if (!this.landedAt || now - (this.resumedAt || 0) < 60000 || now - this.landedAt > STALL.again[0]) this.kick();      /* (woken at once only when nothing has landed for a while or the app has just come back, where an iPhone's stream hangs; a slow upload while saves land is let run) */
+        this.queued = true; const now = Date.now(); if (typeof document !== 'undefined' && document.hidden){ this.inflight.hid = true; this.flushing = false; return; }      /* (never restarted while hidden: the new stream would freeze too; woken on return, RESUME) */ if (!this.landedAt || this.quick || now - (this.resumedAt || 0) < 60000 || now - this.landedAt > STALL.again[0]) this.kick();      /* (woken at once only when nothing has landed for a while or the app has just come back, where an iPhone's stream hangs; a slow upload while saves land is let run) */
         this.stalled(this.inflight); }
       else if (!w && e && e.code === 'deadline-exceeded'){ this.queued = true; clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); }      /* (iq-m5-330c: packing slow on a busy phone is no refusal: tried again, the light amber, waiting) */
       else if (!w) this.failed(e);      /* (the pack failed: tried again after the backoff; a write refused is said by its own handler above) */
@@ -434,9 +466,10 @@ export class Cloud {
     if (/invalid-argument|too large|exceeds|payload/i.test(code + ' ' + ((e && e.message) || ''))) this.partCap = Math.max(PART_MIN, Math.floor((this.partCap || PART)/2));      /* (iq-m5-330c: refused as written: the next try in smaller parts, so a save always finds a form the cloud takes) */
     this.queued = true; this.status = this.offWord(); note('push', (e && (e.code || e.message)) || 'failed'); this.lastErr = {code: (e && (e.code || e.message)) || 'failed', at: Date.now(), kind: 'push'};
     clearTimeout(this.retryT); this.retryT = setTimeout(() => this.flush(), this.backoff); this.backoff = Math.min(120000, this.backoff*2); }      // (its own name: it once took the place of retry(), the error card's button)
+  get quick(){ return this.took > 0 && this.took < CONFIRM.write/2; }      /* (this session's last save landed fast: STALL.quick) */
   /* (iq-m5-324a) a save still on its way after the long waits: the connection restarted again (a stream that hung when the app
      came back), never sooner, so a slow upload is never begun again from its first byte every few seconds */
-  stalled(I){ clearTimeout(this.stallT); const ms = STALL.again[Math.min(I.kicks, STALL.again.length - 1)];
+  stalled(I){ clearTimeout(this.stallT); const W = this.quick ? [...STALL.quick, ...STALL.again] : STALL.again, ms = W[Math.min(I.kicks, W.length - 1)];
     this.stallT = setTimeout(() => { if (this.inflight !== I) return; if (typeof document !== 'undefined' && document.hidden){ I.hid = true; return; } I.kicks++; this.kick(); this.stalled(I); }, ms); }      /* (hidden: woken on return instead, RESUME) */
   /* a save kept aside in the cloud (never deleted): 'run_backup' (the save a choice did not keep) or 'run_prelaunch' */
   async keepAside(lane, save, from){

@@ -33,6 +33,7 @@ import { trimSave } from './sim/trim.js';      // what grows without end, kept t
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d, dungeonPieces, lairBedding } from './world/catalogue.js';
 import { reskin } from './view/dunskin.js';      // a dungeon's pieces in its setting's shape (the art pass of 11 Dec)
+import { doorBuildings } from './view/dundoors.js';
 import { gateBuildings, trapBuildings } from './view/dungates.js';      /* (R1-C, R1-D) */
 import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
 import { seasonAt, today as todayOf, dateWord, onDay } from './sim/calendar.js';
@@ -86,6 +87,7 @@ import { touchK } from './sim/touches.js';      // a room's finishing touches (t
 import { tripStep, tripBack, contractOpts, sceneNow, partyAt, readyFor } from './sim/trip.js';
 import { nightPace } from './sim/dungeoncamp.js';      // camping inside a long dungeon (iq-m5-130)
 import { campBuildings } from './view/dungeoncamp.js';
+import { sweptAt } from './view/campset.js';
 import { dressBuildings } from './view/dundress.js';      // a dungeon room's standing furniture in 3D, view only (iq-m5-209)
 import { art } from './view/propart.js';
 import { siteById, realmDay, dayNo, DAY, weatherAt, HALL } from './sim/realm.js';
@@ -1169,8 +1171,10 @@ function frameBody(now){
     if (realm.follow && !hud.realmCo) realm.follow = false;      /* the map to browse (MAP) holds still: only the Company's own map (COMPANY) eases after it on the road (iq-m5-275, the weave audit) */
     if (hud.followSquad){ const q = ((guild.squads || {}).list || []).find(z => z.id === hud.followSquad.id);      // a squad followed (iq-m5-071): the map keeps it in the middle, easing there
       if (!q) hud.followSquad = null; else { const p = squadPt(guild, q), c = realm.cam || p, e = Math.min(1, dt*4); realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); } }
-    if (realm.glide){ const p = (!realm.glide.fixed && realm.companyPt(guild)) || realm.glide.to, c = realm.cam || p, e = Math.min(1, dt*5);      // gliding to the Company (COMPANY), on to it if it walks
-      realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e); if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5) realm.glide = null; }
+    realm.off = -hud.mapMid(ui.height)/(k*(realm.zoom || 1));      /* (what the map goes to stands in the middle of its clear part, never under a card: 24 Dec) */
+    if (realm.glide){ const G0 = realm.glide, q = (!G0.fixed && realm.companyPt(guild)) || G0.to, p = [q[0] + realm.off, q[1] + realm.off], c = (realm.cam || p).slice(), e = Math.min(1, dt*5);      // gliding to the Company (COMPANY), on to it if it walks
+      realm.focus(c[0] + (p[0] - c[0])*e, c[1] + (p[1] - c[1])*e);
+      if (Math.hypot(p[0] - realm.cam[0], p[1] - realm.cam[1]) < 1.5 || (dt > 0 && Math.hypot(c[0] - realm.cam[0], c[1] - realm.cam[1]) < .05)){ realm.glide = null; realm.spot = {to: G0.fixed ? G0.to : null, t0: performance.now()}; } }      /* (there, or as near as the map's edge lets it: a ring opens on the spot a moment) */
     rideCam(hud, guild, 'realm', realm, dt);      // a party riding out watched: the map after it on the road (view/ridenote.js)
     realm.followSq = hud.followSquad ? hud.followSquad.id : null;      /* the squad followed, its road ahead drawn (iq-m5-293) */
     if (!hid) realm.draw(wg, guild, world.width, world.height, vt);
@@ -1181,10 +1185,11 @@ function frameBody(now){
     sceneWV.tick(vdt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, vt); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.avoid = hud.reserve || null; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
     if (run && run.d){ const d = run.d; if (!d._d3 && !run.home && !run.raid) lairBedding(d.props, run.where && run.where.set); if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)}); if (!(floorLook(run, d) || {}).open && !run.home && !run.raid){ const fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1; d._d3 = d._d3.concat(reskin(d, run.where && run.where.set, propsOf(d, run), d._d3, fl)); }      /* the setting's own pieces and the rooms' furniture in 3D facing out from its wall (view/dunskin.js, the art pass of 11 Dec) */      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
-      run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x]).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
+      run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x] && !sweptAt(run, q)).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
     if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }
     if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }
-    if (run && run.d && run.d.rooms){ const G = gateBuildings(run, vt, view.fx), TB = trapBuildings(run); run.gatesTook = G.took; if (G.out.length || TB.length) run.buildings = (run.buildings || []).concat(G.out, TB); }      // a puzzle's gate across its passage, the traps as mechanisms (R1-C, R1-D, view/dungates.js)      // the rooms' standing furniture by their kind, view only (view/dundress.js, iq-m5-209)      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
+    if (run && run.d && run.d.rooms){ const G = gateBuildings(run, vt, view.fx), TB = trapBuildings(run); run.gatesTook = G.took; if (G.out.length || TB.length) run.buildings = (run.buildings || []).concat(G.out, TB);
+      const DR = doorBuildings(run, vt); run.chestTook = DR.chest; if (DR.out.length) run.buildings = (run.buildings || []).concat(DR.out); }      /* its rooms' doorways, the vault's chest (view/dundoors.js, world growth 3) */      // a puzzle's gate across its passage, the traps as mechanisms (R1-C, R1-D, view/dungates.js)      // the rooms' standing furniture by their kind, view only (view/dundress.js, iq-m5-209)      // a night's camp inside the dungeon: its bedrolls, barricade and kit (view/dungeoncamp.js, iq-m5-130)
     if (run && run.d){ const LK = floorLook(run, run.d); if (LK){ const st = run.site && siteById(run.site), sk = LK.open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null; run.ambient = LK.open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK.air || undefined; run.sky = sk || undefined; } }      // a dungeon's own air, or the day (a little under the open day's, so a fight's flashes never wash it out) and the sky over a ruin (view/settinglook.js, iq-m5-067; view only)
     if (run) run.squireOf = n => { const h = guild.heroes && guild.heroes[n]; return h && h.squire; };      /* squires in the dungeon (iq-m5-298, view only) */
     view.lookDown = !!drag && !hud.modal && drag.moved > 6;      /* a finger looking round holds the view where it put it (iq-m5-338c) */
@@ -1244,7 +1249,7 @@ function frameBody(now){
 const camSig = c => c ? c[0].toFixed(1) + ',' + c[1].toFixed(1) : '-';
 function paceAfter(mode){
   const A = hud.anim || {}, m = hud.modal, Z = hud.scrollZone && hud.scrollZone.S, tip = hud.tipOpen && performance.now()/1000 - hud.tipOpen.at < .3;
-  const busy = (GTH.busy && performance.now() - GTH.seen < 250) || A.sheet < 1 || A.tab < 1 || A.mode < 1 || !!A.out || !!(Z && (Z.vel || Z.held)) || !!hud.note || !!hud.toast || !!hud.banner || !!tip || !!hud.sceneToast || !!hud.sceneFade || !!(hud.sheetEasing && hud.modal) || START.fadeIn > 0 || !!realm.glide || !!hud.followSquad || cloud.mode === 'connecting' || !!(view.pending || townView.pending || hallView.pending);      /* (the ground still baking keeps frames coming, never a plain floor frozen in a pause, R8) */
+  const busy = (GTH.busy && performance.now() - GTH.seen < 250) || A.sheet < 1 || A.tab < 1 || A.mode < 1 || !!A.out || !!(Z && (Z.vel || Z.held)) || !!hud.note || !!hud.toast || !!hud.banner || !!tip || !!hud.sceneToast || !!hud.sceneFade || !!(hud.sheetEasing && hud.modal) || START.fadeIn > 0 || !!realm.glide || !!realm.spot || !!hud.followSquad || cloud.mode === 'connecting' || !!(view.pending || townView.pending || hallView.pending);      /* (the ground still baking keeps frames coming, never a plain floor frozen in a pause, R8) */
   const sig = [mode, m && m.k, m && m.tab, m && m.page, m && m.pg, m && m.sel, hud.sel && (hud.sel.uid || hud.sel), Object.values(zoomC).map(z => z.toFixed(3)).join(), camSig(realm.cam), camSig(view.cam), camSig(townView.cam), camSig(hallView.cam), camSig(sceneWV.cam), camSig(campView.cam), camSig(bivView.cam), speed, hud.deciding, !!hud.cardOpen].join('|');
   settlePace({still: speed === 0 && !catchUp, busy, sig});
 }
@@ -1527,7 +1532,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   // COMPANY (iq-m5-172, the UI redesign's A1; it took over FIND THE COMPANY, iq-m5-084, the user, 3 Nov: "tap to bring us
   // to where the company is ... instead of having to pan all the way back"): with the realm map following the Company, the
   // map eases back to its usual zoom and glides to it (the frame keeps easing, following it on the road)
-  hud.onCompanyMap = () => { const p = realm.companyPt(guild);      // where the Company itself is drawn, never only the place it is at (iq-m5-136: the middle of a dungeon showed another guild's party)
+  hud.onCompanyMap = ask => { const p = realm.companyPt(guild); if (ask) return !!(p && realm.cam && !realm.glide && Math.hypot(p[0] + (realm.off || 0) - realm.cam[0], p[1] + (realm.off || 0) - realm.cam[1]) < 14);      /* (asked only whether the map is on it already) */      // where the Company itself is drawn, never only the place it is at (iq-m5-136: the middle of a dungeon showed another guild's party)
     if (!p) return; hud.followSquad = null; hud.follow = null;
     if (!realm.cam) realm.focus(p[0], p[1]); realm.glide = {to: p}; realm.follow = true;
     zoomT.realm = ZOOM.realm[2]; focus.realm = [dev.W/2, dev.H/2]; };      // back to the map's usual zoom, about the middle of the screen

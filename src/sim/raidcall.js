@@ -29,6 +29,7 @@ import { cultParty } from './cult.js';
 import { ORDERS, orderOf, orderByYou } from './muster.js';
 import { awayNames, fixCompany } from './company.js';
 import { withCompany } from './pack.js';
+import { wayBack } from './squadway.js';
 
 /* the reading: how many readings, how many of them must hold for a fair fight; at most `most` squads called */
 export const READ = {seeds: 3, fair: 2, most: 6};
@@ -42,7 +43,7 @@ export function homeBy(g, q, at){
   const T = q.trip, t = g.clock || 0; if (!T) return {at: t, turn: false};
   if (T.recalled) return T.end <= at ? {at: T.end, turn: false} : null;
   if (T.end <= at) return {at: T.end, turn: false};
-  if (t < T.arrive){ const back = t + (t - T.start); return back <= at ? {at: back, turn: true} : null; }
+  if (t < T.arrive){ const B = wayBack(g, q); if (!B) return null; const back = t + B.hours*HOUR; return back <= at ? {at: back, turn: true} : null; }
   return null;      // in its dungeon, or on its way home too late
 }
 /* the defence read against the plan: the share of READ.seeds readings the hall holds, and who would fight. `home`: the

@@ -16,6 +16,7 @@
      three festival months, the tale night at the Drowned Lantern each week). There is no feast calendar until M6's
      seasons (the user, 30 Oct): these come round by themselves and the events director tells them as they happen. */
 import { placeById, PLACES, RIVERS, REGIONS } from './world.js';
+import { NEW_OWN, NEW_SIG_TABLE, NEW_BLD_TABLE, NEW_PRIZES } from './newplaces.js';      // the new places on today's map
 import { NORTH_OWN, NORTH_SIG_TABLE, NORTH_BLD_TABLE } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { hashSeed } from './rng.js';
 
@@ -62,10 +63,10 @@ export const PLACE_TUNE = {on: true, home: 1.6, block: 3,
   homeOf: {saltmere: .9, highmoor: .85, coldwater: 1, hrimgard: 1.05, cinderhold: .7, thornby: 2.4, ashby: 2.8, millbrook: 2.2, fenwick: 1.0, gullhaven: 1.8, varrowmill: 2.3, ashcombe: 2.1, morrandt: 1.1, cragfoot: 3.4, fernhythe: 3, stoneacre: 3.2, kellbridge: 3.2, saltcote: 3.2, hythecross: 5.2, westmarch: 3.6, withyholme: 3.4},
   blockOf: {village: 2, highmoor: 8, coldwater: 4, hrimgard: 4, cinderhold: 4, cragfoot: 1, fernhythe: 1, stoneacre: 1, kellbridge: 1, saltcote: 1, hythecross: 1, westmarch: 1, withyholme: 1}};
 
-Object.assign(OWN, NORTH_OWN);      // the north's places (M6.7, iq-m5-352)
+Object.assign(OWN, NORTH_OWN, NEW_OWN);      // the north's places (M6.7, iq-m5-352)
 /* the great northern places' other things of their own, from the life engine's older activities where they fit the place */
 for (const [id, more] of Object.entries({kettlewick: ['hunt', 'flock'], ambermouth: ['docks', 'fishing', 'boat'], starfall: ['mine', 'wager'], frostwold: ['longhouse', 'hunt', 'furs', 'saga'], whalesend: ['fishing', 'docks', 'boat'], hearthwain: ['hunt'], driftholm: ['fishing']})) OWN[id] = [...OWN[id], ...more];
-for (const id of Object.keys(NORTH_OWN)){ PLACE_TUNE.homeOf[id] = PLACE_TUNE.homeOf[id] || 3; PLACE_TUNE.blockOf[id] = PLACE_TUNE.blockOf[id] || 1; }
+for (const id of [...Object.keys(NORTH_OWN), ...Object.keys(NEW_OWN)]){ PLACE_TUNE.homeOf[id] = PLACE_TUNE.homeOf[id] || 3; PLACE_TUNE.blockOf[id] = PLACE_TUNE.blockOf[id] || 1; }
 /* ------------------------------------------------------------------ the signatures and their buildings */
 export const SIGS = {
   'sm-night-market': {name: 'The night fish market', place: 'saltmere', bld: 'fishhall',
@@ -359,7 +360,7 @@ export const BUILDINGS = {
   settlerhut: {name: 'The settlers\' common hut', sig: 'nv-first-year', what: 'The first hut the settlers raised, where they eat together while their own homes go up.', forWhat: 'Each time the Company stops here it lends the settlers a hand.'},
   seathall: {name: 'The house\'s great hall', sig: 'house-seats', what: 'The house\'s long hall of audience beside its manor, its banners in the house\'s colours down both walls and the lord\'s chair at the high table.', forWhat: 'The house holds court here while the Company is in the village, and its feast is laid here on the house\'s own feast day.'},
   fitter: {name: 'The fitters\' shop', sig: 'local-craft', what: 'A craftsman\'s shop of the place\'s own trade: fur linings, oilcloth, ash veils, sharkskin grips or silk padding.', forWhat: 'A piece of the Company\'s gear is fitted here against one dungeon weather while the Company stays.'}};
-Object.assign(SIGS, NORTH_SIG_TABLE); Object.assign(BUILDINGS, NORTH_BLD_TABLE);      // the north's (M6.7)
+Object.assign(SIGS, NORTH_SIG_TABLE, NEW_SIG_TABLE); Object.assign(BUILDINGS, NORTH_BLD_TABLE, NEW_BLD_TABLE);      // the north's (M6.7)
 /* the signature buildings a place has, beside its services */
 export const sigHere = (S, P) => !!P && (S.place ? S.place === P.id : S.places ? S.places.includes(P.id) : S.dyn ? P.dyn === S.dyn && !P.guild : S.kind === P.kind);
 export function sigBuildings(P){ if (!P) return []; const out = [];
@@ -576,4 +577,5 @@ export const PRIZES = [
   ['pz_fleece', 'A lock of the march fleece', 'prizes', 'westmarch', ['shearing'], 'favour', ['#ece6d4', '#6a5a3a'], 'A lock of fine grey fleece tied with red wool, the shearers\' token at Westmarch End for a fleece taken off whole.'],
   ['pz_crook', 'A shepherd\'s crook-head', 'prizes', 'westmarch', ['sheepwash'], 'hook', ['#b8a07a', '#5a4630'], 'A crook-head carved from a ram\'s horn, given by the shepherds of Westmarch End after a long day in the brook pool.'],
   ['pz_withybundle', 'A bolt of withies', 'prizes', 'withyholme', ['withycut'], 'cord', ['#c8b48a', '#6a7a3a'], 'A small bolt of peeled white willow rods tied with a twist of green ones, Withy Holme\'s measure in miniature.'],
-  ['pz_creel', 'A little creel', 'prizes', 'withyholme', ['basketweave'], 'cage', ['#a8885a', '#4a3a24'], 'A hand-sized wicker creel, the kind the Withy Holme makers weave for children, its lid on a willow hinge.']];
+  ['pz_creel', 'A little creel', 'prizes', 'withyholme', ['basketweave'], 'cage', ['#a8885a', '#4a3a24'], 'A hand-sized wicker creel, the kind the Withy Holme makers weave for children, its lid on a willow hinge.'],
+  ...NEW_PRIZES];      // (the new places on today's map, sim/newplaces.js)

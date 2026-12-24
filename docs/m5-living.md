@@ -6361,6 +6361,17 @@ fault). With it (the user's addition): an amber or red line says when the cloud 
 write lands), the save light's tap the same with the date, "No cloud save yet this session." before one; UI audit states
 `save-offline-last`, `save-retry-last`, `save-none-yet` (the longest wording) on the 16 Pro and the 16 Pro Max.
 
+**A stuck line opened again (24 Dec, his photos of 425):** after the cloud's line dropped, its copy was asked for on the same dead line
+for ever and nothing went up. A read with no answer in 20 s, or refused as out of reach, now reopens the connection and is asked
+again, spaced 8 s to a minute, one try at a time, never while hidden, at once on return (`net/cloud.js ASK`, `again`, `askNow`);
+the light says the guild is saved on this device only when it is (`view/header.js`). Check `tools/cloudline427.mjs` and its canary.
+
+**A hung save freed (24 Dec, his 426 photos):** a save sent and never answered waited five minutes for the line to be reopened, taken
+for a slow upload, and the light could read green meanwhile. Where this session's last save landed fast the line is quick, so a save
+unanswered for 20 s reopens it at once, then after one and two minutes (`net/cloud.js STALL.quick`, `quick`); a slow line is let finish
+as before; the same write goes again, never a second; a device's hold never answered is freed too, and the light is green only once the
+save has landed. Check `tools/cloudwrite428.mjs` and its canary.
+
 
 ## iq-m5-332 (24 Nov): bonds for every member; squads to a hunt from wherever they are (branch `work-332`, from main at a518582)
 
@@ -6921,6 +6932,100 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - About 590 KB in all, only the one shown loaded. 1 to 8% of a scene moves over 30 s; a frame's live drawing 0.5 to 5 ms in a render
   without a browser; not yet seen on an iPhone.
 
+## World growth, batch 2: the open country's grounds (23 Dec, branch `claude/world-growth-1-25z0zy`, for iq-m5-426)
+
+- The owner, 23 Dec: "more in each place and then new places simultaneously". Road scenes, hunts and camps in every country stood on the
+  same grass, sand or snow; the atlases have a ground of its own for each.
+- **Ten countries** (`view/openland.js`, `landOf`): farmland (stubble, plough and fallow away from the trees), woods (leaf litter under
+  the trees' own crowns, roots, loam, moss), the Weald (deeper moss, needles), fen (peat hags, black pools, silt round the water, duckweed
+  on it), hills (heather, scree at the slopes' feet, chalk, bent grass), frost (blue ice with cracks and blown snow over the lakes, gravel
+  the wind has scoured, long low ridges), ash (ropy basalt, crust round the vents, scoria), the Shatter (star-glass in the crater, its
+  splinters round it), coast (shingle, the tide's line of weed, shells), and a village burnt in green country (soot, embers, singed grass). The
+  crater's rim is natural rock now, no mine's timbers (`sim/battlefield.js`).
+- **No straight cuts:** every patch comes from the ground's own noise, the crowns or the distance to water, blended across the cells, and
+  runs on past the map's edge through the seam work's one painter (`ground.js outTile`). Towns, the hall, dungeons, the war field, the
+  lists and the decks keep their own.
+- **Cost:** view only, painted once into the chunks, so a frame draws what it drew; the painting itself takes longer (timed on the drawing chip on
+  the test machine at the iPhone 16 Pro's size, eight scenes: frames the same, 61 to 96 ms before and after; a scene's whole ground 40 to
+  390 ms before, 120 to 780 after, behind its opening, whose longest frame did not change).
+- Talk: `open_ground` (camp), a word on what the Company camps on, ten countries.
+- Check `tools/police/openland426.mjs` (world) and its canary, ground tiled cell by cell.
+
+## World growth 3: the dungeons' doorways, chest and safe traps (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- The owner's dungeon atlas has doors shut, open and broken, portcullises, chests shut, open and looted, traps armed and disarmed. In the
+  game every room's mouth was a bare gap, the vault's chest stayed shut after the party had emptied it, and a disarmed trap looked armed.
+- **Doorways** (`view/doorart.js` art, `view/dundoors.js` where): about half the mouths two to four cells wide in a built dungeon take an
+  arch of the place's own (`gateart.js` styles), by what the room is: the lair its two leaves, a guard room or the hall before the lair
+  often a portcullis up in its slot, a store or the vault often burst in (one leaf torn, the other's boards against the wall), a mine only
+  its props. The sim sees and walks through every mouth, so a door is never drawn shut: it stands ajar and swings back flat along the
+  passage's walls as the first hero or foe comes near. The far leaf is drawn behind whoever walks through, the near one before them.
+- **Never** at a secret room, a hidden way, a puzzle's barrier, a trap, a chasm or a stair; none in caves, dens, roots, ice, Rifts or the
+  Unending; a night camp's barricade takes its place.
+- **The vault's chest** opens on its gold, then stands empty with its lock on the floor; **a trap made safe** shows how: pegs in the
+  spikes' slots, a stake through the blade's arm, a rag in the head's mouth.
+- View only; painted once a look and a pose, a few milliseconds a frame at most. Talk: the dungeon's `left_behind` (FEATURES
+  `world-growth-3`, private). Check `tools/police/doors427.mjs` (world) and its canary, a doorway at a secret room.
+- A doorway stays solid as the party walks through it (`nofade`): they show through its opening. Speed: four dungeons before and after
+  on the drawing chip, the same frame time within a millisecond or two; 5 to 13 doorways a floor.
+- Found on the way: since 416 no vault had held a chest (615 vaults, none). Put right the same day: "The vault's chest back" below.
+- Left: walls cracked or broken through, for a later batch.
+
+## World growth 4: homes by country and by means (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- Every town home was one of three houses (`rangeart.js` house A, house B, the fen's), so the poor quarter, the rich one and an ordinary
+  street looked alike. The owner's settlements atlas has a hovel, a turf hut, a shack, a villa, a turret house and a courtyard house.
+- **`view/homeart.js`**: 16 forms, by who lives there and the country. The poor: `hovel` (daub under a low thatch), `turfhut` (cut sods),
+  `shack` (odd boards, a lean-to held on with stones). The rich: `villa` (a walled front garden), `turret` (a round stair tower at the
+  corner), `court` (round a gated yard). The Heartland: `cruck`, `wealden`, `byre` (people one end, beasts the other), `catslide`. The
+  Coast: `netloft`, `boatshed`. The North: `skali`, `loft`. The Cinder Reach: `collier`. The fens: `reedcot`.
+- `homeForm(land, sp)` picks by the home's own seed among the forms that suit its plot, storeys and means; an ordinary home still
+  gets the old house now and then. Footprints, doors and storeys are the ones a home had, so nothing round it moves. The seven northern
+  places with styles of their own keep their painter.
+- Each home is still one picture in the towns' capped store (`buildart.js BUDGET`). View only; `HOMES.on` false gives the old houses.
+- Yards inside a footprint have uneven edges, turf and thatch their tufts, no slab cut straight.
+- Cinderhold's huts wear thatch gone grey-brown with smoke (`propart.js` `sootthatch`) over bare boards, not clean plaster and gold.
+- Speed on the drawing chip at 402x874 and 3x, before and after, two rounds of seven views: 53 to 78 ms either way, the same within that
+  machine's swing; Highmoor, Saltmere and Cinderhold open in the same time; pictures kept 262, 295 and 294 MB (before 262, 296, 296).
+- Talk: `homes_here` in town (FEATURES `world-growth-4`, private). Checks: `tools/police/homes428.mjs` (world) and its canary, and
+  `ranges10b.mjs`, which holds every form's solids, doors and rooflines.
+- Left: town and estate wall parts, for a small batch of their own.
+
+## World growth 5: natural floors and broken walls (after 425, 23 Dec, branch `claude/world-growth-1-25z0zy`)
+- Batch 1 laid the built dungeons in their own stone; the ones nobody built still had one grey cobble under a tint.
+- **Natural grounds** (`view/cavefloor.js`, nine): caves in worn rock with cracks, gravel at the walls' feet and shallow basins under the
+  drips, by country (`cave`, mossed `glade`, ash-black `slag`, frosted `hoar`); `den` earth with straw, bones and claws' scores; the blue
+  `ice` with deep cracks and blown snow; the rootdeep's `roots` over black mould, leaves and amber; sea caves' tide-combed sand with
+  rock, weed and shells; ship-howes' peat with a walk of old boards. A dig opens an old crypt, so it takes the crypt's paving.
+  `caveFamily(where)` picks; `paving.js planPaving` lays (the worn way, nothing worn to a secret); Rifts and the Unending keep theirs.
+- **Broken walls** (`view/paving.js planFaults`, `view/wallart.js FAULT`): two to six places a built floor, by a chasm where there is one:
+  stones gone from the coping down in two blocks of a long wall, the packed core behind, a block cracked either side, the stones on the
+  floor under it. The wall still stands in the way. Never within five cells of a secret room or a hidden way, never at the vault, a
+  torch or a piece of furniture; none in raw rock or dry stone.
+- **Found on the way and put right:** the north's eight settings (crater, rootdeep, canopy, eyrie, ice city, ship-howe, sea cave, lights
+  ring) stood in the crypt's grey brick: they have no wall sprites, so `wallStyle` never reached the walls built for them in M6.8.
+- View only, painted once. Talk: the dungeon's `bare_ground` (FEATURES `world-growth-5`, private). Check `tools/police/caves429.mjs`
+  (world) and its canary, a wall broken beside a hidden way.
+
+## World growth 6: yards and city walls by country (23 Dec; the owner: "more in each place and then new places simultaneously")
+- **Yards** (`view/bounds.js`): the four pieces that keep a yard in (hedge, fence, paling, low wall) take their country's make: brick with a
+  coping in the capital, lime-washed walls under tile and driftwood by the sea, woven willow in the fen, tarred boards and brick in the
+  cinder country, whole logs and sharpened stakes in the north, drystone on the fells; the Heartland keeps its own, with laid hedges.
+  Every length ends in a post, a gate stands open where one empty cell parts two lengths, and by its cell a piece is whole, worn, mended
+  or broken. Looks only: every piece where it was, the same turn, the same way through.
+- **City walls:** Highmoor's, Saltmere's, Cinderhold's and Hrimgard's walls and towers are built in stone of their own through the dungeons' wall
+  painter (`view/wallart.js` `rp_*`: pale limestone with ivy, lime-washed rubble, sooted basalt, rimed fell-stone), with merlons on the
+  standing rows and cracked or mended lengths (FAULT 7 to 10: fresh stone in pale mortar).
+- View only. Talk `yard_walls` (FEATURES `world-growth-6`, private). Check `tools/police/bounds430.mjs` (world) and its canary, a gate hung
+  where a barrow stands.
+
+## The vault's chest back, the vault's gold unchanged (23 Dec; the owner's pick: "Same total gold")
+- Since 416 the atlas's rules had refused the middle of the room for a closed chest and no vault held one. From floor version 6
+  (`sim/dungeon.js DUNGEON_GEN`, `VCHEST`) it stands by a back wall, on the cell nearest the middle that they take, its back to the wall, in place of one of the vault's two heaps
+  of gold; nothing outside the vault moves. A contract under way keeps the floors it began with.
+- **It pays out of the vault's own gold** (`sim/run.js chestGold`): at Grades I and II a heap on the floor was often left lying and a chest never is,
+  so there it holds a little less than a heap (`VCHEST.share`), and from Grade III a whole one: a vault pays what it paid. No piece of gear in it, as that would sell or be worn on top.
+- Its lid, its gold and its emptied look are world growth 3's, and so is the talk over it. Check `tools/police/vaultchest431.mjs` (world) and its
+  canary, a vault with its chest and both heaps.
+
 ## iq-m5-424: mist that lies in banks (23 Dec; the owner, from a dungeon: "btw the mist looks bad")
 - What was wrong: a dungeon's fog and marsh vapour were one blurred picture, 160 by 64, laid edge to edge over the whole view, so a phone showed the same smudge in some thirty rows; a wide clearing round the party left it only over the dark. Towns, the hall, camps, road scenes and raids laid a larger one the same way. The realm map makes its fog from the land and never repeated: left alone.
 - Now (`view/mist.js`): separate banks and wisps, each with its own place, form and strength from its spot on the land, thick in some places and missing in others, drifting at two paces with a slow swell. In a dungeon they lie thin over the party and any foe in plain sight and thicken from where the party's sight ends, so the banks are what "shorter sight" looks like; fewer over the dark. A bank thins whole, so nothing cuts it; the dimmer far floor (`view/unseen.js`) goes under them.
@@ -6940,6 +7045,16 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
 - The hall, towns, camps and raids are all in sight, so they never had the hard edge; they take the mild light.
 - Check `tools/police/light424.mjs` ("no hard edge in the light") and its canary.
 
+## The hall's people drawn in fewer lists (23 Dec, for the build after 424; the owner: "Start that next")
+- What cost the most in a full hall (55 heroes at home) was the heroes in glowing gear, not beds, long tables or sorting: every added glow,
+  smoothed picture and glow behind a body ended the list of pictures sent to the chip, some 400 lists and 30 to 70 passes a frame.
+- `gfx/glbatch.js`: added pictures ('lighter') and smoothed ones go in the same list as the rest (told in the corner's layer number: +8192,
+  +16384); a new picture on a fresh spot of the shared pages breaks no list; the glows of weapons behind the body are made side by side on one
+  512 x 256 layer (`BatchContext.aside`, `Chip.sideOn`, called by `view/gearart.js behind`); a layer covered whole says so (`covered`,
+  `view/lightcast.js evenOut`). `__IQ_GL.mix = false` draws the old way, to compare. Classic is untouched.
+- About 50 to 60 lists and 8 to 13 passes a frame. The picture: the same to the pixel in Chromium; on Apple's engine a few pixels inside the
+  glows, where a pixel falls just between two texels, may take the other one.
+- Guard: `tools/police/gldefault.mjs`.
 ## iq-m5-424: a hero's card at a tap (23 Dec, branch `claude/hero-popup-424-5pxeig`, on iq-m5-423's 4f3a835a)
 
 - The user, 23 Dec: "for heroes that i tap, can we have a concise popup of the full hero page in case i just wanna see some details but
@@ -6955,6 +7070,19 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   up when the card would stand over its hero (`main.js followIn`), and lets go at a drag; a gold ring at the hero's feet says whose card it
   is (`view/world.js drawLabels`, `mark`).
 - `tools/taps422.cjs` presses the new way: the hall, a dungeon and a town; UI audit states `hallmap-hero`, `town-hero`, `run-hero-card`.
+
+## New places on today's map, batch 1 (built 23 Dec, for a build after iq-m5-425)
+The user, 23 Dec: "more in each place and then new places simultaneously". Two villages on spurs of today's roads, so no journey between older places changes:
+- **Sallowbar** (the Sallow's young river, west of the Grey): the one bridge an ore barge cannot pass under, so its deck lifts. `src/view/liftbridge.js`, view only: down, clear, up, fall; nobody steps on once a barge is called, it never lifts with anyone on it, a barge lies to until it is right up; its nine drawings painted a slice at a time (2 ms a frame) before they are wanted; the river under the lifted leaf painted once from the same ground with the deck's cells water. Three cargoes, a crew of two. A hero winding the bar brings the next barge sooner. `TOWN_RIVER.sallowbar.lift`, `buildBridges` (plank deck, the frame's posts, the winch).
+- **Hartsmend** (the Weald's edge): the menders' beasts in their pens (`px_fawnpen`, `px_foxhutch`, `px_owlpost`), alive at their ease, and the wire they have taken up (`px_wirerack`).
+- **The pace kept.** The first cut put the two lanes in the realm's `ROADS` and the two boards among the squads': short-lived dungeons opened nearer the hall, and rank C came 31 and 64 days sooner on the fixed seeds. Now the lanes are spurs (`NORTH_ROADS`, as the earlier ones), and `late` places are left out of the older draws (`sim/changes.js nearLate`, which drops a spot after its draw and never draws again; `sim/squadquests.js`; `sim/life.js` far ends of town quests). On seed 6100 the first forty days are the same as on 424 but for the militia's bells. Every later new place takes `late: true` and a spur. The Steward takes the Company to a late place's fairs only once you have sent it there (`sim/company.js newTo`): one such fair, on day 146, was the last thing that moved seed 6100. A dungeon that comes and goes keeps the villages' own 90 paces from a late place, no more: a wider ring pushed far ones nearer the hall.
+- **A round-ended shrine's plot is paved** (`view/rangeart.js`, form B): the ground either side of its apse lay bare and dark, in the older villages too.
+- What there is to do: `src/sim/newplaces.js` (`barwind`, `barwatch`, `snarewalk`, `bedside`; four prizes, legends, epithets, small lasting helps; never gold or renown), talk `new_place` (`src/sim/newplacetalk.js`, private).
+- Check: `tools/police/newplaces426.mjs` (data) and its canary, a bridge that lifts with people on it.
+- **Breachwall** (batch 2, the user: "Build both"; the border country east of Highmoor): the old march fort's wall stands behind the hamlet on two sides (`src/view/citymap.js marchWall`: `px_fortwall` whole, bitten, ragged or fallen, three towers, huts against its foot, the watch's fire). The breach (`px_breach`, two cells deep, nine drawings) closes by the courses heroes lay there: 24 close it, one each time a hero works there, and it never opens again (`breachOf`, `g.realm.pu.breach.n`; an older save starts at none). Its look follows the save each tick; the picture changes only when a stage is reached.
+- **The Halfspan** (batch 2; the Gloamfen's edge): `TOWN_RIVER.halfspan.half` lays the standing half of a great bridge over the river south of the town (`halfSpan`), broken in a wandering line (`px_spanlip`), a pier left alone in the water with a heron on it (`px_lonepier`), the far stump on the other bank. Six stalls on the deck, each with a keeper behind it and buyers before it, the way between kept clear; the end lamp and the salvage hoist at the broken end. The road in is from the west (`gateAt`).
+- **The pace held** (the user: "the pace gets faster and faster each build, stop it"): with four later villages both fixed seeds reached rank C 8 to 13 days sooner, because guild-wide draws picked among more places. `late: true` places are now left out of them: the beasts' rounds (`beasts.js placesIn`, `nearestPlace`), the Cult's raids and its web's targets (`cultwarn.js`, `ashcult.js`), allies' calls and caravans (`together.js`), the bearers' nearest village (`guild.js`), and ferries' and washouts' names (`roadcross.js`; an old ferry had been renamed after The Halfspan). A new place added later says `late: true` and any new draw over `PLACES` skips it.
+- Work out of doors: `spotsAt` only looked inside a building, so an act at a piece standing outside says `{out: true}` and `perform.js outwork` serves the ground at the piece's near sides.
 
 ## iq-m5-425: a raid's numbers by their fighters, its ground whole as it opens (23 Dec; the user: "Fix both raid faults")
 - **The numbers.** Each new one started a line under the lowest still rising near it, with no end to it, so in a crowd the line was
@@ -7047,3 +7175,108 @@ The user, 22 Dec: "id like the background music to be a touch loud as well, or h
   GitHub at his size at night, WebGL: 212 ms a frame against 311 in the raid's own view and 246 for the quiet hall, since those who do not
   fight are in shelter. Its end is worked out a slice a frame while it plays (`monPrep`), at once when the app is closed.
 - Check `tools/police/monraid430.mjs` and its canary.
+## iq-m5-426: the release's own changes (24 Dec)
+
+The owner's "Deploy 426 with all four" (24 Dec), answering which changes go in and that three page checks wait until the screen is drawn, with the same limits, and the mist check starts afresh.
+- **The screen audit** (`tools/uiaudit.cjs`): the "no bar at its foot" misses of 424 and 425 all read two words, the dark cover alone ("Entering <place>") that a town shows while it is built for the first time. A reading of that cover alone is thrown away and taken again once the cover has lifted and faded, a minute at most. Any other reading stands as before.
+- **The 11 Nov notes** (`tools/uifix203.cjs`): after each press on the way down to the vault level and back, the same waits and three frames the game itself has drawn. The fling: the game takes a finger held still for 80 ms before it lifts as no fling, and a slow frame made it one; such a gesture, timed as the page heard it, is made again, eight times at most. The glide asked of it is unchanged.
+- **The round trips** (`tools/navtrip215.cjs`): "feed to site and back" had pressed while the bar on the screen was still the feed's. It waits for the sheet's own bar, ten seconds at most; a sheet that never draws one is left open and fails.
+- **The mist check** (`tools/police/mist424.mjs`, `src/view/mist.js clearMist`): the kept pictures are let go before and after it; run after the weather's check in the same process it had found that check's stand-ins and seen no bank.
+- Each was shown to pass on a busy machine and to fail on a fault planted in a copy.
+- **The pace** (`tools/police/pace.mjs PACE.days` 530, was 500; the owner, 24 Dec): with the two villages rank C comes on days 502 and 492 on seeds 4100 and 6100 (491 and 492 before them; chance happenings that name the new villages, nothing quicker). The 15% limit and the stored values stand; the guard now plays to where that limit ends for day 461.
+- **A called-back squad walks home** (`sim/squadway.js homeBefore`, `wayBack`; `squads.js recall`, `raidcall.js homeBy`): the first final run found a squad of five at the hall an hour after it was called back near Cinderhold. An old fault: a squad turned from the road or a dungeon onto a hunt, an ally's call or a town's defence keeps a road that begins where it turned, and a recall counted that beginning as the hall. The trip now keeps the way home from there (`back0`), and a recall walks back along it and on to the hall; the Steward reckons the same hours when he counts who can be back for a raid. A trip in an older save with no such way finishes its work first. Held by `tools/police/raid205.mjs turnedFaults` and its canary.
+- **The canary of "a room at hand finished"** (`tools/police/hand336l.mjs canary`): its three fixed contracts had no unfinished room left on the floors the vault chests lay out; three others that do. The check itself is unchanged.
+
+## A town's land goes on past its edge (for 427)
+
+The user, 24 Dec: "town edges then villages next". Every town's ground stopped at a straight cut, black past it, when the
+view reached the edge of its map. View only; the maps, their size and where anyone walks are unchanged.
+
+- `view/citymap.js` marks every town's map (`d.outland`: its street and its country). `view/ground.js padded` lays the
+  town's own country past the edge as far as the view can go (`townOut`): the street out of town runs on, narrowing to a
+  lane that wanders, its cobbles giving way to earth; a river runs on with its banks; the sea goes on past the corner; the
+  fen keeps its pools; snow lies on as in the town; the hill goes on behind Cinderhold's cliff.
+- `view/margin.js townMargin`: woods, groves and undergrowth by the country, off the lanes and the water.
+- `view/waterlap.js`: the lap goes on along the banks past the edge.
+- `view/world.js`: worked out and drawn only when the screen reaches past the edge (`pastEdge`).
+- Check: seven towns in "the ground past the edge of a map with no seam", its canary a town cut off as before.
+- With it: places added later (`late`) are dealt their inns, markets and house names after the older ones
+  (`world/identity.js`), so adding a village never changes an older one's.
+
+## The faults on 425's photos (24 Dec, branch `claude/photo-fixes-425-6dt4nu`, for the build after 426)
+
+- **The forge's furnace** stands at the room's angle (`view/propart.js` `smithforge`), its fire in its mouth and its light on the
+  floor (`view/world.js`, `B.furnAt`), cold when a smithy shuts. With it, every wall piece of the hall faces out from its wall, never
+  end-on or backwards (`view/hallrooms.js hxDress`; `tools/police/hallrooms.mjs`).
+- **Speech bubbles** keep a short pointer at any offset, and stand clear of the hall's notices at the foot. **The damage table** keeps
+  every row on a see-through ground, its letters lined in dark, its headings white, FIGHT 58 (`view/fightmeter.js`). **The start
+  page's eyes** only in the dark of the doorway (`view/startpaint.js`).
+
+## High dungeons on today's map (Dec 2026)
+- `src/sim/highdungeons.js`: thirteen lasting dungeons, Grade IV four (levels 34 to 46), V four, VI three, VII one, VIII one. Nine stand round the hall, sealed by the old seat, under the map's cloud until the guild's rank opens them; four within a day of it. Why: at rank C the Company (levels 40 to 50) had one dungeon at its level, the older Grade IV ones ending at 42.
+- `late: true`: nothing is said of one before rank C, and what draws over unheard dungeons leaves them out (`realm.js unheard`), so the road to rank C is unchanged. No rumour of one ever (a rumour gives a dungeon's name away): the cloud, then the Map Room's chart and a line in the feed. Each on its own spur after every older road. A first clear pays an ordinary win's renown.
+- Closer fights (the owner, 24 Dec: "let them fight interesting battles instead of wipe the floor all the way"), by what is in them, no bonus: `HIGH.wits` 2, the foes think two grades above their own (`bossmech.js witOf`, read by tactics, the master's mechanics, its turns and the patrols), `HIGH.pack`, a second foe beside two in five (the floor's usual pay split), more leaders with an aura, and `HIGH.deeper`, one floor more; the Steward's and the time-away model's reading by `HIGH.read`. Near the hall means short trips, so they pay half the renown and .55 of the experience of their grade (`HIGH.rn`, `HIGH.xp`; .65 until the joined 427, cut to keep level with 426; at .85 of the experience the Company stood two levels ahead by day 750 on seed 4100). The Steward lets one be for a while once its master has driven the party off (`HIGH.shy`): a master that remembers them, on a floor more, had held the Company nine contracts running. A cleared one stays quiet three times as long as others, 6 to 12 days (`HIGH.rest`): so near the hall, one was run twelve times in 50 days and renown ran a tenth ahead.
+- The first win through a sealed door brings its key home: `curios.js DOOR_KEYS`, `doorKey`, the shelf Keys of the old seat (no boon). `pave` on a site lays its floor in a named stone (`view/paving.js`).
+- Talk `old_doors`, `door_key` (FEATURES `high-dungeons`, private). Check `tools/police/highdungeons.mjs` and its canary.
+
+## iq-m5-427: the release's own changes (24 Dec)
+
+- Joined on 426 (eaf1f79b): new places batch 2 and the town edges (be9c7f3f), four of the 425 photo fixes (94b68ec7), no pale squares on the realm map (fa042007), the cloud line that reopens itself (41316102, 8abc9285), high dungeons batch 1 (2582fb38). Each has its own section above.
+- Where two pieces met: a new lair or village keeps off the high dungeons' nodes and leaves unheard sites out of its draw (`src/sim/changes.js` `spotByRoad`, `spotNear`, both given `g`); a place's haze on the map follows fa042007 while each high dungeon keeps its own size and lean (`src/view/realmmap.js`); door keys and the new places' signatures share `src/view/placetips.js`.
+- Seen at iPhone 16 Pro size on the chip: the country past a town's edge shows its plain tone for up to about 5 seconds on the test machine as a town opens, then its painted ground.
+- The pace, side by side with 426 on the two fixed seeds: rank C on days 491 (4100; 502 in 426) and 492 (6100; 492). 426's 502 came of chance draws that named Sallowbar and Hartsmend; the new places now stand out of those draws, so the road to rank C is 425's again. After it the high dungeons ran ahead, so they pay half the renown (`HIGH.rn` .5, was .65; the owner, 24 Dec: "decrease the renown gained or the exp"): seed 4100 on day 750 at 36,358 renown against 36,400.
+
+## The map's row, its clouds and the press (24 Dec, for a build after iq-m5-427; view only)
+- The Company's line on the MAP card and on COMPANY's card (`hud.js showCompany`) glides the map to where the Company is: the road, a camp, a town, a dungeon or the hall. When the map is already on them and they are on the road, it glides on to where they are bound. The place comes to rest in the middle of the clear map, not under the cards (`mapMid`, `realm.off`), and two gold rings open on it for a second and a half (`realm.spot`). COMPANY's tab and WATCH still open the watching.
+- A press lights the thing itself and sets it down a pixel (`view/tapfeel.js drawPress`). It used to lay a dark box over the whole tap area, which is taller than what is drawn: that was the black box on the map.
+- Clouds hang in soft bellies of uneven width with a broken foot, rain falling from where each belly ends (`realmmap.js makeCloud`). Same size, colours, drift and strength; still painted once a cloud.
+- No two clouds alike side by side, and never a row of them (the user, of a storm's clouds all cut from one dome: "the clouds wont actually repet like this right"). Seven forms (`CLOUDS`: heap, bank, twin, range, tower, castle, scraps), each with its own sizes, height over the land, grey and rain, weighted by the weather. `nextCloud` places each new one by where the others stand: never the third in a line down, across or along the map's slant (`inLine`, `SKY`), never near one of its own form (and seldom one on the same screen), now and then grown onto another so a few drift as one great bank. All go at the wind's one pace, so the spacing holds as they drift.
+- Check `tools/police/maptap432.mjs` and its canary.
+
+## Knights and paladins in real plate (24 Dec, branch `claude/paladin-armour-8h3ivt`, for the build after iq-m5-427)
+The user, of Brann: "looks like he's wearing a bowl and a blanket". Every heavy armour a knight or paladin wears was drawn on one wide round helm over one slab of cloth, at every tier, so the sets, the named pieces and the rivals wore it too.
+- **The art** (`tools/art/heavy405.py`, laid by `tools/art/armour405.py`): a helm that fits the head, with a cheek line, a visor's slit, a neck under it and a plume that falls behind from tier III and the epics up; shoulder plates that stand off the arm; a breastplate drawn in to a belt; two legs in greaves. The tabard is a short cloth split up the middle, so the legs show. A paladin keeps the ivory and gold, a knight the steel; the knight's second tier keeps its coloured brigandine under the plate (the user, 11 Nov).
+- On a dungeon's floor the gold of legendary plate ran together with the stone: the steel is lit cold and its seams drawn deep, the gold kept to the shoulders, the brow and thin trim, so chest, arms and legs stay silver under a warm lamp (looked at on tan, dark and snowy floors).
+- Drawn once more the same day (the user: the helm still "a walnut", "i like the portrait"): the figure's helms follow the portrait's, nine columns wide and thirteen rows tall, a gilt ridge up to a point, straight cheeks, the visor drawn in to a chin and the plume clear of the crown; shoulders and arms two to three columns slimmer, the head standing clear of them. The portrait is unchanged.
+- The two finest rarities lifted (the user, the same day: no more helm styles, "as long as high rarity looks cooler"): in early gear a legendary read as an epic and an ancestral's trim as a dull salmon. Legendary now has a broad gilt comb, gilt shoulders at every tier, a gilt hem and gold at the plume's root (`FINE`, `CROWN`); ancestral a near-black plate whose edges run maroon, red and gold (`EMBER`), seams on the helm and legs and a burning plume. Same outlines, same pictures; common wears uncommon's look, as before.
+- The Sunwarden's sun (`pf_sunwarden`) is a small gilt boss on the breast and between the shoulders: as a great disc it hid the silver. His halo and the Ironwall's crest stand clear of the taller crown (their anchors, `armour405.py`).
+- **The portrait** (`src/view/bustrig.js`, `portrait.js`) wears the same: the visor and its brow band, the plume, a collar of mail in place of a bare neck, the breastplate and its clasp.
+- Drawing only: no stat, rule, save or pace. With the chip on, frames and picture memory read the same as iq-m5-426 (GitHub run 51476216860: dungeon 18 ms, hero page 50 ms, picture memory 6 to 10 MB lower).
+- Held by "monster backs (iq-m5-209)" (the brigandine), "a glowing outline lines up" and the armour checks of iq-m5-242 and 405.
+- Another branch that changed the atlas: take its atlas files, then run `python3 tools/art/armour405.py .` and `python3 tools/art/offside428.py .` once, in that order.
+
+## Quivers behind the hero, shields side-on (24 Dec, the same branch, for the build after iq-m5-427)
+The user: a quiver "should appear behind the hero", a shield "held and hero is standing sideways it should appear correct"; "just the quick fix will do. it otherwise looks fine." No true side views of the heroes.
+- **Quivers** (`src/view/rig.js` `SLUNG`, `strapOn`): from the front the quiver is drawn first, behind the body, with only its mouth and the arrows' fletching over the far shoulder and its strap across the chest, buckle and all; from behind it is as it was, on the back over the cloak. One worn at the hip hangs from the belt, whole.
+- **Shields**: a third picture, `<name>_sd`, the board seen nearly edge-on, made from each shield's own pixels (`tools/art/offside428.py`, 272 of them). Shown walking within some forty degrees of straight across the screen (`SIDE`, with a gap and a fifth of a second's hold, so it never flickers) and kept as the hero stops. In a fight, on guard, in a bash, sat down or fallen the shield shows its face as before.
+- What glows or shines on a shield or a quiver follows the picture shown, and is hidden where the body covers a quiver (`gearAt` `off`, `offBehind`; `view/gearart.js behind`). Tomes, daggers, hatchets, lutes and keepsakes are as they were. Rivals, guards and raiders take it with the same pieces.
+- Drawing only: no stat, rule, save or pace. Held by "off-hands from behind" (`tools/police/offbacks23.mjs`: every shield its side, two canaries).
+
+## The hall talks, of life as much as of work, and says what is so (24 Dec, branch `claude/hall-talk-double-k73e7h`, after iq-m5-427)
+The owner, from a photo of his great hall at breakfast: "not enough people talk (seems unnaturally quiet)", "one of the heroes are saying the company is back which isn't true, their in some dungeon lol", "double the current library of conversations and topics and keep it relevant to whatever is going on for them", "the talk, not necessarily about work. about life too. natural language conversations". View and words only: no rule, pace, reward or save touched, no draw from the sim's streams.
+- **The cause.** News of a feast, a road or a raid stays fresh for up to two days (`talkhook.js recent`), and the household told it as a homecoming wherever the Company was. The same fault stood in the squads', the raids', the reunions' and the road's lines.
+- **Pointers** (the owner: "the pointy thing is warped"): a bubble always stands over its own speaker, its pointer straight down and at most 16 px long (`world.js SPEECH.lifts`, `speechSpots`; the places out beside the head on a slanting pointer are gone). With no free place a line waits, and its conversation with it, 3 s at most (`SPEECH.hold`). Check `live:speech bubbles point at their speakers` (the hall, a town and a camp).
+- **True when it shows** (`sim/talktruth.js`): `CLAIMS` lists what a line can say of the guild as it stands (the Company or a squad home or out, rain, snow, the time of day, rooms, masons, raiders, a person by name back, away, hurt or asleep) with the test that settles it. The banks ask through `sim/talkgate.js` (a leaf, so no import goes round) as they choose, and `keepTrue` asks again every half second while a bubble waits and shows; a line held back for want of room is asked before it is said late (`world.js`, `run.sayTrue`). A new line that says how things stand and that no claim knows fails the check.
+- **The library** (`sim/talklines/life1.js` to `life8.js`, read by `view/lifetalk.js`): 1,869 conversations of two and three on 265 topics, beside about 1,861 on 185 before (the everyday, friends', topic, mood and newcomer exchanges where people live; dungeon banter and one-off reactions not counted and not doubled). Seven in ten are about life. A topic waits on the place, the hour, the sky, the guild's days and the two people; `factsOf` draws a person's likes, home and kin once from their name, so they are the same tomorrow; a founder's family is not spoken of beyond what is told elsewhere. A conversation comes once a day, a later one can call back to it.
+- **The hall sounds alive** (`view/chatter.js`): one person anywhere in the Quarter used to speak every four to ten seconds, on the screen or off it. Now those on the screen who are near each other talk, a conversation for every five people and four at most, begun apart from one another; one at a time by night and after a lost raid. It breaks off when someone leaves, falls asleep or a raid comes. Towns (townsfolk too) and both camps do the same. A conversation's line is never shown late.
+- **Settled.** Guests of other guilds, hired masons, children, beggars, performers and Alastair's family keep their own words; the wounded and the low are spoken to only plainly; a sleeper is never spoken to; nothing is kept in the save, so old saves need nothing.
+- Joining it: a new place, camp or raid adds a file to `FILES`, a condition to `WORLD` or `ONE`, or a slot. Check `tools/police/talktruth.mjs` (the library, the claims, a played hall) and its canary.
+
+## Dungeon camps with character (24 Dec, the user: "dungeon camps look uninspired designed", "the bed rolls looks weird designed and placed")
+Drawing only (`src/view`): where the party camps, its beds, the watch, what a night mends and what comes in it are the sim's (`sim/dungeoncamp.js`), unchanged; only its tip's words moved.
+- **The bedroll** (`view/propart.js bedroll`, `bedcover`; `view/bedlay.js`): a quilted roll with folds, a turned-down lip and a pillow over what the place asks for (a waxed sheet, furs, duckboards, reeds and leaves, straw), and the sleeper tucked in under it, head on the pillow, feet to the warmth. Every bedroll in the game is this one: road camps, the forward camp and the Quarter's too.
+- **Fourteen camps** (`view/campset.js CAMPS`, by setting, then kind, then water on the floor): a warden's brazier of coals in tombs, towers, abbeys and gates; a temple's fire bowl; a bucket of coals up on bricks in the wet; a spirit stove among glow jars under the roots; a pan raked from the forge; a fire basket in the frost; a mess fire in a fort; pit props burnt in an ore tub; a giant's drinking bowl; a ring of rough stones in caves and on the heights. Each with its own light, bedding, mark (`cx_campmark`) and, in the grand dungeons, its own shelter in place of the one cream tent.
+- **Each hero's corner** (`cx_campkit`, by calling): pack, boots and arms by their own pillow; the arms gone when they are up or on watch.
+- **The evening** (`campPose`): one lights the hearth, one cooks, the rest eat, talk, mend and warm their hands turn about; the watch shifts, looks about and leans; in the morning they stow and pack. No line of talk changed.
+- **Tidied**: loose litter (bones, skulls, broken urns, straw) kicked from among the beds, and the blood and rubble painted on the floor there scrubbed (`swept`, `scrubbed`; the ground's pieces painted again, the old shown till then), gone from that floor after; what is searched, solid or lit stays. A sleeper no longer wears the ring of a passive skill (`view/skillfx.js`).
+- **Thought through:** four to six heroes and the grand dungeons' followers (their rolls match the camp); a small or odd room lays only what has a free cell and drops the rest; nothing on a bed, a trap, a doorway or by what is searched; a night attack takes up the arms and leaves the camp standing; a ranger's hawk stays with the one on watch; a save made mid-camp lays the same camp, all of it read from the save.
+- **An older fault put right**: a guard's rounds took in a doorway across a great hall, over ten paces from the fire, and paused there out of the camp's sight (Hollowmere, seed 9100, in iq-m5-426 too); the rounds keep within `GCAMP.postMax`.
+- **Speed** on the chip at 402 x 874, 3x, five camps, three rounds turn about with 426: 36.1 ms a frame before, 35.3 after, the same within the noise.
+- Check: `tools/police/nightcamp130.mjs` (every setting its own camp; every night played, each piece on open floor) and the canary "a camp's kit on open floor".
+
+## iq-m5-428: the release's own changes (24 Dec)
+
+- Joined on 427 (67835dc3): the save sent and never answered (74bff051), the map's row, press and clouds (516b3339), plate armour, quivers and side-on shields (758e1472), the hall's talk (c17ce080), dungeon camps (87928356). Each has its own section above.
+- The dungeon's party panel holds its effects or level 1.1 s (`src/view/hud.js fxHeld`, was 1 s): the anti-flicker check's own limit is a second, and it once read 999 ms.
+- A town's nameless crowd are never called by their ids ("I'd hold cw8's coat", seen on the phone pictures): `anon` in `view/citymap.js lifeChat`, read by `view/lifetalk.js`; a line that needs a name is left for people who have one. Held by `tools/police/talktruth.mjs data`.
+- A hero's name no longer shows through the foot of a speech bubble coming in just above it (a bubble comes in from 3 px under its place; the first final run's screen check caught it once): `view/world.js drawLabels` keeps the names, floats and dice clear of that much more. Held by `tools/police/talktruth.mjs names`, run with the pointers.

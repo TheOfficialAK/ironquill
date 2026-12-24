@@ -113,8 +113,9 @@ function patchOf(i){ if (PATCH[i]) return PATCH[i]; const n = EVEN.px, cv = PATC
   g.putImageData(D, 0, 0); return cv; }
 export function evenOut(L, k, laid, amb, b){ const q = bodyLight(laid, amb, b); if (!q || q.fade <= EVEN.from) return 0; const t = Math.min(1, (q.fade - EVEN.from)/(EVEN.to - EVEN.from)), m = EVEN.most*t*t*(3 - 2*t); if (m < .02) return 0;
   const x = (b[0] - EVEN.pad)*k, y = (b[1] - EVEN.pad)*k, w = (b[2] - b[0] + EVEN.pad*2)*k, h = (b[3] - b[1] + EVEN.pad*2)*k;
+  if (L.covered) L.covered(true);      /* (425: the light covers the whole of its picture, so the four stamps go to the chip in one list) */
   L.globalCompositeOperation = 'source-over'; L.globalAlpha = m; L.drawImage(patchOf(0), x, y, w, h);
-  L.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++){ L.globalAlpha = m*q.rgb[i]/255; L.drawImage(patchOf(i + 1), x, y, w, h); } return m; }
+  L.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++){ L.globalAlpha = m*q.rgb[i]/255; L.drawImage(patchOf(i + 1), x, y, w, h); } if (L.covered) L.covered(false); return m; }
 const STOPS = 24, STOP_T = Array.from({length: STOPS + 1}, (_, i) => Math.pow(i/STOPS, 1.25)), STOP_F = STOP_T.map(falloff);
 /* a pool of light at (x, y) on the screen, reach r, colour c ('r,g,b'), strength a, squashed to the floor's slope;
    drawn into ctx L (which should be in 'lighter'). poolExact lays the gradient itself (for what is baked once); softPool

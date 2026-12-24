@@ -9,7 +9,7 @@
    hurt), phaseStep (bossAct), phaseTaken (hurt). Seeded by the site, never the fight's stream, except where the fight's own
    stream already picks (spawnAdds). The heroes' lines are in sim/mechtalk.js (private: counts only). */
 import { hashSeed, rng } from './rng.js';
-import { MECH } from './bossmech.js';
+import { MECH, witOf } from './bossmech.js';
 
 export const PH = {
   cast: 2.5,                                 // a turn's cast (s)
@@ -45,7 +45,7 @@ const CAST = {wrath: 'Rising Wrath', summons: 'The Calling', arena: 'The Breakin
 export function phaseDress(run, f){
   if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid || f.ph || !f.kit) return;
   if (!f.bspec && !run.site) return;      // (a test run with no site keeps the M1 tuning exactly)
-  const G = run.grade || 1, myth = !!f.mythic || G >= 9, marks = marksOf(G, myth); if (!marks.length) return;
+  const G = witOf(run), myth = !!f.mythic || (run.grade || 1) >= 9, marks = marksOf(G, myth); if (!marks.length) return;
   const fam = f.bspec ? f.bspec.fam : 'undead', nm = f.bspec ? f.bspec.name : f.name, r = rng(hashSeed(String(run.site || ''), String(nm), 'phases', G));
   const L = Object.assign({}, LEAN[fam] || {}); if (f.kit === 'gravecaller') L.retreat = (L.retreat || 1)*1.5;      // (the casters lean to retreat)
   const lastStand = G >= 5, free = marks.length - (lastStand ? 1 : 0), st = [];

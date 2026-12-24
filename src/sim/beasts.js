@@ -113,12 +113,12 @@ export const beastName = b => isPhx(b.kind) ? (b.rise && b.kind === 'phoenix' ? 
 
 /* ------------------------------------------------------------------ where it is */
 /* the places of a region (the lasting ones), and a haunt: the country a little way out from one of them */
-const placesIn = region => PLACES.filter(P => P.region === region && !P.dyn);
+const placesIn = region => PLACES.filter(P => P.region === region && !P.dyn && !P.late);      /* (never a later place: the beasts' rounds stay as they were) */
 function haunt(region, r){ const L = placesIn(region), R0 = REGIONS[region];
   if (!L.length){ const near = nearestPlace(R0.at); return {near: near ? near.id : 'town', pt: [R0.at[0] + r.range(-60, 60), R0.at[1] + r.range(-60, 60)]}; }
   const P = r.pick(L), [x, y] = placePt(P.id), a = r.range(0, Math.PI*2), d = r.range(70, 140);
   return {near: P.id, pt: [Math.round(x + Math.cos(a)*d), Math.round(y + Math.sin(a)*d*.8)]}; }
-export function nearestPlace(pt){ let best = null, bd = Infinity; for (const P of PLACES){ if (P.dyn) continue; const [x, y] = placePt(P.id), d = Math.hypot(x - pt[0], y - pt[1]); if (d < bd){ bd = d; best = P; } } return best; }
+export function nearestPlace(pt){ let best = null, bd = Infinity; for (const P of PLACES){ if (P.dyn || P.late) continue; const [x, y] = placePt(P.id), d = Math.hypot(x - pt[0], y - pt[1]); if (d < bd){ bd = d; best = P; } } return best; }
 /* where a beast is on the realm map now (between its last haunt and the next, by the clock) */
 export function beastPt(g, b){ if (!b) return null; const t = g.clock || 0, k = b.t1 > b.t0 ? Math.max(0, Math.min(1, (t - b.t0)/(b.t1 - b.t0))) : 1;
   return [b.from[0] + (b.to[0] - b.from[0])*k, b.from[1] + (b.to[1] - b.from[1])*k]; }

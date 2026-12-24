@@ -448,10 +448,11 @@ export const SCROLL = {fric: 4.5, min: 40, vmax: 2400, over: 0};
 /* a small padlock for a skill slot not open yet (iq-m5-331), centred on (cx, cy) */
 function lockIcon(g, cx, cy){ cx = Math.round(cx); cy = Math.round(cy); g.fillStyle = '#4a4458'; g.fillRect(cx - 3, cy - 5, 1, 4); g.fillRect(cx + 2, cy - 5, 1, 4); g.fillRect(cx - 2, cy - 6, 4, 1);
   g.fillStyle = '#6a6478'; g.fillRect(cx - 4, cy - 1, 8, 6); g.fillStyle = '#2c313a'; g.fillRect(cx - 1, cy + 1, 2, 2); }
-/* the party panel's effects or level, held a second either way so a short buff never blinks the level (iq-m5-345, the flicker probe) */
+/* the party panel's effects or level, held 1.1 s either way, past the flicker
+   probe's second, so a short buff never blinks the level (iq-m5-345; 428: at a second flat it read 999 ms) */
 const FX_HOLD = new WeakMap();
 function fxHeld(h, list){ const now = performance.now(), st = FX_HOLD.get(h) || {on: false, t: -1e9, last: []}, want = list.length > 0;
-  if (want !== st.on && now - st.t >= 1000){ st.on = want; st.t = now; } if (want) st.last = list; FX_HOLD.set(h, st);
+  if (want !== st.on && now - st.t >= 1100){ st.on = want; st.t = now; } if (want) st.last = list; FX_HOLD.set(h, st);
   return st.on ? (want ? list : st.last) : null; }
 
 /* the chronicle never shrinks within a second of its last change (412, the flicker probe: an entry two lines long, kept
@@ -484,7 +485,7 @@ export class Hud {
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   /* how tall a row of buttons must be (UI units) for a thumb's tap of TAP.fail CSS px on this phone, less the gap between rows (iq-m5-215) */
   /* the last hit made a thumb's height, centred on what it was (a chip drawn 14 high taps 40 CSS px; iq-m5-215) */
-  tallLast(floor = TAP.fail){ const h = this.hits[this.hits.length - 1], T = this.thumb(0, floor); if (h && h.h < T){ h.y -= (T - h.h)/2; h.h = T; } return h; }
+  tallLast(floor = TAP.fail){ const h = this.hits[this.hits.length - 1], T = this.thumb(0, floor); if (h && h.h < T){ if (!h.vis) h.vis = {x: h.x, y: h.y, w: h.w, h: h.h};      /* (what is drawn, all a press may touch: view/tapfeel.js) */ h.y -= (T - h.h)/2; h.h = T; } return h; }
   /* a button confirmed by holding it (iq-m5-280, DISMISS; as NEW GAME's on the start page): a finger down on a hit with
      hold starts it (main.js press), lifted early nothing happens (main.js tap and cancel), held its secs it goes once.
      The hold is let go if its button is no longer on the screen */
@@ -683,6 +684,13 @@ export class Hud {
     this.open(placeById(id) ? {k: 'place', id, back: 'realm'} : {k: 'site', id, back: 'realm'}); }
   /* a SHOW ON MAP button as a block of a paged sheet */
   mapBlock(g, x, w, id){ const bw = Math.min(150, w - 20); return {h: 24, draw: by => { this.button(g, x + 10, by, bw, 'SHOW ON MAP', null, GOLD); const hh = this.hits[this.hits.length - 1]; hh.fn = () => this.showPlace(id); hh.tip = 'showOnMap'; }}; }
+  /* the line that says where the Company is, tapped (the user, 24 Dec: "should pan the map ... only tapping the company tab
+     below should it jump into a watching the dungeon"): the map glides to the Company wherever it is, on the road, in camp,
+     in town, in a dungeon or at the hall, and stays the map. Already there and on the road, on to where it is bound */
+  showCompany(to){ if (!this.onCompanyMap) return; if (to && this.onCompanyMap(true)) this.glideTo(to); else this.onCompanyMap(); }
+  /* how far under the middle of the screen the clear part of the map has its middle (UI units): between the cards at the top
+     and the feed and chips at the foot, so what the map glides to never ends under one (main.js, realm.off) */
+  mapMid(H){ const K = this.realmMap && this.realmMap.keepOut; if (!K || !K.length || !this.headerB) return 0; const foot = K[0].y, top = Math.max(this.headerB, ...K.slice(1).map(b => b.y + b.h).filter(y => y < foot - 90)); return foot - top < 60 ? 0 : (top + foot)/2 - H/2; }
   glideTo(place){ const p = placePt(place); if (!p) return; this.follow = null; this.followSquad = null; if (!this.modal || this.modal.k !== 'realm') this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p); }
   /* text with its tip: drawn as T(), tapped for the tip; returns the width */
   /* pieces [text, tip?] laid left to right, wrapped whole at a piece, each with a tip its own tap: the next line's y */
@@ -973,6 +981,7 @@ export class Hud {
     const PP = this.thumb(0), cy = Math.round(Math.min(navY - 20, fTop) - PP/2) - 7;      /* (above the at-home plate) */      // (a thumb apart, iq-m5-215)
     const thr = this.threat() && !(RR && !AW && !this.raidAgain); if (thr) this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (thr ? PP : 0), eh = this.eventChip(g, W, ey) || 0;
     const chipTop = eh ? ey - 1 : thr ? cy - 1 : null;      // the note sits clear above the chips (iq-m5-076: the raid's note lay over them on a Pro Max)
+    if (chipTop != null) this.footerT = Math.min(this.footerT, chipTop - 4);      /* (and what people say: a bubble by the foot went half under a notice) */
     const nearOf = t => t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null;      /* (where people stand close, the one under the finger: view/tapslop.js) */
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 4 && t.y + t.h < Math.min(navY - 14, fTop)) if (String(t.id).startsWith('unit:')){ const id = t.id.slice(5), uid = /^\d+$/.test(id) ? +id : id; this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.onRaidFollow && this.onRaidFollow(uid), fig: true}); } else if (String(t.id).startsWith('hallnpc:')){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = null; if (this.onNpc) this.onNpc(id); }, tip: 'hallPeople', fig: true, near: nearOf(t)}); } else if (String(t.id).startsWith('trophychest:')){ const n = +t.id.slice(12); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = null; this.open({k: 'trophies', back: 'hallmap'}); }, tip: trophyChestTip(n), fig: true});      /* (the chest of what has no place yet: how many, and TROPHIES lists them all, iq-m5-337b) */ } else if (String(t.id).startsWith('trophy:')){ const key = t.id.slice(7); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { this.trophy = this.trophy === key ? null : key; this.npc = null; this.peek = null; }, tip: 'trophyCard', fig: true});      /* (tapped again, put away) */ } else if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5), page = !RR && !!this.guild.heroes[n]; this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => page ? (this.npc = this.trophy = null, this.peek = {name: n}, this.onFollow && this.onFollow(null)) : this.onFollow && this.onFollow(n), fig: true, near: nearOf(t)});      /* (their page, the owner, 23 Dec: "i'd like to view the hero info page"; FOLLOW is on it; in a raid a tap still follows) */ } else if (t.tip){ const open = /^(great|lodge)$/.test(t.id); this.hits.push(Object.assign({x: t.x, y: t.y, w: t.w, h: t.h, fig: true, tip: t.tip}, open ? {fn: () => this.openBuilding(t.id)} : {})); }      /* (a building with no tiers: its sheet where it has one, else its tip, the user, 2 Dec) */
     else this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fig: true, plate: true, tip: t.id === 'vault' ? 'treasureRoom' : ROOMS[t.id] ? 'room:' + t.id : null, fn: () => this.open(t.id === 'vault' ? {k: 'vault', back: 'hallmap'} : t.id === 'forge' && (this.guild.rooms.forge || 0) ? {k: 'forge', back: 'hallmap'} : {k: 'room', id: t.id, back: 'hallmap'})});
@@ -2982,7 +2991,7 @@ export class Hud {
     const CM0 = !!(this.modal && this.modal.co), WL = firstOn(this.waits(), CM0 ? 'company' : 'map'), wlH = this.waitLine(g, 0, 0, cw - 8, WL, true);      // what waits on this tab: the card leads with it (iq-m5-184, B1)
     // COMPANY (iq-m5-172, A1): the map follows the Company and the card is the Company's: what it is doing, where it is
     // bound next, and CHANGE NEXT STOP, QUESTS, PACK and SQUADS (the hall, its town or its camp one chip more when it is
-    // there); MAP: the realm's card as before, the Company's line taking you to COMPANY
+    // there); MAP: the realm's card as before, the Company's line panning the map to it (showCompany)
     const CM = !!(this.modal && this.modal.co), coCh = [], HC = huntsChip(G);      // HUNTS when a beast roams, a giant waits or a hunt is posted; a dot when one is within reach or open to join (iq-m5-335g)
     if (CM){ const GO = !watch && TR && TR.phase === 'home' ? this.findWhere() : null, P0 = TR && TR.phase === 'home' ? (TR.place || 'hall') : null;
       if (watch) coCh.push(['WATCH', () => { this.modal = null; this.showResult = null; }, 'contract']);
@@ -3059,7 +3068,7 @@ export class Hud {
     panel(g, 4, y0, cw, ph); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (CM){ let ly = y0 + 6; this.tipT(g, 'THE COMPANY', 12, ly, GOLD, 'left', 'company'); T(g, coSt, 4 + cw - 8, ly, coSt === 'IN A DUNGEON' ? GOLD : GREEN, 'right'); ly += 11;
       if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
-      pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => to ? this.glideTo(to) : this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); } this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
+      pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.showCompany(to), tip: 'companyRow'}); } this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
       if (prog != null){ g.fillStyle = '#0e1013'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
       if (fnL.length){ this.tipHit(8, ly - 2, cw - 8, fnL.length*10 + 2, 'finderCompany'); fnL.forEach(l => { T(g, l, 12, ly, '#a8b8e8'); ly += 10; }); }
       const tipAt = this.hits.length;      /* (the chips' taps go in ahead of the next-stop line's tip, so a tap over it presses the top row) */
@@ -3081,7 +3090,7 @@ export class Hud {
     const bx = 12 + textWidth(`RANK ${R.rank}`) + 6; if (next){ const lo = RANKS[ri][1]; hbar(g, bx, ly + 2, 32, (R.renown - lo) / (next[1] - lo)); }
     if (rkOne) this.tipT(g, rkText, bx + 38, ly, FAINT, 'left', 'renown'); else { ly += 10; this.tipT(g, rkText, 12, ly, FAINT, 'left', 'renown'); }
     ly += 10; pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM));
-    { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => to ? this.glideTo(to) : this.companyView(), tip: 'findCompany'}); } this.tallLast(28);      // tap where the Company is: COMPANY (iq-m5-172)
+    { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.showCompany(to), tip: 'companyRow'}); } this.tallLast(28);      // tap where the Company is: the map pans to it and stays the map; only the COMPANY tab and WATCH go in (the user, 24 Dec)
     ly += pl.length*10;
     if (prog != null){ g.fillStyle = '#0e1013'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });

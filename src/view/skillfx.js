@@ -288,7 +288,7 @@ export function drawLasting(g, run, S, now){
       for (let i = 0; i < 10; i++){ const a = i/10*TAU + now*.4; g.fillStyle = 'rgba(255,240,210,.6)'; g.fillRect(Math.round(x + Math.cos(a)*49), Math.round(y + Math.sin(a)*24.6) - 3, 2, 3); } }
     if (fight && run.mercyUntil > run.t){ glowAt(g, x, y - 18, 18, '255,224,128', .45); g.strokeStyle = 'rgba(255,240,190,.7)'; g.beginPath(); g.ellipse(x, y - 38, 6, 2, 0, 0, TAU); g.stroke(); }
     // the quiet marks of passive skills (iq-m5-098: each its own, in its element; quiet, never a flash)
-    for (const q of h.skills || []) if (q.kind === 'passive'){ const L = SPELLS[q.id]; if (!L) continue; const k2 = ((L[1][0] || [])[1] || {}).k, R = (ELEM[L[0]] || ELEM.steel).ramp, ph = (now*.7 + h.id*.3) % 3;
+    if (!h.asleep) for (const q of h.skills || []) if (q.kind === 'passive'){ const L = SPELLS[q.id]; if (!L) continue; const k2 = ((L[1][0] || [])[1] || {}).k, R = (ELEM[L[0]] || ELEM.steel).ramp, ph = (now*.7 + h.id*.3) % 3;
       if (k2 === 'halo'){ g.strokeStyle = rgba(R[1], .4); g.beginPath(); g.ellipse(x, y - 36, 6, 2, 0, 0, TAU); g.stroke(); }
       else if (k2 === 'orbit'){ const a = now*2 + h.id; part(g, 'rune', x + Math.cos(a)*9, y - 20 + Math.sin(a)*3, 1, R, .6, 0, h.id); }
       else if (k2 === 'glint' || k2 === 'edge'){ if (ph < .15){ part(g, 'star', x + (k2 === 'edge' ? 7*(h.facing || 1) : 2), y - (k2 === 'edge' ? 18 : 30), 0, R, .9, 0); } }
