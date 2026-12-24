@@ -487,11 +487,11 @@ function advance0(secs){
 }
 /* a raid on the hall: the outcome is settled from its seed when it starts (sim/vault.js); while it lasts, the hall map
    replays it tick by tick in step with the hall clock, so watching it changes nothing */
-let raidRun = null, raidSeen = {start: null, end: null};
+let raidRun = null, raidSeen = {start: null, on: false};      /* (on: a raid said to have begun whose end has not been said yet) */
 function raidNews(){
   const R = fixVault(guild); if (!R || catchUp) return;
-  if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; const mon = R.live.mon; hud.banner = {text: R.live.beast ? 'A GREAT BEAST AT THE GATE' : mon ? 'MONSTERS AT THE HALL' : 'RAID ON THE HALL', sub: R.live.beast ? R.live.name : `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name.replace(/^./, c => c.toUpperCase())} ${mon ? 'is at the gate' : 'raid the hall'}!${hud.mode === 'hall' ? '' : ' WATCH it from the chip below.'}`, t: 0}; }
-  if (R.last && R.last.at !== raidSeen.end && raidSeen.start != null){ raidSeen.end = R.last.at; hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : R.last.mon ? `${R.last.by} left the hall in ruins behind it${(R.last.wrecked || []).length ? `: ${R.last.wrecked.length} room${R.last.wrecked.length > 1 ? 's' : ''} to mend` : ''}.` : `${R.last.by} got away with ${whole(R.last.gold)} gold and ${R.last.items.length} items.`, t: 0}; }
+  if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; raidSeen.on = true; const mon = R.live.mon; hud.banner = {text: R.live.beast ? 'A GREAT BEAST AT THE GATE' : mon ? 'MONSTERS AT THE HALL' : 'RAID ON THE HALL', sub: R.live.beast ? R.live.name : `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name.replace(/^./, c => c.toUpperCase())} ${mon ? 'is at the gate' : 'raid the hall'}!${hud.mode === 'hall' ? '' : ' WATCH it from its chip, or on HALL.'}`, t: 0}; }
+  if (!R.live && raidSeen.on && R.last){ raidSeen.on = false; hud.banner = null;      /* (its own end, once it is over: the last raid's had been said as this one began, 426, his photo of 24 Dec) */ hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : R.last.mon ? `${R.last.by} left the hall in ruins behind it${(R.last.wrecked || []).length ? `: ${R.last.wrecked.length} room${R.last.wrecked.length > 1 ? 's' : ''} to mend` : ''}.` : `${R.last.by} got away with ${whole(R.last.gold)} gold and ${R.last.items.length} items.`, t: 0}; }
 }
 /* a raid watched again (iq-m5-136, the user's point 18: a missed raid can be watched afterwards): the kept inputs replay
    it exactly as it was fought (sim/vault.js raidReplays); its own clock runs with the game's speed (paused, it waits). A
@@ -760,6 +760,7 @@ const CAMP_PACE = 4;
    contract keeps (PACE by the speed); held by tools/police/ui289.mjs and tools/watchpace289.cjs */
 const watchingScene = () => !!forcedScene || !!(sceneRun && (hud.mode === 'scene' || hud.watchScene));
 function campPace(){
+  if (guild.realm.raids && guild.realm.raids.live) return 1;      /* (a raid on the hall never runs by faster than the speed chosen, wherever it is heard of: time to go and watch) */
   { const T = trip(); if (hud.modal && hud.modal.k === 'bivouac' && T && speed && !hud.deciding && !live() && !(bivouac.run && bivouac.run.inFight)      /* (first, iq-m5-356: the camp by the road is a camp, not a scene, so a scene behind it never holds it at 1x) the camp by the road watched: its hours at the camp's pace too (iq-m5-355) */
     && ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp' || T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place))) return CAMP_PACE; }
   if (watchingScene() && !(trip() && trip().phase === 'epic')) return 1;      /* (an epic's own quiet walking keeps its signed-off pace, iq-m5-187) */
@@ -767,7 +768,7 @@ function campPace(){
     if (!C || O.held) return 1; if (C.k === 'rest') return CAMP_PACE; if (C.k !== 'scene' || !sceneRun) return 1; const S = sceneRun.scene, b = S.beats[S.bi];
     return C.kind === 'leg' && S.phase === 'beats' && b && b[0] === 'walk' && !sceneRun.inFight ? EPIC_TUNE.quiet : 1; }
   if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, DCAMP.pace faster on a quiet night
-  if (!T || !speed || live() || sceneNow(guild) || (guild.realm.raids && guild.realm.raids.live)) return 1;
+  if (!T || !speed || live() || sceneNow(guild)) return 1;
   if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;
   return T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place) ? CAMP_PACE : 1; }
 function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {} }
