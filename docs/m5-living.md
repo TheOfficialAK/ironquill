@@ -7397,6 +7397,7 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 - Joined on 430 (38e355a1), in this order: the forward camp, clerics at the back, high dungeons 2 and 3 and a lost dungeon's renown with the pace settled (c5cf7bfb); twice the jokes that come back (bd9d1338); people talk only to someone near (b8154ebb); long roads 1 and 2 played in parts (c2d5357); watched fights at 1.15 (release/fight-pace-115.patch). Each has its own section above or below.
 - Mended in the join (`sim/run.js`): with three parties in one file the leader measured the tail from himself past a cap made for six, and stood ten seconds at a time for people already in their places; the cap now grows a pace for each past six. Six or fewer walk as before.
 - Then the watched scene drawn whole (5ad1dc48).
+- After the trial run: a hero let go comes off every joke but the ones that are theirs, and one they told passes to another who is in on it (`sim/jokes.js jokesLeave`, from `sim/dismiss.js`); a place's name on the realm map keeps off the card of how a scene ended (`view/hud.js`, `toastUp` in `placed`: a hall's long name lay under a tall card); the canary for the watched scene read the wrong way round (`tools/police/canaries.mjs`).
 - Settled in the join: a site's sheet shows IF LOST and SEE THE SET HERE together, and its height counts both (`view/hud.js`); `view/lifetalk.js` keeps both the jokes told at home (named heroes only) and the nameless passer-by.
 
 ## A lost dungeon costs renown (24 Dec, for 431)

@@ -23,7 +23,11 @@ const today = g => Math.floor((g.clock || 0)/DAY), old = (g, j) => !!j.h || toda
 /* the ones nobody has: never told, else one begun out of sight, else one done with long ago, else one forgotten */
 const free = (L, R, isOld) => { const row = t => R.find(j => j.id === t.id); for (const ok of [j => !j, j => j && isOld(j) && j.h, j => j && isOld(j) && (j.k || 0) >= JOKE.stages, j => j && isOld(j)]){ const F = L.filter(t => ok(row(t))); if (F.length) return F; } return []; };
 /* who is written down: its owner, whoever had it with them, then the rest; fewer once it is done with */
-const who = (g, j, more) => [...new Set([j.o, j.by, ...j.in, ...(more || [])])].filter(n => n === j.o || n === j.by || (g.heroes || {})[n]).slice(0, j.k >= 9 ? 2 : j.k >= JOKE.stages ? 6 : JOKE.names);
+const who = (g, j, more) => [...new Set([j.o, j.by, ...j.in, ...(more || [])])].filter(n => (g.heroes || {})[n]).slice(0, j.k >= 9 ? 2 : j.k >= JOKE.stages ? 6 : JOKE.names);
+/* a hero let go (sim/dismiss.js): off every joke but the ones that are about them, which their friends may still speak of; one
+   they told passes to another who is in on it, and goes when nobody is left who heard it */
+export function jokesLeave(g, n){ if (!Array.isArray(g.jokes)) return;
+  g.jokes = g.jokes.filter(j => { if (!j || !Array.isArray(j.in)) return true; j.in = j.in.filter(x => x !== n); if (j.by === n) j.by = j.in.find(x => x !== j.o) || ''; return !!j.by; }); }
 /* one of ours: the party's own, or a squad of the guild's beside it */
 export const isOurs = h => h.ally == null || h.sq != null;
 /* as a contract starts */
