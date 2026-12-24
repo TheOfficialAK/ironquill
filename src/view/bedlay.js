@@ -15,6 +15,8 @@ export function bedFoot(b){ const ax = Math.abs(b.dx || 0), ay = Math.abs(b.dy |
 export function bedModelKey(b){ const F = bedFoot(b); return pieceKey(Math.round(F.x0), Math.round(F.y0), F.w, F.h, b.dk); }      /* (b.dk: a bed laid head to its wall, a hair earlier, iq-m5-335p) */
 /* the sleeper's place in the order: just after the bed's model */
 export const sleeperKey = b => b.cx + b.cy + (b.after != null ? b.after : BED_LAY.after);      // (a bunk's two sleepers between its parts: src/world/catalogue.js inside3d)
+/* the turn of a bed's model by where its foot points (its head at x = 0 untouched, src/world/catalogue.js faced) */
+export const bedRot = b => b.dx > 0 ? 0 : b.dx < 0 ? 2 : b.dy > 0 ? 3 : 1;
 /* where the sleeper lies, in cells: the head on the pillow, the feet towards the foot, the blanket's four corners */
 export function lieLine(b){ const at = u => [b.cx + b.dx*u, b.cy + b.dy*u], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w) => [b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w], [u0, u1] = b.blanket || BED_LAY.blanket;
   return {head: at(BED_LAY.head), foot: at(BED_LAY.foot), blanket: [q(u0, -1), q(u0, 1), q(u1, 1), q(u1, -1)], z: (LIE[b.type] || 12)}; }
@@ -23,3 +25,10 @@ export function lieLine(b){ const at = u => [b.cx + b.dx*u, b.cy + b.dy*u], px =
 export const LOFT_COVER = [[['cred', '#844034'], ['ochre', '#d8ae54'], ['green', '#6eaa56'], ['navy', '#3e5288']], [['russet', '#a05c3a'], ['teal', '#46928c'], ['cpurple', '#644e70'], ['blue', '#5e8ccc']],
   [['olive', '#86844a'], ['crimson', '#bc3c4c'], ['cblue', '#4a5870'], ['saffron', '#f4c050']], [['ccream', '#9a9284'], ['cochre', '#8e6838'], ['cgreen', '#4c6240'], ['cred', '#844034']]];
 export const loftCover = look => LOFT_COVER[(look >> 6) & 3][(look >> 8) & 3];
+/* a camp's beds as they are drawn (24 Dec, the user: "the bed rolls looks weird designed and placed"): the sim keeps a
+   sleeper's own spot by the fire, and the bed over its two cells is drawn the other way round, the feet to the warmth and
+   the head out to the wall, with a mat under it by the kind of place (view/dungeoncamp.js campBuildings lays them,
+   view/world.js bedOf reads them). View only: the run's own bed is never written */
+const LAIN = new WeakMap();
+export function lieOut(b, mat){ let L = LAIN.get(b); if (!L) LAIN.set(b, L = Object.assign({}, b, {cell: [b.cell[0] + b.dx, b.cell[1] + b.dy], dx: -b.dx, dy: -b.dy})); L.look = b.look % 4 + (mat << 2); return L; }
+export const bedDrawn = b => LAIN.get(b) || b;

@@ -15,10 +15,16 @@ import { F } from './lib.mjs';
 import { setupFail } from './honest.mjs';      /* a check that cannot set up its case fails (iq-m5-213) */
 import { readFileSync } from 'fs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
-const at = 'src/sim/dungeoncamp.js';
+const at = 'src/sim/dungeoncamp.js', CS = await imp('src/view/campset.js');
 
 export async function data(){
   const out = [], D = await imp(at), A = await imp('src/sim/away.js'), RL = await imp('src/sim/realm.js');
+  /* every kind of dungeon has a camp of its own (24 Dec, the user: "dungeon camps look uninspired designed") */
+  { const S = await imp('src/sim/settings.js'), of = (kind, set) => CS.campKind({where: {kind, set}}, {style: 'hall'}), used = new Set(), C = await imp('src/world/catalogue.js');
+    for (const s of Object.keys(S.SETTINGS)) if (s !== 'crypt'){ const k = of('?', s); if (k === 'tomb' || !CS.CAMPS[k]) out.push(F('error', 'nightcamp', `The setting ${s} has no camp of its own (${k}).`, 'src/view/campset.js')); used.add(k); }
+    for (const k of ['crypt', 'barrow', 'abbey', 'gate', 'cave']) used.add(of(k, 'crypt')); if (used.size < 12) out.push(F('error', 'nightcamp', `Only ${used.size} kinds of camp for every kind of dungeon.`, 'src/view/campset.js'));
+    const looks = Object.values(CS.CAMPS).map(q => [q.hearth, q.mat, q.mark].join()); if (new Set(looks).size !== looks.length) out.push(F('error', 'nightcamp', 'Two kinds of camp are the same camp.', 'src/view/campset.js'));
+    for (const q of Object.values(CS.CAMPS)) if (!C.entry(q.tent[0])) out.push(F('error', 'nightcamp', `No shelter "${q.tent[0]}".`, 'src/view/campset.js')); }
   const K = D.DCAMP, main = readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8'), pace = +((main.match(/const CAMP_PACE = (\d+)/) || [])[1] || 0);
   if (!(K.wake >= 14 && K.wake <= 18)) out.push(F('error', 'nightcamp', `A night's camp comes after ${K.wake} waking hours inside (about a day's: 14 to 18).`, at));
   if (!(K.worn >= 8 && K.worn < K.wake)) out.push(F('error', 'nightcamp', `A worn party camps from ${K.worn} hours (sooner than a day's, not at once).`, at));
@@ -48,6 +54,17 @@ export async function data(){
   return out;
 }
 
+/* the camp as laid (view/campset.js, 24 Dec): each hero's kit and the place's mark on open floor of the camp's own room,
+   never on a bed, by the hearth's middle, in a doorway or on what is searched */
+export function layFaults(run, N, L){ const d = run.d, W = d.W, out = [], bad = new Map([[Math.floor(N.y)*W + Math.floor(N.x), 'the hearth']]);
+  for (const b of N.beds) for (const [x, y] of [b.cell, [b.cell[0] + b.dx, b.cell[1] + b.dy]]) bad.set(y*W + x, 'a bed');
+  for (const m of N.mouths || []) bad.set(m, 'a doorway'); for (const p of d.props) if (p.search || p.solid && p.type !== 'gone') bad.set(Math.floor(p.y)*W + Math.floor(p.x), p.type);
+  for (const [q, w] of [...L.kits.map(q => [q, 'a hero\'s kit']), ...(L.mark ? [[L.mark, 'the camp\'s mark']] : []), ...L.side.map(q => [q, q.type])]){ const i = q.y*W + q.x;
+    if (bad.has(i)) out.push(`${w} lies on ${bad.get(i)}`); else if (d.tiles[i] !== 1 || d.block[i]) out.push(`${w} lies off the floor`); bad.set(i, w); }
+  return out; }
+/* a kit moved onto a bed, and a mark into a doorway, must be caught */
+export function layCanary(){ const N = {x: 5.5, y: 5.5, beds: [{cell: [3, 4], dx: 0, dy: 1}], mouths: [9]}, d = {W: 11, tiles: new Array(121).fill(1), block: new Array(121).fill(0), props: []}, L = (x, y) => ({kits: [{x, y}], mark: null, side: []});
+  return layFaults({d}, N, L(3, 5)).length && layFaults({d}, N, L(9, 0)).length && !layFaults({d}, N, L(7, 7)).length ? '' : 'a kit on a bed or in a doorway was not caught'; }
 /* one contract to its end, watching every night */
 function watch(R, D, run, out, name, o){
   const HOUR = 75, nights = []; let cur = null, n = 0, forced = false;
@@ -58,6 +75,7 @@ function watch(R, D, run, out, name, o){
       const d = run.d; for (const b of N.beds) for (const [x, y] of [b.cell, [b.cell[0] + b.dx, b.cell[1] + b.dy]]){ const i = y*d.W + x;
         if (d.tiles[i] !== 1 || (d.chasm && d.chasm[i]) || d.block[i] || d.traps.some(t => !t.disarmed && Math.floor(t.x) === x && Math.floor(t.y) === y) || (d.puzzles || []).some(p => p.cells.includes(i)) || (d.stairs && Math.abs(d.stairs[0] - x) <= 1 && Math.abs(d.stairs[1] - y) <= 1))
           out.push(F('error', 'nightcamp', `${name}: a bed laid on a trap, a puzzle, a chasm, a solid thing or the stairs (${x},${y}).`, at)); }
+      for (const q of layFaults(run, N, CS.campLay(run, N))) out.push(F('error', 'nightcamp', `${name}: ${q}.`, 'src/view/campset.js'));
       if (o && o.force && !forced && !o.force.done){ forced = true; o.force.done = true; const i = D.DISTURB.findIndex(q => q.k === 'foe'); N.evs = [{at: 30, D: D.DISTURB[i], i, line: D.DISTURB[i].lines[0]}]; } }
     if (N && cur && N.phase === 'sleep' && !cur.slept && !N.inFight){ cur.slept = true; cur.sleepAt = run.t;
       for (const h of run.heroes) if (!h.downed && !h.dead && h.id !== N.sentry && Math.hypot(h.x - N.x, h.y - N.y) > 4.5) out.push(F('error', 'nightcamp', `${name}: ${h.name} lies ${Math.hypot(h.x - N.x, h.y - N.y).toFixed(1)} cells from the fire when the camp sleeps (left behind).`, at));
