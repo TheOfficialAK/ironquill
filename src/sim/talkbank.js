@@ -2266,14 +2266,14 @@ const doorSite = id => { const s = siteById(id); return s ? s.name.replace(/^The
 TOPICS.push(
   {id: 'old_doors', feat: ['high-dungeons'], where: 'hall', w: .8,
     live: g => { const S = g.realm && g.realm.sites; if (!S) return null; const L = Object.keys(DOOR_KEYS).filter(id => S[id] && !S[id].clears); return L.length ? {site: doorSite(L[day(g) % L.length])} : null; },
-    say: L('calm|You can see where {site} lies from the wall. I never knew to look.', 'wry|The old masters locked {site} and told nobody. Very helpful of them.', 'tense|Who builds a hall a short walk from {site}?', 'grim|They struck {site} off their own map. People do that when they are ashamed.',
-      'calm|Osric keeps going back to that ledger. {site}, underlined twice.', 'wry|All those years walking to far-off ruins, and there was {site} behind the paddock.'),
+    say: L('calm|You can see {site} from the wall. I never looked.', 'wry|They locked {site} and told nobody. Helpful.', 'tense|Who builds a hall a short walk from {site}?', 'grim|They struck {site} off their own map. In shame, I think.',
+      'calm|In Osric\'s ledger: {site}, underlined twice.', 'wry|All those far-off ruins, and {site} next door.'),
     ex: L(['tense|Did you know about {site}?', 'Nobody did. That was the idea.'], ['wry|Why lock {site} and not write down why?', 'Maybe they did. There is a page cut out.'], ['calm|How far is {site}?', 'You could be back for supper. If you came back.']),
-    house: L('tense|The porters won\'t cut wood out by {site} any more.', 'calm|My gran said never to graze a cow near {site}. She never said why.')},
+    house: L('tense|The porters won\'t cut wood out by {site} any more.', 'calm|Gran never let a cow graze near {site}.')},
   {id: 'door_key', feat: ['high-dungeons'], where: 'hall', w: 1.4,
     live: g => { const own = [...((g.company && g.company.pack && g.company.pack.items) || []), ...(Array.isArray(g.cabinet) ? g.cabinet : [])], t = day(g);
       for (const [sid, id] of Object.entries(DOOR_KEYS)){ const q = own.find(z => z && z.kind === 'curio' && z.id === id); if (q && t - q.day < 7) return {site: doorSite(sid), key: CURIOS[id].name.replace(/^(The|A) /, '')}; } return null; },
-    say: L('proud|We opened {site}. The old seat never dared.', 'calm|The {key} is in the cabinet. I looked at it a good while.', 'wry|One door fewer. I slept better before I knew there were doors.', 'grim|I know now why they locked {site}. I would have too.'),
+    say: L('proud|We opened {site}. The old seat never dared.', 'calm|The {key} is in the cabinet. I looked at it a good while.', 'wry|One door fewer. I slept better before I knew there were doors.', 'grim|I see why they locked {site}. I would have too.'),
     ex: L(['proud|What was it like, {site}?', 'Older than us. It is quiet now.'], ['calm|Are we keeping the {key}?', 'In the cabinet. Somebody should remember which door it was.']),
     house: L('proud|They came home from {site}, every one of them.', 'calm|There\'s a new key in the archive, and nobody will tell me what it\'s for.'),
-    folk: L('proud|The «G» opened {site}, they say. That was shut before my grandfather.')});
+    folk: L('proud|The «G» opened {site}, they say. Shut for lifetimes.')});
