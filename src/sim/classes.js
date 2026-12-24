@@ -51,6 +51,9 @@ export const isTank = x => TANK.has(cl(x));
 export const isFront = x => FRONT.has(cl(x));
 export const isHealer = x => HEAL.has(cl(x));
 export const isRanged = x => RANGED.has(cl(x));      // keeps its distance and kites (the user's point 23)
+/* stands in the back line in a fight: every ranged calling, and a cleric unless their path is the hammer's (24 Dec, the user:
+   clerics "stand right next to monsters instead of the back with other range heroes"); seats, finders and wanted lists read isRanged */
+export const isBack = x => isRanged(x) || (cl(x) === 'cleric' && x.sub !== 'inquisitor');
 export const isScout = x => SCOUT.has(cl(x));        // spots traps, picks locks, lights the way
 export const isCaster = x => CASTER.has(cl(x));      // reads old scrolls, works rune doors
 export const usesMana = x => MANA.has(cl(x));        // drinks a mana draught for a skill

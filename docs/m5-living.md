@@ -7190,6 +7190,16 @@ view reached the edge of its map. View only; the maps, their size and where anyo
   Grade II against 3.9%, 3.2% at Grade III against 3.6%); the Inquisitor keeps the hammer at 1.15 (`sim/classes.js` `INQUISITOR`, `classOf`).
   Guests, rivals and raiders by the same rows; drawn by `view/gearfx.js`, thrown at the far targets in the training yard (`view/hallmap.js`).
   Held by `tools/police/classes.mjs` (live).
+- **Healing clerics stand in the back line** (24 Dec, the user: they "stand right next to monsters instead of the back with other range
+  heroes. the skills are range too right?"). A cleric's place in a fight was 2.6 paces from the tank, from when they struck up close, and
+  the ranged heroes' rules of keeping away left them out. `sim/classes.js` `isBack` (every ranged calling, and a cleric but the
+  Inquisitor) now says who stands back, read by `run.js` `backline`, `pickSpot` and the raid's holds, and by `tactics.js` (the pocket 5
+  paces behind the tank, clear lanes for the bolts, the kill order); seats, finders and wanted lists still read `isRanged`. The
+  Inquisitor as before. From 3.5 paces off the tank to 5, and 4.1 off the nearest blade to 5.2, as the ranger and the mage.
+- **Every prayer reaches from there**: those that cover the friends about the cleric do so for 9 paces (`run.js` `PRAYER`, 5 to 8
+  before), and the words say so: Prayer of Mending, Sanctuary, Foresight, Raise the Fallen, Dawnfire, Avatar of Dawn, and those that say
+  the party. Dawnfire's and the Avatar's fire falls round the foe the cleric fights, Hallowed Ground and Hearthlight under the friends
+  at blows, no longer at the cleric's own feet. A paladin's and a bard's keep their reach. Held by `tools/police/classes.mjs` (data, live).
 - **The forge's furnace** stands at the room's angle (`view/propart.js` `smithforge`), its fire in its mouth and its light on the
   floor (`view/world.js`, `B.furnAt`), cold when a smithy shuts. With it, every wall piece of the hall faces out from its wall, never
   end-on or backwards (`view/hallrooms.js hxDress`; `tools/police/hallrooms.mjs`).

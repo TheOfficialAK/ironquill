@@ -40,6 +40,9 @@ export async function data(){
     if (!P.DRILL[c]) out.push(F('error', 'classes', `The calling ${c} gains nothing at the training yards.`, 'src/sim/people.js DRILL'));
     const used = new Set(); try { const nm = N.heroName(RNG.rng(7), c, used); if (!nm) throw 0; } catch (e){ out.push(F('error', 'classes', `No names for a ${c}.`, 'src/sim/names.js')); }
     if (!(C.isFront(c) || C.isHealer(c) || C.isRanged(c) || C.CLASSES[c].role === 'skirmisher')) out.push(F('warn', 'classes', `The calling ${c} has no place in a party (front, healer or behind).`, at)); }
+  /* every prayer that names a distance names the one the fight reads (24 Dec) */
+  { const { PRAYER } = await imp('src/sim/run.js'), { SUBS } = await imp('src/sim/subclasses.js'), rows = Object.assign({}, SK.SKILLS.cleric, SUBS.oracle[4], SUBS.inquisitor[4]), rare = SK.RARE.cleric;
+    for (const [id, w] of [...Object.entries(rows).map(([k, q]) => [k, q[5]]), ...Object.entries(rare).map(([k, q]) => [k, q[6]])]){ const m = /within (\d+) paces/.exec(w || ''); if (m && +m[1] !== PRAYER) out.push(F('error', 'classes', `${id} says ${m[0]}; a cleric's prayers reach ${PRAYER}.`, 'src/sim/skills.js')); } }
   const FO = P.FOUNDERS.map(f => f.name + ':' + f.cls).join(' ');
   if (FO !== 'Brann:paladin Wren:ranger Odrin:mage Brynja:berserker') out.push(F('error', 'classes', `The founders are not the round-11 four: ${FO}.`, 'src/sim/people.js'));
   for (const [id, cls] of [['c_rise', 'cleric'], ['p_lay', 'paladin']]){ const S = SK.skillOf(id); if (!S || S.cls !== cls || S.kind !== 'revive' || !(S.lv >= 16 && S.lv <= 30)) out.push(F('error', 'classes', `${id} is not the ${cls}'s revive at a middle level (the user's point 9).`, 'src/sim/skills.js')); }
@@ -81,18 +84,22 @@ export async function sim(){
 
 export async function live(){
   const out = [], { newRun, step } = await imp('src/sim/run.js'), C = await imp('src/sim/classes.js'), { realOpts, gradeSites } = await import(path.join(ROOT, 'tools/realopts.mjs'));
-  const names = ['Brann', 'Wren', 'Odrin', 'Brynja'], seen = {}, bolt = {shots: 0, swings: 0}, ham = {shots: 0, swings: 0}, cast = new WeakSet();
+  const names = ['Brann', 'Wren', 'Odrin', 'Brynja'], seen = {}, bolt = {shots: 0, swings: 0, n: 0, d: 0}, ham = {shots: 0, swings: 0, n: 0, d: 0}, cast = new WeakSet();
   const lines = [['paladin', 'ranger', 'mage', 'berserker'], ['knight', 'berserker', 'mage', 'cleric'], ['paladin', 'knight', 'ranger', 'mage']].concat(C.CALLINGS.filter(c => !['knight', 'paladin', 'berserker', 'ranger', 'mage', 'cleric'].includes(c)).map(c => ['knight', c, 'mage', 'cleric']));
   for (const [i, line] of lines.entries()) for (const gr of [2, 5]){ const site = gradeSites(gr)[0], seed = 900 + i*13 + gr, o = realOpts(site, seed, 1);
     const run = newRun(Object.assign(o, {seed, party: line.map((cls, j) => ({name: names[j], cls, lv: site.level, ...(i === 1 && gr === 5 && cls === 'cleric' ? {sub: 'inquisitor'} : {})}))}));
     const cl = run.heroes.find(h => h.cls === 'cleric'), B = cl && (cl.sub === 'inquisitor' ? ham : bolt);
     while (!run.result && run.t < 12000){ step(run);
-      if (cl){ for (const s of run.shots) if (s.src === cl.id && s.kind === 'light' && !cast.has(s)){ cast.add(s); B.shots++; } for (const e of run.events) if (run.inFight && e.type === 'swing' && e.id === cl.id) B.swings++; }
+      if (cl){ for (const s of run.shots) if (s.src === cl.id && s.kind === 'light' && !cast.has(s)){ cast.add(s); B.shots++; } for (const e of run.events) if (run.inFight && e.type === 'swing' && e.id === cl.id) B.swings++;
+        const T = run.inFight && cl.alive && !cl.downed && run.heroes.find(h => C.isTank(h) && h.alive && !h.downed); if (T){ B.n++; B.d += Math.hypot(T.x - cl.x, T.y - cl.y); } }
       for (const e of run.events){ const h = run.heroes.find(q => q.id === (e.src || e.id)); if (h) (seen[h.cls] = seen[h.cls] || new Set()).add(e.type === 'skill' ? 'skill' : e.type); } }
     if (!run.result) out.push(F('error', 'classes', `A grade ${gr} contract with ${line.join(', ')} never finished.`, 'src/sim/run.js')); }
   /* (24 Dec, the user: "healing focus is range by default since it's a staff too, and they stand at range") a healing cleric strikes with bolts of light, the Inquisitor with the hammer */
   if (!bolt.shots || bolt.swings) out.push(F('error', 'classes', `A healing cleric loosed ${bolt.shots} bolts of light and struck ${bolt.swings} blows at arm's length: bolts only.`, 'src/sim/classes.js classOf'));
   if (ham.shots || !ham.swings) out.push(F('error', 'classes', `An Inquisitor loosed ${ham.shots} bolts and struck ${ham.swings} blows: the hammer only.`, 'src/sim/classes.js classOf'));
+  /* (24 Dec, the user: clerics "stand right next to monsters instead of the back with other range heroes") she keeps the back line's distance behind the tank, the Inquisitor goes up beside him */
+  const dB = bolt.d/Math.max(1, bolt.n), dH = ham.d/Math.max(1, ham.n); if (dB < 4.2 || dB > 6.5) out.push(F('error', 'classes', `A healing cleric keeps ${dB.toFixed(1)} paces from the tank in a fight: the back line stands 4.2 to 6.5 behind him.`, 'src/sim/run.js pickSpot'));
+  if (dH > 4.2) out.push(F('error', 'classes', `An Inquisitor keeps ${dH.toFixed(1)} paces from the tank in a fight: up close, within 4.2.`, 'src/sim/classes.js isBack'));
   const { raiderHero } = await imp('src/sim/run.js'), { rng } = await imp('src/sim/rng.js'); for (const [sub, far] of [['oracle', true], ['inquisitor', false]]){ const k = raiderHero({name: 'Raider', cls: 'cleric', lv: 30, sub}, rng(7)).k; if ((k.range > 5 && k.proj === 'light') !== far) out.push(F('error', 'classes', `A raiding ${sub} does not strike as ours does (range ${k.range}, ${k.proj || 'no bolt'}).`, 'src/sim/run.js raiderHero')); }
   const want = {berserker: ['leap', 'land', 'skill'], paladin: ['holylight', 'skill'], rogue: ['backstab', 'skill'], warlock: ['fiend', 'skill'], bard: ['song', 'skill']};
   for (const [c, ev] of Object.entries(want)) if (C.CALLINGS.includes(c)) for (const e of ev) if (!(seen[c] && seen[c].has(e))) out.push(F('error', 'classes', `A ${c} never showed "${e}" in a fight.`, 'src/sim/run.js'));
