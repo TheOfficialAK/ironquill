@@ -66,7 +66,7 @@ export function cultDay(g){
     const r = rng(hashSeed('cultplan', day, R.seed));
     const word = coldWord(g);      /* (Barefold's watch saw them set out: known of half a day sooner, and nothing else about it changed) */
     RD.plan = {by: 'cult', name: 'The Ashen Cult', cols: CULT.cols, at: (g.clock || 0) + (8 + r.int(0, 8) + (word ? COLD_WORD.hours : 0))*HOUR, seen: g.clock || 0, tries: 0, cult: true};
-    feed(g, word ? 'Word from the watch at Barefold: the Cult has put its shoes on. It marches on the hall, and will be there tomorrow.' : 'Cultist torches on the ridge above the hall. The assault will come within the day.', {bad: true, col: CULT.cols[1]}); }
+    feed(g, word ? 'Word from the watch at Barefold: the Cult has put its shoes on. It marches on the hall, and will be here in about a day.' : 'Cultist torches on the ridge above the hall. The assault will come within the day.', {bad: true, col: CULT.cols[1]}); }
 }
 /* the cultists who come for the hall: zealots at the guild's level and a little above */
 export function cultParty(g){
