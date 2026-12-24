@@ -86,6 +86,8 @@ import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad'
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { bondsSheet } from './bondsheet.js';
 import { graidSheet, GRAID_API } from './graidsheet.js';
+import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
+import { questSetAt } from '../sim/sets.js';
 import { calendarSheet } from './calendarsheet.js';      /* the calendar (M6.4) */      /* guild raids (M6.5) */
 import { raidOf, graidOpen } from '../sim/guildraid.js';
 import { useLines, LOW } from '../sim/itemuse.js';
@@ -610,6 +612,7 @@ export class Hud {
     else if (this.cardOpen) this.cardOut = null;
     if (this.cardOpen && !this.catchUp) drawCardOpen(this, g, W, H, (top || 0) + 6, this.bottom || 0);      // a piece's card over everything (view/itemcard.js, iq-m5-158)
     if (this.tipOpen) this.drawTipOpen(g, W, H, top);
+    setMoment(this, g, W, H, top);      // a set's piece found, or a set worn whole (view/setshow.js, 24 Dec)
     if (this.ask && !this.catchUp) askCard(this, g, W, H, top);      // ask first: a change hard to take back, over everything (view/askfirst.js, iq-m5-406)
     this.reserve = this.reserveOf(W, H, top);
   }
@@ -2157,6 +2160,7 @@ export class Hud {
     } else if (m.k === 'squad'){ squadSheet(this, g, x, y, w, h);
     } else if (m.k === 'muster'){ musterSheet(this, g, x, y, w, h);
     } else if (m.k === 'calendar'){ calendarSheet(this, g, x, y, w, h);      // THE CALENDAR (M6.4, view/calendarsheet.js)
+    } else if (m.k === 'setshow'){ setShowSheet(this, g, x, y, w, h);      // a set's showpiece (view/setshow.js)
     } else if (m.k === 'graid'){ graidSheet(this, g, x, y, w, h);      // a guild raid of three parties (M6.5, view/graidsheet.js)
     } else if (m.k === 'bonds'){ bondsSheet(this, g, x, y, w, h);      // THE GUILD'S BONDS (iq-m5-292, view/bondsheet.js)
     } else if (m.k === 'vault'){
@@ -3583,7 +3587,7 @@ export class Hud {
         for (const id of known){ const T0 = SETS[id], gotN = (S.got[id] || []).length, n = S.seals[id] || 0, miss = missingOf(G, id).length, why = sealWhy(G, id), W = wearersOf(G, id);
           const wanted = [...new Set(missingOf(G, id).map(p => T0.pieces[p][1]))];
           const sub = [W.length ? `For ${W.join(', ')}` : 'Nobody in the guild wears its kind yet', miss ? `still wanted: ${wanted.join(', ')}` : 'whole: everyone it is for has every piece', !miss ? '' : n ? `${n} seal${n === 1 ? '' : 's'} to make one` : 'no seals yet (a spare copy salvages into one)'].filter(Boolean).join('  ·  ');
-          B.push(frow({name: T0.name.toUpperCase(), col: '#4fd0b0', sub, right: !miss ? 'WHOLE' : `${gotN} OF ${T0.pieces.length} FOUND`, rcol: !miss ? '#a8f0dc' : gotN ? CREAM : FAINT, mark: !miss ? '#4fd0b0' : null, tip: 'iset:' + id}));
+          B.push(frow({name: T0.name.toUpperCase(), col: '#4fd0b0', sub, right: !miss ? 'WHOLE' : `${gotN} OF ${T0.pieces.length} FOUND`, rcol: !miss ? '#a8f0dc' : gotN ? CREAM : FAINT, mark: !miss ? '#4fd0b0' : null, tip: 'iset:' + id, fn: () => openShow(this, id)}));      /* (a tap opens its showpiece, 24 Dec) */
           if (miss && n){ const M2 = missingOf(G, id), own = this.setPick && this.setPick.id === id && M2.includes(this.setPick.p) ? this.setPick.p : null, pk = own != null ? {p: own, for: wantsPiece(G, id, own)} : stewardPick(G, id);
             para2(`The forge would make ${T0.pieces[pk.p][1]}${pk.for ? ` for ${pk.for}` : ''}${own == null ? ' (the Steward\'s pick)' : ''}.`, CREAM, 'setPick');
             B.push(btn2(['CHOOSE PIECE', M2.length > 1 ? GOLD : FAINT, () => { const at = own == null ? -1 : M2.indexOf(own); this.setPick = at + 1 < M2.length ? {id, p: M2[at + 1]} : null; }, 'setPick'],
@@ -3839,7 +3843,8 @@ export class Hud {
     const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
     const AL = rum ? null : ashLines(G, s), ashH = AL ? 14 + wrap(AL.text, w - 20).length*10 + 4 : 0, ashDyn = s.dyn === 'cell' || s.dyn === 'hold';      /* the Cult's web (sim/ashcult.js, iq-m5-346) */
     const RL = rum ? null : riftLines(G, s), rtx = RL ? RL.conds.map(c => c.name).join(', ') + '. ' + RL.when + ' ' + RL.pays : '', riftH = RL ? 14 + wrap(rtx, w - 20).length*10 + 4 : 0;      // a Hollow Rift (M6.5)
-    const ph = Math.min(h, rum ? 70 : 92 + riftH + ashH + (graidOpen(G) && raidOf(GRAID_API, s.id) ? 24 : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const sq = rum ? null : questSetAt(G, s.id), setHere = sq && setKnown(G, sq.id || sq) ? sq.id || sq : null;      // the set whose quest lies here: its showpiece (24 Dec)
+    const ph = Math.min(h, rum ? 70 : 92 + riftH + ashH + (graidOpen(G) && raidOf(GRAID_API, s.id) ? 24 : 0) + (setHere ? 24 : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
@@ -3869,6 +3874,7 @@ export class Hud {
       this.button(g, bx, ly, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? GREEN : GOLD);
       this.hits[this.hits.length - 1].fn = () => { if (!on && !setNext(G, s.id)){ this.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); this.onGuild && this.onGuild(); this.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : goLine(G, s.name), t: 0}; }; }
     if (!rum && graidOpen(G) && raidOf(GRAID_API, s.id)){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += 24; this.button(g, bx, ly, bw, 'GUILD RAID', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'graid', site: s.id, prev: this.modal}); this.withTip('guildRaid'); }      // the Deep Wards (M6.5)
+    if (setHere){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += 24; this.button(g, bx, ly, bw, 'SEE THE SET HERE', null); this.hits[this.hits.length - 1].fn = () => openShow(this, setHere); this.withTip('setShow'); }
     this.hits.push({x, y, w, h: ph, fn: () => {}});
   }
   feedSheet(g, x, y, w, h, closeBtn, para){

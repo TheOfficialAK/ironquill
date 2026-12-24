@@ -211,7 +211,7 @@ export async function g23Faults(D, X){ const out = [], bad = (what, where) => ou
     const site = R.SITES.find(s => s.id === S.quest); if (!site || !site.north || site.grade < 7) bad(`${S.name}'s quest is not one of the north's Grade VII and harder dungeons.`);
     else if (C.siteRegion(site) !== S.region) bad(`${S.name}'s quest ${site.name} is not in its region.`);
     S.pieces.forEach((p, i) => { for (const n of [`ic_st_${id}_${i}`, `lf_st_${id}_${i}`]) if (!M[n]) bad(`${p[1]} has no ${n}.`, 'tools/art/northsets23.py');
-      if (p[0] === 'helm') for (const c of T.TYPES[S.type].home) for (const n of [`st_${id}_hh_${c}_leg`, `st_${id}_hh_${c}_anc_bk`]) if (!M[n]) bad(`${p[1]} has no ${n}.`, 'tools/art/northsets23.py'); }); }
+      if (p[0] === 'helm') for (const n of ['hh_set_' + id, 'hh_set_' + id + '_bk']) if (!M[n]) bad(`${p[1]} has no ${n}.`, 'tools/art/northsets23.py'); }); }
   return out; }
 export async function canaryG23(){ const D = await imp('src/sim/setdata.js'), X = await imp('src/sim/armouryfx.js'), P = D.SET_POWERS.set_greymother, was = P[3];
   P[3] = 'nothing_at_all'; try { return !(await plays23(D, X, 'greymother')); } finally { P[3] = was; } }
@@ -223,7 +223,7 @@ export async function mythicFaults(D, X){ const out = [], bad = (what, where) =>
     const site = R.SITES.find(s => s.id === S.quest); if (!site || !site.north || site.grade < 9) bad(`${S.name}'s quest is not one of the north's mythic dungeons.`);
     else if (C.siteRegion(site) !== S.region) bad(`${S.name}'s quest ${site.name} is not in its region.`);
     S.pieces.forEach((p, i) => { for (const n of [`ic_st_${id}_${i}`, `lf_st_${id}_${i}`]) if (!M[n]) bad(`${p[1]} has no ${n}.`, 'tools/art/mythic25.py');
-      if (p[0] === 'helm') for (const c of T.TYPES[S.type].home) for (const n of [`st_${id}_hh_${c}_leg`, `st_${id}_hh_${c}_leg_bk`]) if (!M[n]) bad(`${p[1]} has no ${n}.`, 'tools/art/mythic25.py'); }); }
+      if (p[0] === 'helm') for (const n of ['hh_set_' + id, 'hh_set_' + id + '_bk']) if (!M[n]) bad(`${p[1]} has no ${n}.`, 'tools/art/mythic25.py'); }); }
   return out; }
 export async function mythic(){ return mythicFaults(await imp('src/sim/setdata.js'), await imp('src/sim/armouryfx.js')); }
 export async function canaryMythic(){ const D = await imp('src/sim/setdata.js'), X = await imp('src/sim/armouryfx.js'), P = D.SET_POWERS.set_heartwood, was = P[3];

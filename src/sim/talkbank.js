@@ -1828,7 +1828,7 @@ TOPICS.push(
   /* armour by type (iq-m5-242): a hero on how their own armour is made, or a friend's (sim/armourtype.js; the speaker's
      own chest or helm, else a mate's; words only) */
   {id: 'armour_look', feat: ['iq-m5-242'], where: 'hall,town,camp', w: .6,
-    live: (g, o) => { const pick = h => { if (!h) return null; for (const sl of ['chest', 'helm']){ const it = (h.gear || {})[sl], w = it && !it.unique && typeWord(it); if (w) return w.replace(/^an? /, ''); } return null; };
+    live: (g, o) => { const pick = h => { if (!h) return null; for (const sl of ['chest', 'helm']){ const it = (h.gear || {})[sl], w = it && !it.unique && !it.set && typeWord(it); if (w) return w.replace(/^an? /, ''); } return null; };
       const own = pick(hero(g, o && o.name)); if (own) return {k: 'own', piece: own};
       const m = ((o && o.mates) || []).find(n => n !== (o && o.name) && pick(hero(g, n))); return m ? {k: 'mate', mate: m, piece: pick(hero(g, m))} : null; },
     say: L('mate|{mate}\'s {piece} suits them. Makes them look like they mean it.', 'own|This {piece} took some getting used to. I\'d not give it up now.', 'own|wry|Every strap on this {piece} has an opinion about how I sit.',

@@ -90,6 +90,7 @@ export const SHEETS = {
   muster: {name: 'THE MUSTER BOARD', tab: 'heroes', from: ['roster', 'guildgroup', 'charter', 'lodgings', 'company', 'warmuster', 'climbmuster']},      // every squad, its captain and its orders (iq-m5-173)
   squad: {name: null, tab: 'heroes', from: ['roster', 'muster', 'company', 'realm']},      // one squad's card: its captain, order, purse and heroes, each MOVE (iq-m5-334r, view/mustersheet.js squadSheet)
   calendar: {name: 'THE CALENDAR', tab: 'guild', from: ['guildgroup']},      // the turning year (M6.4, view/calendarsheet.js)
+  setshow: {name: 'THE SET', tab: null, from: ['quest', 'site', 'forge']},      // a set's showpiece: the suit on its stand (24 Dec, view/setshow.js)
   graid: {name: 'A GUILD RAID', tab: null, from: ['site']},      // a guild raid of three parties (M6.5, view/graidsheet.js)
   bonds: {name: 'THE GUILD\'S BONDS', tab: 'heroes', from: ['roster', 'guildgroup', 'ghero'], often: true},      // every bond in the guild, read only (iq-m5-292, view/bondsheet.js)
   recruits: {name: 'THE TAVERN', tab: 'heroes', from: ['roster', 'company']},

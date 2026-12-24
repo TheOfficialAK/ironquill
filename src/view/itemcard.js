@@ -20,6 +20,7 @@
    brackets for epic, a crest for legendary, a double frame with crest, gem and glow for ancestral. It takes the
    sheet's width, pages itself when it runs past the screen (never a scroll bar), and every line opens its tip. View
    only: reading it changes nothing (its button's act is cardacts.js's). */
+import { setKnown, openShow } from './setshow.js'; import { chip } from './header.js';
 import { gemWords } from '../sim/gemkeep.js';      // gems never lost (iq-m5-353)
 import { MASTERWORKS } from '../sim/renowned.js';
 import { renownLine, quirkWords, lookWords as renownLook } from '../sim/renownplay.js';      /* named epics and masterworks (iq-m5-353) */
@@ -34,7 +35,7 @@ import { whole } from '../sim/numfmt.js';
 import { fitWord } from '../sim/fitting.js';
 import { nine, blit, big } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
-import { itemIcon } from './gearart.js';
+import { itemIcon, setWorn } from './gearart.js';
 import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT, affixRange, topRoll, rollAt, pc, skillCalling, powerLine } from '../sim/items.js';
 import { TYPES } from '../sim/types.js';
 import { POWERS, PWR, powerRange, powerFor, altsOf, setPowerFor, powerText } from '../sim/powers.js';
@@ -233,6 +234,7 @@ export function cardRows(hud, g, G, it, o, x, w){
   // the two- and four-piece bonuses lit once they are worn, and a word when the set is not made for this hero
   if (it.set && SETS[it.set.id]){ const S = SETS[it.set.id], sid = it.set.id, worn = hh ? (setsWorn(hh.gear || {})[sid] || []) : [], n = worn.length, got = gotOf(G, sid), np = S.pieces.length, NW = ['', 'one', 'two', 'three', 'four', 'five']; rule();
     rows.push({h: 12, draw: by => { const a = T(g, S.name.toUpperCase(), X, by, SET_COL); tip(X - 2, by - 2, a + 4, 12, 'iset:' + sid); if (hh){ const t = n ? `${who} wears ${n >= np ? 'all ' + NW[np] : NW[n]}` : `${who} wears none`; T(g, t, X + iw, by, FAINT, 'right'); } }});
+    if (setKnown(G, sid)) rows.push({h: 24, draw: by => { chip(hud, g, X, by + 2, 'SEE THE SET', () => { hud.cardOpen = null; openShow(hud, sid); }); hud.withTip('setShow'); }});      // its showpiece (24 Dec, view/setshow.js)
     // WORN BY (iq-m5-302, the Armoury Plan's G6): the set's type of hero, its callings and the paths that join it
     { const L = wrap(wornBy(sid), iw); rows.push({h: L.length*10 + 2, draw: by => { L.forEach((l, i) => T(g, l, X, by + i*10, DIM)); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, S.type ? 'htype:' + S.type : 'wornBy'); }}); }
     // the pieces held and missing, as small pictures for the hero the card is read for: bright worn, dimmer the guild's, dark not found yet
@@ -269,7 +271,7 @@ export function cardRows(hud, g, G, it, o, x, w){
   // DETAILS, folded until tapped: how it is made and looks, who made it, where it was found, the wearer's condition
   rule(); button(st.det ? 'HIDE DETAILS' : 'DETAILS', () => { st.det = !st.det; }, 'cardDetails', st.det);
   if (st.det){
-    { const tw = typeWord(it); if (tw) line(`Worn as ${tw}.`, DIM, typeTip(it)); }      // how it is made (iq-m5-242)
+    if (setWorn(it)) line('Seen on any hero who wears it.', DIM, 'iset:' + it.set.id); else { const tw = typeWord(it); if (tw) line(`Worn as ${tw}.`, DIM, typeTip(it)); }      // how it is made (iq-m5-242)
     // the name is the look (iq-m5-304, G8): a named legendary's base and power under its name, what its name shows, who made it
     { const rw = it.dn ? rolledWhat(it) : null; if (rw) line(rw[0].toUpperCase() + rw.slice(1) + '.', '#e8c89a', 'rolledName');
       if (it.wasUnique) line('One of a kind: the guild holds the unique of its kind already, so this one came as its own.', '#c8b890', 'oneOfAKind');

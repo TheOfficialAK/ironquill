@@ -114,7 +114,7 @@ export function paintBust(s, f = {}){
   const top = 48 - br + kid, cxT = cx - .4;
   const hw = y => { const t = Math.min(1, Math.max(0, (y - top)/13)); return (kid ? 6.4 : 7.6) + (1 - Math.pow(1 - t, 2.4))*(kid ? 15 : 21.6) + Math.max(0, y - top - 13)*.12; };      /* the neck's root, the slope of the shoulders, the round of the arm */
   const torso = (x, y) => { if (y < top) return null; const w = hw(y), u = (x - cxT)/w; if (Math.abs(u) > 1) return null; const v = Math.max(-1, 1 - (y - top)/9); return {nx: u*.86, ny: -.5*Math.max(0, v)*Math.min(1, Math.abs(u)*1.6) + .05}; };
-  const ST = STEEL[GR.rar] || METAL, TR = TRIMS[GR.rar] || (s.trim ? GILT : null);      /* the chest piece's metal and its trim */
+  const ST = GR.metal ? ramp(GR.metal) : STEEL[GR.rar] || METAL, TR = TRIMS[GR.rar] || (s.trim ? GILT : null);      /* the chest piece's metal and its trim */
   const cmat = {plate: ST, mail: MAIL, stripes: LINEN, fur: LEATHER}[s.garb] || cl;
   solid(B, dir, put, torso, cmat, 2);
   const tw = (lx, y) => ({u: (lx + .5 - cxT)/hw(y)});
@@ -146,7 +146,7 @@ export function paintBust(s, f = {}){
       case 'shawl': if (dy < 10 && au > .2) put(lx, y, ramp('#8a7a6a')[Math.min(3, tone(L(u), -.2, .7) + ((lx + y) % 4 === 0 ? 1 : 0))], 2); break;
       case 'rags': if (((lx*7 + y*3) % 13) === 0) put(lx, y, cl[3], 2); if (au < .5 && ((lx*5 + y*13) % 19) === 0) put(lx, y, ramp('#7a6a4a')[1], 2); break;
       case 'tabard': if (au < .44 && dy > 4){ put(lx, y, cl[tone(L(u)*.5, .1, .8)], 2); if (Math.abs(au - .43) < .03) put(lx, y, cl[3], 2); } else if ((lx + (y % 4 < 2 ? 0 : 1)) % 2 === 0 && y % 2 === 0) put(lx, y, MAIL[3], 2); break;
-      case 'scale': if (au < .36 && dy > 6) put(lx, y, cl[tone(L(u)*.6, .1, .8)], 2); else { const row = dy % 4, off = Math.floor(dy/4) % 2, k = (lx + off*2) % 4; put(lx, y, MAIL[Math.min(3, tone(L(u), 0, .7) + (row === 3 ? 1 : 0) + (k === 0 && row === 0 ? -1 : 0))], 2); } break;
+      case 'scale': if (au < .36 && dy > 6) put(lx, y, cl[tone(L(u)*.6, .1, .8)], 2); else { const row = dy % 4, off = Math.floor(dy/4) % 2, k = (lx + off*2) % 4; put(lx, y, (GR.metal ? ST : MAIL)[Math.min(3, tone(L(u), 0, .7) + (row === 3 ? 1 : 0) + (k === 0 && row === 0 ? -1 : 0))], 2); } break;
       case 'brig': if (au < .82){ put(lx, y, cl[Math.min(3, tone(L(u)*.7, .1, .75))], 2); if ((lx + dy*2) % 8 === 0 && dy > 2 && dy % 4 === 0) put(lx, y, METAL[0], 2); } else put(lx, y, METAL[Math.min(3, tone(L(u), .1, .7))], 2); break;
       case 'studded': put(lx, y, LEATHER[Math.min(3, tone(L(u), .1, .7))], 2); if (((lx + (Math.floor(dy/6) % 2)*3) % 6 === 2) && (dy % 6 === 3) && dy > 2){ put(lx, y, METAL[1], 2); put(lx + 1, y, METAL[3], 2); } break;
       case 'gambeson': put(lx, y, cl[Math.min(3, tone(L(u), .1, .7) + ((lx + dy) % 7 === 0 || (lx - dy + 70) % 7 === 0 ? 1 : 0))], 2); if (Math.abs(mid) < .7 && dy > 2) put(lx, y, cl[3], 2); break;
@@ -155,7 +155,7 @@ export function paintBust(s, f = {}){
   // trim by the chest piece's rarity or a set's colour, the path's brooch
   if (GR.cape){ const cp = ramp(GR.cape); for (let y = top + 4; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) > .86) put(lx, y, cp[Math.min(3, tone(L(u), .3, .6) + 1 + ((lx + y) % 9 === 0 ? 1 : 0))], 2); }
     for (const sd of [-1, 1]){ const bx = cxT + sd*8; put(bx, top + 4, GILT[0], 11); put(bx + 1, top + 4, GILT[1], 11); put(bx, top + 5, GILT[2], 11); put(bx + 1, top + 5, GILT[3], 11); } }
-  if (GR.paul){ const pm = GR.rar === 'leg' ? GILT : ST;
+  if (GR.paul){ const pm = GR.rar === 'leg' && !GR.metal ? GILT : ST;
     for (const sd of [-1, 1]) solid(B, dir, put, (x, y) => { const px = cxT + sd*(hw(top + 6) - 4.8), u = (x - px)/7.2, v = (y - top - 4.4)/5.2; if (u*u + v*v > 1) return null; return {nx: u*.8, ny: v*.8 - .2, dk: (Math.abs(v - .3) < .1) ? 1 : 0}; }, pm, 2, 0, BUST_W, top - 2, top + 12);
     if (TR) for (const sd of [-1, 1]) for (let a = .1; a < 3.05; a += .06){ const x = cxT + sd*(hw(top + 6) - 4.8) + Math.cos(a)*6.4, y = top + 4.4 + Math.sin(a)*4.5; put(x, y, (GR.rar === 'leg' ? METAL : TR)[Math.cos(a)*ls > 0 ? 0 : 1], 2); put(x, y + 1, DARK, 2); } }
   { const trim = GR.setc ? ramp(GR.setc) : s.garb === 'plate' ? TR : GR.rar === 'anc' || GR.rar === 'leg' ? GILT : GR.rar === 'epi' ? ramp('#a07ae0') : GR.rar === 'rar' ? ramp('#7aa8e8') : null;

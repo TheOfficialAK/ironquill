@@ -42,7 +42,7 @@ export async function data(){
     const site = R.SITES.find(s => s.id === S.quest); if (!site || !site.north || site.grade < 5 || site.grade > 6) out.push(F('error', A0, `${S.name}'s quest is not one of the north's Grade V or VI dungeons.`, 'src/sim/setdata.js'));
     else if (S.region && C.siteRegion(site) !== S.region) out.push(F('error', A0, `${S.name}'s quest ${site.name} is not in its region.`, 'src/sim/setdata.js'));
     S.pieces.forEach((p, i) => { for (const n of [`ic_st_${id}_${i}`, `lf_st_${id}_${i}`]) if (!M[n]) out.push(F('error', A0, `${p[1]} has no ${n}.`, 'tools/art/northsets21.py'));
-      if (p[0] === 'helm') for (const c of T.TYPES[S.type].home) for (const n of [`st_${id}_hh_${c}_leg`, `st_${id}_hh_${c}_leg_bk`]) if (!M[n]) out.push(F('error', A0, `${p[1]} has no ${n}.`, 'tools/art/northsets21.py')); }); }
+      if (p[0] === 'helm') for (const n of ['hh_set_' + id, 'hh_set_' + id + '_bk']) if (!M[n]) out.push(F('error', A0, `${p[1]} has no ${n}.`, 'tools/art/northsets21.py')); }); }
   if (!out.length) out.push(F('info', A0, `${IDS.length} northern sets: each power plays as its card says, each quest in its region, every piece drawn.`, 'src/sim/setdata.js'));
   return out; }
 /* the canary: a set whose power names a kind the fight never reads */

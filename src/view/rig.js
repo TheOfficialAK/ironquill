@@ -115,7 +115,7 @@ function widen(c, AX, AY, helm){
   band(ny, H - ny, BRUTE.cols);
   return o;
 }
-const HELMTOP = /^(hh_|st_\w+_hh_|sw_\w+_top|hp_|pf_\w+_top)/;      // (the helm and what sits on it: spread wide on the chunky berserker, R6 U6)
+const HELMTOP = /^(hh_|sw_\w+_top|hp_|pf_\w+_top)/;      // (the helm and what sits on it: spread wide on the chunky berserker, R6 U6)
 /* the chunky berserker's body: what is under the helm spread below the neck, the helm and its crest spread at their outer columns too */
 const bruteBody = (comp, names, AX, AY) => { const i = names.findIndex(n => HELMTOP.test(n)), a = widen(comp(i < 0 ? names : names.slice(0, i)), AX, AY);
   if (i >= 0 && a){ const t = widen(comp(names.slice(i)), AX, AY, true); if (t) a.getContext('2d').drawImage(t, 0, 0); } return a; };

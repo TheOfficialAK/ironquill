@@ -15,6 +15,7 @@
    sprite. With no room left, or no canvas (node), the base is used. */
 import { MAKES, makeOf } from '../sim/makes.js';      /* the regions' makes (iq-m5-353) */
 import { META, painted, pageImg } from '../gfx/draw.js';
+import { SETS } from '../sim/setdata.js';      /* a whole set's colour on its wearer's shield */
 
 export const NAMELOOK = {on: true, guild: null, device: false, company: new Set(), worn: new Set(), made: 0, failed: 0};
 const WEAR = {Rusted: 'rust', Battered: 'dent', Cracked: 'crack', Old: 'fade'}, MAKE = {Iron: 'iron', Sturdy: 'sturdy', Worn: 'smooth', Plain: 'plain', Militia: 'militia'};
@@ -31,21 +32,22 @@ const GEM_COL = {ruby: '#ff4a5a', sapphire: '#5a8aff', emerald: '#4ae08a', topaz
 const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 
 /* the look of a piece in words (the card's line) and as a key: [kind, word] parts. h: the hero it is drawn on, if any */
-export function lookParts(it, who){ if (!it) return []; const out = [], nm = it.name || '';
+export function lookParts(it, who, set){ if (!it) return []; const out = [], nm = it.name || '';
   { const mk = makeOf(it); if (mk) out.push('x' + mk); }      // the region's make, under the name's own look (iq-m5-353, G18)
   if (it.rar === 'com'){ const w = Object.keys(WEAR).find(k => nm.startsWith(k + ' ')); if (w) out.push('w' + WEAR[w]); }
   if (it.rar === 'unc'){ const w = Object.keys(MAKE).find(k => nm.startsWith(k + ' ')); if (w) out.push('m' + MAKE[w]); }
   if (it.rar === 'rar'){ const w = Object.keys(MAT).find(k => nm.startsWith(k + ' ')); if (w) out.push('r' + MAT[w]); }
   if (it.rar === 'epi'){ const w = Object.keys(HOUSE).find(k => nm.endsWith(' of ' + k)); if (w) out.push('h' + HOUSE[w]); }
+  if (set && it.kind === 'shield' && SETS[set]) out.push('c' + set);      // the shield of a hero in a whole set: its face in the set's colour (the user, 24 Dec), its shape, rim and device its own
   if (it.forged) out.push(NAMELOOK.guild ? 'kg' : 'km'); else if (it.made || it.maker || it.mk) out.push('km');
   if (who && NAMELOOK.device && it.kind === 'shield' && NAMELOOK.company.has(who) && NAMELOOK.guild) out.push('dg');
   if (who && NAMELOOK.worn.has(who)) out.push('s');
   if (it.temper) out.push('t' + Math.min(5, it.temper));
   for (const q of it.sockets || []) if (q && GEM_COL[q.k]) out.push('g' + q.k);
   return out; }
-export const lookKey = (it, who) => lookParts(it, who).join('.');
+export const lookKey = (it, who, set) => lookParts(it, who, set).join('.');
 /* a sprite with a piece's look, or the sprite itself */
-export function looked(n, it, who){ if (!NAMELOOK.on || !n || !META[n] || !it) return n; const k = lookKey(it, who); return k ? derive(n, k) : n; }
+export function looked(n, it, who, set){ if (!NAMELOOK.on || !n || !META[n] || !it) return n; const k = lookKey(it, who, set); return k ? derive(n, k) : n; }
 
 /* ---------------------------------------------------------------- the spare rows and the painting */
 const R = {x: 0, y: 0, row: 0};
@@ -61,11 +63,11 @@ export function derive(n, k){ const d = n + '~' + k; if (META[d]) return d; if (
     /* the base read from its own page; the derived look always lies on the painted sheet (iq-m5-418) */
     if (m[6] !== 2){ const t = document.createElement('canvas'); t.width = w; t.height = h; const tq = t.getContext('2d'); tq.drawImage(pageImg(m), sx, sy, w, h, 0, 0, w, h); D = tq.getImageData(0, 0, w, h); }
     else D = q.getImageData(sx, sy, w, h);
-    paint(D.data, w, h, k.split('.'), hash(n + k)); q.putImageData(D, at[0], at[1]);
+    paint(D.data, w, h, k.split('.'), hash(n + k), n); q.putImageData(D, at[0], at[1]);
     META[d] = [at[0], at[1], w, h, m[4], m[5], 2]; NAMELOOK.made++; return d; }
   catch (e){ META[d] = null; NAMELOOK.failed++; return n; } }
 /* the pixels: each part in turn on the RGBA of the base */
-export function paint(px, w, h, parts, seed){
+export function paint(px, w, h, parts, seed, name){
   const A = i => px[i*4 + 3], idx = (x, y) => y*w + x, op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && A(idx(x, y)) > 40;
   const edge = (x, y) => op(x, y) && (!op(x - 1, y) || !op(x + 1, y) || !op(x, y - 1) || !op(x, y + 1));
   const rgb = i => [px[i*4], px[i*4 + 1], px[i*4 + 2]], set = (i, c, a) => { px[i*4] = c[0]; px[i*4 + 1] = c[1]; px[i*4 + 2] = c[2]; if (a != null) px[i*4 + 3] = a; };
@@ -78,6 +80,14 @@ export function paint(px, w, h, parts, seed){
   if (!n) return; cx = Math.round(cx/n); cy = Math.round(cy/n); const span = Math.max(1, y1 - y0);
   const each = f => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = idx(x, y); if (A(i) > 40) f(x, y, i, rgb(i)); } };
   const nearest = (x0, y0q, ok) => { for (let r = 0; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const x = x0 + dx, y = y0q + dy; if (op(x, y) && (!ok || ok(x, y))) return [x, y]; } return null; };
+  let face = []; if (parts.some(q => q[0] === 'c')){
+    /* a set's shield: its face is the commonest colour inside the rim, gold and steel too; the emblem, the rim and the studs keep theirs.
+       From behind the boards stay wood and only the painted edge shows; side-on it is too thin to have an inside. Found on the bare shield, before frost or rust is laid over it */
+    const back = /_bk$/.test(name || ''), hueOf = c => { const M = Math.max(...c), d = M - Math.min(...c); if (sat(c) < .2 || lum(c) > .8 && sat(c) < .4) return -1; return ((M === c[0] ? (c[1] - c[2])/d : M === c[1] ? 2 + (c[2] - c[0])/d : 4 + (c[0] - c[1])/d) + 6) % 6; };
+    let P = []; each((x, y, i, c) => { if (back === edge(x, y)) P.push([lum(c), i, hueOf(c)]); }); if (!back && P.length < 14){ P = []; each((x, y, i, c) => P.push([lum(c), i, hueOf(c)])); }
+    const near = (a, b) => a < 0 || b < 0 ? a === b : Math.min(Math.abs(a - b), 6 - Math.abs(a - b)) < .75; let F = P;
+    if (!back){ let top = -1, best = null; for (const q of P){ const k = P.filter(r => near(q[2], r[2])).length; if (k > top){ top = k; best = q; } } F = P.filter(r => near(best[2], r[2]) || /_anc_/.test(name || '') && r[2] < 0 && r[0] < .62); }      /* (the grey gloss on an ancestral's dark face is part of the face) */
+    face = F.map(q => q[1]); }
   for (const p of parts){ const t = p[0], v = p.slice(1);
     if (t === 'x' && MAKES[v]){ const M = MAKES[v], mr = l => { const Rr = M.metal.map(hex); return Rr[Math.max(0, Math.min(3, Math.floor(l*4.2)))]; }, cr = l => { const Rr = M.cloth.map(hex); return Rr[Math.max(0, Math.min(3, Math.floor(l*4.2)))]; };
       each((x, y, i, c) => { const l = lum(c); if (gold(c)) set(i, mix(c, hex(M.trim), .55)); else if (metal(c)) set(i, mix(c, mr(l), .7)); else if (sat(c) > .25) set(i, mix(c, cr(l), .6)); });
@@ -102,6 +112,8 @@ export function paint(px, w, h, parts, seed){
       each((x, y, i, c) => { if (!edge(x, y) && (x*2 + y) % 5 === 0 && metal(c) && lum(c) > .25) set(i, mix(c, [235, 230, 240], .22)); });      // etched
       if (v === 'ashen') each((x, y, i) => { if (!edge(x, y) && rnd() < .035) set(i, hex(rnd() < .5 ? '#ff8a3a' : '#ffb85a')); });
       if (v === 'grave') each((x, y, i, c) => { if (edge(x, y) && (op(x, y + 1) && !op(x, y - 1))) set(i, hex('#a8bcc8')); }); }
+    if (t === 'c' && SETS[v]){ const C = hex(SETS[v].col), up = Math.min(1.75, 250/Math.max(...C)), Rr = [mix(C, [26, 18, 44], .66), mix(C, [26, 18, 44], .36), C, C.map(q => Math.round(q*(1 + (up - 1)*.45))), mix(C.map(q => Math.round(q*up)), [255, 248, 228], .22)];
+      const F = face.map(i => [lum(rgb(i)), i]); if (F.length){ const L = F.map(q => q[0]).sort((m, n) => m - n), lo = L[0], hi = Math.max(lo + .12, L[L.length - 1]); for (const [l, i] of F) set(i, Rr[Math.max(0, Math.min(4, Math.floor((l - lo)/(hi - lo)*(/_anc_/.test(name || '') ? 3.99 : 4.99))))]); } }
     if (t === 'h' && DEVICES[v]){ const [mask, c1, c2] = DEVICES[v], P = nearest(cx - 1, cy - 1, (x, y) => !edge(x, y)) || [cx, cy];
       for (let k = 0; k < 9; k++){ const x = P[0] + (k % 3), y = P[1] + Math.floor(k/3); if (!op(x, y)) continue; if (mask[k] === '1') set(idx(x, y), hex(k < 3 ? c1 : c2)); } }
     if (t === 'k'){ const P = nearest(Math.max(1, cx - 3), Math.max(1, cy - 3), (x, y) => !edge(x, y)); if (P){ const G = v === 'g' && NAMELOOK.guild ? NAMELOOK.guild : ['#e8d8a0', '#7a6a40'];
