@@ -6,6 +6,7 @@
    (the views' Math.random), and nothing here touches the guild.
    heroChat(g, name, where, o, rnd): where 'town' | 'hall' | 'camp'; o: {place, mates: [names], night, wet}. Returns a
    line or null (the caller then uses its old lines). */
+import { isTrue } from './talkgate.js';      /* what a line says of the guild holds as it is said (24 Dec) */
 import { placeById, RIVERS } from './world.js';
 import { weatherAt, DAY, HOUR, powerAt, NODES, HALL, dayNo } from './realm.js';
 import { bellNow } from './militiabell.js';      // the bell rung when raiders passed (iq-m5-216)
@@ -203,7 +204,7 @@ export function heroChat(g, name, where, o, rnd){
       add(squadSay(cap, voiceFor(h0), gr, q.leader), FRIEND_TUNE.squad*(cap ? 1.4 : 1), {}, 'squad'); } }
   if (!pool.length) return null;
   // a line said lately (by anyone) is not said again inside the span (iq-m5-114); a pool with nothing fresh steps aside
-  for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2]))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
+  const ok = isTrue(g, {where}); for (const p of pool) p[0] = p[0].filter(t => !saidLately(null, fill(t, p[2])) && ok(fill(t, p[2]), p[3] && p[3].replace(/^\w+:/, ''))); const live = pool.filter(p => p[0].length); if (!live.length) return null;
   let t = r()*live.reduce((a, p) => a + p[1], 0); for (const [lines, w, v, kind] of live){ t -= w; if (t <= 0){ LAST.kind = kind; return fill(pick(lines), v); } }
   const [lines, , v, kind] = live[live.length - 1]; LAST.kind = kind; return fill(pick(lines), v);
 }
@@ -242,7 +243,10 @@ export function townMood(g, where, o){
 const asHero = (g, n) => { const h = g.heroes && g.heroes[n]; return h ? {name: n, cls: h.cls, traits: h.traits || [], mood: h.mood || 0} : null; };
 /* an exchange between two of the Company in a town, the hall or a camp: {text, reply: {name, text}} (the reply said a
    moment later by its hero), or {text} alone, or null. Lines are plain: the caller puts each in its speaker's voice */
-export function heroExchange(g, name, where, o, rnd){
+export function heroExchange(g, name, where, o, rnd){ const ok = isTrue(g, {where});      /* (every turn of it true, or another is found) */
+  for (let i = 0; i < 3; i++){ const x = exchangeOf(g, name, where, o, rnd); if (!x || [x.text, x.reply && x.reply.text, ...(x.more || []).map(m => m.text)].every(t => !t || ok(t, x.topic || x.fam))) return x; }
+  return null; }
+function exchangeOf(g, name, where, o, rnd){
   const r = rnd || Math.random, me = asHero(g, name); if (!me) return null;
   const mates = ((o && o.mates) || []).filter(n => n !== name).map(n => asHero(g, n)).filter(Boolean), ctx = townMood(g, where, o);
   if (!mates.length){ const s = moodLine(ctx, me, r); return s ? {text: s.text, by: name, mood: s.mood, fam: s.fam, reply: null} : null; }
@@ -256,7 +260,7 @@ export function heroExchange(g, name, where, o, rnd){
     if (tx){ const by = mates.filter(m => !tx.about || m.name !== tx.about), b = by.length ? by[Math.floor(r()*by.length)] : null;
       if (b) return {text: tx.text, by: name, mood: tx.mood, fam: 'topic', topic: tx.topic, reply: {name: b.name, text: tx.reply}}; } }
   // what just happened, talked over (sim/talkhook.js, TK1): the speaker's opener in their voice and one of the others' answer
-  if (r() < HOOK.reply){ const hx = reactExchange(g, voiceFor(g.heroes[name]), where, Object.assign({}, o, {me: name, ctx: ctxOf(g, o)}), r); if (hx){ const [A, B2] = hx.pair.map(s => s.replace(/^([a-z]+\|)+/, '')); if (!saidLately(null, A)){ const b = mates[Math.floor(r()*mates.length)]; return {text: A, by: name, mood: null, fam: 'hook', topic: hx.kind, reply: {name: b.name, text: B2}}; } } }
+  if (r() < HOOK.reply){ const hx = reactExchange(g, voiceFor(g.heroes[name]), where, Object.assign({}, o, {me: name, ctx: ctxOf(g, o)}), r); if (hx){ const [A, B2] = hx.pair.map(s => s.replace(/^([a-z]+\|)+/, '')); const L2 = hx.by ? mates.filter(m => hx.by.includes(m.name)) : mates; if (!saidLately(null, A) && L2.length){ const b = L2[Math.floor(r()*L2.length)]; return {text: A, by: name, mood: null, fam: 'hook', topic: hx.kind, reply: {name: b.name, text: B2}}; } } }
   // the speaker opens (else another of them, when nothing fits the speaker); one of the others answers. Those who may
   // answer are drawn from everyone there (iq-m5-147: before, only the first three, so a fifth or sixth never answered)
   const pool = mates.slice(); for (let i = pool.length - 1; i > 0; i--){ const j = Math.floor(r()*(i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }

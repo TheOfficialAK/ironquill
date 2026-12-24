@@ -21,16 +21,14 @@ export const FLOAT_GAP = {x: 4, y: 1};
    never in one column; bubbles begun together come in turn, stagger seconds apart, each fading in over fade seconds. No
    line is dropped: one with no room yet waits its turn and comes when there is room, after its speaker's own time if need
    be (late: the most kept waiting so) */
-export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 6, 12, 20, 30], sides: [.5, .3, .7, .1, .9, 0, 1], out: [0, 6, 14, 24], outLifts: [6, 12, 20, 30], late: 12};
+export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 4, 8, 12], sides: [.5, .3, .7, .1, .9, 0, 1], late: 12, hold: 3};
 /* the places a bubble tw wide may take over its speaker, the nearest first: off is where the bubble's left edge stands from
    the speaker's head (UI px), lift how far up it stands on a longer tail, dir which side of the head it leans to (-1 left,
-   0 over it, 1 right). First over the head with the tail somewhere along its foot (sides: .5 the middle, 0 its left end, so
-   the bubble out to the right), then the same a little higher; then wholly beside the head, a short way out (out), its tail
-   slanting down to the head, for a speaker in a huddle whose neighbours' bubbles stand over them; never further aside than
-   it stands up, so the tail is always a short wedge and never lies flat (24 Dec) */
+   0 over it, 1 right). Always over the head, the tail somewhere along its foot (sides: .5 the middle, 0 its left end, so the
+   bubble out to the right) and straight down to the speaker, a short way at most. A bubble pushed out beside the head on a
+   slanting tail looked warped (24 Dec, the owner: "the pointy thing is warped"): with no room here a line waits instead */
 export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept = new Map()); if (K.has(tw)) return K.get(tw); if (K.size > 200) K.clear(); const out = [], r = Math.max(0, tw - 12), dir = off => Math.abs(off + tw/2) <= 4 ? 0 : off + tw/2 < 0 ? -1 : 1;
   for (const lift of SPEECH.lifts) for (const q of SPEECH.sides){ const off = Math.round(-6 - r*q); out.push({off, lift, dir: dir(off), cost: lift*1.2 + Math.abs(q - .5)*r*.6}); }
-  for (const lift of SPEECH.outLifts) for (const o of SPEECH.out) if (o <= lift - 6) for (const off of [4 + o, -4 - tw - o]) out.push({off, lift, dir: dir(off), cost: 14 + o*.8 + lift*1.2 + r*.3});
   out.sort((a, b) => a.cost - b.cost); K.set(tw, out); return out; }      // (kept by width: the same few widths come every frame)
 /* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
 const DEPTH_TIE = .2;
@@ -905,17 +903,18 @@ export class WorldView {
      Each bubble's turn: one begun with others comes SPEECH.stagger seconds after the one before it, fading in over
      SPEECH.fade; the ones already showing are laid first and keep their place while it stays free, so a new one fits round
      them. Each takes the nearest free spot of speechSpots: its tail's tip SPEECH.near over its speaker's head, the bubble
-     out to the left or right of it, then a short way up on a longer tail; never over another bubble or its tail, the HUD's
-     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room */
+     leaning left or right over it, then a little way up on a longer tail; never over another bubble or its tail, the HUD's
+     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room. A
+     conversation (b.c, view/chatter.js) waits with it, its unsaid lines held back SPEECH.hold seconds at most (24 Dec) */
   laySpeech(k, W, Hc){
     const now = this._lnow || 0, ST = this._spT || (this._spT = new Map()), here = new Set(), A = [];
     for (const b of this.labels) if (b.kind === 'bubble' && !(b.t < 0)){      // (an answer waiting its turn, iq-m5-078: said once its t passes nought)
       const key = (b.who != null ? b.who : Math.round(b.x)) + '|' + b.text; here.add(key); let st = ST.get(key);
-      if (!st){ st = {at: Math.max(now, (this._spLast != null ? this._spLast : -9) + SPEECH.stagger), who: b.who, text: b.text, late: b.late || null}; this._spLast = st.at; ST.set(key, st); }
+      if (!st){ st = {at: Math.max(now, (this._spLast != null ? this._spLast : -9) + SPEECH.stagger), who: b.who, text: b.text, late: b.late || null, src: b.src || null}; this._spLast = st.at; ST.set(key, st); }
       if (b.late){ b.late.left -= st.from != null ? Math.max(0, Math.min(.2, now - (b.late.t || now))) : 0; b.late.t = now; }      // (a line said late counts its time from when it shows)
       A.push({b, st, key, hx: Math.round(b.x*k), hy: Math.round(b.y*k)}); }
     // a line whose time ran out before there was room for it is kept, and said late (render puts it back over its speaker)
-    for (const [key, st] of [...ST]) if (!here.has(key)){ if (st.from == null && !st.late && st.who != null){ const L = this._late || (this._late = []); L.push({id: st.who, text: st.text, left: Math.min(4, 1.4 + String(st.text).length*.04)}); if (L.length > SPEECH.late) L.shift(); } ST.delete(key); }
+    for (const [key, st] of [...ST]) if (!here.has(key)){ if (st.from == null && !st.late && st.who != null && !(st.src && st.src.c != null)){ const L = this._late || (this._late = []); L.push({src: st.src, id: st.who, text: st.text, left: Math.min(4, 1.4 + String(st.text).length*.04)}); if (L.length > SPEECH.late) L.shift(); } ST.delete(key); }
     // what speech keeps clear of: the HUD's own boxes, and the plates of the rooms and the pieces on the floor
     const obst = (this.avoid || []).slice();
     for (const l of this.labels) if (l.kind === 'tag'){ const pips = !(l.tier < 0) && l.tier > 0, tw = Math.max(textWidth(l.text), 26) + 10, th = pips ? 19 : 13; obst.push({x: Math.round(l.x*k - tw/2) - 1, y: Math.round(l.y*k) - th - 1, w: tw + 2, h: th + 2}); }
@@ -941,14 +940,17 @@ export class WorldView {
         if (bx < 2 || bx + tw > W - 2 || by < minY || tipY + rise > maxY) continue;
         const body = {x: bx, y: by, w: tw, h: th, k: 'b'}, bits = [body, {x: tx - 3, y: by + th, w: 7, h: 4, k: 't'}], tail = c.lift > 0 || tx !== hx;
         if (tail){ const n = 4 + c.lift; for (let i = 3; i < n; i += 3){ const w = TAIL_HALF(i, n)*2 + 4; bits.push({x: Math.round(tx + (hx - tx)*i/(n - 1)) - (w >> 1), y: by + th + i, w, h: Math.min(3, n - i), k: 't'}); } }
-        if (bits.some(a => taken.some(q => meets(a, q, a.k === 'b' && q.k === 'b' ? 2 : 1)))) continue;
-        if (bits.some(a => obst.some(q => meets(rise ? {x: a.x, y: a.y, w: a.w, h: a.h + rise} : a, q, a.k === 'b' ? 2 : 0)))) continue;
-        const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
+        bits.push({x: hx - 5, y: tipY, w: 11, h: SPEECH.near + 9, k: 'h'});      /* (the speaker's own head and the gap over it: no other bubble covers it, so its pointer never seems to point at the next bubble; two heads, or a tail by a head, may be close) */
+        if (bits.some(a => taken.some(q => a.k === 'h' ? q.k === 'b' && meets(a, q, 0) : q.k === 'h' ? a.k === 'b' && meets(a, q, 0) : meets(a, q, a.k === 'b' && q.k === 'b' ? 2 : 1)))) continue;
+        if (bits.some(a => a.k !== 'h' && obst.some(q => meets(rise ? {x: a.x, y: a.y, w: a.w, h: a.h + rise} : a, q, a.k === 'b' ? 2 : 0)))) continue;
+        const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => a.k !== 'h' && meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
         if (!got || cost < got.cost) got = {c, bx, by, tx, tail, bits, cost}; if (c === st.spot) break; }
-      if (!got) continue;
+      if (!got){ if (st.from == null && b.src && b.src.c != null && (st.held || 0) < SPEECH.hold){ const dt = Math.max(0, Math.min(.2, now - (st.wait != null ? st.wait : now))); st.wait = now; st.held = (st.held || 0) + dt;
+          for (const l of this.labels) if (l.src && l.src.c === b.src.c && (l === b || l.src.t < 0)) l.src.t = Math.max(l === b ? 0 : -99, l.src.t - dt); }
+        continue; }
       laid.add(P);      // no room near the speaker this frame: it waits its turn (its fade starts when it is first drawn)
       st.spot = got.c; if (st.from == null) st.from = now; for (const q of got.bits) taken.push(q);
-      out.push({b, lines, tw, th, bx: got.bx, by: got.by, tx: got.tx, tail: got.tail, lift: got.c.lift, hx, hy, tipY, boxes: got.bits, a: Math.min(ap, Math.max(0, Math.min(1, b.t*4))), rise}); }
+      out.push({b, lines, tw, th, bx: got.bx, by: got.by, tx: got.tx, tail: got.tail, lift: got.c.lift, hx, hy, tipY, boxes: got.bits.filter(q => q.k !== 'h'), a: Math.min(ap, Math.max(0, Math.min(1, b.t*4))), rise}); }
     return out; }
   /* a tag that makes way: eased out quickly while something is over it, back slowly after (412); 0..1 */
   coverA(key, cov){ const M = this._covA || (this._covA = new Map()), t = this._lnow || 0, q = M.get(key) || {a: 1, t}, dt = Math.max(0, Math.min(.2, t - q.t)); q.t = t;
@@ -2101,10 +2103,10 @@ export class WorldView {
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip}); }
     const spk = id => run.heroes.find(q => q.id === id) || (run.qnpc && run.qnpc.id === id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === id && q.alive), talking = new Set();
     for (const b of run.bubbles){ talking.add(b.id); const h = spk(b.id); if (!h || h.downed && !h.talks) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
-      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
+      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id, src: b}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
     /* a line that found no room in its own time, said late once there is (laySpeech, 412), unless its speaker is saying
        something else now; one whose speaker is gone or down goes with them */
-    if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone);
+    if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone && !(run.sayTrue && !run.sayTrue(L)));      /* (and one no longer true is not said, 24 Dec: sim/talktruth.js) */
       for (const L of this._late){ if (talking.has(L.id)) continue; const h = spk(L.id); if (!h || h.downed && !h.talks){ L.gone = true; continue; } const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
         this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: L.text, t: L.left, hy: h.y, who: h.id, late: L}); } }
     for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y, who: 'f:' + (b.f.id != null ? b.f.id : b.f.name)}); }      /* a camp follower's own words (view/grandcamp.js) */
