@@ -31,6 +31,7 @@ import { stewardEquip, startOf, addToStash } from './guild.js';
 import { stewardShop, takeDraughts, priceScale } from './town.js';
 import { stayHours, placeById, PLACES, WALK_PX } from './world.js';
 import { questSites, purposeWords } from './life.js';
+import { the } from './words.js';
 import { questTitle } from './questlog.js';
 import { questOpts, lairBoss, qdDepart } from './questdungeons.js';
 import { DUNGEON_GEN } from './dungeon.js';      // the floor builder's version a new contract is laid with (the art pass of 11 Dec)
@@ -42,7 +43,7 @@ import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, placeNode, setNext, placeEnds } from './company.js';
+import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, freshFirst, placeNode, setNext, placeEnds } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork, campGave, campFirst, theCamp, nearCamp, CAMP_TUNE as FC_TUNE } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
@@ -496,10 +497,10 @@ export function tripStep(g){
     const lv = Math.round(F.names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / F.names.length);
     // the Steward favours a dungeon an open quest needs cleared, when it is within reach of the party's level (sim/life.js)
     const rsite = dest ? null : riftNear(g, lv, place);      // a Hollow Rift open near by, there and done before it closes: three days only, ahead of the quests that wait (iq-m5-327)
-    const qs0 = dest || rsite ? null : questSite(g, lv), cf = qs0 ? campFirst(g, lv, qs0) : null, qsite = cf ? null : qs0;      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060; a forward camp's own work first, sim/camps.js campFirst)
-    const cw = dest || qsite || rsite ? null : cf || campWork(g, lv), site = dest ? siteById(dest) : rsite || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
+    const qs0 = dest || rsite ? null : questSite(g, lv), cf = qs0 ? campFirst(g, lv, qs0) : null, nw = cf ? null : freshFirst(g, lv, qs0, place, pickSalt(T)), qsite = cf || nw ? null : qs0;      /* (nw: a new dungeon before a set's again) */      // (sim/company.js: a story's dungeon even when the Company has outgrown it, iq-m5-060; a forward camp's own work first, sim/camps.js campFirst)
+    const cw = dest || qsite || rsite || nw ? null : cf || campWork(g, lv), site = dest ? siteById(dest) : rsite || nw || qsite || cw || pickContract(g, lv, null, placePt(place), pickSalt(T));      // working from a forward camp: work near it first (sim/camps.js)
     // why the Steward chose it, said in the feed (the user's points 13 and 25, 31 Oct)
-    const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
+    const sWhy = !site ? null : dest ? (pick ? null : why) : rsite ? `a Hollow Rift is open at ${site.name}, and the Company can be in and out before it closes` : nw ? `new to the Company, and ${the(qs0.name)} can wait for one contract` : qsite ? `a quest wants ${site.name} cleared` : cw ? 'work near the forward camp' : `a contract at level ${siteLevel(g, site)} to suit the Company's level (${lv}) near ${placeName(place)}` + ((c => c ? ', ' + leanWords(c) : '')(commLean(g, site).c)) + adaptWord(g, famsOf(site), f => (FAMILIES[f] || {}).plural || f);      // (a family there that has adapted, sim/adapt.js, M6.5)      // (a site the Steward named itself: the quest the player tracks, sim/questlog.js)
     if (!site){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'has no contract it can take yet'}); return null; }      // the wounded stay with it (T.carry)
     // one of the Company out on a Party Finder run with nobody in their seat: never a suicide mission (sim/finder.js longOdds)
     { const gap = unfilled(g, F.stand); if (gap.length){ const lo = longOdds(g, site, F.names);
@@ -512,6 +513,7 @@ export function tripStep(g){
     pinRides(fitScenes(events, end - g.clock), end - g.clock);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = (path.door && entrances(site, g).find(e => e.city === path.door)) || pickEntrance(g, site);      // going in from the city by its own way (sim/world.js CITY_WAYS, SF1)
+    if (nw) fixCompany(g).setOwed = true; else if (qsite) delete fixCompany(g).setOwed;
     if (place === 'hall') noteLeft(g);      // (for the talk: how long the Company is away, iq-m5-202)
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, counsel: place === 'hall' && emeritusHome(g) || undefined, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);

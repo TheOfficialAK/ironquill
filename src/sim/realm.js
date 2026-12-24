@@ -385,9 +385,9 @@ export const pickSalt = T => !T ? 0 : T.start != null ? T.start : T.readyAt != n
    lies nearer (the cleared places near by taken again, thin pickings and all); an urgent notice or a patron's contract
    is a purpose of its own and goes past both; quests, the story and the player's own pick never pass through here */
 export const STEWARD_PICK = {below: 4, reach: 10};
-export function pickContract(g, partyLv, focus, from, salt){
+export function pickContract(g, partyLv, focus, from, salt, only){      // (only: the Steward's own narrowing, company.js freshFirst)
   const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
-  let cands = SITES.filter(s => !blocked(g, s));
+  let cands = SITES.filter(s => !blocked(g, s) && (!only || only(s)));
   if (!cands.length) return null;
   { const purpose = s => (g.town && g.town.urgent && g.town.urgent.site === s.id) || patronFor(g, s.id) || ashLean(g, s).purpose, hrs = s => from ? Math.hypot(s.x - from[0], s.y - from[1]) / WALK_PX : 0;
     const low = s => siteLevel(g, s) < partyLv - STEWARD_PICK.below && !purpose(s), far = s => hrs(s) > STEWARD_PICK.reach && !purpose(s);

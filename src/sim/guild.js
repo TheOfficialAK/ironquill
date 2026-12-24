@@ -371,7 +371,7 @@ function settleSite(g, run){
   const RL = g.realm, s = run.site && siteById(run.site); if (!RL || !s) return;
   const R = run.result, st = RL.sites[s.id] || (RL.sites[s.id] = {state: 'charted', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0});
   const first = R.won && !st.clears;
-  st.visits++; st.last = dayNo(g);
+  st.visits++; st.last = dayNo(g); if (!run.squadName) st.co = true;      // (co: the Company itself has been in, company.js freshFirst)
   if (run.ropts && run.ropts.ent != null){ const es = entState(g, s, run.ropts.ent); es.last = dayNo(g); if (R.won){ es.clears++; es.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; es.by = null; } }
   if (first) addTrophy(g, s);
   // the site's own master (iq-m5-054): the Bestiary records it the first time it falls, and counts each time after

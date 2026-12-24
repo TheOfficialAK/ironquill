@@ -34,5 +34,14 @@ export async function data(){
   for (const [sid, kid] of Object.entries(C.DOOR_KEYS)){ if (!L.some(s => s.id === sid)) o.keys.push(`The key ${kid} opens ${sid}, which is no high dungeon.`); if (!C.CURIOS[kid]) o.keys.push(`${sid}'s key ${kid} is not a curio.`);
     const own = () => [...((g.company && g.company.pack && g.company.pack.items) || []), ...(Array.isArray(g.cabinet) ? g.cabinet : [])].filter(q => q && q.kind === 'curio' && q.id === kid).length;
     C.doorKey(g, sid, 'x', 'x'); C.doorKey(g, sid, 'x', 'x'); if (own() !== 1) o.keys.push(`${sid} gave its key ${own()} times in two wins, not once.`); }
+  { /* before a set's dungeon again, one new to the Company, once between two goes, and never by one hurt or worn */
+    const Co = await imp('src/sim/company.js'), g = G.newGuild(), q = R.siteById('sixthdawn'); g.realm.rank = 'B'; g.rooms = Object.assign({}, g.rooms, {maproom: 3}); R.chart(g);
+    const C = Co.fixCompany(g); for (const n of C.members) g.heroes[n].lv = 53;
+    const at = () => Co.freshFirst(g, 53, q, 'sixthdawn', 1), n0 = at(); g.realm.sites.sixthdawn.co = true; const n1 = at();
+    if (n0) o.keys.push('A new dungeon is put ahead of a quest\'s own first go.');
+    if (!n1 || n1.id === 'sixthdawn' || (g.realm.sites[n1.id] || {}).co) o.keys.push(`Before a set's dungeon again the Steward finds ${n1 ? n1.id : 'nothing'}, not one new to the Company.`);
+    if (n1){ g.realm.sites[n1.id].co = true; const n2 = at(); if (n2 && n2.id === n1.id) o.keys.push(`${n1.id} is new to the Company twice.`); delete g.realm.sites[n1.id].co; }
+    C.setOwed = true; if (at()) o.keys.push('Two new dungeons run between two goes at a set.'); delete C.setOwed;
+    g.heroes[C.members[1]].stress = .9; if (at()) o.keys.push('A worn Company is sent to a new dungeon.'); }
   return judge(o).map(t => F('error', 'high dungeons', t, AT)); }
 export const canary = () => judge({near: ['C', 'B', 'A', 'S'], early: [['D', 'x']], own: [['title', 'the One', 'a'], ['title', 'the One', 'b']], gaps: [['a', 'b', 10]]}).length === 3;

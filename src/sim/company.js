@@ -32,6 +32,8 @@ import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
 import { heldByGear, smithDetour, wornEnough } from './wear.js';
 import { REST as REST_H } from './trip.js';      // the rest on arriving somewhere (the smith's detour compares it)
 import { relicPower } from './relics.js';
+import { longOdds } from './finder.js';
+import { the } from './words.js';
 import { setSites } from './sets.js';      // item sets (iq-m5-217)
 
 /* A Company of six (the user, 3 Nov): the four founders ride with it for good (never swapped out); the guild's rank
@@ -288,8 +290,18 @@ export const nextStop = g => (g.realm && g.realm.next) || null;
 export const questReach = (g, siteOrId, lv) => { const s = typeof siteOrId === 'string' ? siteById(siteOrId) : siteOrId; if (!s || blocked(g, s)) return false;
   if (lv == null){ const names = companyParty(g).names; if (!names.length) return false; lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length); }
   return siteLevel(g, s) - lv <= 6; };
-export function questSite(g, lv){      // (an escort with the Company first)
-  return qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null; }      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
+const storySite = (g, lv) => qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an escort with the Company first)
+export const questSite = (g, lv) => storySite(g, lv) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
+/* before going back to an item set's dungeon (Alastair, 24 Dec: "yes try new dungeons"): one near by the Company has never
+   been in, at its level and a fair fight, or null. One between two goes at the set (C.setOwed, sim/trip.js), so the hunt for
+   it goes on; never ahead of a story, a town quest or an escort (storySite), nor with one of the Company hurt, away or
+   worn (a stress of .75, "At the edge") */
+const beenIn = (g, id) => { const st = g.realm.sites[id]; return !!(st && (st.co || st.wonAt != null)); };      // (the Company itself, not a squad; wonAt: a save from before co)
+export function freshFirst(g, lv, q, from, salt){
+  const C = fixCompany(g); if (!q || C.setOwed || storySite(g, lv) || !beenIn(g, q.id)) return null;
+  const names = companyParty(g).names; if (C.members.some(n => !names.includes(n) || injured(g, g.heroes[n]) || (g.heroes[n].stress || 0) >= .75)) return null;
+  const at = placePt(from); if (!at) return null;
+  return pickContract(g, lv, null, at, salt, s => !s.rift && !s.quest && !beenIn(g, s.id) && Math.hypot(s.x - at[0], s.y - at[1])/WALK_PX <= STEWARD_PICK.reach && siteLevel(g, s) >= lv - STEWARD_PICK.below && !longOdds(g, s, names, 1)); }
 /* an escort with the Company and fit to go in, whose dungeon the Company can take */
 export const escortWaiting = g => !!qdWithCompanyReady(g).find(q => questReach(g, q.site));
 /* when the Company could be home from `place`, by the roads and the nights by the road, for the raid scouted on the hall:
@@ -362,7 +374,7 @@ function smithNext(g, place){
   const pick = D => ({place: D.place, why: D.why, smith: D, purpose: {k: 'smith'}});
   if (T.smithGo && T.smithGo.from === place && T.smithGo.at === T.campAt) return pick(T.smithGo);
   const names = (T.party || []).filter(n => g.heroes[n]); if (!names.length || !wornEnough(g, names, g.clock)) return null;      // (cheap first)
-  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = (q0 && campFirst(g, lv, q0)) || q0 || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T));
+  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = (q0 && campFirst(g, lv, q0)) || freshFirst(g, lv, q0, place, pickSalt(T)) || q0 || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T));
   const D = smithDetour(g, place, names, s ? s.id : null, {until: T.readyAt, rest: REST_H[(g.charter || {}).care || 'Balanced']*(1 - relicPower(g, 'rest'))});
   return D ? pick(D) : null;
 }
@@ -403,6 +415,7 @@ export function stewardPreview(g){
   const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length);
   const q = questSite(g, lv), cf = q && campFirst(g, lv, q);
   if (cf) return {place: cf.id, name: cf.name, why: 'work near the forward camp first'};
+  const nw = freshFirst(g, lv, q, from, pickSalt(T)); if (nw) return {place: nw.id, name: nw.name, why: `new to the Company, before ${the(q.name)} again`};
   if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
   const s = pickContract(g, lv, null, placePt(from), pickSalt(T)); if (!s) return null;
