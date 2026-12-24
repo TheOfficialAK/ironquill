@@ -7293,3 +7293,22 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
   same game days. A master's last moment slows on top. Effects, numbers, warnings and bubbles last as long against the blows as before;
   sounds keep their own pitch. The background, time away and the Ashfall War (already at its natural pace) are untouched.
 - Check: the static "a watched scene keeps the game's pace" (the ease, the hold, the way back) and, in a browser, `tools/watchpace289.cjs`.
+
+## A raid's picture, the waste taken out (24 Dec; for the raids' build)
+
+A raid in the living hall draws slower than the quiet hall at night. Waste found by profile and taken out, the picture the same,
+no effect, resolution or budget touched:
+- `src/gfx/glbatch.js`: dashed outlines (`dashed`: a song's rings, the reach marks) and shapes that bend inwards or have up to 16
+  corners (`earsOf`: arrowheads, impact stars) are drawn on the chip; each went by the scratch canvas, a big box copied a frame.
+- `src/view/guildlivery.js`: the house shields' shadows on the walls are made black once (`blackOf`), not filtered every frame.
+- `src/view/hallsiege.js siegeWalk`: a fighter running to a post that moves seeks the way again every two seconds at most, not each
+  time the post has moved two paces.
+- `src/main.js townWarm`: no town is built in the background behind a raid being watched; `hud.js waits`: the tab dots read every
+  two seconds then.
+Old and new on the same GitHub machine, chip on, 55 heroes, night (probe 51550230067): the last frames that fell off the chip are
+gone (up to 11 calls a frame in a horde to 0). A horde at full speed 144 ms a frame to 132 (the quiet hall 116), slowed four times
+328 to 305 (the hall 215 to 222); a guild raid slowed 318 to 299, at full speed as quick as the hall (110 and 114, within the
+runs' noise). What is left is the fight itself, no waste of size found: in the slowed horde its own thinking is 18% of a frame
+(at 30 frames a second a step falls in two frames of three, so far less), then the fighters' bodies, words and effects. A horde
+measures 2,958 to 2,996 draws a frame before and after, over the 2,900 a raid is allowed (`view/framebudget.js`); the deploy's own
+raid check, a guild raid, measures about 2,630.
