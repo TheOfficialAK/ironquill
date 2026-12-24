@@ -32,7 +32,7 @@ export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_ei
   n_barrowfirst: [408, 3310], n_winterdoor: [310, 2954], n_lowtower: [248, 3228], n_graincut: [452, 3096],
   n_candle: [346, 2796], n_widow: [892, 2806], n_larder: [650, 2678], n_ninebells: [1034, 3078],
   n_assize: [2148, 2744], n_refectory: [2556, 2834], n_tallyman: [2888, 1266], n_unlit: [2620, 762], n_menagerie: [3512, 2526], n_mastwood: [3294, 1526],
-  n_lowtide: [3546, 2160], n_playhouse: [2016, 2048], n_saltcathedral: [3712, 1706], n_hourmill: [1390, 2640], n_goodwater: [2680, 2556], n_stayedfair: [3048, 2964]};
+  n_lowtide: [3490, 2105], n_playhouse: [2016, 2048], n_saltcathedral: [3712, 1706], n_hourmill: [1345, 2571], n_goodwater: [2680, 2556], n_stayedfair: [3048, 2964]};
 export const HIGH_ROADS = [['hall', 'n_cistern'], ['hall', 'n_oldforge'], ['n_brack', 'n_eighth'], ['n_brack', 'n_hedgeking'], ['hall', 'n_undercroft'],
   ['n_cistern', 'n_barrowfirst'], ['n_hob', 'n_winterdoor'], ['n_eighth', 'n_lowtower'], ['n_brack', 'n_graincut'],
   ['n_hob', 'n_candle'], ['n_wendel', 'n_widow'], ['s9', 'n_larder'], ['w1', 'n_ninebells'],
@@ -101,7 +101,7 @@ Object.assign(SITE_SET, HIGH_SET);
 export const HIGH_OFF = {cistern: [-16, 16], coldarmoury: [-16, 18], eighthlamp: [-18, 10], hedgeking: [-18, -12], undercroft: [8, 24], firstmound: [-18, 10],
   winterdoor: [-20, 16], lowtower: [-18, 12], graincut: [-12, -16], candledrift: [-16, -16], widowsmuster: [18, -16], giantslarder: [20, 12], ninebells: [-4, 22],
   assize: [20, 6], refectory: [18, -4], tallyman: [12, -16], unlit: [20, -2], menagerie: [-12, 14], mastwood: [20, -7],
-  lowtide: [-12, -13], playhouse: [-16, 12], saltcathedral: [-12, -16], hourmill: [15, -11], goodwater: [9, 19], stayedfair: [12, 16]};
+  lowtide: [-14, -15], playhouse: [-16, 12], saltcathedral: [-12, -16], hourmill: [-15, -11], goodwater: [9, 19], stayedfair: [12, 16]};
 /* a spur of these is the way to its own dungeon only: an older dungeon (or one that comes and goes) standing by it is
    still reached by the roads it always was, so no older journey changes its line or its hours (sim/travel.js roadBeside) */
 const SPOTS = new Set(HIGH_ROWS.map(([id, , , , n]) => (HIGH_NODES[n][0] + HIGH_OFF[id][0]) + ',' + (HIGH_NODES[n][1] + HIGH_OFF[id][1])));

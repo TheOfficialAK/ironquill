@@ -1,7 +1,7 @@
 // The high dungeons on today's map (Dec 2026, src/sim/highdungeons.js; the plan world-growth/high-dungeons.md):
 //   data  every rank from C to S opens at least one of them near the hall; nothing at all is said of one before it is
 //         charted, no rumour either (a rumour gives its name away); no two alike (name, story, master, title); each on a
-//         spur of its own, dry and clear of every other dungeon; a door won through gives its key once, and only its own;
+//         spur of its own, dry and clear of every other dungeon and sight; a door won through gives its key once, and only its own;
 //         each a floor deeper than its grade with foes that think above it (the owner: "interesting battles").
 // The canary hands judge() a dungeon known at rank D, two under one title and a pair on one spot.
 import path from 'path';
@@ -18,13 +18,14 @@ export function judge(o){ const out = [];
   for (const k of o.keys || []) out.push(k);
   return out; }
 export async function data(){
-  const R = await imp('src/sim/realm.js'), M = await imp('src/sim/monsters.js'), G = await imp('src/sim/guild.js'), C = await imp('src/sim/curios.js'), X = await imp('src/world/crossings.js');
+  const R = await imp('src/sim/realm.js'), M = await imp('src/sim/monsters.js'), G = await imp('src/sim/guild.js'), C = await imp('src/sim/curios.js'), X = await imp('src/world/crossings.js'), SI = await imp('src/sim/sights.js');
   const L = R.SITES.filter(s => s.late), hall = R.NODES.hall, o = {early: [], near: [], own: [], gaps: [], wet: [], keys: []};
   for (const s of L){ const b = M.bossSpec(s); if (!(s.wits > 0) || s.floors <= R.GRADES[s.grade].floors) o.keys.push(`${s.name} is no closer a fight than its grade: no deeper, or no cleverer.`);
     if (Math.hypot(s.x - hall[0], s.y - hall[1]) < NEAR) o.near.push(R.GRADES[s.grade].rank);
     o.own.push(['name', s.name, s.id], ['story', s.blurb, s.id], ['master', b.given, s.id], ['title', b.title, s.id]);
     const [x, y] = X.siteSpot(s); if (X.waterAt(x, y)) o.wet.push(s.id);
-    for (const q of R.SITES) if (q !== s && !q.dyn) o.gaps.push([s.id, q.id, Math.hypot(s.x - q.x, s.y - q.y)]); }
+    for (const q of R.SITES) if (q !== s && !q.dyn) o.gaps.push([s.id, q.id, Math.hypot(s.x - q.x, s.y - q.y)]);
+    for (const q of SI.SIGHTS) o.gaps.push([s.id, q.id, Math.hypot(s.x - q.x, s.y - q.y)]); }
   for (const rank of ['F', 'D', 'C', 'B']){ const g = G.newGuild(); g.realm.rank = rank; g.rooms = Object.assign({}, g.rooms, {maproom: 3}); R.chart(g);
     for (const s of L){ const st = g.realm.sites[s.id]; if (st && (st.state !== 'charted' || ['F', 'D'].includes(rank) || s.grade > R.gradeTop(rank))) o.early.push([rank, s.id]); } }
   { const g = G.newGuild(); g.realm.rank = 'C'; g.rooms = Object.assign({}, g.rooms, {maproom: 0}); const n = () => g.realm.feed.filter(f => /old seat's/.test(f.text || '')).length; R.chart(g); R.chart(g); g.rooms.maproom = 3; R.chart(g); R.chart(g);
