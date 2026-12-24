@@ -502,7 +502,7 @@ export class Hud {
     this.modal = m; this.sel = null; if (m) this.watchScene = false; this.peek = null; if (m && m.k !== 'hallmap'){ this.npc = null; this.trophy = null; } }
   /* ---------------------------------------------------------------- what waits for you (iq-m5-184, the UI redesign's B1) */
   /* everything waiting now (view/waits.js), read at most a few times a second and again as soon as a sheet opens */
-  waits(){ const now = performance.now(), G = this.guild; if (this._w && this._w.g === G && now - this._w.t < 400) return this._w.list;
+  waits(){ const now = performance.now(), G = this.guild; if (this._w && this._w.g === G && now - this._w.t < (this.raidRun ? 2000 : 400)) return this._w.list;
     const run = this._run, haul = run && run.result && this.showResult != null && this.showResult === run.seed && this.mode !== 'run' ? {name: run.name, seed: run.seed} : null;
     let list = []; try { list = G ? waitsOf(G, {raise: !this.raidRun ? raiseNow(G) : null, haul, beyondSeen: this.beyondSeen, inDungeon: !!(G.realm && G.realm.trip && G.realm.trip.phase === 'delve' && this.live)}) : []; } catch (e) { list = []; }
     this._w = {t: now, g: G, list}; return list; }
