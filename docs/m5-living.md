@@ -7280,3 +7280,16 @@ Drawing only (`src/view`): where the party camps, its beds, the watch, what a ni
 - The dungeon's party panel holds its effects or level 1.1 s (`src/view/hud.js fxHeld`, was 1 s): the anti-flicker check's own limit is a second, and it once read 999 ms.
 - A town's nameless crowd are never called by their ids ("I'd hold cw8's coat", seen on the phone pictures): `anon` in `view/citymap.js lifeChat`, read by `view/lifetalk.js`; a line that needs a name is left for people who have one. Held by `tools/police/talktruth.mjs data`.
 - A hero's name no longer shows through the foot of a speech bubble coming in just above it (a bubble comes in from 3 px under its place; the first final run's screen check caught it once): `view/world.js drawLabels` keeps the names, floats and dice clear of that much more. Held by `tools/police/talktruth.mjs names`, run with the pointers.
+
+## Watched fights at their natural pace (24 Dec; its own commit from 428, ahead of the raids' build)
+
+The user, 24 Dec: "raids can run slower, unlike dungeons where everythign feels sped up", then "Yes, slow the fights". At 1x the
+game runs half as fast again as the sim (`src/main.js PACE`), so fights looked sped up.
+- `src/view/fightpace.js`: while a fight is on screen the clock eases over half a second to the sim's own rate, two thirds of
+  today's 1x, and holds there three seconds after it, so foes coming one after another never jerk it. 2x and 4x by the same share.
+- Which (`src/main.js fightSeen`, by what the last frame showed): a contract's fight, a scene's (the road, a great beast, a squad's
+  work, the Tourney's bouts), a camp's, and the whole of a raid, ours or theirs, live or again. Walking, puzzles and camps keep their pace.
+- One place (`campPace`): the realm's clock, the contract and the fight slow together, so the same seed gives the same fight and the
+  same game days. A master's last moment slows on top. Effects, numbers, warnings and bubbles last as long against the blows as before;
+  sounds keep their own pitch. The background, time away and the Ashfall War (already at its natural pace) are untouched.
+- Check: the static "a watched scene keeps the game's pace" (the ease, the hold, the way back) and, in a browser, `tools/watchpace289.cjs`.

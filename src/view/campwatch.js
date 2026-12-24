@@ -81,14 +81,14 @@ export class CampWatch {
     this.buildings = this.allB.slice(); this.packN = -1;
     // each bedroll's 3D bed (inside3d gave its prop p.bed): the sleeper lies in it
     this.bedOf = new Map(); const B = d.spots.beds || []; B.forEach((b, i) => { if (b.cell){ const p = d.props.find(q => Math.floor(q.x) === b.cell[0] && Math.floor(q.y) === b.cell[1] && q.bed); if (p) this.bedOf.set(i, p.bed); } else if (b.type !== 'tent') this.bedOf.set(i, b); }); }
-  tick(g, dt){ const run = this.run; if (!run) return;
+  tick(g, dt, k = 1){ const run = this.run; if (!run) return;      /* (k: a fight's natural pace, view/fightpace.js) */
     if (this.tail && this.pack && !this.pack.done){ const P = this.pack, was = P.doused; strikeStep(P, run, dt*PACE); this.standing();
       if (!was && P.doused){ const [x, y] = P.doused.at; this.fx.push({k: 'smoke', x, y, t: 0, life: 16, seed: 1.3}, {k: 'sparks', x, y, t: 0, life: 2.2, seed: 2.1}); }      // (the fire doused: its smoke and the last embers)
       if (!this.said0 && P.t > 1.2){ this.said0 = true; const h = run.heroes.find(q => !q.sleep && !q.carried); if (h && !run.bubbles.some(b => b.id === h.id) && Math.random() < .7) run.bubbles.push({id: h.id, text: speak({name: h.name, cls: h.cls, traits: h.traits || []}, leaveLine('strike')), t: 2.4}); }      // (a word as they start: the talk bank's own, sim/talkbank.js LEAVE_SAY)
       for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0);
       this.apart(); if (P.done) this.setOut(); return; }
     if (this.tail){ leaveTick(this, this.tail, dt); this.apart(); for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0); return; }
-    this.acc = (this.acc || 0) + dt*PACE; let n = 0; while (this.acc >= .05 && n++ < 40){ this.acc -= .05; if (!run.result) sceneStep(run); else { run.t += .05; for (const b of run.bubbles) b.t -= .05; run.bubbles = run.bubbles.filter(b => b.t > 0); }
+    this.acc = (this.acc || 0) + dt*PACE*k; let n = 0; while (this.acc >= .05 && n++ < 40){ this.acc -= .05; if (!run.result) sceneStep(run); else { run.t += .05; for (const b of run.bubbles) b.t -= .05; run.bubbles = run.bubbles.filter(b => b.t > 0); }
       for (const e of run.events) if (e.type === 'campfx') this.fx.push({k: e.k, x: e.x, y: e.y, t: 0, life: e.k === 'aurora' ? 9 : e.k === 'star' ? 1.6 : e.k === 'flies' ? 8 : e.k === 'wisp' ? 7 : e.k === 'eyes' ? 5 : 4, seed: Math.random()*9}); }
     for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
     // the quiet hour's life: someone snores, the watch sees to the fire, a word between those awake
