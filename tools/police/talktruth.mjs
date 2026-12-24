@@ -57,7 +57,7 @@ export async function claims(o){ o = o || {}; const out = [], T = await imp(TT),
   if (!T.falseClaim(feast, away, W)) out.push(F('error', AREA, 'The Company is in a dungeon and its homecoming from a feast is let through.', TT)); if (T.falseClaim(feast, g, W)) out.push(F('error', AREA, 'The Company is home and its homecoming is refused.', TT));
   out.push(F('info', AREA, `${n} lines that say how things stand, each tested as it is said and while it shows.`, TT)); return out; }
 
-async function guild(label){ const S = await imp('src/sim/save.js'), dir = path.join(ROOT, 'tools/savecorpus'); if (!globalThis.localStorage) globalThis.localStorage = {getItem: () => null, setItem(){}, removeItem(){}};
+export async function guild(label){ const S = await imp('src/sim/save.js'), dir = path.join(ROOT, 'tools/savecorpus'); if (!globalThis.localStorage) globalThis.localStorage = {getItem: () => null, setItem(){}, removeItem(){}};
   const f = path.join(dir, 'iq-m5-290', label + '.json.br'); if (!fs.existsSync(f)) return null; const keys = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(f)).toString()).keys, k = Object.keys(keys).find(q => /guild|save/.test(q) && typeof keys[q] === 'string' && keys[q].length > 5000);
   return S.loadGuild(keys[k], null).guild; }
 

@@ -26,7 +26,7 @@ import { bodyOf, bendBody, bendHem, shadeUnder } from './onebody.js';      // a 
 import { PixelLru } from '../gfx/lru.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
-import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
+import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, ONCE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/, SLUNG = /^ho_ranger_(?!quiver_hip)/;      // (SLUNG: a quiver on the back, behind the body from the front; one at the hip hangs before it)
@@ -725,7 +725,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
     const tempo = e.bt && e.bt.pace && e.team !== 1 ? blowTempo(e.bt.pace) : 1;      // a blow's timing by its weapon's base: a dirk flickers, a war axe falls slow and heavy (iq-m5-158, sim/bases.js)
     const ak = (now - s.atk)/((ATTACKS[s.bashNow ? 'bash' : style] || ATTACKS.slash).dur*(s.bashNow ? 1 : tempo)), ck = (now - s.cast)/((ATTACKS[cstyle] || ATTACKS.cast).dur*Math.max(1, (s.castDur || .5)/.6));
-    const work = WORK_POSE[o.work || A.work] || (e.bound ? 'kneel' : null);
+    const work = WORK_POSE[!o.work && A.lone && (!A.work || A.work === 'look') ? A.lone : o.work || A.work] || (e.bound ? 'kneel' : null); if (s.wk !== work){ s.wk = work; s.wk0 = now; }
     if (e.leapZ > 0){ P = Object.assign({}, CYCLES[s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'][0]); pk = s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'; if (pk === 'tuck') P.air = 1; }
     else if (ak >= 0 && ak < 1){ const st = s.bashNow ? 'bash' : e.gear && e.gear.offhand && PAIRED[e.gear.offhand.kind] && s.n % 2 === 0 ? 'dual' : style, i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES));
       P = atPose(ATTACKS[st] || ATTACKS.slash, (i + .5)/ATK_FRAMES); pk = 'a' + st + i; if (P.sq){ sq = P.sq; } }
@@ -737,7 +737,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (e.cast && e.cast.dur){ const k = Math.max(0, Math.min(1, 1 - e.cast.t/e.cast.dur)), i = Math.min(3, Math.floor(k*4)); P = mulPose(WINDUP.over, ease((i + 1)/4)); P.up = 1; pk = 'tw' + i; }      // a boss's telegraph: drawn back and rising for the whole cast
     else if (o.fight && e.target && e.cd > 0 && e.cd < .22*tempo*FIGHT_SLOW && WINDUP[style]){ const i = e.cd < .11*tempo*FIGHT_SLOW ? 1 : 0; P = mulPose(WINDUP[style], i ? 1 : .5); pk = 'w' + style + i; }
     else if (o.carrying) P = o.carrying === 'litter' ? Object.assign({}, CYCLES.give[0]) : Object.assign({}, CYCLES.lift[0]), pk = o.carrying === 'litter' ? 'carryL' : 'carry';      // (a litter's poles held low before them, a body over the shoulders held up: iq-m5-289)
-    else if (work && !moving) P = (cyc(work, 0, (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083)
+    else if (work && !moving) P = (cyc(work, 0, ONCE[work] ? Math.min(.999, (now - s.wk0)*WORK_RATE[work]) : (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083; a yawn or a stretch once, from its start: iq-m5-431)
     else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
     if (!P && WALK_HOLD[A.work]){ P = CYCLES[WALK_HOLD[A.work]][0]; pk = A.work; }      // a barmaid's tankard carried walking too; a sack on the shoulder (iq-m5-083)
     if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)

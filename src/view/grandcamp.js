@@ -34,6 +34,8 @@ export const GCAMP = {more: CAMP_DRESS.grand, on: true, rules: true, guards: 2, 
    (by the run's clock the night's quick time would have them twitch). GCAMP.postMax: a doorway further than this from
    the fire is watched from the edge of the light instead.) */
 /* a follower says a line of its own (FOLLOW_SAY by what is going on and who it is), picked by a hash: no random stream */
+/* somebody awake by f to hear it: another of the camp, or one of the Company up (iq-m5-431); a call or a welcome carries */
+const near = (run, S, f) => !!f && [...S.list, ...run.heroes].some(q => q !== f && !q.asleep && !q.downed && !(q.anim && q.anim.sleep) && Math.hypot(q.x - f.x, q.y - f.y) < 6);
 function say(S, f, kind, salt){ if (!f) return; const L = FOLLOW_SAY[kind][f.role]; S.say.push({f, text: L[hashSeed('gcsay', f.id, kind, salt) % L.length], t: GCAMP.say}); }
 export const grandHere = run => !!(GCAMP.on && run && run.d && guardsWatch(run) && !run.scene && !run.raid && !run.home);
 const nightOf = run => run && run.busy && run.busy.kind === 'night' && !run.busy.cancelled ? run.busy : null;
@@ -189,8 +191,8 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
   if (!N){ const [x, y] = S.door.at, d = Math.min(...(run.heroes || []).filter(h => !h.dead && !h.downed).map(h => Math.hypot(h.x - x, h.y - y)), 99);      // the Company passing the way in by day: a guard calls to them once a pass, so it is plain who they are
     if (d > GCAMP.gone) S.away = true; else if (d < GCAMP.hail && S.away){ S.away = false; S.hails = (S.hails || 0) + 1; say(S, S.list.find(q => q.role === 'guard'), 'wait', run.floorIdx*31 + S.hails); } }
   const nk = N ? N.n : 0; if (N && S.nightSaid !== nk && S.list.some(f => f.anim.work)){ S.nightSaid = nk; say(S, S.list.find(f => f.anim.work), 'catch', nk); }      // the first there greets the Company
-  if (!N && S.dawnSaid !== S.nightSaid && S.nightSaid){ S.dawnSaid = S.nightSaid; say(S, S.list[0], 'dawn', S.nightSaid); }      // packing up as the Company pushes on
-  if (N && N.phase === 'sleep' && !N.inFight && Math.floor(run.t/GCAMP.nightSay) !== S.nightT){ S.nightT = Math.floor(run.t/GCAMP.nightSay); const f = S.list[hashSeed('gcn', S.nightT) % S.list.length]; if (f.anim.work) say(S, f, 'night', S.nightT); }
+  if (!N && S.dawnSaid !== S.nightSaid && S.nightSaid){ S.dawnSaid = S.nightSaid; if (near(run, S, S.list[0])) say(S, S.list[0], 'dawn', S.nightSaid); }      // packing up as the Company pushes on
+  if (N && N.phase === 'sleep' && !N.inFight && Math.floor(run.t/GCAMP.nightSay) !== S.nightT){ S.nightT = Math.floor(run.t/GCAMP.nightSay); const f = S.list[hashSeed('gcn', S.nightT) % S.list.length]; if (f.anim.work && near(run, S, f)) say(S, f, 'night', S.nightT); }
   if (N && N.alarmAt != null && S.alarm !== N.alarmAt){ S.alarm = N.alarmAt; say(S, S.list.find(f => f.role === 'guard'), 'call', Math.floor(N.alarmAt)); }      // the guard on rounds shouts the camp awake
   const qn = quietNight(run, N);
   let g = 0; for (const f of S.list){ f.px = f.x; f.py = f.y;

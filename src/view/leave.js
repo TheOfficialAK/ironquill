@@ -226,7 +226,8 @@ const faceGate = (w, G) => { const f = G.gate; w.facing = (f[0] - w.x - (f[1] - 
 /* a word as they go (iq-m5-202, the talk bank's LEAVE_SAY): once a group and a kind at most, now and then, never from
    someone asleep; the map's adapter puts it in a bubble in the speaker's voice (A.say). Cosmetic: the views' random */
 export const LEAVE_TALK = {gather: .55, wait: .5, go: .6, hurt: .8, arrive: .5, waitAfter: 4};
-function talk(A, grp, kind, w){ if (!A.say || !w || w.asleep || w.lying) return; const S = grp.said || (grp.said = {}); if (S[kind]) return; S[kind] = true;
+function talk(A, grp, kind, w){ if (!A.say || !w || w.asleep || w.lying || !(grp.members || []).some(q => q !== w && !q.asleep && !q.lying && Math.hypot(q.x - w.x, q.y - w.y) < 6)) return;      /* (with one of them near enough to hear, iq-m5-431) */
+  const S = grp.said || (grp.said = {}); if (S[kind]) return; S[kind] = true;
   if (Math.random() >= (LEAVE_TALK[kind] || .5)) return; const k = grp.who === 'letgo' ? 'letgo' : String(grp.who || '').startsWith('r') && kind !== 'hurt' ? 'rival' : kind; try { A.say(w, leaveLine(k)); } catch (e) {} }
 export function leaveTick(map, A, dt){
   const list = map._leave, nowT = typeof performance !== 'undefined' ? performance.now() : Date.now(), gap = map._leaveAt ? nowT - map._leaveAt : 0; map._leaveAt = nowT; if (!list || !list.length) return;

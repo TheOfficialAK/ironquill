@@ -592,6 +592,10 @@ export const LOOK = {far: .55, hold: .4, tau: .35};
    store never keeps a frame's whole scope (and with it the frame's people, a town's carts and the old town) alive */
 const DROP_CHUNK = e => { e.cv.width = 0; e.cv.height = 0; };
 
+/* a word in a dungeon with nobody awake within nine tiles to hear it, out of a fight (a call in one carries), is not drawn
+   (iq-m5-431, the owner of a guard alone: "who is he talking to lol"); settled once as it comes, the sim's talk its own */
+const HEARD = new WeakMap(), unheard = (run, b, h) => { if (run.home || run.scene || run.raid || run.camp || run.inFight || h.asleep) return false; let u = HEARD.get(b);
+  if (u == null){ u = ![...run.heroes, ...(run.qnpc ? [run.qnpc] : []), ...(run.strangers || [])].some(q => q !== h && !q.asleep && !(q.downed && !q.talks) && q.alive !== false && Math.hypot(q.x - h.x, q.y - h.y) < 9); HEARD.set(b, u); } return u; };
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.LC = this.light; this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.LC.width = w; this.LC.height = h; }
@@ -2115,7 +2119,7 @@ export class WorldView {
     // the hall: a name plate on every room
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip}); }
     const spk = id => run.heroes.find(q => q.id === id) || (run.qnpc && run.qnpc.id === id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === id && q.alive), talking = new Set();
-    for (const b of run.bubbles){ talking.add(b.id); const h = spk(b.id); if (!h || h.downed && !h.talks) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
+    for (const b of run.bubbles){ talking.add(b.id); const h = spk(b.id); if (!h || h.downed && !h.talks || unheard(run, b, h)) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id, src: b}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
     /* a line that found no room in its own time, said late once there is (laySpeech, 412), unless its speaker is saying
        something else now; one whose speaker is gone or down goes with them */

@@ -4520,7 +4520,7 @@ function seasonal(S, se, sd){ const out = [];
   S.forEach((q, i) => { const t = Object.assign({}, q), r = hh(i, sd, 51);
     if (LEAVES.has(q.m)){ if (se === 'autumn'){ if (q.m === 'yew' || q.m === 'hedge') t.dots = ['rust', .1]; else t.m = r < .4 ? 'autumn' : r < .7 ? 'rust' : 'goldleaf'; }      // (12 Dec: the hedges and yews stay green in autumn, a fleck of russet: turned all gold they read as bales of hay down the lanes)
       else if (se === 'winter'){ if (q.m === 'yew' || q.m === 'hedge'){ /* evergreen: green under the snow that lies on its top (snowCapped, iq-m5-336k) */ } else { if (r < .7) return; t.m = 'bark'; t.dots = ['snow', .18]; } }      // (bare boughs; the hedges and yews keep their green, iq-m5-336k: half-bare hedges read as spotted white blocks)
-      else if (se === 'spring' && r < .35) t.dots = ['wblossom', .3]; }
+      else if (se === 'spring'){ if (q.m === 'yew' || q.m === 'hedge'){ if (r < .5) t.dots = ['leaf', .1]; } else if (r < .35) t.dots = ['wblossom', .3]; } }      /* (a clipped hedge has no blossom: white dots over a third of it read as frost in spring, the owner's photo of 25 Dec; a little new green instead) */
     out.push(t); });
   return out; }
 /* a thing's condition (iq-m5-034, src/world/rules.js): burned (a Cult raid: cloth burned through, wood charred, goods

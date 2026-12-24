@@ -6,7 +6,7 @@
    the clock runs at the camp's (main.js campPace): watching never slows it. Cosmetic: nothing here changes the guild.
    Snores, the watch tending the fire, a word by the fire (sim/chitchat.js) and the night's small lights (beasts' eyes,
    a falling star, fireflies, marsh-light, the northern lights) are drawn here. */
-import { lifeTalk } from './lifetalk.js'; import { lineTime } from './chatter.js';      /* people talking of their lives (24 Dec) */
+import { lifeTalk } from './lifetalk.js'; import { lineTime, spell } from './chatter.js';      /* people talking of their lives (24 Dec) */
 import { isTrue } from '../sim/talktruth.js';
 import { squiresFor } from './squireview.js';
 import { rankIndex } from '../sim/ranks.js';
@@ -84,7 +84,7 @@ export class CampWatch {
   tick(g, dt, k = 1){ const run = this.run; if (!run) return;      /* (k: a fight's natural pace, view/fightpace.js) */
     if (this.tail && this.pack && !this.pack.done){ const P = this.pack, was = P.doused; strikeStep(P, run, dt*PACE); this.standing();
       if (!was && P.doused){ const [x, y] = P.doused.at; this.fx.push({k: 'smoke', x, y, t: 0, life: 16, seed: 1.3}, {k: 'sparks', x, y, t: 0, life: 2.2, seed: 2.1}); }      // (the fire doused: its smoke and the last embers)
-      if (!this.said0 && P.t > 1.2){ this.said0 = true; const h = run.heroes.find(q => !q.sleep && !q.carried); if (h && !run.bubbles.some(b => b.id === h.id) && Math.random() < .7) run.bubbles.push({id: h.id, text: speak({name: h.name, cls: h.cls, traits: h.traits || []}, leaveLine('strike')), t: 2.4}); }      // (a word as they start: the talk bank's own, sim/talkbank.js LEAVE_SAY)
+      if (!this.said0 && P.t > 1.2){ this.said0 = true; const up = run.heroes.filter(q => !q.sleep && !q.carried), h = up.length > 1 && up[0]; if (h && !run.bubbles.some(b => b.id === h.id) && Math.random() < .7) run.bubbles.push({id: h.id, text: speak({name: h.name, cls: h.cls, traits: h.traits || []}, leaveLine('strike')), t: 2.4}); }      // (a word as they start: the talk bank's own, sim/talkbank.js LEAVE_SAY)
       for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0);
       this.apart(); if (P.done) this.setOut(); return; }
     if (this.tail){ leaveTick(this, this.tail, dt); this.apart(); for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0); return; }
@@ -97,11 +97,11 @@ export class CampWatch {
     if ((this.zz -= dt) <= 0){ this.zz = 3 + Math.random()*5; const sl = H.filter(h => h.sleep && !h.carried); if (sl.length){ const h = sl[Math.floor(Math.random()*sl.length)];
       if (Math.random() < .2 && !run.bubbles.some(b => b.id === h.id)){ const m = murmur(); this.said(h.name, m, asleep, H); run.bubbles.push({id: h.id, text: m, t: 2.2}); } else this.fx.push({k: 'zzz', x: h.x, y: h.y, t: 0, life: 2.4, seed: Math.random()*9}); } }
     this.lifeSay(dt, asleep, H);
-    if (run.result || this.playing && this.playing.startsWith('q:')){ if ((this.chat -= dt) <= 0){ this.chat = 4 + Math.random()*5; const aw = H.filter(h => !h.sleep && !h.downed && !run.bubbles.some(b => b.id === h.id)), awake = H.filter(h => !h.sleep).map(h => h.name);
+    if (run.result || this.playing && this.playing.startsWith('q:')){ if ((this.chat -= dt) <= 0){ this.chat = spell(asleep.length ? 30 : 9); const aw = H.filter(h => !h.sleep && !h.downed && !run.bubbles.some(b => b.id === h.id)), awake = H.filter(h => !h.sleep).map(h => h.name);
         if (this.lifeChat(g, run, aw, asleep, H)) return;
         if (aw.length){ const h = aw[Math.floor(Math.random()*aw.length)], hero = g.heroes[h.name]; let text = null;
-          for (let k = 0; k < 4 && !text; k++){ const t = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name), land: landOf(run.d)}); if (t && hero){ const v = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, t); if (!talkFault(v, h.name, awake, asleep) && isTrue(g, {where: 'camp'})(v)) text = v; } }
-          if (h.rest === 'sit' && aw.length === 1 && Math.random() < .5){ h.anim.work = 'light'; h.workT = 2; text = null; }
+          if (aw.length > 1) for (let k = 0; k < 4 && !text; k++){ const t = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name), land: landOf(run.d)}); if (t && hero){ const v = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, t); if (!talkFault(v, h.name, awake, asleep) && isTrue(g, {where: 'camp'})(v)) text = v; } }
+          if (h.rest === 'sit' && aw.length === 1 && Math.random() < .5){ h.anim.work = 'light'; h.workT = 2; }      // (a lone watch says nothing: there is nobody to hear it, iq-m5-431)
           if (text){ this.said(h.name, text, asleep, H); run.bubbles.push({id: h.id, text, t: Math.min(5, 2 + text.length*.05)}); } } } } }
   /* two or three of those awake talking a while (24 Dec, view/lifetalk.js): the opener now, the rest in their turn (tq) */
   lifeChat(g, run, aw, asleep, H){ if (aw.length < 2 || this.tq && this.tq.length || Math.random() > .7) return false; const L = aw.filter(h => g.heroes[h.name]).sort(() => Math.random() - .5).slice(0, 3); if (L.length < 2) return false;

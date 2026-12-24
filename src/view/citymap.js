@@ -11,7 +11,7 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
-import { Chatter, bubbleOn } from './chatter.js';      /* several talks at once (24 Dec) */
+import { Chatter, bubbleOn, TALKY, CHAT, remark, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { EVERY, guildLine, ctxOf } from '../sim/everyday.js';
 import { groupLine } from '../sim/talkhook.js';      /* what other guilds say of what just happened (TK7) */      /* everyday small talk (TK, iq-m5-307) */
@@ -2892,6 +2892,8 @@ const ROLE_SAY = [[/guard|watch|knight|sergeant|captain|castellan|soldier/, 'gua
   [/farmer|shepherd|herder|miller|beekeeper|drover|garden|woodcutter|hunter|trapper|reed|leech/, 'farmer'], [/scholar|librar|copyist|scribe|clerk|apothecary|herb/, 'scholar']];
 const sayFor = role => { if (!role) return SAY.common; if (SAY[role]) return SAY[role]; for (const [re, k] of ROLE_SAY) if (re.test(role)) return SAY[k]; return SAY.common; };
 const pick = a => a[Math.floor(Math.random()*a.length)];
+/* the cries of each trade that sells in the open: what is called over a market to nobody in particular */
+const CRIES = new Map([SAY.trader, SAY.fishwife, SAY.player].map(L => [L, L.filter(t => /!$/.test(t) && !/^Don't/.test(t))]));
 /* the drawn window round the camera, in tile diagonals: a phone's screen at the widest zoom, with room for tall sprites */
 
 const hsh = (...a) => hashSeed(...a);
@@ -3002,7 +3004,7 @@ export class CityMap {
     return {step: ms => run(ms), finish: () => { run(null); return new CityMap(id, W, L); }}; }
   constructor(placeId, works, built){
     this.place = placeId || 'town'; this.works = works || []; this.worksKey = worksKey(this.works); this.L = built || buildCity(this.place, this.works); this.P = this.L.place;
-    this.walkers = new Map(); this.bubbles = []; this.cam = null; this.chat = 2; this.clock = 0; this.win = null; this.warm = false;
+    this.walkers = new Map(); this.bubbles = []; this.cam = null; this.clock = 0; this.win = null; this.warm = false;
     this.stage = new TownStage(this);      // street and town events played here (view/townstage.js)
     const L = this.L, d = L.d, homes = L.bld.filter(b => b.svc === 'home'), bySvc = {};
     for (const b of L.bld) (bySvc[b.svc] = bySvc[b.svc] || []).push(b);
@@ -3492,17 +3494,22 @@ export class CityMap {
     if (!this._pf || this._pf.pk !== pk) this._pf = {pk, share: pk >= 0 ? peekBlockers(this.closed, pk) : new Map()};
     { const S = this._pf.share; this.closed.forEach((b, i) => { const sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
       if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0))))); }); }
-    if ((this.chat -= dt) <= 0){ this.chat = 1.2 + Math.random()*2.4;
-      const thin = thinOn(g), all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.dead && !q.cast && !this.inside(q) && this.inWin(q.x, q.y, -6) && !this.bubbles.some(b => b.id === q.id) && !(thin && thinned(q, this)));      // (one left out by TOWN CROWDS never speaks unseen, iq-m5-406)
-      const w = all.length && pick(all);
+    idleLife(this, dt, this.walkers.values(), night, w => !w.away && !w.dead && !w.cast && !w.pf && !w.trade && !w.lying && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about (iq-m5-431)
+    /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark); what is meant to carry needs no one:
+       a seller's cry at the stall by day, a minstrel's or a busker's patter */
+    { const thin = thinOn(g), same = (a, b) => this.inside(a) === this.inside(b) && a.pub === b.pub, plays = q => q.busker || q.minstrel && q.anim.work === 'play', cries = q => !night && q.trade && !(q.path && q.path.length) && CRIES.get(sayFor(q.role));
+      const people = () => { const busy = new Set(this.bubbles.map(b => b.id)), all = [...this.walkers.values()].filter(q => !q.animal && !q.cart && !q.away && !q.dead && !q.cast && !q.lying && !q.upstairs && !this.inside(q) && this.inWin(q.x, q.y, -6) && !busy.has(q.id) && !(thin && thinned(q, this)));      // (one left out by TOWN CROWDS never speaks unseen, iq-m5-406)
+        return all.map(q => plays(q) || cries(q) ? {w: q, k: plays(q) ? .05 : .03, carry: true} : {w: q, k: this.talky(q, night)*(q.path && q.path.length ? .5 : 1)}); };
+      const R = remark(this, dt, people, same), w = R && R.w, nigh = q => q.hero && q.company && q !== w && !q.away && same(q, w) && Math.hypot(q.x - w.x, q.y - w.y) < CHAT.apart;
       if (w){ const E = this.event; let text, answer = null;
         // the Company and rival heroes speak in their own voices (sim/voices.js); townsfolk by their trade
         const H = w.hero && g.heroes[w.name], who = H ? {name: w.name, cls: H.cls, traits: H.traits || []} : w.rival ? {name: w.name, cls: w.cls} : null;
         // the mood of the place (iq-m5-078, sim/mood.js): a burned town, a feast, the weather, a late tavern, the Cult
         const MO = {place: this.place, night, raided: !!raidedNow(g, this.place), feast: !!(E && (E.kind === 'fair' || E.kind === 'ball')) || !!feastAt((g.realm && g.realm.seed) || 0, this.place, Math.floor((g.clock || 0) / (DAY/24)))};
         if (w.hero && w.say && Math.random() < .55){ const la = this.life && this.life[w.name]; text = who && la ? actSay(who, la.act, w.say) : w.say; }
-        else if (w.hero && w.company && Math.random() < .45 && (answer = heroExchange(g, w.name, 'town', Object.assign({mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away && !this.inside(q) && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 7).map(q => q.name), tavern: !!w.pub}, MO))) && answer.by === w.name) text = answer.text;      // an exchange in the place's mood: the friend answers a moment later
-        else if (w.hero && w.company && Math.random() < .6 && (text = heroChat(g, w.name, 'town', {place: this.place, mates: [...this.walkers.values()].filter(q => q.hero && q.company && !q.away).map(q => q.name), night, wet}))){}      // the place, the visit, the quest, the weather, each other (sim/chitchat.js, iq-m5-064)
+        else if (w.hero && w.company && Math.random() < .45 && (answer = heroExchange(g, w.name, 'town', Object.assign({mates: [...this.walkers.values()].filter(nigh).map(q => q.name), tavern: !!w.pub}, MO))) && answer.by === w.name) text = answer.text;      // an exchange in the place's mood: the friend answers a moment later
+        else if (w.hero && w.company && Math.random() < .6 && (text = heroChat(g, w.name, 'town', {place: this.place, mates: [...this.walkers.values()].filter(nigh).map(q => q.name), night, wet}))){}      // the place, the visit, the quest, the weather, each other (sim/chitchat.js, iq-m5-064)
+        else if (!R.to && !plays(w)) text = pick(cries(w));      // (a seller's cry over the market)
         else if (w.lighter != null && this.dusk) text = pick(SAY.lamp);
         else if (w.minstrel && w.anim.work === 'play') text = folkMood(g, 'minstrel', MO) || pick(SAY.minstrel);
         else if (w.busker) text = pick(w.busker === 'juggle' ? SAY.juggler : SAY.minstrel);
@@ -3510,20 +3517,23 @@ export class CityMap {
         else if (w.companion) text = pick(SAY.courtesan);
         else if (w.pub) text = folkMood(g, 'patron', MO) || pick(SAY.patron);
         else if (!w.hero && !w.rival && (text = folkMood(g, 'folk', MO))){}
-        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = w.hero ? freshPick(lines) : w.rival && Math.random() < EVERY.guild ? ((Math.random() < .4 && (groupLine(g, 'guild', 'town', {place: this.place, ctx: ctxOf(g, {place: this.place})}, Math.random) || {}).text || '').replace(/^([a-z]+\|)+/, '') || guildLine(Math.random, ctxOf(g, {place: this.place})) || pick(lines)) : pick(lines);      /* other guilds' everyday talk (sim/everyday.js, TK7) */
+        else { const lines = wet && Math.random() < .6 ? SAY.rain : w.hero ? SAY.hero : w.rival ? SAY.rival : E && E.kind && SAY[E.kind] && Math.random() < .5 ? SAY[E.kind] : night ? SAY.night : sayFor(w.role); text = w.hero ? freshPick(lines) : w.rival && (!R.to.company || Math.random() < EVERY.guild) ? ((Math.random() < .4 && (groupLine(g, 'guild', 'town', {place: this.place, ctx: ctxOf(g, {place: this.place})}, Math.random) || {}).text || '').replace(/^([a-z]+\|)+/, '') || guildLine(Math.random, ctxOf(g, {place: this.place})) || (R.to.company ? pick(lines) : '')) : pick(lines);      /* other guilds' everyday talk (sim/everyday.js, TK7) */
           // a hero of the Company close by who is known here by name (sim/epithets.js), or whose friend this is (sim/friends.js): greeted
           if (w.person && Math.random() < .55){ const kn = [...this.walkers.values()].find(q => q.hero && !q.away && g.heroes[q.name] && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 4); const hh = kn && g.heroes[kn.name];
             if (hh){ const fr = friendAt(g.life, kn.name, this.place), ep = epithetHere(hh, this.place);
               if (fr && fr.id === w.person.id) text = pick([`${kn.name}! Come by later, will you?`, `There you are, ${kn.name}!`, `${kn.name}! I kept you a seat.`]);
               else if (ep) text = pick([`Good day, ${withEpithet(kn.name, ep.form)}!`, `Look, it's ${withEpithet(kn.name, ep.form)}!`, `Bless you, ${withEpithet(kn.name, ep.form)}.`, `Morning, ${withEpithet(kn.name, ep.form)}!`]); } } }
         if (!text || !isTrue(g, SAY_AT)(text) || answer && answer.reply && !isTrue(g, SAY_AT)(answer.reply.text)) return; if (who && !/^\*/.test(text)) text = speak(who, text, null, answer && answer.by === w.name ? answer.mood : null, {names: Object.keys(g.heroes)});
-        this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0});
+        this.bubbles.push({id: w.id, text: String(text).replace('{h}', E && E.host ? HOUSES[E.host].name : this.P.name), t: 0, carry: !R.to});
         // the answer (iq-m5-078), a moment later, from the friend who heard it (a bubble waits while its t is below nought)
-        if (answer && answer.by === w.name && answer.reply){ const m = [...this.walkers.values()].find(q => q.hero && q.name === answer.reply.name && !this.bubbles.some(b => b.id === q.id)), H2 = m && g.heroes[m.name];
+        if (answer && answer.by === w.name && answer.reply){ const m = [...this.walkers.values()].find(q => nigh(q) && q.name === answer.reply.name && !this.bubbles.some(b => b.id === q.id)), H2 = m && g.heroes[m.name];
           if (H2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: H2.cls, traits: H2.traits || []}, answer.reply.text, null, answer.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + String(text).length*.035)});
-          for (const f of followOn(answer, text)){ const q3 = [...this.walkers.values()].find(q => q.hero && q.name === f.name && !this.bubbles.some(b => b.id === q.id)), H3 = q3 && g.heroes[q3.name];      // the rest of a full Company joining in (iq-m5-147)
+          for (const f of followOn(answer, text)){ const q3 = [...this.walkers.values()].find(q => nigh(q) && q.name === f.name && !this.bubbles.some(b => b.id === q.id)), H3 = q3 && g.heroes[q3.name];      // the rest of a full Company joining in (iq-m5-147)
             if (H3) this.bubbles.push({id: q3.id, text: speak({name: q3.name, cls: H3.cls, traits: H3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } } } }
   }
+  /* how likely somebody is to speak up (view/chatter.js TALKY): most over a drink or at table, now and then in the street,
+     seldom at work or on watch, next to never out of doors at night; less in a town just raided */
+  talky(w, night){ const k = w.pub ? TALKY.hearth : w.hero ? TALKY.free : w.role && sayFor(w.role) === SAY.guard ? TALKY.guard : w.trade ? TALKY.work : TALKY.street; return k*(night && !w.pub ? TALKY.night : 1)*(this.g && raidedNow(this.g, this.place) ? TALKY.low : 1); }
   /* the talk of people near each other on the streets and at the tables (24 Dec; view/chatter.js, view/lifetalk.js): the
      Company, and townsfolk among themselves and with it. Out of it: children, whoever is playing, serving or in a town's
      happening, another guild's people, anyone walking or indoors out of sight */
@@ -3531,7 +3541,7 @@ export class CityMap {
     const can = w => w && !w.animal && !w.cart && !w.away && !w.cast && !w.leave && !w.upstairs, mine = w => can(w) && (w.hero ? !!g.heroes[w.name] : !w.rival && !w.minstrel && !w.busker && !w.barmaid && !w.companion && !/child|urchin|boy|lark|beggar/.test(w.role || '')) && !(thin && thinned(w, this));
     this.bubbles = T.tick({g, dt, bubbles: this.bubbles, quiet: night || raided, fit: id => { const w = this.walkers.get(id); return can(w) ? w : null; },
       people: () => { const out = []; for (const w of this.walkers.values()) if (mine(w) && !(w.path && w.path.length) && this.inWin(w.x, w.y, -3) && !this.inside(w)){ const h = w.hero ? g.heroes[w.name] : null;
-          out.push({w, soft: !!raided || !!h && ((h.injuredUntil || 0) > (g.clock || 0) || (h.mood || 0) < -.45), p: {name: w.name || String(w.id), anon: !w.name, cls: h ? h.cls : w.cls || 'knight', id: w.id, h, folk: !h}}); } return out; },
+          out.push({w, k: this.talky(w, night), soft: !!raided || !!h && ((h.injuredUntil || 0) > (g.clock || 0) || (h.mood || 0) < -.45), p: {name: w.name || String(w.id), anon: !w.name, cls: h ? h.cls : w.cls || 'knight', id: w.id, h, folk: !h}}); } return out; },
       near: (a, b) => this.inside(a) === this.inside(b) && a.pub === b.pub,
       o: w => { let hero = false; for (const q of this.walkers.values()) if (q.hero && q !== w && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 8){ hero = true; break; }
         return {where: 'town', place: this.place, placeName: this.P.name, nearHero: hero, feast: !!(this.event && (this.event.kind === 'fair' || this.event.kind === 'ball')) || !!feastAt((g.realm && g.realm.seed) || 0, this.place, Math.floor((g.clock || 0)/(DAY/24)))}; }}); }
