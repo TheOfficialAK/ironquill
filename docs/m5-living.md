@@ -7395,6 +7395,8 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 ## iq-m5-431: the release's own changes (25 Dec)
 
 - Joined on 430 (38e355a1), in this order: the forward camp, clerics at the back, high dungeons 2 and 3 and a lost dungeon's renown with the pace settled (c5cf7bfb); twice the jokes that come back (bd9d1338); people talk only to someone near (b8154ebb); long roads 1 and 2 played in parts (c2d5357); watched fights at 1.15 (release/fight-pace-115.patch). Each has its own section above or below.
+- Mended in the join (`sim/run.js`): with three parties in one file the leader measured the tail from himself past a cap made for six, and stood ten seconds at a time for people already in their places; the cap now grows a pace for each past six. Six or fewer walk as before.
+- Then the watched scene drawn whole (5ad1dc48).
 - Settled in the join: a site's sheet shows IF LOST and SEE THE SET HERE together, and its height counts both (`view/hud.js`); `view/lifetalk.js` keeps both the jokes told at home (named heroes only) and the nameless passer-by.
 
 ## A lost dungeon costs renown (24 Dec, for 431)
@@ -7424,3 +7426,15 @@ Four builds joined on 429 (5c6994d2): the forward camp (9bf8e465), clerics at th
 - Need a hearer now: every remark in the hall and grounds, towns and forward camps, a guard's greeting (awake, no wall between), the family, the masons, visitors, a group setting out or coming in, the road camp's watch (a lone watch says nothing), a grand camp's follower at night and at dawn, and in a dungeon a word with nobody within nine tiles outside a fight (`view/world.js unheard`: left undrawn, the sim's talk its own).
 - Lines a minute, before and after: supper in the great hall 65 to 76, now about 35 to 65 by how many are home; a working morning 17 to 43, now about 7 to 18; the small hours 9 to 11, now 1 to 2; Greywater by day 52, now about 25, in the evening 52, now about 40; to nobody up to 18 a minute in a town at night, now none.
 - With it, its own commit: clipped hedges and yews wore the blossom trees' white dots in spring; now fresh green.
+
+## A watched scene drawn whole, its buttons always there (431, 25 Dec)
+
+The user's iPhone, 25 Dec, "the tourney shows this when i try to watch": the ground and the shadows, no people, no tents, no buttons.
+- The cause: the tourney's three lanterns gave their light a hex colour where a light takes 'r,g,b' (`src/view/tourneyground.js`), so the
+  soft light threw on every frame, before the standing pieces, the names and the interface. At every hour, live or again, on either renderer.
+- `src/main.js`: whatever throws while the place on screen is drawn is kept for LAST PROBLEM (`frameFault`) and the interface is still
+  drawn, so there is always a way out; a scene that cannot be built is left for the map.
+- The scuffed earth on fight grounds (`d_dirt`) was a tile-shaped patch: now a soft uneven one like its fellows (`src/view/softpatch.js`).
+- The check `tools/police/scenewhole431.mjs` (its game in `tools/scenewhole431.mjs`, no browser) and its canary: a bout of each kind drawn to its
+  end with people and buttons, then the world broken on purpose and the buttons still there. `tools/sceneframe.cjs` now fails on a frame the
+  game's own net caught, which it had let by in silence; `tools/uiaudit.cjs` prints one.

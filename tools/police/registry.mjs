@@ -269,6 +269,7 @@ import * as AP21 from './atlaspage.mjs';
 import * as H418 from './heal418.mjs';      // pictures gone blank seen and healed, a light never cut by its own bands (iq-m5-418)
 import * as L424 from './light424.mjs';      // no hard edge in a dungeon's light (iq-m5-424)
 import * as M424 from './mist424.mjs';      // the mist lies in banks, never one picture in rows (iq-m5-424)
+import * as SW431 from './scenewhole431.mjs';      // a watched scene drawn whole, the interface kept whatever fails (431)
 import * as RF425 from './raid425.mjs';      // a raid's numbers by their fighters, its ground whole as it opens (iq-m5-425)
 import * as MT432 from './maptap432.mjs';      // the map's taps and its clouds' undersides
 import * as LO430 from './lost430.mjs';      // a lost dungeon costs renown, by grade and how it was lost, never the rank (430)
@@ -323,6 +324,7 @@ export function registry(o = {}){
     ['data', 'no hard edge in the light (iq-m5-424)', () => L424.data()],
     ['data', 'the mist lies in banks (iq-m5-424)', () => M424.data()],
     ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()],
+    ['data', 'a watched scene drawn whole, its buttons kept (431)', () => SW431.check()],
     ['data', 'the new places (iq-m5-426)', () => NP426.data()],
     ['data', 'a lost dungeon costs renown (430)', () => LO430.data()],
     ['data', 'the map\'s taps and clouds: the row pans, no box, no straight cut', () => MT432.check()],

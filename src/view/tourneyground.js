@@ -273,11 +273,11 @@ export function groundLife(sr, G, now, sky){ const d = sr && sr.d; if (!TGROUND.
     if (at != null && lead){ const cx = lead.x, cy = lead.y, age = t - at; stage.push({x: cx + 2, y: cy + 2, dk: 6, draw: (g, x, y, nw) => { const CC = [cols[0], cols[1], '#f2d266', '#ffffff', '#c84a3a', '#5a8ad8'];
       for (let i = 0; i < TGROUND.confetti; i++){ const fx = (h01('cf', i) - .5)*260, sp = 18 + h01('cfs', i)*22, fall = ((age*sp + h01('cfo', i)*180) % 190) - 150, sw = Math.sin(nw*3 + i)*5;
         g.fillStyle = CC[i % CC.length]; g.fillRect(Math.round(x - 32 + fx + sw), Math.round(y - 30 + fall), (i + Math.floor(nw*6)) % 3 ? 2 : 1, 2); } }}); } }
-  // the lanterns on the stalls and the King's stand, the torches at the herald's box (lit at dusk: the world view lights
-  // them only when the light is low)
-  for (const s of gd.stalls) lights.push({x: s.x + 1, y: s.y + .5, z: 22, r: 46, c: '#ffcf7a', a: .55, flick: 1});
-  if (gd.king) lights.push({x: gd.king.x + 3, y: gd.king.y + 3.4, z: 30, r: 70, c: '#ffd890', a: .6, flick: 1});
-  if (gd.herald) lights.push({x: gd.herald.x + 1.5, y: gd.herald.y + 2, z: 30, r: 40, c: '#ffcf7a', a: .5, flick: 1});
+  // the lanterns on the stalls and the King's stand, the torches at the herald's box: a light's colour is always 'r,g,b',
+  // never a hex (view/lightcast.js; three hexes here left the whole tourney undrawn past its ground, 431)
+  for (const s of gd.stalls) lights.push({x: s.x + 1, y: s.y + .5, z: 22, r: 46, c: '255,207,122', a: .55, flick: 1});
+  if (gd.king) lights.push({x: gd.king.x + 3, y: gd.king.y + 3.4, z: 30, r: 70, c: '255,216,144', a: .6, flick: 1});
+  if (gd.herald) lights.push({x: gd.herald.x + 1.5, y: gd.herald.y + 2, z: 30, r: 40, c: '255,207,122', a: .5, flick: 1});
   return {stage, extras, hide, cam, lights}; }
 
 /* ---------------------------------------------------------------- the tourney sheet's picture of the ground */
