@@ -1460,7 +1460,7 @@ export class HallMap {
     this.shots = this.shots.filter(s => !s.done); { const n = this.shots.filter(s => s.stuck != null); if (n.length > SHOW.stuckMax*Math.max(1, (this.S && this.S.butt || []).length)) n[0].done = true; this.shots = this.shots.filter(s => !s.done); }
     // now and then someone says something about what they are doing
     this.guardTalk(g, dt);      // the guards' greetings (iq-m5-336a)
-    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter(b => bubbleOn(b, 4.5)), g, SAY_AT);
+    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.5, B)), g, SAY_AT);
     this.lifeChat(g, dt);
     if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 4 + Math.random()*6;
       const w = pick([...this.walkers.values()].filter(q => !q.animal && !q.downed && !q.upstairs && !(q.path && q.path.length) && !this.bubbles.some(b => b.id === q.id) && this.onScreen(q.x, q.y))); if (w){

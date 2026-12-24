@@ -32,5 +32,5 @@ export class Chatter {
       this.live.push({c, ids}); this.began++; this.last = T; for (const w of by.values()) if (!w.seated && !(w.path && w.path.length) && !(w.anim && w.anim.work)){ const q = [...by.values()].find(z => z !== w); w.facing = (q.x - w.x - (q.y - w.y)) > 0 ? 1 : -1; }
       return B; }
     return B; } }
-/* a bubble's time on the screen: its own (till), else the view's */
-export const bubbleOn = (b, stay) => b.t < (b.till || stay);
+/* a bubble's time on the screen: its own (till), else the view's; and done once its speaker's next line comes up */
+export const bubbleOn = (b, stay, B) => b.t < (b.till || stay) && !(B && b.t > 0 && B.some(q => q !== b && q.id === b.id && q.t >= 0 && q.t < b.t));
