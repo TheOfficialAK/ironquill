@@ -8,6 +8,7 @@ on:
       ref: {type: string, required: true}
       roads: {type: string, required: true}
       part: {type: number, required: true}
+      from: {type: number, default: 0}      # the part before, whose guild this one takes up
       secs: {type: number, default: 19200}      # a part's playing time, inside the job's 350 minutes
 
 permissions:
@@ -35,14 +36,14 @@ jobs:
           node-version: '22'
       - name: Take up the road where the last part stopped
         id: kept
-        if: inputs.part > 1
+        if: inputs.from > 0
         continue-on-error: true      # none kept: the road ended in an earlier part
         uses: actions/download-artifact@v4
         with:
-          name: ${{ env.STATE }}-${{ inputs.part - 1 }}
+          name: ${{ env.STATE }}-${{ inputs.from }}
           path: /tmp/road
       - name: Run this long road, full length
-        if: inputs.part == 1 || steps.kept.outcome == 'success'
+        if: inputs.from == 0 || steps.kept.outcome == 'success'
         env:
           CHECKS_SLOW: '3'
           IQ_ROAD_STATE: /tmp/road/state
@@ -67,7 +68,7 @@ jobs:
           retention-days: 3
           overwrite: true
       - name: Keep the report
-        if: ${{ !cancelled() && (inputs.part == 1 || steps.kept.outcome == 'success') }}
+        if: ${{ !cancelled() && (inputs.from == 0 || steps.kept.outcome == 'success') }}
         uses: actions/upload-artifact@v4
         with:
           name: long-road-${{ matrix.long }}-part-${{ inputs.part }}

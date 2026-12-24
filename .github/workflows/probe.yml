@@ -22,9 +22,9 @@ jobs:
     needs: [a]
     if: ${{ !cancelled() }}
     uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ inputs.ref }}", roads: '[1, 2]', part: 2, secs: 60}
+    with: {ref: "${{ inputs.ref }}", roads: '[1, 2]', part: 2, from: 1, secs: 60}
   c:
     needs: [b]
     if: ${{ !cancelled() }}
     uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ inputs.ref }}", roads: '[1, 2]', part: 3, secs: 60}
+    with: {ref: "${{ inputs.ref }}", roads: '[1, 2]', part: 3, from: 2, secs: 60}

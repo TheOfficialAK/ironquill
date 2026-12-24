@@ -158,13 +158,13 @@ jobs:
     needs: [deploy, long]
     if: ${{ !cancelled() && needs.long.result != 'skipped' }}
     uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ needs.deploy.outputs.commit }}", roads: '[1, 2]', part: 2}
+    with: {ref: "${{ needs.deploy.outputs.commit }}", roads: '[1, 2]', part: 2, from: 1}
   long-3:
     name: Long roads, part 3
     needs: [deploy, long-2]
     if: ${{ !cancelled() && needs.long-2.result != 'skipped' }}
     uses: ./.github/workflows/long-road.yml
-    with: {ref: "${{ needs.deploy.outputs.commit }}", roads: '[1, 2]', part: 3}
+    with: {ref: "${{ needs.deploy.outputs.commit }}", roads: '[1, 2]', part: 3, from: 2}
 
   canary:
     name: Canaries
