@@ -12,10 +12,13 @@
 // live: the Guild Quarter played at supper with the Company out and with it home, a town and a quiet night: no bubble on the
 //       screen says a false thing, a full hall has several people talking and never half its people, the night is quiet,
 //       nobody has two bubbles, nobody talks while asleep or walking off.
+// live (pointers): the same hall at supper and at noon, a town and a camp, their bubbles laid and drawn as the screen lays
+//       them on the iPhone 16 Pro: every bubble's pointer short, whole and pointing down at its own speaker (the owner, of
+//       one pushed far aside: "the pointy thing is warped"), several up at once, and few lines lost for want of room.
 // Counts only: the lines are private. Run on its own: node tools/police/talktruth.mjs
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
 import { F, ROOT, literals, read } from './lib.mjs';
-import { setupFail } from './honest.mjs';
+import { setupFail } from './honest.mjs'; import { stubCanvas } from './leave200.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const LT = 'src/view/lifetalk.js', TT = 'src/sim/talktruth.js', HM = 'src/view/hallmap.js', AREA = 'talk that is true';
 /* before it (iq-m5-426): conversations of two and more people in the hall, the towns and the camp, and the talk bank's topics */
@@ -74,9 +77,35 @@ export async function live(o){ o = o || {}; const out = [], bad = t => out.push(
     out.push(F('info', AREA, `${at}: ${S.people.toFixed(0)} people on the screen, ${S.at.toFixed(1)} bubbles at once (${S.most} at most), ${Math.round(S.lines)} lines a minute.`, HM)); }
   return out; }
 
+/* the bubbles' pointers. A map played, its bubbles handed to the view's own laySpeech and drawn by speechBubble onto a tray
+   that keeps every row; k the UI's pixels to one of the scene's, the screen 377 x 819 UI pixels (402 x 874 points) */
+const POINT = {long: 17, step: 1, aside: 1}, WV = 'src/view/world.js';
+export function pointerFault(rows, foot, tip, box){ const t = rows.filter(r => r.y > foot && r.h === 1).sort((a, b) => a.y - b.y), mid = r => r.x + r.w/2 - .5; if (!t.length) return 'has no pointer';
+  const rim = [...new Map(t.slice().reverse().map(r => [r.y, t.filter(q => q.y === r.y).sort((a, b) => b.w - a.w)[0]])).values()].sort((a, b) => a.y - b.y);
+  if (rim.length > POINT.long) return `has a pointer ${rim.length} pixels long`; if (rim.some((r, i) => i && (r.y !== rim[i - 1].y + 1 || Math.abs(mid(r) - mid(rim[i - 1])) > POINT.step))) return 'has a broken pointer';
+  if (Math.abs(mid(rim[0]) - mid(rim.at(-1))) > rim.length*.34) return 'has a slanting pointer'; if (Math.abs(mid(rim.at(-1)) - tip) > POINT.aside) return 'points beside its speaker'; if (tip < box.x || tip > box.x + box.w) return 'stands beside its speaker, not over them'; return null; }
+async function pointed(name, m, g, o){ const V = await imp(WV), D = await imp('src/gfx/draw.js'), W = 377, H = 819, k = .75, v = Object.create(V.WorldView.prototype); v.minLabelY = 120; v.maxLabelY = 640; v.avoid = [];
+  const S = {name, n: 0, on: 0, most: 0, faults: new Map(), all: new Map()}, at = id => m.walkers.get(id) || [...m.walkers.values()].find(w => w.id === id); let now = 0;
+  const kept = V.speechSpots.kept || (V.speechSpots.kept = new Map()), was = new Map(kept); if (o && o.old) kept.get = () => [{off: 28, lift: 34, dir: 1, cost: 0}];      /* (the canary: a bubble out beside its speaker on a long slanting pointer, as it was) */
+  if (o && o.old) kept.has = () => true;
+  try { for (let i = 0; i < (o && o.secs || 60)*20; i++){ m.tick(g, .05); g.clock += .05; now += .05; v._lnow = now; v.labels = []; const c = m.cam, cx = (c[0] - c[1])*16, cy = (c[0] + c[1])*8;
+    for (const b of m.bubbles){ const w = at(b.id); if (!w || w.upstairs) continue; const x = (w.x - w.y)*16 - cx + W/k/2, y = (w.x + w.y)*8 - cy + H/k/2 - 38; v.labels.push({kind: 'bubble', x, y, text: b.text, t: b.t, hy: w.y, who: w.id, src: b}); if (b.t >= 0 && x*k > 20 && x*k < W - 20 && y*k > 170 && y*k < 640 && !S.all.has(b)) S.all.set(b, false); }
+    const out = v.laySpeech(k, W, H); S.n++; S.on += out.length; S.most = Math.max(S.most, out.length);
+    for (const s of out){ if (S.all.has(s.b.src)) S.all.set(s.b.src, true); const rows = []; D.speechBubble({fillRect: (x, y, w, h) => rows.push({x, y, w, h})}, s.bx, s.by, s.tw, s.th, s.tx, null, null, s.hx, 4 + s.lift); const f = pointerFault(rows, s.by + s.th, s.hx, {x: s.bx, w: s.tw}); if (f) S.faults.set(f, (S.faults.get(f) || 0) + 1); } } }
+  finally { if (o && o.old){ delete kept.get; delete kept.has; } kept.clear(); for (const [a, b] of was) kept.set(a, b); }
+  return S; }
+export async function pointers(o){ o = o || {}; const out = [], bad = t => out.push(F('error', AREA, t, WV)); stubCanvas(); if (!globalThis.Image) globalThis.Image = class {}; const M = await imp(HM), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js');
+  const hall = async (label, hour) => { const g = await guild(label); if (!g) return null; g.clock = Math.floor(g.clock/1800)*1800 + hour*75; g.realm.trip.phase = 'home'; g.realm.trip.place = 'hall'; const m = new M.HallMap(); m.sync(g, new Set()); m.vw = 502; m.vh = 1092; m.zoom = 1; for (let i = 0; i < 900; i++) m.tick(g, .05); const r = m.L.rooms.great; m.cam = [r.x + r.w/2, r.y + r.h/2]; return pointed(`the hall at ${hour > 15 ? 'supper' : 'noon'}`, m, g, o); };
+  const town = async () => { const g = await guild('day120'); g.clock = Math.floor(g.clock/1800)*1800 + 12*75; const m = new CM.CityMap('greywater'); m.vw = 502; m.vh = 1092; m.zoom = 1; m.sync(g, new Set()); m.ready = true; m.cam = m.cam || m.L.square.slice(); for (let i = 0; i < 400; i++) m.tick(g, .05); return pointed('Greywater at noon', m, g, o); };
+  const camp = async () => { const g = await guild('day120'), names = Object.keys(g.heroes).slice(0, 6), c = {id: 'fc1', place: 'saltmere', at: 0}; g.realm.trip = Object.assign({}, g.realm.trip, {phase: 'home', place: c.id, party: names, carry: []}); g.clock = Math.floor(g.clock/1800)*1800 + 18*75; const m = new CP.CampMap(c); m.log = []; m.sync(g); m.vw = 502; m.vh = 1092; const w = [...m.walkers.values()]; m.cam = [w.reduce((a, q) => a + q.x, 0)/w.length, w.reduce((a, q) => a + q.y, 0)/w.length]; return pointed('the forward camp at dusk', m, g, o); };
+  for (const run of o.old ? [() => hall('veteran', 19)] : [() => hall('veteran', 19), () => hall('day120', 12.6), town, camp]){ const S = await run(); if (!S) return [setupFail(AREA, 'No saved guild to lay bubbles for.', WV)]; const lines = [...S.all.values()], lost = lines.filter(q => !q).length;
+    for (const [f, n] of S.faults) bad(`${S.name}: a speech bubble ${f} (${n} frames).`); if (lines.length < 5) out.push(setupFail(AREA, `${S.name}: ${lines.length} lines said, too few to judge.`, WV)); if (/hall/.test(S.name) && S.most < 3) out.push(setupFail(AREA, `${S.name}: never three bubbles up at once.`, WV)); if (lost > Math.max(2, lines.length*.08)) bad(`${S.name}: ${lost} of ${lines.length} lines never found room.`);
+    out.push(F('info', AREA, `${S.name}: ${lines.length} lines, ${S.most} bubbles at most, ${lost} without room, every pointer looked at.`, WV)); }
+  return out; }
+
 /* the canaries: the photo's own line put over somebody's head with its test off must be seen; with it on it must go; a line
    that states something no claim knows must be caught */
 export async function canary(){ const plant = "The Company's back from a feast. Mud to the knees, smiles to the ears.", a = await played('day120', 12.6, true, {secs: 5, plant, gate: false}), b = await played('day120', 12.6, true, {secs: 5, plant});
-  const c = await claims({extra: ['Half the squad is still out in the yard.']}); return !!a && a.wrong.some(q => q[0] === plant) && !b.wrong.some(q => q[0] === plant) && c.some(f => f.sev === 'error' && /made-up/.test(f.text)); }
+  const c = await claims({extra: ['Half the squad is still out in the yard.']}); return !!a && a.wrong.some(q => q[0] === plant) && !b.wrong.some(q => q[0] === plant) && c.some(f => f.sev === 'error' && /made-up/.test(f.text)) && (await pointers({old: true, secs: 20})).some(f => f.sev === 'error' && /pointer/.test(f.text)); }
 
-if (import.meta.url === `file://${process.argv[1]}`){ for (const f of [...await data(), ...await live()]) console.log(f.sev, f.text); console.log('canary', await canary()); }
+if (import.meta.url === `file://${process.argv[1]}`){ for (const f of [...await data(), ...await live(), ...await pointers()]) console.log(f.sev, f.text); console.log('canary', await canary()); }

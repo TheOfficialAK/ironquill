@@ -21,16 +21,14 @@ export const FLOAT_GAP = {x: 4, y: 1};
    never in one column; bubbles begun together come in turn, stagger seconds apart, each fading in over fade seconds. No
    line is dropped: one with no room yet waits its turn and comes when there is room, after its speaker's own time if need
    be (late: the most kept waiting so) */
-export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 6, 12, 20, 30], sides: [.5, .3, .7, .1, .9, 0, 1], out: [0, 6, 14, 24], outLifts: [6, 12, 20, 30], late: 12};
+export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 4, 8, 12], sides: [.5, .3, .7, .1, .9, 0, 1], late: 12, hold: 3};
 /* the places a bubble tw wide may take over its speaker, the nearest first: off is where the bubble's left edge stands from
    the speaker's head (UI px), lift how far up it stands on a longer tail, dir which side of the head it leans to (-1 left,
-   0 over it, 1 right). First over the head with the tail somewhere along its foot (sides: .5 the middle, 0 its left end, so
-   the bubble out to the right), then the same a little higher; then wholly beside the head, a short way out (out), its tail
-   slanting down to the head, for a speaker in a huddle whose neighbours' bubbles stand over them; never further aside than
-   it stands up, so the tail is always a short wedge and never lies flat (24 Dec) */
+   0 over it, 1 right). Always over the head, the tail somewhere along its foot (sides: .5 the middle, 0 its left end, so the
+   bubble out to the right) and straight down to the speaker, a short way at most. A bubble pushed out beside the head on a
+   slanting tail looked warped (24 Dec, the owner: "the pointy thing is warped"): with no room here a line waits instead */
 export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept = new Map()); if (K.has(tw)) return K.get(tw); if (K.size > 200) K.clear(); const out = [], r = Math.max(0, tw - 12), dir = off => Math.abs(off + tw/2) <= 4 ? 0 : off + tw/2 < 0 ? -1 : 1;
   for (const lift of SPEECH.lifts) for (const q of SPEECH.sides){ const off = Math.round(-6 - r*q); out.push({off, lift, dir: dir(off), cost: lift*1.2 + Math.abs(q - .5)*r*.6}); }
-  for (const lift of SPEECH.outLifts) for (const o of SPEECH.out) if (o <= lift - 6) for (const off of [4 + o, -4 - tw - o]) out.push({off, lift, dir: dir(off), cost: 14 + o*.8 + lift*1.2 + r*.3});
   out.sort((a, b) => a.cost - b.cost); K.set(tw, out); return out; }      // (kept by width: the same few widths come every frame)
 /* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
 const DEPTH_TIE = .2;
@@ -905,8 +903,9 @@ export class WorldView {
      Each bubble's turn: one begun with others comes SPEECH.stagger seconds after the one before it, fading in over
      SPEECH.fade; the ones already showing are laid first and keep their place while it stays free, so a new one fits round
      them. Each takes the nearest free spot of speechSpots: its tail's tip SPEECH.near over its speaker's head, the bubble
-     out to the left or right of it, then a short way up on a longer tail; never over another bubble or its tail, the HUD's
-     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room (never a line of a conversation, b.c, whose moment has gone: view/chatter.js, 24 Dec) */
+     leaning left or right over it, then a little way up on a longer tail; never over another bubble or its tail, the HUD's
+     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room. A
+     conversation (b.c, view/chatter.js) waits with it, its unsaid lines held back SPEECH.hold seconds at most (24 Dec) */
   laySpeech(k, W, Hc){
     const now = this._lnow || 0, ST = this._spT || (this._spT = new Map()), here = new Set(), A = [];
     for (const b of this.labels) if (b.kind === 'bubble' && !(b.t < 0)){      // (an answer waiting its turn, iq-m5-078: said once its t passes nought)
@@ -945,7 +944,9 @@ export class WorldView {
         if (bits.some(a => obst.some(q => meets(rise ? {x: a.x, y: a.y, w: a.w, h: a.h + rise} : a, q, a.k === 'b' ? 2 : 0)))) continue;
         const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
         if (!got || cost < got.cost) got = {c, bx, by, tx, tail, bits, cost}; if (c === st.spot) break; }
-      if (!got) continue;
+      if (!got){ if (st.from == null && b.src && b.src.c != null && (st.held || 0) < SPEECH.hold){ const dt = Math.max(0, Math.min(.2, now - (st.wait != null ? st.wait : now))); st.wait = now; st.held = (st.held || 0) + dt;
+          for (const l of this.labels) if (l.src && l.src.c === b.src.c && (l === b || l.src.t < 0)) l.src.t = Math.max(l === b ? 0 : -99, l.src.t - dt); }
+        continue; }
       laid.add(P);      // no room near the speaker this frame: it waits its turn (its fade starts when it is first drawn)
       st.spot = got.c; if (st.from == null) st.from = now; for (const q of got.bits) taken.push(q);
       out.push({b, lines, tw, th, bx: got.bx, by: got.by, tx: got.tx, tail: got.tail, lift: got.c.lift, hx, hy, tipY, boxes: got.bits, a: Math.min(ap, Math.max(0, Math.min(1, b.t*4))), rise}); }
