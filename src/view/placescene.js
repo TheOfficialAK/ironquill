@@ -89,7 +89,7 @@ export function shopScene(h, g, x, y, w, o){ liveDraw(); const pitch = h.thumb ?
   for (const q of P.on){ const b = q.box; h.hits.push({x: x + b.x + 9 - TW/2, y: y + b.y + 9 - TH/2, w: TW, h: TH, fn: () => { o.onPick(q.it); if (o.sel !== q.it.uid) keeperSay(key, lineFor('pick', kind, q.it.uid, RARE.has(q.it.rar)), 'smile'); }, tip: {item: q.it}}); }
   h.hits.push({x: x + K.x, y: y + K.y, w: K.w, h: L.counterY - K.y, fn: () => { keeperSay(key, lineFor('keeper', kind, o.seed), 'neutral'); o.onKeeper && o.onKeeper(); }, tip: 'shopScene'});
   if (P.pages > 1){ const AT = Math.max(26, h.thumb ? h.thumb(0) : 26); h.hits.push({x: x + w - 40, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.min(P.pages - 1, P.page + 1))}); h.hits.push({x: x + w - 80, y: y + H - AT, w: 36, h: AT, fn: () => o.onPage(Math.max(0, P.page - 1))}); }
-  if (kind === 'market' && hs(o.seed + 'haspet') % 4 !== 0){ const sx = K.x + 42 + hs(o.seed + 'sk') % 10 + 4; h.hits.push({x: x + sx, y: y + L.counterY - 38, w: 26, h: 14, fn: () => keeperSay(key, 'That\'s Moss. She runs the place, really.', 'smile'), tip: 'shopPet'}); }
+  if (kind === 'market' && hs(o.seed + 'haspet') % 4 !== 0){ const sx = K.x + 42 + hs(o.seed + 'sk') % 10 + 4; h.hits.push({x: x + sx, y: y + L.counterY - 38, w: 30, h: 14, fn: () => keeperSay(key, 'That\'s Moss. She runs the place, really.', 'smile'), tip: 'shopPet'}); }      /* (a thumb's tap whatever fills the shelves over her, 429: 39 px of 40 between two wares) */
   h.hits.push({x, y, w, h: H, tip: 'shopScene'});
   return {H, P}; }
 /* ------------------------------------------------------------------ the tavern, the inn, the longhouse */
