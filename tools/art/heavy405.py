@@ -23,15 +23,19 @@ def _H405():
     def hx(s): return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
     def mix(a, b, t): return tuple(int(round(a[i] + (b[i] - a[i])*t)) for i in range(3))
     DEEP, LIGHT, COOL = (22, 18, 40), (255, 249, 232), (246, 251, 255)
+    # an ancestral piece's edges burn from maroon through red to gold, like a coal's, so it outshines the legendary's gilt (its lights
+    # went to a dull salmon; the user, 24 Dec: "as long as high rarity looks cooler")
+    ANC = (214, 70, 46); EMBER = [(52, 10, 22), (124, 20, 30), (186, 38, 32), (238, 78, 38), (255, 146, 58), (255, 222, 132)]
     def ramp(k):
         """outline, dark, mid-dark, mid, light, glint: the darks cooler, the lights warmer, never black (gilt shades to bronze)"""
+        if k == ANC: return EMBER
         if k[0] > 180 and k[2] < 110: return [mix(k, (40, 18, 22), .84), mix(k, (92, 44, 30), .56), mix(k, (120, 64, 34), .3), k, mix(k, LIGHT, .42), mix(k, LIGHT, .8)]
         if k[2] >= k[0] and k[0] > 90: return [mix(k, (16, 15, 22), .9), mix(k, (36, 37, 62), .6), mix(k, (46, 48, 86), .32), k, mix(k, COOL, .5), mix(k, COOL, .88)]      # steel: a cold light and a deep seam, so a warm lamp leaves it silver
         return [mix(k, DEEP, .8), mix(k, (36, 32, 66), .5), mix(k, (44, 40, 74), .24), k, mix(k, LIGHT, .4), mix(k, LIGHT, .78)]
     LX, LY, LZ = -.56, -.6, .57
     RARS = ['unc', 'rar', 'epi', 'leg', 'anc']
-    STEEL = {'knight': {'unc': (118, 124, 140), 'rar': (104, 132, 184), 'epi': (146, 158, 188), 'leg': (174, 186, 212), 'anc': (74, 68, 88)},
-             'paladin': {'unc': (140, 146, 160), 'rar': (122, 152, 204), 'epi': (162, 176, 208), 'leg': (182, 200, 238), 'anc': (86, 78, 98)}}
+    STEEL = {'knight': {'unc': (118, 124, 140), 'rar': (104, 132, 184), 'epi': (146, 158, 188), 'leg': (174, 186, 212), 'anc': (62, 58, 84)},
+             'paladin': {'unc': (140, 146, 160), 'rar': (122, 152, 204), 'epi': (162, 176, 208), 'leg': (182, 200, 238), 'anc': (72, 66, 94)}}
     TRIM = {'unc': (150, 118, 76), 'rar': (214, 228, 248), 'epi': (222, 172, 70), 'leg': (232, 176, 58), 'anc': (214, 70, 46)}
     GLOW = {'leg': (255, 226, 130), 'anc': (255, 84, 48)}
     CLOTH = {'knight': {'unc': (112, 92, 68), 'rar': (56, 82, 150), 'epi': (104, 60, 142), 'leg': (156, 40, 44), 'anc': (44, 36, 48)},
@@ -138,12 +142,12 @@ def _H405():
     def pal_of(cls, rar):
         """a calling's colours at a rarity: plain steel has no trim of its own, legendary plate is bright steel under gold"""
         S = ramp(STEEL[cls][rar]); T = ramp(TRIM[rar]) if rar != 'unc' else [S[0], S[0], S[1], S[2], S[3], S[4]]
-        return {'S': S, 'T': T, 'C': ramp(CLOTH[cls][rar]), 'P': ramp((56, 104, 214) if cls == 'paladin' and rar == 'leg' else PLUME[rar]), 'L': ramp(LEATH), 'g': GLOW.get(rar)}
+        return {'S': S, 'T': T, 'C': ramp(CLOTH[cls][rar]), 'P': ramp(PLUME[rar]) if rar != 'leg' else ramp((56, 104, 214) if cls == 'paladin' else PLUME[rar])[:4] + [(250, 206, 104), (255, 242, 190)], 'L': ramp(LEATH), 'g': GLOW.get(rar)}
     def gold(p, rar):
         """the pauldrons in the trim's metal on legendary plate, edged pale (the elbows, cuffs and knees stay steel with a line of
         trim: all gold, the whole man read as one brown shape on a dungeon's floor)"""
         return dict(p, S=p['T'], T=ramp(mix(TRIM[rar], (255, 252, 240), .62))) if rar == 'leg' else p
-    PLUME = {'unc': (196, 52, 48), 'rar': (70, 110, 210), 'epi': (140, 80, 200), 'leg': (214, 44, 48), 'anc': (170, 30, 36)}
+    PLUME = {'unc': (196, 52, 48), 'rar': (70, 110, 210), 'epi': (140, 80, 200), 'leg': (214, 44, 48), 'anc': ANC}
 
     LEGS = {24: (8, '0344200342210'), 25: (8, '0344200332210'), 26: (9, '034200342.'), 28: (9, '0343003420'), 30: (9, '0342003420'), 32: (9, '0242003420'),
             33: (9, '03420034210'), 34: (8, '0344200344210'), 35: (8, '0111100011110')}
@@ -174,7 +178,13 @@ def _H405():
         if typ == 'plate' and rar != 'unc' and not bk:                  # the breast edged in the trim, the calling's mark upon it
             draw(im, {12: (10, '1qrqpo1')} if rar != 'leg' else {12: (10, '1344321')}, p)      # (golden pauldrons lie either side of it: the breast itself stays silver)
             draw(im, {13: (13, 'q'), 14: (12, 'qqp'), 15: (13, 'p'), 16: (13, 'o')} if cls == 'paladin' else {14: (13, 'r'), 15: (12, 'q.p'), 16: (11, 'q...o')}, p)
+        # the two finest are finished further: gilt shoulders, collar, cuffs and hem on the legendary; ember seams all down the ancestral
+        if rar in FINE: draw(im, FINE[rar][1 if bk else 0], p)
         return im
+    FINE = {'leg': ({12: [(8, 'qr'), (17, 'qqp')], 13: [(7, 'qrq'), (18, 'rqp')], 14: [(7, 'pqp'), (18, 'ppo')], 20: [(7, 'qrq'), (19, 'qp')], 22: (10, 'pqrqqpo'), 33: [(10, 'qp'), (15, 'qqp')]},
+                    {12: [(8, 'pq'), (17, 'ppo')], 13: [(7, 'pqp'), (18, 'qpo')], 14: [(7, 'opo'), (18, 'ppo')], 20: [(7, 'pqp'), (19, 'pp')], 22: (10, 'oppqppo')}),
+            'anc': ({12: [(8, 'rq'), (18, 'qp')], 14: [(7, 'qrq'), (18, 'qqp')], 20: [(7, 'qrq'), (19, 'qp')], 22: (10, 'pqrqqpo'), 24: [(11, 'q'), (17, 'p')], 26: [(11, 'q'), (16, 'p')], 28: [(11, 'p'), (16, 'p')], 33: [(10, 'qr'), (15, 'qrq')]},
+                    {12: [(8, 'pq'), (18, 'pp')], 14: [(7, 'pqp'), (18, 'ppo')], 16: (13, 'q'), 15: (12, 'pqp'), 20: [(7, 'pqp'), (19, 'pp')], 22: (10, 'oppqppo')})}
 
     # the band's pieces: the shoulders' great plates over the arms, the elbows, and at the belt a narrow tabard slit to the hem
     PAULD = {2: {12: [(6, '0443'), (16, '34430')], 13: [(5, '045431'), (16, '045430')], 14: [(5, '0qqpo0'), (16, '0qqpo0')], 15: [(6, '0231'), (18, '2320')], 16: [(6, '0110'), (18, '0110')]},
@@ -233,10 +243,14 @@ def _H405():
            'kettle': {0: (7, 'GJKKJG'), 1: (5, 'GJKLKJG'), 2: (4, 'GJKJIHG'), 3: (4, 'GIJIHG'), 4: (4, 'GHIHG'), 5: (5, 'GHHG'), 6: (5, 'GHG')},
            'nasal': {0: [(6, '0'), (20, '0')], 1: [(5, '0q0'), (19, '0q0')], 2: [(5, '0rq0'), (18, '0qp0')], 3: [(5, '0rrq0'), (17, '0qqp0')], 4: [(6, '0rrq0'), (17, '0qpo0')], 5: [(7, '0qp'), (17, 'ppo0')]},
            'coif': {3: [(10, 'q'), (13, 'r'), (16, 'p')], 4: (9, 'mrqqrqqpm'), 5: (9, 'mppqrpppo')}}
+    # the two finest helms: a gilt comb as broad as a coronet on the legendary, a burning ridge with seams down the bowl on the ancestral
+    CROWN = {'leg': ({3: (12, 'qrq'), 4: (12, 'qrqp'), 5: [(10, 'q'), (12, 'qrqp'), (16, 'p')]}, {3: (12, 'pqp'), 4: (12, 'pqpo'), 5: [(10, 'p'), (12, 'pqpo'), (16, 'o')]}),
+             'anc': ({3: (13, 'rq'), 4: [(11, 'q'), (13, 'rq'), (16, 'p')], 5: [(10, 'r'), (13, 'rr'), (16, 'q')]}, {3: (13, 'qp'), 4: [(11, 'p'), (13, 'qp'), (16, 'o')], 5: [(10, 'q'), (13, 'qp'), (16, 'p')]})}
     def helm(cls, typ, rar, b3, bk):
         im = Image.new('RGBA', (W, H)); p = pal_of(cls, rar)
         if b3 and typ in ('great', 'sallet', 'kettle') and not bk: draw(im, TOP[typ], p)
         draw(im, (HELM_BK if bk else HELM)[typ], p, MAILTX if typ == 'coif' else None)
+        if rar in CROWN and typ in ('great', 'sallet', 'kettle', 'nasal'): draw(im, CROWN[rar][1 if bk else 0], p)
         if b3 and (typ in ('nasal', 'coif') or bk): draw(im, TOP[typ], p)
         return im
 
