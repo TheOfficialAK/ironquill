@@ -7374,8 +7374,8 @@ The owner: "yes please do, variety is king and it should be naturally sounding l
 
 The user, 24 Dec: "raids can run slower, unlike dungeons where everythign feels sped up", then "Yes, slow the fights". At 1x the
 game runs half as fast again as the sim (`src/main.js PACE`), so fights looked sped up.
-- `src/view/fightpace.js`: while a fight is on screen the clock eases over half a second to the sim's own rate, two thirds of
-  today's 1x, and holds there three seconds after it, so foes coming one after another never jerk it. 2x and 4x by the same share.
+- `src/view/fightpace.js`: while a fight is on screen the clock eases over half a second to 1.15 times the sim's own rate
+  (the user, 25 Dec: "i think 1.15 speed may feel right"; 429 had it at 1, before that 1.5), and holds there three seconds after it, so foes coming one after another never jerk it. 2x and 4x by the same share.
 - Which (`src/main.js fightSeen`, by what the last frame showed): a contract's fight, a scene's (the road, a great beast, a squad's
   work, the Tourney's bouts), a camp's, and the whole of a raid, ours or theirs, live or again. Walking, puzzles and camps keep their pace.
 - One place (`campPace`): the realm's clock, the contract and the fight slow together, so the same seed gives the same fight and the

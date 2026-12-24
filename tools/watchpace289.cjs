@@ -32,9 +32,9 @@ const port = process.argv[2] || process.env.PORT || 8765, PACE = 1.5, TOL = .2, 
     const off = m.scene > 1 + TOL || m.scene < 1/PACE - TOL || Math.abs(m.clock - m.scene) > TOL;      /* (between a watched fight's natural pace and the game's own, and in step with the realm's clock) */ if (off) bad++;
     lines.push(`${off ? 'FAIL' : 'ok  '} ${n.kind}: the scene at ${m.scene.toFixed(2)}x the game's own pace at 1x (campPace ${m.pace})`);
     await p.evaluate(() => { window.__iq.hud.open({k: 'realm'}); }); await p.waitForTimeout(400); }
-  // a fight watched (24 Dec, view/fightpace.js): a contract's and a raid's at two thirds of today's 1x, in step with the realm's clock
+  // a fight watched (24 Dec, view/fightpace.js): a contract's and a raid's at 1.15 of its own seconds a real second (the user, 25 Dec), in step with the realm's clock
   const fight = async (what, ok) => { await p.waitForTimeout(1500); const g = () => p.evaluate(() => { const I = window.__iq, r = I.raidRun || I.run; return {t: r.t, c: I.guild.clock, at: performance.now(), on: I.raidRun ? true : r.inFight, pace: I.campPace}; });
-    const a = await g(); await p.waitForTimeout(2500); const z = await g(), real = (z.at - a.at)/1000, t = (z.t - a.t)/real, c = (z.c - a.c)/real, off = !ok || Math.abs(t - 1) > TOL || Math.abs(c - 1) > TOL || Math.abs(z.pace*PACE - 1) > .02;
+    const a = await g(); await p.waitForTimeout(2500); const z = await g(), real = (z.at - a.at)/1000, t = (z.t - a.t)/real, c = (z.c - a.c)/real, off = !ok || Math.abs(t - 1.15) > TOL || Math.abs(c - 1.15) > TOL || Math.abs(z.pace*PACE - 1.15) > .02;
     if (off) bad++; lines.push(`${off ? 'FAIL' : 'ok  '} ${what}: ${t.toFixed(2)} of its own seconds a real second, the clock ${c.toFixed(2)} (campPace ${z.pace.toFixed(3)}, ${a.on} ${z.on})`); };
   { const ok = await p.evaluate(() => { const q = window.__iq, G = q.guild; G.realm.trip = Object.assign(G.realm.trip || {}, {party: Object.keys(G.heroes).slice(0, 4)}); q.hud.modal = null; q.hud.watchScene = false;
       const r = q.testRun({seed: 41, site: 'palewatch', weather: null}); q.setSpeed(0); for (let k = 0; k < 90000 && !r.result; k++){ q.step(1); if (r.inFight && r.foes.filter(f => f.alive && f.aware).length >= 3) break; } q.setSpeed(1); return !!r.inFight; }); await fight('a dungeon fight', ok); }
