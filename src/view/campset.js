@@ -40,7 +40,7 @@ export function campKind(run, N){ const w = run.where || {}, k = w.kind || 'cryp
 export const campOf = (run, N) => CAMPS[campKind(run, N)];
 
 /* litter anyone would kick out of the way before lying down: never what is searched, stood on or lit */
-const LOOSE = /^f_(bones|shackles|urn(_s)?_broken|stool|bucket|web|rubble|shrooms|straw)|^ds_/;
+const LOOSE = /^f_(bones|skulls|shackles|urn(_s)?_broken|stool|bucket|web|rubble|shrooms|straw)|^ds_/;
 const isLoose = p => LOOSE.test(p.type) && !p.solid && !p.search && !p.chest && !p.key && !p.light;
 const LAY = new WeakMap(), SWEPT = new WeakMap();      /* (kept beside the run and its floor, never on them) */
 const KIT = {knight: 0, paladin: 1, berserker: 2, ranger: 3, rogue: 4, mage: 5, warlock: 6, cleric: 7, bard: 8};
@@ -67,9 +67,15 @@ export function campLay(run, N){ const key = N.n + ':' + N.x + ',' + N.y + ':' +
   const cells = new Set([...kits, ...(mark ? [mark] : [])].map(q => q.y*W + q.x)), L = {key, C, kits, mark, side, cells}; LAY.set(run, L); return L; }
 /* the floor's loose litter among the beds, cleared as they pitch and gone from then on: true for a prop no longer drawn */
 export function swept(run, p){ const d = run.d, N = run.busy && run.busy.kind === 'night' ? run.busy : null; let S = SWEPT.get(d);
-  if (N && N.phase !== 'go' && !(N.phase === 'pitch' && N.pt < 3) && !(S && S.n === N.n)){ if (!S) SWEPT.set(d, S = {gone: new Set()}); S.n = N.n;
-    const at = [[N.x, N.y], ...N.beds.map(b => [b.cx, b.cy]), ...campLay(run, N).kits.map(q => [q.x + .5, q.y + .5])]; for (const q of d.props) if (isLoose(q) && at.some(([x, y]) => Math.hypot(q.x - x, q.y - y) < 1.7)) S.gone.add(Math.floor(q.y)*d.W + Math.floor(q.x)); }
+  if (N && N.phase !== 'go' && !(N.phase === 'pitch' && N.pt < 3) && !(S && S.n === N.n)){ if (!S) SWEPT.set(d, S = {gone: new Set(), floor: new Set()}); S.n = N.n;
+    const at = [[N.x, N.y], ...N.beds.map(b => [b.cx, b.cy]), ...campLay(run, N).kits.map(q => [q.x + .5, q.y + .5])]; for (const q of d.props) if (isLoose(q) && at.some(([x, y]) => Math.hypot(q.x - x, q.y - y) < 2.2)) S.gone.add(Math.floor(q.y)*d.W + Math.floor(q.x));
+    for (let y = Math.floor(N.y) - 6; y <= N.y + 6; y++) for (let x = Math.floor(N.x) - 6; x <= N.x + 6; x++) if (at.some(([a, b]) => Math.hypot(x + .5 - a, y + .5 - b) < 1.6)) S.floor.add(y*d.W + x); }
   return !!S && isLoose(p) && S.gone.has(Math.floor(p.y)*d.W + Math.floor(p.x)); }
+/* the floor there scrubbed too: no blood, bones or rubble painted under a bed (view/dundress.js decalsOf); sweptN is what
+   the floor was last swept as, so a painted piece of it is painted again (view/world.js) */
+const MESS = /^d_(stain|bones|rubble|straw|papers|leaves|dirt)/;
+export const sweptN = run => { const S = run.d && SWEPT.get(run.d); return S ? S.n : 0; };
+export const scrubbed = (d, list) => { const S = SWEPT.get(d); return S ? list.filter(c => !(MESS.test(c.type) && S.floor.has(c.r*d.W + c.c))) : list; };
 /* the same for the 3D piece drawn in a prop's place (src/main.js) */
 export const sweptAt = (run, q) => { const S = SWEPT.get(run.d); return !!S && S.gone.has(q.y*run.d.W + q.x); };
 

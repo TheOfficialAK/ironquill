@@ -15,7 +15,7 @@ export const HERO_CM = 175;
 export const EXEMPT = {
   building: ['column', 'hallcolumn', 'chandelier', 'greathearth', 'loftladder', 'innstair', 'loftdeck', 'loftbed', 'deckladder', 'workshelter', 'armsawning', 'minepillar', 'culvert', 'stand', 'grandstand', 'kingstand', 'heraldbox', 'heraldboard',
     'bannerpole', 'weddingarch', 'tollchain', 'pitprop', 'gamepole', 'hitchrail', 'vaultdoor', 'dais3', 'dais4', 'dovecote'],
-  camp: ['campdesk', 'spit', 'fieldforge', 'sentrybox', 'gatebrazier', 'spearrack', 'leanto', 'litter', 'bedroll', 'logseat', 'logseat3', 'logseat4', 'stumpseat']};
+  camp: ['campdesk', 'spit', 'fieldforge', 'sentrybox', 'gatebrazier', 'spearrack', 'leanto', 'litter', 'bedroll', 'bedcover', 'logseat', 'logseat3', 'logseat4', 'stumpseat']};
 const S = {
   // seats: a chair's back at a sitter's shoulder, an armchair's and a wing chair's to the ears, a settle's to the crown;
   // benches at the hip. (A real dining chair 85 to 105 cm, an armchair 100 to 115, a wing chair 110 to 125, a high settle 130 to 150)
