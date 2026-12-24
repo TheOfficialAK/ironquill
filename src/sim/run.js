@@ -19,7 +19,7 @@ import { EQUIP } from './banter.js';
 import { CLASSES, isTank, isFront, isHealer, isRanged, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
-import { deepHolds, library as deepReady } from './deeptalk.js';      /* friends talking inside (24 Dec) */
+import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
@@ -290,7 +290,7 @@ export function newRun(opts){
     heard: new Set(opts.heard || []), talk: {cur: null, next: 6, themes: new Set(), solo: new Set()}, ctx: [],
     know: Object.assign({}, opts.know || {}), met: new Set(), zones: [], nextZone: 1,
     charter: Object.assign({}, CHARTER, (opts.guild && opts.guild.charter) || {}), bonds: Object.assign({}, (opts.guild && opts.guild.bonds) || {}),
-    memory: ((opts.guild && opts.guild.memory) || []).slice(-12), bb: [], notables: [], focus: (opts.guild && opts.guild.focus) || {},
+    jokes: (opts.guild && opts.guild.jokes) || [], memory: ((opts.guild && opts.guild.memory) || []).slice(-12), bb: [], notables: [], focus: (opts.guild && opts.guild.focus) || {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}
   };
   // a longer dungeon is packed for: draughts, bandages and bread for every floor past the third
@@ -3658,7 +3658,7 @@ function talkStep(run, fighting){
     tk.cur.t -= DT;
     if (tk.cur.t <= 0){
       tk.cur.i++;
-      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut || !deepHolds(run, tk.cur)){ tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
+      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut || !deepHolds(run, tk.cur)){ if (tk.cur.joke && tk.cur.i >= tk.cur.lines.length) jokeSaid(run, tk.cur); tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
       speak(run);
     }
     return;

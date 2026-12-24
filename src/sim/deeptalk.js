@@ -15,7 +15,7 @@
    another file in FILES; something new to speak about: a word in momentsOf */
 import d1 from './talklines/deep1.js'; import d2 from './talklines/deep2.js'; import d3 from './talklines/deep3.js'; import d4 from './talklines/deep4.js';
 import d5 from './talklines/deep5.js'; import d6 from './talklines/deep6.js'; import d7 from './talklines/deep7.js'; import d8 from './talklines/deep8.js'; import d9 from './talklines/deep9.js'; import d10 from './talklines/deep10.js'; import d11 from './talklines/deep11.js';
-import { factsOf, parseTalk, first, CRITTER } from './lifefacts.js'; import { FOUNDER_PART } from './classes.js'; import { voiceFor, saidLately } from './voices.js'; import { traitsOf } from './people.js'; import { fits } from './wordfit.js'; import { los } from './path.js'; import { realmHour } from './dungeoncamp.js'; import { SETTINGS, isOpenAir } from './settings.js';
+import { factsOf, parseTalk, first, CRITTER } from './lifefacts.js'; import { FOUNDER_PART } from './classes.js'; import { voiceFor, saidLately } from './voices.js'; import { traitsOf } from './people.js'; import { fits } from './wordfit.js'; import { los } from './path.js'; import { pickJoke } from './jokes.js'; import { realmHour } from './dungeoncamp.js'; import { SETTINGS, isOpenAir } from './settings.js';
 const FILES = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11];
 /* max: a bubble's length; back: seconds before a joke may come back; near: a foe in sight this close hushes them; chance: how
    often a lull is one of these (joined: while somebody new has their own first weeks to talk about); w: how much sooner a
@@ -55,7 +55,7 @@ export function condition(tok){ let T = TESTS.get(tok); if (T !== undefined) ret
   else if ((m = /^([abc])\.([tvcn])\.(\w+)$/.exec(k))) T = X => !!X[m[1]] && VALUED[m[2]](X[m[1]], X.F[m[1]], m[3]);
   else if ((m = /^([abc])\.(\w+)$/.exec(k)) && ONE[m[2]]) T = X => !!X[m[1]] && !!ONE[m[2]](X[m[1]], X.F[m[1]], X);
   if (T && not){ const Y = T; T = X => !Y(X); } TESTS.set(tok, T); return T; }
-const SLOTS = new Set(['fallen', 'hurt', 'place']);
+const SLOTS = new Set(['fallen', 'hurt', 'place', 'owner']);
 export const slotKnown = k => { const m = /^([abc])\.(\w+)$/.exec(k); return m ? m[2] === 'name' || m[2] in factsOf({name: 'Someone', cls: 'knight'}) : SLOTS.has(k); };
 
 /* ---------------------------------------------------------------- one of them, said by these people */
@@ -70,10 +70,18 @@ function fill(t, X){ let miss = X.slots.fallen && t.includes('{fallen}') && [X.a
 /* small talk begun in a quiet moment stops there when a friend goes down or a foe comes in sight, line by line */
 const isDown = run => run.heroes.some(h => h.downed && h.alive && !h.dead);
 export const deepHolds = (run, cur) => cur.topic !== 'deep' || cur.plain || !isDown(run) && (run.busy && run.busy.kind === 'night' || !hushed(run));
+/* a conversation as these people would say it, or null when they would not */
+function sayAs(run, l, Y, room){ const lines = l.turns.map(([q, t]) => ({h: Y[q], text: /^\.+$/.test(t) ? '...' : fill(t, Y)})), secs = lines.reduce((s, x) => s + (x.text ? Math.max(2.2, 1.6 + x.text.length*.055) + .3 : 0), 0);
+  return (!room || secs <= room) && lines.every(x => x.h && x.text && x.text.length <= DEEP.max && mouthOk(x.h, factsOf(x.h), x.text) && !saidLately(run.vmem || {said: []}, x.text)) ? lines : null; }
+/* one of the jokes they carry from dungeon to dungeon (sim/jokes.js says which, and who is in on it) */
+function jokeTalk(run, B, st, M, mood, room){ const P = pickJoke(run, B, st, !M.has('fought') && !M.has('kills') && !M.has('early')); if (!P) return null; const [T, w, a, b, o] = P;
+  const Y = {run, M, fams: mood.fams, slots: Object.assign({}, mood.slots, {owner: o}), a, b, c: null, F: {a: factsOf(a), b: factsOf(b), c: null}}, ok = B.shuffle(T.lines.filter(l => l.cond[0] === w && !run.heard.has('joke:' + l.id) && l.cond.slice(1).every(k => condition(k)(Y))));
+  for (const l of ok){ const lines = sayAs(run, l, Y, room); if (lines) return {id: 'joke:' + l.id, pri: 0, topic: 'deep', plain: false, mood: null, lines, joke: P}; } return null; }
 /* st: the Company's own who are up and awake; mood: sim/talk.js runMood; o: {down, room: seconds there are for it} -> a
    conversation in sim/talk.js chooseTalk's form, or null */
 export function deepTalk(run, B, st, mood, o){ o = o || {}; if (!st.length || run.raid || run.scene) return null;
   const M = momentsOf(run, st, mood.fams, !!o.down), grave = M.has('down') || M.has('boss') || M.has('near'), mem = memOf(run), who = B.shuffle(st.slice()), F = h => h ? factsOf(h) : null, said = run.talk.said || {};
+  if (!grave && !M.has('fell') && st.length > 1){ const j = jokeTalk(run, B, st, M, mood, o.room); if (j) return j; }
   /* whoever has said least comes first now and then, so everyone gets a turn */
   if (who.length > 2 && B() < .5) who.sort((p, q) => (said[p.name] || 0) - (said[q.name] || 0));
   const casts = []; if (who.length < 2 || B() < .12) casts.push([who[0], null, null]); if (who.length >= 3 && B() < .22) casts.push([who[0], who[1], who[2]]); if (who.length >= 2) casts.push([who[0], who[1], null]); if (who.length >= 3) casts.push([who[2], who[1], null], [who[0], who[2], null]);
@@ -84,8 +92,8 @@ export function deepTalk(run, B, st, mood, o){ o = o || {}; if (!st.length || ru
       const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[abc]\.[tvcn]\./.test(k)) ? W.mine : T.id.startsWith('plain.') ? W.plain : 1; live.push([T, Y, w, back]); sum += w; }
     for (let i = 0; i < DEEP.tries && live.length; i++){ let r = B()*sum, j = 0; for (; j < live.length - 1; j++){ r -= live[j][2]; if (r <= 0) break; } const [T, Y, w, back] = live[j];
       const ok = T.lines.filter(l => !run.heard.has('deep:' + l.id) && l.cond.some(k => k.startsWith('did.')) === !!back && l.cond.every(k => condition(k)(Y)));
-      if (ok.length){ const l = ok[B.int(0, ok.length - 1)], lines = l.turns.map(([q, t]) => ({h: Y[q], text: /^\.+$/.test(t) ? '...' : fill(t, Y)})), secs = lines.reduce((s, x) => s + (x.text ? Math.max(2.2, 1.6 + x.text.length*.055) + .3 : 0), 0);
-        if ((!o.room || secs <= o.room) && lines.every(x => x.h && x.text && x.text.length <= DEEP.max && mouthOk(x.h, factsOf(x.h), x.text) && !saidLately(run.vmem || {said: []}, x.text))){
+      if (ok.length){ const l = ok[B.int(0, ok.length - 1)], lines = sayAs(run, l, Y, o.room);
+        if (lines){
           if (b) mem.of.set(T.id + '|' + pairKey(a, b), run.t); mem.lately.unshift(T.id); mem.lately.length = Math.min(mem.lately.length, DEEP.lately);
           return {id: 'deep:' + l.id, pri: grave ? 1 : 0, topic: 'deep', plain: T.cond.includes('plain'), mood: grave || M.has('fell') ? 'tense' : null, lines}; } }
       sum -= w; live.splice(j, 1); } }
