@@ -10,7 +10,7 @@
 // in a town (Greywater, a hero followed), the Guild Quarter, the realm map (the Company's and the map to browse) and a
 // dungeon with a fight on, each played at the game's own pace for a while.
 // Usage: node tools/flicker215.cjs [port] [seconds a scene] [scenes]   (prints "nothing flickers" when all is well)
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = process.argv[2] || process.env.PORT || 8765, SECS = +(process.argv[3] || 14), ONLY = process.argv[4] ? process.argv[4].split(',') : null;
 const WIN = 1000, DITHER = .2;      // (DITHER: the game's own tie zone, view/world.js DEPTH_TIE)      // ms: back to what it was within this is a flicker; tiles of depth apart under which two figures' order is a hair's      // ms: back to what it was within this is a flicker
 /* a slot's values over time (runs collapsed): A then B then A, the B (and the time away from A) under WIN */

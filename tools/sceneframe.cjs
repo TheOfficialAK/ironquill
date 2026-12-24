@@ -30,7 +30,7 @@
 // RAIDN=52 RAIDERS=14: the raid scene with that many defenders at home and raiders (8 and 10 unless set).
 // Usage: node tools/sceneframe.cjs [port]   (SCENES=dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid
 //   | places | towns:south | towns:north; SLOW=4 SECS=3 MAX_WORK LIGHT=1)
-const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
+const { chromium } = require('./police/fixedguild.cjs'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
 const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,camp@rain,camp@snow,raid@night,guard';
 const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');

@@ -15,7 +15,7 @@
 //     crossfades in (start-screen-403).
 // Prints "start page first frames hold" when every case holds, and FAIL lines otherwise.
 // Usage: node tools/startcold.cjs [port]   (serve the folder first: python3 -m http.server <port>)
-const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
+const { chromium } = require('./police/fixedguild.cjs'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
 const PHONE = {w: 402, h: 874, dpr: 3, top: 62, bottom: 34};      // the iPhone 16 Pro (the user's phone), and the 17 Pro's size
 const corpus = label => { const dir = path.join(ROOT, 'tools/savecorpus'), b = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, label + '.json.br')));

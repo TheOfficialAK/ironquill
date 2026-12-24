@@ -5,7 +5,7 @@
 // be the game's own at 1x (PACE, the same a contract keeps), never the camp's, and a fight's its natural one (24 Dec). A camp with nothing watched is measured
 // first, to show the setup really runs fast. Prints one line a kind and "watched scenes keep the game's pace".
 // Run: node tools/watchpace289.cjs <port>
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const port = process.argv[2] || process.env.PORT || 8765, PACE = 1.5, TOL = .2, MS = 4000;
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 1})).newPage();

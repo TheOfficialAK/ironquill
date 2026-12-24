@@ -10,7 +10,7 @@
 //   - a drag looks round: FAIL if a one-finger drag leaves the camera where it was.
 // Prints one line a scene and "road scenes hold their frame" when every scene passes.
 // Run: node tools/scenecam274.cjs <port> [ids,comma,separated] [shotdir]
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const port = process.argv[2] || process.env.PORT || 8765, only = (process.argv[3] || '').split(',').filter(Boolean), shots = process.argv[4] || null;
 const SKIP = /^(beyond_|arc:)|^(seam|longhunt|lists|gamesfinal|gullrock|legend)$/;      // scenes with their own staging, opened from their own places
 const SETTLE = 2500, WATCH = 14000, EDGE = 6, MOVING = .5, GONE = 2, PER = 4;      // MOVING: a camera after the party every frame reads near 100%; one that re-frames now and then well under half      // GONE: samples in a row the Company may be out of view (a glide under way)

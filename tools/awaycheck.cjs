@@ -4,7 +4,7 @@
 // road scene or raid under way must stand at the present when the cover lifts, and Since you left must open. Prints the
 // settling time for each and "away checks pass" when all hold. Shots (the cover and the sheet) go to the folder given.
 // Usage: node tools/awaycheck.cjs [shotdir] [port]   (serve the folder first: python3 -m http.server <port>)
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const OUT = process.argv[2] || '/tmp/awaycheck', PORT = process.argv[3] || process.env.PORT || '8765';
 const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86400], ['7days', 7*86400], ['mid-contract', 86400, true], ['mid-contract-long', 86400, 200]];      // the last two leave in the middle of a contract (the last one longer than is played unseen)      // the last leaves in the middle of a contract
 (async () => {

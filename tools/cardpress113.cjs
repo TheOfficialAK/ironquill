@@ -4,7 +4,7 @@
 // record of every text) and clicked as a player would, on the realm, the hall and a town; each must do its work.
 // iq-m5-324a: the seat's question and the lair door tapped with the touchscreen on the four phones too.
 // Usage: node tools/cardpress113.cjs [port]   (serve the folder first); prints "the cards' buttons work" or what failed
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = process.argv[2] || process.env.PORT || '8765';
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage();

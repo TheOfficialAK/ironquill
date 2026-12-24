@@ -4,7 +4,7 @@
 // crosses a cell's edge against where it does not. Ground painted from world position jumps alike either way; ground laid
 // cell by cell (square patches, a checker) jumps far more on the cells' edges. Prints one JSON line per surface.
 // Usage: PORT=<port> node tools/groundsq.cjs [port]
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = process.argv[2] || process.env.PORT || '8765';
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({deviceScaleFactor: 1}); const errs = [];

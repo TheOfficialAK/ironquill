@@ -9,7 +9,7 @@
 // besides the 9-slice plates (draw.js nine), every solid filled box a chip, tag or button is drawn with (fillRect, 9 to
 // 40 px tall) is noted, and a line whose middle sits in the last such box drawn under it must fit inside it.
 const TEXT_VAL = t => ({small: -1, standard: 0, large: 1})[String(t).toLowerCase()] ?? +t;
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const OUT = process.argv[2] || '/tmp/uiaudit', ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;      // ONLY=a,b: just those states (and what they need before them)
 // (the installed app, iq-m5-113, iq-m5-123: an iPhone 17 Pro added to the home screen with the old translucent status bar,
 // whose window ends a status bar short of the screen on iOS 26 (WebKit bug 301108, the user's screenshots of 3 Nov): what

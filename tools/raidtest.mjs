@@ -4,6 +4,7 @@
      - a fresh guild is raided no more than once a week of play (7 in-game days);
      - a guarded tier-2 vault fails no more than 1 defence in 3.
    node tools/raidtest.mjs [seeds] */
+import './police/fixedguild.cjs';      /* (the same guild every run) */
 import { newGuild } from '../src/sim/guild.js';
 import { rivalsHour } from '../src/sim/rivals.js';
 import { raidHour, vaultDay, fixVault } from '../src/sim/vault.js';

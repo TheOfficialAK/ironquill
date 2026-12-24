@@ -6,8 +6,11 @@
    - in a raid a drag looks around freely and a tap on someone follows them
    - the HEROES list: a hero's portrait shows where they are
    - the screen kept awake; the screensaver after 30 minutes untouched, a touch wakes it and does nothing else
+   - a decision card open over the hall is answered before the raid and before the screensaver (430, the user's yes of
+     24 Dec): time rightly waits while one is up, and a quest's choice takes every tap under it, so nobody in the raid
+     could be tapped and the clock stood still
    Prints "the 11 Nov notes work" when every one holds. */
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[3] || null;
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({viewport: {width: 402, height: 874}, deviceScaleFactor: 1, hasTouch: true, isMobile: true});
@@ -17,6 +20,11 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
   await p.evaluate(() => { const q = window.__iq; q.setSpeed(0); q.guild.realm.welcomed = true; try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1})); } catch (e) {} });
   const bad = [], shot = async n => { if (DIR) await p.screenshot({path: `${DIR}/${n}.png`}); };
   const frames = (k = 3) => p.evaluate(k => new Promise(r => { let i = 0; const f = () => ++i >= k ? r() : requestAnimationFrame(f); requestAnimationFrame(f); }), k);
+
+  // every decision card up over the hall answered by its own last button (NOT NOW, LATER, a quest's last choice), as a finger would
+  const answer = async () => { const r = await p.evaluate(async () => { const H = window.__iq.hud, drew = async () => { const n = globalThis.__IQ_FRAMEN || 0, t0 = performance.now(); while ((globalThis.__IQ_FRAMEN || 0) < n + 3 && performance.now() - t0 < 30000) await new Promise(f => requestAnimationFrame(f)); };
+      H.open({k: 'hallmap'}); let n = 0; for (;;){ await drew(); if (!H.deciding) return {n}; if (n++ >= 20) return {n, stuck: true}; H.hits[0].fn(); } });
+    if (r.stuck) bad.push('a decision card over the hall would not be answered'); if (r.n) console.log(`${r.n} decision card${r.n > 1 ? 's' : ''} answered`); };
 
   // 1. the realm feed
   await p.evaluate(() => { const q = window.__iq, F = q.guild.realm.feed; F.length = 0; for (let i = 0; i < 40; i++) F.push({day: 3 + (i >> 2), text: `Feed line number ${i}${i === 39 ? ' (the newest)' : ''}: the Company set out for a dungeon and came home.`}); q.hud.open({k: 'feed', back: 'realm'}); });
@@ -67,8 +75,9 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
   if (!V.was) bad.push('hall tab: could not go down to the vault level to test'); else if (V.now || V.k !== 'hallmap') bad.push(`hall tab: from the vault level it left the camera below (${JSON.stringify(V)})`);
 
   // 4. a raid: drag looks around, a tap follows
-  const RD = await p.evaluate(async () => { const q = window.__iq, G = q.guild; G.realm.raids.protectUntil = 0; q.raidSoon(0); for (let i = 0; i < 400 && !(G.realm.raids || {}).live; i++) q.advance(30); q.hud.open({k: 'hallmap'});      /* (raiders walk from home first since iq-m5-197) */ await new Promise(f => setTimeout(f, 1500));
-    const C = q.raidCam; if (!q.hud.raidRun) return {err: 'no raid'}; return {cam: q.hud.raidRun.cam.slice()}; });
+  await p.evaluate(() => { const q = window.__iq, G = q.guild; G.realm.raids.protectUntil = 0; q.raidSoon(0); for (let i = 0; i < 400 && !(G.realm.raids || {}).live; i++) q.advance(30);      /* (raiders walk from home first since iq-m5-197) */ }); await answer();
+  const RD = await p.evaluate(async () => { const q = window.__iq; await new Promise(f => setTimeout(f, 1500));
+    if (!q.hud.raidRun) return {err: 'no raid'}; return {cam: q.hud.raidRun.cam.slice()}; });
   if (RD.err) bad.push('raid: ' + RD.err); else {
     const m = await p.evaluate(() => { const d = window.__iq.dev; return {k: d.us / d.dpr, W: innerWidth, H: innerHeight}; });
     await p.mouse.move(m.W/2, m.H/2); await p.mouse.down(); for (let i = 1; i <= 10; i++){ await p.mouse.move(m.W/2 - i*14, m.H/2 - i*6); await frames(1); } await p.mouse.up(); await frames(4);
@@ -94,6 +103,7 @@ const PORT = +(process.argv[2] || process.env.PORT || 8765), DIR = process.argv[
   await shot('hero-where');
 
   // 6. the screen kept awake and the screensaver
+  await answer();
   const S = await p.evaluate(async () => { const q = window.__iq, SV = q.saver; SV.test = true; q.hud.open({k: 'hallmap'}); await new Promise(f => setTimeout(f, 200));
     const before = q.hud.modal; SV.last = performance.now() - 1000*1800 - 7000; await new Promise(f => setTimeout(f, 900));
     const st = {on: SV.on, a: SV.a, wake: 'wakeLock' in navigator}; const c0 = q.guild.clock; q.setSpeed(1); await new Promise(f => setTimeout(f, 1500)); st.ran = q.guild.clock > c0; q.setSpeed(0); return st; });

@@ -5,7 +5,7 @@
 // picture on the user's phone; let go, the game must save, load itself again and stand where it was: the same sheet open,
 // the same contract no earlier than it was, the words back, and why written down (src/view/heal.js).
 //   node tools/heal418.cjs [port] [shotdir]     OLD=1: a build without heal.js, the first half only
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const PORT = process.argv[2] || process.env.PORT || '8765', OUT = process.argv[3] || null, OLD = !!process.env.OLD;
 (async () => {
   if (OUT) require('fs').mkdirSync(OUT, {recursive: true});

@@ -11,7 +11,7 @@
 // quarter (a hard edge). A person who fails is saved as A, B and the light on them side by side.
 // Usage: node tools/unitlight113.cjs <outdir> [port] [only,names]   (serve the folder first: python3 -m http.server <port>)
 // Writes <outdir>/unitlight113.json ({results: {surface: {units: [...], worst}}}) and a screenshot of each surface.
-const { chromium } = require('playwright');
+const { chromium } = require('./police/fixedguild.cjs');
 const fs = require('fs');
 const OUT = process.argv[2] || '/tmp/unitlight113', PORT = process.argv[3] || process.env.PORT || '8765', ONLY = process.argv[4] ? process.argv[4].split(',') : null;
 const DAY = 1800, HOUR = 75;
