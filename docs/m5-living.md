@@ -7195,7 +7195,12 @@ view reached the edge of its map. View only; the maps, their size and where anyo
   the ranged heroes' rules of keeping away left them out. `sim/classes.js` `isBack` (every ranged calling, and a cleric but the
   Inquisitor) now says who stands back, read by `run.js` `backline`, `pickSpot` and the raid's holds, and by `tactics.js` (the pocket 5
   paces behind the tank, clear lanes for the bolts, the kill order); seats, finders and wanted lists still read `isRanged`. The
-  Inquisitor as before. From 3.5 paces off the tank to 5, and 4.1 off the nearest blade to 5.2, as the ranger and the mage.
+  Inquisitor as before. From 3.6 paces off the tank to 5, and 4.2 off the nearest blade to 5.3, as the ranger and the mage; within three
+  paces of one a quarter of a fight before, about a sixth now, when something gets past.
+- **The back line keeps together** (with it): a blade that keeps pace is not outrun, so after 2.5 seconds of giving ground (`KITE.run`)
+  they turn and fight it for 3 (`KITE.turn`) and the tank catches it up (a healer ran half a floor from one hurt hound); more than
+  7.5 paces from the tank weighs three times as much (`KITE.lone`); a bow, a staff or a prayer whose own mark is out of reach strikes
+  the foe upon a friend of the back line instead.
 - **Every prayer reaches from there**: those that cover the friends about the cleric do so for 9 paces (`run.js` `PRAYER`, 5 to 8
   before), and the words say so: Prayer of Mending, Sanctuary, Foresight, Raise the Fallen, Dawnfire, Avatar of Dawn, and those that say
   the party. Dawnfire's and the Avatar's fire falls round the foe the cleric fights, Hallowed Ground and Hearthlight under the friends

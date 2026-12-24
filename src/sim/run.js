@@ -2518,7 +2518,7 @@ function heroAct(run, h, foesNear){
   if (!cage && !BACKLINE.has(c.role) && h.bkBy && h.bkBy.team !== h.team && h.bkBy.alive && h.bkT > .5 && h.bkTick >= run.tick - 2 && pool.includes(h.bkBy)) tgt = h.bkBy;
   // a foe at their side while what they want is out of reach (a summoned mote between a mage and a caged friend, seed 6128): that one first, never stood still under its blows (iq-m5-344);
   // the back line only: a fighter at the front keeps to the plan's kill order and the tank to his taunt (every foe on the tank would pin him, the pace guard's seed 6100)
-  if (tgt && BACKLINE.has(c.role) && (dist(h, tgt) > (c.range || 1) + .3 || !los(run.d, h.x, h.y, tgt.x, tgt.y))){      /* (or out of sight: a ranger with her troll behind a corner stood under a runner's claws, iq-m5-405) */ const on = pool.filter(f => f.target === h && f.kind !== 'cage' && f.alive && dist(h, f) < 1.5).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0]; if (on) tgt = on; }
+  if (tgt && BACKLINE.has(c.role) && (dist(h, tgt) > (c.range || 1) + .3 || !los(run.d, h.x, h.y, tgt.x, tgt.y))){      /* (or out of sight: a ranger with her troll behind a corner stood under a runner's claws, iq-m5-405) */ const on = pool.filter(f => f.kind !== 'cage' && f.alive && (f.target === h ? dist(h, f) < 1.5 : f.target && f.target.team === h.team && isBack(f.target) && !KF(f).proj && dist(f, f.target) < 1.8 && dist(h, f) < (c.range || 1) && los(run.d, h.x, h.y, f.x, f.y))).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0]; if (on) tgt = on; }
   if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !(cage && h.noWay.id !== cage.id)){      /* (a caged friend it makes no way to is let be a while too: a rogue stood at a master's side going nowhere towards the cage, hollowmere seed 8879) */ const alt = pool.filter(f => f !== tgt && (f.id !== h.noWay.id || dist(h, f) <= (c.range || 1) + .3) && f.kind !== 'cage' && f.alive && (!h.noWay.all || dist(h, f) <= (c.range || 1) + 1)).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      /* (all: only one in reach now; never the one it has just made no way to: 412, a knight behind Brann in a one-wide passage turned from its mark to the Gravecaller a pace and a half off, made no way to it either, and was turned to it again for good, the Karrow pilot's deep) */
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
       const FA = h.frA && Math.hypot(h.frA[0] - h.x, h.frA[1] - h.y) < .4 ? h.frA : (h.frA = [h.x, h.y, run.t]), go = fr && dist(fr, h) > 2.2 && run.t - FA[2] < 1;      /* (a friend it makes no way towards: it stands where it is) */
@@ -3478,13 +3478,19 @@ const PREF = {ranger: 6.9, mage: 6.6, cleric: 5.8, warlock: 6.7, bard: 5.8};    
    user: "they should attempt to keep their distance rather than stay close") the ranged weigh a melee foe's distance up
    to `room` paces (4 before), never step within `near` (2 before) by choice, look at every blade within `see` (7), and
    keep within `tank` paces of the front (5.5 for everyone before) so they back away towards it, never off alone */
-export const KITE = {floor: 1.1, near: 3, pen: 14, rethink: .12, room: 5.5, see: 10, tank: 7.5};
+export const KITE = {floor: 1.1, near: 3, pen: 14, rethink: .12, room: 5.5, see: 10, tank: 7.5, lone: 3, run: 2.5, turn: 3};
 /* the reaches that follow a shooter's (14 Nov): a ranger's pinning shot, a healer's prayers and cleansing, and how far
    a foe in sight still counts as in the fight (9 before: a shooter at the end of its reach was left out) */
 export const REACH = {pin: 6.5*RANGE_K, heal: 6.5*RANGE_K, fight: 10.5};
 function backline(run, h, c, tgt, foesNear){
   h.tacT = (h.tacT || 0) - DT;
   const ranged = isBack(h), pressed = ranged && foesNear.some(f => f.alive && f.kind !== 'cage' && !KF(f).proj && dist(f, h) < KITE.near + .3);
+  /* a blade that keeps pace is not outrun: after giving ground a while they turn and fight where they stand, and their friends catch it up
+     (24 Dec: a healer ran half a floor, thirty seconds, from one hurt hound with the tank five paces behind it all the way) */
+  const K = ranged && run.heroes.find(q => q !== h && isTank(q) && q.alive && !q.downed), chased = pressed && foesNear.some(f => f.alive && f.target === h && f.kind !== 'cage' && !KF(f).proj && dist(f, h) < KITE.near + .3);
+  h.runT = chased && K && dist(K, h) > 2.5 ? (h.runT || 0) + DT : Math.max(0, (h.runT || 0) - DT);
+  if (h.runT > KITE.run){ h.runT = 0; h.standT = run.t + KITE.turn; }
+  if (chased && h.standT > run.t && !run.zones.some(z => z.follow === h.id)){ h.spot = null; return false; }
   if (pressed && h.tacT > KITE.rethink) h.tacT = KITE.rethink;      // a melee foe at arm's length: think again at once (iq-m5-063)
   if (ranged && c.role !== 'healer'){ const sees = run.foes.some(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && los(run.d, h.x, h.y, f.x, f.y) && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2)) || !run.foes.some(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2));      // (sight of the foes the others are at blows with: one shooting a straggler round a corner has still left the front to it)
     h.blindT = sees ? 0 : (h.blindT || 0) + DT; if (!sees && h.blindT > 1.5 && h.tacT > KITE.rethink*2) h.tacT = KITE.rethink*2; }      /* (a bow or a staff that can't see the fight thinks again soon, 12 Dec) */
@@ -3531,7 +3537,7 @@ function pickSpot(run, h, c, tgt, foesNear){
     if (dt > range - .3) s -= 3*(dt - range + .3); s -= .45*Math.abs(dt - (healer && !ranged ? 2.6 : pref));
     if (!healer){ const lt = los(d, x, y, tgt.x, tgt.y), le = !eng.length || eng.some(f => los(d, x, y, f.x, f.y)); s += (lt ? 1.5 : -2.5) - (le ? 0 : 3*Math.min(4, blind)); }      // a shooter out of sight of the fight for a while weighs a clear line far above its cover (a mage at the Bell dithered behind a corridor's corner 12 s with the boss up the corridor, 12 Dec)
     else if (ranged && K && !los(d, x, y, K.x, K.y)) s -= 2.5;      /* (the healer keeps the front in sight) */
-    if (K && (ranged || !healer)){ const dk = Math.hypot(K.x - x, K.y - y), kt = ranged ? KITE.tank : 5.5; if (dk > kt) s -= dk - kt; }
+    if (K && (ranged || !healer)){ const dk = Math.hypot(K.x - x, K.y - y), kt = ranged ? KITE.tank : 5.5; if (dk > kt) s -= (dk - kt)*(ranged ? KITE.lone : 1); }
     if (Cl){ const dc = Math.hypot(Cl.x - x, Cl.y - y); if (dc > 3.5) s -= 1.2*(dc - 3.5); }
     for (const z of seenZ) if (inZone(z, {x, y})) s -= 12;
     if (branded){ let da = 9; for (const o of standing(run)) if (o !== h) da = Math.min(da, Math.hypot(o.x - x, o.y - y)); s += 2*Math.min(da, 3.4); }
