@@ -16,7 +16,7 @@ export const CORE_FAMS = ['undead', 'cultist', 'beast'];
    floor kinds of rooms and of the ways between, view/ground.js) and bg (the country round it); light (the air: underground
    ambient, or 'day'); words for the tips and the chronicle */
 export const SETTINGS = {
-  crypt:   {name: 'Crypt', open: false, fams: CORE_FAMS, famW: [3, 2, 1], kind: null, walls: 'crypt', floor: null,
+  crypt:   {name: 'Crypt', open: false, fams: CORE_FAMS, famW: [3, 2, 1], kind: 'crypt', walls: 'crypt', floor: null,
     what: 'Tombs and vaults of the dead: dressed stone, candles and bones.', enter: null},
   sewer:   {name: 'Sunken sewer', open: false, fams: ['drowned', 'beast', 'cultist', 'lurker', 'gloom'], famW: [3, 2, 1, 2, 1], kind: 'sewer', walls: 'sewer', floor: [70, 96, 74, .26],
     what: 'Old brick drains under a town, half full of black water: the drowned walk them, and rats the size of dogs.', enter: 'down a slimed ladder into the old drains'},

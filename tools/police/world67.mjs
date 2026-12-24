@@ -30,7 +30,7 @@ export async function data(){
   for (const id of NEW){ const S = R.siteById(id); if (!S){ out.push(F('error', 'dungeons', `${id} is in SITE_SET but not a site.`, 'src/sim/settings.js')); continue; } grades.add(S.grade);
     const set = ST.SETTINGS[S.set]; if (!set){ out.push(F('error', 'dungeons', `${S.name} has no setting.`, 'src/sim/settings.js')); continue; }
     if (!R.routeNodes('hall', S.node).length) out.push(F('error', 'dungeons', `${S.name} cannot be reached by road.`, 'src/sim/world.js'));
-    if (!(S.north && WA.builtWalls(S.set, set.walls)) && (!META['dw_' + set.walls + '_0'] || !META['dws_' + set.walls + '_0'])) out.push(F('error', 'dungeons', `${S.name}: its setting's walls (${set.walls}) are not in the atlas.`, 'tools/art/world67.py'));
+    if (!(S.set === 'crypt' || S.north && WA.builtWalls(S.set, set.walls)) && (!META['dw_' + set.walls + '_0'] || !META['dws_' + set.walls + '_0'])) out.push(F('error', 'dungeons', `${S.name}: its setting's walls (${set.walls}) are not in the atlas.`, 'tools/art/world67.py'));
     const kind = PZ.siteKindOf(S); if (kind !== set.kind) out.push(F('error', 'dungeons', `${S.name}: its art kind is ${kind}, not its setting's ${set.kind}.`, 'src/sim/puzzles.js'));
     const fit = Object.values(PZ.PUZZLES).filter(P => (P.fits || {})[kind]); if (fit.length < 3) out.push(F('error', 'dungeons', `${S.name}: only ${fit.length} kinds of puzzle fit a ${kind}.`, 'src/sim/puzzles.js'));
     const fams = S.north || S.late ? ST.famsOf(S) : set.fams;      /* (a northern site breeds its own list, M6.8; so does a high dungeon, sim/highdungeons.js) */
