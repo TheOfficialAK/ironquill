@@ -1,3 +1,4 @@
+import { NEW_SIGS } from '../sim/newplaces.js';
 import { NORTH_SIGS } from '../sim/northplaces.js';      // the north (M6.7, iq-m5-352)
 /* The Guild's Handbook (iq-m5-044; the user, 31 Oct: "please ensure each feature or part of the game is well explained
    so we know how to actually play or complete"). Reworked short in iq-m5-329 (the roadmap's "every page short, with Where,
@@ -676,9 +677,9 @@ export const HANDBOOK = [
   P('curios', 'Curios and the cabinet',
     "Small keepsakes for the cabinet, never for sale: from a place's trades, feasts like Harvest Home, prizes, true legends, sights, great beasts and Hollow Rifts.",
     [['curio', "Send the Company to stay in places and their feasts, look into legends, and stop at sights on the road; also on a day's sail to Gull Rock."],
-     ['greatBeast', "Hunt the great beasts and close Hollow Rifts with the Company: each has a set of its own."],
+     ['greatBeast', "Hunt the great beasts and close Hollow Rifts with the Company; win through a door the old seat sealed near the hall for its key."],
      ['curioSet', "A regional set made whole gives +2% gold in its region and warms its towns; the wanderers', great beasts' and Rifts' sets +1% everywhere."],
-     ['cabinet', "Each rides home in the pack to the cabinet; the shelves of legends' keepsakes and prizes are never full."]],
+     ['cabinet', "Each rides home in the pack to the cabinet; the shelves of legends' keepsakes, prizes and the old seat's keys are never full."]],
     "COLLECTIONS on the Guild screen, then THE CABINET; or the Archive's sheet in the hall.",
     'curios'),
   P('feasts', 'Signatures and feasts',
@@ -972,6 +973,8 @@ const KEY_PAGE = {fightMeter: 'contracts', meterTook: 'contracts', runTally: 'co
   'place:saltcote': 'sights', 'place:hythecross': 'sights', 'place:westmarch': 'sights', 'place:withyholme': 'sights'};
 /* the north (M6.7, iq-m5-352): its places' own things, buildings and ways */
 for (const S of NORTH_SIGS){ KEY_PAGE['sig:' + S.sig] = 'north'; KEY_PAGE['svc:' + S.bld] = 'north'; KEY_PAGE['bld:' + S.bld] = 'north'; }
+/* the new places on today's map (sim/newplaces.js) */
+for (const S of NEW_SIGS){ for (const k of ['sig:' + S.sig, 'svc:' + S.bld, 'bld:' + S.bld, 'place:' + S.place, 'curio:' + S.prize]) KEY_PAGE[k] = 'sights'; }
 for (const k of ['northDeeps', 'northKin', 'northBig', 'karrowHalls', 'tideHalls', 'auroraVault', 'woundShatter', 'northUniques']) KEY_PAGE[k] = 'northdeeps';
 for (const k of ['northOpen', 'northPasses', 'northSleds', 'northMoving', 'northCold', 'northIce', 'northBlight']) KEY_PAGE[k] = 'north';
 const PREFIX_PAGE = {'ggroup:': 'play', 'sight:': 'sights', 'raids:': 'raiding', 'bond:': 'bonds', 'preset:': 'steward', 'iset:': 'sets', 'htype:': 'types', 'power:': 'reading', 'order:': 'muster', 'deed:': 'collections', 'deedch:': 'collections', 'base:': 'reading', 'atype:': 'reading', 'pace:': 'reading', 'aura:': 'deeper', 'mod:': 'deeper', 'event:': 'deeper', 'twist:': 'deeper', 'mythic:': 'deeper', 'set:': 'settings', 'meet:': 'meetings', 'beyond:': 'beyond', 'banner:': 'banner', 'fitGear:': 'gear', 'questState:': 'questlog', 'tre:': 'treasury', 'out:treasury': 'treasury', 'temperament:': 'steward', 'purse:': 'steward', 'care:': 'steward', 'edict:': 'steward', 'steward:': 'steward', 'feasts:': 'feasts', 'supply:': 'contracts', 'mat:': 'forge',

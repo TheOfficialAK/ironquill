@@ -65,11 +65,12 @@ import { SKILL_ANIM, drawSkillFx, drawLasting, drawLtSig, drawClassFx, CLASS_FX,
 import { groundArt, art, artReady, idlePose, AT_EASE_MODELS } from './propart.js';
 import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groundSnowKey, releaseGround, OUT, hasOut, outTile, outTone, releaseOut, landEnd, paveOf } from './ground.js';
 import { circleCovered } from './paving.js';
+import './openland.js';      /* the open country's own grounds hand themselves to the ground's painter */
 import { snowNow, snowLay } from './snowlie.js';
 import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
-import { marginOf, marginSprite, deepFill, estateMargin } from './margin.js';
+import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } from './margin.js';
 import { fxFrame, fxGovern, takeGlow } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
 import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
@@ -1125,7 +1126,13 @@ export class WorldView {
     const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && run.raid && run.raid.away && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
     WALLART.left = WALLART.budget; if (WST) wallFloor(d);
     const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
-    const wallPic = (c, r, tall) => wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt), wallAt = (c, r, x, y, tall) => { const cv = wallPic(c, r, tall); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
+    const FLT = WST && !RIV && !NWL && (paveOf(d) || {}).faults;      // (where the wall has given way, view/paving.js)
+    const wallPic = (c, r, tall) => wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt, FLT && tall ? FLT.get(r*d.W + c) : 0), wallAt = (c, r, x, y, tall) => { const cv = wallPic(c, r, tall); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
+    /* a walled city's own walls (view/bounds.js planRampart, world growth 6): in their own stone, a merlon on every other
+       block of the standing rows */
+    const RP = WALLART.on && !WST && d.rampart; if (RP) wallFloor(d);
+    const rampart = (c, r, x, y, tall) => { const f = RP.faults.get(r*d.W + c) || 0, cv = wallBlock(RP.look, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), null, f); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y));
+      if (tall && (c + r) % 2){ const m = wallBlock(RP.look, c, r, false, false, false, null, 0); if (m) g.drawImage(m, Math.round(x - 16), Math.round(y - 8)); } return true; };
     // who carries the party's light this frame (iq-m5-082: drawn in their hand, view/heldlight.js): whoever lit the torch,
     // else the first of them standing, with a lantern; and where every unit's hands were drawn (view/rig.js holdOf)
     { const lit0 = (run.torchT || 0) > run.t, dark = !((!!run.home || OPEN) && !run.raid), B = dark && LIGHTCAST.on && LIGHTCAST.soft ? (lit0 && st.find(h => h.id === this.torchBy)) || st[0] : null;
@@ -1136,6 +1143,8 @@ export class WorldView {
     if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }
     const DEEPV = !!(d.estate && run.cam && d.raid && run.cam[0] >= d.raid.zoneX);      // (the camera down in a guild's vault level)
     if (d.estate){ if (DEEPV) deepFill(g, ox, oy, W, H); else { g.fillStyle = outTone(d); g.fillRect(0, 0, W, H); } }      // the Guild Quarter's country to every edge (the user, 2 Dec): its plain tone here, its painted ground below (OUTG)
+    const PAST = d.outland ? pastEdge(d, ox, oy, W, H) : true;      // (a town's own country past its edge (427): looked at only when the screen reaches it)
+    if (d.outland && PAST){ g.fillStyle = outTone(d); g.fillRect(0, 0, W, H); g.fillStyle = BG; g.beginPath(); for (const [c, r] of [[0, 0], [d.W, 0], [d.W, d.H], [0, d.H]]){ const [x, y] = S(c, r); g[c || r ? 'lineTo' : 'moveTo'](x, y); } g.closePath(); g.fill(); }      // (its plain tone till its ground is painted, never inside the map, where a building's hidden inside stays dark)
     const MG = marginOf(d); if (MG) g.drawImage(MG.cv, 0, 0, W, H);      // the country past a scene's edge (view/margin.js, iq-m5-116): its plain tone laid over the background's fill, never under it (VS1), till its ground is painted (OUTG)
     if (ROCKY){ const tR = performance.now(); drawRockLayer(g, BG, d, run.explored, rockLook(run.where), ox, oy, WALL);      /* (the ground and the rock laid once as a layer and copied, iq-m5-338c) */ const T = globalThis.__IQ_ROCK; if (T){ T.n++; T.draw += performance.now() - tR; } }      // a dungeon's rooms cut into the rock (view/rockart.js, iq-m5-061)
     waitFrame(run, now);      // every waiting foe's alpha eased once a frame (view/waitfoes.js, iq-m5-281)
@@ -1276,7 +1285,7 @@ export class WorldView {
       /* the ground past the map's edge (423: "never any environmental asset that is straight cut"), under the map's own: the same
          painter's pieces (view/ground.js outTile), laid once each on a kept canvas like a chunk; those still to paint are
          painted below, once the map's own are */
-      const outDue = [], OUTG = GROUND.on && !DEEPV && hasOut(d);
+      const outDue = [], OUTG = GROUND.on && !DEEPV && PAST && hasOut(d);
       if (OUTG){ const S0 = OUT.S, OP = cache.out || (cache.out = new Map()), sk = d.under ? 0 : groundSnowKey(d);
         for (let ty = Math.floor(-oy/S0); ty*S0 + oy < H; ty++) for (let tx = Math.floor(-ox/S0); tx*S0 + ox < W; tx++){ const key = tx + ',' + ty; let P = OP.get(key); if (P && P.none) continue;
           if (P && (P.cv.width === 0 || P.cv.__glLayer && !(g.__gpu && P.cv.chip === g.chip))) P = null;      // (let go to save memory, or on a chip since lost)
@@ -1457,6 +1466,7 @@ export class WorldView {
       const st = d.stand && d.stand.get(r*d.W + c);      // the old seat's standing corner: tall, broken along its top (view/hallmap.js)
       if (hw === CANVAS_WK && !LK){ const v = (c*7 + r*3) % 4, cut = (d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]);      // a tent: canvas, never stone (R10); walls down, its cloth stands low
         if (bk || (front && !behind && !cut)) add(c + r + 1, () => { drawCanvasWall(g, x, y, true, v); if (!bk) drawGuyRope(g, x, y, v); }, boxOf('iw_0', x, y - WALL)); else add(c + r + 1, () => drawCanvasWall(g, x, y, false, v), null, {ob: [x - 16, y - 24, x + 16, y + 16]}); }
+      else if (RP && RP.set.has(r*d.W + c)){ const up = front && !behind, n = up ? tall + ((c*7 + r*3) % 4) : low + ((c + r) % 2), h = up ? WALL : 8; add(c + r + 1, () => { if (!rampart(c, r, x, y - h, up)) spr(g, n, x, y - h); }, up ? boxOf(n, x, y - WALL) : null, up ? undefined : {ob: [x - 16, y - 24, x + 16, y + 16]}); }
       else if (bk){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (!(WST && wallAt(c, r, x, y - WALL, true))) spr(g, n, x, y - WALL); }, boxOf(n, x, y - WALL)); }      // (another guild's hall in its own stone, iq-m5-276)      // (faint where it hides someone, like any tall wall)
       else if (st){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => { if (st >= WALL) return spr(g, n, x, y - WALL); g.save(); g.beginPath(); g.moveTo(x - 16, y + 8); g.lineTo(x, y + 16); g.lineTo(x + 16, y + 8); g.lineTo(x + 16, y - 90); g.lineTo(x - 16, y - 90); g.closePath(); g.clip(); spr(g, n, x, y - st); g.restore(); }, boxOf(n, x, y - st)); }
       else if (front && !behind && ((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]))){ const n = tall + ((c*7 + r*3) % 4); add(c + r + 1, () => cutWall(g, n, x, y, WST ? () => wallAt(c, r, x, y - WALL, true) : null, WST ? wallPic(c, r, true) : null), null, {ob: [x - 16, y - 40, x + 16, y + 16]}); }      // walls down: cut, with its capstone (iq-m5-055); a ruin under the sky, broken low (iq-m5-067)
@@ -1495,7 +1505,7 @@ export class WorldView {
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [];
-    for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
+    for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
         add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : p.type === 'pz_lamp' ? drawFloorLamp(g, x, y, p.pulled || 0, now) : p.type === 'pz_weight' ? drawWeight(g, x, y, p.pulled || 0) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 28, x + 10, y + 2]); continue; }      // (the epics' lamps and counterweights, E4)      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
@@ -1519,7 +1529,7 @@ export class WorldView {
       add(p.x + p.y + (p.dk || 0), () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); if (SMk) this.wisp(g, x + 1, y0 - FLc.lift - 12, (p.x*.37 + p.y*.11) % 1, now, 12); }, boxOf(name, x, y + 6, k));
     }
     // the woods past a scene's edge (view/margin.js, iq-m5-116): in the depth order like any tree, only those on screen
-    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
+    { const MT = MG ? MG.trees : d.estate && !DEEPV ? estateMargin(d).trees : d.outland && PAST ? townMargin(d).trees : null; if (MT) for (const q of MT){ const [x, y] = S(q.c, q.r); if (x < -40 || x > W + 40 || y < -10 || y > H + 90) continue; const sp = marginSprite(q); add(q.c + q.r, () => spr(g, sp, x, y)); } }
     // a crowd the scene keeps for the view (the King's Lists' stands, iq-m5-116): on their tiers, cheering in their own time
     for (const q of d.crowd || []){ const [x, y0] = S(q.x, q.y), hop = run.inFight && Math.sin(now*7 + q.ph) > .55 ? 1 : 0, y = y0 - q.z - hop; add(q.x + q.y + (q.z ? .9 : 0), () => spr(g, q.look, x, y + 6, q.flip)); }
     // the party's campfire
@@ -1596,7 +1606,7 @@ export class WorldView {
           for (let k = -n; k <= n; k++) spr(g, 'flame' + (Math.floor(now*(7 + (k & 1)*2) + k*3 + ph) & 1), X + fx + k*4, Y + fy + k*2*sd - (Math.sin(now*5.3 + k*2.1 + ph) > .3 ? 1 : 0));
           glow(g, X + fx, Y + fy - 3, 10 + 3*f, '255,150,60', .45*f); this.ember(X + fx, Y + fy - 6, 1.2); });
         furnL.push([b.x + tx + (sd < 0 ? .6 : 0), b.y + ty + (sd > 0 ? .6 : 0), X + fx, Y + fy, ph]); }
-      if (B.obj && B.w + B.h <= 3){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
+      if (B.obj && B.w + B.h <= 3 && !b.strips){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
       if (B.obj && B.segs){ for (const sg of B.segs){ const [sx, sy] = segXY(X, Y, B, sg); if (sx > W || sx + sg.cw < 0 || sy > H || sy + sg.ch < 0) continue;      /* a long feast board or bench: each two-cell section one image at a two-cell piece's depth (view/steady.js segRects, 412: a call each, not one a strip) */
           add(pieceKey(b.x + sg.fx, b.y + sg.fy, sg.fw, sg.fh, b.dk), () => g.drawImage(sg.cv, sx, sy), b.nofade ? null : [sx, sy, sx + sg.cw, sy + sg.ch]); } continue; }
       if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
@@ -1605,7 +1615,7 @@ export class WorldView {
       // same pixels, as each strip holds its whole column and the columns do not overlap; iq-m5-404, Highmoor's draws on a phone)
       const span = (x0, x1, y0, y1, gl) => { const a0 = g.globalAlpha, m = fa < 1 ? Math.min(a0, fa) : a0, w = x1 - x0, hgt = y1 - y0; if (a < 1 || m !== a0) g.globalAlpha = a*m; g.drawImage(B.cv, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); if (nv && gl){ g.globalAlpha = m*a*winK(b); g.drawImage(nv, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); g.globalAlpha = a*m; } if (em){ g.globalAlpha = m*a*ea; g.drawImage(em, x0, y0, w, hgt, X + x0, Y + y0, w, hgt); } g.globalAlpha = a0; };
       for (const st of B.strips){ const sx = X + st.x; if (sx > W || sx + TW < 0) continue; const k = base + st.k;
-        add(k - .01, () => span(st.x, st.x + TW, st.y0, st.y1, st.g), a > .5 ? bbox : null, {ob: [sx, Y + st.y0, sx + TW, Y + st.y1], sm: {b, st, span}});      // (fa: faint before a room peeked into, iq-m5-127 view/citymap.js PEEK_FADE; never fainter than the see-through's own)
+        add(k - .01, () => span(st.x, st.x + TW, st.y0, st.y1, st.g), a > .5 && !b.nofade ? bbox : null, {ob: [sx, Y + st.y0, sx + TW, Y + st.y1], sm: {b, st, span}});      // (fa: faint before a room peeked into, iq-m5-127 view/citymap.js PEEK_FADE; never fainter than the see-through's own)
         if (a > .5){ const ci = Math.round((sx - ox)/TW); let l = colStrips.get(ci); if (!l) colStrips.set(ci, l = []); l.push([Y + st.y0, Y + st.y1, k]); } }
       const keyAt = px => { let best = B.strips[0]; for (const st of B.strips) if (px >= st.x && px < st.x + TW){ best = st; break; } return base + best.k - .005; };
       if (a > .5) for (const [cx, cy, kind] of B.chim){ const hsh = ((b.x*31 + b.y*17 + cx) % 97)/97; if ((kind === 0 || kind === 5 || kind === 6) && hsh > .72 || kind === 4 && hsh > .6) continue;

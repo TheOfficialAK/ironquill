@@ -1,0 +1,71 @@
+/* More high dungeons on today's map (Dec 2026). Alastair, 24 Dec: "i want even more higher level dungeons starting from C,
+   rank 4 and up, not much to do now and have a sprinkle of those that are hidden around where the starting area is (that
+   fog thing for dungeons i can't see or interact with due to low rank)", and next morning "likewise for dungeons for higher ranks and with higher dungeon ranks". The first
+   batch, thirteen: Grade IV four, V four, VI three, VII one, VIII one, so every rank from C to S opens some by the hall.
+   Nine stand round the hall itself, under the map's cloud until the guild's rank opens them: places the seat's old
+   masters sealed and struck off their own map, each with its key (sim/curios.js, the shelf 'doors'). Four more lie within
+   the Steward's reach of the hall. The Grade IV ones run to level 46, past the older ones' 42: a Company at rank C outgrows
+   those long before rank B (the plan: world-growth/high-dungeons.md).
+
+   Each on a spur of its own, its node and road after every older one and last in SITES, so no older journey changes its
+   hours (tools/northhours.mjs --against). late: nothing at all is said of them before rank C (sim/realm.js chart), and
+   whatever draws over dungeons nobody has heard of yet leaves them out (unheard, sim/realm.js), so a guild's road to rank
+   C is the one it always was. pave: the stone its floor is laid in, where not its setting's own (view/paving.js).
+   Closer fights than the older dungeons (the owner, 24 Dec: "let them fight interesting battles instead of wipe the floor
+   all the way"), by what is in them and never by a bonus: shut up for a lifetime, their foes think two grades cleverer
+   (wits: sim/bossmech.js witOf; the patrols, a master's mechanics and its turns too), more of their leaders carry an aura,
+   two in five foes have a second beside them (pack; the floor's usual pay split among them), and they go a floor deeper.
+   A short walk from the hall is a short trip, so each pays less renown and about half the experience (rn, xp) and the pace
+   holds. read: how much harder the Steward and the time-away model take them to be. shy: how much less the
+   Steward leans to one for each time its master drove the party off (sim/realm.js pickContract).
+   rest: how much longer one stays quiet once cleared (sim/guild.js), or a door on the hall's step is run twelve times in
+   seven weeks. */
+export const HIGH = {wits: 2, deeper: 1, pack: .4, read: 1.25, rn: .5, xp: .55, shy: 3, rest: 3};
+import { SITE_SET } from './settings.js';
+
+export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_eighth: [388, 3140], n_hedgeking: [348, 3072], n_undercroft: [562, 3356],
+  n_barrowfirst: [408, 3310], n_winterdoor: [310, 2954], n_lowtower: [248, 3228], n_graincut: [452, 3096],
+  n_candle: [346, 2796], n_widow: [892, 2806], n_larder: [650, 2678], n_ninebells: [1034, 3078]};
+export const HIGH_ROADS = [['hall', 'n_cistern'], ['hall', 'n_oldforge'], ['n_brack', 'n_eighth'], ['n_brack', 'n_hedgeking'], ['hall', 'n_undercroft'],
+  ['n_cistern', 'n_barrowfirst'], ['n_hob', 'n_winterdoor'], ['n_eighth', 'n_lowtower'], ['n_brack', 'n_graincut'],
+  ['n_hob', 'n_candle'], ['n_wendel', 'n_widow'], ['s9', 'n_larder'], ['w1', 'n_ninebells']];
+export const HIGH_ROWS = [
+  // round the hall, under the cloud: what the seat's old masters locked
+  ['cistern', 'The Siege Cistern', 4, 34, 'n_cistern', 'farm', 'The old seat dug it to outlast a siege, and it did. When the lid was lifted after, something had been drinking with them the whole time, so they put the lid back and struck the place off the map.'],
+  ['coldarmoury', 'The Banked Armoury', 4, 38, 'n_oldforge', 'farm', 'The forge-cellars where the old seat made its arms, a short walk from the gate. The last smith banked the fire for one night and was told not to come back. It is still in.'],
+  ['graincut', 'The Grain Fleet', 4, 42, 'n_graincut', 'marsh', 'Nine barges of bad grain, run up a dead cut of the river and sunk on purpose in the famine year. The bargemen would not leave them, and the reeds have grown over the masts.'],
+  ['eighthlamp', 'The Chapel of the Eighth Lamp', 5, 47, 'n_eighth', 'wood', 'The old masters swore their oaths here, a lamp to each. There were seven of them. One night somebody lit an eighth, and by morning the door was walled up.'],
+  ['hedgeking', 'The Hedge King\'s Acre', 5, 52, 'n_hedgeking', 'wood', 'One field of the estate was let to a tenant who paid his rent in silver leaves. The lease ran out a hundred years ago. He has not gone, and the hedge is taller every spring.'],
+  ['undercroft', 'The Undercroft Cut', 6, 60, 'n_undercroft', 'hills', 'The quarry that gave the hall its walls. The last gang split a face of good stone and found a doorway behind it, dressed and hung, a very long way older than the hill.'],
+  ['firstmound', 'The First Guild\'s Mound', 6, 66, 'n_barrowfirst', 'farm', 'There was a guild on this ground before the old seat. All of it went under this mound on one day, shields on their arms, and the old seat\'s first rule was never to say its name.'],
+  ['winterdoor', 'The Winter Door', 7, 76, 'n_winterdoor', 'wood', 'A door in the woods with snow round it in the middle of Haysel. The old masters locked it from the outside. One of them had already locked it from the inside. The wood is warm to the touch.'],
+  ['lowtower', 'The Downward Tower', 8, 90, 'n_lowtower', 'farm', 'The last of the old masters built his tower the wrong way, a floor a year, straight down. Its battlements are level with the grass. The household heard hammering for thirty years after they stopped sending food.'],
+  // within a day of the hall
+  ['candledrift', 'Candlewright\'s Drift', 4, 46, 'n_candle', 'hills', 'A lead mine that paid its men by the candle. The deep crew went down with forty and the count at the shaft-head never fell, so nobody could say they were late.'],
+  ['widowsmuster', 'The Widow\'s Muster', 5, 50, 'n_widow', 'hills', 'Lady Ansel held this keep eleven years after the war was over, because nobody rode out to tell her. Nobody has yet. She calls the roll at dusk and is still answered.'],
+  ['giantslarder', 'The Larder of Old Gorm', 5, 55, 'n_larder', 'hills', 'Pits as big as barns under great flat stones, where a giant put by for a hard winter. The drovers thought it was empty. It was only that he had not come home.'],
+  ['ninebells', 'The Nine Bells', 6, 63, 'n_ninebells', 'wood', 'A ring of bell-stones in a courtyard the forest took back. The sisters who rang them went one by one into the trees, and on a still night all nine can be heard, and then a tenth.']
+];
+const H = (set, master, fams, title, o) => Object.assign({set, master, fams, title}, o || {});
+export const HIGH_SET = {
+  cistern: H('sewer', 'drowned', ['drowned', 'lurker', 'wraith'], 'the Deep Drinker', {pave: 'flooded'}),
+  coldarmoury: H('forge', 'construct', ['construct', 'bound', 'demon'], 'the Last Commission'),
+  graincut: H('wreck', 'brood', ['brood', 'drowned', 'beast'], 'the Weevil Queen'),
+  eighthlamp: H('temple', 'wraith', ['wraith', 'crone', 'bound'], 'the Eighth Oath'),
+  hedgeking: H('feyhall', 'fey', ['fey', 'sylvan', 'brood'], 'the Sitting Tenant', {pave: 'reliquary'}),
+  undercroft: H('quarry', 'gloom', ['gloom', 'construct', 'troll'], 'the Older Mason'),
+  firstmound: H('giant', 'barrow', ['barrow', 'undead', 'wraith'], 'the First Master'),
+  winterdoor: H('frost', 'demon', ['demon', 'wraith', 'giant'], 'the One Who Stayed In', {pave: 'gate'}),
+  lowtower: H('forge', 'bound', ['bound', 'construct', 'demon'], 'the Master Downstairs', {pave: 'gate'}),
+  candledrift: H('mine', 'gloom', ['gloom', 'undead', 'construct'], 'the Fortieth Candle', {pave: 'karrow'}),
+  widowsmuster: H('fort', 'undead', ['undead', 'barrow', 'beast'], 'the Roll-Caller'),
+  giantslarder: H('giant', 'giant', ['giant', 'troll', 'beast'], 'the Home-Comer'),
+  ninebells: H('temple', 'crone', ['crone', 'sylvan', 'wraith'], 'the Tenth Bell')};
+Object.assign(SITE_SET, HIGH_SET);
+/* each one's place off its node */
+export const HIGH_OFF = {cistern: [-16, 16], coldarmoury: [-16, 18], eighthlamp: [-18, 10], hedgeking: [-18, -12], undercroft: [8, 24], firstmound: [-18, 10],
+  winterdoor: [-20, 16], lowtower: [-18, 12], graincut: [-12, -16], candledrift: [-16, -16], widowsmuster: [18, -16], giantslarder: [20, 12], ninebells: [-4, 22]};
+/* a spur of these is the way to its own dungeon only: an older dungeon (or one that comes and goes) standing by it is
+   still reached by the roads it always was, so no older journey changes its line or its hours (sim/travel.js roadBeside) */
+const SPOTS = new Set(HIGH_ROWS.map(([id, , , , n]) => (HIGH_NODES[n][0] + HIGH_OFF[id][0]) + ',' + (HIGH_NODES[n][1] + HIGH_OFF[id][1])));
+export const notItsSpur = (e, p) => !!(HIGH_NODES[e[0]] || HIGH_NODES[e[1]]) && !SPOTS.has(p[0] + ',' + p[1]);

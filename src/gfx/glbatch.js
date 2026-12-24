@@ -21,7 +21,7 @@ import { LRU_GONE } from './lru.js';
 export const GL = globalThis.__IQ_GL = {brk: {tex: 0, blend: 0, smooth: 0, clip: 0}, trace: null, want: false, on: false, ok: null, why: null, lost: 0,
   f: {batches: 0, quads: 0, uploads: 0, upPx: 0, fall: 0, layers: 0, upMs: 0, chMs: 0, warps: 0}, last: null, pages: 0, big: 0, texMB: 0, odd: Object.create(null)};
 
-const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 40, FL = STRIDE/4, LAYERS = 4, SHEET = 4e6;      // (the shared pages: LAYERS of one layered texture, so moving from page to page never breaks a batch)
+const PAGE = 2048, PAD = 2, SMALL = 512, MAXQ = 16000, STRIDE = 40, SIDEQ = 2000, FL = STRIDE/4, LAYERS = 4, SHEET = 4e6;      // (the shared pages: LAYERS of one layered texture, so moving from page to page never breaks a batch)
 const MB = 1048576, PAGE_MB = PAGE*PAGE*4/MB;
 /* THE CHIP'S CEILING (412, the user's iPhone 19 Dec: the game closed twice with 256 and 263 MB of pictures on the graphics
    chip, on the realm map and entering Highmoor, and 193 to 222 MB in normal play). The shared pages were made deeper each
@@ -47,14 +47,14 @@ const FR = {n: 0}, MAIN = {chip: null}, PRESSURE = [];
    or all it can make again ('hidden': the app put away) */
 export const onGpuPressure = fn => { PRESSURE.push(fn); };
 const VS = `#version 300 es
-in vec2 aP; in vec2 aT; in vec4 aC; in float aL; in vec4 aB; uniform vec2 uS; out highp vec2 vT; out vec4 vC; flat out float vL; flat out highp vec4 vB;
-void main(){ vT = aT; vC = aC; vL = aL; vB = aB; gl_Position = vec4(aP.x*uS.x - 1.0, 1.0 - aP.y*uS.y, 0.0, 1.0); }`;
+in vec2 aP; in vec2 aT; in vec4 aC; in float aL; in vec4 aB; uniform vec2 uS; out highp vec2 vT; out vec4 vC; flat out float vL; flat out highp vec4 vB; flat out float vK; flat out float vS;
+void main(){ vT = aT; vC = aC; float l = aL; vS = l > 12288.0 ? 1.0 : 0.0; l -= vS*16384.0; vK = l > 4096.0 ? 0.0 : 1.0; vL = l - (1.0 - vK)*8192.0; vB = aB; gl_Position = vec4(aP.x*uS.x - 1.0, 1.0 - aP.y*uS.y, 0.0, 1.0); }`;
 const FS = `#version 300 es
-precision highp float; precision highp sampler2DArray; uniform sampler2D uTex; uniform sampler2DArray uA; in highp vec2 vT; in vec4 vC; flat in float vL; flat in highp vec4 vB; out vec4 o;
-void main(){ if (vL < -2500.0){ float k = clamp(-vL - 3000.0, 0.0, 0.999), t = clamp((length(vT) - k)/(1.0 - k), 0.0, 1.0); vec4 c = mix(vC, vB, t); o = vec4(c.rgb*c.a, c.a); return; }      // (a glow's radial gradient of two stops, WebGL stage 4: vC the inner colour, vB the outer, both unpremultiplied as Canvas 2D mixes them; k the inner radius over the outer)
-  if (vL < -500.0){ float c = vL < -1500.0 ? clamp((1.0 - length(vT))*vB.x + 0.5, 0.0, 1.0) : clamp(vB.x + 0.5 - abs(vT.y), 0.0, 1.0); o = vC*c; return; }      // (a shape drawn by the chip, WebGL stage 4: a line's or a ring's stroke, vT.y its distance across in pixels; or a filled ellipse, vT its place in the unit circle; the edge smoothed over a pixel as Canvas 2D does)
+precision highp float; precision highp sampler2DArray; uniform sampler2D uTex; uniform sampler2DArray uA, uB; in highp vec2 vT; in vec4 vC; flat in float vL; flat in highp vec4 vB; flat in float vK; flat in float vS; out vec4 o;
+void main(){ if (vL < -2500.0){ float k = clamp(-vL - 3000.0, 0.0, 0.999), t = clamp((length(vT) - k)/(1.0 - k), 0.0, 1.0); vec4 c = mix(vC, vB, t); o = vec4(c.rgb*c.a, c.a*vK); return; }      // (a glow's radial gradient of two stops, WebGL stage 4: vC the inner colour, vB the outer, both unpremultiplied as Canvas 2D mixes them; k the inner radius over the outer)
+  if (vL < -500.0){ float c = vL < -1500.0 ? clamp((1.0 - length(vT))*vB.x + 0.5, 0.0, 1.0) : clamp(vB.x + 0.5 - abs(vT.y), 0.0, 1.0); o = vC*c; o.a *= vK; return; }      // (a shape drawn by the chip, WebGL stage 4: a line's or a ring's stroke, vT.y its distance across in pixels; or a filled ellipse, vT its place in the unit circle; the edge smoothed over a pixel as Canvas 2D does)
   highp vec2 h = 0.5/vec2(vL < 0.0 ? textureSize(uTex, 0) : textureSize(uA, 0).xy), t = max(vB.xy + h, min(vT, vB.zw - h));      // (kept inside its own picture, half a texel in: a smoothed edge takes the edge's colour, as Canvas 2D, never the gap beside it on the page)
-  o = (vL < 0.0 ? texture(uTex, t) : texture(uA, vec3(t, vL)))*vC; }`;
+  o = (vL < 0.0 ? texture(uTex, t) : vS > 0.5 ? texture(uB, vec3(t, vL)) : texture(uA, vec3(t, vL)))*vC; o.a *= vK; }`;      // (vK 0: a picture added, 'lighter'; vS 1: a smoothed one: Chip.use)
 
 /* the warp's program (Chip.warp): a box drawn from its four corners, each pixel taken from the copy a little aside */
 export const WARP = {max: 12, ripple: {crest: .12, width: .14}, haze: {rise: 7, sway: 5}};
@@ -108,7 +108,7 @@ class Chip {
     if (!gl) throw new Error('no WebGL 2'); this.gl = gl; this.cv = cv;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aT'); gl.bindAttribLocation(p, 2, 'aC'); gl.bindAttribLocation(p, 3, 'aL'); gl.bindAttribLocation(p, 4, 'aB');
-    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p); this.prog = p; this.uS = gl.getUniformLocation(p, 'uS'); gl.uniform1i(gl.getUniformLocation(p, 'uTex'), 1); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 0);
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); gl.useProgram(p); this.prog = p; this.uS = gl.getUniformLocation(p, 'uS'); gl.uniform1i(gl.getUniformLocation(p, 'uTex'), 1); gl.uniform1i(gl.getUniformLocation(p, 'uA'), 0); gl.uniform1i(gl.getUniformLocation(p, 'uB'), 3);
     this.buf = new ArrayBuffer(MAXQ*4*STRIDE); this.f32 = new Float32Array(this.buf); this.u32 = new Uint32Array(this.buf); this.n = 0;
     const vao = gl.createVertexArray(); this.vao = vao; gl.bindVertexArray(vao); this.vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, STRIDE, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, STRIDE, 8);
@@ -117,10 +117,11 @@ class Chip {
     this.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
     this.near = gl.createSampler(); this.lin = gl.createSampler();
     for (const [s, f] of [[this.near, gl.NEAREST], [this.lin, gl.LINEAR]]){ gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.samplerParameteri(s, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+    gl.bindSampler(0, this.near); gl.bindSampler(3, this.lin);      // (425: the one set of shared pages read two ways, as they are (unit 0) and smoothed (unit 3): a smoothed glow among plain pictures breaks no list, vS)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     this.slots = new WeakMap(); this.regs = new WeakMap(); this.pages = []; this.bigs = new WeakMap(); this.bigT = new Set(); this.bigGone = new FinalizationRegistry(b => { if (this.bigT.delete(b) && !this.lost){ this.gl.deleteTexture(b.t); GPU_MEM.collected++; } GL.big = this.bigT.size; if (!this.lost) GL.texMB = this.memMB(); });      /* (412: the count kept true when it goes, not only at the next frame's end) */      // (a big picture's texture goes when the picture itself does: held here it kept every canvas it had ever drawn alive)
     this.white = null; this.tex = null; this.blend = -1; this.smooth = -1; this.sc = null; this.W = 0; this.H = 0; this.curP = null; this.lost = false;      // (412: these were inside the comment above, so never set; nothing read them before they were set again)
-    this.scratchTex = null; this.sW = 0; this.sH = 0; this.L = -1; this.B = new Float32Array([-2, -2, 3, 3]); this.fb = null; this.cvW = 0; this.cvH = 0;      // (fb: the layer drawn into now, null the screen)
+    this.scratchTex = null; this.sW = 0; this.sH = 0; this.L = -1; this.K = 0; this.side = 0; this.an = 0; this.sideL = null; this.sideF = -1; this.sx = this.sy = this.sh = 0; this.B = new Float32Array([-2, -2, 3, 3]); this.fb = null; this.cvW = 0; this.cvH = 0;      // (fb: the layer drawn into now, null the screen)
     /* the layers on the chip, each by a record of its textures (412): the record, not the layer, is held here, so a layer its view
        dropped is collected and its textures given back (layerGone); held here it stayed on the chip for the session */
     this.awake = new Set(); this.recs = new Set(); this.layerGone = new FinalizationRegistry(r => this.freeRec(r));
@@ -176,7 +177,7 @@ class Chip {
     const c = this.cut(img, x0, y0, w, h);
     if (!s || s.gen !== s.P.gen){ const P = this.place(w, h); s = {t: P.t, layer: P.layer, P, gen: P.gen, x: P.x, y: P.y, w, h, iw: 1/PAGE, ih: 1/PAGE, v, x0, y0}; P.x += w + PAD; if (h > P.h) P.h = h;
       if (R.size > 3000) for (const [k2, o] of R) if (o.gen !== o.P.gen) R.delete(k2); R.set(k, s); GL.cuts = (GL.cuts || 0) + 1; }
-    s.v = v; s.P.f = FR.n; this.flush(); this.T = null; const gl = this.gl; gl.pixelStorei(gl.UNPACK_ROW_LENGTH, c.width); this.up(s, s.x, s.y, w, h, c); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; return s; }
+    if (s.v !== v) this.flush(); s.v = v; s.P.f = FR.n; this.T = null; const gl = this.gl; gl.pixelStorei(gl.UNPACK_ROW_LENGTH, c.width); this.up(s, s.x, s.y, w, h, c); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0); GL.f.uploads++; GL.f.upPx += w*h; return s; }
   /* a box of a canvas laid at the corner of a small one, to be copied up from there (422, his iPhone on 421: 48 copies a frame in a
      dungeon at some 3 ms each). WebKit reads the whole of a canvas back for every copy, whatever box of it is asked for
      (HTMLCanvasElement's copyNativeImage, then the picture's every byte): a wall's few pixels cost the whole screen's. Kept by size,
@@ -189,7 +190,7 @@ class Chip {
   cuttable(img, w, h){ return w <= 1024 && h <= 1024 && w*h*4 <= img.width*img.height && img.width*img.height > 8192; }
   /* room on the shared pages for a picture w x h */
   place(w, h){ let P = this.curP; if (P.x + w + PAD > PAGE){ P.y += P.h + PAD; P.x = 0; P.h = 0; } if (P.y + h + PAD > PAGE) P = this.nextPage(); return P; }
-  put(s, img, again){ const gl = this.gl; this.flush(); if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch|view\/stillframe)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; 
+  put(s, img, again){ const gl = this.gl; if (again || s.layer < 0) this.flush();      /* (425: a new picture goes to a place on the shared pages nothing waiting draws from, a page filled again being laid first (nextPage), so the list goes on; a walker's new leg broke it some 30 times a frame) */ if (GL.trace){ const st = (new Error().stack || '').split('\n').slice(3).find(l => /\/src\/(?!gfx\/glbatch|view\/stillframe)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (s.big ? ' big' : ''); const T = GL.trace[k] || (GL.trace[k] = [0, 0, 0]); T[0]++; this.T = T; } else this.T = null; 
     /* only the part painted since it was last sent, where its painter says which (markPainted) and nothing else has painted it
        since: a page of legs gains a leg of some 12 x 40 pixels, not a page of 512 sent again */
     const D = img.__dr; img.__dr = null; img.__upV = img.__v;
@@ -206,10 +207,10 @@ class Chip {
   /* (412: the old pages given back before the new are made, so the two are never held at once: at 12 deep and growing to 16 that
      was 448 MB for a moment. If the new cannot be made, pages of the old depth are made again) */
   makePages(n){ const gl = this.gl, old = this.arr, was = this.LAYERS; while (gl.getError());
-    if (old){ if (this.n) this.flush(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.deleteTexture(old); this.arr = null; }
+    if (old){ if (this.n) this.flush(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, null); gl.deleteTexture(old); this.arr = null; }
     const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, PAGE, PAGE, n);
     if (gl.getError()){ gl.deleteTexture(t); gl.activeTexture(gl.TEXTURE1); return old && n !== was ? this.makePages(was) && false : false; }
-    this.arr = t; this.LAYERS = n; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); GL.layers = n; return true; }
+    this.arr = t; this.LAYERS = n; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); GL.layers = n; return true; }
   /* the page filled: the next one while the depth has room; then the page drawn from least lately is filled again (412), its
      pictures copied up again only if they are drawn again. If even that one was drawn from in the last frames the view needs
      more than the pages hold (a great city, a crowded hall): they are made deeper (WebGL stage 3), but only while the ceiling
@@ -251,12 +252,20 @@ class Chip {
     const gl = this.gl; if (this.scratchTex){ if (this.tex === this.scratchTex) this.tex = null; gl.deleteTexture(this.scratchTex); this.scratchTex = null; this.sW = this.sH = 0; }      // (the scratch textures made again at their size when next drawn through)
     this.scratchRest(true); for (const r of this.recs) this.dropScratch(r);
     GL.texMB = this.memMB(); }
-  use(t, blend, smooth, sc, layer, S){ const gl = this.gl; this.L = layer == null ? -1 : layer; const B = this.B; if (S){ B[0] = S.x*S.iw; B[2] = (S.x + S.w)*S.iw; if (S.flip){ B[1] = 1 - (S.y + S.h)*S.ih; B[3] = 1 - S.y*S.ih; } else { B[1] = S.y*S.ih; B[3] = (S.y + S.h)*S.ih; } } else { B[0] = B[1] = -2; B[2] = B[3] = 3; } if (t === this.arr) t = this.tex;      // (the pages are always there, on their own unit: drawing from one never changes what else is bound)
+  /* added pictures ('lighter') share the list with those laid over ('source-over'), on the screen (425): premultiplied, 'over' is
+     what is there times one less the picture's alpha, plus the picture, so a picture sent with its alpha as nothing is simply
+     added, the very sum 'lighter' makes. Each corner says which it is (K, in its layer number: vK in the shader). The Guild
+     Quarter at night changed between the two some 370 times a frame, for the glows of the heroes' gear, each change a list of its
+     own to the chip. In a layer (its alpha is read later) 'lighter' stays a blend of its own, but for one its painter says is covered
+     whole (BatchContext.covered: nothing added changes its alpha). A smoothed picture from the shared pages
+     is told in the same number (vS), so only a picture with a texture of its own changes how it is read */
+  use(t, blend, smooth, sc, layer, S){ const gl = this.gl; this.K = 0; if (blend === 1 && (this.side || !this.fb || this.fb.solid) && GL.mix !== false){ blend = 0; this.K = 8192; } if (layer != null && layer !== -1){ if (smooth) this.K += 16384; smooth = Math.max(0, this.smooth); } this.L = layer == null ? -1 : layer; const B = this.B; if (S){ B[0] = S.x*S.iw; B[2] = (S.x + S.w)*S.iw; if (S.flip){ B[1] = 1 - (S.y + S.h)*S.ih; B[3] = 1 - S.y*S.ih; } else { B[1] = S.y*S.ih; B[3] = (S.y + S.h)*S.ih; } } else { B[0] = B[1] = -2; B[2] = B[3] = 3; } if (t === this.arr) t = this.tex;      // (the pages are always there, on their own unit: drawing from one never changes what else is bound)
+    if (this.side){ if (t !== this.tex || layer === -1 || blend && blend !== 5) this.side = 2; return; }      // (drawn aside: from the shared pages only, added or cut out, or the old way, BatchContext.aside)
     if (t !== this.tex || blend !== this.blend || smooth !== this.smooth || sc !== this.sc){ if (this.n){ const W = GL.brk; W[t !== this.tex ? 'tex' : blend !== this.blend ? 'blend' : smooth !== this.smooth ? 'smooth' : 'clip']++;
         if (GL.trace && t !== this.tex){ const st = (new Error().stack || '').split('\n').slice(2).find(l => /\/src\/(?!gfx\/glbatch|view\/stillframe)/.test(l)) || '?', m = st.match(/src\/([^?:)]+)[^:]*:(\d+)/), k = (m ? m[1] + ':' + m[2] : '?') + (S ? ` ${S.w}x${S.h}${S.layer < 0 ? (S.flip ? ' kept' : ' own') : ''}` : ' fill'); const A = GL.texAt || (GL.texAt = {}); A[k] = (A[k] || 0) + 1; } } this.flush();
       if (t !== this.tex){ gl.bindTexture(gl.TEXTURE_2D, t); this.tex = t; }
       if (blend !== this.blend){ setBlend(gl, blend); this.blend = blend; }
-      if (smooth !== this.smooth){ const S = smooth ? this.lin : this.near; gl.bindSampler(0, S); gl.bindSampler(1, S); this.smooth = smooth; }
+      if (smooth !== this.smooth){ gl.bindSampler(1, smooth ? this.lin : this.near); this.smooth = smooth; }
       if (sc !== this.sc){ if (sc){ gl.enable(gl.SCISSOR_TEST); gl.scissor(sc[0], this.H - sc[3], Math.max(0, sc[2] - sc[0]), Math.max(0, sc[3] - sc[1])); } else gl.disable(gl.SCISSOR_TEST); this.sc = sc; } }
     if (this.n >= MAXQ) this.flush(); }
   /* one quad: corners from the box (x0, y0)-(x1, y1) through m, the texture box (u0, v0)-(u1, v1), colour packed */
@@ -265,12 +274,43 @@ class Chip {
     this.vtx(o, a*x0 + c*y1 + e, b*x0 + d*y1 + ff, u0, v1, col); o += FL; this.vtx(o, a*x1 + c*y1 + e, b*x1 + d*y1 + ff, u1, v1, col); this.n++; GL.f.quads++; }
   /* one quad from four corners as given (v0 v1 v2 v3: triangles v0 v1 v2 and v2 v1 v3), one texel of colour */
   quad4(x0, y0, x1, y1, x2, y2, x3, y3, u, v, col){ let o = this.n*4*FL; this.vtx(o, x0, y0, u, v, col); o += FL; this.vtx(o, x1, y1, u, v, col); o += FL; this.vtx(o, x2, y2, u, v, col); o += FL; this.vtx(o, x3, y3, u, v, col); this.n++; GL.f.quads++; if (this.n >= MAXQ) this.flush(); }
-  vtx(o, x, y, u, v, col){ const f = this.f32, B = this.B; f[o] = x; f[o + 1] = y; f[o + 2] = u; f[o + 3] = v; this.u32[o + 4] = col; f[o + 5] = this.L; f[o + 6] = B[0]; f[o + 7] = B[1]; f[o + 8] = B[2]; f[o + 9] = B[3]; }
+  vtx(o, x, y, u, v, col){ const f = this.f32, B = this.B; f[o] = x; f[o + 1] = y; f[o + 2] = u; f[o + 3] = v; this.u32[o + 4] = col; f[o + 5] = this.L + this.K; f[o + 6] = B[0]; f[o + 7] = B[1]; f[o + 8] = B[2]; f[o + 9] = B[3]; }
   /* what waits laid on the chip. Its corners are given a small store of their own each time (a power of two, so the engine finds one
      it had before), never written over the last draw's (after 423, the user's iPhone: WAIT the largest part of a frame in the hall
      and on the map): Apple's engine still has that draw to do, so it kept the old store whole, made another of the same size and
      copied the rest across, 2.5 MB a draw, some 400 draws a frame (WebKit's ANGLE, BufferMtl::putDataInNewBufferAndStartUsingNewBuffer) */
-  flush(){ if (!this.n) return; const gl = this.gl, t = COUNT.tm ? performance.now() : 0; let z = 1024; while (z < this.n*4*FL) z *= 2; gl.bufferData(gl.ARRAY_BUFFER, this.f32, gl.STREAM_DRAW, 0, Math.min(z, this.f32.length)); gl.drawElements(gl.TRIANGLES, this.n*6, gl.UNSIGNED_SHORT, 0); this.n = 0; GL.f.batches++; if (t) GL.f.chMs += performance.now() - t; }      /* (chMs: timed only while the frame meter is on) */
+  flush(){ if (this.side) return this.sideOff(); if (this.an) this.sideOut(); if (!this.n) return; const gl = this.gl, t = COUNT.tm ? performance.now() : 0; let z = 1024; while (z < this.n*4*FL) z *= 2; gl.bufferData(gl.ARRAY_BUFFER, this.f32, gl.STREAM_DRAW, 0, Math.min(z, this.f32.length)); gl.drawElements(gl.TRIANGLES, this.n*6, gl.UNSIGNED_SHORT, 0); this.n = 0; GL.f.batches++; if (t) GL.f.chMs += performance.now() - t; }      /* (chMs: timed only while the frame meter is on) */
+  /* THE PICTURES MADE ASIDE (425): what glows off a weapon slung behind the body is hidden where the body covers it, so it is made on
+     a small picture of its own, the body cut out of it, then added to the screen (view/gearart.js behind). Each had the chip turn
+     from the screen to that picture and back, some 27 times a frame in the Guild Quarter at night, and a phone's chip puts the whole
+     screen away and fetches it again at each turn. Now they stand side by side on one small layer, their corners kept in a list of
+     their own (sideB, an quads) and drawn there together just before the screen's list that adds them. One list serves: a picture is
+     cleared by a box of nothing laid over it, a glow added (vK), the body cut out as its shape in black laid over (black premultiplied:
+     what is there times one less its alpha), and only the colour is read after */
+  sideOn(){ if (!this.sideB){ const b = new ArrayBuffer(SIDEQ*4*STRIDE); this.sideB = {f: new Float32Array(b), u: new Uint32Array(b)}; }
+    let A = this.sideL; if (!A){ A = this.sideL = new GLCanvas(this); A.width = 512; A.height = 256; } if (!A.fbo) this.alloc(A);
+    if (this.sideF !== FR.n || this.an > SIDEQ - 200){ this.flush(); this.sideF = FR.n; this.sx = this.sy = this.sh = 0; }
+    this.keep = [this.f32, this.u32, this.n]; this.f32 = this.sideB.f; this.u32 = this.sideB.u; this.n = this.an; this.side = 1; return this.n++; }      // (the first quad: the box cleared, set once its size is known)
+  sideDone(){ [this.f32, this.u32, this.n] = this.keep; this.keep = null; this.side = 0; }
+  /* the one being made (quads i on, those from cut on its cover) given its place on the layer, moved there by whole pixels, its box cleared
+     first; null where it is given up */
+  sideEnd(i, cut){ const F = this.f32, U = this.u32, n = this.n, ok = this.side === 1 && n <= SIDEQ, at = (i + 1)*4*FL, A = this.sideL; let R = null, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    if (ok && cut === i + 1) R = {w: 0};
+    else if (ok){ for (let o = at; o < n*4*FL; o += FL){ const x = F[o], y = F[o + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (o >= cut*4*FL) U[o + 4] &= 0xff000000; }
+      x0 = Math.floor(x0); y0 = Math.floor(y0); const w = Math.ceil(x1) - x0 + 1, h = Math.ceil(y1) - y0 + 1; if (this.sx + w > A.tw){ this.sx = 0; this.sy += this.sh; this.sh = 0; }
+      if (w > A.tw || this.sy + h > A.th) this.sideF = -1;      // (no room left: this one the old way, the next begins the layer again)
+      else { const sx = this.sx, sy = this.sy, W = this.white, B = this.B; this.L = W.p.layer; this.K = 0; B[0] = B[1] = -2; B[2] = B[3] = 3; this.n = i; this.quad4(sx, sy, sx + w, sy, sx, sy + h, sx + w, sy + h, W.u, W.v, 0xff000000);
+        for (let o = at; o < n*4*FL; o += FL){ F[o] += sx - x0; F[o + 1] += sy - y0; }
+        this.an = n; this.sx += w; if (h > this.sh) this.sh = h; R = {sx, sy, w, h, x: x0, y: y0}; } }
+    this.sideDone(); return R; }
+  /* something is to be laid now (a page filled again, a picture painted again) while one is being made aside: what waited is laid, and
+     the one being made given up, to be made the old way */
+  sideOff(){ const f = this.f32, u = this.u32, n = this.n; this.sideDone(); this.flush(); this.keep = [this.f32, this.u32, 0]; this.f32 = f; this.u32 = u; this.n = n; this.side = 2; }
+  sideOut(){ const gl = this.gl, A = this.sideL, n = this.an, cut = this.sc && this.sc !== -1; this.an = 0;
+    gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, A.fbo); gl.viewport(0, 0, A.tw, A.th); gl.uniform2f(this.uS, 2/A.tw, 2/A.th); gl.disable(gl.SCISSOR_TEST); setBlend(gl, 0);
+    let z = 1024; while (z < n*4*FL) z *= 2; gl.bufferData(gl.ARRAY_BUFFER, this.sideB.f, gl.STREAM_DRAW, 0, Math.min(z, this.sideB.f.length)); gl.drawElements(gl.TRIANGLES, n*6, gl.UNSIGNED_SHORT, 0); GL.f.batches++; GL.f.sides = (GL.f.sides || 0) + 1;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb ? this.fb.fbo : null); gl.viewport(0, 0, this.W, this.H); gl.uniform2f(this.uS, 2/Math.max(1, this.W), 2/Math.max(1, this.H)); if (cut) gl.enable(gl.SCISSOR_TEST);
+    if (this.blend > 0) setBlend(gl, this.blend); if (this.tex) gl.bindTexture(gl.TEXTURE_2D, this.tex); }
   /* the scratch canvas's box laid as one quad (its texture the frame's size) */
   scratch(src, x0, y0, x1, y1, blend){ const gl = this.gl, w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return; const Z = this.fb || this;      // (a scratch texture for each place drawn into: the screen's and each layer's, each its own size)
     if (!Z.scratchTex || Z.sW !== this.W || Z.sH !== this.H){ this.flush(); if (Z.scratchTex){ if (this.tex === Z.scratchTex) this.tex = null; gl.deleteTexture(Z.scratchTex); Z.scratchTex = null; Z.sW = Z.sH = 0; if (Z !== this && Z.rec){ Z.rec.stex = null; Z.rec.spx = 0; } }
@@ -318,7 +358,7 @@ class Chip {
       gl.useProgram(p); const u = k => gl.getUniformLocation(p, k); gl.uniform1i(u('uW'), 2); const vao = gl.createVertexArray();
       this.warpP = {p, vao, uS: u('uS'), uBox: u('uBox'), uO: u('uO'), uTS: u('uTS'), uBS: u('uBS'), uC: u('uC'), uK: u('uK'), uTm: u('uTm')}; gl.useProgram(this.prog); gl.bindVertexArray(this.vao); return this.warpP; }
     catch (e){ GL.odd.warp = String(e && e.message || e).slice(0, 80); gl.useProgram(this.prog); gl.bindVertexArray(this.vao); WARP.max = 0; return null; } }
-  lose(){ this.lost = true; for (const r of this.recs){ const T = r.ref.deref(); if (T){ T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; } } this.recs.clear(); this.fb = null; this.slots = new WeakMap(); this.regs = new WeakMap(); this.pages = []; this.bigT.clear(); this.bigs = new WeakMap(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; this.warpP = this.warpT = null; this.wW = this.wH = 0; }
+  lose(){ this.lost = true; for (const r of this.recs){ const T = r.ref.deref(); if (T){ T.fbo = T.tex = T.scratchTex = null; T.tw = T.th = -1; } } this.recs.clear(); this.fb = null; this.slots = new WeakMap(); this.regs = new WeakMap(); this.pages = []; this.bigT.clear(); this.bigs = new WeakMap(); this.white = null; this.scratchTex = null; this.tex = null; this.blend = this.smooth = -1; this.sc = null; this.n = 0; this.warpP = this.warpT = null; this.wW = this.wH = 0; if (this.side) this.sideDone(); this.n = this.an = 0; this.sideL = null; this.sideF = -1; }
 }
 const ID = [1, 0, 0, 1, 0, 0];
 const pack = (r, g, b, a) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
@@ -388,6 +428,22 @@ export class BatchContext {
   restore(){ if (!this.stack.length) return; if (this.st.sc !== this.stack[this.stack.length - 1].sc || this.st.cx) this.layGroup(); this.st = this.stack.pop(); if (this.T) this.J.length = Math.max(0, this.J.lastIndexOf(null)); const N = this.smStack.pop(); if (N){ this.s.restore(); this.sm = N; } }
   /* a warp of what is drawn so far, on the chip only (Chip.warp): x, y, r in this context's own units; false where it was not drawn */
   warp(x, y, r, kind, amp, ph, tm){ this.sync(); this.layGroup(); const m = this.st.m; return this.chip.warp(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5], r*Math.hypot(m[0], m[1]), kind === 'haze' ? 1 : 0, amp*Math.hypot(m[0], m[1]), ph, tm); }
+  /* a glow drawn by glow(g), what cover(g) draws cut out of it, added to the screen where it stands: made aside with the frame's others
+     (Chip.sideOn). False where it can't be (a scaled or turned screen, a clip that is no box, a layer, a picture of its own, no room):
+     nothing is drawn then, and the caller makes it its own way. The same drawing
+     either way; on Apple's chip a pixel's middle that falls just on the line between two texels may go to the other one (it rounds such a
+     tie by where in its picture a glow is made, as the caller's own way does when its place there changes): a few pixels a frame, inside
+     the glows. A nudge off the tie (1/256 px) was tried and changed ten times as many */
+  aside(glow, cover){ this.sync(); const m = this.st.m, ch = this.chip; if (this.T || GL.mix === false || !this.plain() || ch.lost || m[0] !== 1 || m[1] || m[2] || m[3] !== 1 || m[4] % 1 || m[5] % 1) return false;
+    this.layGroup(); const i = ch.sideOn(); let cut = i, R = null; this.save();
+    try { this.globalAlpha = 1; this.imageSmoothingEnabled = false; this.globalCompositeOperation = 'lighter'; glow(this); cut = ch.n; this.globalCompositeOperation = 'source-over'; cover(this); }
+    finally { this.restore(); const G = this.grp; if (G){ this.grp = null; ch.side = 2; const s = this.s; s.save(); s.setTransform(1, 0, 0, 1, 0, 0); s.clearRect(G.b[0], G.b[1], G.b[2] - G.b[0], G.b[3] - G.b[1]); s.restore(); }      // (something wanted the scratch canvas: given up)
+      R = ch.sideEnd(i, cut); }
+    if (!R) return false; if (!R.w) return true;      // (no w: nothing glows this moment)
+    this.save(); this.setTransform(1, 0, 0, 1, 0, 0); this.imageSmoothingEnabled = false; this.globalCompositeOperation = 'lighter'; this.drawImage(ch.sideL, R.sx, R.sy, R.w, R.h, R.x, R.y, R.w, R.h); this.restore(); return true; }
+  /* a layer's painter says it is covered whole, no pixel seen through, while on (425, the light laid over the scene): what is added to
+     it then goes in the one list (Chip.use). The screen always is */
+  covered(on){ if (this.T) this.T.solid = !!on; }
   reset(){ this.layGroup(); this.s.reset ? this.s.reset() : null; this.cv0 = -1; this.S.width = 0; this.sync(); }
   // ---- the transform
   setTransform(a, b, c, d, e, f){ this.sync(); if (typeof a === 'object' && a){ const M = a; this.st.m = [M.a ?? M.m11 ?? 1, M.b ?? M.m12 ?? 0, M.c ?? M.m21 ?? 0, M.d ?? M.m22 ?? 1, M.e ?? M.m41 ?? 0, M.f ?? M.m42 ?? 0]; } else if (arguments.length === 0) this.st.m = [1, 0, 0, 1, 0, 0]; else this.st.m = [+a, +b, +c, +d, +e, +f]; }

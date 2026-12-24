@@ -1657,7 +1657,7 @@ export class RealmMap {
       for (let k = 0; k < 18; k++){ const an = strHash(a.id + k) % 628/100, d = (strHash(k + a.id) % 100)/100*rr*.8; c.fillStyle = k % 5 === 0 ? 'rgba(200,90,40,.55)' : 'rgba(46,42,40,.5)'; c.fillRect(Math.round(ax + Math.cos(an)*d), Math.round(ay + Math.sin(an)*d*.62), 1, 1); } }
     const QP = {}, siteLamps = [];      // where the quest marks go (sim/arcs.js); the sites' torches, for the night
     for (const s of SITES){ if (s.gone) continue; const st = R.sites[s.id], [x, y] = S(...siteSpot(s)); if (x < -70 || x > vw + 70 || y < -50 || y > vh + 100) continue;
-      if (!st){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*3, dy = Math.sin(t*.09 + y*.013)*1.5; c.save(); c.imageSmoothingEnabled = true; c.drawImage(this.fog, x - 84 + dx, y - 62 + dy, 168, 92); c.globalAlpha = .55; c.drawImage(this.fog, x - 70 - dx*1.5, y - 52, 140, 74); c.restore(); continue; }      // (two layers drifting apart a little, iq-m5-145)
+      if (!st){ if (!this.fog) this.fog = makeFog(); const dx = Math.sin(t*.13 + x*.01)*3, dy = Math.sin(t*.09 + y*.013)*1.5; c.save(); c.imageSmoothingEnabled = true; const h = strHash(s.id), kx = .92 + h % 7*.045, ky = .92 + (h >> 4) % 5*.05, sx = (h >> 8) % 21 - 10; c.drawImage(this.fog, x - 84*kx + dx, y - 16 - 46*ky + dy, 168*kx, 92*ky); c.globalAlpha = .55; c.drawImage(this.fog, x - 70 + sx - dx*1.5, y - 52, 140, 74); c.restore(); continue; }      // (two layers drifting apart a little, iq-m5-145; each place's bank its own size and lean, so several near the hall never look stamped)
       // the site as a small scene of its own (30 Oct): its kind, its grade's dread, calm once cleared (and not grown back),
       // dim while only rumoured; its pieces cast their own shadows, so only the soft light is added here
       const sp = A.siteSprite(siteKind(s), st.state === 'rumour', strHash(s.id) % 7, {grade: s.dyn === 'cell' && s.cell ? [1, 1, 3, 6][s.cell.size] || 1 : s.grade, cleared: !!st.clears && !st.grown && !st.fill, terrain: s.terrain, cap: siteCap(s)}); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
@@ -2181,11 +2181,13 @@ function silhouette(img){ const mk = col => { const k = document.createElement('
    new fog's way"): no longer a grey speckled blob, but a bank of the map's own fog (P.fog), soft as the banks are,
    worked out on a coarse grid and laid smooth, thickest at its heart where it hides what is there, its top catching the
    light and its underside in a cool shade, thinning out to nothing at its rim; drawn drifting a little (RealmMap.draw) */
+/* how thick it is e of the way from its heart to its rim (v its unevenness, 0 to 1): nothing at all past the rim. Past it
+   both parts fell below nought and made a haze again between them, so the corners of its box showed as pale squares */
+export const hazeAt = (e, v) => e >= 1 ? 0 : Math.max(0, Math.min(.84, ((1 - e)*2.1 + (v - .5)*1.3)*Math.min(1, (1 - e)*2.4)));
 function makeFog(){
   const w = 40, h = 22, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), n = valueNoise(991), im = g.createImageData(w, h), D = im.data;
   const F = hex(P.fog), TOP = [232, 236, 244], LOW = [150, 158, 178];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const ex = (x + .5 - w/2)/(w/2), ey = (y + .5 - h/2)/(h/2), e = Math.hypot(ex, ey), v = n(x/4.5, y/3.5, 3)*.65 + n((x + 40)/10, y/7, 2)*.35;
-    const a = Math.max(0, Math.min(.84, ((1 - e)*2.1 + (v - .5)*1.3)*Math.min(1, (1 - e)*2.4))); const i = (y*w + x)*4; if (a <= .02) continue;      // (nothing at its rim, so no edge of the box shows)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const ex = (x + .5 - w/2)/(w/2), ey = (y + .5 - h/2)/(h/2), e = Math.hypot(ex, ey), v = n(x/4.5, y/3.5, 3)*.65 + n((x + 40)/10, y/7, 2)*.35, a = hazeAt(e, v); const i = (y*w + x)*4; if (a <= .02) continue;      // (nothing at its rim, so no edge of the box shows)
     const up = Math.max(0, -ey)*.7*(v > .5 ? 1 : .6), dn = Math.max(0, ey)*.55, col = F.map((q, k) => Math.round(q + (TOP[k] - q)*up + (LOW[k] - q)*dn));
     D[i] = col[0]; D[i + 1] = col[1]; D[i + 2] = col[2]; D[i + 3] = Math.round((a < .25 ? a*a/.25 : a)*255); }
   g.putImageData(im, 0, 0); return c;

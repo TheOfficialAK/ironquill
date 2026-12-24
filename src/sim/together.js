@@ -209,14 +209,14 @@ export function makeCall(g, q, r, open){      /* (exported for the policing, too
   if (!kinds.length) return false;
   const k = kinds[r.int(0, kinds.length - 1)];
   if (k === 'hold'){ const D = dayNo(g) + 2, lead = ((D - 1)*DAY - t)/HOUR, from = at || 'hall';      /* (the Cult's night: the start of the day after tomorrow, when sim/changes.js cultRaids runs) */
-    const towns = PLACES.filter(P => !P.dyn && P.kind !== 'camp' && P.kind !== 'fair' && P.id !== 'hall').map(P => ({P, h: P.id === from ? 0 : legHours(g, pathBetween(from, P.id, g) || []) || 99})).filter(x => x.h <= Math.min(TOG.hold.reach, lead - 4)).sort((a, b) => a.h - b.h || (a.P.id < b.P.id ? -1 : 1));
+    const towns = PLACES.filter(P => !P.dyn && !P.late && P.kind !== 'camp' && P.kind !== 'fair' && P.id !== 'hall').map(P => ({P, h: P.id === from ? 0 : legHours(g, pathBetween(from, P.id, g) || []) || 99})).filter(x => x.h <= Math.min(TOG.hold.reach, lead - 4)).sort((a, b) => a.h - b.h || (a.P.id < b.P.id ? -1 : 1));
     if (!towns.length) return false; const pick = towns[Math.min(towns.length - 1, r.int(0, 2))];
     T.calls.push(Object.assign({n: ++T.n, k, id: q.id, name: q.name, place: pick.P.id, hours: Math.round(pick.h), day: D, at: t, until: t + Math.max(1, Math.min(lead - pick.h - 2, TOG.call.days*24))*HOUR, answer: null}, o));
     feed(g, `${poss(q.name)} scouts bring word: the Ashen Cult gathers to fall on ${pick.P.name} within two nights. They ask the «G» to hold it with them${open ? ' (in the waiting room\'s CALLS)' : ''}.`, {rival: q.id, col: col(q), bad: true, call: true}); }
   else if (k === 'firebreak'){ const from = at || 'hall', h = from === 'greyhedge' ? 0 : legHours(g, pathBetween(from, 'greyhedge', g) || []) || 99; if (h > TOG.fire.reach) return false;
     T.calls.push(Object.assign({n: ++T.n, k, id: q.id, name: q.name, place: 'greyhedge', hours: Math.round(h), at: t, until: t + TOG.call.days*DAY, answer: null}, o));
     feed(g, `${q.name} send word from Greyhedge: the Blight presses on the firebreak, and the villagers cannot hold the line alone. They ask the «G» to stand on it with them${open ? ' (in the waiting room\'s CALLS)' : ''}.`, {rival: q.id, col: col(q), call: true}); }
-  else { const P0 = placeById(at), dests = PLACES.filter(P => !P.dyn && P.id !== at && P.kind !== 'camp' && P.kind !== 'fair').map(P => ({P, h: legHours(g, pathBetween(at, P.id, g) || [])})).filter(x => x.h >= TOG.caravan.reach[0] && x.h <= TOG.caravan.reach[1]).sort((a, b) => a.h - b.h || (a.P.id < b.P.id ? -1 : 1));
+  else { const P0 = placeById(at), dests = PLACES.filter(P => !P.dyn && !P.late && P.id !== at && P.kind !== 'camp' && P.kind !== 'fair').map(P => ({P, h: legHours(g, pathBetween(at, P.id, g) || [])})).filter(x => x.h >= TOG.caravan.reach[0] && x.h <= TOG.caravan.reach[1]).sort((a, b) => a.h - b.h || (a.P.id < b.P.id ? -1 : 1));
     if (!dests.length) return false; const D = dests[r.int(0, Math.min(3, dests.length - 1))];
     const sl = isNorthNode(at) || isNorthNode(D.P.id) || !!(placeById(at) || {}).north || !!D.P.north;      /* a sledge train on the north's snow (R8 N-TOG) */
     T.calls.push(Object.assign({n: ++T.n, k, id: q.id, name: q.name, from: at, to: D.P.id, hours: Math.round(D.h), at: t, until: t + TOG.call.days*DAY, answer: null}, sl ? {sledge: true} : {}, o));

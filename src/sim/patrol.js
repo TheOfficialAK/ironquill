@@ -8,6 +8,7 @@
 // choice. Pure planning plus one step function called from foeAct while the foe has not stirred.
 import { rng, hashSeed } from './rng.js';
 import { findPath, passable } from './path.js';
+import { witOf } from './bossmech.js';
 
 export const PATROL = {
   on: true,
@@ -29,7 +30,7 @@ const walker = f => f && f.alive && !f.boss && !f.lt && !f.kit && !f.keeper && !
    i (the next point), lag, waitT}. Never on a road scene, a raid or a test floor with no rooms */
 export function planPatrols(run, d, idx){
   if (!PATROL.on || run.scene || run.raid || !d || !d.rooms || d.rooms.length < 3) return 0;
-  const r = rng(hashSeed(run.seed >>> 0, 'patrol', idx)), p = PATROL.share[Math.max(1, Math.min(8, run.grade || 1))] || .3;
+  const r = rng(hashSeed(run.seed >>> 0, 'patrol', idx)), p = PATROL.share[Math.max(1, Math.min(8, witOf(run)))] || .3;
   let n = 0;
   for (const rm of d.rooms){
     if (OFF.has(rm.type) || !rm.links || !rm.links.length) continue;

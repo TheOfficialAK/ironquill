@@ -18,13 +18,13 @@
    names is charted when the Company hears it (keeperRumour, hearKeeper). Keeper dialogue lives in this file's own
    tables. */
 import { EVERY, keeperLine, ctxOf } from './everyday.js';
-import { NORTH_SIGS } from './northplaces.js';      // the north's places (M6.7, iq-m5-352)
+import { PLACE_SIGS } from './newplaces.js';      // the north's places (M6.7, iq-m5-352)
 import { groupLine } from './talkhook.js';      /* a keeper on what just happened near them (TK4) */      /* everyday small talk (TK, iq-m5-307) */
 import { otherLine, TALKBANK_TUNE } from './talkbank.js';
 import { personById, hearLegendFrom } from './life.js';
 import { speak } from './voices.js';
 import { placeById } from './world.js';
-import { SITES, NODES, weatherAt, HOUR, rankIndex, chart } from './realm.js';
+import { SITES, unheard, NODES, weatherAt, HOUR, rankIndex, chart } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { standingAt, feastAt } from './places.js';
 import { raidedNow } from './changes.js';
@@ -56,7 +56,7 @@ const GROUP = {tavern: 'drink', inn: 'drink', longhouse: 'drink', taleroom: 'dri
   smackhouse: 'trade', bellhut: 'trade', driftstore: 'trade', icehut: 'trade', eggerhut: 'trade', cuttershall: 'smith', furnacehouse: 'smith', fitter: 'trade', herbhouse: 'trade', mummerscart: 'trade', beastwagon: 'trade',
   sluicehouse: 'horse', hedgeshed: 'horse', reedstore: 'horse', cartyard: 'horse', settlerhut: 'horse',
   guidehut: 'watch', mulefold: 'horse', fellerslodge: 'horse', mootlodge: 'learned', masonyard: 'smith', bridgechapel: 'faith', boilinghouse: 'trade', crosshouse: 'trade', shearbarn: 'horse', baskethouse: 'trade'};
-for (const S of NORTH_SIGS) GROUP[S.bld] = S.group;      // the north's (M6.7)
+for (const S of PLACE_SIGS) GROUP[S.bld] = S.group;      // the north's (M6.7)
 export const groupOf = svc => GROUP[svc] || 'other';
 
 /* who runs a building the life engine's people do not staff (a signature building, a work): what they are called, and the
@@ -76,7 +76,7 @@ export const KEEPER_ROLE = {taleroom: ['keeper of the tale room', 'innkeeper'], 
   guidehut: ['fell guide', 'watchman'], mulefold: ['muleteer', 'ostler'], fellerslodge: ['head woodcutter', 'woodcutter'], mootlodge: ['keeper of the moot-lodge', 'scholar'],
   masonyard: ['master mason', 'smith'], bridgechapel: ['bridge-warden', 'priest'],      // the south's hamlets (iq-m5-309)
   boilinghouse: ['head boiler', 'trader'], crosshouse: ['cross-reeve', 'trader'], shearbarn: ['head shepherd', 'farmer'], baskethouse: ['master basket-maker', 'trader']};
-for (const S of NORTH_SIGS) KEEPER_ROLE[S.bld] = S.role;      // the north's (M6.7)
+for (const S of PLACE_SIGS) KEEPER_ROLE[S.bld] = S.role;      // the north's (M6.7)
 const FIRST = ['Aldo', 'Bertil', 'Cora', 'Dunstan', 'Edda', 'Fenn', 'Greta', 'Hob', 'Ilsa', 'Jory', 'Katrin', 'Lowe', 'Mabel', 'Nell', 'Osgar', 'Petra', 'Quill', 'Rowan', 'Sabine', 'Tobin', 'Ulla', 'Wat', 'Yolanda', 'Elric'];
 const FAMILY = ['Ashdown', 'Brightwater', 'Coppersmith', 'Dunmore', 'Fallow', 'Gorse', 'Hartwell', 'Kettle', 'Larkin', 'Marsh', 'Oakes', 'Pell', 'Reed', 'Sallow', 'Thatcher', 'Underhill', 'Wren', 'Yarrow'];
 /* a view keeper's name: the same for the building every time */
@@ -174,7 +174,7 @@ export function keeperRumour(g, K){
   const L = g.life || {}, heardL = id => !!(L.legends && L.legends[id]);
   for (const q of legendsOf(P, R.seed || 0)) opts.push([heardL(q.id) ? 'heard' : 'legend', () => ({text: `They say ${q.rumour}.`, legend: q})]);
   const at = P && NODES[P.node];
-  if (at){ const near = SITES.filter(s => !s.gone && s.x != null).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4);
+  if (at){ const near = SITES.filter(s => !s.gone && !unheard(g, s) && s.x != null).map(s => [s, Math.hypot(s.x - at[0], s.y - at[1])]).sort((a, b) => a[1] - b[1] || (a[0].id < b[0].id ? -1 : 1)).slice(0, 4);
     for (const [s] of near){ const dx = s.x - at[0], dy = s.y - at[1], dir = Math.abs(dx) > Math.abs(dy) * 2 ? (dx > 0 ? 'east' : 'west') : Math.abs(dy) > Math.abs(dx) * 2 ? (dy > 0 ? 'south' : 'north') : `${dy > 0 ? 'south' : 'north'}-${dx > 0 ? 'east' : 'west'}`;
       const st = R.sites && R.sites[s.id], known = !!(st && st.state === 'charted'), fear = s.grade >= rankIndex(R.rank || 'F') + 3 ? 'Nobody who went in last year came out.' : s.grade >= 4 ? 'Dangerous, they say.' : 'Not so bad, if you keep your wits.';
       opts.push([known ? 'known' : 'dungeon', () => ({text: known ? `You'll know ${the(s.name)}, ${dir} of here. ${fear}` : `Have you heard of ${the(s.name)}, ${dir} of here? ${fear}`, site: known ? null : s, about: s})]); } }

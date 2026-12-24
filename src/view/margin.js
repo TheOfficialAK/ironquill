@@ -34,6 +34,19 @@ export function marginOf(d){
   E = {cv: document.createElement('canvas'), trees}; swatch(E, tone); CACHE.set(d, E); return E;
 }
 function swatch(E, tone){ E.tone = tone; E.cv.width = E.cv.height = 4; const g = E.cv.getContext('2d'); g.fillStyle = tone; g.fillRect(0, 0, 4, 4); }
+/* past a town's edge (427): its country's woods in groves with open land between, clear of the streets, the rivers and the
+   shore that run on */
+const TOWN_WOODS = {field: 'grass', wood: 'grass', weald: 'grass', alpine: 'high', snow: 'snow', glacier: 'snow', coast: 'high', tundra: 'bare', shatter: 'ash', ash: 'ash', fen: 'fen'};
+Object.assign(COUNTRY, {high: {trees: ['f_pine', 'f_spruce', 'f_birch'], under: ['f_rocks', 'f_bracken'], dens: .16}, bare: {trees: [], under: ['f_rock_snow'], dens: 0}});
+const TOWNS = new WeakMap();
+export function townMargin(d){ let E = TOWNS.get(d); if (E) return E; const M = M0, W = d.W, H = d.H, sd = (W*13 + H*5) | 0, K = COUNTRY[TOWN_WOODS[d.outland.country] || 'grass'], trees = [], k0 = K.dens/.32;
+  for (let r = -M; r < H + M; r++) for (let c = -M; c < W + M; c++){ if (c >= 0 && r >= 0 && c < W && r < H) continue;
+    const away = Math.max(-c, -r, c - W + 1, r - H + 1), q = hh(c, r, sd + 5); if (q > .36) continue; const t = thin(c, r, away, M, sd), dens = (Math.min(.16, .03 + away*.012) + (vn(c, r, 6, sd + 4) > .56 ? .18 : 0))*t*k0, low = dens + .035*t;
+    if (q >= low || wayBy(d, c + .5, r + .5)) continue;
+    const L = q < dens ? K.trees : K.under; if (L.length) trees.push({c: c + .3 + hh(c, r, sd + 6)*.4, r: r + .3 + hh(c, r, sd + 7)*.4, sp: L[Math.floor(hh(c, r, sd + 8)*L.length)], h: hh(c, r, sd + 9)}); }
+  E = {trees}; TOWNS.set(d, E); return E; }
+/* does the screen (W x H, the map's cell (0, 0) at (ox, oy)) show anything past the map's edge, or a tree out there? */
+export const pastEdge = (d, ox, oy, W, H) => { const l = -ox/16, t = -oy/8, r = (W - ox)/16, b = (H - oy)/8; return l + t < 0 || t - r < 0 || (r + b)/2 > d.W - 6 || (b - l)/2 > d.H - 6; };
 /* a margin tree's sprite as the month has it */
 export const marginSprite = q => SEASON.month != null && /^f_(oak|tree|tree2|birch)$/.test(q.sp) ? seasonTree(q.sp, SEASON.month, q.h) : q.sp;
 /* under a guild's vault level the dark rock of the deep, to every edge of the screen: a texture fixed to the world (so it

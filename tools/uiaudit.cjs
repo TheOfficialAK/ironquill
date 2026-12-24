@@ -726,10 +726,17 @@ const STATES = [
       let res; try { res = await p.evaluate(async ([js, TIPS_ON, PRESS_ON]) => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); const f = m.stageBoss(q.run, kit); q.step(200); return f; };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
-        globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; globalThis.__IQ_FADE = []; globalThis.__IQ_LABELS = null; globalThis.__IQ_FLOATS = {on: true, boxes: []}; globalThis.__IQ_FN0 = globalThis.__IQ_FRAMEN || 0;      /* (the frames drawn while the audit reads: named when the fade is missing) */
-        await new Promise(r => requestAnimationFrame(r));
-        const FLB = (globalThis.__IQ_FLOATS || {boxes: []}).boxes; globalThis.__IQ_FLOATS = null; globalThis.__IQ_LABELS = [];      /* (the labels of the frame the audit reads) */
-        await new Promise(r => requestAnimationFrame(r));
+        // (426, the user's yes of 24 Dec: read once the screen is drawn) a town still being built and painted for the first time shows
+        // its dark cover alone, "Entering <place>" (src/view/hud.js): what was read then is thrown away and read again once the cover
+        // has lifted and faded, a minute at most; past it, or with anything else on the screen, the reading stands as it always did
+        let FLB = []; for (const t0 = performance.now(); ;){
+          globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()}; globalThis.__IQ_FADE = []; globalThis.__IQ_LABELS = null; globalThis.__IQ_FLOATS = {on: true, boxes: []}; globalThis.__IQ_FN0 = globalThis.__IQ_FRAMEN || 0;      /* (the frames drawn while the audit reads: named when the fade is missing) */
+          await new Promise(r => requestAnimationFrame(r));
+          FLB = (globalThis.__IQ_FLOATS || {boxes: []}).boxes; globalThis.__IQ_FLOATS = null; globalThis.__IQ_LABELS = [];      /* (the labels of the frame the audit reads) */
+          await new Promise(r => requestAnimationFrame(r));
+          const W0 = globalThis.__IQ_AUDIT.texts.filter(t => t.str.trim()), left = () => performance.now() - t0 < 60000;
+          if (!W0.length || !W0.every(t => /^Entering /.test(t.str)) || !left()) break;
+          globalThis.__IQ_AUDIT.on = false; while (left() && ((q.hud.mode === 'town' && q.hud.arriving) || (q.hud.anim && q.hud.anim.mode < 1))) await new Promise(r => requestAnimationFrame(r)); }
         const A = globalThis.__IQ_AUDIT, FD = globalThis.__IQ_FADE || []; globalThis.__IQ_FADE = null;
         // (412, the user 19 Dec: "text bubble sitting weirdly above") speech as view/world.js drawLabels laid it, the frame read:
         // every bubble's tail ends on its own speaker's head (12 px at most from it), and in a fight on the iPhone 16 Pro's

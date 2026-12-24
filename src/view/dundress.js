@@ -484,7 +484,7 @@ function oldStanding(d, rm, inR, clear, nearProp, mark, at, K, seed, got){ const
 /* a piece gives way, at draw time, to what the run puts on the floor that the floor alone cannot foresee: a night's camp
    (its beds, its fire, its barricade) and a quest's aim */
 const WAY = new WeakMap();      // (kept beside the run, never on it)
-function giveWay(run){ const d = run.d, N = run.busy && run.busy.kind === 'night' ? run.busy : null, qo = run.qo; if (!N && !qo) return null;
+export function giveWay(run){ const d = run.d, N = run.busy && run.busy.kind === 'night' ? run.busy : null, qo = run.qo; if (!N && !qo) return null;
   const key = (N ? N.x + ',' + N.y + ':' + (N.bar || []).length : '') + '|' + (qo ? qo.x + ',' + qo.y : ''); const was = WAY.get(run); if (was && was.key === key) return was.cells;
   const cells = new Set(), ring = (x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) cells.add((y + dy)*d.W + x + dx); };
   if (N){ ring(Math.floor(N.x), Math.floor(N.y), 1); for (const b of N.beds || []){ const [x, y] = b.cell; ring(x, y, 0); ring(x + b.dx, y + b.dy, 0); } for (const q of N.bar || []) ring(q.c, q.r, 0); }

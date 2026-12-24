@@ -14,7 +14,7 @@ import { bossOdds, MOVES } from './away.js';      // a rival's trip settled as t
 import { SLOTS } from './items.js';
 import { STRESS } from './stress.js';
 import { WALK_PX } from './world.js';
-import { SITES, GRADES, RANKS, rankIndex, gradeTop, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
+import { SITES, unheard, GRADES, RANKS, rankIndex, gradeTop, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
 import { nightLegs, legAt, hourOfClock } from './travel.js';
@@ -84,7 +84,7 @@ export function rivalsHour(g){
     if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
     // pick a site for the party's level and rank, and an entrance
     const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
-    const cands = SITES.filter(s => !s.gone && s.grade <= gradeTop(q.rank) &&      /* (iq-m5-275: a rank S guild takes on Grade VIII too, the user's yes) */ s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears) && !(s.dyn && s.until != null && day >= s.until) && !(s.dyn === 'cell' && s.cell && ((((R.ash || {}).heralds || {})[s.cell.herald] || {}).fallen != null))); if (!cands.length) continue;      /* (14 Dec) nor a cell whose Herald has fallen: its people are scattering, and a party on its way kept it from breaking camp */      // (nor one whose time is up: their parties kept it on the map day after day, iq-m5-064)      // (a cleared transient dungeon is empty, iq-m5-054)
+    const cands = SITES.filter(s => !s.gone && !unheard(g, s) && s.grade <= gradeTop(q.rank) &&      /* (iq-m5-275: a rank S guild takes on Grade VIII too, the user's yes) */ s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears) && !(s.dyn && s.until != null && day >= s.until) && !(s.dyn === 'cell' && s.cell && ((((R.ash || {}).heralds || {})[s.cell.herald] || {}).fallen != null))); if (!cands.length) continue;      /* (14 Dec) nor a cell whose Herald has fallen: its people are scattering, and a party on its way kept it from breaking camp */      // (nor one whose time is up: their parties kept it on the map day after day, iq-m5-064)      // (a cleared transient dungeon is empty, iq-m5-054)
     /* one of the three nearest a touch under their reach (RIVAL_PICK.under levels), as the Steward picks: so a guild wins
        as often however many dungeons the realm holds (the south's thirty had crowded its picks to the very top; iq-m5-316) */
     const aim = top - RIVAL_PICK.under, near = cands.slice().sort((a, b) => Math.abs(a.level - aim) - Math.abs(b.level - aim) || b.level - a.level || (a.id < b.id ? -1 : 1));

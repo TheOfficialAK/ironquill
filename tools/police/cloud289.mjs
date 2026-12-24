@@ -20,7 +20,6 @@ export const TOOLS = [
   ['tools/cloudslow324.mjs', 'a slow connection lands its save'],      // (iq-m5-324a: saves piled behind an unanswered one and the restarts began every upload again)
   ['tools/cloudlimits330c.mjs', 'the cloud takes every save'],
   ['tools/cloudline427.mjs', 'a stuck line is opened again'],      // (24 Dec, the user's photos of 425: "read: unavailable" for ten minutes: a line that hangs, one that drops, one that comes back)
-  ['tools/cloudwrite428.mjs', 'a hung save is freed'],      // (24 Dec, his 426 photos: a save sent at 08:19 unanswered at 08:26)
   ['tools/cloudhide.mjs', 'a save sent as the app is put away lands on return'],      // (12 Dec, the user: put away and opened again soon after, the light stayed amber: the frozen stream woken on return)      // (iq-m5-330c: a fake Firestore with the real one's limits: a late dungeon save, a huge one, plain JSON, a tighter cloud)
 ];
 const run = (file, args = []) => new Promise(res => { const p = spawn(process.execPath, [file, ...args], {cwd: ROOT}); let out = '';
@@ -37,7 +36,7 @@ export async function data(){
   return out; }
 
 /* the canary: iq-m5-288's settle must be caught asking needlessly */
-export async function canary(){ const [{code, out}, H, N, K] = await Promise.all([run('tools/cloudresume289.mjs', ['--canary']), run('tools/cloudhide.mjs', ['--canary']), run('tools/cloudline427.mjs', ['--canary']), run('tools/cloudwrite428.mjs', ['--canary'])]);
-  return code !== 0 && /FAIL/.test(out) && /the card asked/.test(out) && H.code !== 0 && /had not landed/.test(H.out) && N.code !== 0 && /no save went up/.test(N.out) && K.code !== 0 && /not freed/.test(K.out); }      /* (and the save put away with the app, never woken on return, must be caught) */
+export async function canary(){ const [{code, out}, H, N] = await Promise.all([run('tools/cloudresume289.mjs', ['--canary']), run('tools/cloudhide.mjs', ['--canary']), run('tools/cloudline427.mjs', ['--canary'])]);
+  return code !== 0 && /FAIL/.test(out) && /the card asked/.test(out) && H.code !== 0 && /had not landed/.test(H.out) && N.code !== 0 && /no save went up/.test(N.out); }      /* (and the save put away with the app, never woken on return, must be caught) */
 
 if (import.meta.url === `file://${process.argv[1]}`){ const r = await data(); for (const f of r) console.log(f.sev, f.text); console.log(r.length ? 'FAIL' : 'the cloud\'s checks pass'); console.log('canary caught:', await canary()); }

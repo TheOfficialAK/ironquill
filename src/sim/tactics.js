@@ -29,6 +29,7 @@
 import { CLASSES, classOf, isTank, isFront, isHealer, isRanged, RANGE_K } from './classes.js';
 import { passable, los } from './path.js';
 import { stanceOf } from './phases.js';
+import { witOf } from './bossmech.js';
 
 export const TAC = {
   every: 10,                 // ticks between rethinks (half a second)
@@ -85,7 +86,7 @@ export const FAM_STYLE = {undead: 'press', barrow: 'press', drowned: 'press', tr
   watchstone: 'press', hallowed: 'ranks', clockwrought: 'hold', hollowborn: 'pack', rootbound: 'press', moonlost: 'swarm'};      // (the Unending's six, R10 U7)      // (the north's seven, M6.8)
 /* how sharp the foes are by grade (4A): I and II by role only and softly, III and IV sharper (packs flank, ranks guard
    their casters), V and up at full sharpness; people (raiders, a rival's brawlers, the road's bandits) think as people */
-export const sharpOf = (run, f) => { const g = run.grade || 1, s = (g <= 2 ? .55 : g <= 4 ? .8 : 1)*(run.scene ? TAC.scene : 1); return f && (f.stranger || f.meetOf != null || (f.kind && f.kind.startsWith('r_'))) ? Math.max(s, .8) : s; };
+export const sharpOf = (run, f) => { const g = witOf(run), s = (g <= 2 ? .55 : g <= 4 ? .8 : 1)*(run.scene ? TAC.scene : 1); return f && (f.stranger || f.meetOf != null || (f.kind && f.kind.startsWith('r_'))) ? Math.max(s, .8) : s; };
 export const styleOf = f => (f.m && FAM_STYLE[f.m.fam]) || (f.stranger || (f.kind && f.kind.startsWith('r_')) ? 'ranks' : 'press');
 
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -578,7 +579,7 @@ export function skillDone(run, h, q, X){ if (h.skHold) delete h.skHold[q.id];
    seconds; its own marked moves go to that hero too, as fair as ever (the same telegraph, the same time to read it).
    The tank's taunt still pulls them back. */
 export function masterCall(run, f, heroes){
-  if (!TAC.use.call || !f.kit || (run.grade || 1) < TAC.call.grade || run.scene || run.raid || !f.aware) return null;
+  if (!TAC.use.call || !f.kit || witOf(run) < TAC.call.grade || run.scene || run.raid || !f.aware) return null;
   const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null, calls: 0, foeCalls: 0, lastKind: null}), C = R.mcalls || (R.mcalls = {}), t = run.t;
   let c = C[f.id]; if (c && (c.until <= t || !heroes.some(h => h.id === c.on))){ delete C[f.id]; c = null; }
   if (c) return c;
@@ -600,7 +601,7 @@ export function calledOf(run, f, among){ const c = run.tac && run.tac.mcalls && 
 /* guards (from Grade III): the blades nearest a master or lieutenant, in its own room, step into the way of the hero
    coming for it (the tank first), standing between them; {h, at, K} or null */
 export function guardOf(run, f, cands){
-  if (!TAC.use.guard || (run.grade || 1) < TAC.guard.grade || f.kit || f.boss || f.lt || f.rank === 'champion' || ranged(run, f) || run.scene || run.raid || f.room == null || f.room < 0 || f.minion && !f.summoned) return null;
+  if (!TAC.use.guard || witOf(run) < TAC.guard.grade || f.kit || f.boss || f.lt || f.rank === 'champion' || ranged(run, f) || run.scene || run.raid || f.room == null || f.room < 0 || f.minion && !f.summoned) return null;
   const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null, calls: 0, foeCalls: 0, lastKind: null}), blk = run.tick - run.tick % TAC.every;
   if (R.guardBlk !== blk){ R.guardBlk = blk; R.guards = {};
     for (const K of (run.foes || []).filter(q => q.alive && q.aware && q.kit && q.room >= 0).sort(byId)){
@@ -618,7 +619,7 @@ export function guardOf(run, f, cands){
    summoner can see, on the side away from the tank (a bowman a few paces off with a clear shot), inside the summoner's
    room; `ok(x, y)` is open ground; null: the old way, beside the summoner */
 export function placeAdd(run, f, ranged_, rnd, ok){
-  if (!TAC.use.place || (run.grade || 1) < TAC.place.grade || run.scene || run.raid || !run.d) return null;
+  if (!TAC.use.place || witOf(run) < TAC.place.grade || run.scene || run.raid || !run.d) return null;
   const H = (run.heroes || []).filter(h => h.alive && !h.downed && backOf(h) && D(h, f) < 11 && los(run.d, f.x, f.y, h.x, h.y)); if (!H.length) return null;
   const tank = run.heroes.filter(h => h.alive && !h.downed && isTank(h)).sort(byId)[0];
   const T = H.sort((a, b) => ((SOFT[b.cls] || 1) - (SOFT[a.cls] || 1)) || D(a, f) - D(b, f) || byId(a, b))[0];
@@ -656,7 +657,7 @@ function audit(k, run, a, b, c){ const A = globalThis.__IQ_TAC; if (!A) return;
   if (k === 'saving'){ (A.savings || (A.savings = [])).push({t: run.t, d: a.save.d, lt: a.save.lt, grade: run.grade || 1}); }
   if (k === 'stun'){ const s = A.stuns || (A.stuns = {danger: 0, focus: 0}); s[c ? 'danger' : 'focus']++; (A.byCls || (A.byCls = {}))[a.cls + '.stun'] = ((A.byCls || {})[a.cls + '.stun'] || 0) + 1; }
   if (k === 'mcall'){ (A.mcalls || (A.mcalls = [])).push({t: run.t, on: a.on, by: a.by, grade: run.grade || 1, ally: !(c || []).some(h => h.id === a.on), tank: (c || []).some(h => h.id === a.on && isTank(h)), lt: a.lt});
-    if ((run.grade || 1) < TAC.call.grade) (A.bad || (A.bad = [])).push('a master called a target below Grade V'); }
+    if (witOf(run) < TAC.call.grade) (A.bad || (A.bad = [])).push('a master called a target below Grade V'); }
   if (k === 'servant' || k === 'guard'){ A[k] = (A[k] || 0) + 1; }
   if (k === 'place'){ (A.places || (A.places = [])).push({t: run.t, d: Math.hypot(a.x - b[0], a.y - b[1]), room: cellRoom(run, b[0], b[1]), want: c.room, grade: run.grade || 1}); }
   if (k === 'ahead'){ (A.aheads || (A.aheads = [])).push({t: run.t, id: a.id, how: b, seed: run.seed, at: c}); }
@@ -687,10 +688,10 @@ export function foeTarget(run, f, cands, o){
   if (k.proj) return null;
   if ((r === 'brute' || r === 'lieutenant') && TAC.use.brute){
     // brutes hold the front: the nearest at the front when not much further than the nearest of all
-    const ranks = st === 'ranks' && (run.grade || 1) >= 3 ? guardCaster(run, f, cands) : null; if (ranks) return ranks;
+    const ranks = st === 'ranks' && witOf(run) >= 3 ? guardCaster(run, f, cands) : null; if (ranks) return ranks;
     const fr = near.find(h => isFront(h)), got = fr && D(fr, f) < d0 + 1.8 ? fr : n0; audit('foe', run, 'brute', isFront(got) ? 'front' : 'back'); return got; }
   if ((r === 'skirmisher' || r === 'minion') && TAC.use.pack){
-    if (st === 'press' || st === 'hold' || (run.grade || 1) <= 2) return null;      // the undead and the constructs press on at whatever is nearest; at Grades I and II a pack goes for whoever is not the tank (by role only, 4A)
+    if (st === 'press' || st === 'hold' || witOf(run) <= 2) return null;      // the undead and the constructs press on at whatever is nearest; at Grades I and II a pack goes for whoever is not the tank (by role only, 4A)
     const back = near.filter(h => !isTank(h)); if (!back.length) return null;
     // a pack or a swarm hunts the soft: the softest within a few paces of the nearest, sharper by grade
     const sc = h => D(h, f) - (SOFT[h.cls] || 0)*.5*sh, best = back.slice().sort((a, b) => sc(a) - sc(b) || byId(a, b))[0], cur = back.includes(f.target) ? f.target : null;
@@ -709,7 +710,7 @@ function guardCaster(run, f, cands){
 /* from Grade III a pack going for the back line goes round the tank's flank, not through his shield: a point beside the
    target on the side away from the tank, while the tank stands near the straight way there (null: go straight) */
 export function flankPoint(run, f, tgt, cands){
-  if ((run.grade || 1) < 3 || isTank(tgt)) return null; const st = styleOf(f); if (st !== 'pack' && st !== 'swarm') return null;
+  if (witOf(run) < 3 || isTank(tgt)) return null; const st = styleOf(f); if (st !== 'pack' && st !== 'swarm') return null;
   const T = cands.filter(isTank).sort(byId)[0]; if (!T) return null;
   const dx = tgt.x - f.x, dy = tgt.y - f.y, l = Math.hypot(dx, dy); if (l < 2.4) return null;
   const u = ((T.x - f.x)*dx + (T.y - f.y)*dy)/(l*l); if (u <= 0 || u >= 1) return null;
@@ -723,7 +724,7 @@ export function flankPoint(run, f, tgt, cands){
    themselves and the heroes' blades. `mv(f, x, y)` walks the foe; returns true when the tick is spent on it */
 export function foeGround(run, f, k, tgt, heroes, mv){
   if (!TAC.use.foes || f.kit || f.boss || f.lt || f.rank === 'champion' || run.raid || f.meetOf != null || !run.d.roomOf) return false;
-  const d = run.d, g = run.grade || 1, st = styleOf(f), sh = sharpOf(run, f), R = run.tac || {};
+  const d = run.d, g = witOf(run), st = styleOf(f), sh = sharpOf(run, f), R = run.tac || {};
   if (run.scene && !(TAC.use.form && k.proj)) return false;      // on the road (build 3, iq-m5-175): only the formations, archers behind their blades
   // flight by family: a hunting family's beast, badly hurt, breaks off a few seconds and circles back (the undead and the
   // constructs never; from Grade III)

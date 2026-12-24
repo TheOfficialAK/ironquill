@@ -1,7 +1,7 @@
 // Writes src/world/towns.js: every lasting place's layout in brief (src/world/rules.js layoutSummary of view/citymap.js
 // buildCity), so the realm map draws each town as the town you walk into without building them all when it opens.
 // Run it after changing how towns are laid out; the policing (tools/police/world.mjs) says when it is stale.
-// Usage: node tools/townsummary.mjs
+// Usage: node tools/townsummary.mjs [ids]   (ids, a,b: only those places summed up afresh; the others' rows stay as they are)
 import fs from 'fs';
 import path from 'path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -18,8 +18,9 @@ const canBuild = id => { const ok = [];
     const A = buildCity(id, ws), B = buildCity(id, ws.map(w => Object.assign({}, w, {done: true})));
     if (ws.every(w => A.works.some(q => q.work.kind === w.kind) && B.works.some(q => q.work.kind === w.kind))) ok.push(k); }
   return ok; };
+const ONLY = process.argv[2] ? process.argv[2].split(',') : null, HELD = ONLY ? (await import(path.join(ROOT, 'src/world/towns.js'))).TOWNS : {};
 const { HIDDEN_PLACES } = await import(path.join(ROOT, 'src/sim/world.js'));
-for (const P of [...PLACES, ...HIDDEN_PLACES].filter(p => !p.dyn)) out[P.id] = Object.assign(layoutSummary(buildCity(P.id)), {canBuild: canBuild(P.id)});
+for (const P of [...PLACES, ...HIDDEN_PLACES].filter(p => !p.dyn)) out[P.id] = ONLY && !ONLY.includes(P.id) && HELD[P.id] || Object.assign(layoutSummary(buildCity(P.id)), {canBuild: canBuild(P.id)});
 const body = Object.entries(out).map(([id, s]) => `  ${JSON.stringify(id)}: ${JSON.stringify(s)}`).join(',\n');
 fs.writeFileSync(path.join(ROOT, 'src/world/towns.js'), `/* Every lasting place's layout in brief (iq-m5-034): what view/citymap.js builds, summed up by src/world/rules.js
    layoutSummary, so the realm map draws each town as the town you walk into (its buildings, landmarks, roofs and
