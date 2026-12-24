@@ -5,12 +5,13 @@
    nearer the camp than home by CAMP_TUNE.reach). The camp costs what the guild's own does to set up and keep, its stores used
    a day at a time and brought out from home by its carriers as they run low; what a party wins rides home with a carrier
    (the gold is the guild's once it gets there). Carriers are always guarded and always arrive (the user: "skip the attacks").
-   The camp comes down when the guild sets out for work outside its country, when no party has used it for CAMP_TUNE.idle
+   The camp comes down when the guild sets out for work outside its country, when no party has used it for IDLE
    days, or when its stores run out with no carrier coming. Nothing here rolls dice: every choice is read from the guild's
    state and the map, so the realm replays exactly. Their carriers are drawn on the realm map (view/realmmap.js). */
 import { WALK_PX, PLACES } from './world.js';
 import { DAY, HOUR, NODES, route } from './realm.js';
 import { CAMP_TUNE, CAMP_KINDS, campCost } from './camps.js';
+const IDLE = 4;      // days a guild pays for a camp none of its parties uses (ours now waits longer, sim/camps.js, 24 Dec; theirs still leaves with them)
 
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 const hrs = (a, b) => a === b ? 0 : Math.max(1, plen(route(a, b)) / WALK_PX);
@@ -57,7 +58,7 @@ export function rivalCampsDay(g){ const R = g.realm.rivals; if (!R) return; cons
   for (const q of R.list){ const C = q.camp; if (!C) continue; if (!q.alive){ q.camp = null; continue; }
     if (q.trip) C.last = now;
     const coming = (R.carriers || []).some(c => c.q === q.id && c.kind === 'supply');
-    if (now - C.last > CAMP_TUNE.idle*DAY){ q.at = C.node; q.camp = null; continue; }      // (unused: struck; the party sets out from there next and goes home after)
+    if (now - C.last > IDLE*DAY){ q.at = C.node; q.camp = null; continue; }      // (unused: struck; the party sets out from there next and goes home after)
     q.gold -= Math.max(1, Math.round(C.daily*(1 - CAMP_TUNE.supShare))); C.sup = Math.max(0, (C.sup || 0) - 1);
     if (C.sup <= 0 && !coming){ q.at = C.node; q.camp = null; continue; }
     if (C.sup <= CAMP_TUNE.low && !coming){ const fee = Math.max(1, Math.round(CAMP_TUNE.load*C.daily*CAMP_TUNE.supShare)); if (q.gold >= fee){ q.gold -= fee; carrier(g, q, 'supply', q.home, C.node, {days: CAMP_TUNE.load}); } } } }

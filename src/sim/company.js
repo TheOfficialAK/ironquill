@@ -14,14 +14,14 @@ import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
 import { injured, postBound } from './hall.js';
 import { GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
-import { arcSites } from './arcs.js';
+import { arcSites, mainSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
 import { hasPerk } from './houses.js';
 import { placeById, WALK_PX, cityWay } from './world.js';
 import { legAt, journeyPlan, withNights, hourOfClock, roadBeside } from './travel.js';
 import { priceScale } from './town.js';
-import { baseFor, campWork, campFirst, theCamp, campReturn } from './camps.js';
+import { baseFor, campWork, campFirst, campHolds, theCamp, campReturn } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
 import { rebuildSteer } from './works.js';
@@ -32,6 +32,8 @@ import { feastsAhead, feastAt, feastName, feastFor, FEASTS } from './places.js';
 import { heldByGear, smithDetour, wornEnough } from './wear.js';
 import { REST as REST_H } from './trip.js';      // the rest on arriving somewhere (the smith's detour compares it)
 import { relicPower } from './relics.js';
+import { longOdds } from './finder.js';
+import { the } from './words.js';
 import { setSites } from './sets.js';      // item sets (iq-m5-217)
 
 /* A Company of six (the user, 3 Nov): the four founders ride with it for good (never swapped out); the guild's rank
@@ -288,44 +290,57 @@ export const nextStop = g => (g.realm && g.realm.next) || null;
 export const questReach = (g, siteOrId, lv) => { const s = typeof siteOrId === 'string' ? siteById(siteOrId) : siteOrId; if (!s || blocked(g, s)) return false;
   if (lv == null){ const names = companyParty(g).names; if (!names.length) return false; lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length); }
   return siteLevel(g, s) - lv <= 6; };
-export function questSite(g, lv){      // (an escort with the Company first)
-  return qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null; }      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
+const storySite = (g, lv) => qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an escort with the Company first)
+export const questSite = (g, lv) => storySite(g, lv) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
+/* before going back to an item set's dungeon (Alastair, 24 Dec: "yes try new dungeons"): one near by the Company has never
+   been in, at its level and a fair fight, or null. One between two goes at the set (C.setOwed, sim/trip.js), so the hunt for
+   it goes on; never ahead of a story, a town quest or an escort (storySite), nor with one of the Company hurt, away or
+   worn (a stress of .75, "At the edge") */
+const beenIn = (g, id) => { const st = g.realm.sites[id]; return !!(st && (st.co || st.wonAt != null)); };      // (the Company itself, not a squad; wonAt: a save from before co)
+export function freshFirst(g, lv, q, from, salt){
+  const C = fixCompany(g); if (!q || C.setOwed || storySite(g, lv) || !beenIn(g, q.id)) return null;
+  const names = companyParty(g).names; if (C.members.some(n => !names.includes(n) || injured(g, g.heroes[n]) || (g.heroes[n].stress || 0) >= .75)) return null;
+  const at = placePt(from); if (!at) return null;
+  return pickContract(g, lv, null, at, salt, s => !s.rift && !s.quest && !beenIn(g, s.id) && Math.hypot(s.x - at[0], s.y - at[1])/WALK_PX <= STEWARD_PICK.reach && siteLevel(g, s) >= lv - STEWARD_PICK.below && !longOdds(g, s, names, 1)); }
 /* an escort with the Company and fit to go in, whose dungeon the Company can take */
+/* the work near the forward camp the Company does before the quest's dungeon q far from it (24 Dec), or null to go to it
+   now: what only the Company can do to move things forward goes at once, that is the main story and a quest whose person
+   already travels with it; other quests wait for the camp to come down, or for a squad (sim/squads.js campQuestFor), and
+   PURSUE NOW goes to any of them at once (trackedNext) */
+export const questWait = (g, lv, q) => !q || escortWaiting(g) || mainSites(g).includes(q.id) ? null : campFirst(g, lv, q);
 export const escortWaiting = g => !!qdWithCompanyReady(g).find(q => questReach(g, q.site));
-/* when the Company could be home from `place`, by the roads and the nights by the road, for the raid scouted on the hall:
-   true when it arrives before the raid's hour, as the squads are called (sim/raidcall.js homeBy). A raid under way is
-   never made in time (the user, 27 Nov: turned home with the raid in 18 hours and the road home 44) */
-export function homeForRaid(g, place){
-  const RD = (g.realm && g.realm.raids) || {}; if (!place || place === 'hall') return true; if (RD.live || !RD.plan) return false;
+/* the Company is called home to guard the hall only by your yes (24 Dec, the user: "you mean any threat calls back the
+   company? that's dumb"; only a great beast at the gate may ask): a raid scouted or under way never does, the squads and
+   those at home hold it (sim/raidcall.js). sim/trip.js callCompanyHome sets the call: g.realm.coCall {until, why}, until
+   the hour it must be there by */
+export const coCalled = g => { const c = g.realm && g.realm.coCall; return !!(c && (g.clock || 0) < c.until); };
+/* could it be home from `place` in time for the call, by the roads and the nights by the road */
+function homeInTime(g, place){ const c = g.realm.coCall; if (!place || place === 'hall') return true;
   const p = pathBetween(place, 'hall', g); if (!p || !p.length) return false;
-  const path = withNights(p, hourOfClock(g.clock)), hours = legHours(g, path);
-  return (g.clock || 0) + hours*HOUR <= RD.plan.at; }
-/* the Company is held for the hall only when the Steward calls it from his play-outs (sim/raidcall.js, plan.callCo), or a
-   raid is under way (iq-m5-407, the user, 14 Dec: "neither the steward or the heroes should not automatically return just
-   because. the steward will decide the right number") */
-export const coCalled = g => { const RD = (g.realm && g.realm.raids) || {}; return !!(RD.live || (RD.plan && RD.plan.callCo)); };
+  return (g.clock || 0) + legHours(g, withNights(p, hourOfClock(g.clock)))*HOUR <= c.until; }
 export function stewardNext(g, place, peek){      // (peek: only looking, for the realm card; nothing is noted)
-  const RD = (g.realm && g.realm.raids) || {};
-  if (place === 'hall' || !coCalled(g) || homeForRaid(g, place)) return nextFor(g, place, peek, false);
-  // too far to be back before the raid: the Company carries on and says why, once a raid in the feed
+  if (place === 'hall' || !coCalled(g) || homeInTime(g, place)) return nextFor(g, place, peek, false);
+  // too far to be back in time: the Company carries on and says why, once a call in the feed
   const r = nextFor(g, place, peek, true);
-  if (r) r.why = `${r.why}; the hall is threatened, but it is too far to be back before the raid`;
-  if (!peek && RD.plan && g.realm.raidFar !== RD.plan.at){ g.realm.raidFar = RD.plan.at; feed(g, `The hall is threatened, but the Company is too far away to be back before the raid: it carries on, and the hall's own defenders hold it.`, {bad: true}); }
+  if (r) r.why = `${r.why}; the hall is threatened, but it is too far to be back in time`;
+  if (!peek && g.realm.raidFar !== g.realm.coCall.until){ g.realm.raidFar = g.realm.coCall.until; feed(g, `The hall is threatened, but the Company is too far away to be back in time: it carries on, and the hall's own defenders hold it.`, {bad: true}); }
   return r; }
 function nextFor(g, place, peek, far){
   const R = g.realm, C = fixCompany(g), RD = R.raids || {};
-  if (place === 'hall' && coCalled(g)) return {place: 'hall', wait: true, why: 'stays to defend the hall', purpose: {k: 'defend'}};
+  if (place === 'hall' && (coCalled(g) || RD.live)) return {place: 'hall', wait: true, why: 'stays to defend the hall', purpose: {k: 'defend'}};
   if (place !== 'hall'){
-    if (coCalled(g) && !far) return {place: 'hall', why: 'the Steward calls it home to guard the hall', purpose: {k: 'defend'}};
+    if (coCalled(g) && !far) return {place: 'hall', why: 'you called it home to defend the hall', purpose: {k: 'defend'}};
     const hurt = C.members.filter(n => g.heroes[n] && injured(g, g.heroes[n])).length;
     const mood = C.members.reduce((a, n) => a + ((g.heroes[n] || {}).mood || 0), 0) / Math.max(1, C.members.length);
     const runLen = {Push: 4, Balanced: 3, Protect: 2}[(g.charter || {}).care || 'Balanced'];
-    // a forward camp nearer than the hall (sim/camps.js) is where the Company rests and mends; a proper rest for low
-    // spirits is the hall's
+    // a forward camp nearer than the hall (sim/camps.js) is where the Company rests and mends; low spirits too since
+    // 24 Dec, the chapter house's excepted
     const base = baseFor(g, place), atBase = isCampId(place) || chapterOpen(g, place), bw = id => isCampId(id) ? 'the forward camp' : `the guild's chapter house in ${placeName(id)}`;      // (a chapter house, Treasury H2: sim/chapter.js)
     const MEND = {k: 'mend'}, REST0 = {k: 'rest'};
     if (hurt >= 2) return atBase ? {place, wait: true, why: `rests at ${isCampId(place) ? 'the forward camp' : 'the chapter house'} while the wounded mend`, purpose: MEND} : base ? {place: base, why: `two of the Company are hurt, and ${bw(base)} is nearer than the hall`, purpose: MEND} : {place: 'hall', why: 'two of the Company are hurt', purpose: MEND};
-    if (mood < -.35) return {place: 'hall', why: 'the Company needs a proper rest', purpose: REST0};
+    if (mood < -.35){ if (isCampId(place)) return {place, wait: true, why: 'rests by the camp\'s fire until its spirits lift', purpose: REST0};      // (24 Dec: the camp rests the low-spirited too, sim/camps.js)
+      if (base && isCampId(base)) return {place: base, why: 'the Company needs a proper rest, and the forward camp is nearer than the hall', purpose: REST0};
+      return {place: 'hall', why: 'the Company needs a proper rest', purpose: REST0}; }
     if (C.since >= runLen && atBase){ if (!peek) C.since = 0; }      // (at the forward camp or a chapter house: it has rested here as at the hall, never sent home for being out a while, iq-m5-324b)
     else if (C.since >= runLen) return base ? {place: base, why: `it has been out a while, and ${bw(base)} is nearer than the hall`, purpose: REST0} : {place: 'hall', why: 'it has been out a while', purpose: REST0};
   }
@@ -342,7 +357,7 @@ function nextFor(g, place, peek, far){
   // an escort travelling with the Company goes straight to its dungeon: no feast or detour first (iq-m5-060: the Company
   // fetched an escort, went to a feast, set out on another contract and sent them home, and fetched them again, for months)
   if (escortWaiting(g)) return {place: null, why: 'takes its escort into the quest\'s dungeon'};
-  const av = arcVisit(g, place, s => questReach(g, s)); if (av) return av;
+  const av = arcVisit(g, place, s => questReach(g, s), (id, main) => !main && campHolds(g, id)); if (av) return av;
   const qv = questVisit(g, place, peek); if (qv) return qv;      // an errand for a town quest it has taken up (sim/questlog.js)      // a quest takes the Company somewhere (sim/arcs.js), as the Charter allows (an escort fetched only for a dungeon the Company can take)
   const GS = gamesSteer(g, place); if (GS) return Object.assign({purpose: {k: 'games'}}, GS);      // the guild's own Games about to open in reach: the Company competes (sim/games.js)
   // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,
@@ -362,7 +377,7 @@ function smithNext(g, place){
   const pick = D => ({place: D.place, why: D.why, smith: D, purpose: {k: 'smith'}});
   if (T.smithGo && T.smithGo.from === place && T.smithGo.at === T.campAt) return pick(T.smithGo);
   const names = (T.party || []).filter(n => g.heroes[n]); if (!names.length || !wornEnough(g, names, g.clock)) return null;      // (cheap first)
-  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = (q0 && campFirst(g, lv, q0)) || q0 || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T));
+  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = questWait(g, lv, q0) || freshFirst(g, lv, q0, place, pickSalt(T)) || q0 || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T));
   const D = smithDetour(g, place, names, s ? s.id : null, {until: T.readyAt, rest: REST_H[(g.charter || {}).care || 'Balanced']*(1 - relicPower(g, 'rest'))});
   return D ? pick(D) : null;
 }
@@ -401,8 +416,9 @@ export function stewardPreview(g){
     return {place: sn.place, name: placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
   const names = companyParty(g).names; if (!names.length) return null;
   const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length);
-  const q = questSite(g, lv), cf = q && campFirst(g, lv, q);
+  const q = questSite(g, lv), cf = questWait(g, lv, q);
   if (cf) return {place: cf.id, name: cf.name, why: 'work near the forward camp first'};
+  const nw = freshFirst(g, lv, q, from, pickSalt(T)); if (nw) return {place: nw.id, name: nw.name, why: `new to the Company, before ${the(q.name)} again`};
   if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
   const s = pickContract(g, lv, null, placePt(from), pickSalt(T)); if (!s) return null;

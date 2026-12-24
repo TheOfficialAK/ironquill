@@ -40,6 +40,7 @@ export function cardWords(G, r){
   else if (r.kind === 'loan') put(`+${whole(r.fee)} gold: the fee for the day`, GOLD, 'loan');
   else put(r.fell ? `+${whole(r.fee)} gold for the trouble` : `+${whole(r.gold)} gold: ${whole(r.share)} as a share of the haul${r.heads ? ` by ${whole(r.heads)} heads` : ''}${r.fee ? `, ${whole(r.fee)} the fee` : ''}${r.short ? ` (${r.guild} shorted the share)` : ''}`, r.short ? AMBER : GOLD, 'finderShare');
   if (r.renown > 0) put(`+${num(r.renown)} renown${r.kind === 'loan' ? '' : ', through the squads\' pool'}`, GOLD, 'renownPool');
+  else if (r.renown < 0) put(`-${num(-r.renown)} renown for the loss`, AMBER, 'lossRenown');
   if (r.relic) put('A relic came out with them.', GOLD, 'relics');
   if (r.beast) put(r.beast.slain ? `They slew ${r.beast.name}${r.beast.named ? ', an old score settled' : ''}.` : `They met ${r.beast.name}${r.beast.named ? ', one of the named' : ''}, and it lives on.`, r.beast.slain ? GREEN : AMBER, r.beast.named ? 'named' : 'champion');
   if (r.stand){ const d = (r.stand.to || 0) - (r.stand.from || 0); put(`Standing with ${r.guild}: ${d > 0 ? `up ${whole(d)}` : d < 0 ? `down ${whole(-d)}` : 'as it was'}, now ${standWord(r.stand.to || 0)}.`, d < 0 ? AMBER : CREAM, 'rivals'); }

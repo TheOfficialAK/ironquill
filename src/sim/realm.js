@@ -133,13 +133,22 @@ export { RANKS, rankIndex };
 /* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more) */
 export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.05, 3: 1.05, 4: 1.75, 5: 2.75, 6: 2.25, 7: 1.85, 8: 1.9, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
 export function renownFor(site, R, first){
-  const g = site.grade; let n = 0;
-  const G2 = Math.pow(g, RENOWN_TUNE.exp);
-  if (R.won){ n = 5*G2; if (first) n *= 3; if (R.flawlessBoss) n *= 1.5; }
-  else n = Math.max(1, Math.round(G2*.6*(R.floors / site.floors)));
+  if (!R.won) return 0;      /* (a lost dungeon pays nothing: it costs, renownLoss below) */
+  const g = site.grade; let n = 5*Math.pow(g, RENOWN_TUNE.exp);
+  if (first) n *= 3; if (R.flawlessBoss) n *= 1.5;
   n += 2*g*(R.stats && R.stats.lts || 0);
   return Math.round(n*(RENOWN_TUNE.high[g] || 1)*TRAVEL_K.renown);
 }
+/* a lost dungeon costs renown (24 Dec, the user: "can we make losing a dungeon us lose renown?"): a share of what a plain
+   clear there pays, so a harder dungeon costs more: a little for falling back in time, more when all are beaten down. Well
+   under a win, so a guild that tries hard fights still climbs */
+export const LOSS = {back: .1, beaten: .3};
+const plainWin = g => Math.max(renownFor({grade: g}, {won: true}), g > 1 ? plainWin(g - 1) : 0);      /* (never less than the grade below: IX and X pay a little under VIII) */
+export const renownLoss = (site, beaten) => Math.max(1, Math.round(plainWin(site.grade)*(site.late ? HIGH.rn : 1)*(beaten ? LOSS.beaten : LOSS.back)));
+/* never below what its present rank needs: what a loss of n takes from a guild of this renown and rank */
+export const lossFrom = (renown, rank, n) => Math.max(0, Math.min(n, (renown || 0) - RANKS[rankIndex(rank || 'F')][1]));
+/* and for this guild as it stands: what the dungeon's sheet and the lair door say before going in */
+export const lossNow = (g, site, beaten) => lossFrom(g.realm.renown, g.realm.rank, renownLoss(site, beaten));
 /* the hardest site of each grade must be cleared before the guild can rank past it */
 /* the highest grade a rank opens (iq-m5-275, the weave audit): each grade's own rank, so rank S opens Grades VII and VIII;
    the same as the old `rank's index + 1` for Grades I to VII, which never charted Grade VIII even at rank S */
@@ -345,7 +354,7 @@ export function chart(g){
   for (const s of SITES){ const st = R.sites[s.id];
     if (s.north && (ri < rankIndex(NORTH_RANK) || (s.karrow && !karrowWalked(g)))) continue;      // the north's dungeons: nothing said of them before the north opens, Karrowdeep's side halls before the Long Dark is walked (M6.8)
     if (s.late && ri < rankIndex('C')) continue;      // the late dungeons: not a word of them before rank C, and no rumour after it either: the cloud, then the chart (sim/highdungeons.js)
-    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st || (s.late && told)) R.feed.push({day: dayNo(g), text: s.late ? `Another door off the old seat's ledger: the Map Room charts ${s.name}.` : `The Map Room charts ${s.name}.`}); }
+    if ((s.grade >= 9 ? s.grade <= mythicTop(g) : s.grade <= Math.min(reach, gradeTop(R.rank))) && (!st || st.state === 'rumour')){ R.sites[s.id] = Object.assign(st || {clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}, {state: 'charted'}); if (st || (s.late && told)) R.feed.push({day: dayNo(g), text: s.late ? (Math.hypot(s.x - NODES.hall[0], s.y - NODES.hall[1]) < 400 ? `Another door off the old seat's ledger: the Map Room charts ${s.name}.` : `An old tale turns out to have a road to it: the Map Room charts ${s.name}.`) : `The Map Room charts ${s.name}.`}); }
     else if (!st && !s.late && s.grade <= ri + 2) R.sites[s.id] = {state: 'rumour', clears: 0, visits: 0, last: null, quietUntil: 0, grown: 0}; }
   if (!told && SITES.some(s => s.late && R.sites[s.id])) R.feed.push({day: dayNo(g), text: `A ledger turned up behind the old seat's chimney: places the last masters locked, a short walk from the hall, and struck off their own map. The guild starts putting them back on.`, good: true});
 }
@@ -385,9 +394,9 @@ export const pickSalt = T => !T ? 0 : T.start != null ? T.start : T.readyAt != n
    lies nearer (the cleared places near by taken again, thin pickings and all); an urgent notice or a patron's contract
    is a purpose of its own and goes past both; quests, the story and the player's own pick never pass through here */
 export const STEWARD_PICK = {below: 4, reach: 10};
-export function pickContract(g, partyLv, focus, from, salt){
+export function pickContract(g, partyLv, focus, from, salt, only){      // (only: the Steward's own narrowing, company.js freshFirst)
   const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
-  let cands = SITES.filter(s => !blocked(g, s));
+  let cands = SITES.filter(s => !blocked(g, s) && (!only || only(s)));
   if (!cands.length) return null;
   { const purpose = s => (g.town && g.town.urgent && g.town.urgent.site === s.id) || patronFor(g, s.id) || ashLean(g, s).purpose, hrs = s => from ? Math.hypot(s.x - from[0], s.y - from[1]) / WALK_PX : 0;
     const low = s => siteLevel(g, s) < partyLv - STEWARD_PICK.below && !purpose(s), far = s => hrs(s) > STEWARD_PICK.reach && !purpose(s);

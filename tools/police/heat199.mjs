@@ -61,7 +61,7 @@ export async function data(){
     if ((g.realm.renown || 0) !== r0 || JSON.stringify(Object.values(g.heroes).map(h => [h.lv, h.xp])) !== xp0) err('A commission paid XP, levels or renown.', AC);
     const w2 = C.fixComm(g).list.find(c => c.size === 'w' && !c.done); if (w2){ w2.got = w2.need; w2.done = Re.dayNo(g); g.clock += C.COMM.pickDays*Re.DAY + 1; C.fixComm(g).day = -1; C.commissionsDay(g); if (C.fixComm(g).list.includes(w2)) err('A met weekly waits past two days for a choice.', AC); } }
   // the lean is only in the Steward's own ordinary pick
-  { const s = read('src/sim/realm.js'), pc = s.slice(s.indexOf('export function pickContract'), s.indexOf('export function pickContract') + 3000);
+  { const s = read('src/sim/realm.js'), i = s.indexOf('export function pickContract'), pc = s.slice(i, s.indexOf('\n}', i));
     if (!/commLean/.test(pc)) err('The Steward does not lean towards commissions in his pick.', 'src/sim/realm.js');
     for (const f of ['src/sim/trip.js', 'src/sim/company.js']) if ((read(f).match(/commLean\(/g) || []).length > 1) err(`${f} uses the lean outside the words that say so.`, f); }
   // tips and pages

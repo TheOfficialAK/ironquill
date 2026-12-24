@@ -7195,6 +7195,27 @@ view reached the edge of its map. View only; the maps, their size and where anyo
 
 ## The faults on 425's photos (24 Dec, branch `claude/photo-fixes-425-6dt4nu`, for the build after 426)
 
+- **Healing clerics strike from where they stand** (the user: "healing focus is range by default since it's a staff too, and they
+  stand at range"). A cleric reached 1.15 while the prayers reached 9.75, so they healed from range and struck at arm's length. The cleric and
+  the Oracle now loose a bolt of light at 8.25, slower (rate 4.2), so their harm stays as low as it was (4.0% of the party's at
+  Grade II against 3.9%, 3.2% at Grade III against 3.6%); the Inquisitor keeps the hammer at 1.15 (`sim/classes.js` `INQUISITOR`, `classOf`).
+  Guests, rivals and raiders by the same rows; drawn by `view/gearfx.js`, thrown at the far targets in the training yard (`view/hallmap.js`).
+  Held by `tools/police/classes.mjs` (live).
+- **Healing clerics stand in the back line** (24 Dec, the user: they "stand right next to monsters instead of the back with other range
+  heroes. the skills are range too right?"). A cleric's place in a fight was 2.6 paces from the tank, from when they struck up close, and
+  the ranged heroes' rules of keeping away left them out. `sim/classes.js` `isBack` (every ranged calling, and a cleric but the
+  Inquisitor) now says who stands back, read by `run.js` `backline`, `pickSpot` and the raid's holds, and by `tactics.js` (the pocket 5
+  paces behind the tank, clear lanes for the bolts, the kill order); seats, finders and wanted lists still read `isRanged`. The
+  Inquisitor as before. From 3.6 paces off the tank to 5, and 4.2 off the nearest blade to 5.3, as the ranger and the mage; within three
+  paces of one a quarter of a fight before, about a sixth now, when something gets past.
+- **The back line keeps together** (with it): a blade that keeps pace is not outrun, so after 2.5 seconds of giving ground (`KITE.run`)
+  they turn and fight it for 3 (`KITE.turn`) and the tank catches it up (a healer ran half a floor from one hurt hound); more than
+  7.5 paces from the tank weighs three times as much (`KITE.lone`); a bow, a staff or a prayer whose own mark is out of reach strikes
+  the foe upon a friend of the back line instead.
+- **Every prayer reaches from there**: those that cover the friends about the cleric do so for 9 paces (`run.js` `PRAYER`, 5 to 8
+  before), and the words say so: Prayer of Mending, Sanctuary, Foresight, Raise the Fallen, Dawnfire, Avatar of Dawn, and those that say
+  the party. Dawnfire's and the Avatar's fire falls round the foe the cleric fights, Hallowed Ground and Hearthlight under the friends
+  at blows, no longer at the cleric's own feet. A paladin's and a bard's keep their reach. Held by `tools/police/classes.mjs` (data, live).
 - **The forge's furnace** stands at the room's angle (`view/propart.js` `smithforge`), its fire in its mouth and its light on the
   floor (`view/world.js`, `B.furnAt`), cold when a smithy shuts. With it, every wall piece of the hall faces out from its wall, never
   end-on or backwards (`view/hallrooms.js hxDress`; `tools/police/hallrooms.mjs`).
@@ -7208,6 +7229,9 @@ view reached the edge of its map. View only; the maps, their size and where anyo
 - Closer fights (the owner, 24 Dec: "let them fight interesting battles instead of wipe the floor all the way"), by what is in them, no bonus: `HIGH.wits` 2, the foes think two grades above their own (`bossmech.js witOf`, read by tactics, the master's mechanics, its turns and the patrols), `HIGH.pack`, a second foe beside two in five (the floor's usual pay split), more leaders with an aura, and `HIGH.deeper`, one floor more; the Steward's and the time-away model's reading by `HIGH.read`. Near the hall means short trips, so they pay half the renown and .55 of the experience of their grade (`HIGH.rn`, `HIGH.xp`; .65 until the joined 427, cut to keep level with 426; at .85 of the experience the Company stood two levels ahead by day 750 on seed 4100). The Steward lets one be for a while once its master has driven the party off (`HIGH.shy`): a master that remembers them, on a floor more, had held the Company nine contracts running. A cleared one stays quiet three times as long as others, 6 to 12 days (`HIGH.rest`): so near the hall, one was run twelve times in 50 days and renown ran a tenth ahead.
 - The first win through a sealed door brings its key home: `curios.js DOOR_KEYS`, `doorKey`, the shelf Keys of the old seat (no boon). `pave` on a site lays its floor in a named stone (`view/paving.js`).
 - Talk `old_doors`, `door_key` (FEATURES `high-dungeons`, private). Check `tools/police/highdungeons.mjs` and its canary.
+- Batch 2, for ranks B and A, six: Grade V at 58, 61 and 64 and VI at 70, 73 and 76, two each in the Gloamfen, the Cinder Reach and the east. The older V stop at 56 and the VI at 68, while a Company leaves rank B near 66 and rank A near 80. By the first batch's rules, on its numbers. No doors of the old seat and no keys: charted by "An old tale turns out to have a road to it", talk `far_door`, `far_won` (these and the first batch's four away from the hall). No cloud lies over a town or an early dungeon.
+- Batch 3, for rank S, six: Grade VII at 79, 83 and 85, VIII at 91, 95 and 98, by the capital, the port, the coast, Millbrook, the east Heartland and Hythe Cross. Until them every Grade VII and VIII of the south stood in the north-west or by the hall. By the same rules and numbers.
+- A new dungeon before a set's again (the owner, 24 Dec: "yes try new dungeons"): when only an item set's quest calls the Company back to a dungeon it has been in, the Steward first takes one within `STEWARD_PICK.reach` it has never been in (`st.co`, squads' visits aside), at its level and a fair fight by the Charter's bar (`company.js freshFirst`, `pickContract`'s `only`, `finder.js longOdds`, which now reads a high dungeon by `HIGH.read`). One between two goes (`C.setOwed`), so the set is still hunted. A threat to the hall, your pick, the pursued quest, the story, town quests, an escort, a Rift and the forward camp's work all come first, and so does the set when anyone is hurt, away or at the edge, or nothing fits. Set quests start at Grade V, so nothing changes before rank B.
 
 ## iq-m5-427: the release's own changes (24 Dec)
 
@@ -7362,3 +7386,24 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 - Looked at on the chip at 402 x 874, 3x: set heroes in dungeons and on their pages, five set pages, both moments, the item card, What's New. The moments cost no more than the hall behind them.
 - A set's moment gives way to a page opened under it (`src/view/setshow.js setMoment`), and what else was found is written in the readable grey. The UI audit puts a moment away before it reads a page, as it does a note, and reads both moments as states of their own (`set-moment`, `set-moment-whole`).
 - Every deploy check plays the same guild (`tools/police/fixedguild.cjs`), and the 11 Nov notes answer an open decision card.
+
+## A lost dungeon costs renown (24 Dec, for 431)
+
+The user, 24 Dec: "can we make losing a dungeon us lose renown? in case its not already in place." It was not: a lost run paid up to about an eighth of a win, and more with lieutenants slain.
+
+- **The rule** (`sim/realm.js`): `LOSS.back` .1 of what a plain clear there pays for falling back, `LOSS.beaten` .3 when every one of the Company's own lies beaten; never less than the grade below. Grade III: 3 and 8 beside a win's 27; Grade V: 16 and 49 beside 164. `lossFrom` stops at the present rank's own line. `renownFor` pays nothing for a lost run, so floors reached and lieutenants no longer pay there (two or three lieutenants would have outweighed the loss); a named monster's own renown is kept.
+- **Who by:** quest, story, escort, sealed, Rift, urgent, grand and guild-raid dungeons all by the same plain cost, with no bonus of theirs on it; squads by their share (`renownShare`, their pool less by it, `sim/muster.js notePool`); a fall back at your own order as the Steward's; other guilds by the same rule at the worth of their own wins (`sim/rivals.js`).
+- **Nothing lost:** a way in that would not open (`sim/progress.js endOut`) and a guild raid's heart shut by the others' wings (`result.noFault`); an epic's deep (its price is a day and a share of the finds); another guild's run by the Party Finder (it pays nothing and costs nothing).
+- **Said:** the dungeon's sheet (IF LOST), the lair door, the feed's one line, the result card, a squad's run card, Since you left in one figure, the tip `lossRenown` and the rank page of the handbook. The Steward's bars at the stairs and the lair door are unchanged.
+- **Older saves:** nothing stored, nothing to change. Check `tools/police/lost430.mjs` and its canary.
+
+## The pace of the camp, the clerics and the lost dungeons together (24 Dec, for 431)
+
+Four builds joined on 429 (5c6994d2): the forward camp (9bf8e465), clerics at the back (d49b5c20), high dungeons 2 and 3 with the Steward trying new ones (d31c9073) and a lost dungeon's renown. The user, 24 Dec: "drop the ex/renown if needed, but leave the equipments drop rates etc untouched."
+
+- **What ran quicker:** joined as they came, rank C fell on days 467, 475 and 402 (seeds 4100, 6100, 8400) against 491, 492 and 487 on 428. Not levels: the same few named monsters, always coming back, were slain about five times as often, each time for about two wins' worth.
+- **The trim** (`sim/monsters.js settleMonsters`): a named monster's first death pays in full, each later one three quarters. Half was tried: 526, 539, 485 and 445, too near the pace check's slow limit (530 and 552) to live beside the next build.
+- **The camp's own cut in renown is gone** (`sim/camps.js`; its experience cut near the camp, .85, stays): on top of a loss that costs, the first 300 days fell to 7,684 on seed 4100, a quarter under the stored 10,226.
+- Items, drops, rarity, materials and gold untouched; the stored baseline and its 15% limit untouched.
+- **Conflicts settled:** `sim/company.js stewardNext` asks the camp's `questWait` first, then `freshFirst`, then the quest; `sim/guild.js settleSite` keeps the high dungeons' `HIGH.rn` with the loss; `view/campmap.js` the camp's grown zones with 428's `SAY_AT`.
+

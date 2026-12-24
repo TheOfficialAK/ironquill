@@ -25,12 +25,13 @@ export const EVENT_SOUND = {
   down: () => null,      /* (a hero falling: heard in the blow that felled them; the view reads it only to land that blow heavy, iq-m5-342) */
   roll: e => null,      /* (the dice are words on the screen; the outcome is heard in what follows) */
   nerve: e => e.out === 'courage' ? {k: 'spell', o: {el: 'dawn'}} : null,
+  gleam: () => null,      /* (a bolt of light on the yard's dummy: heard as it was loosed) */
   puff: e => null,      /* (a pipe's smoke in the Quarter: too small to hear) */
   floor: e => ({k: 'door'}),
   dash: e => e.sk === 'g_step' ? {k: 'spell', o: {el: 'shadow'}} : e.sk === 'drag' ? {k: 'step', o: {ground: 'dirt'}} : {k: 'step', o: {ground: 'stone'}},      /* (a charge, a hop or a drag: feet on the floor; the shadowstep a breath of shadow, iq-m5-288) */
 };
 /* a shot as it leaves the bow or the hand, by its kind */
-export const SHOT_SOUND = {arrow: {k: 'bow'}, arrow_bone: {k: 'bow'}, fireball: {k: 'spell', o: {el: 'fire'}}, bomb: {k: 'spell', o: {el: 'fire'}}, bolt: {k: 'spell', o: {el: 'storm'}}};
+export const SHOT_SOUND = {arrow: {k: 'bow'}, arrow_bone: {k: 'bow'}, fireball: {k: 'spell', o: {el: 'fire'}}, bomb: {k: 'spell', o: {el: 'fire'}}, bolt: {k: 'spell', o: {el: 'storm'}}, light: {k: 'spell', o: {el: 'holy'}}};
 const BEAST = /wolf|beast|spider|rat|bat|bear|boar|hound|crawl|lurk|brood|warg|cat|serpent|wyrm|drake|elk|tusk/, BIG = /troll|giant|ogre|golem|brute|maul|colossus/;
 /* a foe's blow by its kind and family; a hero's by the weapon in hand (view/rigdata.js heroStyle, the rig's own) */
 export function blowOf(u){ if (!u) return 'slash'; if (u.team === 0 && u.cls) return heroStyle(u.cls, u.gear) || 'slash';

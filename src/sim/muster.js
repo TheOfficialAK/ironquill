@@ -75,7 +75,7 @@ export const POOL = {squads: 1};
 export const earners = g => ((g && g.squads && g.squads.list) || []).filter(q => ORDERS[orderOf(q)].earns).length + .25*((g && g.realm && g.realm.loans) || []).filter(L => L.kind === 'finder').length;      // (a hero out on a Party Finder run earns into the pool as a quarter of a squad: iq-m5-211, E1)
 export const poolK = g => Math.min(1, POOL.squads / Math.max(1, earners(g)));
 /* what the pool has brought in (the Muster board): the renown of the last 28 days, by day */
-export function notePool(g, renown){ const R = g && g.realm; if (!R || !(renown > 0)) return; const P = R.sqPool || (R.sqPool = {days: []}), d = Math.floor((g.clock || 0) / 1800) + 1;
+export function notePool(g, renown){ const R = g && g.realm; if (!R || !renown) return; const P = R.sqPool || (R.sqPool = {days: []}), d = Math.floor((g.clock || 0) / 1800) + 1;
   const last = P.days[P.days.length - 1]; if (last && last[0] === d) last[1] += renown; else P.days.push([d, renown]);
   while (P.days.length && d - P.days[0][0] >= 28) P.days.shift(); P.all = (P.all || 0) + renown; }
 export const poolSeason = g => { const P = (g && g.realm && g.realm.sqPool) || {days: []}, d = Math.floor((g.clock || 0) / 1800) + 1; return P.days.filter(([k]) => d - k < 28).reduce((a, [, v]) => a + v, 0); };

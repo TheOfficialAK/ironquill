@@ -14,7 +14,7 @@ import { bossOdds, MOVES } from './away.js';      // a rival's trip settled as t
 import { SLOTS } from './items.js';
 import { STRESS } from './stress.js';
 import { WALK_PX } from './world.js';
-import { SITES, unheard, GRADES, RANKS, rankIndex, gradeTop, xpNeed, perLevel, powerAt, levelFactor, renownFor, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
+import { SITES, unheard, GRADES, RANKS, rankIndex, gradeTop, xpNeed, perLevel, powerAt, levelFactor, renownFor, renownLoss, lossFrom, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
 import { nightLegs, legAt, hourOfClock } from './travel.js';
@@ -225,7 +225,8 @@ function finishTrip(g, q, T, r){
     rivalDeed(g, q, firstEver ? `First guild to clear ${s.name} (Grade ${roman(s.grade)})${why(said)}.` : `Cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, firstEver && s.grade >= 3 && dayNo(g) > 0);
     if (s.grade >= 3 && !firstEver && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, q);
     if (r() < .12) chat(g, q, 'clear', {site: s.name}, r); }
-  else { q.renown += 1;
+  else { const beaten = pp < RIVAL_TRIP.grim;      /* (a lost dungeon costs them as it costs us: realm.js renownLoss, by the fame their wins are worth) */
+    q.renown -= lossFrom(q.renown, q.rank, Math.round(renownLoss(s, beaten)*RIVAL_FORM.earn*RIVAL_FORM.fame/(RIVAL_FORM.fame + (q.renown || 0))));
     if (!G.deathmark && said && s.grade >= 3) rivalDeed(g, q, `Turned back at ${s.name} (Grade ${roman(s.grade)})${why(said)}.`);      // (a beating short of a Deathmark kept on the record with its reason, iq-m5-407)
     if (G.deathmark && fight.length){ const n = pp < RIVAL_TRIP.grim ? 2 : 1; const fell = fight.slice().sort((a, b) => rivalMight(a) - rivalMight(b) || a.lv - b.lv).slice(0, n); for (const h of fell){ const k = q.heroes.indexOf(h); if (k >= 0){ q.heroes.splice(k, 1); q.lost++; } }      /* (the weakest of the party that went in fall, one, or two when it was badly outmatched, iq-m5-406) */ rivalDeed(g, q, `Lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}${why(said)}.`); if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}${why(said)}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
   // rank up the same way the guild does, but without a proving clear (their history is off the books)

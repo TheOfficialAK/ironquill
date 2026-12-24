@@ -16,7 +16,7 @@ import { villageSpots, villageNames, villageCost, foundVillage, whyNotVillage, g
 import { usedStretches, stretchName, roadOffers, roadCost, roadDays, fundRoad, whyNotRoad, roadBusy, fixRoads, innDaily, ROAD_KINDS } from '../sim/roads.js';
 import { monumentPlaces, fundMonument, whyNotMonument, statueOf, memorialCost, fundMemorial, whyNotMemorial, memorialState, monumentCost, monumentDays, MONUMENT_TUNE } from '../sim/monuments.js';
 import { openWishes, grantWish, wishText, fixWishes } from '../sim/wishes.js';
-import { TRAINERS, trainerCost, trainerNow, hireTrainer, whyNotTrainer, learners } from '../sim/trainers.js';
+import { TRAINERS, trainerCost, trainerNow, hireTrainer, whyNotTrainer, learners, campPupils } from '../sim/trainers.js';
 import { squireLine, takeSquire, whyNotSquire, squireWage } from '../sim/squires.js';
 import { WINGS, WING_ORDER, wingCost, wingDaily, buildWing, whyNotWing, fixWings } from '../sim/wings.js';
 import { ESTATES, estatePlaces, estateCost, estateWage, buyEstate, whyNotEstate, fixEstates, estateLine } from '../sim/estates.js';
@@ -104,10 +104,10 @@ export function trainerBlocks(h, g, x, w){
   const G = h.guild, B = [head(h, g, x, w, 'TRAINERS', 'tre:trainer')];
   if (!treOpen(G, 'trainer')) return B.concat([locked(h, g, x, w, rk('trainer'))]);
   const now = trainerNow(G);
-  if (now){ B.push(card(h, g, x, w, [[`${now.who}, ${TRAINERS[now.kind].name}`, CREAM], [hourNow(G) < now.from ? 'Arrives in the morning.' : `At the hall for ${dayWord(daysLeft(G, now.until))} more. ${now.taught.length ? `Lessons so far: ${now.taught.join(', ')}.` : 'No lessons yet: heroes of the calling must be home a day.'}`, DIM]], {bar: Math.max(0, (hourNow(G) - now.from)/Math.max(1, now.until - now.from)), tip: 'tre:trainer'})); return B; }
+  if (now){ B.push(card(h, g, x, w, [[`${now.who}, ${TRAINERS[now.kind].name}`, CREAM], [hourNow(G) < now.from ? (now.at ? 'On the road to the forward camp.' : 'Arrives in the morning.') : `${now.at ? 'At the forward camp for up to' : 'At the hall for'} ${dayWord(daysLeft(G, now.until))}${now.at ? '' : ' more'}. ${now.taught.length ? `Lessons so far: ${now.taught.join(', ')}.` : now.at ? 'No lessons yet: the Company learns as it rests at the camp.' : 'No lessons yet: heroes of the calling must be home a day.'}`, DIM]], {bar: Math.max(0, (hourNow(G) - now.from)/Math.max(1, now.until - now.from)), tip: 'tre:trainer'})); return B; }
   const cost = trainerCost(G);
-  for (const cls of Object.keys(TRAINERS)){ const L = learners(G, cls), why = whyNotTrainer(G, cls);
-    B.push(card(h, g, x, w, [[`${cap(TRAINERS[cls].name)}  ·  ${n(cost)} gold a week`, CREAM], [L.length ? `Would teach ${L.join(', ')}, if home a day that week.` : `No ${cls} has a lesson left to take.`, DIM]], {btn: 'HIRE', bw: 56, fn: act(h, () => hireTrainer(G, cls, 'you'), 'The trainer comes in the morning.'), col: col(G, cost, why), why, tip: 'tre:trainer'})); }
+  for (const cls of Object.keys(TRAINERS)){ const L = learners(G, cls), why = whyNotTrainer(G, cls), P = campPupils(G, cls), H = L.filter(q => !P.includes(q));
+    B.push(card(h, g, x, w, [[`${cap(TRAINERS[cls].name)}  ·  ${n(cost)} gold a week`, CREAM], [P.length ? `${H.length ? `Would teach ${H.join(', ')}, if home a day that week, then ${P.join(', ')}` : `Would teach ${P.join(', ')}`} at the forward camp.` : L.length ? `Would teach ${L.join(', ')}, if home a day that week.` : `No ${cls} has a lesson left to take.`, DIM]], {btn: 'HIRE', bw: 56, fn: act(h, () => hireTrainer(G, cls, 'you'), () => (trainerNow(G) || {}).at ? 'The trainer rides out to the forward camp.' : 'The trainer comes in the morning.'), col: col(G, cost, why), why, tip: 'tre:trainer'})); }
   return B;
 }
 /* ---------------------------------------------------------------- C5 squires */

@@ -37,6 +37,7 @@ import { raidCall, raidCallHour } from './raidcall.js';      // the Steward call
 import { noteSquadRun, heroBefore, tagFeed, runsList } from './runcards.js';      // the run's summary card, written once it is settled (iq-m5-290)
 import { poss } from './warband.js';
 import { fixTown } from './town.js'; import { HOUSES } from './houses.js';      // the urgent notice a squad may answer (iq-m5-327)      // a name's possessive (iq-m5-276)
+import { theCamp, campHolds } from './camps.js'; import { questSites, questCleared } from './life.js';      // a town quest cleared in the Company's place (24 Dec)
 import { callHour, callLine } from './callsquads.js';      // any squad may answer an ally's call (the owner, 16 Dec)
 import { wayBack } from './squadway.js';      // a called-back squad's true way home (iq-m5-426)
 import { markOwn } from './sentby.js';      // a squad the player sends himself (412)
@@ -282,6 +283,11 @@ function pickFor(g, q, r, order){
   const over = captainK(g, q) ? CAPT.over : 0;      // (a captain keeps the squad from contracts past its level, iq-m5-324b)
   return c.map(s => [s, Math.abs(siteLevel(g, s) - (lv - 1)) + over*Math.max(0, siteLevel(g, s) - (lv - 1)) + r()*2.5 - ((g.realm.sites[s.id] || {}).grown || 0) - (hunt ? hunt*bestNeed(g, s) : 0)]).sort((a, b) => a[1] - b[1])[0][0];
 }
+/* an ordinary town quest's dungeon the Company leaves alone while it works from its forward camp (24 Dec, the user: only
+   what "only the company can do" takes it away): a squad taking contracts that is up to it clears it instead, and the
+   quest moves on (sim/life.js questCleared). Never the story, nor a quest dungeon */
+function campQuestFor(g, q){ if (!theCamp(g)) return null; const want = questSites(g).filter(id => campHolds(g, id)); if (!want.length) return null;
+  const c = candidates(g, q), qs = ((g.life || {}).quests) || []; return want.map(id => c.find(s => s.id === id)).find(s => s && qs.some(z => z.state === 'open' && z.steps[z.step] && z.steps[z.step].k === 'clear' && !z.steps[z.step].qd && z.steps[z.step].site === s.id)) || null; }
 /* following the Company (iq-m5-173): where it is or is bound for, and since when, so a squad sets out a day behind it;
    null while it is at the hall */
 export function companyMark(g){ const T = g.realm && g.realm.trip; if (!T) return null;
@@ -409,10 +415,10 @@ export function squadsHour(g, know){
     while (needsHealer(fit.map(n => g.heroes[n].cls))){ const keep = fit.filter(n => fills(g.heroes[n].cls, 'front')).length > 1 ? null : fit.find(n => fills(g.heroes[n].cls, 'front'));
       const drop = fit.filter(n => n !== q.leader && n !== keep).sort((a, b) => lead(g.heroes[a]) - lead(g.heroes[b]) || (a < b ? 1 : -1))[0]; if (!drop) break; fit = fit.filter(n => n !== drop); } if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
     let site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); if (!site) continue;
-    const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg;      // an urgent notice taken up on purpose (iq-m5-327)
+    const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg; const cq = order === 'contracts' && !urg ? campQuestFor(g, q) : null; if (cq) site = cq;      // (a town quest the Company left for them, 24 Dec) an urgent notice taken up on purpose (iq-m5-327)
     // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were;
     // working the roads takes only that work, escorts and bounties, and a contract only when the boards have none (iq-m5-173)
-    if (order === 'contracts' || order === 'roads'){ const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
+    if (!cq && (order === 'contracts' || order === 'roads')){ const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
       const Q = findQuest(g, q, squadLv(g, q), candidates(g, q), (a, b) => legHours(g, pathBetween(a, b, g)), qr, order === 'roads' ? {force: true, kinds: ['bounty', 'bounty', 'escort']} : null);
       if (Q){ r.int(0, entrances(site).length - 1); startQuest(g, q, fit, Q, qr); q.trip.order = order; continue; } }      // (the entrance's die drawn as for a contract)
     // squads keep the road's hours like everyone travelling (the user, 31 Oct): by day, camped by the road at night,
@@ -422,6 +428,7 @@ export function squadsHour(g, know){
     if (!riftInTime(site, done)) continue;      /* (a Rift that would close before they are out: they stay home, sim/rifts.js riftInTime) */
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order};
     if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});
+    if (cq){ q.trip.forCo = true; feed(g, `${q.name} sets out for ${cq.name}: a quest wants it cleared, and the Company is busy at its forward camp.`, {squad: q.id}); }
     if (urg && done < fixTown(g).urgent.until){      /* (out of the dungeon before the notice comes down: answered in time, iq-m5-327) */ q.trip.urgent = true; feed(g, `${q.name} takes up the urgent notice for ${urg.name}.`, {good: true}); }
     else if (urg){ q.trip = null; continue; }      // (it could not be there in time after all: it waits for other work)      // (following the Company: when it went and where, iq-m5-173)
   }
@@ -471,7 +478,7 @@ function settleSquad(g, q, know, forQuest){
   // a squad keeps most of its takings as its own pay and upkeep and hands the guild its share (so the guild's gold grows
   // at the pace it did before the squads: iq-m5-013, the user's ask); the Banner of the First Company raises the share
   let kept = 0; { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); kept = Math.max(0, keep); if (keep > 0){ const ks = Math.min(keep, Math.round(keep * Math.max(0, res.result.gold || 0) / Math.max(1, earned))); earn(g, -ks, 'squads'); if (keep > ks) earn(g, -(keep - ks), 'sales'); q.purse = (q.purse || 0) + keep; } }      // the books: the squad's pay, from its contract's gold and its sales alike; it goes into the squad's own purse, which pays its wages (iq-m5-173, D1)
-  const won = res.result.won; q.lastWon = !!won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0; notePool(g, R.renown - rn0);
+  const won = res.result.won; if (won && T.forCo) questCleared(g, site.id); q.lastWon = !!won; q.record[won ? 'won' : 'lost']++; q.record.gold += g.gold - gold0; q.record.renown += R.renown - rn0; notePool(g, R.renown - rn0);
   if (!won) restIfPoor(g, q);
   q.last = {day: dayNo(g), site: site.id, won, gold: g.gold - gold0};
   // the run's summary card (iq-m5-290, the user, 14 Nov): written from what was settled, read only; the feed's lines about
