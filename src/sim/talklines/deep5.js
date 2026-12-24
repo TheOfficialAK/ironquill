@@ -46,7 +46,6 @@ What is it? / Hot. / But what is it? / It's hot. Eat it.
 Who made this? / Why? / It's good! / Then it was me.
 Is there any more? / You've not finished that. / I'm asking for later me.
 Pass the salt. / There isn't any. / Pass it anyway.
-I got a stone. / In the stew? / Is it meant to have a stone? / Don't tell anyone, they'll all want one.
 Mind, it's hot. / I know it's... ah! / It's hot.
 Whose bowl is this? / Yours. / It's got somebody else's teeth on it.
 You've got it on your chin. / Where? / There. No. Leave it, it suits you.
@@ -80,7 +79,6 @@ Slow down, nobody's going to take it. / You took it last time! / That was for yo
 Crumbs, look. All down you. / I'm saving them.
 [did.supper.bread] Is there more? / There's a crust. / Is it a nice crust? / It's got character.
 # supper.none supper hungry
-That's it? That's supper? / That's it. / I've had bigger sneezes.
 Here. / What's this? / My half. / Then what are you having? / I'm not hungry. / You're a rotten liar.
 Suck on a pebble. / Does that work? / No.
 If I go to sleep quickly it'll be breakfast. / There's no breakfast, either. / Let me have my dream.

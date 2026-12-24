@@ -95,7 +95,6 @@ Did you check that corner? / Yes. / Properly? / It's a corner. / People drop thi
 What do you reckon that's worth? / It's screwed to the wall. / That's not what I asked.
 I'm not saying it's about the money. / Good. / I'm just saying count it again.
 ~You've got a look on your face. / What look? / Like a cat with a purse.
-I had a dream there was gold all over the floor. / And? / And I'd no pockets.
 [did.trait.greedy] It's only four screws. / Leave it on the wall.
 # trait.grumpy a.t.grumpy
 Morning. / Is it. / I only said morning. / And I heard you.
@@ -120,7 +119,6 @@ What happens if I put my hand in there? / You'd have one hand. / Which one, thou
 Wait. / What? / I just want to look at it for a bit. / It's a floor. / They're the worst.
 Have you got the rope? / Yes. / And the other rope? / Yes. / And the... / Yes!
 I'd feel happier if we'd counted the doors. / Why? / In case there's a different number on the way back.
-~You tested that step three times. / And it held three times.
 [did.trait.cautious] ~Still the same number of doors? / ...One more. / Don't do that to me!
 # trait.vigilant a.t.vigilant
 There's a mark on that wall that wasn't there. / Wasn't there when? / Before I looked.
@@ -142,7 +140,6 @@ I'd like to light a candle, when we're out. / Who for? / I don't know yet. Is th
 I read about a place like this. / How did it end? / I had to give the book back.
 ~What's it say? / It's old. It's either welcome or don't. / Which? / They look quite alike.
 I should write this down. / Which bit? / All of it. You just said a very odd thing.
-I left a book open at home. Face down. / So? / It's bad for the spine. / Yours or the book's?
 [did.trait.bookish] It was don't. / What was? / That writing. / We've been through it now!
 # trait.strong a.t.strong
 Do you want me to carry that? / I can carry it. / I could carry you and that.
@@ -150,7 +147,7 @@ Do you want me to carry that? / I can carry it. / I could carry you and that.
 I leaned on it. That's all I did. / And now? / Now there's two of them.
 [did.trait.strong] ~Got anything needs opening? / Are you teasing me? / I've got an actual jar.
 # trait.glory a.t.glory
-Do you think they'll make a song of it? / Of what? / Of this. / We've been walking for an hour. / A slow song.
+Do you think they'll make a song of it? / Of what? / Of this. / We've only walked down some stairs. / A slow song.
 Which is my better side? / For what? / If there was a statue. / The back.
 ~You were posing. / I was resting my foot on it. / With your chin up?
 [did.trait.glory] ~I've got a line for your song. / Go on! / And then they walked some more.
@@ -191,7 +188,6 @@ I left a coin at the last shrine. / What for? / For the road. And your feet. / M
 # voice.poetic a.v.poetic
 Look at the light on that. / On what? / The dust. / ...Oh. Yes. All right.
 ~What rhymes with boots? / Roots. Flutes. / I need something sadder. / Mutes.
-I had a line in my head and you coughed. / Sorry. / It was about coughing, by the end.
 [did.voice.poetic] There's more of that dust. / I saw it first this time.
 # voice.warm a.v.warm
 Come here, you've a button undone. / I'm a grown... all right. / There.
@@ -206,7 +202,6 @@ Ask me anything. / Why? / I've been learning things.
 # voice.dry a.v.dry
 Lovely spot. / Is it? / No.
 ~How are you? / I'm in a hole with you. / So, good? / I've had worse holes.
-I'd laugh, but I'd have to breathe in.
 ~Did you miss me? / You were gone a moment. / And? / I'd got used to it.
 [did.voice.dry] ~What was the worst hole? / There was singing.
 # voice.gruff a.v.gruff
@@ -256,7 +251,6 @@ Show me your tongue. / Why? / I like to keep up.
 You all come to me with a scratch, and then you hide the big ones.
 [did.call.cleric] ~I've got a scratch. / Where? / It's quite big. / Now we're getting somewhere.
 # call.bard a.c.bard
-~Is that song about me? / It's about a donkey. / It's got my name in it! / It's a good name for a donkey.
 ~Do your fingers hurt? / Only when I stop.
 I need something that rhymes with cellar. / Yellow? / ...I need somebody else.
 [did.call.bard] ~How does it end? The donkey one? / He gets home. / Oh, good.

@@ -34,7 +34,6 @@ I like a full house. / I like a full house next door.
 I thought of what I should've said. / To who? / That man with the hats. / That was years ago!
 Do you ever win an argument? / In bed, after. / Everyone wins those.
 You always have to have the last word. / I don't. / ... / ...I really don't.
-Can we agree you were wrong? / We can agree you think so.
 # singing.bad
 I'd sing, but. / But what? / But I've heard me.
 Who taught you that tune? / Nobody. It's just been in there. / Can it go back?
@@ -49,7 +48,6 @@ I fell asleep fishing and woke up with a duck looking at me. / What did you do? 
 # stairs.home
 I never had stairs till I was grown. / What did you think of them? / Showing off.
 Do you count stairs? / Doesn't everybody? / No. / How do you know when to stop?
-I fall up stairs. / You mean down. / No. Up. It takes a gift.
 # baths.hot
 First thing I do is a bath. / You said a drink. / In the bath.
 How long do you stay in? / Till I go wrinkly. / And then? / A bit longer.
@@ -64,11 +62,9 @@ Do you talk to plants? / Only to say sorry.
 # birthday.when
 When's your birthday? / Spring. / Whereabouts in spring? / They were busy. Nobody wrote it down.
 Did you get anything, birthdays? / An egg. / An egg? / To myself.
-I don't do birthdays. / Why not? / They keep adding up.
 # dance.floor
 Can you dance? / I can stand near it.
 I danced with a tall one once. All I saw was buttons. / Nice buttons? / I could draw them for you.
-You dance like you fight. / Thank you. / People were hurt.
 [did.dance.floor] Teach me to dance. / Here? / Not here. Some time. / ...All right. Some time.
 # names.forget
 What was the name of that... / Who? / With the ears. / Oh. Oh! No, it's gone.

@@ -151,7 +151,6 @@ I need to sit down. / Me too. / Not there, that's the... yes. Sit over here.
 I can't feel my arms. / They're still on. / Lovely.
 You were shouting the whole time. / Was I? What? / Just no. No, no, no. Like that.
 Nobody's going to believe the size of that. / We'll say bigger. / It was already bigger.
-Let's never do that again. / Agreed. / ... / Same time next week? / Get off.
 I thought we were done for, back there. / When? / The whole of the middle.
 Listen. / What? / Nothing. Isn't it nice?
 It looked so tired at the end. / It tried to eat you. / I know. It can still be tired.
@@ -161,7 +160,6 @@ It looked so tired at the end. / It tried to eat you. / I know. It can still be 
 How many was that? / I stopped at a lot.
 There's always one more, isn't there? / There's never one more. There's always three more.
 Where do they all come from? / Don't look behind us. / Why? / No reason. I just never do.
-I'm getting too good at that. / Good? / It's not a good thing to be good at.
 They must have a really big table. / Who? / Them. For dinner. I was thinking about the numbers.
 [did.many.kills] A lot and three. / What? / I'm keeping count again.
 # stairs.down floor

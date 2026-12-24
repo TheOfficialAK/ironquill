@@ -57,7 +57,6 @@ A fish is not a pet. / It lives with you, you feed it. / So does my uncle. / Tha
 Soup is a drink. / Soup is not a drink. / You drink it. / You eat it! With a spoon! / I don't use a spoon.
 Is it still a hole if it's got a lid on? / Yes. / But you can't fall down it. / It's still there! It's just shut.
 How long is a while? / Longer than a bit. / Shorter than ages, though. / Oh, a lot shorter than ages.
-A cloak's just a blanket you're allowed out in.
 If you replace the handle, is it still the same axe? / Yes. / And then the head? / Give me back my axe.
 The heel's the best bit of the loaf. / The heel? / More crust. / You were raised by wolves. / Wolves don't get bread.
 You can't say you've been somewhere if you only went through it. / I ate a pie there. / Did you sit down? / On a wall. / ...It counts.
@@ -80,7 +79,6 @@ Anyway, that's how I got banned from the ferry. / You haven't told me anything. 
 I once wrestled a bear. / You didn't. / A small one. / You didn't. / I saw a small bear.
 I've been to sea. / Have you? / I've been to the sea.
 I told them I could swim. / Who? / The people who asked if I could swim. / And can you? / It hasn't come up.
-Is that true? / It's nearly true. / How nearly? / Everyone's in it. They just did different things.
 I tell people this scar was a sword fight. / What was it? / A gate.
 I said I'd read that book. / Which one? / The big one. / What did you say about it? / I said it was big.
 [did.lie.told] A gate, though. / It was a very big gate.
@@ -118,7 +116,6 @@ I've never slept in a proper big bed. / They're too big. You lose people.
 Whoever invented the bolster should be in here instead of us.
 [did.bed.pillow] Two pillows. / What? / I've thought about it. If I had them.
 # nick.name any
-What did they call you at home? / I'm not telling. / Was it bad? / It was accurate.
 Nobody ever gave me a nickname. / I'll give you one. / Go on. / ...It doesn't work if you wait for it.
 They used to call me Lucky. / Why'd they stop? / I fell in the harbour.
 [did.nick.name] Soggy. / What? / From the harbour. / I'm sorry I told you.

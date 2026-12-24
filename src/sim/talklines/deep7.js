@@ -86,7 +86,6 @@ Do you get seasick? / Only on the sea. / We're not on the sea. / Tell my stomach
 There's sand in everything. / There's sand in my sandwich. / You've got a sandwich?
 They'd have been a day from home, I bet. / Don't. / They always are.
 Which is the front? / The pointy bit. / They're both pointy! / Then it's a very confident boat.
-I'd have been a good sailor. / You can't tie a knot. / I'd have been a passenger.
 [did.pl.wreck] Can I have some? / What? / The sandwich. / It's mostly beach.
 # pl.depths under deep
 You can feel it, can't you? All that rock. / I was managing not to.
@@ -100,7 +99,6 @@ It's so quiet I can hear my eyes. / You can't hear eyes. / When I blink. Listen.
 How deep is it? / Not very. / It's up to my... it's quite deep.
 I've got a fish in my boot. / Have you? / No. It's my foot. It's gone all strange.
 Hold your bag up. / I am. / Higher. / That's as high as I go!
-Everything I own is wet. / Even the dry socks? / They were never really dry socks. They were spare wet ones.
 Can something swim in here? / We are. / Something else.
 [did.wx.flood] How's the fish? / I've stopped moving that foot.
 [did.wx.flood] Wring me out. / I'm not wringing you out.

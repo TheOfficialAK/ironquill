@@ -59,7 +59,6 @@ When does the tide come in? / Why? / I just noticed the line. / What line? / The
 It's a long way from anywhere, this. / It's somewhere to somebody.
 Who found this place? / Somebody lost.
 Nobody at home'll believe it. / Draw it for them. / I can only do horses.
-I'd like to come back when nothing's trying to eat us. / When's that?
 [did.pl.north] I've started drawing it. / Is it a horse? / ...It's a bit of a horse.
 # sick.poorly any
 I feel a bit funny. / Funny how? / Like I've swallowed a mouse.
@@ -152,10 +151,8 @@ I want a hat for every day of the week. / You've got one hat. / It's a start.
 # half.answers any
 Did you do that thing? / What thing? / The thing I asked. / ...Sort of.
 Is it far? / What's far?
-Who was that you were talking to, yesterday? / Nobody. / Nobody had a nice coat.
 Are you cross with me? / No. / You'd say? / ... / Oh, you are! What did I do?
 Where did this bruise come from? / Do you want the truth, or the other one? / What's the other one? / A wolf.
-So did you two make up? / We're not not friends.
 [did.half.answers] It was a chair. / What was? / The bruise. / I knew it wasn't a wolf.
 [did.half.answers] Did you do it properly yet? / Do what? / The thing! / ...More than I had.
 # whisper.gossip any

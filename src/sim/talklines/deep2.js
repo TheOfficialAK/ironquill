@@ -121,7 +121,6 @@ A bath. A hot one. / You'd have to share the water. / Then I'm first.
 I want to look at a tree. / A tree? / Just a normal one.
 Do you want to get something to eat, after? / With everyone? / Or not with everyone. Whatever. It's just food.
 I'd like it to be sunny when we come out. / It won't be. / I know. I'd like it, though.
-[did.after.this] Which tree? / What? / You said you wanted to look at a tree. / Oh. Any. I'm easy.
 [did.after.this] I've changed my mind. Bath, then sit. / In that order? / Sit in the bath!
 # dream.house any
 {b.dream}, wasn't it? / What? / What you wanted. / You remembered. / You only say it every time you're tired.
@@ -149,7 +148,6 @@ What's it for, the {b.thingn}? / For? / I mean, when it's finished. / I hadn't t
 I had an idea for your {b.thingn}. / No. / You haven't heard it! / Is it paint? / ...No. / Is it?
 [did.thing.half] It was paint. / What was? / My idea. For the {b.thingn}. / I know it was. / Green. / No.
 # letters any
-I'm no good at letters. / What do you write? / All well, weather bad. / That's not a letter, that's a sign.
 Can you spell sincerely? / Why? / I'm working something out. / Just put yours. / Yours what?
 Who would you write to if you had one sheet? / ... / You don't have to say. / No, I'm thinking. It's harder than you'd think.
 I got a letter that was meant for someone else once. / Did you read it? / Yes. / And? / I hope it worked out for them.

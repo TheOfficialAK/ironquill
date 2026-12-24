@@ -1,5 +1,5 @@
 /* Friends talking inside a dungeon (24 Dec, the owner: "yes please do, variety is king and it should be naturally sounding
-   like friends actually speak"). A library of conversations (sim/talklines/deep1.js to deep10.js) in the hall library's form
+   like friends actually speak"). A library of conversations (sim/talklines/deep1.js to deep11.js) in the hall library's form
    (sim/lifefacts.js parseTalk), picked by what is true of the contract as they open their mouths. A topic comes up only
    while every one of its conditions holds:
      a moment    a word of momentsOf: fought, loot, rest, supper, morning, boss, near, down...; one with 'plain' may be said
@@ -14,9 +14,9 @@
    conversation heard is not heard again for a long while by the list the game already keeps (run.heard). To add lines:
    another file in FILES; something new to speak about: a word in momentsOf */
 import d1 from './talklines/deep1.js'; import d2 from './talklines/deep2.js'; import d3 from './talklines/deep3.js'; import d4 from './talklines/deep4.js';
-import d5 from './talklines/deep5.js'; import d6 from './talklines/deep6.js'; import d7 from './talklines/deep7.js'; import d8 from './talklines/deep8.js'; import d9 from './talklines/deep9.js'; import d10 from './talklines/deep10.js';
+import d5 from './talklines/deep5.js'; import d6 from './talklines/deep6.js'; import d7 from './talklines/deep7.js'; import d8 from './talklines/deep8.js'; import d9 from './talklines/deep9.js'; import d10 from './talklines/deep10.js'; import d11 from './talklines/deep11.js';
 import { factsOf, parseTalk, first, CRITTER } from './lifefacts.js'; import { FOUNDER_PART } from './classes.js'; import { voiceFor, saidLately } from './voices.js'; import { traitsOf } from './people.js'; import { fits } from './wordfit.js'; import { los } from './path.js'; import { realmHour } from './dungeoncamp.js'; import { SETTINGS, isOpenAir } from './settings.js';
-const FILES = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10];
+const FILES = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11];
 /* max: a bubble's length; back: seconds before a joke may come back; near: a foe in sight this close hushes them; chance: how
    often a lull is one of these (joined: while somebody new has their own first weeks to talk about); w: how much sooner a
    topic comes up that is about this very moment, this place, or a joke of theirs */
