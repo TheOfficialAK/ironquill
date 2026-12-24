@@ -1,5 +1,5 @@
 // temporary: the same fight before and after the healers' new place
-const { chromium } = require('playwright'),{execSync,spawn}=require('child_process');const SEEDS=[8913,8939,8952,8965];
+const { chromium } = require('playwright'),{execSync,spawn}=require('child_process');const SEEDS=[8913,8952,9001,9013];
 async function look(OUT,PORT){const b=await chromium.launch(),c=await b.newContext({viewport:{width:402,height:874},deviceScaleFactor:2,hasTouch:true,isMobile:true}),p=await c.newPage();
  p.on('pageerror',e=>console.log('ERR',String(e).slice(0,200)));
  await p.goto(`http://localhost:${PORT}/?dev=1&fps=free&gl=0`);await p.waitForFunction(()=>window.__iq,null,{timeout:120000});await p.waitForTimeout(1500);
