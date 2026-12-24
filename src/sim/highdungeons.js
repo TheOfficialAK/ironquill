@@ -95,7 +95,7 @@ export const HIGH_SET = {
   saltchurch: H('mine', 'construct', ['construct', 'gloom', 'troll'], 'the Turned Pillar', {pave: 'frost'}),
   stayedfair: H('feyhall', 'cultist', ['cultist', 'fey', 'beast'], 'the Barker', {pave: 'reliquary'}),
   hourmill: H('forge', 'bound', ['bound', 'construct', 'wraith'], 'the Thirteenth Hour'),
-  goodwell: H('temple', 'wraith', ['wraith', 'crone', 'undead'], 'the Kindly Matron', {pave: 'flooded'})};
+  goodwell: H('temple', 'crone', ['crone', 'drowned', 'undead'], 'the Kindly Matron', {pave: 'flooded'})};
 Object.assign(SITE_SET, HIGH_SET);
 /* each one's place off its node */
 export const HIGH_OFF = {cistern: [-16, 16], coldarmoury: [-16, 18], eighthlamp: [-18, 10], hedgeking: [-18, -12], undercroft: [8, 24], firstmound: [-18, 10],
