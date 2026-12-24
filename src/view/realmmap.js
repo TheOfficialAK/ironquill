@@ -2220,7 +2220,7 @@ export const CLOUDS = {
   twin:   {w: [92, 134], h: [.36, .46], n: [3, 2, 2], up: [52, 64], rain: [.4, 1]},
   range:  {w: [108, 144], h: [.31, .39], n: [2, 2, 2], up: [54, 68], rain: [.3, .8]},
   tower:  {w: [64, 86], h: [.72, .92], n: [2, 1, 1], up: [62, 78], rain: [.7, 1]},
-  castle: {w: [112, 146], h: [.42, .52], n: [2, 1, 0], up: [62, 78], rain: [.8, 1]},
+  castle: {w: [112, 146], h: [.42, .52], n: [1, 1, 0], up: [62, 78], rain: [.8, 1]},
   scraps: {w: [70, 112], h: [.27, .35], n: [3, 3, 4], up: [40, 48], rain: [0, .15]}};
 /* one form's puffs [x, y, radius, carries a curl line], back to front, resting on the base; and its pieces [x0, x1, lift] */
 function cloudPuffs(form, w, ch, base){ const R = Math.random, P = [], D = R() < .5 ? 1 : -1, X = u => w*(.5 + D*(u - .5)), rest = (u, r, curl, lift = 0) => P.push([X(u), base - lift - r*(.62 + R()*.14), r, curl || 0]);
@@ -2248,21 +2248,21 @@ function cloudPuffs(form, w, ch, base){ const R = Math.random, P = [], D = R() <
 export function cloudForm(k, not = []){ const i = k === 'storm' ? 0 : k === 'rain' ? 1 : 2, A = Object.keys(CLOUDS).filter(f => CLOUDS[f].n[i] && !not.includes(f)); let q = Math.random()*A.reduce((a, f) => a + CLOUDS[f].n[i], 0); return A.find(f => (q -= CLOUDS[f].n[i]) < 0) || A[0] || null; }
 /* where a cloud's body stands on the screen (map pixels), and whether three stand in a line: down, across or along either
    slant of the map, within SKY.line of straight, near enough to be seen together */
-export const SKY = {line: 36, span: [640, 900], tries: 40, twin: 280};
+export const SKY = {line: 36, span: [640, 900], tries: 40, twin: [230, 230], screen: [300, 620]};
 export const cloudAt = c => [IX(c.x, c.y), IY(c.x, c.y) - c.mid];
 const ACROSS = [p => p[0], p => p[1], p => (p[0]*.5 + p[1])*.894, p => (p[1] - p[0]*.5)*.894], room3 = (a, b, i, d) => Math.max(a[i], b[i]) - Math.min(a[i], b[i]) < d;
 export function inLine(p, L, tol = SKY.line){ for (let i = 0; i < L.length; i++){ const a = L[i]; if (!room3(p, a, 0, SKY.span[0]) || !room3(p, a, 1, SKY.span[1])) continue; for (const f of ACROSS){ const u = f(p), v = f(a); if (Math.abs(u - v) >= tol) continue;
       for (let j = i + 1; j < L.length; j++){ const b = L[j], w = f(b); if (Math.max(u, v, w) - Math.min(u, v, w) < tol && room3(p, b, 0, SKY.span[0]) && room3(p, b, 1, SKY.span[1]) && room3(a, b, 0, SKY.span[0]) && room3(a, b, 1, SKY.span[1])) return true; } } } return false; }
 /* the next cloud of the sky, its place chosen by where the others stand (those still fading too): never the third in a line,
-   never near one of its own form, else as clear of the rest as it can be. Some grow onto a cloud already there, so a few
+   of a form not on the same phone's screen while there is one to spare, and never near one of its own, else as clear of the rest as it can be. Some grow onto a cloud already there, so a few
    drift as one great bank, more of them in a storm. They all go at the wind's one pace, so what was well spaced stays so
    however long they drift. Null when no place will do: another is tried a moment later */
 let GANG = 0;
-export function nextCloud(clouds, cam, k){ const R = Math.random, at = clouds.map(cloudAt), near = p => clouds.filter((c, i) => Math.abs(at[i][0] - p[0]) < SKY.twin && Math.abs(at[i][1] - p[1]) < SKY.twin).map(c => c.form);
+export function nextCloud(clouds, cam, k){ const R = Math.random, at = clouds.map(cloudAt), near = (p, d) => clouds.filter((c, i) => Math.abs(at[i][0] - p[0]) < d[0] && Math.abs(at[i][1] - p[1]) < d[1]).map(c => c.form);
   const host = R() < (k === 'storm' ? .45 : k === 'rain' ? .3 : .15) ? clouds.filter(c => !c.out && c.form !== 'scraps' && clouds.filter(o => o.gang === c.gang).length < 4) : [], c0 = host[R()*host.length | 0], h0 = c0 && cloudAt(c0); let best = null, bs = -1e9;
   for (let i = 0; i < SKY.tries; i++){ const x = cam[0] - 700 + R()*900, y = cam[1] - 500 + R()*1000, d = c0 && i < SKY.tries/2 ? (R() < .5 ? -1 : 1)*(c0.w*.38 + 26 + R()*26) : 0, p = d ? [h0[0] + d, h0[1] + (R() < .5 ? -1 : 1)*(12 + R()*24)] : [IX(x, y), IY(x, y) - 60]; if (inLine(p, at)) continue; if (d){ best = p; bs = 0; break; }
     let q = 0; for (const a of at) q -= Math.max(0, 1 - Math.hypot(a[0] - p[0], (a[1] - p[1])*1.2)/260); if (q > bs){ bs = q; best = p; if (!q) break; } }
-  const form = best && cloudForm(k, near(best)); if (!form) return null; const c = makeCloud(0, 0, k, form), o = cloudAt(c), X = best[0] - o[0], Y = best[1] - o[1], e = IX(1, 0), g = IY(1, 0); c.x = (X/e + Y/g)/2; c.y = (Y/g - X/e)/2; if (c0 && bs === 0 && Math.abs(best[0] - h0[0]) < c0.w*.38 + 53 && Math.abs(best[1] - h0[1]) < 37) c.gang = c0.gang; return c; }
+  const form = best && (cloudForm(k, near(best, SKY.screen)) || cloudForm(k, near(best, SKY.twin))); if (!form) return null; const c = makeCloud(0, 0, k, form), o = cloudAt(c), X = best[0] - o[0], Y = best[1] - o[1], e = IX(1, 0), g = IY(1, 0); c.x = (X/e + Y/g)/2; c.y = (Y/g - X/e)/2; if (c0 && bs === 0 && Math.abs(best[0] - h0[0]) < c0.w*.38 + 53 && Math.abs(best[1] - h0[1]) < 37) c.gang = c0.gang; return c; }
 export function makeCloud(x, y, k, form = cloudForm(k)){
   const storm = k === 'storm', wet = k === 'rain' || storm, R = Math.random, K = CLOUDS[form], pick = ([a, b]) => a + R()*(b - a);
   const w = Math.round(pick(K.w)*(storm ? 1 : wet ? .82 : .66)), ch = Math.max(9, Math.round(w*pick(K.h))), pour = wet ? pick(K.rain) : 0;
