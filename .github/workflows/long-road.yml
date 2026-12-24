@@ -1,0 +1,79 @@
+# One part of the long roads (.github/ci/shard.mjs LONG), called by deploy.yml after a deploy; holds no deploy. A road that does
+# not reach its end within a part keeps its guild (tools/police/relics.mjs, IQ_ROAD_STATE) for the next part to play on.
+name: Long road
+
+on:
+  workflow_call:
+    inputs:
+      ref: {type: string, required: true}
+      roads: {type: string, required: true}
+      part: {type: number, required: true}
+      from: {type: number, default: 0}      # the part before, whose guild this one takes up
+      secs: {type: number, default: 19200}      # a part's playing time, inside the job's 350 minutes
+
+permissions:
+  contents: read
+
+jobs:
+  road:
+    name: Road ${{ matrix.long }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        long: ${{ fromJSON(inputs.roads) }}
+    env:
+      STATE: long-road-${{ matrix.long }}-state
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Take up the road where the last part stopped
+        id: kept
+        if: inputs.from > 0
+        continue-on-error: true      # none kept: the road ended in an earlier part
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.STATE }}-${{ inputs.from }}
+          path: /tmp/road
+      - name: Run this long road, full length
+        if: inputs.from == 0 || steps.kept.outcome == 'success'
+        env:
+          CHECKS_SLOW: '3'
+          IQ_ROAD_STATE: /tmp/road/state
+          IQ_ROAD_SECS: ${{ inputs.secs }}
+          IQ_ROAD_LAST: ${{ inputs.part == 3 && '1' || '' }}
+        run: |
+          mkdir -p /tmp/road
+          CHECKS="$(node .github/ci/shard.mjs --long=${{ matrix.long }})"
+          node tools/checks.mjs --tier=full --workers=1 --no-cache --checks="$CHECKS" \
+            --report=docs/police-report.md --json=/tmp/long-${{ matrix.long }}.json
+          cat docs/police-report.md
+      - name: Show every error in full
+        if: failure()
+        run: awk '/^## /{p = ($0 ~ /[Ee]rror|[Ff]ail/)} p' docs/police-report.md || true
+      - name: Keep the guild for the next part
+        if: ${{ !cancelled() && inputs.part < 3 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.STATE }}-${{ inputs.part }}
+          path: /tmp/road/state
+          if-no-files-found: ignore
+          retention-days: 3
+          overwrite: true
+      - name: Keep the report
+        if: ${{ !cancelled() && (inputs.from == 0 || steps.kept.outcome == 'success') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: long-road-${{ matrix.long }}-part-${{ inputs.part }}
+          path: |
+            docs/police-report.md
+            /tmp/long-${{ matrix.long }}.json
+          if-no-files-found: ignore
+          overwrite: true

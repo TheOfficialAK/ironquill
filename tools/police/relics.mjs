@@ -7,8 +7,11 @@
 //             impossible
 //   long road (with --full) guilds played for years as time away plays them: at the end, relics still to be found by
 //             travel (the road's share) and by the auction (the dealers'), and both ways still giving
+import fs from 'fs';
 import path from 'path';
+import v8 from 'v8';
 import { ROOT, F } from './lib.mjs';
+import { setupFail } from './honest.mjs';
 const imp = f => import(path.join(ROOT, f));
 
 export async function data(){
@@ -54,14 +57,26 @@ export async function sim(){
   return out; }
 
 /* the long road (with --full): relics still findable late by travel and at the auction */
+/* (25 Dec 2026) one road is longer than a GitHub job may run (350 minutes; roads 1 and 2 were cut off in every build and
+   never answered), so there it is played in parts: with IQ_ROAD_STATE (a file) a part plays IQ_ROAD_SECS seconds, keeps
+   the guild and the check's own counts whole, and the next part takes them up and plays on exactly as if it had never
+   stopped (v8's serializer keeps what JSON would lose); the last part (IQ_ROAD_LAST) fails if the road's end is not reached */
+const ROAD = process.env.IQ_ROAD_STATE || null, ROAD_SECS = +(process.env.IQ_ROAD_SECS || 0) || Infinity;
 export async function longRoad(opts){
   const out = [], days = (opts && opts.days) || 4500, seeds = (opts && opts.seeds) || [4100, 5200], R = await imp('src/sim/relics.js'), RE = await imp('src/sim/realm.js');
   const { player } = await import('./sim.mjs');
-  for (const seed of seeds){ const {g, advance} = await player(seed); g.charter.purse = 'Arm';      // (the Arm Purse: the Steward bids at the auction too)
+  for (const seed of seeds){ const {g, advance, know, M} = await player(seed); g.charter.purse = 'Arm';      // (the Arm Purse: the Steward bids at the auction too)
     const late = days - 1500; let foundLate = 0, lotsLate = 0, seen = new Set(), sale = null;
-    while (RE.dayNo(g) < days){ advance(RE.HOUR); const d = RE.dayNo(g);
+    if (ROAD && fs.existsSync(ROAD)){ const S = v8.deserialize(fs.readFileSync(ROAD)), clock = Date.now, c0 = clock();
+      if (S.seed !== seed || S.days !== days) return [setupFail('relics', `the part kept is of realm ${S.seed} to day ${S.days}, not realm ${seed} to day ${days}.`, 'tools/police/relics.mjs longRoad')];
+      for (const k of Object.keys(g)) delete g[k]; Object.assign(g, S.g); Object.assign(know, S.know); M.Ch.syncDyn(g); ({foundLate, lotsLate, seen, sale} = S); Date.now = () => S.clock + clock() - c0; }
+    const t0 = performance.now();
+    while (RE.dayNo(g) < days){ if (ROAD && performance.now() - t0 > ROAD_SECS*1000) break; advance(RE.HOUR); const d = RE.dayNo(g);
       for (const o of g.relics.owned || []){ const k = o.id + ':' + o.day; if (!seen.has(k)){ seen.add(k); if (d >= late) foundLate++; } }
       const S = g.realm.auction && g.realm.auction.results && g.realm.auction.results.slice(-1)[0]; if (S && S !== sale){ sale = S; if (d >= late) lotsLate += S.lots.filter(q => q.k === 'relic').length; } }
+    if (RE.dayNo(g) < days){ fs.writeFileSync(ROAD, v8.serialize({seed, days, clock: Date.now(), g, know, foundLate, lotsLate, seen, sale})); const at = `Realm ${seed}: played to day ${RE.dayNo(g)} of ${days} in this part`;
+      return [process.env.IQ_ROAD_LAST ? setupFail('relics', `${at}, the last: the road needs another part.`, '.github/workflows/deploy.yml') : F('info', 'relics', `${at}; the next part plays on.`, 'tools/police/relics.mjs longRoad')]; }
+    if (ROAD) fs.rmSync(ROAD, {force: true});      /* (finished: nothing for a next part to do) */
     const road = R.freeRelics(g, 'road').length, block = R.freeRelics(g, 'block').length, H = R.holders(g), rivals = Object.values(H).filter(v => v !== 'guild' && v !== 'cult').length;
     out.push(F('info', 'relics', `Realm ${seed}, day ${days}: the guild holds ${(g.relics.owned || []).length} relics (${R.podiums(g)} podiums), rivals ${rivals}; free on the road ${road}, for the dealers ${block}; in the last 1,500 days the guild came by ${foundLate} and the auction offered ${lotsLate}.`, 'tools/relicsupply.mjs'));
     if (!road) out.push(F('error', 'relics', `Realm ${seed}: by day ${days} no relic is left to find on the road (dungeons, quests, legends).`, 'src/sim/relics.js'));
