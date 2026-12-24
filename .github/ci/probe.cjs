@@ -1,4 +1,0 @@
-// probe (431): the Guild Tourney watched on the graphics chip and in Classic at the iPhone 16 Pro's size, by sceneframe's own arena scene, with a picture
-const { execSync } = require('child_process'), fs = require('fs'), port = process.argv[2];
-fs.writeFileSync('tools/sceneframe_shot.cjs', fs.readFileSync('tools/sceneframe.cjs', 'utf8').replace('    rows.push(row);\n', `    rows.push(row);\n    { const s = (await p.screenshot({type: 'jpeg', quality: 72, scale: 'css'})).toString('base64'); console.log('SHOT ' + sc); for (let i = 0; i < s.length; i += 2000) console.log('B64 ' + s.slice(i, i + 2000)); console.log('ENDSHOT'); }\n`));
-for (const gl of ['1', '']){ try { console.log(`== GL=${gl}\n` + execSync(`SCENES=arena GL=${gl} node tools/sceneframe_shot.cjs ${port}`, {encoding: 'utf8', timeout: 600000, maxBuffer: 1 << 26})); } catch (e){ console.log(`== GL=${gl} FAILED\n` + (e.stdout || '') + (e.stderr || '').slice(0, 1500)); } }
