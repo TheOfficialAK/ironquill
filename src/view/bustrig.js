@@ -31,6 +31,9 @@ export const HAIR = {black: R4('#4c4560', '#342a42', '#251d30', '#18111f'), dark
   auburn: R4('#cc683c', '#a24828', '#76321c', '#4c2012'), ginger: R4('#f2944c', '#d26c2e', '#a24c1e', '#6c3014'), golden: R4('#fff0a0', '#f8c048', '#d88a24', '#9a5414'),
   flaxen: R4('#fff6c8', '#f2d878', '#d4a63e', '#967020'), grey: R4('#d2cedb', '#a9a3b6', '#7f798e', '#575166'), white: R4('#faf8fb', '#dedae6', '#b6b0c4', '#827c92')};
 const METAL = R4('#eef2f8', '#b8c0d0', '#7c8498', '#4a5064'), GILT = R4('#fff2b0', '#f2c55e', '#c08a2c', '#7a5218'), MAIL = R4('#c8ccd8', '#a4aaba', '#848a9e', '#585e72');
+/* worn plate by rarity, the figure's own (tools/art/heavy405.py STEEL, TRIM): blued, bright, bright under gold, blackened */
+const STEEL = {rar: R4('#c8dcf8', '#7e9cd0', '#4e689e', '#2c3a62'), epi: R4('#e8eaf4', '#b4b8cc', '#7e8298', '#4a4a62'), leg: R4('#fbfcff', '#ced4e6', '#8f96ae', '#535a74'), anc: R4('#a098b0', '#625a74', '#3e384c', '#241f30')};
+const TRIMS = {rar: R4('#f4faff', '#d6e4f8', '#93a8cc', '#566a92'), epi: GILT, leg: GILT, anc: R4('#ffb27a', '#e2603a', '#a83026', '#5c1a1c')}, DARK = hx('#241f30');
 const LINEN = R4('#fbf8f0', '#e6e0d4', '#bdb5a8', '#857d74'), LEATHER = R4('#c08a5a', '#946238', '#6a4426', '#432a18'), FUR = R4('#e6d8c2', '#bca684', '#8c7458', '#5a4834');
 const WHITE = hx('#f2ece4'), WHITE_D = hx('#c8bfbc'), LIP = hx('#a2504a'), LIP_F = hx('#b85460'), MOUTH = hx('#4a1a24'), TEETH = hx('#f2eade'), BLUSH = hx('#e88c7c');
 /* the iris by the hair: dark hair brown eyes, fair hair blue, red hair green, grey hair a grey-blue */
@@ -111,17 +114,23 @@ export function paintBust(s, f = {}){
   const top = 48 - br + kid, cxT = cx - .4;
   const hw = y => { const t = Math.min(1, Math.max(0, (y - top)/13)); return (kid ? 6.4 : 7.6) + (1 - Math.pow(1 - t, 2.4))*(kid ? 15 : 21.6) + Math.max(0, y - top - 13)*.12; };      /* the neck's root, the slope of the shoulders, the round of the arm */
   const torso = (x, y) => { if (y < top) return null; const w = hw(y), u = (x - cxT)/w; if (Math.abs(u) > 1) return null; const v = Math.max(-1, 1 - (y - top)/9); return {nx: u*.86, ny: -.5*Math.max(0, v)*Math.min(1, Math.abs(u)*1.6) + .05}; };
-  const cmat = {plate: METAL, mail: MAIL, stripes: LINEN, fur: LEATHER}[s.garb] || cl;
+  const ST = STEEL[GR.rar] || METAL, TR = TRIMS[GR.rar] || (s.trim ? GILT : null);      /* the chest piece's metal and its trim */
+  const cmat = {plate: ST, mail: MAIL, stripes: LINEN, fur: LEATHER}[s.garb] || cl;
   solid(B, dir, put, torso, cmat, 2);
   const tw = (lx, y) => ({u: (lx + .5 - cxT)/hw(y)});
   const L = (u) => u*dir;      /* a local u to the world's, for the light */
   for (let y = top; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y), au = Math.abs(u), mid = lx + .5 - cxT, dy = y - top;
     switch (s.garb){
-      case 'plate': { const pu = (au - .78)/.3, pv = (dy - 6)/7.2;
-        if (au > .5 && pu*pu + pv*pv <= 1){ put(lx, y, METAL[Math.min(3, tone(Math.sign(L(u))*Math.max(.1, pu)*.8, pv*.7, .55))], 2); if (pu*pu + pv*pv > .8 && pv > 0) put(lx, y, METAL[3], 2); else if (Math.abs(pu*pu + pv*pv - .45) < .06 && pv < 0) put(lx, y, METAL[0], 2); }
-        else if (au > .5){ if (dy > 10) put(lx, y, METAL[Math.min(3, tone(L(u), .2, .7) + 1)], 2); if (dy > 10 && (dy - 10) % 6 === 0) put(lx, y, METAL[3], 2); }
-        else if (dy > 6 && au < .42){ put(lx, y, (s.trim ? cl : ramp(s.cloth))[tone(L(u)*.6, .1, .8)], 2); if (s.trim && Math.abs(mid) < 1.2 && dy > 12) put(lx, y, GILT[Math.abs(mid) < .6 ? 0 : 1], 2); if (Math.abs(au - .42) < .03) put(lx, y, METAL[2], 2); }
-        else if (au <= .5 && dy <= 6) put(lx, y, METAL[Math.min(3, tone(L(u)*.7, -.2, .7) + (dy > 4 ? 1 : 0))], 2);
+      case 'plate': { const pu = (au - .78)/.3, pv = (dy - 6)/7.2, seam = .5 - Math.max(0, dy - 9)*.004, side = Math.sign(L(mid)) || 1;
+        if (au > .5 && pu*pu + pv*pv <= 1){ put(lx, y, ST[Math.min(3, tone(Math.sign(L(u))*Math.max(.1, pu)*.8, pv*.7, .55))], 2); if (pu*pu + pv*pv > .8 && pv > 0) put(lx, y, ST[3], 2); else if (Math.abs(pu*pu + pv*pv - .45) < .06 && pv < 0) put(lx, y, ST[0], 2); }
+        else if (au > seam + .035){ if (dy > 10) put(lx, y, ST[Math.min(3, tone(L(u), .2, .7) + 1)], 2); if (dy > 10 && (dy - 10) % 6 === 0) put(lx, y, ST[3], 2); else if (dy > 10 && (dy - 10) % 6 === 1) put(lx, y, ST[1], 2); }
+        else if (au > seam - .01) put(lx, y, DARK, 2);
+        else { /* the breastplate: one dome in two planes that meet in a ridge, the plackart's edge below */
+          const br2 = Math.hypot((mid + side*4)/13, (dy - 7)/9.4), low = dy > 15 + Math.abs(mid)*.22;
+          let t = side < 0 ? 1 : 2; if (low) t++; else { if (br2 < .5) t--; if (br2 > .98) t++; } if (Math.abs(mid) < 1) t = side < 0 ? 0 : 1;
+          put(lx, y, ST[Math.max(0, Math.min(3, t))], 2); if (Math.abs(dy - 15.5 - Math.abs(mid)*.22) < .55) put(lx, y, TR ? TR[side < 0 ? 1 : 2] : ST[3], 2);
+          if (TR && (Math.abs(mid) < 1.4 && dy > 5 && dy < 15 || Math.abs(mid) < 4 && (dy === 8 || dy === 9))) put(lx, y, TR[side < 0 ? 0 : 1], 2);
+          if (TR && (Math.abs(mid) === 1.5 && dy > 5 && dy < 15)) put(lx, y, ST[3], 2); }
         break; }
       case 'mail': if (au < .4 && dy > 6) put(lx, y, cl[tone(L(u)*.6, .1, .8)], 2); else { const ring = ((lx + (y % 4 < 2 ? 0 : 1)) % 2 === 0) && (y % 2 === 0); put(lx, y, MAIL[Math.min(3, tone(L(u), 0, .7) + (ring ? 1 : 0))], 2); } break;
       case 'apron': if (au < .5 && dy > 4){ put(lx, y, LEATHER[tone(L(u)*.5, .2, .8)], 2); if (au > .44) put(lx, y, LEATHER[3], 2); if (dy === 5) put(lx, y, LEATHER[0], 2); } else if (Math.abs(au - .3) < .05 && dy < 5) put(lx, y, LEATHER[2], 2); break;
@@ -146,9 +155,10 @@ export function paintBust(s, f = {}){
   // trim by the chest piece's rarity or a set's colour, the path's brooch
   if (GR.cape){ const cp = ramp(GR.cape); for (let y = top + 4; y < BUST_H; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) > .86) put(lx, y, cp[Math.min(3, tone(L(u), .3, .6) + 1 + ((lx + y) % 9 === 0 ? 1 : 0))], 2); }
     for (const sd of [-1, 1]){ const bx = cxT + sd*8; put(bx, top + 4, GILT[0], 11); put(bx + 1, top + 4, GILT[1], 11); put(bx, top + 5, GILT[2], 11); put(bx + 1, top + 5, GILT[3], 11); } }
-  if (GR.paul){ const pm = GR.rar === 'leg' || GR.rar === 'anc' ? GILT : GR.rar === 'epi' ? ramp('#9a7ad0') : METAL;
-    for (const sd of [-1, 1]) solid(B, dir, put, (x, y) => { const px = cxT + sd*(hw(top + 6) - 4.8), u = (x - px)/7.2, v = (y - top - 4.4)/5.2; if (u*u + v*v > 1) return null; return {nx: u*.8, ny: v*.8 - .2, dk: (Math.abs(v - .3) < .1) ? 1 : 0}; }, pm, 2, 0, BUST_W, top - 2, top + 12); }
-  { const trim = GR.setc ? ramp(GR.setc) : GR.rar === 'anc' || GR.rar === 'leg' ? GILT : GR.rar === 'epi' ? ramp('#a07ae0') : GR.rar === 'rar' ? ramp('#7aa8e8') : null;
+  if (GR.paul){ const pm = GR.rar === 'leg' ? GILT : ST;
+    for (const sd of [-1, 1]) solid(B, dir, put, (x, y) => { const px = cxT + sd*(hw(top + 6) - 4.8), u = (x - px)/7.2, v = (y - top - 4.4)/5.2; if (u*u + v*v > 1) return null; return {nx: u*.8, ny: v*.8 - .2, dk: (Math.abs(v - .3) < .1) ? 1 : 0}; }, pm, 2, 0, BUST_W, top - 2, top + 12);
+    if (TR) for (const sd of [-1, 1]) for (let a = .1; a < 3.05; a += .06){ const x = cxT + sd*(hw(top + 6) - 4.8) + Math.cos(a)*6.4, y = top + 4.4 + Math.sin(a)*4.5; put(x, y, (GR.rar === 'leg' ? METAL : TR)[Math.cos(a)*ls > 0 ? 0 : 1], 2); put(x, y + 1, DARK, 2); } }
+  { const trim = GR.setc ? ramp(GR.setc) : s.garb === 'plate' ? TR : GR.rar === 'anc' || GR.rar === 'leg' ? GILT : GR.rar === 'epi' ? ramp('#a07ae0') : GR.rar === 'rar' ? ramp('#7aa8e8') : null;
     if (trim) for (let k = 0; k < 2; k++) for (let lx = 0; lx < BUST_W; lx++){ const y = top + 2 + k; if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) < .55) put(lx, y, trim[k + (Math.abs(u) < .3 ? 0 : 1)], 2); }
     if (GR.setc){ const sc = ramp(GR.setc); for (let y = top + 6; y < BUST_H; y++){ const lx = Math.round(cxT - 7.2); for (const d of [0, 1]) if (at(B, dir, lx + d, y) === 2) put(lx + d, y, sc[((y >> 1) % 2) + d + 1 > 3 ? 3 : ((y >> 1) % 2) + d + 1], 2); } } }
   if (GR.pin){ const pc = ramp(GR.pin), bx = Math.round(cxT + 6), by = top + 8; if (at(B, dir, bx, by) === 2){ put(bx + 1, by, pc[0], 11); put(bx, by + 1, pc[0], 11); put(bx + 1, by + 1, pc[1], 11); put(bx + 2, by + 1, pc[2], 11); put(bx + 1, by + 2, pc[3], 11); put(bx, by, GILT[2], 11); put(bx + 2, by + 2, GILT[3], 11); } }
@@ -274,19 +284,19 @@ export function paintBust(s, f = {}){
     if (s.hair === 'wavy' || s.hair === 'long' || s.hair === 'curly' || s.hair === 'crop') for (let k = -4; k < 5; k++){ const x = fx + k, y = hl(x); if ((k + part) % 3 === 0) put(x, y + 1, hr[2], 9); else if ((k + part) % 3 === 1) put(x, y + 1, hr[3], 9); } }
   else if (s.hair === 'bald' && F.old && !capped){ for (let y = hcy - 1; y < hcy + 6; y++){ put(cx - rx + 2, y, hr[2], 9); put(cx - rx + 3, y, hr[3], 9); } }
   else if (s.hair === 'bald' && !capped){ put(cx - 4, hcy - ry + 4, sk[0], 4); put(cx - 3, hcy - ry + 4, sk[0], 4); put(cx - 5, hcy - ry + 5, sk[0], 4); }      /* the scalp's shine */
-  // 8. headgear
+  // 8. headgear (its own metal by the helm's rarity, its trim: the same steel and gold as the figure's, tools/art/heavy405.py)
+  const HM = STEEL[GR.hr] || METAL, HT = TRIMS[GR.hr] || null;
   if (hat === 'hood' || hat === 'wimple'){ const hc = hat === 'wimple' ? LINEN : cl, fr = hat === 'wimple' ? 9.4 : 10.6;
     solid(B, dir, put, (x, y) => { const o = ell(cx - .8, hcy + 2, rx + 4.6, ry + 5.2)(x, y); if (!o) return null; const u = (x - fx + .6)/fr, v = (y - hcy - 3)/(ry - .6); if (u*u + v*v < 1 && y > hcy - ry + 5) return null; return {nx: o.nx, ny: o.ny, dk: ((Math.round(x)*2 + Math.round(y)) % 13 === 0) ? 1 : 0}; }, hc, 10, 0, BUST_W, 0, 54);
     for (let y = hcy - ry + 4; y < chin + 3; y++) for (let lx = 0; lx < BUST_W; lx++){ if (at(B, dir, lx, y) !== 10) continue; let edge = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1]]){ const z = at(B, dir, lx + dx, y + dy); if (z === 4 || z === 5 || z === 9 || z === 8) edge = true; } if (edge){ put(lx, y, hc[3], 10); } }
     if (hat === 'hood') for (let k = 0; k < 6; k++) for (let j = -Math.floor(k/1.4); j <= 0; j++) put(cx - 4 + j - k, hcy - ry - 3 + k, hc[k < 2 ? 0 : 1], 10); }
-  else if (hat === 'helm' || hat === 'helmfull' || hat === 'coif'){ const mt = hat === 'coif' ? MAIL : METAL, low = hat === 'helmfull' ? chin - 2 : hcy - 4;
+  else if (hat === 'helmfull') fullHelm(B, dir, put, {cx, hcy, rx, ry, fx, ey, chin, top, cxT, ls, HM, HT, GR});
+  else if (hat === 'helm' || hat === 'coif'){ const mt = hat === 'coif' ? MAIL : HM, low = hcy - 4;
     solid(B, dir, put, (x, y) => { const o = ell(cx, hcy, rx + 2, ry + 2)(x, y); if (!o || y > low) return null; return hat === 'coif' && ((Math.round(x) + (y % 4 < 2 ? 0 : 1)) % 2 === 0) && y % 2 === 0 ? {nx: o.nx, ny: o.ny, dk: 1} : o; }, mt, 10);
     if (hat === 'coif') solid(B, dir, put, (x, y) => { if (y < hcy || y > chin + 5) return null; const u = (x - cx)/(rx + 2); if (Math.abs(u) > 1 || Math.abs(u) < .64 && y < chin - 2) return null; return {nx: u, ny: .2, dk: ((Math.round(x) + (y % 4 < 2 ? 0 : 1)) % 2 === 0) && y % 2 === 0 ? 1 : 0}; }, MAIL, 10);
-    if (hat === 'helmfull'){ for (let lx = Math.round(fx - 8); lx <= Math.round(fx + 7); lx++){ put(lx, ey, hx('#140e18'), 10); put(lx, ey + 1, hx('#22182a'), 10); put(lx, ey + 2, METAL[3], 10); put(lx, ey - 1, METAL[0], 10); }
-      put(fx + 6, ey - 2, METAL[0], 10); for (let y = ey + 5; y < chin - 2; y += 3) for (const k of [-2, 0, 2]) put(fx + .5 + k, y, METAL[3], 10); for (let y = hcy - ry; y < ey - 1; y++) put(fx + .5, y, METAL[y < hcy - 6 ? 0 : 1], 10); }
-    else if (hat === 'helm'){ for (let y = hcy - 6; y < ey + 8; y++){ put(fx + .2, y, METAL[y < hcy - 2 ? 1 : 2], 10); put(fx + 1.2, y, METAL[3], 10); }
-      for (let lx = Math.round(cx - rx - 1); lx <= Math.round(cx + rx + 1); lx++){ if (at(B, dir, lx, hcy - 4) === 10){ put(lx, hcy - 4, METAL[3], 10); put(lx, hcy - 5, METAL[2], 10); } if ((lx - Math.round(cx)) % 5 === 0 && at(B, dir, lx, hcy - 5) === 10) put(lx, hcy - 5, METAL[0], 10); }
-      if (GR.brim) for (let lx = Math.round(cx - rx - 4); lx <= Math.round(cx + rx + 4); lx++){ put(lx, hcy - 4, METAL[(lx - cx)*ls > 0 ? 1 : 2], 10); put(lx, hcy - 3, METAL[3], 10); } } }
+    if (hat === 'helm'){ for (let y = hcy - 6; y < ey + 8; y++){ put(fx + .2, y, (HT || HM)[y < hcy - 2 ? 1 : 2], 10); put(fx + 1.2, y, HM[3], 10); }
+      for (let lx = Math.round(cx - rx - 1); lx <= Math.round(cx + rx + 1); lx++){ if (at(B, dir, lx, hcy - 4) === 10){ put(lx, hcy - 4, HM[3], 10); put(lx, hcy - 5, HT ? HT[(lx - cx)*ls > 0 ? 1 : 2] : HM[2], 10); } if ((lx - Math.round(cx)) % 5 === 0 && at(B, dir, lx, hcy - 5) === 10) put(lx, hcy - 5, HM[0], 10); }
+      if (GR.brim) for (let lx = Math.round(cx - rx - 4); lx <= Math.round(cx + rx + 4); lx++){ put(lx, hcy - 4, HM[(lx - cx)*ls > 0 ? 1 : 2], 10); put(lx, hcy - 3, HM[3], 10); } } }
   else if (hat === 'hat' || hat === 'straw' || hat === 'feather' || hat === 'cap' || hat === 'kerchief' || hat === 'pelt'){ const hc = hat === 'pelt' ? FUR : hat === 'straw' ? ramp('#d8b860') : hat === 'kerchief' ? ramp(s.cloth === '#8a6a3a' ? '#c86a4a' : '#d8c8a0') : hat === 'cap' ? ramp('#5a4a3a') : ramp(s.cloth);
     const crownY = hat === 'kerchief' || hat === 'cap' || hat === 'pelt' ? hcy - 6 : hcy - 8;
     solid(B, dir, put, (x, y) => { const o = ell(cx - .4, hcy - 2, rx + 1.8, ry)(x, y); if (!o || y > crownY) return null; return {nx: o.nx, ny: o.ny, dk: hat === 'straw' && (Math.round(x) + y*2) % 4 === 0 ? 1 : hat === 'pelt' && (Math.round(x)*3 + y) % 5 === 0 ? 1 : 0}; }, hc, 10);
@@ -311,6 +321,31 @@ export function paintBust(s, f = {}){
     B.d = O2; return B; }
   B.d = out; return B;
 }
+/* a closed helm: a gorget at the neck, a skull no wider than the head, the face-plate drawn in to the chin in two planes
+   that meet in a ridge, a dark slit; the great helm with its cross of trim, the visor with its brow, pivot and breaths;
+   at the top band a plume falling back from the crown */
+function fullHelm(B, dir, put, q){ const {cx, hcy, rx, ry, fx, ey, chin, top, cxT, ls, HM, HT, GR} = q, great = GR.hk === 'great', w0 = rx + 1.6, y0 = hcy - ry - 2, yb = chin + 3, T = HT || HM, far = x => (x - fx)*ls < 0;
+  for (let y = chin - 6; y < top + 4; y++) for (let lx = Math.round(cxT - 9 - Math.max(0, y - top + 1)); lx <= Math.round(cxT + 8 + Math.max(0, y - top + 1)); lx++){ const u = (lx + .5 - cxT)/10, k = (y - top + 40) % 4; put(lx, y, k === 3 ? DARK : HM[Math.min(3, (u*ls > .25 ? 1 : 2) + (k === 2 ? 1 : 0) + (u*ls < -.6 ? 1 : 0))], 10); }
+  if (GR.plume){ const P = ramp(GR.plume), N = 60;
+    for (let i = N; i >= 0; i--){ const t = i/N, x = cx + 4 - t*25, y = y0 - .5 - 2*Math.sin(t*2.4) + t*t*23, r = 2.4 + 3.8*Math.sin(Math.PI*Math.min(1, .16 + t*.74));
+      for (let d = -r; d <= r; d += .5){ const nx = .28 + t*.62, ny = -.95 + t*.5, px = x - nx*d, py = y + ny*d, v = d/r; if (t > .9 && (Math.round(px) + Math.round(py)) % 2) continue;      /* the tip thins out in strands */
+        put(px, py, P[Math.max(0, Math.min(3, (v > .35 ? 0 : v > -.3 ? 1 : 2) + ((i % 9) < 2 ? 1 : 0)))], 10); } } }
+  const wAt = y => y < ey ? w0*Math.sqrt(Math.max(0, 1 - Math.pow((y - ey)/(ey - y0), 2))) : w0*(1 - Math.pow((y - ey)/(yb - ey), 1.8)*(great ? .6 : .66));
+  solid(B, dir, put, (x, y) => { if (y < y0 || y > yb) return null; const w = wAt(y), c = cx + Math.max(0, y - ey)*.1, u = (x - c)/w; if (Math.abs(u) > 1) return null;
+    return {nx: u*.9, ny: y < ey ? (y - ey)/(ey - y0)*.8 : .12, dk: y > ey && far(x) ? 1 : 0}; }, HM, 10);
+  const on = (x, y, c) => { if (at(B, dir, x, y) === 10 && Math.abs(Math.round(x) + .5 - cx) < wAt(y)) put(x, y, c, 10); };
+  const bow = x => Math.round(Math.pow((x - cx)/w0, 2)*2.4);      /* bands bend round the helm, so nothing on it is a straight cut */
+  for (let y = y0; y < ey - 5; y++){ on(fx - 1, y, T[far(fx - 1) ? 2 : HT ? 1 : 0]); on(fx, y, HM[3]); }      /* the comb */
+  for (let lx = Math.round(cx - w0); lx <= Math.round(cx + w0); lx++){ const b = bow(lx), t = (lx - cx)*ls > 0 ? 0 : 1;
+    on(lx, ey - 5 - b, T[t]); on(lx, ey - 4 - b, T[t + 1]); on(lx, ey - 3 - b, HM[3]); if ((lx - Math.round(cx) + 40) % 6 === 0) on(lx, ey - 5 - b, HM[0]);
+    const in1 = lx > fx - 11 && lx < fx + 9; if (in1){ for (let k = -1; k < 2; k++) on(lx, ey + k - Math.round(b*.6), k < 1 ? hx('#140e18') : hx('#22182a')); on(lx, ey + 2 - Math.round(b*.6), HM[t]); } }
+  if (GR.hr === 'anc') for (const x of [fx - 6, fx - 5, fx + 3, fx + 4]) on(x, ey, hx('#ff8a4a'));
+  if (great) for (let y = ey - 3; y < yb - 1; y++){ on(fx - 1, y, T[0]); on(fx, y, T[1]); on(fx + 1, y, T[2]); on(fx + 2, y, DARK); }
+  else { for (let k = -1; k < 2; k++) on(fx - 1, ey + k, T[1]), on(fx, ey + k, T[2]);
+    for (let y = ey + 3; y < yb; y++){ on(fx - 1, y, HM[0]); on(fx, y, HM[3]); }
+    for (let y = ey - 2; y < chin; y++) on(cx - w0*.62 + (y - ey)*.16, y, HM[3]);      /* the visor's edge */
+    for (const [dx, dy, c] of [[0, 0, T[0]], [1, 0, T[1]], [0, 1, T[2]], [1, 1, DARK]]) on(cx - w0*.72 + dx, ey - 3 + dy, c); }
+  for (let y = ey + 6; y < chin - 1; y += 3) for (const k of [3.5, 5.5, -4.5, -6.5]) on(fx + k + (y % 2 ? .5 : 0), y, DARK); }
 /* a lock's step along the hair's ramp: strands as bands that curve with the head, a lighter edge and a darker gap */
 function lockK(x, y, kind){ const ph = kind === 3 ? (Math.sin(x*.9) + Math.sin(y*.9))*.8 : kind === 2 ? x*.3 + Math.sin(y*.45)*.5 : kind === 1 ? x*.5 + y*.15 : x*.24 + Math.sin(y*.22 + x*.06)*1.2 + y*.07;
   const fr = ph - Math.floor(ph); return fr < .16 ? -1 : fr > .8 ? 1 : 0; }
