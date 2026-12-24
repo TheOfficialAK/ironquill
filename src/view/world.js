@@ -21,16 +21,14 @@ export const FLOAT_GAP = {x: 4, y: 1};
    never in one column; bubbles begun together come in turn, stagger seconds apart, each fading in over fade seconds. No
    line is dropped: one with no room yet waits its turn and comes when there is room, after its speaker's own time if need
    be (late: the most kept waiting so) */
-export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 6, 12, 20, 30], sides: [.5, .3, .7, .1, .9, 0, 1], out: [0, 6, 14, 24], outLifts: [6, 12, 20, 30], late: 12};
+export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 4, 8, 12], sides: [.5, .3, .7, .1, .9, 0, 1], late: 12, hold: 3};
 /* the places a bubble tw wide may take over its speaker, the nearest first: off is where the bubble's left edge stands from
    the speaker's head (UI px), lift how far up it stands on a longer tail, dir which side of the head it leans to (-1 left,
-   0 over it, 1 right). First over the head with the tail somewhere along its foot (sides: .5 the middle, 0 its left end, so
-   the bubble out to the right), then the same a little higher; then wholly beside the head, a short way out (out), its tail
-   slanting down to the head, for a speaker in a huddle whose neighbours' bubbles stand over them; never further aside than
-   it stands up, so the tail is always a short wedge and never lies flat (24 Dec) */
+   0 over it, 1 right). Always over the head, the tail somewhere along its foot (sides: .5 the middle, 0 its left end, so the
+   bubble out to the right) and straight down to the speaker, a short way at most. A bubble pushed out beside the head on a
+   slanting tail looked warped (24 Dec, the owner: "the pointy thing is warped"): with no room here a line waits instead */
 export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept = new Map()); if (K.has(tw)) return K.get(tw); if (K.size > 200) K.clear(); const out = [], r = Math.max(0, tw - 12), dir = off => Math.abs(off + tw/2) <= 4 ? 0 : off + tw/2 < 0 ? -1 : 1;
   for (const lift of SPEECH.lifts) for (const q of SPEECH.sides){ const off = Math.round(-6 - r*q); out.push({off, lift, dir: dir(off), cost: lift*1.2 + Math.abs(q - .5)*r*.6}); }
-  for (const lift of SPEECH.outLifts) for (const o of SPEECH.out) if (o <= lift - 6) for (const off of [4 + o, -4 - tw - o]) out.push({off, lift, dir: dir(off), cost: 14 + o*.8 + lift*1.2 + r*.3});
   out.sort((a, b) => a.cost - b.cost); K.set(tw, out); return out; }      // (kept by width: the same few widths come every frame)
 /* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
 const DEPTH_TIE = .2;
@@ -67,7 +65,7 @@ import { GROUND, groundChunk, groundReady, diamond, CANVAS, setGroundSnow, groun
 import { circleCovered } from './paving.js';
 import './openland.js';      /* the open country's own grounds hand themselves to the ground's painter */
 import { snowNow, snowLay } from './snowlie.js';
-import { spriteOf, stopsLight, lightSpec, flameOf } from '../world/catalogue.js';
+import { spriteOf, stopsLight, lightSpec, flameOf, faced } from '../world/catalogue.js';
 import { SEASON, SEASONS, seasonTree, GIANT_SCALE } from '../world/rules.js';
 import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } from './margin.js';
@@ -79,7 +77,7 @@ const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_s
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor, keeperLayers } from './rig.js';
 import { gaitOf, depthOf, posOf, leanOf, useKey, pieceKey, segXY } from './steady.js';
-import { LIE, BED_LAY, loftCover } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
+import { LIE, BED_LAY, loftCover, bedRot, bedFoot, bedDrawn } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
 import { GREAT_LOOK, GREAT_K, NATIVE, MYTH_LOOK, BIG_LOOK, LT_LOOK, R7B_LOOKS, CHAMP_LOOK, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRockLayer, rockLook, ROCK } from './rockart.js';
 import { UNITLIGHT, beginUnitLight, sampleFeet, notePerson, noteCover, covers as coversOne, finishUnitLight } from './unitlight.js';      // a person lit as a whole by the light where they stand (iq-m5-113)
@@ -94,7 +92,7 @@ import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
 import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythicFx, drawMythic } from './mythicart.js';
-import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
+import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js'; import { campPose, sweptN } from './campset.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 import { boatBob } from './waterlap.js';
 import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
@@ -550,9 +548,9 @@ function drawLitter(g, a, b, z){ const dx = b[0] - a[0], dy = b[1] - a[1], L = M
    at whole pixels it is the same pixels wherever it is drawn, in the scene and again in the light laid on a person as a
    whole (view/unitlight.js); turned each time, two canvases rounded its rim apart by a pixel, a hard edge round it */
 const LYING = new WeakMap();
-function lyingOf(still, ang){ let M = LYING.get(still); if (!M){ M = new Map(); LYING.set(still, M); } const k = Math.round(ang*1000); let L = M.get(k);
-  if (!L){ const o = 36, cv = document.createElement('canvas'); cv.width = cv.height = o*2; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.translate(o, o); q.rotate(k/1000); q.scale(.62, 1); q.drawImage(still, -13, -34);
-    L = {cv, o}; if (M.size > 16) M.delete(M.keys().next().value); M.set(k, L); }
+function lyingOf(still, ang, bag){ let M = LYING.get(still); if (!M){ M = new Map(); LYING.set(still, M); } const k = Math.round(ang*1000), id = bag ? k + .5 : k; let L = M.get(id);
+  if (!L){ const o = 36, cv = document.createElement('canvas'); cv.width = cv.height = o*2; const q = cv.getContext('2d'); q.imageSmoothingEnabled = false; q.translate(o, o); q.rotate(k/1000); if (bag){ q.scale(.84, 1); q.drawImage(still, 0, 0, 26, 21, -13, -34, 26, 21); } else { q.scale(.62, 1); q.drawImage(still, -13, -34); }      /* (in a sleeping bag: head and shoulders, the rest under its top) */
+    L = {cv, o}; if (M.size > 16) M.delete(M.keys().next().value); M.set(id, L); }
   return L; }
 /* a colour darkened towards another by a share, opaque (a shade laid over it, as one colour) */
 const shadeHex = (c, [r, gg, b], k) => { const n = parseInt(c.slice(1), 16), m = (v, w) => Math.round(v + (w - v)*k); return `rgb(${m(n >> 16, r)},${m((n >> 8) & 255, gg)},${m(n & 255, b)})`; };
@@ -563,10 +561,15 @@ function blanketOn(g, shape, c, lay){ const R = shape.map(Q => Q.map(([x, y]) =>
   const X = R.flat().map(p => p[0]), Y = R.flat().map(p => p[1]), x0 = Math.min(...X) - 1, y0 = Math.min(...Y) - 1, L = R.map(Q => Q.map(([x, y]) => [x - x0, y - y0]));
   g.drawImage(BLANKETS.take(c + '|' + L.flat().join(), () => { const cv = document.createElement('canvas'); /* (drawlint: made once a shape and colour, kept in BLANKETS) */ cv.width = Math.max(...X) - x0 + 1; cv.height = Math.max(...Y) - y0 + 1; lay(cv.getContext('2d'), L); return cv; }), x0, y0); }
 
+/* what is worn to sleep in a bedroll: the shirt under the armour, bareheaded; helm, plate, cape and weapon lie by the bed */
+const SLEEPWEAR = new WeakMap();
+function undressed(e, layers){ if (!e.gear || e.layers || e.emeritus) return layers; let L = SLEEPWEAR.get(e); if (!L){ const A = gearLayers(Object.assign({}, e, {gear: {}, sub: null, _lk: null, _layers: null}));
+    L = A.filter(n => !/^h[cow]_/.test(n)); L.build = A.build; L.brute = A.brute; SLEEPWEAR.set(e, L); } return L; }
+
 /* asleep in a bed (iq-m5-285, the user: "they are clipping into it and not really 'in the bed'"): the bed a person lies in,
    or null. The figure is drawn along it from the pillow to the foot whatever cell the sleeper's own body stands on, and
    in the order bed, sleeper, blanket (sleeper below) */
-export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null && e.bed.dx != null ? e.bed : null;
+export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null && e.bed.dx != null ? bedDrawn(e.bed) : null;
 /* sat on a seat (src/world/seats.js): the seat's sitting spot, or null while walking there or gliding on or off it */
 export const satOn = e => { const s = e.seated; return s && s.sx != null && !e.glide && e.anim && SIT_WORK.has(e.anim.work) ? s : null; };
 /* a point a distance along a way of points (a hop, a drag: drawn along the sim's own way, never across a wall, 14 Nov) */
@@ -642,11 +645,15 @@ export class WorldView {
   /* m px or more past every edge of the screen: a thing no larger than that is not drawn at all (iq-m5-421: with 55 heroes a third of
      the hall's drawings fell off the screen) */
   offScr(x, y, m){ return x < -m || x > this.w + m || y < -m || y > this.h + m; }
-  sleeper(g, e, layers, S){ if (this.offScr(...S(e.bed.cx, e.bed.cy), 96)) return; const b = e.bed, lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6'], lairbed: ['#8a6a44', '#6e5a44', '#5a6a48', '#7a6a5a'], bunkbed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], bunktop: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54']}[b.type] || ['#5e8ccc'];
+  sleeper(g, e, layers, S, now){ if (this.offScr(...S(e.bed.cx, e.bed.cy), 96)) return; const b = bedDrawn(e.bed), roll = b.type === 'bedroll', lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6'], lairbed: ['#8a6a44', '#6e5a44', '#5a6a48', '#7a6a5a'], bunkbed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], bunktop: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54']}[b.type] || ['#5e8ccc'];
+    if (roll){ layers = undressed(e, layers); if (b.bare){ const A = art('bedroll', faced(b.look % 4, bedRot(b))), F = bedFoot(b), [x, y] = S(F.x0, F.y0); g.drawImage(A.cv, Math.round(x + A.ox), Math.round(y + A.oy)); } }      /* (bare: nothing laid their bedroll, so it is drawn with them) */
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
-    const [fx0, fy0] = at(BED_LAY.foot, lie + 4), [hx, hy] = at(BED_LAY.head, lie + 4), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
+    const up = roll ? lie : lie + 4, [fx0, fy0] = at(BED_LAY.foot, up), [hx, hy] = at(BED_LAY.head, up), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
     const still = PROP.on ? figureStill(layers) : null, tall = 31 - ((PROP.on && PROP.cuts[familyOf(layers)]) || []).length, d0 = Math.hypot(fx0 - hx, fy0 - hy) || 1, k = Math.min(1, tall/d0), fx = hx + (fx0 - hx)*k, fy = hy + (fy0 - hy)*k;      // (the sturdier figure, iq-m5-137: its head on the pillow, its feet where they reach, never past the foot)
-    if (still){ const L = lyingOf(still, ang); g.drawImage(L.cv, Math.round(fx) - L.o, Math.round(fy) - L.o); } else { g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore(); }      /* (seen from above, lying: narrower across the shoulders) */
+    if (still){ const L = lyingOf(still, ang, roll); g.drawImage(L.cv, Math.round(fx) - L.o, Math.round(fy) - L.o); } else { g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore(); }      /* (seen from above, lying: narrower across the shoulders) */
+    if (roll){      /* in a sleeping bag: its top over them, the shape of whoever is under it, slowly breathing (view/propart.js bedcover) */
+      const n = String(e.id != null ? e.id : e.name || '').length + (+e.id || 0), br = Math.sin((now || 0)*1.25 + n*1.7), v = faced(b.look % 4 + (n % 3 << 2), bedRot(b)), A = art('bedcover', v, null, null, br > .5 ? 2 : br > -.4 ? 1 : 0), F = bedFoot(b), [x, y] = S(F.x0, F.y0);
+      g.drawImage(A.cv, Math.round(x + A.ox), Math.round(y + A.oy)); return; }
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
     const c = b.type === 'loftbed' ? loftCover(b.look)[1] : BL[b.look % BL.length], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
     const [u0, u1] = b.blanket || BED_LAY.blanket, top = lie + 3, P = [q(u0, -1, top), q(u0, 1, top), q(u1, 1, top - 1), q(u1, -1, top - 1)];      /* (the blanket after the body: over them from the chest down, view/bedlay.js) */
@@ -805,7 +812,7 @@ export class WorldView {
     /* (412, the user 19 Dec) speech laid first, this frame's: the floats, the name tags and the dice make way for it (last
        frame's bubbles still kept clear of, as before) */
     const SP = this.laySpeech(k, W, Hc), SPB = [];
-    for (const s of SP) for (const q of s.boxes) SPB.push(q);      // each bubble, its short tail and its longer one
+    for (const s of SP) for (const q of s.boxes) SPB.push(s.rise ? {x: q.x, y: q.y, w: q.w, h: q.h + s.rise} : q);      // each bubble, its short tail and its longer one; one still coming in is drawn up to 3 px under its place (rise), that much more kept clear: a name tag just below showed through its foot for a moment (iq-m5-428)
     const under = (x, y, w, h, m) => SPB.some(q => x < q.x + q.w + m && q.x - m < x + w && y < q.y + q.h + m && q.y - m < y + h);
     const BUB = SPB.concat(this._bubbleBox || []).map(q => ({x: q.x - 3, y: q.y - 3, w: q.w + 6, h: q.h + 5}));
     { const fl = this.labels.filter(l => l.kind === 'text').map(l => { const sc = l.sc > 1 ? l.sc : 1, w = (textWidth(l.text) + 2)*sc, h = 10*sc;      /* (a big one's picture is ten rows a scale: 9*sc + 1 left its last row a pixel over the next, 412) */
@@ -905,17 +912,18 @@ export class WorldView {
      Each bubble's turn: one begun with others comes SPEECH.stagger seconds after the one before it, fading in over
      SPEECH.fade; the ones already showing are laid first and keep their place while it stays free, so a new one fits round
      them. Each takes the nearest free spot of speechSpots: its tail's tip SPEECH.near over its speaker's head, the bubble
-     out to the left or right of it, then a short way up on a longer tail; never over another bubble or its tail, the HUD's
-     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room */
+     leaning left or right over it, then a little way up on a longer tail; never over another bubble or its tail, the HUD's
+     boxes or a room's or a piece's plate. One with no free spot is not dropped: it waits, and comes when there is room. A
+     conversation (b.c, view/chatter.js) waits with it, its unsaid lines held back SPEECH.hold seconds at most (24 Dec) */
   laySpeech(k, W, Hc){
     const now = this._lnow || 0, ST = this._spT || (this._spT = new Map()), here = new Set(), A = [];
     for (const b of this.labels) if (b.kind === 'bubble' && !(b.t < 0)){      // (an answer waiting its turn, iq-m5-078: said once its t passes nought)
       const key = (b.who != null ? b.who : Math.round(b.x)) + '|' + b.text; here.add(key); let st = ST.get(key);
-      if (!st){ st = {at: Math.max(now, (this._spLast != null ? this._spLast : -9) + SPEECH.stagger), who: b.who, text: b.text, late: b.late || null}; this._spLast = st.at; ST.set(key, st); }
+      if (!st){ st = {at: Math.max(now, (this._spLast != null ? this._spLast : -9) + SPEECH.stagger), who: b.who, text: b.text, late: b.late || null, src: b.src || null}; this._spLast = st.at; ST.set(key, st); }
       if (b.late){ b.late.left -= st.from != null ? Math.max(0, Math.min(.2, now - (b.late.t || now))) : 0; b.late.t = now; }      // (a line said late counts its time from when it shows)
       A.push({b, st, key, hx: Math.round(b.x*k), hy: Math.round(b.y*k)}); }
     // a line whose time ran out before there was room for it is kept, and said late (render puts it back over its speaker)
-    for (const [key, st] of [...ST]) if (!here.has(key)){ if (st.from == null && !st.late && st.who != null){ const L = this._late || (this._late = []); L.push({id: st.who, text: st.text, left: Math.min(4, 1.4 + String(st.text).length*.04)}); if (L.length > SPEECH.late) L.shift(); } ST.delete(key); }
+    for (const [key, st] of [...ST]) if (!here.has(key)){ if (st.from == null && !st.late && st.who != null && !(st.src && st.src.c != null)){ const L = this._late || (this._late = []); L.push({src: st.src, id: st.who, text: st.text, left: Math.min(4, 1.4 + String(st.text).length*.04)}); if (L.length > SPEECH.late) L.shift(); } ST.delete(key); }
     // what speech keeps clear of: the HUD's own boxes, and the plates of the rooms and the pieces on the floor
     const obst = (this.avoid || []).slice();
     for (const l of this.labels) if (l.kind === 'tag'){ const pips = !(l.tier < 0) && l.tier > 0, tw = Math.max(textWidth(l.text), 26) + 10, th = pips ? 19 : 13; obst.push({x: Math.round(l.x*k - tw/2) - 1, y: Math.round(l.y*k) - th - 1, w: tw + 2, h: th + 2}); }
@@ -941,14 +949,17 @@ export class WorldView {
         if (bx < 2 || bx + tw > W - 2 || by < minY || tipY + rise > maxY) continue;
         const body = {x: bx, y: by, w: tw, h: th, k: 'b'}, bits = [body, {x: tx - 3, y: by + th, w: 7, h: 4, k: 't'}], tail = c.lift > 0 || tx !== hx;
         if (tail){ const n = 4 + c.lift; for (let i = 3; i < n; i += 3){ const w = TAIL_HALF(i, n)*2 + 4; bits.push({x: Math.round(tx + (hx - tx)*i/(n - 1)) - (w >> 1), y: by + th + i, w, h: Math.min(3, n - i), k: 't'}); } }
-        if (bits.some(a => taken.some(q => meets(a, q, a.k === 'b' && q.k === 'b' ? 2 : 1)))) continue;
-        if (bits.some(a => obst.some(q => meets(rise ? {x: a.x, y: a.y, w: a.w, h: a.h + rise} : a, q, a.k === 'b' ? 2 : 0)))) continue;
-        const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
+        bits.push({x: hx - 5, y: tipY, w: 11, h: SPEECH.near + 9, k: 'h'});      /* (the speaker's own head and the gap over it: no other bubble covers it, so its pointer never seems to point at the next bubble; two heads, or a tail by a head, may be close) */
+        if (bits.some(a => taken.some(q => a.k === 'h' ? q.k === 'b' && meets(a, q, 0) : q.k === 'h' ? a.k === 'b' && meets(a, q, 0) : meets(a, q, a.k === 'b' && q.k === 'b' ? 2 : 1)))) continue;
+        if (bits.some(a => a.k !== 'h' && obst.some(q => meets(rise ? {x: a.x, y: a.y, w: a.w, h: a.h + rise} : a, q, a.k === 'b' ? 2 : 0)))) continue;
+        const cost = (c === st.spot ? -999 : c.cost + (P.pref ? (c.dir === P.pref ? 0 : c.dir === 0 ? 18 : 26) : 0)) + 30*lanes.filter(q => bits.some(a => a.k !== 'h' && meets(a, q, 0))).length;      // (one already showing keeps its place while it is free)
         if (!got || cost < got.cost) got = {c, bx, by, tx, tail, bits, cost}; if (c === st.spot) break; }
-      if (!got) continue;
+      if (!got){ if (st.from == null && b.src && b.src.c != null && (st.held || 0) < SPEECH.hold){ const dt = Math.max(0, Math.min(.2, now - (st.wait != null ? st.wait : now))); st.wait = now; st.held = (st.held || 0) + dt;
+          for (const l of this.labels) if (l.src && l.src.c === b.src.c && (l === b || l.src.t < 0)) l.src.t = Math.max(l === b ? 0 : -99, l.src.t - dt); }
+        continue; }
       laid.add(P);      // no room near the speaker this frame: it waits its turn (its fade starts when it is first drawn)
       st.spot = got.c; if (st.from == null) st.from = now; for (const q of got.bits) taken.push(q);
-      out.push({b, lines, tw, th, bx: got.bx, by: got.by, tx: got.tx, tail: got.tail, lift: got.c.lift, hx, hy, tipY, boxes: got.bits, a: Math.min(ap, Math.max(0, Math.min(1, b.t*4))), rise}); }
+      out.push({b, lines, tw, th, bx: got.bx, by: got.by, tx: got.tx, tail: got.tail, lift: got.c.lift, hx, hy, tipY, boxes: got.bits.filter(q => q.k !== 'h'), a: Math.min(ap, Math.max(0, Math.min(1, b.t*4))), rise}); }
     return out; }
   /* a tag that makes way: eased out quickly while something is over it, back slowly after (412); 0..1 */
   coverA(key, cov){ const M = this._covA || (this._covA = new Map()), t = this._lnow || 0, q = M.get(key) || {a: 1, t}, dt = Math.max(0, Math.min(.2, t - q.t)); q.t = t;
@@ -1280,6 +1291,7 @@ export class WorldView {
       // a chunk painted with other snow is painted again, the old one shown till the new is done (never a flash)
       if (GROUND.on) setGroundSnow(d, run.snowAt !== undefined ? run.snowAt : snowNow(d, run.sky, ((homeB || d.kind === 'scene') && !run.raid || !!(run.raid && d._rival && d.snow)) && !d.under && d.map !== 'bivouac'));      /* (a northern guild's hall in its country's snow, R8) */
       const snk = GROUND.on ? groundSnowKey(d)*8 + SEASONS.indexOf(SEASON.now) + 1 : 0;      // (the season too: the low things baked with the ground are drawn in it)
+      const swn = d.kind === 'scene' || homeB ? 0 : sweptN(run);      /* (a night's camp swept the floor: painted again, the old shown till then) */
       const underSnow = GROUND.on && groundSnowKey(d) > 0 ? dc => SNOWED.test(dc.type) && (!d.sky || d.sky[dc.r*d.W + dc.c]) : null;      // (what lies on the ground is under the snow: leaves, moss, mud, a garden's rows)
       /* the ground past the map's edge (423: "never any environmental asset that is straight cut"), under the map's own: the same
          painter's pieces (view/ground.js outTile), laid once each on a kept canvas like a chunk; those still to paint are
@@ -1311,7 +1323,7 @@ export class WorldView {
         const key = c0 + ',' + r0; let ck = cache.get(key);
         if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
         if (ck && ck.cv.__glLayer && !(g.__gpu && ck.cv.chip === g.chip)) ck = null;      /* (412: a piece laid on a graphics chip since lost, or on another: painted again here; Classic was handed the chip's layer, which a 2D canvas cannot draw, and the frame failed at the first piece, so the raid on the Quarter drew no scene once the chip was lost: tools/sceneframe.cjs) */
-        if (!ck || ck.seen !== seen || ck.sig !== sig || ck.sk !== snk){ const was = ck && ck.cv.width && ck.seen === seen && ck.sig === sig ? ck : null;      // (only the snow has changed: the old ground stays up meanwhile)
+        if (!ck || ck.seen !== seen || ck.sig !== sig || ck.sk !== snk || ck.sw !== swn){ const was = ck && ck.cv.width && ck.seen === seen && ck.sig === sig ? ck : null;      // (only the snow has changed: the old ground stays up meanwhile)
           if (performance.now() > bakeBy){ if (was){ if (was.sk === -1) this.pending = true; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
@@ -1326,7 +1338,7 @@ export class WorldView {
           if (GROUND.on && !G && run.warming){ this.pending = true; continue; }      // (nothing of it is seen behind the cover: no stand-in laid)
           if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
             if (GROUND_412.soft) softFloor(q, list, Sx, c0, r0, cw, chh); else plainFloor(q, list); lowThings(q, Sx, c0, r0);
-            if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
+            if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; ck.sw = swn; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
             g.drawImage(cv, u0 + ox, v0 + oy); continue; }
           if (GROUND.on && !G){ this.pending = true; plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
@@ -1339,7 +1351,7 @@ export class WorldView {
           wallShade(q, Sx, c0, r0, cw, chh);
           lowThings(q, Sx, c0, r0);
           // the same entry when its canvas is reused: a new entry made the cache let go of the old one, blanking this very canvas
-          if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK); }
+          if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; ck.sw = swn; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK); }
         else if (GROUND.on) CANVAS.get(cache.id + key);
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
       if (outDue.length){ const by = first ? performance.now() + GROUND.first : Math.min(deadline, bakeBy), S0 = OUT.S; outDue.sort((a, b) => a[0] - b[0]);
@@ -1666,7 +1678,8 @@ export class WorldView {
       // a foe waiting at its post (iq-m5-281, view/waitfoes.js): what it does while it has not stirred, and which way it
       // looks, turned only between its spells and never back within WAIT.hold
       const WP = foe && !dead && waiting(run, e) ? waitPose(run, e, now, {props: d.props, gait: GAITS.includes(familyOf(foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)))}) : null;
-      if (WP && WP.face) fc = waitFacing(e, WP.face, now);
+      const CP = !WP && !foe && run.busy && run.busy.kind === 'night' ? campPose(run, e, now) : null;      /* (of an evening in camp, and on the watch: view/campset.js) */
+      if ((CP || WP) && (CP || WP).face) fc = waitFacing(e, (CP || WP).face, now);
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : run.home && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
@@ -1678,7 +1691,7 @@ export class WorldView {
         const wa = foe && !dead ? waitAlpha(e) : 1; if (wa < 1) g.globalAlpha *= wa;      /* (a waiting foe as far as the party sees it, its contact shadow and all, iq-m5-281) */      /* (through a gate and away down the road: view/leave.js, iq-m5-194) */      // asleep in its niche, or still under the water (iq-m5-081)      // a shade on the road (sim/scene.js)
         if (e.art){ const mv = Math.hypot(e.x - e.px, e.y - e.py) > .002; if (mv){ const dx = e.x - e.px, dy = e.y - e.py; e._dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); }      // a cart in 3D (view/propart.js), facing the way it goes
           const A = e.art(e._dir || 0, mv || e.odo ? Math.floor(e.odo != null ? e.odo/.3 : e.anim.walk*4) % 2 : 0);      /* its stride and its wheels by the ground it covers (e.odo, view/citymap.js) */ if (A.sh) g.drawImage(A.sh.cv, Math.round(x - A.shx), Math.round(y - A.shy)); g.drawImage(A.cv, Math.round(x - A.ax), Math.round(y - A.ay)); g.restore(); return; }
-        if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
+        if (inBed && !e.art){ const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e); this.sleeper(g, e, layers, S, now); g.restore(); return; }      // (lying in it: no shadow of a body standing on the ground, iq-m5-285)
         if (foe && e.ashT > run.t && META.ms_beast_ember_ash){ spr(g, 'ms_beast_ember_ash', x, y, fc < 0, sc); const q = .5 + .5*Math.sin(now*9 + e.id); g.globalAlpha *= .35 + .4*q; g.fillStyle = '#ffb048'; g.fillRect(Math.round(x - 1), Math.round(y - 4 - q*2), 2, 1); g.restore(); return; }      // an Emberling lying in its ash, embers breathing, until it rises or is put out (iq-m5-350)
         if (!dead && !this.ulCell && ownRing(run, e, foe)){ const R = ringPic(Math.round(9*sc*wideOf(e))); g.drawImage(R, Math.round(x - R.width/2 + 1), Math.round(y - R.height/2)); }      /* (417, the user 21 Dec: "something visible to know it's my guys": a gold ring underfoot for the guild's own heroes whenever another guild fights in it too) */
         let BLOB = null; const flushB = () => { if (BLOB && !BLOB.done){ g.drawImage(BLOB.c, BLOB.x, BLOB.y); BLOB.done = true; } };
@@ -1691,14 +1704,14 @@ export class WorldView {
         if (rigged){ if (e.lift) by -= e.lift; if (e.leapZ) by -= Math.round(e.leapZ*22); const cr = run.qnpc === e && e.downed && run.qd && run.qd.carrier; if (cr) by -= BORNE.shoulder;      // (a captive carried over a shoulder, sim/questrun.js)
           if (VB){ flushB(); if (VB.litter){ const L = e.litter, [ax, ay] = S(e.x + L.hx*.62, e.y + L.hy*.62), [qx, qy] = S(e.x - L.hx*.62, e.y - L.hy*.62), oX = bx - S(e.x, e.y)[0], oY = by - S(e.x, e.y)[1]; drawLitter(g, [ax + oX, ay + oY], [qx + oX, qy + oY], BORNE.litter); by -= BORNE.litter + 2; } else by -= BORNE.shoulder; }      // (borne off: on a litter, or over a shoulder, iq-m5-289)
           const myth = R7B_LOOKS.on && e.mythArt && MYTH_LOOK[e.mythArt], lay0 = e.mirror ? gearLayers(e.mirror) : myth || (gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)), layers0 = foe && (R7B_LOOKS.on && (BIG_LOOK[lay0[0]] || e.lt && LT_LOOK[lay0[0]]) || e.rank === 'champion' && e.m && CHAMP_LOOK[e.m.fam]) || lay0, layers = foe && e.keeper && !myth ? keeperLayers(layers0) : layers0, sp = sc*(myth ? .94 : 1)/(NATIVE[layers[0]] || 1);      /* (sp: a sprite drawn at its own size, R7b) */
-          if ((e.downed || e.asleep) && e.bed){ flushB(); this.sleeper(g, e, layers, S); g.restore(); return; }
+          if ((e.downed || e.asleep) && e.bed){ flushB(); this.sleeper(g, e, layers, S, now); g.restore(); return; }
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]){ flushB(); subCape(g, e, bx, by, fc); }      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (CP && !moving && CP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
@@ -1717,7 +1730,7 @@ export class WorldView {
         if (e.lift) by -= e.lift;      // stood on a box, a ladder or a scaffold (a town's happening)
         if (e.leapZ) by -= Math.round(e.leapZ*22);      // a berserker in the air (iq-m5-066: the leap's arc)
         const layers = gl ? [gl] : foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e);                // raiders are heroes of another guild; built monsters are layered
-        if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S); g.restore(); return; }
+        if ((e.downed || e.asleep) && e.bed){ this.sleeper(g, e, layers, S, now); g.restore(); return; }
         if (e.downed){
           g.translate(Math.round(x), Math.round(y - 3)); g.rotate(-Math.PI/2*fc); for (const n of layers) spr(g, n, 0, 0, fc < 0); g.restore(); return;
         }
@@ -2101,10 +2114,10 @@ export class WorldView {
     for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip}); }
     const spk = id => run.heroes.find(q => q.id === id) || (run.qnpc && run.qnpc.id === id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === id && q.alive), talking = new Set();
     for (const b of run.bubbles){ talking.add(b.id); const h = spk(b.id); if (!h || h.downed && !h.talks) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
-      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
+      this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id, src: b}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */
     /* a line that found no room in its own time, said late once there is (laySpeech, 412), unless its speaker is saying
        something else now; one whose speaker is gone or down goes with them */
-    if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone);
+    if (this._late && this._late.length){ this._late = this._late.filter(L => L.left > 0 && !L.gone && !(run.sayTrue && !run.sayTrue(L)));      /* (and one no longer true is not said, 24 Dec: sim/talktruth.js) */
       for (const L of this._late){ if (talking.has(L.id)) continue; const h = spk(L.id); if (!h || h.downed && !h.talks){ L.gone = true; continue; } const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
         this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: L.text, t: L.left, hy: h.y, who: h.id, late: L}); } }
     for (const b of followerSays(run)){ const [x, y] = S(lerp(b.f, 'x'), lerp(b.f, 'y')); this.labels.push({kind: 'bubble', x, y: y - 34 + headDrop(), text: b.text, t: b.t, hy: b.f.y, who: 'f:' + (b.f.id != null ? b.f.id : b.f.name)}); }      /* a camp follower's own words (view/grandcamp.js) */

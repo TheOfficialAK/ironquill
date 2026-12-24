@@ -44,7 +44,7 @@ function saveState0(h, cloud){
   if (mode === 'google'){ const who = (cloud.user && (cloud.user.displayName || cloud.user.email)) || 'your account';
     if (st === 'OFFLINE') return {col: RED, problem: 'Offline: saved on this device.', where: `Saved on this device. The cloud copy for ${who} catches up when you are online.`};
     if (st === 'RETRYING' && cloud.inflight){ const why = cloud.errorLine;      /* (iq-m5-324a: a save still on its way on a slow connection is not a save refused) */
-      return {col: AMBER, problem: 'The connection is slow: the last save is still on its way to the cloud.', where: `Saved on this device; the cloud copy for ${who} lands when the upload finishes.${why ? ` The cloud said: ${why}.` : ''}`}; }
+      return {col: AMBER, problem: cloud.quick ? 'The cloud has stopped answering; opening the line again.' : 'The connection is slow: the last save is still on its way to the cloud.',      /* (quick: this session's last save landed fast, so it hangs, 24 Dec) */ where: `Saved on this device; the cloud copy for ${who} lands when the upload finishes.${why ? ` The cloud said: ${why}.` : ''}`}; }
     if (st === 'RETRYING' && cloud.lastErr && /resource-exhausted/.test(String(cloud.lastErr.code))){ const why = cloud.errorLine;      /* (the cloud's own daily allowance: said as it is) */
       return {col: RED, problem: 'The cloud\'s allowance for today is used up: saved on this device.', where: `Saved on this device; the cloud copy for ${who} is tried again later.${why ? ` The cloud said: ${why}.` : ''}`}; }
     if (st === 'RETRYING' && cloud.lastErr && cloud.lastErr.kind === 'lease'){      /* (iq-m5-334d: the device's hold on the guild refused, said as that, with the cloud's own words) */

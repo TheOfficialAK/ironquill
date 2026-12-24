@@ -7,6 +7,8 @@
 import { ESTATE_GATE, estateGateV } from './estategate.js';      /* the estate's stone gate (12 Dec) */
 import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
+import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn } from './chatter.js';      /* several talks at once (24 Dec) */
+import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
 import { isRanged, isHealer, isTank, isFront } from '../sim/classes.js';
@@ -328,6 +330,10 @@ function deskChairs(L, d, objs, PL, put, rebase){ const W = d.W, keep = L.keep |
   return office; }
 const FORCE_S = .9;      // the treasure room's door straining under a raider's shoulder before it bursts (seconds of the raid)
 /* raiders at the hall (iq-m5-321): the family keeps to their house, their guards inside its door, until it is over */
+/* what the chatter needs to know of the Quarter's people (view/chatter.js, view/lifetalk.js) */
+const SAY_AT = {where: 'hall'}, STAFF_ROLE = {s_steward: 'steward', s_smith: 'smith', s_cook: 'cook', s_priest: 'priest', s_scribe: 'scribe', s_healer: 'healer', s_qm: 'quartermaster', s_maps: 'maps', s_garden: 'gardener'};
+const staffRole = s => STAFF_ROLE[s.id] || (s.hh ? s.hh === 'cook' ? 'kitchen' : s.hh : /^s_(nurse|spa)/.test(s.id) ? 'nurse' : /^s_ward/.test(s.id) ? 'gate' : /^s_(sold|[a-z]?patrol|[a-z]guard)/.test(s.id) ? 'guard' : null);
+const TALK_ACT = {strike: 'train', spar: 'train', shoot: 'train', soldier: 'train', patrol: 'guard', watch: 'guard', doorguard: 'guard', pipe: 'pipe'};
 const raidOn = g => !!(g && g.realm && g.realm.raids && g.realm.raids.live);
 const MASONS = [['s_mason1', 'Hobb, a hired mason', 'hs_apprentice_b'], ['s_mason2', 'Garrick, a hired mason', 'hs_porter_b'], ['s_mason3', 'Tam, a mason\'s labourer', 'hs_porter']];
 const MASON_SAY = ['Fine stone, this.', 'Steady with that.', 'We\'ll have it up by the season.', 'Mind the line.'];
@@ -1454,10 +1460,11 @@ export class HallMap {
     this.shots = this.shots.filter(s => !s.done); { const n = this.shots.filter(s => s.stuck != null); if (n.length > SHOW.stuckMax*Math.max(1, (this.S && this.S.butt || []).length)) n[0].done = true; this.shots = this.shots.filter(s => !s.done); }
     // now and then someone says something about what they are doing
     this.guardTalk(g, dt);      // the guards' greetings (iq-m5-336a)
-    for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.5);
+    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.5, B)), g, SAY_AT);
+    this.lifeChat(g, dt);
     if ((this.chat -= dt) <= 0 && this.walkers.size){ this.chat = 4 + Math.random()*6;
-      const w = pick([...this.walkers.values()].filter(q => !q.animal && !q.downed && !q.upstairs && !q.path && !this.bubbles.some(b => b.id === q.id))); if (w){
-        let text;
+      const w = pick([...this.walkers.values()].filter(q => !q.animal && !q.downed && !q.upstairs && !(q.path && q.path.length) && !this.bubbles.some(b => b.id === q.id) && this.onScreen(q.x, q.y))); if (w){
+        let text, kind = null;
         const jobSite = w.job && w.job.act === 'build' && this.sites && (this.sites.find(q => q.room === w.job.site) || this.sites[0]), atSite = !!jobSite;      // the sounds of the work at a room being raised (iq-m5-198)
         // the work talked about by those who see it (iq-m5-198, "talk for every new feature"): the masons coming in, the
         // stage a site is at, a room just finished; near a site (or anywhere for a day after one is done)
@@ -1465,7 +1472,8 @@ export class HallMap {
                 if (w.staff && w.staff.fam){ if (this.famChat(g, w)) return; }      // the Master Emeritus's family (iq-m5-321; sim/alastairtalk.js)
                 else if (w.staff && !w.staff.visitor && this.famHeard(g, w)) return;      // someone of the Quarter speaking to them, and their answer
                 if (w.staff){ const qx = w.staff.id === 's_qm' && !atSite && !topic && Math.random() < .35 ? otherLine(g, 'qm', 'hall', {}, null, t => saidLately(null, t)) : null;      /* the quartermaster on what the treasure room holds (iq-m5-311) */ const x = qx || (!atSite && !topic && Math.random() < TALKBANK_TUNE.house ? otherLine(g, 'house', 'hall', {}, null, t => saidLately(null, t)) : null);      // the household on what is going on (sim/talkbank.js, iq-m5-202)
-          text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (w.staff.visitor ? (Math.random() < EVERY.guild && guildLine(Math.random, ctxOf(g))) || pick(w.staff.say) : staffGrow(g, w.staff) || (Math.random() < .35 && ((groupLine(g, 'house', 'hall', {ctx: ctxOf(g)}, Math.random) || {}).text || '').replace(/^([a-z]+\|)+/, '')) || (Math.random() < EVERY.house && houseLine(Math.random, ctxOf(g))) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); }
+          let gk = null; const tl = (group, p) => { const e = Math.random() < p && groupLine(g, group, 'hall', {ctx: ctxOf(g)}, Math.random); if (!e) return ''; gk = e.kind; return e.text.replace(/^([a-z]+\|)+/, ''); };
+          text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (w.staff.visitor ? (Math.random() < EVERY.guild && guildLine(Math.random, ctxOf(g))) || pick(w.staff.say) : staffGrow(g, w.staff) || tl('house', .35) || (Math.random() < EVERY.house && houseLine(Math.random, ctxOf(g))) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); kind = gk || x && x.topic || null; }
         else { const h = g.heroes[w.name]; if (!h) return; if (this.famHeard(g, w)) return;      /* (to the Master Emeritus's family by them, iq-m5-321) */ const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
           { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h) && (!INDOOR_LINES.has(l) || this.inside(w))); text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(q => q.name && g.heroes[q.name] && !q.downed).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
@@ -1479,8 +1487,21 @@ export class HallMap {
             if (h2) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h2.cls || m.cls, traits: h2.traits || []}, ans.reply.text, null, ans.mood, {names: Object.keys(g.heroes)}), t: -(1.4 + text.length*.035)}); } 
           for (const f of followOn(ans, text)){ const m = [...this.walkers.values()].find(q => q.name === f.name && !q.downed && !this.bubbles.some(b => b.id === q.id)), h3 = m && g.heroes[m.name];      // the rest of a full Company joining in (iq-m5-147)
             if (h3) this.bubbles.push({id: m.id, text: speak({name: m.name, cls: h3.cls || m.cls, traits: h3.traits || []}, f.text, null, null, {names: Object.keys(g.heroes)}), t: -f.at}); } }
-        this.bubbles.push({id: w.id, text, t: 0}); } }
+        if (isTrue(g, SAY_AT)(text, kind)) this.bubbles.push({id: w.id, text, kind, t: 0}); else this.chat = .5; } }
   }
+  /* the talk of people near each other on the screen (24 Dec, the owner: "not enough people talk"): the guild's heroes,
+     the staff and the household, at table, at work or at rest; view/chatter.js keeps it going, view/lifetalk.js has the
+     words. Out of it: Alastair's family and another guild's callers, who have words of their own, the hired masons,
+     anyone asleep, walking or up in the loft. The wounded and the low are only spoken to kindly (soft) */
+  lifeChat(g, dt){ const T = this.chatter || (this.chatter = new Chatter()); if (raidOn(g)){ this.bubbles = T.hush(this.bubbles); return; }
+    const can = w => w && !w.animal && !w.downed && !w.upstairs && !w.leave && !w.leaving && !(w.job && /^(sleep|loft|ownroom)$/.test(w.job.act)), mine = w => can(w) && !(w.staff && (w.staff.fam || w.staff.visitor || w.staff.mason || w.staff.bowman)) && (w.staff ? !!staffRole(w.staff) : !!g.heroes[w.name]);
+    const hr = this.hourF != null ? this.hourF : this.hour || 12;
+    this.bubbles = T.tick({g, dt, bubbles: this.bubbles, quiet: hr >= 22 || hr < 5.5 || sombre(g), fit: id => { const w = this.walkers.get(id) || this.walkers.get(String(id).replace(/^h_/, '')); return can(w) ? w : null; }      /* (a hero is kept by name here) */,
+      people: () => { const out = []; for (const w of this.walkers.values()) if (mine(w) && !(w.path && w.path.length) && !this.inside(w) && this.onScreen(w.x, w.y)){ const h = g.heroes[w.name], S = w.staff, J = w.job || {}, hurt = !S && injured(g, h), role = S ? staffRole(S) : null;
+          out.push({w, soft: hurt || !S && (h.mood || 0) < -.45, p: {name: w.name, cls: S ? S.cls : h.cls || w.cls, id: S ? S.id : null, h: S ? null : h, staff: !!S, role, house: !!(S && S.hh), act: J.pose === 'cardsit' ? 'cards' : TALK_ACT[J.act] || J.act || null}}); } return out; },
+      near: (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y),
+      o: w => { const by = (id, R) => { for (const q of this.walkers.values()) if (q.animal && (id === 'dog' ? q.id === 'a_dog' : q.animal.kind === id) && Math.hypot(q.x - w.x, q.y - w.y) < R) return true; return false; };
+        return {where: 'hall', meal: (w.job && w.job.meal) || null, dog: by('dog', 5), coop: by('chicken', 6), horses: by('horse', 6), nell: this.walkers.has('s_cook'), wx: this.sky && this.sky.k || null}; }}); }
   /* daylight in the hall by the hour; the vault level is always dark */
   ambient(){ return this.below ? 'rgb(84,78,102)' : daylight(this.hourF != null ? this.hourF : this.hour || 12, this.skyMix || this.sky); }      // (by the minute and the eased sky, iq-m5-094)
   /* the relics on display, each on a podium: in the Trophy hall once it is built, else along the great hall's dais */
@@ -1871,7 +1892,7 @@ export class HallMap {
       tags.push({id: B.id, name: B.name, tier: -1, tip: 'use:' + B.svc, x: r.x + r.w/2, y: r.y, lift: liftOf(B.id)}); }
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
-    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, still: true, guildN: this.g ? Object.keys(this.g.heroes).length : 0, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots(), spoils: this.spoilsSpots()};
+    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, sayTrue: L => !this.g || !L.src || keepTrue([L.src], this.g, SAY_AT).length > 0, gateOpen: true, home: true, still: true, guildN: this.g ? Object.keys(this.g.heroes).length : 0, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots(), spoils: this.spoilsSpots()};
   }
   /* go down to the vault level, or back up to the hall */
   toggleBelow(){ const L = this.L; if (!L) return; const d = L.d, below = this.cam && this.cam[0] >= d.raid.zoneX;

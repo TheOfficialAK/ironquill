@@ -16,6 +16,8 @@ const NONE = new RegExp(BACKS.none || '^$'), SAME = new RegExp(BACKS.same || '^$
    crests, tomes, hatchets, daggers, a harp, a buckler), '' where it is hidden (a beard), null where it has none */
 export function backName(n){ if (n && n.includes('~')){ const [b, lk] = n.split('~'), bb = backName(b); return bb && bb !== b ? derive(bb, lk) : bb === b ? n : bb; }      /* (a piece's look, iq-m5-304: its back takes the same) */
   return META[n + '_bk'] ? n + '_bk' : NONE.test(n) ? '' : SAME.test(n) ? n : null; }
+/* a shield seen nearly edge-on (tools/art/offside428.py): its `<name>_sd`, or null for what has no side of its own */
+export function sideName(n){ if (n && n.includes('~')){ const [b, lk] = n.split('~'); return META[b + '_sd'] ? derive(b + '_sd', lk) : null; } return META[n + '_sd'] ? n + '_sd' : null; }
 /* a look's layers from behind, in the order they are seen: the body, its clothes and armour, a path's cape over the back
    (under the hair and the headgear), then the hair, the headgear and a crest; null when any layer has no back */
 export function backLayers(names){

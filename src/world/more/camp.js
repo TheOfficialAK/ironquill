@@ -121,5 +121,9 @@ export const CAMP = {
   cx_alarm: {g: 'furniture', foot: [1, 1], turns: 0, cm: [125, 160], front: [0, 'free'], solo: true, zones: C, life: {use: 'tend', n: 1},
     use: use('strike', .55, 'struck to rouse the camp', 'guard')},
   cx_lanternpole: {g: 'light', foot: [1, 1], turns: 4, cm: [155, 195], front: [0, 'free'], light: 'lantern', space: 4, zones: C, life: {use: 'tend', n: 1}, exempt: 'lit at dusk and left to burn'},
-  cx_fallenlog: {g: 'decor', foot: [1, 1], turns: 4, cm: [51, 66], front: [0, 'free'], zones: C, life: {use: 'sit', n: 2}, exempt: 'a fallen log at the camp\'s edge: leant on, only looked at'}
+  cx_fallenlog: {g: 'decor', foot: [1, 1], turns: 4, cm: [51, 66], front: [0, 'free'], zones: C, life: {use: 'sit', n: 2}, exempt: 'a fallen log at the camp\'s edge: leant on, only looked at'},
+  /* a night's camp inside a dungeon (24 Dec, view/campset.js): what it lies round, a hero's own kit, the mark of the place */
+  cx_hearth: {g: 'furniture', foot: [1, 1], turns: 4, cm: [40, 180], front: [0, 'free'], light: 'campfire', zones: C, life: {use: 'warm', n: 4}, exempt: 'the camp lies round it and warms itself there'},
+  cx_campkit: {g: 'decor', foot: [1, 1], turns: 4, cm: [70, 185], front: [0, 'free'], zones: C, life: {use: 'pack', n: 1}, exempt: 'a hero\'s own pack, boots and arms, laid by their bed'},
+  cx_campmark: {g: 'decor', foot: [1, 1], turns: 4, cm: [60, 260], front: [0, 'free'], light: 'candle', zones: C, life: {use: 'tend', n: 1}, exempt: 'how the night is made bearable in that kind of place: only looked at'}
 };

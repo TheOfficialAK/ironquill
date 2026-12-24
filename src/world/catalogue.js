@@ -303,7 +303,7 @@ set('bier', {foot: [2, 1], turn: 4}); M('furniture', 'coffin'); set('hullribs', 
 // size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it
 M('furniture', 'bed cot bedroll lairbed couch bunkbed locker'); for (const id of ['bed', 'cot', 'bedroll', 'lairbed', 'couch', 'bunkbed']) set(id, {foot: [2, 1]}); set('bunkbed', {aff: ['barracks', 'lodging']}); set('locker', {aff: ['barracks', 'lodging']});      // (the soldiers' two-tier bunk, iq-m5-334g)
-set('bedroll', {b: 'soft'});
+set('bedroll', {b: 'soft'}); M('furniture', 'bedcover'); set('bedcover', {foot: [2, 1], b: 'soft'});      // (its top drawn up over a sleeper, view/world.js sleeper)
 // seats anyone may sit on, and a home's things (iq-m5-068, the user's Round 12 notes): a chair at a table, a chapel pew, a
 // log and a stump by a camp's fire (src/world/seats.js says where on each a person sits and which way they face); a
 // weaver's loom and a spinning wheel, a wash stand, a cooking pot on its tripod by the hearth, a dresser of plates
@@ -451,7 +451,7 @@ const FRONT = {
   // the guild's gear and indoors
   pavilion: [0, 'free'], raidtent: [0, 'free'], tradetent: [0, 'free'], buildtent: [0, 'free'], bigtent: [0, 'free'], messtent: [0, 'free'], railfence: [0, 'free'], citygate: [0, 'free'], sentrybox: [0, 'free'], spearrack: [0, 'free'], gatebrazier: [0, 'free'], citywall: [0, 'free'], campdesk: [0, 'free'], spit: [0, 'free'], fieldforge: [0, 'free'], weaponrack: [0, 'wall'], armourstand: [0, 'wall'], shieldrack: [0, 'wall'], gearchest: [0, 'wall'], quench: [0, 'free'], target: [0, 'centre'], dummy: [0, 'centre'], oven: [0, 'wall'], smithforge: [0, 'wall'], strongbox: [0, 'wall'],
   // set by their own pattern (a run of fence, the rows of graves, a table with its benches): drawn every way, turned by the caller
-  bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], lairbed: [0, 'free'], couch: [0, 'free'],
+  bed: [0, 'free'], cot: [0, 'free'], bedroll: [0, 'free'], bedcover: [0, 'free'], lairbed: [0, 'free'], couch: [0, 'free'],
   // iq-m5-068: a chair is turned to its table and a pew to its altar by the caller (a point to face); a log, a stump, a pot
   // and a wheel are round enough to stand any way; a loom, a wash stand and a dresser put their backs to a wall
   ...Object.fromEntries(FEAST_IDS.map(id => [id, [0, id.startsWith('high') ? 'wall' : 'free']])),

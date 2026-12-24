@@ -80,6 +80,7 @@ import * as LR395 from './lastraid395.mjs';
 import * as RR403 from './relicraid403.mjs';
 import * as CU346 from './cult346.mjs';
 import * as HR327 from './hourly327.mjs';      // fights start as fights do (iq-m5-327)
+import * as TT428 from './talktruth.mjs';      // talk that is true (24 Dec)
 import * as T326 from './talk326.mjs';      // memories rare and earned (iq-m5-326)
 import * as SW290 from './sweep290.mjs';      // the speed box wherever time runs (iq-m5-290)
 import * as MEM325 from './mem325.mjs';      // memory kept in bounds (iq-m5-325)
@@ -256,6 +257,7 @@ export const CANARIES = [
   {name: 'monsters on patrol', guards: 'live:monsters on patrol: set, met, never a master, nobody still (iq-m5-353)', fn: async () => PT353.canary() ? [] : fail('monsters on patrol', 'a record with no patrol, none met, a master on its rounds, two plays apart or a foe still with no reason was not caught (or a clean one was).', 'tools/police/patrol353.mjs')},
   {name: 'the Ashfall War', guards: 'sim:the Ashfall War played to its end (AW2, AW3)', fn: async () => await WAR.canary() ? [] : fail('the Ashfall War', 'a war with the Ember Heart weaker than the parts, a hero fallen and not carried back or no end was not caught (or a sound one was).', 'tools/police/war.mjs')},
   {name: 'fights start realistically', guards: 'live:fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', fn: async () => FT327.canary() ? [] : fail('fights start realistically', 'a record with no beat, a charger readying, a blow struck while readying, no hero readying or a foe still with no reason was not caught (or a clean one was).', 'tools/police/fight327.mjs')},
+  {name: 'talk that is true', guards: 'live:the hall talks, and says what is so', fn: async () => (await TT428.canary()) ? [] : fail('talk that is true', 'the Company said to be back while in a dungeon, a line no claim tests, or a bubble on a long slanting pointer, was not caught.', 'tools/police/talktruth.mjs')},
   {name: 'memories rare and earned', guards: 'sim:memories rare and earned, talk varied', fn: async () => (await T326.canary()) ? [] : fail('memories rare and earned', 'a span full of looking back, a memory said twice in a day or a hundred lines of one line was not caught.', 'tools/police/talk326.mjs')},
   {name: 'memory that keeps climbing', guards: 'live:a long watch holds its memory, then plays offline (iq-m5-325)', fn: async () => MEM325.canary() ? [] : fail('memory that keeps climbing', 'a watch whose heap and canvases kept climbing, with five towns kept, was not caught (or a watch that held was failed).', 'tools/police/mem325.mjs')},
   {name: 'rival compounds crossed', guards: 'data:rival compounds laid out their own way (iq-m5-306)', fn: async () => (await RL306.canary()) ? [] : fail('rival compounds crossed', 'a hall whose way in is walled off was not caught.', 'tools/police/rivallayout306.mjs')},
@@ -369,6 +371,7 @@ export const CANARIES = [
   {name: 'monsters never stand about ignored', guards: 'live:monsters never stand about ignored (iq-m5-289)', fn: () => ghostCanary()},
   {name: 'a hard line in the light', guards: 'data:no hard edge in the light (iq-m5-424)', fn: () => lightCanary()},
   {name: 'a raid\'s numbers and ground', guards: 'data:a raid\'s numbers and ground (iq-m5-425)', fn: async () => { const why = await (await import('./raid425.mjs')).canary(); return why ? fail('a raid\'s numbers and ground', why + '.', 'tools/police/raid425.mjs') : []; }},
+  {name: 'a flat cloud and a box over the map', guards: 'data:the map\'s taps and clouds: the row pans, no box, no straight cut', fn: async () => { const why = (await import('./maptap432.mjs')).canary(); return why ? fail('a flat cloud and a box over the map', why + '.', 'tools/police/maptap432.mjs') : []; }},
   {name: 'a bridge lifted with people on it', guards: 'data:the new places (iq-m5-426)', fn: async () => (await (await import('./newplaces426.mjs')).canary()).length ? [] : fail('a bridge lifted with people on it', 'a bridge that lifts with people on it was not caught.', 'tools/police/newplaces426.mjs')},
   {name: 'mist laid in rows', guards: 'data:the mist lies in banks (iq-m5-424)', fn: async () => (await import('./mist424.mjs')).canary().length ? [] : fail('mist laid in rows', 'one picture laid in rows was not caught.', 'tools/police/mist424.mjs')},
   {name: 'nobody held nose to nose', guards: 'live:nobody held nose to nose (iq-m5-289)', fn: () => heldCanary()},
@@ -398,6 +401,7 @@ export const CANARIES = [
   {name: 'joining a town\'s happening', guards: 'data:joining a town\'s happening (iq-m5-403)', fn: async () => (await (await import('./towns403.mjs')).canary()) ? [] : fail('joining a town\'s happening', 'a coin flip deciding the tourney was not caught.', 'tools/police/towns403.mjs')},
   {name: 'a kept piece laid from an emptied picture', guards: 'data:the still frame kept on the graphics chip, pixel for pixel (413)', fn: async () => (await import('./still413.mjs')).canary() ? [] : fail('a kept piece laid from an emptied picture', 'a picture emptied or painted over with nothing said of it was not caught.', 'tools/police/still413.mjs')},
   {name: 'a folding screen across its row', guards: 'data:folding screens along their row (424)', fn: async () => (await (await import('./hallrooms.mjs')).screensCanary()) ? [] : fail('a folding screen across its row', 'a panel turned across its partition was not caught.', 'tools/police/hallrooms.mjs')},
+  {name: 'a camp\'s kit on open floor', guards: 'live:camping inside a long dungeon: every night played', fn: async () => { const why = (await import('./nightcamp130.mjs')).layCanary(); return why ? fail('a camp\'s kit on open floor', why + '.', 'tools/police/nightcamp130.mjs') : []; }},
   {name: 'calmer numbers', guards: 'data:calmer numbers (iq-m5-287)', fn: async () => (await (await import('./calm287.mjs')).canary()) ? [] : fail('calmer numbers', 'the old numbers (one for every blow, a 0 for an immune or dodged one) were not caught.', 'tools/police/calm287.mjs')},
 ];
 /* sleepers, sitters and the struck camp (tools/police/camp285.mjs): a sleeper head to foot, under the bed or beside it, a
