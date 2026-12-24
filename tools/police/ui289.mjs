@@ -50,8 +50,13 @@ export async function pace(){
   const out = [], m = read('src/main.js'), body = (m.match(/function campPace\(\)\{[\s\S]*?\n  if \(watchingScene\(\)[^\n]*/) || m.match(/function campPace\(\)\{[^\n]*/) || [''])[0];      /* (iq-m5-356: the camp by the road, watched, is checked first, the user: "even now the camps should be fast"; a scene still gives way) */
   if (!/watchingScene\(\)/.test(body)) out.push(F('error', 'logic', 'The camp\'s pace (four times faster) runs while a scene is watched: a watched scene plays sped up.', 'src/main.js campPace', 'Give way to the game\'s pace while a scene is watched (watchingScene).'));
   if (!/const watchingScene = \(\) => !!forcedScene/.test(m)) out.push(F('error', 'logic', 'A happening beyond the dungeon watched no longer counts as a scene being watched.', 'src/main.js watchingScene'));
-  if (!/raidAgain\.t \+= dt \* \(speed \|\| 0\) \* PACE;/.test(m)) out.push(F('error', 'logic', 'A raid watched again no longer plays at the game\'s pace (real time by the speed and PACE).', 'src/main.js raidView'));
-  if (!/acc \+= dt \* speed \* PACE \* nightPace\(run\)/.test(m)) out.push(F('warn', 'logic', 'The contract\'s own pace changed: check a watched scene still keeps the same.', 'src/main.js frame'));
+  if (!/raidAgain\.t \+= dt \* \(speed \|\| 0\) \* PACE \* fightK\(FIGHT\);/.test(m)) out.push(F('error', 'logic', 'A raid watched again no longer plays at the game\'s pace (real time by the speed and PACE).', 'src/main.js raidView'));
+  if (!/acc \+= dt \* speed \* PACE \* campPace\(\)/.test(m)) out.push(F('error', 'logic', 'The contract\'s clock no longer runs at campPace, as the realm\'s does.', 'src/main.js frame'));
+  { const P = await imp('src/view/fightpace.js'), S = P.newPace(), run = (on, s) => { let lo = 1, hi = 0, jerk = 0, was = P.fightK(S); for (let t = 0; t < s; t += 1/30){ P.paceTick(S, on, 1/30); const k = P.fightK(S); jerk = Math.max(jerk, Math.abs(k - was)); was = k; lo = Math.min(lo, k); hi = Math.max(hi, k); } return {k: was, lo, hi, jerk}; };      /* (a fight on screen eased to its natural pace, held between foes, eased back) */
+    const a = run(true, 1), b = run(false, 2), c = run(true, 1), d = run(false, 4), bad = [];
+    if (Math.abs(a.k*1.5 - 1) > .01) bad.push('a fight does not reach its natural pace within a second'); if (b.hi > .67 || c.hi > .67) bad.push('two seconds between foes speed the clock up again'); if (d.k !== 1) bad.push('walking does not come back to the game\'s speed'); if (Math.max(a.jerk, d.jerk) > .06) bad.push('the pace jumps instead of easing');
+    if (!/, f = fightK\(FIGHT\); return f < 1 \? Math\.min\(k, 1\)\*f : k;/.test(m)) bad.push('the clock no longer reads it (campPace)');
+    for (const w of bad) out.push(F('error', 'logic', `A watched fight's pace: ${w}.`, 'src/view/fightpace.js')); }
   if (!out.length) out.push(F('info', 'logic', 'A watched scene keeps the game\'s pace: never the camp\'s four times.', 'src/main.js campPace'));
   return out; }
 export async function paceTools(){

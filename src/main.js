@@ -47,6 +47,7 @@ import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene 
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
 import { beyondScene } from './view/beyondscene.js';
+import { newPace, paceTick, fightK } from './view/fightpace.js';      // watched fights at their natural pace (24 Dec)
 import { bossScene } from './view/bossreplay.js';      // a boss fight watched again (iq-m5-330)
 import { watchable, beyondList } from './sim/beyond.js'; import { workReel, reelable, autoReel } from './view/workreel.js'; import { frameCtl } from './view/watchframe.js';      // the work watched as a reel, and the one watch frame (2x, SKIP), the owner 15 Dec      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
@@ -527,7 +528,7 @@ function raidView(dt = 0){
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
   if (!src){ raidRun = null; hud.raidLook = null; return null; }
   if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = raidAgain && takeRide(src.seed >>> 0) || newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
-  if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE; if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
+  if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE * fightK(FIGHT); if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
   const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
   // a raid far ahead of what was last seen (opened under way, or the hall come back to) caught up behind the dark cover a
   // slice a frame, RAID_CATCH.ms each, never all at once (some 3 ms a step on a phone: a raid a minute in was a freeze of
@@ -757,7 +758,14 @@ const CAMP_PACE = 4;
    scene or one played late is replayed by the realm's clock, so while one is on screen the clock keeps the pace a
    contract keeps (PACE by the speed); held by tools/police/ui289.mjs and tools/watchpace289.cjs */
 const watchingScene = () => !!forcedScene || !!(sceneRun && (hud.mode === 'scene' || hud.watchScene));
-function campPace(){
+/* a watched fight's natural pace (view/fightpace.js) over whatever the clock runs at: a raid on our hall, one of ours or
+   either again; a contract's fight, a scene's (the road, a great beast, a squad's work) and the camp's while it is on.
+   onScreen: what the last frame showed, so nothing in the background is slowed */
+const FIGHT = newPace(); let onScreen = null;
+const fightSeen = () => onScreen === 'hall' ? !!((guild.realm.raids || {}).live || raidAgain) : onScreen === 'scene' ? !!(sceneRun && sceneRun.inFight && !sceneRun.result)
+  : onScreen === 'bivouac' ? !!(bivouac.run && bivouac.run.inFight) : onScreen === 'run' && !!(live() && run.inFight);
+function campPace(){ const k = clockPace(), f = fightK(FIGHT); return f < 1 ? Math.min(k, 1)*f : k; }
+function clockPace(){
   { const T = trip(); if (hud.modal && hud.modal.k === 'bivouac' && T && speed && !hud.deciding && !live() && !(bivouac.run && bivouac.run.inFight)      /* (first, iq-m5-356: the camp by the road is a camp, not a scene, so a scene behind it never holds it at 1x) the camp by the road watched: its hours at the camp's pace too (iq-m5-355) */
     && ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp' || T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place))) return CAMP_PACE; }
   if (watchingScene() && !(trip() && trip().phase === 'epic')) return 1;      /* (an epic's own quiet walking keeps its signed-off pace, iq-m5-187) */
@@ -1044,6 +1052,7 @@ function frameBody(now){
         hall.skyMix = theSky(); const hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall'); const nb = globalThis.__IQ_RIG_NOBUDGET; globalThis.__IQ_RIG_NOBUDGET = true; try { hallView.draw(wg, hv, 1, t); } finally { globalThis.__IQ_RIG_NOBUDGET = nb; } } finally { guild.clock = c0; } return {c: world, s}; }};      /* (every figure painted the frame it is first seen: time stands still, and a hall of strangers dressed over seconds otherwise, R10) */
   if (FV.on){ presentHide(); dev.bottom = hud.bottom || 0; soundFrame({start: true, guild, saver: false}); finaleFrame(ctx, ug, dev, dt); if (!FV.on) finaleDone(); requestAnimationFrame(frame); return; }      // the finale: time stands still while it plays (R10, FN-U1)
   if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
+  if (speed && !paused && !hud.deciding) paceTick(FIGHT, fightSeen(), dt);
   hallTime();
   tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
@@ -1059,7 +1068,7 @@ function frameBody(now){
   if (run && run.result && guild.applied !== run.seed) settleRun();
   if (n >= NCAP) acc = 0;
   tlap('sim');
-  view.tick(vdt * Math.max(speed, 1) * PACE * bossSlowK()); hud.tick(dt); if (bossSlow > 0) bossSlow = Math.max(0, bossSlow - dt);
+  view.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT) * bossSlowK()); hud.tick(dt); if (bossSlow > 0) bossSlow = Math.max(0, bossSlow - dt);
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
   lookTick();      // what the looks of gear read (the guild's colours, the Company, gear waiting to be mended; view/namelook.js, iq-m5-304)
@@ -1082,6 +1091,7 @@ function frameBody(now){
   hud.sceneRun = sv; hud.sceneLive = sv && !(hud.sceneFade && hud.sceneFade.run === sv) && !(sv.result && !sceneRun) ? sv.scene.title.charAt(0) + sv.scene.title.slice(1).toLowerCase() : null;
   if (!sv && hud.watchScene){ hud.watchScene = false; if ((sceneAuto || !hud.modal) && !epicDeepNow()) hud.open(hud.sceneBack || {k: 'realm'}); sceneAuto = false; hud.sceneBack = null; }      // (an epic's deep: its dungeon is what shows, iq-m5-187)
   const mode = sv && hud.watchScene && !hud.modal ? 'scene' : hud.inHall ? 'hall' : hud.inTown ? 'town' : hud.inCamp ? 'camp' : hud.inBivouac ? 'bivouac' : hud.inRealm || !L && !(run && hud.showResult === run.seed) ? 'realm' : 'run';
+  onScreen = hud.war || warming ? null : mode;
   hud.mode = mode; realm.zoom = 1; let grew = false;
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
   { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : mode === 'camp' && theCamp(guild) ? placeOf(theCamp(guild).place) : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : P ? P.region : 'vellmarch';
@@ -1151,7 +1161,7 @@ function frameBody(now){
   } else if (mode === 'bivouac'){                            // the Company's own camp by the road or at a dungeon (view/campwatch.js)
     bivouac.seenT = performance.now(); const sr = bivouac.sync(guild);
     hud.campStrike = bivouac.run && bivouac.tail ? (bivouac.pack && !bivouac.pack.done ? 'pack' : 'go') : null;      /* (the card says what is seen as the camp is struck, iq-m5-290) */
-    if (sr){ bivouac.tick(guild, vdt); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(guild, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
+    if (sr){ bivouac.tick(guild, vdt, fightK(FIGHT)); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(guild, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
       { const F = bivouac.cc.step(bivouac.key, sr.d, bivouac.buildings, v.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.bivouac, performance.now()); v.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.bivouac) > 1e-3 && !pinch){ zoomT.bivouac = zoomC.bivouac = F.z; } }      // the camp framed whole and held still (view/campframe.js, iq-m5-285)
       if (!hid) bivView.draw(wg, v, 1, vt); bivView.minLabelY = (hud.headerB || safeTop + 60) + 4; bivView.maxLabelY = hud.footerT || 0; bivView.avoid = hud.reserve || null; if (!hid) bivView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
@@ -1174,7 +1184,7 @@ function frameBody(now){
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
-    sceneWV.tick(vdt * Math.max(speed, 1) * PACE); sceneWV.draw(wg, sceneFrame(sv), 1, vt); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.avoid = hud.reserve || null; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
+    sceneWV.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT)); sceneWV.draw(wg, sceneFrame(sv), 1, vt); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.avoid = hud.reserve || null; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
     if (run && run.d){ const d = run.d; if (!d._d3 && !run.home && !run.raid) lairBedding(d.props, run.where && run.where.set); if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)}); if (!(floorLook(run, d) || {}).open && !run.home && !run.raid){ const fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1; d._d3 = d._d3.concat(reskin(d, run.where && run.where.set, propsOf(d, run), d._d3, fl)); }      /* the setting's own pieces and the rooms' furniture in 3D facing out from its wall (view/dunskin.js, the art pass of 11 Dec) */      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
       run.buildings = d._d3.length ? d._d3.filter(q => run.explored[q.y*d.W + q.x] && !sweptAt(run, q)).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }

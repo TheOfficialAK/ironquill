@@ -48,7 +48,7 @@ function lay(){ laidAt = screenKey(); const L = START.laid;
   safeTop = Math.max(Math.ceil((it + (it > 0 ? 20 : 8))*dpr/us), TOP_FADE + TOP_GAP); bottom = Math.ceil(ib*dpr/us); ug.imageSmoothingEnabled = false; }
 const INFO = readInfo();
 lay(); window.addEventListener('resize', lay); if (window.visualViewport) visualViewport.addEventListener('resize', lay);
-openStart('cold', INFO);
+openStart('cold', INFO); drawStart(ctx, ug, dev, safeTop, bottom, 0, performance.now()); if (START.shown) B.first = performance.now();      // (429: the night sky and the title at once, before the browser's first paint: no dark between iOS's own picture and this one)
 /* the game's files, counted as they arrive: the bar's first step */
 let known = 175; try { known = JSON.parse(localStorage.getItem('ironquill.boot') || '{}').n || known; } catch (e) {}
 const files = () => performance.getEntriesByType('resource').filter(e => /\/src\/.*\.js(\?|$)/.test(e.name)).length;

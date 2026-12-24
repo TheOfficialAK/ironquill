@@ -324,6 +324,7 @@ const STATES = [
   ['company-seats', `const G = q.guild, co = await import('/src/sim/company.js'); if (G.realm.seatAsk) G.realm.seatAsk.answer = 'later'; G.realm.rank = 'C'; q.hud.open({k: 'company', back: 'realm'});`],
   ['company-six', `const G = q.guild, co = await import('/src/sim/company.js'); G.realm.rank = 'A'; G.realm.renown = Math.max(G.realm.renown, 200000); co.promote(G, 'Pell Ashdown', null); co.promote(G, 'Corwen Lisle', null); q.hud.open({k: 'company', back: 'realm'});`],
   ['company-swap-away', `const G = q.guild, M = G.company.members, T = G.realm.trip || (G.realm.trip = {}); Object.assign(T, {phase: 'home', place: 'highmoor', party: M.slice(), carry: [], stand: {}}); q.hud.open({k: 'company', back: 'realm', swap: 'Pell Ashdown'});`],
+  ['company-swap-all', `q.hud.open({k: 'company', back: 'realm', swap: 'Pell Ashdown', sp: 'all'});`],      // (WHO TAKES THE SEAT with every hero, the refused last: view/companyswap.js, 429)
   ['company-founder', `q.hud.open({k: 'company', back: 'realm', swap: q.guild.company.members[0]});`],
   ['company-handover', `const G = q.guild, co = await import('/src/sim/company.js'), n = Object.keys(G.heroes).find(x => !G.company.members.includes(x) && !co.swapWhy(G, x, 'Pell Ashdown')); if (n) co.promote(G, n, 'Pell Ashdown'); q.hud.open({k: 'company', back: 'realm'});`],
   ['roster-six', `q.hud.open({k: 'roster', back: 'realm'});`],

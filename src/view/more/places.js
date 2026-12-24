@@ -208,5 +208,275 @@ export function placesModels(MODELS, MAT, P){
     for (const [x, y, z, m] of [[.1, 1.3, 0, 'pale'], [.52, 1.36, 0, 'stone'], [.28, 1.34, 5, 'pale']]) s.push(box(x, y, z, x + .38, y + .42, z + 5, m)); s.push(box(1.1, 1.3, 0, 1.7, 1.7, 2.4, 'wood')); for (let i = 0; i < 4; i++) s.push(rod([1.18 + i*.13, 1.38, 3], [1.18 + i*.13, 1.62, 3], .7, i % 2 ? 'verdigris' : 'bronze', NN));
     s.push(sph(1.6, 1.05, 3.4, 3.6, 'pale'), ell(1.66, 1.12, 3.6, .1, .1, 1.8, 'moss', NL), rod([1.68, 1.14, 4], [1.76, 1.2, 3.6], .7, 'pale', NN));
     return {w: 2, h: 2, solids: s}; };
+  /* ---------------------------------------------------------------- Turfstead */
+  // a hill goat about (x, y) on ground at z, facing +x (q 1) or -x (-1), its coat m; e its pose: grazing, looking, stamping
+  const goat = (s, x, y, z, q, m, e, kid) => { const c = kid ? .62 : 1, dn = e.k ? -7*e.k*c : 0, lk0 = .1*(e.look || 0), hx = x + q*(.46 + (e.k ? .06 : 0))*c;
+    for (const [a, b, u] of [[-.24, -.09, 0], [-.24, .09, 0], [.22, -.09, e.stamp ? 1.8 : 0], [.22, .09, 0]]) s.push(rod([x + q*a*c, y + b*c, z + u], [x + q*a*c*.94, y + b*c, z + 5.4*c], .75*c, m, NL), rod([x + q*a*c, y + b*c, z + u], [x + q*a*c, y + b*c, z + u + 1.1*c], .8*c, 'black', NN));
+    s.push(ell(x, y, z + 7.6*c, .33*c, .16*c, 3.4*c, m), ell(x - q*.02, y, z + 5.6*c, .28*c, .13*c, 1.6*c, 'cream', NN), rod([x + q*.24*c, y, z + 9*c], [hx - q*.05*c, y + lk0*.6, z + 11.6*c + dn], 1.7*c, m), ell(hx, y + lk0, z + 12.4*c + dn, .14*c, .075*c, 1.6*c, m), sph(hx + q*.12*c, y + lk0, z + 11.8*c + dn, .7*c, 'cream', NN));
+    s.push(rod([hx + q*.05*c, y + lk0, z + 11*c + dn], [hx + q*.06*c, y + lk0, z + 8.8*c + dn], .55*c, 'cream', NN), rod([x - q*.32*c, y, z + 9.2*c], [x - q*.42*c, y + (e.tail || 0)*.06, z + 11*c], .7*c, m, NL));
+    for (const b of [-1, 1]){ s.push(rod([hx - q*.04*c, y + lk0 + b*.04*c, z + 13.2*c + dn], [hx - q*.12*c, y + lk0 + b*.15*c, z + (e.ear && b > 0 ? 11.4 : 12.6)*c + dn], .55*c, m, NN)); if (!kid) s.push(rod([hx - q*.03, y + lk0 + b*.035, z + 13.4 + dn], [hx - q*.13, y + lk0 + b*.06, z + 16.8 + dn], .55, 'grey', NL), rod([hx - q*.13, y + lk0 + b*.06, z + 16.8 + dn], [hx - q*.25, y + lk0 + b*.09, z + 17 + dn], .42, 'grey', NN)); } };
+  const UG = box(-3, -3, -80, 12, 12, 0, 'earth');      /* (nothing of a hill under the ground is drawn) */
+  const COAT = ['whitewash', 'bark', 'grey', 'russet', 'cream'];
+  // the hill's own shape under a house or a shoulder: how high its grass stands at (x, y)
+  const hillAt = (cx, cy, rx, ry, rz) => (x, y) => { const q = 1 - ((x - cx)/rx)**2 - ((y - cy)/ry)**2; return q > 0 ? rz*Math.sqrt(q) : 0; };
+  // the low shoulders by which one length of the hill runs into the next, and into the swell behind it
+  const skirt = (s, w, y, z) => { for (const x of [0, w]) s.push(ell(x, y, 0, 1.15, 1.6, z, 'turf', {...NL, cut: [UG]})); s.push(ell(w/2, .1, 0, w*.42, 1.1, z*.9, 'turf', {...NL, cut: [UG]})); };
+  const sward = (s, h, sd, n, x0, x1, y0, y1) => { for (let i = 0; i < n; i++){ const x = x0 + (x1 - x0)*H1(sd, i, 31), y = y0 + (y1 - y0)*H1(sd, i, 32), z = h(x, y); if (z < 2) continue; const k = i % 9; if (k === 0) s.push(ell(x, y, z, .16, .12, 1.8, 'stone')); else if (k < 3) s.push(sph(x, y, z + .6, .8, k === 1 ? 'flowers' : 'cream', NN)); else s.push(ell(x, y, z, .16 + H1(sd, i, 33)*.12, .14, 1.5 + H1(sd, i, 34), k % 2 ? 'grass' : 'leaf', NN)); } };
+  // the snow that lies on the hill where no hearth warms it, in soft patches on its back, never a straight edge
+  const drift = (s, sd, cx, cy, rx, ry, rz, n) => { for (let i = 0; i < n; i++){ const a = 2.6 + i*2.1 + H1(sd, i, 81), q = .52 + H1(sd, i, 82)*.16; s.push(ell(cx + Math.cos(a)*rx*.2, cy - ry*.12 + Math.sin(a)*ry*.14, 0, rx*q, ry*q, rz*(1.05 + H1(sd, i, 83)*.02), 'snow', {...NL, cut: [UG]})); } };
+  // a front of fieldstone set into the cut face of the hill at y, from x0 to x1, h high at its door: the stones dry-laid
+  const front = (s, x0, x1, y, h, sd, dx) => { s.push(box(x0, y - .3, 0, x1, y, h, 'stone'), box(x0 - .08, y - .36, h, x1 + .08, y + .14, h + 2, 'oak')); s.push(ell((x0 + x1)/2, y - .1, h + 2, (x1 - x0)/2 + .16, .34, 2.6, 'turf'));
+    for (let i = 0; i < Math.round((x1 - x0)*3.4); i++) s.push(box(x0 + .05 + H1(sd, i, 35)*(x1 - x0 - .5), y - .01, 1 + H1(sd, i, 36)*(h - 5), x0 + .28 + H1(sd, i, 35)*(x1 - x0 - .5), y + .025, 3.6 + H1(sd, i, 36)*(h - 5), i % 3 ? 'rstone' : 'grey', cop));
+    s.push(box(dx - .1, y - .02, 0, dx + .72, y + .07, 20.5, 'oak'), box(dx, y, 0, dx + .62, y + .1, 18.6, ['pred', 'pgreen', 'pblue', 'ochre'][((sd % 4) + 4) % 4]), box(dx + .08, y + .1, 5, dx + .54, y + .115, 5.8, 'iron', NN), box(dx + .08, y + .1, 13, dx + .54, y + .115, 13.8, 'iron', NN), sph(dx + .52, y + .12, 9.4, .7, 'iron', NN), box(dx - .1, y, 0, dx + .72, y + .36, 1.4, 'rstone')); };
+  const win = (s, x, y, z) => s.push(box(x - .06, y - .02, z - 1, x + .5, y + .05, z + 7, 'oak'), box(x, y + .02, z, x + .44, y + .06, z + 6, 'lampglass', NL), box(x + .2, y + .06, z, x + .24, y + .07, z + 6, 'oak', NN), box(x, y + .06, z + 2.8, x + .44, y + .07, z + 3.4, 'oak', NN));
+  // the wing walls that hold the hill back either side of a front, stepping down as they come out
+  const wing = (s, x, y, n, h) => { for (let i = 0; i < n; i++) s.push(box(x, y + i*.27, 0, x + .26, y + i*.27 + .28, h - i*h*.24, i % 2 ? 'rstone' : 'stone'), ell(x + .13, y + i*.27 + .14, h - i*h*.24, .17, .17, 1.5, 'turf', NL)); };
+  // a house in the hill (6x5): its stone front in the cut, its chimney up through the grass and a goat or two at home on the roof
+  MODELS.px_turfhouse = (lk, sd) => { const s = [], k = lk & 3, W0 = [3, 3.1, 2.9, 3][k], rz = [38, 35, 41, 36][k], h = hillAt(W0, 1.9, 2.95, 2.5, rz), a = E(), b = E(), f = 3.15, x0 = [1.5, 1.2, 1.7, 1.35][k], x1 = [4.5, 4.7, 4.3, 4.6][k], fh = 23;
+    s.push(ell(W0, 1.9, 0, 2.95, 2.5, rz, 'turf', {cut: [UG, box(x0, f - .2, -2, x1, 6, fh + 1, 'earth')]})); s.push(ell(W0 - 1.6, 2.3, 0, 1.3, 1.6, rz*.6, 'turf', {...NL, cut: [UG, box(x0, f - .2, -2, x1, 6, 60, 'earth')]}), ell(W0 + 1.7, 1.9, 0, 1.2, 1.7, rz*.62, 'turf', {...NL, cut: [UG, box(x0, f - .2, -2, x1, 6, 60, 'earth')]}));
+    front(s, x0, x1, f, fh, sd + k, [2.7, 1.7, 3.1, 2.4][k]); wing(s, x0 - .22, f - .3, 5, fh - 1); wing(s, x1 - .04, f - .3, 4 + (k & 1), fh - 2);
+    if (k !== 1) win(s, k === 2 ? 2.1 : 1.8, f, 8); win(s, k === 1 ? 3.1 : 3.75, f, 8); if (k === 1) win(s, 3.95, f, 8);
+    const cx = [4, 2, 2.3, 3.9][k], cz = h(cx, 1.6); s.push(cyl(cx, 1.6, .26, cz - 4, cz + 9, 'stone'), cyl(cx, 1.6, .31, cz + 9, cz + 10.6, 'rstone'), cyl(cx, 1.6, .16, cz + 10.4, cz + 13, 'terracotta' in MAT ? 'terracotta' : 'brick'), ell(cx, 1.6, cz, .46, .42, 2, 'earth', NL));
+    sward(s, h, sd + 11, 30, .4, 5.6, .2, 3.1);
+    const g1 = [2.2, 3.6, 3.6, 2.4][k], q = k & 1 ? -1 : 1; goat(s, g1, 1.9, h(g1, 1.9) - .6, q, COAT[(sd + k) % 5], a); if (k !== 2) goat(s, g1 + q*1.05, 2.4, h(g1 + q*1.05, 2.4) - .6, -q, COAT[(sd + k + 2) % 5], b, true);
+    if (k === 0){ s.push(cyl(4.15, f + .4, .24, 0, 8, 'wood'), cyl(4.15, f + .4, .26, 5.4, 6.4, 'iron', NL), cyl(4.15, f + .4, .2, 7.4, 8.2, 'water', NN)); }
+    else if (k === 1) for (let i = 0; i < 8; i++) s.push(rod([4 + (i % 4)*.15, f + .14, 1.4 + (i >> 2)*2.6], [4 + (i % 4)*.15, f + .62, 1.4 + (i >> 2)*2.6], 1.3, i % 2 ? 'birch' : 'bark', NL));
+    else if (k === 2) s.push(box(1.85, f + .16, 4.6, 2.85, f + .48, 6, 'wood'), box(1.95, f + .2, 0, 2.05, f + .44, 4.6, 'oak'), box(2.65, f + .2, 0, 2.75, f + .44, 4.6, 'oak'));
+    else for (const x of [1.7, 4.1]) s.push(cyl(x, f + .34, .17, 0, 4.4, 'brick'), ell(x, f + .34, 6, .2, .2, 3, 'leaf'), sph(x + .08, f + .42, 8.6, 1, 'flowers', NL), sph(x - .08, f + .4, 7.6, 1, 'flowers', NL));
+    skirt(s, 6, 1.7, rz*.5); return {w: 6, h: 5, solids: s}; };
+  // a bare shoulder of the same hill (5x4), rock breaking through its grass, sometimes a store dug in under a low door
+  MODELS.px_turfbank = (lk, sd) => { const s = [], k = lk & 3, rz = 20 + k*3, h = hillAt(2.5, 1.9, 2.45, 1.95, rz), e = E(), cut = {cut: k & 1 ? [UG, box(1.9, 3.1, -2, 3.1, 6, 13, 'earth')] : [UG]};
+    s.push(ell(2.5, 1.9, 0, 2.45, 1.95, rz, 'turf', cut), ell(1.3, 2.2, 0, 1.2, 1.3, rz*.62, 'turf', {...NL, cut: [UG]}), ell(3.8, 1.8, 0, 1.1, 1.4, rz*.66, 'turf', {...NL, cut: [UG]}));
+    for (let i = 0; i < 6; i++){ const x = .9 + H1(sd, i, 41)*3.2, y = 2.2 + H1(sd, i, 42)*1.1, t = H1(sd, i, 43)*3; if ((k & 1) && x > 1.5 && x < 3.5) continue; s.push(obox([x, y, h(x, y)], [Math.cos(t), Math.sin(t), .2], [-Math.sin(t), Math.cos(t), 0], [-.2, 0, 1], 5 + H1(sd, i, 44)*3, 3.6, 2.6, i % 2 ? 'stone' : 'rstone')); }
+    if (k & 1){ s.push(box(1.9, 3.1, 0, 3.1, 3.3, 12, 'stone'), box(2.18, 3.28, 0, 2.82, 3.34, 10, 'oak'), box(1.8, 3.02, 12, 3.2, 3.42, 13.6, 'oak'), ell(2.5, 3.16, 13.4, .74, .28, 2, 'turf'), sph(2.72, 3.36, 5, .6, 'iron', NN)); for (const x of [1.72, 3.04]) wing(s, x, 3.1, 2, 11); }
+    drift(s, sd + 23, 2.5, 1.9, 2.45, 1.95, rz, 3); sward(s, h, sd + 21, 20, .4, 4.6, .3, 3.4); if (k > 1) goat(s, 2.3, 1.7, h(2.3, 1.7) - .6, k === 2 ? 1 : -1, ['bark', 'russet', 'grey'][sd % 3], e);
+    skirt(s, 5, 1.9, rz*.6); return {w: 5, h: 4, solids: s}; };
+  // the buried house (6x5) at stage v: a slide of hill with a chimney standing out of it (0), then dug clear from the west,
+  // its door found first, till the whole front stands in the light with a lamp in the window and a garland on the lintel (6)
+  MODELS.px_digout = (lk) => { const v = Math.min(6, lk & 7), s = [], f = 3.1, rz = 34, h = hillAt(3, 1.9, 2.95, 2.4, rz), x0 = 1.2, x1 = 4.8, dug = x0 + (x1 - x0)*Math.min(1, v/5);
+    s.push(ell(3, 1.9, 0, 2.95, 2.4, rz, 'turf', {cut: [UG, box(x0, f - .2, -2, x1, 6, 25, 'earth')]}), ell(1.3, 1.8, 0, 1.2, 1.6, rz*.6, 'turf', {...NL, cut: [UG, box(x0, f - .2, -2, x1, 6, 60, 'earth')]}));
+    front(s, x0, x1, f, 23, 2, 1.7); win(s, 2.8, f, 8); win(s, 3.8, f, 8); s.push(cyl(4, 1.5, .28, 26, v < 6 ? 36 : 41, 'stone')); if (v >= 6) s.push(cyl(4, 1.5, .33, 41, 42.6, 'rstone')); else s.push(obox([4.1, 1.5, 36.8], [.9, .3, .3], [-.3, .95, 0], [-.3, 0, .95], 4.4, 3.4, 1.4, 'stone')); sward(s, h, 57, 24, .4, 5.6, .2, 2.9);
+    if (v < 5){ const w = x1 + .5 - dug, c = dug + w/2 + .05; s.push(ell(c, f + .35, 0, w/2 + .35, 1.4, 27 - v*1.6, 'earth', {cut: [UG]}), ell(c + w*.16, f + .1, 0, w*.4 + .2, 1.2, 30 - v*1.8, 'turf', {cut: [UG]})); for (let i = 0; i < 9; i++){ const x = dug + .1 + H1(9, i, 51)*w, y = f + .5 + H1(9, i, 52)*.8, z = 14*(1 - H1(9, i, 52)*.8); s.push(obox([x, y, z], [.9, .4, .2], [-.4, .9, 0], [-.2, 0, .98], 2.6 + H1(9, i, 53)*2, 2.4, 1.8, i % 3 ? 'stone' : 'earth')); } for (let i = 0; i < 4; i++) s.push(rod([dug + .3 + i*w*.2, f + .5, 16 - i], [dug + .5 + i*w*.2, f + 1.1, 5 + (i % 2)*3], .5, 'bark', NL)); }
+    if (v < 6){ for (const x of v ? [x0 - .1, Math.min(dug + .1, x1)] : [.7]) s.push(rod([x, f + .3, 0], [x, f + .3, 23], 1.3, 'newwood')); if (v) s.push(rod([x0 - .2, f + .3, 23], [Math.min(dug + .25, x1 + .1), f + .3, 23], 1.3, 'newwood'), rod([x0 + .1, f + 1, 0], [x0, f + .3, 15], .9, 'oak', NL));
+      s.push(ell(.75, f + 1.15, 0, .6, .5, 5 + v, 'earth', {cut: [UG]}), rod([1.1, f + 1.2, 0], [1.3, f + .95, 14], .6, 'wood'), box(1.0, f + 1.17, 0, 1.2, f + 1.22, 4, 'iron', NL), rod([1.5, f + 1.4, 1], [1.9, f + 1.2, 11], .6, 'wood', NL));
+      s.push(box(2.5, f + 1.1, 3.4, 3.3, f + 1.6, 8, 'wood', {cut: [box(2.56, f + 1.16, 4.4, 3.24, f + 1.54, 12, 'wood')]}), ell(2.9, f + 1.35, 6.4, .34, .2, 3, 'earth', NL), cyl(3.42, f + 1.35, .16, 0, .1, 'oak'), sph(3.46, f + 1.35, 2.2, 2.2, 'oak'), rod([2.5, f + 1.16, 4], [2, f + 1.1, 5.4], .6, 'oak', NL), rod([2.5, f + 1.54, 4], [2, f + 1.6, 5.4], .6, 'oak', NL)); }
+    else { wing(s, x0 - .22, f - .3, 5, 22); wing(s, x1 - .04, f - .3, 5, 22); for (let i = 0; i < 9; i++) s.push(sph(1.62 + i*.1, f + .16, 21.4 - Math.sin(i/8*Math.PI)*2.2, 1.2, i % 3 ? 'leaf' : 'flowers', NL)); s.push(box(2.86, f + .05, 9, 3.2, f + .08, 13, 'ember', NN), box(3.5, f + .2, 4.6, 4.5, f + .5, 6, 'wood'), box(3.6, f + .24, 0, 3.7, f + .46, 4.6, 'oak'), box(4.3, f + .24, 0, 4.4, f + .46, 4.6, 'oak')); }
+    skirt(s, 6, 1.7, rz*.5); return {w: 6, h: 5, solids: s}; };
+  // the herd's fold (5x4): hurdles on a drystone foot, a hay rack, and the goats that came down off the hill, no two alike
+  MODELS.px_goatfold = (lk, sd) => { const s = [], H = 11; for (const [a, b, c, d] of [[.12, .12, 4.88, .12], [.12, .12, .12, 3.88], [4.88, .12, 4.88, 3.88], [.12, 3.88, 1.7, 3.88], [3.1, 3.88, 4.88, 3.88]]){ s.push(box(Math.min(a, c) - .1, Math.min(b, d) - .1, 0, Math.max(a, c) + .1, Math.max(b, d) + .1, 3, 'rstone')); hurdle(s, a, b, c, d, H); }
+    for (const x of [1.7, 3.1]) s.push(box(x - .08, 3.8, 0, x + .08, 3.96, 17, 'oak')); s.push(rod([1.7, 3.88, 4], [2.4, 4.0, 4], .7, 'oak', NL), rod([1.7, 3.88, 10], [2.4, 4.0, 10], .7, 'oak', NL), rod([2.38, 4, 2], [2.38, 4, 12], .7, 'oak', NL)); straw(s, .5, .6, 4.4, 3.4, sd + 3, 26);
+    for (const x of [1.1, 2.9]) s.push(rod([x, .42, 0], [x, .42, 13], .9, 'oak', NL)); s.push(rod([.9, .42, 13], [3.1, .42, 13], .8, 'oak'), rod([.9, .56, 6], [3.1, .56, 6], .7, 'oak', NL), ell(2, .5, 9.6, .96, .2, 3.4, 'hay')); for (let i = 0; i < 8; i++) s.push(rod([1.05 + i*.26, .6, 6], [1.05 + i*.26, .44, 13], .35, 'wood', NN));
+    s.push(box(3.5, .5, 0, 4.5, .95, 4, 'stone', {cut: [box(3.58, .58, 2, 4.42, .87, 6, 'stone')]}), box(3.58, .58, 2, 4.42, .87, 3.2, 'water', NN));
+    for (const [x, y, q, kid] of [[1.5, 1.15, -1], [2.7, 1.9, 1], [1.1, 2.5, 1, 1], [3.9, 2.3, -1], [2.3, 3.1, 1], [3.3, 3.05, -1, 1]]) goat(s, x, y, 1, q, COAT[(sd + x*10 | 0) % 5], E(), kid);
+    s.push(cone(2.76, 1.62, .06, .03, 7.6, 10, 'brass', NN)); return {w: 5, h: 4, solids: s}; };
+
+  /* ---------------------------------------------------------------- Merchants' Rise */
+  const TC = 'terracotta' in MAT ? 'terracotta' : 'brick', arch = (s, x, y, z, w, h) => s.push(box(x, y - .02, z, x + w, y + .04, z + h, 'lampglass', NL), box(x - .06, y - .02, z - 1.2, x + w + .06, y + .08, z, 'pale', NL), box(x - .06, y - .02, z + h, x + w + .06, y + .07, z + h + 1.4, 'pale', NL), box(x + w/2 - .02, y + .04, z, x + w/2 + .02, y + .05, z + h, 'oak', NN));
+  const urn = (s, x, y, z, k) => s.push(cyl(x, y, .12, z, z + 1.4, 'pale'), cone(x, y, .08, .19, z + 1.4, z + 6, TC), ell(x, y, z + 7.6, .22, .22, 3.2, k % 2 ? 'yew' : 'leaf'), ...[0, 1, 2].map(i => sph(x + Math.cos(i*2.1 + k)*.14, y + Math.sin(i*2.1 + k)*.14, z + 9 + i*.6, .9, 'flowers', NN)));
+  const balus = (s, x0, y0, x1, y1, z) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(L*3)); for (let i = 0; i <= n; i++) s.push(cyl(x0 + (x1 - x0)*i/n, y0 + (y1 - y0)*i/n, .05, z, z + 5, 'pale', NL)); s.push(rod([x0, y0, z + 5.6], [x1, y1, z + 5.6], 1.1, 'pale')); };
+  // a carp under the pool's face, gone a little farther by its pose
+  const carp = (s, x, y, z, e, m) => { const d = .18*(e.look || 0) + .1*(e.k || 0), t = .05*(e.tail || 0); s.push(ell(x + d, y + d*.3, z, .17, .06, .35, m, NN), rod([x + d - .15, y + d*.3, z], [x + d - .27, y + d*.3 + t + .03, z], .35, m, NN)); };
+  // a merchant's villa (7x6) on its own stone terrace: a back range two floors high, two wings round an open court, a
+  // pillared walk and a pool in the middle of it with carp and lilies; tile and whitewash, slate and ochre, or rose
+  MODELS.px_villa = (lk, sd) => { const s = [], k = (lk & 3) % 3, wall = ['whitewash', 'ochre', 'cream'][k], rf = ['tile', 'slate', 'tile'][k], z0 = 5, e1 = E(), e2 = E(), e3 = E();
+    s.push(box(.05, .05, 0, 6.95, 5.6, z0, 'pale'), box(.0, .0, z0 - 1.2, 7, 5.68, z0, 'stone', cop)); for (let i = 0; i < 3; i++) s.push(box(2.7, 5.6 + i*.13, 0, 4.3, 5.73 + i*.13, z0 - 1.3*(i + 1), 'pale', i ? NL : {}));
+    s.push(box(.3, .3, z0, 6.7, 1.95, z0 + 41, wall), box(.24, .24, z0 + 20.6, 6.76, 2.0, z0 + 22, 'pale', cop), box(.26, .26, z0, 6.74, 1.99, z0 + 3, 'rstone', cop), gable(.1, .05, 6.9, 2.2, z0 + 40, z0 + 57, 'x', rf));
+    for (const [a, b] of [[.3, 1.85], [5.15, 6.7]]){ s.push(box(a, 1.9, z0, b, 5.1, z0 + 22, wall), box(a - .04, 1.9, z0, b + .04, 5.14, z0 + 3, 'rstone', cop), gable(a - .16, 1.8, b + .16, 5.28, z0 + 21.4, z0 + 35, 'y', rf)); arch(s, (a + b)/2 - .3, 5.1, z0 + 6, .6, 10); s.push(sph((a + b)/2, 5.12, z0 + 27, 1.6, 'pale', NL)); }
+    for (let i = 0; i < 6; i++) arch(s, .75 + i*1.0, 1.95, z0 + 26, .5, 10);      /* (the upper floor's windows over the court's roof) */
+    for (let i = 0; i < 5; i++) s.push(cyl(2.05 + i*.72, 2.62, .085, z0, z0 + 16, 'pale'), box(1.93 + i*.72, 2.5, z0 + 15.4, 2.17 + i*.72, 2.74, z0 + 17, 'pale', NL)); s.push(box(1.85, 2.5, z0 + 17, 5.15, 2.74, z0 + 19, 'pale'), obox([3.5, 2.3, z0 + 21.4], [1, 0, 0], [0, .97, -.24], [0, .24, .97], 1.72*K, .5*K, 1.1, rf)); s.push(box(3.16, 1.95, z0, 3.84, 2.01, z0 + 17, 'oak'), box(3.47, 2.01, z0, 3.53, 2.03, z0 + 17, 'iron', NN));
+    const px0 = 2.35, px1 = 4.65, py0 = 3.3, py1 = 4.7; s.push(box(px0 - .16, py0 - .16, z0, px1 + .16, py1 + .16, z0 + 2.2, 'pale', {cut: [box(px0, py0, z0 - 2, px1, py1, z0 + 9, 'pale')]}), box(px0, py0, z0 - 2, px1, py1, z0 + .8, 'water', NL)); carp(s, 3, 3.8, z0 + .9, e1, 'pumpkin'); carp(s, 4, 4.2, z0 + .9, e2, 'cream'); carp(s, 3.4, 4.45, z0 + .9, e3, 'apple'); for (const [x, y] of [[2.6, 3.5], [4.4, 3.55], [2.7, 4.45]]) s.push(ell(x, y, z0 + 1, .15, .13, .3, 'leaf', NN), sph(x + .05, y, z0 + 1.6, .7, 'blossom', NN));
+    urn(s, 2.15, 5.2, z0, 1); urn(s, 4.85, 5.2, z0, 2); if (k === 0) for (let i = 0; i < 12; i++) s.push(ell(.45 + (i % 4)*.36, 5.13, z0 + 4 + i*1.5, .2, .07, 2.6, i % 3 ? 'leaf' : 'blossom', NL)); if (k === 1) s.push(cyl(6.3, .9, .2, z0 + 48, z0 + 63, 'brick'), cyl(1, .9, .2, z0 + 48, z0 + 63, 'brick')); if (k === 2){ s.push(box(2.9, 1.9, z0 + 22, 4.1, 2.42, z0 + 23.4, 'pale')); balus(s, 2.95, 2.38, 4.05, 2.38, z0 + 23.4); } if (k !== 1) s.push(cyl(5.9, .8, .2, z0 + 48, z0 + 62, 'brick'), cyl(5.9, .8, .25, z0 + 62, z0 + 63.4, 'pale', NL));
+    return {w: 7, h: 6, solids: s}; };
+  // the turret house (5x5): a tall narrow house, a round stair turret at its corner under a cone of slate, a rose up it
+  MODELS.px_turrethouse = (lk, sd) => { const s = [], k = lk & 1, z0 = 5, wall = k ? 'cream' : 'plaster', rf = k ? 'tile' : 'slate'; s.push(box(.05, .05, 0, 4.95, 4.6, z0, 'pale'), box(0, 0, z0 - 1.2, 5, 4.66, z0, 'stone', cop)); for (let i = 0; i < 3; i++) s.push(box(2.6, 4.6 + i*.13, 0, 3.7, 4.73 + i*.13, z0 - 1.3*(i + 1), 'pale', i ? NL : {}));
+    s.push(box(.4, .4, z0, 4.6, 3.2, z0 + 43, wall), box(.34, .34, z0, 4.66, 3.26, z0 + 4, 'rstone', cop), box(.34, .34, z0 + 21.6, 4.66, 3.26, z0 + 23, 'pale', cop), gable(.2, .15, 4.8, 3.45, z0 + 42, z0 + 64, 'x', rf));
+    for (const x of [2.55, 3.55]){ arch(s, x, 3.2, z0 + 27, .55, 11); if (x > 3) arch(s, x, 3.2, z0 + 7, .55, 10); } s.push(box(2.4, 3.18, z0, 3.12, 3.27, z0 + 18.6, 'pale'), box(2.48, 3.2, z0, 3.04, 3.3, z0 + 17.4, k ? 'pblue' : 'pred'), sph(2.95, 3.32, z0 + 8.6, .7, 'gold', NN)); arch2(s, z0);
+    function arch2(q, z){ for (const y of [1, 2.1]) q.push(box(4.58, y, z + 27, 4.64, y + .5, z + 38, 'lampglass', NL), box(4.58, y - .06, z + 25.8, 4.68, y + .56, z + 27, 'pale', NL), box(4.58, y, z + 8, 4.64, y + .5, z + 18, 'lampglass', NL)); }
+    const tx = 1.15, ty = 3.2; s.push(cyl(tx, ty, .92, z0, z0 + 60, wall), cyl(tx, ty, .98, z0, z0 + 4, 'rstone', cop), cyl(tx, ty, .98, z0 + 21.6, z0 + 23, 'pale', cop), cyl(tx, ty, 1, z0 + 58, z0 + 61, 'pale'), cone(tx, ty, 1.12, .05, z0 + 61, z0 + 91, 'slate'), cyl(tx, ty, .035, z0 + 90, z0 + 99, 'gold', NL), box(tx, ty - .02, z0 + 94, tx + .5, ty + .02, z0 + 98.6, k ? 'pblue' : 'crimson', NN));
+    for (const [a, z] of [[.6, 10], [1.2, 28], [.75, 45], [1.9, 46]]){ const x = tx + Math.cos(a)*.92, y = ty + Math.sin(a)*.92; s.push(obox([x, y, z0 + z], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], [Math.cos(a), Math.sin(a), 0], 2.6, 4.4, .6, 'pale', NL), obox([x + Math.cos(a)*.02, y + Math.sin(a)*.02, z0 + z], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], [Math.cos(a), Math.sin(a), 0], 1.8, 3.5, .8, 'lampglass', NN)); }
+    for (let i = 0; i < 16; i++){ const a = 1.45 + H1(sd, i, 61)*.75, z = z0 + 1 + i*2.1; s.push(ell(tx + Math.cos(a)*.95, ty + Math.sin(a)*.95, z, .17, .1, 2.4, i % 4 ? 'leaf' : 'yew', NL)); if (i % 2) s.push(sph(tx + Math.cos(a)*1.04, ty + Math.sin(a)*1.04, z + 1, 1, 'apple', NN)); }
+    s.push(cyl(4, 1.2, .22, z0 + 54, z0 + 72, 'brick'), cyl(4, 1.2, .27, z0 + 72, z0 + 73.6, 'pale', NL)); urn(s, 4.4, 4.2, z0, 1); balus(s, 3.9, 4.48, 4.85, 4.48, z0); return {w: 5, h: 5, solids: s}; };
+  // the long pool (5x3) of the common garden: a stone rim to sit on, a little bronze heron spouting, carp and lilies
+  MODELS.px_longpool = (lk, sd) => { const s = [], a = E(), b = E(), c = E(), d = E(); s.push(box(.05, .05, 0, 4.95, 2.95, 1.6, 'pale'), box(.3, .3, 1.6, 4.7, 2.7, 6, 'stone', {cut: [box(.62, .62, -4, 4.38, 2.38, 20, 'pale')]}), box(.24, .24, 5.2, 4.76, 2.76, 6.6, 'pale', {cut: [box(.62, .62, -4, 4.38, 2.38, 20, 'pale')]}), box(.62, .62, 1, 4.38, 2.38, 4.6, 'water', NL));
+    s.push(cyl(2.5, 1.5, .24, 2, 8, 'pale'), rod([2.46, 1.5, 8], [2.46, 1.5, 14], .5, 'bronze'), ell(2.46, 1.5, 16, .22, .1, 2.6, 'bronze'), rod([2.6, 1.5, 17], [2.74, 1.5, 24], .8, 'bronze'), rod([2.74, 1.5, 24], [3.04, 1.5, 23], .6, 'bronze', NL)); for (let i = 0; i < 5; i++) s.push(sph(3.08 + i*.05, 1.5, 22 - i*i*1.1 - (a.k ? .7 : 0), .55, 'water', NN)); s.push(ell(3.34, 1.5, 4.7, .16 + (a.k ? .06 : 0), .13, .3, 'cream', NN));
+    carp(s, 1.3, 1.1, 4.7, a, 'pumpkin'); carp(s, 1.9, 1.95, 4.7, b, 'apple'); carp(s, 3.7, 1.0, 4.7, c, 'cream'); carp(s, 3.8, 1.95, 4.7, d, 'pumpkin'); for (let i = 0; i < 7; i++){ const x = .85 + H1(sd, i, 71)*3.2, y = i % 2 ? .82 : 2.15; s.push(ell(x, y, 4.8, .15, .12, .35, i % 3 ? 'leaf' : 'yew', NN)); if (i % 3 === 0) s.push(sph(x, y, 5.6, .9, 'blossom', NN)); }
+    return {w: 5, h: 3, solids: s}; };
+  // the feast table (6x2): white linen to the ground, candlesticks and covered dishes, a boar's head, fruit piled high, and
+  // the poles with their strings of lamps over it
+  MODELS.px_feasttable = (lk, sd) => { const s = [], e = E(); s.push(box(.7, .6, 0, 5.3, 1.4, 9.4, 'whitewash'), box(.64, .54, 9.4, 5.36, 1.46, 10.4, 'cream')); for (let i = 0; i < 9; i++) s.push(rod([.9 + i*.52, 1.42, 9.4], [.94 + i*.52, 1.45, .4], .55, 'cream', NN)); s.push(box(.64, .86, 10.4, 5.36, 1.14, 10.7, 'crimson', NN), box(2.7, 1.4, 1, 3.3, 1.43, 9.4, 'crimson', NN));
+    for (const x of [1.3, 3, 4.7]) s.push(cyl(x, 1, .1, 10.6, 11.4, 'gold', NL), rod([x, 1, 11], [x, 1, 16], .5, 'gold', NL), rod([x - .16, 1, 15], [x + .16, 1, 15], .4, 'gold', NN), ...[-.16, 0, .16].map(q => rod([x + q, 1, 15.4], [x + q, 1, 18.6], .5, 'cream', NN)), ...[-.16, 0, .16].map(q => sph(x + q, 1, 19.6, .6, 'fire', NN)));
+    s.push(ell(2.1, 1, 11, .36, .22, .8, 'gold'), ell(2.1, 1, 13, .26, .16, 2.4, 'bread'), cone(2.36, 1, .07, .04, 12, 14, 'bread', NN), sph(2.44, 1, 12.4, .7, 'apple', NN), ell(3.9, 1, 11, .3, .22, .8, 'gold')); for (let i = 0; i < 10; i++) s.push(sph(3.76 + (i % 4)*.1, .9 + (i % 3)*.09, 12 + (i >> 2)*1.3, 1, ['apple', 'pumpkin', 'purple', 'cabbage'][i % 4], NL));
+    for (let i = 0; i < 8; i++) for (const y of [.68, 1.32]) s.push(cyl(.95 + i*.58, y, .09, 10.4, 11, i % 3 ? 'pale' : 'gold', NN), cyl(1.15 + i*.58, y + (y < 1 ? .06 : -.06), .035, 10.4, 12.8, 'gold', NN));
+    for (const x of [.22, 5.78]) s.push(rod([x, 1, 0], [x, 1, 34], 1, 'oak'), cone(x, 1, .18, .1, 0, 3, 'stone'), sph(x, 1, 35, 1.4, 'gold', NL)); for (let i = 0; i < 12; i++){ const t = (i + .5)/12, x = .22 + 5.56*t, z = 33 - Math.sin(t*Math.PI)*7; s.push(rod([.22 + 5.56*i/12, 1, 33 - Math.sin(i/12*Math.PI)*7], [.22 + 5.56*(i + 1)/12, 1, 33 - Math.sin((i + 1)/12*Math.PI)*7], .25, 'rope', NN)); if (i % 2) s.push(sph(x + .03*(e.tail || 0), 1, z - 2.2, 1.6, ['pred', 'ochre', 'pblue'][i % 3], NL), sph(x + .03*(e.tail || 0), 1, z - 2.4, .9, 'lampglass', NN)); }
+    return {w: 6, h: 2, solids: s}; };
+  // the painter's easel (2x2) at the pool's side: the canvas with a hero half painted on it, the stool, the paint box
+  MODELS.px_easel = (lk, sd) => { const s = [], U = [1, 0, 0], V = [0, -.2, .98], W = [0, .98, .2]; for (const x of [.3, 1.1]) s.push(rod([x, .84, 0], [.7 + (x - .7)*.3, .44, 27], .8, 'oak')); s.push(rod([.7, .08, 0], [.7, .46, 25], .8, 'oak', NL), box(.24, .74, 8, 1.16, .92, 9.2, 'wood'));
+    s.push(obox([.7, .68, 17.6], U, V, W, .4*K, 8.6, .5, 'canvas'), obox([.7, .71, 17.6], U, V, W, .33*K, 7.4, .35, 'pblue', NN), obox([.7, .73, 14.4], U, V, W, 4, 3.4, .3, 'crimson', NN), obox([.7, .725, 19.6], U, V, W, 1.7, 2.1, .4, 'skin', NN), obox([.7, .715, 21.6], U, V, W, 2, 1, .5, 'russet', NN), obox([.42, .745, 13], U, V, W, 1.6, 2.6, .2, 'canvas', NN));
+    s.push(cyl(1.5, 1.3, .2, 6, 7.2, 'wood'), ...[0, 2.1, 4.2].map(a => rod([1.5 + Math.cos(a)*.2, 1.3 + Math.sin(a)*.2, 0], [1.5 + Math.cos(a)*.1, 1.3 + Math.sin(a)*.1, 6], .5, 'oak', NL)), box(.2, 1.3, 0, .8, 1.7, 3, 'oak'), box(.2, 1.26, 3, .8, 1.32, 7, 'oak', NL)); for (let i = 0; i < 6; i++) s.push(sph(.28 + i*.09, 1.5, 3.4, .75, ['crimson', 'pblue', 'ochre', 'whitewash', 'pgreen', 'purple'][i], NN)); s.push(ell(1.5, 1.3, 7.6, .16, .11, .4, 'wood', NN)); for (let i = 0; i < 3; i++) s.push(rod([1.42 + i*.07, 1.3, 7.8], [1.36 + i*.13, 1.14, 11], .25, 'wood', NN));
+    return {w: 2, h: 2, solids: s}; };
+  /* ============ Orrinsrest (24 Dec): the cloister of small holy things ============ */
+  // a lean-to roof of slates along x, from its high back (y0, z0) to its eave (y1, z1), courses stepped and a few slates slipped
+  const leanTo = (s, x0, x1, y0, z0, y1, z1, sd) => { const dy = (y1 - y0)*K, dz = z0 - z1, L = Math.hypot(dy, dz), c = dy/L, n = -dz/L, N = 6, V = [0, c, n], W = [0, -n, c];
+    for (let i = 0; i < N; i++){ const t = (i + .5)/N, jut = hh(sd, i, 7) < .3 ? .05 : 0; s.push(obox([(x0 + x1)/2 + jut, y0 + (y1 - y0)*t, z0 - dz*t + (i % 2 ? .3 : 0)], [1, 0, 0], V, W, (x1 - x0)*K/2 + 1, L/N/2 + .7, 1 + (i % 2)*.25, 'slate', i ? NL : {})); }
+    for (let i = 0; i < 5; i++) if (hh(sd, i, 9) < .55){ const t = .2 + hh(sd, i, 10)*.7; s.push(ell(x0 + (x1 - x0)*hh(sd, i, 11), y0 + (y1 - y0)*t, z0 - dz*t + 1.4, .16, .12, 1, 'moss', NN)); }
+    s.push(rod([x0, y0, z0 + 1], [x1, y0, z0 + 1], 1.3, 'pale', NL)); };
+  // a pair of slim columns on one base under one capital
+  const pair = (s, x, y) => { s.push(box(x - .13, y - .17, 0, x + .13, y + .17, 6.5, 'stone'), box(x - .16, y - .2, 6.5, x + .16, y + .2, 7.8, 'pale', NL)); for (const d of [-.08, .08]) s.push(cyl(x, y + d, .062, 7.8, 18, 'pale')); s.push(box(x - .11, y - .17, 17.6, x + .11, y + .17, 18.8, 'pale', NL), box(x - .15, y - .2, 18.8, x + .15, y + .2, 20.2, 'pale')); };
+  // the cloister walk (4x2, set end to end): its back wall, the lean-to roof, a low wall with paired columns and round
+  // arches to the garth; look 0 plain, 1 a saint's niche with a lamp, 2 a long bench with a cushion left on it, 3 ivy over it
+  MODELS.px_cloisterwalk = (lk, sd) => { const s = [], v = lk & 3, H = 30;
+    s.push(box(0, .06, 0, 4, .3, H + 6, 'stone', v === 1 ? {cut: [ell(2, .3, 16, .34, .2, 9)]} : {}), box(0, .04, 0, 4, .36, 3, 'rstone', NL), box(0, .3, 17, 4, .33, 18.2, 'pale', NL));
+    for (let i = 0; i < 9; i++) s.push(box(.2 + H1(sd, i, 1)*3.3, .295, 4 + H1(sd, i, 2)*24, .5 + H1(sd, i, 1)*3.3, .325, 6.4 + H1(sd, i, 2)*24, i % 3 ? 'rstone' : 'pale', NN));
+    s.push(box(0, 1.52, 0, 4, 1.84, 5.4, 'stone'), box(0, 1.48, 5.2, 4, 1.88, 6.5, 'pale', NL));
+    const cuts = [0, 1, 2, 3].map(k => ell(k + .5, 1.7, 20, .36, 1, 7.4)); s.push(box(0, 1.56, 20, 4, 1.84, H - 1.5, 'stone', {cut: cuts}), box(0, 1.5, H - 1.7, 4, 1.9, H, 'pale', NL));
+    for (let k = 0; k < 4; k++){ pair(s, k + (k ? 0 : .16), 1.68); s.push(box(k + .46, 1.82, 26.4, k + .54, 1.89, 29, 'pale', NN)); } pair(s, 3.84, 1.68);
+    leanTo(s, 0, 4, .2, H + 7, 1.95, H, sd);
+    if (v === 1) s.push(cyl(2, .3, .1, 9.4, 15.5, 'pale'), sph(2, .32, 17, 1.7, 'pale'), box(1.6, .26, 7.4, 2.4, .5, 9, 'pale', NL), sph(2.2, .44, 10.2, 1.1, 'lampglass', NN), ...[0, 1, 2].map(i => sph(1.72 + i*.11, .46, 9.8, 1, ['crimson', 'ochre', 'purple'][i], NN)));
+    if (v === 2) s.push(box(.7, .36, 6.4, 3.3, .8, 8, 'oak'), ...[.9, 2, 3.1].map(x => box(x - .08, .4, 0, x + .08, .76, 6.4, 'oak', NL)), box(1.3, .42, 8, 1.8, .76, 9.6, 'pblue', NL), box(2.6, .46, 8, 2.86, .72, 8.8, 'crimson', NN));
+    if (v === 3) for (let i = 0; i < 26; i++){ const t = H1(sd, i, 3), z = 4 + H1(sd, i, 4)*30*(1 - Math.abs(t - .6)); s.push(sph(2.3 + t*1.65, 1.86 + H1(sd, i, 5)*.08, z, 1.5 + H1(sd, i, 6)*1.6, i % 4 ? 'yew' : 'leaf', NN)); }
+    return {w: 4, h: 2, solids: s}; };
+  // the corner of the walk (2x2): two back walls, a square pier to the garth, a hipped roof with a small bell under a cap
+  MODELS.px_cloistercorner = (lk, sd) => { const s = [], H = 30;
+    s.push(box(0, .06, 0, 2, .3, H, 'stone'), box(.06, 0, 0, .3, 2, H, 'stone'), box(0, .04, 0, 2, .36, 3, 'rstone', NL), box(.04, 0, 0, .36, 2, 3, 'rstone', NL));
+    s.push(box(1.46, 1.46, 0, 1.9, 1.9, H - 1.5, 'stone'), box(1.42, 1.42, 0, 1.94, 1.94, 4, 'rstone', NL), box(1.42, 1.42, 19, 1.94, 1.94, 20.4, 'pale', NL), box(1.4, 1.4, H - 1.8, 1.96, 1.96, H, 'pale', NL));
+    for (let i = 0; i < 5; i++) s.push(box(.01 + i*.17, .01 + i*.17, H + i*1.7, 1.99 - i*.17, 1.99 - i*.17, H + i*1.7 + 2, 'slate', i ? NL : {}));
+    s.push(box(.78, .78, H + 5, 1.22, 1.22, H + 10, 'pale')); for (const [x, y] of [[.82, .82], [1.18, .82], [.82, 1.18], [1.18, 1.18]]) s.push(rod([x, y, H + 10], [x, y, H + 17], .7, 'oak'));
+    s.push(ell(1, 1, H + 13, .1, .1, 2.6, 'bronze'), sph(1, 1, H + 10.8, .6, 'iron', NN), cone(1, 1, .4, .03, H + 17, H + 24, 'slate'), sph(1, 1, H + 24.6, .9, 'gold', NL));
+    return {w: 2, h: 2, solids: s}; };
+  // a small thing on its stand (1x1), under a glass with a lamp of its own; the look says which (sim/newplaces.js
+  // SMALL_THINGS, in order), 6 the stand kept empty with a card on it
+  MODELS.px_reliquary = (lk) => { const s = [], v = (lk & 7) % 7, T = 12.6;
+    s.push(box(.24, .24, 0, .76, .76, 1.8, 'pale'), cyl(.5, .5, .14, 1.8, 9.6, 'stone'), cone(.5, .5, .14, .26, 9.6, 11.2, 'pale', NL), box(.2, .2, 11.2, .8, .8, T, 'oak'), box(.26, .26, T, .74, .74, T + .5, ['crimson', 'pblue', 'purple', 'pgreen', 'pblue', 'ochre', 'whitewash'][v], NN));
+    const c = .5, z = T + .5;
+    if (v === 0) s.push(cone(c, c, .13, .06, z, z + 3.6, 'bronze'), rod([c, c, z + 3.6], [c, c, z + 6.4], .6, 'oak', NL), rod([.6, .62, z + .3], [.55, .58, z + 2.4], .25, 'soot', NN));
+    if (v === 1) s.push(box(.3, .36, z, .7, .66, z + 1.5, 'cream'), box(.32, .38, z + 1.5, .5, .64, z + 2, 'whitewash', NN), rod([.5, .34, z + 1.7], [.5, .72, z + 1.4], .3, 'crimson', NN));
+    if (v === 2) s.push(cyl(c, c, .11, z, z + 1.4, 'iron'), cyl(c, c, .085, z + 1.4, z + 4.4, 'lampglass', NN), cone(c, c, .1, .02, z + 4.4, z + 6, 'iron', NL), ell(c, c, z + 6.6, .07, .02, 1.3, 'iron', NN));
+    if (v === 3) s.push(rod([c, c, z], [c, c, z + 3.4], 1.3, 'wood'), box(.41, .46, z + 3, .6, .55, z + 5, 'wood'), ...[.43, .48, .53, .58].map((x, i) => rod([x, .5, z + 5], [x, .5, z + 7 + (i % 3 ? .8 : 0)], .5, 'wood', NN)), rod([.4, .5, z + 3.8], [.33, .5, z + 5.4], .5, 'wood', NN));
+    if (v === 4) s.push(ell(.5, .54, z + 1, .11, .2, 1.1, 'russet'), cyl(.5, .42, .09, z + 1, z + 3.4, 'russet', NL), box(.44, .6, z + 1.5, .54, .68, z + 2, 'ochre', NN), rod([.44, .5, z + 2.2], [.56, .5, z + 2.2], .25, 'cream', NN));
+    if (v === 5) s.push(cone(c, c, .09, .13, z, z + 3.8, 'pblue'), cyl(c, c, .1, z + 3.6, z + 3.9, 'soot', NN), rod([.64, c, z + 1], [.7, c, z + 2.8], .45, 'pblue', NN), box(.56, .58, z + 3, .64, .66, z + 4, 'cream', NN));
+    if (v === 6) s.push(obox([.5, .54, z + 1.6], [1, 0, 0], [0, .5, .86], [0, -.86, .5], 4, 2, .3, 'cream'), rod([.36, .66, z + 1.1], [.58, .66, z + 1.1], .2, 'soot', NN), rod([.36, .6, z + 1.9], [.64, .6, z + 1.9], .2, 'soot', NN));
+    else for (const [x, y] of [[.24, .24], [.76, .24], [.24, .76], [.76, .76]]) s.push(rod([x, y, T], [x, y, T + 9.4], .35, 'brass', NN));
+    if (v !== 6) for (const [x0, y0, x1, y1] of [[.24, .24, .76, .24], [.76, .24, .76, .76], [.76, .76, .24, .76], [.24, .76, .24, .24]]) s.push(rod([x0, y0, T + 9.4], [x1, y1, T + 9.4], .4, 'brass', NL), rod([x0, y0, T + 9.4], [c, c, T + 12.4], .3, 'brass', NN));
+    s.push(cyl(.2, .8, .06, 0, 1, 'iron', NL), rod([.2, .8, 0], [.2, .8, T + 6.2], .4, 'iron', NL), rod([.2, .8, T + 6.2], [.36, .68, T + 7.2], .35, 'iron', NN), sph(.36, .68, T + 6, 1.1, 'lampglass', NN));
+    return {w: 1, h: 1, solids: s}; };
+  // Orrin asleep under his canopy (3x2): the pilgrim in stone where he sat down, his hat over his eyes, his staff by him and
+  // his boots off, candles and small gifts round the step; the keepers' cat on his lap
+  MODELS.px_orrinrest = (lk, sd) => { const s = [], e = E();
+    s.push(box(.1, .1, 0, 2.9, 1.9, 2.6, 'rstone'), box(.3, .26, 2.6, 2.7, 1.74, 4.6, 'stone'));
+    // the canopy, over his head end only
+    for (const [x, y] of [[.42, .36], [1.36, .36], [.42, 1.62], [1.36, 1.62]]) s.push(box(x - .1, y - .1, 4.6, x + .1, y + .1, 6.4, 'pale', NL), cyl(x, y, .065, 6.4, 33, 'oak'));
+    s.push(box(.3, .26, 32, 1.48, 1.74, 34, 'oak'), gable(.22, .18, 1.56, 1.82, 34, 43, 'y', 'slate'), rod([.89, .16, 43.4], [.89, 1.84, 43.4], 1, 'pale', NL), sph(.89, 1.84, 44.6, 1.1, 'gold', NL));
+    // the tree stump he leaned on, and him
+    s.push(cyl(.86, .84, .3, 4.6, 17, 'stone'), cyl(.86, .84, .26, 17, 17.6, 'pale', NL));
+    s.push(ell(1.24, .94, 8, .3, .3, 4.4, 'pale'), rod([1.08, .92, 7], [1.02, .9, 15.4], 4.4, 'pale'), sph(1.0, .92, 20, 3.2, 'pale'), ell(1.05, .94, 21.8, .28, .28, 1.2, 'stone'), ell(1.03, .93, 22.8, .15, .15, 2, 'stone', NL));
+    for (const y of [.8, 1.12]) s.push(rod([1.3, y, 7.4], [1.78, y, 9.6], 2, 'pale'), rod([1.78, y, 9.6], [2.2, y + (y > 1 ? .08 : -.04), 6], 1.7, 'pale'), ell(2.26, y + (y > 1 ? .08 : -.04), 6.4, .1, .07, 1.9, 'pale', NL));
+    s.push(rod([1.08, 1.2, 15], [1.34, 1.26, 11], 1.5, 'pale', NL), rod([1.34, 1.26, 11], [1.5, 1.04, 10.8], 1.2, 'pale', NL), rod([.7, 1.42, 4.6], [1.2, .62, 31], .7, 'oak'), sph(1.2, .62, 31, 1.1, 'oak', NL));
+    s.push(ell(2.4, .62, 5.8, .09, .16, 1.3, 'russet', NL), cyl(2.4, .55, .07, 6, 8.6, 'russet', NL), ell(2.2, .56, 5.8, .09, .15, 1.3, 'russet', NL), cyl(2.2, .5, .07, 6, 8.6, 'russet', NL));
+    // the cat: she breathes, looks round, and her tail comes and goes
+    const b = .4*(e.breath || 0), lx = .05*(e.look || 0); s.push(ell(1.62, .98, 12.2, .17, .13, 1.9 + b, 'ochre'), sph(1.78 + lx*.4, 1.04 + lx, 13.8, 1.35, 'ochre'), cone(1.76 + lx*.4, .99 + lx, .03, .005, 14.6, 16, 'ochre', NN), cone(1.79 + lx*.4, 1.1 + lx, .03, .005, 14.6, 16, 'ochre', NN), rod([1.46, 1.02, 12], [1.5 + .05*(e.tail || 0), 1.22, 11 + (e.tail || 0)], .5, 'ochre', NN));
+    // candles in clusters, some burned to nothing, and what people left
+    for (let i = 0; i < 16; i++){ const x = .5 + H1(sd, i, 21)*2, y = 1.42 + H1(sd, i, 22)*.24, z = i % 2 ? 4.6 : 2.6, y2 = i % 2 ? y : 1.8, h = .8 + H1(sd, i, 23)*2.8; s.push(cyl(x, y2, .032, z, z + h, i % 4 ? 'cream' : 'ochre', NN)); if (i % 3) s.push(sph(x, y2, z + h + .6, .55, 'lampglass', NN)); }
+    for (let i = 0; i < 9; i++) s.push(sph(.3 + H1(sd, i, 24)*2.5, 1.84, 3, .8 + H1(sd, i, 25)*.5, ['crimson', 'ochre', 'purple', 'whitewash'][i % 4], NN));
+    return {w: 3, h: 2, solids: s}; };
+
+  /* ============ The Guildmoot (24 Dec): the field where every guild may camp and none may draw ============ */
+  // a guild's moot tent (3x3), recoloured to the guild that has it (view/bannerart.js liveryCloth: red its field, gold its
+  // trim). look 0 the flap tied open, a table and stools under the awning; 1 half shut, one lamp, the stools stacked;
+  // 2 struck: the pale grass where it stood, pegs, poles and a cold fire, the pitch kept for them
+  MODELS.px_moottent = (lk, sd) => { const s = [], v = (lk & 3) % 3, A = 'red', B = 'gold', Hw = 15, Hr = 37;
+    if (v === 2){ for (let i = 0; i < 15; i++){ const a = i/15*6.283 + H1(sd, i, 1)*.3, q = .55 + H1(sd, i, 2)*.75; s.push(ell(1.5 + Math.cos(a)*q, 1.4 + Math.sin(a)*q*.86, 0, .42 + H1(sd, i, 3)*.2, .34 + H1(sd, i, 4)*.18, .5, i % 4 ? 'grass' : 'hay', NN)); }
+      for (let i = 0; i < 12; i++){ const a = i/12*6.283 + .2, x = 1.5 + Math.cos(a)*(1.26 + H1(sd, i, 5)*.14), y = 1.45 + Math.sin(a)*(1.22 + H1(sd, i, 5)*.14); if (i % 5 === 3) continue; s.push(rod([x, y, 0], [x + Math.cos(a)*.08, y + Math.sin(a)*.08, 2.6], .5, 'oak', NL)); }
+      for (let i = 0; i < 4; i++) s.push(rod([.5, .6 + i*.09, 1 + (i % 2)*1.1], [2.3, .7 + i*.08, 1 + (i % 2)*1.1], .8, i % 2 ? 'oak' : 'wood')); for (const x of [.9, 1.9]) s.push(rod([x, .52, .4], [x, .98, 2.9], .5, 'rope', NL));
+      for (let i = 0; i < 3; i++) s.push(ell(2.3, 1.7, .5 + i*.8, .2 - i*.02, .17 - i*.02, .6, 'rope', NL));
+      for (let i = 0; i < 8; i++){ const a = i/8*6.283; s.push(ell(1.1 + Math.cos(a)*.3, 1.95 + Math.sin(a)*.26, .3, .1, .09, 1.4, i % 2 ? 'stone' : 'rstone', NL)); } s.push(ell(1.1, 1.95, 0, .24, .2, .8, 'char', NN), rod([.98, 1.9, .8], [1.24, 2.02, 1.3], .5, 'char', NN));
+      s.push(rod([2.5, .4, 0], [2.5, .4, 9], .6, 'oak'), box(2.34, .4, 6, 2.68, .44, 9, 'cream', NL)); return {w: 3, h: 3, solids: s}; }
+    for (let i = 0; i < 8; i++){ const x0 = .34 + i*.29; s.push(box(x0, .34, 0, x0 + .29, 1.94, Hw, i % 2 ? B : A, {noLine: i > 0 && i < 7})); }
+    s.push(gable(.22, .26, 2.78, 2.04, Hw - .6, Hr, 'x', A)); for (const x of [.8, 1.5, 2.2]) s.push(gable(x - .1, .25, x + .1, 2.05, Hw - .4, Hr + .5, 'x', B, NL));
+    for (let k = 0; k < 9; k++) s.push(sph(.36 + k*.285, 2.05, Hw - .8, 1.5, k % 2 ? A : B, NL));
+    s.push(box(1.1, 1.92, 0, v ? 1.36 : 1.92, 1.96, Hw - 1.6, 'soot', NL)); if (v) s.push(rod([1.4, 1.98, 1], [1.4, 1.98, Hw - 2], 1.2, B, NL), rod([1.4, 2, 7], [1.62, 2, 7.4], .3, 'rope', NN));
+    else { s.push(rod([1.04, 1.98, 1], [.98, 1.98, Hw - 2], 1.7, A, NL), rod([1.98, 1.98, 1], [2.04, 1.98, Hw - 2], 1.7, A, NL));
+      s.push(obox([1.5, 2.36, Hw + .6], [1, 0, 0], [0, .97, -.24], [0, .24, .97], .74*K, .36*K, .4, B)); for (const x of [.8, 2.2]) s.push(rod([x, 2.68, 0], [x, 2.68, Hw - 1], .6, 'oak')); }
+    for (const x of [.24, 2.76]){ s.push(rod([x, 1.15, 0], [x, 1.15, Hr + 8], .9, 'oak'), sph(x, 1.15, Hr + 8.6, 1.1, 'brass', NL), obox([x + .22, 1.16, Hr + 5.4], [1, 0, 0], [0, 1, 0], [0, 0, 1], .2*K, .4, 1.9, x < 1 ? A : B, NL), rod([x, 1.15, Hr + 2], [x < 1 ? .02 : 2.98, .5, 0], .25, 'rope', NN), rod([x, 1.15, Hr + 2], [x < 1 ? .02 : 2.98, 2.2, 0], .25, 'rope', NN)); }
+    s.push(ell(2.5, 2.1, 6.4, .2, .04, 4.8, A), ell(2.5, 2.12, 6.4, .09, .03, 2, B, NL));
+    if (!v){ s.push(box(1.12, 2.3, 5.6, 1.88, 2.62, 6.6, 'oak'), box(1.2, 2.36, 0, 1.28, 2.56, 5.6, 'oak', NL), box(1.72, 2.36, 0, 1.8, 2.56, 5.6, 'oak', NL), cyl(1.36, 2.46, .06, 6.6, 8.8, 'bronze', NL), box(1.52, 2.38, 6.6, 1.76, 2.54, 7.1, 'cream', NN), cyl(.82, 2.5, .13, 3.4, 4.4, 'wood'), cyl(.82, 2.5, .05, 0, 3.4, 'oak', NL), cyl(2.24, 2.44, .13, 3.4, 4.4, 'wood'), cyl(2.24, 2.44, .05, 0, 3.4, 'oak', NL)); }
+    else s.push(cyl(.74, 2.24, .13, 0, 1, 'wood', NL), cyl(.76, 2.26, .13, 1.6, 2.6, 'wood', NL), rod([.75, 2.25, 0], [.75, 2.25, 6], .4, 'oak', NL), box(1.9, 2.16, 0, 2.3, 2.44, 3.4, 'oak'));
+    s.push(rod([1.7, 2.02, Hw - 1], [1.7, 2.16, Hw - 2], .3, 'iron', NN), sph(1.7, 2.18, Hw - 3.8, 1.2, 'lampglass', NN));
+    return {w: 3, h: 3, solids: s}; };
+  // a side of the ring (4x1, two of them with a gap between): turned posts, two ropes with rags tied on them
+  MODELS.px_ringrope = (lk, sd) => { const s = [];
+    for (let i = 0; i < 4; i++){ const x = .16 + i*1.22; s.push(cyl(x, .5, .075, 0, 13, 'oak'), sph(x, .5, 13.4, 1.8, 'crimson', NL), cyl(x, .5, .13, 0, 1.4, 'earth', NL)); }
+    for (const z of [6.4, 11]) for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++){ const a = .16 + (i + k/4)*1.22, b = .16 + (i + (k + 1)/4)*1.22, d = t => Math.sin(t*Math.PI)*1.5; s.push(rod([a, .5, z - d(k/4)], [b, .5, z - d((k + 1)/4)], .55, 'rope', NL)); }
+    for (let i = 0; i < 5; i++){ const x = .5 + H1(sd, i, 1)*3; s.push(box(x, .47, 6.4, x + .07, .53, 9.6, ['crimson', 'pblue', 'ochre', 'pgreen', 'purple'][i], NN)); }
+    return {w: 4, h: 1, solids: s}; };
+  // the pell (1x1): a post hacked to a waist, bound with rope, a dented pot for a head and a shield on its arm
+  MODELS.px_pell = (lk) => { const s = [];
+    s.push(cyl(.5, .5, .24, 0, 1.6, 'earth', NL), cyl(.5, .5, .13, 0, 9, 'oak'), cyl(.5, .5, .1, 9, 14, 'newwood', NL), cyl(.5, .5, .13, 14, 21, 'oak'), rod([.12, .5, 17], [.9, .5, 17], 1, 'oak'));
+    for (const z of [5, 6.2, 7.4]) s.push(cyl(.5, .5, .145, z, z + .8, 'rope', NN)); s.push(sph(.5, .5, 23, 3, 'canvas'), ell(.5, .5, 24.6, .16, .16, 2.2, 'steel'), cyl(.5, .5, .2, 23.8, 24.5, 'steel', NL), box(.46, .34, 26, .54, .66, 28.2, 'crimson', NL));
+    s.push(ell(.86, .56, 14.6, .16, .05, 4.2, lk & 1 ? 'pblue' : 'crimson'), ell(.86, .6, 14.6, .05, .04, 1.3, 'iron', NL)); return {w: 1, h: 1, solids: s}; };
+  // the moot fire (2x2): a ring of stones, a kettle on its chain, and a split log on three sides, worn shiny
+  MODELS.px_mootfire = (lk, sd) => { const s = []; for (let i = 0; i < 12; i++){ const a = i/12*6.283; s.push(ell(1 + Math.cos(a)*.44, 1 + Math.sin(a)*.4, .6, .11 + H1(sd, i, 1)*.03, .1, 1.7 + H1(sd, i, 2), i % 3 ? 'stone' : 'rstone', NL)); }
+    s.push(ell(1, 1, 0, .38, .34, 1.2, 'char', NN)); for (let i = 0; i < 5; i++){ const a = i*1.257 + .3; s.push(rod([1 + Math.cos(a)*.32, 1 + Math.sin(a)*.28, .8], [1 - Math.cos(a)*.04, 1 - Math.sin(a)*.04, 4.4], .9, i % 2 ? 'char' : 'bark', NL)); }
+    s.push(cone(1, 1, .26, .02, 1.6, 11, 'fire', {noShadow: true, noLine: true}), cone(.84, 1.1, .15, .01, 1.6, 7.6, 'ember', {noShadow: true, noLine: true}), cone(1.14, .92, .14, .01, 1.6, 8.6, 'fire', {noShadow: true, noLine: true}));
+    for (const a of [.5, 2.6, 4.7]) s.push(rod([1 + Math.cos(a)*.62, 1 + Math.sin(a)*.58, 0], [1, 1, 24], .7, 'iron')); s.push(rod([1, 1, 23], [1, 1, 14], .3, 'soot', NN), ell(1, 1, 11.4, .19, .19, 3, 'iron'), cyl(1, 1, .19, 12.6, 13.6, 'soot', NL));
+    for (const [x0, y0, x1, y1] of [[.3, .16, 1.7, .12], [.12, .5, .16, 1.7]]) s.push(rod([x0, y0, 3], [x1, y1, 3], 2.4, 'bark'), rod([x0, y0, 5], [x1, y1, 5], 1, 'newwood', NL)); s.push(cyl(1.76, 1.7, .05, 0, 2, 'bronze', NL), cyl(1.62, 1.8, .05, 0, 2, 'wood', NL));
+    return {w: 2, h: 2, solids: s}; };
+  // the peace post (1x1): a tall carved oak with every guild's ribbon nailed to it and the marshal's horn on a peg
+  MODELS.px_peacepost = (lk, sd) => { const s = []; for (let i = 0; i < 6; i++) s.push(ell(.5 + Math.cos(i*1.05)*.24, .5 + Math.sin(i*1.05)*.22, .4, .13, .12, 2, i % 2 ? 'stone' : 'rstone', NL));
+    s.push(box(.38, .38, 0, .62, .62, 44, 'oak')); for (const z of [9, 18, 27, 36]) s.push(box(.34, .34, z, .66, .66, z + 1.8, 'wood', NL)); s.push(cone(.5, .5, .2, .04, 44, 51, 'oak'), sph(.5, .5, 51.6, 1.2, 'gold', NL));
+    const C = ['crimson', 'pblue', 'ochre', 'pgreen', 'purple', 'whitewash', 'russet']; for (let i = 0; i < 18; i++){ const z = 12 + (i*7 % 27), d = i % 2, x = .4 + H1(sd, i, 1)*.2, L = 3 + H1(sd, i, 2)*5, w = (H1(sd, i, 3) - .5)*.12; s.push(d ? rod([x, .64, z], [x + w, .7, z - L], .55, C[i % 7], NN) : rod([.64, x, z], [.7, x + w, z - L], .55, C[(i*3) % 7], NN)); }
+    s.push(rod([.6, .64, 23], [.7, .72, 23.6], .4, 'iron', NN), rod([.7, .74, 23], [.52, .78, 19.4], .9, 'cream', NL), rod([.52, .78, 19.4], [.36, .78, 20.6], 1.4, 'cream', NL)); return {w: 1, h: 1, solids: s}; };
+
+  /* ============ Barefold (24 Dec): the Ashen Cult's old camp, and the people who walked out of it ============ */
+  // a length of the old black fence (4x1). look 0 standing, no two stakes alike; 1 half pulled down, a daisy painted on
+  // what is left; 2 stumps, with clover come up between them
+  MODELS.px_ashpale = (lk, sd) => { const s = [], v = (lk & 3) % 3, N = 13;
+    for (let i = 0; i < N; i++){ const x = .16 + i*(3.68/(N - 1)), q = H1(sd, i, 1), y = .5 + (H1(sd, i, 2) - .5)*.1, lean = (H1(sd, i, 3) - .5)*.14, gone = v === 2 || v === 1 && (i*5 + (sd % 3)) % 7 < 3, H = gone ? 2 + q*4 : 25 + q*8, r = 2.5 + H1(sd, i, 4)*.7;
+      const tx = x + lean*(gone ? .1 : 1), m = i % 4 === 1 ? 'soot' : 'char'; s.push(rod([x, y, 0], [tx, y, H], r, m));
+      if (gone) s.push(cyl(tx, y, .075, H, H + .7, 'oak', NL)); else s.push(cone(tx, y, .1, .012, H, H + 5.5, m)); s.push(ell(x, y + .06, 0, .14, .12, 1.3, i % 3 ? 'earth' : 'grass', NL)); }
+    if (v === 0) for (const z of [8, 19]) s.push(rod([.1, .6, z], [3.9, .6, z + (H1(sd, z, 5) - .5)*2], 1, 'oak', NL)); if (v === 1) s.push(rod([.1, .6, 8], [2.1, .6, 9], 1, 'oak', NL), rod([2.5, .82, .9], [3.8, .74, .9], 2.2, 'char'), rod([2.7, .96, .9], [3.7, .94, .9], 2, 'soot', NL));
+    if (v === 1) for (const [fx, z] of [[.78, 15], [1.36, 11.5]]){ for (let k = 0; k < 6; k++){ const a = k*1.047; s.push(sph(fx + Math.cos(a)*.075, .63, z + Math.sin(a)*1.9, .8, 'whitewash', NN)); } s.push(sph(fx, .64, z, .8, 'ochre', NN)); }
+    for (let i = 0; i < (v ? 11 : 4); i++) s.push(sph(.2 + H1(sd, i, 6)*3.6, .3 + H1(sd, i, 7)*.56, .8 + H1(sd, i, 8)*1.6, 1.1 + H1(sd, i, 9)*.7, i % 4 ? 'leaf' : 'moss', NL)); if (v === 2) for (let i = 0; i < 7; i++) s.push(sph(.3 + H1(sd, i, 10)*3.4, .5 + H1(sd, i, 11)*.4, 2.8, .7, i % 3 ? 'whitewash' : 'purple', NN));
+    return {w: 4, h: 1, solids: s}; };
+  // the altar that was made an oven (3x3): three steps of black stone with an arch knocked through its front and lined in
+  // brick, the fire in it, the slab above where the loaves cool, a flue run up behind out of the broken idol, trays and a peel
+  MODELS.px_altaroven = (lk, sd) => { const s = [], ow = 1.5, mouth = {cut: [ell(ow, 2.3, 9, .4, .7, 9.5), box(ow - .4, 1.6, 3, ow + .4, 2.9, 9)]};
+    s.push(box(.12, .3, 0, 2.88, 2.7, 3, 'basalt'), box(.3, .42, 3, 2.7, 2.36, 19, 'basalt', mouth), box(.22, .34, 19, 2.78, 2.44, 21.6, 'black'), box(.28, .4, 21.6, 2.72, 2.38, 22.4, 'basalt', NL));
+    s.push(box(1.04, 1.7, 3.2, 1.96, 1.8, 17, 'soot', NL)); for (let i = 0; i < 9; i++){ const a = Math.PI*(i + .5)/9; s.push(obox([ow + Math.cos(a)*.47, 2.38, 9 + Math.sin(a)*10.4], [Math.sin(a), 0, -Math.cos(a)*.7], [0, 1, 0], [Math.cos(a)*.7, 0, Math.sin(a)], 1.8, 1, 1.5, i % 2 ? 'brick' : 'russet', NL)); }
+    for (const x of [ow - .47, ow + .47]) for (let k = 0; k < 3; k++) s.push(box(x - .08, 2.32, 3 + k*2.1, x + .08, 2.42, 4.9 + k*2.1, k % 2 ? 'russet' : 'brick', NL));
+    s.push(box(1.1, 1.8, 3, 1.9, 2.4, 3.8, 'char', NN)); for (let i = 0; i < 7; i++) s.push(sph(1.18 + i*.107, 2.04 + H1(sd, i, 1)*.2, 4.3, 1.4, i % 3 ? 'ember' : 'char', NN));
+    s.push(cone(1.5, 2.06, .18, .01, 4, 13, 'fire', NN), cone(1.28, 2.1, .13, .01, 4, 9.6, 'ember', NN), cone(1.7, 2.08, .12, .01, 4, 10.6, 'fire', NN));
+    // the carving on the slab's edge, a frightening thing with a hat on
+    for (const x of [.62, 2.38]) s.push(ell(x, 2.38, 12, .15, .05, 4, 'pale', NL), sph(x - .06, 2.44, 13, .7, 'soot', NN), sph(x + .06, 2.44, 13, .7, 'soot', NN), rod([x - .07, 2.44, 10], [x + .07, 2.44, 10], .4, 'soot', NN)); s.push(cyl(.62, 2.42, .16, 15.4, 16.1, 'hay', NL), ell(.62, 2.42, 16.8, .09, .08, 1.9, 'hay', NL), cyl(.62, 2.42, .098, 16.1, 16.8, 'crimson', NN));
+    // the flue, out of the idol's stump
+    s.push(cone(1.5, .74, .42, .26, 22, 30, 'black'), cyl(1.5, .74, .17, 29, 45, 'brick'), cyl(1.5, .74, .21, 44, 46.2, 'russet', NL), cyl(1.5, .74, .12, 46, 46.4, 'soot', NN)); for (const [x, z] of [[1.16, 26], [1.86, 25]]) s.push(rod([x, .8, z], [x + (x < 1.5 ? -.16 : .12), .84, z + 5], 1.5, 'black', NL));
+    // the loaves on the slab and a tray of buns, the last of them on the step
+    for (let i = 0; i < 7; i++) s.push(ell(.5 + (i % 4)*.28, 1.3 + Math.floor(i/4)*.42 + H1(sd, i, 2)*.06, 23.6, .13, .1, 1.9, i % 3 ? 'bread' : 'ochre')); s.push(box(1.9, 1.3, 22.4, 2.62, 2.1, 23, 'oak')); for (let i = 0; i < 9; i++) s.push(ell(2.02 + (i % 3)*.23, 1.46 + Math.floor(i/3)*.25, 23.5, .085, .075, 1.4, i === 4 ? 'char' : 'bread', NL));
+    s.push(rod([2.84, 1.5, 1], [2.84, 1.04, 33], .7, 'newwood'), obox([2.84, 1.02, 35], [1, 0, 0], [0, 1, 0], [0, 0, 1], 2.6, .5, 4, 'newwood')); for (let i = 0; i < 5; i++) s.push(rod([.2 + (i % 3)*.13, 2.5, 3.8 + Math.floor(i/3)*1.7], [.2 + (i % 3)*.13, 2.84, 3.8 + Math.floor(i/3)*1.7], .85, i % 2 ? 'birch' : 'oak', NL));
+    s.push(ell(.86, 2.78, 3, .17, .14, 3.4, 'burlap'), cyl(.86, 2.78, .06, 6, 7, 'burlap', NL)); return {w: 3, h: 3, solids: s}; };
+  // a pair of shoes at (x, y, z), their size and stuff by k; toes to the front
+  const shoes = (s, x, y, z, k) => { const m = ['leather', 'russet', 'bark', 'crimson', 'ochre', 'pblue'][k % 6], q = .8 + (k*7 % 5)*.09, boot = k % 4 === 1; for (const d of [-.075, .075]) s.push(ell(x + d*q, y + .06, z + .9, .058*q, .13*q, 1.2, m, NN), cyl(x + d*q, y - .03, .055*q, z + .6, z + (boot ? 4.6 : 2.2)*q, m, NN)); };
+  // the rack by the way in (2x1): a pair for everyone still up in the hills, dusted each morning, a small roof over them
+  MODELS.px_shoerack = (lk, sd) => { const s = []; for (const x of [.1, 1.9]) s.push(box(x - .06, .24, 0, x + .06, .36, 24, 'oak'), box(x - .06, .66, 0, x + .06, .76, 22, 'oak', NL));
+    for (const z of [3, 9, 15]){ s.push(box(.08, .26, z, 1.92, .82, z + 1, z === 9 ? 'wood' : 'newwood')); for (let i = 0; i < 6; i++){ if ((i*3 + z + (sd % 5)) % 8 === 0) continue; shoes(s, .28 + i*.29, .54, z + 1, i + z + (sd % 7)); s.push(box(.26 + i*.29, .82, z - 1.6, .33 + i*.29, .84, z + .4, 'cream', NN)); } }
+    s.push(box(.02, .2, 15.9, 1.98, .27, 21, 'oak', NL), obox([1, .4, 24.4], [1, 0, 0], [0, .96, -.27], [0, .27, .96], 1.08*K, .32*K, .8, 'thatch')); return {w: 2, h: 1, solids: s}; };
+  // the sermon poles with a line between them and the washing out (4x1): the cloth lifts and falls in the air
+  MODELS.px_bannerline = (lk, sd) => { const s = [], e = E(), a = (e.breath || 0)*.05 + (e.tail || 0)*.05; for (const x of [.2, 3.8]) s.push(rod([x, .5, 0], [x, .5, 40], 1.1, 'char'), rod([x - .3, .5, 36], [x + .3, .5, 36], .7, 'char', NL), sph(x, .5, 41, 1.5, 'iron', NL), ell(x, .5, 0, .17, .15, 1.6, 'rstone', NL), sph(x, .5, 43.2, 1.1, 'leaf', NN));
+    const zAt = x => 27 - Math.sin((x - .2)/3.6*Math.PI)*2.4; for (let k = 0; k < 10; k++) s.push(rod([.2 + k*.36, .5, zAt(.2 + k*.36)], [.56 + k*.36, .5, zAt(.56 + k*.36)], .35, 'rope', NN));
+    const W = [['whitewash', .42, 13], ['ochre', .3, 8], ['pblue', .36, 10], ['cream', .5, 15], ['russet', .24, 7], ['pgreen', .34, 9], ['whitewash', .22, 6]]; let x = .42; W.forEach(([m, w, h], i) => { const z = zAt(x + w/2), d = a*(1 + i % 3)*(i % 2 ? 1 : .6); s.push(obox([x + w/2, .5 + d*h*.03, z - h/4], [1, 0, 0], [0, 1, 0], [0, -d*.7, 1], w/2*K, .5, h/4, m, NL), obox([x + w/2, .5 + d*h*.1, z - h*.74], [1, 0, 0], [0, 1, 0], [0, -d*1.6, 1], w/2*K, .5, h/4, m, NL)); if (i === 3) s.push(box(x, .47, z - 15.4, x + w, .53, z - 14, 'crimson', NN)); x += w + .09; });
+    s.push(cyl(1.2, .86, .17, 0, 3.4, 'wood'), ell(1.2, .86, 3.6, .15, .13, 1.6, 'cream', NL)); return {w: 4, h: 1, solids: s}; };
+  // the iron masks turned up and planted (2x1): a plank on stones, five faces with thyme, sage and marigolds in them
+  MODELS.px_maskpots = (lk, sd) => { const s = []; for (const x of [.3, 1.7]) s.push(box(x - .16, .3, 0, x + .16, .72, 5, 'rstone')); s.push(box(.06, .24, 5, 1.94, .78, 6.4, 'oak'));
+    for (let i = 0; i < 5; i++){ const x = .26 + i*.37, z = 6.4, m = ['iron', 'soot', 'iron', 'slagrust', 'iron'][i]; s.push(cone(x, .52, .1, .17, z, z + 6, m), cyl(x, .52, .175, z + 5.4, z + 6.4, m, NL)); for (const d of [-.06, .06]) s.push(ell(x + d, .67, z + 3.8, .05, .04, 1.1, 'black', NN)); s.push(rod([x - .04, .68, z + 1.7], [x + .04, .68, z + 1.7], .4, 'black', NN));
+      for (let k = 0; k < 9; k++) s.push(sph(x + (H1(sd, i*9 + k, 1) - .5)*.32, .52 + (H1(sd, i*9 + k, 2) - .5)*.28, z + 7 + H1(sd, i*9 + k, 3)*4, 1.1 + H1(sd, i*9 + k, 4)*.5, i % 2 ? 'leaf' : 'moss', NN)); if (i % 2) for (let k = 0; k < 5; k++) s.push(sph(x + (H1(sd, k, i) - .5)*.34, .6, z + 10 + H1(sd, k, 7 + i)*2.4, .8, i === 1 ? 'ochre' : 'purple', NN)); }
+    s.push(cyl(1.0, .86, .1, 0, 3, 'canvas', NL)); return {w: 2, h: 1, solids: s}; };
+  // the watch's lamp by the fence (1x1): one of the Cult's own braziers, turned down low and shaded towards the hills, a loaf by it
+  MODELS.px_coldlamp = () => { const s = []; for (const a of [.5, 2.6, 4.7]) s.push(rod([.5 + Math.cos(a)*.34, .5 + Math.sin(a)*.32, 0], [.5 + Math.cos(a)*.1, .5 + Math.sin(a)*.1, 14], .8, 'black'));
+    s.push(cone(.5, .5, .1, .27, 12, 17, 'iron'), cyl(.5, .5, .23, 16.4, 17.6, 'ember', NN), cone(.5, .52, .1, .01, 17, 22, 'fire', NN), cone(.42, .5, .07, .01, 17, 20, 'ember', NN));
+    s.push(obox([.5, .2, 21], [1, 0, 0], [0, 1, 0], [0, 0, 1], .3*K, .6, 5, 'slagrust'), rod([.3, .22, 14], [.3, .2, 25], .4, 'iron', NL), rod([.7, .22, 14], [.7, .2, 25], .4, 'iron', NL)); s.push(cyl(.86, .8, .11, 0, 5, 'wood'), ell(.86, .8, 5.8, .08, .07, 1.2, 'bread', NL)); return {w: 1, h: 1, solids: s}; };
+  // the wall of shoes indoors (2x1): five shelves to the ceiling, a tag on every pair, the lowest shelf's tags still blank
+  MODELS.px_shoeshelf = (lk, sd) => { const s = [box(.03, .16, 0, 1.97, .24, 38, 'wood')]; for (const x of [.05, 1.95]) s.push(box(x - .05, .16, 0, x + .05, .72, 38.6, 'oak'));
+    for (let r = 0; r < 5; r++){ const z = 1.4 + r*7.4; s.push(box(.06, .2, z - 1, 1.94, .74, z, 'oak')); for (let i = 0; i < 6; i++){ if (r && (i*5 + r*3 + (sd % 7)) % 11 === 0) continue; shoes(s, .26 + i*.295, .46, z, i*3 + r*5 + (sd % 9)); s.push(rod([.26 + i*.295, .74, z - .2], [.26 + i*.295, .76, z - 1.4], .2, 'rope', NN), box(.225 + i*.295, .74, z - 3, .3 + i*.295, .77, z - 1.3, r ? 'cream' : 'whitewash', NN)); } }
+    s.push(box(0, .12, 38, 2, .78, 39.4, 'oak', NL)); return {w: 2, h: 1, solids: s}; };
   for (const id of ['px_fawnpen', 'px_foxhutch', 'px_owlpost', 'px_lonepier']) easeLive(id);
+  for (const id of ['px_turfhouse', 'px_turfbank', 'px_goatfold', 'px_villa', 'px_longpool', 'px_feasttable', 'px_orrinrest', 'px_bannerline']) easeLive(id, true);
 }

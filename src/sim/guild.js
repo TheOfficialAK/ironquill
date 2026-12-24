@@ -32,7 +32,7 @@ import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { marksOf } from './ascension.js';
-import { mergeRun } from './bonds.js';      // bonds for every member (iq-m5-332)
+import { jokesFor, keepJokes } from './jokes.js'; import { mergeRun } from './bonds.js';      // bonds for every member (iq-m5-332)
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
 import { entState, GRADES } from './realm.js';
 import { The, the } from './words.js';
@@ -188,7 +188,7 @@ export function startOf(g, site, names){
   for (const p of party){ const TT = wornTitles(g, p.name); if (TT.length) p.titles = TT; }      // the titles the Hall of Fame and the Tourney give, worn into the contract (sim/fametitles.js)
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
-  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')) * 100) / 100,
+  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), jokes: jokesFor(g), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')) * 100) / 100,
     site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
 }
 
@@ -230,7 +230,7 @@ export function settle(g, run){
   // time at the hall: bonds settle a little, moods ease halfway back to normal
   // (iq-m5-332: only the pairs the run could touch, two of its own heroes, take its value; the Company's eased 3% as before.
   // Until then the whole guild's bonds were replaced by the run's copy and every bond eased each settle, a squad's too)
-  mergeRun(g, run, R);
+  mergeRun(g, run, R); keepJokes(g, run);
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)

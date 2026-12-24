@@ -69,7 +69,7 @@ import { newsLine } from './refill.js';      // new tenants in the towns' news (
 import { findCurioId } from './curios.js';
 import { addHiddenWay, entrances } from './realm.js';
 import { SCENES } from './scene.js';
-import { resolveScene } from './run.js';
+import { resolveScene, heroFight, raiderHero } from './run.js';
 import { rareFor } from './skills.js';
 import { fixVault } from './vault.js';
 import { pastime, pastimeCtx, PASTIMES } from './pastimes.js';
@@ -946,6 +946,11 @@ function fortuneRead(g, L, place, name, H, r){
   g.realm.fortune = {hero: name, kind, truth, day: Math.floor(H/24), line};
   return `The fortune-teller takes {hero}'s palm in her tent at {place}: "${line}"${kind === 'gloom' ? ' {hero} comes out quiet.' : ''}`;
 }
+/* our hero against one of another guild's hands in the ring (sim/newplaces.js mootring): each by gear, level and skills, no die;
+   the hand nearest the hero's own level steps in */
+function sparK(g, h, q){ const A = (q.heroes || []).slice().sort((a, b) => Math.abs(a.lv - (h.lv || 1)) - Math.abs(b.lv - (h.lv || 1))); if (!A.length) return 1;
+  const F = heroFight(h), H2 = raiderHero(Object.assign({name: 'a hand of ' + q.name, rank: q.rank}, A[0]), rng(hashSeed('spar', g.realm.seed, q.id, Math.floor((g.clock || 0)/1800)))), E = heroFight(H2.hero);
+  return Math.sqrt((F.dps + .7*F.hps)*F.tough)/Math.max(1, Math.sqrt((E.dps + .7*E.hps)*E.tough)); }
 /* the outcome of an activity: apply its effects, write its story */
 function finish(g, L, name, a, H){
   const h = g.heroes[name]; if (!h) return;
@@ -987,7 +992,7 @@ function finish(g, L, name, a, H){
     const R1 = pastime(g, L, a.id, name, place, H, r, X); if (R1){ fx = Object.assign({}, R1.fx); text = R1.text; luck2 = R1.luck; done.push(...(R1.done || [])); } else { fx = {mood: .02}; text = '{hero} spends a while about {place}.'; } }
   // the third batch (iq-m5-189, sim/pursuits.js and sim/wayfare.js): the rest of the place ideas
   if (fx.pu){ const X = {P, U, step, top, party: ((T && T.party) || []).filter(n => g.heroes[n]), population, placeRec: id => placeRec(L, id), offerKind: kind => offerKind(g, L, place, kind, H, r),
-      spend: c => { spend(g, c, 'purchases'); L.tally.gold -= c; }, hearLegend: q => hearLegend(g, L, q, place, H), feed: (t, good) => feed(g, t, good ? {good: true} : {})};
+      spend: c => { spend(g, c, 'purchases'); L.tally.gold -= c; }, hearLegend: q => hearLegend(g, L, q, place, H), spar: (h, q) => sparK(g, h, q), feed: (t, good) => feed(g, t, good ? {good: true} : {})};
     const R1 = pursuit(g, L, a.id, name, place, H, r, X); if (R1){ fx = Object.assign({}, R1.fx); text = R1.text; luck2 = R1.luck; done.push(...(R1.done || [])); } else { fx = {mood: .02}; text = '{hero} spends a while about {place}.'; } }
   if (fx.keep){ const c = findCurioId(g, fx.keep, place, name, `Won by ${name} ${tpl.title} in ${P.name}`); if (c) done.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); }
   // talk everywhere (TK4): what was just done here, for the talk hook (cosmetic, no draw)

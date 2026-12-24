@@ -12,39 +12,11 @@
    about: a row in WORLD, ONE or SLOT. View only: reads the guild, writes nothing, never draws from the sim's streams */
 import l1 from '../sim/talklines/life1.js'; import l2 from '../sim/talklines/life2.js'; import l3 from '../sim/talklines/life3.js'; import l4 from '../sim/talklines/life4.js';
 import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js';
-import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { pastOf } from '../sim/newtalk.js'; import { runsOfHero } from '../sim/runcards.js';
-import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { lookOf } from './herolook.js';
+import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { runsOfHero } from '../sim/runcards.js';
+import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
+export { factsOf };
 const FILES = [l1, l2, l3, l4, l5, l6, l7, l8], DAY = 1800, HOUR = 75;
 export const LIFE = {max: 84, tries: 14, lately: 2, w: {now: 3, sky: 1.2, place: 1.6, plain: 1}};
-const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
-const of = (n, k, L) => L[hash(n + ':' + k) % L.length], pct = (n, k) => hash(n + ':' + k) % 100, first = n => String(n || '').split(/[ ,]/)[0];
-
-/* ---------------------------------------------------------------- what a person is like, the same every day */
-const FOOD = ['eel pie', 'apple cake', 'barley broth', 'mutton stew', 'plum pudding', 'leek pie', 'smoked trout', 'seed cake', 'roast goose', 'rabbit stew', 'gooseberry tart', 'bread and dripping', 'pea soup', 'toasted cheese', 'honey cake', 'onion soup'];
-const HATE = ['boiled turnip', 'mashed swede', 'cabbage', 'cold porridge', 'boiled parsnip', 'liver', 'pickled beetroot', 'tripe', 'boiled onion', 'fish skin'];
-const HOBBY = ['whittling', 'knitting', 'spoon-carving', 'net-making', 'rope-splicing', 'basket-weaving', 'clock-mending', 'flower-pressing', 'pebble-painting', 'fly-tying', 'paper-folding', 'darning'];
-const THING = [['a scarf', 'scarf'], ['a wooden horse', 'wooden horse'], ['a blue blanket', 'blanket'], ['a three-legged stool', 'stool'], ['a boat in a bottle', 'boat'], ['a patchwork quilt', 'quilt'], ['a carved owl', 'owl'], ['a waistcoat', 'waistcoat'], ['a chess set', 'chess set'], ['a rag doll', 'rag doll'], ['a toy cart', 'toy cart'], ['a kite', 'kite']];
-const DREAM = [['a little inn', 'inn'], ['a cottage by the sea', 'cottage'], ['a mill with a wheel that turns', 'mill'], ['a bakery', 'bakery'], ['a boathouse on a quiet river', 'boathouse'], ['an orchard with a wall round it', 'orchard'], ['a small farm with a blue door', 'farm'], ['a shop that smells of new wood', 'shop']];
-const FEAR = ['geese', 'moths', 'spiders', 'mice', 'heights', 'the dark', 'deep water'], CRITTER = new Set(['geese', 'moths', 'spiders', 'mice']);
-const HABIT = ['humming', 'whistling', 'drumming on things', 'cracking your knuckles', 'pulling faces', 'muttering', 'sighing', 'pacing', 'tidying', 'talking to the furniture', 'counting stairs'];
-const LUCKY = [['a bent nail', 'nail'], ['a river stone with a hole in it', 'stone'], ['a brass button', 'button'], ['an old key', 'key'], ['a rabbit\'s foot', 'rabbit\'s foot'], ['a wooden bead', 'bead'], ['a chipped thimble', 'thimble']];
-const PLACE = ['Millbrook', 'Saltmere', 'Thornby', 'Fenwick', 'Cinderhold', 'Highmoor', 'Gullhaven', 'Coldwater', 'Reedmarsh', 'Ashby', 'Greywater'];
-const SIS = ['Dilys', 'Maud', 'Peg', 'Annis', 'Hetty', 'Nan', 'Tibby', 'Merrily'], BRO = ['Jem', 'Wat', 'Ned', 'Dickon', 'Robin', 'Hob', 'Colly', 'Tam'], LOVE = ['Alys', 'Jory', 'Linnet', 'Perrin', 'Rowan', 'Sorrel', 'Corin', 'Bryn', 'Emlyn', 'Marlo'];
-const PET = [['An old dog', 'Biscuit'], ['A goat', 'Duchess'], ['A one-eyed cat', 'Admiral'], ['A donkey', 'Bishop'], ['A fat pony', 'Pudding'], ['A lame hen', 'Queenie']];
-const NEVER_WED = new Set(['s_priest', 's_healer', 's_nurse1']), OLD_HAND = new Set(['s_steward', 's_healer', 's_priest']), FACTS = new Map();
-/* {food, hate, hobby, thing, thingn, dream, dreamn, fear, habit, lucky, luckyn, home, kin, kinn, kshe, sweetn, pet, petn, old, young}; p: {name, cls, id, staff, folk} */
-export function factsOf(p){ const n = p.name, key = n + '|' + (p.cls || '') + '|' + (p.id || ''); let F = FACTS.get(key); if (F) return F;
-  const f = first(n), lead = !!FOUNDER_PART[n], hero = !p.staff && !p.folk, L = lookOf(n, p.cls) || {}, t = of(n, 'thing', THING), d = of(n, 'dream', DREAM), k = of(n, 'luck', LUCKY), pet = of(n, 'pet', PET);
-  F = {food: of(n, 'food', FOOD), hate: of(n, 'hate', HATE), hobby: of(n, 'hobby', HOBBY), thing: t[0], thingn: t[1], dream: d[0], dreamn: d[1], habit: of(n, 'habit', HABIT), lucky: k[0], luckyn: k[1],
-    fear: n === 'Brann' ? null : n === 'Wren' ? 'moths' : of(n, 'fear', FEAR), old: p.staff ? OLD_HAND.has(p.id) : !lead && /^[fm]o$/.test(L.face || ''), young: p.staff ? /^(novice|apprentice)$/.test(p.role || '') || p.id === 's_nurse2' : !lead && L.face === 'y', home: null, kin: null, kinn: null, kshe: null, sweetn: null, pet: null, petn: null};
-  if (!lead){ /* a hero's home is the one the newcomer's talk gives them (sim/newtalk.js pastOf) */
-    const past = pastOf({name: n, cls: p.cls || 'knight'}), at = PLACE.find(x => past.home.includes(x)); F.home = hero ? at || null : p.folk ? null : of(n, 'home', PLACE);
-    const sis = hero && /sister/.test(past.miss || ''), bro = hero && /brother/.test(past.why || ''), roll = pct(n, 'kin'); const kind = sis ? 'sister' : bro ? 'brother' : hero && /cousins/.test(past.taught || '') ? null : roll < 34 ? 'sister' : roll < 68 ? 'brother' : null;
-    if (kind){ F.kin = kind; F.kinn = of(n, 'kinn', (kind === 'sister' ? SIS : BRO).filter(x => x !== f)); F.kshe = kind === 'sister' ? 'she' : 'he'; }
-    if (!NEVER_WED.has(p.id) && pct(n, 'love') < 38) F.sweetn = of(n, 'sweetn', LOVE.filter(x => x !== f));
-    if (!F.old && !p.folk && pct(n, 'haspet') < 40){ F.pet = pet[0]; F.petn = pet[1]; } }
-  FACTS.set(key, F); return F; }
-
 /* ---------------------------------------------------------------- the conditions */
 const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, bondOf = (g, a, b) => (g.bonds || {})[[a.name, b.name].sort().join('|')] || 0;
 const lead = p => !!FOUNDER_PART[p.name], hurt = (g, p) => !!H(p) && (H(p).injuredUntil || 0) > (g.clock || 0), squadOf = (g, p) => H(p) ? ((g.squads && g.squads.list) || []).find(q => (q.members || []).includes(p.name) || q.leader === p.name) || null : null;
@@ -98,13 +70,7 @@ function fill(s, X, used){ let miss = false; const out = s.replace(/\{([\w.]+)\}
 
 /* ---------------------------------------------------------------- the library, read once */
 let LIB = null;
-export function library(){ if (LIB) return LIB; LIB = []; let T = null;
-  for (const s of FILES) for (const raw of s.split('\n')){ const l = raw.trim(); if (!l) continue;
-    if (l[0] === '#'){ const [id, ...cond] = l.slice(1).trim().split(/\s+/); LIB.push(T = {id, cond, lines: [], n: LIB.length}); T.w = weigh(T); continue; }
-    const m = /^\[([^\]]*)\]\s*/.exec(l); let body = m ? l.slice(m[0].length) : l; const flip = body[0] === '~'; if (flip) body = body.slice(1);
-    const named = /^[ABC]: /.test(body), turns = body.split(' / ').map((t, i) => { const q = named && /^([ABC]): (.*)$/.exec(t); return q ? [q[1].toLowerCase(), q[2]] : [(i % 2 === (flip ? 1 : 0)) ? 'a' : 'b', t]; });
-    T.lines.push({cond: m ? m[1].trim().split(/\s+/) : [], turns, id: T.id + '#' + T.lines.length}); }
-  return LIB; }
+export function library(){ if (!LIB){ LIB = parseTalk(FILES); for (const T of LIB) T.w = weigh(T); } return LIB; }
 const NOWS = /^(now|guild|mood|kin|founders|f|pair|staff|hero|osric|nell|hadrik|ysa|nurses|aldo|mira|pell|dunmore|tobiah|gate|guards|household|grooms|courier|apprentice|scout|three|lately|same)\./, SKY = /^(weather|season|stars)\./, HERE = /^(town|camp|road|meal|dog|hens|horses|breakfast|supper)\b/;
 function weigh(T){ const L = LIFE.w; return /^(now|guild|lately)\./.test(T.id) ? L.now : NOWS.test(T.id) ? 1.5 : SKY.test(T.id) ? L.sky : HERE.test(T.id) ? L.place : L.plain; }
 export const lifeCounts = () => { const L = library(); return {topics: L.length, conversations: L.reduce((n, T) => n + T.lines.length, 0)}; };

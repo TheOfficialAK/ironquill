@@ -968,7 +968,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (bank && col) col = bankAt(I, col, bank, bankS, bankE, wc, wr, X, Y);
     if (m === M_FORD && nearStream && Ln){ const t = (Math.abs(ROADS) - (ROADHW - .4))/.55; if (t > 0 && t + B4[(Y & 3)*4 + (X & 3)]*.9 > .45) col = water(I, wc, wr, X, Y, false); }      // the ford's shallows run off into the deep at its sides, never a hard edge
     if (I.cinder && m === M_PLANK && col && (!I.sky || I.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
-    if (I.cur && col && !slabbed && m !== M_WATER && m !== M_FORD && (!I.sky || I.sky[i])) { col = snowOver(I, I.cur, col, wc, wr, X, Y, i); if (I.land && I.land.land === 'frost') col = LAND.frost(I, col, wc, wr, X, Y); }      // (never snow indoors, iq-m5-086; never on water)
+    if (I.cur && col && !slabbed && m !== M_WATER && m !== M_FORD && (!I.sky || I.sky[i])) { col = snowOver(I, I.cur, col, wc, wr, X, Y, i); if (I.land && I.land.land === 'frost') col = LAND.frost(I, col, wc, wr, X, Y); else if (I.pave && I.pave.F.over) col = I.pave.F.over(I, col, wc, wr, X, Y); }      // (never snow indoors, iq-m5-086; never on water)
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && !slabbed && col) col = scale(col, 1 + L(F_RL));
     if (I.d.wear && col && m !== M_WATER && m !== M_FORD) col = battleWorn(I, col, wc, wr, X, Y);      // a battlefield's trampled and burned ground, after the relief (its shading steps cell to cell, hidden on grass, plain on a smooth wash) (view/warfx.js wornOf)
     if (I.tint && col && m !== M_GRASS) col = mix(col, I.tintC, I.tint);      // the setting's own stone (iq-m5-067)

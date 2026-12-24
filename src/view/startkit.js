@@ -115,6 +115,15 @@ export const bayer = (x, y) => BAYER[(y & 3)*4 + (x & 3)];
 export function skyBands(B, y0, y1, cols, x0 = 0, x1 = B.w){ const n = cols.length - 1;
   for (let y = y0; y < y1; y++){ const t = (y - y0)/(y1 - y0)*n;
     for (let x = x0; x < x1; x++){ const k = Math.min(n - 1, Math.floor(t)); const f = t - k; B.set(x, y, hex(f > bayer(x, y) ? cols[k + 1] : cols[k])); } } }
+/* the night sky every opening begins on (429, the user: "whichever you recommend that blends and suits best"): the same
+   picture iOS shows while the app opens (icons/open-*.png, tools/openshots.mjs), w x h art pixels from the
+   screen's own top: dark under the status bar, deepening indigo to the foot, a faint band of far stars, no land */
+export function nightSky(w, h){ const B = new Buf(w, h), C = ['#07060a', '#0a0b1c', '#0e1230', '#141a42', '#1a2252', '#212a5e', '#283267'], n = C.length - 1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const band = Math.max(0, 1 - Math.abs(y - h*.62 + (x - w/2)*.75)/(h*.17)), milk = band*band*(.35 + fbm(x*.045, y*.045, 7, 3)*1.1);
+    const t = Math.min(n - .01, Math.pow(y/h, .8)*n + milk*.9), i = Math.floor(t); B.set(x, y, hex(t - i > bayer(x, y) ? C[i + 1] : C[i]));
+    const r = hash(x, y, 429), top = y > 34 ? 1 : 0; if (r < (.0016 + milk*.006)*top) B.set(x, y, hex(r < .0005 ? '#e6e2f4' : r < .0014 ? '#9a9cc8' : '#5f659c')); }
+  return B.canvas(); }
 /* hashing, value noise and fbm */
 export function hash(x, y, s = 0){ let h = (x | 0)*374761393 + (y | 0)*668265263 + (s | 0)*1442695041; h = (h ^ (h >>> 13))*1274126177; h ^= h >>> 16; return (h >>> 0)/4294967296; }
 export function vnoise(x, y, s = 0){ const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf*xf*(3 - 2*xf), v = yf*yf*(3 - 2*yf);

@@ -34,7 +34,7 @@ import { HUNT_TIPS } from '../sim/hunts.js';
 import { PROSPER_TIPS } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { FINISH_TIPS } from '../sim/livery.js';      // a room's finishing touches past tier V (iq-m5-341)
 import { ASH_TIPS } from '../sim/ashcult.js';
-import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS, CHRON_TIPS, HERO_PAGE_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
+import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS, CHRON_TIPS, HERO_PAGE_TIPS, SWAP_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js';
 import { THEFT_TIPS } from '../sim/theft.js';      // stolen pieces won back (413)
 import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
@@ -981,7 +981,7 @@ export function tipOf(s){
 addTips(SCENE_TIPS);
 addTips(COLOUR_TIPS);      /* the guild's colours read (L1A, iq-m5-345) */
 addTips(METER_TIPS);      /* the fight's meter and the contract's summary (sim/meter.js) */
-addTips(NEXT_TIPS); addTips(RECENT_TIPS); addTips(CHRON_TIPS); addTips(HERO_PAGE_TIPS);      // RECENT (iq-m5-334z)
+addTips(NEXT_TIPS); addTips(RECENT_TIPS); addTips(CHRON_TIPS); addTips(HERO_PAGE_TIPS); addTips(SWAP_TIPS);      // RECENT (iq-m5-334z)
 addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
 addTips(BUILD_LIST_TIPS);      // BUILD and YOUR BUILD QUEUE made clear (iq-m5-334w)
 addTips(SVC_LIST_TIPS);      // a town's SERVICES made clear (iq-m5-334x)

@@ -32,5 +32,47 @@ export const PLACES_MORE = {
   px_endlamp: {g: 'street', foot: [1, 1], turns: 0, cm: [260, 460], front: [0, 'free'], light: {k: 'lamp', z: 50, sched: 'dusk'}, zones: Z, life: {use: 'tend', n: 1},
     use: ['hold', .6, 'the lamp at the broken end trimmed and filled', {by: 'toll-keeper', folk: true}]},
   px_salvhoist: {g: 'set', foot: [2, 2], turns: 0, cm: [260, 410], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2},
-    use: ['crank', .45, 'salvage hauled up from under the span', {by: 'salvager', folk: true}]}
+    use: ['crank', .45, 'salvage hauled up from under the span', {by: 'salvager', folk: true}]},
+  // Turfstead: the houses in the hill and its bare shoulders, the house the hill came down on (look 0 to 6, sim/newplaces.js digOf), the fold
+  px_turfhouse: {g: 'home', foot: [6, 5], turns: 0, cm: [250, 420], front: [0, 'free'], zones: Z, light: {k: 'lamp', z: 18, sched: 'dusk', dy: 1.3}, exempt: 'a house dug into the hill, somebody\'s home, goats on its roof'},
+  px_turfbank: {g: 'decor', foot: [5, 4], turns: 0, cm: [120, 325], front: [0, 'free'], zones: Z, exempt: 'a shoulder of the hill, grazed by the goats'},
+  px_digout: {g: 'set', foot: [6, 5], turns: 0, cm: [220, 330], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4},
+    use: ['pry', .35, 'the slide dug away from the buried house', {by: 'hill-herder', folk: true}]},
+  px_goatfold: {g: 'set', foot: [5, 4], turns: 0, cm: [90, 150], front: [0, 'free'], solo: true, zones: Z, life: {use: 'tend', n: 3},
+    use: ['scatter', .28, 'the herd counted in and fed', {by: 'hill-herder', folk: true}]},
+  // Merchants' Rise: the villas on their terraces, the common garden's pool, the feast laid out of doors and the painter's easel
+  px_villa: {g: 'home', foot: [7, 6], turns: 0, cm: [380, 520], front: [0, 'free'], zones: Z, light: {k: 'lamp', z: 20, sched: 'dusk', dy: .6}, exempt: 'a merchant\'s villa round its court, somebody\'s home'},
+  px_turrethouse: {g: 'home', foot: [5, 5], turns: 0, cm: [560, 760], front: [0, 'free'], zones: Z, light: {k: 'lamp', z: 22, sched: 'dusk', dx: .2, dy: 1.6}, exempt: 'a turret house, somebody\'s home'},
+  px_longpool: {g: 'decor', foot: [5, 3], turns: 0, cm: [120, 190], front: [0, 'free'], solo: true, zones: Z, life: {use: 'gather', n: 4}, exempt: 'the common garden\'s pool, its carp looked at'},
+  px_feasttable: {g: 'set', foot: [6, 2], turns: 0, cm: [200, 280], front: [0, 'free'], light: {k: 'lamp', z: 26, sched: 'dusk'}, solo: true, zones: Z, life: {use: 'eat', n: 8},
+    use: ['wipe', .42, 'the feast laid and cleared', {by: 'steward', folk: true}]},
+  px_easel: {g: 'set', foot: [2, 2], turns: 0, cm: [150, 210], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 1},
+    use: ['hold', .6, 'a portrait painted from the life', {by: 'painter', folk: true}]},
+  // Orrinsrest: the cloister walk set end to end, its corner, the pilgrim asleep, the small things on their stands
+  px_cloisterwalk: {g: 'decor', foot: [4, 2], turns: 4, cm: [240, 330], front: [0, 'free'], zones: Z, exempt: 'the covered walk round the cloister, walked beside'},
+  px_cloistercorner: {g: 'decor', foot: [2, 2], turns: 4, cm: [360, 480], front: [0, 'free'], zones: Z, exempt: 'the corner of the cloister with its bell'},
+  px_orrinrest: {g: 'decor', foot: [3, 2], turns: 0, cm: [290, 400], front: [0, 'free'], light: {k: 'lamp', z: 9, sched: 'dusk', dy: .8}, solo: true, zones: Z, life: {use: 'gather', n: 3}, exempt: 'the pilgrim asleep under his canopy, candles brought to him'},
+  px_reliquary: {g: 'set', foot: [1, 1], turns: 0, cm: [140, 210], front: [0, 'free'], light: {k: 'lamp', z: 18, dx: -.14, dy: .18}, zones: Z, life: {use: 'tend', n: 1},
+    use: ['wipe', .5, 'a small thing dusted on its stand', {by: 'relic-keeper', folk: true}]},
+  // The Guildmoot: a tent for each guild that comes (drawn live, sim/moot.js), the ring, the fire and the peace post
+  px_moottent: {g: 'set', foot: [3, 3], turns: 0, cm: [15, 360], front: [0, 'free'], light: {k: 'lamp', z: 12, sched: 'dusk', dx: .2, dy: .9}, zones: Z, exempt: 'a guild\'s tent on the field, theirs to sleep in'},
+  px_ringrope: {g: 'set', foot: [4, 1], turns: 4, cm: [80, 120], front: [0, 'free'], zones: Z, exempt: 'the rope round the ring, leaned on'},
+  px_pell: {g: 'set', foot: [1, 1], turns: 0, cm: [150, 210], front: [0, 'free'], zones: Z, life: {use: 'train', n: 1},
+    use: ['strike', .6, 'the ring\'s post struck with a blunt sword', {by: 'groom', folk: true}]},
+  px_mootfire: {g: 'set', foot: [2, 2], turns: 0, cm: [140, 190], front: [0, 'free'], light: {k: 'fire', z: 5}, solo: true, zones: Z, life: {use: 'gather', n: 5},
+    use: ['warm', .3, 'the moot fire, kept in for whoever comes', {by: 'groom', folk: true}]},
+  px_peacepost: {g: 'street', foot: [1, 1], turns: 0, cm: [320, 420], front: [0, 'free'], solo: true, zones: Z, exempt: 'the peace post, every guild\'s ribbon on it'},
+  // Barefold: the old fence, the altar oven, the rack of waiting shoes, the washing, the masks planted up, the watch's lamp, the shelves
+  px_ashpale: {g: 'decor', foot: [4, 1], turns: 4, cm: [20, 290], front: [0, 'free'], zones: Z, exempt: 'a length of the old Cult fence, being pulled down'},
+  px_altaroven: {g: 'set', foot: [3, 3], turns: 0, cm: [280, 350], front: [0, 'free'], light: {k: 'fire', z: 9, dy: .9}, solo: true, zones: Z, life: {use: 'work', n: 3},
+    use: ['stir', .3, 'the coals raked under the altar bread', {by: 'altar-baker', folk: true}]},
+  px_shoerack: {g: 'set', foot: [2, 1], turns: 4, cm: [140, 190], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
+    use: ['wipe', .4, 'the waiting shoes dusted', {by: 'shoemaker', folk: true}]},
+  px_bannerline: {g: 'set', foot: [4, 1], turns: 0, cm: [260, 340], front: [0, 'free'], zones: Z, life: {use: 'work', n: 1},
+    use: ['hang', .95, 'the washing hung on the old sermon poles', {folk: true}]},
+  px_maskpots: {g: 'set', foot: [2, 1], turns: 4, cm: [90, 150], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
+    use: ['mend', .45, 'the herbs in the iron masks picked over', {folk: true}]},
+  px_coldlamp: {g: 'set', foot: [1, 1], turns: 0, cm: [150, 200], front: [0, 'free'], light: {k: 'fire', z: 17, sched: 'dusk'}, zones: Z, exempt: 'the watch\'s lamp by the old fence, stood beside'},
+  px_shoeshelf: {g: 'set', foot: [2, 1], turns: 4, cm: [240, 300], front: [0, 'free'], zones: Z, life: {use: 'work', n: 1},
+    use: ['sort', .7, 'a pair found and its tag tied on', {by: 'shoemaker', folk: true}]}
 };

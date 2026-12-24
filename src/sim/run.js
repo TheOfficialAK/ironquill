@@ -19,6 +19,7 @@ import { EQUIP } from './banter.js';
 import { CLASSES, classOf, isTank, isFront, isHealer, isRanged, isBack, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
+import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
@@ -275,6 +276,7 @@ function buildHero(run, opts, p, gr){
   return h; }
 export function newRun(opts){
   const seed = opts.seed >>> 0;
+  if (!opts.raid) deepReady();      /* what friends say, laid out as a contract is, not in the first quiet moment */
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, gen: opts.gen || 1, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
@@ -288,7 +290,7 @@ export function newRun(opts){
     heard: new Set(opts.heard || []), talk: {cur: null, next: 6, themes: new Set(), solo: new Set()}, ctx: [],
     know: Object.assign({}, opts.know || {}), met: new Set(), zones: [], nextZone: 1,
     charter: Object.assign({}, CHARTER, (opts.guild && opts.guild.charter) || {}), bonds: Object.assign({}, (opts.guild && opts.guild.bonds) || {}),
-    memory: ((opts.guild && opts.guild.memory) || []).slice(-12), bb: [], notables: [], focus: (opts.guild && opts.guild.focus) || {},
+    jokes: (opts.guild && opts.guild.jokes) || [], memory: ((opts.guild && opts.guild.memory) || []).slice(-12), bb: [], notables: [], focus: (opts.guild && opts.guild.focus) || {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}
   };
   // a longer dungeon is packed for: draughts, bandages and bread for every floor past the third
@@ -3665,7 +3667,7 @@ function talkStep(run, fighting){
   if (fighting){
     // a fight cuts in: whoever was about to speak breaks off, and the rest of the exchange may pick up afterwards
     if (tk.cur){ const nx = tk.cur.lines[tk.cur.i + 1], h = nx && nx.h && !nx.h.downed ? nx.h : null;
-      if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i], newcomer: tk.cur.newcomer, nn: tk.cur.nn}; } tk.cur = null; }
+      if (h && tk.cur.topic !== 'deep' /* (small talk is let go, never begun over) */ && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i], newcomer: tk.cur.newcomer, nn: tk.cur.nn}; } tk.cur = null; }
     tk.next = Math.max(tk.next, run.t + 3);
     // battle banter (iq-m5-114, the user: "small talk during battle is fine"): short quips that fit how the fight goes
     battleTalk(run, ours(standing(run)), (h, text) => { if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return; /* (an answer queued in a fight is not said by one who has since gone to sleep, iq-m5-167) */ const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); logLine(run, `${h.name}: ${t}`, 'talk'); (run.talk.blog || (run.talk.blog = [])).push(Object.assign({text: t}, run.talk.bmeta || {})); if (run.talk.blog.length > 30) run.talk.blog.shift(); });
@@ -3674,7 +3676,7 @@ function talkStep(run, fighting){
     tk.cur.t -= DT;
     if (tk.cur.t <= 0){
       tk.cur.i++;
-      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut){ tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
+      if (tk.cur.i >= tk.cur.lines.length || tk.cur.cut || !deepHolds(run, tk.cur)){ if (tk.cur.joke && tk.cur.i >= tk.cur.lines.length) jokeSaid(run, tk.cur); tk.cur = null; tk.next = run.t + (run.ctx.some(c => c.pri >= 4) ? 1 : talkRest(run, ours(standing(run)).length)); return; }      /* (a party of two or three rests less between talks, so it talks as often as a big one: sim/talk.js TALK_REST, iq-m5-408) */
       speak(run);
     }
     return;
@@ -3824,7 +3826,8 @@ function stepCore(run){
   if (!fighting && run.busy && run.busy.kind === 'night') nightStep(run, heroes, nApi(run));
   else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
-  if (!(N && N.phase !== 'go' && !fighting)) talkStep(run, fighting);
+  /* a night's camp: they talk over supper and as they get up again, and nobody says a word while they sleep (24 Dec) */
+  if (N && N.phase !== 'go' && !fighting){ const tk = run.talk; if (N.phase !== 'pitch' && N.phase !== 'strike') tk.cur = tk.paused = null; else { if (tk.night !== N.phase){ tk.night = N.phase; tk.cur = tk.paused = null; tk.next = run.t + (N.phase === 'pitch' && run.br() < .6 ? 5 : 1); } talkStep(run, false); } } else { run.talk.night = null; talkStep(run, fighting); }
   skillFx(run);
   for (const f of run.foes) if (f.alive) foeAct(run, f);
   if (run.zones.length || heroes.some(h => h.rot)) zoneStep(run);

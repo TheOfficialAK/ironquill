@@ -1,0 +1,81 @@
+// Friends talking inside dungeons (24 Dec, the owner: "yes please do, variety is king and it should be naturally sounding
+// like friends actually speak").
+//
+// data: the library (src/sim/deeptalk.js) whole: at least as many conversations and topics as dungeons had before it, every
+//       condition known, every joke that comes back on a topic that is there, every line a bubble's length with the longest
+//       names in it, no conversation twice (the hall's library counted too), no weekday, no football, no delving.
+// live: a contract with a night's camp played: small talk never begins while a foe is close in sight or a friend is down, and
+//       stops there when either happens; nobody asleep speaks or is spoken to; nothing said twice; they talk as they settle
+//       down and as they get up; and it moves no die: the same contract with nobody saying any of it ends the same tick by tick.
+// carried: a guild plays contract after contract: a joke rests before it comes back, only among those who were there or were
+//       told of it, never with danger close, somebody new asks and is in on it after, one whose hero has left is spoken of
+//       once and not at once; the save keeps few, and reads none or broken ones as none.
+// Counts only: the lines are private. Run on its own: node tools/police/deeptalk.mjs
+import { F } from './lib.mjs'; import { setupFail } from './honest.mjs';
+const imp = p => import(new URL('../../' + p, import.meta.url)), DT = 'src/sim/deeptalk.js', AREA = 'talk inside dungeons';
+export const WAS = {conversations: 1571, topics: 170};      /* before it (iq-m5-427), every bank a contract's talk draws on */
+const NOT_OURS = /\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\bfootball\b|\bsoccer\b|\bdelv(e|es|ing|ed)\b/i, LONGEST = 'Bartholomew';
+
+export async function data(){ const D = await imp(DT), H = await imp('src/view/lifetalk.js'), out = [], bad = t => out.push(F('error', AREA, t, DT)), lib = D.library(), n = D.deepCounts(), ids = new Set(lib.map(T => T.id)), seen = new Map();
+  if (n.conversations < WAS.conversations) bad(`The library has ${n.conversations} conversations, fewer than the ${WAS.conversations} there were before it: the talk is no longer doubled.`);
+  if (n.topics < WAS.topics) bad(`The library has ${n.topics} topics, fewer than the ${WAS.topics} there were before it.`);
+  if (ids.size !== lib.length) bad('Two topics share a name.');
+  for (const T of H.library()) for (const l of T.lines) seen.set(l.turns.map(t => t[1]).join(' / '), 'the hall\'s ' + T.id);
+  for (const T of lib){ const three = T.cond.includes('three'), solo = T.cond.includes('solo'); if (!T.lines.length) bad(`The topic ${T.id} has no conversation.`);
+    for (const l of T.lines){ const all = l.turns.map(t => t[1]).join(' / ');
+      for (const k of T.cond.concat(l.cond)){ if (!D.condition(k)) bad(`A conversation of ${T.id} waits on "${k}", which nothing answers.`); const m = /^!?did\.(.+)$/.exec(k); if (m && !ids.has(m[1])) bad(`A conversation of ${T.id} looks back to ${m[1]}, which is no topic.`); }
+      if (seen.has(all) && all.length > 24) bad(`A conversation of ${T.id} is also in ${seen.get(all)}.`); seen.set(all, T.id); if (NOT_OURS.test(all)) bad(`A conversation of ${T.id} speaks of something this world has not got.`);
+      if (solo && l.turns.some(t => t[0] !== 'a')) bad(`A conversation of ${T.id} answers somebody who is alone.`); if (!three && l.turns.some(t => t[0] === 'c')) bad(`A conversation of ${T.id} has a third voice and no third person.`);
+      for (const [, t] of l.turns){ if (t.replace(/\{[\w.]+\}/g, LONGEST).length > D.DEEP.max) bad(`A turn of ${T.id} is longer than a bubble.`); for (const m of t.matchAll(/\{([\w.]+)\}/g)) if (!D.slotKnown(m[1])) bad(`A conversation of ${T.id} asks for {${m[1]}}, which nothing fills.`); } } }
+  const K = await imp('src/sim/jokes.js'), jokes = K.jokeLibrary(), KIND = ['new', '1', '2', '3', 'tell', 'gone'], jid = new Set();
+  for (const T of jokes){ if (jid.has(T.id)) bad('Two jokes share a name.'); jid.add(T.id); for (const k of KIND) if (!T.lines.some(l => l.cond[0] === k)) bad(`The joke ${T.id} has nothing to say for "${k}".`);
+    for (const l of T.lines){ const all = l.turns.map(t => t[1]).join(' / '); if (!KIND.includes(l.cond[0]) || l.cond.slice(1).some(k => !D.condition(k))) bad(`A line of the joke ${T.id} waits on a word nothing answers.`); if (seen.has(all) && all.length > 24 || NOT_OURS.test(all)) bad(`A line of the joke ${T.id} is said elsewhere too, or speaks of something this world has not got.`); seen.set(all, T.id);
+      if (/\{owner\}/.test(all) && !/tell|gone/.test(l.cond[0])) bad(`The joke ${T.id} speaks of its owner to their face.`); for (const [q, t] of l.turns) if (q === 'c' || t.replace(/\{[\w.]+\}/g, LONGEST).length > D.DEEP.max || [...t.matchAll(/\{([\w.]+)\}/g)].some(m => !D.slotKnown(m[1]))) bad(`A turn of the joke ${T.id} is too long, or nobody can say it.`); } }
+  if (jokes.length > K.JOKE.cap) bad('There are more jokes than a save keeps.');
+  out.push(F('info', AREA, `${jokes.length} jokes that come back in a later dungeon, ${jokes.reduce((s, T) => s + T.lines.length, 0)} conversations.`, DT));
+  out.push(F('info', AREA, `${n.conversations} conversations on ${n.topics} topics, beside the ${WAS.conversations} dungeons had.`, DT)); return out; }
+
+const PARTY = [['Brann', 'paladin', ['brave']], ['Wren', 'ranger', ['curious']], ['Odrin', 'mage', ['bookish']], ['Brynja', 'berserker', ['brave']]];
+/* one contract; mute: none of this library said */
+export async function played(o){ const { newRun, step } = await imp('src/sim/run.js'), { realOpts, gradeSites } = await imp('tools/realopts.mjs'), D = await imp(DT), site = gradeSites(4)[o.site || 0], seed = 7004 + (o.site || 0)*31, run = newRun(Object.assign({seed, party: PARTY.map(([name, cls, traits]) => ({name, cls, lv: site.level, traits})), guild: {memory: [], bonds: {}}, bonds: {}}, realOpts(site, seed, 1)));
+  const chance = [D.DEEP.chance, D.DEEP.joined], S = {n: 0, loud: 0, on: 0, asleep: 0, twice: 0, night: 0, trail: []}, ids = new Set(); let last = null, was = 0; if (o.mute) D.DEEP.chance = D.DEEP.joined = 0;
+  try { while (!run.result && run.t < (o.secs || 1500)){ const N0 = run.talk && run.talk.cur, i0 = N0 && N0.i; step(run); run.events.length = 0; const c = run.talk.cur, N = run.busy && run.busy.kind === 'night' ? run.busy.phase : null;
+      if (Math.floor(run.t) % 25 === 0 && Math.floor(run.t) !== was){ was = Math.floor(run.t); S.trail.push(run.heroes.map(h => `${h.x.toFixed(2)},${h.y.toFixed(2)},${Math.round(h.hp)}`).join(' ')); }
+      if (!c || c.topic !== 'deep') { last = c; continue; } const down = run.heroes.some(h => h.downed && h.alive && !h.dead), grave = down || !N && (o.near || D.hushed)(run);
+      if (c.lines.some(l => l.h.asleep)) S.asleep++;
+      if (c !== last){ last = c; S.n++; if (ids.has(c.id)) S.twice++; ids.add(c.id); if (N === 'pitch' || N === 'strike') S.night++; if (grave && !c.plain) S.loud++; } else if (c === N0 && c.i > i0 && grave && !c.plain) S.on++; } }
+  finally { [D.DEEP.chance, D.DEEP.joined] = chance; }
+  S.end = `${run.t.toFixed(2)} ${run.gold} ${run.floorIdx}`; return S; }
+export async function live(){ const out = [], bad = t => out.push(F('error', AREA, t, DT)), A = await played({}), M = await played({mute: true});
+  if (A.n < 6) return [setupFail(AREA, `only ${A.n} of these conversations in a contract`, DT)];
+  if (A.loud) bad(`${A.loud} conversations began with a foe close in sight or a friend down.`); if (A.on) bad(`${A.on} lines of small talk said on with a foe close in sight or a friend down.`);
+  if (A.asleep) bad('Somebody asleep is in a conversation.'); if (A.twice) bad(`${A.twice} conversations said twice in one contract.`); if (!A.night) bad('Nobody spoke as they settled down for the night or got up.');
+  const k = A.trail.findIndex((t, i) => t !== M.trail[i]); if (k >= 0 || A.end !== M.end) bad(`The talk changes the contract itself${k >= 0 ? ` by ${k*25} s` : ''}.`);
+  out.push(F('info', AREA, `${A.n} of them in one contract, ${A.night} at the night's camp, the contract the same without them.`, DT)); return out; }
+/* jokes from one dungeon to a later one: a guild plays contract after contract, its jokes always to hand */
+export async function carried(rest){ const { newRun, step } = await imp('src/sim/run.js'), { realOpts, gradeSites } = await imp('tools/realopts.mjs'), K = await imp('src/sim/jokes.js'), D = await imp(DT), out = [], bad = t => out.push(F('error', AREA, t, 'src/sim/jokes.js')), site = gradeSites(4)[0], was = Object.assign({}, K.JOKE), DAY = 1800;
+  const NEW = ['Tilda', 'cleric', ['kind']], g = {clock: 0, heroes: {}, bonds: {}}, count = {new: 0, back: 0, tell: 0, gone: 0}; for (const p of [...PARTY, NEW]) g.heroes[p[0]] = {}; for (const a of PARTY) for (const b of PARTY) if (a[0] < b[0]) g.bonds[a[0] + '|' + b[0]] = .5;
+  const go = (party, seed, secs) => { const jokes = K.jokesFor(g), kept = JSON.stringify(jokes), run = newRun({seed, party: party.map(([name, cls, traits]) => ({name, cls, lv: site.level, traits})), guild: {memory: [], bonds: Object.assign({}, g.bonds), jokes}, ...realOpts(site, seed, 1)}); let last = null, loud = 0;
+    while (!run.result && run.t < secs){ step(run); run.events.length = 0; const c = run.talk.cur; if (c && c !== last && c.joke && (D.hushed(run) || run.heroes.some(h => h.downed && h.alive && !h.dead)) && !(run.busy && run.busy.kind === 'night')) loud++; last = c; }
+    const said = run.talk.jokes ? run.talk.jokes.said : [], before = new Map((g.jokes || []).map(j => [j.id, JSON.parse(JSON.stringify(j))]));
+    if (loud) bad(`${loud} jokes began with a foe close or a friend down.`); if (JSON.stringify(jokes) !== kept) bad('A contract writes in the jokes it was handed, so it would not replay the same.');
+    for (const s of said){ count[s.v]++; const j = before.get(s.id); if (s.v !== 'new' && s.v !== 'tell' && (!j || Math.floor(g.clock/DAY) - j.d < was.rest)) bad('A joke came back before it had rested.'); if (s.v === 'new' && j) bad('A joke the guild already has was told as new.'); }
+    for (const v of ['new', 'back', 'gone']) if (said.filter(s => s.v === v).length > 1) bad(`More than one joke of the kind "${v}" in one contract.`); K.keepJokes(g, run); return said; };
+  try { Object.assign(K.JOKE, {p: 1, fresh: 1}, rest ? {rest: -1} : {}); K.JOKE.ask = 20;
+    go(PARTY, 811, 500); if (!count.new || !g.jokes || g.jokes[0].in.length < 2) return [setupFail(AREA, 'no joke began in a contract', DT)];
+    go(PARTY, 812, 800); if (rest) return out; if (count.back) bad('A joke came back the same day.');
+    for (let i = 0; i < 3; i++){ g.clock += 4*DAY; const J = JSON.stringify(g.jokes.map(j => [j.id, j.in.includes('Tilda')])), said = go([...PARTY, NEW], 820 + i, 600); if (said.some(s => s.v === 'back' && s.in.includes('Tilda') && !JSON.parse(J).some(([id, t]) => id === s.id && t) && !said.some(q => q.v === 'tell' && q.id === s.id))) bad('Somebody is in on a joke nobody told them.'); }
+    if (!count.back) bad('No joke ever came back.'); if (!count.tell) bad('Nobody new ever asks what a joke is.');
+    if (!g.jokes.some(j => j.in.includes('Tilda'))) bad('Somebody told of a joke is not in on it after.');
+    const old = g.jokes.slice().sort((p, q) => q.k - p.k)[0], back0 = count.back; g.jokes = [old]; delete g.heroes[old.o]; const left = PARTY.filter(p => p[0] !== old.o); g.clock += 4*DAY; go(left, 830, 500); if (count.gone) bad('A hero who has only just left is spoken of already.'); if (count.back > back0) bad('A joke came back with nobody there whose it was.');
+    g.clock += 10*DAY; for (let i = 0; i < 5; i++){ g.clock += 4*DAY; go([...left, ...(left.some(p => p[1] === 'paladin') ? [] : [['Aldith', 'paladin', []]])], 840 + i, 900); } if (count.gone > 1) bad('A hero who has left is spoken of more than once for one joke.');
+    const { rng } = await imp('src/sim/rng.js'), sad = {clock: 20*DAY, heroes: {Wren: {}, Odrin: {}, Brynja: {}}, jokes: [{id: K.jokeLibrary()[0].id, o: 'Tilda', by: 'Wren', in: ['Wren', 'Odrin', 'Tilda'], k: 1, d: 15}]}, st = Object.keys(sad.heroes).map(name => ({name, x: 0, y: 0, alive: true}));
+    const ask = calm => { K.JOKE.fresh = 0; const run = {t: 0, heroes: st, bonds: {}, jokes: K.jokesFor(sad), talk: {}}, P = K.pickJoke(run, rng(5), st, calm); if (P) K.jokeSaid(run, {joke: P}); K.keepJokes(sad, run); return P && [P[1], P[2].name, P[3].name, P[4]].join(); };
+    if (ask(true)) bad('A hero who left five days ago is joked about already.'); sad.clock = 40*DAY; if (ask(false)) bad('A hero who has left is spoken of in the thick of it.'); if (ask(true) !== 'gone,Wren,Odrin,Tilda') bad('Nobody ever speaks of a hero who has left, or somebody does who never knew the joke.'); sad.clock = 80*DAY; if (ask(true)) bad('A hero who has left is spoken of twice for one joke.');
+    if (K.jokesFor({clock: 5, heroes: {}}).length || K.jokesFor({jokes: 'x'}).length || K.jokesFor({jokes: [null, {}, {id: 'a'}]}).length) bad('A save with no jokes, or broken ones, does not read as none.');
+    const full = {clock: 9e6, heroes: {A: {}, B: {}}, jokes: Array.from({length: 90}, (_, i) => ({id: 'j' + i, o: 'A', by: 'B', in: ['A', 'B'], k: 0, d: i}))}; K.keepJokes(full, {talk: {jokes: {said: [{id: 'j89', v: 'back', o: 'A', by: 'B', in: Array.from({length: 30}, (_, i) => 'A')}]}}}); if (full.jokes.length > was.cap || JSON.stringify(full.jokes).length > 6000) bad('The jokes a save keeps are not held to their number.');
+    out.push(F('info', AREA, `Jokes over a run of contracts: ${count.new} begun, ${count.back} back, ${count.tell} explained, ${count.gone} of somebody who has left; ${JSON.stringify(g.jokes).length} letters in the save.`, 'src/sim/jokes.js')); return out; }
+  finally { Object.assign(K.JOKE, was); } }
+/* a foe always close: every light word must be caught */
+export async function canary(){ const S = await played({secs: 200, near: () => true}); return S.n > 0 && S.loud > 0 && (await carried(true)).some(f => /before it had rested/.test(JSON.stringify(f))); }
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())){ const [d, l, c] = await Promise.all([data(), live(), carried()]); for (const f of d.concat(l, c)) console.log(f.sev || f[0], JSON.stringify(f).slice(0, 300)); console.log('canary', await canary()); }
