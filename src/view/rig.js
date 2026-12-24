@@ -33,7 +33,8 @@ const WEAP = /^(hw_|mw_)/, OFF = /^ho_/, SLUNG = /^ho_ranger_(?!quiver_hip)/;   
 /* a slung quiver's strap across the chest, over the figure only: from the far shoulder to the near hip, a buckle on it (the
    user, 24 Dec); at(y): a drawn row on the sturdier figure, dx: a broader build's near side */
 function strapOn(c, AX, at, dx){ const q = c.getContext('2d'), y0 = at(-20), y1 = at(-12), x0 = AX - 4, x1 = AX + 4 + dx; q.save(); q.globalCompositeOperation = 'source-atop';
-  for (let x = x0; x <= x1; x++){ const y = Math.round(y0 + (y1 - y0)*(x - x0)/(x1 - x0)); q.fillStyle = x < AX ? '#dcb07a' : '#b8854e'; q.fillRect(x, y, 1, 1); q.fillStyle = '#301a0c'; q.fillRect(x, y + 1, 1, 1); if (x === AX){ q.fillStyle = '#ffe9a0'; q.fillRect(x, y, 1, 1); } }
+  const line = (a, b, dy, col) => { q.fillStyle = col; q.beginPath(); for (let x = a; x <= b; x++) q.rect(x, Math.round(y0 + (y1 - y0)*(x - x0)/(x1 - x0)) + dy, 1, 1); q.fill(); };
+  line(x0, x1, 1, '#301a0c'); line(x0, AX - 1, 0, '#dcb07a'); line(AX, x1, 0, '#b8854e'); line(AX, AX, 0, '#ffe9a0');
   q.restore(); }
 /* ------------------------------------------------------------------ a look: composited once, cut into parts */
 const LOOKS = new PixelLru('rig looks', 24e6,      /* (410: 16 Mpx held too few of the Guild Quarter's looks once the asset variety doubled: at night and in the rain 6 to 28 let go in 3 s and built again, 49 to 87 new canvases a second) */ L => L ? L.px : 1, (k, L) => { if (!L) return; if (L.arrs){ for (const a of L.arrs) BYARR.delete(a); L.arrs = null; } letGo(L); });      // (a look let go goes from the layers' memo too: held there by a figure kept off the screen, it stayed in memory uncounted)      // (iq-m5-325: counted honestly now, its sheets and pages with it; 2.2 million as counted before held some fifty million)

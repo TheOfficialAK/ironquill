@@ -25,7 +25,7 @@ export async function data(){
   for (const h of HERO_ART.hair) for (const c of HERO_ART.hairCol) want.push(`hr_${h}_${c}`, `hr_${h}_${c}_c`);
   for (const p of Object.keys(HERO_ART.paths || {})) if (HERO_ART.paths[p][0]) want.push('hc_' + p);
   for (const n of Object.keys(META)) if (/^(tf_|hs_|np_)/.test(n) && !/_bk$/.test(n) && n !== 'tf_cart') want.push(n);
-  for (const n of Object.keys(META)) if (/^ho_.*(shield_(heater|kite)|quiver|lute_lute|u_(orra|endless|silverstring))/.test(n) && !/_bk$/.test(n)) want.push(n);
+  for (const n of Object.keys(META)) if (/^ho_.*(shield_(heater|kite)|quiver|lute_lute|u_(orra|endless|silverstring))/.test(n) && !/_(bk|sd)$/.test(n)) want.push(n);
   let drawn = 0;
   for (const n of want){
     if (!META[n]){ out.push(F('error', 'backs', `The layer "${n}" is not in the atlas.`, 'tools/art/heroes82.py')); continue; }
@@ -39,8 +39,8 @@ export async function data(){
     if (Math.abs(f[0] - k[0]) > lim || Math.abs(f[2] - k[2]) > lim || Math.abs(f[1] - k[1]) > lim + 1) out.push(F('error', 'backs', `The back of "${n}" strays from the front's outline (left, top, right ${k[0]}, ${k[1]}, ${k[2]} against ${f[0]}, ${f[1]}, ${f[2]}): the anchors no longer match.`, ART));
   }
   if (HERO_ART.backs.dup && HERO_ART.backs.dup.length) out.push(F('error', 'backs', `Backs drawn the same as their fronts were dropped and fall back: ${HERO_ART.backs.dup.slice(0, 6).join(', ')}.`, ART));
-  // every layer a hero or one of the people can wear resolves from behind (a back of its own, the same, or hidden)
-  const lost = Object.keys(META).filter(n => /^(hk_|hr_|hd_|hb_|hh_|ha_|hgl_|hbt_|hc_|hp_|ho_|tf_|hs_|np_)/.test(n) && !/_bk$/.test(n) && n !== 'tf_cart' && BK.backName(n) == null);
+  // every layer a hero or one of the people can wear resolves from behind (a back of its own, the same, or hidden); a shield's side-on picture (_sd, iq-m5-428) is never seen from behind: its shield's own back is
+  const lost = Object.keys(META).filter(n => /^(hk_|hr_|hd_|hb_|hh_|ha_|hgl_|hbt_|hc_|hp_|ho_|tf_|hs_|np_)/.test(n) && !/_(bk|sd)$/.test(n) && n !== 'tf_cart' && BK.backName(n) == null);
   if (lost.length) out.push(F('error', 'backs', `${lost.length} layers have no back and say nothing of it (${lost.slice(0, 6).join(', ')}): a look wearing one keeps the old covered face.`, 'src/view/backs.js'));
   for (const n of Object.keys(META)) if (/^hd_/.test(n) && !/_bk$/.test(n) && BK.backName(n) !== '') out.push(F('error', 'backs', `A beard ("${n}") would be drawn from behind.`, 'src/view/backs.js'));
   // the looks the game composes: recruits of every calling in every rarity and band, with a path, and the people

@@ -2,7 +2,7 @@
 # shield "held and hero is standing sideways it should appear correct"; "just the quick fix will do").
 #   a back quiver's front picture: only what shows over the far shoulder, the fletched ends of the arrows and the quiver's
 #     mouth (view/rig.js draws it behind the body and the strap across the chest); its back picture as it was
-#   a hip quiver: a short one, whole, hung from the belt at the far hip, the same from the front and from behind
+#   a hip quiver: a short one, whole, hung from the belt at the far hip, the plain tube and its hanger from behind
 #   a shield's side picture, `<name>_sd`: the face squeezed towards its far edge as a bowed board seen nearly edge-on, a
 #     lit rim before it and the board's thickness behind, from each shield's own pixels
 # After armour405.py (tools/police/offbacks23.mjs holds a side for every shield).
@@ -20,6 +20,7 @@ mix = lambda a, b, k: tuple(int(a[i] + (b[i] - a[i])*k) for i in range(3))
 
 OVER = ['.e.....e..', 'fF.e..fF..', 'fF.fF.fF..', '.s.fF.s...', '.s..s.s...', '..oRRRRRo.', '..ohmmglo.', '...ohmmlo.', '...ohmmlo.', '....ohmlo.']      # over the far shoulder
 HIP = ['.f..f..', 'fF.fFf.', 'fF.fFfF', '.s..s.s', 'oRRRRRo', 'ohmmmlo', 'ohmgmlo', 'ohmmlo.', 'ohmmlo.', 'ohmglo.', 'ohmmlo.', '.ohmlo.', '..ooo..']
+HIPB = HIP[:4] + ['oRmmmRo', 'ohRRRlo', 'ohmRmlo', 'ohmRlo.', 'ohRRRo.', 'ohmmlo.', 'ohmmlo.', '.ohmlo.', '..ooo..']      # its back: the plain tube and the hanger it swings from
 def quiver(n, art):
     q = src(n); p = q.load(); w, h = q.size      # the tube's own tones, off its front picture's lower half (left to right: rim, light, middle, dark)
     body = [p[x, y][:3] for y in range(7, h - 2) for x in range(w) if p[x, y][3] > 200]
@@ -49,7 +50,7 @@ def side(im):
 NEW, AT = {}, {}
 if '--sides' not in sys.argv:
     for n in [n for n in META if re.match(r'ho_ranger_', n) and not n.endswith('_bk')]:
-        if '_hip_' in n: NEW[n] = quiver(n, HIP); AT[n] = (9, 16); NEW[n + '_bk'], AT[n + '_bk'] = NEW[n], AT[n]
+        if '_hip_' in n: NEW[n] = quiver(n, HIP); AT[n] = (9, 16); NEW[n + '_bk'], AT[n + '_bk'] = quiver(n, HIPB), AT[n]
         elif META[n][3] > 12: NEW[n] = quiver(n, OVER); AT[n] = (9, 27)      # (12 high at most: drawn already)
 for n in [n for n in META if n.startswith('ho_knight_') and not re.search(r'_(bk|sd)$', n)]:
     s = side(src(n)); v = META[n]

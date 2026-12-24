@@ -121,6 +121,9 @@ if SOFT:
         pg.paste(form(pg.crop((x, y, x + w, y + h)), False, rarity(n)), (x, y)); done += 1
 # the heavy armour drawn again: laid where the old piece lay when it fits its window there, else in page 2's free room
 P2 = PAGES[1]; add = []
+# what floats or stands on the helm goes up with the taller crown (the Sunwarden's halo, the Ironwall's crest): its foot in rows above the feet
+for n, foot in (('pf_sunwarden_top', 36), ('pf_ironwall_top', 36)):
+    for m2 in (n, n + '_bk'): META[m2][5] = foot
 for n, im in HEAVY405.items():
     if n not in META or n.startswith('ho_'): continue      # the shields as they lie (some were touched up since)
     bb = im.getbbox()

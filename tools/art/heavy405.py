@@ -265,6 +265,14 @@ def _H405():
             for cls in ('knight', 'paladin'):
                 OUT['hgl_%s_%s_%d' % (cls, rar, b)] = gloves('plate', rar, b)
                 for bk in (False, True): OUT['hbt_%s_%s_%d%s' % (cls, rar, b, '_bk' if bk else '')] = boots('plate', rar, b, bk)
+    # the Sunwarden's sun (tools/art/forms319.py) small upon the breast and between the shoulders: as a great disc it hid the silver
+    SUN = {'r': (255, 240, 168), 'l': (250, 214, 110), 'm': (226, 184, 74), 'd': (150, 104, 34)}
+    for n, bk in (('pf_sunwarden', False), ('pf_sunwarden_bk', True)):
+        im = Image.new('RGBA', (W, H)); px = im.load()
+        for y, x0, t in ((13, 11, '..r..' if not bk else 'r.r.r'), (14, 12, 'llm'), (15, 11, 'rlmdr'), (16, 12, 'mdd'), (18, 11, '..r..' if not bk else 'r.r.r')):
+            for i, ch in enumerate(t):
+                if ch != '.': px[x0 + i, y] = SUN[ch] + (255,)
+        OUT[n] = im
     # ---------------------------------------------------------------- shields: ho_<knight|cleric>_shield_<type>_<rar>_<band>, in their old windows
     FIELD = {'com': (124, 88, 52), 'unc': (112, 124, 146), 'rar': (52, 86, 190), 'epi': (118, 66, 186), 'leg': (226, 170, 60), 'anc': (64, 56, 76)}
     RIM = {'com': (98, 98, 108), 'unc': (150, 118, 76), 'rar': (214, 228, 248), 'epi': (238, 194, 90), 'leg': (255, 236, 168), 'anc': (214, 70, 46)}
