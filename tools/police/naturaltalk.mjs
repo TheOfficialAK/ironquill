@@ -163,6 +163,9 @@ export async function sampleSituations(o = {}){
   for (const h of Object.values(g.heroes)) h.injuredUntil = 0; if (g.realm) g.realm.rejoin = [];
   const names = Object.keys(g.heroes), C = ((g.company && g.company.members) || []).filter(n => g.heroes[n]), mates = C.length >= 2 ? C : names.slice(0, 4), who = n => ({name: n, cls: g.heroes[n].cls, traits: g.heroes[n].traits || []});
   const folkWho = {name: 'Tobin Reed', cls: null, traits: []};
+  /* a situation forced on is not so in this guild (a forge it has not got, a squad that is out), so its lines are heard
+     without the test of what is so (sim/talkgate.js, 24 Dec); that test has a check of its own, talktruth.mjs */
+  await imp('src/sim/talktruth.js'); const GT = (await imp('src/sim/talkgate.js')).GATE, gate = GT.falseClaim; GT.falseClaim = null;
   try { Math.random = RNG.rng(RNG.hashSeed(o.seed || 5150, 'situations'));
     for (const Tp of TB.TOPICS){ const S = {src: 'situations', where: Tp.id, names, lines: []}, cv = cover[Tp.id] = {say: 0, ex: 0, folk: 0, keeper: 0, house: 0, wired: 0, feat: Tp.feat};
       (TB.SAMPLES[Tp.id] || [{}]).map(x => x.who && !mates.includes(x.who) ? Object.assign({}, x, {who: mates[0], rec: Object.assign({}, x.rec, {names: [mates[0]]})}) : x).forEach((slots, si) => { TB.TOPIC_FORCE.on = {[Tp.id]: slots};
@@ -190,7 +193,7 @@ export async function sampleSituations(o = {}){
       out.push(S); }
     // leaving together
     { const S = {src: 'situations', where: 'leaving', names, lines: []}; for (const [k, L] of Object.entries(TB.LEAVE_SAY)){ cover['leave:' + k] = {n: L.length}; for (const t of L) S.lines.push({who: who(mates[0]), text: V.speak(who(mates[0]), t, null, null, {names}), ctx: {}}); } out.push(S); } }
-  finally { Math.random = keep; TB.TOPIC_FORCE.on = null; }
+  finally { Math.random = keep; TB.TOPIC_FORCE.on = null; GT.falseClaim = gate; }
   // the live tests never throw on a played guild, and say what is going on in it now (counts)
   for (const Tp of TB.TOPICS){ try { Tp.live(g, {name: mates[0], mates, place: 'town'}); } catch (e){ (cover[Tp.id] || (cover[Tp.id] = {})).threw = e.message; } }
   return out; }
