@@ -3461,8 +3461,9 @@ export class CityMap {
       if (w.task && w.work && !w.task.closing && shutNow(this, w)) w.wait = 0;      // the building has shut: down tools now and close up, never working on past closing (iq-m5-132)
       if ((w.wait -= dt) > 0) continue;
       if (w.task){ w.task = null; w.anim.work = null; }
-      if (w.seated){ rise(w); if (w.hero) w.doing = null; continue; }      // up from the seat, then on
+      if (w.seated){ rise(w); w.upNow = !!w.hero; continue; }      // up from the seat, then on
       if (w.seatGo) unseat(w, SB);      // (booked but never got there)
+      if (w.upNow){ w.upNow = false; w.doing = null; }      /* (the card's words change with the next thing, never for the half second of getting up: one sitting down again read A, B, A, 430) */
       let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
