@@ -93,7 +93,7 @@ import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
 import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythicFx, drawMythic } from './mythicart.js';
-import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
+import { drawCampPieces, drawCampGlow, campLight } from './dungeoncamp.js'; import { campPose } from './campset.js';      // the camp inside a long dungeon (iq-m5-130)      // the mythic masters drawn by hand (iq-m5-077)
 import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongbox, drawScout, drawLadderFx } from './auraart.js';      // auras and the ladder's things (iq-m5-077)      // the Guild Quarter's wall pieces (iq-m5-073)
 import { boatBob } from './waterlap.js';
 import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
@@ -1670,7 +1670,8 @@ export class WorldView {
       // a foe waiting at its post (iq-m5-281, view/waitfoes.js): what it does while it has not stirred, and which way it
       // looks, turned only between its spells and never back within WAIT.hold
       const WP = foe && !dead && waiting(run, e) ? waitPose(run, e, now, {props: d.props, gait: GAITS.includes(familyOf(foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)))}) : null;
-      if (WP && WP.face) fc = waitFacing(e, WP.face, now);
+      const CP = !WP && !foe && run.busy && run.busy.kind === 'night' ? campPose(run, e, now) : null;      /* (of an evening in camp, and on the watch: view/campset.js) */
+      if ((CP || WP) && (CP || WP).face) fc = waitFacing(e, (CP || WP).face, now);
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : run.home && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
@@ -1702,7 +1703,7 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (CP && !moving && CP.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)

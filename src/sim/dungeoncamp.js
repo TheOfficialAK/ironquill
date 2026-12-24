@@ -369,5 +369,5 @@ export const nightsIn = (secs, k) => Math.max(0, Math.floor((secs - (k ? k.grace
 export const nightLen = () => (DCAMP.night[0] + DCAMP.night[1])/2*HOUR + (DCAMP.pitch + DCAMP.strike + 20);
 /* the tip (view/tips.js) and its handbook page, the Company's camp (view/handbook.js) */
 export const DCAMP_TIPS = {
-  dungeonCamp: {title: 'CAMPED IN THE DUNGEON', what: 'Days pass below ground too. After a long day inside, or sooner when worn, the Company sleeps in a room it has cleared, behind a barricade or with a watch at the mouth, by a small fire or a shuttered lantern.',
+  dungeonCamp: {title: 'CAMPED IN THE DUNGEON', what: 'Days pass below ground too. After a long day inside, or sooner when worn, the Company sleeps in a room it has cleared, behind a barricade or with a watch at the mouth, their beds round whatever warmth the place allows: a brazier in a tomb, coals up on bricks in the wet, a fire of pit props in a mine.',
     forWhat: 'A night\'s sleep mends the hurt and lifts their spirits; a quiet night mends a little more.', how: 'Nothing to do: the Company picks its spot and keeps its own watch. Time runs much faster through a quiet night, at the game\'s pace when something stirs. A fresh party that has seen the lair presses on. Time away counts the nights too.'}};
