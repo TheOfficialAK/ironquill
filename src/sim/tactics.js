@@ -53,6 +53,7 @@ export const TAC = {
   even: .3,                  // the bare reckoning of weight (health × harm a second) leaves out armour, healing, draughts and skills, which at level make a party some three times what the bare numbers say: a room weighing this much against the party is an even fight (set on the first plans of real contracts at Grades II to VII so that Steady uses a chokepoint about once in twenty to forty fights, as the user asked: the foes weighed .055 at the median, .3 to .38 at the 97th)
   standoff: 5,               // seconds the foes hang back from a held passage before they come on (no stand-off without end; 7 in build 2)
   regroup: {secs: 3.5, gap: 14, max: 2, hurt: .35, chased: 1.5, back: 2.2, far: 5},      // stepping back to regroup (3A): how long, how often, the line broken (two badly hurt, the healer chased so long, a second pack), how far
+  farHeal: .7,               // a healer in the back line, to a foe archer or caster: as tempting as when she stood nearer
   pocket: 5,                 // paces behind the tank, away from the foes, the healer keeps to (her safe pocket, with the bows and staffs; an Inquisitor half of it)
   lane: 3, cover: 1.3, spread: 1, kite: .7,      // the ranged: a friend in the firing lane, cover from foe archers (a wall or the tank), room from a friend while a foe caster is about, kiting towards the tank
   leash: 4.6,                // the tank keeps within this of his back line while the foes come on (the line in front of the back line, build 1's measured step, now with cover and the regroup)
@@ -676,7 +677,8 @@ export function foeTarget(run, f, cands, o){
     // archers and casters: the softest they can see, the tank's body in the line of the shot weighing against it
     const rng = (k.range || 5)*((o && o.rangeK) || 1) + 2, n0 = cands.reduce((a, b) => D(b, f) < D(a, f) || (D(b, f) === D(a, f) && byId(b, a) < 0) ? b : a);
     const pick = cands.map(h => { const d = D(f, h)/RANGE_K; if (d*RANGE_K > rng && h !== n0) return null; if (los && !los(f, h)) return {h, s: d + 6, hid: true};      /* (a pace weighed against the soft target as a pace was before the reaches grew by half: the back line standing further off is no less tempting, 14 Nov) */
-      let soft = (SOFT[h.cls] != null ? SOFT[h.cls] : 1)*TAC.soft*sh; if (tank && h !== tank && screened(f, h, tank)) soft *= TAC.shield;
+      let soft = ((SOFT[h.cls] != null ? SOFT[h.cls] : 1) + (h.cls === 'cleric' && isBack(h) ? TAC.farHeal : 0))*TAC.soft*sh;      /* (farHeal: the healer in the back line stands a pace and a half further off, and is no less tempting to a sharp archer) */
+      if (tank && h !== tank && screened(f, h, tank)) soft *= TAC.shield;
       return {h, s: d - soft - (h.maxHp - h.hp)*.004}; }).filter(Boolean).sort((a, b) => a.s - b.s || byId(a.h, b.h));
     /* (the policing counts the soft target only for an archer free to choose: one with a blade at arm's reach shoots
        that blade, cornered or backing off, and is counted apart; since monsters are never left unfought, iq-m5-289, a
