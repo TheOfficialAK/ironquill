@@ -62,7 +62,12 @@ function held(p, cls0, it){
    wears by the chest's rarity, boots, gloves, armour by tier, a beard, the hair (cut by the headgear), the helm (only
    when one is worn), a path's crest, the off-hand, the weapon. The array carries the hero's build (view/rig.js) */
 /* a set piece's own trim and colour (iq-m5-217, tools/art/sets217.py): its layer recoloured for the set, when drawn */
-const setL = (it, n) => it && it.set && !/^h[ab]_/.test(n) && META[`st_${it.set.id}_${n}`] ? `st_${it.set.id}_${n}` : n; /* (never a chest's body or band: a set chest shows the calling's armour by type, the user, 29 Nov) */
+const setL = (it, n) => it && it.set && META[`st_${it.set.id}_${n}`] ? `st_${it.set.id}_${n}` : n;
+/* a set's chest is its own on whoever wears it, one piece or the whole suit, as on the set's showpiece stand (the user, 24 Dec: "Yes,
+   show set chests"; every other chest keeps the calling's armour by type, his 29 Nov): hb_set_<id>, drawn whole, its shoulders with it
+   (tools/art/setchests430.py). CAPED: the sets whose chest has a cape of its own, which hangs in place of the path's */
+export const setBody = it => it && it.set && META['hb_set_' + it.set.id] ? 'hb_set_' + it.set.id : null;
+export const CAPED = new Set(['oath', 'greymother', 'longwatch', 'starwell', 'deepship']);
 /* a set piece's own layer (drawn from its calling's layer, tools/art/sets217.py) where there is one, else the typed layer */
 const setOr = (it, untyped, typed) => { if (it && it.set){ const n = untyped(), s = setL(it, n); if (s !== n) return s; } return typed(); };
 /* Ascension's looks by its rank (R9): 1 a rim of light from Ascension I (the rig draws it), 2 the path's mantle from VII,
@@ -75,18 +80,18 @@ export function gearLayers(h){
   const look = lookOf(h.name || h.cls, h.cls), helm = headOf(h.cls, g.helm);
   const sh = g.helm && g.helm.set ? setL(g.helm, 'hh_' + h.cls + '_' + plain(g.helm)) : null;      /* (a set's own helm says how much hair shows, iq-m5-353) */
   const P = personLayers(look, sh && sh.startsWith('st_') ? sh : helm && META[helm] ? helm : null), L = [];
-  if (h.houseCloak && META[h.houseCloak]) L.push(h.houseCloak); else if (h.sub && META['hc_' + h.sub]) L.push('hc_' + h.sub);      // (another guild's house cloak, iq-m5-276)
-  const ct = typeOf(g.chest), body = setOr(g.chest, () => 'hb_' + h.cls + '_' + plain(g.chest), () => bodyOf(h.cls, g.chest, ct));
-  L.push(P.skin, body);
-  if (g.boots) L.push(setOr(g.boots, () => `hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`, () => feetOf('hbt', h.cls, g.boots, 'treads')));      // boots and gloves (iq-m5-063), by their own type (iq-m5-242); a set piece in its set's trim (iq-m5-217)
+  if (h.houseCloak && META[h.houseCloak]) L.push(h.houseCloak); else if (h.sub && META['hc_' + h.sub] && !(setBody(g.chest) && CAPED.has(g.chest.set.id))) L.push('hc_' + h.sub);      // (another guild's house cloak, iq-m5-276)
+  const ct = typeOf(g.chest), own = setBody(g.chest), body = own || bodyOf(h.cls, g.chest, ct);
+  const boots = g.boots ? setOr(g.boots, () => `hbt_${h.cls}_${plain(g.boots)}_${bandOf(g.boots)}`, () => feetOf('hbt', h.cls, g.boots, 'treads')) : null, robed = own && g.chest.kind === 'cloth';      // boots and gloves (iq-m5-063), by their own type (iq-m5-242); a set piece in its set's trim (iq-m5-217); a set's robe hangs over them
+  L.push(P.skin); if (boots && robed) L.push(boots); L.push(body); if (boots && !robed) L.push(boots);
   if (g.gloves) L.push(setOr(g.gloves, () => `hgl_${h.cls}_${plain(g.gloves)}_${bandOf(g.gloves)}`, () => feetOf('hgl', h.cls, g.gloves, 'gauntlets')));
   const cb = g.chest ? bandOf(g.chest) : 1;
-  if (cb >= 2){ const a = 'ha_' + h.cls + '_' + plain(g.chest) + '_' + cb; L.push(setL(g.chest, a) !== a ? setL(g.chest, a) : body !== 'hb_' + h.cls + '_' + plain(g.chest) && META[a + '_p'] ? a + '_p' : a); }      // (a typed body keeps its chest seen: the band's pieces without their chest cover)
+  if (cb >= 2 && !own){ const a = 'ha_' + h.cls + '_' + plain(g.chest) + '_' + cb; L.push(body !== 'hb_' + h.cls + '_' + plain(g.chest) && META[a + '_p'] ? a + '_p' : a); }      // (a typed body keeps its chest seen: the band's pieces without their chest cover)
   const helmL = g.helm ? setOr(g.helm, () => { const hh = 'hh_' + h.cls + '_' + plain(g.helm); return bandOf(g.helm) === 3 && META[hh + '_3'] ? hh + '_3' : hh; }, () => helm) : null;
   const whole = wholeSetOf(h); if (whole && META['sw_' + whole]) L.push('sw_' + whole);
   const fk = formOf(h) ? 'pf_' + FORMS[formOf(h)][0].toLowerCase() : null; if (fk && META[fk]) L.push(fk);      // the path's higher form over the armour: a mantle, a mask, a sash (tools/art/forms319.py, iq-m5-319)      // the whole set's mark over the armour: a tabard, a shawl, a ruff, a cloak (tools/art/sets305.py, iq-m5-305)
-  if (look.brute) for (const n of ['hpelt_brute_harness', 'hpelt_brute']) if (META[n]) L.push(n);
-  const at = ascTier(h); if (at >= 2 && h.sub && META['asc_mantle_' + h.sub]) L.push('asc_mantle_' + h.sub);      // Ascension VII: the path's mantle (R9, tools/art/asc_r9.py)      // the chunky berserker's jerkin and belt, and his wolf-pelt mantle (R6 U6, tools/art/r6brute.py)
+  if (look.brute && !own) for (const n of ['hpelt_brute_harness', 'hpelt_brute']) if (META[n]) L.push(n);
+  const at = ascTier(h); if (at >= 2 && h.sub && META['asc_mantle_' + h.sub]) L.push('asc_mantle_' + h.sub);      // Ascension VII: the path's mantle (R9, tools/art/asc_r9.py)      // the chunky berserker's jerkin and belt, and his wolf-pelt mantle (R6 U6, tools/art/r6brute.py), put off for a set's chest; his build and horns stay
   if (at >= 3 && META['asc_crownb_' + h.cls]) L.push('asc_crownb_' + h.cls);      // Ascension X: the crown's far arc, behind the hair and helm
   if (P.beard) L.push(P.beard); if (P.hair) L.push(P.hair); if (helmL) L.push(helmL);
   if (whole && helmL && META['sw_' + whole + '_top']) L.push('sw_' + whole + '_top');      /* (the Oathbound's winged crest) */

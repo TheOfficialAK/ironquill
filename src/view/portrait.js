@@ -4,7 +4,8 @@
    with their guild's colour on the tabard. They blink, breathe and, while speaking, move their lips; their face takes an
    expression (a keeper's by how the town and they feel about the Company, a hero's by mood). Framed on a little lit
    wall. Each frame is painted once into a small canvas and kept (a few hundred at most). View only. */
-import { bandOf } from './gearart.js';
+import { bandOf, setBody } from './gearart.js';
+import { DRESS } from './setmodel.js';
 import { liveDraw } from './framepace.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { paintBust, specOf, specKey, frameAt, BUST_W, BUST_H } from './bustrig.js';      /* (the rig paints at 64 x 72, iq-m5-334h) */
 import { folkLook } from './folklook.js';
@@ -52,13 +53,15 @@ const GARB_OF = {plate: 'plate', mail: 'mail', scale: 'scale', brig: 'brig', lea
 /* the calling's cloth by the chest piece's rarity, and a full helm's plume at the top band: the figure's own (tools/art/heavy405.py CLOTH, PLUME) */
 const ARM_CLOTH = {knight: {unc: '#705c44', rar: '#385296', epi: '#683c8e', leg: '#9c282c', anc: '#2c2430'}, paladin: {unc: '#ded2b0', rar: '#4064b0', epi: '#704296', leg: '#3052a8', anc: '#961e24'}};
 const PLUME = {unc: '#c43430', rar: '#466ed2', epi: '#8c50c8', leg: '#d62c30', anc: '#aa1e24'};
+const SET_GARB = {plate: 'plate', brigandine: 'brig', lamellar: 'scale', jerkin: 'gambeson', coat: 'coat', robe: 'robe'};
 const CAPE_DARK = ['#6a2a2a', '#2a3a6a', '#3e5a32', '#5a2a1e', '#4a2a5a', '#2a4a4a', '#6a4a1e', '#3a3448', '#5a1e3a'];
 const RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 const PATH_PIN = ['#e8b04a', '#6aa8f0', '#d0503a', '#7fd06a', '#b88aff', '#e896c8', '#9ae8ff', '#f2e6c0', '#c8483a'];
 export function gearLook(h){ const G = (h && h.gear) || {}, o = {}, rk = it => it ? RANK[it.rar] || 0 : -1;
   if (G.helm){ const t = typeOf(G.helm), M = HELM_OF[t]; if (M) Object.assign(o, M); o.hk = t; o.hr = G.helm.rar || 'com';
     if (M && M.helm === 'full' && bandOf(G.helm) >= 3) o.plume = h.cls === 'paladin' && o.hr === 'leg' ? '#3868d6' : PLUME[o.hr] || PLUME.unc; }
-  if (G.chest){ const t = typeOf(G.chest); if (GARB_OF[t]) o.garb = GARB_OF[t]; o.rar = G.chest.rar || 'com'; o.col = (ARM_CLOTH[h.cls] || {})[o.rar === 'com' ? 'unc' : o.rar]; if (POOL.plate.includes(t) && rk(G.chest) >= 2) o.paul = 1; }
+  if (G.chest){ const t = typeOf(G.chest); if (GARB_OF[t]) o.garb = GARB_OF[t]; o.rar = G.chest.rar || 'com'; o.col = (ARM_CLOTH[h.cls] || {})[o.rar === 'com' ? 'unc' : o.rar]; if (POOL.plate.includes(t) && rk(G.chest) >= 2) o.paul = 1;
+    if (setBody(G.chest)){ const f = DRESS[G.chest.set.id].p[SETS[G.chest.set.id].pieces.findIndex(q => q[0] === 'chest')].split(' ')[0]; o.garb = SET_GARB[f]; o.col = o.metal = SETS[G.chest.set.id].col; o.paul = f === 'plate' || f === 'brigandine' || f === 'lamellar' ? 1 : 0; } }      /* a set's chest in its own cut and colour, as on its stand (24 Dec) */
   const w = G.weapon && baseOf(G.weapon); if (G.weapon) { o.wpn = (w && w.kind) || G.weapon.kind || 'sword'; o.wrar = G.weapon.rar || 'com'; }
   const top = Math.max(rk(G.weapon), rk(G.chest), rk(G.helm)); if (top >= 4) o.glow = top >= 5 ? 'anc' : 'leg';
   const st = twoSet(h); if (st && SETS[st]) o.setc = SETS[st].col;
@@ -69,7 +72,7 @@ export function heroSpec(h, layers){ const L = lookOf(h.name || h.cls, h.cls), h
   const helm0 = cov === 'full' ? 'full' : cov === 'coif' ? 'coif' : cov === 'cap' ? 'cap' : null, helm = gl.helm || (gl.hat || gl.mark ? null : helm0);
   const cape = (layers || []).find(l => /^hc_/.test(l));
   return specOf(L, h.cls, {helm, hat: gl.hat || (helm ? null : undefined), mark: gl.mark || (h.cls === 'mage' && (h.lv || 0) >= 40 ? 'circlet' : null), garb: gl.garb ? Object.assign({garb: gl.garb}, gl.col ? {col: gl.col, trim: null} : {}) : undefined,
-    gear: {hk: gl.hk || null, hr: gl.hr || null, plume: gl.plume || null, brim: gl.brim || 0, rar: gl.rar || null, paul: gl.paul || 0, wpn: gl.wpn || null, wrar: gl.wrar || null, glow: gl.glow || null, setc: gl.setc || null, pin: gl.pin || null, cape: cape ? capeCol(h, cape) : null}}); }
+    gear: {hk: gl.hk || null, hr: gl.hr || null, plume: gl.plume || null, brim: gl.brim || 0, rar: gl.rar || null, metal: gl.metal || null, paul: gl.paul || 0, wpn: gl.wpn || null, wrar: gl.wrar || null, glow: gl.glow || null, setc: gl.setc || null, pin: gl.pin || null, cape: cape ? capeCol(h, cape) : null}}); }
 const capeCol = (h, name) => { const sb = heroSub(h); return sb ? CAPE_DARK[(Object.keys(SUBS_OF).indexOf(h.cls)*2 + (SUBS_OF[h.cls] || []).indexOf(sb)) % CAPE_DARK.length] : ({paladin: '#8a2a2a', knight: '#2a3a6a', ranger: '#3e5a32', berserker: '#5a2a1e', mage: '#2a3a7a', cleric: '#c8c0a8', rogue: '#2a2834', warlock: '#3a1e48', bard: '#7a2a3a'})[h.cls] || '#5a3a3a'; };
 /* a rival guild's member: their look and the guild's colour on a tabard over mail */
 export function rivalSpec(name, colour){ return specOf(lookOf(name), 'rival', {garb: {col: colour || '#6a6a6a'}}); }

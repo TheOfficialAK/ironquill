@@ -11,7 +11,7 @@ const imp = f => import(path.join(ROOT, f));
 const A = 'sets look the part', at = 'tools/art/sets305.py';
 const TYPE_CALLINGS = {front: ['knight', 'paladin', 'berserker', 'cleric'], slayer: ['berserker', 'rogue', 'paladin', 'ranger', 'mage', 'warlock', 'bard'], hunter: ['ranger', 'rogue', 'mage', 'warlock'],
   caster: ['mage', 'warlock', 'rogue', 'cleric', 'bard', 'ranger'], mender: ['cleric', 'bard', 'knight', 'paladin']};
-const LAYER = {chest: c => `hb_${c}_leg`, helm: c => `hh_${c}_leg`, gloves: c => `hgl_${c}_leg_2`, boots: c => `hbt_${c}_leg_2`};
+const LAYER = {helm: c => `hh_${c}_leg`, gloves: c => `hgl_${c}_leg_2`, boots: c => `hbt_${c}_leg_2`};
 export async function data(){
   await imp('src/sim/guild.js');
   const out = [], M = (await imp('src/gfx/atlas-meta.js')).META, D = await imp('src/sim/setdata.js'), T = await imp('src/sim/types.js'), I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js');

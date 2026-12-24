@@ -474,7 +474,7 @@ export const HANDBOOK = [
      ['setPick', "At the forge: CHOOSE PIECE and MAKE A PIECE on MAKE NEW; REFIT IT and RENEW IT on IMPROVE A PIECE with the piece chosen."],
      ['setPlan', "The Steward keeps a copy for each hero of the type and salvages the rest into seals."],
      ['oneSetPower', "One whole set's power works on a hero at a time."]],
-    "A set piece's card; the quest book (AN ITEM SET); the forge's MAKE NEW tab; a whole set's mark, ring and idle air on the hero.",
+    "SEE THE SET, its showpiece, from its quest, its dungeon or a piece's card, or tap it at the forge; a whole set's mark, ring and idle air on the hero.",
     'forge'),
   P('marks', 'Names, marks and wear',
     "Every piece looks like its name; every legendary has a name of its own, never used twice.",

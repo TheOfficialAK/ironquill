@@ -7228,6 +7228,16 @@ view reached the edge of its map. View only; the maps, their size and where anyo
   holds as shown. Nothing of the sim reads it.
 - The suit is cast a few milliseconds a frame and kept only while looked at, let go four seconds after.
 - Check `data:a set's showpiece and its moments`, with a canary.
+
+### Set chests shown on their wearers (24 Dec, same branch)
+
+- The owner: "Yes, show set chests". For set chests only, this replaces his 29 November choice of the calling's armour by type; every other chest is drawn as before.
+- Every set with a chest (38) has one body of its own, front and back (`hb_set_<id>`, `_bk`; `tools/art/setchests430.py`), drawn from the stand's own words and colours (`view/setmodel.js DRESS`), so a hero looks like the stand. The 96 old set chest sprites nobody drew are taken out of page 2 and the new ones laid in the room they left; the pages keep their sizes.
+- Drawn by `view/gearart.js` `setBody`, `gearLayers`, from the first piece on, on any calling, so everywhere the rig draws a hero, ours or another guild's, and in an old save with nothing to migrate. No band of the calling's armour over it.
+- Over it as before: path forms, Ascension mantles and the whole set's own mark. Put off for it: the brute's harness and pelt (his build and horns stay), and the path's cape where the chest has its own (`CAPED`). A set's robe hangs over the boots.
+- Portraits take the chest's cut and colours (`view/portrait.js SET_GARB`, `view/bustrig.js`); the item card says who shows it; the talk about armour leaves out a set chest's type.
+- Merging: take the other branch's `assets/atlas.png`, `assets/atlas2.png` and `src/gfx/atlas-meta.js`, then run `python3 tools/art/setchests430.py .` once.
+- Checks: `setshow.mjs chests` (in `data:a set's showpiece and its moments`), `data:item sets`, `data:sets look the part`.
 ## The map's row, its clouds and the press (24 Dec, for a build after iq-m5-427; view only)
 - The Company's line on the MAP card and on COMPANY's card (`hud.js showCompany`) glides the map to where the Company is: the road, a camp, a town, a dungeon or the hall. When the map is already on them and they are on the road, it glides on to where they are bound. The place comes to rest in the middle of the clear map, not under the cards (`mapMid`, `realm.off`), and two gold rings open on it for a second and a half (`realm.spot`). COMPANY's tab and WATCH still open the watching.
 - A press lights the thing itself and sets it down a pixel (`view/tapfeel.js drawPress`). It used to lay a dark box over the whole tap area, which is taller than what is drawn: that was the black box on the map.
