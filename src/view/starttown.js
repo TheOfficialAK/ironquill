@@ -150,7 +150,7 @@ export function* buildTown(info){
   for (let y = 56; y < 70; y++){ const a = .25*Math.sin((y - 56)/14*Math.PI); for (let x = 0; x < SW; x++) B.tint(x, y, [6, 6, 16], a); }
   // the lit panes, a column at a time, for their glow (live)
   const wins = []; S.faces.forEach((f, k) => { if (!f.m.win) return; const cols = []; for (let x = 0; x < SW; x++){ let a = -1, b = -1; for (let y = 90; y < 190; y++) if (S.F[y*SW + x] === k){ if (a < 0) a = y; b = y; } if (a >= 0) cols.push([x, a, b - a + 1]); } if (cols.length) wins.push(cols); });
-  return townFrom(info, {base: B.canvas()}, {wins});
+  const L = {base: B.canvas()}; return info.warm ? {parts: {L, data: {wins}}} : townFrom(info, L, {wins});      // (429: only kept for a later launch, the Company in all their poses is not drawn too: 133 pictures at once, thrown away)
 }
 /* the inn: a ground floor of dressed stone with an arched door, a timbered floor jutting over it on brackets, a slate
    roof with a gable of its own over the door */
