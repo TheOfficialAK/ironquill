@@ -7270,3 +7270,14 @@ Drawing only (`src/view`): where the party camps, its beds, the watch, what a ni
 - The dungeon's party panel holds its effects or level 1.1 s (`src/view/hud.js fxHeld`, was 1 s): the anti-flicker check's own limit is a second, and it once read 999 ms.
 - A town's nameless crowd are never called by their ids ("I'd hold cw8's coat", seen on the phone pictures): `anon` in `view/citymap.js lifeChat`, read by `view/lifetalk.js`; a line that needs a name is left for people who have one. Held by `tools/police/talktruth.mjs data`.
 - A hero's name no longer shows through the foot of a speech bubble coming in just above it (a bubble comes in from 3 px under its place; the first final run's screen check caught it once): `view/world.js drawLabels` keeps the names, floats and dice clear of that much more. Held by `tools/police/talktruth.mjs names`, run with the pointers.
+
+## World growth 7: the north's open grounds (24 Dec, for the build after iq-m5-427, branch `claude/world-growth-1-25z0zy`)
+- The crater, eyrie and lights ring dungeons (sixteen of them, and the epics' own) had grey cobble in their rooms and tan sand between.
+- **Three more natural grounds** (`view/cavefloor.js` `crater`, `ledge`, `heath`): red grit under broken star-glass, star-fire in its
+  deepest cracks; cliff ledges stepping down with lichen, sticks, feathers, small bones and droppings; frost-sorted rings of stones
+  round frozen turf, the northern lights' green and violet in the snow (`lights`, laid after the snow by `ground.js` through `F.over`).
+- Every edge ends plate by plate, stone by stone or bed by bed. Where snow lies, the worn way is trodden through it (`settinglook.js`);
+  the lights ring's snow is thinner (`SNOWY` .3, was .6) so its ground shows. The Unending's bands keep their own floors.
+- Footsteps: stone in the crater and the eyrie, snow in the ring (`audio/sound.js groundOf`), grass before.
+- View only, painted once; nothing in a save knows its floor, so an older save standing on one simply shows the new ground.
+- Talk: the three join `bare_ground` (private). Check: `tools/police/caves429.mjs` holds them too.

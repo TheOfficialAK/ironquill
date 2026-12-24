@@ -10,7 +10,7 @@ import { F } from './lib.mjs';
 import { hiddenFaults } from './paving425.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 globalThis.Image = globalThis.Image || class { set src(v){} addEventListener(){} };
-const CAVES = ['cave', 'glade', 'slag', 'hoar', 'den', 'ice', 'roots', 'sea', 'howe'];
+const CAVES = ['cave', 'glade', 'slag', 'hoar', 'den', 'ice', 'roots', 'sea', 'howe', 'crater', 'ledge', 'heath'];
 
 export function wallFaults(d, at, T){ let n = 0; const W = d.W, sec = new Set((d.secrets || []).map(s => s.room)), open = i => [T.FLOOR, T.STAIRS, T.GATE, T.SEAL].includes(d.tiles[i]), secret = i => d.hidden && d.hidden[i] || sec.has(d.roomOf[i]);
   for (const [i, k] of at){ const f = k < 3 ? k - 1 : k > 4 ? 1 : 0, front = f ? 1 : W; if (open(i) || !open(i + front) || open(i - front)) n++;
