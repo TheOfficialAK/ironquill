@@ -13,6 +13,7 @@ import { stressWord, earnedOf, VIRTUES } from '../sim/stress.js';
 import { epicLine, epicCards, epicAskCard, epicAskGeom, epicChip, epicSheet } from './epicview.js';
 import { finaleCard } from './finale.js';
 import { unendingSheet } from './unendingsheet.js';      // THE UNENDING page (R10)
+import { swapSheet } from './companyswap.js';      // who takes a seat of the Company (429)
 import { climbMusterSheet } from './climbmustersheet.js';
 import { warMusterSheet } from './warmustersheet.js';      // WHO RIDES: squads and guilds for the Ashfall War (iq-m5-403)      // WHO CLIMBS: squads and guilds beside the Company in the Unending (iq-m5-403)
 import { unendingMode, setUnendingMode, UN_MODES, UN_WORDS, towerOpen } from '../sim/unending.js';      // the Unending (R10)
@@ -151,7 +152,7 @@ import { known, loadout, loadoutSlots, lockedSlots, slotsFor, carrySkill, setDow
 import { fixPack, companyAway as companyAwayNow } from '../sim/pack.js';      /* (the hero page's fit, 13 Nov) */
 import { sendRider, whyNoRider } from '../sim/couriers.js';      /* SEND TO THE COMPANY (iq-m5-324b) */
 import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a piece (iq-m5-324b) */
-import { companyOut, companyParty, fixCompany, promote, dismiss, swapWhy, swapWhat, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
+import { companyOut, companyParty, fixCompany, dismiss, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf, seatsOf, newSquadWhy, urgentSquads, sendUrgent } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { SITES, GRADES, RANKS, rankIndex, siteById, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
@@ -2033,7 +2034,7 @@ export class Hud {
     const inner = m.k === 'stash' && this.sel && (this.guild.stash || []).some(q => q.uid === this.sel) ? () => { this.sel = null; this.keepMode = null; }      /* (a stash piece opened, and the forge's chosen piece or job: iq-m5-334s) */
       : m.k === 'forge' && (m.fj || (this.sel && forgeTabOf(m) === 'work')) ? () => { if (m.fj) m.fj = null; else this.sel = null; }
       : m.k === 'raids' && m.plan != null ? () => { m.plan = null; m.skip = []; }      /* (RAIDS' plan back to its targets, not out of RAIDS: the owner, 14 Dec) */
-      : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
+      : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; m.sp = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
     const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
     const B = barOf(m, dest, inner), label = B.label;
     let drawn = '‹ ' + label; const fn = inner || close, A = this.footAct, shown = drawn, bh = SHEET_FOOT - 6, ty = fy + 2 + Math.round(bh/2) - 3;
@@ -3739,23 +3740,7 @@ export class Hud {
   companySheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, m = this.modal, C = fixCompany(G), SQ = fixSquads(G), save = () => this.onGuild && this.onGuild(), say = t => { this.note = {text: t, t: 0}; };
     panel(g, x, y, w, h, 'THE COMPANY'); closeBtn(); let ly = y + 10;
-    // choosing a hero for a seat: everyone outside the Company, on pages
-    if (m.swap){
-      const out = m.swap === '+' ? null : m.swap, B = [];
-      B.push(this.tb(g, out ? `Who takes ${out}'s seat?` : 'Who fills the open seat?', x + 10, w - 20, CREAM, 2));
-      { const what = swapWhat(G, null, out); if (what) B.push(this.tb(g, what[0].toUpperCase() + what.slice(1), x + 10, w - 20, FAINT, 6, 'company')); }      // what follows (iq-m5-093)
-      const cands = Object.entries(G.heroes).filter(([n]) => !C.members.includes(n)).sort((a, b) => (b[1].lv || 1) - (a[1].lv || 1));
-      for (const [n, hh] of cands){ const q = squadOf(G, n), where = heroWhere(G, n) || (injured(G, hh) ? 'WOUNDED' : hh.duty === 'party' ? 'AT THE HALL' : hh.duty.toUpperCase());
-        const no = swapWhy(G, n, out), sub = wrap(`${callingLine(hh)}, LV ${hh.lv || 1}${q ? `  ·  ${q.name}` : ''}  ·  ${where}`, w - 40), why = no ? wrap(no, w - 40) : [];      // (a swap that leaves no one at the front or no one who heals is refused: the reason under the name)
-        B.push({h: 12 + (sub.length + why.length)*10 + 4, draw: by => { nine(g, 'plate', x + 8, by - 2, w - 16, 10 + (sub.length + why.length)*10 + 2, 4); T(g, n, x + 14, by + 1, no ? DIM : CREAM); sub.forEach((l, i) => T(g, l, x + 14, by + 11 + i*10, DIM)); why.forEach((l, i) => T(g, l, x + 14, by + 11 + (sub.length + i)*10, '#ffb070'));
-          this.hits.push({x: x + 8, y: by - 2, w: w - 16, h: 10 + (sub.length + why.length)*10 + 2, fn: () => { if (no){ say(no); return; } const go = () => { if (promote(G, n, out)){ save(); say(`${n} joins the Company.`); } m.swap = null; };
-            if (!out){ go(); return; }      /* (filling an open seat takes nobody out: no need to ask) */
-            const what = swapWhat(G, n, out), seat = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'][C.members.indexOf(out)] || 'their';      /* (taking someone out of their seat asks first, iq-m5-406, the user) */
-            askFirst(this, {title: `Put ${n} in ${out}'s seat?`, lines: [`${out} leaves the ${seat} seat of the Company and ${n} takes it.`, what ? what[0].toUpperCase() + what.slice(1) : ''].filter(Boolean), yes: `PUT ${first(n).toUpperCase()} IN`, danger: true, act: go}); }}); }}); }
-      if (!cands.length) B.push(this.tbGo(g, 'Every hero is already in the Company. Hire more at the tavern.', x + 10, w - 20, FAINT, 4, 'RECRUITS', () => this.open({k: 'recruits', prev: m}), 'recruits'));      /* (no dead end: the owner, 14 Dec) */
-      this.pagedBlocks(g, 'swap', B, x, ly, w, y + h - 8);
-      this.hits.push({x, y, w, h, fn: () => {}}); return;
-    }
+    if (m.swap){ swapSheet(this, g, x, y, w, h, ly); return; }      // choosing a hero for a seat (view/companyswap.js)
     const tab = m.tab || 'company';
     this.tabs(g, x + 10, ly, w - 54, [['company', 'COMPANY', 'company'], ['pack', 'PACK', 'pack'], ['next', 'NEXT STOP', 'nextStop'], ['squads', `SQUADS ${SQ.list.length}`, 'squads']], tab, k => { m.tab = k; m.tip = null; }); ly += 22;
     const B = [], T0 = G.realm.trip;

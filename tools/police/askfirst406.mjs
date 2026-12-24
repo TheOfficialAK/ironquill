@@ -44,7 +44,7 @@ export async function cardFaults(A, FT){
 /* each button that asks: [file, a pattern its asking matches, what it is] */
 const SITES = [
   ['src/view/hud.js', /askFirst\(this, \{title: `Take \$\{n\} out of the Company\?`/, 'the Company\'s EMPTY'],
-  ['src/view/hud.js', /askFirst\(this, \{title: `Put \$\{n\} in \$\{out\}'s seat\?`/, 'the Company\'s CHANGE'],
+  ['src/view/companyswap.js', /askFirst\(h, \{title: `Put \$\{n\} in \$\{out\}'s seat\?`/, 'the Company\'s CHANGE'],
   ['src/view/hud.js', /ask\(\{title: `Sell \$\{the\(it\.name\)\}\?`/, 'a fine piece\'s SELL'],
   ['src/view/hud.js', /ask\(\{title: `Salvage \$\{the\(it\.name\)\}\?`/, 'a fine piece\'s SALVAGE'],
   ['src/view/hud.js', /askFirst\(this, \{title: `\$\{n\}: the path of the/, 'a path'],
@@ -77,8 +77,9 @@ export async function data(){
   // the Company's seats: dismiss and promote only inside the asked change (an open seat filled at once)
   { const C = hud.slice(hud.indexOf('  companySheet('), hud.indexOf('    const tab = m.tab || \'company\';'));
     const S = hud.slice(hud.indexOf('  companySheet('), hud.indexOf('    } else if (tab === \'pack\')'));
-    if (!/const go = \(\) => \{ if \(promote\(G, n, out\)\)/.test(C) || (C.match(/promote\(/g) || []).length !== 1) add('a seat\'s CHANGE can put someone in without asking', 'src/view/hud.js');
-    if (!/if \(!out\)\{ go\(\); return; \}/.test(C)) add('filling an open seat asks, though it takes nobody out', 'src/view/hud.js');
+    const W = read('src/view/companyswap.js');      // (the choice itself is drawn there since 429; the sheet hands it over and moves nobody)
+    if (!/swapSheet\(this/.test(C) || /promote\(/.test(S) || !/const go = \(\) => \{ if \(promote\(G, n, out\)\)/.test(W) || (W.match(/promote\(/g) || []).length !== 1) add('a seat\'s CHANGE can put someone in without asking', 'src/view/companyswap.js');
+    if (!/if \(!out\)\{ go\(\); return; \}/.test(W)) add('filling an open seat asks, though it takes nobody out', 'src/view/companyswap.js');
     if (!/const go = \(\) => \{ if \(dismiss\(G, n(, \{idle: true\})?\)\)/.test(S) || (S.match(/dismiss\(G, n[,)]/g) || []).length !== 1) add('a seat\'s EMPTY can take someone out without asking', 'src/view/hud.js');
     if (!/if \(fixed\)\{ T\(g, 'FOUNDER'[^\n]*return; \}/.test(S)) add('a founder\'s seat shows EMPTY or CHANGE: the founders ride with the Company for good', 'src/view/hud.js'); }
   // a plain piece goes at a tap; a fine one asks
