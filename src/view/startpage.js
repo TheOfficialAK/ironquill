@@ -292,7 +292,7 @@ function endStart(){ const info = START.info; if (info && !START.test) setTimeou
 export function warmScenes(info){
   if (!globalThis.caches || START.warming) return; START.warming = true; const ids = Object.keys(SCENE_KINDS).filter(k => !SCENE_KINDS[k].src); let G = null, id = null, key = null;
   const idle = globalThis.requestIdleCallback || (f => setTimeout(() => f({timeRemaining: () => 6}), 200));
-  const next = async () => { while (ids.length){ id = ids.shift(); key = sceneKey(Object.assign({}, info, {scene: id}), id); if (!(await loadCached(key, id))){ G = SCENE_KINDS[id].build(info); return true; } } return false; };
+  const next = async () => { while (ids.length){ id = ids.shift(); key = sceneKey(Object.assign({}, info, {scene: id}), id); if (!(await loadCached(key, id))){ G = SCENE_KINDS[id].build(Object.assign({}, info, {warm: true})); return true; } } return false; };
   const work = async dl => { if (START.on){ if (G){ ids.unshift(id); G = null; } idle(work); return; }      // (the start page is up again: it builds what it needs itself; this one begins again after)
     if (!G && !(await next())){ START.warming = false; return; }
     const t0 = performance.now(); while (performance.now() - t0 < Math.min(8, dl.timeRemaining())){ const r = G.next(); if (r.done){ await saveCached(key, id, r.value.parts); G = null; break; } }
