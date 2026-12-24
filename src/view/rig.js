@@ -19,7 +19,7 @@
    brings back the old drawing (view/world.js). */
 import { GL, markPainted, upCtx } from '../gfx/glbatch.js';
 import { META, atlas, pageImg } from '../gfx/draw.js';
-import { backLayers } from './backs.js';
+import { backLayers, sideName } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { shadeCanvas } from '../gfx/shade.js';
 import { bodyOf, bendBody, bendHem, shadeUnder } from './onebody.js';      // a monster's body bent, never cut (423's photos)
@@ -29,7 +29,12 @@ import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weig
 import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
-const WEAP = /^(hw_|mw_)/, OFF = /^ho_/;
+const WEAP = /^(hw_|mw_)/, OFF = /^ho_/, SLUNG = /^ho_ranger_(?!quiver_hip)/;      // (SLUNG: a quiver on the back, behind the body from the front; one at the hip hangs before it)
+/* a slung quiver's strap across the chest, over the figure only: from the far shoulder to the near hip, a buckle on it (the
+   user, 24 Dec); at(y): a drawn row on the sturdier figure, dx: a broader build's near side */
+function strapOn(c, AX, at, dx){ const q = c.getContext('2d'), y0 = at(-20), y1 = at(-12), x0 = AX - 4, x1 = AX + 4 + dx; q.save(); q.globalCompositeOperation = 'source-atop';
+  /* (drawlint: ten pixels or so, once as a look is composed, never a frame) */ for (let x = x0; x <= x1; x++){ const y = Math.round(y0 + (y1 - y0)*(x - x0)/(x1 - x0)); q.fillStyle = x === AX ? '#ffe9a0' : x < AX ? '#dcb07a' : '#b8854e'; q.fillRect(x, y, 1, 1); q.fillStyle = '#301a0c'; q.fillRect(x, y + 1, 1, 1); }
+  q.restore(); }
 /* ------------------------------------------------------------------ a look: composited once, cut into parts */
 const LOOKS = new PixelLru('rig looks', 24e6,      /* (410: 16 Mpx held too few of the Guild Quarter's looks once the asset variety doubled: at night and in the rain 6 to 28 let go in 3 s and built again, 49 to 87 new canvases a second) */ L => L ? L.px : 1, (k, L) => { if (!L) return; if (L.arrs){ for (const a of L.arrs) BYARR.delete(a); L.arrs = null; } letGo(L); });      // (a look let go goes from the layers' memo too: held there by a figure kept off the screen, it stayed in memory uncounted)      // (iq-m5-325: counted honestly now, its sheets and pages with it; 2.2 million as counted before held some fifty million)
 /* a look let go (iq-m5-406): marked dead and its grown pictures let go with it (its frames' sheets, its pages of legs and of
@@ -177,6 +182,7 @@ function buildLook(layers, key, build){
   const bodyC = names => bru ? bruteBody(n => rebuild(comp(n), B0[0], B0[1], AX, cutY), names, AX, AY) : rebuild(comp(names), B0[0], B0[1], AX, cutY);
   const body = squat(bodyC(bodyN), AY, sq && PROP.cuts[cf], cf), weap = shift(comp(weapN), B0[1] + bo, -B0[0] + dw), off = shift(comp(offN), -bo, -B0[0] + dof);
   if (fam === 'hero' && layers.fit && layers.fit.length) fitTrim(body, weap, layers.fit, layers.fitCol, AX, AY, y => (sq ? squatY(y, cf) : y) - B0[0], B0[1] + bo, -B0[0] + dw);      // a local craft's trim on the figure (sim/fitting.js)
+  const slung = offN.some(n => SLUNG.test(n)); if (slung) strapOn(body, AX, y => AY + (sq ? squatY(y, cf) : y) - B0[0], B0[1]);
   if (layers.keeper) keeperMark(body, AX, AY, false, GAITS.includes(fam));      // a vault key's keeper (keeperMark)
   const L = {key, id: ++LID, fam, CW, CH, AX, AY, darkRow: -12, px: 0, shadowOf: bodyN.concat(offN), gait: GAITS.includes(fam), native: !!NATIVE[layers[0]]};
   const D = rd(body).getImageData(0, 0, CW, CH); if (layers.asc) ascRim(D, CW, CH, layers.ascCol, layers.asc); else if (layers.keeper) ascRim(D, CW, CH, KEEPER_MARK.rim, KEEPER_MARK.rimTier);      // Ascension's rim of light (R9)
@@ -187,7 +193,9 @@ function buildLook(layers, key, build){
      shield glowing a few pixels off the shield): the build's rows and columns, the brute's arms, the sturdier cut (squatY), for
      what is drawn over a piece afterwards (a glowing outline, a sheen, motes: view/gearart.js drawGearFx through gearAt) */
   const sqd = y => sq ? squatY(y, cf) - y : 0, offB0 = offB;
-  L.gsh = {weap: [B0[1] + bo, -B0[0] + dw], off: [-bo, -B0[0] + dof], head: [0, -B0[0] + sqd(-28)], body: [0, -B0[0] + sqd(-12)], offB: offB0 && offB0.join() !== offN.join() ? Object.fromEntries(offN.map((n, i) => [n, offB0[i]])) : null};
+  L.gsh = {weap: [B0[1] + bo, -B0[0] + dw], off: [-bo, -B0[0] + dof], head: [0, -B0[0] + sqd(-28)], body: [0, -B0[0] + sqd(-12)], offB: offB0 && offB0.join() !== offN.join() ? Object.fromEntries(offN.map((n, i) => [n, offB0[i]])) : null, offS: null};
+  const offS = offN.map(sideName); if (offN.length && offS.every(Boolean)){ L.gsh.offS = Object.fromEntries(offN.map((n, i) => [n, offS[i]])); L.mkS = () => rd(shift(comp(offS), -bo, -B0[0] + dof)).getImageData(0, 0, CW, CH); }      // a shield turned side-on, composed when first wanted
+  L.slung = slung;
   let top = CH, bot = 0, x0 = CW, x1 = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (D.data[(y*CW + x)*4 + 3] > 40){ if (y < top) top = y; if (y > bot) bot = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
   L.box = [x0 - AX, top - AY, x1 - AX, bot - AY]; L.darkRow = Math.floor((top - AY)*.36);      // the lower third a little darker (as gfx/depth.js lights a figure)
   // every monster, and every beast on its gait, is one body, bent and never cut (view/onebody.js); a great beast moves by its
@@ -226,6 +234,7 @@ function buildLook(layers, key, build){
 }
 /* a look's lit parts for a view and facing ({head, arm, back, la, lb, torso, off}), cut and lit the first time they are
    wanted; null when the frame's budget is spent (the figure is drawn the old way this frame) */
+function sidePart(L, flip){ const C = L.sideP || (L.sideP = {}), k = flip ? 1 : 0; if (!C[k]){ if (!L.OS) L.OS = L.mkS(); C[k] = part(L, lightData(L, L.OS, flip), () => true, true); if (C[k]) delete C[k].img; } return C[k]; }
 function setOf(L, view, flip, now){
   const k = (view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0'); if (L.sets[k]) return L.sets[k];
   if (!spend(now)) return null; const t0 = performance.now();
@@ -359,7 +368,7 @@ const EASE_T = AT_EASE.reduce((a, q) => a + q[1], 0);
 export function easeAt(now, ph){ const T = now + ph*97.3, k = Math.floor(T/EASE_T), off = (k*7 + Math.floor(ph*13)) % AT_EASE.length; let t = T - k*EASE_T;
   for (let i = 0; i < AT_EASE.length; i++){ const q = AT_EASE[(i + off) % AT_EASE.length]; if (t < q[1]) return [q[0], (t*q[2]) % 1]; t -= q[1]; }
   return ['idle', 0]; }
-function paint(L, view, flip, P, mode){
+function paint(L, view, flip, P, mode, side){
   if (!SCR.c || SCR.c.width < L.CW || SCR.c.height < L.CH){ SCR.c = cv(Math.max(L.CW, SCR.c ? SCR.c.width : 0), Math.max(L.CH, SCR.c ? SCR.c.height : 0)); }
   const c = SCR.c, q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.CW, L.CH); q.imageSmoothingEnabled = false;
   if (flip){ q.translate(L.CW, 0); q.scale(-1, 1); }      // (mirrored about the look's own middle)
@@ -367,6 +376,7 @@ function paint(L, view, flip, P, mode){
   const bb = [1e9, 1e9, -1e9, -1e9], ext = (x, y, w, h) => { const M = Mt; for (const [u, v] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]){ const X = M.a*u + M.c*v + M.e, Y = M.b*u + M.d*v + M.f; if (X < bb[0]) bb[0] = X; if (Y < bb[1]) bb[1] = Y; if (X > bb[2]) bb[2] = X; if (Y > bb[3]) bb[3] = Y; } };
   const body = mode !== 'weap', weapon = mode !== 'body';
   const S = L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')], g = R(P.g), hd = R(P.hd), bk = R(P.bk), o = R(P.o), up = P.up ? 1 : 0;
+  const OFFP = side ? sidePart(L, flip) : S.off, offAt = () => put(OFFP, g[0] + bk[0] + o[0], uy - up + bk[1] + o[1]);
   const put = (p, dx, dy, sy0, sy1) => { if (!p || !body) return; if (sy0 == null){ ext(p.x + dx, p.y + dy, p.w, p.h); return q.drawImage(p.c, p.sx, p.sy, p.w, p.h, p.x + dx, p.y + dy, p.w, p.h); }
     const a = Math.max(0, sy0 - p.y), b = Math.min(p.h, sy1 - p.y + 1); if (b > a){ ext(p.x + dx, p.y + a + dy, p.w, b - a); q.drawImage(p.c, p.sx, p.sy + a, p.w, b - a, p.x + dx, p.y + a + dy, p.w, b - a); } };
   const cut = () => { const x0 = Math.max(0, Math.floor(bb[0])), y0 = Math.max(0, Math.floor(bb[1])), x1 = Math.min(L.CW, Math.ceil(bb[2])), y1 = Math.min(L.CH, Math.ceil(bb[3]));
@@ -396,7 +406,7 @@ function paint(L, view, flip, P, mode){
     q.restore(); Mt = BASE; };
   if (L.one) { if (view === 'back') arm();
     if (body) onePaint(L, S, P, flip, q, bb); put(S.off, g[0] + bk[0] + o[0], uy - up + bk[1] + o[1]); if (view !== 'back') arm(); return cut(); }
-  if (view === 'back') arm();
+  if (view === 'back') arm(); else if (L.slung) offAt();      // (a quiver on the back: the farthest thing there is from the front)
   if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
   // a stool under one sat at their work (iq-m5-155: a loom, a spinning wheel): three legs and a round seat at the hip's
   // height, drawn before the legs so the thighs lie over it
@@ -416,7 +426,7 @@ function paint(L, view, flip, P, mode){
   if (view === 'back') put(S.back, g[0] + bk[0], uy - up + bk[1]);
   if (hd[1] < 0) put(S.head, g[0] + hd[0], uy - up + hd[1] + 1);
   put(S.head, g[0] + hd[0], uy - up + hd[1]);
-  put(S.off, g[0] + bk[0] + o[0], uy - up + bk[1] + o[1]);
+  if (view === 'back' || !L.slung) offAt();
   if (view !== 'back') arm();
   return cut();
 }
@@ -463,10 +473,10 @@ function volume(W, H, op, dark, tint, X0, X1, Y0, Y1){ const R = VOLUME.reach, D
   for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++){ if (!op(x, y) || dark(x, y)) continue; const d = at(x, y), gx = at(x + 1, y) - at(x - 1, y), gy = at(x, y + 1) - at(x, y - 1), g = Math.hypot(gx, gy);
     const turn = g ? (gx + gy)/(g*1.414) : 0, edge = 1 - Math.min(d, R)/R, s = turn*edge*.9 + (Math.min(d, R)/R)*.12 - .02;      // facing the light near the edge, raised a little in the middle
     for (const [lo, f] of VOLUME.bands) if (s >= lo){ tint(x, y, f); break; } } }
-function frame(L, view, flip, pk, P, now){
-  const FR = L.frs || (L.frs = new Map()), key = view + (flip ? 'f' : '') + pk; let c = FR.get(key); if (live(c)) return c;      // (kept with its look, iq-m5-325: in a cache of their own the frames of a look let go held its sheets alive, uncounted; and a frame let go was painted onto its sheet again, so the sheets grew)
+function frame(L, view, flip, pk, P, now, side){
+  const FR = L.frs || (L.frs = new Map()), key = view + (flip ? 'f' : '') + (side ? 's' : '') + pk; let c = FR.get(key); if (live(c)) return c;      // (kept with its look, iq-m5-325: in a cache of their own the frames of a look let go held its sheets alive, uncounted; and a frame let go was painted onto its sheet again, so the sheets grew)
   if (!setOf(L, view, flip, now) || !spend(now)) return null; const t0 = performance.now();
-  const C = paint(L, view, flip, P);
+  const C = paint(L, view, flip, P, 0, side);
   const dt = performance.now() - t0; ANIM.built++; ANIM.buildMs += dt; FR.set(key, C); RIG_BUDGET.left -= dt; return C;
 }
 const TINTS = new PixelLru('rig tints', 6e5, c => c ? c.width*c.height : 1);
@@ -656,8 +666,13 @@ function viewOf(s, e, dx, dy, now, moving){
   if (moving){ const sy = dx + dy, sx = Math.abs(dx - dy); want = sy < -.18*sx - 1e-4 ? 'back' : sy > .05*sx ? 'front' : s.view; s.still = now; }
   else if (now - (s.still || now) > 1.4) want = 'front';
   if (want !== s.view){ if (s.pend !== want){ s.pend = want; s.viewT = now; } else if (now - s.viewT > .2){ s.view = want; s.pend = null; } } else s.pend = null;
+  /* a shield side-on (the user, 24 Dec): walking within some forty degrees of straight across the screen it is seen nearly
+     edge-on, turned to us or away it shows its face or its back; a gap between the two and the same hold, so it never
+     flickers, and a hero who stops keeps it as they stand */
+  if (moving){ const r = Math.abs(dx + dy)/(Math.abs(dx - dy) + 1e-6), side = r < SIDE.on ? true : r > SIDE.off ? false : !!s.side; if (s.side == null) s.side = side; if (side === s.side) s.sideT = now; else if (now - s.sideT > .2) s.side = side; }
   return s.view;
 }
+const SIDE = {on: .78, off: .95};
 
 /* which way a figure drawn outside the rig is seen (the mythic masters, view/mythicart.js, iq-m5-261): the rig's own turn,
    front or back, with its hold and its settling back to the front when it stands */
@@ -742,7 +757,8 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   if (e.downed){ const k = s.down < 0 ? 1 : Math.min(1, (now - s.down)/.36); rot = -Math.PI/2*fc*(k < .8 ? ease(k/.8) : 1 - Math.sin((k - .8)/.2*Math.PI)*.06); P = {}; pk = 'down'; view = 'front'; }
   else if (now - s.upT < .5){ const k = (now - s.upT)/.5; if (k < .5) rot = -Math.PI/2*fc*(1 - ease(k/.5))*.7; P = Object.assign({}, CYCLES.kneel[0]); pk = 'getup'; }
   if (L.one && (e.downed || rot) && (L.gait || VB.box[2] - VB.box[0] > (VB.box[3] - VB.box[1])*.9)){ const k = Math.abs(rot)/(Math.PI/2); rot = 0; sq = [1 + .12*k, 1 - .45*k]; }      // (a beast, or a form as wide as it is tall, sinks where it stands: turned on its side it stood on its nose)
-  const fk = L.id + view + (flip ? 'f' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; s.fView = view; s.fNo = !!(P && P.nolegs); s.fP = P; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
+  const side = !!L.mkS && !!s.side && !e.downed && !P.sit && !(o.fight && e.target) && pk !== 'guard' && !pk.startsWith('abash');      // (in a fight a shield is held up and shows its face, as one raised to a blow or bashed does)
+  const fk = L.id + view + (flip ? 'f' : '') + (side ? 's' : '') + (pk || 'x'), f0 = s.fk === fk && live(s.f) ? s.f : frame(L, view, flip, pk || 'x', P, now, side), f = f0 || (s.fL === L && s.fFlip === flip && live(s.f) ? s.f : null); if (!f) return null; if (f0){ s.fk = fk; s.f = f; s.fL = L; s.fFlip = flip; s.fView = view; s.fSide = side; s.fNo = !!(P && P.nolegs); s.fP = P; }      // (while a new pose waits for its turn to be painted, the last one is shown)      // (the same frame as last time: no lookup)
   // the shadows each layer throws (as gfx/draw.js spr), then the frame
   /* the contact shadow under its feet (o.blob, view/world.js, put off till here) and the shadows its layers throw drawn
      as one picture (iq-m5-405: two draws a figure, some eighty more a frame in a busy town); the same pixels, the contact
@@ -784,8 +800,8 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (one){ g.drawImage(one.c, ox + one.x, oy + one.y); ONE_FIG.laid++; } else g.drawImage(FIGSH[0], FIGSH[1], FIGSH[2]); }
   if (!one) place(g, null); ANIM.drawn++;
   const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
-  return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
-    gear: gearAt(L, f0 ? P : s.fP || P, f0 ? view : s.fView || view, fc, sc, ox, oy, rot, sq, place),
+  return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + (side ? 's' : '') + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
+    gear: gearAt(L, f0 ? P : s.fP || P, f0 ? view : s.fView || view, fc, sc, ox, oy, rot, sq, place, s.fSide),
     pose: pk, view, x: ox, y: oy, rot, body: [gg[0]*fc*sc, (gg[1] + low - (P.up ? 1 : 0))*sc]};      // (body: the torso's offset this frame, its bob in the stride, for what is worn on it: view/travelkit.js, iq-m5-209)
 }
 /* a look's own shadow on the floor (view/onebody.js shadeUnder), kept with it by its size and facing; and how far down it is
@@ -799,11 +815,11 @@ const groundY = (L, B, sc) => { const G = B.line; return G && G.b ? Math.round((
    its turn the last frame is shown, and what is drawn over it keeps to that); off(n): the off-hand's sprite as drawn (a
    shield's back from behind). The weapon arm's turn (arm) was used for every piece before: a shield's glow swung with the
    weapon, and every glow sat above its piece by the sturdier cut's rows */
-function gearAt(L, P, view, fc, sc, ox, oy, rot, sq, place){ if (!L.gsh || L.gait || !L.F || !P) return null;
+function gearAt(L, P, view, fc, sc, ox, oy, rot, sq, place, side){ if (!L.gsh || L.gait || !L.F || !P) return null;
   const G = L.gsh, F = L.F, g = R(P.g), low = P.kneel ? (F.kneel || 3) : P.sit ? (F.sitDrop || 0) - 1 : P.low || 0, uy = g[1] + low, up = P.up ? 1 : 0, back = view === 'back';
   /* behind: the weapon drawn behind the body (seen from behind, or slung across the back): what glows off it is hidden where
      the figure covers it (cover: the frame shown, legs and all, laid as it was, to cut it out of a picture of the glow) */
-  return {view, behind: back || !!P.stow, off: n => back && G.offB && G.offB[n] || n, cover(q){ const op = q.globalCompositeOperation; q.globalCompositeOperation = 'destination-out'; place(q); q.globalCompositeOperation = op; }, at(q, kind){
+  return {view, behind: back || !!P.stow, offBehind: L.slung && !back, off: n => side && G.offS && G.offS[n] || back && G.offB && G.offB[n] || n, cover(q){ const op = q.globalCompositeOperation; q.globalCompositeOperation = 'destination-out'; place(q); q.globalCompositeOperation = op; }, at(q, kind){
     if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); }      // (as the frame is laid: place)
     if (kind === 'weap' && P.stow){ const px = ox + F.pivot[0]*fc*sc, py = oy + F.pivot[1]*sc; q.translate((g[0] - 4)*fc*sc, (uy - 3)*sc); q.translate(px, py); q.rotate(-.75*fc); q.translate(-px, -py); }      // slung across the back (paint)
     else if (kind === 'weap'){ const ar = P.ar || [0, 0, 0]; q.translate((Math.round(ar[1] || 0) + g[0])*fc*sc, (Math.round(ar[2] || 0) + uy - up)*sc); if (ar[0]){ const px = ox + F.pivot[0]*fc*sc, py = oy + F.pivot[1]*sc; q.translate(px, py); q.rotate(ar[0]*fc); q.translate(-px, -py); } }
@@ -902,6 +918,7 @@ export function figureStill(layers){
   const fam0 = familyOf(layers), bru = fam0 === 'hero' && !!layers.brute, fam = bru ? 'brute' : fam0, bo = bru ? BRUTE.out : 0, W = 26, H = 40, AX = 13, AY = 34, sq = PROP.on && !!PROP.cuts[fam], F0 = FAMILY[fam] || {}, hy = F0.near ? F0.near[1] : -13, fy = F0.far ? F0.far[1] : -11;
   const comp = (names, dy) => { const o = cv(W, H), q = o.getContext('2d'); for (const n of names){ const m = META[n]; if (m) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], AX - m[4], AY - m[5] + dy, m[2], m[3]); } return o; };
   const bodyL = layers.filter(n => !WEAP.test(n) && !OFF.test(n)), body = squat(bru ? bruteBody(n => comp(n, 0), bodyL, AX, AY) : comp(bodyL, 0), AY, sq && PROP.cuts[fam], fam);
+  if (layers.some(n => SLUNG.test(n))) strapOn(body, AX, y => AY + (sq ? squatY(y, fam) : y), 0);
   c = cv(W, H); const q = c.getContext('2d'); q.drawImage(comp(layers.filter(n => OFF.test(n)), sq ? Math.round(squatY(fy, fam) - fy) : 0), -bo, 0); q.drawImage(body, 0, 0); q.drawImage(comp(layers.filter(n => WEAP.test(n)), sq ? Math.round(squatY(hy, fam) - hy) : 0), bo, 0);
   STILL.set(key, c); return c; }
 /* every look and frame made again (the shots' before and after of the proportions, tools/shots137.cjs) */
