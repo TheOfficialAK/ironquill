@@ -47,11 +47,12 @@ const A2 = [['Brann', 'slag', 'epi'], ['Wren', 'woodward', null], ['Odrin', 'mos
 const A3 = [['Brann', 'watch', 'rar'], ['Wren', 'poacher', null], ['Odrin', 'candle', null], ['Brynja', 'reed', null]];
 const NOASK = `clearInterval(window.__na); window.__na = setInterval(() => { const B = q.guild.realm.beasts; if (B) B.ask = null; q.hud.ask = null; }, 30); `;
 const V = {
- piece: [NOASK + MOMENT(`{k: 'piece', id: 'slag', p: 1, held: [0, 1]}`), [900, 1300]],
- whole: [`${NOASK} ${CLEAR} ${DRESSUP(A1)} ` + MOMENT(`{k: 'whole', id: 'starwell', who: 'Brann', held: [0, 1, 2, 3, 4]}`).replace("const SH = await import('/src/view/setshow.js');", ''), [900, 2200]],
- dun1: [NOASK + 'window.__keepMoment = 0;' + DUNSET(A1, 41, 4), [0, 3000, 3000]],
- dun2: [NOASK + DUNSET(A2, 41, 4), [0, 3000, 3000]],
- hall: [`${NOASK} { ${DRESSUP(A1)} } ` + hall(`(H, D) => { const r = q.hall.L.rooms.great; return [r.x + r.w/2, r.y + r.h/2]; }`, 1.6), [0]]};
+ base: [NOASK + hall(`(H, D) => { const r = q.hall.L.rooms.great; return [r.x + r.w/2, r.y + r.h/2]; }`, 1.6), [0]],
+ base2: [`await wait(3000); return 'again';`, []],
+ piece: [`const SH = await import('/src/view/setshow.js'); window.__SH = SH; SH.playMoment({k: 'piece', id: 'slag', p: 1, held: [0, 1], t0: null, rest: [], at: 3}); await wait(2500); return '' + SH.momentOn();`, [0]],
+ pieceoff: [`window.__SH.playMoment(null); await wait(500); return '' + window.__SH.momentOn();`, []],
+ whole: [`${DRESSUP(A1)} const H = q.guild.heroes.Brann; SH.playMoment({k: 'whole', id: 'starwell', who: 'Brann', held: [0, 1, 2, 3, 4], hero: Object.assign(SH.wearerSpec('Brann', H), {arm: 'sword'}), words: 'Every blow lands harder.', t0: null, rest: [], at: 3}); await wait(2500); return '' + SH.momentOn() + q.hall.cam;`, [0]],
+ end: [`window.__SH = await import('/src/view/setshow.js'); window.__SH.playMoment(null); await wait(500); return q.hud.mode;`, [0]]};
 
 const READ = async secs => { const F = globalThis.__IQ_FM; if (!F || !F.times) return 'no meter'; F.times.reset(); let k = 0; const T = [], t0 = performance.now(); let l = t0; while (performance.now() - t0 < secs*1000){ await new Promise(r => requestAnimationFrame(r)); const t = performance.now(); T.push(t - l); l = t; k++; } T.sort((a, b) => a - b); return `frame p50 ${T[k >> 1].toFixed(0)} p95 ${T[Math.floor(k*.95)].toFixed(0)} ms, held ${(globalThis.__IQ_GL || {}).texMB || 0} MB on the chip`; };
 (async () => { const b = await pw.chromium.launch(); for (const [TAG, GLQ] of [['chip', '&glhw=1']]){ const c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: 'block'});
