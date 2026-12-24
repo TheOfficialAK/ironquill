@@ -20,7 +20,7 @@
    Steward leans to one for each time its master drove the party off (sim/realm.js pickContract).
    rest: how much longer one stays quiet once cleared (sim/guild.js), or a door on the hall's step is run twelve times in
    seven weeks. */
-export const HIGH = {wits: 2, deeper: 1, pack: .4, read: 1.25, rn: .65, xp: .55, shy: 3, rest: 3};
+export const HIGH = {wits: 2, deeper: 1, pack: .4, read: 1.25, rn: .5, xp: .55, shy: 3, rest: 3};
 import { SITE_SET } from './settings.js';
 
 export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_eighth: [388, 3140], n_hedgeking: [348, 3072], n_undercroft: [562, 3356],
