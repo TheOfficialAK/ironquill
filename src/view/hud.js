@@ -482,7 +482,7 @@ export class Hud {
     this.anim.out = isSheet(o) && !isSheet(v) ? {m: o, t: 0} : null; this.anim.tabKey = null; }
   /* how tall a row of buttons must be (UI units) for a thumb's tap of TAP.fail CSS px on this phone, less the gap between rows (iq-m5-215) */
   /* the last hit made a thumb's height, centred on what it was (a chip drawn 14 high taps 40 CSS px; iq-m5-215) */
-  tallLast(floor = TAP.fail){ const h = this.hits[this.hits.length - 1], T = this.thumb(0, floor); if (h && h.h < T){ h.y -= (T - h.h)/2; h.h = T; } return h; }
+  tallLast(floor = TAP.fail){ const h = this.hits[this.hits.length - 1], T = this.thumb(0, floor); if (h && h.h < T){ if (!h.vis) h.vis = {x: h.x, y: h.y, w: h.w, h: h.h};      /* (what is drawn, all a press may touch: view/tapfeel.js) */ h.y -= (T - h.h)/2; h.h = T; } return h; }
   /* a button confirmed by holding it (iq-m5-280, DISMISS; as NEW GAME's on the start page): a finger down on a hit with
      hold starts it (main.js press), lifted early nothing happens (main.js tap and cancel), held its secs it goes once.
      The hold is let go if its button is no longer on the screen */
@@ -680,6 +680,13 @@ export class Hud {
     this.open(placeById(id) ? {k: 'place', id, back: 'realm'} : {k: 'site', id, back: 'realm'}); }
   /* a SHOW ON MAP button as a block of a paged sheet */
   mapBlock(g, x, w, id){ const bw = Math.min(150, w - 20); return {h: 24, draw: by => { this.button(g, x + 10, by, bw, 'SHOW ON MAP', null, GOLD); const hh = this.hits[this.hits.length - 1]; hh.fn = () => this.showPlace(id); hh.tip = 'showOnMap'; }}; }
+  /* the line that says where the Company is, tapped (the user, 24 Dec: "should pan the map ... only tapping the company tab
+     below should it jump into a watching the dungeon"): the map glides to the Company wherever it is, on the road, in camp,
+     in town, in a dungeon or at the hall, and stays the map. Already there and on the road, on to where it is bound */
+  showCompany(to){ if (!this.onCompanyMap) return; if (to && this.onCompanyMap(true)) this.glideTo(to); else this.onCompanyMap(); }
+  /* how far under the middle of the screen the clear part of the map has its middle (UI units): between the cards at the top
+     and the feed and chips at the foot, so what the map glides to never ends under one (main.js, realm.off) */
+  mapMid(H){ const K = this.realmMap && this.realmMap.keepOut; if (!K || !K.length || !this.headerB) return 0; const foot = K[0].y, top = Math.max(this.headerB, ...K.slice(1).map(b => b.y + b.h).filter(y => y < foot - 90)); return foot - top < 60 ? 0 : (top + foot)/2 - H/2; }
   glideTo(place){ const p = placePt(place); if (!p) return; this.follow = null; this.followSquad = null; if (!this.modal || this.modal.k !== 'realm') this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p); }
   /* text with its tip: drawn as T(), tapped for the tip; returns the width */
   /* pieces [text, tip?] laid left to right, wrapped whole at a piece, each with a tip its own tap: the next line's y */
@@ -2972,7 +2979,7 @@ export class Hud {
     const CM0 = !!(this.modal && this.modal.co), WL = firstOn(this.waits(), CM0 ? 'company' : 'map'), wlH = this.waitLine(g, 0, 0, cw - 8, WL, true);      // what waits on this tab: the card leads with it (iq-m5-184, B1)
     // COMPANY (iq-m5-172, A1): the map follows the Company and the card is the Company's: what it is doing, where it is
     // bound next, and CHANGE NEXT STOP, QUESTS, PACK and SQUADS (the hall, its town or its camp one chip more when it is
-    // there); MAP: the realm's card as before, the Company's line taking you to COMPANY
+    // there); MAP: the realm's card as before, the Company's line panning the map to it (showCompany)
     const CM = !!(this.modal && this.modal.co), coCh = [], HC = huntsChip(G);      // HUNTS when a beast roams, a giant waits or a hunt is posted; a dot when one is within reach or open to join (iq-m5-335g)
     if (CM){ const GO = !watch && TR && TR.phase === 'home' ? this.findWhere() : null, P0 = TR && TR.phase === 'home' ? (TR.place || 'hall') : null;
       if (watch) coCh.push(['WATCH', () => { this.modal = null; this.showResult = null; }, 'contract']);
@@ -3049,7 +3056,7 @@ export class Hud {
     panel(g, 4, y0, cw, ph); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (CM){ let ly = y0 + 6; this.tipT(g, 'THE COMPANY', 12, ly, GOLD, 'left', 'company'); T(g, coSt, 4 + cw - 8, ly, coSt === 'IN A DUNGEON' ? GOLD : GREEN, 'right'); ly += 11;
       if (WL){ this.waitLine(g, 8, ly - 2, cw - 8, WL); ly += wlH; }
-      pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => to ? this.glideTo(to) : this.onCompanyMap && this.onCompanyMap(), tip: 'company'}); } this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
+      pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM)); { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.showCompany(to), tip: 'companyRow'}); } this.tallLast(28); ly += pl.length*10;      // (tap: the map glides back to the Company)
       if (prog != null){ g.fillStyle = '#0e1013'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
       if (fnL.length){ this.tipHit(8, ly - 2, cw - 8, fnL.length*10 + 2, 'finderCompany'); fnL.forEach(l => { T(g, l, 12, ly, '#a8b8e8'); ly += 10; }); }
       const tipAt = this.hits.length;      /* (the chips' taps go in ahead of the next-stop line's tip, so a tap over it presses the top row) */
@@ -3071,7 +3078,7 @@ export class Hud {
     const bx = 12 + textWidth(`RANK ${R.rank}`) + 6; if (next){ const lo = RANKS[ri][1]; hbar(g, bx, ly + 2, 32, (R.renown - lo) / (next[1] - lo)); }
     if (rkOne) this.tipT(g, rkText, bx + 38, ly, FAINT, 'left', 'renown'); else { ly += 10; this.tipT(g, rkText, 12, ly, FAINT, 'left', 'renown'); }
     ly += 10; pl.forEach((l, i) => T(g, l, 12, ly + i*10, CREAM));
-    { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => to ? this.glideTo(to) : this.companyView(), tip: 'findCompany'}); } this.tallLast(28);      // tap where the Company is: COMPANY (iq-m5-172)
+    { const to = TR && (TR.phase === 'out' || TR.phase === 'back') ? this.companyDest() : null; this.hits.push({x: 8, y: ly - 3, w: cw - 8, h: pl.length*10 + 4, fn: () => this.showCompany(to), tip: 'companyRow'}); } this.tallLast(28);      // tap where the Company is: the map pans to it and stays the map; only the COMPANY tab and WATCH go in (the user, 24 Dec)
     ly += pl.length*10;
     if (prog != null){ g.fillStyle = '#0e1013'; g.fillRect(12, ly, iw, 4); g.fillStyle = '#8fd46a'; g.fillRect(13, ly + 1, Math.round((iw - 2)*Math.max(0, Math.min(1, prog))), 2); ly += 6; }
     this.tipHit(8, ly - 2, cw - 8, gl.length*10 + 2, 'cult'); gl.forEach(([l, c]) => { T(g, l, 12, ly, c); ly += 10; });

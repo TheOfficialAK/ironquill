@@ -1,12 +1,14 @@
 /* How a tap answers (the owner, 14 Dec: "and just how the shops all look and what happens when i tap something, it's all
    just not polished"). One place for the interface's feel, drawn over the finished interface each frame (main.js, after
    hud.draw), so every button, chip, tab, row and the foot bar answer the same way without each drawing it:
-   - PRESSED: the thing under the finger goes down a pixel and darker, inset, the moment the finger lands (main.js press
+   - PRESSED: the thing under the finger goes down a pixel and lights up, the moment the finger lands (main.js press
      calls feelDown), and stays down at least MOTION.press after it lifts; a drag or a scroll lets it up (feelCancel).
      Only what does something is pressed (a hit with an act), never a sheet's background or a word with a tip alone. A
      hit may name its drawn rectangle as vis when its tap area is grown past it (a chip, a tab). A thing that stands in
      the world (fig: a place on the map, a person, a building) has no plate to press: a gold ring lights at its foot instead
-     (422, the user, 23 Dec: "i occasionally see the black hit/tap box of a place when i tap").
+     (422, the user, 23 Dec: "i occasionally see the black hit/tap box of a place when i tap"). Nothing dark is ever laid
+     over a tap area: a chip's area is a thumb tall, taller than the chip, and the dark ran out over the map round it (the
+     user, 24 Dec: "can we eliminate that black box whenever we tap any zone?"). The light is the thing's own pixels.
    - HEARD: the tap's soft click is main.js's (audio/sound.js soundTap); a card or sheet opening or closing, a coin
      landing and a refusal have their own small sounds (soundUi), under the EFFECTS switch and volume.
    - COINS: gold paid flies from the purse in the header to the button that paid it (feelPaid); a thing put on the
@@ -14,7 +16,7 @@
      purse's number ticks to its new sum (purseShown, read by view/header.js).
    - WORDS IN PLACE: a button that cannot do it shakes and says why on itself for a moment ("NEED 40 G MORE",
      feelDeny), not in a note far away.
-   With the system's reduce motion nothing slides, shakes or flies: the press still darkens, the landing still glows, the
+   With the system's reduce motion nothing slides, shakes or flies: the press still lights, the landing still glows, the
    number goes straight to its sum. The UI audit reads a settled frame: while it reads (globalThis.__IQ_AUDIT) nothing
    here is drawn and the purse shows its sum, unless a tool pins a moment with FEEL.hold ({press, deny, fly, pop, card:
    the share of the way, 0 to 1}) to picture it. View only: nothing here reads or writes the guild but the purse's sum. */
@@ -102,16 +104,17 @@ export function drawFeel(hud, g, W, H){
   try { const t = nowS(); g.save(); g.imageSmoothingEnabled = false; drawPress(hud, g, t); drawPops(g, t); drawDeny(hud, g, t); drawFlights(g, t); g.restore(); }
   catch (e) { FEEL.flights.length = 0; FEEL.press = null; FEEL.deny = null; }
   finally { globalThis.__IQ_AUDIT = AU; } }
+const PAD = [];
 function drawPress(hud, g, t){ const P = FEEL.press; if (!P) return;
   const hp = held('press'); let k = 1;
   if (hp == null){ if (P.up != null){ const end = Math.max(P.up, P.t0 + MOTION.press); k = t <= end ? 1 : 1 - (t - end)/.08; if (k <= 0 || !still(hud, P.hit)){ FEEL.press = null; return; } } }
   else k = hp;
   if (P.fig) return ringAt(g, P, hp != null ? hp : ease(Math.min(1, (t - P.t0)/.16)), k);
-  const R = clip(g.canvas, P); if (!R) return; liveDraw();
-  if (k > .5) g.drawImage(g.canvas, R.x, R.y, R.w, R.h - 1, R.x, R.y + 1, R.w, R.h - 1);      // a pixel down
-  g.fillStyle = `rgba(6,5,10,${(.32*k).toFixed(3)})`; g.fillRect(R.x, R.y, R.w, R.h);      // darker
-  g.fillStyle = `rgba(0,0,0,${(.5*k).toFixed(3)})`; g.fillRect(R.x, R.y, R.w, 1); g.fillRect(R.x, R.y, 1, R.h);      // inset: the shade along its top and left edge
-  g.fillStyle = `rgba(255,240,200,${(.08*k).toFixed(3)})`; g.fillRect(R.x + 1, R.y + R.h - 1, R.w - 1, 1); }
+  const R = clip(g.canvas, P); if (!R || typeof document === 'undefined') return; liveDraw();
+  const lay = i => { const c = PAD[i] || (PAD[i] = document.createElement('canvas')); if (c.width < R.w || c.height < R.h){ c.width = Math.max(c.width, R.w); c.height = Math.max(c.height, R.h); } const q = c.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, c.width, c.height); q.drawImage(g.canvas, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h); return q; };      /* (drawlint: two kept, made once, only while a finger is down) */
+  if (k > .5){ const a = lay(0); g.clearRect(R.x, R.y + 1, R.w, R.h - 1); g.drawImage(a.canvas, 0, 0, R.w, R.h - 1, R.x, R.y + 1, R.w, R.h - 1); }      // a pixel down, itself and nothing laid twice
+  const b = lay(1); b.globalCompositeOperation = 'lighter'; b.drawImage(g.canvas, R.x, R.y, R.w, R.h, 0, 0, R.w, R.h); b.globalCompositeOperation = 'source-over';
+  g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .5*k; g.drawImage(b.canvas, 0, 0, R.w, R.h, R.x, R.y, R.w, R.h); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }      // its own words and plate lit, only where something is drawn: never a box over the map
 /* the ring at the foot of a thing in the world: two soft gold ellipses opening (o 0 to 1), gone as the finger lifts (k) */
 function ringAt(g, P, o, k){ liveDraw(); const rx = Math.max(9, Math.min(26, P.w*.45))*(stillMotion() ? 1 : .6 + .4*o), cx = P.x + P.w/2, cy = P.y + P.h*.72;
   for (const [w, a] of [[3, .22], [1, .85]]){ g.strokeStyle = `rgba(255,224,140,${(a*k).toFixed(3)})`; g.lineWidth = w; g.beginPath(); g.ellipse(cx, cy, rx, rx*.5, 0, 0, Math.PI*2); g.stroke(); } }
