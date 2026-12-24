@@ -8,8 +8,9 @@ import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { F as LF } from './lib.mjs';
 const ME = fileURLToPath(import.meta.url), ROOT = path.resolve(path.dirname(ME), '../..'), WHERE = 'the map\'s taps';
-const F = (sev, msg, file) => ({sev, where: WHERE, msg, file});
+const F = (sev, msg, file) => LF(sev, WHERE, msg, file);
 const LIM = {flat: .45, rise: {storm: 5, rain: 3, fair: 2}};      /* (the longest level stretch of an underside, of its width; how much it rises and falls, in pixels) */
 const RAIN = new Set(['94,96,120', '152,160,180']);
 
