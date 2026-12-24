@@ -99,7 +99,7 @@ async function pointed(name, m, g, o){ const V = await imp(WV), D = await imp('s
     for (const s of out){ if (S.all.has(s.b.src)) S.all.set(s.b.src, true); const rows = []; D.speechBubble({fillRect: (x, y, w, h) => rows.push({x, y, w, h})}, s.bx, s.by, s.tw, s.th, s.tx, null, null, s.hx, 4 + s.lift); const f = pointerFault(rows, s.by + s.th, s.hx, {x: s.bx, w: s.tw}); if (f) S.faults.set(f, (S.faults.get(f) || 0) + 1); } } }
   finally { if (o && o.old){ delete kept.get; delete kept.has; } kept.clear(); for (const [a, b] of was) kept.set(a, b); }
   return S; }
-export async function pointers(o){ o = o || {}; const out = [], bad = t => out.push(F('error', AREA, t, WV)); stubCanvas(); if (!globalThis.Image) globalThis.Image = class {}; const M = await imp(HM), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js');
+export async function pointers(o){ o = o || {}; const out = o.old ? [] : await names(), bad = t => out.push(F('error', AREA, t, WV)); stubCanvas(); if (!globalThis.Image) globalThis.Image = class {}; const M = await imp(HM), CM = await imp('src/view/citymap.js'), CP = await imp('src/view/campmap.js');
   const hall = async (label, hour) => { const g = await guild(label); if (!g) return null; g.clock = Math.floor(g.clock/1800)*1800 + hour*75; g.realm.trip.phase = 'home'; g.realm.trip.place = 'hall'; const m = new M.HallMap(); m.sync(g, new Set()); m.vw = 502; m.vh = 1092; m.zoom = 1; for (let i = 0; i < 900; i++) m.tick(g, .05); const r = m.L.rooms.great; m.cam = [r.x + r.w/2, r.y + r.h/2]; return pointed(`the hall at ${hour > 15 ? 'supper' : 'noon'}`, m, g, o); };
   const town = async () => { const g = await guild('day120'); g.clock = Math.floor(g.clock/1800)*1800 + 12*75; const m = new CM.CityMap('greywater'); m.vw = 502; m.vh = 1092; m.zoom = 1; m.sync(g, new Set()); m.ready = true; m.cam = m.cam || m.L.square.slice(); for (let i = 0; i < 400; i++) m.tick(g, .05); return pointed('Greywater at noon', m, g, o); };
   const camp = async () => { const g = await guild('day120'), names = Object.keys(g.heroes).slice(0, 6), c = {id: 'fc1', place: 'saltmere', at: 0}; g.realm.trip = Object.assign({}, g.realm.trip, {phase: 'home', place: c.id, party: names, carry: []}); g.clock = Math.floor(g.clock/1800)*1800 + 18*75; const m = new CP.CampMap(c); m.log = []; m.sync(g); m.vw = 502; m.vh = 1092; const w = [...m.walkers.values()]; m.cam = [w.reduce((a, q) => a + q.x, 0)/w.length, w.reduce((a, q) => a + q.y, 0)/w.length]; return pointed('the forward camp at dusk', m, g, o); };
@@ -107,6 +107,19 @@ export async function pointers(o){ o = o || {}; const out = [], bad = t => out.p
     for (const [f, n] of S.faults) bad(`${S.name}: a speech bubble ${f} (${n} frames).`); if (lines.length < 5) out.push(setupFail(AREA, `${S.name}: ${lines.length} lines said, too few to judge.`, WV)); if (/hall/.test(S.name) && S.most < 3) out.push(setupFail(AREA, `${S.name}: never three bubbles up at once.`, WV)); if (lost > Math.max(2, lines.length*.1)) bad(`${S.name}: ${lost} of ${lines.length} lines of the conversations never found room.`);
     out.push(F('info', AREA, `${S.name}: ${lines.length} lines, ${S.most} bubbles at most, ${lost} without room, every pointer looked at.`, WV)); }
   return out; }
+
+/* the names over the heads and the speech coming in (iq-m5-428: a bubble comes in from 3 px under its place, and a name just
+   below showed through its foot for a moment): four heroes bunched in a fight, 400 ways, a frame every 20 ms from the first word */
+export async function names(){ stubCanvas(); if (!globalThis.Image) globalThis.Image = class {}; const {WorldView} = await imp(WV), W = 377, k = .75, g = {canvas: {width: W, height: 819}, fillRect(){}, drawImage(){}, beginPath(){}, ellipse(){}, stroke(){}, fill(){}, save(){}, restore(){}, translate(){}, scale(){}}, P = globalThis.performance, now0 = P.now, keep = globalThis.__IQ_AUDIT;
+  let T = 1e6, over = 0, both = 0, s = 7; const rnd = () => (s = (s*16807) % 2147483647)/2147483647; P.now = () => T;
+  try { for (let n = 0; n < 400; n++){ const v = Object.create(WorldView.prototype); v.minLabelY = 60; v.maxLabelY = 760; v.avoid = [];
+      const H = [0, 1, 2, 3].map(i => ({x: 250 + (i % 2)*18 + rnd()*60, y: 500 + (i >> 1)*12 + rnd()*50, text: ['Hold the line, all of you!', 'Got the gap.', 'Mind the left flank!', 'They are breaking.'][i]}));
+      for (let f = 0; f < 45; f++){ T += 20; globalThis.__IQ_AUDIT = {on: true, texts: [], boxes: [], missing: new Set()};
+        v.labels = H.flatMap((h, i) => [{kind: 'name', x: h.x, y: h.y, above: true, text: 'Brynja', col: '#f2dca0', who: 'h' + i, alpha: .34, bw: 14}, {kind: 'bubble', x: h.x, y: h.y, text: h.text, t: 4, who: i}]);
+        v.drawLabels(g, k, W); const B = globalThis.__IQ_AUDIT.tboxes, on = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, N = B.filter(q => q.kind === 'name tag'), S = B.filter(q => q.kind === 'bubble');
+        if (N.length && S.length) both++; if (N.some(a => S.some(b => on(a, b)))) over++; } } }
+  finally { P.now = now0; globalThis.__IQ_AUDIT = keep; }
+  return both < 500 ? [setupFail(AREA, `Names and speech up together in only ${both} frames, too few to judge.`, WV)] : over ? [F('error', AREA, `A hero's name drawn over a speech bubble in ${over} of ${both} frames of a fight.`, WV)] : [F('info', AREA, `Names kept clear of the speech in ${both} frames of a fight.`, WV)]; }
 
 /* the canaries: the photo's own line put over somebody's head with its test off must be seen; with it on it must go; a line
    that states something no claim knows must be caught */

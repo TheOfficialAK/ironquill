@@ -812,7 +812,7 @@ export class WorldView {
     /* (412, the user 19 Dec) speech laid first, this frame's: the floats, the name tags and the dice make way for it (last
        frame's bubbles still kept clear of, as before) */
     const SP = this.laySpeech(k, W, Hc), SPB = [];
-    for (const s of SP) for (const q of s.boxes) SPB.push(q);      // each bubble, its short tail and its longer one
+    for (const s of SP) for (const q of s.boxes) SPB.push(s.rise ? {x: q.x, y: q.y, w: q.w, h: q.h + s.rise} : q);      // each bubble, its short tail and its longer one; one still coming in is drawn up to 3 px under its place (rise), that much more kept clear: a name tag just below showed through its foot for a moment (iq-m5-428)
     const under = (x, y, w, h, m) => SPB.some(q => x < q.x + q.w + m && q.x - m < x + w && y < q.y + q.h + m && q.y - m < y + h);
     const BUB = SPB.concat(this._bubbleBox || []).map(q => ({x: q.x - 3, y: q.y - 3, w: q.w + 6, h: q.h + 5}));
     { const fl = this.labels.filter(l => l.kind === 'text').map(l => { const sc = l.sc > 1 ? l.sc : 1, w = (textWidth(l.text) + 2)*sc, h = 10*sc;      /* (a big one's picture is ten rows a scale: 9*sc + 1 left its last row a pixel over the next, 412) */
