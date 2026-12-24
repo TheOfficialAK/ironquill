@@ -464,6 +464,14 @@ function tickHeld(o, key, run, tick){ const now = performance.now(), H = o[key],
   if (H && H.run === run){ if (sig === H.sig){ H.tick = tick; return tick; } if (tick.length < H.tick.length && now - H.t < TICK_HOLD.ms) return H.tick; }
   o[key] = {run, tick, sig, t: now}; return tick; }
 
+/* whom the arrows on a hero's page step through (433): the party in a contract; the Company for one of its own; on a page
+   opened from the HEROES list, everyone on it; from anywhere else (a squad's card, a tap in the hall or on the map, Party
+   Finder) the hero's own squad; for a hero in no squad, everyone. L the names in order, who the group's name */
+export function heroBeside(G, n, m, run){
+  if (run) return {L: run.heroes.filter(z => z && z.ally == null && G.heroes[z.name]).map(z => z.name), who: 'The party'};
+  const co = fixCompany(G).members.filter(z => G.heroes[z]); if (co.includes(n)) return {L: co, who: 'The Company'};
+  const q = m && m.prev && m.prev.k === 'roster' ? null : squadOf(G, n);
+  return q ? {L: q.members.filter(z => G.heroes[z]), who: q.name} : {L: Object.keys(G.heroes), who: 'Every hero'}; }
 export class Hud {
   constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
@@ -1519,10 +1527,10 @@ export class Hud {
        acumen and the calling's instincts with their cooldowns. Arrows at the top go to the hero before and after. */
     const {hr, hv, ns, lv, hurt, q, inCo, segs, cells} = this.heroRead(n, run);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
-    // the hero before and after: the party in the contract, else the Company, else every hero of the guild in the HEROES order
-    { const L = hr ? run.heroes.filter(z => z && z.ally == null && G.heroes[z.name]).map(z => z.name) : inCo ? fixCompany(G).members.filter(z => G.heroes[z]) : Object.keys(G.heroes), i = L.indexOf(n);
-      if (L.length > 1 && i >= 0){ const go = k => { const t = L[(i + k + L.length) % L.length]; if (m.k === 'hero'){ const z = run.heroes.find(q2 => q2.name === t); this.open({k: 'hero', id: z.id, prev: m.prev}); } else this.open({k: 'ghero', name: t, prev: m.prev, back: m.back}); };
-        const TH = Math.max(30, this.thumb()), lab = `${i + 1} of ${L.length}`;
+    // the hero before and after: who they stand with (heroBeside), said in the middle with which of how many this is
+    { const {L, who} = heroBeside(G, n, m, hr ? run : null), i = L.indexOf(n);
+      if (L.length > 1 && i >= 0){ const go = k => { const t = L[(i + k + L.length) % L.length]; if (m.k === 'hero'){ const z = run.heroes.find(q2 => q2.name === t); this.open({k: 'hero', id: z.id, prev: m.prev}); } else { if (m.prev && m.prev.k === 'squad' && m.prev.who) m.prev.who = t; this.open({k: 'ghero', name: t, prev: m.prev, back: m.back}); } };
+        const TH = Math.max(30, this.thumb()), cn = `${i + 1} of ${L.length}`, half = w/2 - 46 - (m.back === 'hallmap' ? textWidth('FOLLOW') + 16 : 0), lab = textWidth(`${who} · ${cn}`)/2 <= half ? `${who} · ${cn}` : cn;
         B.push({h: 14, draw: by => { g.fillStyle = GOLD; for (let j = 0; j < 4; j++){ g.fillRect(x + 12 + j, by + 4 - j, 1, 1 + j*2); g.fillRect(x + w - 12 - j, by + 4 - j, 1, 1 + j*2); }
           T(g, lab, x + w/2, by + 1, FAINT, 'center');
           this.hits.push({x: x + 2, y: by + 4 - TH/2, w: 40, h: TH, fn: () => go(-1), tip: 'heroArrows'}); this.hits.push({x: x + w - 42, y: by + 4 - TH/2, w: 40, h: TH, fn: () => go(1), tip: 'heroArrows'});

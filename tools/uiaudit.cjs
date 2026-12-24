@@ -83,6 +83,7 @@ const STATES = [
   ['squad-map', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, who: L.length ? L[0].members[0] : null, back: 'realm'});`],      // a squad tapped on the realm map
   ['muster-move', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, mv: L.length ? L[0].members[0] : null, prev: {k: 'muster', prev: {k: 'roster'}}});`],
   ['muster-seat', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, seat: true, sp: 'all', prev: {k: 'muster', prev: {k: 'roster'}}});`],      // a squad's open seat, everyone with those refused last, and its captain (433, view/mustersheet.js)
+  ['squad-hero', `const L = q.guild.squads.list; q.hud.open({k: 'ghero', name: L.length ? L[0].members[0] : Object.keys(q.guild.heroes)[0], prev: {k: 'squad', id: L.length ? L[0].id : -1, prev: {k: 'muster', prev: {k: 'roster'}}}});`],      // a hero's page from their squad's card: the arrows say whose (433)
   ['muster-captain', `const L = q.guild.squads.list; q.hud.open({k: 'squad', id: L.length ? L[0].id : -1, cap: L.length ? L[0].id : null, prev: {k: 'muster', prev: {k: 'roster'}}});`],
   ['roster-ready', `q.hud.open({k: 'roster', rf: 'ready'});`],      // HEROES' chips (iq-m5-334r)
   ['roster-hurt', `q.hud.open({k: 'roster', rf: 'hurt'});`],
