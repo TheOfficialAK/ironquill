@@ -3649,7 +3649,7 @@ function talkStep(run, fighting){
   if (fighting){
     // a fight cuts in: whoever was about to speak breaks off, and the rest of the exchange may pick up afterwards
     if (tk.cur){ const nx = tk.cur.lines[tk.cur.i + 1], h = nx && nx.h && !nx.h.downed ? nx.h : null;
-      if (h && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i], newcomer: tk.cur.newcomer, nn: tk.cur.nn}; } tk.cur = null; }
+      if (h && tk.cur.topic !== 'deep' /* (small talk is let go, never begun over) */ && tk.cur.i + 1 < tk.cur.lines.length){ bubble(run, h, cutLine(run, h), 2.2); tk.paused = {lines: tk.cur.lines.slice(tk.cur.i + 1), at: run.t, who: h, prev: tk.cur.lines[tk.cur.i], newcomer: tk.cur.newcomer, nn: tk.cur.nn}; } tk.cur = null; }
     tk.next = Math.max(tk.next, run.t + 3);
     // battle banter (iq-m5-114, the user: "small talk during battle is fine"): short quips that fit how the fight goes
     battleTalk(run, ours(standing(run)), (h, text) => { if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return; /* (an answer queued in a fight is not said by one who has since gone to sleep, iq-m5-167) */ const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); logLine(run, `${h.name}: ${t}`, 'talk'); (run.talk.blog || (run.talk.blog = [])).push(Object.assign({text: t}, run.talk.bmeta || {})); if (run.talk.blog.length > 30) run.talk.blog.shift(); });

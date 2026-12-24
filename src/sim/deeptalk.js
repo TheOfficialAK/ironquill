@@ -19,8 +19,8 @@ import { factsOf, parseTalk, first, CRITTER } from './lifefacts.js'; import { FO
 const FILES = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11];
 /* max: a bubble's length; back: seconds before a joke may come back; near: a foe in sight this close hushes them; chance: how
    often a lull is one of these (joined: while somebody new has their own first weeks to talk about); w: how much sooner a
-   topic comes up that is about this very moment, this place, or a joke of theirs */
-export const DEEP = {max: 84, back: 150, near: 7.5, chance: .7, joined: .35, tries: 12, lately: 3, w: {camp: 40, now: 6, place: 1.6, back: 5, mine: 1.7}};
+   topic comes up that is about this very moment, this place, or a joke of theirs, or plain talk with no joke in it */
+export const DEEP = {max: 84, back: 150, near: 7.5, chance: .7, joined: .35, tries: 12, lately: 3, w: {camp: 40, now: 6, place: 1.6, back: 5, mine: 1.7, plain: 2.5}};
 let LIB = null;
 export function library(){ return LIB || (LIB = parseTalk(FILES)); }
 export const deepCounts = () => { const L = library(); return {topics: L.length, conversations: L.reduce((n, T) => n + T.lines.length, 0)}; };
@@ -81,7 +81,7 @@ export function deepTalk(run, B, st, mood, o){ o = o || {}; if (!st.length || ru
     const live = []; let sum = 0;
     for (const T of library()){ if (!!c !== T.cond.includes('three') || !b !== T.cond.includes('solo') || grave && !T.cond.includes('plain') || mem.lately.includes(T.id)) continue;
       const Y = ways.find(w => T.cond.every(k => condition(k)(w))); if (!Y) continue; const back = b && mem.of.has(T.id + '|' + pairKey(a, b)); if (back && !didTalk(Y, T.id)) continue;
-      const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[abc]\.[tvcn]\./.test(k)) ? W.mine : 1; live.push([T, Y, w, back]); sum += w; }
+      const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[abc]\.[tvcn]\./.test(k)) ? W.mine : T.id.startsWith('plain.') ? W.plain : 1; live.push([T, Y, w, back]); sum += w; }
     for (let i = 0; i < DEEP.tries && live.length; i++){ let r = B()*sum, j = 0; for (; j < live.length - 1; j++){ r -= live[j][2]; if (r <= 0) break; } const [T, Y, w, back] = live[j];
       const ok = T.lines.filter(l => !run.heard.has('deep:' + l.id) && l.cond.some(k => k.startsWith('did.')) === !!back && l.cond.every(k => condition(k)(Y)));
       if (ok.length){ const l = ok[B.int(0, ok.length - 1)], lines = l.turns.map(([q, t]) => ({h: Y[q], text: /^\.+$/.test(t) ? '...' : fill(t, Y)})), secs = lines.reduce((s, x) => s + (x.text ? Math.max(2.2, 1.6 + x.text.length*.055) + .3 : 0), 0);
