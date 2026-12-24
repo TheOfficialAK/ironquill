@@ -1322,11 +1322,12 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (let y = wy0 + 1, k = 0; y + 4 < wy - 2 && k < 4; y += 4, k++){ len(ex, y, true, k < 1 ? 0 : k < 3 ? 1 : 2); if (k < 3) len(wx0, y, true, k ? 2 : 0); }
       const gx = nx + MW + 3, oven = obj('px_altaroven', gx + 3, y0 - 4, 0, S);
       for (let y = y0 - 5; y < y0 + 3; y++) for (let x = gx; x < gx + 10; x++) if (Math.hypot((x + .5 - gx - 4.6)/4.8, (y + .5 - y0 + .6)/3.4) + (hs(x*31 + y) % 100)/420 < 1) open(x, y, FK.dirt, true);
-      nearPut('px_shoerack', nx + MW + 1, wy0 + 2, 0, null, 2); nearPut('px_shoerack', nx - 4, wy0 + 2, 1, null, 2); nearPut('px_bannerline', gx + 9, y0 - 5, 0, null, 4); nearPut('px_maskpots', gx - 1, y0 - 2, 0, null, 2);
-      nearPut('logseat', gx + 2, y0 + 1, 0, null, 2); nearPut('sacks', gx + 8, y0 - 1, 0, null, 2); const lamps = [[gx + 11, wy0 + 2], [nx - 9, wy0 + 2]].map(([x, y]) => nearPut('px_coldlamp', x, y, 0, null, 3)).filter(Boolean);
+      const rack = nearPut('px_shoerack', nx + MW + 1, wy0 + 2, 0, null, 2), line = nearPut('px_bannerline', gx + 9, y0 - 5, 0, null, 4); nearPut('px_shoerack', nx - 4, wy0 + 2, 1, null, 2); nearPut('px_maskpots', gx - 1, y0 - 2, 0, null, 2);
+      nearPut('logseat', gx + 2, y0 + 1, 0, null, 2); nearPut('sacks', gx + 8, y0 - 1, 0, null, 2); const lamps = [[ex - 3, wy0 + 2], [nx - 9, wy0 + 2]].map(([x, y]) => nearPut('px_coldlamp', x, y, 0, null, 3)).filter(Boolean);
       const wx = ex - 7; for (let y = 1; y < wy0; y++) for (let x = wx - 1; x <= wx + 1; x++) if (at(x, y) >= 0) open(x, y, ground, true); keepGround(wx - 1, 1, 3, wy0 - 1);
       keepGround(gx - 1, y0 - 5, 15, 8); for (const l of lamps) keepGround(l.x - 1, l.y - 1, 4, 3);
-      fold = {oven: oven ? [oven.x, oven.y] : [gx + 3, y0 - 4], lamps: lamps.map(l => [l.x, l.y]), eye: [wx + .5, wy0 - 2.5], dark: [wx + .5, 1.5]}; }
+      fold = {oven: oven ? [oven.x, oven.y] : [gx + 3, y0 - 4], lamps: lamps.map(l => [l.x, l.y]), eye: [wx + .5, wy0 - 2.5], dark: [wx + .5, 1.5],
+        jobs: [[oven && [oven.x + 1.5, oven.y + 3.5, 'stir'], rack && [rack.x + 1, rack.y + 1.6, 'wipe']], [line && [line.x + 1, line.y + 1.6, 'hang'], line && [line.x + 3, line.y + 1.6, 'hang']]].map(q => q.filter(Boolean))}; }
     /* The Halfspan's bridge (world-growth/new-places.md): the main street runs out over the river on the half of a great
        bridge that still stands, wide enough for a row of stalls down each side of the way with their keepers behind them
        against the parapets; it ends broken, no two courses at the same row, the masonry hanging off in steps (px_spanlip);
@@ -3147,13 +3148,16 @@ export class CityMap {
     if (turn === 1){ w.next = {at: G.rest.slice(), face, act: o.night ? 'stand' : pick(['pray', 'wipe'])}; return G.rest.slice(); }
     if (turn === 2){ const c = pick(W); w.next = {at: c, face, act: 'sweep'}; return c.slice(); }
     if (!o.night) w.anim.work = 'serve'; w.leg = ((w.leg || 0) + 1) % 4; return W[[0, 2, 4, 2][w.leg]].slice(); }      // (the small thing carried before them, from end to end of the walk and back)
-  /* Barefold's fence: by night two of its people stand it, one at each lamp, looking out at the hills; by day nobody needs to */
-  fenceWatch(w, o){ const [x, y] = this.L.fold.lamps[w.fence], at = [x + 1.6, y + .5]; w.next = null; w.anim.work = null; w.bgone = !o.night || !!o.shelter; if (w.bgone) return null; w.next = {at, face: {x: at[0] + (w.fence ? -2 : 2), y: at[1] - 6}, act: pick(['look', 'look', 'warm', 'point'])}; return at.slice(); }
+  /* Barefold's fence: by night two of its people stand it, one at each lamp, looking out at the hills; by day they
+     see to the yard, one at the oven and the shoes, the other at the washing line; indoors in hard rain */
+  fenceWatch(w, o){ const F = this.L.fold, [x, y] = F.lamps[w.fence], at = [x + 1.6, y + .5]; w.next = null; w.anim.work = null; w.bgone = !!o.shelter; if (w.bgone) return null;
+    if (!o.night){ const J = F.jobs[w.fence]; if (!J.length) return null; const [jx, jy, act] = pick(J), p = [jx, jy]; w.next = {at: p, face: {x: jx, y: jy - 3}, act}; return p.slice(); }
+    w.next = {at, face: {x: at[0] + (w.fence ? -2 : 2), y: at[1] - 6}, act: pick(['look', 'look', 'warm', 'point'])}; return at.slice(); }
   /* and past it: while the Cult is bold (sim/newplaces.js cultMood) somebody hooded stands at the edge of the trees on most
      nights and looks at the people it calls dead. It never comes in, never speaks, and is gone among the trees as soon as
      anyone comes that way, for the rest of the hour; on none once the Cult is broken */
   coldWatcher(w){ const F = this.L.fold, h = this.hour, day = Math.floor(((this.g && this.g.clock) || 0)/DAY + .5), up = (h >= 22 || h < 4) && cultMood(this.g) === 'bold' && hashSeed('eye', day) % 4 > 0; w.next = null; w.anim.work = null;
-    const near = [...this.walkers.values()].some(q => q !== w && !q.bgone && !q.animal && Math.hypot(q.x - F.eye[0], q.y - F.eye[1]) < 4.5); if (near) w.shy = h;
+    const near = [...this.walkers.values()].some(q => q !== w && q.fence == null && !q.bgone && !q.animal && Math.hypot(q.x - F.eye[0], q.y - F.eye[1]) < 4.5); if (near) w.shy = h;
     if (!up || w.shy != null && Math.abs(h - w.shy) < 1){ if (w.bgone || Math.hypot(w.x - F.dark[0], w.y - F.dark[1]) < .8){ w.bgone = true; return null; } return F.dark.slice(); } w.shy = null;
     if (w.bgone){ w.bgone = false; w.x = w.px = F.dark[0]; w.y = w.py = F.dark[1]; } w.next = {at: F.eye, face: {x: F.eye[0], y: F.eye[1] + 6}, act: 'stand'}; return F.eye.slice(); }
   /* rival guild heroes in town: a few every day (the guests at a gathering, in Greywater) */

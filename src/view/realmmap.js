@@ -1469,10 +1469,10 @@ export class RealmMap {
   tick(g, dt, hour){
     this.t += dt; const night = hour < 5 || hour >= 21;
     // the traffic: coaches on the coach lines; carts, mule trains, merchants, pilgrims, patrols and riders on the roads; when
-    // the Ashen Cult is strong enough to raid the roads, bands of its zealots walk them too
+    // the Ashen Cult is strong enough to raid the roads, bands of its zealots walk them too (never the lane to Barefold's leavers)
     if (this.carts.length < (night ? 6 : 26) && Math.random() < dt*(this.t < 2 ? 12 : 1.6)){ const coach = Math.random() < .2, cult = (((g.realm.cult && g.realm.cult.threat) || 0) >= 40) && Math.random() < .16;
       const road = coach ? COACH_LINES[Math.floor(Math.random()*COACH_LINES.length)] : MAP_ROADS[Math.floor(Math.random()*MAP_ROADS.length)], pts = routeLine(road), r = Math.random(), ri = n => Math.floor(Math.random()*n);
-      const kind = coach ? 'coach' : cult ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
+      const kind = coach ? 'coach' : cult && !road.includes('v_barefold') ? 'cult' : r < .26 ? 'cart' : r < .38 ? 'mules' : r < .5 ? 'merchant' : r < .66 ? 'pilgrims' : r < .82 ? 'patrol' : r < .9 ? 'rider' : 'drover';
       const n = kind === 'pilgrims' ? 2 + ri(3) : kind === 'patrol' ? 3 + ri(2) : kind === 'cult' ? 4 + ri(3) : kind === 'mules' ? 2 + ri(2) : kind === 'merchant' ? 1 + ri(2) : 1, L = plen(pts);
       const SP = {coach: TRAVEL.coach.speed, cart: .9, mules: 1, rider: 2.5, cult: 1, drover: .8};      /* (iq-m5-335e, the user: "the other coaches blast by while we crawl ... or make them equally slow": every traveller on the roads at the pace the Company would go, in map pixels a game hour, WALK_PX on foot; they ran eight to eleven times faster) */
       this.carts.push({pts: Math.random() < .5 ? pts : pts.slice().reverse(), f: this.t < 2 || night ? Math.random()*.9 : 0, sp: WALK_PX*(SP[kind] || 1)/Math.max(60, L), L, kind, n, v: ri(12), ph: Math.random()*4, col: [['#7a1e1a', '#e8b04a'], ['#2a4a6a', '#e8e0d0'], ['#3a5a2a', '#e8d070'], ['#5a3a1a', '#f0c890']][ri(4)]}); }
