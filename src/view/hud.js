@@ -3227,7 +3227,7 @@ export class Hud {
   /* a raid on our own hall under way, said with its WATCH on every screen that has no threat chip of its own (the dungeon,
      a road scene, a town, a camp), under the screen's card at x, y, no wider than w: the height it took */
   raidNow(g, x, y, w){ const R = this.threat(), L = R && R.live; if (!L) return 0;
-    const CL = wrap(`${L.mon ? `${L.name.toUpperCase()} IS AT THE HALL` : L.cult || L.by === 'cult' ? 'THE ASHEN CULT ASSAULTS THE HALL' : `RAID ON THE HALL  ·  ${L.name.toUpperCase()}`}  ·  WATCH`, w - 16), h = CL.length*10 + 6, tw = Math.min(w, Math.max(...CL.map(l => textWidth(l))) + 14);
+    const say = L.mon ? `${L.name.toUpperCase()} IS AT THE HALL` : L.cult || L.by === 'cult' ? 'THE ASHEN CULT ASSAULTS THE HALL' : `RAID ON THE HALL  ·  ${L.name.toUpperCase()}`, one = say + '  ·  WATCH', CL = textWidth(one) <= w - 16 ? [one] : [...wrap(say, w - 16), 'WATCH'], h = CL.length*10 + 6, tw = Math.min(w, Math.max(...CL.map(l => textWidth(l))) + 14);
     g.fillStyle = '#0a0b0e'; g.fillRect(x, y, tw, h); g.fillStyle = '#3a1418'; g.fillRect(x + 1, y + 1, tw - 2, h - 2); g.fillStyle = (L.cols || ['#c42a2a'])[0]; g.fillRect(x + 1, y + 1, 3, h - 2);
     CL.forEach((l, i) => T(g, l, x + 8, y + 3 + i*10, '#ff9a8a')); this.raidBox = {x, y, w: tw, h};
     this.hits.push({x, y, w: tw, h, fn: () => this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}), tip: L.mon ? L.beast ? 'gateBeast' : 'horde' : L.cult || L.by === 'cult' ? 'cult' : 'raids'}); this.tallLast(); return h + 4; }

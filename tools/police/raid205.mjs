@@ -41,6 +41,10 @@ export async function data(){
   // tips with a HOW
   for (const k of ['raidCall', 'raidCall:on', 'raidCall:off', 'raiders']){ const T = TI.tipOf(k); if (!T || !T.how) err(`The tip '${k}' is missing or has no HOW.`, 'src/view/tips.js'); }
   // the views: WATCH while the raid is on, everywhere it is told; WATCH REPLAY live while a raid is on
+  { const M = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8'), H = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8');      /* (his photo of 24 Dec: a raid heard of in a dungeon beside the last raid's end) */
+    if (!M.includes('if (!R.live && raidSeen.on && R.last)')) err('A raid\'s end can be said while a raid is on: the last raid\'s, as the next begins.', 'src/main.js raidNews');
+    if (!/function campPace\(\)\{\s*if \(guild\.realm\.raids && guild\.realm\.raids\.live\) return 1;/.test(M)) err('A raid on the hall runs by at a camp\'s pace.', 'src/main.js campPace');
+    if ((H.match(/this\.raidNow\(g, /g) || []).length < 5) err('A screen away from the hall says nothing of a raid under way (the dungeon, a scene, a town, both camps).', 'src/view/hud.js raidNow'); }
   { const H = fs.readFileSync(new URL('../../src/view/hud.js', import.meta.url), 'utf8'), M = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8'), GS = fs.readFileSync(new URL('../../src/view/groupsheet.js', import.meta.url), 'utf8'), RM = fs.readFileSync(new URL('../../src/view/realmmap.js', import.meta.url), 'utf8');
     if (!/live \? 'WATCH' : 'WATCH REPLAY'/.test(H)) err('The realm feed\'s raid line offers no WATCH while the raid is on.', 'src/view/hud.js');
     if ((H.match(/onWatchLive/g) || []).length < 3) err('The realm card\'s chip, the treasure room and the feed do not all open the raid under way.', 'src/view/hud.js');
