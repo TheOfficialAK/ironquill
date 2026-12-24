@@ -239,7 +239,7 @@ function warmTarget(){ if (warmS.for) return warmS.for;
   const at = placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); if (!at) return null; let best = null, bd = 1e9;
   for (const P of PLACES){ if (P.dyn) continue; const q = placePt(P.id); if (!q) continue; const dd = Math.hypot(q[0] - at[0], q[1] - at[1]); if (dd < bd){ bd = dd; best = P.id; } } return best; }
 function townWarm(mode, dt, frameT0){
-  if (!WARM.on || hud.arriving || catchUp || START.on || (mode !== 'realm' && mode !== 'hall')){ warmS.idle = 0; return; }
+  if (!WARM.on || hud.arriving || catchUp || START.on || raidRun || (mode !== 'realm' && mode !== 'hall')){ warmS.idle = 0; return; }      /* (never behind a raid being watched: the frame is the fight's) */
   if ((warmS.idle += dt) < WARM.delay) return;
   warmS.credit = Math.min(WARM.max, warmS.credit + dt*1000*WARM.share); if (warmS.credit <= 0 || pts.size || pinch || realm.glide) return;
   const id = warmTarget(); if (!id) return;

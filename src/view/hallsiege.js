@@ -32,7 +32,7 @@ export function siegeWalk(map, w, g, dt){ const S = map.sg;
     w.barred = null; w.upstairs = false; w.job = null; w.t = 0; return false; }
   if (w.leave || w.animal && w.animal.kind === 'horse') return false; const u = w.animal ? null : S.of.get(w.name);      // (the horses stay in their paddock, off the way in)
   if (u){ if (!S.in.has(w.name)){ if (w.upstairs || S.t > SIEGE.late || Math.hypot(u.x - w.x, u.y - w.y) < SIEGE.near) S.in.add(w.name);      // on their feet and at it
-      else { if (!w.siegeGo || Math.hypot(w.siegeGo[0] - u.x, w.siegeGo[1] - u.y) > 2){ w.siegeGo = [u.x, u.y]; w.path = map.route(w, u.x, u.y); }
+      else { if (!w.siegeGo || Math.hypot(w.siegeGo[0] - u.x, w.siegeGo[1] - u.y) > 2 && (S.t - w.siegeAt > 2 || !(w.path || []).length)){ w.siegeGo = [u.x, u.y]; w.siegeAt = S.t; w.path = map.route(w, u.x, u.y); }      /* (their post on the move, the way sought again every two seconds at most, not each frame) */
         if (run1(map, w, SIEGE.run, dt)) S.in.add(w.name); return true; } }
     w.upstairs = false; w.barred = null; w.x = w.px = u.x; w.y = w.py = u.y; w.path = null; return true; }
   if (w.staff && w.staff.fam) return false;      // the family keep to their own house (hallmap.js famJob)
