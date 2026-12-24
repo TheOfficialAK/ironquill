@@ -4,5 +4,5 @@ const PORT = process.argv[2]; setTimeout(() => { console.log('gave up after 4 mi
   await p.goto(`http://localhost:${PORT}/?start=1`); await p.waitForTimeout(3000); await say('online, 3 s');
   await p.evaluate(async () => { if (!(await navigator.serviceWorker.getRegistration())) await navigator.serviceWorker.register('./sw.js'); }); await Promise.race([p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)), p.waitForTimeout(90000)]);
   console.log('worker', await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r && r.active && r.active.state))); await p.waitForTimeout(3000);
-  await c.setOffline(true); require('child_process').execSync('pkill -f http.server || true'); await p.reload({waitUntil: 'commit'});
+  await c.setOffline(true); require('child_process').spawnSync('pkill', ['-f', 'http.server']); await p.reload({waitUntil: 'commit'});
   for (const t of [500, 1500, 3000, 5000]){ await p.waitForTimeout(t); await say('offline, +' + t + ' ms'); } process.exit(0); })().catch(e => { console.log('failed', e.message); process.exit(0); });
