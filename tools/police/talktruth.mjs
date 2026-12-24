@@ -39,6 +39,9 @@ export async function data(){ const out = [], L = await imp(LT), lib = L.library
       if (l.turns.length < 2) bad(`A conversation of ${T.id} has one turn.`);
       for (const [, t] of l.turns){ if (t.replace(/\{[\w.]+\}/g, 'a word').length > L.LIFE.max) bad(`A turn of ${T.id} is longer than a bubble.`); for (const m of t.matchAll(/\{([\w.]+)\}/g)) if (!L.slotKnown(m[1])) bad(`A conversation of ${T.id} asks for {${m[1]}}, which nothing fills.`); } } }
   out.push(F('info', AREA, `${n.conversations} conversations on ${n.topics} topics, ${Math.round(100*life/n.conversations)}% of them about life.`, LT));
+  const g = await guild('day120'); if (!g) return out.concat([setupFail(AREA, 'No saved guild to talk about.', LT)]);      /* (the nameless of a town's crowd: their ids never said, iq-m5-428) */
+  let said = 0; const nobody = k => ({name: 'cw' + k, anon: true, cls: 'knight', id: 'cw' + k, h: null, folk: true}); for (let i = 0; i < 1200; i++){ if (i % 40 === 0) L.forget(); const T = L.lifeTalk(g, nobody(i % 7), nobody(7 + i % 5), i % 3 ? nobody(12 + i % 4) : null, {where: 'town', place: 'town', placeName: 'Greywater', wx: 'clear'}); if (!T) continue; said++; const t = T.turns.find(q => /\bcw\d/i.test(q[1])); if (t){ bad(`One of a town's crowd is called by an id: "${t[1]}".`); break; } }
+  if (said < 100) bad(`The nameless of a town's crowd hardly talk: ${said} conversations in 1,200 tries.`);
   return out.concat(await claims()); }
 
 /* a line that says how things stand: each must be one a claim can test, or one of the few that speak in general */

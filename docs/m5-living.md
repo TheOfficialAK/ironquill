@@ -7263,3 +7263,4 @@ Drawing only (`src/view`): where the party camps, its beds, the watch, what a ni
 
 - Joined on 427 (67835dc3): the save sent and never answered (74bff051), the map's row, press and clouds (516b3339), plate armour, quivers and side-on shields (758e1472), the hall's talk (c17ce080), dungeon camps (87928356). Each has its own section above.
 - The dungeon's party panel holds its effects or level 1.1 s (`src/view/hud.js fxHeld`, was 1 s): the anti-flicker check's own limit is a second, and it once read 999 ms.
+- A town's nameless crowd are never called by their ids ("I'd hold cw8's coat", seen on the phone pictures): `anon` in `view/citymap.js lifeChat`, read by `view/lifetalk.js`; a line that needs a name is left for people who have one. Held by `tools/police/talktruth.mjs data`.

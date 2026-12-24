@@ -3390,7 +3390,7 @@ export class CityMap {
     const can = w => w && !w.animal && !w.cart && !w.away && !w.cast && !w.leave && !w.upstairs, mine = w => can(w) && (w.hero ? !!g.heroes[w.name] : !w.rival && !w.minstrel && !w.busker && !w.barmaid && !w.companion && !/child|urchin|boy|lark|beggar/.test(w.role || '')) && !(thin && thinned(w, this));
     this.bubbles = T.tick({g, dt, bubbles: this.bubbles, quiet: night || raided, fit: id => { const w = this.walkers.get(id); return can(w) ? w : null; },
       people: () => { const out = []; for (const w of this.walkers.values()) if (mine(w) && !(w.path && w.path.length) && this.inWin(w.x, w.y, -3) && !this.inside(w)){ const h = w.hero ? g.heroes[w.name] : null;
-          out.push({w, soft: !!raided || !!h && ((h.injuredUntil || 0) > (g.clock || 0) || (h.mood || 0) < -.45), p: {name: w.name || String(w.id), cls: h ? h.cls : w.cls || 'knight', id: w.id, h, folk: !h}}); } return out; },
+          out.push({w, soft: !!raided || !!h && ((h.injuredUntil || 0) > (g.clock || 0) || (h.mood || 0) < -.45), p: {name: w.name || String(w.id), anon: !w.name, cls: h ? h.cls : w.cls || 'knight', id: w.id, h, folk: !h}}); } return out; },
       near: (a, b) => this.inside(a) === this.inside(b) && a.pub === b.pub,
       o: w => { let hero = false; for (const q of this.walkers.values()) if (q.hero && q !== w && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 8){ hero = true; break; }
         return {where: 'town', place: this.place, placeName: this.P.name, nearHero: hero, feast: !!(this.event && (this.event.kind === 'fair' || this.event.kind === 'ball')) || !!feastAt((g.realm && g.realm.seed) || 0, this.place, Math.floor((g.clock || 0)/(DAY/24)))}; }}); }
