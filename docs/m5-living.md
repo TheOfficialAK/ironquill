@@ -7198,6 +7198,7 @@ view reached the edge of its map. View only; the maps, their size and where anyo
 - The first win through a sealed door brings its key home: `curios.js DOOR_KEYS`, `doorKey`, the shelf Keys of the old seat (no boon). `pave` on a site lays its floor in a named stone (`view/paving.js`).
 - Talk `old_doors`, `door_key` (FEATURES `high-dungeons`, private). Check `tools/police/highdungeons.mjs` and its canary.
 - Batch 2, for ranks B and A, six: Grade V at 58, 61 and 64 and VI at 70, 73 and 76, two each in the Gloamfen, the Cinder Reach and the east. The older V stop at 56 and the VI at 68, while a Company leaves rank B near 66 and rank A near 80. By the first batch's rules, on its numbers. No doors of the old seat and no keys: charted by "An old tale turns out to have a road to it", talk `far_door`, `far_won` (these and the first batch's four away from the hall). No cloud lies over a town or an early dungeon.
+- Batch 3, for rank S, six: Grade VII at 79, 83 and 85, VIII at 91, 95 and 98, by the capital, the port, the coast, Millbrook, the east Heartland and Hythe Cross. Until them every Grade VII and VIII of the south stood in the north-west or by the hall. By the same rules and numbers.
 
 ## iq-m5-427: the release's own changes (24 Dec)
 

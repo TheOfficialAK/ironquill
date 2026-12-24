@@ -9,6 +9,8 @@
    The second batch, six for ranks B and A, two each in the Gloamfen, the Cinder Reach and the east: the older Grade V
    stop at level 56 and the VI at 68, and a Company leaves both ranks well past them, so these go on to 64 and 76. No doors
    of the old seat's and no keys: each is its own country's tale.
+   The third, six for rank S, between 79 and 98: until them rank S led nowhere but the north-west and the hall's own last
+   doors, so these stand by the capital, the port, the coast and the Heartland.
 
    Each on a spur of its own, its node and road after every older one and last in SITES, so no older journey changes its
    hours (tools/northhours.mjs --against). late: nothing at all is said of them before rank C (sim/realm.js chart), and
@@ -29,11 +31,13 @@ import { SITE_SET } from './settings.js';
 export const HIGH_NODES = {n_cistern: [446, 3214], n_oldforge: [516, 3292], n_eighth: [388, 3140], n_hedgeking: [348, 3072], n_undercroft: [562, 3356],
   n_barrowfirst: [408, 3310], n_winterdoor: [310, 2954], n_lowtower: [248, 3228], n_graincut: [452, 3096],
   n_candle: [346, 2796], n_widow: [892, 2806], n_larder: [650, 2678], n_ninebells: [1034, 3078],
-  n_assize: [2148, 2744], n_refectory: [2556, 2834], n_tallyman: [2888, 1266], n_unlit: [2620, 762], n_menagerie: [3512, 2526], n_mastwood: [3294, 1526]};
+  n_assize: [2148, 2744], n_refectory: [2556, 2834], n_tallyman: [2888, 1266], n_unlit: [2620, 762], n_menagerie: [3512, 2526], n_mastwood: [3294, 1526],
+  n_lowtide: [3546, 2160], n_playhouse: [2016, 2048], n_saltcathedral: [3712, 1706], n_hourmill: [1390, 2640], n_goodwater: [2680, 2556], n_stayedfair: [3048, 2964]};
 export const HIGH_ROADS = [['hall', 'n_cistern'], ['hall', 'n_oldforge'], ['n_brack', 'n_eighth'], ['n_brack', 'n_hedgeking'], ['hall', 'n_undercroft'],
   ['n_cistern', 'n_barrowfirst'], ['n_hob', 'n_winterdoor'], ['n_eighth', 'n_lowtower'], ['n_brack', 'n_graincut'],
   ['n_hob', 'n_candle'], ['n_wendel', 'n_widow'], ['s9', 'n_larder'], ['w1', 'n_ninebells'],
-  ['n_locks', 'n_assize'], ['v_fenwick', 'n_refectory'], ['n_ashpit', 'n_tallyman'], ['n_clinker', 'n_unlit'], ['n_tidewall', 'n_menagerie'], ['w7', 'n_mastwood']];
+  ['n_locks', 'n_assize'], ['v_fenwick', 'n_refectory'], ['n_ashpit', 'n_tallyman'], ['n_clinker', 'n_unlit'], ['n_tidewall', 'n_menagerie'], ['w7', 'n_mastwood'],
+  ['c_saltmere', 'n_lowtide'], ['n_drains', 'n_playhouse'], ['v_saltcote', 'n_saltcathedral'], ['v_millbrook', 'n_hourmill'], ['w8', 'n_goodwater'], ['v_hythe', 'n_stayedfair']];
 export const HIGH_ROWS = [
   // round the hall, under the cloud: what the seat's old masters locked
   ['cistern', 'The Siege Cistern', 4, 34, 'n_cistern', 'farm', 'The old seat dug it to outlast a siege, and it did. When the lid was lifted after, something had been drinking with them the whole time, so they put the lid back and struck the place off the map.'],
@@ -56,7 +60,14 @@ export const HIGH_ROWS = [
   ['menagerie', 'The Royal Menagerie', 5, 64, 'n_menagerie', 'farm', 'A ship full of beasts for a king\'s garden ran up the creek in a storm. The crew unlocked one cage, the wrong one, and went over the side. Something aboard has since unlocked the rest.'],
   ['refectory', 'The Refectory of Saint Oll', 6, 70, 'n_refectory', 'marsh', 'In a hungry winter the fen brothers ate what grew on the cellar wall. By spring they were not hungry, and had stopped talking. The table is laid every night, with one place more than there were.'],
   ['unlit', 'The Unlit Furnace', 6, 73, 'n_unlit', 'ash', 'The Cult built it under the hill to forge one thing, once. It has been swept, stoked and blessed every day for ninety years and never lit. They say they are waiting for the right kindling.'],
-  ['mastwood', 'The King\'s Mastwood', 6, 76, 'n_mastwood', 'wood', 'Oaks planted in rows for a fleet of two hundred ships. The morning the axes came the rows had closed up, and there was a door between the two oldest trees. The shipwrights went in to complain.']
+  ['mastwood', 'The King\'s Mastwood', 6, 76, 'n_mastwood', 'wood', 'Oaks planted in rows for a fleet of two hundred ships. The morning the axes came the rows had closed up, and there was a door between the two oldest trees. The shipwrights went in to complain.'],
+  // the third batch, for rank S: the capital, the port, the coast and the Heartland
+  ['lowtide', 'The Low-Tide Harbour', 7, 79, 'n_lowtide', 'farm', 'Under Saltmere\'s sumps there is a second harbour, dry but for one hour in the night. Every ship the port ever lost comes in on that tide and ties up in its old berth. Somebody takes the mooring fee.'],
+  ['playhouse', 'The Last Playhouse', 7, 83, 'n_playhouse', 'farm', 'It opened outside Highmoor with a play in five acts, and nobody has come out to say how it ends. The lamps are still lit, the seats are still full, and now and then a new face is wanted for a part.'],
+  ['saltcathedral', 'The Salt Cathedral', 7, 85, 'n_saltcathedral', 'hills', 'Four families of salt-cutters carved it under the hill, a pillar for every one of their dead. In the year the last cutter died there was one pillar too many, and it was facing the other way.'],
+  ['stayedfair', 'The Fair That Stayed', 8, 91, 'n_stayedfair', 'farm', 'It pitched on the common for three days, sixty years ago, and has not struck its tents. There is music every night. No one from Hythe Cross goes, and the fair has never once been short of a crowd.'],
+  ['hourmill', 'The Hour Mill', 8, 95, 'n_hourmill', 'farm', 'A miller found a way to grind time. For a silver penny he took a bad hour off your day, and half of Millbrook paid him. He never said where he kept them. The wheel has started turning again.'],
+  ['goodwater', 'The House of Good Water', 8, 98, 'n_goodwater', 'farm', 'A healing house by a spring, and the best in the realm. Nobody died there. Nobody was ever let go, either. The Matron was very kind about it, and she still leaves the gate open for the sick.']
 ];
 const H = (set, master, fams, title, o) => Object.assign({set, master, fams, title}, o || {});
 export const HIGH_SET = {
@@ -78,12 +89,19 @@ export const HIGH_SET = {
   menagerie: H('wreck', 'beast', ['beast', 'brood', 'lurker'], 'the Keeper\'s Favourite'),
   refectory: H('temple', 'fungal', ['fungal', 'undead', 'gloom'], 'the Father Cellarer'),
   unlit: H('forge', 'cultist', ['cultist', 'demon', 'bound'], 'the Patient Stoker'),
-  mastwood: H('feyhall', 'sylvan', ['sylvan', 'fey', 'crone'], 'the Unfelled')};
+  mastwood: H('feyhall', 'sylvan', ['sylvan', 'fey', 'crone'], 'the Unfelled'),
+  lowtide: H('wreck', 'drowned', ['drowned', 'lurker', 'undead'], 'the Harbourmaster Below'),
+  playhouse: H('crypt', 'fey', ['fey', 'undead', 'crone'], 'the Understudy', {pave: 'reliquary'}),
+  saltcathedral: H('mine', 'construct', ['construct', 'gloom', 'troll'], 'the Turned Pillar', {pave: 'frost'}),
+  stayedfair: H('feyhall', 'demon', ['demon', 'fey', 'beast'], 'the Barker', {pave: 'reliquary'}),
+  hourmill: H('forge', 'bound', ['bound', 'construct', 'wraith'], 'the Thirteenth Hour'),
+  goodwater: H('temple', 'wraith', ['wraith', 'crone', 'undead'], 'the Kindly Matron', {pave: 'flooded'})};
 Object.assign(SITE_SET, HIGH_SET);
 /* each one's place off its node */
 export const HIGH_OFF = {cistern: [-16, 16], coldarmoury: [-16, 18], eighthlamp: [-18, 10], hedgeking: [-18, -12], undercroft: [8, 24], firstmound: [-18, 10],
   winterdoor: [-20, 16], lowtower: [-18, 12], graincut: [-12, -16], candledrift: [-16, -16], widowsmuster: [18, -16], giantslarder: [20, 12], ninebells: [-4, 22],
-  assize: [20, 6], refectory: [18, -4], tallyman: [12, -16], unlit: [20, -2], menagerie: [-12, 14], mastwood: [20, -7]};
+  assize: [20, 6], refectory: [18, -4], tallyman: [12, -16], unlit: [20, -2], menagerie: [-12, 14], mastwood: [20, -7],
+  lowtide: [-12, -13], playhouse: [-16, 12], saltcathedral: [-12, -16], hourmill: [15, -11], goodwater: [9, 19], stayedfair: [12, 16]};
 /* a spur of these is the way to its own dungeon only: an older dungeon (or one that comes and goes) standing by it is
    still reached by the roads it always was, so no older journey changes its line or its hours (sim/travel.js roadBeside) */
 const SPOTS = new Set(HIGH_ROWS.map(([id, , , , n]) => (HIGH_NODES[n][0] + HIGH_OFF[id][0]) + ',' + (HIGH_NODES[n][1] + HIGH_OFF[id][1])));

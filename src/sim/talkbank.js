@@ -2264,7 +2264,9 @@ TOPICS.push(
    door just opened, its key brought home */
 const FAR_TALES = {candledrift: 'there are still forty candles burning down that old lead mine', widowsmuster: 'a lady up in the hills never heard the war was over', giantslarder: 'the pits under those great flat stones aren\'t empty', ninebells: 'there are nine bells in that wood, and somebody counted ten',
   assize: 'there\'s a trial still sitting under the fen', tallyman: 'the mine never paid what it owed, and he can count', menagerie: 'a king lost a shipload of beasts, and not to the sea', refectory: 'the fen brothers lay one more place at table every year',
-  unlit: 'there\'s a furnace kept ready ninety years and never lit', mastwood: 'the king\'s oaks closed ranks on the men who came to fell them'};
+  unlit: 'there\'s a furnace kept ready ninety years and never lit', mastwood: 'the king\'s oaks closed ranks on the men who came to fell them',
+  lowtide: 'Saltmere\'s lost ships still pay their mooring', playhouse: 'that play outside Highmoor is still on its fifth act', saltcathedral: 'one of the salt pillars turned round', stayedfair: 'the fair by Hythe Cross has never packed up',
+  hourmill: 'you could sell a bad hour to the miller at Millbrook', goodwater: 'nobody has ever died at the House of Good Water'};
 const doorSite = id => { const s = siteById(id); return s ? s.name.replace(/^The /, 'the ') : null; };
 TOPICS.push(
   {id: 'old_doors', feat: ['high-dungeons'], where: 'hall', w: .8,
