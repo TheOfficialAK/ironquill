@@ -221,6 +221,9 @@ const STATES = [
   ['realm-feed5', `const R = q.guild.realm, d = Math.floor(q.guild.clock/1800) + 1; window.__feed0 = R.feed.length; R.feed.push({day: d, text: 'Ironbark Company cleared the Sunken Cloister at Grade IV and came home with a hoard.'}, {day: d, text: 'The Ashen Cult was seen on the road north of Greywater, three wagons and a dozen hooded riders.', bad: true}, {day: d, text: 'Brann reached level 41.', good: true}, {day: d, text: 'A new lair opened in the Gloamfen: rumours of a great serpent in the reeds below Fenwick.'}); q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 300));`],      // the feed's five lines at the map's foot (iq-m5-333)
   ['realm-feed-back', `const R = q.guild.realm; if (window.__feed0 != null) R.feed.length = window.__feed0; window.__feed0 = null; q.hud.open({k: 'realm'});`],
   ['realm-rivals', `q.hud.open({k: 'realm'}); q.realm.setZoom(1); q.realm.cam = [320, 700]; q.realm.follow = false; await new Promise(r => setTimeout(r, 700));`],
+  // a set's two moments, the longest words they carry (src/view/setshow.js, build 430)
+  ['set-moment', `const SM = await import('/src/view/setshow.js'); q.hud.ask = null; if (q.guild.realm.beasts) q.guild.realm.beasts.ask = null; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600)); SM.playMoment({k: 'piece', id: 'slag', p: 1, at: 3, t0: null, held: [0, 1], rest: ['Saltwatch Oilskin', "Low King's Ring", 'Militia Cockade', 'Saltwatch Oilskin']}); for (let i = 0; i < 100 && (SM.momentNow() || {}).t0 == null; i++) await new Promise(r => setTimeout(r, 100)); if (!SM.momentOn() || SM.momentNow().t0 == null) throw new Error('the moment never showed');`],
+  ['set-moment-whole', `const SM = await import('/src/view/setshow.js'), G = q.guild, who = Object.keys(G.heroes)[0], H = G.heroes[who]; q.hud.ask = null; if (G.realm.beasts) G.realm.beasts.ask = null; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 600)); SM.playMoment({k: 'whole', id: 'starwell', who, at: 4, t0: null, held: [0, 1, 2, 3, 4], hero: SM.wearerSpec(who, H), words: (await import('/src/sim/sets.js')).setReading('starwell', H, who), rest: ['Saltwatch Oilskin', "Low King's Ring", 'Militia Cockade', 'Saltwatch Oilskin']}); for (let i = 0; i < 100 && (SM.momentNow() || {}).t0 == null; i++) await new Promise(r => setTimeout(r, 100)); if (!SM.momentOn() || SM.momentNow().t0 == null) throw new Error('the moment never showed');`],
   ['wall', `for (let h = 0; h < 24*4; h++) q.advance(75); const G = q.guild, W = G.realm.wall || [], p = W.slice().reverse().find(z => z.rid != null) || null, z = (p && G.realm.rivals.list.find(r => r.id === p.rid)) || G.realm.rivals.list.find(r => r.alive); q.hud.open({k: 'rival', id: z.id, prev: {k: 'raids', tab: 'guilds', prev: {k: 'guild'}}}); q.hud.note = null;`],      // the wall's talk on a guild's own page, WHAT THEY SAY (the menu merges of 15 Dec)
   ['request', `q.guild.realm.request = {from: 1, name: 'Sable Lantern', col: '#7a1e1a', kind: 'lend', until: q.guild.clock + 400, site: 'sexton', gold: 400, text: 'Sable Lantern asks to borrow a hero for a day for a run at Sexton Cellar. They offer 400 gold and owe the guild a favour.'}; q.hud.open({k: 'request', back: 'realm'});`],
   ['realm-request', `q.hud.open({k: 'realm'});`],
@@ -724,9 +727,12 @@ const STATES = [
       while (q.run && !q.run.result) q.step(200); let j = 0; while ((!q.run || q.run.result) && j++ < 600) q.advance(300); q.step(600); q.hud.modal = null; q.hud.showResult = null; });
     const WORST = (process.env.WORST_PHONES || 'iPhone 16 Pro,iPhone 17 Pro Max').split(','), PRESS = process.env.PRESS !== '0' && phone === (process.env.PRESS_PHONE || 'iPhone 17 Pro');
     for (const [name, js] of STATES){ if (ONLY && !ONLY.has(name)) continue; if (name.startsWith('worst-') && !WORST.includes(phone)) continue;      // (the worst case on the narrowest phones, iq-m5-215)
-      let res; try { res = await p.evaluate(async ([js, TIPS_ON, PRESS_ON]) => {
+      let res; try { res = await p.evaluate(async ([js, TIPS_ON, PRESS_ON, MOMENT]) => {
         const q = window.__iq; q.hud.note = null; const stage = async kit => { const m = await import('/src/sim/run.js'); const f = m.stageBoss(q.run, kit); q.step(200); return f; };
         await (new Function('q', 'stage', 'return (async () => {' + js + '})()'))(q, stage);
+        // a set's piece found by the contracts played above has its moment over whatever is on the screen (src/view/setshow.js): put away
+        // here, as a note is, so the page the state opened is what is read; the moment has states of its own (set-moment*)
+        const SMO = await import('/src/view/setshow.js'); if (!MOMENT){ SMO.playMoment(null); if (q.guild.sets) q.guild.sets.shown = null; }
         // (426, the user's yes of 24 Dec: read once the screen is drawn) a town still being built and painted for the first time shows
         // its dark cover alone, "Entering <place>" (src/view/hud.js): what was read then is thrown away and read again once the cover
         // has lifted and faded, a minute at most; past it, or with anything else on the screen, the reading stands as it always did
@@ -840,7 +846,7 @@ const STATES = [
           const M = q.hud.modal, shown = M && !(q.start && q.start.on) && !q.hud.catchUp && !q.hud.arriving && !(q.hud.mode === 'run' && q.run && q.run.result);
           // the game's speed and pause wherever game time runs (iq-m5-290, the user, 14 Nov: "the speed toggle (and pause) should be
           // seen everywhere that is (could be) affected by it"): every scene's own screen has its two buttons
-          if (SH && !(q.start && q.start.on) && !(q.cloud && q.cloud.overlay) && !q.hud.deciding && !q.hud.catchUp && !q.hud.arriving && !q.hud.cardOpen && (!M || SH.isScene(M.k)) && !(q.hud.mode === 'run' && q.run && q.run.result) && !(q.hud.hits || []).some(z => z.act === 'speed')) nav.push(`no speed box (pause and speed) on the ${q.hud.mode} screen '${M ? M.k : q.hud.mode}'`);
+          if (SH && !(q.start && q.start.on) && !(q.cloud && q.cloud.overlay) && !q.hud.deciding && !q.hud.catchUp && !q.hud.arriving && !q.hud.cardOpen && !SMO.momentOn() && (!M || SH.isScene(M.k)) && !(q.hud.mode === 'run' && q.run && q.run.result) && !(q.hud.hits || []).some(z => z.act === 'speed')) nav.push(`no speed box (pause and speed) on the ${q.hud.mode} screen '${M ? M.k : q.hud.mode}'`);
           if (SH && shown && !SH.isScene(M.k) && !q.hud.cardOpen){      // (a piece's card over the sheet: the card is what shows)
             if (!SH.isSheetKind(M.k)) nav.push(`the sheet '${M.k}' is not in the table of sheets (src/view/sheets.js)`);
             if (T.some(t => t.str.trim() === 'X')) nav.push(`an X is drawn on the sheet '${M.k}': the bar at its foot is the one way out`);
@@ -960,7 +966,7 @@ const STATES = [
           finally { for (const k of ons) H[k] = orig[k]; H._ghost = ghost; H._modal = m0; } }
         { const MV = globalThis.__IQ_MEASURING; if (MV && MV.stray){ edge.push(`words written on the screen while a sheet was only being measured (${MV.stray} lines, the last "${String(MV.last).slice(0, 40)}"): they stand over the page (411, the user's SETTINGS)`); MV.stray = 0; } }
         return {hudBox, speech, tap, tapWarn: tapWarn.length, chron, press: reach.concat(press), low, nav, foot, over, off, edge: [...new Set(edge)], missing: [...A.missing], cut: [...new Set(A.cut || [])], fade, tipsBad, seen, dangle, said: T.map(t => t.str).concat(labelSaid), deadT: T.map(t => ({str: t.str, x: t.x, y: t.y, w: t.w})), deadH: HS, dots: (A.dots || []).length, book: !!(q.hud.modal && q.hud.modal.k === 'handbook')};
-      }, [js, process.env.TIPS !== '0', PRESS]); } catch (e) { problems++; console.log(`${phone} · ${name}
+      }, [js, process.env.TIPS !== '0', PRESS, name.startsWith('set-moment')]); } catch (e) { problems++; console.log(`${phone} · ${name}
    error: ${String(e).split('\n')[0]}`); continue; }
       res.missing.forEach(m => missing.add(m));
       res.words = await LGM.rendered(res.said || []);

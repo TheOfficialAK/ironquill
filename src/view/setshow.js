@@ -138,7 +138,7 @@ const pendingOf = G => { const S = fixSets(G); if (!S.shown || !S.shown.p) S.sho
   for (const k of Object.keys(S.whole || {})) if (!D.w[k]){ const i = k.lastIndexOf(':'); out.push({k: 'whole', who: k.slice(0, i), id: k.slice(i + 1), key: k}); }
   for (const id of SET_IDS) for (const p of S.got[id] || []) if (!(D.p[id] || []).includes(p)) out.push({k: 'piece', id, p}); return out; };
 const mark = (G, L) => { const D = fixSets(G).shown; for (const q of L) if (q.k === 'whole') D.w[q.key] = 1; else (D.p[q.id] || (D.p[q.id] = [])).push(q.p); };
-const quiet = h => !h.catchUp && !h.deciding && !h.ask && !h.cardOpen && !h.note && !h.arriving && ['realm', 'hall', 'town', 'camp'].includes(h.mode) && (!h.modal || ['realm', 'hallmap', 'town', 'camp'].includes(h.modal.k)) && !h.watchScene;
+const SCENES = ['realm', 'hallmap', 'town', 'camp'], quiet = h => !h.catchUp && !h.deciding && !h.ask && !h.cardOpen && !h.note && !h.arriving && ['realm', 'hall', 'town', 'camp'].includes(h.mode) && (!h.modal || SCENES.includes(h.modal.k)) && !h.watchScene;
 /* once a second (main.js lookTick): one moment for all that has come, the greatest of it (a whole set, then the rarest
    piece); the rest are named under it. busy: a fight, a raid or a scene on screen, the start page: it waits */
 export function showWatch(h, G, busy){ if (!G || !G.realm) return; const L = pendingOf(G); if (!L.length || PLAY || busy || !quiet(h)) return;
@@ -170,7 +170,7 @@ const ease = v => { v = Math.max(0, Math.min(1, v)); return v*v*(3 - 2*v); };
 /* the moment over everything (hud.js, last): the screen darkened, the stand, the piece coming to its place, or the wearer;
    a tap ends it, else it ends by itself */
 export function setMoment(h, g, W, H, top){ const M = PLAY; if (!M) return; const now = performance.now()/1000, G = h.guild, S = SETS[M.id], [RN, RC] = rarOf(M.id), wh = M.k === 'whole';
-  if (h.catchUp || h.ask || h.deciding || !G){ if (M.t0 != null) PLAY = null; return; }      // (something that needs an answer comes first)
+  if (h.catchUp || h.ask || h.deciding || !G || (h.modal && !SCENES.includes(h.modal.k))){ if (M.t0 != null) PLAY = null; return; }      // (something that needs an answer, or a page opened since, comes first)
   const K = suitOf(`m:${M.id}:${M.k}:${M.p}:${M.who}`, wh ? {id: M.id, w: W, found: new Set(S.pieces.map((q, p) => p)), hero: M.hero, yaws: [-6]} : {id: M.id, w: W, found: new Set(M.held), without: M.p, yaws: [0]});
   if (!K.n) return; if (M.t0 == null) M.t0 = now;      // (nothing is shown until its picture is ready)
   const t = M.at != null ? M.at : now - M.t0, D = wh ? SHOW.whole : SHOW.piece, a = Math.min(ease(t/.35), 1 - ease((t - D + .4)/.4)); if (t > D){ PLAY = null; return; } liveDraw();
@@ -182,7 +182,7 @@ export function setMoment(h, g, W, H, top){ const M = PLAY; if (!M) return; cons
       if (hit > 0 && hit < .9 && !still){ g.save(); g.globalCompositeOperation = 'lighter'; const mx = X0 + (bx + ex)/2, my = Y0 + (by + ey)/2; for (let i = 0; i < 40; i++){ const q = i*2.4, r = (18 + 60*hash(i, 8))*ease(hit*1.3); g.globalAlpha = a*(1 - hit/.9); g.fillStyle = i % 3 ? RC : '#fff4d0'; g.fillRect(Math.round(mx + Math.cos(q)*r), Math.round(my + Math.sin(q)*r*.8 + hit*hit*14), i % 4 ? 2 : 3, i % 4 ? 2 : 3); } g.restore(); g.globalAlpha = a; } }}); }
   const n = M.held.length, head = wh ? `${first(M.who).toUpperCase()} IS WHOLE IN` : `A PIECE OF ${/^(A|AN) /.test(S.name) ? 'A SET' : 'A SET'}`; let ty = y - 34; T(g, `${RN} SET`, cx, ty, RC, 'center'); T(g, wh ? S.name.toUpperCase() : S.pieces[M.p][1].toUpperCase(), cx, ty + 14, CREAM, 'center');
   ty = y + SHOW.h + 8; const P = SET_POWERS[S.power], L = wh ? [[`${M.who} wears the whole of it.`, CREAM], [P[0], RC], [M.words, DIM]] : [[`${n === S.pieces.length ? 'The last piece' : `The ${['first', 'second', 'third', 'fourth', 'fifth'][Math.max(0, n - 1)]} piece the guild holds`} of ${S.name}.`, CREAM], [n === S.pieces.length ? 'The guild holds it whole.' : `${NW[S.pieces.length - n][0].toUpperCase() + NW[S.pieces.length - n].slice(1)} still to find.`, n === S.pieces.length ? '#a8f0dc' : DIM]];
-  if (M.rest && M.rest.length) L.push([`Found too: ${M.rest.slice(0, 3).join(', ')}${M.rest.length > 3 ? ` and ${M.rest.length - 3} more` : ''}.`, FAINT]);
+  if (M.rest && M.rest.length) L.push([`Found too: ${M.rest.slice(0, 3).join(', ')}${M.rest.length > 3 ? ` and ${M.rest.length - 3} more` : ''}.`, DIM]);
   for (const [s, c] of L){ for (const l of wrap(s, W - 60)){ T(g, l, cx, ty, c, 'center'); ty += 11; } ty += 3; }
   h.hits = []; const BW = 96, bx = Math.round(cx - BW - 4), seen = () => { PLAY = null; };
   for (const [i, lb, fn] of [[0, 'SEE THE SET', () => { seen(); openShow(h, M.id, h.modal && h.modal.k !== 'setshow' ? h.modal : null); }], [1, 'CLOSE', seen]]){ const X = bx + i*(BW + 8); nine(g, 'plate', X, ty + 6, BW, 20, 4); T(g, lb, X + BW/2, ty + 13, i ? DIM : GOLD, 'center'); h.hits.push({x: X, y: ty + 2, w: BW, h: 28, fn}); }
