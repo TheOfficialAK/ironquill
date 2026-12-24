@@ -33,6 +33,12 @@
        the ring (the marshal's lodge, by day)      a hero spars a hand of a guild camped there: gear, level and skills say
                                  who has the better of it (no die), bruises only, a session of drill (sim/people.js DRILL)
        the moot fire (the marshal's lodge, by night)       a hero sits at the one fire with the other guilds' watch
+     Barefold, the old camp of the Ashen Cult lived in by those who walked out of it (view/citymap.js coldCamp):
+       the altar bread (the shoe house, by day)    a hero bakes at the altar, an oven now
+       the cold watch (the shoe house, by night)   a hero stands the fence with people who know how the Cult moves: for some
+                                 days its assault on the hall is known of twelve hours sooner and its raid on a town a night
+                                 sooner (sim/puhooks.js coldWord; sim/cult.js, sim/cultwarn.js). Only the Cult's: never another
+                                 guild's raid, a dungeon's horde or a beast. None once the Cult is broken
    Every reward is small and capped: no gold, never renown, a breath of experience at most, a wound of an hour. Draws only
    from the stream the life engine passes in, or seeded hashes, so a stay replays exactly. State: g.realm.pu and the
    stay's own record (L.puW), made as they are needed (old saves load as they were). */
@@ -41,11 +47,14 @@ import { NORTH_SIGS } from './northplaces.js';
 import { the, The } from './words.js';
 import { sparTents, mootTents, mootLines } from './moot.js';
 
-export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, span: {days: 6}, breach: {full: 24, stages: 8, knock: .08}, dig: {full: 18, stages: 6, slip: .08}, herd: {days: 6}, prize: 13, spar: {edge: 1.12, clear: 1.6}};
+export const NEW_TUNE = {bar: {days: 6}, snare: {days: 6, bite: .1}, span: {days: 6}, breach: {full: 24, stages: 8, knock: .08}, dig: {full: 18, stages: 6, slip: .08}, herd: {days: 6}, prize: 13, spar: {edge: 1.12, clear: 1.6}, word: {days: 6}};
 const dayOf = g => Math.floor(((g && g.clock) || 0)/1800) + 1;
 const has = (h, t) => !!h && (h.traits || []).includes(t);
 const pick = (r, a) => a[Math.floor(r()*a.length) % a.length];
 const PU = g => g.realm.pu || (g.realm.pu = {});
+/* the Cult as Barefold sees it: gone, bold enough for the roads (sim/cult.js CULT_AT.roads), or quiet (read from the save:
+   cult.js reaches this file round a ring of imports) */
+export const cultMood = g => { const C = (g.realm && g.realm.cult) || {}; return C.broken != null ? 'gone' : (C.threat || 0) >= 40 ? 'bold' : 'quiet'; };
 const late = c => c.hr >= 20 || c.hr < 3;
 
 /* the breach at Breachwall: the courses laid so far, how many stages the wall is drawn in and which it stands at */
@@ -87,6 +96,11 @@ const MARSHAL = {place: 'guildmoot', bld: 'marshalhall', bname: 'the marshal\'s 
   bwhat: 'A stout timber lodge at the edge of the field with every guild\'s mark burned into its door, the old ones and the gone ones too. The rack by the hearth is for blades: they are hung up on the way in.',
   bfor: 'The moot-marshal keeps the peace of the field from here. By day blunt swords are handed out for the ring; at night the marshal\'s kettle goes out to the one fire that all the guilds share.',
   size: [9, 7], vsize: [8, 6], use: {st: [1, 2], tall: 1.05, wide: 1, chim: 1, sign: 'horn', roofMat: 'thatch', banner: 1}, hours: [5, 26], role: ['moot-marshal', 'groom'], group: 'watch', kit: 'hall'};
+
+const SHOES = {place: 'barefold', bld: 'shoehouse', bname: 'the shoe house',
+  bwhat: 'The Cult\'s old meeting hall with its black doors taken off and burned, a long bench down the middle and a wall of shoes. Every pair has a name on a tag, and the names on the lowest shelf have not come yet.',
+  bfor: 'Everyone who walks out of the Cult comes here barefoot and goes out shod. By day the altar in the yard is lit for bread; by night two of them stand the fence and listen to the hills.',
+  size: [9, 7], vsize: [8, 6], use: {st: [1, 1], tall: 1.1, wide: 1, chim: 1, sign: 'shoe', roofMat: 'slate'}, hours: [5, 26], role: ['shoemaker', 'altar-baker'], group: 'watch', kit: 'hall'};
 
 /* the small things of Orrinsrest, in the order their stands are drawn (view/more/places.js px_reliquary's looks): never a
    relic of the realm's (sim/relics.js), only what somebody once loved */
@@ -300,7 +314,37 @@ export const NEW_SIGS = [
       return {fx: {mood: .05, stress: .05, regard: 1, bondAll: .01}, luck: 1, text: pick(r, [
         `The watch from ${the(G.name)} has a pan and no onions, and {hero} has onions. By midnight there are nine people round the moot fire at {place} and nothing left in the pan.`,
         `{hero} and the watch from ${the(G.name)} find that they were both in the same dungeon the same week, two floors apart, each sure that the other's noise was a monster.`,
-        `Somebody at the moot fire at {place} starts a song that every guild knows with different words. {hero} and the watch from ${the(G.name)} sing both at once.`])}; }}
+        `Somebody at the moot fire at {place} starts a song that every guild knows with different words. {hero} and the watch from ${the(G.name)} sing both at once.`])}; }},
+  {...SHOES, sig: 'bf-altar-bread', act: 'altarbread', name: 'The altar bread', title: 'baking at the altar',
+    what: 'The altar at Barefold was built to burn things on. It turned out to have a very good draught, so the people who walked away from it knocked a door in the side, and it has baked every day since.',
+    forWhat: 'Spirits up and a little strain let out; the hamlet\'s regard.',
+    perf: ['at', 'stir', 'raking the coals under the altar bread', 'on the way to the altar oven', ['px_altaroven'], {out: true}],
+    when: 'day', h: [2, 3], need: {eat: .6, rest: .3}, trait: {generous: .4, loyal: .3, pious: .2, greedy: .1}, say: ['Mind the ash.', 'Is that one done?', 'Best thing it ever burned.', 'Two for the bench.'],
+    ok: c => c.hr >= 5 && c.hr < 18, prize: 'pz_altarpeel', how: 'By day, once a day for each hero.', epi: ['Bread-Hand', 'of the Kind Fire'],
+    out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {};
+      if (r() < .1) return {fx: {mood: -.01, regard: 1}, luck: 0, text: '{hero} forgets one tray at the altar at {place}, and it comes out as black as anything the Cult ever put in. The baker hangs the worst loaf on the fence, facing the hills, as a warning.'};
+      if (/^(paladin|cleric)$/.test(h.cls)) return {fx: {mood: .05, stress: .06, regard: 2, xp: .001}, luck: 1, text: '{hero} is asked to say something over the altar at {place}, thinks about it for a while, and says "good morning". They have used it every day since.'};
+      if (h.cls === 'warlock') return {fx: {mood: .04, stress: .05, regard: 2, xp: .001}, luck: 1, text: 'Nobody at {place} asks {hero} about the hands, or the eyes, or the candle that went out. They ask whether seeds go on top. It is the most welcome {hero} has been anywhere.'};
+      return {fx: {mood: .05, stress: .04, regard: 2, xp: .001}, luck: 1, text: pick(r, [
+        '{hero} rakes the coals at the altar at {place} while the baker tells which stone the high priest used to stand on. It is where they cool the buns.',
+        '{hero} carries the first tray at {place} along the bench. Nobody starts until the newest one there has taken a loaf, and it takes the newest one there some time to believe it.',
+        'By noon {hero} has flour to the elbows and has been shown the carving under the altar at {place}, which is very old and very frightening, and which somebody has given a hat.'])}; }},
+  {...SHOES, sig: 'bf-cold-watch', act: 'coldwatch', name: 'The cold watch', title: 'standing the cold watch',
+    what: 'Two of them stand the fence at Barefold every night. They know how the Ashen Cult moves, because they used to move with it: which fire means wait, which bird is not a bird, and how long it takes to walk from the hills with a torch.',
+    forWhat: 'For some days the guild hears of the Ashen Cult\'s raids sooner: half a day more before it marches on the hall, a night more before it falls on a town. They know the Cult\'s ways and nobody else\'s, so other raids come as they always did. The hamlet\'s regard, too.',
+    perf: ['stand', 'look', 'watching the hills from the old fence', 'on the way to the fence', ['px_coldlamp'], {out: true}],
+    when: 'night', h: [2, 3], need: {train: .4, rest: .3}, trait: {vigilant: .7, loyal: .3, cautious: .2, superstitious: -.2}, say: ['Two lights. That means wait.', 'That one\'s only an owl.', 'They\'d come from there.', 'Don\'t wave back.'],
+    ok: c => late(c) && !c.hurt, prize: 'pz_shoetag', how: 'Of a night, once a night for each hero who is not mending a wound; vigilant heroes enjoy it most.', epi: ['Fire-Reader', 'of the Cold Fence'],
+    out: (g, L, name, place, H, r) => {
+      if (cultMood(g) === 'gone') return {fx: {mood: .06, stress: .06, regard: 1}, luck: 1, text: pick(r, [
+        '{hero} stands the fence at {place} from habit, with two people who are there from habit, and no light shows in the hills all night. At four somebody laughs. At five they all go in and sleep till noon.',
+        'There is nothing left to watch for at {place}, so {hero} and the watch count stars, and the shoemaker comes out to ask who is keeping them all awake.'])};
+      PU(g).word = {until: dayOf(g) + NEW_TUNE.word.days, from: name}; const loud = cultMood(g) === 'bold', done = ['The watch at Barefold will send word: for some days the guild hears of the Cult\'s raids sooner.'];
+      return {done, fx: {mood: loud ? .02 : .04, stress: loud ? .02 : .04, regard: 1, xp: .002}, luck: 1, text: pick(r, loud ? [
+        'There are lights in the hills over {place} tonight, and {hero} is taught to read them: one for wait, two for come, three for a name to be struck out. They count a great many threes.',
+        'A little after two somebody stands at the edge of the trees by {place} and looks at the fence. {hero} looks back. Nobody says anything, and in a while there are only trees.'] : [
+        '{hero} learns at {place} which of the night birds is not a bird. There are three of them. Only two are birds.',
+        'The hills over {place} are dark all night. "Dark is good," says the woman on the fence, and gives {hero} half her loaf. "It\'s when they sing that you want to put your boots on."'])}; }}
 ];
 /* the prizes, given now and then for a thing done well (sim/places.js PRIZES), and how each is got (view/placetips.js) */
 export const NEW_PRIZES = [
@@ -319,7 +363,9 @@ export const NEW_PRIZES = [
   ['pz_orrincord', 'A keeper\'s carrying cord', 'prizes', 'orrinsrest', ['smallairing'], 'cord', ['#d8d0b8', '#7a6a9a'], 'A soft grey cord that goes round the neck and under whatever is being carried, in case of hands. It has never once been needed.'],
   ['pz_vigilwick', 'The end of a vigil candle', 'prizes', 'orrinsrest', ['smallvigil'], 'stone', ['#e8dcb8', '#c8a05a'], 'A thumb of honey-coloured wax. The keepers give away the last inch: that part, they say, belongs to whoever saw it.'],
   ['pz_bluntpoint', 'The tip of a blunt sword', 'prizes', 'guildmoot', ['mootring'], 'nail', ['#9a9aa4', '#6a5a4a'], 'A round steel tip as big as a hazelnut, knocked off in the ring and found in the grass. Two guilds have asked for it back.'],
-  ['pz_mootcup', 'A cup with nine marks', 'prizes', 'guildmoot', ['mootfire'], 'charm', ['#a07848', '#c8b07a'], 'A wooden cup from the moot fire, scratched underneath with the marks of nine guilds. There is room for one more.']];
+  ['pz_mootcup', 'A cup with nine marks', 'prizes', 'guildmoot', ['mootfire'], 'charm', ['#a07848', '#c8b07a'], 'A wooden cup from the moot fire, scratched underneath with the marks of nine guilds. There is room for one more.'],
+  ['pz_altarpeel', 'A crust off the first loaf', 'prizes', 'barefold', ['altarbread'], 'stone', ['#c08a4a', '#5a3a24'], 'A crust as hard as a roof slate, off the first loaf that came out of the altar. Nobody has ever been able to break it, which they say is the point.'],
+  ['pz_shoetag', 'A shoe tag with no name', 'prizes', 'barefold', ['coldwatch'], 'card', ['#d8c8a4', '#7a3a2a'], 'A card tag on a loop of thread, the kind that is tied to every pair in the shoe house. This one was cut for whoever comes next.']];
 export const NEW_PRIZE_HOW = {pz_barpin: 'Given now and then by the bar-keeper of Sallowbar to a hero who winds the king\'s bar well.', pz_barquill: 'Given now and then by the bar-keeper of Sallowbar to a hero who keeps the bar through a night.',
   pz_snarewire: 'Given now and then by the menders of Hartsmend to a hero who walks the snare lines with them.', pz_mendsplint: 'Given now and then by the menders of Hartsmend to a hero who sits up with a hurt beast.',
   pz_thumbmortar: 'Given now and then by the masons of Breachwall to a hero who lays a course in the breach well.', pz_garrisonwhistle: 'Given now and then by the old sergeant of Breachwall to a hero who stands the wall watch.',
@@ -327,7 +373,8 @@ export const NEW_PRIZE_HOW = {pz_barpin: 'Given now and then by the bar-keeper o
   pz_hearthspoon: 'Given now and then by the people of Turfstead to a hero who digs at the buried house.', pz_goatbell: 'Given now and then by the herders of Turfstead to a hero who brings the herd off the hill.',
   pz_feastring: 'Given now and then by the merchants of the Rise to a hero who stands guard at a feast.', pz_miniature: 'Given now and then by the painter of Merchants\' Rise to a hero who sits for a portrait.',
   pz_orrincord: 'Given now and then by the keepers of Orrinsrest to a hero who carries one of the small things round the cloister.', pz_vigilwick: 'Given now and then by the keepers of Orrinsrest to a hero who sits the vigil.',
-  pz_bluntpoint: 'Given now and then by the marshal of the Guildmoot to a hero who does well in the ring.', pz_mootcup: 'Given now and then at the moot fire of the Guildmoot to a hero who sits up at it.'};
+  pz_bluntpoint: 'Given now and then by the marshal of the Guildmoot to a hero who does well in the ring.', pz_mootcup: 'Given now and then at the moot fire of the Guildmoot to a hero who sits up at it.',
+  pz_altarpeel: 'Given now and then by the baker of Barefold to a hero who bakes at the altar.', pz_shoetag: 'Given now and then by the watch at Barefold to a hero who stands the fence with them.'};
 /* the north's rows and these, for the registries that read both */
 export const PLACE_SIGS = [...NORTH_SIGS, ...NEW_SIGS];
 
@@ -361,4 +408,6 @@ export function newLines(g, P, svc, kept){ const id = P && P.id, R = (g.realm &&
   if (svc === 'longgallery'){ const A = (R.portraits || []).slice(-8), more = (R.portraits || []).length - A.length; out.push({text: A.length ? `Hung in the long gallery: ${A.length > 1 ? A.slice(0, -1).join(', ') + (more ? ', ' : ' and ') + A[A.length - 1] : A[0]}${more ? ` and ${more} more of the guild` : ''}.` : 'None of the guild hangs in the long gallery yet.', col: A.length ? 'gold' : 'faint', tip: 'sig:mr-portrait'}); }
   if (svc === 'smallhall' && kept) out.push({text: `One stand is kept empty with a card on it: ${kept}.`, col: 'faint', tip: 'sig:or-vigil'});
   if (svc === 'marshalhall') out.push(...mootLines(g));
+  if (svc === 'shoehouse') out.push(cultMood(g) === 'gone' ? {text: 'The Cult is broken. The last pairs are going off the lowest shelf.', col: 'gold', tip: 'sig:bf-cold-watch'} : on('word') ? {text: 'The watch will send word: the guild hears of the Cult\'s raids sooner for now. Only the Cult\'s.', col: 'gold', tip: 'sig:bf-cold-watch'}
+    : {text: 'The watch sends word of the Cult\'s raids to those who have stood the fence with it.', col: 'faint', tip: 'sig:bf-cold-watch'});
   return out; }

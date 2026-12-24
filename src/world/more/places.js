@@ -61,5 +61,18 @@ export const PLACES_MORE = {
     use: ['strike', .6, 'the ring\'s post struck with a blunt sword', {by: 'groom', folk: true}]},
   px_mootfire: {g: 'set', foot: [2, 2], turns: 0, cm: [140, 190], front: [0, 'free'], light: {k: 'fire', z: 5}, solo: true, zones: Z, life: {use: 'gather', n: 5},
     use: ['warm', .3, 'the moot fire, kept in for whoever comes', {by: 'groom', folk: true}]},
-  px_peacepost: {g: 'street', foot: [1, 1], turns: 0, cm: [320, 420], front: [0, 'free'], solo: true, zones: Z, exempt: 'the peace post, every guild\'s ribbon on it'}
+  px_peacepost: {g: 'street', foot: [1, 1], turns: 0, cm: [320, 420], front: [0, 'free'], solo: true, zones: Z, exempt: 'the peace post, every guild\'s ribbon on it'},
+  // Barefold: the old fence, the altar oven, the rack of waiting shoes, the washing, the masks planted up, the watch's lamp, the shelves
+  px_ashpale: {g: 'decor', foot: [4, 1], turns: 4, cm: [20, 290], front: [0, 'free'], zones: Z, exempt: 'a length of the old Cult fence, being pulled down'},
+  px_altaroven: {g: 'set', foot: [3, 3], turns: 0, cm: [280, 350], front: [0, 'free'], light: {k: 'fire', z: 9, dy: .9}, solo: true, zones: Z, life: {use: 'work', n: 3},
+    use: ['stir', .3, 'the coals raked under the altar bread', {by: 'altar-baker', folk: true}]},
+  px_shoerack: {g: 'set', foot: [2, 1], turns: 4, cm: [140, 190], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
+    use: ['wipe', .4, 'the waiting shoes dusted', {by: 'shoemaker', folk: true}]},
+  px_bannerline: {g: 'set', foot: [4, 1], turns: 0, cm: [260, 340], front: [0, 'free'], zones: Z, life: {use: 'work', n: 1},
+    use: ['hang', .95, 'the washing hung on the old sermon poles', {folk: true}]},
+  px_maskpots: {g: 'set', foot: [2, 1], turns: 4, cm: [90, 150], front: [0, 'free'], zones: Z, life: {use: 'tend', n: 1},
+    use: ['mend', .45, 'the herbs in the iron masks picked over', {folk: true}]},
+  px_coldlamp: {g: 'set', foot: [1, 1], turns: 0, cm: [150, 200], front: [0, 'free'], light: {k: 'fire', z: 17, sched: 'dusk'}, zones: Z, exempt: 'the watch\'s lamp by the old fence, stood beside'},
+  px_shoeshelf: {g: 'set', foot: [2, 1], turns: 4, cm: [240, 300], front: [0, 'free'], zones: Z, life: {use: 'work', n: 1},
+    use: ['sort', .7, 'a pair found and its tag tied on', {by: 'shoemaker', folk: true}]}
 };

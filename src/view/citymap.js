@@ -59,7 +59,7 @@ import { snowNow } from './snowlie.js';
 import { TownStage, holdLantern } from './townstage.js';
 import { mootPitches } from '../sim/moot.js';
 import { LiftBridge } from './liftbridge.js';
-import { breachOf, digOf } from '../sim/newplaces.js';
+import { breachOf, digOf, cultMood } from '../sim/newplaces.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { settingsOf, isPhone } from './saver.js';      // TOWN CROWDS: FEWER on a phone (iq-m5-406)
@@ -389,7 +389,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   let x0 = m + (walled ? 2 : 0), y0 = m + (walled ? 2 : 0);
   let x1 = W - m - (walled ? 2 : 0), y1 = H - m - (walled ? 2 : 0);
   const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0; let street = new Uint8Array(W*H);
-  let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null, spanMkt = null, breach = null, dig = null, feast = null, garth = null, moot = null;
+  let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null, spanMkt = null, breach = null, dig = null, feast = null, garth = null, moot = null, fold = null;
   const moor = [];      // the mooring lines at the water's edge (iq-m5-195): [[x, y, z] on the bank or the edge, [x, y, z] at the boat], drawn by view/waterlap.js
   const bridgesL = [];      // the town's bridges (round 6): {x, y, w, h, ax (the way the deck runs), rank, n (its span), mat}      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
@@ -516,6 +516,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     else if (b.svc === 'herdhall'){ nearPut('haystack', ox + d0[3]*3, oy + d0[2]*3, 0, null, 3); nearPut('trough', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'wall'}, 3); nearPut('stonebench', ox - d0[3]*4, oy - d0[2]*4, 0, {face: 'lane'}, 3); }
     else if (b.svc === 'longgallery'){ for (const s of [1, -1]){ nearPut('flowerbed', ox + d0[3]*2*s, oy + d0[2]*2*s, b.x % 4, null, 2); nearPut('hedge', ox + d0[3]*4*s, oy + d0[2]*4*s, d0[3] ? 0 : 4, null, 2); } nearPut('stonebench', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); }
     else if (b.svc === 'smallhall'){ nearPut('stonebench', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); nearPut('flowerbed', ox - d0[3]*3, oy - d0[2]*3, b.x % 4, null, 2); }
+    else if (b.svc === 'shoehouse'){ nearPut('px_maskpots', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); nearPut('px_shoerack', ox - d0[3]*3, oy - d0[2]*3, 0, {face: 'lane'}, 3); nearPut('stonebench', ox - d0[3]*6, oy - d0[2]*6, 0, {face: 'lane'}, 3); }
     else if (b.svc === 'marshalhall'){ nearPut('weaponrack', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'wall'}, 3); nearPut('hitchrail', ox - d0[3]*3, oy - d0[2]*3, 0, {face: 'lane'}, 3); nearPut('trough', ox - d0[3]*5, oy - d0[2]*5, 0, {face: 'wall'}, 3); }
     else if (b.svc === 'tolltower'){ nearPut('barrelstack', ox - d0[3]*3, oy - d0[2]*3, 0, null, 3); nearPut('stonebench', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); }
     else if (b.svc === 'mendhouse'){ nearPut('px_fawnpen', ox + d0[3]*4, oy + d0[2]*4, 0, {face: 'lane'}, 6); nearPut('px_foxhutch', ox + d0[3]*2, oy + d0[2]*2, 0, {face: 'lane'}, 4); nearPut('px_owlpost', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'lane'}, 3); nearPut('px_owlpost', ox - d0[3]*5, oy - d0[2]*5, 1, {face: 'lane'}, 4); nearPut('px_wirerack', ox - d0[3]*3, oy - d0[2]*3, 0, {face: 'lane'}, 4); nearPut('trough', ox + d0[3]*6, oy + d0[2]*6, 0, {face: 'wall'}, 4); }
@@ -989,7 +990,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
   return {bent, grow, plan: metro, d, rooms, bld, objs, yards: yardsAll, cleared: PL.cleared, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
-    kind, market, round: roundInfo, span: spanMkt, breach, dig, garth, moot, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
+    kind, market, round: roundInfo, span: spanMkt, breach, dig, garth, moot, fold, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     footPlots: footPlots.map(q => { const cells = []; for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cells.push([x + .5, y + .5]); } return {...q, cells}; }),
     outskirts: outskirtsL, coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
@@ -1119,7 +1120,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     if (TX) for (let y = cy0; y < y1; y++){ const xc = riverX(y); carve(xc - LW_, y, LW_, 1, 1, FK.flag, true); carve(xc + TX.w, y, LW_, 1, 1, FK.flag, true); }
     if (BIG) metroFrame();
     if (TRV && TRV.half) halfSpan(); else buildBridges();
-    if (P.id === 'breachwall') marchWall(); else if (P.id === 'turfstead') turfHill(); else if (P.id === 'merchantsrise') villaRow(); else if (P.id === 'orrinsrest') cloister(); else if (P.id === 'guildmoot') mootField();
+    if (P.id === 'breachwall') marchWall(); else if (P.id === 'turfstead') turfHill(); else if (P.id === 'merchantsrise') villaRow(); else if (P.id === 'orrinsrest') cloister(); else if (P.id === 'guildmoot') mootField(); else if (P.id === 'barefold') coldCamp();
     /* boats moored along a town's river (iq-m5-195): a few on Highmoor's Sallow against its embankments, and on a village's
        young river by its bank, each on its line to a ring in the embankment's face or a post on the bank; clear of the
        bridges, by hashes, so the rest of the town lays out as it did */
@@ -1310,6 +1311,22 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (const [x, y] of [[gx + 5, gy + 8], [gx + 9, gy + 9], [gx + 6, gy + 12]]) obj('px_pell', x, y, 0, S);
       obj('px_mootfire', gx + 13, gy + 8, 0, S); nearPut('px_peacepost', gx, gy + 7, 0, null, 2); nearPut('logseat', gx + 13, gy + 12, 0, null, 2); nearPut('weaponrack', gx + 12, gy + 14, 0, null, 2); nearPut('barrelstack', gx + 15, gy + 5, 0, null, 2);
       keepGround(gx - 1, gy, 24, 17); }
+    /* Barefold's camp (world-growth/new-places.md): the Cult's black fence behind it, whole at its far ends, half pulled down
+       nearer the road and only stumps with clover in them beside it, where everybody comes in; the rack of waiting shoes at
+       the gap; in the yard the altar that is an oven now, the washing on the sermon poles, the masks planted up; the watch's
+       lamp inside the fence. And past it, at the edge of the trees, where somebody stands on some nights (coldWatcher) */
+    function coldCamp(){
+      const wy0 = y0 - 7, ex = x1 + 3, wx0 = x0 - 5, S = {why: 'structure'}, hs = k => hashSeed('fold', P.id, k), clear = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || street[i]) return false; } return true; };
+      const len = (x, y, rot, v) => clear(x, y, rot ? 1 : 4, rot ? 4 : 1) && obj('px_ashpale', x, y, faced(v, rot ? 1 : 0), S);
+      for (let x = nx + MW + 1, k = 0; x + 4 <= ex; x += 4, k++) len(x, wy0, false, k < 1 ? 2 : k < 3 ? 1 : 0); for (let x = nx - 5, k = 0; x >= wx0; x -= 4, k++) len(x, wy0, false, k < 1 ? 2 : k % 3 === 1 ? 1 : 0);
+      for (let y = wy0 + 1, k = 0; y + 4 < wy - 2 && k < 4; y += 4, k++){ len(ex, y, true, k < 1 ? 0 : k < 3 ? 1 : 2); if (k < 3) len(wx0, y, true, k ? 2 : 0); }
+      const gx = nx + MW + 3, oven = obj('px_altaroven', gx + 3, y0 - 4, 0, S);
+      for (let y = y0 - 5; y < y0 + 3; y++) for (let x = gx; x < gx + 10; x++) if (Math.hypot((x + .5 - gx - 4.6)/4.8, (y + .5 - y0 + .6)/3.4) + (hs(x*31 + y) % 100)/420 < 1) open(x, y, FK.dirt, true);
+      nearPut('px_shoerack', nx + MW + 1, wy0 + 2, 0, null, 2); nearPut('px_shoerack', nx - 4, wy0 + 2, 1, null, 2); nearPut('px_bannerline', gx + 9, y0 - 5, 0, null, 4); nearPut('px_maskpots', gx - 1, y0 - 2, 0, null, 2);
+      nearPut('logseat', gx + 2, y0 + 1, 0, null, 2); nearPut('sacks', gx + 8, y0 - 1, 0, null, 2); const lamps = [[gx + 11, wy0 + 2], [nx - 9, wy0 + 2]].map(([x, y]) => nearPut('px_coldlamp', x, y, 0, null, 3)).filter(Boolean);
+      const wx = ex - 7; for (let y = 1; y < wy0; y++) for (let x = wx - 1; x <= wx + 1; x++) if (at(x, y) >= 0) open(x, y, ground, true); keepGround(wx - 1, 1, 3, wy0 - 1);
+      keepGround(gx - 1, y0 - 5, 15, 8); for (const l of lamps) keepGround(l.x - 1, l.y - 1, 4, 3);
+      fold = {oven: oven ? [oven.x, oven.y] : [gx + 3, y0 - 4], lamps: lamps.map(l => [l.x, l.y]), eye: [wx + .5, wy0 - 2.5], dark: [wx + .5, 1.5]}; }
     /* The Halfspan's bridge (world-growth/new-places.md): the main street runs out over the river on the half of a great
        bridge that still stands, wide enough for a row of stalls down each side of the way with their keepers behind them
        against the parapets; it ends broken, no two courses at the same row, the masonry hanging off in steps (px_spanlip);
@@ -1646,14 +1663,14 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     const behind = (R, p, f, d, yd) => { const b = plotRect(R, p, f, d + yd), h0 = plotRect(R, p, f, d);
       return R.dx === 0 ? (R.dy < 0 ? {x: b.x, y: h0.y + d, w: f, h: yd} : {x: b.x, y: b.y, w: f, h: yd}) : (R.dx < 0 ? {x: h0.x + d, y: b.y, w: yd, h: f} : {x: b.x, y: b.y, w: yd, h: f}); };
     const gates = walled ? [[sx + MW/2, oy1], [ox0, wy + MW/2], [ox1, ey + MW/2], [nx + MW/2, oy0]] : [[sx + MW/2, y1], [x0, wy], [x1, ey]];
-    const near = {hill: dig ? [dig.x + 3, dig.y + 8] : SQC, garden: feast ? [feast.x + 3, feast.y + 5] : SQC, breach: breach ? [breach.x + 3, breach.y + 4] : SQC, garth: garth ? [garth.x + 8, garth.y + 13] : SQC, moot: moot ? [moot.ring[0], moot.ring[1] + 7] : SQC, root: spanMkt ? [spanMkt.c[0], spanMkt.y0 - 4] : SQC, square: SQC, gate: null, castle: keepB ? [keepB.x + keepB.w/2, keepB.y + keepB.h/2] : [W/2, cy0], temple: templeR ? [templeR.x + templeR.w/2, templeR.y + templeR.h/2] : SQC,
+    const near = {hill: dig ? [dig.x + 3, dig.y + 8] : SQC, garden: feast ? [feast.x + 3, feast.y + 5] : SQC, breach: breach ? [breach.x + 3, breach.y + 4] : SQC, garth: garth ? [garth.x + 8, garth.y + 13] : SQC, moot: moot ? [moot.ring[0], moot.ring[1] + 7] : SQC, fold: fold ? [fold.oven[0] + 2, fold.oven[1] + 8] : SQC, root: spanMkt ? [spanMkt.c[0], spanMkt.y0 - 4] : SQC, square: SQC, gate: null, castle: keepB ? [keepB.x + keepB.w/2, keepB.y + keepB.h/2] : [W/2, cy0], temple: templeR ? [templeR.x + templeR.w/2, templeR.y + templeR.h/2] : SQC,
       mines: [W/2, cy0], poor: [x0 + (x1 - x0)*.2, cy0 + (y1 - cy0)*.85], noble: [x0 + (x1 - x0)*.8, cy0 + (y1 - cy0)*.2], water: kind === 'port' ? [shore - 6, (cy0 + y1)/2] : kind === 'town' ? [W/2, y1] : SQC,
       guildrow: [(sqx + sqw + x1)/2, ey], trade: kind === 'port' ? [shore - 6, (cy0 + y1)/2] : null};
     // a great city's quarters as places to be near (METRO): the merchants', the craftsmen's, the old town, the foundries
     if (BIG){ Object.assign(near, {merchant: kind === 'port' ? [x0 + (x1 - x0)*.85, cy0 + (y1 - cy0)*.3] : [x0 + (x1 - x0)*.8, cy0 + (y1 - cy0)*.52], craft: [x0 + (x1 - x0)*.18, cy0 + (y1 - cy0)*.55], old: SQC,
       foundry: [x0 + (x1 - x0)*.5, cy0 + (y1 - cy0)*.18], harbour: [shore - 8, (cy0 + y1)/2]}); }
     // which quarter each trade keeps to in a great city (its want.near and how much it cares)
-    const QNEAR = !BIG ? {barhouse: ['wet', 1.5], tolltower: ['root', 1.5], mustertower: ['breach', 1.5], herdhall: ['hill', 1.5], longgallery: ['garden', 1.5], smallhall: ['garth', 4], marshalhall: ['moot', 4]} : kind === 'capital' ? {smithy: ['craft', .5], armoury: ['craft', .5], arms: ['craft', .3], stables: ['gate', .6], guild: ['merchant', .7], bank: ['merchant', .7], jeweller: ['merchant', .6], tailor: ['merchant', .5], tradepost: ['merchant', .5], bakery: ['old', .3], apothecary: ['old', .3], library: ['temple', .4]}
+    const QNEAR = !BIG ? {barhouse: ['wet', 1.5], tolltower: ['root', 1.5], mustertower: ['breach', 1.5], herdhall: ['hill', 1.5], longgallery: ['garden', 1.5], smallhall: ['garth', 4], marshalhall: ['moot', 4], shoehouse: ['fold', 4]} : kind === 'capital' ? {smithy: ['craft', .5], armoury: ['craft', .5], arms: ['craft', .3], stables: ['gate', .6], guild: ['merchant', .7], bank: ['merchant', .7], jeweller: ['merchant', .6], tailor: ['merchant', .5], tradepost: ['merchant', .5], bakery: ['old', .3], apothecary: ['old', .3], library: ['temple', .4]}
       : kind === 'port' ? {smackhouse: ['harbour', 1.2], customhouse: ['harbour', 1], fishhall: ['harbour', 1.2], store: ['harbour', .7], tavern: ['harbour', .3], guild: ['merchant', .5], bank: ['merchant', .6], jeweller: ['noble', .4], tradepost: ['harbour', .5], shipwrights: ['wet', 2.5]}
       : {forge: ['foundry', .8], smithy: ['foundry', .4], armoury: ['foundry', .3], guild: ['square', .4], pithead: ['foundry', .9], anvilhall: ['foundry', .7], furnacehouse: ['foundry', .7], cuttershall: ['craft', .5], fitter: ['craft', .4]};
     const distTo = (key, x, y) => { if (key === 'gate' || key === 'trade' && !near.trade) return Math.min(...gates.map(([gx, gy]) => Math.hypot(gx - x, gy - y))); const q = near[key] || SQC; return Math.hypot(q[0] - x, q[1] - y); };
@@ -1706,7 +1723,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     // where they always stood
     // (the boat-builders and boathouses first, iq-m5-053: with the quays and streets twice as wide, the frontage near the
     // water was all taken by the time they came to choose)
-    const sigR = rng(hashSeed('sigbld', P.id)), sig0 = sigBuildings(P), WETS = /^(shipwrights|boathouse|lifeboathouse|smackhouse|customhouse|bellhut|driftstore|sluicehouse|icehut|barhouse)$/; const FIRST = q => WETS.test(q) || q === 'smallhall' || q === 'marshalhall'; queue.unshift(...sig0.filter(FIRST)); queue.push(...sig0.filter(q => !FIRST(q)));      /* (the two halls that belong to a cloister and a field: beside them, before the inn takes the room) */
+    const sigR = rng(hashSeed('sigbld', P.id)), sig0 = sigBuildings(P), WETS = /^(shipwrights|boathouse|lifeboathouse|smackhouse|customhouse|bellhut|driftstore|sluicehouse|icehut|barhouse)$/; const FIRST = q => WETS.test(q) || q === 'smallhall' || q === 'marshalhall' || q === 'shoehouse'; queue.unshift(...sig0.filter(FIRST)); queue.push(...sig0.filter(q => !FIRST(q)));      /* (the two halls that belong to a cloister and a field: beside them, before the inn takes the room) */
     let wetD = null;
     /* the water's edge nearest the square (a port's harbour, a river, the fen): where the boat-builders and boathouses
        stand (the second batch, iq-m5-047), so their boats go down to real water */
@@ -2499,6 +2516,8 @@ function furnish(b, C){
     case 'smallhall': {        // the hall of small things: each on a stand of its own under its own lamp, one stand empty with a card on it, the keeper's table, a bench to sit up on
       let n = 0; for (const [y, a] of [[iy, 0], [cy + 1, 0], [cy, 1], [iy, 1]]) for (let x = ix + a; x <= X1 && n < 7; x += 2) if (inObj('px_reliquary', x, y, (n + 6) % 7)) n++;
       put('f_bench', cx, Y1) || any('f_bench'); put('f_desk', X1, Y1) || any('f_desk'); put('f_candelabra', ix, Y1); wallDeco(['itorch', 'ishelf']); break; }
+    case 'shoehouse': {        // the shoe house: the wall of shoes, every pair tagged, the last and the leather on the maker's bench, the long bench, cots for whoever came in the night
+      back('f_hearth'); let n = 0; for (let x = ix; x + 1 <= X1 && n < 3; x += 2) if (inObj('px_shoeshelf', x, iy, 0)) n++; put('f_desk', X1, cy) || any('f_desk'); put('f_stool', X1 - 1, cy); inObj('longtable', ix + 1, cy, 0) || put('f_table', cx, cy); put('f_bench', ix + 1, cy + 1); any('f_bucket'); inObj('cot', ix, Y1, 0) || any('f_bench'); put('f_candelabra', X1, Y1); wallDeco(['itorch', 'ishelf']); break; }
     case 'marshalhall': {      // the marshal's lodge: the hearth and its kettle, the racks every blade is hung on, the roll of the guilds on the desk, a long table, cots for the grooms
       back('f_hearth'); put('f_rack', ix, iy); put('f_rack', X1, iy); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_stool', cx, cy + 1); put('f_desk', X1, cy) || any('f_desk'); any('f_barrels'); any('f_bucket'); put('f_bench', ix + 1, Y1); put('f_candelabra', ix, cy); wallDeco(['itorch', 'ishelf']); break; }
     case 'tolltower': {        // the toll tower: the toll-keeper's desk and chest, what has come up from under the span, ropes and lamp oil
@@ -2829,6 +2848,8 @@ const SAY = {
   patron: ['To the house!', 'Another round!', 'Your health!', 'Who\'s paying? Not me.', 'Play us a jig!', 'Bottoms up!', 'Best ale this side of the Grey.', 'Did you hear about the Cult?', 'Sing it again!', 'To absent friends.', 'Shove up, there\'s room.', 'One more, then home.'],
   courtesan: ['Evening, traveller.', 'You look like you have stories.', 'Sit a while, if you like.', 'A quiet night, for once.', 'Good evening to you.', 'Mind the minstrel, he bites.', 'Long road behind you?', 'Another time, perhaps.'],
   hand: ['Mind the ropes.', 'Blunts only in the ring.', 'That\'s our peg you\'re standing on.', 'He\'s asleep. Come back at noon.', 'Whose turn is the kettle?', 'Our lot are out. I drew the short straw.', 'Leave it at the marshal\'s.', 'I had him, till I slipped.'],
+  walkedout: ['Quiet tonight. Good.', 'I had a different name up there.', 'Did you count the lights?', 'He\'s only looking. Let him look.', 'I still wake for the four o\'clock bell.', 'My feet are warm. Still can\'t get over it.'],
+  shoemaker: ['Left foot first. It\'s lucky.', 'That\'s a seven, near enough.', 'I cut the tags blank. They fill them in.', 'Try walking to the door.'], 'altar-baker': ['Hot! Mind your hands!', 'It draws beautifully. Say what you like about them.', 'Seeds on the left ones.', 'Who took the end one?'],
   'relic-keeper': ['Boots, if you would.', 'Once round, and home.', 'She likes the sun.', 'Mind the cat.', 'It isn\'t worth anything. That\'s the point.', 'Softly.'],
   guard: ['Move along.', 'Keep the peace, now.', 'Gate shuts at dusk.', 'No trouble here.', 'Weapons sheathed in the square.', 'Seen a man in a grey hood?', 'Watch your purse by the market.', 'Ten years on this gate.', 'No brawling. I mean it.', 'Carts to the left, folk to the right.', 'Curfew bell at nine.', 'Heard the guild cleared a crypt.'],
   priest: ['The Dawn keeps you.', 'Light a candle, friend.', 'Peace on your road.', 'Alms for the poorhouse?', 'Vespers at sundown.', 'Saint Orra walked these streets once.', 'Bring your dead to us, not the river.', 'Bless you, and your blade.', 'The bell needs a new rope.'],
@@ -3063,6 +3084,8 @@ export class CityMap {
       this.walkers.set(id, this.walker(id, '', [['tf_porter', 'tf_cart', 'tf_man_d'][k]], at[0], at[1], {worker: q, role: 'porter', wait: k})); } });
     if (L.moot) for (const p of L.moot.pitches) if (p.k >= 0) for (let j = 0; j < 2; j++){ const id = `mt${p.k}_${j}`; this.walkers.set(id, this.walker(id, '', [['tf_guard_b', 'tf_man_c', 'tf_porter', 'tf_man_d', 'tf_woman_c', 'tf_man_a'][(p.k + j*3) % 6]], p.front[j][0], p.front[j][1], {moot: [p.k, j], role: 'hand', bgone: true, wait: R(id)*2})); }
     if (L.garth) for (let k = 0; k < 3; k++){ const id = 'gk' + k, at = L.garth.walk[k*2]; this.walkers.set(id, this.walker(id, '', [['tf_elder', 'tf_priest', 'tf_woman_a'][k]], at[0], at[1], {airs: k, leg: k*2, role: 'relic-keeper', speed: 1, wait: R(id)*2})); }
+    if (L.fold){ L.fold.lamps.forEach(([x, y], k) => { const id = 'cw' + k; this.walkers.set(id, this.walker(id, '', [['tf_woman_c', 'tf_man_d'][k % 2]], x + 1.6, y + .6, {fence: k, role: 'walkedout', bgone: true, wait: R(id)*2})); });
+      this.walkers.set('cwatch', this.walker('cwatch', '', ['mb_cultist_black', 'mh_cultist_hood'], L.fold.dark[0], L.fold.dark[1], {dead: true, role: 'none', bgone: true, wait: 1})); }
     this.lamps = L.lamps || [];
     for (let k = 0; k < (this.lamps.length ? E.lighters : 0); k++){ const [x, y] = sAt('ll' + k); this.walkers.set('ll' + k, this.walker('ll' + k, '', ['tf_lamplighter'], x, y, {lighter: k, role: 'common', wait: 2})); }
     this.seats = null;      // the town's seats, found when first wanted (src/world/seats.js, view/seating.js)
@@ -3124,6 +3147,15 @@ export class CityMap {
     if (turn === 1){ w.next = {at: G.rest.slice(), face, act: o.night ? 'stand' : pick(['pray', 'wipe'])}; return G.rest.slice(); }
     if (turn === 2){ const c = pick(W); w.next = {at: c, face, act: 'sweep'}; return c.slice(); }
     if (!o.night) w.anim.work = 'serve'; w.leg = ((w.leg || 0) + 1) % 4; return W[[0, 2, 4, 2][w.leg]].slice(); }      // (the small thing carried before them, from end to end of the walk and back)
+  /* Barefold's fence: by night two of its people stand it, one at each lamp, looking out at the hills; by day nobody needs to */
+  fenceWatch(w, o){ const [x, y] = this.L.fold.lamps[w.fence], at = [x + 1.6, y + .5]; w.next = null; w.anim.work = null; w.bgone = !o.night || !!o.shelter; if (w.bgone) return null; w.next = {at, face: {x: at[0] + (w.fence ? -2 : 2), y: at[1] - 6}, act: pick(['look', 'look', 'warm', 'point'])}; return at.slice(); }
+  /* and past it: while the Cult is bold (sim/newplaces.js cultMood) somebody hooded stands at the edge of the trees on most
+     nights and looks at the people it calls dead. It never comes in, never speaks, and is gone among the trees as soon as
+     anyone comes that way, for the rest of the hour; on none once the Cult is broken */
+  coldWatcher(w){ const F = this.L.fold, h = this.hour, day = Math.floor(((this.g && this.g.clock) || 0)/DAY + .5), up = (h >= 22 || h < 4) && cultMood(this.g) === 'bold' && hashSeed('eye', day) % 4 > 0; w.next = null; w.anim.work = null;
+    const near = [...this.walkers.values()].some(q => q !== w && !q.bgone && !q.animal && Math.hypot(q.x - F.eye[0], q.y - F.eye[1]) < 4.5); if (near) w.shy = h;
+    if (!up || w.shy != null && Math.abs(h - w.shy) < 1){ if (w.bgone || Math.hypot(w.x - F.dark[0], w.y - F.dark[1]) < .8){ w.bgone = true; return null; } return F.dark.slice(); } w.shy = null;
+    if (w.bgone){ w.bgone = false; w.x = w.px = F.dark[0]; w.y = w.py = F.dark[1]; } w.next = {at: F.eye, face: {x: F.eye[0], y: F.eye[1] + 6}, act: 'stand'}; return F.eye.slice(); }
   /* rival guild heroes in town: a few every day (the guests at a gathering, in Greywater) */
   visitors(g, E){
     const RV = g.realm && g.realm.rivals; if (!RV || this.L.moot) return [];      /* (at The Guildmoot their tents stand and hands of theirs keep them: a named hero is only ever where they really are) */
@@ -3254,7 +3286,7 @@ export class CityMap {
       if (w.animal === 'dog' && rnd < .5){ const ppl = [...this.walkers.values()].filter(q => q.person && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 10); const q = ppl.length && pick(ppl); if (q) return [q.x + .6, q.y + .4]; }
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
-    if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o);
+    if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o); if (w.fence != null) return this.fenceWatch(w, o); if (w.dead) return this.coldWatcher(w);
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
     if (w.docker){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } const B = w.docker, cells = B.cells && B.cells.length ? B.cells : null; w.load = !w.load; w.anim.work = w.load ? 'sack' : rnd < .5 ? 'rummage' : null;      // (iq-m5-116)
       return cells ? cells[Math.floor(Math.random()*cells.length)].slice() : this.near(B); }
@@ -3427,7 +3459,7 @@ export class CityMap {
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
-      w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
+      w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = this.bubbles.filter(b => b.t < 4.2);
@@ -3548,7 +3580,7 @@ export class CityMap {
     if (w.danceNext){ w.danceNext = false; w.dance = 1; w.wait = 10 + Math.random()*14; if (w.hero) w.doing = 'dancing in the common room'; return; }
     if (w.pubAct === 'dance'){ w.dance = 1; return; } if (w.pubAct === 'up' && w.pub){ this.goUp(w, w.pub); return; }
     if (w.hero && w.bedAt && !w.upstairs){ const f = w.bedAt.pub.stair.foot; if (Math.hypot(w.x - f[0], w.y - f[1]) < 2.2){ this.goUp(w, w.bedAt); w.bedAt = null; return; } }      // up the stair on reaching its foot (iq-m5-076)
-    if ((w.moot || w.airs != null) && w.next){ w.task = w.next; w.next = null; w.wait = (w.task.act === 'strike' ? 6 : 10) + Math.random()*10; return; }
+    if ((w.moot || w.airs != null || w.fence != null || w.dead) && w.next){ w.task = w.next; w.next = null; w.wait = (w.task.act === 'strike' ? 6 : 10) + Math.random()*10; return; }
     if (w.hero && w.next){ w.task = w.next; w.next = null; w.doing = w.task.doing; w.wait = 12 + Math.random()*14; noteUse(w.task.type, 'hero'); return; }
     if (w.sleepBed && !w.downed && Math.hypot(w.x - w.sleepBed.cx, w.y - w.sleepBed.cy) < 1.8){ w.x = w.px = w.sleepBed.cx; w.y = w.py = w.sleepBed.cy; w.downed = true; w.bed = w.sleepBed; w.path = null; w.anim.work = null; w.wait = 40 + Math.random()*30; noteUse(w.sleepType, 'the poor'); return; }      // lain down for the night (iq-m5-155)
     if (w.worker){ w.anim.work = 'pry'; w.wait = 4 + Math.random()*6; return; } if (w.lighter == null || !this.dusk) return; for (const p of this.lamps) if (p.lit !== this.day && Math.abs(p.x - w.x) < 1.6 && Math.abs(p.y - w.y) < 1.6){ w.anim.work = 'lift'; w.useLean = leanOf([w.x, w.y], {x: p.x + .5, y: p.y + .5}); w.wait = Math.max(w.wait || 0, 1.6); noteUse(p.type || 'lamp', 'lamplighter'); p.lit = this.day; p.claim = null; } }

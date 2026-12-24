@@ -17,6 +17,7 @@ import { orderOf } from './muster.js';
 import { withNights, hourOfClock } from './travel.js';
 import { nightFight, callAnswerers } from './callsquads.js';      // every night on a town one real fight (iq-m5-411); who can reach it in time (412)
 import { markOwn } from './sentby.js';
+import { coldWord } from './puhooks.js';
 import { cellNear, heraldWord } from './ashcult.js';
 
 export const CULT_WARN = {at: 60, odds: .15, here: .35, night: 2, margin: 2};
@@ -34,10 +35,11 @@ export function warnDay(g, day){
   if (!C.warn && cultThreat(g) >= CULT_WARN.at){ const r = rng(hashSeed('cultwarn', day, g.realm.seed));
     if (r() < CULT_WARN.odds*(crusadeOn(g) ? CRUSADE.towns : 1)){
       const T = g.realm.trip, here = T && T.phase === 'home' ? T.place : null, towns = PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair' && !p.late);
-      const P = here && placeById(here) && r() < CULT_WARN.here ? placeById(here) : r.pick(towns);
+      const P = here && placeById(here) && here !== 'barefold' && r() < CULT_WARN.here ? placeById(here) : r.pick(towns);      /* (never Barefold: its people are dead to the Cult) */
       // the watchtower the guild built (iq-m5-341): its watch sees the fires a night sooner and lights the beacon, so the raid is warned two nights ahead
       const beacon = P && workDone(g, P.id, 'watchtower');
-      if (P){ C.warn = {day: day + (beacon ? 2 : 1), place: P.id, said: day, beacon: beacon || undefined}; feed(g, beacon ? `The beacon is lit on the watchtower the guild built at ${P.name}: Cult fires in the hills, two nights off. The Ashen Cult means to fall on it the night after next.` : `Cult fires seen in the hills near ${P.name}. The Ashen Cult means to fall on it tomorrow night.`, {bad: true, urgent: true, cult: true});
+      if (P){ const word = !beacon && coldWord(g);      /* (Barefold's word, a night sooner like the beacon; never three nights) */
+        C.warn = {day: day + (beacon || word ? 2 : 1), place: P.id, said: day, beacon: beacon || undefined, word: word || undefined}; feed(g, beacon ? `The beacon is lit on the watchtower the guild built at ${P.name}: Cult fires in the hills, two nights off. The Ashen Cult means to fall on it the night after next.` : word ? `Word from the watch at Barefold: the Cult's fires say ${P.name}, two nights off. The Ashen Cult means to fall on it the night after next.` : `Cult fires seen in the hills near ${P.name}. The Ashen Cult means to fall on it tomorrow night.`, {bad: true, urgent: true, cult: true});
         sendSquad(g, C.warn, P); } } }
   return due; }
 /* the Steward's steer (sim/company.js stewardNext, beside the rebuilt town's call): to the warned town within reach and in

@@ -604,14 +604,15 @@ HIDDEN_PLACES.push(...NORTH_PLACES);
    villages next", 24 Dec): Turfstead, under the Frostspine, whose houses are dug into one long hill with its goats on their
    roofs (view/citymap.js turfHill); Merchants' Rise, east of Highmoor, where the rich have built their villas (villaRow). Then two more (the roadmap, 24 Dec):
    Orrinsrest, a walled cloister in the snows under the Frostspine (cloister); The Guildmoot, the field in the south of the
-   Heartland where the realm's guilds pitch their tents in peace, drawn from the rivals as they stand (mootField). Each at the end of a lane of its own, its node and road after every older
+   Heartland where the realm's guilds pitch their tents in peace, drawn from the rivals as they stand (mootField). Then the last of the nine ("Build Barefold", 24 Dec):
+   Barefold, north of Highmoor, an old camp of the Ashen Cult lived in by people who walked out of it (coldCamp). Each at the end of a lane of its own, its node and road after every older
    one and last in PLACES, so no older journey changes its hours (tools/northhours.mjs --against). late: the realm's
    older draws over its places leave these out (sim/changes.js nearLate, sim/squadquests.js, sim/life.js), so a new village never moves what
    opens where, nor the pace; what is done at one of them is its own. */
 export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880], v_breachwall: [2940, 2220], v_halfspan: [2330, 3159], v_turfstead: [1620, 700], v_merchantsrise: [3150, 1780],
-  v_orrinsrest: [1560, 1100], v_guildmoot: [2900, 2520]};
+  v_orrinsrest: [1560, 1100], v_guildmoot: [2900, 2520], v_barefold: [3300, 1360]};
 Object.assign(WORLD_NODES, NEW_NODES);
-NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan'], ['w6', 'v_turfstead'], ['w7', 'v_merchantsrise'], ['w6', 'v_orrinsrest'], ['w8', 'v_guildmoot']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
+NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan'], ['w6', 'v_turfstead'], ['w7', 'v_merchantsrise'], ['w6', 'v_orrinsrest'], ['w8', 'v_guildmoot'], ['w7', 'v_barefold']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
 PLACES.push(
   {id: 'sallowbar', late: true, name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
     blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a bridge that is wound up on its chains to let the ore barges by.'},
@@ -628,4 +629,6 @@ PLACES.push(
   {id: 'orrinsrest', late: true, name: 'Orrinsrest', kind: 'village', hamlet: true, style: 'fells', region: 'frostspine', node: 'v_orrinsrest', size: 1, pop: 13, districts: ['green'], services: ['inn', 'shrine', 'board'],
     blurb: 'A cloister under the Frostspine, built round the grave of a pilgrim who sat down there to rest. Its keepers look after small things that were loved, and somebody always sits up with them.'},
   {id: 'guildmoot', late: true, name: 'The Guildmoot', kind: 'village', hamlet: true, region: 'heartland', node: 'v_guildmoot', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
-    blurb: 'The one field in the realm where every guild may pitch its tents and none may draw on another. They settle things in the ring instead, with blunt swords, and eat round the same fire after.'});
+    blurb: 'The one field in the realm where every guild may pitch its tents and none may draw on another. They settle things in the ring instead, with blunt swords, and eat round the same fire after.'},
+  {id: 'barefold', late: true, name: 'Barefold', kind: 'village', hamlet: true, region: 'heartland', node: 'v_barefold', size: 1, pop: 14, districts: ['green'], services: ['inn', 'stables', 'board'],
+    blurb: 'An old camp of the Ashen Cult with its fence half pulled down, lived in by people who walked out of the Cult with nothing on their feet. They bake at the altar now, and every newcomer is given shoes.'});

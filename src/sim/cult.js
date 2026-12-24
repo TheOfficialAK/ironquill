@@ -13,6 +13,7 @@ import { relicPower } from './relics.js';
 import { trePay } from './treasury.js';
 import { priceScale } from './town.js';
 import { ashPush } from './ashcult.js';
+import { coldWord, COLD_WORD } from './puhooks.js';
 import { awayNames } from './company.js';      // the Cult's web (iq-m5-346)
 
 export const CULT = {name: 'the Ashen Cult', cols: ['#3a0e0e', '#ff7a3a']};
@@ -63,8 +64,9 @@ export function cultDay(g){
   // at the top of the meter the assault is planned (it waits out any raid already coming and the guild's protection)
   const RD = R.raids; if (C.threat >= CULT_AT.assault && RD && !RD.plan && !RD.live && (g.clock || 0) >= (RD.protectUntil || 0)){
     const r = rng(hashSeed('cultplan', day, R.seed));
-    RD.plan = {by: 'cult', name: 'The Ashen Cult', cols: CULT.cols, at: (g.clock || 0) + (8 + r.int(0, 8))*HOUR, seen: g.clock || 0, tries: 0, cult: true};
-    feed(g, 'Cultist torches on the ridge above the hall. The assault will come within the day.', {bad: true, col: CULT.cols[1]}); }
+    const word = coldWord(g);      /* (Barefold's watch saw them set out: known of half a day sooner, and nothing else about it changed) */
+    RD.plan = {by: 'cult', name: 'The Ashen Cult', cols: CULT.cols, at: (g.clock || 0) + (8 + r.int(0, 8) + (word ? COLD_WORD.hours : 0))*HOUR, seen: g.clock || 0, tries: 0, cult: true};
+    feed(g, word ? 'Word from the watch at Barefold: the Cult has put its shoes on. It marches on the hall, and will be there tomorrow.' : 'Cultist torches on the ridge above the hall. The assault will come within the day.', {bad: true, col: CULT.cols[1]}); }
 }
 /* the cultists who come for the hall: zealots at the guild's level and a little above */
 export function cultParty(g){
