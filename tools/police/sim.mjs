@@ -36,7 +36,7 @@ export async function player(seed){
         for (const f of hooks.delve) f(T);
         const S = Aw.resolveContract(gs, o, T.seed, know); if (hooks.fits && !hooks.fits(S)) break;      // (time away: a contract longer than what is left waits at its door, src/sim/awaytime.js fitsAway)
           S.ropts = o; H.tickHall(g, S.t, T.party); G.settle(g, S); for (const f of hooks.settled) f(S); Tr.tripBack(g); } } };
-  return {g, advance, M, hooks}; }
+  return {g, advance, M, hooks, know}; }      /* (know: what the squads and the summary model remember, kept with the guild when a long road is played in parts, tools/police/relics.mjs) */
 
 export async function guilds(opts){
   const N = opts.guilds || 4, DAYS = opts.days || 30, out = [];
