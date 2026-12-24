@@ -11,7 +11,7 @@
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
 import { EVERY, everydaySay, everydayEx, bare } from './everyday.js';
 import { pairEx, groupEx, FRIEND_TUNE } from './talklines/friends.js';      /* friends' talk (iq-m5-326) */      /* everyday small talk (TK, iq-m5-307) */
-import { runTopics } from './talkrun.js';
+import { runTopics } from './talkrun.js'; import { deepTalk, hushed, DEEP } from './deeptalk.js'; import { DCAMP } from './dungeoncamp.js';      /* friends talking (24 Dec) */
 import { linesFor, answersFor } from './talkhook.js';      // the dungeon's moments by their kind (TK3, iq-m5-307)
 import './talklines.js';      // the hook's banks, registered
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
@@ -1168,16 +1168,19 @@ function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopi
   if (x.E.b === 'about'){ if (!about) return null; b = about; a = pick(B, st.filter(h => h !== about)); } else { a = pick(B, st); b = pick(B, st.filter(h => h !== a)); }
   if (!a || !b) return null; const fl = t => t.replace(/\{b\}/g, b.name); (run.talk.bank || (run.talk.bank = new Set())).add(x.E.id);
   return {id: 'bank:' + x.E.id, pri: 1, topic: 'bank', mood: x.mood, lines: [{h: a, text: fl(x.open)}, {h: b, text: fl(x.reply)}]}; }
+const HUSH = {}, NIGHT_ROOM = {pitch: DCAMP.pitch, strike: DCAMP.strike};
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const c = fromFacts(run, B, st) || (st.some(h => h.join && JOIN_TUNE.dungeon[h.join] && !((run.talk.newTold || {})[h.name])) ? fromNewcomer(run, B, st) : null)      /* (412: a newcomer's own story at the first chance in a contract, as fromNewcomer means it, not only once the bank, the people and the mood have passed: of two in their first weeks, a knight went a whole Grade III contract without hers) */
-    || (!run.talk.recalled && B() < RECALL.pick ? recall(run, B, st) : null) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st);
-  if (!c) return c;
+  const night = run.busy && run.busy.kind === 'night' ? run.busy : null, deep = () => deepTalk(run, B, st.filter(h => !h.asleep), runMood(run), {down: friendDown(run), room: night ? NIGHT_ROOM[night.phase] - night.pt : 0}), lull = !run.scene && !run.raid && B() < (st.some(h => h.join) ? DEEP.joined : DEEP.chance);
+  /* at supper and as they get up only what belongs to it, short enough for the time there is; with a foe in sight a whisper or nothing */
+  const c = night ? deep() : fromFacts(run, B, st) || (!run.scene && !run.raid && hushed(run) ? deep() || HUSH : null) || (st.some(h => h.join && JOIN_TUNE.dungeon[h.join] && !((run.talk.newTold || {})[h.name])) ? fromNewcomer(run, B, st) : null)      /* (412: a newcomer's own story at the first chance in a contract, as fromNewcomer means it, not only once the bank, the people and the mood have passed: of two in their first weeks, a knight went a whole Grade III contract without hers) */
+    || (!run.talk.recalled && B() < RECALL.pick ? recall(run, B, st) : null) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (lull ? deep() : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st) || deep();
+  if (!c || c === HUSH) return null;
   const down = friendDown(run), M = vmem(run);
   if (down && (CHEERY.has(c.topic) || (c.mood && ['merry', 'lively', 'wry', 'triumphant'].includes(c.mood)) || (!c.topic && !c.mood && c.pri === 0))) return null;
   if (c.lines.some(ln => saidLately(M, ln.text))) return null;
   const S = saidOf(run);
-  for (const ln of c.lines){ noteSaid(M, ln.text); if (ln.h){ ln.text = inVoice(run, ln.h, ln.text, c.mood || (down ? 'tense' : null)); S[ln.h.name] = (S[ln.h.name] || 0) + 1; } }      // (who has spoken, for a fair cast)
+  for (const ln of c.lines){ noteSaid(M, ln.text); if (ln.h){ if (c.topic !== 'deep') /* (written to be said as it stands) */ ln.text = inVoice(run, ln.h, ln.text, c.mood || (down ? 'tense' : null)); S[ln.h.name] = (S[ln.h.name] || 0) + 1; } }      // (who has spoken, for a fair cast)
   return c;
 }
 /* a fight breaks into a conversation: whoever was about to speak cuts it short */
