@@ -181,6 +181,7 @@ import * as A116 from './audit116.mjs';
 import * as C144 from './camp144.mjs';      // sleepers in every camp, the build queue, a lent hero there and back (iq-m5-144)
 import * as NC130 from './nightcamp130.mjs';
 import * as B324 from './b324.mjs';      /* iq-m5-324b: nights by the realm's clock, gear first, squads and captains, the forge's ceiling, CHANGE DESTINATION */
+import * as BIGTEXT from './bigtext433.mjs';      /* 433: large text only from src/gfx/bigtext.js, on whole pixels */
 import * as GEAR433 from './gear433.mjs';      /* 433: WEAR IT, set pieces never lost on the road, a finished set sent whole, squads' finds for the Company first */
 import * as EPX from './epics.mjs';      // epic journeys, the engine and the pilot (iq-m5-187)      // camping inside a long dungeon, the grand guardians a tenth stronger (iq-m5-130)
 import * as S204 from './scenefix204.mjs';      // road scenes by the way the Company travels, business then a spread, "on the way" only on the way, words that fit the hand (iq-m5-196)
@@ -453,6 +454,7 @@ export function registry(o = {}){
     ['data', 'camps, the build queue, loans: rules and words', () => C144.data()], ['sim', 'the build queue and loans over weeks', () => C144.sim({days: quick ? 40 : 70, guilds: quick ? 1 : 2, ldays: quick ? 12 : 24})], ['live', 'sleepers in every camp', () => C144.live({secs: quick ? 30 : 60})],
     ['data', 'epic journeys: the epics, words, tips, the director', () => EPX.data()], ['static', 'epic journeys: the game waits, held, saved', () => EPX.stat()], ['live', 'epic journeys: the pilot played to its end', () => EPX.live({quick})],
     ['live', 'dungeon nights by the realm\'s clock (iq-m5-324b)', () => B324.night()], ['sim', 'gear first, the stash and the rider (iq-m5-324b)', () => B324.gear()],
+    ['static', 'big text only from its one drawer (433)', () => BIGTEXT.source()], ['data', 'big text on whole pixels, every name in two lines (433)', () => BIGTEXT.letters()],
     ['data', 'the item page: WEAR IT, better or worse, or why not (433)', () => GEAR433.wear()], ['data', 'the item page: WEAR IT WHEN HOME kept, and off again (433)', () => GEAR433.later()], ['data', 'the item page: a later, better piece over your choice (433)', () => GEAR433.newer()], ['data', 'the guild\'s only copy of a set piece never lost on the road (433)', () => GEAR433.kept()],
     ['data', 'a finished set rides out whole to its hero (433)', () => GEAR433.whole()], ['data', 'a squad\'s finds seen by the Company first (433)', () => GEAR433.bags()], ['sim', 'squads by rank, captains, the forge\'s ceiling, the way changed (iq-m5-324b)', () => B324.guild()], ['sim', 'resources first: founders, then seats 5 and 6, then the rest (iq-m5-324b)', () => B324.served()],
     ['data', 'camping inside a long dungeon: numbers, words, the model', () => NC130.data()], ['live', 'camping inside a long dungeon: every night played', () => NC130.live({grades: quick ? [6] : [4, 6, 7]})],

@@ -7394,3 +7394,13 @@ The user, 25 Dec: "the company will always get/keep the best gear found by anyon
 - **Every squad find is seen for the Company first** (`sim/guild.js bagForCompany`). Before, only a find a squad's hero put on was; the rest were thinned to the squads' share unseen. One that beats what a Company hero wears or has waiting (the Steward's own bar, about 2%) now comes home whatever the share. What a squad's hero took off stays theirs.
 - **Named legendaries as they were:** broken down when nobody gains, never sold.
 - **Pace:** read on 431's joined code, four seeds (4100, 6100, 7300, 8400) to day 530, the day rank C comes: 431 as it stands 508, 527, 491, 423 (487 on average); with everything here and no trim 445, 463, 421, 450 (445); the set changes alone 466, 463, 501, 425 (464), so squads' finds bring the other half. Trimmed in renown only: Grade III's 1.05 to .9 and Grade IV's 1.75 to 1.5 (`realm.js RENOWN_TUNE.high`); with it 494, 524, 460, 488 (491); .92 and 1.55 gave 483, a tenth off all renown slowed the first weeks too. Drop rates, rarity and XP untouched. If squads' finds are left out, half the trim is enough (about .98 and 1.62). Past day 530 not measured.
+
+## Big text made crisp (25 Dec, for 433)
+
+View only. The user, of the item page on the phone: "the bolded text looks a touch weird, ensure the planned builds account for it".
+
+- **Why:** the big lines were typed in the browser's own Jersey at 20 px, where one pixel of that font is 1.07 of ours. Strokes and gaps fell on part pixels, and a hard cut made them thick or closed, most in Safari, which also set the line a pixel lower, so a second line sat on the small one under it.
+- **Now:** `src/gfx/bigtext.js` holds the same letters as whole pixels and writes every large line: one picture, one call a frame (two before). A name on an item's page, a contract's result, the save dialogs and a find's call use `big`; a sheet's name, banner titles, the start page's name and buttons and a fight's big numbers use `doubled`, the look they had, their four drawers now one. IRONQUILL on the start page was whole pixels already.
+- A contract's result: a long master's name takes a second line instead of running past the card.
+- The font file stays: the two boxes a name is typed in and the recovery card are the browser's own.
+- Check: `tools/police/bigtext433.mjs` and its canary.

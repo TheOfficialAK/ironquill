@@ -15,6 +15,7 @@ import { topFade, TOP_FADE } from './topfade.js';      // the gentle fade at the
 import { MAKERS, BUILDERS, SCENE_KINDS, sceneOf, SW, SH } from './startscenes.js';
 import { TITLE, titleImage, canvasOf, nightSky, hex, mix, css, R } from './startkit.js';
 import { text, textWidth, wrap } from '../gfx/font.js';
+import { doubled, doubledWidth } from '../gfx/bigtext.js';
 import { setGuildName, fillGuild } from '../sim/guildname.js';
 import { dateWord } from '../sim/calendar.js';
 import { cloth } from './bannerart.js';
@@ -221,7 +222,7 @@ function card(g, C, W, ready, p){
   // the guild's banner, hanging; the name at twice the size, the rank and the realm's date
   const ban = cloth(I.design || {div: 'plain', em: 'quill'}, I.cols || ['#1e2a5a', '#e8b04a'], 13, 15, 'hang'); g.imageSmoothingEnabled = false;
   g.fillStyle = R.wood[2]; g.fillRect(x - 1, y, 30, 2); g.drawImage(ban, x, y + 2, ban.width*2, ban.height*2);
-  { const nm = fillGuild('«G»').toUpperCase(); if (C.tx + textWidth(nm)*2 <= W - C.M) big(g, nm, C.tx, y + 3, CREAM); else text(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
+  { const nm = fillGuild('«G»').toUpperCase(); if (C.tx + doubledWidth(nm) <= W - C.M) doubled(g, nm, C.tx, y + 3, CREAM); else text(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
   const rk = `Rank ${I.rank || 'F'}`, rw = text(g, rk, C.tx, y + 22, GOLD); text(g, dateWord(I.day || 1), C.tx + rw + 8, y + 22, DIM);
   let ly = y + 38;
   if (C.ask){ askCard(g, C, W, x, ly); verPlate(g, W, C); return; }
@@ -267,21 +268,18 @@ function askCard(g, C, W, x, ly){ const A = START.ask, w2 = C.aw2;
   for (const l of C.ae){ text(g, l, W/2, ly, RED, 'center'); ly += 10; } if (C.ae.length) ly += 4;
   if (!A.busy) quiet(g, W/2, ly, 'CANCEL', closeAsk); }
 /* the button that confirms: dark until held, the gold filling it from the left as the finger stays down */
-function holdButton(g, cx, y, label, f){ const w = Math.max(160, textWidth(label)*2 + 24), x = Math.round(cx - w/2), h = 24; y = Math.round(y);
+function holdButton(g, cx, y, label, f){ const w = Math.max(160, doubledWidth(label) + 24), x = Math.round(cx - w/2), h = 24; y = Math.round(y);
   g.fillStyle = '#2a1e10'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = '#3e2c14'; g.fillRect(x, y, w, h); g.fillStyle = '#4e3a1c'; g.fillRect(x + 1, y + 1, w - 2, 9);
   if (f > 0){ g.fillStyle = f >= 1 ? '#a87a24' : '#6e4c14'; g.fillRect(x + 1, y + 1, w - 2, h - 3); g.fillStyle = f >= 1 ? '#d8a83a' : '#8a6420'; g.fillRect(x + 1, y + 1, w - 2, 9); }      // (the face warms as it is held)
   const fw = Math.round((w - 4)*f); g.fillStyle = '#1e160a'; g.fillRect(x + 2, y + h - 4, w - 4, 3); if (fw > 0){ g.fillStyle = '#f2d266'; g.fillRect(x + 2, y + h - 4, fw, 2); g.fillStyle = '#d8a83a'; g.fillRect(x + 2, y + h - 2, fw, 1); }      // the gold filling along its foot over the two seconds
-  const tw = textWidth(label)*2; big(g, label, Math.round(x + w/2 - tw/2), y + 5, f > .5 ? '#fffbe0' : CREAM);
+  doubled(g, label, x + w/2, y + 5, f > .5 ? '#fffbe0' : CREAM, 'center');
   START.hits.push({x, y, w, h, hold: true, fn: () => {}}); }
-/* the game's letters at twice the size (the guild's name) */
-function big(g, s, x, y, col){ const A = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null; g.save(); g.translate(x, y); g.scale(2, 2); const w = text(g, s, 0, 0, col); g.restore(); globalThis.__IQ_AUDIT = A;
-  if (A && A.on) A.texts.push({str: s, x, y, w: w*2, h: 14, c: g.canvas.width, cv: g.canvas, col: col.toLowerCase(), alpha: 1, seq: A.seq = (A.seq || 0) + 1}); return w*2; }
 /* a gold button: a lit top, a shaded foot, a deep edge (no black) */
-function button(g, cx, y, label, fn, glow){ const w = Math.max(140, textWidth(label)*2 + 24), x = Math.round(cx - w/2), h = 24; y = Math.round(y);
+function button(g, cx, y, label, fn, glow){ const w = Math.max(140, doubledWidth(label) + 24), x = Math.round(cx - w/2), h = 24; y = Math.round(y);
   g.fillStyle = '#2a1e10'; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = '#6e4c14'; g.fillRect(x, y, w, h); g.fillStyle = '#a87a24'; g.fillRect(x + 1, y + 1, w - 2, h - 3);
   g.fillStyle = '#d8a83a'; g.fillRect(x + 1, y + 1, w - 2, 9); g.fillStyle = '#f2d266'; g.fillRect(x + 1, y + 1, w - 2, 2);
   if (glow && !START.still){ const a = .1 + .08*Math.sin(START.t*2.4); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.fillStyle = '#ffbe5a'; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.restore(); }
-  const tw = textWidth(label)*2; big(g, label, Math.round(x + w/2 - tw/2), y + 5, '#fffbe0');
+  doubled(g, label, x + w/2, y + 5, '#fffbe0', 'center');
   START.hits.push({x, y, w, h, fn}); }
 /* let go of everything the start page holds; the game fades in from the dark */
 function endStart(){ const info = START.info; if (info && !START.test) setTimeout(() => warmScenes(info), 4000);

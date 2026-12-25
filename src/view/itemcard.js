@@ -30,7 +30,7 @@ import { FEEL, stillMotion, feelSettled } from './tapfeel.js';      // the card 
 import { MOTION, ease } from './uiengine.js';      // something alive drawn: no quiet frame next (iq-m5-281)
 import { whole, spct } from '../sim/numfmt.js';
 import { fitWord } from '../sim/fitting.js';
-import { nine, blit, big } from '../gfx/draw.js';
+import { nine, blit, big, bigWrap, BIG_LINE } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
 import { affixText, UNIQUE, STATS, canUse, sellPrice, salvageYield, MATERIALS, KIT, affixRange, topRoll, rollAt, pc, skillCalling, powerLine } from '../sim/items.js';
@@ -163,12 +163,12 @@ export function cardRows(hud, g, G, it, o, x, w){
 
   /* the name, the one big thing; under it, small, what it is and whose it is (or where it lies) */
   const head = () => {
-    const NL = []; let cur = ''; for (const wd of it.name.split(' ')){ const t = cur ? cur + ' ' + wd : wd; if (cur && textWidth(t)*1.9 > iw - 60) { NL.push(cur); cur = wd; } else cur = t; } if (cur) NL.push(cur);
+    const NL = bigWrap(it.name, iw - 58);
     const base = baseOf(it), kw = base ? base.toLowerCase() : KINDW[it.kind] || it.kind, noun = SLOTN[it.slot] ? kw.includes(SLOTN[it.slot]) ? '' : ' ' + SLOTN[it.slot] : it.slot === 'offhand' && KINDW[it.kind] !== 'shield' && ['dagger', 'hatchet'].includes(it.kind) ? ' for the off hand' : '';
     const sub = `${it.set ? 'Set piece,' : RNAME[it.rar]} ${kw}${noun}`, ncol = it.set ? SET_COL : RCOL[it.rar], at = W ? null : (G.stash || []).includes(it) ? 'In the stash' : WHERE[o.where];
-    const own = W ? wrap(`Worn by ${W.name}${W.guild ? ` of ${W.guild}` : ''}`, iw - 58) : [...(at ? [at] : []), ...(V && ((V.k === 'kept' && !it.wearOn) || V.k === 'made') ? wrap(V.line, iw - 58) : [])], ny = NL.length*15 + 4, th = ny + 11 + own.length*11, up = Math.max(0, Math.round((48 - th)/2));
+    const own = W ? wrap(`Worn by ${W.name}${W.guild ? ` of ${W.guild}` : ''}`, iw - 58) : [...(at ? [at] : []), ...(V && ((V.k === 'kept' && !it.wearOn) || V.k === 'made') ? wrap(V.line, iw - 58) : [])], ny = NL.length*BIG_LINE + 4, th = ny + 11 + own.length*11, up = Math.max(0, Math.round((48 - th)/2));
     rows.push({h: Math.max(48, th) + 4, draw: by => { g.save(); g.translate(X, by); g.scale(2, 2); blit(g, 'sslot', 0, 0); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, 0, 0); blit(g, itemIcon(it), 1, 1); g.restore(); const y = by + up;      /* (the piece itself at twice its size) */
-      NL.forEach((l, i) => big(g, l, X + 56, y - 2 + i*15, ncol)); tip(X - 2, y - 2, iw + 4, ny, 'itemCard');
+      NL.forEach((l, i) => big(g, l, X + 56, y - 2 + i*BIG_LINE, ncol)); tip(X - 2, y - 2, iw + 4, ny, 'itemCard');
       const a = T(g, sub, X + 57, y + ny, DIM); tip(X + 55, y + ny - 2, a + 4, 12, it.set ? 'itemSet' : 'rarity:' + it.rar);
       own.forEach((l, i) => T(g, l, X + 57, y + ny + 11 + i*11, W ? CREAM : FAINT)); if (own.length) tip(X + 55, y + ny + 9, iw - 55, own.length*11 + 2, W ? 'wornStays' : 'itemCard'); }});
   };

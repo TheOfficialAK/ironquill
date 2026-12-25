@@ -26,7 +26,6 @@ import { AWAY_WORDS } from '../sim/awaytime.js';      // time away's worth in pl
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { SUBS, SUBS_OF, heroSub, subReady, takeSub } from '../sim/subclasses.js';
 import { isTank } from '../sim/classes.js';
-import { LEGIBLE } from '../gfx/font.js';
 import { speechBubble, groupTag } from '../gfx/draw.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { drawSkill, hasSkillIcon } from './skillart.js';
@@ -35,7 +34,7 @@ import { stillMotion, feelOpen, feelSheet, feelTarget, feelPoint, feelSettled, F
 import { lifeSheet, buildingSheet } from './lifesheet.js';
 import { keeperSheet } from './keepercard.js';
 import { isSettlement, placeById, PLACES, REGIONS, SERVICES } from '../sim/world.js';
-import { spr, blit, nine, glow, big, tinted, META, atlas, pageImg } from '../gfx/draw.js';
+import { spr, blit, nine, glow, big, bigWrap, BIG_LINE, doubled, tinted, META, atlas, pageImg } from '../gfx/draw.js';
 import { text as T, textWidth, wrap, fit, DRAWN, splitLines } from '../gfx/font.js';
 import { masterLines, nameLines } from './masterline.js';      // the dungeon card's master read whole (iq-m5-289)
 import { cardLines } from './dungeoncard.js';
@@ -326,13 +325,6 @@ const mmss = t => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return
 const MAPS = new Set(['realm', 'hallmap', 'town', 'camp', 'bivouac']);
 const isSheet = m => !!m && !MAPS.has(m.k);
 /* pieces joined with dots, a new line only between pieces (never a dot left dangling at a line's end) */
-/* a banner's title (LEVEL 12, FLOOR 2, DEATHMARK BATTLE) in the game's own pixel letters at twice the size, centred on
-   cx: even letter and word spacing (the user, 31 Oct: the level-up popup's spacing was off in the old outline face) */
-function bigPixel(g, str, cx, y, col){
-  const w2 = textWidth(str)*2, x0 = Math.round(cx - w2/2), AU = globalThis.__IQ_AUDIT, leg = LEGIBLE.on; globalThis.__IQ_AUDIT = null; LEGIBLE.on = false;
-  g.save(); g.translate(x0, y); g.scale(2, 2); T(g, str, 0, 0, col, 'left'); g.restore(); globalThis.__IQ_AUDIT = AU; LEGIBLE.on = leg;
-  if (AU && AU.on) AU.texts.push({str, x: x0, y, w: w2, h: 14, c: g.canvas && g.canvas.width, cv: g.canvas, seq: AU.seq = (AU.seq || 0) + 1});
-  return w2; }
 const packLine = (parts, w) => { const out = []; let cur = ''; for (const p of parts.filter(Boolean)){ const t = cur ? cur + '  ·  ' + p : p; if (!cur || textWidth(t) <= w) cur = t; else { out.push(cur); cur = p; } } if (cur) out.push(cur); return out.flatMap(l => wrap(l, w)); };
 /* (the interface's one easing and its times: view/uiengine.js MOTION, 14 Dec) */
 /* what pressing GO HERE says: the pick, and why it must wait when it must (sim/trip.js pickWait; the user's points 5 and 6) */
@@ -795,7 +787,7 @@ export class Hud {
       /* (15 Dec, the owner: the meter "under menu no idea why its floating below") the meter stays docked under the map and
          the banner makes room: moved left clear of its column where it fits, else set just under it */
       { const mb = meterOn && this._meterDock; if (mb && x + w > mb.x - 4 && y < mb.y + mb.h + 4 && y + 30 > mb.y - 4){ if (w <= mb.x - 8) x = Math.max(4, mb.x - 4 - w); else y = mb.y + mb.h + 4; } }
-      const bc = x + w/2; panel(g, x, y, w, 30); bigPixel(g, b.text, bc, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD); T(g, b.sub, bc, y + 19, DIM, 'center'); g.globalAlpha = 1;
+      const bc = x + w/2; panel(g, x, y, w, 30); doubled(g, b.text, bc, y + 3, b.text.startsWith('DEATH') ? '#ff7a6a' : GOLD, 'center'); T(g, b.sub, bc, y + 19, DIM, 'center'); g.globalAlpha = 1;
       this._bannerBox = {x, y, w, h: 30}; } else this._bannerBox = null;
     // the fight's meter docked right under the map and the speed box from entering to leaving (view/fightmeter.js), never
     // over the lair door's card; it never moves: a banner that would cross its column makes room instead (above). (15 Dec, the
@@ -4052,13 +4044,13 @@ export class Hud {
     if (all.length) rows.push({lab: 'BEST FIND', h: 12}, Object.assign(mk(all[0]), {best: true}));
     for (const [k, name] of HAUL_GROUPS){ const L = all.slice(1).filter(q => q.grp === k); if (!L.length) continue;
       rows.push({grp: k, lab: `${name}  ·  ${L.length}`, h: this.thumb(0, 28) + 2, open: !fold[k]});      /* (a heading folds its group: a tap target, 28 CSS px at least like any row, the UI audit 413) */ if (!fold[k]) for (const q of L) rows.push(mk(q)); }
-    const ST = this.safeTopNow || 8, top = 34 + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16 - ST - HEAD_H);      /* (kept below the screen's own top fade: the iPhone 17 Pro's, UI audit 413) */
+    const ST = this.safeTopNow || 8, NL = bigWrap(R.won ? `${run.bossName.replace(/^The /, '')} falls` : 'The Company pulls back', iw), hy = 19 + NL.length*BIG_LINE, top = hy + head.length*11, foot = 34 + lost.length*11, PAGER = 22, maxBody = Math.max(60, H - 60 - top - foot - 16 - ST - HEAD_H);      /* (kept below the screen's own top fade: the iPhone 17 Pro's, UI audit 413) */
     const pages = []; { let cur = [], ch = 0; const need = rows.reduce((a, q) => a + q.h, 0), lim = need > maxBody ? maxBody - PAGER : maxBody; for (const q of rows){ if (ch + q.h > lim && cur.length){ pages.push(cur); cur = []; ch = 0; } cur.push(q); ch += q.h; } if (cur.length) pages.push(cur); }
     const pg = Math.min(this.haulPg || 0, Math.max(0, pages.length - 1)), body = pages.length ? Math.max(...pages.map(p => p.reduce((a, q) => a + q.h, 0))) + (pages.length > 1 ? PAGER : 0) : 12;
     const h = top + 14 + body + foot, y = Math.max(ST + HEAD_H, Math.round((H - h)/2));      /* (its iron head stands HEAD_H above the card) */
     panel(g, x, y, w, h, R.won ? 'CONTRACT COMPLETE' : 'RETREAT'); this.resBox = {y, h};      /* (a note keeps off the card, drawNote) */
-    big(g, fit(R.won ? `${run.bossName.replace(/^The /, '')} falls` : 'The Company pulls back', w - 24), x + 12, y + 10, R.won ? GOLD : '#ff9a8a');
-    head.forEach(([t, c, k], i) => this.tipT(g, t, x + 12, y + 34 + i*11, c, 'left', k));
+    NL.forEach((l, i) => big(g, l, x + 12, y + 10 + i*BIG_LINE, R.won ? GOLD : '#ff9a8a'));      /* (a long name on two lines, 433: it ran past the card) */
+    head.forEach(([t, c, k], i) => this.tipT(g, t, x + 12, y + hy + i*11, c, 'left', k));
     this.tipT(g, 'THE HAUL', x + 12, y + top + 2, FAINT, 'left', 'haul');
     let iy = y + top + 14;
     if (!all.length){ T(g, 'Nothing worth carrying out this time.', x + 12, iy, FAINT); }
