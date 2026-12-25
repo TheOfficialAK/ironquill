@@ -11,7 +11,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { generateFloor, T, GRAND, NORTH, DEEP, VCHEST } from './dungeon.js';
+import { generateFloor, T, GRAND, LARGE, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
@@ -250,7 +250,7 @@ const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: '
 const WALK = .72;
 /* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
 const FLOOR_LONG = 1.5;      // a floor's time given longer since fights were given their length (sim/blows.js, 11 Dec 2026)
-export const floorMax = (idx, grand) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0)) * FLOOR_LONG;      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
+export const floorMax = (idx, grand, gen) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0)) * (grand && gen >= LARGE.gen ? LARGE.time[Math.min(2, grand)] : 1) * FLOOR_LONG;      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
 
 /* one hero for the run, from the party's entry and the guild's record (newRun; and one who joins a contract under way,
    joinRun: a member of the Company back from a Party Finder run, iq-m5-211) */
@@ -943,7 +943,7 @@ function scrollStep(run, heroes){
   const d = run.d;
   if (run.supplies.scroll <= 0 || run.scrollFloor === run.floorIdx || run.descending || run.engaging || run.raid || run.scene) return;
   if (d.lastFloor ? run.arenaSeen : run.stairsSeen) return;
-  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand);
+  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen);
   if (!(ft > .45 || (d.rooms.length >= BIG_FLOOR && ft > .3))) return;
   const h = heroes.find(q => hasTrait(q, 'bookish')) || heroes.find(isCaster) || heroes.find(q => q.cls === 'cleric' || q.cls === 'bard') || heroes[0]; if (!h) return;
   run.supplies.scroll--; tally(run, 'scroll'); run.scrollFloor = run.floorIdx;
@@ -1035,7 +1035,7 @@ function sprawlSeen(run){
     if (p.wxHard) logLine(run, run.weather && run.weather.k === 'frost' ? `Frost rimes the ${p.kind === 'levers' ? 'levers' : p.kind === 'statues' ? 'statues' : 'bars'}: it will be harder work.` : 'In this murk the plates will be hard to spot.'); }
   for (const w of d.wings) if (!run.wingDone.has(w.id) && w.mouth.some(i => run.explored[i])){ run.wingDone.add(w.id);
     const L = leader(run); if (!L) continue;
-    const S = run.supplies, low = S.bread + S.pot_hp < 4, hp = avgHp(run), time = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand), curious = standing(run).some(h => hasTrait(h, 'curious'));
+    const S = run.supplies, low = S.bread + S.pot_hp < 4, hp = avgHp(run), time = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen), curious = standing(run).some(h => hasTrait(h, 'curious'));
     const go = run.r() < wingCall(run, w, {lowSupplies: low, hp, time, curious}), fill = s => s.replace('{L}', L.name).replace('{dir}', w.dir);
     run.stats.wings = (run.stats.wings || 0) + 1;
     if (go){ logLine(run, fill(run.br.pick(WING_GO))); run.events.push({type: 'wing', id: w.id, go: true}); }
@@ -1201,7 +1201,7 @@ function barredGoal(run, L, nothingLeft){
    only when it is worth it and there is time; a lost key once its keeper's body is in sight */
 function puzzleGoal(run, L, any){
   const d = run.d; if (!d.puzzles || !d.puzzles.length) return null;
-  const cell = q => Math.floor(q[1])*d.W + Math.floor(q[0]), ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand);
+  const cell = q => Math.floor(q[1])*d.W + Math.floor(q[0]), ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen);
   const EZ = !any && !run.descending && !run.engaging ? endZone(run) : null; let rest;
   for (const p of d.puzzles){ if (p.state !== 'shut' || !p.seen || p.pass) continue;
     if ((p.role === 'room' || p.role === 'shortcut') && (run.descending || run.engaging)) continue;
@@ -1228,7 +1228,7 @@ function decide(run, force){
   if (!known && (!run.sprawl || run.pushOn)) return;      // (on a contract's floor the end is left till last: the party may decide before it has seen it, iq-m5-142)
   if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
   const rooms = d.rooms.filter(rm => rm.type !== 'vault' && rm.type !== 'secret' && !(rm.wing != null && run.skipWing.has(rm.wing)) && !(d.puzzles || []).some(p => p.role === 'room' && p.room === rm.id && p.state !== 'open')), frac = rooms.filter(rm => run.roomSeen[rm.id]).length / rooms.length;
-  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand), hp = avgHp(run);
+  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen), hp = avgHp(run);
   let p = (.03 + .6*frac*frac + .6*ft*ft) * ({Bold: 1.35, Steady: 1, Careful: .75})[run.charter.temperament];
   if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])) p *= .4;   // a known vault and the key in hand: open it first
   else if (run.keyHeld && !run.gateOpen && !run.vaultLeft && (run.gen || 1) >= 3) p = 0;      // (a key won from its keeper: they search on for the vault it opens before going on, unless the floor's time runs short, sim/keyguard.js)
@@ -1379,7 +1379,7 @@ function endZone(run){
     for (const e of d.edges || []) if (e.a === d.exit || e.b === d.exit) for (const i of e.cells) Z[i] = 1;
     for (const q of d.secrets || []) if (q.from === d.exit){ for (const i of q.cells || []) Z[i] = 1; if (q.door != null) Z[q.door] = 1; if (q.inner != null) Z[q.inner] = 1; }      // (a secret room off the end is the end's too: found from its far side, it led the party into the stair room early and away again, iq-m5-331)
     run.ez = Z; }
-  return (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand) > END_FT ? null : run.ez;
+  return (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen) > END_FT ? null : run.ez;
 }
 function frontier(run, L){
   const d = run.d, W = d.W, sx = Math.floor(L.x), sy = Math.floor(L.y), EZ = endZone(run);

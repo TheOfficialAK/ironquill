@@ -16,7 +16,7 @@ export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
    way down is a stairwell two cells deep (its steps, then the drop into the dark) and the room that holds it, with the floor's
    lieutenant, is grown to STAIR_ROOM where the rock round it allows. A contract keeps the version it was started with
    (run.gen, saved in its options), so a floor already being played is laid as it was; a contract with none is version 1 */
-export const DUNGEON_GEN = 6;      // (6: the vault's chest back, holding one of its two heaps of gold: VCHEST; 5: deeper floors, a size larger with more foes, each lighter, their usual pay shared: DEEP, wishlist 1; 4: traps laid where the way must cross them, a field across a big hall's walking line: TRAPS, 412)
+export const DUNGEON_GEN = 7;      // (7: the large dungeons truly large: LARGE; 6: the vault's chest back, holding one of its two heaps of gold: VCHEST; 5: deeper floors, a size larger with more foes, each lighter, their usual pay shared: DEEP, wishlist 1; 4: traps laid where the way must cross them, a field across a big hall's walking line: TRAPS, 412)
 //      // (3: the vault key earned, in a chamber of its own with a keeper over it: sim/keyguard.js, the user 12 Dec)
 //      // (2: the bigger dungeons of 11 Dec, back with the parties playing them right; iq-m5-402)
 export const STAIR_ROOM = {w: 12, h: 11};
@@ -84,6 +84,16 @@ export const VCHEST = {gen: 6, share: gr => gr <= 1 ? .7 : gr === 2 ? .8 : 1};
 export const DEEP = {gen: 5, big: 1, more: 1.5, cap: 2, light: true};      // (light: each ordinary foe lighter by the north's rule, sim/run.js spawnFoe)      // (cap: the north's more and this together at most, the game work a phone carries)
 /* the share of more foes a deeper floor holds, the north's own counted in (NORTH.more x this at most DEEP.cap) */
 export const deepMore = opts => { const n = opts.where && opts.where.north ? (NORTH.more[Math.min(10, Math.max(4, opts.grade || 4))] || 1) : 1; return Math.max(1, Math.min(DEEP.more, DEEP.cap/n)); };
+/* the large dungeons truly large (DUNGEON_GEN 7; the user, 26 Dec: "where ARE the larger dungeons when do they appear because
+   i dont really notice"): until then a grand floor was wider, with hardly more in it. By grand step: that many rooms more on a
+   map that much larger, more foes in each room, set pieces and side wings, a second secret room; light is how much more of them
+   there are in all, each foe lighter by the north's rule for it, and the floor's usual pay is shared out as a deeper one's is
+   (the reference floor, deepOff, is laid without any of this). A floor stays under LARGE.most cells a side */
+export const LARGE = {gen: 7, rooms: [0, 10, 15], map: [0, 24, 38], more: [1, 1.1, 1.15], light: [1, 1.5, 1.7], sets: [0, 1, 2], wings: [0, 2, 3], secrets: 1, most: 188, time: [1, 1.5, 1.7],
+  grow: [0, 1, 2], way: [0, 1, 1], side: [0, 0, 1],
+  hall: [null, [19, 23, 13, 15], [25, 29, 16, 18]],      // the great hall every one of its floors has (the user, 26 Dec: "each floor room/hallways etc are larger", "the mines of moria type of vibe"): its length and breadth
+  quiet: .3, hush: .2, host: 1.35, court: 1.7};      // monsters met in companies with quiet between: this share of its rooms nearly empty, the rest fuller, the great hall fullest
+export const largeOf = opts => (opts.gen || 1) >= LARGE.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) ? Math.min(2, opts.grand || 0) : 0;
 const deepOn = opts => (opts.gen || 1) >= DEEP.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) && (DEEP.big > 0 || DEEP.more !== 1);
 /* the reward split (wishlist item 1, his words: "the balancing is just by default the typical amount gained to be split amongst
    the number of monsters"; the boss "on top", 15 Dec): a deeper floor is laid a second time as it would have been (deepOff),
@@ -101,7 +111,8 @@ export const CROWD = {way: [0, 1, 2], side: [0, 1, 2], wayMax: 6, sideMax: 4, bi
 export const NORTH = {on: true, way: g => g >= 6 ? 2 : 1, side: 1, grow: [1, 2, 3], map: [6, 10, 14], wayMax: 7,
   more: {4: 1.2, 5: 1.25, 6: 1.32, 7: 1.4, 8: 1.5, 9: 1.55, 10: 1.6}, foeK: m => 1/Math.pow(m, .55)};
 const northOf = o => NORTH.on && o && o.sprawl && o.where && o.where.north;
-export function widthsOf(o){ const W = northOf(o) ? northW(widthsOf0(o), o) : widthsOf0(o), c = (o && o.sprawl && o.crowd) || 0; if (!c) return W;
+const largeW = (W, l) => l ? Object.assign({}, W, {way: W.way + LARGE.way[l], side: W.side + LARGE.side[l], loop: W.loop + LARGE.side[l], stair: W.stair + 1}) : W;      // (a truly large floor's ways a pace wider again)
+export function widthsOf(o){ const L0 = largeW(widthsOf0(o), largeOf(o || {})), W = northOf(o) ? northW(L0, o) : L0, c = (o && o.sprawl && o.crowd) || 0; if (!c) return W;
   return Object.assign({}, W, {way: Math.min(CROWD.wayMax, W.way + CROWD.way[c]), side: Math.min(CROWD.sideMax, W.side + CROWD.side[c]), loop: Math.min(CROWD.sideMax, W.loop + CROWD.side[c]), stair: Math.min(CROWD.wayMax, W.stair + CROWD.way[c]), crowd: c}); }
 function northW(W, o){ const up = NORTH.way(o.grade || 1) + (W.grand >= 2 ? 1 : 0);
   return Object.assign({}, W, {way: Math.min(NORTH.wayMax, Math.max(3, W.way) + up), side: Math.max(3, W.side + NORTH.side), loop: Math.max(3, W.loop + NORTH.side), stair: Math.max(3, W.stair + 1), north: true}); }
@@ -123,7 +134,7 @@ function setsFor(o, n, r){ const kind = (o.where && o.where.kind) || 'crypt', ba
    a cross, pillared (columns down its length, laid with the furniture) or tiered (its back rows raised); an ordinary
    room may still lose a corner (an L) */
 function roomShapes(rooms, r, tiles, roomOf, W){
-  for (const rm of rooms){ if (rm.shape === 'arena' || rm.shape === 'cell' || rm.shape === 'gallery') continue;
+  for (const rm of rooms){ if (rm.shape === 'arena' || rm.shape === 'cell' || rm.shape === 'gallery' || rm.court) continue;
     const cut = (x, y) => { const i = y*W + x; if (roomOf[i] !== rm.id) return; tiles[i] = T.VOID; roomOf[i] = -1; (rm.notch = rm.notch || []).push([x, y]); };
     const big = rm.w >= 9 && rm.h >= 9;
     rm.form = big ? r.weighted([['round', rm.shape === 'set' ? 3 : 2], ['cross', 2], ['pillared', 2], ['tiered', 1], ['plain', 1]]) : rm.w >= 6 && rm.h >= 6 && r.chance(.35) ? 'L' : 'plain';
@@ -176,7 +187,7 @@ export const DUN_RULES = {on: true};
 export function generateFloor(seed, floor, opts){
   const d = generateFloor0(seed, floor, opts);
   if (opts && deepOn(opts)){ const U = generateFloor0(seed, floor, Object.assign({}, opts, {deepOff: true})), w = worthSum(d), wu = worthSum(U);
-    d.deep = deepMore(opts); d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1; }
+    d.deep = deepMore(opts)*LARGE.light[largeOf(opts)]; d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1; }
   return d;
 }
 function generateFloor0(seed, floor, opts){
@@ -234,12 +245,13 @@ function growRoom(rm, size, tiles, roomOf, W, H){
       rm.cx = rm.x + rm.w/2; rm.cy = rm.y + rm.h/2; grew = true; }
     if (!grew) break; }
   return rm; }
+const side = (n, lg) => lg ? Math.max(n, Math.min(LARGE.most, n + LARGE.map[lg])) : n;
 function buildFloor(seed, floor, opts, attempt){
   const r = rng(hashSeed(seed, 'floor', floor, attempt));
   const WD = widthsOf(opts), GR = WD.grand;      // corridors that fit the place, and a grand floor (iq-m5-126)
   const NO = WD.north ? NORTH.map[GR] : 0;      // (a northern floor laid larger, a grand one larger again: NORTH, M6.8)
   const DP = deepOn(opts);      // (a larger floor, more foes: DEEP)
-  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0) + (DP ? DEEP.big : 0), W = 58 + floor*6 + BG*10 + GR*GRAND.map + NO, H = 58 + floor*6 + BG*10 + GR*GRAND.map + NO;      // (a Company of five or six in a great place: a larger floor, iq-m5-093)
+  const BG = (opts.big || 0) + (opts.sprawl && opts.crowd ? CROWD.big[opts.crowd] || 0 : 0) + (DP ? DEEP.big : 0), LG = largeOf(opts), full = !!(LG && (BG > DEEP.big || northOf(opts))), W = side(58 + floor*6 + BG*10 + GR*GRAND.map + NO, LG), H = W;      // (full: a floor already grown for more heroes, or the north's: its halls grow, its head count hardly) (a Company of five or six in a great place: a larger floor, iq-m5-093)
   const tiles = new Uint8Array(W*H), roomOf = new Int16Array(W*H).fill(-1);
   const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? T.VOID : tiles[y*W + x];
   const set = (x, y, v) => { if (x > 0 && y > 0 && x < W - 1 && y < H - 1) tiles[y*W + x] = v; };
@@ -254,12 +266,15 @@ function buildFloor(seed, floor, opts, attempt){
   let entrance, exit, vault = -1, gates = [], edgeList = [];
   if (TWR) ({entrance, exit} = towerRooms(r, W, H, tiles, roomOf, rooms, lastFloor && !!opts.where.warden, lastFloor));
   else {
-  const want = r.int(12, 14) + floor*2 + BG*3 + GRAND.rooms[GR];
+  const want = r.int(12, 14) + floor*2 + BG*3 + GRAND.rooms[GR] + LARGE.rooms[LG]*(full ? .4 : 1);
     const gap = GR ? Math.max(3, WD.side + 1) : 3;      // (wider corridors want the rooms a little further apart)
     const fits = (x, y, w, h) => { if (x < 3 || y < 3 || x + w > W - 3 || y + h > H - 3) return false;
       for (const o of rooms) if (x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y) return false; return true; };
-    let setRooms = GR ? GRAND.sets[GR] : 0;      // a grand floor's set pieces want its biggest rooms: laid first
+    let setRooms = GR ? GRAND.sets[GR] + LARGE.sets[LG] : 0;      // a grand floor's set pieces want its biggest rooms: laid first
     for (let tries = 0; rooms.length < want && tries < 4000; tries++){
+      /* (a truly large floor's great hall, laid about its middle before the rest crowd it, so the way on runs through it) */
+      if (LG && rooms.length === (lastFloor ? 2 : 1) && tries < 900){ const [a, b, c, e] = LARGE.hall[LG], L = r.int(a, b), M = r.int(c, e), flip = r.chance(.5), w = flip ? M : L, h = flip ? L : M, x = Math.floor(W/2 - w/2) + r.int(-9, 9), y = Math.floor(H/2 - h/2) + r.int(-9, 9);
+        if (fits(x, y, w, h)) rooms.push({id: rooms.length, x, y, w, h, cx: x + w/2, cy: y + h/2, type: 'hall', links: [], shape: 'set', court: true}); continue; }
       const big = lastFloor && rooms.length === 0, grandSet = GR && !big && setRooms > 0 && rooms.length > 0;      // (never room 0: the way in, or the lair on the last floor)
       // rooms the way a crypt is built: cramped cells and side chambers, ordinary rooms, long galleries, broad halls, and
       // now and then a great vaulted hall; the boss's arena is the largest room of all
@@ -273,7 +288,7 @@ function buildFloor(seed, floor, opts, attempt){
       else if (shape === 'broad'){ const L = r.int(8, 10), N = r.int(5, 6); if (r.chance(.5)){ w = L; h = N; } else { w = N; h = L; } }
       else { w = r.int(9, 11); h = r.int(8, 10); }
       if (BG && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena')){ w += BG; h += BG; }      // (bigger rooms for a bigger Company)
-      if (GR && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena' || shape === 'gallery')){ w += GRAND.grow[GR]; h += GRAND.grow[GR]; }      // (and in a grand place, iq-m5-126)
+      if (GR && (shape === 'room' || shape === 'broad' || shape === 'great' || shape === 'arena' || shape === 'gallery')){ w += GRAND.grow[GR] + LARGE.grow[LG]; h += GRAND.grow[GR] + LARGE.grow[LG]; }      // (and in a grand place, iq-m5-126)
       if (WD.north && shape !== 'cell'){ w += NORTH.grow[GR]; h += NORTH.grow[GR]; }      // (the north's halls, M6.8)
       const x = r.int(3, W - 3 - w), y = r.int(3, H - 3 - h);
       if (!fits(x, y, w, h)){ if (grandSet && tries > 600) setRooms = 0; continue; }
@@ -394,8 +409,10 @@ function buildFloor(seed, floor, opts, attempt){
   const roomy = q => q === 'crypt' || q === 'guard' ? 1 : 0;
   roles.sort((a, b) => roomy(b) - roomy(a)); free.slice().sort((a, b) => b.w*b.h - a.w*a.h).forEach((rm, i) => rm.type = roles[i]);
   // a grand floor's set pieces take its biggest halls, each with the use it stands for (iq-m5-126)
-  if (GR && !TWR){ const pool = rooms.filter(rm => !['entrance', 'stairs', 'boss', 'vault', 'key'].includes(rm.type) && rm.w >= 9 && rm.h >= 8).sort((a, b) => b.w*b.h - a.w*a.h || a.id - b.id);
-    setsFor(opts, GRAND.sets[GR], r).forEach((k, i) => { const rm = pool[i]; if (rm){ rm.set = k; rm.type = GRAND.role[k]; } }); }
+  if (GR && !TWR){ const pool = rooms.filter(rm => !['entrance', 'stairs', 'boss', 'vault', 'key'].includes(rm.type) && !rm.court && rm.w >= 9 && rm.h >= 8).sort((a, b) => b.w*b.h - a.w*a.h || a.id - b.id);
+    setsFor(opts, GRAND.sets[GR] + LARGE.sets[LG], r).forEach((k, i) => { const rm = pool[i]; if (rm){ rm.set = k; rm.type = GRAND.role[k]; } });
+    for (const rm of rooms) if (rm.court){ if (rm.type === 'stairs' || rm.type === 'entrance' || rm.type === 'boss') rm.court = false; else { rm.set = 'court'; rm.type = 'guard'; } }
+    if (LG) for (const rm of rooms) if (!rm.set && !['entrance', 'stairs', 'boss', 'vault', 'key'].includes(rm.type)) rm.mass = r.chance(LARGE.quiet) ? LARGE.hush : full ? 1 : LARGE.host; else if (rm.court) rm.mass = LARGE.court; }
 
   // stairs down
   let stairs = null;
@@ -502,6 +519,13 @@ function buildFloor(seed, floor, opts, attempt){
   function setPiece(rm, doors){
     const cx = Math.floor(rm.cx), cy = Math.floor(rm.cy), N = rm.y, Wc = rm.x, E = rm.x + rm.w - 1, S2 = rm.y + rm.h - 1, corners = [[Wc, N], [E, N], [Wc, S2], [E, S2]];
     switch (rm.set){
+      case 'court': {      // the great hall of a truly large floor: two rows of tall columns down its length, its far side raised above a long flight of steps, fires far apart between the columns, what fell from the roof in its corners
+        const along = rm.w >= rm.h; colonnade(rm, doors, 4);
+        if (elev) for (let y = N; y < N + Math.max(3, Math.floor(rm.h/4)); y++) for (let x = Wc; x <= E; x++) if (at(x, y) === T.FLOOR && ownCell(rm, x, y)) elev[y*W + x] = 1;
+        for (const off of [2, (along ? rm.h : rm.w) - 3]) for (let a = 4; a <= (along ? rm.w : rm.h) - 5; a += 8) tryPut(rm, doors, 'f_brazier_stone', along ? Wc + a : Wc + off, along ? N + off : N + a);
+        for (const [x, y] of corners) if (r.chance(.5)) tryPut(rm, doors, r.chance(.5) ? 'f_rubble_heap' : 'f_pillar_broken', x, y);
+        hang(rm, [['ibanner', 3], ['itapestry', 2], ['itorch', 1], ['chains', 1]], .35);
+        scatter(rm, [['d_crack', 3], ['d_rubble', 2], ['d_bones', 1]], .06); break; }
       case 'throne': {      // the old lord's hall: the throne on a dais at its head, a runner up to it, columns down its length, braziers and the house's banners
         if (elev) for (let y = N; y <= N + 1; y++) for (let x = cx - 2; x <= cx + 2; x++) if (inRoom(rm, x, y) && at(x, y) === T.FLOOR) elev[y*W + x] = 1;
         { const D = GR ? 'dais4' : 'dais3'; let x0 = GR ? cx - 2 : cx - 1; const at0 = [[x0, N], [x0, N + 1], [x0 - 1, N], [x0 + 1, N], [x0 - 1, N + 1], [x0 + 1, N + 1]].find(([x, y]) => bigPut(rm, doors, 'f_throne', x, y, D, 0, 0)); if (at0) x0 = at0[0]; else tryPut(rm, doors, 'f_throne', cx, N) || putAny(rm, doors, 'f_throne', 1);      // the throne on its dais, whole (R1-E)
@@ -793,7 +817,7 @@ function buildFloor(seed, floor, opts, attempt){
     budget += floor * 1.5;
     budget *= rm.mass || 1;      /* (the Unending's round hall holds what a floor's rooms would, towerRooms) */
     if (WD.north) budget *= NORTH.more[Math.min(10, Math.max(4, grade))] || 1;      // (more of them in the north's halls, each lighter: NORTH)
-    if (DP) budget *= deepMore(opts);      // (more of them in a deeper dungeon's rooms: DEEP)
+    if (DP) budget *= deepMore(opts)*(full ? 1 : LARGE.more[LG]);      // (more of them in a deeper dungeon's rooms: DEEP)
     while (budget > 0){
       const kind = r.weighted([['skel', 4], ['skel_archer', 2], ['skel_elite', floor > 0 ? 1 + floor : .4]]);
       const cost = kind === 'skel_elite' ? 4 : kind === 'skel_archer' ? 2 : 1.5;

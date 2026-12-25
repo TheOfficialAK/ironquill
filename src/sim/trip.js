@@ -82,11 +82,16 @@ export const CAMP_TUNE = {k: .1};
    wrecks and quarries), from Grade III, lasting sites only; 1 for five, 2 for six (a floor deeper too). Never shown as a room count */
 export const BIG_KINDS = new Set(['crypt', 'abbey', 'mine', 'gate', 'fort', 'temple', 'giant', 'vault', 'forge', 'feyhall']);
 export const isGreat = site => !!site && (site.north ? !!(SITE_SET[site.id] || {}).grand : site.grade >= 3 && !site.dyn && BIG_KINDS.has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < 2);      /* (the north's twelve grand ones by name, sim/northdungeons.js, M6.8) */      // (about two in five of them: the larger ones feel special)
-export const bigOf = (site, n) => n >= 5 && isGreat(site) ? (n >= 6 ? 2 : 1) : 0;
+/* the large dungeons (438; the user, 26 Dec: "we definitely need more large dungeons"): those great places and more of their
+   kinds, from Grade II in the south and all over the north. Only their size, their marks and their longer clear go by it;
+   the mythic masters and the guild raids' dungeons stay by isGreat */
+const NORTH_BIG = new Set(['fort', 'mine', 'temple', 'vault', 'giant', 'feyhall', 'forge', 'crater', 'lightsring', 'shiphowe', 'icecity', 'karrow', 'rootdeep']);
+export const largeSite = site => isGreat(site) || (!!site && !site.dyn && site.grade >= 2 && (site.north ? NORTH_BIG : BIG_KINDS).has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < (site.north && site.grade > 4 ? 2 : 3));
+export const bigOf = (site, n) => n >= 5 && largeSite(site) ? (n >= 6 ? 2 : 1) : 0;
 /* the grand dungeons (iq-m5-126; the user, 3 Nov: "grand dungeons are extra large and long with very intricate details and
    assets"): the great places themselves, for any Company: 1, and 2 (the grandest) from Grade VI. Wider corridors, larger
    floors with more rooms, set pieces and processional ways (sim/dungeon.js widthsOf, GRAND). Never shown as a count */
-export const grandOf = site => isGreat(site) ? (site.grade >= 6 ? 2 : 1) : 0;
+export const grandOf = site => largeSite(site) ? (site.grade >= 6 ? 2 : 1) : 0;
 /* the grandest go a floor deeper, whoever goes (iq-m5-126, the user's answer of 4 Nov) */
 export const GRAND_FLOOR = site => grandOf(site) >= 2;
 export function contractOpts(g, site, entK, noHeat){
