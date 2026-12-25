@@ -82,6 +82,7 @@ import * as RR403 from './relicraid403.mjs';
 import * as CU346 from './cult346.mjs';
 import * as HR327 from './hourly327.mjs';      // fights start as fights do (iq-m5-327)
 import * as DP428 from './deeptalk.mjs';      // friends talking inside dungeons (24 Dec)
+import * as CF434 from './crowdfx434.mjs';
 import * as LS431 from './listener431.mjs';      // talk is between people (25 Dec)
 import * as TT428 from './talktruth.mjs';      // talk that is true (24 Dec)
 import * as T326 from './talk326.mjs';      // memories rare and earned (iq-m5-326)
@@ -261,6 +262,7 @@ export const CANARIES = [
   {name: 'the Ashfall War', guards: 'sim:the Ashfall War played to its end (AW2, AW3)', fn: async () => await WAR.canary() ? [] : fail('the Ashfall War', 'a war with the Ember Heart weaker than the parts, a hero fallen and not carried back or no end was not caught (or a sound one was).', 'tools/police/war.mjs')},
   {name: 'fights start realistically', guards: 'live:fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', fn: async () => FT327.canary() ? [] : fail('fights start realistically', 'a record with no beat, a charger readying, a blow struck while readying, no hero readying or a foe still with no reason was not caught (or a clean one was).', 'tools/police/fight327.mjs')},
   {name: 'talk that is true', guards: 'live:the hall talks, and says what is so', fn: async () => (await TT428.canary()) ? [] : fail('talk that is true', 'the Company said to be back while in a dungeon, a line no claim tests, or a bubble on a long slanting pointer, was not caught.', 'tools/police/talktruth.mjs')},
+  {name: 'a crowded fight', guards: 'data:a crowded fight never adds up to white (iq-m5-434)', fn: async () => CF434.canary() ? [] : fail('a crowded fight', 'two dozen effects laid whole on one spot were not caught.', 'tools/police/crowdfx434.mjs')},
   {name: 'talk between people', guards: 'live:nobody talks to nobody, and talk comes and goes as in life', fn: async () => await LS431.canary() ? [] : fail('talk between people', 'a guard talking alone on the grounds, or a hall that chatters all night, was not caught (or two by the fire were).', 'tools/police/listener431.mjs')},
   {name: 'talk inside dungeons', guards: 'live:talk inside dungeons: quiet in danger, never twice', fn: async () => (await DP428.canary()) ? [] : fail('talk inside dungeons', 'small talk with a foe close at hand was not caught.', 'tools/police/deeptalk.mjs')},
   {name: 'memories rare and earned', guards: 'sim:memories rare and earned, talk varied', fn: async () => (await T326.canary()) ? [] : fail('memories rare and earned', 'a span full of looking back, a memory said twice in a day or a hundred lines of one line was not caught.', 'tools/police/talk326.mjs')},
