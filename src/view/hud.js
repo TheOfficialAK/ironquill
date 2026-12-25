@@ -3632,7 +3632,7 @@ export class Hud {
           B.push(this.tbGo(g, 'Hire town craftsmen to build faster, or add it to your build queue.', x + 10, w - 20, FAINT, 4, 'MORE WAYS', site, 'room', 'building')); }
         for (let i = b0; i < B.length; i++) B[i].keep = 'forgeHouse'; }      // (the forge's tier, its cost and RAISE on one page, never split: 412)
       // THE QUEUE: each job, whose piece, how far on
-      title('THE QUEUE', 'forgeQueue', `· ${F.queue.length} of 6`);
+      { const wt = F.queue.filter(j => (at => at && away.has(at.where))(j.fid && findItem(G, j.fid))).length; title('THE QUEUE', 'forgeQueue', `· ${F.queue.length - wt} of 6${wt ? ` · ${wt} wait${wt > 1 ? '' : 's'} for heroes away` : ''}`); }
       if (!F.queue.length) B.push(this.tb(g, 'Empty. Choose a piece on IMPROVE A PIECE, or make one on MAKE NEW; the Steward also fills the queue by the Purse (Arm: sets gems, then sockets and tempers the Company\'s best gear).', x + 10, w - 20, FAINT, 4, 'forgeQueue'));
       { const lanes = forgeFx(t).lanes || 1, work = F.queue.filter(j => !(j.fid && (at => at && away.has(at.where))(findItem(G, j.fid)))).slice(0, lanes);
         for (const j of F.queue){ const at = j.fid && findItem(G, j.fid), wait = at && away.has(at.where), pc = Math.round((1 - j.left/j.total)*100), now = work.includes(j), when = sp ? readyWord(G, (G.clock || 0) + j.left/(sp*fast)) : null;

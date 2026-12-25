@@ -387,7 +387,7 @@ export const TIPS = {
   roomPerk: {title: 'Room perks', what: 'A lasting bonus a room earns from a met objective.', forWhat: 'Kept for good, on top of the room\'s tier.'},
   // forge
   forge: {title: 'The forge', what: 'The hall\'s smithy: tempering, gems, reforging, sockets and new pieces by tier, in three tabs: WORK on a piece, MAKE something new, and THE FORGE itself.', forWhat: 'Makes good gear better. Needs a smith: a hero on the Smith job, a journeyman or a master.'},
-  forgeQueue: {title: 'The forge\'s queue', what: 'Work waiting at the anvil, six jobs at most.', forWhat: 'Smiths work through it in order. Gear on a hero who is away waits for them.'},
+  forgeQueue: {title: 'The forge\'s queue', what: 'Work waiting at the anvil, six jobs at most.', forWhat: 'Smiths work through it in order. Your order for a hero who is away waits in a line of its own till they are home.'},
   journeyman: {title: 'A journeyman', what: 'A hired smith who works the forge for a daily wage.', forWhat: 'Keeps the forge busy when no hero is on the Smith job.'},
   smiths: {title: 'Smiths', what: 'Whoever works the guild\'s forge.', forWhat: 'More and better smiths finish forge work faster; a master works twice as fast.'},
   socket: {title: 'Sockets', what: 'A gem slot cut into a piece of gear.', forWhat: 'Set a gem in it for its bonus. Rare and epic pieces take one, legendary and ancestral two.'},

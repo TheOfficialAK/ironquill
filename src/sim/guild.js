@@ -43,7 +43,7 @@ import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
 import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex, xpK } from './realm.js';
 import { fixMonsters, bestiaryBonus, settleMonsters, bossSpec, recordBoss } from './monsters.js';
-import { fixForge, addGems, smiths, learnPower, wouldLearn, atForge } from './forge.js';
+import { fixForge, addGems, smiths, learnPower, wouldLearn, atForge, carryMarks } from './forge.js';
 import { takeGems, moveGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
 /* pieces a contract leaves behind give up their gems to the pouch first (a squad's pool share, a lost epic, the bearers' due) */
 const shedGems = (g, all, kept) => { for (const it of all) if (!kept.includes(it)) addGems(g, takeGems(it)); return kept; };
@@ -220,6 +220,7 @@ export function settle(g, run){
       g.realm.slotOpen = {name: h.name, n: sn, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name} can carry a ${sn === 5 ? 'fifth' : 'sixth'} skill now.`, good: true}); }
     if (g.heroes[h.name] && g.realm && isFounder(h)){ const st = FM_LV.findIndex(L => (was.lv || 1) < L && gr.lv >= L); if (st >= 0){ const M = MOMENTS[h.name];      // a founder's moment grows at 40 and 80 (sim/founders.js)
       g.realm.fmGrow = {name: h.name, tier: st + 2, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name}'s ${M.name} grows: ${M.tiers[st + 1].replace(/^./, c => c.toLowerCase())}`, good: true}); } }
+    carryMarks(g, was.gear, [...Object.values(h.gear), ...(run.items || [])]);      // (work ordered on it meanwhile finds it again, 434)
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
     if (h.downed && !h.dead) g.heroes[h.name].injuredUntil = (g.clock || 0) + MEND[(g.rooms || {}).infirmary || 0] * DAY * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')); }      // (the infirmary's herb-drying rack, sim/touches.js)

@@ -63,3 +63,19 @@ export async function keeps(spoil){ const out = [], err = t => out.push(F('error
   { const q = JSON.parse(raw), z = q.heroes[n].gear.helm; q.heroes[n].gear.helm = null; z.uid = 'rfst'; z.power = 1; q.stash = [z]; GU.clearStash(q); if (!q.stash.includes(z)) err('The Steward clears out a piece whose choice waits.'); }
   return out; }
 export const keepsCanary = async () => (await keeps(true)).some(f => /before the player has chosen/.test(JSON.stringify(f)));
+/* WORK FOR HEROES WHO ARE AWAY: ordered and paid now, untouched while they are out, done once they are home, on the copy a real
+   contract hands back; six at most in a line of their own, which neither fills the queue nor keeps an idle master on full pay; a
+   piece that is truly gone gives its cost back. `lose` (the canary) hands the copies back without their marks */
+export async function aways(lose){ const out = [], err = t => out.push(F('error', 'orders for heroes away (434)', t, 'src/sim/forge.js awaits')), M = await mods(), FG = M.FG, GU = M.G, AW = await imp('src/sim/away.js');
+  const g = guild(M, true), n = Object.keys(g.heroes)[0], home = () => { g.realm.trip = {phase: 'home', place: 'hall', party: [n]}; }, out0 = [n]; FG.fixForge(g).masters = [Object.keys(FG.MASTERS)[0]]; home();
+  const site = (await imp('src/sim/realm.js')).SITES.find(z => z.grade === 1), opts = (await imp('src/sim/trip.js')).contractOpts(g, site, 0, false), all = Object.keys(g.heroes).slice(0, 4), run = AW.resolveContract(GU.startOf(g, site, all), opts, 4242, {}); run.ropts = opts;
+  g.realm.trip = {phase: 'delve', place: null, party: [n]};
+  const it = g.heroes[n].gear.chest, p0 = it.power, gold = g.gold, cost = FG.costOf(g, 'temper', it); if (!M.H.forgeHelp(g, n).some(q => q.k === 'temper' && !q.why)) err('The page offers no work for a hero who is away.');
+  const r = FG.order(g, 'temper', it, {who: n}); if (r){ err(`The order is refused: ${r}.`); return out; } if (g.gold !== gold - cost.gold) err('The order is not paid for.');
+  if (!FG.masterIdle(g, FG.fixForge(g).masters[0])) err('An order that waits for its hero keeps a master on full pay.'); FG.forgeTick(g, 1e7, out0); if (it.power !== p0 || g.forge.queue.length !== 1) err('The forge works on a piece that is away with its hero.');
+  for (const s of ['helm', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'weapon']) FG.order(g, 'temper', g.heroes[n].gear[s], {who: n}); if (g.forge.queue.length > 6) err('More than six orders wait for heroes away.'); if (FG.lineFull(g)) err('Orders for heroes away fill the queue for everyone else.');
+  g.forge.queue.length = 1; for (const h of run.heroes) if (h.name === n) h.gear.chest = JSON.parse(JSON.stringify(it)); for (const h of run.heroes) for (const z of Object.values(h.gear)) if (z) delete z.fid;
+  if (lose) it.name = 'lost'; GU.settle(g, run); home(); FG.forgeTick(g, 1e7, []); const z = g.heroes[n].gear.chest; if (g.forge.queue.length) err('The order still waits once the hero is home.'); if (!(z.power > p0)) err('The order is lost when its hero comes home.');
+  { const q = guild(M, true), a = q.heroes[n].gear.chest, had = q.gold; q.stash.push(a); q.heroes[n].gear.chest = null; FG.order(q, 'temper', a, {}); q.stash = []; FG.forgeTick(q, 1e7, []); if (q.gold !== had) err('A piece gone before its work was done does not give the cost back.'); }
+  return out; }
+export const awaysCanary = async () => (await aways(true)).some(f => /lost when its hero comes home/.test(JSON.stringify(f)));

@@ -20,7 +20,7 @@ import { fixSets, sealWhy, sealPiece, stewardPick, cutFor, renewWhy, renewPiece,
 import { forgeFx } from '../sim/hall.js';
 import { awayNames, fixCompany } from '../sim/company.js';
 import { DAY } from '../sim/realm.js';
-import { fixForge, tierOf, RECIPES, MASTERS, costOf, order, whyNot, smithSpeed, temperTo, maxTempers, maxSockets, bestGemFor, setGem, gemName, gemShort, fixRoll, imprintFits, reforgePlan, saveForgeOn, commRar, commCost, commBusy, whyNotComm, kindFor, designsFor, designsTurn, whyNotNew, rfWaiting, rfNew, rfChoose, masterFor, slotWord } from '../sim/forge.js';
+import { fixForge, tierOf, RECIPES, MASTERS, costOf, order, whyNot, smithSpeed, temperTo, maxTempers, maxSockets, bestGemFor, setGem, gemName, gemShort, fixRoll, imprintFits, reforgePlan, saveForgeOn, commRar, commCost, commBusy, whyNotComm, kindFor, designsFor, designsTurn, whyNotNew, lineFull, rfWaiting, rfNew, rfChoose, masterFor, slotWord } from '../sim/forge.js';
 import { pickRow, pickChips, underChip, whereTag, partsOf, PARTS, numsNow, figure, face, first } from './pickrow.js';
 import { groupTitle } from './mustersheet.js';
 import { anvilWords } from './gearlists.js';
@@ -57,7 +57,7 @@ const newJob = (G, n, h, sl, as, g, why, cost) => ({k: 'new', id: 'new:' + sl + 
    days, why, cta}; those that can be ordered first, by gain. Finished work (a piece tempered as far as it goes) is left out */
 export function forgeHelp(G, n){
   const h = G.heroes[n], t = tierOf(G), F = fixForge(G), out = []; if (!h || !t) return out;
-  const gear = h.gear || {}, H = heroSig(n, h), away = new Set(awayNames(G)).has(n), R = fixRoll(G), full = F.queue.length >= 6 ? 'Six jobs wait at the forge already.' : null;
+  const gear = h.gear || {}, H = heroSig(n, h), away = new Set(awayNames(G)).has(n), R = fixRoll(G), full = lineFull(G, n) ? 'Six jobs wait at the forge already.' : null;
   const put = o => { const g = o.gain == null ? gainOf(h, o.as, o.sl, `${o.k}|${H}|${o.sl}|${sig(o.as)}`) : o; const {as, ...rest} = o; out.push(Object.assign(rest, {id: `${o.k}:${o.sl}:${o.pid || o.set || ''}`, gain: g.gain, ch: g.ch, was: g.was})); };
   const at = tier => t < tier ? `Needs the forge at tier ${tier}; it is at ${t}.` : null;
   for (const sl of SLOTS){ const it = gear[sl]; if (!it || it.rar === 'com' || F.queue.some(j => j.fid && j.fid === it.fid)) continue;
@@ -171,7 +171,7 @@ export function makeTab(hud, g, x, y, w, o){
   const n = m.who && G.heroes[m.who] ? m.who : (m.who = helpHero(G, m)), h = G.heroes[n]; if (!h) return B;
   const lab = s => s === 'offhand' ? 'OFF HAND' : s.toUpperCase(), rows = [[]]; { let rw = 0; for (const s of MAKE){ const c = textWidth(lab(s)) + 12; if (rw + c > w - 18 && rows[rows.length - 1].length){ rows.push([]); rw = 0; } rows[rows.length - 1].push([s, c]); rw += c + 4; } }
   B.push({h: rows.length*18 + 6, draw: by => rows.forEach((R, ri) => { let cx = X; const ry = by + 2 + ri*18; for (const [s, c] of R){ const on = m.slot === s; o.chip(g, cx, ry, lab(s), () => { m.slot = s; m.fd = null; }, on ? GOLD : FAINT); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ry + .5, c - 1, 13); } hud.withTip('recipe:forge'); hud.tallLast(); cx += c + 4; } })});
-  const H = heroSig(n, h), t = tierOf(G), F = fixForge(G), away = new Set(awayNames(G)), base = t < 3 ? `Needs the forge at tier 3; it is at ${t}.` : F.queue.length >= 6 ? 'Six jobs wait at the forge already.' : null;
+  const H = heroSig(n, h), t = tierOf(G), F = fixForge(G), away = new Set(awayNames(G)), base = t < 3 ? `Needs the forge at tier 3; it is at ${t}.` : lineFull(G) ? 'Six jobs wait at the forge already.' : null;
   const D = designsFor(G, m.slot, n).map((as, i) => ({as, i, g: designGain(n, h, H, m.slot, as)})).sort((a, b) => b.g.gain - a.g.gain || a.i - b.i), cur = D.find(d => d.i === m.fd) || D[0];
   const master = masterFor(G, m.slot), days = designsTurn(G) - Math.floor((G.clock || 0)/DAY) - 1;
   B.push(groupTitle(hud, g, x + 2, `THREE DESIGNS FOR ${first(n).toUpperCase()}`, 'forgeDesigns'));

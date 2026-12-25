@@ -19,7 +19,7 @@ import { trePay, treNote } from './treasury.js';
 import { matPrice, MAT_STOCK, reserve as guildReserve } from './steward.js';
 import { DAY, injured, guildLevel, coreRoster, forgeFx } from './hall.js';
 import { the, The } from './words.js';
-import { spend, period } from './ledger.js';
+import { spend, earn, period } from './ledger.js';
 import { hhFx } from './household.js';
 import { gearOrder } from './gearfirst.js';      // who the forge serves first (iq-m5-324b)
 
@@ -129,12 +129,20 @@ const mark = (g, it) => it.fid || (it.fid = 'f' + (fixForge(g).n++));
 const outNow = g => new Set(awayNames(g));
 const queued = (g, it) => fixForge(g).queue.some(q => q.fid && q.fid === it.fid);
 
+/* ORDERS FOR HEROES WHO ARE AWAY (434): your own order on a piece out with its hero is taken and paid now, and starts once they
+   are home. Those orders stand in a line of their own, so they neither fill the forge nor keep its masters on full pay */
+const LINE = 6;
+const awaits = (g, j, away) => { const at = j.by !== 'steward' && j.fid && findItem(g, j.fid); return !!at && away.has(at.where); };
+const busy = g => { const away = outNow(g); return fixForge(g).queue.filter(j => !awaits(g, j, away)); };
+export const lineFull = (g, who) => { const F = fixForge(g), n = busy(g).length; return (who && outNow(g).has(who) ? F.queue.length - n : n) >= LINE; };
+/* a contract hands back copies of the gear it took: a piece ordered on meanwhile keeps its forge mark, worn or taken off */
+export function carryMarks(g, was, now){ for (const a of Object.values(was || {})) if (a && a.fid && queued(g, a) && !now.some(b => b && b.fid === a.fid)){ const b = now.find(b => b && !b.fid && b.name === a.name && b.power === a.power && b.slot === a.slot); if (b) b.fid = a.fid; } }
+
 /* can this recipe be put on this item now? null when it can, else why not */
 export function whyNot(g, kind, it, who, opts){
   const F = fixForge(g), t = tierOf(g), R = RECIPES[kind];
   if (t < R.tier) return t ? `Needs a tier ${R.tier} forge` : 'Build the forge first';
-  if (F.queue.length >= 6) return 'The queue is full';
-  if (it && who && outNow(g).has(who)) return `${who} is away on a contract`;
+  if (lineFull(g, who)) return 'The queue is full';
   if (it && queued(g, it)) return 'Already at the forge';
   if (kind === 'temper' && (it.temper || 0) >= maxTempers(g, it)) return 'Tempered as far as it goes';
   if (kind === 'temper' && Math.round(it.power*1.05) > capFor(g, it, who)) return 'Its wearer could not use it any stronger';
@@ -153,7 +161,7 @@ const capFor = (g, it, who) => powerCap(who && g.heroes[who] ? g.heroes[who].lv 
 export function order(g, kind, it, opts){
   const who = opts && opts.who, why = kind === 'forge' || kind === 'fuse' ? whyNotNew(g, kind, opts) : whyNot(g, kind, it, who, opts); if (why) return why;
   const F = fixForge(g), c = costOf(g, kind, kind === 'fuse' ? opts.gem : kind === 'forge' ? opts.it : it); pay(g, c);
-  const job = {kind, left: RECIPES[kind].hours * DAY/24, total: RECIPES[kind].hours * DAY/24, by: opts && opts.by || 'you'};
+  const job = {kind, left: RECIPES[kind].hours * DAY/24, total: RECIPES[kind].hours * DAY/24, by: opts && opts.by || 'you', cost: c};
   if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); gemSpent(take.length - 1, 'fused'); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
   else if (kind === 'ember') job.name = 'the Phoenix Ember, for Brann';
   else if (kind === 'forge'){ job.slot = opts.slot; job.cls = g.heroes[who].cls; job.who = who; job.it = JSON.parse(JSON.stringify(opts.it)); job.name = `${opts.it.name}, for ${who.split(' ')[0]}`; const K = drawKey(job.cls, job.slot), D = F.drawn || (F.drawn = {}), i = designsFor(g, opts.slot, who).findIndex(d => sameDesign(d, opts.it)); (D[K] || (D[K] = [0, 0, 0]))[i]++; }
@@ -190,7 +198,7 @@ export function forgeSpendLine(g){ const F = fixForge(g), day = dayNo(g), L = (F
   return `The forge this week: ${wages ? `${whole(wages)} gold in smiths' wages` : 'no wages'}${work.length ? `; ${whole(work.reduce((a, q) => a + q.gold, 0))} on work: ${top.join(', ')}${work.length > 3 ? ` and ${work.length - 3} more` : ''}` : ''}.${sv ? ' ' + sv : ''}`; }
 export function whyNotNew(g, kind, opts){
   const F = fixForge(g), t = tierOf(g); if (t < RECIPES[kind].tier) return t ? `Needs a tier ${RECIPES[kind].tier} forge` : 'Build the forge first';
-  if (F.queue.length >= 6) return 'The queue is full';
+  if (lineFull(g)) return 'The queue is full';
   if (kind === 'ember'){ const why = emberWhy(g); if (why) return why; if ((g.materials.down || 0) < DOWN.ember) return `Needs ${DOWN.ember} phoenix down`; }
   if (kind === 'fuse'){ if (!opts.gem || isEmber(opts.gem) || opts.gem.t >= 2) return isEmber(opts.gem) ? 'The Ember cannot be fused' : 'Perfect gems are as fine as gems get'; if (sameGems(g, opts.gem).length < (has(g, 'gemcutter') ? 2 : 3)) return `Needs ${has(g, 'gemcutter') ? 2 : 3} of them`; }
   if (kind === 'forge'){ if (!opts || !opts.it || !g.heroes[opts.who]) return 'Choose a design and who it is for'; if (!designsFor(g, opts.slot, opts.who).some(d => sameDesign(d, opts.it))) return 'The designs have changed: look again'; }
@@ -242,7 +250,7 @@ function finish(g, job){
     const it = job.it || makeItem(r, guildLevel(g), 0, rar, {slot, kind}); it.uid = 'i' + (g.nextItem++); it.forged = true; g.stash.push(it);
     if (job.who && g.heroes[job.who]){ it.keepFor = job.who; it.keepBy = 'forge'; it.sendCo = true; }      /* (theirs while it betters what they wear, sim/gearfirst.js; the rider takes it out to one away with the Company) */
     say(`The forge turns out ${it.name} (${rar === 'anc' ? 'ancestral' : rar === 'leg' ? 'legendary' : rar === 'epi' ? 'epic' : 'rare'}). It waits in the stash${it.keepFor ? ` for ${it.keepFor.split(' ')[0]}` : ''}.`); return; }
-  const at = findItem(g, job.fid); if (!at){ note(g, `${The(job.name)} was gone before the forge could finish it.`); return; }
+  const at = findItem(g, job.fid); if (!at){ const c = job.cost; if (c){ earn(g, c.gold, 'other'); for (const [k, v] of Object.entries(c.mats)) g.materials[k] = (g.materials[k] || 0) + v; fixForge(g).spent -= c.gold; } note(g, `${The(job.name)} was gone before the forge could finish it${c ? ': the cost comes back' : ''}.`); return; }
   const it = at.it;
   if (job.kind === 'temper'){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; it.power = Math.min(capFor(g, it, at.where === 'stash' ? null : at.where), Math.round(it.power*k)); it.temper = (it.temper || 0) + 1;
     say(`${The(it.name)} is tempered (${it.temper}/${maxTempers(g, it)}): power ${it.power}.`); }
@@ -358,7 +366,7 @@ export function forgeTick(g, secs, away){
    the forge's queue and no commission of his is under way, a master takes a quarter of his wage; he stays for good and is paid in
    full on any day there is work */
 export const RETAINER_K = .25;
-export const masterIdle = (g, id) => !fixForge(g).queue.length && !commBusy(g, id);
+export const masterIdle = (g, id) => !busy(g).length && !commBusy(g, id);
 export const masterDayWage = (g, id) => masterIdle(g, id) ? Math.round(masterWage(g)*RETAINER_K) : masterWage(g);
 export function forgeDay(g){
   const F = fixForge(g), day = dayNo(g), r = rng(hashSeed('forgeday', day, g.realm ? g.realm.seed : 1));
@@ -394,7 +402,7 @@ export function stewardForge(g){
   const F = fixForge(g), save = ((g.charter || {}).purse || 'Arm') === 'Save', purse = save && saveForgeOn(g) ? 'Arm' : (g.charter || {}).purse || 'Arm'; if (!tierOf(g)) return;
   if (save && !saveForgeOn(g)) return;      // the Charter saves: no forge work by the Steward at all (iq-m5-324b); your own orders still go ahead
   const reserve = Math.max(200, masterWage(g)*(2 + 2*fixForge(g).masters.length), RESERVE(g));      /* (never below the guild's reserve, iq-m5-324b) */
-  const may = gold => forgeMay(g, gold);      // and within the week's ceiling
+  const away = outNow(g), may = gold => forgeMay(g, gold);      // and within the week's ceiling
   // gems first: fill free sockets on worn gear
   // (iq-m5-201, the G2 follow-up: the Steward's forge work goes to the Company and the guild's longest-serving hands, as
   // many as the old barracks held (sim/hall.js coreRoster): with the roster in the dozens his tempering and sockets went to
@@ -404,14 +412,14 @@ export function stewardForge(g){
   if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes).filter(([n]) => tended.has(n)).sort((a, b) => rank.get(a[0]) - rank.get(b[0]))) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls, it); if (!q || setGem(g, it, q)) break; } }
   { const B = g.heroes[BRANN], wp = B && (B.gear || {}).weapon, e = g.gems.find(isEmber); if (e && wp && (wp.sockets || []).includes(null)) setGem(g, wp, e); }      /* the Phoenix Ember into Brann's weapon, whatever the Purse (iq-m5-353) */
   if (purse !== 'Save'){ if (!whyNotNew(g, 'ember', {}) && g.gold - costOf(g, 'ember').gold > reserve && may(costOf(g, 'ember').gold)) order(g, 'ember', null, {by: 'steward'});      /* the phoenix's down: the Ember for Brann first, then linings for the Company's front (iq-m5-353) */
-    else for (const n of ((g.company || {}).members || []).filter(n => tended.has(n))){ const h = g.heroes[n], it = h && (h.gear || {}).chest; if (!it || F.queue.length >= 3 || linedOf(h)) continue; if ((g.materials.down || 0) - (g.heroes[BRANN] && !emberHeldNow(g) ? DOWN.ember : 0) < DOWN.line) break;
+    else for (const n of ((g.company || {}).members || []).filter(n => tended.has(n))){ const h = g.heroes[n], it = h && (h.gear || {}).chest; if (!it || away.has(n) || busy(g).length >= 3 || linedOf(h)) continue; if ((g.materials.down || 0) - (g.heroes[BRANN] && !emberHeldNow(g) ? DOWN.ember : 0) < DOWN.line) break;
       if (!whyNot(g, 'line', it, n) && g.gold - costOf(g, 'line', it).gold > reserve && may(costOf(g, 'line', it).gold)){ order(g, 'line', it, {who: n, by: 'steward'}); break; } } }
-  if (purse !== 'Save') for (const q of g.gems.slice()){ if (F.queue.length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve && may(costOf(g, 'fuse', q).gold)) order(g, 'fuse', null, {gem: q, by: 'steward'}); }
+  if (purse !== 'Save') for (const q of g.gems.slice()){ if (busy(g).length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve && may(costOf(g, 'fuse', q).gold)) order(g, 'fuse', null, {gem: q, by: 'steward'}); }
   if (purse !== 'Arm' || !smithSpeed(g)) return;
-  const away = outNow(g), cands = [];
+  const cands = [];
   for (const [n, h] of Object.entries(g.heroes)){ if (away.has(n) || !tended.has(n)) continue; for (const s of SLOTS){ const it = h.gear[s]; if (it && it.rar !== 'com') cands.push({n, h, it, v: score(it, h.cls)}); } }
   cands.sort((a, b) => (rank.get(a.n) - rank.get(b.n) > 0) - (rank.get(a.n) - rank.get(b.n) < 0) || b.v - a.v);      /* (the founders' pieces first, then seats 5 and 6, then the rest) */
-  for (const c of cands){ if (F.queue.length >= 3) break;
+  for (const c of cands){ if (busy(g).length >= 3) break;
     for (const kind of ['socket', 'temper']){ const cost = costOf(g, kind, c.it); if (g.gold - cost.gold < reserve || !may(cost.gold)) continue;
       if (kind === 'socket' && !g.gems.length) continue;
       if (!whyNot(g, kind, c.it, c.n)){ order(g, kind, c.it, {who: c.n, by: 'steward'}); break; } } }
