@@ -45,6 +45,7 @@ const MAT = {
   marble: {r: R5('#ffffff', '#eeeef2', '#d8d8e2', '#b4b4c4', '#868698')}, dark: {r: R5('#9a94a0', '#837d8b', '#6e6878', '#585262', '#3c3644'), tex: 'block'},
   bronze: {r: R5('#a8d8bc', '#7cbc9c', '#5c9a7e', '#457a62', '#2e5444')}, gold: {r: R5('#fff2a8', '#f2d266', '#d8a83a', '#a87a24', '#6e4c14')},
   wood: {r: R5('#c49a6a', '#a87e50', '#8a643c', '#6c4c2c', '#46301a'), tex: 'grain'}, oak: {r: R5('#a8805a', '#8c6644', '#704e32', '#563a24', '#36240e'), tex: 'grain'},
+  scrub: {r: R5('#e8cc9c', '#d2b07c', '#b08c5a', '#886640', '#583e24'), tex: 'grain'},      // a table's boards scrubbed pale with sand every day (437)
   grey: {r: R5('#c8c0b4', '#ada69a', '#918a80', '#757068', '#524e48'), tex: 'grain'}, iron: {r: R5('#a4a8b4', '#7c808c', '#5c606c', '#444852', '#2a2c34')},
   water: {r: R5('#c8eaff', '#7cc0ec', '#4c98d0', '#3a78b0', '#2a5a8c'), tex: 'water'}, dwater: {r: R5('#6a8ab0', '#4a6a90', '#3a5678', '#2c4460', '#1e3048')},
   hay: {r: R5('#f4dc8a', '#e2c26a', '#c8a44e', '#a6843a', '#7c6028'), tex: 'straw'}, straw: {r: R5('#e8c87a', '#d4ae5c', '#b89244', '#957234', '#6c5024'), tex: 'bands'},
@@ -2986,7 +2987,7 @@ export const MODELS = {
   // a long table (2x1) with benches either side, laid: plates, tankards, bread, a candle; a red runner (v odd); v >= 4 turned
   // (iq-m5-195: the board's top at a person's belt, T = 10 px of a 25 px person (src/world/rules.js TABLE_TOP; was 13.4,
   // the chest), its benches' seats at the sitter's hip, B = 6 (BODY.seat; were 9). What lies on it moves down with it)
-  longtable: (v, sd) => { const T = 10, B = 6, D = T - 13.4, s = [box(.08, .3, T - 2.4, 1.92, .7, T, 'oak'), box(.18, .36, 0, .28, .64, T - 2.4, 'oak'), box(1.72, .36, 0, 1.82, .64, T - 2.4, 'oak'), rod([.28, .5, 3], [1.72, .5, 3], 1.2, 'oak')];
+  longtable: (v, sd) => { const T = 10, B = 6, D = T - 13.4, s = [box(.06, .27, T - 2.4, 1.94, .73, T, 'scrub'), box(.18, .36, 0, .28, .64, T - 2.4, 'oak'), box(1.72, .36, 0, 1.82, .64, T - 2.4, 'oak'), rod([.28, .5, 3], [1.72, .5, 3], 1.2, 'oak')];
     for (const [y0, y1] of [[.04, .22], [.78, .96]]) s.push(box(.12, y0, B - 1.8, 1.88, y1, B, 'oak'), box(.2, y0 + .03, 0, .26, y1 - .03, B - 1.8, 'oak'), box(1.74, y0 + .03, 0, 1.8, y1 - .03, B - 1.8, 'oak'));
     if (v % 2) s.push(box(.1, .42, T, 1.9, .58, T + .5, 'red', {noLine: true}));
     for (let k = 0; k < 4; k++){ const x = .35 + k*.42; for (const y of [.37, .63]) s.push(cyl(x, y, .07, T, T + .8, 'pale', {noLine: true})); s.push(cyl(x + .14, k % 2 ? .4 : .6, .035, T, T + 3.6, k % 2 ? 'pale' : 'iron')); }
@@ -3414,16 +3415,21 @@ export const MODELS = {
     for (const x of [.12, .78]) s.push(box(x, .2, 6.6, x + .1, .78, 10.2, c), box(x - .01, .2, 9.8, x + .11, .44, 14.2, c), ell(x + .05, .28, 10, .06, .08, 1.4, c));      // the arms and the wings
     for (const x of [.2, .35, .5, .65, .8]) s.push(sph(x, .19, 5.2, .35, 'gold', {noLine: true}));      // brass studs along the front
     return {w: 1, h: 1, solids: s, dims: {seat: 7.2}}; },
-  trestleboard: (v) => { const T = 10, m = v % 2 ? 'wood' : 'oak', s = [];
-    s.push(box(.04, .26, T - 2, 1.96, .5, T, m), box(.04, .5, T - 2, 1.96, .74, T, m));      // two planks side by side
-    for (const x of [.34, 1.66]){ s.push(rod([x, .3, 0], [x, .5, T - 2.4], 1.1, m), rod([x, .7, 0], [x, .5, T - 2.4], 1.1, m), box(x - .08, .3, T - 3.2, x + .08, .7, T - 2, m)); }      // the trestles, splayed, and their heads
-    s.push(rod([.3, .5, 3.4], [1.7, .5, 3.4], 1.2, m), box(.2, .47, 2.6, .26, .53, 4.2, 'oak', {noLine: true}), box(1.74, .47, 2.6, 1.8, .53, 4.2, 'oak', {noLine: true}));      // the stretcher pegged through them
-    if (v & 2){ s.push(cyl(.6, .44, .07, T, T + 4.2, 'clay'), cyl(1.2, .56, .1, T, T + 1.4, 'pale'), cyl(1.48, .42, .09, T, T + 1.2, 'wood')); }
+  /* (437, the user of his tavern and mess hall: "all of these types ... need rework"; the board and its bench were one
+     width, one height and one wood, so a row of them read as loose planks: the board now nearly a cell deep, of thick
+     pale scrubbed planks on dark trestles, laid with bowls, mugs and a jug; the bench narrow, dark, lower, drawn up to the
+     board at its front, -y, its sitters with it, src/world/seats.js) */
+  trestleboard: (v, sd) => { const T = 10.6, s = [], k0 = sd | 0;
+    s.push(box(.05, .1, T - 3, 1.95, .9, T - 1.8, 'pittimber', {noLine: true}));      // the bearer under the planks, dark in their joints
+    for (const [y0, y1, d] of [[.04, .34, 0], [.355, .645, .05], [.66, .96, .02]]) s.push(box(.02 + d, y0, T - 1.8, 1.98 - (.05 - d), y1, T, 'scrub'));      // three thick planks, their ends uneven
+    for (const x of [.36, 1.64]){ s.push(rod([x, .14, 0], [x, .42, T - 3], 1.5, 'oak'), rod([x, .86, 0], [x, .58, T - 3], 1.5, 'oak'), box(x - .07, .08, 0, x + .07, .92, 1.2, 'oak'), box(x - .07, .12, T - 4, x + .07, .88, T - 2.8, 'oak')); }      // the trestles, splayed, on their feet
+    s.push(rod([.3, .5, 3.4], [1.7, .5, 3.4], 1.3, 'oak'));      // the stretcher
+    tableLaid(s, 2, T, k0, v & 2 ? 1 : 0);
     return {w: 2, h: 1, solids: s, dims: {top: T}}; },
-  trestlebench: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [];
-    for (const x of [.24, 1.76]) s.push(box(x - .05, .34, 0, x + .05, .66, 5.8, m), box(x - .08, .3, 0, x + .08, .7, .8, m));      // the trestle ends on their feet
-    s.push(box(.06, .32, 5.8, 1.94, .68, 7.2, m), rod([.24, .5, 2.6], [1.76, .5, 2.6], .9, m, {noLine: true}));      // the seat plank, the stretcher
-    return {w: 2, h: 1, solids: s, dims: {seat: 7.2}}; },
+  trestlebench: (v) => { const m = v % 2 ? 'wood' : 'oak', s = [], Y = .3, B = 6.4;      /* (drawn up to its board: its middle at .3 of the cell from the board's side) */
+    for (const x of [.24, 1.76]) s.push(rod([x, Y - .17, 0], [x, Y - .07, B - 1.4], 1.2, 'oak'), rod([x, Y + .17, 0], [x, Y + .07, B - 1.4], 1.2, 'oak'));
+    s.push(box(.06, Y - .14, B - 1.5, 1.94, Y + .14, B, m), rod([.24, Y, 2.4], [1.76, Y, 2.4], .9, 'oak', {noLine: true}));      // the one narrow plank, the stretcher
+    return {w: 2, h: 1, solids: s, dims: {seat: B}}; },
   /* the raised floor (iq-m5-336a; the user, 26 Nov: the lodge's staff "climb a ladder into nothing"): a loft on posts,
      reusable wherever a room wants a floor above (the household lodge's sleeping loft; the trophy hall's gallery to come).
      Two cells long like a bed, built along x with its back at x = 0 (against the wall, on a ledger) and its open front at
@@ -4457,7 +4463,17 @@ function scaleZ(S, f){ return S.map(q => { const t = Object.assign({}, q); t.bb 
 const PLANK_LEN = [[2.6, 1.9, 2.4, 2.2], [1.4, 2.5, 2.1, 2.7], [2.2, 2.3, 1.8, 2.6]];      // each plank row's board lengths, staggered so no two joints line up
 function planks(n, y0s, z0, z1, m, s, gap){ y0s.forEach(([y0, y1], r) => { let x = 0, j = 0; while (x < n - .02){ const L = PLANK_LEN[r % 3][j++ % 4], x1 = n - x - L < .9 ? n : x + L;
   s.push(box(x + (x > 0 ? gap/2 : .02), y0, z0, x1 - (x1 < n ? gap/2 : .02), y1, z1, m)); x = x1; } }); }
-function feastTable(n, v, sd){ const T = 10, s = [], feast = v & 1, bare = v & 2, top = T, M = bare ? 'wood' : 'oak';
+/* one table laid as people leave it (437): a bowl or a trencher and a mug at each place, by its own edge of the board, a
+   place here and there empty; down the middle a jug, a loaf on its board, a candle; full 1 a full table, every place set */
+function tableLaid(s, n, T, sd, full){ for (let k = 0; k < n; k++) for (const f of [0, 1]){ if (hh(k*2 + f, sd, 91) < (full ? .06 : .28)) continue;
+    const x = k + .5 + (hh(k, f + 4, sd) - .5)*.12, y = f ? .8 : .2, sx = f ? 1 : -1, r = hh(k + 9, f, sd);
+    if (r < .6) s.push(cyl(x, y, .115, T, T + 1.5, r < .3 ? 'pale' : 'clay', {cut: [cyl(x, y, .085, T + .8, T + 3, 'clay')]}), ell(x, y, T + .9, .08, .08, .5, 'russet', {noLine: true}));
+    else s.push(cyl(x, y, .14, T, T + .6, 'pale', {noLine: true}), ell(x, y, T + 1.2, .08, .06, 1, 'bread'));
+    s.push(cyl(x + .24*sx, y - .03*sx, .058, T, T + 2.8, k % 2 ? 'iron' : 'clay')); }
+  const j = .34 + hh(sd, 3, 92)*.2; s.push(cyl(j, .5, .085, T, T + 3.6, 'clay'), cyl(j, .5, .055, T + 3.6, T + 4.3, 'clay', {noLine: true}));      // the jug
+  s.push(box(1, .4, T, 1.4, .6, T + .5, 'oak'), ell(1.2, .5, T + 1.9, .15, .08, 1.7, 'bread'));      // the loaf on its board
+  if (hh(sd, 5, 93) < .5) s.push(cyl(.86, .52, .07, T, T + .5, 'iron', {noLine: true}), cyl(.86, .52, .028, T + .5, T + 2.8, 'cream'), box(.845, .505, T + 2.8, .875, .535, T + 4.3, 'fire', {noShadow: true, noLine: true})); }
+function feastTable(n, v, sd){ const T = 10, s = [], feast = v & 1, bare = v & 2, top = T, M = bare ? 'scrub' : 'oak';
   // the trestles: an A-frame across the board at each end and every two cells, a foot under it, a bearer under the board
   const legs = [.42]; for (let x = 2; x < n - .9; x += 2) legs.push(x); legs.push(n - .42);
   for (const x of legs){ s.push(rod([x, .2, 0], [x, .44, T - 2.6], 1.6, 'oak'), rod([x, .8, 0], [x, .56, T - 2.6], 1.6, 'oak'), box(x - .08, .12, 0, x + .08, .88, 1.4, 'oak'), box(x - .07, .14, T - 3.8, x + .07, .86, T - 2.6, 'oak')); }

@@ -15,6 +15,7 @@ import { STYLES } from './wallart.js';
 import { setGroundLook } from './ground.js';
 import { armsOf } from './walldeco.js';
 import { SPAN } from './hallrooms.js';
+import { blankBack } from '../world/catalogue.js';      /* (437) */
 import { rivalTrophies } from './trophyread.js';      // a rival's own best few on its walls (iq-m5-311)
 
 /* the country's stone, lightest first, and how it weathers (view/wallart.js's looks) */
@@ -96,7 +97,9 @@ export function dressRival(run, g){
    weapon stand, a glory guild's high seat as its canopied throne, each standard inside their rooms as their banner stand. RIVAL_HX: the knob */
 export const RIVAL_HX = {on: true, swap: {gloryseat: 'hx_rivalthrone', gearchest: 'hx_liverychest', polerack: 'hx_rivalarms', weaponrack: 'hx_rivalarms'}, banners: true, head: true};      /* (head: its own hearth and dais of state, rivalHead) */
 const SWAPPED = new WeakMap();
-export function rivalLook(o){ const t = RIVAL_HX.on && RIVAL_HX.swap[o.type]; if (!t) return o; let q = SWAPPED.get(o); if (!q){ q = Object.assign({}, o, {type: t}); SWAPPED.set(o, q); } q.x = o.x; q.y = o.y; return q; }
+/* a settle or a dresser whose plain back would face the eye: a backless bench, a low livery chest (437) */
+const LOW = {hisettle: 'hx_hearthbench', settle: 'hx_hearthbench', dresser: 'hx_liverychest'};
+export function rivalLook(o){ const t = RIVAL_HX.on && (RIVAL_HX.swap[o.type] || LOW[o.type] && blankBack(o.type, o.v) && LOW[o.type]); if (!t) return o; let q = SWAPPED.get(o); if (!q){ q = Object.assign({}, o, {type: t}); SWAPPED.set(o, q); } q.x = o.x; q.y = o.y; return q; }
 export function rivalPieces(d){ const out = []; if (!RIVAL_HX.on || !RIVAL_HX.banners || !d.cut) return out; const W = d.W;
   for (const p of d.props){ if (p.type !== 'f_standard' || p.r3) continue; const x = Math.floor(p.x), y = Math.floor(p.y); if (!d.cut[y*W + x]) continue;
     p.r3 = true; out.push({type: 'hx_rivalbanner', v: 0, x, y, w: 1, h: 1, from: p}); }

@@ -773,9 +773,9 @@ export function hallModels(MODELS, MAT, P){
     return {w: 1, h: 1, solids: s}; };
   // the tavern booth (2x2): two high-backed settles face to face across a narrow board, tankards and a candle on it
   MODELS.hx_boothsettle = (lk) => { const s = [], c = CL[(lk + 2) & 3];
-    for (const [y0, y1, back] of [[.05, .55, .05], [1.45, 1.95, 1.83]]){ s.push(box(.06, y0, 0, 1.94, y1, 5.6, 'oak'), box(.08, y0 + .02, 5.6, 1.92, y1 - .02, 6.4, c, NL));
-      s.push(box(.04, back, 0, 1.96, back + .12, 18, 'oak'), box(.02, back - .02, 18, 1.98, back + .14, 19, 'oak', NL));
-      for (const x of [.04, 1.84]) s.push(box(x, y0, 0, x + .12, y1, 10, 'oak'), sph(x + .06, y1 - .04, 10.4, .7, 'oak', NL)); }
+    for (const [y0, y1, back, H] of [[.05, .55, .05, 18], [1.45, 1.95, 1.83, 8]]){      /* (the near settle low-backed, so its plain back never shuts the board off from the eye, 437) */ s.push(box(.06, y0, 0, 1.94, y1, 5.6, 'oak'), box(.08, y0 + .02, 5.6, 1.92, y1 - .02, 6.4, c, NL));
+      s.push(box(.04, back, 0, 1.96, back + .12, H, 'oak'), box(.02, back - .02, H, 1.98, back + .14, H + 1, 'oak', NL));
+      for (const x of [.04, 1.84]) if (H > 10) s.push(box(x, y0, 0, x + .12, y1, 10, 'oak'), sph(x + .06, y1 - .04, 10.4, .7, 'oak', NL)); }
     s.push(box(.24, .78, 10, 1.76, 1.22, 11, 'oak'), box(.9, .86, 0, 1.1, 1.14, 10, 'oak'), box(.6, .82, 0, 1.4, 1.18, 1, 'oak', NL));
     tank(s, .5, .9, 11); tank(s, 1.4, 1.1, 11); s.push(cyl(.95, 1, .08, 11, 11.8, 'hx_pewter', NL)); candle(s, 1.05, .98, 11.8, 2);
     return {w: 2, h: 2, solids: s, dims: {seat: 6.4}}; };
