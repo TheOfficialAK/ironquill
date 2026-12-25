@@ -645,7 +645,7 @@ const STATES = [
     q.hud.open({k: 'room', id: 'forge', back: 'hallmap'}); await new Promise(z => setTimeout(z, 600));`],
   ['lost-vault', `q.hud.open({k: 'vault', back: 'hallmap'}); await new Promise(z => setTimeout(z, 600));`],
   ['lost-site', `q.hud.open({k: 'site', id: window.__lost.s}); await new Promise(z => setTimeout(z, 600));`],
-  ['lost-quest', `const QL = await import('/src/sim/questlog.js'), e = QL.questLog(q.guild).find(z => z.src === 'horde'); q.hud.open(e ? {k: 'quests', sel: e.key, key: e.key} : {k: 'quests'}); await new Promise(z => setTimeout(z, 600));`],
+  ['lost-quest', `const QL = await import('/src/sim/questlog.js'), e = QL.questLog(q.guild).find(z => z.src === 'horde'); q.hud.open(e ? {k: 'quest', key: e.key, prev: {k: 'quests'}} : {k: 'quests'}); await new Promise(z => setTimeout(z, 600));`],
   ['lost-away', `const G = q.guild, K = window.__lost; G.stash = K.stash; G.gold = K.gold; G.realm.renown = K.renown; G.rooms = K.rooms; q.hud.open({k: 'vault', back: 'hallmap'}); await new Promise(z => setTimeout(z, 300));`],
   ['mon-cleared', `const G = q.guild, R = G.realm.raids, S = G.realm.beasts; R.live = null; R.plan = null; R.after = null; R.mon = null; R.protectUntil = 0; delete G.realm.coCall; if (S){ S.ask = null; S.giant = null; S.list = []; S.next = 1e9; S.hunt = null; } q.hud.note = null; q.hud.modal = null; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 1200));`],
   // worst-case content (iq-m5-215, the history audit's recommendation 6): the longest guild, place and hero names, seven-digit
