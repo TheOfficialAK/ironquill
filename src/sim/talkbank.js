@@ -1233,6 +1233,13 @@ export const TOPICS = [
       'held|triumphant|All that way, and they got no further than our blades.', 'held|weary|I\'ll smell of monster for a week.', 'held|Did everyone eat? You fight, then you eat.', 'lost|gloomy|They walked through us like tall grass.', 'lost|tense|We should have cleared that place when we heard.'),
     ex: L(['wreck|How long, do the masons say?', 'A few days. Longer if you keep asking them.'], ['held|triumphant|Did you see the size of it?', 'I saw the inside of its mouth, thank you.'], ['lost|gloomy|Is everybody accounted for?', 'Everybody. Bruised, not broken.'], ['wreck|gloomy|They clawed the walls.', 'Walls can be scrubbed. We\'re all still here.']),
     house: L('wreck|Mind your feet, there\'s glass and splinters yet.', 'held|I\'ve found a tooth in the flower bed. As long as my hand.', 'Bones in one barrow, boards in the other, please.')},
+  /* a party asked along to a dungeon (438; sim/bring.js): on its way to meet the Company, or the Company waiting at the mouth */
+  {id: 'bring_along', feat: ['iq-m5-438'], where: 'hall,town,camp', w: 1.1,
+    live: g => { const R = g.realm || {}, B = R.bring, T = R.trip || {}; if (!B || !B.picks || !B.picks.length) return null; return {k: `${B.out ? 'road' : 'asked'}|${B.picks[0][0] === 'g' ? 'guild' : 'own'}`.replace('|', '')}; },
+    say: L('askedguild|They said yes. Now we have to look as if we expected it.', 'askedguild|eager|More blades beside us. I like this one already.', 'askedown|merry|Our own lot are coming along. About time.', 'roadguild|I wonder what they sing on the march.', 'roadguild|wry|Somebody hide the good bread before their company gets to it.',
+      'roadown|They will want to walk in front. Let them, for a bit.'),
+    ex: L(['askedguild|Do you trust them at your back?', 'I trust them at their own. That is a start.'], ['askedown|Think they are ready for it?', 'They think so. That is half of ready.'], ['roadguild|tense|What if they are late?', 'Then we wait. Nobody goes in short.'], ['roadown|merry|It will be good to have them with us.', 'Tell them that. They will be unbearable for a week.']),
+    folk: L('roadguild|Two banners on one road? Somebody\'s in for it.'), house: L('askedown|Extra bread in the packs, then. They eat like horses, that squad.')},
   /* a hall raid lost to monsters (sim/lostraid.js): what they dragged off, the masons' bill, low spirits */
   {id: 'mon_lost', feat: ['iq-m5-434'], where: 'hall,town,camp', w: 1.3,
     live: g => { const L = lootOf(g)[0], c = []; if (L) c.push({k: 'taken', site: L.name}); if (lowK(g)) c.push({k: 'low'}); if (Object.values(wrecksOf(g)).some(w => w.lost && w.asked && !w.paid)) c.push({k: 'bill'}); return c.length ? c[day(g) % c.length] : null; },
@@ -1902,6 +1909,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-438': {what: 'parties asked along to a dungeon, another guild\'s or a squad of ours, met at the mouth; a large dungeon\'s great hall', topics: ['bring_along'], run: ['greathall', 'together']},
   'iq-m5-434': {what: 'a hall raid lost to monsters: the pieces dragged off to a dungeon, the masons\' unpaid bill, a shaken guild; a horde grown while its dungeon was left, too few at home, the Company called in', topics: ['mon_lost', 'mon_stir']},
   'iq-m5-432': {what: 'monsters at the hall: a dungeon stirring, the horde on the road, the fight in the grounds, the days after with rooms wrecked or the hall held', topics: ['mon_stir', 'mon_after']},
   'squad-names': {what: 'the squads\' own names: how they came by them, and a new one earned by a great deed', topics: ['squad_name', 'squad_renamed']},
@@ -2112,6 +2120,7 @@ export const SAMPLES = {
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
   beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],
+  bring_along: [{k: 'askedguild'}, {k: 'askedown'}, {k: 'roadguild'}, {k: 'roadown'}],
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],

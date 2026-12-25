@@ -73,13 +73,22 @@ export const RUN_BANK = [
       ['clinker|Feel that? Warm air, from a dead seam.', 'Hask said the third crosscut. Keep counting.'], ['clinker|tense|The walls are sweating.', 'Rock shouldn\'t do that. Nor should my hands.'],
       ['priory|Mind the water, the floor\'s gone soft.', 'If the clerks hid anything, they hid it high and dry.'], ['priory|gloomy|Nobody\'s prayed down here in a long while.', 'Long enough for the fen to take it back.'],
       ['wolfsgate|Whoever built this fort meant to keep the pass.', 'Then we\'ll keep it for them.'], ['wolfsgate|weary|My breath\'s freezing on my collar.', 'Keep moving. It\'s warmer when you\'re fighting.'])},
-  {id: 'together', feat: ['iq-m5-330b'], a: 'any', b: 'other',
-    live: run => run.allies && run.allies.length && !run.inFight ? {k: run.graid ? 'raid' : 'joint', with: run.allies[0].name.replace(/^The /, 'the ')} : null,
+  {id: 'together', feat: ['iq-m5-330b', 'iq-m5-438'], a: 'any', b: 'other',
+    live: run => run.allies && run.allies.length && !run.inFight ? {k: run.graid ? 'raid' : String(run.allies[0].id).startsWith('sq') ? 'own' : 'joint', with: run.allies[0].name.replace(/^The /, 'the ')} : null,
     ex: X(['joint|Strange, having another lot behind us.', 'I\'ll take more blades over fewer.'], ['joint|wry|They walk louder than we do.', 'And fight harder than they look. Leave them be.'],
       ['joint|tense|Keep an eye on their healer. If she drops, we carry them too.', 'Then we don\'t let her drop.'], ['joint|Their captain asked me the way down.', 'Did you know it?'],
       ['joint|merry|Good to share the dark for once.', 'Good to share the bill for bandages.'], ['raid|awed|Twelve of us on one stair. I never thought I\'d see it.', 'Wait till the heart. It\'ll need every one.'],
       ['raid|tense|Their wing, their lead. We follow for once.', 'Suits me. My feet are tired of being first.'], ['raid|grim|Two locks left on the heart.', 'Then two more levers, and no more talking.'],
+      ['own|merry|Look who finally gets to see how we do it.', 'We taught you the first half of it, you know.'], ['own|Good to have more of our own down here.', 'Same table tonight, then. All of us.'],
+      ['own|wry|Your lot step on my heels one more time...', 'Walk faster, then.'], ['own|tense|Stay where I can hear you, all of you.', 'We\'re not going anywhere without you.'],
       ['raid|eager|One more wing and we\'re at the master.', 'Stay close. A crowd is only strong if it holds.'], ['raid|wry|Too many cooks in this kitchen.', 'Too many cooks, and every one with an axe.'])},
+  /* a large dungeon's great hall (438): stood in, with nothing left on its feet there */
+  {id: 'greathall', feat: ['iq-m5-438'], a: 'any', b: 'other',
+    live: run => { if (run.inFight || !run.d || !run.d.large || !run.d.roomOf) return null; const h = run.heroes.find(q => q.alive && !q.downed); if (!h) return null; const r = run.d.roomOf[Math.floor(h.y)*run.d.W + Math.floor(h.x)], rm = r >= 0 ? run.d.rooms[r] : null;
+      if (!rm || rm.set !== 'court') return null; return {k: run.foes.some(f => f.alive && f.room === r) ? 'held' : 'still'}; },
+    ex: X(['still|awed|I can\'t see the roof. Can you see the roof?', 'No. I can hear it, though.'], ['still|awed|How many hands did it take to raise these?', 'More than anyone thought to write down.'],
+      ['still|Listen. Your steps come back a breath late.', 'Then whoever is ahead heard us a breath ago.'], ['still|wry|I\'d hate to sweep it.', 'Somebody did. Every morning, I\'d wager.'],
+      ['still|gloomy|All this room, and nobody left to stand in it.', 'We\'re standing in it.'], ['held|tense|Not so loud. This place carries.', 'I\'m barely breathing as it is.'], ['held|grim|They\'ve filled the far end.', 'Then we don\'t meet them in the middle.'])},
   {id: 'items', feat: ['iq-m5-333'], a: 'any', b: 'other',      /* items made to matter (iq-m5-333): the packs running low, a rest without bread, a draught or a bandage just used */
     live: run => { if (run.inFight) return null; const L = run.ilog || {}, S = run.supplies || {}, at = k => L[k] && L[k].n;
       if (at('pot_hp') && (S.pot_hp || 0) <= 2) return {k: S.pot_hp ? 'low' : 'none'}; if (L.bread && L.bread.hungry) return {k: 'hungry'};
