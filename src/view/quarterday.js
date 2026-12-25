@@ -18,7 +18,7 @@ import { bedPlan, SLEEP_IN } from '../sim/beds.js';      // who sleeps where, th
 export const QDAY = {
   jitter: .35,      // hours either way each boundary of a person's day moves, by the person and the day
   late: 1.2,        /* a person's own hours (iq-m5-435): the lark's or the owl's bedtime this many hours from the usual, the same every day (never past midnight, where one day's plan gives way to the next) */
-  rise: 1.25,       /* and their rising, with it: the lark up early, the owl late, each with a night's sleep */
+  rise: 1.5,       /* and their rising, with it: the lark up early, the owl late, each with a night's sleep */
   drift: .15,       /* hours either way bedtime and rising move from one day to the next: a habit, near enough */
   walkH: 1.5/1.6/75,        /* hours of the Quarter's day to walk one cell (view/hallmap.js tick: 1.6 cells a second, 75 of the clock's seconds an hour, the clock at 1.5) */
   mealJitter: .55,  /* a meal's start, each their own: they drift in over an hour or so and set off at their own times, never all at once

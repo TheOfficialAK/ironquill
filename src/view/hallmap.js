@@ -647,12 +647,12 @@ export class HallMap {
     const S = pool.length > 1 && Math.random() < .5 ? pick(pool) : pool[0];
     const B = S.memorial ? null : (L.bld || []).find(b => b.id === S.room); if (!S.memorial && !B) return null;
     const pose = force || siteWork(S, Math.random()), name = S.memorial ? 'the founders\' memorial' : roomName(S.room), objs = this.siteObjs.filter(o => o.siteId === S.room), taken = this.spotsTaken ? this.spotsTaken(w) : new Set();
-    const near = types => { const c = objs.filter(o => types.includes(o.type)); for (let n = 0; n < 4 && c.length; n++){ const o = pick(c), at = this.bedside(o); if (at && !taken.has(Math.floor(at[0]) + ',' + Math.floor(at[1]))) return {at, face: {x: o.x + .5, y: o.y + .5}}; } return null; };
+    const near = types => { const c = objs.filter(o => types.includes(o.type)); for (let n = 0; n < 4 && c.length; n++){ const o = pick(c), at = this.bedside(o); if (at && this.walkable(at[0], at[1]) && !taken.has(Math.floor(at[0]) + ',' + Math.floor(at[1]))) return {at, face: {x: o.x + .5, y: o.y + .5}}; } return null; };
     const wallSpot = () => { const out = [];
       if (S.memorial){ const M = this.memorialPlot(); for (const [x, y] of [[M.x - 1, M.y], [M.x - 1, M.y + 1], [M.x + 2, M.y], [M.x + 2, M.y + 1], [M.x, M.y - 1], [M.x + 1, M.y - 1]]) out.push([x, y, x < M.x ? M.x : x > M.x + 1 ? M.x + 1 : x, y < M.y ? M.y : y, true]); }
       else if (S.retier){ for (let x = B.x; x < B.x + B.w; x++) out.push([x, B.y + B.h, x, B.y + B.h - 1]); for (let y = B.y; y < B.y + B.h; y++) out.push([B.x + B.w, y, B.x + B.w - 1, y]); }
       else { for (let x = B.x + 1; x < B.x + B.w - 1; x++) out.push([x, B.y + 1, x, B.y], [x, B.y + B.h - 2, x, B.y + B.h - 1]); for (let y = B.y + 2; y < B.y + B.h - 2; y++) out.push([B.x + 1, y, B.x, y], [B.x + B.w - 2, y, B.x + B.w - 1, y]); }
-      const ok = out.filter(([x, y, wx, wy, any]) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x] && (any || d.tiles[wy*d.W + wx] === 0) && !taken.has(x + ',' + y)); if (!ok.length) return null;
+      const ok = out.filter(([x, y, wx, wy, any]) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1 && !d.block[y*d.W + x] && (any || d.tiles[wy*d.W + wx] === 0) && !taken.has(x + ',' + y) && this.walkable(x, y)); if (!ok.length) return null;      /* (only by a wall they can walk to: one shut in between the pieces of the works had no way home, iq-m5-435) */
       const [x, y, wx, wy] = pick(ok); return {at: [x + .5, y + .5], face: {x: wx + .5, y: wy + .5}}; };
     const dur = () => 6 + Math.random()*6;
     if (pose === 'haul'){ const a = near(WORK_AT.haul), b = wallSpot(); if (a && b) return {spot: a, act: 'build', pose: 'rummage', dur: 1.8, site: S.room, words: workWords('haul', S, name), then: {spot: b, act: 'build', pose: 'mallet', carry: 'haul', site: S.room, dur: 3 + Math.random()*3, words: workWords('mallet', S, name)}}; }
@@ -1400,7 +1400,7 @@ export class HallMap {
      off the screen outside (15 Dec). (11 Dec, the user: people stood about at the gate on their way out: one fixed point at
      the end of the road, where they go and are gone, never a fresh random spot each tick to stand at for ten minutes) */
   goOut(k, w, A, RD){ const [gx, gy] = RD ? RD[0] : A.gate;
-    if (w.leaving && Math.hypot(w.x - A.gate[0], w.y - A.gate[1]) < 1.5) w.outGate = true;
+    if (w.leaving && Math.hypot(w.x - A.gate[0], w.y - A.gate[1]) < 2.5) w.outGate = true;
     if (w.leaving && RD && w.outGate && !this.onScreen(w.x, w.y) && outsideGate(A, w) || Math.hypot(w.x - gx, w.y - gy) < 1.6 || w.leaving && Date.now() - (w.leftAt || (w.leftAt = Date.now())) > (this.onScreen(w.x, w.y) ? 240000 : 70000)){ unseat(w, this.seats); this.walkers.delete(k); return; }
     if (!w.leaving){ unseat(w, this.seats); w.leaving = true; w.wait = 0; w.job = {spot: {at: [gx, gy]}, act: 'stand', dur: 4, go: [gx, gy], words: w.staff && w.staff.mason ? 'Off home, the day\'s work done.' : undefined}; w.t = 0; w.path = this.route(w, gx, gy); } }
   /* the Quarter to view/leave.js (iq-m5-194): the gate's outer end, who is still home, how they break off */
