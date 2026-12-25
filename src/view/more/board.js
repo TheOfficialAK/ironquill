@@ -22,10 +22,10 @@ export function boardModels(MODELS, MAT, P){
     if (n >= 3) candle(s, n - .18, .5, 12.6, 3);
     return {w: n, h: 1, solids: s, dims: {counter: 12.6}}; };
   MODELS.bx_backbar2 = backbar(2); MODELS.bx_backbar3 = backbar(3);
-  MODELS.bx_barstool = (v) => { const m = W(v), s = [cyl(.5, .5, .2, 8.2, 9.4, (v & 1) ? 'leather' : m)];      // four raked legs, a foot rail round them, a round seat
-    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.push(rod([.5 + a*.21, .5 + b*.21, 0], [.5 + a*.1, .5 + b*.1, 8.4], 1.05, m));
+  MODELS.bx_barstool = (v) => { const m = W(v), s = [cyl(.5, .5, .2, 7.2, 8.4, (v & 1) ? 'leather' : m)];      // four raked legs, a foot rail round them, a round seat
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.push(rod([.5 + a*.21, .5 + b*.21, 0], [.5 + a*.1, .5 + b*.1, 7.4], 1.05, m));
     for (const [a, b, c, d] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) s.push(rod([.5 + a*.17, .5 + b*.17, 3], [.5 + c*.17, .5 + d*.17, 3], .7, m, NL));
-    return {w: 1, h: 1, solids: s, dims: {seat: 9.4}}; };
+    return {w: 1, h: 1, solids: s, dims: {seat: 8.4}}; };
   /* a small round table: a thick pale top on a turned post and four feet; on it, by the look: 0 mugs and a candle, 1 a jug,
      bread and cheese, 2 cards and coins, 3 a plate scraped clean and a mug left */
   MODELS.bx_pubtable = (v, sd) => { const m = W(v), T = 10.6, k = v & 3, s = [];

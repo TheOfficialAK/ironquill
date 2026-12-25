@@ -2805,7 +2805,7 @@ function display(b, C, D, Q){
   for (let i = 0; i < D.wall.length && n < Math.round((iw + ih)*.55); i++){ const id = D.wall[i], E = entry(id); if (!E) continue;
     for (let j = 0; j < wallCells.length; j++){ const [x, y] = wallCells[(j*2 + start + i) % wallCells.length]; if (way.has(at(x, y)) || counter && x === ix && y > iy && y <= iy + 3) continue;      /* (the way round behind the counter kept: its end and the trader's lane) */
       const v = id === 'suitstand' ? suitLook(C.P, i) : id === 'goodsshelf' || id === 'potionshelf' || id === 'boltrack' || id === 'helmshelf' ? i + r.int(0, 3) : r.int(0, 3);
-      if (PL.put(id, x, y, v, Object.assign({test, noRepeat: true}, E.k === 'model' ? {in: b} : null, E.front != null ? {face: 'wall'} : null))){ tall.add(at(x, y)); n++; break; } } }
+      if (PL.put(id, x, y, v, Object.assign({test, noRepeat: true}, E.k === 'model' ? {in: b} : null, E.front != null ? {face: x === ix && y > iy ? 1 : 0} : null))){ tall.add(at(x, y)); n++; break; } } }      /* (its back to the wall its cell stands at: near the corner the nearest wall by pull was the other one, and a rack stood out on the floor, 437) */
   // out on the floor: near the room's middle, short of the counter's front, never at the wall
   const y0 = counter ? iy + 4 : iy + 1, cells = []; for (let y = y0; y <= Y1 - 1; y++) for (let x = ix + 1; x <= X1 - 1; x++) if (!way.has(at(x, y))) cells.push([Math.abs(x - (ix + iw/2)) + Math.abs(y - (y0 + Y1)/2) + r()*.5, x, y]);
   cells.sort((p, q) => p[0] - q[0]);

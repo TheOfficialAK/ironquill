@@ -37,7 +37,7 @@ function layMess(L, b, {put}){ const at = layer(b, put), d = L.d;
   // the kitchen end: the flour, the fire and the pot (the sim's own), the washing-up; the cook's walk; the serving counter
   at('hx_flourbin', 0, 0, 0, {face: 1}); at('bx_washup', 0, 4, 0, {face: 1}); at('bx_servery', 2, 1, b.t >= 2 ? 1 : 0, {face: 1});
   // the long board down the middle of the hall, its benches either side stopping short of the door's way in; the store by the wall
-  const n = b.w - 4; at('feasttable' + n, 4, 2, 2, {face: 0}); at('feastbench' + n, 4, 1, 0, {face: 0}); at('feastbench' + (n - 1), 5, 3, 0, {face: 0});
+  const n = b.w - 4; at('feasttable' + n, 4, 2, 2, {face: 0}); at('feastbench' + n, 4, 1, 0, {face: 0}); at('f_stool', 5, 3); at('feastbench' + (n - 2), 6, 3, 0, {face: 0});      /* (a stool, then the bench: its lengths fall in with the board's own, so neither is drawn over the other) */
   at('barrelstack', b.w - 1, 0, b.t % 3); if (b.t >= 3) at('f_kegs', b.w - 2, 0, 0); if (b.t >= 4) at('f_candelabra', b.w - 1, b.h - 1, 0);
   /* where people stand: along the counter for a bowl, behind it with the ladle, at the pot, the bin, the tub and the board's end */
   const S = (x, y, fx, fy, type) => ({at: [b.x + x + .5, b.y + y + .5], face: {x: b.x + fx + .5, y: b.y + fy + .5, type}, type});
