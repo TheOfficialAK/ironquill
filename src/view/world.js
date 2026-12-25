@@ -836,9 +836,6 @@ export class WorldView {
           if (n >= 32 || inAV()){ F.l.skip = true; continue; } }      /* (no room left above, or in the HUD's own boxes, the chronicle and party panel among them: unsaid this frame rather than drawn over another) */
         laid.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h}); F.l.drawX = F.x; F.l.drawY = F.y; (globalThis.__IQ_FLOATS || {}).on && globalThis.__IQ_FLOATS.boxes.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h, text: F.l.text});
         if (F.l.call && (F.l.alpha == null || F.l.alpha > .3)) tbox('callout', F.x - F.w/2, top(), F.w, F.h, F.l.text); } }
-    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = (l.alpha == null ? 1 : l.alpha)*(l.fade ? .2 : 1); const lx = l.drawX != null ? Math.round(l.drawX) : Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? doubled(g, l.text, lx, ly - (l.sc - 1)*8, l.col, 'center', {s: l.sc, shadow: '#1a0e08'}) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
-      if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
-    g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
     { const names = this.labels.filter(l => l.kind === 'name'), lay = stackNames(names, k, textWidth, this.minLabelY, this.maxLabelY);
       /* (412, the user 19 Dec) any name tag a bubble covers fades while the bubble shows, whoever's it is, not only the
@@ -897,6 +894,10 @@ export class WorldView {
       if (pips){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + 13, 5, 3); } }
       if (l.busy){ g.fillStyle = '#f2c55e'; g.fillRect(bx, by + th - 1, tw, 1); }
       this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th, tip: l.tip}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2}); }
+    // the numbers and words of a fight in front of the plates (434, the user's photo: GATE LODGE over a healing number), as laid above
+    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = (l.alpha == null ? 1 : l.alpha)*(l.fade ? .2 : 1); const lx = l.drawX != null ? Math.round(l.drawX) : Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? doubled(g, l.text, lx, ly - (l.sc - 1)*8, l.col, 'center', {s: l.sc, shadow: '#1a0e08'}) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
+      if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
+    g.globalAlpha = 1;
     /* the speech, drawn last over everything it was laid clear of (laySpeech, 412): each bubble tight over its speaker, a
        longer tail down to the head where it stands a little higher, coming in on its turn */
     for (const sp of SP){ const {b, lines, tw, th, bx, tx, hx} = sp, by = sp.by + sp.rise, tipY = sp.tipY + sp.rise;
