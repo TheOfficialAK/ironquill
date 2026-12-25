@@ -47,7 +47,8 @@ function coOn(g){ const R = (g.realm || {}).raids || {}, P = R.plan, S = (R.mon 
 export function companyBack(g){ const O = coOn(g); if (!O) return null; const R = g.realm, T = trip(g), was = (R.coCall || {}).was || {};
   const to = onRoad(g) && stands(g, was.to) ? was.to : null, foe = O.gate ? O.P.horde.master : 'the horde';
   const why = R.raids.live ? 'The fight has begun.' : null;
-  return {why, say: `${to ? `It turns round where it is and makes for ${placeName(to)} again.` : onRoad(g) ? 'It walks on to the hall, then goes where you or the Steward send it.' : T && T.phase === 'delve' ? 'It finishes its dungeon and goes on as it was.' : 'It is free to leave the hall again.'} A fare already paid is not given back. You can call it again.`,
+  const inside = T && T.phase === 'delve';
+  return {why, say: `${to ? `It turns round where it is and makes for ${placeName(to)} again.` : onRoad(g) ? 'It walks on to the hall, then goes where you or the Steward send it.' : inside ? 'It finishes its dungeon and goes on as it was.' : 'It is free to leave the hall again.'} A fare already paid is not given back. You can call it again.`,
     go(){ if (why) return why; delete R.coCall;
       if (O.gate) O.P.ask.ans = 'stay'; else (O.P || O.S).co = false;
       const P = O.P, A = P && P.read;
