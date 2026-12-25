@@ -202,6 +202,7 @@ import { trophiesSheet } from './trophysheet.js';      // TROPHIES: every trophy
 import { PRESETS, presetOf, applyPreset } from '../sim/presets.js';
 import { CHARTER_TABS, charterTabOf, CHARTER_DIALS, EDICTS, PRESET_SHORT } from './charterparts.js';      /* the Charter's tabs (iq-m5-334u) */      // Charter presets (iq-m5-266)      // collections (iq-m5-191)
 import { handbookSheet } from './handbooksheet.js';
+import { gateAsk } from '../sim/gatebeast.js';      // a great beast coming for the hall (its card, sim/gatebeast.js)
 import { bannerSheet } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf, finishOf, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost } from '../sim/livery.js';
@@ -3027,7 +3028,7 @@ export class Hud {
     const fb = null, fc = null;      // (FIND THE COMPANY's button and card gave way to the COMPANY tab, iq-m5-172)
     if (M){ const sb = sqC ? sqC.y - 26 : navY - 26 - fh - CHS; M.keepOut = [{x: 0, y: sb, w: W, h: H - sb}]; }      // the cards stacked above the nav (the feed, a rival's request, the threat, a gathering): the regions' names step aside from them
     // the map's labels: the site's grade and level always, its name where there is room
-    const seatUp = !!(G.realm.seatAsk && !G.realm.seatAsk.answer) || !!(G.realm.beasts && (G.realm.beasts.ask || (G.realm.beasts.giant && !G.realm.beasts.giant.answer))) || !!(G.realm.together && (G.realm.together.offer || (G.realm.together.calls || []).some(c => !c.answer)));      /* (a pact or an ally's call too, iq-m5-291) */      /* (a great beast's card too, iq-m5-277) */      // (the new seat's card waits: the arrival banner keeps out of its way)
+    const seatUp = !!(G.realm.seatAsk && !G.realm.seatAsk.answer) || !!gateAsk(G) || !!(G.realm.beasts && (G.realm.beasts.ask || (G.realm.beasts.giant && !G.realm.beasts.giant.answer))) || !!(G.realm.together && (G.realm.together.offer || (G.realm.together.calls || []).some(c => !c.answer)));      /* (a pact or an ally's call too, iq-m5-291) */      /* (a great beast's card too, iq-m5-277) */      // (the new seat's card waits: the arrival banner keeps out of its way)
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp && !seatUp ? (() => { const al = wrap(`THE COMPANY REACHES ${this.arrived.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24));      // (the arrival banner as it is drawn below, wider for a long name)
       return {x: Math.round(W/2 - bw/2) - 4, y: Math.max(Math.round(H*.36), cardB + 8) - 8, w: bw + 8, h: 38 + al.length*10 + 4}; })() : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;

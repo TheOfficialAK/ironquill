@@ -1133,7 +1133,7 @@ function frameBody(now){
     // a raid's pieces painted before it is shown (view/hallmap.js raidWarm, iq-m5-406): a dark cover meanwhile, 20 ms a frame
     // (the Quarter shown instead painted its own pieces in its own looks at once, no quicker), the raid's banner over it
     // a raid on our own hall fought in the living hall itself: no second hall, no cover (view/hallsiege.js)
-    const inHall = livingRaid(rv); hall.siege(inHall && !rv.catching ? rv : null);
+    const inHall = livingRaid(rv), sg0 = hall.sg; hall.siege(inHall && !rv.catching ? rv : null); if (hall.sg !== sg0) hallView._late = [];      /* (a line left waiting for room is not said into the fight, nor a shout after it) */
     let cold = rv && (!!rv.catching || !inHall && !hall.raidWarm(rv, 20));
     const warm = (v, P, done) => { if (!P.t0){ P.t0 = performance.now(); P.pb = 0; } v.warming = Math.max(PREBAKE.ms, P.pb); DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now();
       try { hallView.draw(wg, v, 1, vt); } finally { DEPTH.left = Infinity; v.warming = 0; }
