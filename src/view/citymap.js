@@ -2765,7 +2765,7 @@ function commonRoom(b, C, F){
    through the World Builder's placer (never on a way, a door's clear way, the common room's keeps or another piece),
    from the building's own stream; the rest of the room filled by its kit (KIT) round them. A place's metal and colours
    by its country and its own seed (suitLook) */
-const TRADE_WALLS = new Set(['store', 'bakery', 'stables', 'coltbarn', 'mulefold', 'smithy', 'forge', 'fishhall', 'weirs', 'tradepost', 'chandlery', 'ropewalk', 'glassworks', 'jeweller', 'tailor', 'boathouse', 'lifeboathouse', 'anvilhall', 'tannery', 'fitter', 'herbhouse', 'shipwrights', 'smackhouse', 'pithead', 'cuttershall', 'cartyard', 'masonyard', 'driftstore', 'stiltloft', 'cordhouse', 'hedgeshed', 'boilinghouse', 'baskethouse', 'mendhouse', 'fellerslodge', 'shoehouse']);
+const TRADE_WALLS = new Set(['store', 'bakery', 'stables', 'coltbarn', 'mulefold', 'smithy', 'forge', 'fishhall', 'weirs', 'tradepost', 'chandlery', 'ropewalk', 'glassworks', 'jeweller', 'tailor', 'boathouse', 'lifeboathouse', 'anvilhall', 'tannery', 'fitter', 'herbhouse', 'shipwrights', 'smackhouse', 'pithead', 'cuttershall', 'cartyard', 'masonyard', 'driftstore', 'stiltloft', 'cordhouse', 'hedgeshed', 'boilinghouse', 'baskethouse', 'mendhouse', 'fellerslodge', 'shoehouse', 'sluicehouse', 'bellhut', 'guidehut', 'passhouse', 'barhouse', 'crosshouse']);
 const DISPLAY = {
   armoury: {wall: ['suitstand', 'helmshelf', 'polerack', 'suitstand', 'helmshelf', 'suitstand'], floor: ['armstable', 'swordbarrel'], hang: [['wd_blades', 0], ['wd_heater', 0], ['wd_armour', 0], ['wd_heater', 5], ['wd_blades', 1]]},
   arms: {wall: ['polerack', 'suitstand'], floor: ['swordbarrel'], hang: [['wd_heater', 2], ['wd_blades', 0]]},
@@ -3505,8 +3505,8 @@ export class CityMap {
       let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; if (w.own != null) w.snapIn = false; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
-      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p) w.path = p; else if (w.own != null){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = 2; continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (a passer-by with no way there thinks again, never put down there in sight, iq-m5-436) */
-      else if (w.own != null && !w.snapIn && paths >= 7 && this.inWin(w.x, w.y, 10)){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = .2; continue; }      /* (too many set out in one step: a moment later) */
+      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p) w.path = p; else if (w.own != null && !w.closing){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = 2; continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (a passer-by with no way there thinks again, never put down there in sight, iq-m5-436) */
+      else if (w.own != null && !w.snapIn && paths >= 7 && this.inWin(w.x, w.y, 10)){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = .2; continue; }      /* (too many set out in one step: a moment later; a keeper on the way home still going) */
       else if (w.animal === 'horse'){ w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; }
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;
