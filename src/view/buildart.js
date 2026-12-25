@@ -15,7 +15,7 @@ import { buildingLook, BOARDS } from '../world/identity.js';
 import { massesOf, massTop, townMassesOf } from '../world/masses.js';      // the mass grammar (BC2, iq-m5-307)      // each place's own forms and signs (iq-m5-269)
 import { SHADE, SUN, blurA, shadeCanvas, shadeImage, fillPoly, hull } from '../gfx/shade.js';
 import { picture } from '../gfx/picture.js';
-import { LRU_CLOCK } from '../gfx/lru.js';
+import { LRU_CLOCK, lruFresh } from '../gfx/lru.js';
 import { NORTH_BUILD, RANGE_BUILD, paintModel, paintModelSteps, matRGB, notePaint, modelFinish } from './propart.js';
 import { stripKey } from './steady.js';
 import { rangeOf, rangeMats, quarterRange, SZ as RSZ, COUNTRIES as RCOUNTRY } from './rangeart.js';      // R10b: town buildings as ranges      // the herders' round dwellings (M6.7, iq-m5-352)
@@ -2128,7 +2128,7 @@ export function nightLayer(B){
 
 /* ------------------------------------------------------------------ the cache: painted when first seen, the least
    recently drawn dropped when the painted pixels pass the budget (about 6 million: some 24 MB) */
-const CACHE = new Map(); let PX = 0; const BUDGET = 6e6;
+const CACHE = new Map(); let PX = 0; const BUDGET = 8e6;      // (433: six held a grown Guild Quarter by night and nothing of the next town painted ahead)
 /* a painting let go has its canvases emptied a few seconds later (iq-m5-406): let go it waited for the garbage collector,
    which on a long watch left some three hundred of them (twenty million pixels) alive while the cache held eighty; on the
    phone it is canvas memory that runs out and closes the page. A few seconds' grace: a frame already holding it draws it */
@@ -2140,8 +2140,8 @@ export function painted(key, sp){
   let B = CACHE.get(key);
   if (B){ CACHE.delete(key); CACHE.set(key, B); B._t = LRU_CLOCK.t; return B; }
   const t0 = PAINT_COST.on ? performance.now() : 0; B = paint(sp); if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = [key, d]; } return keep(key, B); }
-function keep(key, B){ B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
-  for (const [k, v] of CACHE){ if (PX <= BUDGET) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); letGo(v); }
+export function keep(key, B){ B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
+  for (const [k, v] of CACHE){ if (PX <= BUDGET || lruFresh(v._t)) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); letGo(v); }
   sweepGone(); return B;
 }
 export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }

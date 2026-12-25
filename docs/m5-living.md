@@ -7475,3 +7475,13 @@ runs' noise). What is left is the fight itself, no waste of size found: in the s
 (at 30 frames a second a step falls in two frames of three, so far less), then the fighters' bodies, words and effects. A horde
 measures 2,958 to 2,996 draws a frame before and after, over the 2,900 a raid is allowed (`view/framebudget.js`); the deploy's own
 raid check, a guild raid, measures about 2,630.
+
+## The guild hall's short stutters, and its rain (25 Dec, branch `claude/hall-stutters-433-5xm2qw`, for 433)
+
+The user's iPhone, build 426, the hall at night in rain: 19 ms of work a frame, with spells of 44 to 45 ms, one blamed on the ground, one on the pieces. View only; no effect, resolution or spark touched.
+- **One fault behind them all:** each store of painted pictures made room by letting go of whatever was drawn longest ago, and in a full view that was something still on the screen, only not come to yet this frame. It was painted again a moment later and pushed out the next. With 55 heroes and every room built, zoomed out at night: about 20 of 23 buildings' lit windows painted again every frame; the hall's own buildings pushed out one by one while the next town was painted ahead (78 paintings, 6.7 s of them, in the first half minute); the ground's stand-ins, shown while new ground is painted, never counted as drawn, so they went first (130 pieces laid for 5 painted while panning).
+- **The mend, once for every store** (`src/gfx/lru.js lruFresh`; read by `PixelLru`, `view/ground.js Lru`, `view/buildart.js keep`): nothing drawn this frame or the one before is let go for room. A piece of old ground standing in counts as drawn (`view/world.js`). The buildings' store holds 8 million pixels, not 6: a grown Quarter at night takes 6.3 and the next town 1.3 more.
+- **The rain** (`view/weather.js dropRuns`, `gfx/glbatch.js specks`): on the graphics chip the drops, a few thousand pixels, went up as a picture of the whole view, 1.4 million pixels copied every frame. Now each streak is one or a few upright strips given to the chip directly, and that picture is no longer kept. Classic draws the rain as before.
+- **The same picture:** one frozen moment drawn the old way and the new, at 402 x 874, 3x: day, night rain, snow, 55 at home, chip and Classic; no pixel more than 1 level of 255 apart, as two drawings of the same frame already were.
+- **Not measured:** the user's phone. A full hall has never been read on it.
+- Check `tools/police/stores433.mjs` and its canary.

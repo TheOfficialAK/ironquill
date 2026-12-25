@@ -317,6 +317,13 @@ function rbDraw(R, g){ const B = R.box, P = R.last, U = B && P ? [Math.min(B[0],
   if (U) R.q.putImageData(R.img, 0, 0, U[0], U[1], U[2] - U[0] + 1, U[3] - U[1] + 1);      // (last frame's pixels, cleared below, wiped from the canvas too)
   if (B){ g.drawImage(R.c, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1, B[0], B[1], B[2] - B[0] + 1, B[3] - B[1] + 1); RAIN_ONE.frames++; RAIN_ONE.px += R.used.length; }
   const d = R.d; for (const i of R.used){ d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; } R.used.length = 0; R.last = B; }
+/* the frame's drops where the chip draws (after 432): each streak one or a few upright strips of its colour, handed straight to
+   the chip, in place of a picture the size of the whole view copied up to it every frame (1.4 million pixels for some
+   thousands of wet ones). put takes the pixels one at a time in the same order as before, and joins those that follow on
+   in a line; lay(x, y, w, h, r, g, b, a) draws a strip, end the last one */
+export function dropRuns(W, H, lay){ let x0 = 0, y0 = 0, w = 0, h = 0, r0 = 0, g0 = 0, b0 = 0, a0 = 0; const end = () => { if (w){ lay(x0, y0, w, h, r0, g0, b0, a0); RAIN_ONE.px += w*h; w = 0; } };
+  return {end, put(x, y, r, gg, b, a){ if (!(a > 0) || x < 0 || y < 0 || x >= W || y >= H) return; if (w && a === a0 && r === r0 && gg === g0 && b === b0){ if (w === 1 && x === x0 && y === y0 - 1){ y0--; h++; return; } if (h === 1 && y === y0 && x === x0 + w){ w++; return; } }
+    end(); x0 = x; y0 = y; w = h = 1; r0 = r; g0 = gg; b0 = b; a0 = a; }}; }
 export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   if (!W0 || !cells.length) return; if (!sky) sky = {drops: [], st: {}, t: now, mist: {}};
   const M = easeMix(sky.st, asMix(W0), now), dt = Math.min(.1, Math.max(0, now - sky.t)); sky.t = now;
@@ -339,8 +346,9 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
   while (D.length < want) D.push(fresh(null));
   // every drop, splash and flake of the frame put into one picture and drawn at once (iq-m5-405: a downpour was a
   // thousand and more drawing calls a frame, a pixel each, on a phone): the same pixels, laid one over the other in turn
-  const RB = RAIN_ONE.on && D.length > 40 && g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over' && typeof document !== 'undefined' ? rainBuf(W, H) : null;
-  const put = RB ? (x, y, r, gg, b, a) => rbPut(RB, x, y, r, gg, b, a) : (x, y, r, gg, b, a) => { g.fillStyle = `rgba(${r},${gg},${b},${a})`; g.fillRect(x, y, 1, 1); };
+  const lay = RAIN_ONE.on && D.length > 40 && g.specks ? g.specks() : null, RUN = lay && dropRuns(W, H, lay);
+  const RB = !RUN && RAIN_ONE.on && D.length > 40 && g.globalAlpha === 1 && g.globalCompositeOperation === 'source-over' && typeof document !== 'undefined' ? rainBuf(W, H) : null;
+  const put = RUN ? RUN.put : RB ? (x, y, r, gg, b, a) => rbPut(RB, x, y, r, gg, b, a) : (x, y, r, gg, b, a) => { g.fillStyle = `rgba(${r},${gg},${b},${a})`; g.fillRect(x, y, 1, 1); };
   const rainA = ((.42 + .3*P)*(.35 + .65*light)).toFixed(3), flakeA = (.9*(.45 + .55*light)).toFixed(3), len = 2 + Math.round(5*P);
   const thin = SHED.wx < 1 ? Math.round(SHED.wx*20) : 20;      // (the frame guard's thinning, view/frameguard.js: so many of each twenty drawn)
   for (let i = D.length - 1; i >= 0; i--){ const d = D[i]; if (thin < 20 && i % 20 >= thin) continue;
@@ -355,7 +363,7 @@ export function drawSky(g, run, W0, cells, open, S, now, W, H, indoor){
     // a drop's streak trails up-wind of where it is going: its tail higher and back against the wind (never drawn indoors)
     const L = kind === 1 ? 2 : len, sl = d.vx/d.v;
     for (let j = 0; j < L; j++){ const px = Math.round(x - j*sl), py = Math.round(y - j); if (indoor && indoor(px + .5, py + .5)) continue; put(px, py, 180, 200, 236, +rainA); } }      // (dropAt(d, lx, ly, now, j))
-  if (RB) rbDraw(RB, g);
+  if (RUN){ RUN.end(); RAIN_ONE.frames++; } else if (RB) rbDraw(RB, g);
   if (D.length > want + 400) D.length = want + 400;      // (a view shrunk at once: the spare drops let go)
   // a storm: now and then the sky lights up, softly and from above
   drawFlash(g, W, H, flashAt(now, M.storm || 0)*(.65 + .35*light));      // (softer still at night, over a dark scene)
@@ -379,7 +387,7 @@ export function ashAir(g, cells, open, S, now, W, H, indoor){
     g.fillStyle = f.k < .7 ? `rgba(176,172,166,${a.toFixed(2)})` : `rgba(70,66,64,${a.toFixed(2)})`; g.fillRect(px, py, spin ? 2 : 1, 1); }
 }
 
-/* (tools/townframe.cjs: the frame's drops laid in one picture against each pixel drawn in turn, on the same scattered pixels) */
+/* (tools/townframe.cjs, Classic's way: the frame's drops laid in one picture against each pixel drawn in turn, on the same scattered pixels) */
 globalThis.__IQ_RAINCMP = () => { if (typeof document === 'undefined') return {n: -1, bad: 0}; const W = 96, H = 64, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const q = c.getContext('2d'); q.fillStyle = '#3a4a2e'; q.fillRect(0, 0, W, H); return [c, q]; };
   const [c1, q1] = mk(), [c2, q2] = mk(), C = [[196, 214, 240], [238, 242, 250], [180, 200, 236]]; let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647, P = [];
   for (let i = 0; i < 1500; i++){ const k = C[i % 3]; P.push([Math.floor(rnd()*(W + 4)) - 2, Math.floor(rnd()*(H + 4)) - 2, k, +(rnd()*.9 + .05).toFixed(3)]); }

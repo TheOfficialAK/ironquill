@@ -505,6 +505,12 @@ export class BatchContext {
     COUNT.n++; const c = colourOf(fs, this.s), a = c[3]*this.st.globalAlpha; if (a <= 0) return; this.layGroup();
     const ch = this.chip, W = ch.white; ch.use(W.p.t, BLEND[this.st.globalCompositeOperation], 0, this.scOf(), W.p.layer);
     const A = Math.round(a*255); ch.quad(this.st.m, x, y, x + w, y + h, W.u, W.v, W.u, W.v, pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), A)); }
+  /* many small boxes of plain colour at whole pixels (the falling rain and snow, view/weather.js drawSky), laid one over the other in
+     turn as one drawing call: the function to lay each with (x, y, w, h, r, g, b, a), good until anything else is drawn; null where
+     the caller must lay them its own way */
+  specks(){ this.sync(); const m = this.st.m; if (!this.plain() || this.st.globalAlpha !== 1 || this.st.globalCompositeOperation !== 'source-over' || m[0] !== 1 || m[1] || m[2] || m[3] !== 1 || m[4] % 1 || m[5] % 1) return null;
+    this.layGroup(); COUNT.n++; const ch = this.chip, W = ch.white, sc = this.scOf();
+    return (x, y, w, h, r, g, b, a) => { const A = Math.round(a*255); if (A <= 0) return; ch.use(W.p.t, 0, 0, sc, W.p.layer); ch.quad(m, x, y, x + w, y + h, W.u, W.v, W.u, W.v, pack(Math.round(r*a), Math.round(g*a), Math.round(b*a), A)); }; }
   clearRect(x, y, w, h){ this.sync(); if (!(w && h)) return; if (w < 0){ x += w; w = -w; } if (h < 0){ y += h; h = -h; }
     if (this.st.cx){ const B = this.devBox(x, y, x + w, y + h, 1); if (!B) return; this.layGroup(); if (this.T) this.scratchUp(); this.toS(); const s = this.s;      // (under a clip that is not a box: its mask laid as 'destination-out')
       s.save(); s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1; s.fillStyle = '#000'; s.fillRect(x, y, w, h); s.restore(); GL.f.fall++;
