@@ -45,7 +45,7 @@ import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from
 import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
 import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
-import { BODY, BIG, bigBody, bodyR, stepAround, friends, RANK } from './bodies.js';
+import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
 import { HIGH } from './highdungeons.js';
@@ -480,7 +480,7 @@ export function heroSheetStats(h){
    (health against armour, blocks, a rogue's slips and plate); hps: healing a second while they heal (healers). In the
    fight's own units (tools/police/gearG1.mjs measures dps against a real fight); times ns for the numbers shown. */
 export function heroFight(h, gear){
-  const G = gear || h.gear || {}, H = {cls: h.cls, sub: h.sub, gear: G}, lv = h.lv || 1, c = classOf(h), m = gearScore(H) / (powerAt(lv)*.82), {st, uq} = gearStats(H);
+  const G = gear || h.gear || {}, H = {cls: h.cls, sub: h.sub, gear: G}, lv = h.lv || 1, c = classOf(h), m = gearScore(H) / (powerAt(lv)*.82), {st, uq, pw: PW} = gearStats(H);
   for (const [pk, PT] of perkList(h)){ const P = PT[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;
@@ -502,7 +502,7 @@ export function heroFight(h, gear){
   const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * (hasTrait(h, 'strong') ? 1.05 : 1);
   const tough = hp / (1 - arm) / (1 - blk*.5) / (1 - (c.dodge || 0)) / (1 - (bt.plate || 0)*.5) / (1 - Math.min(AFX.cap.shoulder, st.shoulder || 0)*.7) * (1 + Math.min(AFX.cap.wind, st.wind || 0)*.5);      // (shoulder to shoulder most of a fight; a second wind once, iq-m5-170)      // (blocks and plate count against blows, about half of what lands)
   const hps0 = c.heal ? (c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0) + (hasTrait(h, 'pious') ? .05 : 0)) / c.healRate / (RD*SD) : 0;
-  const PF = pwFitOf(h, gearStats(H).pw);      // its powers, by the card's reckoning (iq-m5-199, sim/powers.js powerFit)
+  const PF = pwFitOf(h, PW);      // its powers, by the card's reckoning (iq-m5-199, sim/powers.js powerFit)
   return {hp, arm, dps: dps*(1 + PF.dps), tough: tough*(1 + PF.tough), hps: hps0*(1 + PF.hps), blow, period, pace: pc, cc, ns: numScale(lv), pw: PF};
 }
 /* The Steward's choice by the card's numbers (iq-m5-170, the equipment spec's "Steward's choice"): a piece is judged by
@@ -525,9 +525,16 @@ function passivesFor(h){ if (Array.isArray(h.skills) && h.skills.length) return 
   let v = []; try { v = passivesOf(h); } catch (e) { v = []; } PASSIVES.set(h, {k, v}); return v; }
 function carriedOf(h){ const k = h.cls + (h.lv || 1) + (h.loadout || []).join(','), c = CARRIED.get(h); if (c && c.k === k) return c.v; let v = null; try { v = loadout(h).map(q => q.id); } catch (e) { v = null; } CARRIED.set(h, {k, v}); return v; }
 export function seatWeights(cls){ return cls === 'cleric' ? {hps: 1, tough: .2} : cls === 'paladin' ? {tough: .5, dps: .5, hps: .2} : isTank(cls) ? {tough: 1, dps: .35} : {dps: 1, tough: .2}; }
-export function fitGain(h, it, sl){
+/* one pass over the stash (sim/gearfirst.js): nobody's gear changes while it runs, so what a hero does in what they wear
+   is worked out once, and a piece weighed for a hero is not weighed for them again. The same answers */
+let FIT_PASS = null;
+export function fitPass(fn){ if (FIT_PASS) return fn(); FIT_PASS = new Map(); try { return fn(); } finally { FIT_PASS = null; } }
+export function fitGain(h, it, sl){ if (!FIT_PASS) return fitOf(h, it, sl, null);
+  let M = FIT_PASS.get(h); if (!M) FIT_PASS.set(h, M = {A: heroFight(h, h.gear || {}), by: new Map()});
+  let F = M.by.get(it); if (!F || sl && F.slot !== sl) M.by.set(it, F = fitOf(h, it, sl, M.A)); return F; }
+function fitOf(h, it, sl, A0){
   const G0 = h.gear || {}, slot = sl || slotFor({cls: h.cls, gear: G0}, it), cur = G0[slot] || null;
-  const A = heroFight(h, G0), B = heroFight(h, Object.assign({}, G0, {[slot]: it})), W = seatWeights(h.cls), ch = {};
+  const A = A0 || heroFight(h, G0), B = heroFight(h, Object.assign({}, G0, {[slot]: it})), W = seatWeights(h.cls), ch = {};
   let sum = 0, wsum = 0, main = null, best = -1, moved = false;
   for (const k of ['dps', 'tough', 'hps']){ ch[k] = A[k] > 0 ? B[k]/A[k] - 1 : B[k] > 0 ? 1 : 0; if (Math.abs(ch[k]) > FIT.flat) moved = true;      // (from nothing, a whole gain)
     if (!W[k] || !(A[k] > 0 || B[k] > 0)) continue; sum += W[k]*ch[k]; wsum += W[k]; if (W[k]*Math.abs(ch[k]) > best){ best = W[k]*Math.abs(ch[k]); main = k; } }
@@ -836,7 +843,9 @@ function spawnFoe(run, kind, x, y, room, o){
 }
 
 /* ------------------------------------------------------------------ helpers */
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) - (a.over || 0) - (b.over || 0);      /* (a body past the old cap, the north's big ones: measured to its edge, so every reach and every near holds as for a person; M6.8, sim/bodies.js BIG) */
+const dist = (a, b) => hyp(a.x - b.x, a.y - b.y) - (a.over || 0) - (b.over || 0);      /* (a body past the old cap, the north's big ones: measured to its edge, so every reach and every near holds as for a person; M6.8, sim/bodies.js BIG) */
+/* dist(a, b) < r, the same answer: plainly out of the box round it first, worked out only for the rest */
+const within = (a, b, r) => { const R = r + (a.over || 0) + (b.over || 0) + 1e-6, dx = a.x - b.x, dy = a.y - b.y; return !(dx > R || dx < -R || dy > R || dy < -R) && dist(a, b) < r; };
 const living = arr => arr.filter(e => e.alive);
 const standing = run => run.heroes.filter(h => h.alive && !h.downed && !h.safe);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
@@ -1593,7 +1602,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);
   if (run.where && run.where.unique === 'tilt') speed *= uniquePace(run, e, ty);      // the Icebound Merrow's tilted decks (sim/northunique.js, M6.11c)      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
   if (run.wx && run.wx.wade < 1){ const F = floodedRooms(run); if (F && F.has(run.d.roomOf[Math.floor(e.y)*run.d.W + Math.floor(e.x)])) speed *= wxFit(run, e, 'wade'); }      // wading through a flooded room
-  const need = !(opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty) && !trapOnLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
+  const need = !(opts && opts.steer && hyp(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty) && !trapOnLine(run, e.x, e.y, tx, ty)) && (!e.path || e.pathT <= 0) || (e.pathGoal && hyp(e.pathGoal[0] - tx, e.pathGoal[1] - ty) > 1.2);
   if (need){
     const knownTraps = run.d.traps.filter(t => t.seen), occ = e.occT > run.t ? occupied(run, e, tx, ty) : null;
     const tc = knownTraps.length ? (x, y) => knownTraps.some(t => Math.floor(t.x) === x && Math.floor(t.y) === y) ? 12 : 0 : null;
@@ -1602,16 +1611,16 @@ function moveToward(run, e, tx, ty, speed, opts){
     e.path = run.raid && !cf ? raidPath(run, d, e, tx, ty) : findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, foot: e.foot || 0, cost: cf});      /* (opts.avoid: cells kept off where another way round serves, the night's camp's spans and puzzles) */
     e.pathT = .6 + run.r() * .3; e.pathGoal = [tx, ty];
   }
-  if (e.foot && !e.path && Math.hypot(tx - e.x, ty - e.y) > 1.5){ e.still = 'too big for the way'; e.stillT = run.t; return false; }      /* (a big body never follows into a passage it cannot fit: it waits where it stands, M6.8) */
+  if (e.foot && !e.path && hyp(tx - e.x, ty - e.y) > 1.5){ e.still = 'too big for the way'; e.stillT = run.t; return false; }      /* (a big body never follows into a passage it cannot fit: it waits where it stands, M6.8) */
   let nx = tx, ny = ty;
-  const direct = opts && opts.steer && Math.hypot(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty) && !trapOnLine(run, e.x, e.y, tx, ty);      // (iq-m5-070) a walker with open ground to their slot walks straight to it, not along the cells' middles
+  const direct = opts && opts.steer && hyp(tx - e.x, ty - e.y) < 4.5 && clearLine(run, e.x, e.y, tx, ty) && !trapOnLine(run, e.x, e.y, tx, ty);      // (iq-m5-070) a walker with open ground to their slot walks straight to it, not along the cells' middles
   if (direct){ e.path = null; e.pathT = 0; }
   else if (e.path && e.path.length){
-    while (e.path.length > 1 && Math.hypot(e.path[0][0] - e.x, e.path[0][1] - e.y) < .35) e.path.shift();
+    while (e.path.length > 1 && hyp(e.path[0][0] - e.x, e.path[0][1] - e.y) < .35) e.path.shift();
     [nx, ny] = e.path[0];
-    if (e.path.length === 1 && Math.hypot(tx - e.x, ty - e.y) < 1.5){ nx = tx; ny = ty; }
+    if (e.path.length === 1 && hyp(tx - e.x, ty - e.y) < 1.5){ nx = tx; ny = ty; }
   }
-  let dx = nx - e.x, dy = ny - e.y, l = Math.hypot(dx, dy);
+  let dx = nx - e.x, dy = ny - e.y, l = hyp(dx, dy);
   if (l < .05) return true;
   if (isH(e)) speed *= 1 + stat(e, 'move') + (has(e, 'treads') ? .15 : 0);
   let step = Math.min(l, speed*DT);
@@ -1625,7 +1634,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   bodyMove(run, e, dx/l*step, dy/l*step);
   if (Math.abs(dx - dy) > .08) e.facing = (dx - dy) > 0 ? 1 : -1;   // screen-space facing in the isometric view
   e.anim.walk += step;
-  return Math.hypot(tx - e.x, ty - e.y) < (opts && opts.near || .4);
+  return hyp(tx - e.x, ty - e.y) < (opts && opts.near || .4);
 }
 /* ------------------------------------------------------------------ bodies (iq-m5-065b, sim/bodies.js)
    Everyone who walks takes up room: a step never goes into another body (it slides round them, or turns to the freer
@@ -1646,7 +1655,7 @@ const thru = (run, e, q) => e.thruT > run.t && (e.thruAll || friends(e, q));
 const sqzOf = (run, a, b) => (a.sqz && a.sqz.id === b.id && a.sqz.until > run.t) || (b.sqz && b.sqz.id === a.id && b.sqz.until > run.t);
 const bodyMin = (run, a, b) => (bodyR(a) + bodyR(b))*(sqzOf(run, a, b) ? BODY.squeeze : 1);
 function bodyOpts(run, e){
-  return {rOf: bodyR, skip: q => thru(run, e, q) || (q.thruT > run.t && (q.thruAll || friends(e, q))), minOf: (a, b) => bodyMin(run, a, b),
+  return {near: true, rOf: bodyR, skip: q => thru(run, e, q) || (q.thruT > run.t && (q.thruAll || friends(e, q))), minOf: (a, b) => bodyMin(run, a, b),
     open: (x, y) => passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y),
     side: (a, q, s) => { if (rankOf(run, q) !== RANK.fixed) return s; const H = a.sideBy; if (H && H.id === q.id && H.until > run.t) return H.s; a.sideBy = {id: q.id, s, until: run.t + BODY.sideT}; return s; }};      // head on round someone: the side chosen is kept a moment, so nobody wavers left and right in front of a still body (iq-m5-171: the watch stood a night pinned against a sleeper, turning back and forth)
 }
@@ -1654,20 +1663,20 @@ function bodyOpts(run, e){
 function rankOf(run, e){
   if (e.caged || e.asleep || e.act || e.rooted || e.st === 'work' || e.st === 'caged' || (e.anim && e.anim.work && e.team !== 1)) return RANK.fixed;
   if (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) return RANK.carrying;      // carrying the wounded: everyone else gives way
-  if (run.inFight && isH(e) && e.cls && isFront(e) && e.target && e.target.alive && Math.hypot(e.target.x - e.x, e.target.y - e.y) < 1.7) return RANK.hold;      // a fighter at the front holds the line on purpose
+  if (run.inFight && isH(e) && e.cls && isFront(e) && e.target && e.target.alive && hyp(e.target.x - e.x, e.target.y - e.y) < 1.7) return RANK.hold;      // a fighter at the front holds the line on purpose
   if (run.leaderRef === e) return RANK.leader;
   return run.tick - (e.mvT == null ? -99 : e.mvT) <= 2 ? RANK.walking : RANK.idle;
 }
 /* a step that respects bodies, then walls (tryMove); keeps the held-up clock and calls the give-way rules */
 function bodyMove(run, e, dx, dy){
   if (!BODY.on || run.noBodies){ tryMove(run, e, dx, dy); e.mvT = run.tick; return; }
-  const want = Math.hypot(dx, dy), x0 = e.x, y0 = e.y, [mx, my, hit] = stepAround(e, dx, dy, bodyList(run), bodyOpts(run, e));
+  const want = hyp(dx, dy), x0 = e.x, y0 = e.y, [mx, my, hit] = stepAround(e, dx, dy, bodyList(run), bodyOpts(run, e));
   if (mx || my) tryMove(run, e, mx, my);
-  const got = Math.hypot(e.x - x0, e.y - y0), fwd = ((e.x - x0)*dx + (e.y - y0)*dy)/(want || 1);
+  const got = hyp(e.x - x0, e.y - y0), fwd = ((e.x - x0)*dx + (e.y - y0)*dy)/(want || 1);
   if (got > want*.15) e.mvT = run.tick;
   // trying to walk and getting nowhere for a while (a wall's corner it slid to and fro against for a whole fight, iq-m5-327):
   // a moment's squeeze by the middle of its body past the snag (bodies keep their own rules: never through a friend here)
-  { const A = e.mvA; if (!A || Math.hypot(A[0] - e.x, A[1] - e.y) > .3 || run.tick - A[3] > 2) e.mvA = [e.x, e.y, run.t, run.tick]; else { A[3] = run.tick; if (run.t - A[2] > 2.5 && !(e.squeeze > run.t)){ e.squeeze = run.t + BODY.ghostDur; e.mvA = null; } } }
+  { const A = e.mvA; if (!A || hyp(A[0] - e.x, A[1] - e.y) > .3 || run.tick - A[3] > 2) e.mvA = [e.x, e.y, run.t, run.tick]; else { A[3] = run.tick; if (run.t - A[2] > 2.5 && !(e.squeeze > run.t)){ e.squeeze = run.t + BODY.ghostDur; e.mvA = null; } } }
   // held up: a step cut short, or one that makes next to no way on however far it slides to the side. Two friends nose to
   // nose in a narrow passage slid a twentieth of a pace left and right against each other for ever, each shuffle read as
   // progress, so neither ever asked the other to give way or squeezed past: the leader turning back down a corridor
@@ -1685,7 +1694,7 @@ function bodyMove(run, e, dx, dy){
     // a full step every fourth or fifth tick as the friend in front jostled aside and back, so the clock never reached the
     // squeeze and he crept a tenth of a pace a second for good (seed 459305, iq-m5-290). While the friend who held him is
     // still against him, the clock waits instead of starting again
-    const B = e.bkBy, still = B && calm && run.leaderRef === e && friends(e, B) && B.alive !== false && !B.downed && Math.hypot(B.x - e.x, B.y - e.y) < bodyMin(run, e, B) + .2;
+    const B = e.bkBy, still = B && calm && run.leaderRef === e && friends(e, B) && B.alive !== false && !B.downed && hyp(B.x - e.x, B.y - e.y) < bodyMin(run, e, B) + .2;
     if (!still){ e.bkT = 0; e.bkBy = null; } }
 }
 /* the give-way rules between friends: one standing about, or walking below the other's rank, steps aside (to the side
@@ -1700,7 +1709,7 @@ function giveWay(run, e, o, ux, uy){
   const cx = o.x - e.x, cy = o.y - e.y, cr = ux*cy - uy*cx, s = Math.abs(cr) > .02 ? (cr > 0 ? 1 : -1) : ((o.id | 0) % 2 ? 1 : -1);
   const sp = 1.5*DT, tries = [[-uy*s, ux*s], [(-uy*s + ux)*.7071, (ux*s + uy)*.7071], [uy*s, -ux*s], [ux, uy]];
   for (const [ax, ay] of tries){ const ox = o.x, oy = o.y, [mx, my] = stepAround(o, ax*sp, ay*sp, bodyList(run), bodyOpts(run, o)); if (!mx && !my) continue;
-    tryMove(run, o, mx, my); if (Math.hypot(o.x - ox, o.y - oy) > sp*.4){ o.yieldT = run.t; o.anim.walk += sp; return; } }
+    tryMove(run, o, mx, my); if (hyp(o.x - ox, o.y - oy) > sp*.4){ o.yieldT = run.t; o.anim.walk += sp; return; } }
 }
 /* the cells where someone stands still (for a plan round them): a cost on each, never on the goal's own cell */
 function occupied(run, e, tx, ty){
@@ -1789,9 +1798,9 @@ function separate(run){
     if (thru(run, a, b) || thru(run, b, a)) continue;
     /* two friends squeezing past each other that are still shoulder in shoulder when it runs out (both stopped to strike half way through a one-tile passage, seed 4476): it holds until they are through */
     if (sqzOf(run, a, b)){ const U = Math.max(a.sqz && a.sqz.id === b.id ? a.sqz.until : 0, b.sqz && b.sqz.id === a.id ? b.sqz.until : 0);
-      if (U <= run.t + .1 && Math.hypot(b.x - a.x, b.y - a.y) < bodyR(a) + bodyR(b) - BODY.tol){ const until = U + .25; a.sqz = {id: b.id, until}; b.sqz = {id: a.id, until}; } }
+      if (U <= run.t + .1 && hyp(b.x - a.x, b.y - a.y) < bodyR(a) + bodyR(b) - BODY.tol){ const until = U + .25; a.sqz = {id: b.id, until}; b.sqz = {id: a.id, until}; } }
     const min = bodyMin(run, a, b), dx = b.x - a.x, dy = b.y - a.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
-    let l = Math.hypot(dx, dy); if (l >= min - BODY.tol*.5) continue;
+    let l = hyp(dx, dy); if (l >= min - BODY.tol*.5) continue;
     let ux, uy; if (l < 1e-6){ const ang = ((a.id | 0)*2.399 + (b.id | 0)) % (Math.PI*2); ux = Math.cos(ang); uy = Math.sin(ang); l = 0; } else { ux = dx/l; uy = dy/l; }
     let wa = wOf(a, b), wb = wOf(b, a); if (!wa && !wb){ wa = wb = 1; }
     const k = (min - l)*BODY.push/(wa + wb);
@@ -1799,17 +1808,17 @@ function separate(run){
     if (wa) tryMove(run, a, -ux*k*wa, -uy*k*wa);
     if (wb) tryMove(run, b, ux*k*wb, uy*k*wb);
     /* one against a wall takes none of its share: the other, if it can be moved at all, takes what is left (a summoner and its raised crawler held in each other in a corner, seed 4435) */
-    if (wa && wb){ const ma = Math.hypot(a.x - ax, a.y - ay), mb = Math.hypot(b.x - bx, b.y - by), la = k*wb - mb, lb = k*wa - ma;
+    if (wa && wb){ const ma = hyp(a.x - ax, a.y - ay), mb = hyp(b.x - bx, b.y - by), la = k*wb - mb, lb = k*wa - ma;
       if (mb < k*wb*.5 && la > 0) tryMove(run, a, -ux*la, -uy*la); else if (ma < k*wa*.5 && lb > 0) tryMove(run, b, ux*lb, uy*lb); }
     /* still held in each other after that (a wall where the push points: one holding its ground at a doorway, or a corridor a tile wide):
        they move apart along whichever way is open, by what clears them (a berserker against a paladin's shoulder at a doorway, seed 4167;
        a rogue and a cleric stacked in a one-tile passage, seed 4476) */
-    const ex = b.x - a.x, ey = b.y - a.y, l2 = Math.hypot(ex, ey);
+    const ex = b.x - a.x, ey = b.y - a.y, l2 = hyp(ex, ey);
     if (min - l2 > BODY.tol) held = true;
     if (min - l2 > BODY.tol && min - l2 > (min - l)*.5){ const W = wa + wb, tie = (a.id | 0) < (b.id | 0) ? 1 : -1,
         sx = Math.abs(ex) > 1e-3 ? Math.sign(ex) : tie, sy = Math.abs(ey) > 1e-3 ? Math.sign(ey) : tie,
         nx = (Math.sqrt(Math.max(0, min*min - ey*ey)) - Math.abs(ex))*BODY.push, ny = (Math.sqrt(Math.max(0, min*min - ex*ex)) - Math.abs(ey))*BODY.push,
-        along = (ox, oy) => { const d0 = Math.hypot(b.x - a.x, b.y - a.y); if (wa) tryMove(run, a, -ox*wa/W, -oy*wa/W); if (wb) tryMove(run, b, ox*wb/W, oy*wb/W); return Math.hypot(b.x - a.x, b.y - a.y) - d0; };
+        along = (ox, oy) => { const d0 = hyp(b.x - a.x, b.y - a.y); if (wa) tryMove(run, a, -ox*wa/W, -oy*wa/W); if (wb) tryMove(run, b, ox*wb/W, oy*wb/W); return hyp(b.x - a.x, b.y - a.y) - d0; };
       if (nx <= ny){ if (along(sx*nx, 0) < 1e-3) along(0, sy*ny); } else if (along(0, sy*ny) < 1e-3) along(sx*nx, 0); }
   }
 }
@@ -3494,7 +3503,7 @@ function backline(run, h, c, tgt, foesNear){
   if (h.runT > KITE.run){ h.runT = 0; h.standT = run.t + KITE.turn; }
   if (chased && h.standT > run.t && !run.zones.some(z => z.follow === h.id)){ h.spot = null; return false; }
   if (pressed && h.tacT > KITE.rethink) h.tacT = KITE.rethink;      // a melee foe at arm's length: think again at once (iq-m5-063)
-  if (ranged && c.role !== 'healer'){ const sees = run.foes.some(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && los(run.d, h.x, h.y, f.x, f.y) && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2)) || !run.foes.some(f => f.alive && f.kind !== 'cage' && Math.hypot(f.x - h.x, f.y - h.y) < 14 && standing(run).some(o => o !== h && Math.hypot(o.x - f.x, o.y - f.y) < 2.2));      // (sight of the foes the others are at blows with: one shooting a straggler round a corner has still left the front to it)
+  if (ranged && c.role !== 'healer'){ const up = standing(run), sees = run.foes.some(f => f.alive && f.kind !== 'cage' && hyp(f.x - h.x, f.y - h.y) < 14 && los(run.d, h.x, h.y, f.x, f.y) && up.some(o => o !== h && hyp(o.x - f.x, o.y - f.y) < 2.2)) || !run.foes.some(f => f.alive && f.kind !== 'cage' && hyp(f.x - h.x, f.y - h.y) < 14 && up.some(o => o !== h && hyp(o.x - f.x, o.y - f.y) < 2.2));      // (sight of the foes the others are at blows with: one shooting a straggler round a corner has still left the front to it)
     h.blindT = sees ? 0 : (h.blindT || 0) + DT; if (!sees && h.blindT > 1.5 && h.tacT > KITE.rethink*2) h.tacT = KITE.rethink*2; }      /* (a bow or a staff that can't see the fight thinks again soon, 12 Dec) */
   /* (412) a bow or a staff whose mark is out of its sight and further off than any ground about it could bring into reach,
      once the ground about it has nothing more to give (its spot reached or given up), walks the way to its mark (heroAct's
@@ -4577,10 +4586,10 @@ const zoneOf = (run, e) => e.x >= run.d.raid.zoneX ? 1 : 0;
 /* walk toward a point, taking the treasure room's stairs when it is on the other level (hall above, vault level below) */
 function travel(run, e, tx, ty, speed, opts){
   const P = run.d.raid, z = zoneOf(run, e), zt = tx >= P.zoneX ? 1 : 0;
-  if (!e.path && e.pathT > 0 && !(e.farT > run.t) && e.pathGoal && Math.hypot(e.pathGoal[0] - tx, e.pathGoal[1] - ty) <= 1.2 && Math.hypot(tx - e.x, ty - e.y) > 2){ const d = run.d; e.farT = run.t + 2; e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, cap: d.W*d.H}); }      /* (far across the hall's grounds the usual search gives up: once more over all of it, iq-m5-403) */
+  if (!e.path && e.pathT > 0 && !(e.farT > run.t) && e.pathGoal && hyp(e.pathGoal[0] - tx, e.pathGoal[1] - ty) <= 1.2 && hyp(tx - e.x, ty - e.y) > 2){ const d = run.d; e.farT = run.t + 2; e.path = findPath(d, e.x, e.y, tx, ty, {gateOpen: run.gateOpen, cap: d.W*d.H}); }      /* (far across the hall's grounds the usual search gives up: once more over all of it, iq-m5-403) */
   if (z === zt) return moveToward(run, e, tx, ty, speed, opts);
   const [sx, sy] = z ? P.landing : P.stairsUp;
-  if (Math.hypot(sx + .5 - e.x, sy + .5 - e.y) < .9){
+  if (hyp(sx + .5 - e.x, sy + .5 - e.y) < .9){
     const [ox, oy] = z ? P.stairsUp : P.landing, [nx, ny] = z ? [ox + .5, oy + 1.5] : [ox + 1.5, oy + 1.5];
     e.x = e.px = nx; e.y = e.py = ny; e.path = null; e.pathT = 0; run.events.push({type: 'stairs', id: e.id}); return false; }
   moveToward(run, e, sx + .5, sy + .5, speed, {near: .5}); return false;
@@ -4742,8 +4751,8 @@ function raiderAct(run, f){
   if (k.heal && !f.hh && f.cd2 <= 0){ const mate = run.foes.filter(q => q !== f && q.alive && q.hp < q.maxHp*.65 && dist(q, f) < 6).sort((a, b) => a.hp/a.maxHp - b.hp/b.maxHp)[0];
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
-  const aim = f.goal === 'relic' && f.peel && R.relicMode && f.phase === 'in' ? relicAim(run) : null, onWay = h => !aim || dist(h, f) < 1.6 || Math.hypot(h.x - aim[0], h.y - aim[1]) < RELIC_RAID.leash;      /* (the trophy party fights the door's guards and what blocks its way, never a defender it would chase across the yard) */
-  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => dist(h, f) < (f.phase === 'out' ? 1.6 : 4.5) && sees(h) && onWay(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
+  const aim = f.goal === 'relic' && f.peel && R.relicMode && f.phase === 'in' ? relicAim(run) : null, onWay = h => !aim || dist(h, f) < 1.6 || hyp(h.x - aim[0], h.y - aim[1]) < RELIC_RAID.leash;      /* (the trophy party fights the door's guards and what blocks its way, never a defender it would chase across the yard) */
+  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => within(h, f, f.phase === 'out' ? 1.6 : 4.5) && sees(h) && onWay(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
   const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) && onWay(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
@@ -4755,7 +4764,7 @@ function raiderAct(run, f){
   // the labyrinth: a raider loses the others in the turns and wanders a while
   if (inRoom(run, f, R.maze) && f.maze == null && f.phase === 'in') f.maze = 3 + run.r()*9;
   if (f.maze != null && f.maze > 0 && P.maze){ f.maze -= DT; const M = P.maze;
-    if (!f.mazeTo || Math.hypot(f.mazeTo[0] - f.x, f.mazeTo[1] - f.y) < .4){ for (let n = 0; n < 20; n++){ const x = M.x + run.r.int(0, M.w - 1), y = M.y + run.r.int(0, M.h - 1); if (d.tiles[y*d.W + x] === T.FLOOR){ f.mazeTo = [x + .5, y + .5]; break; } } }
+    if (!f.mazeTo || hyp(f.mazeTo[0] - f.x, f.mazeTo[1] - f.y) < .4){ for (let n = 0; n < 20; n++){ const x = M.x + run.r.int(0, M.w - 1), y = M.y + run.r.int(0, M.h - 1); if (d.tiles[y*d.W + x] === T.FLOOR){ f.mazeTo = [x + .5, y + .5]; break; } } }
     if (f.mazeTo) moveToward(run, f, f.mazeTo[0], f.mazeTo[1], sp*.8, {near: .3}); return; }
   if (f.phase === 'in'){
     // the trophy hall's party (iq-m5-403): it goes in with the rest and peels off for the trophy hall once the hall is drawn into
@@ -4763,7 +4772,7 @@ function raiderAct(run, f){
     if (f.goal === 'relic' && R.relicMode && (f.peel || (R.alarm != null && run.t - R.alarm > RELIC_RAID.peel) || run.gateOpen || (R.door && R.door.hp <= 0))){ f.peel = true; relicGo(run, f, k, sp); return; }
     if (R.door && !run.gateOpen){
       const [dx, dy] = P.door, tx = dx - .5, ty = dy + .5;
-      if (zoneOf(run, f) === 0 || Math.hypot(tx - f.x, ty - f.y) > 1.2){ travel(run, f, tx, ty, sp, {near: 1}); return; }
+      if (zoneOf(run, f) === 0 || hyp(tx - f.x, ty - f.y) > 1.2){ travel(run, f, tx, ty, sp, {near: 1}); return; }
       // at the door: everyone hacks at it; the noise carries up the stairs
       if (R.alarm == null) raiseAlarm(run, 'Steel rings on the vault door below. The hall wakes!');
       if (R.ours && !R.saidDoor){ R.saidDoor = true; warSay(run, f, 'door'); }
@@ -4772,19 +4781,19 @@ function raiderAct(run, f){
       return;
     }
     // the deep vault's ceiling comes down on the first raider through its passage
-    if (P.collapse && !R.collapsed && Math.hypot(P.collapse[0] + .5 - f.x, P.collapse[1] + .5 - f.y) < .8){
+    if (P.collapse && !R.collapsed && hyp(P.collapse[0] + .5 - f.x, P.collapse[1] + .5 - f.y) < .8){
       R.collapsed = true; f.sealed = true; f.alive = false; R.sealed.push(f); run.events.push({type: 'dust', x: f.x, y: f.y}); run.foes = run.foes.filter(q => q !== f);
       logLine(run, 'The deep vault\'s ceiling drops: a raider is sealed in!', 'gold'); return; }
     if (inRoom(run, f, R.chamber) && R.alarm == null) raiseAlarm(run, 'Someone is in the treasure chamber!');
     const [lx, ly] = R.loot;
-    if (zoneOf(run, f) === 0 || Math.hypot(lx - f.x, ly - f.y) > 1.3){ travel(run, f, lx, ly, sp, {near: 1}); return; }
+    if (zoneOf(run, f) === 0 || hyp(lx - f.x, ly - f.y) > 1.3){ travel(run, f, lx, ly, sp, {near: 1}); return; }
     f.anim.work = 'rummage'; f.loot += DT;
     if (f.loot > 5){ f.carry = true; f.phase = 'out'; f.anim.work = null; if (R.ours) warSay(run, f, 'sack'); logLine(run, R.ours ? `${f.name} fills a sack and runs for the stairs.` : 'A raider fills a sack and runs for the stairs.', R.ours ? 'gold' : 'bad'); }
     return;
   }
   // out: up the stairs, through the hall and away down the road
   const [ex, ey] = P.entry;
-  if (zoneOf(run, f) === 0 && Math.hypot(ex + .5 - f.x, ey + .5 - f.y) < 1.1){
+  if (zoneOf(run, f) === 0 && hyp(ex + .5 - f.x, ey + .5 - f.y) < 1.1){
     R.escaped.push(f); run.foes = run.foes.filter(q => q !== f);
     if (f.prize){ if (f.prize.kind === 'relic') R.taken.relic = f.prize.id; else R.taken.head = true;
       logLine(run, R.ours ? `${f.name} gets out through the gate with ${f.prize.kind === 'relic' ? 'the relic' : 'a trophy from their wall'}.` : `A raider gets away with ${f.prize.kind === 'relic' ? 'a relic from the hall' : 'a trophy off the hall\'s wall'}!`, R.ours ? 'gold' : 'bad'); return; }
@@ -4824,17 +4833,17 @@ function raidCore(run){
       if (!near.length || h.post === 'sleep') continue;
       if (h.post !== 'guard' || check(run, h, 'spot', null, 15 - Math.round((11 - dist(near[0], h)) / 3))) raiseAlarm(run, `${h.name} spots the raiders and raises the alarm!`, h); } }
   // the defenders
-  const seenBy = h => raiders.filter(f => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
+  const seenBy = h => raiders.filter(f => within(f, h, 9) && (within(f, h, 2.5) || los(d, h.x, h.y, f.x, f.y)));
   run.inFight = false;
-  { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => dist(f, h) < 9 && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-167)
+  { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => within(f, h, 9) && (within(f, h, 2.5) || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-167)
   // a scouted raid (14 Nov): the line at the gate holds; the blades take the raiders as they come through it, the ranged
   // shoot from the wall at what they can reach; once a raider is past the line it gives ground back towards the vault
   const G = R.scouted && d.raid.gate, gx = G ? G.x + G.w/2 : 0, gy = G ? G.y : 0;
-  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? Math.hypot(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : Math.hypot(f.x - gx, f.y - gy) < TURN.engage) || isBack(h) && !isFront(h) && dist(f, h) < classOf(h).range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
+  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? hyp(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : hyp(f.x - gx, f.y - gy) < TURN.engage) || isBack(h) && !isFront(h) && dist(f, h) < classOf(h).range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
   const holding = h => h.turn && (h.stand && h.stand !== 'gate' ? !h.loosed : !R.pushed);      /* (RAID-HALL: each holds their stand till raiders reach it; the gate's line till it is pushed) */
   if (G) for (const h of heroes) if (h.turn && h.stand && h.stand !== 'gate' && !h.loosed && holdSees(h).some(f => dist(f, h) < STAND.reach)) h.loosed = true;
   if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; if (R.mon) monPushed(run, heroes); else { const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.back), 2.2); for (const h of heroes) if (h.stand === 'gate' && !h.warden && h.back){ h.home = h.back; h.stand = 'hall'; h.loosed = false; } } }      /* (the gate's line falls back into the great hall, RAID-HALL) */
-  if (G && !R.mon && !R.holdSaid && raiders.some(f => Math.hypot(f.x - gx, f.y - gy) < TURN.engage + 2)){ R.holdSaid = true; const sp = heroes.filter(h => h.turn && !h.warden).slice(-1)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.hold), 2.2); }
+  if (G && !R.mon && !R.holdSaid && raiders.some(f => hyp(f.x - gx, f.y - gy) < TURN.engage + 2)){ R.holdSaid = true; const sp = heroes.filter(h => h.turn && !h.warden).slice(-1)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.hold), 2.2); }
   { const GR = d.rooms.find(q => q.id === 'great'), V = d.raid.vaultRoom, inG = f => GR && f.x >= GR.x && f.x < GR.x + GR.w && f.y >= GR.y && f.y < GR.y + GR.h, say = (k, pick) => { const sp = pick(); if (sp) bubble(run, sp, run.br.pick(WARD_SAY[k]), 2.2); };
     if (!R.mon && !R.hallIn && raiders.some(inG)){ R.hallIn = true; logLine(run, 'The raiders are into the great hall.', 'warn'); say('hallin', () => heroes.find(h => h.stand === 'hall' && h.alive && !h.downed)); }      /* (RAID-HALL's beats) */
     if (R.hallIn && !R.tableSaid && heroes.some(h => h.stand === 'hall' && h.loosed)){ R.tableSaid = true; say('hightable', () => heroes.find(h => h.stand === 'hall' && h.loosed && h.alive && !h.downed)); }
@@ -4855,29 +4864,30 @@ function raidCore(run){
     // guards hold the approach until the door is down, then follow the raiders in; everyone else goes for the nearest raider
     if (h.post === 'guard'){ const tgt = raiders.filter(f => zoneOf(run, f) === 1 && (run.gateOpen || dist(f, h) < 7)).sort((a, b) => dist(a, h) - dist(b, h))[0];
       if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed, {near: classOf(h).range*.8});
-      else if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
+      else if (hyp(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
       continue; }
-    if (holding(h)){ if (Math.hypot(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else h.facing = 1; continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
+    if (holding(h)){ if (hyp(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else h.facing = 1; continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
     const hot = f => R.relicMode && (f.prize || f.carry) && dist(f, h) < RELIC_RAID.fetch ? 0 : 1;      /* (a raider running with the relic, a head or a sack is chased first, iq-m5-403) */
-    const tgt = raiders.slice().sort((a, b) => hot(a) - hot(b) || (zoneOf(run, a) !== zoneOf(run, h)) - (zoneOf(run, b) !== zoneOf(run, h)) || dist(a, h) - dist(b, h))[0];
+    const hz = zoneOf(run, h); let tgt = null, th = 0, tz = false, td = 0;      /* (the first of them by those three, looked for once through: the whole line of them was sorted for it, every defender, every step) */
+    for (const f of raiders){ const o = hot(f); if (tgt && o > th) continue; const z = zoneOf(run, f) !== hz; if (tgt && o === th && z && !tz) continue; const q = dist(f, h); if (!tgt || o < th || z < tz || q < td){ tgt = f; th = o; tz = z; td = q; } }
     if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: classOf(h).range*.8});
   }
   // the raiders lose heart when half of them are down, and nobody stays past the bells
   const down = run.foes.filter(f => !f.alive).length + R.sealed.length;
   if (!R.mon && !R.retreat && (down*2 >= R.total || run.t > 300*(R.away ? BLOW.awayClock : 1))){ R.retreat = true; if (R.ours){ const f0 = run.foes.find(f => f.alive); if (f0) warSay(run, f0, 'out'); } for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
-  if (R.hh){ const hr = raiders.filter(f => f.hh); if (hr.length) onSide(run, () => tacStep(run, hr, heroes.filter(h => hr.some(f => dist(f, h) < 9 && los(d, f.x, f.y, h.x, h.y))))); }      /* (their own kill order, job 2) */
+  if (R.hh){ const hr = raiders.filter(f => f.hh); if (hr.length) onSide(run, () => tacStep(run, hr, heroes.filter(h => hr.some(f => within(f, h, 9) && los(d, f.x, f.y, h.x, h.y))))); }      /* (their own kill order, job 2) */
   for (const f of run.foes) if (f.alive) (R.mon ? monRaider : raiderAct)(run, f);
   if (R.mon){ if (run.bt) beastTick(run, heroes, beApi(run)); else zoneStep(run); skillFx(run); }
   // traps in the approach: a raider who steps on one makes a saving throw or takes a fifth of their health
-  for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; if (tr.sprung > 0) continue; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && Math.abs(tr.x - f.x) < .55 && Math.abs(tr.y - f.y) < .55 && !tr.got[f.id] && Math.hypot(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;
+  for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; if (tr.sprung > 0) continue; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && Math.abs(tr.x - f.x) < .55 && Math.abs(tr.y - f.y) < .55 && !tr.got[f.id] && hyp(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;
     const ok = 1 + Math.floor(run.r()*20) + 2 >= 13; hurt(run, null, f, f.maxHp*(ok ? .1 : .2), 'mech'); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, ok ? 'A raider half-dodges the spikes.' : 'A raider runs onto the spikes!', 'gold'); } }
   separate(run);
   for (const s of run.shots){
     const tgt = [...run.heroes, ...run.foes].find(e => e.id === s.target);
     if (tgt && tgt.alive && !tgt.downed){ s.tx = tgt.x; s.ty = tgt.y; }
-    const dx = s.tx - s.x, dy = s.ty - s.y, l = Math.hypot(dx, dy), stp = s.speed*DT; s.px = s.x; s.py = s.y; s.life -= DT;
+    const dx = s.tx - s.x, dy = s.ty - s.y, l = hyp(dx, dy), stp = s.speed*DT; s.px = s.x; s.py = s.y; s.life -= DT;
     if (l <= stp){ s.done = true;
-      if (s.aoe && s.team === 0){ run.events.push({type: 'burst', x: s.tx, y: s.ty}); for (const f of run.foes) if (f.alive && Math.hypot(f.x - s.tx, f.y - s.ty) < s.aoe) hurt(run, run.heroes.find(h => h.id === s.src), f, s.dmg, 'fire'); }
+      if (s.aoe && s.team === 0){ run.events.push({type: 'burst', x: s.tx, y: s.ty}); for (const f of run.foes) if (f.alive && hyp(f.x - s.tx, f.y - s.ty) < s.aoe) hurt(run, run.heroes.find(h => h.id === s.src), f, s.dmg, 'fire'); }
       else if (tgt) hurt(run, [...run.heroes, ...run.foes].find(e => e.id === s.src), tgt, s.dmg, 'shot'); }
     else { s.x += dx/l*stp; s.y += dy/l*stp; }
     if (s.life <= 0 || l > 30) s.done = true; }

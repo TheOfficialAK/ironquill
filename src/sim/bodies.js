@@ -59,6 +59,9 @@ export function sizeOf(e){
   if (e.small) return .75;
   return 1;
 }
+/* Math.hypot of two, to the last bit as the browser's own engine works it (the larger taken out, its two squares, the
+   root), at a quarter of its cost: a raid of a hundred and more asks it millions of times */
+export function hyp(x, y){ x = Math.abs(x); y = Math.abs(y); const m = x > y ? x : y; if (!(m > 0 && m < Infinity)) return Math.hypot(x, y); const a = x/m, b = y/m; return Math.sqrt(a*a + b*b)*m; }
 /* a body's radius on the ground, in tiles */
 export function bodyR(e){
   if (e.bodyR) return e.bodyR;
@@ -75,19 +78,20 @@ export const friends = (a, b) => sideOf(a) === sideOf(b);
    every time). skip(o) leaves a body out (the last resort, a body that is not there); minOf(o) its distance, if not the
    two radii; idOf(e) a number for the tie (else e.id); side(e, q, s) the side to go round q on, given the one chosen (the view's, to hold it). Returns [dx, dy, hit] (hit the first body that held the step, or null). */
 export function stepAround(e, dx, dy, others, o){
-  const st = Math.hypot(dx, dy); if (st < 1e-7) return [dx, dy, null];
+  const st = hyp(dx, dy); if (st < 1e-7) return [dx, dy, null];
   const re = o.rOf(e), eid = o.idOf ? o.idOf(e) : (e.id | 0); let mx = dx, my = dy, hit = null, turned = false;
   if (others.length > 6){ const lim = re + BODY.max + st, F = o._f || (o._f = []); F.length = 0;      // (a long list: only those within a step's reach)
     for (let i = 0; i < others.length; i++){ const q = others[i], ox = q.x - e.x, oy = q.y - e.y; if (q !== e && ox < lim && ox > -lim && oy < lim && oy > -lim) F.push(q); } others = F; }
   for (let pass = 0; pass < 3; pass++){ let any = false;
-    for (let i = 0; i < others.length; i++){ const q = others[i]; if (q === e || (o.skip && o.skip(q))) continue;
-      const ox = q.x - e.x, oy = q.y - e.y, min = o.minOf ? o.minOf(e, q) : re + o.rOf(q), reach = min + st;
+    for (let i = 0; i < others.length; i++){ const q = others[i]; if (q === e) continue; const ox = q.x - e.x, oy = q.y - e.y;
+      if (o.near){ const far = re + o.rOf(q) + st; if (ox > far || ox < -far || oy > far || oy < -far) continue; }      /* (minOf never past the two radii: out of reach, passed over before anything is asked of it) */
+      if (o.skip && o.skip(q)) continue; const min = o.minOf ? o.minOf(e, q) : re + o.rOf(q), reach = min + st;
       if (ox > reach || ox < -reach || oy > reach || oy < -reach) continue;
       const ax = ox - mx, ay = oy - my; if (ax*ax + ay*ay >= (min - BODY.tol)*(min - BODY.tol)) continue;      // still clear after the step
-      let l = Math.hypot(ox, oy); let ux, uy; if (l < 1e-6){ const a = (eid*2.399) % (Math.PI*2); ux = Math.cos(a); uy = Math.sin(a); l = 1e-6; } else { ux = ox/l; uy = oy/l; }
+      let l = hyp(ox, oy); let ux, uy; if (l < 1e-6){ const a = (eid*2.399) % (Math.PI*2); ux = Math.cos(a); uy = Math.sin(a); l = 1e-6; } else { ux = ox/l; uy = oy/l; }
       const along = mx*ux + my*uy; if (along <= 0) continue;      // moving apart (or round): let it
       mx -= along*ux; my -= along*uy; hit = hit || q; any = true;
-      if (!turned && Math.hypot(mx, my) < st*.35){      // head on: go round on the freer side
+      if (!turned && hyp(mx, my) < st*.35){      // head on: go round on the freer side
         turned = true; const cr = dx*uy - dy*ux; let s = Math.abs(cr) > st*.05 ? (cr > 0 ? 1 : -1) : (eid % 2 ? 1 : -1);
         if (o.side) s = o.side(e, q, s);      // (the view keeps the side it chose round someone for a moment, so a walker never wavers left and right: view/crowd.js, iq-m5-083; the sim passes none)
         const free = k => !o.open || o.open(e.x - uy*k*(re + .3), e.y + ux*k*(re + .3));
@@ -96,8 +100,9 @@ export function stepAround(e, dx, dy, others, o){
     }
     if (!any) break; }
   // what still goes deeper into anyone is dropped
-  for (let i = 0; i < others.length; i++){ const q = others[i]; if (q === e || (o.skip && o.skip(q))) continue;
-    const ox = q.x - e.x, oy = q.y - e.y, min = o.minOf ? o.minOf(e, q) : re + o.rOf(q);
+  for (let i = 0; i < others.length; i++){ const q = others[i]; if (q === e) continue; const ox = q.x - e.x, oy = q.y - e.y;
+    if (o.near){ const far = re + o.rOf(q) + st; if (ox > far || ox < -far || oy > far || oy < -far) continue; }
+    if (o.skip && o.skip(q)) continue; const min = o.minOf ? o.minOf(e, q) : re + o.rOf(q);
     if (ox > min + st || ox < -min - st || oy > min + st || oy < -min - st) continue;
     const ax = ox - mx, ay = oy - my, before = ox*ox + oy*oy, after = ax*ax + ay*ay;
     if (after < (min - BODY.tol)*(min - BODY.tol) && after < before - 1e-9){ return [0, 0, hit || q]; } }

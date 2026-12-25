@@ -84,7 +84,7 @@ export function moodEvent(run, kind, who){
 export function moodDrift(run, dt){ for (const h of run.heroes){ if (h.dead) continue; const r = restingMood(h); h.mood += (r - h.mood)*Math.min(1, dt*.004); } }
 
 /* bonds: one number per pair, -1 (at odds) to 1 (close) */
-export const pairKey = (a, b) => [a, b].sort().join('|');
+export const pairKey = (a, b) => typeof a === 'string' && typeof b === 'string' ? (a < b ? a + '|' + b : b + '|' + a) : [a, b].sort().join('|');
 export function bond(run, a, b){ return (run.bonds && run.bonds[pairKey(a.name, b.name)]) || 0; }
 export function bondWord(v){ return v > .6 ? 'Close' : v > .25 ? 'Friendly' : v > -.25 ? 'Neutral' : v > -.6 ? 'Cool' : 'At odds'; }
 /* a simulation event between two heroes (a heal, a rescue, a win side by side) moves their bond during the contract */

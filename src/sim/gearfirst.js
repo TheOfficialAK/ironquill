@@ -18,7 +18,7 @@
    scrapped or sold (sim/guild.js scrapOrSell). Deterministic: nothing here rolls dice. */
 import { canUse, slotFor, score } from './items.js';
 import { FOUNDERS } from './people.js';
-import { fitGain } from './run.js';
+import { fitGain, fitPass } from './run.js';
 import { stewardMayFit, keptFrom, keptFor } from './gear.js';
 import { stashCap } from './hall.js';
 
@@ -38,7 +38,8 @@ function upFor(g, n, it, lvAdd, keep){ const h = g.heroes[n]; if (!h || !canUse(
 export function dropStaleKeeps(g){ for (const it of g.stash || []){ if (!it.keepFor || it.keepBy === 'you' || !it.beastRank) continue;
     const h = g.heroes[it.keepFor]; if (!h) continue; if (!canUse(h.cls, it, h.lv || 1)){ delete it.keepFor; continue; }
     if (!fitGain(h, it, slotFor({cls: h.cls, gear: h.gear || {}}, it)).ok) delete it.keepFor; } }
-export function holdsOf(g, list){ if (!list) dropStaleKeeps(g); const out = new Map(), S = list || g.stash || [];
+export const holdsOf = (g, list) => fitPass(() => holdsIn(g, list));
+function holdsIn(g, list){ if (!list) dropStaleKeeps(g); const out = new Map(), S = list || g.stash || [];
   for (const n of members(g)){ const best = {};
     for (const it of S){ if (out.has(it.uid) || (it.keepFor && g.heroes[it.keepFor])) continue;      /* (a piece you kept for a hero is yours to place: never held or sent by the Steward) */
       const q = upFor(g, n, it); if (q && (!best[q.sl] || q.gain > best[q.sl].gain)) best[q.sl] = {it, gain: q.gain}; }
@@ -57,7 +58,8 @@ export function keepWhy(g, it, ctx){ ctx = ctx || stashCtx(g);
   for (const n of gearOrder(g)) if (upFor(g, n, it, 0, true)) return {k: 'now', who: n};
   return null; }
 /* the whole stash's plan: uid -> why it is kept (the pieces not in it go) */
-export function stashPlan(g){ const ctx = stashCtx(g), out = new Map();
+export const stashPlan = g => fitPass(() => planIn(g));
+function planIn(g){ const ctx = stashCtx(g), out = new Map();
   for (const it of g.stash || []){ const W = keepWhy(g, it, ctx); if (W) out.set(it.uid, W); }
   return out; }
 /* the item card's line for why a piece is kept (view/hud.js stash) */
