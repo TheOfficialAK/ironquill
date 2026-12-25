@@ -92,7 +92,7 @@ export const deepMore = opts => { const n = opts.where && opts.where.north ? (NO
 export const LARGE = {gen: 7, rooms: [0, 10, 15], map: [0, 24, 38], more: [1, 1.1, 1.15], light: [1, 1.5, 1.7], sets: [0, 1, 2], wings: [0, 2, 3], secrets: 1, most: 188, time: [1, 1.5, 1.7],
   grow: [0, 1, 2], way: [0, 1, 1], side: [0, 0, 1],
   hall: [null, [19, 23, 13, 15], [25, 29, 16, 18]],      // the great hall every one of its floors has (the user, 26 Dec: "each floor room/hallways etc are larger", "the mines of moria type of vibe"): its length and breadth
-  quiet: .3, hush: .2, host: 1.35, court: 1.7};      // monsters met in companies with quiet between: this share of its rooms nearly empty, the rest fuller, the great hall fullest
+  quiet: .22, hush: .2, host: 1.35, court: 1.7};      // monsters met in companies with quiet between: this share of its rooms nearly empty, the rest fuller, the great hall fullest
 export const largeOf = opts => (opts.gen || 1) >= LARGE.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) ? Math.min(2, opts.grand || 0) : 0;
 const deepOn = opts => (opts.gen || 1) >= DEEP.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) && (DEEP.big > 0 || DEEP.more !== 1);
 /* the reward split (wishlist item 1, his words: "the balancing is just by default the typical amount gained to be split amongst
@@ -187,8 +187,18 @@ export const DUN_RULES = {on: true};
 export function generateFloor(seed, floor, opts){
   const d = generateFloor0(seed, floor, opts);
   if (opts && deepOn(opts)){ const U = generateFloor0(seed, floor, Object.assign({}, opts, {deepOff: true})), w = worthSum(d), wu = worthSum(U);
-    d.deep = deepMore(opts)*LARGE.light[largeOf(opts)]; d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1; }
+    d.deep = deepMore(opts)*LARGE.light[largeOf(opts)]; d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1;
+    if (largeOf(opts)){ d.large = largeOf(opts); sameFinds(d, U, hashSeed(seed, floor, 'finds')); } }
   return d;
+}
+/* a large floor holds the finds its usual size would (its reward split, as its foes' pay is: the rates and the rarities of
+   what lies in a tomb or an urn untouched): what is hidden away or locked keeps all of its own, and the rest of what can be
+   searched is thinned, by a draw of its own, to what is left; the others stand there as furniture */
+const FIND_WORTH = {tomb: .45, coffin: .35, urn: .2, dead: .75, rack: .45, stand: .45, cache: 1, stash: .65, gold: 1, crate: .06, barrel: .04, desk: .04, bunk: .06}, KEPT = new Set(['stash', 'cache', 'gold', 'altar']);
+function sameFinds(d, U, seed){
+  const sum = q => q.props.reduce((a, p) => a + (p.search ? FIND_WORTH[p.search] || 0 : 0), 0); let over = sum(d) - sum(U); if (over <= 0) return;
+  const r = rng(seed), rest = d.props.filter(p => p.search && FIND_WORTH[p.search] && !KEPT.has(p.search) && p.pzKey == null).map(p => [r(), p]).sort((a, b) => a[0] - b[0]);
+  for (const [, p] of rest){ const w = FIND_WORTH[p.search]; if (over < w/2) continue; over -= w; delete p.search; delete p.after; }
 }
 function generateFloor0(seed, floor, opts){
   for (let attempt = 0; attempt < 40; attempt++){

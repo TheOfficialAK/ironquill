@@ -248,6 +248,7 @@ const LEADS = ['an old map, a cross marked deep in the hills.', 'a letter about 
 const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: 'bread, still good', torch: 'a torch', pot_mp: 'a mana draught', bomb: 'a fire pot', rope: 'a coil of good rope', antidote: 'a remedy', scroll: 'an old scroll'};
 
 const WALK = .72;
+const BRISK = {k: 1.3, far: 9};      // a large floor's long stretches of seen ground walked briskly: how much, and past how many paces
 /* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
 const FLOOR_LONG = 1.5;      // a floor's time given longer since fights were given their length (sim/blows.js, 11 Dec 2026)
 export const floorMax = (idx, grand, gen) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0)) * (grand && gen >= LARGE.gen ? LARGE.time[Math.min(2, grand)] : 1) * FLOOR_LONG;      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
@@ -3945,7 +3946,7 @@ function walkStep(run, heroes){
   else if (run.goal && (pace > 0 || walker(run, L).v > .05)){
     if (pace === 0) walker(run, L).v = Math.max(0, walker(run, L).v - walker(run, L).acc*1.6*DT);
     const x0 = L.x, y0 = L.y;
-    const lw = walker(run, L), lv = CLASSES[L.cls].speed*WALK*pace;      // (iq-m5-070) the leader eases into and out of a pace, and turns gradually
+    const lw = walker(run, L), lv = CLASSES[L.cls].speed*WALK*pace*(d.large && L.path && L.path.length > BRISK.far ? BRISK.k : 1);      /* (a long way back through seen halls taken briskly, so a large floor is no dull walk, 438) */      // (iq-m5-070) the leader eases into and out of a pace, and turns gradually
     lw.v += Math.max(-lw.acc*1.6*DT, Math.min(lw.acc*DT, lv - lw.v));
     moveToward(run, L, run.goal.x, run.goal.y, Math.max(.15, lw.v), {near: (run.goal.near || .6)*.7, steer: lw});
     const mx = L.x - x0, my = L.y - y0, ml = Math.hypot(mx, my);
