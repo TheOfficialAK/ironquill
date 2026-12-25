@@ -67,7 +67,7 @@ export function stirLine(g, s){ const R = (g.realm || {}).raids || {}, S = (R.mo
 /* fights played out both ways (25 Dec): a hundred in a hundred is a comfortable win, about sixty the toss of a coin */
 export const SHORT = 75, SLIM = 55;      // under these many in a hundred the hall may not hold, and would very likely fall
 export function reckon(g){ const Q = stirRead(g); if (!Q) return ''; const S = g.realm.raids.mon.stir, H = Q.H, old = H.days < SPILL.quiet ? 'Its horde is no bigger than most.' : `It has been left alone for ${H.days} days${H.more ? `, so they are more and tougher than most, with ${H.lts > 1 ? H.lts + ' lieutenants' : 'a lieutenant'} beside ${H.master}` : ''}.`;
-  return `${old} ${Q.now >= SHORT ? S.co ? 'With the Company home the Steward can hold the hall.' : 'The Steward can gather enough heroes to hold the hall without the Company.' : `The Steward warns that ${S.co ? 'even with the Company home' : 'everyone he can gather'} ${Q.now < SLIM ? 'will very likely not' : 'may not'} be enough. Clear it in time${S.co ? '' : ', or call the Company home'}.`}`; }
+  return `${old} ${Q.now >= SHORT ? S.co ? 'With the Company home the Steward can hold the hall.' : 'The Steward can gather enough heroes to hold the hall without the Company.' : `The Steward warns that ${S.co ? 'even with the Company home' : 'everyone he can gather'} ${Q.now < SLIM ? 'will not' : 'may not'} be enough. Clear it in time${S.co ? '' : ', or call the Company home'}.`}`; }
 /* the Company called home for a horde: only by your own hand, while it can still be there in time (null: nothing to
    offer). Offered when the Steward finds the hall short; never a card, never answered for you */
 export function hordeAsk(g){ const R = (g.realm || {}).raids || {}, P = R.plan && R.plan.mon && !R.plan.beast ? R.plan : null, S = P ? null : (R.mon || {}).stir; if (!P && !S || (P || S).co || P && P.horde.days == null) return null;
@@ -149,7 +149,7 @@ export function settleMon(g, L, out){
   }
   return out; }
 export const MON_TIPS = {
-  hordeCall: {title: 'Calling the Company home', what: 'The Steward finds that the heroes he can gather may not hold the hall against this horde.', forWhat: 'With the Company beside them they stand a far better chance. It drops what it was bound for and stays until the raid is over.',
+  hordeCall: {title: 'Calling the Company home', what: 'The Steward finds that the heroes he can gather may not hold the hall against this horde.', forWhat: 'With the Company beside them the defence is far stronger. It drops what it was bound for and stays until the raid is over.',
     how: 'Press it while the Company can still be home in time. Nobody presses it for you: leave it, and the Company carries on. Clearing the dungeon before they set out ends it too.', page: 'monsterraids'},
   monStir: {title: 'A dungeon stirring', what: 'A dungeon near the hall left uncleared for weeks: its monsters are gathering to march on the hall.', forWhat: 'A warning, days ahead. Clear it before they set out and nothing comes. The longer it was left alone, the more they are, the tougher, and the more lieutenants walk with their master.',
     how: 'From rank E, a charted dungeon within a day\'s road that stands uncleared for three weeks may stir, and the one left alone longest is always the first. At eight weeks its horde is as big as it gets. Send the Company or a squad there, or keep the near ones cleared. Its sheet says whether the Steward can gather enough to hold the hall.', page: 'monsterraids'},
