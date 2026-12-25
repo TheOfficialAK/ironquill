@@ -190,7 +190,7 @@ import { AUCTION } from '../sim/auction.js';
 import { tipOf, addTips } from './tips.js';
 import { slotPop } from './gearsheet.js';
 import { careLine } from '../sim/care.js';
-import { slotChoices, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
+import { slotChoices, orderFor, keepPiece, gearSpot, SPOT_WORD, FIT_WORD, fitMode } from '../sim/gear.js';
 import { cabinetSheet } from './cabinetsheet.js';
 import { shownLog } from '../sim/changelog.js';      // WHAT'S NEW (iq-m5-315)
 import { collectionsSheet, deedsSheet, fameSheet, annalsSheet, tomesSheet } from './collectsheet.js';
@@ -1607,6 +1607,7 @@ export class Hud {
       const slot = (sl, sx, sy, inR) => { const it = gear[sl]; blit(g, 'bslot', sx, sy); if (it){ if (frameFor(it)) blit(g, 'bring_' + frameFor(it), sx, sy); blit(g, itemIcon(it), sx + 5, sy + 5); }      /* (no number by each piece, iq-m5-334h: its card on a tap says it) */
         else { const ek = META['ic_' + EMPTY_IC[sl]]; if (ek){ g.save(); g.globalAlpha = .22; g.drawImage(pageImg(ek), ek[0], ek[1], 16, 16, sx + 5, sy + 5, 16, 16); g.restore(); } }
         if (better(sl)){ g.fillStyle = GREEN; g.fillRect(sx + 2, sy + 4, 3, 1); g.fillRect(sx + 1, sy + 5, 5, 1); g.fillRect(sx + 3, sy + 2, 1, 2); }
+        if (!hr && orderFor(G, n, sl)){ g.fillStyle = '#121418'; g.fillRect(sx + 15, sy + 1, 10, 10); g.fillStyle = GOLD; for (const [a, b, c, d] of [[17, 2, 6, 1], [17, 9, 6, 1], [16, 3, 1, 6], [23, 3, 1, 6], [19, 4, 1, 3], [20, 6, 2, 1]]) g.fillRect(sx + a, sy + b, c, d); }      // (a little clock: a piece you ordered onto it is on its way, 433)
         if (m.slot === sl){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(sx - .5, sy - .5, 27, 27); }
         this.hits.push({x: sx - 2, y: sy - 2, w: 30, h: 30, fn: () => { m.slot = sl; m.pop = {k: 'slot', id: sl}; }, tip: it ? {item: it} : null}); };      /* (in a contract the card only reads: nothing changes hands inside a dungeon, sim/gear.js gearSpot) */
       LEFT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + 14 + c*GC, Math.round(by + 4 + r*SR)); }); RIGHT.forEach((sl, i) => { const [c, r] = at(i); slot(sl, x + w - 14 - 26 - c*GC, Math.round(by + 4 + r*SR), true); });

@@ -166,7 +166,7 @@ export function cardRows(hud, g, G, it, o, x, w){
     const NL = []; let cur = ''; for (const wd of it.name.split(' ')){ const t = cur ? cur + ' ' + wd : wd; if (cur && textWidth(t)*1.9 > iw - 60) { NL.push(cur); cur = wd; } else cur = t; } if (cur) NL.push(cur);
     const base = baseOf(it), kw = base ? base.toLowerCase() : KINDW[it.kind] || it.kind, noun = SLOTN[it.slot] ? kw.includes(SLOTN[it.slot]) ? '' : ' ' + SLOTN[it.slot] : it.slot === 'offhand' && KINDW[it.kind] !== 'shield' && ['dagger', 'hatchet'].includes(it.kind) ? ' for the off hand' : '';
     const sub = `${it.set ? 'Set piece,' : RNAME[it.rar]} ${kw}${noun}`, ncol = it.set ? SET_COL : RCOL[it.rar], at = W ? null : (G.stash || []).includes(it) ? 'In the stash' : WHERE[o.where];
-    const own = W ? wrap(`Worn by ${W.name}${W.guild ? ` of ${W.guild}` : ''}`, iw - 58) : [...(at ? [at] : []), ...(V && (V.k === 'kept' || V.k === 'made') ? wrap(V.line, iw - 58) : [])], ny = NL.length*15 + 4, th = ny + 11 + own.length*11, up = Math.max(0, Math.round((48 - th)/2));
+    const own = W ? wrap(`Worn by ${W.name}${W.guild ? ` of ${W.guild}` : ''}`, iw - 58) : [...(at ? [at] : []), ...(V && ((V.k === 'kept' && !it.wearOn) || V.k === 'made') ? wrap(V.line, iw - 58) : [])], ny = NL.length*15 + 4, th = ny + 11 + own.length*11, up = Math.max(0, Math.round((48 - th)/2));
     rows.push({h: Math.max(48, th) + 4, draw: by => { g.save(); g.translate(X, by); g.scale(2, 2); blit(g, 'sslot', 0, 0); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, 0, 0); blit(g, itemIcon(it), 1, 1); g.restore(); const y = by + up;      /* (the piece itself at twice its size) */
       NL.forEach((l, i) => big(g, l, X + 56, y - 2 + i*15, ncol)); tip(X - 2, y - 2, iw + 4, ny, 'itemCard');
       const a = T(g, sub, X + 57, y + ny, DIM); tip(X + 55, y + ny - 2, a + 4, 12, it.set ? 'itemSet' : 'rarity:' + it.rar);
@@ -360,7 +360,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom, out){
   const x = 12, w = W - 24, it0 = O.it, Wr = wearing(hud, G, it0), V0 = verdictNow(G, it0, O.where, Wr), Ow = O.who && O.who.name || O.who;
   const who = Wr ? Wr.name : Ow && G.heroes[Ow] && canUse(G.heroes[Ow].cls, it0) ? Ow : cardHero(G, V0), hh = !Wr && who ? G.heroes[who] : null;
   const cur = hh ? readFor(hh, it0, O.slot).cur : null, worn = !!cur && cur !== it0 && O.tab === 'worn', it = worn ? cur : it0, V = worn ? null : V0, page = O.view || 'face';      // (the piece worn now, a tap on it away)
-  const slot = Wr ? Wr.slot : hh ? readFor(hh, it0, O.slot).slot : O.slot, why = hh && !worn ? O.acts ? `${first(who)} can wear it once it is bought.` : wearWhy(G0, who, slot, it0) : null;
+  const slot = Wr ? Wr.slot : hh ? readFor(hh, it0, O.slot).slot : O.slot, why = hh && !worn ? O.acts ? `You can put it on ${first(who)} once it is bought.` : wearWhy(G0, who, slot, it0, V0) : null;
   const acts = page !== 'face' || worn ? [] : (O.acts || cardActs(hud, G0, it0, V, {who, slot})).slice(0, 2);
   const rows = cardRows(hud, g, G, it, {who, where: worn ? 'worn' : O.where, slot: O.slot, page, why, next: page === 'more' && !worn && V0 && V0.who === who ? nextStep(G, V, it0, O.where) : null,
     go: v => { O.view = v; O.pg = 0; }, flip: k => { O.tab = k; O.view = null; O.pg = 0; }}, x, w);

@@ -1,5 +1,6 @@
 // Checks for the gear rules of 433 (the user, 25 Dec):
 //   wear   WEAR IT on the item page: the act for a better and a worse piece alike, yours to undo, a reason where it cannot be done
+//   later  WEAR IT WHEN HOME: kept for them and put on when the two meet, off again as it was, ended by itself when it cannot happen
 //   kept   the guild's only copy of a set piece is never sold, salvaged, robbed for good or left behind away from the hall
 //   whole  a set made whole goes to its hero with the rider and on all at once, never over a piece you chose
 //   bags   what the Company needs out of a squad's bags comes home whatever the squads' share
@@ -28,10 +29,35 @@ export async function wear(o = {}){ const [out, err] = errs(); if (!globalThis.I
   // in the Company's pack, on the road; and why not, in a line, where it cannot be done
   const {g, who, h, at} = await guild(), it = bow(g, 4), other = g.company.members.find(n => n !== who); at('home', 'town'); PK.fixPack(g).items.push(it); if (CA.wearWhy(g, who, 'weapon', it)) err(`A piece in the pack cannot be put on in a town: ${CA.wearWhy(g, who, 'weapon', it)}`, 'src/view/cardacts.js wearWhy');
   const why = (word, re) => { const w = CA.wearWhy(g, who, 'weapon', it); if (!w || !re.test(w)) err(`${word}: the page says "${w}".`, 'src/view/cardacts.js wearWhy'); if (acts(g, it, who).some(q => q.label === 'WEAR IT')) err(`${word}: WEAR IT shows though it cannot be done.`, 'src/view/cardacts.js cardActs'); };
-  g.realm.trip.phase = 'delve'; g.realm.trip.site = 'palewatch'; if (GE.gearSpot(g, who) === 'dungeon') why('Inside a dungeon', /out of the dungeon/); g.realm.trip.phase = 'home';
-  PK.fixPack(g).items.pop(); g.stash.push(it); why('In the stash, the hero away', /back at the hall/);
+  g.realm.trip.phase = 'delve'; g.realm.trip.site = 'palewatch'; if (GE.gearSpot(g, who) === 'dungeon') why('Inside a dungeon', /in the dungeon/); g.realm.trip.phase = 'home';
+  PK.fixPack(g).items.pop(); g.stash.push(it); why('In the stash, the hero away', /away from the hall/);
   it.keepFor = other; why('Kept for someone else', /Kept for/); delete it.keepFor; h.lv = 1; it.power = 900; why('Level too low', /from level/); h.lv = 100; g.stash.pop(); why('Not the guild\'s yet', /stash or the pack/);
   if (!out.length) out.push(F('info', NAME, 'WEAR IT for a better and a worse piece, from the stash and the pack, your choice until you allow upgrades, a reason in a line where it cannot be done.', 'src/view/cardacts.js'));
+  return out; }
+
+export async function later(o = {}){ const [out, err] = errs(); if (!globalThis.Image) globalThis.Image = class {};
+  const CA = await imp('src/view/cardacts.js'), V = await imp('src/sim/verdict.js'), I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js'), PK = await imp('src/sim/pack.js'), GE = await imp('src/sim/gear.js'), CO = await imp('src/sim/couriers.js'), G = await imp('src/sim/guild.js'), DI = await imp('src/sim/dismiss.js');
+  const staff = (g, lv, k) => Object.assign(I.makeItem(Rg.rng(k || 8), lv, 1, 'rar', {slot: 'weapon', kind: I.KIT.mage.weapon[0]}), {uid: 'i' + (g.nextItem++)}), ON = /^WEAR IT (WHEN HOME|ONCE OUT|AT CAMP)$/, OFF = 'DON\'T WEAR IT';
+  const act = (g, it, who, re) => CA.cardActs({}, g, it, V.gearVerdict(g, it), {who, slot: 'weapon'}).find(a => re.test ? re.test(a.label) : a.label === re), said = (g, re) => g.realm.feed.some(f => re.test(f.text)), W = 'src/sim/gear.js wearOrders';
+  const away = async (lv, k) => { const q = await guild(), it = staff(q.g, lv, k); q.g.stash.push(it); q.at('home', 'town'); return {...q, it}; };
+  // on, off, on: a better and a worse piece alike; off leaves the save as it was, a piece kept for them before stays kept
+  for (const [word, lv, keep] of [['better', 28, null], ['worse', 4, null], ['kept', 28, 'you'], ['prize', 28, 'prize']]){ const {g, who, it} = await away(lv); if (keep){ it.keepFor = who; if (keep === 'you') it.keepBy = 'you'; }
+    const flat = () => JSON.stringify([g.stash.map(q => Object.entries(q).sort()), g.wearOrders || null, g.heroes[who].gear]), was = flat(), a = act(g, it, who, ON); if (!a){ err(`No WEAR IT WHEN HOME for a ${word} piece while ${who} is away.`, 'src/view/cardacts.js cardActs'); continue; }
+    a.fn(); if (!GE.ordered(g, it) || GE.orderFor(g, who, 'weapon') !== it) err(`WEAR IT WHEN HOME did not order the ${word} piece onto ${who}.`, W); if (!/will wear it once back at the hall/.test(GE.orderLine(g, it))) err(`The order reads "${GE.orderLine(g, it)}".`, 'src/sim/gear.js orderLine');
+    const b = act(g, it, who, OFF); if (!b){ err('An order has no way to be called off on its card.', 'src/view/cardacts.js cardActs'); continue; } b.fn(); if (flat() !== was) err(`On then off, the ${word} piece is not as it was.`, 'src/sim/gear.js cancelWear'); }
+  // carried out at the hall, a worse piece too, whatever the GEAR switch says; the Steward neither sells it nor hands it on
+  for (const mode of ['all', 'none']){ const {g, who, h, it, at} = await away(4); (g.charter || (g.charter = {})).fitGear = mode; GE.orderWear(g, who, 'weapon', it); if (o.lost) delete g.wearOrders;
+    g.heroes.Hand = {cls: 'mage', lv: 30, traits: [], gear: {}, duty: 'party', perks: [], xp: 0, mood: 0}; G.stewardEquip(g); if (G.clearStash) G.clearStash(g); if (!o.lost && !g.stash.includes(it)) err('The Steward sold, scrapped or handed on a piece you ordered onto a hero.', 'src/sim/gearfirst.js keepWhy');
+    g.realm.trip = {phase: 'home', place: 'hall', party: [], carry: [], mods: {}, events: []}; CO.couriersHour(g); if (h.gear.weapon !== it || !it.pinned || it.keepFor || it.wearOn || g.wearOrders) err(`${who} came home and did not put on the piece ordered (GEAR ${mode}).`, W); else if (!said(g, /as you ordered/)) err('Nothing in the feed when an order is carried out.', W); }
+  // from the pack once out of the dungeon; the rider brings a piece on the hall's shelf and it goes on
+  { const {g, who, h, at} = await guild(), it = staff(g, 4); at('home', 'town'); PK.fixPack(g).items.push(Object.assign(it, {got: {at: 0, where: 'town', how: 'found'}})); g.realm.trip.phase = 'delve'; g.realm.trip.site = 'palewatch'; GE.orderWear(g, who, 'weapon', it); CO.couriersHour(g);
+    if (h.gear.weapon === it) err('An order was carried out inside a dungeon.', W); g.realm.trip.phase = 'home'; CO.couriersHour(g); if (h.gear.weapon !== it) err('Out of the dungeon the piece ordered from the pack did not go on.', W); }
+  { const {g, who, h, it, at} = await away(28); at('out', 'town'); GE.orderWear(g, who, 'weapon', it); CO.couriersHour(g); const c = ((g.realm.couriers || {}).list || []).find(q => q.kind === 'rider'); if (c){ if (!GE.orderFor(g, who, 'weapon')) err('An order is lost to sight while the rider carries the piece.', 'src/sim/gear.js orderFor'); g.clock = c.end + 1; g.realm.trip.phase = 'home'; g.realm.trip.place = c.place; CO.couriersHour(g); if (h.gear.weapon.uid !== it.uid || !h.gear.weapon.pinned) err('The rider brought the piece you ordered and it did not go on as your choice.', 'src/sim/couriers.js riderAt'); } }
+  // a second order takes the first one's place; the piece gone, the hero gone: it ends by itself, said in the feed
+  { const {g, who, it} = await away(4), b = staff(g, 28, 9); g.stash.push(b); GE.orderWear(g, who, 'weapon', it); GE.orderWear(g, who, 'weapon', b); if (it.keepFor || it.wearOn || GE.orderFor(g, who, 'weapon') !== b || g.wearOrders.length !== 1) err('A second order for one slot did not take the first one\'s place.', 'src/sim/gear.js orderWear');
+    g.stash.splice(g.stash.indexOf(b), 1); GE.wearOrders(g); if (g.wearOrders || !said(g, /is gone, so your order/)) err('An order for a piece that is gone hangs about.', 'src/sim/gear.js endOrders'); }
+  { const {g, it, at} = await away(28); g.heroes.Hand = {cls: 'mage', lv: 30, traits: [], gear: {}, duty: 'party', perks: [], xp: 0, mood: 0}; g.realm.trip.phase = 'home'; it.keepFor = null; delete it.keepFor; it.wearOn = 'weapon'; it.keepFor = 'Hand'; it.keepBy = 'you'; g.wearOrders = [{who: 'Hand', slot: 'weapon', name: it.name}]; delete g.heroes.Hand; GE.wearOrders(g); if (g.wearOrders || it.wearOn || it.keepFor || !said(g, /has left the guild, so your order/)) err('An order for a hero who left hangs about.', 'src/sim/gear.js endOrders'); }
+  if (!out.length) out.push(F('info', NAME, 'WEAR IT WHEN HOME: a better or a worse piece, on when the two meet, off again with nothing changed, ended by itself when it cannot happen.', 'src/sim/gear.js'));
   return out; }
 
 export async function kept(o = {}){ const [out, err] = errs(), PK = await imp('src/sim/pack.js'), SD = await imp('src/sim/setdata.js'), S = await imp('src/sim/sets.js'), G = await imp('src/sim/guild.js'), W = await imp('src/sim/world.js');

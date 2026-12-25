@@ -34,7 +34,7 @@ import { hhFx } from './household.js';
 import { gainRelic } from './relics.js';
 import { fixForge, MASTERS } from './forge.js';
 import { holdsOf } from './gearfirst.js';      // what the stash holds for the Company (iq-m5-324b)
-import { fitMode } from './gear.js';
+import { fitMode, wearOrders } from './gear.js';
 import { packGear, companySpot, withCompany, companyAway, refitPack, packSets } from './pack.js';
 import { SETS } from './setdata.js';
 
@@ -173,6 +173,7 @@ export function rescueJoinHour(g){
 export function couriersHour(g){
   rescueJoinHour(g);
   const C = fixCouriers(g); if (!C) return; const now = g.clock || 0;
+  wearOrders(g);      // what you ordered onto a hero, once the two are in one place (433)
   refitPack(g);      // the pack tried on again at every stop out of a dungeon (iq-m5-324b)
   riderHour(g);      // the Steward's rider takes what the stash holds for the Company out to it (iq-m5-324b)
   for (const c of C.list){
@@ -320,6 +321,7 @@ function riderAt(g, c){ const T = g.realm && g.realm.trip, now = g.clock || 0, a
     if (K && K.id === at) campGave(g, 'brought', n); }
   if (T && T.phase === 'home' && T.place === at){ const K = c.cargo || {}, all = K.items || [], load = all.slice(), worn = packSets(g, load).map(d => `${d.who} puts on the whole of ${SETS[d.id].name}`);      // (a whole set first, together, 433)
     for (const it of load){ const who = packGear(g, it, 'rider', 'brought out by the Steward\'s rider'); if (who) worn.push(`${who} puts on ${it.name}`); }
+    for (const d of wearOrders(g, true)) worn.push(`${d.who} puts on ${d.it.name}, as you ordered`);
     c.state = 'done'; c.doneAt = now; c.text = `${c.by === 'camp' ? 'The forward camp\'s carrier' : 'The Steward\'s rider'} reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true});
     c.cargo = {items: [], n: all.length}; return; }      // (handed over: nothing is carried twice, the pieces are the Company's now)
   if (T && ((T.phase === 'delve' && T.site === at) || ((T.phase === 'out') && (T.dest || T.site) === at))) return;      // (they come to it: it waits at the camp or the gate)

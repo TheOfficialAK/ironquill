@@ -24,7 +24,7 @@ import { ascHour } from './ascension.js';
 import { squadOwnDay } from './ownquest.js';
 import './climb.js';      // the Unending's climbs on the epic engine (R10, FN-U3)
 import { epicHour } from './epic.js';
-import { stewardMayFit, keptFrom } from './gear.js';
+import { stewardMayFit, keptFrom, ordered, gearSpot, wearOrders } from './gear.js';
 import { gearOrder, holdsOf } from './gearfirst.js';      // a whole set for one of the Company (433)
 import { wearSets } from './pack.js';
 import { SETS } from './setdata.js';
@@ -324,8 +324,8 @@ export function sendHaulNow(g){ const C = theCamp(g); if (!C) return 'There is n
 export const haulWaits = g => { const C = theCamp(g); if (!C) return false; const T = g.realm.trip, party = (T && T.party) || []; return haulSize(C) > 0 || C.stash.some(it => !party.some(n => wants(g, n, it)) && !(it.set && holdsOf(g).sets.has(it.uid))); };
 /* is this piece an upgrade for this hero? */
 export const campWants = (g, names, it) => (names || []).some(n => wants(g, n, it));
-const wants = (g, n, it) => { const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return false; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)]; return fitGain(h, it).ok; };      // (by the card's numbers, iq-m5-170)
-function campEquip(g, C, T){
+const wants = (g, n, it) => { const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return false; if (ordered(g, it)) return gearSpot(g, n) !== 'hall'; /* (433: yours to wear, it waits for them) */ const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)]; return fitGain(h, it).ok; };      // (by the card's numbers, iq-m5-170)
+function campEquip(g, C, T){ wearOrders(g);
   for (const d of wearSets(g, gearOrder(g).filter(n => (T.party || []).includes(n)), C.stash, (old, it) => { moveGems(old, it, true); C.stash.push(old); })){ campGave(g, 'worn'); feed(g, `At the forward camp ${d.who} puts on the whole of ${SETS[d.id].name}.`, {good: true}); }
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h) continue;
     for (const it of C.stash.slice().sort((a, b) => b.power - a.power)){ if (!wants(g, n, it)) continue;

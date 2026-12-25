@@ -14,7 +14,7 @@
 import { canUse, slotFor, sellPrice, salvageYield, MATERIALS, ALL_SLOTS } from './items.js';
 import { fitGain } from './run.js';
 import { gearOrder, planNow, STASH_KEEP, buyFor } from './gearfirst.js';
-import { keptFor, keptFrom } from './gear.js';
+import { keptFor, keptFrom, ordered, orderLine } from './gear.js';
 import { clearWay, clearNeed } from './guild.js';
 import { keepSetPiece, lastOf } from './sets.js';
 import { spct } from './numfmt.js';
@@ -48,6 +48,7 @@ function guildSig(G){ const S = G.stash || [], P = packItems(G), k = `${Math.flo
   if (m && m.k === k) return m.sig;
   const sig = `${k}|${S.map(q => q.uid).join(',')}|${P.map(q => q.uid).join(',')}|${(G.charter || {}).purse || ''}|${(G.charter || {}).fitGear || ''}|${Object.values(G.heroes || {}).map(h => h.lv || 1).join(',')}`;
   SIGS.set(G, {k, sig}); return sig; }
+export const forgetVerdict = it => CACHE.delete(it);      // (a piece just kept or ordered: read afresh at once, the clock may be stopped)
 export function gearVerdict(G, it, where){
   if (!G || !it) return null;
   const sig = `${where || ''}|${G.nowOf || ''}|${guildSig(G)}`, c = CACHE.get(it);
@@ -58,7 +59,7 @@ function work(G, it, where){
   const gold = sellPrice(it), mats = matsWord(it), base = {all, gainers, gold, mats, gain: 0, who: null};
   const out = o => Object.assign(base, o);
   if (W) return out({k: 'worn', who: W, line: `Worn by ${W}.`, short: `Worn by ${first(W)}`, tip: 'verdict'});
-  if (keptFor(G, it)) return out({k: 'kept', who: it.keepFor, line: `Kept for ${it.keepFor}, by your choice.`, short: `Kept for ${first(it.keepFor)}`, tip: 'keepFor'});
+  if (keptFor(G, it)) return out({k: 'kept', who: it.keepFor, line: ordered(G, it) ? orderLine(G, it) : `Kept for ${it.keepFor}, by your choice.`, short: `Kept for ${first(it.keepFor)}`, tip: 'keepFor'});
   if (it.forHero && G.heroes[it.forHero]) return out({k: 'made', who: it.forHero, line: `Made for ${it.forHero}: it waits at the forge for them.`, short: `Made for ${first(it.forHero)}`, tip: 'tre:commission'});
   /* gear goes to the next hero in line (the gear order, the owner's rule: "pass to the next hero that needs it"), not to the
      biggest gain; when someone else would gain more, the verdict says so, so the order never reads as a mistake (14 Dec) */

@@ -9,7 +9,7 @@ import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { heroSheetStats } from '../sim/run.js';
 import { itemIcon } from './gearart.js';
 import { affixText, UNIQUE, num } from '../sim/items.js';
-import { gearSpot, slotChoices, wearPiece, takeOff, takersOf, givePiece, allowUpgrades, SPOT_WORD, STORE_WORD } from '../sim/gear.js';
+import { gearSpot, slotChoices, wearPiece, takeOff, takersOf, givePiece, allowUpgrades, orderFor, orderLine, SPOT_WORD, STORE_WORD } from '../sim/gear.js';
 import { tipOf } from './tips.js';
 import { the, The } from '../sim/words.js';
 import { cardRows } from './itemcard.js';
@@ -36,6 +36,11 @@ export function slotPop(h, g, m, hh, n, x, y, w, ht){
     for (const r of R){ const spare = (iw - r.reduce((a, [, bw]) => a + bw + 4, -4))/r.length;
       const BH = Math.max(24, h.thumb ? h.thumb() : 24); rows.push({h: BH, draw: (by, H) => { let bx = px + 8; for (const [b, bw0] of r){ const bw = Math.floor(bw0 + spare); const oy = by + Math.round((BH - 24)/2); nine(g, 'plate', bx, oy, bw, 20, 4); T(g, fit(b.label, bw - 6), bx + bw/2, oy + 7, b.col || GOLD, 'center'); H.push({x: bx, y: by, w: bw, h: BH - 2, fn: b.fn, tip: b.tip}); bx += bw + 4; } }}); }
     if (gap) rows.push({h: gap, draw: () => {}}); };
+  // a piece ordered onto this slot for later (433): what it waits for, a tap to its card, where the order is called off
+  { const o = orderFor(G, n, sl); if (o){ const nl = wrap(o.name, iw - 40), dl = wrap(orderLine(G, o), iw - 40), RH = Math.max(h.thumb ? h.thumb() + 1 : 24, (nl.length + dl.length)*10 + 4);
+    line('GOES ON NEXT', GOLD, 'wearLater'); rows.push({h: RH + 4, draw: (by, H) => { blit(g, 'sslot', px + 8, by); if (o.rar !== 'com') blit(g, 'sring_' + o.rar, px + 8, by); blit(g, itemIcon(o), px + 9, by + 1);
+      nl.forEach((l, i) => T(g, l, px + 32, by + 1 + i*10, RCOL[o.rar] || CREAM)); dl.forEach((l, i) => T(g, l, px + 32, by + 1 + (nl.length + i)*10, DIM)); T(g, '›', px + pw - 12, by + 7, GOLD, 'center');
+      H.push({x: px + 4, y: by - 1, w: pw - 8, h: RH, fn: () => { h.tip({item: o, who: n}); }, tip: 'wearLater'}); }}); } }
   // the worn piece
   if (it){ for (const r of cardRows(h, g, G, it, {who: n, where: 'worn', slot: sl}, px, pw)) rows.push(r); }      // the worn piece's card (view/itemcard.js, iq-m5-158)
   else line(`Nothing worn as ${hh.cls === 'ranger' && sl === 'offhand' ? 'a quiver' : 'the ' + SLOT_WORD[sl]}.`, FAINT);

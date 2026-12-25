@@ -9,6 +9,10 @@
      gear across the map (gearSpot: the hall, the Company, or alone), and nobody changes gear inside a dungeon.
    - KEEP FOR <hero> marks a piece in the stash or the pack: the Steward never sells it, salvages it, leaves it behind or
      fits it on anyone else (sim/guild.js clearStash, tidy, stewardEquip; sim/pack.js; sim/camps.js).
+   - WEAR IT WHEN HOME (433, the user, 25 Dec: "can and will are different"): a loose piece ordered for a hero who is not
+     where it is (it.wearOn, the slot, with KEEP FOR) goes on them the moment the two are in one place, better or worse,
+     whatever the GEAR switch says, chosen by you (orderWear, cancelWear, wearOrders each hour). One order a slot: a newer
+     choice for it, ordered or put on by your hand, takes its place.
    - A piece the player puts on is CHOSEN BY YOU (it.pinned, as before): the Steward never fits over it, unless the
      player lets it (ALLOW UPGRADES clears the mark).
    - The Charter's GEAR switch (charter.fitGear): 'all' the Steward fits clear upgrades (as before), 'empty' only fills
@@ -19,6 +23,8 @@ import { isKeepSlot, keepSlotsFor } from './keepsakes.js';
 import { awayNames } from './company.js';
 import { addGems } from './forge.js';
 import { packGems } from './pack.js';
+import { the } from './words.js';
+import { dayNo } from './realm.js';
 import { moveGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
 
 export const FIT_MODES = ['all', 'empty', 'none'];
@@ -66,7 +72,7 @@ export function slotChoices(g, n, sl){
     out.push({it, from: m, slot: s2, up: score(it, h.cls) - base, swap: !cur || (fitsSlot(o, cur, s2))}); } }
   return out.sort((a, b) => b.up - a.up);
 }
-const fresh = it => { delete it.got; delete it.home; delete it.via; return it; };      // worn: the pack's stamps are done with (sim/pack.js)
+const fresh = it => { for (const k of ['got', 'home', 'via', 'wearOn', 'wearKept']) delete it[k]; return it; };      // worn: the pack's stamps are done with (sim/pack.js)
 const giveUid = (g, it) => { if (it && !it.uid) it.uid = 'i' + (g.nextItem++); return it; };
 /* the pack's load (sim/pack.js packCap): the pack takes no more once full */
 export const PACK_GEAR = 24;
@@ -90,7 +96,7 @@ export function wearPiece(g, n, sl, piece){
   else { const o = g.heroes[ch.from]; if ((o.gear || {})[ch.slot] !== it) return 'gone';
     if (ch.swap && old){ o.gear[ch.slot] = old; old.pinned = true; giveUid(g, old); logMove(g, old, n, ch.from, s); old.keepFor && delete old.keepFor; } else delete o.gear[ch.slot];
     giveUid(g, it); logMove(g, it, ch.from, n, s); }
-  h.gear[sl] = fresh(it); it.pinned = true; delete it.keepFor;
+  h.gear[sl] = fresh(it); it.pinned = true; delete it.keepFor; dropOrders(g, n, sl);
   if (old && !(ch.swap && ch.from !== 'stash' && ch.from !== 'pack')){ gemsAside(g, s, moveGems(old, h.gear[sl]), old); into(g, s, old); }      /* its gems into the new piece, the rest kept (iq-m5-353) */
   return 'ok';
 }
@@ -110,7 +116,7 @@ export function givePiece(g, n, sl, to, swap){
   if (gearSpot(g, to) !== s) return 'where';
   const t = takersOf(g, n, sl).find(q => q.name === to); if (!t) return 'fit'; const it = h.gear[sl], back = o.gear[t.slot];
   if (swap && !t.swap) return 'fit'; if (!swap && back && packFull(g, s)) return 'full';
-  o.gear[t.slot] = fresh(it); it.pinned = true; giveUid(g, it); logMove(g, it, n, to, s);
+  o.gear[t.slot] = fresh(it); it.pinned = true; dropOrders(g, to, t.slot); giveUid(g, it); logMove(g, it, n, to, s);
   if (swap){ h.gear[sl] = fresh(back); back.pinned = true; giveUid(g, back); logMove(g, back, to, n, s); }
   else { delete h.gear[sl]; if (back){ gemsAside(g, s, moveGems(back, o.gear[t.slot]), back); into(g, s, back); } }
   return 'ok';
@@ -119,8 +125,57 @@ export function givePiece(g, n, sl, to, swap){
 export function keepPiece(g, uid, name){
   const it = (g.stash || []).find(q => q.uid === uid) || (((g.company || {}).pack || {}).items || []).find(q => q.uid === uid); if (!it) return 'gone';
   if (name && (!g.heroes[name] || !canUse(g.heroes[name].cls, it))) return 'fit';
-  if (name){ it.keepFor = name; it.keepBy = 'you'; } else { delete it.keepFor; delete it.keepBy; } return 'ok';
+  if (it.wearOn) cancelWear(g, it); if (name){ it.keepFor = name; it.keepBy = 'you'; } else { delete it.keepFor; delete it.keepBy; } return 'ok';
 }
+/* WEAR IT WHEN HOME (433). Where a loose piece lies: 'hall' (the stash), 'company' (the pack), 'camp' (the forward camp's stash) or null */
+const campNow = g => { const K = (g.realm || {}).camp; return K && !K.packed ? K : null; };
+const packOf = g => ((g.company || {}).pack || {}).items || [], stashOfCamp = g => (campNow(g) || {}).stash || [];
+export const looseAt = (g, it) => (g.stash || []).includes(it) ? 'hall' : packOf(g).includes(it) ? 'company' : stashOfCamp(g).includes(it) ? 'camp' : null;
+/* the orders standing: g.wearOrders [{who, slot, name}], gone when there are none; the piece carries the slot (it.wearOn) */
+const recOf = (g, n, sl) => (g.wearOrders || []).find(o => o.who === n && o.slot === sl);
+const endRec = (g, n, sl) => { const L = (g.wearOrders || []).filter(o => !(o.who === n && o.slot === sl)); if (L.length) g.wearOrders = L; else delete g.wearOrders; };
+export const ordered = (g, it) => !!(it && it.wearOn && keptFor(g, it) && recOf(g, it.keepFor, it.wearOn));
+/* the piece ordered for a hero's slot, wherever it lies or rides */
+export const orderFor = (g, n, sl) => recOf(g, n, sl) ? everyLoose(g).find(it => it.wearOn === sl && it.keepFor === n) || null : null;
+const everyLoose = g => [...(g.stash || []), ...packOf(g), ...stashOfCamp(g), ...(((g.realm || {}).couriers || {}).list || []).flatMap(c => (c.cargo || {}).items || [])];
+/* order a loose piece onto a hero's slot for when the two are in one place; a hero who is there puts it on now */
+export function orderWear(g, n, sl, it){
+  const h = g.heroes[n], at = looseAt(g, it); if (!h || !at) return 'gone'; if (keptFrom(g, it, n) || !fitsSlot(h, it, sl)) return 'fit'; giveUid(g, it);
+  if (gearSpot(g, n) === at) return wearPiece(g, n, sl, it);
+  if (it.wearOn) cancelWear(g, it); dropOrders(g, n, sl); if (it.keepFor === n) it.wearKept = it.keepBy || 'prize';      // (kept for them already: cancelled, it stays so)
+  it.wearOn = sl; it.keepFor = n; it.keepBy = 'you'; (g.wearOrders || (g.wearOrders = [])).push({who: n, slot: sl, name: it.name}); return 'ok';
+}
+/* called off: the piece is as it was, kept for them only if it was before */
+export function cancelWear(g, it){ endRec(g, it.keepFor, it.wearOn); unmark(it); }
+function unmark(it){ if (!it.wearKept) delete it.keepFor; if (it.wearKept !== 'you') delete it.keepBy; delete it.wearOn; delete it.wearKept; }
+export function dropOrders(g, n, sl){ for (const it of everyLoose(g)) if (it.wearOn === sl && it.keepFor === n) unmark(it); endRec(g, n, sl); }
+/* put on as part of a whole set (sim/pack.js wearSets, sim/guild.js): the marks go, but what you ordered stays your choice */
+export function wornInSet(g, it){ const you = ordered(g, it); if (you) endRec(g, it.keepFor, it.wearOn); delete it.pinned; delete it.keepFor; fresh(it); if (you) it.pinned = true; return it; }
+/* the orders that can be carried out now (hourly, sim/couriers.js; as the Company sets out, sim/guild.js stewardEquip; at the
+   forward camp, sim/camps.js). Returns [{who, it}]; quiet: the caller tells it */
+export function wearOrders(g, quiet){ const T = T_(g), K = campNow(g), out = []; if (!g.wearOrders || (T && T.phase === 'epic')) return out;
+  endOrders(g); const at = [['hall', g.stash || []], ['company', packOf(g)]]; if (K && T && T.phase === 'home' && T.place === K.id) at.push(['company', K.stash]);
+  for (const [spot, S] of at) for (const it of S.filter(q => ordered(g, q))){ const n = it.keepFor, sl = it.wearOn; if (gearSpot(g, n) !== spot) continue;
+    if (K && S === K.stash){ S.splice(S.indexOf(it), 1); it.got = {at: g.clock || 0, where: K.id, how: 'worn'}; storeOf(g, 'company').push(it); }
+    const old = (g.heroes[n].gear || {})[sl]; if (wearPiece(g, n, sl, it) !== 'ok'){ cancelWear(g, it); continue; }
+    out.push({who: n, it}); if (!quiet) tell(g, `${n} puts on ${the(it.name)}${old ? ` in place of ${the(old.name)}` : ''}, as you ordered.`, true); }
+  return out;
+}
+const tell = (g, text, good) => { const F = g.realm.feed; F.push({day: dayNo(g), text, good: !!good}); if (F.length > 80) F.splice(0, F.length - 80); };
+const The = s => { const t = the(s); return t[0].toUpperCase() + t.slice(1); };
+/* an order that can no longer happen ends by itself, said in the feed: the hero has left, or the piece is gone (sold, scrapped, stolen) */
+function endOrders(g){ const L = everyLoose(g);
+  for (const o of g.wearOrders.slice()){ const it = L.find(q => q.wearOn === o.slot && q.keepFor === o.who); if (it && g.heroes[o.who]) continue;
+    if (it) unmark(it); endRec(g, o.who, o.slot); tell(g, g.heroes[o.who] ? `${The(o.name)} is gone, so your order for ${o.who} to wear it ends.` : `${o.who} has left the guild, so your order about ${the(o.name)} ends.`); }
+  for (const it of L) if (it.wearOn && !recOf(g, it.keepFor, it.wearOn)) unmark(it);      // (a stolen piece won back: its order ended when it went)
+}
+/* what an order waits for, in a line */
+export function orderLine(g, it){ const n = it.keepFor, f = String(n).split(' ')[0], s = gearSpot(g, n), at = looseAt(g, it), co = s === 'company' || s === 'dungeon', will = `${f} will wear it`;
+  if (!at) return `${will} once the courier arrives with it.`;
+  if (at === 'hall') return s === 'hall' ? `${will} within the hour.` : `${will} once back at the hall.`;
+  if (at === 'camp' && co) return `${will} once the Company rests at the forward camp.`;
+  if (at === 'company' && co) return s === 'dungeon' ? `${will} once out of the dungeon.` : `${will} within the hour.`;
+  return s === 'hall' ? `${will} once it is brought home.` : `${will} once both are home.`; }
 /* let the Steward fit over a piece the player chose (or mark it chosen again) */
 export function allowUpgrades(g, n, sl, on){ const it = ((g.heroes[n] || {}).gear || {})[sl]; if (!it) return 'gone'; if (on) delete it.pinned; else it.pinned = true; return 'ok'; }
 /* every piece of gear and who or what holds it, with where (the continuity engine's snapshot) */
@@ -158,6 +213,7 @@ export const GEAR_TIPS = {
   swapWith: {title: 'Swap', what: 'Two heroes trade the pieces they wear in the same slot.', forWhat: 'Trading pieces so each hero wears what suits their calling best.', how: 'Open the slot and tap SWAP beside a hero who wears something this hero can wear too.'},
   keepFor: {title: 'Kept for a hero', what: 'A piece in the stash or the pack set aside for one hero. The Steward never sells it, salvages it, leaves it behind or fits it on anyone else.', forWhat: 'Saving an upgrade for a hero who is away or not yet strong enough to wear it.', how: 'Tap the piece in the stash, then KEEP FOR and the hero. Tap KEPT FOR again to clear it. Raiders can still take it: lock it in the treasure room to keep it safe from them too.'},
   wearIt: {title: 'Wear it', what: 'Puts the piece on the hero it is shown beside, better or worse. What they wore there goes into the stash or the pack, and its gems move across.', forWhat: 'Your own say over a hero\'s gear: the Steward leaves a piece you chose on them.', how: 'Tap a piece in the stash or the pack, then WEAR IT. The hero has to be where the piece is: at the hall for the stash, with the Company for the pack, never inside a dungeon. ALLOW UPGRADES on the worn piece lets the Steward change it again.'},
+  wearLater: {title: 'Wear it when home', what: 'An order for a hero who is not where the piece is. The piece is kept for them, and they put it on as soon as the two are in one place, better or worse.', forWhat: 'Choosing a hero\'s gear while they are away.', how: 'Tap a piece in the stash or the pack, then WEAR IT WHEN HOME. DON\'T WEAR IT calls it off, any time: a clock on the slot of the hero\'s page leads back to it. It ends by itself if the piece or the hero leaves the guild. The newest order for a slot stands. Once on, it is your choice: the Steward leaves it until you tap ALLOW UPGRADES.', page: 'gear'},
   chosen: {title: 'Chosen by you', what: 'You put this piece on this hero. The Steward never fits anything over it.', forWhat: 'Keeping your choices: the Steward\'s own fitting never undoes them.', how: 'Tap ALLOW UPGRADES on the slot to let the Steward fit something better again.'},
   fitGear: {title: 'The Steward and gear', what: 'Whether the Steward fits gear on the heroes: clear upgrades (never over a piece you chose), only slots left empty, or nothing at all.', forWhat: 'Deciding how much of the heroes\' gear is in your hands.', how: 'Set it on the Charter, under GEAR. Whatever the setting, you can change any hero\'s gear on their page.'},
   'fitGear:all': {title: 'Fits upgrades', what: 'Before each contract the Steward fits clear upgrades from the stash or the pack, never over a piece you chose.', forWhat: 'Heroes kept in their best gear without your having to look.', how: 'Tap it on the Charter, under GEAR.'},

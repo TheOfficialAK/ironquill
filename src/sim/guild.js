@@ -71,7 +71,7 @@ import { adaptSettle } from './adapt.js';      // enemies that adapt (M6.5)
 import { makeItem } from './items.js';
 import { capRarity, powerCap } from './realm.js';
 import { kindFor } from './forge.js';
-import { stewardMayFit, keptFrom, keptFor, gearSpot, fitMode } from './gear.js';
+import { stewardMayFit, keptFrom, keptFor, gearSpot, fitMode, wearOrders, wornInSet, cancelWear } from './gear.js';
 import { keepSlotsFor } from './keepsakes.js';      // the keepsake slots (R8 G24)
 import { gearOrder, holdsOf, heldFrom, keepWhy, stashPlan, inCompany } from './gearfirst.js';      // who gear goes to first, what the stash keeps (iq-m5-324b)
 import { CALLINGS } from './classes.js';
@@ -499,7 +499,7 @@ export function equip(g, uid, name){
   const i = g.stash.findIndex(it => it.uid === uid), hero = g.heroes[name]; if (i < 0 || !hero || !canUse(hero.cls, g.stash[i], hero.lv)) return false;
   if (gearSpot(g, name) !== 'hall') return false;      // the stash is at the hall: nobody away from it takes from it (continuity)
   const it = g.stash[i], h = {cls: hero.cls, gear: hero.gear, lv: hero.lv}, sl = slotFor(h, it), old = hero.gear[sl];
-  g.stash.splice(i, 1); it.pinned = true; delete it.keepFor; delete it.got; delete it.home; delete it.via; hero.gear[sl] = it;      // worn: the pack's stamps are done with (sim/pack.js)
+  g.stash.splice(i, 1); it.pinned = true; if (it.wearOn) cancelWear(g, it); delete it.keepFor; delete it.got; delete it.home; delete it.via; hero.gear[sl] = it;      // worn: the pack's stamps are done with (sim/pack.js)
   if (old){ delete old.pinned; addGems(g, moveGems(old, it)); intoStash(g, old); }      /* its gems into the new piece, the rest to the pouch (iq-m5-353) */
   return sl;
 }
@@ -511,7 +511,7 @@ export function fitLine(done){
   if (done.length === 1) return `The Steward fitted ${one(done[0])}${done[0].old ? `; ${the(done[0].old)} went to the stash` : ''}.`;
   const shown = done.slice().sort((a, b) => b.F.gain - a.F.gain).slice(0, 3).map(one), more = done.length - shown.length;
   return `The Steward fitted ${done.length} upgrades from the stash before the contract: ${shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0]}${more ? `, and ${more} more` : ''}.`; }
-export function stewardEquip(g){
+export function stewardEquip(g){ wearOrders(g);      // (your own orders first, 433)
   let n = 0; const done = []; const away = new Set(awayNames(g));      // the stash is at the hall: nobody away from it is fitted from it (goods travel, sim/pack.js)
   // the founders first, then seats 5 and 6, then the rest (iq-m5-324b, the user's standing rule); what is an upgrade for one
   // of the Company is held for them, away or not, and nobody else takes it (sim/gearfirst.js)
@@ -556,7 +556,7 @@ export function setPlanFor(g, name, hero, holds, list){ const out = [], loose = 
 /* does a hero of the set's own type, other than this one, wear a piece of it already? (their set first) */
 const othersOwn = (g, id, name) => Object.entries(g.heroes || {}).some(([n, h]) => n !== name && h && setFor(id, h) && SLOTS.some(sl => { const q = (h.gear || {})[sl]; return q && q.set && q.set.id === id; }));
 function stewardSets(g, name, hero, done, holds){ const P = setPlanFor(g, name, hero, holds); if (!P) return 0; let n = 0;
-  for (const q of P.pick){ if (q.worn) continue; const i = g.stash.indexOf(q.it); if (i < 0) continue; const old = hero.gear[q.sl]; g.stash.splice(i, 1); hero.gear[q.sl] = q.it; delete q.it.pinned; delete q.it.keepFor; delete q.it.got; delete q.it.home; delete q.it.via; if (old){ delete old.pinned; addGems(g, moveGems(old, q.it)); intoStash(g, old); } n++; }
+  for (const q of P.pick){ if (q.worn) continue; const i = g.stash.indexOf(q.it); if (i < 0) continue; const old = hero.gear[q.sl]; g.stash.splice(i, 1); hero.gear[q.sl] = wornInSet(g, q.it); if (old){ delete old.pinned; addGems(g, moveGems(old, q.it)); intoStash(g, old); } n++; }
   if (n){ const S = fixSetsLog(g); S.push({k: 'plan', id: P.id, name: ITEM_SETS[P.id].name, who: name, day: dayNo(g)}); if (S.length > 12) S.splice(0, S.length - 12);
     note(g, `The Steward puts the whole of ${ITEM_SETS[P.id].name} on ${name}: as one it does more than the pieces it replaces.`); }
   return n; }

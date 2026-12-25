@@ -31,7 +31,7 @@ import { theCamp, CAMP_TUNE } from './camps.js';
 import { the, The } from './words.js';
 import { SETS } from './setdata.js';
 import { lastOf } from './sets.js';
-import { stewardMayFit, keptFrom, keptFor } from './gear.js';
+import { stewardMayFit, keptFrom, keptFor, ordered, orderLine, wornInSet } from './gear.js';
 import { gearOrder, holdsOf } from './gearfirst.js';      // who gear goes to first (iq-m5-324b)
 
 /* how much the Company can carry: pieces of gear (a pack mule's load between four), gems, curios */
@@ -64,7 +64,7 @@ const clean = it => { const c = JSON.parse(JSON.stringify(it)); delete c.x; dele
 
 /* ---------------------------------------------------------------- into the pack */
 /* is this piece a clear upgrade for this hero (the stash rule's own test, sim/guild.js stewardEquip) */
-function better(g, n, it){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return null; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
+function better(g, n, it){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n) || ordered(g, it)) return null; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];      // (a piece you ordered onto a hero goes on by that order alone, sim/gear.js wearOrders)
   if (!stewardMayFit(g, cur)) return null;      // the Charter's GEAR switch and the player's choices (sim/gear.js)
   const F = fitGain(h, it, sl); return F.ok ? {sl, gain: F.gain} : null; }      // (by the card's numbers, iq-m5-170)
 /* a member travelling with the Company puts on what is better than what they wear; returns who, or null */
@@ -82,7 +82,7 @@ function wearNow(g, it){
    Returns [{who, id}] */
 export function wearSets(g, names, list, off){ const out = []; if (!list.some(it => it.set)) return out;
   for (const n of names){ const h = g.heroes[n], Q = h && setPlanFor(g, n, h, null, list); if (!Q) continue;
-    for (const q of Q.pick){ if (q.worn) continue; list.splice(list.indexOf(q.it), 1); const old = h.gear[q.sl]; h.gear[q.sl] = q.it; for (const k of ['pinned', 'keepFor', 'got', 'home', 'via']) delete q.it[k];
+    for (const q of Q.pick){ if (q.worn) continue; list.splice(list.indexOf(q.it), 1); const old = h.gear[q.sl]; h.gear[q.sl] = wornInSet(g, q.it);
       if (old){ delete old.pinned; off(old, q.it); } }
     out.push({who: n, id: Q.id}); }
   return out; }
@@ -268,19 +268,20 @@ export const packUnfitWho = g => { const m = new Map(); if (!companyAway(g)) ret
    sold when scrapping it gives the guild nothing it needs. A piece you kept for a hero by your own hand stays theirs.
    {tag, why}; read once a while for each piece (it weighs every hero) */
 const TAGS = new WeakMap();
-export function packTag(g, it){ const C = TAGS.get(g) || (TAGS.set(g, new Map()), TAGS.get(g)), key = `${it.uid}|${Math.floor((g.clock || 0)/75)}|${it.keepFor || ''}`, c = C.get(it.uid);
+export function packTag(g, it){ const C = TAGS.get(g) || (TAGS.set(g, new Map()), TAGS.get(g)), key = `${it.uid}|${Math.floor((g.clock || 0)/75)}|${it.keepFor || ''}|${it.wearOn || ''}`, c = C.get(it.uid);
   if (c && c.key === key) return c.v; const v = packTagNow(g, it); C.set(it.uid, {key, v}); if (C.size > 200) C.clear(); return v; }
 function packTagNow(g, it){
   const got = it.got || {}, how = got.how === 'bought' ? 'Bought' : got.how === 'worn' ? 'Taken off' : 'Found', at = ` ${how} at ${placeName(got.where || 'hall')}.`;
-  const out = (tag, why) => ({tag, why: why + at});
-  if (it.keepFor && g.heroes[it.keepFor] && it.keepBy === 'you') return out(`Kept for ${it.keepFor}`, `You kept it for ${it.keepFor}: nobody sells it or gives it to anyone else.`);
+  const out = (tag, why, k, who) => ({tag, why: why + at, k, who});      // (k, who: what becomes of it, for the item card's line, 433)
+  if (ordered(g, it)) return out(`For ${it.keepFor}, your order`, orderLine(g, it), 'kept', it.keepFor);
+  if (it.keepFor && g.heroes[it.keepFor] && it.keepBy === 'you') return out(`Kept for ${it.keepFor}`, `You kept it for ${it.keepFor}: nobody sells it or gives it to anyone else.`, 'kept', it.keepFor);
   const W = withCompany(g);
   for (const n of gearOrder(g)){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1)) continue; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
     const F = fitGain(h, it, sl); if (!F.ok) continue; const up = cur ? `${Math.max(1, Math.round(F.gain*100))}% better for ${n} than ${the(cur.name)}` : `${n} has nothing there yet`;
-    if (!stewardMayFit(g, cur)) return out(`For ${n}, yours to put on`, `${up.replace(/^./, c => c.toUpperCase())}. ${cur && cur.pinned ? `You chose ${the(cur.name)}, so the Steward leaves it on.` : 'You handle gear yourself on the CHARTER.'}`);
-    return W.includes(n) ? out(`For ${n}, next stop`, `${up.replace(/^./, c => c.toUpperCase())}: it goes on at the next stop out of a dungeon.`) : out(`For ${n}, at the hall`, `${up.replace(/^./, c => c.toUpperCase())}: ${n} gets it when the Company is home.`); }
-  if (lastOf(g, it)) return out('Kept for its set', 'The guild has no spare of this set piece: it rides home and waits there for the rest of its set.');
-  return scrapOrSell(g, it) === 'scrap' ? out('To scrap', 'Better for nobody in the guild: scrapped at the hall for materials the guild can use.') : out('To sell', 'Better for nobody in the guild, and scrapping it gives nothing the guild needs: sold in a market town or at home.'); }
+    if (!stewardMayFit(g, cur)) return out(`For ${n}, yours to put on`, `${up.replace(/^./, c => c.toUpperCase())}. ${cur && cur.pinned ? `You chose ${the(cur.name)}, so the Steward leaves it on.` : 'You handle gear yourself on the CHARTER.'}`, 'yours', n);
+    return W.includes(n) ? out(`For ${n}, next stop`, `${up.replace(/^./, c => c.toUpperCase())}: it goes on at the next stop out of a dungeon.`, 'stop', n) : out(`For ${n}, at the hall`, `${up.replace(/^./, c => c.toUpperCase())}: ${n} gets it when the Company is home.`, 'hall', n); }
+  if (lastOf(g, it)) return out('Kept for its set', 'The guild has no spare of this set piece: it rides home and waits there for the rest of its set.', 'set');
+  return scrapOrSell(g, it) === 'scrap' ? out('To scrap', 'Better for nobody in the guild: scrapped at the hall for materials the guild can use.', 'scrap') : out('To sell', 'Better for nobody in the guild, and scrapping it gives nothing the guild needs: sold in a market town or at home.', 'sell'); }
 /* the tag alone (older callers and the police) */
 export const packWhy = (g, it) => packTag(g, it).tag;
 export { CAMP_TUNE };

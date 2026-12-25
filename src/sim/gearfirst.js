@@ -20,7 +20,7 @@
 import { canUse, slotFor, score } from './items.js';
 import { FOUNDERS } from './people.js';
 import { fitGain } from './run.js';
-import { stewardMayFit, keptFrom, keptFor } from './gear.js';
+import { stewardMayFit, keptFrom, keptFor, orderLine } from './gear.js';
 import { stashCap } from './hall.js';
 import { setPlanFor } from './guild.js';
 import { companyAway, withCompany } from './pack.js';
@@ -43,7 +43,7 @@ export function dropStaleKeeps(g){ for (const it of g.stash || []){ if (!it.keep
     if (!fitGain(h, it, slotFor({cls: h.cls, gear: h.gear || {}}, it)).ok) delete it.keepFor; } }
 export function holdsOf(g, list){ if (!list) dropStaleKeeps(g); const out = new Map(), S = list || g.stash || [];
   for (const n of members(g)){ const best = {};
-    for (const it of S){ if (out.has(it.uid) || (it.keepFor && g.heroes[it.keepFor])) continue;      /* (a piece you kept for a hero is yours to place: never held or sent by the Steward) */
+    for (const it of S){ if (out.has(it.uid) || (it.keepFor && g.heroes[it.keepFor] && !(it.wearOn && it.keepFor === n))) continue;      /* (a piece you kept for a hero is yours to place: never held or sent by the Steward; one you ordered onto a hero he may bring to them, 433) */
       const q = upFor(g, n, it); if (q && (!best[q.sl] || q.gain > best[q.sl].gain)) best[q.sl] = {it, gain: q.gain}; }
     for (const k in best) out.set(best[k].it.uid, n); }
   out.sets = new Set(); if (!list && companyAway(g)) holdSets(g, out);
@@ -67,7 +67,7 @@ export function stashCtx(g){ const holds = holdsOf(g), spares = new Map();
   const cap = stashCap(g) + 10*((g.perks || {}).vault || 0), room = (g.stash || []).length < cap*STASH_KEEP.room;
   return {holds, spares, room, cap}; }
 export function keepWhy(g, it, ctx){ ctx = ctx || stashCtx(g);
-  if (keptFor(g, it)) return {k: 'kept', who: it.keepFor};
+  if (keptFor(g, it)) return {k: 'kept', who: it.keepFor, sent: ctx.holds.has(it.uid)};
   const w = ctx.holds.get(it.uid); if (w) return {k: 'held', who: w, set: !!(ctx.holds.sets && ctx.holds.sets.has(it.uid))};
   for (const n of gearOrder(g)) if (upFor(g, n, it, 0, true)) return {k: 'now', who: n};
   return null; }
@@ -77,9 +77,10 @@ export function stashPlan(g){ const ctx = stashCtx(g), out = new Map();
   return out; }
 /* the item card's line for why a piece is kept (view/hud.js stash) */
 const PLANS = new WeakMap();      /* (the stash's plan read for the card, once a change of the clock or the stash: never worked out every frame) */
-export const planNow = g => { const S = g.stash || [], key = `${Math.floor((g.clock || 0)/75)}|${S.length}|${S.map(q => q.uid).join(',')}`, c = PLANS.get(g); if (c && c.key === key) return c.plan; const plan = stashPlan(g); PLANS.set(g, {key, plan}); return plan; };
+export const planNow = g => { const S = g.stash || [], key = `${Math.floor((g.clock || 0)/75)}|${S.length}|${S.map(q => q.uid + (q.wearOn ? '*' : '')).join(',')}`, c = PLANS.get(g); if (c && c.key === key) return c.plan; const plan = stashPlan(g); PLANS.set(g, {key, plan}); return plan; };
 export function keepLine(g, it, plan){ const W = (plan || planNow(g)).get(it.uid); if (!W) return null; const fst = W.who ? W.who.split(' ')[0] : '';
   const T = g.realm && g.realm.trip, away = !!(T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')) && inCompany(g, W.who || '');
+  if (W.k === 'kept' && it.wearOn) return orderLine(g, it);
   if (W.k === 'kept') return `Kept for ${fst}, by your choice.`;
   if (W.k === 'held' && W.set) return `For ${fst}: with the rest of its set it beats what they wear. The Steward's rider takes the whole of it out to the Company.`;
   if (W.k === 'held') return away ? `For ${fst}: better than what they wear. The Steward's rider takes it out to the Company.` : `For ${fst}: better than what they wear, put on before the next contract.`;

@@ -104,7 +104,7 @@ export function dismissHero(g, n){
       if (spot === 'company'){ if (!it.got) it.got = {at: g.clock || 0, where: at, how: 'worn'}; if (pieces.length - carry.length < room) store.push(it); else carry.push(it); } else store.push(it);
       pieces.push(it.uid); delete h.gear[sl]; }
     if (carry.length) sendCarrier(g, at, carry, 0); }
-  const free = it => { if (!it) return; if (it.keepFor === n) delete it.keepFor; if (it.forHero === n) delete it.forHero; };
+  const free = it => { if (!it) return; if (it.keepFor === n) for (const k of ['keepFor', 'wearOn', 'wearKept']) delete it[k]; if (it.forHero === n) delete it.forHero; };
   for (const it of g.stash || []) free(it); for (const it of (((g.company || {}).pack || {}).items) || []) free(it);
   for (const o of Object.values(g.heroes)) for (const it of Object.values(o.gear || {})) free(it);
   // the parting gift
