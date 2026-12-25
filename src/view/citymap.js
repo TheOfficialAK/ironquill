@@ -2286,9 +2286,10 @@ function furnish(b, C){
   const inObj = (type, x, y, v) => obj(type, x, y, v, {in: b});
   const anyObj = (type, n, v) => { let ok = 0; for (let t = 0; t < (n || 1)*8 && ok < (n || 1); t++) if (inObj(type, ix + r.int(0, iw - 1), iy + r.int(0, ih - 1), v == null ? r.int(0, 7) : v)) ok++; return ok; };
   const corners = [[ix, iy], [X1, iy], [ix, Y1], [X1, Y1]];
-  const wallDeco = (types) => { let last = null;           // along the back walls: spaced, never the same piece twice running
-    for (let x = ix; x <= X1; x += r.int(3, 4)){ const t = r.pick(types.filter(q => q !== last)); if (!t) continue; last = t; deco.push({c: x, r: iy - 1, face: 'L', type: t === 'itorch' ? t : t + '_l'}); }
-    for (let y = iy + 1; y <= Y1; y += r.int(3, 4)){ const t = r.pick(types.filter(q => q !== last)); if (!t) continue; last = t; deco.push({c: ix - 1, r: y, face: 'R', type: t === 'itorch' ? t : t + '_r'}); } };
+  const wallDeco = (types) => { let last = null; const own = TRADE_WALLS.has(svc), jars = own && !DISPLAY[svc]; if (own && !jars) types = types.filter(q => q !== 'ishelf' && !(q === 'iherbs' && svc === 'stables'));
+    const hang = (t, f) => t === 'itorch' ? {type: t} : jars && t === 'ishelf' ? {type: 'wd_shelf', k: 'wd', v: [0, 2, 3][deco.length % 3], span: 1} : {type: t + f};           // along the back walls: spaced, never the same piece twice running (a trade's walls hold its own things, never a scholar's books, iq-m5-436)
+    for (let x = ix; x <= X1; x += r.int(3, 4)){ const t = r.pick(types.filter(q => q !== last)); if (!t) continue; last = t; deco.push({c: x, r: iy - 1, face: 'L', ...hang(t, '_l')}); }
+    for (let y = iy + 1; y <= Y1; y += r.int(3, 4)){ const t = r.pick(types.filter(q => q !== last)); if (!t) continue; last = t; deco.push({c: ix - 1, r: y, face: 'R', ...hang(t, '_r')}); } };
   const rows = (type, gapX, gapY, from) => { for (let y = iy + (from || 1); y < Y1; y += gapY) for (let x = ix + 1; x < X1; x += gapX) put(type, x, y); };
   /* iq-m5-068 (the user: "more furniture in towns and homes"): chairs turned to their table, pews to the altar, a home's
      dresser, wash stand, cooking pot and loom or spinning wheel; from the building's own stream (r2), so the rest of the
@@ -2615,10 +2616,10 @@ const KIT = {
   // the goods trades' own (iq-m5-436; the user, 25 Dec: "ensure the stalls or shops have the realistically designed assets"):
   // a baker's meal, a store's cheeses, apples and hams, a fish hall's boxes and pots, a chandler's lanterns, tar and rope,
   // a stable's tack and corn, where all but the last kept one kit of crates, a shelf of books and a strongbox between them
-  bake: {wall: [['hx_flourbin', 3], ['f_sacks', 3], ['f_woodpile', 1], ['f_barrels', 1]], floor: [['sacks', 3], ['baskets', 3], ['tx_sacktruck', 1], ['f_bucket', 1]], hang: [['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .46},
-  larder: {wall: [['hx_applerack', 3], ['hx_cheeserack', 2], ['hx_meatsafe', 2], ['f_kegs', 2], ['barrelstack', 2], ['f_sacks', 1]], floor: [['baskets', 4], ['sacks', 2], ['hx_hamrack', 2], ['pot', 2], ['crate', 1]], hang: [['iherbs', 3], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .48},
+  bake: {wall: [['hx_flourbin', 3], ['f_sacks', 3], ['f_woodpile', 1], ['f_barrels', 1]], floor: [['sacks', 3], ['baskets', 3], ['tx_sacktruck', 1], ['f_bucket', 1]], hang: [['iherbs', 2]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .46},
+  larder: {wall: [['hx_applerack', 3], ['hx_cheeserack', 2], ['hx_meatsafe', 2], ['f_kegs', 2], ['barrelstack', 2], ['f_sacks', 1]], floor: [['baskets', 4], ['sacks', 2], ['hx_hamrack', 2], ['pot', 2], ['crate', 1]], hang: [['iherbs', 3]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .48},
   fish: {wall: [['tx_fishboxes', 3], ['f_barrels', 2], ['barrelstack', 2], ['tx_crabpots', 2]], floor: [['tx_fishboxes', 3], ['tx_crabpots', 2], ['f_bucket', 2], ['tx_netheap', 2], ['baskets', 1]], hang: [['chains', 1]], light: 'f_candelabra', rug: null, counter: true, fill: .46},
-  rope: {wall: [['hx_lanternshelf', 2], ['goodsshelf', 2], ['barrelstack', 2], ['f_kegs', 1]], floor: [['tx_ropebollard', 3], ['tx_tarpot', 1], ['f_barrels', 1], ['crate', 1], ['sacks', 1]], hang: [['chains', 2], ['ishelf', 1]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .46},
+  rope: {wall: [['hx_lanternshelf', 2], ['goodsshelf', 2], ['barrelstack', 2], ['f_kegs', 1]], floor: [['tx_ropebollard', 3], ['tx_tarpot', 1], ['f_barrels', 1], ['crate', 1], ['sacks', 1]], hang: [['chains', 2]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .46},
   tack: {wall: [['f_hay', 3], ['hx_hayrack', 2], ['hx_cornbin', 2], ['hx_saddlerack', 2], ['f_sacks', 1]], floor: [['f_bucket', 2], ['f_hay', 2], ['hx_tackchest', 2], ['baskets', 1], ['sacks', 1]], hang: [['iherbs', 1]], light: null, rug: 'd_straw', fill: .42},
   hall: {wall: [['f_kegs', 3], ['barrelstack', 2], ['f_barrels', 2], ['ichest', 1], ['f_woodpile', 1], ['cratestack', 1]], floor: [['f_stool', 3], ['f_bench', 2], ['pot', 1], ['baskets', 1], ['f_bucket', 1]],
     hang: [['ibanner', 2], ['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
@@ -2764,6 +2765,7 @@ function commonRoom(b, C, F){
    through the World Builder's placer (never on a way, a door's clear way, the common room's keeps or another piece),
    from the building's own stream; the rest of the room filled by its kit (KIT) round them. A place's metal and colours
    by its country and its own seed (suitLook) */
+const TRADE_WALLS = new Set(['store', 'bakery', 'stables', 'coltbarn', 'mulefold', 'smithy', 'forge', 'fishhall', 'weirs', 'tradepost', 'chandlery', 'ropewalk', 'glassworks', 'jeweller', 'tailor', 'boathouse', 'lifeboathouse', 'anvilhall', 'tannery', 'fitter', 'herbhouse', 'shipwrights', 'smackhouse', 'pithead', 'cuttershall', 'cartyard', 'masonyard', 'driftstore', 'stiltloft', 'cordhouse', 'hedgeshed', 'boilinghouse', 'baskethouse', 'mendhouse', 'fellerslodge', 'shoehouse']);
 const DISPLAY = {
   armoury: {wall: ['suitstand', 'helmshelf', 'polerack', 'suitstand', 'helmshelf', 'suitstand'], floor: ['armstable', 'swordbarrel'], hang: [['wd_blades', 0], ['wd_heater', 0], ['wd_armour', 0], ['wd_heater', 5], ['wd_blades', 1]]},
   arms: {wall: ['polerack', 'suitstand'], floor: ['swordbarrel'], hang: [['wd_heater', 2], ['wd_blades', 0]]},
@@ -2774,12 +2776,12 @@ const DISPLAY = {
   jeweller: {wall: ['jewelcase', 'strongbox', 'jewelcase'], floor: [], hang: [['wd_shelf', 3]]},
   tailor: {wall: ['boltrack', 'garmentrail', 'boltrack', 'garmentrail'], floor: [], hang: [['wd_pegs', 0], ['wd_pegs', 1]]},
   fitter: {wall: ['boltrack', 'garmentrail'], floor: [], hang: [['wd_pegs', 2]]},
-  bakery: {wall: ['hx_flourbin'], floor: ['breadtable', 'hx_kneadtrough'], hang: [['wd_shelf', 2]]},
+  bakery: {wall: ['hx_flourbin'], floor: ['breadtable', 'hx_kneadtrough'], hang: [['wd_shelf', 2], ['wd_herbs', 0], ['wd_shelf', 0]]},
   tradepost: {wall: ['goodsshelf', 'cratestack', 'goodsshelf'], floor: [], hang: [['wd_shelf', 3], ['wd_lanterns', 0]]},
-  store: {wall: ['hx_cheeserack', 'goodsshelf', 'hx_applerack', 'hx_meatsafe'], floor: ['hx_hamrack', 'baskets'], hang: [['wd_shelf', 1], ['wd_herbs', 1]]},
+  store: {wall: ['hx_cheeserack', 'goodsshelf', 'hx_applerack', 'hx_meatsafe'], floor: ['hx_hamrack', 'baskets'], hang: [['wd_shelf', 0], ['wd_herbs', 1], ['wd_shelf', 3]]},
   chandlery: {wall: ['hx_lanternshelf', 'goodsshelf', 'goodsshelf'], floor: ['tx_ropebollard', 'tx_tarpot'], hang: [['wd_lanterns', 1], ['wd_wheel', 0], ['wd_net', 0]]},
   ropewalk: {wall: [], floor: ['tx_ropebollard', 'tx_tarpot'], hang: [['wd_lanterns', 0], ['wd_wheel', 0]]},
-  fishhall: {wall: ['tx_fishboxes', 'tx_crabpots'], floor: ['tx_netheap', 'tx_fishboxes'], hang: [['wd_net', 0], ['wd_oars', 0], ['wd_net', 1]]},
+  fishhall: {wall: ['tx_fishboxes', 'tx_crabpots'], floor: ['tx_netheap', 'tx_fishboxes'], hang: [['wd_net', 0], ['wd_oars', 0], ['wd_net', 1], ['wd_lanterns', 1]]},
   weirs: {wall: [], floor: ['tx_netheap', 'tx_fishboxes'], hang: [['wd_eeltrap', 0], ['wd_net', 0]]},
   stables: {wall: ['hx_saddlerack', 'hx_hayrack', 'hx_cornbin'], floor: ['hx_tackchest'], hang: [['wd_straps', 0], ['wd_shoes', 0], ['wd_straps', 1]]},
   coltbarn: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 0], ['wd_shoes', 1]]},
@@ -2929,7 +2931,7 @@ const capOf = kind => SQ_CAP[kind] || 40;
 const LIFE = {capital: {crowd: 72, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 36, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
   mining: {crowd: 26, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 18, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
   stilt: {crowd: 16, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 20, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
-  village: {crowd: 12, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
+  village: {crowd: 10, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
   fair: {crowd: 30, cats: 1, dogs: 3, hens: 0, porters: 3, carts: 2, lighters: 0}};
 /* TOWN CROWDS: FEWER (iq-m5-406, a phone's SETTINGS, view/saver.js TOWN_CROWD): the nameless passers-by and porters thinned,
    view only: a third of the passers-by kept, half the porters; one being followed or speaking is always kept. THIN.n: those left
@@ -3510,7 +3512,7 @@ export class CityMap {
       w.snapIn = false;
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
       w.wait = w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 5 + Math.random()*12
-        : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : evening ? 12 + Math.random()*24 : 5 + Math.random()*12; }
+        : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : evening && !w.work ? 12 + Math.random()*24 : 5 + Math.random()*12; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT);
     this.lifeChat(g, dt, night);
