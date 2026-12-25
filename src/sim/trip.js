@@ -69,6 +69,7 @@ import { holdFor } from './together.js';      // a town held with an ally agains
 import { planNamed, heldRenowned } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
 import { siteRegion } from './curios.js';
 import { jointDepart, jointDone } from './waitroom.js';
+import { cultDue } from './changes.js';
 import { sightOnWay, addSight, sightFire } from './sights.js';      // a sight on the way, now and then (iq-m5-309, the south filled)      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
@@ -605,6 +606,7 @@ export function tripBack(g){
   if (T.joint){ const q = ((R.rivals || {}).list || []).find(z => z.id === T.jointWith); if (q && q.trip && q.trip.joint === T.joint) jointDone(g, q, site.name, !!((R.sites[site.id] || {}).wonAt === g.clock)); delete T.joint; delete T.jointWith; }      // (a joint run settled without a meeting, as time away settles it: still shared)
   { const st = R.sites[site.id]; giantAfter(g, T, site, !!(st && st.wonAt === g.clock)); }      // something greater beyond the lair, now and then (sim/beasts.js, iq-m5-277)
   wearHour(g);      // the camp's mending pace from now (the contract's end reckoned it at the dungeon's slow pace; iq-m5-092)
+  cultDue(g);      // what the Cult had set for the days spent inside (sim/changes.js)
   // worked near the forward camp (14 Dec, the user: "always favour going to the FC to do whatever and also unload"): no long
   // rest by the dungeon's mouth; the Company packs up and goes back to the camp to rest, mend, be tended and unload, when the
   // Steward's next call would be the camp or another contract (a pick of yours, a quest elsewhere, a feast are not put off)

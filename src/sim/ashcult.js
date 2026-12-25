@@ -214,6 +214,9 @@ function stopScheme(g, S, day, why){ S.done = day; S.stopped = true; if (S.qd !=
   feed(g, ({crops: `The Cult's men are gone from the fields round ${P ? P.name : 'the town'}: ${why}, and the harvest is safe.`, pilgrims: `${S.who} and the pilgrims of ${P ? P.name : 'the town'} are free and on their way home: ${why}.`,
     caravan: `${P ? P.name : 'The caravan'} rolls on unharmed: ${why}.`, curse: `The ash-priests at ${S.siteName} are gone: ${why}, and no curse was laid.`, recruit: `${S.rivalName} sent the Cult's people packing: ${why}.`,
     strike: `The Cult's raid on the guild's own never came: ${why}.`})[S.k], {good: true}); }
+/* schemes that came due while the Company was days inside, settled as it comes out (a contract settled unseen moves the clock by all its days at
+   once, so the daily round never saw the day itself; watched, there is nothing left to do here) */
+export function ashDue(g, api){ const A = fixAsh(g); if (!A || !ashOpen(g)) return; const day = dayNo(g); for (const S of A.schemes) if (!S.done && day >= S.at) settleScheme(g, S, day, api); }
 /* a scheme come due: the way it was stopped, else it lands */
 function settleScheme(g, S, day, api){
   const A = fixAsh(g), cell = siteById(S.cell), H = A.heralds[S.reg], P = S.place && placeById(S.place), T = g.realm.trip, here = !!(T && T.phase === 'home' && T.place === S.place);

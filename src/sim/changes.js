@@ -150,7 +150,7 @@ import { ashfallDay } from './ashfall.js';      /* the Ashfall War (AW5) */
 import { togetherDay, cultForced, cultHeld } from './together.js';
 import { squadHold, companyHold, nightFight, townNight, armed, militiaBand } from './callsquads.js';      // a squad sent to hold the town for an ally (the owner, 16 Dec)
 import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a town warned a day ahead (iq-m5-327)      // guilds together (iq-m5-291, M6.3)
-import { ashDay } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
+import { ashDay, ashDue } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
 import { roomDay } from './waitroom.js';
 import { riftsDay } from './rifts.js';      // Hollow Rifts (M6.5)
 import { rivalDeed, rivalSays, touchRival } from './rivals.js';
@@ -161,6 +161,9 @@ import { northListed, northDay, northOpen } from './northways.js';
 import { applySeat, moveDay } from './newseat.js';      // Moving the Seat (29 Nov design)
 import { northTransientDay } from './northtransient.js';      // the north's short-lived dungeons (M6.10b)      // the north (M6.7, iq-m5-352)
 const RIFT_API = {SITES: null, GRADES: null, gradeOfLevel: null, openSite: (g, k, o) => openSite(g, k, o), busy: null, rivals: null, rivalDeed: null, G: null, roman: n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n), regionName: s => (REGIONS[s.region] || {}).name || 'the realm', topGrade: null};
+const ashApi = g => ({openSite: (g2, k, o) => openSite(g2, k, o), busy: id => busySite(g, id), rivals: () => (g.realm.rivals && g.realm.rivals.list) || [], touchRival});
+/* the Company back out after days inside: what the Cult had set for those days has happened (sim/trip.js tripBack) */
+export const cultDue = g => ashDue(g, ashApi(g));
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
   syncDyn(g); northDay(g);
@@ -177,7 +180,7 @@ export function worldDay(g){
   riftsDay(g, RIFT_API);      // Hollow Rifts: one torn open, others closed by rival guilds (sim/rifts.js, M6.5): its own stream
   bondsDay(g);      // bonds for every member: who met at home, and the drift by time apart (sim/bonds.js, iq-m5-332)
   togetherDay(g); roomDay(g); tourneyDay(g);      /* (the Guild Tourney's heralds and the ride to Highmoor, iq-m5-344) */      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
-  ashDay(g, {openSite: (g2, k, o) => openSite(g2, k, o), busy: id => busySite(g, id), rivals: () => (R.rivals && R.rivals.list) || [], touchRival});      // the Cult's web (sim/ashcult.js, iq-m5-346): its own stream, before what has run its course goes, so a caravan it watches is still there
+  ashDay(g, ashApi(g));      // the Cult's web (sim/ashcult.js, iq-m5-346): its own stream, before what has run its course goes, so a caravan it watches is still there
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;
   // what has run its course goes (never while someone is on the way there or inside)
   for (const s of D.sites){ if (s.gone){ continue; } const st = R.sites[s.id];
