@@ -84,7 +84,7 @@ export async function statics(){
   // (2, the user's photo) the item card's roll bar sat over its range's digits; since 14 Dec (the owner: a card he did not
   // know what to make of) the card draws no bar and no range at all: how well an affix or a power rolled is one word
   { const C = read('src/view/itemcard.js');
-    if (/g\.fillRect\(bx \+ at, by \+ \d+, 2, 3\)/.test(C)) out.push(F('error', 'ui', 'The item card still draws a roll bar: how well a piece rolled is a word (rolled high, middling, rolled low, top roll).', 'src/view/itemcard.js'));
+    if (/g\.fillRect\(bx \+ at, by \+ \d+, 2, 3\)/.test(C)) out.push(F('error', 'ui', 'The item card still draws a roll bar: how well a piece rolled is a word (weak, fair, strong, the best).', 'src/view/itemcard.js'));
     if (!/export const rollWord = /.test(C) || !/rollWord\(rollAt\(a\)\)/.test(C)) out.push(F('error', 'ui', 'The item card does not say in a word how well an affix rolled.', 'src/view/itemcard.js rollWord')); }
   // (new, the user's photo) speech bubbles in the dungeon keep clear of the HUD's boxes and inside the screen
   if (!/this\.runBoxes = \[/.test(H) || !/view\.avoid = /.test(M) || !/this\.avoid \|\| \[\]/.test(read('src/view/world.js'))) out.push(F('error', 'ui', 'Speech bubbles in the dungeon do not keep clear of the HUD\'s boxes (the minimap, the cards, the party panel).', 'src/view/world.js drawLabels'));

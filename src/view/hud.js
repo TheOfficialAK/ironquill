@@ -878,7 +878,7 @@ export class Hud {
     PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, ty = beltY - 84 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: ty, w: colw - 2, h: 40, party: h.name, fn: () => { if (this.guild && this.guild.heroes[h.name]) this.peek = this.peek && this.peek.name === h.name ? null : {name: h.name}; else this.open({k: 'hero', id: h.id}); }}); });
     if (PK) this.heroCard(g, W, partyY - 8);      // a hero tapped, in the panel or on the floor: their card over the chronicle (iq-m5-424)
     belt.forEach((b, i) => { this.hits.push({x: 12 + i*step, y: beltY - 4, w: step, h: 38, fn: () => this.open({k: 'supply', key: BK[i]}), tip: 'supply:' + BK[i]}); });      /* (412: each slot's tap its whole step of the belt, side by side and never overlapping: a slot's 24 grown into the gaps was cut short to 37 to 39 CSS px where a hero's effects chip above sat diagonally beside it, view/tapslop.js splitting the corner) */
-    if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop}), tip: {item: this.toast.drop}});
+    if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop, where: this.toast.up ? null : 'found'}), tip: {item: this.toast.drop}});
     this.hits.push({x: 4, y: y0 + 8, w: cw, h: cardH, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'}), tip: boss ? (boss.lt ? 'lieutenant' : run.deathmarkOn ? 'deathmark' : 'boss') : 'grade:' + run.grade});
     this.hits.push({x: W - 107, y: y0 + 30, w: 103, h: 86, fn: () => this.open({k: 'map'}), tip: 'floors'});
     { const th = tick.length ? tick.length*10 + 4 : 34; this.hits.push({x: 4, y: partyY - th - 4, w: W - 8, h: th + 2, fn: () => this.open({k: 'log'})}); }      /* (the whole ticker opens the chronicle, iq-m5-324a) */
@@ -1983,7 +1983,7 @@ export class Hud {
             equipFrom(G, it.uid, b.name); this.sel = null; say(`${b.name} wears ${the(it.name)} from the next contract.`); })}); }}); } }
     // its card
     B.push(groupTitle(this, g, x + 2, 'THE CARD', 'itemCard'));
-    for (const r of cardRows(this, g, G, it, {where: 'stash', who: target || null}, x, w)) B.push(r);
+    for (const r of cardRows(this, g, G, it, {where: 'stash', who: target || null, noWho: true}, x, w)) B.push(r);
     this.pagedBlocks(g, 'stash_pc', stickTitles(B), x, y + 8, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }

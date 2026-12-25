@@ -132,6 +132,11 @@ export async function data(){
   // runs an act the game already has, from view/cardacts.js)
   for (const f of ['src/view/floorloot.js', 'src/view/itemcard.js', 'src/sim/itemread.js']){ const s = read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const bad = s.match(/\b(run|it|h|hh|G|dr|drop)\.(?!called\b)[a-zA-Z_]+\s*(\+|-)?=(?!=)/g); if (bad) out.push(F('error', 'gear G1', `${f} writes to the game's state (${[...new Set(bad)].slice(0, 4).join(', ')}): the loot moment and the card are view only.`, f)); }
+  // worn is worn, in a dungeon too (433, the user, 25 Dec: gloves tapped on their wearer's own page read "Better for" someone
+  // else): a contract's heroes carry copies of their gear, and the card finds the wearer among them
+  { const C = await imp('src/view/itemcard.js'), g4 = G.newGuild(), n = Object.keys(g4.heroes)[0], h = structuredClone(g4.heroes[n]); h.name = n; const it = I.makeItem(Rg.rng(5), 1, 0, 'rar', {slot: 'ring', kind: 'ring'}); h.gear.ring = it;
+    const hud = {_run: {heroes: [h, {name: 'Osk Venn', ally: 1, guild: 'Another guild', gear: {ring: I.makeItem(Rg.rng(6), 1, 0, 'rar', {slot: 'ring', kind: 'ring'})}}]}}, who = z => (C.wearing(hud, C.nowGuild(hud, g4), z) || {}).name;
+    if (who(it) !== n || who(hud._run.heroes[1].gear.ring) !== 'Osk Venn' || who(g4.heroes[n].gear.weapon) !== n || who(I.makeItem(Rg.rng(7), 1, 0, 'rar', {slot: 'ring', kind: 'ring'})) || g4.heroes[n].gear.ring === it) out.push(F('error', 'gear G1', 'The item card does not say who wears a piece during a contract: it reads as a loose piece and offers it to someone else.', 'src/view/itemcard.js wearing')); }
   if (!out.some(q => q.sev === 'error')) out.push(F('info', 'gear G1', 'Bases, the card\'s numbers, its tips and handbook page, THE HAUL and the view-only loot moment all hold.', at));
   return out;
 }
