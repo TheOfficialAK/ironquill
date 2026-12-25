@@ -144,9 +144,9 @@ export function renownFor(site, R, first){
   return Math.round(n*(RENOWN_TUNE.high[g] || 1)*TRAVEL_K.renown);
 }
 /* a lost dungeon costs renown (24 Dec, the user: "can we make losing a dungeon us lose renown?"): a share of what a plain
-   clear there pays, so a harder dungeon costs more: a little for falling back in time, more when all are beaten down. Well
-   under a win, so a guild that tries hard fights still climbs */
-export const LOSS = {back: .1, beaten: .3};
+   clear there pays, so a harder dungeon costs more: a fifth for falling back in time, half when all are beaten down. Under
+   a win still, so a guild that tries hard fights climbs */
+export const LOSS = {back: .2, beaten: .5};      /* (.1 and .3 until 437; the user, 26 Dec: "is the loss amount too little?") */
 const plainWin = g => Math.max(renownFor({grade: g}, {won: true}), g > 1 ? plainWin(g - 1) : 0);      /* (never less than the grade below: IX and X pay a little under VIII) */
 export const renownLoss = (site, beaten) => Math.max(1, Math.round(plainWin(site.grade)*(site.late ? HIGH.rn : 1)*(beaten ? LOSS.beaten : LOSS.back)));
 /* never below what its present rank needs: what a loss of n takes from a guild of this renown and rank */

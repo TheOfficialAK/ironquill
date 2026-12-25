@@ -23,7 +23,7 @@ async function judge(){
   const out = [], bad = (t, at) => out.push(F('error', A, t, at || AT)), R = await imp('src/sim/realm.js'), L = await sizes();
   for (const [i, q] of L.entries()){ const G = `Grade ${R.roman(q.grade)}`;
     if (!(q.back > 0 && q.back <= q.beaten && (q.grade < 2 || q.back < q.beaten))) bad(`${G}: falling back costs ${q.back} and a party beaten down ${q.beaten}.`);
-    if (q.beaten > q.win*.4) bad(`${G}: a loss costs ${q.beaten} against ${q.win} for a win: too near it for a guild that tries hard fights to climb.`);
+    if (q.beaten > q.win*.55) bad(`${G}: a loss costs ${q.beaten} against ${q.win} for a win: too near it for a guild that tries hard fights to climb.`);
     if (i && (q.back < L[i - 1].back || q.beaten < L[i - 1].beaten)) bad(`${G} costs less than the grade below it.`); }
   for (const grade of [3, 5]) for (const all of [false, true]){ const q = await played({grade, all, renown: 200000, rank: 'C'}), want = -R.renownLoss(q.s, all), line = q.feed.filter(t => /-\d+ renown/.test(t));
     if (q.d !== want || q.said !== want) bad(`A Grade ${R.roman(grade)} dungeon lost${all ? ' with all beaten down' : ''} moved the renown by ${q.d} (said ${q.said}), not ${want}.`, 'src/sim/guild.js');
