@@ -25,7 +25,7 @@ import { the, The } from './words.js';
 export const SPILL = {rank: 'E', from: 30,      // from rank E and this many days into the realm
   quiet: 21, hours: 14,                         // days a dungeon stands uncleared before it may stir, how far by road
   gather: 4, march: 2.2,                        // days it gathers (time to go and clear it), days from the first of them out to the gate
-  gap: 54,                                      // days after one is over before the next stirs (40 and a daily chance until 437: as far apart as they came then)
+  gap: 75,                                      // days after one is over before the next stirs (40 and a daily chance until 437: as far apart as they came then)
   home: .5,                                     // the horde is a match for this share of the guild's heroes outside the Company: a small guild is met by fewer
   least: 5,                                     // fit heroes outside the Company before anything stirs
   /* (25 Dec, the user: "Yes, stronger hordes") a dungeon's horde grows with every day it is left alone: from the day it may
