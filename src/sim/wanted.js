@@ -14,6 +14,7 @@
    A squad asks only for the seats it has open (seatsOf); what it lacks with every seat full is said on its card as a swap
    to think about, not a hire. A hero in no squad who answers an ask comes before a hire (the Steward seats them first).
    Level counts: a recruit far below the squad's level answers its ask but is said to be behind. Pure: reads the guild. */
+import { mid } from './squadnames.js';
 import { CALLINGS, className, HEAL_AT } from './classes.js';
 import { fixSquads, squadSize, seatsOf, squadCap, SQUAD_SIZE } from './squads.js';
 import { fixCompany } from './company.js';
@@ -105,8 +106,8 @@ export function recruitFit(g, p, W){
 /* the tag under a recruit at the tavern */
 export function recruitTag(g, p, W){
   const f = recruitFit(g, p, W); if (!f) return {ok: false, text: `No squad needs a ${className(p.cls)} now`};
-  const who = f.q ? f.q.name : 'a new squad', seat = ROLES[f.role].word;
-  return {ok: true, text: `Fills ${who}'s ${seat} seat${f.behind ? `, ${f.behind} levels behind it` : ''}`};
+  const who = f.q ? mid(f.q.name) : 'a new squad', seat = ROLES[f.role].word;
+  return {ok: true, text: `Fills the ${seat} seat in ${who}${f.behind ? `, ${f.behind} levels behind` : ''}`};
 }
 /* the Steward's note for one squad's card */
 export function squadWantLine(g, q){

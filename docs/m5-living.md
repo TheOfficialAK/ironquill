@@ -7528,3 +7528,11 @@ View only. The user, of the item page on the phone: "the bolded text looks a tou
 - A contract's result: a long master's name takes a second line instead of running past the card.
 - The font file stays: the two boxes a name is typed in and the recovery card are the browser's own.
 - Check: `tools/police/bigtext433.mjs` and its canary.
+
+## Squads' names (25 Dec, for 433)
+
+- **The names** (`src/sim/squadnames.js`): 500 in 45 groups, each group what earns it (a calling in the squad, all close or all at range, a shared trait, a home country, new or old hands, the season it formed in, its record, a deed). A squad gets one as it forms, by its own seed, from the groups that truly fit it; no telling word shared between squads in play, and a used name waits until the bank is spent.
+- **It stays** whoever leads; the captain stands under it (the map's tag, the follow card, the Muster board, MOVE). A name of the player's own is never touched; RENAME left empty gives the squad's own back.
+- **Earned once:** a named monster or great beast brought down, a town or the hall held, a run home by a whisker may win a squad a new name, once in its life, after ten contracts, and at most one squad in 168 days (`EARN`). Told in the feed; its card keeps the old name.
+- **Older saves:** names after a captain change once on load, the run cards, the fame lines and each piece's finder with them, with one line in the feed.
+- **Said right:** `says(name, 'comes')`, `its`, `itOf`, `mid` for a name of one or of many. Held by `tools/police/squadnames433.mjs` and its canary.

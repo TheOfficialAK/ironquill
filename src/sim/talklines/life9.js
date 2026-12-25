@@ -70,7 +70,7 @@ How do you remember all the names? / I don't. I say, there you are! / That's wha
 A: Have you two met? B: I think so. C: You borrowed my spoon. B: ...We've met.
 B: Is this table full? A: Squeeze in. C: It's full. A: It's never full. Squeeze in.
 # guild.crossed h.h !samesquad squadsout any
-Where've they got you going next? / {b.squad} hasn't heard yet. / Come by before you go. I'll do you a packed lunch.
+Where've they got you going next? / Nothing settled yet for {b.squad}. / Come by before you go. I'll do you a packed lunch.
 Is it good, your squad? / It is. Yours? / Yes. We should all have supper. / There's not a pot that big.
 Your {b.chief}'s a bit fierce. / Only till noon. / What happens at noon? / Lunch.
 I learned a new song from your lot. / Which one? / I can't sing it in here. / Ah. That one.

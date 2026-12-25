@@ -51,7 +51,7 @@ I passed {a.cold} the bread. / That's a start. / It was the end of the loaf. I t
 We've a handshake now, in {a.squad}. / Show me. / It takes about as long as supper.
 I want a hat for {a.squad}. All of us, the same hat. / What do the others say? / They've asked me to stop drawing it.
 ~Who does the cooking in {a.squad}? / Whoever lost at dice. / So who? / Me. It's always me.
-~If {a.squad} was an animal? / Something with too many legs. / Fast? / Not so you'd notice. All the legs want different things.
+~If {a.squad} were an animal? / Something with too many legs. / Fast? / Not so you'd notice. All the legs want different things.
 We had a quiet evening, all of {a.squad}. / What did you do? / Sat in a row and mended things. It was lovely.
 # lately.chief a.chief any
 {a.chief} says 'right, then' before everything. / Everything? / I heard them say it to an egg.

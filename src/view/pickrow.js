@@ -18,6 +18,7 @@ import { loanOf } from '../sim/loans.js';
 import { injured } from '../sim/hall.js';
 import { numsOf, seatNums } from '../sim/itemread.js';
 import { HOUR } from '../sim/realm.js';
+import { says, does, its } from '../sim/squadnames.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
 /* what a hero does in a fight, the chips' four kinds, and the figure each kind is read by */
@@ -34,10 +35,10 @@ export const figure = (k, v) => ({word: `${whole(v)} ${NUM[k]}`, col: DIM});
 export function squadLoss(G, n){
   const q = squadOf(G, n); if (!q) return null;
   const cls = q.members.map(m => (G.heroes[m] || {}).cls), rest = q.members.filter(m => m !== n).map(m => (G.heroes[m] || {}).cls);
-  if (rest.length < 3) return ['too few to go out', `${q.name} would be too few to go out, and breaks up unless another joins.`];
+  if (rest.length < 3) return ['too few to go out', `${q.name} would be too few to go out, and would break up unless another joins.`];
   const had = lacking(cls), lost = lacking(rest).find(k => !had.includes(k));
   if (lost) return lost === 'healer' ? ['nobody left who heals', `${q.name} would have nobody who heals.`] : ['nobody left at the front', `${q.name} would have nobody at the front.`];
-  if (q.leader === n) return ['loses its captain', `${q.name} loses its captain: another of them takes the lead.`];
+  if (q.leader === n) return ['loses its captain', `${says(q.name, 'loses')} ${its(q.name)} captain: another of them takes the lead.`];
   const need = L => roleNeeds(L, L.length).need.filter(z => z.hard).map(z => z.role), was = need(cls), gone = need(rest).find(k => !was.includes(k));
   return gone ? [ROLES[gone].why === ROLES.far.why ? 'nobody left at range' : 'nobody left who fights close', `${q.name} would have ${gone === 'far' ? 'nobody who fights at range' : 'nobody who fights close'}.`] : null;
 }

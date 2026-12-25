@@ -20,6 +20,7 @@
    Each is noted to watch (sim/beyond.js, kind 'allycall', the scene kept as it was fought); a squad the player sent
    himself plays by default (sim/sentby.js own). A squad called home for a raid on its way leaves the call to the ally
    alone. Deterministic but for the scene's own seed. */
+import { says, does, itOf, isMany, mid, earnName } from './squadnames.js';
 import { HOUR, DAY, dayNo, siteById, gradeOfLevel, gainXp, xpNeed, capRarity } from './realm.js';
 import { placeById } from './world.js';
 import { pathBetween, legHours, placeName, placePt } from './company.js';
@@ -129,7 +130,7 @@ export function stewardSquad(g, C){
   if (!C || !isCallKind(C.k)) return null; const RR = g.realm.raids || {}; if (RR.plan || RR.live) return null;
   const all = Object.keys(g.heroes || {}).length, away = fixSquads(g).list.reduce((a, q) => a + (q.trip && q.trip.call != null ? (q.trip.party || []).length : 0), 0);
   const ok = callAnswerers(g, C).filter(z => z.who === 'squad' && z.can).sort((a, b) => b.power - a.power || a.hours - b.hours || a.id - b.id);
-  for (const z of ok) if (away + z.n <= Math.floor(all/2)) return {id: z.id, name: z.name, hours: z.hours, why: `${z.name} is the strongest squad that can be there in time (about ${z.hours} hour${z.hours === 1 ? '' : 's'})`};
+  for (const z of ok) if (away + z.n <= Math.floor(all/2)) return {id: z.id, name: z.name, hours: z.hours, why: `${says(z.name, 'is')} the strongest squad that can be there in time (about ${z.hours} hour${z.hours === 1 ? '' : 's'})`};
   return null; }
 /* the card's words for a row: the button's and the line under it */
 export function answerLabel(z){ return `SEND ${z.who === 'company' ? 'THE COMPANY' : z.name.toUpperCase()} · ${z.hours} H`; }
@@ -150,8 +151,8 @@ export function sendToCall(g, C, id){
     start: t, arrive, done, end: done + bh*HOUR, path: way.path, legs: way.legs, legsB: back.legs || null, pathB: back});
   return null; }
 /* the call's state set for a squad (the Company's road never stages it: set: true) */
-export function callWords2(C, q){ return C.k === 'hold' ? `${q.name} will hold ${placeName(C.place)} with ${C.name}, and rides for it now.` : C.k === 'firebreak' ? `${q.name} will stand on Greyhedge's firebreak with ${C.name}, and rides for it now.`
-  : C.sledge ? `${q.name} will run beside the sledge train to ${placeName(C.to)} with ${C.name}, and rides for ${placeName(C.from)} now.` : `${q.name} will ride with the merchant's wagons to ${placeName(C.to)} beside ${C.name}, and rides for ${placeName(C.from)} now.`; }
+export function callWords2(C, q){ return C.k === 'hold' ? `${q.name} will hold ${placeName(C.place)} with ${C.name}, and ${does(q.name, 'rides')} for it now.` : C.k === 'firebreak' ? `${q.name} will stand on Greyhedge's firebreak with ${C.name}, and ${does(q.name, 'rides')} for it now.`
+  : C.sledge ? `${q.name} will run beside the sledge train to ${placeName(C.to)} with ${C.name}, and ${does(q.name, 'rides')} for ${placeName(C.from)} now.` : `${q.name} will ride with the merchant's wagons to ${placeName(C.to)} beside ${C.name}, and ${does(q.name, 'rides')} for ${placeName(C.from)} now.`; }
 
 /* each hour, for a squad on a call's trip (sim/squads.js squadsHour): the work done on arrival; home again after */
 export function callHour(g, q, know){ const T = q.trip, t = g.clock || 0; void know;
@@ -165,7 +166,7 @@ function callGone(g, q){ const T = q.trip, R = g.realm.together; if (!R) return;
   if (T.callK === 'hold' && R.cult && R.cult.squad === q.id){ R.cult.by = 'ally'; delete R.cult.squad; }
   if (T.callK === 'firebreak' && R.fire && R.fire.squad === q.id){ R.fire.set = false; delete R.fire.squad; }
   if (T.callK === 'caravan' && R.caravan && R.caravan.squad === q.id){ R.caravan.set = false; delete R.caravan.squad; }
-  feed(g, `${q.name} turns back for the hall, and ${T.allyName} go on without it.`, {squad: q.id}); }
+  feed(g, `${says(q.name, 'turns')} back for the hall, and ${T.allyName} go on without ${itOf(q.name)}.`, {squad: q.id}); }
 /* the full heroes as a scene takes them (as sim/events.js stageScenes snapshots the Company) */
 const snapFull = (g, names) => names.filter(n => g.heroes[n]).map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), gear: JSON.parse(JSON.stringify(h.gear || {})), traits: (h.traits || []).slice(),
   acumen: h.acumen, mood: h.mood, loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), rare: rareFor(g, h)}; });
@@ -186,7 +187,7 @@ function settleCall(g, q){
   if (won) paid(g, q, T.callK === 'caravan' ? Math.round(TOG.caravan.pay*U) : 0, Math.round(grade*SQ_TUNE.renown*(T.callK === 'firebreak' ? 2 : 1)));
   q.lastWon = won; q.record[won ? 'won' : 'lost']++;
   feed(g, T.callK === 'firebreak' ? (won ? `${q.name} held Greyhedge's firebreak beside ${A0.name} while the villagers fired the line.` : `${q.name} and ${A0.name} could not hold Greyhedge's firebreak.`)
-    : won ? `${q.name} and ${A0.name} beat off ${T.sledge ? 'the wolves' : 'the bandits'} and brought the ${T.sledge ? 'sledges' : 'wagons'} safe to ${P ? P.name : 'town'}; the ${T.sledge ? 'sledge-master' : 'merchant'} paid well.` : `${T.sledge ? 'Wolves' : 'Bandits'} had some of the ${T.sledge ? 'sledges' : 'wagons'} for all ${q.name} and ${A0.name} could do.`, {squad: q.id, good: won, bad: !won, rival: A0.id});
+    : won ? `${q.name} and ${A0.name} beat off ${T.sledge ? 'the wolves' : 'the bandits'} and brought the ${T.sledge ? 'sledges' : 'wagons'} safe to ${P ? P.name : 'town'}; the ${T.sledge ? 'sledge-master' : 'merchant'} paid well.` : `${T.sledge ? 'Wolves' : 'Bandits'} had some of the ${T.sledge ? 'sledges' : 'wagons'} for all ${mid(q.name)} and ${A0.name} could do.`, {squad: q.id, good: won, bad: !won, rival: A0.id});
   if (T.callK === 'firebreak') fireDone(g, won); else caravanDone(g, won);
   if (S) noteBeyond(g, {kind: 'allycall', o: S.scene.o, time: S.scene.time, seed: T.seed, won, party: snapParty(g, names), lv: S.scene.o.level, grade, where: P ? P.name : placeName(T.dest), sub: S.scene.o.sub, line: `${q.name} answered ${A0.name}'s call${won ? '' : ', and it went badly'}.`, rival: A0.name, own: T.own ? 1 : undefined, squad: q.id});
 }
@@ -202,8 +203,8 @@ export function squadHold(g, F, day){
   if (held){ paid(g, S, 0, Math.round((20 + 10*(F.P.size || 1))*SQ_TUNE.renown)); squadBlow(g, -6, foesK(o), `${S.name} and ${q.name} held ${F.P.name} against the Cult`);      /* (a tenth of the Company's, by the raid's size, under the squads' daily cap: 412) */
     shareWith(g, q.id, `Held ${F.P.name} against the Ashen Cult beside the «G».`, {record: {kind: 'held', place: F.P.name}}); }
   else rivalDeed(g, q, `Could not hold ${F.P.name} against the Ashen Cult, beside a squad of the «G».`, false);
-  S.lastWon = held; S.record[held ? 'won' : 'lost']++;
-  feed(g, held ? `The Ashen Cult fell on ${F.P.name} in the night, and ${S.name} and ${q.name} were waiting for it: the cultists were driven off.` : `The Ashen Cult fell on ${F.P.name} in the night; ${S.name} and ${q.name} could not hold it, and stalls and roofs burned.`, {good: held, bad: !held, rival: q.id, squad: S.id});
+  S.lastWon = held; S.record[held ? 'won' : 'lost']++; if (held) earnName(g, S.id, 'town', F.P.name);
+  feed(g, held ? `The Ashen Cult fell on ${F.P.name} in the night, and ${mid(S.name)} and ${q.name} were waiting for it: the cultists were driven off.` : `The Ashen Cult fell on ${F.P.name} in the night; ${mid(S.name)} and ${q.name} could not hold it, and stalls and roofs burned.`, {good: held, bad: !held, rival: q.id, squad: S.id});
   noteBeyond(g, {kind: 'allycall', o, time: R.time, seed: T.seed, won: held, party: snapParty(g, names), lv: o.level, grade: o.grade, night: true, where: F.P.name, sub: o.sub, line: held ? `${S.name} and ${q.name} drove the Cult out of ${F.P.name}.` : `${S.name} and ${q.name} could not hold ${F.P.name}.`, rival: q.name, own: T.own ? 1 : undefined, squad: S.id});
   return {held, q, name: S.name, names}; }
 /* the Company in the town it promised to hold, on the Cult's night: the same real fight as a squad's, its own heroes
@@ -225,7 +226,7 @@ export function nightFight(g, P, day, names, q, who, seed, extra){
   const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/Math.max(1, party.length))), grade = Math.max(1, Math.min(8, gradeOfLevel(level)));
   const o = {seed, id: 'beyond_cultraid', map: SCENES.beyond_cultraid.map, land: {region: P.region}, level, party, hpStart: {}, luck: 0, branch: 'ok', grade, night: true,
     charter: names.length && g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null, foes: SCENES.beyond_cultraid.foes({grade, luck: 0}), npcs: [], title: `THE CULT FALLS ON ${String(P.name || 'A TOWN').toUpperCase()}`,      /* (the town named: 412, the user 19 Dec) */
-    sub: q && who ? `${who} and ${q.name} hold ${P.name}` : `${who || (q && q.name) || 'The watch'} hold${who && /^(The Company|The watch|The militia)$/.test(who) ? 's' : ''} ${P.name}`,
+    sub: q && who ? `${who} and ${q.name} hold ${P.name}` : `${who || (q && q.name) || 'The watch'} ${who && (/^(The Company|The watch|The militia)$/.test(who) || !isMany(who)) ? 'holds' : 'hold'} ${P.name}`,
     vars: {hero: names[0] || (allies[0] || {}).name || ((extra || [])[0] || {}).name, rival: q ? q.name : '', dest: P.name, rivalCols: q && q.banner ? q.banner.cols : null}};
   const R = resolveScene(o).result, held = !R.lost;
   mendDowned(g, names, R.hp);

@@ -40,8 +40,9 @@ export async function data(){
   if (W && !W.lines.some(l => /squire/.test(l))) add('the card does not say the squire goes home');
   return out; }
 
-/* the dangling-reference walk: every place the save names the hero after they are let go, but the records */
-const RECORDS = [/^g\.realm\.feed/, /^g\.notes/, /^g\.realm\.raids\.(replays|log|last|ledger)/, /^g\.realm\.annals/, /^g\.fame/, /^g\.realm\.letGo/, /^g\.realm\.finder\.log/, /^g\.realm\.rivals\.list\[\]\.(hist|log)/,
+/* the dangling-reference walk: every place the save names the hero after they are let go, but the records
+   (a squad's own name keeps the slain monster's, which may be the bane of someone since let go: src/sim/squadnames.js) */
+const RECORDS = [/^g\.realm\.feed/, /^g\.squads\.list\[\]\.deed\.of$/, /^g\.notes/, /^g\.realm\.raids\.(replays|log|last|ledger)/, /^g\.realm\.annals/, /^g\.fame/, /^g\.realm\.letGo/, /^g\.realm\.finder\.log/, /^g\.realm\.rivals\.list\[\]\.(hist|log)/,
   /^g\.realm\.beyond/, /^g\.bookLog/, /^g\.monsters\.named\[\]\.(downed|title|base)/, /^g\.trophies\[\]\.(site|name)/, /^g\.realm\.wall/, /^g\.realm\.steward\.(lastHire|log|books)/, /\.made\./, /\.wonBy$/, /^g\.realm\.loanLog/, /^g\.realm\.runs/, /^g\.realm\.tre\.(log|spent|notes)/, /^g\.realm\.treNote/, /^g\.realm\.games\.(log|past|results)/, /^g\.realm\.lists\.(log|past|crowned|champions)/, /^g\.realm\.ships/, /^g\.gearLog/, /^g\.realm\.backs/, /^g\.life\.log/, /^g\.realm\.wallSeen/, /^g\.realm\.(hallNews|news)/, /^g\.realm\.couriers\.log/, /^g\.realm\.loyal\.log/, /^g\.jokes\[\]\.o$/ /* (whose joke it is: friends speak of the one who left, sim/jokes.js, 431) */, /^g\.realm\.recent\.list\[\]\.(text|title|passed)/];      /* (the loyalty log: who asked and what was answered, history as the Steward's log is, M6.6) */
 export function dangling(g, n){ const out = new Set(), first = String(n);
   const walk = (o, p) => { if (o == null) return; if (typeof o === 'string'){ if (o === first || o.includes(first)) out.add(p); return; } if (typeof o !== 'object') return;

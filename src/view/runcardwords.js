@@ -6,10 +6,11 @@ import { className } from '../sim/classes.js';
 import { onDay, today } from '../sim/calendar.js';
 import { HOUR } from '../sim/realm.js';
 import { standWord } from '../sim/rivals.js';
+import { mid } from '../sim/squadnames.js';
 
 const CREAM = '#e8e2f2', DIM = '#c4bed6', FAINT = '#a39cba', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-const poss = n => /s$/.test(n) ? n + '\'' : n + '\'s';      /* Moor's Hounds' purse */
+const poss = n => /s$/.test(n) ? n + '\'' : n + '\'s';      /* a hero's or a guild's own */
 /* the hour a thing happens, in words: "14:00", "tomorrow 14:00", "14:00 on 3 Thawmoot" */
 export function atWord(G, t){ const hr = Math.ceil(t/HOUR - 1e-6), d = Math.floor(hr/24) + 1, now = today(G), hh = String(hr % 24).padStart(2, '0') + ':00';
   return d === now ? hh : d === now + 1 ? `tomorrow ${hh}` : `${hh} on ${onDay(d, G)}`; }
@@ -36,7 +37,7 @@ export function cardWords(G, r){
   put('WHO WENT', FAINT, r.kind === 'squad' ? 'squads' : r.kind === 'loan' ? 'loan' : 'finder', 'label');
   for (const w of r.who || []){ const up = w.lv > w.lv0; put(`${w.n}, ${className(w.cls)}, level ${up ? `${whole(w.lv0)} > ${whole(w.lv)}` : whole(w.lv)}${w.xp ? `  ·  +${whole(w.xp)} XP` : ''}${w.gone ? '  ·  no longer of the guild' : ''}`, up ? GREEN : CREAM, up ? 'level' : 'xp'); }
   // the gold
-  if (r.kind === 'squad') put(`+${whole(r.gold)} gold to the guild's coffers  ·  +${whole(r.purse)} to ${poss(r.squadName || 'the squad')} purse`, GOLD, 'squadPurse');
+  if (r.kind === 'squad') put(`+${whole(r.gold)} gold to the guild's coffers  ·  +${whole(r.purse)} to the purse of ${mid(r.squadName || 'the squad')}`, GOLD, 'squadPurse');
   else if (r.kind === 'loan') put(`+${whole(r.fee)} gold: the fee for the day`, GOLD, 'loan');
   else put(r.fell ? `+${whole(r.fee)} gold for the trouble` : `+${whole(r.gold)} gold: ${whole(r.share)} as a share of the haul${r.heads ? ` by ${whole(r.heads)} heads` : ''}${r.fee ? `, ${whole(r.fee)} the fee` : ''}${r.short ? ` (${r.guild} shorted the share)` : ''}`, r.short ? AMBER : GOLD, 'finderShare');
   if (r.renown > 0) put(`+${num(r.renown)} renown${r.kind === 'loan' ? '' : ', through the squads\' pool'}`, GOLD, 'renownPool');

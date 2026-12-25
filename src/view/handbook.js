@@ -612,7 +612,7 @@ export const HANDBOOK = [
     [['jobs', "Put heroes on the Squads job on HEROES; any squad hero can join the Company."],
      ['orders', "Give a squad its standing order on THE MUSTER BOARD; CALL HOME on the Company sheet's SQUADS tab."],
      ['renownPool', "They pay their own wages, hand the guild a tenth, and pool their renown; seen raiders send them home."],
-     ['squads', "One squad, one more for each of the Barracks' first three tiers, then one a captain: about twenty-three at most."]],
+     ['squadCard', "Each has a name of its own for good; RENAME is on its card. The Barracks' first three tiers add a squad each, then each captain does."]],
     "THE MUSTER BOARD on HEROES; the Company sheet, SQUADS tab; pennants on the realm map.",
     'muster'),
   P('finder', 'The Party Finder',

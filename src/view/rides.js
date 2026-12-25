@@ -20,6 +20,7 @@ import { placeName, placePt, pathBetween } from '../sim/company.js';
 import { placeById } from '../sim/world.js';
 import { freshBacks } from '../sim/backs.js';
 import { injured } from '../sim/hall.js';
+import { isMany } from '../sim/squadnames.js';
 
 /* the four kinds a player can choose to watch or skip (SETTINGS, view/ridenote.js) */
 export const RIDE_SETS = [['calls', 'CALLS'], ['notices', 'NOTICES'], ['tourney', 'TOURNEY'], ['hunts', 'HUNTS']];
@@ -126,7 +127,7 @@ export function freshRides(g){ const t = now(g); return ridesOf(g).filter(P => P
 /* the words for a party, as the HUD's notice and the map's tag say them */
 export function rideWords(P){ const who = namesWord(P.names);
   if (P.ally) return P.phase === 'in' ? `${P.guild} ride in to stand with you` : `${P.guild} ride for ${P.raid ? 'the hall' : P.to}`;
-  if (P.src === 'squad') return `${P.sqName || who} ${P.phase === 'back' ? 'ride home from' : 'ride for'} ${P.to}`;
+  if (P.src === 'squad') return `${P.sqName || who} ${P.sqName && !isMany(P.sqName) ? 'rides' : 'ride'} ${P.phase === 'back' ? 'home from' : 'for'} ${P.to}`;
   return P.phase === 'back' ? `${who} ride${P.names.length > 1 ? '' : 's'} home from ${P.to}` : P.phase === 'there' ? `${who} at ${P.to}` : `${who} ride${P.names.length > 1 ? '' : 's'} for ${P.to}`; }
 /* the map tag over a party (short, upper case) */
 export function rideTag(P){ const who = P.names.length > 2 ? `${P.names[0]} +${P.names.length - 1}` : P.names.join(' & ');

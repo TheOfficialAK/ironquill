@@ -288,6 +288,7 @@ import * as FIN10 from './finale_r10.mjs';
 import * as CLB10 from './climb_r10.mjs';
 import * as TWH10 from './towerhall_r10.mjs';
 import * as TNT10 from './tents_r10.mjs';
+import * as SN433 from './squadnames433.mjs';      // the squads' names: clashes, repeats, grammar, earned, an older save (433)
 import * as TU403 from './teamups403.mjs';      // team-ups: squads and guilds picked for the Unending and the Ashfall War (iq-m5-403)
 import * as TOG10 from './together_r10.mjs';      // climbs of several guilds (R10 U6)      // every tent in canvas, never stone (R10)
 import * as NU368 from './northunique368.mjs';      // the north's one-of-a-kind dungeons (M6.11c)      // the north's dungeons held whole (M6.8)
@@ -414,6 +415,7 @@ export function registry(o = {}){
     ['advise', 'the Treasury on the long road', () => full ? TS.advise({days: +val('treroad', 2600)}) : []],
     ['advise', 'relics on the long road', () => full ? RL.longRoad({days: +val('relicroad', 4500), seeds: [4100]}) : []],
     ['advise', 'relics on the long road, a second realm', () => full ? RL.longRoad({days: +val('relicroad', 4500), seeds: [5200]}) : []],      /* (the two realms side by side: one was the slowest check on GitHub, iq-m5-402) */
+    ['data', 'the squads\' names: no clash, no repeat, plain grammar (433)', () => SN433.check()], ['sim', 'the squads\' names: earned, kept, an older save (433)', () => SN433.saved()],
     ['data', 'a Company of six: seats, founders', () => SWP.data()], ['sim', 'the extra seats in every situation', () => SWP.sim({days: quick ? 8 : 12})], ['live', 'contracts with five and six', () => SWP.live({grades: quick ? [5] : [1, 5]})],
     ['data', 'time away\'s worth and words', () => AWY.data()], ['static', 'time away settled unseen', () => AWY.stat()], ['sim', 'time away on one clock', () => AWY.sim({guilds: quick ? 1 : 2, warm: quick ? 10 : 20})],
     ['data', 'the Company\'s camp: library, area, words', () => CMP.data()], ['sim', 'the Company\'s camp over weeks', () => CMP.sim({guilds: quick ? 1 : 2, days: quick ? 10 : 20})], ['live', 'the Company\'s camp: every happening played', () => CMP.live()],

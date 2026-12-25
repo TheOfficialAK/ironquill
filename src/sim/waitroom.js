@@ -20,6 +20,7 @@
    sets, grade, lv, heroes (the host's party), ours: {company, squads: [{id, name, names}], sent: [names]}, partner}].
    Every draw on its own seeded stream; a guild that never opens the room plays as before but for the rivals' hunts, which
    now wait a day or so in the room before they set out (settled by the same odds when nobody of the guild's joins). */
+import { says, does, earnIn } from './squadnames.js';
 import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { rng, hashSeed } from './rng.js';
 import { fameJoint } from './fame.js';      // the Hall of Fame's joint runs (CG1)
@@ -204,7 +205,7 @@ export function squadLeave(g, n, qid){ if (ownHunt(g, n)) return huntDropSquad(g
   const keep = L.ours.squads; L.ours.squads = [s]; endOurs(g, L); L.ours.squads = keep.filter(z => z !== s);
   if (L.k === 'hunt' && !L.ours.squads.length && !L.ours.sent.length && !L.ours.company) huntHang(rivalById(g, L.host));      /* (the last of ours out of their hunt: they remember it) */
   if (L.fight && !L.ours.squads.some(z => z.late)) L.fight = 0;
-  feed(g, `${s.name} leave ${poss(L.name)} ${kindWord(L)} and make for home.`, {squad: qid}); return null; }
+  feed(g, `${says(s.name, 'leaves')} ${poss(L.name)} ${kindWord(L)} and ${does(s.name, 'makes')} for home.`, {squad: qid}); return null; }
 export function sendSquad(g, n, qid){ if (ownHunt(g, n)) return huntAddSquad(g, qid);
   const L = listOf(g).find(z => z.n === n); if (!L || (L.k !== 'hunt' && L.k !== 'climb')) return 'That listing has gone.';
   const room = BEAST.most - L.heroes.length - roomUsed(L); if (room < 3) return 'The hunt is full.';
@@ -213,7 +214,7 @@ export function sendSquad(g, n, qid){ if (ownHunt(g, n)) return huntAddSquad(g, 
   const late = e.arrive > L.sets; if (late) L.fight = Math.max(L.fight || 0, e.arrive);      /* (late join: the host's party tracks the beast and the fight waits for them, a day at most) */
   const t0 = g.clock || 0, party = e.fit.slice(0, room), T = setWay(g, e, L.at, party, hashSeed('roomsquad', e.q.id, t0 | 0) >>> 0, fightAt(L) + 4*HOUR, {room: L.n, climb: L.k === 'climb' ? L.way : undefined});
   L.ours.squads.push(markOwn(Object.assign({id: e.q.id, name: e.q.name, names: party.slice(), way: e.word, arrive: T.arrive}, late ? {late: true} : {})));
-  feed(g, late ? `${e.q.name} ride ${e.word} for ${placeName(L.at)}, late for ${poss(L.name)} ${kindWord(L)}: they catch up at the site in about ${Math.max(1, Math.round((T.arrive - t0)/HOUR))} hours.` : `${e.q.name} ride ${e.word} to join ${poss(L.name)} ${kindWord(L)} at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
+  feed(g, late ? `${says(e.q.name, 'rides')} ${e.word} for ${placeName(L.at)}, late for ${poss(L.name)} ${kindWord(L)}: they catch up at the site in about ${Math.max(1, Math.round((T.arrive - t0)/HOUR))} hours.` : `${says(e.q.name, 'rides')} ${e.word} to join ${poss(L.name)} ${kindWord(L)} at ${placeName(L.at)}.`, {squad: e.q.id}); return null; }
 const roomUsed = L => L.ours.squads.reduce((a, s) => a + s.names.length, 0) + L.ours.sent.length;
 /* who may be sent: free heroes at the hall (as a lent hero: not of the Company, no guard post, no squad on a trip) */
 export function sendable(g, L){ if (L.k === 'joint') return lendable(g, true).filter(n => !finderWhy(g, n, true)).slice(0, 6);
@@ -290,7 +291,7 @@ function settle(g, L, early){
   noteBoss(g, {k: 'beast', o, won, names: ours, beast: b.kind, tier: b.tier, host: L.name});      /* (kept to watch again, iq-m5-330) */
   for (const n of ours){ const h = g.heroes[n]; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR); if (won) gainXp(h, n, ROOM.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1), g); }
   const heads = workShare(g, res, ours.length/Math.max(1, ours.length + L.heroes.length));      /* (the haul by the share of the work done, harm and healing, the same rule for every guild: the owner, 14 Dec) */
-  huntWith(q);
+  huntWith(q); if (won) earnIn(g, ours, 'beast', K.name);
   if (won){ const dealt = ((res.bt.rank || {}).dealt || []), mine = dealt.filter(([n]) => g.heroes[n]).reduce((a, x) => a + x[1], 0), theirs = dealt.filter(([n]) => !g.heroes[n]).reduce((a, x) => a + x[1], 0);
     const gold = Math.round(BEAST.gold*TIERS[b.tier].grade*priceScale(g)*heads); earn(g, gold, 'quests');
     if (mine > theirs) beastShare(g, b, ours, heads, res, q);

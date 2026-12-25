@@ -27,6 +27,7 @@ import { tripEnds, baseNode, haulHome, rivalCarriersHour, rivalCampsDay } from '
 
 const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
 const B = ['horn', ' Lantern', ' Wolves', ' Oath', ' Company', 'shield', ' Banner', ' Blades', 'hand', ' Crows', ' Lions', ' Spears', ' Watch', ' Pact', ' Hounds', ' Keys', ' Torches', ' Wardens', ' Knives', 'mere', 'wood', ' Stag', ' Rose', ' Anvil'];
+export const GUILD_WORDS = B.map(w => w.trim());      // (no squad of ours is named with one: tools/police/squadnames433.mjs)
 const LEADERS = ['Ysolde Marr', 'Garrick Vane', 'Old Hendry', 'Sera Quill', 'Bram Ashdown', 'Mother Wick', 'Tamsin Rook', 'Dagny Holt', 'Corin Black', 'Elsbet Fane', 'Ulric Stone', 'Nessa Crane', 'Jory Flint', 'Hale Mercer', 'Ivo Thorne', 'Petra Vos', 'Cass Morrow', 'Rhun Galt', 'Wenna Brisk', 'Osk the Tall'];
 const CHARGE = ['stag', 'tower', 'star', 'crown', 'skull', 'key', 'wolf', 'rose', 'anvil', 'moon', 'raven', 'sword'];
 const COLS = [['#7a1e1a', '#e8b04a'], ['#1e2a5a', '#d8d0e0'], ['#244a2a', '#e8d070'], ['#3a1e52', '#c8a8f0'], ['#5a3a1a', '#f0c890'], ['#1a1a1a', '#d84a3a'], ['#2a4a5a', '#f0f0f0'], ['#6a5a1a', '#1a1a1a']];

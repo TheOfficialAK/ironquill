@@ -17,6 +17,7 @@
      it is at the hall anyway; sim/trip.js callCompanyHome is for your own yes.
    Hooks for G5: READ (its bar), readDefence (any defence party), and plan.read (what was read, for the boards).
    Deterministic: no dice, only the raid's own seeded fight on seeds of the plan. */
+import { says, does, its, itOf, mid } from './squadnames.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { hashSeed } from './rng.js';
 import { resolveRaid } from './run.js';
@@ -147,19 +148,19 @@ export function raidCallHour(g){
      a later raid scouted is the Steward's to call afresh, never a reason to keep the old call, iq-m5-407) */
   const holds = c => !!R.live || (R.plan && (c.seen != null ? c.seen === R.plan.seen : Math.abs((R.plan.at || 0) - (c.at || 0)) < 1e-6)) || (c.at <= t && t < (R.protectUntil || 0) && !(R.last && R.last.mon));      /* (once monsters have been fought there is nobody left to guard against: straight back to their orders) */
   for (const q of (g.squads && g.squads.list) || []) if (q.raidCall && !holds(q.raidCall)){ delete q.raidCall;
-    { const o = ORDERS[orderOf(q)].say, L = [`${q.name} goes back to its own orders: ${o}.`, `${q.name} stands down from guarding the hall and goes back to its orders: ${o}.`, `The raid behind it, ${q.name} returns to its own orders: ${o}.`];      // (a few ways of saying it, iq-m5-202)
+    { const o = ORDERS[orderOf(q)].say, L = [`${says(q.name, 'goes back')} to ${its(q.name)} own orders: ${o}.`, `${says(q.name, 'stands down')} from guarding the hall and ${does(q.name, 'goes back')} to ${its(q.name)} orders: ${o}.`, `The raid behind ${itOf(q.name)}, ${mid(says(q.name, 'returns'))} to ${its(q.name)} own orders: ${o}.`];      // (a few ways of saying it, iq-m5-202)
       feed(g, L[(String(q.id).length + dayNo(g)) % L.length]); } }
 }
 const matchWord = p => p >= 130 ? 'more than a match for it' : p >= 95 ? 'a match for it' : p >= 65 ? 'outmatched' : 'badly outmatched';
 /* the Muster board's and the treasure room's line on the call (null with no plan) */
 export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live, I = P && P.read; if (!I || I.none) return null;
   const n = I.called.length;
-  if (I.mon) return n ? `The Steward called ${and(I.called.map(c => c.name))} home against ${P.beast ? P.horde.master : 'the horde'}. Those at home were ${matchWord(I.before)}; with ${n > 1 ? 'them' : 'it'} they are ${matchWord(I.now)}. Every other squad${P.beast ? ' carries' : ' and the Company carry'} on.` : `No squad was called home against ${P.beast ? P.horde.master : 'the horde'}: those at the hall are ${matchWord(I.before)}. Every squad${P.beast ? ' carries' : ' and the Company carry'} on.`;
+  if (I.mon) return n ? `The Steward called ${and(I.called.map(c => mid(c.name)))} home against ${P.beast ? P.horde.master : 'the horde'}. Those at home were ${matchWord(I.before)}; with ${n > 1 ? 'them' : itOf(I.called[0].name)} they are ${matchWord(I.now)}. Every other squad${P.beast ? ' carries' : ' and the Company carry'} on.` : `No squad was called home against ${P.beast ? P.horde.master : 'the horde'}: those at the hall are ${matchWord(I.before)}. Every squad${P.beast ? ' carries' : ' and the Company carry'} on.`;
   const W = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], num = k => W[k] || String(k), n0 = I.n0 || I.n, played = n ? 'played the coming raid out both ways' : `played the coming raid out ${n0 === 2 ? 'twice' : num(n0) + ' times'}`,      /* (plain words, the user, 14 Nov: "what does 3 held of 3") */
     held = (k, m) => k >= m ? 'every time' : k <= 0 ? 'not once' : `${num(k)} time${k > 1 ? 's' : ''} in ${num(m)}`, only = (k, m) => k > 0 && k < m ? 'only ' + held(k, m) : held(k, m);
   const heads = c => c.n || (((g.squads && g.squads.list) || []).find(z => z.id === c.id) || {members: []}).members.length, all = Object.keys(g.heroes || {}).length;      /* (iq-m5-407: whom he called and why, the rest carrying on with their jobs) */
   if (n){ const k = I.called.reduce((a, c) => a + heads(c), 0);
-    return `The Steward called ${and(I.called.map(c => c.name))} home to guard the hall, ${k} of the guild's ${all} heroes. He ${played}: without ${n > 1 ? 'them' : 'it'} the hall held ${held(I.before, n0)}, with ${n > 1 ? 'them' : 'it'} ${held(I.held, I.n)}${I.held >= READ.fair ? '. That is enough for a fair fight, so he called no more' : '. Even so it will be hard'}. Every other squad carries on with its jobs.`; }
+    return `The Steward called ${and(I.called.map(c => mid(c.name)))} home to guard the hall, ${k} of the guild's ${all} heroes. He ${played}: without ${n > 1 ? 'them' : itOf(I.called[0].name)} the hall held ${held(I.before, n0)}, with ${n > 1 ? 'them' : itOf(I.called[0].name)} ${held(I.held, I.n)}${I.held >= READ.fair ? '. That is enough for a fair fight, so he called no more' : '. Even so it will be hard'}. Every other squad carries on with its jobs.`; }
   if (I.before >= READ.fair) return `No squad was called home: the Steward ${played} and those who stay at the hall held it ${held(I.before, n0)}. Every squad carries on with its jobs.`;
   if (I.capped) return `The Steward ${played} and the hall held ${only(I.before, n0)}, but a raid is fought by the watch on post and as many who answer the bell as ride at the gate (${RAID_TUNE.bell} at least), so no squad would help.`;
   return `The Steward ${played} and the hall held ${only(I.before, n0)}, and no squad could be called home in time.`; }

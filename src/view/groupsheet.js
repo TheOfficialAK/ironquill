@@ -41,6 +41,7 @@ import { campWatch } from '../sim/campnight.js';
 import { The } from '../sim/words.js';
 import { titled } from './sheets.js';      // a sheet's title shows its path (iq-m5-162)
 import { rideCardOf } from './ridenote.js';
+import { ledBy } from '../sim/muster.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
 const CLS_WORD = Object.fromEntries(Object.keys(CLASS_INFO).map(c => [c, CLASS_INFO[c].name.toLowerCase()]));
@@ -132,7 +133,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       B.push(h.tb(g, `The Steward stops here on his own when the Company's road passes close, for an hour or two, at most once a month; never on the way to your pick, the healers or a hunt, or while the hall is threatened.`, x + 10, w - 20, FAINT, 2, 'sights')); } }
   else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
-    else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));
+    else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${ledBy(G, q)}. ${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));
       B.push(h.tb(g, listOf((q.trip && q.trip.party || q.members).filter(n => G.heroes[n]).map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
       if (q.trip && q.trip.sq) B.push(h.tb(g, `Their own work: ${q.trip.sq.title}. It pays the guild a share and moves none of the Company's quests.`, x + 10, w - 20, DIM, 3, 'squadQuests'));      // (iq-m5-071)
       { const QQ = q.quests || {done: 0, gold: 0}; B.push(h.tb(g, `${q.record.won} contracts cleared, ${q.record.lost} fell back, ${plural(QQ.done, 'quest')} of their own done; ${whole((q.record.gold + QQ.gold))} gold to the guild.`, x + 10, w - 20, FAINT, 3)); }

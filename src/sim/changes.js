@@ -9,6 +9,7 @@
    All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { says, mid, earnName } from './squadnames.js';
 import { unendingDay } from './unending.js';
 import { armsDay } from './rivalarms.js';
 import { workDone } from './workuse.js';      // what the guild's town works do in a raid (iq-m5-341)
@@ -302,7 +303,7 @@ function cultRaids(g, D, r, day){
   const SH = here === P.id ? null : squadHolds(g, due);      /* fought for real (sim/cultwarn.js, iq-m5-411) */
   if (SH) noteBeyond(g, {kind: 'cultraid', seed: SH.o.seed, o: SH.o, time: SH.time, party: snapParty(g, SH.names), lv: SH.o.level, grade: SH.o.grade, won: SH.held, night: true, land: {region: P.region}, where: P.name, sub: SH.o.sub, line: SH.held ? `${SH.q.name} drove the Cult out of ${P.name}.` : `${SH.q.name} could not hold ${P.name} against the Cult.`, squad: SH.q.id, own: SH.own ? 1 : undefined});      /* (a squad the player sent, SEND HELP: watched by default, 412) */
   if (SH && SH.held){ addRegard(rec, 6); squadBlow(g, -5, foesK(SH.o), `${SH.q.name} held ${P.name} against the Cult`);      /* (a tenth of the Company's holding it, by the size of the raid, under the squads' daily cap: 412) */ D.raids.push({day, place: P.id, held: true, squad: SH.q.name});
-    feed(g, `The Ashen Cult fell on ${P.name} in the night, and ${SH.q.name} was waiting for it: the cultists were driven off.`, {good: true});
+    feed(g, `The Ashen Cult fell on ${P.name} in the night, and ${mid(says(SH.q.name, 'was'))} waiting for it: the cultists were driven off.`, {good: true}); earnName(g, SH.q.id, 'town', P.name);
     if (D.raids.length > 20) D.raids.splice(0, D.raids.length - 20); return; }
   if (SH) feed(g, `${SH.q.name} could not hold ${P.name} against the Cult.`, {bad: true});
   // the Company there fights the night for real, by its own gear, skills and levels, the watch of a tower the guild built

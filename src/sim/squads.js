@@ -42,9 +42,9 @@ import { theCamp, campHolds } from './camps.js'; import { questSites, questClear
 import { callHour, callLine } from './callsquads.js';      // any squad may answer an ally's call (the owner, 16 Dec)
 import { wayBack } from './squadway.js';      // a called-back squad's true way home (iq-m5-426)
 import { markOwn } from './sentby.js';      // a squad the player sends himself (412)
+import { nameSquad, freshNames, earnName, says, its, itOf, itIs, mid } from './squadnames.js';      // the squads' own names, and the words round them (the user, 25 Dec)
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec)
 
-const KIND = ['Lance', 'Band', 'Blades', 'Watch', 'Spears', 'Lanterns', 'Wardens', 'Hounds', 'Shields', 'Ravens'];
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
 /* how many squads the guild runs (iq-m5-173, the guild growth's G2): as many as the old barracks gave (one, and one for
    each of its first three tiers, at most four: oldCap), led by the best hand of each as before; past them, one for each
@@ -62,43 +62,21 @@ export function fixSquads(g){
   if (!Array.isArray(S.list)) S.list = [];
   if (S.nextId == null) S.nextId = 1;
   for (const q of S.list){ if (!q.record) q.record = {won: 0, lost: 0, gold: 0, renown: 0}; q.members = q.members.filter(n => g.heroes[n]); if (!(q.purse >= 0)) q.purse = 0; }
-  for (const q of S.list) nameAfterLeader(g, q, S.list);
+  if (S.list.some(q => !q.given && !q.ownName)) freshNames(g);      // (an older save's names after the captain, once)
   return S;
 }
-/* A SQUAD'S NAME FOLLOWS ITS CAPTAIN (iq-m5-404, the user, 12 Dec: "if captain changes so should the squad name no?"): a
-   squad is named for whoever leads it ("Fenwick's Lanterns"), so when the lead passes (a captain you choose, the Steward's
-   pick, a captain dismissed or gone to the Company) the name takes the new captain's surname and keeps its own word
-   ("Tuck's Lanterns"), said once in the chronicle. Run from fixSquads, so old saves are put right on load and every
-   screen reads the new name at once (they all read q.name live, by the squad's id). A name not in the guild's own
-   pattern, or one marked q.ownName, was given by hand and is kept. Two captains of one surname: the second squad takes
-   its captain's full name ("Rikke Tuck's Lanterns"), so no two squads share a name */
-const NAME_RE = new RegExp(`^(.+)'s (${KIND.join('|')})$`);
-export const squadNameFor = (leader, word) => `${leader.split(' ')[1] || leader}'s ${word}`;
-export function nameAfterLeader(g, q, list){
-  if (!q || q.ownName || !q.leader || !g.heroes[q.leader]) return false;
-  const m = NAME_RE.exec(q.name || ''); if (!m) return false;
-  let want = squadNameFor(q.leader, m[2]); if (want === q.name) return false;
-  const taken = n => (list || []).some(o => o !== q && o.name === n);
-  if (taken(want)){ const full = `${q.leader}'s ${m[2]}`; if (full === q.name) return false; if (taken(full)) return false; want = full; }
-  const was = q.name; q.name = want; q.word = m[2];
-  if (g.realm && Array.isArray(g.realm.feed)) feed(g, `${was} is now ${want}, after its captain ${q.leader}.`);
-  return true;
-}
-/* RENAME on the squad's card (iq-m5-404, 12 Dec): a name you give stays (q.ownName) whoever captains it; an empty name gives
-   it back to its captain, with the word it had ("Tuck's Lanterns"). Letters, digits, spaces and ' & - only, 24 at most,
-   never another squad's name. Returns {name} or {why} */
+/* A SQUAD'S NAME IS ITS OWN (the user, 25 Dec; sim/squadnames.js): earned by who is in it or what it did, kept whoever leads.
+   RENAME on the squad's card (iq-m5-404, 12 Dec): a name you give stays (q.ownName); an empty name gives the squad its own
+   back (q.given). Letters, digits, spaces and ' & - only, 24 at most, never another squad's name. Returns {name} or {why} */
 export const cleanSquadName = t => String(t || '').replace(/[^A-Za-z0-9 '&-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24).trim();
 export function renameSquad(g, id, text){
   const S = fixSquads(g), q = S.list.find(z => z.id === id); if (!q) return {why: 'No such squad.'};
-  const v = cleanSquadName(text), was = q.name;
-  if (!v){ const m = NAME_RE.exec(q.name || ''), word = (m && !q.ownName && m[2]) || q.word || KIND[hashSeed(q.leader || '', q.id) % KIND.length];
-    delete q.ownName; q.name = squadNameFor(q.leader, word); q.word = word;
-    if (S.list.some(o => o !== q && o.name === q.name)) q.name = `${q.leader}'s ${word}`;
-    if (q.name !== was) feed(g, `${was} is named for its captain again: ${q.name}.`); return {name: q.name}; }
+  const v = cleanSquadName(text), was = q.name, other = n => S.list.find(o => o !== q && o.name.toLowerCase() === n.toLowerCase());
+  if (!v){ if (q.given && !other(q.given)){ q.name = q.given; delete q.ownName; } else nameSquad(g, q);
+    if (q.name !== was) feed(g, `${says(was, 'goes')} by ${its(was)} own name again: ${q.name}.`); return {name: q.name}; }
   if (v === q.name){ q.ownName = true; return {name: v}; }
-  { const o = S.list.find(o => o !== q && o.name.toLowerCase() === v.toLowerCase()); if (o) return {why: `Another squad is already called ${o.name}.`}; }
-  { const m = NAME_RE.exec(q.name || ''); if (m && !q.ownName) q.word = m[2]; }
-  q.name = v; q.ownName = true; feed(g, `${was} is now ${v}, by your word.`); return {name: v};
+  { const o = other(v); if (o) return {why: `Another squad is already called ${o.name}.`}; }
+  q.name = v; q.ownName = true; feed(g, `${says(was, 'is')} now ${v}, by your word.`); return {name: v};
 }
 export const squadOf = (g, n) => fixSquads(g).list.find(q => q.members.includes(n)) || null;
 export const lead = h => (h.lv || 1) + 10*(h.acumen || .6) + (h.mood || 0);      /* (who leads a squad best; read by sim/dismiss.js too, iq-m5-280) */
@@ -117,7 +95,7 @@ export function moveWhy(g, name, to){
   if (fixCompany(g).members.includes(name)) return `${name.split(' ')[0]} rides with the Company; seats are changed on the Company's card.`;
   const S = fixSquads(g), now = squadOf(g, name), q = to == null || to === 'none' || to === 'auto' ? null : S.list.find(z => z.id === to), first = name.split(' ')[0];
   if (to !== 'none' && to !== 'auto' && to != null && !q) return 'That squad has disbanded.';
-  if (q && q.members.length >= squadSize(g) && !q.members.includes(name)) return `${q.name} is full (${squadSize(g)} heads). Move someone out first.`;
+  if (q && q.members.length >= squadSize(g) && !q.members.includes(name)) return `${says(q.name, 'is')} full (${squadSize(g)} heads). Move someone out first.`;
   if (to !== 'auto' && now && now !== q && now.members.length <= 3) return `${now.name} would fall below three and break up. Add someone to it first.`;
   // a squad of five or more takes someone who heals (the owner, 14 Dec): never made five strong without one, nor left so
   if (q && !q.members.includes(name) && needsHealer([...q.members, name].map(n => g.heroes[n].cls))) return `${q.name} would be ${q.members.length + 1} strong with nobody to heal: a squad of ${HEAL_AT} or more takes a Cleric (or a Paladin) first.`;
@@ -139,8 +117,8 @@ export function moveToSquad(g, name, to){
   if (to !== 'auto' && now && now !== q && !now.trip){ now.members = now.members.filter(n => n !== name); if (now.leader === name) now.leader = now.members.slice().sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0]; }
   if (q && !q.trip && !(now && now !== q && now.trip) && !q.members.includes(name)){ q.members.push(name); if (q.members.length > seatsOf(g, q)) q.seats = q.members.length; }      /* (a seat you fill is kept filled, iq-m5-407) */
   if (to === 'auto') return `${first} is the Steward's to place.`;
-  if (!q) return now && now.trip ? `${first} leaves ${now.name} when it is back, kept for the hall's work.` : `${first} is out of the squads, kept for the hall's work.`;
-  return now && now !== q && now.trip ? `${first} joins ${q.name} when ${now.name} is back.` : q.trip && !q.members.includes(name) ? `${first} joins ${q.name} when it is back.` : `${first} serves in ${q.name}.`;
+  if (!q) return now && now.trip ? `${first} leaves ${mid(now.name)} when ${itIs(now.name)} back, kept for the hall's work.` : `${first} is out of the squads, kept for the hall's work.`;
+  return now && now !== q && now.trip ? `${first} joins ${mid(q.name)} when ${mid(says(now.name, 'is'))} back.` : q.trip && !q.members.includes(name) ? `${first} joins ${mid(q.name)} when ${itIs(q.name)} back.` : `${first} serves in ${mid(q.name)}.`;
 }
 export const sqPinOf = h => !h || h.sqPin == null ? 'auto' : h.sqPin;
 /* heroes out with the Company as stand-ins: still in their squad, but not free to go with it */
@@ -197,7 +175,7 @@ function backHome(g, S, SZ){
     if (A.members.length >= SZ || q.members.length <= 3) continue;
     q.members = q.members.filter(x => x !== n); if (q.leader === n){ q.leader = q.members.slice().sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0]; if (q.capt === n) q.capt = null; }
     A.members.push(n); A.seats = Math.max(seatsOf(g, A), A.members.length); q.seats = Math.max(Math.min(BASE_SEATS, SZ), Math.min(seatsOf(g, q), q.members.length)); B.n++;
-    feed(g, `${n} goes back to ${A.name}, the squad they left when its new seat opened.`);
+    feed(g, `${n} goes back to ${mid(A.name)}, the squad they left when its new seat opened.`);
   }
   if (!wait) B.done = true;
 }
@@ -208,14 +186,14 @@ function form(g, r){
   const ids = new Set(S.list.map(q => q.id)); for (const n of ok){ const p = g.heroes[n].sqPin; if (p != null && p !== 'none' && !ids.has(p)) delete g.heroes[n].sqPin; }
   const pinTo = n => { const p = g.heroes[n] && g.heroes[n].sqPin; return p == null || p === 'none' ? null : p; }, pinned = n => pinTo(n) != null;
   for (const q of S.list) if (!q.trip) q.members = q.members.filter(n => ok.has(n) && (pinTo(n) == null || pinTo(n) === q.id));
-  for (const q of S.list.filter(q => !q.trip && q.members.length < 3)){ S.list.splice(S.list.indexOf(q), 1); if (q.members.length || q.record.won) feed(g, `${q.name} disbands; its heroes wait for a new squad.`); }
+  for (const q of S.list.filter(q => !q.trip && q.members.length < 3)){ S.list.splice(S.list.indexOf(q), 1); if (q.members.length || q.record.won) feed(g, `${says(q.name, 'disbands')}; ${its(q.name)} heroes wait for a new squad.`); }
   for (const q of S.list) if (!q.trip && !q.members.includes(q.leader)) q.leader = q.members.slice().sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0];
   for (const q of S.list){ keepCaptain(g, q); if (!q.trip && q.capt) q.leader = q.capt; }      // a captain you chose leads while they can (iq-m5-324b)
   // a squad past the first few needs its captain: one left without a hero who could lead it breaks up (at home), its
   // heroes free for the others (iq-m5-173)
   { const old = oldCap(g), L0 = S.list.slice().sort((a, b) => a.id - b.id);
     for (const [i, q] of L0.entries()) if (!q.trip && i >= old && !canCaptain(g.heroes[q.leader])){ const c = q.members.filter(n => canCaptain(g.heroes[n])).sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]))[0];
-      if (c) q.leader = c; else { S.list.splice(S.list.indexOf(q), 1); feed(g, `${q.name} disbands: it has nobody to captain it.`); } } }
+      if (c) q.leader = c; else { S.list.splice(S.list.indexOf(q), 1); feed(g, `${says(q.name, 'disbands')}: there is nobody to captain ${itOf(q.name)}.`); } } }
   const taken = new Set(S.list.flatMap(q => q.members)), wc = withCompany(g);
   for (const q of S.list) if (!q.trip) for (const n of ok) if (pinTo(n) === q.id && !taken.has(n) && !wc.has(n) && q.members.length < squadSize(g)){ q.members.push(n); taken.add(n); if (q.members.length > seatsOf(g, q)) q.seats = q.members.length; }      /* (your pins first) */
   for (const n of ok) if (pinned(n)) taken.add(n);      /* (a hero pinned to a squad out is held for it, never taken by another) */
@@ -240,8 +218,8 @@ function form(g, r){
     const spare = free.length - SZ >= 3;      // (another squad may form from those left: a second healer stays for it, iq-m5-127)
     for (const n of rest.slice().sort((a, b) => (spare ? (heals(a) && pick.some(heals)) - (heals(b) && pick.some(heals)) : 0) || Math.abs((g.heroes[a].lv || 1) - (L.lv || 1)) - Math.abs((g.heroes[b].lv || 1) - (L.lv || 1)))) if (pick.length < (pick.some(heals) ? SZ : Math.min(SZ, HEAL_AT - 1)) && !pick.includes(n)) pick.push(n);      // (nobody to heal: four strong at most)
     const id = S.nextId++;
-    const q = {id, name: squadNameFor(leader, KIND[hashSeed(leader, id) % KIND.length]), leader, members: pick, seats: SZ, cols: PENNANT[id % PENNANT.length], trip: null, readyAt: g.clock || 0, record: {won: 0, lost: 0, gold: 0, renown: 0}, purse: 0};
-    S.list.push(q); feed(g, `${canCaptain(L) ? 'Captain ' : ''}${leader} forms a squad, ${q.name}, with ${and(pick.slice(1))}.`, {good: true});
+    const q = {id, name: '', leader, members: pick, seats: SZ, cols: PENNANT[id % PENNANT.length], trip: null, readyAt: g.clock || 0, record: {won: 0, lost: 0, gold: 0, renown: 0}, purse: 0};
+    S.list.push(q); nameSquad(g, q); feed(g, `${canCaptain(L) ? 'Captain ' : ''}${leader} forms a squad, ${mid(q.name)}, with ${and(pick.slice(1))}.`, {good: true});
     free = free.filter(n => !pick.includes(n));
   }
 }
@@ -308,7 +286,7 @@ export function recall(g, q, why){
   if (t >= T.arrive){ T.callHome = true; return false; }
   const B = wayBack(g, q); if (!B){ T.callHome = true; return false; }      // (its own road home, sim/squadway.js; none known: home once its work is done, never there in a blink, iq-m5-426)
   Object.assign(T, {recalled: true, turn: t, end: t + B.hours*HOUR, f0: B.f0, path: B.path});
-  feed(g, `${q.name} turns back for the hall${why ? `: ${why}` : ''}.`);
+  feed(g, `${says(q.name, 'turns')} back for the hall${why ? `: ${why}` : ''}.`);
   return true;
 }
 /* an urgent notice a squad may answer (iq-m5-327, the user's sign-off of 21 Nov): one squad at most, a site within what
@@ -337,7 +315,7 @@ export function urgentSquads(g){
   const hrs0 = legHours(g, withNights(pathBetween('hall', s.id, g), hourOfClock(t))), hours = Math.max(1, Math.round(hrs0 + GRADES[s.grade].floors*.8));
   for (const q of S.list){ const names = q.members.filter(n => g.heroes[n]), fit = names.filter(n => !injured(g, g.heroes[n]) && !wc.has(n)), lv = names.length ? Math.round(squadLv(g, q)) : 0;
     const row = {id: q.id, name: q.name, can: false, why: null, hours, lv, n: fit.length, gap: lv - L, pick: false}; rows.push(row);
-    if (taken) row.why = taken === q ? 'on its way to it now' : `${taken.name} has it`;
+    if (taken) row.why = taken === q ? 'on its way to it now' : `${says(taken.name, 'has')} it`;
     else if (company) row.why = 'the Company is bound there';
     else if (q.trip) row.why = q.trip.hold ? 'holding a town against the Cult' : q.trip.call != null ? 'answering a call' : q.trip.site ? `out on a contract at ${(siteById(q.trip.site) || {}).name || 'a dungeon'}` : 'out on the road';
     else if (q.resting) row.why = 'resting at the hall: its purse is near empty';
@@ -360,7 +338,7 @@ export function sendUrgent(g, id){
   const r = rng(hashSeed('urgentsend', q.id, t0 | 0, g.realm.seed)), ents = entrances(s), e = ents[r.int(0, ents.length - 1)], raw = pathBetween('hall', s.id, g), path = withNights(raw, hourOfClock(t0)), hours = legHours(g, path), G = GRADES[s.grade];
   const arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR, back = withNights(reversePath(raw), hourOfClock(done)), bh = legHours(g, back);
   q.trip = markOwn({site: s.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, g.realm.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order: orderOf(q), urgent: true});
-  feed(g, `${q.name} takes up the urgent notice for ${s.name}.`, {good: true, squad: q.id}); return null; }
+  feed(g, `${says(q.name, 'takes up')} the urgent notice for ${s.name}.`, {good: true, squad: q.id}); return null; }
 /* one in-game hour of the squads; returns true when a contract was settled (the caller saves the boss knowledge) */
 /* the Steward's jobs for heroes in no squad (CQ4b): each morning a hero outside the Company and the squads, whose job
    you did not set (h.dutyYou), is given one by the Charter's Purse: a seat in a squad while one has room (or a new one
@@ -435,8 +413,8 @@ export function squadsHour(g, know){
     if (!riftInTime(site, done)) continue;      /* (a Rift that would close before they are out: they stay home, sim/rifts.js riftInTime) */
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order};
     if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});
-    if (cq){ q.trip.forCo = true; feed(g, `${q.name} sets out for ${cq.name}: a quest wants it cleared, and the Company is busy at its forward camp.`, {squad: q.id}); }
-    if (urg && done < fixTown(g).urgent.until){      /* (out of the dungeon before the notice comes down: answered in time, iq-m5-327) */ q.trip.urgent = true; feed(g, `${q.name} takes up the urgent notice for ${urg.name}.`, {good: true}); }
+    if (cq){ q.trip.forCo = true; feed(g, `${says(q.name, 'sets out')} for ${cq.name}: a quest wants it cleared, and the Company is busy at its forward camp.`, {squad: q.id}); }
+    if (urg && done < fixTown(g).urgent.until){      /* (out of the dungeon before the notice comes down: answered in time, iq-m5-327) */ q.trip.urgent = true; feed(g, `${says(q.name, 'takes up')} the urgent notice for ${urg.name}.`, {good: true}); }
     else if (urg){ q.trip = null; continue; }      // (it could not be there in time after all: it waits for other work)      // (following the Company: when it went and where, iq-m5-173)
   }
   return settled;
@@ -481,7 +459,7 @@ function settleSquad(g, q, know, forQuest){
   settle(g, res); g.applied = applied;            // the Company's own settled contract keeps its guard
   squadBonds(g, q, names.filter(n => g.heroes[n]), !!res.result.won);      // squadmates closer for a contract fought together (sim/bonds.js, iq-m5-332)
   if (gs.captK) for (const n of names){ const h = g.heroes[n]; if (!h) continue; if ((h.mood || 0) < 0) h.mood = Math.round(h.mood*(1 - CAPT.calm*4)*100)/100; if (h.stress > 0) h.stress = Math.max(0, Math.round((h.stress - CAPT.calm)*1000)/1000); }      // (a captain steadies them home: spirits and stress settle a little faster, iq-m5-324b)
-  for (const e of R.feed.filter(e => !before.has(e))) e.text = /^The (party|Company) /.test(e.text) ? e.text.replace(/^The (party|Company) /, `${q.name} `) : /^(First clear of|Cleared) /.test(e.text) ? `${q.name}: ${e.text[0].toLowerCase()}${e.text.slice(1)}` : e.text;
+  for (const e of R.feed.filter(e => !before.has(e))) e.text = /^The (party|Company) /.test(e.text) ? e.text.replace(/^The (party|Company) (\S+)/, (m, w, verb) => says(q.name, verb)) : /^(First clear of|Cleared) /.test(e.text) ? `${q.name}: ${e.text[0].toLowerCase()}${e.text.slice(1)}` : e.text;
   // a squad keeps most of its takings as its own pay and upkeep and hands the guild its share (so the guild's gold grows
   // at the pace it did before the squads: iq-m5-013, the user's ask); the Banner of the First Company raises the share
   let kept = 0; { const earned = g.gold - gold0, keep = Math.round(earned * (1 - Math.min(1, SQ_TUNE.share * (1 + relicPower(g, 'squad'))))); kept = Math.max(0, keep); if (keep > 0){ const ks = Math.min(keep, Math.round(keep * Math.max(0, res.result.gold || 0) / Math.max(1, earned))); earn(g, -ks, 'squads'); if (keep > ks) earn(g, -(keep - ks), 'sales'); q.purse = (q.purse || 0) + keep; } }      // the books: the squad's pay, from its contract's gold and its sales alike; it goes into the squad's own purse, which pays its wages (iq-m5-173, D1)
@@ -496,19 +474,22 @@ function settleSquad(g, q, know, forQuest){
   const BN = noteBeyond(g, {kind: 'squad', seed: T.seed >>> 0, party: snapParty(g, names), lv: opts.level, grade: site.grade, fam: ((opts.monsters || {}).list || [{}])[0].fam || 'undead', won, land: {terrain: site.terrain}, where: site.name, sub: `${q.name} at ${site.name}`, line: `${q.name} ${won ? 'cleared' : 'fell back from'} ${site.name}.`, site: site.id, gold: Math.max(0, q.last.gold || 0), ...noticeOf});
   if (BN) for (const f of R.feed) if (!before.has(f) && String(f.text || '').includes(q.name)) f.beyond = BN.id;      // its feed line: WATCH (view/hud.js feedSheet, the owner 15 Dec)
   hookNow(g, forQuest ? (won ? 'squad:lairwon' : 'squad:lairlost') : won ? 'squad:won' : 'squad:lost', {who: names});      /* the squad tells its own day when home (TK6) */
+  if (won){ const C = (M || {}).champion;      /* (a great deed may earn it a new name, sim/squadnames.js) */
+    if (C && C.slain && C.named) earnName(g, q.id, 'slew', C.name);
+    else if (names.length > 2 && (res.result.injured || []).length >= names.length - 1) earnName(g, q.id, 'escape'); }
   for (const n of res.result.fallen || []) q.members = q.members.filter(m => m !== n);
   void forQuest; return won;
 }
 /* a squad home from a loss with its purse near empty rests a while on half a wage (iq-m5-173, D1): what a losing squad
    costs the guild (sim/steward.js working) */
 export const squadDaily = (g, q, wage) => q.members.reduce((a, n) => a + (g.heroes[n] ? wage(g.heroes[n]) : 0), 0);
-function restIfPoor(g, q){ if ((q.purse || 0) < PURSE.low*squadDaily(g, q, heroWage)){ if (!q.resting) feed(g, `${q.name} comes home to rest: its purse is near empty, and its heroes draw half a wage meanwhile.`); q.resting = true; } }
+function restIfPoor(g, q){ if ((q.purse || 0) < PURSE.low*squadDaily(g, q, heroWage)){ if (!q.resting) feed(g, `${says(q.name, 'comes')} home to rest: ${its(q.name)} purse is near empty, and ${its(q.name)} heroes draw half a wage meanwhile.`); q.resting = true; } }
 /* a squad at home on a standing order that keeps it there (iq-m5-173): guarding, a quiet watch's XP as a guard's (sim/
    hall.js tickHall); training, the training yard's XP as a hero on its job, a little without one. An hour a call */
 function atHome(g, q, order){ if (q.resting) return; const days = 1/24, yard = roomT(g, 'yard'), f = 1 + .25*((g.perks || {}).yard || 0), wc = withCompany(g);
   for (const n of q.members){ const h = g.heroes[n]; if (!h || injured(g, h) || wc.has(n)) continue; const lv = h.lv || 1;
     const k = order === 'guard' ? .015*(1 + touchK(g, 'guardXp')) : yard ? yardFx(yard).xp*f*(1 + touchK(g, 'trainXp')) : .008;      // (the barracks' weapon rack, the yard's straw targets: sim/touches.js)
-    if (gainXp(h, n, k*days*xpNeed(lv)/perLevel(lv), g)) feed(g, `${n} of ${q.name} reaches level ${h.lv} ${order === 'guard' ? 'on the hall\'s watch' : 'drilling at the hall'}.`); } }
+    if (gainXp(h, n, k*days*xpNeed(lv)/perLevel(lv), g)) feed(g, `${n} of ${mid(q.name)} reaches level ${h.lv} ${order === 'guard' ? 'on the hall\'s watch' : 'drilling at the hall'}.`); } }
 /* the Steward's standing orders (iq-m5-173, C1), each morning, by the Charter, for every squad whose order the player left
    to him (q.steward; the player's own, q.order, stands). With fewer than three squads every one takes contracts, as the
    squads always did; with more: one guards the hall while raiders or the Cult threaten it (two from eight squads), one
@@ -529,7 +510,7 @@ export function stewardOrders(g){
     { const k = Math.floor(n / (purse === 'Arm' ? 6 : 4)); for (const q of free().slice(1).reverse().slice(0, k)) want.set(q, 'roads'); }
   }
   for (const q of L){ const w = want.get(q), was = q.steward; q.steward = w; if (!q.order && was !== w && q.leader && g.heroes[q.leader]) hookNow(g, 'order:' + w, {who: [q.leader]});
-    if (!q.order && was && was !== w) feed(g, `The Steward sets ${q.name} to ${ORDERS[w].say}.`); }
+    if (!q.order && was && was !== w) feed(g, `The Steward sets ${mid(q.name)} to ${ORDERS[w].say}.`); }
 }
 /* the squad roster as the HUD shows it */
 export function squadLine(g, q){

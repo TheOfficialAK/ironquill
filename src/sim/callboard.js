@@ -5,6 +5,7 @@
    and Purse, and never sends the Company over your own pick of its next stop, a quest you pursue (the story), the hall's
    defence or its wounded; what he chose and why is kept and said (the feed, the ALLIES sheet, the waiting room).
    Deterministic: no dice, only the state of the save. Default ASK ME, so a guild that never sets it plays as before. */
+import { mid } from './squadnames.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { fixCompany } from './company.js';
 import { injured } from './hall.js';
@@ -48,7 +49,7 @@ export function stewardCallsHour(g, T, answerCall, callWord){
   const Q = stewardSquad(g, C);      /* the strongest squad that can be there in time goes first; the Company by the rules below only when none can (411) */
   if (Q){ const why = answerCall(g, C.n, true, 'steward', {squad: Q.id});
     if (!why){ const said = {n: C.n, k: C.k, name: C.name, yes: true, why: Q.why, squad: Q.name, day: dayNo(g), at: g.clock || 0}; T.said = (T.said || []).concat([said]).slice(-8);
-      feed(g, `The Steward answers ${C.name}'s call (${callWord[C.k]}) for you: he sends ${Q.name}, as ${Q.why}.`, {rival: C.id, call: true, good: true}); return said; } }
+      feed(g, `The Steward answers ${C.name}'s call (${callWord[C.k]}) for you: he sends ${mid(Q.name)}, as ${mid(Q.why)}.`, {rival: C.id, call: true, good: true}); return said; } }
   const S = stewardWould(g, C), why = answerCall(g, C.n, S.yes, 'steward');
   const said = {n: C.n, k: C.k, name: C.name, yes: S.yes && !why, why: why || S.why, day: dayNo(g), at: g.clock || 0};
   T.said = (T.said || []).concat([said]).slice(-8);

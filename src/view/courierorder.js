@@ -24,6 +24,7 @@ import { GEMS } from '../sim/forge.js';
 import { HOUR } from '../sim/realm.js';
 import { keeperOf } from '../sim/keepers.js';
 import { whole } from '../sim/numfmt.js';
+import { says } from '../sim/squadnames.js';
 
 const first = n => String(n || '').split(' ')[0];
 const hrs = v => Math.max(1, Math.round(v));
@@ -119,7 +120,7 @@ function needsNow(G){
   // recruits for the gaps: the Wanted list's asks still open after the heroes in no squad are seated (sim/wanted.js), hard
   // asks first, the squad's own first, a new squad's after
   { const free = bedsFree(G), W = stewardWanted(G), gaps = W.hire.slice().sort((a, b) => (b.hard - a.hard) || ((a.q ? 0 : 1) - (b.q ? 0 : 1)))
-      .map(w => ({fit: c => fitsRole(c, w.role), why: `${w.q ? w.q.name : 'a new squad'} wants ${an(ROLES[w.role].word)}${w.hard ? '' : ' (would help)'}`}));
+      .map(w => ({fit: c => fitsRole(c, w.role), why: `${w.q ? says(w.q.name, 'wants') : 'a new squad wants'} ${an(ROLES[w.role].word)}${w.hard ? '' : ' (would help)'}`}));
     const pool = []; for (const pl of places) for (const S of svcsOf(pl, 'recruits')) for (const p of recruitsAt(G, pl, S.svc)) pool.push({p, pl, svc: S.svc});
     pool.sort((a, b) => (b.p.lv - a.p.lv) || (b.p.acumen - a.p.acumen) || (P(a.pl).hours - P(b.pl).hours));
     const used = new Set(), rows = [], mk = (e, why) => row({key: 'r:' + e.p.key, what: `${e.p.name}, ${an(e.p.cls)} at level ${e.p.lv}`, who: null, rec: e.p, sub: why.replace(/^./, c => c.toUpperCase()) + '.', svcName: serviceName(e.pl, e.svc), tip: 'class:' + e.p.cls}, {place: e.pl, k: 'recruit', svc: e.svc, key: e.p.key, name: e.p.name, rec: e.p});
