@@ -7536,3 +7536,13 @@ View only. The user, of the item page on the phone: "the bolded text looks a tou
 - **Earned once:** a named monster or great beast brought down, a town or the hall held, a run home by a whisker may win a squad a new name, once in its life, after ten contracts, and at most one squad in 168 days (`EARN`). Told in the feed; its card keeps the old name.
 - **Older saves:** names after a captain change once on load, the run cards, the fame lines and each piece's finder with them, with one line in the feed.
 - **Said right:** `says(name, 'comes')`, `its`, `itOf`, `mid` for a name of one or of many. Held by `tools/police/squadnames433.mjs` and its canary.
+
+## The guild hall's short stutters, and its rain (25 Dec, branch `claude/hall-stutters-433-5xm2qw`, for 433)
+
+The user's iPhone, build 426, the hall at night in rain: 19 ms of work a frame, with spells of 44 to 45 ms, one blamed on the ground, one on the pieces. View only; no effect, resolution or spark touched.
+- **One fault behind them all:** each store of painted pictures made room by letting go of whatever was drawn longest ago, and in a full view that was something still on the screen, only not come to yet this frame. It was painted again a moment later and pushed out the next. With 55 heroes and every room built, zoomed out at night: about 20 of 23 buildings' lit windows painted again every frame; the hall's own buildings pushed out one by one while the next town was painted ahead (78 paintings, 6.7 s of them, in the first half minute); the ground's stand-ins, shown while new ground is painted, never counted as drawn, so they went first (130 pieces laid for 5 painted while panning).
+- **The mend, once for every store** (`src/gfx/lru.js lruFresh`; read by `PixelLru`, `view/ground.js Lru`, `view/buildart.js keep`): nothing drawn this frame or the one before is let go for room. A piece of old ground standing in counts as drawn (`view/world.js`). The buildings' store holds 8 million pixels, not 6: a grown Quarter at night takes 6.3 and the next town 1.3 more.
+- **The rain** (`view/weather.js dropRuns`, `gfx/glbatch.js specks`): on the graphics chip the drops, a few thousand pixels, went up as a picture of the whole view, 1.4 million pixels copied every frame. Now each streak is one or a few upright strips given to the chip directly, and that picture is no longer kept. Classic draws the rain as before.
+- **The same picture:** one frozen moment drawn the old way and the new, at 402 x 874, 3x: day, night rain, snow, 55 at home, chip and Classic; no pixel more than 1 level of 255 apart, as two drawings of the same frame already were.
+- **Not measured:** the user's phone. A full hall has never been read on it.
+- Check `tools/police/stores433.mjs` and its canary.

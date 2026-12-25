@@ -29,7 +29,7 @@
 import { T as TILE } from '../sim/dungeon.js';
 import { isTree, isBush } from '../world/catalogue.js';
 import { flatK } from '../world/streams.js';
-import { LRU_CLOCK } from '../gfx/lru.js';
+import { LRU_CLOCK, lruFresh } from '../gfx/lru.js';
 import { snowLay } from './snowlie.js';
 
 /* on: painted ground (off: the old tiles); budget: milliseconds a frame for painting ground, first: the first frame a
@@ -873,7 +873,7 @@ class Lru { constructor(budget, stat){ this.map = new Map(); this.px = 0; this.b
   get(k){ const e = this.map.get(k); if (e){ this.map.delete(k); this.map.set(k, e); e._t = LRU_CLOCK.t; } return e; }
   set(k, e, px, drop){ const o = this.map.get(k); if (o){ this.px -= o._px; this.map.delete(k); if (o !== e && o._drop) o._drop(o); }
     e._px = px; e._drop = drop; e._t = LRU_CLOCK.t; this.map.set(k, e); this.px += px;
-    for (const [k2, e2] of this.map){ if (this.px <= this.budget() || k2 === k) break; this.map.delete(k2); this.px -= e2._px; if (e2._drop) e2._drop(e2); }
+    for (const [k2, e2] of this.map){ if (this.px <= this.budget() || k2 === k || lruFresh(e2._t)) break; this.map.delete(k2); this.px -= e2._px; if (e2._drop) e2._drop(e2); }
     STATS[this.stat] = this.px; }
   trimIdle(age){ const before = LRU_CLOCK.t - age; let px = 0;
     for (const [k, e] of this.map){ if (e._t >= before) break; this.map.delete(k); this.px -= e._px; px += e._px; if (e._drop) e._drop(e); }

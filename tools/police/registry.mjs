@@ -175,6 +175,7 @@ import * as ONE423 from './onebody423.mjs';      // a monster's body in one piec
 import * as LEG414 from './legs414.mjs';      // walking figures never lose their legs (iq-m5-407)
 import * as GLOW408 from './glow408.mjs';     // a glowing outline lines up with its piece (iq-m5-408)
 import * as STILL413 from './still413.mjs';      // the still frame kept on the graphics chip too (413)
+import * as STORES433 from './stores433.mjs';      // what is on the screen is never let go for room (433)
 import * as S154 from './stride154.mjs';      // feet that never slide: steps match the ground covered (iq-m5-154)
 import * as UL113 from './unitlight.mjs';      // people lit as a whole, the whole screen (iq-m5-113)
 import * as MEM325 from './mem325.mjs';      // memory kept in bounds on a long watch (iq-m5-325)
@@ -338,6 +339,7 @@ export function registry(o = {}){
     ['data', 'a monster\'s body in one piece, in every frame (423)', () => ONE423.check()],
   ['data', 'a glowing outline lines up with its piece (iq-m5-408)', () => GLOW408.check()],
   ['data', 'the still frame kept on the graphics chip, pixel for pixel (413)', () => STILL413.check()],
+  ['data', 'what is on the screen never let go for room, and the rain laid in strips (433)', () => STORES433.data()],
     ['static', 'the drawing lint: no canvas made each frame, no pixel at a time in a loop (iq-m5-405)', () => DLINT.check()], ['static', 'every scene\'s frame budget checked before a deploy (iq-m5-405)', () => DLINT.reach()],
   ['static', 'the UI guards wired', () => UG215.statics()], ['data', 'tap areas grown, never shared', () => UG215.data()], ['sim', 'the chronicle in three lines', () => UG215.sim(quick ? {runs: [[12, 1, 0], [36, 5, 1]]} : {})], ['tools', 'the navigation round trip and the anti-flicker probe', () => UG215.tools()],
   ['data', 'one number formatter', () => NUM215.data()], ['static', 'numbers grouped by the formatter', () => NUM215.statics()], ['sim', 'no raw numbers on any surface', () => NUM215.sim(quick ? {days: 6, runs: [[11, 1], [41, 5]]} : {})],
