@@ -2,6 +2,7 @@
 //   wear   WEAR IT on the item page: the act for a better and a worse piece alike, yours to undo, a reason where it cannot be done
 //   kept   the guild's only copy of a set piece is never sold, salvaged, robbed for good or left behind away from the hall
 //   whole  a set made whole goes to its hero with the rider and on all at once, never over a piece you chose
+//   bags   what the Company needs out of a squad's bags comes home whatever the squads' share
 // Each takes a hook the canaries break the rule with (tools/police/canaries.mjs).
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -78,4 +79,15 @@ export async function whole(o = {}){ const [out, err] = errs(), CO = await imp('
     else { g.clock = c.end + 1; g.realm.trip.phase = 'delve'; g.realm.trip.site = 'palewatch'; CO.couriersHour(g); const K = g.realm.camp; if (K.stash.filter(it => it.set).length !== N) err('The set did not reach the camp\'s stash.', 'src/sim/couriers.js riderAt');
       else { if (CA.haulWaits(g)) err('A set waiting at the camp for its hero is on the list to go home.', 'src/sim/camps.js'); g.realm.trip.phase = 'home'; g.realm.trip.place = K.id; CA.basesHour(g); if (setOn(h, 'fen') !== N) err(`${who} rested at the camp and did not put the whole set on (${setOn(h, 'fen')} of ${N}).`, 'src/sim/camps.js campEquip'); } } }
   if (!out.length) out.push(F('info', NAME, 'A set made whole rides out as one, goes on as one, from the stash, the pack or the camp, never over a piece you chose.', 'src/sim/couriers.js'));
+  return out; }
+
+export async function bags(o = {}){ const [out, err] = errs(), G = await imp('src/sim/guild.js'), I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js'), {readFileSync} = await import('fs');
+  const {g, who, h} = await guild(), staff = (lv, k) => Object.assign(I.makeItem(Rg.rng(k), lv, 1, 'epi', {slot: 'weapon', kind: I.KIT.mage.weapon[0]}), {uid: undefined}); h.gear.weapon = staff(10, 2); const good = staff(28, 3), poor = staff(4, 4), was = staff(29, 5);
+  const run = {items: [good, poor, was], haul: [{old: was, it: staff(30, 6), hero: 'Hand0', slot: 'weapon'}]}, take = o.never ? new Set() : G.bagForCompany(g, run, []);
+  if (!take.has(good)) err(`A staff in a squad's bags, better than what ${who} wears, does not come home for them.`, 'src/sim/guild.js bagForCompany');
+  if (take.has(poor)) err('A staff nobody in the Company needs came home past the squads\' share.', 'src/sim/guild.js bagForCompany');
+  if (take.has(was)) err('What a squad\'s hero wore before was taken as a find.', 'src/sim/guild.js bagForCompany');
+  const best = Object.assign(structuredClone(good), {uid: 'st', power: Math.round(good.power*1.15), affixes: good.affixes.map(a => Object.assign({}, a, {v: a.v*1.1}))}); g.stash.push(best); if (!o.never && G.bagForCompany(g, run, []).has(good)) err('A find came home though the stash already holds a better one for that hero.', 'src/sim/guild.js bagForCompany');
+  if (!/co\.has\(it\) \|\| shortOf\(g, it\) \|\| poolKeeps/.test(readFileSync(new URL('../../src/sim/guild.js', import.meta.url), 'utf8'))) err('The squads\' share is read before the Company\'s need.', 'src/sim/guild.js settle');
+  if (!out.length) out.push(F('info', NAME, 'What the Company needs out of a squad\'s bags comes home whatever the squads\' share; the rest is shared as before, and what they wore stays theirs.', 'src/sim/guild.js'));
   return out; }

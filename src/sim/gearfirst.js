@@ -3,7 +3,8 @@
 
    The order (gearOrder): the founders as they stand in the Company, then its seats 5 and 6, then everyone else in the
    guild's roster. The Steward fits in that order (sim/guild.js stewardEquip), the forge serves it (sim/forge.js), a
-   squad's find that beats a Company member's piece comes home to the stash for them (sim/guild.js settle).
+   squad's find that beats a Company member's piece comes home to the stash for them, worn there or only in its bags,
+   whatever the squads' share of finds (sim/guild.js settle, squadFindsHome, bagForCompany).
 
    Held (holdsOf): a stash piece that is a real upgrade by the Steward's own bar (run.js fitGain ok, about 2%) for a member
    of the Company is held for them, the best for each slot, the members in the order above, while they are away too: no

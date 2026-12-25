@@ -254,7 +254,7 @@ export function settle(g, run){
   // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
   // did; the rest stays with the squad as its own kit
   const forCo = run.squadName ? squadFindsHome(g, run) : [];      // a squad's find that beats a Company member's piece comes home for them first (iq-m5-324b)
-  if (run.squadName && run.poolK != null && run.poolK < 1){ const home = (it, i) => shortOf(g, it) || poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK);      // (433: a set piece the guild has too few of comes home whatever the share)
+  if (run.squadName && run.poolK != null && run.poolK < 1){ const co = bagForCompany(g, run, forCo), home = (it, i) => co.has(it) || shortOf(g, it) || poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK);      // (433: what the Company needs out of the bags comes home whatever the share, and a set piece the guild has too few of)
     run.items.forEach((it, i) => { if (!home(it, i)) noteFate(it, 'squad'); }); run.items = shedGems(g, run.items, run.items.filter(home)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
   ashSettle(g, run);      // a Cult cell broken, a Herald's hold taken, a curse lifted (sim/ashcult.js, iq-m5-346)
@@ -307,6 +307,12 @@ function squadFindsHome(g, run){ const out = [], co = ((g.company || {}).members
     const i = e.old ? run.items.findIndex(q => sameIt(q, e.old)) : -1, old = i >= 0 ? run.items.splice(i, 1)[0] : null;
     if (old){ H.gear[e.slot] = old; addGems(g, moveGems(cur, old)); } else { delete H.gear[e.slot]; addGems(g, takeGems(cur)); } delete cur.pinned; out.push(cur); e.home = true; }      /* the gems go back with the old piece (iq-m5-353) */
   return out; }
+/* the finds in a squad's bags that nobody there put on (433, the user, 25 Dec: "the company will always get/keep the best
+   gear found by anyone"): the best for each Company member's slot by the hold's own bar (holdsOf), read beside the stash
+   and what already rides home for them. What the squad's heroes wore before is theirs, no find */
+export function bagForCompany(g, run, forCo){ const W = run.haul || [], own = new Set(W.map(e => e.old).filter(q => q && !W.some(e => e.it === q)));
+  const B = run.items.filter(it => !own.has(it)), as = (L, k) => L.map((it, i) => Object.assign({}, it, {uid: k + i})), H = holdsOf(g, [...(g.stash || []), ...as(forCo || [], 'home'), ...as(B, 'bag')]);
+  return new Set(B.filter((it, i) => H.has('bag' + i))); }
 /* the stash keeps only what some hero could use (the user's rule, 28 Oct): a piece that is no upgrade for anyone in the
    guild, now or within five levels, goes to market or to the salvage pile by the Purse. Locked pieces stay. */
 /* the supplies the Company ran out of on its last contract (the household's porters pack one more of each, sim/household.js) */
