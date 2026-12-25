@@ -340,7 +340,7 @@ const menagerieOn = g => { const w = ((((g || {}).realm || {}).tre || {}).wings 
    contracts (g.beastClock, kept in sim/guild.js settle) */
 export const beastClock = g => (g && g.beastClock != null) ? g.beastClock : ((g && g.contracts) || 0);
 /* what a named monster's death is worth, against a plain champion's (sim/guild.js championRenown): its first pays in full,
-   each one after it three quarters (431: clerics at the back slay them five times as often, and the same few paid a win's
+   each one after it a little over half (three quarters in 431, .55 since 432: clerics at the back slay them five times as often, and the same few paid a win's
    worth twice over every week or so); capped like their strength: a monster slain for the tenth time is no greater a deed
    than the fourth (the policing engine's long road: uncapped, it gave 95% of all renown). n as it stands once slain; ahead
    1 for its next death (the Bestiary's page, 433) */
