@@ -56,8 +56,9 @@ import { SITE_SET } from './settings.js';      // (the north's grand ones by nam
 import { surveyOn } from './scholars.js';
 import { placesDepart } from './puhooks.js';      // the third batch's leads and tonics (iq-m5-189)
 import { planMeet } from './meet.js';
+import { bringDepart, bringWaits, bringIn, bringOwn, clearBring } from './bring.js';      // who comes with the Company (438)
 import { jointAllies } from './waitroom.js';
-import { crowdOf, headsOf } from './parties.js';
+import { crowdOf, headsOf, PT } from './parties.js';
 import { takeLarder } from './campnight.js';
 import { gearHold, readyWord, smithDetour, wearHour, mendSpot, wornEnough } from './wear.js';      // worn gear mended before the next contract (iq-m5-067j)      // others met inside a dungeon (iq-m5-067)      // a cartographer's survey of the site (Treasury II, K1)
 import { planSet, questSetAt, missingOf as setMissingOf } from './sets.js';
@@ -94,6 +95,8 @@ export const bigOf = (site, n) => n >= 5 && largeSite(site) ? (n >= 6 ? 2 : 1) :
 export const grandOf = site => largeSite(site) ? (site.grade >= 6 ? 2 : 1) : 0;
 /* the grandest go a floor deeper, whoever goes (iq-m5-126, the user's answer of 4 Nov) */
 export const GRAND_FLOOR = site => grandOf(site) >= 2;
+/* the parties beside the Company: other guilds' (sim/waitroom.js jointAllies) and the guild's own squads (sim/bring.js) */
+const besideCo = (g, id) => { const L = (jointAllies(g, id) || []).concat(bringOwn(g, id)).slice(0, PT.most); return L.length ? L : null; };
 export function contractOpts(g, site, entK, noHeat){
   if (entK == null && g.realm.trip && g.realm.trip.site === site.id) entK = g.realm.trip.ent;
   const EN = entrances(site, g), E = EN.find(e => e.k === (entK || 0)) || EN[0];
@@ -103,7 +106,7 @@ export function contractOpts(g, site, entK, noHeat){
   // (the grandest, from Grade VI, a floor deeper for any Company, iq-m5-126: the user, 4 Nov, "yes do it"; a quest's own dungeon stays as it is)
   // a guild raid of three parties (sim/guildraid.js, M6.5): the Company's wing and the heart, the other wings settled now
   const GRO = (entK == null || (T0 && T0.site === site.id && entK === T0.ent)) && !(T0 && T0.quest) ? graidOpts(g, site, T0 && T0.site === site.id && T0.seed != null ? T0.seed : visitSeed(g, site, E.k), floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) ? 1 : 0), Math.max(1, siteLevel(g, site) + E.off)) : null;
-  const AL = GRO ? GRO.allies : T0 && T0.site === site.id && !(T0 && T0.quest) && (entK == null || entK === T0.ent) ? jointAllies(g, site.id) : null;      // a joint run's partner (sim/waitroom.js, iq-m5-330b)
+  const AL = GRO ? GRO.allies : T0 && T0.site === site.id && !(T0.quest && questOpts(g, site)) && (entK == null || entK === T0.ent) ? besideCo(g, site.id) : null;      // a joint run's partner (sim/waitroom.js, iq-m5-330b), and who was asked along (sim/bring.js, 438)
   const G = GRADES[site.grade], NF = GRO ? GRO.floors : floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) && !(T0 && T0.quest) ? 1 : 0) + (isWound(site) ? WOUND.floors : 0) - (isAurora(site) ? Math.max(0, floorsOf(site) - AURORA.floors) : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: NF}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
@@ -357,6 +360,7 @@ function turnFor(g, T, place){
     g.realm.trip = Object.assign(base, {kind: 'contract', site: site.id, ent: ent.k, entName: ent.name, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, why: 'your pick', picked: true}, q0 ? {quest: q0} : {}); }
   else g.realm.trip = Object.assign(base, {kind: 'move', dest: place, why: 'your pick'});
   payFare(g, path); if (nextStop(g) && nextStop(g).place === place) g.realm.next = null;
+  if (g.realm.trip.kind === 'contract') bringDepart(g, g.realm.trip.site, g.realm.trip.end); else clearBring(g);      // whoever was coming turns back, or comes along to the new place (sim/bring.js)
   R_feed(g, `The Company turns where it stands and makes for ${placeName(place)}, as you asked${howGo(path)}.`);
   return true; }
 /* the toll the Company would not pay, or the toll men who beat it (iq-m5-136, the user's point 12, 7 Nov: "it should
@@ -531,7 +535,7 @@ export function tripStep(g){
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, counsel: place === 'hall' && emeritusHome(g) || undefined, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     if (path.door) R.trip.door = path.door;      // inside by the city's own way: the Company is in the city while it is down there, and comes up into it after
-    { const J = jointDepart(g, site.id, end); if (J){ R.trip.joint = J.L.n; R.trip.jointWith = J.q.id; } }      // a joint run: the partner's party at the mouth when the Company arrives (sim/waitroom.js)
+    { const J = jointDepart(g, site.id, end); if (J){ R.trip.joint = J.L.n; R.trip.jointWith = J.q.id; } bringDepart(g, site.id, end); }      // a joint run: the partner's party at the mouth when the Company arrives (sim/waitroom.js)
     { const st = R.sites[site.id] || {}, q = !!(qsite || R.trip.quest || questOpts(g, site) || arcSites(g).includes(site.id)), Hh = isRift(site) ? {n: 0, why: null} : heatFor(g, site, R.trip.seed, floorsOf(site), {quest: q, first: !st.clears});      // the Heat dial (sim/heat.js, iq-m5-203): the Steward applies it to ordinary contracts
       if (Hh.n || Hh.why) R.trip.heat = Hh; }
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
@@ -557,7 +561,9 @@ export function tripStep(g){
     if (T.phase === 'out' && T.kind !== 'move' && isAurora(siteById(T.site)) && !auroraUp(g)){ const to = T.from && isStop(T.from) && !siteById(T.from) ? T.from : 'hall', nm = siteById(T.site).name;      /* the Aurora Vault gone with the dawn before the Company reached it (sim/northspecial.js, M6.11b) */
       if (turnFor(g, T, to)){ const F = g.realm.feed, L = F[F.length - 1]; if (L) L.text = `The lights went out before the Company reached ${nm}, and it was gone; the Company turns for ${placeName(to)}.`; g.realm.trip.why = `${nm} gone with the dawn`; return null; } }
     if (T.phase === 'out' && T.kind !== 'move' && tideWait(g, siteById(T.site))){ if (!T.ebb){ T.ebb = true; g.realm.feed.push({day: dayNo(g), text: `The sea is in at ${siteById(T.site).name}: the Company waits on the shingle for the ebb, about ${Math.max(1, Math.round(hoursToLow(g.clock, T.site)))} hours.`}); } return null; }      // the Tide Halls: in only at low water (sim/northspecial.js, M6.11b)
-    if (T.phase === 'out' && T.kind !== 'move'){ T.phase = 'delve'; T.at = g.clock; return 'delve'; }
+    if (T.phase === 'out' && T.kind !== 'move'){ const w = bringWaits(g, T);      // the parties asked along: all go in together (sim/bring.js; the user, 15 Dec: "its just to wait before starting an event of instance")
+      if (w){ if (!T.waits){ T.waits = true; g.realm.feed.push({day: dayNo(g), text: `The Company waits at the mouth of ${siteById(T.site).name} for ${w.names}, about ${Math.max(1, Math.round(w.hours))} hour${Math.round(w.hours) > 1 ? 's' : ''} behind.`}); } return null; }
+      delete T.waits; bringIn(g, T); T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
     const base = isCamp(place) ? campArrive(g, T) : chapterOpen(g, place) ? chapterArrive(g, T) : null;      // a forward camp, or the guild's chapter house in a city (sim/chapter.js): rest and mending as at the hall

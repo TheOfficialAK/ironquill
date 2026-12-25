@@ -6,6 +6,7 @@
    When raiders or the Cult are seen coming, squads stay home and those still on the outward road turn back; the player
    can also call any squad home. Squad heroes can be promoted into the Company (sim/company.js).
    Seeded from the hall clock: the same hours give the same squads and the same contracts. */
+import { promised } from './bring.js';
 import { lootForSquad } from './lostraid.js';
 import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
@@ -390,6 +391,7 @@ export function squadsHour(g, know){
     if (q.resting && (g.clock || 0) >= (q.readyAt || 0)) q.resting = false;
     const order = orderOf(q);
     if (!ORDERS[order].out){ atHome(g, q, order); continue; }      // guarding the hall or training: they stay at home (iq-m5-173)
+    if (promised(g, 'sq' + q.id)) continue;      // asked along by you: it waits for the Company to set out (sim/bring.js, 438)
     if ((g.clock || 0) < (q.readyAt || 0)) continue;      /* (iq-m5-407, the user, 14 Dec: "neither the steward or the heroes should not automatically return just because": squads keep taking jobs while scouts watch; the Steward's call alone holds squads home, sim/raidcall.js) */
     let mark = null; if (order === 'follow'){ mark = companyMark(g); if (!mark || (g.clock || 0) < mark.since + DAY) continue; }      // a day behind the Company, and never while it is at the hall
     const wc = withCompany(g); let fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));
@@ -523,6 +525,7 @@ export function squadLine(g, q){
   if (q.trip.raid != null){ const nm = (((g.realm.rivals || {}).list || []).find(z => z.id === q.trip.raid) || {}).name || 'a rival guild';      // with the warband on a rival's hall (iq-m5-276)
     return A.mode === 'camp' ? `Camped by the road with the warband` : A.phase === 'out' ? `Riding with the warband on ${poss(nm)} hall` : A.phase === 'delve' ? `With the warband at ${poss(nm)} hall` : `Riding home from ${poss(nm)} hall`; }
   if (q.trip.hunt && q.trip.climb) return A.phase === 'out' ? 'Riding to the Foot of the Unending to climb beside the Company' : A.phase === 'delve' ? (q.trip.climbing ? 'Climbing the Unending beside the Company' : 'At the Foot of the Unending, waiting for the climb') : 'Riding home from the Unending';      // a climb of the guild's (iq-m5-403)
+  if (q.trip.hunt && q.trip.bring) return A.phase === 'out' ? `Riding to ${s.name} to go in beside the Company` : A.phase === 'delve' ? ((g.realm.trip || {}).phase === 'delve' ? `In ${s.name} beside the Company` : `At the mouth of ${s.name}, waiting for the Company`) : `Riding home from ${s.name}`;      // asked along (sim/bring.js, 438)
   if (q.trip.hunt) return A.phase === 'out' ? `Riding out to join the hunt at ${placeName(q.trip.dest)}` : A.phase === 'delve' ? `With the Company at the hunt near ${placeName(q.trip.dest)}` : `Riding home from the hunt at ${placeName(q.trip.dest)}`;      // called to a great beast's hunt or a giant (sim/beasts.js, iq-m5-277)
   if (q.trip.sq){ const w = questWhere(g, q.trip, A.phase); if (w) return A.mode === 'camp' ? `${w}; camped by the road for the night` : w; return `Walking home from ${placeName(q.trip.dest)}`; }
   if (A.mode === 'camp') return A.phase === 'out' ? `Camped by the road to ${s.name}` : `Camped by the road home from ${s.name}`;

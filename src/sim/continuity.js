@@ -32,6 +32,7 @@
      never left unreckoned, nor longer than the slowest pace allows.
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
+import { bringFaults } from './bring.js';
 import { lootOf } from './wreck.js';
 import { epicPt, epicFaults } from './epic.js';
 import { makersFaults } from './makers.js';      /* Larkspire's makers' pieces and leaf-runes (written in iq-m5-219, asked by nothing until the weave audit, iq-m5-275) */
@@ -97,6 +98,7 @@ export function continuity(g, prev){
     if (w.ghost) add('ghost', n.slice(1), `${n.slice(1)} is with ${w.with} but is not a hero of the guild`);
     if (w.dup) add('double', n, `${n} is with ${w.with} and with ${w.dup.join(', ')} at once`);
   }
+  for (const t of bringFaults(g)) add('bring', null, t);      // parties asked along beside the Company (sim/bring.js, 438)
   for (const t of ashFaults(g)) add('cult', null, t);      // the Cult's web: no scheme past its time, a fallen Herald's cells gone (sim/ashcult.js, iq-m5-346)
   for (const t of beastFaults(g)) add('beast', null, t);      // a great beast never vanishes, nor two roam at once (sim/beasts.js, iq-m5-277)
   for (const f of epicFaults(g)) add('epic', 'the Company', f);      // an epic journey's state (sim/epic.js, iq-m5-187)

@@ -196,6 +196,7 @@ export function generateFloor(seed, floor, opts){
    searched is thinned, by a draw of its own, to what is left; the others stand there as furniture */
 const FIND_WORTH = {tomb: .45, coffin: .35, urn: .2, dead: .75, rack: .45, stand: .45, cache: 1, stash: .65, gold: 1, crate: .06, barrel: .04, desk: .04, bunk: .06}, KEPT = new Set(['stash', 'cache', 'gold', 'altar']);
 function sameFinds(d, U, seed){
+  const rich = q => q.props.reduce((a, p) => a + (p.chest || KEPT.has(p.search) ? 1 : 0), 0); d.goldShare = Math.min(1, Math.max(1, rich(U))/Math.max(1, rich(d)));      // (more hiding places, the usual gold shared among them: sim/run.js hoardOf, chestGold)
   const sum = q => q.props.reduce((a, p) => a + (p.search ? FIND_WORTH[p.search] || 0 : 0), 0); let over = sum(d) - sum(U); if (over <= 0) return;
   const r = rng(seed), rest = d.props.filter(p => p.search && FIND_WORTH[p.search] && !KEPT.has(p.search) && p.pzKey == null).map(p => [r(), p]).sort((a, b) => a[0] - b[0]);
   for (const [, p] of rest){ const w = FIND_WORTH[p.search]; if (over < w/2) continue; over -= w; delete p.search; delete p.after; }

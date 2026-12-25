@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { bringSettle } from './bring.js';
 import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { isFounder, FM_LV, MOMENTS } from './founders.js';      // the founders' moments (1 Dec)
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
@@ -262,6 +263,7 @@ export function settle(g, run){
     run.items.forEach((it, i) => { if (!home(it, i)) noteFate(it, 'squad'); }); run.items = shedGems(g, run.items, run.items.filter(home)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
   ashSettle(g, run);      // a Cult cell broken, a Herald's hold taken, a curse lifted (sim/ashcult.js, iq-m5-346)
+  bringSettle(g, run);      // the guild's own squads that went in beside the Company (sim/bring.js, 438)
   graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)
   if (AL && !run.squadName) alliesSettle(g, run, jointDone);      // a joint run shared, the guilds beside the Company remember it (iq-m5-330b)
   adaptSettle(g, run);      // the families the Company keeps beating the same way learn from it (sim/adapt.js, M6.5)

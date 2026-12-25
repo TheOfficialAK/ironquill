@@ -153,6 +153,8 @@ export const fallbackChance = (temperament, n, o) => { o = o || {};
   let p = .5 + ({Bold: -.05, Steady: 0, Careful: .1})[temperament || 'Steady'] + (o.quick ? .12 : 0) - (o.blocked ? .25 : 0) - (o.pinned ? .15 : 0) - .06*Math.max(0, (o.carry || 1) - 1);
   return Math.max(.1, Math.min(.85, p)); };
 /* play a contract out by the summary model. gs is startOf() for the party; opts are the contract's (contractOpts) */
+/* the guild's own squads' share of what the parties beside the Company take (sim/bring.js) */
+const ownShare = (allies, cut, all) => { const O = {}; for (const A of allies) if (A.squad != null) O[A.squad] = Math.round(cut*A.heroes.length/all); return O; };
 export function resolveContract(gs, opts, seed, know){
   const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level, CG = CAL.grade[opts.grade] || CAL.grade[8];
   const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
@@ -221,11 +223,11 @@ export function resolveContract(gs, opts, seed, know){
   // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched
   const nights = opts.level ? nightsIn(t, NIGHT_AWAY) : 0; if (nights){ t += nights*nightLen(); for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + nights*NIGHT_AWAY.mood)); }
   for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
-  const AH = opts.allies ? opts.allies.reduce((a, A) => a + (A.heroes || []).length, 0) : 0; if (AH) gold = Math.round(gold*(1 - Math.min(PT.cutMax, AH/(AH + party.length))));      /* (the haul by heads) */
+  const goldAll = gold, AH = opts.allies ? opts.allies.reduce((a, A) => a + (A.heroes || []).length, 0) : 0; if (AH) gold = Math.round(gold*(1 - Math.min(PT.cutMax, AH/(AH + party.length))));      /* (the haul by heads) */
   const result = {setGot, won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name), grave: party.filter(h => h.grave).map(h => h.name),
     stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
-    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), allies: opts.allies ? opts.allies.map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})) : undefined, memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, noFault: !!(doorBack && opts.graid && opts.graid.shut), remember: fellBack, nights: nights ? {n: nights} : undefined};
+    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), allies: opts.allies ? opts.allies.map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})) : undefined, squadGold: AH ? ownShare(opts.allies, goldAll - gold, AH) : undefined, memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, noFault: !!(doorBack && opts.graid && opts.graid.shut), remember: fellBack, nights: nights ? {n: nights} : undefined};
   // gems from Grade III, about one a floor in three
   if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
   if (gemsBack.length) result.gemsBack = gemsBack;      /* gems out of dropped pieces come home (iq-m5-353) */
