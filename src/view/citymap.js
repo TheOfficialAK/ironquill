@@ -2314,7 +2314,7 @@ function furnish(b, C){
     wallDeco(st >= 2 ? ['ibanner', 'itorch', 'ishelf'] : ['itorch', 'ishelf']); return; }
   switch (svc){
     case 'home': case 'store': {
-      if (svc === 'store'){ for (let y = iy; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (r() < .6) put(r.pick(['icrate', 'f_barrels', 'f_sacks', 'f_kegs']), x, y); wallDeco(['ishelf', 'itorch']); break; }
+      if (svc === 'store'){ for (let y = iy; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (r() < .3) put(r.pick(['icrate', 'f_barrels', 'f_sacks', 'f_kegs']), x, y); wallDeco(['ishelf', 'itorch']); break; }
       const rich = (b.rich || !b.poor && iw*ih >= 20);
       put(b.poor ? 'f_bedroll' : r.pick(['f_bunk', 'f_cot']), ...r.pick(corners));
       if (iw >= 3 && ih >= 3){ put('f_table', cx, cy); seatAt('chair', cx - 1, cy, cx, cy) || put('f_stool', cx - 1, cy); if (r() < .6) (r2() < .5 && seatAt('chair', cx + 1, cy, cx, cy)) || put('f_stool', cx + 1, cy);
@@ -2485,7 +2485,7 @@ function furnish(b, C){
       put('f_candelabra', ix, Y1); decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['ibanner', 'itapestry', 'itorch']); break; }
     case 'glassworks': { put('iforge', ix, iy) || back('iforge'); put('iforge', X1, iy); put('brazier', cx, cy); any('icrate', 2); put('f_rack', X1, Y1); any('f_barrels');
       for (let k = 0; k < 3; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_ash'}); wallDeco(['ishelf', 'itorch']); break; }
-    case 'chandlery': { for (let y = iy; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (r() < .5) put(r.pick(['icrate', 'f_barrels', 'f_sacks', 'f_kegs']), x, y); put('f_table', cx, Y1) || any('f_table'); wallDeco(['ishelf', 'itorch', 'iherbs']); break; }
+    case 'chandlery': { for (let y = iy; y <= Y1; y += 2) for (let x = ix; x <= X1; x += 2) if (r() < .25) put(r.pick(['icrate', 'f_barrels', 'f_sacks', 'f_kegs']), x, y); put('f_table', cx, Y1) || any('f_table'); wallDeco(['ishelf', 'itorch', 'iherbs']); break; }
     case 'ropewalk': { for (let x = ix + 1; x < X1; x += 3) put(x % 2 ? 'f_barrels' : 'f_sacks', x, cy); put('f_rack', ix, iy); put('f_rack', X1, iy); any('f_bench'); for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['itorch', 'ishelf']); break; }
     case 'assayhouse': { put('iforge', ix, iy) || back('iforge'); put('f_desk', cx, cy) || put('f_table', cx, cy); put('f_stool', cx - 1, cy); put('ichest', X1, iy); put('f_candelabra', X1, Y1); any('f_bookcase_l'); wallDeco(['ishelf', 'itorch']); break; }
     case 'bellfoundry': { put('iforge', ix, iy) || back('iforge'); put('iforge', X1, iy); put('ianvil', cx, cy); put('brazier', ix, Y1); any('f_barrels'); any('f_woodpile');
@@ -2610,8 +2610,16 @@ function furnish(b, C){
    Builder's placer (src/world/place.js): never the same piece twice side by side, a clear way kept from each door to the
    middle of the room, each building drawn from its own stream (its place and plot), so a room is the same on every visit */
 const KIT = {
-  goods: {wall: [['cratestack', 3], ['barrelstack', 3], ['f_kegs', 2], ['f_bookcase_r', 1], ['strongbox', 1], ['f_sacks', 2], ['ichest', 1]], floor: [['baskets', 4], ['sacks', 3], ['crate', 3], ['f_barrels', 2], ['icrate', 2], ['f_sacks', 2], ['pot', 1]],
+  goods: {wall: [['cratestack', 3], ['barrelstack', 3], ['f_kegs', 2], ['goodsshelf', 2], ['f_sacks', 2], ['ichest', 1]], floor: [['baskets', 4], ['sacks', 3], ['crate', 3], ['f_barrels', 2], ['icrate', 2], ['f_sacks', 2], ['pot', 1]],
     hang: [['ishelf', 4], ['iherbs', 2], ['itapestry', 1]], light: 'f_candelabra', rug: 'd_rug', counter: true, fill: .5},
+  // the goods trades' own (iq-m5-436; the user, 25 Dec: "ensure the stalls or shops have the realistically designed assets"):
+  // a baker's meal, a store's cheeses, apples and hams, a fish hall's boxes and pots, a chandler's lanterns, tar and rope,
+  // a stable's tack and corn, where all but the last kept one kit of crates, a shelf of books and a strongbox between them
+  bake: {wall: [['hx_flourbin', 3], ['f_sacks', 3], ['f_woodpile', 1], ['f_barrels', 1]], floor: [['sacks', 3], ['baskets', 3], ['tx_sacktruck', 1], ['f_bucket', 1]], hang: [['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .46},
+  larder: {wall: [['hx_applerack', 3], ['hx_cheeserack', 2], ['hx_meatsafe', 2], ['f_kegs', 2], ['barrelstack', 2], ['f_sacks', 1]], floor: [['baskets', 4], ['sacks', 2], ['hx_hamrack', 2], ['pot', 2], ['crate', 1]], hang: [['iherbs', 3], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .48},
+  fish: {wall: [['tx_fishboxes', 3], ['f_barrels', 2], ['barrelstack', 2], ['tx_crabpots', 2]], floor: [['tx_fishboxes', 3], ['tx_crabpots', 2], ['f_bucket', 2], ['tx_netheap', 2], ['baskets', 1]], hang: [['chains', 1]], light: 'f_candelabra', rug: null, counter: true, fill: .46},
+  rope: {wall: [['hx_lanternshelf', 2], ['goodsshelf', 2], ['barrelstack', 2], ['f_kegs', 1]], floor: [['tx_ropebollard', 3], ['tx_tarpot', 1], ['f_barrels', 1], ['crate', 1], ['sacks', 1]], hang: [['chains', 2], ['ishelf', 1]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .46},
+  tack: {wall: [['f_hay', 3], ['hx_hayrack', 2], ['hx_cornbin', 2], ['hx_saddlerack', 2], ['f_sacks', 1]], floor: [['f_bucket', 2], ['f_hay', 2], ['hx_tackchest', 2], ['baskets', 1], ['sacks', 1]], hang: [['iherbs', 1]], light: null, rug: 'd_straw', fill: .42},
   hall: {wall: [['f_kegs', 3], ['barrelstack', 2], ['f_barrels', 2], ['ichest', 1], ['f_woodpile', 1], ['cratestack', 1]], floor: [['f_stool', 3], ['f_bench', 2], ['pot', 1], ['baskets', 1], ['f_bucket', 1]],
     hang: [['ibanner', 2], ['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
   craft: {wall: [['weaponrack', 2], ['f_rack', 2], ['woodstack', 2], ['cratestack', 1], ['barrelstack', 1], ['f_barrels', 1]], floor: [['grindstone', 2], ['crate', 2], ['f_bucket', 2], ['icrate', 2], ['f_woodpile', 1], ['sacks', 1]],
@@ -2637,14 +2645,14 @@ const KIT = {
 /* the stands a shop sets its goods out on, by its trade (iq-m5-143) */
 export const SHOW_AT = {market: ['showcase', 'plinth', 'showstand'], armoury: ['showstand', 'plinth', 'showstand'], forge: ['showstand', 'plinth', 'showstand'], tradepost: ['showcase', 'plinth', 'showstand'], smithy: ['showstand', 'showstand']};
 const SMITH_WORK = ['ic_sword_arming_unc', 'ic_axe_beard_unc', 'ic_mace_mace_com', 'ic_sword_broad_com', 'ic_axe_war_unc'];
-const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: 'goods', chandlery: 'goods', ropewalk: 'goods', jeweller: 'fine', tailor: 'cloth', apothecary: 'apoth', bakery: 'goods', fishhall: 'goods', weirs: 'goods',
+const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: 'larder', chandlery: 'rope', ropewalk: 'rope', jeweller: 'fine', tailor: 'cloth', apothecary: 'apoth', bakery: 'bake', fishhall: 'fish', weirs: 'fish',
   inn: 'hall', tavern: 'hall', longhouse: 'hall', meadhall: 'hall', taleroom: 'hall', parlour: 'hall', churchhouse: 'hall', sagahouse: 'hall', lodge: 'hall', watchhut: 'hall', wisphouse: 'hall', bothy: 'poor',
   smithy: 'craft', forge: 'craft', anvilhall: 'craft', bellfoundry: 'craft', glassworks: 'craft', assayhouse: 'craft', shipwrights: 'craft', pithead: 'craft', stiltloft: 'craft', tannery: 'craft', boathouse: 'craft', lifeboathouse: 'craft',
   temple: 'holy', shrine: 'holy', library: 'learned', guild: 'learned', bank: 'learned', courthall: 'learned', mcompanies: 'learned', manor: 'noble', castle: 'noble', seathall: 'noble',
-  stables: 'farm', barn: 'farm', coltbarn: 'farm', fold: 'farm', spa: 'bath', bathhouse: 'bath', armoury: 'arms', arms: 'arms', barracks: 'arms', poorhouse: 'poor', prizebooth: 'hall', fortune: 'learned',
+  stables: 'tack', barn: 'farm', coltbarn: 'tack', fold: 'farm', spa: 'bath', bathhouse: 'bath', armoury: 'arms', arms: 'arms', barracks: 'arms', poorhouse: 'poor', prizebooth: 'hall', fortune: 'learned',
   rollsroom: 'learned', ragcourt: 'poor', smackhouse: 'craft', customhouse: 'learned', cuttershall: 'craft', furnacehouse: 'craft', icehut: 'poor', lawhouse: 'hall', cordhouse: 'learned', bellhut: 'craft',
   militiahall: 'arms', sluicehouse: 'craft', hedgeshed: 'farm', droveyard: 'farm', reedstore: 'farm', herbhouse: 'apoth', cartyard: 'craft', passhouse: 'learned', refuge: 'hall', driftstore: 'goods', eggerhut: 'poor',
-  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'cloth', guidehut: 'poor', mulefold: 'farm', fellerslodge: 'craft', masonyard: 'craft', bridgechapel: 'holy', boilinghouse: 'craft', crosshouse: 'goods', shearbarn: 'farm', baskethouse: 'craft', mootlodge: 'learned'};
+  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'cloth', guidehut: 'poor', mulefold: 'tack', fellerslodge: 'craft', masonyard: 'craft', bridgechapel: 'holy', boilinghouse: 'craft', crosshouse: 'goods', shearbarn: 'farm', baskethouse: 'craft', mootlodge: 'learned'};
 for (const S of PLACE_SIGS) KIT_OF[S.bld] = S.kit;      // the north's (M6.7)
 /* the common room of an inn or a tavern (iq-m5-076, the user, 2 Nov: "is there like a bar or tavern in every town? it
    should be fairly large and have groups of heroes and the likes ... like in LOTR where theres some singing", and "the
@@ -2766,9 +2774,16 @@ const DISPLAY = {
   jeweller: {wall: ['jewelcase', 'strongbox', 'jewelcase'], floor: [], hang: [['wd_shelf', 3]]},
   tailor: {wall: ['boltrack', 'garmentrail', 'boltrack', 'garmentrail'], floor: [], hang: [['wd_pegs', 0], ['wd_pegs', 1]]},
   fitter: {wall: ['boltrack', 'garmentrail'], floor: [], hang: [['wd_pegs', 2]]},
-  bakery: {wall: [], floor: ['breadtable'], hang: [['wd_shelf', 2]]},
+  bakery: {wall: ['hx_flourbin'], floor: ['breadtable', 'hx_kneadtrough'], hang: [['wd_shelf', 2]]},
   tradepost: {wall: ['goodsshelf', 'cratestack', 'goodsshelf'], floor: [], hang: [['wd_shelf', 3], ['wd_lanterns', 0]]},
-  store: {wall: ['goodsshelf'], floor: [], hang: []}, chandlery: {wall: ['goodsshelf', 'goodsshelf'], floor: [], hang: [['wd_lanterns', 1]]}};
+  store: {wall: ['hx_cheeserack', 'goodsshelf', 'hx_applerack', 'hx_meatsafe'], floor: ['hx_hamrack', 'baskets'], hang: [['wd_shelf', 1], ['wd_herbs', 1]]},
+  chandlery: {wall: ['hx_lanternshelf', 'goodsshelf', 'goodsshelf'], floor: ['tx_ropebollard', 'tx_tarpot'], hang: [['wd_lanterns', 1], ['wd_wheel', 0], ['wd_net', 0]]},
+  ropewalk: {wall: [], floor: ['tx_ropebollard', 'tx_tarpot'], hang: [['wd_lanterns', 0], ['wd_wheel', 0]]},
+  fishhall: {wall: ['tx_fishboxes', 'tx_crabpots'], floor: ['tx_netheap', 'tx_fishboxes'], hang: [['wd_net', 0], ['wd_oars', 0], ['wd_net', 1]]},
+  weirs: {wall: [], floor: ['tx_netheap', 'tx_fishboxes'], hang: [['wd_eeltrap', 0], ['wd_net', 0]]},
+  stables: {wall: ['hx_saddlerack', 'hx_hayrack', 'hx_cornbin'], floor: ['hx_tackchest'], hang: [['wd_straps', 0], ['wd_shoes', 0], ['wd_straps', 1]]},
+  coltbarn: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 0], ['wd_shoes', 1]]},
+  mulefold: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 1], ['wd_shoes', 0]]}};
 /* a harness's metal and its tabard by the place (view/propart.js suitstand: v & 3 the metal, v >> 2 the colour): the
    Cinder Reach's blackened iron, the capital's gilt, the Frostspine's latten, bright steel elsewhere, a second metal now
    and then; the tabards in the place's own colour, a neighbour or two beside it */

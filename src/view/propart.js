@@ -668,7 +668,14 @@ function stallBody(s, x0, x1, g, v, sd, cond, cloth, shape){ const [m1, m2] = cl
       for (const x of [x0, x1 - .06]) for (const yy of [.45, .68]) s.push(box(x - .005, yy - .012, .5, x + .065, yy + .012, ST.low - 1, 'oak', {noLine: true})); }
     s.push(box(x0 + .02, .9, 0, x1 - .02, .93, z - .4, 'wood'), pent(x0 - .04, .1, x1 + .04, .98, ST.top + 2, ST.low + 1, 'y', 'oak'));
     s.push(obox([xm, 1.02, ST.low - 3], [1, 0, 0], [0, .5, .866], [0, -.866, .5], W*.48*K, .22*K, .6, 'wood'), box(x0 + .06, .9, ST.low - 7, x1 - .06, .93, ST.low - 3, m1, {noLine: true}), box(x0 + .06, .931, ST.low - 6, x1 - .06, .934, ST.low - 4, m2, {noLine: true}));
-    s.push(box(x0 + .08, .26, 24, x1 - .08, .38, 25.4, 'wood'));
+    s.push(box(x0 + .08, .26, 24, x1 - .08, .38, 25.4, 'wood')); stallStock(s, x0, x1, g, sd);
+    // painted in its cloth's colours down the sides and along the back's head, a trade board on the back and each side
+    // (iq-m5-436: from anywhere but the front a booth was bare boards, its trade not to be told)
+    for (let k = 0, m = Math.round(W/.23); k < m; k++) s.push(box(x0 + .04 + k*(W - .08)/m, .925, 1.6, x0 + .04 + (k + 1)*(W - .08)/m, .944, z - 1.8, k % 2 ? m2 : m1, {noLine: true}));
+    for (const x of [x0 - .008, x1 - .004]) s.push(box(x, .26, 1, x + .012, .88, 11, m1, {noLine: true}), box(x - .002, .26, 11, x + .014, .88, 12.6, m2, {noLine: true}));
+    s.push(box(x0 + .02, .092, ST.top - 5.4, x1 - .02, .14, ST.top - 1, m1, {noLine: true}), box(x0 + .02, .088, ST.top - 6.6, x1 - .02, .14, ST.top - 5.4, m2, {noLine: true}));
+    s.push(box(xm - .4, .07, 17, xm + .4, .1, 33, 'oak'), box(xm - .35, .058, 18.4, xm + .35, .1, 31.6, 'cream', {noLine: true})); tradeMark(s, g, xm, .05, 25, 1, 0);
+    for (const [x, o] of [[x0 - .012, x0 - .03], [x1 - .012, x1 + .03]]){ s.push(box(x, .36, 15, x + .024, .8, 31, 'oak'), box(x - .006, .4, 16.4, x + .03, .76, 29.6, 'cream', {noLine: true})); tradeMark(s, g, o, .58, 23, 0, 1); }
     stallGoods(s, x0, x1, g, sd, z); return; }
   // the cloth hung down the front, in folds, and its hem in the stall's colour
   const nf = Math.max(4, Math.round(W/.13)); for (let k = 0; k < nf; k++){ const a = x0 + .03 + k*(W - .06)/nf, b = a + (W - .06)/nf, d = k % 2 ? .012 : 0;
@@ -676,13 +683,38 @@ function stallBody(s, x0, x1, g, v, sd, cond, cloth, shape){ const [m1, m2] = cl
   // the posts, a shelf of stock along the back, the awning
   for (const x of [x0 + .04, x1 - .04]) s.push(box(x - .035, .28, 0, x + .035, .35, ST.top - 1, 'oak'), box(x - .035, .9, 0, x + .035, .97, ST.low - 1, 'oak'));
   s.push(box(x0 + .08, .28, 24, x1 - .08, .4, 25.4, 'wood'), rod([x0 + .04, .31, 34], [x1 - .04, .31, 34], .7, 'oak', {noLine: true}));
-  for (let i = 0, n = Math.max(2, Math.round(W/.22)); i < n; i++){ const x = x0 + .14 + i*(W - .28)/Math.max(1, n - 1), k = hh(i, sd, 21);
-    if (g === 3) s.push(rod([x, .31, 25.4 + 2], [x, .38, 25.4 + 2], 2.2, ['red', 'blue', 'ochre', 'green', 'purple'][i % 5]));
-    else if (g === 2) s.push(rod([x, .33, 33.5], [x, .33, 27], .3, 'rope', {noLine: true}), ell(x, .33, 24.5, .03, .025, 3.5, 'fish'));
-    else s.push(cone(x, .34, .045, .055, 25.4, 25.4 + 4 + k*3, k < .5 ? 'clay' : 'cream'), cyl(x, .34, .035, 29.4 + k*3, 30.4 + k*3, 'oak', {noLine: true})); }
+  stallStock(s, x0, x1, g, sd);
   awning(x0 - .02, .2, x1 + .02, 1.06, ST.top, ST.low, m1, m2, s);
   stallGoods(s, x0, x1, g, sd, z);
 }
+/* the stock on a stall's back shelf, its own trade's (iq-m5-436; the user, 25 Dec: "ensure the stalls or shops have the
+   realistically designed assets": every trade but fish and cloth kept the same row of clay jars): baskets heaped with fruit,
+   strings of onions over cabbages, pots with loaves between, hammers and pans hung up, reed bundles, rolled furs, jars of
+   coloured spice, sacks and cones of salt */
+function stallStock(s, x0, x1, g, sd){ const W = x1 - x0, z = 25.4, n = Math.max(2, Math.round(W/(g === 0 || g === 9 ? .34 : .22)));
+  for (let i = 0; i < n; i++){ const x = x0 + .17 + i*(W - .34)/Math.max(1, n - 1), k = hh(i, sd, 21), hang = (y, zb, r) => s.push(rod([x, y, 33.5], [x, y, zb], r || .3, 'rope', {noLine: true}));
+    if (g === 3) s.push(rod([x, .31, z + 2], [x, .38, z + 2], 2.2, ['red', 'blue', 'ochre', 'green', 'purple'][i % 5]));
+    else if (g === 2){ hang(.33, 27); s.push(ell(x, .33, 24.5, .03, .025, 3.5, 'fish')); }
+    else if (g === 0){ s.push(cone(x, .34, .09, .125, z, z + 3.4, 'osier')); for (const [dx, dy, dz] of [[-.06, 0, 4], [.06, .02, 4], [0, -.04, 4.2], [0, .03, 5.8]]) s.push(sph(x + dx, .34 + dy, z + dz, 1.9, i % 3 === 1 ? 'green' : i % 3 === 2 ? 'pumpkin' : 'apple')); }
+    else if (g === 1){ if (i % 2){ hang(.35, 26, .4); for (let q = 0; q < 3; q++) s.push(sph(x + (q % 2 ? .03 : -.03), .36, 32 - q*2.4, 1.5, 'ochre')); } else s.push(sph(x, .34, z + 2.6, 2.7, k < .5 ? 'cabbage' : 'green')); }
+    else if (g === 5){ if (i % 2){ hang(.34, 31); s.push(cyl(x, .35, .085, 27, 31, 'iron'), box(x - .015, .33, 22.6, x + .015, .36, 27, 'iron', {noLine: true})); } else s.push(rod([x, .34, z], [x, .34, z + 7], .8, 'oak'), box(x - .075, .31, z + 5.4, x + .075, .37, z + 8, 'steel')); }
+    else if (g === 6){ if (i % 2) s.push(cone(x, .34, .05, .1, z, z + 11, 'straw'), cyl(x, .34, .075, z + 4, z + 5, 'rope', {noLine: true})); else { hang(.34, 32); s.push(rod([x, .34, 32.5], [x + .02, .35, 27], .9, 'fish')); } }
+    else if (g === 7) s.push(rod([x, .3, z + 2.2], [x, .39, z + 2.2], 2.5, ['leather', 'wool', 'bark'][i % 3]), rod([x + .02, .3, z + 6], [x + .02, .39, z + 6], 1.9, ['wool', 'leather', 'wool'][i % 3]));
+    else if (g === 8) s.push(cyl(x, .34, .06, z, z + 4.6 + k*2, ['red', 'saffron', 'green', 'rust', 'ochre'][i % 5]), cyl(x, .34, .066, z + 4.6 + k*2, z + 5.8 + k*2, 'bronze', {noLine: true}));
+    else if (g === 9){ if (i % 2) s.push(cone(x, .34, .1, .02, z, z + 7, 'snow')); else sack(x, .34, z, .09, false, 'canvas', s); }
+    else if (i % 2) s.push(ell(x, .34, z + 2, .09, .055, 2.4, 'bread'), ell(x + .02, .34, z + 5, .07, .05, 1.8, 'bread')); else s.push(cone(x, .34, .045, .075, z, z + 4 + k*2, 'clay'), cyl(x, .34, .045, z + 4 + k*2, z + 5.4 + k*2, 'clay', {noLine: true})); } }
+/* a trade's mark on a painted board, about (x, y, z): one big thing it sells, standing a finger out of the boards; ax, ay
+   the way the board runs (1, 0 across x; 0, 1 across y) */
+function tradeMark(s, g, x, y, z, ax, ay){ const at = (u, dz, r, h, m) => s.push(ell(x + ax*u, y + ay*u, z + dz, ax ? r : .03, ax ? .03 : r, h, m, {noLine: true})), bar = (u0, z0, u1, z1, r, m) => s.push(rod([x + ax*u0, y + ay*u0, z + z0], [x + ax*u1, y + ay*u1, z + z1], r, m, {noLine: true}));
+  if (g === 0){ at(0, -.4, .19, 4.2, 'apple'); bar(0, 3.4, .06, 5.6, .6, 'green'); }
+  else if (g === 1){ at(0, -.4, .2, 4.2, 'cabbage'); at(.02, .4, .1, 2.2, 'green'); }
+  else if (g === 2 || g === 6){ at(-.03, 0, .2, 2.6, 'fish'); bar(.14, 0, .25, 2.6, .8, 'fish'); bar(.14, 0, .25, -2.6, .8, 'fish'); }
+  else if (g === 3){ bar(-.2, 2.4, .2, 2.4, 1.7, 'purple'); bar(-.2, -2.4, .2, -2.4, 1.7, 'saffron'); }
+  else if (g === 5){ bar(0, -4.6, 0, 3, .8, 'oak'); bar(-.13, 3, .13, 3, 1.6, 'iron'); }
+  else if (g === 7){ at(0, -.6, .16, 4.4, 'leather'); bar(-.18, 3, .18, 3, .9, 'leather'); bar(-.15, -4, .15, -4, .8, 'leather'); }
+  else if (g === 8){ at(-.12, -2, .1, 2.2, 'saffron'); at(.12, -2, .1, 2.2, 'red'); at(0, 2, .1, 2.2, 'green'); }
+  else if (g === 9){ bar(-.18, -3.4, .18, -3.4, 1.2, 'stone'); bar(-.09, -1, .09, -1, 1.7, 'stone'); at(0, 2, .06, 2.4, 'stone'); }
+  else { at(0, -1.4, .17, 3.4, 'clay'); bar(-.08, 3, .08, 3, 1.1, 'clay'); } }
 /* the goods on a stall's counter by trade (g, src/world/identity.js GOODS): apples (0), greens (1), fish (2), cloth (3), pots
    and bread (4); iq-m5-269: ore and tools (5), eels and reed bundles (6), furs (7), spices in their dishes and fine cloth
    (8), salt in sacks and heaped (9) */
@@ -1176,7 +1208,7 @@ export const MODELS = {
     return {w: 1, h: 1, solids: s}; },
   // carts, standing: rot turns them along y
   // a costermonger's handcart (1x1): two wheels, a boarded bed at the hip, handles out behind; goods by v % 4
-  handcart: (v, sd) => { const s = []; cart({x0: .1, len: .64, y0: .2, wid: .6, kind: ['crates', 'sacks', 'produce', 'barrels'][v % 4], sd, bz: 9, wheel: 7.5, side: 4.5, hand: 1}, s); s.forEach(q => q.bb[3] = Math.min(q.bb[3], 1.4)); return {w: 1, h: 1, solids: turn(s, v >= 4), dims: {bed: 9 + 1.6 + 4.5}}; },
+  handcart: (v, sd) => { const s = []; cart({x0: .1, len: .64, y0: .2, wid: .6, kind: ['crates', 'sacks', 'produce', 'barrels', 'cloth', 'market', 'crates', 'sacks'][v & 7], sd, bz: 9, wheel: 7.5, side: 4.5, hand: 1}, s); s.forEach(q => q.bb[3] = Math.min(q.bb[3], 1.4)); return {w: 1, h: 1, solids: turn(s, v >= 4), dims: {bed: 9 + 1.6 + 4.5}}; },
   // a haywain (2x1): four wheels, hay racks and end ladders, a load of hay (or logs chained down, v % 3 = 2); its pole down
   haywain: (v, sd) => { const s = []; cart({x0: .14, len: 1.42, y0: .16, wid: .68, kind: v % 3 === 2 ? 'logs' : 'hay', four: 1, sd, bz: 13, wheel: 11, side: 4, pole: 1}, s); return {w: 2, h: 1, solids: turn(s, v >= 4), dims: {bed: 13 + 1.6 + 4}}; },
   // a carrier's wagon (2x1): four wheels, boarded sides, a canvas tilt on hoops (or barrels, or crates) and its pole down
