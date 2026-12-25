@@ -7602,3 +7602,8 @@ The user: "attackers should be as strong as they would be in dungeons yes, if th
 - **Another guild's raiders** are built as whole heroes (kit, path, higher form, skills, set and named powers). Two faults were mended, both sides alike: ground skills, forms' pulses, bleeds, burns and heals over time did nothing in a guild raid (`bothHeroes`), and the raiders' archers, casters and healers noticed nobody past 4.5 paces, so they held fire where ours shoot (`raiderAct`). The view draws their ground skills and falling stars (`src/view/skillfx.js`).
 - Left alone and reported: raiders break once half are down or at 300 s; no perks, traits, bonds, mood or potions; hired blades four levels below; 4% more health past level 40 (`FORM_RAID`); the defenders' edge, which rests on what the guild has built and nothing else (`vault.js homeAdvantage`, at most 40%; the ambush strike's flag is read by nothing).
 - Checks `tools/police/monraid430.mjs` (leaders whole), `tools/police/raiders434.mjs`, each with its canary.
+
+## iq-m5-434: the release's own changes (26 Dec)
+
+- Joined on 433 (7b5ba40f): the small faults and raids no longer white (258d103e), and the harsher raid loss, stronger hordes and whole raiders (7900b75d); each has its own section above.
+- `tools/washout116.cjs` waits until the dungeon is lit and painted before it reads its quiet floor; its limits (38 over the floor, 150 outright) are the same.
