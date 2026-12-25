@@ -415,7 +415,7 @@ function pwFire(run, h, id, o){ const P = PWR[id]; if (!P) return; const t = run
   const S = run.pwSaid || (run.pwSaid = new Set()), first = !S.has(id + '|' + h.id), nm = first || !(h.pwNm > t); if (nm) h.pwNm = t + PWT.name;      // (the first time it fires, its name always shows)
   run.events.push(Object.assign({type: 'power', id: h.id, pid: id, look: P[9], name: P[0], nm, x: h.x, y: h.y}, o || {}));
   if (first){ S.add(id + '|' + h.id); if (!run.scene) note(run, SET_POWERS[id] ? 'set_fired' : 'power_fired', {who: h, item: P[0]});      /* the Company's word on it (sim/powertalk.js) */ const a = o && o.to != null ? run.heroes.find(q => q.id === o.to) : null;
-    if (!run.scene) logLine(run, `${h.name}'s ${P[0]} ${P[8].replace('{a}', a ? a.name : 'an ally')}.`, 'power'); } }
+    if (!run.scene) logLine(run, `${h.name}'s ${P[0]} ${P[8].replace('{a}', a === h ? 'its bearer' : a ? a.name : 'an ally')}.`, 'power'); } }
 /* a skill as a power changes it before it is cast: its power, its time, one more target, its reach */
 function pwPre(h, q, L){ const qq = Object.assign({}, q);
   for (const [id, v] of L){ const k = PWR[id][3];
@@ -2819,7 +2819,7 @@ function saveFall(run, tgt, dmg, src){
   if (run.mercyUntil > run.t || tgt.deathless > run.t){ tgt.hp = 1; return true; }      // Orra's Mercy; a berserker's Deathless
   for (const k of run.heroes){ if (k === tgt || !k.alive || k.downed || dist(k, tgt) > 4) continue; const q = (k.skills || []).find(z => z.kind === 'intercept');
     if (!q || q.floor === run.floorIdx || k.hp <= dmg*.6) continue; q.floor = run.floorIdx; tgt.hp = Math.max(1, Math.round(dmg*.25));
-    logLine(run, `${k.name} throws himself in the way and takes the blow meant for ${tgt.name}!`, 'gold'); run.events.push({type: 'skill', id: k.id, name: q.name, sid: q.id, x: k.x, y: k.y, tx: tgt.x, ty: tgt.y});
+    logLine(run, `${k.name} leaps in the way and takes the blow meant for ${tgt.name}!`, 'gold'); run.events.push({type: 'skill', id: k.id, name: q.name, sid: q.id, x: k.x, y: k.y, tx: tgt.x, ty: tgt.y});
     hurt(run, src, k, dmg, 'mech'); return true; }
   return fmSave(run, tgt, dmg, src, fApi(run));      // the Saving Shot, Unbroken (sim/founders.js)
 }
