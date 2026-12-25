@@ -38,7 +38,7 @@ function layMess(L, b, {put}){ const at = layer(b, put), d = L.d;
   at('hx_flourbin', 0, 0, 0, {face: 1}); at('bx_washup', 0, 4, 0, {face: 1}); at('bx_servery', 2, 1, b.t >= 2 ? 1 : 0, {face: 1});
   // the long board down the middle of the hall, its benches either side stopping short of the door's way in; the store by the wall
   const n = b.w - 4; at('feasttable' + n, 4, 2, 2, {face: 0}); at('feastbench' + n, 4, 1, 0, {face: 0}); at('f_stool', 5, 3); at('feastbench' + (n - 2), 6, 3, 0, {face: 0});      /* (a stool, then the bench: its lengths fall in with the board's own, so neither is drawn over the other) */
-  at('barrelstack', b.w - 1, 0, b.t % 3); if (b.t >= 3) at('f_kegs', b.w - 2, 0, 0); if (b.t >= 4) at('f_candelabra', b.w - 1, b.h - 1, 0);
+  at('barrelstack', b.w - 1, 0, b.t % 3); if (b.t >= 3) at('f_kegs', b.w - 1, b.h - 1, 0);      /* (the corner by the door side: a second store on the wall shut two of the wall bench's seats in) */
   /* where people stand: along the counter for a bowl, behind it with the ladle, at the pot, the bin, the tub and the board's end */
   const S = (x, y, fx, fy, type) => ({at: [b.x + x + .5, b.y + y + .5], face: {x: b.x + fx + .5, y: b.y + fy + .5, type}, type});
   L.messLay = {lane: [3, 2, 1].map(y => S(3, y, 2, y, 'bx_servery')), serve: [1, 2, 3].map(y => S(1, y, 2, y, 'bx_servery')), pot: S(1, 3, 0, 3, 'cookpot'), flour: S(1, 0, 0, 0, 'hx_flourbin'), tub: S(1, 4, 0, 4, 'bx_washup'), wipe: S(3, 2, 4, 2, 'feasttable5'), pallet: [b.x + 3, b.y + .5]};

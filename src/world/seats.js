@@ -107,7 +107,7 @@ export function seatsOf(d, objs, o){
   for (const t of objs || []) if (SEATS[t.type]) for (const s of spotsOf(t, true)) add(s);
   for (const p of d.props || []) if (SEATS[p.type] && !p.r3) for (const s of spotsOf(p, false)) add(s);
   // the inner place of a booth or a wall bench: reached by sliding along from the place beside it (437)
-  for (const s of shut){ const q = out.find(q => q.of === s.of && Math.hypot(q.x - s.x, q.y - s.y) < 1.3); if (q){ s.ap = q.ap.slice(); s.id = out.length; out.push(s); } }
+  for (const s of shut){ const q = out.find(q => q.of === s.of && Math.hypot(q.x - s.x, q.y - s.y) < 1.3 && Math.abs(Math.floor(q.ap[0]) - Math.floor(s.x)) < 2 && Math.abs(Math.floor(q.ap[1]) - Math.floor(s.y)) < 2); /* (one place along and no further: nobody slides the length of a bench to a seat walled in, 437) */ if (q){ s.ap = q.ap.slice(); s.id = out.length; out.push(s); } }
   // a seat with no front of its own turns to what is near it (a table, the hearth, a fire, a fountain), else to the eye
   const foci = []; for (const p of d.props || []) if (FOCUS.test(p.type)) foci.push([Math.floor(p.x) + .5, Math.floor(p.y) + .5, p.type]);
   for (const t of objs || []) if (FOCUS.test(t.type)) foci.push([t.x + t.w/2, t.y + t.h/2, t.type, Math.max(t.w, t.h) >= 3 ? [t.x, t.y, t.w, t.h] : null]);      // (a long table, iq-m5-320: faced at its nearest point, not its middle)
