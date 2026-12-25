@@ -531,14 +531,15 @@ export function stewardEquip(g){
 /* the Steward plans by sets (iq-m5-303, the Armoury Plan's G7): for each set the guild could put on them whole from the
    stash and what they wear (of the hero's type, or another type's with its power turned to theirs, unless a hero of that
    type has begun it), the whole set against what they wear now by the card's numbers (the set's
-   power counted); fitted when it wins, never over a piece you chose, never a piece kept or found for another hero who lacks it */
-export function setPlanFor(g, name, hero, holds){ const out = [];
-  for (const id of ITEM_SET_IDS){ const S = ITEM_SETS[id];
+   power counted); fitted when it wins, never over a piece you chose, never a piece kept or found for another hero who lacks it.
+   list: the loose pieces to plan from, the stash's unless given (the pack's, a camp's, or all that is on its way, 433) */
+export function setPlanFor(g, name, hero, holds, list){ const out = [], loose = (list || g.stash || []).filter(it => it.set), ids = new Set(loose.map(it => it.set.id));
+  for (const id of ITEM_SET_IDS){ const S = ITEM_SETS[id]; if (!ids.has(id)) continue;
     if (!setFor(id, hero) && othersOwn(g, id, name)) continue;      // another type's set too, its power turned to the hero's own (sim/powers.js setPowerFor, the 12 Dec ask), never one a hero of its own type has begun
     const pick = []; let ok = true;
     for (let p = 0; p < S.pieces.length && ok; p++){ const worn = SLOTS.map(sl => [sl, hero.gear[sl]]).find(([, it]) => it && it.set && it.set.id === id && it.set.p === p);
       if (worn){ pick.push({sl: worn[0], it: worn[1], worn: true}); continue; }
-      const c = (g.stash || []).filter(it => it.set && it.set.id === id && it.set.p === p && canUse(hero.cls, it, hero.lv) && !keptFrom(g, it, name) && !heldFrom(holds, it, name) && !(it.setFor && it.setFor !== name && g.heroes[it.setFor] && !SLOTS.some(sl => { const q = g.heroes[it.setFor].gear[sl]; return q && q.set && q.set.id === id && q.set.p === p; }))).sort((a, b) => b.power - a.power)[0];
+      const c = loose.filter(it => it.set.id === id && it.set.p === p && canUse(hero.cls, it, hero.lv) && !keptFrom(g, it, name) && !heldFrom(holds, it, name) && !(it.setFor && it.setFor !== name && g.heroes[it.setFor] && !SLOTS.some(sl => { const q = g.heroes[it.setFor].gear[sl]; return q && q.set && q.set.id === id && q.set.p === p; }))).sort((a, b) => b.power - a.power)[0];
       if (!c) ok = false; else pick.push({it: c}); }
     if (!ok || pick.every(q => q.worn)) continue;
     const G1 = Object.assign({}, hero.gear), used = new Set(pick.filter(q => q.worn).map(q => q.sl));

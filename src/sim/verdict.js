@@ -66,6 +66,7 @@ function work(G, it, where){
     return out({k: 'give', who: b.name, gain: b.gain, slot: b.slot, line: other ? `Next in line: ${b.name}, ${gainWord(b.gain)} overall.` : `Better for ${b.name}: ${gainWord(b.gain)} overall.`,
       short: other ? `Next in line: ${first(b.name)} ${gainWord(b.gain)}` : `Better for ${first(b.name)}: ${gainWord(b.gain)}`, most: other ? `${other.name} would gain most: ${gainWord(other.gain)}.` : null, tip: 'verdict'}); };
   if (inStash){ const Wk = planNow(G).get(it.uid);
+    if (Wk && Wk.set && G.heroes[Wk.who]) return out({k: 'setkeep', who: Wk.who, line: `For ${Wk.who} with the rest of its set: whole, it beats what they wear.`, short: `Whole set for ${first(Wk.who)}`, tip: 'setPlan'});
     if (Wk && (Wk.k === 'held' || Wk.k === 'now') && G.heroes[Wk.who]){ const b = all.find(q => q.name === Wk.who); if (b && b.ok) return give(b); }
     if (Wk && Wk.k === 'soon') return out({k: 'soon', who: Wk.who, lv: Wk.lv, line: `Kept for ${Wk.who}: better for them from level ${Wk.lv}.`, short: `For ${first(Wk.who)} at level ${Wk.lv}`, tip: 'stashRule'});
     if (Wk && Wk.k === 'spare') return out({k: 'spare', cls: Wk.cls, line: `Nobody gains from it now: kept as a spare for a new ${Wk.cls}.`, short: `A spare for a new ${Wk.cls}`, tip: 'stashRule'}); }

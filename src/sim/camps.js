@@ -25,6 +25,9 @@ import { squadOwnDay } from './ownquest.js';
 import './climb.js';      // the Unending's climbs on the epic engine (R10, FN-U3)
 import { epicHour } from './epic.js';
 import { stewardMayFit, keptFrom } from './gear.js';
+import { gearOrder, holdsOf } from './gearfirst.js';      // a whole set for one of the Company (433)
+import { wearSets } from './pack.js';
+import { SETS } from './setdata.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { placeById, WALK_PX } from './world.js';
 import { stepAt } from './places.js';
@@ -281,8 +284,8 @@ export function campHour(g){
       // the travelling smith: once a day while the Company rests here, he tempers one of its pieces (sim/forge.js campTemper)
       if (C.smithDay !== day){ C.smithDay = day; const t = campTemper(g, T.party || []); if (t){ campGave(g, 'tempered'); feed(g, `At the forward camp the travelling smith tempers ${t.who}'s ${t.name}: power ${t.power}.`); } } }
     // the messenger rides to the hall once a day with what nobody here will wear, and whatever will not fit
-    if ((C.stash.length || haulSize(C)) && (C.msgDay !== day || C.stash.length > campStashMax(C))){ const party = T && T.party || [], keep = [], go = [];
-      for (const it of C.stash) (party.some(n => wants(g, n, it)) && keep.length < campStashMax(C) ? keep : go).push(it);
+    if ((C.stash.length || haulSize(C)) && (C.msgDay !== day || C.stash.length > campStashMax(C))){ const party = T && T.party || [], keep = [], go = [], held = holdsOf(g).sets;      // (a set whose other pieces are on their way waits here for them, 433)
+      for (const it of C.stash) (held.has(it.uid) || (party.some(n => wants(g, n, it)) && keep.length < campStashMax(C)) ? keep : go).push(it);
       const H = takeHaul(C); if (go.length || H){ C.stash = keep; C.msgDay = day; sendMessenger(g, C, go, null, H); campGave(g, 'sent', go.length + (H ? haulCount(H) : 0)); } }
   }
   // the camp question: the Company staying in a major city or town far from the hall
@@ -313,16 +316,17 @@ export function campOrder(g, what){ const C = theCamp(g); if (!C) return false; 
 /* SEND THE HAUL NOW on the camp's card (14 Dec): the carrier sets out at once with what nobody with the Company would put
    on and everything else the Company unloaded, rather than waiting for its daily ride; returns null, or why not */
 export function sendHaulNow(g){ const C = theCamp(g); if (!C) return 'There is no forward camp.';
-  const T = g.realm.trip, party = (T && T.party) || [], keep = [], go = []; for (const it of C.stash) (party.some(n => wants(g, n, it)) && keep.length < campStashMax(C) ? keep : go).push(it);
+  const T = g.realm.trip, party = (T && T.party) || [], keep = [], go = [], held = holdsOf(g).sets; for (const it of C.stash) (held.has(it.uid) || (party.some(n => wants(g, n, it)) && keep.length < campStashMax(C)) ? keep : go).push(it);
   if (!go.length && !haulSize(C)) return 'Nothing waits for the carrier: what is in the stash is for the Company.';
   const H = takeHaul(C); C.stash = keep; C.msgDay = dayNo(g); sendMessenger(g, C, go, 'sent on your order', H); campGave(g, 'sent', go.length + (H ? haulCount(H) : 0)); order(g, {k: 'haul', place: C.place});
   feed(g, `The forward camp's carrier sets out for the hall now, as you asked: about ${Math.max(1, Math.round(legHours(g, pathBetween(C.id, 'hall', g))*.6))} hours on the road.`);
   return null; }
-export const haulWaits = g => { const C = theCamp(g); if (!C) return false; const T = g.realm.trip, party = (T && T.party) || []; return haulSize(C) > 0 || C.stash.some(it => !party.some(n => wants(g, n, it))); };
+export const haulWaits = g => { const C = theCamp(g); if (!C) return false; const T = g.realm.trip, party = (T && T.party) || []; return haulSize(C) > 0 || C.stash.some(it => !party.some(n => wants(g, n, it)) && !(it.set && holdsOf(g).sets.has(it.uid))); };
 /* is this piece an upgrade for this hero? */
 export const campWants = (g, names, it) => (names || []).some(n => wants(g, n, it));
 const wants = (g, n, it) => { const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n)) return false; const cur = (h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)]; return fitGain(h, it).ok; };      // (by the card's numbers, iq-m5-170)
 function campEquip(g, C, T){
+  for (const d of wearSets(g, gearOrder(g).filter(n => (T.party || []).includes(n)), C.stash, (old, it) => { moveGems(old, it, true); C.stash.push(old); })){ campGave(g, 'worn'); feed(g, `At the forward camp ${d.who} puts on the whole of ${SETS[d.id].name}.`, {good: true}); }
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h) continue;
     for (const it of C.stash.slice().sort((a, b) => b.power - a.power)){ if (!wants(g, n, it)) continue;
       const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl]; if (!stewardMayFit(g, old)) continue;

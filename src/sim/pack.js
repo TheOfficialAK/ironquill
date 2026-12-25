@@ -25,13 +25,14 @@ import { takeGems, moveGems, gemSpent } from './gemkeep.js';      // gems never 
 import { gainRelic, RELICS } from './relics.js';
 import { earn } from './ledger.js';
 import { sendCarrier, carrierFee } from './couriers.js';
-import { tidy, wantedBy, wantedWho, scrapOrSell, BIG_FIND, salvageGains } from './guild.js';
+import { tidy, wantedBy, wantedWho, scrapOrSell, BIG_FIND, salvageGains, setPlanFor } from './guild.js';
 import { noteFate, matWords } from './haul.js';      // what came of each piece, for the haul's rows
 import { theCamp, CAMP_TUNE } from './camps.js';
 import { the, The } from './words.js';
-import { stewardMayFit, keptFrom, keptFor } from './gear.js';
+import { SETS } from './setdata.js';
 import { lastOf } from './sets.js';
-import { gearOrder } from './gearfirst.js';      // who gear goes to first (iq-m5-324b)
+import { stewardMayFit, keptFrom, keptFor } from './gear.js';
+import { gearOrder, holdsOf } from './gearfirst.js';      // who gear goes to first (iq-m5-324b)
 
 /* how much the Company can carry: pieces of gear (a pack mule's load between four), gems, curios */
 export const PACK = {gear: 24, gems: 12, curios: 30, log: 10, perRank: {gear: 4, gems: 2}};
@@ -75,6 +76,22 @@ function wearNow(g, it){
   if (old){ delete old.pinned; const left = moveGems(old, it); if (left.length) packGems(g, left, `taken out of ${the(old.name)}`); stow(g, old); }      /* its gems into the new piece, the rest to the pack (iq-m5-353) */
   return best.n;
 }
+/* a whole set put on together (433): when these loose pieces with what a hero wears make a set whole and the whole beats
+   what they wear (sim/guild.js setPlanFor), all of it goes on at once, before any piece is judged by itself. names: who may,
+   in order; list: the loose pieces, those put on taken out of it; off(old, it): what becomes of a piece taken off.
+   Returns [{who, id}] */
+export function wearSets(g, names, list, off){ const out = []; if (!list.some(it => it.set)) return out;
+  for (const n of names){ const h = g.heroes[n], Q = h && setPlanFor(g, n, h, null, list); if (!Q) continue;
+    for (const q of Q.pick){ if (q.worn) continue; list.splice(list.indexOf(q.it), 1); const old = h.gear[q.sl]; h.gear[q.sl] = q.it; for (const k of ['pinned', 'keepFor', 'got', 'home', 'via']) delete q.it[k];
+      if (old){ delete old.pinned; off(old, q.it); } }
+    out.push({who: n, id: Q.id}); }
+  return out; }
+const coOrder = g => { const W = withCompany(g); return [...gearOrder(g).filter(n => W.includes(n)), ...W.filter(n => !gearOrder(g).includes(n))]; };
+/* the pack's own sets, with what has just been handed over (the rider's load); what is handed over and not put on is left in it */
+export function packSets(g, given){ const P = fixPack(g), list = [...gearIn(P), ...(given || [])], had = new Set(list), olds = [];
+  const done = wearSets(g, coOrder(g), list, (old, it) => { const left = moveGems(old, it); if (left.length) packGems(g, left, `taken out of ${the(old.name)}`); olds.push(old); }); if (!done.length) return done;
+  const still = new Set(list); P.items = P.items.filter(it => !had.has(it) || still.has(it)); if (given) given.splice(0, given.length, ...given.filter(it => still.has(it)));
+  for (const o of olds) stow(g, o); for (const d of done){ const t = `${d.who} puts on the whole of ${SETS[d.id].name} at ${where(g)}.`; logIt(g, t); if (!given) feed(g, t, {good: true}); } fitPack(g); return done; }
 function stow(g, it){ const P = fixPack(g); if (!it.uid) it.uid = 'i' + (g.nextItem++);      // (gear worn since the start has no id yet: without one the Steward could not sell it at home)
   if (!it.got) it.got = {at: g.clock || 0, where: companySpot(g), how: 'worn'}; P.items.push(it); }      // a piece taken off far from the hall travels home too
 /* a piece of gear (or a curio, kind 'curio') the Company bought or found away from the hall: worn at once when it is an
@@ -128,7 +145,8 @@ export function fitPack(g){
   const over = gear.length - Math.floor(packCap(g).gear/2), spot = companySpot(g), Pl = placeById(spot), market = Pl && MARKETS.some(s => (Pl.services || []).includes(s));
   const val = it => sellPrice(it), want = new Map(gear.map(it => [it, wantedBy(g, it)]));
   const useless = gear.filter(it => !want.get(it) && !keptFor(g, it)).sort((a, b) => BIG_FIND(a) - BIG_FIND(b) || val(a) - val(b)), rest = gear.filter(it => want.get(it) && !BIG_FIND(it)).sort((a, b) => val(a) - val(b));
-  const out = [...useless, ...rest].filter(it => !keptFor(g, it) && !it.maker).slice(0, over), take = new Set(out);      // a piece kept for a hero stays in the pack (sim/gear.js)
+  const whole = holdsOf(g).sets;      // (a set waiting to be whole, the rest of it on the way: it stays with the Company, 433)
+  const out = [...useless, ...rest].filter(it => !keptFor(g, it) && !it.maker && !whole.has(it.uid)).slice(0, over), take = new Set(out);      // a piece kept for a hero stays in the pack (sim/gear.js)
   if (market){ const sold = out.filter(it => useless.includes(it) && !BIG_FIND(it)); if (sold.length){ let gold = 0; for (const it of sold){ const p = sellPrice(it); gold += p; take.delete(it); noteFate(it, 'sold', {gold: p}); const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was sold`); }
       P.items = P.items.filter(it => !sold.includes(it)); earn(g, gold, 'sales'); P.sold += sold.length;
       logIt(g, `Sold ${sold.length === 1 ? the(sold[0].name) : `${sold.length} pieces nobody can use`} in ${Pl.name} for ${gold} gold: the pack was full.`); } }
@@ -233,7 +251,7 @@ export function packLine(g){
    (the camp, the road, a town; sim/couriers.js couriersHour each hour), in the order gear goes, so a piece that has become
    the better one, by a level gained or a piece worn out of the way, goes on at once. Returns how many went on */
 export function refitPack(g){ const T = g.realm && g.realm.trip; if (!companyAway(g) || !T || T.phase === 'delve' || T.phase === 'epic') return 0;
-  const P = fixPack(g); let n = 0; P.refitAt = g.clock || 0;      // (when it was last tried on: the continuity engine's look)
+  let n = packSets(g).length; const P = fixPack(g); P.refitAt = g.clock || 0;      // (when it was last tried on: the continuity engine's look)
   for (const it of gearIn(P).slice().sort((a, b) => b.power - a.power)){ if (it.keepFor && g.heroes[it.keepFor] && !withCompany(g).includes(it.keepFor)) continue;
     const i = P.items.indexOf(it); if (i < 0) continue; P.items.splice(i, 1); const who = wearNow(g, it);
     if (who){ n++; logIt(g, `${who} puts on ${the(it.name)} from the pack at ${where(g)}.`); } else P.items.splice(i, 0, it); }

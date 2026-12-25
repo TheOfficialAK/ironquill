@@ -1,6 +1,7 @@
 // Checks for the gear rules of 433 (the user, 25 Dec):
 //   wear   WEAR IT on the item page: the act for a better and a worse piece alike, yours to undo, a reason where it cannot be done
 //   kept   the guild's only copy of a set piece is never sold, salvaged, robbed for good or left behind away from the hall
+//   whole  a set made whole goes to its hero with the rider and on all at once, never over a piece you chose
 // Each takes a hook the canaries break the rule with (tools/police/canaries.mjs).
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -50,4 +51,31 @@ export async function kept(o = {}){ const [out, err] = errs(), PK = await imp('s
   { const {mk} = await guild(); if (!G.BIG_FIND(strip(mk(epi, 0)))) err('An epic set piece is not among the pieces never sold or lost for good.', 'src/sim/run.js BIG_PIECE'); }
   { const {g, mk} = await guild(); const a = strip(mk(epi, 0)); if (!S.shortOf(g, a)) err('A set piece the guild has none of is not missed.', 'src/sim/sets.js shortOf'); g.stash.push(a, mk(epi, 0), mk(epi, 0), mk(epi, 0), mk(epi, 0), mk(epi, 0), mk(epi, 0)); if (S.shortOf(g, a)) err('A set piece the guild has seven of is still missed.', 'src/sim/sets.js shortOf'); }
   if (!out.length) out.push(F('info', NAME, 'The guild\'s only copy of a set piece is never sold, salvaged on the road or lost for good; a full pack still settles.', 'src/sim/pack.js'));
+  return out; }
+
+export async function whole(o = {}){ const [out, err] = errs(), CO = await imp('src/sim/couriers.js'), PK = await imp('src/sim/pack.js'), GF = await imp('src/sim/gearfirst.js'), G = await imp('src/sim/guild.js'), CA = await imp('src/sim/camps.js');
+  const land = (g, c) => { g.clock = c.end + 1; g.realm.trip = Object.assign(g.realm.trip, {phase: 'home', place: c.place}); if (o.single) for (const it of c.cargo.items) delete it.set; CO.couriersHour(g); };
+  const rider = g => ((g.realm.couriers || {}).list || []).find(c => c.kind === 'rider');
+  const N = 4;
+  // all of it in the stash: one parcel, on at once
+  { const {g, who, h, mk, at} = await guild(); at('out', 'town'); for (let p = 0; p < N; p++) g.stash.push(mk('fen', p)); CO.couriersHour(g); const c = rider(g);
+    if (!c || c.cargo.items.filter(it => it.set).length !== N) err(`A whole set waiting in the stash for ${who} went out as ${c ? c.cargo.items.length : 0} of its ${N} pieces.`, 'src/sim/couriers.js riderHour');
+    else { const uids = c.cargo.items.map(it => it.uid); land(g, c); if (setOn(h, 'fen') !== N) err(`The rider brought a whole set and ${who} wears ${setOn(h, 'fen')} of ${N}.`, 'src/sim/couriers.js riderAt');
+      const all = [...g.stash, ...PK.fixPack(g).items, ...Object.values(g.heroes).flatMap(q => Object.values(q.gear).filter(Boolean))].map(it => it.uid); for (const u of uids) if (all.filter(x => x === u).length !== 1) err('A piece of the set was lost or doubled on its way.', 'src/sim/pack.js packSets');
+      PK.refitPack(g); if (setOn(h, 'fen') !== N) err('The set just put on was broken up again at the next stop.', 'src/sim/pack.js refitPack'); } }
+  // part of it in the Company's pack
+  if (!o.single){ const {g, who, h, mk, at} = await guild(); at('out', 'town'); for (let p = 0; p < N; p++) p ? g.stash.push(mk('fen', p)) : PK.fixPack(g).items.push(Object.assign(mk('fen', p), {got: {at: 0, where: 'town', how: 'found'}}));
+    const w0 = setOn(h, 'fen'); CO.couriersHour(g); const c = rider(g); if (!c || w0 + setOn(h, 'fen') + c.cargo.items.filter(it => it.set).length + PK.fixPack(g).items.filter(it => it.set).length < N) err('With one piece in the pack the rest of the set did not go out.', 'src/sim/gearfirst.js holdSets');
+    else { land(g, c); if (setOn(h, 'fen') !== N) err(`A set split between the pack and the stash did not come together on ${who}.`, 'src/sim/pack.js packSets'); } }
+  // never over a piece you chose; one piece short, nothing special; held from the hands at home
+  { const {g, h, mk, at} = await guild(); at('out', 'town'); for (let p = 0; p < N; p++) g.stash.push(mk('fen', p)); for (const sl in h.gear) if (h.gear[sl]) h.gear[sl].pinned = true; if (GF.holdsOf(g).sets.size) err('A whole set was held for a hero whose gear you chose.', 'src/sim/gearfirst.js holdSets'); }
+  { const {g, mk, at} = await guild(); at('out', 'town'); for (let p = 1; p < N; p++) g.stash.push(mk('fen', p)); if (GF.holdsOf(g).sets.size) err('A set with a piece missing was held as whole.', 'src/sim/gearfirst.js holdSets'); }
+  { const {g, who, mk, at} = await guild(); at('out', 'town'); g.heroes.Hand = {cls: 'mage', lv: 30, traits: [], gear: {}, duty: 'party', perks: [], xp: 0, mood: 0}; for (let p = 0; p < N; p++) g.stash.push(mk('fen', p)); G.stewardEquip(g); if (g.stash.filter(it => it.set).length !== N) err(`A hand at the hall took a piece of the set held for ${who}.`, 'src/sim/guild.js stewardEquip'); }
+  // the forward camp's carrier too, and the pieces wait at the camp for each other
+  { const {g, who, h, mk, at} = await guild(); at('out', 'saltmere'); for (let p = 0; p < N; p++) g.stash.push(mk('fen', p));
+    g.realm.camp = {id: 'camp:saltmere', place: 'saltmere', at: 0, last: 0, stash: [], daily: 1, setup: 1, paidDay: 0, msgDay: 0, pt: [0, 0], sup: 9}; CO.couriersHour(g); const c = rider(g);
+    if (!c || c.by !== 'camp' || c.cargo.items.filter(it => it.set).length !== N) err('The forward camp\'s carrier did not take the whole set out.', 'src/sim/couriers.js campRiderHour');
+    else { g.clock = c.end + 1; g.realm.trip.phase = 'delve'; g.realm.trip.site = 'palewatch'; CO.couriersHour(g); const K = g.realm.camp; if (K.stash.filter(it => it.set).length !== N) err('The set did not reach the camp\'s stash.', 'src/sim/couriers.js riderAt');
+      else { if (CA.haulWaits(g)) err('A set waiting at the camp for its hero is on the list to go home.', 'src/sim/camps.js'); g.realm.trip.phase = 'home'; g.realm.trip.place = K.id; CA.basesHour(g); if (setOn(h, 'fen') !== N) err(`${who} rested at the camp and did not put the whole set on (${setOn(h, 'fen')} of ${N}).`, 'src/sim/camps.js campEquip'); } } }
+  if (!out.length) out.push(F('info', NAME, 'A set made whole rides out as one, goes on as one, from the stash, the pack or the camp, never over a piece you chose.', 'src/sim/couriers.js'));
   return out; }
