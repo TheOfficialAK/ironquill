@@ -107,8 +107,8 @@ export function settleMon(g, L, out){
     feed(g, `The hall held! The horde from ${where} is broken at our own gate and its master is dead: ${hung ? 'its head for the trophy hall, ' : ''}${list(Object.entries(got).filter(([, n]) => n).map(([m, n]) => `${n} ${m}`))} from the dead, +${out.renown} renown.${rooms ? ` They wrecked ${rooms} first: the masons need ${days} day${days === 1 ? '' : 's'}.` : ''}`, {good: true, col: L.cols[0], replay: L.start, site: L.site});
   } else {
     let after = ' The treasure room was never touched.'; if (!lost && out.wiped){ out.renown = lossFrom(RL.renown, RL.rank, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }      /* (never below what the present rank needs, as a lost dungeon: realm.js lossFrom) */
-    if (!lost && out.renown) after = ` -${out.renown} renown.${after}`; if (lost) after = takeLoss(g, out, gr, s);
-    feed(g, `${out.wiped ? `Everyone who stood for the hall went down. The horde from ${where} did as it pleased and left` : `The horde from ${where} could not be broken, and left when it had had enough`}.${rooms ? ` ${The(rooms)} ${out.wrecked.length > 1 ? 'are' : 'is'} wrecked and no use until the masons have done, about ${days} day${days === 1 ? '' : 's'}.` : ''}${after}`, {bad: true, col: L.cols[0], replay: L.start, site: L.site});
+    if (!lost && out.renown) after = ` -${out.renown} renown.${after}`; let more = ''; if (lost) [after, more] = takeLoss(g, out, gr, s);
+    feed(g, `${out.wiped ? `Everyone who stood for the hall went down. The horde from ${where} did as it pleased and left` : `The horde from ${where} could not be broken, and left when it had had enough`}.${rooms ? ` ${The(rooms)} ${out.wrecked.length > 1 ? 'are' : 'is'} wrecked and no use until the masons have done, about ${days} day${days === 1 ? '' : 's'}.` : ''}${after}`, {bad: true, col: L.cols[0], replay: L.start, site: L.site}); if (more) feed(g, more, {bad: true, site: L.site});
   }
   return out; }
 export const MON_TIPS = {

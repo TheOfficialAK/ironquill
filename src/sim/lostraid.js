@@ -94,20 +94,21 @@ export function lootForCompany(g, lv){ const at = ((g.realm || {}).trip || {}).p
 
 /* ---------------------------------------------------------------- the loss itself */
 /* out is the raid's record (vault.js settleRaid), its rooms already with the masons; site the horde's dungeon, null for a
-   great beast. Returns the words that follow in the feed */
+   great beast. Returns the words that follow in the feed, and a line of its own after them */
 export function takeLoss(g, out, gr, site){
   const RL = g.realm, M = monOf(g), t = g.clock || 0, w = out.wiped ? 1 : 0; let say = '';
   if (out.wrecked.length){ billRooms(g, out.wrecked); const b = out.wrecked.map(id => billOf(g, id)), gold = b.reduce((a, q) => a + q.gold, 0); out.bill = gold; say += ` They will ask about ${whole(gold)} gold and materials for it, and work at half pace unpaid.`; }
-  if (site){ const items = dragOff(g, !!w); out.taken = items.map(it => it.name); out.lootAt = the(site.name);
+  if (site){ say += ' The gold and the trophies were never touched.\n'; const items = dragOff(g, !!w); out.taken = items.map(it => it.name); out.lootAt = the(site.name);
     if (items.length){ const L = lootOf(g).find(q => q.site === site.id); if (L){ L.items.push(...items); L.day = dayNo(g); } else M.loot = [...lootOf(g), {site: site.id, name: the(site.name), day: dayNo(g), items}];
-      say += ` From the stash they dragged ${list(out.taken)} off to ${out.lootAt}. Clear it and ${items.length > 1 ? 'they come' : 'it comes'} home.`; }
-    else say += ' They found nothing loose in the stash worth carrying.'; }
+      say += `The horde dragged ${list(out.taken)} from the stash off to ${out.lootAt}. Clear it and ${items.length > 1 ? 'they come' : 'it comes'} home.`; }
+    else say += 'The horde found nothing loose in the stash worth carrying.'; }
+  else say += ' The gold, the stash and the trophies were never touched.\n';
   const until = t + LOST.low[w]*DAY, k = LOST.k[w], L0 = M.low && t < M.low.until ? M.low : null; M.low = {until: Math.max(until, L0 ? L0.until : 0), k: Math.max(k, L0 ? L0.k : 0)}; out.low = LOST.low[w];
   const gone = new Set(awayNames(g)); for (const [n, h] of Object.entries(g.heroes || {})){ const m = h.mood || 0; h.mood = gone.has(n) ? Math.min(m, Math.max(LOST.floor, m - LOST.away)) : Math.max(-1, m - k/2); }
   say += ` The guild is shaken: spirits stay low for about ${nDays(out.low)}.`;
   out.renown = lossFrom(RL.renown, RL.rank, Math.round(LOST.renown[w]*(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr))); RL.renown -= out.renown;
   if (out.renown) say += ` -${whole(out.renown)} renown.`;
-  return say + ' The gold and the trophies were never touched.'; }
+  return say.split('\n').map((q, i) => i ? q.trim() : q); }      /* [the raid's own line goes on with this, a second line for the feed] */
 
 /* ---------------------------------------------------------------- said on the screens */
 /* a wrecked room's bill on its own page (view/hud.js): {text, why: null when your own hand can pay it now, cost} or null */
@@ -126,8 +127,8 @@ export function lossWords(L){ return list([(L.wrecked || []).length ? `${L.wreck
 export function lootEntries(g){ const Q = g.qlog || {};
   return lootOf(g).map(L => { const s = siteById(L.site), key = 'horde:' + L.site, names = L.items.map(it => it.name), sq = fixSquads(g).list.find(q => q.trip && q.trip.site === L.site), many = names.length > 1, why = s ? blocked(g, s) : null;
     return {key, src: 'horde', kind: 'TAKEN BY A HORDE', tip: 'hordeLoot', main: false, title: `Out of ${L.name}`, state: 'accepted', tracked: Q.track === key, need: `Clear ${L.name}.`, now: `Clear ${L.name} and bring ${many ? 'them' : 'it'} home.`,
-      where: s ? s.name : L.name, why: `${The(list(names))}, dragged out of the guild's stash when the hall was lost on ${onDay(L.day, g)}.`, target: {site: L.site, far: `${L.name} is a squad's work`, chip: sq ? 'A SQUAD IS ON IT' : 'A SQUAD\'S WORK'}, by: 'the Steward', canDrop: false, story: null, giver: null, say: null,
-      needs: [['TAKEN', `${list(names)}.`], ['LIES IN', `${L.name}${s ? `, a dungeon of level ${siteLevel(g, s)}` : ''}.`], ['WHO', 'The Company or any of the guild\'s squads. Clearing it brings everything home at once.']], terms: names.map(the), due: {none: 'No set day: it lies there until the guild comes for it.'}, beats: [], ahead: null, ask: null,
+      where: s ? s.name : L.name, why: `${list(names)}, dragged out of the guild's stash when the hall was lost on ${onDay(L.day, g)}.`, target: {site: L.site, far: `${The(L.name)} is a squad's work`, chip: sq ? 'A SQUAD IS ON IT' : 'A SQUAD\'S WORK'}, by: 'the Steward', canDrop: false, story: null, giver: null, say: null,
+      needs: [['LIES IN', `${L.name}${s ? `, a dungeon of level ${siteLevel(g, s)}` : ''}.`], ['WHO', 'The Company or any of the guild\'s squads. Clearing it brings everything home at once.']], terms: names, due: {none: 'No set day: it lies there until the guild comes for it.'}, beats: [], ahead: null, ask: null,
       stew: Q.track === key ? 'You asked for this one first. I will take the Company there as soon as the hall is safe and the wounded are seen to.' : sq ? 'A squad is on its way there now.' : why ? `It cannot be entered yet: ${why}.` : 'I send the first squad that is up to it. PURSUE NOW if you want the Company to go itself.'}; }); }
 export const LOSTRAID_TIPS = {
   masonsBill: {title: 'The masons\' bill', what: 'After a raid the hall lost to monsters, the masons ask for gold and materials to mend each wrecked room, about a third of what its tier cost to build.', forWhat: 'Paid, they work at their full pace. Unpaid they go on at half pace, and a room they finish unpaid is finished all the same.',
