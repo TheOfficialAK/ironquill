@@ -24,6 +24,7 @@
    fit it, after whoever was called has travelled there.
    Hard but fair: nobody is lost; a hunt lost costs wounds of hours, mood and time. Seeded: each day's and hour's own stream,
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
+import { says } from './squadnames.js';
 import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { noteRecent } from './recent.js';
@@ -281,7 +282,7 @@ export function callSquads(g, dest, arrive, room, co){
   for (const W of ways){ const q = W.q; if (out.length >= BEAST.squads || left < 3) break;
     const party = W.fit.slice(0, left); left -= party.length;
     const T = setWay(g, W, dest, party, hashSeed('squadhunt', q.id, t0 | 0) >>> 0, arrive + 3*HOUR);
-    out.push({id: q.id, name: q.name, names: party.slice(), way: W.word, arrive: T.arrive}); feed(g, `${q.name} ride ${W.word} to join the hunt at ${(placeById(dest) || siteById(dest) || {}).name || 'the beast'}.`, {squad: q.id}); }
+    out.push({id: q.id, name: q.name, names: party.slice(), way: W.word, arrive: T.arrive}); feed(g, `${says(q.name, 'rides')} ${W.word} to join the hunt at ${(placeById(dest) || siteById(dest) || {}).name || 'the beast'}.`, {squad: q.id}); }
   return out; }
 /* the squads called stay at the beast's village until the fight is done, then ride home (their trip's done and end) */
 export function squadsWait(g, called, dest, until){ for (const s of called || []){ const q = fixSquads(g).list.find(z => z.id === s.id); if (!huntTripOf(q)) continue; homeFrom(g, q, until + 3*HOUR); } }

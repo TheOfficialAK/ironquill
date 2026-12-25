@@ -17,6 +17,7 @@ import { WAYS, CLIMB_WINGS, climbWhy } from '../sim/climb.js';
 import { FOOT_ID } from '../sim/unending.js';
 import { climbChoices, hostClimb, climbWaiting } from '../sim/waitroom.js';
 import { epicOn } from '../sim/epic.js';
+import { does } from '../sim/squadnames.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
@@ -25,7 +26,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export function climbPlanWords(G, C, pick){ const T = G.realm.trip, atFoot = !!(T && T.phase === 'home' && T.place === FOOT_ID), P = pick.map(k => C.choices.find(c => c.key === k)).filter(Boolean);
   if (!P.length) return atFoot ? {label: 'CLIMB NOW', say: 'The Company climbs alone, setting out from the Foot as soon as it is rested.'} : {label: 'CLIMB ALONE', say: 'The Company makes for the Foot and climbs alone once it is there; another guild may still join it in the waiting room.'};
   const sq = P.filter(c => c.own), hrs = Math.max(0, ...sq.map(c => c.hours || 0));
-  return {label: 'GATHER AT THE FOOT', say: `${atFoot ? 'The Company waits at the Foot' : 'The Company makes for the Foot'}${sq.length ? `, ${sq.map(c => c.name).join(' and ')} ride${sq.length === 1 ? 's' : ''} there by the roads${hrs ? ` (about ${hrs} hours)` : ''}` : ''}, and the climb sets out once every party is there. You can follow it in the waiting room.`}; }
+  return {label: 'GATHER AT THE FOOT', say: `${atFoot ? 'The Company waits at the Foot' : 'The Company makes for the Foot'}${sq.length ? `, ${sq.map(c => c.name).join(' and ')} ${sq.length === 1 ? does(sq[0].name, 'rides') : 'ride'} there by the roads${hrs ? ` (about ${hrs} hours)` : ''}` : ''}, and the climb sets out once every party is there. You can follow it in the waiting room.`}; }
 export function climbMusterSheet(h, g, x, y, w, ht){
   const G = h.guild, m = h.modal, way = m.way, from = m.from, B = [], tb = (s, col, tip, after) => B.push(h.tb(g, s, x + 10, w - 20, col, after == null ? 4 : after, tip));
   const head = (t, tip) => B.push({h: 16, title: true, draw: by => { h.tipT(g, t, x + 10, by + 3, GOLD, 'left', tip); g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 13, w - 20, 1); }});

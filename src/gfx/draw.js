@@ -114,10 +114,10 @@ export function speechBubble(g, x, y, w, h, tx, fill, edge, px = null, n = 4){
   for (let i = 0; i < n; i++){ const half = TAIL_HALF(i, n) - 1; if (half >= 0) g.fillRect(cx(i) - half, y + h + i, half*2 + 1, 1); }
 }
 /* a group's tag: rounded, rimmed in the group's colour, with a point under it at x; returns its box {x, y, w, h} (the
-   point included). y is the tag's top */
-export function groupTag(g, x, y, w, col, back){
+   point included). y is the tag's top, h its height without the point (a second line in it: a squad's captain, 433) */
+export function groupTag(g, x, y, w, col, back, h = 11){
   const bx = Math.round(x - w/2); col = col || '#f2c55e';
-  g.fillStyle = col; g.fillRect(bx + 1, y, w - 2, 11); g.fillRect(bx, y + 1, w, 9); g.fillRect(Math.round(x) - 2, y + 11, 5, 1); g.fillRect(Math.round(x) - 1, y + 12, 3, 1);
-  g.fillStyle = back || '#16121e'; g.fillRect(bx + 1, y + 1, w - 2, 9);
-  return {x: bx, y, w, h: 13};
+  g.fillStyle = col; g.fillRect(bx + 1, y, w - 2, h); g.fillRect(bx, y + 1, w, h - 2); g.fillRect(Math.round(x) - 2, y + h, 5, 1); g.fillRect(Math.round(x) - 1, y + h + 1, 3, 1);
+  g.fillStyle = back || '#16121e'; g.fillRect(bx + 1, y + 1, w - 2, h - 2);
+  return {x: bx, y, w, h: h + 2};
 }

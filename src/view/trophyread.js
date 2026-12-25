@@ -11,6 +11,7 @@ import { trophiesSeen } from '../sim/tourneyseen.js';      // (nothing before it
 import { isGreat, trophyTier } from '../sim/vault.js';
 import { bossSpec } from '../sim/monsters.js';
 import { EPICS } from '../sim/epic.js';
+import { mid } from '../sim/squadnames.js';
 
 /* a trophy's own glow, drawn on the one budget of added light (view/fxbudget.js takeGlow): a Rift's shard in its violet,
    the heart of a Rift of the hardest kind deeper and stronger, a master of the mythic grades (IX and X, and the epics'
@@ -54,7 +55,7 @@ export function trophyStory(g, t){
   else if (site){ const s = siteById(site); out.kind = /^rift:/.test(String(t.look || '')) ? (t.rift === 'hard' ? 'The heart of a Hollow Rift of the hardest kind.' : 'A shard of a Hollow Rift.') : isGreat(t) ? 'A great head.' : 'A master\'s head, from its first clear.';
     if (s) out.where = `At ${the(s.name)}, Grade ${roman(s.grade)}.`; else { const w = String(t.name).match(/(?:master|shard|heart-shard) of (.+?)(?:, a Rift.*)?$/); if (w) out.where = `At ${the(w[1])}, a place now gone.`; }
     const F = (fame.firsts || {})[t.grade]; if (F && F.site === site) out.who = F.by ? `Felled by the squad ${F.by}.` : 'Felled by the Company.';
-    else { const run = runs.filter(r => r.site === site && r.won && Math.abs((r.day || 0) - (t.day || 0)) <= 1).pop(); if (run && run.who && run.who.length) out.who = `Felled by ${listOf(run.who.map(w => w.n))}${run.squadName ? `, of ${run.squadName}` : ''}.`; } }
+    else { const run = runs.filter(r => r.site === site && r.won && Math.abs((r.day || 0) - (t.day || 0)) <= 1).pop(); if (run && run.who && run.who.length) out.who = `Felled by ${listOf(run.who.map(w => w.n))}${run.squadName ? `, of ${mid(run.squadName)}` : ''}.`; } }
   if (!out.who) out.missing.push('who'); if (!out.where) out.missing.push('where');
   return out; }
 /* the card's lines, in the order shown (whatever was not written down said so once, plainly) */

@@ -25,6 +25,7 @@ import { ROUND_WORD } from '../sim/tourney.js';
 import { FEEL } from './tapfeel.js';
 import { liveDraw } from './framepace.js';
 import { whole } from '../sim/numfmt.js';
+import { isMany } from '../sim/squadnames.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', SHADOW = 'rgba(20,16,34,';
 export const WATCH = {herald: 4.5, ribbon: 26, score: 20, card: 64};      // seconds the herald's card stands; the ribbon's, the scoreboard's and the work card's heights (px)
@@ -110,7 +111,7 @@ function boutCard(hud, g, W, navY, C){ const b = C.F.b, beast = b.kind === 'beas
   if (b.won && b.purse){ T(g, 'THE KING\'S PURSE', W/2, R.y + 31, FAINT, 'center'); goldLine(g, W/2, R.y + 41, b.purse, C, R.w); }
   hud.hits.push({x: R.x, y: R.y, w: R.w, h, fn: () => {}, tip: b.other ? 'tourneySideBout' : b.kind === 'beast' ? 'tourneyBeast' : joust ? 'tourneyJoust' : 'tourneyBout'}); }
 function workCard(hud, g, W, navY, C){ const R0 = C.F.R, H0 = HOUSES[R0.house] || (R0.house ? {name: R0.house} : null), h = WATCH.card, R = card(g, W, navY, h);
-  const head = R0.won ? `${R0.who} clear ${R0.dest}` : `${R0.who} fall back from ${R0.dest}`, note = R0.notice === 'urgent' ? 'The urgent notice is answered; the town is grateful.' : R0.notice === 'patron' ? `${H0 ? H0.name : 'The patron'} hears it done.` : R0.kind === 'squad' ? 'The squad\'s share comes home.' : R0.kind === 'lend' ? 'The hero comes home with the fee.' : 'The run\'s share comes home.';
+  const one = R0.kind === 'squad' && !isMany(R0.who) ? 's' : '', head = R0.won ? `${R0.who} clear${one} ${R0.dest}` : `${R0.who} fall${one} back from ${R0.dest}`, note = R0.notice === 'urgent' ? 'The urgent notice is answered; the town is grateful.' : R0.notice === 'patron' ? `${H0 ? H0.name : 'The patron'} hears it done.` : R0.kind === 'squad' ? 'The squad\'s share comes home.' : R0.kind === 'lend' ? 'The hero comes home with the fee.' : 'The run\'s share comes home.';
   T(g, R0.title, W/2, R.y + 7, GOLD, 'center'); T(g, fit(head, R.w - 16), W/2, R.y + 19, R0.won ? CREAM : AMBER, 'center'); T(g, fit(R0.won ? note : 'They come home hurt, but whole.', R.w - 16), W/2, R.y + 31, DIM, 'center');
   if (R0.gold > 0) goldLine(g, W/2, R.y + 45, R0.gold, C, R.w); else T(g, 'Nothing paid this time.', W/2, R.y + 45, FAINT, 'center');
   hud.hits.push({x: R.x, y: R.y, w: R.w, h, fn: () => {}, tip: 'watchWork'}); }

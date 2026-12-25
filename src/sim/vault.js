@@ -5,6 +5,7 @@
    Greedy ones may skim, and it shows in the ledger). Raider and nemesis rivals in the guild's power band scout the hall,
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
+import { earnIn } from './squadnames.js';
 import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp does not raid (14 Dec)
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { gemSpent } from './gemkeep.js';      // gems truly gone by design, the policing's count (iq-m5-353)
@@ -434,7 +435,7 @@ export function settleRaid(g){
     for (const z of jointOf(g, L)) touchRival(g, z, -15, 'raid', 'Their joint raid on «G»\'s hall was beaten off.');
     if (L.joint) feed(g, `The hall held against them all! The joint raid of ${raidNames({name: L.name, joint: L.joint})} is beaten off.`, {good: true, col: L.cols[0], rival: L.by, jraid: true});
     feed(g, `The hall held! ${L.name}'s raid is beaten off${out.fallen ? `, ${out.fallen} of them left on the flagstones` : ''}: +${out.renown} renown${out.gear.length ? `, and ${out.gear.length} piece${out.gear.length > 1 ? 's' : ''} of their gear` : ''}.`, {good: true, col: L.cols[0], rival: L.by, replay: L.start});
-    tidy(g);
+    tidy(g); earnIn(g, L.inputs.defenders.map(d => d.name).filter(n => !out.downed.includes(n)), 'hall');      /* (a squad that held it may earn a new name) */
   } else {
     // the plan: 15-35% of the gold above the reserve and 2-5 unlocked items, best first; a trophy; some renown
     // (iq-m5-403) a raid fought with the trophy hall in it (res.relic set): the gold and the pieces only in the sacks that

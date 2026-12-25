@@ -90,6 +90,8 @@ export const PURSE = {days: 28, low: 3, rest: 2};
 const money = n => whole(n || 0);
 const callOf = h => `${(h && h.cls) || 'hero'} ${(h && h.lv) || 1}`;
 
+/* who leads a squad, short, under its name wherever it is shown (433) */
+export const ledBy = (G, q) => `${canCaptain(G.heroes[q.leader]) ? 'Captain' : 'Led by'} ${String(q.leader || 'nobody').split(' ')[0]}`;
 /* the Muster board's words (view/mustersheet.js): who leads a squad, its order and its purse */
 export function leadLine(G, q){ const h = G.heroes[q.leader] || {};
   if (canCaptain(h)) return `Captain ${q.leader} (${callOf(h)}${captainByYou(q) ? ', chosen by you' : ''})${captainLodges(G, q.leader) ? ', who lodges on Captains\' Row' : ''}, with ${q.members.length - 1} more.`;

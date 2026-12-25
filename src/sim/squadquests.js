@@ -12,6 +12,7 @@
    the hall is threatened. The pay is the town's purse, of which the guild keeps a tenth like a squad's contract, a quarter
    of the renown a like deed would bring, and a little XP for those who went; a failed hunt or a lost wagon pays nothing
    and may leave a light wound. Seeded from the hall clock: the same hours give the same quests and the same endings. */
+import { says, its, mid } from './squadnames.js';
 import { rng, hashSeed } from './rng.js';
 import { GRADES, HOUR, numScale, xpNeed, gainXp, dayNo, pathLen, siteById, renownFor, gradeOfLevel } from './realm.js';
 import { PLACES, placeById } from './world.js';
@@ -110,13 +111,13 @@ export function settleQuest(g, q, T, won, poolK){
   return out;
 }
 /* the feed's words when a squad takes a quest up, and when it ends */
-export const takeLine = (q, Q) => `${q.name} take up ${Q.title}: work of their own, from the notice board in ${nameOf(Q.from)}.`;
+export const takeLine = (q, Q) => `${says(q.name, 'takes up')} ${Q.title}: work of ${its(q.name)} own, from the notice board in ${nameOf(Q.from)}.`;
 export function endLine(q, Q, o){
   const pay = o.gold ? `: ${o.gold} gold for the guild${o.renown ? ' and a little renown' : ''}` : '';
   if (Q.kind === 'bounty') return o.ok ? `${q.name} brought down ${Q.beast} round ${nameOf(Q.from)}${pay}.` : `${q.name} lost the trail of ${Q.beast} round ${nameOf(Q.from)} and came away with nothing${o.hurt ? `; ${o.hurt} was mauled and must mend` : ''}.`;
-  if (Q.kind === 'escort') return o.ok ? `${q.name} saw the merchant's wagons safe from ${nameOf(Q.from)} to ${nameOf(Q.to)}${pay}.` : `Bandits cut a wagon out of the train ${q.name} guarded on the road to ${nameOf(Q.to)}; the merchant would not pay${o.hurt ? `, and ${o.hurt} took a blow` : ''}.`;
+  if (Q.kind === 'escort') return o.ok ? `${q.name} saw the merchant's wagons safe from ${nameOf(Q.from)} to ${nameOf(Q.to)}${pay}.` : `Bandits cut a wagon out of the train ${mid(q.name)} guarded on the road to ${nameOf(Q.to)}; the merchant would not pay${o.hurt ? `, and ${o.hurt} took a blow` : ''}.`;
   if (Q.kind === 'deliver') return o.ok ? `${q.name} delivered ${Q.goods} to ${nameOf(Q.from)}${pay}.` : `${q.name} reached ${nameOf(Q.from)} with ${Q.goods} spoiled by the road; nothing was paid.`;
-  return o.ok ? `${nameOf(Q.from)} pays ${q.name} for clearing ${(siteById(Q.site) || {name: 'the lair'}).name}${pay}.` : `${q.name} could not clear ${(siteById(Q.site) || {name: 'the lair'}).name} for ${nameOf(Q.from)}, and the town's purse stays shut.`;
+  return o.ok ? `${nameOf(Q.from)} pays ${mid(q.name)} for clearing ${(siteById(Q.site) || {name: 'the lair'}).name}${pay}.` : `${q.name} could not clear ${(siteById(Q.site) || {name: 'the lair'}).name} for ${nameOf(Q.from)}, and the town's purse stays shut.`;
 }
 /* where a squad on a quest is, in words, by its phase */
 export function questWhere(g, T, phase){

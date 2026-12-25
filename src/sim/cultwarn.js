@@ -5,6 +5,7 @@
 // night. The Steward may bring the Company there when it is within reach (the rebuilt town's call's reach, sim/works.js
 // REBUILD_CALL), and a squad at home on guard or taking contracts may ride out and hold it, as an ally does
 // (sim/changes.js heldTogether): it is there for the night by the roads, and fights it for real (iq-m5-411).
+import { says } from './squadnames.js';
 import { rng, hashSeed } from './rng.js';
 import { workDone } from './workuse.js';
 import { DAY, HOUR, dayNo } from './realm.js';
@@ -60,7 +61,7 @@ function sendSquad(g, W, P){
     if (!best || hrs < best.hrs) best = {q, hrs, path}; }
   if (!best) return; const q = best.q, t0 = g.clock || 0, arrive = t0 + best.hrs*HOUR, done = at*HOUR + 2*HOUR, back = legHours(g, pathBetween(P.id, 'hall', g));
   q.trip = {hold: P.id, dest: P.id, party: q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n])), start: t0, arrive, done, end: done + back*HOUR, path: best.path, legs: best.path.legs || null, legsB: null, order: orderOf(q)};
-  W.squad = q.id; feed(g, `${q.name} rides out to hold ${P.name} against the Cult tonight.`, {good: true}); }
+  W.squad = q.id; feed(g, `${says(q.name, 'rides out')} to hold ${P.name} against the Cult tonight.`, {good: true}); }
 /* the night, for the squad holding the town: {held, q, o, time} or null (no squad there); fought for real by its own
    heroes' gear, skills and levels against the Cult's raid (sim/callsquads.js nightFight, iq-m5-411: no dice) */
 export function squadHolds(g, W){
@@ -102,17 +103,17 @@ function companyRow(g, W){ const P = placeById(W.place), from = companyPlace(g),
 export function warnHelp(g, W){ W = W || cultWarned(g); const P = W && placeById(W.place); if (!P) return null;
   const sent = W.squad != null ? ((g.squads && g.squads.list) || []).find(q => q.id === W.squad && q.trip && q.trip.hold === W.place) || null : null;
   const rows = callAnswerers(g, warnCall(W)).filter(z => z.who === 'squad'), company = companyRow(g, W), can = rows.filter(z => z.can);
-  if (sent) for (const z of rows) if (z.can){ z.can = false; z.pick = false; z.why = `${sent.name} rides already: one squad holds a town`; }
+  if (sent) for (const z of rows) if (z.can){ z.can = false; z.pick = false; z.why = `${says(sent.name, 'rides')} already: one squad holds a town`; }
   if (!sent && !can.length && company.can) company.pick = true;
   return {W, P, rows, company, sent, none: !sent && !rows.some(z => z.can) && !company.can}; }
 /* SEND HELP: who = {squad: id} or {company: true}. Returns null or why not */
 export function sendHelp(g, who){ const W = cultWarned(g); if (!W) return 'The Cult\'s raid has passed.'; const V = warnHelp(g, W), P = V && V.P; if (!P) return 'That town is gone.';
   if (who && who.company){ if (!V.company.can) return `The Company cannot: ${V.company.why}.`; if (V.company.here) return `The Company is in ${P.name} already, and stays for the night.`;
     if (!setNext(g, W.place)) return `The Company cannot make for ${P.name}.`; feed(g, `The Company makes for ${P.name}, to stand with it against the Cult tonight.`, {good: true}); return null; }
-  if (V.sent) return `${V.sent.name} rides for ${P.name} already.`;
+  if (V.sent) return `${says(V.sent.name, 'rides')} for ${P.name} already.`;
   const z = V.rows.find(y => who && y.id === who.squad); if (!z) return 'That squad is no longer in the guild.'; if (!z.can) return `${z.name} cannot go: ${z.why}.`;
   const q = g.squads.list.find(y => y.id === z.id), t0 = g.clock || 0, arrive = z.way.start + z.way.hours*HOUR, done = raidHourOf(W)*HOUR + 2*HOUR;
   const raw = pathBetween(P.id, 'hall', g) || [], back = withNights(raw, hourOfClock(done)), bh = legHours(g, back) || 1;
   const back0 = homeBefore(g, q);      /* (turned from the road: its way home, should it be called back, iq-m5-426) */
   q.trip = markOwn({...(back0 ? {back0} : {}), hold: P.id, dest: P.id, party: z.fit.slice(), start: t0, arrive, done, end: done + bh*HOUR, path: z.way.path, legs: z.way.legs || null, legsB: back.legs || null, order: orderOf(q)});
-  W.squad = q.id; feed(g, `${q.name} rides out to hold ${P.name} against the Cult tonight.`, {good: true, squad: q.id}); return null; }
+  W.squad = q.id; feed(g, `${says(q.name, 'rides out')} to hold ${P.name} against the Cult tonight.`, {good: true, squad: q.id}); return null; }

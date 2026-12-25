@@ -55,6 +55,7 @@ const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
 import { touchOf } from './touches.js';      // a room's own finishing touches, for the talk of one just up (the owner, 12 Dec)
+import { mid } from './squadnames.js';
 const roadShort = s => stretchName(s).replace(/^the road from .+ to /, 'the road to ');      // short enough for a bubble
 const WATER_IDS = ['pirates', 'overboard', 'fogbank', 'passenger', 'fishing', 'squall', 'stowaway', 'seabeast', 'harbourtoll', 'stranded'];      // (the water's own events, sim/events.js, iq-m5-256)
 
@@ -1588,11 +1589,11 @@ export const TOPICS = [
   // a squad that took up an urgent notice on purpose (iq-m5-327, sim/squads.js urgentFor)
   {id: 'squad_urgent', feat: ['iq-m5-327'], where: 'hall,town,camp', w: 1.5,
     live: g => { const q = ((g.squads && g.squads.list) || []).find(z => z.trip && z.trip.urgent); const s = q && siteById(q.trip.site); return q && s ? {squad: q.name, site: s.name} : null; },
-    say: L('{squad} took the urgent notice. Good for them.', 'proud|{squad} rode for {site} the day the notice went up.', 'Half again the gold, if {squad} are quick about it.',
-      'tense|An urgent notice. I hope {squad} know what they\'re in for.', 'wry|{squad} got to the board before we did.'),
+    say: L('{squad} took the urgent notice. Good for them.', 'proud|{squad} rode for {site} the day the notice went up.', 'Half again the gold, if {squad} can be quick about it.',
+      'tense|An urgent notice. I hope {squad} went in with open eyes.', 'wry|{squad} got to the board before we did.'),
     ex: L(['Who took the urgent notice?', '{squad}. They\'re on the road to {site} now.'], ['Will they make it in time?', 'If they don\'t dawdle. The Steward reckoned they would.'],
       ['proud|Is that one of ours on the urgent notice?', 'It is. {squad}, off to {site}.']),
-    house: L('{squad} left before breakfast. An urgent notice, the clerk said.', 'The clerk struck the urgent notice off. {squad} have it.'),
+    house: L('{squad} left before breakfast. An urgent notice, the clerk said.', 'The clerk struck the urgent notice off. {squad} took it.'),
     folk: L('One of the «G»\'s squads took the urgent notice, they said.', 'Saw {squad} ride out. Something urgent at {site}.')},
   {id: 'bell_rung', feat: ['iq-m5-216'], where: 'town,hall,camp', w: 2,
     live: g => { const B = (g.realm && g.realm.bells) || [], t = g.clock || 0, b = B.filter(x => t >= x.at && t - x.at <= 48*HOUR).slice(-1)[0]; return b ? {town: placeName(b.place) || 'the town', by: b.name || 'raiders'} : null; },
@@ -1742,7 +1743,7 @@ export function parseLine(s, T){ const P = String(s).split('|'), text = P.pop();
 /* does a line's sub-key fit the situation as it is (the slots' k, wrong, mode, season, or a slot that is set) */
 const fits = (keys, v) => keys.every(k => (k === 'open' ? v.wrong === null : k === 'called' ? !!v.cap : k === 'road' ? !!v.road : k === 'won' ? v.won === true : k === 'lost' ? v.won === false : k === 'port' ? !!v.port :
   Object.values(v).includes(k)));
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null && v[k] !== false && v[k] !== true ? String(v[k]) : m);
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (m, k, at) => v[k] != null && v[k] !== false && v[k] !== true ? k === 'squad' && /[a-z,] $/.test(t.slice(0, at)) ? mid(v[k]) : String(v[k]) : m);      /* (a squad called The something keeps its capital only where a sentence starts, 433) */
 /* a test hook for the policing: situations forced on with their slots ({id: slots}) */
 TOPICS.push(...NEW_TOPICS, ...NORTH_TOPICS, ...NORTH_DEEP_TOPICS, ...NORTH_SET_TOPICS);      // the north's talk (M6.7, iq-m5-352; sim/northtalk.js)
 export const TOPIC_FORCE = {on: null};
@@ -1859,6 +1860,7 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'squad-names': {what: 'the squads\' own names: how they came by them, and a new one earned by a great deed', topics: ['squad_name', 'squad_renamed']},
   'iq-m5-395': {what: 'the Ashen Cult\'s last raid on the hall, and the Cult broken', topics: ['cult_lastraid', 'cult_broken']},
   'high-dungeons': {what: 'the places the old seat sealed near the hall: their clouds lifting from rank C, and a door won through with its key brought home', topics: ['old_doors', 'door_key', 'far_door', 'far_won']},
   'raid-hall': {what: 'the treasure room behind the great hall and its defence, and the Counting House: the Steward at his desk, the clerks, the couriers and the guard at its door', topics: ['counting_house']},
@@ -2035,7 +2037,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
-  old_doors: [{site: 'the Siege Cistern'}], far_door: [{site: 'the Refectory of Saint Oll', tale: 'there are still forty candles burning down that old lead mine'}], far_won: [{site: 'the Refectory of Saint Oll'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
+  squad_name: [{squad: 'No Quarter', chief: 'Halvard'}], squad_renamed: [{squad: 'Grave Tidings', was: 'No Quarter'}], old_doors: [{site: 'the Siege Cistern'}], far_door: [{site: 'the Refectory of Saint Oll', tale: 'there are still forty candles burning down that old lead mine'}], far_won: [{site: 'the Refectory of Saint Oll'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
   tourney_watch: ['on', 'onhere', 'won', 'wonhere'].map(k => ({k, foe: 'the Gilded Horn', round: 'the half-final'})),      // (iq-m5-349)
@@ -2081,7 +2083,7 @@ export const SAMPLES = {
   tier_up: [{room: 'the forge'}], hall_proud: [{}], lodging_up: [{room: 'the Bunkhouse'}], ward_muster: [{}], ward_after: [{who: 'Gareth'}], great_guilds: [{guild: 'The Gilded Horn'}],
   story_salt: [{k: 'quay'}, {k: 'moonwater'}, {k: 'courier'}, {k: 'ledger'}], story_cinder: [{k: 'warmwind'}, {k: 'clinker'}, {k: 'assay'}, {k: 'slagsmoke'}, {k: 'shafts'}, {k: 'slaggate'}],
   story_fen: [{k: 'cords'}, {k: 'priory'}, {k: 'causeway'}, {k: 'knot'}], story_frost: [{k: 'skald'}, {k: 'passway'}, {k: 'wolfsgate'}, {k: 'ridge'}],
-  bell_rung: [{town: 'Greywater', by: 'The Gilded Horn'}], cult_fires: [{town: 'Fenwick'}], squad_urgent: [{squad: 'Hale\'s Lanterns', site: 'the Sunken Crypt'}], bridge_wash: [{near: 'Fenwick', k: 'mending'}, {near: 'Fenwick', k: 'mended'}], ferry_bell: [{ferry: 'Fenwick Ferry'}],
+  bell_rung: [{town: 'Greywater', by: 'The Gilded Horn'}], cult_fires: [{town: 'Fenwick'}], squad_urgent: [{squad: 'No Quarter', site: 'the Sunken Crypt'}], bridge_wash: [{near: 'Fenwick', k: 'mending'}, {near: 'Fenwick', k: 'mended'}], ferry_bell: [{ferry: 'Fenwick Ferry'}],
   gull_back: [{k: 'calm'}, {k: 'rough'}, {k: 'cave'}], fitted: [{place: 'Saltmere'}], wake_mark: [{place: 'Millbrook', saint: 'Saint Aldric'}],
   finder: [{k: 'leaving', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'stand', stand: 'Halvard'}, {k: 'away', guild: 'The Gilded Horn', ours: 'company', s: 'standing'}, {k: 'soon', guild: 'The Gilded Horn', ours: 'hall'}, {k: 'queued'}],
   worked: [{land: 'fen'}, {land: 'cinder'}], water: [{}], kit: [{}],
@@ -2112,7 +2114,7 @@ export const SAMPLES = {
   set_types: [{who: 'Odrin', path: 'Pyromancer', set: 'the Cinderborn', type: 'slayer'}, {who: 'Brynja', path: 'Ravager', set: 'the Oathbound', type: 'front line'}],
   sets: [{set: 'the Oathbound', k: 'found'}, {set: 'the Oathbound', site: 'Sixth Dawn', k: 'quest'}, {set: 'the Oathbound', k: 'whole'}],
   raid_coming: [{by: 'The Gilded Horn', cap: 'Halvard', road: true}, {by: 'The Gilded Horn', cap: null, road: false}], raid_after: [{by: 'The Gilded Horn', won: true}, {by: 'The Gilded Horn', won: false}],
-  reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Halvard\'s Wardens', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};
+  reunion: ['mend', 'company', 'loan', 'squad', 'standin', 'trip', 'epic'].flatMap(from => ['them', 'me'].flatMap(side => ['glad', 'worry', 'sober'].map(tone => ({side, who: 'Brynja', from, tone, stand: 'Halvard', guild: 'The Gilded Horn', squad: 'Grave Tidings', rec: {names: ['Brynja'], from, t: 0, since: 0}}))))};
 Object.assign(SAMPLES, NEW_SAMPLES, NORTH_SAMPLES, NORTH_DEEP_SAMPLES, NORTH_SET_SAMPLES);
 /* the guild's guards on their rounds (iq-m5-336a; the user: "a couple of guards ... that patrol the compound but greet people
    and some basic natural language"). Each situation: the heroes' own talk of them (say, ex), and the guards' greet (a nod
@@ -2296,3 +2298,20 @@ TOPICS.push(
     say: L('proud|{site}, done. I\'d like that on my stone.', 'calm|I dreamt I was still in {site}. Woke up and counted us all.', 'wry|I\'ll tell the story of {site} better with a drink in me.', 'grim|I felt a bit sorry for it, at the end. Only a bit.'),
     ex: L(['proud|We did it. {site}.', 'We did. Say it again tomorrow, I might believe it.'], ['calm|What do you remember of it?', 'Your back. I stayed behind it.']),
     folk: L('proud|The «G» walked back out of {site}. I\'d not have bet on it.', 'calm|It\'s quieter at night, since {site}. You notice it.')});
+/* the squads' own names (433, sim/squadnames.js): how they came by them, and one lately earned by a great deed. Every line
+   suits a name for many as well as a name for one ({squad} may be either) */
+const squadsNow = g => (((g.squads || {}).list) || []).filter(q => q.name && q.leader);
+TOPICS.push(
+  {id: 'squad_name', feat: ['squad-names'], where: 'hall,camp', w: .5,
+    live: g => { const L = squadsNow(g).filter(q => !q.ownName), q = L[day(g) % (L.length || 1)]; return q ? {squad: q.name, chief: String(q.leader).split(' ')[0]} : null; },
+    say: L('wry|{squad}. They must have been up all night over that.', 'merry|Somebody has chalked {squad} on the stable door. Neatly, too.', 'proud|You should hear them shout it at the gate. {squad}!',
+      'calm|{chief} pretends not to like the name. {chief} has it sewn in a coat.', 'wry|I had a better name. Nobody asked.'),
+    ex: L(['calm|Who came up with {squad}?', 'All of them, if you ask them one at a time.'], ['wry|{squad}? Really?', 'Say it out loud a few times. It grows on you.'],
+      ['merry|What would you call a squad of your own?', 'Early To Bed. And we would be.'], ['calm|If {chief} steps down, do they keep the name?', 'Of course. It was never only {chief}.']),
+    house: L('merry|The laundry marks used to say who. Now they say {squad}.', 'wry|The clerk had to rule a wider column for the squads\' names.')},
+  {id: 'squad_renamed', feat: ['squad-names'], where: 'hall,town,camp', w: 1.4,
+    live: g => { const q = squadsNow(g).find(z => !z.ownName && z.deed && day(g) - z.deed.day < 10); return q ? {squad: q.name, was: q.deed.was} : null; },
+    say: L('proud|{squad}, now. They earned that one.', 'calm|I keep calling them {was}. Old habits.', 'proud|You don\'t get a new name for sitting still.'),
+    ex: L(['calm|What happened to {was}?', 'Nothing. They did something worth a better name.'], ['proud|{squad}. Do you like it?', 'I like how they came by it.']),
+    house: L('calm|All that good chalk on the board, and {was} rubbed out for {squad}.'),
+    folk: L('proud|That squad of the «G»\'s has a new name, I hear. {squad}.')});

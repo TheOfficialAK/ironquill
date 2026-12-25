@@ -23,6 +23,7 @@
        watching changes nothing.
    Saves: g.realm.beasts.hunt gains noCo, pick, pre, called and room; g.realm.bossFights {n, list, great} starts empty.
    Deterministic: every draw on its own seeded stream; nothing here reads the view. */
+import { says, does, mid, earnIn } from './squadnames.js';
 import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { rng, hashSeed } from './rng.js';
 import { DAY, HOUR, dayNo, rankIndex, SITES, siteById } from './realm.js';
@@ -107,7 +108,7 @@ function dispatch(g, b, pick, room, until, withCo){
   for (const W of waysTo(g, b.near, {co: withCo ? coAt(g) : null}).sort((a, c) => a.q.id - c.q.id)){ const q = W.q; if (!(pick || []).includes(q.id) || left < 3) continue;
     const party = W.fit.slice(0, left); left -= party.length;
     const T = setWay(g, W, b.near, party, hashSeed('huntsquad', q.id, t0 | 0) >>> 0, Math.max(W.arrive, until || 0) + HUNT.wait*DAY);
-    out.push({id: q.id, name: q.name, names: party.slice(), way: W.word, arrive: T.arrive}); feed(g, `${q.name} ride ${W.word} for ${placeName(b.near)} to hunt ${beastName(b)}.`, {squad: q.id, beast: b.id}); }
+    out.push({id: q.id, name: q.name, names: party.slice(), way: W.word, arrive: T.arrive}); feed(g, `${says(q.name, 'rides')} ${W.word} for ${placeName(b.near)} to hunt ${beastName(b)}.`, {squad: q.id, beast: b.id}); }
   return out; }
 /* a card left waiting for this beast is answered by what you did */
 function answered(g, b, call){ const B = fixBeasts(g); if (B.ask && B.ask.id === b.id){ B.lastAsk = Object.assign({}, B.ask, {answer: call, by: 'you'}); B.ask = null; } }
@@ -133,7 +134,7 @@ export function sendSquads(g, id, pick){
   const B = fixBeasts(g), t = g.clock || 0, start = Math.max(...called.map(s => { const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return T ? T.arrive : t; }));
   answered(g, b, 'squads'); b.hunted = true; b.passed = false;
   B.hunt = markOwn({id: b.id, noCo: true, squads: true, pick: called.map(s => s.id), pre: true, called, by: 'you', at: t, start, card: true, what: beastName(b)});
-  feed(g, `The «G» sends ${called.map(s => s.name).join(' and ')} after ${beastName(b)}, without the Company; they hunt it once the last of them reaches ${placeName(b.near)}.`, {beast: b.id, good: true});
+  feed(g, `The «G» sends ${called.map(s => mid(s.name)).join(' and ')} after ${beastName(b)}, without the Company; they hunt it once the last of them reaches ${placeName(b.near)}.`, {beast: b.id, good: true});
   return null; }
 /* OPEN A WAITING ROOM (mode 'public' or 'invite'): the Company's hunt, waiting a day or so for other guilds to join */
 export function openRoom(g, id, mode, pick){
@@ -174,7 +175,7 @@ function squadsHunt(g, H, b){
   huntBonds(g, names, won);      // the squads who rode after it together (sim/bonds.js, iq-m5-332)
   noteBoss(g, {k: 'beast', won, names, beast: b.kind, tier: b.tier, squads: called.map(s => s.name), land: {terrain: 'farm', region: b.region, beast: b.kind}, where: (placeById(b.near) || {}).name || null});
   release(g, H);
-  if (won){ beastShare(g, b, names, HUNT.heads, null, null); feed(g, `${called.map(s => s.name).join(' and ')} brought down ${K.name} without the Company.`, {beast: b.id, good: true}); return; }
+  if (won){ beastShare(g, b, names, HUNT.heads, null, null); feed(g, `${called.map((s, i) => i ? mid(s.name) : s.name).join(' and ')} brought down ${K.name} without the Company.`, {beast: b.id, good: true}); earnIn(g, names, 'beast', K.name); return; }
   b.offered = day;
   feed(g, `${called.map(s => s.name).join(' and ')} went after ${beastName(b)} near ${placeName(b.near)} and were driven off, carrying their wounded home.`, {beast: b.id, bad: true}); }
 /* the squads of a hunt ride home now */
@@ -301,7 +302,7 @@ export function huntAddSquad(g, qid){ const B = fixBeasts(g), H = B && B.hunt, b
   if (late){ if (H.start) H.start = T.arrive; if (H.room && !H.start) H.start0 = Math.max(H.start0 || 0, T.arrive);
     const C = R_(g).trip; if (H.start && C && C.phase === 'home' && C.place === dest) C.readyAt = Math.max(C.readyAt || 0, H.start); }
   if (H.start && H.dest) squadsWait(g, H.called, dest, H.start + HOUR);
-  feed(g, late ? `${W.q.name} ride ${W.word} for ${placeName(dest)}, late for the hunt of ${beastName(b)}: the others wait for them there, about ${Math.max(1, Math.round((T.arrive - t0)/HOUR))} hours.` : `${W.q.name} ride ${W.word} for ${placeName(dest)} to hunt ${beastName(b)}.`, {squad: qid, beast: b.id});
+  feed(g, late ? `${says(W.q.name, 'rides')} ${W.word} for ${placeName(dest)}, late for the hunt of ${beastName(b)}: the others wait for them there, about ${Math.max(1, Math.round((T.arrive - t0)/HOUR))} hours.` : `${says(W.q.name, 'rides')} ${W.word} for ${placeName(dest)} to hunt ${beastName(b)}.`, {squad: qid, beast: b.id});
   return null; }
 /* LEAVE: a squad called back out of a hunt of ours before the fight */
 export function huntDropSquad(g, qid){ const B = fixBeasts(g), H = B && B.hunt; if (!H) return 'That hunt has gone.'; if (fighting(g)) return 'Too late: the fight has begun.';
@@ -309,4 +310,4 @@ export function huntDropSquad(g, qid){ const B = fixBeasts(g), H = B && B.hunt; 
   H.called = H.called.filter(z => z !== s); H.pick = (H.pick || []).filter(z => z !== qid); const q = fixSquads(g).list.find(z => z.id === qid), T = huntTripOf(q);
   if (q && q.huntNext && !(q.trip && q.trip.hunt)) q.huntNext = null; else if (T) homeFrom(g, q, Math.min(T.done, (g.clock || 0) + 2*HOUR));
   if (H.noCo) H.start = Math.max(g.clock || 0, ...H.called.map(z => { const Tz = huntTripOf(fixSquads(g).list.find(y => y.id === z.id)); return Tz ? Tz.arrive : 0; }));
-  feed(g, `${s.name} leave the hunt and make for home.`, {squad: qid}); return null; }
+  feed(g, `${says(s.name, 'leaves')} the hunt and ${does(s.name, 'makes')} for home.`, {squad: qid}); return null; }

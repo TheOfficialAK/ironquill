@@ -27,6 +27,7 @@
    - Captured banners (27) hang in the great hall; a rival who raids us and wins takes theirs back down.
    Deterministic: every die on a stream of its own (warhour, warraid, warscout), so contracts and the life engine replay as
    before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
+import { mid } from './squadnames.js';
 import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp (14 Dec)
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { takeArms } from './rivalarms.js';
@@ -259,7 +260,7 @@ export function launchRaid(g, q, o){
   W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, allies: (P.allies || []).map(A => ({id: A.id, name: A.name, list: A.list})), coal: !!P.coal, inputs, result: res, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false};
   W.asked[q.id] = t0; W.ask = null;
   for (const A of P.allies || []){ const z = rivalById(g, A.id); if (z) z.helping = end; }      // (an ally's riders are with the warband until it is over)
-  feed(g, `«G»'s ${P.coal ? 'coalition' : 'warband'} rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => s.name))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}${(P.allies || []).length ? `, and riders of ${listNames(P.allies.map(A => A.name))}` : ''}, ${P.size} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
+  feed(g, `«G»'s ${P.coal ? 'coalition' : 'warband'} rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => mid(s.name)))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}${(P.allies || []).length ? `, and riders of ${listNames(P.allies.map(A => A.name))}` : ''}, ${P.size} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
   if (P.coal && emJoins(g, 'coalition')) emRide(g, 'coalition', q.name, feed);
   touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
   return null;

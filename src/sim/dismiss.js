@@ -20,6 +20,7 @@
      Annals write the month's page with who was let go (A.cur.letGo); the feed says so; g.realm.letGo keeps the last
      few for the views (the walk out by the gate, view only) and the talk (sim/talkbank.js let_go).
    Deterministic: no dice. dismissWhy, dismissWords and giftOf only read the save; dismissHero runs only by your hand. */
+import { says, itIs, mid } from './squadnames.js';
 import { isFounder, fixCompany, keptWith, dismiss as leaveCompany } from './company.js';
 import { placeById } from './world.js';
 import { dayNo, HOUR } from './realm.js';
@@ -53,7 +54,7 @@ export function dismissWhy(g, n){
   const L = (R.loans || []).find(q => q.name === n); if (L) return L.kind === 'finder' ? 'is out on another guild\'s run (the Party Finder): wait until they are home' : 'is lent to another guild: wait until they are home';
   const J = (R.rejoin || []).find(q => q.name === n);
   if (J && !(J.to === 'hall' && (J.phase === 'mend' || J.phase === 'wait'))) return J.phase === 'mend' ? 'is mending away from the hall: wait until they are back' : 'is on the road on their own: wait until they are at the hall or with the Company';
-  const q = ((g.squads && g.squads.list) || []).find(s => s.trip && [...(s.trip.party || []), ...(s.members || [])].includes(n)); if (q) return `is out with ${q.name}: wait until the squad is home`;
+  const q = ((g.squads && g.squads.list) || []).find(s => s.trip && [...(s.trip.party || []), ...(s.members || [])].includes(n)); if (q) return `is out with ${mid(q.name)}: wait until the squad is home`;
   if (withTrip(g, n)){
     if (T.phase === 'delve') return 'is in a dungeon with the Company';
     if (T.phase === 'epic') return 'is on an epic journey with the Company';
@@ -83,7 +84,7 @@ export function dismissWords(g, n){
     `They walk out ${P ? `of ${P.name} by its way in` : 'through the Quarter\'s gate'}. Friends will be a little downcast for a while.`,
     'Their name stays in the Hall of Fame and the Annals.'];
   const C = fixCompany(g); if (C.members.includes(n)) lines.push(`${f} gives up a seat in the Company first.`);
-  const q = ((g.squads && g.squads.list) || []).find(s => s.members.includes(n)); if (q) lines.push(q.leader === n ? `${f} leads ${q.name}: another of it takes the lead if one can, else the squad breaks up.` : `${f} leaves ${q.name}.`);
+  const q = ((g.squads && g.squads.list) || []).find(s => s.members.includes(n)); if (q) lines.push(q.leader === n ? `${f} leads ${mid(q.name)}: another of it takes the lead if one can, else the squad breaks up.` : `${f} leaves ${mid(q.name)}.`);
   if (h.squire) lines.push(`${h.squire.name}, ${f}'s squire, goes home too.`);
   return {title: `LET ${f.toUpperCase()} GO`, hold: 'HOLD TO LET GO', lines};
 }
@@ -145,7 +146,7 @@ export function dismissHero(g, n){
   const Lg = R.letGo || (R.letGo = []); Lg.push({name: n, cls: h.cls, lv: h.lv || 1, day, at: g.clock || 0, place: at, gift, pieces: pieces.length, sad: sad.slice(0, 6), squire: h.squire ? h.squire.name : null}); if (Lg.length > DISMISS.keep) Lg.splice(0, Lg.length - DISMISS.keep);
   { const A = R.annals && R.annals.cur; if (A){ (A.letGo || (A.letGo = [])).push(n); } }
   const where = at === 'hall' ? 'the hall' : (placeById(at) || {name: 'town'}).name;
-  feed(g, `${n} leaves the guild for good from ${where}${gift > 0 ? ', with a parting gift of ' + whole(gift) + ' gold' : ''}${pieces.length ? ` and ${pieces.length === 1 ? 'one piece' : pieces.length + ' pieces'} of gear handed in` : ''}.${carry.length ? ` A carrier takes ${carry.length === 1 ? 'one of them' : carry.length + ' of them'} home: the pack was full.` : ''}${h.squire ? ` ${h.squire.name}, their squire, goes home too.` : ''}${squad ? squad.broke ? ` ${squad.name} breaks up; its heroes wait for a new squad.` : squad.leader ? ` ${squad.leader} takes the lead of ${squad.name}.` : '' : ''}`);
+  feed(g, `${n} leaves the guild for good from ${where}${gift > 0 ? ', with a parting gift of ' + whole(gift) + ' gold' : ''}${pieces.length ? ` and ${pieces.length === 1 ? 'one piece' : pieces.length + ' pieces'} of gear handed in` : ''}.${carry.length ? ` A carrier takes ${carry.length === 1 ? 'one of them' : carry.length + ' of them'} home: the pack was full.` : ''}${h.squire ? ` ${h.squire.name}, their squire, goes home too.` : ''}${squad ? squad.broke ? ` ${says(squad.name, 'breaks up')}; its heroes wait for a new squad.` : squad.leader ? ` ${squad.leader} takes the lead of ${mid(squad.name)}.` : '' : ''}`);
   delete g.heroes[n];
   return {ok: true, gift, pieces, place: at, squad, carried: carry.length};
 }
@@ -188,15 +189,15 @@ export function partyOutWhy(g, n){
     const cls = m => (g.heroes[m] || {}).cls, before = lacking(C.members.map(cls)), lost = lacking(C.members.filter(m => m !== n).map(cls)).filter(k => !before.includes(k));
     return lost.length ? `would leave the Company with ${lost.map(k => k === 'front' ? 'nobody at the front' : 'nobody who heals').join(' and ')}: add someone first` : null; }
   const q = P.q, rest = q.members.filter(m => m !== n);
-  if (q.members.length <= 3) return `would leave ${q.name} under three and it would break up: add someone to it first`;
-  if (needsHealer(rest.map(m => (g.heroes[m] || {}).cls))) return `would leave ${q.name} ${rest.length} strong with nobody to heal: add a Cleric or a Paladin to it first`;
+  if (q.members.length <= 3) return `would leave ${mid(q.name)} under three and it would break up: add someone to it first`;
+  if (needsHealer(rest.map(m => (g.heroes[m] || {}).cls))) return `would leave ${mid(q.name)} ${rest.length} strong with nobody to heal: add a Cleric or a Paladin to it first`;
   return null; }
 /* what the ask-first card says will happen */
 export function partyOutWords(g, n){ const P = partyOf(g, n); if (!P) return []; const f = first(n), T = T_(g);
   const stay = `${f} stays in the guild, kept at the hall for its work until you choose a squad or a seat for them.`;
   const away = !!(T && withTrip(g, n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall'));
   if (P.k === 'company') return [`The ${SEAT_ORD[P.seat] || 'empty'} seat of the Company stands empty until you fill it.`, away ? `${f} heads home to the hall when the Company next rests, and is kept there for its work until you choose a squad or a seat for them.` : stay];
-  return [P.q.trip ? `${P.q.name} is out on a contract: ${f} leaves it when it is back.` : `${f} leaves ${P.q.name} now.`, stay, `${P.q.name} keeps the open seat for you to fill: the Steward suggests heroes in no squad on its card.`]; }
+  return [P.q.trip ? `${says(P.q.name, 'is')} out on a contract: ${f} leaves when ${itIs(P.q.name)} back.` : `${f} leaves ${mid(P.q.name)} now.`, stay, `${says(P.q.name, 'keeps')} the open seat for you to fill: the Steward suggests heroes in no squad on its card.`]; }
 export function removeFromParty(g, n){
   const why = partyOutWhy(g, n); if (why) return {ok: false, why: `Not now: ${first(n)} ${why}.`};
   const P = partyOf(g, n), h = g.heroes[n];
@@ -204,5 +205,5 @@ export function removeFromParty(g, n){
     return {ok: true, said: `${first(n)} leaves the Company, kept at the hall until you choose a squad or a seat for them.`}; }
   const q = P.q, said = moveToSquad(g, n, 'none');      // (its seat stays open for you to fill: squads.js moveToSquad)
   if (h.sqPin !== 'none') return {ok: false, why: said};
-  feed(g, q.trip ? `${n} leaves ${q.name} when it is back, by your word.` : `${n} leaves ${q.name}, by your word, and stays at the hall.`);
+  feed(g, q.trip ? `${n} leaves ${mid(q.name)} when ${itIs(q.name)} back, by your word.` : `${n} leaves ${mid(q.name)}, by your word, and stays at the hall.`);
   return {ok: true, said}; }
