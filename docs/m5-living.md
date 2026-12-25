@@ -7607,3 +7607,15 @@ The user: "attackers should be as strong as they would be in dungeons yes, if th
 
 - Joined on 433 (7b5ba40f): the small faults and raids no longer white (258d103e), and the harsher raid loss, stronger hordes and whole raiders (7900b75d); each has its own section above.
 - `tools/washout116.cjs` waits until the dungeon is lit and painted before it reads its quiet floor; its limits (38 over the floor, 150 outright) are the same.
+
+## The living world, the hall (25 Dec, branch `claude/project-thread-in1hk4`, for 435)
+
+The user: "people shouldn't all move at once", everyone in their own bed, the household too, "be more... real.. breathe!"; and "i still want the phone battery to not be burned through". The first of five builds (`world-growth/living-world-plan.md`). View only: nothing in the sim or the save, no pace, no drop.
+- **Own hours** (`view/quarterday.js ownHour`, `QDAY.late`, `rise`, `drift`): each person is a lark or an owl, the same every day, from who they are and a little from their temperament. Heroes turn in between about 21:00 and midnight and rise between about 5:00 and 8:00; the staff and the household by less, cooks and early risers hardly at all. An early riser has a while to themselves before the meal; an owl comes late to it.
+- **Own beds** (`view/hallmap.js ownBeds`): the whole guild has a bed of its own, home or away: the Company in the Barracks, captains on Captains' Row, squads together, the rest as they joined; the staff, the household and the ward's soldiers in their own houses. Kept every night and through a redress. An away hero's bed is lent only when there is no other and given back when they are home.
+- **Setting out in time** (`phaseGoing`): the walk to bed is reckoned into bedtime, never out of a meal. The way to the ward went through its gate guard, who held thirty people up for up to an hour: `route()` goes round the gate's guards.
+- **A quiet redress** (`keepOn`): when a building, the season or the livery changes the Quarter is laid out afresh, and whoever's place still stands stays at it or keeps walking to it, and the view stays where it is. Before, everybody dropped what they were at. On another grid (more grounds, the new seat) all begin afresh as before.
+- **The masons** come up the road at seven and go home down it at six (`goOut`, shared with visitors); before, they stood at the gate from one moment to the next. Builders only take a place by the works they can walk to.
+- **Back after hours away** (`HallMap.sync`): when the clock has moved more than two hours since the hall was last kept, everyone is found where their own day has them. Before, all of them were still walking from where they stood when he left: at 02:30, 33 of 33 due in bed were on their feet.
+- **Seen asleep:** a sleeper is never put in order with the people round them (`view/steady.js peopleOrder`): in a full hall some were drawn behind their own beds. Alastair, Jasmine and Jovane are seen in theirs, the four-poster's canopy seen through while somebody sleeps in it; nobody asleep wears armour.
+- Check `tools/police/hall435.mjs` and its canary (the old timetable, the old order).
