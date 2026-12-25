@@ -65,7 +65,7 @@ const RAW = [
   ['slew', 'bringing down {of}', 'Head on a Pike|Monster\'s Regret|The Reckoning|The Last Word|Dead by Supper|What It Feared|Finished Business|Doom Returned|It Bled|End of Story'],
   ['beast', 'bringing down {of}', 'Beast Enough|Tooth Collectors|Bigger They Fall|Claw for Claw|Maw and Order|Giant Appetite|The Toppling|One Tall Tale|Thunder Skinners|Hide and Heart'],
   ['town', 'holding {of} through the night', 'Not This Town|Every Door Barred|The Long Evening|Bells Still Ring=|Ashes Can Wait=|Market Day Saved|Nobody\'s Martyrs|Bucket and Blade|Dawn Found Us=|The Lit Window'],
-  ['hall', 'holding the hall when raiders came', 'Not Through Here|Mind the Step|Guests Unwelcome|The Doormat|Stairs Run Red|House Rules|Thrown Out|Doorstep Victory|Wipe Your Feet|Shut That Gate'],
+  ['hall', 'holding the hall against a raid', 'Not Through Here|Mind the Step|Guests Unwelcome|The Doormat|Stairs Run Red|House Rules|Thrown Out|Doorstep Victory|Wipe Your Feet|Shut That Gate'],
   ['escape', 'coming home by a whisker', 'By a Whisker|Ask Us How|One Boot Left|Crawled Out|Death\'s Miscount|Grave Refusal|Closer Than Close|Luck\'s Last Coin|Unburied|Coughed Back Up']
 ];
 const plainOf = s => s.replace(/[+=]$/, '');

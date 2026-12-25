@@ -7417,6 +7417,15 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 - After the first final run: a scheme of the Cult's whose day came while the Company was days inside a dungeon, settled unseen, is settled as the Company comes out, not an hour later (`sim/ashcult.js ashDue`, `sim/changes.js cultDue`, from `sim/trip.js tripBack`); a contract settled at once moves the clock by all its days, so the daily round never saw that day. Watched, nothing changes.
 - Settled in the join: a site's sheet shows IF LOST and SEE THE SET HERE together, and its height counts both (`view/hud.js`); `view/lifetalk.js` keeps both the jokes told at home (named heroes only) and the nameless passer-by.
 
+## iq-m5-433: the release's own changes (25 Dec)
+
+- Joined on 432 (b8e8489e): the page changes (3794f640), the item page with the gear rules (eca8c442), crisp big text (7305cfbe), the squads' names (94b81c01), the hall's stutters and cheaper rain (8c101cfc); each has its own section.
+- The Bestiary's sum for a named monster's next death reads 432's .55 (`sim/monsters.js AGAIN`), so the page and the settling still agree.
+- A squad that holds the hall against monsters may earn its new name as one that holds it against a guild does (`sim/vault.js settleRaid`).
+- The Steward's word on a horde says a squad's name right, one or many (`sim/raidcall.js callLine`).
+- The stash's one pass (`sim/run.js fitPass`) now covers whole sets held for the Company: they are read there and nothing is put on while it runs.
+- PACE_HERE
+
 ## iq-m5-432: the release's own changes (25 Dec)
 
 - Joined on 431 (4976eeed): monsters at the hall and raids in the living hall (95f14bbc; its own section above).
