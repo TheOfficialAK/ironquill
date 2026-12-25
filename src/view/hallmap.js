@@ -1429,7 +1429,7 @@ export class HallMap {
     if (WD.on) watchMap(this, dt, 'the Guild Quarter');      // the stillness watchdog, only while a check has it on (sim/watchdog.js, iq-m5-232)
     this.clock += dt; this.events = []; this.openStep(dt);
     /* the four-poster's canopy drawn faint while anyone sleeps under it, so they are seen (iq-m5-435) */
-    { const u = this.walkers.get('f_alastair'), v = this.walkers.get('f_jasmine'), to = u && u.downed && u.bed || v && v.downed && v.bed ? CANOPY : 1, k = this.canA == null ? 1 : this.canA; this.canA = Math.abs(to - k) < .02 ? to : k + (to - k)*Math.min(1, dt*2); }
+    { const u = this.walkers.get(FAMILY.alastair.id), v = this.walkers.get(FAMILY.jasmine.id), to = u && u.downed && u.bed || v && v.downed && v.bed ? CANOPY : 1, k = this.canA == null ? 1 : this.canA; this.canA = Math.abs(to - k) < .02 ? to : k + (to - k)*Math.min(1, dt*2); }
     lightsTick(this, dt);      // its lights by the hour and the watch, its windows by who is awake inside (BC1)
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
