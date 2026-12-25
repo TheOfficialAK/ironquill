@@ -113,7 +113,7 @@ function needsNow(G){
       for (const [key, e] of now){ best.set(key, e); skip.add(key); }
       const took = new Set([...now.values()].map(e => e.q)); left = had.filter(q => !took.has(q)); }
     const ord = gearOrder(G), rows = [...best.values()].sort((a, b) => ord.indexOf(a.V.who) - ord.indexOf(b.V.who) || b.V.gain - a.V.gain).slice(0, 14)
-      .map(({q, V}) => row({key: 'g:' + q.it.uid, what: `${first(V.who)}: ${an('better ' + pieceWord(q.it))}`, who: V.who, item: q.it, rar: q.it.rar, sub: q.it.name, svcName: serviceName(q.pl, q.svc), tip: {item: q.it}}, {place: q.pl, k: 'item', svc: q.svc, uid: q.it.uid, name: q.it.name})).filter(Boolean);
+      .map(({q, V}) => row({key: 'g:' + q.it.uid, what: `${first(V.who)}: ${an('better ' + pieceWord(q.it))}`, who: V.who, item: q.it, rar: q.it.rar, sub: q.it.name, svcName: serviceName(q.pl, q.svc), tip: {item: q.it, who: V.who}}, {place: q.pl, k: 'item', svc: q.svc, uid: q.it.uid, name: q.it.name})).filter(Boolean);
     if (rows.length) out.push([['gear', 'BETTER GEAR FOR THE HEROES', 'orderGear', rows], null]);
     else out.push([['gear', 'BETTER GEAR FOR THE HEROES', 'orderGear', []], 'Nothing on any shelf the couriers reach is better than what the heroes wear or the stash already holds for them.']); }
   // recruits for the gaps: the Wanted list's asks still open after the heroes in no squad are seated (sim/wanted.js), hard
@@ -161,7 +161,7 @@ function offersNow(G, place, svc){
   const U = SERVICE_USE[svc] || {}, out = [], mk = (o, line) => { const N = lineNow(G, place, Object.assign({place}, line)); if (N) out.push(Object.assign({price: N.price, line: Object.assign({place}, line)}, o)); };
   if (U.personal) return null;
   if (U.what === 'gear' || U.what === 'post'){ const ctx = {}; for (const it of shelf(G, place, svc)){ const V = buyFor(G, it, ctx);
-      mk({key: 'g:' + it.uid, what: it.name, rar: it.rar, sub: V ? `Better for ${first(V.who)}: ${an(pieceWord(it))} over what ${first(V.who)} has.` : `${an(pieceWord(it)).replace(/^./, c => c.toUpperCase())}; better for no one in the guild now.`, up: V ? V.who : null, tip: {item: it}, item: it}, {k: 'item', svc, uid: it.uid, name: it.name}); }
+      mk({key: 'g:' + it.uid, what: it.name, rar: it.rar, sub: V ? `Better for ${first(V.who)}: ${an(pieceWord(it))} over what ${first(V.who)} has.` : `${an(pieceWord(it)).replace(/^./, c => c.toUpperCase())}; better for no one in the guild now.`, up: V ? V.who : null, tip: {item: it, who: V ? V.who : null}, item: it}, {k: 'item', svc, uid: it.uid, name: it.name}); }
     out.sort((a, b) => (!!b.up - !!a.up)); }
   else if (U.what === 'recruits'){ for (const p of recruitsAt(G, place, svc)) mk({key: 'r:' + p.key, what: `${p.name}, ${an(p.cls)}`, sub: `Level ${p.lv}. ${isHealer(p.cls) ? 'Heals.' : isFront(p.cls) ? 'Holds the front.' : 'Fights from the second rank.'}`, tip: 'class:' + p.cls, rec: p}, {k: 'recruit', svc, key: p.key, name: p.name, rec: p}); }
   else if (U.what === 'draughts'){ const have = fixTown(G).draughts || 0, n = Math.max(1, Math.min(4, DRAUGHT_CAP - have)); mk({key: 'd', what: `${n} healing draughts`, sub: `${whole(draughtCost(G, place))} gold each. The Company carries ${have} of ${DRAUGHT_CAP}.`, tip: 'draughts'}, {k: 'draughts', n}); }

@@ -661,7 +661,7 @@ export class Hud {
      forWhat}, anchor) and mark their hits with {tip} the same way. */
   tip(subject, anchor){
     if (subject && subject.item){ const pt = feelPoint() || (anchor ? {x: anchor.x + (anchor.w || 0)/2, y: anchor.y + (anchor.h || 0)/2} : null);      /* (it rises from where it was tapped: the shelf's piece, the row, 14 Dec) */
-      this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, acts: subject.acts || null, tab: null, pg: 0, st: {all: false, det: false}, at: performance.now()/1000, from: pt}; this.cardOut = null; this.tipOpen = null; feelOpen(); return true; }      // a piece: its full card (iq-m5-158)
+      this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, acts: subject.acts || null, tab: null, pg: 0, at: performance.now()/1000, from: pt}; this.cardOut = null; this.tipOpen = null; feelOpen(); return true; }      // a piece: its full card (iq-m5-158)
     const t = tipOf(subject); if (!t){ this.tipOpen = null; return false; }
     this.tipOpen = {t, a: anchor ? {x: anchor.x, y: anchor.y, w: anchor.w || 0, h: anchor.h || 0} : null, at: performance.now()/1000, pg: 0}; return true; }
   /* the Guild's Handbook at a page (view/handbook.js), over whatever sheet is open; BACK returns to it */
@@ -1983,7 +1983,7 @@ export class Hud {
             equipFrom(G, it.uid, b.name); this.sel = null; say(`${b.name} wears ${the(it.name)} from the next contract.`); })}); }}); } }
     // its card
     B.push(groupTitle(this, g, x + 2, 'THE CARD', 'itemCard'));
-    for (const r of cardRows(this, g, G, it, {where: 'stash', who: target || null, noWho: true}, x, w)) B.push(r);
+    for (const r of cardRows(this, g, G, it, {where: 'stash', who: target || null}, x, w)) B.push(r);
     this.pagedBlocks(g, 'stash_pc', stickTitles(B), x, y + 8, w, y + h - 8);
     this.hits.push({x, y, w, h, fn: () => {}});
   }
@@ -2892,8 +2892,8 @@ export class Hud {
       onKeeper: () => { if (kp && this.openTalk && companyHere(G) === 'greywater') this.openTalk(kp.id); else this.note = {text: 'The merchant nods and goes back to the ledger.', t: 0}; }})}] : [];
     // one row for the piece picked, with the one verdict (view/shoprow.js, 14 Dec); bought, it goes to the stash
     const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const buy = () => { const g0 = G.gold || 0, r = buyItem(G, it.uid, q => addToStash(G, q)); save(); if (r === 'ok') mm.deal = {n: ((mm.deal || {}).n || 0) + 1, what: 'buy'};      /* (the keeper answers the buy, as in other towns) */ feelBought(r === 'ok' || r === 'cost' ? r : 'sold', it.price, g0); if (r === 'ok'){ this.note = {text: `${The(it.name)} goes to the stash.`, t: 0}; this.cardOpen = null; } };
-      const label = `${whole(it.price)} G`, off = G.gold < it.price, acts = [{label: `BUY · ${label}`, fn: buy, main: !off && rowVerdict(G, it).up}];
-      if (mm.card === it.uid){ mm.card = null; this.tip({item: it, where: 'shop', acts}); }
+      const RV = rowVerdict(G, it), label = `${whole(it.price)} G`, off = G.gold < it.price, acts = [{label: `BUY · ${label}`, fn: buy, main: !off && RV.up}];
+      if (mm.card === it.uid){ mm.card = null; this.tip({item: it, who: RV.up ? RV.V.who : null, where: 'shop', acts}); }
       return shopRow(this, g, x, w, it, {btn: {label, fn: buy, off}, acts}); }));
     if (blocks.length) this.pagedBlocks(g, 'stock', blocks, x, ly, w, y + h - 8);
     if (!Tn.stock.length) para('The shelves are bare until the next delivery.', x + 10, ly, w - 20, FAINT);

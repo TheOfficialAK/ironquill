@@ -3,7 +3,8 @@
    (sim/gear.js wearPiece), SELL or SCRAP a stash piece (sim/guild.js sell, salvage; a fine piece asks first, as the
    stash's own buttons do). A shop passes its own acts (BUY FOR, BUY, ADD TO THE ORDER) with the card's opener
    (hud.tip({item, acts})). The card itself stays view only (view/itemcard.js): the acts live here.
-   cardActs(hud, G, it, v): [{label, fn, tip, main}] for the verdict v (sim/verdict.js gearVerdict). */
+   cardActs(hud, G, it, v): [{label, fn, tip, main}] for the verdict v (sim/verdict.js gearVerdict); the card asks for GIVE TO
+   only when it goes to the hero it is set against (433: the stash's own page gives it to anyone). */
 import { equip, sell, salvage } from '../sim/guild.js';
 import { wearPiece } from '../sim/gear.js';
 import { giveReach } from '../sim/verdict.js';
