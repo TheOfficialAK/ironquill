@@ -11,7 +11,7 @@
    sim/life.js) going about their day; the Company walks to whatever it is doing (lifeNow). Cosmetic only: reads the
    guild, never changes it; the layout is seeded by the place so it never changes.
    Interface (main.js): new CityMap(placeId); .place; sync(g, away); tick(g, dt); view(g); pan(sx, sy); cam; L. */
-import { Chatter, bubbleOn, TALKY, CHAT, remark, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
+import { Chatter, bubbleOn, TALKY, CHAT, remark, stillHeard, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { EVERY, guildLine, ctxOf } from '../sim/everyday.js';
 import { groupLine } from '../sim/talkhook.js';      /* what other guilds say of what just happened (TK7) */      /* everyday small talk (TK, iq-m5-307) */
@@ -3477,7 +3477,7 @@ export class CityMap {
       w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
-    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT);
+    for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT), this.walkers, (a, b) => this.inside(a) === this.inside(b) && a.pub === b.pub);
     this.lifeChat(g, dt, night);
     this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
     crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)

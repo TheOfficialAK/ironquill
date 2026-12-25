@@ -7,7 +7,7 @@
 import { ESTATE_GATE, estateGateV } from './estategate.js';      /* the estate's stone gate (12 Dec) */
 import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
-import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn, TALKY, CHAT, remark, hearer, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
+import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn, TALKY, CHAT, remark, hearer, stillHeard, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
@@ -1471,7 +1471,7 @@ export class HallMap {
     // now and then someone says something about what they are doing
     if (this.sg) return;      // (no small talk while the hall is fought over)
     this.guardTalk(g, dt);      // the guards' greetings (iq-m5-336a)
-    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.5, B)), g, SAY_AT);
+    for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.5, B)), g, SAY_AT), this.walkers, (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y));
     this.lifeChat(g, dt);
     idleLife(this, dt, this.walkers.values(), this.hour >= 21 || this.hour < 7, w => !w.downed && !w.upstairs && w.job && /^(idle|rest|stand|chat|watch)$/.test(w.job.act) && !raidOn(g) && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about (iq-m5-431)
     /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark): the masons, visitors and the family

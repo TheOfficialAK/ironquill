@@ -40,6 +40,15 @@ function alone(w, dt, night){ const a = w.anim; if (w.seated || walks(w) || a.wo
   const full = w.carryDraw || w.gear && w.gear.weapon && !w.armsOff, r = full ? .55 + Math.random()*.45 : Math.random(); /* (a weapon in hand or on the shoulder stays there: they shift and look about) */ a.lone = r < (night ? .4 : .14) ? 'yawn' : r < (night ? .55 : .34) ? 'stretch' : r < .75 ? 'shift' : 'look'; w.loneT = LONE[a.lone]; }
 /* everyone of ws on their own at once, four times a second (S keeps the count); ok(w): who may */
 export function idleLife(S, dt, ws, night, ok){ if ((S.idlT = (S.idlT || 0) - dt) > 0) return; S.idlT = .25; for (const w of ws) if (!w.animal && w.anim){ if (ok(w)) alone(w, .25, night); else w.anim.lone = null; } }
+/* a line is said only if somebody can hear it as it comes up (iq-m5-434): an answer waits a second or three for its turn, and
+   whoever it was for may have walked off by then. Looked at as it shows and four times a second while it is up: somebody
+   awake within CHAT.apart and in the same place (or right beside); else it is not said, or ends as the last to hear it goes,
+   with what was left of its conversation */
+const up = q => !(q.animal || q.cart || q.away || q.inTent || q.lying || q.downed || q.upstairs || q.dead || q.job && /^(sleep|loft|ownroom)$/.test(q.job.act));
+export function stillHeard(B, W, same){ let cut = null, A = null;
+  for (const b of B) if (b.t >= 0 && !b.carry && !(b.t < b.ear)){ b.ear = b.t + .25; A = A || [...W.values()].filter(up); const w = W.get(b.id) || A.find(q => q.id === b.id);
+    if (w && !A.some(q => { const d = q === w ? 9 : far(q, w); return d < 2.2 || d <= CHAT.apart && (!same || same(w, q)); })) (cut = cut || new Set()).add(b).add(b.c != null ? b.c : b); }
+  return cut ? B.filter(b => !cut.has(b) && !(b.t < 0 && cut.has(b.c))) : B; }
 /* how long till the next word where a few sit about, on average m seconds and never by the clock */
 export const spell = m => 1.5 - Math.log(1 - Math.random())*m;
 let CID = 0;
