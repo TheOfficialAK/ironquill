@@ -92,7 +92,8 @@ function monCallRead(g, P, recall){
   if (co) for (const n of wc) home.add(n);      /* (you called the Company home) */
   const foe = P.beast ? P.horde.master : 'the horde';
   for (const q of L) if (!ORDERS[orderOf(q)].out && !q.trip) for (const n of q.members) home.add(n);
-  const out = {mon: true, held: 0, n: 0, before: Math.round(100*monHave(g, home)/need), called: [], capped: false, late: [], yours: [], at: t}, reach = []; P.read = out; if (P.co) out.co = true;
+  const out = {mon: true, held: 0, n: 0, before: Math.round(100*monHave(g, home)/need), called: [], capped: false, late: [], yours: [], at: t}, reach = []; P.read = out; if (co) out.co = true;
+  for (const c of P.again || []){ out.called.push(c); for (const n of (L.find(q => q.id === c.id) || {members: []}).members) home.add(n); } delete P.again;      /* (weighed again once the Company's call was taken back, sim/takeback.js: the squads already called still come) */
   for (const q of L){ if (q.raidCall || q.members.every(n => home.has(n)) || q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !wc.has(n)).length < 2) continue;
     if (orderByYou(q) && !mayYours){ out.yours.push(q.name); continue; }
     const hb = homeBy(g, q, P.at); if (hb) reach.push({q, hb}); else if (q.trip) out.late.push(q.name); }
@@ -156,8 +157,8 @@ const matchWord = (p, beast) => p >= 130 ? 'more than a match for it' : p >= 95 
 /* the Muster board's and the treasure room's line on the call (null with no plan) */
 export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live, I = P && P.read; if (!I || I.none) return null;
   const n = I.called.length;
-  const co = I.co ? ' carries on, and the Company comes home too, as you asked.' : P.beast ? ' carries on.' : ' and the Company carry on.';
-  if (I.mon) return n ? `The Steward called ${and(I.called.map(c => mid(c.name)))} home against ${P.beast ? P.horde.master : 'the horde'}. Those at home were ${matchWord(I.before, P.beast)}; with ${n > 1 ? 'them' : itOf(I.called[0].name)} they are ${matchWord(I.now, P.beast) === matchWord(I.before, P.beast) ? 'still ' : ''}${matchWord(I.now, P.beast)}. Every other squad${co}` : `No squad was called home against ${P.beast ? P.horde.master : 'the horde'}: those at the hall are ${matchWord(I.co ? I.now : I.before, P.beast)}. Every squad${co}`;
+  const co = I.co || I.coAdd ? ' carries on, and the Company comes home too, as you asked.' : P.beast ? ' carries on.' : ' and the Company carry on.';
+  if (I.mon) return n ? `The Steward called ${and(I.called.map(c => mid(c.name)))} home against ${P.beast ? P.horde.master : 'the horde'}. Those at home were ${matchWord(I.before, P.beast)}; with ${n > 1 ? 'them' : itOf(I.called[0].name)} they are ${matchWord(I.now, P.beast) === matchWord(I.before, P.beast) ? 'still ' : ''}${matchWord(I.now, P.beast)}. Every other squad${co}` : `No squad was called home against ${P.beast ? P.horde.master : 'the horde'}: those at the hall are ${matchWord(I.co || I.coAdd ? I.now : I.before, P.beast)}. Every squad${co}`;
   const W = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], num = k => W[k] || String(k), n0 = I.n0 || I.n, played = n ? 'played the coming raid out both ways' : `played the coming raid out ${n0 === 2 ? 'twice' : num(n0) + ' times'}`,      /* (plain words, the user, 14 Nov: "what does 3 held of 3") */
     held = (k, m) => k >= m ? 'every time' : k <= 0 ? 'not once' : `${num(k)} time${k > 1 ? 's' : ''} in ${num(m)}`, only = (k, m) => k > 0 && k < m ? 'only ' + held(k, m) : held(k, m);
   const heads = c => c.n || (((g.squads && g.squads.list) || []).find(z => z.id === c.id) || {members: []}).members.length, all = Object.keys(g.heroes || {}).length;      /* (iq-m5-407: whom he called and why, the rest carrying on with their jobs) */

@@ -153,9 +153,11 @@ const capFor = (g, it, who) => powerCap(who && g.heroes[who] ? g.heroes[who].lv 
 /* put work on the queue (paid up front) */
 export function order(g, kind, it, opts){
   const who = opts && opts.who, why = kind === 'forge' || kind === 'fuse' ? whyNotNew(g, kind, opts) : whyNot(g, kind, it, who, opts); if (why) return why;
-  const F = fixForge(g), c = costOf(g, kind, kind === 'fuse' ? opts.gem : it); pay(g, c);
-  const job = {kind, left: RECIPES[kind].hours * DAY/24, total: RECIPES[kind].hours * DAY/24, by: opts && opts.by || 'you'};
-  if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); gemSpent(take.length - 1, 'fused'); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
+  const F = fixForge(g), c = costOf(g, kind, kind === 'fuse' ? opts.gem : it), nk = backKey(kind, it, opts);
+  if (opts && opts.by === 'steward'){ if (F.off && F.off[nk] != null && dayNo(g) - F.off[nk] < 7) return 'You called this order off lately.'; } else if (F.off) delete F.off[nk];      /* (439: what you called off he leaves alone for a week) */
+  pay(g, c);
+  const job = {nk, paid: {gold: c.gold, mats: Object.assign({}, c.mats)}, kind, left: RECIPES[kind].hours * DAY/24, total: RECIPES[kind].hours * DAY/24, by: opts && opts.by || 'you'};
+  if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); job.gems = take; gemSpent(take.length - 1, 'fused'); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
   else if (kind === 'ember') job.name = 'the Phoenix Ember, for Brann';
   else if (kind === 'forge'){ job.slot = opts.slot; job.cls = opts.cls; job.name = `a new ${opts.slot === 'ring2' ? 'ring' : opts.slot} for a ${opts.cls}`; }
   else { job.fid = mark(g, it); job.name = it.name; if (kind === 'reforge' && opts && opts.ai != null){ job.ai = opts.ai; job.ast = it.affixes[opts.ai].st; }      /* the player's own pick of the affix (WHICH AFFIX ROLLS AGAIN), else the Steward's at the end */
@@ -163,6 +165,12 @@ export function order(g, kind, it, opts){
   F.queue.push(job); spentOn(g, kind === 'fuse' ? 'fuse' : 'work', c.gold, kind === 'fuse' ? job.name : `${kind === 'temper' ? 'tempering' : kind === 'socket' ? 'a socket in' : kind === 'reforge' ? 'reforging' : kind === 'imprint' ? 'imprinting' : 'forging'} ${kind === 'forge' ? job.name : `${who ? who.split(' ')[0] + '\'s ' : ''}${it ? it.name : job.name}`}`);
   return null;
 }
+/* an order called off before the work is well begun (439, sim/takeback.js forgeBack): all of it comes back, the books too */
+const backKey = (kind, it, o) => kind === 'fuse' ? `fuse:${o.gem.k}${o.gem.t}` : kind === 'forge' ? `forge:${o.slot}:${o.cls}` : kind === 'ember' ? 'ember' : `${kind}:${(it && (it.uid || it.fid || it.name)) || ''}`;
+export function refundJob(g, job){ const F = fixForge(g), p = job.paid || {}; F.queue.splice(F.queue.indexOf(job), 1);
+  spend(g, -(p.gold || 0), 'forge'); F.spent -= p.gold || 0; for (const [k, v] of Object.entries(p.mats || {})) g.materials[k] = (g.materials[k] || 0) + v; for (const q of job.gems || []) g.gems.push(q);
+  { const L = F.spentLog || [], i = L.map(e => e.k !== 'wage' && e.gold === p.gold).lastIndexOf(true); if (i >= 0) L.splice(i, 1); }
+  (F.off || (F.off = {}))[job.nk] = dayNo(g); }
 /* the forge's spending ceiling (iq-m5-324b, the user, 21 Nov: under Arm 2,100 of 3,384 gold a week went to the forge): the
    forge's work and its smiths' wages together about a third of the week's income under every Purse, and never below the
    guild's reserve (sim/steward.js reserve). Under Save the Steward lets the journeyman go and keeps a

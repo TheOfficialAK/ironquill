@@ -346,6 +346,7 @@ export const CANARIES = [
   {name: 'the handbook\'s short form', guards: 'data:how and the handbook', fn: () => handbookFormCanary()},
   {name: 'determinism', guards: 'tools/determinism.mjs', fn: () => determinismCanary()},
   {name: 'asking first', guards: 'data:asking first: the card, every change that asks, nothing the game does itself', fn: async () => (await import('./askfirst406.mjs')).canary()},
+  {name: 'choices taken back', guards: 'data:choices taken back: every choice button has its way back, or says why not (439)', fn: async () => { const why = await (await import('./takeback439.mjs')).canary(); return why ? fail('choices taken back', why) : []; }},
   {name: 'letting a hero go', guards: 'sim:letting a hero go: refused and allowed, gear, ledger, squads, nothing left dangling', fn: async () => (await import('./dismiss280.mjs')).canary()},
   {name: 'sights only on the way', guards: 'sim:sights: the Steward stops only on the way, never twice a month, capped (iq-m5-309)', fn: async () => (await (await import('./sights309.mjs')).canary()) ? [] : fail('sights only on the way', 'a Steward who stops on the way to your pick, forgets the month or stops for half a day')},
   {name: 'parties together', guards: 'data:parties together: every master drawn, the growth, the crowd\'s floors, the words (iq-m5-330b)', fn: async () => (await import('./raids330b.mjs')).canary()},

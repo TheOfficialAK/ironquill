@@ -286,6 +286,7 @@ export function recall(g, q, why){
   const T = q.trip; if (!T || T.recalled || T.raid != null) return false; const t = g.clock || 0;      // (a squad with the warband rides on with it, iq-m5-276)
   if (t >= T.arrive){ T.callHome = true; return false; }
   const B = wayBack(g, q); if (!B){ T.callHome = true; return false; }      // (its own road home, sim/squadway.js; none known: home once its work is done, never there in a blink, iq-m5-426)
+  T.was = {path: T.path, end: T.end};      /* (its road out, should you send it on again: 439, sim/takeback.js) */
   Object.assign(T, {recalled: true, turn: t, end: t + B.hours*HOUR, f0: B.f0, path: B.path});
   feed(g, `${says(q.name, 'turns')} back for the hall${why ? `: ${why}` : ''}.`);
   return true;
@@ -295,7 +296,7 @@ export function recall(g, q, why){
    comes down, and never a squad the Company needs (one of its stand-ins) */
 export const URGENT_SQ = {margin: 2};
 export function urgentFor(g, q){
-  const U = fixTown(g).urgent; if (!U || !(U.until > (g.clock || 0))) return null;
+  const U = fixTown(g).urgent; if (!U || !(U.until > (g.clock || 0)) || U.off) return null;      /* (off: you called the squad back from it, so none takes it up of its own accord: 439) */
   if (fixSquads(g).list.some(z => z !== q && z.trip && z.trip.urgent && z.trip.site === U.site)) return null;
   const T = g.realm.trip, need = new Set([...Object.values((T && T.stand) || {}), ...withCompany(g)]); if (q.members.some(n => need.has(n))) return null;
   const s = candidates(g, q).find(c => c.id === U.site); if (!s || siteLevel(g, s) > squadLv(g, q)) return null;      // (within the squad's own level: no harder than it would pick for itself)
@@ -335,6 +336,7 @@ export function urgentSquads(g){
    entrance on a stream of its own, so the squads' dice are as they were). Returns null or why not */
 export function sendUrgent(g, id){
   const V = urgentSquads(g); if (!V) return 'The urgent notice has come down.'; const z = V.rows.find(y => y.id === id); if (!z) return 'That squad is no longer in the guild.'; if (!z.can) return `${z.name} cannot go: ${z.why}.`;
+  delete fixTown(g).urgent.off;
   const q = fixSquads(g).list.find(y => y.id === id), s = V.s, t0 = g.clock || 0, wc = withCompany(g), fit = q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !wc.has(n));
   const r = rng(hashSeed('urgentsend', q.id, t0 | 0, g.realm.seed)), ents = entrances(s), e = ents[r.int(0, ents.length - 1)], raw = pathBetween('hall', s.id, g), path = withNights(raw, hourOfClock(t0)), hours = legHours(g, path), G = GRADES[s.grade];
   const arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR, back = withNights(reversePath(raw), hourOfClock(done)), bh = legHours(g, back);

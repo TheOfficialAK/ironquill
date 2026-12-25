@@ -72,7 +72,7 @@ export function reckon(g){ const Q = stirRead(g); if (!Q) return ''; const S = g
 export function hordeAsk(g){ const R = (g.realm || {}).raids || {}, P = R.plan && R.plan.mon && !R.plan.beast ? R.plan : null, S = P ? null : (R.mon || {}).stir; if (!P && !S || (P || S).co || P && P.horde.days == null) return null;
   const now = P ? P.read && P.read.now : (stirRead(g) || {}).now, by = P ? P.at : S.at + SPILL.march*DAY, h = companyHours(g); if (now == null || now >= SHORT || (g.clock || 0) + (h || 0)*HOUR > by) return null;
   return {on: P || S, P, by, h, away: h != null, now}; }
-export function callForHorde(g){ const Q = hordeAsk(g); if (!Q) return false; Q.on.co = true; callCompanyHome(g, Q.by); if (Q.P){ const A = Q.P.read, C = ((g.company || {}).members || []); A.co = true; A.now += Math.round(100*monHave(g, C, true)/monNeed(g, Q.P)); }
+export function callForHorde(g){ const Q = hordeAsk(g); if (!Q) return false; Q.on.co = true; callCompanyHome(g, Q.by); if (Q.P){ const A = Q.P.read, C = ((g.company || {}).members || []); A.coAdd = Math.round(100*monHave(g, C, true)/monNeed(g, Q.P)); A.now += A.coAdd; }
   feed(g, `${Q.away ? 'You call the Company home' : 'The Company stays at the hall'} to meet the horde ${Q.P ? 'on the road' : `gathering at ${the(siteById(Q.on.site).name)}`}.`, {good: true}); return true; }
 /* every hour (from sim/vault.js raidHour, before the guild raids' own dice): the masons, a stirring dungeon, the next one */
 export function monHour(g, hr){

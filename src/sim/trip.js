@@ -323,10 +323,14 @@ export function changeWhy(g, place){ const T = g.realm && g.realm.trip; if (!T) 
 /* your yes to a call for the Company to come home and defend the hall, by the hour `until` (24 Dec): the one place it is
    called from. At rest it sets out as soon as it is ready, on the road it turns, in a dungeon it comes when it is out; too far to be
    there in time, it carries on (sim/company.js stewardNext). Nothing calls this by itself: ask first */
-export function callCompanyHome(g, until){ const T = g.realm && g.realm.trip; g.realm.coCall = {until}; if (!T) return false;
+export function callCompanyHome(g, until){ const T = g.realm && g.realm.trip, c0 = g.realm.coCall;
+  /* what it was about, so the call can be taken back (439, sim/takeback.js uncallCompany); a call that follows on another (a stirring dungeon's horde setting out) keeps the first one's */
+  const was = c0 && c0.was && (g.clock || 0) < c0.until ? c0.was : T ? {next: g.realm.next || null, to: T.phase === 'out' ? T.dest || T.site : T.phase === 'back' ? 'hall' : null, quest: T.quest || null, change: T.change || null} : {};
+  g.realm.coCall = {until, was}; if (!T) return false;
   if (g.realm.next) setNext(g, null);
-  if ((T.phase === 'out' || T.phase === 'back') && changeDest(g, 'hall') === 'ok') g.realm.trip.why = 'you called it home to defend the hall';
+  if ((T.phase === 'out' || T.phase === 'back') && changeDest(g, 'hall') === 'ok') g.realm.trip.why = CO_HOME;
   return true; }
+export const CO_HOME = 'you called it home to defend the hall';
 export function changeDest(g, place){ const T = g.realm && g.realm.trip; if (!T || !place) return 'Nowhere to go.';
   const why = changeWhy(g, place); if (why) return why;
   if (T.phase === 'home'){ setNext(g, place); return 'next'; }      // (at rest, where it goes is its next stop)

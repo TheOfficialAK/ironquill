@@ -75,7 +75,7 @@ export function waitsOf(G, o = {}){
   { const Q = hordeAsk(G), k = Q && Q.P && 'horde:' + Q.P.site + ':' + Math.floor(Q.P.seen);      // on the road, and the hall short
     if (k && !isSeen(k)) out.push({id: 'stir', key: k, text: `${Q.P.name} is on the road and the hall may not hold. The Company can still be called home.`, btn: 'SEE IT', open: {k: 'group', unit: {k: 'raiders'}}}); }
   { const YC = R.year && R.year.card; if (YC && !isSeen('season:' + YC.key)) out.push({id: 'season', key: 'season:' + YC.key, text: YC.text, btn: 'CALENDAR', open: {k: 'calendar'}}); }      // a season of the year begun (sim/year.js, M6.4)
-  { const TG = R.together, O = TG && TG.offer, C = TG && (TG.calls || []).find(c => !c.answer);      // a pact offered, an ally's call (iq-m5-291)
+  { const TG = R.together, O = TG && TG.offer, C = TG && (TG.calls || []).find(c => !c.answer && !c.back);      // a pact offered, an ally's call (iq-m5-291)
     if (O) out.push({id: 'pact', key: 'pact:' + O.id + ':' + (O.until || 0), text: `${O.name} offer the guild a pact. Answer within ${Math.max(1, Math.ceil((O.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}});
     else if (C) out.push({id: 'pact', key: 'call:' + C.n, text: `${C.name} call on the guild for help. Answer within ${Math.max(1, Math.ceil((C.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}}); }
   { const n = Object.keys(G.heroes || {}).find(n => subReady(G.heroes[n]));

@@ -184,7 +184,8 @@ export function stewardPlan(g){
 export function ownPlan(g){
   if (!g.realm) return null; const purse = (g.charter || {}).purse || 'Arm', res = reserve(g), opts = {materials: purse !== 'Arm' || (g.materials.scrap || 0) > 200};      // Arm keeps salvage for the forge until the pile is large
   let first = null;
-  for (const w of wishList(g)){
+  const W0 = g.projWas;
+  for (const w of wishList(g)){ if (W0 && W0.room === w.room && dayNo(g) - W0.day < 7) continue;      /* (you called it off lately: 439) */
     const c = projectCost(g, w.room, opts); if (!c) continue;
     const short = shortOf(g, c), buy = Object.entries(short).reduce((a, [k, n]) => a + n*matPrice(g, k), 0), cost = c.gold + buy;
     const want = res + Math.round(cost * (w.urgent ? Math.min(1.2, MARGIN[purse] || 1.5) : MARGIN[purse] || 1.5) * (w.tier > 3 && !LODGINGS.includes(w.room) && w.room !== 'barracks' && w.room !== 'vault' ? LATE_MARGIN : 1));      // (iq-m5-218: a tier IV or V only from gold well to spare, so hiring and the beds keep their pace)

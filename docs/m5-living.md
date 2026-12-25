@@ -7593,3 +7593,17 @@ The user: "attackers should be as strong as they would be in dungeons yes, if th
 - **Another guild's raiders** are built as whole heroes (kit, path, higher form, skills, set and named powers). Two faults were mended, both sides alike: ground skills, forms' pulses, bleeds, burns and heals over time did nothing in a guild raid (`bothHeroes`), and the raiders' archers, casters and healers noticed nobody past 4.5 paces, so they held fire where ours shoot (`raiderAct`). The view draws their ground skills and falling stars (`src/view/skillfx.js`).
 - Left alone and reported: raiders break once half are down or at 300 s; no perks, traits, bonds, mood or potions; hired blades four levels below; 4% more health past level 40 (`FORM_RAID`); the defenders' edge, which rests on what the guild has built and nothing else (`vault.js homeAdvantage`, at most 40%; the ambush strike's flag is read by nothing).
 - Checks `tools/police/monraid430.mjs` (leaders whole), `tools/police/raiders434.mjs`, each with its canary.
+
+## Every choice can be taken back (26 Dec, for iq-m5-439)
+
+The user: "any choice type of button should be a toggle in case i want to undo what i selected like calling for help or something as long as its not an instant type of thing".
+
+- **One shape** (`src/sim/takeback.js`): each `...Back(g)` reads only and returns null while the choice is not on, else {why, say, go}. **One look** (`src/view/takeback.js`): the green button with a tick, its line under it, grey with the reason once it is too late.
+- **The Company called home** for a horde or a great beast: it goes back to the road and the next stop it had; the Steward weighs the defence again at once.
+- **Squads**: one called home by your hand turns again; one sent to a call, the urgent notice or a town turns for home where it stands.
+- **An ally's call answered**: the call waits again; the first word taken back costs nothing, a second to the same guild within four weeks (`BACK.again`) counts as a no.
+- **A hero lent or sent on a run**: home by the road already walked, nothing paid. **What you asked of an ally**: ended, and asked again at once if nothing was used.
+- **A hunt**: called off whole. A guild that came for nothing is slower to join the next, said beforehand.
+- **The forge** in the first quarter of the work, **a room** in the first half day of building: gold, materials and gems whole, the same objectives if begun again. Older orders without a note of what was paid say so.
+- The Steward leaves a forge order and a room you took back alone for seven days, and an urgent notice while it stands.
+- Left alone as instant, and what is proposed next, are listed with their reasons in `tools/police/takeback439.mjs`, which fails a new choice button in neither.

@@ -20,6 +20,8 @@ import { chip } from './header.js';
 import { DAY } from '../sim/realm.js';
 import { huntWhy, companyHuntWhy, squadChoices, cardOdds, heldOdds, oddsWord, sendCompany, huntWhen, sendSquads, openRoom, huntTargets, bossFights, bossLine } from '../sim/hunts.js';
 import { titled } from './sheets.js';
+import { huntBack } from '../sim/takeback.js';
+import { backBlock } from './takeback.js';
 import { placeName } from '../sim/company.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070';
@@ -39,6 +41,7 @@ export function beastBlocks(h, g, x, w, b, B, m){
     if (!mine.noCo && !mine.room){ const T = G.realm && G.realm.trip, when = !T ? null : T.phase === 'delve' ? `It sets off for the beast as soon as it is out of ${placeName(T.site).replace(/^The /, 'the ')}.` : T.phase === 'out' || T.phase === 'back' ? 'It is on the road to the beast now.' : 'It sets off for the beast once it has rested.';      /* (when the hunt begins, so a taken-up hunt never reads as nothing happening) */
       if (when) B.push(h.tb(g, when, x + 10, w - 20, CREAM, 3)); }
     if (p != null) B.push(h.tb(g, `How it is likely to go: ${oddsWord(p)}.`, x + 10, w - 20, CREAM, 4, 'huntOdds'));
+    { const U = huntBack(G); if (U) B.push(backBlock(h, g, x, w, 'THE HUNT IS ON', U, 'The hunt is called off.', 'sendCompany')); }
     if (mine.room) B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open(roomCard('h' + b.id, m)); return null; }, 'huntRoom')});      /* (the hunt's own card, its squads open there) */
     else { B.push({h: 12, draw: by => h.tipT(g, 'THE SQUADS IN IT', x + 10, by + 2, FAINT, 'left', 'roomSquads')}); B.push(...huntSquadList(h, g, x, w, 'h' + b.id)); }      /* (no dead end: add or take out squads here, the owner, 14 Dec: "how do i add squads to the hunt?") */
     return; }

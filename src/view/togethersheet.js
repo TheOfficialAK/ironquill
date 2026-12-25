@@ -30,6 +30,8 @@ import { togetherOpen } from '../sim/together.js';
 import { isAsk, asksFor, askAlly, tierLine, tierOf, ASKS } from '../sim/allyasks.js';      // asks between allies (iq-m5-344)
 import { callsMode, stewardSaid } from '../sim/callboard.js';
 import { callAnswerers, answerLabel, answerLine, noSquadWord, isCallKind } from '../sim/callsquads.js';      // any squad may answer a call (the owner, 16 Dec)
+import { askBack, callBack } from '../sim/takeback.js';      // a choice taken back (439)
+import { backBlock } from './takeback.js';
 import { callHead, callGroups, callItems } from './calllists.js';      // every call in one place (iq-m5-337a, P1)
 import { headBox, stickTitles } from './mustersheet.js';
 import { riftLines } from '../sim/rifts.js';
@@ -78,6 +80,7 @@ function pactBlocks(h, g, x, w, m, V){
       const yb = by + (L1.length + L2.length)*10 + 2, bar = Math.round((w - 40)*Math.max(0, Math.min(1, P.warm/TOG.warm.max)));
       g.fillStyle = '#2a2536'; g.fillRect(x + 17, yb, w - 40, 4); g.fillStyle = P.warm >= 50 ? GREEN : P.warm >= TOG.warm.cool ? GOLD : RED; g.fillRect(x + 17, yb, bar, 4);
       btn(h, g, x + w - 12 - bw, yb + 8, bw, lb, () => { if (!ending){ m.ending = P.id; say(h, `Tap again to end the pact with ${P.name}; they will think less of the «G».`); return; } m.ending = null; act(h, endPact(G, P.id, 'you'), `The pact with ${P.name} is ended.`); }, ending ? RED : DIM, 'pact'); }});
+    for (const k of Object.keys(ASKS)){ const U = askBack(G, P.id, k); if (U) B.push(backBlock(h, g, x, w, `ON: ${ASKS[k].button}`, U, `${ASKS[k].button.toLowerCase().replace(/^./, c => c.toUpperCase())}: called off.`, 'allyAsks')); }
     askBlocks(h, g, x, w, P, B); }
   { const S = stewardSaid(G)[0]; if (S) B.push(h.tb(g, `The Steward's last answer: ${S.yes ? 'yes' : 'no'} to ${S.name}, as ${S.why}.`, x + 10, w - 20, FAINT, 4, 'callsMode')); }
   if (V.call){ B.push(head(h, g, x, w, 'A CALL WAITING', 'allyCall')); const CW = callWords(G); if (CW) B.push(h.tb(g, CW.text, x + 10, w - 20, CREAM, 2, 'allyCall'));
@@ -257,6 +260,7 @@ function callCard(h, g, x, w, m){
     if (isAsk(C)) two(['SAY YES', () => done(answerCall(G, C.n, true), askSaid(C, true)), GOLD, 'allyAsks'], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), askSaid(C, false)), DIM, 'allyAsks']);
     else if (isCallKind(C.k)) B.push(...answerBlocks(h, g, x, w, C, done));      /* a squad or the Company: you pick (the owner, 16 Dec) */
     else two(['ANSWER THE CALL', () => done(answerCall(G, C.n, true), 'The Company will go.'), GOLD], ['NOT THIS TIME', () => done(answerCall(G, C.n, false), 'The call is declined.'), DIM]); }
+  else if (r.kind === 'given'){ B.push(h.tb(g, r.sub + '.', x + 10, w - 20, CREAM, 4, r.tip)); const U = callBack(G, r.ref.k); if (U) B.push(backBlock(h, g, x, w, 'YOU SAID YES', U, 'Your word is taken back.', r.tip)); }
   else if (r.ref.L){ const L = r.ref.L; B.push(listingBlock(h, g, x, w, L, true), ...squadBlocks(h, g, x, w, L, true), ...guildBlocks(h, g, x, w, L), ...inviteBlocks(h, g, x, w, L)); }      /* (INVITE GUILDS shows its guilds here too; the squads open, the owner, 14 Dec) */
   else if (r.kind === 'rift' && r.ref.s){ const s = r.ref.s, RL = riftLines(G, s);
     if (RL){ B.push(h.tb(g, `${RL.when} ${RL.pays}`, x + 10, w - 20, CREAM, 4, 'rift')); for (const c of RL.conds) B.push(h.tb(g, `${c.name}${c.what ? `: ${c.what}` : ''}`, x + 10, w - 20, DIM, 2, 'rift')); }

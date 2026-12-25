@@ -275,6 +275,7 @@ import * as M424 from './mist424.mjs';      // the mist lies in banks, never one
 import * as SW431 from './scenewhole431.mjs';      // a watched scene drawn whole, the interface kept whatever fails (431)
 import * as RF425 from './raid425.mjs';      // a raid's numbers by their fighters, its ground whole as it opens (iq-m5-425)
 import * as RL434 from './raidloss434.mjs';      // a hall raid lost to monsters costs more (25 Dec)
+import * as TB439 from './takeback439.mjs';      // choices taken back until they happen (439)
 import * as RA434 from './raiders434.mjs';      // another guild's raiders by the heroes' whole rules (25 Dec)
 import * as MR430 from './monraid430.mjs';      // monsters at the hall, and raids fought in the living hall (24 Dec)
 import * as MT432 from './maptap432.mjs';      // the map's taps and its clouds' undersides
@@ -485,6 +486,7 @@ export function registry(o = {}){
     ['sim', 'the next stop holds', () => A136.nextHolds({guilds: quick ? 1 : 2, days: quick ? 5 : 8})], ['sim', 'raids come when they say', () => A136.raidsTrue({seeds: quick ? 3 : 6, days: quick ? 40 : 50})],
     ['live', 'a toll not paid goes round', () => A136.tollRound({guilds: quick ? 2 : 3, trips: quick ? 5 : 8})], ['data', 'the Cult\'s last chapter said plainly', () => A136.cultWords()],
     ['static', 'two saves: the start page\'s buttons and the hold', () => TWO223.statics()], ['sim', 'two saves: exactly two, never one lost, never without the hold', () => TWO223.sim()],
+    ['data', 'choices taken back: every choice button has its way back, or says why not (439)', () => TB439.data()], ['sim', 'choices taken back: whole, nothing gained, never chosen again by the Steward (439)', () => TB439.sim()],
     ['data', 'asking first: the card, every change that asks, nothing the game does itself', () => AF406.data()],
     ['data', 'the pack at a glance: real place names, never raw ids; better for someone, else scrap, else sell (iq-m5-408)', () => ID408.data()],
     ['data', 'stolen pieces won back: a lead for each, the fence, the guild that holds it, never two copies, the save (413)', () => TH413.data()],

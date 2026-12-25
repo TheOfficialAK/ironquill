@@ -281,7 +281,7 @@ export function runHour(g, L){
     feed(g, res.won ? `${L.name} comes out of ${siteName(L.site)} with ${L.guild}, the run won${res.stepped ? ' (they stepped back at the lair door, as the guild\'s rule says)' : ''}.` : `${L.name} and ${L.guild} are beaten back at ${siteName(L.site)}${res.grave ? `; ${L.name} is carried out gravely wounded` : res.hurt ? `; ${L.name} is bruised` : ''}.`, {col: L.col, bad: !res.won});
     if (res.grave){ const i = fixLoans(g).indexOf(L); if (i >= 0) fixLoans(g).splice(i, 1); payOut(g, L, q); sendToMend(g, L.name, L.site); }
     return; }
-  if (L.phase === 'back' && g.clock >= L.end){ const i = fixLoans(g).indexOf(L); if (i >= 0) fixLoans(g).splice(i, 1); payOut(g, L, q); if (L.comp) backToCompany(g, L); }
+  if (L.phase === 'back' && g.clock >= L.end){ const i = fixLoans(g).indexOf(L); if (i >= 0) fixLoans(g).splice(i, 1); if (L.off) feed(g, `${L.name} is ${L.comp ? 'back with the Company' : 'home again'}.`, {col: L.col}); else payOut(g, L, q); if (L.comp) backToCompany(g, L); }
 }
 function backToCompany(g, L){ const T = R_(g).trip, at = L.to || 'hall';
   if (T && T.phase === 'delve' && (T.site === at || (T.door && T.door === at)) && tryJoin(g, L.name)){ feed(g, `${L.name} goes into ${siteName(T.site)} after the Company and catches up with it, one more for the rest of the contract${(T.stand || {})[L.name] ? `; ${T.stand[L.name]} stays to the end and goes home after` : ''}.`, {good: true}); return; }

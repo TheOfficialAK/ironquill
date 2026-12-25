@@ -109,6 +109,8 @@ import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, 
 import { addToStash, championRenown } from '../sim/guild.js';
 import { leaderboard, standWord, charterAnswer, boards } from '../sim/rivals.js';
 import { groupSheet, rivalSheet, hordeCall } from './groupsheet.js';
+import { companyBack, urgentBack, cultBack, forgeBack, roomBack } from '../sim/takeback.js';
+import { backBlock, backWords } from './takeback.js';
 import { fitSheet } from './fitsheet.js';      // the fitters' shop: which piece a local craft fits (iq-m5-216)
 import { entrances, entState, dayNo } from '../sim/realm.js';
 import { chooseParty, guildLevel } from '../sim/hall.js';
@@ -336,7 +338,7 @@ const packLine = (parts, w) => { const out = []; let cur = ''; for (const p of p
 /* (the interface's one easing and its times: view/uiengine.js MOTION, 14 Dec) */
 /* what pressing GO HERE says: the pick, and why it must wait when it must (sim/trip.js pickWait; the user's points 5 and 6) */
 /* a decision card up over the realm map (a seat, a beast, a giant, a pact): PICK ON THE MAP waits under it (iq-m5-334n) */
-const seatUp0 = h => { const R = h.guild && h.guild.realm; return !!R && (!!(R.seatAsk && !R.seatAsk.answer) || !!(R.beasts && (R.beasts.ask || (R.beasts.giant && !R.beasts.giant.answer))) || !!(R.together && (R.together.offer || (R.together.calls || []).some(c => !c.answer)))); }, CHOOSE_H = 46;
+const seatUp0 = h => { const R = h.guild && h.guild.realm; return !!R && (!!(R.seatAsk && !R.seatAsk.answer) || !!(R.beasts && (R.beasts.ask || (R.beasts.giant && !R.beasts.giant.answer))) || !!(R.together && (R.together.offer || (R.together.calls || []).some(c => !c.answer && !c.back)))); }, CHOOSE_H = 46;
 const goLine = (G, name) => { const w = pickWait(G); return `The Company goes to ${name} next${w ? `; it ${w}` : ', setting out as soon as it is ready'}.`; };
 
 /* hero jobs at the hall: the list, what each does, and why one may not count yet */
@@ -1226,6 +1228,7 @@ export class Hud {
         OL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, o.done ? GREEN : CREAM)); RL.forEach((l, i) => T(g, l, x + 15, by + 3 + (OL.length + i)*10, FAINT)); objBar(g, PG, PL, x + 15, by + 3 + (OL.length + RL.length)*10, w - 34 - bw0); this.tipHit(x + 8, by, w - 24 - bw0, oh, 'obj:' + o.id);
         if (st) T(g, st, x + w - 14, by + 3, o.done ? GREEN : GOLD, 'right');
         else { chip(this, g, x + w - 12 - bw0, by + Math.round((oh - 14)/2), 'ACCEPT', () => { o.accepted = true; save(); this.note = {text: 'The Steward will work towards it.', t: 0}; }); this.withTip('objectives'); this.tallLast(); } }}); }
+    { const U = roomBack(G); if (U) B.push(U.why ? this.tb(g, `Too late to call it off. ${U.why}`, x + 10, w - 20, FAINT, 4, 'building') : backBlock(this, g, x, w, 'BEING BUILT', U, 'The work is called off, and everything paid comes back.', 'building')); }
     // the queue, compact, and what the Steward builds next
     B.push({h: 18, draw: by => queuePlate(this, g, x, w).draw(by)});
     { const nx = this.stewardNext(); if (nx) B.push(this.tb(g, nx.text, x + 10, w - 20, nx.col, 4, nx.tip)); }
@@ -1305,6 +1308,7 @@ export class Hud {
         ly += oh + 3; }
       const workers = Object.values(G.heroes).filter(hh => hh.duty === 'build').length;
       ly = this.goPara(g, `Hero labour: ${workers} on building duty (+30% speed each; Strong more, Lazy less).`, x + 10, ly + 4, w - 20, FAINT, 'SET DUTIES', () => this.open({k: 'roster', prev: m}), 'roster') + 4;
+      { const U = roomBack(G); if (U && U.why) ly = para(`Too late to call it off. ${U.why}`, x + 10, ly, w - 20, FAINT) + 6; else if (U){ const bb = backBlock(this, g, x, w, 'BEING BUILT', U, 'The work is called off, and everything paid comes back.', 'building'); bb.draw(ly); ly += bb.h + 8; } }
       this.button(g, x + 10, ly, w - 20, 'ALL BUILDING', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'build', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'building';
       return; }
     let ly = y + 12; const tl = t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'NOT BUILT'; T(g, tl, x + w - 30, ly, t ? GOLD : FAINT, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth(tl), DIM) + 4;
@@ -1354,7 +1358,7 @@ export class Hud {
     this.button(g, bx1, ly, bw2, ok ? 'START BUILDING' : 'CAN\'T START', null, ok ? GOLD : FAINT);
     this.hits[this.hits.length - 1].fn = () => { if (!ok){ this.note = {text: why, t: 0}; return; }      /* (the gold and materials go at once: asked first, iq-m5-406) */
       const mats = Object.entries(c.mats).map(([k, v]) => [k, v + (c.extra[k] || 0)]).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${matW(k, v)}`);
-      askFirst(this, {title: `Start building ${the(ROOMS[m.id].name)}${t + 1 > 1 ? ` (tier ${t + 1})` : ''}?`, lines: [`${whole(c.gold)} gold${mats.length ? ` and ${mats.join(', ')}` : ''} are spent now. Work takes about ${c.days} days.`, 'Once begun, the gold is not given back.'], yes: 'START BUILDING',
+      askFirst(this, {title: `Start building ${the(ROOMS[m.id].name)}${t + 1 > 1 ? ` (tier ${t + 1})` : ''}?`, lines: [`${whole(c.gold)} gold${mats.length ? ` and ${mats.join(', ')}` : ''} are spent now. Work takes about ${c.days} days.`, 'You can call it off in the first hours and have all of it back; not after.'], yes: 'START BUILDING',
         act: () => { startProject(G, m.id, m.opt); save(); this.open(m.prev || (m.back ? this.backOf(m) : {k: 'build', back: 'hallmap'})); }}); };
     // or queue it, in an order of the player's own (iq-m5-144, point 15: the Steward builds the queue first)
     const qt = queueTier(G, m.id), qn = fixQueue(G).filter(e => e.room === m.id).length, qshut = qt <= maxTier(m.id) && !tierOpen(G, m.id, qt), qok = qt <= maxTier(m.id) && fixQueue(G).length < QUEUE_MAX && !qshut;
@@ -2769,7 +2773,8 @@ export class Hud {
   urgentSquadBlocks(g, x, w, B){
     const G = this.guild, V = urgentSquads(G); if (!V) return; const ok = V.rows.filter(z => z.can), no = V.rows.filter(z => !z.can);
     B.push({h: 12, draw: by => this.tipT(g, 'A SQUAD FOR IT', x + 10, by, GOLD, 'left', 'urgentSquad')});
-    if (V.taken){ B.push(this.tb(g, `${says(V.taken.name, 'has')} taken it up, and ${itIs(V.taken.name)} on the way.`, x + 10, w - 20, GREEN, 4, 'urgentSquad')); return; }
+    if (V.taken){ B.push(this.tb(g, `${says(V.taken.name, 'has')} taken it up, and ${itIs(V.taken.name)} on the way.`, x + 10, w - 20, GREEN, 4, 'urgentSquad'));
+      { const U = urgentBack(G); if (U) B.push(backBlock(this, g, x, w, `SENT: ${U.q.name.toUpperCase()}`, U, 'It turns for home.', 'urgentSquad')); } return; }
     if (V.company){ B.push(this.tb(g, 'The Company is bound there itself.', x + 10, w - 20, DIM, 4, 'urgentSquad')); return; }
     if (!ok.length) B.push(this.tb(g, V.rows.length ? 'No squad can take it now.' : 'The guild has no squads yet.', x + 10, w - 20, AMBER_W, 3, 'urgentSquad'));
     for (const z of ok){ const L = wrap([z.pick ? 'The Steward\'s pick: the nearest fit by level' : null, `${z.n} fit, level ${z.lv} for a level ${V.L} site`, 'at the hall'].filter(Boolean).join(' · '), w - 28);
@@ -2789,6 +2794,7 @@ export class Hud {
     B.push(this.tb(g, warnWhy(G, CW), x + 10, w - 20, CREAM, 4, 'cult'));
     const send = (who, ok) => { const why = sendHelp(G, who); this.note = {text: why || ok, t: 0}; if (!why) this.onGuild && this.onGuild(); };
     if (V.sent) B.push(this.tb(g, `${says(V.sent.name, 'has')} ridden out to hold ${P.name}${V.company.here ? ', and the Company is there' : ''}.`, x + 10, w - 20, GREEN, 4, 'cultHelp'));
+    { const U = cultBack(G); if (U) B.push(backBlock(this, g, x, w, `SENT: ${U.who.toUpperCase()}`, U, 'The help is taken back.', 'cultHelp')); }
     if (V.none){ B.push(this.tb(g, `Nobody of the guild can reach ${P.name} before the Cult's night. Its watch and its own people will have to hold it.`, x + 10, w - 20, '#ffb070', 4, 'cultHelp')); }
     else { B.push({h: 12, draw: by => this.tipT(g, 'SEND HELP', x + 10, by, GOLD, 'left', 'cultHelp')});
       const ok = V.rows.filter(z => z.can), co = V.company, rows = ok.filter(z => z.pick).concat(co.pick ? [co] : [], ok.filter(z => !z.pick), co.can && !co.pick ? [co] : []);
@@ -3044,7 +3050,7 @@ export class Hud {
     const fb = null, fc = null;      // (FIND THE COMPANY's button and card gave way to the COMPANY tab, iq-m5-172)
     if (M){ const sb = sqC ? sqC.y - 26 : navY - 26 - fh - CHS; M.keepOut = [{x: 0, y: sb, w: W, h: H - sb}]; }      // the cards stacked above the nav (the feed, a rival's request, the threat, a gathering): the regions' names step aside from them
     // the map's labels: the site's grade and level always, its name where there is room
-    const seatUp = !!(G.realm.seatAsk && !G.realm.seatAsk.answer) || !!gateAsk(G) || !!(G.realm.beasts && (G.realm.beasts.ask || (G.realm.beasts.giant && !G.realm.beasts.giant.answer))) || !!(G.realm.together && (G.realm.together.offer || (G.realm.together.calls || []).some(c => !c.answer)));      /* (a pact or an ally's call too, iq-m5-291) */      /* (a great beast's card too, iq-m5-277) */      // (the new seat's card waits: the arrival banner keeps out of its way)
+    const seatUp = !!(G.realm.seatAsk && !G.realm.seatAsk.answer) || !!gateAsk(G) || !!(G.realm.beasts && (G.realm.beasts.ask || (G.realm.beasts.giant && !G.realm.beasts.giant.answer))) || !!(G.realm.together && (G.realm.together.offer || (G.realm.together.calls || []).some(c => !c.answer && !c.back)));      /* (a pact or an ally's call too, iq-m5-291) */      /* (a great beast's card too, iq-m5-277) */      // (the new seat's card waits: the arrival banner keeps out of its way)
     const banner = this.arrived && this.live && this.arrived.t < 7 && !this.catchUp && !seatUp ? (() => { const al = wrap(`THE COMPANY REACHES ${this.arrived.name.toUpperCase()}`, W - 40), bw = Math.max(200, ...al.map(l => textWidth(l) + 24));      // (the arrival banner as it is drawn below, wider for a long name)
       return {x: Math.round(W/2 - bw/2) - 4, y: Math.max(Math.round(H*.36), cardB + 8) - 8, w: bw + 8, h: 38 + al.length*10 + 4}; })() : null;
     const cuBox = this.catchUp ? {x: Math.round(W/2 - 130), y: Math.round(H*.42) - 14, w: 260, h: 62} : null;
@@ -3671,7 +3677,7 @@ export class Hud {
           B.push(this.tb(g, `Tier ${nx}: ${ROOMS.forge.eff(nx)}.`, x + 10, w - 20, GREEN, 2, 'room:forge'));
           B.push(this.tb(g, `Costs ${costLine}.`, x + 10, w - 20, CREAM, 4, 'materials'));
           B.push(btn(ok ? `RAISE THE FORGE TO TIER ${nx}` : 'CAN\'T RAISE IT YET', ok ? GOLD : FAINT, () => { if (!ok){ say(why); return; }
-            askFirst(this, {title: `Raise the forge to tier ${nx}?`, lines: [`${whole(c.gold)} gold${mats.length ? ` and ${mats.map(([k, v]) => `${v} ${mw(k, v)}`).join(', ')}` : ''} are spent now. Work takes about ${c.days} days.`, 'Once begun, the gold is not given back.'], yes: 'RAISE IT',
+            askFirst(this, {title: `Raise the forge to tier ${nx}?`, lines: [`${whole(c.gold)} gold${mats.length ? ` and ${mats.map(([k, v]) => `${v} ${mw(k, v)}`).join(', ')}` : ''} are spent now. Work takes about ${c.days} days.`, 'You can call it off in the first hours and have all of it back; not after.'], yes: 'RAISE IT',
               act: () => { const r = startProject(G, 'forge', opt); save(); say(r === 'ok' ? `Work begins on the forge, tier ${nx}.` : why || 'The forge can\'t be raised just now.'); }}); }, 'room:forge'));
           if (why) B.push(this.tb(g, why, x + 10, w - 20, '#ff9a8a', 2, 'room:forge'));
           B.push(this.tbGo(g, 'Hire town craftsmen to build faster, or add it to your build queue.', x + 10, w - 20, FAINT, 4, 'MORE WAYS', site, 'room', 'building')); }
@@ -3681,7 +3687,8 @@ export class Hud {
       if (!F.queue.length) B.push(this.tb(g, 'Empty. Choose a piece on IMPROVE A PIECE, or make one on MAKE NEW; the Steward also fills the queue by the Purse (Arm: sets gems, then sockets and tempers the Company\'s best gear).', x + 10, w - 20, FAINT, 4, 'forgeQueue'));
       { const lanes = forgeFx(t).lanes || 1, work = F.queue.filter(j => !(j.fid && (at => at && away.has(at.where))(findItem(G, j.fid)))).slice(0, lanes);
         for (const j of F.queue){ const at = j.fid && findItem(G, j.fid), wait = at && away.has(at.where), pc = Math.round((1 - j.left/j.total)*100), now = work.includes(j), when = sp ? readyWord(G, (G.clock || 0) + j.left/(sp*fast)) : null;
-          B.push(frow({name: `${RECIPES[j.kind].name}: ${jobName(G, j)}`, sub: `${j.by === 'steward' ? 'the Steward\'s order' : 'your order'}  ·  ${wait ? `waits for ${first(at.where)} to come home` : !sp ? 'waits for a smith' : now ? `on the anvil, done ${when.startsWith('tomorrow') ? when : 'at ' + when}` : `next in line: ${hrsTxt(j.total/(DAY/24))} once it starts`}`, right: wait ? 'AWAY' : now ? `${pc}%` : 'QUEUED', rcol: now ? GOLD : DIM, mark: now ? GOLD : null, tip: 'forgeQueue'})); } }
+          B.push(frow({name: `${RECIPES[j.kind].name}: ${jobName(G, j)}`, sub: `${j.by === 'steward' ? 'the Steward\'s order' : 'your order'}  ·  ${wait ? `waits for ${first(at.where)} to come home` : !sp ? 'waits for a smith' : now ? `on the anvil, done ${when.startsWith('tomorrow') ? when : 'at ' + when}` : `next in line: ${hrsTxt(j.total/(DAY/24))} once it starts`}`, right: wait ? 'AWAY' : now ? `${pc}%` : 'QUEUED', rcol: now ? GOLD : DIM, mark: now ? GOLD : null, tip: 'forgeQueue'}));
+          const U = forgeBack(G, j); if (U && U.why) B.push(this.tb(g, `Too late to take back. ${U.why}`, x + 14, w - 28, FAINT, 4, 'forgeQueue')); else if (U) B.push(backBlock(this, g, x, w, 'ORDERED', U, 'The order is taken back.', 'forgeQueue')); } }
       // SMITHS: who works the anvil, the journeyman, the Charter's saving, the masters and an offer
       { const S = smiths(G, [...away]), jw = journeymanWage(G);
         title('SMITHS', 'smiths', sp ? `· X${sp.toFixed(1)} IN ALL` : '· NONE');
@@ -3889,8 +3896,8 @@ export class Hud {
     const RL = rum ? null : riftLines(G, s), rtx = RL ? RL.conds.map(c => c.name).join(', ') + '. ' + RL.when + ' ' + RL.pays : '', riftH = RL ? 14 + wrap(rtx, w - 20).length*10 + 4 : 0;      // a Hollow Rift (M6.5)
     const sq = rum ? null : questSetAt(G, s.id), setHere = sq && setKnown(G, sq.id || sq) ? sq.id || sq : null;      // the set whose quest lies here: its showpiece (24 Dec)
     const LB = rum ? 0 : lossNow(G, s), LW = rum ? 0 : lossNow(G, s, true), ifLost = LW ? `${LB ? `-${whole(LB)} renown for falling back, ` : ''}-${whole(LW)} if all are beaten down` : `No renown: rank ${G.realm.rank} is safe`, lossH = rum ? 0 : wrap(ifLost, w - LX - 10).length*10 + 1;      /* what losing it costs, before going in (realm.js renownLoss) */
-    const why = blocked(G, s), wards = !rum && graidOpen(G) && !!raidOf(GRAID_API, s.id), wardsY = why ? 24 : 38, setY = why && !wards ? 24 : 38, hAsk = stir ? hordeAsk(G) : null, askY = why && !wards && !setHere ? 24 : 38;      /* (a button under another keeps a thumb's height between them, 432) */
-    const ph = Math.min(h, rum ? 70 : 92 + stirH + dragH + lossH + riftH + ashH + (wards ? wardsY : 0) + (setHere ? setY : 0) + (hAsk ? askY : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const why = blocked(G, s), wards = !rum && graidOpen(G) && !!raidOf(GRAID_API, s.id), wardsY = why ? 24 : 38, setY = why && !wards ? 24 : 38, hAsk = stir ? hordeAsk(G) : null, hBack = stir && !hAsk && ((G.realm.raids || {}).mon || {}).stir && !((G.realm.raids || {}).plan) ? companyBack(G) : null, backH = hBack ? wrap(backWords(hBack), w - 28).length*10 + 32 : 0, askY = why && !wards && !setHere ? 24 : 38;      /* (a button under another keeps a thumb's height between them, 432) */
+    const ph = Math.min(h, rum ? 70 : 92 + stirH + dragH + lossH + riftH + ashH + (wards ? wardsY : 0) + (setHere ? setY : 0) + (hAsk ? askY : 0) + backH + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
@@ -3924,7 +3931,8 @@ export class Hud {
       this.hits[this.hits.length - 1].fn = () => { if (!on && !setNext(G, s.id)){ this.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); this.onGuild && this.onGuild(); this.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : goLine(G, s.name), t: 0}; }; }
     if (wards){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += wardsY; this.button(g, bx, ly, bw, 'GUILD RAID', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'graid', site: s.id, prev: this.modal}); this.withTip('guildRaid'); }      // the Deep Wards (M6.5)
     if (setHere){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += setY; this.button(g, bx, ly, bw, 'SEE THE SET HERE', null); this.hits[this.hits.length - 1].fn = () => openShow(this, setHere); this.withTip('setShow'); }
-    if (hAsk){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += askY; this.button(g, bx, ly, bw, hAsk.away ? 'CALL THE COMPANY HOME' : 'KEEP THE COMPANY HOME', null, RED); this.hits[this.hits.length - 1].fn = () => hordeCall(this); this.withTip('hordeCall'); }      // its own yes, for a horde the hall may not hold (sim/monraid.js)
+    if (hAsk){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += askY; this.button(g, bx, ly, bw, hAsk.away ? 'CALL THE COMPANY HOME' : 'KEEP THE COMPANY HOME', null, RED); this.hits[this.hits.length - 1].fn = () => hordeCall(this); this.withTip('hordeCall'); }
+    if (hBack){ ly += 28; const bb = backBlock(this, g, x, w, 'THE COMPANY IS CALLED HOME', hBack, 'You take back the call: the Company carries on.', 'hordeCall'); bb.draw(ly); }      // its own yes, for a horde the hall may not hold (sim/monraid.js)
     this.hits.push({x, y, w, h: ph, fn: () => {}});
   }
   feedSheet(g, x, y, w, h, closeBtn, para){

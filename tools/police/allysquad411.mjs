@@ -24,7 +24,7 @@ export async function data(){
   return out; }
 
 /* a rank C guild with an ally whose call (k) is open, and squads: [id, name, lv, n, hurt] */
-async function setup(k, squads){
+export async function setup(k, squads){
   const G = await imp('src/sim/guild.js'), Ri = await imp('src/sim/rivals.js'), TG = await imp('src/sim/together.js'), SQ = await imp('src/sim/squads.js');
   const g = G.newGuild(); g.realm.rank = 'C'; Ri.freshRivals(g.realm); const q = g.realm.rivals.list.find(z => z.alive && !z.cult), T = TG.fixTogether(g);
   T.pacts.push({id: q.id, name: q.name, since: 1, warm: 70, last: 1, shared: 0});

@@ -7,6 +7,8 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
+import { companyBack, loanBack } from '../sim/takeback.js';
+import { backBlock } from './takeback.js';
 import { gateAsk, answerGate } from '../sim/gatebeast.js';
 import { hordeAsk, callForHorde, SLIM } from '../sim/monraid.js';
 import { sheetHead } from './ironhead.js';
@@ -77,6 +79,8 @@ function nameBlock(h, g, x, w, q, B){ const nl = wrap(q.name, w - 36);
     nl.forEach((l, i) => T(g, l, x + 24, by + 1 + i*12, GOLD)); h.tipHit(x + 8, by - 2, w - 16, nl.length*12 + 2, 'rivals'); }}); }
 
 /* your own yes: the Company home for a horde the hall may not hold (sim/monraid.js; the dungeon's sheet and the horde's card) */
+/* the call that is on, taken back by a second tap (439) */
+export const coBackBlock = (h, g, x, w) => { const U = companyBack(h.guild); return U ? backBlock(h, g, x, w, 'THE COMPANY IS CALLED HOME', U, 'You take back the call: the Company carries on.', 'hordeCall') : null; };
 export const hordeCall = h => { if (callForHorde(h.guild)){ h.note = {text: 'The Company will be there when they come.', t: 0}; h.onGuild && h.onGuild(); } };
 export function groupSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, U = m.unit || {}, R = G.realm, B = [];
@@ -102,6 +106,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     else if (!live) B.push(h.tb(g, `They come in waves, with ${M.master} behind the last of them. They leave the treasure room alone and tear up the guild\'s rooms instead. With ${M.master} dead the rest run.`, x + 10, w - 20, CREAM, 3));
     if (!live && !Bt && M.more) B.push(h.tb(g, `Their dungeon was left alone for ${M.days} days: they are more and tougher than most, with ${M.lts} lieutenants beside ${M.master}.`, x + 10, w - 20, '#ffb070', 3, 'horde'));
     { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
+    { const CB = !live && coBackBlock(h, g, x, w); if (CB) B.push(CB); }
     { const Q = hordeAsk(G); if (Q){ B.push(h.tb(g, `The Steward warns that the hall ${Q.now < SLIM ? 'would very likely fall' : 'may not hold'}. ${Q.away ? 'The Company can still be home in time, if you call it.' : 'The Company is at the hall and can stay for it, if you say so.'}`, x + 10, w - 20, '#ff9a8a', 3, 'hordeCall')); B.push({h: 38, draw: by => { h.button(g, x + 10, by, w - 20, Q.away ? 'CALL THE COMPANY HOME' : 'KEEP THE COMPANY HOME', null, '#ff8a7a'); h.hits[h.hits.length - 1].fn = () => hordeCall(h); h.withTip('hordeCall'); }}); } }
     B.push({h: 24, draw: by => { const bw = live ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, live ? 'WATCH THE FIGHT' : 'SQUADS', null); h.hits[h.hits.length - 1].fn = () => live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'muster', prev: m});
       if (!live){ const ask = Bt && gateAsk(G, true); h.button(g, x + 14 + bw, by, bw, Bt ? ask ? 'CALL THE COMPANY' : 'THE BEAST' : 'THE DUNGEON', null); h.hits[h.hits.length - 1].fn = () => { if (ask){ answerGate(G, true); h.note = {text: 'The Company will be there when it comes.', t: 0}; h.onGuild && h.onGuild(); } else h.open(Bt ? {k: 'group', unit: {k: 'beast', id: Bt}, prev: m} : {k: 'site', id: s ? s.id : P.site, back: 'realm'}); }; } }}); }
@@ -151,6 +156,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     else { B.push(h.tb(g, `${q.name} (${hh.cls}, level ${hh.lv || 1})`, x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, loanLine(G, q) + '.', x + 10, w - 20, CREAM, 3, fi ? 'finderRun' : 'loan'));
       B.push(h.tb(g, fi ? `${q.name} runs the dungeon with ${q.guild}'s party. A share of the haul${q.gold ? ', the fee' : ''} and XP come when ${q.name} is ${q.comp ? 'back with the Company' : 'home'}.` : `${q.guild} asked the guild for a hero for a day. The pay and the favour come when ${q.name} is home.`, x + 10, w - 20, DIM, 3, fi ? 'finderRun' : 'loan'));
       const e = q.beyond && beyondList(G).find(z => z.id === q.beyond);
+      { const U = loanBack(G, q); if (U) B.push(backBlock(h, g, x, w, fi ? 'SENT ON THE RUN' : 'LENT OUT', U, `${q.name} turns for home.`, fi ? 'finderRun' : 'loan')); }
       if (e && q.phase === 'job' && h.onWatchBeyond) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THEM WORK', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.onWatchBeyond(e); }; h.withTip(fi ? 'finderRun' : 'loan'); }}); } }
   else if (U.k === 'ride'){ const r = rideCardOf(G, U.key); title = r.title; for (const [t, col, tip] of r.lines) B.push(h.tb(g, t, x + 10, w - 20, col, 3, tip)); }      // another guild riding to stand with you (view/ridenote.js, 15 Dec)
   else if (U.k === 'errand'){ const e = errandsOut(G).find(z => z.id === U.id); title = 'THE HOUSEHOLD';

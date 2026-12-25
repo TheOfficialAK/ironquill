@@ -1244,6 +1244,12 @@ export const TOPICS = [
       ['bill|Why\'s only one mason on the wall?', 'Ask the Steward. Then ask his purse.'], ['bill|wry|Could we mend it ourselves?', 'I\'ve seen the shelf you put up. No.']),
     folk: L('taken|They say the things from {site} went home with the guild\'s own gear.', 'low|I heard the hall was lost. They don\'t look themselves, poor things.', 'bill|The masons are up at the hall still. In no hurry, from what I saw.'),
     house: L('taken|I had the stash all in order, too. I know every piece that\'s gone.', 'low|I\'ve put honey in the porridge. It\'s that sort of week.', 'bill|I give the masons their dinner. It\'s all they\'ve been given so far.')},
+  {id: 'called_off', feat: ['iq-m5-439'], where: 'hall,town,camp', w: .7,
+    live: g => { const T = (g.realm && g.realm.together) || {}, id = Object.keys(T.backs || {}).find(k => dayNo(g) - T.backs[k] <= 1), q = id != null && ((((g.realm.rivals || {}).list) || []).find(z => String(z.id) === id)); return q ? {k: 'word', rival: q.name} : null; },
+    say: L('word|So we\'re not riding for {rival} after all. I\'d packed and everything.', 'word|wry|Packed, unpacked. That\'s my exercise done.', 'word|{rival} will manage. They did before they knew us.', 'word|weary|I won\'t complain about a night in my own bed.'),
+    ex: L(['word|Weren\'t we off to help {rival}?', 'We were. Now we aren\'t. Sit down, have some soup.'], ['word|wry|Do I put my boots back or not?', 'Leave them by the door. You know how this goes.'], ['word|Will {rival} mind?', 'Once, no. I wouldn\'t make a habit of it.']),
+    folk: L('word|I heard {rival} are standing on their own this time.'),
+    house: L('word|That\'s the travelling bread going spare, then. Eat up.')},
   {id: 'war_aftermath', feat: ['iq-m5-276'], where: 'hall', w: 1.1,
     live: g => { const A = g.realm && g.realm.raids && g.realm.raids.after; if (!A || A.mon || (g.clock || 0) >= A.until) return null; return {k: A.lost ? 'lost' : 'held', won: !A.lost, rival: A.by}; },
     say: L('lost|gloomy|Look at the gate. They went through it like paper.', 'lost|tense|Ash on the step and the doors scorched. {rival} will pay for this.', 'lost|weary|We\'ll be sweeping up for days.',
@@ -1902,6 +1908,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-439': {what: 'help promised to another guild and taken back', topics: ['called_off']},
   'iq-m5-434': {what: 'a hall raid lost to monsters: the pieces dragged off to a dungeon, the masons\' unpaid bill, a shaken guild; a horde grown while its dungeon was left, too few at home, the Company called in', topics: ['mon_lost', 'mon_stir']},
   'iq-m5-432': {what: 'monsters at the hall: a dungeon stirring, the horde on the road, the fight in the grounds, the days after with rooms wrecked or the hall held', topics: ['mon_stir', 'mon_after']},
   'squad-names': {what: 'the squads\' own names: how they came by them, and a new one earned by a great deed', topics: ['squad_name', 'squad_renamed']},
@@ -2115,6 +2122,7 @@ export const SAMPLES = {
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
+  called_off: [{k: 'word', rival: 'The Silver Pact'}],
   mon_stir: [{k: 'short', site: 'Miller\'s Barrow'}, {k: 'many', site: 'Miller\'s Barrow'}, {k: 'come', site: 'Miller\'s Barrow'}, {k: 'stir', site: 'Miller\'s Barrow'}, {k: 'march', site: 'Miller\'s Barrow'}], mon_after: [{k: 'wreck'}, {k: 'held', won: true}, {k: 'lost'}], mon_lost: [{k: 'taken', site: 'Miller\'s Barrow'}, {k: 'low'}, {k: 'bill'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
