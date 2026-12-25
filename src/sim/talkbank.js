@@ -1422,12 +1422,14 @@ export const TOPICS = [
     folk: L('Riders in {by}\'s colours came through. Making for your hall.', 'Saw armed folk on the road at dawn. Not traders.'),
     keeper: L('Some of {by} stopped here for ale. Hoods up.', 'There\'s talk of raiders on the road. Your hall, they say.'),
     house: L('tense|Barricades on the store doors before dark.', 'tense|The Steward wants every lamp lit tonight.', 'called|A squad\'s come in from the roads to stand guard.')},
-  {id: 'raid_after', feat: ['iq-m5-197'], where: 'hall,town,camp', w: 1.6,
+  {id: 'raid_after', feat: ['iq-m5-197', 'iq-m5-437'], where: 'hall,town,camp', w: 1.6,
     live: g => { const R = raids(g), last = R.last; return last && !last.mon && (g.clock || 0) < (R.protectUntil || 0) ? {by: last.by || 'the raiders', won: !!last.won} : null; },
     say: L('won|triumphant|{by} won\'t try that again in a hurry.', 'won|The squads held the gate. Good lads.', 'lost|grieving|They got into the vault. I can\'t believe it.',
-      'lost|tense|We\'ll get it back. Three days to do it.', 'Two days\' grace, then we\'re fair game again.', 'Has anyone watched the raid back? I want to see how it went.'),
+      'lost|tense|We\'ll get it back. Three days to do it.', 'Two days\' grace, then we\'re fair game again.', 'Has anyone watched the raid back? I want to see how it went.',
+      'won|They didn\'t run till they were beaten. I\'ll give them that.', 'won|weary|I kept waiting for them to break. They took their time about it.', 'won|Leave the mouth of the gate open and stand round it. They walked right into the middle.', 'lost|weary|They could see they were winning. Nobody runs from that.'),
     ex: L(['won|Did you see {by} run?', 'Back the way they came, carrying their own.'],
-      ['lost|tense|What did {by} take?', 'Enough to hurt. Not enough to stop us.']),
+      ['lost|tense|What did {by} take?', 'Enough to hurt. Not enough to stop us.'],
+      ['won|Why stand back from the gate like that?', 'So they come out of it with one of us on every side.'], ['won|weary|I thought they\'d turn tail sooner.', 'Would you have?']),
     folk: L('won|Heard the «G» hall saw off raiders. Good for them.', 'lost|They say raiders got into the «G» vault. Shocking.'),
     house: L('won|Sweep the yard. Raiders leave a mess even when they lose.', 'lost|grieving|Tidy what they broke. Quietly now.')},
   /* item sets: a piece found, a set's quest in the book, a set made whole (iq-m5-217, sim/sets.js; the dungeon's own word
@@ -1902,6 +1904,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate', topics: ['raid_after']},
   'iq-m5-434': {what: 'a hall raid lost to monsters: the pieces dragged off to a dungeon, the masons\' unpaid bill, a shaken guild; a horde grown while its dungeon was left, too few at home, the Company called in', topics: ['mon_lost', 'mon_stir']},
   'iq-m5-432': {what: 'monsters at the hall: a dungeon stirring, the horde on the road, the fight in the grounds, the days after with rooms wrecked or the hall held', topics: ['mon_stir', 'mon_after']},
   'squad-names': {what: 'the squads\' own names: how they came by them, and a new one earned by a great deed', topics: ['squad_name', 'squad_renamed']},

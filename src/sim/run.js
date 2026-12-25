@@ -4850,7 +4850,7 @@ export function raidStep(run){ mendMark(run); raidCore(run); mendCut(run); }
    times harm, both sides read alike; never with the defence nearly beaten. One rule for whoever raids: another guild, the
    Cult, our own warband by our own Charter. There is no clock for a band that is winning; past RAIDOUT.bells one that is
    not even holding its own goes too */
-export const RAIDOUT = {party: 5, bells: 300, cap: 900};
+export const RAIDOUT = {party: 5, bells: 300, cap: 590};
 const sideWeight = L => { let H = 0, D = 0; for (const u of L){ const own = u.team === 0 || u.hh, c = own ? CLASSES[u.cls] : KF(u), m = own ? (u.mult || 1)*(u.lvF || 1) : 1; H += Math.max(0, u.hp); D += (c.dmg[0] + c.dmg[1])/2*m*(u.team === 0 ? 1 : u.scale || 1)/Math.max(.4, c.rate || 1.2); } return H*D; };
 function raidLosing(run, heroes, raiders){
   const R = run.raid, T0 = R.temper, share = BACKOUT.down[T0]/RAIDOUT.party, whole = L => L.reduce((a, u) => a + u.maxHp, 0), left = L => L.reduce((a, u) => a + Math.max(0, u.hp), 0); if (!raiders.length || !heroes.length) return false;

@@ -570,7 +570,7 @@ export const HANDBOOK = [
   P('vault', 'The treasure room and raids',
     "The vault holds the stash and the coffers; its five levels add lock slots, safe gold and defences. Raider guilds may come.",
     [['guards', "Raise the treasure room, set guards (SET GUARDS on its sheet) and lock your best spare pieces."],
-     ['scouts', "Scouts see a warband a day ahead; tap the raiders on the realm map for where they are."],
+     ['scouts', "Scouts see a warband a day ahead; tap them on the realm map for where they are. Raiders run only once they are plainly beaten."],
      ['raidCall', "If the hall would likely fall, the Steward calls home just enough squads; SQUADS IN A RAID on the Charter."],
      ['raidReplay', "A raid lost costs gold above the reserve, items, a trophy and renown; WATCH REPLAY shows the last three; the gate lodge lists recent raids both ways."]],
     "TREASURE ROOM on the HALL card, then the treasure room's sheet.",
