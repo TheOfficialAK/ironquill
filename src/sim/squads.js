@@ -415,7 +415,7 @@ export function squadsHour(g, know){
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order};
     if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});
     if (cq){ q.trip.forCo = true; feed(g, `${says(q.name, 'sets out')} for ${cq.name}: a quest wants it cleared, and the Company is busy at its forward camp.`, {squad: q.id}); }
-    if (lt) feed(g, `${says(q.name, 'sets out')} for ${the(lt.name)}, to win back what the horde dragged off.`, {squad: q.id, site: lt.id});
+    if (lt) feed(g, `${says(q.name, 'sets out')} for ${lt.name}, to win back what the horde dragged off.`, {squad: q.id, site: lt.id});
     if (urg && done < fixTown(g).urgent.until){      /* (out of the dungeon before the notice comes down: answered in time, iq-m5-327) */ q.trip.urgent = true; feed(g, `${says(q.name, 'takes up')} the urgent notice for ${urg.name}.`, {good: true}); }
     else if (urg){ q.trip = null; continue; }      // (it could not be there in time after all: it waits for other work)      // (following the Company: when it went and where, iq-m5-173)
   }

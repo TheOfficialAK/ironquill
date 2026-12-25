@@ -33,7 +33,7 @@ import { onDay } from './calendar.js';
 import { whole } from './numfmt.js';
 import { the, The } from './words.js';
 
-export const LOST = {days: 2,                       // a lost raid's room takes the masons this many times a won one's
+export const LOST = {days: 2, most: 21,             // a lost raid's room takes the masons this many times a won one's; all its rooms together never more days than this, paid
   bill: .3, slow: .5,                               // the share of its tier's cost they ask; their pace while it is unpaid
   loot: [2, 4], share: .5,                          // pieces a horde drags off on a loss and when everyone went down; never more than this share of what lies loose
   low: [4, 6], k: [.4, .55],                        // days of low spirits, and how much lower moods settle at home

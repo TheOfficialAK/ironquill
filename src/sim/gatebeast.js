@@ -81,7 +81,7 @@ export function settleGate(g, L, out){
     feed(g, `${out.wiped ? `Everyone who stood for the hall went down before ${nm}. It did as it pleased, and then went home` : `${cap(nm)} could not be brought down. It had its fill of the hall and went home`}; it will heal, and remember.${after}${more}`, {bad: true, replay: L.start, beast: L.beast}); }
   return out; }
 export const GATE_TIPS = {
-  gateBeast: {title: 'A great beast at the gate', what: 'One of the realm\'s great beasts has left its haunt and is coming for the hall itself.', forWhat: 'Bring it down and it is dead for good, its head and its prize yours. Fail, and it wrecks rooms, goes home and remembers.',
+  gateBeast: {title: 'A great beast at the gate', what: 'One of the realm\'s great beasts has left its haunt and is coming for the hall itself.', forWhat: 'Bring it down and it is dead for good, its head and its prize yours. Fail, and it wrecks rooms, costs renown and spirits, goes home and remembers.',
     how: 'From rank C, now and then, when a beast you could hunt haunts the country near the hall. Hunt the ones near home and they never get the notion. Everyone at home turns out, and squads near enough are called.', page: 'monsterraids'},
   gateCall: {title: 'Call the Company home', what: 'The Company is somewhere it could be back from before the beast reaches the gate.', forWhat: 'Its heroes stand with the guild at the gate. Left be, it goes on with what it is doing.',
     how: 'It comes only if you say so: on the card when the beast sets out, or later from the beast\'s own card while there is still time.', page: 'monsterraids'}};

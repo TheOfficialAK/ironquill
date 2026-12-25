@@ -40,7 +40,7 @@ export function mayStir(g){ const day = dayNo(g), gl = guildLevel(g);
 const clearedSince = (g, S) => { const st = (g.realm.sites || {})[S.site]; return !!st && st.cleared != null && st.cleared >= S.day; };
 /* the dungeon's own sheet while it stirs or its monsters are out (null otherwise) */
 export function stirLine(g, s){ const R = (g.realm || {}).raids || {}, S = (R.mon || {}).stir; if (!S || S.site !== s.id) return null; const h = Math.ceil((S.at - (g.clock || 0))/HOUR);
-  return h > 0 ? `Its monsters are gathering at the mouth and will march on «G»'s hall in about ${h >= 36 ? Math.round(h/24) + ' days' : h + ' hours'}. Clear it first and nothing comes.` : 'Its monsters are ready to march on «G»\'s hall. Clear it now and nothing comes.'; }
+  return h > 0 ? `Its monsters are gathering at the mouth and will march on «G»'s hall in about ${h >= 36 ? Math.round(h/24) + ' days' : h + ' hours'}. Clear it first and nothing comes. Lose the hall to them and it costs rooms, renown and pieces from the stash.` : 'Its monsters are ready to march on «G»\'s hall. Clear it now and nothing comes.'; }
 /* every hour (from sim/vault.js raidHour, before the guild raids' own dice): the masons, a stirring dungeon, the next one */
 export function monHour(g, hr){
   const R = fixVault(g), M = fixMon(g), t = g.clock || 0;
@@ -91,8 +91,8 @@ export function monPrep(g, ms){
   L.result = JOB.run.result; L.end = L.start + L.result.time + 2; delete L.pend; JOB = null; return true; }
 /* ---------------------------------------------------------------- what is left after */
 const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
-/* rooms wrecked: the masons take them one after another, the costliest the longest (k: a lost raid's take them longer) */
-export function wreckRooms(g, ids, k){ const M = fixMon(g), t = g.clock || 0; let at = t; for (const id of ids){ if (!ROOMS[id]) continue; at = Math.max(at, t) + (1 + .35*((g.rooms || {})[id] || 1))*(k || 1)*DAY; M.wreck[id] = {at: t, until: at}; } return at; }
+/* rooms wrecked: the masons take them one after another, the costliest the longest (k: a lost raid's take them longer, all of them together LOST.most days at the most) */
+export function wreckRooms(g, ids, k){ const M = fixMon(g), t = g.clock || 0; let at = t; if (k){ const all = ids.reduce((a, id) => a + (ROOMS[id] ? (1 + .35*((g.rooms || {})[id] || 1))*k : 0), 0); if (k > 1 && all > LOST.most) k *= LOST.most/all; } for (const id of ids){ if (!ROOMS[id]) continue; at = Math.max(at, t) + (1 + .35*((g.rooms || {})[id] || 1))*(k || 1)*DAY; M.wreck[id] = {at: t, until: at}; } return at; }
 /* the raid over: out is the raid's record (sim/vault.js settleRaid), its heroes already seen to there */
 export function settleMon(g, L, out){
   const res = L.result, RL = g.realm, M = fixMon(g), s = siteById(L.site), gr = gradeOfLevel(guildLevel(g)), t = g.clock || 0, r = rng(hashSeed('monend', L.start | 0, RL.seed)), where = s ? the(s.name) : 'the dark';
@@ -114,7 +114,7 @@ export function settleMon(g, L, out){
 export const MON_TIPS = {
   stirring: {title: 'A dungeon stirring', what: 'A dungeon near the hall left uncleared for weeks: its monsters are gathering to march on the hall.', forWhat: 'A warning, days ahead. Clear it before they set out and nothing comes.',
     how: 'From rank E, a charted dungeon within a day\'s road that stands uncleared for three weeks may stir. Send the Company or a squad there, or keep the near ones cleared.', page: 'monsterraids'},
-  horde: {title: 'A horde on the march', what: 'The monsters of a neglected dungeon on the road to the hall, their master walking behind them.', forWhat: 'They come to wreck rooms, never for the vault. Beat them for trophies, materials and a little renown; the dungeon then stands cleared.',
+  horde: {title: 'A horde on the march', what: 'The monsters of a neglected dungeon on the road to the hall, their master walking behind them.', forWhat: 'They come to wreck rooms, never for the gold. Beat them for trophies, materials and a little renown; the dungeon then stands cleared. Lose, and they drag loose pieces from the stash home with them.',
     how: 'Tap them on the realm map to see where they are. The Steward calls home just enough squads; heroes at home and the guards turn out by themselves, and the Company need not come back.', page: 'monsterraids'},
   wrecked: {title: 'A wrecked room', what: 'A room of the hall torn up by monsters. It gives nothing until the masons have it whole again.', forWhat: 'Its tier, its work and its people are safe. Work under way there waits and then goes on.',
-    how: 'The masons mend wrecked rooms one after another by themselves, a higher tier taking longer. The room\'s sheet says how many days are left.', page: 'monsterraids'}};
+    how: 'The masons mend wrecked rooms one after another by themselves, a higher tier taking longer. After a raid the hall lost they take twice as long and ask to be paid. The room\'s sheet says how many days are left.', page: 'monsterraids'}};

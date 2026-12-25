@@ -61,7 +61,8 @@ import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/g
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
 import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, objectiveProgress, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF, forgeFx } from '../sim/hall.js';
-import { wreckLine } from '../sim/wreck.js';
+import { wreckLine, lootOf } from '../sim/wreck.js';
+import { billLine, payMasons, lootLine, lowLine, lowDays, lossWords, costWords } from '../sim/lostraid.js';      // a hall raid lost to monsters
 import { stirLine } from '../sim/monraid.js';
 import { vaultTier, safeGold, exposedGold, lockSlots, lockedCount, guardShift, guardWage, defence, fixVault, homeAdvantage, raidCountdown, raidReplays, raidReplay } from '../sim/vault.js';
 import { callLine } from '../sim/raidcall.js';      // the Steward's call for a raid (iq-m5-197)
@@ -1271,6 +1272,13 @@ export class Hud {
     const nx = !p ? 'every room the Steward wants is built.' : G.project ? `the Steward builds ${nm} once this work is done${p.ok ? '' : `, if the coffers hold ${n(p.want)} gold`}.`
       : p.ok ? `the Steward starts ${nm} tomorrow.` : `the Steward builds ${nm} next, when the coffers hold ${n(p.want)} gold.`;
     return {text: `By the Purse (${G.charter.purse}), ${nx}${rc}`, col: FAINT, tip: 'steward'}; }
+  /* a room torn up by monsters (sim/wreck.js): the days left, and after a raid the hall lost the masons' bill with your own
+     hand to pay it (sim/lostraid.js). Returns where the sheet goes on */
+  wreckRows(g, id, x, ly, w, para){ const G = this.guild, wl = wreckLine(G, id), BL = billLine(G, id); if (!wl) return ly;
+    this.tipT(g, 'WRECKED', x + 10, ly, RED, 'left', 'wrecked'); ly = para(wl, x + 10, ly + 11, w - 20, '#ff9a8a') + 6; if (!BL) return ly;
+    this.tipT(g, 'THE MASONS\' BILL', x + 10, ly, BL.paid ? GREEN : GOLD, 'left', 'masonsBill'); ly = para(BL.text, x + 10, ly + 11, w - 20, BL.paid ? DIM : CREAM) + 6; if (BL.paid) return ly;
+    this.button(g, x + 10, ly, w - 20, `PAY THE MASONS: ${whole(BL.cost.gold)} GOLD`, null, BL.why ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { if (BL.why){ this.note = {text: BL.why, t: 0}; return; }
+      askFirst(this, {title: `Pay the masons for ${the(ROOMS[id].name)}?`, lines: [`${costWords(BL.cost)} now, and they work at their full pace on it.`, `The guild keeps ${whole(G.gold - BL.cost.gold)} gold.`], yes: 'PAY THEM', act: () => { if (payMasons(G, id, true)){ this.onGuild && this.onGuild(); this.note = {text: 'The masons are paid.', t: 0}; } }}); }; this.withTip('masonsBill'); return ly + 28; }
   /* one room: what it does now, what the next tier brings, and how to pay for it */
   roomSheet(g, run, x, y, w, h, closeBtn, para){
     const G = this.guild, m = this.modal, R = ROOMS[m.id], t = G.rooms[m.id] || 0, save = () => { this.onGuild && this.onGuild(); };
@@ -1283,7 +1291,7 @@ export class Hud {
     // too"): the site's head box and bar as BUILD has it, its objectives, and the way to the build sheet
     if (G.project && G.project.room === m.id){ const P = G.project, HD = buildHead(G); let ly = y + 12;
       T(g, t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'BEING RAISED', x + w - 30, ly, GOLD, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth('BEING RAISED'), DIM) + 6;
-      { const wl = wreckLine(G, m.id); if (wl){ this.tipT(g, 'WRECKED', x + 10, ly, RED, 'left', 'wrecked'); ly += 11; ly = para(wl, x + 10, ly, w - 20, '#ff9a8a') + 6; } }
+      ly = this.wreckRows(g, m.id, x, ly, w, para);
       ly += headBox(this, g, x, ly, w, HD.title, HD.body, 'building') + 2;
       { const bw = w - 20; g.fillStyle = '#0e1013'; g.fillRect(x + 10, ly, bw, 5); g.fillStyle = '#c9a24a'; g.fillRect(x + 11, ly + 1, Math.round((bw - 2)*HD.frac), 3); ly += 12; }
       this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
@@ -1301,7 +1309,7 @@ export class Hud {
       return; }
     let ly = y + 12; const tl = t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'NOT BUILT'; T(g, tl, x + w - 30, ly, t ? GOLD : FAINT, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth(tl), DIM) + 4;
     if (!t && !(G.project && G.project.room === m.id)) ly = para(R.lodging ? (tierOpen(G, m.id, 1) ? 'Not raised yet: new ground for the guild\'s growing roster.' : `Opens at rank ${tierRank(m.id, 1)}: new ground for the guild's growing roster.`) : 'Its old foundation stands in the grounds, roofless and overgrown, ready to be raised again.', x + 10, ly, w - 20, FAINT) + 4;
-    { const wl = wreckLine(G, m.id); if (wl){ this.tipT(g, 'WRECKED', x + 10, ly, RED, 'left', 'wrecked'); ly += 11; ly = para(wl, x + 10, ly, w - 20, '#ff9a8a') + 6; } }      /* torn up by monsters (sim/wreck.js) */
+    ly = this.wreckRows(g, m.id, x, ly, w, para);
     this.tipT(g, 'NOW', x + 10, ly, FAINT, 'left', 'room:' + m.id); ly = para(R.eff(t), x + 46, ly, w - 56, CREAM) + 4;
     if ((G.perks || {})[m.id]) { this.tipT(g, 'PERK', x + 10, ly, FAINT, 'left', 'roomPerk'); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
     // a sleeping room's beds and who sleeps where tonight (the player, 12 Dec: view/lodgesheet.js bedLines)
@@ -1499,7 +1507,7 @@ export class Hud {
     const segs = [[inCo ? 'In the Company' : q ? `In ${mid(q.name)}` : 'At the hall', '#a8b8e8', inCo ? 'company' : q ? 'followSquad' : 'jobs', !inCo && q ? () => this.followSquadOn(q.id) : null],
       hr ? [stW, hr.dead || hr.downed || hr.grave || hr.caged ? '#ff9a8a' : GREEN, 'heroStatus'] : hurt ? [`Wounded, heals in ${hrs} h`, '#ffb070', 'wounded'] : heldByGear(G, n) ? [up(wornLine(G, n)), '#e8c890', 'worn'] : wornLine(G, n) ? ['Ready, light wear', GREEN, 'mending'] : ['Ready', GREEN, 'ready']];
     { const cl0 = hurt && careLine(G, hh); if (cl0) segs.push([up(cl0), '#a8d8c8', 'bandaged']); }      // dressed or dosed on the road (sim/care.js)
-    segs.push([`Mood: ${moodWord(hv.mood || 0).toLowerCase()}`, DIM, 'mood']);
+    segs.push([`Mood: ${moodWord(hv.mood || 0).toLowerCase()}`, DIM, 'mood']); if (!hr && lowDays(G) && !inCo) segs.push(['Shaken by the lost raid', '#ffb070', 'shaken']);
     // the numbers at their own level: health, damage per blow, armour, and a healer's prayer
     let cells; if (hr){ const c = CLASSES[hh.cls], st = hr.st || {}, F = (hr.mult || 1)*(hr.lvF || 1)*ns, learned = (hr.acumen || 0) - (hr.baseAcumen || hr.acumen || 0);      /* (in a contract: by the party's own numbers at the contract's scale, as the fight reckons them) */
         cells = [['DAMAGE', `${Math.round((c.dmg[0] + c.dmg[1])/2*F*paceOf(gear)*(1 + (st.dmg || 0)))} a blow`, 'damage'], ['ARMOUR', `${Math.round(Math.min(.6, c.armour + (st.armour || 0))*100)}%`, 'armour']]
@@ -3463,7 +3471,7 @@ export class Hud {
     panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 8;
     if (tab !== 'make' && !m.fj && !this.sel) this.footAct = {label: 'MAKE SOMETHING', fn: () => { m.tab = 'make'; }, tip: 'forge'};      // (the foot bar's main action, iron and brass: 14 Dec)
     { const AW = anvilWords(G); ly += headBox(this, g, x, ly, w, AW.title, AW.body, F.queue.length ? 'forgeQueue' : 'forge') + 5; }
-    { const wl = wreckLine(G, 'forge'); if (wl){ this.tipT(g, 'WRECKED', x + 10, ly, RED, 'left', 'wrecked'); ly += 11; ly = para(wl, x + 10, ly, w - 20, '#ff9a8a') + 5; } }
+    ly = this.wreckRows(g, 'forge', x, ly, w, para);
     const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]), fast = forgeFx(t).fast || 1, FOOT = 24;
     const costTxt = c => [c.gold ? `${whole(c.gold)} gold` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? (v === 1 ? 'Ember shard' : 'Ember shards') : k === 'down' ? 'phoenix down' : k}`)].filter(Boolean).join(', ');
     const hrsTxt = hr => sp ? (q => q < 1 ? 'under an hour' : q >= 20 ? `about ${Math.round(q/24*10)/10 === 1 ? 'a day' : `${Math.round(q/24*10)/10} days`}` : `${Math.round(q)} h`)(hr/(sp*fast)) : 'waits for a smith';
@@ -3721,7 +3729,7 @@ export class Hud {
     // what raiders are up to
     const hrs = q => Math.max(0, (q - G.clock) / (DAY/24));
     if (R.live){ T(g, 'A RAID IS UNDER WAY', x + 10, ly, RED); this.button(g, x + w - 74, ly - 4, 64, 'WATCH', null); this.hits[this.hits.length - 1].fn = () => this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}); ly += 16; }
-    else if (R.plan && R.plan.mon) this.tipHit(x + 8, ly - 2, w - 16, 22, R.plan.beast ? 'gateBeast' : 'horde'), ly = para(`${R.plan.name} is marching on the hall and reaches the gate ${raidCountdown(G).words}. ${R.plan.beast ? 'It wants' : 'Monsters want'} nothing in here: the treasure room is safe, the other rooms are not.`, x + 10, ly, w - 20, GOLD) + 6;
+    else if (R.plan && R.plan.mon) this.tipHit(x + 8, ly - 2, w - 16, 22, R.plan.beast ? 'gateBeast' : 'horde'), ly = para(`${R.plan.name} is marching on the hall and reaches the gate ${raidCountdown(G).words}. ${R.plan.beast ? 'It wants nothing in here: the gold, the stash and the trophies are safe, the other rooms are not.' : R.plan.harsh ? 'The gold and the trophies are safe. If the hall is lost they drag loose pieces from the stash off with them: lock what you would hate to lose.' : 'Monsters want nothing in here: the treasure room is safe, the other rooms are not.'}`, x + 10, ly, w - 20, GOLD) + 6;
     else if (R.plan) this.tipHit(x + 8, ly - 2, w - 16, 22, 'scouts'), ly = para(`Scouts in ${R.plan.name} colours are watching the hall. A raid is coming ${(CD => !CD || CD.hours < 1 ? 'any moment' : `in about ${CD.hours} hour${CD.hours === 1 ? '' : 's'}`)(raidCountdown(G))}. ${Object.values(G.heroes).some(hh => hh.duty === 'guard') ? 'More guards on post would help.' : 'Nobody is on guard duty: every hero at home still fights when the bell rings, and SET GUARDS below puts heroes on watch.'}`, x + 10, ly, w - 20, GOLD) + 6;
     else if ((R.protectUntil || 0) > G.clock) this.tipHit(x + 8, ly - 2, w - 16, 12, 'protection'), ly = para(`Protected: no raid can come for ${((R.protectUntil - G.clock)/DAY).toFixed(1)} more days.`, x + 10, ly, w - 20, GREEN) + 6;
     else ly = para("No raiders about. Raider and nemesis guilds near the guild's level scout a hall a day before they strike.", x + 10, ly, w - 20, FAINT) + 6;
@@ -3738,7 +3746,11 @@ export class Hud {
     { const TS = trophiesSeen(G); row('TROPHIES', TS.length ? `${TS.length}  ·  latest: ${TS[TS.length - 1].name}` : 'None yet: a first clear hangs its boss\'s here.'); }      /* (a cup or laurel shown once its bout has played, 15 Dec) */
     const guards = Object.entries(G.heroes).filter(([, hh]) => hh.duty === 'guard');
     row('GUARDS', guards.length ? guards.map(([n, hh]) => `${n} (${injured(G, hh) ? 'wounded' : away.includes(n) ? 'out' : sh.post.includes(n) ? 'on post' : 'asleep'})`).join(', ') + `  ·  ${guards.reduce((a, [, hh]) => a + guardWage(hh), 0)} gold a day` : 'Nobody yet: SET GUARDS below puts heroes on guard duty.', guards.length ? CREAM : FAINT);
-    const L = R.last; if (L) row('LAST RAID', L.mon ? `${onDay(L.day, G)}: ${L.by} ${L.won ? `was broken at the gate (+${L.renown} renown)` : `${L.wiped ? 'struck everyone down' : 'could not be broken'}${L.renown ? ` (-${L.renown} renown)` : ''}`}${(L.wrecked || []).length ? `, ${L.wrecked.length} room${L.wrecked.length > 1 ? 's' : ''} wrecked` : ''}.` : L.won ? `${onDay(L.day, G)}: ${L.by} beaten off (+${L.renown} renown${L.gear.length ? `, ${L.gear.length} pieces of their gear` : ''}).` : `${onDay(L.day, G)}: ${L.by} took ${whole(L.gold)} gold and ${L.items.length} items${L.trophy ? ' and a trophy' : ''}.`, L.won ? GREEN : '#ff9a8a');
+    const L = R.last; if (L) row('LAST RAID', L.mon ? `${onDay(L.day, G)}: ${L.by} ${L.won ? `was broken at the gate (+${L.renown} renown)` : `${L.wiped ? 'struck everyone down' : 'could not be broken'}`}${L.won ? (L.wrecked || []).length ? `, ${L.wrecked.length} room${L.wrecked.length > 1 ? 's' : ''} wrecked` : '' : (q => q && `: ${q}`)(lossWords(L))}.` : L.won ? `${onDay(L.day, G)}: ${L.by} beaten off (+${L.renown} renown${L.gear.length ? `, ${L.gear.length} pieces of their gear` : ''}).` : `${onDay(L.day, G)}: ${L.by} took ${whole(L.gold)} gold and ${L.items.length} items${L.trophy ? ' and a trophy' : ''}.`, L.won ? GREEN : '#ff9a8a');
+    { const lw = lowLine(G); if (lw){ this.tipT(g, 'SPIRITS', x + 10, ly, FAINT, 'left', 'shaken'); ly = para(lw, x + 70, ly, w - 80, '#ffb070') + 3; } }
+    { const vm = this.modal; for (const S of lootOf(G)){ if (ly + 24 > y + h - 74) break; const cw0 = textWidth('WIN IT BACK') + 12, ly0 = ly;      /* what a horde dragged off, and the dungeon it lies in (sim/lostraid.js) */
+      this.tipT(g, 'STOLEN', x + 10, ly, FAINT, 'left', 'hordeLoot'); ly = para(`${S.items.map(it => it.name).join(', ')}: dragged off to ${S.name}.`, x + 70, ly, w - 90 - cw0, GOLD) + 3;
+      chip(this, g, x + w - 10 - cw0, ly0 - 3, 'WIN IT BACK', () => this.open({k: 'site', id: S.site, prev: vm})); this.withTip('hordeLoot'); this.hits[this.hits.length - 1].go = 'site'; this.tallLast(); ly = Math.max(ly, ly0 + this.thumb(0)); } }
     { const vm = this.modal; for (const S of R.stolen){ if (ly + 24 > y + h - 74) break; const cw0 = textWidth('WIN IT BACK') + 12, ly0 = ly;      /* what a rival took, with the way to win it back, drawn before the replays (no dead end: the owner, 14 Dec) */
       this.tipT(g, 'STOLEN', x + 10, ly, FAINT, 'left', 'stolen'); ly = para(`${S.name} holds ${whole(S.gold)} gold, ${S.items.length} items${S.trophy ? ' and a trophy' : ''}. ${((S.until - G.clock)/DAY).toFixed(1)} days to take it back.`, x + 70, ly, w - 90 - cw0, GOLD) + 3;
       chip(this, g, x + w - 10 - cw0, ly0 - 3, 'WIN IT BACK', () => this.open({k: 'raids', tab: 'targets', plan: S.by, prev: vm})); this.withTip('stolen'); this.hits[this.hits.length - 1].go = 'raids'; this.tallLast(); ly = Math.max(ly, ly0 + this.thumb(0)); } }
@@ -3871,19 +3883,20 @@ export class Hud {
   siteSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
     const QS = rum ? null : qdSheet(G, s.id), qdTxt = QS ? `${QS.quest ? `For "${QS.quest}". ` : ''}${[QS.what, QS.how, QS.wait].filter(Boolean).join(' ')}` : '';      // a quest's own dungeon (sim/questdungeons.js, iq-m5-058)
-    const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), stir = rum ? null : stirLine(G, s), stirH = stir ? wrap(stir, w - 20).length*10 + 16 : 0, heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
+    const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), stir = rum ? null : stirLine(G, s), stirH = stir ? wrap(stir, w - 20).length*10 + 16 : 0, drag = rum ? null : lootLine(G, s.id), dragH = drag ? wrap(drag, w - 20).length*10 + 16 : 0, heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
     const AL = rum ? null : ashLines(G, s), ashH = AL ? 14 + wrap(AL.text, w - 20).length*10 + 4 : 0, ashDyn = s.dyn === 'cell' || s.dyn === 'hold';      /* the Cult's web (sim/ashcult.js, iq-m5-346) */
     const RL = rum ? null : riftLines(G, s), rtx = RL ? RL.conds.map(c => c.name).join(', ') + '. ' + RL.when + ' ' + RL.pays : '', riftH = RL ? 14 + wrap(rtx, w - 20).length*10 + 4 : 0;      // a Hollow Rift (M6.5)
     const sq = rum ? null : questSetAt(G, s.id), setHere = sq && setKnown(G, sq.id || sq) ? sq.id || sq : null;      // the set whose quest lies here: its showpiece (24 Dec)
     const LB = rum ? 0 : lossNow(G, s), LW = rum ? 0 : lossNow(G, s, true), ifLost = LW ? `${LB ? `-${whole(LB)} renown for falling back, ` : ''}-${whole(LW)} if all are beaten down` : `No renown: rank ${G.realm.rank} is safe`, lossH = rum ? 0 : wrap(ifLost, w - LX - 10).length*10 + 1;      /* what losing it costs, before going in (realm.js renownLoss) */
     const why = blocked(G, s), wards = !rum && graidOpen(G) && !!raidOf(GRAID_API, s.id), wardsY = why ? 24 : 38, setY = why && !wards ? 24 : 38;      /* (a button under another keeps a thumb's height between them, 432) */
-    const ph = Math.min(h, rum ? 70 : 92 + stirH + lossH + riftH + ashH + (wards ? wardsY : 0) + (setHere ? setY : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const ph = Math.min(h, rum ? 70 : 92 + stirH + dragH + lossH + riftH + ashH + (wards ? wardsY : 0) + (setHere ? setY : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
     this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
     if (rum){ ly = para(`Travellers speak of something to the north: a Grade ${roman(s.grade)} site. The Map Room will chart it, and the guild needs rank ${Gr.rank} to take it.`, x + 10, ly, w - 20, FAINT) + 6; this.hits.push({x, y, w, h: ph, fn: () => {}}); return; }
     this.tipHit(x + 8, ly - 2, w - 16, wrap(s.blurb, w - 20).length*10 + 2, 'site:' + s.id); ly = para(s.blurb, x + 10, ly, w - 20, CREAM) + 6;
     if (stir){ this.tipT(g, 'STIRRING', x + 10, ly, RED, 'left', 'stirring'); ly += 11; this.tipHit(x + 8, ly - 2, w - 16, stirH - 14, 'stirring'); ly = para(stir, x + 10, ly, w - 20, '#ff9a8a') + 4; }      /* its monsters gathering for a march on the hall (sim/monraid.js) */
+    if (drag){ this.tipT(g, 'DRAGGED OFF', x + 10, ly, GOLD, 'left', 'hordeLoot'); ly += 11; this.tipHit(x + 8, ly - 2, w - 16, dragH - 14, 'hordeLoot'); ly = para(drag, x + 10, ly, w - 20, '#ffd890') + 4; }      /* the guild's own pieces lying in there (sim/lostraid.js) */
     if (QS){ this.tipT(g, QS.title, x + 10, ly, GOLD, 'left', 'questdungeon:' + QS.kind); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(qdTxt, w - 20).length*10 + 2, 'questdungeon:' + QS.kind); ly = para(qdTxt, x + 10, ly, w - 20, '#ffd890') + 4; }
     if (RL){ this.tipT(g, RL.title, x + 10, ly, '#d8b0ff', 'left', RL.title.includes('HARDEST') ? 'riftHard' : 'rift'); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(rtx, w - 20).length*10 + 2, 'rift'); ly = para(rtx, x + 10, ly, w - 20, '#e6d4ff') + 4; }
     if (AL){ this.tipT(g, AL.title, x + 10, ly, '#ff9a6a', 'left', AL.tip); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(AL.text, w - 20).length*10 + 2, AL.tip); ly = para(AL.text, x + 10, ly, w - 20, '#ffc8a8') + 4; }
