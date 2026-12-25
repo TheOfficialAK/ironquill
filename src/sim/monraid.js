@@ -32,7 +32,7 @@ export const SPILL = {rank: 'E', from: 30,      // from rank E and this many day
      first stir to `full`, up to a match for `share` of those heroes, `lv` levels and `lts` lieutenants more and a few more
      heads; little of it for a guild of `young[0]` heroes, the whole from `young[1]`: a lost hall sets a young guild back most. Before, every horde was made for half the guild however
      long it had been left, and the squads called home were always too many for it */
-  old: {full: 77, share: 1.4, lv: 3, lts: 2, heads: 3, young: [10, 45]},
+  old: {full: 56, share: 1.4, lv: 3, lts: 2, heads: 3, young: [10, 45]},
   wait: 12};                                    // days a horde ready to march waits for another raid to be over; then it goes back down
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 export function fixMon(g){ const R = fixVault(g); if (!R) return null; const M = R.mon || (R.mon = {}); if (!M.wreck) M.wreck = {}; if (M.next == null) M.next = 0; if (M.stir === undefined) M.stir = null; return M; }
