@@ -4413,6 +4413,18 @@ export function newRaid(o){
    ambush strike from cover is kept. Deterministic: places from the gate's cells in a fixed order, no dice. */
 export const TURN = {engage: 4.5, close: 2.5, through: 7, back: .6};
 export const STAND = {reach: 6};      /* (RAID-HALL: how near a raider comes to a stand before it is fought from) */
+/* the half circle inside the gate (25 Dec, the user: "Yes, half circle"): the blades on an arc a few paces in from the
+   mouth, turned to it, so whoever comes through is met from three sides; the ranged on a second arc behind them, set
+   between them for a clear line, the healers on a third; drawn in closer when few hold it (full: this many fill it). Places from the middle outwards, on open ground in sight of the
+   mouth (never in the lodge, a tower's foot or a wall), one each */
+export const ARC = {front: 4, mid: 5.6, ranged: 6.6, heal: 8.2, gap: 1.35, wide: 1.3, draw: 1.6, full: 8};
+function arcAt(run, taken, line, k){
+  const d = run.d, G = d.raid.gate, mx = G.x + G.w/2, my = G.y; let r = ARC[line] - ARC.draw*Math.max(0, 1 - run.raid.arcN/ARC.full), n;
+  while (k >= (n = 1 + 2*Math.floor(ARC.wide*r/ARC.gap))){ k -= n; r += ARC.gap; }
+  const a = (Math.ceil(k/2)*(k % 2 ? 1 : -1) + (line === 'ranged' ? .5 : 0))*ARC.gap/r, wx = mx + Math.sin(a)*r, wy = my - Math.cos(a)*r; let best = null, bd = 9;
+  for (let y = Math.floor(wy) - 2; y <= wy + 2; y++) for (let x = Math.floor(wx) - 2; x <= wx + 2; x++){ if (y < 0 || y >= my - 1 || x < 0 || x >= d.W) continue; const i = y*d.W + x, q = hyp(x + .5 - wx, y + .5 - wy);
+    if (q < bd && d.tiles[i] === T.FLOOR && !d.block[i] && !taken.has(i) && los(d, x + .5, y + .5, mx, my - .5)){ bd = q; best = i; } }
+  if (best == null) return null; taken.add(best); return [best % d.W + .5, Math.floor(best/d.W) + .5]; }
 function turnOut(run){
   const R = run.raid, d = run.d, P = d.raid, G = P.gate, taken = new Set();
   const cell = (cx, cy) => { for (let rr = 0; rr <= 4; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
@@ -4423,7 +4435,7 @@ function turnOut(run){
   if (!run.heroes.some(h => h.post === 'guard' && !h.warden)){ const home = out.filter(h => !h.warden && !isHealer(h));
     if (out.filter(h => !h.warden).length >= 5 && home.length){ const rg = home.find(h => isTank(h)) || home[home.length - 1];      // (none on post: the sturdiest keeps the door)
       rg.post = 'guard'; const at = P.posts.length ? P.posts[0].map(v => v + .5) : null; if (at){ rg.x = rg.px = at[0]; rg.y = rg.py = at[1]; rg.home = at; } rg.rear = true; } }
-  let f = 0, w = 0, b = 0;
+  let b = 0;
   /* RAID-HALL (1 Dec, the user: "not everyone just camp spawning the gate"): the defence spread from the gate back to the
      treasure door. The wardens and a first line of blades hold the gate; the rest stand in the square, inside the great hall
      by its tables and pillars, and at the treasure room's door at its back; each holds their stand till raiders come near
@@ -4433,14 +4445,14 @@ function turnOut(run){
   const doorAt = k => VD && GR ? any(VD.x + Math.floor(VD.w/2) - 1 + (k % 3), GR.y + 1 + Math.floor(k/3)) : null;
   const courtAt = k => CT ? any(CT.x + 1 + (k % Math.max(2, CT.w - 2)), CT.y + 1 + Math.floor(k/Math.max(2, CT.w - 2))*2) : null;
   const STANDS = ['gate', 'court', 'hall', 'door', 'hall', 'gate', 'court', 'hall', 'door'], nd = {gate: 0, court: 0, hall: 0, door: 0};
-  let si = 0;
+  let si = 0, nh = 0, nr = 0; const ring = {front: 0, ranged: 0, heal: 0}; run.raid.arcN = run.heroes.length/3;
   for (const h of run.heroes){ if (h.post === 'guard'){ h.rear = true; continue; }
     const ranged = isRanged(h) && !isFront(h), heal = isHealer(h) && !isFront(h);
     /* by role, in depth (iq-m5-363): tanks forward at the gate and the square's choke, the ranged behind in the square and the hall, healers at the back;
        Alastair holds the great hall, the heart of the defence the gate's line falls back to (he went down with the gate's line in the first half minute and lay there the rest of the raid) */
-    const stand = h.emeritus ? 'hall' : h.warden ? 'gate' : heal ? (nd.hall <= nd.door ? 'hall' : 'door') : isTank(h) ? (nd.gate <= nd.court ? 'gate' : 'court') : ranged ? (nd.court <= nd.hall ? 'court' : 'hall') : STANDS[si++ % STANDS.length];
+    const stand = h.emeritus ? 'hall' : h.warden ? 'gate' : heal ? ['hall', 'gate', 'door'][nh++ % 3] : isTank(h) ? (nd.gate <= nd.court ? 'gate' : 'court') : ranged ? ['court', 'gate', 'hall'][nr++ % 3] : STANDS[si++ % STANDS.length];
     const k = nd[stand]++;
-    const at = stand === 'gate' ? (ranged ? cell(w % 2 ? G.x + G.w + 1 + Math.floor(w++/2) : G.x - 2 - Math.floor(w++/2), G.y - 1) : cell(G.x + (f % G.w), G.y - 1 - Math.floor(f++/G.w)))
+    const line = heal ? 'heal' : ranged ? 'ranged' : 'front', at = stand === 'gate' ? arcAt(run, taken, line, ring[line]++)
       : (stand === 'court' ? courtAt(k) : stand === 'hall' ? hallAt(k) : doorAt(k)) || cell(Math.floor(mid) - 1 + (b++ % 3), G.y - 4);
     if (!at) continue; h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = stand === 'gate' ? 'gate' : 'stand'; h.stand = stand; h.turn = true; h.facing = 1; h.resp = 0;
     if (stand === 'gate') h.back = hallAt(nd.hall++) || at; }
@@ -4536,12 +4548,9 @@ function monTick(run){
    to the shelter, a step behind the tanks */
 function monStands(run){
   const R = run.raid, d = run.d, P = d.raid, G = P.gate, taken = new Set(), CT = d.rooms.find(q => q.id === 'court'); if (!G) return;
-  const mid = G.x + G.w/2, cell = (cx, cy) => { for (let rr = 0; rr <= 6; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; const x = Math.floor(cx + dx), y = Math.floor(cy + dy), i = y*d.W + x;
-      if (y < G.y && y >= 0 && x >= 0 && x < d.W && d.tiles[i] === T.FLOOR && !d.block[i] && !taken.has(i)){ taken.add(i); return [x + .5, y + .5]; } } return null; };
-  const row = {front: 0, mid: 0, back: 0}, W = Math.max(4, G.w + 4);
+  const ring = {front: 0, mid: 0, ranged: 0, heal: 0}; R.arcN = run.heroes.length/2;
   for (const h of run.heroes){ if (h.tguard) continue;
-    const line = h.emeritus && R.monBeast ? 'mid' : h.emeritus || isHealer(h) && !isFront(h) ? 'back' : isTank(h) || h.warden ? 'front' : isRanged(h) && !isFront(h) ? 'back' : 'mid', k = row[line]++, deep = {front: 1, mid: 4, back: 8}[line];
-    const at = cell(mid + (h.emeritus ? 0 : (k % W) - (W - 1)/2), G.y - deep - Math.floor(k/W)); if (!at) continue;
+    const line = h.emeritus && R.monBeast ? 'mid' : h.emeritus || isHealer(h) && !isFront(h) ? 'heal' : isTank(h) || h.warden ? 'front' : isRanged(h) && !isFront(h) ? 'ranged' : 'mid', at = arcAt(run, taken, line, ring[line]++); if (!at) continue;
     h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = line === 'front' ? 'gate' : 'stand'; h.stand = 'gate'; h.turn = true; h.facing = 1; h.resp = 0; h.ambush = true; }
   R.alarm = 0; R.scouted = true; logLine(run, `${R.mon.name.replace(/^./, c => c.toUpperCase())} is coming up the road. The guild turns out to meet them, and the household runs for the shelter.`, 'warn'); monSay(run, R.monBeast ? 'beastout' : 'turnout', run.heroes.find(h => h.turn && !h.warden)); }
 /* they are through the gate: the line opens and everyone hunts what is nearest */
@@ -4887,7 +4896,7 @@ function raidCore(run){
   // a scouted raid (14 Nov): the line at the gate holds; the blades take the raiders as they come through it, the ranged
   // shoot from the wall at what they can reach; once a raider is past the line it gives ground back towards the vault
   const G = R.scouted && d.raid.gate, gx = G ? G.x + G.w/2 : 0, gy = G ? G.y : 0;
-  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? hyp(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : hyp(f.x - gx, f.y - gy) < TURN.engage) || isBack(h) && !isFront(h) && dist(f, h) < classOf(h).range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
+  const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? hyp(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : (f.y < gy ? hyp(f.x - gx, f.y - gy) < TURN.engage : 0)) || isBack(h) && !isFront(h) && dist(f, h) < classOf(h).range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
   const holding = h => h.turn && (h.stand && h.stand !== 'gate' ? !h.loosed : !R.pushed);      /* (RAID-HALL: each holds their stand till raiders reach it; the gate's line till it is pushed) */
   if (G) for (const h of heroes) if (h.turn && h.stand && h.stand !== 'gate' && !h.loosed && holdSees(h).some(f => dist(f, h) < STAND.reach)) h.loosed = true;
   if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; if (R.mon) monPushed(run, heroes); else { const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.back), 2.2); for (const h of heroes) if (h.stand === 'gate' && !h.warden && h.back){ h.home = h.back; h.stand = 'hall'; h.loosed = false; } } }      /* (the gate's line falls back into the great hall, RAID-HALL) */
@@ -4915,7 +4924,7 @@ function raidCore(run){
       if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed, {near: classOf(h).range*.8});
       else if (hyp(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
       continue; }
-    if (holding(h)){ if (hyp(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else h.facing = 1; continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
+    if (holding(h)){ if (hyp(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else if (G) shuffle(run, h, h.home, {x: gx, y: gy}); continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
     const hot = f => R.relicMode && (f.prize || f.carry) && dist(f, h) < RELIC_RAID.fetch ? 0 : 1;      /* (a raider running with the relic, a head or a sack is chased first, iq-m5-403) */
     const hz = zoneOf(run, h); let tgt = null, th = 0, tz = false, td = 0;      /* (the first of them by those three, looked for once through: the whole line of them was sorted for it, every defender, every step) */
     for (const f of raiders){ const o = hot(f); if (tgt && o > th) continue; const z = zoneOf(run, f) !== hz; if (tgt && o === th && z && !tz) continue; const q = dist(f, h); if (!tgt || o < th || z < tz || q < td){ tgt = f; th = o; tz = z; td = q; } }
