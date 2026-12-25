@@ -327,7 +327,7 @@ export function cardRows(hud, g, G, it, o, x, w){
     else if (R){ line(`${who} wears nothing there now.`, CREAM, 'wornNow', 0, 2); strip(`WHAT CHANGES FOR ${who.toUpperCase()}`, fitGain(hh, it, R.slot), R); }
     else if (V && V.k !== 'worn') line(`Nobody in the ${V.all.length ? 'Company' : 'guild'} can wear it.`, CREAM, 'itemWho', 0, 2); }
   if (o.why) line(o.why, GOLD, 'wearIt', 0, 2); else if (R && !canUse(hh.cls, it, hh.lv || 1)) line(`${who} can wear it from level ${levelFor(it.power)}.`, GOLD, 'itemWho', 0, 2);
-  if (own && o.page && it.pinned) line('Your choice: the Steward leaves it on. ALLOW UPGRADES lets him change it.', GOLD, 'chosen', 0, 2);
+  if (own && o.page && it.pinned) line('Your choice: it stays on until something better comes in.', GOLD, 'chosen', 0, 2);
   if (it.locked) line('Locked in the treasure room.', GOLD, 'locked', 0, 2);
   gap(2); if (o.page) button('MORE ABOUT IT', () => o.go('more'), 'cardDetails'); else { button(st.det ? 'HIDE MORE ABOUT IT' : 'MORE ABOUT IT', () => { st.det = !st.det; }, 'cardDetails', st.det); if (st.det) more(); }
   return rows;

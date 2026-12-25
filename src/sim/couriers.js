@@ -34,7 +34,7 @@ import { hhFx } from './household.js';
 import { gainRelic } from './relics.js';
 import { fixForge, MASTERS } from './forge.js';
 import { holdsOf } from './gearfirst.js';      // what the stash holds for the Company (iq-m5-324b)
-import { fitMode, wearOrders } from './gear.js';
+import { fitMode, wearOrders, fillChoices } from './gear.js';
 import { packGear, companySpot, withCompany, companyAway, refitPack, packSets } from './pack.js';
 import { SETS } from './setdata.js';
 
@@ -173,7 +173,7 @@ export function rescueJoinHour(g){
 export function couriersHour(g){
   rescueJoinHour(g);
   const C = fixCouriers(g); if (!C) return; const now = g.clock || 0;
-  wearOrders(g);      // what you ordered onto a hero, once the two are in one place (433)
+  fillChoices(g); wearOrders(g);      // what you ordered onto a hero, once the two are in one place (433)
   refitPack(g);      // the pack tried on again at every stop out of a dungeon (iq-m5-324b)
   riderHour(g);      // the Steward's rider takes what the stash holds for the Company out to it (iq-m5-324b)
   for (const c of C.list){

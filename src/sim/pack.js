@@ -3,7 +3,7 @@
    continuity gap). Now the Company carries a pack (g.company.pack): what it buys or finds away from the hall travels with
    it and is unpacked into the hall's stash when it gets home, or (gear) into a forward camp's small stash when it rests
    there. A piece that is an upgrade for a member travelling with the Company is worn at once (the stash rule: canUse,
-   better by a little, never over a piece you chose); what nobody in the guild could use is still carried home, where the
+   better by a little, over a piece you chose only when it came in later); what nobody in the guild could use is still carried home, where the
    Steward clears it (sim/guild.js clearStash), unless the pack is full. The pack holds packCap(g).gear pieces of gear (by rank): past
    that, the Company sells what nobody can use in a town with a market, or pays a carrier to take the surplus home along
    the roads (sim/couriers.js sendCarrier), or, with no gold for one, salvages the poorest on the road (never left behind;
@@ -31,7 +31,7 @@ import { theCamp, CAMP_TUNE } from './camps.js';
 import { the, The } from './words.js';
 import { SETS } from './setdata.js';
 import { lastOf } from './sets.js';
-import { stewardMayFit, keptFrom, keptFor, ordered, orderLine, wornInSet } from './gear.js';
+import { stewardMayFit, keptFrom, keptFor, ordered, orderLine, wornInSet, choiceOver } from './gear.js';
 import { gearOrder, holdsOf } from './gearfirst.js';      // who gear goes to first (iq-m5-324b)
 
 /* how much the Company can carry: pieces of gear (a pack mule's load between four), gems, curios */
@@ -65,7 +65,7 @@ const clean = it => { const c = JSON.parse(JSON.stringify(it)); delete c.x; dele
 /* ---------------------------------------------------------------- into the pack */
 /* is this piece a clear upgrade for this hero (the stash rule's own test, sim/guild.js stewardEquip) */
 function better(g, n, it){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1) || keptFrom(g, it, n) || ordered(g, it)) return null; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];      // (a piece you ordered onto a hero goes on by that order alone, sim/gear.js wearOrders)
-  if (!stewardMayFit(g, cur)) return null;      // the Charter's GEAR switch and the player's choices (sim/gear.js)
+  if (!stewardMayFit(g, cur, it)) return null;      // the Charter's GEAR switch and the player's choices (sim/gear.js)
   const F = fitGain(h, it, sl); return F.ok ? {sl, gain: F.gain} : null; }      // (by the card's numbers, iq-m5-170)
 /* a member travelling with the Company puts on what is better than what they wear; returns who, or null */
 function wearNow(g, it){
@@ -73,7 +73,7 @@ function wearNow(g, it){
   const W = withCompany(g), order = [...gearOrder(g).filter(n => W.includes(n)), ...W.filter(n => !gearOrder(g).includes(n))];
   let best = null; for (const n of order){ const q = better(g, n, it); if (q){ best = Object.assign({n}, q); break; } }
   if (!best) return null; const h = g.heroes[best.n], old = h.gear[best.sl]; h.gear[best.sl] = it; delete it.got; delete it.home; delete it.via;
-  if (old){ delete old.pinned; const left = moveGems(old, it); if (left.length) packGems(g, left, `taken out of ${the(old.name)}`); stow(g, old); }      /* its gems into the new piece, the rest to the pack (iq-m5-353) */
+  if (old){ choiceOver(g, best.n, old, it); const left = moveGems(old, it); if (left.length) packGems(g, left, `taken out of ${the(old.name)}`); stow(g, old); }      /* its gems into the new piece, the rest to the pack (iq-m5-353) */
   return best.n;
 }
 /* a whole set put on together (433): when these loose pieces with what a hero wears make a set whole and the whole beats
@@ -83,7 +83,7 @@ function wearNow(g, it){
 export function wearSets(g, names, list, off){ const out = []; if (!list.some(it => it.set)) return out;
   for (const n of names){ const h = g.heroes[n], Q = h && setPlanFor(g, n, h, null, list); if (!Q) continue;
     for (const q of Q.pick){ if (q.worn) continue; list.splice(list.indexOf(q.it), 1); const old = h.gear[q.sl]; h.gear[q.sl] = wornInSet(g, q.it);
-      if (old){ delete old.pinned; off(old, q.it); } }
+      if (old){ choiceOver(g, n, old, q.it); off(old, q.it); } }
     out.push({who: n, id: Q.id}); }
   return out; }
 const coOrder = g => { const W = withCompany(g); return [...gearOrder(g).filter(n => W.includes(n)), ...W.filter(n => !gearOrder(g).includes(n))]; };
@@ -278,7 +278,7 @@ function packTagNow(g, it){
   const W = withCompany(g);
   for (const n of gearOrder(g)){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, h.lv || 1)) continue; const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
     const F = fitGain(h, it, sl); if (!F.ok) continue; const up = cur ? `${Math.max(1, Math.round(F.gain*100))}% better for ${n} than ${the(cur.name)}` : `${n} has nothing there yet`;
-    if (!stewardMayFit(g, cur)) return out(`For ${n}, yours to put on`, `${up.replace(/^./, c => c.toUpperCase())}. ${cur && cur.pinned ? `You chose ${the(cur.name)}, so the Steward leaves it on.` : 'You handle gear yourself on the CHARTER.'}`, 'yours', n);
+    if (!stewardMayFit(g, cur, it)) return out(`For ${n}, yours to put on`, `${up.replace(/^./, c => c.toUpperCase())}. ${cur && cur.pinned ? `You chose ${the(cur.name)} over it.` : 'You handle gear yourself on the CHARTER.'}`, 'yours', n);
     return W.includes(n) ? out(`For ${n}, next stop`, `${up.replace(/^./, c => c.toUpperCase())}: it goes on at the next stop out of a dungeon.`, 'stop', n) : out(`For ${n}, at the hall`, `${up.replace(/^./, c => c.toUpperCase())}: ${n} gets it when the Company is home.`, 'hall', n); }
   if (lastOf(g, it)) return out('Kept for its set', 'The guild has no spare of this set piece: it rides home and waits there for the rest of its set.', 'set');
   return scrapOrSell(g, it) === 'scrap' ? out('To scrap', 'Better for nobody in the guild: scrapped at the hall for materials the guild can use.', 'scrap') : out('To sell', 'Better for nobody in the guild, and scrapping it gives nothing the guild needs: sold in a market town or at home.', 'sell'); }

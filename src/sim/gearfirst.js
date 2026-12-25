@@ -11,7 +11,7 @@
    one else is fitted with it. When the Company finds something better on the road, the held piece is no longer an
    upgrade and goes back to the pool by itself. The Company never travels back for gear: the Steward's rider takes held
    pieces out to it (sim/couriers.js riderHour). The player's own hand always stands: a piece kept for a hero (KEEP FOR)
-   is theirs, a piece chosen by you is never fitted over, the Charter's GEAR switch governs whether he fits at all.
+   is theirs, a piece chosen by you gives way only to a better one that came in later (433), the Charter's GEAR switch governs whether he fits at all.
 
    The stash rule (keepWhy; the user, 14 Dec: "it's either better or it's not. if no, pass to the next hero that needs it
    and it's better gear, if not, scrap, if not worth the scrap, sell"): a piece stays only when it is held for one of the
@@ -34,7 +34,7 @@ export function gearOrder(g){ const M = members(g), F = FOUNDERS.map(f => f.name
   return [...F, ...rest, ...Object.keys(g.heroes || {}).filter(n => !M.includes(n))]; }
 /* is this piece a real upgrade for this hero now (the Steward's own bar), in the slot it would go in */
 function upFor(g, n, it, lvAdd, keep){ const h = g.heroes[n]; if (!h || !canUse(h.cls, it, (h.lv || 1) + (lvAdd || 0)) || keptFrom(g, it, n) || (it.forHero && it.forHero !== n && g.heroes[it.forHero])) return null;
-  const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl]; if (!keep && !stewardMayFit(g, cur)) return null;      /* (what the stash keeps is not the Steward's to fit: a piece stays for someone whose gear is in your hands too) */
+  const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl]; if (!keep && !stewardMayFit(g, cur, it)) return null;      /* (what the stash keeps is not the Steward's to fit: a piece stays for someone whose gear is in your hands too) */
   const F = fitGain(h, it, sl); return F.ok ? {sl, gain: F.gain} : null; }
 /* the stash pieces held for the Company: uid -> the member, the best for each of their slots, in the order above */
 /* a hold the Steward made (a hunt's prize) is dropped once the piece is no longer a real upgrade for its hero; never one you set by hand (iq-m5-393) */

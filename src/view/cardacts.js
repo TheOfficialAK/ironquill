@@ -25,7 +25,7 @@ const first = n => String(n || '').split(' ')[0];
 const The = s => { const t = the(s); return t[0].toUpperCase() + t.slice(1); };
 /* a fine piece asks before it goes for good (iq-m5-406): rare or finer, a set piece, a unique, tempered, or with gems */
 const fine = it => ['rar', 'epi', 'leg', 'anc'].includes(it.rar) || !!it.set || !!it.unique || (it.temper || 0) > 0 || (it.sockets || []).some(Boolean);
-/* a worn piece the player put there: the Steward leaves it on (undone at the hall, on the road or away; not in a dungeon,
+/* a worn piece the player put there: it stays until something better comes in (undone at the hall, on the road or away; not in a dungeon,
    whose heroes carry their own copy until it is over) */
 export const chosen = (G, it, who, slot) => { const h = G.heroes[who]; return !!(h && it.pinned && (h.gear || {})[slot] === it && gearSpot(G, who) !== 'dungeon'); };
 /* what waiting will never mend, in a line, or null */
@@ -48,7 +48,7 @@ function fate(G, who, slot, it, at, v){ const means = w => `The Steward means it
   const W = planNow(G).get(it.uid); if (!W) return v && (v.k === 'sell' || v.k === 'scrap') && !it.locked ? gone(v.k) : 'It stays in the stash.';
   if (W.who !== who) return W.k === 'held' || W.k === 'now' ? means(W.who) : 'It stays in the stash.';
   if (W.k === 'held' && gearSpot(G, who) !== 'away'){ const w = whyNoRider(G); if (!w) return 'The courier will take it out to them.'; }
-  return (W.k === 'held' || W.k === 'now') && stewardMayFit(G, (G.heroes[who].gear || {})[slot]) ? 'The Steward will put it on them once they are home.' : 'It stays in the stash.'; }
+  return (W.k === 'held' || W.k === 'now') && stewardMayFit(G, (G.heroes[who].gear || {})[slot], it) ? 'The Steward will put it on them once they are home.' : 'It stays in the stash.'; }
 export function cardActs(hud, G, it, v, o){
   const out = []; if (!hud || !G || !it || !v) return out;
   const say = t => { hud.onGuild && hud.onGuild(); hud.note = {text: t, t: 0}; }, done = t => { say(t); hud.cardOpen = null; if (hud.sel === it.uid) hud.sel = null; }, {who, slot} = o || {};

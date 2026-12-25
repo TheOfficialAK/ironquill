@@ -1,8 +1,9 @@
 // Checks for the gear rules of 433 (the user, 25 Dec):
 //   wear   WEAR IT on the item page: the act for a better and a worse piece alike, yours to undo, a reason where it cannot be done
 //   later  WEAR IT WHEN HOME: kept for them and put on when the two meet, off again as it was, ended by itself when it cannot happen
+//   newer  something better that comes in after your choice takes its place, a piece or a set; what the guild had already does not
 //   kept   the guild's only copy of a set piece is never sold, salvaged, robbed for good or left behind away from the hall
-//   whole  a set made whole goes to its hero with the rider and on all at once, never over a piece you chose
+//   whole  a set made whole goes to its hero with the rider and on all at once, over a piece you chose only once a piece of the set comes in after
 //   bags   what the Company needs out of a squad's bags comes home whatever the squads' share
 // Each takes a hook the canaries break the rule with (tools/police/canaries.mjs).
 import { F } from './lib.mjs';
@@ -60,6 +61,26 @@ export async function later(o = {}){ const [out, err] = errs(); if (!globalThis.
   if (!out.length) out.push(F('info', NAME, 'WEAR IT WHEN HOME: a better or a worse piece, on when the two meet, off again with nothing changed, ended by itself when it cannot happen.', 'src/sim/gear.js'));
   return out; }
 
+export async function newer(o = {}){ const [out, err] = errs(), G = await imp('src/sim/guild.js'), I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js'), PK = await imp('src/sim/pack.js'), GE = await imp('src/sim/gear.js'), CO = await imp('src/sim/couriers.js'), W = 'src/sim/gear.js cameAfter';
+  const staff = (g, lv, k) => Object.assign(I.makeItem(Rg.rng(k), lv, 1, 'rar', {slot: 'weapon', kind: I.KIT.mage.weapon[0]}), {uid: 'i' + (g.nextItem++)}), said = (g, re) => g.realm.feed.some(f => re.test(f.text));
+  // a worse piece worn by choice, a better one lying there already: nothing swaps back; a better find later goes on, said in the feed
+  for (const [word, old] of [['', false], [' in an old save', true]]){ const {g, who, h} = await guild(), was = h.gear.weapon, bad = staff(g, 4, 3), had = staff(g, 20, 5); g.stash.push(bad, had); GE.wearPiece(g, who, 'weapon', bad); if (old){ bad.pinned = true; G.stewardEquip(g); if (h.gear.weapon !== bad) err('A choice in an old save was undone at once.', W); GE.fillChoices(g); }
+    if (o.frozen) bad.pinned = []; G.stewardEquip(g); if (h.gear.weapon !== bad) err(`A piece the guild had when you chose${word}, ${h.gear.weapon === was ? 'the one just taken off' : 'a better one in the stash'}, went back on over your choice.`, W);
+    const no = staff(g, 29, 9); (g.charter || (g.charter = {})).fitGear = 'none'; g.stash.push(no); G.stewardEquip(g); if (h.gear.weapon === no) err('With GEAR left to you a later find went on by itself.', 'src/sim/gear.js stewardMayFit');
+    g.charter.fitGear = 'all'; G.stewardEquip(g); if (h.gear.weapon !== no || no.pinned) err(`A better piece that came in after your choice${word} did not take its place.`, 'src/sim/guild.js stewardEquip'); else if (!said(g, /which you had chosen/)) err('Nothing in the feed says what took your choice\'s place.', 'src/sim/gear.js choiceOver');
+    if (bad.pinned || g.stash.some(q => q.pinned)) err('A piece taken off is still marked as chosen.', 'src/sim/gear.js choiceOver'); }
+  // held for the Company while they are away, and out with the rider
+  { const {g, who, h, at} = await guild(), bad = staff(g, 4, 3); g.stash.push(bad); GE.wearPiece(g, who, 'weapon', bad); if (o.frozen) bad.pinned = []; at('out', 'town'); CO.couriersHour(g); if (((g.realm.couriers || {}).list || []).some(c => c.kind === 'rider')) err('The rider set out with what you had passed over.', 'src/sim/gearfirst.js upFor');
+    g.stash.push(staff(g, 28, 9)); CO.couriersHour(g); if (!((g.realm.couriers || {}).list || []).some(c => c.kind === 'rider')) err(`A later, better find is not sent out to ${who} over a chosen piece.`, 'src/sim/gearfirst.js upFor'); void h; }
+  // an order still waiting: a better find on the road goes on and ends it; a piece better than what is worn but not than the order does not
+  for (const [lv, ends] of [[29, true], [16, false]]){ const {g, who, h, at} = await guild(), it = staff(g, 22, 8), find = staff(g, lv, 9); g.stash.push(it); at('home', 'town'); GE.orderWear(g, who, 'weapon', it); PK.fixPack(g).items.push(Object.assign(find, {got: {at: 0, where: 'town', how: 'found'}})); CO.couriersHour(g); CO.couriersHour(g);
+    if (h.gear.weapon !== find) err(`With an order waiting ${who} did not put on a better find.`, 'src/sim/pack.js better'); else if (ends === !!GE.orderFor(g, who, 'weapon')) err(ends ? 'An order for a piece worse than a later find hangs about.' : 'An order ended for a find that is no better than the piece ordered.', 'src/sim/gear.js endOrders'); else if (ends && (it.keepFor || !said(g, /your order to wear that ends/))) err('An order ended by a better find left its mark, or said nothing.', 'src/sim/gear.js endOrders'); }
+  // a whole set: made whole by a piece that came in later, over a choice; one that lay there whole already, not
+  for (const late of [true, false]){ const {g, who, h, mk} = await guild(), bad = staff(g, 4, 3), n = 4, slots = [0, 1, 2, 3].map(p => mk('fen', p)), sl = slots[0].slot === 'ring' ? 'ring' : slots[0].slot, pin = I.starterKit(Rg.rng(2), 'mage', 6)[sl]; for (const m in g.heroes) if (m !== who) delete g.heroes[m]; g.company.members = [who]; g.stash.push(bad, ...slots.slice(late ? 1 : 0)); if (pin){ h.gear[sl] = pin; GE.allowUpgrades(g, who, sl, false); } else { GE.wearPiece(g, who, 'weapon', bad); }
+    if (o.frozen && pin) pin.pinned = []; if (late) g.stash.push(slots[0]); G.stewardEquip(g); const on = setOn(h, 'fen'); if (late ? on !== n : on >= n) err(late ? 'A set made whole after your choice did not go on.' : 'A set the guild had whole when you chose went on over your choice.', 'src/sim/guild.js setPlanFor'); }
+  if (!out.length) out.push(F('info', NAME, 'A better piece or set that comes in later takes the place of a choice or an order, said in the feed; what the guild had already never does.', 'src/sim/gear.js'));
+  return out; }
+
 export async function kept(o = {}){ const [out, err] = errs(), PK = await imp('src/sim/pack.js'), SD = await imp('src/sim/setdata.js'), S = await imp('src/sim/sets.js'), G = await imp('src/sim/guild.js'), W = await imp('src/sim/world.js');
   const epi = SD.SET_IDS.find(id => SD.SETS[id].rar === 'epi'), strip = it => { if (o.plain) delete it.set; return it; };
   if (!epi){ err('No epic set to test with.', 'src/sim/setdata.js'); return out; }
@@ -104,7 +125,7 @@ export async function whole(o = {}){ const [out, err] = errs(), CO = await imp('
     if (!c || c.by !== 'camp' || c.cargo.items.filter(it => it.set).length !== N) err('The forward camp\'s carrier did not take the whole set out.', 'src/sim/couriers.js campRiderHour');
     else { g.clock = c.end + 1; g.realm.trip.phase = 'delve'; g.realm.trip.site = 'palewatch'; CO.couriersHour(g); const K = g.realm.camp; if (K.stash.filter(it => it.set).length !== N) err('The set did not reach the camp\'s stash.', 'src/sim/couriers.js riderAt');
       else { if (CA.haulWaits(g)) err('A set waiting at the camp for its hero is on the list to go home.', 'src/sim/camps.js'); g.realm.trip.phase = 'home'; g.realm.trip.place = K.id; CA.basesHour(g); if (setOn(h, 'fen') !== N) err(`${who} rested at the camp and did not put the whole set on (${setOn(h, 'fen')} of ${N}).`, 'src/sim/camps.js campEquip'); } } }
-  if (!out.length) out.push(F('info', NAME, 'A set made whole rides out as one, goes on as one, from the stash, the pack or the camp, never over a piece you chose.', 'src/sim/couriers.js'));
+  if (!out.length) out.push(F('info', NAME, 'A set made whole rides out as one, goes on as one, from the stash, the pack or the camp, over a piece you chose only once one of its pieces came in after.', 'src/sim/couriers.js'));
   return out; }
 
 export async function bags(o = {}){ const [out, err] = errs(), G = await imp('src/sim/guild.js'), I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js'), {readFileSync} = await import('fs');

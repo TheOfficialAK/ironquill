@@ -24,7 +24,7 @@ import { ascHour } from './ascension.js';
 import { squadOwnDay } from './ownquest.js';
 import './climb.js';      // the Unending's climbs on the epic engine (R10, FN-U3)
 import { epicHour } from './epic.js';
-import { stewardMayFit, keptFrom, ordered, gearSpot, wearOrders } from './gear.js';
+import { stewardMayFit, keptFrom, ordered, gearSpot, wearOrders, choiceOver } from './gear.js';
 import { gearOrder, holdsOf } from './gearfirst.js';      // a whole set for one of the Company (433)
 import { wearSets } from './pack.js';
 import { SETS } from './setdata.js';
@@ -329,8 +329,8 @@ function campEquip(g, C, T){ wearOrders(g);
   for (const d of wearSets(g, gearOrder(g).filter(n => (T.party || []).includes(n)), C.stash, (old, it) => { moveGems(old, it, true); C.stash.push(old); })){ campGave(g, 'worn'); feed(g, `At the forward camp ${d.who} puts on the whole of ${SETS[d.id].name}.`, {good: true}); }
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h) continue;
     for (const it of C.stash.slice().sort((a, b) => b.power - a.power)){ if (!wants(g, n, it)) continue;
-      const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl]; if (!stewardMayFit(g, old)) continue;
-      C.stash.splice(C.stash.indexOf(it), 1); delete it.got; delete it.home; delete it.via; h.gear[sl] = it; if (old){ delete old.pinned; moveGems(old, it, true); C.stash.push(old); }      /* gems never lost (iq-m5-353) */
+      const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl]; if (!stewardMayFit(g, old, it)) continue;
+      C.stash.splice(C.stash.indexOf(it), 1); delete it.got; delete it.home; delete it.via; h.gear[sl] = it; if (old){ choiceOver(g, n, old, it); moveGems(old, it, true); C.stash.push(old); }      /* gems never lost (iq-m5-353) */
       campGave(g, 'worn'); feed(g, `At the forward camp ${n} takes up ${it.name} from what the Company brought in.`); } }
 }
 /* the Company arrives at the camp: it rests there as at the hall (sim/trip.js) */

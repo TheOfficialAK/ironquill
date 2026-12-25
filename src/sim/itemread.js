@@ -58,7 +58,7 @@ export function stewardWord(G, it, where){
   const W = wearerOf(G, it);
   if (W && it.set && SET_TABLE[it.set.id] && (setsWorn(G.heroes[W.name].gear || {})[it.set.id] || []).length >= SET_TABLE[it.set.id].pieces.length && !it.pinned)
     return {text: `Part of the whole of ${SET_TABLE[it.set.id].name} on ${W.name}: the Steward weighs the set as one against the best single pieces.`, tip: 'setPlan'};      // (iq-m5-303, the Steward's set plan)
-  if (W){ if (it.pinned) return {text: `Chosen by you: the Steward fits nothing over it on ${W.name}.`, tip: 'chosen'};
+  if (W){ if (it.pinned) return {text: `Chosen by you: it stays on ${W.name} until something better comes in.`, tip: 'chosen'};
     return {text: `${W.name} wears it. The Steward fits something over it only when a piece is clearly better for ${W.name}.`, tip: 'stewardLine'}; }
   if (keptFor(G, it)) return {text: `Kept for ${it.keepFor}: the Steward will not sell it or give it to anyone else.`, tip: 'keepFor'};
   if (it.forHero && G.heroes[it.forHero]) return {text: `Made for ${it.forHero}: it waits at the forge for them.`, tip: 'tre:commission'};
@@ -69,7 +69,7 @@ export function stewardWord(G, it, where){
   let pick = null;
   for (const [n, h] of Object.entries(G.heroes || {})){ if (!canUse(h.cls, it, h.lv || 1)) continue; if (inStash && away.has(n)) continue;
     const sl = slotFor({cls: h.cls, gear: h.gear || {}}, it), cur = (h.gear || {})[sl];
-    if (!loose && !stewardMayFit(G, cur)) continue;
+    if (!loose && !stewardMayFit(G, cur, it)) continue;
     const F = fitGain(h, it, sl); if (!F.ok) continue;      // (his rule, by the card's numbers: iq-m5-170, sim/run.js fitGain)
     if (!pick || F.gain > pick.up) pick = {n, up: F.gain}; }
   if (pick){ const R = readFor(G.heroes[pick.n], it), d = R.ch[R.main], tail = d > 0 ? `: ${pct(d)} ${MAIN_WORD[R.main]}` : '';

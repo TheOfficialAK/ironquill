@@ -41,8 +41,8 @@ export async function data(){
   if (GE.wearPiece(g, mg, 'amulet', am) !== 'ok' || g.heroes[mg].gear.amulet !== am) out.push(F('error', 'gear', 'WEAR from another hero at the hall failed.', at));
   if (count().length !== before || new Set(count()).size !== count().length) out.push(F('error', 'gear', 'Handing gear about lost or doubled a piece.', at));
   if (!am.pinned) out.push(F('error', 'gear', 'A piece the player handed over is not marked chosen.', at));
-  { const better = I.makeItem(r, 22, 0, 'epi', {slot: 'amulet', kind: 'amulet'}); better.power = am.power*3; better.uid = 'i' + (g.nextItem++); g.stash.push(better); G.stewardEquip(g);
-    if (g.heroes[mg].gear.amulet !== am) out.push(F('error', 'gear', 'The Steward fitted over a piece the player chose.', 'src/sim/guild.js stewardEquip'));
+  { const better = I.makeItem(r, 22, 0, 'epi', {slot: 'amulet', kind: 'amulet'}); better.power = am.power*3; better.uid = 'i' + (g.nextItem++); g.stash.push(better); GE.allowUpgrades(g, mg, 'amulet', false); G.stewardEquip(g);      // (chosen with the better one in the stash already: it stays, 433)
+    if (g.heroes[mg].gear.amulet !== am) out.push(F('error', 'gear', 'The Steward fitted something the guild already had over a piece the player chose.', 'src/sim/guild.js stewardEquip'));
     g.charter.fitGear = 'none'; GE.allowUpgrades(g, mg, 'amulet', true); G.stewardEquip(g);
     if (g.heroes[mg].gear.amulet !== am) out.push(F('error', 'gear', 'With GEAR in the player\'s hands the Steward still fitted a piece.', 'src/sim/guild.js stewardEquip'));
     g.charter.fitGear = 'all'; }

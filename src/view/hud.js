@@ -1176,7 +1176,7 @@ export class Hud {
       { const on = C.stewardBuilds !== false; sw('BUILDING AND HIRING', 'buildHire', [['THE STEWARD', true, 'steward:on'], ['IN YOUR HANDS', false, 'steward:off']], on, v => { C.stewardBuilds = v; },
         on ? 'The Steward builds (your queue first) and hires by the Purse, keeping a week\'s wages in hand.' : 'Only you build and hire; the Steward builds only what you queue.'); }
       { const M = fitMode(G); sw('GEAR', 'fitGear', [['UPGRADES', 'all', 'fitGear:all'], ['EMPTY SLOTS', 'empty', 'fitGear:empty'], ['IN YOUR HANDS', 'none', 'fitGear:none']], M, v => { C.fitGear = v; },
-        ({all: 'Before each contract he fits clear upgrades, never over a piece you chose.', empty: 'He only fills a slot left empty; the rest stays as you set it.', none: 'He fits nothing: upgrades wait in the stash or the pack for you.'})[M]); }
+        ({all: 'Before each contract he fits clear upgrades. A piece you chose stays until something better comes in.', empty: 'He only fills a slot left empty; the rest stays as you set it.', none: 'He fits nothing: upgrades wait in the stash or the pack for you.'})[M]); }
     } else {
       { const M = questsMode(G); sw('QUESTS', 'questsCharter', [['ALL THAT SUITS', 'all', 'questsCharter:all'], ['PAID WORK', 'paid', 'questsCharter:paid'], ['I CHOOSE', 'none', 'questsCharter:none']], M, v => { C.quests = v; },
         ({all: 'The Steward takes up work that suits the Company; the story at its own pace.', paid: 'The Steward takes up only work that pays in gold; the rest waits for you.', none: 'The Steward takes up nothing: every offer waits for your answer.'})[M]); }
@@ -1901,7 +1901,7 @@ export class Hud {
     { const it = this.sel && G.stash.find(q => q.uid === this.sel); if (it){ this.stashPiece(g, it, x, y, w, h); return; } if (this.sel) this.sel = null; this.keepMode = null; }
     let ly = y + 8; const nUp = upgradesWaiting(G), FM = fitMode(G);
     { const title = nUp ? `${nUp === 1 ? 'ONE UPGRADE' : nUp + ' UPGRADES'} WAITING` : G.stash.length ? 'NO UPGRADE WAITS' : 'THE STASH IS EMPTY';
-      const body = nUp ? ({all: 'The Steward gives them out before the next contract, never over a piece you chose. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
+      const body = nUp ? ({all: 'The Steward gives them out before the next contract. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
         : G.stash.length ? 'Nothing here betters what a hero wears. A tap on a piece keeps it for a hero, sells or salvages it.' : 'Whatever the Company and the squads bring home that nobody wears ends up here.';
       ly += headBox(this, g, x, ly, w, title, body, 'stash') + 5; }
     // the chips by slot, each with its count

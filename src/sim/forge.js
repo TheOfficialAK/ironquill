@@ -19,6 +19,7 @@ import { trePay, treNote } from './treasury.js';
 import { matPrice, MAT_STOCK, reserve as guildReserve } from './steward.js';
 import { DAY, injured, guildLevel, coreRoster, forgeFx } from './hall.js';
 import { the, The } from './words.js';
+import { choiceOver } from './gear.js';
 import { spend, period } from './ledger.js';
 import { hhFx } from './household.js';
 import { gearOrder } from './gearfirst.js';      // who the forge serves first (iq-m5-324b)
@@ -484,7 +485,7 @@ export function commDay(g){
    not pinned, so the Steward may still fit something better over it later. Returns true when worn */
 export function handOver(g, name, it){ const h = g.heroes[name], i = g.stash.indexOf(it); if (!h || i < 0) return false; const sl = slotFor({cls: h.cls, gear: h.gear}, it), old = h.gear[sl];
   delete it.forHero; if (old && score(old, h.cls) >= score(it, h.cls)) return false;      // (they found better while it was being made: it stays in the stash)
-  g.stash.splice(i, 1); h.gear[sl] = it; if (old){ delete old.pinned; addGems(g, moveGems(old, it)); g.stash.push(old); } return true; }      /* gems never lost (iq-m5-353) */
+  g.stash.splice(i, 1); h.gear[sl] = it; if (old){ choiceOver(g, name, old, it); addGems(g, moveGems(old, it)); g.stash.push(old); } return true; }      /* gems never lost (iq-m5-353) */
 /* each hour: a piece waiting at the hall goes on its hero once they are home */
 export function commHour(g){ const away = new Set(awayNames(g));
   for (const it of g.stash.filter(q => q.forHero && q.cid)){ const h = g.heroes[it.forHero]; if (!h){ delete it.forHero; continue; } if (away.has(it.forHero) || !canUse(h.cls, it, h.lv)) continue;
