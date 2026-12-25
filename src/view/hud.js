@@ -87,7 +87,7 @@ import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { bondsSheet } from './bondsheet.js';
-import { graidSheet, GRAID_API } from './graidsheet.js';
+import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, sizeWord, sizeTip } from './bringsheet.js'; import { bringWhy, bringAt, roomFor, bringNames } from '../sim/bring.js';
 import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
 import { questSetAt } from '../sim/sets.js';
 import { calendarSheet } from './calendarsheet.js';      /* the calendar (M6.4) */      /* guild raids (M6.5) */
@@ -2180,6 +2180,7 @@ export class Hud {
     } else if (m.k === 'calendar'){ calendarSheet(this, g, x, y, w, h);      // THE CALENDAR (M6.4, view/calendarsheet.js)
     } else if (m.k === 'setshow'){ setShowSheet(this, g, x, y, w, h);      // a set's showpiece (view/setshow.js)
     } else if (m.k === 'graid'){ graidSheet(this, g, x, y, w, h);      // a guild raid of three parties (M6.5, view/graidsheet.js)
+    } else if (m.k === 'bring'){ bringSheet(this, g, x, y, w, h);      // who goes in beside the Company (438, view/bringsheet.js)
     } else if (m.k === 'bonds'){ bondsSheet(this, g, x, y, w, h);      // THE GUILD'S BONDS (iq-m5-292, view/bondsheet.js)
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
@@ -3069,7 +3070,7 @@ export class Hud {
         // the pursued quest's hours at the end of its road (iq-m5-323: it was pushed as a site's label without a grade or level
         // and drawn as "undefined · undefined" over the hours): a small plate of its own in the road's gold
         if (l.hours || l.grade == null){ const tw = textWidth(l.text) + 8, bb = {x: x - tw/2, y, w: tw, h: 10}; if (!free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb); rec(l.hours ? 'hours plate' : 'place plate', bb, l.text); g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(Math.round(x - tw/2), y, tw, 10); T(g, l.text, x, y + 2, l.hours ? GOLD : CREAM, 'center'); continue; }
-        const stamp = l.rumour ? '?' : `${roman(l.grade)} · ${l.lv}`, sw = textWidth(stamp) + 6, col = l.rumour ? FAINT : l.why ? DIM : l.grown ? '#ff8a6a' : GOLD;
+        const stamp = l.rumour ? '?' : `${roman(l.grade)} · ${l.lv}${l.size ? ` · ${l.size}` : ''}`, sw = textWidth(stamp) + 6, col = l.rumour ? FAINT : l.why ? DIM : l.grown ? '#ff8a6a' : GOLD;
         const sb = {x: x - Math.round(sw/2), y, w: sw, h: 10}; if (sb.x < 2 || sb.x + sw > W - 2 || !free(sb)) continue; placed.push(sb); rec('site plate', sb, stamp);
         g.fillStyle = 'rgba(12,10,18,.8)'; g.fillRect(x - Math.round(sw/2), y, sw, 10); if (l.here){ g.fillStyle = GOLD; g.fillRect(x - Math.round(sw/2), y + 10, sw, 1); }
         T(g, stamp, x, y + 2, col, 'center');
@@ -3889,11 +3890,12 @@ export class Hud {
     const RL = rum ? null : riftLines(G, s), rtx = RL ? RL.conds.map(c => c.name).join(', ') + '. ' + RL.when + ' ' + RL.pays : '', riftH = RL ? 14 + wrap(rtx, w - 20).length*10 + 4 : 0;      // a Hollow Rift (M6.5)
     const sq = rum ? null : questSetAt(G, s.id), setHere = sq && setKnown(G, sq.id || sq) ? sq.id || sq : null;      // the set whose quest lies here: its showpiece (24 Dec)
     const LB = rum ? 0 : lossNow(G, s), LW = rum ? 0 : lossNow(G, s, true), ifLost = LW ? `${LB ? `-${whole(LB)} renown for falling back, ` : ''}-${whole(LW)} if all are beaten down` : `No renown: rank ${G.realm.rank} is safe`, lossH = rum ? 0 : wrap(ifLost, w - LX - 10).length*10 + 1;      /* what losing it costs, before going in (realm.js renownLoss) */
-    const why = blocked(G, s), wards = !rum && graidOpen(G) && !!raidOf(GRAID_API, s.id), wardsY = why ? 24 : 38, setY = why && !wards ? 24 : 38, hAsk = stir ? hordeAsk(G) : null, askY = why && !wards && !setHere ? 24 : 38;      /* (a button under another keeps a thumb's height between them, 432) */
-    const ph = Math.min(h, rum ? 70 : 92 + stirH + dragH + lossH + riftH + ashH + (wards ? wardsY : 0) + (setHere ? setY : 0) + (hAsk ? askY : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
+    const why = blocked(G, s), wards = !rum && graidOpen(G) && !!raidOf(GRAID_API, s.id), wardsY = why ? 24 : 38, setY = why && !wards ? 24 : 38, hAsk = stir ? hordeAsk(G) : null, askY = why && !wards && !setHere ? 24 : 38;
+    const inside = !!T0 && T0.site === s.id && T0.phase === 'delve', noBr = rum || why || inside ? null : bringWhy(G, s.id), brTx = rum || why || inside ? '' : noBr ? `Nobody else: ${noBr}` : bringNames(G, s.id) || `${roomFor(s) > 1 ? 'Up to two parties' : 'One party'} of friends or your own squads may come`, brH = brTx ? wrap(brTx, w - LX - 10).length*10 + 1 : 0, brBtn = brTx && !noBr;      /* who may go in beside the Company, always said (438, sim/bring.js) */      /* (a button under another keeps a thumb's height between them, 432) */
+    const ph = Math.min(h, rum ? 70 : 92 + stirH + dragH + lossH + riftH + ashH + (wards ? wardsY : 0) + (setHere ? setY : 0) + (hAsk ? askY : 0) + brH + (brBtn ? 38 : 0) + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
     let ly = y + 12;
-    this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
+    this.tipT(g, `GRADE ${roman(s.grade)}`, x + 10, ly, GOLD, 'left', 'grade:' + s.grade); if (!rum && sizeWord(s)) this.tipT(g, `·  ${sizeWord(s)}`, x + 16 + textWidth(`GRADE ${roman(s.grade)}`), ly, '#ffb040', 'left', sizeTip(s)); this.tipT(g, rum ? 'NOT CHARTED' : `LEVEL ${siteLevel(G, s)}`, x + w - 30, ly, DIM, 'right', rum ? 'rumours' : 'floors'); ly += 14;
     if (rum){ ly = para(`Travellers speak of something to the north: a Grade ${roman(s.grade)} site. The Map Room will chart it, and the guild needs rank ${Gr.rank} to take it.`, x + 10, ly, w - 20, FAINT) + 6; this.hits.push({x, y, w, h: ph, fn: () => {}}); return; }
     this.tipHit(x + 8, ly - 2, w - 16, wrap(s.blurb, w - 20).length*10 + 2, 'site:' + s.id); ly = para(s.blurb, x + 10, ly, w - 20, CREAM) + 6;
     if (stir){ this.tipT(g, 'STIRRING', x + 10, ly, RED, 'left', 'monStir'); ly += 11; this.tipHit(x + 8, ly - 2, w - 16, stirH - 14, 'monStir'); ly = para(stir, x + 10, ly, w - 20, '#ff9a8a') + 4; ly = para(warn, x + 10, ly, w - 20, hAsk ? '#ffb070' : '#c8d0dc') + 4; }      /* its monsters gathering for a march on the hall (sim/monraid.js) */
@@ -3908,6 +3910,7 @@ export class Hud {
     { const P = pathBetween(companyPlace(G) || 'hall', s.id, G), ms = [...new Set((P.legs || []).map(L => L.mode).filter(m => m !== 'foot'))]; this.tipT(g, 'ROAD', x + 10, ly, FAINT, 'left', 'road'); T(g, fit(`${P.hours.toFixed(1)} hours from ${placeName(companyPlace(G) || 'hall')}${ms.length ? ', partly ' + ms.map(m => ({coach: 'by coach', boat: 'by boat', ship: 'by ship'})[m]).join(' and ') : ''}${P.why === 'quick' && P.fare ? ` (${P.fare} gold, quicker)` : P.why === 'cheap' ? ', on foot (the fares too dear)' : P.why === 'poor' ? ', on foot (no gold for fares)' : ''}`      /* (how it travels and why, iq-m5-334: sim/travel.js journeyPlan) */, w - LX - 14), x + LX, ly, CREAM); ly += 11; }
     this.tipT(g, 'RECORD', x + 10, ly, FAINT, 'left', 'contract'); T(g, fit(st.clears ? `Cleared ${st.clears} time${st.clears > 1 ? 's' : ''}${st.last ? `, last on ${onDay(st.last, G)}` : ''}` : st.visits ? `${st.visits} attempt${st.visits > 1 ? 's' : ''}, not cleared yet` : 'Never visited', w - LX - 10), x + LX, ly, CREAM); ly += 11;
     this.tipT(g, 'IF LOST', x + 10, ly, FAINT, 'left', 'lossRenown'); ly = para(ifLost, x + LX, ly, w - LX - 10, CREAM) + 1;
+    if (brTx){ this.tipT(g, 'WITH YOU', x + 10, ly, FAINT, 'left', 'bringAlong'); ly = para(brTx, x + LX, ly, w - LX - 10, bringAt(G, s.id) && bringNames(G, s.id) ? GREEN : CREAM) + 1; }
     if (st.grown) { this.tipT(g, 'STIRRING', x + 10, ly, FAINT, 'left', 'stirring'); ly = para(`Grown ${st.grown} level${st.grown > 1 ? 's' : ''} while left alone: richer, and harder`, x + LX, ly, w - LX - 10, '#ff8a6a') + 1; }
     if ((st.quietUntil || 0) > G.clock){ this.tipT(g, 'QUIET', x + 10, ly, FAINT, 'left', 'quiet'); T(g, `Thin pickings for ${((st.quietUntil - G.clock)/DAY).toFixed(1)} more days`, x + LX, ly, DIM); ly += 11; }
     if (held){ this.tipT(g, 'HELD BY', x + 10, ly, FAINT, 'left', 'tenants'); ly = para(held, x + LX, ly, w - LX - 10, '#d8b0ff') + 1; }
@@ -3922,6 +3925,7 @@ export class Hud {
     if (!why){ const N = nextStop(G), on = N && N.place === s.id, bw = 150, bx = Math.round(x + w/2 - bw/2); ly += 6;
       this.button(g, bx, ly, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? GREEN : GOLD);
       this.hits[this.hits.length - 1].fn = () => { if (!on && !setNext(G, s.id)){ this.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); this.onGuild && this.onGuild(); this.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : goLine(G, s.name), t: 0}; }; }
+    if (brBtn){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += 38; this.button(g, bx, ly, bw, bringLabel(G, s.id), null, bringNames(G, s.id) ? GREEN : null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'bring', site: s.id, prev: this.modal}); this.withTip('bringAlong'); }      // INVITE and CALL OFF, for every dungeon that allows it
     if (wards){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += wardsY; this.button(g, bx, ly, bw, 'GUILD RAID', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'graid', site: s.id, prev: this.modal}); this.withTip('guildRaid'); }      // the Deep Wards (M6.5)
     if (setHere){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += setY; this.button(g, bx, ly, bw, 'SEE THE SET HERE', null); this.hits[this.hits.length - 1].fn = () => openShow(this, setHere); this.withTip('setShow'); }
     if (hAsk){ const bw = 150, bx = Math.round(x + w/2 - bw/2); ly += askY; this.button(g, bx, ly, bw, hAsk.away ? 'CALL THE COMPANY HOME' : 'KEEP THE COMPANY HOME', null, RED); this.hits[this.hits.length - 1].fn = () => hordeCall(this); this.withTip('hordeCall'); }      // its own yes, for a horde the hall may not hold (sim/monraid.js)

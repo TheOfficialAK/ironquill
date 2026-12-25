@@ -44,7 +44,7 @@ export function paveFamily(w){ if (!w || w.rift) return null; if (w.pave) return
   const t = w.terrain, k = w.kind; if (k === 'abbey') return t === 'marsh' || t === 'fen' ? 'flooded' : 'reliquary'; if (k === 'barrow' || k === 'tower' || k === 'gate') return k;
   return k !== 'crypt' && k !== 'dig' ? null : t === 'marsh' || t === 'fen' ? 'flooded' : t === 'ash' ? 'cult' : 'crypt'; }
 
-const STATE = new Set(['boss', 'shrine', 'vault']), STATE_SET = new Set(['throne', 'ossuary', 'gallery', 'library']), SERVICE = new Set(['guard', 'armoury', 'library', 'key']);
+const STATE = new Set(['boss', 'shrine', 'vault']), STATE_SET = new Set(['throne', 'ossuary', 'gallery', 'library', 'court']), SERVICE = new Set(['guard', 'armoury', 'library', 'key']);
 const HEAVY = /altar|sarc|coffin|statue|throne|pedestal|anvil|forge|pillar|tomb|font|chest|table|desk|bunk|bookcase/;
 const BASED = /altar|sarc|coffin|statue|throne|pedestal|anvil|forge|pillar|tomb|font/;
 /* the floor's laying, worked out once: each cell's paving, the bricks' run, the worn path, the inlaid line, the mosaics */

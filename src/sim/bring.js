@@ -8,7 +8,7 @@
      - While the Company rests a pick costs nothing: the parties set out when it does (bringDepart), each by the roads from
        where it is (a guild by planHeldTrip, a squad by squadway.js setWay); picked on the road, or a squad already out on
        the roads, at once. The first there
-       wait at the mouth, the Company too (bringWaits, `wait` hours at most), and all go in together (sim/parties.js).
+       wait at the mouth, the Company too (bringWaits, `wait` hours, and `grace` more for one held up on the road), and all go in together (sim/parties.js).
      - Called off on the road, a guild turns for home and thinks no less of the guild; a squad turns back to its own work.
      - A large dungeon raises one card as the Company sets out, with the parties the Steward would ask (ASK ME); nothing is
        sent but by a tap, and a no, or no answer, is a no for that run. Under THE STEWARD'S CALL he asks one himself.
@@ -27,7 +27,7 @@ import { orderOf } from './muster.js';
 import { questOpts } from './questdungeons.js';
 import { isHealer, isTank } from './classes.js';
 import { callsMode, noteSaid } from './callboard.js';
-import { mid } from './squadnames.js';
+import { mid, says } from './squadnames.js';
 import { hashSeed } from './rng.js';
 import { largeSite } from './trip.js';
 
@@ -87,12 +87,15 @@ const drop = (g, B, key) => { B.picks = B.picks.filter(k => k !== key); if (!B.p
 /* a guild's joint run hosted from the waiting room there already counts as one of the parties (sim/waitroom.js) */
 export const hostedAt = (g, siteId) => { const L = ((R_(g).together || {}).room || []).find(z => z.k === 'joint' && z.site === siteId && (z.host === 'us' || z.ours.company)); return L ? [L.host === 'us' ? L.pname : L.name].concat((L.guests || []).map(x => x.name)) : []; };
 
+/* those coming, by name: '' when nobody is */
+export const bringNames = (g, siteId) => { const B = bringAt(g, siteId); return list((B ? B.picks.map(k => nameOf(g, k)) : []).concat(hostedAt(g, siteId))); };
+
 /* a party already on its road there (a squad found out on the roads makes for the mouth as soon as it is asked) */
 const onWay = (g, B, key) => { const q = guildOf(g, key), T = q ? q.trip : huntTripOf(squadOf(g, key)); return !!(T && T.bring && (q ? T.site : T.bring) === B.site && T.rc == null); };
 /* INVITE and CALL OFF: the same button. Returns what to say */
 export function toggleBring(g, siteId, key){ const s = siteById(siteId), R = R_(g), T = R.trip, t = clock(g); let B = bringAt(g, siteId);
   if (B && B.picks.includes(key)){ const nm = nameOf(g, key), away = onWay(g, B, key); turnBack(g, key, siteId); drop(g, B, key);
-    return away ? `${nm} ${key[0] === 'g' ? 'turn for home, and think no less of the guild' : 'turn back to their own work'}.` : `${nm} ${key[0] === 'g' ? 'are' : 'is'} no longer asked along.`; }
+    return key[0] === 'g' ? `${nm} ${away ? 'turn for home, and think no less of the guild' : 'are no longer asked along'}.` : `${says(nm, away ? 'goes back to other work' : 'is no longer asked along')}.`; }
   const why = bringWhy(g, siteId); if (why) return `Nobody can come: ${why}.`;
   const C = bringChoices(g, siteId).find(c => c.key === key); if (!C || !C.can) return C ? `${C.name}: ${C.why}.` : 'They cannot come.';
   const held = (B ? B.picks.length : 0) + hostedAt(g, siteId).length, most = roomFor(s); if (held >= most) return most === 1 ? 'One party beside the Company here. Call the other off first.' : 'Two parties at most beside the Company here. Call one off first.';
@@ -100,7 +103,7 @@ export function toggleBring(g, siteId, key){ const s = siteById(siteId), R = R_(
   if (!B){ if (R.bring) clearBring(g); if (!road && !(R.next && R.next.place === siteId)) setNext(g, siteId); B = R.bring = {site: siteId, picks: [], out: road, since: t}; }
   B.picks.push(key); B.ask = null;
   if (road || (C.own && C.way.kind !== 'hall')){ if (road) B.out = true; if (!send(g, B, C, road ? T.end : t)){ drop(g, B, key); return `${C.name} cannot set out now.`; }
-    return C.own && C.way.kind === 'after' ? `${C.name} will come, straight from its contract.` : `${C.name} ${key[0] === 'g' ? 'set' : 'sets'} out for ${s.name}: about ${hrs(C.hours)}.`; }
+    return C.own && C.way.kind === 'after' ? `${C.name} will come, straight from the contract in hand.` : `${C.own ? says(C.name, 'sets') : C.name + ' set'} out for ${s.name}: about ${hrs(C.hours)}.`; }
   return `${C.name} will come. ${T && T.phase === 'home' ? 'They set out when the Company does.' : 'They set out when the Company turns that way.'}`; }
 /* one party on its road */
 function send(g, B, C, at){ const t = clock(g);
@@ -123,7 +126,7 @@ export function clearBring(g, why){ const B = R_(g).bring; if (!B) return; const
 export function bringDepart(g, siteId, arrive){ const R = R_(g), s = siteById(siteId), t = clock(g); let B = R.bring;
   if (B && B.site !== siteId){ clearBring(g); B = null; }
   if (B && B.picks.length){ B.out = true; const C = bringChoices(g, siteId), gone = [], left = [];
-    for (const k of B.picks.slice()){ const c = C.find(z => z.key === k); B.out = false; const ok = c && !bringWhy(g, siteId) && (onWay(g, B, k) || ((c.can || (c.own && c.way)) && send(g, B, c, arrive))); B.out = true; if (ok) gone.push(c.name); else { left.push(nameOf(g, k)); B.picks = B.picks.filter(z => z !== k); } }
+    for (const k of B.picks.slice()){ const c = C.find(z => z.key === k); B.out = false; const ok = c && !bringWhy(g, siteId) && (onWay(g, B, k) || ((c.can || (c.own && c.way)) && send(g, B, c, arrive))); B.out = true; if (ok) gone.push(c.name); else { left.push(`${nameOf(g, k)}${c && c.why ? ` (${c.why})` : ''}`); B.picks = B.picks.filter(z => z !== k); } }
     if (gone.length) feed(g, `${list(gone)} ${gone.length > 1 || B.picks[0][0] === 'g' ? 'set' : 'sets'} out for ${s.name} too, to go in beside the Company.`, {good: true});
     if (left.length) feed(g, `${list(left)} cannot come to ${s.name} after all.`);
     if (!B.picks.length) R.bring = null; return; }

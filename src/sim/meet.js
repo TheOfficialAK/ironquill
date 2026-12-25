@@ -27,9 +27,10 @@ import { allyTarget, laneStep, allySpot, allyApproach } from './tactics.js';    
 import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty, keepApart } from './others.js';
 import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
 import { hookNow } from './talkhook.js';      /* a meeting inside told to the talk hook (TK7, iq-m5-307) */
+import { largeSite } from './trip.js';
 import { jointHere, jointDone } from './waitroom.js';      // a joint run with another guild's party (iq-m5-291, 14A)
 
-export const MEET = {base: .06, perFloor: .05, max: .4, inSite: .9, near: 5.2, again: 90, againLog: 2, talk: 3.2, trade: {gold: .1, pots: 2, bandages: 2}, helpEvery: 1.6, helpHit: .07, helpBig: .02, helpBoss: .0015,
+export const MEET = {base: .06, perFloor: .05, max: .4, large: .25, wide: 1.7, inSite: .9, near: 5.2, again: 90, againLog: 2, talk: 3.2, trade: {gold: .1, pots: 2, bandages: 2}, helpEvery: 1.6, helpHit: .07, helpBig: .02, helpBoss: .0015,
   race: 20, raceReach: 16, split: .3, purse: [30, 12], rob: .3, yieldAt: .15, brawl: .5, head: [-.8, 1.5]};
 /* the summary model's share of the haul when others work the same halls (measured by tools/meettest.mjs; iq-m5-110) */
 export const MEET_AWAY = {gold: .97};
@@ -37,14 +38,16 @@ export const MEET_AWAY = {gold: .97};
    didn't bother helping"): within `r` of a foe in it, in sight, friends, traders and the needy come to the party's side;
    the neutral and the greedy stand off, and fight back if set upon; cutthroats wait for their own moment */
 export const JOIN = {r: 7, off: 3.2, back: 1.5, friendly: 'join', trader: 'join', needy: 'join', neutral: 'stand', greedy: 'stand'};
+/* a large dungeon (sim/dungeon.js LARGE, 438): friends are seen, and come to a fight, from further off across its halls */
+const wide = run => run.d.large ? MEET.wide : 1;
 const HUNTERS = ['Corvin Ash', 'Mags Thimble', 'Old Pell', 'Ysolde Varre', 'Brother Ambrose', 'Ketti Two-Knives', 'Hal Greaves', 'Della Marsh', 'Ruan the Lamplighter', 'Ottilie Crane', 'Bram Tallow', 'Wenna Flint'];
 const HUNT_CLS = ['ranger', 'rogue', 'knight', 'cleric', 'bard', 'mage'];
 export const KIND = {friendly: 'help', trader: 'trade', needy: 'ask', neutral: 'nod', greedy: 'race', cutthroat: 'turn'};
 export const TEMPER = {help: 'friendly', trade: 'trader', ask: 'in need', nod: 'keeping to themselves', race: 'greedy', turn: 'cutthroat'};
 const FROM_KIND = {help: 'friendly', trade: 'trader', ask: 'needy', nod: 'neutral', race: 'greedy', turn: 'cutthroat'};
 /* their temperament: a guild's by its standing with the Company and its way of doing things; a hunter's by chance */
-function temperOf(r, q){
-  if (!q) return r.weighted([['neutral', 3], ['trader', 3], ['needy', 2], ['friendly', 2], ['greedy', 2], ['cutthroat', 1.2]]);
+function temperOf(r, q, big){
+  if (!q) return r.weighted([['neutral', 3], ['trader', 3], ['needy', 2], ['friendly', big ? 6 : 2], ['greedy', 2], ['cutthroat', 1.2]]);
   const st = q.stand || 0;
   if (st >= 20) return r.weighted([['friendly', 5], ['trader', 2], ['needy', 1]]);
   if (st <= -60) return r.weighted([['cutthroat', 4], ['greedy', 2]]);
@@ -56,16 +59,17 @@ function temperOf(r, q){
 const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#e8d8b0'; const n = parseInt(m[1], 16), mix = v => Math.round(v + (255 - v)*.45); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => mix(v).toString(16).padStart(2, '0')).join(''); };
 /* the plan for a contract: null, or who works these halls beside the Company */
 export function planMeet(g, site, seed, floors, lv){
-  const r = rng(hashSeed('meet', seed >>> 0, site.id)), R = g.realm || {}, list = ((R.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).length >= 3);
+  const r = rng(hashSeed('meet', seed >>> 0, site.id)), R = g.realm || {}, big = largeSite(site),      /* (more work a large dungeon, and few care to work one alone: those met there look for friends) */
+     list = ((R.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).length >= 3);
   const inside = list.filter(q => q.trip && q.trip.site === site.id && (rivalAt(g, q) || {}).phase === 'in').sort((a, b) => a.id - b.id);      // (continuity: only a party whose own trip has it here)
   // a party carrying a hero of the guild's on a Party Finder run (sim/finder.js, iq-m5-211, C1): always met, and friendly
   const ours = inside.map(q => [q, ((R.loans || []).find(L => L.kind === 'finder' && L.id === q.trip.finder && L.phase === 'job') || null)]).find(([, L]) => L);
   // a joint run (iq-m5-291, the waiting room): the partner's party, in by its own way, met and teamed on every floor
   { const jq = !ours && jointHere(g, site.id); if (jq){ const hs = jq.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length));
       return {who: 'rival', id: jq.id, name: jq.name, cols: (jq.banner || {}).cols || null, n: hs.length, cls: hs.map(h => h.cls), lv: plv, siteLv: lv, temper: 'friendly', kind: KIND.friendly, head: .1 + r()*.25, brawl: false, pace: .95 + r()*.1, uid: jq.id, joint: true}; } }
-  const p = ours ? 1 : inside.length ? MEET.inSite : site.special === 'wound' ? WOUND.meet : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1));      /* (the Wound: other guilds' parties far more often, M6.11b) */
+  const p = ours ? 1 : inside.length ? MEET.inSite : site.special === 'wound' ? WOUND.meet : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1)) + (big ? MEET.large : 0);      /* (the Wound: other guilds' parties far more often, M6.11b) */
   if (r() >= p) return null;
-  const q = ours ? ours[0] : inside.length ? r.pick(inside) : null, temper0 = temperOf(r, q), temper = ours ? 'friendly' : temper0, head = r.range(MEET.head[0], MEET.head[1]);
+  const q = ours ? ours[0] : inside.length ? r.pick(inside) : null, temper0 = temperOf(r, q, big), temper = ours ? 'friendly' : temper0, head = r.range(MEET.head[0], MEET.head[1]);
   if (q){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, ours ? 3 : 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/hs.length), oh = ours && g.heroes[ours[1].name];
     return Object.assign({who: 'rival', id: q.id, name: q.name, cols: (q.banner || {}).cols || null, n: hs.length + (oh ? 1 : 0), cls: (oh ? [oh.cls] : []).concat(hs.map(h => h.cls)), lv: plv, siteLv: lv, temper, kind: KIND[temper], head, brawl: !oh, pace: .92 + r()*.16, uid: q.id}, oh ? {ours: ours[1].name} : {}); }
   const n = temper === 'cutthroat' ? r.int(2, 3) : temper === 'needy' ? 2 : r.weighted([[1, .35], [2, .45], [3, .2]]), cls = Array.from({length: n}, () => r.pick(HUNT_CLS));
@@ -132,7 +136,7 @@ export function meetTick(run, heroes, fighting, A){
   // the paths cross
   if (M.apart != null && run.t - M.apart < MEET.again) return;
   const st = S.filter(s => !s.downed && vis(s)); if (!st.length) return;
-  const near = st.find(s => heroes.some(h => Math.hypot(h.x - s.x, h.y - s.y) < MEET.near)); if (!near) return;
+  const near = st.find(s => heroes.some(h => Math.hypot(h.x - s.x, h.y - s.y) < MEET.near*wide(run))); if (!near) return;
   begin(run, M, A, heroes, near);
 }
 /* a foe they are fighting turns on them (sim/run.js foeAct) */
@@ -233,7 +237,7 @@ function joinFight(run, M, A, dt){
   const O = M.O, how = JOIN[M.temper]; if (!how || M.turned || M.beaten || M.done || O.phase !== 'here' || (O.task && O.task.kind === 'leave')) return false;
   if (M.mode && M.mode.k !== 'talk') return false;
   const S = run.strangers.filter(s => s.alive && !s.downed); if (!S.length) return false;
-  const foes = run.foes.filter(f => f.alive && f.aware && f.team === 1 && !f.hidden && f.kind !== 'cage' && !f.spare && S.some(s => Math.hypot(f.x - s.x, f.y - s.y) < JOIN.r && A.los(s, f)));
+  const foes = run.foes.filter(f => f.alive && f.aware && f.team === 1 && !f.hidden && f.kind !== 'cage' && !f.spare && S.some(s => Math.hypot(f.x - s.x, f.y - s.y) < JOIN.r*wide(run) && A.los(s, f)));
   if (!foes.length) return false;
   if (how === 'join'){ if (M.mode) endMode(run, M, A); if (!M.met) M.greet = true; M.met = true; M.meets.push({k: 'assist', t: run.t});
     M.mode = {k: 'team', t: 0, gold0: run.gold, boss: !!run.arena, assist: true}; if (run.arena) M.joined = true;
