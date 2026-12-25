@@ -4456,7 +4456,10 @@ function turnOut(run){
    raid's own machinery, with three differences: they come in waves with their master last (o.mon), they want nothing in the
    vault and tear up the guild's rooms instead, and the defence goes out to hunt them rather than hold a way to the vault.
    Everyone fights with their own skills by the rules of any fight; the monsters by their roles and family as in a dungeon */
-export const MONRAID = {bored: 5, wave: 14, grown: 10, gap: 22, thin: .4,      // how many come at once; the next wave this long after the last (s), or once this share of the last is all that stands
+/* how long the monsters stay: longer while at least half the defenders are on their feet, so a small guild that is winning
+   slowly is never called beaten by the clock (25 Dec) */
+const monClock = run => MONRAID.cap + (standing(run).length*2 >= run.heroes.length ? MONRAID.late : 0);
+export const MONRAID = {late: 400, bored: 5, wave: 14, grown: 10, gap: 22, thin: .4,      // how many come at once; the next wave this long after the last (s), or once this share of the last is all that stands
   reach: 6.5, room: [90, 30], master: 4,                  // how near a defender turns a monster from its wrecking; the work a room takes (s for one monster, and more a tier); the master's worth of it
   lt: 1.9, boss: 6, bossDmg: 1.35,                        // a lieutenant's and the master's health over an elite's of their kind, the master's blows
   safe: 15, em: [.34, .62], leash: 5,                     // how long Alastair keeps before the people running for shelter; when he falls back to a healer and when he comes on again; how far he goes from the others
@@ -4526,7 +4529,7 @@ function monTick(run){
   if (R.waves.length && (!R.waveNo || run.t - R.waveAt > MONRAID.gap || up <= R.waveN*MONRAID.thin)) monWave(run);
   if (!R.masterDown && R.masterId && run.foes.some(f => f.id === R.masterId && !f.alive)){ R.masterDown = true; monSay(run, 'win'); const left = run.foes.filter(f => f.alive); if (left.length) logLine(run, `With ${R.mon.master} down, the rest break and run.`, 'gold'); for (const f of left){ if (f.kind === 'cage') f.alive = false; f.phase = 'out'; } }
   if (!R.wiped && !standing(run).length && !run.heroes.some(h => h.safe && h.alive)){ R.wiped = true; R.wipeT = run.t; logLine(run, 'Everyone is down. The hall is theirs.', 'bad'); }
-  if (!R.goneT && (R.wiped && run.t - R.wipeT > MONRAID.stay || run.t > MONRAID.cap)){ R.goneT = run.t; R.waves = []; for (const f of run.foes) f.phase = 'out'; }
+  if (!R.goneT && (R.wiped && run.t - R.wipeT > MONRAID.stay || run.t > monClock(run))){ R.goneT = run.t; R.waves = []; for (const f of run.foes) f.phase = 'out'; }
   if (run.br && !run.noTalk && run.t > (R.sayT || 6)){ R.sayT = run.t + 9 + run.br()*8; monSay(run, 'fight'); } }
 /* the defence against monsters: the blades at the gate and across the square, the ranged behind them, the healers behind
    those; nobody left on the vault's door, for nothing here wants the vault. Alastair stands between the gate and the way
@@ -4916,7 +4919,7 @@ function raidCore(run){
   run.shots = run.shots.filter(s => !s.done);
   if (R.relicMode) relicTick(run);      // what a fallen carrier held, on the floor (iq-m5-403)
   // over when every raider is down, sealed in or gone
-  const cap = R.mon ? MONRAID.cap + 100 : 500*(R.away ? BLOW.awayClock : 1);      /* (our raid on a rival's hall: its blows land at the away pace, so its clock runs as long, 11 Dec 2026) */
+  const cap = R.mon ? monClock(run) + 100 : 500*(R.away ? BLOW.awayClock : 1);      /* (our raid on a rival's hall: its blows land at the away pace, so its clock runs as long, 11 Dec 2026) */
   if (!run.foes.some(f => f.alive) && !(R.mon && R.waves.length) || run.t > cap){ R.endT = 2; if (run.t > cap) for (const f of run.foes) if (f.alive){ R.escaped.push(f); f.alive = false; } }
 }
 function finishRaid(run){
