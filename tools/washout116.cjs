@@ -17,15 +17,17 @@ const out = process.argv[2] || null, N = +(process.argv[3] || 4), PORT = process
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1200); await p.evaluate(() => localStorage.clear()); await p.reload();
   await p.waitForFunction(() => window.__iq, null, {timeout: 180000}); await p.waitForTimeout(1200);
   let bad = 0, worst = 0, frames = 0;
+  const look = () => p.evaluate(() => { const q = window.__iq, r = q.run; if (!r || r.result) return null; const cv = document.querySelector('canvas'), g = cv.getContext('2d'), w = cv.width, h = cv.height, y0 = Math.round(h*.16), y1 = Math.round(h*.78);
+        const d = g.getImageData(0, y0, w, y1 - y0).data; let s = 0, n = 0; for (let i = 0; i < d.length; i += 4*37){ s += .3*d[i] + .59*d[i + 1] + .11*d[i + 2]; n++; } return {mean: s/n, fight: !!r.inFight, live: r.foes.filter(f => f.alive && f.aware).length}; });
   for (let k = 0; k < N; k++){
     const site = ['millers', 'palewatch', 'orra'][k % 3];
     await p.evaluate(async ({site, k}) => { const q = window.__iq; q.setSpeed(0); let n = 0; while (!q.run && n++ < 300) q.advance(300); if (q.run) q.step(40000); q.hud.modal = null; q.hud.catchUp = null;
       for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.lv = 30; }
-      q.testRun(Object.assign({seed: 4100 + k*97, site}, k % 2 ? {} : {meet: {who: 'hunter', id: null, name: 'Corvin Ash', cols: null, n: 3, cls: ['ranger', 'rogue', 'mage'], lv: 30, siteLv: 30, temper: k % 4 ? 'friendly' : 'cutthroat', kind: k % 4 ? 'help' : 'turn', head: .1, brawl: false, pace: 1, uid: 7}})); q.hud.modal = null; /* (every other one with others at work on the floor, their torch lit: iq-m5-122) */ q.zoom(1.4, 'run'); q.setSpeed(2); }, {site, k});
-    let base = null;
+      q.testRun(Object.assign({seed: 4100 + k*97, site}, k % 2 ? {} : {meet: {who: 'hunter', id: null, name: 'Corvin Ash', cols: null, n: 3, cls: ['ranger', 'rogue', 'mage'], lv: 30, siteLv: 30, temper: k % 4 ? 'friendly' : 'cutthroat', kind: k % 4 ? 'help' : 'turn', head: .1, brawl: false, pace: 1, uid: 7}})); q.hud.modal = null; /* (every other one with others at work on the floor, their torch lit: iq-m5-122) */ q.zoom(1.4, 'run'); }, {site, k});
+    /* the quiet floor read once the dungeon has come up out of the dark and is painted whole, time held, so every fight is judged against the room as it is */
+    await p.waitForFunction(() => window.__iq.hud.anim.mode >= 1); let base = -9; for (let n = 0, same = 0; n < 80 && same < 6; n++){ await p.waitForTimeout(250); const b = (await look()).mean; same = Math.abs(b - base) < .7 ? same + 1 : 0; base = b; }      /* (and its walls and floor all painted: the picture holds) */ await p.evaluate(() => window.__iq.setSpeed(2));
     for (let t = 0; t < 400; t++){ await p.waitForTimeout(150);
-      const s = await p.evaluate(() => { const q = window.__iq, r = q.run; if (!r || r.result) return null; const cv = document.querySelector('canvas'), g = cv.getContext('2d'), w = cv.width, h = cv.height, y0 = Math.round(h*.16), y1 = Math.round(h*.78);
-        const d = g.getImageData(0, y0, w, y1 - y0).data; let s = 0, n = 0; for (let i = 0; i < d.length; i += 4*37){ s += .3*d[i] + .59*d[i + 1] + .11*d[i + 2]; n++; } return {mean: s/n, fight: !!r.inFight, live: r.foes.filter(f => f.alive && f.aware).length}; });
+      const s = await look();
       if (!s) break; frames++;
       if (!s.fight){ base = base == null ? s.mean : Math.min(base*.9 + s.mean*.1, Math.max(base, s.mean)); continue; }
       const jump = base == null ? 0 : s.mean - base; worst = Math.max(worst, jump);
