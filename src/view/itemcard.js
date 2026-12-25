@@ -44,7 +44,7 @@ import { typeWord, typeTip } from '../sim/armourtype.js';
 import { readFor, conditionOf, wearerOf, levelFor } from '../sim/itemread.js';
 import { gearVerdict, matsWord } from '../sim/verdict.js';      // one verdict for card, shops, pack and stash (the owner, 14 Dec)
 import { fitGain, seatWeights } from '../sim/run.js';
-import { cardActs } from './cardacts.js';
+import { cardActs, wearWhy } from './cardacts.js';
 import { ON_BRASS } from '../gfx/iron.js';      // light letters on a brass button (412, the user 19 Dec: "black on yellow is weird")
 import { CLASSES, className, isTank } from '../sim/classes.js';
 import { gemName, gemText, GEMS } from '../sim/forge.js';
@@ -326,7 +326,8 @@ export function cardRows(hud, g, G, it, o, x, w){
     if (own && hh){ const b = bare(); strip(`WHAT IT GIVES ${who.toUpperCase()}`, fitGain(b, it, W.slot), readFor(b, it, W.slot)); }
     else if (R){ line(`${who} wears nothing there now.`, CREAM, 'wornNow', 0, 2); strip(`WHAT CHANGES FOR ${who.toUpperCase()}`, fitGain(hh, it, R.slot), R); }
     else if (V && V.k !== 'worn') line(`Nobody in the ${V.all.length ? 'Company' : 'guild'} can wear it.`, CREAM, 'itemWho', 0, 2); }
-  if (R && !canUse(hh.cls, it, hh.lv || 1)) line(`${who} can wear it from level ${levelFor(it.power)}.`, GOLD, 'itemWho', 0, 2);
+  if (o.why) line(o.why, GOLD, 'wearIt', 0, 2); else if (R && !canUse(hh.cls, it, hh.lv || 1)) line(`${who} can wear it from level ${levelFor(it.power)}.`, GOLD, 'itemWho', 0, 2);
+  if (own && o.page && it.pinned) line('Your choice: the Steward leaves it on. ALLOW UPGRADES lets him change it.', GOLD, 'chosen', 0, 2);
   if (it.locked) line('Locked in the treasure room.', GOLD, 'locked', 0, 2);
   gap(2); if (o.page) button('MORE ABOUT IT', () => o.go('more'), 'cardDetails'); else { button(st.det ? 'HIDE MORE ABOUT IT' : 'MORE ABOUT IT', () => { st.det = !st.det; }, 'cardDetails', st.det); if (st.det) more(); }
   return rows;
@@ -359,8 +360,9 @@ export function drawCardOpen(hud, g, W, H, top, bottom, out){
   const x = 12, w = W - 24, it0 = O.it, Wr = wearing(hud, G, it0), V0 = verdictNow(G, it0, O.where, Wr), Ow = O.who && O.who.name || O.who;
   const who = Wr ? Wr.name : Ow && G.heroes[Ow] && canUse(G.heroes[Ow].cls, it0) ? Ow : cardHero(G, V0), hh = !Wr && who ? G.heroes[who] : null;
   const cur = hh ? readFor(hh, it0, O.slot).cur : null, worn = !!cur && cur !== it0 && O.tab === 'worn', it = worn ? cur : it0, V = worn ? null : V0, page = O.view || 'face';      // (the piece worn now, a tap on it away)
-  const acts = page !== 'face' || worn ? [] : (O.acts || cardActs(hud, G0, it0, V && V.k === 'give' && V.who !== who ? null : V)).slice(0, 2);
-  const rows = cardRows(hud, g, G, it, {who, where: worn ? 'worn' : O.where, slot: O.slot, page, next: page === 'more' && !worn && V0 && V0.who === who ? nextStep(G, V, it0, O.where) : null,
+  const slot = Wr ? Wr.slot : hh ? readFor(hh, it0, O.slot).slot : O.slot, why = hh && !worn ? O.acts ? `${first(who)} can wear it once it is bought.` : wearWhy(G0, who, slot, it0) : null;
+  const acts = page !== 'face' || worn ? [] : (O.acts || cardActs(hud, G0, it0, V, {who, slot})).slice(0, 2);
+  const rows = cardRows(hud, g, G, it, {who, where: worn ? 'worn' : O.where, slot: O.slot, page, why, next: page === 'more' && !worn && V0 && V0.who === who ? nextStep(G, V, it0, O.where) : null,
     go: v => { O.view = v; O.pg = 0; }, flip: k => { O.tab = k; O.view = null; O.pg = 0; }}, x, w);
   hud.hits = [];      // (rows were made, not drawn: their hits come as they draw)
   // the foot: the main act in brass (a shop's own, else the verdict's), the tower's look, CLOSE; on another page BACK first
@@ -382,7 +384,7 @@ export function drawCardOpen(hud, g, W, H, top, bottom, out){
   let by = py + 10;
   for (const r of pages[pg]){ r.draw(by); by += r.h; }
   if (pages.length > 1) hud.pager(g, x, py + 10 + bodyH - PAGER + 2, w, pg, pages.length, v => { O.pg = v; });
-  const fy = py + ph - FOOT, F = acts.map(a => ({label: a.label, main: !!a.main, tip: a.tip, fn: () => { const d0 = FEEL.denied; a.fn(); if (FEEL.denied === d0) hud.cardOpen = null; }}));      /* (refused, it stays open and the button says why: view/tapfeel.js feelDeny) */
+  const fy = py + ph - FOOT, F = acts.map(a => ({label: a.label, main: !!a.main, tip: a.tip, fn: () => { const d0 = FEEL.denied; a.fn(); if (FEEL.denied === d0 && !a.stay) hud.cardOpen = null; }}));      /* (refused, it stays open and the button says why: view/tapfeel.js feelDeny) */
   if (back) F.push({label: '‹ BACK', fn: () => { if (page !== 'face') O.view = null; else O.tab = null; O.pg = 0; }});
   if (tl) F.push({label: 'LOOK: ' + (it0.tlook === 'spire' ? 'THE SPIRE' : it0.tlook === 'roots' ? 'THE ROOTS' : 'PLAIN'), on: !!it0.tlook, tip: 'towerLook', fn: () => { setTowerLook(G, it0, nextTowerLook(G, it0)); }});      // the tower's look: free, a look only
   F.push({label: 'CLOSE', fn: () => { hud.cardOpen = null; }});

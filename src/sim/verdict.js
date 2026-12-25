@@ -14,7 +14,7 @@
 import { canUse, slotFor, sellPrice, salvageYield, MATERIALS, ALL_SLOTS } from './items.js';
 import { fitGain } from './run.js';
 import { gearOrder, planNow, STASH_KEEP, buyFor } from './gearfirst.js';
-import { keptFor, keptFrom, gearSpot } from './gear.js';
+import { keptFor, keptFrom } from './gear.js';
 import { clearWay, clearNeed } from './guild.js';
 import { keepSetPiece } from './sets.js';
 import { spct } from './numfmt.js';
@@ -91,9 +91,6 @@ function soonFor(G, it){ for (const n of members(G)){ const h = G.heroes[n]; if 
     for (let a = 1; a <= STASH_KEEP.soon; a++) if (canUse(h.cls, it, (h.lv || 1) + a)){ if (fitGain(h, it, slotFor({cls: h.cls, gear: h.gear || {}}, it)).ok) return {who: n, lv: (h.lv || 1) + a}; break; } }
   return null; }
 const first = n => String(n || '').split(' ')[0];
-/* can the hero the verdict names take the piece from where it is, now: 'stash' (at the hall), 'pack' (with the Company) */
-export function giveReach(G, v, it){ if (!v || v.k !== 'give' || !G.heroes[v.who]) return null; const s = gearSpot(G, v.who);
-  if ((G.stash || []).includes(it)) return s === 'hall' ? 'stash' : null; if (packItems(G).includes(it)) return s === 'company' ? 'pack' : null; return null; }
 
 /* the tips (added by view/tips.js), each with a HOW */
 export const VERDICT_TIPS = {
