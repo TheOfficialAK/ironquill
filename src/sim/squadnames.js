@@ -101,7 +101,7 @@ export function fitsOf(g, q){
     if (!n(h => fills(h.cls, 'healer'))) put('noheal', 3);
     for (const c of ['cleric', 'paladin', 'knight', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'bard']){ const k = n(h => h.cls === c); if (k) put(c, k > 1 ? 3 : g.heroes[lead] && g.heroes[lead].cls === c ? 2 : 1); }
     const far = n(h => /ranger|mage|warlock/.test(h.cls)), near = n(h => /knight|paladin|berserker|rogue/.test(h.cls));
-    if (near >= 3) put('close', 3); if (far >= 3) put('far', 3);
+    const most = k => k >= 3 && k*2 > H.length; if (most(near)) put('close', 3); if (most(far)) put('far', 3);
     const T = {}; for (const [a, h] of H) for (const t of h.traits || []) if (WHY[t]) T[t] = (T[t] || 0) + (a === lead ? 1.5 : 1); for (const t in T) if (T[t] >= 1.5) put(t, T[t]);
     const P = {}; for (const [a, h] of H){ const k = homeOf(h, a); if (k) P[k] = (P[k] || 0) + 1; } for (const k in P) if (P[k] >= 2) put(k, P[k]);
     if (lv <= 8) put('green', 2); if (lv >= 60) put('old', 1.5); }
