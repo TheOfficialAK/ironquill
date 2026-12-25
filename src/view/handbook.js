@@ -462,7 +462,7 @@ export const HANDBOOK = [
     'stash'),
   P('reading', 'Reading gear',
     "Every piece has a card: whose it is and what it does for them; or, when nobody wears it, who it is better for, what they take off and how much stronger they get.",
-    [['itemCard', "Tap any piece anywhere for its card; WHAT IT DOES, WHO COULD WEAR IT and MORE ABOUT IT open the rest."],
+    [['itemCard', "Tap any piece anywhere for its card; WHO COULD WEAR IT and MORE ABOUT IT open the rest."],
      ['topRoll', "Each bonus says how good it is: weak, fair, strong or the best, in gold; a greater one has a star."],
      ['legPower', "A power works only for its calling and while its skill is carried; its name rises in orange as it fires."],
      ['haul', "THE HAUL closes every contract. Better means stronger overall by the Steward's own rule: the card, the shops, the pack and the Steward all go by it."]],
