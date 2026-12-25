@@ -4546,6 +4546,15 @@ function monStands(run){
   R.alarm = 0; R.scouted = true; logLine(run, `${R.mon.name.replace(/^./, c => c.toUpperCase())} is coming up the road. The guild turns out to meet them, and the household runs for the shelter.`, 'warn'); monSay(run, R.monBeast ? 'beastout' : 'turnout', run.heroes.find(h => h.turn && !h.warden)); }
 /* they are through the gate: the line opens and everyone hunts what is nearest */
 function monPushed(run, heroes){ for (const h of heroes) if (h.turn){ h.turn = false; h.home = [h.x, h.y]; if (h.post !== 'gate' || !h.warden) h.post = 'home'; } monSay(run, 'hunt'); }
+/* monsters tearing up a room with nobody near them are not left to it while everyone stands round their master: up to a
+   quarter of those standing go after them, the nearest unhurt blades and bows first, the tanks, the healers and the wardens
+   stay (h.hunt, the monster's id; until it is down or they are badly hurt themselves). Before, two of them could take room
+   after room from a young guild that was winning */
+function monHunters(run, heroes){ const R = run.raid, by = new Map(run.foes.map(f => [f.id, f]));
+  for (const h of heroes) if (h.hunt){ const f = by.get(h.hunt); if (!f || !f.alive || f.phase === 'out' || h.hp < h.maxHp*.35) h.hunt = 0; }
+  if (!R.pushed || !R.masterId) return; const loose = run.foes.filter(f => f.alive && !f.master && f.at && f.stillT === R.stepT && !heroes.some(h => h.hunt === f.id || dist(h, f) < 5)); let room = Math.max(1, Math.floor(heroes.length/4)) - heroes.filter(h => h.hunt).length;
+  for (const f of loose){ if (room-- <= 0) return; const h = heroes.filter(q => !q.hunt && !q.emeritus && !q.warden && !q.tguard && !q.tdef && !isTank(q) && !isHealer(q) && q.hp > q.maxHp*.5).sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0]; if (!h) return;
+    h.hunt = f.id; const w = R.wreck[f.at]; if (w && !w.hunted){ w.hunted = true; logLine(run, `${h.name} goes after the ones in the ${w.name}.`); } } }
 /* Alastair against monsters: he keeps between them and the people running for shelter until they are in, then goes hunting
    with the others, never far ahead of a tank or a healer, their master first; badly hurt, he falls back to a healer */
 function emMonster(run, h, heroes, raiders){
@@ -4844,6 +4853,8 @@ function raidCore(run){
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   if (R.mon) monTick(run);
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
+  if (R.mon && !run.bt && run.tick % 20 === 0) monHunters(run, heroes);
+  R.stepT = run.t;
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
   if (R.ours && !R.saidLook && run.t > 8 && raiders.length > 1 && run.d.look){ R.saidLook = true; warSay(run, raiders[1], 'look_' + run.d.look.ways); }      // (their hall's own kind, iq-m5-276)
   if (raiders.length && run.br && !run.noTalk && !R.mon) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
@@ -4881,6 +4892,7 @@ function raidCore(run){
     if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(WARD_SAY.gate), 2.2); }
     let near = holding(h) ? holdSees(h) : respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (R.hh && h.taunt > 0){ h.taunt -= DT; if (h.target && h.target.alive && h.target.team === 1) near = [h.target]; }      /* (a rival hero's taunt pulls ours, job 2) */
+    if (h.hunt){ const f = raiders.find(q => q.id === h.hunt); if (f){ near = near.filter(q => !q.master || dist(q, h) < 2); if (!near.includes(f) && !near.some(q => dist(q, h) < 2.5)){ travel(run, h, f.x, f.y, CLASSES[h.cls].speed*1.1, {near: classOf(h).range*.8}); continue; } } }      /* (after the ones at a room, monHunters) */
     if (near.length) run.inFight = true;
     if (heroAct(run, h, near)) continue;
     if (R.relicMode && relicHome(run, h)) continue;      // what a raider dropped, carried back (iq-m5-403)
