@@ -2413,7 +2413,7 @@ function furnish(b, C){
       wallDeco(['niche', 'web']); break; }
     // the signatures' own (iq-m5-042): open to view only while the Company is in them, like every closed building
     case 'fishhall': {       // the night fish market's hall: rows of iced slabs with the catch, crates and barrels, lamps
-      for (let y = iy + 1; y < Y1; y += 2) for (let x = ix + 1; x < X1; x += 3) inObj('fishslab', x, y, (x + y) % 3) || put('f_table', x, y);
+      for (let y = iy + 1; y < Y1; y += 2) for (let x = ix + 1; x < X1; x += 3) inObj('fishslab', x, y, ((x - ix - 1)/3 + (y - iy - 1)) % 6) || put('f_table', x, y);      /* (six catches, no two alike side by side, iq-m5-436) */
       put('f_barrels', ix, iy); put('f_barrels', X1, iy); put('icrate', ix, Y1); put('f_kegs', X1, Y1); put('f_candelabra', cx, iy);
       for (let k = 0; k < 4; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_puddle'});
       wallDeco(['itorch', 'ishelf']); break; }
