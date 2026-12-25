@@ -17,6 +17,10 @@ import { bedPlan, SLEEP_IN } from '../sim/beds.js';      // who sleeps where, th
 
 export const QDAY = {
   jitter: .35,      // hours either way each boundary of a person's day moves, by the person and the day
+  late: 1.2,        /* a person's own hours (iq-m5-435): the lark's or the owl's bedtime this many hours from the usual, the same every day (never past midnight, where one day's plan gives way to the next) */
+  rise: 1.25,       /* and their rising, with it: the lark up early, the owl late, each with a night's sleep */
+  drift: .15,       /* hours either way bedtime and rising move from one day to the next: a habit, near enough */
+  walkH: 1.5/1.6/75,        /* hours of the Quarter's day to walk one cell (view/hallmap.js tick: 1.6 cells a second, 75 of the clock's seconds an hour, the clock at 1.5) */
   mealJitter: .55,  /* a meal's start, each their own: they drift in over an hour or so and set off at their own times, never all at once
                        (the user, 29 Nov: "breakfast should be naturally spaced"; it was .28, held to a third of the short waking block) */
   mealRoom: 3.3,    /* how far into the blocks either side a meal's start may move (a share of the shorter one's third) */
@@ -62,20 +66,36 @@ const hsh = (s, a, b) => { let h = 2166136261; for (let i = 0; i < s.length; i++
 const wrap = h => ((h % 24) + 24) % 24;
 const lenOf = (a, b) => wrap(b - a) || 24;
 
+/* each person's own hours (iq-m5-435; the user, 14 Dec: "people shouldn't all move at once"): -1 the first up and the
+   first to bed, 1 the last, the same every day of their life; from who they are and a little from their temperament */
+const OWL = {devout: -.3, eager: -.3, stoic: -.15, grand: -.1, sly: .3, poetic: .25, fierce: .2, cheerful: .15};
+export const ownHour = (id, voice) => (hsh(String(id), 0, 777)*2 - 1)*.7 + (OWL[voice] || (hsh(String(id), 0, 778)*2 - 1)*.3);
+/* how far it moves a kind's bedtime and rising: the heroes' all of it, those with work waiting less, the watches and a child none */
+const OWN = {hero: 1, family: .2, helper: .4, staff: .45, cook: .2, early: .3};
+
 /* a person's day: the blocks with their own minutes on this day; a hero on rest (or off duty from the vault) has their
    working hours free; now and then a helper works on through the afternoon break, or takes a longer one */
 export function dayPlan(id, kind, day, o){
   const T = DAYS[kind] || DAYS.staff, n = T.length, sh = new Array(n);
   for (let i = 0; i < n; i++){ const prev = T[(i + n - 1) % n], cur = T[i], room = Math.min(lenOf(prev[0], prev[1]), lenOf(cur[0], cur[1]))/3;
     const J = cur[2] === MEAL ? Math.min(QDAY.mealJitter, room*QDAY.mealRoom) : Math.min(QDAY.jitter, room*1.4); sh[i] = (hsh(String(id), day, i) - .5)*2*J; }
+  /* bed and rising by their own hours, the morning after moving with it (iq-m5-435): the lark has a while to themselves
+     before the meal, the owl comes late to it */
+  const own = (OWN[kind] || 0)*ownHour(id, o && o.voice), d = i => (hsh(String(id), day, i) - .5)*2*QDAY.drift; if (own){ sh[0] = own*QDAY.late + d(0); sh[1] = own*QDAY.rise + d(1); if (own > 0){ sh[2] += own*.75; sh[3] += own*.6; } }
   for (let i = 0; i < n; i++){ const pl = lenOf(T[(i + n - 1) % n][0], T[(i + n - 1) % n][1]), cl = lenOf(T[i][0], T[i][1]), sp = sh[(i + n - 1) % n], sn = sh[(i + 1) % n];
     sh[i] = Math.max(sp - pl + QDAY.least, Math.min(sn + cl - QDAY.least, sh[i])); }      /* (every block keeps a little of itself, however its boundaries move: iq-m5-342) */      // (sat down to a meal at about the same time; up from it each in their own time)
   const out = []; for (let i = 0; i < n; i++){ const [a, b, ph, tag] = T[i]; let p = ph;
     if (p === WORK && o && o.free) p = FREE;
     if (p === FREE && kind !== 'hero' && lenOf(a, b) < 1 && hsh(String(id), day, 90 + i) < .2) p = WORK;      // (worked on through the break today)
     out.push({from: wrap(a + sh[i]), to: wrap(b + sh[(i + 1) % n]), phase: p, tag: tag || null, i}); }
+  /* up long before the meal: washed, then their own time till it */
+  const W = out[1]; if (own && W && W.phase === WAKE && lenOf(W.from, W.to) > .8){ const m = wrap(W.from + .5); out.splice(2, 0, {from: m, to: W.to, phase: FREE, tag: null, i: 1.5}); W.to = m; }
   return out; }
 export function phaseAt(plan, hr){ const h = wrap(hr); for (const B of plan){ const inB = B.from <= B.to ? h >= B.from && h < B.to : h >= B.from || h < B.to; if (inB) return B; } return plan[0]; }
+/* the block they are in with the walk to bed reckoned in (iq-m5-435; it had been 1 in the morning before most lay down):
+   once bedtime is no further off than the walk of so many cells, it is time to go; gone, they are not turned back */
+export function phaseGoing(plan, hr, cells, going){ const B = phaseAt(plan, hr); if (B.phase === SLEEP || B.phase === MEAL) return B;
+  const N = phaseAt(plan, hr + Math.min(1.5, going ? 1.5 : cells*QDAY.walkH)); return N.phase === SLEEP ? N : B; }
 
 /* free time: each kind with where it happens (rooms the view looks in), whether it is out of doors, what it needs built
    or present, and the words the card says. weights by temperament (the voice) */
