@@ -1165,7 +1165,7 @@ function townModels3(MODELS, MAT, P, H){
     for (let k = 0; k < 5; k++) s.push(ell(.75 + .13*k, .62 + .1*hh(sd, k, 1), .6, .1, .1, 2 + 1.6*hh(sd, k, 2), k % 2 ? 'glow' : 'ember', {noLine: true}));
     for (let k = 0; k < 9; k++) s.push(ell(.2 + .2*k, .16 + .07*hh(sd, k, 3), 9, .13, .07, .8 + 1.1*hh(sd, k, 4), 'tx_salt', {noLine: true}));
     s.push(rod([1.2, .3, 9.4], [1.55, 1.0, 12.4], .35, 'wood'), box(1.08, .24, 9, 1.3, .32, 10, 'wood'));
-    s.push(cone(.3, .7, .13, .17, 9.6, 13, 'wicker'), ell(.3, .7, 13, .14, .14, 1.6, 'tx_salt', {noLine: true}));
+    s.push(cone(.3, .7, .13, .17, 9.4, 12.2, 'wicker'), ell(.3, .7, 12.2, .14, .14, 1.4, 'tx_salt', {noLine: true}));
     return {w: 2, h: 1, solids: s}; });
   // the knot-cord keepers' rack: a beam on two posts, the stilt-folk's records hung from it, each a cord of its own colour
   // with its knots, some long, some short, the thinner tellings tied in at the side

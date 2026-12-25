@@ -2627,9 +2627,9 @@ const KIT = {
   hot: {wall: [['toolrack', 3], ['coalbin', 2], ['barrelstack', 1], ['woodstack', 1]], floor: [['f_bucket', 2], ['crate', 2], ['icrate', 1], ['sacks', 1]], hang: [['chains', 3], ['itorch', 1]], light: 'f_candelabra', rug: 'd_ash', fill: .4},
   boats: {wall: [['ox_oarstand', 3], ['plankpile', 3], ['framestack', 2], ['f_barrels', 1]], floor: [['ropecoil', 3], ['tx_tarpot', 1], ['sawhorse', 2], ['tx_ropebollard', 1], ['f_bucket', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
   nets: {wall: [['tx_fishboxes', 3], ['netrack', 2], ['ox_oarstand', 2], ['f_barrels', 2]], floor: [['tx_netheap', 3], ['tx_crabpots', 2], ['ropecoil', 2], ['tx_fishboxes', 1], ['f_bucket', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: null, fill: .42},
-  salt: {wall: [['f_sacks', 3], ['f_barrels', 3], ['woodstack', 3]], floor: [['baskets', 3], ['sacks', 3], ['f_bucket', 2]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_ash', fill: .42},
-  withy: {wall: [['ox_withybundles', 4], ['reedstack', 1], ['ox_hurdles', 1]], floor: [['baskets', 4], ['ox_withybundles', 1], ['f_bucket', 1], ['f_stool', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
-  cords: {wall: [['tx_cordrack', 3], ['f_candles', 1]], floor: [['baskets', 2], ['ropecoil', 1], ['f_stool', 2]], hang: [['itapestry', 1]], light: 'f_candles', rug: 'd_rug', fill: .36},
+  salt: {wall: [['f_sacks', 3], ['f_barrels', 3], ['woodstack', 3]], floor: [['sacks', 3], ['creels', 2], ['f_bucket', 2]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_ash', fill: .42},
+  withy: {wall: [['ox_withybundles', 4], ['reedstack', 1], ['ox_hurdles', 1]], floor: [['creels', 3], ['creelheap', 3], ['ox_withybundles', 1], ['f_bucket', 1], ['f_stool', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
+  cords: {wall: [['tx_cordrack', 3], ['f_candles', 1]], floor: [['ropecoil', 2], ['f_stool', 2]], hang: [['itapestry', 1]], light: 'f_candles', rug: 'd_rug', fill: .36},
   hall: {wall: [['f_kegs', 3], ['barrelstack', 2], ['f_barrels', 2], ['ichest', 1], ['f_woodpile', 1], ['cratestack', 1]], floor: [['f_stool', 3], ['f_bench', 2], ['pot', 1], ['baskets', 1], ['f_bucket', 1]],
     hang: [['ibanner', 2], ['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
   craft: {wall: [['weaponrack', 2], ['f_rack', 2], ['woodstack', 2], ['cratestack', 1], ['barrelstack', 1], ['f_barrels', 1]], floor: [['grindstone', 2], ['crate', 2], ['f_bucket', 2], ['icrate', 2], ['f_woodpile', 1], ['sacks', 1]],
@@ -2801,13 +2801,13 @@ const DISPLAY = {
   lifeboathouse: {yields: ['f_sacks'], wall: ['ox_oarstand'], floor: ['ropecoil', 'tx_ropebollard'], hang: [['wd_lanterns', 0], ['wd_oars', 0], ['wd_net', 0]]},
   shipwrights: {yields: ['f_kegs'], wall: ['hx_toolwall', 'tx_spars', 'plankpile', 'hx_toolwall'], floor: ['tx_figurehead', 'workbench2', 'sawhorse', 'tx_tarpot'], hang: [['wd_tools', 0], ['wd_wheel', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
   smackhouse: {yields: ['f_sacks', 'f_barrels'], wall: ['tx_sailrack', 'netrack', 'tx_fishboxes'], floor: ['tx_netheap', 'tx_crabpots'], hang: [['wd_net', 0], ['wd_wheel', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
-  baskethouse: {yields: ['f_sacks'], wall: ['ox_withybundles', 'tx_basketstall', 'ox_withybundles'], floor: ['ox_withysoak', 'baskets'], hang: [['wd_eeltrap', 0], ['wd_reeds', 0], ['wd_eeltrap', 1]]},
-  cordhouse: {yields: [], wall: ['tx_cordrack', 'tx_cordrack', 'tx_cordrack'], floor: ['baskets'], hang: [['wd_lamps', 0], ['wd_reeds', 0]]},
-  boilinghouse: {yields: [], wall: ['f_sacks', 'woodstack'], floor: ['tx_saltboil', 'tx_saltboil', 'baskets'], hang: [['wd_tools', 0]]},
+  baskethouse: {yields: ['f_sacks'], wall: ['ox_withybundles', 'tx_basketstall', 'ox_withybundles'], floor: ['ox_withysoak', 'creelheap', 'creels'], hang: [['wd_eeltrap', 0], ['wd_reeds', 0], ['wd_eeltrap', 1]]},
+  cordhouse: {yields: [], wall: ['tx_cordrack', 'tx_cordrack', 'tx_cordrack'], floor: ['ropecoil'], hang: [['wd_lamps', 0], ['wd_reeds', 0]]},
+  boilinghouse: {yields: ['f_hearth'], wall: ['f_sacks', 'woodstack'], floor: ['tx_saltboil', 'tx_saltboil'], hang: [['wd_tools', 0]]},
   stiltloft: {yields: [], wall: ['tx_stiltrack', 'hx_toolwall', 'tx_stiltrack'], floor: ['ox_polelathe'], hang: [['wd_tools', 0], ['wd_reeds', 0], ['wd_net', 0]]},
   bellhut: {yields: ['f_sacks', 'f_barrels'], wall: ['ox_oarstand', 'netrack'], floor: ['ropecoil', 'tx_netheap'], hang: [['wd_watchbell', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
   driftstore: {yields: ['f_bench'], wall: ['fx_driftwood', 'tx_anchorchain'], floor: ['shellheap'], hang: [['wd_wheel', 0], ['wd_net', 0], ['wd_lanterns', 0]]},
-  eggerhut: {yields: ['f_sacks'], wall: ['ropecoil', 'baskets'], floor: [], hang: [['wd_straps', 0], ['wd_lanterns', 0]]},
+  eggerhut: {yields: ['f_sacks'], wall: ['ropecoil', 'creels'], floor: [], hang: [['wd_straps', 0], ['wd_lanterns', 0]]},
   icehut: {yields: ['f_barrels'], wall: ['fishrack'], floor: ['ox_iceblocks'], hang: [['wd_tools', 0], ['wd_net', 0]]},
   hedgeshed: {yields: ['f_sacks'], wall: ['hx_toolwall', 'ox_withybundles', 'ox_withybundles'], floor: [], hang: [['wd_tools', 0], ['wd_straps', 0]]},
   cartyard: {yields: ['f_barrels'], wall: ['hx_toolwall', 'hx_saddlerack'], floor: ['tx_wheelwright'], hang: [['wd_straps', 0], ['wd_tools', 0], ['wd_shoes', 0]]},
@@ -2855,7 +2855,7 @@ function display(b, C, D, Q){
   // out on the floor: near the room's middle, short of the counter's front, never at the wall
   const y0 = counter ? iy + 4 : iy + 1, cells = []; for (let y = y0; y <= Y1 - 1; y++) for (let x = ix + 1; x <= X1 - 1; x++) if (!way.has(at(x, y))) cells.push([Math.abs(x - (ix + iw/2)) + Math.abs(y - (y0 + Y1)/2) + r()*.5, x, y]);
   cells.sort((p, q) => p[0] - q[0]);
-  for (const id of D.floor){ for (const [, x, y] of cells){ if (way.has(at(x - 1, y)) && way.has(at(x + 1, y))) continue; if (PL.put(id, x, y, r.int(0, 3), {test, noRepeat: true, in: b})) break; } }
+  for (const id of D.floor){ for (const [, x, y] of cells){ if (way.has(at(x - 1, y)) && way.has(at(x + 1, y))) continue; if (PL.put(id, x, y, r.int(0, id === 'tx_saltboil' ? 1 : 3), {test, noRepeat: true, in: b})) break; } }      /* (a boiling pan's fire turned to the eye) */
   // hung on the back walls where nothing tall stands in front, spaced
   const slots = []; for (let x = ix + 1; x <= X1; x += 2) if (!tall.has(at(x, iy))) slots.push([x, iy - 1, 'L']); for (let y = iy + 2; y <= Y1; y += 2) if (!tall.has(at(ix, y))) slots.push([ix - 1, y, 'R']);
   const has = new Set(deco.filter(d => d.r === iy - 1 && d.face === 'L' || d.c === ix - 1 && d.face === 'R').map(d => d.c + ',' + d.r)), near = (c, rr, f) => [-1, 0, 1].some(k => has.has(f === 'L' ? (c + k) + ',' + rr : c + ',' + (rr + k)));
@@ -2981,8 +2981,8 @@ const capOf = kind => SQ_CAP[kind] || 60;
 /* the streets' extra life, by kind of place: a market crowd by day, cats, dogs and hens, porters and carts, lamplighters */
 /* (the great cities, METRO, scaled with their size: Highmoor's crowd fills its three squares, its quarters' streets) */
 const LIFE = {capital: {crowd: 96, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 49, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
-  mining: {crowd: 34, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 26, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
-  stilt: {crowd: 24, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 32, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
+  mining: {crowd: 34, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 36, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
+  stilt: {crowd: 34, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 42, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
   village: {crowd: 15, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
   fair: {crowd: 30, cats: 1, dogs: 3, hens: 0, porters: 3, carts: 2, lighters: 0}};
 /* TOWN CROWDS: FEWER (iq-m5-406, a phone's SETTINGS, view/saver.js TOWN_CROWD): the nameless passers-by and porters thinned,

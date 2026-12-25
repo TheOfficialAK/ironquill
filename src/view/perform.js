@@ -237,7 +237,7 @@ export const PERF = {
   bounds: W('gate', '', null, 'walking the parish bounds from stone to stone', 'on the way out of {p} to beat the bounds', {}),
   bridgevigil: W('at', 'bridgechapel', 'pray', 'keeping the lamp in {b} for the late carriers', 'on the way to {b} to keep the lamp', {at: ALTAR.concat(['f_candelabra', 'f_bench'])}),
   kellford: W('gate', '', null, 'down at the ford with the carriers\' wagons', 'on the way out of {p} to the ford', {}),
-  saltpan: W('at', 'boilinghouse', 'stir', 'raking salt over the pans in {b}', 'on the way to {b} to work the pans', {at: ['f_hearth', 'cookpot', 'f_rack', 'f_barrels']}),
+  saltpan: W('at', 'boilinghouse', 'stir', 'raking salt over the pans in {b}', 'on the way to {b} to work the pans', {at: ['tx_saltboil', 'f_hearth', 'cookpot', 'f_rack', 'f_barrels']}),
   firstsalt: W('at', 'shrine', 'pray', 'carrying the first salt to {b} to be blessed', 'on the way to {b} with the first salt', {at: ALTAR}),
   crossmarket: W('at', 'crosshouse', 'point', 'crying the drovers\' wares at {b}', 'on the way to {b} for the market', {at: ['f_table', 'trestle', 'f_bench'], keeper: 'talk'}),
   merepunt: W('gate', '', null, 'poling the drovers\' punt across the mere', 'on the way down to the landing on the mere', {}),
