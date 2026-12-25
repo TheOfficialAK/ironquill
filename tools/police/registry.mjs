@@ -93,6 +93,7 @@ import * as CL337 from './calls337.mjs';      // other guilds' calls and joint r
 import * as AS411 from './allysquad411.mjs';      // an ally's call answered by any squad, not only the Company (411)
 import * as SS412 from './savesafe412.mjs';      // the saves kept safe: the cloud's two cards, a contract picked up whole, the local pair, the return to the app (412)
 import * as CU412 from './cult412.mjs';      // the squads push the Cult back a tenth as far, SEND HELP to a town, a squad for the urgent notice (412)
+import * as FH434 from './forgehelp434.mjs';      // the forge from a hero (434)
 import * as FG412 from './forge412.mjs';      // the forge raised from its own sheet: THE FORGE tab's tier and RAISE (412, restored from 4b400eb)
 import * as MTR407 from './meter407.mjs';      // the fight's meter and the contract's summary (the owner, 14 Dec)
 import * as WK341 from './works341.mjs';      // town works that matter (iq-m5-341)
@@ -391,6 +392,7 @@ export function registry(o = {}){
     ['data', 'town works that matter: works by country, plaques, finishing touches (iq-m5-341)', () => WK341.data()], ['world', 'town works that matter: towns laid out with the guild\'s works (iq-m5-341)', () => WK341.world()], ['sim', 'town works that matter: prosperity and what each work does (iq-m5-341)', () => WK341.sim()],
     ['data', 'renown made visible: tips, shell, wall pieces, talk (iq-m5-345)', () => LV345.data()], ['sim', 'renown made visible: small, capped, read only (iq-m5-345)', () => LV345.sim()],
     ['data', 'the fight\'s meter: tips, shell, the top ten from four parties (the owner, 14 Dec)', () => MTR407.data()], ['sim', 'the fight\'s meter: a dungeon and a hunt, read only (the owner, 14 Dec)', () => MTR407.sim({full})],
+    ['data', 'the forge from a hero: what helps, best first, and it gives what it says (434)', () => FH434.data()],
     ['data', 'other guilds\' calls: one waiting room, the CALLS switch (iq-m5-337a)', () => CL337.data()], ['sim', 'other guilds\' calls: the Steward\'s switch and joint raids (iq-m5-337a)', () => CL337.sim()], ['data', 'ally calls: any squad can answer, the card offers them (411)', () => AS411.data()], ['sim', 'ally calls: squads offered by the hour, the user picks, the fight settled by gear (411)', () => AS411.sim()], ['data', 'the Cult and the squads: SEND HELP and a squad for the urgent notice on the board (412)', () => CU412.data()], ['sim', 'the Cult and the squads: a tenth as far, capped a day; SEND HELP; the urgent notice\'s squad (412)', () => CU412.sim()], ['data', 'the forge raised from its own sheet: THE FORGE tab, its tier and RAISE (412)', () => FG412.data()],
     ['data', 'more with other guilds: asks, the tourney, raiders in force (iq-m5-344)', () => GU344.data()], ['sim', 'more with other guilds: asks by warmth, the tourney, raiders in force (iq-m5-344)', () => GU344.sim()],
     ['data', 'the staff house, the favour\'s sash, the hoard\'s lid, watching the tourney (iq-m5-349)', () => L349.data()], ['world', 'the staff house at every rank (iq-m5-349)', () => L349.world()], ['sim', 'the Guild Tourney watched live (iq-m5-349)', () => L349.sim()],

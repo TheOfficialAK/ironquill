@@ -286,9 +286,12 @@ const STATES = [
   ['forge', `const G = q.guild; G.rooms.forge = 3; G.gold = 90000; G.materials = {scrap: 90, dust: 60, essence: 20, ember: 4}; const n = Object.keys(G.heroes); G.heroes[n[2]].duty = 'smith';
     G.gems = [{id: 'a', k: 'ruby', t: 0}, {id: 'b', k: 'ruby', t: 0}, {id: 'c', k: 'ruby', t: 0}, {id: 'd', k: 'onyx', t: 1, fam: 'undead'}, {id: 'e', k: 'sapphire', t: 2}];
     const it = Object.values(G.heroes[n[0]].gear).find(q => q && q.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.rar = it.rar === 'com' ? 'rar' : it.rar; it.sockets = [{k: 'onyx', t: 1, fam: 'undead'}, null]; it.temper = 2;
-    q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],
-  ['forge-long', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; window.__fa = it.affixes; it.affixes = [{st: 'sear', v: .065}, {st: 'bleed', v: .077, greater: true}].concat(it.affixes || []).slice(0, 4); q.hud.open({k: 'forge', back: 'hallmap'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],      // (the longest fight affixes, wrapped on a narrow phone, iq-m5-184)
-  ['forge-long-back', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.affixes = window.__fa; q.hud.open({k: 'forge', back: 'hallmap'});`],
+    q.hud.open({k: 'forge', back: 'hallmap', tab: 'work'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],
+  ['forge-long', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; window.__fa = it.affixes; it.affixes = [{st: 'sear', v: .065}, {st: 'bleed', v: .077, greater: true}].concat(it.affixes || []).slice(0, 4); q.hud.open({k: 'forge', back: 'hallmap', tab: 'work'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],      // (the longest fight affixes, wrapped on a narrow phone, iq-m5-184)
+  ['forge-long-back', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.affixes = window.__fa; q.hud.open({k: 'forge', back: 'hallmap', tab: 'work'});`],
+  ['forge-hero', `q.hud.open({k: 'forge', back: 'hallmap'});`],      // what would help a hero, best first (434)
+  ['forge-hero-all', `q.hud.open({k: 'forge', back: 'hallmap', hall: true});`],
+  ['forge-hero-pick', `q.hud.open({k: 'forge', back: 'hallmap', fpick: true});`],
   ['forge-who-all', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'work', fw: 'all'});`],      // the forge's WHO chip (iq-m5-334u)
   ['forge-raise', `const G = q.guild; G.rooms.forge = 3; G.project = null; q.hud.open({k: 'forge', back: 'hallmap', tab: 'forge'});`],      // THE FORGE tab: raise it a tier, its cost and what it gives (the user, 15 Dec)
   ['forge-full', `const G = q.guild; G.rooms.forge = 5; q.hud.open({k: 'forge', back: 'hallmap', tab: 'forge'});`],      // THE FORGE tab at its last tier
