@@ -136,7 +136,7 @@ export function pickFree(id, who, day, k, ctx){
     let wgt = L[kind] || 1; if (F.out){ if (ctx.wet >= 2) continue; if (ctx.wet === 1) wgt *= .35; if (dark) wgt *= .25; }
     if (dark && (kind === 'fire' || kind === 'drink' || kind === 'game')) wgt *= 1.6;
     if (ctx.cold && kind === 'fire') wgt *= 1.8;
-    if (ctx.hr >= 6 && ctx.hr < 12 && (kind === 'drink' || kind === 'game')) wgt *= .3;      /* (ale and cards keep till after noon for most, 437) */
+    if (ctx.hr >= 6 && ctx.hr < 12 && (kind === 'drink' || kind === 'game' || kind === 'fire' && !ctx.cold)) wgt *= .3;      /* (ale, cards and sitting by the hearth keep till after noon for most, 437) */
     if (kind === ctx.last) wgt *= .08; C.push([kind, wgt]); }
   if (!C.length) return 'chat';
   let r = hsh(String(id), day, 200 + k)*C.reduce((a, q) => a + q[1], 0); for (const [kind, wgt] of C){ if ((r -= wgt) < 0) return kind; } return C[C.length - 1][0]; }
