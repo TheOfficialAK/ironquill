@@ -329,7 +329,7 @@ export function registry(o = {}){
     ['data', 'pictures gone blank healed, a light not cut by its bands (iq-m5-418)', () => H418.data()],
     ['data', 'no hard edge in the light (iq-m5-424)', () => L424.data()],
     ['data', 'the mist lies in banks (iq-m5-424)', () => M424.data()],
-    ['sim', 'monsters at the hall, from the first warning to mended rooms', () => MR430.sim()], ['sim', 'a hall raid lost to monsters', () => RL434.sim()], ['sim', 'a lost hall raid mended on the road', () => RL434.road()], ['world', 'a raid fought in the living hall', () => MR430.living()],
+    ['sim', 'monsters at the hall, from the first warning to mended rooms', () => MR430.sim()], ['sim', 'a horde grows while its dungeon is left alone', () => MR430.grown()], ['sim', 'a hall raid lost to monsters', () => RL434.sim()], ['sim', 'a lost hall raid mended on the road', () => RL434.road()], ['world', 'a raid fought in the living hall', () => MR430.living()],
     ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()],
     ['data', 'a watched scene drawn whole, its buttons kept (431)', () => SW431.check()],
     ['data', 'the new places (iq-m5-426)', () => NP426.data()],

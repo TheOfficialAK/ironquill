@@ -7571,3 +7571,16 @@ The user, of what a lost monster raid on his hall costs: "let's make it worse". 
 - **Renown:** any loss costs, more when everyone fell, never below the rank.
 - **Said:** the warnings before the march, the feed, the note as it ends, the treasure room (LAST RAID, SPIRITS, STOLEN with WIN IT BACK), the room's page, the dungeon's sheet, the quest book (TAKEN BY A HORDE), the hero's page, three tips, the handbook, and talk of its own (13 lines, 8 exchanges and 6 from the people about, private).
 - Check `tools/police/raidloss434.mjs` (the rules, and a real guild winning its pieces back) and its canary.
+
+## Hordes grow the longer a dungeon is left (25 Dec, for the same build)
+
+The user, told that test guilds won every horde: "Yes, stronger hordes".
+
+- **Why every horde was won:** each was made for half the heroes outside the Company however long its dungeon had stood, and the Steward called squads until the hall read as its full match. Fights played both ways show the toss of a coin at about sixty in a hundred of that reading, so a defended hall was half as strong again as it needed to be, or twice. The Steward plays no worse now; the horde is made for what he can really gather.
+- **Growth** (`src/sim/monraid.js SPILL.old`, `hordeOf`): by the days since the dungeon was last cleared (never yet cleared: since the guild could first go in, `st.open`, noted once a day; an older save's dungeons count from the day it is loaded), from three weeks (as before) to eleven: a match for 0.5 up to 1.4 of the heroes outside the Company, up to three levels, two lieutenants and three heads more. The strength sits in the monsters and their leaders, not in more bodies, for the phone draws every one. No dice. A guild of ten or fewer sees none of it, one of forty-five the whole and those between a part: a lost hall sets a young guild back most (with the whole of it from twenty heroes, one test guild lost at rank D and fell 17% behind in renown by day 300). Once a horde has marched its dungeon's days are counted afresh (`st.out`), so a loss never brings a worse one.
+- **The warning:** four days ahead, as the dungeon stirs, the Steward reckons everyone he could bring home against the horde as it will be on the day it sets out (`stirRead`): enough, may not be enough (under 75), very likely not be enough (under 55). Said in the feed, in a paragraph of its own on the dungeon's sheet, by the map's dot, and again on the horde's card once squads are called.
+- **CALL THE COMPANY HOME** on both, only when he is short and it can be there in time (`hordeAsk`); only your own press calls it (`callForHorde`), nothing is answered for you, and clearing the dungeon lets it go again.
+- **Great beasts** are left as they were: they already grow with everyone who stands against them, and come back having learned.
+- Rewards, drops and the forty days between hordes unchanged. A horde already on the road when the game updates is fought as it was made.
+- Talk of a hall short of hands, a grown horde and the Company called in, on the stirring dungeon's own topic (10 lines, 4 exchanges, 6 from the people about, private).
+- Check `tools/police/monraid430.mjs grown` and its canary; the UI audit's `stir-short`, `horde-short`.

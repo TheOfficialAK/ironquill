@@ -53,6 +53,7 @@ import { routeNodes } from '../sim/realm.js';
 import { carriersOf, carrierF } from '../sim/rivalcamps.js';      // the other guilds' carriers (14 Dec)
 import { raidersAt, raidersAll } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
 import { drawBeastsOnMap, drawHorde, drawStir } from './beastmap.js';
+import { hordeOf } from '../sim/monraid.js';
 import { drawTowerOnMap, TOWER_SPOT } from './towermap.js';      // the Unending at the Ashgate (R10)      // the great beasts on the map (iq-m5-277)
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
 import { venturesOut, ventureAt } from '../sim/ventures.js';
@@ -1673,7 +1674,7 @@ export class RealmMap {
       if (st.state === 'charted' && st.clears){ c.fillStyle = P.out; c.fillRect(fx, fy - 14, 1, 14); gflag(c, g, fx + 1, fy - 14, 6, 4, Math.sin(t*4 + s.x) > 0 ? 1 : 0); }
       const mid = y + sp.box[1] + Math.round(sp.box[3]*.6);
       if (st.grown && Math.sin(t*3) > -.2) glow(c, x, mid, 24, '230,70,50', .25 + .1*Math.sin(t*3));
-      else if (((g.realm.raids || {}).mon || {}).stir && g.realm.raids.mon.stir.site === s.id){ glow(c, x, mid, 26, '255,90,50', .26 + .12*Math.sin(t*2.4)); drawStir(c, x, mid + 6, s, t); }      /* its monsters gathering at the mouth (sim/monraid.js) */
+      else if (((g.realm.raids || {}).mon || {}).stir && g.realm.raids.mon.stir.site === s.id){ glow(c, x, mid, 26, '255,90,50', .26 + .12*Math.sin(t*2.4)); drawStir(c, x, mid + 6, s, t, hordeOf(g, s).more); }      /* its monsters gathering at the mouth (sim/monraid.js) */
       else if (st.fill && st.fill.k === 'new' && st.fill.told) glow(c, x, mid, 20, '190,130,255', .18 + .08*Math.sin(t*2));      // new tenants hold it (sim/refill.js, iq-m5-188): it stirs in their colour
       if (here && T.phase === 'delve') glow(c, x, mid, 28, '255,200,90', .35 + .15*Math.sin(t*5));
       this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});

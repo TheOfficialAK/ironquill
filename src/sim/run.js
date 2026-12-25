@@ -4453,7 +4453,7 @@ function turnOut(run){
    raid's own machinery, with three differences: they come in waves with their master last (o.mon), they want nothing in the
    vault and tear up the guild's rooms instead, and the defence goes out to hunt them rather than hold a way to the vault.
    Everyone fights with their own skills by the rules of any fight; the monsters by their roles and family as in a dungeon */
-export const MONRAID = {bored: 5, wave: 14, gap: 22, thin: .4,      // how many come at once; the next wave this long after the last (s), or once this share of the last is all that stands
+export const MONRAID = {bored: 5, wave: 14, grown: 10, gap: 22, thin: .4,      // how many come at once; the next wave this long after the last (s), or once this share of the last is all that stands
   reach: 6.5, room: [90, 30], master: 4,                  // how near a defender turns a monster from its wrecking; the work a room takes (s for one monster, and more a tier); the master's worth of it
   lt: 1.9, boss: 6, bossDmg: 1.35,                        // a lieutenant's and the master's health over an elite's of their kind, the master's blows
   safe: 15, em: [.34, .62], leash: 5,                     // how long Alastair keeps before the people running for shelter; when he falls back to a healer and when he comes on again; how far he goes from the others
@@ -4466,8 +4466,10 @@ function monSetup(run, o, L){
   run.monMaster = M.master; R.mk = levelFactor(M.lv, run.level)*(M.k || 1); R.hitK = M.hit || 1; R.waves = [];
   const n = M.heads, one = i => ({slot: i % 5 === 4 ? 'elite' : i % 3 === 2 ? 'ranged' : 'front'}), all = Array.from({length: n}, (_, i) => one(i));
   if (M.beast) R.waves.push([]);      /* (a great beast at the gate, sim/gatebeast.js: one wave, its retinue and itself) */
-  while (all.length) R.waves.push(all.splice(0, all.length < MONRAID.wave*1.5 ? all.length : MONRAID.wave));
-  for (let i = 0; i < (M.lts || 0); i++) R.waves[Math.min(R.waves.length - 1, 1 + i)].push({slot: 'elite', lt: true});
+  const wave = M.more ? MONRAID.grown : MONRAID.wave;      /* (a grown horde: more waves, no more of them at once; its further lieutenants from the first wave on) */
+  while (all.length) R.waves.push(all.splice(0, all.length < wave*1.5 ? all.length : wave));
+  for (let i = 0; i < (M.lts || 0) - (M.more || 0); i++) R.waves[Math.min(R.waves.length - 1, 1 + i)].push({slot: 'elite', lt: true});
+  for (let i = 0; i < (M.more || 0); i++) R.waves[i % R.waves.length].push({slot: 'elite', lt: true});
   for (const q of M.pack || []) for (let i = 0; i < q.n; i++) R.waves[0].push({beast: q.kind, k: q.k, name: q.name, lt: q.lt});
   R.waves[R.waves.length - 1].push(M.beast ? {beast: 'wb_' + M.beast.kind, k: 1, name: null, master: true} : {slot: 'elite', master: true}); R.total = R.waves.reduce((a, w) => a + w.length, 0); R.waveAt = 0;
   R.wreck = {}; for (const id of WRECKABLE){ const q = L.rooms[id]; if (!q || !(q.tier > 0) || q.state !== 'built') continue; let at = null;      // where they stand to it: the open cell nearest its middle

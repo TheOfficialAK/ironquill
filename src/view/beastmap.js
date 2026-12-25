@@ -78,10 +78,10 @@ function putMini(c, S, x, y, fl, bob){ if (!S) return; const w = S.c.width; c.fi
   const flip = fl !== S.left; c.save(); if (flip){ c.translate(Math.round(x)*2, 0); c.scale(-1, 1); } c.drawImage(S.c, Math.round(Math.round(x) - S.ax), Math.round(y - S.ay - bob)); c.restore(); }
 const ROST = new Map();
 function rosterOf(id){ let R = ROST.get(id); if (!R){ const s = siteById(id); if (!s) return null; const sp = bossSpec(s); R = {list: epicRoster(famsOf(s), s.grade, 5).list.map(m => layersFor(m)), master: sp ? sp.layers : null}; ROST.set(id, R); } return R; }
-export function drawHorde(c, S, at, f, len, P, t, still){ const R = rosterOf(P.site); if (!R) return 0; const n = 11, out = [];
+export function drawHorde(c, S, at, f, len, P, t, still){ const R = rosterOf(P.site); if (!R) return 0; const n = 11, more = (P.horde || {}).more || 0, out = [];
   for (let i = 0; i <= n; i++){ const boss = i === n, back = (boss ? 58 : i*4.6 + hash(i, 3)*4)*(still ? .5 : 1), [wx, wy, dx, dy] = at(Math.max(0, f - back/Math.max(1, len))), l = Math.hypot(dx, dy) || 1, side = boss ? 0 : (hash(i, 7) - .5)*(still ? 26 : 11) + Math.sin(t*.7 + i)*1.2, [x, y] = S(wx - dy/l*side, wy + dx/l*side);
     out.push({x, y, boss, i, fl: still ? hash(i, 11) < .5 : dx - dy < 0}); }
-  out.sort((a, b) => a.y - b.y); for (const o of out) putMini(c, o.boss ? mini(R.master || R.list[0], .62) : mini(R.list[o.i % R.list.length], .42), o.x, o.y, o.fl, still ? (Math.sin(t*1.4 + o.i*2) > .3 ? 1 : 0) : Math.abs(Math.sin(t*6 + o.i*1.7))*1.6);
+  out.sort((a, b) => a.y - b.y); for (const o of out) putMini(c, o.boss ? mini(R.master || R.list[0], .62) : mini(R.list[o.i % R.list.length], o.i < more*2 ? .54 : .42), o.x, o.y, o.fl, still ? (Math.sin(t*1.4 + o.i*2) > .3 ? 1 : 0) : Math.abs(Math.sin(t*6 + o.i*1.7))*1.6);
   return out.length; }
-/* a stirring dungeon: a few of them shifting about at its mouth */
-export function drawStir(c, x, y, s, t){ const R = rosterOf(s.id); if (!R) return; for (let i = 0; i < 4; i++){ const px = x - 18 + i*12 + Math.sin(t*.5 + i*2.1)*4, py = y + (i % 2)*5 + Math.cos(t*.4 + i)*1.5; putMini(c, mini(R.list[i % R.list.length], .38), px, py, Math.cos(t*.5 + i*2.1) < 0, Math.sin(t*2 + i) > .4 ? 1 : 0); } }
+/* a stirring dungeon: a few of them shifting about at its mouth, more of them the longer it has been left (more: sim/monraid.js hordeOf) */
+export function drawStir(c, x, y, s, t, more = 0){ const R = rosterOf(s.id), n = 4 + more*2; if (!R) return; for (let i = 0; i < n; i++){ const px = x - (n - 1)*6 + i*12 + Math.sin(t*.5 + i*2.1)*4, py = y + (i % 2)*5 + Math.cos(t*.4 + i)*1.5; putMini(c, mini(R.list[i % R.list.length], i % 3 === 1 && more ? .5 : .38), px, py, Math.cos(t*.5 + i*2.1) < 0, Math.sin(t*2 + i) > .4 ? 1 : 0); } }
