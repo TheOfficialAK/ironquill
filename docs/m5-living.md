@@ -7559,3 +7559,9 @@ The user's iPhone, build 426, the hall at night in rain: 19 ms of work a frame, 
 - **The same picture:** one frozen moment drawn the old way and the new, at 402 x 874, 3x: day, night rain, snow, 55 at home, chip and Classic; no pixel more than 1 level of 255 apart, as two drawings of the same frame already were.
 - **Not measured:** the user's phone. A full hall has never been read on it.
 - Check `tools/police/stores433.mjs` and its canary.
+
+## Three small mends (25 Dec, branch `claude/talk-needs-a-listener-lg8nhw`, for 434)
+
+- **A line needs a listener as it is said, not only as it was planned** (`src/view/chatter.js stillHeard`; the hall, towns and the forward camp): as a waiting line comes up, and every quarter second while it shows, somebody awake must be near enough in the same place, or it goes unsaid with the rest of its conversation. A sleeper's murmur, a crier and a staged happening are said to nobody on purpose (`b.carry`). The hall's lines to nobody went from up to 0.7 a minute to none, with 0, 10, 30 and 56 at home; as much is said as before. The canary "talk between people" has a partner who has walked off.
+- **A bow or a staff never waits on a foe it cannot see** (`src/sim/run.js BLIND_LONG`): its mark out of sight for 3 seconds, and another foe in clear shot from where it stands, it shoots that one till the mark shows again. A mage in the Gloamfen's long escort (seed 2415300) had hopped between two spots for nine seconds with three foes in plain view.
+- **The first fight that read too bright** was the check's reading, not the game: `tools/washout116.cjs` took its quiet floor in the dark half second as the dungeon opens, so an ordinary lit room read 49 over it. Nothing stacks up and no effect was touched; the check's own mend waits on the user's word.
