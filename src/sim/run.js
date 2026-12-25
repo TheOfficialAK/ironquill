@@ -1598,7 +1598,7 @@ function moveToward(run, e, tx, ty, speed, opts){
   if (e.rooted) return false;                                  // holding just outside a marked area
   if (e.chill > 0 && isH(e)) speed *= .7;                 // frost slows
   if (run.d && run.d.shallow && run.d.shallow[Math.floor(e.y)*run.d.W + Math.floor(e.x)] && !e.great) speed *= .65;      // a river ford's shallows (2 Dec, sim/battlefield.js bf_ford)
-  if (e.hookT > run.t && (!isH(e) || run.hv)) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
+  if (e.hookT > run.t && (!isH(e) || bothHeroes(run))) speed *= BT.hookK;         // hooked by a bearded axe (iq-m5-158)
   speed *= wxFit(run, e, 'move');                                // frost underfoot (a fur lining blunts it)
   if (run.where && run.where.special === 'tide') speed *= tidePace(run, e);
   if (run.where && run.where.unique === 'tilt') speed *= uniquePace(run, e, ty);      // the Icebound Merrow's tilted decks (sim/northunique.js, M6.11c)      // the Tide Halls' sea in the low rooms (sim/northspecial.js, M6.11b)
@@ -2104,7 +2104,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.aura === 'thorns' && run.lad && kind !== 'thorns') thornsBack(run, src, tgt, dmg, lApi(run));
   if (isH(tgt) && tgt.cls === 'berserker' && dmg > 0 && !raw){ tgt.rage = Math.min(CLASS_TUNE.rage.max, (tgt.rage || 0) + 1); tgt.rageT = run.t; }
   run.events.push({type: 'dmg', x: tgt.x, y: tgt.y, n: dmg, crit, blocked, team: tgt.team, kind});
-  if (hero && !raw && kind !== 'rot2' && (tgt.team === 1 || (run.hv && hero.hh && tgt.team === 0)) && dmg > 0 && tgt.kind !== 'cage') blowAffix(run, hero, tgt, dmg);      // bleeding, searing and chilling blows; the finisher's spark (iq-m5-170)
+  if (hero && !raw && kind !== 'rot2' && (tgt.team === 1 || (bothHeroes(run) && hero.hh && tgt.team === 0)) && dmg > 0 && tgt.kind !== 'cage') blowAffix(run, hero, tgt, dmg);      // bleeding, searing and chilling blows; the finisher's spark (iq-m5-170)
   if (hero && !raw && kind !== 'rot2' && kind !== 'storm' && tgt.team !== hero.team && dmg > 0 && tgt.kind !== 'cage' && hero.pwK && hero.pwK.proc && !run.pwProc && run.r() < hero.pwK.proc){      // Stormcall (iq-m5-199)
     run.pwProc = true; const amt = dmg*PWT.procK/(hero.lvF || 1), o = run.foes.filter(f => f !== tgt && f.alive && f.team !== hero.team && f.kind !== 'cage' && dist(f, tgt) < PWT.procR).sort((a, b) => dist(a, tgt) - dist(b, tgt))[0];
     if (tgt.alive) hurt(run, hero, tgt, amt, 'storm'); if (o) hurt(run, hero, o, amt, 'storm'); run.pwProc = false; pwFire(run, hero, pwOfKind(hero, 'proc'), {fid: tgt.id, tx: tgt.x, ty: tgt.y, to2: o ? o.id : null}); }
@@ -2213,6 +2213,8 @@ function shoot(run, src, tgt, kind, dmg, aoe, pace){
 /* a paladin's aura: the share of a blow it takes off a hero within reach of a standing paladin (the strongest one) */
 /* the fighters on a hero's own side: the Company, or in a hero raid the rival's raiding heroes, whichever lists hold them while one side acts (onSide) */
 const isH = e => !!e && (e.team === 0 || !!e.hh);      // a hero by the heroes' rules: ours, or a rival's hero in a raid or a bout
+/* heroes on both sides by the heroes' whole rules: a fair bout, or a raid by another guild (never monsters) */
+const bothHeroes = run => !!(run.hv || (run.raid && run.raid.hh && !run.raid.mon));
 const matesOf = (run, t) => (run.raid || run.hv) && (run.raid || run.hv).hh ? run.heroes.concat(run.foes).filter(o => o.team === t.team && (o.team === 0 || o.hh)) : run.heroes;
 function auraOn(run, tgt){
   let best = 0; for (const p of matesOf(run, tgt)) if (p.cls === 'paladin' && p.alive && !p.downed && dist(p, tgt) < CLASS_TUNE.aura.r) best = Math.max(best, CLASS_TUNE.aura.dr + stat(p, 'aura'));
@@ -2912,9 +2914,9 @@ function rareFx(run){
 }
 /* bleeds and burns on foes, heals over time on heroes, a tick at a time */
 function skillFx(run){
-  rareFx(run); if (run.hv) onSide(run, () => rareFx(run)); pwEchoes(run); glowStep(run); if (run.armWisp || run.armBurn || run.armKite || run.armTick) armStep(run, armA(run));      // (the other four's forms, zones and stars by the same rules, iq-m5-403)
-  for (const f of run.foes) if (f.alive && f.dots && f.dots.length){ f.dots = f.dots.filter(d => d.until > run.t); for (const d of f.dots) if (d.hps && f.hh && run.hv){ if (!f.downed){ f.hotAcc = (f.hotAcc || 0) + d.hps*DT; if (f.hotAcc >= 1){ const n = Math.floor(f.hotAcc); f.hotAcc -= n; f.hp = Math.min(f.maxHp, f.hp + n); } } } else if (d.dps){ const src = run.heroes.find(q => q.id === d.src); f.dotAcc = (f.dotAcc || 0) + d.dps*DT/(run.mendOn ? blowStay(run) : 1); if (f.dotAcc >= 1){ const n = Math.floor(f.dotAcc); f.dotAcc -= n; hurt(run, src, f, n, 'rot2'); } } }
-  for (const h of run.heroes) if (h.alive && !h.downed && h.dots && h.dots.length){ h.dots = h.dots.filter(d => d.until > run.t); for (const d of h.dots) if (d.hps){ h.hotAcc = (h.hotAcc || 0) + d.hps*DT; if (h.hotAcc >= 1){ const n = Math.floor(h.hotAcc); h.hotAcc -= n; h.hp = Math.min(h.maxHp, h.hp + n); } } else if (d.dps && run.hv){ h.dotAcc = (h.dotAcc || 0) + d.dps*DT/(run.mendOn ? blowStay(run) : 1); if (h.dotAcc >= 1){ const n = Math.floor(h.dotAcc); h.dotAcc -= n; hurt(run, run.foes.find(q => q.id === d.src) || null, h, n, 'rot2'); } } }      /* (a fair bout, hero against hero: their bleeds and poisons bite ours and their heals over time mend theirs, as ours do: the Guild Tourney, iq-m5-403) */
+  rareFx(run); if (bothHeroes(run)) onSide(run, () => rareFx(run)); pwEchoes(run); glowStep(run); if (run.armWisp || run.armBurn || run.armKite || run.armTick) armStep(run, armA(run));      // (the other four's forms, zones and stars by the same rules, iq-m5-403)
+  for (const f of run.foes) if (f.alive && f.dots && f.dots.length){ f.dots = f.dots.filter(d => d.until > run.t); for (const d of f.dots) if (d.hps && f.hh && bothHeroes(run)){ if (!f.downed){ f.hotAcc = (f.hotAcc || 0) + d.hps*DT; if (f.hotAcc >= 1){ const n = Math.floor(f.hotAcc); f.hotAcc -= n; f.hp = Math.min(f.maxHp, f.hp + n); } } } else if (d.dps){ const src = run.heroes.find(q => q.id === d.src); f.dotAcc = (f.dotAcc || 0) + d.dps*DT/(run.mendOn ? blowStay(run) : 1); if (f.dotAcc >= 1){ const n = Math.floor(f.dotAcc); f.dotAcc -= n; hurt(run, src, f, n, 'rot2'); } } }
+  for (const h of run.heroes) if (h.alive && !h.downed && h.dots && h.dots.length){ h.dots = h.dots.filter(d => d.until > run.t); for (const d of h.dots) if (d.hps){ h.hotAcc = (h.hotAcc || 0) + d.hps*DT; if (h.hotAcc >= 1){ const n = Math.floor(h.hotAcc); h.hotAcc -= n; h.hp = Math.min(h.maxHp, h.hp + n); } } else if (d.dps && bothHeroes(run)){ h.dotAcc = (h.dotAcc || 0) + d.dps*DT/(run.mendOn ? blowStay(run) : 1); if (h.dotAcc >= 1){ const n = Math.floor(h.dotAcc); h.dotAcc -= n; hurt(run, run.foes.find(q => q.id === d.src) || null, h, n, 'rot2'); } } }      /* (a fair bout, hero against hero: their bleeds and poisons bite ours and their heals over time mend theirs, as ours do: the Guild Tourney, iq-m5-403) */
 }
 /* noticing the party (iq-m5-200): past the party's own light by this much, heard within `hear` with a walk of `walk` steps */
 export const NOTICE = {past: .3, hear: 3.2, walk: 5};
@@ -4320,7 +4322,7 @@ function heroRaider(run, f, sc){ const H = f.hero; (run.raid || run.hv).hh = tru
     buffs: [], dots: [], kills: 0, act: null, mood: 0, fol: {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0}, lv: H.lv, sub: H.sub});
   f.skills = fightSkills(Object.assign({}, H)).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5}));
   f.anim.work = 0; refresh(run, f); f.maxHp = f.hp = Math.round(f.maxHp*sc); }
-function onSide(run, fn){ const R = run.raid || run.hv, H = run.heroes, F = run.foes, S = run.supplies, P = run.tac, own = R === run.hv, Z = run.hzones, M = run.falls;
+function onSide(run, fn){ const R = run.raid || run.hv, H = run.heroes, F = run.foes, S = run.supplies, P = run.tac, own = bothHeroes(run), Z = run.hzones, M = run.falls;
   run.heroes = F.filter(f => f.hh && f.alive); run.foes = H.filter(h => h.alive && !h.downed && !h.safe); run.supplies = R.sup1; run.tac = R.tac1;
   if (own){ run.hzones = R.hz1; run.falls = R.falls1; }      /* (a fair bout: their zones and falling stars their own, iq-m5-403) */
   try { return fn(); } finally { R.tac1 = run.tac; if (own){ R.hz1 = run.hzones; R.falls1 = run.falls; run.hzones = Z; run.falls = M; } run.heroes = H; run.foes = F; run.supplies = S; run.tac = P; } }
@@ -4771,7 +4773,7 @@ function raiderAct(run, f){
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
   const aim = f.goal === 'relic' && f.peel && R.relicMode && f.phase === 'in' ? relicAim(run) : null, onWay = h => !aim || dist(h, f) < 1.6 || hyp(h.x - aim[0], h.y - aim[1]) < RELIC_RAID.leash;      /* (the trophy party fights the door's guards and what blocks its way, never a defender it would chase across the yard) */
-  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => within(h, f, f.phase === 'out' ? 1.6 : 4.5) && sees(h) && onWay(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
+  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => within(h, f, f.phase === 'out' ? 1.6 : f.hh && isBack(f) && !isFront(f) ? Math.max(4.5, k.range + .5) : 4.5) && sees(h) && onWay(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
   const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) && onWay(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
@@ -4896,7 +4898,8 @@ function raidCore(run){
   if (!R.mon && !R.retreat && (down*2 >= R.total || run.t > 300*(R.away ? BLOW.awayClock : 1))){ R.retreat = true; if (R.ours){ const f0 = run.foes.find(f => f.alive); if (f0) warSay(run, f0, 'out'); } for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
   if (R.hh){ const hr = raiders.filter(f => f.hh); if (hr.length) onSide(run, () => tacStep(run, hr, heroes.filter(h => hr.some(f => within(f, h, 9) && los(d, f.x, f.y, h.x, h.y))))); }      /* (their own kill order, job 2) */
   for (const f of run.foes) if (f.alive) (R.mon ? monRaider : raiderAct)(run, f);
-  if (R.mon){ if (run.bt) beastTick(run, heroes, beApi(run)); else zoneStep(run); skillFx(run); }
+  if (R.mon){ if (run.bt) beastTick(run, heroes, beApi(run)); else zoneStep(run); }
+  if (R.mon || R.hh) skillFx(run);
   // traps in the approach: a raider who steps on one makes a saving throw or takes a fifth of their health
   for (const tr of d.traps){ tr.sprung -= DT; tr.got = tr.got || {}; if (tr.sprung > 0) continue; for (const f of run.foes) if (f.alive && tr.sprung <= 0 && Math.abs(tr.x - f.x) < .55 && Math.abs(tr.y - f.y) < .55 && !tr.got[f.id] && hyp(tr.x - f.x, tr.y - f.y) < .55){ tr.sprung = 2.5; tr.got[f.id] = 1;
     const ok = 1 + Math.floor(run.r()*20) + 2 >= 13; hurt(run, null, f, f.maxHp*(ok ? .1 : .2), 'mech'); run.events.push({type: 'trap', x: tr.x, y: tr.y}); logLine(run, ok ? 'A raider half-dodges the spikes.' : 'A raider runs onto the spikes!', 'gold'); } }

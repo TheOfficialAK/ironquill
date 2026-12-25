@@ -7584,3 +7584,12 @@ The user, told that test guilds won every horde: "Yes, stronger hordes".
 - Rewards, drops and the forty days between hordes unchanged. A horde already on the road when the game updates is fought as it was made.
 - Talk of a hall short of hands, a grown horde and the Company called in, on the stirring dungeon's own topic (10 lines, 4 exchanges, 6 from the people about, private).
 - Check `tools/police/monraid430.mjs grown` and its canary; the UI audit's `stir-short`, `horde-short`.
+
+### Attackers as they are in a dungeon (25 Dec, for the same build)
+
+The user: "attackers should be as strong as they would be in dungeons yes, if they have hero buffs etc. (no special, just the usual)", and of rival guilds' raiders: "just checking no change if all is as it should be".
+
+- **A horde's leaders** (`src/sim/monraid.js leadsOf`, `src/sim/run.js monLead`, `monRaider`): the lieutenants had a third to half of their dungeon health, and they and the master none of their own moves, wards, shield, mechanics or phases. They are now the same foes their floors have, dressed by the same rules, each grown for its share of the defenders by the parties' own rule. The rank and file, already four to eight times a dungeon monster's health each (some thirty face the whole hall), are about 30% weaker to make room (40% for the youngest guilds); a horde under four heroes' match brings its master and no lieutenants. The Steward's reading is unchanged. A monster raid's clock runs to 700 s (it cut off fights being won).
+- **Another guild's raiders** are built as whole heroes (kit, path, higher form, skills, set and named powers). Two faults were mended, both sides alike: ground skills, forms' pulses, bleeds, burns and heals over time did nothing in a guild raid (`bothHeroes`), and the raiders' archers, casters and healers noticed nobody past 4.5 paces, so they held fire where ours shoot (`raiderAct`). The view draws their ground skills and falling stars (`src/view/skillfx.js`).
+- Left alone and reported: raiders break once half are down or at 300 s; no perks, traits, bonds, mood or potions; hired blades four levels below; 4% more health past level 40 (`FORM_RAID`); the defenders' edge, which rests on what the guild has built and nothing else (`vault.js homeAdvantage`, at most 40%; the ambush strike's flag is read by nothing).
+- Checks `tools/police/monraid430.mjs` (leaders whole), `tools/police/raiders434.mjs`, each with its canary.

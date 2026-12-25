@@ -251,7 +251,8 @@ export function drawLasting(g, run, S, now){
   // rim, motes and chevrons rising (the friend's sign); a hostile one (Starfall, Caltrops, the Black Lotus, the Plague of Ash,
   // Trial by Fire) in its element, what it is made of falling or lying on it, its rim in steel with ticks turned in
   const fight = run.inFight !== false;
-  for (const z of fight ? run.hzones || [] : []){ const [x, y] = S(z.x, z.y), L = SPELLS[z.sid] || ['holy'], R = (ELEM[L[0]] || ELEM.holy).ramp, r = z.r*32, left = clamp(z.until - run.t), lay = (L[1] || []).map(q => (q[1] || {}).k).join(' '), holy = z.hp > 0;
+  const foeSide = run.raid || run.hv || {}, both = (a, b) => foeSide[b] ? (run[a] || []).concat(foeSide[b]) : run[a] || [];      /* (another guild's heroes lay their own, sim/run.js onSide) */
+  for (const z of fight ? both('hzones', 'hz1') : []){ const [x, y] = S(z.x, z.y), L = SPELLS[z.sid] || ['holy'], R = (ELEM[L[0]] || ELEM.holy).ramp, r = z.r*32, left = clamp(z.until - run.t), lay = (L[1] || []).map(q => (q[1] || {}).k).join(' '), holy = z.hp > 0;
     const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(R[1], .16*left)); gr.addColorStop(1, rgba(R[2], .04*left)); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.fill();
     g.strokeStyle = rgba(holy ? SIDE_COL.friend.ramp[1] : SIDE_COL.harm.rim, .6*left); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.stroke();
     for (let i = 0; i < 12; i++){ const an = i/12*TAU + now*.5, bx = x + Math.cos(an)*r*.95, by = y + Math.sin(an)*r*.475;
@@ -263,7 +264,7 @@ export function drawLasting(g, run, S, now){
       else if (/caltrops/.test(lay)){ g.fillStyle = rgba('150,154,166', left); g.fillRect(Math.round(px) - 1, Math.round(py), 3, 1); g.fillRect(Math.round(px), Math.round(py) - 1, 1, 3); }
       else if (/lotus|plague/.test(lay)){ part(g, /lotus/.test(lay) ? 'bubble' : 'smoke', px, py - a*20, 1, R.concat([R[3]]), (1 - a)*left*.8, 0); }
       else part(g, 'ember', px, py - a*20, 1, R, (1 - a)*left, 0); } }
-  for (const m of run.falls || []){ const [x, y] = S(m.x, m.y), k = Math.max(0, Math.min(1, 1 - (m.at - run.t)/1.2)); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(0,0,0,${(.15 + .35*k).toFixed(2)})`;
+  for (const m of both('falls', 'falls1')){ const [x, y] = S(m.x, m.y), k = Math.max(0, Math.min(1, 1 - (m.at - run.t)/1.2)); g.globalCompositeOperation = 'source-over'; g.fillStyle = `rgba(0,0,0,${(.15 + .35*k).toFixed(2)})`;
     g.beginPath(); g.ellipse(x, y, 4 + k*24, (4 + k*24)*.5, 0, 0, TAU); g.fill(); g.globalCompositeOperation = 'lighter'; const fy = y - 140*(1 - k), fx = x + (1 - k)*50;
     for (let j = 5; j >= 1; j--){ g.fillStyle = rgba(j < 2 ? '255,240,180' : j < 4 ? '255,138,48' : '160,50,20', .7 - j*.1); g.beginPath(); g.arc(fx + j*4, fy - 6 - j*8, 5*(1 - j*.12), 0, TAU); g.fill(); }
     glowAt(g, fx, fy - 6, 16, '255,90,32', .8); g.fillStyle = 'rgba(255,190,110,1)'; g.beginPath(); g.arc(fx, fy - 6, 4.5, 0, TAU); g.fill(); }
