@@ -16,7 +16,7 @@ import { rng, hashSeed } from './rng.js';
 import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skillFor, affixText, pc } from './items.js';
 import { POWERS, powerText, powersFor, pageOf, rollPages, isMakerPower, isUniquePower } from './powers.js';
 import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
-import { trePay, treNote } from './treasury.js';
+import { trePay, treNote, letBe, LET_BE } from './treasury.js';
 import { matPrice, MAT_STOCK, reserve as guildReserve } from './steward.js';
 import { DAY, injured, guildLevel, coreRoster, forgeFx } from './hall.js';
 import { the, The } from './words.js';
@@ -466,14 +466,14 @@ export function whyNotComm(g, masterId, name, slot, sky){
 }
 /* order a commission: by 'you' or 'steward'; returns null when ordered, else why not */
 export function orderCommission(g, masterId, name, slot, by, sky){
-  const why = whyNotComm(g, masterId, name, slot, sky); if (why) return why;
+  const why = by === 'steward' && letBe(g, `comm:${name}:${slot}`) ? LET_BE : whyNotComm(g, masterId, name, slot, sky); if (why) return why;
   if (sky) g.materials.skyiron -= SKY_NEED;      // (skyiron out of Karrowdeep, iq-m5-219: a piece with its own look, within the usual power)
   const h = g.heroes[name], c = commCost(g, h, slot), F = fixForge(g), L = fixComm(g), M = MASTERS[masterId];
   if (c.buy) trePay(g, c.buy, 'commission', null);      // what the forge's stock could not spare, sent for at the merchants' price
   for (const [k, n] of Object.entries(c.from)) g.materials[k] = (g.materials[k] || 0) - n;
   trePay(g, c.gold, 'commission', `${M.name}: a commission for ${name}`);
   const id = 'c' + (F.commN++), now = g.clock || 0;
-  L.push({id, master: masterId, hero: name, slot, rar: c.rar, start: now, until: now + c.days*DAY, cost: c.gold + c.buy, by, done: false, sky: !!sky});
+  L.push({id, master: masterId, hero: name, slot, rar: c.rar, start: now, until: now + c.days*DAY, cost: c.gold + c.buy, by, done: false, sky: !!sky, mats: Object.assign({}, c.from)});
   feed(g, `${by === 'steward' ? 'The Steward commissions' : 'The guild commissions'} ${M.name} to make ${name} a piece of their own (${SLOT_WORD[slot] || slot}): ${whole(c.gold + c.buy)} gold${c.buy ? ', with the materials the forge lacked sent for' : ''}, about ${c.days} days of work.`, true);
   return null;
 }

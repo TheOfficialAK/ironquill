@@ -51,7 +51,7 @@ import { fieldable, raidMove } from './trip.js';
 import { guildCols, heraldryOf } from './heraldry.js';
 import { the } from './words.js';
 import { earn, spend } from './ledger.js';
-import { trePrice } from './treasury.js';
+import { trePrice, letBe, LET_BE } from './treasury.js';
 import { chestPay, sellswordsFor, hireSellswords, fortTier, warchestFaults } from './warchest.js';
 import { whole } from './numfmt.js';
 import { hallLook } from './rivalhall.js';
@@ -153,9 +153,10 @@ export const scoutFee = g => trePrice(g, RAID6.scout.base, 1, 15);
 export function sendScouts(g, q, by){
   const W = fixWar(g); if (!q || !q.alive) return 'That guild is no more.'; if (!raidingOpen(g)) return 'Raiding rival halls opens at rank C.';
   const S = W.scouts[q.id]; if (S && S.at > (g.clock || 0)) return 'Scouts are already on their way.';
-  const fee = scoutFee(g); if (!chestPay(g, fee, `scouts to ${poss(q.name)} hall`)) return 'The coffers cannot pay the scouts.';
+  if (by === 'steward' && letBe(g, 'scout:' + q.id)) return LET_BE;
+  const fee = scoutFee(g), chest = Math.min(W.chest || 0, fee); if (!chestPay(g, fee, `scouts to ${poss(q.name)} hall`)) return 'The coffers cannot pay the scouts.';
   const hrs = Math.max(2, Math.round(legHours(g, pathBetween('hall', seatOf(q), g))*1.6)), t = g.clock || 0;
-  W.scouts[q.id] = {sent: t, at: t + hrs*HOUR, by: by || 'you', ready: false};
+  W.scouts[q.id] = {sent: t, at: t + hrs*HOUR, by: by || 'you', ready: false, fee, chest, was: S && S.ready ? Object.assign({}, S, {was: undefined}) : undefined};
   feed(g, `Scouts ride for ${poss(q.name)} hall by ${seatName(q)}; they will be back in about ${hrs} hours.`, {rival: q.id, col: q.banner.cols[0]});
   return null;
 }
@@ -433,7 +434,7 @@ export function stewardRaids(g){
     if ((W.asked[q.id] || -1e9) > t - 3*DAY) continue;
     if (!e.revenge && !hostile) continue;      /* (only a guild that counts us Rival or Nemesis, or one that took from us) */
     const S = e.report && e.report.ready && t - e.report.seen < RAID6.scout.fresh*DAY ? e.report : null;
-    if (!e.revenge && !S){ if (mode === 'steward' && !(e.report && !e.report.ready)){ sendScouts(g, q, 'steward'); W.asked[q.id] = t - 2*DAY; return; } continue; }
+    if (!e.revenge && !S){ if (mode === 'steward' && !(e.report && !e.report.ready) && !letBe(g, 'scout:' + q.id)){ sendScouts(g, q, 'steward'); W.asked[q.id] = t - 2*DAY; return; } continue; }
     let P = proposeWarband(g, q); if (!P.names) return; let k = readOdds(g, q, P, S);
     // short of hands: the Steward hires a sellsword band, only out of the war chest (sim/warchest.js P4), and reckons again
     if (k < RAID6.steward.k && mode === 'steward' && !P.sell && !hireSellswords(g, 'steward')){ P = proposeWarband(g, q); k = readOdds(g, q, P, S); }

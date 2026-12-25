@@ -16,7 +16,7 @@ import { TOWNS } from '../world/towns.js';
 import { addWork, finishWork } from '../world/works.js';
 import { HOUR, DAY, dayNo } from './realm.js';
 import { injured } from './hall.js';
-import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed } from './treasury.js';
+import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, mayBack, letBe, LET_BE } from './treasury.js';
 import { letterOf } from './works.js';
 import { fixCompany } from './company.js';
 import { chapterSteward } from './household.js';
@@ -40,13 +40,14 @@ const money = n => whole(n);
 
 /* buy a chapter house: 'you' or 'steward'; returns null when done, else why not */
 export function buyChapter(g, placeId, by){
+  if (by === 'steward' && letBe(g, 'chapter:' + placeId)) return LET_BE;
   if (!chapterFits(g, placeId)) return chapterRec(g, placeId) ? 'The guild already has a chapter house here.' : 'There is no house to be had here.';
   const P = placeById(placeId), cost = chapterCost(g, placeId), L = letterOf(g, placeId);
   if (g.gold < cost + L.fee) return 'Not enough gold.';
   if (L.fee) trePay(g, L.fee, 'chapter', null);
   trePay(g, cost, 'chapter', `A chapter house in ${P.name}`);
   const H = nowHour(g), begin = H + L.hours, R = g.realm, C = R.chapters || (R.chapters = {});
-  C[placeId] = {place: placeId, bought: H, begin, ready: begin + CHAPTER_TUNE.fit*24, by, opened: false, shut: false, unpaid: 0, paidDay: dayNo(g)};
+  C[placeId] = {place: placeId, bought: H, begin, ready: begin + CHAPTER_TUNE.fit*24, by, opened: false, shut: false, unpaid: 0, paidDay: dayNo(g), cost, back: mayBack(g, L.hours, L.fee)};
   const w = addWork(g, placeId, {kind: 'chapterhouse', id: 'chapter', start: begin}); if (w) Object.assign(w, {begin, until: C[placeId].ready, cost, by});
   treFeed(g, `${by === 'steward' ? 'The Steward buys' : 'The guild buys'} a house in ${P.name} for a chapter house: ${money(cost)} gold, then ${money(chapterDaily(g, placeId))} a day to keep. ${L.person ? 'The builders start fitting it out today' : `A letter of credit goes by courier (about ${L.hours} h)`}; about ${CHAPTER_TUNE.fit} days of work.`, {good: true});
   return null;

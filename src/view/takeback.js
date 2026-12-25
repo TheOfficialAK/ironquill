@@ -19,9 +19,13 @@ export const backWords = U => U.why ? `Too late to take back. ${U.why}` : `Tap a
 /* the button and its line as one block of a sheet's page */
 export function backBlock(h, g, x, w, label, U, done, tip){ const L = wrap(backWords(U), w - 28);
   return {h: 26 + L.length*10 + 4, draw: by => { onButton(h, g, x + 10, by, w - 20, label, U, done, tip); L.forEach((l, i) => T(g, l, x + 14, by + 26 + i*10, U.why ? AMBER : DIM)); }}; }
+/* the same for a page of many blocks: nothing while the choice is not on, one faint line once it is too late */
+export const undoBlocks = (h, g, x, w, label, U, done, tip) => !U ? [] : [U.why ? h.tb(g, backWords(U), x + 10, w - 20, FAINT, 4, tip || 'takeBack') : backBlock(h, g, x, w, label, U, done, tip)];
+/* said on the card that asks before gold is spent on a work (view/trecards.js spendAsk) */
+export const HALF_DAY = 'You can take it back until half a day into the work.', FIRST_DAY = 'You can take it back in the first day of the work.';
 
 /* the tips (view/tips.js) */
 export const BACK_TIPS = {
   takeBack: {title: 'Taking a choice back', what: 'A green button with a tick is a choice you made that has not played out yet. A second tap takes it back; the line under it says what comes back and what does not.',
-    forWhat: 'Changing your mind: a call for help, a squad sent, a hero lent, an order at the forge.',
-  how: 'Tap the green button again before it happens: before a fight begins, before a hero or squad arrives, or in the first part of the work at the forge and on a room. After that it is greyed and says why. The Steward does not make the same choice again by himself.'}};
+    forWhat: 'Changing your mind: a call for help, a squad sent, a hero lent, a courier, a quest taken up, an order at the forge, a work paid for.',
+  how: 'Tap the green button again before it happens: before a fight begins, before a hero or squad arrives, or in the first part of the work at the forge, on a room or on a Treasury work. After that it is greyed and says why. The Steward does not make the same choice again by himself.'}};

@@ -5,6 +5,8 @@
    POWER   patronBlocks (P1), scholarBlocks (K1), ventureBlocks (K4).
    Each says what an item is for, what it costs and what is under way, with a button where the player can act. Nothing
    here changes the guild except through the sim's own calls, each of which books its gold. Text wraps; nothing is cut. */
+import { workBack } from '../sim/takeback.js';      // a choice taken back (439)
+import { undoBlocks, HALF_DAY } from './takeback.js';
 import { onDay, dateWord } from '../sim/calendar.js';
 import { text as T, textWidth } from '../gfx/font.js';
 import { nine } from '../gfx/draw.js';
@@ -60,12 +62,12 @@ export function roadBlocks(h, g, x, w){
   if (!treOpen(G, 'roads')) return B.concat([locked(h, g, x, w, rk('roads'))]);
   const R = fixRoads(G), done = []; for (const [id, r] of Object.entries(R)) for (const k of ['pave', 'bridge', 'inn']) if (r[k]) done.push([id, k, r[k]]);
   for (const [id, k, q] of done.filter(d => d[2].done == null)){ const s = usedStretches(G).find(z => z.id === id) || {id, a: id.split('|')[0], b: id.split('|')[1]};
-    B.push(card(h, g, x, w, [[`${ROAD_KINDS[k]} on ${stretchName(s)}`, CREAM], [`${dayWord(daysLeft(G, q.until))} to go`, DIM]], {bar: (hourNow(G) - q.start)/Math.max(1, q.until - q.start), tip: 'tre:roads'})); }
+    B.push(card(h, g, x, w, [[`${ROAD_KINDS[k]} on ${stretchName(s)}`, CREAM], [`${dayWord(daysLeft(G, q.until))} to go`, DIM]], {bar: (hourNow(G) - q.start)/Math.max(1, q.until - q.start), tip: 'tre:roads'}), ...undoBlocks(h, g, x, w, 'ROAD WORK PAID FOR', workBack(G, 'road', id, k), 'The road work is called off.')); }
   const fin = done.filter(d => d[2].done != null); if (fin.length) B.push(h.tb(g, `Done: ${fin.length} piece${fin.length === 1 ? '' : 's'} of road work (${['pave', 'bridge', 'inn'].map(k => [k, fin.filter(d => d[1] === k).length]).filter(q => q[1]).map(([k, c]) => `${c} ${k === 'pave' ? 'paved' : k === 'bridge' ? `bridge${c > 1 ? 's' : ''}` : `waystation${c > 1 ? 's' : ''}`}`).join(', ')}).`, x + 10, w - 20, GREEN, 4));
   const list = usedStretches(G).filter(s => !roadBusy(G, s.id) && roadOffers(G, s).length).slice(0, 6);
   if (!list.length) B.push(h.tb(g, 'Nothing more to do on the roads the guild uses.', x + 10, w - 20, FAINT, 4));
   for (const s of list){ const ks = roadOffers(G, s), lines = [[cap(stretchName(s)), CREAM], [ks.map(k => `${k === 'pave' ? 'Paving' : k === 'bridge' ? `A bridge over ${s.river.name}` : 'A waystation'} ${n(roadCost(G, s, k))}`).join('  ·  '), DIM]];
-    B.push(card(h, g, x, w, lines, {btns: ks.map(k => [k === 'pave' ? 'PAVE' : k === 'bridge' ? 'BRIDGE' : 'INN', act(h, () => fundRoad(G, s.id, k, 'you'), `${ROAD_KINDS[k]}: paid. The masons start today.`), col(G, roadCost(G, s, k), whyNotRoad(G, s.id, k))]), why: ks.map(k => whyNotRoad(G, s.id, k)), bw: 60, tip: 'tre:roads'})); }
+    B.push(card(h, g, x, w, lines, {btns: ks.map(k => [k === 'pave' ? 'PAVE' : k === 'bridge' ? 'BRIDGE' : 'INN', act(h, () => fundRoad(G, s.id, k, 'you'), `${ROAD_KINDS[k]}: paid. The masons start today.`), col(G, roadCost(G, s, k), whyNotRoad(G, s.id, k))]), why: ks.map(k => whyNotRoad(G, s.id, k)), bw: 60, back: HALF_DAY, tip: 'tre:roads'})); }
   return B;
 }
 /* ---------------------------------------------------------------- F2 monuments */
@@ -73,20 +75,20 @@ export function monumentBlocks(h, g, x, w){
   const G = h.guild, B = [head(h, g, x, w, 'MONUMENTS', 'tre:monument')];
   if (!treOpen(G, 'monument')) return B.concat([locked(h, g, x, w, rk('monument'))]);
   const ms = memorialState(G), M = (_ft(G) || {}).memorial;
-  if (M) B.push(card(h, g, x, w, [['The founders\' memorial', CREAM], [ms === 'built' ? 'Stands in the Guild Quarter\'s square.' : ms === 'raising' ? `${dayWord(daysLeft(G, M.until))} of the masons' work to go.` : 'The masons are on their way.', DIM]], ms === 'raising' ? {bar: (hourNow(G) - M.start)/Math.max(1, M.until - M.start)} : {}));
-  else { const c = memorialCost(G); B.push(card(h, g, x, w, [['The founders\' memorial', CREAM], [`The Company in stone in the Guild Quarter's square: ${n(c)} gold, ${MONUMENT_TUNE.memorial.days} days.`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMemorial(G, 'you'), 'The masons start on the memorial.'), col: col(G, c, whyNotMemorial(G)), why: whyNotMemorial(G)})); }
+  if (M) B.push(...undoBlocks(h, g, x, w, 'MEMORIAL PAID FOR', workBack(G, 'memorial'), 'The memorial is called off.'), card(h, g, x, w, [['The founders\' memorial', CREAM], [ms === 'built' ? 'Stands in the Guild Quarter\'s square.' : ms === 'raising' ? `${dayWord(daysLeft(G, M.until))} of the masons' work to go.` : 'The masons are on their way.', DIM]], ms === 'raising' ? {bar: (hourNow(G) - M.start)/Math.max(1, M.until - M.start)} : {}));
+  else { const c = memorialCost(G); B.push(card(h, g, x, w, [['The founders\' memorial', CREAM], [`The Company in stone in the Guild Quarter's square: ${n(c)} gold, ${MONUMENT_TUNE.memorial.days} days.`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMemorial(G, 'you'), 'The masons start on the memorial.'), col: col(G, c, whyNotMemorial(G)), why: whyNotMemorial(G), back: HALF_DAY})); }
   for (const [pl, L] of Object.entries(G.realm.works || {})) for (const q of L) if (q.kind === 'monument'){ const P = placeById(pl); if (!P) continue;
-    B.push(card(h, g, x, w, [[`The statue in ${P.name}`, CREAM], [q.done != null ? 'Unveiled.' : hourNow(G) < (q.begin || 0) ? 'The letter of credit is on its way.' : `${dayWord(daysLeft(G, q.until))} to go.`, DIM]], q.done == null && hourNow(G) >= (q.begin || 0) ? {bar: (hourNow(G) - q.begin)/Math.max(1, q.until - q.begin), tip: 'tre:monument'} : {tip: 'tre:monument'})); }
+    B.push(card(h, g, x, w, [[`The statue in ${P.name}`, CREAM], [q.done != null ? 'Unveiled.' : hourNow(G) < (q.begin || 0) ? 'The letter of credit is on its way.' : `${dayWord(daysLeft(G, q.until))} to go.`, DIM]], q.done == null && hourNow(G) >= (q.begin || 0) ? {bar: (hourNow(G) - q.begin)/Math.max(1, q.until - q.begin), tip: 'tre:monument'} : {tip: 'tre:monument'}), ...undoBlocks(h, g, x, w, 'STATUE PAID FOR', workBack(G, 'monument', pl, q), 'The statue is called off.')); }
   const P = monumentPlaces(G); if (!P.length) B.push(h.tb(g, 'No town the Company saved is waiting for its statue.', x + 10, w - 20, FAINT, 4));
-  for (const q of P) B.push(card(h, g, x, w, [[`A statue in ${nm(q.place)}`, CREAM], [`${n(q.cost)} gold, ${q.days} days. ${q.why}`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMonument(G, q.place, 'you'), 'The masons are paid.'), col: col(G, q.cost, whyNotMonument(G, q.place)), why: whyNotMonument(G, q.place), tip: 'place:' + q.place}));
+  for (const q of P) B.push(card(h, g, x, w, [[`A statue in ${nm(q.place)}`, CREAM], [`${n(q.cost)} gold, ${q.days} days. ${q.why}`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMonument(G, q.place, 'you'), 'The masons are paid.'), col: col(G, q.cost, whyNotMonument(G, q.place)), why: whyNotMonument(G, q.place), back: HALF_DAY, tip: 'place:' + q.place}));
   return B;
 }
 /* a town's WORKS sheet: its statue, or why it may have one */
 export function statueCard(h, g, x, w, place){
   const G = h.guild, s = statueOf(G, place), P = monumentPlaces(G).find(q => q.place === place); if (!s && !P) return [];
   const B = [head(h, g, x, w, 'THE GUILD\'S STATUE', 'tre:monument')];
-  if (s) B.push(card(h, g, x, w, [[s.done != null ? 'The Company stands in stone in the square.' : `Being carved: ${dayWord(daysLeft(G, s.until))} to go.`, CREAM]], {}));
-  else B.push(card(h, g, x, w, [['A statue of the Company', CREAM], [`${n(P.cost)} gold, ${P.days} days. ${P.why}`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMonument(G, place, 'you'), 'The masons are paid.'), col: col(G, P.cost, whyNotMonument(G, place)), why: whyNotMonument(G, place)}));
+  if (s) B.push(card(h, g, x, w, [[s.done != null ? 'The Company stands in stone in the square.' : `Being carved: ${dayWord(daysLeft(G, s.until))} to go.`, CREAM]], {}), ...undoBlocks(h, g, x, w, 'STATUE PAID FOR', workBack(G, 'monument', place, s), 'The statue is called off.'));
+  else B.push(card(h, g, x, w, [['A statue of the Company', CREAM], [`${n(P.cost)} gold, ${P.days} days. ${P.why}`, DIM]], {btn: 'RAISE', bw: 60, fn: act(h, () => fundMonument(G, place, 'you'), 'The masons are paid.'), col: col(G, P.cost, whyNotMonument(G, place)), why: whyNotMonument(G, place), back: HALF_DAY}));
   return B;
 }
 /* ---------------------------------------------------------------- C4 wishes */
@@ -127,8 +129,8 @@ export function wingBlocks(h, g, x, w){
   if (!treOpen(G, 'wings')) return B.concat([locked(h, g, x, w, rk('wings'))]);
   const W = fixWings(G);
   for (const id of WING_ORDER){ const q = W[id], Wg = WINGS[id];
-    if (q) B.push(card(h, g, x, w, [[`${Wg.name}: ${q.done != null ? (q.shut ? 'shut until its keep is paid' : 'standing') : `${dayWord(daysLeft(G, q.until))} to go`}`, q.shut ? ORANGE : CREAM], [Wg.gives, DIM], [`Its keep: ${n(wingDaily(G, id))} gold a day.`, DIM]], q.done == null ? {bar: (hourNow(G) - q.start)/Math.max(1, q.until - q.start), tip: 'tre:wings'} : {tip: 'tre:wings'}));
-    else { const c = wingCost(G, id), why = whyNotWing(G, id); B.push(card(h, g, x, w, [[Wg.name, CREAM], [`${n(c)} gold and ${Wg.days} days to raise; ${n(wingDaily(G, id))} a day to keep.`, DIM], [Wg.gives, DIM], ...(why && why !== 'Not enough gold.' && why.startsWith('The grounds') ? [[why, FAINT]] : [])], {btn: 'BUILD', bw: 60, fn: act(h, () => buildWing(G, id, 'you'), 'The builders raise the scaffolding.'), col: col(G, c, why), tip: 'tre:wings'})); } }
+    if (q) B.push(card(h, g, x, w, [[`${Wg.name}: ${q.done != null ? (q.shut ? 'shut until its keep is paid' : 'standing') : `${dayWord(daysLeft(G, q.until))} to go`}`, q.shut ? ORANGE : CREAM], [Wg.gives, DIM], [`Its keep: ${n(wingDaily(G, id))} gold a day.`, DIM]], q.done == null ? {bar: (hourNow(G) - q.start)/Math.max(1, q.until - q.start), tip: 'tre:wings'} : {tip: 'tre:wings'}), ...undoBlocks(h, g, x, w, 'NEW WING PAID FOR', workBack(G, 'wing', id), 'The wing is called off.'));
+    else { const c = wingCost(G, id), why = whyNotWing(G, id); B.push(card(h, g, x, w, [[Wg.name, CREAM], [`${n(c)} gold and ${Wg.days} days to raise; ${n(wingDaily(G, id))} a day to keep.`, DIM], [Wg.gives, DIM], ...(why && why !== 'Not enough gold.' && why.startsWith('The grounds') ? [[why, FAINT]] : [])], {back: HALF_DAY, btn: 'BUILD', bw: 60, fn: act(h, () => buildWing(G, id, 'you'), 'The builders raise the scaffolding.'), col: col(G, c, why), tip: 'tre:wings'})); } }
   return B;
 }
 /* ---------------------------------------------------------------- Moving the Seat (docs/designs/seat-design.html) */
@@ -185,16 +187,16 @@ export function scholarBlocks(h, g, x, w){
   const G = h.guild, B = [head(h, g, x, w, 'SCHOLARS AND CARTOGRAPHERS', 'tre:scholars')];
   if (!treOpen(G, 'scholars')) return B.concat([locked(h, g, x, w, rk('scholars'))]);
   const T0 = _ft(G) || {}, S = T0.studies || {}, cur = Object.entries(S).find(([, q]) => q.done == null);
-  if (cur) B.push(card(h, g, x, w, [[`A study of ${FAMILIES[cur[0]].plural}`, CREAM], [`${dayWord(daysLeft(G, cur[1].until))} to go.`, DIM]], {bar: (hourNow(G) - cur[1].start)/Math.max(1, cur[1].until - cur[1].start), tip: 'tre:scholars'}));
+  if (cur) B.push(card(h, g, x, w, [[`A study of ${FAMILIES[cur[0]].plural}`, CREAM], [`${dayWord(daysLeft(G, cur[1].until))} to go.`, DIM]], {bar: (hourNow(G) - cur[1].start)/Math.max(1, cur[1].until - cur[1].start), tip: 'tre:scholars'}), ...undoBlocks(h, g, x, w, 'STUDY ORDERED', workBack(G, 'study', cur[0]), 'The study is called off.'));
   else { const fams = Object.keys(FAMILIES).filter(f => !FAMILIES[f].epic && studyGain(G, f) > 0).sort((a, b) => ((G.bestiary || {}).kills || {})[b] - ((G.bestiary || {}).kills || {})[a] || (a < b ? -1 : 1)).slice(0, 3);
-    for (const f of fams){ const c = studyCost(G, f), why = whyNotStudy(G, f), say2 = why && why !== 'Not enough gold.' ? why : 'Worth ' + studyGain(G, f) + ' of the guild\'s own kills in the Bestiary.'; B.push(card(h, g, x, w, [[`Study the ${FAMILIES[f].plural}`, CREAM], [`${n(c)} gold, ${studyDays(G)} days. ${say2}`, DIM]], {btn: 'STUDY', bw: 60, fn: act(h, () => orderStudy(G, f, 'you'), 'The scholars set to work.'), col: col(G, c, why), tip: 'tre:scholars'})); } }
+    for (const f of fams){ const c = studyCost(G, f), why = whyNotStudy(G, f), say2 = why && why !== 'Not enough gold.' ? why : 'Worth ' + studyGain(G, f) + ' of the guild\'s own kills in the Bestiary.'; B.push(card(h, g, x, w, [[`Study the ${FAMILIES[f].plural}`, CREAM], [`${n(c)} gold, ${studyDays(G)} days. ${say2}`, DIM]], {back: HALF_DAY, btn: 'STUDY', bw: 60, fn: act(h, () => orderStudy(G, f, 'you'), 'The scholars set to work.'), col: col(G, c, why), tip: 'tre:scholars'})); } }
   const sv = Object.entries(T0.surveys || {}).filter(([id, q]) => siteById(id) && hourNow(G) < q.until);
   for (const [id, q] of sv){ const d = Math.max(1, Math.round((q.ready - hourNow(G))/24)), st = hourNow(G) < q.ready ? 'surveyed in about ' + d + (d > 1 ? ' days' : ' day') : 'surveyed, good for ' + dayWord(daysLeft(G, q.until));
-    B.push(h.tb(g, siteById(id).name + ': ' + st + '.', x + 10, w - 20, surveyOn(G, id) ? GREEN : DIM, 2)); }
+    B.push(h.tb(g, siteById(id).name + ': ' + st + '.', x + 10, w - 20, surveyOn(G, id) ? GREEN : DIM, 2)); if (hourNow(G) < q.ready) B.push(...undoBlocks(h, g, x, w, 'SURVEY ORDERED', workBack(G, 'survey', id), 'The cartographer is called back.')); }
   const nx = G.realm.next && siteById(G.realm.next), lv = Math.max(...Object.values(G.heroes).map(q => q.lv || 1));
   const may = s => [null, 'Not enough gold.'].includes(whyNotSurvey(G, s.id));
   const sites = [nx, ...surveySites(G).sort((a, b) => Math.abs(a.level - lv) - Math.abs(b.level - lv) || (a.id < b.id ? -1 : 1))].filter((s, i, A) => s && A.indexOf(s) === i && may(s)).slice(0, 3);
-  for (const s of sites){ const c = surveyCost(G, s.id); B.push(card(h, g, x, w, [[`Survey ${s.name} (Grade ${roman(s.grade)})`, CREAM], [`${n(c)} gold. ${s === nx ? 'The Company\'s next stop.' : 'For 45 days its first traps are marked.'}`, DIM]], {btn: 'SURVEY', bw: 64, fn: act(h, () => orderSurvey(G, s.id, 'you'), 'A cartographer sets out.'), col: col(G, c, whyNotSurvey(G, s.id)), tip: 'tre:scholars'})); }
+  for (const s of sites){ const c = surveyCost(G, s.id); B.push(card(h, g, x, w, [[`Survey ${s.name} (Grade ${roman(s.grade)})`, CREAM], [`${n(c)} gold. ${s === nx ? 'The Company\'s next stop.' : 'For 45 days its first traps are marked.'}`, DIM]], {back: HALF_DAY, btn: 'SURVEY', bw: 64, fn: act(h, () => orderSurvey(G, s.id, 'you'), 'A cartographer sets out.'), col: col(G, c, whyNotSurvey(G, s.id)), tip: 'tre:scholars'})); }
   return B;
 }
 /* ---------------------------------------------------------------- K4 trade ventures */

@@ -13,6 +13,8 @@
    - raidAskCard: the Steward's question (RIDE or NOT NOW) or a truce (A TRUCE or FIGHT ON), time standing still while it
      is up (hud.deciding), the Charter's call marked.
    View only: answers go through the sim's functions. */
+import { scoutsBack, workBack } from '../sim/takeback.js';      // a choice taken back (439)
+import { undoBlocks, HALF_DAY } from './takeback.js';
 import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -124,7 +126,7 @@ function targetBlocks(h, g, x, w, m){
       L0.forEach((l, i) => T(g, l, x + 16, by + 1 + i*10, e.revenge ? RED : CREAM)); h.tipHit(x + 8, by - 2, w - 16, 12, 'raidTarget');
       L1.forEach((l, i) => T(g, l, x + 16, by + 1 + (L0.length + i)*10, FAINT)); const yy = by + 2 + (L0.length + L1.length)*10, bw = Math.floor((w - 40)/2);
       btn(h, g, x + 14, yy, bw, `SEND SCOUTS (${whole(scoutFee(G))})`, () => act(h, sendScouts(G, q), 'The scouts ride.'), canScout ? GOLD : FAINT, 'raidScouts');
-      btn(h, g, x + 20 + bw, yy, bw, 'PLAN THE RAID', () => { if (!canPlan) return say(h, e.why); m.plan = q.id; }, canPlan ? GOLD : FAINT, 'warband'); }}); }
+      btn(h, g, x + 20 + bw, yy, bw, 'PLAN THE RAID', () => { if (!canPlan) return say(h, e.why); m.plan = q.id; }, canPlan ? GOLD : FAINT, 'warband'); }}, ...undoBlocks(h, g, x, w, 'SCOUTS SENT', scoutsBack(G, q), 'The scouts are called back.', 'raidScouts')); }
   return B;
 }
 function planBlocks(h, g, x, w, m){
@@ -156,8 +158,8 @@ function chestBlocks(h, g, x, w){
   { const t = fortTier(G), F = fortRaising(G);
     B.push(h.tb(g, `THE WALLS  ·  ${FORT_WORD[t].toUpperCase()}`, x + 10, w - 20, GOLD, 2, 'fort'));
     if (t) B.push(h.tb(g, FORT_LINE[t], x + 10, w - 20, FAINT, 2));
-    if (F) B.push(h.tb(g, `The masons are at work on ${FORT_WORD[F.tier].toLowerCase()}: done ${onDay(Math.floor(F.done/1800) + 1, G)}.`, x + 10, w - 20, CREAM, 4));
-    else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); if (fortWhy(G)) B.push(h.tb(g, fortWhy(G), x + 10, w - 20, FAINT, 2, 'fort')); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', fortWhy(G) ? () => act(h, raiseFort(G), 'The masons begin.') : () => askFirst(h, {title: `Raise the walls to ${FORT_WORD[t + 1].toLowerCase()}?`, lines: [`${whole(fortPrice(G, t + 1))} gold is spent now; the masons need ${CHEST.fort.days[t]} days.`], yes: 'RAISE IT', act: () => act(h, raiseFort(G), 'The masons begin.')}), fortWhy(G) ? FAINT : GOLD)); } }
+    if (F) B.push(h.tb(g, `The masons are at work on ${FORT_WORD[F.tier].toLowerCase()}: done ${onDay(Math.floor(F.done/1800) + 1, G)}.`, x + 10, w - 20, CREAM, 4), ...undoBlocks(h, g, x, w, 'WALLS PAID FOR', workBack(G, 'fort'), 'The masons put down their tools.', 'fort'));
+    else if (t < 3){ B.push(h.tb(g, `Next: ${FORT_WORD[t + 1].toLowerCase()}. ${FORT_LINE[t + 1]} ${CHEST.fort.days[t]} days' work.`, x + 10, w - 20, FAINT, 2)); if (fortWhy(G)) B.push(h.tb(g, fortWhy(G), x + 10, w - 20, FAINT, 2, 'fort')); B.push(row(`RAISE IT (${whole(fortPrice(G, t + 1))})`, 'fort', fortWhy(G) ? () => act(h, raiseFort(G), 'The masons begin.') : () => askFirst(h, {title: `Raise the walls to ${FORT_WORD[t + 1].toLowerCase()}?`, lines: [`${whole(fortPrice(G, t + 1))} gold is spent now; the masons need ${CHEST.fort.days[t]} days.`, HALF_DAY], yes: 'RAISE IT', act: () => act(h, raiseFort(G), 'The masons begin.')}), fortWhy(G) ? FAINT : GOLD)); } }
   // R2
   { const on = insured(G), W = fixWar(G);
     B.push(h.tb(g, `INSURANCE ON THE VAULT  ·  ${on ? 'TAKEN' : 'NONE'}`, x + 10, w - 20, GOLD, 2, 'insure'));

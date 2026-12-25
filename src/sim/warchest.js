@@ -19,7 +19,7 @@
      hunts (M6.2) will hire through the same band.
    State g.realm.war (fort, fortAt, insure, chest, sell), empty on an older save. Deterministic: no dice here. */
 import { DAY, HOUR, dayNo, rankIndex, siteById } from './realm.js';
-import { trePay, trePrice, stewardMay, stewardActed, treNote } from './treasury.js';
+import { trePay, trePrice, stewardMay, stewardActed, treNote, mayBack, letBe, LET_BE } from './treasury.js';
 import { reserve } from './steward.js';
 import { earn } from './ledger.js';
 import { guildLevel } from './hall.js';
@@ -49,9 +49,9 @@ export const fortPrice = (g, t) => trePrice(g, CHEST.fort.base[t - 1] || 0);
 export const fortDef = g => CHEST.fort.def[fortTier(g) - 1] || 0;
 export function fortWhy(g){ const t = fortTier(g) + 1; if (!open(g)) return 'Opens at rank C.'; if (t > 3) return 'The Quarter is fortified as far as it goes.'; if (fortRaising(g)) return 'The masons are at work on the last tier.';
   if ((g.gold || 0) < fortPrice(g, t)) return 'The coffers cannot pay for it.'; return null; }
-export function raiseFort(g, by){ const why = fortWhy(g); if (why) return why; const W = fixW(g), t = W.fort + 1, cost = fortPrice(g, t);
+export function raiseFort(g, by){ const why = by === 'steward' && letBe(g, 'fort') ? LET_BE : fortWhy(g); if (why) return why; const W = fixW(g), t = W.fort + 1, cost = fortPrice(g, t);
   if (!trePay(g, cost, 'fort', `${FORT_WORD[t]} for the Quarter`)) return 'The coffers cannot pay for it.';
-  W.fortAt = {tier: t, start: g.clock || 0, done: (g.clock || 0) + CHEST.fort.days[t - 1]*DAY};
+  W.fortAt = {tier: t, start: g.clock || 0, done: (g.clock || 0) + CHEST.fort.days[t - 1]*DAY, cost, back: mayBack(g)};
   feed(g, `${by === 'steward' ? 'The Steward has the masons begin' : 'The masons begin'} ${FORT_WORD[t].replace(/^./, c => c.toLowerCase())} round the Quarter: ${CHEST.fort.days[t - 1]} days' work.`);
   return null; }
 /* ---------------------------------------------------------------- R2 insurance and ransom */

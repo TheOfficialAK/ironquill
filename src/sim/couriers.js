@@ -15,6 +15,7 @@
 import { isFront, isHealer } from './classes.js';
 import { placeById } from './world.js';
 import { DAY, HOUR, dayNo, along } from './realm.js';
+import { letBe } from './treasury.js';
 import { rosterCap, guildBeds, guildLevel } from './hall.js';
 import { anyCls } from './classes.js';
 import { TRAITS } from './people.js';
@@ -189,7 +190,7 @@ export function couriersHour(g){
 }
 /* at the town: buy what is still there, and pay for it now */
 /* a held piece the guild could not pay for goes back on its stall */
-function giveBack(g, place, svc, it){
+export function giveBack(g, place, svc, it){
   if (svc === 'tradepost'){ const P = g.realm.dyn && g.realm.dyn.post && g.realm.dyn.post.stock; if (P && P[place]) P[place].push(it); }
   else { const T = fixTown(g); T.stock.push(it); } }
 function shop(g, c){
@@ -235,11 +236,13 @@ function arrive(g, c){
   const nm = placeName(c.place), what = done.filter(Boolean);
   c.text = c.kind === 'walk' ? `${listOf(joined)} walked into the hall from ${nm} and joined the guild.`
     : c.kind === 'carrier' ? `A carrier from ${nm} brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} from the Company's pack to the hall.`
+    : c.kind === 'rider' && c.off ? `The rider you called back is home, and ${(K.items || []).length === 1 ? 'the piece is' : `the ${(K.items || []).length} pieces are`} in the stash again.`
     : c.kind === 'rider' ? `The Steward's rider came home to the hall with ${(K.items || []).length === 1 ? 'the piece' : `the ${(K.items || []).length} pieces`} the Company was not there to take.`
     : c.kind === 'runner' ? `A Wealdkin runner came in from ${nm} with ${listOf(what) || 'what the makers made'}, and went home again by the Greenway.`
     : c.kind === 'loot' ? `A carrier from ${nm} brought home what the horde dragged off: ${listOf(what)}.`
     : c.kind === 'auction' ? `The auction house's carrier from ${nm} reached the hall with ${listOf(what) || 'what the guild won'}.`
     : c.kind === 'messenger' ? `The forward camp's carrier brought ${listOf([(K.items || []).length ? ((K.items || []).length === 1 ? 'a piece of gear' : `${(K.items || []).length} pieces of gear`) : '', ...done.filter(Boolean)].filter(Boolean)) || 'its load'} to the hall${c.what ? ` (${c.what})` : ''}.`
+    : c.off ? 'The courier you called back is home at the hall.'
     : `The courier is back from ${nm}${what.length || joined.length ? ` with ${listOf([...what, ...joined.map(n => `${n}, who joins the guild`)])}` : ', empty-handed'}.`;
   if (c.kind !== 'messenger' || c.what || done.some(Boolean)) feed(g, c.text, {good: c.kind !== 'messenger' && (what.length > 0 || joined.length > 0)});      // the camp's daily rides of gear go unremarked; a relic, gems or curios coming home are told      // the camp's daily rides go unremarked
   if (['rider', 'carrier', 'messenger', 'loot'].includes(c.kind)) c.cargo = Object.assign({}, K, {items: [], gems: [], relics: [], curios: [], mats: {}, n: (K.items || []).length});      /* (the pieces are in the stash now, never in the saddlebags too: they keep their ids, so a piece was counted twice for a day; iq-m5-324b) */
@@ -264,6 +267,7 @@ export function courierLine(g, c){
   if (c.kind === 'messenger') return `The forward camp's carrier, taking the Company's haul to the hall: about ${h(c.end)} h.`;
   if (c.kind === 'supply') return `The guild's carrier, taking ${(c.cargo || {}).days || 0} days of stores out to the forward camp: there in about ${h(c.end)} h.`;
   if (c.kind === 'teacher') return `${c.who}, riding out to teach at the forward camp: there in about ${h(c.end)} h.`;
+  if (c.off && c.state === 'back') return `${c.kind === 'rider' ? `The rider you called back, with ${riderWhat(c)}` : 'The courier you called back'}: at the hall in about ${h(c.end)} h.`;
   if (c.kind === 'rider') return c.state === 'back' ? `The Steward's rider, riding home from ${nm}: at the hall in about ${h(c.end)} h.` : now >= c.end ? `The Steward's rider, waiting at ${nm} for the Company with ${riderWhat(c)}.` : `The Steward's rider, taking ${riderWhat(c)} to the Company at ${nm}: there in about ${h(c.end)} h.`;
   if (c.kind === 'loot' && c.state === 'back') return `A carrier with what the horde dragged off, riding to the hall from ${nm}: about ${h(c.end)} h.`;
   if (c.kind === 'carrier') return `A carrier with pieces from the Company's pack, riding to the hall from ${nm}: about ${h(c.end)} h.`;
@@ -335,7 +339,7 @@ function riderAt(g, c){ const T = g.realm && g.realm.trip, now = g.clock || 0, a
    and no more than one hire a week (with its own hiring, sim/steward.js) */
 export function stewardCourier(g, lackCls){
   const purse = (g.charter || {}).purse || 'Arm'; if (!lackCls || (purse === 'Save' && !isFront(lackCls) && !isHealer(lackCls))) return null;
-  if (autoBedsFree(g) <= 0 || couriersOut(g).some(c => c.by === 'steward')) return null;
+  if (letBe(g, 'courier') || autoBedsFree(g) <= 0 || couriersOut(g).some(c => c.by === 'steward')) return null;
   let best = null;
   for (const pl of courierPlaces(g)){ for (const s of servicesAt(pl).filter(q => SERVICE_USE[q.svc].what === 'recruits')){ for (const p of recruitsAt(g, pl, s.svc)){ if (p.cls !== lackCls) continue;
     const P = courierPlan(g, pl), cost = P.fee + p.fee; if (g.gold < reserve(g) + cost * (purse === 'Save' ? 3 : 1.5)) continue;

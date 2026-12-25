@@ -23,7 +23,7 @@ import { NODES, ROADS, HOUR, dayNo, MAP_H } from './realm.js';
 import { rawLine as roadLine } from './roadline.js';      // the roads' own lines (iq-m5-067): a bridge stands where the line meets the water (rawLine, iq-m5-067b: as reckoned before, so the bridges' speeds hold; the map lays the bridge on its own crossing)
 import { PLACES, placeById, RIVERS, COAST } from './world.js';
 import { realmRivers, coastLine, riverHalf, riverHalfAt, REALM_SCALE } from '../world/rules.js';
-import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen } from './treasury.js';
+import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, mayBack, letBe, LET_BE } from './treasury.js';
 
 export const ROAD_TUNE = {pave: {base: 5000, per: 100, pace: 40, foot: .9, coach: .95, daily: 2}, bridge: {base: 60000, days: 18, k: .93, narrow: .965, daily: 15}, inn: {base: 50000, days: 14, daily: 40, min: 400, max: 6, safe: .4}};
 export const ROAD_KINDS = {pave: 'Paving', bridge: 'A stone bridge', inn: 'A waystation'};
@@ -107,10 +107,10 @@ export function whyNotRoad(g, id, k){
 }
 /* fund a work on a stretch: 'you' or 'steward'; null when done, else why not */
 export function fundRoad(g, id, k, by){
-  const why = whyNotRoad(g, id, k); if (why) return why;
+  const why = by === 'steward' && letBe(g, `road:${id}:${k}`) ? LET_BE : whyNotRoad(g, id, k); if (why) return why;
   const s = stretchById(id), cost = roadCost(g, s, k), R = fixRoads(g), r = R[id] || (R[id] = {}), H = nowHour(g), days = roadDays(s, k);
   trePay(g, cost, 'roads', `${ROAD_KINDS[k]} on ${stretchName(s)}`);
-  r[k] = {start: H, until: H + days*24, done: null, by, cost};
+  r[k] = {start: H, until: H + days*24, done: null, by, cost, back: mayBack(g)};
   Object.assign(r[k], {shut: false, unpaid: 0, paidDay: dayNo(g)});      // (every road work has its keep: menders for the paving and the bridge, a warden and a cook at the inn)
   treFeed(g, `${by === 'steward' ? 'The Steward pays for' : 'The guild pays for'} ${k === 'pave' ? 'paving' : k === 'bridge' ? `a stone bridge over ${s.river.name}` : 'a waystation inn'} on ${stretchName(s)}: ${money(cost)} gold, about ${days} days of work.`, {good: true});
   return null;

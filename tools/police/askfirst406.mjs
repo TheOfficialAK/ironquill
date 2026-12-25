@@ -62,7 +62,7 @@ const SITES = [
   ['src/view/mustersheet.js', /askFirst\(h, \{title: `Move \$\{r\.n\} to \$\{mid\(q\.name\)\}\?`/, 'a squad\'s open seat filled from another squad'],
   ['src/view/hud.js', /askFirst\(this, \{title: `Hire a \$\{className\(p\.cls\)\} no squad needs\?`/, 'a hire nobody asked for'],
   ['src/view/dismisssheet.js', /askFirst\(h, \{title: `Take \$\{n\} out of \$\{P\.k === 'company'/, 'a hero page\'s REMOVE FROM PARTY'],
-  ['src/view/trecards.js', /spendAsk\(h, label, fn, col, lines\)/, 'the Treasury\'s spends']];
+  ['src/view/trecards.js', /spendAsk\(h, label, fn, col, lines, o\.back\)/, 'the Treasury\'s spends']];
 /* the changes that keep their own confirm */
 const KEPT = [['src/view/dismisssheet.js', /holdKey: key/, 'DISMISS\'s hold'], ['src/view/householdsheet.js', /'KEEP THEM'/, 'the household\'s LET GO'], ['src/view/hud.js', /fm\.letMaster = M\.id/, 'a master\'s LET GO'], ['src/view/questsheet.js', /'GIVE IT UP'/, 'a quest\'s GIVE IT UP']];
 

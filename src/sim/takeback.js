@@ -19,11 +19,17 @@ import { huntHang } from './hunts.js';
 import { declined, pactOf } from './together.js';
 import { fixLoans, loanAt } from './loans.js';
 import { legAt, reversePath } from './travel.js';
-import { fixForge, refundJob } from './forge.js';
+import { fixForge, refundJob, fixComm, MASTERS, SKY_NEED } from './forge.js';
+import { fixCouriers, giveBack } from './couriers.js';
+import { fixSvc } from './services.js';
+import { spend } from './ledger.js';
+import { fixTreasury, treRefund, leaveBe } from './treasury.js';
+import { FORT_WORD } from './warchest.js';
+import { fixQlog, lifeQ } from './questlog.js';
 import { refundProject, ROOMS } from './hall.js';
 import { ASKS, asksNow } from './allyasks.js';
 import { does, says, its } from './squadnames.js';
-import { poss } from './warband.js';
+import { poss, fixWar } from './warband.js';
 import { the } from './words.js';
 import { whole } from './numfmt.js';
 
@@ -160,3 +166,66 @@ export function loanBack(g, L){ if (!L || !fixLoans(g).includes(L) || !['rival',
       feed(g, `${L.name} turns for home: you take back the word given to ${L.guild}.`, {col: L.col}); return null; }}; }
 /* the points of a road walked so far */
 function part(p, f){ const L = len(p)*f, out = []; let acc = 0; for (let i = 0; i < p.length; i++){ if (i) acc += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc > L) break; out.push(p[i].slice(0, 2)); } return out.length ? out : [p[0].slice(0, 2)]; }
+
+/* ================================================================ part two: couriers, scouts, commissions, quests, works
+   A fee for the road (a courier, a rider, scouts, a letter of credit) comes back too within the first hour, so a slip of
+   the thumb costs nothing; after that it is spent. */
+const fresh = (g, at) => now(g) - at < HOUR;
+const feeWords = (g, at, n, what) => !(n > 0) ? '' : fresh(g, at) ? ` ${what} of ${whole(n)} gold comes back too, in this first hour.` : ` ${what} of ${whole(n)} gold does not come back.`;
+
+/* a courier riding out, or a rider with pieces for the Company: it turns where it is and rides home */
+function turnHome(g, c, t0, end, road){ const t = now(g), f = legAt(road.legs, Math.min(1, (t - t0)/Math.max(1, end - t0))), seg = part(road.pts, f.l), P = pointAt(road.pts, f.l), gone = Math.max(1, t - t0); seg.push(P);
+  Object.assign(c, {state: 'back', off: true, start: t, leave: t, end: t + gone, back: {pts: reversePath(seg), legs: [{t0: 0, t1: 1, l0: 0, l1: 1, mode: (road.legs.find(L => L.mode !== 'camp') || {mode: 'foot'}).mode}], hours: gone/HOUR}}); }
+const pointAt = (p, f) => { const L = len(p)*f; let acc = 0; for (let i = 1; i < p.length; i++){ const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + d >= L && d){ const k = (L - acc)/d; return [p[i - 1][0] + (p[i][0] - p[i - 1][0])*k, p[i - 1][1] + (p[i][1] - p[i - 1][1])*k]; } acc += d; } return p[p.length - 1].slice(0, 2); };
+export function courierBack(g, c){ if (!c || c.off || !fixCouriers(g).list.includes(c)) return null; const t = now(g), C = fixCouriers(g);
+  const pay = () => { if (c.fee && fresh(g, c.sent != null ? c.sent : c.start)){ spend(g, -c.fee, 'couriers'); c.fee = 0; } };
+  if (c.kind === 'courier' && c.state === 'out') return {why: t >= c.arrive ? 'It is in the town, buying.' : null, say: `It rides home from where it is, about ${hoursW((t - c.start)/HOUR)}. Nothing is bought yet: the town keeps its goods, and you your gold.${feeWords(g, c.start, c.fee, 'Its fee')}`,
+    go(){ if (this.why) return this.why; const S = fixSvc(g);
+      for (const o of c.orders) if (o.held){ delete S.taken[o.k === 'item' ? o.uid : o.key]; if (o.k === 'item' && o.snap && o.snap.it && (o.svc === 'tradepost' || (c.place === 'town' && o.svc === 'market'))) giveBack(g, c.place, o.svc, o.snap.it); }      /* (what was set aside goes back on its stall, as when the gold is short) */
+      pay(); c.orders = []; c.cargo = {}; turnHome(g, c, c.start, c.arrive, c.out); if (c.by === 'steward') leaveBe(g, 'courier');
+      feed(g, `The courier for ${placeName(c.place)} turns for home: you call it back.`); return null; }};
+  if (c.kind !== 'rider' || c.by === 'camp' || c.state !== 'ride') return null; const n = ((c.cargo || {}).items || []).length;
+  return {why: c.sent !== c.start ? 'It has ridden on after the Company, too far to call back.' : t >= c.end ? 'It is there already, waiting for the Company.' : null,
+    say: `It rides home from where it is, about ${hoursW((t - c.start)/HOUR)}, and ${n === 1 ? 'the piece goes' : 'the pieces go'} back in the stash. The Steward sends no other for three days.${feeWords(g, c.start, c.fee, 'Its fee')}`,
+    go(){ if (this.why) return this.why; pay(); turnHome(g, c, c.start, c.end, c.back); C.lastRider = t; feed(g, 'The rider with the Company\'s gear turns for home: you call it back.'); return null; }}; }
+
+/* scouts sent to a rival's hall */
+export function scoutsBack(g, q){ const W = fixWar(g), S = q && W.scouts[q.id], t = now(g); if (!S || S.ready || S.at <= t || S.by === 'ally') return null;
+  return {why: null, say: `They come home with no report.${S.was ? ' The last report stands.' : ''}${S.fee == null ? ' Their fee does not come back.' : feeWords(g, S.sent, S.fee, 'Their fee')}`,
+    go(){ if (S.fee && fresh(g, S.sent)){ W.chest = (W.chest || 0) + (S.chest || 0); if (S.fee > (S.chest || 0)) treRefund(g, S.fee - (S.chest || 0), 'raids', `Scouts to ${poss(q.name)} hall called back`); }
+      if (S.was) W.scouts[q.id] = S.was; else delete W.scouts[q.id]; leaveBe(g, 'scout:' + q.id); feed(g, `The scouts sent to ${poss(q.name)} hall are called back.`, {rival: q.id}); return null; }}; }
+
+/* a master's commission, in its first day */
+export function commBack(g, c){ const L = fixComm(g); if (!c || c.done || !L.includes(c)) return null; const M = MASTERS[c.master], P = {gold: c.cost, mats: c.mats};
+  const why = !c.mats ? 'It was ordered before orders could be taken back.' : now(g) - c.start >= 24*HOUR ? `${M.name} is well into it.` : null;
+  return {why, say: `All of it comes back: ${paidWords(P)}${c.sky ? `, and the ${SKY_NEED} skyiron` : ''}. Only in the first day of the work.`,
+    go(){ if (why) return why; treRefund(g, c.cost, 'commission', `${M.name}: the commission for ${c.hero} called off`); for (const [k, n] of Object.entries(c.mats)) g.materials[k] = (g.materials[k] || 0) + n; if (c.sky) g.materials.skyiron = (g.materials.skyiron || 0) + SKY_NEED;
+      L.splice(L.indexOf(c), 1); leaveBe(g, `comm:${c.hero}:${c.slot}`); feed(g, `${M.name} puts down the piece for ${c.hero} before it is begun in earnest: everything paid comes back.`); return null; }}; }
+
+/* a quest just taken up: handed back as it was offered, on the same terms, before anything of it is done */
+const TOOK = 'You take it up.', hourOf = g => g.realm.lastHour != null ? g.realm.lastHour : Math.floor(now(g)/HOUR);
+export function questBack(g, key){ const q = lifeQ(g, key); if (!q || q.state !== 'open' || q.by !== 'you' || q.wasUntil == null || q.step) return null;
+  const H = hourOf(g), i = (q.beats || []).findIndex(b => b.text === TOOK), after = i < 0 ? 9 : q.beats.slice(i + 1).filter(b => !b.text.startsWith('A choice')).length; if (H - q.taken >= 24 || after || q.fork) return null;      /* (past its first day, or begun: GIVE IT UP on its card) */
+  const why = (q.steps || []).some(s => s.qd && s.site) ? 'The place it leads to is found already. You can still give it up.' : H > q.wasUntil ? 'The offer has run out since. You can still give it up.' : null;
+  return {why, say: 'It goes back among the offers on the same terms, and nobody thinks less of the guild. The Steward will not take it up for you.',
+    go(){ if (why) return why; const Q = fixQlog(g), R = g.realm; q.beats.splice(i); Object.assign(q, {state: 'offered', until: q.wasUntil, by: null, handed: true}); for (const k of ['taken', 'ask', 'wasUntil']) delete q[k];
+      if (Q.track === key) Q.track = null; if (R.next && R.next.quest === key) R.next = null; feed(g, `You hand back "${q.name}". It is still on offer.`); return null; }}; }
+
+/* ---------------------------------------------------------------- Treasury works, until half a day into the work */
+/* k the kind of work, id its place, stretch, wing, family or dungeon, sub the road's part or the work's own record */
+export function workBack(g, k, id, sub){ const R = g.realm, T = fixTreasury(g), W = R.war || {}, P = placeById(id), at = P ? P.name : '', drop = (o, x) => { if (o) delete o[x]; };
+  const list = (R.works || {})[id] || [], unlist = w => { const i = list.indexOf(w); if (i >= 0) list.splice(i, 1); if (!list.length) drop(R.works, id); };
+  const K = {
+    work: () => [sub, sub && sub.kind === 'rebuild' ? 'rebuild' : 'works', `work:${id}:${sub && sub.kind}`, `The work in ${at}`, () => unlist(sub)],
+    monument: () => [sub, 'monument', 'monument:' + id, `The statue in ${at}`, () => unlist(sub)],
+    chapter: () => [(R.chapters || {})[id], 'chapter', 'chapter:' + id, `The chapter house in ${at}`, () => { drop(R.chapters, id); unlist(list.find(w => w.id === 'chapter')); }],
+    memorial: () => [T.memorial, 'monument', 'memorial', 'The founders\' memorial', () => { T.memorial = null; }],
+    road: () => [((R.roads || {})[id] || {})[sub], 'roads', `road:${id}:${sub}`, 'The work on the road', () => { drop(R.roads[id], sub); if (!Object.keys(R.roads[id]).length) drop(R.roads, id); }],
+    wing: () => [(T.wings || {})[id], 'wings', 'wing:' + id, 'The new wing', () => drop(T.wings, id)],
+    fort: () => [W.fortAt, 'fort', 'fort', W.fortAt ? FORT_WORD[W.fortAt.tier] : '', () => { W.fortAt = null; }],
+    study: () => [(T.studies || {})[id], 'scholars', 'study:' + id, 'The study', () => drop(T.studies, id)],
+    survey: () => [(T.surveys || {})[id], 'scholars', 'survey:' + id, 'The survey', () => drop(T.surveys, id)],
+  }[k]; const [r, item, key, name, undo] = K(); if (!r || !r.back || r.opened || (k === 'fort' ? now(g) >= r.done : r.done != null)) return null; const B = r.back;
+  const why = r.help ? 'The Company has worked on it already.' : now(g) >= B.until ? (k === 'study' ? 'The scholars are well into it.' : k === 'survey' ? 'The cartographer is well on the way.' : 'The builders are at work: the stone and timber are bought.') : null, kept = k === 'chapter' && r.paidDay > Math.floor(r.bought/24) + 1;
+  return {why, say: `All ${whole(r.cost)} gold comes back${kept ? ', but not the keep paid since' : ''}. Only until ${k === 'survey' ? 'half a day on the road' : 'half a day into the work'}.${feeWords(g, B.at, B.fee, 'The letter\'s fee')}`,
+    go(){ if (why) return why; undo(); treRefund(g, r.cost + (fresh(g, B.at) ? B.fee : 0), item, `${name} called off`); leaveBe(g, key); feed(g, `${name} is called off before the work began in earnest: the ${whole(r.cost)} gold comes back.`); return null; }}; }

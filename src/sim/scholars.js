@@ -16,7 +16,7 @@ import { HOUR, dayNo, SITES, siteById, roman } from './realm.js';
 import { FAMILIES, BEST_TIERS } from './monsters.js';
 import { pathBetween, legHours } from './company.js';
 import { wingOn, WING_TUNE } from './wings.js';
-import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
+import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury, mayBack, letBe, LET_BE } from './treasury.js';
 
 export const SCHOLAR_TUNE = {study: {base: 8000, days: 12, share: .1}, survey: {base: 3000, perGrade: 1000, work: 3, days: 45, door: 1.08, traps: 2}};
 const nowHour = g => Math.floor((g.clock || 0) / HOUR);
@@ -37,9 +37,9 @@ export function whyNotStudy(g, fam){
   if (!studyGain(g, fam)) return 'Nothing more for scholars to add until the next tier.'; if ((g.gold || 0) < studyCost(g, fam)) return 'Not enough gold.'; return null;
 }
 export function orderStudy(g, fam, by){
-  const why = whyNotStudy(g, fam); if (why) return why; const cost = studyCost(g, fam), H = nowHour(g), days = studyDays(g);
+  const why = by === 'steward' && letBe(g, 'study:' + fam) ? LET_BE : whyNotStudy(g, fam); if (why) return why; const cost = studyCost(g, fam), H = nowHour(g), days = studyDays(g);
   trePay(g, cost, 'scholars', `A study of ${FAMILIES[fam].plural}`);
-  fixS(g).studies[fam] = {tier: tierOf(killsOf(g, fam)), start: H, until: H + days*24, done: null, by};
+  fixS(g).studies[fam] = {tier: tierOf(killsOf(g, fam)), start: H, until: H + days*24, done: null, by, cost, back: mayBack(g)};
   treFeed(g, `${by === 'steward' ? 'The Steward pays' : 'The guild pays'} the scholars of the Highmoor college ${money(cost)} gold to study the ${FAMILIES[fam].plural}: about ${days} days of reading, dissecting and arguing${wingOn(g, 'library') ? ', in the guild\'s own library' : ''}.`, {good: true});
   return null;
 }
@@ -56,10 +56,10 @@ export function whyNotSurvey(g, siteId){
   if ((g.gold || 0) < surveyCost(g, siteId)) return 'Not enough gold.'; return null;
 }
 export function orderSurvey(g, siteId, by){
-  const why = whyNotSurvey(g, siteId); if (why) return why; const s = siteById(siteId), cost = surveyCost(g, siteId), H = nowHour(g);
+  const why = by === 'steward' && letBe(g, 'survey:' + siteId) ? LET_BE : whyNotSurvey(g, siteId); if (why) return why; const s = siteById(siteId), cost = surveyCost(g, siteId), H = nowHour(g);
   const hours = Math.round(legHours(g, pathBetween('hall', siteId, g))), ready = H + hours + SCHOLAR_TUNE.survey.work*24;
   trePay(g, cost, 'scholars', `A survey of ${s.name}`);
-  fixS(g).surveys[siteId] = {start: H, ready, until: ready + SCHOLAR_TUNE.survey.days*24, by};
+  fixS(g).surveys[siteId] = {start: H, ready, until: ready + SCHOLAR_TUNE.survey.days*24, by, cost, back: mayBack(g)};
   treFeed(g, `${by === 'steward' ? 'The Steward sends' : 'The guild sends'} a cartographer to survey ${s.name} (Grade ${roman(s.grade)}): ${money(cost)} gold; about ${Math.max(1, Math.round(hours/24))} day${Math.round(hours/24) > 1 ? 's' : ''} on the road and three days of work.`, {good: true});
   return null;
 }

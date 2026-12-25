@@ -7,8 +7,8 @@
      fastest clear; where its party is now; its deeds; what has passed between it and the guild, and where that leaves
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
-import { companyBack, loanBack } from '../sim/takeback.js';
-import { backBlock } from './takeback.js';
+import { companyBack, loanBack, courierBack } from '../sim/takeback.js';
+import { backBlock, undoBlocks } from './takeback.js';
 import { gateAsk, answerGate } from '../sim/gatebeast.js';
 import { hordeAsk, callForHorde, SLIM } from '../sim/monraid.js';
 import { sheetHead } from './ironhead.js';
@@ -150,7 +150,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'FOLLOW THEM ON THE MAP', null); h.hits[h.hits.length - 1].fn = () => { h.modal = null; h.followSquadOn(q.id); }; h.withTip('followSquad'); }});
       B.push(h.tbGo(g, 'Heroes outside the Company serve in squads on their own contracts and their own quests, a little under their level; they bring the guild a share of gold and renown. You can call them home.', x + 10, w - 20, FAINT, 2, 'SQUADS', () => h.open({k: 'company', tab: 'squads', prev: h.modal}), 'company', 'squads')); } }
   else if (U.k === 'courier'){ const c = ((R.couriers || {}).list || []).find(z => z.id === U.id && z.state !== 'done'); title = c && c.kind === 'teacher' ? 'THE TRAINER' : 'THE GUILD\'S RIDER';
-    B.push(h.tb(g, c ? courierLine(G, c) : 'Home again.', x + 10, w - 20, CREAM, 3, 'couriers')); }
+    B.push(h.tb(g, c ? courierLine(G, c) : 'Home again.', x + 10, w - 20, CREAM, 3, 'couriers'), ...undoBlocks(h, g, x, w, c && c.kind === 'rider' ? 'RIDER SENT' : 'COURIER SENT', courierBack(G, c), 'It turns for home.', 'couriers')); }
   else if (U.k === 'loan'){ const q = ((R.loans || []).find ? R.loans : []).find(z => z.id === U.id), hh = q && G.heroes[q.name], fi = q && q.kind === 'finder'; title = fi ? 'OUT ON A RUN' : 'A HERO LENT OUT';      // (a finder run, iq-m5-211)      // (sim/loans.js, iq-m5-144)
     if (!q || !hh) B.push(h.tb(g, 'Home again at the hall.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, `${q.name} (${hh.cls}, level ${hh.lv || 1})`, x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, loanLine(G, q) + '.', x + 10, w - 20, CREAM, 3, fi ? 'finderRun' : 'loan'));
