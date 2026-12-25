@@ -1590,7 +1590,7 @@ export const TOPICS = [
   {id: 'squad_urgent', feat: ['iq-m5-327'], where: 'hall,town,camp', w: 1.5,
     live: g => { const q = ((g.squads && g.squads.list) || []).find(z => z.trip && z.trip.urgent); const s = q && siteById(q.trip.site); return q && s ? {squad: q.name, site: s.name} : null; },
     say: L('{squad} took the urgent notice. Good for them.', 'proud|{squad} rode for {site} the day the notice went up.', 'Half again the gold, if {squad} can be quick about it.',
-      'tense|An urgent notice. I hope {squad} went in with open eyes.', 'wry|{squad} got to the board before we did.'),
+      'tense|An urgent notice. I hope {squad} looked before they leapt.', 'wry|{squad} got to the board before we did.'),
     ex: L(['Who took the urgent notice?', '{squad}. They\'re on the road to {site} now.'], ['Will they make it in time?', 'If they don\'t dawdle. The Steward reckoned they would.'],
       ['proud|Is that one of ours on the urgent notice?', 'It is. {squad}, off to {site}.']),
     house: L('{squad} left before breakfast. An urgent notice, the clerk said.', 'The clerk struck the urgent notice off. {squad} took it.'),
