@@ -93,7 +93,7 @@ export function callBack(g, k){ const T = g.realm && g.realm.together, key = CAL
   const why = S.squad != null ? (!q || !q.trip || q.trip.call == null || q.trip.recalled ? null : canTurn(g, q) ? null : `${does(q.name, 'is') === 'are' ? 'They are' : 'It is'} there already, beside ${name}.`)
     : k === 'hold' ? (Tr && Tr.phase === 'home' && Tr.place === dest ? 'The Company is in the town already, beside them.' : null) : S.set ? 'The Company is on the road with them already.' : null;
   const who = q ? `${q.name.replace(/^./, c => c.toUpperCase())} ${does(q.name, 'turns')} for home.` : Tr && Tr.phase === 'out' && (Tr.dest || Tr.site) === dest ? 'The Company finishes this road, then goes where you or the Steward send it.' : 'The Company stays free for other work.';
-  return {why, say: `${who} ${still ? `${poss(name)} call waits under CALLS again, to answer another way.` : `${name} go on without you.`} ${twice ? 'You took one back from them not long ago, so this cools the pact as a no would.' : 'No hard feelings this time; a second within four weeks would cool the pact.'}`,
+  return {why, say: `${who} ${still ? `${poss(name)} call waits under CALLS again, to answer another way.` : `${name} will go on without you.`} ${twice ? 'You took one back from them not long ago, so this cools the pact as a no would.' : 'No hard feelings this time; a second within four weeks would cool the pact.'}`,
     go(){ if (why) return why; const R = g.realm; T.backs = Object.assign({}, T.backs, {[id]: dayNo(g)});
       if (q && q.trip && q.trip.call != null){ recall(g, q, `the «G» takes back its help for ${name}`); q.trip.gone = true; }
       if (R.next && R.next[flag]) R.next = null;
@@ -150,7 +150,7 @@ const undoStand = (g, id, U) => { const q = (((g.realm.rivals || {}).list) || []
 /* ---------------------------------------------------------------- a hero lent, or sent on another guild's run */
 export function loanBack(g, L){ if (!L || !fixLoans(g).includes(L) || !['rival', 'finder'].includes(L.kind) || L.phase === 'back') return null; const t = now(g);
   const why = L.phase === 'job' ? `${L.name} is in the dungeon with ${L.guild} already.` : L.phase !== 'out' ? `${L.name} is there already, waiting with ${L.guild}.` : null, gone = Math.max(1, t - L.start);
-  return {why, say: `${L.name} turns round and walks home, about ${hoursW(gone/HOUR)}. ${L.guild} manage without, and nothing is paid.`,
+  return {why, say: `${L.name} turns round and walks home, about ${hoursW(gone/HOUR)}. ${L.guild} will manage without, and nothing is paid.`,
     go(){ if (why) return why; const P = loanAt(g, L).pt, f = legAt((L.path || {}).legs, (t - L.start)/Math.max(1, L.end - L.start)).l, seg = part(L.path, f); seg.push(P.slice(0, 2));
       if (L.undo){ const P0 = pactOf(g, L.from); if (P0 && L.undo.warm) P0.warm -= L.undo.warm; undoStand(g, L.from, L.undo); }      /* (an ally thinks of you as before you said yes) */
       Object.assign(L, {phase: 'back', off: true, to: L.home || 'hall', start: t, end: t + gone, path: reversePath(seg), res: {fell: true, won: false, gold: 0, fee: 0, xp: 0, renown: 0, hurt: 0}});
