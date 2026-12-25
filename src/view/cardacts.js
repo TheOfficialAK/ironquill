@@ -57,7 +57,7 @@ export function cardActs(hud, G, it, v, o){
   const at = who && G.heroes[who] && !never(G, who, it) ? looseAt(G, it) || (ordered(G, it) ? 'road' : null) : null;
   // the hero is not where it is: order it on them for later, or call that off; the card stays (433)
   if (at && gearSpot(G, who) !== at){ const on = ordered(G, it), co = ['company', 'dungeon'].includes(gearSpot(G, who));
-    out.push({label: on ? 'DON\'T WEAR IT' : at === 'camp' && co ? 'WEAR IT AT CAMP' : at === 'company' && co ? 'WEAR IT ONCE OUT' : 'WEAR IT WHEN HOME', main: true, stay: true, tip: 'wearLater',
+    out.push({label: on ? 'CANCEL ORDER' : at === 'camp' && co ? 'WEAR IT AT CAMP' : at === 'company' && co ? 'WEAR IT ONCE OUT' : 'WEAR IT WHEN HOME', main: true, stay: true, tip: 'wearLater',
       fn: () => { if (on) cancelWear(G, it); else orderWear(G, who, slot, it); forgetVerdict(it); say(on ? `Called off: ${the(it.name)} is the Steward's to place again.` : orderLine(G, it)); }}); }
   else if (at) out.push({label: 'WEAR IT', main: true, stay: true, tip: 'wearIt', fn: () => { const r = wearPiece(G, who, slot, it); say(r === 'ok' ? `${who} wears ${the(it.name)}.` : `${The(it.name)} is not here any more.`); if (hud.sel === it.uid) hud.sel = null; }});
   if ((G.stash || []).includes(it) && !it.locked && (v.k === 'sell' || v.k === 'scrap')){

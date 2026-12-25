@@ -38,7 +38,7 @@ export async function wear(o = {}){ const [out, err] = errs(); if (!globalThis.I
 
 export async function later(o = {}){ const [out, err] = errs(); if (!globalThis.Image) globalThis.Image = class {};
   const CA = await imp('src/view/cardacts.js'), V = await imp('src/sim/verdict.js'), I = await imp('src/sim/items.js'), Rg = await imp('src/sim/rng.js'), PK = await imp('src/sim/pack.js'), GE = await imp('src/sim/gear.js'), CO = await imp('src/sim/couriers.js'), G = await imp('src/sim/guild.js'), DI = await imp('src/sim/dismiss.js');
-  const staff = (g, lv, k) => Object.assign(I.makeItem(Rg.rng(k || 8), lv, 1, 'rar', {slot: 'weapon', kind: I.KIT.mage.weapon[0]}), {uid: 'i' + (g.nextItem++)}), ON = /^WEAR IT (WHEN HOME|ONCE OUT|AT CAMP)$/, OFF = 'DON\'T WEAR IT';
+  const staff = (g, lv, k) => Object.assign(I.makeItem(Rg.rng(k || 8), lv, 1, 'rar', {slot: 'weapon', kind: I.KIT.mage.weapon[0]}), {uid: 'i' + (g.nextItem++)}), ON = /^WEAR IT (WHEN HOME|ONCE OUT|AT CAMP)$/, OFF = 'CANCEL ORDER';
   const act = (g, it, who, re) => CA.cardActs({}, g, it, V.gearVerdict(g, it), {who, slot: 'weapon'}).find(a => re.test ? re.test(a.label) : a.label === re), said = (g, re) => g.realm.feed.some(f => re.test(f.text)), W = 'src/sim/gear.js wearOrders';
   const away = async (lv, k) => { const q = await guild(), it = staff(q.g, lv, k); q.g.stash.push(it); q.at('home', 'town'); return {...q, it}; };
   // on, off, on: a better and a worse piece alike; off leaves the save as it was, a piece kept for them before stays kept
