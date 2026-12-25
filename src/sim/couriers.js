@@ -215,7 +215,7 @@ function shop(g, c){
 /* home at the hall: everything it carried is added, the recruits join */
 function arrive(g, c){
   const K = c.cargo || {}, done = [], now = g.clock || 0;
-  for (const it of K.items || []){ const s = Object.assign({}, it); if (!s.uid || (c.kind !== 'messenger' && c.kind !== 'carrier' && c.kind !== 'rider')) s.uid = 'i' + (g.nextItem++); if (s.got){ s.home = now; s.via = c.kind; } g.stash.push(s); done.push(c.kind === 'messenger' || c.kind === 'carrier' ? null : it.name); }
+  for (const it of K.items || []){ const s = Object.assign({}, it); if (!s.uid || (c.kind !== 'messenger' && c.kind !== 'carrier' && c.kind !== 'rider' && c.kind !== 'loot')) s.uid = 'i' + (g.nextItem++); if (s.got){ s.home = now; s.via = c.kind; } g.stash.push(s); done.push(c.kind === 'messenger' || c.kind === 'carrier' ? null : it.name); }
   if (K.draughts){ const T = fixTown(g); T.draughts = Math.min(DRAUGHT_CAP, (T.draughts || 0) + K.draughts); done.push(`${K.draughts} healing draughts`); }
   if ((K.gems || []).length){ addGems(g, K.gems); done.push(K.gems.length === 1 ? 'a gem' : `${K.gems.length} gems`); }
   for (const b of K.books || []) gainBook(g, rng(hashSeed('courierbook', b.key, g.realm.seed)), `Brought by courier from the library in ${placeName(c.place)}`, b.cls);
@@ -237,11 +237,12 @@ function arrive(g, c){
     : c.kind === 'carrier' ? `A carrier from ${nm} brought ${(K.items || []).length === 1 ? 'a piece' : `${(K.items || []).length} pieces`} from the Company's pack to the hall.`
     : c.kind === 'rider' ? `The Steward's rider came home to the hall with ${(K.items || []).length === 1 ? 'the piece' : `the ${(K.items || []).length} pieces`} the Company was not there to take.`
     : c.kind === 'runner' ? `A Wealdkin runner came in from ${nm} with ${listOf(what) || 'what the makers made'}, and went home again by the Greenway.`
+    : c.kind === 'loot' ? `A carrier from ${nm} brought home what the horde dragged off: ${listOf(what)}.`
     : c.kind === 'auction' ? `The auction house's carrier from ${nm} reached the hall with ${listOf(what) || 'what the guild won'}.`
     : c.kind === 'messenger' ? `The forward camp's carrier brought ${listOf([(K.items || []).length ? ((K.items || []).length === 1 ? 'a piece of gear' : `${(K.items || []).length} pieces of gear`) : '', ...done.filter(Boolean)].filter(Boolean)) || 'its load'} to the hall${c.what ? ` (${c.what})` : ''}.`
     : `The courier is back from ${nm}${what.length || joined.length ? ` with ${listOf([...what, ...joined.map(n => `${n}, who joins the guild`)])}` : ', empty-handed'}.`;
   if (c.kind !== 'messenger' || c.what || done.some(Boolean)) feed(g, c.text, {good: c.kind !== 'messenger' && (what.length > 0 || joined.length > 0)});      // the camp's daily rides of gear go unremarked; a relic, gems or curios coming home are told      // the camp's daily rides go unremarked
-  if (['rider', 'carrier', 'messenger'].includes(c.kind)) c.cargo = Object.assign({}, K, {items: [], gems: [], relics: [], curios: [], mats: {}, n: (K.items || []).length});      /* (the pieces are in the stash now, never in the saddlebags too: they keep their ids, so a piece was counted twice for a day; iq-m5-324b) */
+  if (['rider', 'carrier', 'messenger', 'loot'].includes(c.kind)) c.cargo = Object.assign({}, K, {items: [], gems: [], relics: [], curios: [], mats: {}, n: (K.items || []).length});      /* (the pieces are in the stash now, never in the saddlebags too: they keep their ids, so a piece was counted twice for a day; iq-m5-324b) */
 }
 
 /* where a traveller is on the map now: {x, y, dx, dy, mode, back} (map pixels) or null */
@@ -264,6 +265,7 @@ export function courierLine(g, c){
   if (c.kind === 'supply') return `The guild's carrier, taking ${(c.cargo || {}).days || 0} days of stores out to the forward camp: there in about ${h(c.end)} h.`;
   if (c.kind === 'teacher') return `${c.who}, riding out to teach at the forward camp: there in about ${h(c.end)} h.`;
   if (c.kind === 'rider') return c.state === 'back' ? `The Steward's rider, riding home from ${nm}: at the hall in about ${h(c.end)} h.` : now >= c.end ? `The Steward's rider, waiting at ${nm} for the Company with ${riderWhat(c)}.` : `The Steward's rider, taking ${riderWhat(c)} to the Company at ${nm}: there in about ${h(c.end)} h.`;
+  if (c.kind === 'loot' && c.state === 'back') return `A carrier with what the horde dragged off, riding to the hall from ${nm}: about ${h(c.end)} h.`;
   if (c.kind === 'carrier') return `A carrier with pieces from the Company's pack, riding to the hall from ${nm}: about ${h(c.end)} h.`;
   if (c.state === 'out') return `A courier riding to ${nm} for ${listOf(c.orders.map(lineWord))}: there in about ${h(c.arrive)} h, home in about ${h(c.end)} h.`;
   if (c.state === 'back') return now < c.leave ? `A courier in ${nm}, buying: home in about ${h(c.end)} h.` : `A courier riding home from ${nm}: at the hall in about ${h(c.end)} h.`;

@@ -32,6 +32,7 @@ import { qdFetch, qdLive, qdJournal, qdReady } from './questdungeons.js';
 import { placeName, questReach, companyParty, nextStop, legHours, pathBetween } from './company.js';
 import { onDay } from './calendar.js';
 import { setEntries } from './sets.js';      // item sets' quests (iq-m5-217)      // epic journeys in the quest book (iq-m5-187)
+import { lootEntries } from './lostraid.js';
 import { theftEntries, theftHour } from './theft.js';      // stolen pieces won back (413)
 
 export const QLOG_TUNE = {stuck: 18, idle: 10, reach: 6, every: 4};      // hours a pursued town step may hold the Company; days an accepted quest may sit unworked before the policing asks why; reach, every: a town quest's errand the Steward runs on its own, within so many hours' journey, at most once every so many days
@@ -133,6 +134,7 @@ export function stewardOrder(g, log){
     let sc; if (e.tracked) sc = 1e6;
     else if (e.src === 'arc'){ if (!storyPaced(g, e.key.slice(4), from)) continue; sc = e.main ? 60 : 30; }
     else if (e.src === 'set') sc = 12;      // an item set's quest: after the story and the towns' (sim/sets.js)
+    else if (e.src === 'horde') continue;      // (a squad's work, or the Company's by lootForCompany)
     else if (e.src === 'theft'){ if (e.target.far) continue; sc = 40; }      // a stolen piece bought back from the fence (sim/theft.js)
     else { const q = lifeQ(g, e.key); if (!q || e.target.far) continue; const left = q.until != null ? q.until - H : 1e9; sc = questWorth(g, q) + (left < 48 ? 80 : 0); }
     const to = e.target.place || e.target.site, hrs = to && to !== from ? legHours(g, pathBetween(from, to, g)) : 0; out.push({key: e.key, title: e.title, score: sc - hrs*1.5}); }
@@ -141,6 +143,7 @@ export const lifeQ = (g, key) => key && key.startsWith('life:') ? ((g.life || {}
 
 /* the Steward's line on a card: what he will do and when, or why not and what would let him (in his voice) */
 function osricLine(g, e, order){
+  if (e.src === 'horde') return e.stew;
   if (e.src === 'theft') return e.state === 'done' ? null : e.tracked && e.target && e.target.place ? `You asked for this one first. I will take the Company to ${placeName(e.target.place)} and buy it back as soon as the hall is safe and the wounded are seen to.` : e.stew;
   if (e.src === 'set') return e.state === 'done' ? null : e.tracked ? 'You asked for this one first. I will take the Company there as soon as the hall is safe and the wounded are seen to.' : 'I take the Company there now and then, between other work. PURSUE NOW if you want the set sooner.';
   if (e.src === 'epic') return e.state === 'done' ? null : e.state === 'inhand' ? 'The Company is on its way. It waits while you are away, so nothing is missed.' : e.ready ? 'I think the Company is ready for this. TAKE IT ON and we make for the trailhead. I never begin one on my own.' : `Not yet: ${(e.why || [])[0] || 'the Company is not ready'}. I will say when it is.`;
@@ -192,6 +195,7 @@ export function questLog(g){
       chosen: q.fork && K.fork ? ((K.fork.opts.find(o => o.id === q.fork.id) || {}).label || null) : null}); }
   for (const e of epicEntries(g)) out.push(e);
   for (const e of setEntries(g)) out.push(e);      // the item sets' quests (sim/sets.js, iq-m5-217)
+  for (const e of lootEntries(g)) out.push(e);      // what a horde dragged off (sim/lostraid.js)
   for (const e of theftEntries(g)){ e.target = farOf(g, e.target, e.key); out.push(e); }      // a stolen piece to win back (sim/theft.js, 413)
   for (const d of J.done) out.push({key: 'arc:' + d.id, src: 'arc', kind: KIND_WORD[d.kind], tip: 'journal', main: d.kind === 'main', title: d.title, state: 'done', tracked: false, need: d.end, where: null, why: KIND_WHY[d.kind], target: null, day: d.day, beats: [], terms: [], needs: []});
   const order = stewardOrder(g, out);
@@ -229,13 +233,13 @@ export function declineQuest(g, key){
   const q = lifeQ(g, key); if (q){ q.state = 'dropped'; q.end = hourOf(g); q.why = 'you turned it down'; beat(q, hourOf(g), 'The guild turns it down, politely.'); }
   feedLine(g, `You turn down "${e.title}".`); return `"${e.title}" is turned down.`; }
 /* what giving a quest up costs, said before it is done */
-export function giveUpCost(g, key){ const e = questEntry(g, key); if (!e) return null; if (!e.canDrop) return e.main ? 'The guild\'s own story cannot be given up.' : e.src === 'set' ? 'A set\'s quest stays in the book until the set is whole: the Steward only goes now and then.' : 'A town\'s thanks cannot be given up.';
+export function giveUpCost(g, key){ const e = questEntry(g, key); if (!e) return null; if (!e.canDrop) return e.main ? 'The guild\'s own story cannot be given up.' : e.src === 'set' ? 'A set\'s quest stays in the book until the set is whole: the Steward only goes now and then.' : e.src === 'horde' ? 'It stays in the book until the pieces are home.' : 'A town\'s thanks cannot be given up.';
   if (e.src === 'arc') return 'It stays in the log: take it up again whenever you like.';
   if (e.kind === 'A LOCAL LEGEND') return 'Nobody minds: it goes back among the LEGENDS, and the Company may look into it on another stay.';
   const n = e.giver ? e.giver.name.split(' ')[0] : 'The one who asked'; return `${n} will not forget it: a little goodwill lost, and ${e.giver ? e.giver.placeName : 'the town'} hears of it.`; }
 export function dropQuest(g, key){
   const Q = fixQlog(g), e = questEntry(g, key); if (!e || !['accepted', 'inhand'].includes(e.state)) return 'That quest is not in hand.';
-  if (!e.canDrop) return e.main ? 'The guild\'s own story cannot be given up.' : e.src === 'set' ? 'A set\'s quest stays in the book until the set is whole.' : 'A town\'s thanks cannot be given up.';
+  if (!e.canDrop) return e.main ? 'The guild\'s own story cannot be given up.' : e.src === 'set' ? 'A set\'s quest stays in the book until the set is whole.' : e.src === 'horde' ? 'It stays in the book until the pieces are home.' : 'A town\'s thanks cannot be given up.';
   if (Q.track === key) Q.track = null;
   if (e.src === 'arc'){ Q.drop[key] = true; delete Q.acc[key]; }
   else { const L = fixLife(g), q = lifeQ(g, key); if (q && q.kind === 'legend'){ const rec = (L.legends || {})[q.legend]; if (rec && rec.state === 'looking') rec.state = 'heard'; L.quests.splice(L.quests.indexOf(q), 1); }      // a legend given up goes back among the LEGENDS (iq-m5-317b)

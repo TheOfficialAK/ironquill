@@ -17,6 +17,7 @@ import { emJoins, emRide, emLevel } from './emeritus.js';
 import { newRaid, raidStep } from './run.js';
 import { wrecksOf } from './wreck.js';
 import { gateDay } from './gatebeast.js';
+import { takeLoss, winBack, masonsHour, lootHour, stillMending, LOST } from './lostraid.js';
 import { the, The } from './words.js';
 
 export const SPILL = {rank: 'E', from: 30,      // from rank E and this many days into the realm
@@ -43,6 +44,7 @@ export function stirLine(g, s){ const R = (g.realm || {}).raids || {}, S = (R.mo
 /* every hour (from sim/vault.js raidHour, before the guild raids' own dice): the masons, a stirring dungeon, the next one */
 export function monHour(g, hr){
   const R = fixVault(g), M = fixMon(g), t = g.clock || 0;
+  masonsHour(g); lootHour(g);      /* (a lost raid's bills, sim/lostraid.js) */
   for (const [id, w] of Object.entries(M.wreck)) if (t >= w.until){ delete M.wreck[id]; feed(g, `The masons have finished: the ${ROOMS[id].name} is whole again.`, {good: true}); }
   const S = M.stir;
   if (S){ const s = siteById(S.site);
@@ -51,6 +53,7 @@ export function monHour(g, hr){
     if (t < S.at) return;
     if (R.plan || R.live || t < (R.protectUntil || 0)){ if (t > S.at + SPILL.wait*DAY){ M.stir = null; M.next = t + SPILL.gap*DAY; feed(g, `${The(s.name)} has gone quiet again: what was gathering there went back down into the dark.`, {site: s.id}); } return; }
     monMarch(g, s); return; }
+  if (stillMending(g)) return;      /* (nothing new comes while the masons are at a lost raid's rooms) */
   if (hr % 24 === 9 && !R.plan && !R.live && t >= (R.protectUntil || 0) && gateDay(g)) return;      // a great beast turning on the hall (sim/gatebeast.js)
   if (hr % 24 !== 7 || t < M.next || rankIndex(g.realm.rank || 'F') < rankIndex(SPILL.rank) || dayNo(g) < SPILL.from || R.plan || R.live || spare(g) < SPILL.least) return;
   const r = rng(hashSeed('spill', dayNo(g), g.realm.seed)); if (r() >= SPILL.p) return;
@@ -61,11 +64,11 @@ export function monHour(g, hr){
 export function monMarch(g, s){
   const R = fixVault(g), M = fixMon(g), t = g.clock || 0, gl = guildLevel(g), n = Object.keys(g.heroes || {}).length, E = Math.max(2.5, (n - Math.min(n, ((g.company || {}).members || []).length))*SPILL.home), sp = bossSpec(s);
   M.stir = null; M.n = (M.n || 0) + 1;
-  const P = R.plan = {mon: true, by: 'mon', site: s.id, name: `The horde from ${the(s.name)}`, cols: ['#8fae5a', '#3c4a2a'], at: t + SPILL.march*DAY, seen: t, tries: 0,
+  const P = R.plan = {mon: true, harsh: true, by: 'mon', site: s.id, name: `The horde from ${the(s.name)}`, cols: ['#8fae5a', '#3c4a2a'], at: t + SPILL.march*DAY, seen: t, tries: 0,
     horde: {grade: s.grade, lv: Math.max(s.level, gl), heads: Math.round(15 + 2*s.grade + n/3.5), lts: s.grade >= 6 ? 3 : 2, k: .86 + .08*E, hit: 1.24 + .073*E, match: E, master: sp.name}};
   raidRoad(g, {home: s.node}, P);
   if (emJoins(g, 'raid')) emRide(g, 'monster', P.name.replace(/^The/, 'the'), feed);
-  feed(g, `They are out! A horde from ${the(s.name)} marches on «G»'s hall, and ${sp.name} walks behind it. The hall must be held by those who can be home; the Company need not turn back.`, {bad: true, col: P.cols[0], site: s.id});
+  feed(g, `They are out! A horde from ${the(s.name)} marches on «G»'s hall, and ${sp.name} walks behind it. The hall must be held by those who can be home; the Company need not turn back. Lose it, and rooms are wrecked, pieces from the stash dragged off and renown lost.`, {bad: true, col: P.cols[0], site: s.id});
   return P; }
 /* the fight's own part of the inputs (sim/run.js monSetup) */
 export function monInputs(P, seed){ const s = siteById(P.site), H = P.horde, sp = bossSpec(s), ro = epicRoster(famsOf(s), s.grade, seed);
@@ -88,23 +91,24 @@ export function monPrep(g, ms){
   L.result = JOB.run.result; L.end = L.start + L.result.time + 2; delete L.pend; JOB = null; return true; }
 /* ---------------------------------------------------------------- what is left after */
 const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
-/* rooms wrecked: the masons take them one after another, the costliest the longest */
-export function wreckRooms(g, ids){ const M = fixMon(g), t = g.clock || 0; let at = t; for (const id of ids){ if (!ROOMS[id]) continue; at = Math.max(at, t) + (1 + .35*((g.rooms || {})[id] || 1))*DAY; M.wreck[id] = {at: t, until: at}; } return at; }
+/* rooms wrecked: the masons take them one after another, the costliest the longest (k: a lost raid's take them longer) */
+export function wreckRooms(g, ids, k){ const M = fixMon(g), t = g.clock || 0; let at = t; for (const id of ids){ if (!ROOMS[id]) continue; at = Math.max(at, t) + (1 + .35*((g.rooms || {})[id] || 1))*(k || 1)*DAY; M.wreck[id] = {at: t, until: at}; } return at; }
 /* the raid over: out is the raid's record (sim/vault.js settleRaid), its heroes already seen to there */
 export function settleMon(g, L, out){
   const res = L.result, RL = g.realm, M = fixMon(g), s = siteById(L.site), gr = gradeOfLevel(guildLevel(g)), t = g.clock || 0, r = rng(hashSeed('monend', L.start | 0, RL.seed)), where = s ? the(s.name) : 'the dark';
   settleMonsters(g, {seed: L.start | 0, result: {monsters: {slain: res.slain || [], seen: [...new Set((res.slain || []).map(q => q.key))]}}}, (text, good) => feed(g, text, {good: !!good}), () => {});      // the dead count for the Bestiary as any contract's do
   M.next = t + SPILL.gap*DAY; out.mon = true; out.site = L.site; out.wrecked = res.wrecked || []; out.wiped = !!res.wiped;
-  const until = out.wrecked.length ? wreckRooms(g, out.wrecked) : 0, rooms = list(out.wrecked.map(id => `the ${ROOMS[id].name}`)), days = Math.max(1, Math.round((until - t)/DAY));
+  const lost = !res.won && L.harsh, until = out.wrecked.length ? wreckRooms(g, out.wrecked, lost ? LOST.days : 1) : 0, rooms = list(out.wrecked.map(id => `the ${ROOMS[id].name}`)), days = Math.max(1, Math.round((until - t)/DAY));
   if (res.won){
     out.renown = gr*gr; RL.renown += out.renown;      // a little: it was their own doorstep
-    const hung = s && !(g.trophies || []).some(q => q.site === s.id); if (s){ addTrophy(g, s); const st = RL.sites[s.id]; if (st){ st.cleared = dayNo(g); st.fill = null; } }      // (its dungeon stands empty now, and fills again in its own time)
+    const hung = s && !(g.trophies || []).some(q => q.site === s.id); if (s){ addTrophy(g, s); const st = RL.sites[s.id]; if (st){ st.cleared = dayNo(g); st.fill = null; } winBack(g, s.id, 'The guild\'s scouts'); }      // (its dungeon stands empty now, and fills again in its own time)
     const k = 1 + gr*.5, got = {scrap: Math.round(r.range(8, 14)*k), dust: Math.round(r.range(4, 8)*k), essence: Math.round(r.range(0, 1.4)*gr), ember: gr >= 5 && r() < .35 ? 1 : 0};
     for (const [m, n] of Object.entries(got)) if (n) g.materials[m] = (g.materials[m] || 0) + n; out.mats = got;
     feed(g, `The hall held! The horde from ${where} is broken at our own gate and its master is dead: ${hung ? 'its head for the trophy hall, ' : ''}${list(Object.entries(got).filter(([, n]) => n).map(([m, n]) => `${n} ${m}`))} from the dead, +${out.renown} renown.${rooms ? ` They wrecked ${rooms} first: the masons need ${days} day${days === 1 ? '' : 's'}.` : ''}`, {good: true, col: L.cols[0], replay: L.start, site: L.site});
   } else {
-    if (out.wiped){ out.renown = lossFrom(RL.renown, RL.rank, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }      /* (never below what the present rank needs, as a lost dungeon: realm.js lossFrom) */
-    feed(g, `${out.wiped ? `Everyone who stood for the hall went down. The horde from ${where} did as it pleased and left` : `The horde from ${where} could not be broken, and left when it had had enough`}.${rooms ? ` ${The(rooms)} ${out.wrecked.length > 1 ? 'are' : 'is'} wrecked and no use until the masons have done, about ${days} day${days === 1 ? '' : 's'}.` : ''}${out.renown ? ` -${out.renown} renown.` : ''} The treasure room was never touched.`, {bad: true, col: L.cols[0], replay: L.start, site: L.site});
+    let after = ' The treasure room was never touched.'; if (!lost && out.wiped){ out.renown = lossFrom(RL.renown, RL.rank, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }      /* (never below what the present rank needs, as a lost dungeon: realm.js lossFrom) */
+    if (!lost && out.renown) after = ` -${out.renown} renown.${after}`; if (lost) after = takeLoss(g, out, gr, s);
+    feed(g, `${out.wiped ? `Everyone who stood for the hall went down. The horde from ${where} did as it pleased and left` : `The horde from ${where} could not be broken, and left when it had had enough`}.${rooms ? ` ${The(rooms)} ${out.wrecked.length > 1 ? 'are' : 'is'} wrecked and no use until the masons have done, about ${days} day${days === 1 ? '' : 's'}.` : ''}${after}`, {bad: true, col: L.cols[0], replay: L.start, site: L.site});
   }
   return out; }
 export const MON_TIPS = {

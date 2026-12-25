@@ -3,6 +3,7 @@
    move into the new piece's free sockets and the rest come out; when a piece leaves the guild (sold, salvaged, left
    behind) every gem in it comes out first. The callers put what comes out where the piece was: the forge's pouch at the
    hall, the Company's pack while it is away, a contract's own finds inside a dungeon. Pure: no dice, nothing drawn. */
+import { lootOf } from './wreck.js';
 
 /* every gem set in a piece, taken out (its sockets left empty); notes how many on the piece for its card and THE HAUL */
 export function takeGems(it){
@@ -32,6 +33,7 @@ export function gemCount(g){
   const P = g.company && g.company.pack; if (P){ n += (P.gems || []).length; for (const it of P.items || []) n += inIt(it); }
   const C = g.realm && g.realm.camp; if (C){ for (const it of C.stash || []) n += inIt(it); n += ((C.haul && C.haul.gems) || []).length; for (const it of (C.haul && C.haul.curios) || []) n += inIt(it); }      /* (14 Dec) the camp's haul waiting for its carrier */
   for (const it of g.stash || []) n += inIt(it);
+  for (const L of lootOf(g)) for (const it of L.items) n += inIt(it);      /* dragged off by a horde, to be won back (sim/lostraid.js) */
   for (const c of (g.realm && g.realm.couriers && g.realm.couriers.list) || []){ const K = c.cargo || {}; n += (K.gems || []).length; for (const it of K.items || []) n += inIt(it); }      /* on the road home */
   for (const j of (g.forge && g.forge.queue) || []) if (j.kind === 'fuse' && j.gem) n += 1;      /* a fused gem on the anvil */
   for (const h of Object.values(g.heroes || {})) for (const it of Object.values(h.gear || {})) n += inIt(it);
