@@ -7571,3 +7571,15 @@ The user: "people shouldn't all move at once", everyone in their own bed, the ho
 - **Back after hours away** (`HallMap.sync`): when the clock has moved more than two hours since the hall was last kept, everyone is found where their own day has them. Before, all of them were still walking from where they stood when he left: at 02:30, 33 of 33 due in bed were on their feet.
 - **Seen asleep:** a sleeper is never put in order with the people round them (`view/steady.js peopleOrder`): in a full hall some were drawn behind their own beds. Alastair, Jasmine and Jovane are seen in theirs, the four-poster's canopy seen through while somebody sleeps in it; nobody asleep wears armour.
 - Check `tools/police/hall435.mjs` and its canary (the old timetable, the old order).
+
+## The living world, the towns (26 Dec, branch `claude/project-thread-in1hk4`, for 436)
+
+The user: "towns reworked so its more alive"; crowds of 40 in a town, 20 in a village and 80 in the capital at most, people cut and never effects; and "ensure the stalls or shops have the realistically designed assets etc in town". View only: nothing in the sim or the save, no pace, no drop.
+- **Own hours** (`view/citymap.js TOWN_OWN`, `ownClock`): passers-by rise, come out and go in each at their own time, not all at 6:00 and 21:00, and in by a door of their own (`goIn`). Shops keep today's hours, never shorter.
+- **Errands** (`view/perform.js PASS`, `openStalls`, `passGoal`): a passer-by goes to a stall that is open, the well, a bench or a word with somebody, never the same twice running; children and porters among them. Before, more than half the people out of doors were only walking about.
+- **How many** (`LIFE.crowd`, `SQ_CAP`, `full`): round a village's square about 15 by day (9 before), Greywater about 34 (27); the larger towns and the capital no more people than before, only busier, as they are near what a frame can hold.
+- **Keepers** close up on the hour: never held at the shop because many set out at once, nor by the long evening stops of those with nothing to do.
+- **Stalls and shops by trade:** every village has a stall (`view/more/town.js VILLAGE_STALLS`), a stall's goods and a booth's counter and painted board are its trade's (`view/propart.js stallStock`, `tradeMark`), handcarts carry it too; bakery, store, fish hall, ropewalk and stables have kits and goods of their own (`KIT_OF`, `DISPLAY`); the scholar's bookshelf hangs only where books belong (`TRADE_WALLS`); the fish market's slabs carry six catches, never two alike side by side.
+- **Work a frame** against 435 (25151f8d), the same place and hour, on the chip: level in Millbrook, Greywater and Saltmere; no more held in pictures (about 120 MB).
+- **Left for later:** the workshops only one town has (the smack house, boathouse, bell hut, cord house, hedge shed, cart yard, stilt loft) still share plain racks, benches and tables.
+- Check `tools/police/towns436.mjs` and its canary.

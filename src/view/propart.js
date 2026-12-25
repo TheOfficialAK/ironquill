@@ -1774,7 +1774,7 @@ export const MODELS = {
        beside them, crabs, and eels coiled in two tubs) */
     if (v === 3) for (let k = 0; k < 5; k++) s.push(ell(.24 + k*.13, .42 + (k % 2)*.17, 15.6 + k*.12, .11, .13, .9, k % 2 ? 'sand' : 'wood', {noLine: true}), ell(.24 + k*.13, .28 + (k % 2)*.46, 15.6, .04, .04, .7, 'fish', {noLine: true}));
     else if (v === 4) for (const [x, y] of [[.24, .38], [.5, .36], [.76, .4], [.36, .62], [.64, .63]]) s.push(ell(x, y, 16.2, .08, .06, 1.7, 'red'), ell(x - .08, y + .07, 15.8, .035, .03, .9, 'red', {noLine: true}), ell(x + .08, y + .07, 15.8, .035, .03, .9, 'red', {noLine: true}));
-    else if (v === 5) for (const x of [.3, .7]){ s.push(cyl(x, .5, .17, 15, 19, 'wood'), cyl(x, .5, .13, 19, 19.3, 'soot', {noLine: true})); for (let k = 0; k < 5; k++){ const q = k*1.3 + x; s.push(ell(x + Math.cos(q)*.06, .5 + Math.sin(q)*.06, 19.8, .06, .035, .8, k % 2 ? 'fish' : 'slate', {noLine: true})); } }
+    else if (v === 5) for (const x of [.3, .7]){ s.push(cyl(x, .5, .17, 15, 17.4, 'wood'), cyl(x, .5, .13, 17.4, 17.6, 'soot', {noLine: true})); for (let k = 0; k < 5; k++){ const q = k*1.3 + x; s.push(ell(x + Math.cos(q)*.06, .5 + Math.sin(q)*.06, 17.9, .06, .035, .6, k % 2 ? 'fish' : 'slate', {noLine: true})); } }
     else { const n = 3 + v % 3; for (let k = 0; k < n; k++){ const x = .22 + k*(.56/(n - 1)); s.push(ell(x, .5 + (k % 2 ? .09 : -.09), 16, .06, .2, 1.5, k % 4 === 3 ? 'red' : 'fish', {noLine: true})); } }
     s.push(box(.06, .82, 0, .34, .98, 7, 'wood'), box(.1, .85, 7, .3, .95, 8, 'fish', {noLine: true}));
     return {w: 1, h: 1, solids: s}; },
