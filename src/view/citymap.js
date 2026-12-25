@@ -65,7 +65,8 @@ import { breachOf, digOf, cultMood } from '../sim/newplaces.js';
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { settingsOf, isPhone } from './saver.js';      // TOWN CROWDS: FEWER on a phone (iq-m5-406)
-import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow, choreGoal, nearCell } from './perform.js';
+import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow, choreGoal, passGoal, nearCell } from './perform.js';
+import { ownHour } from './quarterday.js';
 import { USE_TUNE, leanOf, noteUse } from '../world/uses.js';      // the furniture in use (iq-m5-155)      // doing what they say (iq-m5-083)
 import { crowdStep, CROWD } from './crowd.js';
 import { SIT, seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep } from './seating.js';
@@ -2898,12 +2899,22 @@ const CRIES = new Map([SAY.trader, SAY.fishwife, SAY.player].map(L => [L, L.filt
 
 const hsh = (...a) => hashSeed(...a);
 const nearestB = (list, w) => { let best = null, bd = 1e9; for (const B of list){ const dd = Math.abs(B.x + B.w/2 - w.x) + Math.abs(B.y + B.h/2 - w.y); if (dd < bd){ bd = dd; best = B; } } return best; };
+/* everyone in a town keeps hours of their own, the same every day (iq-m5-436; at 6:00 the whole place walked out of its
+   doors and at 21:00 all of it went in): the clock as a lark or an owl lives it, up to this many hours early or late, a
+   little further apart at night than of a morning; the shops' hours are theirs (view/perform.js HOURS) */
+export const TOWN_OWN = {rise: 1.1, bed: 1.35};
+const ownClock = (w, hour) => (hour - w.own*(hour >= 3 && hour < 12 ? TOWN_OWN.rise : TOWN_OWN.bed) + 24) % 24;
+/* the most townsfolk about a place's square at once (the user, 24 Dec: "120 crowds as in people? seems like a lot to
+   handle"; the battery): 20 in a village, 40 in a town, 60 in the port and the mining city, 80 in the capital; past it a
+   stroll goes by the streets round about (CityMap.full) */
+export const SQ_CAP = {capital: 80, port: 60, mining: 60, village: 20};
+const capOf = kind => SQ_CAP[kind] || 40;
 /* the streets' extra life, by kind of place: a market crowd by day, cats, dogs and hens, porters and carts, lamplighters */
 /* (the great cities, METRO, scaled with their size: Highmoor's crowd fills its three squares, its quarters' streets) */
 const LIFE = {capital: {crowd: 72, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 36, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
-  mining: {crowd: 26, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 10, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
-  stilt: {crowd: 10, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 14, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
-  village: {crowd: 4, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
+  mining: {crowd: 26, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 18, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
+  stilt: {crowd: 16, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 20, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
+  village: {crowd: 12, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
   fair: {crowd: 30, cats: 1, dogs: 3, hens: 0, porters: 3, carts: 2, lighters: 0}};
 /* TOWN CROWDS: FEWER (iq-m5-406, a phone's SETTINGS, view/saver.js TOWN_CROWD): the nameless passers-by and porters thinned,
    view only: a third of the passers-by kept, half the porters; one being followed or speaking is always kept. THIN.n: those left
@@ -3121,7 +3132,7 @@ export class CityMap {
   walker(id, name, layers, x, y, o){ if (this.northern === undefined) this.northern = !!(placeById(this.place) || {}).north;      /* (a northern place's people all in the north's dress, iq-m5-352) */
     if (this.northern && layers && /^tf_(?!n_)/.test(layers[0]) && !/^tf_(cart|jasmine|jovane)/.test(layers[0])) layers = [northLook({id: this.place + ':' + id, role: o && o.role}, layers[0]), ...layers.slice(1)];
     return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4,
-    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
+    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0, own: o && (o.person || o.vkeep || o.crowd || o.porter || o.docker) ? ownHour(this.place + id) : null, door: undefined, sell: null, rest: false}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
   /* a free spot in a building (or on a street when it has none) */
   near(b){ if (b && b.cells && b.cells.length) return b.cells[Math.floor(Math.random()*b.cells.length)].slice(); const S = this.L.streets; return S.length ? S[Math.floor(Math.random()*S.length)].slice() : null; }
   /* just outside a building's door (shopkeepers at their doorsteps, people in and out) */
@@ -3258,12 +3269,13 @@ export class CityMap {
         g.fillStyle = ['#c8402a', '#e8b83a', '#3a6ac8'][i]; g.fillRect(X - 1, Y - 1, 2, 2); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(X - 1, Y - 1, 1, 1); } }}); }
     return out; }
   goal(w, o){
-    const {night, evening, dusk, shelter, taverns} = o, bs = this.bySvc, rnd = Math.random();
+    const {dusk, shelter, taverns} = o; let {night, evening} = o; const bs = this.bySvc, rnd = Math.random();
     if (w.cast) return null;      // taken up by a happening (view/townstage.js), which moves them itself
     w.dance = 0;
     if (w.pub) return this.pubGoal(w, o);
     if (w.busker){ w.bgone = !!(night || shelter); if (w.bgone){ w.anim.work = null; return null; } const B = w.bspot;      // a fair's player at the pole (a busker's patch): playing, a short rest now and then
       if (Math.hypot(w.x - B[0], w.y - B[1]) > .4) return B.slice(); w.anim.work = rnd < .12 ? null : w.busker === 'juggle' ? 'juggle' : 'play'; w.facing = (w.face[0] - w.x - (w.face[1] - w.y)) >= 0 ? 1 : -1; w.wait = 10 + rnd*14; return null; }
+    if (w.own != null){ const h = ownClock(w, this.hour); night = h < 6 || h >= 21; evening = h >= 18 && h < 23; o = {night, evening, dusk, shelter, taverns}; }      // a townsperson's own hours (iq-m5-436)
     if (w.hero && w.errand){ const E = w.errand;      // sent to buy a piece on show (iq-m5-143, sim/display.js askBuy): to the stand, a word, then back to the day
       if (this.ms() > E.until) w.errand = null;
       else { const sp = E.at || (E.at = this.showSpot(E.b) || this.near(E.b)); w.doing = `buying ${E.what} at ${E.b.name || 'the shop'}`;
@@ -3305,13 +3317,16 @@ export class CityMap {
     if (w.docker){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } const B = w.docker, cells = B.cells && B.cells.length ? B.cells : null; w.load = !w.load; w.anim.work = w.load ? 'sack' : rnd < .5 ? 'rummage' : null;      // (iq-m5-116)
       return cells ? cells[Math.floor(Math.random()*cells.length)].slice() : this.near(B); }
     { const LB = !night && !shelter && w.person && !w.pub && !w.hero && !w.work && !w.trade ? this.launchAt() : null; if (LB && rnd < .45){ w.anim.work = 'look'; return this.near(LB); } }      // a ship's launch draws a crowd to the slip (iq-m5-116)
+    if (w.own != null) w.trade = null;      // (the last thing done is done: never taken up again wherever they next stop)
     if (w.porter){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } w.load = !w.load; w.anim.work = w.load ? 'sack' : null; const B = r0(this.goods); return B ? this.doorstep(B) : this.street(w.x, w.y, 30); }      // a sack on the shoulder one way (iq-m5-083)
-    if (w.crowd){ if (shelter || night || evening && rnd < .3) return null; if (w.sq) return pick(w.sq.cells).slice(); if (w.stall && !evening) return this.atStall(w.stall); if (this.L.span && Math.random() < .5) return pick(this.L.span.stalls).front.slice(); if (this.L.round) return this.shop(w); return this.mcells.length ? pick(this.mcells).slice() : null; }
+    if (w.crowd){ if (shelter || night) return this.goIn(w); const e = passGoal(this, w); if (e) return e;
+      w.anim.work = rnd < .5 ? 'look' : null; if (w.sq) return pick(w.sq.cells).slice(); return this.mcells.length && rnd < .8 && !this.full() ? pick(this.mcells).slice() : this.street(w.x, w.y, 16); }      // (on an errand by day, view/perform.js passGoal; else a stroll and a look about)
     if (w.lighter != null){ w.useLean = null; w.anim.work = null; const lamp = this.nextLamp(w); if (lamp) return [lamp.x + .6, lamp.y + .6]; return night || shelter ? this.near(r0(taverns)) : this.street(w.x, w.y, 20); }
     const role = w.role;
     { const S = staffGoal(this, w, o); if (S !== undefined) return S; }      // at work through its opening hours, then closing up and home (view/perform.js, iq-m5-083)
     if (shelter) return this.near(w.work || w.home || r0(taverns));
     if (w.sleepBed && !night){ w.downed = false; w.bed = null; w.sleepBed = null; }      // up at dawn and out
+    if (night && w.home && !w.work && w.x >= w.home.x && w.x < w.home.x + w.home.w && w.y >= w.home.y && w.y < w.home.y + w.home.h && !evening) return null;      // in for the night (iq-m5-436): no more to and fro indoors
     if (night && /beggar|pilgrim|widow/.test(role || '') && !w.work){ const b = this.poorBed(w); if (b) return b; }      // the poor asleep in the poorhouse's cots and bedrolls (iq-m5-155)
     if (night) return role === 'guard' ? this.street(w.x, w.y, 30) : evening && rnd < .3 ? this.near(r0(taverns)) : this.near(w.home);
     if (evening) return rnd < .4 ? this.near(r0(taverns)) : rnd < .65 ? this.street(w.x, w.y, 14) : rnd < .8 && this.mcells.length && this.sqRoom(w) ? this.toSquare(w) : this.near(w.home);
@@ -3323,6 +3338,12 @@ export class CityMap {
     else if (w.work && rnd < .7) return this.near(w.work);
     return rnd < .45 && this.mcells.length && this.sqRoom(w) ? this.toSquare(w) : rnd < .6 && this.homes.length ? this.doorstep(r0(this.homes)) : this.street(w.x, w.y, 16);
   }
+  /* a passer-by going in (iq-m5-436): to their own door, one of the houses near where they are first seen, and in by it
+     (null: indoors, not drawn); where nobody has a house (a fair, a camp), gone as before */
+  goIn(w){ if (w.door === undefined){ const k = hsh(this.place, w.id, 'door'), far = b => Math.abs(b.x - w.x) + Math.abs(b.y - w.y), H = this.homes.filter(b => b.out && b.out.length).sort((a, b) => far(a) - far(b)).slice(0, 16), b = H.length ? H[k % H.length] : null; w.door = b ? b.out[k % b.out.length].slice() : null; }
+    w.trade = null; w.anim.work = null; if (!w.door) return null; if (w.away) return null;
+    if (w.snapIn){ w.x = w.px = w.door[0]; w.y = w.py = w.door[1]; return null; }
+    return Math.hypot(w.x - w.door[0], w.y - w.door[1]) < 1 ? null : w.door.slice(); }
   /* the square by the hour (iq-m5-116; the audit: "squares packed with idle clones"): only so many townsfolk stand about
      it at once (most at the morning market, fewer of an afternoon, a few of an evening), and each there for something:
      looking over a stall's goods, a word with a neighbour, or sitting a while on a bench (maybeSit); the rest go about the
@@ -3337,7 +3358,11 @@ export class CityMap {
     this._lch = {t: now, B}; return B; }
   sqRoom(w){ const h = this.hour == null ? 12 : this.hour, k = h >= 8 && h < 13 ? .1 : h >= 13 && h < 18 ? .065 : .04, cap = Math.max(3, Math.round(this.mcells.length*k)), now = this.ms();
     if (!this._sqN || now - this._sqN.t > 500){ let n = 0; for (const q of this.walkers.values()) if (q.onSq && q.person && Math.abs(q.x - q.onSq[0]) + Math.abs(q.y - q.onSq[1]) < 2.5) n++; this._sqN = {t: now, n}; }
-    w.onSq = null; return this._sqN.n < cap; }
+    w.onSq = null; return this._sqN.n < cap && !this.full(); }
+  /* as many about the square as it holds (SQ_CAP; counted twice a second) */
+  full(){ const now = this.ms(), F = this._full || (this._full = {t: -1e9, n: 0}); if (now - F.t > 500){ const [sx, sy] = this.L.square, W = this.L.d.W; let n = 0;
+      for (const q of this.walkers.values()) if (!q.away && !q.animal && !q.cart && Math.hypot(q.x - sx, q.y - sy) < 9 && this.owner[Math.floor(q.y)*W + Math.floor(q.x)] < 0) n++; F.t = now; F.n = n; }
+    return F.n >= capOf(this.L.kind); }
   toSquare(w){ const c = pick(this.mcells).slice(), stall = this.L.round || (this.stalls && this.stalls.length) ? Math.random() < .5 : Math.random() < .25;
     w.onSq = c; if (this._sqN) this._sqN.n++; w.anim.work = stall ? 'browse' : Math.random() < .6 ? 'look' : null; return c; }
   /* the common room's people (iq-m5-076): by the hour, at their own inn or tavern. Patrons a few by day and the room full
@@ -3406,19 +3431,13 @@ export class CityMap {
     if (!SIT.on || !tgt || w.pub || w.upstairs || w.bedAt || w.animal || w.cart || w.worker || w.cast || w.outOfTown || w.stall || (w.lighter != null && this.dusk) || w.seatGo) return null;
     const role = w.role || '', k = w.hero ? (w.next ? 0 : SIT_TUNE.hero) : w.rival ? SIT_TUNE.rival : w.crowd ? SIT_TUNE.crowd : w.porter ? SIT_TUNE.porter : /child/.test(role) ? SIT_TUNE.child
       : /elder|beggar|hermit|almoner|pilgrim/.test(role) ? SIT_TUNE.old : o.evening ? SIT_TUNE.evening : SIT_TUNE.day;
-    if (!(Math.random() < k)) return null;
+    const rest = w.rest; w.rest = false; if (w.crowd && w.trade || !rest && !(Math.random() < k)) return null;
     const SB = this.seatBook(); if (!SB.size) return null; const d = this.L.d, under = o.shelter || (o.night && !o.evening);
-    const s = SB.near(tgt[0], tgt[1], SIT_TUNE.reach, q => (!under || !d.sky[q.cell[1]*d.W + q.cell[0]]) && !(w.noBack && q.back)); if (!s || !bookSeat(w, s, SB)) return null;
+    const s = SB.near(tgt[0], tgt[1], rest ? SIT_TUNE.reach*2.4 : SIT_TUNE.reach, q => (!under || !d.sky[q.cell[1]*d.W + q.cell[0]]) && !(w.noBack && q.back)); if (!s || !bookSeat(w, s, SB)) return null;
     if (w.hero){ w.next = null; w.doing = d.sky[s.cell[1]*d.W + s.cell[0]] ? 'sat down for a breather' : 'sat down for a rest indoors'; }
     w.sitFor = SIT_TUNE.dur; return s.ap.slice(); }
-  /* a round market: behind a stall's counter (its trader), and the shoppers drifting round the ring, a stall or two on
-     each time, so the crowd circulates rather than milling */
+  /* a round market: behind a stall's counter (its trader) */
   atStall(s){ return [s.back[0] + (Math.random() - .5)*.3, s.back[1] + (Math.random() - .5)*.3]; }
-  shop(w){ const RL = this.L.round, S = RL.stalls.filter(s => s.stand);
-    if (S.length && Math.random() < .6){ const a = Math.atan2(w.y - RL.c[1], w.x - RL.c[0]) + .3 + Math.random()*1.1; let best = S[0], bd = 1e9;
-      for (const s of S){ const da = Math.abs(Math.atan2(Math.sin(s.a - a), Math.cos(s.a - a))); if (da < bd){ bd = da; best = s; } }
-      return [best.stand[0] + (Math.random() - .5)*.7, best.stand[1] + (Math.random() - .5)*.7]; }
-    return this.mcells.length ? pick(this.mcells).slice() : null; }
   /* (view/perform.js) the open ground of the main square, the things of some kinds out in the streets, a walker taken
      off or got up from a seat */
   squareCells(){ if (this._sqc) return this._sqc; const L = this.L, d = L.d, out = [], [sx, sy] = L.square;
@@ -3437,7 +3456,7 @@ export class CityMap {
     // the lamps: lit by the lamplighters at dusk (all of them by nine), out at dawn
     const day = Math.floor((g.clock || 0) / DAY) + (hour < 7 ? -1 : 0); this.day = day; this.dusk = dusk || (night && hour < 21.5);
     for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); }
-    this.hour = hour; if (this._hourWas == null || (((hour - this._hourWas) % 24 + 24) % 24) > 1.5) settleStaff(this); this._hourWas = hour;      // (first seen, or the clock jumped more than an hour and a half: the staff where they would be)
+    this.hour = hour; if (this._hourWas == null || (((hour - this._hourWas) % 24 + 24) % 24) > 1.5){ settleStaff(this); for (const w of this.walkers.values()) if (w.own != null && !w.cast && !w.seated && !w.glide && !(w.work && hoursOf(w.work))){ w.snapIn = true; w.path = null; w.task = null; w.anim.work = null; w.wait = Math.min(w.wait, .2); } } this._hourWas = hour;      // (first seen, or the clock jumped more than an hour and a half: the staff where they would be)
     lightsHour(this);      // a shop's lights out when it shuts (view/perform.js)
     for (const q of this.L.d.olights || []) if (!q.street) q.off = q.shutOff || (q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false);      // a baker's oven by day, a shrine's candles always
     if (this.L.moot) for (const q of this.L.d.olights || []) if (q.o && q.o.moot != null && !(m => m && m.look < 2)(this.mootAt(g, q.o.moot))) q.off = true;      // The Guildmoot: no lamp where no tent stands
@@ -3467,15 +3486,16 @@ export class CityMap {
       if (w.seatGo) unseat(w, SB);      // (booked but never got there)
       if (w.upNow){ w.upNow = false; w.doing = null; }      /* (the card's words change with the next thing, never for the half second of getting up: one sitting down again read A, B, A, 430) */
       let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
-      if (!tgt){ w.wait = 4; continue; }
+      if (!tgt){ w.wait = 4; if (w.own != null) w.snapIn = false; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
-      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p) w.path = p; else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }
+      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p) w.path = p; else if (w.own != null){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = 2; continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (a passer-by with no way there thinks again, never put down there in sight, iq-m5-436) */
+      else if (w.own != null && !w.snapIn && paths >= 7 && this.inWin(w.x, w.y, 10)){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = .2; continue; }      /* (too many set out in one step: a moment later) */
       else if (w.animal === 'horse'){ w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; }
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
-      w.wait = w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 2 + Math.random()*7
-        : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : 5 + Math.random()*12; }
+      w.wait = w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 5 + Math.random()*12
+        : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : evening ? 12 + Math.random()*24 : 5 + Math.random()*12; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT);
     this.lifeChat(g, dt, night);
@@ -3533,7 +3553,7 @@ export class CityMap {
   }
   /* how likely somebody is to speak up (view/chatter.js TALKY): most over a drink or at table, now and then in the street,
      seldom at work or on watch, next to never out of doors at night; less in a town just raided */
-  talky(w, night){ const k = w.pub ? TALKY.hearth : w.hero ? TALKY.free : w.role && sayFor(w.role) === SAY.guard ? TALKY.guard : w.trade ? TALKY.work : TALKY.street; return k*(night && !w.pub ? TALKY.night : 1)*(this.g && raidedNow(this.g, this.place) ? TALKY.low : 1); }
+  talky(w, night){ const k = w.pub ? TALKY.hearth : w.trade && w.trade.mate ? TALKY.free : w.hero ? TALKY.free : w.role && sayFor(w.role) === SAY.guard ? TALKY.guard : w.trade ? TALKY.work : TALKY.street; return k*(night && !w.pub ? TALKY.night : 1)*(this.g && raidedNow(this.g, this.place) ? TALKY.low : 1); }
   /* the talk of people near each other on the streets and at the tables (24 Dec; view/chatter.js, view/lifetalk.js): the
      Company, and townsfolk among themselves and with it. Out of it: children, whoever is playing, serving or in a town's
      happening, another guild's people, anyone walking or indoors out of sight */

@@ -729,6 +729,7 @@ const ADDS = {
 /* A: what the town's layout gives (view/citymap.js): {P, kind, country, PL (the placer), objs, W, H, at, tiles, used, street,
    ZN, fk, sky, bld, yards, market, doorOut, hash, entry, footOf, faced, rotOf, frontOf, FLOOR, WATER}. Returns how many it
    placed and swapped. Every choice is a hash of the place and the cell, so a town is the same each time it is built */
+const VILLAGE_STALLS = [['tx_breadstall', 3], ['tx_fruitstall', 3], ['tx_cheesestall', 3], ['tx_meatstall', 2], ['tx_potstall', 2], ['tx_basketstall', 2], ['tx_honeystall', 2], ['tx_flowerstall', 1], ['tx_clothstall', 1], ['tx_furstall', 3], ['tx_saltstall', 2], ['tx_ropestall', 1]];
 const WHEN = {tx_yuletree: 'winter', tx_snowfort: 'winter', tx_snowman: 'winter', tx_harvestwain: 'autumn'};
 export function townDress(A){
   const {P, kind, country, PL, objs, W, H, at, tiles, used, street, ZN, bld, yards, market, hash, entry, footOf, faced, rotOf, frontOf, FLOOR, WATER} = A;
@@ -761,6 +762,9 @@ export function townDress(A){
       const x = R.x + hash('txx', P.id, tag, t) % Math.max(1, R.w), y = R.y + hash('txy', P.id, tag, t) % Math.max(1, R.h); if (place(id, x, y, rot, o)) k++; } return k; };
   // the square: in its open middle ring, faced to its centre (not a round market's: its ring and the streets' ways in are kept clear)
   if (market && kind !== 'camp' && kind !== 'fair' && !bld.some(b => b.svc === 'market' && b.round)) tryIn({x: market.x + 2, y: market.y + 2, w: market.w - 4, h: market.h - 4}, ADDS.square, C.add.square, 'sq', {street: true, face: 'centre'});
+  // a village's market (iq-m5-436): it had no stall at all, only a cart or two; one or two trades set up at the green's edge,
+  // facing its middle, by the country and the village's own hash
+  if (market && kind === 'village') { const R = {x: market.x + 1, y: market.y + 1, w: market.w - 2, h: market.h - 2}; tryIn(R, VILLAGE_STALLS, 1 + hash('vst', P.id) % 2, 'vs', {street: true, face: 'centre'}) || tryIn(R, VILLAGE_STALLS, 1, 'vt', {street: true, face: 'centre', tight: true}); }
   // what already stands round the square to face its middle (410: a bench or a stall left by a door, inside the square, turned
   // to the street; with a new piece beside them the square read as turned away): the same footprint, turned to the middle
   if (market && kind !== 'camp' && kind !== 'fair') for (const o of objs){ if (o.in || o.x < market.x || o.x >= market.x + market.w || o.y < market.y || o.y >= market.y + market.h) continue;
