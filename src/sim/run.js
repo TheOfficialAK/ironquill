@@ -4336,7 +4336,7 @@ export function newRaid(o){
   // (the Quarter as it stood: its new wings and the founders' memorial, sim/vault.js hallTre; none in a raid that began before them)
   const H0 = o.hall || {}, tre = {wings: Object.fromEntries(Object.entries(H0.wings || {}).map(([id, st]) => [id, {start: 0, done: st === 'built' ? 0 : null}])), ...(H0.memorial ? {memorial: {start: 0, done: H0.memorial === 'built' ? 0 : null}} : {})};
   const seed = o.seed >>> 0, L = raidHall({rooms: o.rooms || {}, realm: {rank: o.rank || 'F', tre, war: {fort: H0.fort || 0}}, clock: 0}, o.look || null), d = L.d, P = d.raid, vt = o.vt || 0;
-  const run = {seed, raid: {away: !!o.away, ours: !!o.ours, host: o.host || null, vt, home: o.home ? o.home.mult : HOME, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length,
+  const run = {seed, raid: {away: !!o.away, ours: !!o.ours, host: o.host || null, vt, home: o.home ? o.home.mult : HOME, alarm: null, door: P.door ? {hp: 0, max: 0} : null, escaped: [], sealed: [], collapsed: false, done: false, endT: 0, rival: o.rival || {}, total: (o.raiders || []).length, temper: BACKOUT.down[o.temper] ? o.temper : 'Steady',
       chamber: L.rooms.chamber.idx, maze: L.rooms.maze ? L.rooms.maze.idx : -1, hall: L.rooms.great.idx},
     grade: 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the hall',
     r: rng(hashSeed(seed, 'raid')), br: rng(hashSeed(seed, 'raidtalk')), heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
@@ -4844,6 +4844,19 @@ function raiderFight(run, f, tgt, k, close){
     if (k.proj){ shoot(run, f, tgt, k.proj, dmg); f.anim.cast = .35; } else { f.anim.atk = .3; hurt(run, f, tgt, dmg, 'melee'); } }
 }
 export function raidStep(run){ mendMark(run); raidCore(run); mendCut(run); }
+/* when raiders give up (25 Dec, the user: "Only when losing"): they judge it as a party in a dungeon does (backOut), by
+   the same Charter's numbers: enough of them down (the same share of a warband as of a party of five), the whole band's
+   health as low as such a party's when it turns back, and clearly outweighed by those still standing against them, health
+   times harm, both sides read alike; never with the defence nearly beaten. One rule for whoever raids: another guild, the
+   Cult, our own warband by our own Charter. There is no clock for a band that is winning; past RAIDOUT.bells one that is
+   not even holding its own goes too */
+export const RAIDOUT = {party: 5, bells: 300, cap: 900};
+const sideWeight = L => { let H = 0, D = 0; for (const u of L){ const own = u.team === 0 || u.hh, c = own ? CLASSES[u.cls] : KF(u), m = own ? (u.mult || 1)*(u.lvF || 1) : 1; H += Math.max(0, u.hp); D += (c.dmg[0] + c.dmg[1])/2*m*(u.team === 0 ? 1 : u.scale || 1)/Math.max(.4, c.rate || 1.2); } return H*D; };
+function raidLosing(run, heroes, raiders){
+  const R = run.raid, T0 = R.temper, share = BACKOUT.down[T0]/RAIDOUT.party, whole = L => L.reduce((a, u) => a + u.maxHp, 0), left = L => L.reduce((a, u) => a + Math.max(0, u.hp), 0); if (!raiders.length || !heroes.length) return false;
+  if (left(heroes) <= BACKOUT.won*whole(run.heroes)) return false;
+  const w = sideWeight(heroes)/Math.max(1, sideWeight(raiders)); if (run.t > RAIDOUT.bells*(R.away ? BLOW.awayClock : 1) && w >= 1) return true;
+  return R.total - raiders.length >= share*R.total && left(raiders) <= BACKOUT.hp*(1 - share)*whole(run.foes) && w >= BACKOUT.weight[T0]; }
 function raidCore(run){
   if (run.bt) beastHeals(run);
   talHeals(run); run.tick++; run.t += DT; run.events.length = 0; if (run.emOn) emTick(run); if (run.mq && run.mq.length) mechQueue(run);      /* (a friend's answer to Alastair, iq-m5-418) */
@@ -4908,9 +4921,8 @@ function raidCore(run){
     for (const f of raiders){ const o = hot(f); if (tgt && o > th) continue; const z = zoneOf(run, f) !== hz; if (tgt && o === th && z && !tz) continue; const q = dist(f, h); if (!tgt || o < th || z < tz || q < td){ tgt = f; th = o; tz = z; td = q; } }
     if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*1.1, {near: classOf(h).range*.8});
   }
-  // the raiders lose heart when half of them are down, and nobody stays past the bells
-  const down = run.foes.filter(f => !f.alive).length + R.sealed.length;
-  if (!R.mon && !R.retreat && (down*2 >= R.total || run.t > 300*(R.away ? BLOW.awayClock : 1))){ R.retreat = true; if (R.ours){ const f0 = run.foes.find(f => f.alive); if (f0) warSay(run, f0, 'out'); } for (const f of run.foes) if (f.alive && f.phase === 'in'){ f.phase = 'out'; f.maze = 0; } if (raiders.length) logLine(run, R.ours ? 'The warband breaks and runs for the gate!' : 'The raiders break and run for the gate!', R.ours ? 'warn' : 'gold'); }
+  if (!R.mon && !R.retreat && run.tick % 10 === 0 && raidLosing(run, heroes, raiders)){ R.retreat = true; if (R.ours){ const f0 = raiders[0]; if (f0) warSay(run, f0, 'out'); } for (const f of raiders) if (f.phase === 'in'){ f.phase = 'out'; f.maze = 0; }
+    if (raiders.length) logLine(run, R.ours ? 'The warband is beaten and falls back to the gate!' : 'The raiders see they are beaten and run for the gate!', R.ours ? 'warn' : 'gold'); }
   if (R.hh){ const hr = raiders.filter(f => f.hh); if (hr.length) onSide(run, () => tacStep(run, hr, heroes.filter(h => hr.some(f => within(f, h, 9) && los(d, f.x, f.y, h.x, h.y))))); }      /* (their own kill order, job 2) */
   for (const f of run.foes) if (f.alive) (R.mon ? monRaider : raiderAct)(run, f);
   if (R.mon){ if (run.bt) beastTick(run, heroes, beApi(run)); else zoneStep(run); }
@@ -4931,7 +4943,7 @@ function raidCore(run){
   run.shots = run.shots.filter(s => !s.done);
   if (R.relicMode) relicTick(run);      // what a fallen carrier held, on the floor (iq-m5-403)
   // over when every raider is down, sealed in or gone
-  const cap = R.mon ? monClock(run) + 100 : 500*(R.away ? BLOW.awayClock : 1);      /* (our raid on a rival's hall: its blows land at the away pace, so its clock runs as long, 11 Dec 2026) */
+  const cap = R.mon ? monClock(run) + 100 : RAIDOUT.cap*(R.away ? BLOW.awayClock : 1);      /* (our raid on a rival's hall: its blows land at the away pace, so its clock runs as long, 11 Dec 2026) */
   if (!run.foes.some(f => f.alive) && !(R.mon && R.waves.length) || run.t > cap){ R.endT = 2; if (run.t > cap) for (const f of run.foes) if (f.alive){ R.escaped.push(f); f.alive = false; } }
 }
 function finishRaid(run){
