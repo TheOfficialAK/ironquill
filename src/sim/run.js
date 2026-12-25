@@ -4554,7 +4554,7 @@ function monHunters(run, heroes){ const R = run.raid, by = new Map(run.foes.map(
   for (const h of heroes) if (h.hunt){ const f = by.get(h.hunt); if (!f || !f.alive || f.phase === 'out' || h.hp < h.maxHp*.35) h.hunt = 0; }
   if (!R.pushed || !R.masterId) return; const loose = run.foes.filter(f => f.alive && !f.master && f.at && f.stillT === R.stepT && !heroes.some(h => h.hunt === f.id || dist(h, f) < 5)); let room = Math.max(1, Math.floor(heroes.length/4)) - heroes.filter(h => h.hunt).length;
   for (const f of loose){ if (room-- <= 0) return; const h = heroes.filter(q => !q.hunt && !q.emeritus && !q.warden && !q.tguard && !q.tdef && !isTank(q) && !isHealer(q) && q.hp > q.maxHp*.5).sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0]; if (!h) return;
-    h.hunt = f.id; const w = R.wreck[f.at]; if (w && !w.hunted){ w.hunted = true; logLine(run, `${h.name} goes after the ones in the ${w.name}.`); } } }
+    h.hunt = f.id; const w = R.wreck[f.at]; if (w && !w.hunted){ w.hunted = true; logLine(run, `${h.name} goes after the ones in ${the(w.name)}.`); } } }
 /* Alastair against monsters: he keeps between them and the people running for shelter until they are in, then goes hunting
    with the others, never far ahead of a tank or a healer, their master first; badly hurt, he falls back to a healer */
 function emMonster(run, h, heroes, raiders){
