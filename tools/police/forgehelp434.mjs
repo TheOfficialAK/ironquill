@@ -1,10 +1,10 @@
-// The forge from a hero (434; the user, 25 Dec: "rework how forge forges items and explain how it works clearly if it's
+// The forge from a hero (439; the user, 25 Dec: "rework how forge forges items and explain how it works clearly if it's
 // worth using the forge for anything"): the page FOR A HERO lists every job that would help them. The policing's pass:
 //   data   what can be done stands first, then by gain; a job shown as ready is taken by the forge as it stands, and
 //          once done the hero gains what the page said; a job that waits says why; reading the page changes nothing;
 //          what the Steward does by himself follows the Purse
 import { F } from './lib.mjs';
-const imp = p => import(new URL('../../' + p, import.meta.url)), AREA = 'the forge from a hero (434)', AT = 'src/view/forgehelp.js forgeHelp';
+const imp = p => import(new URL('../../' + p, import.meta.url)), AREA = 'the forge from a hero (439)', AT = 'src/view/forgehelp.js forgeHelp';
 async function mods(){ return {G: await imp('src/sim/guild.js'), I: await imp('src/sim/items.js'), R: await imp('src/sim/rng.js'), FG: await imp('src/sim/forge.js'), H: await imp('src/view/forgehelp.js'), ST: await imp('src/sim/sets.js'), RN: await imp('src/sim/run.js')}; }
 /* a guild with a tier III forge, a smith and heroes of level 40 in middling gear, one of it epic and one with a free socket */
 function guild(M, rich){ const g = M.G.newGuild(), r = M.R.rng(434); g.rooms = Object.assign({}, g.rooms, {forge: 3}); g.gold = rich ? 1e7 : 5; g.materials = rich ? {scrap: 99, dust: 99, essence: 99, ember: 99, down: 9} : {}; M.FG.fixForge(g).journeyman = true; M.FG.fixRoll(g).oathwall = {v: .3, from: 'x', day: 1};
@@ -33,7 +33,7 @@ export async function canary(){ const M = await mods(), g = guild(M, true), n = 
    the design to the last number, kept for its hero, away or not; a job queued before designs still turns out its piece.
    `swap` (the canary) makes the forge turn out another piece than the one ordered */
 const looks = it => JSON.stringify([it.name, it.slot, it.kind, it.rar, it.power, it.affixes, it.pw || null]);
-export async function designs(swap){ const out = [], err = t => out.push(F('error', 'three designs before you pay (434)', t, 'src/sim/forge.js designsFor')), M = await mods(), g = guild(M, true), D = 1800, SL = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'trinket'];
+export async function designs(swap){ const out = [], err = t => out.push(F('error', 'three designs before you pay (439)', t, 'src/sim/forge.js designsFor')), M = await mods(), g = guild(M, true), D = 1800, SL = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'trinket'];
   const GF = await imp('src/sim/gearfirst.js'), n = Object.keys(g.heroes)[0], h = g.heroes[n], raw = JSON.stringify(g), all = q => SL.map(s => M.FG.designsFor(q, s, n).map(looks));
   const a = all(g); if (JSON.stringify(g) !== raw) err('Looking at the designs changes the guild.');
   if (JSON.stringify(all(JSON.parse(raw))) !== JSON.stringify(a)) err('A save loaded again shows other designs.');
@@ -52,7 +52,7 @@ export const designsCanary = async () => (await designs(true)).some(f => /not th
    leaves exactly that bonus and changes nothing else; no second reforge or renewal while one waits; no choice on a piece out
    with its hero; a stash piece in the forge's hands is not cleared out; one line on HALL while it waits, gone once chosen.
    `spoil` (the canary) puts the new bonus on without asking, as the forge once did */
-export async function keeps(spoil){ const out = [], err = t => out.push(F('error', 'a reforge keeps either bonus (434)', t, 'src/sim/forge.js rfChoose')), M = await mods(), W = await imp('src/view/waits.js'), GU = M.G, FG = M.FG, bare = it => { const {rf, fid, ...r} = it; return JSON.stringify(r); };
+export async function keeps(spoil){ const out = [], err = t => out.push(F('error', 'a reforge keeps either bonus (439)', t, 'src/sim/forge.js rfChoose')), M = await mods(), W = await imp('src/view/waits.js'), GU = M.G, FG = M.FG, bare = it => { const {rf, fid, ...r} = it; return JSON.stringify(r); };
   const g = guild(M, true), n = Object.keys(g.heroes)[0], it = g.heroes[n].gear.helm, was = bare(it), gold = g.gold, c = FG.costOf(g, 'reforge', it); const r = FG.order(g, 'reforge', it, {who: n}); if (r) err(`A reforge is refused: ${r}.`);
   if (g.gold !== gold - c.gold) err('A reforge is not paid when it is ordered.'); FG.forgeTick(g, 1e7, []); if (spoil && it.rf) it.affixes[it.rf.i] = it.rf.a;
   if (!it.rf) { err('A finished reforge leaves nothing to choose.'); return out; } if (bare(it) !== was) err('The piece changes before the player has chosen.');
@@ -66,7 +66,7 @@ export const keepsCanary = async () => (await keeps(true)).some(f => /before the
 /* WORK FOR HEROES WHO ARE AWAY: ordered and paid now, untouched while they are out, done once they are home, on the copy a real
    contract hands back; six at most in a line of their own, which neither fills the queue nor keeps an idle master on full pay; a
    piece that is truly gone gives its cost back. `lose` (the canary) hands the copies back without their marks */
-export async function aways(lose){ const out = [], err = t => out.push(F('error', 'orders for heroes away (434)', t, 'src/sim/forge.js awaits')), M = await mods(), FG = M.FG, GU = M.G, AW = await imp('src/sim/away.js');
+export async function aways(lose){ const out = [], err = t => out.push(F('error', 'orders for heroes away (439)', t, 'src/sim/forge.js awaits')), M = await mods(), FG = M.FG, GU = M.G, AW = await imp('src/sim/away.js');
   const g = guild(M, true), n = Object.keys(g.heroes)[0], home = () => { g.realm.trip = {phase: 'home', place: 'hall', party: [n]}; }, out0 = [n]; FG.fixForge(g).masters = [Object.keys(FG.MASTERS)[0]]; home();
   const site = (await imp('src/sim/realm.js')).SITES.find(z => z.grade === 1), opts = (await imp('src/sim/trip.js')).contractOpts(g, site, 0, false), all = Object.keys(g.heroes).slice(0, 4), run = AW.resolveContract(GU.startOf(g, site, all), opts, 4242, {}); run.ropts = opts;
   g.realm.trip = {phase: 'delve', place: null, party: [n]};
@@ -79,3 +79,15 @@ export async function aways(lose){ const out = [], err = t => out.push(F('error'
   { const q = guild(M, true), a = q.heroes[n].gear.chest, had = q.gold; q.stash.push(a); q.heroes[n].gear.chest = null; FG.order(q, 'temper', a, {}); q.stash = []; FG.forgeTick(q, 1e7, []); if (q.gold !== had) err('A piece gone before its work was done does not give the cost back.'); }
   return out; }
 export const awaysCanary = async () => (await aways(true)).some(f => /lost when its hero comes home/.test(JSON.stringify(f)));
+/* the hero picker (his "clean plus intuitive and not just a list of heroes"): the page opens on the one of the Company it
+   would help most and keeps the last one picked; OTHERS shows everyone outside the Company once, squad by squad; FIND reads
+   a name, a squad or a calling */
+export async function picker(lose){ const out = [], err = t => out.push(F('error', AREA, t, 'src/view/forgehelp.js pickGroups')), M = await mods(), g = guild(M, true), SQ = await imp('src/sim/squads.js'), names = Object.keys(g.heroes), co = names.slice(0, 4);
+  for (let i = 0; i < 30; i++){ const n = `Test${'abcdefghijklmnopqrstuvwxyzABCD'[i]} Hand`; g.heroes[n] = Object.assign(JSON.parse(JSON.stringify(g.heroes[co[i % 4]])), {name: n}); }
+  const L = Object.keys(g.heroes).filter(n => !co.includes(n)); SQ.fixSquads(g).list = [0, 1, 2].map(i => ({id: i + 1, name: `Squad ${'XYZ'[i]}`, leader: L[i*5], members: L.slice(i*5, i*5 + 5)}));
+  const sure = n => Math.max(0, ...M.H.forgeHelp(g, n).filter(q => !q.why && !q.ward && !q.span && !q.about).map(q => q.gain)), best = Math.max(...co.map(sure)), at = M.H.helpHero(g, {}); if (sure(at) < best - .001) err(`The page opens on ${at}, though the forge would help another of the Company more.`);
+  const P = M.H.pickGroups(g, co, '').filter(q => q.title !== 'MOST TO GAIN'), seen = P.flatMap(q => q.L); if (lose) seen.pop();
+  if (seen.length !== new Set(seen).size) err('A hero stands twice among the others.'); if (seen.length !== L.length) err(`${L.length - seen.length} heroes cannot be picked.`); if (P.length !== 4) err('The others do not stand squad by squad, those in none last.');
+  const find = t => M.H.pickGroups(g, co, t).flatMap(q => q.L); if (!find('testb').includes('Testb Hand')) err('FIND does not find a name.'); if (find('squad y').length !== 5) err('FIND does not find a squad.'); if (find('paladin').length !== Object.values(g.heroes).filter(h => h.cls === 'paladin').length) err('FIND does not find a calling.'); if (find('zzz').length) err('FIND finds somebody for nonsense.');
+  return out; }
+export const pickerCanary = async () => (await picker(true)).some(f => /cannot be picked/.test(JSON.stringify(f)));

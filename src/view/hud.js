@@ -215,7 +215,7 @@ import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
 import { gearVerdict, gainWord } from '../sim/verdict.js';
 import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
-import { heroTab, makeTab, rfBlocks } from './forgehelp.js';      /* the forge from a hero's needs (434) */
+import { heroTab, makeTab, rfBlocks } from './forgehelp.js';      /* the forge from a hero's needs (439) */
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
 import { findLive, fateWords, matWords } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
@@ -283,7 +283,7 @@ function itemLines(g, it, x, y, w, cmp, H, who){
 function frameFor(it){ return it.rar === 'com' ? null : it.rar; }
 /* the forge's three tabs (iq-m5-334s, M5 A): an older tab's name lands on the tab that holds it now */
 const FORGE_TAB = {help: 'help', work: 'work', items: 'work', make: 'make', new: 'make', sets: 'make', gems: 'make', forge: 'forge', smiths: 'forge', queue: 'forge', roll: 'forge'};
-function forgeTabOf(m){ return FORGE_TAB[m && m.tab] || (m && m.fj ? 'work' : 'help'); }      /* (the forge opens on what would help a hero: 434) */
+function forgeTabOf(m){ return FORGE_TAB[m && m.tab] || (m && m.fj ? 'work' : 'help'); }      /* (the forge opens on what would help a hero: 439) */
 function slot(g, x, y, ic, count){ blit(g, 'sslot', x, y); if (ic) blit(g, ic, x + 1, y + 1); if (count != null) T(g, String(count), x + 17, y + 11, count ? CREAM : RED, 'right'); }
 const SUPPLY = {
   pot_hp: ['Healing draught', 'Restores 45% of a hero\'s health. A hero drinks one on their own when they drop below 30%.'],
@@ -3443,7 +3443,7 @@ export class Hud {
   }
   /* the forge: work on gear, the gem pouch, new pieces, and who is at the anvil (smiths, a hired journeyman, a master) */
   /* THE FORGE (iq-m5-334s; the menus' design signed off 25 Nov, M5 A: "you start from the piece, not the job"): the head
-     line (what is on the anvil and when it is done, view/gearlists.js anvilWords), then the tabs: FOR A HERO (434, the
+     line (what is on the anvil and when it is done, view/gearlists.js anvilWords), then the tabs: FOR A HERO (439, the
      first: what would help one hero, best first, view/forgehelp.js), then three where there were seven:
      WORK (choose a piece, worn first; then everything the forge can do to it, each with what it changes, its time and
      price; a tap opens the job's card with the full cost and ORDER IT), MAKE (a new piece, set pieces from their seals,
@@ -3476,7 +3476,7 @@ export class Hud {
     const title = (t0, tip, sub) => B.push(groupTitle(this, g, x + 2, t0, tip, sub));
     const btn = (lab, col, fn, tip, bw0) => ({h: 26, btnRow: true, draw: by => { const bw = bw0 || w - 20; this.button(g, x + 10, by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); }});
     const btn2 = (a, b) => ({h: 26, btnRow: true, draw: by => { const bw = Math.floor((w - 24)/2); for (const [i, [lab, col, fn, tip]] of [a, b].entries()){ this.button(g, x + 10 + i*(bw + 4), by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); } }});
-    if ((tab === 'help' && !m.fpick) || (tab === 'work' && !this.sel)) B.push(...rfBlocks(this, g, x, w));      /* (a reforge done waits for the old bonus or the new, 434) */
+    if ((tab === 'help' && !m.fpick) || (tab === 'work' && !this.sel)) B.push(...rfBlocks(this, g, x, w));      /* (a reforge done waits for the old bonus or the new, 439) */
     if (tab === 'help'){ const R = heroTab(this, g, x, ly, w, {btn}); B.push(...R.B); ly = R.ly; }
     if (tab === 'work'){
       const all = forgeList(G, 'all'), e = this.sel ? all.find(q => pieceKey(q) === this.sel) : null; if (this.sel && !e){ this.sel = null; m.fj = null; }
@@ -3569,7 +3569,7 @@ export class Hud {
       }
     }
     if (tab === 'make'){
-      // A NEW PIECE: the slot, three designs for the hero, who else it could be for (view/forgehelp.js makeTab, 434)
+      // A NEW PIECE: the slot, three designs for the hero, who else it could be for (view/forgehelp.js makeTab, 439)
       for (const b of makeTab(this, g, x, ly, w, {btn, chip: (...a) => chip(this, ...a), row: frow})) B.push(b);
       // SET PIECES: the item sets the guild knows of, its seals, and a missing piece made from them (iq-m5-217, sim/sets.js)
       { const S = fixSets(G), known = SET_IDS.filter(id => (S.got[id] || []).length || (S.q[id] && S.q[id].open != null) || S.seals[id]);
@@ -3672,7 +3672,7 @@ export class Hud {
         else { B.push(this.tb(g, `${C.length === 1 ? 'One epic piece takes' : C.length + ' epic pieces take'} a learned power: IMPRINT on IMPROVE A PIECE, with the piece chosen.`, x + 10, w - 20, DIM, 2, 'imprint'));
           B.push(btn('IMPRINT A POWER', GOLD, () => { m.tab = 'work'; this.sel = pieceKey(C[0]); m.fj = 'imprint'; m.ipp = 0; }, 'imprint')); } }
     }
-    this.pagedBlocks(g, 'forge_' + tab + (tab === 'work' ? (this.sel ? '_pc' : '_' + chipOf(m.ff) + '_' + whoOf(m.fw)) : tab === 'help' ? `_${m.fpick ? 'pick' + (m.fp || '') : (m.fh || '') + (m.hj || '') + (m.hall ? 'all' : '')}` : ''), glueButtons(stickTitles(B)), x, ly, w, y + h - 8 - FOOT);
+    this.pagedBlocks(g, 'forge_' + tab + (tab === 'work' ? (this.sel ? '_pc' : '_' + chipOf(m.ff) + '_' + whoOf(m.fw)) : tab === 'help' ? `_${m.fpick ? 'pick' + (m.ffind || '') : (m.fh || '') + (m.hj || '') + (m.hall ? 'all' : '')}` : ''), glueButtons(stickTitles(B)), x, ly, w, y + h - 8 - FOOT);
     foot();
     this.hits.push({x, y, w, h, fn: () => {}});
   }

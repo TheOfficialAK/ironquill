@@ -29,7 +29,7 @@ export const KINDS = {
   offer: {tab: 'company', chip: 'QUESTS', seen: true, what: 'A quest is offered and nobody has answered it yet.'},
   lend: {tab: 'map', chip: 'WATCH', seen: true, what: 'A hero lent to another guild has had a day worth watching.'},
   raise: {tab: 'hall', chip: 'BUILD', seen: false, what: 'A room can be raised now, the gold and materials in hand.'},
-  reforge: {tab: 'hall', chip: 'FORGE', seen: false, what: 'A reforge is done: the old bonus and the new one wait at the forge for your choice.'},      // (434)
+  reforge: {tab: 'hall', chip: 'FORGE', seen: false, what: 'A reforge is done: the old bonus and the new one wait at the forge for your choice.'},      // (439)
   request: {tab: 'guild', chip: null, seen: false, what: 'Another guild asks a favour, with a deadline.'},
   finder: {tab: 'heroes', chip: 'FINDER', seen: false, what: 'Another guild asks for a hand on its run, or takes up one of ours offered on the Party Finder, with a deadline.'},      // (iq-m5-211: the FINDER tab of HEROES)
   urgent: {tab: 'guild', chip: 'NOTICES', seen: true, what: 'An urgent notice is posted, for a while only.'},

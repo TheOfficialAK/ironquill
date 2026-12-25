@@ -1,4 +1,4 @@
-/* THE FORGE, FOR A HERO (434; the user, 25 Dec: "can we rework how forge forges items and explain how it works clearly if
+/* THE FORGE, FOR A HERO (439; the user, 25 Dec: "can we rework how forge forges items and explain how it works clearly if
    it's worth using the forge for anything really"): the forge starts from a hero. forgeHelp works out every job that would
    help them, best first, each with what it does for them by the item page's own reckoning (sim/run.js fitGain), its cost and
    time, or the one reason it waits; heroTab draws the best one large with its button, the others as rows to tap, and says
@@ -21,7 +21,10 @@ import { forgeFx } from '../sim/hall.js';
 import { awayNames, fixCompany } from '../sim/company.js';
 import { DAY } from '../sim/realm.js';
 import { fixForge, tierOf, RECIPES, MASTERS, costOf, order, whyNot, smithSpeed, temperTo, maxTempers, maxSockets, bestGemFor, setGem, gemName, gemShort, fixRoll, imprintFits, reforgePlan, saveForgeOn, commRar, commCost, commBusy, whyNotComm, kindFor, designsFor, designsTurn, whyNotNew, lineFull, rfWaiting, rfNew, rfChoose, masterFor, slotWord } from '../sim/forge.js';
-import { pickRow, pickChips, underChip, whereTag, partsOf, PARTS, numsNow, figure, face, first } from './pickrow.js';
+import { whereTag, face, first } from './pickrow.js';
+import { fixSquads } from '../sim/squads.js';
+import { className } from '../sim/classes.js';
+import { chip } from './header.js';
 import { groupTitle } from './mustersheet.js';
 import { anvilWords } from './gearlists.js';
 
@@ -96,20 +99,40 @@ const gainWord = o => o.ward ? 'fire ward' : o.span ? `up to ${spct(o.span.hi)}`
 const arrow = (g, x, y, up, col) => { g.fillStyle = col; for (let i = 0; i < 4; i++) g.fillRect(x + (up ? 3 - i : i), y + i, up ? 1 + i*2 : 7 - i*2, 1); };
 /* a gain under this is said to be hardly worth its gold */
 export const SMALL = .01;
-/* the hero the page is read for: your pick, else the first of the Company */
-export function helpHero(G, m){ const L = fixCompany(G).members.filter(n => G.heroes[n]); return m.fh && G.heroes[m.fh] ? m.fh : L[0] || Object.keys(G.heroes)[0] || null; }
+/* what the forge could do for a hero this minute, at a glance: the best sure gain of a job that can be ordered now, or 0 when
+   there is none; undefined till it is reckoned. Kept by their gear and the hour (never a frame): an old figure shows while the
+   new one is worked out */
+const GLANCE = new Map();
+const glanceKey = (G, n) => `${heroSig(n, G.heroes[n])}|${tierOf(G)}|${fixForge(G).queue.length}|${(G.gems || []).length}|${Math.floor((G.clock || 0)/DAY*24)}`;
+function glance(G, n){ const k = glanceKey(G, n), was = GLANCE.get(n); if (was && was.k === k) return was.v; const v = Math.max(0, ...forgeHelp(G, n).filter(q => !q.why && !q.ward && !q.span && !q.about).map(q => q.gain)); GLANCE.set(n, {k, v}); return v; }
+const known = n => (GLANCE.get(n) || {}).v;
+/* one hero reckoned a frame, those never seen first: a guild of a hundred is read in a few seconds, never in one */
+function reckonOne(G, L){ const n = L.find(q => !GLANCE.has(q)) || L.find(q => GLANCE.get(q).k !== glanceKey(G, q)); if (n) glance(G, n); }
+/* the hero the page is read for: your pick, the last one picked while the game runs, else the one of the Company it would
+   help most (settled as the page opens, so it never turns to another as work is ordered) */
+let LAST = null;
+export function helpHero(G, m){ if (m.fh && G.heroes[m.fh]) return m.fh; const L = fixCompany(G).members.filter(n => G.heroes[n]);
+  const n = LAST && G.heroes[LAST] ? LAST : L.length ? L.reduce((a, b) => glance(G, b) > glance(G, a) + .0005 ? b : a) : Object.keys(G.heroes)[0] || null; m.fh = n; return n; }
+const choose = (m, n) => { LAST = n; m.fh = n; m.fpick = false; m.hj = null; m.hall = false; m.pg = null; };
+/* a hero as a face: their name, and what the forge could do for them now; the chosen one framed */
+const FACE_H = 54;
+function faceCell(hud, g, G, n, cx, y, bw, on, go){
+  g.fillStyle = on ? '#3a2f1a' : '#252a32'; g.fillRect(cx, y, bw, FACE_H); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, y + .5, bw - 1, FACE_H - 1); }
+  const v = known(n); face(g, n, G.heroes[n], cx + Math.round(bw/2) - 12, y + 3); T(g, fit(first(n), bw - 2), cx + bw/2, y + 33, on ? GOLD : CREAM, 'center');
+  if (v != null) T(g, v < SMALL ? 'none' : spct(v), cx + bw/2, y + 43, v < SMALL ? FAINT : GREEN, 'center'); hud.hits.push({x: cx, y, w: bw, h: FACE_H, fn: go, tip: 'forgeHero', on}); }
 
 /* the page's blocks; faces and the hero's one line are drawn at once and the new y returned: {B, ly} */
 export function heroTab(hud, g, x, y, w, o){
   const G = hud.guild, m = hud.modal, n = helpHero(G, m), B = []; if (!n) return {B, ly: y};
   const X = x + 10, iw = w - 20, co = fixCompany(G).members.filter(q => G.heroes[q]), out = new Set(awayNames(G));
-  if (m.fpick) return {B: pickHero(hud, g, x, y, w, n, B), ly: B.top};
-  /* the Company's faces, then OTHERS (or the other hero picked) */
-  { const list = co.slice(0, 6), other = list.includes(n) ? null : n, cells = list.length + 1, cw = Math.min(56, Math.floor((iw + 4)/cells));
-    [...list, other || '*'].forEach((q, i) => { const cx = X + i*cw, on = q === n, bw = cw - 4; g.fillStyle = on ? '#3a2f1a' : '#252a32'; g.fillRect(cx, y, bw, 44); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, y + .5, bw - 1, 43); }
-      if (q === '*'){ T(g, 'OTHERS', cx + bw/2, y + 12, DIM, 'center'); T(g, '›', cx + bw/2, y + 23, GOLD, 'center'); } else { face(g, q, G.heroes[q], cx + Math.round(bw/2) - 12, y + 3); T(g, fit(first(q), bw), cx + bw/2, y + 34, on ? GOLD : DIM, 'center'); }
-      const go = i === list.length ? () => { m.fpick = true; } : () => { m.fh = q; m.hj = null; m.hall = false; }; hud.hits.push({x: cx, y, w: bw, h: 44, fn: go, tip: 'forgeHero', on: on && q !== '*' && i < list.length}); }); }
-  let ly = y + 50;
+  reckonOne(G, m.fpick ? [...co, ...Object.keys(G.heroes)] : co.concat(n));
+  /* the Company's faces, the other hero picked, then OTHERS; with OTHERS open they stay, and the rest of the guild is under them */
+  { const list = co.slice(0, 6); if (!list.includes(n)) list.push(n); const cells = list.length + 1, cw = Math.min(56, Math.floor((iw + 4)/cells)), bw = cw - 4;
+    list.forEach((q, i) => faceCell(hud, g, G, q, X + i*cw, y, bw, q === n && !m.fpick, () => choose(m, q)));
+    const cx = X + list.length*cw, on = !!m.fpick; g.fillStyle = on ? '#3a2f1a' : '#252a32'; g.fillRect(cx, y, bw, FACE_H); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, y + .5, bw - 1, FACE_H - 1); }
+    T(g, fit('OTHERS', bw - 2), cx + bw/2, y + 17, on ? GOLD : CREAM, 'center'); T(g, '›', cx + bw/2, y + 29, GOLD, 'center'); hud.hits.push({x: cx, y, w: bw, h: FACE_H, fn: () => { m.fpick = !m.fpick; m.pg = null; }, tip: 'forgeOthers'}); }
+  if (m.fpick) return {B: pickHero(hud, g, x, w, n, co), ly: y + FACE_H + 6};
+  let ly = y + FACE_H + 6;
   { const F = fixForge(G); if (F.queue.length){ const A = anvilWords(G), t = fit(A.body, iw - 12), a = T(g, t, X, ly, DIM); T(g, '›', X + a + 5, ly, GOLD); hud.hits.push({x: X - 2, y: ly - 5, w: iw + 4, h: 18, fn: () => { m.tab = 'forge'; }, tip: 'forgeQueue'}); ly += 14; } }
   const J = forgeHelp(G, n), small = q => !q.ward && (q.span ? q.span.hi/2 : q.gain) < SMALL, pick = J.find(q => q.id === m.hj) || J[0], ln = (t, col, tip, gap) => B.push(hud.tb(g, t, X, iw, col, gap || 0, tip));
   if (!pick){ ln(`The forge can do nothing more for ${first(n)} now. Every piece they wear is as good as it gets here.`, CREAM, 'forgeHero', 6); }
@@ -150,11 +173,24 @@ export function rfBlocks(hud, g, x, w){ const G = hud.guild, L = rfWaiting(G), q
   const o = {k: 'rf', it, sl: it.slot, head: q.who ? `${first(n)}'s ${it.name}` : it.name, does: `The reforge is done. ${q.who ? '' : `For ${first(n)}, `}${q.who ? 'T' : 't'}aking the new bonus would change:`, gain, ch: R.ch, was: R.was, now: affixText(it.affixes[it.rf.i]), then: affixText(it.rf.a), pair: [['KEEP THE OLD', pick(false), gain <= 0], ['TAKE THE NEW', pick(true), gain > 0]]};
   return [groupTitle(hud, g, x + 2, L.length > 1 ? `CHOOSE A BONUS · ${L.length} WAIT` : 'CHOOSE A BONUS', 'forgeKeep'), card(hud, g, x, w, G, n, o, false, {go: () => {}})]; }
 
-/* anyone in the guild, by the shared rows */
-function pickHero(hud, g, x, y, w, cur, B){ const G = hud.guild, m = hud.modal, tab = PARTS.some(p => p[0] === m.fp) ? m.fp : 'all'; T(g, 'Whose gear should the forge work on?', x + 10, y, CREAM);
-  B.top = pickChips(hud, g, x, y + 16, w, [...PARTS.map(p => [p[0], p[1]]), ['all', 'ALL']], tab, k => { m.fp = k; }, 'forgeHero');
-  const rows = Object.entries(G.heroes).map(([n, h]) => ({n, h, lv: h.lv || 1, parts: partsOf(h.cls), num: numsNow(hud, n)})), U = underChip(rows, tab);
-  for (const r of U.can){ const k = U.key(r); B.push(pickRow(hud, g, x, w, {n: r.n, h: r.h, lv: r.lv, tag: whereTag(G, r.n), mid: figure(k, r.num[k]), under: [''], on: r.n === cur, tip: 'forgeHero', open: () => hud.open({k: 'ghero', name: r.n, prev: m}), pick: () => { m.fh = r.n; m.fpick = false; m.hj = null; m.hall = false; }})); }
+/* everyone outside the Company, by face: those the forge would help most, then squad by squad with where each squad is, then
+   those in none; FIND keeps those whose name, squad or calling holds what is typed */
+export function pickGroups(G, co, find){
+  const f = (find || '').trim().toLowerCase(), by = (a, b) => (G.heroes[b].lv || 1) - (G.heroes[a].lv || 1) || (a < b ? -1 : 1), used = new Set(co), out = [];
+  if (f){ const SQ = fixSquads(G).list, L = Object.keys(G.heroes).filter(n => [n, className(G.heroes[n].cls), co.includes(n) ? 'the company' : (SQ.find(q => q.members.includes(n)) || {name: ''}).name].some(t => t.toLowerCase().includes(f))).sort(by); return L.length ? [{title: L.length === 1 ? 'ONE FOUND' : `${L.length} FOUND`, L}] : []; }
+  const all = Object.keys(G.heroes).filter(n => !used.has(n));
+  for (const q of fixSquads(G).list){ const L = q.members.filter(n => G.heroes[n] && !used.has(n)); L.forEach(n => used.add(n)); if (L.length) out.push({title: q.name.toUpperCase(), L, at: whereTag(G, q.leader && L.includes(q.leader) ? q.leader : L[0])}); }
+  const rest = all.filter(n => !used.has(n)).sort(by); if (rest.length) out.push({title: 'IN NO SQUAD', L: rest});
+  if (all.length > 6){ const wait = all.some(n => known(n) == null), T6 = wait ? [] : all.filter(n => known(n) >= SMALL).sort((a, b) => known(b) - known(a) || (a < b ? -1 : 1)).slice(0, 6); if (wait || T6.length) out.unshift({title: 'MOST TO GAIN', L: T6, wait}); }
+  return out; }
+function pickHero(hud, g, x, w, cur, co){ const G = hud.guild, m = hud.modal, X = x + 10, iw = w - 20, cw = Math.floor((iw + 4)/6), bw = cw - 4, B = [], P = pickGroups(G, co, m.ffind);
+  B.push({h: 24, draw: by => { let cx = X; chip(hud, g, cx, by + 4, m.ffind ? `FIND: ${m.ffind.toUpperCase()}` : 'FIND A NAME', () => hud.onFind && hud.onFind(m.ffind || '', v => { if (hud.modal === m){ m.ffind = v; m.pg = null; } }), GOLD); hud.withTip('forgeOthers'); hud.tallLast(); cx += textWidth(m.ffind ? `FIND: ${m.ffind.toUpperCase()}` : 'FIND A NAME') + 18;
+    if (m.ffind){ chip(hud, g, cx, by + 4, 'SHOW ALL', () => { m.ffind = ''; m.pg = null; }, FAINT); hud.withTip('forgeOthers'); hud.tallLast(); } else T(g, 'Green: what the forge adds now', x + w - 10, by + 7, FAINT, 'right'); }});
+  if (!P.length) B.push(hud.tb(g, m.ffind ? 'Nobody by that name, squad or calling.' : 'Everyone in the guild is in the Company.', X, iw, DIM, 6, 'forgeOthers'));
+  for (const S of P){ const tt = groupTitle(hud, g, x + 2, S.title, 'forgeOthers');
+    B.push(S.at ? {h: tt.h, title: true, draw: by => { tt.draw(by); T(g, S.at.tag, x + w - 10, by + 3, S.at.col, 'right'); }} : tt);
+    if (S.wait) B.push({h: FACE_H + 6, row: true, draw: by => T(g, 'Looking over everyone\'s gear', X, by + 20, DIM)});
+    for (let i = 0; i < S.L.length; i += 6){ const L = S.L.slice(i, i + 6); B.push({h: FACE_H + 6, row: true, draw: by => L.forEach((n, j) => faceCell(hud, g, G, n, X + j*cw, by, bw, n === cur, () => choose(m, n)))}); } }
   return B; }
 
 /* the button: the order itself (sim/forge.js), or the page where the choice is made */

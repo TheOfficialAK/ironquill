@@ -129,14 +129,16 @@ const mark = (g, it) => it.fid || (it.fid = 'f' + (fixForge(g).n++));
 const outNow = g => new Set(awayNames(g));
 const queued = (g, it) => fixForge(g).queue.some(q => q.fid && q.fid === it.fid);
 
-/* ORDERS FOR HEROES WHO ARE AWAY (434): your own order on a piece out with its hero is taken and paid now, and starts once they
+/* ORDERS FOR HEROES WHO ARE AWAY (439): your own order on a piece out with its hero is taken and paid now, and starts once they
    are home. Those orders stand in a line of their own, so they neither fill the forge nor keep its masters on full pay */
 const LINE = 6;
 const awaits = (g, j, away) => { const at = j.by !== 'steward' && j.fid && findItem(g, j.fid); return !!at && away.has(at.where); };
 const busy = g => { const away = outNow(g); return fixForge(g).queue.filter(j => !awaits(g, j, away)); };
 export const lineFull = (g, who) => { const F = fixForge(g), n = busy(g).length; return (who && outNow(g).has(who) ? F.queue.length - n : n) >= LINE; };
-/* a contract hands back copies of the gear it took: a piece ordered on meanwhile keeps its forge mark, worn or taken off */
-export function carryMarks(g, was, now){ for (const a of Object.values(was || {})) if (a && a.fid && queued(g, a) && !now.some(b => b && b.fid === a.fid)){ const b = now.find(b => b && !b.fid && b.name === a.name && b.power === a.power && b.slot === a.slot); if (b) b.fid = a.fid; } }
+const yours = (g, it) => !!(it && it.fid) && fixForge(g).queue.some(j => j.fid === it.fid && j.by !== 'steward');
+/* a contract hands back copies of the gear it took: a piece you ordered work on keeps its forge mark, worn or taken off (the
+   Steward's own work on it is lost with the mark, as it always was: mending that too would quicken the guild's climb) */
+export function carryMarks(g, was, now){ for (const a of Object.values(was || {})) if (a && yours(g, a) && !now.some(b => b && b.fid === a.fid)){ const b = now.find(b => b && !b.fid && b.name === a.name && b.power === a.power && b.slot === a.slot); if (b) b.fid = a.fid; } }
 
 /* can this recipe be put on this item now? null when it can, else why not */
 export function whyNot(g, kind, it, who, opts){
@@ -216,7 +218,7 @@ export function unsetGem(g, it, i){ const q = (it.sockets || [])[i]; if (!q) ret
    piece at, capped as finish() caps it, so IMPROVE A PIECE can say "power 126 to 132"; and a likely new piece for MAKE
    NEW's hero list (the commonest rarity the forge turns out for that slot, on a fixed seed, never kept) */
 export function temperTo(g, it, who){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; return Math.min(capFor(g, it, who && g.heroes[who] ? who : null), Math.round(it.power*k)); }
-/* THREE DESIGNS (434; the user, 25 Dec: "rework how forge forges items ... if it's worth using the forge for anything"): a
+/* THREE DESIGNS (439; the user, 25 Dec: "rework how forge forges items ... if it's worth using the forge for anything"): a
    new piece is chosen, not rolled. For each calling and slot the forge has three designs on the table, sized to the hero who
    asks; the piece made is the design to the last number. The rarities fall as they did when it was a roll (rare 63%, epic
    32%, legendary 5%; a master of the craft 73, 24 and 3 from epic up), but the first is always epic or better and drawn to
@@ -244,13 +246,13 @@ function finish(g, job){
   if (job.kind === 'fuse'){ g.gems.push(Object.assign({id: 'g' + (F.n++)}, job.gem)); say(`The forge fuses gems into a ${gemName(job.gem).toLowerCase()}.`); return; }
   if (job.kind === 'ember'){ g.gems.push({id: 'g' + (F.n++), k: 'phoenix', t: 2}); F.lastEmber = Math.floor((g.clock || 0)/DAY); note(g, 'The forge draws the Phoenix Ember out of the down, a gem that will not stop glowing. It waits for Brann\'s weapon.'); if (g.realm) g.realm.feed.push({day: dayNo(g), text: 'The forge has made the Phoenix Ember from the phoenix\'s down: a gem for Brann\'s weapon alone.', good: true}); return; }
   if (job.kind === 'forge'){
-    const up = !!forSlot(g, job.slot), rar = job.it ? job.it.rar : r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);      /* (a job without a design was ordered before 434, and is rolled as it was then) */
+    const up = !!forSlot(g, job.slot), rar = job.it ? job.it.rar : r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);      /* (a job without a design was ordered before 439, and is rolled as it was then) */
     const K0 = KIT[job.cls] || KIT.knight, kitOf = [K0.weapon[0], K0.offhand[0], K0.armour];
     const slot = job.slot === 'ring2' ? 'ring' : job.slot, kind = slot === 'weapon' ? kitOf[0] : slot === 'offhand' ? kitOf[1] : ARMOUR.includes(slot) ? kitOf[2] : slot;
     const it = job.it || makeItem(r, guildLevel(g), 0, rar, {slot, kind}); it.uid = 'i' + (g.nextItem++); it.forged = true; g.stash.push(it);
     if (job.who && g.heroes[job.who]){ it.keepFor = job.who; it.keepBy = 'forge'; it.sendCo = true; }      /* (theirs while it betters what they wear, sim/gearfirst.js; the rider takes it out to one away with the Company) */
     say(`The forge turns out ${it.name} (${rar === 'anc' ? 'ancestral' : rar === 'leg' ? 'legendary' : rar === 'epi' ? 'epic' : 'rare'}). It waits in the stash${it.keepFor ? ` for ${it.keepFor.split(' ')[0]}` : ''}.`); return; }
-  const at = findItem(g, job.fid); if (!at){ const c = job.cost; if (c){ earn(g, c.gold, 'other'); for (const [k, v] of Object.entries(c.mats)) g.materials[k] = (g.materials[k] || 0) + v; fixForge(g).spent -= c.gold; } note(g, `${The(job.name)} was gone before the forge could finish it${c ? ': the cost comes back' : ''}.`); return; }
+  const at = findItem(g, job.fid); if (!at){ const c = job.by !== 'steward' && job.cost; if (c){ earn(g, c.gold, 'other'); for (const [k, v] of Object.entries(c.mats)) g.materials[k] = (g.materials[k] || 0) + v; fixForge(g).spent -= c.gold; } note(g, `${The(job.name)} was gone before the forge could finish it${c ? ': the cost comes back' : ''}.`); return; }
   const it = at.it;
   if (job.kind === 'temper'){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; it.power = Math.min(capFor(g, it, at.where === 'stash' ? null : at.where), Math.round(it.power*k)); it.temper = (it.temper || 0) + 1;
     say(`${The(it.name)} is tempered (${it.temper}/${maxTempers(g, it)}): power ${it.power}.`); }
@@ -321,7 +323,7 @@ export function reforgePlan(g, it, wearer, ai){
 /* reroll the affix the wearer wants least (by the Steward's own weighing), from the slot's pool */
 const POOLS = POOL;      // (the slots' pools, sim/items.js: the new fight affixes too, iq-m5-170)
 const TIERV = [1, 1.6, 2.3, 3.1, 4, 5.2];
-/* THE OLD OR THE NEW (434): the forge rolls a bonus beside the old one, and the piece keeps the old until the player says
+/* THE OLD OR THE NEW (439): the forge rolls a bonus beside the old one, and the piece keeps the old until the player says
    otherwise (it.rf {i, st, a, day}: which, what stood there, the new one). The gold and the materials are spent either way */
 function reforge(g, it, wearer, r, ai, day){
   const cls = wearer ? wearer.cls : 'knight', val = a => score({power: it.power, affixes: [a]}, cls) - it.power;
@@ -341,8 +343,8 @@ export function rfWaiting(g){ const away = outNow(g), out = []; for (const it of
 export const rfNew = it => { const A = (it.affixes || []).slice(); A[it.rf.i] = it.rf.a; const o = Object.assign({}, it, {affixes: A}); delete o.rf; return o; };
 export function rfChoose(g, it, fresh){ const q = rfWaiting(g).find(z => z.it === it); if (!q) return 'Nothing waits on this piece'; if (q.why) return q.why;
   const R = it.rf, cur = (it.affixes || [])[R.i]; delete it.rf; if (fresh && cur && cur.st === R.st) it.affixes[R.i] = R.a; note(g, `${The(it.name)} keeps ${fresh ? 'the new' : 'its old'} bonus: ${affixText(it.affixes[R.i])}.`); return null; }
-/* a stash piece the forge has in hand, or whose choice waits, is not the Steward's to clear out */
-export const atForge = (g, it) => !!it.rf || queued(g, it);
+/* a stash piece you have at the forge, or whose choice waits, is not the Steward's to clear out */
+export const atForge = (g, it) => !!it.rf || yours(g, it);
 
 /* the hall clock moves the forge on: smiths work the queue front to back */
 export function forgeTick(g, secs, away){
