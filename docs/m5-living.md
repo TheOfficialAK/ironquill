@@ -7381,3 +7381,10 @@ View only: no rule, value, reward, pace or save change. The user tapped gloves a
 - **WEAR IT** (the user, 25 Dec: "if its a better or worse piece i dont see a CTA, can i still choose to wear it"; `view/cardacts.js`): on any piece set beside a worn one, for that hero, better or worse alike, from the stash at the hall or the Company's pack out of a dungeon (`sim/gear.js wearPiece`); their choice from then on, so the page then says the Steward leaves it on and offers ALLOW UPGRADES. Where it cannot be done one gold line says why (`wearWhy`: in a dungeon, away from the hall, level, kept or made for another, not bought).
 - **Behind MORE ABOUT IT:** what happens next, what the hero is judged by, how good each bonus is, the set piece by piece, callings, price, where it came from, condition. WHO COULD WEAR IT and "Better for ..." are gone from the card at the user's word.
 - Check: `data:gear G1` (worn is worn in a contract); the UI audit's `card-stash`, `card-worn`, `card-details`.
+
+## Set pieces kept (25 Dec, for 433)
+
+The user, 25 Dec: "the company will always get/keep the best gear found by anyone"; "so set and named pieces are kept for hero (company) for sure and once complete it will be shipped to them?" No drop rate, rarity, saved field or fight number changed. Checks: `tools/police/gear433.mjs`, each with its canary.
+
+- **The guild's only copy of a set piece is never lost on the road.** It was safe only in the hall's stash. An epic one could be sold out of the Company's pack in a town, any could be salvaged on the road with no gold for a carrier, robbed for good, left behind on a fall back, or thinned out of a squad's bags. A set piece now counts as a big find (`sim/run.js BIG_PIECE`): a carrier takes it home first, a thief's can be won back, `sim/pack.js fitPack` never breaks it down; a squad brings home any the guild has too few of (`sim/sets.js shortOf`). Spares are still sealed at the hall. A raid on the hall may still take one, with its three days to win it back, as before.
+- **Named legendaries as they were:** broken down when nobody gains, never sold.

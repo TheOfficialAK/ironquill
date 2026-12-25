@@ -77,7 +77,7 @@ import { gearOrder, holdsOf, heldFrom, keepWhy, stashPlan, inCompany } from './g
 import { CALLINGS } from './classes.js';
 import { refillAfter } from './refill.js';
 import { taleGold, settleTale } from './tales.js';
-import { setSettle, keepSetPiece, sealFrom, setFor } from './sets.js';
+import { setSettle, keepSetPiece, sealFrom, setFor, shortOf } from './sets.js';
 import { nameHeld } from './naming.js';
 import { SETS as ITEM_SETS, SET_IDS as ITEM_SET_IDS } from './setdata.js';      // item sets (iq-m5-217)
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec): the infirmary's herbs, the forge's tools, the trophy hall's arras
@@ -254,7 +254,8 @@ export function settle(g, run){
   // a squad's haul and gems share the renown pool too (iq-m5-173, sim/muster.js): many squads bring the stash about what one
   // did; the rest stays with the squad as its own kit
   const forCo = run.squadName ? squadFindsHome(g, run) : [];      // a squad's find that beats a Company member's piece comes home for them first (iq-m5-324b)
-  if (run.squadName && run.poolK != null && run.poolK < 1){ run.items.forEach((it, i) => { if (!poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK)) noteFate(it, 'squad'); }); run.items = shedGems(g, run.items, run.items.filter((it, i) => poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK))); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
+  if (run.squadName && run.poolK != null && run.poolK < 1){ const home = (it, i) => shortOf(g, it) || poolKeeps((run.seed >>> 0) + 7919*(i + 1), run.poolK);      // (433: a set piece the guild has too few of comes home whatever the share)
+    run.items.forEach((it, i) => { if (!home(it, i)) noteFate(it, 'squad'); }); run.items = shedGems(g, run.items, run.items.filter(home)); if (R.gems) R.gems = R.gems.filter((gm, i) => poolKeeps((run.seed >>> 0) + 104729*(i + 1), run.poolK)); }
   riftSettle(g, run, {siteById, makeItem, capRarity, powerCap, kindFor, fameRift, riftRelic, relicFound, gainRelic, riftCurio, findCurioId, markDeed});      // (the Rifts' relics, curios, deeds and record, CG2)
   ashSettle(g, run);      // a Cult cell broken, a Herald's hold taken, a curse lifted (sim/ashcult.js, iq-m5-346)
   graidSettle(g, run);      // a guild raid's record and the week's mark (sim/guildraid.js, M6.5)

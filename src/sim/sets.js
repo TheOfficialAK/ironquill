@@ -147,6 +147,10 @@ export function copiesOf(g, id, p){ let n = 0; const is = it => it && it.set && 
   for (const it of ((g.company || {}).pack || {}).items || []) if (is(it)) n++;
   for (const it of ((g.realm || {}).camp || {}).stash || []) if (is(it)) n++;
   return n; }
+/* a set piece the guild holds too few of: it comes home from a squad's bags whatever the share (sim/guild.js settle, 433) */
+export const shortOf = (g, it) => !!(it && it.set && SETS[it.set.id]) && copiesOf(g, it.set.id, it.set.p) < needOf(g, it.set.id);
+/* a set piece the guild holds no more of than its heroes want, wherever it is (the pack and its card, 433) */
+export const lastOf = (g, it) => !!(it && it.set && SETS[it.set.id]) && copiesOf(g, it.set.id, it.set.p) <= needOf(g, it.set.id);
 /* the Steward keeps a set piece in the stash while it is the guild's only one of it (sim/guild.js clearStash, tidy) */
 export function keepSetPiece(g, it){ if (!(it && it.set && SETS[it.set.id])) return false; const {id, p} = it.set, is = q => q && q.set && q.set.id === id && q.set.p === p;
   // (G7) as many copies as the Company has heroes of the set's type are kept; past that a copy is a second

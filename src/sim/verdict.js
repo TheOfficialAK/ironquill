@@ -16,7 +16,7 @@ import { fitGain } from './run.js';
 import { gearOrder, planNow, STASH_KEEP, buyFor } from './gearfirst.js';
 import { keptFor, keptFrom } from './gear.js';
 import { clearWay, clearNeed } from './guild.js';
-import { keepSetPiece } from './sets.js';
+import { keepSetPiece, lastOf } from './sets.js';
 import { spct } from './numfmt.js';
 
 const members = G => ((G.company || {}).members || []).filter(n => G.heroes && G.heroes[n]);
@@ -81,7 +81,7 @@ function work(G, it, where){
     return out({k: 'none', who: soon ? soon.who : null, lv: soon ? soon.lv : null, line: soon ? `Nobody gains from it now. ${soon.who} could wear it better from level ${soon.lv}.` : 'Nobody here gains from it.', short: 'No one gains', tip: 'verdict'}); }
   if (it.locked) return out({k: 'locked', line: 'Nobody gains from it: locked in the treasure room, it stays.', short: 'Locked', tip: 'locked'});
   if (it.keepsake || it.maker) return out({k: 'keepsake', line: it.keepsake ? 'A keepsake: never sold or scrapped.' : 'A maker\'s one of a kind: the Steward keeps it.', short: it.keepsake ? 'A keepsake' : 'Kept', tip: 'verdict'});
-  if (keepSetPiece(G, it)) return out({k: 'setkeep', line: 'Nobody gains from it now: the guild\'s only copy of this set piece is kept.', short: 'Kept for its set', tip: 'itemSet'});
+  if (keepSetPiece(G, it) || (inPack && lastOf(G, it))) return out({k: 'setkeep', line: 'Nobody gains from it now: the guild\'s only copy of this set piece is kept.', short: 'Kept for its set', tip: 'itemSet'});
   if (inPack){ const soon = soonFor(G, it); if (soon) return out({k: 'soon', who: soon.who, lv: soon.lv, line: `Kept for ${soon.who}: better for them from level ${soon.lv}.`, short: `For ${first(soon.who)} at level ${soon.lv}`, tip: 'stashRule'}); }
   const way = clearWay(G, it, clearNeed(G)), at = inPack ? ' at the hall' : '';
   if (way === 'sell') return out({k: 'sell', way, line: `Nobody gains from it: sell it${at} for ${gold} G.`, short: `No one gains: sell, ${gold} G`, tip: 'verdictSell'});

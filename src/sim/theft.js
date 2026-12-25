@@ -57,7 +57,7 @@ const hourOf = g => (g.realm && g.realm.lastHour != null) ? g.realm.lastHour : M
 const RIVS = g => ((g.realm && g.realm.rivals && g.realm.rivals.list) || []);
 const rivalById = (g, id) => RIVS(g).find(q => q.id === id) || null;
 const pacted = (g, q) => !!q && (((g.realm.together || {}).pacts) || []).some(p => p.id === q.id);
-const rarWord = it => it.rar === 'anc' ? 'an ancestral piece' : 'a legendary piece';
+const rarWord = it => it.rar === 'anc' ? 'an ancestral piece' : it.rar === 'leg' ? 'a legendary piece' : 'a set piece';
 const bare = n => String(n || 'piece').replace(/^the /i, '');
 export const theftTitle = R => `The Stolen ${bare(R.name)}`;
 function feedIt(g, text, o){ const F = g.realm && g.realm.feed; if (!F) return; F.push(Object.assign({day: dayNo(g), text, quest: true}, o || {})); if (F.length > 80) F.splice(0, F.length - 80); }

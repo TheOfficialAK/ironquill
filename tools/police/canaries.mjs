@@ -407,6 +407,7 @@ export const CANARIES = [
   {name: 'a camp\'s kit on open floor', guards: 'live:camping inside a long dungeon: every night played', fn: async () => { const why = (await import('./nightcamp130.mjs')).layCanary(); return why ? fail('a camp\'s kit on open floor', why + '.', 'tools/police/nightcamp130.mjs') : []; }},
   {name: 'calmer numbers', guards: 'data:calmer numbers (iq-m5-287)', fn: async () => (await (await import('./calm287.mjs')).canary()) ? [] : fail('calmer numbers', 'the old numbers (one for every blow, a 0 for an immune or dodged one) were not caught.', 'tools/police/calm287.mjs')},
   {name: 'WEAR IT for better pieces only', guards: 'data:the item page: WEAR IT, better or worse, or why not (433)', fn: async () => (await (await import('./gear433.mjs')).wear({betterOnly: true})).some(e => e.sev === 'error') ? [] : fail('WEAR IT for better pieces only', 'a page with no WEAR IT for a worse piece was not caught.', 'tools/police/gear433.mjs')},
+  {name: 'a set piece sold like any other', guards: 'data:the guild\'s only copy of a set piece never lost on the road (433)', fn: async () => (await (await import('./gear433.mjs')).kept({plain: true})).some(e => e.sev === 'error') ? [] : fail('a set piece sold like any other', 'an epic set piece treated as a plain one was not caught.', 'tools/police/gear433.mjs')},
 ];
 /* sleepers, sitters and the struck camp (tools/police/camp285.mjs): a sleeper head to foot, under the bed or beside it, a
    sitter behind a stump or beside it, a camp left half struck must each be caught */

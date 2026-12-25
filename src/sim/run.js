@@ -510,8 +510,9 @@ export function heroFight(h, gear){
    for the front, healing a second for a healer; the paladin weighs all three, and each seat a little of the others. It
    is fitted when that number rises by more than FIT.bar (about 2%). A piece that moves no fight number at all (a
    trinket of fortune, a ring of greed) is weighed by the older reckoning (sim/items.js score). Reads only. */
-/* a legendary or ancestral: never sold or left behind (the owner, 12 and 20 Dec; sim/guild.js BIG_FIND reads the same) */
-export function BIG_PIECE(it){ return !!it && (it.rar === 'leg' || it.rar === 'anc'); }      // (a declaration, so the modules that import run.js in a ring can read it at once)
+/* a legendary, an ancestral or a piece of a set, epic ones too: never sold or left behind (the owner, 12 and 20 Dec; the
+   sets 433: an epic set's only copy could be sold out of the pack; sim/guild.js BIG_FIND reads the same) */
+export function BIG_PIECE(it){ return !!it && (it.rar === 'leg' || it.rar === 'anc' || !!it.set); }      // (a declaration, so the modules that import run.js in a ring can read it at once)
 export const FIT = {bar: .02, flat: .0015, down: -.0005};      // (down: the card's own number falls by more than this, never fitted: the card shows a change from 0.05%)
 /* what a hero's powers add to the three numbers, roughly (sim/powers.js powerFit) */
 export function pwFitOf(h, pw){ const o = {dps: 0, tough: 0, hps: 0}, ids = Object.keys(pw || {}); if (!ids.length) return o;

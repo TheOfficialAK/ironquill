@@ -30,6 +30,7 @@ import { noteFate, matWords } from './haul.js';      // what came of each piece,
 import { theCamp, CAMP_TUNE } from './camps.js';
 import { the, The } from './words.js';
 import { stewardMayFit, keptFrom, keptFor } from './gear.js';
+import { lastOf } from './sets.js';
 import { gearOrder } from './gearfirst.js';      // who gear goes to first (iq-m5-324b)
 
 /* how much the Company can carry: pieces of gear (a pack mule's load between four), gems, curios */
@@ -139,7 +140,7 @@ export function fitPack(g){
     logIt(g, `A carrier takes ${left.length === 1 ? the(left[0].name) : `${left.length} pieces`} home from ${placeName(spot)} for ${fee} gold: the pack was full.`); return; }
   // no gold for a carrier: the poorest is salvaged on the road (never left behind, the owner, 20 Dec) until the pack is within its load
   const excess = gearIn(P).length - packCap(g).gear; if (excess <= 0) return;
-  const drop = left.slice(0, excess), mats = {};
+  const drop = left.filter(it => !it.set).slice(0, excess), mats = {}; if (!drop.length) return;      // (a set piece waits for a carrier: it may be the guild's only one, 433)
   for (const it of drop){ const how = learnPower(g, it) ? 'learned' : 'salvaged', y = salvageGains(g, it); for (const k in y) if (y[k] > 0){ P.mats[k] = (P.mats[k] || 0) + y[k]; mats[k] = (mats[k] || 0) + y[k]; }
     const q = takeGems(it); if (q.length) packGems(g, q, `taken out of ${the(it.name)} before it was salvaged`); noteFate(it, how, {mats: y}); }      /* gems never lost (iq-m5-353) */
   P.items = P.items.filter(it => !drop.includes(it)); P.salv = (P.salv || 0) + drop.length;
@@ -260,6 +261,7 @@ function packTagNow(g, it){
     const F = fitGain(h, it, sl); if (!F.ok) continue; const up = cur ? `${Math.max(1, Math.round(F.gain*100))}% better for ${n} than ${the(cur.name)}` : `${n} has nothing there yet`;
     if (!stewardMayFit(g, cur)) return out(`For ${n}, yours to put on`, `${up.replace(/^./, c => c.toUpperCase())}. ${cur && cur.pinned ? `You chose ${the(cur.name)}, so the Steward leaves it on.` : 'You handle gear yourself on the CHARTER.'}`);
     return W.includes(n) ? out(`For ${n}, next stop`, `${up.replace(/^./, c => c.toUpperCase())}: it goes on at the next stop out of a dungeon.`) : out(`For ${n}, at the hall`, `${up.replace(/^./, c => c.toUpperCase())}: ${n} gets it when the Company is home.`); }
+  if (lastOf(g, it)) return out('Kept for its set', 'The guild has no spare of this set piece: it rides home and waits there for the rest of its set.');
   return scrapOrSell(g, it) === 'scrap' ? out('To scrap', 'Better for nobody in the guild: scrapped at the hall for materials the guild can use.') : out('To sell', 'Better for nobody in the guild, and scrapping it gives nothing the guild needs: sold in a market town or at home.'); }
 /* the tag alone (older callers and the police) */
 export const packWhy = (g, it) => packTag(g, it).tag;
