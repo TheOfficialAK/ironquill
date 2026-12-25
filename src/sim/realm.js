@@ -131,7 +131,9 @@ export { RANKS, rankIndex };
    at Grades I to IV) and V to VIII a quarter more, so B lands near day 930 to 950 and A near 1,910 to 2,120 on seeds
    4100 and 6100; ranks F to C and their thresholds unchanged */
 /* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more) */
-export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.05, 3: 1.05, 4: 1.75, 5: 2.75, 6: 2.25, 7: 1.85, 8: 1.9, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
+/* 25 Dec, for 433: finished sets sent whole and squads' finds offered to the Company first gear it sooner, and rank C came
+   42 days sooner over four seeds (day 445 against 487): Grades III and IV pay a seventh less, so it comes when it did */
+export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.05, 3: .9, 4: 1.5, 5: 2.75, 6: 2.25, 7: 1.85, 8: 1.9, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
 export function renownFor(site, R, first){
   if (!R.won) return 0;      /* (a lost dungeon pays nothing: it costs, renownLoss below) */
   const g = site.grade; let n = 5*Math.pow(g, RENOWN_TUNE.exp);
