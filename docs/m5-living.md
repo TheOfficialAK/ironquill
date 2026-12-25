@@ -7424,7 +7424,11 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 - A squad that holds the hall against monsters may earn its new name as one that holds it against a guild does (`sim/vault.js settleRaid`).
 - The Steward's word on a horde says a squad's name right, one or many (`sim/raidcall.js callLine`).
 - The stash's one pass (`sim/run.js fitPass`) now covers whole sets held for the Company: they are read there and nothing is put on while it runs.
-- PACE_HERE
+- **Pace** (four seeds, 4100, 6100, 7300, 8400; the day rank C comes; 432 had 519, 473, 491, 512). Wins at Grades III and IV
+  pay: .9 and 1.5 (the item page's own cut) 543, 512, 534, 531, too late for the guard; .95 and 1.75 522, 505, 527, 518, but
+  renown on day 300 a little under the guard's floor; .96 and 1.75 519, 499, 524, 513, two renown under that floor; .965 and
+  1.75 518, 497, 524, 513; 1 and 1.6 507, 499, 510, 512, too soon. Set: .962 and 1.75, 432's own but for a hair. No baseline,
+  limit or drop rate touched.
 
 ## iq-m5-432: the release's own changes (25 Dec)
 
