@@ -2973,15 +2973,18 @@ const nearestB = (list, w) => { let best = null, bd = 1e9; for (const B of list)
    little further apart at night than of a morning; the shops' hours are theirs (view/perform.js HOURS) */
 export const TOWN_OWN = {rise: 1.1, bed: 1.35};
 const ownClock = (w, hour) => (hour - w.own*(hour >= 3 && hour < 12 ? TOWN_OWN.rise : TOWN_OWN.bed) + 24) % 24;
+/* the nameless passers-by are dealt their hours evenly, early to late: by chance 16 of Greywater's 42 had risen within
+   two minutes of each other */
+const dealtHour = (place, id) => ((+String(id).replace(/\D/g, '')*.618034 + (hsh(place, 'own') % 997)/997) % 1)*1.9 - .95;
 /* the most townsfolk about a place's square at once: room for the busiest ordinary day and a little over, never a
    reason to thin one (the user's 80, 40 and 20 of 24 Dec are for the crowds an event draws, 438 and 439); past it a stroll
    goes by the streets round about (CityMap.full) */
-export const SQ_CAP = {capital: 110, port: 84, mining: 96, village: 26};
-const capOf = kind => SQ_CAP[kind] || 60;
+export const SQ_CAP = {capital: 110, port: 84, mining: 96, village: 26, other: 60};
+const capOf = kind => SQ_CAP[kind] || SQ_CAP.other;
 /* the streets' extra life, by kind of place: a market crowd by day, cats, dogs and hens, porters and carts, lamplighters */
 /* (the great cities, METRO, scaled with their size: Highmoor's crowd fills its three squares, its quarters' streets) */
-const LIFE = {capital: {crowd: 96, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 49, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
-  mining: {crowd: 34, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 36, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
+const LIFE = {capital: {crowd: 90, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 49, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
+  mining: {crowd: 37, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 36, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
   stilt: {crowd: 34, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 42, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
   village: {crowd: 15, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
   fair: {crowd: 30, cats: 1, dogs: 3, hens: 0, porters: 3, carts: 2, lighters: 0}};
@@ -3201,7 +3204,7 @@ export class CityMap {
   walker(id, name, layers, x, y, o){ if (this.northern === undefined) this.northern = !!(placeById(this.place) || {}).north;      /* (a northern place's people all in the north's dress, iq-m5-352) */
     if (this.northern && layers && /^tf_(?!n_)/.test(layers[0]) && !/^tf_(cart|jasmine|jovane)/.test(layers[0])) layers = [northLook({id: this.place + ':' + id, role: o && o.role}, layers[0]), ...layers.slice(1)];
     return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4,
-    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0, own: o && (o.person || o.vkeep || o.crowd || o.porter || o.docker) ? ownHour(this.place + id) : null, door: undefined, sell: null, rest: false}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
+    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0, _lost: 0, own: o && (o.person || o.vkeep || o.crowd || o.porter || o.docker) ? (o.crowd ? dealtHour(this.place, id) : ownHour(this.place + id)) : null, door: undefined, sell: null, rest: false}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
   /* a free spot in a building (or on a street when it has none) */
   near(b){ if (b && b.cells && b.cells.length) return b.cells[Math.floor(Math.random()*b.cells.length)].slice(); const S = this.L.streets; return S.length ? S[Math.floor(Math.random()*S.length)].slice() : null; }
   /* just outside a building's door (shopkeepers at their doorsteps, people in and out) */
@@ -3409,6 +3412,11 @@ export class CityMap {
   }
   /* a passer-by going in (iq-m5-436): to their own door, one of the houses near where they are first seen, and in by it
      (null: indoors, not drawn); where nobody has a house (a fair, a camp), gone as before */
+  /* a townsperson shut in where nobody sees them (a yard with no open way out), wanted somewhere in sight: walking in
+     from the gate instead, or from a door out of sight when the gate is on the screen */
+  byRoad(w, to){ if (this.onScreen(w.x, w.y) || !this.onScreen(to[0], to[1])) return null; const far = q => q && !this.onScreen(q[0], q[1]), H = this.homes, k = hsh(this.place, w.id, 'road');
+    const C = [this.L.gate]; for (let i = 0; i < H.length && C.length < 3; i++){ const b = H[(k + i) % H.length]; if (b.out && b.out.length && far(b.out[0])) C.push(b.out[0]); }
+    for (const q of C) if (far(q)){ const p = findPath(this.L.d, q[0], q[1], to[0], to[1], WALK); if (p){ w.x = w.px = q[0]; w.y = w.py = q[1]; return p; } } return null; }
   goIn(w){ if (w.door === undefined){ const k = hsh(this.place, w.id, 'door'), far = b => Math.abs(b.x - w.x) + Math.abs(b.y - w.y), H = this.homes.filter(b => b.out && b.out.length).sort((a, b) => far(a) - far(b)).slice(0, 16), b = H.length ? H[k % H.length] : null; w.door = b ? b.out[k % b.out.length].slice() : null; }
     w.trade = null; w.anim.work = null; if (!w.door) return null; if (w.away) return null;
     if (w.snapIn){ w.x = w.px = w.door[0]; w.y = w.py = w.door[1]; return null; }
@@ -3563,7 +3571,7 @@ export class CityMap {
       let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; if (w.own != null) w.snapIn = false; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
-      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p) w.path = p; else if (w.own != null && !w.closing){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = 2; continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (a passer-by with no way there thinks again, never put down there in sight, iq-m5-436) */
+      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK) || (w.own != null && !w.closing ? this.byRoad(w, tgt) : null); if (p){ w.path = p; w._lost = 0; } else if (w.own != null && !w.closing && (this.onScreen(w.x, w.y) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = Math.min(30, 2 << (w._lost = Math.min(4, w._lost + 1))); continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (one with no way there comes in by the road if nobody sees them go, else thinks again, longer each time; never put down there in sight, iq-m5-436) */
       else if (w.own != null && !w.snapIn && paths >= 7 && this.inWin(w.x, w.y, 10)){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = .2; continue; }      /* (too many set out in one step: a moment later; a keeper on the way home still going) */
       else if (w.animal === 'horse'){ w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; }
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
