@@ -5,7 +5,7 @@
    (sim/monraid.js, sim/run.js MONRAID), so nothing else comes at the same time.
    The Company is asked for on a card (g.realm.raids.plan.ask) and comes only by your yes (sim/trip.js callCompanyHome);
    with no answer it carries on. State: b.gate on the beast while it is coming, plan.beast its id */
-import { DAY, HOUR, HALL, dayNo, powerAt, renownFor, gradeOfLevel } from './realm.js';
+import { DAY, HOUR, HALL, dayNo, powerAt, renownFor, lossFrom, gradeOfLevel } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
 import { rankIndex } from './ranks.js';
@@ -74,7 +74,7 @@ export function settleGate(g, L, out){
   out.mon = true; out.beast = L.beast; out.wrecked = res.wrecked || []; out.wiped = !!res.wiped;
   const until = out.wrecked.length ? wreckRooms(g, out.wrecked) : 0, names = out.wrecked.map(id => `the ${ROOMS[id].name}`), rooms = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] || '', days = Math.max(1, Math.round((until - t)/DAY)), after = rooms ? ` ${The(rooms)} ${names.length > 1 ? 'are' : 'is'} wrecked: the masons need about ${days} day${days === 1 ? '' : 's'}.` : '';
   if (res.won && b){ delete b.gate; const S = beastShare(g, b, H.names, 1, res, null, {gate: gr*gr}); out.renown = S.renown; rankPrize(g, H, true); if (after) feed(g, after.trim(), {replay: L.start}); }
-  else { if (out.wiped){ out.renown = Math.min(RL.renown, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }
+  else { if (out.wiped){ out.renown = lossFrom(RL.renown, RL.rank, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }
     if (b){ const Q = b.gate || {home: b.from, near: b.near, region: b.region}; b.remember = (b.remember || 0) + 1; b.offered = dayNo(g); Object.assign(b, {phase: 'journey', dest: Q.region, near: Q.near, from: [HALL.x, HALL.y], to: Q.home, t0: t, t1: t + GATE.back*DAY}); delete b.gate; }
     feed(g, `${out.wiped ? `Everyone who stood for the hall went down before ${nm}. It did as it pleased, and then went home` : `${cap(nm)} could not be brought down. It had its fill of the hall and went home`}; it will heal, and remember.${after}${out.renown ? ` -${out.renown} renown.` : ''} The treasure room was never touched.`, {bad: true, replay: L.start, beast: L.beast}); }
   return out; }

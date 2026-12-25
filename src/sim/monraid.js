@@ -6,7 +6,7 @@
    It shares the guild raids' one plan (sim/vault.js raids.plan, live, protectUntil), so raids never pile up, and the fight
    is sim/run.js MONRAID. State: g.realm.raids.mon {stir, next, wreck, n} (absent in an older save: nothing stirring).
    Every die here is on a stream of its own, so the guild raids roll as they did */
-import { DAY, HOUR, SITES, siteById, dayNo, blocked, route, powerAt, renownFor, gradeOfLevel, GRADES } from './realm.js';
+import { DAY, HOUR, SITES, siteById, dayNo, blocked, route, powerAt, renownFor, lossFrom, gradeOfLevel, GRADES } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
 import { bossSpec, epicRoster, settleMonsters } from './monsters.js';
@@ -103,7 +103,7 @@ export function settleMon(g, L, out){
     for (const [m, n] of Object.entries(got)) if (n) g.materials[m] = (g.materials[m] || 0) + n; out.mats = got;
     feed(g, `The hall held! The horde from ${where} is broken at our own gate and its master is dead: ${hung ? 'its head for the trophy hall, ' : ''}${list(Object.entries(got).filter(([, n]) => n).map(([m, n]) => `${n} ${m}`))} from the dead, +${out.renown} renown.${rooms ? ` They wrecked ${rooms} first: the masons need ${days} day${days === 1 ? '' : 's'}.` : ''}`, {good: true, col: L.cols[0], replay: L.start, site: L.site});
   } else {
-    if (out.wiped){ out.renown = Math.min(RL.renown, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }
+    if (out.wiped){ out.renown = lossFrom(RL.renown, RL.rank, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }      /* (never below what the present rank needs, as a lost dungeon: realm.js lossFrom) */
     feed(g, `${out.wiped ? `Everyone who stood for the hall went down. The horde from ${where} did as it pleased and left` : `The horde from ${where} could not be broken, and left when it had had enough`}.${rooms ? ` ${The(rooms)} ${out.wrecked.length > 1 ? 'are' : 'is'} wrecked and no use until the masons have done, about ${days} day${days === 1 ? '' : 's'}.` : ''}${out.renown ? ` -${out.renown} renown.` : ''} The treasure room was never touched.`, {bad: true, col: L.cols[0], replay: L.start, site: L.site});
   }
   return out; }
