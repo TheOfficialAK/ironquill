@@ -71,14 +71,16 @@ export function squadBack(g, q){ const T = q && q.trip; if (!T || T.turnBy !== '
   if (!T.recalled) return {why: null, say: `${says(q.name, 'keeps')} to ${its(q.name)} own plans once this work is done.`, go(){ delete T.callHome; delete T.turnBy; feed(g, `${says(q.name, 'carries')} on as it was: you take back the call home.`, {squad: q.id}); return null; }};
   const x = T.was ? backOn(g, q) : null, dest = T.dest || T.site, D = Math.max(1, T.arrive - T.start); let a = 0, b = 1, d = 0;
   if (x != null){ for (let i = 0; i < 40; i++){ const m = (a + b)/2; if (legAt(T.legs, m).l < x) a = m; else b = m; } d = t - (T.start + b*D); }
-  const arr = T.arrive + d, U = fixTown(g).urgent;
-  const why = q.raidCall ? 'The Steward needs it at the hall now.' : T.hunt ? 'Its place in the hunt is gone: add it again on the hunt\'s own page.' : T.gone ? 'The call it was riding to is given up.'
-    : x == null ? 'It is too near home now to turn again.' : T.site && !(siteById(T.site) && !siteById(T.site).gone) ? 'That dungeon is gone.' : T.hold && arr > T.done - 2*HOUR ? 'It can no longer be there before the night.'
+  const arr = T.arrive + d, U = fixTown(g).urgent, night = T.hold || T.callK === 'hold', R = (g.realm && g.realm.together) || {}, S = T.call != null ? R[CALLK[T.callK]] : null;
+  const open = S && S.id === T.ally && (S.squad === q.id || (S.squad == null && (T.callK === 'hold' ? S.by === 'ally' : !S.set)));      /* (its ally has not begun without it, nor has anybody else gone: sim/callsquads.js callGone) */
+  const why = q.raidCall ? 'The Steward needs it at the hall now.' : T.hunt ? 'Its place in the hunt is gone: add it again on the hunt\'s own page.' : T.call != null && !open ? 'The call it was riding to is over, or others have gone.'
+    : x == null ? 'It is too near home now to turn again.' : T.site && !(siteById(T.site) && !siteById(T.site).gone) ? 'That dungeon is gone.' : night && arr > T.done - (T.hold ? 2*HOUR : 0) ? 'It can no longer be there before the night.'
     : T.urgent && !(U && t + (T.done - T.arrive) + arr - t < U.until) ? 'It can no longer be through it in time.' : null;
   return {why, say: `It turns round where it stands and makes for ${placeName(dest)} again, about ${hoursW((arr - t)/HOUR)} away.`,
     go(){ if (why) return why; const w = T.was;
-      Object.assign(T, {path: w.path, start: T.start + d, arrive: arr}); if (T.hold){ T.end = w.end; } else { T.done += d; T.end = w.end + d; } if (T.viaAt != null) T.viaAt += d;
-      for (const k of ['recalled', 'turn', 'f0', 'was', 'turnBy', 'callHome']) delete T[k];
+      Object.assign(T, {path: w.path, start: T.start + d, arrive: arr}); if (night) T.end = w.end; else { T.done += d; T.end = w.end + d; } if (T.viaAt != null) T.viaAt += d;
+      for (const k of ['recalled', 'turn', 'f0', 'was', 'turnBy', 'callHome', 'gone']) delete T[k];
+      if (S && S.squad == null){ S.squad = q.id; if (T.callK === 'hold') S.by = 'squad'; else S.set = true; }
       feed(g, `${says(q.name, 'turns')} round again for ${placeName(dest)}: you take back the call home.`, {squad: q.id}); return null; }}; }
 
 /* a squad sent to work it can still be called off: it turns home where it stands */
