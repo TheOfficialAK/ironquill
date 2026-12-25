@@ -3,13 +3,14 @@
    help them, best first, each with what it does for them by the item page's own reckoning (sim/run.js fitGain), its cost and
    time, or the one reason it waits; heroTab draws the best one large with its button, the others as rows to tap, and says
    what the Steward does by himself. Reads only: an order is sim/forge.js's own. */
-import { blit, big } from '../gfx/draw.js';
+import { blit, big, nine } from '../gfx/draw.js';
+import { ON_BRASS } from '../gfx/iron.js';
 import { text as T, textWidth, wrap, fit } from '../gfx/font.js';
 import { itemIcon } from './gearart.js';
 import { whole, spct, num } from '../sim/numfmt.js';
 import { fitGain, seatWeights } from '../sim/run.js';
 import { readFor } from '../sim/itemread.js';
-import { makeItem, makeSetPiece, affixText, STATS, POOL, rescaleAffixes, renewPower } from '../sim/items.js';
+import { makeItem, makeSetPiece, slotFor, affixText, STATS, POOL, rescaleAffixes, renewPower } from '../sim/items.js';
 import { powerCap } from '../sim/realm.js';
 import { rng, hashSeed } from '../sim/rng.js';
 import { POWERS, powerText } from '../sim/powers.js';
@@ -19,7 +20,7 @@ import { fixSets, sealWhy, sealPiece, stewardPick, cutFor, renewWhy, renewPiece,
 import { forgeFx } from '../sim/hall.js';
 import { awayNames, fixCompany } from '../sim/company.js';
 import { DAY } from '../sim/realm.js';
-import { fixForge, tierOf, RECIPES, MASTERS, costOf, order, whyNot, smithSpeed, temperTo, maxTempers, maxSockets, bestGemFor, setGem, gemName, gemShort, fixRoll, imprintFits, reforgePlan, saveForgeOn, commRar, commCost, commBusy, whyNotComm, kindFor, newPieceSample, slotWord } from '../sim/forge.js';
+import { fixForge, tierOf, RECIPES, MASTERS, costOf, order, whyNot, smithSpeed, temperTo, maxTempers, maxSockets, bestGemFor, setGem, gemName, gemShort, fixRoll, imprintFits, reforgePlan, saveForgeOn, commRar, commCost, commBusy, whyNotComm, kindFor, designsFor, designsTurn, whyNotNew, masterFor, slotWord } from '../sim/forge.js';
 import { pickRow, pickChips, underChip, whereTag, partsOf, PARTS, numsNow, figure, face, first } from './pickrow.js';
 import { groupTitle } from './mustersheet.js';
 import { anvilWords } from './gearlists.js';
@@ -37,19 +38,26 @@ export function shortOf(G, c){ const L = [c.gold > (G.gold || 0) ? `${whole(c.go
 /* ------------------------------------------------------------------ what would help one hero (pure) */
 /* a job's gain for the hero: kept by what it rests on, so an open page never reckons it again each frame */
 const MEMO = new Map();
-function gainOf(h, it, sl, key){ let v = MEMO.get(key); if (!v){ if (MEMO.size > 600) MEMO.clear(); const F = fitGain(h, it, sl), R = readFor(h, it, sl); v = {gain: F.gain, ch: R.ch, was: R.was, now: R.now}; MEMO.set(key, v); } return v; }
+function gainOf(h, it, sl, key){ let v = MEMO.get(key); if (!v){ if (MEMO.size > 4000) MEMO.clear(); const F = fitGain(h, it, sl), R = readFor(h, it, sl); v = {gain: F.gain, ch: R.ch, was: R.was, now: R.now}; MEMO.set(key, v); } return v; }
 const sig = it => it ? `${it.uid || it.fid || it.name}:${it.power}:${it.rar}:${(it.affixes || []).map(a => a.st + a.v).join()}:${(it.sockets || []).map(q => q ? q.k + q.t : '-').join()}:${it.pw ? it.pw.id : ''}` : '-';
+const heroSig = (n, h) => `${n}|${h.lv}|${h.cls}|${h.sub || ''}|${SLOTS.map(s => sig((h.gear || {})[s])).join('/')}`;
 const TIERV = [1, 1.6, 2.3, 3.1, 4, 5.2];
 /* the least and the most a reforge could change for them: each bonus the slot can roll, at the ends of its range */
 function reforgeSpan(G, h, it, sl, H){ const P = reforgePlan(G, it, h, null); if (!P) return null; const k = `rf|${H}|${sl}|${P.pick}|${P.tierLo}`; let v = MEMO.get(k); if (v) return v;
   let lo = null, hi = null; for (const st of P.pool){ if (st === 'skill' || !STATS[st]) continue; for (const [tr, q] of [[P.tierLo, .8], [P.tierHi, 1.2]]){ const A = it.affixes.slice(); A[P.pick] = {st, v: Math.round(STATS[st][1]*TIERV[tr]*q*1000)/1000, tier: tr}; const d = fitGain(h, Object.assign({}, it, {affixes: A}), sl); if (!lo || d.gain < lo.gain) lo = {gain: d.gain}; if (!hi || d.gain > hi.gain) hi = {gain: d.gain, ch: d.ch}; } }
   v = lo && {lo: lo.gain, hi: hi.gain, ch: hi.ch, old: P.old}; if (v) MEMO.set(k, v); return v; }
 
+/* a design against what the hero wears there: a ring against the ring it would push off */
+const wornAt = (h, sl) => sl === 'ring' ? slotFor({cls: h.cls, gear: h.gear || {}}, {slot: 'ring'}) : sl;
+const designGain = (n, h, H, sl, as) => gainOf(h, as, wornAt(h, sl), `new|${H}|${sl}|${sig(as)}`);
+const pieceLines = it => it ? [it.name, `Item power ${num(it.power)}`, ...(it.affixes || []).map(affixText), ...(it.pw && POWERS[it.pw.id] ? [`${POWERS[it.pw.id][0]}: ${powerText(it.pw.id, it.pw.v)}`] : [])] : ['Nothing worn there'];
+const newJob = (G, n, h, sl, as, g, why, cost) => ({k: 'new', id: 'new:' + sl + ':', sl, it: as, verb: 'Forge', cta: 'SEE THE THREE DESIGNS', cost, hours: RECIPES.forge.hours, gain: g.gain, ch: g.ch, was: g.was, now: pieceLines((h.gear || {})[wornAt(h, sl)]), then: pieceLines(as), does: `The best of three designs for ${first(n)}.`, why});
+
 /* every job for the hero: {k, sl, it, name, does (a line), now, then ([before, after] lines), gain, ch, was, span, cost, hours or
    days, why, cta}; those that can be ordered first, by gain. Finished work (a piece tempered as far as it goes) is left out */
 export function forgeHelp(G, n){
   const h = G.heroes[n], t = tierOf(G), F = fixForge(G), out = []; if (!h || !t) return out;
-  const gear = h.gear || {}, H = `${n}|${h.lv}|${h.cls}|${h.sub || ''}|${SLOTS.map(s => sig(gear[s])).join('/')}`, away = new Set(awayNames(G)).has(n), R = fixRoll(G), full = F.queue.length >= 6 ? 'Six jobs wait at the forge already.' : null;
+  const gear = h.gear || {}, H = heroSig(n, h), away = new Set(awayNames(G)).has(n), R = fixRoll(G), full = F.queue.length >= 6 ? 'Six jobs wait at the forge already.' : null;
   const put = o => { const g = o.gain == null ? gainOf(h, o.as, o.sl, `${o.k}|${H}|${o.sl}|${sig(o.as)}`) : o; const {as, ...rest} = o; out.push(Object.assign(rest, {id: `${o.k}:${o.sl}:${o.pid || o.set || ''}`, gain: g.gain, ch: g.ch, was: g.was})); };
   const at = tier => t < tier ? `Needs the forge at tier ${tier}; it is at ${t}.` : null;
   for (const sl of SLOTS){ const it = gear[sl]; if (!it || it.rar === 'com' || F.queue.some(j => j.fid && j.fid === it.fid)) continue;
@@ -67,9 +75,9 @@ export function forgeHelp(G, n){
   /* a missing piece of a set, from its seals */
   const S = fixSets(G); for (const id of SET_IDS){ if (!(S.seals[id] >= SETQ.seals)) continue; const pk = stewardPick(G, id); if (!pk || pk.for !== n || pk.p == null) continue; const sl = SETS[id].pieces[pk.p][0], as = makeSetPiece(rng(hashSeed('sealsee', id, pk.p)), h.lv || 1, 0, id, pk.p, cutFor(h) || SETS[id].armour);
     put({k: 'seal', sl, it: as, set: id, p: pk.p, as, verb: 'Make', cta: 'MAKE THE PIECE', cost: {seals: SETQ.seals, mats: {ember: SETQ.ember}}, now: gear[sl] ? gear[sl].name : 'Nothing worn there', then: as.name, does: `A piece of ${SETS[id].name} they do not have yet.`, why: sealWhy(G, id)}); }
-  /* a new piece: the slot it would help most, by a likely one */
-  { let best = null; for (const sl of MAKE){ if (F.queue.some(j => j.kind === 'forge' && j.slot === sl && j.cls === h.cls)) continue; const as = newPieceSample(G, sl, h.cls), g = gainOf(h, as, sl, `new|${H}|${sl}|${sig(as)}`); if (!best || g.gain > best.g.gain) best = {sl, as, g}; }
-    if (best && best.g.gain > .005){ const c = costOf(G, 'forge'); put({k: 'new', sl: best.sl, it: best.as, as: best.as, about: true, verb: 'Forge', cta: `MAKE ${best.sl === 'offhand' ? 'AN OFF HAND' : best.sl === 'amulet' ? 'AN AMULET' : ['gloves', 'boots'].includes(best.sl) ? SLOTW[best.sl].toUpperCase() : 'A ' + SLOTW[best.sl].toUpperCase()}`, cost: c, hours: RECIPES.forge.hours, now: gear[best.sl] ? `${gear[best.sl].name}, power ${num(gear[best.sl].power)}` : 'Nothing worn there', then: `${['gloves', 'boots'].includes(best.sl) ? 'New' : 'A new'} ${SLOTW[best.sl]}, about power ${num(best.as.power)}`, does: 'It waits in the stash when it is done.', why: at(3) || full || shortOf(G, c)}); } }
+  /* a new piece: of every slot's three designs, the one that would help most (sim/forge.js designsFor), its real figures */
+  { let best = null; for (const sl of MAKE){ if (F.queue.some(j => j.kind === 'forge' && j.slot === sl && (j.who ? j.who === n : j.cls === h.cls))) continue; for (const as of designsFor(G, sl, n)){ const g = designGain(n, h, H, sl, as); if (!best || g.gain > best.g.gain) best = {sl, as, g}; } }
+    if (best && best.g.gain > .005){ const c = costOf(G, 'forge', best.as); out.push(newJob(G, n, h, best.sl, best.as, best.g, at(3) || full || shortOf(G, c), c)); } }
   /* a master's commission: the slot theirs would help most */
   for (const id of F.masters){ const M = MASTERS[id]; if (!M || !M.slots.length || commBusy(G, id)) continue; let best = null; for (const sl of M.slots.filter(s => MAKE.includes(s))){ if (whyNotComm(G, id, n, sl) === 'One is already being made for that slot.') continue; const as = makeItem(rng(hashSeed('comm-see', sl, h.cls)), (h.lv || 1) + 5, 0, commRar(h), {slot: sl, kind: kindFor(h.cls, sl)}); as.power = Math.min(as.power, powerCap(h.lv || 1)); const g = gainOf(h, as, sl, `comm|${H}|${sl}|${sig(as)}`); if (!best || g.gain > best.g.gain) best = {sl, as, g}; }
     if (best && best.g.gain > .005){ const c = commCost(G, h, best.sl), tot = {gold: c.gold + c.buy}; put({k: 'comm', sl: best.sl, it: best.as, as: best.as, about: true, master: id, verb: 'Commission', cta: 'SEE COMMISSIONS', cost: tot, days: c.days, now: gear[best.sl] ? `${gear[best.sl].name}, power ${num(gear[best.sl].power)}` : 'Nothing worn there', then: `${M.name} makes ${slotWord(best.sl)}, about power ${num(best.as.power)}`, does: 'A named piece made for them alone.', why: shortOf(G, tot)}); } }
@@ -81,7 +89,7 @@ export function whoDoesWhat(G){ const p = (G.charter || {}).purse || 'Arm', save
   return [save ? 'The Steward does nothing here while your Charter says Save.' : p === 'Build' ? 'The Steward sets and fuses gems by himself.' : 'The Steward sets and fuses gems, tempers, cuts sockets and renews sets by himself, the Company first.', `Only you can order ${save ? 'the rest' : 'reforges, imprints, new pieces and commissions'}.`]; }
 /* how long a job takes at the forge's pace now */
 export function timeWord(G, o){ if (o.days) return `about ${o.days} days`; if (!o.hours) return 'at once'; const sp = smithSpeed(G, awayNames(G)); if (!sp) return 'once a smith is at the anvil'; const q = o.hours/(sp*(forgeFx(tierOf(G)).fast || 1)); return q < 1 ? 'under an hour' : q >= 20 ? `about ${Math.round(q/24*10)/10 === 1 ? 'a day' : `${Math.round(q/24*10)/10} days`}` : `${Math.round(q)} h`; }
-const title = o => o.k === 'gem' ? `${o.verb} in ${o.it.name}` : o.k === 'socket' ? `${o.verb} in ${o.it.name}` : o.k === 'imprint' ? `${o.verb} ${POWERS[o.pid][0]}` : o.k === 'new' ? `Forge ${['gloves', 'boots'].includes(o.sl) ? 'new' : 'a new'} ${SLOTW[o.sl]}` : o.k === 'comm' ? `Commission ${slotWord(o.sl)}` : `${o.verb} ${o.it.name}`;
+const title = o => o.head ? o.head : o.k === 'gem' ? `${o.verb} in ${o.it.name}` : o.k === 'socket' ? `${o.verb} in ${o.it.name}` : o.k === 'imprint' ? `${o.verb} ${POWERS[o.pid][0]}` : o.k === 'new' ? `Forge ${['gloves', 'boots'].includes(o.sl) ? 'new' : 'a new'} ${SLOTW[o.sl]}` : o.k === 'comm' ? `Commission ${slotWord(o.sl)}` : `${o.verb} ${o.it.name}`;
 const gainWord = o => o.ward ? 'fire ward' : o.span ? `up to ${spct(o.span.hi)}` : `${o.about ? 'about ' : ''}${spct(o.gain)}`;
 
 /* ------------------------------------------------------------------ the page */
@@ -105,7 +113,7 @@ export function heroTab(hud, g, x, y, w, o){
   { const F = fixForge(G); if (F.queue.length){ const A = anvilWords(G), t = fit(A.body, iw - 12), a = T(g, t, X, ly, DIM); T(g, '›', X + a + 5, ly, GOLD); hud.hits.push({x: X - 2, y: ly - 5, w: iw + 4, h: 18, fn: () => { m.tab = 'forge'; }, tip: 'forgeQueue'}); ly += 14; } }
   const J = forgeHelp(G, n), small = q => !q.ward && (q.span ? q.span.hi/2 : q.gain) < SMALL, pick = J.find(q => q.id === m.hj) || J[0], ln = (t, col, tip, gap) => B.push(hud.tb(g, t, X, iw, col, gap || 0, tip));
   if (!pick){ ln(`The forge can do nothing more for ${first(n)} now. Every piece they wear is as good as it gets here.`, CREAM, 'forgeHero', 6); }
-  else B.push(card(hud, g, x, w, G, n, pick, out.has(n), o));
+  else B.push(card(hud, g, x, w, G, n, pick, out.has(n), {go: () => { act(hud, G, n, pick); m.hj = null; }}));
   const rest = J.filter(q => q !== pick), can = rest.filter(q => !q.why && !small(q)), few = rest.filter(q => !q.why && small(q)), not = rest.filter(q => q.why), cap = m.hall ? 99 : 4;
   const row = q => { const nl = wrap(title(q), iw - 52 - textWidth(gainWord(q))), sub = q.why || `${costWord(q.cost.gold ? {gold: q.cost.gold, seals: q.cost.seals} : q.cost)}  ·  ${timeWord(G, q)}`, sl = wrap(sub, iw - 40), bh = Math.max(28, (nl.length + sl.length)*10 + 8);
     return {h: bh + 3, row: true, draw: by => { g.fillStyle = q.why ? '#181b20' : '#252a32'; g.fillRect(x + 8, by, w - 16, bh); const iy = by + Math.round(bh/2) - 12; blit(g, 'sslot', x + 14, iy); if (q.it.rar !== 'com') blit(g, 'sring_' + q.it.rar, x + 14, iy); blit(g, itemIcon(q.it), x + 15, iy + 1);
@@ -116,7 +124,6 @@ export function heroTab(hud, g, x, y, w, o){
   if (few.length && (m.hall || !can.length)){ B.push(groupTitle(hud, g, x + 2, 'HARDLY WORTH THE GOLD', 'forgeHero')); few.slice(0, m.hall ? 99 : 2).forEach(q => B.push(row(q))); }
   if (rest.length > Math.min(can.length, cap) + Math.min(not.length, 2) || m.hall) B.push(o.btn(m.hall ? 'SHOW THE BEST ONLY' : `SHOW ALL ${rest.length}`, DIM, () => { m.hall = !m.hall; }, 'forgeHero'));
   B.push(groupTitle(hud, g, x + 2, 'WHO ORDERS THE WORK', 'forgeWho2')); { const W = whoDoesWhat(G); ln(W[0], DIM, 'forgeWho2', 2); ln(W[1], CREAM, 'forgeWho2', 4); }
-  if (pick && !pick.why) hud.footAct = {label: pick.cta, tip: 'forgeHero', fn: () => { act(hud, G, n, pick); m.hj = null; }};
   return {B, ly}; }
 
 /* the job on show: what it is, large; what it changes for the hero, every number; before and after; what it costs */
@@ -124,17 +131,17 @@ function card(hud, g, x, w, G, n, q, away, o){
   const X = x + 16, iw = w - 32, h = G.heroes[n], NL = []; { let c = ''; for (const wd of title(q).split(' ')){ const t = c ? c + ' ' + wd : wd; if (c && textWidth(t)*1.9 > iw - 48){ NL.push(c); c = wd; } else c = t; } if (c) NL.push(c); }
   const sub = wrap(q.k === 'new' || q.k === 'comm' || q.k === 'seal' ? q.does : `${{leg: 'Legendary', anc: 'Ancestral', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'}[q.it.rar]} ${SLOTW[q.sl]}${q.k === 'imprint' ? ', ' + q.it.name : ''}. ${q.does}`, iw - 48), hh = Math.max(48, NL.length*16 + sub.length*10 + 6);
   const SW = seatWeights(h.cls), C = q.ward ? [] : [['Overall', q.span ? q.span : q.gain, true, 'overallGain'], ...(q.span ? [] : ['dps', 'tough', 'hps'].filter(k => q.ch && q.ch[k] != null && (k !== 'hps' || (q.was && q.was.hps > 0) || q.ch.hps > 0)).map(k => [NUMW[k], q.ch[k], !!SW[k], k]))];
-  const cw = C.length ? Math.floor((iw - 4*(C.length - 1))/C.length) : 0, half = Math.floor((iw - 16)/2), a = wrap(q.now, half), b = wrap(q.then, half), two = Math.max(a.length, b.length)*10 + 12;
-  const cost = wrap(costWord(q.cost), iw - 34), wait = q.why || (away && q.hours && !['new', 'comm', 'seal'].includes(q.k) ? `${first(n)} is away: order it now, and the work starts when they are home.` : null), wl = wait ? wrap(wait, iw) : [];
-  const S = C.length ? 32 : 0, H = 8 + hh + S + two + 6 + cost.length*10 + 12 + (wl.length ? wl.length*10 + 4 : 0) + 6;
+  const cw = C.length ? Math.floor((iw - 4*(C.length - 1))/C.length) : 0, half = Math.floor((iw - 16)/2), a = [].concat(q.now).flatMap(t => wrap(t, half)), b = [].concat(q.then).flatMap(t => wrap(t, half)), two = Math.max(a.length, b.length)*10 + 12;
+  const cost = wrap(costWord(q.cost), iw - 34), wait = q.why || (away && q.hours && !['new', 'comm', 'seal'].includes(q.k) ? `${first(n)} is away: order it now, and the work starts when they are home.` : null), wl = wait ? wrap(wait, iw) : [], go = q.why ? null : o.go;
+  const S = C.length ? 32 : 0, H = 8 + hh + S + two + 6 + cost.length*10 + 12 + (wl.length ? wl.length*10 + 4 : 0) + (go ? 34 : 0) + 6;
   return {h: H + 6, draw: by => { g.fillStyle = '#1e2229'; g.fillRect(x + 8, by, w - 16, H); g.strokeStyle = q.why ? '#4a505c' : GOLD; g.lineWidth = 1; g.strokeRect(x + 8.5, by + .5, w - 17, H - 1); let cy = by + 8;
-    g.save(); g.translate(X, cy); g.scale(2, 2); blit(g, 'sslot', 0, 0); if (q.it.rar !== 'com') blit(g, 'sring_' + q.it.rar, 0, 0); blit(g, itemIcon(q.it), 1, 1); g.restore(); if (!q.about && q.k !== 'seal') hud.tipHit(X, cy, 42, 42, {item: q.it});
+    g.save(); g.translate(X, cy); g.scale(2, 2); blit(g, 'sslot', 0, 0); if (q.it.rar !== 'com') blit(g, 'sring_' + q.it.rar, 0, 0); blit(g, itemIcon(q.it), 1, 1); g.restore(); if (!q.about) hud.tipHit(X, cy, 42, 42, {item: q.it});
     NL.forEach((l, i) => big(g, l, X + 47, cy - 2 + i*16, q.it.set ? SET_COL : RCOL[q.it.rar])); sub.forEach((l, i) => T(g, l, X + 48, cy + NL.length*16 + 3 + i*10, DIM)); cy += hh;
     C.forEach(([lab, v, cnt, k], i) => { const cx = X + i*(cw + 4), sp = typeof v === 'object', z = !sp && Math.abs(v) < .0005, col = sp ? GREEN : z ? DIM : !cnt ? FAINT : v > 0 ? GREEN : RED, val = sp ? `${spct(v.lo)} to ${spct(v.hi)}` : z ? 'same' : `${q.about ? 'about ' : ''}${spct(v)}`, ar = !z && !sp, vw = textWidth(val) + (ar ? 11 : 0), vx = cx + Math.round((cw - vw)/2);
       g.fillStyle = i ? '#252a32' : '#333a46'; g.fillRect(cx, cy, cw, 27); T(g, lab, cx + cw/2, cy + 4, i ? DIM : CREAM, 'center'); if (ar) arrow(g, vx, cy + 15 + (v > 0 ? 0 : 3), v > 0, col); T(g, val, vx + (ar ? 11 : 0), cy + 15, col); hud.tipHit(cx, cy, cw, 27, k); }); cy += S;
     T(g, 'NOW', X, cy, FAINT); T(g, 'AFTER', X + half + 16, cy, FAINT); a.forEach((l, i) => T(g, l, X, cy + 11 + i*10, DIM)); b.forEach((l, i) => T(g, l, X + half + 16, cy + 11 + i*10, CREAM)); T(g, '›', X + half + 4, cy + 11, GOLD); cy += two + 2;
     g.fillStyle = '#3a404c'; g.fillRect(X, cy, iw, 1); cy += 5; T(g, 'COST', X, cy, FAINT); cost.forEach((l, i) => T(g, l, X + 34, cy + i*10, GOLD)); hud.tipHit(X - 2, cy - 2, iw + 4, cost.length*10 + 2, 'materials'); cy += cost.length*10 + 2; T(g, 'TIME', X, cy, FAINT); T(g, timeWord(G, q), X + 34, cy, CREAM); hud.tipHit(X - 2, cy - 2, iw + 4, 12, 'forgeQueue'); cy += 13;
-    wl.forEach((l, i) => T(g, l, X, cy + i*10, AMBER)); }}; }
+    wl.forEach((l, i) => T(g, l, X, cy + i*10, AMBER)); if (go){ nine(g, 'plate', X, by + H - 34, iw, 28, 4, 'brass'); T(g, fit(q.cta, iw - 8), X + iw/2, by + H - 23, ON_BRASS, 'center'); hud.hits.push({x: X, y: by + H - 34, w: iw, h: 28, fn: go, tip: 'forgeHero'}); } }}; }
 
 /* anyone in the guild, by the shared rows */
 function pickHero(hud, g, x, y, w, cur, B){ const G = hud.guild, m = hud.modal, tab = PARTS.some(p => p[0] === m.fp) ? m.fp : 'all'; T(g, 'Whose gear should the forge work on?', x + 10, y, CREAM);
@@ -145,7 +152,35 @@ function pickHero(hud, g, x, y, w, cur, B){ const G = hud.guild, m = hud.modal, 
 
 /* the button: the order itself (sim/forge.js), or the page where the choice is made */
 function act(hud, G, n, q){ const m = hud.modal, say = t => { hud.note = {text: t, t: 0}; }, save = () => hud.onGuild && hud.onGuild();
-  if (q.k === 'new'){ m.tab = 'make'; m.slot = q.sl; m.who = n; m.whoPicked = true; return; }
+  if (q.k === 'new'){ m.tab = 'make'; m.slot = q.sl; m.who = n; m.fd = null; return; }
   if (q.k === 'comm'){ hud.open({k: 'commission', prev: m}); return; }
   const r = q.k === 'gem' ? setGem(G, q.it, q.gem) : q.k === 'renew' ? renewPiece(G, q.it, n, 'you') : q.k === 'seal' ? sealPiece(G, q.set, 'you', q.p, n) : order(G, q.k, q.it, {who: n, pid: q.pid});
   say(['renew', 'seal'].includes(q.k) ? r : r ? r + '.' : q.k === 'gem' ? `${gemName(q.gem)} set in ${q.it.name}.` : `${RECIPES[q.k].name}: ${q.it.name} goes to the forge.`); save(); }
+
+/* MAKE NEW: the slot, the three designs for the hero against what they wear there (the best open, the others a tap away), and
+   everyone it could be for, by what their own best design would do for them */
+export function makeTab(hud, g, x, y, w, o){
+  const G = hud.guild, m = hud.modal, B = [], X = x + 10, iw = w - 20; m.slot = MAKE.includes(m.slot) ? m.slot : 'weapon';
+  const n = m.who && G.heroes[m.who] ? m.who : (m.who = helpHero(G, m)), h = G.heroes[n]; if (!h) return B;
+  const lab = s => s === 'offhand' ? 'OFF HAND' : s.toUpperCase(), rows = [[]]; { let rw = 0; for (const s of MAKE){ const c = textWidth(lab(s)) + 12; if (rw + c > w - 18 && rows[rows.length - 1].length){ rows.push([]); rw = 0; } rows[rows.length - 1].push([s, c]); rw += c + 4; } }
+  B.push({h: rows.length*18 + 6, draw: by => rows.forEach((R, ri) => { let cx = X; const ry = by + 2 + ri*18; for (const [s, c] of R){ const on = m.slot === s; o.chip(g, cx, ry, lab(s), () => { m.slot = s; m.fd = null; }, on ? GOLD : FAINT); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ry + .5, c - 1, 13); } hud.withTip('recipe:forge'); hud.tallLast(); cx += c + 4; } })});
+  const H = heroSig(n, h), t = tierOf(G), F = fixForge(G), away = new Set(awayNames(G)), base = t < 3 ? `Needs the forge at tier 3; it is at ${t}.` : F.queue.length >= 6 ? 'Six jobs wait at the forge already.' : null;
+  const D = designsFor(G, m.slot, n).map((as, i) => ({as, i, g: designGain(n, h, H, m.slot, as)})).sort((a, b) => b.g.gain - a.g.gain || a.i - b.i), cur = D.find(d => d.i === m.fd) || D[0];
+  const master = masterFor(G, m.slot), days = designsTurn(G) - Math.floor((G.clock || 0)/DAY) - 1;
+  B.push(groupTitle(hud, g, x + 2, `THREE DESIGNS FOR ${first(n).toUpperCase()}`, 'forgeDesigns'));
+  if (D[0].g.gain < .0005) B.push(hud.tb(g, `None of these beats what ${first(n)} wears. Save your gold, or look again when they change.`, X, iw, AMBER, 4, 'forgeDesigns'));
+  for (const d of D){ const c = costOf(G, 'forge', d.as), why = base || shortOf(G, c);
+    if (d === cur){ const q = Object.assign(newJob(G, n, h, m.slot, d.as, d.g, why, c), {does: `${{leg: 'Legendary', anc: 'Ancestral', epi: 'Epic', rar: 'Rare'}[d.as.rar]} ${SLOTW[m.slot]}, power ${num(d.as.power)}.${away.has(n) ? ` It waits in the stash till ${first(n)} is home, or rides out with the Steward's rider.` : ''}`, head: d.as.name, cta: `FORGE THIS FOR ${first(n).toUpperCase()}`});
+      B.push(card(hud, g, x, w, G, n, q, false, {go: () => { const r = order(G, 'forge', null, {slot: m.slot, who: n, it: d.as}); m.fd = null; hud.onGuild && hud.onGuild(); hud.note = {text: r ? r + '.' : `The forge begins ${d.as.name} for ${first(n)}.`, t: 0}; }})); continue; }
+    const gw = spct(d.g.gain), nl = wrap(d.as.name, iw - 52 - textWidth(gw)), sub = wrap(`${{leg: 'Legendary', anc: 'Ancestral', epi: 'Epic', rar: 'Rare'}[d.as.rar]}, power ${num(d.as.power)}  ·  ${whole(c.gold)} gold`, iw - 40), bh = Math.max(28, (nl.length + sub.length)*10 + 8), z = Math.abs(d.g.gain) < .0005;
+    B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, bh); const iy = by + Math.round(bh/2) - 12; blit(g, 'sslot', x + 14, iy); blit(g, 'sring_' + d.as.rar, x + 14, iy); blit(g, itemIcon(d.as), x + 15, iy + 1);
+      nl.forEach((l, i) => T(g, l, x + 46, by + 4 + i*10, RCOL[d.as.rar])); T(g, z ? 'same' : gw, x + w - 14, by + 4, z ? DIM : d.g.gain > 0 ? GREEN : RED, 'right'); sub.forEach((l, i) => T(g, l, x + 46, by + 4 + (nl.length + i)*10, FAINT));
+      hud.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => { m.fd = d.i; m.pg = null; }, tip: 'forgeDesigns'}); }}); }
+  B.push(hud.tb(g, `New designs in ${days === 1 ? 'a day' : `${days} days`}; one you order is replaced at once. ${master ? `${master.name} draws them epic or better.` : 'A master of the craft would draw finer ones.'}`, X, iw, DIM, 4, 'forgeDesigns'));
+  /* everyone, by what their own best design for this slot would do */
+  const L = Object.entries(G.heroes).map(([q, hq]) => { const Hq = heroSig(q, hq); return {q, h: hq, gain: Math.max(...designsFor(G, m.slot, q).map(as => designGain(q, hq, Hq, m.slot, as).gain))}; }).sort((a, b) => b.gain - a.gain || a.q.localeCompare(b.q));
+  B.push(groupTitle(hud, g, x + 2, 'OR FOR SOMEONE ELSE, MOST HELPED FIRST', 'recipe:forge'));
+  for (const r of (m.allWho ? L : L.filter((r, i) => i < 6)).filter(r => r.q !== n)){ const up = r.gain >= .0005, wr = (r.h.gear || {})[wornAt(r.h, m.slot)];
+    B.push(o.row({it: wr || null, name: r.q, sub: `${wr ? `Now: ${wr.name}, power ${num(wr.power)}` : 'Nothing worn there now'}  ·  ${r.h.cls}`, right: up ? spct(r.gain) : 'no gain', rcol: up ? GREEN : FAINT, tip: 'recipe:forge', fn: () => { m.who = r.q; m.fd = null; m.pg = null; }})); }
+  if (L.length > 6) B.push(o.btn(m.allWho ? 'SHOW THE TOP SIX' : `ALL HEROES · ${L.length}`, DIM, () => { m.allWho = !m.allWho; }, 'recipe:forge'));
+  return B; }

@@ -118,7 +118,7 @@ import { packStrip } from './packstrip.js';      // beyond the dungeon, to watch
 import { cultThreat, cultEffects, CULT_AT, fixCult, CULT_SQ, squadBlowLeft } from '../sim/cult.js';      // (the squads' tenth and their day's cap, 412)
 import { cultWarned, warnHelp, warnTitle, warnWhy, sendHelp } from '../sim/cultwarn.js';      // the Cult's fires seen near a town (iq-m5-327); its notice names the town and why, with SEND HELP (412)
 import { DOWN, emberHeld } from '../sim/phoenixdown.js';      // the phoenix's down (iq-m5-353)
-import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, RETAINER_K, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge, temperTo, newPieceSample } from '../sim/forge.js';
+import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeymanWage, masterWage, RETAINER_K, masters, masterFor, dismissMaster, MASTERS, RECIPES, GEMS, gemName, gemText, costOf, whyNot, whyNotNew, order, setGem, unsetGem, bestGemFor, reforgeable, maxTempers, maxSockets, findItem, hireMaster, declineMaster, setJourneyman, rollEntries, imprintable, imprintWhy, reforgePlan, pageFilled, forgeSaveLine, saveForgeOn, setSaveForge, temperTo } from '../sim/forge.js';
 import { POWERS, pageOf } from '../sim/powers.js';
 import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor, PART as BEAST_PART, craftOf, craftWhy, craftPiece, craftGold, CRAFT } from '../sim/sets.js';
 import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
@@ -215,7 +215,7 @@ import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
 import { gearVerdict, gainWord } from '../sim/verdict.js';
 import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
-import { heroTab } from './forgehelp.js';      /* the forge from a hero's needs (434) */
+import { heroTab, makeTab } from './forgehelp.js';      /* the forge from a hero's needs (434) */
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
 import { findLive, fateWords, matWords } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
@@ -3454,7 +3454,7 @@ export class Hud {
     const say = why => { this.note = {text: why, t: 0}; };
     panel(g, x, y, w, h, 'FORGE'); closeBtn(); let ly = y + 8;
     if (tab !== 'make' && tab !== 'help' && !m.fj && !this.sel) this.footAct = {label: 'MAKE SOMETHING', fn: () => { m.tab = 'make'; }, tip: 'forge'};      // (the foot bar's main action, iron and brass: 14 Dec)
-    if (tab !== 'help' || !t){ const AW = anvilWords(G); ly += headBox(this, g, x, ly, w, AW.title, AW.body, F.queue.length ? 'forgeQueue' : 'forge') + 5; }
+    if (!(tab === 'help' || (tab === 'make' && !F.queue.length)) || !t){ const AW = anvilWords(G); ly += headBox(this, g, x, ly, w, AW.title, AW.body, F.queue.length ? 'forgeQueue' : 'forge') + 5; }
     const away = new Set(awayNames(G)), sp = smithSpeed(G, [...away]), fast = forgeFx(t).fast || 1, FOOT = 24;
     const costTxt = c => [c.gold ? `${whole(c.gold)} gold` : '', ...Object.entries(c.mats).filter(([, v]) => v).map(([k, v]) => `${v} ${k === 'ember' ? (v === 1 ? 'Ember shard' : 'Ember shards') : k === 'down' ? 'phoenix down' : k}`)].filter(Boolean).join(', ');
     const hrsTxt = hr => sp ? (q => q < 1 ? 'under an hour' : q >= 20 ? `about ${Math.round(q/24*10)/10 === 1 ? 'a day' : `${Math.round(q/24*10)/10} days`}` : `${Math.round(q)} h`)(hr/(sp*fast)) : 'waits for a smith';
@@ -3568,38 +3568,8 @@ export class Hud {
       }
     }
     if (tab === 'make'){
-      // A NEW PIECE: the slot, who it is for, the cost and the odds, FORGE IT
-      title('A NEW PIECE', 'recipe:forge');
-      /* MAKE NEW (iq-m5-407, the user: "a single button that i have to tap and cycle all the heroes 1 by 1?"): the slot as
-         tabs, then every hero in a list with what they wear there now and what a new piece would do for them, biggest gain
-         first; one tap picks. The gain reads a likely piece (sim/forge.js newPieceSample), so it says "about" */
-      { const SL = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'trinket'];
-        m.slot = SL.includes(m.slot) ? m.slot : 'weapon';
-        const c = costOf(G, 'forge'), why = whyNotNew(G, 'forge', {}), M = masterFor(G, m.slot);
-        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()), ck = m.slot + '|' + Object.keys(G.heroes).length;
-        if (!this._mkWho || this._mkWho.k !== ck || now - this._mkWho.t > 1500){ const L = [];
-          for (const [n, h] of Object.entries(G.heroes)){ let best = null;
-            for (const sl of m.slot === 'ring' ? ['ring', 'ring2'] : [m.slot]){ try { const smp = newPieceSample(G, sl, h.cls), R = readFor(h, smp, sl), d = R.ch[R.main], cur = (h.gear || {})[sl] || null;
-                if (!best || d > best.d) best = {d, main: R.main, cur}; } catch (er) {} }
-            if (best) L.push(Object.assign({n}, best)); }
-          L.sort((a, b) => b.d - a.d || a.n.localeCompare(b.n)); this._mkWho = {k: ck, t: now, L}; }
-        const L = this._mkWho.L;
-        if (!m.who || !G.heroes[m.who] || (!m.whoPicked && L.length && m.who !== L[0].n)) m.who = L.length ? L[0].n : null;
-        B.push(this.tb(g, `A brand-new piece for the slot and hero you pick, at the guild's level: rare or better${M ? `, finer from ${M.name}` : ', and a master of that craft makes it finer'}. It waits in the stash when done.`, x + 10, w - 20, FAINT, 4, 'recipe:forge'));
-        // the slot as tabs, wrapped to a second row when they do not fit
-        { const rows = [[]]; let rw = 0; for (const sl of SL){ const cw0 = textWidth(SLOTNAME[sl]) + 12; if (rw + cw0 > w - 18 && rows[rows.length - 1].length){ rows.push([]); rw = 0; } rows[rows.length - 1].push([sl, cw0]); rw += cw0 + 4; }
-          /* (the rows as one block, 18 apart: the gap between rows as between chips, 4, as the UI audit's even-rows rule asks) */
-          B.push({h: rows.length*18 + 4, draw: by => rows.forEach((R, ri) => { let cx = x + 10; const ry = by + 2 + ri*18; for (const [sl, cw0] of R){ const on = m.slot === sl;
-            chip(this, g, cx, ry, SLOTNAME[sl], () => { m.slot = sl; m.whoPicked = false; }, on ? GOLD : FAINT); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ry + .5, cw0 - 1, 13); } this.withTip('recipe:forge'); this.tallLast(); cx += cw0 + 4; } })}); }
-        B.push(this.tb(g, `${m.who ? `For ${first(m.who)}: a new ${SLOTNAME[m.slot].toLowerCase()}. ` : ''}Costs ${costTxt(c)}. ${sp ? `Done in ${hrsTxt(RECIPES.forge.hours)}` : 'It waits for a smith'}. ${M ? `With ${M.name}: epic 73%, legendary 24%, ancestral 3%.` : 'Rare 63%, epic 32%, legendary 5%.'}`, x + 10, w - 20, M ? GOLD : CREAM, 4, 'recipe:forge'));
-        B.push(btn(why ? `CAN'T FORGE: ${why.toUpperCase()}` : m.who ? `FORGE IT FOR ${first(m.who).toUpperCase()}` : 'FORGE IT', why || !m.who ? FAINT : GREEN, () => { if (why){ say(why + '.'); return; } if (!m.who) return; order(G, 'forge', null, {slot: m.slot, cls: G.heroes[m.who].cls}); save(); say(`The forge takes the order: a new ${SLOTNAME[m.slot].toLowerCase()} for ${m.who}.`); }, 'recipe:forge'));
-        // WHO IT IS FOR: every hero, biggest gain first; the top six and the one picked, ALL HEROES for the rest
-        title('WHO IT IS FOR', 'recipe:forge', '· ROUGH GAIN, BIGGEST FIRST');
-        const show = m.allWho ? L : L.filter((q, i) => i < 6 || q.n === m.who);
-        for (const q of show){ const on = q.n === m.who, h = G.heroes[q.n], up = q.d >= .0005;
-          B.push(frow({it: q.cur || null, name: `${q.n}`, sub: `${q.cur ? `Now: ${q.cur.name}, power ${q.cur.power}` : 'Nothing worn there now'}  ·  ${h.cls}`, right: up ? `${pctWord(q.d)} ${({dps: 'damage', tough: 'toughness', hps: 'healing'})[q.main] || MAIN_WORD[q.main]}` : 'no gain', rcol: up ? GREEN : FAINT, on, mark: on ? GOLD : null, tip: 'recipe:forge',
-            fn: () => { m.who = q.n; m.whoPicked = true; }})); }
-        if (L.length > 6) B.push(btn(m.allWho ? 'SHOW THE TOP SIX' : `ALL HEROES · ${L.length}`, DIM, () => { m.allWho = !m.allWho; }, 'recipe:forge')); }
+      // A NEW PIECE: the slot, three designs for the hero, who else it could be for (view/forgehelp.js makeTab, 434)
+      for (const b of makeTab(this, g, x, ly, w, {btn, chip: (...a) => chip(this, ...a), row: frow})) B.push(b);
       // SET PIECES: the item sets the guild knows of, its seals, and a missing piece made from them (iq-m5-217, sim/sets.js)
       { const S = fixSets(G), known = SET_IDS.filter(id => (S.got[id] || []).length || (S.q[id] && S.q[id].open != null) || S.seals[id]);
         title('SET PIECES', 'itemSet', known.length ? `· ${known.length}` : null);

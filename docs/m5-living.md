@@ -7460,3 +7460,6 @@ View only: no rule, value, reward, pace or save change. The user tapped gloves a
 - **Behind MORE ABOUT IT:** what happens next, what the hero is judged by, how good each bonus is, the set piece by piece, callings, price, where it came from, condition. WHO COULD WEAR IT and "Better for ..." are gone from the card at the user's word.
 - Check: `data:gear G1` (worn is worn in a contract); the UI audit's `card-stash`, `card-worn`, `card-details`.
 
+## The forge made worth using (434, branch `claude/forge-rework-0ta95f`)
+- **FOR A HERO** (`src/view/forgehelp.js heroTab`): the page opens on one hero and every job that would help them, best first, with now and after, cost and time.
+- **Three designs** (`sim/forge.js designsFor`, `DESIGN`, `designsTurn`; `forgehelp.js makeTab`): a new piece is chosen, not rolled. Three a calling and slot, at the hero's own level, the old rarity odds but the first always epic or better and the best of three for the calling. Seeded by the realm, the month, the slot, the master and how many were ordered (`g.forge.drawn`), so opening the page never rerolls them. Priced by rarity (rare as before, legendary three times that: a commission's price). The piece ordered is kept for its hero (`keepBy: 'forge'`) while it betters them, and the rider takes it to one away. A job queued before 434 rolls as it did.

@@ -28,3 +28,23 @@ export async function data(){ const out = [], err = t => out.push(F('error', ARE
   return out; }
 /* a page that promises more than the forge gives must be caught */
 export async function canary(){ const M = await mods(), g = guild(M, true), n = Object.keys(g.heroes)[0], raw = JSON.stringify(g), q = M.H.forgeHelp(g, n).find(o => o.k === 'temper' && !o.why); return !!q && !doJob(M, raw, n, q.id) && !!doJob(M, raw, n, q.id, -.01); }
+/* THREE DESIGNS: the same three however often the page is opened, on a loaded save too; new ones with the month and in place of
+   the one ordered; the first epic or better; the price by the design, the lowest what a new piece always cost; what is made is
+   the design to the last number, kept for its hero, away or not; a job queued before designs still turns out its piece.
+   `swap` (the canary) makes the forge turn out another piece than the one ordered */
+const looks = it => JSON.stringify([it.name, it.slot, it.kind, it.rar, it.power, it.affixes, it.pw || null]);
+export async function designs(swap){ const out = [], err = t => out.push(F('error', 'three designs before you pay (434)', t, 'src/sim/forge.js designsFor')), M = await mods(), g = guild(M, true), D = 1800, SL = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'trinket'];
+  const GF = await imp('src/sim/gearfirst.js'), n = Object.keys(g.heroes)[0], h = g.heroes[n], raw = JSON.stringify(g), all = q => SL.map(s => M.FG.designsFor(q, s, n).map(looks));
+  const a = all(g); if (JSON.stringify(g) !== raw) err('Looking at the designs changes the guild.');
+  if (JSON.stringify(all(JSON.parse(raw))) !== JSON.stringify(a)) err('A save loaded again shows other designs.');
+  a.forEach((L, i) => { if (L.length !== 3 || new Set(L).size !== 3) err(`${SL[i]} does not show three different designs.`); const T = M.FG.designsFor(g, SL[i], n); if (!['epi', 'leg', 'anc'].includes(T[0].rar)) err(`${SL[i]} has no design of epic or better.`); for (const it of T) if (!M.I.canUse(h.cls, it, h.lv)) err(`${it.name} is drawn for ${n}, who cannot wear it.`); });
+  { const base = 6000*M.FG.designsFor(g, 'ring', n)[0].power/720; for (const r of ['rar', 'epi', 'leg', 'anc']) if (M.FG.costOf(g, 'forge', {rar: r, power: M.FG.designsFor(g, 'ring', n)[0].power}).gold < base - 1) err(`A ${r} design costs less than a new piece used to.`); }
+  { const later = JSON.parse(raw); later.clock = (later.clock || 0) + ((M.FG.designsTurn(g) - 1)*D + 1 - (g.clock || 0)); const b = all(later); if (b.some((L, i) => L.some(t => a[i].includes(t)))) err('A new month still shows a design of the last.'); later.clock -= 2; if (JSON.stringify(all(later)) !== JSON.stringify(a)) err('The designs change before the day the page names.'); }
+  { const pick = M.FG.designsFor(g, 'ring', n)[1], want = looks(pick), gold = g.gold, c = M.FG.costOf(g, 'forge', pick), r = M.FG.order(g, 'forge', null, {slot: 'ring', who: n, it: pick}); if (r) err(`A design on the table is refused: ${r}.`);
+    if (g.gold !== gold - c.gold) err('The design ordered is not paid at its price.'); const now = M.FG.designsFor(g, 'ring', n).map(looks); if (now[1] === want || now[0] !== a[7][0] || now[2] !== a[7][2]) err('An ordered design must give way, and only it.');
+    if (!M.FG.order(g, 'forge', null, {slot: 'ring', who: n, it: pick})) err('A design no longer on the table can be ordered.'); if (!M.FG.order(g, 'forge', null, {slot: 'ring', who: n})) err('A new piece can be ordered with no design.');
+    if (swap) g.forge.queue[0].it = M.FG.designsFor(g, 'ring', n)[2]; const q = JSON.parse(JSON.stringify(g)); q.stash = []; M.FG.forgeTick(q, 1e7, [n]); const made = q.stash.find(z => z.forged); if (!made || looks(made) !== want) err('What the forge made is not the design that was ordered.');
+    else { if (made.keepFor !== n || !made.sendCo) err('The piece made is not kept for the hero it was ordered for.'); q.heroes[n].gear.ring = JSON.parse(JSON.stringify(made)); q.heroes[n].gear.ring2 = JSON.parse(JSON.stringify(made)); GF.dropStaleKeeps(q); if (made.keepFor) err('A made piece that no longer betters its hero stays kept.'); } }
+  { const o = JSON.parse(raw); o.stash = []; o.forge.queue = [{kind: 'forge', left: 100, total: 100, by: 'you', slot: 'helm', cls: h.cls, name: 'a new helm'}]; M.FG.forgeTick(o, 1e7, []); if (!o.stash.some(z => z.slot === 'helm')) err('A new piece queued before the designs is lost.'); }
+  return out; }
+export const designsCanary = async () => (await designs(true)).some(f => /not the design/.test(f.text || f.msg || JSON.stringify(f)));
