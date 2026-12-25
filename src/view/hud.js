@@ -104,7 +104,7 @@ import { IN_KINDS, OUT_KINDS, spend } from '../sim/ledger.js';
 import { hallCondition, hallStage, CONDITION, CONDITION_HINT, STAGES } from '../sim/hallgrid.js';
 import { nextStageWords } from '../sim/hallstage.js';
 import { standing, nextStanding, STANDING_NAME, draughtPrice, STABLE, mendCost, buyItem, buyDraughts, buyStable, mend, restock, fixTown } from '../sim/town.js';
-import { addToStash } from '../sim/guild.js';
+import { addToStash, championRenown } from '../sim/guild.js';
 import { leaderboard, standWord, charterAnswer, boards } from '../sim/rivals.js';
 import { groupSheet, rivalSheet } from './groupsheet.js';
 import { fitSheet } from './fitsheet.js';      // the fitters' shop: which piece a local craft fits (iq-m5-216)
@@ -122,7 +122,7 @@ import { gemShort, fixForge, tierOf as forgeTier, smithSpeed, smiths, journeyman
 import { POWERS, pageOf } from '../sim/powers.js';
 import { fixSets, missingOf, sealWhy, sealPiece, wearersOf, stewardPick, wantsPiece, refitWhy, refitPiece, refitGold, renewWhy, renewPiece, renewFor, renewGold, cutFor, PART as BEAST_PART, craftOf, craftWhy, craftPiece, craftGold, CRAFT } from '../sim/sets.js';
 import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
-import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
+import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, namedPay, AGAIN, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
 import { WEATHER_NAME, pickWait, pickWhen, readyFor, changeDest, changeWhy, pickNow } from '../sim/trip.js';
@@ -157,7 +157,7 @@ import { keepLine } from '../sim/gearfirst.js';      /* why the stash keeps a pi
 import { companyOut, companyParty, fixCompany, dismiss, seatsFor, isFounder, BASE_SEATS, SEAT_RANKS, answerSeat, setNext, nextStop, stewardNext, placeName, heroWhere, COMPANY_MAX, awayNames, companyPlace, pathBetween, legHours, movedFrac } from '../sim/company.js';
 import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, squadSize, moveToSquad, sqPinOf, seatsOf, newSquadWhy, urgentSquads, sendUrgent } from '../sim/squads.js';
 import { SQQ_KINDS } from '../sim/squadquests.js';
-import { SITES, GRADES, RANKS, rankIndex, siteById, lossNow, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
+import { gradeOfLevel, gradeTop, SITES, GRADES, RANKS, rankIndex, siteById, lossNow, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
 import { asYou } from '../sim/sentby.js';      // a held button is the player's own tap (sim/sentby.js, 15 Dec)
@@ -466,6 +466,14 @@ function tickHeld(o, key, run, tick){ const now = performance.now(), H = o[key],
   if (H && H.run === run){ if (sig === H.sig){ H.tick = tick; return tick; } if (tick.length < H.tick.length && now - H.t < TICK_HOLD.ms) return H.tick; }
   o[key] = {run, tick, sig, t: now}; return tick; }
 
+/* whom the arrows on a hero's page step through (433): the party in a contract; the Company for one of its own; on a page
+   opened from the HEROES list, everyone on it; from anywhere else (a squad's card, a tap in the hall or on the map, Party
+   Finder) the hero's own squad; for a hero in no squad, everyone. L the names in order, who the group's name */
+export function heroBeside(G, n, m, run){
+  if (run) return {L: run.heroes.filter(z => z && z.ally == null && G.heroes[z.name]).map(z => z.name), who: 'The party'};
+  const co = fixCompany(G).members.filter(z => G.heroes[z]); if (co.includes(n)) return {L: co, who: 'The Company'};
+  const q = m && m.prev && m.prev.k === 'roster' ? null : squadOf(G, n);
+  return q ? {L: q.members.filter(z => G.heroes[z]), who: q.name} : {L: Object.keys(G.heroes), who: 'Every hero'}; }
 export class Hud {
   constructor(){ this.toast = null; this.banner = null; this.hits = []; this.modal = null; this.note = null; this.seen = new Set(); this.anim = {sheet: 1, out: null, tab: 1, mode: 1}; }
   /* every change of sheet goes through here, so it can ease in (and the old one ease out) instead of snapping */
@@ -656,7 +664,7 @@ export class Hud {
      forWhat}, anchor) and mark their hits with {tip} the same way. */
   tip(subject, anchor){
     if (subject && subject.item){ const pt = feelPoint() || (anchor ? {x: anchor.x + (anchor.w || 0)/2, y: anchor.y + (anchor.h || 0)/2} : null);      /* (it rises from where it was tapped: the shelf's piece, the row, 14 Dec) */
-      this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, acts: subject.acts || null, tab: null, pg: 0, st: {all: false, det: false}, at: performance.now()/1000, from: pt}; this.cardOut = null; this.tipOpen = null; feelOpen(); return true; }      // a piece: its full card (iq-m5-158)
+      this.cardOpen = {it: subject.item, who: subject.who || null, where: subject.where || null, acts: subject.acts || null, tab: null, pg: 0, at: performance.now()/1000, from: pt}; this.cardOut = null; this.tipOpen = null; feelOpen(); return true; }      // a piece: its full card (iq-m5-158)
     const t = tipOf(subject); if (!t){ this.tipOpen = null; return false; }
     this.tipOpen = {t, a: anchor ? {x: anchor.x, y: anchor.y, w: anchor.w || 0, h: anchor.h || 0} : null, at: performance.now()/1000, pg: 0}; return true; }
   /* the Guild's Handbook at a page (view/handbook.js), over whatever sheet is open; BACK returns to it */
@@ -873,7 +881,7 @@ export class Hud {
     PH.forEach((h, i) => { const x = 10 + (i % cols)*colw, ty = beltY - 84 + Math.floor(i / cols)*40; this.hits.push({x: x - 3, y: ty, w: colw - 2, h: 40, party: h.name, fn: () => { if (this.guild && this.guild.heroes[h.name]) this.peek = this.peek && this.peek.name === h.name ? null : {name: h.name}; else this.open({k: 'hero', id: h.id}); }}); });
     if (PK) this.heroCard(g, W, partyY - 8);      // a hero tapped, in the panel or on the floor: their card over the chronicle (iq-m5-424)
     belt.forEach((b, i) => { this.hits.push({x: 12 + i*step, y: beltY - 4, w: step, h: 38, fn: () => this.open({k: 'supply', key: BK[i]}), tip: 'supply:' + BK[i]}); });      /* (412: each slot's tap its whole step of the belt, side by side and never overlapping: a slot's 24 grown into the gaps was cut short to 37 to 39 CSS px where a hero's effects chip above sat diagonally beside it, view/tapslop.js splitting the corner) */
-    if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop}), tip: {item: this.toast.drop}});
+    if (this.toast) this.hits.push({x: 4, y: cy, w: cw, h: 26, fn: () => this.tip({item: this.toast.drop, where: this.toast.up ? null : 'found'}), tip: {item: this.toast.drop}});
     this.hits.push({x: 4, y: y0 + 8, w: cw, h: cardH, fn: () => this.open(boss ? {k: 'boss', id: boss.id} : {k: 'contract'}), tip: boss ? (boss.lt ? 'lieutenant' : run.deathmarkOn ? 'deathmark' : 'boss') : 'grade:' + run.grade});
     this.hits.push({x: W - 107, y: y0 + 30, w: 103, h: 86, fn: () => this.open({k: 'map'}), tip: 'floors'});
     { const th = tick.length ? tick.length*10 + 4 : 34; this.hits.push({x: 4, y: partyY - th - 4, w: W - 8, h: th + 2, fn: () => this.open({k: 'log'})}); }      /* (the whole ticker opens the chronicle, iq-m5-324a) */
@@ -1522,10 +1530,10 @@ export class Hud {
        acumen and the calling's instincts with their cooldowns. Arrows at the top go to the hero before and after. */
     const {hr, hv, ns, lv, hurt, q, inCo, segs, cells} = this.heroRead(n, run);
     panel(g, x, y, w, h, fullName(n, hh).toUpperCase()); closeBtn(); const B = [];      // the founders' full names (iq-m5-137)
-    // the hero before and after: the party in the contract, else the Company, else every hero of the guild in the HEROES order
-    { const L = hr ? run.heroes.filter(z => z && z.ally == null && G.heroes[z.name]).map(z => z.name) : inCo ? fixCompany(G).members.filter(z => G.heroes[z]) : Object.keys(G.heroes), i = L.indexOf(n);
-      if (L.length > 1 && i >= 0){ const go = k => { const t = L[(i + k + L.length) % L.length]; if (m.k === 'hero'){ const z = run.heroes.find(q2 => q2.name === t); this.open({k: 'hero', id: z.id, prev: m.prev}); } else this.open({k: 'ghero', name: t, prev: m.prev, back: m.back}); };
-        const TH = Math.max(30, this.thumb()), lab = `${i + 1} of ${L.length}`;
+    // the hero before and after: who they stand with (heroBeside), said in the middle with which of how many this is
+    { const {L, who} = heroBeside(G, n, m, hr ? run : null), i = L.indexOf(n);
+      if (L.length > 1 && i >= 0){ const go = k => { const t = L[(i + k + L.length) % L.length]; if (m.k === 'hero'){ const z = run.heroes.find(q2 => q2.name === t); this.open({k: 'hero', id: z.id, prev: m.prev}); } else { if (m.prev && m.prev.k === 'squad' && m.prev.who) m.prev.who = t; this.open({k: 'ghero', name: t, prev: m.prev, back: m.back}); } };
+        const TH = Math.max(30, this.thumb()), cn = `${i + 1} of ${L.length}`, half = w/2 - 46 - (m.back === 'hallmap' ? textWidth('FOLLOW') + 16 : 0), lab = textWidth(`${who} · ${cn}`)/2 <= half ? `${who} · ${cn}` : cn;
         B.push({h: 14, draw: by => { g.fillStyle = GOLD; for (let j = 0; j < 4; j++){ g.fillRect(x + 12 + j, by + 4 - j, 1, 1 + j*2); g.fillRect(x + w - 12 - j, by + 4 - j, 1, 1 + j*2); }
           T(g, lab, x + w/2, by + 1, FAINT, 'center');
           this.hits.push({x: x + 2, y: by + 4 - TH/2, w: 40, h: TH, fn: () => go(-1), tip: 'heroArrows'}); this.hits.push({x: x + w - 42, y: by + 4 - TH/2, w: 40, h: TH, fn: () => go(1), tip: 'heroArrows'});
@@ -2045,7 +2053,7 @@ export class Hud {
     const inner = m.k === 'stash' && this.sel && (this.guild.stash || []).some(q => q.uid === this.sel) ? () => { this.sel = null; this.keepMode = null; }      /* (a stash piece opened, and the forge's chosen piece or job: iq-m5-334s) */
       : m.k === 'forge' && (m.fj || (this.sel && forgeTabOf(m) === 'work')) ? () => { if (m.fj) m.fj = null; else this.sel = null; }
       : m.k === 'raids' && m.plan != null ? () => { m.plan = null; m.skip = []; }      /* (RAIDS' plan back to its targets, not out of RAIDS: the owner, 14 Dec) */
-      : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; m.sp = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
+      : m.sqpick ? () => { m.sqpick = null; } : m.mv ? () => { m.mv = null; } : m.duty ? () => { m.duty = null; } : m.swap ? () => { m.swap = null; m.sp = null; } : m.seat ? () => { m.seat = null; m.sp = null; } : m.pop ? () => { m.pop = null; } : m.cap != null ? () => { m.cap = null; } : null;      /* (the Muster board's captain choice, iq-m5-324b) */
     const dest = m.prev ? m.prev : m.back ? this.backOf(m) : null, close = () => { this.modal = dest; };
     const B = barOf(m, dest, inner), label = B.label;
     let drawn = '‹ ' + label; const fn = inner || close, A = this.footAct, shown = drawn, bh = SHEET_FOOT - 6, ty = fy + 2 + Math.round(bh/2) - 3;
@@ -2851,9 +2859,15 @@ export class Hud {
     B.push({h: 11, draw: by => this.tipT(g, 'NAMED MONSTERS', x + 10, by, FAINT, 'left', 'named')});
     const named = (M.named || []).slice().sort((a, b) => namedPower(b) - namedPower(a));
     if (!named.length) B.push(this.tb(g, 'None yet. A champion that downs a hero and gets away takes a name and comes back stronger. Killing one never ends it for good.', x + 10, w - 20, FAINT, 2));
-    for (const n of named){ const nl = wrap(`${n.given} ${n.title}`, w - 20), dl = wrap(`${monName(Object.assign({}, n.spec, n.deaths ? {el: {undead: 'shadow', cultist: 'fire'}[n.spec.fam] || n.spec.el} : {}))}  ·  met ${n.met || n.returns + 1}×${n.deaths ? `  ·  slain ${n.deaths}×` : ''}`, w - 70);
-      B.push({h: (nl.length + dl.length)*10 + 3, draw: by => { nl.forEach((l, i) => T(g, l, x + 10, by + i*10, '#ff9a8a')); const dy = by + nl.length*10;
-        dl.forEach((l, i) => T(g, l, x + 10, dy + i*10, DIM)); T(g, `×${namedPower(n).toFixed(2)}`, x + w - 10, dy, n.deaths ? GOLD : '#ff9a8a', 'right'); }}); }
+    /* each a row (433): its name and strength, what it is and how often met, how often the guild has slain it, and what its
+       next death pays by the settling's own sums (namedPay, championRenown) in a contract of the Company's grade now */
+    else { const co = fixCompany(G).members.filter(n => G.heroes[n]), gr = Math.min(gradeTop(G.realm.rank), gradeOfLevel(Math.round(co.reduce((a, n) => a + (G.heroes[n].lv || 1), 0)/Math.max(1, co.length))));
+      B.push(this.tb(g, `The first time one is slain pays in full, each time after it ${Math.round(AGAIN*100)}%. Shown for a Grade ${roman(gr)} contract, the Company's own; a deeper one pays more, a squad's a share.`, x + 10, w - 20, FAINT, 4, 'named'));
+      for (const n of named){ const d = n.deaths || 0, pw = `×${namedPower(n).toFixed(2)}`, nl = wrap(`${n.given} ${n.title}`, w - 36 - textWidth(pw)), dl = wrap(`${monName(Object.assign({}, n.spec, d ? {el: {undead: 'shadow', cultist: 'fire'}[n.spec.fam] || n.spec.el} : {}))} · met ${n.met || n.returns + 1}×`, w - 30);
+        const sl = d ? `Slain ${d === 1 ? 'once' : d === 2 ? 'twice' : `${whole(d)} times`}` : 'Never slain', pay = `${d ? 'next' : 'first'} death pays ${whole(championRenown(gr, namedPay(n, 1)))} renown`, bh = (nl.length + dl.length + 1)*10 + 5;
+        B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = d ? GOLD : '#ff9a8a'; g.fillRect(x + 8, by, 3, bh);
+          nl.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, '#ff9a8a')); T(g, pw, x + w - 14, by + 3, DIM, 'right'); const dy = by + 3 + nl.length*10; dl.forEach((l, i) => T(g, l, x + 15, dy + i*10, FAINT));
+          const sy = dy + dl.length*10; T(g, sl, x + 15, sy, d ? GOLD : FAINT); T(g, pay, x + w - 14, sy, GREEN, 'right'); this.tipHit(x + 8, by, w - 16, bh, 'named'); }}); } }
     // the kinds met most lately, with how many the guild has put down
     const latest = [...new Set((M.recent || []).slice().reverse())].filter(k => BZ.seen[k]);
     if (latest.length){ B.push({h: 15, draw: by => { T(g, 'LATELY MET', x + 10, by + 4, FAINT); T(g, 'SLAIN', x + w - 10, by + 4, FAINT, 'right'); }});
@@ -2882,8 +2896,8 @@ export class Hud {
       onKeeper: () => { if (kp && this.openTalk && companyHere(G) === 'greywater') this.openTalk(kp.id); else this.note = {text: 'The merchant nods and goes back to the ledger.', t: 0}; }})}] : [];
     // one row for the piece picked, with the one verdict (view/shoprow.js, 14 Dec); bought, it goes to the stash
     const blocks = scene.concat(Tn.stock.filter(q => q.uid === msel).map(it => { const buy = () => { const g0 = G.gold || 0, r = buyItem(G, it.uid, q => addToStash(G, q)); save(); if (r === 'ok') mm.deal = {n: ((mm.deal || {}).n || 0) + 1, what: 'buy'};      /* (the keeper answers the buy, as in other towns) */ feelBought(r === 'ok' || r === 'cost' ? r : 'sold', it.price, g0); if (r === 'ok'){ this.note = {text: `${The(it.name)} goes to the stash.`, t: 0}; this.cardOpen = null; } };
-      const label = `${whole(it.price)} G`, off = G.gold < it.price, acts = [{label: `BUY · ${label}`, fn: buy, main: !off && rowVerdict(G, it).up}];
-      if (mm.card === it.uid){ mm.card = null; this.tip({item: it, where: 'shop', acts}); }
+      const RV = rowVerdict(G, it), label = `${whole(it.price)} G`, off = G.gold < it.price, acts = [{label: `BUY · ${label}`, fn: buy, main: !off && RV.up}];
+      if (mm.card === it.uid){ mm.card = null; this.tip({item: it, who: RV.up ? RV.V.who : null, where: 'shop', acts}); }
       return shopRow(this, g, x, w, it, {btn: {label, fn: buy, off}, acts}); }));
     if (blocks.length) this.pagedBlocks(g, 'stock', blocks, x, ly, w, y + h - 8);
     if (!Tn.stock.length) para('The shelves are bare until the next delivery.', x + 10, ly, w - 20, FAINT);

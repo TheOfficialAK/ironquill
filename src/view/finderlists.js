@@ -68,21 +68,22 @@ const who = (G, n) => { const h = G.heroes[n] || {}; return `${className(h.cls)}
 export function queueRow(G, e){
   return {name: e.name, right: e.why ? 'NOT NOW' : 'FREE TO GO', sub: `${who(G, e.name)} · put on by ${e.you ? 'you' : 'the Steward'}`, why: e.why ? `Cannot go now: ${e.why}.` : '', col: e.why ? 'warn' : 'ok', tip: 'finderQueue'}; }
 
-/* who could go: the Company's own (only by your hand), then the rest by level; fits names an open ask they fit */
+/* who could go (433: the swap page's rows): every hero not on the queue or out on a run already, the Company's own first
+   (only by your hand), then by level; fit the guild whose open ask they fit; no why they cannot go now (someone mending may
+   still wait on the queue until fit) */
 export function candidates(G){
   const C = coOf(G), V = finderView(G), rest = Object.keys(G.heroes || {}).filter(n => !C.includes(n)).sort((a, b) => ((G.heroes[b].lv || 1) - (G.heroes[a].lv || 1)) || (a < b ? -1 : 1));
   const fitOf = n => { const A = V.asks.find(a => !a.offer && picksFor(G, a).includes(n)); return A ? A.guild : null; };
-  return [...C, ...rest].filter(n => !onQueue(G, n) && !isOnFinderRun(G, n)).map(n => ({n, why: finderWhy(G, n, true)}))
-    .filter(c => isCo(G, c.n) || !c.why || c.why === 'mending').map(c => {
-      const co = isCo(G, c.n), ok = !c.why || c.why === 'mending', fit = ok ? fitOf(c.n) : null;
-      const why = co && c.why && c.why !== 'mending' ? `Cannot go now: ${c.why}.` : c.why === 'mending' ? 'Mending: may wait on the queue until fit.' : '';
-      const coWord = co ? ` · of the Company: ${carryWithout(G, c.n) ? 'the rest carry on without them' : 'the rest would wait for them'}` : '';
-      return {n: c.n, name: c.n, right: fit ? 'FITS AN ASK' : `LEVEL ${(G.heroes[c.n] || {}).lv || 1}`, sub: `${className((G.heroes[c.n] || {}).cls)}${fit ? `, level ${(G.heroes[c.n] || {}).lv || 1} · ${fit} want such a hand` : ''}${coWord}`,
-        why, ok, co, fit: !!fit, col: !ok ? 'warn' : fit ? 'ok' : 'none', tip: co ? 'finderCompany' : 'finderWho', reason: c.why}; }); }
+  return [...C, ...rest].filter(n => !onQueue(G, n) && !isOnFinderRun(G, n)).map(n => { const why = finderWhy(G, n, true), mend = why === 'mending', no = mend ? null : why, co = isCo(G, n);
+    return {n, h: G.heroes[n], lv: G.heroes[n].lv || 1, no, mend, co, fit: no ? null : fitOf(n), alone: co && !no ? carryWithout(G, n) ? 'the Company carries on' : 'the Company would wait' : null}; }); }
+/* the few to try first: those an open ask would take, then the highest levels; never the Company's own (they go only by your
+   hand) nor anyone mending while someone fit is free */
+export const WHO_BEST = 5;
+export const whoBest = L => { const free = L.filter(c => !c.no && !c.co), fit = free.filter(c => !c.mend); return (fit.length ? fit : free).slice().sort((a, b) => !!b.fit - !!a.fit).slice(0, WHO_BEST); };
 /* the filter chips, shown only past WHO_LONG */
 export const WHO_LONG = 8;
-export const WHO_CHIPS = [['all', 'ALL'], ['fit', 'FITS AN ASK'], ['co', 'THE COMPANY'], ['rest', 'THE REST']];
-export const whoFilter = (L, k) => k === 'fit' ? L.filter(c => c.fit) : k === 'co' ? L.filter(c => c.co) : k === 'rest' ? L.filter(c => !c.co) : L;
+export const WHO_CHIPS = [['best', 'SUGGESTED'], ['fit', 'FITS AN ASK'], ['co', 'THE COMPANY'], ['rest', 'THE REST'], ['all', 'ALL']];
+export const whoFilter = (L, k) => k === 'best' ? whoBest(L) : k === 'fit' ? L.filter(c => c.fit) : k === 'co' ? L.filter(c => c.co) : k === 'rest' ? L.filter(c => !c.co) : L;
 
 /* a last run's row */
 export function logRow(G, L){

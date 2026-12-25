@@ -32,6 +32,7 @@ export const ASK_FIRST = {
   leave: 'THE WAITING ROOM › LEAVE or CALL IT OFF on an event or a joint run',
   graid: 'A guild raid › CALL IT OFF',
   captain: 'THE MUSTER BOARD › CAPTAIN, then the new captain chosen',
+  squadSeat: 'THE SQUAD › an open seat, then a hero of another squad: they leave the squad they serve in',
   partyOut: 'A hero\'s page › REMOVE FROM PARTY: the hero leaves the Company\'s seat or their squad and stays at the hall',
   hireUnneeded: 'THE TAVERN › HIRE, for a calling no squad asked for (the Steward\'s wanted list, sim/wanted.js)'
 };
