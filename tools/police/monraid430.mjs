@@ -7,7 +7,8 @@
 //   living   a raid on our own hall is fought on the living hall's own plan, cell for cell; everyone who does not fight is
 //            in shelter or in bed, and everyone comes back out after
 //   grown    a horde grows with the days its dungeon is left, the Steward warns when the hall is short, only he calls the Company
-// Its canary: a horde that takes gold, a horde that never grows, and a hall whose plan differs from the raid's, must both be caught.
+//   leaders  a horde's master and lieutenants have their whole dungeon strength and moves
+// Its canary: a horde that takes gold, a horde that never grows, leaders stripped of their moves, and a hall whose plan differs from the raid's, must all be caught.
 import { F, ROOT } from './lib.mjs';
 import { player } from './sim.mjs';
 const A = 'monsters at the hall', at = 'src/sim/monraid.js', imp = f => import(ROOT + '/src/' + f);
@@ -31,6 +32,10 @@ export async function sim(bent = {}){ const out = [], say = (m, f = at) => out.p
   g.clock = R.plan.at; V.raidHour(g, 12, new Set()); const L = R.live; if (!L || !L.mon) return out.concat(F('error', A, 'The horde came to the gate and no raid began.', 'src/sim/vault.js startMon'));
   // the same end by slices and at once
   const one = JSON.stringify(RU.resolveRaid(JSON.parse(JSON.stringify(L.inputs))).result); for (let i = 0; i < 1e5 && !MR.monPrep(g, i ? .5 : 0); i++) g.clock += .05; g.clock = L.start; if (JSON.stringify(L.result) !== one) say('A horde\'s raid ends one way worked out while it plays and another worked out at once.', 'src/sim/monraid.js monPrep');
+  // its master and lieutenants come whole, as their own dungeon has them (25 Dec, the user: "attackers should be as strong as they would be in dungeons")
+  { const I = JSON.parse(JSON.stringify(L.inputs)), H = Object.assign({}, R.plan ? R.plan.horde : I.mon, {lts: 2}); Object.assign(I.mon, MR.monInputs({site: s.id, name: I.mon.name, horde: Object.assign({}, I.mon, H)}, 1)); if (bent.bare) delete I.mon.leads;
+    const Q = RU.newRaid(I), led = new Set(), plain = [], did = new Set(); for (let i = 0; i < 12000 && !Q.result; i++){ RU.raidStep(Q); for (const f of Q.foes){ if (f.kit && f.kit !== 'mon' && !f.minion) led.add(f); else if (!f.kit && !f.minion && plain.length < 9 && !plain.includes(f)) plain.push(f); if (f.kit && f.cast) did.add(f.id); } }
+    const M0 = [...led].find(f => f.id === Q.raid.masterId), top = Math.max(1, ...plain.map(f => f.maxHp)); if (!M0 || led.size < 3) say(`Of a horde's master and two lieutenants ${led.size} came as their dungeon has them.`, 'src/sim/run.js monLead'); else { if (!did.has(M0.id)) say('A horde\'s master never makes one of its own moves.', 'src/sim/run.js monRaider'); if ([...led].some(f => f.maxHp < top*2)) say('A horde\'s lieutenant is hardly tougher than its rank and file.', 'src/sim/run.js monLead'); } }
   if (!(L.result.slain || []).length) say('Not one monster fell to a dozen heroes: the fight is not being fought.', 'src/sim/run.js');
   // settled as lost, everyone down, two rooms wrecked
   const gold0 = g.gold, ren0 = g.realm.renown, rep0 = JSON.stringify(((g.realm.rivals || {}).list || []).map(q => q.stand)), heads0 = (g.trophies || []).length; Object.assign(L.result, {won: false, wiped: true, wrecked: ['forge', 'tavern'], downed: L.inputs.defenders.map(d => d.name)});
@@ -83,5 +88,5 @@ export async function grown(bent = {}){ const out = [], say = (m, f = at) => out
   // a horde that set out before this build: no days on it, no offer, the same fight
   { const G = copy(g); delete G.realm.raids.mon.stir.co; delete G.realm.coCall; MR.monMarch(G, s); const P = G.realm.raids.plan; delete P.horde.days; delete P.horde.more; P.read = {now: 10}; if (MR.hordeAsk(G)) say('A horde already on the road before this build is given the new offer.'); }
   out.push(F('info', A, `A horde for ${H0.match.toFixed(1)} heroes at ${H0.days} days alone, ${H1.match.toFixed(1)} at ${H1.days}, ${H2.match.toFixed(1)} at ${H2.days}; ${H0.lts} lieutenants to ${H2.lts}, ${H0.heads} monsters to ${H2.heads}.`, at)); return out; }
-export async function canary(){ const t = f => f.msg || f.text || JSON.stringify(f), a = await sim({gold: 1}), b = await living({plan: 1}), c = await grown({flat: 1}); return c.some(f => /no stronger a horde/.test(t(f))) && a.some(f => /took gold/.test(t(f))) && b.some(f => /plan differ/.test(t(f))) ? null : 'A horde that takes gold, or a raid laid on another plan than the living hall\'s, or a horde that never grows, was not caught.'; }
+export async function canary(){ const t = f => f.msg || f.text || JSON.stringify(f), a = await sim({gold: 1}), b = await living({plan: 1}), c = await grown({flat: 1}), d = await sim({bare: 1}); return d.some(f => /as their dungeon has them/.test(t(f))) && c.some(f => /no stronger a horde/.test(t(f))) && a.some(f => /took gold/.test(t(f))) && b.some(f => /plan differ/.test(t(f))) ? null : 'A horde that takes gold, or a raid laid on another plan than the living hall\'s, or a horde that never grows, or leaders without their own moves, was not caught.'; }
 if (process.argv[1] && process.argv[1].endsWith('monraid430.mjs')){ for (const f of [...await sim(), ...await living(), ...await grown()]) console.log(JSON.stringify(f)); console.log('canary:', await canary() || 'caught'); process.exit(0); }

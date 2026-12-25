@@ -6,10 +6,10 @@
    It shares the guild raids' one plan (sim/vault.js raids.plan, live, protectUntil), so raids never pile up, and the fight
    is sim/run.js MONRAID. State: g.realm.raids.mon {stir, next, wreck, n} (absent in an older save: nothing stirring).
    Every die here is on a stream of its own, so the guild raids roll as they did */
-import { DAY, HOUR, SITES, siteById, dayNo, blocked, route, powerAt, renownFor, lossFrom, gradeOfLevel, GRADES } from './realm.js';
+import { DAY, HOUR, SITES, siteById, dayNo, blocked, route, powerAt, renownFor, lossFrom, gradeOfLevel, GRADES, floorsOf } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
-import { bossSpec, epicRoster, settleMonsters } from './monsters.js';
+import { bossSpec, siteBosses, epicRoster, settleMonsters } from './monsters.js';
 import { famsOf } from './settings.js';
 import { rankIndex } from './ranks.js';
 import { fixVault, raidRoad, addTrophy, RAID_RENOWN_WINS } from './vault.js';
@@ -51,8 +51,8 @@ const noteOpen = g => { for (const s of SITES){ const st = (g.realm.sites || {})
 export const leftFor = (g, s, day) => { const st = (g.realm.sites || {})[s.id] || {}, d = day == null ? dayNo(g) : day; return Math.max(0, d - Math.max(st.cleared != null ? st.cleared : st.open != null ? st.open : dayNo(g), st.out || 0)); };
 /* the horde that would walk out of it on that day (no dice: only the days, and the size and level of the guild) */
 export function hordeOf(g, s, day){ const gl = guildLevel(g), n = Object.keys(g.heroes || {}).length, out = n - Math.min(n, ((g.company || {}).members || []).length), O = SPILL.old, c = v => Math.max(0, Math.min(1, v)), days = leftFor(g, s, day);
-  const a = c((days - SPILL.quiet)/(O.full - SPILL.quiet))*c((n - O.young[0])/(O.young[1] - O.young[0])), E = Math.max(2.5, out*(SPILL.home + a*(O.share - SPILL.home))), lv = Math.max(s.level, gl) + Math.round(a*O.lv), more = Math.round(a*O.lts);
-  return {grade: s.grade, lv, heads: Math.round(15 + 2*s.grade + n/3.5 + a*O.heads), lts: (s.grade >= 6 ? 3 : 2) + more, more, days, k: .86 + .08*E, hit: 1.24 + .073*E, match: E*powerAt(lv)/powerAt(gl), master: bossSpec(s).name}; }
+  const a = c((days - SPILL.quiet)/(O.full - SPILL.quiet))*c((n - O.young[0])/(O.young[1] - O.young[0])), E = Math.max(2.5, out*(SPILL.home + a*(O.share - SPILL.home))), lv = Math.max(s.level, gl) + Math.round(a*O.lv), more = Math.round(a*O.lts), w = .6 + .1*c((E - 2.5)/5.5);      /* (w: its rank and file make room for leaders who come with their whole dungeon strength, more so against a young guild, which meets its master alone) */
+  return {grade: s.grade, lv, heads: Math.round(15 + 2*s.grade + n/3.5 + a*O.heads), lts: (s.grade >= 6 ? 3 : E < 4 ? 0 : 2) + more, more, days, k: (.86 + .08*E)*w, hit: (1.24 + .073*E)*w, match: E*powerAt(lv)/powerAt(gl), master: bossSpec(s).name}; }
 /* the Steward's reckoning days ahead: everyone he could bring home (the Company too, once you have called it) against the
    horde as it will be the day it sets out, in a hundred (null: nothing is stirring) */
 export function stirRead(g){ const S = ((g.realm.raids || {}).mon || {}).stir, s = S && siteById(S.site); if (!s) return null; const H = hordeOf(g, s, Math.floor(S.at/DAY)), C = new Set(S.co ? [] : ((g.company || {}).members || []));
@@ -106,7 +106,10 @@ export function monMarch(g, s){
   return P; }
 /* the fight's own part of the inputs (sim/run.js monSetup) */
 export function monInputs(P, seed){ const s = siteById(P.site), H = P.horde, sp = bossSpec(s), ro = epicRoster(famsOf(s), s.grade, seed);
-  return {name: P.name, site: s.id, grade: H.grade, lv: H.lv, heads: H.heads, lts: H.lts, more: H.more, k: H.k, hit: H.hit, list: ro.list, master: sp}; }
+  return {name: P.name, site: s.id, grade: H.grade, lv: H.lv, heads: H.heads, lts: H.lts, more: H.more, k: H.k, hit: H.hit, list: ro.list, master: sp, ...leadsOf(s, H.lts)}; }
+/* its lieutenants, as its own floors have them (sim/trip.js contractOpts), the deepest first; past the floors it has, more of their kind */
+function leadsOf(s, n){ const NF = floorsOf(s), k = rng(hashSeed(s.id, 'lts', 0))() < .5 ? ['gravecaller', 'sentinel'] : ['sentinel', 'gravecaller'], m = Math.max(n, NF - 1);
+  const L = siteBosses(s, Array.from({length: m}, (_, i) => k[i % 2])).lts.map((q, i) => Object.assign(q, {at: Math.min(i, NF - 2)})); return {floors: NF, leads: L.slice(0, Math.max(1, NF - 1)).reverse().concat(L.slice(Math.max(1, NF - 1))).slice(0, n)}; }
 /* ---------------------------------------------------------------- the Steward's reading: strength against strength, no fight
    played (a horde is made to match a number of heroes of the guild's own level, so it is weighed, not guessed) */
 const w8 = (g, n) => powerAt(((g.heroes[n] || {}).lv) || 1);

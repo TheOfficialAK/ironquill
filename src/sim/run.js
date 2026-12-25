@@ -693,9 +693,9 @@ function enterFloor(run, idx){
 }
 /* a boss or lieutenant the monster builder made for this site (sim/monsters.js bossSpec): its look and size, its name,
    its element's glow and its signature; it keeps its frame's kit (f.kit), so it fights as tuned */
-function dressBoss(run, f){
+function dressBoss(run, f, own){
   if (f && f.boss && run.heat && run.heat.tyrant && HEAT_HOOKS.tyrant) HEAT_HOOKS.tyrant(run, f);      // Heat: Tyrant, one more of the master's mechanics (sim/heat.js; the hook the boss mechanics build registers)
-  if (!f || !f.kit) return f; const sp = run.bosses ? (f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx]) : null;
+  if (!f || !f.kit) return f; const sp = own || (run.bosses ? (f.boss ? run.bosses.final : (run.bosses.lts || [])[run.floorIdx]) : null);
   if (!sp || sp.kind !== f.kind){ if (f.boss){ mechDress(run, f); phaseDress(run, f); } return f; }      // (a master the builder did not make, the Bone Warden: its ways by grade all the same, sim/bossmech.js)
   f.bspec = sp; f.name = sp.name; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam; if (sp.body) f.bodySize = sp.body; bigBody(run, f);
   const S = SIGS[sp.sig] || {}; if (S.hp){ f.hp = f.maxHp = Math.round(f.maxHp*S.hp); } if (S.dmg) f.scale *= S.dmg;
@@ -3402,7 +3402,7 @@ function bossAct(run, f, k, heroes, tgt){
       startCast(run, f, mvName(f, 'slam', 'Grave Slam'), 1.3, false, () => run.events.push({type: 'slam', x: f.x, y: f.y})); return true; }
     if (T0('prison', 10)){ f.tm.prison = f.phase === 3 ? 12 : 14;
       const pick = heroes.filter(h => !isTank(h) && !h.caged); const v0 = pick.length ? run.r.pick(pick) : null, v = calledOf(run, f, pick) || v0;
-      if (v){ const c = spawnFoe(run, 'cage', v.x, v.y, f.room, {aware: true}); if (f.bspec) c.name = mvName(f, 'prison', 'Bone cage'); c.hp = c.maxHp = Math.round(230*f.scale*(1 + .15*(f.phase - 1))); c.t = 8; c.holds = v.id; v.caged = c.id; v.path = null;
+      if (v){ const c = spawnFoe(run, 'cage', v.x, v.y, f.room, {aware: true}); if (f.bspec) c.name = mvName(f, 'prison', 'Bone cage'); c.hp = c.maxHp = Math.round(230*(f.cageK || f.scale)*(1 + .15*(f.phase - 1))); c.t = 8; c.holds = v.id; v.caged = c.id; v.path = null;
         run.events.push({type: 'cage', id: v.id}); logLine(run, f.bspec ? `${mvName(f, 'prison', 'Bone Prison')}! ${v.name} is held fast.` : `Bones burst from the floor around ${v.name}!`, 'bad'); say(run, v, 'caged'); }
       return false; }
     if (f.phase >= 2 && T0('ward', 4)){ f.tm.ward = 20; f.staggerOnCut = true;
@@ -3436,6 +3436,7 @@ function bossDown(run, f){
   run.zones = run.zones.filter(z => !z.kit || z.kit !== f.kit);
   for (const a of run.foes) if (a.alive && a.summoned === f.id){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); }
   for (const c of run.foes) if (c.alive && c.kind === 'cage') freeCage(run, c, true);
+  if (f.lt && run.raid) return void logLine(run, `${f.name} falls.`, 'gold');
   if (f.lt){ logLine(run, `${f.name} falls. The way down is clear.`, 'gold'); { const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
     const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, [['leg', .3], ['epi', 1]]))); }
 }
@@ -4457,13 +4458,13 @@ export const MONRAID = {bored: 5, wave: 14, grown: 10, gap: 22, thin: .4,      /
   reach: 6.5, room: [90, 30], master: 4,                  // how near a defender turns a monster from its wrecking; the work a room takes (s for one monster, and more a tier); the master's worth of it
   lt: 1.9, boss: 6, bossDmg: 1.35,                        // a lieutenant's and the master's health over an elite's of their kind, the master's blows
   safe: 15, em: [.34, .62], leash: 5,                     // how long Alastair keeps before the people running for shelter; when he falls back to a healer and when he comes on again; how far he goes from the others
-  cap: 400, stay: 20};                                    // they leave after this long (s); how long they stay once nobody stands
+  cap: 700, stay: 20};                                    // they leave after this long (s); how long they stay once nobody stands
 /* the rooms they tear up: those the guild misses for some days (sim/monraid.js WRECK), never the shelter, the beds or the vault */
 export const WRECKABLE = ['forge', 'armoury', 'infirmary', 'yard', 'tavern', 'archive', 'trophy'];
 function monSetup(run, o, L){
   const R = run.raid, M = o.mon, d = run.d; R.mon = {master: M.master.name, name: M.name}; R.monBeast = M.beast || null; run.grade = M.grade; run.useSkills = true; run.pk = 1; run.foeK = 1;
   run.mr = rng(hashSeed(run.seed, 'mon')); run.famB = o.bestiary || {}; run.roster = {list: M.list, champ: null}; run.mon = {seen: new Set(), slain: [], champion: null};
-  run.monMaster = M.master; R.mk = levelFactor(M.lv, run.level)*(M.k || 1); R.hitK = M.hit || 1; R.waves = [];
+  run.monMaster = M.master; R.lead = M.leads ? {leads: M.leads, floors: M.floors, grade: M.grade, k: M.lead || 1} : null; R.mk = levelFactor(M.lv, run.level)*(M.k || 1); R.hitK = M.hit || 1; R.waves = [];
   const n = M.heads, one = i => ({slot: i % 5 === 4 ? 'elite' : i % 3 === 2 ? 'ranged' : 'front'}), all = Array.from({length: n}, (_, i) => one(i));
   if (M.beast) R.waves.push([]);      /* (a great beast at the gate, sim/gatebeast.js: one wave, its retinue and itself) */
   const wave = M.more ? MONRAID.grown : MONRAID.wave;      /* (a grown horde: more waves, no more of them at once; its further lieutenants from the first wave on) */
@@ -4491,12 +4492,24 @@ function monWave(run){
   W.forEach((q, i) => { let x = GX + .5 + (i % GW), y = ey + .5 - Math.floor(i/GW)*.9; { const c = Math.floor(x), rr = Math.floor(y); if (rr < 0 || rr >= d.H || c < 0 || c >= d.W || d.tiles[rr*d.W + c] !== T.FLOOR || d.block[rr*d.W + c]){ x = ex + .5 + (i % 2); y = ey + .5 - Math.floor(i/2)*.9; } }
     const f = q.beast ? gateFoe(run, q, x, y) : spawnMonster(run, q.slot, x, y, -1, R.mk); f.aware = true; f.dormant = false; f.phase = 'in'; f.no = R.waveNo; f.tm = {}; f.cast = null; f.ghost = 0; f.scale *= R.hitK;
     if (q.beast) return;
+    if ((q.lt || q.master) && R.lead){ const Q = R.lead.leads; monLead(run, f, q.master ? run.monMaster : Q[R.leadN = (R.leadN == null ? 0 : R.leadN + 1) % Q.length], q.master); return; }
     if (q.lt || q.master){ f.lt = true; f.hp = f.maxHp = Math.round(f.maxHp*(q.master ? MONRAID.boss : MONRAID.lt)); f.affixes = q.master ? [] : f.affixes; if (q.master) f.shield = f.shieldMax = 0; }
     if (q.master){ const sp = run.monMaster; f.master = true; f.scale *= MONRAID.bossDmg; f.name = sp.name; R.masterId = f.id;
       if (sp.layers){ f.bspec = sp; f.layers = sp.layers.slice(); f.big = sp.size; f.tint = sp.tint; f.glow = sp.glow; f.fam = sp.fam; if (sp.body) f.bodySize = sp.body; bigBody(run, f); if (sp.move && LT_MOVES[sp.move.key] && sp.move.key !== 'call') f.ltMove = sp.move; } } });
   if (run.bt) logLine(run, `${M.master.replace(/^./, c => c.toUpperCase())} comes through the gate.`, 'warn');
   if (R.waveNo > 1) logLine(run, R.waves.length ? 'More of them come up the road.' : `${M.master} comes through the gate behind the last of them.`, 'warn');
   if (!R.waves.length) monSay(run, run.bt ? 'beast' : 'master'); else if (R.waveNo > 1) monSay(run, 'more'); }
+/* a horde's lieutenants and its master are who they are in their own dungeon (the user, 25 Dec: "attackers should be as
+   strong as they would be in dungeons yes ... no special, just the usual"): their dungeon's own health at that grade and
+   depth, grown for everyone who stands by the dungeons' own rule (each party past the first counting less, sim/parties.js),
+   and every move, ward and turn they have there. Only their plain blow stays the horde's own, as hard as its elites': one
+   made for a party of four would be nothing to a hall. f: the elite spawned in its place, for that blow and where it stands */
+function monLead(run, f, sp, master){ const R = run.raid, M = R.lead, k0 = KF(f), blow = (k0.dmg[0] + k0.dmg[1])*f.scale; run.foes = run.foes.filter(q => q !== f);
+  let pk = 0; for (let n = run.heroes.length/(1 + M.leads.length), p = 1; n > 0; n -= 4, p *= PT.dim) pk += Math.min(1, n/4)*p; pk = Math.max(1, pk);
+  const d0 = run.dep; run.bossF = GRADES[M.grade].bossF; run.dep = (master ? M.floors - 1 : sp.at || 0)*Math.min(1, 2/Math.max(1, M.floors - 1))*(master ? 1 : GRADES[M.grade].depK || 1); const L = spawnFoe(run, sp.kind, f.x, f.y, -1, {aware: true, lt: true, elite: true}); run.dep = d0;
+  L.boss = !!master; L.lt = !master; dressBoss(run, L, sp); L.boss = false; L.lt = true; L.cageK = L.scale; L.hp = L.maxHp = Math.round(L.maxHp*Math.pow(pk, PARTY_TUNE.boss)*M.k);
+  const kb = KF(L); L.scale = blow/(kb.dmg[0] + kb.dmg[1])*(master ? MONRAID.bossDmg : 1); L.gearF = R.mk; L.no = R.waveNo; L.ghost = 0;
+  if (master){ L.master = true; R.masterId = L.id; } return L; }
 /* a great beast at the gate and what follows it: built as its hunt builds them (newScene), and grown with everyone who
    stands against it by the hunt's own rule (sim/beastfight.js beastDress) */
 function gateFoe(run, q, x, y){ const R = run.raid, F = SCENE_FOE[q.beast], m = Object.assign({}, F.mon, F.mon.look === 'bear' ? {look: 'boar'} : {}), k = Object.assign({}, statsFor(m, 'front')), rk = R.mk*(q.k || 1);
@@ -4548,10 +4561,11 @@ function monRaider(run, f){
   if (f.rush && rushStep(run, f)) return;
   if (f.stunT && f.stunT > run.t) return;
   if (f.ashT){ if (run.t < f.ashT){ f.still = 'an Emberling in its ash, rising'; f.stillT = run.t; return; } f.ashT = 0; f.hp = Math.max(1, Math.round(f.maxHp*EMBERLING.rise)); }
-  f.cd -= DT/bR; f.cd2 -= DT/bR; f.taunt -= DT; if (f.tm) for (const q in f.tm) f.tm[q] -= DT;
+  f.cd -= DT/bR; f.cd2 -= DT/bR; f.taunt -= DT; if (f.tm && !f.kit) for (const q in f.tm) f.tm[q] -= DT;
+  if (f.minion && !f.hitOn){ f.hitOn = true; f.scale *= R.hitK; }      /* (a servant called up in the raid hits as the horde it joins) */
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   if (f.dormant) f.dormant = false;
-  if (f.cast && !f.great){ f.cast.t -= DT; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return; }
+  if (f.cast && !f.great && !f.kit){ f.cast.t -= DT; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return; }
   const H = standing(run), see = (a, b) => los(run.d, a.x, a.y, b.x, b.y);
   if (f.great && f.phase !== 'out' && (f.cast || f.dash || f.pyre) && beastAct(run, f, H, f.target, beApi(run))) return;      /* (a great beast's own move once begun, whoever is near) */
   if (f.phase === 'out'){ const [ex, ey] = run.d.raid.entry, by = H.filter(h => dist(h, f) < 1.4)[0]; if (by && f.cd <= 0 && !k.proj && (f.blockT = (f.blockT || 0) + 1) < 4){ raiderFight(run, f, by, k); return; }
@@ -4562,9 +4576,11 @@ function monRaider(run, f){
   if (f.great){ f.loneT = near.some(h => dist(h, f) < 3) ? 0 : (f.loneT || 0) + DT; if (f.loneT > MONRAID.bored) f.roomT = run.t + 20; if (!f.loneT) f.roomT = 0; }
   if (tgt && !(f.roomT > run.t)){ run.inFight = true; f.anim.work = 0; f.target = tgt; const HN = near.length ? near : [tgt];
     if (f.great && beastAct(run, f, HN, tgt, beApi(run))) return;
-    if (f.ltMove && ltSigStep(run, f, HN, tgt, 1)) return;
+    if (f.kit){ if (bossAct(run, f, k, HN, tgt)) return; }      /* (its whole self, as in its own dungeon) */
+    else if (f.ltMove && ltSigStep(run, f, HN, tgt, 1)) return;
     if (!f.great && f.m && monsterAct(run, f, k, HN, tgt)) return;
     raiderFight(run, f, tgt, k); return; }
+  if (f.kit && f.cast){ f.cast.t -= DT; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return; }
   // a pack hunts: whoever stands farthest from their friends, before any room
   if (way === 'pack' && H.length){ if (!f.preyT || run.t > f.preyT || !f.prey || f.prey.downed || !f.prey.alive){ f.preyT = run.t + 3; const lone = h => H.filter(o => o !== h && dist(o, h) < 4).length; f.prey = H.slice().sort((a, b) => dist(a, f) + lone(a)*5 - dist(b, f) - lone(b)*5 || a.id - b.id)[0]; }
     travel(run, f, f.prey.x, f.prey.y, sp*1.1, {near: 1}); return; }
@@ -4897,7 +4913,7 @@ function raidCore(run){
   run.shots = run.shots.filter(s => !s.done);
   if (R.relicMode) relicTick(run);      // what a fallen carrier held, on the floor (iq-m5-403)
   // over when every raider is down, sealed in or gone
-  const cap = 500*(R.away ? BLOW.awayClock : 1);      /* (our raid on a rival's hall: its blows land at the away pace, so its clock runs as long, 11 Dec 2026) */
+  const cap = R.mon ? MONRAID.cap + 100 : 500*(R.away ? BLOW.awayClock : 1);      /* (our raid on a rival's hall: its blows land at the away pace, so its clock runs as long, 11 Dec 2026) */
   if (!run.foes.some(f => f.alive) && !(R.mon && R.waves.length) || run.t > cap){ R.endT = 2; if (run.t > cap) for (const f of run.foes) if (f.alive){ R.escaped.push(f); f.alive = false; } }
 }
 function finishRaid(run){

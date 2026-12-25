@@ -105,7 +105,7 @@ HEAT_HOOKS.tyrant = (run, f) => { f.tyrant = true; };
 /* ------------------------------------------------------------------ in the fight */
 /* a master dressed (sim/run.js dressBoss, once its spec is on it) */
 export function mechDress(run, f){
-  if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid || f.mech) return;
+  if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid && !run.raid.mon || f.mech) return;
   if (!f.bspec && !run.site) return;      // (a test run with no site keeps the M1 tuning exactly)
   const fam = f.bspec ? f.bspec.fam : 'undead', nm = f.bspec ? f.bspec.name : f.name;      // (the Bone Warden keeps its name and lore, and walks the same ladder as the dead)
   const keys = mechDraw(witOf(run), fam, {site: run.site, name: nm, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (!keys.length) return;
