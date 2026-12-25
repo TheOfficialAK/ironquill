@@ -174,7 +174,7 @@ export class TownStage {
   swing(a, b){ if (!a || !b) return; this.faceEach(a, b); a.anim.atk = .3; this.moved.add(a); this.moved.add(b); setTimeout(() => { b.anim.hit = .22; }, 140); }
   say(w, text, g){ if (!w || !text || this.c.walkers.get(w.id) !== w) return; const c = this.c; c.bubbles = c.bubbles.filter(b => b.id !== w.id);
     const H = w.hero && g && g.heroes && g.heroes[w.name], who = H ? {name: w.name, cls: H.cls, traits: H.traits || []} : w.rival ? {name: w.name, cls: w.cls} : null;
-    c.bubbles.push({id: w.id, text: who && !/^\*/.test(text) ? speak(who, text) : text, t: 0}); }
+    c.bubbles.push({id: w.id, text: who && !/^\*/.test(text) ? speak(who, text) : text, t: 0, carry: true}); }
   /* stand round (x, y) in a ring (r cells), or a fan facing one way (arc: [from, to] radians) */
   ring(A, ws, x, y, r, arc){ const n = ws.length; ws.forEach((w, i) => { const a = arc ? arc[0] + (arc[1] - arc[0])*(n > 1 ? i/(n - 1) : .5) : i/n*Math.PI*2 + rnd()*.3, rr = r + (rnd() - .5)*.5;
       const p = this.near(x + Math.cos(a)*rr, y + Math.sin(a)*rr, 2) || [x + Math.cos(a)*rr, y + Math.sin(a)*rr]; w.look = [x, y]; this.go(w, p[0] + (rnd() - .5)*.4, p[1] + (rnd() - .5)*.4, 1.6 + rnd()*.6); }); }

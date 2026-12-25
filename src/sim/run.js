@@ -416,7 +416,7 @@ function pwFire(run, h, id, o){ const P = PWR[id]; if (!P) return; const t = run
   const S = run.pwSaid || (run.pwSaid = new Set()), first = !S.has(id + '|' + h.id), nm = first || !(h.pwNm > t); if (nm) h.pwNm = t + PWT.name;      // (the first time it fires, its name always shows)
   run.events.push(Object.assign({type: 'power', id: h.id, pid: id, look: P[9], name: P[0], nm, x: h.x, y: h.y}, o || {}));
   if (first){ S.add(id + '|' + h.id); if (!run.scene) note(run, SET_POWERS[id] ? 'set_fired' : 'power_fired', {who: h, item: P[0]});      /* the Company's word on it (sim/powertalk.js) */ const a = o && o.to != null ? run.heroes.find(q => q.id === o.to) : null;
-    if (!run.scene) logLine(run, `${h.name}'s ${P[0]} ${P[8].replace('{a}', a ? a.name : 'an ally')}.`, 'power'); } }
+    if (!run.scene) logLine(run, `${h.name}'s ${P[0]} ${P[8].replace('{a}', a === h ? 'its bearer' : a ? a.name : 'an ally')}.`, 'power'); } }
 /* a skill as a power changes it before it is cast: its power, its time, one more target, its reach */
 function pwPre(h, q, L){ const qq = Object.assign({}, q);
   for (const [id, v] of L){ const k = PWR[id][3];
@@ -2438,6 +2438,7 @@ function holdOff(run, h, f){
 }
 const FAR_WALK = 3.2;      /* (beyond its reach by more than the widest ring pickSpot looks round, out of sight: walked to, 412) */
 const BLIND_T = 2;      /* (seconds a bow or a spell goes without a sight of its foe before it moves to get one, iq-m5-324b) */
+const BLIND_LONG = 3;      /* (and before it looses at another it can see from where it stands, iq-m5-434) */
 function heroAct(run, h, foesNear){
   const c = classOf(h);
   const bR = blowRate(run); { const ck = cmdK(run); for (const q of h.skills || []) q.cdT -= DT*ck/bR; } h.skG = (h.skG || 0) - DT/bR;      /* (Battle Command: the party's skills come round sooner while the Warmaster stands, iq-m5-319) */
@@ -2534,6 +2535,10 @@ function heroAct(run, h, foesNear){
   // a foe at their side while what they want is out of reach (a summoned mote between a mage and a caged friend, seed 6128): that one first, never stood still under its blows (iq-m5-344);
   // the back line only: a fighter at the front keeps to the plan's kill order and the tank to his taunt (every foe on the tank would pin him, the pace guard's seed 6100)
   if (tgt && BACKLINE.has(c.role) && (dist(h, tgt) > (c.range || 1) + .3 || !los(run.d, h.x, h.y, tgt.x, tgt.y))){      /* (or out of sight: a ranger with her troll behind a corner stood under a runner's claws, iq-m5-405) */ const on = pool.filter(f => f.kind !== 'cage' && f.alive && (f.target === h ? dist(h, f) < 1.5 : f.target && f.target.team === h.team && isBack(f.target) && !KF(f).proj && dist(f, f.target) < 1.8 && dist(h, f) < (c.range || 1) && los(run.d, h.x, h.y, f.x, f.y))).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0]; if (on) tgt = on; }
+  // its mark out of sight for BLIND_LONG, and another of them in clear shot from where it stands: that one, till the mark shows again (iq-m5-434; a mage hopped
+  // between two spots nine seconds for a foe behind a corner, three others in plain view: a quest dungeon under the Gloamfen, seed 2415300)
+  if (c.proj && BACKLINE.has(c.role) && !cage && tgt){ h.coldT = los(run.d, h.x, h.y, tgt.x, tgt.y) ? 0 : (h.coldT || 0) + DT;
+    if (h.coldT > BLIND_LONG){ const f = pool.filter(f => f !== tgt && f.alive && f.kind !== 'cage' && !f.hidden && dist(h, f) < c.range && los(run.d, h.x, h.y, f.x, f.y)).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0]; if (f) tgt = f; } }
   if (h.noWay && h.noWay.until > run.t && tgt && (tgt.id === h.noWay.id || (h.noWay.all && dist(h, tgt) > (c.range || 1) + .3)) && !(cage && h.noWay.id !== cage.id)){      /* (a caged friend it makes no way to is let be a while too: a rogue stood at a master's side going nowhere towards the cage, hollowmere seed 8879) */ const alt = pool.filter(f => f !== tgt && (f.id !== h.noWay.id || dist(h, f) <= (c.range || 1) + .3) && f.kind !== 'cage' && f.alive && (!h.noWay.all || dist(h, f) <= (c.range || 1) + 1)).sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      /* (all: only one in reach now; never the one it has just made no way to: 412, a knight behind Brann in a one-wide passage turned from its mark to the Gravecaller a pace and a half off, made no way to it either, and was turned to it again for good, the Karrow pilot's deep) */
     if (alt) tgt = alt; else { const fr = standing(run).filter(q => q !== h).sort((a, b) => dist(a, h) - dist(b, h) || a.id - b.id)[0];
       const FA = h.frA && Math.hypot(h.frA[0] - h.x, h.frA[1] - h.y) < .4 ? h.frA : (h.frA = [h.x, h.y, run.t]), go = fr && dist(fr, h) > 2.2 && run.t - FA[2] < 1;      /* (a friend it makes no way towards: it stands where it is) */
@@ -2817,7 +2822,7 @@ function saveFall(run, tgt, dmg, src){
   if (run.mercyUntil > run.t || tgt.deathless > run.t){ tgt.hp = 1; return true; }      // Orra's Mercy; a berserker's Deathless
   for (const k of run.heroes){ if (k === tgt || !k.alive || k.downed || dist(k, tgt) > 4) continue; const q = (k.skills || []).find(z => z.kind === 'intercept');
     if (!q || q.floor === run.floorIdx || k.hp <= dmg*.6) continue; q.floor = run.floorIdx; tgt.hp = Math.max(1, Math.round(dmg*.25));
-    logLine(run, `${k.name} throws himself in the way and takes the blow meant for ${tgt.name}!`, 'gold'); run.events.push({type: 'skill', id: k.id, name: q.name, sid: q.id, x: k.x, y: k.y, tx: tgt.x, ty: tgt.y});
+    logLine(run, `${k.name} leaps in the way and takes the blow meant for ${tgt.name}!`, 'gold'); run.events.push({type: 'skill', id: k.id, name: q.name, sid: q.id, x: k.x, y: k.y, tx: tgt.x, ty: tgt.y});
     hurt(run, src, k, dmg, 'mech'); return true; }
   return fmSave(run, tgt, dmg, src, fApi(run));      // the Saving Shot, Unbroken (sim/founders.js)
 }
