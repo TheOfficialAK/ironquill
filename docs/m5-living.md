@@ -7619,3 +7619,7 @@ The user: "people shouldn't all move at once", everyone in their own bed, the ho
 - **Back after hours away** (`HallMap.sync`): when the clock has moved more than two hours since the hall was last kept, everyone is found where their own day has them. Before, all of them were still walking from where they stood when he left: at 02:30, 33 of 33 due in bed were on their feet.
 - **Seen asleep:** a sleeper is never put in order with the people round them (`view/steady.js peopleOrder`): in a full hall some were drawn behind their own beds. Alastair, Jasmine and Jovane are seen in theirs, the four-poster's canopy seen through while somebody sleeps in it; nobody asleep wears armour.
 - Check `tools/police/hall435.mjs` and its canary (the old timetable, the old order).
+
+## iq-m5-435: the release's own changes (26 Dec)
+
+- The living world's hall (25151f8d) joined on 434 (16c24905), its own section above. `src/view/hallmap.js` and `src/view/world.js` were changed by both and joined without a clash: 434's `stillHeard`, `flashK` and `crowdOpen` beside 435's `ownBeds`, `keepOn` and `peopleOrder`.
