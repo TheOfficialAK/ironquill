@@ -7555,3 +7555,15 @@ The user's iPhone, build 426, the hall at night in rain: 19 ms of work a frame, 
 - **The same picture:** one frozen moment drawn the old way and the new, at 402 x 874, 3x: day, night rain, snow, 55 at home, chip and Classic; no pixel more than 1 level of 255 apart, as two drawings of the same frame already were.
 - **Not measured:** the user's phone. A full hall has never been read on it.
 - Check `tools/police/stores433.mjs` and its canary.
+
+## A hall raid lost to monsters costs more (25 Dec, for the build after 433)
+
+The user, of what a lost monster raid on his hall costs: "let's make it worse". Until now a lost raid wrecked rooms for a few days and cost renown only when everyone went down.
+
+- **Only a loss** (`src/sim/lostraid.js`, from `monraid.js settleMon` and `gatebeast.js settleGate`): a raid that is won is settled to the last field as before. A raid that set out before this build (`plan.harsh`, `live.harsh` missing), and rooms wrecked before it, keep the old terms.
+- **Repairs:** twice as long, 21 days at the most for all the rooms together. The masons ask 30% of what the room's tier cost, gold and materials (short materials at the merchants' price). They ask as they begin on a room; the Steward pays when his reserve still stands after it; PAY THE MASONS on the room's page pays out of the reserve. Unpaid they go at half pace, and a room finished unpaid is finished. Nothing new gathers while they are at it.
+- **Dragged off:** two pieces, four when everyone fell, never more than half of what lies loose. Never what is worn, locked, a keepsake, kept, ordered or made for somebody, or a set's last piece. They lie whole in the horde's dungeon with no day set; no other guild touches them. The Company or a squad clearing it, or breaking its next horde at the gate, wins them back, and a carrier rides home with them. A squad taking contracts goes on purpose; the Steward takes the Company only within a day of it and with no squad up to it; PURSUE NOW sends it. A great beast takes nothing.
+- **Spirits:** moods at the hall settle lower for 4 days, 6 when everyone fell; those away take it a little to heart, never enough to turn them home.
+- **Renown:** any loss costs, more when everyone fell, never below the rank.
+- **Said:** the warnings before the march, the feed, the note as it ends, the treasure room (LAST RAID, SPIRITS, STOLEN with WIN IT BACK), the room's page, the dungeon's sheet, the quest book (TAKEN BY A HORDE), the hero's page, three tips, the handbook, and talk of its own (13 lines, 8 exchanges and 6 from the people about, private).
+- Check `tools/police/raidloss434.mjs` (the rules, and a real guild winning its pieces back) and its canary.
