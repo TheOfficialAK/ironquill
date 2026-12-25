@@ -2921,17 +2921,17 @@ const nearestB = (list, w) => { let best = null, bd = 1e9; for (const B of list)
    little further apart at night than of a morning; the shops' hours are theirs (view/perform.js HOURS) */
 export const TOWN_OWN = {rise: 1.1, bed: 1.35};
 const ownClock = (w, hour) => (hour - w.own*(hour >= 3 && hour < 12 ? TOWN_OWN.rise : TOWN_OWN.bed) + 24) % 24;
-/* the most townsfolk about a place's square at once (the user, 24 Dec: "120 crowds as in people? seems like a lot to
-   handle"; the battery): 20 in a village, 40 in a town, 60 in the port and the mining city, 80 in the capital; past it a
-   stroll goes by the streets round about (CityMap.full) */
-export const SQ_CAP = {capital: 80, port: 60, mining: 60, village: 20};
-const capOf = kind => SQ_CAP[kind] || 40;
+/* the most townsfolk about a place's square at once: room for the busiest ordinary day and a little over, never a
+   reason to thin one (the user's 80, 40 and 20 of 24 Dec are for the crowds an event draws, 438 and 439); past it a stroll
+   goes by the streets round about (CityMap.full) */
+export const SQ_CAP = {capital: 110, port: 84, mining: 96, village: 26};
+const capOf = kind => SQ_CAP[kind] || 60;
 /* the streets' extra life, by kind of place: a market crowd by day, cats, dogs and hens, porters and carts, lamplighters */
 /* (the great cities, METRO, scaled with their size: Highmoor's crowd fills its three squares, its quarters' streets) */
-const LIFE = {capital: {crowd: 72, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 36, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
-  mining: {crowd: 26, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 18, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
-  stilt: {crowd: 16, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 20, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
-  village: {crowd: 10, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
+const LIFE = {capital: {crowd: 96, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 49, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
+  mining: {crowd: 34, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 26, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
+  stilt: {crowd: 24, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 32, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
+  village: {crowd: 15, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
   fair: {crowd: 30, cats: 1, dogs: 3, hens: 0, porters: 3, carts: 2, lighters: 0}};
 /* TOWN CROWDS: FEWER (iq-m5-406, a phone's SETTINGS, view/saver.js TOWN_CROWD): the nameless passers-by and porters thinned,
    view only: a third of the passers-by kept, half the porters; one being followed or speaking is always kept. THIN.n: those left
@@ -3472,7 +3472,9 @@ export class CityMap {
     const taverns = [...(this.bySvc.tavern || []), ...(this.bySvc.inn || []), ...(this.bySvc.longhouse || [])];
     // the lamps: lit by the lamplighters at dusk (all of them by nine), out at dawn
     const day = Math.floor((g.clock || 0) / DAY) + (hour < 7 ? -1 : 0); this.day = day; this.dusk = dusk || (night && hour < 21.5);
-    for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); }
+    /* (looked over five times a second, and at once when the clock jumps: hundreds of them in a great city, iq-m5-436) */
+    if ((this._lampT = (this._lampT || 0) - dt) <= 0 || Math.abs(hour - (this._lampH == null ? -9 : this._lampH)) > .1){ this._lampT = .2; this._lampH = hour;
+      for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); } }
     this.hour = hour; if (this._hourWas == null || (((hour - this._hourWas) % 24 + 24) % 24) > 1.5){ settleStaff(this); for (const w of this.walkers.values()) if (w.own != null && !w.cast && !w.seated && !w.glide && !(w.work && hoursOf(w.work))){ w.snapIn = true; w.path = null; w.task = null; w.anim.work = null; w.wait = Math.min(w.wait, .2); } } this._hourWas = hour;      // (first seen, or the clock jumped more than an hour and a half: the staff where they would be)
     lightsHour(this);      // a shop's lights out when it shuts (view/perform.js)
     for (const q of this.L.d.olights || []) if (!q.street) q.off = q.shutOff || (q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false);      // a baker's oven by day, a shrine's candles always
@@ -3481,7 +3483,11 @@ export class CityMap {
     let paths = 0;
     const SB = this.seats;      // (made when someone first wants a seat)
     if (SB && (this._sweep = (this._sweep || 0) - dt) <= 0){ this._sweep = SIT.sweep; sweep(SB, id => { const w = this.walkers.get(id); if (w && w.id === id) return w; for (const q of this.walkers.values()) if (q.id === id) return q; return (this._squires && this._squires.get(id)) || null; }); }
-    for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
+    /* (iq-m5-436: somebody waiting well off the screen, on no way anywhere, is asked every fourth step, that much time at
+       once: a great city has hundreds of them, and nobody sees whether they move on a tenth of a second later) */
+    const dt1 = dt, far4 = this._far4 = ((this._far4 || 0) + 1) & 3; let wi = 0;
+    for (const w of this.walkers.values()){ dt = dt1; const turn = ((wi++) & 3) === far4; if (w._far){ if (!turn){ w._farT += dt1; continue; } dt = dt1 + w._farT; w._farT = 0; }
+      w.px = w.x; w.py = w.y; if (turn){ w._far = w.wait > 1 && !(w.path && w.path.length) && !w.hero && !w.rival && !w.cart && !w.cast && !w.leave && !w.glide && !w.attend && !w.snapIn && !this.inWin(w.x, w.y, 12); if (w._farT === undefined) w._farT = 0; }
       if (w.cast && (w.seated || w.seatGo)) unseat(w, SB);      // taken up by a happening: on their feet at once
       if (w.glide){ seatStep(w, dt, SB); continue; }      // settling onto a seat or getting up (view/seating.js)
       if (w.leave) continue;      // leaving together, or just come in (view/leave.js moves them)
@@ -3513,11 +3519,12 @@ export class CityMap {
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
       w.wait = w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 5 + Math.random()*12
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : evening && !w.work ? 12 + Math.random()*24 : 5 + Math.random()*12; }
+    dt = dt1;
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT);
     this.lifeChat(g, dt, night);
     this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
-    crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
+    crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {skip: w => w._far, near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     if (this.lift === undefined){ const b = (this.L.bridges || []).find(q => q.lift); this.lift = b ? new LiftBridge(this, b) : null; }
     if (this.lift) this.lift.tick(dt);
     if (this.L.dig) this.L.dig.v = digOf(g).stage;
@@ -3526,11 +3533,16 @@ export class CityMap {
     // in it or at its door, or while a hero of the Company is inside; when they leave it shuts again. Homes stay shut. The
     // guild's own (a chapter house, from the Treasury: b.chapter) is always open
     // (iq-m5-115: and the building the player pans over, if heroes can visit it: peekAt)
-    const open = this.openFor(), pk = this.peek = this.peekAt(); this.closed.forEach((b, i) => { const want = b.svc !== 'home' && (b.chapter || b.guild || open.has(i) || i === pk) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); });
+    const open = this.openFor(), pk = this.peek = this.peekAt(), C = this.closed;
+    /* (only those opening, open or easing shut, or faint: a great city's hundreds of others stand as they are, iq-m5-436) */
+    if (!this._ez || this._ezC !== C){ this._ezC = C; this._ez = new Set(C.map((b, i) => i)); }
+    const EZ = this._ez; for (const i of open) EZ.add(i); if (pk >= 0) EZ.add(pk);
+    for (const i of EZ){ const b = C[i], want = b.svc !== 'home' && (b.chapter || b.guild || open.has(i) || i === pk) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); }
     // what stands in front of the room peeked into, drawn faint (iq-m5-127, PEEK_FADE): worked out once a peek, eased
     if (!this._pf || this._pf.pk !== pk) this._pf = {pk, share: pk >= 0 ? peekBlockers(this.closed, pk) : new Map()};
-    { const S = this._pf.share; this.closed.forEach((b, i) => { const sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
-      if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0))))); }); }
+    { const S = this._pf.share; for (const i of S.keys()) EZ.add(i); for (const i of EZ){ const b = C[i], sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
+      if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0)))));
+      if (!b.openK && !b.fadeK && !b.chapter && !b.guild && !S.has(i)) EZ.delete(i); } }
     idleLife(this, dt, this.walkers.values(), night, w => !w.away && !w.dead && !w.cast && !w.pf && !w.trade && !w.lying && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about (iq-m5-431)
     /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark); what is meant to carry needs no one:
        a seller's cry at the stall by day, a minstrel's or a busker's patter */

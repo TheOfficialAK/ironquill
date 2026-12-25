@@ -102,10 +102,11 @@ export function crowdStep(d, list, dt, o){
     else { w._pgX = null; w._stk = 0; }
   }
   // 2. what overlap is left, pushed apart (the one at work or in place held still; two held both left as they are)
+  for (let i = 0; i < B.length; i++) B[i]._ov = false;
   for (let i = 0; i < B.length; i++){ const a = B[i]; if (a._thru > 0 || a._fx) continue; H.near(a.x, a.y, a._r + BODY.max, near);      // (from each that can move: two held never pushed)
     for (const b of near){ if (b === a || b._thru > 0 || (!b._fx && bid(b) <= bid(a))) continue;
       const min = opts.minOf(a, b), dx = b.x - a.x, dy = b.y - a.y; if (dx > min || dx < -min || dy > min || dy < -min) continue;
-      let l = Math.hypot(dx, dy); if (l >= min - BODY.tol) continue;
+      let l = Math.hypot(dx, dy); if (l >= min - BODY.tol) continue; a._ov = b._ov = true;
       let ux, uy; if (l < 1e-6){ const ang = (bid(a) % 628)/100; ux = Math.cos(ang); uy = Math.sin(ang); l = 0; } else { ux = dx/l; uy = dy/l; }
       const wa = a._fx ? 0 : a._mv && !b._mv && !b._fx ? .35 : 1, wb = b._fx ? 0 : b._mv && !a._mv && !a._fx ? .35 : 1, k = (min - l)*CROWD.push/(wa + wb || 1);
       if (wa){ const x = a.x - ux*k*wa, y = a.y - uy*k*wa; if (open(x, y)){ a.x = x; a.y = y; } }
@@ -114,7 +115,8 @@ export function crowdStep(d, list, dt, o){
   // cart and the people on the other side (the pushes act along the line between two bodies, so two from opposite sides
   // cancel out), steps to the nearest spot round them where nobody stands, a little at a time. The bodies check found a
   // browser pressed against a shop wall and a cart pinning a passer-by to a wall, each for over half a second
-  for (let i = 0; i < B.length; i++){ const w = B[i]; if (w._fx || w._thru > 0 || w.cart || toPiece(w) && w.path && w.path.length === 1 && Math.hypot(w.path[0][0] - w.x, w.path[0][1] - w.y) < 1.2) { w._pinT = 0; continue; }      // (in place at a piece, or the last step to it: never moved off it, iq-m5-161)
+  for (let i = 0; i < B.length; i++){ const w = B[i]; if (!w._ov){ w._pinT = 0; continue; }      /* (nobody pressed into them above: nothing to look for, iq-m5-436) */
+    if (w._fx || w._thru > 0 || w.cart || toPiece(w) && w.path && w.path.length === 1 && Math.hypot(w.path[0][0] - w.x, w.path[0][1] - w.y) < 1.2) { w._pinT = 0; continue; }      // (in place at a piece, or the last step to it: never moved off it, iq-m5-161)
     H.near(w.x, w.y, w._r + BODY.max + 1, near); const deepAt = (x, y) => { let s = 0; for (const q of near){ if (q === w || q._thru > 0) continue; const m = opts.minOf(w, q) - BODY.tol, l = Math.hypot(q.x - x, q.y - y); if (l < m) s += m - l; } return s; };
     const now = deepAt(w.x, w.y); if (now < CROWD.pin.deep){ w._pinT = 0; continue; }
     w._pinT = (w._pinT || 0) + dt; if (w._pinT < CROWD.pin.after) continue;

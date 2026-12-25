@@ -687,7 +687,7 @@ export function drillGoal(map, w){
    down, two stop for a word, a child runs about; so most are at something when seen, and a person at something costs less
    than one walking. They live somewhere: home by their own door at their own hour, and out by it again. PASS: the share of
    each errand (shop, chore, seat, word), the rest a stroll and a look about; how long a word lasts and a seller's turn */
-export const PASS = {shop: .3, chore: .34, seat: .12, word: .16, child: .6, talk: [9, 26], sell: [16, 44], reach: 26};
+export const PASS = {shop: .3, chore: .34, seat: .12, word: .16, child: .6, talk: [9, 26], sell: [16, 44], reach: 26, back: .7, by: 8};      /* (back, by: an errand done more than so many cells from their square, most turn back to it: the square is where a town is, never thinner for people having things to do) */
 const out_ = map => { const d = map.L.d; return (x, y) => { if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = y*d.W + x; return d.tiles[i] === T.FLOOR && !d.block[i] && !(map.owner && map.owner[i] >= 0 && map.L.bld[map.owner[i]] && map.L.bld[map.owner[i]].spec); }; };
 /* the open stalls round the square, each with the ground in front of it and its seller's place behind the counter; the
    passers-by who keep one (as many as there are stalls, at most PASS_SELL of them, those FEWER keeps first) */
@@ -711,6 +711,8 @@ export function passGoal(map, w){
   if (w.sell){ const s = w.sell, r = Math.random(); w.trade = {at: s.back, face: s.face, act: r < .45 ? 'browse' : r < .75 ? 'look' : r < .9 ? 'rummage' : 'point', dur: PASS.sell, lean: r < .45 || r >= .75 && r < .9 ? leanOf(s.back, s.mid) : null}; return s.back.slice(); }
   if (w.stall) return map.atStall(w.stall);
   if (child && Math.random() < PASS.child){ const c = w.sq ? w.sq.cells : map.squareCells(), near = c.filter(p => Math.abs(p[0] - w.x) + Math.abs(p[1] - w.y) < 6), at = near.length ? near[Math.floor(Math.random()*near.length)] : c[Math.floor(Math.random()*c.length)]; w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: 'cheer', play: true}; return at.slice(); }
+  const home = w.sq ? w.sq.cells[w.sq.cells.length >> 1] : map.L.square;
+  if (!full && Math.hypot(w.x - home[0], w.y - home[1]) > PASS.by && Math.random() < PASS.back){ const c = w.sq ? w.sq.cells : map.mcells.length ? map.mcells : map.squareCells(); if (c.length) return c[Math.floor(Math.random()*c.length)].slice(); }
   let r = Math.random();
   if ((r -= PASS.shop) < 0){ const C = []; for (const s of stalls){ const dd = Math.abs(s.mid.x - w.x) + Math.abs(s.mid.y - w.y); if (dd > PASS.reach || s.o === w.lastStall || full && dd > 9) continue; const sp = s.S.find(q => !used.has(q.at.join())); if (sp) C.push([dd + Math.random()*10, sp, s.o]); }
     if (C.length){ C.sort((a, b) => a[0] - b[0]); const [, sp, o] = C[Math.floor(Math.random()*Math.min(3, C.length))]; w.lastStall = o; w.trade = {at: sp.at, face: sp.face, act: 'browse', type: o.type, lean: sp.lean, chore: true}; claim(map, sp); return sp.at.slice(); }
