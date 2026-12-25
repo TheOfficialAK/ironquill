@@ -577,7 +577,7 @@ export const HANDBOOK = [
     'vault'),
   P('monsterraids', 'Monsters at the hall',
     "A dungeon near the hall left alone too long spills over: its monsters march on the hall to wreck it.",
-    [['monStir', "You hear it stirring days ahead. Clear it in time and nothing comes. The longer it is left, the more and the tougher they are."],
+    [['monStir', "The one left alone longest stirs, and you hear it days ahead. Clear it in time and nothing comes. The longer it is left, the tougher they are."],
      ['horde', "Whoever is at home and just enough squads hold the hall. If that may not be enough the Steward warns you, and you can call the Company."],
      ['wrecked', "Lose, and mending is slow and costs gold, renown and spirits fall, and pieces from the stash go to the horde's dungeon: clear it and they come home."],
      ['gateBeast', "From rank C a great beast may come instead: a card asks whether to call the Company home for it."]],
