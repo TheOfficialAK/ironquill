@@ -5,6 +5,7 @@
    Greedy ones may skim, and it shows in the ledger). Raider and nemesis rivals in the guild's power band scout the hall,
    then raid it a day later; the raid plays out on the hall map with the combat engine (run.js newRaid). A failed defence
    follows the plan's loss rules. Everything here is seeded from the hall clock, so it replays exactly. */
+import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp does not raid (14 Dec)
 import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { gemSpent } from './gemkeep.js';      // gems truly gone by design, the policing's count (iq-m5-353)
@@ -27,13 +28,16 @@ import { orderOf } from './muster.js';
 import { hasTrait } from './people.js';
 import { sellPrice, makeItem, starterKit } from './items.js';
 import { resolveRaid } from './run.js';
+import { bestiaryBonus } from './monsters.js';
+import { monHour, monInputs, monPrep, settleMon } from './monraid.js';      // monsters at the hall (24 Dec)
+import { gateInputs, settleGate } from './gatebeast.js';
 import { northWait } from './northrivals.js';
 import { avgLv, rivalChat, touchRival } from './rivals.js';
 import { addToStash, tidy } from './guild.js';
 import { hallCondition } from './hallgrid.js';
 import { WINGS, wingState } from './wings.js';
 import { memorialState } from './monuments.js';
-import { relicPower, stealRelic, takeRelic, fixRelics, RELICS } from './relics.js';
+import { relicPower, withRelics, stealRelic, takeRelic, fixRelics, RELICS } from './relics.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { raidWarnDays, members as householdOf, shelterOf, stateOf } from './household.js';
@@ -159,8 +163,10 @@ export const raidWorth = g => exposedGold(g) + exposedItems(g).slice(0, 5).reduc
 export function raidHour(g, hr, away){
   const R = fixVault(g), RL = g.realm; if (!R || !RL.rivals) return;
   if (RL.war || rankIndex(RL.rank || 'F') >= 3) warHour(g);      // our raids on rival halls: scouts back, the warband's raid begun and settled, the Steward's look (iq-m5-276, sim/warband.js)
+  if (R.live && R.live.pend) monPrep(g, 0);      /* (a monster raid's end worked out at least as far as now) */
+  if (!R.live) monHour(g, hr);
   if (R.live || R.justSettled){ R.justSettled = false; if (R.live && g.clock >= R.live.end) settleRaid(g); return; }      /* (settled already this hour by raidDue: the hour as it was) */
-  if (R.plan){ if (R.plan.road && !R.plan.cult) bellHour(g, R.plan, raidersAt(g), (RL.rivals.list || []).find(z => z.id === R.plan.by));      // the towns on their road ring their bells as they pass (words only: the raid's fight and hour unchanged)
+  if (R.plan){ if (R.plan.road && !R.plan.cult && !R.plan.mon) bellHour(g, R.plan, raidersAt(g), (RL.rivals.list || []).find(z => z.id === R.plan.by));      // the towns on their road ring their bells as they pass (words only: the raid's fight and hour unchanged)
     if (g.clock >= R.plan.at) startRaid(g, hr, away); return; }
   if (g.clock < (R.protectUntil || 0)) return;
   // a guild the warband raided rides back for revenge within days (iq-m5-276, the M6 design's 6A; sim/warband.js), on a
@@ -359,6 +365,7 @@ export const RETINUE6 = {per: 5, below: 4, k: .7, cls: ['knight', 'ranger', 'ber
 export function raidRetinue(q, raiders, em){ const n = Math.floor(raiders.length/RETINUE6.per) + (em ? 1 : 0), lv = Math.max(1, Math.round(avgLv(q)) - RETINUE6.below), tag = q.name.replace(/^The /, '');
   return Array.from({length: n}, (_, i) => ({cls: RETINUE6.cls[i % RETINUE6.cls.length], lv, name: `A hired blade of ${tag}`, ltK: RETINUE6.k, retinue: true})); }
 function startRaid(g, hr, away){
+  if (g.realm.raids.plan.mon) return startMon(g, hr, away);
   const R = g.realm.raids, P = R.plan, q = P.cult ? cultParty(g) : g.realm.rivals.list.find(z => z.id === P.by);
   if (!q || !q.alive || q.heroes.length < 3){ R.plan = null; feed(g, `${The(P.name)} scouts are gone. No raid came.`); return; }
   // its party still out (a save from before iq-m5-136, when a guild that had scouted the hall could still set out): the raid
@@ -382,6 +389,17 @@ function startRaid(g, hr, away){
   else feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : raiders.length > RAID_FORCE.party + 1 && RAID_FORCE.on ? `${q.name} raid the hall in force: ${forceWords(raiders.length, raiders[0] && raiders[0].name)} at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }
+}
+/* the horde at the gate (sim/monraid.js): the same defence as any raid's, no rival, nothing of the vault or the trophy hall
+   in it; its result is worked out while it plays (monPrep) */
+function startMon(g, hr, away){
+  const R = g.realm.raids, P = R.plan, seed = hashSeed('monraid', P.beast || P.site, g.clock | 0); R.plan = null;
+  const inputs = {seed, level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away).concat(guestDefenders(g)), wardens: [], raiders: [],
+    rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
+  inputs.wardens = wardensAt(g, hr % 24, !inputs.defenders.length); if (emJoins(g, 'raid')) inputs.defenders.push(emParty(g));
+  R.live = {mon: true, pend: true, site: P.site, beast: P.beast || null, kind: P.kind || null, horde: P.horde, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: 'mon', name: P.name, cols: P.cols, read: P.read || null, seen: P.seen, bells: null, allies: null, joint: null, leadN: null, last: false};
+  feed(g, `${P.name} is at the gate!`, {bad: true, col: P.cols[0], replay: g.clock, site: P.site});
+  { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, runs for the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} and bars the door until it is over.`); }
 }
 /* the home advantage: the guild fights on ground it knows, and how much that is worth depends on the hall and the raid.
    Shared by every defender: knowing the ground, how far the hall is restored (barred doors, lit passages), how drilled
@@ -414,19 +432,20 @@ function xpBetween(a, b){ let s = 0; for (let L = a.lv; L < b.lv; L++) s += xpNe
 /* a raid over and its beat played (15 Dec, the owner: "the post raid lingers for too long"): settled at once, not at the
    next hour; the hour's own raid step then does nothing more that hour, as when it settled the raid itself */
 export const RAID_BEAT = 6;      // hall-clock seconds after the raid's end (some four seconds at 1x) its last line stays up
-export function raidDue(g){ const R = g.realm && g.realm.raids; if (!R || !R.live || (g.clock || 0) < R.live.end + RAID_BEAT) return false; settleRaid(g); R.justSettled = true; return true; }
+export function raidDue(g){ const R = g.realm && g.realm.raids; if (R && R.live && R.live.pend) monPrep(g, 0); if (!R || !R.live || (g.clock || 0) < R.live.end + RAID_BEAT) return false; settleRaid(g); R.justSettled = true; return true; }
 /* the raid is over: the plan's loss rules for a failed defence, renown and the raiders' gear for a won one */
 export function settleRaid(g){
-  const R = fixVault(g), L = R.live; if (!L) return; R.live = null;
+  const R = fixVault(g), L = R.live; if (!L) return; if (L.pend) monPrep(g, Infinity); R.live = null;
   if (L.allies) defenceDone(g, L, !!(L.result && L.result.won));      // allies who stood with the hall thanked (iq-m5-291)
   const res = L.result, RL = g.realm, q = RL.rivals.list.find(z => z.id === L.by), gl = guildLevel(g), gr = gradeOfLevel(gl), r = rng(hashSeed('raidend', L.start | 0, g.realm.seed));
   // the defenders: what they learned, how they feel, and the wounded out for days
   for (const d of L.inputs.defenders){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];
     if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx, g); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
-    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0] * (1 - touchK(g, 'raidMend'))); }      // (the infirmary's surgeon's cabinet)      // within a day (the user's rule, 28 Oct)
-  const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + res.sealed.length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
-  if (res.won){
+    if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][roomT(g, 'infirmary')] * (1 - touchK(g, 'raidMend'))); }      // (the infirmary's surgeon's cabinet)      // within a day (the user's rule, 28 Oct)
+  const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + (res.sealed || []).length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
+  if (L.mon) (L.beast ? settleGate : settleMon)(g, L, out);
+  else if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
     // what the beaten raiders left behind
     for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
@@ -466,7 +485,7 @@ export function settleRaid(g){
   out.wardens = (L.inputs.wardens || []).map(w => w.name);      // (the Steward's party fought too, iq-m5-218: the hall's talk after)
   // the damage seen on the Quarter after a raid (iq-m5-276, the M6 design's addition 31): a forced gate, scorched doors, the
   // household sweeping up, mended over a day or two with the masons at work (view/hallmap.js afterDress); view only
-  R.after = {at: g.clock, until: g.clock + (res.won ? 1 : 2)*DAY, lost: !res.won, door: !!res.door, by: L.name};
+  R.after = {at: g.clock, until: g.clock + (res.won ? 1 : 2)*DAY, lost: !res.won, door: !!res.door, by: L.name, ...(L.mon ? {mon: true, fam: ((res.slain || [])[0] || {}).fam || null, dead: (res.slain || []).length} : {})};      /* (whose dead lie about, for the mess: view/wreckart.js) */
   if (q && !q.cult) noteRaidOnUs(g, q, res.won);
   for (const z of jointOf(g, L)) noteRaidOnUs(g, z, res.won);
   if (L.joint) out.joint = L.joint.map(x => x.name);
@@ -474,7 +493,7 @@ export function settleRaid(g){
   // kept to be watched again (iq-m5-136, the user's point 18: a raid missed can be watched afterwards): a raid replays
   // from its inputs and seed exactly as it was fought (sim/run.js newRaid), so the last few are kept with their inputs;
   // the feed's line and the treasure room offer WATCH REPLAY
-  R.replays = (R.replays || []).concat([{at: L.start, day: out.day, name: L.name, cols: L.cols, won: res.won, cult: L.by === 'cult', inputs: L.inputs}]).slice(-RAID_REPLAYS);
+  R.replays = (R.replays || []).concat([{at: L.start, day: out.day, name: L.name, cols: L.cols, won: res.won, cult: L.by === 'cult', mon: !!L.mon, inputs: L.inputs}]).slice(-RAID_REPLAYS);
   if (L.by === 'cult') afterAssault(g, res.won, !!L.last);
   return out;
 }

@@ -271,6 +271,7 @@ import * as L424 from './light424.mjs';      // no hard edge in a dungeon's ligh
 import * as M424 from './mist424.mjs';      // the mist lies in banks, never one picture in rows (iq-m5-424)
 import * as SW431 from './scenewhole431.mjs';      // a watched scene drawn whole, the interface kept whatever fails (431)
 import * as RF425 from './raid425.mjs';      // a raid's numbers by their fighters, its ground whole as it opens (iq-m5-425)
+import * as MR430 from './monraid430.mjs';      // monsters at the hall, and raids fought in the living hall (24 Dec)
 import * as MT432 from './maptap432.mjs';      // the map's taps and its clouds' undersides
 import * as LO430 from './lost430.mjs';      // a lost dungeon costs renown, by grade and how it was lost, never the rank (430)
 import * as NP426 from './newplaces426.mjs';      // the new places on today's map, and the bridge that lifts (iq-m5-426)
@@ -323,6 +324,7 @@ export function registry(o = {}){
     ['data', 'pictures gone blank healed, a light not cut by its bands (iq-m5-418)', () => H418.data()],
     ['data', 'no hard edge in the light (iq-m5-424)', () => L424.data()],
     ['data', 'the mist lies in banks (iq-m5-424)', () => M424.data()],
+    ['sim', 'monsters at the hall, from the first warning to mended rooms', () => MR430.sim()], ['world', 'a raid fought in the living hall', () => MR430.living()],
     ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()],
     ['data', 'a watched scene drawn whole, its buttons kept (431)', () => SW431.check()],
     ['data', 'the new places (iq-m5-426)', () => NP426.data()],

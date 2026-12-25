@@ -373,6 +373,7 @@ export function blocked(g, s){
   const R = g.realm, st = R.sites[s.id];
   if (s.gone) return 'Gone';
   if (!st || st.state !== 'charted') return 'Not charted yet';
+  { const P = R.raids && (R.raids.plan || R.raids.live); if (P && P.mon && P.site === s.id) return 'Empty: its monsters are marching on the hall'; }      /* (the horde is out of it, master and all, sim/monraid.js) */
   if (rankIndex(R.rank) < rankIndex(GRADES[s.grade].rank)) return `Needs rank ${GRADES[s.grade].rank}`;      /* (the grade's own rank, iq-m5-274: the old `grade > rank's index + 1` is the same for Grades I to VII but barred Grade VIII even at rank S, so Act V's dungeons and the Crypt of Ash never opened) */
   if (s.karrow && !karrowWalked(g)) return 'Opens once the Long Dark of Karrowdeep is walked';
   { const AW = auroraWhy(g, s); if (AW) return AW; }      // the Aurora Vault: only on a winter night under the lights (sim/northspecial.js, M6.11b)      // (Karrowdeep's side halls, off the Underway, M6.10)

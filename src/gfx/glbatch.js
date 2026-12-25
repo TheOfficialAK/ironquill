@@ -98,6 +98,26 @@ const PROPS = {globalAlpha: 1, globalCompositeOperation: 'source-over', fillStyl
   miterLimit: 10, lineDashOffset: 0, font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', direction: 'inherit', imageSmoothingEnabled: true,
   imageSmoothingQuality: 'low', filter: 'none', shadowBlur: 0, shadowColor: 'rgba(0, 0, 0, 0)', shadowOffsetX: 0, shadowOffsetY: 0, letterSpacing: '0px'};
 const PKEYS = Object.keys(PROPS);
+/* a dashed outline as the pieces of it that are drawn, each an open line of its own (lengths by the transform's scale), so the chip
+   strokes it as any other line; it went by the scratch canvas, copied to the chip each frame (24 Dec: a raid's frames) */
+export function dashed(sub, dash, off, sc){ const D = (dash.length % 2 ? dash.concat(dash) : dash).map(v => v*sc), T = D.reduce((a, b) => a + b, 0), out = []; if (!(T > .01)) return sub;
+  for (const S of sub){ const P = S.c ? S.p.concat(S.p[0], S.p[1]) : S.p, n = P.length >> 1; if (n < 2) continue;
+    let i = 0, left = ((off*sc) % T + T) % T; while (left >= D[i]){ left -= D[i]; i = (i + 1) % D.length; } left = D[i] - left;
+    let cur = i % 2 ? null : [P[0], P[1]];
+    for (let k = 1; k < n; k++){ let x = P[2*k - 2], y = P[2*k - 1]; const X = P[2*k], Y = P[2*k + 1]; let l = Math.hypot(X - x, Y - y); if (!(l > 1e-6)) continue; const ux = (X - x)/l, uy = (Y - y)/l;
+      while (l > left){ x += ux*left; y += uy*left; l -= left; if (cur){ cur.push(x, y); out.push({p: cur, c: false}); cur = null; } else cur = [x, y]; i = (i + 1) % D.length; left = D[i]; if (out.length > 2000) return out; }
+      left -= l; if (cur) cur.push(X, Y); }
+    if (cur && cur.length >= 4) out.push({p: cur, c: false}); }
+  return out; }
+/* a simple outline of a few corners that bends inwards (an arrowhead, a leaf, a spark) cut into triangles that never overlap;
+   null for one that crosses itself, which keeps the old way */
+export function earsOf(Q, n){ const cr = (a, b, c) => (Q[2*b] - Q[2*a])*(Q[2*c + 1] - Q[2*a + 1]) - (Q[2*b + 1] - Q[2*a + 1])*(Q[2*c] - Q[2*a]);
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++){ if (!i && j === n - 1) continue; const a = i, b = i + 1, c = j, d = (j + 1) % n; if (cr(a, b, c)*cr(a, b, d) <= 0 && cr(c, d, a)*cr(c, d, b) <= 0) return null; }
+  let A = 0; for (let i = 0; i < n; i++){ const j = (i + 1) % n; A += Q[2*i]*Q[2*j + 1] - Q[2*j]*Q[2*i + 1]; } const sg = A > 0 ? 1 : -1, V = Array.from({length: n}, (_, i) => i), out = [];
+  while (V.length > 3){ let hit = false; for (let i = 0; i < V.length; i++){ const a = V[(i + V.length - 1) % V.length], b = V[i], c = V[(i + 1) % V.length]; if (cr(a, b, c)*sg <= 0) continue;
+      if (V.some(p => p !== a && p !== b && p !== c && cr(a, b, p)*sg >= 0 && cr(b, c, p)*sg >= 0 && cr(c, a, p)*sg >= 0)) continue; out.push(a, b, c); V.splice(i, 1); hit = true; break; }
+    if (!hit) return null; }
+  return out.concat(V); }
 const freshState = () => Object.assign({m: [1, 0, 0, 1, 0, 0], sc: null, cx: false, dash: []}, PROPS);
 
 /* the chip's side: the program, the list of corners, the texture pages */
@@ -511,7 +531,7 @@ export class BatchContext {
   beginPath(){ this.s.beginPath(); if (this.T && this.P.length) this.P = []; this.box = null; this.rectOnly = 0; this.poly = []; this.sub = []; this.cur = null; this.ell = null; this.ops = 0; }
   closePath(){ (this.R || this.s).closePath(); const C = this.cur; if (this.sub && C){ C.c = true; this.cur = {p: [C.p[0], C.p[1]], c: false}; this.sub.push(this.cur); } }
   moveTo(x, y){ this.sp().moveTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && !P.length){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; this.ops++; if (this.sub){ const m = this.st.m; this.cur = {p: [m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]], c: false}; this.sub.push(this.cur); } }
-  lineTo(x, y){ this.sp().lineTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && P.length && P.length < 20){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; this.ops++; if (this.sub){ const m = this.st.m, X = m[0]*x + m[2]*y + m[4], Y = m[1]*x + m[3]*y + m[5]; if (!this.cur){ this.cur = {p: [X, Y], c: false}; this.sub.push(this.cur); } else if (this.cur.p.length < 4000) this.cur.p.push(X, Y); else this.sub = null; } }
+  lineTo(x, y){ this.sp().lineTo(x, y); this.pb(x, y); this.rectOnly = -1; const P = this.poly; if (P && P.length && P.length < 34){ const m = this.st.m; P.push(m[0]*x + m[2]*y + m[4], m[1]*x + m[3]*y + m[5]); } else this.poly = null; this.ops++; if (this.sub){ const m = this.st.m, X = m[0]*x + m[2]*y + m[4], Y = m[1]*x + m[3]*y + m[5]; if (!this.cur){ this.cur = {p: [X, Y], c: false}; this.sub.push(this.cur); } else if (this.cur.p.length < 4000) this.cur.p.push(X, Y); else this.sub = null; } }
   quadraticCurveTo(a, b, x, y){ this.poly = null; this.sub = null; this.sp().quadraticCurveTo(a, b, x, y); this.pb(a, b); this.pb(x, y); this.rectOnly = -1; }
   bezierCurveTo(a, b, c, d, x, y){ this.poly = null; this.sub = null; this.sp().bezierCurveTo(a, b, c, d, x, y); this.pb(a, b); this.pb(c, d); this.pb(x, y); this.rectOnly = -1; }
   arc(x, y, r, a0, a1, ccw){ this.poly = null; this.arcPts(x, y, r, r, 0, a0, a1, ccw); this.sp().arc(x, y, r, a0, a1, ccw); this.pb(x, y, r); this.rectOnly = -1; }
@@ -536,12 +556,13 @@ export class BatchContext {
   shapesOk(){ return GL.shapes !== false && !this.noShapes && this.plain(); }
   /* a plain stroke of lines, arcs and ellipses drawn by the chip as strips of quads, joined without overlap so a glow in 'lighter'
      brightens no corner; its edges smoothed in the shader (WebGL stage 4: the spells' and the gear's streaks, rings and sparks) */
-  strokeNative(){ const st = this.st, ss = st.strokeStyle; if (typeof ss !== 'string' || (st.dash && st.dash.length) || !this.shapesOk()) return false;
+  strokeNative(){ const st = this.st, ss = st.strokeStyle; if (typeof ss !== 'string' || !this.shapesOk()) return false;
     const m = st.m, sc = Math.sqrt(Math.abs(m[0]*m[3] - m[1]*m[2])) || 1, ws = st.lineWidth*sc; if (!(ws > 0)) return true; const cap = st.lineCap === 'round' ? 1 : st.lineCap === 'square' ? 2 : 0;
     const c = colourOf(ss, this.s), a = c[3]*st.globalAlpha*Math.min(1, ws); COUNT.n++; if (a <= 0) return true; this.layGroup();
     const ch = this.chip, we = Math.max(1, ws), hw = we/2 + .5; ch.use(ch.arr, BLEND[st.globalCompositeOperation], 0, this.scOf(), -1000); ch.B[0] = we/2;
     const col = pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), Math.round(a*255));
-    for (const S of this.sub){ const P = S.p, n = P.length >> 1; if (n < 2 && !(S.c && n >= 2)) continue; const cl = S.c && n > 2, segs = cl ? n : n - 1;
+    const subs = st.dash && st.dash.length ? dashed(this.sub, st.dash, st.lineDashOffset, sc) : this.sub;
+    for (const S of subs){ const P = S.p, n = P.length >> 1; if (n < 2 && !(S.c && n >= 2)) continue; const cl = S.c && n > 2, segs = cl ? n : n - 1;
       const N = new Float32Array(n*2);
       for (let i = 0; i < n; i++){ const ip = i > 0 ? i - 1 : (cl ? n - 1 : -1), inx = i < n - 1 ? i + 1 : (cl ? 0 : -1);
         let ax = 0, ay = 0, bx = 0, by = 0; if (ip >= 0){ const dx = P[2*i] - P[2*ip], dy = P[2*i + 1] - P[2*ip + 1], l = Math.hypot(dx, dy) || 1; ax = -dy/l; ay = dx/l; }
@@ -573,13 +594,14 @@ export class BatchContext {
     const kx = (rx + e)/rx, ky = (ry + e)/ry; ch.quad(M, -(rx + e), -(ry + e), rx + e, ry + e, -kx, -ky, kx, ky, pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), Math.round(a*255))); return true; }
   /* a plain fill of one convex polygon of a few corners (a dungeon's floor tiles shaded, a flood's water: hundreds a frame) laid
      on the chip as triangles, not on the scratch canvas (WebGL stage 4); its edges the chip's, crisp as the pixel art's own */
-  polyFill(){ const Q = this.poly, n = Q ? Q.length >> 1 : 0, fs = this.st.fillStyle; if (n < 3 || n > 10 || typeof fs !== 'string' || !this.shapesOk()) return false;
-    let sg = 0; for (let i = 0; i < n; i++){ const j = (i + 1) % n, k = (i + 2) % n, cr = (Q[2*j] - Q[2*i])*(Q[2*k + 1] - Q[2*j + 1]) - (Q[2*j + 1] - Q[2*i + 1])*(Q[2*k] - Q[2*j]); if (Math.abs(cr) < 1e-9) continue; const s = cr > 0 ? 1 : -1; if (sg && s !== sg) return false; sg = s; }
+  polyFill(){ const Q = this.poly, n = Q ? Q.length >> 1 : 0, fs = this.st.fillStyle; if (n < 3 || n > 16 || typeof fs !== 'string' || !this.shapesOk()) return false;
+    let sg = 0, ears = null; for (let i = 0; i < n; i++){ const j = (i + 1) % n, k = (i + 2) % n, cr = (Q[2*j] - Q[2*i])*(Q[2*k + 1] - Q[2*j + 1]) - (Q[2*j + 1] - Q[2*i + 1])*(Q[2*k] - Q[2*j]); if (Math.abs(cr) < 1e-9) continue; const s = cr > 0 ? 1 : -1; if (sg && s !== sg){ ears = earsOf(Q, n); if (!ears) return false; break; } sg = s; }
     if (!sg) return true;      // (nothing to fill: a flat shape)
     COUNT.n++; const c = colourOf(fs, this.s), a = c[3]*this.st.globalAlpha; if (a <= 0) return true; this.layGroup();
     const ch = this.chip, W = ch.white; ch.use(W.p.t, BLEND[this.st.globalCompositeOperation], 0, this.scOf(), W.p.layer);
     const col = pack(Math.round(c[0]*a), Math.round(c[1]*a), Math.round(c[2]*a), Math.round(a*255));
-    if (n === 4) ch.quad4(Q[0], Q[1], Q[2], Q[3], Q[6], Q[7], Q[4], Q[5], W.u, W.v, col);
+    if (ears) for (let i = 0; i < ears.length; i += 3){ const a = ears[i], b = ears[i + 1], c = ears[i + 2]; ch.quad4(Q[2*a], Q[2*a + 1], Q[2*b], Q[2*b + 1], Q[2*c], Q[2*c + 1], Q[2*c], Q[2*c + 1], W.u, W.v, col); }
+    else if (n === 4) ch.quad4(Q[0], Q[1], Q[2], Q[3], Q[6], Q[7], Q[4], Q[5], W.u, W.v, col);
     else for (let i = 1; i < n - 1; i++) ch.quad4(Q[0], Q[1], Q[2*i], Q[2*i + 1], Q[2*i + 2], Q[2*i + 3], Q[2*i + 2], Q[2*i + 3], W.u, W.v, col);
     return true; }
   fill(p, rule){ this.sync(); const P = typeof p === 'object' ? p : null; if (!P && ((this.poly && this.polyFill()) || this.ellFill())) return; this.viaS(s => { if (P) s.fill(P, rule); else s.fill(p); }, this.pathBox(P, 2)); }

@@ -6,6 +6,7 @@
    wage, until let go or left unpaid), a master works twice as fast and is better at their own craft. The guild can
    keep all four in time. The Steward works the forge by the Charter's Purse.
    Everything here runs on the hall clock and is seeded from it, so it replays exactly. */
+import { wrecked } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { craftK } from './workuse.js';
 import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { whole } from './numfmt.js';
@@ -305,7 +306,7 @@ function reforge(g, it, wearer, r, ai){
 
 /* the hall clock moves the forge on: smiths work the queue front to back */
 export function forgeTick(g, secs, away){
-  const F = fixForge(g); if (!F.queue.length) return;
+  const F = fixForge(g); if (!F.queue.length || wrecked(g, 'forge')) return;      /* (the work waits, none of it lost) */
   // (iq-m5-218, G3: a tier IV forge's second hearth works two orders at once, a tier V's trip hammer 15% quicker)
   const FX = forgeFx(tierOf(g)), A = new Set(away || []), taken = new Set(), ok = j => !j.fid || !(() => { const at = findItem(g, j.fid); return at && A.has(at.where); })();   // gear out on a contract waits for its wearer
   const first = F.queue.filter(ok).slice(0, FX.lanes); for (const j of first) taken.add(j);      // each hearth starts on its own order

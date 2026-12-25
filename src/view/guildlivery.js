@@ -130,7 +130,9 @@ function mastDraw(x, y, g, torn){ const H = 74, design = heraldryOf(g), cols = g
 /* the arms painted on a heater shield on a gate post, carved into an oak plaque with real thickness (iq-m5-365: it stood as a
    flat sticker): the board's lit top and left edge, its shaded right side and underside two pixels deep, an iron rim, a
    cast shadow on the post's stone and a contact shadow where it sits; hacked: two cuts across, a chip */
-const SLANT = {};
+const SLANT = {}, SHADOW = {};
+/* a picture's own shape in black, made once (its shadow was filtered to black again every frame, off the chip) */
+const blackOf = K => { const v = document.createElement('canvas'); v.width = K.width; v.height = K.height; const q = v.getContext('2d'); q.drawImage(K, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, v.width, v.height); return v; };
 function shieldDraw(x, y, z, g, hacked, sl){ const design = heraldryOf(g), cols = guildCols(g).slice(0, 2), key = 'sh2:' + design.div + design.em + cols.join('') + (hacked ? 'h' : '');
   return {x, y, dk: .55, depth: 'carved plaque: sides, lit edge, cast and contact shadow', draw: (c, sx, sy) => { if (!LIV.on) return; const cv = canvasOf(key, 17, 19, p => {
       p.fillStyle = OAK[3]; p.fillRect(14, 2, 2, 15); p.fillRect(2, 16, 14, 2); p.fillStyle = OAK[2]; p.fillRect(14, 2, 1, 14); p.fillRect(2, 16, 12, 1);      // its thickness: the shaded right side and underside
@@ -140,7 +142,7 @@ function shieldDraw(x, y, z, g, hacked, sl){ const design = heraldryOf(g), cols 
       p.fillStyle = IRON[3]; p.fillRect(12, 4, 1, 10); p.fillStyle = IRON[1]; p.fillRect(3, 3, 9, 1); p.fillStyle = IRON[0]; p.fillRect(3, 3, 4, 1); p.fillStyle = GILT[1]; p.fillRect(7, 2, 1, 1); p.fillStyle = GILT[0]; p.fillRect(7, 2, 1, 1);      // the rim, lit on top, dark on its shaded side, the boss nail
       if (hacked){ p.fillStyle = 'rgba(36,22,18,.85)'; for (let k = 0; k < 8; k++){ p.fillRect(4 + k, 6 + Math.floor(k*.6), 1, 1); p.fillRect(5 + k, 11 - Math.floor(k*.4), 1, 1); } p.fillStyle = OAK[2]; p.fillRect(11, 12, 2, 2); } });
     if (!cv) return; const K = SLANT[key + sl] || (SLANT[key + sl] = slanted(cv, sl)), X = Math.round(sx) - 8, Y = Math.round(sy) - z - 21;      // laid on the wall's face at its 2:1 slope (walldeco.js slanted), not square to the screen
-    c.globalAlpha = .35; c.globalCompositeOperation = 'source-over'; c.filter = 'brightness(0)'; c.drawImage(K, X + 2, Y + 2); c.filter = 'none'; c.globalAlpha = 1;      // its shadow on the wall, the same slope, away from the light
+    c.globalAlpha = .35; c.globalCompositeOperation = 'source-over'; c.drawImage(SHADOW[key + sl] || (SHADOW[key + sl] = blackOf(K)), X + 2, Y + 2); c.globalAlpha = 1;      // its shadow on the wall, the same slope, away from the light
     c.drawImage(K, X, Y); LIV_LOG.shield++; if (hacked) LIV_LOG.torn++; }}; }
 /* a line's four kept poses by its colours, its shape and its phase (iq-m5-404): a town's stage pieces are made again every
    frame, so poses kept with the piece itself were painted again every frame (in the home town some five hundred little

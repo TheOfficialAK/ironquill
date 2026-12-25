@@ -241,7 +241,7 @@ export function launchRaid(g, q, o){
   o = o || {}; const W = fixWar(g), why = whyNot(g, q); if (why && !stolenBy(g, q && q.id)) return why;
   if (!q || !q.alive) return 'That guild is no more.';
   if (W.band) return 'A warband is already out.';
-  const RR = g.realm.raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for our own hall: the warband stays to defend it.';
+  const RR = g.realm.raids || {}; if (RR.plan || RR.live) return 'Our own hall is about to be attacked: the warband stays to defend it.';
   if (o.coal && !mayCoalition(g, q)) return 'No coalition will ride on them: the coalition stands only against a Nemesis, from rank A, with an ally or a friendly guild willing.';
   const P = proposeWarband(g, q, o.skip, o); if (!P.names) return P.why;
   if (P.size < RAID6.band4.min) return `A warband needs at least ${RAID6.band4.min}.`;

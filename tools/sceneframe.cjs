@@ -69,7 +69,7 @@ const COND = (cond, place) => !cond ? '' : `{ const g = q.guild, DAY = 1800, HR 
     if (!day) return null; g.clock = (day - 1)*DAY + Math.round(${+process.env.HOUR || (cond === 'night' ? 22 : 11)}*HR); g.realm.lastHour = Math.floor(g.clock/HR); g.realm.lastDay = Math.floor(g.clock/DAY); }`;
 /* the budget a scene is held to, where its name here is not the game's (view/framebudget.js): the night's camp by the road is
    the Company's camp (bivouac); the forward camp is the guild's camp */
-const BKEY = {camp: 'bivouac', fwdcamp: 'camp'};
+const BKEY = {camp: 'bivouac', fwdcamp: 'camp', siege: 'raid'};
 const COND_WORD = {storm: ' in a storm', rain: ' in the rain', snow: ' in snow', night: ' at night'};
 /* each scene's set-up, run in the page (q is window.__iq, wait(ms) waits): it returns a line about what was set up, or null */
 // BIG=1: the veteran grown to the owner's size (21 Dec, his "Yes to all three"): 55 heroes, rank A, every room and lodging at its top tier,
@@ -153,7 +153,27 @@ const SETUP = {
     const RR = g.realm.raids || (g.realm.raids = {}); RR.replays = (RR.replays || []).concat([{at: 777000, day: 1, name: 'The Iron Pact', cols: inputs.rival.cols, won: false, inputs}]);
     q.hud.modal = null; ${BIG ? "q.zoom(.8, 'hall'); " : ''}q.hud.onWatchRaid(777000); q.setSpeed(4);
     let up = 0; for (let k = 0; k < 160; k++){ await wait(150); const rr = q.raidRun; if (!rr || !rr.raid) continue; const fo = (rr.foes || []).filter(f => f.alive && f.aware).length; up = fo; if (rr.inFight && fo >= 3) break; }
-    q.setSpeed(1); const rr = q.raidRun; return rr && rr.raid ? 'raid on the Quarter, ' + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
+    q.setSpeed(1); ${process.env.WARM ? 'await wait(' + 1000*process.env.WARM + '); up = ((q.raidRun || {}).foes || []).filter(f => f.alive && f.aware).length;' : ''} const rr = q.raidRun; return rr && rr.raid ? 'raid on the Quarter, ' + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
+  // the same raid under way on the hall and fought in the living hall (view/hallsiege.js), its defenders heroes of the guild at home
+  siege: () => `const g = q.guild, IT = await import('/src/sim/items.js'), RG = await import('/src/sim/rng.js'), r = RG.rng(3), kit = (c, lv) => IT.starterKit(r, c, lv);
+    q.run = null; g.realm.trip = null; g.realm.seatAsk = null; g.realm.welcomed = true; if (g.realm.ladder) g.realm.ladder.notes = []; g.realm.rank = ${BIG ? "'A'" : "'B'"}; q.hud.watchScene = false;
+    const names = ['Brann', 'Wren', 'Odrin', 'Brynja', 'Sela', 'Tor', 'Ilsa', 'Garr'], cls = ['knight', 'ranger', 'mage', 'berserker', 'cleric', 'paladin', 'rogue', 'bard'];
+    const inputs = {seed: 4242, level: 30, rank: ${BIG ? "'A'" : "'B'"}, rooms: ${BIG ? 'Object.assign({}, g.rooms)' : '{vault: 3, barracks: 3, yard: 3, tavern: 3, archive: 3, trophy: 3, chapel: 3, infirmary: 3, forge: 3, armoury: 3, maproom: 2}'}, vt: 3, scouted: true, wardens: [{name: 'Gareth', cls: 'knight', lv: 28, post: 'gate', room: 'gate', role: 'warden', k: .6}],
+      defenders: Array.from({length: ${+process.env.RAIDN || 8}}, (_, i) => ({name: names[i % 8] + (i < 8 ? '' : ' ' + (i >> 3)), cls: cls[i % 8], lv: 30, acumen: .7, post: i ? 'home' : 'guard', room: 'great', gear: kit(cls[i % 8], 30)})),
+      raiders: Array.from({length: ${+process.env.RAIDERS || 10}}, (_, i) => ['knight', 'berserker', 'mage', 'ranger', 'cleric', 'rogue', 'knight', 'paladin', 'berserker', 'warlock'][i % 10]).map(cl => ({cls: cl, lv: 40})), rival: {name: 'The Iron Pact', cols: ['#a02020', '#e0c040']}};
+    const own = Object.keys(g.heroes); inputs.defenders.forEach((d, i) => { if (own[i]) d.name = own[i]; }); inputs.defenders.length = Math.min(inputs.defenders.length, own.length);
+    const MONS = ${JSON.stringify(process.env.MONS || '')}, lv = 30; let mon = null;      /* (MONS=horde, beast or wreck: monsters at the hall, sim/monraid.js, sim/gatebeast.js) */
+    if (MONS === 'horde'){ const M = await import('/src/sim/monsters.js'), S = await import('/src/sim/settings.js'), R = await import('/src/sim/realm.js'), site = R.SITES.filter(z => !z.dyn && !z.north && z.grade === 4 && M.bossSpec(z))[0], n = inputs.defenders.length;
+      mon = {name: 'The horde from the ' + site.name, grade: 4, lv: Math.max(site.level, lv), k: .86 + .08*n, hit: 1.24 + .073*n, heads: 24, lts: 3, list: M.epicRoster(S.famsOf(site), 4, 7).list, master: M.bossSpec(site)}; }
+    if (MONS === 'beast'){ const D = await import('/src/sim/beastdata.js'), GB = (await import('/src/sim/gatebeast.js')).GATE, kind = ${JSON.stringify(process.env.KIND || 'greymaw')}, K = D.KINDS[kind];
+      mon = {name: K.name, grade: 4, lv: 36, k: GB.hp, hit: GB.dmg/GB.hp, heads: 0, lts: 0, list: [], master: {name: K.name}, beast: {kind, learned: 0, answer: null, remember: 0, em: 0, ret: D.RET_K.beast}, pack: ((D.RETINUE[kind] || {}).list || []).map(([k, n, lt, name]) => ({kind: k, n, lt: !!lt, name, k: lt ? D.RET_K.lt : D.RET_K.pack}))}; }
+    if (mon) Object.assign(inputs, {mon, raiders: [], rival: {id: 'mon', name: mon.name, cols: ['#c86a4a', '#3a2420']}});
+    if (MONS === 'wreck'){ const MR = await import('/src/sim/monraid.js'); MR.fixMon(g); MR.wreckRooms(g, ['forge', 'tavern', 'infirmary', 'armoury']); g.realm.raids.after = {at: g.clock, until: g.clock + 3600, mon: true, fam: 'undead', dead: 30}; }
+    const RR = g.realm.raids || (g.realm.raids = {}); q.hud.modal = null; q.hud.open({k: 'hallmap'}); await wait(${BIG ? 9000 : 5000}); ${BIG ? "q.zoom(.8, 'hall'); " : ''}
+    if (MONS === 'wreck'){ if (g.realm.epics){ g.realm.epics.ask = null; g.charter.epics = 'never'; } const B = q.hall.L.bld.find(b => b.id === 'forge'); q.hall.cam = [B.x + B.w/2, B.y + B.h/2]; await wait(6000); return 'the hall after a lost fight'; }
+    RR.live = {mon: !!mon, inputs, start: g.clock, end: g.clock + 1e6, result: {won: true, time: 1e6}, by: 'none', name: mon ? mon.name : 'The Iron Pact', cols: inputs.rival.cols}; q.setSpeed(4);
+    let up = 0; for (let k = 0; k < 160; k++){ await wait(150); const rr = q.raidRun; if (!rr || !rr.raid) continue; const fo = (rr.foes || []).filter(f => f.alive && f.aware).length; up = fo; if (rr.inFight && fo >= 3) break; }
+    q.setSpeed(1); ${process.env.WARM ? 'await wait(' + 1000*process.env.WARM + '); up = ((q.raidRun || {}).foes || []).filter(f => f.alive && f.aware).length;' : ''} const rr = q.raidRun; return rr && rr.raid ? (q.siege ? 'a raid in the living hall, ' : 'NOT in the living hall, ') + (rr.inFight ? 'in a fight, ' : '') + up + ' raiders up' : null;`,
   // the Ashfall War watched, a minute and a half in
   war: () => `q.run = null; q.hud.modal = null; q.hud.watchScene = false; const W = q.testWar(7919, {t: 90}); q.setSpeed(1); await wait(2500);
     return q.hud.war || W ? 'the Ashfall War, 90 s in' : null;`,
@@ -213,7 +233,7 @@ const SETUP = {
     if (!SETUP[kind]){ console.log(`${label} no such scene`); bad++; continue; }
     const SF = process.env.SETUP_FRAMES;      // (a probe's own: the frames while the scene is set up, at CPU/SLOW: a scene's first seconds, its warming)
     if (SF){ await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 1000}); await cdp.send('Profiler.start'); await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); await p.evaluate(() => { const A = globalThis.__SFR = []; let last = performance.now(); const tick = () => { if (globalThis.__SFR !== A) return; const t = performance.now(); A.push(t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }
-    const setupJS = `(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'estate' ? 'hall' : kind === 'realm' && cond === 'snow' ? 'hrimgard' : null)} ${SETUP[kind](arg, cond)} })()`;
+    const setupJS = `(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'siege' || kind === 'estate' ? 'hall' : kind === 'realm' && cond === 'snow' ? 'hrimgard' : null)} ${SETUP[kind](arg, cond)} })()`;
     let r = null; try { r = await p.evaluate(setupJS); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
     if (typeof r === 'string' && r[0] === '!'){ console.log(`${label} ${r.slice(1)}`); bad++; continue; }
     if (!r){ console.log(`${label} could not be set up busy (setup)`); bad++; continue; }
@@ -229,6 +249,7 @@ const SETUP = {
       console.log(`   setting up at CPU/${SLOW}: ${SR.n} frames, longest ${SR.longest.join(', ')} ms, ${SR.over250} over 250 ms, ${SR.over1000} over 1 s; raid warming ${JSON.stringify(SR.warm)}`); }
     if (cond) r += COND_WORD[cond] || '';
     if (kind === 'guard'){ console.log(`${label} ${r}`); continue; }
+    if (process.env.SHOTS){ const W = process.env.SHOTS.split(',').map(Number); for (const w of W){ await p.waitForTimeout(w*1000); const im = (await p.screenshot({type: 'jpeg', quality: 60})).toString('base64'); console.log(`== ${process.env.MONS || kind}-${W.indexOf(w)} ${r}`); for (let j = 0; j < im.length; j += 4000) console.log('=' + im.slice(j, j + 4000)); console.log('== end'); } continue; }      // (pictures in the log and no measuring: a probe's own)
     await p.waitForTimeout(1500);
     /* (14 Dec) measured once the scene has stopped painting things seen for the first time (its models, at most 10 s more):
        on a slow runner a town's or the estate's first-sight paints ran on into the window and read as churn (towns:south

@@ -7165,6 +7165,21 @@ The user, 23 Dec: "more in each place and then new places simultaneously". Two v
   highest reading, where one moment was read before; the limit is the same (half the drawing before the page opened). A raid swings from
   430 to 3,600 quads within seconds, so one reading failed a healthy build about 1 time in 4 (the owner, 23 Dec: "Deploy 425 with all four").
 
+## Monsters at the hall, and raids in the living hall (24 Dec; for a build after the forward camp's)
+- **A dungeon spills over** (`src/sim/monraid.js`): from rank E and day 30, with five fit heroes outside the Company, a lasting dungeon
+  within 14 hours by road, about the guild's level and uncleared for 21 days may stir (7% a day, 40 days between two). It gathers for
+  about four days (its sheet, the feed and the towns say so; clearing it ends it), then marches for a bit over two. Three waves come at
+  the gate, lieutenants with them and the master last (`src/sim/run.js` MONRAID). The Steward weighs it against who is home and calls only
+  the squads needed; the Company stands only if it is home already.
+- **A great beast at the gate** (`src/sim/gatebeast.js`): from rank C and day 60, one that roams within 30 hours, no more than eight levels
+  above the guild, about once in 120 days at most. It is the beast on the map: killed here it is dead for good, beaten off it goes home and
+  remembers. Its card asks about the Company; no answer leaves the Company be.
+- **What a loss costs:** rooms wrecked (each a day or more by tier, one after another): the forge's work waits, the infirmary mends at half
+  the pace, and so on (`src/sim/wreck.js WRECK_STOPS`); everyone down also costs up to 3% of renown. Gold, relics and trophies are safe.
+- **The living hall** (`src/view/hallsiege.js`): the raid's own run is stepped as before and drawn in the Quarter as it stands. Measured on
+  GitHub at his size at night, WebGL: 212 ms a frame against 311 in the raid's own view and 246 for the quiet hall, since those who do not
+  fight are in shelter. Its end is worked out a slice a frame while it plays (`monPrep`), at once when the app is closed.
+- Check `tools/police/monraid430.mjs` and its canary.
 ## iq-m5-426: the release's own changes (24 Dec)
 
 The owner's "Deploy 426 with all four" (24 Dec), answering which changes go in and that three page checks wait until the screen is drawn, with the same limits, and the mist check starts afresh.
@@ -7441,3 +7456,22 @@ The user's iPhone, 25 Dec, "the tourney shows this when i try to watch": the gro
 - The check `tools/police/scenewhole431.mjs` (its game in `tools/scenewhole431.mjs`, no browser) and its canary: a bout of each kind drawn to its
   end with people and buttons, then the world broken on purpose and the buttons still there. `tools/sceneframe.cjs` now fails on a frame the
   game's own net caught, which it had let by in silence; `tools/uiaudit.cjs` prints one.
+
+## A raid's picture, the waste taken out (24 Dec; for the raids' build)
+
+A raid in the living hall draws slower than the quiet hall at night. Waste found by profile and taken out, the picture the same,
+no effect, resolution or budget touched:
+- `src/gfx/glbatch.js`: dashed outlines (`dashed`: a song's rings, the reach marks) and shapes that bend inwards or have up to 16
+  corners (`earsOf`: arrowheads, impact stars) are drawn on the chip; each went by the scratch canvas, a big box copied a frame.
+- `src/view/guildlivery.js`: the house shields' shadows on the walls are made black once (`blackOf`), not filtered every frame.
+- `src/view/hallsiege.js siegeWalk`: a fighter running to a post that moves seeks the way again every two seconds at most, not each
+  time the post has moved two paces.
+- `src/main.js townWarm`: no town is built in the background behind a raid being watched; `hud.js waits`: the tab dots read every
+  two seconds then.
+Old and new on the same GitHub machine, chip on, 55 heroes, night (probe 51550230067): the last frames that fell off the chip are
+gone (up to 11 calls a frame in a horde to 0). A horde at full speed 144 ms a frame to 132 (the quiet hall 116), slowed four times
+328 to 305 (the hall 215 to 222); a guild raid slowed 318 to 299, at full speed as quick as the hall (110 and 114, within the
+runs' noise). What is left is the fight itself, no waste of size found: in the slowed horde its own thinking is 18% of a frame
+(at 30 frames a second a step falls in two frames of three, so far less), then the fighters' bodies, words and effects. A horde
+measures 2,958 to 2,996 draws a frame before and after, over the 2,900 a raid is allowed (`view/framebudget.js`); the deploy's own
+raid check, a guild raid, measures about 2,630.

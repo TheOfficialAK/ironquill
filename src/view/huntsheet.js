@@ -43,7 +43,7 @@ export function beastBlocks(h, g, x, w, b, B, m){
     else { B.push({h: 12, draw: by => h.tipT(g, 'THE SQUADS IN IT', x + 10, by + 2, FAINT, 'left', 'roomSquads')}); B.push(...huntSquadList(h, g, x, w, 'h' + b.id)); }      /* (no dead end: add or take out squads here, the owner, 14 Dec: "how do i add squads to the hunt?") */
     return; }
   const why = huntWhy(G, b), cwhy = companyHuntWhy(G, b);
-  if (why && /already|another guild/i.test(why)){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); if (b.claim){ const L = claimed(G, b); B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open(L ? roomCard(L.n, m) : {k: 'waitroom', prev: m}); return null; }, 'waitingRoom')}); } return; }
+  if (why && (b.gate || /already|another guild/i.test(why))){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); if (b.claim){ const L = claimed(G, b); B.push({h: 24, draw: by => btn(h, g, x + 10, by, w - 20, 'THE WAITING ROOM', null, () => { h.open(L ? roomCard(L.n, m) : {k: 'waitroom', prev: m}); return null; }, 'waitingRoom')}); } return; }
   m.pick = (m.pick || []).filter(id => squadChoices(G, b, {co: !cwhy}).some(s => s.id === id));
   const S = squadChoices(G, b, {co: !cwhy}), pick = m.pick;
   B.push({h: 12, draw: by => h.tipT(g, 'TAKE UP THE HUNT', x + 10, by + 2, FAINT, 'left', 'sendCompany')});
@@ -80,7 +80,7 @@ function posted(G){ try { return roomView(G).filter(L => L.k === 'hunt' || L.k =
 /* everything the sheet, the chip and its dot read, worked out once a game hour or when the beasts change */
 const MEMO = {key: null, v: null};
 export function huntsView(G){
-  const B = fixBeasts(G) || {}, key = [Math.floor((G.clock || 0)/75), (B.list || []).map(b => `${b.id}${b.gone ? 'g' : ''}${b.hunted ? 'h' : ''}${b.claim || ''}${b.near}`).join(','), B.hunt ? B.hunt.id + (B.hunt.room ? 'r' : '') : '', B.ask ? B.ask.id : '', B.giant ? B.giant.site + (B.giant.answer || '') : '', ((G.realm.together || {}).room || []).length, (((G.realm || {}).bossFights || {}).list || []).length].join('|');
+  const B = fixBeasts(G) || {}, key = [Math.floor((G.clock || 0)/75), (B.list || []).map(b => `${b.id}${b.gone ? 'g' : ''}${b.hunted ? 'h' : ''}${b.gate ? 'k' : ''}${b.claim || ''}${b.near}`).join(','), B.hunt ? B.hunt.id + (B.hunt.room ? 'r' : '') : '', B.ask ? B.ask.id : '', B.giant ? B.giant.site + (B.giant.answer || '') : '', ((G.realm.together || {}).room || []).length, (((G.realm || {}).bossFights || {}).list || []).length].join('|');
   if (MEMO.key === key && MEMO.g === G) return MEMO.v;
   const from = fromOf(G), HG = huntGroups(G), roam = [], T = huntTargets(G), F = bossFights(G);
   for (const [k, , , rows] of HG) if (k === 'beasts' || k === 'others') for (const r of rows){ const b = liveBeasts(G).find(z => z.id === r.id); if (!b) continue;

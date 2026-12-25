@@ -1,5 +1,6 @@
 /* The guild hall between contracts: the in-game clock, rooms and building projects, the roster at home, the tavern's
    recruits, and who the Steward sends on the next contract. Nothing here runs inside a contract, so replays stay exact. */
+import { wrecked, roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { anyCls, lacking, fillCls, fills, isFront, isHealer } from './classes.js';
 import { homeLift } from './colours.js';      /* the Quarter's decor lifts the mood at home a little (L1A, iq-m5-345) */
 import { dateWord } from './calendar.js';
@@ -145,7 +146,7 @@ export const MEND = TIER_FX.mend;
 /* the Trophy hall's lift to resting mood: 3/5/8% for each boss trophy by tier (its perk doubles it), at most +25%
    (the user's cap, 28 Oct) */
 export const TROPHY_CAP = .25;
-export const trophyLift = g => { const t = (g.rooms || {}).trophy || 0; if (!t) return 0; const n = (g.trophies || []).length * (((g.perks || {}).trophy || 0) ? 2 : 1);
+export const trophyLift = g => { const t = roomT(g, 'trophy'); if (!t) return 0; const n = (g.trophies || []).length * (((g.perks || {}).trophy || 0) ? 2 : 1);
   return Math.min(TROPHY_CAP, n * TIER_FX.trophy[Math.min(5, t)]); };
 export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive', 'forge', 'armoury', 'chapel', 'vault', 'trophy', 'maproom'];
 /* the Armoury (iq-m5-073; the design plan: "Building the forge beside the armoury | Faster repairs → the Company sets out
@@ -157,7 +158,7 @@ export const ROOM_ORDER = ['barracks', 'tavern', 'infirmary', 'yard', 'archive',
    now) and repairs 15% (20% with the perk) cheaper */
 export const ARMOURY = {mend: .15, forge: 2, bill: .05, perk: .05};
 /* the hours of mending work an hour the armoury adds at the hall (sim/wear.js hallRate) */
-export function armouryMend(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 0; return TIER_FX.armoury.mend[Math.min(5, t)]*(((g.rooms || {}).forge || 0) > 0 ? ARMOURY.forge : 1); }
+export function armouryMend(g){ const t = g ? roomT(g, 'armoury') : 0; if (!t) return 0; return TIER_FX.armoury.mend[Math.min(5, t)]*(((g.rooms || {}).forge || 0) > 0 ? ARMOURY.forge : 1); }
 /* what the repairs bill is multiplied by (sim/steward.js stewardSettle) */
 export function armouryBill(g){ const t = ((g && g.rooms) || {}).armoury || 0; if (!t) return 1; return 1 - TIER_FX.armoury.bill[Math.min(5, t)] - (((g.perks || {}).armoury || 0) ? ARMOURY.perk : 0) - touchK(g, 'repairBill'); }      // (and its pegs of spare straps)
 /* the beds from the barracks alone (kept for older readers; every bed in the hall is guildBeds) */
@@ -240,7 +241,7 @@ export function focusOf(g){ const p = g.project; if (!p) return {}; const f = {}
 /* ---------------------------------------------------------------- the clock: everything that happens at home as days pass */
 export function tickHall(g, secs, contractHeroes){
   if (secs <= 0) return; const before = g.clock || 0; g.clock = before + secs; const days = secs / DAY;
-  if (g.project){ g.project.done += days * buildSpeed(g); if (g.project.done >= g.project.days) finishProject(g); }
+  if (g.project && !wrecked(g, g.project.room)){ g.project.done += days * buildSpeed(g); if (g.project.done >= g.project.days) finishProject(g); }
   forgeTick(g, secs, contractHeroes);
   const away = new Set(contractHeroes || []), cookK = hhFx(g).mood*(wingOn(g, 'bathhouse') ? WING_TUNE.calm : 1), prideK = wingOn(g, 'heroes') ? WING_TUNE.mood : 0;
   // the finishing touches (sim/touches.js): the yard's targets, practice arms and water butt, the barracks' weapon rack and
@@ -249,7 +250,7 @@ export function tickHall(g, secs, contractHeroes){
   for (const [name, h] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     // at home: training sharpens, resting (and the chapel) settles the mood
-    if (h.duty === 'train' && (g.rooms.yard || 0) > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = yardFx(g.rooms.yard).acu * f * acuT; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
+    if (h.duty === 'train' && roomT(g, 'yard') > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = yardFx(g.rooms.yard).acu * f * acuT; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
       const lv = h.lv || 1, gained = gainXp(h, name, yardFx(g.rooms.yard).xp * f * xpT * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
     // on guard: a quiet shift earns a little XP
     if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * guardT * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
@@ -258,7 +259,7 @@ export function tickHall(g, secs, contractHeroes){
     h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);
   }
   // the tavern brings new faces
-  if ((g.rooms.tavern || 0) > 0){ const every = tavernFx(g.rooms.tavern).every * DAY * (1 - touchK(g, 'recruitSoon'));      // (the tavern's wall of casks)
+  if (roomT(g, 'tavern') > 0){ const every = tavernFx(g.rooms.tavern).every * DAY * (1 - touchK(g, 'recruitSoon'));      // (the tavern's wall of casks)
     if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = [...(g.recruits || []).filter(p => p.novice), ...freshRecruits(g)]; } }      // a novice of the household who asked to train stays on the list
 }
 

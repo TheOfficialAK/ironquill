@@ -22,6 +22,8 @@ import { STRESS_TIPS } from '../sim/stress.js';
 import { MECH_TIPS } from '../sim/bossmech.js';
 import { PHASE_TIPS } from '../sim/phases.js';      // a master's phases (R10c)      // a master's ways (iq-m5-226)
 import { BEAST_TIPS } from '../sim/beasts.js';
+import { GATE_TIPS } from '../sim/gatebeast.js';
+import { MON_TIPS } from '../sim/monraid.js';      // monsters at the hall
 import { WARF_TIPS } from '../sim/ashfall.js';      // the Ashfall War (AW4)      // the great beasts (iq-m5-277)
 import { PHOENIX_TIPS } from '../sim/phoenix.js';
 import { DOWN_TIPS } from '../sim/phoenixdown.js';      // (iq-m5-353)      // the phoenix (iq-m5-337e)
@@ -235,7 +237,7 @@ export const TIPS = {
   homeAdvantage: {title: 'Built defences', what: 'What the hall has built to fight a raid: the ward of a treasure room of level 3 or more, the walls and towers, a Morrandt ward and relics such as the Drowned Bell.', forWhat: 'Defenders deal more and take less in a raid only for what is built. Rival halls have the same rule.'},
   safeGold: {title: 'Safe gold', what: 'Gold kept in the vault\'s reserve, which raiders cannot reach.', forWhat: 'The rest is at risk: a failed defence loses 15% to 35% of it.'},
   guards: {title: 'Guards', what: 'Heroes set to guard the treasure room, in shifts.', forWhat: 'On post, they defend the hall and raise its defence. They earn a guard\'s wage; a Greedy one may skim.'},
-  raids: {title: 'Raids', what: 'A rival guild, or the Cult, attacking the hall to take gold, gear and a trophy.', forWhat: 'Scouts watch the hall a day before. A raid beaten off wins renown; one lost costs gold, items, a trophy and some renown.'},
+  raids: {title: 'Raids', what: 'A rival guild, or the Cult, attacking the hall to take gold, gear and a trophy. Monsters may come too, to wreck rooms.', forWhat: 'Scouts watch the hall a day before. A raid beaten off wins renown; one lost costs gold, items, a trophy and some renown.'},
   scouts: {title: 'Scouts', what: 'Riders from a raider guild watching the hall.', forWhat: 'A raid is likely within a day. Put guards on post; the Steward calls home the squads the hall needs.'},
   gateLodge: {title: 'The gate lodge', what: 'The wardens keep a roll of recent raids: those on the hall and those the warband made, with what was lost or taken.', forWhat: 'To see how the raids went and watch the kept ones again.'},
   raidReplay: {title: 'Watch a raid again', what: 'A raid on the hall, fought again exactly as it went: the same raiders, defenders, blows and ending.', forWhat: 'So a raid that came while you were away or elsewhere can still be seen.'},
@@ -1006,7 +1008,7 @@ addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(ITEM_TIPS);      // items made to matter, someone in a group (iq-m5-333)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS); addTips(PHASE_TIPS);      // a master's ways by grade (iq-m5-226)
-addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
+addTips(MON_TIPS); addTips(GATE_TIPS); addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(PHOENIX_TIPS);      // the phoenix, its nest, its young, its rebirth (iq-m5-337e)
 addTips(Object.fromEntries(Object.entries(DOWN_TIPS).map(([k, v]) => [k, Object.assign({page: 'phoenixdown'}, v)])));      // the phoenix's down at the forge (iq-m5-353)
 addTips(DCARD_TIPS);      // the dungeon's card's lines (iq-m5-330c)

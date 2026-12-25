@@ -102,6 +102,8 @@ import { CityMap } from './view/citymap.js';
 import { perfWords } from './view/perform.js';      // the follow card's words from what is seen (iq-m5-083)
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
+import { roomT } from './sim/wreck.js';
+import { monPrep } from './sim/monraid.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidRoad, raidDue } from './sim/vault.js';
 import { warReplay, poss } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { ridePaint, takeRide, RIDE } from './view/ridepaint.js';      // that hall painted while the warband rides there (iq-m5-425)
@@ -237,7 +239,7 @@ function warmTarget(){ if (warmS.for) return warmS.for;
   const at = placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); if (!at) return null; let best = null, bd = 1e9;
   for (const P of PLACES){ if (P.dyn) continue; const q = placePt(P.id); if (!q) continue; const dd = Math.hypot(q[0] - at[0], q[1] - at[1]); if (dd < bd){ bd = dd; best = P.id; } } return best; }
 function townWarm(mode, dt, frameT0){
-  if (!WARM.on || hud.arriving || catchUp || START.on || (mode !== 'realm' && mode !== 'hall')){ warmS.idle = 0; return; }
+  if (!WARM.on || hud.arriving || catchUp || START.on || raidRun || (mode !== 'realm' && mode !== 'hall')){ warmS.idle = 0; return; }      /* (never behind a raid being watched: the frame is the fight's) */
   if ((warmS.idle += dt) < WARM.delay) return;
   warmS.credit = Math.min(WARM.max, warmS.credit + dt*1000*WARM.share); if (warmS.credit <= 0 || pts.size || pinch || realm.glide) return;
   const id = warmTarget(); if (!id) return;
@@ -426,7 +428,7 @@ function settleRun(){
 function homeLearning(){
   for (const [n, d] of Object.entries(guild.growthDue || {})) growth[n] = Math.min(.15, (growth[n] || 0) + d);
   guild.growthDue = {}; try { localStorage.setItem('ironquill.growth', JSON.stringify(growth)); } catch (e) {}
-  const share0 = archiveShare((guild.rooms || {}).archive || 0) + .1*((guild.perks || {}).archive || 0), share = share0 + Math.min(touchK(guild, 'archiveShare'), Math.max(0, 1 - share0)); if (!share || !run) return;      // (the archive's shelves of chronicles, up to all of it: sim/touches.js)
+  const share0 = archiveShare(roomT(guild, 'archive')) + .1*((guild.perks || {}).archive || 0), share = share0 + Math.min(touchK(guild, 'archiveShare'), Math.max(0, 1 - share0)); if (!share || !run) return;      // (the archive's shelves of chronicles, up to all of it: sim/touches.js)
   const party = new Set(run.heroes.map(h => h.name)), home = Object.keys(guild.heroes).filter(n => !party.has(n));
   for (const [k, v] of Object.entries(know)){ const [who, mech] = k.split('.'); if (!mech || !party.has(who)) continue;
     for (const h of home){ const kk = h + '.' + mech; know[kk] = Math.max(know[kk] || 0, Math.round(v*share*100)/100); } }
@@ -488,11 +490,11 @@ function advance0(secs){
 }
 /* a raid on the hall: the outcome is settled from its seed when it starts (sim/vault.js); while it lasts, the hall map
    replays it tick by tick in step with the hall clock, so watching it changes nothing */
-let raidRun = null, raidSeen = {start: null, end: null};
+let raidRun = null, raidSeen = {start: null, on: false};      /* (on: a raid said to have begun whose end has not been said yet) */
 function raidNews(){
   const R = fixVault(guild); if (!R || catchUp) return;
-  if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; hud.banner = {text: 'RAID ON THE HALL', sub: `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name} raid the hall! WATCH it from the chip below.`, t: 0}; }
-  if (R.last && R.last.at !== raidSeen.end && raidSeen.start != null){ raidSeen.end = R.last.at; hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : `${R.last.by} got away with ${whole(R.last.gold)} gold and ${R.last.items.length} items.`, t: 0}; }
+  if (R.live && raidSeen.start !== R.live.start){ raidSeen.start = R.live.start; raidSeen.on = true; const mon = R.live.mon; hud.banner = {text: R.live.beast ? 'A GREAT BEAST AT THE GATE' : mon ? 'MONSTERS AT THE HALL' : 'RAID ON THE HALL', sub: R.live.beast ? R.live.name : `${R.live.name} at the gate`, t: 0}; hud.note = {text: `${R.live.name.replace(/^./, c => c.toUpperCase())} ${mon ? 'is at the gate' : 'raid the hall'}!${hud.mode === 'hall' ? '' : ' WATCH it from its chip, or on HALL.'}`, t: 0}; }
+  if (!R.live && raidSeen.on && R.last){ raidSeen.on = false; hud.banner = null;      /* (its own end, once it is over: the last raid's had been said as this one began, 426, his photo of 24 Dec) */ hud.note = {text: R.last.won ? `The hall held against ${R.last.by}.` : R.last.mon ? `${R.last.by} left the hall in ruins behind it${(R.last.wrecked || []).length ? `: ${R.last.wrecked.length} room${R.last.wrecked.length > 1 ? 's' : ''} to mend` : ''}.` : `${R.last.by} got away with ${whole(R.last.gold)} gold and ${R.last.items.length} item${R.last.items.length === 1 ? '' : 's'}.`, t: 0}; }
 }
 /* a raid watched again (iq-m5-136, the user's point 18: a missed raid can be watched afterwards): the kept inputs replay
    it exactly as it was fought (sim/vault.js raidReplays); its own clock runs with the game's speed (paused, it waits). A
@@ -523,11 +525,13 @@ function watchWar(at, live){ const B = (guild.realm.war || {}).band, E0 = live &
   const E = {at, day: E0.day || Math.floor(at/DAY) + 1, name: E0.name, cols: E0.cols, inputs: E0.inputs, ours: true, replay: !live};
   raidAgain = {E, t: live ? Math.max(0, (guild.clock || 0) - at) : 0, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'});
   hud.banner = {text: live ? 'THE WARBAND' : 'THE RAID AGAIN', sub: `At ${poss(E.name)} hall${live ? '' : ', ' + onDay(E.day, guild)}`, t: 0}; return true; }
+/* is this raid fought in the living hall: one under way on our own hall, never a replay (the hall may have changed since) nor a rival's */
+const livingRaid = R => !!(R && R.raid && !raidAgain && !R.raid.away);
 function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
   if (!src){ raidRun = null; hud.raidLook = null; return null; }
-  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = raidAgain && takeRide(src.seed >>> 0) || newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
+  if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = raidAgain && takeRide(src.seed >>> 0) || newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ if (!livingRaid(raidRun)) hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
   if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE * fightK(FIGHT); if (raidRun.result && (raidAgain.over += dt) > 4){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
   const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
   // a raid far ahead of what was last seen (opened under way, or the hall come back to) caught up behind the dark cover a
@@ -766,6 +770,7 @@ const fightSeen = () => onScreen === 'hall' ? !!((guild.realm.raids || {}).live 
   : onScreen === 'bivouac' ? !!(bivouac.run && bivouac.run.inFight) : onScreen === 'run' && !!(live() && run.inFight);
 function campPace(){ const k = clockPace(), f = fightK(FIGHT); return f < 1 ? Math.min(k, 1)*f : k; }
 function clockPace(){
+  if (guild.realm.raids && guild.realm.raids.live) return 1;      /* (a raid on the hall never runs by faster than the speed chosen, wherever it is heard of: time to go and watch) */
   { const T = trip(); if (hud.modal && hud.modal.k === 'bivouac' && T && speed && !hud.deciding && !live() && !(bivouac.run && bivouac.run.inFight)      /* (first, iq-m5-356: the camp by the road is a camp, not a scene, so a scene behind it never holds it at 1x) the camp by the road watched: its hours at the camp's pace too (iq-m5-355) */
     && ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp' || T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place))) return CAMP_PACE; }
   if (watchingScene() && !(trip() && trip().phase === 'epic')) return 1;      /* (an epic's own quiet walking keeps its signed-off pace, iq-m5-187) */
@@ -773,7 +778,7 @@ function clockPace(){
     if (!C || O.held) return 1; if (C.k === 'rest') return CAMP_PACE; if (C.k !== 'scene' || !sceneRun) return 1; const S = sceneRun.scene, b = S.beats[S.bi];
     return C.kind === 'leg' && S.phase === 'beats' && b && b[0] === 'walk' && !sceneRun.inFight ? EPIC_TUNE.quiet : 1; }
   if (live() && speed && !hud.deciding) return nightPace(run);      // asleep in a camp inside the dungeon (iq-m5-130): the dungeon's clock and the realm's run together, DCAMP.pace faster on a quiet night
-  if (!T || !speed || live() || sceneNow(guild) || (guild.realm.raids && guild.realm.raids.live)) return 1;
+  if (!T || !speed || live() || sceneNow(guild)) return 1;
   if ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp') return CAMP_PACE;
   return T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place) ? CAMP_PACE : 1; }
 function saveHeard(){ try { localStorage.setItem(HEARD, JSON.stringify(heard)); } catch (e) {} }
@@ -1056,6 +1061,7 @@ function frameBody(now){
   if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
   if (speed && !paused && !hud.deciding) paceTick(FIGHT, fightSeen(), dt);
   hallTime();
+  if (((guild.realm || {}).raids || {}).live) monPrep(guild, 5);      /* (a monster raid's end worked out ahead, 5 ms a frame: sim/monraid.js) */
   tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
@@ -1126,12 +1132,14 @@ function frameBody(now){
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     // a raid's pieces painted before it is shown (view/hallmap.js raidWarm, iq-m5-406): a dark cover meanwhile, 20 ms a frame
     // (the Quarter shown instead painted its own pieces in its own looks at once, no quicker), the raid's banner over it
-    let cold = rv && (!!rv.catching || !hall.raidWarm(rv, 20));
+    // a raid on our own hall fought in the living hall itself: no second hall, no cover (view/hallsiege.js)
+    const inHall = livingRaid(rv); hall.siege(inHall && !rv.catching ? rv : null);
+    let cold = rv && (!!rv.catching || !inHall && !hall.raidWarm(rv, 20));
     const warm = (v, P, done) => { if (!P.t0){ P.t0 = performance.now(); P.pb = 0; } v.warming = Math.max(PREBAKE.ms, P.pb); DEPTH.left = PREBAKE.lit; DEPTH.skipped = false; const tb0 = performance.now();
       try { hallView.draw(wg, v, 1, vt); } finally { DEPTH.left = Infinity; v.warming = 0; }
       P.pb = Math.min(PREBAKE.cap, Math.max(0, performance.now() - tb0 - Math.max(PREBAKE.ms, P.pb)));
       if ((!hallView.pending && !DEPTH.skipped) || (performance.now() - P.t0)/1000 > RAID_WARM.max) done({ms: Math.round(performance.now() - P.t0), late: !!hallView.pending}); else { cold = true; hv = null; } };      // (P: when it began and how far one draw ran over)
-    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall');
+    hall.skyMix = theSky(); let hv = rv; if (cold){ hv = null; } else if (inHall){ hv = hall.siegeView(vdt); hallView.ingest(hv); hv.sky = skyAt('hall'); } else if (!hv){ hv = hall.view(); hallView.ingest(hv); hv.sky = skyAt('hall');
       /* the Quarter come back to after a raid (422, his iPhone: "after viewing a raid assets load slowly"): the raid's ground had pushed the
          Quarter's own out of what is kept, and it was painted again in plain sight a few milliseconds a frame, less still while frames ran
          late. Now it is painted behind the raid's own dark cover, and nothing covers it when nothing was let go */
@@ -1584,6 +1592,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     lightcast: async (on, soft, mild) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; if (mild != null) LIGHTCAST.mild = !!mild; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode, free) => { const m = mode || hud.mode; if (z != null){ zoomFree[m] = !!free; zoomT[m] = free ? z : clampZ(m, z); } return zoomC[m]; },      /* (free: past the scene's limits, for the tools' shots) */
     // test harness: scouts from the strongest raider in the band now, the raid an hour later (uiaudit, screenshots)
+    get siege(){ return !!hall.sg; },      /* a raid being fought in the living hall */
     raidSoon: hours => { const R = fixVault(guild), pick = () => guild.realm.rivals.list.filter(z => z.alive && !z.trip && z.heroes.length >= 3).sort((a, b) => (a.style === 'raider' ? -1 : 1) - (b.style === 'raider' ? -1 : 1))[0];
       let q = pick(); if (!q){ const z = guild.realm.rivals.list.find(z => z.alive && z.trip && z.heroes.length >= 3); if (z){ z.trip.end = guild.clock; rivalsHour(guild); q = pick() || (z.trip ? null : z); } }      /* (every rival on the road, as in bigger dungeons: one is brought home first, the harness only, iq-m5-402) */
       R.protectUntil = 0; R.live = null; R.plan = {by: q.id, name: q.name, cols: q.banner.cols, at: guild.clock + (hours ?? 1)*DAY/24, seen: guild.clock, tries: 0}; raidRoad(guild, q, R.plan); return R.plan; },      // (their road from home, iq-m5-197)

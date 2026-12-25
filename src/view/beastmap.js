@@ -9,6 +9,9 @@ import { atlas, pageImg } from '../gfx/draw.js';
 import { roadSegs } from '../sim/roadline.js';
 import { placePt } from '../sim/company.js';
 import { KINDS } from '../sim/beastdata.js';
+import { siteById } from '../sim/realm.js';
+import { bossSpec, epicRoster, layersFor } from '../sim/monsters.js';
+import { famsOf } from '../sim/settings.js';
 import { LOOKS_LEFT } from './rigdata.js';
 import { beastsOnMap, nestsOnMap } from '../sim/beasts.js';
 
@@ -63,3 +66,22 @@ function drawNest(c, S, N, t, vw, vh, o){ const [x, y] = S(N.pt[0], N.pt[1]); if
   for (let k = 0; k < 5; k++){ const q = .5 + .5*Math.sin(t*2.2 + k*1.7 + N.day), px = Math.round(x - 4 + k*2), py = Math.round(y - (k % 2)); c.globalAlpha = .45 + .55*q; c.fillStyle = q > .7 ? '#ffd070' : '#e0702a'; c.fillRect(px, py, 1, 1); } c.globalAlpha = 1;
   for (let k = 0; k < 4; k++){ const q = (t*.3 + k/4) % 1; c.fillStyle = 'rgba(80,72,70,.38)'; c.globalAlpha = 1 - q; c.fillRect(Math.round(x + Math.sin(q*6 + k)*1.5 + q*3), Math.round(y - 3 - q*18), 2, 2); } c.globalAlpha = 1;
   if (o.label) o.label(x, y - 12, 'ASH NEST'); if (o.hit) o.hit(x, y, {k: 'ashnest'}); }
+/* ---------------------------------------------------------------- a dungeon's monsters out of doors (sim/monraid.js): each in
+   its own art, made small once and kept; the horde a loose mob down the road with its master behind, never a marching file */
+const MINI = new Map();
+function mini(layers, k){ const id = layers.join('+') + k; let S = MINI.get(id); if (S) return S; if (!atlas) return null;
+  const L = layers.map(n => META[n]).filter(Boolean); if (!L.length) return null; const W = Math.max(...L.map(m => Math.max(m[4], m[2] - m[4])))*2, H = Math.max(...L.map(m => m[5])) + Math.max(0, ...L.map(m => m[3] - m[5]));
+  const top = Math.max(...L.map(m => m[5])), c = document.createElement('canvas'); c.width = Math.ceil(W*k) + 2; c.height = Math.ceil(H*k) + 2; const q = c.getContext('2d'); q.imageSmoothingEnabled = true; /* (drawlint: made once a look and size, kept in MINI) */
+  for (const m of L) q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], (W/2 - m[4])*k + 1, (top - m[5])*k + 1, m[2]*k, m[3]*k);
+  S = {c, ax: W/2*k + 1, ay: top*k + 1, left: LOOKS_LEFT.has(layers[0])}; if (MINI.size > 60) MINI.clear(); MINI.set(id, S); return S; }
+function putMini(c, S, x, y, fl, bob){ if (!S) return; const w = S.c.width; c.fillStyle = 'rgba(16,12,20,.34)'; c.beginPath(); c.ellipse(x + 1, y, w*.3, w*.12, 0, 0, Math.PI*2); c.fill();
+  const flip = fl !== S.left; c.save(); if (flip){ c.translate(Math.round(x)*2, 0); c.scale(-1, 1); } c.drawImage(S.c, Math.round(Math.round(x) - S.ax), Math.round(y - S.ay - bob)); c.restore(); }
+const ROST = new Map();
+function rosterOf(id){ let R = ROST.get(id); if (!R){ const s = siteById(id); if (!s) return null; const sp = bossSpec(s); R = {list: epicRoster(famsOf(s), s.grade, 5).list.map(m => layersFor(m)), master: sp ? sp.layers : null}; ROST.set(id, R); } return R; }
+export function drawHorde(c, S, at, f, len, P, t, still){ const R = rosterOf(P.site); if (!R) return 0; const n = 11, out = [];
+  for (let i = 0; i <= n; i++){ const boss = i === n, back = (boss ? 58 : i*4.6 + hash(i, 3)*4)*(still ? .5 : 1), [wx, wy, dx, dy] = at(Math.max(0, f - back/Math.max(1, len))), l = Math.hypot(dx, dy) || 1, side = boss ? 0 : (hash(i, 7) - .5)*(still ? 26 : 11) + Math.sin(t*.7 + i)*1.2, [x, y] = S(wx - dy/l*side, wy + dx/l*side);
+    out.push({x, y, boss, i, fl: still ? hash(i, 11) < .5 : dx - dy < 0}); }
+  out.sort((a, b) => a.y - b.y); for (const o of out) putMini(c, o.boss ? mini(R.master || R.list[0], .62) : mini(R.list[o.i % R.list.length], .42), o.x, o.y, o.fl, still ? (Math.sin(t*1.4 + o.i*2) > .3 ? 1 : 0) : Math.abs(Math.sin(t*6 + o.i*1.7))*1.6);
+  return out.length; }
+/* a stirring dungeon: a few of them shifting about at its mouth */
+export function drawStir(c, x, y, s, t){ const R = rosterOf(s.id); if (!R) return; for (let i = 0; i < 4; i++){ const px = x - 18 + i*12 + Math.sin(t*.5 + i*2.1)*4, py = y + (i % 2)*5 + Math.cos(t*.4 + i)*1.5; putMini(c, mini(R.list[i % R.list.length], .38), px, py, Math.cos(t*.5 + i*2.1) < 0, Math.sin(t*2 + i) > .4 ? 1 : 0); } }

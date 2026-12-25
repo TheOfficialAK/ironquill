@@ -165,7 +165,7 @@ function spawn(g, day, r){
 }
 function roamDay(g, b, day, r){
   const t = g.clock || 0;
-  if (b.hunted || b.claim) return;      // brought to bay: it waits for the hunters (choice 10; a rival's hunt in the waiting room too, iq-m5-291)
+  if (b.hunted || b.claim || b.gate) return;      // brought to bay: it waits for the hunters (choice 10; a rival's hunt in the waiting room too, iq-m5-291)
   if (isPhx(b.kind) && phxDay(g, b, day, r)) return;      // the phoenix grows into the Undying Flame, or the Flame burns down (iq-m5-337e)
   if (b.phase === 'journey'){ if (t < b.t1) return; b.phase = 'roam'; b.region = b.dest; b.since = day; b.stay = r.int(BEAST.stay[0], BEAST.stay[1]); b.next = day + r.int(BEAST.hop[0], BEAST.hop[1]); b.offered = 0;
     feed(g, `${cap(beastName(b))} has come into ${rgn(b.region)}, near ${(placeById(b.near) || {}).name || 'the roads'}.`, {beast: b.id, bad: true}); return; }
@@ -188,7 +188,7 @@ function roamDay(g, b, day, r){
   if (day >= b.next){ const H1 = haunt(b.region, r), p = beastPt(g, b); Object.assign(b, {from: p, to: H1.pt, near: H1.near, t0: t, t1: t + .5*DAY, next: day + r.int(BEAST.hop[0], BEAST.hop[1])}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift(); }
 }
 /* the realm's other guilds (8b): only after about two weeks, or once you let it go; about one hunt in four brings it down */
-export const rivalsMay = (g, b) => b.tier !== 'great' && !b.hunted && !b.claim && (b.passed || dayNo(g) - b.born >= BEAST.rivalAfter);
+export const rivalsMay = (g, b) => b.tier !== 'great' && !b.hunted && !b.claim && !b.gate && (b.passed || dayNo(g) - b.born >= BEAST.rivalAfter);
 function rivalDay(g, b, day, r){
   if (!rivalsMay(g, b) || r() >= BEAST.rivalTry) return;
   if (liveBeasts(g).filter(x => x.claim).length >= BEAST.rivals) return;      // at most two rival hunts out at once (9A)
@@ -249,7 +249,7 @@ export function beastsHour(g){
   const T = R.trip; if (!T || T.phase !== 'home' || T.hunt) return;
   const names = fieldNames(g, T); if (names.length < 3) return;
   let best = null;      // the nearest within reach first; the rest wait on the HUNTS board and come as a card when nearest (6A)
-  for (const b of B.list){ if (b.gone || b.offered || b.hunted || b.claim || !tierOpen(g, b.tier)) continue;
+  for (const b of B.list){ if (b.gone || b.offered || b.hunted || b.claim || b.gate || !tierOpen(g, b.tier)) continue;
     const path = pathBetween(T.place || 'hall', b.near, g), h = path ? legHours(g, path) : 999; if (h > BEAST.offer) continue;
     if (!best || h < best.h) best = {b, h}; }
   if (best){ const {b, h} = best;
@@ -387,19 +387,19 @@ function beastEnd(g, H, won, res){
   return beastShare(g, b, H.names, A && aN ? heads : 1, res, null); }
 /* a kill the guild takes the head of (alone, or with others beside it: heads, its share of the gold by heads, the renown by
    it too, never under half a kill's) */
-export function beastShare(g, b, names, heads, res, q){
+export function beastShare(g, b, names, heads, res, q, o){      /* (o.gate: killed at the guild's own gate, the renown it brings there, sim/gatebeast.js) */
   const B = fixBeasts(g), K = KINDS[b.kind], day = dayNo(g), P = placeById(b.near), nm = beastName(b); B.hunt = null; b.hunted = false; b.claim = 0;
   fameBeast(g, b.kind);      // the Hall of Fame's count by kind (CG1), noted before the slain list below is written
   const fame = (B.fame || []).filter(d => day - d < BEAST.fameDays), capped = fame.length >= BEAST.fame;      // renown for two kills a fortnight at most (8A)
   B.fame = capped ? fame : fame.concat([day]);
-  const gr = TIERS[b.tier].grade, rn = capped ? 0 : Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown*Math.max(.5, Math.min(1, heads))), R = g.realm;
+  const gr = TIERS[b.tier].grade, rn = o ? o.gate : capped ? 0 : Math.round(renownFor({grade: gr, floors: 1}, {won: true, floors: 1, stats: {}}, false)*BEAST.renown*Math.max(.5, Math.min(1, heads))), R = g.realm;
   R.renown = (R.renown || 0) + rn; rankUp(g);
   const gold = Math.round(BEAST.gold*gr*priceScale(g)*Math.min(1, heads)); earn(g, gold, 'quests');
   // the prize: one piece in the legendary band, the kind's own (its name, make, icon and look, sim/beastdata.js PRIZES)
   const PZ = PRIZES[b.kind], r = rng(hashSeed('beastprize', R.seed, b.id)), it = makeItem(r, Math.max(1, TIERS[b.tier].lv - 2), 4, 'leg', PZ ? {slot: PZ.slot, kind: PZ.kind} : null);
   it.name = PZ ? PZ.name : `${K.prize}'s ${it.base || it.name.split(' of ')[0]}`; it.beast = b.kind; if (g.nextItem != null) it.uid = 'i' + (g.nextItem++);
   goods(g, it, 'the hunt', x => addToStash(g, x));
-  fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: isPhx(b.kind) ? `The spread wings of ${K.name}, brought down near ${P ? P.name : 'its haunt'}` : `The head of ${K.name}, brought down near ${P ? P.name : 'its haunt'}`, grade: gr, day, look: K.look, beast: b.kind});
+  fixVault(g); g.trophies.push({site: 'beast:' + b.id, name: isPhx(b.kind) ? `The spread wings of ${K.name}, brought down near ${P ? P.name : 'its haunt'}` : `The head of ${K.name}, brought down ${o ? 'at our own gate' : `near ${P ? P.name : 'its haunt'}`}`, grade: gr, day, look: K.look, beast: b.kind});
   for (const Pl of placesIn(b.region)){ const rec = g.life && g.life.places && g.life.places[Pl.id]; if (rec) addRegard(rec, b.tier === 'lesser' ? 6 : 10); }
   const pt0 = beastPt(g, b); b.gone = {day, by: 'you'}; B.slain.push(Object.assign({day, kind: b.kind, name: K.name, by: 'you', near: P ? P.name : null, names: names.slice(), with: q ? q.name : null}, b.learned ? {learned: b.learned} : {})); B.next = day + rng(hashSeed('beastnext', R.seed, day)).int(BEAST.every[0], BEAST.every[1]);
   if (isPhx(b.kind)){ const top = (((res || {}).bt || {}).rank || {}).dealt || [], h0 = top.length ? g.heroes[top[0][0]] : null;      // the phoenix's ash nest, and its answer to the way it fell (iq-m5-337e)
@@ -412,7 +412,7 @@ export function beastShare(g, b, names, heads, res, q){
     if (b.tier === 'elder'){ const id = beastRelic(g, b.kind, rng(hashSeed('beastrelic', R.seed, b.id))); if (id){ relicFound(g, id, `Taken from ${K.name}`); finds.relic = id; } } }
   if (b.kind === 'dragon'){ const E = fixEnd(g); if (E) E.bossSlain = day; }
   const t = isPhx(b.kind) ? `${cap(nm)} falls in fire near ${P ? P.name : 'its haunt'}! Its wings go to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G». Where it fell an ash nest smoulders, still warm.`
-    : `${cap(nm)} is dead, brought down near ${P ? P.name : 'its haunt'}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G».${capped ? ' The bards are hoarse with the guild\'s hunts this fortnight: this one adds no renown.' : ''}`;
+    : `${cap(nm)} is dead, brought down ${o ? 'at our own gate' : `near ${P ? P.name : 'its haunt'}`}! Its head goes to the hall, ${it.name} to the guild, and every town of ${rgn(b.region)} drinks to the «G».${capped ? ' The bards are hoarse with the guild\'s hunts this fortnight: this one adds no renown.' : ''}`;
   feed(g, t, {beast: b.id, good: true}); logB(g, t); if (finds.curio || finds.relic) B.finds = Object.assign({day, kind: b.kind}, finds); return {won: true, text: t, item: it, renown: rn, gold, finds}; }
 
 /* ------------------------------------------------------------------ giant bosses beyond a cleared dungeon (choice 12) */
@@ -507,6 +507,7 @@ export function beastsOnMap(g){ return liveBeasts(g).map(b => ({id: b.id, kind: 
 /* a beast's card (the realm map's tap, view/beastsheet.js) */
 export function beastLines(g, b){ const K = KINDS[b.kind], P = placeById(b.near), day = dayNo(g), out = [];
   out.push(`${cap(K.what)}.`);
+  if (b.gate){ out.push('It has left its haunt and is coming for «G»\'s hall.'); return out; }
   out.push(onJourney(g, b) ? `On the move from ${rgn(b.region)} towards ${rgn(b.dest)}.` : `Haunting the country round ${P ? P.name : 'the roads'}, in ${rgn(b.region)}; the roads near it are shut.`);
   out.push(b.hunted ? 'The Company is hunting it.' : rivalsMay(g, b) ? 'Other guilds are hunting it too.' : `The guild has the first chance at it for about ${Math.max(1, BEAST.rivalAfter - (day - b.born))} more days.`);
   if (isPhx(b.kind)){ if (b.kind === 'phoenix' && tierOpen(g, 'great')) out.push('Left alone it will grow into the Undying Flame.'); if (b.kind === 'flame') out.push('No other guild can take it. Left alone long enough, it burns down into its nest.'); if (b.answer) out.push('It remembers how the last of it fell, and answers it.'); }

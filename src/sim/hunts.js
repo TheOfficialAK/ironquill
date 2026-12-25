@@ -74,9 +74,10 @@ export const partiesOf = H => !H ? 1 : (H.noCo ? 0 : 1) + (H.called || []).lengt
 export function huntWhy(g, b){
   if (!b || b.gone) return 'It is gone.';
   const B = fixBeasts(g); if (b.hunted || (B.hunt && B.hunt.id === b.id)) return 'The guild is hunting it already.';
+  if (b.gate) return 'It is on its way to the hall: the guild meets it at the gate.';
   if (b.claim) return 'Another guild has posted a hunt for it: join theirs in the Party Finder\'s waiting room.';
   if (B.hunt) return 'The guild has another hunt in hand.';
-  const RR = R_(g).raids || {}; if (RR.plan || RR.live) return 'Raiders are coming for the hall: nobody rides out until it is over.';
+  const RR = R_(g).raids || {}; if (RR.plan || RR.live) return 'The hall is about to be attacked: nobody rides out until it is over.';
   return null; }
 export function companyHuntWhy(g, b){ const w = huntWhy(g, b); if (w) return w;
   const B = fixBeasts(g); if (B.giant && !B.giant.answer) return 'The Company has a giant beyond a lair to answer first.';
@@ -188,7 +189,7 @@ function release(g, H){ const t = g.clock || 0;
    pt (a map point for a beast), state, odds} */
 export function huntTargets(g){ const out = [], B = R_(g).beasts || {}, day = dayNo(g);
   for (const b of liveBeasts(g)){ const H = B.hunt && B.hunt.id === b.id ? B.hunt : null;
-    const state = H ? (H.noCo ? 'Squads sent after it.' : H.room && (g.clock || 0) < H.room.sets ? `The guild's waiting room is open (${H.room.mode === 'invite' ? 'by invite' : 'public'}).` : 'The Company is hunting it.') : b.claim ? 'Another guild has posted a hunt for it.' : b.hunted ? 'Being hunted.' : (B.ask && B.ask.id === b.id) ? 'Its card is waiting for your answer.' : 'Roaming.';
+    const state = H ? (H.noCo ? 'Squads sent after it.' : H.room && (g.clock || 0) < H.room.sets ? `The guild's waiting room is open (${H.room.mode === 'invite' ? 'by invite' : 'public'}).` : 'The Company is hunting it.') : b.gate ? 'It is coming for «G»\'s hall.' : b.claim ? 'Another guild has posted a hunt for it.' : b.hunted ? 'Being hunted.' : (B.ask && B.ask.id === b.id) ? 'Its card is waiting for your answer.' : 'Roaming.';
     out.push({k: 'beast', id: b.id, name: cap1(beastName(b)), word: TIERS[b.tier].word, where: `Near ${placeName(b.near)}`, at: b.near, pt: beastPt(g, b), state}); }
   const G = B.giant; if (G && !G.answer){ const s = siteById(G.site); out.push({k: 'giant', id: G.site, name: G.name, word: 'A GIANT BEYOND THE LAIR', where: s ? `Beyond the lair of ${s.name}` : 'Beyond a lair', at: G.site, state: 'Its card is waiting for your answer.'}); }
   for (const s of openRifts(g, SITES)){ const left = Math.max(0, (s.until || 0) - day); out.push({k: 'rift', id: s.id, name: s.name, word: 'A HOLLOW RIFT', where: `Grade ${s.grade}; ${condWords(s) || 'its conditions unknown'}`, at: s.id, state: left > 1 ? `Open about ${left} more days.` : 'Closing soon.'}); }

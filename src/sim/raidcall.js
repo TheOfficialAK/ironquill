@@ -20,6 +20,7 @@
 import { DAY, HOUR, dayNo } from './realm.js';
 import { hashSeed } from './rng.js';
 import { resolveRaid } from './run.js';
+import { monNeed, monHave } from './monraid.js';      // a horde weighed, not played (24 Dec)
 import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE, jointRaiders, bellFor, stretched, raidRetinue } from './vault.js';
 import { emJoins, emParty } from './emeritus.js';
 import { guestDefenders } from './allyasks.js';
@@ -35,7 +36,7 @@ export const READ = {seeds: 3, fair: 2, most: 6};
 const clone = o => JSON.parse(JSON.stringify(o));
 const hourOf = at => Math.floor(((at || 0) % DAY) / HOUR);
 /* the raiding party as the raid will find it: the rival's (or the Cult's) */
-export const raidParty = (g, P) => P.cult ? cultParty(g) : ((g.realm.rivals || {}).list || []).find(z => z.id === P.by) || null;
+export const raidParty = (g, P) => P.mon ? null : P.cult ? cultParty(g) : ((g.realm.rivals || {}).list || []).find(z => z.id === P.by) || null;
 /* when a squad can be at the hall: now (at home), the hour it comes home anyway, the hour it would be back if turned now
    on its outward road; null when it cannot be back before `at` */
 export function homeBy(g, q, at){
@@ -79,7 +80,28 @@ function feed(g, text, o){ const R = g.realm; R.feed.push(Object.assign({day: da
 /* the Steward's call, once a plan is made (from sim/squads.js squadsHour, the hour after the scouting); recall: the
    squads' own turn-back. Writes plan.read {held, n, before, called, capped, late, yours} and sets q.raidCall */
 export function raidCall(g, P, recall){ READ_MEMO = new Map(); try { return raidCallRead(g, P, recall); } finally { READ_MEMO = null; } }
+/* a horde (sim/monraid.js): weighed, not played out; the Company is never called. Squads come home, nearest first, until
+   the guild's side is a match for it, and no more */
+function monCallRead(g, P, recall){
+  const L = ((g.squads && g.squads.list) || []).slice().sort((a, b) => a.id - b.id), mayYours = (g.charter || {}).callSquads !== false, wc = new Set(withCompany(g)), t = g.clock || 0, need = monNeed(g, P);
+  const inSquad = new Set(L.flatMap(q => q.members)), away = new Set(awayNames(g)), home = new Set(Object.keys(g.heroes).filter(n => !inSquad.has(n) && !away.has(n) && (!wc.has(n) || P.ask && P.ask.ans === 'come')));
+  if (P.ask && P.ask.ans === 'come') for (const n of wc) home.add(n);      /* (you called the Company home for a great beast) */
+  const foe = P.beast ? P.horde.master : 'the horde';
+  for (const q of L) if (!ORDERS[orderOf(q)].out && !q.trip) for (const n of q.members) home.add(n);
+  const out = {mon: true, held: 0, n: 0, before: Math.round(100*monHave(g, home)/need), called: [], capped: false, late: [], yours: [], at: t}, reach = []; P.read = out;
+  for (const q of L){ if (q.raidCall || q.members.every(n => home.has(n)) || q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !wc.has(n)).length < 2) continue;
+    if (orderByYou(q) && !mayYours){ out.yours.push(q.name); continue; }
+    const hb = homeBy(g, q, P.at); if (hb) reach.push({q, hb}); else if (q.trip) out.late.push(q.name); }
+  reach.sort((a, b) => Math.floor((a.hb.at - t) / (6*HOUR)) - Math.floor((b.hb.at - t) / (6*HOUR)) || strength(g, b.q) - strength(g, a.q) || a.q.id - b.q.id);
+  for (const {q, hb} of reach){ if (monHave(g, home) >= need*.95) break; for (const n of q.members) home.add(n);
+    out.called.push({id: q.id, name: q.name, turn: hb.turn, by: hb.at, own: orderByYou(q) ? q.order : null, n: q.members.length});
+    q.raidCall = {by: P.name, at: P.at, seen: P.seen, was: orderOf(q)}; if (hb.turn) recall(g, q, 'the Steward calls it home to hold the hall'); }
+  out.now = Math.round(100*monHave(g, home)/need);
+  const names = and(out.called.map(c => c.name)), late = out.late.length ? ` ${and(out.late)} cannot be home in time and ${out.late.length === 1 ? 'carries' : 'carry'} on.` : '';
+  feed(g, out.called.length ? `The Steward weighs ${foe} and calls ${names} home: ${out.now >= 95 ? 'with them the hall is a match for it, and he calls no more.' : 'even so the hall will be outmatched.'}${late}` : out.before >= 95 ? `The Steward weighs ${foe} against those at home and calls no squad back: they are a match for it.` : `The Steward weighs ${foe} against those at home and finds them outmatched, with no squad near enough to call.${late}`, {bad: out.now < 95, col: (P.cols || [])[0]});
+  return out; }
 function raidCallRead(g, P, recall){
+  if (P.mon) return monCallRead(g, P, recall);
   const L = ((g.squads && g.squads.list) || []).slice().sort((a, b) => a.id - b.id), mayYours = (g.charter || {}).callSquads !== false, wc = new Set(withCompany(g));
   if (!L.length){ P.read = {held: 0, n: 0, before: 0, called: [], capped: false, late: [], yours: [], at: g.clock || 0, none: true}; return P.read; }      // no squads: nothing to call, nothing to read
   const fitOf = q => q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n]) && !wc.has(n));
@@ -120,14 +142,16 @@ export function raidCallHour(g){
   const R = g.realm.raids || {}, t = g.clock || 0;
   /* (a squad is held only for the raid it was called for: under way, its plan still coming, or its two days of protection;
      a later raid scouted is the Steward's to call afresh, never a reason to keep the old call, iq-m5-407) */
-  const holds = c => !!R.live || (R.plan && (c.seen != null ? c.seen === R.plan.seen : Math.abs((R.plan.at || 0) - (c.at || 0)) < 1e-6)) || (c.at <= t && t < (R.protectUntil || 0));
+  const holds = c => !!R.live || (R.plan && (c.seen != null ? c.seen === R.plan.seen : Math.abs((R.plan.at || 0) - (c.at || 0)) < 1e-6)) || (c.at <= t && t < (R.protectUntil || 0) && !(R.last && R.last.mon));      /* (once monsters have been fought there is nobody left to guard against: straight back to their orders) */
   for (const q of (g.squads && g.squads.list) || []) if (q.raidCall && !holds(q.raidCall)){ delete q.raidCall;
     { const o = ORDERS[orderOf(q)].say, L = [`${q.name} goes back to its own orders: ${o}.`, `${q.name} stands down from guarding the hall and goes back to its orders: ${o}.`, `The raid behind it, ${q.name} returns to its own orders: ${o}.`];      // (a few ways of saying it, iq-m5-202)
       feed(g, L[(String(q.id).length + dayNo(g)) % L.length]); } }
 }
+const matchWord = p => p >= 130 ? 'more than a match for it' : p >= 95 ? 'a match for it' : p >= 65 ? 'outmatched' : 'badly outmatched';
 /* the Muster board's and the treasure room's line on the call (null with no plan) */
 export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live, I = P && P.read; if (!I || I.none) return null;
   const n = I.called.length;
+  if (I.mon) return n ? `The Steward called ${and(I.called.map(c => c.name))} home against ${P.beast ? P.horde.master : 'the horde'}. Those at home were ${matchWord(I.before)}; with ${n > 1 ? 'them' : 'it'} they are ${matchWord(I.now)}. Every other squad${P.beast ? ' carries' : ' and the Company carry'} on.` : `No squad was called home against ${P.beast ? P.horde.master : 'the horde'}: those at the hall are ${matchWord(I.before)}. Every squad${P.beast ? ' carries' : ' and the Company carry'} on.`;
   const W = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], num = k => W[k] || String(k), played = `played the coming raid out ${num(I.n)} times`,      /* (plain words, the user, 14 Nov: "what does 3 held of 3") */
     held = k => k >= I.n ? 'every time' : k <= 0 ? 'not once' : `in ${num(k)} of ${num(I.n)}`, only = k => k > 0 && k < I.n ? 'only ' + held(k) : held(k);
   const heads = c => c.n || (((g.squads && g.squads.list) || []).find(z => z.id === c.id) || {members: []}).members.length, all = Object.keys(g.heroes || {}).length;      /* (iq-m5-407: whom he called and why, the rest carrying on with their jobs) */

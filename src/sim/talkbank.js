@@ -1211,8 +1211,23 @@ export const TOPICS = [
     ex: L(['raising|How high are they going?', 'High enough that a raider needs a ladder.'], ['done|triumphant|Seen the new walls?', 'Walked the whole round. Not a gap in them.'],
       ['raising|Will they be done before the next raid?', 'If the masons stop gossiping.']),
     house: L('Mind the masons\' ropes by the gate.', 'The wall is going up a course a day.')},
+  /* monsters at the hall (sim/monraid.js): a dungeon stirring, the horde on its way, and the days after it */
+  {id: 'mon_stir', feat: ['iq-m5-432'], where: 'hall,town,camp', w: 1.4,
+    live: g => { const M = ((g.realm || {}).raids || {}).mon, S = M && M.stir; const P = ((g.realm || {}).raids || {}).plan; if (P && P.mon) return {k: 'march', site: P.name.replace(/^The horde from /, '')}; return S ? {k: 'stir', site: S.name || 'that dungeon'} : null; },
+    say: L('stir|tense|Something\'s moving at {site}. Too quiet for too long.', 'stir|A pedlar turned back from the road by {site}. Eyes in the dark, she said.', 'stir|wry|Leave a cellar alone and it fills up. That place is no different.', 'stir|Somebody ought to clear {site} before it comes to us.',
+      'march|tense|They\'re on the road. All of them.', 'march|I\'ve sharpened everything I own. Twice.', 'march|wry|Well, it saves us the walk.', 'march|Get the little ones and the hens inside before dark.'),
+    ex: L(['stir|tense|How many do you think are down there?', 'More than there were last month.'], ['stir|Will the Steward send anyone?', 'If we\'re told to go, we go. It\'s not far.'],
+      ['march|tense|Where do you want me?', 'By the gate, behind the shields. And stay with the healers.'], ['march|Do monsters want the gold?', 'No. They want to break things. That\'s worse.']),
+    folk: L('stir|They say {site} is waking up. I\'d not walk that road tonight.', 'march|Monsters on the road to the guild\'s hall! Hundreds, my cousin says.'),
+    house: L('stir|I\'ve counted the shutters. They all close.', 'march|To the shelter when the bell rings, and no going back for your boots.')},
+  {id: 'mon_after', feat: ['iq-m5-432'], where: 'hall', w: 1.3,
+    live: g => { const R = (g.realm || {}).raids || {}, A = R.after, wr = Object.keys((R.mon || {}).wreck || {}).length; if (wr) return {k: 'wreck'}; if (!A || !A.mon || (g.clock || 0) >= A.until) return null; return {k: A.lost ? 'lost' : 'held', won: !A.lost}; },
+    say: L('wreck|gloomy|Not one chair with four legs left.', 'wreck|weary|Hand me that broom. No, the other one\'s in two pieces.', 'wreck|wry|I never liked that table anyway.', 'wreck|wry|We\'ll build it back better than it was.',
+      'held|triumphant|All that way, and they got no further than our blades.', 'held|weary|I\'ll smell of monster for a week.', 'held|Did everyone eat? You fight, then you eat.', 'lost|gloomy|They walked through us like tall grass.', 'lost|tense|We should have cleared that place when we heard.'),
+    ex: L(['wreck|How long, do the masons say?', 'A few days. Longer if you keep asking them.'], ['held|triumphant|Did you see the size of it?', 'I saw the inside of its mouth, thank you.'], ['lost|gloomy|Is everybody accounted for?', 'Everybody. Bruised, not broken.'], ['wreck|gloomy|They clawed the walls.', 'Walls can be scrubbed. We\'re all still here.']),
+    house: L('wreck|Mind your feet, there\'s glass and splinters yet.', 'held|I\'ve found a tooth in the flower bed. As long as my hand.', 'Bones in one barrow, boards in the other, please.')},
   {id: 'war_aftermath', feat: ['iq-m5-276'], where: 'hall', w: 1.1,
-    live: g => { const A = g.realm && g.realm.raids && g.realm.raids.after; if (!A || (g.clock || 0) >= A.until) return null; return {k: A.lost ? 'lost' : 'held', won: !A.lost, rival: A.by}; },
+    live: g => { const A = g.realm && g.realm.raids && g.realm.raids.after; if (!A || A.mon || (g.clock || 0) >= A.until) return null; return {k: A.lost ? 'lost' : 'held', won: !A.lost, rival: A.by}; },
     say: L('lost|gloomy|Look at the gate. They went through it like paper.', 'lost|tense|Ash on the step and the doors scorched. {rival} will pay for this.', 'lost|weary|We\'ll be sweeping up for days.',
       'held|triumphant|They forced the gate, but the hall held.', 'held|wry|They broke the gate. Pity they got nothing for it.', 'held|The masons have the gate back on its hinges by tomorrow.'),
     ex: L(['lost|gloomy|How bad is it?', 'Bad enough. The masons say a day or two.'], ['held|triumphant|Did you see them run?', 'Right back through the gate they broke.'],
@@ -1378,7 +1393,7 @@ export const TOPICS = [
     house: L('pirates|The Company had pirates on the river, they say. Came home grinning about it.', 'seabeast|Word is the Company saw something in the sea. Cook doesn\'t believe it.', 'overboard|One of ours went into the river after a deckhand, I hear.')},
   /* raids: the raid scouted, squads called home, the raiders on the road, the raid after (iq-m5-197) */
   {id: 'raid_coming', feat: ['iq-m5-197'], where: 'hall,town,camp', w: 2.2,
-    live: g => { const R = raids(g), P = R.plan; if (!P || R.live) return null; const called = squads(g).filter(q => q.raidCall).map(sqName).filter(Boolean), road = P.road && (g.clock || 0) >= (P.road.leave || 0);
+    live: g => { const R = raids(g), P = R.plan; if (!P || P.mon || R.live) return null; const called = squads(g).filter(q => q.raidCall).map(sqName).filter(Boolean), road = P.road && (g.clock || 0) >= (P.road.leave || 0);
       return {by: P.name || 'raiders', cap: called[0] || null, road: !!road}; },
     say: L('tense|{by} have scouted the hall. They\'re coming.', 'tense|Raiders on the road from their own hall. A day or two out.', 'tense|Lock the vault slots. Every one.',
       'called|The Steward\'s called {cap}\'s squad home to guard the hall.', 'called|Good. Squads coming home. Not all of them, just enough.', 'road|tense|Somebody saw {by}\'s colours on the road this morning.',
@@ -1390,7 +1405,7 @@ export const TOPICS = [
     keeper: L('Some of {by} stopped here for ale. Hoods up.', 'There\'s talk of raiders on the road. Your hall, they say.'),
     house: L('tense|Barricades on the store doors before dark.', 'tense|The Steward wants every lamp lit tonight.', 'called|A squad\'s come in from the roads to stand guard.')},
   {id: 'raid_after', feat: ['iq-m5-197'], where: 'hall,town,camp', w: 1.6,
-    live: g => { const R = raids(g), last = R.last; return last && (g.clock || 0) < (R.protectUntil || 0) ? {by: last.by || 'the raiders', won: !!last.won} : null; },
+    live: g => { const R = raids(g), last = R.last; return last && !last.mon && (g.clock || 0) < (R.protectUntil || 0) ? {by: last.by || 'the raiders', won: !!last.won} : null; },
     say: L('won|triumphant|{by} won\'t try that again in a hurry.', 'won|The squads held the gate. Good lads.', 'lost|grieving|They got into the vault. I can\'t believe it.',
       'lost|tense|We\'ll get it back. Three days to do it.', 'Two days\' grace, then we\'re fair game again.', 'Has anyone watched the raid back? I want to see how it went.'),
     ex: L(['won|Did you see {by} run?', 'Back the way they came, carrying their own.'],
@@ -1856,9 +1871,20 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   hallin: L('They\'re in the hall!', 'Through the doors! Meet them at the tables!', 'They\'ve breached the hall. Every blade to me!', 'In the hall now. Use the pillars.', 'Inside! Don\'t let them reach the back.', 'Doors are gone. Fight them here.'),
   hightable: L('Hold the high table!', 'Not past the high seat!', 'Over the tables, behind the pillars. Make them come.', 'Keep the dais. This is our hall.', 'Behind the board! Let them climb to us.', 'We stand where we eat. Hold!'),
   laststand: L('This door holds or nothing does.', 'Last stand. The treasure room stays ours.', 'Nobody touches the vault while I breathe.', 'Back to the door! All of you!', 'Here. We end it here.', 'The strongroom\'s behind me. Come on, then.')};
+/* monsters at the hall (sim/run.js MONRAID): turning out, waves, rooms torn up, the hunt through the grounds, their master */
+export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the household inside, then meet me at the gate.', 'They followed the road right to our door.', 'Tanks up. Healers behind. You know this.'),
+  more: L('There\'s more behind them!', 'Another lot coming up the road!', 'Catch your breath. Here come the rest.', 'Did anyone count these?'),
+  hunt: L('They\'re in! Hunt them down!', 'Spread out, room by room!', 'After them! Don\'t let them settle!', 'In pairs! Nobody goes round a corner alone!'),
+  wreck: L('They\'re smashing the place up!', 'I just swept in there!', 'Get them out of that room!', 'That took the masons a month!'),
+  fight: L('On your left!', 'This one\'s mine!', 'Keep them off the healers!', 'It bites! Of course it bites.', 'Down! Next!', 'Is the household safe?', 'Watch the roofs!', 'Together now, on the big one!', 'They fight better at home. So do we.', 'Drive them back to the road!'),
+  master: L('There it is. The one that leads them.', 'That\'s the master. All together!', 'It came itself. Good.', 'Bring that one down and the rest will run!'),
+  beastout: L('That thing is coming here. Here!', 'Tanks in front, and nobody stands in a line with it!', 'I have seen pictures. The pictures were small.', 'Get the household in. All of them. Now.', 'We hunted for beasts like that. Kind of it to visit.'),
+  beast: L('Gods. Look at the size of it.', 'It just walked through the gate!', 'All together! It is only one!', 'Healers, stay well back from its reach!', 'Mind the ground when it moves!'),
+  win: L('It\'s down! They\'re running!', 'That\'s the master done. Chase them out!', 'Off our land, the lot of you!', 'Somebody fetch a broom. A big one.')};
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-432': {what: 'monsters at the hall: a dungeon stirring, the horde on the road, the fight in the grounds, the days after with rooms wrecked or the hall held', topics: ['mon_stir', 'mon_after']},
   'iq-m5-395': {what: 'the Ashen Cult\'s last raid on the hall, and the Cult broken', topics: ['cult_lastraid', 'cult_broken']},
   'high-dungeons': {what: 'the places the old seat sealed near the hall: their clouds lifting from rank C, and a door won through with its key brought home', topics: ['old_doors', 'door_key', 'far_door', 'far_won']},
   'raid-hall': {what: 'the treasure room behind the great hall and its defence, and the Counting House: the Steward at his desk, the clerks, the couriers and the guard at its door', topics: ['counting_house']},
@@ -2069,6 +2095,7 @@ export const SAMPLES = {
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
+  mon_stir: [{k: 'stir', site: 'Miller\'s Barrow'}, {k: 'march', site: 'Miller\'s Barrow'}], mon_after: [{k: 'wreck'}, {k: 'held', won: true}, {k: 'lost'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
   sight: ['ninemaids', 'ashlow', 'kellwood', 'whitehorse', 'gulllighthouse', 'blacksands', 'beaconhill', 'drownedtower', 'slaggiant', 'wykehall', 'gullhole', 'stbrede'].map(k => ({k, sight: 'the Ring of the Nine Maids'})), hamlet: [['stoneacre', 'Stoneacre'], ['kellbridge', 'Kellbridge'], ['saltcote', 'Saltcote'], ['hythecross', 'Hythe Cross'], ['westmarch', 'Westmarch End'], ['withyholme', 'Withy Holme']].map(([k, place]) => ({k, place})),
@@ -2161,7 +2188,7 @@ TOPICS.push(
     greet: L('Wet one.', 'Get under cover.', 'Mind the mud.', 'Rain\'s not letting up.', 'Keep dry.', 'Boots full of water.', 'Mind the puddles.'),
     gex: L(['Wet enough for you?', 'Wetter than the pond.'], ['Rain\'s easing, maybe.', 'You said that an hour ago.']),
     hand: L(['Bring your cloak. Wet as a ditch.', 'Brought two.'])},
-  {id: 'patrol_raid', feat: ['iq-m5-336a'], where: 'hall', w: 1.4, live: g => patrolOn(g) && g.realm && g.realm.raids && (g.realm.raids.plan || g.realm.raids.live) ? {} : null,
+  {id: 'patrol_raid', feat: ['iq-m5-336a'], where: 'hall', w: 1.4, live: g => patrolOn(g) && g.realm && g.realm.raids && !(g.realm.raids.plan || g.realm.raids.live || {mon: true}).mon ? {} : null,
     say: L('tense|The guards are walking the wall twice as often since the scouts came in.', 'tense|Raiders on the way, and the guards have their halberds out.', 'The guards say they\'ll hold the gate with the wardens.'),
     ex: L(['Are the guards ready?', 'They\'ve been ready since the scouts came in.'], ['Where do the guards go when it starts?', 'The gate. With the wardens.']),
     greet: L('Stay close to the hall.', 'Keep your eyes open.', 'Not long now.', 'Steady.', 'Get the children in.', 'Weapons to hand.'),
