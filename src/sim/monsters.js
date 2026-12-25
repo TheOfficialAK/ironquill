@@ -368,7 +368,7 @@ export function settleMonsters(g, run, feed, trophy){
     if (named){ const was = `${named.given} ${named.title}`, met = (named.met || named.returns + 1);
       trophy({name: `The head of ${was}`, grade: run.grade || 1, fam: named.spec.fam});
       named.deaths = (named.deaths || 0) + 1; named.slainOn = beastClock(g); named.dueAt = beastClock(g) + 8 + rr.int(0, 7); named.title = namedTitle(named);
-      feed(`The guild settles the score: ${was} is slain after ${met} meeting${met > 1 ? 's' : ''}. ${RETURN_LINE[named.spec.fam]}`, true, 2*Math.min(4, named.returns + named.deaths)*(named.deaths > 1 ? .75 : 1)); }      // its first death pays in full, each one after it three quarters (431: clerics at the back slay them five times as often, and the same few paid a win's worth twice over every week or so); capped like their strength: a monster slain for the tenth time is no greater a deed than the fourth (the policing engine's long road: uncapped, it gave 95% of all renown)
+      feed(`The guild settles the score: ${was} is slain after ${met} meeting${met > 1 ? 's' : ''}. ${RETURN_LINE[named.spec.fam]}`, true, 2*Math.min(4, named.returns + named.deaths)*(named.deaths > 1 ? .55 : 1)); }      // its first death pays in full, each one after it a little over half (432, three quarters in 431: clerics at the back slay them five times as often, and the same few paid a win's worth twice over every week or so); capped like their strength: a monster slain for the tenth time is no greater a deed than the fourth (the policing engine's long road: uncapped, it gave 95% of all renown)
     else feed(`${C.name}, a champion, is cut down.`, true, 1);
     return;
   }

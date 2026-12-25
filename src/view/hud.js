@@ -3852,7 +3852,7 @@ export class Hud {
     if (at === id) ly = para('The Company is here now.', x + 10, ly, w - 20, GREEN) + 4;
     else { const from = at || (T0 && (T0.dest || T0.site)) || 'hall', hrs = legHours(G, pathBetween(from, id, G)); ly = para(`About ${Math.max(1, Math.round(hrs))} hours from the Company${at ? '' : ' (once it is done where it is going)'}.`, x + 10, ly, w - 20, DIM) + 4; }
     const N = nextStop(G), on = N && N.place === id, bw = Math.min(170, w - 20), bx = Math.round(x + w/2 - bw/2), why = S && blocked(G, S); ly += 4;
-    if (at !== id && why) ly = para(`The Company can't take it yet: ${why.toLowerCase()}.`, x + 10, ly, w - 20, '#ffb070') + 6;      /* (the reason, not a refused press: as the site's own sheet, the owner, 14 Dec) */
+    if (at !== id && why) ly = para(`The Company can't take it yet: ${why[0].toLowerCase() + why.slice(1)}.`, x + 10, ly, w - 20, '#ffb070') + 6;      /* (the reason, not a refused press: as the site's own sheet, the owner, 14 Dec) */
     else if (at !== id){ this.button(g, bx, ly, bw, on ? 'NEXT STOP: CANCEL' : 'COMPANY: GO HERE NEXT', null, on ? GREEN : GOLD);
       this.hits[this.hits.length - 1].fn = () => { if (!on && !setNext(G, id)){ this.note = {text: 'The Company can\'t go there yet.', t: 0}; return; } if (on) setNext(G, null); this.onGuild && this.onGuild(); this.note = {text: on ? 'The Steward chooses the Company\'s next stop again.' : goLine(G, name), t: 0}; }; ly += 26; }
     if (P){ this.button(g, bx, ly, bw, 'LOOK IN', null, DIM); this.hits[this.hits.length - 1].fn = () => this.open({k: 'town', place: id}); ly += 26; }
@@ -3892,7 +3892,7 @@ export class Hud {
     ly = para(ents.map(e => { const es = entState(G, s, e.k) || {}; return e.name + (e.hidden ? ' (hidden, the guild\'s own)' : '') + ((es.byUntil || 0) > G.clock ? ` (cleared by ${es.by})` : (es.quietUntil || 0) > G.clock ? ' (quiet)' : es.clears ? ` (cleared ${es.clears}x)` : ''); }).join(' · '), x + LX, ly, w - LX - 10, DIM) + 1;
     ly += 4;
     const why = blocked(G, s), here = T0 && T0.site === s.id && T0.phase !== 'home';
-    ly = para(here ? 'The Company is on this contract now.' : why ? `The Company can't take it yet: ${why.toLowerCase()}.` : QS ? 'The Steward takes it for the quest when the Company is ready; squads never take a quest\'s own dungeon. You can send the Company here.' : 'Squads and the Steward take it when it suits their level. You can send the Company here.', x + 10, ly, w - 20, here ? GREEN : why ? '#ffb070' : DIM);
+    ly = para(here ? 'The Company is on this contract now.' : why ? `The Company can't take it yet: ${why[0].toLowerCase() + why.slice(1)}.` : QS ? 'The Steward takes it for the quest when the Company is ready; squads never take a quest\'s own dungeon. You can send the Company here.' : 'Squads and the Steward take it when it suits their level. You can send the Company here.', x + 10, ly, w - 20, here ? GREEN : why ? '#ffb070' : DIM);
     // GO HERE NEXT before the sheet's own catch-all: taps go to the first hit that holds them, and the catch-all pushed
     // first swallowed this button (the user's point 5, 31 Oct)
     if (!why){ const N = nextStop(G), on = N && N.place === s.id, bw = 150, bx = Math.round(x + w/2 - bw/2); ly += 6;

@@ -132,7 +132,7 @@ function mastDraw(x, y, g, torn){ const H = 74, design = heraldryOf(g), cols = g
    cast shadow on the post's stone and a contact shadow where it sits; hacked: two cuts across, a chip */
 const SLANT = {}, SHADOW = {};
 /* a picture's own shape in black, made once (its shadow was filtered to black again every frame, off the chip) */
-const blackOf = K => { const v = document.createElement('canvas'); v.width = K.width; v.height = K.height; const q = v.getContext('2d'); q.drawImage(K, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, v.width, v.height); return v; };
+const blackOf = K => { const v = document.createElement('canvas'); v.width = K.width; v.height = K.height; const q = v.getContext('2d'); q.drawImage(K, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, v.width, v.height); return v; };      /* (drawlint: made once a shield and kept in SHADOW by shieldDraw) */
 function shieldDraw(x, y, z, g, hacked, sl){ const design = heraldryOf(g), cols = guildCols(g).slice(0, 2), key = 'sh2:' + design.div + design.em + cols.join('') + (hacked ? 'h' : '');
   return {x, y, dk: .55, depth: 'carved plaque: sides, lit edge, cast and contact shadow', draw: (c, sx, sy) => { if (!LIV.on) return; const cv = canvasOf(key, 17, 19, p => {
       p.fillStyle = OAK[3]; p.fillRect(14, 2, 2, 15); p.fillRect(2, 16, 14, 2); p.fillStyle = OAK[2]; p.fillRect(14, 2, 1, 14); p.fillRect(2, 16, 12, 1);      // its thickness: the shaded right side and underside

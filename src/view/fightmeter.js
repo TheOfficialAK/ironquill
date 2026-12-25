@@ -20,7 +20,7 @@ const KEPT = new WeakMap();
 export function guildName(G, id){ const L = G && G.realm && G.realm.rivals && G.realm.rivals.list; const q = L && id != null ? L.find(z => z.id === id) : null; return q ? q.name : null; }
 /* first names, with a family initial where two heroes in the table share one (417: two Swithuns read as one listed twice) */
 export function namer(names){ const by = {}; for (const n of names){ const f = String(n).split(' ')[0]; (by[f] || (by[f] = new Set())).add(n); }
-  return n => { const p = String(n).split(' '); return by[p[0]] && by[p[0]].size > 1 && p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0]; }; }
+  return n => { const p = String(n).split(' '); if (p[0] === 'A') return 'Hired blade';      /* (a guild's hired blade has no name of their own: it read "A") */ return by[p[0]] && by[p[0]].size > 1 && p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0]; }; }
 
 /* the lines, kept a moment: [{t, col, v, vcol, head}] */
 function linesOf(run, G, o){ const now = performance.now(), K = KEPT.get(run), mw = o.w || FM.w;

@@ -7417,6 +7417,14 @@ game runs half as fast again as the sim (`src/main.js PACE`), so fights looked s
 - After the first final run: a scheme of the Cult's whose day came while the Company was days inside a dungeon, settled unseen, is settled as the Company comes out, not an hour later (`sim/ashcult.js ashDue`, `sim/changes.js cultDue`, from `sim/trip.js tripBack`); a contract settled at once moves the clock by all its days, so the daily round never saw that day. Watched, nothing changes.
 - Settled in the join: a site's sheet shows IF LOST and SEE THE SET HERE together, and its height counts both (`view/hud.js`); `view/lifetalk.js` keeps both the jokes told at home (named heroes only) and the nameless passer-by.
 
+## iq-m5-432: the release's own changes (25 Dec)
+
+- Joined on 431 (4976eeed): monsters at the hall and raids in the living hall (95f14bbc; its own section above).
+- Everyone down in a raid by monsters costs renown by the lost dungeon's rule (`sim/realm.js lossFrom`, from `sim/monraid.js settleMon` and `sim/gatebeast.js settleGate`): never below the present rank's own line.
+- A line that had waited for room over a talking hall is not said once a raid is on, nor a shout after it (`main.js`, `hallView._late`); the arrival banner waits while a beast's card is open (`view/hud.js seatUp`); a reason on a site's sheet keeps its capitals ("needs rank E"); a guild's hired blade reads so in the damage table, not "A".
+- The UI audit reads the beast's card on the map and in a town, the beast's and the horde's cards, a stirring dungeon's sheet, the hall with a horde in it and a wrecked room's sheet (`tools/uiaudit.cjs`).
+- **The pace:** joined as they came, rank C fell on days 468, 429 and 457 (seeds 4100, 6100, 7300) against 508, 527 and 491 on 431. Not the hordes' own pay: a horde holds the raiders' plan and the two quiet days after it, so other guilds' raids came less often and cost less, and more heroes home and wiser from the fights slew more named monsters. The user, 24 Dec: "drop the ex/renown if needed, but leave the equipments drop rates etc untouched." So a named monster's later deaths pay .55 of the first (.75 in 431, `sim/monsters.js`) and Grade III's renown is .96 (1.05, `sim/realm.js RENOWN_TUNE`): rank C on days 519, 473, 491 and 512 (seeds 4100, 6100, 7300, 8400; average 499) against 508, 527, 491 and 423 (487) on 431. .5 with .95 gave 531, 479, 496, 520, a day past the check's limit; .62 with 1 gave 497, 450, 479, 503, sooner than before. The stored baseline and its 15% untouched.
+
 ## A lost dungeon costs renown (24 Dec, for 431)
 
 The user, 24 Dec: "can we make losing a dungeon us lose renown? in case its not already in place." It was not: a lost run paid up to about an eighth of a win, and more with lieutenants slain.

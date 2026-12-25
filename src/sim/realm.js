@@ -130,8 +130,9 @@ export { RANKS, rankIndex };
    pace stores of 14 to 28 Nov (seed 4100: B on day 1,175, A about 2,400); Grade IV's renown 1.75 (rank C to B is earned
    at Grades I to IV) and V to VIII a quarter more, so B lands near day 930 to 950 and A near 1,910 to 2,120 on seeds
    4100 and 6100; ranks F to C and their thresholds unchanged */
-/* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more) */
-export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.05, 3: 1.05, 4: 1.75, 5: 2.75, 6: 2.25, 7: 1.85, 8: 1.9, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
+/* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more); a part of it given back in iq-m5-432 (1.05 to .96), where raids by monsters had the guild
+   climb sooner than before (24 Dec, the user: "drop the ex/renown if needed") */
+export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.05, 3: .96, 4: 1.75, 5: 2.75, 6: 2.25, 7: 1.85, 8: 1.9, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
 export function renownFor(site, R, first){
   if (!R.won) return 0;      /* (a lost dungeon pays nothing: it costs, renownLoss below) */
   const g = site.grade; let n = 5*Math.pow(g, RENOWN_TUNE.exp);
