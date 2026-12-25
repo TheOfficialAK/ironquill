@@ -9,13 +9,14 @@
    - Nobody gains: a stash piece the stash keeps stays (kept for later, a spare, a set's only copy); otherwise scrapped
      or sold by the one rule clearStash uses (sim/guild.js clearWay: scrapped when the guild needs what it gives, or by
      the Purse without a smith; sold when not worth the scrap). A piece on a shelf or the floor is simply no gain.
+   G.nowOf: the guild with a contract's heroes as they stand (view/itemcard.js nowGuild), kept apart from its record.
    Reads only: no dice, nothing written. Cached a moment per piece so a list can ask for every row each frame. */
 import { canUse, slotFor, sellPrice, salvageYield, MATERIALS, ALL_SLOTS } from './items.js';
 import { fitGain } from './run.js';
 import { gearOrder, planNow, STASH_KEEP, buyFor } from './gearfirst.js';
-import { keptFor, keptFrom, gearSpot } from './gear.js';
+import { keptFor, keptFrom, ordered, orderLine } from './gear.js';
 import { clearWay, clearNeed } from './guild.js';
-import { keepSetPiece } from './sets.js';
+import { keepSetPiece, lastOf } from './sets.js';
 import { spct } from './numfmt.js';
 
 const members = G => ((G.company || {}).members || []).filter(n => G.heroes && G.heroes[n]);
@@ -47,9 +48,10 @@ function guildSig(G){ const S = G.stash || [], P = packItems(G), k = `${Math.flo
   if (m && m.k === k) return m.sig;
   const sig = `${k}|${S.map(q => q.uid).join(',')}|${P.map(q => q.uid).join(',')}|${(G.charter || {}).purse || ''}|${(G.charter || {}).fitGear || ''}|${Object.values(G.heroes || {}).map(h => h.lv || 1).join(',')}`;
   SIGS.set(G, {k, sig}); return sig; }
+export const forgetVerdict = it => CACHE.delete(it);      // (a piece just kept or ordered: read afresh at once, the clock may be stopped)
 export function gearVerdict(G, it, where){
   if (!G || !it) return null;
-  const sig = `${where || ''}|${guildSig(G)}`, c = CACHE.get(it);
+  const sig = `${where || ''}|${G.nowOf || ''}|${guildSig(G)}`, c = CACHE.get(it);
   if (c && c.sig === sig) return c.v;
   const v = work(G, it, where); CACHE.set(it, {sig, v}); return v; }
 function work(G, it, where){
@@ -57,7 +59,7 @@ function work(G, it, where){
   const gold = sellPrice(it), mats = matsWord(it), base = {all, gainers, gold, mats, gain: 0, who: null};
   const out = o => Object.assign(base, o);
   if (W) return out({k: 'worn', who: W, line: `Worn by ${W}.`, short: `Worn by ${first(W)}`, tip: 'verdict'});
-  if (keptFor(G, it)) return out({k: 'kept', who: it.keepFor, line: `Kept for ${it.keepFor}, by your choice.`, short: `Kept for ${first(it.keepFor)}`, tip: 'keepFor'});
+  if (keptFor(G, it)) return out({k: 'kept', who: it.keepFor, line: ordered(G, it) ? orderLine(G, it) : `Kept for ${it.keepFor}, by your choice.`, short: `Kept for ${first(it.keepFor)}`, tip: 'keepFor'});
   if (it.forHero && G.heroes[it.forHero]) return out({k: 'made', who: it.forHero, line: `Made for ${it.forHero}: it waits at the forge for them.`, short: `Made for ${first(it.forHero)}`, tip: 'tre:commission'});
   /* gear goes to the next hero in line (the gear order, the owner's rule: "pass to the next hero that needs it"), not to the
      biggest gain; when someone else would gain more, the verdict says so, so the order never reads as a mistake (14 Dec) */
@@ -65,6 +67,7 @@ function work(G, it, where){
     return out({k: 'give', who: b.name, gain: b.gain, slot: b.slot, line: other ? `Next in line: ${b.name}, ${gainWord(b.gain)} overall.` : `Better for ${b.name}: ${gainWord(b.gain)} overall.`,
       short: other ? `Next in line: ${first(b.name)} ${gainWord(b.gain)}` : `Better for ${first(b.name)}: ${gainWord(b.gain)}`, most: other ? `${other.name} would gain most: ${gainWord(other.gain)}.` : null, tip: 'verdict'}); };
   if (inStash){ const Wk = planNow(G).get(it.uid);
+    if (Wk && Wk.set && G.heroes[Wk.who]) return out({k: 'setkeep', who: Wk.who, line: `For ${Wk.who} with the rest of its set: whole, it beats what they wear.`, short: `Whole set for ${first(Wk.who)}`, tip: 'setPlan'});
     if (Wk && (Wk.k === 'held' || Wk.k === 'now') && G.heroes[Wk.who]){ const b = all.find(q => q.name === Wk.who); if (b && b.ok) return give(b); }
     if (Wk && Wk.k === 'soon') return out({k: 'soon', who: Wk.who, lv: Wk.lv, line: `Kept for ${Wk.who}: better for them from level ${Wk.lv}.`, short: `For ${first(Wk.who)} at level ${Wk.lv}`, tip: 'stashRule'});
     if (Wk && Wk.k === 'spare') return out({k: 'spare', cls: Wk.cls, line: `Nobody gains from it now: kept as a spare for a new ${Wk.cls}.`, short: `A spare for a new ${Wk.cls}`, tip: 'stashRule'}); }
@@ -80,7 +83,7 @@ function work(G, it, where){
     return out({k: 'none', who: soon ? soon.who : null, lv: soon ? soon.lv : null, line: soon ? `Nobody gains from it now. ${soon.who} could wear it better from level ${soon.lv}.` : 'Nobody here gains from it.', short: 'No one gains', tip: 'verdict'}); }
   if (it.locked) return out({k: 'locked', line: 'Nobody gains from it: locked in the treasure room, it stays.', short: 'Locked', tip: 'locked'});
   if (it.keepsake || it.maker) return out({k: 'keepsake', line: it.keepsake ? 'A keepsake: never sold or scrapped.' : 'A maker\'s one of a kind: the Steward keeps it.', short: it.keepsake ? 'A keepsake' : 'Kept', tip: 'verdict'});
-  if (keepSetPiece(G, it)) return out({k: 'setkeep', line: 'Nobody gains from it now: the guild\'s only copy of this set piece is kept.', short: 'Kept for its set', tip: 'itemSet'});
+  if (keepSetPiece(G, it) || (inPack && lastOf(G, it))) return out({k: 'setkeep', line: 'Nobody gains from it now: the guild\'s only copy of this set piece is kept.', short: 'Kept for its set', tip: 'itemSet'});
   if (inPack){ const soon = soonFor(G, it); if (soon) return out({k: 'soon', who: soon.who, lv: soon.lv, line: `Kept for ${soon.who}: better for them from level ${soon.lv}.`, short: `For ${first(soon.who)} at level ${soon.lv}`, tip: 'stashRule'}); }
   const way = clearWay(G, it, clearNeed(G)), at = inPack ? ' at the hall' : '';
   if (way === 'sell') return out({k: 'sell', way, line: `Nobody gains from it: sell it${at} for ${gold} G.`, short: `No one gains: sell, ${gold} G`, tip: 'verdictSell'});
@@ -90,18 +93,14 @@ function soonFor(G, it){ for (const n of members(G)){ const h = G.heroes[n]; if 
     for (let a = 1; a <= STASH_KEEP.soon; a++) if (canUse(h.cls, it, (h.lv || 1) + a)){ if (fitGain(h, it, slotFor({cls: h.cls, gear: h.gear || {}}, it)).ok) return {who: n, lv: (h.lv || 1) + a}; break; } }
   return null; }
 const first = n => String(n || '').split(' ')[0];
-/* can the hero the verdict names take the piece from where it is, now: 'stash' (at the hall), 'pack' (with the Company) */
-export function giveReach(G, v, it){ if (!v || v.k !== 'give' || !G.heroes[v.who]) return null; const s = gearSpot(G, v.who);
-  if ((G.stash || []).includes(it)) return s === 'hall' ? 'stash' : null; if (packItems(G).includes(it)) return s === 'company' ? 'pack' : null; return null; }
 
 /* the tips (added by view/tips.js), each with a HOW */
 export const VERDICT_TIPS = {
-  verdict: {title: 'The verdict', what: 'The one line at the top of a piece\'s card: who it is better for, or that nobody gains from it and what becomes of it. The card, the shops, the pack and the stash all say the same.', forWhat: 'Knowing at a glance what to do with a piece.', how: 'Better means stronger overall, by about 2% or more: the Steward\'s own rule. It goes to the first who gains, founders first, then seats 5 and 6: NEXT IN LINE names that hero, and the small line under it who would gain most. If nobody gains, it is scrapped when the guild needs what it gives, else sold.', page: 'reading'},
-  overallGain: {title: 'Overall', what: 'One number for how much stronger a hero is with the piece than with what they wear: their damage, toughness and healing a second, weighted by what their place in the party is judged by.', forWhat: 'Comparing pieces with one number instead of several that can pull both ways.', how: 'A piece counts as better at about 2% or more. The lines under it say which of the hero\'s numbers move most.', page: 'reading'},
+  verdict: {title: 'The verdict', what: 'Who a loose piece goes to, or what becomes of it when nobody gains from it. The card, the shops, the pack and the stash all go by the same.', forWhat: 'Knowing at a glance what to do with a piece.', how: 'Better means stronger overall, by the Steward\'s own rule. It goes to the first who gains: the founders first, then seats 5 and 6, then the rest of the guild. If nobody gains, it is scrapped when the guild needs what it gives, else sold.', page: 'reading'},
+  overallGain: {title: 'Overall', what: 'One number for how much stronger a hero is with the piece than with what they wear, or with nothing there when they have it on: their damage, toughness and healing a second, weighted by what their place in the party is judged by.', forWhat: 'Comparing pieces with one number instead of several that can pull both ways.', how: 'The numbers beside it are what it is made of. A healer is judged by healing first, the front by toughness, a fighter by damage; a number marked not counted changes too, but not this one.', page: 'reading'},
   verdictSell: {title: 'Not worth the scrap', what: 'Nobody gains from the piece, and the guild needs nothing it would salvage into, so it is sold.', forWhat: 'Gold for what nobody wears.', how: 'SELL sells it now. Left alone, the Steward sells it when he clears the stash. Keep it for a hero or lock it to keep it.', page: 'reading'},
   verdictScrap: {title: 'Scrap it', what: 'Nobody gains from the piece, and what it salvages into is worth more to the guild than its price: materials a room or the forge needs.', forWhat: 'Materials for building and the forge.', how: 'SCRAP salvages it now. Left alone, the Steward salvages it when he clears the stash. Keep it for a hero or lock it to keep it.', page: 'reading'},
-  whoGains: {title: 'Who gains', what: 'The heroes this piece is better for, in the order gear goes, each with how much stronger it makes them overall. Only a piece nobody wears lists them.', forWhat: 'Seeing who a piece suits before you give or buy it.', how: 'Tap a name to set the card against what that hero wears. SHOW ALL lists everyone who could wear it, those it would not better too.', page: 'reading'},
   wornStays: {title: 'Worn gear stays', what: 'A piece a hero wears is never offered to anyone else. It moves on only when something better for its wearer replaces it.', forWhat: 'One rule for gear: it is better or it is not.', how: 'A replaced piece goes to the next hero it is better for; if nobody gains, it is scrapped, or sold when not worth the scrap. In a dungeon gear stays as it is until the Company is out.', page: 'reading'},      /* (412, the owner, 19 Dec) */
-  cardDetails: {title: 'Details', what: 'The fine print of a piece: how it is made and how it looks, who made it, where it was found, and the wearer\'s condition.', forWhat: 'The fine print, out of the way until you want it.', how: 'Tap DETAILS on a card to open it; tap again to fold it. Who can wear it and what it sells for are on the card itself.', page: 'reading'},
-  rollWord: {title: 'How well it rolled', what: 'Each affix rolls in a range for its tier. Rolled high is in the top third, middling the middle, rolled low the bottom third; a top roll is in the top tenth.', forWhat: 'Telling a good roll from a poor one of the same affix.', how: 'The tier follows the piece\'s power: finer and deeper finds roll higher tiers. A reforge at the forge (tier 2) rolls the affix its wearer wants least again.', page: 'reading'}
+  cardDetails: {title: 'More about it', what: 'Everything else about a piece: what a hero of this kind is judged by, how good each bonus is, its set piece by piece, its item power, who can wear it and from what level, what it sells for, how it is made and how it looks, who made it, where it was found, and its condition.', forWhat: 'Keeping the front of the card short.', how: 'Tap MORE ABOUT IT on a piece\'s card. BACK brings you to the front of the card again.', page: 'reading'},
+  rollWord: {title: 'How good a bonus is', what: 'How strong this bonus came out against the most it could have been. Strong is in the top third, fair the middle, weak the bottom third; the best is in the top tenth.', forWhat: 'Telling a good bonus from a poor one of the same kind.', how: 'The tier follows the piece\'s power: finer and deeper finds roll higher tiers. A reforge at the forge (tier 2) rolls the affix its wearer wants least again.', page: 'reading'}
 };

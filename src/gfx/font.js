@@ -54,6 +54,7 @@ export const RUNS = {on: true, alpha: true, cap: 3000, px: 2e6, seen: 6000, made
    text that changes every few frames kept again and again) at most RUNS.rate new kept lines a second: past it a line is
    written by its glyphs (one drawImage a letter, no canvas made), as a line seen once is */
 let rateT = 0, rateN = 0;
+export const glyphOf = ch => G[ch] || G['?'];      // (a letter's rows of pixels, for gfx/bigtext.js)
 const RUN = new Map(), SEEN = new Set(); let runPx = 0;
 const H_MAX = Math.max(...Object.values(G).map(gl => gl.length));
 function runOf(str, col, tight, nums){
@@ -172,7 +173,7 @@ export function text(g, str, x, y, col, align, shadow){
 }
 /* marks a line with the width it has: text() draws it whole, tightening its word gaps if it runs long (nothing is ever cut) */
 export function fit(str, width){ const s = new String(fillGuild(String(str))); s.maxw = width; return s; }
-/* wraps to a pixel width; returns lines */
+/* wraps to a pixel width; returns lines (widthOf: the letters' measure, gfx/bigtext.js has its own) */
 /* lines broken the way a typesetter would (the UI engine's rule, the user, 31 Oct): a short word that leans on the next
    one (a, an, the, of, to, in, on, at, by, and, or, I) never ends a line but goes down with the word it belongs to, and
    a last line is not left with one lonely word when the line above can spare one */
@@ -195,9 +196,9 @@ export function wrapKeep(str, width, keep){ let s = fillGuild(String(str)); cons
   const lines = wrap(s, width).map(l => l.split(HOLD).join(' '));
   const A = globalThis.__IQ_AUDIT; if (A && A.on) for (const p of keep || []){ const q = fillGuild(String(p)); if (q && textWidth(q) <= width && String(str).includes(p)) (A.whole || (A.whole = [])).push({str: q, lines: lines.slice(), w: width}); }
   return lines; }
-export function wrap(str, width){
+export function wrap(str, width, widthOf = textWidth){
   const words = keepRanges(fillGuild(String(str)).split(' ')), lines = []; let cur = [];
-  const fits = a => textWidth(a.join(' ').split(HOLD).join(' ')) <= width;
+  const fits = a => widthOf(a.join(' ').split(HOLD).join(' ')) <= width;
   for (const w of words){ const t = cur.concat(w);
     if (cur.length && !fits(t)){ let carry = [];
       while (cur.length > 1 && BINDS.test(cur[cur.length - 1])) carry.unshift(cur.pop());
@@ -207,7 +208,7 @@ export function wrap(str, width){
   if (cur.length) lines.push(cur.join(' '));
   const n = lines.length;
   if (n >= 2 && !lines[n - 1].includes(' ')){ const prev = lines[n - 2].split(' ');
-    if (prev.length >= 3 && !BINDS.test(prev[prev.length - 2])){ const nl = prev[prev.length - 1] + ' ' + lines[n - 1]; if (textWidth(nl.split(HOLD).join(' ')) <= width){ prev.pop(); lines[n - 2] = prev.join(' '); lines[n - 1] = nl; } } }
+    if (prev.length >= 3 && !BINDS.test(prev[prev.length - 2])){ const nl = prev[prev.length - 1] + ' ' + lines[n - 1]; if (widthOf(nl.split(HOLD).join(' ')) <= width){ prev.pop(); lines[n - 2] = prev.join(' '); lines[n - 1] = nl; } } }
   return lines;
 }
 

@@ -36,7 +36,7 @@ import { HUNT_TIPS } from '../sim/hunts.js';
 import { PROSPER_TIPS } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { FINISH_TIPS } from '../sim/livery.js';      // a room's finishing touches past tier V (iq-m5-341)
 import { ASH_TIPS } from '../sim/ashcult.js';
-import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS, CHRON_TIPS, HERO_PAGE_TIPS, SWAP_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
+import { NEXT_TIPS, GEAR_LIST_TIPS, BUILD_LIST_TIPS, SVC_LIST_TIPS, FINDER_LIST_TIPS, RECENT_TIPS, GUILD_LIST_TIPS, CHRON_TIPS, HERO_PAGE_TIPS, SWAP_TIPS, PICK_TIPS } from './nexttips.js'; import { CHARTER_TIPS } from './charterparts.js';      // NEXT STOP made clear (iq-m5-334n)      // the beasts made usable (iq-m5-330)
 import { setTips } from '../sim/sets.js'; import { SHOW_TIPS } from './setshow.js';
 import { THEFT_TIPS } from '../sim/theft.js';      // stolen pieces won back (413)
 import { TYPE_TIPS as HERO_TYPE_TIPS } from '../sim/types.js';
@@ -185,7 +185,7 @@ export const TIPS = {
   bestiary: {title: 'The Bestiary', what: 'The guild\'s record of every kind of monster met and put down.', forWhat: `Kills raise a family's tier (+1% to +4% damage and armour against it). The top tier, every role and ${BEST_CHAMPS} champions complete it: +${pc(BEST_DONE)}, and +10% gold and loot.`},
   bestiaryNorth: {title: 'The North', what: 'The Bestiary\'s chapter for the families of the far north: the Stormwings, the Moonborn, the weald beetles, the Shardborn, the Aurora Host, the Gaunt and the Finfolk.', forWhat: 'Each family\'s tier, roles and champions work as the south\'s do.', how: 'A family appears here once the guild has met it in the north. Kill its kind to raise its tier; meet every role and put down its champions to complete it.', page: 'bestiary'},
   champion: {title: 'Champions', what: 'A stronger monster that leads a pack, about one contract in four from Grade II.', forWhat: 'One that downs a hero and gets away takes a name and comes back stronger. Champions slain count towards the Bestiary.'},
-  named: {title: 'Named monsters', what: 'A champion that downed a hero and lived, now with a name of its own.', forWhat: 'It returns stronger each time, even after it is slain. Slaying one with the Company is a legendary deed.'},
+  named: {title: 'Named monsters', what: 'A champion that downed a hero and lived, now with a name of its own.', forWhat: 'It returns stronger each time, even after it is slain. Every death pays renown, the first in full and later ones a little less, and its head for the trophies. Slaying one with the Company is a legendary deed.'},
   masters: {title: 'Masters of the sites', what: 'Every dungeon site has its own master at the bottom: a great beast, a lord of the dead or a priest of the Cult, each with its own moves, servants and size.', forWhat: 'The first time one falls, the Bestiary writes it down and its head goes up in the hall. Each fights about as hard as its grade allows, so a party at its level wins about four times in five.',
     how: 'Clear a site to meet its master; tap the boss in a fight to read its moves. The site\'s sheet on the realm map names it before you go.', page: 'contracts'},
   roles: {title: 'Roles', what: 'What a monster does in a fight: brute, skirmisher, archer, caster, healer or summoner.', forWhat: 'Beating every role of a family is part of completing its Bestiary chapter.'},
@@ -310,7 +310,7 @@ export const TIPS = {
   'order:train': {title: 'Train', what: 'The squad stays at the hall and drills in the training yard, as a hero on the Training job does; without a yard they drill a little.', forWhat: 'XP for a squad too green for the contracts the guild can take.'},
   'order:follow': {title: 'Follow the Company', what: 'A day behind the Company, the squad takes the contract nearest to where the Company went; it waits at the hall while the Company is home.', forWhat: 'Hands close by: a squad at the same dungeon carries the Company out if it all goes down there.'},
   squadPurse: {title: 'A squad\'s purse', what: 'The squad\'s own takings: what it keeps of its contracts and quests after the guild\'s tenth.', forWhat: 'It pays the squad\'s wages first; the guild pays only what it cannot. A purse holds a month of wages; the rest goes on the squad\'s kit and keep. A squad home from a loss with its purse near empty rests a while on half a wage.'},
-  renownPool: {title: 'The renown pool', what: 'One share of renown for all the squads together: with more out earning than one, each brings a part of a squad\'s share; their Bestiary kills and what they bring the stash (gear, gems, books, relics) are shared the same way.', forWhat: 'Many squads bring about what one did, so the road to rank S stays as long as it was. The Company\'s own renown is never pooled.'},
+  renownPool: {title: 'The renown pool', what: 'One share of renown for all the squads together: with more out earning than one, each brings a part of a squad\'s share; their Bestiary kills and what they bring the stash (gear, gems, books, relics) are shared the same way. What one of the Company needs always comes home.', forWhat: 'Many squads bring about what one did, so the road to rank S stays as long as it was. The Company\'s own renown is never pooled.'},
   squadCard: {title: 'A squad\'s card', what: 'One squad of the guild: who leads it, its standing order, where it is and what it is doing, its purse, its record and its heroes.', forWhat: 'Seeing a squad whole and acting on it: its captain, its order, calling it home, following it on the map, and moving its heroes.'},
   noSquad: {title: 'Heroes in no squad', what: 'Heroes outside the Company who serve in no squad: at the hall on their job, waiting for a squad with room, or kept out of the squads by you.', forWhat: 'Seeing who is free for a squad and why each one is not in one.'},
   callHome: {title: 'Calling a squad home', what: 'Turns a squad back for the hall: on its outward road it turns at once, in a dungeon it comes home once that contract is done.', forWhat: 'Bringing heroes home when the hall needs them, or to move them between squads.'},
@@ -699,7 +699,7 @@ const HOW = {
   trophies: 'Clear a site for the first time and its boss\'s head is hung in the hall; named monsters slain, the Long Hunt and the King\'s Lists add more. Raise the Trophy hall to make them count; TROPHIES on the HALL card says where each hangs.',
   bestiary: 'Fight: every kill counts, the squads\' at half. Read each chapter in THE BESTIARY (COLLECTIONS on the Guild screen).',
   champion: 'They come by themselves, about one contract in four from Grade II. Slaying three of a family is part of its chapter.',
-  named: 'It always comes back, a while later and stronger: slay it with the Company when it does. A slain named monster may carry a relic and counts as a deed of legend.',
+  named: 'It always comes back, a while later and stronger: slay it with the Company when it does. Its row says how often the guild has slain it and what its next death pays. A slain named monster may carry a relic and counts as a deed of legend.',
   roles: 'Beat at least one of each role of a family; the BESTIARY marks those beaten.',
   charter: 'Set it on the CHARTER (a tile of the Guild screen), and change it whenever you like.',
   temperament: CHARTER_TAB, purse: CHARTER_TAB, care: CHARTER_TAB,
@@ -983,7 +983,7 @@ export function tipOf(s){
 addTips(SCENE_TIPS);
 addTips(COLOUR_TIPS);      /* the guild's colours read (L1A, iq-m5-345) */
 addTips(METER_TIPS);      /* the fight's meter and the contract's summary (sim/meter.js) */
-addTips(NEXT_TIPS); addTips(RECENT_TIPS); addTips(CHRON_TIPS); addTips(HERO_PAGE_TIPS); addTips(SWAP_TIPS);      // RECENT (iq-m5-334z)
+addTips(NEXT_TIPS); addTips(RECENT_TIPS); addTips(CHRON_TIPS); addTips(HERO_PAGE_TIPS); addTips(SWAP_TIPS); addTips(PICK_TIPS);      // RECENT (iq-m5-334z)
 addTips(GEAR_LIST_TIPS);      // THE STASH and THE FORGE made clear (iq-m5-334s)
 addTips(BUILD_LIST_TIPS);      // BUILD and YOUR BUILD QUEUE made clear (iq-m5-334w)
 addTips(SVC_LIST_TIPS);      // a town's SERVICES made clear (iq-m5-334x)

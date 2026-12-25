@@ -510,8 +510,9 @@ export function heroFight(h, gear){
    for the front, healing a second for a healer; the paladin weighs all three, and each seat a little of the others. It
    is fitted when that number rises by more than FIT.bar (about 2%). A piece that moves no fight number at all (a
    trinket of fortune, a ring of greed) is weighed by the older reckoning (sim/items.js score). Reads only. */
-/* a legendary or ancestral: never sold or left behind (the owner, 12 and 20 Dec; sim/guild.js BIG_FIND reads the same) */
-export function BIG_PIECE(it){ return !!it && (it.rar === 'leg' || it.rar === 'anc'); }      // (a declaration, so the modules that import run.js in a ring can read it at once)
+/* a legendary, an ancestral or a piece of a set, epic ones too: never sold or left behind (the owner, 12 and 20 Dec; the
+   sets 433: an epic set's only copy could be sold out of the pack; sim/guild.js BIG_FIND reads the same) */
+export function BIG_PIECE(it){ return !!it && (it.rar === 'leg' || it.rar === 'anc' || !!it.set); }      // (a declaration, so the modules that import run.js in a ring can read it at once)
 export const FIT = {bar: .02, flat: .0015, down: -.0005};      // (down: the card's own number falls by more than this, never fitted: the card shows a change from 0.05%)
 /* what a hero's powers add to the three numbers, roughly (sim/powers.js powerFit) */
 export function pwFitOf(h, pw){ const o = {dps: 0, tough: 0, hps: 0}, ids = Object.keys(pw || {}); if (!ids.length) return o;
@@ -1871,7 +1872,7 @@ function obtain(run, finder, it){
   if ((it.rar === 'leg' || it.rar === 'anc') && !it.from) it.from = {how: 'found', who: finder.name};      /* where it came from, for its card (iq-m5-324a): the place and the day are set as the contract is settled (guild.js settle); words only, never read by the fight */
   if (it.set && run.setNeed && (run.setNeed[it.set.id] || []).length === 1 && run.setNeed[it.set.id][0] === it.set.p && SETS[it.set.id]){ logLine(run, `SET COMPLETE! ${finder.name} finds ${the(it.name)}: the last piece of ${SETS[it.set.id].name}.`, 'gold'); run.setNeed[it.set.id] = []; }      // (iq-m5-305)
   if (finder.ally != null){ (run.allyFinds || (run.allyFinds = [])).push({name: it.name, rar: it.rar, by: finder.name, guild: finder.guild}); logLine(run, `${finder.name} of ${the(finder.guild)} bags ${the(it.name)} for their own guild.`); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }      /* (the parties beside the Company keep what they pick up, iq-m5-330b) */
-  const cands = standing(run).filter(h => h.ally == null && canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main, down: F.down, card: F.card, cm: F.cm}; }).filter(c => c.up > 0 && !c.down).sort((a, b) => b.up - a.up);
+  const cands = standing(run).filter(h => h.ally == null && canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main, down: F.down, card: F.card, cm: F.cm, ok: F.ok || !((h.gear || {})[sl] || {}).pinned}; }).filter(c => c.up > 0 && !c.down && c.ok).sort((a, b) => b.up - a.up);
   if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags ${the(it.name)} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
   let pick = cands[0]; const mine = cands.find(c => c.h === finder);
   if (mine && (mine.up >= pick.up*.6 || run.r() < .3)) pick = mine;

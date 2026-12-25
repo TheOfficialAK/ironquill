@@ -59,6 +59,7 @@ const SITES = [
   ['src/view/togethersheet.js', /askFirst\(h, \{title: 'Call off the guild raid\?'/, 'a guild raid called off from the Waiting Room'],
   ['src/view/graidsheet.js', /askFirst\(h, \{title: 'Call off the guild raid\?'/, 'a guild raid called off from its plan'],
   ['src/view/mustersheet.js', /askFirst\(h, \{title: `Make \$\{n\} captain/, 'a new captain'],
+  ['src/view/mustersheet.js', /askFirst\(h, \{title: `Move \$\{r\.n\} to \$\{q\.name\}\?`/, 'a squad\'s open seat filled from another squad'],
   ['src/view/hud.js', /askFirst\(this, \{title: `Hire a \$\{className\(p\.cls\)\} no squad needs\?`/, 'a hire nobody asked for'],
   ['src/view/dismisssheet.js', /askFirst\(h, \{title: `Take \$\{n\} out of \$\{P\.k === 'company'/, 'a hero page\'s REMOVE FROM PARTY'],
   ['src/view/trecards.js', /spendAsk\(h, label, fn, col, lines\)/, 'the Treasury\'s spends']];

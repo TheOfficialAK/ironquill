@@ -9,7 +9,7 @@
    On the shop's sheet (in person only, while the Company is in that town) the player may ask one of the Company to buy a
    piece for themselves: ASK <NAME> TO BUY. It goes on only if that hero can use it (calling and level), the guild has the
    price, and paying it leaves the purse above the reserve the Charter keeps (sim/steward.js reserve); the hero walks to
-   the shop, pays, and puts it on at once (CHOSEN BY YOU: the Steward never swaps it), or, when the pack's hands are
+   the shop, pays, and puts it on at once (CHOSEN BY YOU: it stays until something better comes in), or, when the pack's hands are
    full, it is kept for them in the pack. Read-only to look at: nothing here changes the guild except askBuy. */
 import { shelf, inPerson, companyIn, SERVICE_USE } from './services.js';
 import { canUse, slotFor } from './items.js';

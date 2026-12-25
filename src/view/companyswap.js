@@ -7,18 +7,15 @@
    hero read against the seat the Company lacks.
    The figures are the item card's own (sim/itemread.js numsOf: gear, skills, level and calling), the seat's needs the
    party rule's and the Steward's (sim/classes.js, sim/wanted.js). Reads the guild and writes nothing but by promote. */
-import { nine } from '../gfx/draw.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
-import { chip } from './header.js';
 import { askFirst } from './askfirst.js';
 import { callingParts, PATH_COL } from './calling.js';
-import { drawPortrait } from './gearart.js';
-import { heroLayers } from './world.js';
 import { headBox, groupTitle, stickTitles } from './mustersheet.js';
+import { NUM, PART_CHIPS, partsOf, squadLoss, squadUnder, whereTag, figure, first, up, face, fits, underChip, pickRow, pickChips } from './pickrow.js';      // the row and the chips every such list shares (433)
 import { whole, signed } from '../sim/numfmt.js';
 import { CLASS_INFO, isFront, isHealer, isRanged, lacking } from '../sim/classes.js';
 import { ROLES, roleNeeds, fitsRole } from '../sim/wanted.js';
-import { fixCompany, swapWhy, swapWhat, promote, companyOut, stewardSeat, isFounder, seatsFor, heroWhere } from '../sim/company.js';
+import { fixCompany, swapWhy, swapWhat, promote, companyOut, stewardSeat, isFounder } from '../sim/company.js';
 import { companyGoal, trek, rejoinOf } from '../sim/rejoin.js';
 import { squadOf } from '../sim/squads.js';
 import { loanOf } from '../sim/loans.js';
@@ -30,34 +27,6 @@ import { HOUR } from '../sim/realm.js';
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070';
 export const SWAP = {best: 5, enough: .6, same: .015, away: .1, hurt: .25, short: .1};      // stand-ins suggested; the share of the leaver's strength that is enough; "as much" within this; what being away, hurt or missed by a squad takes off a suggestion
 
-/* what a hero does in a fight, the chips' four kinds, and the figure each kind is read by */
-export const PARTS = [['front', 'FRONT', isFront, 'tough'], ['heal', 'HEALERS', isHealer, 'hps'], ['close', 'CLOSE', c => fitsRole(c, 'close'), 'dps'], ['range', 'RANGE', isRanged, 'dps']];
-const NUM = {dps: 'damage', tough: 'toughness', hps: 'healing'};
-/* the kinds of seat a calling holds: a cleric heals, a paladin holds the front and heals, a rogue fights close */
-const partsOf = cls => PARTS.filter(p => p[2](cls)).map(p => p[0]);
-const first = n => n.split(' ')[0], up = s => s ? s[0].toUpperCase() + s.slice(1) : '';
-
-/* what a squad is left with once one of it goes, or null when it does as well without them: [short, whole sentence] */
-export function squadLoss(G, n){
-  const q = squadOf(G, n); if (!q) return null;
-  const cls = q.members.map(m => (G.heroes[m] || {}).cls), rest = q.members.filter(m => m !== n).map(m => (G.heroes[m] || {}).cls);
-  if (rest.length < 3) return ['too few to go out', `${q.name} would be too few to go out, and breaks up unless another joins.`];
-  const had = lacking(cls), lost = lacking(rest).find(k => !had.includes(k));
-  if (lost) return lost === 'healer' ? ['nobody left who heals', `${q.name} would have nobody who heals.`] : ['nobody left at the front', `${q.name} would have nobody at the front.`];
-  if (q.leader === n) return ['loses its captain', `${q.name} loses its captain: another of them takes the lead.`];
-  const need = L => roleNeeds(L, L.length).need.filter(z => z.hard).map(z => z.role), was = need(cls), gone = need(rest).find(k => !was.includes(k));
-  return gone ? [ROLES[gone].why === ROLES.far.why ? 'nobody left at range' : 'nobody left who fights close', `${q.name} would have ${gone === 'far' ? 'nobody who fights at range' : 'nobody who fights close'}.`] : null;
-}
-/* where a hero is, a word or two that always fit, and whether they could go this minute */
-function whereTag(G, n){
-  const h = G.heroes[n], T0 = G.realm.trip, L = loanOf(G, n), rq = rejoinOf(G, n), q = squadOf(G, n);
-  if (T0 && companyOut(G) && (T0.party || []).includes(n)) return {tag: 'WITH THE COMPANY', col: GREEN, now: true};
-  if (injured(G, h) || (rq && rq.phase !== 'road')) return {tag: 'MENDING', col: AMBER, hurt: true};
-  if (L) return {tag: L.kind === 'finder' ? 'ON A RUN' : L.kind === 'tourney' ? 'AT THE TOURNEY' : L.kind === 'together' ? 'ON A HUNT' : 'LENT OUT', col: AMBER};
-  if (rq) return {tag: 'ON THE ROAD', col: AMBER};
-  if (q && q.trip && (q.trip.party || q.members).includes(n)) return {tag: heroWhere(G, n) === 'SQUAD CONTRACT' ? 'OUT ON A JOB' : 'ON THE ROAD', col: AMBER};
-  return {tag: 'AT THE HALL', col: GREEN, now: true};
-}
 /* the hours until a hero could be riding with the Company: home from their squad's work, mended, then the road to where
    it is; null when nobody can say (out with another guild, on a road of their own) */
 function joinHours(G, n, road){
@@ -105,22 +74,10 @@ function whyFor(r, L, mine){
   return also ? `${share}, ${d > 0 ? 'and' : 'but'} ${also}.` : `${share}, and ${k2 === 'tough' ? 'about as hard to bring down' : 'hits about as hard'}.`; }
 
 /* one hero's row. o: k the figure compared, L/mine the hero leaving, tall when a line of why is drawn */
-const face = (g, n, h, x, y, dim) => { g.fillStyle = '#121418'; g.fillRect(x, y, 24, 28); if (dim) g.globalAlpha = .5; drawPortrait(g, heroLayers({cls: h.cls, gear: h.gear || {}, name: n}), x + 4, y + 6, 2); g.globalAlpha = 1; };
-const fits = (list, room) => list.find(s => textWidth(s) <= room) || list[list.length - 1];
 function swapRow(h, g, x, w, r, S, k, tall, pick, open){
-  const bh = tall ? 48 : 38, c = callingParts(r.h), rx = x + w - 14, no = !!r.no;
-  const cmp = S.L ? against(k, r.num[k], S.mine[k]) : {word: `${whole(r.num[k])} ${NUM[k]}`, col: DIM};
-  return {h: bh + 3, row: true, draw: by => {
-    nine(g, 'plate', x + 8, by - 2, w - 16, bh, 4); face(g, r.n, r.h, x + 12, by + (tall ? 5 : 2), no);
-    const tx = x + 41, room = (s, gap = 8) => rx - tx - textWidth(s) - gap;
-    T(g, r.w.tag, rx, by + 2, no ? FAINT : r.w.col, 'right'); T(g, fits([r.n, `${first(r.n)} ${r.n.split(/[ -]/).pop()}`, first(r.n)], room(r.w.tag)), tx, by + 2, no ? FAINT : CREAM);
-    T(g, cmp.word, rx, by + 12, no ? FAINT : cmp.col, 'right');
-    { const lv = `LV ${r.lv}`, a = c.cls + (c.sub ? ' · ' : ''), wa = textWidth(a), wl = textWidth(lv); T(g, lv, tx, by + 12, no ? FAINT : DIM); T(g, a, tx + wl + 8, by + 12, no ? FAINT : `rgb(${(CLASS_INFO[r.h.cls] || {}).col || '200,204,212'})`); if (c.sub) T(g, c.sub, tx + wl + 8 + wa, by + 12, no ? FAINT : PATH_COL); }
-    if (no) T(g, fits([r.no, r.no.replace('Would leave the Company with', 'Leaves the Company with')], rx - tx), tx, by + 22, AMBER);
-    else { const j = joinWord(r.join); T(g, j, rx, by + 22, FAINT, 'right');
-      const s = r.squad ? r.loss ? [`${r.squad}: ${r.loss[0]}`, `Their squad: ${r.loss[0]}`, up(r.loss[0])] : [r.squad, 'In a squad'] : ['In no squad']; T(g, fits(s, room(j)), tx, by + 22, r.loss ? AMBER : FAINT); }
-    if (tall) T(g, r.why, tx, by + 33, GOLD);
-    h.hits.push({x: x + 8, y: by - 2, w: 38, h: bh, fn: open, tip: 'swapFace'}, {x: x + 46, y: by - 2, w: w - 54, h: bh, fn: pick, tip: 'swapRow'}); }}; }
+  const cmp = S.L ? against(k, r.num[k], S.mine[k]) : figure(k, r.num[k]);
+  return pickRow(h, g, x, w, {n: r.n, h: r.h, lv: r.lv, tag: r.w, mid: cmp, foot: [joinWord(r.join), FAINT], no: r.no ? [r.no, r.no.replace('Would leave the Company with', 'Leaves the Company with')] : null,
+    under: squadUnder(r), warn: !!r.loss, why: tall ? r.why : null, pick, open, tip: 'swapRow'}); }
 
 /* the page itself, under THE COMPANY's title (view/hud.js companySheet, while m.swap is set) */
 export function swapSheet(h, g, x, y, w, ht, ly){
@@ -140,8 +97,7 @@ export function swapSheet(h, g, x, y, w, ht, ly){
   if (!S.rows.length){ B.push(h.tbGo(g, 'Every hero is already in the Company. Hire more at the tavern.', x + 10, w - 20, FAINT, 4, 'RECRUITS', () => h.open({k: 'recruits', prev: m}), 'recruits')); done(); return; }      /* (no dead end: the owner, 14 Dec) */
   // the chips: the suggested, each kind, everyone
   const tab = m.sp || 'best';
-  { let cx = x + 10; for (const [k, lb] of [['best', 'SUGGESTED'], ...PARTS, ['all', 'ALL']]){ const on = tab === k, cw = textWidth(lb) + 12; if (cx + cw > x + w - 8){ cx = x + 10; ly += h.thumb(4) + 4; }
-      chip(h, g, cx, ly, lb, () => { m.sp = k; }, on ? GOLD : FAINT); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, ly + .5, cw - 1, 13); } h.withTip('swapChips'); h.tallLast(); cx += cw + 4; } ly += 21; }
+  ly = pickChips(h, g, x, ly, w, PART_CHIPS, tab, k => { m.sp = k; }, 'swapChips');
   const pick = n => { const no = swapWhy(G, n, out); if (no){ say(no); return; }
     const go = () => { if (promote(G, n, out)){ h.onGuild && h.onGuild(); say(`${n} joins the Company.`); } m.swap = null; m.sp = null; };
     if (!out){ go(); return; }      /* (filling an open seat takes nobody out: no need to ask) */
@@ -155,11 +111,9 @@ export function swapSheet(h, g, x, y, w, ht, ly){
     if (!S.best.length) B.push(h.tb(g, `Nobody free of the Company does ${out ? `${first(out)}'s` : 'this'} work. The others are under the chips above, and the tavern may have one.`, x + 10, w - 20, FAINT, 4, 'swapBest'));
     const left = S.rows.length - S.best.length; if (left > 0) B.push(h.tb(g, `${whole(left)} more ${left === 1 ? 'hero is' : 'heroes are'} under the chips above, by what they do in a fight.`, x + 10, w - 20, FAINT, 4, 'swapChips'));
   } else {
-    const P = PARTS.find(p => p[0] === tab), L = S.rows.filter(r => !P || r.parts.includes(tab)), k = r => P ? P[3] : S.key || own(r);
-    L.sort((a, b) => (P ? b.num[P[3]] - a.num[P[3]] : b.lv - a.lv) || b.lv - a.lv || (a.n < b.n ? -1 : 1));
-    const can = L.filter(r => !r.no), not = L.filter(r => r.no);
-    if (can.length) B.push(groupTitle(h, g, x, P ? {front: 'THE FRONT', heal: 'HEALERS', close: 'FIGHT CLOSE', range: 'FIGHT AT RANGE'}[tab] : 'EVERYONE', 'swapChips', P ? `most ${NUM[P[3]]} first` : 'highest level first'));
-    for (const r of can) row(r, k(r)); if (not.length) B.push(groupTitle(h, g, x, 'CANNOT TAKE THIS SEAT', 'swapCannot', null, AMBER)); for (const r of not) row(r, k(r));
-    if (!L.length) B.push(h.tb(g, 'Nobody outside the Company does this.', x + 10, w - 20, FAINT, 4, 'swapChips'));
+    const U = underChip(S.rows, tab, r => S.key || own(r));
+    if (U.can.length) B.push(groupTitle(h, g, x, U.title, 'swapChips', U.sub)); for (const r of U.can) row(r, U.key(r));
+    if (U.not.length) B.push(groupTitle(h, g, x, 'CANNOT TAKE THIS SEAT', 'swapCannot', null, AMBER)); for (const r of U.not) row(r, U.key(r));
+    if (!U.L.length) B.push(h.tb(g, 'Nobody outside the Company does this.', x + 10, w - 20, FAINT, 4, 'swapChips'));
   }
   done(); }

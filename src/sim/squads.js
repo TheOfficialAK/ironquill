@@ -111,11 +111,8 @@ function eligible(g){
   const past = pastOldBeds(g);      // (iq-m5-163: until G2, the heroes past the old barracks' beds rest at home on the retainer, sim/hall.js)
   return Object.entries(g.heroes).filter(([n, h]) => !C.members.includes(n) && h.duty === 'party' && !postBound(h) && !lent.has(n) && !past.has(n) && h.sqPin !== 'none').map(([n]) => n);
 }
-/* MOVE TO SQUAD (iq-m5-334k, the user, 24 Nov): your hand on who serves where. h.sqPin is the squad's id you put the hero in
-   (kept there, never traded away for a healer, never taken by another squad), 'none' (kept out of the squads, left to the
-   hall's jobs), or absent (the Steward places them). A move takes effect at once for a squad at home; a hero in a squad
-   that is out moves when it is back. Returns the words said, or why not */
-export function moveToSquad(g, name, to){
+/* why a hero cannot be moved there now, or null: the squad's card asks before it offers them (view/mustersheet.js, 433) */
+export function moveWhy(g, name, to){
   const h = g.heroes[name]; if (!h) return 'No such hero.';
   if (fixCompany(g).members.includes(name)) return `${name.split(' ')[0]} rides with the Company; seats are changed on the Company's card.`;
   const S = fixSquads(g), now = squadOf(g, name), q = to == null || to === 'none' || to === 'auto' ? null : S.list.find(z => z.id === to), first = name.split(' ')[0];
@@ -125,6 +122,15 @@ export function moveToSquad(g, name, to){
   // a squad of five or more takes someone who heals (the owner, 14 Dec): never made five strong without one, nor left so
   if (q && !q.members.includes(name) && needsHealer([...q.members, name].map(n => g.heroes[n].cls))) return `${q.name} would be ${q.members.length + 1} strong with nobody to heal: a squad of ${HEAL_AT} or more takes a Cleric (or a Paladin) first.`;
   if (to !== 'auto' && now && now !== q && needsHealer(now.members.filter(n => n !== name).map(n => g.heroes[n].cls))) return `${now.name} would be left ${now.members.length - 1} strong with nobody to heal. Add a Cleric (or a Paladin) to it first.`;
+  return null;
+}
+/* MOVE TO SQUAD (iq-m5-334k, the user, 24 Nov): your hand on who serves where. h.sqPin is the squad's id you put the hero in
+   (kept there, never traded away for a healer, never taken by another squad), 'none' (kept out of the squads, left to the
+   hall's jobs), or absent (the Steward places them). A move takes effect at once for a squad at home; a hero in a squad
+   that is out moves when it is back. Returns the words said, or why not */
+export function moveToSquad(g, name, to){
+  const no = moveWhy(g, name, to); if (no) return no;
+  const h = g.heroes[name], S = fixSquads(g), now = squadOf(g, name), q = to == null || to === 'none' || to === 'auto' ? null : S.list.find(z => z.id === to), first = name.split(' ')[0];
   if (to === 'auto') delete h.sqPin; else h.sqPin = q ? q.id : 'none';
   if (q) h.duty = 'party';
   // the seat a hero leaves by your hand stays open for you to fill (the owner, 15 Dec, "always allow me to choose"): the

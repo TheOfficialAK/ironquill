@@ -42,7 +42,7 @@ import { drawSetFx } from './setfx.js';
 import { drawTorch, drawLantern, heldPoint, lightKind } from './heldlight.js';
 import { drawFloorItem, pickupFx, drawPickup, stooping, LOOT_RGB, FLOOR_RAR, drawBeam, drawLootPlate, CALL, callOf, CALL_T } from './floorloot.js';
 import { drawSwing, drawHit, drawShot, drawBurst, hitFx } from './gearfx.js';
-import { spr, blit, glow, sprTint, META, atlas, big, pageImg } from '../gfx/draw.js';
+import { spr, blit, glow, sprTint, META, atlas, big, doubled, pageImg } from '../gfx/draw.js';
 import { DEPTH } from '../gfx/depth.js';
 import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
 import { text as T, textWidth, wrap } from '../gfx/font.js';
@@ -341,13 +341,6 @@ function capstoneAt(g, x, T){
 function cresset(g, x, y){ const X = Math.round(x), Y = Math.round(y - CUT); g.fillStyle = '#24222a'; g.fillRect(X - 1, Y + 1, 2, 5); g.fillRect(X - 3, Y - 1, 6, 2); g.fillStyle = '#4a4652'; g.fillRect(X - 3, Y - 1, 6, 1); }
 let LIGHT_ID = 0;
 const PROP_CULL = 96;      // how far off the screen a piece's anchor may stand and still be drawn (px, twice that below the foot: the tallest piece, a ship, stands 110 and a giant's 1.45 times that; iq-m5-287)
-/* a number twice the size (iq-m5-287, view/floatnums.js): the pixel letters drawn once into a small canvas at their own
-   size, with their shadow, and stamped at a whole-pixel scale, so they stay crisp; the last few kept */
-const BIGT = new Map();
-function bigText(g, text, x, y, col, sc){
-  const key = text + '|' + col; let c = BIGT.get(key);
-  if (!c){ const w = textWidth(text) + 2; c = document.createElement('canvas'); c.width = w; c.height = 10; T(c.getContext('2d'), text, w/2, 1, col, 'center', '#1a0e08'); if (BIGT.size > 48) BIGT.delete(BIGT.keys().next().value); BIGT.set(key, c); }
-  const s0 = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x - c.width*sc/2), Math.round(y - (sc - 1)*8 - sc), c.width*sc, c.height*sc); g.imageSmoothingEnabled = s0; return c.width*sc; }
 /* chimney smoke kept (iq-m5-404; the user's iPhone in Highmoor: 2411 draws a frame, a dozen chimneys' puffs each its own
    round fill): a chimney's plume is the same picture over and over, only its puffs further along; each kind's plume is
    painted once at SMOKE_KEEP.frames steps through the time one puff takes to follow the next, and every chimney lays the
@@ -843,7 +836,7 @@ export class WorldView {
           if (n >= 32 || inAV()){ F.l.skip = true; continue; } }      /* (no room left above, or in the HUD's own boxes, the chronicle and party panel among them: unsaid this frame rather than drawn over another) */
         laid.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h}); F.l.drawX = F.x; F.l.drawY = F.y; (globalThis.__IQ_FLOATS || {}).on && globalThis.__IQ_FLOATS.boxes.push({x: F.x - F.w/2, y: top(), w: F.w, h: F.h, text: F.l.text});
         if (F.l.call && (F.l.alpha == null || F.l.alpha > .3)) tbox('callout', F.x - F.w/2, top(), F.w, F.h, F.l.text); } }
-    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = (l.alpha == null ? 1 : l.alpha)*(l.fade ? .2 : 1); const lx = l.drawX != null ? Math.round(l.drawX) : Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? bigText(g, l.text, lx, ly, l.col, l.sc) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
+    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = (l.alpha == null ? 1 : l.alpha)*(l.fade ? .2 : 1); const lx = l.drawX != null ? Math.round(l.drawX) : Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? doubled(g, l.text, lx, ly - (l.sc - 1)*8, l.col, 'center', {s: l.sc, shadow: '#1a0e08'}) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
       if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
     g.globalAlpha = 1;
     // the Company's name tags: stacked upward when heroes stand close, so every name stays readable (front ones first)
@@ -880,7 +873,7 @@ export class WorldView {
       const b = drawLootPlate(g, T, textWidth, l.it, x, y); keep.push(b); rec('loot plate', b.x, b.y, b.w, b.h, l.it.name); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: b.x, y: b.y, w: b.w, h: b.h}); }
     for (const l of this.labels) if (l.kind === 'call'){ const a = l.age, x = Math.round(l.x*k), y = Math.round(l.y*k) - 40 - Math.round(a*10); if (this.minLabelY && y < this.minLabelY) continue;
       const word = callOf(l.it), col = l.it.set ? '#4fd0b0' : l.it.rar === 'anc' ? '#ffcf5a' : '#f39a48', al = a < .15 ? a/.15 : a > CALL_T - .5 ? Math.max(0, (CALL_T - a)/.5) : 1;
-      g.save(); g.globalAlpha = al; big(g, word, x - Math.round(textWidth(word)*.95), y, col); g.restore(); }
+      g.save(); g.globalAlpha = al; big(g, word, x, y, col, 'center'); g.restore(); }
     for (const l of this.labels) if (l.kind === 'roll'){
       const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;
       let n = 0; for (; n < 16; n++){ const hit = tags.find(q => bx < q.x + q.w + 2 && bx + tw + 2 > q.x && by < q.y + q.h + 2 && by + th + 2 > q.y) || (this._floats || []).find(q => bx < q.x + q.w + 1 && bx + tw + 1 > q.x && by < q.y + q.h + 1 && by + th + 1 > q.y) || SPB.find(q => bx < q.x + q.w + 1 && bx + tw + 1 > q.x && by < q.y + q.h + 1 && by + th + 1 > q.y); if (!hit) break; by = hit.y - th - 2; }      /* (and of this frame's speech, 412) */      /* (clear of the floating words and numbers too, iq-m5-324a) */

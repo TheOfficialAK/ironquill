@@ -169,7 +169,7 @@ export function svcSheet(h, g, x, y, w, ht, closeBtn){
       const label = person ? `${n(it.price)} G` : on ? 'ADDED' : `ADD ${n(it.price)} G`, first = nm => nm.split(' ')[0].toUpperCase();
       // the card's main button: buy it for the one it is better for, when they are here to be asked; else the price
       const forWho = V.k === 'give' && A.find(a => a.name === V.who), acts = forWho ? [{label: `BUY FOR ${first(V.who)} · ${n(it.price)} G`, fn: ask(forWho), main: true, tip: 'askBuy'}] : [{label, fn: buy, main: V.k === 'give', tip: person ? null : 'couriers'}];
-      if (m.card === it.uid){ m.card = null; h.tip({item: it, where: 'shop', acts}); }      // a tap on the piece in the scene opens its card, with the row's act
+      if (m.card === it.uid){ m.card = null; h.tip({item: it, who: V.k === 'give' ? V.who : null, where: 'shop', acts}); }      // a tap on the piece in the scene opens its card, with the row's act
       B.push(shopRow(h, g, x, w, it, {btn: {label, fn: buy, on, tip: person ? null : 'couriers'}, acts,
         under: onShow ? A.map(a => ({label: 'ASK ' + first(a.name), fn: ask(a), col: gains.has(a.name) ? GREEN : GOLD, tip: 'askBuy'})) : []})); }
     B.push(h.tb(g, 'New stock comes in every few days.', x + 10, w - 20, FAINT, 6)); }

@@ -34,8 +34,9 @@ import { hhFx } from './household.js';
 import { gainRelic } from './relics.js';
 import { fixForge, MASTERS } from './forge.js';
 import { holdsOf } from './gearfirst.js';      // what the stash holds for the Company (iq-m5-324b)
-import { fitMode } from './gear.js';
-import { packGear, companySpot, withCompany, companyAway, refitPack } from './pack.js';
+import { fitMode, wearOrders, fillChoices } from './gear.js';
+import { packGear, companySpot, withCompany, companyAway, refitPack, packSets } from './pack.js';
+import { SETS } from './setdata.js';
 
 /* the tuning: the fee is base gold plus perHour for every hour on the road (by the guild's level, like every price),
    min at the least; a rider is pace of the Company's time on the same roads; shop: hours in the town; at most max out
@@ -172,6 +173,7 @@ export function rescueJoinHour(g){
 export function couriersHour(g){
   rescueJoinHour(g);
   const C = fixCouriers(g); if (!C) return; const now = g.clock || 0;
+  fillChoices(g); wearOrders(g);      // what you ordered onto a hero, once the two are in one place (433)
   refitPack(g);      // the pack tried on again at every stop out of a dungeon (iq-m5-324b)
   riderHour(g);      // the Steward's rider takes what the stash holds for the Company out to it (iq-m5-324b)
   for (const c of C.list){
@@ -283,7 +285,7 @@ export function coStop(g){ const T = g.realm && g.realm.trip; if (!T || !company
 const riderWhat = c => { const L = (c.cargo && c.cargo.items) || []; return L.length === 1 ? L[0].name : `${L.length} pieces`; };
 export const riderFee = (g, to) => { const L = leg(g, 'hall', to, g.clock || 0, RIDER.pace); return Math.max(COURIER.min, Math.round((COURIER.base + COURIER.perHour*L.hours) * priceScale(g) * hhFx(g).courierFee)); };
 /* the pieces the stash holds for members of the Company who are away with it */
-export function heldForAway(g){ const H = holdsOf(g), withCo = new Set(withCompany(g)); return (g.stash || []).filter(it => withCo.has(H.get(it.uid)) || (it.keepFor && withCo.has(it.keepFor) && it.sendCo)); }
+export function heldForAway(g, holds){ const H = holds || holdsOf(g), withCo = new Set(withCompany(g)); return (g.stash || []).filter(it => withCo.has(H.get(it.uid)) || (it.keepFor && withCo.has(it.keepFor) && it.sendCo)); }
 /* why a rider cannot take this piece out now, or null */
 export function whyNoRider(g){ if (!companyAway(g)) return 'The Company is at the hall.'; const to = coStop(g); if (!to) return 'The Company is on its way home.';
   const fee = riderFee(g, to); if (g.gold - fee < reserve(g) + 2*fee) return `Not enough gold to spare for the rider (${fee} gold).`; return null; }      /* (with room for the hour's other costs: the Steward's rider never leaves the coffers under the reserve, iq-m5-327) */
@@ -305,7 +307,8 @@ function riderHour(g){ const C = fixCouriers(g); if (fitMode(g) === 'none' || !c
    fee, no three days' wait); at the camp the Company puts it on when resting there, else it waits in the camp's stash */
 function campRiderHour(g, C){ const K = theCamp(g), to = coStop(g); if (!K || !(to === K.id || to === K.place || nearCamp(g, K, to))) return false;
   const day = Math.floor((g.clock || 0)/DAY); if (K.outDay === day || C.list.some(c => c.kind === 'rider' && c.by === 'camp' && c.state === 'ride')) return true;
-  const T = g.realm.trip, sent = K.outUids || (K.outUids = []); for (const it of heldForAway(g)) it.uid = it.uid || 'i' + (g.nextItem++); const waiting = new Set((K.stash || []).map(i => i.slot)), H = heldForAway(g).filter(it => !sent.includes(it.uid) && !waiting.has(it.slot) && campWants(g, (T && T.party) || [], it)); if (!H.length) return true; K.outDay = day; for (const it of H) if (it.uid != null) sent.push(it.uid); if (sent.length > 200) sent.splice(0, sent.length - 200); const now = g.clock || 0, items = H.slice(); g.stash = g.stash.filter(it => !items.includes(it));      // a piece goes out once, never back and forth
+  const T = g.realm.trip, sent = K.outUids || (K.outUids = []); for (const it of heldForAway(g)) it.uid = it.uid || 'i' + (g.nextItem++); const holds = holdsOf(g), waiting = new Set((K.stash || []).map(i => i.slot)), H = heldForAway(g, holds).filter(it => holds.sets.has(it.uid) || (!sent.includes(it.uid) && !waiting.has(it.slot) && campWants(g, (T && T.party) || [], it)));      /* (the rest of a whole set goes out together, whatever waits at the camp, 433) */
+  if (!H.length) return true; K.outDay = day; for (const it of H) if (it.uid != null) sent.push(it.uid); if (sent.length > 200) sent.splice(0, sent.length - 200); const now = g.clock || 0, items = H.slice(); g.stash = g.stash.filter(it => !items.includes(it));      // a piece goes out once, never back and forth
   const L = leg(g, 'hall', K.id, now, COURIER.pace), c = {id: C.n++, kind: 'rider', by: 'camp', place: K.id, from: 'hall', start: now, end: now + L.hours*HOUR, back: L, cargo: {items}, state: 'ride', fee: 0, sent: now};
   C.list.push(c); feed(g, `The forward camp's carrier rides out from the hall with ${riderWhat(c)} for the Company: about ${Math.max(1, Math.round(L.hours))} hours.`);
   return true; }
@@ -316,10 +319,11 @@ function riderAt(g, c){ const T = g.realm && g.realm.trip, now = g.clock || 0, a
     if (K && K.id === at && !(T && T.phase === 'home' && T.place === at)){ for (const it of c.cargo.items) toCamp(g, it, true); campGave(g, 'brought', n);
       c.state = 'done'; c.doneAt = now; c.text = `The forward camp's carrier brought ${riderWhat(c)} out from the hall; it waits in the camp's stash for the Company.`; c.cargo = {items: [], n}; return; }
     if (K && K.id === at) campGave(g, 'brought', n); }
-  if (T && T.phase === 'home' && T.place === at){ const K = c.cargo || {}, worn = [];
-    for (const it of K.items || []){ const who = packGear(g, it, 'rider', 'brought out by the Steward\'s rider'); if (who) worn.push(`${who} puts on ${it.name}`); }
+  if (T && T.phase === 'home' && T.place === at){ const K = c.cargo || {}, all = K.items || [], load = all.slice(), worn = packSets(g, load).map(d => `${d.who} puts on the whole of ${SETS[d.id].name}`);      // (a whole set first, together, 433)
+    for (const it of load){ const who = packGear(g, it, 'rider', 'brought out by the Steward\'s rider'); if (who) worn.push(`${who} puts on ${it.name}`); }
+    for (const d of wearOrders(g, true)) worn.push(`${d.who} puts on ${d.it.name}, as you ordered`);
     c.state = 'done'; c.doneAt = now; c.text = `${c.by === 'camp' ? 'The forward camp\'s carrier' : 'The Steward\'s rider'} reached the Company at ${placeName(at)} with ${riderWhat(c)}${worn.length ? `: ${listOf(worn)}` : '; it goes in the pack'}.`; feed(g, c.text, {good: true});
-    c.cargo = {items: [], n: (K.items || []).length}; return; }      // (handed over: nothing is carried twice, the pieces are the Company's now)
+    c.cargo = {items: [], n: all.length}; return; }      // (handed over: nothing is carried twice, the pieces are the Company's now)
   if (T && ((T.phase === 'delve' && T.site === at) || ((T.phase === 'out') && (T.dest || T.site) === at))) return;      // (they come to it: it waits at the camp or the gate)
   const to = coStop(g), L = leg(g, at, to || 'hall', now, RIDER.pace);
   c.place = to || 'hall'; c.start = now; c.end = now + L.hours*HOUR; c.back = L; if (!to){ c.state = 'back'; c.place = at; } }

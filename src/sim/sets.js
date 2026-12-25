@@ -147,6 +147,10 @@ export function copiesOf(g, id, p){ let n = 0; const is = it => it && it.set && 
   for (const it of ((g.company || {}).pack || {}).items || []) if (is(it)) n++;
   for (const it of ((g.realm || {}).camp || {}).stash || []) if (is(it)) n++;
   return n; }
+/* a set piece the guild holds too few of: it comes home from a squad's bags whatever the share (sim/guild.js settle, 433) */
+export const shortOf = (g, it) => !!(it && it.set && SETS[it.set.id]) && copiesOf(g, it.set.id, it.set.p) < needOf(g, it.set.id);
+/* a set piece the guild holds no more of than its heroes want, wherever it is (the pack and its card, 433) */
+export const lastOf = (g, it) => !!(it && it.set && SETS[it.set.id]) && copiesOf(g, it.set.id, it.set.p) <= needOf(g, it.set.id);
 /* the Steward keeps a set piece in the stash while it is the guild's only one of it (sim/guild.js clearStash, tidy) */
 export function keepSetPiece(g, it){ if (!(it && it.set && SETS[it.set.id])) return false; const {id, p} = it.set, is = q => q && q.set && q.set.id === id && q.set.p === p;
   // (G7) as many copies as the Company has heroes of the set's type are kept; past that a copy is a second
@@ -284,7 +288,7 @@ export const setTips = () => Object.assign({
   setPick: {title: 'The forge\'s piece', what: 'Four seals make a piece of the set the guild still wants: you choose which.', forWhat: 'The no-luck road to a whole set, steered by you.',
     how: 'CHOOSE PIECE under SET PIECES on the forge\'s MAKE NEW tab picks it, and the armour is cut for the hero who lacks it. Left alone, the Steward picks the piece for the hero it helps most.', page: 'sets'},
   setPlan: {title: 'The Steward\'s set plan', what: 'The Steward weighs a whole set the guild could put on a hero against the best single pieces they wear.', forWhat: 'A lone set piece does little; whole, the set does something no single piece does.',
-    how: 'He fits the whole set when it does more by the card\'s numbers, never over a piece you chose, and says so on the card. Choose the pieces yourself on the hero\'s page to keep it in your hands.', page: 'sets'},
+    how: 'He fits the whole set when it does more by the card\'s numbers, and says so on the card. With the Company away, his rider takes the whole set out to its hero, who puts it all on at once. Choose the pieces yourself on the hero\'s page to keep it in your hands.', page: 'sets'},
   setMark: {title: 'A whole set\'s look', what: 'A hero in a whole set wears its own mark over their armour (a tabard and crest, a ragged hide, a fur ruff, a mossy shawl, a stole, a travelling cloak), a ring on the ground and its idle air; the portrait takes its frame and the map their cloak its colour.', forWhat: 'To see at a glance who wears a set whole. Two pieces show a slow mote in its colour.',
     how: 'Wear every piece of a set of the hero\'s type. The first time a hero is seen in it, the ring draws itself and the pieces light one after another.', page: 'sets'},
   setComplete: {title: 'SET COMPLETE!', what: 'The call over the piece the guild still wanted last of a set; any other set piece calls its set\'s name.', forWhat: 'So the find that finishes a set is not missed.',

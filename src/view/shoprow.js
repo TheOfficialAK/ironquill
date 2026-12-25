@@ -23,13 +23,13 @@ export function shopRow(h, g, x, w, it, o){
   const NL = wrap(it.name, w - 58 - bw), SL = R.text ? wrap(R.text, w - 58 - bw) : [], rh = Math.max(TB + 6, (NL.length + SL.length)*10 + 8);
   const U = o.under || [], uw = U.map(u => Math.max(64, textWidth(u.label) + 18)), urows = []; { let cx = 0, row = []; U.forEach((u, i) => { if (row.length && cx + uw[i] > w - 44){ urows.push(row); row = []; cx = 0; } row.push(i); cx += uw[i] + 6; }); if (row.length) urows.push(row); }
   const acts = o.acts || (b && !b.off ? [{label: b.label, fn: b.fn, main: R.up, tip: b.tip}] : []);
-  const open = () => h.tip({item: it, where: 'shop', acts});
+  const who = R.up ? R.V.who : null, open = () => h.tip({item: it, who, where: 'shop', acts});      // (the card set against the hero the row names)
   return {h: rh + 3 + urows.length*(TB + 4), row: true, draw: by => {
     g.fillStyle = R.up ? '#252a32' : '#1e2228'; g.fillRect(x + 8, by, w - 16, rh); g.fillStyle = R.up ? GREEN : '#3a404c'; g.fillRect(x + 8, by, 3, rh);
     const iy = by + Math.round((rh - 22)/2); blit(g, 'sslot', x + 14, iy); if (it.rar !== 'com') blit(g, 'sring_' + it.rar, x + 14, iy); blit(g, itemIcon(it), x + 15, iy + 1);
     const ty = by + Math.round((rh - (NL.length + SL.length)*10)/2) + 1;
     NL.forEach((l, i) => T(g, l, x + 40, ty + i*10, RCOL[it.rar] || CREAM)); SL.forEach((l, i) => T(g, l, x + 40, ty + (NL.length + i)*10, R.up ? GREEN : FAINT));
-    h.hits.push({x: x + 8, y: by, w: w - 16 - bw - 6, h: rh, fn: open, tip: {item: it}});
+    h.hits.push({x: x + 8, y: by, w: w - 16 - bw - 6, h: rh, fn: open, tip: {item: it, who}});
     if (b){ const bx = x + w - 12 - bw, yy = by + Math.round((rh - TB)/2), main = R.up && !b.off;
       nine(g, 'plate', bx, yy, bw, TB, 4, main ? 'brass' : null); T(g, fit(b.label, bw - 8), bx + bw/2, yy + Math.round(TB/2) - 3, main ? ON_BRASS : b.off ? FAINT : b.on ? GREEN : GOLD, 'center');
       h.hits.push({x: bx, y: yy, w: bw, h: TB, fn: b.fn, tip: b.tip}); }
