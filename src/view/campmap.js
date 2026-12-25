@@ -5,7 +5,7 @@
    (away riding to the hall while a messenger is on the road, sim/couriers.js) and their horse; and the Company when it
    rests here (sim/camps.js), round the fire. The guild's own camp is always open to the player, like the hall.
    Cosmetic only: it reads the guild and changes nothing in it. */
-import { Chatter, bubbleOn, TALKY, remark, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
+import { Chatter, bubbleOn, TALKY, remark, stillHeard, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { squiresFor } from './squireview.js';
 import { heroChat, heroExchange, followOn } from '../sim/chitchat.js';
@@ -207,7 +207,7 @@ export class CampMap {
       w.wait = w.animal ? 6 + Math.random()*10 : w.seatGo ? 12 + Math.random()*16 : w.role === 'guard' ? (w.duty === 'patrol' ? (w.cornerWait || 2) : 3 + Math.random()*4) : 5 + Math.random()*9; }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     crowdStep(d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent && !w.away), dt, this._crowd || (this._crowd = {}));      // bodies (iq-m5-065b, view/crowd.js); a sleeper is never shoved
-    for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT);
+    for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT), this.walkers);
     this.lifeChat(g, dt);
     {
       // who is awake and who asleep (sim/awake.js): a sleeper only murmurs now and then; a line put to someone needs
@@ -218,7 +218,7 @@ export class CampMap {
       const sl = mur ? [...this.walkers.values()].filter(q => q.hero && q.lying && !this.bubbles.some(b => b.id === q.id)) : [];
       const R = sl.length ? null : remark(this, dt, () => [...this.walkers.values()].filter(w => up(w) && !this.bubbles.some(b => b.id === w.id)).map(w => ({w, k: this.talky(w)}))), w = R && R.w; if (!sl.length && !w) return;
       const awakeN = [...this.walkers.values()].filter(q => up(q) && q.name).map(q => q.name), asleepN = [...this.walkers.values()].filter(q => q.hero && (q.lying || q.inTent)).map(q => q.name);
-      if (sl.length){ const z = pick(sl), m = murmur(); this.bubbles.push({id: z.id, text: m, t: 0}); this.said(z.name, m, awakeN, asleepN); return; }
+      if (sl.length){ const z = pick(sl), m = murmur(); this.bubbles.push({id: z.id, text: m, t: 0, carry: true}); this.said(z.name, m, awakeN, asleepN); return; }
       { const H = w.hero && g.heroes[w.name], mates = [...this.walkers.values()].filter(q => q.hero && up(q) && g.heroes[q.name] && Math.hypot(q.x - w.x, q.y - w.y) < 6).map(q => q.name);
         let text = null, ans = null;
         for (let k = 0; k < 4 && !text; k++){ const hr0 = ((g.clock || 0) % DAY)/HOUR, wk = (weatherAt(g) || {}).k, wet = wk === 'rain' || wk === 'storm'; let t = w.hero ? freshPick(nowLines(this.stage ? SAY.hero.concat(...GROWN.slice(1, this.stage + 1)) : SAY.hero, hr0, wet)) : pick(nowLines(w.say || SAY[w.role] || SAY.keeper, hr0, wet)); if (w.hero && Math.random() < .6) t = heroChat(g, w.name, 'camp', {mates, night: this.night}) || t;      // (sim/chitchat.js, iq-m5-064)
