@@ -119,7 +119,7 @@ export async function sim({quick} = {}){
     const P = await player(seed, 34, mode), {g} = P, where = d => `seed ${seed} (${mode}), day ${d}`; let prev = Ct.snapshot(g), logN = 0;
     const days = quick ? 14 : 24;
     for (let d = 0; d < days; d++) for (let h = 0; h < 24; h++){
-      let before = null; if (mode === 'hand' && h === 10){ const stand = {}; for (const q of g.realm.rivals.list) stand[q.id] = q.stand; before = stand; P.tryRaid(); }
+      let before = null; if (mode === 'hand' && (d || h)){      /* (every hour, as a player may: at ten alone it fell to chance whether the Company was ever at rest, 431) */ const stand = {}; for (const q of g.realm.rivals.list) stand[q.id] = q.stand; before = stand; P.tryRaid(); }
       try { P.step(); } catch (e){ err(`The raids crashed: ${e.message} (${where(d)}) ${String(e.stack).split('\n')[1] || ''}`); return out; }
       for (const b of Ct.continuity(g, prev)) err(`Continuity: ${b.text} (${where(d)})`, 'src/sim/continuity.js'); prev = Ct.snapshot(g);
       for (const [n, hh] of Object.entries(g.heroes)) if ((hh.injuredUntil || 0) - g.clock > DAY*1.02 && !(hh.graveUntil && hh.graveUntil >= hh.injuredUntil)) err(`${n} is wounded for more than a day after a raid (${where(d)}).`);

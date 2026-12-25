@@ -68,20 +68,20 @@ async function watchRun(k, graid, secs){
   const RO = await import('../raidodds330b.mjs'), RN = await imp('src/sim/run.js'), RL = await imp('src/sim/realm.js'), TR = await imp('src/sim/trip.js');
   const pool = RL.SITES.filter(s => s.grade === 5 && !s.dyn && TR.isGreat(s)), site = pool[0], o = RO.raidOpts(site, 4242 + k, k);
   if (graid) o.graid = {name: 'The Deep Wards', wings: ['the Company\'s wing', 'the West Gallery', 'the Bell Wing'], parties: o.allies.map(a => ({id: a.id, name: a.name})), fell: 0, round: false, shut: false, together: true};
-  const run = RN.newRun(o), S = []; let next = 0;
-  while (!run.result && run.t < secs){ RN.step(run); if (run.t >= next){ next = run.t + 1; const L = run.heroes.find(h => h.alive && !h.downed) || run.heroes[0];
+  const run = RN.newRun(o), S = []; let next = 0; const said = [...run.log];      /* (every line as it is said: a run on its own keeps only its last eighty, where the game's chronicle keeps them all, iq-m5-431) */
+  while (!run.result && run.t < secs){ const n0 = run.log[run.log.length - 1]; RN.step(run); said.push(...run.log.slice(run.log.lastIndexOf(n0) + 1)); if (run.t >= next){ next = run.t + 1; const L = run.heroes.find(h => h.alive && !h.downed) || run.heroes[0];
     S.push({t: run.t, fight: run.foes.some(f => f.alive && f.aware && f.team === 1), lead: [L.x, L.y], floor: run.floorIdx, hs: run.heroes.map(h => ({name: h.name, x: h.x, y: h.y, down: h.downed || !h.alive || !!h.act || !!h.busy || !!h.asleep}))}); } }
-  return {run, S}; }
+  return {run, S, said}; }
 export async function live({secs = 240} = {}){
   const out = [], err = (t, w) => out.push(F('error', AREA, 'parties together: ' + t, w || AT));
   const PATH = await imp('src/sim/path.js');
-  for (const [k, graid] of [[1, false], [2, true]]){ const {run, S} = await watchRun(k, graid, secs), tag = graid ? 'a guild raid' : 'a joint run';
+  for (const [k, graid] of [[1, false], [2, true]]){ const {run, S, said} = await watchRun(k, graid, secs), tag = graid ? 'a guild raid' : 'a joint run';
     const al = run.heroes.filter(h => h.ally != null); if (al.length !== 4*k) err(`${tag}: ${al.length} allies went in, not ${4*k}.`);
     if (!run.crowd) err(`${tag}: the floors were not laid for the crowd.`, 'src/sim/dungeon.js');
     for (const f of pinFaults(S)) err(`${tag}: ${f}.`);
     // nobody left behind, by the path, outside fights (the straggle check's rule)
     const d = run.d, far = {}; for (const s of S){ if (s.fight || s.floor !== run.floorIdx) continue; for (const h of s.hs){ if (h.down) continue; const p = PATH.findPath(d, h.x, h.y, s.lead[0], s.lead[1]), n = p ? p.length : 99; far[h.name] = n > 14 ? (far[h.name] || 0) + 1 : 0; if (far[h.name] === 25){ err(`${tag}: ${h.name} left behind, ${n} paces from the leader for 25 s.`); } } }
-    if (graid && !run.log.some(l => /lead the way/.test(l.text))) err(`${tag}: no wing's party led the way.`, 'src/sim/run.js');
+    if (graid && !said.some(l => /lead the way/.test(l.text))) err(`${tag}: no wing's party led the way.`, 'src/sim/run.js');
     if (run.result) for (const f of resultFaults(run)) err(`${tag}: ${f}.`, 'src/sim/run.js');
     out.push(F('info', AREA, `parties together: ${tag} watched ${Math.round(run.t)} s with ${run.heroes.length} heroes, floor ${run.floorIdx + 1}, ${run.foes.length} foes on it.`, AT)); }
   return out; }

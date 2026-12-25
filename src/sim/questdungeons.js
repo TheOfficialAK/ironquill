@@ -264,7 +264,7 @@ export function qdJournal(g, src){ const q = qdLive(g, src); if (!q) return ''; 
 /* ---------------------------------------------------------------- the continuity engine's pass (sim/continuity.js)
    People never appear anywhere without travelling: where each quest's person is now, and what would break the story
    between one moment and the next */
-const coAt = g => { const T = T0(g); return T && T.phase === 'home' ? (T.place || 'hall') : null; };
+const coAt = g => { const T = T0(g); return T && T.phase === 'home' ? (T.place || 'hall').replace(/^camp:/, '') : null; };      /* (the forward camp stands at its town's gate, as qdHour has it, 431) */
 export const qdSnap = g => Object.fromEntries((((g.realm || {}).qd || {}).list || []).filter(q => q.npc).map(q => [q.id, {at: q.npc.at, state: q.state, co: coAt(g), site: (T0(g) || {}).site || null}]));
 export function qdFaults(g, prev){
   const out = [], Q = (g.realm || {}).qd; if (!Q) return out; const now = g.clock || 0, day = dayNo(g), here = coAt(g);
