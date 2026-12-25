@@ -1304,6 +1304,10 @@ export class HallMap {
   /* bring the map in line with the guild: rebuild when rooms, the rank or the project change; a walker for everyone home */
   sync(g, away){
     this.g = g;
+    // back after time away with the hours gone by unseen (iq-m5-435): a first look again, everyone where their own day has
+    // them now, never the whole guild setting off at once from where it stood hours ago
+    { const c = g.clock || 0, on = this.L && this.settled && !this.sg && this.seenC != null && Math.abs(c - this.seenC) > DAY/12; this.seenC = c;
+      if (on){ if (this.seats) for (const w of this.walkers.values()) this.seats.free(w.id); this.walkers.clear(); this.settled = false; } }
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const AF = ((g.realm && g.realm.raids) || {}).after, afterOn = !!(AF && (g.clock || 0) < AF.until), fortT = ((g.realm && g.realm.war) || {}).fort || 0;      // (the walls raised and a raid's damage redress the Quarter, iq-m5-276)

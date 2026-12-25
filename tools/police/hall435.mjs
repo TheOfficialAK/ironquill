@@ -47,6 +47,9 @@ export async function live(){ return own(async () => { const out = [], bad = (s,
     const kept = P.filter(w => w.job === J.get(w)[0]).length, moved = P.filter(w => Math.hypot(w.x - J.get(w)[1], w.y - J.get(w)[2]) > .01).length;
     if (kept < P.length*HALL435.keep) bad(`a redress at ${h} o'clock had ${P.length - kept} of ${P.length} people drop what they were doing.`);
     if (moved) bad(`a redress at ${h} o'clock moved ${moved} people without a step.`); if (hm.cam !== cam) bad(`a redress at ${h} o'clock moved the view.`); }
+  // back after hours away (the clock on from the afternoon to the small hours with nobody looking): found in bed, not setting out for it
+  { const hm = new HM.HallMap(); g.clock = (120 + 15)*perH; for (let t = 0; t < 200; t++){ if (t % 5 === 0) hm.sync(g, new Set()); g.clock += .15; hm.tick(g, .1); } g.clock = (144 + 2.5)*perH; for (let t = 0; t < 10; t++){ hm.sync(g, new Set()); hm.tick(g, .1); }
+    const due = heroes(hm).filter(w => g.heroes[w.name].duty !== 'guard'), up = due.filter(w => !w.downed && !w.upstairs && !w.onLoft).length; if (up > due.length*(1 - HALL435.abed)) bad(`back after half a day away at half past two in the morning, ${up} of ${due.length} heroes were still on their feet.`); }
   // the masons: up the road, and back down it
   { let hm = new HM.HallMap(); g.clock = (96 + 6.8)*perH; g.project = {room: 'forge', tier: 4, days: 9, left: 6, craftsmen: true}; hm.sync(g, new Set()); hm.vw = 402; hm.vh = 600;
     const go = to => { const D = []; for (let t = 0; g.clock < (96 + to)*perH; t++){ g.clock += .15; const b = [...hm.walkers.values()].filter(w => w.staff && w.staff.mason).map(w => [w.id, w.x, w.y]); if (t % 5 === 0) hm.sync(g, new Set()); for (const q of b) if (!hm.walkers.has(q[0])) D.push(q); hm.tick(g, .1); } return D; };
