@@ -241,6 +241,8 @@ const STAFF = [
   {id: 's_tpatrol2', name: 'Elfrida, of the guild\'s guard', cls: 'knight', room: 'trophy', act: 'patrol', trophy: 0, shift: 'night', gear: PLATE, say: ['All quiet at the trophy hall.', 'Another round.']},
   // the ward's soldiers off duty (iq-m5-378): two at first, two more for each lodging raised, six at most (iq-m5-379: just for show); their day by soldierJob
   ...['Hob', 'Kester', 'Ulf', 'Rowan', 'Garth'].map((n, i) => ({id: 's_sold' + i, name: n + ', of the guild\'s guard', cls: i % 3 ? 'knight' : 'ranger', room: 'ward', act: 'soldier', ward: i >> 1, say: ['Off watch, thank the gods.', 'Fancy a throw of the dice?', 'Edge on this blade\'s gone.', 'Mess bell yet?', 'Sergeant\'s in a mood.']})),
+  // the mess hall's own cook (437): there from the day the ward stands; the day by the others' hunger, messCookJob
+  {id: 's_messcook', name: 'Osmund the mess cook', cls: 'cleric', room: 'ward', act: 'messcook', ward: 0, say: ['Bowls up!', 'Mind the pot.', 'One ladle each. Then we\'ll see.', 'Bread\'s at the end.', 'Bowls in the tub, not on my table.']},
   {id: 's_cguard2', name: 'Hild, of the guild\'s guard', cls: 'knight', room: 'counting', act: 'doorguard', shift: 'night', say: ['Shut for the night.', 'Lamp\'s lit. Nothing stirs.', 'Long night. Cold one.', 'Only the mice keep books now.']},
   {id: 's_garden', name: 'Pell the gardener', cls: 'ranger', room: 'garden', act: 'tend', say: ['The roses are up.', 'Mind the beds!', 'Weeds. Always weeds.', 'Slugs. Everywhere, slugs.', 'Herbs for the infirmary.', 'Don\'t pick the sage!', 'Rain tonight. Good for the beans.', 'This soil wants manure.', 'The apple tree\'s budding.']}
 ];
@@ -332,7 +334,7 @@ function deskChairs(L, d, objs, PL, put, rebase){ const W = d.W, keep = L.keep |
 const FORCE_S = .9;      // the treasure room's door straining under a raider's shoulder before it bursts (seconds of the raid)
 /* raiders at the hall (iq-m5-321): the family keeps to their house, their guards inside its door, until it is over */
 /* what the chatter needs to know of the Quarter's people (view/chatter.js, view/lifetalk.js) */
-const SAY_AT = {where: 'hall'}, STAFF_ROLE = {s_steward: 'steward', s_smith: 'smith', s_cook: 'cook', s_priest: 'priest', s_scribe: 'scribe', s_healer: 'healer', s_qm: 'quartermaster', s_maps: 'maps', s_garden: 'gardener'};
+const SAY_AT = {where: 'hall'}, STAFF_ROLE = {s_steward: 'steward', s_smith: 'smith', s_cook: 'cook', s_messcook: 'cook', s_priest: 'priest', s_scribe: 'scribe', s_healer: 'healer', s_qm: 'quartermaster', s_maps: 'maps', s_garden: 'gardener'};
 const staffRole = s => STAFF_ROLE[s.id] || (s.hh ? s.hh === 'cook' ? 'kitchen' : s.hh : /^s_(nurse|spa)/.test(s.id) ? 'nurse' : /^s_ward/.test(s.id) ? 'gate' : /^s_(sold|[a-z]?patrol|[a-z]guard)/.test(s.id) ? 'guard' : null);
 const TALK_ACT = {strike: 'train', spar: 'train', shoot: 'train', soldier: 'train', patrol: 'guard', watch: 'guard', doorguard: 'guard', pipe: 'pipe'};
 const raidOn = g => !!(g && g.realm && g.realm.raids && g.realm.raids.live);
@@ -347,6 +349,7 @@ const STAFF_USE = {s_smith: 'smith', s_cook: 'cook', s_priest: 'priest', s_scrib
 { const seen = new Set(); for (const n of [...STAFF.map(s => s.name), 'Alastair', 'Jasmine', 'Jovane', 'Aldous', 'Hesta', 'Fennimore']){ const f = n.replace(/^(Brother|Sister|Nurse|Old|Sergeant) /, '').split(/[ ,]/)[0]; if (seen.has(f)) console.error('hallmap: two named people called ' + f); seen.add(f); } }
 const WHO = {s_steward: ['The Steward of the Guild Quarter', 'Keeps the books, pays the wages and the upkeep, raises rooms and hires by the Charter\'s Purse, and tells a hero with nothing to do what is wanted.'],
   s_smith: ['The guild\'s smith', 'Works the forge: tempering, gems and sockets, new pieces, and the heroes\' blades honed.'], s_cook: ['The cook', 'Feeds everyone at home from the tavern\'s kitchen.'],
+  s_messcook: ['The mess cook', 'Keeps the pot going in the mess hall and feeds the heroes and guards who lodge nearby.'],
   s_priest: ['The chaplain', 'Keeps the chapel: prayers for the guild, candles for the fallen, and scars tended.'], s_scribe: ['The scribe', 'Keeps the guild\'s papers, the archive and the Cabinet of Curiosities.'],
   s_healer: ['The healer', 'Mends the wounded at home in the infirmary.'], s_nurse1: ['A nurse', 'Tends the wounded in the infirmary.'], s_nurse2: ['A nurse', 'Tends the wounded in the infirmary.'], s_nurse3: ['A nurse', 'Tends the wounded in the infirmary.'],
   s_spa1: ['A bath attendant', 'Eases sore muscles in the infirmary\'s steam room.'], s_spa2: ['A bath attendant', 'Eases sore muscles in the infirmary\'s steam room.'],
@@ -509,10 +512,10 @@ export class HallMap {
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
+    eatRooms(L, {PL, put, held, objs, reach: () => { base = reach(); }});      /* (the tavern and the mess hall laid out as what they are, 437, view/eathall.js) */
     wallHearths(L); sightBay(L); furnishRooms(L, put, d.decals, null, PL); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
     this.office = deskChairs(L, d, objs, PL, put, () => { base = reach(); });      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
-    eatRooms(L, {PL, put, held, objs, reach: () => { base = reach(); }});      /* (the tavern and the mess hall laid out as what they are, 437, view/eathall.js) */
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
     lightQuarter(this, {L, R, c, rk, put, decorLamps: !!(this.g && decorOn(this.g, 'lamps'))});
@@ -681,7 +684,7 @@ export class HallMap {
     for (const n of order) if (P[n] && !O.of.has(n)) give(n, P[n]);
     for (const n of order) if (!P[n]) keep(n, LODGINGS);
     for (const n of order) if (!O.of.has(n)){ const r = LODGINGS.filter(q => free(q).length).sort((a, b) => free(b).length/beds[b].length - free(a).length/beds[a].length)[0]; if (r) give(n, r); }
-    const HOUSE = st => st.act === 'soldier' ? ['keep', 'longbarracks', 'bunkhouse'] : st.fam ? ['lodge', 'guest'] : st.role ? ['lodge', 'staffhouse', 'guest'] : ['staffhouse', 'guest', 'lodge'];
+    const HOUSE = st => st.act === 'messcook' ? ['keep', 'longbarracks', 'bunkhouse'] : st.act === 'soldier' ? ['keep', 'longbarracks', 'bunkhouse'] : st.fam ? ['lodge', 'guest'] : st.role ? ['lodge', 'staffhouse', 'guest'] : ['staffhouse', 'guest', 'lodge'];
     for (const [id, st] of staff) keep(id, HOUSE(st));
     for (const [id, st] of staff) if (!O.of.has(id)) HOUSE(st).some(r => give(id, r, st.act === 'soldier'));
     return (this.own = O); }
@@ -774,6 +777,7 @@ export class HallMap {
     if (st && st.fam) return this.famJob(g, w);      // the Master Emeritus's family, their guards and their man (iq-m5-321)
     if (st && st.act === 'patrol'){ const pj = this.patrolJob(g, w, hr); if (pj) return pj; }
     if (st && st.act === 'soldier') return this.soldierJob(g, w, hr);
+    if (st && st.act === 'messcook') return this.messCookJob(g, w);      /* (437) */
     if (st && st.act === 'doorguard'){ const dj = this.doorJob(g, w); if (dj) return dj; }      // the Counting House's door (RAID-HALL)      // the guild's guards on their rounds (iq-m5-336a)
     if (st && st.mason && w.leaving){ const RD = roadOf(this.leaveA()), gp = RD ? RD[0] : this.leaveA().gate; return {spot: {at: gp}, act: 'stand', dur: 4, go: gp, words: 'Off home, the day\'s work done.'}; }
     if (st && (st.mason || st.hh && hr >= 7 && hr < 19 && Math.random() < .4) && !((g.realm || {}).raids || {}).live){ const wr = wreckedNow(g); if (wr.length && Math.random() < .8){ const id = pick(wr), rm = this.L.rooms[id], [x, y] = this.spot(id);      // the masons and the household putting a wrecked room right
@@ -808,7 +812,8 @@ export class HallMap {
   phaseOf(g, w, h){ const day = Math.floor((g.clock || 0)/DAY), hr = ((g.clock || 0) % DAY)/(DAY/24);
     const off = !w.staff && h && (h.duty === 'rest' || h.duty === 'guard');      // a hero resting, a guard off their watch: their working hours are their own
     if (!w.plan || w.planDay !== day || w.planOff !== off){ w.plan = dayPlan(w.id, dayKind(w, h), day, {free: off, voice: h ? voiceFor(h) : null}); w.planDay = day; w.planOff = off; }
-    const q = this.settled && (hr > 19 || hr < 2) ? this.ownBeds(g).of.get(w.staff ? w.id : w.name) : null, P = q ? phaseGoing(w.plan, hr, (Math.abs(q.at[0] - w.x) + Math.abs(q.at[1] - w.y))*.9, !!(w.job && w.job.act === 'sleep')) : phaseAt(w.plan, hr);
+    let P; const q = this.settled && (hr > 19 || hr < 2) ? this.ownBeds(g).of.get(w.staff ? w.id : w.name) : null; P = q ? phaseGoing(w.plan, hr, (Math.abs(q.at[0] - w.x) + Math.abs(q.at[1] - w.y))*.9, !!(w.job && w.job.act === 'sleep')) : phaseAt(w.plan, hr);
+    if (!w.staff && this.settled && !this.placing && P.phase !== 'meal' && P.phase !== 'sleep' && this.L.messLay && this.messes(this.g || g, w)){ const M = phaseAt(w.plan, hr + Math.min(1.3, this.distTo(w, 'mess')*.024)); if (M.phase === 'meal' && M.tag !== 'breakfast') P = M; }      /* (437: the mess hall is a walk away: they set off in time to be there with the rest) */
     /* raid scouts seen (a raid planned within the day): both gate wardens stay at the gate, asleep or not (28 Nov) */
     if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && P && P.phase === 'sleep'){ const RD = (g.realm || {}).raids || {};
       if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY)) return Object.assign({}, P, {phase: 'work', alert: true}); }
@@ -846,7 +851,7 @@ export class HallMap {
       const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back) && (!o.table || s.focus) && (!o.out || !s.focus) && !(s.of && s.of.high);      /* (the high table's chairs the Company's and the captains' alone: mealJob, iq-m5-321) */
       const busy = new Map(); if (o.table) for (const z of this.walkers.values()){ const sq = z !== w && z.job && z.job.seat; if (sq && sq.of) busy.set(sq.of, (busy.get(sq.of) || 0) + 1); }      /* (at a meal, the emptiest table first: everyone used to fill the one nearest the door, R10) */
       const A = o.near ? null : SB.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), inR).sort((p, q) => (o.table ? (busy.get(p.of) || 0) - (busy.get(q.of) || 0) : 0) || Math.hypot(p.x - w.x, p.y - w.y) - Math.hypot(q.x - w.x, q.y - w.y)), s = o.near ? SB.near(o.near[0], o.near[1], o.r || 4, inR) : A[Math.floor(Math.random()*Math.min(4, A.length))];      // (one of the nearest, iq-m5-168)
-      if (s && this.bookIn(w, s, SB)){ w.sitWork = o.pose || 'sit'; return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, pose: o.pose || 'sit', room, dur: o.dur || 1e4}; } }
+      if (s && this.bookIn(w, s, SB)){ w.sitWork = o.pose || 'sit'; return {spot: {at: s.ap.slice()}, act: 'sit', seat: s, pose: o.pose || 'sit', room: room === 'messyard' ? 'mess' : room, dur: o.dur || 1e4}; } }
     return null; }
   /* asleep: in a free bed of their own kind's houses (the heroes the barracks, the staff and the household the lodge, then
      the guest house), else up the lodge's stair to its loft, else (the old seat in ruins) rolled in a blanket by the fire */
@@ -886,15 +891,46 @@ export class HallMap {
     // garrison's mess, the tavern or the great hall, the nearest that stands
     if (tag === 'breakfast' && !(w.staff && (w.staff.hh || w.staff.fam))) rooms = ['mess', 'tavern', 'great'].filter(id => this.built(id)).sort((a, b) => this.distTo(w, a) - this.distTo(w, b)).concat(['great']);
     else if (!(w.staff && w.staff.hh) && this.built('tavern') && Math.random() < .5){ const dG = this.distTo(w, 'great'), dT = this.distTo(w, 'tavern'); if (dT < dG*.6) rooms.reverse(); }      // (one coming in from the far side eats in the nearer)
+    if (!w.staff && this.messes(g, w)) rooms = ['mess', ...rooms.filter(id => id !== 'mess')];      /* (437: those who lodge by the ward eat there, at every meal, while its places last) */
+    if (rooms[0] === 'mess'){ const mj = this.messMeal(w, tag, mealWords(tag, 'mess')); if (mj) return mj; rooms = rooms.filter(id => id !== 'mess'); }
     if (w.staff && w.staff.act === 'steward'){ const ts = this.S.table.filter(s => this.inRoom(s.at, 'great')); const sj = ts.length && this.seatIn(w, ['great'], {near: ts[0].at, pose: 'eatsit', table: true}); if (sj) return Object.assign(sj, {meal: tag, words: mealWords(tag, 'great')}); }
     const sj = this.seatIn(w, rooms, {table: true, pose: 'eatsit'}) || this.seatIn(w, rooms, {pose: 'eatsit'});
     if (sj) return Object.assign(sj, {meal: tag, words: mealWords(tag, sj.room)});
     const room = rooms.find(id => this.built(id)) || 'great'; return {spot: {at: this.spot(room)}, act: 'meal', pose: 'eat', meal: tag, dur: 1e4, words: mealWords(tag, room)}; }
+  /* the mess hall's meals (437). Those who lodge in the barracks or the ward are of the mess: about two in three of them on
+     any day, the rest walking over to the great hall for the company there */
+  messes(g, w){ return this.built('mess') && LODGINGS.concat(['captains']).includes(this.ownBeds(g).room[w.name]) && hsh([...w.name].reduce((a, c) => a*31 + c.charCodeAt(0) | 0, 7), Math.floor((g.clock || 0)/DAY)) < 670; }
+  /* a meal there: a place at the board first, then along the counter for a bowl, and back with it to that place */
+  messMeal(w, tag, words){ const dry = this.wet() < 1 && this.hourF > 6 && this.hourF < 20, sj = this.seatIn(w, dry ? ['mess', 'messyard'] : ['mess'], {table: true, pose: 'eatsit'}); if (!sj) return null;
+    const lane = this.L.messLay && this.L.messLay.lane, eat = Object.assign(sj, {meal: tag, room: 'mess', words}); if (!lane || this.placing) return eat;
+    const s = sj.seat, hop = k => { if (!this.bookIn(w, s, this.seats)) return null; w.sitWork = 'eatsit'; const c = k ? 'bowl' : undefined;
+      if (k >= lane.length) return Object.assign({}, eat, {carry: 'bowl'});
+      return {spot: {at: lane[k].at.slice(), face: lane[k].face}, act: 'queue', pose: k ? 'bowl' : null, carry: c, meal: tag, room: 'mess', dur: 1.4 + Math.random()*1.6, hold: 9, next: lane[k + 1] && lane[k + 1].at, words: k ? 'At the mess counter, bowl in hand.' : 'In the line at the mess counter.', then: () => hop(k + 1)}; };
+    return hop(0); }
+  /* the next place along the counter still has somebody at it */
+  laneBusy(J, w){ if (!J.next) return false; for (const o of this.walkers.values()) if (o !== w && o.job && o.job.act === 'queue' && Math.hypot(o.x - J.next[0], o.y - J.next[1]) < .6) return true; return false; }
+  /* done eating there: most rinse out their own bowl at the washtub by the door before they go */
+  clearUp(w, J){ const t = this.L.messLay && this.L.messLay.tub; if (!t || !J || !J.meal || J.act !== 'sit' || J.room !== 'mess' || !this.built('mess') || Math.random() > .6) return null;
+    return {spot: {at: t.at.slice(), face: t.face}, act: 'use', pose: 'wash', carry: 'bowl', dur: 2 + Math.random()*2, room: 'mess', phase: J.phase, words: 'Rinsing out a bowl at the mess hall\'s washtub.'}; }
+  /* the mess cook: no hours of the clock but bed; the work goes by who is hungry: the pot and the bread while a meal is
+     coming, the ladle while anyone is at the counter, the tables and the tub once they have gone, then a while off the feet */
+  messCookJob(g, w){ const M = this.L.messLay, hf = this.hourF, own = ownHour(w.id); if (!M || !this.built('mess')) return {room: 'ward', act: 'stand', pose: 'look', dur: 12, phase: 'free', words: 'Waiting for the mess hall to be put right.'};
+    if (hf >= 21.7 + QDAY.late*.5*own || hf < 5 + QDAY.rise*.4*own){ const J = this.ownBeds(g).of.has(w.id) ? this.sleepJob(g, w, null) : {spot: {at: M.pallet.slice()}, act: 'sleep', ground: true, room: 'mess', words: 'Asleep on a pallet by the mess hall\'s fire.'}; J.dur = Math.max(10, ((5 + QDAY.rise*.4*own - hf + 24) % 24)*DAY/24/1.5); return J; }
+    const at = [...this.walkers.values()].filter(o => o.job && o.job.meal && o.job.room === 'mess'), line = at.some(o => o.job.act === 'queue'), sat = at.filter(o => o.seated), r = Math.random();
+    const do_ = (s, pose, lo, words, o) => Object.assign({spot: {at: s.at.slice(), face: s.face, type: s.type}, act: 'use', pose, dur: lo + Math.random()*lo*.6, room: 'mess', phase: 'work', words}, o);
+    if (line || sat.length && r < .4){ w.fed = true; return do_(pick(M.serve), 'stir', line ? 6 : 9, 'Behind the counter, ladling out the stew.'); }
+    if (sat.length && r < .75){ const sv = this.serveJob(w, 'mess'); if (sv) return sv; }
+    let soon = false; for (const o of this.walkers.values()) if (!o.staff && o.plan && phaseAt(o.plan, (hf + .9) % 24).phase === 'meal'){ soon = true; break; }
+    if (soon){ w.fed = false; return r < .5 ? do_(M.pot, 'stir', 14, 'At the big pot, seeing to the next meal.') : r < .75 ? do_(M.flour, 'rummage', 7, 'Getting flour out of the bin for the bread.') : do_(pick(M.serve), 'wipe', 7, 'Setting out bowls and bread along the counter.'); }
+    if (w.fed || sat.length){ if (r > .6) w.fed = false; return r < .45 ? do_(M.wipe, 'wipe', 8, 'Wiping down the long table.') : r < .8 ? do_(M.tub, 'wash', 11, 'Up to the elbows in the washtub.') : this.sweepJob(w, ['mess']); }
+    if (this.placing || r < .3) return do_(M.pot, 'stir', 12, 'Keeping the pot from catching.'); if (r < .45) return do_(M.wipe, 'wipe', 8, 'Wiping down the long table.'); if (r < .6) return this.sweepJob(w, ['mess']);
+    const sj = this.seatIn(w, ['mess', 'messyard'].filter(id => id === 'mess' || this.wet() < 1), {pose: r < .8 ? 'sipsit' : 'eatsit'}); if (sj) return Object.assign(sj, {dur: 25 + Math.random()*25, phase: 'free', words: r < .8 ? 'Off their feet with a mug while the hall is quiet.' : 'Eating at last, now the rest are fed.'});
+    return do_(M.pot, 'stir', 12, 'Keeping the pot from catching.'); }
   /* who is at a meal now (sat with their food): for the cook to serve */
   dinersNow(){ const out = []; for (const o of this.walkers.values()) if (o.job && o.job.meal && o.seated && !o.glide) out.push(o); return out; }
   /* the cook out with a jug to someone at table, and back to the hearth */
-  serveJob(w){ const D = this.dinersNow().filter(o => (!o.served || this.clock - o.served > 40) && !this.inRoom([o.x, o.y], 'quarters')); if (!D.length) return null; const o = pick(D), at = this.bedside(o);
-    if (!at) return null; o.served = this.clock; const room = this.inRoom([o.x, o.y], 'tavern') ? 'tavern' : 'great';
+  serveJob(w, only){ const D = this.dinersNow().filter(o => (only ? this.inRoom([o.x, o.y], only) : !this.inRoom([o.x, o.y], 'mess')) && (!o.served || this.clock - o.served > 40) && !this.inRoom([o.x, o.y], 'quarters')); if (!D.length) return null; const o = pick(D), at = this.bedside(o);
+    if (!at) return null; o.served = this.clock; const room = only || (this.inRoom([o.x, o.y], 'tavern') ? 'tavern' : 'great');
     return {spot: {at, face: {x: o.x, y: o.y}}, act: 'serve', pose: 'serve', carry: 'serve', dur: 2.5 + Math.random()*2, words: `Serving at the meal in ${roomName(room)}.`}; }
   /* a chat in twos and threes: joining one already going (never more than three), else starting one where it suits */
   chatJob(g, w, h, o){ o = o || {}; const wet = o.indoor || this.wet() >= 1, ok = id => this.built(id) && (!wet || !OUT.has(id));
@@ -963,6 +999,8 @@ export class HallMap {
       return {spot: {at: w.post}, act: 'stand', pose: 'look', dur: 30, wet: true, words: 'Keeping the gate through the downpour, hood up and cloak about them.'}; }
     if (w.staff && (w.staff.id === 's_ward1' || w.staff.id === 's_ward2') && R.gate && (hr >= 20 || hr < 6)){ w.post = this.gatePost(w);
       return {spot: {at: w.post}, act: 'stand', pose: 'look', dur: 30, words: 'Keeping the night watch at the shut gate, a lantern by them.'}; }      /* (the night watch, 28 Nov) */
+    if (w.staff && w.staff.id === 's_cook' && this.L.tavBar && Math.random() < .5 && [...this.walkers.values()].some(o => o.seated && this.inRoom([o.x, o.y], 'tavern'))){ const q = pick(this.L.tavBar);      /* (437: behind her own bar while there is anyone in to drink) */
+      return {spot: {at: q.at.slice(), face: q.face, type: 'barcounter'}, act: 'use', pose: pick(['wipe', 'tap', 'talk']), dur: 9 + Math.random()*8, room: 'tavern', words: 'Behind the bar in the tavern room, drawing ale and wiping down.'}; }
     if (w.staff && (w.staff.id === 's_cook') && this.dinersNow().length && Math.random() < .55){ const sv = this.serveJob(w); if (sv) return sv; }      // serving at the others' meal (iq-m5-168)
     if (w.staff){ const st = w.staff, room = R[st.room] ? st.room : 'great';
       if (st.act === 'steward' && warOn(g) && Math.random() < .5){ const uj = this.useJob(w, 'maps', ['maproom'], ['wartable']); if (uj){ uj.words = 'At the war table in the War Room, the rival\'s hall in little before him.'; uj.war = true; return uj; } }      // (the War Room, iq-m5-276: planning a raid)
@@ -1172,7 +1210,9 @@ export class HallMap {
       if (this.ownBeds(g).of.has(w.staff.id)) return till(this.sleepJob(g, w, null));
       const R0 = this.ringOf([qmx(this.L.d).x(MUSTER.x + MUSTER.w/2), MUSTER.y + MUSTER.h/2], 1.4, 4, this.spotsTaken(w)); if (R0.length) return till({spot: {at: this.nearOf(R0, w)}, act: 'sleep', ground: true, words: 'Asleep by the muster field, rolled in a blanket.'});
       return till(this.sleepJob(g, w, null)); }
-    if (hr === 7 || hr === 12 || hr === 18){ const sj = this.seatJob(w, 'mess', 20); if (sj) return Object.assign(sj, {phase: 'meal', words: 'At a meal in the mess hall with the rest off watch.'}); }
+    /* (437) their meals at their own hours, as the heroes' drift in; and one in three days a late bowl, just off watch */
+    for (const [t, tag, len] of [[7, 'breakfast', .8], [12.3, 'lunch', .9], [18.5, 'dinner', .9], [20.6, 'late', .6]]){ const a = t + own*.45; if (this.hourF < a || this.hourF >= a + len || tag === 'late' && hsh(w.staff.id.charCodeAt(w.staff.id.length - 1), day) > 340) continue;
+      const mj = this.messMeal(w, tag, tag === 'late' ? 'A late bowl from the pot, just off watch.' : 'At a meal in the mess hall with the rest off watch.'); if (mj) return Object.assign(mj, {phase: 'meal', dur: mj.act === 'sit' ? Math.max(10, (a + len - this.hourF)*DAY/24/1.5) : mj.dur}); }
     const at = [DRILL.x + .5 + Math.random()*(DRILL.w - 1), DRILL.y + .5 + Math.random()*(DRILL.h - 1)];
     if (k === 0) return {spot: {at}, act: 'spar', dur: 8 + Math.random()*6, words: 'Drilling on the drill ground, blade against blade.'};
     if (k === 1 || k === 2 && Math.random() < .4){ const uj = Math.random() < .6 && this.useJob(w, '*', ['ward']); if (uj) return Object.assign(uj, {phase: 'free'}); }      /* (off duty at the ward's own things: the kit rack, the mess hatch, a wash, the dice barrel, 15 Dec) */
@@ -1393,14 +1433,14 @@ export class HallMap {
     rideHall(this, g, fresh);      // rides seen (15 Dec): the standard out through the gate, the homecoming worn, allies come to hold the hall (view/ridehall.js)
     // the first look at the Quarter (iq-m5-168): everyone found where their day has them now, asleep in their beds or up in
     // the loft at night, never all walking there at once; later arrivals walk in
-    if (!this.settled){ this.settled = true; for (const [k, w] of this.walkers){ if (w.animal || w.job) continue; const h = w.staff ? null : g.heroes[k]; if (!w.staff && !h) continue;
+    if (!this.settled){ this.settled = this.placing = true; for (const [k, w] of this.walkers){ if (w.animal || w.job) continue; const h = w.staff ? null : g.heroes[k]; if (!w.staff && !h) continue;
       const J = this.jobFor(g, w, h); if (J.act === 'sleep' && J.spot){ w.x = w.px = J.spot.at[0]; w.y = w.py = J.spot.at[1]; w.job = J; w.t = 0; if (onLoftBed(J)) w.onLoft = true; }
       else if (J.act === 'ownroom'){ const at = this.spot(J.room); w.job = J; w.upstairs = true; w.upAt = at; w.x = w.px = at[0]; w.y = w.py = at[1]; w.t = 0; }
       else if (J.act === 'loft' && this.QS && this.QS.loft){ w.job = J; w.upstairs = true; w.x = w.px = this.QS.loft.top[0]; w.y = w.py = this.QS.loft.top[1]; w.t = 0; }
       /* everyone else found already at what their day has them doing, never all walking in from the gate as the Quarter
          first opens (iq-m5-297, the user); a seat's sitter set beside it, sitting down from there */
       else { const at = (J.spot && J.spot.at) || J.go || (J.room && this.L.rooms[J.room] ? this.spot(J.room) : null);
-        if (at && isFinite(at[0]) && isFinite(at[1])){ w.x = w.px = at[0]; w.y = w.py = at[1]; w.job = J; w.t = 0; w.wait = Math.random()*1.5; } } } }
+        if (at && isFinite(at[0]) && isFinite(at[1])){ w.x = w.px = at[0]; w.y = w.py = at[1]; w.job = J; w.t = 0; w.wait = Math.random()*1.5; } } }  this.placing = false; }
   }
   /* somebody from outside on their way home, a caller or a mason: down the road from the gate and gone at its end, or once
      off the screen outside (15 Dec). (11 Dec, the user: people stood about at the gate on their way out: one fixed point at
@@ -1448,12 +1488,13 @@ export class HallMap {
       // look at the Quarter now finds people already at what they do, so a dry morning's pastime can meet the rain)
       if (w.job && (w.job.kind || w.job.spare) && !w.job.wetOk && (w.wetT = (w.wetT || 0) - dt) <= 0){ w.wetT = 1 + Math.random(); if (this.wet() >= 2){ const r = this.roomAt(w.x, w.y); if (r && /^(court|garden|orchard|pond|paddock|yard|range|approach|gate)$/.test(r)){ w.job.dur = Math.min(w.job.dur || 0, w.t); w.job.wetOk = true; if (w.seated && !w.glide && !rise(w)) unseat(w, this.seats); } } }
       // the day turning (iq-m5-168): a meal called, the working day over, bedtime, morning; what they are at gives way
-      if (!w.animal && w.job && w.job.phase && !(w.staff && w.staff.act === 'patrol' && (w.job.patrol || w.job.handover)) && !w.job.door && (w.phT = (w.phT || 0) - dt) <= 0){      /* (a guard's round is walked to its end whatever the hour, iq-m5-336a) */ w.phT = .5 + Math.random()*.3; const B = this.phaseOf(g, w, h), J0 = w.job;
-        if (B.phase === 'free' && J0.meal && w.seated && !w.glide && !J0.lingered && Math.random() < .35){ J0.lingered = true; J0.phase = 'free'; J0.kind = 'chat'; J0.pose = 'talksit'; J0.dur = w.t + 25 + Math.random()*40; J0.words = `Lingering at the table after ${J0.meal}.`; J0.meal = null; w.anim.work = 'talksit'; }      // (some stay on at the table a while: the room empties slowly)
+      if (!w.animal && w.job && w.job.phase && !(w.staff && w.staff.act === 'patrol' && (w.job.patrol || w.job.handover)) && !(w.staff && w.staff.act === 'messcook' && !w.upstairs) && !w.job.door && (w.phT = (w.phT || 0) - dt) <= 0){      /* (a guard's round is walked to its end whatever the hour, iq-m5-336a) */ w.phT = .5 + Math.random()*.3; const B = this.phaseOf(g, w, h), J0 = w.job;
+        if (J0.meal && J0.room === 'mess' && (J0.act === 'queue' || w.t < (J0.least = J0.least || 24 + Math.random()*18)));      /* (437: on their way to a bowl, or not yet through it: the meal eaten, however late the walk made it) */
+        else if (B.phase === 'free' && J0.meal && w.seated && !w.glide && !J0.lingered && Math.random() < .35){ J0.lingered = true; J0.phase = 'free'; J0.kind = 'chat'; J0.pose = 'talksit'; J0.dur = w.t + 25 + Math.random()*40; J0.words = `Lingering at the table after ${J0.meal}.`; J0.meal = null; w.anim.work = 'talksit'; }      // (some stay on at the table a while: the room empties slowly)
         else if (B.phase === 'free' && J0.meal && J0.act === 'meal' && !w.seated && !(w.path && w.path.length) && !(this.L.cond > 0) && !J0.lingered && Math.random() < .45){ J0.lingered = true; J0.phase = 'free'; J0.kind = 'fire'; J0.act = 'warm'; J0.pose = 'warm'; J0.dur = w.t + 25 + Math.random()*45; J0.words = `Lingering by the campfire after ${J0.meal}.`; J0.meal = null; w.anim.work = 'warm'; }      /* (at the old seat in ruins the meal is stood round the campfire: some stay on by its warmth a while, so the camp empties slowly) */
         else if (B.phase !== J0.phase && !J0.wind && !w.upstairs && !(w.path && w.path.length) && J0.dur > w.t){ J0.wind = true; J0.then = null; J0.chain = null; J0.dur = Math.min(J0.dur, w.t + Math.random()*QDAY.windUp); }      /* (what they are at finished first, each in their own time: up from bed or the table, the task put down, then off; never the whole Quarter setting out on the same tick) */
         else if (B.phase !== J0.phase && !J0.wind){ J0.dur = 0; J0.then = null; J0.chain = null;
-          if (w.path && w.path.length && !J0.below && !J0.carry && !w.path.some(q => q[0] === 'stairs')) w.path.length = 0;      /* (caught on the way by the day turning: they turn for what comes next from where they are, never walking on to what no longer wants them and back) */
+          if (w.path && w.path.length && !J0.below && !J0.carry && J0.act !== 'queue' && !w.path.some(q => q[0] === 'stairs')) w.path.length = 0;      /* (caught on the way by the day turning: they turn for what comes next from where they are, never walking on to what no longer wants them and back) */
           if (w.upstairs){ const Q = this.QS || {}; w.upstairs = false; const at = w.upAt || (Q.loft && Q.loft.foot); w.upAt = null; if (at){ w.x = w.px = at[0]; w.y = w.py = at[1]; } noteUse('loftladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); w.job = null; w.t = 0; } } }
       if (w.upstairs) continue;      // asleep in the lodge's loft, out of sight until morning
       if (w.path && w.path.length){ const step = w.path[0];
@@ -1466,12 +1507,13 @@ export class HallMap {
       if (J && !J.noted && J.spot){ J.noted = true; const ty = J.spot.type || (J.spot.face && J.spot.face.type); if (ty && J.act !== 'ask') noteUse(ty, w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero');      // (the furniture in use: the policing's tally, iq-m5-155)
         if (!J.lean && J.spot.face && /^(hammer|read|count|tend|pray|use)$/.test(J.act)) J.lean = leanOf(J.spot.at, J.spot.face); }
       if (w.seated && J && w.t + dt > J.dur){ w.t += dt; rise(w); continue; }      // up from the seat first
+      if (J && J.act === 'queue' && J.hold > 0 && w.t + dt > J.dur && this.laneBusy(J, w)){ J.hold -= dt; w.t = J.dur - dt*1.5; }      /* (waiting their turn along the mess counter, 437) */
       if (!J || (w.t += dt) > J.dur){ if (w.seatGo) unseat(w, this.seats);
         if (w.onLoft && this.QS && this.QS.loft){ const Q = this.QS.loft; w.downed = false; w.bed = null; w.lying = false; w.onLoft = false; w.loftMove = {pts: [[w.x, w.y, Q.z], [Q.top[0], Q.top[1], Q.z], [Q.foot[0], Q.foot[1], 0]], i: 0}; noteUse('deckladder', w.staff ? (w.staff.hh ? 'household' : 'staff') : 'hero'); continue; }      // down the loft's ladder in the morning (iq-m5-336a)
         // the next thing to do, and the walk there
         w.t = 0; w.downed = false; w.bed = null; w.lying = false; w.anim.work = null; if (J && J.mate) J.mate = null;
         if (this.L.d.block[Math.floor(w.y)*this.L.d.W + Math.floor(w.x)]){ const [bx, by] = this.openFrom(w) || this.famNear(w, [w.x, w.y], 1.2); w._ob = [w.x, w.y]; w.x = w.px = bx; w.y = w.py = by; }      /* (up out of a bed that is solid: the walk planned from the floor beside it, then stepped to it, iq-m5-395; whatever the last job was: a guard woken for her shift whose first errand was dropped before her first step stood in her bunk all afternoon, no walk ever found from inside it, iq-m5-404) */
-        const nj = J && J.then && J.dur > 0 ? Object.assign(J.then, {phase: J.phase}) : J && J.chain && J.chain.length && J.dur > 0 ? Object.assign({}, J, {spot: {at: J.chain.shift()}, chain: J.chain, noted: false, cd: 0, there: false, leg: true}) : this.jobFor(g, w, h); w.job = nj;      // (a walk's or a sweep's next stop, a delivery's second leg)
+        const nj = J && J.then && J.dur > 0 ? Object.assign(typeof J.then === 'function' ? J.then() || this.jobFor(g, w, h) : J.then, {phase: J.phase}) : J && J.chain && J.chain.length && J.dur > 0 ? Object.assign({}, J, {spot: {at: J.chain.shift()}, chain: J.chain, noted: false, cd: 0, there: false, leg: true}) : this.clearUp(w, J) || this.jobFor(g, w, h); w.job = nj;      // (a walk's or a sweep's next stop, a delivery's second leg)
         let [tx, ty] = nj.spot ? nj.spot.at : this.spot(nj.room); nj.go = [tx, ty];
         if (onLoftBed(nj) && this.QS && this.QS.loft && this.QS.loft.deck && !w.onLoft){ nj.climb = true; [tx, ty] = this.QS.loft.foot; }      // a pallet on the loft: to the ladder's foot first, then up it (iq-m5-336a)
         w.path = this.route(w, tx, ty); if (w._ob){ const st = [w.x, w.y]; w.x = w.px = w._ob[0]; w.y = w.py = w._ob[1]; w._ob = null; (w.path || (w.path = [])).unshift(st); } continue; }
@@ -1503,7 +1545,7 @@ export class HallMap {
       else if (/^(meal|stroll|chat|watch|pet|fish|pipe|warm|serve|sweep)$/.test(J.act) || (J.pose && /^(stand|read)$/.test(J.act))){ w.anim.work = J.pose || null;      // the Quarter's day (iq-m5-168): at the meal stood round the fire, a walk's pause, a chat, the field watched, the dog or the hens, the rod out, a pipe, hands to the fire, a jug at the table, the broom
         if (J.act === 'chat'){ const o = J.host === w ? (J.group || []).find(q => q !== w && q.job && q.job.host === w && !(q.path && q.path.length)) : J.host; if (o) face(o); else w.anim.work = 'look'; }      // (alone a moment, looking about for company)
         if (J.act === 'pipe' && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 3 + Math.random()*3; this.events.push({type: 'puff', x: w.x, y: w.y, z: 23, dx: w.facing*3}); } }
-      else if (J.act === 'use') w.anim.work = J.pose;      // at the furniture: winding the well, at the washstand, sorting the shelves (iq-m5-155)
+      else if (J.act === 'use' || J.act === 'queue') w.anim.work = J.pose;      // at the furniture: winding the well, at the washstand, sorting the shelves (iq-m5-155)
       else if (J.act === 'peck') w.anim.work = Math.random() < .03 ? null : 'browse';
       else if (J.act === 'ask' && J.mate){ face(J.mate); if (!J.said && hearer(w, [J.mate])){ J.said = true; const h = g.heroes[w.name], [job, line] = this.stewardSays(g, w, h || {}); w.told = job;
           this.bubbles = this.bubbles.filter(b => b.id !== w.id && b.id !== J.mate.id); this.bubbles.push({id: w.id, text: pick(ASK), t: 0}, {id: J.mate.id, text: line, t: 0}); J.mate.facing = (w.x - J.mate.x - (w.y - J.mate.y)) > 0 ? 1 : -1; } }

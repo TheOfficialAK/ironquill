@@ -7583,3 +7583,13 @@ The user: "towns reworked so its more alive"; crowds of 40 in a town, 20 in a vi
 - **Work a frame** against 435 (25151f8d), the same place and hour, on the chip: level in Millbrook, Greywater and Saltmere; no more held in pictures (about 120 MB).
 - **Left for later:** the workshops only one town has (the smack house, boathouse, bell hut, cord house, hedge shed, cart yard, stilt loft) still share plain racks, benches and tables.
 - Check `tools/police/towns436.mjs` and its canary.
+
+## Tables, the mess hall and what belongs in a tavern (437, 26 Dec)
+
+- **Tables that read as tables** (`view/propart.js` `trestleboard`, `longtable`, `feasttable`, `tableLaid`): a thick pale scrubbed top on trestles, laid with bowls, bread and a jug; the benches (`trestlebench`, `feastbench`) lower, narrower and darker, on the table's own line. Before, the two were nearly the same size and colour.
+- **No plain back to the eye** (`world/catalogue.js blankBack`, `world/place.js`, the refusal `turned`): a settle, dresser, shelf or cupboard is never set in a room seen into with its back to the player; about 210 were, in 32 towns.
+- **What belongs in each eating room** is one list (`world/eatrooms.js`): tavern, inn, longhouse, mess, feast. The Quarter's tavern and mess hall are laid from it by `view/eathall.js`, every town's by `view/citymap.js commonRoom`: a back bar of casks and bottles, stools at the counter, round tables, booths, a seat by the fire. A poor house has casks and stools only. New pieces `world/more/board.js`, `view/more/board.js`.
+- **A corner table nobody could reach:** the snug of about half the inns had been shut in by four screens; it is a booth behind one screen now.
+- **The mess hall** (`layMess`; `view/hallmap.js` `messes`, `messMeal`, `messCookJob`, `clearUp`): a kitchen, a serving counter and a long table from its first tier; from the second, tables out of doors by its bell. Heroes and guards who lodge in the ward eat there most days, at their own hours, setting out in time for the walk; they line up, are served, carry a bowl to a seat, eat, and most rinse it after. Osmund cooks before each meal, serves while anyone waits, then wipes, washes and sweeps, and has a late bowl himself.
+- View only: the sim's rooms, plots, raids and saves are untouched.
+- Check `tools/police/tables437.mjs` and its canary.
