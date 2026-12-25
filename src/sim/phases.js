@@ -43,7 +43,7 @@ const CAST = {wrath: 'Rising Wrath', summons: 'The Calling', arena: 'The Breakin
 
 /* a master dressed (sim/run.js dressBoss, after mechDress): its marks and its stances, the site's own draw */
 export function phaseDress(run, f){
-  if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid || f.ph || !f.kit) return;
+  if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid && !run.raid.mon || f.ph || !f.kit) return;
   if (!f.bspec && !run.site) return;      // (a test run with no site keeps the M1 tuning exactly)
   const G = witOf(run), myth = !!f.mythic || (run.grade || 1) >= 9, marks = marksOf(G, myth); if (!marks.length) return;
   const fam = f.bspec ? f.bspec.fam : 'undead', nm = f.bspec ? f.bspec.name : f.name, r = rng(hashSeed(String(run.site || ''), String(nm), 'phases', G));

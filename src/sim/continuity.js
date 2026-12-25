@@ -32,6 +32,7 @@
      never left unreckoned, nor longer than the slowest pace allows.
    It changes nothing (it only reads), so it can run in the game (window.__iq.continuity()) and in tools/continuity.mjs,
    which plays guilds for weeks and must report no breaks before a release. */
+import { lootOf } from './wreck.js';
 import { epicPt, epicFaults } from './epic.js';
 import { makersFaults } from './makers.js';      /* Larkspire's makers' pieces and leaf-runes (written in iq-m5-219, asked by nothing until the weave audit, iq-m5-275) */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo, blocked } from './realm.js';
@@ -145,6 +146,7 @@ export function continuity(g, prev){
   // items: each uid once, in the stash or worn
   const seen = new Map(), mark = (it, where) => { if (!it || !it.uid) return; if (seen.has(it.uid)) add('dup-item', null, `${it.name} (${it.uid}) is both ${seen.get(it.uid)} and ${where}`); else seen.set(it.uid, where); };
   for (const it of g.stash || []) mark(it, 'in the stash');
+  for (const L of lootOf(g)) for (const it of L.items) mark(it, `dragged off to ${L.name}`);
   { const C = theCamp(g); if (C) for (const it of C.stash || []) mark(it, 'in the forward camp\'s stash'); }
   for (const q of CL.list) if (q.state !== 'done') for (const it of (q.cargo && q.cargo.items) || []) mark(it, `with the ${q.kind} from ${q.place}`);
   for (const [n, h] of Object.entries(g.heroes || {})) for (const s of SLOTS) mark((h.gear || {})[s], `worn by ${n}`);

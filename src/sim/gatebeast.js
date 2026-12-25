@@ -18,6 +18,7 @@ import { pathBetween, legHours } from './company.js';
 import { withNights, hourOfClock } from './travel.js';
 import { callCompanyHome } from './trip.js';
 import { fixMon, spare, wreckRooms, SPILL } from './monraid.js';
+import { takeLoss, LOST } from './lostraid.js';
 import { The } from './words.js';
 
 export const GATE = {rank: 'C', from: 60,         // from rank C and this many days in
@@ -40,7 +41,7 @@ export function companyHours(g){ const T = (g.realm || {}).trip; if (!T || (T.ph
   const at = T.phase === 'home' ? T.place : T.phase === 'back' ? 'hall' : T.dest || T.site; if (at === 'hall') return null; const p = pathBetween(at, 'hall', g); return p && p.length ? legHours(g, withNights(p, hourOfClock(g.clock || 0))) : 0; }
 export function gateMarch(g, b){
   const R = fixVault(g), M = fixMon(g), t = g.clock || 0, K = KINDS[b.kind], nm = beastName(b), P0 = placeById(b.near), gl = guildLevel(g);
-  const P = R.plan = {mon: true, by: 'mon', beast: b.id, kind: b.kind, name: cap(nm), cols: ['#c86a4a', '#3a2420'], at: t + GATE.march*DAY, seen: t, tries: 0,
+  const P = R.plan = {mon: true, harsh: true, by: 'mon', beast: b.id, kind: b.kind, name: cap(nm), cols: ['#c86a4a', '#3a2420'], at: t + GATE.march*DAY, seen: t, tries: 0,
     horde: {grade: TIERS[b.tier].grade, lv: Math.max(gl, TIERS[b.tier].lv), heads: 1, lts: 0, match: GATE.match*powerAt(Math.max(gl, TIERS[b.tier].lv))/powerAt(gl), master: nm}};
   raidRoad(g, {home: b.near}, P); const from = beastPt(g, b), was = b.region;
   Object.assign(b, {gate: {home: from.slice(), near: b.near, region: was}, phase: 'journey', dest: was, from, to: [HALL.x, HALL.y], t0: P.road.leave, t1: P.at}); M.gateNext = t + GATE.gap*DAY;
@@ -72,14 +73,15 @@ export function settleGate(g, L, out){
   const res = L.result, RL = g.realm, b = beastById(g, L.beast), t = g.clock || 0, gr = gradeOfLevel(guildLevel(g)), nm = b ? beastName(b) : L.name, H = {k: 'beast', id: L.beast, res, names: L.inputs.defenders.map(d => d.name).filter(n => g.heroes[n])};
   { const M = fixMon(g); M.next = Math.max(M.next || 0, t + SPILL.gap/2*DAY); }      // (a horde does not follow on its heels)
   out.mon = true; out.beast = L.beast; out.wrecked = res.wrecked || []; out.wiped = !!res.wiped;
-  const until = out.wrecked.length ? wreckRooms(g, out.wrecked) : 0, names = out.wrecked.map(id => `the ${ROOMS[id].name}`), rooms = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] || '', days = Math.max(1, Math.round((until - t)/DAY)), after = rooms ? ` ${The(rooms)} ${names.length > 1 ? 'are' : 'is'} wrecked: the masons need about ${days} day${days === 1 ? '' : 's'}.` : '';
+  const lost = !res.won && L.harsh, until = out.wrecked.length ? wreckRooms(g, out.wrecked, lost ? LOST.days : 1) : 0, names = out.wrecked.map(id => `the ${ROOMS[id].name}`), rooms = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] || '', days = Math.max(1, Math.round((until - t)/DAY)), after = rooms ? ` ${The(rooms)} ${names.length > 1 ? 'are' : 'is'} wrecked: the masons need about ${days} day${days === 1 ? '' : 's'}.` : '';
   if (res.won && b){ delete b.gate; const S = beastShare(g, b, H.names, 1, res, null, {gate: gr*gr}); out.renown = S.renown; rankPrize(g, H, true); if (after) feed(g, after.trim(), {replay: L.start}); }
-  else { if (out.wiped){ out.renown = lossFrom(RL.renown, RL.rank, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; }
+  else { let more = ' The treasure room was never touched.'; if (!lost && out.wiped){ out.renown = lossFrom(RL.renown, RL.rank, Math.round(Math.min(RL.renown*.03, RAID_RENOWN_WINS*renownFor({grade: gr, floors: 1}, {won: true, floors: 1})) + 2*gr*gr)); RL.renown -= out.renown; more = `${out.renown ? ` -${out.renown} renown.` : ''}${more}`; }
+    let then = ''; if (lost) [more, then] = takeLoss(g, out, gr, null);
     if (b){ const Q = b.gate || {home: b.from, near: b.near, region: b.region}; b.remember = (b.remember || 0) + 1; b.offered = dayNo(g); Object.assign(b, {phase: 'journey', dest: Q.region, near: Q.near, from: [HALL.x, HALL.y], to: Q.home, t0: t, t1: t + GATE.back*DAY}); delete b.gate; }
-    feed(g, `${out.wiped ? `Everyone who stood for the hall went down before ${nm}. It did as it pleased, and then went home` : `${cap(nm)} could not be brought down. It had its fill of the hall and went home`}; it will heal, and remember.${after}${out.renown ? ` -${out.renown} renown.` : ''} The treasure room was never touched.`, {bad: true, replay: L.start, beast: L.beast}); }
+    feed(g, `${out.wiped ? `Everyone who stood for the hall went down before ${nm}. It did as it pleased, and then went home` : `${cap(nm)} could not be brought down. It had its fill of the hall and went home`}; it will heal, and remember.${after}${more}`, {bad: true, replay: L.start, beast: L.beast}); if (then) feed(g, then, {bad: true}); }
   return out; }
 export const GATE_TIPS = {
-  gateBeast: {title: 'A great beast at the gate', what: 'One of the realm\'s great beasts has left its haunt and is coming for the hall itself.', forWhat: 'Bring it down and it is dead for good, its head and its prize yours. Fail, and it wrecks rooms, goes home and remembers.',
+  gateBeast: {title: 'A great beast at the gate', what: 'One of the realm\'s great beasts has left its haunt and is coming for the hall itself.', forWhat: 'Bring it down and it is dead for good, its head and its prize yours. Fail, and it wrecks rooms, costs renown and spirits, goes home and remembers.',
     how: 'From rank C, now and then, when a beast you could hunt haunts the country near the hall. Hunt the ones near home and they never get the notion. Everyone at home turns out, and squads near enough are called.', page: 'monsterraids'},
   gateCall: {title: 'Call the Company home', what: 'The Company is somewhere it could be back from before the beast reaches the gate.', forWhat: 'Its heroes stand with the guild at the gate. Left be, it goes on with what it is doing.',
     how: 'It comes only if you say so: on the card when the beast sets out, or later from the beast\'s own card while there is still time.', page: 'monsterraids'}};

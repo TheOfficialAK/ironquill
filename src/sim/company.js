@@ -34,6 +34,7 @@ import { REST as REST_H } from './trip.js';      // the rest on arriving somewhe
 import { relicPower } from './relics.js';
 import { longOdds } from './finder.js';
 import { the } from './words.js';
+import { lootForCompany } from './lostraid.js';
 import { setSites } from './sets.js';      // item sets (iq-m5-217)
 
 /* A Company of six (the user, 3 Nov): the four founders ride with it for good (never swapped out); the guild's rank
@@ -291,7 +292,7 @@ export const questReach = (g, siteOrId, lv) => { const s = typeof siteOrId === '
   if (lv == null){ const names = companyParty(g).names; if (!names.length) return false; lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length); }
   return siteLevel(g, s) - lv <= 6; };
 const storySite = (g, lv) => qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an escort with the Company first)
-export const questSite = (g, lv) => storySite(g, lv) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
+export const questSite = (g, lv) => storySite(g, lv) || lootForCompany(g, lv) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
 /* before going back to an item set's dungeon (Alastair, 24 Dec: "yes try new dungeons"): one near by the Company has never
    been in, at its level and a fair fight, or null. One between two goes at the set (C.setOwed, sim/trip.js), so the hunt for
    it goes on; never ahead of a story, a town quest or an escort (storySite), nor with one of the Company hurt, away or

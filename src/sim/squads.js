@@ -6,6 +6,7 @@
    When raiders or the Cult are seen coming, squads stay home and those still on the outward road turn back; the player
    can also call any squad home. Squad heroes can be promoted into the Company (sim/company.js).
    Seeded from the hall clock: the same hours give the same squads and the same contracts. */
+import { lootForSquad } from './lostraid.js';
 import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteBack } from './backs.js';
@@ -250,7 +251,7 @@ export function squadAt(g, q){
   const b = legAt(T.legsB, (t - T.done) / Math.max(1, T.end - T.done)); return {phase: 'back', f: b.l, back: true, mode: b.mode};
 }
 /* a squad picks its contract: close to a touch under its level, no Deathmark, nowhere another of the guild's parties is */
-const squadLv = (g, q) => q.members.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / q.members.length;
+export const squadLv = (g, q) => q.members.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / q.members.length;
 /* the sites a squad may take: no Deathmark, nowhere another of the guild's parties is, never one of the Company's quest
    dungeons (iq-m5-071) */
 function candidates(g, q, withCo){
@@ -400,10 +401,10 @@ export function squadsHour(g, know){
     while (needsHealer(fit.map(n => g.heroes[n].cls))){ const keep = fit.filter(n => fills(g.heroes[n].cls, 'front')).length > 1 ? null : fit.find(n => fills(g.heroes[n].cls, 'front'));
       const drop = fit.filter(n => n !== q.leader && n !== keep).sort((a, b) => lead(g.heroes[a]) - lead(g.heroes[b]) || (a < b ? 1 : -1))[0]; if (!drop) break; fit = fit.filter(n => n !== drop); } if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
     let site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); if (!site) continue;
-    const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg; const cq = order === 'contracts' && !urg ? campQuestFor(g, q) : null; if (cq) site = cq;      // (a town quest the Company left for them, 24 Dec) an urgent notice taken up on purpose (iq-m5-327)
+    const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg; const cq = order === 'contracts' && !urg ? campQuestFor(g, q) : null; if (cq) site = cq; const lt = order === 'contracts' && !urg && !cq ? lootForSquad(g, candidates(g, q)) : null; if (lt) site = lt;      // (a town quest the Company left for them, 24 Dec) an urgent notice taken up on purpose (iq-m5-327)
     // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were;
     // working the roads takes only that work, escorts and bounties, and a contract only when the boards have none (iq-m5-173)
-    if (!cq && (order === 'contracts' || order === 'roads')){ const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
+    if (!cq && !lt && (order === 'contracts' || order === 'roads')){ const qr = rng(hashSeed('squadq', q.id, hr, R.seed));
       const Q = findQuest(g, q, squadLv(g, q), candidates(g, q), (a, b) => legHours(g, pathBetween(a, b, g)), qr, order === 'roads' ? {force: true, kinds: ['bounty', 'bounty', 'escort']} : null);
       if (Q){ r.int(0, entrances(site).length - 1); startQuest(g, q, fit, Q, qr); q.trip.order = order; continue; } }      // (the entrance's die drawn as for a contract)
     // squads keep the road's hours like everyone travelling (the user, 31 Oct): by day, camped by the road at night,
@@ -414,6 +415,7 @@ export function squadsHour(g, know){
     q.trip = {site: site.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, R.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order};
     if (mark) Object.assign(q.trip, {behind: mark.since, near: mark.at});
     if (cq){ q.trip.forCo = true; feed(g, `${says(q.name, 'sets out')} for ${cq.name}: a quest wants it cleared, and the Company is busy at its forward camp.`, {squad: q.id}); }
+    if (lt) feed(g, `${says(q.name, 'sets out')} for ${lt.name}, to win back what the horde dragged off.`, {squad: q.id, site: lt.id});
     if (urg && done < fixTown(g).urgent.until){      /* (out of the dungeon before the notice comes down: answered in time, iq-m5-327) */ q.trip.urgent = true; feed(g, `${says(q.name, 'takes up')} the urgent notice for ${urg.name}.`, {good: true}); }
     else if (urg){ q.trip = null; continue; }      // (it could not be there in time after all: it waits for other work)      // (following the Company: when it went and where, iq-m5-173)
   }

@@ -8,6 +8,7 @@
      its standing; the same ambush button.
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
 import { gateAsk, answerGate } from '../sim/gatebeast.js';
+import { hordeAsk, callForHorde, SLIM } from '../sim/monraid.js';
 import { sheetHead } from './ironhead.js';
 import { NEST_WORDS } from '../sim/phoenix.js';      // the phoenix's ash nest (iq-m5-337e)
 import { fileOf, placeIn } from './companyfile.js';
@@ -75,6 +76,8 @@ function nameBlock(h, g, x, w, q, B){ const nl = wrap(q.name, w - 36);
   B.push({h: nl.length*12 + 2, draw: by => { g.fillStyle = q.banner.cols[0]; g.fillRect(x + 10, by, 8, 10); g.fillStyle = q.banner.cols[1]; g.fillRect(x + 12, by + 3, 4, 2);
     nl.forEach((l, i) => T(g, l, x + 24, by + 1 + i*12, GOLD)); h.tipHit(x + 8, by - 2, w - 16, nl.length*12 + 2, 'rivals'); }}); }
 
+/* your own yes: the Company home for a horde the hall may not hold (sim/monraid.js; the dungeon's sheet and the horde's card) */
+export const hordeCall = h => { if (callForHorde(h.guild)){ h.note = {text: 'The Company will be there when they come.', t: 0}; h.onGuild && h.onGuild(); } };
 export function groupSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, U = m.unit || {}, R = G.realm, B = [];
   let title = 'ON THE ROAD';
@@ -97,7 +100,9 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     B.push(h.tb(g, live ? 'At the hall: the fight is under way.' : `${A && A.mode === 'camp' ? 'Gone to ground beside the road for now' : A && A.phase === 'road' ? 'On the road to «G»\'s hall' : Bt ? 'Leaving its haunt' : 'Pouring out of the dungeon'}. ${Bt ? 'It reaches' : 'They reach'} the gate ${CD ? CD.words.replace(' h', CD.hours === 1 ? ' hour' : ' hours') : 'any moment'}.`, x + 10, w - 20, '#ff9a8a', 3));
     if (!live && Bt) B.push(h.tb(g, 'It is met at the gate by everyone at home. It leaves the treasure room alone, and tears up the guild\'s rooms if nobody can stand up to it.', x + 10, w - 20, CREAM, 3));
     else if (!live) B.push(h.tb(g, `They come in waves, with ${M.master} behind the last of them. They leave the treasure room alone and tear up the guild\'s rooms instead. With ${M.master} dead the rest run.`, x + 10, w - 20, CREAM, 3));
+    if (!live && !Bt && M.more) B.push(h.tb(g, `Their dungeon was left alone for ${M.days} days: they are more and tougher than most, with ${M.lts} lieutenants beside ${M.master}.`, x + 10, w - 20, '#ffb070', 3, 'horde'));
     { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
+    { const Q = hordeAsk(G); if (Q){ B.push(h.tb(g, `The Steward warns that the hall ${Q.now < SLIM ? 'would very likely fall' : 'may not hold'}. ${Q.away ? 'The Company can still be home in time, if you call it.' : 'The Company is at the hall and can stay for it, if you say so.'}`, x + 10, w - 20, '#ff9a8a', 3, 'hordeCall')); B.push({h: 38, draw: by => { h.button(g, x + 10, by, w - 20, Q.away ? 'CALL THE COMPANY HOME' : 'KEEP THE COMPANY HOME', null, '#ff8a7a'); h.hits[h.hits.length - 1].fn = () => hordeCall(h); h.withTip('hordeCall'); }}); } }
     B.push({h: 24, draw: by => { const bw = live ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, live ? 'WATCH THE FIGHT' : 'SQUADS', null); h.hits[h.hits.length - 1].fn = () => live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'muster', prev: m});
       if (!live){ const ask = Bt && gateAsk(G, true); h.button(g, x + 14 + bw, by, bw, Bt ? ask ? 'CALL THE COMPANY' : 'THE BEAST' : 'THE DUNGEON', null); h.hits[h.hits.length - 1].fn = () => { if (ask){ answerGate(G, true); h.note = {text: 'The Company will be there when it comes.', t: 0}; h.onGuild && h.onGuild(); } else h.open(Bt ? {k: 'group', unit: {k: 'beast', id: Bt}, prev: m} : {k: 'site', id: s ? s.id : P.site, back: 'realm'}); }; } }}); }
   else if (U.k === 'raiders'){ const RD = R.raids || {}, P = RD.plan || RD.live, q = P && raidParty(G, P); title = P && P.cult ? 'THE ASHEN CULT' : 'RAIDERS';      // (iq-m5-197, the user's point 7)

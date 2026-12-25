@@ -19,6 +19,7 @@ import { questLog } from '../sim/questlog.js';
 import { subReady } from '../sim/subclasses.js';
 import { siteById, HOUR, SITES } from '../sim/realm.js';
 import { The } from '../sim/words.js';
+import { hordeAsk } from '../sim/monraid.js';
 import { beyondNow } from '../sim/beyond.js';
 import { formWaiting, formOf, FORMS } from '../sim/pathforms.js';
 
@@ -70,7 +71,9 @@ export function waitsOf(G, o = {}){
   { const RF = SITES.find(s => s.dyn === 'rift' && s.rift && !s.gone && !isSeen('rift:' + s.id));      // a Hollow Rift open (sim/rifts.js, M6.5 3A)
     if (RF) out.push({id: 'rift', key: 'rift:' + RF.id, text: `A Hollow Rift has torn open: ${RF.name}, grade ${RF.grade}, for a few days only.`, btn: 'SEE IT', open: {k: 'site', id: RF.id}}); }
   { const ST = ((R.raids || {}).mon || {}).stir, s = ST && siteById(ST.site), k = s && 'stir:' + s.id + ':' + ST.day;
-    if (s && !isSeen(k)) out.push({id: 'stir', key: k, text: `${The(s.name)} is stirring. Clear it in time, or its monsters march on the hall.`, btn: 'SEE IT', open: {k: 'site', id: s.id}}); }
+    if (s && !isSeen(k)) out.push({id: 'stir', key: k, text: `${The(s.name)} is stirring. ${hordeAsk(G) ? 'The Steward warns the hall may not hold: clear it in time, or call the Company home.' : 'Clear it in time, or its monsters march on the hall.'}`, btn: 'SEE IT', open: {k: 'site', id: s.id}}); }
+  { const Q = hordeAsk(G), k = Q && Q.P && 'horde:' + Q.P.site + ':' + Math.floor(Q.P.seen);      // on the road, and the hall short
+    if (k && !isSeen(k)) out.push({id: 'stir', key: k, text: `${Q.P.name} is on the road and the hall may not hold. The Company can still be called home.`, btn: 'SEE IT', open: {k: 'group', unit: {k: 'raiders'}}}); }
   { const YC = R.year && R.year.card; if (YC && !isSeen('season:' + YC.key)) out.push({id: 'season', key: 'season:' + YC.key, text: YC.text, btn: 'CALENDAR', open: {k: 'calendar'}}); }      // a season of the year begun (sim/year.js, M6.4)
   { const TG = R.together, O = TG && TG.offer, C = TG && (TG.calls || []).find(c => !c.answer);      // a pact offered, an ally's call (iq-m5-291)
     if (O) out.push({id: 'pact', key: 'pact:' + O.id + ':' + (O.until || 0), text: `${O.name} offer the guild a pact. Answer within ${Math.max(1, Math.ceil((O.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}});

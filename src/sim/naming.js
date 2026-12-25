@@ -13,11 +13,13 @@ import { dealName, groupOf } from './rollnames.js';
 import { POWERS, POW_ANC, powersFor } from './powers.js';
 import { canUse, ALL_SLOTS as SLOTS } from './items.js';      /* (the keepsake slots too, R8 G24) */
 import { rng, hashSeed } from './rng.js';
+import { lootOf } from './wreck.js';
 
 const KINDW = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute'};
 /* every piece the guild holds, in a fixed order */
 export function heldPieces(g){ const out = [], add = it => { if (it && typeof it === 'object' && it.slot) out.push(it); };
   for (const n of Object.keys(g.heroes || {}).sort()) for (const sl of SLOTS) add(((g.heroes[n] || {}).gear || {})[sl]);
+  for (const L of lootOf(g)) for (const it of L.items) add(it);      /* (what a horde holds is the guild's still) */
   for (const it of g.stash || []) add(it); for (const it of ((g.company || {}).pack || {}).items || []) add(it); for (const it of ((g.realm || {}).camp || {}).stash || []) add(it);
   const uidN = it => { const m = /(\d+)/.exec(it.uid || ''); return m ? +m[1] : 1e12; };
   return out.map((it, i) => [it, i]).sort((a, b) => (uidN(a[0]) - uidN(b[0])) || (a[1] - b[1])).map(q => q[0]); }
