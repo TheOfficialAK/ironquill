@@ -25,6 +25,7 @@ export const REASONS = {
   outskirts: {lifts: [], text: 'a building heroes use stands in the grown quarter because the core had no plot for it at all, free or bought'},
   // round 8 (r8_yard): a neighbour's yard beside a new building heroes use is moved back behind its house, or cleared
   drillground: {lifts: ['rules'], text: 'the training yard\'s scattered pieces taken up so it is laid again as a drill ground: fenced, dummies in rows, butts in a line, racks along a side'},
+  trade: {lifts: [], text: 'a common rack or beam taken out of a workshop so what that workshop makes stands there instead'},
   deskturn: {lifts: [], text: 'a desk\'s chair set again on the side away from its room\'s door, turned to the desk, so whoever sits there faces the door'},
   yardback: {lifts: [], text: 'a neighbour\'s yard thing (a shed, a privy, washing, a fence) right beside a new building heroes use: moved back to the far side of its own yard, or cleared where the yard had no room, so nothing of a household abuts the new hall\'s wall'},
   nogrow: {lifts: [], text: 'old houses in the core were bought for a building heroes use and no edge of the place could grow a quarter to rehouse them (water, a wall with no gate, or another place on the realm map)'},

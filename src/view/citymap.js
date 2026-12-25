@@ -2621,6 +2621,15 @@ const KIT = {
   fish: {wall: [['tx_fishboxes', 3], ['f_barrels', 2], ['barrelstack', 2], ['tx_crabpots', 2]], floor: [['tx_fishboxes', 3], ['tx_crabpots', 2], ['f_bucket', 2], ['tx_netheap', 2], ['baskets', 1]], hang: [['chains', 1]], light: 'f_candelabra', rug: null, counter: true, fill: .46},
   rope: {wall: [['hx_lanternshelf', 2], ['goodsshelf', 2], ['barrelstack', 2], ['f_kegs', 1]], floor: [['tx_ropebollard', 3], ['tx_tarpot', 1], ['f_barrels', 1], ['crate', 1], ['sacks', 1]], hang: [['chains', 2]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .46},
   tack: {wall: [['f_hay', 3], ['hx_hayrack', 2], ['hx_cornbin', 2], ['hx_saddlerack', 2], ['f_sacks', 1]], floor: [['f_bucket', 2], ['f_hay', 2], ['hx_tackchest', 2], ['baskets', 1], ['sacks', 1]], hang: [['iherbs', 1]], light: null, rug: 'd_straw', fill: .42},
+  // the workshops only one town has: tools for a shop with no arms in it, the boat yards' timber and tar, the fishers' gear, the
+  // salters', the basket-makers' and the cord keepers' own (they had shared the smithy's kit, its sword racks and all)
+  work: {wall: [['hx_toolwall', 3], ['woodstack', 2], ['barrelstack', 1], ['cratestack', 1]], floor: [['sawhorse', 2], ['crate', 2], ['f_bucket', 2], ['ropecoil', 1], ['f_woodpile', 1]], hang: [['chains', 2], ['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .4},
+  hot: {wall: [['toolrack', 3], ['coalbin', 2], ['barrelstack', 1], ['woodstack', 1]], floor: [['f_bucket', 2], ['crate', 2], ['icrate', 1], ['sacks', 1]], hang: [['chains', 3], ['itorch', 1]], light: 'f_candelabra', rug: 'd_ash', fill: .4},
+  boats: {wall: [['ox_oarstand', 3], ['plankpile', 3], ['framestack', 2], ['f_barrels', 1]], floor: [['ropecoil', 3], ['tx_tarpot', 1], ['sawhorse', 2], ['tx_ropebollard', 1], ['f_bucket', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
+  nets: {wall: [['tx_fishboxes', 3], ['netrack', 2], ['ox_oarstand', 2], ['f_barrels', 2]], floor: [['tx_netheap', 3], ['tx_crabpots', 2], ['ropecoil', 2], ['tx_fishboxes', 1], ['f_bucket', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: null, fill: .42},
+  salt: {wall: [['f_sacks', 3], ['f_barrels', 3], ['woodstack', 3]], floor: [['baskets', 3], ['sacks', 3], ['f_bucket', 2]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_ash', fill: .42},
+  withy: {wall: [['ox_withybundles', 4], ['reedstack', 1], ['ox_hurdles', 1]], floor: [['baskets', 4], ['ox_withybundles', 1], ['f_bucket', 1], ['f_stool', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
+  cords: {wall: [['tx_cordrack', 3], ['f_candles', 1]], floor: [['baskets', 2], ['ropecoil', 1], ['f_stool', 2]], hang: [['itapestry', 1]], light: 'f_candles', rug: 'd_rug', fill: .36},
   hall: {wall: [['f_kegs', 3], ['barrelstack', 2], ['f_barrels', 2], ['ichest', 1], ['f_woodpile', 1], ['cratestack', 1]], floor: [['f_stool', 3], ['f_bench', 2], ['pot', 1], ['baskets', 1], ['f_bucket', 1]],
     hang: [['ibanner', 2], ['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
   craft: {wall: [['weaponrack', 2], ['f_rack', 2], ['woodstack', 2], ['cratestack', 1], ['barrelstack', 1], ['f_barrels', 1]], floor: [['grindstone', 2], ['crate', 2], ['f_bucket', 2], ['icrate', 2], ['f_woodpile', 1], ['sacks', 1]],
@@ -2648,12 +2657,12 @@ export const SHOW_AT = {market: ['showcase', 'plinth', 'showstand'], armoury: ['
 const SMITH_WORK = ['ic_sword_arming_unc', 'ic_axe_beard_unc', 'ic_mace_mace_com', 'ic_sword_broad_com', 'ic_axe_war_unc'];
 const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: 'larder', chandlery: 'rope', ropewalk: 'rope', jeweller: 'fine', tailor: 'cloth', apothecary: 'apoth', bakery: 'bake', fishhall: 'fish', weirs: 'fish',
   inn: 'hall', tavern: 'hall', longhouse: 'hall', meadhall: 'hall', taleroom: 'hall', parlour: 'hall', churchhouse: 'hall', sagahouse: 'hall', lodge: 'hall', watchhut: 'hall', wisphouse: 'hall', bothy: 'poor',
-  smithy: 'craft', forge: 'craft', anvilhall: 'craft', bellfoundry: 'craft', glassworks: 'craft', assayhouse: 'craft', shipwrights: 'craft', pithead: 'craft', stiltloft: 'craft', tannery: 'craft', boathouse: 'craft', lifeboathouse: 'craft',
+  smithy: 'craft', forge: 'craft', anvilhall: 'hot', bellfoundry: 'hot', glassworks: 'hot', assayhouse: 'hot', shipwrights: 'boats', pithead: 'work', stiltloft: 'work', tannery: 'work', boathouse: 'boats', lifeboathouse: 'boats',
   temple: 'holy', shrine: 'holy', library: 'learned', guild: 'learned', bank: 'learned', courthall: 'learned', mcompanies: 'learned', manor: 'noble', castle: 'noble', seathall: 'noble',
   stables: 'tack', barn: 'farm', coltbarn: 'tack', fold: 'farm', spa: 'bath', bathhouse: 'bath', armoury: 'arms', arms: 'arms', barracks: 'arms', poorhouse: 'poor', prizebooth: 'hall', fortune: 'learned',
-  rollsroom: 'learned', ragcourt: 'poor', smackhouse: 'craft', customhouse: 'learned', cuttershall: 'craft', furnacehouse: 'craft', icehut: 'poor', lawhouse: 'hall', cordhouse: 'learned', bellhut: 'craft',
-  militiahall: 'arms', sluicehouse: 'craft', hedgeshed: 'farm', droveyard: 'farm', reedstore: 'farm', herbhouse: 'apoth', cartyard: 'craft', passhouse: 'learned', refuge: 'hall', driftstore: 'goods', eggerhut: 'poor',
-  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'cloth', guidehut: 'poor', mulefold: 'tack', fellerslodge: 'craft', masonyard: 'craft', bridgechapel: 'holy', boilinghouse: 'craft', crosshouse: 'goods', shearbarn: 'farm', baskethouse: 'craft', mootlodge: 'learned'};
+  rollsroom: 'learned', ragcourt: 'poor', smackhouse: 'nets', customhouse: 'learned', cuttershall: 'fine', furnacehouse: 'hot', icehut: 'nets', lawhouse: 'hall', cordhouse: 'cords', bellhut: 'nets',
+  militiahall: 'arms', sluicehouse: 'work', hedgeshed: 'withy', droveyard: 'farm', reedstore: 'farm', herbhouse: 'apoth', cartyard: 'work', passhouse: 'learned', refuge: 'hall', driftstore: 'nets', eggerhut: 'poor',
+  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'cloth', guidehut: 'poor', mulefold: 'tack', fellerslodge: 'work', masonyard: 'work', bridgechapel: 'holy', boilinghouse: 'salt', crosshouse: 'goods', shearbarn: 'farm', baskethouse: 'withy', mootlodge: 'learned'};
 for (const S of PLACE_SIGS) KIT_OF[S.bld] = S.kit;      // the north's (M6.7)
 /* the common room of an inn or a tavern (iq-m5-076, the user, 2 Nov: "is there like a bar or tavern in every town? it
    should be fairly large and have groups of heroes and the likes ... like in LOTR where theres some singing", and "the
@@ -2785,14 +2794,57 @@ const DISPLAY = {
   weirs: {wall: [], floor: ['tx_netheap', 'tx_fishboxes'], hang: [['wd_eeltrap', 0], ['wd_net', 0]]},
   stables: {wall: ['hx_saddlerack', 'hx_hayrack', 'hx_cornbin'], floor: ['hx_tackchest'], hang: [['wd_straps', 0], ['wd_shoes', 0], ['wd_straps', 1]]},
   coltbarn: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 0], ['wd_shoes', 1]]},
-  mulefold: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 1], ['wd_shoes', 0]]}};
+  mulefold: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 1], ['wd_shoes', 0]]},
+  // the workshops only one town has: what each makes or goes out with, so it is read from the peek like any trade
+  // (yields: the common pieces that make room for them)
+  boathouse: {yields: ['f_sacks'], wall: ['upboat', 'ox_oarstand', 'ox_oarstand'], floor: ['tx_tarpot', 'ropecoil'], hang: [['wd_oars', 0], ['wd_wheel', 0], ['wd_oars', 1], ['wd_lanterns', 0]]},
+  lifeboathouse: {yields: ['f_sacks'], wall: ['ox_oarstand'], floor: ['ropecoil', 'tx_ropebollard'], hang: [['wd_lanterns', 0], ['wd_oars', 0], ['wd_net', 0]]},
+  shipwrights: {yields: ['f_kegs'], wall: ['hx_toolwall', 'tx_spars', 'plankpile', 'hx_toolwall'], floor: ['tx_figurehead', 'workbench2', 'sawhorse', 'tx_tarpot'], hang: [['wd_tools', 0], ['wd_wheel', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
+  smackhouse: {yields: ['f_sacks', 'f_barrels'], wall: ['tx_sailrack', 'netrack', 'tx_fishboxes'], floor: ['tx_netheap', 'tx_crabpots'], hang: [['wd_net', 0], ['wd_wheel', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
+  baskethouse: {yields: ['f_sacks'], wall: ['ox_withybundles', 'tx_basketstall', 'ox_withybundles'], floor: ['ox_withysoak', 'baskets'], hang: [['wd_eeltrap', 0], ['wd_reeds', 0], ['wd_eeltrap', 1]]},
+  cordhouse: {yields: [], wall: ['tx_cordrack', 'tx_cordrack', 'tx_cordrack'], floor: ['baskets'], hang: [['wd_lamps', 0], ['wd_reeds', 0]]},
+  boilinghouse: {yields: [], wall: ['f_sacks', 'woodstack'], floor: ['tx_saltboil', 'tx_saltboil', 'baskets'], hang: [['wd_tools', 0]]},
+  stiltloft: {yields: [], wall: ['tx_stiltrack', 'hx_toolwall', 'tx_stiltrack'], floor: ['ox_polelathe'], hang: [['wd_tools', 0], ['wd_reeds', 0], ['wd_net', 0]]},
+  bellhut: {yields: ['f_sacks', 'f_barrels'], wall: ['ox_oarstand', 'netrack'], floor: ['ropecoil', 'tx_netheap'], hang: [['wd_watchbell', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
+  driftstore: {yields: ['f_bench'], wall: ['fx_driftwood', 'tx_anchorchain'], floor: ['shellheap'], hang: [['wd_wheel', 0], ['wd_net', 0], ['wd_lanterns', 0]]},
+  eggerhut: {yields: ['f_sacks'], wall: ['ropecoil', 'baskets'], floor: [], hang: [['wd_straps', 0], ['wd_lanterns', 0]]},
+  icehut: {yields: ['f_barrels'], wall: ['fishrack'], floor: ['ox_iceblocks'], hang: [['wd_tools', 0], ['wd_net', 0]]},
+  hedgeshed: {yields: ['f_sacks'], wall: ['hx_toolwall', 'ox_withybundles', 'ox_withybundles'], floor: [], hang: [['wd_tools', 0], ['wd_straps', 0]]},
+  cartyard: {yields: ['f_barrels'], wall: ['hx_toolwall', 'hx_saddlerack'], floor: ['tx_wheelwright'], hang: [['wd_straps', 0], ['wd_tools', 0], ['wd_shoes', 0]]},
+  sluicehouse: {yields: ['f_sacks'], wall: ['hx_toolwall', 'chainwinch', 'ropecoil'], floor: [], hang: [['wd_tools', 0], ['wd_lanterns', 0]]},
+  shearbarn: {yields: [], wall: ['ox_woolweigh'], floor: ['ox_shearingboard', 'balelot'], hang: [['wd_tools', 0], ['wd_straps', 0]]},
+  fold: {wall: ['hx_hayrack', 'ox_hurdles'], floor: [], hang: [['wd_straps', 0]]},
+  fellerslodge: {yields: [], wall: ['hx_toolwall', 'plankpile'], floor: ['sawhorse'], hang: [['wd_tools', 0], ['wd_antlers', 0]]},
+  masonyard: {yields: [], wall: ['hx_toolwall'], floor: ['tx_stonecarver', 'bankerstone'], hang: [['wd_tools', 0]]},
+  cuttershall: {wall: ['jewelcase', 'strongbox', 'jewelcase'], floor: ['cutwheel'], hang: [['wd_shelf', 3], ['wd_lamps', 0]]},
+  furnacehouse: {yields: [], wall: ['toolrack', 'ingotstack'], floor: ['dx_ingotmoulds', 'cooltable'], hang: [['wd_tools', 0]]},
+  anvilhall: {wall: ['toolrack', 'polerack'], floor: ['quench', 'cooltable'], hang: [['wd_tools', 0], ['wd_shoes', 0], ['wd_blades', 0]]},
+  pithead: {yields: [], wall: ['hx_toolwall', 'dx_toolrack'], floor: ['oretub'], hang: [['wd_lanterns', 0], ['wd_tools', 0]]},
+  glassworks: {yields: [], wall: ['tx_glassstall', 'toolrack'], floor: ['glassoven'], hang: [['wd_lamps', 0], ['wd_shelf', 3]]},
+  bellfoundry: {yields: [], wall: ['toolrack', 'ingotstack'], floor: ['bellframe'], hang: [['wd_watchbell', 0], ['wd_tools', 0]]},
+  assayhouse: {wall: ['strongbox', 'potionshelf'], floor: ['tradescales', 'alembic'], hang: [['wd_tally', 0], ['wd_shelf', 0]]},
+  tannery: {yields: [], wall: ['hx_hideframe', 'hiderack', 'hiderack'], floor: ['tanvat'], hang: [['wd_pelt', 0], ['wd_straps', 0]]},
+  customhouse: {yields: [], wall: ['pigeonholes'], floor: ['tradescales', 'tx_measures'], hang: [['wd_tally', 0], ['wd_lanterns', 0]]},
+  crosshouse: {yields: [], wall: [], floor: ['tx_measures', 'baskets'], hang: [['wd_tally', 0]]},
+  reedstore: {yields: [], wall: ['tx_thatchbundles'], floor: [], hang: [['wd_reeds', 0], ['wd_tools', 0], ['wd_reeds', 1]]},
+  guidehut: {yields: [], wall: ['ropecoil'], floor: [], hang: [['wd_lanterns', 0], ['wd_straps', 0]]},
+  bothy: {wall: ['ropecoil'], floor: [], hang: [['wd_lanterns', 0], ['wd_straps', 0]]},
+  watchhut: {wall: [], floor: [], hang: [['wd_watchbell', 0], ['wd_lanterns', 0]]},
+  wisphouse: {wall: [], floor: [], hang: [['wd_lamps', 0], ['wd_reeds', 0]]},
+  passhouse: {yields: [], wall: [], floor: [], hang: [['wd_tally', 0], ['wd_lanterns', 0]]},
+  droveyard: {wall: ['ox_hurdles'], floor: [], hang: [['wd_straps', 0], ['wd_shoes', 0]]},
+  barhouse: {yields: [], wall: ['ropecoil'], floor: ['tx_anchorchain'], hang: [['wd_lanterns', 0]]}};
+
 /* a harness's metal and its tabard by the place (view/propart.js suitstand: v & 3 the metal, v >> 2 the colour): the
    Cinder Reach's blackened iron, the capital's gilt, the Frostspine's latten, bright steel elsewhere, a second metal now
    and then; the tabards in the place's own colour, a neighbour or two beside it */
 const suitLook = (P, k) => { const h = hashSeed('suit273', P ? P.id : '', k), m0 = !P ? 0 : P.region === 'cinder' ? 1 : P.kind === 'capital' ? 2 : P.region === 'frostspine' ? 3 : 0;
   return (k % 3 === 2 ? (m0 + 1 + (h & 1)) & 3 : m0) | (((hashSeed('tabard273', P ? P.id : '') + (h >> 3) % 2 + k) % 8) << 2); };
+// (the common pieces a workshop's own things take the place of: the smith's rack with its sword, the fallen beam, iq-m5-436)
+const YIELDS = ['f_rack', 'f_beam'];
 function display(b, C, D, Q){
   const {PL, at, deco} = C, {ix, iy, iw, ih} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, {test, way, r, counter} = Q, tall = new Set();
+  if (D.yields) for (const p of C.props.slice()) if ((YIELDS.includes(p.type) || D.yields.includes(p.type)) && p.x >= ix && p.x < X1 + 1 && p.y >= iy && p.y < Y1 + 1) PL.clear(p, 'trade');
   // the back walls, from the corner out along each in turn, so the pieces spread along both
   const wallCells = []; for (let k = 0; k < Math.max(iw, ih); k++){ if (k < iw) wallCells.push([ix + k, iy]); if (k > 0 && k < ih) wallCells.push([ix, iy + k]); }
   let n = 0, start = r.int(0, 1);
@@ -2840,7 +2892,7 @@ function enrich(b, C){
     cand.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
     const near1 = (x, y) => b.shows.some(q => Math.abs(q.x - x) + Math.abs(q.y - y) < 2);
     for (const [, x, y] of cand){ if (b.shows.length >= SA.length) break; if (near1(x, y)) continue; const id = SA[b.shows.length]; if (PL.put(id, x, y, b.shows.length % 2, {test, in: b, face: 'wall'})) b.shows.push({x, y, k: id}); } }
-  if (DISPLAY[svc] && !b.pub && iw >= 3 && ih >= 3) display(b, C, DISPLAY[svc], {test, way, r: rng(hashSeed('display273', svc, b.x, b.y, b.w, b.h)), counter: K.counter && ih >= 5 && iw >= 4});      // the trade's goods on show (iq-m5-273)
+  if (DISPLAY[svc] && !b.pub && Math.min(iw, ih) >= (DISPLAY[svc].yields ? 2 : 3)) display(b, C, DISPLAY[svc], {test, way, r: rng(hashSeed('display273', svc, b.x, b.y, b.w, b.h)), counter: K.counter && ih >= 5 && iw >= 4});      // the trade's goods on show (iq-m5-273)
   // light enough to work and trade by: one in a small room, two in a big one
   if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; if (PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3})) got++; } }
   // along the walls (backs to them), then on the floor between, till about a third of the floor is taken
