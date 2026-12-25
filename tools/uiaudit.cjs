@@ -290,6 +290,8 @@ const STATES = [
   ['forge-long', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; window.__fa = it.affixes; it.affixes = [{st: 'sear', v: .065}, {st: 'bleed', v: .077, greater: true}].concat(it.affixes || []).slice(0, 4); q.hud.open({k: 'forge', back: 'hallmap', tab: 'work'}); q.hud.sel = it.uid || it.fid || n[0] + it.slot + it.name;`],      // (the longest fight affixes, wrapped on a narrow phone, iq-m5-184)
   ['forge-long-back', `const G = q.guild, n = Object.keys(G.heroes), it = Object.values(G.heroes[n[0]].gear).find(z => z && z.rar !== 'com') || G.heroes[n[0]].gear.weapon; it.affixes = window.__fa; q.hud.open({k: 'forge', back: 'hallmap', tab: 'work'});`],
   ['forge-hero', `q.hud.open({k: 'forge', back: 'hallmap'});`],      // what would help a hero, best first (434)
+  ['forge-keep', `const G = q.guild, n = Object.keys(G.heroes)[0], it = Object.values(G.heroes[n].gear).find(z => z && (z.affixes || []).length); window.__rf = it; if (it) it.rf = {i: 0, st: it.affixes[0].st, a: {st: 'sear', v: .065}, day: 1}; q.hud.open({k: 'forge', back: 'hallmap'});`],      // a reforge done: the old bonus or the new (434)
+  ['forge-keep-back', `if (window.__rf) delete window.__rf.rf; q.hud.open({k: 'forge', back: 'hallmap', tab: 'work'});`],
   ['forge-hero-all', `q.hud.open({k: 'forge', back: 'hallmap', hall: true});`],
   ['forge-hero-pick', `q.hud.open({k: 'forge', back: 'hallmap', fpick: true});`],
   ['forge-who-all', `q.hud.open({k: 'forge', back: 'hallmap', tab: 'work', fw: 'all'});`],      // the forge's WHO chip (iq-m5-334u)

@@ -93,7 +93,7 @@ const RF = {com: .5, unc: .7, rar: 1, epi: 1.6, leg: 2.6, anc: 4};
 export const RECIPES = {
   temper:  {name: 'Temper', tier: 1, hours: 2, what: '+5% item power (three times per piece).'},
   fuse:    {name: 'Fuse gems', tier: 1, hours: 1, what: 'Three gems of a kind and grade become one of the next grade.'},
-  reforge: {name: 'Reforge', tier: 2, hours: 3, what: 'Rerolls one affix: the one its wearer wants least, unless you choose another.'},
+  reforge: {name: 'Reforge', tier: 2, hours: 3, what: 'Rolls a new bonus for one of the piece\'s own, the one its wearer wants least unless you choose another; you see both, and keep either.'},
   socket:  {name: 'Socket', tier: 2, hours: 4, what: 'Cuts a gem slot: rare and epic pieces take one, legendary and ancestral two.'},
   forge:   {name: 'Forge a piece', tier: 3, hours: 8, what: 'A new piece for a chosen slot and hero, at that hero\'s level: you choose one of three designs, each seen whole before you pay.'},
   imprint: {name: 'Imprint', tier: 3, hours: 24, what: 'Sets a power from the Armourer\'s Roll on an epic piece, making it legendary: a day\'s work.'},
@@ -138,6 +138,7 @@ export function whyNot(g, kind, it, who, opts){
   if (it && queued(g, it)) return 'Already at the forge';
   if (kind === 'temper' && (it.temper || 0) >= maxTempers(g, it)) return 'Tempered as far as it goes';
   if (kind === 'temper' && Math.round(it.power*1.05) > capFor(g, it, who)) return 'Its wearer could not use it any stronger';
+  if (kind === 'reforge' && it.rf) return 'Its last reforge waits for your choice';
   if (kind === 'reforge' && !(it.affixes || []).length) return 'No affixes to reforge';
   if (kind === 'reforge' && opts && opts.ai != null && !reforgeable(it).includes(opts.ai)) return 'A greater affix is never rerolled';
   if (kind === 'socket' && (it.sockets || []).length >= maxSockets(g, it)) return maxSockets(g, it) ? 'No room for another socket' : 'Only rare pieces and better take sockets';
@@ -247,7 +248,8 @@ function finish(g, job){
     say(`${The(it.name)} is tempered (${it.temper}/${maxTempers(g, it)}): power ${it.power}.`); }
   if (job.kind === 'socket'){ it.sockets = (it.sockets || []).concat([null]); say(`A socket is cut into ${the(it.name)}.`); }
   if (job.kind === 'line'){ it.lining = 'ash'; F.lastLine = Math.floor((g.clock || 0)/DAY); say(`${The(it.name)} is lined with ash-feather: a ward against fire.`); }
-  if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r, job.ai != null && it.affixes[job.ai] && it.affixes[job.ai].st === job.ast ? job.ai : null); say(`${The(it.name)} is reforged.`); }
+  if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r, job.ai != null && it.affixes[job.ai] && it.affixes[job.ai].st === job.ast ? job.ai : null, dayNo(g)); if (!it.rf) return; const w = at.where === 'stash' ? '' : `${at.where.split(' ')[0]}'s `; note(g, `${w ? w + it.name : The(it.name)} is reforged: the new bonus waits for your choice.`);
+    if (g.realm) g.realm.feed.push({day: dayNo(g), text: `The forge has a new bonus for ${w ? w + it.name : the(it.name)}. The old one stays until you choose between them.`, good: true}); }
   if (job.kind === 'imprint'){ const R0 = fixRoll(g)[job.pid], P = POWERS[job.pid];
     if (!R0 || !P || it.rar !== 'epi' || it.unique || it.pw){ note(g, `The imprint on ${the(it.name)} could not be finished.`); return; }
     const was = it.name; it.rar = 'leg'; it.pw = {id: job.pid, v: R0.v}; it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      /* (the hall's talk of it, sim/chitchat.js) */ it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
@@ -306,20 +308,33 @@ export function reforgePlan(g, it, wearer, ai){
   const rng0 = st => { const S = STATS[st]; return [S[1]*TIERV[lo]*.8, S[1]*TIERV[tier]*1.2]; };
   const eg = pool.filter(q => q !== 'save' && q !== 'spot').slice(0, 2).map(q => [q, rng0(q)]);
   const tw = n => ['', 'I', 'II', 'III', 'IV', 'V'][n] || n;
-  return {old, tierLo: lo, tierHi: tier, pool, eg, pick, steward: st, own, text: `${own ? 'Your pick' : 'The Steward\'s pick'} rolls again: ${affixText(old)}. The new affix comes from this slot's list at tier ${tw(lo)}${lo !== tier ? ` or ${tw(tier)}` : ''}, each within a fifth of its tier's value${eg.length ? ` (${eg.map(([q, R]) => `${STATS[q][0].toLowerCase()} ${pc(R[0])} to ${pc(R[1])}`).join(', ')})` : ''}.`};
+  return {old, tierLo: lo, tierHi: tier, pool, eg, pick, steward: st, own, text: `${own ? 'Your pick' : 'The Steward\'s pick'} rolls again: ${affixText(old)}. The new affix comes from this slot's list at tier ${tw(lo)}${lo !== tier ? ` or ${tw(tier)}` : ''}, each within a fifth of its tier's value${eg.length ? ` (${eg.map(([q, R]) => `${STATS[q][0].toLowerCase()} ${pc(R[0])} to ${pc(R[1])}`).join(', ')})` : ''}. You see both and keep either; the cost is spent both ways.`};
 }
 /* reroll the affix the wearer wants least (by the Steward's own weighing), from the slot's pool */
 const POOLS = POOL;      // (the slots' pools, sim/items.js: the new fight affixes too, iq-m5-170)
 const TIERV = [1, 1.6, 2.3, 3.1, 4, 5.2];
-function reforge(g, it, wearer, r, ai){
+/* THE OLD OR THE NEW (434): the forge rolls a bonus beside the old one, and the piece keeps the old until the player says
+   otherwise (it.rf {i, st, a, day}: which, what stood there, the new one). The gold and the materials are spent either way */
+function reforge(g, it, wearer, r, ai, day){
   const cls = wearer ? wearer.cls : 'knight', val = a => score({power: it.power, affixes: [a]}, cls) - it.power;
   const i = ai != null && reforgeable(it).includes(ai) ? ai : stewardAffix(it, wearer); if (i == null) return;
   const old = it.affixes[i], have = new Set(it.affixes.map(a => a.st)), pool = POOLS[it.slot === 'ring2' ? 'ring' : it.slot].filter(s => !have.has(s) || s === old.st);
   const tier = Math.max(1, Math.min(5, Math.ceil(it.power / 180))), rune = has(g, 'runesmith');
   const roll = () => { const st = r.pick(pool), t = rune ? tier : Math.max(1, tier - (r() < .35 ? 1 : 0)); const A = {st, v: Math.round(STATS[st][1] * TIERV[t] * (.8 + r()*.4) * 1000)/1000, tier: t}; if (st === 'skill'){ A.sk = skillFor(r, it.slot, it.kind); if (!A.sk) A.st = 'cdr'; } return A; };
   let best = roll(); if (rune) for (let k = 0; k < 2; k++){ const c = roll(); if (val(c) > val(best)) best = c; }
-  it.affixes[i] = best;
+  it.rf = {i, st: old.st, a: best, day};
 }
+
+/* the pieces whose reforge waits for a choice: {it, who (its wearer), why (it cannot be made yet)}, those at hand first */
+export function rfWaiting(g){ const away = outNow(g), out = []; for (const it of g.stash || []) if (it.rf) out.push({it, who: null, why: null});
+  for (const [n, h] of Object.entries(g.heroes || {})) for (const s of SLOTS){ const it = (h.gear || {})[s]; if (it && it.rf) out.push({it, who: n, slot: s, why: away.has(n) ? `${n.split(' ')[0]} is away with it: choose once they are home` : null}); }
+  return out.sort((a, b) => (a.why ? 1 : 0) - (b.why ? 1 : 0) || a.it.rf.day - b.it.rf.day); }
+/* the piece as it would be with the new bonus */
+export const rfNew = it => { const A = (it.affixes || []).slice(); A[it.rf.i] = it.rf.a; const o = Object.assign({}, it, {affixes: A}); delete o.rf; return o; };
+export function rfChoose(g, it, fresh){ const q = rfWaiting(g).find(z => z.it === it); if (!q) return 'Nothing waits on this piece'; if (q.why) return q.why;
+  const R = it.rf, cur = (it.affixes || [])[R.i]; delete it.rf; if (fresh && cur && cur.st === R.st) it.affixes[R.i] = R.a; note(g, `${The(it.name)} keeps ${fresh ? 'the new' : 'its old'} bonus: ${affixText(it.affixes[R.i])}.`); return null; }
+/* a stash piece the forge has in hand, or whose choice waits, is not the Steward's to clear out */
+export const atForge = (g, it) => !!it.rf || queued(g, it);
 
 /* the hall clock moves the forge on: smiths work the queue front to back */
 export function forgeTick(g, secs, away){

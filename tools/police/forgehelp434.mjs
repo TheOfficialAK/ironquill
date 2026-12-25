@@ -48,3 +48,18 @@ export async function designs(swap){ const out = [], err = t => out.push(F('erro
   { const o = JSON.parse(raw); o.stash = []; o.forge.queue = [{kind: 'forge', left: 100, total: 100, by: 'you', slot: 'helm', cls: h.cls, name: 'a new helm'}]; M.FG.forgeTick(o, 1e7, []); if (!o.stash.some(z => z.slot === 'helm')) err('A new piece queued before the designs is lost.'); }
   return out; }
 export const designsCanary = async () => (await designs(true)).some(f => /not the design/.test(f.text || f.msg || JSON.stringify(f)));
+/* A REFORGE KEEPS EITHER BONUS: the piece fights with the old one until the player chooses, on a loaded save too; either choice
+   leaves exactly that bonus and changes nothing else; no second reforge or renewal while one waits; no choice on a piece out
+   with its hero; a stash piece in the forge's hands is not cleared out; one line on HALL while it waits, gone once chosen.
+   `spoil` (the canary) puts the new bonus on without asking, as the forge once did */
+export async function keeps(spoil){ const out = [], err = t => out.push(F('error', 'a reforge keeps either bonus (434)', t, 'src/sim/forge.js rfChoose')), M = await mods(), W = await imp('src/view/waits.js'), GU = M.G, FG = M.FG, bare = it => { const {rf, fid, ...r} = it; return JSON.stringify(r); };
+  const g = guild(M, true), n = Object.keys(g.heroes)[0], it = g.heroes[n].gear.helm, was = bare(it), gold = g.gold, c = FG.costOf(g, 'reforge', it); const r = FG.order(g, 'reforge', it, {who: n}); if (r) err(`A reforge is refused: ${r}.`);
+  if (g.gold !== gold - c.gold) err('A reforge is not paid when it is ordered.'); FG.forgeTick(g, 1e7, []); if (spoil && it.rf) it.affixes[it.rf.i] = it.rf.a;
+  if (!it.rf) { err('A finished reforge leaves nothing to choose.'); return out; } if (bare(it) !== was) err('The piece changes before the player has chosen.');
+  if (!FG.whyNot(g, 'reforge', it, n)) err('A piece whose choice waits can be reforged again.'); if (!W.waitsOf(g).some(w => w.id === 'reforge')) err('Nothing on HALL says that a choice waits.');
+  const raw = JSON.stringify(g), i = it.rf.i, fresh = JSON.stringify(it.rf.a);
+  for (const v of [false, true]){ const q = JSON.parse(raw), z = q.heroes[n].gear.helm, w = FG.rfChoose(q, z, v); if (w) err(`The choice is refused: ${w}.`); if (z.rf) err('The choice still waits once made.'); if (!v && bare(z) !== was) err('Keeping the old bonus changes the piece.');
+    if (v){ if (JSON.stringify(z.affixes[i]) !== fresh) err('Taking the new bonus does not put it on.'); const o = JSON.parse(was), y = JSON.parse(bare(z)); o.affixes[i] = y.affixes[i] = 0; if (JSON.stringify(o) !== JSON.stringify(y)) err('Taking the new bonus changes more than that bonus.'); } if (W.waitsOf(q).some(w2 => w2.id === 'reforge')) err('The dot stays once the choice is made.'); if (q.gold !== JSON.parse(raw).gold) err('Choosing costs gold.'); }
+  { const q = JSON.parse(raw), z = q.heroes[n].gear.helm; q.heroes[n].gear.helm = null; z.uid = 'rfst'; z.power = 1; q.stash = [z]; GU.clearStash(q); if (!q.stash.includes(z)) err('The Steward clears out a piece whose choice waits.'); }
+  return out; }
+export const keepsCanary = async () => (await keeps(true)).some(f => /before the player has chosen/.test(JSON.stringify(f)));

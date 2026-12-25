@@ -19,6 +19,7 @@ import { questLog } from '../sim/questlog.js';
 import { subReady } from '../sim/subclasses.js';
 import { siteById, HOUR, SITES } from '../sim/realm.js';
 import { beyondNow } from '../sim/beyond.js';
+import { rfWaiting } from '../sim/forge.js';
 import { formWaiting, formOf, FORMS } from '../sim/pathforms.js';
 
 /* each kind, in the order a card leads with them (the first waiting on a tab is its card's line); its tab, the chip it
@@ -28,6 +29,7 @@ export const KINDS = {
   offer: {tab: 'company', chip: 'QUESTS', seen: true, what: 'A quest is offered and nobody has answered it yet.'},
   lend: {tab: 'map', chip: 'WATCH', seen: true, what: 'A hero lent to another guild has had a day worth watching.'},
   raise: {tab: 'hall', chip: 'BUILD', seen: false, what: 'A room can be raised now, the gold and materials in hand.'},
+  reforge: {tab: 'hall', chip: 'FORGE', seen: false, what: 'A reforge is done: the old bonus and the new one wait at the forge for your choice.'},      // (434)
   request: {tab: 'guild', chip: null, seen: false, what: 'Another guild asks a favour, with a deadline.'},
   finder: {tab: 'heroes', chip: 'FINDER', seen: false, what: 'Another guild asks for a hand on its run, or takes up one of ours offered on the Party Finder, with a deadline.'},      // (iq-m5-211: the FINDER tab of HEROES)
   urgent: {tab: 'guild', chip: 'NOTICES', seen: true, what: 'An urgent notice is posted, for a while only.'},
@@ -60,6 +62,7 @@ export function waitsOf(G, o = {}){
   { const BE = beyondNow(G, o.beyondSeen);
     if (BE && (BE.kind === 'lend' || BE.kind === 'finder') && !isSeen('lend:' + BE.id)) out.push({id: 'lend', key: 'lend:' + BE.id, text: `${BE.line || BE.sub || (BE.kind === 'finder' ? 'A run with another guild' : 'A lent hero\'s day')}: it can be watched for a while.`, btn: 'WATCH', act: 'beyond', be: BE}); }
   if (o.raise) out.push({id: 'raise', key: 'raise:' + o.raise.id, text: o.raise.text, btn: 'RAISE IT', open: {k: 'room', id: o.raise.id, back: 'hallmap'}});
+  { const q = rfWaiting(G).find(z => !z.why); if (q) out.push({id: 'reforge', key: 'reforge:' + (q.it.uid || q.it.fid), text: `The forge has a new bonus for ${q.who ? `${q.who.split(' ')[0]}'s ` : ''}${q.it.name}: keep the old one, or take the new.`, btn: 'CHOOSE', open: {k: 'forge', back: 'hallmap'}}); }
   if (R.request && R.request.kind === 'finder'){ const Q = R.request, s = siteById(Q.site), n = Math.max(1, Math.ceil((Q.until - (G.clock || 0))/HOUR)), hrs = n === 1 ? 'an' : String(n);
     out.push({id: 'finder', key: 'finder:' + (Q.until || 0), text: Q.by === 'offer' ? `${Q.name} will take ${Q.hero} on a run at ${s ? s.name : 'a dungeon'}. Answer within ${hrs} hour${n === 1 ? '' : 's'}.` : `${Q.name} asks for a hand on a run at ${s ? s.name : 'a dungeon'}. Answer within ${hrs} hour${n === 1 ? '' : 's'}.`, btn: 'ANSWER', open: {k: 'request'}}); }
   else if (R.request){ const Q = R.request; out.push({id: 'request', key: 'request:' + (Q.until || 0), text: `${Q.name} asks a favour of the guild. Answer within ${Math.max(1, Math.ceil((Q.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ANSWER', open: {k: 'request'}}); }

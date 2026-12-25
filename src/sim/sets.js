@@ -195,7 +195,7 @@ export function renewFor(g, it){ const w = wornBy0(g, it); if (w) return w; if (
 export const renewSeals = it => it.rar === 'anc' ? FORGE_SET.renewAnc : FORGE_SET.renew;
 export const renewGold = (it, lv) => Math.round(sellPrice(Object.assign({}, it, {power: renewPower(lv, it.rar)}))*FORGE_SET.renewGold);
 export function renewWhy(g, it, name){ if (!it || !it.set || !SETS[it.set.id]) return 'Only a set piece is renewed.'; const n = name || renewFor(g, it), h = n && g.heroes[n];
-  if (!h) return 'Nobody to renew it for.'; const w = wornBy0(g, it); if (w && gearSpotOf(g, w) !== 'hall') return `${w} is away: renewing is done at the hall's forge.`; if (!w && !atHall(g, it)) return 'Renewing is done at the hall\'s forge: the piece must be in the stash or worn at home.';
+  if (!h) return 'Nobody to renew it for.'; if (it.rf) return 'Its last reforge waits for your choice.'; const w = wornBy0(g, it); if (w && gearSpotOf(g, w) !== 'hall') return `${w} is away: renewing is done at the hall's forge.`; if (!w && !atHall(g, it)) return 'Renewing is done at the hall\'s forge: the piece must be in the stash or worn at home.';
   if (!((g.rooms || {}).forge > 0)) return 'It wants the forge built at the hall.'; const np = Math.min(powerCap(h.lv || 1), renewPower(h.lv || 1, it.rar)); if (np <= it.power) return `It is as strong as a fresh find at ${n}'s level already.`;
   const S = fixSets(g), k = renewSeals(it); if ((S.seals[it.set.id] || 0) < k) return `It takes ${k === 1 ? 'a seal' : k + ' seals'} of ${SETS[it.set.id].name}.`;
   const gold = renewGold(it, h.lv || 1); if ((g.gold || 0) < gold) return `It costs ${gold} gold.`; return null; }

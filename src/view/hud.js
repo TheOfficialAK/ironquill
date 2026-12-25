@@ -215,7 +215,7 @@ import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
 import { gearVerdict, gainWord } from '../sim/verdict.js';
 import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
-import { heroTab, makeTab } from './forgehelp.js';      /* the forge from a hero's needs (434) */
+import { heroTab, makeTab, rfBlocks } from './forgehelp.js';      /* the forge from a hero's needs (434) */
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
 import { findLive, fateWords, matWords } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
@@ -3476,6 +3476,7 @@ export class Hud {
     const title = (t0, tip, sub) => B.push(groupTitle(this, g, x + 2, t0, tip, sub));
     const btn = (lab, col, fn, tip, bw0) => ({h: 26, btnRow: true, draw: by => { const bw = bw0 || w - 20; this.button(g, x + 10, by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); }});
     const btn2 = (a, b) => ({h: 26, btnRow: true, draw: by => { const bw = Math.floor((w - 24)/2); for (const [i, [lab, col, fn, tip]] of [a, b].entries()){ this.button(g, x + 10 + i*(bw + 4), by + 3, bw, lab, null, col || GOLD); this.hits[this.hits.length - 1].fn = fn; this.withTip(tip); this.tallLast(); } }});
+    if ((tab === 'help' && !m.fpick) || (tab === 'work' && !this.sel)) B.push(...rfBlocks(this, g, x, w));      /* (a reforge done waits for the old bonus or the new, 434) */
     if (tab === 'help'){ const R = heroTab(this, g, x, ly, w, {btn}); B.push(...R.B); ly = R.ly; }
     if (tab === 'work'){
       const all = forgeList(G, 'all'), e = this.sel ? all.find(q => pieceKey(q) === this.sel) : null; if (this.sel && !e){ this.sel = null; m.fj = null; }
@@ -3520,7 +3521,7 @@ export class Hud {
         const JOBS = [
           ['temper', 'Temper', `power ${it.power} to ${temperTo(G, it, e.who)} for good${(q => q ? ', ' + q : '')(gainOn(Object.assign({}, it, {power: temperTo(G, it, e.who)})))} (temper ${(it.temper || 0) + 1} of ${maxTempers(G, it)})`, whyNot(G, 'temper', it, e.who), 'recipe:temper'],
           ['gem', 'Set a gem', gem ? `${gemName(gem)} goes in a free socket: ${gemShort(gem)}; it can come out again for free` : 'a gem from the pouch goes in a free socket', !(it.sockets || []).includes(null) ? (maxSockets(G, it) ? 'no free socket: cut one first' : 'only rare pieces and better take sockets') : !gem ? (G.gems.length ? 'no gem in the pouch fits it' : 'no gems in the pouch') : out ? `${e.who} is away` : null, 'socket'],
-          ['reforge', 'Reforge an affix', (it.affixes || []).length ? 'one of its bonuses is rolled again for a new one; you choose which, and see it before you pay' : 'no bonuses to roll again', whyNot(G, 'reforge', it, e.who, {ai: rfA}), 'recipe:reforge'],
+          ['reforge', 'Reforge an affix', (it.affixes || []).length ? 'a new bonus is rolled beside one of its own; you see both, and keep either' : 'no bonuses to roll again', whyNot(G, 'reforge', it, e.who, {ai: rfA}), 'recipe:reforge'],
           ['socket', 'Cut a socket', `sockets ${(it.sockets || []).length} to ${(it.sockets || []).length + 1} of ${maxSockets(G, it)}: room for one more gem`, whyNot(G, 'socket', it, e.who), 'recipe:socket'],
           ['imprint', 'Imprint a power', pid ? `gains ${POWERS[pid][0]} and becomes legendary` : 'an epic piece gains a power the forge has learned', t < 3 ? 'needs a tier III forge' : it.rar !== 'epi' || it.unique || it.pw ? 'only an epic piece without a power' : !pid ? 'the Roll knows no power for it yet' : whyNot(G, 'imprint', it, e.who, {pid}), 'imprint']];
         if (it.slot === 'chest' && ((G.materials || {}).down || it.lining)) JOBS.push(['line', 'Ash-feather lining', it.lining ? 'lined already: a ward against fire' : `${DOWN.line} phoenix down sewn in: ${Math.round(DOWN.ward*100)}% less harm from fire`, whyNot(G, 'line', it, e.who), 'recipe:line']);      /* the phoenix's down (iq-m5-353) */

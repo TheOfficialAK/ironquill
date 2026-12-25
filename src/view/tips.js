@@ -168,7 +168,7 @@ export const TIPS = {
   // gear and the stash
   stash: {title: 'The stash', what: 'Gear the guild owns that nobody is wearing, kept in the treasure room.', forWhat: 'Holds upgrades and relics. The rest is sold or salvaged by the Purse, so it never fills with junk.'},
   rarity: {title: 'Rarity', what: 'Common, uncommon, rare, epic, legendary or ancestral, shown by the colour of an item\'s name and frame.', forWhat: 'Rarer pieces roll more affixes; legendary and ancestral ones carry a unique power.'},
-  affix: {title: 'Affixes', what: 'Extra properties an item rolled, like +6% damage or life steal.', forWhat: 'They add to the hero who wears it. Rarer items roll more, and a reforge at the forge rerolls one.'},
+  affix: {title: 'Affixes', what: 'Extra properties an item rolled, like +6% damage or life steal.', forWhat: 'They add to the hero who wears it. Rarer items roll more, and a reforge at the forge offers a new one in place of one of them.'},
   locked: {title: 'Locked', what: 'A piece the guild has locked in the treasure room.', forWhat: 'Raiders never take a locked piece, and it is never sold or salvaged. Each treasure room level adds two lock slots.'},
   lockSlots: {title: 'Lock slots', what: 'How many pieces the treasure room can keep locked: two for each of its levels.', forWhat: 'Lock your best spare pieces so raiders cannot carry them off.'},
   sell: {title: 'Sell', what: 'Sells a piece from the stash for gold.', forWhat: 'Gold for the coffers. Rarer, stronger pieces fetch much more.'},
@@ -685,7 +685,7 @@ const HOW = {
   power: 'Deeper floors and harder grades drop stronger pieces; tempering at the forge adds 5% a time.',
   stash: 'It fills by itself with upgrades from contracts, shops and couriers. Open STASH: an upgrade shows whose it is; tap a piece to give, keep, lock, sell or salvage it; raise the treasure room to hold more.',
   rarity: 'Rarer pieces come from harder grades and deeper floors, from better shops as standing grows, and from the forge (forged pieces are rare or better).',
-  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rerolls one: the one its wearer wants least, or the one you choose.',
+  affix: 'Rolled when a piece is made. A reforge at the forge (tier 2) rolls a new one beside the one its wearer wants least, or the one you choose, and you keep either.',
   locked: 'Choose a piece in the STASH and tap LOCK. Each treasure room level adds two lock slots.',
   lockSlots: 'Raise the treasure room: each level adds two (a plain store room keeps two).',
   sell: 'Choose a spare piece in the STASH and tap SELL. The Steward also sells by the Purse.',
@@ -942,7 +942,7 @@ export function howFor(key, t){
       return `Raise it on its old foundation from BUILD on the HALL card, or tap its plate on the hall map: gold, with materials paying up to 40%. It goes to ${a === 'vault' ? 'level' : 'tier'} ${maxTier(a)}.`;
     case 'trait': return 'A hero has it from the start, and it never changes.';
     case 'scar': return 'Only from a fall in a Deathmark battle, and it stays for good.';
-    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rerolls the affix its wearer wants least, or the one you choose.';
+    case 'stat': return 'Rolled on gear found, bought or forged. A reforge at the forge (tier 2) rolls a new affix beside the one its wearer wants least, or the one you choose, and you keep either.';
     case 'unique': return `Only on legendary and ancestral pieces: legendary from Grade ${ROMAN[firstGradeOf('leg')]}, ancestral from Grade ${ROMAN[firstGradeOf('anc')]}.`;
     case 'recipe': return `Raise the Forge to tier ${RECIPES[a].tier} and have a smith; order it on the forge's tabs. The Steward orders some by the Purse.`;
     case 'master': return 'Met by chance once the Forge stands: lodging in Greywater, in Millbrook\'s parlour or by a fire on the road. Employ them when they offer; they stay while they are paid.';

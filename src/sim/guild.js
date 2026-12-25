@@ -43,7 +43,7 @@ import { fixVault, addTrophy, lockSlots, lockedCount } from './vault.js';
 import { HALL_GROWTH } from './hallgrid.js';
 import { rankIndex, xpK } from './realm.js';
 import { fixMonsters, bestiaryBonus, settleMonsters, bossSpec, recordBoss } from './monsters.js';
-import { fixForge, addGems, smiths, learnPower, wouldLearn } from './forge.js';
+import { fixForge, addGems, smiths, learnPower, wouldLearn, atForge } from './forge.js';
 import { takeGems, moveGems } from './gemkeep.js';      // gems never lost (iq-m5-353)
 /* pieces a contract leaves behind give up their gems to the pouch first (a squad's pool share, a lost epic, the bearers' due) */
 const shedGems = (g, all, kept) => { for (const it of all) if (!kept.includes(it)) addGems(g, takeGems(it)); return kept; };
@@ -339,7 +339,7 @@ export function clearStash(g){
   // guild needs (the next rooms, the forge's working stock) and sells the rest; without one, the old rule by rarity
   const need = clearNeed(g);
   const order = g.stash.slice().sort((a, b) => VALUE_RANK[b.rar] - VALUE_RANK[a.rar]), plan = stashPlan(g);      // the richest salvage first; what stays and why (sim/gearfirst.js, iq-m5-324b)
-  for (const it of order){ if (it.locked || it.keepsake || it.maker || plan.has(it.uid) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
+  for (const it of order){ if (it.locked || it.keepsake || it.maker || atForge(g, it) || plan.has(it.uid) || (it.forHero && g.heroes[it.forHero]) || keepSetPiece(g, it)) continue;      // (the guild's only one of a set piece is kept, iq-m5-217)      // (a piece kept for a hero is theirs: sim/gear.js)      // (a commissioned piece waits for its hero: sim/forge.js)
     const way = clearWay(g, it, need);      // (the one rule, read by the item card's verdict too: sim/verdict.js)
     if (way === 'sell'){ gold += sell(g, it.uid); sold++; continue; }
     const got = salvage(g, it.uid) || {}; if (way === 'salvage' && need) for (const k in got) need[k] = (need[k] || 0) - got[k]; salvaged++; }
@@ -358,7 +358,7 @@ export function scrapOrSell(g, it, need, smith){
 export function tidy(g){
   clearStash(g);
   if (g.stash.length <= stashCap(g) + 10*((g.perks || {}).vault || 0)) return;
-  const holds = holdsOf(g), order = g.stash.filter(it => !it.locked && !it.keepsake && !it.maker && !keptFor(g, it) && !keepSetPiece(g, it) && !BIG_FIND(it)).sort((a, b) => (holds.has(a.uid) - holds.has(b.uid)) || (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));      /* (a piece held for one of the Company goes last, iq-m5-324b) */
+  const holds = holdsOf(g), order = g.stash.filter(it => !it.locked && !it.keepsake && !it.maker && !atForge(g, it) && !keptFor(g, it) && !keepSetPiece(g, it) && !BIG_FIND(it)).sort((a, b) => (holds.has(a.uid) - holds.has(b.uid)) || (VALUE_RANK[a.rar] - VALUE_RANK[b.rar]) || (a.power - b.power));      /* (a piece held for one of the Company goes last, iq-m5-324b) */
   let salvaged = 0, sold = 0, gold = 0;
   while (g.stash.length > stashCap(g) + 10*((g.perks || {}).vault || 0) && order.length){
     const it = order.shift();
