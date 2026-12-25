@@ -61,6 +61,7 @@ const hexOf = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 const ascLook = (n, h, r) => { const L = lookOf(n, h.cls); return [ASC_CALL[h.cls] || '#e8b04a', ASC_PATH[h.sub] || '#5a3a2a', ASC_EM[h.sub] || 'star', (SKIN[L.tone] || SKIN.fair).map(hexOf), (HAIR[L.col] || HAIR.brown).map(hexOf), r, h.cls]; };
 import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths, sightBay, hxDress, hxPrune } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
+import { eatRooms } from './eathall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
 import { NATURE, SEASON, seasonOf } from '../world/rules.js';
@@ -511,6 +512,7 @@ export class HallMap {
     wallHearths(L); sightBay(L); furnishRooms(L, put, d.decals, null, PL); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
     this.office = deskChairs(L, d, objs, PL, put, () => { base = reach(); });      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
+    eatRooms(L, {PL, put, held, objs, reach: () => { base = reach(); }});      /* (the tavern and the mess hall laid out as what they are, 437, view/eathall.js) */
     // the Quarter lit at night from its first stage (BC1, iq-m5-306, view/quarterlights.js): lanterns at the doors, lamp posts
     // by rank, braziers where a guard stands, each through the placer and each a real light
     lightQuarter(this, {L, R, c, rk, put, decorLamps: !!(this.g && decorOn(this.g, 'lamps'))});
@@ -840,7 +842,7 @@ export class HallMap {
   spotsTaken(w){ const t = new Set(); for (const o of this.walkers.values()) if (o !== w && o.job && o.job.spot && o.job.spot.at) t.add(Math.floor(o.job.spot.at[0]) + ',' + Math.floor(o.job.spot.at[1])); return t; }
   /* a seat in one of rooms for w, at a table when asked (a bench or a chair by one), near a point when given; the job */
   seatIn(w, rooms, o){ const SB = this.seats; if (!SIT.on || !SB || !SB.size) return null; o = o || {};
-    for (const room of rooms){ const r = this.L.rooms[room]; if (!r || !this.built(room)) continue;
+    for (const room of rooms){ const r = room === 'messyard' ? this.L.messYard : this.L.rooms[room]; if (!r || !this.built(room === 'messyard' ? 'mess' : room)) continue;      /* (the boards out by the mess hall's door, 437) */
       const inR = s => s.cell[0] >= r.x && s.cell[0] < r.x + r.w && s.cell[1] >= r.y && s.cell[1] < r.y + r.h && !(w.noBack && s.back) && (!o.table || s.focus) && (!o.out || !s.focus) && !(s.of && s.of.high);      /* (the high table's chairs the Company's and the captains' alone: mealJob, iq-m5-321) */
       const busy = new Map(); if (o.table) for (const z of this.walkers.values()){ const sq = z !== w && z.job && z.job.seat; if (sq && sq.of) busy.set(sq.of, (busy.get(sq.of) || 0) + 1); }      /* (at a meal, the emptiest table first: everyone used to fill the one nearest the door, R10) */
       const A = o.near ? null : SB.all(r.x + r.w/2, r.y + r.h/2, Math.max(r.w, r.h), inR).sort((p, q) => (o.table ? (busy.get(p.of) || 0) - (busy.get(q.of) || 0) : 0) || Math.hypot(p.x - w.x, p.y - w.y) - Math.hypot(q.x - w.x, q.y - w.y)), s = o.near ? SB.near(o.near[0], o.near[1], o.r || 4, inR) : A[Math.floor(Math.random()*Math.min(4, A.length))];      // (one of the nearest, iq-m5-168)

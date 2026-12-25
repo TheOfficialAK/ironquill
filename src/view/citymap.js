@@ -51,6 +51,7 @@ import { friendAt } from '../sim/friends.js';
 import { lapLayer, floating } from './waterlap.js';
 import { footOf, lightSpec, lightOf, as3d, inside3d, entry, faced, rotsToward, rotToward, frontOf, DIRS, rotOf as rotOfC, lookOf as lookOfC } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
+import { EAT_ROOMS, WOOD_OF, woodLook, backBar, smallTable, booth } from '../world/eatrooms.js';
 import { SEATY } from '../world/placerules.js';      // (place4: no wild piece left at a seat's front)
 import { townFlora, scorchedAt, placeState, seasonOf, NEW_FOR, SEASON, styleOf, PLACE_STYLE } from '../world/rules.js';
 import { woodOfStyle } from './longprops.js';      /* (the long pieces in the town's own wood, U9 in R1) */
@@ -249,8 +250,8 @@ export const SHOPS = {svc: ['smithy', 'forge', 'arms', 'library', 'stables', 'ap
 const TASKS = {
   smithy: [[['ianvil', 'iforge'], 'hammer', 'working the anvil in {b}']], forge: [[['ianvil', 'iforge', 'anvil'], 'hammer', 'working the anvil in {b}']],
   armoury: [[['ianvil'], 'hammer', 'having a dent beaten out at {b}'], [['armourstand', 'istand', 'f_rack', 'dressform'], 'browse', 'trying on armour at {b}']],
-  inn: [[['f_table', 'f_bench', 'f_stool'], 'stand', 'at a table in {b} with something hot'], [['f_hearth'], 'stand', 'warming up by the fire in {b}']],
-  tavern: [[['f_table', 'f_bench', 'f_stool'], 'stand', 'at a table in {b} with a drink'], [['f_kegs', 'f_barrels'], 'stand', 'at the bar in {b}']],
+  inn: [[['f_table', 'bx_pubtable', 'trestleboard', 'f_bench', 'f_stool'], 'stand', 'at a table in {b} with something hot'], [['f_hearth'], 'stand', 'warming up by the fire in {b}']],
+  tavern: [[['f_table', 'bx_pubtable', 'trestleboard', 'f_bench', 'f_stool'], 'stand', 'at a table in {b} with a drink'], [['f_kegs', 'f_barrels', 'counter'], 'stand', 'at the bar in {b}']],
   longhouse: [[['f_table', 'f_bench'], 'stand', 'at the long table in {b}'], [['f_hearth'], 'stand', 'by the fire in {b}']],
   temple: [[['f_altar'], 'stand', 'praying at the altar in {b}'], [['f_bench'], 'stand', 'kneeling at a pew in {b}']], shrine: [[['f_altar'], 'stand', 'praying at {b}']],
   library: [[['f_desk', 'f_lectern'], 'browse', 'reading at a desk in {b}'], [['f_bookcase_l', 'f_globe'], 'browse', 'looking through the shelves of {b}']],
@@ -2336,7 +2337,7 @@ function furnish(b, C){
       rows('f_table', 3, 3, 2); for (let y = iy + 2; y < Y1; y += 3) for (let x = ix + 1; x < X1; x += 3){ (r2() < .55 && seatAt('chair', x - 1, y, x, y)) || put('f_stool', x - 1, y); put('f_stool', x + 1, y); put('f_bench', x, y + 1); }      // (a chair turned to the table on one side, iq-m5-068)
       if (svc === 'inn') for (const [x, y] of corners.slice(2)) put('f_bunk', x, y);
       potBy();      // the pot on the fire's side (iq-m5-068)
-      for (const p of lit()){ const hx = Math.floor(p.x), hy = Math.floor(p.y); if (seatAt('settle', hx, hy + 2, hx, hy) || seatAt('settle', hx - 1, hy + 2, hx, hy)) break; }      // a settle drawn up to the hearth
+      for (const p of lit()){ const hx = Math.floor(p.x), hy = Math.floor(p.y); if (seatAt('hx_hearthbench', hx, hy + 2, hx, hy) || seatAt('hx_hearthbench', hx - 1, hy + 2, hx, hy)) break; }      // a backless bench drawn up to the hearth (a settle there showed the room its boards, 437)
       wallDeco(['itorch', 'ibanner', 'ishelf']); decals.push({c: cx, r: cy, type: 'd_straw'}); break; }
     case 'smithy': case 'forge': {
       put('iforge', ix, iy) || back('iforge'); put('ianvil', cx, cy); if (svc === 'forge'){ put('iforge', X1, iy); put('ianvil', cx + 2, cy); put('brazier', ix, Y1); }
@@ -2673,7 +2674,10 @@ function commonRoom(b, C, F){
   const test = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) if (!inside(xx, yy) || keep.has(at(xx, yy))) return 'way'; return null; };
   const P = b.pub = {tables: []}, topDoor = (b.doors || []).some(q => q[3] === -1), leftDoor = (b.doors || []).some(q => q[2] === -1);
   // the stair: up the side wall to a landing at the back (else along the back wall to a landing in the corner)
-  for (let x = ix + 1; x <= X1; x++) K(x, iy + 3);      // the way along the bar and the hearth
+  const doorWay = new Set(keep); for (let x = ix + 1; x <= X1; x++) K(x, iy + 3);      // the way along the bar and the hearth
+  // what a room of its kind has (437, src/world/eatrooms.js), its bar, stools, booths and small tables all of the house's timber
+  const EAT = EAT_ROOMS[b.svc] || EAT_ROOMS.tavern, fit = C.P && identityOf(C.P) ? FITTINGS[identityOf(C.P).fit] : null, wood = WOOD_OF[(fit && fit.beams) || 'oak'] || 0, poor = !!b.poor || iw*ih < 80;
+  const lay = (type, x, y, v, o) => type.startsWith('f_') ? put(type, x, y, {test}) : o && o.face != null && !Array.isArray(o.face) ? obj(type, x, y, v, {in: b, test, face: o.face}) : o ? F.seatAt(type, x, y, Math.floor(o.face[0]), Math.floor(o.face[1])) : obj(type, x, y, v, {in: b, test});
   K(ix, iy + 3); K(ix + 1, iy + 3);
   const HL = (C.P && buildingLook(C.P, b.svc, Math.max(0, (+String(b.id || '').split('-')[1] || 1) - 1)) || {}).hall || {hearth: 'wall', seat: 'groups', bar: 5};
   const side = () => { const s0 = !leftDoor || cy > iy + 3 ? obj('innstair', ix, iy, 0, {in: b, test}) : null; if (s0) P.stair = {foot: [ix + .5, iy + 3.5], top: [ix + .5, iy + .3]}; return s0; };
@@ -2684,38 +2688,40 @@ function commonRoom(b, C, F){
   // pit in the middle of the floor, tables in groups, long tables or booths down the side; its walls dressed by its country
   let bx0 = Math.max(ix + 4, X1 - (HL.bar - 1)); if (topDoor) while (bx0 <= cx && bx0 < X1 - 1) bx0++;
   if (topDoor) for (let x = bx0; x <= X1; x++) if (keep.has(at(x, iy))) bx0 = x + 1;
-  for (let x = bx0; x <= X1; x++){ put((x - bx0) % 3 === 1 ? 'f_barrels' : 'f_kegs', x, iy, {test}); obj('counter', x, iy + 2, 0, {in: b, test}); }
-  P.bar = [Math.min(X1, bx0 + 1) + .5, iy + 1.5]; P.barFront = []; for (let x = bx0; x <= X1; x++) P.barFront.push([x + .5, iy + 3.5]);
+  for (let x = bx0; x <= X1; x++) obj('counter', x, iy + 2, 0, {in: b, test});
+  for (const [id, dx, w] of backBar(X1 - bx0 + 1, poor)) (id.startsWith('f_') ? put(id, bx0 + dx, iy, {test}) : obj(id, bx0 + dx, iy, faced(woodLook(wood, dx & 3), 0), {in: b, test, face: 0})) || [...Array(w).keys()].forEach(k => put(k % 3 === 1 ? 'f_barrels' : 'f_kegs', bx0 + dx + k, iy, {test}));
+  // stools drawn up to the bar, a gap between them to stand and order at; the way past them a row further out (437)
+  P.bar = [Math.min(X1, bx0 + 1) + .5, iy + 1.5]; P.barFront = []; P.stools = [];
+  if (EAT.stools && ih >= 7) for (let x = X1; x >= bx0; x -= EAT.stools){ const i = at(x, iy + 3); if (doorWay.has(i)) continue; keep.delete(i); if (obj('bx_barstool', x, iy + 3, woodLook(wood, 0), {in: b, test})) P.stools.push([x + .5, iy + 3.5]); else K(x, iy + 3); }
+  if (P.stools.length) for (let x = bx0 - 1; x <= X1; x++) K(x, iy + 4);
+  for (let x = bx0; x <= X1; x++) if (keep.has(at(x, iy + 3))) P.barFront.push([x + .5, iy + 3.5]);
   // the great hearth on the back wall between the stair and the bar, a settle drawn up to it, the pot on the fire
   const hx = Math.min(bx0 - 2, ix + 2 + (st && st.w > 1 ? 2 : 0)); let pit = null;
   if (HL.hearth === 'centre' && iw >= 9 && ih >= 9){ const px = cx, py = Math.min(Y1 - 2, cy + 1);
     pit = obj('firepit', px, py, 0, {in: b, test}); if (pit){ P.hearth = [px + .5, py + 1.5]; for (let yy = py - 1; yy <= py + 1; yy++) for (let xx = px - 1; xx <= px + 1; xx++) K(xx, yy);
-      for (const [sx, sy] of [[px - 2, py], [px + 2, py], [px, py + 2]]){ keep.delete(at(sx, sy)); F.seatAt('settle', sx, sy, px, py) || put('f_bench', sx, sy, {test}); K(sx, sy); }
+      for (const [sx, sy] of [[px - 2, py], [px + 2, py], [px, py + 2]]){ keep.delete(at(sx, sy)); F.seatAt('settle', sx, sy, px, py) || F.seatAt('hx_hearthstool', sx, sy, px, py) || put('f_stool', sx, sy, {test}); K(sx, sy); }      // (the settle on the far side only, its back never to the eye)
       obj('cookpot', px + 1, py - 1, 0, {in: b}); } }
   if (!pit && hx > ix && !keep.has(at(hx, iy))){ put('f_hearth', hx, iy, {test}); P.hearth = [hx + .5, iy + 1.5]; }
-  if (!pit){ F.potBy(); for (const p of F.lit()){ const qx = Math.floor(p.x), qy = Math.floor(p.y); if (F.seatAt('settle', qx, qy + 2, qx, qy) || F.seatAt('settle', qx + 1, qy + 2, qx, qy)) break; } }
+  if (!pit){ F.potBy(); for (const p of F.lit()){ const qx = Math.floor(p.x), qy = Math.floor(p.y); F.wallAt('hx_inglesettle', [[qx + 1, iy], [qx - 2, iy]].filter(([x]) => x > ix && x + 1 < bx0 && !keep.has(at(x, iy)) && !keep.has(at(x + 1, iy))));      /* (a high settle beside the fire, its back to the wall, and a backless bench across from it, 437) */ if (F.seatAt('hx_hearthbench', qx, qy + 2, qx, qy) || F.seatAt('hx_hearthbench', qx - 1, qy + 2, qx, qy)) break; } }
   // the minstrel's corner on the side wall, below the stair, with open floor before it
   const sx0 = leftDoor ? ix + 1 : ix, sy0 = Math.min(Y1 - 1, iy + 5);
   P.stage = [sx0 + .5, sy0 + .5]; P.dance = []; const dw = iw*ih >= 110 ? 3 : 2; for (let y = sy0 - 1; y <= sy0 + dw - 1; y++) for (let x = sx0; x <= sx0 + dw; x++) if (inside(x, y) && y > iy + 3){ K(x, y); if (!(x === sx0 && y === sy0)) P.dance.push([x + .5, y + .5]); }
   decals.push({c: sx0, r: sy0, type: 'd_rug'}); put('f_candelabra', ix, Math.min(Y1, sy0 + 2), {test: (x, y) => x === sx0 && y === sy0 ? 'way' : null}) || put('f_candelabra', ix, Math.max(iy + 4, sy0 - 1));
   // the tables, groups of four or five: chairs either side, a stool at each end
   const took = new Set(), free3 = (x, y) => { for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) if (inside(xx, yy) && (keep.has(at(xx, yy)) || took.has(at(xx, yy)))) return false; return true; };
-  // a snug in the corner by the front wall (iq-m5-269): a table shut off by two high-backed screens, a settle against the
-  // side wall and a chair, the room's quiet corner
+  // a snug in the corner by the front wall (iq-m5-269): a booth shut off by a high screen, the room's quiet corner
   if (HL.snug && Y1 - 2 > iy + 6 && iw >= 9){ const tx = ix + 1, ty = Y1 - 1, cells = [];
     for (let y = ty - 1; y <= Y1; y++) for (let x = ix; x <= ix + 2; x++) cells.push([x, y]);
-    if (cells.every(([x, y]) => inside(x, y) && !keep.has(at(x, y)) && !took.has(at(x, y))) && put('f_table', tx, ty, {test})){
-      for (const [x, y] of cells) took.add(at(x, y));
-      obj('snugscreen', ix, ty - 1, 0, {in: b}); obj('snugscreen', ix + 1, ty - 1, 0, {in: b}); obj('snugscreen', ix + 2, ty, 4, {in: b}); obj('snugscreen', ix + 2, Y1, 4, {in: b});
-      const a = F.seatAt('settle', ix, ty, tx, ty), c = F.seatAt('chair', tx, Y1, tx, ty); if (a || c) P.tables.push([tx + .5, ty + .5]); P.snug = [tx + .5, ty + .5]; } }
-  // booths down the east wall: a table between two high-backed settles, each booth its own (iq-m5-269)
-  if (HL.seat === 'booths') for (let y = iy + 5; y + 1 <= Y1; y += 3){ const x = X1 - 1; if (!free3(x, y)) continue; if (!put('f_table', x, y, {test})) continue;
-    const a = F.seatAt('settle', x, y - 1, x, y), c = F.seatAt('settle', x, y + 1, x, y); for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy)); if (a || c) P.tables.push([x + .5, y + .5]); }
+    if (cells.every(([x, y]) => inside(x, y) && !keep.has(at(x, y)) && !took.has(at(x, y)))){ const B = booth(lay, ix, ty, wood, b.y & 3);      /* (437: a booth behind one screen; four screens had shut its seats in, so nobody ever sat there) */
+      if (B){ for (const [x, y] of cells) took.add(at(x, y)); obj('snugscreen', ix + 2, ty, 4, {in: b}); if (B.n) P.tables.push([ix + .5, ty + .5], [tx + .5, ty + .5]); P.snug = [tx + .5, ty + .5]; } } }
+  // booths down the east wall (iq-m5-269; 437: the high back to the far side, a backless bench on the near one, src/world/eatrooms.js)
+  if (EAT.booths && HL.seat === 'booths') for (let y = iy + 6, k = 0; y + 1 <= Y1; y += 3, k++){ const x = X1 - 1; let ok = true; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x; xx <= X1; xx++) if (keep.has(at(xx, yy)) || took.has(at(xx, yy))) ok = false; if (!ok) continue;
+    const B = booth(lay, x, y, wood, k + (b.x & 3)); if (!B) continue; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= X1; xx++) took.add(at(xx, yy)); if (B.n) P.tables.push([x + .5, y + .5], [x + 1.5, y + .5]); }
   // long tables mixed with small ones (iq-m5-320; the user, 18 Nov: "not every table needs to become a long table, taverns
   // may have small and long tables as well"): a hall that seats its guests 'long' lays one long board, two in a big room;
   // a hall of groups or booths now and then one; each three to five cells with a bench of its length down both sides, in
   // a row and at an end of the room the house's own seed picks; the small tables with stools and chairs fill the rest
-  { const hr = rng(hashSeed('pubboards', b.svc, b.x, b.y, b.w, b.h)), big = iw*ih >= 150, want = HL.seat === 'long' ? (big ? 2 : 1) : iw*ih >= 100 && hr() < .3 ? 1 : 0;
+  { const hr = rng(hashSeed('pubboards', b.svc, b.x, b.y, b.w, b.h)), big = iw*ih >= 150, want = HL.seat === 'long' ? Math.min(EAT.long, big ? 2 : 1) : 0;
     const rows = []; for (let y = iy + 6; y + 1 <= Y1; y += 4) rows.push(y); hr.shuffle(rows); let laid = 0;
     for (const y of rows){ if (laid >= want) break; const cap = 3 + Math.floor(hr()*3), fromRight = hr() < .5;
       const clear = xx => { for (let yy = y - 1; yy <= y + 1; yy++) if (!inside(xx, yy) || keep.has(at(xx, yy)) || took.has(at(xx, yy))) return false; return true; };
@@ -2729,9 +2735,9 @@ function commonRoom(b, C, F){
         for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + n; xx++) took.add(at(xx, yy));
         for (let k = 0; k < n; k++) P.tables.push([x + k + .5, y + .5]); laid++; break; } } }
   for (let y = iy + 5; y <= Y1; y++) for (let x = ix + 1; x <= X1; x++){ if (!free3(x, y)) continue;
-    if (!put('f_table', x, y, {test})) continue; let n = 0; for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy));
-    n += !!(F.seatAt('chair', x - 1, y, x, y) || put('f_stool', x - 1, y, {test})); n += !!(F.seatAt('chair', x + 1, y, x, y) || put('f_stool', x + 1, y, {test}));
-    n += !!(r() < .7 ? F.seatAt('chair', x, y + 1, x, y) || put('f_stool', x, y + 1, {test}) : put('f_bench', x, y + 1, {test})); if (r() < .6) n += !!(F.seatAt('chair', x, y - 1, x, y) || put('f_stool', x, y - 1, {test}));
+    const sides = [[-1, 0], [1, 0], [0, 1]]; if (r() < .6) sides.push([0, -1]); const cs = poor ? 0 : EAT.chairs;
+    if (!smallTable(lay, x, y, woodLook(wood, EAT.tops[Math.floor(r()*EAT.tops.length)]), sides, () => r() < cs)) continue;
+    for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) took.add(at(xx, yy));
     P.tables.push([x + .5, y + .5]); }
   if (b.svc === 'inn') F.wallAt('dresser', F.r2.shuffle(F.wallCells.filter(([x, y]) => !keep.has(at(x, y)) && !keep.has(at(x, y + 1)))));      // the plates for the guests' suppers
   // its walls dressed by its country and trade (src/world/identity.js FITTINGS: a port's nets and ship's wheel, the fen's

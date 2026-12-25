@@ -38,7 +38,7 @@ import { kitFit } from './kitwords.js';      // the words and pose fitted to wha
    b: the buildings it is done in, in order (the life engine's own service first); now: the card's words while doing it;
    way: while going there; keeper: the building's people who come to serve, and how ('pry' a smith hammering, 'talk', 'serve') */
 const W = (how, b, pose, now, way, o) => Object.assign({how, b: b ? b.split(' ') : [], pose, now, way}, o || {});
-const TABLE = ['f_table', 'counter', 'f_bench', 'settle', 'chair', 'f_stool'], DESK = ['f_desk', 'f_lectern', 'f_bookcase_l', 'f_bookcase_r'], COUNTER = ['counter', 'f_table', 'f_desk', 'istand', 'ichest'];
+const TABLE = ['f_table', 'bx_pubtable', 'trestleboard', 'counter', 'f_bench', 'settle', 'chair', 'f_stool', 'bx_booth', 'bx_barstool'], DESK = ['f_desk', 'f_lectern', 'f_bookcase_l', 'f_bookcase_r'], COUNTER = ['counter', 'f_table', 'f_desk', 'istand', 'ichest'];
 const ANVIL = ['ianvil', 'iforge', 'anvil'], ALTAR = ['f_altar', 'pew', 'f_bench', 'f_candles'], HEARTH = ['f_hearth', 'f_stove', 'cookpot', 'oven'], HORSE = ['f_hay', 'f_bucket', 'f_fence_v', 'handcart', 'hitchrail', 'trough'];
 const DUMMY = ['dummy', 'f_dummy'], BUTTS = ['target', 'f_butt'], STALL = ['stall', 'trestle', 'tradebooth', 'booth', 'marketcart', 'counter', 'f_stall_r', 'f_stall_g', 'f_stall_b', 'f_stall_y', 'baskets', 'crate', 'sacks'];
 for (const id of Object.keys(MORE)) if (/^tx_.*stall$/.test(id) || id === 'ox_alebooth') STALL.push(id);      /* (twice the art, 15 Dec: a trade's stall that took an old stall's place keeps its errands) */

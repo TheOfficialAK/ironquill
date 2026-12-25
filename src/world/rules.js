@@ -24,6 +24,7 @@ export const REASONS = {
   // every household moved for it is rehoused (they lift no placing check: they explain a layout the policing reads)
   outskirts: {lifts: [], text: 'a building heroes use stands in the grown quarter because the core had no plot for it at all, free or bought'},
   // round 8 (r8_yard): a neighbour's yard beside a new building heroes use is moved back behind its house, or cleared
+  eatroom: {lifts: ['rules'], text: 'the tavern\'s and the mess hall\'s scattered boards taken up so each room is laid out as what it is: a bar, booths and round tables; a serving counter and one long board'},
   drillground: {lifts: ['rules'], text: 'the training yard\'s scattered pieces taken up so it is laid again as a drill ground: fenced, dummies in rows, butts in a line, racks along a side'},
   deskturn: {lifts: [], text: 'a desk\'s chair set again on the side away from its room\'s door, turned to the desk, so whoever sits there faces the door'},
   yardback: {lifts: [], text: 'a neighbour\'s yard thing (a shed, a privy, washing, a fence) right beside a new building heroes use: moved back to the far side of its own yard, or cleared where the yard had no room, so nothing of a household abuts the new hall\'s wall'},
