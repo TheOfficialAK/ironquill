@@ -1,7 +1,7 @@
 // WANTED (the owner, 14 Dec: "tell me what class we need for the squads so i don't end up hiring 20 bards by accident.
 // squads can request based on what balances and makes a squad effective"). sim/wanted.js.
-//   lineups(): the balanced-party reading on fixed line-ups (a healer, the front, damage both ways, a Cleric asked for at
-//     five when only a paladin heals, more than one Bard is too many).
+//   lineups(): the balanced-party reading on fixed line-ups (a healer, the front, damage both ways, a Cleric asked for
+//     at any size when only a paladin heals, more than one Bard is too many).
 //   guild(): a played guild's wanted list reads in words, every recruit says which seat it fills or that no squad needs
 //     it, a Bard is never wanted while every squad already has one and no seat is open, and a rival hires what it lacks.
 //   wiring(): the tavern asks first before a calling nobody asked for (never a block); the Muster board and a squad's card
@@ -20,7 +20,7 @@ export async function lineups(){
   const CASES = [
     [['knight', 'cleric', 'rogue', 'ranger'], 4, ''],
     [['bard', 'bard', 'mage', 'knight'], 4, 'heal! close!'],
-    [['paladin', 'rogue', 'ranger'], 4, ''],
+    [['paladin', 'rogue', 'ranger'], 4, 'cleric'],      /* (26 Dec, the user: "for squads, paladins don't count as a true healer") */
     [['paladin', 'rogue', 'ranger', 'mage'], 5, 'cleric'],
     [['berserker', 'cleric', 'mage'], 4, 'tank close!'],
     [['mage', 'warlock', 'ranger', 'bard'], 5, 'heal! front! close!'],

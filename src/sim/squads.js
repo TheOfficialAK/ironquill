@@ -10,7 +10,7 @@ import { lootForSquad } from './lostraid.js';
 import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { hookNow } from './talkhook.js';      /* talk everywhere (TK6, iq-m5-307) */
 import { noteBack } from './backs.js';
-import { fills, healRank, needsHealer, HEAL_AT } from './classes.js';
+import { fills, healRank, trueHealer, needsHealer, HEAL_AT } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { rankIndex } from './ranks.js';
 import { SITES, GRADES, HOUR, DAY, siteById, siteLevel, blocked, entrances, dayNo, roman, xpNeed, perLevel, gainXp } from './realm.js';
@@ -149,13 +149,14 @@ function seatsGrow(g, S, SZ){
   feed(g, `Rank ${g.realm.rank} opens a ${ORD[SZ] || 'new'} seat in every squad. Nobody leaves a squad to fill one: the Steward suggests heroes in no squad on each squad's card (THE MUSTER BOARD), and you choose who sits in it.`, {good: true});
 }
 /* the heroes the Steward suggests for a squad's open seat: only heroes in no squad, at the hall, never the Company's, one
-   who heals first when the squad has none, then those nearest its level who lead best */
+   who heals first when the squad has none, a cleric still when only a paladin does, then those nearest its level who lead best */
 export function seatPicks(g, q, k){
   const S = fixSquads(g), inSq = new Set(S.list.flatMap(z => z.members)), wc = withCompany(g), C = fixCompany(g).members;
   const lent = new Set(((g.realm && g.realm.loans) || []).map(L => L.name)), past = pastOldBeds(g), lv = q.members.length ? squadLv(g, q) : 1;
   const heal = !q.members.some(n => fills(g.heroes[n].cls, 'healer')), must = heal && q.members.length + 1 >= HEAL_AT;      // (five strong or more: only those who heal, a cleric first; the owner, 14 Dec)
+  const cleric = !q.members.some(n => trueHealer(g.heroes[n].cls)), rank = c => heal ? healRank(c) : cleric && !trueHealer(c) ? 1 : 0;
   return Object.entries(g.heroes).filter(([n, h]) => !inSq.has(n) && !C.includes(n) && !wc.has(n) && !lent.has(n) && !past.has(n) && !postBound(h) && h.sqPin == null && !(must && !fills(h.cls, 'healer')))
-    .sort(([a, A], [b, B]) => (heal ? healRank(A.cls) - healRank(B.cls) : 0) || Math.abs((A.lv || 1) - lv) - Math.abs((B.lv || 1) - lv) || lead(B) - lead(A) || (a < b ? -1 : 1))
+    .sort(([a, A], [b, B]) => rank(A.cls) - rank(B.cls) || Math.abs((A.lv || 1) - lv) - Math.abs((B.lv || 1) - lv) || lead(B) - lead(A) || (a < b ? -1 : 1))
     .slice(0, k || 3).map(([n]) => n);
 }
 /* those who left their squad for another's new seat go back (iq-m5-407, the owner, 13 Dec: "yes. unless it's to the
@@ -202,12 +203,13 @@ function form(g, r){
   // prefer, never require): a home squad with room takes in a free healer first when it has none, else whoever leads
   // best, keeping the healers free for a squad without one. Only free heroes, only the seats the Steward keeps filled:
   // since iq-m5-407 no squad trades a hand away for a healer and no two squads swap (the owner, 13 Dec: heroes never
-  // leave their squad to fill another's seat), and a seat a rank opened waits for your choice (seatPicks)
-  const heals = n => fills(g.heroes[n].cls, 'healer'), hasHeal = q => q.members.some(heals), byLead = (a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1);
+  // leave their squad to fill another's seat), and a seat a rank opened waits for your choice (seatPicks). A paladin
+  // is no true healer (26 Dec): a squad with only a paladin still takes a free cleric first, after those with nobody at all
+  const heals = n => fills(g.heroes[n].cls, 'healer'), clerical = n => trueHealer(g.heroes[n].cls), hasHeal = q => q.members.some(heals), byLead = (a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1);
   const freeNow = () => [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort(byLead);
   const clericFirst = L => L.filter(heals).sort((a, b) => healRank(g.heroes[a].cls) - healRank(g.heroes[b].cls));
-  for (const q of S.list) if (!q.trip && q.members.length < seatsOf(g, q)){ const F0 = freeNow(), h0 = hasHeal(q), must = !h0 && q.members.length + 1 >= HEAL_AT;      // (a fifth or sixth hand only someone who heals, when it has none: the owner, 14 Dec)
-    const n = (!h0 && clericFirst(F0)[0]) || (must ? null : F0.find(n => !(h0 && heals(n))) || F0[0]); if (n){ q.members.push(n); taken.add(n); } }
+  for (const q of S.list.slice().sort((a, b) => hasHeal(a) - hasHeal(b))) if (!q.trip && q.members.length < seatsOf(g, q)){ const F0 = freeNow(), h0 = hasHeal(q), must = !h0 && q.members.length + 1 >= HEAL_AT;      // (a fifth or sixth hand only someone who heals, when it has none: the owner, 14 Dec)
+    const n = (!h0 && clericFirst(F0)[0]) || (!q.members.some(clerical) && F0.find(clerical)) || (must ? null : F0.find(n => !(h0 && heals(n))) || F0[0]); if (n){ q.members.push(n); taken.add(n); } }
   let free = [...ok].filter(n => !taken.has(n) && !wc.has(n)).sort((a, b) => lead(g.heroes[b]) - lead(g.heroes[a]) || (a < b ? -1 : 1));
   const cap = squadCap(g), old = oldCap(g);
   while (free.length >= 3 && S.list.length < cap){
@@ -216,6 +218,7 @@ function form(g, r){
     const leader = S.list.length < old ? free[0] : free.find(n => canCaptain(g.heroes[n])); if (!leader) break;
     const L = g.heroes[leader], rest = free.filter(n => n !== leader), pick = [leader];
     for (const seat of ['front', 'healer']) if (!pick.some(n => fills(g.heroes[n].cls, seat))){ const n = (seat === 'healer' ? clericFirst(rest) : rest).find(n => fills(g.heroes[n].cls, seat) && !pick.includes(n)); if (n) pick.push(n); }      // someone at the front, someone who heals (iq-m5-066)
+    if (!pick.some(clerical)){ const n = rest.find(n => clerical(n) && !pick.includes(n)); if (n) pick.push(n); }      // (a paladin fills both seats and is no true healer: a free cleric comes too, 26 Dec)
     const spare = free.length - SZ >= 3;      // (another squad may form from those left: a second healer stays for it, iq-m5-127)
     for (const n of rest.slice().sort((a, b) => (spare ? (heals(a) && pick.some(heals)) - (heals(b) && pick.some(heals)) : 0) || Math.abs((g.heroes[a].lv || 1) - (L.lv || 1)) - Math.abs((g.heroes[b].lv || 1) - (L.lv || 1)))) if (pick.length < (pick.some(heals) ? SZ : Math.min(SZ, HEAL_AT - 1)) && !pick.includes(n)) pick.push(n);      // (nobody to heal: four strong at most)
     const id = S.nextId++;
