@@ -1,7 +1,0 @@
-// (temporary, taken out before the deploy run) the time-away check in the browser with what holds the game said beside it
-const fs = require('fs'), {execSync} = require('child_process'), PORT = process.argv[2];
-let s = fs.readFileSync('tools/awaycheck.cjs', 'utf8');
-s = s.replace("await p.evaluate(n => { globalThis.__IQ_AWAY_TICKS", "console.log('STATE before', name, await p.evaluate(() => { const q = window.__iq, g = q.guild, T = g.realm.trip || {}; return JSON.stringify({clock: g.clock, day: g.clock/86400, run: !!q.run, res: !!(q.run && q.run.result), tick: q.run && q.run.tick, busy: q.run && q.run.busy && q.run.busy.k, phase: T.phase, site: T.site, epic: !!T.epic, modal: q.hud.modal && q.hud.modal.k, bring: g.realm.bring && {ask: g.realm.bring.ask, site: g.realm.bring.site}, campAsk: !!g.realm.campAsk, live: !!(g.realm.raids && g.realm.raids.live), beast: g.realm.beasts && g.realm.beasts.ask}).slice(0, 900); }));\n    await p.evaluate(n => { globalThis.__IQ_AWAY_TICKS");
-s = s.replace("const PACE = 1.5, allowed", "console.log('RESULT', name, JSON.stringify(r).slice(0, 700), JSON.stringify(await p.evaluate(() => globalThis.__IQ_AWAY)).slice(0, 600));\n    const PACE = 1.5, allowed");
-fs.writeFileSync('tools/_away_probe.cjs', s);
-for (const n of [0, 1]) try { console.log(`== guild ${n}\n` + execSync(`node tools/_away_probe.cjs /tmp/aw ${PORT}`, {env: Object.assign({}, process.env, {IQ_GUILD: String(n)}), maxBuffer: 1e8}).toString()); } catch (e){ console.log('threw', String(e.stdout || '').slice(-4000), String(e.stderr || e).slice(-3000)); }
