@@ -590,6 +590,7 @@ const DROP_CHUNK = e => { e.cv.width = 0; e.cv.height = 0; };
    (iq-m5-431, the owner of a guard alone: "who is he talking to lol"); settled once as it comes, the sim's talk its own */
 const HEARD = new WeakMap(), unheard = (run, b, h) => { if (run.home || run.scene || run.raid || run.camp || run.inFight || h.asleep) return false; let u = HEARD.get(b);
   if (u == null){ u = ![...run.heroes, ...(run.qnpc ? [run.qnpc] : []), ...(run.strangers || [])].some(q => q !== h && !q.asleep && !(q.downed && !q.talks) && q.alive !== false && Math.hypot(q.x - h.x, q.y - h.y) < 9); HEARD.set(b, u); } return u; };
+export const JUMP = 40;
 export class WorldView {
   constructor(){ this.cam = null; this.fx = []; this.nums = []; this.light = document.createElement('canvas'); this.LC = this.light; this.floorKey = -1; this.dead = new Map(); }
   resize(w, h){ this.w = w; this.h = h; this.LC.width = w; this.LC.height = h; }
@@ -785,6 +786,17 @@ export class WorldView {
     for (const n of this.nums) n.t += dt; this.nums = this.nums.filter(n => n.t < (n.life || .9));
     for (const [k, v] of this.dead) this.dead.set(k, v + dt);
   }
+
+  /* what floats over a fight let go (his photo of 26 Dec: a paused raid replay left behind, its numbers and skill names
+     stood over the quiet hall for good, as paused they never age): called when a view is left or its moment jumps on; on(o)
+     does it once as what the view shows changes hands (o the replay drawn in the hall, else null). The fallen (dead) stay
+     known, and nothing of a fight watched as it goes is touched */
+  forget(){ this.nums = []; this.fx = []; this.heldHits = this.waitHits = this.casts = this.dashes = this.dashHold = this.calls = this.usesBy = null; this._late = []; }
+  on(o){ if ((this._on || null) !== o){ this._on = o; this.forget(); } }
+  /* a fight come back to (away, or another screen up), want the step it should stand at: what went by unseen is settled
+     without its numbers and effects, which came all at once in a heap; the caller shows only steps past run.unseen, so what
+     happens from now on shows as ever. JUMP steps are two seconds of a fight, never what one frame plays */
+  jump(run, want){ if (!run.result && want - run.tick >= JUMP){ run.unseen = want; this.forget(); } }
 
   /* text that rides on the world (damage numbers, cast names, speech) drawn on the sharper UI grid; k = world px to UI px */
   drawLabels(g, k, W){

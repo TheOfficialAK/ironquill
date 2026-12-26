@@ -3960,6 +3960,7 @@ export class Hud {
     if (Rp.levels.length) this.tipHit(x + 8, ly - 2, w - 16, 12, 'level');
     if (Rp.levels.length) ly = para(Rp.levels.map(([n, a, b]) => `${n} ${a} > ${b}`).join('  ·  '), x + 10, ly, w - 20, GREEN) + 4;
     const fallen = Rp.log.flatMap(e => e.fallen || []); if (fallen.length) ly = para(`Lost in Deathmark battles: ${fallen.join(', ')}`, x + 10, ly, w - 20, RED) + 4;
+    for (const [t, ok] of Rp.raids || []) ly = para(t, x + 10, ly, w - 20, ok ? GREEN : '#ff9a8a') + 4;      /* (a raid on the hall while away: as the feed tells it) */
     if (Rp.rooms) ly = para('Building work went on at the hall.', x + 10, ly, w - 20, DIM) + 4;
     if (Rp.log.length || !(Rp.runs || []).length){ ly += 2; this.tipT(g, 'CONTRACTS', x + 10, ly, FAINT, 'left', 'contract'); ly += 11; }      /* (only the runs while away: no empty heading, iq-m5-290) */
     // every contract on its own row, on pages
