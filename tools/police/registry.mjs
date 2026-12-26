@@ -234,6 +234,7 @@ import * as Q348 from './quarter348.mjs';
 import * as SG412 from './sight412.mjs';      // the great hall's hearth and high seat in clear sight (412)
 import * as SG414 from './seg414.mjs';      // the great hall's feast boards and benches drawn where they stand (414)
 import * as D341 from './depth341.mjs';      // pieces drawn in their true order: two-cell pieces against what stands beside their far cell (iq-m5-341)      // the Guild Quarter spread out, the great hall seating the roster (iq-m5-348)
+import * as T437 from './tie437.mjs';      // nobody drawn behind their own seat as someone passes (437)
 import * as I336J from './inside336j.mjs';      // every guild building inside the Quarter's wall (iq-m5-336j)
 import * as AR1 from './atlasrules.mjs';
 import * as PL2 from './place2.mjs';

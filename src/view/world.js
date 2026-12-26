@@ -30,8 +30,6 @@ export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 4, 
 export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept = new Map()); if (K.has(tw)) return K.get(tw); if (K.size > 200) K.clear(); const out = [], r = Math.max(0, tw - 12), dir = off => Math.abs(off + tw/2) <= 4 ? 0 : off + tw/2 < 0 ? -1 : 1;
   for (const lift of SPEECH.lifts) for (const q of SPEECH.sides){ const off = Math.round(-6 - r*q); out.push({off, lift, dir: dir(off), cost: lift*1.2 + Math.abs(q - .5)*r*.6}); }
   out.sort((a, b) => a.cost - b.cost); K.set(tw, out); return out; }      // (kept by width: the same few widths come every frame)
-/* people nearer than this in depth (tiles) keep one order between them, by who they are (iq-m5-215) */
-const DEPTH_TIE = .2;
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
@@ -76,7 +74,7 @@ import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weigh
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor, keeperLayers } from './rig.js';
-import { gaitOf, depthOf, posOf, leanOf, useKey, pieceKey, segXY } from './steady.js';
+import { gaitOf, depthOf, posOf, leanOf, useKey, pieceKey, segXY, tiePeople } from './steady.js';
 import { LIE, BED_LAY, loftCover, bedRot, bedFoot, bedDrawn } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
 import { GREAT_LOOK, GREAT_K, NATIVE, MYTH_LOOK, BIG_LOOK, LT_LOOK, R7B_LOOKS, CHAMP_LOOK, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRockLayer, rockLook, ROCK } from './rockart.js';
@@ -1687,7 +1685,7 @@ export class WorldView {
       if ((CP || WP) && (CP || WP).face) fc = waitFacing(e, (CP || WP).face, now);
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : HM && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
-      const um = {u: e, x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
+      const um = {u: e, x, y, held: !!(inBed || onSeat), box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
       add(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.phK || 1);      /* (a little larger each phase it turns, R10c) */      // (a built boss is drawn at its own size, sim/monsters.js)
@@ -1906,27 +1904,7 @@ export class WorldView {
     let tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
     gmark('pieces');      // (everyone and everything in depth order)
     D.sort((a, b) => a[0] - b[0]);
-    // two people side by side at a hair's depth from each other keep one order, by who they are, so neither flickers in front
-    // of the other as they shuffle (the anti-flicker probe, tools/flicker215.cjs, iq-m5-215); people further apart than
-    // DEPTH_TIE in depth are drawn by their depth as always. View only
-    { const P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover) P.push(i); }      // (the people in the order, whatever lies between them)
-      // every two people within DEPTH_TIE of each other drawn by who they are, wherever anyone else stands (iq-m5-320; the full
-      // tier's probe: the old runs, cut at twice DEPTH_TIE deep, put two such people in different runs one frame and the same
-      // run the next, and a third walking near could slip between them, so hens and townsfolk shuffling side by side swapped
-      // and swapped back). Within each run of people no more than DEPTH_TIE apart in turn, the next drawn is the shallowest
-      // whom nobody still to be drawn within DEPTH_TIE of them precedes by who they are: those pairs always by who they are,
-      // everyone else as near their depth as that allows
-      const idOf = e => String(e[3].u.id);
-      for (let j = 0; j < P.length;){ let k = j; while (k + 1 < P.length && D[P[k + 1]][0] - D[P[k]][0] < DEPTH_TIE) k++;
-        if (k > j){ const idx = P.slice(j, k + 1), E = idx.map(i => D[i]), n = E.length, done = new Uint8Array(n), ids = E.map(idOf), out = [];
-          for (let s2 = 0; s2 < n; s2++){ let pick = -1;
-            for (let c = 0; c < n && pick < 0; c++){ if (done[c]) continue; let ok = true;
-              for (let m = c - 1; m >= 0 && E[c][0] - E[m][0] < DEPTH_TIE; m--) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
-              if (ok) for (let m = c + 1; m < n && E[m][0] - E[c][0] < DEPTH_TIE; m++) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
-              if (ok) pick = c; }
-            if (pick < 0) pick = done.indexOf(0); done[pick] = 1; out.push(E[pick]); }
-          idx.forEach((i, q) => { D[i] = out[q]; }); }
-        j = k + 1; } }
+    tiePeople(D);      // (people a hair's depth apart keep one order, never carried past a piece standing between them, view/steady.js)
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;

@@ -79,6 +79,35 @@ export function depthOf(e, raw){
   else if (raw > s.k + STEADY.slack) s.k = raw - STEADY.slack; else if (raw < s.k - STEADY.slack) s.k = raw + STEADY.slack;
   return s.k + s.id*1e-3;
 }
+/* PEOPLE A HAIR'S DEPTH APART. Two people standing side by side within TIE.near of each other in depth are drawn in one
+   order, by who they are, so neither flickers in front of the other as they shuffle (the anti-flicker probe,
+   tools/flicker215.cjs, iq-m5-215, iq-m5-320); people further apart are drawn by their depth as always. D is the frame's
+   list in depth order, [depth, draw, box, {u, x, y, box, held}]; people change places only with each other.
+   Never past a piece (437, the user: "alastair flickers behind the seat"): the places were changed whatever stood between
+   them, so whoever walked by behind the high seat, a hair further back than the man sat in it, sent him to their own place
+   in the list, behind his chair, for as long as they took to pass. Now someone sat or abed keeps exactly their place
+   against their seat (held), and nobody is taken across a piece that overlaps one of them on the screen. View only */
+export const TIE = {near: .2, pieces: true};      /* (pieces: false for the canary of tools/police/tie437.mjs) */
+const bodyBox = m => { const w = Math.max(6, (m.box[2] - m.x - 6)/3); return [m.x - w, m.y - 3.6*w, m.x + w, m.y + 4]; };
+const meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+export function tiePeople(D){ const near = TIE.near, P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover && !(TIE.pieces && q.held)) P.push(i); }
+  const runs = [];      // (people no more than a hair apart in turn)
+  for (let j = 0; j < P.length;){ let k = j; while (k + 1 < P.length && D[P[k + 1]][0] - D[P[k]][0] < near) k++;
+    if (k > j){ let a = j; const B = TIE.pieces ? P.slice(j, k + 1).map(i => bodyBox(D[i][3])) : null;
+      for (let q = j; B && q < k; q++) for (let i = P[q] + 1; i < P[q + 1]; i++){ const it = D[i], b = it[2] || it[3] && it[3].ob; if (it[3] && it[3].u || !b || !B.some(c => meets(c, b))) continue; if (q > a) runs.push([a, q]); a = q + 1; break; }
+      if (k > a) runs.push([a, k]); }
+    j = k + 1; }
+  // within each run the next drawn is the shallowest whom nobody still to be drawn within a hair of them precedes by who
+  // they are: those pairs always by who they are, everyone else as near their depth as that allows (iq-m5-320)
+  for (const [j, k] of runs){ const idx = P.slice(j, k + 1), E = idx.map(i => D[i]), n = E.length, done = new Uint8Array(n), ids = E.map(e => String(e[3].u.id)), out = [];
+    for (let s = 0; s < n; s++){ let pick = -1;
+      for (let c = 0; c < n && pick < 0; c++){ if (done[c]) continue; let ok = true;
+        for (let m = c - 1; m >= 0 && E[c][0] - E[m][0] < near; m--) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
+        if (ok) for (let m = c + 1; m < n && E[m][0] - E[c][0] < near; m++) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
+        if (ok) pick = c; }
+      if (pick < 0) pick = done.indexOf(0); done[pick] = 1; out.push(E[pick]); }
+    idx.forEach((i, q) => { D[i] = out[q]; }); }
+  return D; }
 /* a walker's facing from its step (dx, dy in tiles): turned only when the step goes across the screen enough to see
    (its sideways part, dx - dy, at least STEADY.turn of its up-and-down part, dx + dy); otherwise as it was */
 export function turnTo(w, dx, dy){

@@ -12,6 +12,7 @@ import * as Q348 from './quarter348.mjs';
 import * as SG412 from './sight412.mjs';      // (412)
 import * as SG414 from './seg414.mjs';      // (414)
 import * as D341 from './depth341.mjs';      // (iq-m5-341)      // (iq-m5-348)
+import * as T437 from './tie437.mjs';
 import * as SP330 from './spans330.mjs';      // (U9 in R1)
 import * as DP330 from './dunpieces330.mjs';      // (R1)
 import * as TR412 from './traps412.mjs';      // (412)
@@ -228,6 +229,7 @@ export const CANARIES = [
   {name: 'pieces copied along a row', guards: 'world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', fn: async () => (await R336B.canary()) ? [] : fail('pieces copied along a row', 'five identical fence pieces in a row, a rug of two pieces or a trophy on a front wall was not caught.', 'tools/police/runs336b.mjs')},
   {name: 'a building past the Quarter\'s wall', guards: 'world:every guild building inside the Quarter\'s wall (iq-m5-336j)', fn: async () => (await I336J.canary()) ? [] : fail('a building past the Quarter\'s wall', 'the lodge and the house laid past the old wall, or the house finished before the family is home, were not caught.', 'tools/police/inside336j.mjs')},
   {name: 'a side table level with the high table', guards: 'world:pieces drawn in their true order (iq-m5-341)', fn: async () => (await D341.canary()) ? [] : fail('a side table level with the high table', 'with the two-cell tie-break off, the family\'s side table sorting level with the high table\'s end was not caught.', 'tools/police/depth341.mjs')},
+  {name: 'the man at the high table behind his own chair', guards: 'world:nobody drawn behind their own seat (437)', fn: async () => (await T437.canary()) ? [] : fail('the man at the high table behind his own chair', 'with people changing places across the pieces between them, a sitter sent behind their seat by somebody passing was not caught.', 'tools/police/tie437.mjs')},
   {name: 'feast boards drawn away from their cells', guards: 'world:the great hall\'s feast boards and benches drawn where they stand (414)', fn: async () => (await SG414.canary()) ? [] : fail('feast boards drawn away from their cells', 'with the sections laid as 412 laid them (the picture\'s offset counted twice), the moved boards were not caught.', 'tools/police/seg414.mjs')},
   {name: 'pillars among the great hall hearth\'s seats', guards: 'world:the great hall\'s hearth and high seat in clear sight (412)', fn: async () => (await SG412.canaryNook()) ? [] : fail('pillars among the great hall hearth\'s seats', 'with the hearth\'s nook closed, the arcade\'s pillars beside its seats were not caught.', 'tools/police/sight412.mjs')},
   {name: 'pillars before the great hall\'s hearth', guards: 'world:the great hall\'s hearth and high seat in clear sight (412)', fn: async () => (await SG412.canary()) ? [] : fail('pillars before the great hall\'s hearth', 'with the hearth\'s bay closed, the arcade\'s pillars standing in front of the fire were not caught.', 'tools/police/sight412.mjs')},
