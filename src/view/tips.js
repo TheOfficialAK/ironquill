@@ -24,7 +24,7 @@ import { PHASE_TIPS } from '../sim/phases.js';      // a master's phases (R10c) 
 import { BEAST_TIPS } from '../sim/beasts.js';
 import { GATE_TIPS } from '../sim/gatebeast.js';
 import { LOSTRAID_TIPS } from '../sim/lostraid.js';      // a hall raid lost to monsters
-import { MON_TIPS } from '../sim/monraid.js';      // monsters at the hall
+import { MON_TIPS } from '../sim/monraid.js'; import { STIR_TIPS } from '../sim/stirsquad.js';      // monsters at the hall
 import { WARF_TIPS } from '../sim/ashfall.js';      // the Ashfall War (AW4)      // the great beasts (iq-m5-277)
 import { PHOENIX_TIPS } from '../sim/phoenix.js';
 import { DOWN_TIPS } from '../sim/phoenixdown.js';      // (iq-m5-353)      // the phoenix (iq-m5-337e)
@@ -1009,7 +1009,7 @@ addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(ITEM_TIPS);      // items made to matter, someone in a group (iq-m5-333)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS); addTips(PHASE_TIPS);      // a master's ways by grade (iq-m5-226)
-addTips(MON_TIPS); addTips(LOSTRAID_TIPS); addTips(GATE_TIPS); addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
+addTips(MON_TIPS); addTips(STIR_TIPS); addTips(LOSTRAID_TIPS); addTips(GATE_TIPS); addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(PHOENIX_TIPS);      // the phoenix, its nest, its young, its rebirth (iq-m5-337e)
 addTips(Object.fromEntries(Object.entries(DOWN_TIPS).map(([k, v]) => [k, Object.assign({page: 'phoenixdown'}, v)])));      // the phoenix's down at the forge (iq-m5-353)
 addTips(DCARD_TIPS);      // the dungeon's card's lines (iq-m5-330c)

@@ -123,7 +123,7 @@ export function moveToSquad(g, name, to){
 }
 export const sqPinOf = h => !h || h.sqPin == null ? 'auto' : h.sqPin;
 /* heroes out with the Company as stand-ins: still in their squad, but not free to go with it */
-const withCompany = g => new Set([...((g.realm.trip && g.realm.trip.party) || []), ...((g.realm.trip && g.realm.trip.carry) || []),
+export const withCompany = g => new Set([...((g.realm.trip && g.realm.trip.party) || []), ...((g.realm.trip && g.realm.trip.carry) || []),
   ...((g.realm.rejoin || []).filter(q => !(q.to === 'hall' && (q.phase === 'mend' || q.phase === 'wait'))).map(q => q.name))]);      // (and the Company's wounded, and anyone on a journey of their own: not free until home, iq-m5-093)
 /* keep the squads in step with the roster: members who left party duty or joined the Company drop out (when the squad
    is home), squads under three disband, and new squads form from the heroes left over */
@@ -343,6 +343,11 @@ export function sendUrgent(g, id){
   const arrive = t0 + hours*HOUR, done = arrive + G.floors*.8*HOUR, back = withNights(reversePath(raw), hourOfClock(done)), bh = legHours(g, back);
   q.trip = markOwn({site: s.id, ent: e.k, party: fit, seed: hashSeed('squad', q.id, t0 | 0, g.realm.seed) >>> 0, start: t0, arrive, done, end: done + bh*HOUR, path, legs: path.legs || null, legsB: back.legs || null, order: orderOf(q), urgent: true});
   feed(g, `${says(q.name, 'takes up')} the urgent notice for ${s.name}.`, {good: true, squad: q.id}); return null; }
+/* the party a squad sets out with: five strong or more only with someone who heals, else the weakest hands stay home */
+export function healedParty(g, q, fit){
+  while (needsHealer(fit.map(n => g.heroes[n].cls))){ const keep = fit.filter(n => fills(g.heroes[n].cls, 'front')).length > 1 ? null : fit.find(n => fills(g.heroes[n].cls, 'front'));
+    const drop = fit.filter(n => n !== q.leader && n !== keep).sort((a, b) => lead(g.heroes[a]) - lead(g.heroes[b]) || (a < b ? 1 : -1))[0]; if (!drop) break; fit = fit.filter(n => n !== drop); }
+  return fit; }
 /* one in-game hour of the squads; returns true when a contract was settled (the caller saves the boss knowledge) */
 /* the Steward's jobs for heroes in no squad (CQ4b): each morning a hero outside the Company and the squads, whose job
    you did not set (h.dutyYou), is given one by the Charter's Purse: a seat in a squad while one has room (or a new one
@@ -401,8 +406,7 @@ export function squadsHour(g, know){
     // is mending or on the road home; and five strong or more only with someone who heals, else the weakest hand of the
     // rest stays home for this contract (a front kept)
     if (q.members.some(n => g.heroes[n] && !wc.has(n) && !fit.includes(n))) continue;
-    while (needsHealer(fit.map(n => g.heroes[n].cls))){ const keep = fit.filter(n => fills(g.heroes[n].cls, 'front')).length > 1 ? null : fit.find(n => fills(g.heroes[n].cls, 'front'));
-      const drop = fit.filter(n => n !== q.leader && n !== keep).sort((a, b) => lead(g.heroes[a]) - lead(g.heroes[b]) || (a < b ? 1 : -1))[0]; if (!drop) break; fit = fit.filter(n => n !== drop); } if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
+    fit = healedParty(g, q, fit); if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
     let site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); if (!site) continue;
     const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg; const cq = order === 'contracts' && !urg ? campQuestFor(g, q) : null; if (cq) site = cq; const lt = order === 'contracts' && !urg && !cq ? lootForSquad(g, candidates(g, q)) : null; if (lt) site = lt;      // (a town quest the Company left for them, 24 Dec) an urgent notice taken up on purpose (iq-m5-327)
     // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were;
