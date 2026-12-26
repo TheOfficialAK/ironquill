@@ -7,7 +7,7 @@
    ever on their way at once. The event itself (what they watch, its lights and words) stays with its set piece. */
 import { T } from '../sim/dungeon.js';
 import { HOUR, weatherAt } from '../sim/realm.js';
-export const MASS = {cap: {capital: 80, city: 40, village: 20}, fillS: 45, fill: .2, thin: .8, last: .35,      /* (come over 45 s or a fifth of it, going from .8 on, down to a third) */
+export const MASS = {cap: {capital: 70, city: 35, village: 20}, fillS: 45, fill: .2, thin: .8, last: .35,      /* (come over 45 s or a fifth of it, going from .8 on, down to a third) */
   wet: .3, few: .5, gaps: .2, room: 16, reach: 44, stay: [50, 130]};
 const rnd = Math.random, pick = a => a[Math.floor(rnd()*a.length)], span = r => r[0] + rnd()*(r[1] - r[0]);
 export const crowdOf = c => c.L.kind === 'capital' ? MASS.cap.capital : /village|camp|fair/.test(c.L.kind) ? MASS.cap.village : MASS.cap.city;
