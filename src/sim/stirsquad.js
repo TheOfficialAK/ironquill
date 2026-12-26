@@ -79,7 +79,7 @@ export function sendStir(g, id){
   delete S.let; MEMO = null; feed(g, `${says(q.name, 'sets out')} for ${the(s.name)}, to clear it before its monsters march.`, {good: true, squad: q.id, site: s.id}); return null; }
 
 /* taken back until it happens: the squad on its way there turns for home where it stands (null: nothing to take back) */
-export function stirBack(g){ const Z = stirNow(g), q = Z && Z.squad; if (!q || Z.inside || !recall(g, q, `you call it back from ${the(Z.s.name)}`)) return null; MEMO = null; return q; }
+export function stirBack(g){ const Z = stirNow(g), q = Z && Z.squad; if (!q || Z.inside || !recall(g, q, `you call it back from ${the(Z.s.name)}`)) return null; q.trip.turnBy = 'you'; MEMO = null; return q; }
 /* let them come: the warning goes quiet, the hall will meet them; tapped again, it is back */
 export function stirLet(g, on){ const Z = stirNow(g); if (!Z) return false; if (on) Z.S.let = true; else delete Z.S.let; return true; }
 

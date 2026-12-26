@@ -107,7 +107,7 @@ export function toggleBring(g, siteId, key){ const s = siteById(siteId), R = R_(
   return `${C.name} will come. ${T && T.phase === 'home' ? 'They set out when the Company does.' : 'They set out when the Company turns that way.'}`; }
 /* one party on its road */
 function send(g, B, C, at){ const t = clock(g);
-  if (C.own){ if (!C.way) return false; const Tr = setWay(g, C.way, B.site, C.names.slice(), hashSeed('bringsquad', C.squad, t | 0) >>> 0, t + BRING.stay*DAY, {bring: B.site, was: C.way.kind === 'hall' || C.way.kind === 'after' ? null : squadOf(g, C.key).trip, asked: t}); return !!Tr; }
+  if (C.own){ if (!C.way) return false; const Tr = setWay(g, C.way, B.site, C.names.slice(), hashSeed('bringsquad', C.squad, t | 0) >>> 0, t + BRING.stay*DAY, {bring: B.site, before: C.way.kind === 'hall' || C.way.kind === 'after' ? null : squadOf(g, C.key).trip, asked: t}); return !!Tr; }
   const q = guildOf(g, C.key); if (!q) return false; if (q.trip && q.trip.end <= t) q.trip = null;
   const n = ++fixTogether(g).n, Tr = planHeldTrip(g, q, B.site, at, n); if (!Tr) return false; Tr.joint = n; Tr.bring = true; Tr.hold = Math.max(Tr.hold, 1); return true; }
 /* a party called off: a guild on the road out turns there and goes back the way it came (as sim/warband.js rivalCall); a squad too */
@@ -115,7 +115,7 @@ function turnBack(g, key, siteId){ const t = clock(g), q = guildOf(g, key), sq =
   if (q && q.trip && q.trip.bring && q.trip.site === siteId){ const T = q.trip, tt = (t - T.start)/HOUR; T.joint = 0; T.bring = false;
     if (tt < T.oh){ const a = legAt(T.lo, tt/Math.max(.01, T.oh)); Object.assign(T, {rc: tt, rcF: a.l, rcM: a.mode, end: t + (t - T.start)}); }
     else { T.lost = true; T.end = Math.min(T.end, t + T.oh*HOUR); T.hold = tt - T.oh; T.ih = 0; } }
-  if (sq){ const T = huntTripOf(sq); if (!T || T.bring !== siteId) return; if (T === sq.huntNext) sq.huntNext = null; else if (T.was && t - T.asked < BRING.undo*HOUR){ sq.trip = T.was; } else if (t >= T.arrive || !recall(g, sq, 'called off')) homeFrom(g, sq, t); } }
+  if (sq){ const T = huntTripOf(sq); if (!T || T.bring !== siteId) return; if (T === sq.huntNext) sq.huntNext = null; else if (T.recalled) return; else if (T.before && t - T.asked < BRING.undo*HOUR){ sq.trip = T.before; } else if (t >= T.arrive || !recall(g, sq, 'called off')) homeFrom(g, sq, t); } }
 /* every invite of a run dropped: whoever is on the road turns back */
 export function clearBring(g, why){ const B = R_(g).bring; if (!B) return; const A = B.picks.filter(k => onWay(g, B, k)); if (A.length){ for (const k of A) turnBack(g, k, B.site); feed(g, `${list(A.map(k => nameOf(g, k)))} ${A.length > 1 || A[0][0] === 'g' ? 'turn' : 'turns'} for home: ${why || 'the Company is no longer bound there'}.`); }
   R_(g).bring = null; }
@@ -175,7 +175,7 @@ export function bringSettle(g, run){ const B = R_(g).bring; if (!B || run.squadN
 export function bringHour(g){ const R = R_(g), B = R.bring, T = R.trip; if (!B) return;
   if (B.out ? !(T && T.site === B.site && (T.phase === 'out' || T.phase === 'delve')) : !(R.next && R.next.place === B.site)){ clearBring(g); return; }
   if (B.out && T.phase === 'out') for (const k of B.picks.slice()){ const sq = squadOf(g, k), q = guildOf(g, k), Tr = sq ? huntTripOf(sq) : q && q.trip; if (Tr && (sq ? Tr.bring === B.site && !Tr.recalled && !Tr.callHome : Tr.bring && Tr.rc == null)) continue;
-    if (sq) homeFrom(g, sq, clock(g));
+    if (sq && !(Tr && Tr.recalled)) homeFrom(g, sq, clock(g));      /* (one called home on the road is walking there already) */
     B.picks = B.picks.filter(z => z !== k); feed(g, `${nameOf(g, k)} will not be at ${siteById(B.site).name} after all: called home.`); }
   if (B.out && !B.picks.length && !B.ask && !B.no) R.bring = null; }
 /* the continuity engine's eye */

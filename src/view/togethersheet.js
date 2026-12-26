@@ -18,7 +18,7 @@ import { askFirst } from './askfirst.js';      // leaving or calling off asked f
 import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { titled } from './sheets.js';
 import { togetherView, answerPact, endPact, offerWords, callWords, answerCall, TOG, WARM_WORD } from '../sim/together.js';
-import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, pledgeCompany, sendSquad, squadOptions, squadLeave, squadWord, sendHeroes, roomOpen, invite, inviteChoices, leaveListing, setOut } from '../sim/waitroom.js';
+import { roomView, hostJoint, jointSites, partnerFor, joinWithCompany, pledgeCompany, sendSquad, squadOptions, squadLeave, squadWord, sendHeroes, roomOpen, invite, uninvite, inviteChoices, leaveListing, setOut } from '../sim/waitroom.js';
 import { launchRaid } from '../sim/warband.js';
 import { huntInviteChoices, huntInvite, huntUninvite } from '../sim/hunts.js';      // a hunt of ours: guilds invited (the owner, 14 Dec)
 import { askWords, giantWords } from '../sim/beasts.js';
@@ -31,7 +31,7 @@ import { isAsk, asksFor, askAlly, tierLine, tierOf, ASKS } from '../sim/allyasks
 import { callsMode, stewardSaid } from '../sim/callboard.js';
 import { callAnswerers, answerLabel, answerLine, noSquadWord, isCallKind } from '../sim/callsquads.js';      // any squad may answer a call (the owner, 16 Dec)
 import { askBack, callBack } from '../sim/takeback.js';      // a choice taken back (439)
-import { backBlock } from './takeback.js';
+import { backBlock, onButton } from './takeback.js';
 import { callHead, callGroups, callItems } from './calllists.js';      // every call in one place (iq-m5-337a, P1)
 import { headBox, stickTitles } from './mustersheet.js';
 import { riftLines } from '../sim/rifts.js';
@@ -210,7 +210,11 @@ function guildBlocks(h, g, x, w, L){
 const hostsGuests = L => L.ours && (L.k === 'joint' || L.k === 'climb') && typeof L.n === 'number' && !L.going;
 function inviteBlocks(h, g, x, w, L){
   if (h.roomInv !== L.n || !hostsGuests(L)) return []; const G = h.guild, RS = Math.max(24, h.thumb ? h.thumb() : 24), B = [];
-  if (!L.invite.length) return [h.tb(g, inviteChoices(G, L.n).length ? (L.k === 'climb' ? 'No room for another guild: a climb holds three parties.' : 'No room for another guild: it holds as many as it can.') : 'No allied or friendly guild near its level is free.', x + 18, w - 30, FAINT, 4, 'roomInvite')];
+  for (const o of (L.lobby || []).filter(p => p.guest)){ const lines = wrap(`Tap again to take it back. ${o.who} have not set out yet, and will think no less of the guild.`, w - 120), bh = Math.max(RS + 4, 2 + (1 + lines.length)*10);      /* (one already asked: INVITED, a second tap lets it go, 439) */
+    B.push({h: bh + 3, draw: by => { g.fillStyle = '#181b20'; g.fillRect(x + 16, by, w - 24, bh); g.fillStyle = GREEN; g.fillRect(x + 16, by, 3, bh);
+      T(g, o.who.toUpperCase(), x + 23, by + 3, CREAM); lines.forEach((l, i) => T(g, l, x + 23, by + 13 + i*10, FAINT));
+      onButton(h, g, x + w - 96, by + Math.round((bh - 20)/2), 84, 'INVITED', {why: null, go: () => uninvite(G, L.n, o.id)}, `${o.who} are no longer asked along.`, 'roomInvite'); h.tallLast(); }}); }
+  if (!L.invite.length) return [...B, h.tb(g, inviteChoices(G, L.n).length ? (L.k === 'climb' ? 'No room for another guild: a climb holds three parties.' : 'No room for another guild: it holds as many as it can.') : 'No allied or friendly guild near its level is free.', x + 18, w - 30, FAINT, 4, 'roomInvite')];
   for (const o of L.invite){ const sub = `about level ${o.lv}, ${o.ally ? 'an ally' : 'a friendly guild'}`, lines = wrap(o.short ? 'Would come; they may keep a little more than their heads\' share.' : 'Would come, at once.', w - 120), bh = Math.max(RS + 4, 12 + (1 + lines.length)*10);
     B.push({h: bh + 3, draw: by => { g.fillStyle = '#181b20'; g.fillRect(x + 16, by, w - 24, bh); g.fillStyle = GREEN; g.fillRect(x + 16, by, 3, bh);
       T(g, o.name.toUpperCase(), x + 23, by + 3, CREAM); T(g, sub, x + 23, by + 13, FAINT); lines.forEach((l, i) => T(g, l, x + 23, by + 23 + i*10, GREEN));

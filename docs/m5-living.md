@@ -7720,3 +7720,10 @@ The user: "any choice type of button should be a toggle in case i want to undo w
 - What floats over a fight goes whenever its view changes hands (`view/world.js` `forget`, `on`), by whatever way it is left; what went by unseen (two seconds of a fight or more at once, `jump`) is settled without its numbers, effects and sounds. A watched scene's numbers age under a page too. Nothing of a fight watched as it goes is cut.
 - A raid on the hall that ended while away is told on SINCE YOU LEFT in the feed's own words (`report.raids`). A tourney bout, a boss fight watched again or a beyond scene is not reopened after the page itself was ended: it is watched again from where it was opened.
 - Checks: `tools/awayfight.cjs` (the real game, in the tools layer's time away part) and `tools/police/awayfight.mjs` with its canary.
+
+## iq-m5-439: the release's own changes (27 Dec)
+
+- Joined onto 438's candidate: every choice taken back (@2b21ed3f), and watched fights kept over another app (@25a2cab6). No sim result moves: the determinism cases and sixty days of `tools/balance.mjs` read the same as 438's.
+- 437's and 438's buttons listed in `tools/police/takeback439.mjs`: SEND A SQUAD with CALL IT BACK, LET THEM COME, and INVITE on a dungeon's page. Its LATER list is empty.
+- INVITE on a joint run or climb we host had no way back: the guild now stays on the list as INVITED and a second tap lets it go until everyone sets out, with no hard feelings (`sim/waitroom.js` `uninvite`, `view/togethersheet.js`).
+- A squad called back from a stirring dungeon can be sent on again from the Muster board only while it can be through before the monsters march (`squadBack`). One asked along to a dungeon and then called home walks straight home (438 worked its road out twice) and is not sent on where nobody waits for it; its earlier trip is kept as `before`, no longer under the name `recall` uses (`sim/bring.js`).

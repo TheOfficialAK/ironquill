@@ -75,13 +75,15 @@ function backOn(g, q){ const T = q.trip, A = squadAt(g, q), l0 = T.back0 ? len(T
 /* called back by your own hand (the Muster board): marked, so only yours can be undone */
 export function callSquadBack(g, q){ if (!q || !q.trip) return false; recall(g, q); q.trip.turnBy = 'you'; return true; }
 export function squadBack(g, q){ const T = q && q.trip; if (!T || T.turnBy !== 'you' || !(T.recalled || T.callHome)) return null; const t = now(g);
-  if (!T.recalled) return {why: null, say: `${says(q.name, 'keeps')} to ${its(q.name)} own plans once this work is done.`, go(){ delete T.callHome; delete T.turnBy; feed(g, `${says(q.name, 'carries')} on as it was: you take back the call home.`, {squad: q.id}); return null; }};
+  const out = !T.bring || (!T.recalled && ((g.realm.bring || {}).picks || []).includes('sq' + q.id)) ? null : 'It is no longer asked along there.', S0 = ((g.realm.raids || {}).mon || {}).stir;
+  if (!T.recalled) return {why: out, say: `${says(q.name, 'keeps')} to ${its(q.name)} own plans once this work is done.`, go(){ if (out) return out; delete T.callHome; delete T.turnBy; feed(g, `${says(q.name, 'carries')} on as it was: you take back the call home.`, {squad: q.id}); return null; }};
   const x = T.was ? backOn(g, q) : null, dest = T.dest || T.site, D = Math.max(1, T.arrive - T.start); let a = 0, b = 1, d = 0;
   if (x != null){ for (let i = 0; i < 40; i++){ const m = (a + b)/2; if (legAt(T.legs, m).l < x) a = m; else b = m; } d = t - (T.start + b*D); }
   const arr = T.arrive + d, U = fixTown(g).urgent, night = T.hold || T.callK === 'hold', R = (g.realm && g.realm.together) || {}, S = T.call != null ? R[CALLK[T.callK]] : null;
   const open = S && S.id === T.ally && (S.squad === q.id || (S.squad == null && (T.callK === 'hold' ? S.by === 'ally' : !S.set)));      /* (its ally has not begun without it, nor has anybody else gone: sim/callsquads.js callGone) */
-  const why = q.raidCall ? 'The Steward needs it at the hall now.' : T.hunt ? 'Its place in the hunt is gone: add it again on the hunt\'s own page.' : T.call != null && !open ? 'The call it was riding to is over, or others have gone.'
+  const why = q.raidCall ? 'The Steward needs it at the hall now.' : out ? out : T.hunt ? 'Its place in the hunt is gone: add it again on the hunt\'s own page.' : T.call != null && !open ? 'The call it was riding to is over, or others have gone.'
     : x == null ? 'It is too near home now to turn again.' : T.site && !(siteById(T.site) && !siteById(T.site).gone) ? 'That dungeon is gone.' : night && arr > T.done - (T.hold ? 2*HOUR : 0) ? 'It can no longer be there before the night.'
+    : T.stir != null && !(S0 && S0.site === T.site) ? 'Its monsters have marched already.' : T.stir != null && arr + T.done - T.arrive > Math.max(S0.at, g.realm.raids.protectUntil || 0) ? 'It can no longer be through it before they march.' : T.stir != null && fixSquads(g).list.some(z => z !== q && z.trip && z.trip.site === T.site && !z.trip.recalled) ? 'Another squad has it in hand.'
     : T.urgent && !(U && t + (T.done - T.arrive) + arr - t < U.until) ? 'It can no longer be through it in time.' : null;
   return {why, say: `It turns round where it stands and makes for ${placeName(dest)} again, about ${hoursW((arr - t)/HOUR)} away.`,
     go(){ if (why) return why; const w = T.was;
