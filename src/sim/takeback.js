@@ -146,8 +146,7 @@ export function forgeBack(g, job){ const F = fixForge(g); if (!job || !F.queue.i
   return {why, say: `All of it comes back: ${paidWords(job.paid)}${job.gems ? ' and the gems' : ''}. ${used > 0 ? 'Only in the first quarter of the work.' : 'The smiths have not begun.'}`, go(){ if (why) return why; refundJob(g, job); feed(g, `The forge puts by its order (${job.name}): everything paid comes back.`); return null; }}; }
 export function roomBack(g){ const p = g.project; if (!p) return null; const why = p.done > BACK.room ? 'The masons are well into it: the stone is laid.' : !p.paid ? 'It was begun before works could be called off.' : null, nm = the(ROOMS[p.room].name);
   return {why, say: `All of it comes back: ${paidWords(p.paid || {})}. Only in the first hours, before the stone is laid.`, go(){ if (why) return why; refundProject(g); feed(g, `Work on ${nm} is called off before it began in earnest: everything paid comes back.`); return null; }}; }
-const MATW = {scrap: 'salvage', dust: 'arcane dust', essence: 'essence', ember: 'embers'};
-export function paidWords(p){ const L = [p.gold ? `${whole(p.gold)} gold` : null, ...Object.entries(p.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${MATW[k] || k}`)].filter(Boolean); return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || 'nothing was paid'; }
+export function paidWords(p){ const L = [p.gold ? `${whole(p.gold)} gold` : null, ...Object.entries(p.mats || {}).filter(([, n]) => n > 0).map(([k, n]) => k === 'ember' ? `${n} Ember shard${n > 1 ? 's' : ''}` : `${n} ${k}`)      /* (as the price says it, 442) */].filter(Boolean); return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || 'nothing was paid'; }
 
 /* ---------------------------------------------------------------- what you asked of an ally, while it is still on */
 const ASKON = {borrow: 'guest', train: 'train', camp: 'campShare', ball: 'ballGuest'};
