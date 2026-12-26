@@ -164,7 +164,7 @@ export class TownStage {
   go(w, x, y, sp){ if (!w) return; if (sp) w.speed = sp; w.goal = [x, y]; const c = this.c;
     if (Math.abs(w.x - x) + Math.abs(w.y - y) < .25){ w.path = null; return; }
     if (c.inWin(w.x, w.y, 10) || c.inWin(x, y, 10)){ let p = findPath(c.L.d, w.x, w.y, x, y, WALK);
-      if (!p){ const q = this.near(w.x, w.y, 2); p = q && findPath(c.L.d, q[0], q[1], x, y, WALK); if (p) p.unshift(q); }      // (stood against something: off it first, never there all at once, 440)
+      if (!p){ const q = this.near(w.x, w.y, 2); p = q && findPath(c.L.d, q[0], q[1], x, y, WALK); if (p) p.unshift(q); }      // (stood against something: off it first, never there all at once, 443)
       if (p){ if (this.free(x, y)) p.push([x, y]);
         // the part of the way out of sight is walked as the town's people always walk it there: they are simply on
         // their way by the time anyone looks (citymap.js); the rest, step by step
@@ -172,7 +172,7 @@ export class TownStage {
         w.path = p; return; }
       if (w.mass){ w.path = null; return; } }      // (no way there from a stall's back: they stay at what they were at, see bring)
     w.x = w.px = x; w.y = w.py = y; w.path = null; }
-  /* round in a ring about (x, y), at (dx, dy) from its middle: pulled in where something stands in the way of it, and never quicker than a dancer goes (440: past a bench they were there all at once) */
+  /* round in a ring about (x, y), at (dx, dy) from its middle: pulled in where something stands in the way of it, and never quicker than a dancer goes (443: past a bench they were there all at once) */
   whirl(w, x, y, dx, dy, dt){ for (const k of [1, .8, .6, .4]){ const nx = x + dx*k, ny = y + dy*k; if (!this.free(nx, ny)) continue; const D = Math.hypot(nx - w.x, ny - w.y), m = Math.min(1, 2.6*dt/Math.max(.001, D)), ax = w.x + (nx - w.x)*m, ay = w.y + (ny - w.y)*m; if (m < 1 && !this.free(ax, ay)) continue; w.x = w.px = ax; w.y = w.py = ay; w.path = null; w.goal = null; return true; } return false; }
   /* waited long enough for someone to arrive: start without them rather than run out of the hour */
   late(A){ return A.t > 60; }
@@ -656,7 +656,7 @@ const CROWD = {
   lanterns(S, A, g, x, y){ const c = S.c, d = c.L.d, at = bankBy(S, c.L.square[0], c.L.square[1]) || [x, y], wat = wetBy(S, at[0], at[1], 4);      // (the river, wherever in the town it runs: from the market it was often out of reach, and the lanterns went up over the roofs)
     A.focus = at.slice(); A.water = !!wat;
     // the town along the bank, a lantern or two to a family; each knelt at the edge and set on the water before them, one
-    // after another, and lit again (iq-m5-440: nine came, and drifted off till nobody was left)
+    // after another, and lit again (iq-m5-443: nine came, and drifted off till nobody was left)
     const wd = new Map(), wetAt = (px, py) => { const k = Math.floor(py)*d.W + Math.floor(px); if (!wd.has(k)) wd.set(k, wetBy(S, px, py, 5)); return wd.get(k); }, off = (px, py) => { const q = wetAt(px, py); return q ? Math.hypot(q[0] - px, q[1] - py) : 9; };
     const run = wat ? waterRun(S, at[0], at[1], 6) : null, vx = run ? run.dx*.34 : .35, vy = run ? run.dy*.34 : -.1;
     const water = (px, py) => { const X = Math.floor(px), Y = Math.floor(py); return X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[Y*d.W + X] === T.WATER; }, under = (px, py) => !water(px, py), wet = (px, py) => water(px, py) || (c.L.bridges || []).some(b => px >= b.x - 2 && px < b.x + b.w + 2 && py >= b.y - 2 && py < b.y + b.h + 2 && (px >= b.x && px < b.x + b.w || py >= b.y && py < b.y + b.h));      // (under a bridge and between its feet)
@@ -1017,7 +1017,7 @@ CROWD.fair = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y];
   const rp = S.clear(x - 4, y + 4, 3); if (rp){ const rx = Math.floor(rp[0]) - 1, ry = Math.floor(rp[1]) - 1; A.ring = {x: rx + 1.5, y: ry + 1.5}; const posts = [];
     for (const [dx, dy] of [[0, 0], [3, 0], [3, 3], [0, 3]]){ const o = placeProp(S, A, 'ringrope', 1, rx + dx, ry + dy, 1, 1, 0); if (o) posts.push([o.x + .5, o.y + .5]); }
     if (posts.length === 4) for (const z of [12, 18]) for (let i = 0; i < 4; i++) A.draws.push(stringDraw(posts[i], posts[(i + 1) % 4], z, 'rope', 0)); }
-  // the town come to see it, and each party at something: the dancing, the ring, the butts, the band, a stall (iq-m5-440)
+  // the town come to see it, and each party at something: the dancing, the ring, the butts, the band, a stall (iq-m5-443)
   const sights = [[x, y, 3.3]]; if (A.ring) sights.push([A.ring.x, A.ring.y, 2.6]); if (A.butts.length) sights.push([A.butts[0].x - 2, A.butts[0].y + .5, 2.4]); const st0 = A.band[0] && A.band[0].minstrelAt; if (st0) sights.push([st0[0] + .9, st0[1] + .4, 2.5]); for (const s of A.stalls) sights.push([s.f[0], s.f[1], .3]);
   massBegin(S, A, g, crowdAt(x, y, sights, A.stalls.map(s => [s.t.goal ? s.t.goal[0] : s.f[0], s.t.goal ? s.t.goal[1] : s.f[1], 1.1]).concat(A.butts.flatMap(b => [1, 2, 3, 4, 5].map(k => [b.x + .5 - k, b.y + .5, .9]))), {poses: ['point', 'cheer', 'wave', 'look'], dress: (w, G, i) => { if (!w.kid && rnd() < .25) w.hold = holdCup; }}));
   // the Company's heroes in town take a turn: one at the butts, one in the ring

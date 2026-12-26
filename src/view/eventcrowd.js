@@ -1,4 +1,4 @@
-/* The crowd a town's event draws (iq-m5-440, the living world's events; the user, 14 Dec: "events that have many NPCs to
+/* The crowd a town's event draws (iq-m5-443, the living world's events; the user, 14 Dec: "events that have many NPCs to
    actually have many NPCs.. like the lanterns events just had a small group"). View only, like every set piece
    (view/townstage.js): people of the town, out of their own streets and doors, in twos, threes and families, come over
    the first while, stand each on a spot of their own, look about, talk to who they came with, go home again a few at a

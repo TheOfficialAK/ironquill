@@ -7641,7 +7641,7 @@ The user: "towns reworked so its more alive"; about twice the people by day in v
 - The living world's towns (8d14d600d) joined on 435 (2a4b2bc1), its own section above. Only this file clashed; no code was changed in the join.
 - Mended after the first full run (51918379086): in Ashby the cart yard's new tool wall stood before its bench. The common bench gives way to the yard's own tools, as the drift store's does (`view/citymap.js DISPLAY.cartyard.yields`); every other place is laid out exactly as before.
 
-## The living world, the first big events (27 Dec, branch `claude/project-thread-in1hk4`, for 440)
+## The living world, the first big events (27 Dec, branch `claude/project-thread-in1hk4`, for 443)
 
 The user, 14 December: "events that have many NPCs to actually have many NPCs.. like the lanterns events just had a small group"; 24 December: "120 crowds as in people? seems like a lot to handle ... i still want the phone battery to not be burned through". View only: nothing in the sim or the save.
 
@@ -7651,4 +7651,4 @@ The user, 14 December: "events that have many NPCs to actually have many NPCs.. 
 - **Mended with it:** dancers round the maypole and at the ball were there all at once on the far side of a bench or a stall (`TownStage.whirl` goes round, at a dancer's pace); somebody stood against a stall could be at the event all at once in plain sight (`TownStage.go`); and from 436, two people stopping for a word could stop the town for a moment when an event called one of them (`view/perform.js passGoal`: the second person's stay has its length).
 - **Mended, from 436:** a hero could swing to and fro for ever in front of a stall seller who stood square on the way: each swing was enough of a step to count as moving. Whoever comes no nearer the next turn of their way for 2.5 s now slips past (`view/crowd.js CROWD.noNearer`).
 - The caps are for who comes to see; the fair's twenty or so who sell, play and dance are on top of them, as they were.
-- Check `tools/police/events440.mjs` and its canary.
+- Check `tools/police/events443.mjs` and its canary.
