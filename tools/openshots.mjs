@@ -12,12 +12,12 @@ export const DEVICES = [[402, 874, 3, 62], [440, 956, 3, 62], [393, 852, 3, 59],
 export const linkOf = ([w, h, d]) => `<link rel="apple-touch-startup-image" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${d}) and (orientation: portrait)" href="icons/open-${w*d}x${h*d}.png">`;
 let C = null, SP = null, UI = null;
 /* the page's screen on a device, as src/boot.js lays it; frame(prep) draws one frame and gives its canvas */
-export async function stage([w, h, dpr0, strip]){
+export async function stage([w, h, dpr0, strip, foot]){      // (foot: the home indicator's inset in points, where a page has another: tools/startwords.mjs)
   if (!C){ C = globalThis.document && globalThis.__OPEN_CANVAS || (globalThis.__OPEN_CANVAS = installCanvas()); globalThis.ImageData = globalThis.ImageData || class { constructor(data, width, height){ Object.assign(this, {data, width, height}); } };
     SP = await import('../src/view/startpage.js'); UI = await import('../src/view/uiengine.js'); }
   const {TOP_FADE, TOP_GAP} = await import('../src/view/topfade.js'), dpr = Math.min(dpr0, 2), W = w*dpr, H = (h - strip)*dpr, us = UI.uiScaleFor(SP.uiScaleOf(w*dpr0), w*dpr0, {settings: {text: 0}}, dpr0)*dpr/dpr0;
   const mk = (a, b) => { const c = new C(); c.width = a; c.height = b; return c; }, cv = mk(W, H), ui = mk(Math.ceil(W/us), Math.ceil(H/us)), dev = {W, H, us, dpr}, safeTop = Math.max(Math.ceil(8*dpr/us), TOP_FADE + TOP_GAP);
-  return {W, H, dpr, dpr0, cv, SP, frame(dt = 0, now = 0){ SP.START.last = -1; SP.drawStart(cv.getContext('2d'), ui.getContext('2d'), dev, safeTop, w > 380 || h > 700 ? Math.ceil(34*dpr/us) : 0, dt, now); return cv; }}; }
+  return {W, H, us, dpr, dpr0, cv, ui, C, SP, frame(dt = 0, now = 0){ SP.START.last = -1; SP.drawStart(cv.getContext('2d'), ui.getContext('2d'), dev, safeTop, Math.ceil((foot ?? (w > 380 || h > 700 ? 34 : 0))*dpr/us), dt, now); return cv; }}; }
 /* the whole screen in its own pixels: the strip, then the page scaled up as the phone does it */
 export function screenOf(S, [w, h, d, strip]){ const W = w*d, H = h*d, out = new Uint8ClampedArray(W*H*4), src = S.cv.data, q = S.dpr/d;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = (y*W + x)*4, v = y - strip*d; out[i + 3] = 255;

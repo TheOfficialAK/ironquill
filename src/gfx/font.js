@@ -151,6 +151,11 @@ export function ink(q, str, x, y, col){ const mw = str && str.maxw; str = fillGu
     for (const [r, c, n] of spans(gl)) for (let d = -1; d <= 1; d++) for (let k = -1; k <= n; k++) on.add((y + r + d)*4096 + cx + c + k);
     cx += gl[0].length + 1; }
   q.beginPath(); for (const v of on) q.rect(v % 4096, Math.floor(v/4096), 1, 1); q.fill(); }
+/* dark letters stand on something light (a speech bubble, a notice, a sign): the dark shadow that lifts light letters off a
+   dark ground only smears them there, so they have none unless one is asked for (441; the user, 27 Dec, of a keeper's bubble) */
+const DARKS = new Map();
+export function darkInk(col){ let d = DARKS.get(col); if (d !== undefined) return d; const m = /^#([0-9a-f]{6})$/i.exec(col), v = m ? parseInt(m[1], 16) : 0xffffff;
+  d = (v >> 16)*.299 + (v >> 8 & 255)*.587 + (v & 255)*.114 < 76; if (DARKS.size > 400) DARKS.clear(); DARKS.set(col, d); return d; }
 /* draws pixel text with a 1 px drop shadow; align: 'left' | 'center' | 'right'; returns the width */
 /* how many lines have been written (the HUD's blank-sheet guard reads it, iq-m5-215) */
 export const DRAWN = {n: 0};
@@ -167,7 +172,7 @@ export function text(g, str, x, y, col, align, shadow){
   const MS = globalThis.__IQ_MEASURE; if (MS){ if (y > MS.lim) MS.tail = true; else if (y + 8 > MS.max) MS.max = y + 8; }      // a sheet being measured (hud.js)
   const CL = globalThis.__IQ_CLIP, hid = CL && (y < CL[0] || y + 7 > CL[1]);      // a line half out of a scroll window (iq-m5-203) is not on screen to be read
   const A = globalThis.__IQ_AUDIT; if (A && A.on && !hid){ A.texts.push({str, x, y, w, h: 7, c: g.canvas && g.canvas.width, cv: g.canvas, col: typeof col === 'string' ? col.toLowerCase() : null, alpha: g.globalAlpha, tf: g.getTransform ? (m => [m.a, m.d, m.e, m.f])(g.getTransform()) : null, seq: A.seq = (A.seq || 0) + 1, fading: A.fading > 0}); for (const ch of str) if (!G[ch]) A.missing.add(ch); if (mw != null && w > mw) (A.cut = A.cut || []).push(str); }
-  if (shadow !== false){ const sc = shadow || 'rgba(8,4,2,.9)'; if (pairDraw(g, str, x, y, sc, col, tight, LEGIBLE.on)) return w; draw(g, str, x, y + 1, sc, tight); }
+  if (shadow !== false && (shadow || !darkInk(col))){ const sc = shadow || 'rgba(8,4,2,.9)'; if (pairDraw(g, str, x, y, sc, col, tight, LEGIBLE.on)) return w; draw(g, str, x, y + 1, sc, tight); }
   draw(g, str, x, y, col, tight, LEGIBLE.on);
   return w;
 }

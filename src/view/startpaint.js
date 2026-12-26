@@ -54,14 +54,14 @@ const drawRaiders = (g, F, t) => { const at = (i, k, x, y, rate) => g.drawImage(
   BAND.slice().sort((a, b) => a[1] - b[1]).forEach(([x, y, i], k) => { box(g, x - 5, y, 11, 1, '#0e0a1e', .4); box(g, x - 4, y + 1, 9, 1, '#0e0a1e', .25); at(i, k, x, y, i === 1 || i === 4 ? .4 : .75); if (i === 1 || i === 4) fire(g, x - 4, y - 14, 4, 7, t, k + 20, 11, .3); }); };
 /* where a hero stands: [x, y (feet), yaw, pose, how fast its beat goes, where the head turns, scale] by how many they are */
 const PAINT = {
-  camp: {tag: '#d8c4ea', lit: by(24, 158), shade: [.42, .5],
+  camp: {lit: by(24, 158), shade: [.42, .5],
     men: {1: [[59, 164, -135, 'drink', .1, 30]], 2: [[59, 164, -135, 'drink', .1, 30], [96, 194, 130, 'guard', .09]], 3: [[56, 163, -130, 'warm', .15, 25], [72, 166, -140, 'drink', .1, 40], [100, 196, 125, 'guard', .09]], 4: [[100, 196, 125, 'guard', .09], [72, 166, -140, 'drink', .1, 40], [42, 187, -22, 'ground', .12], [56, 163, -130, 'warm', .15, 25]]},
     sky(g, t, info){ twinkle(g, 46, 60, 61, t); if (info.tower) tower(g, 96, 78, 30, 1); },
     back(g, t){ box(g, 124, 66, 1, 1, '#ffd884', .6 + .4*fl(t*.3, 4)); box(g, 117, 74, 1, 2, '#ffd884', .6 + .4*fl(t*.25, 7)); for (let k = 0; k < 7; k++){ const f = S(t*(.9 + k*.13) + k*2.2); if (f > .2) box(g, 58 + Math.floor(hash(k, 1, 3)*36), 93 + k, 3 + (k % 3)*2, 1, '#8c84d8', f*.5); }
       mist(g, 34, 144, 97, 12, t, '#6a62b4', .16, 3);
       halo(g, 24, 170, 52, '255,140,50', .1 + .07*fl(t, 1)); fire(g, 23, 163, 15, 15, t, 1, 26, .3); box(g, 18, 141, 11, 1, '#ffb45a', .2 + .3*fl(t, 2)); smoke(g, 25, 136, t, .2); spark(g, 23, 146, 46, t, 9, 21); }},
   /* the night watch on the walls: one by the brazier, one leaning out over the valley, one on guard, one further along */
-  watch: {tag: '#b8b4ec', lit: by(37, 148, NIGHT_FIRE, .3, 70), shade: [.42, .5],
+  watch: {lit: by(37, 148, NIGHT_FIRE, .3, 70), shade: [.42, .5],
     men: {1: [[66, 192, -62, 'lean', .08]], 2: [[66, 192, -62, 'lean', .08], [96, 208, -120, 'guard', .09, 20]], 3: [[72, 182, -58, 'lean', .08, 0, .94], [99, 206, 150, 'guard', .09, -20], [59, 210, -74, 'warmup', .12]], 4: [[70, 184, -58, 'lean', .08, 0, .95], [100, 208, 150, 'guard', .09, -20], [59, 211, -74, 'warmup', .12], [88, 164, -40, 'stand', .1, -20, .78]]},
     make: info => ({c: clothOf(info, 9, 46, 'rgba(34,20,74,.38)')}),
     sky(g, t, info){ twinkle(g, 52, 88, 67, t); if (info.tower) tower(g, 60, 108, 26, 1); mist(g, 0, 90, 90, 7, t*.8, '#5a50b0', .22, 11); },
@@ -69,7 +69,7 @@ const PAINT = {
       for (const [x, y, w, h, k] of [[92, 109, 1, 5, 1], [102, 108, 3, 5, 2], [112, 129, 1, 5, 3], [116, 134, 2, 11, 4]]) box(g, x, y, w, h, '#ffd07c', .1 + .35*fl(t*.35, k));
       hang(g, own.c, 125, 129, t, 1); fire(g, 37, 156, 15, 19, t, 3, 34, .3); spark(g, 37, 142, 44, t, 9, 22); }},
   /* the dungeon door: the leader a step ahead, the rest spread behind, arms drawn */
-  lair: {tag: '#a8dcd4', lit: p => by(p.x < 72 ? 28 : 126, 154, DOOR, .35, 74)(p), shade: [.4, .5],
+  lair: {lit: p => by(p.x < 72 ? 28 : 126, 154, DOOR, .35, 74)(p), shade: [.4, .5],
     men: {1: [[74, 196, 4, 'ready', .16]], 2: [[82, 191, 6, 'ready', .16], [54, 203, 18, 'ready', .13]], 3: [[76, 188, 2, 'ready', .16], [46, 202, 22, 'ready', .13], [104, 203, -20, 'ready', .14]], 4: [[78, 187, 2, 'ready', .16], [50, 197, 20, 'ready', .13], [108, 199, -20, 'ready', .14], [80, 211, 8, 'brace', .12]]},
     make: (info, L) => runesOf(L.land),
     back(g, t, info, own){ own.forEach((px, k) => { const a = Math.max(0, S(t*.7 - k*.75)); for (const [x, y] of px) dot(g, x, y, '#b8fff0', .15 + .75*a*a); });
@@ -78,12 +78,12 @@ const PAINT = {
         for (const [s, d] of [[0, 0], [w*2 - 1, 1]]){ box(g, x + s + d, y, w - 1, 1, '#38b8a8', op*.85); box(g, x + s + 1 - d, y + 1, w - 1, 1, '#9cfff0', op); } }
       mist(g, 52, 106, 164, 14, t, '#4cc0b4', .2, 9); for (const [x, k] of [[28, 1], [126, 5]]){ fire(g, x, 160, 16, 18, t, k, 34, .3); spark(g, x, 146, 40, t, 7, 30 + k); } }},
   /* the open road by day: the Company walking away up it to the town, at a walking pace (own.walk) */
-  road: {tag: '#fff2c8', walk: [[70, 236], [70, 210], [72, 196], [74, 184], [74, 175], [82, 167], [87, 161], [85, 155], [80, 150], [82, 145], [90, 141], [101, 137], [105, 133], [100, 129], [92, 125], [93, 121], [104, 118], [108, 114]], lit: sunFrom(-24, 34, 12, DAY), shade: [.36, .38], men: {},
+  road: {walk: [[70, 236], [70, 210], [72, 196], [74, 184], [74, 175], [82, 167], [87, 161], [85, 155], [80, 150], [82, 145], [90, 141], [101, 137], [105, 133], [100, 129], [92, 125], [93, 121], [104, 118], [108, 114]], lit: sunFrom(-24, 34, 12, DAY), shade: [.36, .38], men: {},
     sky(g, t, info){ if (info.tower) tower(g, 47, 104, 30, 0); for (const [x, y, w, k] of [[20, 70, 16, 1], [96, 64, 22, 2]]){ const X = (x + t*.7*k + 40) % 210 - 40; for (let r = 0; r < 4; r++) box(g, Math.round(X + r*2.5), y - r, Math.max(2, Math.round(w - r*6)), 1, r > 1 ? '#fff6e2' : '#d4dcf4', .85); } birds(g, t, 3, 74, 41, '#2c4470'); },
     back(g, t){ for (let k = 0; k < 16; k++){ const y = 151 + Math.floor(hash(k, 2, 8)*18), x = Math.floor(hash(k, 1, 8)*(y < 158 ? 12 : 30)) + (y < 158 ? 28 : 3), q = (t*.6 + hash(k, 3, 8)) % 1; if (y < 157 || x > 11 && x < 28 || y > 160) box(g, Math.round(x - q*3), y, 2 + (k % 3), 1, k % 3 ? '#a8dcf8' : '#f4fcff', S(q*Math.PI)*.75); }
       streamer(g, 122, 88, 7, 3, t, 1, ['#f0a040', '#c87830', '#a05a28']); for (let k = 0; k < 2; k++){ const q = (t*.07 + k*.5) % 1; dot(g, Math.round(34 + q*46 + S(t*1.4 + k*3)*4), Math.round(96 + q*110), k ? '#a8c838' : '#d8d84a', q < .9 ? 1 : 0); } }},
   /* the same road by night: the moon on the Company's right shoulder, the fence's lantern warm on whoever is passing it */
-  waynight: {tag: '#c4ccf8', far: 125, walk: [[72, 240], [73, 214], [74, 200], [71, 190], [77, 182], [84, 176], [87, 170], [83, 164], [80, 159], [86, 155], [95, 151], [103, 147], [105, 143], [98, 139], [93, 135], [98, 131], [107, 127]],
+  waynight: {far: 125, walk: [[72, 240], [73, 214], [74, 200], [71, 190], [77, 182], [84, 176], [87, 170], [83, 164], [80, 159], [86, 155], [95, 151], [103, 147], [105, 143], [98, 139], [93, 135], [98, 131], [107, 127]],
     lit: p => { const d = Math.hypot(42 - p.x, (196 - p.y)*1.5), w = Math.max(0, 1 - d/62); return Object.assign({}, MOON, {far: mix([116, 120, 196], [255, 168, 88], Math.min(1, w*2)), fk: .3 + .5*w, T: MOON.T.map((c, i) => mix(c, FIRE.T[i], w*.45))}); }, shade: [.42, .46], men: {},
     make: (info, L) => ({win: lampsOf(L.land)}),
     sky(g, t, info){ twinkle(g, 58, 88, 102, t); if (info.tower) tower(g, 58, 112, 30, 1); },
@@ -94,7 +94,7 @@ const PAINT = {
       streamer(g, 122, 95, 7, 3, t, 1, ['#d03c48', '#9c2a3c', '#741e34']);
       const f = fl(t, 5); halo(g, 42, 193, 19, '255,170,70', .1 + .16*f); halo(g, 52, 206, 24, '255,160,80', .04 + .08*f); box(g, 41, 191, 2, 4, '#fff2b8', .3 + .6*f); for (let k = 0; k < 3; k++){ const a = t*(.7 + k*.2) + k*2.1; dot(g, Math.round(42 + Math.cos(a)*(5 + k)), Math.round(191 + S(a*1.3)*4), '#ffe8b0', .5 + .4*S(t*9 + k)); } }},
   /* an assault on the hall: the raiders at the wall and on the ladders, the Company come to meet them */
-  siege: {tag: '#ffc8a4', lit: by(76, 166, SIEGE, .3, 90), shade: [.3, .5],
+  siege: {lit: by(76, 166, SIEGE, .3, 90), shade: [.3, .5],
     men: {1: [[72, 202, 2, 'ready', .2]], 2: [[56, 200, 12, 'ready', .2], [90, 205, -8, 'ready', .17]], 3: [[72, 197, 2, 'ready', .2], [42, 206, 16, 'ready', .17], [104, 206, -16, 'brace', .18]], 4: [[62, 197, 6, 'ready', .2], [92, 199, -8, 'ready', .17], [36, 207, 18, 'brace', .18], [116, 208, -18, 'ready', .19]]},
     make: info => ({c: clothOf(info, 5, 12, 'rgba(24,16,66,.3)'), foe: raiders()}),
     sky(g, t, info){ twinkle(g, 40, 62, 71, t, 104); if (info.tower) tower(g, 66, 80, 24, 1); },
@@ -104,7 +104,7 @@ const PAINT = {
       for (const [x, y, k] of [[77, 150, 8], [107, 149, 9]]) fire(g, x, y, 5, 9, t, k, 17, .3);
       drawRaiders(g, own.foe, t); spark(g, 40, 160, 60, t, 8, 41); spark(g, 112, 156, 60, t, 8, 42); }},
   /* a great beast about: it stands over the mountain in the last light, the Company braced on the ledge */
-  beast: {tag: '#ffc0a8', lit: sunFrom(-30, 16, 2, DUSK), shade: [.5, .5],
+  beast: {lit: sunFrom(-30, 16, 2, DUSK), shade: [.5, .5],
     men: {1: [[72, 206, 8, 'brace', .13]], 2: [[50, 203, 14, 'brace', .13], [96, 207, 2, 'brace', .11]], 3: [[72, 199, 6, 'brace', .13], [40, 208, 18, 'brace', .11], [106, 208, -4, 'brace', .12]], 4: [[56, 199, 12, 'brace', .13], [88, 200, 2, 'brace', .11], [32, 209, 20, 'brace', .12], [114, 210, -6, 'brace', .14]]},
     sky(g, t, info, own, L){ const b = Math.round(.5 + .5*S(t*.75)); g.drawImage(L.bits, 0, b); const bl = t % 5.3 < .18 ? 0 : 1, f = .75 + .25*S(t*1.9);
       halo(g, 88, 100 + b, 7, '255,60,40', .4*f*bl); halo(g, 97, 99 + b, 7, '255,60,40', .4*f*bl); if (bl){ for (const [x, y, w] of [[87, 99, 3], [88, 100, 2], [96, 100, 3], [97, 99, 2]]) box(g, x, y + b, w, 1, y === 99 && x === 87 || y === 100 && x === 96 ? '#ff5a3c' : '#ffd08a', 1); }
@@ -144,7 +144,7 @@ const LAMPS = [[57, 139], [93, 139]], PANES = [[38, 102, 3, 5], [106, 104, 3, 5]
 /* the fountain's water falling from its basins, bright drops running down each thread, and the pool ringing under them */
 const spray = (g, x, y, t) => { for (const [dx, y0, y1, k] of [[-9, 7, 19, 0], [-5, -1, 8, 1], [5, -1, 8, 2], [9, 7, 19, 3]]){ const n = y1 - y0; for (let q = 0; q < 3; q++) box(g, x + dx, y + y0 + Math.floor((t*13 + k*2.7 + q*n/3) % n), 1, 2, '#f4fcff', .85); } for (let k = 0; k < 6; k++){ const f = S(t*2.2 + k*1.9); if (f > 0) box(g, Math.round(x - 11 + k*4.2), y + 20 + (k*5 % 3), 2, 1, '#c8f0ff', f*.8); } };
 const HALLS = {0: {cloths: [], lamps: [], panes: [], tower: TOWER, fire: [95, 141]}, 1: {cloths: [[36, 117, 7, 14], [103, 119, 7, 13]], lamps: LAMPS, panes: PANES, tower: TOWER}, 2: {cloths: BIG, lamps: LAMPS, panes: PANES, tower: TOWER}, 3: {cloths: BIG, lamps: LAMPS, panes: PANES, tower: TOWER, fountain: [22, 156]}};
-const hallRow = (H, se) => ({tag: se === 'autumn' ? '#5a2c34' : '#1e2c62', lit: sunFrom(-26, 34, 14, se === 'autumn' ? AUTUMN : se === 'winter' ? WINTER : DAY), shade: [.34, .4], men: COURT, make: info => H.cloths.map(c => clothOf(info, c[2], c[3], 'rgba(40,30,70,.12)')),
+const hallRow = (H, se) => ({lit: sunFrom(-26, 34, 14, se === 'autumn' ? AUTUMN : se === 'winter' ? WINTER : DAY), shade: [.34, .4], men: COURT, make: info => H.cloths.map(c => clothOf(info, c[2], c[3], 'rgba(40,30,70,.12)')),
   sky(g, t, info){ if (info.tower) tower(g, ...H.tower, 0); const C = se === 'autumn' ? ['#fff2cc', '#f4cc94'] : ['#fff', '#d8e8fc']; for (const [x, y, w, k] of [[10, 74, 20, 1], [70, 66, 26, 1.7], [120, 82, 16, .8]]){ const X = (x + t*.8*k + 40) % 220 - 40; for (let r = 0; r < 5; r++) box(g, Math.round(X + r*2 + (r % 2)), y - r, Math.max(3, Math.round(w - r*4.6)), 1, C[r > 1 ? 0 : 1], .9); } if (se !== 'winter') birds(g, t, 3, 72, 43, se === 'autumn' ? '#6a4438' : '#2c4470'); },
   back(g, t, info, own){ H.cloths.forEach(([x, y], k) => hang(g, own[k], x - 1, y - 1, t, k*2)); H.lamps.forEach(([x, y], k) => { const f = fl(t*.6, k); halo(g, x, y, se === 'winter' || se === 'autumn' ? 9 : 6, '255,196,96', .14 + .16*f); box(g, x - 1, y - 1, 2, 3, '#ffe9a0', .35 + .5*f); });
     if (H.fire){ const [x, y] = H.fire; halo(g, x, y - 6, 20, '255,140,60', .1 + .08*fl(t, 2)); fire(g, x, y, 5, 7, t, 2, 12, .26); smoke(g, x + 1, y - 38, t, se === 'autumn' ? .3 : .36, se === 'autumn' ? ['#c89a94', '#9c7480'] : ['#dce4f0', '#a8b6d0'], 58, 9); }
@@ -158,5 +158,5 @@ export const HALL_PICTURES = Object.keys(PAINT).filter(k => /^hall/.test(k));
 export const LAIR_EYES = [[86, 139, 1, 3], [79, 146, 2, 2], [94, 132, 3, 2]];
 export const PAINT_LAYERS = ['sky', 'land'];
 export const paintFrom = id => (info, L, data) => { const Q = PAINT[id], own = Q.make ? Q.make(info, L) : null, P = Q.walk ? walkers(info, Q) : posed(info, Q.men, Q.lit, Q.shade);
-  return {id, title: 'forge', tag: Q.tag, band: [84, 222], parts: {L, data}, layers: [{c: L.sky, live: 'sky'}, {c: L.land, live: 'all'}],
+  return {id, title: 'forge', band: [84, 222], parts: {L, data}, layers: [{c: L.sky, live: 'sky'}, {c: L.land, live: 'all'}],
     live(which, g, t, dt, still){ if (which === 'sky'){ if (Q.sky) Q.sky(g, t, info, own, L); return; } if (Q.back) Q.back(g, t, info, own, L); if (Q.walk) drawWalkers(g, P, t, still); else drawPosed(g, P, t, still); if (Q.front) Q.front(g, t, info, own, L); }}; };
