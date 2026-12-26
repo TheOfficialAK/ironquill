@@ -206,7 +206,7 @@ function intoStash(g, it){
 export const GRAND_RENOWN = .1;
 /* a large dungeon laid truly large (sim/dungeon.js LARGE, 438) takes half as long again: its name is worth the days it
    costs, so the climb in rank keeps its pace (measured on the long road against 434, 26 Dec) */
-export const LARGE_RENOWN = .7;
+export const LARGE_RENOWN = .5;
 export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
