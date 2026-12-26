@@ -7676,3 +7676,4 @@ The user: "Only when losing", "Yes, half circle", "Yes, all three". One branch, 
 
 - Three parts joined on 436 (96ac8add), each with its own section above: tables and the mess hall (34d77374), raid manners (bf4e7508), the horde's warning, SEND A SQUAD, the damage table, clerics and the high seat (024cc8a2).
 - `src/sim/monraid.js` keeps raid manners' stir timing (75 days between hordes, full size at 56) under the warning that stays; one 'iq-m5-437' entry in the talk bank names all three.
+- The trim raid manners put on a beaten lieutenant's renown (1.85 a grade) is back at 2 (`realm.js renownFor`): joined with the clerics, one of the pace guard's two roads fell under its lowest renown on day 300.
