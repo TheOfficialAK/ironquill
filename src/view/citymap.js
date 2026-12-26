@@ -864,7 +864,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
      the town's own random stream), last of the layout so the rest of the town is laid out as before. View only */
   if (dressSrc && !camp){ const S0 = dressSrc, same = S0.W === W && S0.H === H;
     const nearWater = (x, y, R) => { for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++){ const i = at(x + dx, y + dy); if (i >= 0 && tiles[i] === T.WATER) return true; } return false; };
-    townDress({P, kind, country: COUNTRY, north: !!NT, PL, objs, W, H, at, tiles, used, street, ZN: same ? S0.ZN : new Uint8Array(W*H).fill(9), bld, yards: same ? S0.yards : [], market, doorOut,
+    townDress({P, kind, country: COUNTRY, north: !!NT, PL, objs, fk, W, H, at, tiles, used, street, ZN: same ? S0.ZN : new Uint8Array(W*H).fill(9), bld, yards: same ? S0.yards : [], market, doorOut,
       hash: (...a) => hashSeed(...a), entry, footOf, faced, rotOf: rotOfC, frontOf, FLOOR: T.FLOOR, WATER: T.WATER, docks: S0.docks, nearWater}); }
   props.forEach((p, i) => p.id = i);
   for (const p of props){ if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; } const ls = lightSpec(p.type); if (ls && ls.street && sky[at(Math.floor(p.x), Math.floor(p.y))]) p.street = true; }

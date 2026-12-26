@@ -1127,7 +1127,7 @@ export class HallMap {
   /* a guard's round kept to the ways (15 Dec, the owner: guards "cutting across the grass to get down below"): a corner on
      the grass moved onto a lane, road or walk within three steps, else left out of the round (the walk between corners
      is costed off the grass by route's ROUTE.ground); the round as it was when fewer than three corners would be left */
-  onWays(L){ const d = this.L.d; if (!d.fk) return L; const toWay = q => { if (d.fk[Math.floor(q[1])*d.W + Math.floor(q[0])] !== 4) return q; let best = null, bd = 9;
+  onWays(L){ const d = this.L.d; if (!d.fk) return L; const toWay = q => { const at = Math.floor(q[1])*d.W + Math.floor(q[0]); if (d.fk[at] !== 4 && !d.block[at]) return q;      /* (nor a stop where a bench now stands, 437) */ let best = null, bd = 9;
       for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++){ const X = Math.floor(q[0]) + dx, Y = Math.floor(q[1]) + dy, i = Y*d.W + X; if (X < 0 || Y < 0 || X >= d.W || Y >= d.H || d.tiles[i] !== 1 || d.block[i] || d.fk[i] === 4) continue; const k = Math.hypot(dx, dy); if (k < bd){ bd = k; best = [X + .5, Y + .5]; } }
       return best; };
     const O = L.map(toWay).filter(Boolean).filter((q, i, a) => !i || q[0] !== a[i - 1][0] || q[1] !== a[i - 1][1]); return O.length >= 3 ? O : L; }

@@ -797,14 +797,10 @@ export function hallModels(MODELS, MAT, P){
     return {w: 2, h: 1, solids: s}; };
 
   /* ---- the mess */
-  // the mess table (3x2): a long scrubbed deal table with its forms fixed either side, bowls and spoons laid along it
-  MODELS.hx_messboard = (lk, sd) => { const s = [];
-    s.push(box(.05, .68, 10, 2.95, 1.32, 11, 'newwood'));
-    for (const x of [.3, 1.5, 2.7]) s.push(box(x - .07, .9, 0, x + .07, 1.1, 10, 'oak'), box(x - .07, .16, 0, x + .07, 1.84, 1, 'oak'));      // the frames: a leg, a sole bar to both forms
-    for (const [a, b] of [[.12, .46], [1.54, 1.88]]){ s.push(box(.08, a, 5.6, 2.92, b, 6.6, 'newwood')); for (const x of [.3, 1.5, 2.7]) s.push(box(x - .06, a + .1, 1, x + .06, b - .1, 5.6, 'oak', NL)); }
-    for (let k = 0; k < 6; k++){ const x = .5 + (k % 3), y = k < 3 ? .82 : 1.18; s.push(cyl(x, y, .09, 11, 11.8, 'oak', NL)); if (hh(sd, k, 1) < .6) s.push(rod([x + .1, y, 11.4], [x + .2, y + (k < 3 ? -.06 : .06), 11.2], .25, 'hx_pewter', NN)); }
-    s.push(cyl(1.5, 1, .14, 11, 13, 'clay'), cyl(1.5, 1, .1, 13, 13.6, 'clay', NL), box(2.2, .9, 11, 2.6, 1.1, 11.8, 'bread', NL));
-    return {w: 3, h: 2, solids: s, dims: {seat: 6.6}}; };
+  // the mess board out of doors (3x1): the hall's own long board (view/propart.js feasttable3) in weathered planks, laid
+  // bare with bowls and crocks; its two benches are pieces of their own, drawn up either side
+  Object.assign(MAT, {hx_weathered: {r: R5('#dccdb0', '#c0ae90', '#9c8a70', '#766650', '#4c4032'), tex: 'grain'}});
+  MODELS.hx_messboard = (lk, sd) => { const q = MODELS.feasttable3(2, sd); return {w: 3, h: 1, solids: q.solids.map(o => o.m === 'scrub' ? Object.assign({}, o, {m: 'hx_weathered'}) : o), dims: q.dims}; };
   // the serving hatch (2x1): a counter against the kitchen wall with the hatch's frame over it, its shutter propped open,
   // a great pot and its ladle, a stack of bowls and a tray
   MODELS.hx_hatchcounter = (lk) => { const s = [];

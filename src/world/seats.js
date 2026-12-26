@@ -59,8 +59,8 @@ export const SEATS = {
   ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8].map(n => ['feastbench' + n, {spots: Array.from({length: n}, (_, k) => [k + .5, .5]), face: 'any', h: 6, per: 1, what: `a long bench at a feast's table, room for ${n}`}]))};      // (another guild's great hall, iq-m5-276)
 /* what a sitter turns to when the seat has no front of its own: the nearest of these within reach */
 /* a table one eats or drinks at */
-export const TABLES = /^(f_table|longtable|trestleboard|bx_pubtable|barcounter\d|feasttable\d|hightable\d)$/;
-export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|trestleboard|bx_pubtable|bx_servery|barcounter\d|feasttable\d|hightable\d|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
+export const TABLES = /^(f_table|longtable|trestleboard|bx_pubtable|barcounter\d|feasttable\d|hightable\d|hx_messboard)$/;
+export const FOCUS = /^(f_table|f_desk|f_maptable|longtable|trestleboard|bx_pubtable|bx_servery|barcounter\d|feasttable\d|hightable\d|hx_messboard|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel)$/;
 export const SEAT_TUNE = {fwd: .1, focusR: 2.6};
 /* a thing that looks like a seat by its name must be in SEATS (the policing's check) */
 export const SEAT_LIKE = /^(?!bld_).*((?<!work|oil)bench|stool|settle(?!r)|chair|pew|seat|f_log$|f_stump$)/;      // (a building's catalogue entry, such as the seats' great hall, is never a seat; nor a workbench or an oiling bench)

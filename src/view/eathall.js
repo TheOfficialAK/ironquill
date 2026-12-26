@@ -33,7 +33,7 @@ function layTavern(L, b, {put}){ const K = EAT_ROOMS.tavern, at = layer(b, put),
   const seats = [[-1, 0], [1, 0], [0, 1], [0, -1]], chair = k => ((k*7 + k0*3) % 10) < K.chairs*10;
   (big ? [[5, 5], [8, 5]] : [[5, 3]]).forEach(([x, y], k) => smallTable(at, x, y, woodLook(WOOD, K.tops[(k + k0) % K.tops.length]), k ? seats : seats.slice(0, 3), j => chair(j + k*3)));
   if (b.t >= 4) at('hx_meatsafe', 0, b.h - 1, 0, {face: 1}); at('f_kegs', X1, b.h - 1, 0); if (b.t >= 5) at('f_lamp', X1, b.h - 3, 0); }
-function layMess(L, b, {put}){ const at = layer(b, put), d = L.d;
+function layMess(L, b, {PL, put, held}){ const at = layer(b, put), d = L.d;
   // the kitchen end: the flour, the fire and the pot (the sim's own), the washing-up; the cook's walk; the serving counter
   at('hx_flourbin', 0, 0, 0, {face: 1}); at('bx_washup', 0, 4, 0, {face: 1}); at('bx_servery', 2, 1, b.t >= 2 ? 1 : 0, {face: 1});
   // the long board down the middle of the hall, its benches either side stopping short of the door's way in; the store by the wall
@@ -42,7 +42,12 @@ function layMess(L, b, {put}){ const at = layer(b, put), d = L.d;
   /* where people stand: along the counter for a bowl, behind it with the ladle, at the pot, the bin, the tub and the board's end */
   const S = (x, y, fx, fy, type) => ({at: [b.x + x + .5, b.y + y + .5], face: {x: b.x + fx + .5, y: b.y + fy + .5, type}, type});
   L.messLay = {lane: [3, 2, 1].map(y => S(3, y, 2, y, 'bx_servery')), serve: [1, 2, 3].map(y => S(1, y, 2, y, 'bx_servery')), pot: S(1, 3, 0, 3, 'cookpot'), flour: S(1, 0, 0, 0, 'hx_flourbin'), tub: S(1, 4, 0, 4, 'bx_washup'), wipe: S(3, 2, 4, 2, 'feasttable5'), pallet: [b.x + 3, b.y + .5]};
-  // out of doors (tier 2 up): boards by the door for a dry day, the bell that calls everyone, later the soup over its own fire
-  const Y = {x: b.x + 7, y: b.y + 6, w: 10, h: 3}, yard = (id, x, y, v, f) => put(id, Y.x + x, Y.y + y, v || 0, f == null ? null : {face: f}); if (b.t < 2) return;
-  yard('hx_messbell', 0, 0, 0, 0); let boards = 0; boards += !!yard('hx_messboard', 1, 1, 0, 0); if (b.t >= 3) boards += !!yard('hx_messboard', 5, 1, 0, 0);
-  if (b.t >= 4) yard('hx_soupkettle', 9, 1, 0, 0); if (b.t >= 5) yard('lamppost', 9, 2, 0); if (boards) L.messYard = Y; }
+  // out of doors (tier 2 up): the bell that calls everyone, a board by the door for a dry day, end on to the hall so both its
+  // benches have a clear way in, off Captains' Row at its widest; from tier 3 a second at the muster field's edge, off its middle,
+  // the soup over its own fire beside it from tier 4. The ground under and round each is trodden earth, never lawn
+  if (b.t < 2) return; const lawn = d.fk, X = b.x + 8, Yy = b.y + 7, lamp = d.props.find(p => p.type === 'f_lamp' && Math.floor(p.x) === X && Math.floor(p.y) === Yy + 2);
+  if (lamp && PL.clear(lamp, 'eatroom')){ held.delete((Yy + 2)*d.W + X); [[-2, 4], [-1, 5], [1, 5], [3, 5]].some(([x, y]) => put('f_lamp', X + x, Yy + y, 0, {light: 'lamp'})); }      /* (the muster field's corner lamp stood back from the board's end, in front of nobody) */
+  const trod = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (lawn[y*d.W + x] === 4) lawn[y*d.W + x] = 5; };
+  const board = (x, y, up) => { const T = put('hx_messboard', x, y, faced(0, up ? 1 : 0), null); if (!T) return 0; for (const k of [-1, 1]) put('feastbench3', up ? x + k : x, up ? y : y + k, faced(0, up ? 1 : 0), null); trod(T.x - 2, T.y - 1 - !up, T.x + T.w + 1, T.y + T.h + !up); return 1; };
+  put('hx_messbell', b.x + 7, b.y + 6, 0, {face: 0}); let n2 = board(X, Yy, true); if (b.t >= 3) n2 += board(b.x + 10, b.y + 15, false); if (b.t >= 4) put('hx_soupkettle', b.x + 14, b.y + 15, 0, {face: 0});
+  if (n2) L.messYard = {x: b.x + 6, y: b.y + 6, w: 14, h: 14}; }

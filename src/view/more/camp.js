@@ -108,7 +108,7 @@ export function campModels(MODELS, MAT, P){
   const stake = (s, x, y, h, lx, ly, m) => { const tx = x + (lx || 0), ty = y + (ly || 0); s.push(rod([x, y, 0], [tx, ty, h - 3], .9, m || 'bark'), cone(tx, ty, .045, 0, h - 3, h, m || 'newwood', NL)); };
   const trestle = (s, x0, y0, x1, y1, h, m) => { s.push(box(x0, y0, h - 1.2, x1, y1, h, m || 'wood'));
     for (const x of [x0 + .1, x1 - .1]){ s.push(rod([x, y0 + .08, 0], [x, (y0 + y1)/2, h - 1.2], .55, 'oak', NL), rod([x, y1 - .08, 0], [x, (y0 + y1)/2, h - 1.2], .55, 'oak', NL)); } };
-  const bench = (s, x0, y0, x1, y1, h) => { s.push(box(x0, y0, h - 1, x1, y1, h, 'wood')); for (const x of [x0 + .08, x1 - .16]) s.push(box(x, y0 + .02, 0, x + .08, y1 - .02, h - 1, 'oak', NL)); };
+  const bench = (s, x0, y0, x1, y1, h, m) => { s.push(box(x0, y0, h - 1, x1, y1, h, m || 'wood')); for (const x of [x0 + .08, x1 - .16]) s.push(box(x, y0 + .02, 0, x + .08, y1 - .02, h - 1, 'oak', NL)); };
   /* a wheel standing in the plane across ax at (x, y), its hub at z r high */
   const wheel = (s, x, y, r, ax) => { const u = ax === 'x' ? [1, 0] : [0, 1], n = ax === 'x' ? [0, 1] : [1, 0], H = r*K, pt = a => [x + u[0]*Math.cos(a)*r, y + u[1]*Math.cos(a)*r, H + Math.sin(a)*H];
     for (let k = 0; k < 10; k++){ const a = k/10*Math.PI*2; s.push(rod(pt(a), pt(a + Math.PI/5), 1, 'oak', k ? NL : {})); if (k % 2 === 0) s.push(rod([x, y, H], pt(a), .45, 'oak', NL)); }
@@ -135,7 +135,7 @@ export function campModels(MODELS, MAT, P){
   // cook's serving board at the back, bowls and a loaf on the boards, a lantern from the ridge
   MODELS.cx_messtent = (lk) => { const s = [], m = ['cx_tarp', 'canvas', 'green', 'ochre'][lk % 4];
     fly(s, .1, .15, 3.9, 2.85, 20, 34, 'x', m, {hem: 14, hemM: 'cream'}); s.push(rod([2, 1.5, 0], [2, 1.5, 36], .9, 'oak'));
-    for (const y of [.75, 1.95]){ trestle(s, .5, y - .22, 3.5, y + .22, 11); bench(s, .55, y - .5, 3.45, y - .34, 6); bench(s, .55, y + .34, 3.45, y + .5, 6);
+    for (const y of [.75, 1.95]){ trestle(s, .5, y - .24, 3.5, y + .24, 11, 'hx_weathered'); bench(s, .55, y - .52, 3.45, y - .36, 6, 'oak'); bench(s, .55, y + .36, 3.45, y + .52, 6, 'oak');
       for (const [x, k] of [[.8, 0], [1.4, 1], [2.6, 0], [3.2, 1]]) s.push(ell(x, y + (k ? .08 : -.08), 11.8, .09, .07, .9, 'wood', NL)); }
     s.push(ell(2, .72, 12.4, .17, .09, 1.5, 'bread'), cyl(1.1, 1.95, .06, 10.8, 14, 'clay'), cyl(2.9, .75, .06, 10.8, 13.6, 'clay'));
     s.push(box(3.5, 2.3, 0, 3.88, 2.76, 4, 'oak')); barrel(s, 3.69, 2.53, 4, .2, 8, 'oak');
