@@ -1117,7 +1117,7 @@ export class HallMap {
      lodge's door. Worked out once a layout */
   memorialPlot(){ return qmx(this.L && this.L.d).r(plot0()); }      // the memorial's plot, mirrored with the Quarter (Moving the Seat)
   /* the nearest open cell to a walker stood on something solid, never into the family's house unless that is where they are going (12 Dec) */
-  stepOff(w){ const d = this.L.d, x0 = Math.floor(w.x), y0 = Math.floor(w.y), go = w.job && (w.job.go || (w.job.spot && w.job.spot.at)), home = go && this.roomAt(go[0], go[1]) === 'quarters';
+  stepOff(w){ const d = this.L.d, x0 = Math.floor(w.x), y0 = Math.floor(w.y), go = w.job && (w.job.go || (w.job.spot && w.job.spot.at)), home = go && this.roomAt(go[0], go[1]) === 'quarters' || this.roomAt(w.x, w.y) === 'quarters';      /* (or where they already are: Jasmine, up from her bed, was sent out through the wall, 437) */
     for (let r = 1; r <= 3; r++){ let best = null, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = x0 + dx, y = y0 + dy, i = y*d.W + x;
         if (x < 0 || y < 0 || x >= d.W || y >= d.H || d.tiles[i] !== 1 || d.block[i] || (!home && this.roomAt(x + .5, y + .5) === 'quarters')) continue; const dd = Math.hypot(x + .5 - w.x, y + .5 - w.y); if (dd < bd){ bd = dd; best = [x + .5, y + .5]; } }
       if (best) return best; }

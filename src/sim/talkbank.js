@@ -1436,7 +1436,7 @@ export const TOPICS = [
     live: g => { const R = raids(g), last = R.last; return last && !last.mon && (g.clock || 0) < (R.protectUntil || 0) ? {by: last.by || 'the raiders', won: !!last.won} : null; },
     say: L('won|triumphant|{by} won\'t try that again in a hurry.', 'won|The squads held the gate. Good lads.', 'lost|grieving|They got into the vault. I can\'t believe it.',
       'lost|tense|We\'ll get it back. Three days to do it.', 'Two days\' grace, then we\'re fair game again.', 'Has anyone watched the raid back? I want to see how it went.',
-      'won|They didn\'t run till they were beaten. I\'ll give them that.', 'won|weary|I kept waiting for them to break. They took their time about it.', 'won|Leave the mouth of the gate open and stand round it. They walked right into the middle.', 'lost|weary|They could see they were winning. Nobody runs from that.'),
+      'won|They didn\'t run till they were beaten. I\'ll give them that.', 'won|weary|I kept waiting for them to break. They took their time about it.', 'won|Leave the gate open and stand round it. They walked right into the middle.', 'lost|weary|They could see they were winning. Nobody runs from that.'),
     ex: L(['won|Did you see {by} run?', 'Back the way they came, carrying their own.'],
       ['lost|tense|What did {by} take?', 'Enough to hurt. Not enough to stop us.'],
       ['won|Why stand back from the gate like that?', 'So they come out of it with one of us on every side.'], ['won|weary|I thought they\'d turn tail sooner.', 'Would you have?']),
