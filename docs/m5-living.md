@@ -7712,3 +7712,11 @@ The user: "any choice type of button should be a toggle in case i want to undo w
 - Not taken back, and why: livery, decor, finishes, estates and trainers' weeks (the guild's at once), villages and ventures (settlers or a stake already on the road, their luck drawn as they set out), Moving the Seat (its own long project), the camp's haul carrier (daily and free).
 - An older save's works and orders carry no record of what they cost or when they may be undone, so they show no button.
 - Left alone as instant are listed with their reasons in `tools/police/takeback439.mjs`, which fails a new choice button in neither.
+
+## A watched fight left for another app and come back to (26 Dec, branch `claude/resume-fight-text-qetdap`)
+
+- The user's photo of 26 Dec: a raid replay paused, the phone gone to another app; back in the game the replay was gone, and its numbers and skill names stood over the quiet hall. SINCE YOU LEFT opened in place of the hall, which ends a replay (`main.js`, iq-m5-136), and what had floated over it, paused, never aged.
+- The sheet now opens over the hall (`finishAway`, `prev`) and CLOSE goes back to the replay, or to the raid being fought; a replay, or a scene watched again, waits under it at the moment it was left (`sinceUp`). The replay watched is noted as the game is put away (`noteReplay`, `ironquill.replay`), so a page the phone ends opens on it again (`replayBack`).
+- What floats over a fight goes whenever its view changes hands (`view/world.js` `forget`, `on`), by whatever way it is left; what went by unseen (two seconds of a fight or more at once, `jump`) is settled without its numbers, effects and sounds. A watched scene's numbers age under a page too. Nothing of a fight watched as it goes is cut.
+- A raid on the hall that ended while away is told on SINCE YOU LEFT in the feed's own words (`report.raids`). A tourney bout, a boss fight watched again or a beyond scene is not reopened after the page itself was ended: it is watched again from where it was opened.
+- Checks: `tools/awayfight.cjs` (the real game, in the tools layer's time away part) and `tools/police/awayfight.mjs` with its canary.
