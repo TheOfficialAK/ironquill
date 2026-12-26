@@ -39,7 +39,7 @@ function bring(S, A, M, most, now){
   const c = S.c, open = M.spots.filter(p => !M.held.has(p.i)).slice(0, 14); if (!open.length) return false;
   const at = pick(open), n = Math.min(most, rnd() < .18 ? 1 : rnd() < .5 ? 2 : rnd() < .65 ? 3 : 4), near = M.spots.filter(p => !M.held.has(p.i) && Math.hypot(p.x - at.x, p.y - at.y) < 2.3).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y)).slice(0, n);
   const far = w => Math.abs(w.x - at.x) + Math.abs(w.y - at.y), can = [...c.walkers.values()].filter(w => free(w) && (w.away ? indoors(w) : true) && far(w) < MASS.reach && !/child|urchin/.test(w.role || '')).sort((a, b) => far(a) - far(b));
-  const ins = can.filter(w => w.away), first = ins.length && (rnd() < .6 || ins.length === can.length) ? pick(ins.slice(0, 12)) : can.length ? pick(can.slice(0, 8)) : null, G = {ws: [], t: 0, stay: span(MASS.stay)};
+  const ins = can.filter(w => w.away), first = ins.length && (rnd() < .6 || ins.length === can.length) ? pick(ins.slice(0, 12)) : can.length ? pick(can.slice(0, 8)) : null, G = {ws: [], t: 0, stay: span(MASS.stay)*Math.sqrt(80/M.cap)}      /* (in a small crowd the coming and going is seen more: they stay longer) */;
   const door = first ? [first.x, first.y] : S.homeDoor(at.x, at.y), kin = first ? can.filter(w => w !== first && Math.hypot(w.x - first.x, w.y - first.y) < 7).slice(0, 3) : [];
   for (let i = 0; i < near.length; i++){ const p = near[i], kid = i > 1 && i === near.length - 1; let w = kid ? null : i ? kin.shift() : first;
     if (!w){ if (!kid && i && first && !first.away && c.inWin(first.x, first.y, 2)) break;      /* (nobody appears beside someone in the street) */
