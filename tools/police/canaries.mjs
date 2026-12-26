@@ -195,6 +195,10 @@ async function waitfoesCanary(WF){ WF = WF || await import('./waitfoes281.mjs');
   const old = (run, f) => !W.waiting(run, f) ? 1 : run.heroes.some(h => h.alive && !h.downed && PA.los(run.d, h.x, h.y, f.x, f.y)) ? 1 : 0;
   const R = await WF.oneRun(site, 1281, {k: 'fog', strength: 1}, {broken: old});
   return R.bad && R.bad !== 'the contract never finished' ? [] : fail('waiting monsters', 'the old drawing (unstirred foes in any line of sight, at any distance, popping in) was not caught.', 'tools/police/waitfoes281.mjs'); }
+/* lairs (tools/police/waitfoes281.mjs, 446): a master idling as any guard does, as before lairlife.js, must be caught */
+async function lairCanary(WF){ WF = WF || await import('./waitfoes281.mjs'); const RL = await imp('src/sim/realm.js'), site = RL.SITES.find(s => s.grade === 1 && !s.dyn && !/Brackley/.test(s.name)); if (!site) return [setupFail('lairs', 'no Grade I site to play')];
+  const R = await WF.oneRun(site, 1014, {k: 'clear'}, {pose: () => ({work: 'shift', face: 1, why: 'guard'})});
+  return /waits as a common guard/.test(R.bad || '') ? [] : fail('lairs', `a master idling as a common guard was not caught (${R.bad || 'passed'}).`, 'tools/police/waitfoes281.mjs'); }
 /* sound (tools/police/sound283.mjs): an event the view draws with no entry in audio/hear.js must be caught, and
    reading the cues must not be allowed to change a contract */
 async function soundCanary(){ const R = await imp('src/sim/run.js');
@@ -376,6 +380,7 @@ export const CANARIES = [
   {name: 'renown made visible', guards: 'sim:renown made visible: small, capped, read only (iq-m5-345)', fn: async () => (await (await import('./livery345.mjs')).canary()) ? [] : fail('renown made visible', 'a haggle past the cap, or colours read before rank D, was not caught.', 'tools/police/livery345.mjs')},
   {name: 'guilds together', guards: 'sim:guilds together: every flow, and weeks of pacts (iq-m5-291)', fn: async () => (await import('./together291.mjs')).canary()},
   {name: 'waiting monsters', guards: 'live:waiting monsters', fn: () => waitfoesCanary()},
+  {name: 'lairs', guards: 'live:waiting monsters', fn: () => lairCanary()},
   {name: 'dashes keep to the floor', guards: 'live:the ranged keep their distance, dashes keep to the floor (iq-m5-289a)', fn: () => dashCanary()},
   {name: 'a scouted raid met at the gate', guards: 'live:a scouted raid met at the gate (iq-m5-289a)', fn: () => gateCanary()},
   {name: 'sleepers, sitters and the struck camp', guards: 'world:sleepers in their beds, every bed and facing (iq-m5-285), world:sitters on their seats, every seat and facing (iq-m5-285), sim:the camp struck before they go (iq-m5-285)', fn: () => campCanary()},
@@ -468,4 +473,4 @@ async function heldCanary(H){ H = H || await import('./held289.mjs'); const why 
 /* no hard edge in the light (tools/police/light424.mjs): a veil that is on or off must be caught */
 async function lightCanary(L){ L = L || await import('./light424.mjs'); const why = await L.canary(); return why ? fail('no hard edge in the light', why + '.', 'tools/police/light424.mjs') : []; }
 /* the canaries' own bodies, each taking the module it tests (for proving a canary bites: hand it a broken copy) */
-export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, handbookFormCanary, determinismCanary, waitfoesCanary, campCanary, ghostCanary, heldCanary, lightCanary};
+export const BODIES = {straggleCanary, collideCanary, continuityCanary, tipsCanary, syntaxCanary, handbookCanary, handbookFormCanary, determinismCanary, waitfoesCanary, lairCanary, campCanary, ghostCanary, heldCanary, lightCanary};

@@ -25,6 +25,7 @@
    quest's aim that lands on it. Kept clear of the flat dressing too: doorways and the cells inside them, stairs, gates
    and seals, traps, puzzles and their devices, chasms and bridges, a dais, keys, chests and a puzzle's devices with a
    cell round them, loot, and every prop's own cell. */
+import { seenCells } from './lairlife.js';
 import { TOWER_BANDS, bandKey } from './towerdress.js';
 import { EL } from './puzzleart.js';      // a ledge's lift      // the Unending's bands' own pieces (R10)
 import { findPath } from '../sim/path.js';
@@ -502,7 +503,7 @@ export function propsOf(d, run){ if (!isDungeon(d, run)) return d.props; const D
    those in rooms seen, each painted once (a slice a frame within DUNDRESS.budget; a piece not yet painted waits) */
 const PAINTING = new Map();
 export function dressBuildings(run){ const d = run && run.d; if (!isDungeon(d, run)) return null; const D = dungeonDress(d, run.where); if (!D.models.length) return null;
-  const out = [], gw = giveWay(run), t0 = performance.now(), ex = run.explored;
+  const out = [], gw = giveWay(run), t0 = performance.now(), ex = seenCells(run);
   for (const q of D.models){ if (ex && !ex[q.y*d.W + q.x] || d.hide && d.hide[q.y*d.W + q.x] || gw && way(q, gw, d.W)) continue;
     if (!artReady(q.type, q.v)){ const k = q.type + ':' + q.v; let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(q.type, q.v));
       while (performance.now() - t0 < DUNDRESS.budget){ if (it.next().done){ PAINTING.delete(k); break; } } if (!artReady(q.type, q.v)) continue; }

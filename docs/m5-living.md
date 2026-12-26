@@ -7820,3 +7820,13 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 
 ## iq-m5-445: the release's own changes (27 Dec)
 - 443's festivals, 444's other events and 445's camps joined onto 442 and gone live as one build. Nothing in 438 to 442 touches the files they change; the offline shell and the docs clashed, both sides kept.
+
+## Bosses' lairs (446, view only)
+`src/view/lairlife.js`. Before it a waiting master stood as any guard does and was drawn only from where it notices the
+party, so it was hardly ever seen waiting. Now a hero with a clear line to a waiting master or lieutenant glimpses its whole
+room (`seenCells`: floor, walls, furniture; the sim's `explored`, the corner map and the party's choices know nothing of it),
+and it is drawn from twice the reach. What it is at goes by its family, its servants look to it, and heads come up as the
+party nears, at the latest in the sim's own opening beat (`rousing`). The lair has a pool of light and slow motes of its
+own that go out with its master. After the win each victor does something of their own for the seconds before the close.
+Nothing is saved, no line is added (the talk at the lair's door already covers it), no number of the sim is touched: the
+same contracts end alike with the module read every tick and without it. Work a frame level with the build before.

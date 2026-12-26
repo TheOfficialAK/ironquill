@@ -13,6 +13,7 @@
      two in a room keep step, and its facing turns only between spells (never a flicker). No words are shown. */
 import { sightReach } from '../sim/run.js';
 import { los } from '../sim/path.js';
+import { leaderOf, seenFrom, lairPose, greatPose, rousing } from './lairlife.js';
 
 export const WAIT = {fade: 1.2, ease: 2.5, min: .01, spell: [5, 11], near: 2.6, pair: 1.7, hold: 1.5};
 
@@ -25,7 +26,7 @@ export const waiting = (run, f) => !!(f && f.alive && !f.aware && !f.dormant && 
    one by the nearest standing hero who has it in the sim's own line, full well inside the reach, nothing past it */
 export function waitTarget(run, f){
   if (!waiting(run, f)) return 1;
-  const R = sightReach(run, f); let best = 0;
+  const R = seenFrom(run, f, leaderOf(run, f, waiting), sightReach(run, f)); let best = 0;      /* (a lair's own from further off, 446: view/lairlife.js) */
   for (const h of run.heroes){ if (!h.alive || h.downed) continue; const dd = Math.hypot(f.x - h.x, f.y - h.y); if (dd >= R) continue;
     const a = smooth((R - dd)/WAIT.fade); if (a <= best) continue; if (los(run.d, f.x, f.y, h.x, h.y)) best = a; if (best >= 1) break; }
   return best;
@@ -68,9 +69,10 @@ const roleOf = f => f.role || (/archer/.test(f.kind || '') ? 'archer' : null);
 /* what a waiting foe is doing now: {work, face, why} or null (the rig's own idle). gait: the foe walks on a beast's legs
    (view/rigdata.js GAIT). Pure in its inputs: the same foe, floor and time give the same answer */
 export function waitPose(run, f, now, o){
-  if (!waiting(run, f) || f.downed || f.stunT > run.t) return null;
+  if (!waiting(run, f)) return run.scene || run.raid ? greatPose(run, f, now, !!(o && o.gait)) : rousing(run, f);      /* (a great beast on its field or at the gate, 446) */
+  if (f.downed || f.stunT > run.t) return null;
   if (Math.hypot(f.x - (f.px != null ? f.px : f.x), f.y - (f.py != null ? f.py : f.y)) > .002) return null;      // walking back to its post: a walk, not a pose
-  const id = f.id, gait = !!(o && o.gait), fam = famOf(f), role = roleOf(f);
+  const id = f.id, gait = !!(o && o.gait), fam = famOf(f), role = roleOf(f), lead = leaderOf(run, f, waiting); if (lead) return lairPose(run, f, lead, sightReach(run, f), now, gait);
   // the spell now: its length from the foe's own id, its start from the time (so a room of them never keeps step)
   const off = unit(hashOf(id, 'off'))*40, t = now + off, len = WAIT.spell[0] + (WAIT.spell[1] - WAIT.spell[0])*unit(hashOf(id, 'len')), n = Math.floor(t/len);
   const r = unit(hashOf(id, n)), r2 = unit(hashOf(id, n, 'b'));

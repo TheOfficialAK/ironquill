@@ -9,6 +9,9 @@
 //   one reach    sightReach is the sim's own: the notice in foeAct reads it (static), and it is read, never written
 //   idle         a waiting foe in sight is posed (view/waitfoes.js waitPose) in more than one way across the contracts,
 //                its facing as drawn (waitFacing) turned never within WAIT.hold seconds of the last
+//   lairs        a master, a lieutenant and those about them (446, view/lairlife.js) may be drawn from LAIR.see times that
+//                reach, only over floor that is drawn too; a leader never waits as a common guard does, its head is up
+//                before the sim wakes it in plain sight, and after a win the victors do more than one thing
 // Run on its own: node tools/police/waitfoes281.mjs [n]
 import { F } from './lib.mjs';
 import { readFileSync } from 'fs';
@@ -25,32 +28,39 @@ async function play(site, seed, weather, watch){
 }
 /* the check itself on one contract: returns {bad, drawn, posed, kinds, worst} */
 export async function oneRun(site, seed, weather, o = {}){
-  const W = await imp('src/view/waitfoes.js'), PA = await imp('src/sim/path.js'), DT = .05;
-  const prev = new Map(), outT = new Map(), faceAt = new Map(); let bad = null, drawn = 0, posed = 0, worstJump = 0; const kinds = new Set();
+  const W = await imp('src/view/waitfoes.js'), PA = await imp('src/sim/path.js'), LL = await imp('src/view/lairlife.js'), DT = .05;
+  const prev = new Map(), outT = new Map(), faceAt = new Map(); const pose = o.pose || W.waitPose, last = new Map(), lair = {seen: 0, woke: 0, up: 0, won: new Set(), down: []}; let bad = null, drawn = 0, posed = 0, worstJump = 0; const kinds = new Set();
   const run = await play(site, seed, weather, (run, RN) => {
     if (bad) return; const H = run.heroes.filter(h => h.alive && !h.downed);
+    if (run.state === 'won' && !run.result) for (const h of run.heroes){ const P = LL.wonPose(run, h); if (P) lair.won.add(P.work); }
     for (const f of run.foes){ const a0 = prev.has(f) ? prev.get(f) : null, a = o.broken ? o.broken(run, f) : W.waitStep(run, f, DT); prev.set(f, a);
       if (a0 != null){ const j = Math.abs(a - a0); worstJump = Math.max(worstJump, j); if (j > W.WAIT.ease*DT + SLACK){ bad = `${f.name}'s alpha jumped ${a0.toFixed(2)} to ${a.toFixed(2)} in one tick (floor ${run.floorIdx + 1}, ${Math.round(run.t)} s in)`; return; } }
-      if (!W.waiting(run, f) || a <= W.WAIT.min){ outT.delete(f); continue; }
+      if (!W.waiting(run, f) || a <= W.WAIT.min){ const q = last.get(f); if (q && !W.waiting(run, f)){ last.delete(f); if (f.alive && f.hp >= f.maxHp && run.t - q.t < .2 && q.a > .9){ lair.woke++; const P = q.work !== 'heed' && pose(run, f, run.t, {props: run.d.props}); if (q.work === 'heed' || P && P.work === 'heed') lair.up++; else lair.down.push(`${f.name} floor ${run.floorIdx + 1} ${Math.round(run.t)} s openT ${f.openT - run.t}`); } } outT.delete(f); continue; }
       drawn++;
-      const R = RN.sightReach(run, f), inSight = H.some(h => Math.hypot(h.x - f.x, h.y - f.y) < R && PA.los(run.d, f.x, f.y, h.x, h.y));
+      const R0 = RN.sightReach(run, f), L = LL.leaderOf(run, f, W.waiting), R = L ? R0*LL.LAIR.see : R0, inSight = H.some(h => Math.hypot(h.x - f.x, h.y - f.y) < R && PA.los(run.d, f.x, f.y, h.x, h.y));
       if (!inSight){ const t = (outT.get(f) || 0) + DT; outT.set(f, t); const rising = a0 != null && a > a0 + 1e-9;
         if (rising || t > 1/W.WAIT.ease + .1){ bad = `${f.name} drawn waiting at ${a.toFixed(2)} out of the party's sight (reach ${R.toFixed(1)}, ${rising ? 'rising' : t.toFixed(2) + ' s'}; floor ${run.floorIdx + 1}, ${Math.round(run.t)} s in)`; return; } }
       else outT.delete(f);
-      if (a > .5){ const P = W.waitPose(run, f, run.t, {props: run.d.props}); if (P){ posed++; kinds.add(P.why + ':' + (P.work || 'idle'));
+      if (L && a > .5 && inSight && !H.some(h => Math.hypot(h.x - f.x, h.y - f.y) < R0 && PA.los(run.d, f.x, f.y, h.x, h.y)) && !LL.seenCells(run)[Math.floor(f.y)*run.d.W + Math.floor(f.x)]){ bad = `${f.name} drawn waiting on floor that is not drawn (floor ${run.floorIdx + 1}, ${Math.round(run.t)} s in)`; return; }
+      if (f === L && a > .5 && !(f.stunT > run.t) && Math.hypot(f.x - f.px, f.y - f.py) <= .002){ const P = pose(run, f, run.t, {props: run.d.props}); lair.seen++; last.set(f, {t: run.t, a, work: P && P.work}); if (!P || !/^(master|heed)$/.test(P.why)){ bad = `${f.name}, a ${f.boss ? 'master' : 'lieutenant'}, waits as a common guard does (${P ? P.why : 'no pose'}; floor ${run.floorIdx + 1}, ${Math.round(run.t)} s in)`; return; } }
+      if (a > .5){ const P = pose(run, f, run.t, {props: run.d.props}); if (P){ posed++; kinds.add(P.why + ':' + (P.work || 'idle'));
           if (P.face){ const fc = W.waitFacing(f, P.face, run.t), F0 = faceAt.get(f); if (!F0 || F0.f !== fc){ if (F0 && run.t - F0.t < W.WAIT.hold - 1e-6){ bad = `${f.name} turned twice within ${(run.t - F0.t).toFixed(1)} s while waiting`; return; } faceAt.set(f, {f: fc, t: run.t}); } } } } } });
   if (!run.result && !bad) bad = 'the contract never finished';
-  return {bad, drawn, posed, kinds, worstJump};
+  return {bad, drawn, posed, kinds, worstJump, lair};
 }
 export async function bySight({n = 1} = {}){
-  const out = [], RL = await imp('src/sim/realm.js'), at = 'src/view/waitfoes.js'; let runs = 0, drawn = 0, posed = 0, worst = 0; const kinds = new Set();
+  const out = [], RL = await imp('src/sim/realm.js'), at = 'src/view/waitfoes.js'; const LR = {seen: 0, woke: 0, up: 0, won: new Set()}; let runs = 0, drawn = 0, posed = 0, worst = 0; const kinds = new Set();
   const brackley = RL.SITES.find(s => /Brackley/.test(s.name));
   const sites = [brackley, ...[1, 3, 5].map(gr => RL.SITES.find(s => s.grade === gr && !s.dyn && s !== brackley))].filter(Boolean);
   for (const site of sites) for (const wx of [{k: 'clear'}, {k: 'fog', strength: 1}]) for (let k = 0; k < n; k++){ const seed = 281 + site.grade*733 + k*97 + (wx.k === 'fog' ? 5 : 0); runs++;
-    const R = await oneRun(site, seed, wx); drawn += R.drawn; posed += R.posed; worst = Math.max(worst, R.worstJump); for (const q of R.kinds) kinds.add(q);
+    const R = await oneRun(site, seed, wx); drawn += R.drawn; posed += R.posed; worst = Math.max(worst, R.worstJump); for (const q of R.kinds) kinds.add(q); LR.seen += R.lair.seen; LR.woke += R.lair.woke; LR.up += R.lair.up; for (const q of R.lair.won) LR.won.add(q);
     if (R.bad) out.push(F('error', 'logic', `G${site.grade} ${site.name} (${wx.k}): ${R.bad}.`, at, `seed ${seed}`)); }
   if (!drawn) out.push(F('error', 'logic', 'No waiting foe was ever drawn in sight: the check saw nothing to judge.', at));
   if (kinds.size < 2) out.push(F('error', 'logic', `Waiting foes in sight were posed only one way (${[...kinds].join(', ') || 'none'}): statues again.`, at));
+  if (!LR.seen) out.push(F('error', 'logic', 'No waiting master or lieutenant was ever drawn: the lairs were never seen living.', 'src/view/lairlife.js'));
+  if (LR.woke && LR.up < LR.woke*.8) out.push(F('error', 'logic', `Leaders woke in plain sight with their heads still down ${LR.woke - LR.up} times of ${LR.woke}: the pose jumps into the fight.`, 'src/view/lairlife.js'));
+  if (LR.won.size < 3) out.push(F('error', 'logic', `After the wins the victors did only ${[...LR.won].join(', ') || 'nothing'}: all alike again.`, 'src/view/lairlife.js'));
+  out.push(F('info', 'logic', `Lairs: leaders drawn waiting ${(LR.seen*.05).toFixed(0)} s in all, ${LR.up} of ${LR.woke} woke with their heads up; after a win ${[...LR.won].join(', ')}.`, 'src/view/lairlife.js'));
   out.push(F('info', 'logic', `${runs} contracts in clear air and fog: ${drawn} foe-ticks drawn waiting, ${posed} of them posed, ${kinds.size} kinds of waiting (${[...kinds].slice(0, 8).join(', ')}); the largest step in a drawn alpha ${worst.toFixed(3)} a tick.`, at));
   return out;
 }

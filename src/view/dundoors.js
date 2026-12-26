@@ -6,6 +6,7 @@
    along the passage's walls as the first hero or foe comes near. Natural places have none, nor the Unending's bands.
    Never at a secret room or a hidden way (nothing gives them away), a puzzle's barrier, a trap, a chasm, a stair or a
    ledge; a night's camp's barricade stands in its place (dundress.js giveWay). */
+import { seenCells } from './lairlife.js';
 import { T } from '../sim/dungeon.js';
 import { faced } from '../world/catalogue.js';
 import { art, artReady, artSteps } from './propart.js';
@@ -54,7 +55,7 @@ function painted(t0, id, v, pose){ if (artReady(id, v, null, null, pose)) return
 /* the doorways and the vault's chest this frame, as the dungeon's buildings (src/main.js); chest: the prop drawn here, so
    view/world.js leaves its old picture out */
 export function doorBuildings(run, now){ const d = run && run.d, out = []; if (!DUNDOORS.on || !isDungeon(d, run) || !run.explored) return {out, chest: null};
-  const st = GATE_STYLES[Math.max(0, GATE_STYLES.indexOf(gateStyle(run.where)))], t0 = performance.now(), ex = run.explored, sw = SWUNG.get(d) || SWUNG.set(d, new Map()).get(d), gw = giveWay(run); let units = null;
+  const st = GATE_STYLES[Math.max(0, GATE_STYLES.indexOf(gateStyle(run.where)))], t0 = performance.now(), ex = seenCells(run), sw = SWUNG.get(d) || SWUNG.set(d, new Map()).get(d), gw = giveWay(run); let units = null;
   for (const D of doorsOf(d, run.where)){ if (!D.cells.some(i => ex[i] && !(d.hide && d.hide[i])) || gw && D.cells.concat(D.back).some(i => gw.has(i))) continue;
     const F = painted(t0, 'door' + D.n, faced(doorLook(st, D.kind), D.rot), 0); if (F) out.push({x: D.x, y: D.y, B: F, a: 1, birds: 0, strips: true, nofade: true});      /* (sorted a strip at a time, so whoever is in it stands under its lintel; never faded for them: they show through its opening) */
     if (D.kind !== 'leaves' && D.kind !== 'broken') continue;
