@@ -89,7 +89,7 @@ export async function data(){
             if (R.state !== 'back') err('The ambush was won, but the stolen piece did not come back.'); else one(g, R, 'once won back in the ambush');
             if (TH.holderOf(g, R) || (q.heroes || []).some(x => x.stolen && x.stolen.uid === R.uid)) err('Won back, the piece is still noted on their hero.'); } } }
       // a raid won on their hall
-      const it2 = piece(g, lv, 'leg', 94), R2 = TH.piecesStolen(g, [it2], {rival: q.id, where: 'the Kingsroad', pt: null})[0]; q.trip = null;
+      const it2 = piece(g, lv, 'leg', 94), R2 = TH.piecesStolen(g, [it2], {rival: q.id, where: 'the Kingsroad', pt: null})[0]; q.trip = null; q.out = [];      /* (everyone home: whoever wears it on the road keeps it) */
       if (R2.state === 'rival'){ const back = TH.raidWonBack(g, q); if (R2.state !== 'back' || !back.length) err('A raid won on the hall of the guild that holds it did not take the piece back.', 'src/sim/warband.js settleWar'); else one(g, R2, 'once taken back in a raid'); }
       // a guild that falls sells it on; a sworn friend hands it back
       const it3 = piece(g, lv, 'leg', 95), R3 = TH.piecesStolen(g, [it3], {rival: q.id, where: 'the Kingsroad', pt: null})[0];

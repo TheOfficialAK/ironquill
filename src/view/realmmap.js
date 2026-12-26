@@ -1924,7 +1924,7 @@ export class RealmMap {
       if (!path){ if (++laid > 3) continue; const T0 = T, a = T0.from || q.home, b = T0.rc != null ? a : T0.to || q.home; path = routeLine(routeNodes(a, s.node)).concat([[s.x, s.y]]); const pb = b === a ? path.slice().reverse() : [[s.x, s.y]].concat(routeLine(routeNodes(s.node, b)));      /* (out from their forward camp or home, back to the camp or home: sim/rivalcamps.js) */
         Object.defineProperty(T, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(T, '_pathB', {value: pb, writable: true, enumerable: false, configurable: true}); }
       const rp = at.phase === 'back' ? T.rc != null ? path.slice().reverse() : T._pathB || path.slice().reverse() : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
-      this._rivShown = (this._rivShown || 0) + 1;      // the crowd budget: two rival parties on screen at most
+      if ((this._rivShown = (this._rivShown || 0) + 1) > 2) break rivals;      // the crowd budget: two rival parties on screen at most
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = partyOf(q, T).slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
