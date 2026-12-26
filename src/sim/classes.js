@@ -70,6 +70,9 @@ export const fills = (cls, seat) => seat === 'front' ? FRONT.has(cls) : seat ===
    healRank orders who to take for it: a cleric first, then a paladin, then anyone else */
 export const HEAL_AT = 5;
 export const healRank = cls => cl(cls) === 'cleric' ? 0 : HEAL.has(cl(cls)) ? 1 : 2;
+/* a squad's true healer (the user, 26 Dec: "for squads, paladins don't count as a true healer so if there's a healer available squads without clerics
+   will still prefer one"): a cleric; a paladin is still the least a party of HEAL_AT goes with */
+export const trueHealer = cls => cl(cls) === 'cleric';
 export const needsHealer = (clsList, n) => (n ?? clsList.length) >= HEAL_AT && !clsList.some(c => HEAL.has(cl(c)));
 /* the calling a volunteer takes when the guild lacks seats: a paladin when both are wanted, else a knight or a cleric */
 export const fillCls = need => need.includes('front') && need.includes('healer') ? 'paladin' : need.includes('front') ? 'knight' : need.includes('healer') ? 'cleric' : null;

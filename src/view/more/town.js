@@ -300,12 +300,12 @@ export function townModels(MODELS, MAT, P){
     return {w: 2, h: 2, solids: s, dims: {clear: 28, seat: 7.2}}; });
   // a beer garden: a broad tree, two trestle tables with their benches under it, tankards and a jug, a cask on a stand
   add('tx_beergarden', (look) => { const s = []; tree(s, 1.5, .55, 1.3, 70, look % 2 ? 'oakleaf' : 'birchleaf');
-    for (const x0 of [.15, 1.6]){ s.push(box(x0, 1.3, 10, x0 + 1.25, 1.85, 11.2, 'newwood')); posts(s, [[x0 + .12, 1.4], [x0 + 1.13, 1.4], [x0 + .12, 1.75], [x0 + 1.13, 1.75]], 0, 10, .03, 'oak'); bench(s, x0, x0 + 1.25, 1.05, 1.22, 'oak'); bench(s, x0, x0 + 1.25, 1.92, 2.08, 'oak');
+    for (const x0 of [.15, 1.6]){ s.push(box(x0, 1.3, 10, x0 + 1.25, 1.85, 11.2, 'hx_weathered')); posts(s, [[x0 + .12, 1.4], [x0 + 1.13, 1.4], [x0 + .12, 1.75], [x0 + 1.13, 1.75]], 0, 10, .03, 'oak'); bench(s, x0, x0 + 1.25, 1.05, 1.22, 'oak'); bench(s, x0, x0 + 1.25, 1.92, 2.08, 'oak');
       for (let i = 0; i < 3; i++) s.push(cyl(x0 + .25 + i*.38, 1.55 + (i % 2)*.12, .05, 11.2, 13, 'pale')); s.push(cyl(x0 + .6, 1.6, .07, 11.2, 14, 'clay')); }
     s.push(box(2.55, 2.3, 0, 2.95, 2.9, 4, 'oak')); lying(s, 2.55, 2.95, 2.6, 4, .2); s.push(rod([2.95, 2.6, 7], [3.0, 2.62, 6.4], .4, 'brass'));
     return {w: 3, h: 3, solids: s}; });
   // an ale bench: a trestle table and its two benches, tankards and a candle in a jar
-  add('tx_alebench', () => { const s = []; s.push(box(.15, .75, 10, 1.85, 1.25, 11.2, 'oak')); posts(s, [[.25, .85], [1.75, .85], [.25, 1.15], [1.75, 1.15]], 0, 10, .035, 'oak');
+  add('tx_alebench', () => { const s = []; s.push(box(.1, .7, 10, 1.9, 1.3, 11.2, 'hx_weathered'));      /* (a pale worn top over its dark benches, as the mess hall's out of doors, 437) */ posts(s, [[.25, .85], [1.75, .85], [.25, 1.15], [1.75, 1.15]], 0, 10, .035, 'oak');
     bench(s, .15, 1.85, .4, .6); bench(s, .15, 1.85, 1.4, 1.6); for (let i = 0; i < 4; i++) s.push(cyl(.35 + i*.42, .88 + (i % 2)*.22, .05, 11.2, 13, 'pale')); s.push(cyl(1, 1, .05, 11.2, 13.4, 'lampglass'), sph(1, 1, 13.9, .5, 'fire', {noShadow: true, noLine: true}));
     return {w: 2, h: 2, solids: s, dims: {seat: 7.2}}; });
   // a skittle alley: a plank run between low kerbs, nine pins set at the far end, two cheeses (the throwing pieces)
@@ -733,7 +733,7 @@ const ADDS = {
 const VILLAGE_STALLS = [['tx_breadstall', 3], ['tx_fruitstall', 3], ['tx_cheesestall', 3], ['tx_meatstall', 2], ['tx_potstall', 2], ['tx_basketstall', 2], ['tx_honeystall', 2], ['tx_flowerstall', 1], ['tx_clothstall', 1], ['tx_furstall', 3], ['tx_saltstall', 2], ['tx_ropestall', 1]];
 const WHEN = {tx_yuletree: 'winter', tx_snowfort: 'winter', tx_snowman: 'winter', tx_harvestwain: 'autumn'};
 export function townDress(A){
-  const {P, kind, country, PL, objs, W, H, at, tiles, used, street, ZN, bld, yards, market, hash, entry, footOf, faced, rotOf, frontOf, FLOOR, WATER} = A;
+  const {P, kind, country, PL, objs, W, H, at, tiles, used, street, ZN, bld, yards, market, hash, entry, footOf, faced, rotOf, frontOf, FLOOR, WATER, fk} = A;
   const C = TOWN_MORE, cold = /^(snow|glacier|tundra|alpine)$/.test(country), seen = new Set(), door = new Set(A.doorOut || []), out = {swap: 0, add: 0};
   const sn = seasonOf(), inSeason = id => { const w = WHEN[id]; return !w || !sn || w === sn || (cold && w === 'winter' && sn !== 'summer'); };      /* (a winter or harvest piece only in its season, the cold countries' snow pieces all but summer; laid when the town is laid) */
   const fitsLand = id => { if (!inSeason(id)) return false; const e = entry(id); if (!e) return false; const b = e.biomes; if (!b) return !A.north; return b.includes(country) || (cold && b.includes('snow')); };      // (a northern place takes only the north's own)
@@ -755,10 +755,11 @@ export function townDress(A){
     if (f !== 'lane') return null; for (let r = 1; r <= 3; r++) for (const [d, xs, ys] of [[0, [x, x + w - 1], [y + h - 1 + r]], [1, [x + w - 1 + r], [y, y + h - 1]], [2, [x, x + w - 1], [y - r]], [3, [x - r], [y, y + h - 1]]]){
       for (let yy = ys[0]; yy <= ys[ys.length - 1]; yy++) for (let xx = xs[0]; xx <= xs[xs.length - 1]; xx++){ const i = at(xx, yy); if (i >= 0 && street[i] && tiles[i] === FLOOR) return d; } } return null; };
   // a piece put down on its own turn, or the turn that faces it the way its place wants, its footprint and a clear cell all round checked first
-  const place = (id, x, y, rot, o) => { o = o || {}; const lk = hash('txa', P.id, x, y) % 4, rots = [rot, (rot + 1) & 3, (rot + 2) & 3, (rot + 3) & 3];
+  const place = (id, x, y, rot, o) => { o = o || {}; const table = /^tx_(stonetable|alebench|beergarden)$/.test(id); if (table && o.tight) o = Object.assign({}, o, {tight: false});      /* (a table is sat at from every side: never against a wall or a fence, 437) */
+    const lk = hash('txa', P.id, x, y) % 4, rots = [rot, (rot + 1) & 3, (rot + 2) & 3, (rot + 3) & 3];
     let best = null; for (const rt of rots){ const v = faced(lk, rt), [w, h] = footOf(id, v); if (!clear(x, y, w, h, o)) continue; const d = o.face ? want(x, y, w, h, o.face) : null;
       if (d == null || frontOf(id, v) === d){ best = v; break; } if (best == null) best = v; }
-    if (best == null) return null; const q = PL.put(id, x, y, best); if (q){ seen.add(id); out.add++; } return q; };
+    if (best == null) return null; const q = PL.put(id, x, y, best); if (q){ seen.add(id); out.add++; if (table && fk) for (let yy = q.y; yy < q.y + (q.h || 1); yy++) for (let xx = q.x; xx < q.x + (q.w || 1); xx++) if (fk[at(xx, yy)] === 4) fk[at(xx, yy)] = 5; } return q; };      /* (the grass under a table trodden to earth, 437) */
   const tryIn = (R, list, n, tag, o) => { let k = 0; for (let t = 0; t < 40 && k < n; t++){ const id = pick(list, hash('txp', P.id, tag, t)); if (!id) return k; const rot = hash('txr', P.id, tag, t) & 3;
       const x = R.x + hash('txx', P.id, tag, t) % Math.max(1, R.w), y = R.y + hash('txy', P.id, tag, t) % Math.max(1, R.h); if (place(id, x, y, rot, o)) k++; } return k; };
   // the square: in its open middle ring, faced to its centre (not a round market's: its ring and the streets' ways in are kept clear)

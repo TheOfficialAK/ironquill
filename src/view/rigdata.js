@@ -174,7 +174,7 @@ export const CYCLES = {
   // the tavern's (iq-m5-076): a minstrel's lute strummed at the hip, a tankard carried at the chest, a country dance (a
   // hop and a kick, the arms swinging up and down in turn), a tankard raised in a toast
   play: [{ar: [.25, 0, 1], hd: [0, 1], tool: 'lute'}, {ar: [-.15, 0, 0], tool: 'lute'}, {ar: [.3, 0, 1], hd: [1, 1], tool: 'lute'}, {ar: [-.1, 0, 0], up: 1, tool: 'lute'}],
-  serve: [{ar: [-1.25, 1, -1], tool: 'tankard'}],
+  serve: [{ar: [-1.25, 1, -1], tool: 'tankard'}], bowl: [{ar: [-1.25, 1, -1], tool: 'bowl'}, {ar: [-1.25, 1, 0], tool: 'bowl'}],      /* a bowl of stew held at the chest (437) */
   // a fair's juggler (the user, 12 Dec, fairs: "more is always better"): the hands tossing in turn, chest high, the head up
   // following the balls (the balls drawn over them by the town's stage, view/citymap.js buskStage)
   juggle: [{ar: [-1.1, 0, -1], hd: [0, -1]}, {ar: [-.5, 0, 0], hd: [0, -1]}, {ar: [-1.25, 1, -1], hd: [1, -1]}, {ar: [-.4, 0, 0], hd: [0, -1], up: 1}],
@@ -287,9 +287,9 @@ for (const k of USE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1
 /* the poses sat on a seat (view/seating.js: a sitter is drawn at the hip, its back turned or not) */
 export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'warmsit', 'soaksit', 'pipesit', 'cardsit']);
 /* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
-export const WALK_HOLD = {serve: 'serve', sack: 'sack', pipe: 'pipe', haul: 'haul'};
+export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
-export const WORK_RATE = {juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
+export const WORK_RATE = {bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
   yawn: .36, stretch: .31, shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
   mallet: 1.5, haul: .3, hoist: .7, saw: 1.6, fish: .3, pipe: .22, pipesit: .22, sweep: 1.1, cardsit: .3, crank: .55, pump: .9, sort: .3, wash: .8, wipe: .9, tap: .35, grind: 1.4, chop: .85, scatter: .7, mend: 1.6, leanon: .2, weavesit: .9, spinsit: 1.1};
@@ -299,7 +299,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', juggle: 'juggle', serve: 'serve', toast: 'toast',
   // iq-m5-083 (view/perform.js): doing what they say
   sipsit: 'sipsit', sip: 'sip', eatsit: 'eatsit', eat: 'eat', readsit: 'readsit', read: 'read', writesit: 'writesit', dicesit: 'dicesit', talksit: 'talksit', warmsit: 'warmsit', soaksit: 'soaksit',
-  talk: 'talk', point: 'point', hold: 'hold', warm: 'warm', stir: 'stir', sack: 'sack', look: 'look', bow: 'bow', hang: 'hang', brush: 'brush', beg: 'beg', dance: 'dance',
+  talk: 'talk', bowl: 'bowl', point: 'point', hold: 'hold', warm: 'warm', stir: 'stir', sack: 'sack', look: 'look', bow: 'bow', hang: 'hang', brush: 'brush', beg: 'beg', dance: 'dance',
   // iq-m5-155 (src/world/uses.js): using the furniture
   crank: 'crank', pump: 'pump', ring: 'pump', sort: 'sort', wash: 'wash', wipe: 'wipe', tap: 'tap', grind: 'grind', chop: 'chop', scatter: 'scatter', mend: 'mend', leanon: 'leanon', weavesit: 'weavesit', spinsit: 'spinsit',
   // iq-m5-168 (view/hallmap.js): life in the Guild Quarter

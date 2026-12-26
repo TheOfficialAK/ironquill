@@ -537,6 +537,12 @@ export function footOf(id, v){ const e = C[id], f = (e && e.foot) || [1, 1]; ret
 /* has it a front (a way it faces)? and which way its front faces as built, and as placed (variant v): 0 +y, 1 +x, 2 -y, 3 -x */
 export const facingOf = id => (C[id] && C[id].facing) || null;
 export const directional = id => !!(C[id] && C[id].facing && C[id].facing !== 'free');
+/* pieces whose backs are plain boards (437; the user, 26 Dec: "weird looking turn"): seen from behind they read as a loose
+   panel, so indoors they stand with their fronts to the eye (the ways 0 and 1, backed onto the two far walls), never the
+   other way about; the placers of the Quarter's and the towns' rooms refuse them so turned (./place.js G.eye). Open racks,
+   chairs and backless benches read from every side and may face any way */
+const BLANK_BACK = /^(settle|hisettle|dresser|curio_cabinet|ledgershelf|pigeonholes|helmshelf|boltrack|goodsshelf|potionshelf|boneshelf\d?|bookcase\d?|px_shoeshelf|hx_(inglesettle|guardsettle|boothsettle|armswall|longdresser|guildshrine|librarybay|scrollrack|range|bakeoven|winerack|bootrack|toolwall|bureau|readingcarrel|sedilia|splintrack|kitrack|hayrack|platecupboard|cheeserack|applerack|meatsafe|linenpress|alecask|caskrack|trestlestack)|bx_(backbar\d|booth))$/;
+export const blankBack = (id, v) => BLANK_BACK.test(id) && (frontOf(id, v | 0) | 0) >= 2;
 export function frontOf(id, v){ const e = C[id]; if (!e || e.front == null) return null; const f0 = typeof e.front === 'function' ? e.front(lookOf(v)) : e.front; return (f0 + rotOf(id, v)) & 3; }
 /* the turn that faces id's front most nearly along (tx, ty), from the turns allowed (rots); ties go to the first */
 export function rotToward(id, look, tx, ty, rots){ const e = C[id]; if (!e || e.front == null) return 0; const f0 = typeof e.front === 'function' ? e.front(lookOf(look)) : e.front;

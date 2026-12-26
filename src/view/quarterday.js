@@ -18,7 +18,7 @@ import { bedPlan, SLEEP_IN } from '../sim/beds.js';      // who sleeps where, th
 export const QDAY = {
   jitter: .35,      // hours either way each boundary of a person's day moves, by the person and the day
   late: 1.2,        /* a person's own hours (iq-m5-435): the lark's or the owl's bedtime this many hours from the usual, the same every day (never past midnight, where one day's plan gives way to the next) */
-  rise: 1.5,       /* and their rising, with it: the lark up early, the owl late, each with a night's sleep */
+  rise: 2.1,       /* and their rising, with it: the lark up early, the owl late, each with a night's sleep (wider since 437: ten of forty were up within ten seconds) */
   drift: .15,       /* hours either way bedtime and rising move from one day to the next: a habit, near enough */
   walkH: 1.5/1.6/75,        /* hours of the Quarter's day to walk one cell (view/hallmap.js tick: 1.6 cells a second, 75 of the clock's seconds an hour, the clock at 1.5) */
   mealJitter: .55,  /* a meal's start, each their own: they drift in over an hour or so and set off at their own times, never all at once
@@ -136,6 +136,7 @@ export function pickFree(id, who, day, k, ctx){
     let wgt = L[kind] || 1; if (F.out){ if (ctx.wet >= 2) continue; if (ctx.wet === 1) wgt *= .35; if (dark) wgt *= .25; }
     if (dark && (kind === 'fire' || kind === 'drink' || kind === 'game')) wgt *= 1.6;
     if (ctx.cold && kind === 'fire') wgt *= 1.8;
+    if (ctx.hr >= 6 && ctx.hr < 12 && (kind === 'drink' || kind === 'game' || kind === 'fire' && !ctx.cold)) wgt *= .3;      /* (ale, cards and sitting by the hearth keep till after noon for most, 437) */
     if (kind === ctx.last) wgt *= .08; C.push([kind, wgt]); }
   if (!C.length) return 'chat';
   let r = hsh(String(id), day, 200 + k)*C.reduce((a, q) => a + q[1], 0); for (const [kind, wgt] of C){ if ((r -= wgt) < 0) return kind; } return C[C.length - 1][0]; }
@@ -144,7 +145,7 @@ export function pickFree(id, who, day, k, ctx){
 const MEAL_WORD = {breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner'};      /* (the midday meal is lunch, the evening's dinner: the user, iq-m5-324a) */
 const ROOM_NAME = {quarters: 'the Master Emeritus\'s house', emgarden: 'the Master Emeritus\'s garden', great: 'the great hall', tavern: 'the tavern room', archive: 'the archive', court: 'the square', garden: 'the kitchen garden', orchard: 'the orchard', chapel: 'the chapel', lodge: 'the lodge', barracks: 'the barracks', yard: 'the training field', pond: 'the pond', gate: 'the gate', guest: 'the guest house', staffhouse: 'the staff house', counting: 'the Counting House', gatelodge: 'the gate lodge', trophy: 'the trophy hall', paddock: 'the paddock', stables: 'the stables', infirmary: 'the infirmary', forge: 'the forge', vault: 'the treasure room', maproom: 'the Map Room', armoury: 'the armoury', bunkhouse: 'the Bunkhouse', dormer: 'the Dormer House', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep', mess: 'the mess hall', muster: 'the muster field', ward: 'the Garrison Ward'};
 export const roomName = id => ROOM_NAME[id] || 'the Quarter';
-export function mealWords(tag, room, ruin){ const m = MEAL_WORD[tag] || 'a meal'; return ruin ? `At ${m} round the campfire.` : `At ${m} in ${roomName(room)}${room === 'tavern' ? ', at the kitchen\'s table' : ''}.`; }
+export function mealWords(tag, room, ruin){ const m = MEAL_WORD[tag] || 'a meal'; return ruin ? `At ${m} round the campfire.` : `At ${m} in ${roomName(room)}.`; }
 export function freeWords(kind, room, mates){ const F = FREE_KINDS[kind]; if (!F) return 'Their own time.';
   const at = room ? ` in ${roomName(room)}` : '';
   if (kind === 'game') return `At a game of cards${at}.`;

@@ -71,7 +71,7 @@ export function gateInputs(g, P){ const b = beastById(g, P.beast) || {kind: P.ki
 /* it is over: out is the raid's record (sim/vault.js settleRaid) */
 export function settleGate(g, L, out){
   const res = L.result, RL = g.realm, b = beastById(g, L.beast), t = g.clock || 0, gr = gradeOfLevel(guildLevel(g)), nm = b ? beastName(b) : L.name, H = {k: 'beast', id: L.beast, res, names: L.inputs.defenders.map(d => d.name).filter(n => g.heroes[n])};
-  { const M = fixMon(g); M.next = Math.max(M.next || 0, t + SPILL.gap/2*DAY); }      // (a horde does not follow on its heels)
+  { const M = fixMon(g); M.next = Math.max(M.next || 0, t + 20*DAY); }      // (a horde does not follow on its heels)
   out.mon = true; out.beast = L.beast; out.wrecked = res.wrecked || []; out.wiped = !!res.wiped;
   const lost = !res.won && L.harsh, until = out.wrecked.length ? wreckRooms(g, out.wrecked, lost ? LOST.days : 1) : 0, names = out.wrecked.map(id => `the ${ROOMS[id].name}`), rooms = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] || '', days = Math.max(1, Math.round((until - t)/DAY)), after = rooms ? ` ${The(rooms)} ${names.length > 1 ? 'are' : 'is'} wrecked: the masons need about ${days} day${days === 1 ? '' : 's'}.` : '';
   if (res.won && b){ delete b.gate; const S = beastShare(g, b, H.names, 1, res, null, {gate: gr*gr}); out.renown = S.renown; rankPrize(g, H, true); if (after) feed(g, after.trim(), {replay: L.start}); }

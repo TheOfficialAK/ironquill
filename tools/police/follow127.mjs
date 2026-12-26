@@ -124,6 +124,16 @@ export async function squads(){
     if (w1[nm] != null) out.push(F('error', 'squads', `A fifth seat was filled by the Steward (${nm}) before the player chose.`, at, 'A new seat is suggested, the player picks (13 Dec).'));
     for (const q of L){ const P = SQ.seatPicks(g, q, 3); if (P.some(n => w1[n] != null)) out.push(F('error', 'squads', `${q.name}'s open seat suggests a hero already in a squad (${P.join(', ')}).`, at)); else if (!P.includes(nm)) out.push(F('error', 'squads', `${q.name}'s open seat does not suggest the free cleric.`, at)); }
     if (L[0]){ SQ.moveToSquad(g, nm, L[0].id); if (!L[0].members.includes(nm)) out.push(F('error', 'squads', 'ADD on an open seat did not seat the hero.', at)); } }
+  // a paladin is no true healer in a squad (the user, 26 Dec): a new squad under one takes the free cleric too; one with
+  // only a paladin and a seat to fill takes a free cleric before a stronger fighter; its open seat suggests the cleric first
+  { const RULE = 'A paladin is no true healer in a squad (26 Dec).', has = (g, q) => q.members.some(n => g.heroes[n].cls === 'cleric');
+    const {g} = await make(1437, ['cleric', 'ranger', 'mage', 'rogue', 'berserker', 'paladin']); g.rooms.barracks = 0; SQ.squadsHour(g, {}); const q = (g.squads.list || [])[0];
+    if (!q || !q.members.some(n => g.heroes[n].cls === 'paladin')) out.push(F('error', 'squads', 'The paladin case could not be set up: no squad formed round the paladin.', at));
+    else { if (!has(g, q)) out.push(F('error', 'squads', `A squad formed round a paladin without the free cleric (${q.members.map(n => g.heroes[n].cls).join(', ')}).`, at, RULE));
+      const cle = q.members.find(n => g.heroes[n].cls === 'cleric'); if (cle){ q.trip = null; q.members = q.members.filter(n => n !== cle); const base = g.heroes[q.leader];
+        const strong = 'TestS Ashgrove5'; g.heroes[strong] = Object.assign(JSON.parse(JSON.stringify(base)), {cls: 'berserker', duty: 'party', lv: 30}); g.heroes[cle].lv = 3;
+        const P = SQ.seatPicks(g, q, 3); if (P[0] !== cle) out.push(F('error', 'squads', `An open seat beside a paladin suggests ${P[0]} before the free cleric.`, at, RULE));
+        SQ.squadsHour(g, {}); if (!q.members.includes(cle)) out.push(F('error', 'squads', 'A squad with only a paladin filled its seat with a fighter while a cleric was free.', at, RULE)); } } }
   // a healer at five strong (the owner, 14 Dec): a fifth seat in a squad with nobody to heal is suggested only to those who
   // heal, a cleric first; a hand MOVE that would break it is refused; a rival party of five with none goes four strong
   { const {g} = await make(1408, ['knight', 'ranger', 'mage', 'rogue', 'knight', 'bard', 'ranger', 'berserker']); g.rooms.barracks = 1; g.realm.rank = 'D';

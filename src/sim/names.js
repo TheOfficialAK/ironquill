@@ -30,12 +30,15 @@ const FAMILY = ['Ashby', 'Blackwood', 'Cray', 'Dunmore', 'Ellery', 'Fenwick', 'G
   'Ackroyd', 'Blenkin', 'Coverdale', 'Dobb', 'Emsley', 'Fothergill', 'Grimsdale', 'Heslop', 'Kettleby', 'Mawson'];
 const BYNAME = ['the Younger', 'the Elder', 'Half-Hand', 'of the Fen', 'of Greywater', 'Two-Rivers', 'Longstride', 'the Quiet', 'Ironside', 'Lightfoot', 'the Red', 'Stonebrow', 'of the Barrows', 'Oathkeeper'];
 
+/* those let go from the guild keep their names: nobody new, here or in another guild, is given one (437) */
+const letGoNames = g => ((g.realm && g.realm.letGo) || []).map(e => e.name);
 /* every name in use in the realm now */
 export function namesInUse(g){
   const used = new Set(Object.keys(g.heroes || {}));
   for (const p of g.recruits || []) used.add(p.name);
   for (const c of (g.realm && g.realm.couriers && g.realm.couriers.list) || []) if (c.state !== 'done'){ for (const p of c.recruits || []) used.add(p.name); for (const p of (c.cargo && c.cargo.recruits) || []) used.add(p.name); for (const o of c.orders || []) if (o.rec) used.add(o.rec.name); }      // recruits on their way to the hall (sim/couriers.js)
   const RV = g.realm && g.realm.rivals; if (RV) for (const q of RV.list){ if (q.leader) used.add(q.leader); for (const h of q.heroes || []) if (h.name) used.add(h.name); }
+  for (const n of letGoNames(g)) used.add(n);
   used.parts = guildParts(g);
   return used;
 }
@@ -66,7 +69,7 @@ export function leaderName(r, used){ return heroName(r, r.pick(Object.keys(FIRST
 /* rival heroes from before names existed get theirs (and leaders that repeat another guild's get a fresh one) */
 export function nameRivals(g){
   const RV = g.realm && g.realm.rivals; if (!RV) return;
-  const used = new Set(Object.keys(g.heroes || {})), leaders = new Set();
+  const used = new Set([...Object.keys(g.heroes || {}), ...letGoNames(g)]), leaders = new Set();
   for (const q of RV.list) for (const h of q.heroes || []) if (h.name) used.add(h.name);
   for (const q of RV.list){ const r = rng(hashSeed('names', q.id, g.realm.seed || 0));
     if (!q.leader || leaders.has(q.leader) || used.has(q.leader)) q.leader = leaderName(r, used); leaders.add(q.leader); used.add(q.leader);

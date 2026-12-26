@@ -7,7 +7,7 @@
    others may not names a reason from the rules (src/world/rules.js REASONS), which lifts only the checks it names.
    It takes no random numbers of its own: the caller's stream (sim layouts) or a hash (views) chooses, so a layout
    replays exactly. Every placement goes in a ledger the policing reads (tools/police/world.mjs). No DOM. */
-import { entry, blockOf, footOf, lightOf, isLow, DIRS, faced, lookOf, rotOf, rotsToward, mirrorOf, frontOf } from './catalogue.js';
+import { entry, blockOf, footOf, lightOf, isLow, DIRS, faced, lookOf, rotOf, rotsToward, mirrorOf, frontOf, blankBack } from './catalogue.js';
 import { REASONS } from './rules.js';
 import { ruleBreak, ruleHelpers } from './placerules.js';      // the atlas's rules, for a grid that names its zone (place2)
 import { pieceRules } from './atlasrules.js';
@@ -100,7 +100,7 @@ export function placer(G){
         else { const f0 = E0.front, cand = E0.mirror ? [f0, mirrorOf(f0)] : [0, 1, 2, 3]; let bs = -1e9;
           for (const d of cand){ const s = DIRS[d][0]*want[0] + DIRS[d][1]*want[1]; if (s > bs + 1e-9){ bs = s; face = d; } } if (E0.mirror) flip = face !== f0; } } }
     const r = P.fits(id, x, y, v, face != null && o.faceDir == null ? Object.assign({}, o, {faceDir: face}) : o);
-    if (r){ P.why = r; P.refused[r] = (P.refused[r] || 0) + 1; return null; }
+    if (r || (G.eye && blankBack(id, v) && G.eye(at(x, y)))){ const why = r || 'turned'; P.why = why; P.refused[why] = (P.refused[why] || 0) + 1; return null; }      /* (G.eye: the rooms seen into, where a plain back never faces the eye, 437) */
     const E = entry(id) || {k: 'sprite'}, [w, h] = o.foot || footOf(id, v), cells = [];
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) cells.push(at(xx, yy));
     let item;

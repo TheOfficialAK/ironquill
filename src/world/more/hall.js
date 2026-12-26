@@ -229,8 +229,8 @@ export const HALL = {
   hx_applerack: {g: 'furniture', foot: [2, 1], turns: 4, cm: [130, 144], front: [0, 'wall'], zones: Z, life: {use: 'work', n: 1},
     use: ['sort', 0.5, 'the apples looked over and a bad one taken out', {by: 'cook|gardener|trader|seller|stallholder|storekeeper|factor', hall: ['cook', 'gardener']}]},
   // the mess
-  hx_messboard: {g: 'furniture', foot: [3, 2], turns: 4, cm: [90, 100], front: [0, 'centre'], solo: true, zones: Z, life: {use: 'eat', n: 6},
-    seat: {spots: [[0.5, 0.3], [1.5, 0.3], [2.5, 0.3], [0.5, 1.7], [1.5, 1.7], [2.5, 1.7]], face: 'any', h: 6.6, what: 'the mess table, its forms fixed either side, room for six'}},
+  hx_messboard: {g: 'furniture', foot: [3, 1], turns: 4, cm: [85, 125], front: [0, 'free'], zones: Z, life: {use: 'eat', n: 6},
+    use: ['wipe', 0.38, 'laid out of doors for a dry day and wiped down after', {hall: ['cook', 'novice']}]},
   hx_hatchcounter: {g: 'furniture', foot: [2, 1], turns: 4, cm: [193, 213], front: [0, 'wall'], zones: Z, life: {use: 'eat', n: 2},
     use: ['wipe', 0.45, 'bowls filled at the hatch', {by: 'cook', hall: ['cook', 'porter', 'hero']}]},
   hx_messbell: {g: 'furniture', foot: [1, 1], turns: 4, cm: [219, 243], front: [0, 'free'], zones: Z, life: {use: 'gather', n: 1},
