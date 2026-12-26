@@ -49,7 +49,7 @@ const SITES = [
   ['src/view/hud.js', /ask\(\{title: `Salvage \$\{the\(it\.name\)\}\?`/, 'a fine piece\'s SALVAGE'],
   ['src/view/hud.js', /askFirst\(this, \{title: `\$\{n\}: the path of the/, 'a path'],
   ['src/view/hud.js', /askFirst\(this, \{title: `Start building/, 'START BUILDING'],
-  ['src/view/hud.js', /askFirst\(this, \{title: `Order \$\{F\.name\}/, 'a finishing touch'],
+  ['src/view/hud.js', /askFirst\(this, \{title: `Order \$\{lowerA\(F\.name\)\}/, 'a finishing touch'],
   ['src/view/hud.js', /askFirst\(this, \{title: `Buy \$\{N\.name\}\?`/, 'the stables\' BUY'],
   ['src/view/makerssheet.js', /askFirst\(h, \{title: `Buy \$\{C\.name\}\?`/, 'a maker\'s BUY'],
   ['src/view/raidsheet.js', /askFirst\(h, \{title: `Raise the walls/, 'the walls'],
