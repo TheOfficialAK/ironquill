@@ -28,7 +28,7 @@ import { glow } from '../gfx/draw.js';
 import { text as ftext, textWidth } from '../gfx/font.js';
 import { SITES, NODES, MAP_ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, weatherAt, HOUR, DAY, along, route, siteById, rankIndex } from '../sim/realm.js';
 import { partyAt, grandOf } from '../sim/trip.js';
-import { partyOf, rivalAt, tripsOf } from '../sim/rivals.js';
+import { homeHands, partyOf, rivalAt, tripsOf } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
 import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE, WALK_PX, TRAVEL, NORTH_PLACES, ICE_ROADS, WORLD_NODES } from '../sim/world.js';
 import { MAP_TOP } from '../sim/realm.js';      // the northern band's top (iq-m5-187)
@@ -1905,7 +1905,7 @@ export class RealmMap {
       if (q && RP.road){ const path = roadPath(RP.road), bf = bandF(RP.road, ra), camp = ra.mode === 'camp' || ra.phase === 'home';      /* (mustering outside their home until they set out) */
         const [wx, wy] = along(path, bf), [x, y] = S(wx, wy);
         if (x >= -40 && x <= vw + 40 && y >= -30 && y <= vh + 30){ this._rivShown++;
-          const cols = q.banner.cols, hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(6, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
+          const cols = q.banner.cols, hs = homeHands(q, g.clock || 0).slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(6, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
           this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
           if (camp){ const [, , cdx, cdy] = along(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
           else drawFile(c, S, path, bf, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.9, lit ? lamps : null, 7); } } }
@@ -1914,7 +1914,7 @@ export class RealmMap {
     for (const J of raidersAll(g).slice(1)){ const ra = J.at, q = ra && ra.phase !== 'gate' && (R.rivals ? R.rivals.list : []).find(z => z.id === J.id); if (!q || !J.road || (this._rivShown || 0) >= 2) continue;
       const path = roadPath(J.road), bf = bandF(J.road, ra), camp = ra.mode === 'camp' || ra.phase === 'home';
       const [wx, wy] = along(path, bf), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; this._rivShown = (this._rivShown || 0) + 1;
-      const cols = q.banner.cols, hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(5, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
+      const cols = q.banner.cols, hs = homeHands(q, g.clock || 0).slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(5, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
       this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
       if (camp){ const [, , cdx, cdy] = along(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
       else drawFile(c, S, path, bf, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : null})), t, q.id*1.9, lit ? lamps : null, 7); }
