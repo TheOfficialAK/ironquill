@@ -277,11 +277,13 @@ function rivalsDay(g, r){
 /* (q may be an ambush's record: {id, banner: {cols}}) */
 function feed(g, text, q, bad){ const R = g.realm; q = q || {}; R.feed.push({day: dayNo(g), text, rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 
-/* the leaderboard: every living guild and the player's, by renown */
+/* the leaderboard: every living guild and the player's, by renown. `lv`: the level of a guild's best party, read the same
+   way for every guild (26 Dec: theirs was the mean of all their hands and ours our middle hero, so neither said how strong
+   a guild is, and a hall full of new hands made it look weak) */
+const partyLv = hs => { const L = hs.map(h => h.lv || 1).sort((a, b) => b - a).slice(0, 6); return Math.round(L.reduce((a, v) => a + v, 0)/Math.max(1, L.length)) || 1; };
 export function leaderboard(g){
-  const R = g.realm, rows = (R.rivals ? R.rivals.list.filter(q => q.alive) : []).map(q => ({name: q.name, rank: q.rank, renown: q.renown, lv: Math.round(avgLv(q)), heroes: q.heroes.length, best: q.best, stand: q.stand, banner: q.banner, style: q.style, id: q.id}));
-  const lv = Object.values(g.heroes).map(h => h.lv || 1).sort((a, b) => a - b);
-  rows.push({name: g.name || DEFAULT_NAME, you: true, rank: R.rank, renown: R.renown, lv: lv[Math.floor(lv.length/2)] || 1, heroes: Object.keys(g.heroes).length, best: Math.max(0, ...SITES.filter(s => R.sites[s.id] && R.sites[s.id].clears).map(s => s.grade))});
+  const R = g.realm, rows = (R.rivals ? R.rivals.list.filter(q => q.alive) : []).map(q => ({name: q.name, rank: q.rank, renown: q.renown, lv: partyLv(q.heroes), heroes: q.heroes.length, best: q.best, stand: q.stand, banner: q.banner, style: q.style, id: q.id}));
+  rows.push({name: g.name || DEFAULT_NAME, you: true, rank: R.rank, renown: R.renown, lv: partyLv(Object.values(g.heroes)), heroes: Object.keys(g.heroes).length, best: Math.max(0, ...SITES.filter(s => R.sites[s.id] && R.sites[s.id].clears).map(s => s.grade))});
   return rows.sort((a, b) => b.renown - a.renown);
 }
 /* a rival party at the same entrance as the guild's: help with the boss, a race for the vault, or a rescue */
@@ -350,7 +352,7 @@ export function charterAnswer(g){ const Q = g.realm.request, C = g.charter || {}
 /* ---------------------------------------------------------------- the other guilds fleshed out (iq-m5-054, the user's points
    18 and 11): what each guild has done (its deeds), what has passed between it and the player's guild (its history, from
    which a rivalry grows: every meeting on the road, in a dungeon or a town, every request, raid and ambush moves its
-   standing and is remembered), the leaderboards the plan named (renown, the deepest grade cleared, the fastest clear of
+   standing and is remembered), the board the plan named (renown; until 26 Dec the deepest grade cleared and the fastest clear of
    it), and the guild's one way to strike at a rival on the road before M6: an ambush laid for its next party. */
 export const STYLE_WORD = {raider: 'Raiders: they take what others have, and raid halls.', trader: 'Traders: they buy, sell and share the road.', builder: 'Builders: careful, many heroes, slow and sure.', glory: 'Glory hunters: the hardest dungeons, first.'};
 export const STAND_WORD_LINE = {Nemesis: 'They hate the guild: they raid its hall when they can, and block its roads.', Rival: 'They resent the guild: hard words on the board, and sometimes the road blocked.', Neutral: 'Neither friend nor foe.', Friendly: 'They like the guild: they share fires, maps and news.', Ally: 'Sworn friends: they help with bosses and never raid the hall.'};
@@ -369,16 +371,15 @@ export function touchRival(g, q, d, kind, text, say){
     const line = worse ? `${q.name} now count the «G» as ${now === 'Nemesis' ? 'their nemesis' : now === 'Rival' ? 'a rival' : now.toLowerCase()}.` : `${q.name} think better of the «G»: ${now === 'Ally' ? 'allies now' : now === 'Friendly' ? 'friends now' : 'no longer enemies'}.`;
     if (say) say(line, {rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad: worse}); else feed(g, line, q, worse); }
 }
-/* the leaderboards: renown (the board), the deepest grade cleared (then clears), and the fastest clear at that grade */
+/* the boards: the guilds by renown, and up and down the Unending; `clears`: every clear by any of a guild's parties, ours
+   the Company's and every squad's */
 export function boards(g){
   const rows = leaderboard(g), R = g.realm, L = (R.rivals ? R.rivals.list : []);
-  for (const r of rows){ if (r.you){ let fast = null; for (const s of SITES){ const st = R.sites[s.id]; if (st && st.fast && s.grade === r.best && (fast == null || st.fast < fast)) fast = st.fast; } r.fast = fast; r.clears = SITES.reduce((a, s) => a + ((R.sites[s.id] || {}).clears || 0), 0); continue; }
-    const q = L.find(z => z.id === r.id) || {}; r.fast = q.fast && q.fast.grade === r.best ? q.fast.min : null; r.clears = q.clears || q.kills || 0; }
+  for (const r of rows){ if (r.you){ r.clears = SITES.reduce((a, s) => a + ((R.sites[s.id] || {}).clears || 0), 0); continue; } const q = L.find(z => z.id === r.id) || {}; r.clears = q.clears || q.kills || 0; }
   /* the Unending's two boards (R10, U6): each guild's best floor up the Spire and down the Roots, this season and all time */
   const UR = (R.unending && R.unending.records) || null, sn = (g.themes && g.themes.n != null) ? g.themes.n : null, tower = way => { if (!UR) return [];
     return rows.map(r => { const c = (UR[way] || {})[r.you ? 'you' : 'q' + r.id]; return c && c.floor ? Object.assign({}, r, {floor: c.floor, season: c.sn === sn ? c.sfloor || 0 : 0, with: c.with || []}) : null; }).filter(Boolean).sort((a, b) => b.floor - a.floor || b.season - a.season || b.renown - a.renown); };
-  return {renown: rows, deepest: rows.slice().sort((a, b) => (b.best || 0) - (a.best || 0) || (b.clears || 0) - (a.clears || 0) || b.renown - a.renown),
-    fastest: rows.filter(r => r.best && r.fast != null).sort((a, b) => b.best - a.best || a.fast - b.fast), spire: tower('spire'), roots: tower('roots'), tower: !!(R.unending && R.unending.opened)};
+  return {renown: rows, spire: tower('spire'), roots: tower('roots'), tower: !!(R.unending && R.unending.opened)};
 }
 /* ---------------------------------------------------------------- an ambush on the road (the user's point 11: "an option to
    raid or attack (making rivals)"; raiding halls stays M6)

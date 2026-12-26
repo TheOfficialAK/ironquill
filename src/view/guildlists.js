@@ -6,8 +6,7 @@
      NONE HIRED YET and LATER (view/householdsheet.js householdTab);
    - couriersHead, courierPlacesList: COURIERS: who is on the road and the soonest home, then the towns a courier can go
      to, the Company's own first, then the nearest (view/servicesheet.js couriersTab);
-   - guildsGroups, standOfRow: OTHER GUILDS: the guild's own place first, then the other guilds by how they stand with it,
-     ALLIES, FRIENDLY, NEUTRAL, RIVALS, NEMESIS, each keeping its place on the board (view/hud.js ranksSheet);
+   - standOfRow: how a guild on RAIDS' GUILDS list stands with ours (view/raidsheet.js guildsBlocks);
    - housesHead, houseNext: NOBLE HOUSES: the houses' favour first, each with what its next step gives (view/hud.js
      housesTab). */
 import { period, IN_KINDS, OUT_KINDS } from '../sim/ledger.js';
@@ -71,15 +70,8 @@ export function courierPlacesList(G){
     .sort((a, b) => (b.here - a.here) || a.hours - b.hours || a.name.localeCompare(b.name)); }
 
 /* ---------------------------------------------------------------- the other guilds */
-export const GUILD_GROUPS = [['Ally', 'ALLIES', 'guildsGroup:ally'], ['Friendly', 'FRIENDLY', 'guildsGroup:friendly'], ['Neutral', 'NEUTRAL', 'guildsGroup:neutral'], ['Rival', 'RIVALS', 'guildsGroup:rival'], ['Nemesis', 'NEMESIS', 'guildsGroup:nemesis']];
 /* how a guild on the board stands with ours: a sworn pact counts as an ally whatever the number */
 export function standOfRow(G, r){ const pacts = ((G.realm && G.realm.together) || {}).pacts || []; return pacts.some(p => p.id === r.id) ? 'Ally' : standWord(r.stand || 0); }
-/* the board's rows in groups: [[key, title, tip, [{r, at}]]] (at: the place on the board, from 1); the guild's own first */
-export function guildsGroups(G, rows){
-  const at = rows.map((r, i) => ({r, at: i + 1})), me = at.filter(q => q.r.you), out = [];
-  if (me.length) out.push(['you', 'YOUR GUILD', 'guildsGroup:you', me]);
-  for (const [k, t, tip] of GUILD_GROUPS){ const L = at.filter(q => !q.r.you && standOfRow(G, q.r) === k); if (L.length) out.push([k, t, tip, L]); }
-  return out; }
 
 /* ---------------------------------------------------------------- the noble houses */
 /* what a house's next step of favour gives, in words (null at the top) */

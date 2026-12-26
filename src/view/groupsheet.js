@@ -30,6 +30,7 @@ import { beastBlocks } from './huntsheet.js';      // the beast's card's actions
 import { sightById, sightLines } from '../sim/sights.js';      // a sight by the road (iq-m5-309)
 import { raidersAt, raidCountdown } from '../sim/vault.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
+import { ownGuildBlocks } from './raidsheet.js';
 import { chip } from './header.js';      // OPEN IN THE FINDER under WHAT THEY SAY (the menu merges, 15 Dec)
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
 import { courierLine } from '../sim/couriers.js';
@@ -190,8 +191,9 @@ function theySay(h, g, x, w, q, B){ const G = h.guild, L = theySayOf(G, q);
 
 /* a guild's page */
 export function rivalSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, m = h.modal, R = G.realm, q = ((R.rivals || {}).list || []).find(z => z.id === m.id), B = [];
-  panel(g, x, y, w, ht, 'A GUILD'); closeBtn();
+  const G = h.guild, m = h.modal, R = G.realm, own = m.id === 'you', q = own ? null : ((R.rivals || {}).list || []).find(z => z.id === m.id), B = [];
+  panel(g, x, y, w, ht, own ? 'OUR GUILD' : 'A GUILD'); closeBtn();
+  if (own){ h.pagedBlocks(g, 'rival_you', ownGuildBlocks(h, g, x, w), x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }      // our own row on RAIDS' GUILDS: the ranks and what the next asks for (view/raidsheet.js, 26 Dec)
   if (!q){ B.push(h.tb(g, 'That guild is no more.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'rival', B, x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   nameBlock(h, g, x, w, q, B);
   // their leader's bust (iq-m5-185): their look, the guild's colour on the tabard, a face by how the guilds stand
