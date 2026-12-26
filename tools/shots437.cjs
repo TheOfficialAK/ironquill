@@ -18,6 +18,10 @@ const S = [
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage(); p.on('pageerror', e => console.log('ERR', String(e).slice(0, 300))); p.on('console', m => m.type() === 'error' && console.log('con', m.text().slice(0, 200)));
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); const run = js => p.evaluate(async js => (new Function('return (async () => {' + js + '})()'))(), js);
   await run(`try { localStorage.setItem('ironquill.tips', JSON.stringify({hall: 1, town: 1, tips: 1, realm: 1})); } catch (e) {} const q = window.__iq; q.startTest && q.startTest(null); q.setSpeed(0); q.guild.realm.welcomed = true; let k = 0; while (!q.run && k++ < 300) q.advance(300); q.step(400);`);
+  const shot = n => !NAMES || NAMES.split(',').includes(n) ? p.screenshot({path: `${DIR}/${n}.jpg`, type: 'jpeg', quality: 72}) : null;
+  // the damage table: a second fight on, then the quiet after it (and the total)
+  await run(`const q = window.__iq; q.hud.modal = null; const till = f => { let n = 0; while (q.run && !q.run.result && !f() && n++ < 4000) q.step(5); }; till(() => q.run.inFight); till(() => !q.run.inFight); till(() => q.run.inFight); q.step(120);`); await p.waitForTimeout(4500); await shot('meterfight');
+  await run(`const q = window.__iq; let n = 0; while (q.run && !q.run.result && q.run.inFight && n++ < 4000) q.step(5); q.step(60);`); await p.waitForTimeout(4500); await shot('metertotal');
   await run(guild);
-  for (const [n, js] of S){ await run(setup + js); await p.waitForTimeout(n === 'hall' ? 6000 : 2500); if (!NAMES || NAMES.split(',').includes(n)) await p.screenshot({path: `${DIR}/${n}.png`}); }
+  for (const [n, js] of S){ await run(setup + js); await p.waitForTimeout(n === 'hall' ? 6000 : 2500); await shot(n); console.log('shot', n); }
   console.log('why', await run('return window.__why')); await b.close(); })();
