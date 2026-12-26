@@ -7689,3 +7689,8 @@ The user: "Only when losing", "Yes, half circle", "Yes, all three". One branch, 
 - Talk: a party asked along, on the road, our own squad inside, the great hall (counts and kinds only).
 - Pace: a contract in a large dungeon takes about 1.4 to 1.7 times as long as in 434 (`sim/away.js LARGE_AWAY` for the summary), so its clear is worth more renown (`sim/guild.js LARGE_RENOWN`). Rank C on the long road, 434 then now: seed 4100 day 485 and 478, 6100 463 and 523, 8400 497 and 518, 1234 488 and 556 (average 483 and 519); baseline untouched.
 - Checks `tools/police/bring438.mjs` (large floors, the invite) and its canary.
+
+## iq-m5-438: the release's own changes (27 Dec)
+
+- **The join.** Parties and large dungeons (`claude/large-dungeons-438-mm1igf` @3a7e5367) onto iq-m5-437 (@9207d957). Two seams between 437's squad sent to a stirring dungeon and 438's squads brought along: a squad he sent to a stirring dungeon is never offered or turned for anything else while on its road (`sim/squadway.js startOf`, `notFreeWhy`: call it back first), and a squad going in with the Company says so where a call for squads refuses it (`sim/callsquads.js busyWhy`). A case for the first in `tools/police/stir437.mjs`.
+- **The pace guard judges rank C by eight games** (the user, 26 Dec; `tools/police/pace.mjs PACE.avg`, `average`, `compareAvg`): the same limit, 15% either way of day 480 (408 to 552). A game not there by day 560 counts as day 565. The first founder at level 20 and 40, rank D and renown on day 300 stay game by game on the two stored seeds; the stored values did not move. Each game is a process of its own, three at once. 437's one-off waiver is struck from `tools/police/known.json`.
