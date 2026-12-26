@@ -22,7 +22,7 @@ const COMPANY = /cookpot|^pot$|spit|fireirons|logbasket|firewood|kettle|hx_heart
 /* seats and what a seat faces (as src/world/seats.js SEAT_LIKE and FOCUS read them; kept here so the sim need not load the
    view's seating): a seat faces open floor or what it is sat at, never the side of a lantern, a woodstack or a rack */
 export const SEATY = /^(?!bld_).*((?<!work|oil)bench|stool|settle(?!r)|chair|pew|seat|f_log$|f_stump$)/;
-export const FOCUSY = /^(f_table|f_desk|f_maptable|longtable|trestleboard|feasttable\d|hightable\d|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel|.*table.*|.*desk.*|.*hearth.*|.*fire.*|.*altar.*|.*lectern.*|.*bucket.*|.*spa_.*)$/;      // (a sauna's bench faces its water bucket)
+export const FOCUSY = /^(f_table|f_desk|f_maptable|longtable|trestleboard|bx_pubtable|bx_servery|barcounter\d|feasttable\d|hightable\d|hx_messboard|f_hearth|f_stove|campfire|f_cookfire|firepit|fountain|fountain_small|fountain_grand|well|f_altar|cookpot|loom|spinwheel|.*table.*|.*desk.*|.*hearth.*|.*fire.*|.*altar.*|.*lectern.*|.*bucket.*|.*spa_.*)$/;      // (a sauna's bench faces its water bucket)
 /* a thing that stands (takes a cell to the eye and the foot), as opposed to what lies flat or is walked over */
 export const stands = id => { const e = entry(id); return !!e && !FLATK.has(e.k) && e.b !== 'walk'; };
 /* what parts a room to the eye: it stands, and is neither growing (grass, a bush, a tree: the ground's own) nor a run built

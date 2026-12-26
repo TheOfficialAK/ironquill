@@ -136,6 +136,7 @@ export function pickFree(id, who, day, k, ctx){
     let wgt = L[kind] || 1; if (F.out){ if (ctx.wet >= 2) continue; if (ctx.wet === 1) wgt *= .35; if (dark) wgt *= .25; }
     if (dark && (kind === 'fire' || kind === 'drink' || kind === 'game')) wgt *= 1.6;
     if (ctx.cold && kind === 'fire') wgt *= 1.8;
+    if (ctx.hr >= 6 && ctx.hr < 12 && (kind === 'drink' || kind === 'game' || kind === 'fire' && !ctx.cold)) wgt *= .3;      /* (ale, cards and sitting by the hearth keep till after noon for most, 437) */
     if (kind === ctx.last) wgt *= .08; C.push([kind, wgt]); }
   if (!C.length) return 'chat';
   let r = hsh(String(id), day, 200 + k)*C.reduce((a, q) => a + q[1], 0); for (const [kind, wgt] of C){ if ((r -= wgt) < 0) return kind; } return C[C.length - 1][0]; }
@@ -144,7 +145,7 @@ export function pickFree(id, who, day, k, ctx){
 const MEAL_WORD = {breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner'};      /* (the midday meal is lunch, the evening's dinner: the user, iq-m5-324a) */
 const ROOM_NAME = {quarters: 'the Master Emeritus\'s house', emgarden: 'the Master Emeritus\'s garden', great: 'the great hall', tavern: 'the tavern room', archive: 'the archive', court: 'the square', garden: 'the kitchen garden', orchard: 'the orchard', chapel: 'the chapel', lodge: 'the lodge', barracks: 'the barracks', yard: 'the training field', pond: 'the pond', gate: 'the gate', guest: 'the guest house', staffhouse: 'the staff house', counting: 'the Counting House', gatelodge: 'the gate lodge', trophy: 'the trophy hall', paddock: 'the paddock', stables: 'the stables', infirmary: 'the infirmary', forge: 'the forge', vault: 'the treasure room', maproom: 'the Map Room', armoury: 'the armoury', bunkhouse: 'the Bunkhouse', dormer: 'the Dormer House', captains: 'Captains\' Row', longbarracks: 'the Long Barracks', keep: 'the Garrison Keep', mess: 'the mess hall', muster: 'the muster field', ward: 'the Garrison Ward'};
 export const roomName = id => ROOM_NAME[id] || 'the Quarter';
-export function mealWords(tag, room, ruin){ const m = MEAL_WORD[tag] || 'a meal'; return ruin ? `At ${m} round the campfire.` : `At ${m} in ${roomName(room)}${room === 'tavern' ? ', at the kitchen\'s table' : ''}.`; }
+export function mealWords(tag, room, ruin){ const m = MEAL_WORD[tag] || 'a meal'; return ruin ? `At ${m} round the campfire.` : `At ${m} in ${roomName(room)}.`; }
 export function freeWords(kind, room, mates){ const F = FREE_KINDS[kind]; if (!F) return 'Their own time.';
   const at = room ? ` in ${roomName(room)}` : '';
   if (kind === 'game') return `At a game of cards${at}.`;

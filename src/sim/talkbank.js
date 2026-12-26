@@ -42,6 +42,7 @@ const STATS_K = ['str', 'dex', 'int', 'wil', 'vit'];
 import { seasonAt } from './calendar.js';
 import { BEDS, LODGINGS } from './hall.js';
 import { hallCondition, hallStage } from './hallstage.js';
+import { wardOn } from './hallgrid.js';      /* the Garrison Ward, whose mess hall this is (437) */
 import { fillWord, vaultFill } from './vaultfill.js';      // the treasure room by what it holds (iq-m5-311)
 import { freshBacks } from './backs.js';
 import { SETS as ITEM_SETS } from './setdata.js';
@@ -1244,6 +1245,13 @@ export const TOPICS = [
       ['bill|Why\'s only one mason on the wall?', 'Ask the Steward. Then ask his purse.'], ['bill|wry|Could we mend it ourselves?', 'I\'ve seen the shelf you put up. No.']),
     folk: L('taken|They say the things from {site} went home with the guild\'s own gear.', 'low|I heard the hall was lost. They don\'t look themselves, poor things.', 'bill|The masons are up at the hall still. In no hurry, from what I saw.'),
     house: L('taken|I had the stash all in order, too. I know every piece that\'s gone.', 'low|I\'ve put honey in the porridge. It\'s that sort of week.', 'bill|I give the masons their dinner. It\'s all they\'ve been given so far.')},
+  /* the mess hall in the Garrison Ward (437): around a meal, and the quiet after it */
+  {id: 'mess_meal', feat: ['iq-m5-437'], where: 'hall', w: .8,
+    live: g => { if (!wardOn(g)) return null; const h = Math.floor(((g.clock || 0) % DAY)/HOUR); return h === 12 || h === 13 || h === 18 || h === 19 ? {k: 'meal'} : h === 14 || h === 20 || h === 21 ? {k: 'after'} : null; },
+    say: L('meal|What\'s in the big pot today? It smells of leeks.', 'meal|wry|First in the line gets the meat. Last gets the stories.', 'meal|weary|A hot bowl and somewhere to sit. That\'s all I want.', 'meal|Save me the end of the bench, would you?',
+      'after|I ate too fast again.', 'after|wry|That was the best burnt bread I\'ve had all week.', 'after|Rinse your own bowl. Osmund counts them.'),
+    ex: L(['meal|Is there any bread left?', 'If you run.'], ['meal|Room for one more there?', 'Squeeze in. Mind the elbow.'], ['after|Did you try the stew?', 'Twice. Don\'t tell the cook.'], ['after|Who left a bowl on the bench?', 'Not me. I licked mine clean.']),
+    house: L('meal|One ladle each, then see what\'s left.', 'after|Forty bowls out, thirty-nine back. It\'s always thirty-nine.')},
   {id: 'war_aftermath', feat: ['iq-m5-276'], where: 'hall', w: 1.1,
     live: g => { const A = g.realm && g.realm.raids && g.realm.raids.after; if (!A || A.mon || (g.clock || 0) >= A.until) return null; return {k: A.lost ? 'lost' : 'held', won: !A.lost, rival: A.by}; },
     say: L('lost|gloomy|Look at the gate. They went through it like paper.', 'lost|tense|Ash on the step and the doors scorched. {rival} will pay for this.', 'lost|weary|We\'ll be sweeping up for days.',
@@ -1903,6 +1911,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
   'iq-m5-434': {what: 'a hall raid lost to monsters: the pieces dragged off to a dungeon, the masons\' unpaid bill, a shaken guild; a horde grown while its dungeon was left, too few at home, the Company called in', topics: ['mon_lost', 'mon_stir']},
+  'iq-m5-437': {what: 'the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['mess_meal']},
   'iq-m5-432': {what: 'monsters at the hall: a dungeon stirring, the horde on the road, the fight in the grounds, the days after with rooms wrecked or the hall held', topics: ['mon_stir', 'mon_after']},
   'squad-names': {what: 'the squads\' own names: how they came by them, and a new one earned by a great deed', topics: ['squad_name', 'squad_renamed']},
   'iq-m5-395': {what: 'the Ashen Cult\'s last raid on the hall, and the Cult broken', topics: ['cult_lastraid', 'cult_broken']},
@@ -2115,7 +2124,7 @@ export const SAMPLES = {
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
-  mon_stir: [{k: 'short', site: 'Miller\'s Barrow'}, {k: 'many', site: 'Miller\'s Barrow'}, {k: 'come', site: 'Miller\'s Barrow'}, {k: 'stir', site: 'Miller\'s Barrow'}, {k: 'march', site: 'Miller\'s Barrow'}], mon_after: [{k: 'wreck'}, {k: 'held', won: true}, {k: 'lost'}], mon_lost: [{k: 'taken', site: 'Miller\'s Barrow'}, {k: 'low'}, {k: 'bill'}],
+  mess_meal: [{k: 'meal'}, {k: 'after'}], mon_stir: [{k: 'short', site: 'Miller\'s Barrow'}, {k: 'many', site: 'Miller\'s Barrow'}, {k: 'come', site: 'Miller\'s Barrow'}, {k: 'stir', site: 'Miller\'s Barrow'}, {k: 'march', site: 'Miller\'s Barrow'}], mon_after: [{k: 'wreck'}, {k: 'held', won: true}, {k: 'lost'}], mon_lost: [{k: 'taken', site: 'Miller\'s Barrow'}, {k: 'low'}, {k: 'bill'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
   sight: ['ninemaids', 'ashlow', 'kellwood', 'whitehorse', 'gulllighthouse', 'blacksands', 'beaconhill', 'drownedtower', 'slaggiant', 'wykehall', 'gullhole', 'stbrede'].map(k => ({k, sight: 'the Ring of the Nine Maids'})), hamlet: [['stoneacre', 'Stoneacre'], ['kellbridge', 'Kellbridge'], ['saltcote', 'Saltcote'], ['hythecross', 'Hythe Cross'], ['westmarch', 'Westmarch End'], ['withyholme', 'Withy Holme']].map(([k, place]) => ({k, place})),
