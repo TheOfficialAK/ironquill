@@ -296,7 +296,7 @@ export function raidersAt(g){ const P = g.realm && g.realm.raids && g.realm.raid
    gear or XP of their own), their strength by the guild's level and the hall's condition a little under a fresh
    recruit's (wardLevel); the warden on watch at the gate, the other and the Steward where their day has them, roused at
    night like everyone else; each falls back to the great hall at fall of their health, never downed (sim/run.js) */
-export const RAID_TUNE = {min: 4, max: 10, bell: 8, fall: .16};
+export const RAID_TUNE = {min: 4, max: 10, fall: .16};
 export function warbandSizeOld(g, q, r){ const ours = Object.keys(g.heroes || {}).length, theirs = (q.heroes || []).length;
   return Math.min(theirs, Math.max(RAID_TUNE.min, Math.min(RAID_TUNE.max, Math.round(3 + Math.min(theirs/8, 1 + ours/6)) - r.int(0, 1)))); }
 /* raiders in force (iq-m5-344, design 11A, signed off 28 Nov: "a raiding guild sends what its roster can spare, from one
@@ -304,21 +304,19 @@ export function warbandSizeOld(g, q, r){ const ours = Object.keys(g.heroes || {}
    follows"; the user's note: if a big group attacks and help cannot be there in time, so be it). Our warband is the
    Company and up to two squads, parties of about four (sim/warband.js proposeWarband); a rival's is its best party and a
    party more for every RAID_FORCE.per heroes on its roll, four parties at most, never more than it can spare (a few always
-   stay home: RAID_FORCE.keep of the roll), no ceiling (iq-m5-362). The defence grows to match: as many answer the bell as
-   ride at the gate (bellFor), the squads the Steward calls home in time (sim/raidcall.js) and allies who can get there
+   stay home: RAID_FORCE.keep of the roll), no ceiling (iq-m5-362). The defence is whoever is best fitted to meet them (sim/defence.js),
+   the squads the Steward calls home in time (sim/raidcall.js) and allies who can get there
    (sim/together.js allyDefence). The Ashen Cult's assault keeps its own size. RAID_FORCE.on false: the rule before */
 export const RAID_FORCE = {on: true, party: 4, per: 8, keep: .4};      /* (iq-m5-362, the user: no ceiling and no floor; the raiding guild's own roll and grudge decide) */
 export const raidParties = q => Math.max(1, Math.floor(((q && q.heroes) || []).length/RAID_FORCE.per) + 1 + Math.min(3, (q && q.grudge) || 0));
 export function warbandSize(g, q, r){ if (!RAID_FORCE.on || (q && q.cult)) return warbandSizeOld(g, q, r);
   const n = (q.heroes || []).length, spare = Math.max(1, Math.floor(n*(1 - RAID_FORCE.keep)));
   return Math.max(Math.min(n, RAID_FORCE.party), Math.min(n, spare, raidParties(q)*RAID_FORCE.party - r.int(0, 1))); }      /* (iq-m5-374: never fewer than a full party when the roll has one) */
-/* how many answer the bell: RAID_TUNE.bell, or as many as ride at the gate when more come (raiders in force) */
-export const bellFor = n => RAID_FORCE.on ? Math.max(RAID_TUNE.bell, n || 0) : RAID_TUNE.bell;
 /* the parties a warband rides in, in words ("two parties, nine raiders, led by Ser Ada") */
 export const forceWords = (n, lead) => { const p = Math.max(1, Math.round(n/RAID_FORCE.party)), W = ['one', 'two', 'three', 'four', 'five'];
   return `${p > 1 ? `${W[p - 1] || p} parties, ` : ''}${n} raiders${lead ? `, led by ${lead}` : ''}`; };      // (the smaller guild sets the scale: a great guild sends a few against a young one, its full warband against a great one)
 export const FORCE_TIPS = {
-  raidForce: {title: 'Raiders in force', what: 'A raiding guild sends what its roll can spare: one party of about four for a small guild, up to four parties for a great one, led by its best, and always leaving a few at home.', forWhat: 'A great guild\'s raid is a real war party. The hall answers in kind: as many as ride at the gate answer the bell, the Steward calls squads home that can be back in time, and allies ride in when they can get there.',
+  raidForce: {title: 'Raiders in force', what: 'A raiding guild sends what its roll can spare: one party of about four for a small guild, up to four parties for a great one, led by its best, and always leaving a few at home.', forWhat: 'A great guild\'s raid is a real war party. The hall answers with those best fitted to meet it: the Steward weighs what they can do, calls squads home only as far as a fair fight needs, and allies ride in when they can get there. The rest stand by at the shelter\'s door.',
     how: 'Keep heroes at home when scouts are seen, keep squads near enough to be called back, and swear pacts with guilds who would ride in. If help cannot arrive in time, the hall fights with who is there; nobody is lost for good.', page: 'vault'}};
 export const wardLevel = g => Math.max(1, Math.round(guildLevel(g) - 3 - (5 - hallCondition(g))/2));
 /* their strength besides their level, by the hall's condition: a ruin's wardens and Steward are worn men with old blades

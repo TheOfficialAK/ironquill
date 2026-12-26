@@ -26,7 +26,7 @@ import { LINE, worth, pickLine, most, raidNeed } from './defence.js';      // wh
 import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE, jointRaiders, stretched, raidRetinue } from './vault.js';
 import { emJoins, emParty } from './emeritus.js';
 import { guestDefenders } from './allyasks.js';
-import { guildLevel, injured, oldBeds } from './hall.js';
+import { guildLevel, injured } from './hall.js';
 import { cultParty } from './cult.js';
 import { ORDERS, orderOf, orderByYou } from './muster.js';
 import { awayNames, fixCompany } from './company.js';

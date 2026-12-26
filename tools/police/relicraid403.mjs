@@ -11,7 +11,7 @@ const CLS = ['knight', 'ranger', 'mage', 'cleric', 'paladin', 'rogue', 'berserke
 export async function measure({quick} = {}){
   const G = await imp('src/sim/guild.js'), V = await imp('src/sim/vault.js'), W = await imp('src/sim/warband.js'), Rv = await imp('src/sim/rivals.js'), Run = await imp('src/sim/run.js'),
     H = await imp('src/sim/hall.js'), It = await imp('src/sim/items.js'), Rn = await imp('src/sim/rng.js'), Rl = await imp('src/sim/relics.js'), rec = {};
-  const now0 = Date.now; Date.now = () => 1.7e12;
+  const { raidNeed } = await imp('src/sim/defence.js'), now0 = Date.now; Date.now = () => 1.7e12;
   // our hall raided: ten of ours at level 20, a trophy hall of the second tier, three relics shown and three heads on the wall
   const guild = (lv, s) => { const g = G.newGuild(); g.realm.seed = Rn.hashSeed('rr403', s) >>> 0; V.fixVault(g); Object.assign(g.rooms, {vault: 2, barracks: 3, trophy: 2}); g.realm.rank = 'C';
     const r = Rn.rng(Rn.hashSeed('rr403k', s)); for (let i = Object.keys(g.heroes).length; i < 10; i++) g.heroes['Hero' + i] = {cls: CLS[i % CLS.length], lv, xp: 0, perks: [], acumen: .6, traits: ['brave'], gear: {}, mood: 0, duty: i < 7 ? 'guard' : 'party'};
@@ -20,7 +20,7 @@ export async function measure({quick} = {}){
     g.trophies = [1, 2, 3].map(i => ({site: 'test' + i, name: 'Test head ' + i, grade: 2, day: 1})); return g; };
   const ours = (lv, rlv, n, s) => { const g = guild(lv, s), hr = 12, r = Rn.rng(Rn.hashSeed('rr403r', s));
     const raiders = Array.from({length: n}, (_, i) => ({cls: CLS[(i*4 + s) % CLS.length], lv: rlv, name: 'Raider' + i, gear: It.starterKit(r, CLS[(i*4 + s) % CLS.length], rlv)}));
-    const defenders = V.raidDefenders(g, hr, [], raiders.length);
+    const defenders = V.raidDefenders(g, hr, [], raidNeed(raiders));
     const I = {seed: Rn.hashSeed('rr403', s, lv, rlv, n) >>> 0, level: H.guildLevel(g), rank: 'C', rooms: {...g.rooms}, hall: V.hallTre(g), vt: V.vaultTier(g), defenders, wardens: V.wardensAt(g, hr, !defenders.length), raiders,
       rival: {id: 9001, name: 'The Test Guild', cols: ['#a33', '#222']}, scouted: true, potions: 4, charter: {}, bonds: {}, home: V.homeAdvantage(g, {id: 9001, heroes: raiders}, hr),
       relics: Rl.fixRelics(g).shown.slice(), heads: g.trophies.length, tguards: V.trophyGuardsAt(g, hr)};
