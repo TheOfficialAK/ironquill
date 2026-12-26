@@ -3314,7 +3314,7 @@ export class Hud {
     if (!this._measuring && !this._ghost && pages.length > 1) this.pageEnd = Math.max(this.pageEnd || 0, by);      /* (where this page's rows end: a note may sit in the room under them, iq-m5-319) */
     // (being measured: the sheet sized with the thumb's room the blocks have just asked for, so a sheet's first frame is right)
     if (MS && this._geo){ const T = (m._tap || {})[key] || [], tot = blocks.reduce((a, b, i) => a + Math.max(b.h, T[i] || 0), 0), [, gy, , gh] = this._geo; MS.need = Math.max(MS.need || 0, (y0 - gy) + tot + (gy + gh - yMax)); }
-    if (pages.length > 1) this.pager(g, x, yMax - 20, w, p, pages.length, v => { m.pg[key] = v; });
+    if (pages.length > 1) this.pager(g, x, yMax - 20, w, p, pages.length, v => { (m.pg = m.pg || {})[key] = v; });
     return pages.length;
   }
   /* a list that scrolls inside its sheet (the user, 11 Nov: the realm feed only; every other sheet keeps its pages): the
