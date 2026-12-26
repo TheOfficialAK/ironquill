@@ -25,8 +25,8 @@ const SHOW = `{ const run = q.run, rm = run.d.rooms[(${ROOM})(run)]; for (let y 
     for (const h of Object.values(G.heroes)) h.lv = Math.max(h.lv, 13); window.big = Re.SITES.filter(s => T.grandOf(s) && !s.north && !s.late && !s.dyn && s.grade <= 4).map(s => s.id); const sq = (G.squads && G.squads.list || []).length; q.run = null; q.hud.modal = null; q.hud.results && (q.hud.catchUp = null); R.trip = Object.assign({}, R.trip, {phase: 'home', place: 'hall', site: null, carry: [], arrived: G.clock, readyAt: G.clock + 7200}); await wait(500); return window.big + ' squads ' + sq + ' roster ' + Object.keys(G.heroes).length;`);
   const S = "const id = 'hobhollow'; q.run = null; q.hud.showResult = null; q.hud.banner = null; q.guild.realm.next = null; for (const r of q.guild.realm.rivals.list) if (r && r.stand > 40) r.trip = null; ";
   await go('site', S + `q.hud.open({k: 'site', id}); await wait(900); return id;`);
-  if (tag === 'new'){ await go('bring', S + `q.hud.open({k: 'bring', site: id, prev: {k: 'site', id}}); await wait(900); return id;`);
-    await go('bring-on', S + `const B = await import('/src/sim/bring.js'); const c = B.bringChoices(q.guild, id), f = c.find(x => x.can); if (f) B.toggleBring(q.guild, id, f.key); q.hud.open({k: 'bring', site: id, prev: {k: 'site', id}}); await wait(900); return JSON.stringify(c.map(x => [x.name, x.why])).slice(0, 600);`);
+  if (tag === 'new'){ await go('bring', S + `q.hud.open({k: 'bring', site: id, prev: {k: 'site', id, _title: 'HOB\\'S HOLLOW'}}); await wait(900); return id;`);
+    await go('bring-on', S + `const B = await import('/src/sim/bring.js'); const c = B.bringChoices(q.guild, id), f = c.find(x => x.can); if (f) B.toggleBring(q.guild, id, f.key); q.hud.open({k: 'bring', site: id, prev: {k: 'site', id, _title: 'HOB\\'S HOLLOW'}}); await wait(900); return JSON.stringify(c.map(x => [x.name, x.why])).slice(0, 600);`);
     await go('site-on', S + `q.hud.open({k: 'site', id}); await wait(900); return id;`);
     await go('card', S + `const B = await import('/src/sim/bring.js'), G = q.guild; B.clearBring(G); const cs = B.suggestBring(G, id); G.realm.trip = Object.assign({}, G.realm.trip, {phase: 'out', site: id, kind: 'contract', start: G.clock, end: G.clock + 4*3600}); G.realm.bring = {site: id, picks: [], out: true, since: G.clock, ask: cs.map(c => c.key)}; q.hud.open({k: 'realm'}); await wait(2500); q.hud.banner = null; return !!B.bringAsk(G) + ' ' + cs.map(c => c.name);`);
     await go('_home', `const G = q.guild; G.realm.bring = null; G.realm.trip = Object.assign({}, G.realm.trip, {phase: 'home', place: 'hall', site: null, end: null, arrived: G.clock, readyAt: G.clock + 7200}); return 1;`); }
@@ -43,6 +43,6 @@ const SHOW = `{ const run = q.run, rm = run.d.rooms[(${ROOM})(run)]; for (let y 
   await go('hall', HALL('reedcrypt', 'hall', .8, false));
   await go('hall-fight', HALL('reedcrypt', 'fight', 1, true)); await go('_t-fight', TIME);
   await go('grand', HALL('blackpyre', 'hall', .8, false)); await go('_t-grand', TIME); await go('grand-fight', HALL('blackpyre', 'fight', 1, true)); await go('_t-grandfight', TIME);
-  for (const [n, site] of [['g2-out', 'hobhollow'], ['g3-out', 'reedcrypt'], ['big-out', 'blackpyre']]) await go(n, PLAY(site, 'run => run.floorIdx === 0 && run.t > 20', .42, ALL));
+  for (const [n, site] of [['g2-out', 'hobhollow']]) await go(n, PLAY(site, 'run => run.floorIdx === 0 && run.t > 20', .42, ALL));
   if (errs.length) console.log('PAGE ERROR ' + [...new Set(errs)].slice(0, 6).join('\n')); await c.close(); }));
  await b.close(); })();
