@@ -24,8 +24,8 @@ export async function data(){
   for (const [k, T] of Object.entries(Wb.WAR_TIPS)){ if (!T.title || !T.what || !T.forWhat || !T.how) err(`The tip ${k} lacks its title, what, what for or HOW.`); if (HB.pageFor(k) !== 'raiding' && !k.startsWith('tre:')) err(`The tip ${k} does not lead to the handbook page "raiding".`, 'src/view/handbook.js'); }
   if (!HB.HANDBOOK.some(p => p.id === 'raiding')) err('The handbook has no page "raiding".', 'src/view/handbook.js');
   for (const k of ['fort', 'insure', 'ransom', 'chest', 'raids']){ const I = Tr.TRE_ITEMS[k]; if (!I || I.rank !== 3) err(`The Treasury's ${k} does not open at rank C.`, 'src/sim/treasury.js'); if (!Wb.WAR_TIPS['tre:' + k]) err(`The Treasury's ${k} has no tip.`); }
-  if (!SH.SHEETS.raids || SH.SHEETS.raids.tab !== 'guild') err('The RAIDS sheet has no row in the table of sheets.', 'src/view/sheets.js');
-  if (!SH.GUILD_TILES.some(t => t[0] === 'raids')) err('RAIDS is not a tile of the Guild screen.', 'src/view/sheets.js');
+  if (!SH.SHEETS.raids || SH.SHEETS.raids.tab !== 'guild') err('The RAIDS AND RANKINGS sheet has no row in the table of sheets.', 'src/view/sheets.js');
+  if (!SH.GUILD_TILES.some(t => t[0] === 'raids')) err('RAIDS AND RANKINGS is not a tile of the Guild screen.', 'src/view/sheets.js');
   if (Wb.RAIDS_MODES.join() !== 'ask,steward,never') err('The Charter\'s RAIDS is not ASK ME, THE STEWARD\'S, NEVER.');
   // the raiders' kits, every calling front and back
   for (const cls of ['knight', 'paladin', 'berserker', 'ranger', 'rogue', 'mage', 'warlock', 'cleric', 'bard']) for (const n of ['ha_raid_' + cls, 'hh_raid_' + cls]) for (const b of ['', '_bk']) if (!MT.META[n + b]) err(`The raider's kit ${n + b} is not in the atlas.`, 'tools/art/raid276.py');

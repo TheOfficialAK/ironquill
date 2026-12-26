@@ -34,7 +34,7 @@ const FEATURE_FILES = {'run cards': 'src/sim/runcards.js', 'types of hero': 'src
   'the flock': 'src/sim/pastimes.js', 'the lifeboat': 'src/sim/pastimes.js', 'village wakes': 'src/sim/pastimes.js', 'the prize ring': 'src/sim/pastimes.js', 'local names': 'src/sim/epithets.js', 'friends in town': 'src/sim/friends.js'};
 /* the screens, tabs and buttons a player is sent to: each must be named where a page says where to look */
 const PLACES_ON_SCREEN = ['COMPANY', 'HEROES', 'MAP', 'HALL', 'GUILD', 'STASH', 'TAVERN', 'BUILD', 'TREASURE ROOM', 'TROPHIES', 'CHARTER', 'LEDGER', 'HOUSEHOLD', 'THE STORY', 'COURIERS', 'BESTIARY', 'NOBLE HOUSES', 'WHAT THEY SAY', 'PACK', 'SQUADS',
-  'TREASURY', 'NOTICES', 'RAIDS, GUILDS', 'CABINET', 'BANNER', 'HANDBOOK', 'QUESTS', 'THE END GAME',
+  'TREASURY', 'NOTICES', 'RAIDS AND RANKINGS', 'CABINET', 'BANNER', 'HANDBOOK', 'QUESTS', 'THE END GAME',
   'SERVICES', 'LEGENDS', 'RELICS', 'COMPANY', 'READY', 'WATCH', 'FORWARD CAMP', 'THE CABINET OF CURIOSITIES', 'OPEN THE FORGE'];
 /* old paths (iq-m5-176, the Guild screen as tiles and one quest book): a page or tip naming one sends the player nowhere */
 const OLD_PATH = /\bGuild Board\b|\bGUILD BOARD\b|\b(CHARTER|HOUSEHOLD|COURIERS|JOURNAL|BESTIARY|HOUSES|WALL|NOTICES|TREASURY|ROOMS) tab\b|\bTHE HALL tab\b|\bJOURNAL\b|\bboard's (HOUSES|WALL|NOTICES|BESTIARY)\b|\bjournal's (LEGENDS|QUESTS)\b|\b[Tt]ap the rank on the Guild screen\b|\bRUNNING THE GUILD\b|\bTHE GUILD'S LOOK\b|\b(?:under|in) (?:THE WORLD|OTHER GUILDS|HELP) (?:on|\(on|\(the) (?:the )?Guild screen\b|\bGUILD, (?:THE WORLD|OTHER GUILDS|HELP)\b/;      /* (the old Guild groups, the menu tree pass, 15 Dec) */

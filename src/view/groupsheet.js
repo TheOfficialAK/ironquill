@@ -31,8 +31,9 @@ import { TIERS } from '../sim/beastdata.js';
 import { beastBlocks } from './huntsheet.js';      // the beast's card's actions (iq-m5-330)
 import { sightById, sightLines } from '../sim/sights.js';      // a sight by the road (iq-m5-309)
 import { raidersAt, raidCountdown } from '../sim/vault.js';
-import { hordePt } from './beastmap.js';
+import { hordePt, raidPts } from './beastmap.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
+import { ownGuildBlocks, weeksLine } from './raidsheet.js';
 import { chip } from './header.js';      // OPEN IN THE FINDER under WHAT THEY SAY (the menu merges, 15 Dec)
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
 import { courierLine } from '../sim/couriers.js';
@@ -96,7 +97,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     else { nameBlock(h, g, x, w, q, B);
       B.push(h.tb(g, `Rank ${q.rank}, led by ${q.leader}. ${STYLE_WORD[q.style] || ''}`, x + 10, w - 20, CREAM, 3));
       B.push(h.tb(g, rivalNow(G, q), x + 10, w - 20, CREAM, 3));
-      B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
+      if (q.alive) B.push(h.tb(g, weeksLine(G, q.id, q.renown), x + 10, w - 20, CREAM, 3, 'rankWeeks'));
+  B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
       const sw = standWord(q.stand || 0); B.push(h.tb(g, `Standing with the guild: ${sw}. ${STAND_WORD_LINE[sw]}`, x + 10, w - 20, (q.stand || 0) <= -20 ? RED : (q.stand || 0) >= 20 ? GREEN : DIM, 4, 'rivalStanding'));
       B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); }});
       ambushBlocks(h, g, x, w, q, B); } }
@@ -125,7 +127,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       { const bl = bellLine(G); if (bl) B.push(h.tb(g, bl, x + 10, w - 20, DIM, 3, 'militiaBell')); }      // the towns that rang their bells as they passed (iq-m5-216)
       { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
       B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', prev: m});
-        if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); } }}); } }
+        if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); } }});
+      if (!RD.live){ const L = raidPts(G); for (const b of L) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, L.length > 1 ? `SHOW ${b.name.toUpperCase()}` : 'SHOW ON MAP', null); Object.assign(h.hits[h.hits.length - 1], {fn: () => h.glideTo((raidPts(G).find(z => z.name === b.name) || b).pt), tip: 'raidOnMap'}); }}); } } }      /* (where they are now, each warband of a joint raid its own: the user, 26 Dec, "Yes, add it") */
   else if (U.k === 'beast'){ const b = beastById(G, U.id); title = b ? TIERS[b.tier].word : 'A GREAT BEAST';      // a great beast (iq-m5-277, sim/beasts.js)
     if (!b || b.gone) B.push(h.tb(g, b && b.gone ? `It is dead, brought down by ${b.gone.by === 'you' ? 'the «G»' : b.gone.by}.` : 'It has gone.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, beastName(b).replace(/^./, c => c.toUpperCase()), x + 10, w - 20, GOLD, 3, 'greatBeast'));
@@ -198,8 +201,9 @@ function theySay(h, g, x, w, q, B){ const G = h.guild, L = theySayOf(G, q);
 
 /* a guild's page */
 export function rivalSheet(h, g, x, y, w, ht, closeBtn){
-  const G = h.guild, m = h.modal, R = G.realm, q = ((R.rivals || {}).list || []).find(z => z.id === m.id), B = [];
-  panel(g, x, y, w, ht, 'A GUILD'); closeBtn();
+  const G = h.guild, m = h.modal, R = G.realm, own = m.id === 'you', q = own ? null : ((R.rivals || {}).list || []).find(z => z.id === m.id), B = [];
+  panel(g, x, y, w, ht, own ? 'OUR GUILD' : 'A GUILD'); closeBtn();
+  if (own){ h.pagedBlocks(g, 'rival_you', ownGuildBlocks(h, g, x, w), x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }      // our own row on RANKINGS: the ranks and what the next asks for (view/raidsheet.js, 26 Dec)
   if (!q){ B.push(h.tb(g, 'That guild is no more.', x + 10, w - 20, FAINT)); h.pagedBlocks(g, 'rival', B, x, y + 12, w, y + ht - 8); h.hits.push({x, y, w, h: ht, fn: () => {}}); return; }
   nameBlock(h, g, x, w, q, B);
   // their leader's bust (iq-m5-185): their look, the guild's colour on the tabard, a face by how the guilds stand
@@ -207,7 +211,8 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
     B.push({h: Math.max(40, lead.length*10 + 4), draw: by => { bust(g, rivalSpec(q.leader, q.banner && q.banner.cols ? q.banner.cols[0] : null), q.leader, x + 10, by, 1, {expr: st <= -40 ? 'angry' : st <= -15 ? 'wary' : st >= 30 ? 'smile' : 'neutral'}); h.tipHit(x + 8, by - 2, 36, 40, 'portraits');
       lead.forEach((l, i) => T(g, l, x + 52, by + i*10, CREAM)); }}); }
 
-  B.push(h.tb(g, `Rank ${q.rank}, ${whole(q.renown)} renown. ${q.best ? `Deepest clear: Grade ${roman(q.best)}${q.fast && q.fast.grade === q.best ? `, fastest in ${q.fast.min} minutes` : ''}.` : 'No clears of note yet.'} ${plural(q.clears || q.kills || 0, 'clear')}, ${plural(q.lost || 0, 'hero', 'heroes')} lost.`, x + 10, w - 20, DIM, 3, 'rank'));
+  B.push(h.tb(g, `Rank ${q.rank}, ${whole(q.renown)} renown. ${q.best ? `Hardest clear: Grade ${roman(q.best)}.` : 'No clears of note yet.'} ${plural(q.clears || q.kills || 0, 'clear')}${q.lostRuns ? `, ${plural(q.lostRuns, 'time')} turned back` : ''}, ${plural(q.lost || 0, 'hero', 'heroes')} lost.`, x + 10, w - 20, DIM, 3, 'rank'));
+  if (q.alive) B.push(h.tb(g, weeksLine(G, q.id, q.renown), x + 10, w - 20, CREAM, 3, 'rankWeeks'));
   B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
   { const hold = holders(G), mine = Object.entries(hold).filter(([, by]) => by === q.id).map(([id]) => (RELICS[id] || [id])[0]); if (mine.length) B.push(h.tb(g, `They hold ${listOf(mine)}.`, x + 10, w - 20, GOLD, 3, 'relics')); }
   if (q.alive) B.push(h.tb(g, rivalNow(G, q), x + 10, w - 20, CREAM, 4));

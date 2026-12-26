@@ -24,6 +24,7 @@ import { PHASE_TIPS } from '../sim/phases.js';      // a master's phases (R10c) 
 import { BEAST_TIPS } from '../sim/beasts.js';
 import { GATE_TIPS } from '../sim/gatebeast.js';
 import { LOSTRAID_TIPS } from '../sim/lostraid.js';      // a hall raid lost to monsters
+import { PERF_TIPS } from '../sim/guildperf.js';      // the guilds ranked by what they do
 import { MON_TIPS } from '../sim/monraid.js'; import { STIR_TIPS } from '../sim/stirsquad.js';      // monsters at the hall
 import { WARF_TIPS } from '../sim/ashfall.js';      // the Ashfall War (AW4)      // the great beasts (iq-m5-277)
 import { PHOENIX_TIPS } from '../sim/phoenix.js';
@@ -252,7 +253,7 @@ export const TIPS = {
   patron: {title: 'Patron contracts', what: 'A house asks the guild to clear one of its sites within a few days.', forWhat: 'Done in time: half again the gold, and more of the house\'s favour.'},
   ball: {title: 'The Guild Ball', what: 'A noble house\'s ball in Greywater\'s square, with rival guilds as guests.', forWhat: 'Heroes at home go along: the host house\'s favour, a lift in spirits, a little strain let out, closer bonds, and Greywater thinks better of the guild.'},
   fair: {title: 'The Harvest Fair', what: 'A fair that fills Greywater\'s square, with other guilds about.', forWhat: 'Heroes at home go along: contest prizes in gold, a lift in spirits, a little strain let out, and Greywater\'s regard. While it is on, materials bought for the guild cost a fifth less at its stalls.'},
-  rivals: {title: 'Rival guilds', what: 'Other guilds of the realm: builders, traders, glory hounds and raiders.', forWhat: 'They race the guild to sites, post on the wall, ask for favours, and some raid halls.'},
+  rivals: {title: 'Rival guilds', what: 'Other guilds of the realm: builders, traders, glory hounds and raiders. Each sends out as many parties as it can crew, and rises or falls by how they fare.', forWhat: 'They race the guild to sites, post on the wall, ask for favours, and some raid halls.'},
   group: {title: 'Groups on the roads', what: 'Everyone travelling the realm map: other guilds\' parties, the guild\'s squads, couriers and helpers, the Company, merchants, pilgrims, patrols and ships.', forWhat: 'Tap one for a card saying who they are, how many, and where they are going.',
     how: 'On the realm map, tap the group itself. A rival guild\'s card offers its page and an ambush.', page: 'rivals'},
   ambush: {title: 'An ambush on the road', what: 'The Company lies in wait for the next party of a rival guild it meets on the road, within three days, and falls on them: a real fight against their heroes at their own level.', forWhat: 'Won: their purses and renown (none if they were friends), but they hold a grudge and raid the hall more, and other guilds and the house think less of you. Lost: the Company is robbed. Nobody dies.',
@@ -262,8 +263,6 @@ export const TIPS = {
   rivalry: {title: 'Between us', what: 'What has really passed between a guild and yours: fights beside or against them, rescues, races for a chest, raids and ambushes, hunts and runs together, heroes lent.', forWhat: 'Only these real deeds move how that guild feels about yours. A tip taken, a chest bought or turned down, a request refused or a fire shared changes nothing.',
     how: 'Read it on a guild\'s page, from the GUILDS list or a party\'s card on the realm map.', page: 'rivals'},
   members: {title: 'Members', what: 'How many heroes a guild has on its roll: bands of five to a dozen, companies of a few dozen, and a handful of great guilds of sixty to eighty at the top.', forWhat: 'A bigger guild raids in a bigger warband, four to ten raiders, met by the watch on post and up to eight who answer the bell.', how: 'Rival guilds grow as they climb the ranks; the guild\'s own roll grows with its beds (BUILD on the HALL card).', page: 'rivals'},
-  deepestBoard: {title: 'The deepest clear', what: 'The guilds ranked by the hardest grade of dungeon each has cleared, then by how many clears.', forWhat: 'Shows who is furthest down the road to the Ashgate.', how: 'Clear a harder grade to climb it; the GUILDS list is on the realm card\'s rank.', page: 'rivals'},
-  fastestBoard: {title: 'The fastest clear', what: 'The guilds that have cleared their deepest grade, ranked by the hardest grade and then the quickest clear of it, in minutes underground.', forWhat: 'Bragging rights: a quick clear means a party that knows its work.', how: 'A strong, well-led party clears faster; summary contracts while you are away do not count.', page: 'rivals'},
   toll: {title: 'Toll chains', what: 'A lordling\'s men chaining a road for a toll, met on the Company\'s journeys in the heartland and Vellmarch.', forWhat: 'The best talker bargains: talked down for nothing, a bargain at half, a deal with a writ to carry, or no deal. With no deal the Company pays, or it comes to blows: a real fight on the road.',
     how: 'Set the Charter\'s temperament. With no deal, Bold nearly always fights; Steady refuses the full toll and half the time the toll men draw; Careful pays, though one time in four they want the whole purse. Noble houses\' regard helps.', page: 'events'},
   travellers: {title: 'Travellers', what: 'The folk of the realm on the roads: merchants, carters, drovers, pilgrims, patrols and coaches.', forWhat: 'They make the roads live; the Company meets them in road events.', how: 'Tap a group on the realm map to see who they are and where they are bound; the guild cannot hire or attack them.', page: 'travel'},
@@ -669,7 +668,7 @@ const HOW = {
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. A lost dungeon or a lost raid costs some, never a rank.',
   lossRenown: 'A dungeon\'s sheet and the lair door say the number before the fight. Falling back in time keeps it down; squads lose only their own small share; a named monster slain on the way still pays.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
-  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen; its GUILDS tab is the list.',
+  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open RAIDS AND RANKINGS under ALLIES, RIVALS AND CALLS on the Guild screen; its RANKINGS tab is the list.',
   standing: `Greywater\'s grows by itself with renown, from Strangers to Legendary at ${whole(STANDING[STANDING.length - 1])}. Every other town keeps a standing of its own, shown on its card.`,
   provingClear: 'Make the named site the Company\'s next stop and clear it once. The Guild screen names it under the rank bar.',
   level: 'Experience from contracts (harder grades give more), the road, quests and the Training yard raises it by itself. Nothing to buy.',
@@ -760,8 +759,8 @@ const HOW = {
   patron: 'Clear the named site before the time runs out: make it the Company\'s next stop.',
   ball: 'Heroes at home go by themselves whenever a house holds one, about every ten days.',
   fair: 'Heroes at home go by themselves when the fair comes to Greywater.',
-  rivals: 'Nothing to set: outdo them. Open RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen; GUILDS lists every guild, and a tap opens its page.',
-  wall: 'Read it on each guild\'s page under WHAT THEY SAY: RAIDS, then GUILDS, then tap the guild.',
+  rivals: 'Nothing to set: outdo them. Open RAIDS AND RANKINGS under ALLIES, RIVALS AND CALLS on the Guild screen; RANKINGS lists every guild, and a tap opens its page.',
+  wall: 'Read it on each guild\'s page under WHAT THEY SAY: RAIDS AND RANKINGS, then RANKINGS, then tap the guild.',
   request: 'Open it from the realm card, or for a run from HEROES and its FINDER tab, and accept or decline within six hours, or the Charter answers.',
   company: 'Fill the extra seats on the Company sheet (a chip on the COMPANY card, or ADD on the HEROES list); pick its next stop there or from READY. A newcomer travels to the Company; one who leaves a seat keeps it until then, then goes home.',
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
@@ -899,14 +898,14 @@ const HOW = {
   handbook: 'Open HELP on the Guild screen, then HANDBOOK; the handbook line of a tip opens its own page.',
   'ggroup:run': 'Tap SQUADS, HELPERS AND ORDERS on the Guild screen, then the part you want.',
   'ggroup:world': 'Tap THE REALM AND THE YEAR on the Guild screen, then the part you want.',
-  'ggroup:guilds': 'Tap ALLIES, RIVALS AND CALLS on the Guild screen: WAITING ROOM to answer calls, ALLIES, RAIDS (the guilds ranked, raids and their record) or TOURNEY.',
+  'ggroup:guilds': 'Tap ALLIES, RIVALS AND CALLS on the Guild screen: WAITING ROOM to answer calls, ALLIES, RAIDS AND RANKINGS (the guilds ranked, raids and their record) or TOURNEY.',
   'ggroup:help': 'Tap LOOK, SETTINGS AND HELP on the Guild screen: BANNER changes the design for nothing, LIVERY buys colours in the Treasury; then SETTINGS, HANDBOOK or WHAT\'S NEW.'};
 /* the helpers: [what brings them] (sim/household.js ROLES.arrive) */
 const HELPER_KEY = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'clerk', courier: 'courier', scout: 'scout', healer: 'aide', apprentice: 'apprentice', groom: 'groom', gardener: 'gardener', steward: 'chapter'};
 const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault, opening only that vault. An old scroll can show where it lies.', rope: 'Packed by the Steward only where a bad crossing can be met, more for a deeper dungeon; tied across a bad crossing on its own.', antidote: 'Packed by the Steward only against venom or the Bone Warden\'s rot, more for every floor; drunk on their own when needed.', scroll: 'One packed for a long dungeon; more found in libraries and on desks, and sold once there are more than floors ahead.', torch: 'Packed by the Steward only for dark going (fog, mist or flooded floors).', bomb: 'Packed by the Steward for crowds, and for what fire hurts or stops mending.'};
 const END_HOW = {rank: 'Earn the renown and the proving clears, rank by rank; the Guild screen shows what the next rank asks.',
   ash: 'The Crypt of Ash is a Grade VIII site: reach rank S, raise the Map Room to tier 3, and make it the Company\'s next stop.',
-  top: 'Outdo every rival in renown and stay ahead for seven days; RAIDS, GUILDS on the Guild screen shows the list and the days at the top so far.',
+  top: 'Outdo every rival in renown and stay ahead for seven days; tap your own guild on RANKINGS for its place and the days at the top so far.',
   boss: 'It has not walked the realm yet; the feed will say when it comes.'};
 const EXTRA_HOW = {bestiary: 'Complete the undead, cultists and grave beasts (top tier, every role, three champions); bring the five newer families to their top tier with every role beaten in the dungeons that breed them. See the BESTIARY.', houses: 'Win 600 favour with each house: clear its sites, answer its patron contracts, go to its balls.',
   hall: 'Raise every room to its best tier; the great hall mends with them.', relics: 'Win relics from bosses, champions, named monsters and leads, and keep raiders from them.',
@@ -998,7 +997,7 @@ addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the
 addTips(TREASURY_TIPS); addTips(SEAT_TIPS);
 addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
-addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
+addTips(WAR_TIPS); addTips(PERF_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(EM_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(KEEP_TIPS); addTips(READ_TIPS); addTips(VERDICT_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(EVENT_TIPS); addTips(TITLE_TIPS); addTips(SAY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
 addTips({'use:g_emeritus': EM_TIPS.emHouse, 'use:g_chapter': {title: 'The guild\'s chapter house', what: 'The guild\'s own house in a city, in the Quarter\'s grey stone: a hall and high table, bunks, a strongroom, the steward\'s desk and a stable yard.', forWhat: 'The Company rests and mends there as at the hall; it grows a storey and a chapel at rank B and its lantern at rank A.', how: 'Buy one from a city\'s WORKS; the masons raise each stage for free as the guild\'s rank grows.'}}); addTips(EMB_TIPS);      /* Alastair in battle (1 Dec) */      /* (the house as the Quarter's building, iq-m5-321) */

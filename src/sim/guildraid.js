@@ -19,6 +19,7 @@ import { emJoins, emParty, emRide } from './emeritus.js';      // Alastair in ba
 import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { rng, hashSeed } from './rng.js';
 import { rankIndex } from './ranks.js';
+import { notePerf } from './guildperf.js';
 import { SITES, siteById, blocked } from './realm.js';
 import { isGreat } from './trip.js';
 import { setNext } from './company.js';
@@ -113,7 +114,10 @@ export function graidSettle(g, run){ const G = fixGraid(g), O = run.ropts && run
 export function alliesSettle(g, run, jointDone){ const R = run.result || {}, A = R.allies || [], s = GRAID_API.siteById(run.site), sn = s ? s.name : 'the dungeon', L = (g.realm.rivals && g.realm.rivals.list) || [];
   for (const a of A){ const q = L.find(z => z.id === a.id); if (!q) continue;
     if (a.joint) jointDone(g, q, sn, !!R.won); else q.stand = Math.max(-100, Math.min(100, (q.stand || 0) + (R.won ? 4 : 2)));
-    if (q.trip && q.trip.site === run.site && !R.won) q.trip.lost = true; }
+    /* what came of it is theirs too (26 Dec): their own trip there ends as the day did, won or lost (a dungeon won beside
+       the Company could go down as a beating), and a party that rode to a guild raid with no trip of its own is counted here */
+    if (q.trip && q.trip.site === run.site){ if (R.won) q.trip.fwon = true; else q.trip.lost = true; }
+    else if (s){ notePerf(g, q.id, !!R.won, s.grade); if (R.won){ q.clears = (q.clears || q.kills || 0) + 1; q.best = Math.max(q.best || 0, s.grade); } else q.lostRuns = (q.lostRuns || 0) + 1; } }
   if (A.length) g.realm.lastTogether = {day: dayOf(g), with: A[0].name, won: !!R.won, raid: !!(run.ropts && run.ropts.graid)};      /* (the talk's only: sim/talkbank.js fought_together) */
   if (A.some(a => a.joint)) feed(g, `${A.map(a => a.name).join(' and ')} ${R.won ? 'fought every floor of' : 'went into'} ${sn} beside the Company${R.won ? ', the haul shared by heads' : ' and came out with it, carrying their own'}.`, R.won ? {good: true} : {});
   return A.length; }

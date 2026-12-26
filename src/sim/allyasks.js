@@ -127,7 +127,7 @@ function doAsk(g, q, k, by){ const T = T_(g), t = now(g), lv = Math.max(1, Math.
     return {line: `A trade with ${q.name}: ${tradeWords(tr)}.`}; }
   if (k === 'train'){ T.train = {id: q.id, name: q.name, until: t + ASK_TUNE.train.days*DAY, day: dayNo(g)}; return {line: `${q.name} and the «G» drill together at the hall for a week.`}; }
   if (k === 'camp'){ T.campShare = {id: q.id, name: q.name, until: t + ASK_TUNE.camp.days*DAY}; return {line: `${q.name} share a forward camp with the «G» for four weeks: set up free, kept at half the cost.`}; }
-  if (k === 'scout'){ const z = scoutTarget(g, q.id); if (!z) return {why: 'There is no rival to scout.'}; allyReport(g, z, q.name); return {line: `${q.name}'s riders bring a fresh report on ${z.name}'s hall: who is home, the watch and the vault. It is on RAIDS.`}; }
+  if (k === 'scout'){ const z = scoutTarget(g, q.id); if (!z) return {why: 'There is no rival to scout.'}; allyReport(g, z, q.name); return {line: `${q.name}'s riders bring a fresh report on ${z.name}'s hall: who is home, the watch and the vault. It is on RAIDS AND RANKINGS.`}; }
   if (k === 'ball'){ T.ballGuest = {id: q.id, name: q.name, from: dayNo(g)}; return {line: `${q.name} will come to the next Guild Ball with the «G».`}; }
   return {why: 'No such ask.'}; }
 

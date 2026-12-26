@@ -111,7 +111,7 @@ function coalBlocks(h, g, x, w, V){
   for (const N of V.nemeses){ const L = wrap(`${N.name}: ${N.with.length ? `${N.with.join(', ')} would ride with the guild` : 'nobody would stand with the guild against them yet'}${N.wins ? `; the coalition has beaten them ${N.wins === 1 ? 'once' : 'twice'}` : ''}.`, w - 30);
     B.push({h: L.length*10 + 40, draw: by => { g.fillStyle = N.col || DIM; g.fillRect(x + 10, by + 1, 3, 6); L.forEach((l, i) => T(g, l, x + 17, by + i*10, N.with.length ? CREAM : FAINT)); h.tipHit(x + 8, by - 2, w - 16, L.length*10, 'coalition');
       const lb = 'RIDE WITH THE COALITION', bw = bwOf(w, lb); btn(h, g, x + w - 12 - bw, by + L.length*10 + 10, bw, lb, () => act(h, launchRaid(G, ((G.realm.rivals || {}).list || []).find(z => z.id === N.id), {coal: true}), 'The coalition rides.'), N.with.length ? GOLD : FAINT, 'coalition'); }}); }
-  B.push(h.tbGo(g, 'The warband\'s own raids, its scouts and the war chest are on RAIDS.', x + 10, w - 20, FAINT, 4, 'RAIDS', () => h.open({k: 'raids', prev: h.modal}), 'raids', 'warRaids'));
+  B.push(h.tbGo(g, 'The warband\'s own raids, its scouts and the war chest are on RAIDS AND RANKINGS.', x + 10, w - 20, FAINT, 4, 'RAIDS AND RANKINGS', () => h.open({k: 'raids', prev: h.modal}), 'raids', 'warRaids'));
   return B; }
 const LOG_WORD = {pact: e => `A pact sworn with ${e.name}.`, pactend: e => e.why === 'you' ? `The pact with ${e.name} ended by the «G».` : `The pact with ${e.name} soured and ended.`, shared: e => `${e.name}: ${e.what}`, declined: e => `${e.name}: ${e.what}`, lapsed: e => `${e.name}: ${e.what}`, coalition: e => `The coalition beat ${e.name} at their gate.`};
 function recordBlocks(h, g, x, w, V){ const G = h.guild, B = [];

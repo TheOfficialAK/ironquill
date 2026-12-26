@@ -10,7 +10,7 @@ import { roadSegs, routeLine } from '../sim/roadline.js';
 import { placePt } from '../sim/company.js';
 import { KINDS } from '../sim/beastdata.js';
 import { siteById, routeNodes, along, HALL } from '../sim/realm.js';
-import { raidersAt } from '../sim/vault.js';
+import { raidersAll, raidersAt } from '../sim/vault.js';
 import { bossSpec, epicRoster, layersFor } from '../sim/monsters.js';
 import { famsOf } from '../sim/settings.js';
 import { LOOKS_LEFT } from './rigdata.js';
@@ -82,8 +82,18 @@ function rosterOf(id){ let R = ROST.get(id); if (!R){ const s = siteById(id); if
 /* the road a horde comes down (kept with its plan, never saved), and where it is on the map this moment: at its dungeon's
    mouth before the first of them are out, on the road or gone to ground beside it, at the hall once they are at the gate
    (437, the user: "Yes, show the horde"; the horde's card, view/groupsheet.js) */
-export function hordePath(P){ if (!P._path || P._pk !== P.road.leave){ const set = (k, v) => Object.defineProperty(P, k, {value: v, writable: true, enumerable: false, configurable: true}); set('_path', routeLine(routeNodes(P.road.from, 'hall')).concat([[HALL.x, HALL.y]])); set('_pk', P.road.leave); } return P._path; }
+export function roadPath(D){ if (!D._path || D._pk !== D.leave){ const set = (k, v) => Object.defineProperty(D, k, {value: v, writable: true, enumerable: false, configurable: true}); set('_path', routeLine(routeNodes(D.from, 'hall')).concat([[HALL.x, HALL.y]])); set('_pk', D.leave); } return D._path; }
+export const hordePath = P => roadPath(P.road);
 export function hordePt(g){ const P = ((g.realm || {}).raids || {}).plan, A = P && P.mon && !P.beast && raidersAt(g); return A ? along(hordePath(P), A.f).slice(0, 2) : null; }
+/* a guild's warband bound for the hall: how far down its road it is drawn. Until it sets out it musters by the road just
+   outside its own home (seen there, the user, 26 Dec: "Yes, add it"), and it rides on from that very spot */
+const MUSTER = {town: 46, home: 20};
+export function bandF(D, A){ const p = roadPath(D); let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return Math.max(A.f, Math.min(.45, (D.from === 'town' ? MUSTER.town : MUSTER.home)/Math.max(1, l))); }
+/* where everyone marching on the hall is on the map this moment, the lead first: [{name, pt}] (SHOW ON MAP on the raiders'
+   card and in the treasure room); the Cult on its ridge above the hall, which has no road */
+export const RIDGE = [HALL.x - 20, HALL.y - 60];
+export function raidPts(g){ const P = ((g.realm || {}).raids || {}).plan; if (!P || P.mon) return []; if (P.cult) return [{name: P.name, pt: RIDGE}];
+  return raidersAll(g).filter(b => b.road && b.at).map(b => ({name: b.name, pt: along(roadPath(b.road), bandF(b.road, b.at)).slice(0, 2)})); }
 export function drawHorde(c, S, at, f, len, P, t, still){ const R = rosterOf(P.site); if (!R) return 0; const n = 11, more = (P.horde || {}).more || 0, out = [];
   for (let i = 0; i <= n; i++){ const boss = i === n, back = (boss ? 58 : i*4.6 + hash(i, 3)*4)*(still ? .5 : 1), [wx, wy, dx, dy] = at(Math.max(0, f - back/Math.max(1, len))), l = Math.hypot(dx, dy) || 1, side = boss ? 0 : (hash(i, 7) - .5)*(still ? 26 : 11) + Math.sin(t*.7 + i)*1.2, [x, y] = S(wx - dy/l*side, wy + dx/l*side);
     out.push({x, y, boss, i, fl: still ? hash(i, 11) < .5 : dx - dy < 0}); }

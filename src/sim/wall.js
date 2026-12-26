@@ -271,4 +271,4 @@ export function wallEvents(g, on, ctx){
 }
 /* the wall's talk read on each guild's own page, WHAT THEY SAY (view/groupsheet.js; the menu merges of 15 Dec folded THE WALL's own sheet in there) */
 export const SAY_TIPS = {
-  theySay: {title: 'What they say', what: 'What this guild posts on the guilds\' wall, and the answers to it, the newest at the foot, each in its own voice.', forWhat: 'A guild\'s talk shows its mood: a boast, a jab, an ask for a party on the Party Finder.', how: 'Nothing to do but read; an ask or an offer has OPEN IN THE FINDER. Open a guild from GUILDS on RAIDS.'}};
+  theySay: {title: 'What they say', what: 'What this guild posts on the guilds\' wall, and the answers to it, the newest at the foot, each in its own voice.', forWhat: 'A guild\'s talk shows its mood: a boast, a jab, an ask for a party on the Party Finder.', how: 'Nothing to do but read; an ask or an offer has OPEN IN THE FINDER. Open a guild from RANKINGS on RAIDS AND RANKINGS.'}};

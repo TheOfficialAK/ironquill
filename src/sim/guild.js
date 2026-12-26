@@ -69,6 +69,7 @@ import { riftSettle } from './rifts.js';      // Hollow Rifts (M6.5)
 import { ashSettle } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { loyalSettle } from './loyalty.js';      // loyalty (M6.6)
 import { graidSettle, alliesSettle } from './guildraid.js';
+import { notePerf } from './guildperf.js';
 import { jointDone } from './waitroom.js';
 import { ours } from './parties.js';      // guild raids (M6.5)
 import { adaptSettle } from './adapt.js';      // enemies that adapt (M6.5)
@@ -391,6 +392,7 @@ function settleSite(g, run){
   const first = R.won && !st.clears;
   st.visits++; st.last = dayNo(g); if (!run.squadName) st.co = true;      // (co: the Company itself has been in, company.js freshFirst)
   if (run.ropts && run.ropts.ent != null){ const es = entState(g, s, run.ropts.ent); es.last = dayNo(g); if (R.won){ es.clears++; es.quietUntil = (g.clock || 0) + (2 + (run.seed % 3)) * RDAY; es.by = null; } }
+  notePerf(g, 'you', !!R.won, s.grade);      // (every party of ours: the Company and each squad)
   if (first) addTrophy(g, s);
   // the site's own master (iq-m5-054): the Bestiary records it the first time it falls, and counts each time after
   const BS = R.boss && R.boss.slain && R.boss.site === s.id ? bossSpec(s) : null, bRec = BS ? recordBoss(g, BS, dayNo(g)) : null;

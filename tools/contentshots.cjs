@@ -5,7 +5,7 @@ const OUT = process.argv[2] || '/tmp/contentshots', PORT = process.argv[3] || pr
 const SHOTS = [
   ['boss_millers', `q.hud.modal = null; q.testRun({seed: 11, site: 'millers'}); const m = await import('/src/sim/run.js'); const f = q.run.foes.find(f => f.boss); if (f){ const h = q.run.heroes[0]; h.x = f.x - 3; h.y = f.y - 1; } q.step(60);`],
   ['boss_sexton', `q.hud.modal = null; q.testRun({seed: 12, site: 'sexton'}); const f = q.run.foes.find(f => f.boss); if (f){ for (const h of q.run.heroes){ h.x = f.x - 3; h.y = f.y; } } q.step(80);`],
-  ['ranks', `q.run = null; for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm', tab: 'deepest'}); q.hud.note = null;`],
+  ['ranks', `q.run = null; for (let h = 0; h < 24*20; h++) q.advance(75); q.hud.open({k: 'ranks', back: 'realm'}); q.hud.note = null;`],
   ['rival', `const z = q.guild.realm.rivals.list.filter(z => z.alive)[0]; z.hist = [{day: 3, kind: 'road', text: 'Blocked the Company on the road.', d: -4}]; q.hud.open({k: 'rival', id: z.id, back: 'realm'});`],
   ['group_rival', `const z = q.guild.realm.rivals.list.filter(z => z.alive && z.heroes.length >= 3)[1]; q.hud.open({k: 'group', unit: {k: 'rival', id: z.id}, back: 'realm'});`],
   ['bestiary', `q.guild.bestiary = q.guild.bestiary || {}; q.guild.bestiary.bosses = {millers: {name: 'Kragath the Coiled Queen', fam: 'beast', kills: 2, last: 9}, sexton: {name: 'Gorzul the Tusked King', fam: 'beast', kills: 1, last: 7}}; q.hud.open({k: 'board', back: 'town', tab: 'beasts'});`],

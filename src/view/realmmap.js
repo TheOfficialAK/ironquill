@@ -28,7 +28,7 @@ import { glow } from '../gfx/draw.js';
 import { text as ftext, textWidth } from '../gfx/font.js';
 import { SITES, NODES, MAP_ROADS, MAP_W, MAP_H, TOWN, HALL, siteLevel, blocked, weatherAt, HOUR, DAY, along, route, siteById, rankIndex } from '../sim/realm.js';
 import { partyAt, grandOf } from '../sim/trip.js';
-import { rivalAt } from '../sim/rivals.js';
+import { homeHands, partyOf, rivalAt, tripsOf } from '../sim/rivals.js';
 import { rng } from '../sim/rng.js';
 import { LAKES, REGIONS, COAST, PLACES, VELLMARCH_AT, placeById, RIVERS as WORLD_RIVERS, SEA_LANES, COACH_LINES, regionsAt, NORTH_EDGE, KARROW, TRAILS, NORTH_MARKS, larkspireReached, karrowWalked, LARKSPIRE, WALK_PX, TRAVEL, NORTH_PLACES, ICE_ROADS, WORLD_NODES } from '../sim/world.js';
 import { MAP_TOP } from '../sim/realm.js';      // the northern band's top (iq-m5-187)
@@ -52,7 +52,7 @@ import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dunge
 import { routeNodes } from '../sim/realm.js';
 import { carriersOf, carrierF } from '../sim/rivalcamps.js';      // the other guilds' carriers (14 Dec)
 import { raidersAt, raidersAll } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
-import { drawBeastsOnMap, drawHorde, drawStir, hordePath } from './beastmap.js';
+import { drawBeastsOnMap, drawHorde, drawStir, hordePath, roadPath, bandF } from './beastmap.js';
 import { hordeOf } from '../sim/monraid.js';
 import { drawTowerOnMap, TOWER_SPOT } from './towermap.js';      // the Unending at the Ashgate (R10)      // the great beasts on the map (iq-m5-277)
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
@@ -1901,33 +1901,33 @@ export class RealmMap {
     // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties
     { const RP = R.raids && R.raids.plan, ra = RP && RP.mon && !RP.beast && raidersAt(g); if (ra && RP.road && ra.phase !== 'gate'){ const path = hordePath(RP);      /* a horde out of a dungeon (sim/monraid.js) */
         const [wx, wy] = along(path, ra.f), [x, y] = S(wx, wy); if (x >= -60 && x <= vw + 60 && y >= -40 && y <= vh + 40){ drawHorde(c, S, k => along(path, k), ra.f, plen(path), RP, t, ra.mode === 'camp'); this.labels.push({unit: true, x, y: y - 34, text: RP.name.toUpperCase(), col: '#ff9a8a'}); unitHit(this, x, y, {k: 'raiders'}); } } }
-    { const RP = R.raids && R.raids.plan, ra = RP && !RP.cult && !RP.mon && raidersAt(g), q = ra && ra.phase === 'road' && (R.rivals ? R.rivals.list : []).find(z => z.id === RP.by);
-      if (q && RP.road){ let path = RP._path && RP._pk === RP.road.leave ? RP._path : null;
-        if (!path){ path = routeLine(routeNodes(RP.road.from, 'hall')).concat([[HALL.x, HALL.y]]); Object.defineProperty(RP, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(RP, '_pk', {value: RP.road.leave, writable: true, enumerable: false, configurable: true}); }
-        const [wx, wy] = along(path, ra.f), [x, y] = S(wx, wy);
+    { const RP = R.raids && R.raids.plan, ra = RP && !RP.cult && !RP.mon && raidersAt(g), q = ra && ra.phase !== 'gate' && (R.rivals ? R.rivals.list : []).find(z => z.id === RP.by);
+      if (q && RP.road){ const path = roadPath(RP.road), bf = bandF(RP.road, ra), camp = ra.mode === 'camp' || ra.phase === 'home';      /* (mustering outside their home until they set out) */
+        const [wx, wy] = along(path, bf), [x, y] = S(wx, wy);
         if (x >= -40 && x <= vw + 40 && y >= -30 && y <= vh + 30){ this._rivShown++;
-          const cols = q.banner.cols, hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(6, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
+          const cols = q.banner.cols, hs = homeHands(q, g.clock || 0).slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(6, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
           this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
-          if (ra.mode === 'camp'){ const [, , cdx, cdy] = along(path, ra.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
-          else drawFile(c, S, path, ra.f, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.9, lit ? lamps : null, 7); } } }
+          if (camp){ const [, , cdx, cdy] = along(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
+          else drawFile(c, S, path, bf, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.9, lit ? lamps : null, 7); } } }
     // a joint raid's other warbands (iq-m5-337a, the user's P4): each on its own road from its own home, under its own banner,
     // counted in the same crowd budget (two rival parties on screen at most)
-    for (const J of raidersAll(g).slice(1)){ const ra = J.at, q = ra && ra.phase === 'road' && (R.rivals ? R.rivals.list : []).find(z => z.id === J.id); if (!q || !J.road || (this._rivShown || 0) >= 2) continue;
-      const pk = '_jp' + J.id; let path = J.road[pk]; if (!path){ path = routeLine(routeNodes(J.road.from, 'hall')).concat([[HALL.x, HALL.y]]); Object.defineProperty(J.road, pk, {value: path, writable: true, enumerable: false, configurable: true}); }
-      const [wx, wy] = along(path, ra.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; this._rivShown = (this._rivShown || 0) + 1;
-      const cols = q.banner.cols, hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(5, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
+    for (const J of raidersAll(g).slice(1)){ const ra = J.at, q = ra && ra.phase !== 'gate' && (R.rivals ? R.rivals.list : []).find(z => z.id === J.id); if (!q || !J.road || (this._rivShown || 0) >= 2) continue;
+      const path = roadPath(J.road), bf = bandF(J.road, ra), camp = ra.mode === 'camp' || ra.phase === 'home';
+      const [wx, wy] = along(path, bf), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; this._rivShown = (this._rivShown || 0) + 1;
+      const cols = q.banner.cols, hs = homeHands(q, g.clock || 0).slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(5, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
       this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
-      if (ra.mode === 'camp'){ const [, , cdx, cdy] = along(path, ra.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
-      else drawFile(c, S, path, ra.f, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : null})), t, q.id*1.9, lit ? lamps : null, 7); }
-    for (const q of (R.rivals ? R.rivals.list : [])){ if (!q.alive || !q.trip) continue; const at = rivalAt(g, q); if (!at || at.phase === 'in') continue;
-      const s = siteById(q.trip.site); if (!s) continue; let path = q._path && q._pk === q.trip.start ? q._path : null;
-      if (!path){ const T0 = q.trip, a = T0.from || q.home, b = T0.rc != null ? a : T0.to || q.home; path = routeLine(routeNodes(a, s.node)).concat([[s.x, s.y]]); const pb = b === a ? path.slice().reverse() : [[s.x, s.y]].concat(routeLine(routeNodes(s.node, b)));      /* (out from their forward camp or home, back to the camp or home: sim/rivalcamps.js) */
-        Object.defineProperty(q, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pathB', {value: pb, writable: true, enumerable: false, configurable: true}); Object.defineProperty(q, '_pk', {value: q.trip.start, writable: true, enumerable: false, configurable: true}); }
-      const rp = at.phase === 'back' ? (T => T.rc != null ? path.slice().reverse() : q._pathB || path.slice().reverse())(q.trip) : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
-      if ((this._rivShown = (this._rivShown || 0) + 1) > 2) continue;      // the crowd budget: two rival parties on screen at most
+      if (camp){ const [, , cdx, cdy] = along(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
+      else drawFile(c, S, path, bf, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : null})), t, q.id*1.9, lit ? lamps : null, 7); }
+    let laid = 0;      /* (their roads worked out a few a frame, not all on the first) */
+    rivals: for (const first of [true, false]) for (const q of (R.rivals ? R.rivals.list : [])) for (const T of (first ? [q.trip] : q.out || [])){ if ((this._rivShown || 0) >= 2) break rivals; if (!q.alive || !T) continue; const at = rivalAt(g, q, T); if (!at || at.phase === 'in') continue;
+      const s = siteById(T.site); if (!s) continue; let path = T._path;
+      if (!path){ if (++laid > 3) continue; const T0 = T, a = T0.from || q.home, b = T0.rc != null ? a : T0.to || q.home; path = routeLine(routeNodes(a, s.node)).concat([[s.x, s.y]]); const pb = b === a ? path.slice().reverse() : [[s.x, s.y]].concat(routeLine(routeNodes(s.node, b)));      /* (out from their forward camp or home, back to the camp or home: sim/rivalcamps.js) */
+        Object.defineProperty(T, '_path', {value: path, writable: true, enumerable: false, configurable: true}); Object.defineProperty(T, '_pathB', {value: pb, writable: true, enumerable: false, configurable: true}); }
+      const rp = at.phase === 'back' ? T.rc != null ? path.slice().reverse() : T._pathB || path.slice().reverse() : path, [wx, wy] = along(rp, at.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
+      this._rivShown = (this._rivShown || 0) + 1;      // the crowd budget: two rival parties on screen at most
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
-      const cols = q.banner.cols, hs = q.heroes.slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
+      const cols = q.banner.cols, hs = partyOf(q, T).slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
       if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
       figHits(this, drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', name: h.name, look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7), {k: 'rival', id: q.id}); }
     // the other guilds' carriers, out to their forward camps with stores and home with their winnings (sim/rivalcamps.js),

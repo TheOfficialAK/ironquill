@@ -37,7 +37,7 @@ import { rng, hashSeed } from './rng.js';
 import { DAY, HOUR, dayNo, rankIndex, siteById, renownFor, rankUp, gradeTop, capRarity } from './realm.js';
 import { placeById, PLACES } from './world.js';
 import { pathBetween, legHours, placeName } from './company.js';
-import { touchRival, standWord, avgLv, rivalSays, rivalDeed } from './rivals.js';
+import { touchRival, standWord, avgLv, rivalSays, rivalDeed, homeHands } from './rivals.js';
 import { lootKit } from './items.js';
 import { noteRecord } from './warband.js';
 import { cultThreat } from './cult.js';
@@ -257,7 +257,7 @@ function answerCall0(g, n, yes, by, who){
 /* the raid foretold: {P, alone} when the Cult falls on the town an ally's scouts named, tonight; null otherwise */
 export function cultForced(g, day){ const T = T_(g), C = T && T.cult; if (!C || C.day !== day) return null; const P = placeById(C.place); if (!P){ T.cult = null; return null; } return {P, C}; }
 /* who stands with the town: the ally's party (up to four of its best) beside whoever of the Company is there */
-export function allyParty(g, q, n){ return (q.heroes || []).slice().sort((a, b) => (b.lv || 1) - (a.lv || 1)).slice(0, n || 4).map((h, i) => ({name: h.name || `${['A captain', 'A blade', 'An archer', 'A sister'][i] || 'A hero'} of ${q.name.replace(/^The /, '')}`, cls: h.cls || 'knight', lv: h.lv || 1, ally: q.id})); }
+export function allyParty(g, q, n){ const at = homeHands(q, g.clock || 0); return (at.length >= (n || 4) ? at : q.heroes || []).slice().sort((a, b) => (b.lv || 1) - (a.lv || 1)).slice(0, n || 4).map((h, i) => ({name: h.name || `${['A captain', 'A blade', 'An archer', 'A sister'][i] || 'A hero'} of ${q.name.replace(/^The /, '')}`, cls: h.cls || 'knight', lv: h.lv || 1, ally: q.id})); }
 /* the ally's party as it fights (iq-m5-411): each in the kit its guild's rank wears, for its level and calling, as the
    Ashfall War arms another guild's heroes (sim/ashfall.js guildWarHero); the same kit every time (its own stream) */
 export function allyKit(q, h, i){ const lv = h.lv || 1, r = rng(hashSeed('allykit', q.id, i, h.cls, lv));
@@ -403,7 +403,7 @@ export const TOGETHER_TIPS = {
   jointCaravan: {title: 'A caravan escorted together', what: 'The guild and an ally ride with a merchant\'s wagons to the next town, and fight off whoever comes for them.', forWhat: 'The merchant\'s fee and a warmer pact.', how: 'Answer the ally\'s call while the Company rests in a town; the caravan\'s town becomes its next stop, and the road scene is fought with the ally\'s riders.', page: 'together'},
   jointSledge: {title: 'A sledge train escorted together', what: 'In the north the guild and an ally run beside a sledge-master\'s train over the snow, and fight off the wolves that come for the dogs.', forWhat: 'The sledge-master\'s fee and a warmer pact.', how: 'Answer the ally\'s call while the Company rests in a northern town; the train\'s town becomes its next stop, and the road scene is fought with the ally\'s runners.', page: 'together'},
   jointFirebreak: {title: 'Greyhedge\'s firebreak held together', what: 'An ally asks the guild to stand on Greyhedge\'s firebreak with them and the villagers while the Blight comes at the line.', forWhat: 'A held line counts as two cuts of the firebreak: the Blight\'s grey edge on the realm map draws back from the stockade. A warmer pact.', how: 'Answer the call once the north is open and before the Greenway\'s clean fire has driven the Blight back for good; Greyhedge becomes the Company\'s next stop and the fight comes on the road in.', page: 'together'},
-  coalition: {title: 'A coalition', what: 'From rank A, the guild\'s allies and friendly guilds ride with the warband on a Nemesis\'s hall.', forWhat: 'Two coalition wins break the feud: the Nemesis loses renown and heroes, falls back to Rival, and a long truce follows.', how: 'On RAIDS, CALL THE COALITION on a guild that counts the «G» its Nemesis (an ally or a guild Friendly by a good margin must be willing); up to sixteen ride.', page: 'together'},
+  coalition: {title: 'A coalition', what: 'From rank A, the guild\'s allies and friendly guilds ride with the warband on a Nemesis\'s hall.', forWhat: 'Two coalition wins break the feud: the Nemesis loses renown and heroes, falls back to Rival, and a long truce follows.', how: 'On RAIDS AND RANKINGS, CALL THE COALITION on a guild that counts the «G» its Nemesis (an ally or a guild Friendly by a good margin must be willing); up to sixteen ride.', page: 'together'},
   allyHelp: {title: 'Allies in a fight', what: 'Heroes of an allied guild fighting beside the guild\'s own.', forWhat: 'More hands in a raid, on the hall\'s walls or against a beast; the haul is shared by heads.', how: 'They come on their own when they can get there in time: a pact is all it takes.', page: 'together'}};
 export const togetherKey = g => { const T = T_(g); return T ? `${T.pacts.map(p => p.id + ':' + Math.round(p.warm)).join(',')}|${T.offer ? T.offer.id : ''}|${T.calls.length}|${T.room.length}` : ''; };
 export { whole, cap };

@@ -20,6 +20,7 @@
 import { says, does, its, itOf, mid } from './squadnames.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { hashSeed } from './rng.js';
+import { homeHands } from './rivals.js';
 import { resolveRaid } from './run.js';
 import { monNeed, monHave, SHORT, SLIM } from './monraid.js';      // a horde weighed, not played (24 Dec)
 import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE, jointRaiders, bellFor, stretched, raidRetinue } from './vault.js';
@@ -66,7 +67,7 @@ export function readDefence(g, P, home, guard, cur){
   if (cur && sig(defenders) === sig(cur.defenders)) return {p: cur.p, held: cur.held, n: cur.n, defenders, most};
   const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: stretched(homeAdvantage(g, q, hr), defenders.length + wardensAt(g, hr).length, most, J ? 1 + (P.joint || []).length : 1)};
-  const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));
+  const top = homeHands(q, P.at || g.clock || 0).slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));
   let held = 0, played = 0;
   /* (two that went the same way settle it, held or lost: the third could not change what he does, so he plays it only when they differ) */
   for (let k = 0; k < READ.seeds && held < READ.fair && k - held <= READ.seeds - READ.fair; k++){ played++; const n = J ? Math.max(RAID_TUNE.min, most - (k % 2)) : Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
@@ -159,18 +160,19 @@ export function callLine(g){ const R = g.realm.raids || {}, P = R.plan || R.live
   const n = I.called.length;
   const co = I.co || I.coAdd ? ' carries on, and the Company comes home too, as you asked.' : P.beast ? ' carries on.' : ' and the Company carry on.';
   if (I.mon) return n ? `The Steward called ${and(I.called.map(c => mid(c.name)))} home against ${P.beast ? P.horde.master : 'the horde'}. Those at home were ${matchWord(I.before, P.beast)}; with ${n > 1 ? 'them' : itOf(I.called[0].name)} they are ${matchWord(I.now, P.beast) === matchWord(I.before, P.beast) ? 'still ' : ''}${matchWord(I.now, P.beast)}. Every other squad${co}` : `No squad was called home against ${P.beast ? P.horde.master : 'the horde'}: those at the hall are ${matchWord(I.co || I.coAdd ? I.now : I.before, P.beast)}. Every squad${co}`;
-  const W = ['none', 'one', 'two', 'three', 'four', 'five', 'six'], num = k => W[k] || String(k), n0 = I.n0 || I.n, played = n ? 'played the coming raid out both ways' : `played the coming raid out ${n0 === 2 ? 'twice' : num(n0) + ' times'}`,      /* (plain words, the user, 14 Nov: "what does 3 held of 3") */
-    held = (k, m) => k >= m ? 'every time' : k <= 0 ? 'not once' : `${num(k)} time${k > 1 ? 's' : ''} in ${num(m)}`, only = (k, m) => k > 0 && k < m ? 'only ' + held(k, m) : held(k, m);
+  const n0 = I.n0 || I.n, look = (k, m) => k >= m ? 'looks strong enough to hold the hall' : k >= READ.fair ? 'should hold the hall, though it looks close' : k > 0 ? 'looks a little too weak to hold the hall' : 'looks far too weak to hold the hall';      /* (how it looks, in words: never how many readings held; the user's yes, 27 Dec) */
   const heads = c => c.n || (((g.squads && g.squads.list) || []).find(z => z.id === c.id) || {members: []}).members.length, all = Object.keys(g.heroes || {}).length;      /* (iq-m5-407: whom he called and why, the rest carrying on with their jobs) */
   if (n){ const k = I.called.reduce((a, c) => a + heads(c), 0);
-    return `The Steward called ${and(I.called.map(c => mid(c.name)))} home to guard the hall, ${k} of the guild's ${all} heroes. He ${played}: without ${n > 1 ? 'them' : itOf(I.called[0].name)} the hall held ${held(I.before, n0)}, with ${n > 1 ? 'them' : itOf(I.called[0].name)} ${held(I.held, I.n)}${I.held >= READ.fair ? '. That is enough for a fair fight, so he called no more' : '. Even so it will be hard'}. Every other squad carries on with its jobs.`; }
-  if (I.before >= READ.fair) return `No squad was called home: the Steward ${played} and those who stay at the hall held it ${held(I.before, n0)}. Every squad carries on with its jobs.`;
-  if (I.capped) return `The Steward ${played} and the hall held ${only(I.before, n0)}, but a raid is fought by the watch on post and as many who answer the bell as ride at the gate (${RAID_TUNE.bell} at least), so no squad would help.`;
-  return `The Steward ${played} and the hall held ${only(I.before, n0)}, and no squad could be called home in time.`; }
+    return `The Steward called ${and(I.called.map(c => mid(c.name)))} home to guard the hall, ${k} of the guild's ${all} heroes. Without ${n > 1 ? 'them' : itOf(I.called[0].name)} the defence ${look(I.before, n0)}; with ${n > 1 ? 'them' : itOf(I.called[0].name)} it ${look(I.held, I.n)}${I.held >= READ.fair ? ', so he called no more' : ''}. Every other squad carries on with its jobs.`; }
+  if (I.before >= READ.fair) return `No squad was called home: the Steward reads the raid, and the defence at home ${look(I.before, n0)}. Every squad carries on with its jobs.`;
+  if (I.capped) return `The defence at home ${look(I.before, n0)}. But a raid is fought by the watch on post and as many who answer the bell as ride at the gate (${RAID_TUNE.bell} at least), so no squad would help.`;
+  return `The defence at home ${look(I.before, n0)}, and no squad could be called home in time.`; }
 export const CALL_TIPS = {
   raidCall: {title: 'Squads called home for a raid', what: 'When scouts are seen, the Steward reads how the hall would fare. If it is too weakly held, he calls home just enough squads to make it a fair fight, only those that can be home before the raiders arrive, nearest first.', forWhat: 'So the hall holds without calling everyone home. Called squads guard it, then go back to their orders after the protection.',
     how: 'It happens by itself; the feed and the Muster board say whom he called. The Charter\'s SQUADS IN A RAID says if he may call squads on your orders. He calls only squads that can be home before the raiders arrive; the rest carry on.'},
   'raidCall:on': {title: 'Any squad', what: 'The Steward may call home squads you gave an order to, for the raid only, if it can be home before the raiders arrive.', forWhat: 'The hall comes first; your order comes back after the raid.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
   'raidCall:off': {title: 'Only his own', what: 'The Steward calls home only squads whose orders he set; yours stay as you set them, even if the hall may fall.', forWhat: 'For when you want your squads\' orders kept whatever comes.', how: 'Choose it on the Charter (GUILD, then CHARTER), under SQUADS IN A RAID.'},
+  raidOnMap: {title: 'Show on map', what: 'Glides the realm map to the raiders where they are now.', forWhat: 'To see how close they are to the hall, and what still lies between.',
+    how: 'Tap SHOW ON MAP on the raiders\' card or in the treasure room. A guild musters outside its home until it rides, and camps at night. Guilds raiding together each have a button on the card. The Cult gathers on the ridge above the hall.'},
   raiders: {title: 'Raiders on the road', what: 'The raiding party, riding from its own guild\'s home to the hall along the roads: by day, camped by the road at night. It strikes when it arrives.', forWhat: 'So you can see where the attackers are and how long the hall has.',
     how: 'Tap them on the realm map for who they are, how many and when they arrive. Guards on post and squads at home help the defence; the Steward calls squads home if the hall is too weakly held.'}};

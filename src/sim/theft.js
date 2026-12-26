@@ -37,6 +37,7 @@ import { addToStash } from './guild.js';
 import { BIG_PIECE } from './run.js';
 import { noteFate } from './haul.js';
 import { noteHappen } from './happen.js';
+import { homeHands } from './rivals.js';
 import { the, The } from './words.js';
 import { onDay } from './calendar.js';
 
@@ -157,7 +158,7 @@ export function ambushWonBack(g, q){ const out = [];
 /* a raid on their hall won, the sacks carried out (sim/warband.js settleWar): a piece kept in their hall, or worn by a
    hero at home (their party not out on a trip), comes back with the takings, into the stash */
 export function raidWonBack(g, q){ const out = [];
-  for (const R of fixTheft(g).list){ if (R.state !== 'rival' || R.rival !== q.id) continue; const h = holderOf(g, R); if (h && h.stolen.worn && q.trip) continue; takeFrom(g, R);
+  for (const R of fixTheft(g).list){ if (R.state !== 'rival' || R.rival !== q.id) continue; const h = holderOf(g, R); if (h && h.stolen.worn && !homeHands(q, g.clock || 0).includes(h)) continue; takeFrom(g, R);
     out.push(recovered(g, R, 'raid', `In the raid on their hall the warband finds ${the(R.name)}, stolen from the Company, and takes it back from ${q.name}.`, true)); }
   return out; }
 /* the hero of a guild holding a piece, for the ambush's party (sim/rivals.js ambushParty): always in it */

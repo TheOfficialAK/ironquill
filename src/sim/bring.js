@@ -19,7 +19,7 @@ import { HOUR, DAY, dayNo, siteById, siteLevel, blocked, xpUnit, xpShare, gainXp
 import { rankIndex } from './ranks.js';
 import { pathBetween, legHours, companyPlace, setNext } from './company.js';
 import { withNights, nightLegs, hourOfClock, legAt } from './travel.js';
-import { avgLv, planHeldTrip, routeLen, standWord } from './rivals.js';
+import { avgLv, freeFirst, partyOf, planHeldTrip, routeLen, spareParty, standWord, tripsOf } from './rivals.js';
 import { fixTogether, isAlly } from './together.js';
 import { fixSquads, recall } from './squads.js';
 import { waysTo, setWay, huntTripOf, homeFrom, notFreeWhy } from './squadway.js';
@@ -62,11 +62,11 @@ const thin = g => { const P = R_(g).raids || {}; return !!(P.plan || P.live); };
 export function bringChoices(g, siteId){ const s = siteById(siteId); if (!s) return [];
   const t = clock(g), lv = siteLevel(g, s), W = coWay(g, siteId), by = W.at + BRING.wait*HOUR, B = bringAt(g, siteId), out = [];
   for (const q of rivals(g)){ const ally = isAlly(g, q.id); if (!q.alive || q.cult || (!ally && (q.stand || 0) < BRING.stand)) continue;
-    const key = 'g' + q.id, L = Math.round(avgLv(q)), T = q.trip && q.trip.end > t ? q.trip : null, picked = !!(B && B.picks.includes(key)), sent = picked && B.out;
-    const hours = sent && T ? (T.start - t)/HOUR + T.oh : nightLegs(routeLen(q, s), hourOfClock(t)).hours;
-    const why = sent ? null : rankIndex(R_(g).rank || 'F') < rankIndex(BRING.rank) ? 'other guilds join the Company from rank D' : T ? `out on a run of its own, home in about ${hrs((T.end - t)/HOUR)}` : (q.heroes || []).length < 3 ? 'too few heroes fit to send a party'
+    const key = 'g' + q.id, picked = !!(B && B.picks.includes(key)), sent = picked && B.out, T = sent && q.trip && q.trip.end > t ? q.trip : null, P = T ? partyOf(q, T) : spareParty(q, t), L = Math.round(avgLv({heroes: P.length ? P : q.heroes || []})), away = tripsOf(q).filter(x => x.end > t);      /* (the party that would come, out of a guild with several: 440) */
+    const hours = T ? (T.start - t)/HOUR + T.oh : nightLegs(routeLen(q, s), hourOfClock(t)).hours;
+    const why = sent ? null : rankIndex(R_(g).rank || 'F') < rankIndex(BRING.rank) ? 'other guilds join the Company from rank D' : P.length < 3 ? away.length ? `out on ${away.length > 1 ? 'runs' : 'a run'} of its own, home in about ${hrs((Math.min(...away.map(x => x.end)) - t)/HOUR)}` : 'too few heroes fit to send a party'
       : ((R_(g).raids || {}).plan || {}).by === q.id ? 'its heroes are kept at home' : lv - L > (ally ? BRING.allyLv : BRING.lv) || rankIndex(q.rank || 'F') + 2 < s.grade ? `level ${L}, too green for this dungeon` : L - lv > BRING.over ? `level ${L}, with far harder work to do` : t + hours*HOUR > by ? `too far to be there in time (${hrs(hours)})` : null;
-    out.push({key, own: false, ally, name: q.name, col: ((q.banner || {}).cols || ['#8a8a8a'])[0], stand: q.stand || 0, lv: L, n: Math.min(4, (q.heroes || []).length), hours: Math.max(0, hours), can: !why, why, word: ally ? 'an ally' : `${standWord(q.stand || 0)} to the guild`, picked}); }
+    out.push({key, own: false, ally, name: q.name, col: ((q.banner || {}).cols || ['#8a8a8a'])[0], stand: q.stand || 0, lv: L, n: Math.min(4, P.length || (q.heroes || []).length), hours: Math.max(0, hours), can: !why, why, word: ally ? 'an ally' : `${standWord(q.stand || 0)} to the guild`, picked}); }
   let ways = []; try { ways = waysTo(g, siteId, {}); } catch (e){ ways = []; }
   for (const q of fixSquads(g).list){ const key = 'sq' + q.id, T = huntTripOf(q), picked = !!(B && B.picks.includes(key)), sent = picked && !!(T && T.bring === siteId), w = ways.find(z => z.q.id === q.id);
     const names = sent ? T.party : w ? bestOf(g, w.fit) : q.members.filter(n => g.heroes[n]), L = names.length ? Math.round(names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/names.length) : 1, arrive = sent ? T.arrive : w ? w.arrive : null, ord = orderOf(q);
@@ -108,7 +108,7 @@ export function toggleBring(g, siteId, key){ const s = siteById(siteId), R = R_(
 /* one party on its road */
 function send(g, B, C, at){ const t = clock(g);
   if (C.own){ if (!C.way) return false; const Tr = setWay(g, C.way, B.site, C.names.slice(), hashSeed('bringsquad', C.squad, t | 0) >>> 0, t + BRING.stay*DAY, {bring: B.site, before: C.way.kind === 'hall' || C.way.kind === 'after' ? null : squadOf(g, C.key).trip, asked: t}); return !!Tr; }
-  const q = guildOf(g, C.key); if (!q) return false; if (q.trip && q.trip.end <= t) q.trip = null;
+  const q = guildOf(g, C.key); if (!q) return false; if (q.trip && q.trip.end <= t) q.trip = null; else freeFirst(q, t);
   const n = ++fixTogether(g).n, Tr = planHeldTrip(g, q, B.site, at, n); if (!Tr) return false; Tr.joint = n; Tr.bring = true; Tr.hold = Math.max(Tr.hold, 1); return true; }
 /* a party called off: a guild on the road out turns there and goes back the way it came (as sim/warband.js rivalCall); a squad too */
 function turnBack(g, key, siteId){ const t = clock(g), q = guildOf(g, key), sq = squadOf(g, key);
