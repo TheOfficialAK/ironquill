@@ -26,7 +26,7 @@
    so the same guild gives the same beasts. Saves: g.realm.beasts starts empty and fills in as the guild reaches rank D. */
 import { says } from './squadnames.js';
 import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
-import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
+import { emJoins, emParty, EMB, emComes } from './emeritus.js'; import { emToBed } from './emrest.js';      // Alastair in battle (1 Dec)
 import { noteRecent } from './recent.js';
 import { townR } from '../world/rules.js';
 import { TOWNS } from '../world/towns.js';      // RECENT (iq-m5-334z)
@@ -297,7 +297,7 @@ export function huntSetOut(g, dest, at, room, from){ const B = fixBeasts(g), H =
   { const left = room - H.called.reduce((a, s) => a + s.names.length, 0) - (H.allies || []).reduce((a, x) => a + x.heroes.length, 0);
     if (left >= 2) H.allies = (H.allies || []).concat(huntAllies(g, dest, H.start, left).filter(x => !(H.allies || []).some(y => y.id === x.id))); }
   squadsWait(g, H.called, dest, H.start + HOUR);
-  if (emJoins(g, 'beast') && !H.emSaid){ H.emSaid = true; const b = beastById(g, H.id); emRide(g, 'beast', b ? beastName(b) : 'the beast', feed); }      // Alastair rides out with them, said beforehand (sim/emeritus.js)
+  if (!H.emSaid){ H.emSaid = true; const b = beastById(g, H.id); emComes(g, 'beast', b ? beastName(b) : 'the beast', feed); }      // Alastair rides out with them, said beforehand (sim/emeritus.js)
   return H; }
 /* the fight begins where the Company has arrived (sim/trip.js): settled now from its seed; T.hunt holds it while it plays */
 export function huntBegin(g, T, o0){
@@ -309,7 +309,7 @@ export function huntBegin(g, T, o0){
     foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember, parties: partiesOf(H), em: emJoins(g, 'beast') ? EMB.foe.beast[KINDS[b.kind].tier] || 1.5 : 0, ret: RET_K.beast}}].concat(retinueFoes(b.kind, emJoins(g, 'beast'))), vars:      /* (what runs with it, one more of the pack when Alastair rides: AL-RET) */ {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
     title: TIERS[b.tier].word === 'THE GREAT BEAST' ? 'THE GREAT BEAST AT BAY' : 'A GREAT BEAST AT BAY', sub: `${cap(beastName(b))}, near ${P ? P.name : 'the roads'}`, place: b.near, logTitle: `The hunt for ${beastName(b)}.`, ...(o0 || {})};
   const res = resolveScene(o).result, t = g.clock || 0;
-  T.hunt = {k: 'beast', id: b.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, squads: (H.called || []).map(s => s.id), allies: (H.allies || []).length ? {list: H.allies.map(x => ({id: x.id, name: x.name, n: x.heroes.length})), heroes: allied} : null, host: H.host || null};
+  T.hunt = {k: 'beast', id: b.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack, ...(res.emOut ? {emOut: true} : {})}, names: all, squads: (H.called || []).map(s => s.id), allies: (H.allies || []).length ? {list: H.allies.map(x => ({id: x.id, name: x.name, n: x.heroes.length})), heroes: allied} : null, host: H.host || null};
   T.readyAt = Math.max(T.readyAt || 0, T.hunt.end + HOUR); T.why = `hunts ${beastName(b)}`;
   return T.hunt; }
 /* the hunt or the giant fight under way, for the views (main.js sceneView): {e: {scene: {o, time}}, at, place} */
@@ -320,6 +320,7 @@ export function huntEnd(g, T){
   const H = T.hunt; if (!H || H.applied) return null; H.applied = true; const res = H.res, day = dayNo(g), won = !!(res.bt && res.bt.hpF <= 0);
   for (const n of H.names){ const h = g.heroes[n]; if (!h) continue; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR);
     h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : res.lost ? -.05 : -.02))); if (won) gainXp(h, n, BEAST.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1), g); }
+  if (res.emOut) emToBed(g, T.place);      // Alastair, badly hurt, home to his bed (sim/emrest.js)
   T.hunt = null; T.lastHunt = {k: H.k, id: H.id, won, fell: !!res.fellBack, day};
   const nb = noteBoss(g, {k: H.k, o: H.o, won, names: H.names, beast: H.k === 'beast' ? (beastById(g, H.id) || {}).kind : null, tier: H.k === 'beast' ? (beastById(g, H.id) || {}).tier : 'giant'});      /* (kept to watch again, iq-m5-330) */
   const out = H.k === 'giant' ? giantEnd(g, H, won, res) : beastEnd(g, H, won, res);
@@ -450,7 +451,7 @@ export function answerGiant(g, call, by){
   const B = fixBeasts(g), G = B.giant; if (!G || G.answer) return null; const R = g.realm, T = R.trip;
   if (call === 'guild' && !G.friend) call = G.def === 'guild' ? 'alone' : G.def;
   G.answer = call; G.by = by || 'you';
-  if (emJoins(g, 'giant')) emRide(g, 'giant', G.name.replace(/^The /, 'the '), feed);      // Alastair goes with them, said beforehand (sim/emeritus.js)
+  emComes(g, 'giant', G.name.replace(/^The /, 'the '), feed);      // Alastair goes with them, said beforehand (sim/emeritus.js)
   noteRecent(g, {k: 'giant', key: 'giant:' + G.site + ':' + Math.round(G.at || 0), title: G.name, text: `Beyond the lair of ${sn((siteById(G.site) || {name: 'the dungeon'}).name)} something far greater stirred: ${G.name.replace(/^The /, 'the ')}.`,
     ans: call === 'squads' ? 'CALL SQUADS' : call === 'guild' ? 'ENLIST A GUILD' : 'COMPANY ALONE', by: by || 'you', no: false, ref: {site: G.site}});      /* RECENT (iq-m5-334z): every answer goes back in; nothing to take up again */
   if (!T || T.phase !== 'home' || T.place !== G.site){ B.giant = null; return null; }      // (the Company has gone on: the thing beyond is left)
@@ -475,7 +476,7 @@ export function giantBegin(g, T){
   const o = {seed, id: 'giantboss', map: 'bf_arena', land: {terrain: site.terrain || 'hills', region: nearRegion(site.x, site.y) || 'vellmarch'}, level: G.lv, party, luck: 0, grade: Math.min(8, site.grade + 1), night: false, charter: charterOf(g), noMatch: true,
     foes: [foe], vars: {hero: all[0], dest: site.name}, title: 'A GIANT BEYOND THE LAIR', sub: `${G.name}, beyond ${sn(site.name)}`, logTitle: `${G.name}, beyond the lair of ${sn(site.name)}.`};
   const res = resolveScene(o).result, t = g.clock || 0;
-  T.hunt = {k: 'giant', id: site.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack}, names: all, name: G.name, allies: G.allies};
+  T.hunt = {k: 'giant', id: site.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack, ...(res.emOut ? {emOut: true} : {})}, names: all, name: G.name, allies: G.allies};
   T.readyAt = Math.max(T.readyAt || 0, T.hunt.end + HOUR); T.why = `fights ${G.name.replace(/^The /, 'the ')} beyond the lair`;
   return T.hunt; }
 function giantEnd(g, H, won, res){

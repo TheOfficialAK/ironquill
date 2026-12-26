@@ -7680,6 +7680,13 @@ The user: "Only when losing", "Yes, half circle", "Yes, all three". One branch, 
 - The trim raid manners put on a beaten lieutenant's renown (1.85 a grade) is back at 2 (`realm.js renownFor`): joined with the clerics, one of the pace guard's two roads fell under its lowest renown on day 300.
 - Faults the full checks found on the join, mended: Jasmine, held up by her bed, was stepped off it out through the wall of her own house (`view/hallmap.js stepOff`; on 436 too); one line in the talk bank past a bubble; a rival guild's new hero could be given the very name of one let go (`sim/names.js letGoNames`); ten of forty heroes up within ten seconds of each other (`view/quarterday.js QDAY.rise` 1.5 to 2.1).
 - The stirring dungeon's line (and a raid under way) laid under a town's or a camp's card has its own room (`view/hud.js barUnder`): a decision card, the notice of heroes riding out and the camp's frame start below it, and the card's own buttons keep a thumb's size; it lay on a great beast's card over Highmoor. A keeper's tap is a person's, as heroes' and guards' are (`fig`). Held by `tools/police/stirline437.mjs` and its canary, on the 16 Pro's and the Pro Max's sizes.
+
+## Who holds the hall, and Alastair in bed (441)
+- **One judgement for every raid** (`sim/defence.js`): a hero is worth what the item card's own figures say they can do at their level, against what is usual for the calling there; a line with nobody in front, or nobody who heals, is worth less than its heroes. `raidcall.js` reads those at home first and calls the fewest squads who can be back in time, best fitted first, to reach `LINE.fair`; no more than half the guild unless the line is still under `LINE.slim`. The line is picked again as the raid begins, from who is really home.
+- **The rest at home** see everyone into the shelter and keep its door (`run.js keepDoor`), shifting on their feet, out of the fight; five at a time come out when the line's health falls under `RESERVE.thin`, or when a foe comes up to the door.
+- **Hordes** (`monraid.js hordeOf`) are matched to a share of the heroes outside the Company as before, sized for a line of that worth; one grown by neglect has the strength of more monsters in the same number of bodies.
+- **Alastair** (`run.js emLeave`, `emrest.js`): in a horde's raid he still falls back to a healer and returns; only when that is not enough, or in any other battle once he is badly hurt, does he leave for good. In a scene or a dungeon he walks off, or keeps behind the rear until it is over; in a war company he is taken out of the line. Far from home the way back is by the roads and comes before his rest. Told in the feed as he goes and as he is up again; battles that fall while he is in bed say he will not be there.
+
 - People side by side kept one order only until somebody near them brushed a stall or stood before any part of a building: then the two swapped in front of each other and back (the anti-flicker probe). Now only a piece between the two that they themselves overlap holds them apart, a building by the strip in front of them (`view/steady.js peopleOrder`; and once held apart they stay as they were drawn, `RANK`; three cases more in `tools/police/tie437.mjs`). The mark over a keeper's head taps as part of the person.
 
 ## Large dungeons truly large, and who comes along (438; branch claude/large-dungeons-438-mm1igf)
@@ -7756,3 +7763,16 @@ The user: "i want a page for guild performance as well. like a ranking board as 
 - Joined RAIDS AND RANKINGS, the guilds' performance, other guilds with many parties and SHOW ON MAP for marching raiders onto 439. Every read of a rival's trip in 437 to 439 looked over: `sim/meet.js` and `sim/bring.js` were the ones to change.
 - WHO COMES WITH YOU with guilds that have several parties: a guild can come when it still has three hands at home and its first party is not one of ours, called home or in the Unending (`sim/rivals.js spareParty`); its level and number are those of the party that would come; as it sets out its first party becomes one of its others (`freeFirst`, as for the waiting room).
 - The heroes beside the Company in a joint run are the ones on that trip (`waitroom.js jointAllies`, `meet.js`): they were read from the guild's best at home, who had stayed there.
+
+## Words that fit the speaker's place in a fight (441)
+
+The user's photo, 27 Dec: a cleric calling the party in as a tank does. The cry for help any hero could say held that line, and lines picked by temperament alone (battle talk, raids, the masters' moves, the great hunts, the war) had the same fault. About 2,700 lines read, some 37 that call people in.
+
+- One leaf, `src/sim/fightplace.js`, asked by every pick in a fight: whoever stands behind the front loses the lines that call people in and gets lines of their own place where a pool runs thin; a front-liner's pools are untouched unless they are the last one standing, who calls nobody.
+- Still one draw a pick; no fight, pace, drop or save changes. `run.js bubble` drops anything that slips past.
+- Counts only; the lines are private.
+
+## iq-m5-441: the release's own changes (27 Dec)
+- Joined who holds the hall, Alastair in his bed and the battle calls onto 440. The raid read and the raid itself take their raiders from a guild's hands at home (`rivals.js homeHands`), and the line is made for them (`defence.js raidNeed`).
+- The Company called home against a horde and taken back (439): the Steward weighs the line again, and the squads he had already called stand in it first (`raidcall.js monCallRead`, `P.again`); the Company's share of the reading is `defence.js weigh`'s (`monraid.js callForHorde`, `coAdd`).
+- 440's plain words on the defence stay (`raidcall.js callLine`); its line about who answers the bell goes, as nobody is held back by a count any more.

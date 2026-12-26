@@ -8,7 +8,7 @@
 import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { earnIn } from './squadnames.js';
 import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp does not raid (14 Dec)
-import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
+import { emJoins, emParty, EMB, emComes } from './emeritus.js'; import { emToBed, emRise } from './emrest.js';      // Alastair in battle (1 Dec)
 import { gemSpent } from './gemkeep.js';      // gems truly gone by design, the policing's count (iq-m5-353)
 import { armsHome } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
 import { whole } from './numfmt.js';
@@ -30,7 +30,8 @@ import { hasTrait } from './people.js';
 import { sellPrice, makeItem, starterKit } from './items.js';
 import { resolveRaid } from './run.js';
 import { bestiaryBonus } from './monsters.js';
-import { monHour, monInputs, monPrep, settleMon } from './monraid.js';      // monsters at the hall (24 Dec)
+import { monHour, monInputs, monPrep, settleMon, monNeed } from './monraid.js';      // monsters at the hall (24 Dec)
+import { pickLine, fitted, raidNeed } from './defence.js';      // who holds the line (27 Dec)
 import { gateInputs, settleGate } from './gatebeast.js';
 import { northWait } from './northrivals.js';
 import { avgLv, homeHands, rivalChat, touchRival } from './rivals.js';
@@ -144,7 +145,7 @@ export function defence(g, hour, away){
 }
 /* once a day: wages, a Greedy guard's skimming, and stolen goods passing out of reach */
 export function vaultDay(g){
-  const R = fixVault(g); if (!R) return; familyDay(g, feed);      /* the Master Emeritus and his family come home (iq-m5-321) */
+  const R = fixVault(g); if (!R) return; familyDay(g, feed); emRise(g);      /* the Master Emeritus and his family come home (iq-m5-321) */
   const r = rng(hashSeed('vaultday', dayNo(g), g.realm.seed)), gs = powerAt(guildLevel(g)) / 720;
   let wages = 0; const unpaid = [];
   for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard'){ const w = guardWage(h); if (g.gold >= w){ spend(g, w, 'wages'); wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .15); } }
@@ -250,7 +251,7 @@ function scout(g, q, r, revenge, joint){
   else raidRoad(g, q, R.plan);      // the raiders set out from their own home in time to arrive when the raid comes (iq-m5-197)
   { const A = allyDefence(g, R.plan); if (A.length) R.plan.allies = A; }      // allies who can be at the hall in time ride to hold it with the guild (iq-m5-291, 13A)
   touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.'); for (const z of joint || []) touchRival(g, z, -5, 'raid', 'Their scouts were seen watching «G»\'s hall beside other raiders.');
-  if (emJoins(g, 'raid')) emRide(g, 'raid', q.cult ? 'the Ashen Cult' : q.name, feed);      // Alastair will hold the great hall, said beforehand (sim/emeritus.js)
+  emComes(g, 'raid', q.cult ? 'the Ashen Cult' : q.name, feed, null, R.plan.at);      // Alastair will hold the great hall, said beforehand (sim/emeritus.js)
   if (revenge) feed(g, `${q.name} have not forgotten the warband at their gate: they ride for revenge.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (joint && joint.length){ feed(g, `Scouts in ${raidNames(R.plan)} colours were seen watching the hall together. They mean to raid it as one, ${raidWhen(g, R.plan.at)}: each warband rides from its own home.`, {bad: true, col: q.banner.cols[0], rival: q.id, jraid: true});
     for (const z of [q].concat(joint)) if (r() < .6) rivalChat(g, z, 'scout', r); return; }
@@ -295,7 +296,7 @@ export function raidersAt(g){ const P = g.realm && g.realm.raids && g.realm.raid
    gear or XP of their own), their strength by the guild's level and the hall's condition a little under a fresh
    recruit's (wardLevel); the warden on watch at the gate, the other and the Steward where their day has them, roused at
    night like everyone else; each falls back to the great hall at fall of their health, never downed (sim/run.js) */
-export const RAID_TUNE = {min: 4, max: 10, bell: 8, fall: .16};
+export const RAID_TUNE = {min: 4, max: 10, fall: .16};
 export function warbandSizeOld(g, q, r){ const ours = Object.keys(g.heroes || {}).length, theirs = (q.heroes || []).length;
   return Math.min(theirs, Math.max(RAID_TUNE.min, Math.min(RAID_TUNE.max, Math.round(3 + Math.min(theirs/8, 1 + ours/6)) - r.int(0, 1)))); }
 /* raiders in force (iq-m5-344, design 11A, signed off 28 Nov: "a raiding guild sends what its roster can spare, from one
@@ -303,21 +304,19 @@ export function warbandSizeOld(g, q, r){ const ours = Object.keys(g.heroes || {}
    follows"; the user's note: if a big group attacks and help cannot be there in time, so be it). Our warband is the
    Company and up to two squads, parties of about four (sim/warband.js proposeWarband); a rival's is its best party and a
    party more for every RAID_FORCE.per heroes on its roll, four parties at most, never more than it can spare (a few always
-   stay home: RAID_FORCE.keep of the roll), no ceiling (iq-m5-362). The defence grows to match: as many answer the bell as
-   ride at the gate (bellFor), the squads the Steward calls home in time (sim/raidcall.js) and allies who can get there
+   stay home: RAID_FORCE.keep of the roll), no ceiling (iq-m5-362). The defence is whoever is best fitted to meet them (sim/defence.js),
+   the squads the Steward calls home in time (sim/raidcall.js) and allies who can get there
    (sim/together.js allyDefence). The Ashen Cult's assault keeps its own size. RAID_FORCE.on false: the rule before */
 export const RAID_FORCE = {on: true, party: 4, per: 8, keep: .4};      /* (iq-m5-362, the user: no ceiling and no floor; the raiding guild's own roll and grudge decide) */
 export const raidParties = q => Math.max(1, Math.floor(((q && q.heroes) || []).length/RAID_FORCE.per) + 1 + Math.min(3, (q && q.grudge) || 0));
 export function warbandSize(g, q, r){ if (!RAID_FORCE.on || (q && q.cult)) return warbandSizeOld(g, q, r);
   const n = (q.heroes || []).length, spare = Math.max(1, Math.floor(n*(1 - RAID_FORCE.keep)));
   return Math.max(Math.min(n, RAID_FORCE.party), Math.min(n, spare, raidParties(q)*RAID_FORCE.party - r.int(0, 1))); }      /* (iq-m5-374: never fewer than a full party when the roll has one) */
-/* how many answer the bell: RAID_TUNE.bell, or as many as ride at the gate when more come (raiders in force) */
-export const bellFor = n => RAID_FORCE.on ? Math.max(RAID_TUNE.bell, n || 0) : RAID_TUNE.bell;
 /* the parties a warband rides in, in words ("two parties, nine raiders, led by Ser Ada") */
 export const forceWords = (n, lead) => { const p = Math.max(1, Math.round(n/RAID_FORCE.party)), W = ['one', 'two', 'three', 'four', 'five'];
   return `${p > 1 ? `${W[p - 1] || p} parties, ` : ''}${n} raiders${lead ? `, led by ${lead}` : ''}`; };      // (the smaller guild sets the scale: a great guild sends a few against a young one, its full warband against a great one)
 export const FORCE_TIPS = {
-  raidForce: {title: 'Raiders in force', what: 'A raiding guild sends what its roll can spare: one party of about four for a small guild, up to four parties for a great one, led by its best, and always leaving a few at home.', forWhat: 'A great guild\'s raid is a real war party. The hall answers in kind: as many as ride at the gate answer the bell, the Steward calls squads home that can be back in time, and allies ride in when they can get there.',
+  raidForce: {title: 'Raiders in force', what: 'A raiding guild sends what its roll can spare: one party of about four for a small guild, up to four parties for a great one, led by its best, and always leaving a few at home.', forWhat: 'A great guild\'s raid is a real war party. The hall answers with those best fitted to meet it: the Steward weighs what they can do, calls squads home only as far as a fair fight needs, and allies ride in when they can get there. The rest stand by at the shelter\'s door.',
     how: 'Keep heroes at home when scouts are seen, keep squads near enough to be called back, and swear pacts with guilds who would ride in. If help cannot arrive in time, the hall fights with who is there; nobody is lost for good.', page: 'vault'}};
 export const wardLevel = g => Math.max(1, Math.round(guildLevel(g) - 3 - (5 - hallCondition(g))/2));
 /* their strength besides their level, by the hall's condition: a ruin's wardens and Steward are worn men with old blades
@@ -338,20 +337,19 @@ export function trophyGuardsAt(g, hour){ if (!((g.rooms || {}).trophy > 0)) retu
   return (day ? ['Wulfric', 'Eadgyth'] : ['Ansel', 'Rowena']).map(name => ({name, cls: 'knight', lv, k, gear: starterKit(rng(hashSeed('tguard', name, g.realm ? g.realm.seed : 1)), 'knight', lv)})); }
 /* who is in the hall when the raiders come, and where: guards on post in the treasure room, the off shift asleep in the
    barracks, the others about their duties (asleep, at night) */
-export function raidDefenders(g, hour, away, against){
+/* `foe`: what the line must be worth to meet what comes (sim/defence.js raidNeed, sim/monraid.js monNeed), less the guests and
+   allies who stand with it: the best fitted stand, the others (`res`, their place in the order) see everyone into the shelter
+   and keep its door; without it everyone fit at home stands */
+export function raidDefenders(g, hour, away, foe, help){
   const out = new Set(away || []), sh = guardShift(g, hour, away), night = hour < 6 || hour >= 22, P = g.project, rooms = g.rooms || {};
   const built = id => (rooms[id] || 0) > 0;
-  // (iq-m5-218, the guild growth's G5, signed off 7 Nov, F1: "the defence is the watch on post plus up to eight who answer
-  // the bell", so a fight on the hall map is at most about a dozen a side: the guards on post, then up to RAID_TUNE.bell
-  // more, a squad set to guard the hall first (iq-m5-173), then by the order they joined; the rest keep to their lodgings)
-  const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h)), onPost = home.filter(([n]) => sh.post.includes(n));
+  const home = Object.entries(g.heroes).filter(([n, h]) => !out.has(n) && !injured(g, h));
   const watch = new Set(((g.squads && g.squads.list) || []).filter(q => orderOf(q) === 'guard').flatMap(q => q.members || []));
-  const fight = onPost.concat(home.filter(([n]) => !sh.post.includes(n) && watch.has(n)), home.filter(([n]) => !sh.post.includes(n) && !watch.has(n)));      /* everyone fit at home defends, no cap tied to the raiders (iq-m5-374) */
-  const keepOrder = new Set(fight.map(([n]) => n));
-  return home.filter(([n]) => keepOrder.has(n)).map(([n, h]) => {
+  const rest = foe ? pickLine(g, home.map(([n]) => n), foe - (help || []).reduce((a, q) => a + powerAt(q.lv || 1), 0), home.map(([n]) => n).filter(n => sh.post.includes(n) || watch.has(n))).rest : [], turn = new Map(fitted(g, rest).map((n, i) => [n, i + 1]));
+  return home.map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
     const room = post === 'sleep' ? (built('barracks') ? 'barracks' : 'great') : h.duty === 'train' && built('yard') ? 'yard' : h.duty === 'build' && P ? P.room : h.duty === 'rest' && built('tavern') ? 'tavern' : 'great';
-    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits || [], mood: h.mood || 0, gear: clone(h.gear || {}), post, room, sub: h.sub || null, ...clone({loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})};      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
+    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits || [], mood: h.mood || 0, gear: clone(h.gear || {}), post, room, sub: h.sub || null, ...(turn.has(n) ? {res: turn.get(n)} : {}), ...clone({loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})};      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
   });
 }
 /* the Treasury's buildings in the Guild Quarter as the raid finds them (round 6, the user: "raids show the wings and
@@ -376,9 +374,9 @@ function startRaid(g, hr, away){
   R.plan = null;
   const r = rng(hashSeed('raidstart', hr, q.id, g.realm.seed)), n = P.joint ? 0 : P.last ? q.heroes.length : warbandSize(g, q, r);      /* (the Cult's last raid: everything it has, iq-m5-395) */
   const raiders = P.joint ? jointRaiders(g, P, r) : homeHands(q, g.clock).slice().sort((a, b) => b.lv - a.lv).slice(0, n).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));      /* (every warband of a joint raid, iq-m5-337a) */
-  const em = emJoins(g, 'raid');
+  const em = emJoins(g, 'raid'), help = guestDefenders(g).concat((P.allies || []).flatMap(A => A.heroes));
   if (!P.joint && !q.cult) raiders.push(...raidRetinue(q, raiders, em).map(x => Object.assign({rank: q.rank}, x)));      // the raiders' retinue: hired blades who ride with them, more when Alastair holds the gate (AL-RET)
-  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raiders.length).concat(guestDefenders(g), (P.allies || []).flatMap(A => A.heroes)), wardens: [], raiders,
+  const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raidNeed(raiders), help).concat(help), wardens: [], raiders,
     rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
   Object.assign(inputs, {relics: fixRelics(g).shown.slice(), heads: (g.trophies || []).length, tguards: trophyGuardsAt(g, hr % 24)});      // the trophy hall: what stands in it and who holds its door (iq-m5-403)
@@ -395,7 +393,7 @@ function startRaid(g, hr, away){
    in it; its result is worked out while it plays (monPrep) */
 function startMon(g, hr, away){
   const R = g.realm.raids, P = R.plan, seed = hashSeed('monraid', P.beast || P.site, g.clock | 0); R.plan = null;
-  const inputs = {seed, level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away).concat(guestDefenders(g)), wardens: [], raiders: [],
+  const inputs = {seed, level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, monNeed(g, P), guestDefenders(g)).concat(guestDefenders(g)), wardens: [], raiders: [],
     rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
   inputs.wardens = wardensAt(g, hr % 24, !inputs.defenders.length); if (emJoins(g, 'raid')) inputs.defenders.push(emParty(g));
   R.live = {mon: true, harsh: !!P.harsh, pend: true, site: P.site, beast: P.beast || null, kind: P.kind || null, horde: P.horde, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: 'mon', name: P.name, cols: P.cols, read: P.read || null, seen: P.seen, bells: null, allies: null, joint: null, leadN: null, last: false};
@@ -444,6 +442,7 @@ export function settleRaid(g){
     if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx, g); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
     if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][roomT(g, 'infirmary')] * (1 - touchK(g, 'raidMend'))); }      // (the infirmary's surgeon's cabinet)      // within a day (the user's rule, 28 Oct)
+  if (res.emOut) emToBed(g, 'hall');      // Alastair, badly hurt, to his own bed (sim/emrest.js)
   const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + (res.sealed || []).length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
   const stood = () => earnIn(g, L.inputs.defenders.map(d => d.name).filter(n => !out.downed.includes(n)), 'hall');      /* (a squad that held it may earn a new name) */
   if (L.mon){ (L.beast ? settleGate : settleMon)(g, L, out); if (res.won) stood(); }

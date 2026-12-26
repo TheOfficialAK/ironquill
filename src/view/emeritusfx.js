@@ -81,7 +81,7 @@ export function drawEmFx(g, f, S, run, LPOS){
 
 /* Old Lion while he stands in a fight: a golden mane of light rising round his shoulders, and a soft gold aura on the
    friends near him (within the lion's reach, sim/emeritus.js EMB.lion.r) */
-export function drawEmLasting(g, run, S, now){ if (!run.emOn || !run.inFight) return; const E = run.heroes.find(h => h.emeritus && h.alive && !h.downed); if (!E) return;
+export function drawEmLasting(g, run, S, now){ if (!run.emOn || !run.inFight) return; const E = run.heroes.find(h => h.emeritus && h.alive && !h.downed && !h.safe); if (!E) return;
   const [x, y] = S(E.x, E.y), p = .5 + .5*Math.sin(now*2.2); g.save(); g.globalCompositeOperation = 'lighter';
   glowAt(g, x, y - 22, 20, '255,206,110', .22 + .08*p);
   for (let i = 0; i < 13; i++){ const t = i/12, sx = x - 9 + t*18, base = y - 20 - Math.sin(t*Math.PI)*5, h = 6 + Math.sin(t*Math.PI)*8 + Math.sin(now*4 + i*1.3)*2.5, sway = Math.sin(now*3 + i)*1.4;

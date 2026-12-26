@@ -2,6 +2,7 @@
    (sim/war.js say): the leader calling which of Ashgrave's parts to break next, a part broken, his landing and his rise,
    the Unbound, a friend down, a line falling back, a wave and its captain, the end. Cosmetic: its own stream, never the
    war's. The lines are kept private (counts only in reports). */
+import { inPlace } from './fightplace.js';
 import { speak } from './voices.js';
 import { rng, hashSeed } from './rng.js';
 
@@ -12,6 +13,7 @@ export const WAR_SAY = {
   land: ['He\'s down! Strikers, with me!', 'He\'s landed. Now or never!', 'Ground him and keep him there!'],
   rise: ['He\'s taking off. Bows up!', 'Wings! He\'s in the air again!', 'Down, everyone, he\'s going to burn the line!'],
   unbound: ['Gods. His chest\'s open. That\'s his heart!', 'He\'s burning from inside. Don\'t stop now!', 'That\'s not him weakening. Brace!'],
+  emleave: ['The old master is hurt. Make way for him!', 'Alastair\'s done his share. Close up!', 'He\'s walking. Let him through, and hold here!'],
   down: ['{who}\'s down! Get them back!', 'Carry {who} out, I\'ll cover!', 'Medic! {who} needs carrying!'],
   fall: ['Back to the next line, in order!', 'Give ground, keep the shields up!', 'Fall back, don\'t run!'],
   wave: ['Here comes the next wave!', 'More of them. Hold together.', 'Steady. Let them come to us.'],
@@ -25,6 +27,6 @@ export function warLine(W, e, i){
   const ours = W.heroes.filter(h => h.ours && !h.down); if (!ours.length) return null;
   const r = rng(hashSeed('wartalk', W.seed, i)), lead = ours.find(h => h.name === e.by) || ours.find(h => h.company && h.tank) || ours[0];
   const who = e.k === 'call' ? lead : ours[Math.floor(r()*ours.length)], part = PART_WORD[e.part] || 'it';
-  const line = B[Math.floor(r()*B.length)].replace('{part}', part).replace('{Part}', cap(part)).replace('{who}', e.hero || 'one of ours');
+  const P = inPlace(null, who, B, 'war'), line = P[Math.floor(r()*P.length)].replace('{part}', part).replace('{Part}', cap(part)).replace('{who}', e.hero || 'one of ours');
   return [who, speak({name: who.name, cls: who.cls}, line, r, e.k === 'slain' ? 'proud' : 'tense')];
 }

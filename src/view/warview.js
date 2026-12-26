@@ -207,10 +207,10 @@ export class WarView {
   hero(g, h, sx, sy, z, now, far){
     if (far){ g.fillStyle = h.down ? '#888' : '#ffd860'; const s = Math.max(2, 3.5*z); g.fillRect(sx - s/2, sy - s*2.2, s, s*2.2); return; }
     const L = h._L || (h._L = gearLayers({name: h.name, cls: h.cls, gear: {}})), e = this.ent('x' + h.id), dx = e.px == null ? 0 : sx - e.px, dy = e.py == null ? 0 : sy - e.py;
-    e.px = sx; e.py = sy; e.downed = h.down; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(sx, sy, 6*z, 2.4*z, 0, 0, 6.3); g.fill();
+    e.px = sx; e.py = sy; e.downed = h.down && !h.em; g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(sx, sy, 6*z, 2.4*z, 0, 0, 6.3); g.fill();
     g.save(); g.translate(sx, sy); g.scale(z, z); const ok = rigDraw(g, e, L, 0, 0, dx < 0 ? -1 : 1, 1, now, {moving: Math.abs(dx) + Math.abs(dy) > .3*z, dx: dx/z, dy: dy/z, wx: sx/z, wy: sy/z}); g.restore();
     if (!ok){ const st = figureStill(L); if (st) g.drawImage(st, sx - 13*z, sy - 34*z, 26*z, 40*z); }
-    if (h.down && h.y < this.wallY){ const bob = Math.abs(Math.sin(now*6 + h.id))*1.2;      // carried back on a litter between two of the realm's militia
+    if (h.down && !h.em && h.y < this.wallY){ const bob = Math.abs(Math.sin(now*6 + h.id))*1.2;      // carried back on a litter between two of the realm's militia (Alastair on his own feet)
       drawFigArt(g, 'militia', sx - 10*z, sy, z, 1, null, bob); drawFigArt(g, 'militia', sx + 12*z, sy, z, -1, null, bob);
       g.fillStyle = '#5a4128'; g.fillRect(sx - 14*z, sy - 14*z, 28*z, 3*z); }
     if (!h.down && !this.cine){ g.fillStyle = '#300'; g.fillRect(sx - 7*z, sy - 40*z, 14*z, 2*z); g.fillStyle = '#5c5'; g.fillRect(sx - 7*z, sy - 40*z, 14*z*h.hp/h.max, 2*z); }

@@ -1770,7 +1770,7 @@ export class WorldView {
         if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
       }, null, um);
     };
-    for (const h of run.heroes) unit(h, false);
+    for (const h of run.heroes) if (!h.gone) unit(h, false);      /* (gone: Alastair, home to his bed, sim/run.js emGoing) */
     /* each hero's squire a step behind inside the dungeon too (iq-m5-298; view only: main.js sets run.squireOf) */
     if (grandHere(run)){ for (const f of campFollowers(run)) unit(f, false); }      /* a grand dungeon's camp followers, at the way in by day and the camp by night (view/grandcamp.js, the user, 1 Dec) */
     else if (run.d && run.squireOf && !run.raid && !run.home){ this.sqTrail = true; this.sqD = run.d; this.sqHold = !!run.inFight;

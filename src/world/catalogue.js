@@ -607,7 +607,7 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
     if (m === 'kingbed' && p.m3dir){ const [dx, dy] = p.m3dir, ex = x + dx, ey = y + dy; used.add(ex + ',' + ey); if (o.block) o.block(ex, ey); p.r3 = true;
       /* (laid in two parts, iq-m5-435: the bed, then whoever sleeps in it, the far half first, then the canopy on its near
          posts and its hangings: as one piece it stood over them both and neither was ever seen asleep) */
-      p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m, blanket: [-.2, .7], after: look ? .51 : 1.5};
+      p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m, half: .46, blanket: [-.2, .7], after: look ? .51 : 1.5};
       if (!look) for (const part of [1, 2]) out.push({type: m, v: faced(part << 2, dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 3 : 1), x: Math.min(x, ex), y: Math.min(y, ey), w: 2, h: 2, from: p, whole: true, part, dk: part === 2 ? .03 : 0});
       continue; }
     const wallY = !isFloor(x, y - 1) || !isFloor(x, y + 1), wallX = !isFloor(x - 1, y) || !isFloor(x + 1, y);

@@ -18,6 +18,7 @@ export const EMB = {
   above: 10,                                    // his level over Brann's
   joins: {raid: true, beast: true, giant: true, graid: true, coalition: true, war: true},
   foe: {raid: {w: 4, lts: 2, ltK: 1.15}, beast: {lesser: 1.65, elder: 1.5, great: 1.5}, giant: 1.7, graid: 1, coal: 2, war: {host: 1.3, ash: 1.22}},      /* the war: measured at the full force, 16 seeds, 11 won without him and 11 with */      // a raid's raiders each 1 + w/defenders stronger, its two best lieutenants; a beast or giant hardier; a guild raid by the parties' own weight (sim/parties.js allyWeight); a coalition's defenders by the same reckoning
+  out: .1,                                      // badly hurt, at this share of his health he leaves the fight (sim/run.js emLeave): never struck down
   k: {dmg: 1.25, hp: 1.35},                     // the old master's own strength over his level's
   lion: {r: 4, dmg: .05, falter: .06},          // Old Lion: friends within r hit harder; a foe he faces within 2 deals less
   blade: {sweep: .55, arc: 1.9, parry: .18, parryR: 1.6, parryK: .3},      // Blademaster: the sweep's share on the others before him, its reach; a parry's chance, reach and what is left of the blow
@@ -33,8 +34,10 @@ export const EM_SKILLS = [
 
 /* his level in a battle: ten above Brann's, to 100 */
 export function emLevel(g){ const b = (g && g.heroes && g.heroes.Brann) || {}; return Math.max(20, Math.min(100, (b.lv || 1) + EMB.above)); }
-/* does he ride with them? (kind: raid, beast, giant, graid, coalition, war) */
-export const emJoins = (g, kind) => !!(EMB.joins[kind] && familyHome(g) && !globalThis.__IQ_NOEM);
+/* in bed with his wounds, or on his way home to it (sim/emrest.js): {from, until}, null when he is up; at: read as of then */
+export const emBed = (g, at) => { const B = ((g && g.realm && g.realm.emeritus) || {}).bed; return B && B.until > (at == null ? g.clock || 0 : at) ? B : null; };
+/* does he ride with them? (kind: raid, beast, giant, graid, coalition, war; at: the battle's hour, else now) */
+export const emJoins = (g, kind, at) => !!(EMB.joins[kind] && familyHome(g) && !emBed(g, at) && !globalThis.__IQ_NOEM);
 /* his place in the Ashfall War (sim/war.js warHero reads h.emeritus): in the Company's post, its strikers at Ashgrave */
 export const emWarHero = g => ({name: EMERITUS, cls: FAMILY.alastair.cls, level: emLevel(g), ours: true, company: true, emeritus: true, emK: EMB.k});
 /* what the war's tools pass sampleForce (sim/war.js) for him: his strength and the foes' scaling */
@@ -47,8 +50,12 @@ export function emGear(lv, seed){ const r = rng(seed || 1), out = {}; for (const
 export const emAwayK = on => on ? EMB.away : 0;
 /* he rides with them: the feed's line said beforehand and noted for the talk at home (sim/talkbank.js emeritus_rides) */
 export function emRide(g, kind, who, feed){ feed(g, EM_SAY[kind](who), {good: true, emeritus: true}); if (g.realm) g.realm.emRode = {kind, at: g.clock || 0}; }
+/* a battle he joins is coming: he rides, or the word that he keeps to his bed (kind: his place in it, say: the words when he comes) */
+export function emComes(g, kind, who, feed, say, at){ if (emJoins(g, kind, at)) emRide(g, say || kind, who, feed);
+  else if (EMB.joins[kind] && familyHome(g) && emBed(g, at)) feed(g, EM_SAY.bed(who), {emeritus: true}); }
 /* the words before a battle (the feed, the battle's card) */
 export const EM_SAY = {
+  bed: who => `${FAMILY.alastair.full} is still in bed with his wounds: he will not stand with the guild against ${who}.`,
   raid: who => `${FAMILY.alastair.full} takes up ${SWORD.name} and his place in the great hall: he will hold it with the guild against ${who}.`,
   monster: who => `${FAMILY.alastair.full} takes up ${SWORD.name}. When ${who} comes he will stand before the household's shelter until the last of them is in, and then go hunting.`,
   beast: who => `${FAMILY.alastair.full} rides out with the Company: he will stand with them against ${who}.`,
@@ -73,9 +80,10 @@ export const EM_TALK = {
   hunt: [['They are all inside. Now we hunt.', 'With you, Master.'], ['The household is safe. Room by room, lads.', 'Lead on.'], ['Enough standing about. Where is the big one?', 'Follow the noise, Master.']],
   wake: [['Down!', ''], ['Stand clear of my blade!', 'Clear!'], ['Ground\'s mine now.', ''], ['Back, the lot of you!', 'Gods, look at that.']],
   kill: [['One.', ''], ['Next.', ''], ['Stay down.', ''], ['Too slow, friend.', ''], ['Old, not dead.', 'Not even close, Master.']],
+  leave: [['Hold the line. I am done for today.', 'Go, Master. We have it.'], ['Old bones. Finish it without me.', 'We will. Go home.'], ['I can walk. Mind the fight, not me.', 'Get him clear!']],
   fallen: [['Hold on! I am coming to you.', ''], ['Get behind me!', 'Behind you, Master.'], ['Not that one. Not while I stand.', ''], ['Stay with me, lad. Stay with me.', 'I am... still here.']],
   turn: [['They\'re breaking! Let them run!', 'Run, you dogs!'], ['That is the end of it. Let them carry the tale home.', 'They will think twice next time.'], ['Off they go. Mind the gate on your way out.', '']]};
 export const EM_TIPS = {
   emBattle: {title: 'ALASTAIR IN BATTLE', what: 'Once the family is home, Alastair, the Master Emeritus, rides with the guild into every major battle: a raid on the hall, a great beast\'s or a giant\'s fight, a guild raid, a coalition\'s ride, the Ashfall War. Never an ordinary contract.',
-    forWhat: 'The old master fights beside them: his level ten above Brann\'s, his own three skills, and his presence: Old Lion, Blademaster, Battle Counsel. The foes come stronger for it, so the fight is no easier, only grander.',
-    how: 'He comes on his own: the feed and the battle\'s card say so beforehand. Nothing to pay or choose; he is never a hero on the books.', page: 'emeritus'}};
+    forWhat: 'The old master fights beside them: his level ten above Brann\'s, his own three skills, and his presence: Old Lion, Blademaster, Battle Counsel. The foes come stronger for it, so the fight is no easier, only grander. Badly hurt, he leaves the fight on his own feet and lies in his own bed at home until he has mended, about as long as a hero struck down.',
+    how: 'He comes on his own: the feed and the battle\'s card say so beforehand. Nothing to pay or choose; he is never a hero on the books. While he is in bed he joins no battle and the foes are not made stronger for him; a better infirmary has him up sooner.', page: 'emeritus'}};

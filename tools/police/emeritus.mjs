@@ -9,6 +9,7 @@
 // The canary: a guild whose family is not home must not have him join (canary()).
 // Run on its own: node tools/police/emeritus.mjs
 import { F } from './lib.mjs';
+globalThis.Image = globalThis.Image || class {};
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const KINDS = ['raid', 'beast', 'giant', 'graid', 'coalition', 'war'];
 
@@ -52,5 +53,25 @@ export async function sim(){
   if (!(W1.hostK > W0.hostK) || !(W1.ash.k > W0.ash.k)) bad('the Ashfall War\'s foes are not scaled for Alastair.', 'src/sim/war.js');
   return out; }
 
+/* badly hurt he is never struck down: he leaves on his feet, and keeps to his own bed until he has mended (27 Dec, the user:
+   "Alastair lies in bed to recover after falling back. he doesn't get downed the same way") */
+export async function abed(bent = {}){ globalThis.Image = globalThis.Image || class {};
+  await imp('src/sim/guild.js'); await imp('src/view/citymap.js'); const EM = await imp('src/sim/emeritus.js'), ER = await imp('src/sim/emrest.js'), R = await imp('src/sim/run.js'), BD = await imp('src/sim/beastdata.js'), A = await imp('src/sim/alastair.js'), H = await imp('src/sim/hall.js'), HM = await imp('src/view/hallmap.js'), { quarterGuild } = await imp('tools/police/quarter168.mjs'), out = [], bad = (what, where) => out.push(F('error', 'logic', what, where || 'src/sim/emrest.js'));
+  const g = await quarterGuild('B', 4, {heroes: 4}), hr = H.DAY/24; g.clock = 30*H.DAY + 9*hr; if (!EM.emJoins(g, 'raid')) return [F('error', 'logic', 'Alastair is not home in the check\'s own guild: it cannot set up its case.', 'src/sim/emrest.js')];
+  // a hunt that goes against him
+  { const G = {realm: {seed: 7}, heroes: {Brann: {lv: 30}}}, party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: 30, gear: {}})).concat([EM.emParty(G)]);
+    const run = R.newScene({seed: 4242, id: 'beasthunt', map: BD.KINDS.greymaw.fields[0], land: {terrain: 'farm', region: BD.KINDS.greymaw.homes[0], beast: 'greymaw'}, level: 40, party, luck: 0, grade: 4, noMatch: true, foes: [{kind: 'wb_greymaw', n: 1, at: 'set', bo: {em: EM.EMB.foe.beast.lesser, ret: BD.RET_K.beast}}].concat(BD.retinueFoes('greymaw', true)), vars: {hero: 'Brann'}}), E = run.heroes.find(h => h.emeritus);
+    E.maxHp = Math.round(E.maxHp*.2); E.hp = E.maxHp; let down = 0; while (!run.result && run.t < 400 && !(E.emOut && down)){ R.sceneStep(run); if (bent.down && run.t > 20) E.downed = true; if (E.downed || !E.alive || E.dead) down++; if (E.emOut && run.t > 200) break; }
+    if (down) bad('Alastair is struck down in a hunt: he leaves a fight on his own feet.', 'src/sim/run.js emLeave'); if (!E.emOut && !bent.down) bad('Alastair, all but spent, stays in the fight.', 'src/sim/run.js emLeave'); }
+  // in his bed: no battle, no stronger foes; up again when it is over, sooner with a better infirmary, later from far away
+  const B = ER.emToBed(g, 'hall'), len = B.until - B.from; for (const k of KINDS) if (EM.emJoins(g, k)) bad(`Alastair joins a ${k} from his sickbed.`, 'src/sim/emeritus.js'); if (!EM.emJoins(g, 'raid', B.until + 1)) bad('Alastair is not counted on for a battle after he is mended.', 'src/sim/emeritus.js');
+  if (!(len > 4*hr && len <= H.DAY)) bad(`Alastair is in bed for ${Math.round(len/hr)} hours: a struck-down hero takes a day at the most.`); { const t = g.rooms.infirmary; g.rooms.infirmary = 0; const C = ER.emToBed(g, 'town'); if (!(C.until - C.from > len) && t > 0) bad('The infirmary does nothing for Alastair.'); if (!(C.from > g.clock)) bad('Brought home from another town, Alastair is in his bed at once.'); g.rooms.infirmary = t; }
+  // seen there
+  g.realm.emeritus.bed = {from: g.clock, until: g.clock + 8*hr}; const map = new HM.HallMap(); map.sync(g, new Set()); let up = 0, n = 0, near = 0; for (let i = 0; i < 2400; i++){ g.clock += .1; if (i % 10 === 0) map.sync(g, new Set()); map.tick(g, .1); if (bent.up) map.famBed = ''; if (i < 1200 || i % 10) continue; const w = map.walkers.get(A.FAMILY.alastair.id), j = map.walkers.get(A.FAMILY.jasmine.id); n++; if (!w || !(w.downed || w.lying || w.job && w.job.act === 'sleep') || bent.up) up++; if (w && j && Math.hypot(w.x - j.x, w.y - j.y) < 5) near++; }
+  if (up) bad(`Alastair, badly hurt, is out of his bed for ${up} of ${n} looks at the hall.`, 'src/view/hallmap.js famJob'); if (!near) bad('Nobody of his family is ever by his bed.', 'src/view/hallmap.js famJob');
+  g.clock = g.realm.emeritus.bed.until + 1; ER.emRise(g); if (g.realm.emeritus.bed || !EM.emJoins(g, 'raid')) bad('Alastair never gets up again.');
+  return out; }
+
+export async function canaryBed(){ const a = await abed({down: 1, up: 1}), t = f => f.text || ''; return a.some(f => /struck down/.test(t(f))) && a.some(f => /out of his bed/.test(t(f))); }
 export async function canary(){ await imp('src/sim/guild.js'); const EM = await imp('src/sim/emeritus.js'), G = await imp('src/sim/guild.js'); return joinFaults(Object.assign({}, EM, {emJoins: () => true}), G.newGuild).length > 0; }
-if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), sim(), canary()]).then(([a, b, c]) => { const f = a.concat(b); for (const x of f) console.log(x.sev, x.text); console.log(f.length, 'faults; canary caught:', c); });
+if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), sim(), canary(), abed(), canaryBed()]).then(([a, b, c, d, e]) => { const f = a.concat(b, d); for (const x of f) console.log(x.sev, x.text); console.log(f.length, 'faults; canaries caught:', c, e); });

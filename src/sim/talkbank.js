@@ -58,6 +58,7 @@ const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
 import { stirNow } from './stirsquad.js';
+import { emBed } from './emeritus.js';      /* Alastair in bed with his wounds (27 Dec) */
 import { hordeAsk } from './monraid.js';      /* a horde the hall may be too short for (25 Dec) */
 import { touchOf } from './touches.js';      // a room's own finishing touches, for the talk of one just up (the owner, 12 Dec)
 import { mid } from './squadnames.js';
@@ -689,13 +690,24 @@ export const TOPICS = [
     folk: L('building|They say the «G» are building a whole new seat up north.', 'done|The «G» have moved north, bag and banner. The roads will be quieter here.'),
     house: L('building|The porters have packed the kitchen three times. The cook unpacks it every night.', 'done|The new kitchen draws better than the old one. The cook will not admit it.')},
   {id: 'emeritus_rides', feat: ['emeritus-battle'], where: 'town,hall,camp', w: .7,      /* Alastair rode, or rides, with them into a major battle (sim/emeritus.js emRide) */
-    live: g => { const E = g.realm && g.realm.emRode; if (!E || (g.clock || 0) - E.at > 4*DAY) return null; return {k: (g.clock || 0) < E.at + DAY/2 ? 'before' : 'after'}; },
+    live: g => { const E = g.realm && g.realm.emRode; if (!E || emBed(g) || (g.clock || 0) - E.at > 4*DAY) return null; return {k: (g.clock || 0) < E.at + DAY/2 ? 'before' : 'after'}; },
     say: L('before|eager|The old master is coming with us. I did not think I would see that.', 'before|calm|Alastair has his helm on. That says enough.', 'before|tense|If he is riding out, it is a real fight.', 'before|proud|Brann walks taller with him at his shoulder.',
       'after|awed|I saw him take three at once. Three, and not a scratch.', 'after|proud|He told Brann it was well led. Brann will not say it, but he is glad.', 'after|wry|I would like to be that old and that fast.', 'after|calm|He just wiped the blade and went back to his tea.'),
     ex: L(['before|Is it true Alastair is coming?', 'Truehold is off its stand. So, yes.'], ['before|Will he lead?', 'No. He says it is Brann\'s call. He means it.'],
       ['after|Did you see the old man fight?', 'I did. I will not forget it.'], ['after|Where did he learn that?', 'Forty years of it. You learn.']),
     folk: L('before|They say the old Guild Master has taken up his sword again.', 'after|My cousin saw Alastair at the fight. Says the years have not touched him.'),
     house: L('before|Fennimore polished the old master\'s plate all night.', 'after|Jasmine met him at the gate when he came back. Not a word, just took his hand.')},
+  {id: 'emeritus_abed', feat: ['emeritus-battle', 'fewer-defenders'], where: 'town,hall,camp', w: .8,      /* Alastair mending in his own bed after a battle (sim/emrest.js) */
+    live: g => emBed(g) ? {k: 'abed'} : null,
+    say: L('abed|calm|The old master is mending. Give him his quiet.', 'abed|wry|He has asked for his boots twice. Jasmine has hidden them.', 'abed|proud|He held as long as anyone could, and then he had the sense to stop.', 'abed|tense|I did not like seeing him go in like that.', 'abed|grim|If they can put Alastair to bed, they can put any of us there.', 'abed|eager|He will be back in that chair before we know it.'),
+    ex: L(['abed|Have you been to see Alastair?', 'Jasmine would not let me past the door. Quite right too.'], ['abed|Is he badly hurt?', 'Badly enough to stay in bed. Not badly enough to stop giving orders from it.'], ['abed|Odd, that empty chair at supper.', 'It is only for a day. Eat your bread.']),
+    folk: L('abed|They say the old Guild Master took a hard knock. He is home in bed, thank goodness.', 'abed|I sent a pie up to the Quarter for old Alastair. It is what you do.'),
+    house: L('abed|Fennimore took him broth three times. It came back empty, so he is mending.', 'abed|Little Jovane keeps asking when her father is getting up.')},
+  {id: 'line_chosen', feat: ['fewer-defenders'], where: 'hall', w: .6,      /* raiders on the road and the Steward has said who holds the gate (sim/defence.js); the rest stand by */
+    live: g => { const P = ((g.realm || {}).raids || {}).plan; return P && P.read ? {k: (P.read.called || []).length ? 'called' : 'few'} : null; },
+    say: L('few|calm|The Steward has his line. The rest of us keep to our work until the bell.', 'few|wry|Not picked for the gate. My boots thank him.', 'few|proud|He picks by what you can do, not by who shouts. I like that.', 'called|calm|He called in what he needed and not one more.', 'called|tense|Squads called home. It will be a hard one, then.', 'few|tense|Few at the gate means every one of them has to hold.'),
+    ex: L(['few|Are you on the line?', 'Shelter door. If it goes badly, we are next out.'], ['few|Why not everybody?', 'Because we would trip over each other. He wants the right ones.'], ['called|Who is coming back for it?', 'The ones who fit. The rest stay on the road.']),
+    house: L('few|The Steward has been round with his list. The rest are to see us safe inside.', 'called|Extra bowls tonight. The Steward has called some of them home.')},
   {id: 'chapter_here', feat: ['r3-chapter'], where: 'town', w: .7,      /* the guild's chapter house in this town (sim/chapter.js): its stage, the masons raising it */
     live: (g, o) => { const C = o && o.place && ((g.realm || {}).chapters || {})[o.place], P = C && placeById(o.place); if (!C || !C.opened || !P) return null;
       return {k: C.up ? 'up' : (C.stage || 1) >= 3 ? 'grand' : (C.stage || 1) === 2 ? 'grown' : 'new', place: P.name}; },
@@ -2031,6 +2043,7 @@ export const FEATURES = {
   'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
   'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
   'moving-seat': {what: 'moving the guild\'s seat to a new one between the old lands and the north', topics: ['seat_move']},
+  'fewer-defenders': {what: 'The Steward\'s line at the gate, and Alastair mending in his bed', topics: ['emeritus_abed', 'line_chosen']},
   'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
   'r8-newepics': {what: 'the two new northern epics: the great star seen falling, the Starfall\'s race to its heart, and the long road Beyond the Hoarfast', topics: ['great_star', 'epic_north']},
   'r8-epics': {what: 'the northern epics doubled: the new set pieces, havens, deeps and second fights of Karrowdeep, Whitecrown, the Greenway and the Lost Caravan', topics: ['epic_grown']},
@@ -2149,7 +2162,7 @@ export const SAMPLES = {
   ascended: [{k: 'height', who: 'Brann'}, {k: 'ascended', who: 'Wren'}, {k: 'ranks', who: 'Odrin'}],
   asc_echo: [{k: 'waits', who: 'Brann'}, {k: 'closed', who: 'Wren'}],
   ash_web: [{k: 'cell', cell: 'the Ash Camp at Redwater'}, {k: 'scheme', cell: 'the Ash Camp at Redwater'}, {k: 'landed'}, {k: 'broke', cell: 'the Ash Camp at Redwater'}, {k: 'herald'}, {k: 'preacher'}, {k: 'over'}],
-  emeritus_rides: [{k: 'before'}, {k: 'after'}],
+  emeritus_rides: [{k: 'before'}, {k: 'after'}], emeritus_abed: [{k: 'abed'}], line_chosen: [{k: 'few'}, {k: 'called'}],
   seat_move: [{k: 'building'}, {k: 'convoy'}, {k: 'done'}],
   great_star: [{}], epic_north: ['rush', 'dugout', 'storm', 'starwatch', 'plates', 'rival', 'walls', 'strike', 'lowest', 'lump', 'vigil', 'sheet', 'lights', 'cracking', 'runestone', 'cityouter', 'citystair', 'hungerhowe', 'jarl', 'frozenship', 'edge', 'crowned', 'longnight', 'homecoming'].map(k => ({k})),
   epic_grown: [...GROWN_STAGES].map(k => ({k})),

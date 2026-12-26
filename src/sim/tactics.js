@@ -806,7 +806,7 @@ export const CALLS = {
              log: ['{L} holds the passage and lets them come.', 'The party holds the passage: the foes must come to them.', 'At {L}\'s word nobody steps out of the passage: let them come.', '{L} plants the line in the passage and waits for them.']},
   regroup:  {say: ['Back to me!', 'On me, pull together!', 'Fall in on me!', 'Give ground, to me!'],
              log: ['{L} calls the party back a few paces to regroup.', 'The line gives a little ground and pulls together round {L}.', 'At {L}\'s word they step back together, then press on again.', 'The party gives a few paces at {L}\'s call and closes up again.', '{L} pulls the line back a step to stop it coming apart.']},
-  help:     {say: ['Help me!', 'Get it off me!', 'I\'m beset, help!', 'On me, quickly!']},
+  help:     {say: ['Help me!', 'Get it off me!', 'I\'m beset, help!', 'It\'s right on top of me!', 'Somebody, quickly!', 'I can\'t shake this one!']},
   door:     {say: ['Break through!', 'Force the door!', 'Through them!', 'Drag them out!'],
              log: ['They throw themselves at the doorway.', 'The brutes try to force their way through the doorway.']},
   hang:     {log: ['Their archers hang back out of sight of the doorway.', 'Their archers will not show themselves to the passage.']},

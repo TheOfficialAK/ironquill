@@ -11,6 +11,7 @@
    - A thieves' cache is searched once its guards are beaten.
    - A named foe's lair has its say when the party comes for it.
    Seeded: the quest's own stream (run.qr) for its dice, so a contract without a quest is exactly as it was. */
+import { inPlace } from './fightplace.js';
 import { like, isScout, isFront, isTank } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { proOf, HeOf } from './questdungeons.js';
@@ -179,7 +180,7 @@ export function questTick(run, heroes, fighting, A){
   for (const f of A.foes()){ if (!f.alive || f.hidden || f.kind === 'cage') continue; const d0 = Math.hypot(f.x - C.x, f.y - C.y);
     if (d0 < 1.25) hit += (f.kit || f.boss || f.lt ? QR.bossHurt : QR.hurt)*A.DT;
     if (d0 < QR.guard && !(f.taunt > 0) && !run.qd.guarded[f.id]){ const h = heroes.filter(q => !q.downed).sort((a, c) => (isTank(c) ? 1 : 0) - (isTank(a) ? 1 : 0) || Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(c.x - f.x, c.y - f.y))[0];
-      if (h && Math.hypot(h.x - f.x, h.y - f.y) < 7){ run.qd.guarded[f.id] = 1; f.taunt = 2.5; f.target = h; if (Object.keys(run.qd.guarded).length === 1){ A.say(h, run.qr.pick(FEAR)); A.log(`${h.name} steps between ${foeWord(f)} and ${Q.npc.name}.`); } } } }
+      if (h && Math.hypot(h.x - f.x, h.y - f.y) < 7){ run.qd.guarded[f.id] = 1; f.taunt = 2.5; f.target = h; if (Object.keys(run.qd.guarded).length === 1){ A.say(h, run.qr.pick(inPlace(run, h, FEAR, 'escort'))); A.log(`${h.name} steps between ${foeWord(f)} and ${Q.npc.name}.`); } } } }
   if (hit > 0){ C.hp -= hit; if (run.tick % 8 === 0) C.anim.hit = .12;
     if (C.hp <= 0){ C.hp = 0; C.downed = true; run.qd.down = true; const k = heroes.filter(q => !q.downed).sort((a, c) => Math.hypot(a.x - C.x, a.y - C.y) - Math.hypot(c.x - C.x, c.y - C.y))[0];
       if (k){ run.qd.carrier = k.id; A.log(`${Q.npc.name} goes down! ${k.name} gets ${proOf(Q.npc.name)} up over a shoulder.`, 'bad'); A.say(k, run.qr.pick(['I have them!', 'Got you. Hold on.', 'Cover me!'])); } else A.log(`${Q.npc.name} goes down!`, 'bad'); } }

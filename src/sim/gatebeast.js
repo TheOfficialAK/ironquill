@@ -11,7 +11,7 @@ import { guildLevel, injured, ROOMS } from './hall.js';
 import { rankIndex } from './ranks.js';
 import { placeById } from './world.js';
 import { fixVault, raidRoad, RAID_RENOWN_WINS } from './vault.js';
-import { emJoins, emRide, EMB } from './emeritus.js';
+import { emJoins, emComes, EMB } from './emeritus.js';
 import { liveBeasts, beastById, beastPt, beastName, beastShare, rankPrize, fixBeasts } from './beasts.js';
 import { KINDS, TIERS, BEAST_FOES, RETINUE, RET_K } from './beastdata.js';
 import { pathBetween, legHours } from './company.js';
@@ -45,7 +45,7 @@ export function gateMarch(g, b){
     horde: {grade: TIERS[b.tier].grade, lv: Math.max(gl, TIERS[b.tier].lv), heads: 1, lts: 0, match: GATE.match*powerAt(Math.max(gl, TIERS[b.tier].lv))/powerAt(gl), master: nm}};
   raidRoad(g, {home: b.near}, P); const from = beastPt(g, b), was = b.region;
   Object.assign(b, {gate: {home: from.slice(), near: b.near, region: was}, phase: 'journey', dest: was, from, to: [HALL.x, HALL.y], t0: P.road.leave, t1: P.at}); M.gateNext = t + GATE.gap*DAY;
-  if (emJoins(g, 'raid')) emRide(g, 'gate', nm, feed);
+  emComes(g, 'raid', nm, feed, 'gate', P.at);
   const h = companyHours(g), away = h != null; P.ask = {h: h || 0, away, by: P.at - Math.max(2, h || 0)*HOUR};
   if (P.ask.by <= t) P.ask.ans = 'far';
   feed(g, `${cap(nm)} has left its haunt near ${P0 ? P0.name : 'the roads'} and is coming for «G»'s hall itself: ${K.what}. It will be at the gate in about ${Math.round((P.at - t)/HOUR)} hours. ${P.ask.ans ? 'The Company is too far off to be back in time.' : away ? 'The Company could be home for it, if you call.' : 'The Company is at the hall, and could stay for it, if you say so.'}`, {bad: true, beast: b.id});
@@ -62,7 +62,7 @@ export function answerGate(g, yes){ const Q = gateAsk(g, true); if (!Q) return n
 export function gateWords(g){ const Q = gateAsk(g); if (!Q) return null; const w = n => `${n} hour${n === 1 ? '' : 's'}`, H = Q.P.horde;
   const co = !Q.away ? ((g.realm.trip || {}).phase === 'home' ? 'The Company is at the hall now.' : 'The Company is already on its way home.') : `The Company is ${Q.inside ? 'inside a dungeon' : 'away'}, about ${w(Math.max(1, Math.round(Q.h)))} from home${Q.inside ? ' once it is out' : ''}.`;
   return {title: 'A BEAST COMES FOR THE HALL', yes: Q.away ? 'CALL THE COMPANY HOME' : 'KEEP THE COMPANY HERE', no: Q.away ? 'LEAVE THEM BE' : 'LET THEM GO ON',
-    text: `${Q.P.name} is on its way to «G»'s hall and reaches the gate in about ${w(Q.left)}. ${co} Everyone at home will stand against ${H.master} either way.`}; }
+    text: `${Q.P.name} is on its way to «G»'s hall and reaches the gate in about ${w(Q.left)}. ${co} The best fitted at home will stand against ${H.master} either way.`}; }
 /* the fight's own part of the inputs (sim/run.js monSetup, monWave) */
 export function gateInputs(g, P){ const b = beastById(g, P.beast) || {kind: P.kind, tier: KINDS[P.kind].tier}, H = P.horde, em = emJoins(g, 'raid');
   return {name: P.name, grade: H.grade, lv: H.lv, heads: 0, lts: 0, k: GATE.hp, hit: GATE.dmg/GATE.hp, list: [], master: {name: H.master},
@@ -82,6 +82,6 @@ export function settleGate(g, L, out){
   return out; }
 export const GATE_TIPS = {
   gateBeast: {title: 'A great beast at the gate', what: 'One of the realm\'s great beasts has left its haunt and is coming for the hall itself.', forWhat: 'Bring it down and it is dead for good, its head and its prize yours. Fail, and it wrecks rooms, costs renown and spirits, goes home and remembers.',
-    how: 'From rank C, now and then, when a beast you could hunt haunts the country near the hall. Hunt the ones near home and they never get the notion. Everyone at home turns out, and squads near enough are called.', page: 'monsterraids'},
+    how: 'From rank C, now and then, when a beast you could hunt haunts the country near the hall. Hunt the ones near home and they never get the notion. The best fitted at home hold the gate, and the Steward calls in no more squads than a fair fight needs.', page: 'monsterraids'},
   gateCall: {title: 'Call the Company home', what: 'The Company is somewhere it could be back from before the beast reaches the gate.', forWhat: 'Its heroes stand with the guild at the gate. Left be, it goes on with what it is doing.',
     how: 'It comes only if you say so: on the card when the beast sets out, or later from the beast\'s own card while there is still time.', page: 'monsterraids'}};

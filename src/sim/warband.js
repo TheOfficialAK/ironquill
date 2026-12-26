@@ -29,7 +29,7 @@
    before; nothing here runs unless the guild has reached rank C. State g.realm.war, empty on an older save. */
 import { mid } from './squadnames.js';
 import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp (14 Dec)
-import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
+import { emJoins, emParty, EMB, emComes } from './emeritus.js'; import { emToBed } from './emrest.js';      // Alastair in battle (1 Dec)
 import { takeArms } from './rivalarms.js';
 import { raidWonBack } from './theft.js';      // a stolen piece won back by a raid on the hall that holds it (413)      /* a great guild's own arms (iq-m5-353) */
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
@@ -230,7 +230,7 @@ export function raidInputs(g, q, P, at){
     post: k < Wt.post ? 'guard' : night ? 'sleep' : 'home', room: k < Wt.post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4]}));
   const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = t >= 3 ? 3 : 0;      /* their built defences as ours (vault.js homeAdvantage): the ward of a hall of tier 3 or more (iq-m5-407: no flat home-ground boost) */
   const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : [], (P.allies || []).flatMap(A => A.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, ally: A.id}))));
-  const em = P.coal && emJoins(g, 'coalition');      /* Alastair rides with a coalition (sim/emeritus.js): one more of ours, the hall's defenders steadier for it */
+  const em = P.coal && emJoins(g, 'coalition', at);      /* Alastair rides with a coalition (sim/emeritus.js): one more of ours, the hall's defenders steadier for it */
   if (em){ const A = emParty(g); raiders.push({name: A.name, cls: A.cls, lv: A.lv, k: RAID6.tune*EMB.k.dmg, ours: true, emeritus: true}); }
   // their trophy hall (iq-m5-403): the relics on their podiums (ours they took first, the one our raiders go for), the heads
   // on their wall, and two of their own on its door, as strong as our wardens would be in a hall of their tier
@@ -265,7 +265,7 @@ export function launchRaid(g, q, o){
   W.asked[q.id] = t0; W.ask = null;
   for (const A of P.allies || []){ const z = rivalById(g, A.id); if (z) z.helping = end; }      // (an ally's riders are with the warband until it is over)
   feed(g, `«G»'s ${P.coal ? 'coalition' : 'warband'} rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => mid(s.name)))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}${(P.allies || []).length ? `, and riders of ${listNames(P.allies.map(A => A.name))}` : ''}, ${P.size} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
-  if (P.coal && emJoins(g, 'coalition')) emRide(g, 'coalition', q.name, feed);
+  if (P.coal) emComes(g, 'coalition', q.name, feed);
   touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
   return null;
 }
@@ -334,6 +334,7 @@ export function settleWar(g){
   const out = {day: dayNo(g), at: B.at, by: B.by, name: B.name, col: B.cols[0], ours: true, ways: (B.inputs && B.inputs.look && B.inputs.look.ways) || null, won, names: B.names.slice(), fell: [...fell].filter(n => g.heroes[n]), gold: 0, items: [], trophy: null, relic: null, renown: 0, back: null, report: B.report};
   // the wounded mend within a day (the user's rule, 28 Oct); nobody is lost
   for (const n of out.fell){ const h = g.heroes[n]; h.injuredUntil = Math.max(h.injuredUntil || 0, t + (.5 + r()*.5)*DAY*[1, .8, .65, .5, .45, .4][(g.rooms || {}).infirmary || 0]); }
+  if (res.emOut) emToBed(g, B.seat);      // Alastair, badly hurt, home to his bed (sim/emrest.js)
   // what they learned: a fifth of a contract's worth, more for a win
   for (const n of B.names){ const h = g.heroes[n]; if (!h) continue; gainXp(h, n, Math.round(xpNeed(h.lv || 1)/perLevel(h.lv || 1)*(won ? .3 : .15)), g); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .15 : -.12))); }
   const unit = renownFor({grade: gr, floors: 1}, {won: true, floors: 1}), cap = RAID_RENOWN_WINS*unit;
