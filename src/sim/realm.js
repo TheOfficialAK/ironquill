@@ -31,7 +31,10 @@ export const LV_PACE = .55;
    10% travel speed"): more contracts a day, so a level takes that much more of them and a contract's renown a little
    less; measured on the pace guard's two seeds (tools/paceguard.mjs) back near the stored milestones */
 export const TRAVEL_K = {xp: 1.25, renown: .88};
-export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*LV_PACE*TRAVEL_K.xp;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
+/* (441: from about level 30 a level takes up to 3% more, so level 40 comes no sooner than it did: one of the pace guard's games had
+   reached it on day 530, inside the days it never had. The user: "just find a way to slow it down", "drop the ex/renown if needed") */
+export const MID = L => 1 + .03*ss(28, 36, L);
+export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*MID(L)*LV_PACE*TRAVEL_K.xp;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
 /* XP for one unit of weight earned in a dungeon of level L */
