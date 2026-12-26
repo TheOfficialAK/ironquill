@@ -24,7 +24,7 @@ import { PHASE_TIPS } from '../sim/phases.js';      // a master's phases (R10c) 
 import { BEAST_TIPS } from '../sim/beasts.js';
 import { GATE_TIPS } from '../sim/gatebeast.js';
 import { LOSTRAID_TIPS } from '../sim/lostraid.js';      // a hall raid lost to monsters
-import { MON_TIPS } from '../sim/monraid.js';      // monsters at the hall
+import { MON_TIPS } from '../sim/monraid.js'; import { STIR_TIPS } from '../sim/stirsquad.js';      // monsters at the hall
 import { WARF_TIPS } from '../sim/ashfall.js';      // the Ashfall War (AW4)      // the great beasts (iq-m5-277)
 import { PHOENIX_TIPS } from '../sim/phoenix.js';
 import { DOWN_TIPS } from '../sim/phoenixdown.js';      // (iq-m5-353)      // the phoenix (iq-m5-337e)
@@ -219,7 +219,7 @@ export const TIPS = {
   services: {title: 'Services', what: 'What a town offers the guild: recruits, gear, draughts, mending, honing, mounts, work, gems and books.', forWhat: 'Used in person while the Company is in town, or by courier from the hall.'},
   inPerson: {title: 'In person', what: 'The Company is in this town, so its services are open over the counter.', forWhat: 'Some things, like mending and honing, can only be done in person.'},
   draughts: {title: 'Healing draughts', what: 'Bottled healing the Company carries into a dungeon.', forWhat: 'A hero drinks one when badly hurt: it restores 45% of their health.'},
-  wanted: {title: 'Wanted', what: 'What each squad lacks for a balanced party: a tank, a healer (a Cleric first at five strong), a close and a ranged fighter, one Bard at most.', forWhat: 'The Steward rolls it up on THE MUSTER BOARD and the tavern tags each recruit with the seat it fills.'},
+  wanted: {title: 'Wanted', what: 'What each squad lacks for a balanced party: a tank, a healer (a Cleric, even beside a Paladin), a close and a ranged fighter, one Bard at most.', forWhat: 'The Steward rolls it up on THE MUSTER BOARD and the tavern tags each recruit with the seat it fills.'},
   recruits: {title: 'Recruits', what: 'People looking for a guild to join, in a tavern, inn or longhouse.', forWhat: 'Hire them for a fee if a bed is free at the hall. They start in plain gear at about the guild\'s level.'},
   beds: {title: 'Beds', what: 'How many heroes the hall can house: the Barracks\' beds, the lodgings\' and one for each perk, a hundred at most.', forWhat: 'No free bed, no new recruit. Captains\' Row is kept for the captains alone; a hero without a bed sleeps where they can and lets stress out a quarter slower.'},
   bedsfull: {title: 'Every bed taken', what: 'The roster, with the recruits on their way, has filled every bed the hall has.', forWhat: 'No new recruit until a bed is free. The line names the quickest beds to add now: the cheapest next tier your rank opens, with its gold and days. The Steward builds it first while beds are short.'},
@@ -1009,7 +1009,7 @@ addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(ITEM_TIPS);      // items made to matter, someone in a group (iq-m5-333)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)
 addTips(MECH_TIPS); addTips(PHASE_TIPS);      // a master's ways by grade (iq-m5-226)
-addTips(MON_TIPS); addTips(LOSTRAID_TIPS); addTips(GATE_TIPS); addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
+addTips(MON_TIPS); addTips(STIR_TIPS); addTips(LOSTRAID_TIPS); addTips(GATE_TIPS); addTips(BEAST_TIPS); addTips(WARF_TIPS);      // the great beasts, the hunt, giants beyond the lair (iq-m5-277)
 addTips(PHOENIX_TIPS);      // the phoenix, its nest, its young, its rebirth (iq-m5-337e)
 addTips(Object.fromEntries(Object.entries(DOWN_TIPS).map(([k, v]) => [k, Object.assign({page: 'phoenixdown'}, v)])));      // the phoenix's down at the forge (iq-m5-353)
 addTips(DCARD_TIPS);      // the dungeon's card's lines (iq-m5-330c)

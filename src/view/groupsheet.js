@@ -29,6 +29,7 @@ import { TIERS } from '../sim/beastdata.js';
 import { beastBlocks } from './huntsheet.js';      // the beast's card's actions (iq-m5-330)
 import { sightById, sightLines } from '../sim/sights.js';      // a sight by the road (iq-m5-309)
 import { raidersAt, raidCountdown } from '../sim/vault.js';
+import { hordePt } from './beastmap.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
 import { chip } from './header.js';      // OPEN IN THE FINDER under WHAT THEY SAY (the menu merges, 15 Dec)
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
@@ -104,7 +105,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
     { const Q = hordeAsk(G); if (Q){ B.push(h.tb(g, `The Steward warns that the hall ${Q.now < SLIM ? 'would fall' : 'may not hold'}. ${Q.away ? 'The Company can still be home in time, if you call it.' : 'The Company is at the hall and can stay for it, if you say so.'}`, x + 10, w - 20, '#ff9a8a', 3, 'hordeCall')); B.push({h: 38, draw: by => { h.button(g, x + 10, by, w - 20, Q.away ? 'CALL THE COMPANY HOME' : 'KEEP THE COMPANY HOME', null, '#ff8a7a'); h.hits[h.hits.length - 1].fn = () => hordeCall(h); h.withTip('hordeCall'); }}); } }
     B.push({h: 24, draw: by => { const bw = live ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, live ? 'WATCH THE FIGHT' : 'SQUADS', null); h.hits[h.hits.length - 1].fn = () => live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'muster', prev: m});
-      if (!live){ const ask = Bt && gateAsk(G, true); h.button(g, x + 14 + bw, by, bw, Bt ? ask ? 'CALL THE COMPANY' : 'THE BEAST' : 'THE DUNGEON', null); h.hits[h.hits.length - 1].fn = () => { if (ask){ answerGate(G, true); h.note = {text: 'The Company will be there when it comes.', t: 0}; h.onGuild && h.onGuild(); } else h.open(Bt ? {k: 'group', unit: {k: 'beast', id: Bt}, prev: m} : {k: 'site', id: s ? s.id : P.site, back: 'realm'}); }; } }}); }
+      if (!live){ const ask = Bt && gateAsk(G, true); h.button(g, x + 14 + bw, by, bw, Bt ? ask ? 'CALL THE COMPANY' : 'THE BEAST' : 'THE DUNGEON', null); h.hits[h.hits.length - 1].fn = () => { if (ask){ answerGate(G, true); h.note = {text: 'The Company will be there when it comes.', t: 0}; h.onGuild && h.onGuild(); } else if (Bt) h.open({k: 'group', unit: {k: 'beast', id: Bt}, prev: m}); else h.showPlace(s ? s.id : P.site); }; } }});      /* (the map glides there first: the user, 26 Dec, "unable to tap to view the dungeon location") */
+    if (!live && !Bt) B.push({h: 38, draw: by => { h.button(g, x + 10, by + 14, w - 20, 'SHOW ON MAP', null); Object.assign(h.hits[h.hits.length - 1], {fn: () => h.glideTo(hordePt(G) || P.site), tip: 'hordeOnMap'}); }}); }      /* (to the horde itself, not the empty dungeon: the user, 26 Dec, "Yes, show the horde") */
   else if (U.k === 'raiders'){ const RD = R.raids || {}, P = RD.plan || RD.live, q = P && raidParty(G, P); title = P && P.cult ? 'THE ASHEN CULT' : 'RAIDERS';      // (iq-m5-197, the user's point 7)
     if (!P || !q) B.push(h.tb(g, 'They have gone.', x + 10, w - 20, FAINT));
     else { if (!P.cult) nameBlock(h, g, x, w, q, B);

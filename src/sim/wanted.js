@@ -7,7 +7,8 @@
    A balanced party (four, five or six strong, sim/squads.js SQUAD_SIZE):
    - the front: a knight or paladin who tanks (a berserker holds it at a pinch, and the squad asks for a proper tank);
    - a healer: a cleric or a paladin; five strong or more it must have one, a Cleric first (the owner, 14 Dec: "at 5 or
-     more squads should look for a healer ... preferably ... a paladin a minimum"), so a paladin alone asks for a cleric;
+     more squads should look for a healer ... preferably ... a paladin a minimum"), and a paladin is no true healer in a
+     squad of any size (the user, 26 Dec), so a paladin alone still asks for a cleric;
    - damage both ways: one who fights close (berserker, rogue) and one at range (ranger, mage, warlock), a second at range
      six strong;
    - five strong or more, one more seat for any damage or a bard; never more than one bard.
@@ -15,7 +16,7 @@
    to think about, not a hire. A hero in no squad who answers an ask comes before a hire (the Steward seats them first).
    Level counts: a recruit far below the squad's level answers its ask but is said to be behind. Pure: reads the guild. */
 import { mid } from './squadnames.js';
-import { CALLINGS, className, HEAL_AT } from './classes.js';
+import { CALLINGS, className, HEAL_AT, trueHealer } from './classes.js';
 import { fixSquads, squadSize, seatsOf, squadCap, SQUAD_SIZE } from './squads.js';
 import { fixCompany } from './company.js';
 import { postBound } from './hall.js';
@@ -42,7 +43,7 @@ export function roleNeeds(clsList, n){
   // the healer first: a cleric, else a paladin (who then holds the front too)
   let healer = take(c => c === 'cleric'), palBoth = false;
   if (!healer){ healer = take(c => c === 'paladin'); if (healer){ palBoth = !left.some(c => TANK.includes(c) || c === 'berserker'); } }
-  if (!healer) out.push({role: 'heal', hard: true}); else if (healer === 'paladin' && n >= HEAL_AT) out.push({role: 'cleric', hard: false});
+  if (!healer) out.push({role: 'heal', hard: true}); else if (!trueHealer(healer)) out.push({role: 'cleric', hard: false});      /* (whatever its size: a paladin is no true healer, the user, 26 Dec) */
   // the front
   const tank = palBoth ? 'paladin' : take(c => TANK.includes(c)), front = tank || take(c => c === 'berserker');
   if (!front) out.push({role: 'front', hard: true}); else if (!tank) out.push({role: 'tank', hard: false});
@@ -67,7 +68,7 @@ function spareHeroes(g, S){
 export function squadNeeds(g, q){
   const n = squadSize(g), cls = q.members.map(m => (g.heroes[m] || {}).cls).filter(Boolean), R = roleNeeds(cls, n);
   const open = Math.max(0, seatsOf(g, q) - q.members.length), asks = R.need.slice(0, open).map(a => Object.assign({why: ROLES[a.role].why}, a));
-  return {q, open, asks, swap: R.need.slice(open).filter(a => a.hard).map(a => a.role), surplus: R.surplus, lv: lvOf(g, q.members)};
+  return {q, open, asks, swap: R.need.slice(open).filter(a => a.hard || (a.role === 'cleric' && spareHeroes(g, fixSquads(g)).some(m => trueHealer(g.heroes[m].cls)))).map(a => a.role), surplus: R.surplus, lv: lvOf(g, q.members)};
 }
 /* the Steward's list: every squad's asks (and a new squad's, while there is room for one), each answered first by a hero in
    no squad, the rest to hire. wants: [{q (null for a new squad), role, hard, seat (a spare hero's name) or null}] */

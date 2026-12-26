@@ -7663,3 +7663,16 @@ The user: "Only when losing", "Yes, half circle", "Yes, all three". One branch, 
 - **Saves:** nothing new is stored. A raid under way when the game updates keeps its settled result; a dungeon already stirring keeps its day.
 - **Pace:** a lieutenant beaten adds 1.85 a grade to a contract's renown, 2 before (`realm.js renownFor`): fewer heroes hurt at the hall meant more contracts, and rank C came on average day 488 on four roads (482, 510, 494, 465) against 496 before (484, 463, 540, 497). With the trim: 480, 509, 510, 506, about 501. A plain win, and so a lost dungeon's cost, unchanged; no drop touched.
 - Check `tools/police/raidline437.mjs` and its canary; the numbers measured are in the release ledger.
+
+## For the next build: the horde's warning, the damage table, clerics, the high seat (26 Dec)
+
+- **A stirring dungeon.** He was told on 24 Dec he would "see it stirring days ahead and could clear it first". It was one line in the feed and a small line on the map's card that went for good once any dungeon's page was opened, was hidden behind whatever else waited, and never showed on the Company's screen; squads never take a Deathmark dungeon on their own and nothing let him send one. Now the warning stays on the Company's, the map's and the hall's screens until someone is on the way, and opens a page with each squad: whether it is there before the horde sets out, or why it cannot go. Sending it is a squad's ordinary contract at that dungeon; CALL IT BACK until it is there. The Steward never does it for him.
+- **SHOW ON MAP on the horde's card** goes to the horde itself (the user, 26 Dec: "Yes, show the horde"): once it marches its dungeon stands empty and clearing it stops nothing. `view/beastmap.js hordePt` is the one place the map's drawing and the button both read: the dungeon's mouth before the first are out, the road, the camp beside it, the hall at the gate. The dungeon's own page still goes to the dungeon.
+- **The damage table** reads this fight while a fight is on and the whole dungeon otherwise (THIS FIGHT, TOTAL), with the old holds, so a pause of a moment never swaps it.
+- **Clerics.** `trueHealer` is a cleric; `fills(cls, 'healer')` (a paladin too) still decides whether five may set out. Rival guilds hire by the same reading.
+- **The high seat.** People within .2 of each other in depth were put in order by name whatever stood between them, so anyone walking behind the high table sent Alastair into their place in the list, behind his chair; most seated people in the hall had it at some moment. 435 already keeps the seated in their exact place (`steady.js peopleOrder`, `laid`); now nobody on their feet is taken across a piece that overlaps them either (a table, a stall, a well).
+
+## iq-m5-437: the release's own changes (26 Dec)
+
+- Three parts joined on 436 (96ac8add), each with its own section above: tables and the mess hall (34d77374), raid manners (bf4e7508), the horde's warning, SEND A SQUAD, the damage table, clerics and the high seat (024cc8a2).
+- `src/sim/monraid.js` keeps raid manners' stir timing (75 days between hordes, full size at 56) under the warning that stays; one 'iq-m5-437' entry in the talk bank names all three.
