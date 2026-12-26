@@ -24,4 +24,12 @@ const S = [
   await run(`const q = window.__iq; let n = 0; while (q.run && !q.run.result && q.run.inFight && n++ < 4000) q.step(5); q.step(60);`); await p.waitForTimeout(4500); await shot('metertotal');
   await run(guild);
   for (const [n, js] of S){ await run(setup + js); await p.waitForTimeout(n === 'hall' ? 6000 : 2500); await shot(n); console.log('shot', n); }
+  // the high seat at table with somebody passing behind it: as it was (seatold), and now (seatnew)
+  if (!NAMES || NAMES.includes('seat')){ await p.reload(); await p.waitForFunction(() => window.__iq && window.__iq.guild, null, {timeout: 120000}); await p.waitForTimeout(3000);
+    console.log('seat', await run(`const q = window.__iq; q.setSpeed(0); q.advance(1); const g = q.guild, HA = await import('/src/sim/hall.js'), RE = await import('/src/sim/realm.js'); q.hud.modal = null; for (const id of Object.keys(HA.ROOMS)) g.rooms[id] = 4; g.realm.rank = 'B'; g.project = null; g.realm.welcomed = true; if (g.squads) g.squads.list = [];
+      const HOME = {phase: 'home', place: 'hall', party: Object.keys(g.heroes).slice(0, 4), restUntil: 1e12}; Object.defineProperty(g.realm, 'trip', {get: () => HOME, set(){}, configurable: true}); g.clock = 30*RE.DAY + 17*RE.HOUR; q.hud.open({k: 'hallmap'}); await new Promise(r => setTimeout(r, 3000));
+      const H = q.hall, sat = () => { const w = H.walkers.get('f_alastair'); return w && w.seated && !w.glide && w.seated.type === 'f_throne' ? w : null; }; let k = 0; for (; k < 9000 && !sat(); k++){ g.clock += .15; if (k % 5 === 0) H.sync(g, new Set()); H.tick(g, .1); if (g.clock > 30*RE.DAY + 20*RE.HOUR) g.clock -= 3*RE.HOUR; }
+      const A = sat(); if (!A) return 'never sat'; const w = [...H.walkers.values()].find(z => z !== A && !z.seated && !z.animal && !z.upstairs && !/^f_/.test(z.id)); q.setSpeed(0); H.tick = () => {}; if (w){ w.job = null; w.path = null; w.x = w.px = A.seated.sx - .22; w.y = w.py = A.seated.sy - 1.0; }
+      q.zoom(2.6, 'hall'); H.cam = [A.seated.sx - .5, A.seated.sy + 1.2]; window.__TIE = (await import('/src/view/steady.js')).TIE; q.hud.modal = {k: 'hallmap'}; return k + ' ' + (w && w.name);`));
+    for (const [n, v] of [['seatold', false], ['seatnew', true]]){ await run(`window.__TIE.pieces = ${v}; const q = window.__iq; q.guild.realm.beasts && (q.guild.realm.beasts.ask = null);`); await p.waitForTimeout(1800); await shot(n); } }
   console.log('why', await run('return window.__why')); await b.close(); })();
