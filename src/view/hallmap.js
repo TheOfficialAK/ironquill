@@ -1861,8 +1861,8 @@ export class HallMap {
     const bedOf = half => { const L = S.bunk.filter(q => this.inRoom(q.at, 'quarters')); return L.find(q => q.face && q.face.m3 === (half == null ? 'childbed' : 'kingbed') && (half == null || q.face.m3v === half)) || null; };
     const sleep = (half, words) => { const b = bedOf(half); return b ? out({spot: b, act: 'sleep', dur: 1e4, words}) : out({spot: {at: this.spot('quarters')}, act: 'stand', pose: 'look', dur: 20, words}); };
     const jas = F('jasmine'), jov = F('jovane'), A = F('alastair'), osric = this.walkers.get('s_steward');
-    const abed = this.famBed === 'bed', bedAt = abed && (bedOf(0) || {}).at;
-    if (role === 'alastair' && abed) return sleep(0, 'In his own bed with his wounds, and not to leave it until he is mended.');
+    const abed = this.famBed === 'bed', bedAt = abed && (bedOf(1) || {}).at;      /* (hurt, he has the near half, where he is seen; Jasmine the far one) */
+    if (role === 'alastair' && abed) return sleep(1, 'In his own bed with his wounds, and not to leave it until he is mended.');
     // raiders at the hall (iq-m5-321): the family in their house, Hesta and the sergeant inside its door facing out, Fennimore with them
     if (this.famHide){ const who = (R => ((R.live || R.plan || {}).mon) ? 'monsters' : 'raiders')((g.realm || {}).raids || {}), Qr = this.L.rooms.quarters; if (Qr){ const dx = Qr.x + Math.floor(Qr.w/2), dy = Qr.y + Qr.h - 1, inDoor = k => [dx - .5 + k, dy - .5];
         if (role === 'door' || role === 'ward'){ const at = inDoor(role === 'door' ? 1 : 0); return out({spot: {at, face: {x: at[0], y: at[1] + 3}}, act: 'stand', pose: 'look', dur: 30, phase: 'work', room: 'quarters', words: `Inside the house's door, armed and facing out, while ${who} are at the hall.`}); }
@@ -1899,7 +1899,7 @@ export class HallMap {
       if (bedAt && ph === 'meal'){ const sj = this.famSeat(w, this.famTable(), 2.2, 'quarters', {pose: 'eatsit', job: {meal: 'breakfast', words: 'Eating at her own table with Jovane, an ear out for Alastair in his bed.'}}); if (sj) return out(sj); }
       if (bedAt && ph !== 'sleep' && !(jov && jov.job && jov.job.act === 'sleep' && !jov.downed) && Math.random() < .75){ const r = Math.random(), at = this.famNear(w, bedAt, 1.2), face = {x: bedAt[0], y: bedAt[1]};
         return out({spot: {at, face}, act: 'stand', pose: r < .35 ? 'talk' : r < .6 ? 'hold' : 'look', dur: 25 + Math.random()*25, kind: 'walk', room: 'quarters', words: r < .35 ? 'By Alastair\'s bed, talking with him to pass the time.' : r < .6 ? 'Bringing Alastair a bowl of broth in bed.' : 'By Alastair\'s bed, seeing that he stays in it.'}); }
-      if (ph === 'sleep') return sleep(1, 'Asleep in the great bed of her own house.');
+      if (ph === 'sleep') return sleep(abed ? 0 : 1, 'Asleep in the great bed of her own house.');
       if (jov && jov.job && jov.job.act === 'sleep' && !jov.downed){ const b = jov.job.spot && jov.job.spot.at; if (b) return out({spot: {at: this.famNear(w, b, 1.2), face: {x: b[0], y: b[1]}}, act: 'stand', pose: 'look', dur: 10, kind: 'bed', words: 'Putting Jovane to bed, a story and a song.'}); }
       if (ph === 'wake'){ const uj = this.useJob(w, 'hero', ['quarters'], ['washstand']); if (uj) return out(Object.assign(uj, {words: 'Up, and dressing Jovane for the day.'})); }
       if (ph === 'meal' && B.tag === 'breakfast'){ const sj = this.famSeat(w, this.famTable(), 2.2, 'quarters', {pose: 'eatsit', job: {meal: B.tag, words: 'At breakfast at her own table, Jovane on her knee half the time.'}}); if (sj) return out(sj); }

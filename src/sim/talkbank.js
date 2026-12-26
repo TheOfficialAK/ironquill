@@ -700,13 +700,13 @@ export const TOPICS = [
     live: g => emBed(g) ? {k: 'abed'} : null,
     say: L('abed|calm|The old master is mending. Give him his quiet.', 'abed|wry|He has asked for his boots twice. Jasmine has hidden them.', 'abed|proud|He held as long as anyone could, and then he had the sense to stop.', 'abed|tense|I did not like seeing him go in like that.', 'abed|grim|If they can put Alastair to bed, they can put any of us there.', 'abed|eager|He will be back in that chair before we know it.'),
     ex: L(['abed|Have you been to see Alastair?', 'Jasmine would not let me past the door. Quite right too.'], ['abed|Is he badly hurt?', 'Badly enough to stay in bed. Not badly enough to stop giving orders from it.'], ['abed|Odd, that empty chair at supper.', 'It is only for a day. Eat your bread.']),
-    folk: L('abed|They say the old Guild Master took a hard knock. He is home in his bed, thank goodness.', 'abed|I sent a pie up to the Quarter for old Alastair. It is what you do.'),
-    house: L('abed|Fennimore has taken him broth three times. It comes back empty, so he is mending.', 'abed|Little Jovane keeps asking when her father is getting up.')},
+    folk: L('abed|They say the old Guild Master took a hard knock. He is home in bed, thank goodness.', 'abed|I sent a pie up to the Quarter for old Alastair. It is what you do.'),
+    house: L('abed|Fennimore took him broth three times. It came back empty, so he is mending.', 'abed|Little Jovane keeps asking when her father is getting up.')},
   {id: 'line_chosen', feat: ['fewer-defenders'], where: 'hall', w: .6,      /* raiders on the road and the Steward has said who holds the gate (sim/defence.js); the rest stand by */
     live: g => { const P = ((g.realm || {}).raids || {}).plan; return P && P.read ? {k: (P.read.called || []).length ? 'called' : 'few'} : null; },
     say: L('few|calm|The Steward has his line. The rest of us keep to our work until the bell.', 'few|wry|Not picked for the gate. My boots thank him.', 'few|proud|He picks by what you can do, not by who shouts. I like that.', 'called|calm|He called in what he needed and not one more.', 'called|tense|Squads called home. It will be a hard one, then.', 'few|tense|Few at the gate means every one of them has to hold.'),
     ex: L(['few|Are you on the line?', 'Shelter door. If it goes badly, we are next out.'], ['few|Why not everybody?', 'Because we would trip over each other. He wants the right ones.'], ['called|Who is coming back for it?', 'The ones who fit. The rest stay on the road.']),
-    house: L('few|The Steward has been round with his list. Those not on it are to see us safe inside.', 'called|Extra bowls tonight. The Steward has called some of them home.')},
+    house: L('few|The Steward has been round with his list. The rest are to see us safe inside.', 'called|Extra bowls tonight. The Steward has called some of them home.')},
   {id: 'chapter_here', feat: ['r3-chapter'], where: 'town', w: .7,      /* the guild's chapter house in this town (sim/chapter.js): its stage, the masons raising it */
     live: (g, o) => { const C = o && o.place && ((g.realm || {}).chapters || {})[o.place], P = C && placeById(o.place); if (!C || !C.opened || !P) return null;
       return {k: C.up ? 'up' : (C.stage || 1) >= 3 ? 'grand' : (C.stage || 1) === 2 ? 'grown' : 'new', place: P.name}; },
