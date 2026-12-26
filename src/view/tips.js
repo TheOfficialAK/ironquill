@@ -24,6 +24,7 @@ import { PHASE_TIPS } from '../sim/phases.js';      // a master's phases (R10c) 
 import { BEAST_TIPS } from '../sim/beasts.js';
 import { GATE_TIPS } from '../sim/gatebeast.js';
 import { LOSTRAID_TIPS } from '../sim/lostraid.js';      // a hall raid lost to monsters
+import { PERF_TIPS } from '../sim/guildperf.js';      // the guilds ranked by what they do
 import { MON_TIPS } from '../sim/monraid.js';      // monsters at the hall
 import { WARF_TIPS } from '../sim/ashfall.js';      // the Ashfall War (AW4)      // the great beasts (iq-m5-277)
 import { PHOENIX_TIPS } from '../sim/phoenix.js';
@@ -667,7 +668,7 @@ const HOW = {
   renown: 'Clear contracts, harder grades and first clears above all; deeds, events and the squads (a quarter of theirs) add more. A lost dungeon or a lost raid costs some, never a rank.',
   lossRenown: 'A dungeon\'s sheet and the lair door say the number before the fight. Falling back in time keeps it small; squads lose only their own small share; a named monster slain on the way still pays.',
   rank: 'Earn the renown and clear the proving site the next rank asks for; the guild then rises by itself. The Guild screen shows what the next rank needs.',
-  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen; its GUILDS tab is the list.',
+  leaderboard: 'Outdo the other guilds in renown: harder grades and first clears. Open RAIDS AND RANKINGS under ALLIES, RIVALS AND CALLS on the Guild screen; its RANKINGS tab is the list.',
   standing: `Greywater\'s grows by itself with renown, from Strangers to Legendary at ${whole(STANDING[STANDING.length - 1])}. Every other town keeps a standing of its own, shown on its card.`,
   provingClear: 'Make the named site the Company\'s next stop and clear it once. The Guild screen names it under the rank bar.',
   level: 'Experience from contracts (harder grades give more), the road, quests and the Training yard raises it by itself. Nothing to buy.',
@@ -758,8 +759,8 @@ const HOW = {
   patron: 'Clear the named site before the time runs out: make it the Company\'s next stop.',
   ball: 'Heroes at home go by themselves whenever a house holds one, about every ten days.',
   fair: 'Heroes at home go by themselves when the fair comes to Greywater.',
-  rivals: 'Nothing to set: outdo them. Open RAIDS under ALLIES, RIVALS AND CALLS on the Guild screen; GUILDS lists every guild, and a tap opens its page.',
-  wall: 'Read it on each guild\'s page under WHAT THEY SAY: RAIDS, then GUILDS, then tap the guild.',
+  rivals: 'Nothing to set: outdo them. Open RAIDS AND RANKINGS under ALLIES, RIVALS AND CALLS on the Guild screen; RANKINGS lists every guild, and a tap opens its page.',
+  wall: 'Read it on each guild\'s page under WHAT THEY SAY: RAIDS AND RANKINGS, then RANKINGS, then tap the guild.',
   request: 'Open it from the realm card, or for a run from HEROES and its FINDER tab, and accept or decline within six hours, or the Charter answers.',
   company: 'Fill the extra seats on the Company sheet (a chip on the COMPANY card, or ADD on the HEROES list); pick its next stop there or from READY. A newcomer travels to the Company; one who leaves a seat keeps it until then, then goes home.',
   seats: 'Raise the guild\'s rank: C opens the fifth seat, A the sixth. The Steward suggests who should fill a new seat; ADD, CHANGE or EMPTY it on the Company sheet. An empty seat stays empty.',
@@ -897,14 +898,14 @@ const HOW = {
   handbook: 'Open HELP on the Guild screen, then HANDBOOK; the handbook line of a tip opens its own page.',
   'ggroup:run': 'Tap SQUADS, HELPERS AND ORDERS on the Guild screen, then the part you want.',
   'ggroup:world': 'Tap THE REALM AND THE YEAR on the Guild screen, then the part you want.',
-  'ggroup:guilds': 'Tap ALLIES, RIVALS AND CALLS on the Guild screen: WAITING ROOM to answer calls, ALLIES, RAIDS (the guilds ranked, raids and their record) or TOURNEY.',
+  'ggroup:guilds': 'Tap ALLIES, RIVALS AND CALLS on the Guild screen: WAITING ROOM to answer calls, ALLIES, RAIDS AND RANKINGS (the guilds ranked, raids and their record) or TOURNEY.',
   'ggroup:help': 'Tap LOOK, SETTINGS AND HELP on the Guild screen: BANNER changes the design for nothing, LIVERY buys colours in the Treasury; then SETTINGS, HANDBOOK or WHAT\'S NEW.'};
 /* the helpers: [what brings them] (sim/household.js ROLES.arrive) */
 const HELPER_KEY = {novice: 'novice', porter: 'porter', cook: 'cook', clerk: 'clerk', courier: 'courier', scout: 'scout', healer: 'aide', apprentice: 'apprentice', groom: 'groom', gardener: 'gardener', steward: 'chapter'};
 const SUPPLY_HOW = {pot_hp: 'Bought at an apothecary or the Greywater merchant; the Steward stocks up before each contract.', key: 'Found on the floor: one for each gated vault, opening only that vault. An old scroll can show where it lies.', rope: 'Packed by the Steward only where a bad crossing can be met, more for a deeper dungeon; tied across a bad crossing on its own.', antidote: 'Packed by the Steward only against venom or the Bone Warden\'s rot, more for every floor; drunk on their own when needed.', scroll: 'One packed for a long dungeon; more found in libraries and on desks, and sold once there are more than floors ahead.', torch: 'Packed by the Steward only for dark going (fog, mist or flooded floors).', bomb: 'Packed by the Steward for crowds, and for what fire hurts or stops mending.'};
 const END_HOW = {rank: 'Earn the renown and the proving clears, rank by rank; the Guild screen shows what the next rank asks.',
   ash: 'The Crypt of Ash is a Grade VIII site: reach rank S, raise the Map Room to tier 3, and make it the Company\'s next stop.',
-  top: 'Outdo every rival in renown and stay ahead for seven days; tap your own guild on RAIDS, GUILDS for its place and the days at the top so far.',
+  top: 'Outdo every rival in renown and stay ahead for seven days; tap your own guild on RANKINGS for its place and the days at the top so far.',
   boss: 'It has not walked the realm yet; the feed will say when it comes.'};
 const EXTRA_HOW = {bestiary: 'Complete the undead, cultists and grave beasts (top tier, every role, three champions); bring the five newer families to their top tier with every role beaten in the dungeons that breed them. See the BESTIARY.', houses: 'Win 600 favour with each house: clear its sites, answer its patron contracts, go to its balls.',
   hall: 'Raise every room to its best tier; the great hall mends with them.', relics: 'Win relics from bosses, champions, named monsters and leads, and keep raiders from them.',
@@ -996,7 +997,7 @@ addTips(placeTips());      // more to do in every place (iq-m5-042): curios, the
 addTips(TREASURY_TIPS); addTips(SEAT_TIPS);
 addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
-addTips(WAR_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
+addTips(WAR_TIPS); addTips(PERF_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
 addTips(EM_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(KEEP_TIPS); addTips(READ_TIPS); addTips(VERDICT_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(EVENT_TIPS); addTips(TITLE_TIPS); addTips(SAY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
 addTips({'use:g_emeritus': EM_TIPS.emHouse, 'use:g_chapter': {title: 'The guild\'s chapter house', what: 'The guild\'s own house in a city, in the Quarter\'s grey stone: a hall and high table, bunks, a strongroom, the steward\'s desk and a stable yard.', forWhat: 'The Company rests and mends there as at the hall; it grows a storey and a chapel at rank B and its lantern at rank A.', how: 'Buy one from a city\'s WORKS; the masons raise each stage for free as the guild\'s rank grows.'}}); addTips(EMB_TIPS);      /* Alastair in battle (1 Dec) */      /* (the house as the Quarter's building, iq-m5-321) */

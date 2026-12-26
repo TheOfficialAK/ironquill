@@ -63,7 +63,7 @@ export const SHEETS = {
   tomes: {name: 'TOMES AND DEEDS', tab: 'guild', from: ['collections']},      // the rare skills as the guild has come by them (iq-m5-312, view/collectsheet.js tomesSheet)
   houses: {name: 'NOBLE HOUSES', tab: 'guild', from: ['guildgroup', 'treasury>power']},
   gate: {name: 'THE GATE LODGE', tab: 'hall', from: ['hallmap']},      // recent raids both ways (iq-m5-382, view/raidsheet.js gateSheet)
-  raids: {name: 'RAIDS', tab: 'guild', from: ['guildgroup', 'rival', 'feed', 'hallmap', 'allies', 'vault']},      // every guild ranked, rival halls, the warband, the war chest and the record of raids (iq-m5-276, view/raidsheet.js; GUILDS and RECORD from the menu merges of 15 Dec)
+  raids: {name: 'RAIDS AND RANKINGS', tab: 'guild', from: ['guildgroup', 'rival', 'feed', 'hallmap', 'allies', 'vault']},      // every guild ranked, rival halls, the warband, the war chest and the record of raids (iq-m5-276, view/raidsheet.js; GUILDS and RECORD from the menu merges of 15 Dec)
   allies: {name: 'ALLIES', tab: 'guild', from: ['guildgroup', 'feed']},
   tourney: {name: 'THE GUILD TOURNEY', tab: 'guild', from: ['guildgroup']},      // the Guild Tourney at Highmoor (iq-m5-344, view/tourneysheet.js)      // pacts, allies' calls and the coalition (iq-m5-291, view/togethersheet.js)
   waitroom: {name: 'THE WAITING ROOM', tab: 'heroes', from: ['finder', 'allies', 'feed', 'guildgroup']},      /* (a Guild tile, CALLS, iq-m5-337a) */      // the Party Finder's waiting room: hunts, giants and joint runs for several parties (iq-m5-291, 8c)
@@ -158,7 +158,7 @@ export const GUILD_TILES = [
   ['allies', 'ALLIES', 'Your pacts: swear, keep warm or end one', 'pact'],      // (iq-m5-291)
   ['tourney', 'TOURNEY', 'The Guild Tourney at Highmoor: who rides', 'tourney'],      // (iq-m5-344)
   ['waitroom', 'WAITING ROOM', 'Answer other guilds\' calls; hunts and joint runs to join', 'waitingRoom'],      // (iq-m5-337a; named as its sheet, THE WAITING ROOM, the owner, 14 Dec)
-  ['raids', 'RAIDS', 'Raid a rival hall; the guilds by renown; the record', 'warRaids'],      // (iq-m5-276)
+  ['raids', 'RAIDS AND RANKINGS', 'Raid a rival hall; how every guild is doing; the record', 'warRaids'],      // (iq-m5-276)
   ['collections', 'COLLECTIONS', 'Bestiary, cabinet, deeds, fame', 'collections'],
   ['banner', 'BANNER', 'The name and the design', 'banner'],
   ['treasury', 'LIVERY', 'Colours and decor, bought', 'tre:livery', {tab: 'holdings', pop: 'livery'}],      // (the Treasury's HOLDINGS tab)
@@ -180,7 +180,7 @@ export const GUILD_TOP = ['CHARTER', 'TREASURY', 'NOTICES', 'QUESTS', 'HUNTS', '
    are kept (the UI audit opens them) */
 export const GUILD_GROUPS = [
   {id: 'recent', name: 'TURNED DOWN OR MISSED', line: 'Offers and questions you said no to or closed. One still open can be taken up again', open: 'TURNED DOWN OR MISSED'},      // (iq-m5-334z; RECENT until the menu tree pass)
-  {id: 'guilds', name: 'ALLIES, RIVALS AND CALLS', line: 'Answer calls, keep your pacts, every guild ranked and raided, the tourney', tiles: ['WAITING ROOM', 'ALLIES', 'RAIDS', 'TOURNEY']},      // (OTHER GUILDS and THE WALL folded into RAIDS and a guild's page, the menu merges of 15 Dec)
+  {id: 'guilds', name: 'ALLIES, RIVALS AND CALLS', line: 'Answer calls, keep your pacts, every guild ranked and raided, the tourney', tiles: ['WAITING ROOM', 'ALLIES', 'RAIDS AND RANKINGS', 'TOURNEY']},      // (OTHER GUILDS and THE WALL folded into RAIDS and a guild's page, the menu merges of 15 Dec)
   {id: 'run', name: 'SQUADS, HELPERS AND ORDERS', line: 'Squads and their orders, who gets on, the Quarter\'s helpers, couriers, what to build next', tiles: ['MUSTER', 'BONDS', 'HOUSEHOLD', 'COURIERS', 'BUILD QUEUE']},
   {id: 'world', name: 'THE REALM AND THE YEAR', line: 'The calendar\'s feasts and seasons, the noble houses, the tower', tiles: ['CALENDAR', 'NOBLE HOUSES', 'THE UNENDING']},
   {id: 'books', name: 'COLLECTIONS', line: 'What the guild has met, found and done; each book gives a small lasting boon', open: 'COLLECTIONS'},

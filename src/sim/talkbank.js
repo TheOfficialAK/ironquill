@@ -20,6 +20,7 @@
    sim/newtalk.js; FEATURES says which build each part of the bank answers to, for the language engine's check.
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
+import { perfFor, perfDays } from './guildperf.js';
 import { lootOf, lowK, wrecksOf } from './wreck.js';
 import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's uniques (iq-m5-353) */
 import { isTrue } from './talkgate.js';      /* what a line says of the guild holds as it is said (24 Dec) */
@@ -1868,6 +1869,13 @@ TOPICS.push(
     ex: L(['many|How does {guild} keep so many out at once?', 'More beds, more hands, more mouths. I\'d hate their kitchen.'], ['many|Do you know anyone in {guild}?', 'A cousin of a friend. She says they never sit down.'], ['risen|Heard about {guild}?', 'Hard not to. They\'ve hung new banners.'],
       ['risen|Will we pass {guild}, do you think?', 'One dungeon at a time.'], ['hurt|gloomy|Did you hear about {guild}?', 'I did. Check your straps twice tomorrow.']),
     folk: L('many|There\'s {guild} colours on every road this month.', 'risen|{guild} paid for the drinks at the inn. A new rank, they said.', 'hurt|{guild} came through very quiet. Fewer than went out.')},
+  /* the rankings (26 Dec, sim/guildperf.js): who has cleared the most dungeons these last weeks, us or another guild, once a week is counted */
+  {id: 'guild_ranks', feat: ['guild-perf'], where: 'hall,town,camp', w: .4,
+    live: g => { if (!g.realm || !g.realm.perf || !g.realm.rivals || perfDays(g) < 7) return null; const won = k => perfFor(g, k).won, us = won('you'); let top = null, n = 0;
+      for (const q of g.realm.rivals.list) if (q.alive && !q.cult){ const w = won(q.id); if (w > n){ n = w; top = q.name; } } return us > n ? {k: 'us'} : top && n > us ? {k: 'them', guild: top} : null; },
+    say: L('us|Nobody has cleared more dungeons than us lately. Nobody!', 'us|wry|Top of the list. My feet could have told you that.', 'us|Someone asked me who we were last year. Not this month.', 'them|{guild} are clearing more dungeons than anyone. For now.', 'them|wry|I\'d like to know when {guild} sleep.', 'them|There\'s no shame in being behind {guild}. There\'s no fun in it either.'),
+    ex: L(['us|Did you see the rankings?', 'I did. Don\'t let it go to your head.'], ['us|wry|Most dungeons cleared, they say.', 'And who sharpened the swords for it?'], ['them|How do {guild} clear so many?', 'Early starts, I expect. You wouldn\'t like it.'], ['them|We could catch {guild}, you know.', 'We could. After supper.']),
+    folk: L('us|You\'re the ones clearing out all those dungeons. Bless you.', 'them|{guild} have been busy. You see their carts go by, full.')},
   /* armour by type (iq-m5-242): a hero on how their own armour is made, or a friend's (sim/armourtype.js; the speaker's
      own chest or helm, else a mate's; words only) */
   {id: 'armour_look', feat: ['iq-m5-242'], where: 'hall,town,camp', w: .6,
@@ -1912,6 +1920,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'guild-perf': {what: 'the rankings: who has cleared the most dungeons lately, us or another guild', topics: ['guild_ranks']},
   'rivals-grow': {what: 'the other guilds at work: many parties on the roads, a guild risen a rank, one that lost people', topics: ['guilds_work']},
   'iq-m5-434': {what: 'a hall raid lost to monsters: the pieces dragged off to a dungeon, the masons\' unpaid bill, a shaken guild; a horde grown while its dungeon was left, too few at home, the Company called in', topics: ['mon_lost', 'mon_stir']},
   'iq-m5-432': {what: 'monsters at the hall: a dungeon stirring, the horde on the road, the fight in the grounds, the days after with rooms wrecked or the hall held', topics: ['mon_stir', 'mon_after']},
@@ -2126,6 +2135,7 @@ export const SAMPLES = {
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
+  guild_ranks: [{k: 'us'}, {k: 'them', guild: 'The Gilded Horn'}],
   guilds_work: [{k: 'many', guild: 'The Gilded Horn'}, {k: 'risen', guild: 'The Gilded Horn'}, {k: 'hurt', guild: 'The Gilded Horn'}],
   mon_stir: [{k: 'short', site: 'Miller\'s Barrow'}, {k: 'many', site: 'Miller\'s Barrow'}, {k: 'come', site: 'Miller\'s Barrow'}, {k: 'stir', site: 'Miller\'s Barrow'}, {k: 'march', site: 'Miller\'s Barrow'}], mon_after: [{k: 'wreck'}, {k: 'held', won: true}, {k: 'lost'}], mon_lost: [{k: 'taken', site: 'Miller\'s Barrow'}, {k: 'low'}, {k: 'bill'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],

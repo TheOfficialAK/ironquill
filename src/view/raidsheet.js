@@ -1,10 +1,10 @@
-/* RAIDS (iq-m5-276, M6.1; the sim is sim/warband.js and sim/warchest.js). Drawn in the HUD's style by the UI engine's
+/* RAIDS AND RANKINGS (iq-m5-276, M6.1; RAIDS until 26 Dec, the user: "the menu name need renaming"; the sim is sim/warband.js and sim/warchest.js). Drawn in the HUD's style by the UI engine's
    rules: every line in full and wrapped, pages instead of scrolling, the bar at the sheet's foot.
    - TARGETS: the guilds that might be raided, best first, each with its standing, why it cannot be raided now, and the
      scouts' report in their own words (never said whether it is right); SEND SCOUTS, PLAN THE RAID. Planning shows the
      Steward's warband (the Company, the squads at home, a sellsword band), how it reads against the hall in words, LEAVE
      BEHIND for a squad, HIRE SELLSWORDS and RIDE.
-   - GUILDS: one short list of the guilds by renown, a tap opening a guild's page with WHAT THEY SAY (the Wall's posts,
+   - RANKINGS: every guild ranked by renown, dungeons cleared or the hardest grade, a tap opening a guild's page with WHAT THEY SAY (the Wall's posts,
      folded in by the menu merges of 15 Dec); ours holds the ranks F to S and the end game's top-guild mark.
    - WAR CHEST: the walls, gatehouse and towers (R1), insurance on the vault and ransoms (R2), the war chest (R3) and
      sellswords (P4), each with its price and what it does.
@@ -26,7 +26,8 @@ import { standWord } from '../sim/rivals.js';
 import { RELICS } from '../sim/relics.js';
 import { onDay } from '../sim/calendar.js';
 import { raidReplays } from '../sim/vault.js';
-import { whole } from '../sim/numfmt.js';
+import { whole, signed } from '../sim/numfmt.js';
+import { PERF, perfOf, perfFor, perfFrom, perfDays, ranked } from '../sim/guildperf.js';      // how every guild has done lately
 import { boards } from '../sim/rivals.js';      // the guilds ranked (GUILDS, the menu merges of 15 Dec)
 import { RANKS, rankIndex, provingSite, roman } from '../sim/realm.js';
 import { fixEnd } from '../sim/endgame.js';
@@ -43,26 +44,38 @@ const btn = (h, g, x, y, w, label, fn, col, tip) => { h.button(g, x, y, w, label
 const act = (h, why, ok) => { if (why) say(h, why); else { if (ok) say(h, ok); h.onGuild && h.onGuild(); } };
 /* the sheets folded into RAIDS by the menu merges (15 Dec): a link or a sheet left open under an old name opens its place here */
 export const RAIDS_MOVED = {warrecord: () => ({k: 'raids', tab: 'record'}), ranks: m => ({k: 'raids', tab: 'guilds', board: m.tab}), wall: () => ({k: 'raids', tab: 'guilds'})};
-export const RAID_TABS = [['targets', 'TARGETS', 'warRaids'], ['guilds', 'GUILDS', 'raidGuilds'], ['chest', 'WAR CHEST', 'warchest'], ['record', 'RECORD', 'raidRecord']];
+export const RAID_TABS = [['targets', 'TARGETS', 'warRaids'], ['guilds', 'RANKINGS', 'raidGuilds'], ['chest', 'WAR CHEST', 'warchest'], ['record', 'RECORD', 'raidRecord']];
 
 export function raidsSheet(h, g, x, y, w, ht, closeBtn){
   const G = h.guild, m = h.modal, tab = RAID_TABS.some(t => t[0] === m.tab) ? m.tab : 'targets';
-  panel(g, x, y, w, ht, 'RAIDS'); closeBtn(); fixWar(G);
+  panel(g, x, y, w, ht, 'RAIDS AND RANKINGS'); closeBtn(); fixWar(G);
   h.tabs(g, x + 10, y + 12, w - 54, RAID_TABS, tab, k => { m.tab = k; m.plan = null; }); const y1 = y + 34;
   const B = tab === 'guilds' ? guildsBlocks(h, g, x, w, m) : tab === 'targets' ? (m.plan != null ? planBlocks(h, g, x, w, m) : targetBlocks(h, g, x, w, m)) : tab === 'chest' ? chestBlocks(h, g, x, w) : recordBlocks(h, g, x, w);
-  h.pagedBlocks(g, 'raids_' + tab + (tab === 'guilds' ? '_' + (m.board || 'renown') : '') + (m.plan != null ? '_plan' : ''), B, x, y1, w, y + ht - 8);
+  h.pagedBlocks(g, 'raids_' + tab + (tab === 'guilds' ? '_' + (m.board || 'renown') + (m.span || '') : '') + (m.plan != null ? '_plan' : ''), B, x, y1, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }
-/* GUILDS (26 Dec, the user: "this board / menu sections are pretty pointless ... i like the ranks but the labels don't make
-   sense sometimes ... clean it up"): one short list by renown, every guild at its true place whatever it thinks of ours,
-   its rank in a box, and under its name how it stands with us, its heroes and its best party's level, all read the same
-   way for ours as for theirs. The top of the list and the guilds about our own place; SHOW ALL for the rest. A tap opens a
-   guild's page (view/groupsheet.js rivalSheet) with WHAT THEY SAY; ours opens our own (ownGuildBlocks): the ranks F to S,
-   what the next asks for, and the end game's mark for the top of the list. Up and down the Unending, once it stands, are
-   lists of their own on two tabs. (Before it: ranked by the deepest and the fastest clear too, and grouped by standing,
-   so the places ran out of order and our clears by every squad stood beside theirs by one party) */
+/* RANKINGS (26 Dec, the user: "this board / menu sections are pretty pointless ... i like the ranks but the labels don't
+   make sense sometimes", then "i want a page for guild performance as well. like a ranking board as before but with proper
+   figures"): every guild in one list, ranked by RENOWN, dungeons CLEARED or the HARDEST grade cleared, over the last four
+   weeks or all time, both figures always side by side and the one it is ranked by in gold. Every figure counts every party
+   of a guild, ours as theirs (sim/guildperf.js), and the line above the list says what and since when. Renown opens on all
+   time, the guilds' true standing, with the places each rose or slipped; the other two on the last four weeks once a week
+   is counted. The top of the list and the guilds about our own place; SHOW ALL for the rest, our own row kept on top of
+   every page. A tap opens a guild's page (view/groupsheet.js rivalSheet) with WHAT THEY SAY; ours opens our own
+   (ownGuildBlocks): the ranks F to S, what the next asks for, and the end game's mark for the top of the list. Up and down
+   the Unending, once it stands, are two more of the tabs */
 const ordinal = n => n + (['st', 'nd', 'rd'][(n % 10) - 1] && ![11, 12, 13].includes(n % 100) ? ['st', 'nd', 'rd'][(n % 10) - 1] : 'th');
-const BOARD_TABS = [['renown', 'RENOWN', 'renown'], ['spire', 'THE SPIRE', 'spireBoard'], ['roots', 'THE ROOTS', 'rootsBoard']];
+const BOARD_TABS = [['renown', 'RENOWN', 'renown'], ['cleared', 'CLEARED', 'rankCleared'], ['hardest', 'HARDEST', 'rankHardest'], ['spire', 'SPIRE', 'spireBoard'], ['roots', 'ROOTS', 'rootsBoard']];
+const boardOf = (m, tower) => BOARD_TABS.slice(0, tower ? 5 : 3).some(t => t[0] === m.board) ? m.board : m.board === 'deepest' ? 'hardest' : 'renown';      /* (an old link to the deepest clears) */
+const daysWord = n => n >= PERF.days ? '4 WEEKS' : n === 1 ? 'TODAY' : `${n} DAYS`;
+/* a guild's last weeks in a line, for its page */
+export const weeksLine = (G, k, renown) => { const p = perfFor(G, k, renown), n = perfDays(G);
+  return `${n >= PERF.days ? 'The last four weeks' : `Since ${onDay(perfFrom(G), G)}`}: ${p.won ? `${whole(p.won)} dungeon${p.won === 1 ? '' : 's'} cleared, the hardest Grade ${roman(p.best)}` : 'no dungeon cleared'}${p.lost ? `, turned back from ${whole(p.lost)}` : ''}; renown ${p.up ? signed(p.up, whole) : 'unchanged'}.`; };
+/* what the list counts, and since when */
+function boardLine(G, tab, wk){ const P = perfOf(G), since = onDay(perfFrom(G), G), old = P.old ? ` Other guilds sent out one party at a time before ${onDay(P.from, G)}, so their older counts run low.` : '';
+  return {renown: wk ? `Renown won, less renown lost, since ${since}.` : `Renown today, and the places each guild rose or slipped since ${since}.`,
+    cleared: wk ? `Dungeons cleared since ${since} by every party of each guild; ours are the Company and every squad.` : `Every dungeon cleared since each guild was founded.${old}`,
+    hardest: `The hardest grade cleared ${wk ? `since ${since}` : 'since each guild was founded'}. Level on that, the guild that cleared more stands higher.`}[tab]; }
 export function topLine(G, meR){ const E = fixEnd(G) || {met: {}}, name = G.name || DEFAULT_NAME;
   if (E.met && E.met.top) return `The end game's mark is met: ${name} stood first among the guilds by renown for a week running.`;
   if (meR === 0) return `${name} stands first by renown${E.top ? `, ${E.top === 1 ? 'one day' : `${whole(E.top)} days`} at the top so far` : ''}: seven days running there meet one of the end game's marks.`;
@@ -82,7 +95,8 @@ export function ownGuildBlocks(h, g, x, w){
     const two = textWidth(nw) + 6 <= cw, ty = by + Math.round(ch/2) - (two ? 10 : 4);
     T(g, r, bx + cw/2, ty, col, 'center'); if (two) T(g, nw, bx + cw/2, ty + 11, on ? GOLD : FAINT, 'center');
     h.tipHit(bx, by, cw, ch, 'rank:' + r); h.tallLast(); })});
-  B.push(h.tb(g, `${whole(my.heroes)} heroes, the best party at level ${my.lv}. ${my.best ? `Deepest clear: Grade ${roman(my.best)}. ` : ''}${whole(my.clears)} clear${my.clears === 1 ? '' : 's'} by the Company and every squad.`, x + 10, w - 20, DIM, 4, 'members'));
+  B.push(h.tb(g, `${whole(my.heroes)} heroes, the best party at level ${my.lv}. ${my.best ? `Hardest clear: Grade ${roman(my.best)}. ` : ''}${whole(my.clears)} clear${my.clears === 1 ? '' : 's'} by the Company and every squad.`, x + 10, w - 20, DIM, 4, 'members'));
+  B.push(h.tb(g, weeksLine(G, 'you', R.renown), x + 10, w - 20, CREAM, 4, 'rankWeeks'));
   B.push(h.tb(g, topLine(G, me), x + 10, w - 20, (fixEnd(G) || {met: {}}).met.top ? GREEN : me === 0 ? GOLD : DIM, 4, 'end:top'));
   return B; }
 /* the places shown before SHOW ALL: the top of the list and the guilds about our own */
@@ -90,24 +104,32 @@ export const NEAR = {top: 3, by: 4};
 export const nearRows = (n, me) => [...Array(n).keys()].filter(i => i < NEAR.top || Math.abs(i - Math.max(0, me)) <= NEAR.by);
 const SCOL = {Ally: GREEN, Friendly: GREEN, Neutral: FAINT, Rival: '#ffb070', Nemesis: '#ff9a8a'};
 function guildsBlocks(h, g, x, w, m){
-  const G = h.guild, Bd = boards(G), tab = Bd.tower && ['spire', 'roots'].includes(m.board) ? m.board : 'renown', rows = Bd[tab], me = rows.findIndex(r => r.you), B = [];
-  if (Bd.tower) B.push({h: 24, draw: by => h.tabs(g, x + 10, by, w - 20, BOARD_TABS, tab, k => { m.board = k; })});      /* (the Unending's lists once it stands) */
+  const G = h.guild, Bd = boards(G), tab = boardOf(m, Bd.tower), tower = tab === 'spire' || tab === 'roots', n = perfDays(G), wk = !tower && (m.span ? m.span === 'weeks' : tab !== 'renown' && n >= 7), B = [];
+  const rows = tower ? Bd[tab] : ranked(G, Bd.renown, tab, wk ? 'weeks' : 'all'), me = rows.findIndex(r => r.you);
+  B.push({h: 24, draw: by => h.tabs(g, x + 10, by, w - 20, BOARD_TABS.slice(0, Bd.tower ? 5 : 3), tab, k => { m.board = k; })});      /* (the Unending's lists once it stands) */
   if (!rows.length){ B.push(h.tb(g, 'No guild has climbed a floor of it yet.', x + 10, w - 20, FAINT, 4)); return B; }
-  const COLS = tab === 'renown' ? [['RENOWN', 'renown', r => whole(r.renown)]] : [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', tab + 'Board', r => String(r.floor)]];
+  if (!tower){ B.push({h: 24, draw: by => h.tabs(g, x + 10, by, w - 20, [['weeks', n >= PERF.days ? 'LAST 4 WEEKS' : n === 1 ? 'TODAY' : `LAST ${n} DAYS`, 'rankWeeks'], ['all', 'ALL TIME', 'rankWeeks']], wk ? 'weeks' : 'all', k => { m.span = k; })});
+    B.push(h.tb(g, boardLine(G, tab, wk), x + 10, w - 20, DIM, 3)); }
+  const fig = {renown: [r => r.wk.up ? signed(r.wk.up, whole) : '0', r => whole(r.renown)], cleared: [r => whole(r.wk.won), r => whole(r.clears)], hardest: [r => r.wk.best ? roman(r.wk.best) : '-', r => r.best ? roman(r.best) : '-']}[tab];
+  const COLS = tower ? [['SEASON', 'towerSeason', r => r.season ? String(r.season) : '-'], ['ALL TIME', tab + 'Board', r => String(r.floor)]] : [[daysWord(n), 'rankWeeks', fig[0], wk], [tab === 'renown' ? 'RENOWN' : 'ALL TIME', tab === 'renown' ? 'renown' : 'rankWeeks', fig[1], !wk]];
   const cx = []; { let at = x + w - 10; for (let i = COLS.length - 1; i >= 0; i--){ cx[i] = at; at -= Math.max(textWidth(COLS[i][0]), 34) + 10; } }
   const nx = x + 51, nameW = cx[0] - textWidth(COLS[0][0]) - 10 - nx, show = m.all || rows.length <= NEAR.top + 2*NEAR.by + 1 ? rows.map((r, i) => i) : nearRows(rows.length, me), out = [];
-  out.push({h: 13, title: true, draw: by => { h.tipT(g, 'RANK', x + 24, by, FAINT, 'left', 'rank'); h.tipT(g, 'GUILD', x + 24 + textWidth('RANK') + 10, by, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip], i) => h.tipT(g, t, cx[i], by, FAINT, 'right', tip)); }});
-  show.forEach((i, k) => { const r = rows[i], nl = wrap(r.name, nameW), RH = Math.max(nl.length*10 + 12, h.thumb(0, 28)) + 2, st = r.you ? null : standOfRow(G, r);
-    if (k && show[k - 1] !== i - 1) out.push({h: 8, draw: by => { g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 3, w - 20, 1); }});      /* (places left out between the top and ours) */
-    out.push({h: RH, draw: by0 => { const by = by0 + Math.floor((RH - nl.length*10 - 10)/2);
+  const head = by => { h.tipT(g, 'RANK', x + 24, by, FAINT, 'left', 'rank'); h.tipT(g, 'GUILD', x + 24 + textWidth('RANK') + 10, by, FAINT, 'left', 'rivals'); COLS.forEach(([t, tip, , on], i) => h.tipT(g, t, cx[i], by, on ? GOLD : FAINT, 'right', tip)); };
+  const row = i => { const r = rows[i], nl = wrap(r.name, nameW), RH = Math.max(nl.length*10 + 12, h.thumb(0, 28)) + 2, st = r.you ? null : standOfRow(G, r), mv = tab === 'renown' && !wk && n > 1 ? r.moved : 0;
+    return {h: RH, draw: by0 => { const by = by0 + Math.floor((RH - nl.length*10 - 10)/2);
       if (r.you){ g.fillStyle = '#2c313a'; g.fillRect(x + 6, by0 + 1, w - 12, RH - 2); }
-      T(g, String(i + 1), x + 20, by + 1, r.you ? GOLD : FAINT, 'right');
+      T(g, String(i + 1), x + 20, by + (mv ? -1 : 1), r.you ? GOLD : FAINT, 'right');
+      if (mv === null) h.tipT(g, 'NEW', x + 20, by + 10, GREEN, 'right', 'rankMoved');
+      else if (mv){ const up = mv > 0, tw = textWidth(String(Math.abs(mv))), ax = x + 20 - tw - 6; T(g, String(Math.abs(mv)), x + 20, by + 10, up ? GREEN : RED, 'right'); g.fillStyle = up ? GREEN : RED; for (let a = 0; a < 3; a++) g.fillRect(ax + 2 - a, by + 12 + (up ? a : 2 - a), 1 + 2*a, 1); }
       nine(g, 'plate', x + 23, by0 + Math.floor((RH - 16)/2), 15, 16, 4); T(g, r.rank, x + 30.5, by0 + Math.floor((RH - 16)/2) + 4, r.you ? GOLD : CREAM, 'center');
       if (r.you) flagAt(g, x + 42, by, heraldryOf(G), guildCols(G), 6, 8); else if (r.banner) flagAt(g, x + 42, by, {div: 'plain', em: r.banner.charge || 'quill'}, r.banner.cols, 6, 8);      // each guild's banner
       nl.forEach((l, j) => T(g, l, nx, by + j*10, r.you ? GOLD : CREAM));
-      { const sy = by + nl.length*10, w1 = r.you ? 'Us' : st; T(g, w1, nx, sy, r.you ? GOLD : SCOL[st] || FAINT); T(g, `  ·  ${whole(r.heroes || 0)} heroes, best party level ${r.lv}`, nx + textWidth(w1), sy, FAINT); }
-      COLS.forEach(([, , f], c) => T(g, f(r), cx[c], by, DIM, 'right'));
-      h.hits.push({x: x + 6, y: by0, w: w - 12, h: RH, fn: () => h.open({k: 'rival', id: r.you ? 'you' : r.id, prev: m}), tip: r.you ? 'ownGuild' : 'rivals'}); }}); });
+      { const sy = by + nl.length*10, w1 = r.you ? 'Us' : st; T(g, w1, nx, sy, r.you ? GOLD : SCOL[st] || FAINT); T(g, `  ·  ${whole(r.heroes || 0)} heroes, ${tab === 'cleared' && wk ? r.wk.lost ? `turned back from ${whole(r.wk.lost)}` : 'never turned back' : `best party level ${r.lv}`}`, nx + textWidth(w1), sy, FAINT); }
+      COLS.forEach(([, , f, on], c) => T(g, f(r), cx[c], by, on ? GOLD : DIM, 'right'));
+      h.hits.push({x: x + 6, y: by0, w: w - 12, h: RH, fn: () => h.open({k: 'rival', id: r.you ? 'you' : r.id, prev: m}), tip: r.you ? 'ownGuild' : 'rivals'}); }}; };
+  { const mine = m.all && me >= 0 ? row(me) : null; out.push({h: 13 + (mine ? mine.h + 3 : 0), title: true, draw: by => { head(by); if (mine) mine.draw(by + 13); }}); }      /* (every guild on several pages: ours on top of each) */
+  show.forEach((i, k) => { if (k && show[k - 1] !== i - 1) out.push({h: 8, draw: by => { g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 3, w - 20, 1); }});      /* (places left out between the top and ours) */
+    if (!(m.all && i === me)) out.push(row(i)); });
   B.push(...stickTitles(out));
   if (show.length < rows.length || m.all) B.push({h: 26, draw: by => btn(h, g, x + 10, by + 2, w - 20, m.all ? 'SHOW ONLY THE TOP AND OUR PLACE' : `SHOW ALL ${rows.length} GUILDS`, () => { m.all = !m.all; }, null, 'raidGuilds')});
   return B;

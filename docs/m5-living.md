@@ -7637,3 +7637,11 @@ The user, of GUILD > RAIDS: "this board / menu sections are pretty pointless", t
 - **A Rift closed before the Company had set off** (`trip.js`): it stays where it slept (it rode on to a place that was gone).
 - **Old saves:** no migration: the one trip goes on, squads set out over the next hours.
 - Check: `tools/police/rivalsgrow.mjs` and its canary; talk `guilds_work` (FEATURES `rivals-grow`, private).
+
+## How every guild is doing: RANKINGS, and RAIDS renamed RAIDS AND RANKINGS (26 Dec, the same branch)
+The user: "i want a page for guild performance as well. like a ranking board as before but with proper figures", then "this means the menu name need renaming". Supersedes the GUILDS tab above.
+- **The record** (`sim/guildperf.js`, `g.realm.perf`): a day at a time for 28 days, each guild's dungeons cleared, those turned back from, the hardest grade cleared and the renown the day brought or cost. Written where the run is settled: ours in `guild.js settleSite` (the Company and every squad), theirs in `rivals.js finishTrip` (every party), a dungeon cleared together for both (`guildraid.js alliesSettle`, where a joint win could go down as their loss). It decides nothing. About 15 KB of a save with forty guilds.
+- **The page** (`view/raidsheet.js guildsBlocks`, tab id still `guilds`): RENOWN, CLEARED, HARDEST (SPIRE and ROOTS once the Unending stands), over the last four weeks or all time; both figures side by side, the one ranked by in gold; places risen or slipped by renown; our own row on top of every page of SHOW ALL. A line says what is counted and since when.
+- **Older saves** start counting the day they are opened, and say so; older all-time counts of the others run low (one party each until then), said too. Our own all-time clears take in short-lived dungeons long gone.
+- **Left out:** fastest clears (the others' minutes were made up by a formula; `q.fast` is gone) and raids (the others only ever raid us: RECORD has those).
+- Check `tools/police/guildperf.mjs` and its canary; talk `guild_ranks` (FEATURES `guild-perf`, private).

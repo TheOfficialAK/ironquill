@@ -3,6 +3,7 @@
    summary model's. They keep online hours, walk the roads, rise and collapse, merge, and remember the guild.
    The population is not fixed: new guilds form when work goes unclaimed or the Cult is strong, and fail when they lose
    their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
+import { notePerf, perfDay } from './guildperf.js';      // how every guild has done lately (RANKINGS, 26 Dec)
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { riftInTime } from './rifts.js';      // Hollow Rifts (M6.5): nobody sets out for one that closes first
 import { whole } from './numfmt.js';
@@ -268,11 +269,11 @@ function finishTrip(g, q, T, r){
   /* what a run is worth to the guild's name and chest: its first party's as the Company's is to ours, its squads' as our squads' */
   const nameK = squad ? SQUADS.renown/Math.max(1, (q.out || []).length) : 1, goldK = squad ? SQUADS.gold : 1, fameK = RIVAL_FORM.fame/(RIVAL_FORM.fame + (q.renown || 0));
   const gs = powerAt(s.level) / 720;
+  notePerf(g, q.id, won, s.grade);
   if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)*goldK); q.renown += Math.round(renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, s.grade > q.best)*nameK*fameK); q.kills++;      /* (iq-m5-395: rolls by rank like ours, 24 at F/E to 100 at S) */ /* (26 Dec: a win is worth what ours is, by their fame; it was six tenths, and a season's dice on top; a grade cleared for the first time pays as our first clears do) */ q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
     const es = entState(g, s, T.ent); if (es){ es.by = q.name; es.byUntil = g.clock + 2*DAY; }
-    // its record (iq-m5-054): clears, the fastest clear at its deepest grade (a jitter from the clock, not the stream), its deeds
-    fixQ(q); q.clears = (q.clears || 0) + 1; { const jit = (hashSeed(q.id, g.clock | 0) % 1000)/1000, min = Math.round(G.floors*(3.4 + 2.2*jit)*(1.15 - .3*Math.min(1, q.know))*10)/10;
-      if (!q.fast || s.grade > q.fast.grade || (s.grade === q.fast.grade && min < q.fast.min)) q.fast = {grade: s.grade, min, site: s.id}; }
+    // its record (iq-m5-054): clears and its deeds (the fastest clear went 26 Dec: their minutes were never played, only made up)
+    fixQ(q); q.clears = (q.clears || 0) + 1;
     const FC = R.firstClear || (R.firstClear = {}), firstEver = !FC[s.id] && !((R.sites[s.id] || {}).clears); if (!FC[s.id]) FC[s.id] = q.name;
     if (!squad || firstEver) rivalDeed(g, q, firstEver ? `First guild to clear ${s.name} (Grade ${roman(s.grade)})${why(said)}.` : `Cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, firstEver && !squad && s.grade >= 3 && dayNo(g) > 0);      /* (a squad's first is on the guild's page, not in the realm's news) */
     if (squad) return rankUp(g, q); if (s.grade >= 3 && !firstEver && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, q);
@@ -332,6 +333,7 @@ function rivalsDay(g, r){
     if (parent){ parent.heroes.splice(0, 2); feed(g, `A quarrel splits ${parent.name}: ${q.name} is founded under ${q.leader}.`, q); } else feed(g, `A new guild, ${q.name}, hangs its banner in ${q.home === 'town' ? 'Greywater' : 'the north'}.`, q); }
   // the dead are forgotten after a while
   if (L.length > 140) R.rivals.list = L.filter(q => q.alive || day - (q.founded || 0) < 60);
+  perfDay(g);
 }
 /* (q may be an ambush's record: {id, banner: {cols}}) */
 function feed(g, text, q, bad){ const R = g.realm; q = q || {}; R.feed.push({day: dayNo(g), text, rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
@@ -341,7 +343,7 @@ function feed(g, text, q, bad){ const R = g.realm; q = q || {}; R.feed.push({day
    a guild is, and a hall full of new hands made it look weak) */
 const partyLv = hs => { const L = hs.map(h => h.lv || 1).sort((a, b) => b - a).slice(0, 6); return Math.round(L.reduce((a, v) => a + v, 0)/Math.max(1, L.length)) || 1; };
 export function leaderboard(g){
-  const R = g.realm, rows = (R.rivals ? R.rivals.list.filter(q => q.alive) : []).map(q => ({name: q.name, rank: q.rank, renown: q.renown, lv: partyLv(q.heroes), heroes: q.heroes.length, best: q.best, stand: q.stand, banner: q.banner, style: q.style, id: q.id}));
+  const R = g.realm, rows = (R.rivals ? R.rivals.list.filter(q => q.alive) : []).map(q => ({name: q.name, rank: q.rank, renown: q.renown, lv: partyLv(q.heroes), heroes: q.heroes.length, best: q.best, stand: q.stand, banner: q.banner, style: q.style, id: q.id, founded: q.founded}));
   rows.push({name: g.name || DEFAULT_NAME, you: true, rank: R.rank, renown: R.renown, lv: partyLv(Object.values(g.heroes)), heroes: Object.keys(g.heroes).length, best: Math.max(0, ...SITES.filter(s => R.sites[s.id] && R.sites[s.id].clears).map(s => s.grade))});
   return rows.sort((a, b) => b.renown - a.renown);
 }
@@ -431,10 +433,10 @@ export function touchRival(g, q, d, kind, text, say){
     if (say) say(line, {rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad: worse}); else feed(g, line, q, worse); }
 }
 /* the boards: the guilds by renown, and up and down the Unending; `clears`: every clear by any of a guild's parties, ours
-   the Company's and every squad's */
+   the Company's and every squad's, the short-lived dungeons long gone among them (their list is SITES no more) */
 export function boards(g){
   const rows = leaderboard(g), R = g.realm, L = (R.rivals ? R.rivals.list : []);
-  for (const r of rows){ if (r.you){ r.clears = SITES.reduce((a, s) => a + ((R.sites[s.id] || {}).clears || 0), 0); continue; } const q = L.find(z => z.id === r.id) || {}; r.clears = q.clears || q.kills || 0; }
+  for (const r of rows){ if (r.you){ r.clears = Object.values(R.sites).reduce((a, s) => a + (s.clears || 0), 0); r.best = Math.max(r.best, ...(g.trophies || []).filter(t => !String(t.site).startsWith('epic:')).map(t => t.grade || 0)); continue; } const q = L.find(z => z.id === r.id) || {}; r.clears = q.clears || q.kills || 0; }
   /* the Unending's two boards (R10, U6): each guild's best floor up the Spire and down the Roots, this season and all time */
   const UR = (R.unending && R.unending.records) || null, sn = (g.themes && g.themes.n != null) ? g.themes.n : null, tower = way => { if (!UR) return [];
     return rows.map(r => { const c = (UR[way] || {})[r.you ? 'you' : 'q' + r.id]; return c && c.floor ? Object.assign({}, r, {floor: c.floor, season: c.sn === sn ? c.sfloor || 0 : 0, with: c.with || []}) : null; }).filter(Boolean).sort((a, b) => b.floor - a.floor || b.season - a.season || b.renown - a.renown); };
