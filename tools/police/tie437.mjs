@@ -26,6 +26,8 @@ export async function judge(){ await imp('src/view/citymap.js'); const ST = awai
   // a building's strip stands between them away from both: the two never change places (the probe's townsfolk, 27 Dec)
   for (const [a, b] of [['a_1', 'z_1'], ['z_1', 'a_1']]) for (const off of [0, 60]) for (const p of [piece(10, 200, 82), [10, 'strip', [-200, -40, 200, 90], {ob: [100, -40, 116, 90]}]]){ const o = draw([man(a, 9.93, 0, 80), p, man(b, 10.06, 6, 84), man('m_3', 10.1, 200 + off, 84)]).filter(q => q === 'a_1' || q === 'z_1').join();
     if (o !== 'a_1,z_1') bad.push(`two people side by side are drawn ${o} as a third person ${off ? 'leaves' : 'brushes'} a ${p[1]} that neither of them touches: they flicker.`); }
+  // a stall that holds two apart, then is passed: they stay as they were drawn, never swapped back
+  { const A = man('z_1', 9.93, 0, 80), B = man('a_1', 10.06, 6, 84), o = [piece(10, 4, 82), piece(10, 300, 82)].map(p => draw([A, p, B]).filter(q => q !== 'piece').join()); if (o.some(q => q !== 'z_1,a_1')) bad.push(`two people held apart by a stall, then clear of it, are drawn ${o.join(', then ')}: they swap back.`); }
   return {bad, seats, high}; }
 
 export async function world(){ const r = await judge(), out = r.bad.slice(0, 20).map(t => F('error', NAME, t, AT)); if (r.seats < 40) out.push(F('error', NAME, `only ${r.seats} seats read: the case could not be set up.`, AT)); out.push(F('info', NAME, `${r.seats} seats with somebody passing, the high seat among them.`, AT)); return out; }

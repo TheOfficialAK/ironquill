@@ -140,6 +140,7 @@ const DEPTH_TIE = .2;
 export const TIE = {pieces: true};
 const bodyBox = m => { const w = Math.max(6, (m.box[2] - m.x - 6)/3); return [m.x - w, m.y - 3.6*w, m.x + w, m.y + 4]; };
 const meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const RANK = new WeakMap(); let RF = 0;      // each person's place in the order the last time they were drawn
 export function peopleOrder(D){
   { const P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover && !(TIE.pieces && q.laid)) P.push(i); }      // (the people in the order, whatever lies between them; never one in a bed or on a seat, who keeps exactly their place just after it: with a full hall asleep, sleepers level with each other rooms apart changed places and were drawn before their own beds, iq-m5-435)
     // every two people within DEPTH_TIE of each other drawn by who they are, wherever anyone else stands (iq-m5-320; the full
@@ -158,7 +159,10 @@ export function peopleOrder(D){
         if (TIE.pieces && idx[n - 1] - idx[0] >= n){ const B = E.map(e => e[3].box ? bodyBox(e[3]) : null);
           for (let i = idx[0] + 1; i < idx[n - 1]; i++){ const it = D[i], b = it[3] && it[3].u ? null : it[3] && it[3].ob || it[2];      /* (a building's strip by its own width, never the whole building's) */ if (!b) continue;
             for (let c = 0; c < n; c++) if (B[c] && meets(B[c], b)){ if (idx[c] > i) lo[c] = i; else if (hi[c] === Infinity) hi[c] = i; } } }
-        const first = (a, b) => hi[a] <= lo[b] || !(hi[b] <= lo[a]) && ids[a] < ids[b];      /* (of two within DEPTH_TIE) */
+        // of two within DEPTH_TIE: as they were drawn the last time both were, else by who they are, unless a piece holds them
+        // the other way; so once a stall has put one in front, stepping clear of it never puts them back
+        const R = E.map(e => RANK.get(e[3].u)), was = (a, b) => R[a] && R[b] && R[a].f === R[b].f ? R[a].r < R[b].r : ids[a] < ids[b];
+        const first = (a, b) => hi[a] <= lo[b] || !(hi[b] <= lo[a]) && was(a, b);
         for (let s2 = 0; s2 < n; s2++){ let pick = -1;
           for (let c = 0; c < n && pick < 0; c++){ if (done[c]) continue; let ok = true;
             for (let m = c - 1; m >= 0 && ok; m--) if (!done[m] && (E[c][0] - E[m][0] < DEPTH_TIE ? first(m, c) : hi[m] <= lo[c])) ok = false;
@@ -172,5 +176,6 @@ export function peopleOrder(D){
           for (; z < at && z <= idx[n - 1]; z++) if (!own.has(z)) D[w++] = span[z - idx[0]];
           D[w++] = E[out[q]]; }
         for (; z <= idx[n - 1]; z++) if (!own.has(z)) D[w++] = span[z - idx[0]]; }
-      j = k + 1; } }
+      j = k + 1; }
+    if (TIE.pieces){ RF++; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover && !q.laid && typeof q.u === 'object') RANK.set(q.u, {f: RF, r: i}); } } }
   return D; }
