@@ -7693,3 +7693,15 @@ The user, 14 December: "events that have many NPCs to actually have many NPCs.. 
 - The caps are for who comes to see; the fair's twenty or so who sell, play and dance are on top of them, as they were.
 - Check `tools/police/events443.mjs` and its canary.
 - Joined on 437 (9207d957): only the offline shell, the check lists and the docs clashed, both sides kept.
+
+## The living world, the other events (27 Dec, branch `claude/project-thread-in1hk4`, for 444)
+
+The same ask and the same yes as the first big events above it. View only: nothing in the sim or the save, no new button.
+
+- **Every event that would draw people draws them** (`src/view/eventcrowd.js DRAWS`, a row an event: its share of the cap, how far back the crowd stands, or what it stands along): the procession, circus, games, tourney, markets, wakes, harvest, the river's days, the north's own, 49 in all. The few an event called itself stay in front and do what they did; the rest stand behind them (`drawIn`, called by `TownStage` once the set piece is laid). A duel in a lane, a thief or a birth in the street draws nobody.
+- **A procession is lined along its whole way** (`o.way`, `besideWay`): each family has a place by the road, turns to watch it come and go by, and goes home once it has passed, so the people are where it is and not all in the square.
+- **By the water** (`by: 'bank'`) the crowd stands along the bank; **at a market** (`by: 'stalls'`) at the stalls.
+- `MASS.cap` as for the first events: 70 in the capital, 35 in a town, 20 in a village, an event's share of it, everyone counted once whoever called them.
+- **Mended, from 443:** people come and go during an event as was meant (`stay` was not a number for some, so they stayed to the end and only then thinned out).
+- **Work a frame**, on one machine at a phone's speed (run 51988594655), against the lantern festival in Highmoor (151 and 170 ms there): the circus 152 and 163, the market 134, the procession 122 to 124; the regatta in Greywater 111, the eel run in Reedmarsh 113 to 122. None is heavier than the festivals.
+- Check `events443.mjs others()` and the same canary.
