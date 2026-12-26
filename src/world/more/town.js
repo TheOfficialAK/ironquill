@@ -334,6 +334,13 @@ export const TOWN = {
     exempt: 'ducked into when the ash falls; the townsfolk come to it with the living world'},
   tx_saltpans: {g: 'set', foot: [3, 2], turns: 4, cm: [53, 59], front: [0, 'free'], zones: Z, biomes: ['coast', 'snow'], life: {use: 'work', n: 2},
     use: U('scatter', 0.2, 'the salt raked up and barrowed off, the brine let in', 'salter|fish|labourer|porter', 1)},
+  // the workshops only one town has (iq-m5-436): the salters' lead pan over its fire, the knot-cord keepers' rack, the stilts
+  tx_saltboil: {g: 'furniture', foot: [2, 1], turns: 4, cm: [82, 100], front: [0, 'free'], zones: Z, light: {k: 'hearth', z: 5, sched: 'always'}, life: {use: 'work', n: 1},
+    use: U('stir', 0.32, 'the brine stirred as it thickens, the salt drawn to the edge with a rake', 'salter|fish|labourer|porter', 1)},
+  tx_cordrack: {g: 'furniture', foot: [2, 1], turns: 4, cm: [180, 200], front: [0, 'wall'], zones: Z, life: {use: 'work', n: 1},
+    use: U('look', 0.6, 'a cord run through the fingers, its knots read one by one', 'elder|scribe|weaver|priest', 1)},
+  tx_stiltrack: {g: 'furniture', foot: [2, 1], turns: 4, cm: [215, 245], front: [0, 'wall'], zones: Z,
+    exempt: 'pairs of finished stilts leaning ready to be lent, only looked at'},
   tx_bellbuoy: {g: 'street', foot: [1, 1], turns: 4, cm: [178, 193], front: [0, 'free'], zones: Z, biomes: SEA, life: {use: 'work', n: 1},
     exempt: 'hauled up to be scraped and painted; the harbourmen come with the living world'},
   tx_figurehead: {g: 'decor', foot: [1, 1], turns: 4, cm: [206, 225], front: [0, 'lane'], zones: Z, biomes: SEA,

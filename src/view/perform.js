@@ -237,7 +237,7 @@ export const PERF = {
   bounds: W('gate', '', null, 'walking the parish bounds from stone to stone', 'on the way out of {p} to beat the bounds', {}),
   bridgevigil: W('at', 'bridgechapel', 'pray', 'keeping the lamp in {b} for the late carriers', 'on the way to {b} to keep the lamp', {at: ALTAR.concat(['f_candelabra', 'f_bench'])}),
   kellford: W('gate', '', null, 'down at the ford with the carriers\' wagons', 'on the way out of {p} to the ford', {}),
-  saltpan: W('at', 'boilinghouse', 'stir', 'raking salt over the pans in {b}', 'on the way to {b} to work the pans', {at: ['f_hearth', 'cookpot', 'f_rack', 'f_barrels']}),
+  saltpan: W('at', 'boilinghouse', 'stir', 'raking salt over the pans in {b}', 'on the way to {b} to work the pans', {at: ['tx_saltboil', 'f_hearth', 'cookpot', 'f_rack', 'f_barrels']}),
   firstsalt: W('at', 'shrine', 'pray', 'carrying the first salt to {b} to be blessed', 'on the way to {b} with the first salt', {at: ALTAR}),
   crossmarket: W('at', 'crosshouse', 'point', 'crying the drovers\' wares at {b}', 'on the way to {b} for the market', {at: ['f_table', 'trestle', 'f_bench'], keeper: 'talk'}),
   merepunt: W('gate', '', null, 'poling the drovers\' punt across the mere', 'on the way down to the landing on the mere', {}),
@@ -654,6 +654,9 @@ export function tradeArrive(map, w){
   if (t.play){ w.anim.work = Math.random() < .5 ? 'cheer' : null; w.wait = .8 + Math.random()*2.2; return true; }      // a game of tag: a hop, then off again
   if (t.patrol){ w.anim.work = 'look'; faceTo(w, t.face); w.wait = 3 + Math.random()*5; return true; }      // a pause on the watch's round, looking about
   w.task = {at: t.at, face: t.face, act: t.act, type: t.type, lean: t.lean}; faceTo(w, t.face); if (t.type){ w.lastUse = t.type; noteUse(t.type, t.chore ? 'folk' : t.drill ? 'watch' : 'staff'); }
+  if (t.mate){ const q = t.mate, still = !q.away && !q.cast && !q.task && !q.seated && !(q.path && q.path.length) && Math.hypot(q.x - w.x, q.y - w.y) < 2.2; w.wait = t.dur[0] + Math.random()*(t.dur[1] - t.dur[0]);
+    if (still){ q.trade = {at: [q.x, q.y], face: {x: w.x, y: w.y}, act: 'talk', mate: w}; q.task = {at: [q.x, q.y], face: q.trade.face, act: 'talk'}; faceTo(q, q.trade.face); q.wait = w.wait + Math.random()*2; } else { w.task = null; w.anim.work = 'look'; w.wait = 2 + Math.random()*3; } return true; }      // a word together (they have gone on: a look about, then on too)
+  if (t.dur){ w.wait = t.dur[0] + Math.random()*(t.dur[1] - t.dur[0]); return true; }
   w.wait = t.closing ? 4 + Math.random()*4 : t.chore ? 8 + Math.random()*12 : t.drill ? DRILL_USE.dur[0] + Math.random()*(DRILL_USE.dur[1] - DRILL_USE.dur[0]) : 14 + Math.random()*26; return true;
 }
 
@@ -677,6 +680,50 @@ export function drillGoal(map, w){
   for (const q of drillSpots(map)){ if (q.B && !isOpen(q.B, h)) continue; const dd = Math.abs(q.x - w.x) + Math.abs(q.y - w.y) + Math.random()*6; if (dd > DRILL_USE.R*(map.drillBias ? 3 : 1) || dd >= bd) continue; const sp = q.S.find(s => !used.has(s.at.join())); if (sp){ best = sp; bd = dd; } }
   if (!best) return null; const pose = USES[best.type].pose;
   w.trade = {at: best.at, face: best.face, act: pose, type: best.type, lean: best.lean, drill: true}; claim(map, best); return best.at.slice(); }
+
+/* ------------------------------------------------------------------ the passers-by (iq-m5-436, the living world) */
+/* A town's nameless people have errands (they walked from one bit of open ground to the next all day): a seller keeps
+   behind an open stall and calls its wares, a shopper looks its goods over, water is wound up, a log split, somebody sits
+   down, two stop for a word, a child runs about; so most are at something when seen, and a person at something costs less
+   than one walking. They live somewhere: home by their own door at their own hour, and out by it again. PASS: the share of
+   each errand (shop, chore, seat, word), the rest a stroll and a look about; how long a word lasts and a seller's turn */
+export const PASS = {shop: .3, chore: .34, seat: .12, word: .16, child: .6, talk: [9, 26], sell: [16, 44], reach: 26, back: .7, by: 8};      /* (back, by: an errand done more than so many cells from their square, most turn back to it: the square is where a town is, never thinner for people having things to do) */
+const out_ = map => { const d = map.L.d; return (x, y) => { if (x < 0 || y < 0 || x >= d.W || y >= d.H) return false; const i = y*d.W + x; return d.tiles[i] === T.FLOOR && !d.block[i] && !(map.owner && map.owner[i] >= 0 && map.L.bld[map.owner[i]] && map.L.bld[map.owner[i]].spec); }; };
+/* the open stalls round the square, each with the ground in front of it and its seller's place behind the counter; the
+   passers-by who keep one (as many as there are stalls, at most PASS_SELL of them, those FEWER keeps first) */
+const PASS_SELL = .4;
+export function openStalls(map){
+  if (map._open) return map._open; const L = map.L, free = out_(map), m = L.market, own = new Map(), out = map._open = [];
+  for (const s of [...(L.round ? L.round.stalls : []), ...(L.span ? L.span.stalls : [])]) if (s.o) own.set(s.o, s);
+  for (const o of (L.objs || [])){ const u = USES[o.type]; if (o.in || !u || u.pose !== 'browse') continue; const mine = own.get(o);
+    if (!mine && !(m && o.x > m.x - 5 && o.y > m.y - 5 && o.x < m.x + m.w + 4 && o.y < m.y + m.h + 4)) continue;
+    const S = useSpots(o, free, true); if (!S.length) continue; const cx = o.x + (o.w || 1)/2, cy = o.y + (o.h || 1)/2, f = S[S.length >> 1];
+    let back = mine && mine.back; if (!back){ const x = Math.floor(2*cx - f.at[0]), y = Math.floor(2*cy - f.at[1]); if (free(x, y)) back = [x + .5, y + .5]; }
+    out.push({o, S, back: back || null, face: {x: f.at[0], y: f.at[1]}, mid: {x: cx, y: cy}}); }
+  const keep = out.filter(s => s.back), C = [...map.walkers.values()].filter(w => w.crowd && !w.sq), k = w => +String(w.id).slice(2);
+  for (const w of C) if (w.stall){ const s = keep.find(q => !q.w && Math.hypot(q.back[0] - w.stall.back[0], q.back[1] - w.stall.back[1]) < .1); if (s){ s.w = w; w.sell = s; } }
+  let n = Math.round(C.length*PASS_SELL) - C.filter(w => w.sell).length;
+  for (const w of C.filter(q => !q.stall && !/child/.test(q.layers[0])).sort((a, b) => k(a) % 3 - k(b) % 3 || k(a) - k(b))){ const s = keep.find(q => !q.w); if (!s || n-- <= 0) break; s.w = w; w.sell = s; w.role = 'trader'; }
+  return out; }
+/* where a passer-by goes next by day ([x, y], and w.trade what they do there), or null for a stroll */
+export function passGoal(map, w){
+  const stalls = openStalls(map), full = map.full(), child = /child/.test(w.layers[0]), used = usedSpots(map); w.trade = null;
+  if (w.sell){ const s = w.sell, r = Math.random(); w.trade = {at: s.back, face: s.face, act: r < .45 ? 'browse' : r < .75 ? 'look' : r < .9 ? 'rummage' : 'point', dur: PASS.sell, lean: r < .45 || r >= .75 && r < .9 ? leanOf(s.back, s.mid) : null}; return s.back.slice(); }
+  if (w.stall) return map.atStall(w.stall);
+  if (child && Math.random() < PASS.child){ const c = w.sq ? w.sq.cells : map.squareCells(), near = c.filter(p => Math.abs(p[0] - w.x) + Math.abs(p[1] - w.y) < 6), at = near.length ? near[Math.floor(Math.random()*near.length)] : c[Math.floor(Math.random()*c.length)]; w.trade = {at, face: {x: at[0] + 1, y: at[1]}, act: 'cheer', play: true}; return at.slice(); }
+  const home = w.sq ? w.sq.cells[w.sq.cells.length >> 1] : map.L.square;
+  if (!full && Math.hypot(w.x - home[0], w.y - home[1]) > PASS.by && Math.random() < PASS.back){ const c = w.sq ? w.sq.cells : map.mcells.length ? map.mcells : map.squareCells(); if (c.length) return c[Math.floor(Math.random()*c.length)].slice(); }
+  let r = Math.random();
+  if ((r -= PASS.shop) < 0){ const C = []; for (const s of stalls){ const dd = Math.abs(s.mid.x - w.x) + Math.abs(s.mid.y - w.y); if (dd > PASS.reach || s.o === w.lastStall || full && dd > 9) continue; const sp = s.S.find(q => !used.has(q.at.join())); if (sp) C.push([dd + Math.random()*10, sp, s.o]); }
+    if (C.length){ C.sort((a, b) => a[0] - b[0]); const [, sp, o] = C[Math.floor(Math.random()*Math.min(3, C.length))]; w.lastStall = o; w.trade = {at: sp.at, face: sp.face, act: 'browse', type: o.type, lean: sp.lean, chore: true}; claim(map, sp); return sp.at.slice(); }
+    r = PASS.chore*Math.random() - PASS.chore; }      // (no stall free, or none here: a chore)
+  else r -= PASS.chore;
+  if (r < 0){ const c = choreGoal(map, w); if (c) return c; w.trade = null; return null; }
+  if ((r -= PASS.seat) < 0){ w.rest = true; return [w.x, w.y]; }
+  if ((r -= PASS.word) < 0) for (const q of map.walkers.values()){ if (q === w || !(q.crowd || q.person || q.porter) || q.work || q.away || q.cast || q.pub || q.task || q.seated || q.seatGo || q.glide || q.path && q.path.length || q.wait < 3 || Math.abs(q.x - w.x) + Math.abs(q.y - w.y) > 12) continue;
+    if (map.owner[Math.floor(q.y)*map.L.d.W + Math.floor(q.x)] >= 0) continue; const free = out_(map), x = Math.floor(q.x), y = Math.floor(q.y), D = [[1, 0], [0, 1], [-1, 0], [0, -1]].filter(([a, b]) => free(x + a, y + b) && !used.has([x + a + .5, y + b + .5].join())); if (!D.length) continue;
+    const [a, b] = D[Math.floor(Math.random()*D.length)], at = [x + a + .5, y + b + .5]; q.wait = Math.max(q.wait, 14); w.trade = {at, face: {x: q.x, y: q.y}, act: 'talk', mate: q, dur: PASS.talk}; claim(map, w.trade); return at.slice(); }
+  return null; }
 
 /* ------------------------------------------------------------------ the furniture in use (iq-m5-155) */
 /* the furniture a trade works at: its own list and every piece src/world/uses.js says its role uses (the innkeeper at the

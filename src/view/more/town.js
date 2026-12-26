@@ -703,6 +703,7 @@ export const TOWN_MORE = {swap: .3, swapMax: 18, add: {square: 3, green: 3, yard
 const SWAPS = {
   stall: ['tx_meatstall', 'tx_breadstall', 'tx_potstall', 'tx_clothstall', 'tx_fruitstall', 'tx_spicestall', 'tx_cheesestall', 'tx_flowerstall', 'tx_cagestall', 'tx_tinkerstall', 'tx_cookstall', 'tx_alestall', 'tx_bookstall', 'tx_herbstall', 'tx_furstall', 'tx_saltstall', 'tx_cobblerstall', 'tx_candlestall', 'tx_knifestall', 'tx_basketstall', 'tx_honeystall', 'tx_toystall', 'tx_ropestall', 'tx_glassstall', 'tx_hatstall'],
   booth: ['tx_meatstall', 'tx_breadstall', 'tx_potstall', 'tx_clothstall', 'tx_fruitstall', 'tx_spicestall', 'tx_cheesestall', 'tx_furstall', 'tx_saltstall', 'tx_cobblerstall', 'tx_candlestall'],
+  tradebooth: ['tx_meatstall', 'tx_breadstall', 'tx_potstall', 'tx_clothstall', 'tx_fruitstall', 'tx_spicestall', 'tx_cheesestall', 'tx_furstall', 'tx_saltstall', 'tx_cobblerstall', 'tx_candlestall'], trestle: ['tx_meatstall', 'tx_breadstall', 'tx_potstall', 'tx_clothstall', 'tx_fruitstall', 'tx_spicestall', 'tx_cheesestall', 'tx_furstall', 'tx_saltstall', 'tx_cobblerstall', 'tx_candlestall'],
   marketcart: ['tx_flowercart', 'tx_milkcart', 'tx_tinkerstall', 'tx_ashcart', 'tx_kegcart', 'tx_harvestwain'], monument: ['tx_horsestatue'],
   pump: ['tx_icewell'], shrine: ['tx_streetshrine', 'tx_lanternshrine', 'tx_mossshrine'], noticeboard: ['tx_noticepillar'], pillory: ['tx_stocks'], trough: ['tx_pumptrough'],
   rainbarrel: ['tx_waterbutt', 'tx_firebuckets'], planter: ['tx_planterbay', 'tx_sundial', 'tx_birdbath'],
@@ -723,12 +724,13 @@ const ADDS = {
   quay: [['tx_fishslabs', 3], ['tx_treadcrane', 2], ['tx_cargonet', 3], ['tx_quaybarrels', 3], ['tx_anchorchain', 2], ['tx_spars', 2], ['tx_tallydesk', 2], ['tx_baitboard', 2], ['tx_smokehut', 1], ['tx_capstan', 2], ['tx_netheap', 2], ['tx_tarpot', 1], ['tx_saltstall', 1],
     ['tx_saltpans', 1], ['tx_bellbuoy', 1], ['tx_figurehead', 1], ['tx_sailrack', 2], ['tx_harbourlight', 1], ['tx_ropestall', 1], ['tx_reedlean', 1]],
   door: {inn: ['tx_gallowsign', 'tx_mountblock', 'tx_hitchpost', 'tx_alebench', 'tx_kegcart'], tavern: ['tx_gallowsign', 'tx_alebench', 'tx_aboard', 'tx_kegcart'], stables: ['tx_mountblock', 'tx_hitchpost', 'tx_troughrow', 'tx_shoeingframe'], smithy: ['tx_grinderbarrow', 'tx_wheelwright', 'tx_shoeingframe', 'tx_openforge'],
-    bakery: ['tx_aboard', 'tx_sacktruck', 'tx_bakeoven'], tradepost: ['tx_tarpcrates', 'tx_sacktruck', 'tx_wagonunload'], temple: ['tx_lanternshrine', 'tx_preachcross', 'tx_namewall'], shrine: ['tx_streetshrine', 'tx_mossshrine'], apothecary: ['tx_herbbeds', 'tx_aboard', 'tx_barberpole'],
+    bakery: ['tx_aboard', 'tx_sacktruck', 'tx_bakeoven'], store: ['tx_aboard', 'tx_sacktruck'], chandlery: ['tx_ropebollard', 'tx_tarpot', 'tx_aboard'], ropewalk: ['tx_ropebollard'], tradepost: ['tx_tarpcrates', 'tx_sacktruck', 'tx_wagonunload'], temple: ['tx_lanternshrine', 'tx_preachcross', 'tx_namewall'], shrine: ['tx_streetshrine', 'tx_mossshrine'], apothecary: ['tx_herbbeds', 'tx_aboard', 'tx_barberpole'],
     tailor: ['tx_aboard', 'tx_dyevats', 'tx_hatstall'], library: ['tx_aboard', 'tx_scribedesk'], guild: ['tx_noticepillar', 'tx_obelisk', 'tx_watchbox', 'tx_fireengine', 'tx_firehooks', 'tx_namewall'], bathhouse: ['tx_waterbutt', 'tx_barberpole'], spa: ['tx_waterbutt'], fishhall: ['tx_fishboxes', 'tx_baitboard'], jeweller: ['tx_planterbay', 'tx_glassstall'], bank: ['tx_planterbay', 'tx_bollards', 'tx_stonelions']}};
 
 /* A: what the town's layout gives (view/citymap.js): {P, kind, country, PL (the placer), objs, W, H, at, tiles, used, street,
    ZN, fk, sky, bld, yards, market, doorOut, hash, entry, footOf, faced, rotOf, frontOf, FLOOR, WATER}. Returns how many it
    placed and swapped. Every choice is a hash of the place and the cell, so a town is the same each time it is built */
+const VILLAGE_STALLS = [['tx_breadstall', 3], ['tx_fruitstall', 3], ['tx_cheesestall', 3], ['tx_meatstall', 2], ['tx_potstall', 2], ['tx_basketstall', 2], ['tx_honeystall', 2], ['tx_flowerstall', 1], ['tx_clothstall', 1], ['tx_furstall', 3], ['tx_saltstall', 2], ['tx_ropestall', 1]];
 const WHEN = {tx_yuletree: 'winter', tx_snowfort: 'winter', tx_snowman: 'winter', tx_harvestwain: 'autumn'};
 export function townDress(A){
   const {P, kind, country, PL, objs, W, H, at, tiles, used, street, ZN, bld, yards, market, hash, entry, footOf, faced, rotOf, frontOf, FLOOR, WATER} = A;
@@ -761,6 +763,9 @@ export function townDress(A){
       const x = R.x + hash('txx', P.id, tag, t) % Math.max(1, R.w), y = R.y + hash('txy', P.id, tag, t) % Math.max(1, R.h); if (place(id, x, y, rot, o)) k++; } return k; };
   // the square: in its open middle ring, faced to its centre (not a round market's: its ring and the streets' ways in are kept clear)
   if (market && kind !== 'camp' && kind !== 'fair' && !bld.some(b => b.svc === 'market' && b.round)) tryIn({x: market.x + 2, y: market.y + 2, w: market.w - 4, h: market.h - 4}, ADDS.square, C.add.square, 'sq', {street: true, face: 'centre'});
+  // a village's market (iq-m5-436): it had no stall at all, only a cart or two; one or two trades set up at the green's edge,
+  // facing its middle, by the country and the village's own hash
+  if (market && kind === 'village') { const R = {x: market.x + 1, y: market.y + 1, w: market.w - 2, h: market.h - 2}; tryIn(R, VILLAGE_STALLS, 1 + hash('vst', P.id) % 2, 'vs', {street: true, face: 'centre'}) || tryIn(R, VILLAGE_STALLS, 1, 'vt', {street: true, face: 'centre', tight: true}); }
   // what already stands round the square to face its middle (410: a bench or a stall left by a door, inside the square, turned
   // to the street; with a new piece beside them the square read as turned away): the same footprint, turned to the middle
   if (market && kind !== 'camp' && kind !== 'fair') for (const o of objs){ if (o.in || o.x < market.x || o.x >= market.x + market.w || o.y < market.y || o.y >= market.y + market.h) continue;
@@ -1153,6 +1158,25 @@ function townModels3(MODELS, MAT, P, H){
     return {w: 1, h: 1, solids: s}; });
   // the coast: a sail hung to dry and mend: three posts and a line, the sail draped over it with its patches, another folded
   // on the ground, the sailmaker's palm and twine on a coil of rope
+  // the boiling house's pan: a wide lead pan on two courses of brick, the fire long under it, the salt drawn up white along its
+  // edge, a rake across it and a wicker basket of new salt draining on the corner
+  add('tx_saltboil', (look, sd) => { const s = [box(.08, .1, 0, 1.92, .26, 7, 'brick'), box(.08, .74, 0, .62, .9, 7, 'brick'), box(1.38, .74, 0, 1.92, .9, 7, 'brick'), box(.08, .26, 0, .24, .74, 7, 'brick'), box(1.76, .26, 0, 1.92, .74, 7, 'brick'),
+      box(.66, .74, 5.4, 1.34, .9, 7, 'brick', {noLine: true}), box(.03, .05, 7, 1.97, .95, 10, 'lead', {cut: [box(.1, .12, 8, 1.9, .88, 11, 'lead')]}), box(.1, .12, 7.8, 1.9, .88, 8.9, 'tx_brine', {noLine: true, noShadow: true})];
+    for (let k = 0; k < 5; k++) s.push(ell(.75 + .13*k, .62 + .1*hh(sd, k, 1), .6, .1, .1, 2 + 1.6*hh(sd, k, 2), k % 2 ? 'glow' : 'ember', {noLine: true}));
+    for (let k = 0; k < 9; k++) s.push(ell(.2 + .2*k, .16 + .07*hh(sd, k, 3), 9, .13, .07, .8 + 1.1*hh(sd, k, 4), 'tx_salt', {noLine: true}));
+    s.push(rod([1.2, .3, 9.4], [1.55, 1.0, 12.4], .35, 'wood'), box(1.08, .24, 9, 1.3, .32, 10, 'wood'));
+    s.push(cone(.3, .7, .13, .17, 9.4, 12.2, 'wicker'), ell(.3, .7, 12.2, .14, .14, 1.4, 'tx_salt', {noLine: true}));
+    return {w: 2, h: 1, solids: s}; });
+  // the knot-cord keepers' rack: a beam on two posts, the stilt-folk's records hung from it, each a cord of its own colour
+  // with its knots, some long, some short, the thinner tellings tied in at the side
+  add('tx_cordrack', (look, sd) => { const s = [box(.08, .3, 0, .18, .4, 26, 'oak'), box(1.82, .3, 0, 1.92, .4, 26, 'oak'), box(0, .27, 24.4, 2, .43, 26.4, 'wood'), box(.02, .2, 0, .24, .5, 1.6, 'oak'), box(1.76, .2, 0, 1.98, .5, 1.6, 'oak')], C = ['rope', 'red', 'cream', 'blue', 'ochre', 'green', 'russet'];
+    for (let k = 0; k < 11; k++){ const x = .3 + .14*k, z0 = 5 + 9*hh(sd, k, 1 + look), m = C[Math.floor(hh(sd, k, 2 + look)*C.length)], y = .4 + .05*hh(sd, k, 3); s.push(rod([x, y, 24.4], [x + .02, y + .03, z0], .42, m, {noLine: true}));
+      for (let j = 0, z = 22 - 3*hh(sd, k, 4); z > z0 + .5; j++, z -= 2.4 + 2.6*hh(sd, k, 10 + j)) s.push(sph(x + .01, y + .02, z, .95, m, {noLine: true})); s.push(sph(x + .02, y + .03, z0, 1.1, 'rope', {noLine: true})); }
+    return {w: 2, h: 1, solids: s}; });
+  // the stilt-makers' rack: pairs of stilts stood in a rail, their foot blocks bound on at different heights, the racers' bands
+  add('tx_stiltrack', (look, sd) => { const s = [box(.04, .2, 0, 1.96, .52, 2, 'oak'), box(.04, .16, 15, 1.96, .28, 16.6, 'oak'), box(.06, .16, 0, .16, .28, 16, 'oak'), box(1.84, .16, 0, 1.94, .28, 16, 'oak')], C = ['red', 'blue', 'ochre', 'green', 'cream'];
+    for (let k = 0; k < 5; k++){ const m = C[(k + look) % C.length], z = 7 + 4*hh(sd, k, 1), top = 29 + 4*hh(sd, k, 2); for (const d of [0, .13]){ const x = .28 + .34*k + d; s.push(rod([x, .44, 2], [x, .24, top], .6, k % 2 ? 'newwood' : 'wood'), box(x - .05, .36, z, x + .05, .54, z + 1.8, 'oak', {noLine: true}), rod([x, .28, top - 6], [x, .26, top - 3.6], .85, m, {noLine: true})); } }
+    return {w: 2, h: 1, solids: s}; });
   add('tx_sailrack', (look) => { const s = []; for (const x of [.1, 1.5, 2.9]) s.push(cyl(x, .5, .045, 0, 27, 'wood'), rod([x, .5, 0], [x - .12, .1, 0], .4, 'rope', {noLine: true}));
     s.push(rod([.1, .5, 26.4], [2.9, .5, 26.4], .3, 'rope', {noLine: true}), gable(.18, .14, 2.82, .86, 6, 26, 'x', look % 2 ? 'tanbark' : 'sail'));
     for (const [x, z] of [[.6, 14], [1.9, 18], [2.3, 10]]) s.push(box(x, .13, z, x + .22, .2, z + 3, look % 2 ? 'sail' : 'canvas', {noLine: true}));
