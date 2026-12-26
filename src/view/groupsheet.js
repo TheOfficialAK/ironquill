@@ -29,7 +29,7 @@ import { TIERS } from '../sim/beastdata.js';
 import { beastBlocks } from './huntsheet.js';      // the beast's card's actions (iq-m5-330)
 import { sightById, sightLines } from '../sim/sights.js';      // a sight by the road (iq-m5-309)
 import { raidersAt, raidCountdown } from '../sim/vault.js';
-import { hordePt } from './beastmap.js';
+import { hordePt, raidPts } from './beastmap.js';
 import { callLine, raidParty } from '../sim/raidcall.js';
 import { chip } from './header.js';      // OPEN IN THE FINDER under WHAT THEY SAY (the menu merges, 15 Dec)
 import { bellLine } from '../sim/militiabell.js';      // the raiders on the road and the Steward's call (iq-m5-197)
@@ -120,7 +120,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
       { const bl = bellLine(G); if (bl) B.push(h.tb(g, bl, x + 10, w - 20, DIM, 3, 'militiaBell')); }      // the towns that rang their bells as they passed (iq-m5-216)
       { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 3, 'raidCall')); }
       B.push({h: 24, draw: by => { const bw = P.cult ? w - 20 : Math.floor((w - 24)/2); h.button(g, x + 10, by, bw, RD.live ? 'WATCH THE RAID' : 'TREASURE ROOM', null); h.hits[h.hits.length - 1].fn = () => RD.live ? (h.onWatchLive ? h.onWatchLive() : h.open({k: 'hallmap'})) : h.open({k: 'vault', prev: m});
-        if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); } }}); } }
+        if (!P.cult){ h.button(g, x + 14 + bw, by, bw, 'THEIR GUILD', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'rival', id: q.id, prev: m}); } }});
+      if (!RD.live){ const L = raidPts(G); for (const b of L) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, L.length > 1 ? `SHOW ${b.name.toUpperCase()}` : 'SHOW ON MAP', null); Object.assign(h.hits[h.hits.length - 1], {fn: () => h.glideTo((raidPts(G).find(z => z.name === b.name) || b).pt), tip: 'raidOnMap'}); }}); } } }      /* (where they are now, each warband of a joint raid its own: the user, 26 Dec, "Yes, add it") */
   else if (U.k === 'beast'){ const b = beastById(G, U.id); title = b ? TIERS[b.tier].word : 'A GREAT BEAST';      // a great beast (iq-m5-277, sim/beasts.js)
     if (!b || b.gone) B.push(h.tb(g, b && b.gone ? `It is dead, brought down by ${b.gone.by === 'you' ? 'the «G»' : b.gone.by}.` : 'It has gone.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, beastName(b).replace(/^./, c => c.toUpperCase()), x + 10, w - 20, GOLD, 3, 'greatBeast'));
