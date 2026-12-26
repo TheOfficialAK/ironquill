@@ -19,7 +19,7 @@ import { hashSeed } from '../sim/rng.js';
 import { SIT_WORK } from './rigdata.js';
 
 export const CROWD = {on: true, hz: 30, pad: 4, thru: 1.3, thruDur: 1, give: 1.4, push: .7, maxBodies: 220,
-  look: 1.5, dodge: .9, side: .8, sideHold: .8, near: 1.1, stuck: .12,
+  look: 1.5, dodge: .9, side: .8, sideHold: .8, near: 1.1, stuck: .12, noNearer: 2.5,
   pin: {deep: .06, after: .15, rings: [.35, .7, 1.05], speed: 2.4}};      // pinned: past this much overlap for this long, a step towards the nearest free spot (stage 3)      // passing: someone coming the other way within `look` tiles makes both keep to their right for `dodge` s, `side` of a step aside
 export const crowdStats = {frames: 0, bodies: 0, moved: 0, thru: 0, gave: 0, ms: 0};
 
@@ -98,8 +98,12 @@ export function crowdStep(d, list, dt, o){
         w._stk = far < CROWD.stuck ? (w._stk || 0) + 1 : 0; w._pgX = w.x; w._pgY = w.y; w._pgT = .5;
         if (w._stk >= 2){ const P = w.path, L = P[P.length - 1]; w._stk = 0;
           if (Math.hypot(L[0] - w.x, L[1] - w.y) < CROWD.near*1.6 && !toPiece(w)){ w.path = [[w.x, w.y]]; crowdStats.near = (crowdStats.near || 0) + 1; } else { w._thru = CROWD.thruDur; crowdStats.thru++; } } }
-      else w._pgT -= dt; }
-    else { w._pgX = null; w._stk = 0; }
+      else w._pgT -= dt;
+      // the same for one swinging to and fro in front of somebody who holds their place (a seller behind a stall, square on
+      // the way, iq-m5-440): it moves enough for the half second above, yet no nearer the next step of its way
+      const P = w.path, L = P[0], to = L ? Math.hypot(L[0] - w.x, L[1] - w.y) : 0; if (w._nrN !== P.length || to < w._nr - CROWD.stuck){ w._nrN = P.length; w._nr = to; w._nrT = 0; }
+      else if ((w._nrT += dt) > CROWD.noNearer){ w._nrT = 0; w._thru = CROWD.thruDur; crowdStats.thru++; } }
+    else { w._pgX = null; w._stk = 0; w._nrN = 0; }
   }
   // 2. what overlap is left, pushed apart (the one at work or in place held still; two held both left as they are)
   for (let i = 0; i < B.length; i++) B[i]._ov = false;
