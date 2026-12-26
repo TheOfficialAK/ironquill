@@ -13,7 +13,7 @@ import { meterOf, METER } from '../sim/meter.js';
 import { tagColOf } from '../sim/parties.js';
 import { EM_NAME } from './emeritusart.js';
 
-export const FM = {every: 250, w: 124, row: 10, hold: 1500, steady: 1200, calm: 900, wait: 3500};      // (hold: ms a list keeps an order it just took)
+export const FM = {every: 250, w: 124, row: 10, steady: 1200, calm: 900};      // (steady: ms the rows keep their places, calm: ms the numbers and the places keep apart)
 const CREAM = '#e8e2f2', OURS = '#ffe39a', FAINT = '#c0b9d6', HEAD = '#f4f0ff', GROUND = 'rgba(12,10,18,.3)', BAND = 'rgba(88,74,140,.5)', INK = 'rgba(10,6,14,.88)', GOLD = '#f2c55e', GREEN = '#8fd46a', HARM = '#ff9a8a', AMBER = '#ffb070', THEIRS = '#9ec8e8';
 const KEPT = new WeakMap();
 /* (417, the user 21 Dec: "it should show the other guilds name") a guild the run knows only by id named from the realm's guilds */
@@ -36,12 +36,6 @@ export function linesOf(run, G, o){ const now = performance.now(), mw = o.w || F
   if (o.beast){ const sides = new Map(); for (const r of M.dmg.concat(M.heal, M.took)) sides.set(r.id, r.side); const list = [];      /* (a great beast's fight: the harm to the beast, as its prize is judged, sim/beastfight.js rankOf) */
     for (const id in o.beast){ const u = run.heroes.find(h => h.id === +id), v = o.beast[id]; if (u && !u.emeritus && v >= 1) list.push({id: +id, name: u.name, v: Math.round(v), side: sides.get(+id) || null}); }
     M.dmg = list.sort((a, b) => b.v - a.v || (a.name < b.name ? -1 : 1)); }
-  { const P = K && K.order || {}, O = {}, C = M.orderAt = Object.assign({}, K && K.orderAt);      /* (each list keeps its last order until a hero is clearly past the one above, so two close names do not swap back and forth: the anti-flicker probe, 14 Dec) */
-    for (const k of ['dmg', 'heal', 'took']){ const prev = P[k] || [], rank = id => { const i = prev.indexOf(id); return i < 0 ? 1e9 : i; }, out = [];
-      const hold = prev.length && now - (C[k] || 0) < FM.hold;      /* (15 Dec) a list that just changed order keeps it a moment: two names never swap and swap back inside the anti-flicker probe's second */
-      for (const r of M[k].slice().sort((a, b) => rank(a.id) - rank(b.id) || b.v - a.v)){ let i = out.length; if (!hold) while (i > 0 && r.v > out[i - 1].v) i--; out.splice(i, 0, r); }
-      M[k] = out; O[k] = out.map(r => r.id);      /* (a name new to a held list waits at its foot till the hold ends, so the rows above it never shift down and back, 410) */ if (O[k].slice(0, prev.length).join() !== prev.slice(0, O[k].length).join()) C[k] = now; }
-    M.order = O; }
   const colOf = r => { const u = run.heroes.find(h => h.id === r.id); if (!r.side) return u && u.emeritus ? EM_NAME : OURS; return u && u.allyCols ? tagColOf(u.allyCols) : THEIRS; };
   let L = [];
   const first = namer(M.dmg.concat(M.heal, M.took).map(r => r.name)), rows = (list, n, vcol) => { if (!list.length){ L.push({t: 'None yet', col: FAINT}); return; } list.slice(0, n).forEach((r, i) => L.push({t: `${i + 1}. ${first(r.name)}`, col: colOf(r), v: whole(r.v), vcol, k: vcol + ':' + r.id})); };
@@ -54,17 +48,16 @@ export function linesOf(run, G, o){ const now = performance.now(), mw = o.w || F
   if (M.guilds.length){ L.push({t: 'BY GUILD, DAMAGE', col: HEAD, head: true}); for (const q of M.guilds.slice(0, 4)){ const t = q.ours ? '«G»' : q.name || guildName(G, q.id) || 'Another guild', col = q.ours ? OURS : THEIRS, v = whole(q.d), k = 'guild:' + (q.ours ? 'ours' : q.id), wide = textWidth(t) > mw - 12 - textWidth(v);
     if (wide) L.push({t, col, k: k + ':n'}); L.push({t: wide ? '' : t, col, v, vcol: HARM, k}); } }      /* (a guild's name too long for its number has a line of its own, never the two over each other) */
   for (const l of L) if (!l.k) l.k = 'h:' + l.t;
-  /* (410) the rows' places change at most once in FM.steady: a row that came or went, or two that swapped, stands as it was till then, its number kept up to date, so no slot shows A, B and A again inside the anti-flicker probe's second */
-  /* (410, probe run 49652662735) and a number never changes inside FM.calm of a reorder, nor a reorder inside FM.calm of a number:
-     a slot that showed Wren's 66, then 70, then Odrin's 66 read as a flicker. A due reorder waits for the numbers to be still a moment; just after one, the numbers hold */
-  let keys = L.map(l => l.k).join('|'), keysAt = now, valsAt = K ? K.valsAt || 0 : 0;
-  const same = (A, B) => A.length === B.length && A.every((l, i) => l.v === B[i].v), held = () => { L = K.L; keys = K.keys; keysAt = K.keysAt; };
-  if (K && K.keys && keys !== K.keys && (now - K.keysAt < FM.steady || (now - (K.valsAt || 0) < FM.calm && now - K.keysAt < FM.wait))){      /* (417: in a long fight the numbers never stand still, so a due reorder waited for ever and the list read unsorted; past FM.wait it goes through) */
-    if (now - K.keysAt < FM.calm || now - K.keysAt >= FM.steady) held();      /* (just reordered, or a reorder due and waiting for the numbers to settle: all as shown) */
-    else { const by = new Map(L.map(l => [l.k, l])); L = K.L.map(l => { const n = by.get(l.k); return n ? Object.assign({}, l, {v: n.v}) : l; }); keys = K.keys; keysAt = K.keysAt; if (!same(L, K.L)) valsAt = now; } }
-  else if (K && K.keys === keys){ if (now - K.keysAt < FM.calm) held(); else { keysAt = K.keysAt; if (!same(L, K.L)) valsAt = now; } }
+  /* The rows' places change at most once in FM.steady, and never within FM.calm of a number that moved or a number within
+     FM.calm of them (410: no slot shows A, B and A again inside the anti-flicker probe's second). Till a change is due the
+     whole table stands as it was, its numbers with it: new numbers put beside rows in their old places read out of order
+     (438 above 441; the user's photo, 26 Dec) */
+  const keys = L.map(l => l.k).join('|'), same = (A, B) => A.length === B.length && A.every((l, i) => l.v === B[i].v), moved = !!K && keys !== K.keys, since = K ? now - K.keysAt : 0;
+  let keysAt = K && !moved ? K.keysAt : now, valsAt = K ? K.valsAt || 0 : 0;
+  if (K && (moved ? since < FM.steady || now - valsAt < FM.calm : since < FM.calm)){ L = K.L; keysAt = K.keysAt; }
+  else if (K && !moved && !same(L, K.L)) valsAt = now;
   for (const l of L) l.s = l.v != null ? fit(l.t, mw - 12 - textWidth(l.v)) : fit(l.t, mw - 8);      /* (each line's words fitted once, beside its number) */
-  KEPT.set(run, {at: now, mw, fight: alone, live, onAt, turnAt, keys, keysAt, valsAt, L, order: M.order, orderAt: M.orderAt}); return L; }
+  KEPT.set(run, {at: now, mw, fight: alone, live, onAt, turnAt, keys: L.map(l => l.k).join('|'), keysAt, valsAt, L}); return L; }
 
 /* the dark line round every letter of the table, on one kept picture made again only when its words change */
 const INKS = {c: null, L: null, n: 0, w: 0};

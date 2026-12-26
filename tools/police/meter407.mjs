@@ -8,6 +8,7 @@
 //          Company ranks ten, the Company alone five
 import { F } from './lib.mjs';
 import fs from 'fs';
+if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};      // (run alone in node: the art module asks for one)
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AREA = 'the fight\'s meter', AT = 'src/sim/meter.js';
 
@@ -41,8 +42,22 @@ export async function data(){
       at(see(2000), 'TOTAL', '900', 'Between fights'); run.fightNo = 2; run.inFight = true; run.talAt = {d: {1: 900, 2: 50}, h: {}, t: {}, s: {}}; run.tal.d = {1: 910, 2: 150}; const first = see(50); at(first, 'THIS FIGHT', '100', 'As a fight begins'); if (top(first).t !== '1. Wren') err('This fight\'s table keeps the whole run\'s order.', 'src/view/fightmeter.js');
       see(2000); run.inFight = false; at(see(600), 'THIS FIGHT', '100', 'In a lull'); at(see(1500), 'TOTAL', '910', 'After a fight'); run.fightNo = 12; run.inFight = true; run.talAt = {d: {1: 910, 2: 150}, h: {}, t: {}, s: {}}; run.tal.d = {1: 1000, 2: 200}; const L = see(2000); at(L, 'THIS FIGHT', '90', 'In a later fight'); if (textWidth(L[0].t) + textWidth(L[0].v) > 103 - 12) err('The head of this fight\'s table does not fit the map\'s width.', 'src/view/fightmeter.js');
       run.result = {}; at(see(2000), 'TOTAL', '1,000', 'At the dungeon\'s end'); } finally { Object.defineProperty(globalThis, 'performance', {value: was, configurable: true, writable: true}); } }
+  out.push(...await order());
   if (M.mvpLine({dmg: [['Brin Ash', 10]], heal: [['Mira', 4]], took: []}, 'the Sunken Vault') !== 'Brin did the most harm in the Sunken Vault; Mira kept them standing.') err('The feed\'s line from the meter reads wrong.');
   return out; }
+
+/* (the user's photo, 26 Dec: 438 above 441) two heroes neck and neck through a long fight, read every 50 ms: each list's
+   numbers always run downwards, the leader's name does change, and no row changes and changes back inside a second */
+export async function order(tables){ const out = [], V = await imp('src/view/fightmeter.js'), was = globalThis.performance; let t = 1e6; Object.defineProperty(globalThis, 'performance', {value: {now: () => t}, configurable: true, writable: true});
+  try { const H = ['Brann', 'Wren', 'Odrin', 'Mira'].map((name, i) => ({id: i + 1, name, team: 0})), run = {heroes: H, foes: [], raid: {}, tal: {d: {1: 400, 2: 398, 3: 396, 4: 20}, h: {1: 90, 4: 91}, t: {1: 300, 2: 301}, s: {}, g: {}}}, lead = new Set(), slot = {}; let bad = null, flick = null;
+    for (let k = 0; k < 900; k++){ t += 50; const w = Math.floor(k/9) % 3 + 1; if (k % 9 === 0){ run.tal.d[w] += 4 + k*7 % 13; run.tal.h[k % 2 ? 1 : 4] += 5; run.tal.t[k % 4 < 2 ? 1 : 2] += 6; }
+      const L = (tables || V.linesOf)(run, null, {fight: false}); let last = null, i = 0; for (const l of L){ if (l.head){ last = null; continue; } if (l.v == null || l.k.startsWith('soak')) continue; const v = +String(l.v).replace(/,/g, ''); if (last != null && v > last) bad = bad || `${last} above ${v}`; last = v; }
+      lead.add(L[1].k); for (; i < L.length; i++){ const S = slot[i] || (slot[i] = []); if (!S.length || S[S.length - 1][1] !== L[i].k + L[i].v){ if (S.length > 1 && S[S.length - 2][1] === L[i].k + L[i].v && t - S[S.length - 1][0] < 1000) flick = flick || L[i].t; S.push([t, L[i].k + L[i].v]); } } }
+    if (bad) out.push(F('error', AREA, `The fight's meter reads out of order: ${bad}.`, 'src/view/fightmeter.js linesOf')); if (flick) out.push(F('error', AREA, `The fight's meter shows ${flick} and shows it again inside a second.`, 'src/view/fightmeter.js linesOf'));
+    if (lead.size < 2) out.push(F('error', AREA, 'The meter\'s leader never changes in a fight where the lead does.', 'src/view/fightmeter.js linesOf')); } finally { Object.defineProperty(globalThis, 'performance', {value: was, configurable: true, writable: true}); }
+  return out; }
+/* its canary: rows kept in their first places while their numbers go on must be caught */
+export async function canary(){ const V = await imp('src/view/fightmeter.js'); let first = null; return order((run, g, o) => { const L = V.linesOf(run, g, o); first = first || L.map(l => l.k); const by = new Map(L.map(l => [l.k, l])), d = {1: run.tal.d[1], 2: run.tal.d[2], 3: run.tal.d[3], 4: run.tal.d[4]}; return first.map(k => { const l = by.get(k), id = /:(\d)$/.exec(k); return l && id && /^#/.test(k) && +id[1] in d && l.vcol === '#ff9a8a' ? Object.assign({}, l, {v: String(d[+id[1]])}) : l; }).filter(Boolean); }); }
 
 /* a dungeon played tick for tick, and a hunt, with the meter on or off: what each ends as */
 async function dungeon(on, ticks){ const R = await imp('src/sim/run.js'), M = await imp(AT); M.METER.on = on;
