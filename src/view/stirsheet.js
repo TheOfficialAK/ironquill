@@ -23,7 +23,7 @@ export function stirBar(h, g, x, y, w){
   const Z = stirNow(h.guild); if (!Z || Z.dealt) return 0;
   const L = packed(stirWords(Z), w - 16), bh = L.length*10 + 6, tw = Math.min(w, Math.max(...L.map(l => textWidth(l))) + 14);
   g.fillStyle = '#0a0b0e'; g.fillRect(x, y, tw, bh); g.fillStyle = '#3a2414'; g.fillRect(x + 1, y + 1, tw - 2, bh - 2); g.fillStyle = '#f39a48'; g.fillRect(x + 1, y + 1, 3, bh - 2);
-  L.forEach((l, i) => T(g, l, x + 8, y + 3 + i*10, AMBER)); h.hits.push({x, y, w: tw, h: bh, fn: () => h.open({k: 'stirsquad'}), tip: 'monStir'}); h.tallLast(); return bh + 4; }
+  L.forEach((l, i) => T(g, l, x + 8, y + 3 + i*10, AMBER)); h.hits.push({x, y, w: tw, h: bh, fn: () => h.open({k: 'stirsquad'}), tip: 'monStir'}); return bh + 4; }
 /* the same as a chip over the foot of the map and the hall: there from first to last, green once it is in hand */
 export function stirChip(h, g, W, ry){
   const Z = stirNow(h.guild); if (!Z) return; const ok = Z.squad || Z.company, L = packed(stirWords(Z), W - 28), ch = L.length*10 + 4, y = ry - (ch - 14), tw = Math.min(W - 16, Math.max(...L.map(l => textWidth(l))) + 20), x = W - 8 - tw - 2;

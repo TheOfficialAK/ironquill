@@ -2323,13 +2323,13 @@ export class Hud {
       ly += 10; status.forEach(l => { T(g, l, 12, ly, FAINT); ly += 10; }); }
     evl.forEach(l => { T(g, l, 12, ly, GOLD); ly += 10; });
     for (const row of chRows){ let cx = 12; for (const [t, fn] of row){ const c0 = chip(this, g, cx, ly + 1, t, fn); if (t === 'QUESTS') this.dotIf(g, 'company', t, cx + c0, ly + 1); cx += c0 + 6; this.withTip({SERVICES: 'services', QUESTS: 'quests', PEOPLE: 'company', 'CHANGE NEXT STOP': 'nextStop', 'FORWARD CAMP': 'forwardCamp', WORKS: 'tre:works', AUCTION: 'tre:auction', 'ORDER BY COURIER': 'couriers'}[t]); if (t === 'ORDER BY COURIER') this.hits[this.hits.length - 1].go = 'svcs'; } ly += 18; }
-    this.headerB = y0 + Math.max(ph, 18); this.raidNow(g, 4, this.headerB + 4, W - 8);
+    this.headerB = y0 + Math.max(ph, 18); const RB = this.barUnder(g, W), cy1 = y0 + ph + 6 + RB;      /* (the decision cards below the line, never under it) */
     // the map's buildings and people: a hero (their tag or anywhere on them) is followed; in person, a service's
     // building opens its counter and any other named building what the guild knows of it; nothing opens for a look inside
     const fTop = this.followCard(g, W, navY - 26); this.footerT = Math.min(fTop, navY - 26);
     for (const t of this.tagHits || []) if (t.y > y0 + ph + 2 && t.y + t.h < Math.min(navY - 14, fTop)){
       if (String(t.id).startsWith('hero:')){ const n = t.id.slice(5); this.hits.push({x: t.x - 4, y: t.y - 4, w: t.w + 8, h: t.h + 8, fn: () => { this.onFollow && this.onFollow(n); this.peek = {name: n}; }, fig: true, near: t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null}); continue; }
-      if (String(t.id).startsWith('keeper:')){ const info = t.info; if (info) this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.openKeeper(place, info), tip: 'keeper'}); continue; }      // the person in charge, tapped anywhere on them (iq-m5-115): a staffed keeper's talk card (openTalk), else theirs
+      if (String(t.id).startsWith('keeper:')){ const info = t.info; if (info) this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => this.openKeeper(place, info), tip: 'keeper', fig: true, near: t.sprite ? [t.x + t.w/2, t.y + t.h/2, 0] : null}); continue; }      // the person in charge, tapped anywhere on them (iq-m5-115): a staffed keeper's talk card (openTalk), else theirs
       if (String(t.id).startsWith('npc:')){ const pid = t.id.slice(4); this.hits.unshift({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.openTalk(pid), tip: 'keeper'}); continue; }      // the mark over a keeper's head (iq-m5-111)
       if ((t.service || String(t.id).split('-')[0]) === 'recordstone'){ this.hits.push({x: t.x, y: t.y, w: t.w, h: t.h, fn: () => this.open({k: 'unending', back: 'town'}), tip: 'recordStone'}); continue; }      // the Foot's record stone: the tower's records (the user, 2 Dec)
       if (!here) continue; const svc = t.service || String(t.id).split('-')[0];
@@ -2343,7 +2343,7 @@ export class Hud {
     if (this.sceneLive && this.scenePlace === place && !this.watchScene){ const txt = `${this.sceneLive.toUpperCase()}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x0 = 8, ry = chipTop + 2 - PP - (ch - 14);
       g.fillStyle = '#0a0b0e'; g.fillRect(x0, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x0 + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x0 + 1, ry, 3, ch);
       CL.forEach((l, i) => T(g, l, x0 + 8, ry + 4 + i*10, GOLD)); this.hits.push({x: x0, y: ry - 2, w: tw + 4, h: ch + 4, fn: () => { this.sceneBack = {k: 'town', place}; this.watchScene = true; this.modal = null; }}); this.tallLast(); chipTop = ry - 2; }
-    finaleCard(this, g, W, H, y0 + ph + 6); epicAskCard(this, g, W, H, y0 + ph + 6); beastAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) marchCard(this, g, W, H, y0 + ph + 6); this.campAskCard(g, W, H, y0 + ph + 6); this.ladderNoteCard(g, W, H, y0 + ph + 6); if (!this.deciding) raidAskCard(this, g, W, H, y0 + ph + 6); if (!this.deciding) togetherCard(this, g, W, H, y0 + ph + 6);      // the Steward's raid or a truce (iq-m5-276); a pact or a call (iq-m5-291)
+    finaleCard(this, g, W, H, cy1); epicAskCard(this, g, W, H, cy1); beastAskCard(this, g, W, H, cy1); if (!this.deciding) marchCard(this, g, W, H, cy1); this.campAskCard(g, W, H, cy1); this.ladderNoteCard(g, W, H, cy1); if (!this.deciding) raidAskCard(this, g, W, H, cy1); if (!this.deciding) togetherCard(this, g, W, H, cy1);      // the Steward's raid or a truce (iq-m5-276); a pact or a call (iq-m5-291)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.firstTip('town', 'Tap a hero to follow them and see their card.');
     this.drawNote(g, W, Math.min(navY - 26, chipTop));
@@ -2620,7 +2620,7 @@ export class Hud {
       const up = upAgain(G), LY = R.carry.filter(n => !up.includes(n)); if (LY.length) add(`${LY.length > 1 ? LY.slice(0, -1).join(', ') + ' and ' + LY[LY.length - 1] + ' lie' : LY[0] + ' lies'} on a litter by the fire.`, FAINT); }
     const ph = 8 + rows.length*10 + 2; panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyCamp');
-    this.headerB = y0 + Math.max(ph, 18); this.raidNow(g, 4, this.headerB + 4, W - 8); this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
+    this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = navY - 26;      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => this.open({k: 'realm', co: true})});      // (the map following the Company, its card on top: iq-m5-172)
     this.questsPlate(g, navY, 'bivouac');      // the quest book one tap from the Company's camp too (iq-m5-289)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
@@ -2656,7 +2656,7 @@ export class Hud {
     // the camp's guards tapped (iq-m5-323): their card over the foot, as the Guild Quarter's people have
     const nTop = this.npcCard(g, W, navY - 52);
     for (const t of this.tagHits || []) if (String(t.id).startsWith('hallnpc:') && t.y > y0 + ph + 4 && t.y + t.h < nTop){ const id = t.id.slice(8); this.hits.push({x: t.x - 2, y: t.y - 2, w: t.w + 4, h: t.h + 4, fn: () => { if (this.onNpc) this.onNpc(id); }, tip: 'campGuard', fig: true}); }
-    this.headerB = y0 + Math.max(ph, 18); this.raidNow(g, 4, this.headerB + 4, W - 8); this.footerT = Math.min(nTop, navY - 26);      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
+    this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = Math.min(nTop, navY - 26);      // (the space the camp is framed in, view/campframe.js, iq-m5-285)
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => this.open({k: 'realm'})});
     this.questsPlate(g, navY, 'camp');      // (iq-m5-289)
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
@@ -3266,7 +3266,10 @@ export class Hud {
     const say = L.mon ? `${L.name.toUpperCase()} IS AT THE HALL` : L.cult || L.by === 'cult' ? 'THE ASHEN CULT ASSAULTS THE HALL' : `RAID ON THE HALL  ·  ${L.name.toUpperCase()}`, one = say + '  ·  WATCH', CL = textWidth(one) <= w - 16 ? [one] : [...wrap(say, w - 16), 'WATCH'], h = CL.length*10 + 6, tw = Math.min(w, Math.max(...CL.map(l => textWidth(l))) + 14);
     g.fillStyle = '#0a0b0e'; g.fillRect(x, y, tw, h); g.fillStyle = '#3a1418'; g.fillRect(x + 1, y + 1, tw - 2, h - 2); g.fillStyle = (L.cols || ['#c42a2a'])[0]; g.fillRect(x + 1, y + 1, 3, h - 2);
     CL.forEach((l, i) => T(g, l, x + 8, y + 3 + i*10, '#ff9a8a')); this.raidBox = {x, y, w: tw, h};
-    this.hits.push({x, y, w: tw, h, fn: () => this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}), tip: L.mon ? L.beast ? 'gateBeast' : 'horde' : L.cult || L.by === 'cult' ? 'cult' : 'raids'}); this.tallLast(); return h + 4; }
+    this.hits.push({x, y, w: tw, h, fn: () => this.onWatchLive ? this.onWatchLive() : this.open({k: 'hallmap'}), tip: L.mon ? L.beast ? 'gateBeast' : 'horde' : L.cult || L.by === 'cult' ? 'cult' : 'raids'}); return h + 4; }      /* (its tap grows into the free space round it, view/tapslop.js) */
+  /* the same under a town's or a camp's card, clear of its buttons; what comes after (a decision card, the notice of heroes
+     riding out, the scene's frame) starts below it (iq-m5-437). The height it took */
+  barUnder(g, W){ const h = this.raidNow(g, 4, this.headerB + 14, W - 8); if (h) this.headerB += h + 10; return h ? h + 10 : 0; }
   threatChip(g, W, ry, back){
     const R = this.threat(); if (!R) return stirChip(this, g, W, ry); const G = this.guild, live = !!R.live, Q = live ? R.live : R.plan;
     const cult = Q.cult || Q.by === 'cult', CD = raidCountdown(G), when = CD ? CD.words.toUpperCase() : 'ANY MOMENT';      // (one countdown everywhere, sim/vault.js, iq-m5-136)
