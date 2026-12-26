@@ -35,7 +35,7 @@ const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__d
 const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,camp@rain,camp@snow,raid@night,guard';
 const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
-const RAID_READ = 6;      // (seconds a raid's, and since 438 a dungeon's, page test reads on after the page closes, iq-m5-425)
+const RAID_READ = 6;      // (seconds a raid's page test reads on after the page closes, iq-m5-425)
 const STALE_PX = 50;      // (a handful of pixels a picture is the edge of a soft shape laid in another order; a patch left stale is a patch's worth, hundreds)
 const MAX_WORK = +(process.env.MAX_WORK || 24), LIGHT = !!process.env.LIGHT || /^towns:/.test(SCENES0);
 const LV = +(process.env.LV || 34);
@@ -346,6 +346,10 @@ const SETUP = {
       const quadsNow = () => p.evaluate(async () => { const G = globalThis.__IQ_GL; if (!G || !G.on) return null; const q = [];
         for (let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); if (G.last) q.push(G.last.quads || 0); }
         q.sort((a, b) => a - b); return q.length ? q[q.length >> 1] : 0; });
+      /* (441: a dungeon's fight is held where it stands, drawn on as ever, from just before the page opens until it has been read after the close, so
+         both readings are of the same moment: let run, the fight ended or moved off behind the page (887 quads after against 2,240 before, then 894
+         against 1,872 with six seconds' reading on, 438's way, now gone again). The limit is unchanged) */
+      if (kind === 'dungeon'){ await p.evaluate(() => window.__iq.pause(true)); await p.waitForTimeout(2000); }
       const QA = GPU ? await quadsNow() || GQ : 0;      /* (423: the scene just before the sheet opens, read the same way as after it closes; Alastair, 23 Dec: "Deploy 423 with the start pages and the test change") */
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
       let ok = false, cov = null, which = null;
@@ -369,13 +373,14 @@ const SETUP = {
         let QB = await quadsNow(); const qs = [QB];
         /* (425: a raid is read on for RAID_READ seconds and its highest reading taken, the limit unchanged: with no sheet at all its fight
            swings from 430 to 3,600 quads within seconds (probe 51317848477), so one reading failed a healthy build about 1 time in 4. A
-           scene frozen after the close lays no quads however long it is read. Alastair, 23 Dec: "Deploy 425 with all four", this change in it. 438: a dungeon is read on the same way, the limit
-           unchanged: a large dungeon's fight ends or moves off while the page is open, and 887 quads a frame, a scene plainly drawn, failed against 2,240) */
-        const swings = kind === 'raid' || kind === 'dungeon';
+           scene frozen after the close lays no quads however long it is read. Alastair, 23 Dec: "Deploy 425 with all four", this change in it.) */
+        const swings = kind === 'raid';
         if (swings) for (const t0 = Date.now(); QB != null && Date.now() - t0 < RAID_READ*1000;){ const q = await quadsNow(); qs.push(q); QB = q == null ? null : Math.max(QB, q); }
         if (swings) console.log(`   the ${kind} read after the close: ${qs.join(', ')} quads a frame, ${QA} before the sheet (at least half)`);
+        if (kind === 'dungeon') console.log(`   the dungeon read after the close: ${QB} quads a frame, ${QA} before the sheet, the fight held between (at least half)`);
         if (QB == null || QB < .5*QA){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${QB == null ? 'the chip is off' : `${QB} quads a frame on the chip, ${QA} before the sheet`} (${FB.world} canvas calls)`); } }
-      else if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); } }
+      else if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); }
+      if (kind === 'dungeon') await p.evaluate(() => window.__iq.pause(false)); }
     rows.push(row);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }
