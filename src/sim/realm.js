@@ -31,18 +31,20 @@ export const LV_PACE = .55;
    10% travel speed"): more contracts a day, so a level takes that much more of them and a contract's renown a little
    less; measured on the pace guard's two seeds (tools/paceguard.mjs) back near the stored milestones */
 export const TRAVEL_K = {xp: 1.25, renown: .88};
-/* (441: from about level 30 a level takes up to 3% more, so level 40 comes no sooner than it did: one of the pace guard's games had
-   reached it on day 530, inside the days it never had. The user: "just find a way to slow it down", "drop the ex/renown if needed") */
-export const MID = L => 1 + .03*ss(28, 36, L);
-export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*MID(L)*LV_PACE*TRAVEL_K.xp;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
+export const perLevel = L => 1.15*(1.6 + .3*L + .0005*L*L)*LATE(L)*LV_PACE*TRAVEL_K.xp;      // faster than the plan (28 Oct: level 100 in a few months, not a year), then a touch slower (round 2, 28 Oct)
 /* the expected XP "weight" of a three-floor contract (kills, floors, rooms, caches); measured with tools/xpweight.mjs */
 export const WREF = 330;
 /* XP for one unit of weight earned in a dungeon of level L */
 export const xpUnit = L => xpNeed(Math.max(1, Math.min(99, Math.round(L)))) / (perLevel(L) * WREF);
+/* (441: from level 38 a contract teaches our heroes a twentieth less, so level 40 comes no sooner than it did: one of the pace guard's games had a
+   founder there on day 530, inside the days it never had. Before 38, and for other guilds, nothing changes. The user: "just find a way to slow it
+   down", "drop the ex/renown if needed") */
+const LATE_XP = .95;
 /* what a hero of level hl takes home from XP earned at level sl: less for an easy dungeon, a catch-up bonus far below the best */
 export function xpShare(hl, sl, best){
   let k = 1; const over = hl - sl - 2; if (over > 0) k = Math.max(.1, 1 - .12*over);
   if (best != null && best - hl >= 10) k *= 1.5;
+  if (hl >= 38) k *= LATE_XP;
   return k;
 }
 /* XP gained between contracts (training at home): levels up, with a perk every 10 levels. Returns levels gained. */
