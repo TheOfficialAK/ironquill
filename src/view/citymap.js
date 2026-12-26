@@ -2977,7 +2977,7 @@ const ownClock = (w, hour) => (hour - w.own*(hour >= 3 && hour < 12 ? TOWN_OWN.r
    two minutes of each other */
 const dealtHour = (place, id) => ((+String(id).replace(/\D/g, '')*.618034 + (hsh(place, 'own') % 997)/997) % 1)*1.9 - .95;
 /* the most townsfolk about a place's square at once: room for the busiest ordinary day and a little over, never a
-   reason to thin one (the user's 80, 40 and 20 of 24 Dec are for the crowds an event draws, 438 and 439); past it a stroll
+   reason to thin one (the user's 80, 40 and 20 of 24 Dec are for the crowds an event draws, 440 and 441); past it a stroll
    goes by the streets round about (CityMap.full) */
 export const SQ_CAP = {capital: 110, port: 84, mining: 96, village: 26, other: 60};
 const capOf = kind => SQ_CAP[kind] || SQ_CAP.other;
