@@ -140,7 +140,7 @@ export function renownFor(site, R, first){
   if (!R.won) return 0;      /* (a lost dungeon pays nothing: it costs, renownLoss below) */
   const g = site.grade; let n = 5*Math.pow(g, RENOWN_TUNE.exp);
   if (first) n *= 3; if (R.flawlessBoss) n *= 1.5;
-  n += 1.7*g*(R.stats && R.stats.lts || 0);      /* (2 until 437: with raiders met in a half circle fewer heroes are hurt at the hall and more are out on contracts, so rank C came about eleven days sooner on four roads, and the pace is never to be faster. Taken off the lieutenants' share, so a plain win, and what a lost dungeon costs, stay as they were) */
+  n += 1.85*g*(R.stats && R.stats.lts || 0);      /* (2 until 437: with raiders met in a half circle fewer heroes are hurt at the hall and more are out on contracts, so rank C came sooner on four roads (day 488 against 496), and the pace is never to be faster. Taken off the lieutenants' share, so a plain win, and what a lost dungeon costs, stay as they were) */
   return Math.round(n*(RENOWN_TUNE.high[g] || 1)*TRAVEL_K.renown);
 }
 /* a lost dungeon costs renown (24 Dec, the user: "can we make losing a dungeon us lose renown?"): a share of what a plain
