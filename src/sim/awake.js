@@ -36,13 +36,16 @@ export function sayable(lines, speaker, awake, asleep){ for (const t of lines) i
 export const murmur = r => MURMURS[Math.floor((r || Math.random)()*MURMURS.length)];
 
 /* the forward camp's night (view/campmap.js): who of the Company is asleep at this hour. Each turns in between 21:00 and
-   about 23:00 and is up between 05:00 and about 06:30, by their name and the day, so they do not all lie down at once;
+   about 23:00 and is up between 05:00 and about 06:30, each at their own hour, the same person early or late every night
+   give or take a few minutes (iq-m5-445), so they do not all lie down at once;
    one stays up on watch until the small hours (the first by name; at 02:00 the next takes over). Returns a Set */
-export const CAMP_NIGHT = {down: [21, 2], up: [5, 1.5], swap: 2};
+export const CAMP_NIGHT = {down: [21, 2], up: [5, 1.5], swap: 2, drift: .12};
+/* where somebody's own hours lie: 0 the first to bed and up, 1 the last */
+export const campOwn = n => (hashSeed('campown', String(n)) >>> 0) % 1000/999;
 export function campSleeps(clock, names){
   const hr = ((clock || 0) % DAY)/HOUR, day = Math.floor((clock || 0)/DAY), out = new Set(), list = (names || []).slice().sort();
   const nightOf = hr >= 12 ? day : day - 1, watch = list.length > 1 ? list[(hr >= 12 || hr < CAMP_NIGHT.swap ? 0 : 1) % list.length] : null;
-  for (const n of list){ const k = hashSeed('campnight', n, nightOf) >>> 0, down = CAMP_NIGHT.down[0] + (k % 100)/100*CAMP_NIGHT.down[1], up = CAMP_NIGHT.up[0] + ((k >>> 8) % 100)/100*CAMP_NIGHT.up[1];
+  for (const n of list){ const k = hashSeed('campnight', n, nightOf) >>> 0, x = campOwn(n), at = d => Math.max(0, Math.min(1, x + (d % 100 - 50)/50*CAMP_NIGHT.drift)), down = CAMP_NIGHT.down[0] + at(k)*CAMP_NIGHT.down[1], up = CAMP_NIGHT.up[0] + at(k >>> 8)*CAMP_NIGHT.up[1];
     const asleep = hr >= 12 ? hr >= down : hr < up; if (asleep && n !== watch) out.add(n); }
   return out; }
 export const campWatchOf = (clock, names) => { const list = (names || []).slice().sort(), hr = ((clock || 0) % DAY)/HOUR; if (list.length < 2 || !(hr >= 21 || hr < 6)) return null; return list[(hr >= 12 || hr < CAMP_NIGHT.swap ? 0 : 1) % list.length]; };
