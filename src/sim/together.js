@@ -37,7 +37,7 @@ import { rng, hashSeed } from './rng.js';
 import { DAY, HOUR, dayNo, rankIndex, siteById, renownFor, rankUp, gradeTop, capRarity } from './realm.js';
 import { placeById, PLACES } from './world.js';
 import { pathBetween, legHours, placeName } from './company.js';
-import { touchRival, standWord, avgLv, rivalSays, rivalDeed } from './rivals.js';
+import { touchRival, standWord, avgLv, rivalSays, rivalDeed, homeHands } from './rivals.js';
 import { lootKit } from './items.js';
 import { noteRecord } from './warband.js';
 import { cultThreat } from './cult.js';
@@ -255,7 +255,7 @@ function answerCall0(g, n, yes, by, who){
 /* the raid foretold: {P, alone} when the Cult falls on the town an ally's scouts named, tonight; null otherwise */
 export function cultForced(g, day){ const T = T_(g), C = T && T.cult; if (!C || C.day !== day) return null; const P = placeById(C.place); if (!P){ T.cult = null; return null; } return {P, C}; }
 /* who stands with the town: the ally's party (up to four of its best) beside whoever of the Company is there */
-export function allyParty(g, q, n){ return (q.heroes || []).slice().sort((a, b) => (b.lv || 1) - (a.lv || 1)).slice(0, n || 4).map((h, i) => ({name: h.name || `${['A captain', 'A blade', 'An archer', 'A sister'][i] || 'A hero'} of ${q.name.replace(/^The /, '')}`, cls: h.cls || 'knight', lv: h.lv || 1, ally: q.id})); }
+export function allyParty(g, q, n){ const at = homeHands(q, g.clock || 0); return (at.length >= (n || 4) ? at : q.heroes || []).slice().sort((a, b) => (b.lv || 1) - (a.lv || 1)).slice(0, n || 4).map((h, i) => ({name: h.name || `${['A captain', 'A blade', 'An archer', 'A sister'][i] || 'A hero'} of ${q.name.replace(/^The /, '')}`, cls: h.cls || 'knight', lv: h.lv || 1, ally: q.id})); }
 /* the ally's party as it fights (iq-m5-411): each in the kit its guild's rank wears, for its level and calling, as the
    Ashfall War arms another guild's heroes (sim/ashfall.js guildWarHero); the same kit every time (its own stream) */
 export function allyKit(q, h, i){ const lv = h.lv || 1, r = rng(hashSeed('allykit', q.id, i, h.cls, lv));

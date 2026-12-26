@@ -1858,6 +1858,16 @@ TOPICS.push(
     live: g => { const big = (((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && (q.heroes || []).length >= 40)); return big.length ? {guild: big[day(g) % big.length].name} : null; },
     say: L('They say {guild} has more members than some villages have people.', 'Have you seen the size of {guild} now? A small army.', 'Little bands come and go. It\'s the great guilds you watch.'),
     ex: L(['How many does {guild} keep on its roll now?', 'Sixty, seventy. More mouths to feed, more wages to pay.'], ['tense|What if {guild} comes for the hall?', 'Then the watch and the bell. Keep your blade by the bed.'])},
+  /* the other guilds at work (26 Dec, sim/rivals.js): one with many parties on the roads, one just risen, one that lost people */
+  {id: 'guilds_work', feat: ['rivals-grow'], where: 'hall,town,camp', w: .6,
+    live: g => { const Q = (((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && !q.cult)), d = day(g), c = [];
+      const pick = (L, k) => { if (L.length) c.push({k, guild: L[d % L.length].name}); };
+      pick(Q.filter(q => (q.out || []).length >= 4), 'many'); pick(Q.filter(q => q.roseAt && d - q.roseAt < 7), 'risen'); pick(Q.filter(q => q.fellAt && d - q.fellAt < 3), 'hurt'); return c.length ? c[d % c.length] : null; },
+    say: L('many|I met three parties of {guild} on the road. Three!', 'many|wry|{guild} must buy boots by the cartload.', 'many|tense|If we don\'t get to a dungeon soon, {guild} will.', 'risen|{guild} are going up in the world. You can tell by the boasting.', 'risen|wry|{guild} got their new rank. I give it a week before they mention it to me.',
+      'risen|Good for {guild}. They worked for it.', 'hurt|gloomy|{guild} didn\'t bring everyone home.', 'hurt|I raised a cup for {guild} last night. It could have been any of us.', 'hurt|tense|{guild} went in too deep. Let\'s not do that.'),
+    ex: L(['many|How does {guild} keep so many out at once?', 'More beds, more hands, more mouths. I\'d hate their kitchen.'], ['many|Do you know anyone in {guild}?', 'A cousin of a friend. She says they never sit down.'], ['risen|Heard about {guild}?', 'Hard not to. They\'ve hung new banners.'],
+      ['risen|Will we pass {guild}, do you think?', 'One dungeon at a time.'], ['hurt|gloomy|Did you hear about {guild}?', 'I did. Check your straps twice tomorrow.']),
+    folk: L('many|There\'s {guild} colours on every road this month.', 'risen|{guild} paid for the drinks at the inn. A new rank, they said.', 'hurt|{guild} came through very quiet. Fewer than went out.')},
   /* armour by type (iq-m5-242): a hero on how their own armour is made, or a friend's (sim/armourtype.js; the speaker's
      own chest or helm, else a mate's; words only) */
   {id: 'armour_look', feat: ['iq-m5-242'], where: 'hall,town,camp', w: .6,
@@ -1902,6 +1912,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'rivals-grow': {what: 'the other guilds at work: many parties on the roads, a guild risen a rank, one that lost people', topics: ['guilds_work']},
   'iq-m5-434': {what: 'a hall raid lost to monsters: the pieces dragged off to a dungeon, the masons\' unpaid bill, a shaken guild; a horde grown while its dungeon was left, too few at home, the Company called in', topics: ['mon_lost', 'mon_stir']},
   'iq-m5-432': {what: 'monsters at the hall: a dungeon stirring, the horde on the road, the fight in the grounds, the days after with rooms wrecked or the hall held', topics: ['mon_stir', 'mon_after']},
   'squad-names': {what: 'the squads\' own names: how they came by them, and a new one earned by a great deed', topics: ['squad_name', 'squad_renamed']},
@@ -2115,6 +2126,7 @@ export const SAMPLES = {
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
   war_ride: [{k: 'ride', rival: 'The Gilded Horn'}, {k: 'inside', rival: 'The Gilded Horn'}], war_after: [{k: 'won', won: true, rival: 'The Gilded Horn'}, {k: 'lost', won: false, rival: 'The Gilded Horn'}], war_truce: [{rival: 'The Gilded Horn'}],
+  guilds_work: [{k: 'many', guild: 'The Gilded Horn'}, {k: 'risen', guild: 'The Gilded Horn'}, {k: 'hurt', guild: 'The Gilded Horn'}],
   mon_stir: [{k: 'short', site: 'Miller\'s Barrow'}, {k: 'many', site: 'Miller\'s Barrow'}, {k: 'come', site: 'Miller\'s Barrow'}, {k: 'stir', site: 'Miller\'s Barrow'}, {k: 'march', site: 'Miller\'s Barrow'}], mon_after: [{k: 'wreck'}, {k: 'held', won: true}, {k: 'lost'}], mon_lost: [{k: 'taken', site: 'Miller\'s Barrow'}, {k: 'low'}, {k: 'bill'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],

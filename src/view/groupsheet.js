@@ -201,7 +201,7 @@ export function rivalSheet(h, g, x, y, w, ht, closeBtn){
     B.push({h: Math.max(40, lead.length*10 + 4), draw: by => { bust(g, rivalSpec(q.leader, q.banner && q.banner.cols ? q.banner.cols[0] : null), q.leader, x + 10, by, 1, {expr: st <= -40 ? 'angry' : st <= -15 ? 'wary' : st >= 30 ? 'smile' : 'neutral'}); h.tipHit(x + 8, by - 2, 36, 40, 'portraits');
       lead.forEach((l, i) => T(g, l, x + 52, by + i*10, CREAM)); }}); }
 
-  B.push(h.tb(g, `Rank ${q.rank}, ${whole(q.renown)} renown. ${q.best ? `Deepest clear: Grade ${roman(q.best)}${q.fast && q.fast.grade === q.best ? `, fastest in ${q.fast.min} minutes` : ''}.` : 'No clears of note yet.'} ${plural(q.clears || q.kills || 0, 'clear')}, ${plural(q.lost || 0, 'hero', 'heroes')} lost.`, x + 10, w - 20, DIM, 3, 'rank'));
+  B.push(h.tb(g, `Rank ${q.rank}, ${whole(q.renown)} renown. ${q.best ? `Deepest clear: Grade ${roman(q.best)}${q.fast && q.fast.grade === q.best ? `, fastest in ${q.fast.min} minutes` : ''}.` : 'No clears of note yet.'} ${plural(q.clears || q.kills || 0, 'clear')}${q.lostRuns ? `, ${plural(q.lostRuns, 'time')} turned back` : ''}, ${plural(q.lost || 0, 'hero', 'heroes')} lost.`, x + 10, w - 20, DIM, 3, 'rank'));
   B.push(h.tb(g, heroesLine(q), x + 10, w - 20, DIM, 3));
   { const hold = holders(G), mine = Object.entries(hold).filter(([, by]) => by === q.id).map(([id]) => (RELICS[id] || [id])[0]); if (mine.length) B.push(h.tb(g, `They hold ${listOf(mine)}.`, x + 10, w - 20, GOLD, 3, 'relics')); }
   if (q.alive) B.push(h.tb(g, rivalNow(G, q), x + 10, w - 20, CREAM, 4));

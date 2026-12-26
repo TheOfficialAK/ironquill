@@ -76,19 +76,17 @@ export function rivalsHour(g){
   const day = dayNo(g), hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('rivhour', (g.clock / HOUR) | 0, R.seed));
   for (const q of R.rivals.list){ if (!q.alive) continue;
     const T = q.trip;
+    /* their other parties home again (26 Dec), each settled as the first is */
+    if (q.out){ const home = q.out.filter(x => g.clock >= x.end); if (home.length){ for (const x of home) finishTrip(g, q, x, r); q.out = q.out.filter(x => g.clock < x.end); } }
     if (T && g.clock >= T.end){ if (!T.rc){ const g0 = q.gold; finishTrip(g, q, T, r); if (q.camp && T.to === q.camp.node && q.gold > g0){ const won = q.gold - g0; q.gold = g0; haulHome(g, q, won); } }      /* (back at their forward camp: what they won rides home with a carrier, sim/rivalcamps.js) */
       q.at = T.to && T.rc == null ? T.to : T.from || q.at; q.trip = null; continue; }      /* (a party its Steward called home is back with nothing from the site, iq-m5-407) */
-    if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
+    if (!isOnline(q, hour) || q.heroes.length < 3) continue;
+    if (T){ moreOut(g, q, r); continue; }      // its first party out, the next follows as soon as one can be crewed
     if (q.pfAsk && g.clock < q.pfAsk) continue;      // a guild that asked the Party Finder for a hand waits for the answer before it sets out (sim/finder.js, iq-m5-211)
     if (((R.raids || {}).plan || {}).by === q.id) continue;
     if (q.held && g.clock < q.held) continue;      // called home for our warband's raid: it stays till the raid is over (sim/warband.js rivalCall, iq-m5-407)      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)
-    if (r() > ({raider: .5, trader: .3, builder: .25, glory: .45})[q.style]) continue;
-    // pick a site for the party's level and rank, and an entrance
-    const lv = avgLv(q), ri = rankIndex(q.rank), top = lv + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0);
-    const cands = SITES.filter(s => !s.gone && !unheard(g, s) && s.grade <= gradeTop(q.rank) &&      /* (iq-m5-275: a rank S guild takes on Grade VIII too, the user's yes) */ s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears) && !(s.dyn && s.until != null && day >= s.until) && !(s.dyn === 'cell' && s.cell && ((((R.ash || {}).heralds || {})[s.cell.herald] || {}).fallen != null))); if (!cands.length) continue;      /* (14 Dec) nor a cell whose Herald has fallen: its people are scattering, and a party on its way kept it from breaking camp */      // (nor one whose time is up: their parties kept it on the map day after day, iq-m5-064)      // (a cleared transient dungeon is empty, iq-m5-054)
-    /* one of the three nearest a touch under their reach (RIVAL_PICK.under levels), as the Steward picks: so a guild wins
-       as often however many dungeons the realm holds (the south's thirty had crowded its picks to the very top; iq-m5-316) */
-    const aim = top - RIVAL_PICK.under, near = cands.slice().sort((a, b) => Math.abs(a.level - aim) - Math.abs(b.level - aim) || b.level - a.level || (a.id < b.id ? -1 : 1));
+    const P = rivalParty(q, g.clock, homeHands(q)), cands = sitesFor(g, q, P); if (P.length < 3 || P.filter(h => h.rest > g.clock).length*2 > P.length || !cands.length) continue;      /* (26 Dec: a party goes when it is fit to, as ours do: most of it rested) */
+    const near = nearestTo(cands, reach(q, P));
     let s = near[Math.min(near.length - 1, r.int(0, 2))];
     // drawn to the Company's dungeon (iq-m5-127, the user, 4 Nov: "a modest pull so guilds feel more present while staying
     // continuous"): a guild for whom it is fit work now and then sets out for the dungeon the Company is on its way to,
@@ -102,11 +100,53 @@ export function rivalsHour(g){
     const oL = nightLegs(travel, hourOfClock(g.clock)), ih = GRADES[s.grade].floors*.6;
     if (!riftInTime(s, g.clock + (oL.hours + ih)*HOUR)) continue;      /* (a Rift that would close before they are out: not this trip, sim/rifts.js riftInTime) */
     const E = tripEnds(g, q, s), bL = nightLegs(E.back, hourOfClock(g.clock + (oL.hours + ih)*HOUR));      // set out from their forward camp or home, back to the camp while they work its country (sim/rivalcamps.js)
-    q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, lo: oL.legs, lb: bL.legs, from: E.from, to: E.to};
+    q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, lo: oL.legs, lb: bL.legs, from: E.from, to: E.to}; crew(q, q.trip, P);
   }
   // once a day: wages, recruiting, collapse, merging, and new guilds forming
   rivalCarriersHour(g);      // their carriers home and out to their camps (sim/rivalcamps.js)
   if (hour === 0 && R.rivals.day !== day){ R.rivals.day = day; rivalsDay(g, r); ambushDay(g); rivalCampsDay(g); }
+}
+/* ---- a guild's parties (26 Dec, the user: "rivals guilds don't seem to realistically grow or perform", then "it's just how
+   the world should work"): every guild had one party out at a time, a band of five and a hall of ninety alike. Now each
+   sends out as many as it can crew, by the rules of the guild's own: its first party (`q.trip`, which the rest of the game
+   meets, hires and draws) is to it what the Company is to ours, and the rest (`q.out`) are its squads: four or more rested
+   hands with someone to heal and someone at the front, the first SQUADS.free under its best hands, any more only under a
+   captain of SQUADS.captain, SQUADS.most at the most, and a quarter of the hands stay home: the watch and those who
+   answer its bell. A trip's `pid` is on each hero it took
+   (`h.pt`): who went is who fights, tires, learns and may fall. */
+export const SQUADS = {free: 4, captain: 20, most: 23, party: 4, near: 8, watch: .25, watchMin: 2, gold: .1, renown: .25};      /* (sim/squads.js SQ_TUNE and oldCap, sim/muster.js CAPTAIN and SQUAD_MAX: the same numbers) */
+/* a day at home is a day in the yard, by the hall's (sim/hall.js FX.yard.xp, a tier a rank) */
+const YARD = [.02, .04, .06, .07, .08];
+export const tripsOf = q => (q.trip ? [q.trip] : []).concat(q.out || []);
+const crew = (q, T, P) => { T.pid = q.pid = (q.pid || 0) + 1; for (const h of P) h.pt = T.pid; };
+/* the heroes at the hall at t (now, or a raid's hour): not on a party that is still out then */
+export function homeHands(q, t){ const L = tripsOf(q); if (!L.length) return q.heroes;
+  const on = new Set(L.filter(T => T.pid && !(T.end <= t)).map(T => T.pid)), old = L.some(T => !T.pid && !(T.end <= t)) ? new Set(rivalParty(q, q.trip.start)) : null;      /* (a party from a save before this, or one the Party Finder sent: its best) */
+  return q.heroes.filter(h => !(h.pt && on.has(h.pt)) && !(old && old.has(h))); }
+export const partyOf = (q, T) => T.pid ? q.heroes.filter(h => h.pt === T.pid) : rivalParty(q, T.start);
+/* how deep a party dares: its own level, its guild's way, and how its last runs went (q.form, in levels: up a little with
+   every clear, down with a beating; what it can clear is settled inside, by who went and what they carry) */
+const reach = (q, P) => P.reduce((a, h) => a + h.lv, 0)/Math.max(1, P.length) + (q.style === 'glory' ? 2 : q.style === 'builder' ? -2 : 0) + (q.form || 0);
+const nearestTo = (L, top) => { const aim = top - RIVAL_PICK.under; return L.slice().sort((a, b) => Math.abs(a.level - aim) - Math.abs(b.level - aim) || b.level - a.level || (a.id < b.id ? -1 : 1)); };
+/* the dungeons a party would take on (moved here from rivalsHour): open, known, within the guild's rank and the party's reach */
+function sitesFor(g, q, P){ const R = g.realm, day = dayNo(g), top = reach(q, P);
+  return SITES.filter(s => !s.gone && !unheard(g, s) && s.grade <= gradeTop(q.rank) &&      /* (iq-m5-275: a rank S guild takes on Grade VIII too, the user's yes) */
+    s.level <= top + 1 && !(['lair', 'ruin', 'cave', 'crypt'].includes(s.dyn) && (R.sites[s.id] || {}).clears) &&      /* (a cleared transient dungeon is empty, iq-m5-054) */
+    !(s.dyn && s.until != null && day >= s.until) &&      /* (nor one whose time is up: their parties kept it on the map day after day, iq-m5-064) */
+    !(s.dyn === 'cell' && s.cell && ((((R.ash || {}).heralds || {})[s.cell.herald] || {}).fallen != null))); }      /* (14 Dec: nor a cell whose Herald has fallen: its people are scattering, and a party on its way kept it from breaking camp) */
+/* one more party out, when the guild can crew it */
+function moreOut(g, q, r){
+  const out = q.out || []; if (out.length >= SQUADS.most) return; if (q.trip && !q.trip.pid && !q.trip.climb) crew(q, q.trip, rivalParty(q, q.trip.start));
+  const all = homeHands(q), fit = all.filter(h => !(h.rest > g.clock)), watch = Math.max(SQUADS.watchMin, Math.round(q.heroes.length*SQUADS.watch));
+  if (fit.length < SQUADS.party || all.length - SQUADS.party < watch) return;
+  const P = rivalParty(q, g.clock, fit, Math.min(seatsOf(rankIndex(q.rank || 'F')), all.length - watch)), seat = seats(P.map(h => h.cls)); if (P.length < SQUADS.party || !seat.healer || !seat.front) return;
+  if (out.length >= SQUADS.free && !P.some(h => h.lv >= SQUADS.captain)) return;
+  const R = g.realm, taken = new Set(); for (const o of R.rivals.list) if (o.alive) for (const T of tripsOf(o)) taken.add(T.site);      /* (the work nobody has first; where all of it near their level is taken, they go in after the others) */
+  const top = reach(q, P), fits = sitesFor(g, q, P), free = fits.filter(s => !taken.has(s.id) && s.level >= top - SQUADS.near), near = nearestTo(free.length ? free : fits, top); if (!near.length) return;
+  const s = near[Math.min(near.length - 1, r.int(0, 2))], travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX), ih = GRADES[s.grade].floors*.6;
+  const oL = nightLegs(travel, hourOfClock(g.clock)); if (!riftInTime(s, g.clock + (oL.hours + ih)*HOUR)) return;
+  const bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + ih)*HOUR)), T = {site: s.id, ent: r.pick(entrances(s)).k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, squad: true};      /* (from home and back to it, its nights on the road worked out when it is looked at: roadLegs) */
+  crew(q, T, P); (q.out = out).push(T);
 }
 /* the pull towards the Company's dungeon (iq-m5-127): the site the Company is walking to for a contract, when it is fit
    work for this guild, nobody else's party is bound there, the guild's own roll (its own stream, PULL.p) says yes, and
@@ -124,13 +164,15 @@ function pullTo(g, q, cands){
 }
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* where a rival party is on its trip: 'out' and 'back' on the road, 'in' at the dungeon */
-export function rivalAt(g, q){ const T = q.trip; if (!T) return null;
+/* a squad's nights on the road, the same every time from its start (kept off the save: two hundred of them doubled it) */
+function roadLegs(T){ if (T.lo) return T; if (!T._legs) Object.defineProperty(T, '_legs', {value: {lo: nightLegs(T.travel, hourOfClock(T.start)).legs, lb: nightLegs(T.travel, hourOfClock(T.start + (T.oh + T.ih)*HOUR)).legs}, writable: true, enumerable: false, configurable: true}); return T._legs; }
+export function rivalAt(g, q, T = q.trip){ if (!T) return null;
   if (T.rc != null){ const t = ((g.clock || 0) - T.start)/HOUR; if (t >= T.rc) return {phase: 'back', f: 1 - T.rcF + T.rcF*Math.min(1, (t - T.rc)/Math.max(.01, T.rc)), mode: T.rcM}; }      // turned back on the road (sim/warband.js rivalCall)
   if (T.oh != null){ const t = ((g.clock || 0) - T.start)/HOUR, hold = T.hold || 0, bh = (T.end - T.start)/HOUR - T.oh - hold - T.ih;      // f: the share of the road covered; mode 'camp' at night
-    if (t < T.oh){ const a = legAt(T.lo, t / Math.max(.01, T.oh)); return {phase: 'out', f: a.l, mode: a.mode}; }
+    if (t < T.oh){ const a = legAt(roadLegs(T).lo, t / Math.max(.01, T.oh)); return {phase: 'out', f: a.l, mode: a.mode}; }
     if (t < T.oh + hold) return {phase: 'out', f: 1, mode: 'wait'};      // holding the door for a hero of the guild's on the way (sim/finder.js, iq-m5-211)
     if (t < T.oh + hold + T.ih) return {phase: 'in', f: 1};
-    const b = legAt(T.lb, (t - T.oh - hold - T.ih) / Math.max(.01, bh)); return {phase: 'back', f: b.l, mode: b.mode}; }
+    const b = legAt(roadLegs(T).lb, (t - T.oh - hold - T.ih) / Math.max(.01, bh)); return {phase: 'back', f: b.l, mode: b.mode}; }
   const f = (g.clock - T.start) / (T.end - T.start), tf = T.travel / (T.travel*2 + GRADES[siteById(T.site).grade].floors*.6);
   return f < tf ? {phase: 'out', f: f / tf} : f > 1 - tf ? {phase: 'back', f: (f - (1 - tf)) / tf} : {phase: 'in', f: 1}; }
 
@@ -143,7 +185,7 @@ export function planHeldTrip(g, q, siteId, ready, fid){
   const ents = entrances(s), e = ents[(fid | 0) % ents.length], from = baseNode(q), travel = Math.max(1, plen(route(from, s.node)) / WALK_PX);      /* (from their forward camp when they keep one, and back to it: sim/rivalcamps.js) */
   const oL = nightLegs(travel, hourOfClock(g.clock)), hold = Math.max(0, ((ready || 0) - g.clock)/HOUR - oL.hours), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + hold + ih)*HOUR));
   if (!riftInTime(s, g.clock + (oL.hours + hold + ih)*HOUR)) return null;      /* (410: a Rift that would close before they are out is no held run either, as for their own trips) */
-  q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, hold, ih, lo: oL.legs, lb: bL.legs, finder: fid, from, to: from};
+  q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, hold, ih, lo: oL.legs, lb: bL.legs, finder: fid, from, to: from}; crew(q, q.trip, rivalParty(q, g.clock, homeHands(q)));
   q.pfAsk = 0; return q.trip; }
 /* when a held trip goes in and comes out (clock) */
 export const tripIn = T => T.start + ((T.oh || 0) + (T.hold || 0))*HOUR;
@@ -152,13 +194,13 @@ export const routeLen = (q, s) => Math.max(1, plen(route(baseNode(q), s.node)) /
 /* a rival guild's trips settled by the party it fields, as the Company's away contracts are (sim/away.js bossOdds): each
    hero's level and gear, the seats the party fills, what the guild knows of the dungeon's guardians; floor by floor,
    the chance of coming through every guardian. It clears when that reads at least `bar`, no dice: the same party in
-   the same dungeon always ends the same way. What changes it is real: who is rested (a hero back from a trip rests a day,
+   the same dungeon always ends the same way. What changes it is real: who is rested (a hero back from a trip rests `rest` of a day,
    `hurt` days after a beating, and one sent out tired goes at the edge of stress), gear bought or lagging behind a
    level, the seats filled, and the guild's knowledge (iq-m5-406, the user: "it's not about odds right it's about
    equipment and skills"). `grim`: a Deathmark lost on less than this takes two of the party, not one.
    `gear`: what a hero's kit is worth against plain gear of its level when it joins (gearAt); `buy`, `keep`: the guild
    buys a hero of its party better kit when its chest holds `keep` days of wages, at fee times `buy` */
-export const RIVAL_TRIP = {bar: .5, rest: 1, hurt: 4, grim: .3, gear: .9, best: 1.05, buy: 1.5, keep: 30};
+export const RIVAL_TRIP = {bar: .5, rest: .125, hurt: 1, grim: .3, gear: .9, best: 1.05, buy: 1.5, keep: 30};      /* (26 Dec: rest and hurt as ours: about three hours after a clear, sim/squads.js REST, and no wound past a day; they were a day and four) */
 const gearAt = lv => powerAt(Math.max(1, lv))*.82;
 const baseGear = h => h.gp ?? gearAt(h.lv)*RIVAL_TRIP.gear;
 /* a stolen piece one of their heroes wears (sim/theft.js, 413): in its own slot, when it is better than their kit there, as
@@ -171,9 +213,10 @@ export const stolenK = h => rivalGear(h)/baseGear(h);
 const kitOf = h => { const S = wornStolen(h), b = baseGear(h); return Object.fromEntries(SLOTS.map(k => [k, {power: S && S.slot === k ? S.power : b}])); };
 export const rivalMight = h => powerAt(Math.max(1, h.lv))*rivalGear(h)/gearAt(h.lv);
 const seatsOf = ri => 4 + (ri >= 3 ? 1 : 0) + (ri >= 5 ? 1 : 0);      // (the Company's seats: a fifth at rank C, a sixth at A, sim/company.js SEAT_RANKS)
-export function rivalParty(q, at){
-  const n = Math.min(q.heroes.length, seatsOf(rankIndex(q.rank || 'F'))), up = h => !(h.rest > at);
-  const by = q.heroes.slice().sort((a, b) => up(b) - up(a) || rivalMight(b) - rivalMight(a) || b.lv - a.lv), P = by.slice(0, n);
+/* the best party a guild can field at `at`: from all its hands, or those given (its parties out left aside), n strong */
+export function rivalParty(q, at, from = q.heroes, most = 9){
+  const n = Math.min(from.length, seatsOf(rankIndex(q.rank || 'F')), most), up = h => !(h.rest > at);
+  const by = from.slice().sort((a, b) => up(b) - up(a) || rivalMight(b) - rivalMight(a) || b.lv - a.lv), P = by.slice(0, n);
   for (const seat of ['healer', 'front']){ if (seats(P.map(h => h.cls))[seat]) continue;      // (a guild fields a healer and a front line when it has them rested)
     const c = by.slice(n).filter(h => up(h) && fills(h.cls, seat)).sort((a, b) => seat === 'healer' ? healRank(a.cls) - healRank(b.cls) : 0)[0]; if (!c) continue;      // (a cleric before a paladin: the owner, 14 Dec)
     let w = -1; for (let i = P.length - 1; i >= 0; i--){ const left = P.filter((_, j) => j !== i).map(h => h.cls); if (!['healer', 'front'].some(k => k !== seat && seats(P.map(h => h.cls))[k] && !seats(left)[k])){ w = i; break; } }
@@ -207,36 +250,46 @@ export function tripWhy(q, P, s, t0, won){
 const why = w => w ? `, ${w}` : '';
 function finishTrip(g, q, T, r){
   if (T.climb) return;      /* (a climb of the Unending: settled as it set out, sim/waitroom.js climbSettle, or played beside the Company, R10 U6) */
-  const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], lv = avgLv(q);
-  const fight = rivalParty(q, T.start), pp = rivalOdds(q, fight, s, T.start), won = T.fwon != null ? !!T.fwon : pp >= RIVAL_TRIP.bar && !T.lost;      /* (the user, 13 Dec: not odds, equipment and skills: the party it fields against the dungeon, no dice, iq-m5-406) */
+  const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], squad = !!T.squad;
+  const fight = partyOf(q, T), pp = rivalOdds(q, fight, s, T.start), won = T.fwon != null ? !!T.fwon : pp >= RIVAL_TRIP.bar && !T.lost;      /* (the user, 13 Dec: not odds, equipment and skills: the party it fields against the dungeon, no dice, iq-m5-406) */
   const said = T.fwon != null || T.lost ? '' : tripWhy(q, fight, s, T.start, won);      // (said before they rest: who was tired going in)
-  for (const h of fight) h.rest = g.clock + (won ? RIVAL_TRIP.rest : RIVAL_TRIP.hurt)*DAY;      // (back from it: a day's rest after a clear, longer after a beating)      // (a run with a hero of the guild's in it ends as the Party Finder settled it: sim/finder.js)      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
+  for (const h of fight) h.rest = g.clock + (won ? RIVAL_TRIP.rest : RIVAL_TRIP.hurt)*DAY;      // (back from it: a short rest after a clear, a day after a beating)      // (a run with a hero of the guild's in it ends as the Party Finder settled it: sim/finder.js)      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
   q.know = Math.min(.95, q.know + .02);
-  // XP: the guild's curve, a contract's worth at this level
+  // XP: the guild's curve, a contract's worth at this level, to those who went (26 Dec: it went to every hand on the roll)
   const xp = xpNeed(Math.max(1, Math.round(s.level))) / perLevel(s.level) * (won ? 1 : .4) * G.floors / 3;
-  for (const h of q.heroes){ let k = 1; const over = h.lv - s.level - 2; if (over > 0) k = Math.max(.1, 1 - .12*over); h.xp = (h.xp || 0) + xp*k;
-    while (h.lv < 100 && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; } }
+  for (const h of fight){ const over = h.lv - s.level - 2; learn(h, xp*(over > 0 ? Math.max(.1, 1 - .12*over) : 1));
+    if (won && h.gp != null) h.gp = Math.max(h.gp, gearAt(s.level)*RIVAL_TRIP.gear); }      /* (they wear what they find: never behind the dungeon they have just cleared) */
+  q.form = won ? Math.min(RIVAL_FORM.most[q.style] ?? 4, (q.form || 0) + RIVAL_FORM.up) : Math.max(-RIVAL_FORM.least, (q.form || 0) - RIVAL_FORM.down);
+  /* what a run is worth to the guild's name and chest: its first party's as the Company's is to ours, its squads' as our squads' */
+  const nameK = squad ? SQUADS.renown/Math.max(1, (q.out || []).length) : 1, goldK = squad ? SQUADS.gold : 1, fameK = RIVAL_FORM.fame/(RIVAL_FORM.fame + (q.renown || 0));
   const gs = powerAt(s.level) / 720;
-  if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)); const rn = renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, false); q.renown += Math.round(rn*RIVAL_FORM.earn*(1 + (q.form || 0))*RIVAL_FORM.fame/(RIVAL_FORM.fame + (q.renown || 0))); q.kills++;      /* (iq-m5-395: rolls by rank like ours, 24 at F/E to 100 at S) */ /* (a guild's season: its form, RIVAL_FORM, iq-m5-334h) */ q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
+  if (won){ q.gold += Math.round(1300 * G.floors * gs * (.8 + r()*.4)*goldK); q.renown += Math.round(renownFor(s, {won: true, floors: G.floors, stats: {lts: G.floors - 1}}, s.grade > q.best)*nameK*fameK); q.kills++;      /* (iq-m5-395: rolls by rank like ours, 24 at F/E to 100 at S) */ /* (26 Dec: a win is worth what ours is, by their fame; it was six tenths, and a season's dice on top; a grade cleared for the first time pays as our first clears do) */ q.best = Math.max(q.best, s.grade); q.lastWin = dayNo(g);
     const es = entState(g, s, T.ent); if (es){ es.by = q.name; es.byUntil = g.clock + 2*DAY; }
     // its record (iq-m5-054): clears, the fastest clear at its deepest grade (a jitter from the clock, not the stream), its deeds
     fixQ(q); q.clears = (q.clears || 0) + 1; { const jit = (hashSeed(q.id, g.clock | 0) % 1000)/1000, min = Math.round(G.floors*(3.4 + 2.2*jit)*(1.15 - .3*Math.min(1, q.know))*10)/10;
       if (!q.fast || s.grade > q.fast.grade || (s.grade === q.fast.grade && min < q.fast.min)) q.fast = {grade: s.grade, min, site: s.id}; }
     const FC = R.firstClear || (R.firstClear = {}), firstEver = !FC[s.id] && !((R.sites[s.id] || {}).clears); if (!FC[s.id]) FC[s.id] = q.name;
-    rivalDeed(g, q, firstEver ? `First guild to clear ${s.name} (Grade ${roman(s.grade)})${why(said)}.` : `Cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, firstEver && s.grade >= 3 && dayNo(g) > 0);
-    if (s.grade >= 3 && !firstEver && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, q);
+    if (!squad || firstEver) rivalDeed(g, q, firstEver ? `First guild to clear ${s.name} (Grade ${roman(s.grade)})${why(said)}.` : `Cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, firstEver && !squad && s.grade >= 3 && dayNo(g) > 0);      /* (a squad's first is on the guild's page, not in the realm's news) */
+    if (squad) return rankUp(g, q); if (s.grade >= 3 && !firstEver && r() < .15) feed(g, `${q.name} cleared ${s.name} (Grade ${roman(s.grade)})${why(said)}.`, q);
     if (r() < .12) chat(g, q, 'clear', {site: s.name}, r); }
-  else { const beaten = pp < RIVAL_TRIP.grim;      /* (a lost dungeon costs them as it costs us: realm.js renownLoss, by the fame their wins are worth) */
-    q.renown -= lossFrom(q.renown, q.rank, Math.round(renownLoss(s, beaten)*RIVAL_FORM.earn*RIVAL_FORM.fame/(RIVAL_FORM.fame + (q.renown || 0))));
-    if (!G.deathmark && said && s.grade >= 3) rivalDeed(g, q, `Turned back at ${s.name} (Grade ${roman(s.grade)})${why(said)}.`);      // (a beating short of a Deathmark kept on the record with its reason, iq-m5-407)
-    if (G.deathmark && fight.length){ const n = pp < RIVAL_TRIP.grim ? 2 : 1; const fell = fight.slice().sort((a, b) => rivalMight(a) - rivalMight(b) || a.lv - b.lv).slice(0, n); for (const h of fell){ const k = q.heroes.indexOf(h); if (k >= 0){ q.heroes.splice(k, 1); q.lost++; } }      /* (the weakest of the party that went in fall, one, or two when it was badly outmatched, iq-m5-406) */ rivalDeed(g, q, `Lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}${why(said)}.`); if (r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}${why(said)}.`, q, true); if (r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
-  // rank up the same way the guild does, but without a proving clear (their history is off the books)
-  let ri = rankIndex(q.rank); while (ri < RANKS.length - 1 && q.renown >= RANKS[ri + 1][1] && q.best >= ri + 1){ ri++; q.rank = RANKS[ri][0]; rivalDeed(g, q, `Rose to rank ${q.rank}.`, ri >= 3); }
+  else { q.lostRuns = (q.lostRuns || 0) + 1; const beaten = pp < RIVAL_TRIP.grim;      /* (a lost dungeon costs them as it costs us: realm.js renownLoss, by the fame their wins are worth) */
+    q.renown -= lossFrom(q.renown, q.rank, Math.round(renownLoss(s, beaten)*nameK*fameK));
+    if (!G.deathmark && said && s.grade >= 3 && !squad) rivalDeed(g, q, `Turned back at ${s.name} (Grade ${roman(s.grade)})${why(said)}.`);      // (a beating short of a Deathmark kept on the record with its reason, iq-m5-407)
+    if (G.deathmark && fight.length){ const n = pp < RIVAL_TRIP.grim ? 2 : 1; const fell = fight.slice().sort((a, b) => rivalMight(a) - rivalMight(b) || a.lv - b.lv).slice(0, n); for (const h of fell){ const k = q.heroes.indexOf(h); if (k >= 0){ q.heroes.splice(k, 1); q.lost++; q.fellAt = dayNo(g); } }      /* (the weakest of the party that went in fall, one, or two when it was badly outmatched, iq-m5-406) */ rivalDeed(g, q, `Lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}${why(said)}.`); if (!squad && r() < .5) feed(g, `${q.name} lost ${n > 1 ? 'two heroes' : 'a hero'} in the Deathmark battle at ${s.name}${why(said)}.`, q, true); if (!squad && r() < .4) chat(g, q, 'loss', {site: s.name, cls: r.pick(CLS), g: s.grade}, r); } }
+  rankUp(g, q);
 }
-/* a rival guild's season (iq-m5-334h): its form drifts (keep of yesterday's, a step of the dice), at most max either way,
-   lifting or lowering what its wins are worth; a guild of sturdy hands or more, or a great one, weathers a long run of
-   failures (bad: the share of renown it loses) instead of folding */
-export const RIVAL_FORM = {keep: .97, step: .08, max: .3, sturdy: 99, bad: .02, earn: .6, fame: 250000};      /* (fame: a win's renown shrinks as a guild's fame grows, at fame/(fame + renown): one more clear means little to the best-known guild in the land and much to one still making its name; the same rule for every guild, iq-m5-334j) */
+/* a hero of theirs learns: a run's worth, or a day in the yard */
+function learn(h, xp){ h.xp = (h.xp || 0) + xp; while (h.lv < 100 && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; } }
+function rankUp(g, q){
+  // rank up the same way the guild does, but without a proving clear (their history is off the books)
+  let ri = rankIndex(q.rank); while (ri < RANKS.length - 1 && q.renown >= RANKS[ri + 1][1] && q.best >= ri + 1){ ri++; q.rank = RANKS[ri][0]; rivalDeed(g, q, `Rose to rank ${q.rank}.`, ri >= 3); q.roseAt = dayNo(g); }
+}
+/* a rival guild's run of days: how deep it dares (q.form, in levels, by its way: `up` a clear, `down` a beating; no dice
+   since 26 Dec, its own wins and losses only); a guild of sturdy hands or more, or a great one, weathers a long run of
+   failures (bad: the share of renown it loses) instead of folding. `fame`: a win's renown shrinks as a guild's fame grows,
+   at fame/(fame + renown): one more clear means little to the best-known guild in the land and much to one still making its
+   name; the same rule for every guild but ours (iq-m5-334j) */
+export const RIVAL_FORM = {up: .1, down: 1.5, least: 4, most: {glory: 6, raider: 5, trader: 4, builder: 3}, sturdy: 99, bad: .02, fame: 250000};
 function rivalsDay(g, r){
   const R = g.realm, L = R.rivals.list, day = dayNo(g);
   { const top = new Set(L.filter(q => q.alive).sort((a, b) => b.renown - a.renown || a.id - b.id).slice(0, MEMBERS.great).map(q => q.id)); for (const q of L) q.great = top.has(q.id); }      // (iq-m5-218: the top of the rankings grows into great guilds)
@@ -245,18 +298,19 @@ function rivalsDay(g, r){
     for (let i = q.heroes.length - 1; i >= 0; i--) if (r() < .006) q.heroes.splice(i, 1);
     const lv = avgLv(q) || 1, wage = rivalWage(q, lv); q.gold -= wage;
     const want = rivalWant(q), fee = Math.round(300 * powerAt(lv) / 720);
-    // kit (iq-m5-406): with a chest of `keep` days' wages, the guild buys the hero of its party whose kit lags most a set of its level
-    if (q.gold > wage*RIVAL_TRIP.keep + fee*RIVAL_TRIP.buy){ const P = rivalParty(q, g.clock), h = P.slice().sort((a, b) => rivalGear(a)/gearAt(a.lv) - rivalGear(b)/gearAt(b.lv))[0];
-      if (h && rivalGear(h) < gearAt(h.lv)*RIVAL_TRIP.best){ h.gp = gearAt(h.lv)*RIVAL_TRIP.best; q.gold -= Math.round(fee*RIVAL_TRIP.buy); } }
+    // a day in the yard for those at home (26 Dec), as our own hall gives
+    { const y = YARD[Math.min(4, rankIndex(q.rank || 'F'))]; for (const h of homeHands(q)) learn(h, xpNeed(h.lv)/perLevel(h.lv)*y); }
+    // kit (iq-m5-406): with a chest of `keep` days' wages, the guild buys the heroes whose kit lags most a set of their level,
+    // one for each party it fields (26 Dec; it was one a day for a guild of any size)
+    { const n = Math.max(1, tripsOf(q).length), top = q.heroes.slice().sort((a, b) => rivalMight(b) - rivalMight(a)).slice(0, n*seatsOf(rankIndex(q.rank || 'F'))).sort((a, b) => rivalGear(a)/gearAt(a.lv) - rivalGear(b)/gearAt(b.lv));
+      for (const h of top.slice(0, n)){ const cost = Math.round(300*powerAt(h.lv)/720*RIVAL_TRIP.buy); if (q.gold <= wage*RIVAL_TRIP.keep + cost || rivalGear(h) >= gearAt(h.lv)*RIVAL_TRIP.best) break;
+        h.gp = gearAt(h.lv)*RIVAL_TRIP.best; q.gold -= cost; } }
     for (let k = 0, most = 1 + Math.floor(want/30); k < most && q.heroes.length < want && q.gold > fee * 3; k++){ q.gold -= fee; q.heroes.push({cls: rivalHireCls(q, r), lv: Math.max(1, Math.round(lv) - r.int(1, 4))}); }      // what its squads lack, as the Steward's WANTED list reads ours (sim/wanted.js)
     // collapse: too few heroes for too long, or deep in debt
     q.weak = q.heroes.length < 3 ? (q.weak || 0) + 1 : 0;
-    // its season (iq-m5-334h, the user: "other (a few) guilds should organically grow as well"): a form that drifts day by
-    // day, good runs and bad, so the order shifts over the months and no one guild runs away for good
-    q.form = Math.max(-RIVAL_FORM.max, Math.min(RIVAL_FORM.max, (q.form || 0)*RIVAL_FORM.keep + (r() - .5)*RIVAL_FORM.step));
     let stale = day - (q.lastWin ?? q.founded ?? 0) > 12 && r() < .12;          // a guild that keeps failing loses heart
     // a guild of standing weathers a bad patch (iq-m5-334h): it loses some renown and a few hands, and carries on
-    if (stale && (q.great || q.heroes.length >= RIVAL_FORM.sturdy)){ stale = false; q.lastWin = day - 6; q.renown = Math.round(q.renown*(1 - RIVAL_FORM.bad)); for (let k = 0; k < 2 && q.heroes.length > RIVAL_FORM.sturdy; k++) q.heroes.pop(); q.form = Math.min(q.form, 0); if (r() < .3) feed(g, `${q.name} has a bad season: a run of failures, and a few of its hands gone.`, q, true); }
+    if (stale && (q.great || q.heroes.length >= RIVAL_FORM.sturdy)){ stale = false; q.lastWin = day - 6; q.renown = Math.round(q.renown*(1 - RIVAL_FORM.bad)); for (let k = 0; k < 2 && q.heroes.length > RIVAL_FORM.sturdy; k++) q.heroes.pop(); q.form = Math.min(q.form || 0, 0); if (r() < .3) feed(g, `${q.name} has a bad season: a run of failures, and a few of its hands gone.`, q, true); }
     // a guild that cannot pay its hands lets them go rather than folding (iq-m5-405): all but its core, the best of them, walk
     // out, their unpaid wages going with them, and it carries on as a band of veterans; the same for every guild, the great
     // ones too (three of seven guilds of rank B and above had folded inside a fortnight on a few lost first trips)
@@ -289,7 +343,7 @@ export function leaderboard(g){
 /* a rival party at the same entrance as the guild's: help with the boss, a race for the vault, or a rescue */
 export function meetAt(g, siteId, ent){
   const R = g.realm; if (!R.rivals) return null;
-  const q = R.rivals.list.find(q => q.alive && q.trip && q.trip.site === siteId && q.trip.ent === ent && rivalAt(g, q).phase === 'in');
+  const q = R.rivals.list.find(q => q.alive && tripsOf(q).some(T => T.site === siteId && T.ent === ent && rivalAt(g, q, T).phase === 'in'));
   if (!q) return null;
   const r = rng(hashSeed('meet', q.id, g.clock | 0)), kind = q.stand > 20 || q.style === 'trader' ? 'help' : q.style === 'raider' || q.stand < -20 ? 'race' : r() < .35 ? 'rescue' : 'help';
   return {id: q.id, name: q.name, kind};
@@ -425,5 +479,7 @@ export function ambushAfter(g, q, won, houseKey){
 /* what a guild is up to right now, in a line */
 export function rivalNow(g, q){ const RP = ((g.realm.raids || {}).plan) || null;
   if (RP && RP.by === q.id){ const t = g.clock || 0, D = RP.road; return !D || t < D.leave ? 'Its raiders are mustering at home to raid «G»\'s hall.' : 'Its raiders are on the road to «G»\'s hall.'; }      // (iq-m5-197: the raiders' road, sim/vault.js raidRoad)
-  if (!q.trip) return `Resting at home${q.home === 'town' ? ' in Greywater' : ''}.`; const s = siteById(q.trip.site), at = rivalAt(g, q); if (!s || !at) return 'Out on the roads.';
-  return at.phase === 'out' ? `A party is on the road to ${s.name}.` : at.phase === 'in' ? `A party is inside ${s.name}.` : `A party is on the way home from ${s.name}.`; }
+  const n = (q.out || []).length, more = !n ? '' : ` ${n < 13 ? ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n - 1] : n} more ${n > 1 ? 'parties are' : 'party is'} out on ${n > 1 ? 'contracts of their' : 'a contract of its'} own.`;
+  if (!q.trip) return `${n ? 'Its first party is resting' : 'Resting'} at home${q.home === 'town' ? ' in Greywater' : ''}.${more}`; const s = siteById(q.trip.site), at = rivalAt(g, q); if (!s || !at) return `Out on the roads.${more}`;
+  return more ? rivalWay(s, at).replace('A party', 'Its first party') + more : rivalWay(s, at); }
+function rivalWay(s, at){ return at.phase === 'out' ? `A party is on the road to ${s.name}.` : at.phase === 'in' ? `A party is inside ${s.name}.` : `A party is on the way home from ${s.name}.`; }

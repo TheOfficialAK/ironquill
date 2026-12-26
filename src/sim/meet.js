@@ -22,7 +22,7 @@ import { WOUND } from './northspecial.js';
 import { rng, hashSeed } from './rng.js';
 import { isHealer, classOf } from './classes.js';
 import { the, The } from './words.js';
-import { rivalAt, rivalSays } from './rivals.js';
+import { partyOf, rivalAt, rivalSays, tripsOf } from './rivals.js';
 import { allyTarget, laneStep, allySpot, allyApproach } from './tactics.js';      // a party teamed up with the Company takes its kill order and keeps out of its lanes (iq-m5-167)
 import { WORK, est, offFloor, onFloor, onWork, othersFoe, turnBack, follow, idleWatch, spawnParty, keepApart } from './others.js';
 import { LADDER_HOOKS } from './ladder.js';      // the ladder's ambush, played here (iq-m5-116/122)
@@ -57,17 +57,17 @@ const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) retur
 /* the plan for a contract: null, or who works these halls beside the Company */
 export function planMeet(g, site, seed, floors, lv){
   const r = rng(hashSeed('meet', seed >>> 0, site.id)), R = g.realm || {}, list = ((R.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).length >= 3);
-  const inside = list.filter(q => q.trip && q.trip.site === site.id && (rivalAt(g, q) || {}).phase === 'in').sort((a, b) => a.id - b.id);      // (continuity: only a party whose own trip has it here)
+  const inside = list.flatMap(q => tripsOf(q).filter(T => T.site === site.id && (rivalAt(g, q, T) || {}).phase === 'in').map(T => ({q, T}))).sort((a, b) => a.q.id - b.q.id);      // (continuity: only a party whose own trip has it here)
   // a party carrying a hero of the guild's on a Party Finder run (sim/finder.js, iq-m5-211, C1): always met, and friendly
-  const ours = inside.map(q => [q, ((R.loans || []).find(L => L.kind === 'finder' && L.id === q.trip.finder && L.phase === 'job') || null)]).find(([, L]) => L);
+  const ours = inside.map(I => [I, ((R.loans || []).find(L => L.kind === 'finder' && L.id === I.T.finder && L.phase === 'job') || null)]).find(([, L]) => L);
   // a joint run (iq-m5-291, the waiting room): the partner's party, in by its own way, met and teamed on every floor
   { const jq = !ours && jointHere(g, site.id); if (jq){ const hs = jq.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length));
       return {who: 'rival', id: jq.id, name: jq.name, cols: (jq.banner || {}).cols || null, n: hs.length, cls: hs.map(h => h.cls), lv: plv, siteLv: lv, temper: 'friendly', kind: KIND.friendly, head: .1 + r()*.25, brawl: false, pace: .95 + r()*.1, uid: jq.id, joint: true}; } }
   const p = ours ? 1 : inside.length ? MEET.inSite : site.special === 'wound' ? WOUND.meet : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1));      /* (the Wound: other guilds' parties far more often, M6.11b) */
   if (r() >= p) return null;
-  const q = ours ? ours[0] : inside.length ? r.pick(inside) : null, temper0 = temperOf(r, q), temper = ours ? 'friendly' : temper0, head = r.range(MEET.head[0], MEET.head[1]);
-  if (q){ const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, ours ? 3 : 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/hs.length), oh = ours && g.heroes[ours[1].name];
-    return Object.assign({who: 'rival', id: q.id, name: q.name, cols: (q.banner || {}).cols || null, n: hs.length + (oh ? 1 : 0), cls: (oh ? [oh.cls] : []).concat(hs.map(h => h.cls)), lv: plv, siteLv: lv, temper, kind: KIND[temper], head, brawl: !oh, pace: .92 + r()*.16, uid: q.id}, oh ? {ours: ours[1].name} : {}); }
+  const I = ours ? ours[0] : inside.length ? r.pick(inside) : null, q = I && I.q, temper0 = temperOf(r, q), temper = ours ? 'friendly' : temper0, head = r.range(MEET.head[0], MEET.head[1]);
+  if (q){ const hs = partyOf(q, I.T).slice().sort((a, b) => b.lv - a.lv).slice(0, ours ? 3 : 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/hs.length), oh = ours && g.heroes[ours[1].name];
+    return Object.assign({who: 'rival', id: q.id, name: q.name, cols: (q.banner || {}).cols || null, n: hs.length + (oh ? 1 : 0), cls: (oh ? [oh.cls] : []).concat(hs.map(h => h.cls)), lv: plv, siteLv: lv, temper, kind: KIND[temper], head, brawl: !oh, pace: .92 + r()*.16, uid: q.id, pid: I.T.pid}, oh ? {ours: ours[1].name} : {}); }
   const n = temper === 'cutthroat' ? r.int(2, 3) : temper === 'needy' ? 2 : r.weighted([[1, .35], [2, .45], [3, .2]]), cls = Array.from({length: n}, () => r.pick(HUNT_CLS));
   return {who: 'hunter', id: null, name: r.pick(HUNTERS), cols: null, n, cls, lv: Math.max(1, lv + r.int(-3, 1)), siteLv: lv, temper, kind: KIND[temper], head, brawl: false, pace: .9 + r()*.16, uid: r.int(1, 999)};
 }
@@ -334,7 +334,7 @@ export function meetSettle(g, R, siteName, touchRival, feedPush){
     turn: M.beaten ? `Turned on the «G» in ${siteName}, and were beaten and robbed.` : M.robbed ? `Turned on the «G» in ${siteName}, and robbed them.` : `Turned on the «G» in ${siteName}.`})[k];
   if (q && M.joint) jointDone(g, q, siteName, !!R.won);      // a joint run shared (iq-m5-291): the pact warmed, the record
   if (q){ touchRival(g, q, D, 'dungeon', text);
-    const T = q.trip; if (T && T.site && ['back', 'robbed', 'beaten'].includes(M.end)) T.lost = true;      // their own trip ends the way their day in here went (sim/rivals.js finishTrip)
+    const T = tripsOf(q).find(x => M.pid && x.pid === M.pid) || q.trip; if (T && T.site && ['back', 'robbed', 'beaten'].includes(M.end)) T.lost = true;      // their own trip ends the way their day in here went (sim/rivals.js finishTrip)
     if (M.beaten || M.robbed || (raced != null && M.contested) || M.carried || (k === 'ask' && M.helped) || M.joined) rivalSays(g, q, D > 0 ? 'met_good' : 'met_bad', {site: siteName}, rng(hashSeed('metwall', q.id, g.clock | 0))); }
   const who = M.who === 'rival' ? the(M.name) : `${M.name}, a treasure hunter,`;
   const end = {back: ' They turned back before the end.', beaten: M.carried ? ' The master beat them; the Company carried them out.' : ' The master beat them.'}[M.end] || '';

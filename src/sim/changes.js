@@ -136,13 +136,13 @@ const guildGrade = g => { const lv = Math.max(1, ...Object.values(g.heroes || {}
 export const busySite = (g, id) => { const R = g.realm, T = R.trip;
   if (T && (T.site === id || T.place === id)) return true; if (R.next === id) return true;
   if (((g.squads && g.squads.list) || []).some(q => q.trip && q.trip.site === id)) return true;
-  if ((R.rivals ? R.rivals.list : []).some(q => q.trip && q.trip.site === id)) return true;
+  if ((R.rivals ? R.rivals.list : []).some(q => tripsOf(q).some(T => T.site === id))) return true;
   return false; };
 /* someone bound for a site or inside it (the Company merely camped where a cleared one stood does not keep it) */
 const busyInside = (g, id) => { const R = g.realm, T = R.trip;
   if (T && (T.site === id || T.place === id) && !(T.phase === 'home' && T.place === id)) return true;
   if (((g.squads && g.squads.list) || []).some(q => q.trip && q.trip.site === id)) return true;
-  if ((R.rivals ? R.rivals.list : []).some(q => q.trip && q.trip.site === id)) return true;
+  if ((R.rivals ? R.rivals.list : []).some(q => tripsOf(q).some(T => T.site === id))) return true;
   return false; };
 const busyPlace = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.place === id || T.to === id || T.dest === id)) || R.next === id); };
 
@@ -154,7 +154,7 @@ import { warnDay, squadHolds } from './cultwarn.js';      // a Cult raid on a to
 import { ashDay, ashDue } from './ashcult.js';      // the Cult's web: its Heralds, cells and schemes (iq-m5-346)
 import { roomDay } from './waitroom.js';
 import { riftsDay } from './rifts.js';      // Hollow Rifts (M6.5)
-import { rivalDeed, rivalSays, touchRival } from './rivals.js';
+import { rivalDeed, rivalSays, touchRival, tripsOf } from './rivals.js';
 import { topGradeOf } from './ladder.js';
 import { rankIndex as rankIx } from './ranks.js';
 import { bondsDay } from './bonds.js';

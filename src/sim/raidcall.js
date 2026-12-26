@@ -20,6 +20,7 @@
 import { says, does, its, itOf, mid } from './squadnames.js';
 import { DAY, HOUR, dayNo } from './realm.js';
 import { hashSeed } from './rng.js';
+import { homeHands } from './rivals.js';
 import { resolveRaid } from './run.js';
 import { monNeed, monHave, SHORT, SLIM } from './monraid.js';      // a horde weighed, not played (24 Dec)
 import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE, jointRaiders, bellFor, stretched, raidRetinue } from './vault.js';
@@ -66,7 +67,7 @@ export function readDefence(g, P, home, guard, cur){
   if (cur && sig(defenders) === sig(cur.defenders)) return {p: cur.p, held: cur.held, n: cur.n, defenders, most};
   const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: stretched(homeAdvantage(g, q, hr), defenders.length + wardensAt(g, hr).length, most, J ? 1 + (P.joint || []).length : 1)};
-  const top = q.heroes.slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));
+  const top = homeHands(q, P.at || g.clock || 0).slice().sort((a, b) => b.lv - a.lv).map(h => ({cls: h.cls, lv: h.lv, name: h.name, rank: q.rank}));
   let held = 0, played = 0;
   /* (two that went the same way settle it, held or lost: the third could not change what he does, so he plays it only when they differ) */
   for (let k = 0; k < READ.seeds && held < READ.fair && k - held <= READ.seeds - READ.fair; k++){ played++; const n = J ? Math.max(RAID_TUNE.min, most - (k % 2)) : Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));

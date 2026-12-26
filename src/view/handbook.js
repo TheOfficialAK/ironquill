@@ -873,7 +873,7 @@ export const HANDBOOK = [
   P('rivals', 'Rival guilds',
     "The realm's other guilds, ranked by renown, from bands of five to great guilds of eighty (RAIDS, GUILDS).",
     [['request', "Accept or decline a request before its time runs out, or the Charter answers."],
-     ['wall', "They race to sites, hold relics and some raid halls; each guild's page shows WHAT THEY SAY, in its own voice."],
+     ['wall', "Each sends out as many parties as it can crew, learns and arms itself by its clears, and pays for its losses; its page shows who is out and WHAT THEY SAY."],
      ['leaderboard', "Stand first by renown for a week running (your own guild's page, from RAIDS, GUILDS, counts the days): one of the end game's marks."]],
     "RAIDS on the Guild screen, its GUILDS tab and a guild's page with WHAT THEY SAY; a request on the realm card.",
     'raids'),

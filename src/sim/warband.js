@@ -37,7 +37,7 @@ import { rng, hashSeed } from './rng.js';
 import { allyRiders, ridersDone, mayCoalition, coalitionDone, TOG } from './together.js';      // allies and the coalition in the warband (iq-m5-291)
 import { DAY, HOUR, dayNo, powerAt, rankIndex, gradeOfLevel, renownFor, capRarity, siteById, SITES, gainXp, xpNeed, perLevel } from './realm.js';
 import { northWait } from './northrivals.js';
-import { avgLv, touchRival, standWord, rivalChat, rivalDeed } from './rivals.js';
+import { avgLv, touchRival, standWord, rivalChat, rivalDeed, tripsOf, homeHands } from './rivals.js';
 import { resolveRaid } from './run.js';
 import { RAID_RENOWN_WINS, fixVault } from './vault.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
@@ -108,8 +108,9 @@ export function rivalRooms(q){ const t = hallTier(q), out = {};
 const SAFE = [0, 1, 2.5, 5, 9, 15];
 export const rivalSafe = q => Math.round(SAFE[Math.min(5, hallTier(q))] * 1000 * powerAt(Math.max(1, avgLv(q))) / 720);
 export const rivalExposed = q => Math.max(0, (q.gold || 0) - rivalSafe(q));
-/* who of theirs is out on their own trip (their best four, the party the realm map shows), and who is home at a moment */
-export function outAt(q, t){ const T = q.trip; if (!T || T.end <= t || T.start > t){ if (!awayFromHome(q)) return []; }      /* (between trips at their forward camp, or where it stood, their party is not home either: sim/rivalcamps.js) */ return q.heroes.slice().map((h, i) => [h, i]).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]).slice(0, 4).map(([, i]) => i); }
+/* who of theirs is out on their own trip (every party they have out), and who is home at a moment */
+export function outAt(q, t){ const home = new Set(homeHands(q, t)), out = q.heroes.map((h, i) => i).filter(i => !home.has(q.heroes[i])), T = q.trip;      /* (26 Dec: everyone on any of their parties) */
+  if ((T && T.end > t) || !awayFromHome(q)) return out;      /* (between trips at their forward camp, or where it stood, their party is not home either: sim/rivalcamps.js) */ return out.concat(q.heroes.map((h, i) => [h, i]).filter(([h]) => home.has(h)).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]).slice(0, 4).map(([, i]) => i)); }
 export function homeAt(q, t){ const out = new Set(outAt(q, t)); return q.heroes.map((h, i) => [h, i]).filter(([, i]) => !out.has(i)); }
 /* their watch: on post, and up to RAID6.bell more who answer the bell (by level) */
 export function watchOf(q, t){ const H = homeAt(q, t).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]), post = Math.max(RAID6.post.min, Math.round(q.heroes.length*RAID6.post.share));
@@ -159,10 +160,12 @@ export function sendScouts(g, q, by){
   feed(g, `Scouts ride for ${poss(q.name)} hall by ${seatName(q)}; they will be back in about ${hrs} hours.`, {rival: q.id, col: q.banner.cols[0]});
   return null;
 }
+/* when the first of their parties is due back, from where, and how many are out */
+const firstBack = (q, t, out) => { const L = out.length ? tripsOf(q).filter(T => T.end > t).sort((a, b) => a.end - b.end) : []; return {back: L.length ? L[0].end : null, site: L.length ? L[0].site : null, parties: L.length}; };
 /* what the scouts saw (truth now) and what they say (sometimes off) */
 function writeReport(g, q, S){
   const t = g.clock || 0, r = rng(hashSeed('warscout', q.id, S.sent | 0, g.realm.seed)), Wt = watchOf(q, t), out = outAt(q, t), war = ((g.rooms || {}).maproom || 0) >= 4;
-  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, back: out.length && q.trip ? q.trip.end : null, site: out.length && q.trip ? q.trip.site : null, vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
+  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, ...firstBack(q, t, out), vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
   const off = r() < (war ? RAID6.scout.firm : RAID6.scout.wrong) ? (r() < .5 ? 'worse' : 'better') : null;      // worse: they are stronger than told; better: weaker
   const k = off === 'worse' ? .7 : off === 'better' ? 1.35 : 1, kv = off === 'worse' ? 1.4 : off === 'better' ? .65 : 1;
   const said = Object.assign({}, truth, {home: Math.max(1, Math.round(truth.home*k)), fight: Math.max(1, Math.round(truth.fight*k)), vault: Math.round(truth.vault*kv*(.85 + r()*.3))});
@@ -172,7 +175,7 @@ function writeReport(g, q, S){
 /* a SWORN ally's riders' report on a rival's hall (iq-m5-344, 9A; sim/allyasks.js): fresh and true, free, as the scouts'
    report is kept (W.scouts), its source their riders */
 export function allyReport(g, q, by){ const W = fixWar(g), t = g.clock || 0, Wt = watchOf(q, t), out = outAt(q, t);
-  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, back: out.length && q.trip ? q.trip.end : null, site: out.length && q.trip ? q.trip.site : null, vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
+  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, ...firstBack(q, t, out), vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
   return (W.scouts[q.id] = {sent: t, at: t, by: 'ally', ready: true, day: dayNo(g), seen: t, truth, said: Object.assign({}, truth), off: null, src: `${by}'s riders`}); }
 /* a report in words, as the scouts tell it (never saying whether it is right) */
 export function reportLines(g, q, S){
@@ -181,7 +184,7 @@ export function reportLines(g, q, S){
   const s = S.said, age = Math.max(0, Math.round(((g.clock || 0) - S.seen)/HOUR)), old = age > RAID6.scout.fresh*24;
   const L = [`${(S.src || 'the scouts').replace(/^./, c => c.toUpperCase())} saw it ${age < 2 ? 'just now' : age < 24 ? `${age} hours ago` : `${Math.round(age/24)} days ago`}${old ? ' (old news by now)' : ''}.`,
     `${HALL_WORD[s.hall].replace(/^./, c => c.toUpperCase())} by ${seatName(q)}, a guild of ${s.size}. About ${s.home} at home, ${s.post} on watch, perhaps ${s.fight} who would answer the bell.`,
-    s.out ? `Their party of ${s.out} was out at ${the(placeName(s.site) || 'a dungeon')}, back ${dateIn(g, s.back)}${s.back < (g.clock || 0) ? ' (back by now)' : ''}.` : 'All of them were at home.',
+    s.parties > 1 ? `${s.out} of them were out in ${s.parties} parties, the first back ${dateIn(g, s.back)}${s.back < (g.clock || 0) ? ' (back by now)' : ''}.` : s.out && s.back == null ? `${s.out} of them were away at their forward camp.` : s.out ? `Their party of ${s.out} was out at ${the(placeName(s.site) || 'a dungeon')}, back ${dateIn(g, s.back)}${s.back < (g.clock || 0) ? ' (back by now)' : ''}.` : 'All of them were at home.',
     `Their vault may hold about ${whole(s.vault)} gold above what is locked away.`];
   return L;
 }
@@ -287,7 +290,7 @@ export function bandNow(g){ const W = g.realm && g.realm.war, B = W && W.band; i
 export function warHour(g){
   const W = fixWar(g); if (!W) return; const t = g.clock || 0;
   for (const [id, S] of Object.entries(W.scouts)){ if (!S.ready && t >= S.at){ const q = rivalById(g, +id); if (!q || !q.alive){ delete W.scouts[id]; continue; }
-      writeReport(g, q, S); feed(g, `The scouts are back from ${poss(q.name)} hall: ${S.said.home} at home, ${S.said.out ? `a party of ${S.said.out} out` : 'nobody out'}, a vault worth the ride. The report is on RAIDS.`, {rival: q.id, col: q.banner.cols[0], raids: true}); }
+      writeReport(g, q, S); feed(g, `The scouts are back from ${poss(q.name)} hall: ${S.said.home} at home, ${S.said.out ? `${S.said.out} out` : 'nobody out'}, a vault worth the ride. The report is on RAIDS.`, {rival: q.id, col: q.banner.cols[0], raids: true}); }
     if (S.ready && t - S.seen > 10*DAY) delete W.scouts[id]; }
   for (const k of Object.keys(W.revenge)) if (W.revenge[k].until < t) delete W.revenge[k];
   const B = W.band;
