@@ -171,7 +171,9 @@ export function reversePath(path){ const o = path.slice().reverse(); o.hours = p
 export function withNights(path, startHour){
   const legs = path && path.legs; if (!legs || !legs.length) return path;
   const out = []; let hr = ((startHour % 24) + 24) % 24, total = 0;
-  const push = (mode, h, l0, l1) => { if (h <= 1e-6) return; const last = out[out.length - 1]; if (last && last.mode === mode && last.l1 === l0){ last.h += h; last.l1 = l1; } else out.push({mode, h, l0, l1}); total += h; hr = (hr + h) % 24; };
+  // (an hour a hair short of dusk or dawn is still moved on: left where it was, the loop stood on it and the whole journey
+  // came out no hours long, the Company home from a camp in a moment; 27 Dec)
+  const push = (mode, h, l0, l1) => { if (h <= 1e-6){ hr = (hr + Math.max(0, h)) % 24; return; } const last = out[out.length - 1]; if (last && last.mode === mode && last.l1 === l0){ last.h += h; last.l1 = l1; } else out.push({mode, h, l0, l1}); total += h; hr = (hr + h) % 24; };
   const hrsOf = L => Math.max(0, (L.t1 - L.t0) * (path.hours || 0)); let after = legs.reduce((a, L) => a + hrsOf(L), 0);
   for (const L of legs){ let left = hrsOf(L); after -= left; const span = L.l1 - L.l0, all = left || 1; let done = 0;
     if (L.mode === 'ship'){ push('ship', left, L.l0, L.l1); continue; }
