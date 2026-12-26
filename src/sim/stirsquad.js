@@ -88,6 +88,8 @@ export function stirWords(Z){ const n = Z.s.name.toUpperCase(), when = Z.left > 
   return Z.squad ? `${Z.squad.name.toUpperCase()} ${Z.inside ? 'IN' : 'ON THE WAY TO'} ${n}` : Z.company ? `THE COMPANY IS TO CLEAR ${n}  ·  ${when}` : Z.let ? `${n}  ·  ${when}  ·  LET THEM COME` : `${n} IS STIRRING  ·  ${when}  ·  SEND A SQUAD`; }
 
 export const STIR_TIPS = {
+  hordeOnMap: {title: 'Show on map', what: 'Glides the realm map to the horde where it is now.', forWhat: 'To see how close it is to the hall, and what still lies between.',
+    how: 'Tap SHOW ON MAP on the horde\'s card. Before the first of them are out it shows the dungeon they come from; at the end, the hall. Their dungeon stands empty while they march, so clearing it no longer stops them.', page: 'monsterraids'},
   stirSquad: {title: 'Send a squad', what: 'A squad sent to a stirring dungeon to clear it before its monsters march on the hall.', forWhat: 'Cleared in time, nothing comes. The squad earns what it would from any contract there.',
     how: 'Tap SEND on a squad. The hours are its road and its time inside. Gold is the Steward\'s pick; the choice is yours. No squad goes into a Deathmark dungeon by itself, and a hero who falls in one mends for about a week. CALL IT BACK works until it is inside.', page: 'monsterraids'},
   stirLet: {title: 'Let them come', what: 'You mean to meet the horde at the hall.', forWhat: 'It quiets the warning. The monsters march as they would have, and the hall is held by those at home and the squads the Steward calls.',

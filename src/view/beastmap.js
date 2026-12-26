@@ -6,10 +6,11 @@
    (view/groupsheet.js 'beast'). View only: nothing here touches the sim. */
 import { META } from '../gfx/atlas-meta.js';
 import { atlas, pageImg } from '../gfx/draw.js';
-import { roadSegs } from '../sim/roadline.js';
+import { roadSegs, routeLine } from '../sim/roadline.js';
 import { placePt } from '../sim/company.js';
 import { KINDS } from '../sim/beastdata.js';
-import { siteById } from '../sim/realm.js';
+import { siteById, routeNodes, along, HALL } from '../sim/realm.js';
+import { raidersAt } from '../sim/vault.js';
 import { bossSpec, epicRoster, layersFor } from '../sim/monsters.js';
 import { famsOf } from '../sim/settings.js';
 import { LOOKS_LEFT } from './rigdata.js';
@@ -78,6 +79,11 @@ function putMini(c, S, x, y, fl, bob){ if (!S) return; const w = S.c.width; c.fi
   const flip = fl !== S.left; c.save(); if (flip){ c.translate(Math.round(x)*2, 0); c.scale(-1, 1); } c.drawImage(S.c, Math.round(Math.round(x) - S.ax), Math.round(y - S.ay - bob)); c.restore(); }
 const ROST = new Map();
 function rosterOf(id){ let R = ROST.get(id); if (!R){ const s = siteById(id); if (!s) return null; const sp = bossSpec(s); R = {list: epicRoster(famsOf(s), s.grade, 5).list.map(m => layersFor(m)), master: sp ? sp.layers : null}; ROST.set(id, R); } return R; }
+/* the road a horde comes down (kept with its plan, never saved), and where it is on the map this moment: at its dungeon's
+   mouth before the first of them are out, on the road or gone to ground beside it, at the hall once they are at the gate
+   (437, the user: "Yes, show the horde"; the horde's card, view/groupsheet.js) */
+export function hordePath(P){ if (!P._path || P._pk !== P.road.leave){ const set = (k, v) => Object.defineProperty(P, k, {value: v, writable: true, enumerable: false, configurable: true}); set('_path', routeLine(routeNodes(P.road.from, 'hall')).concat([[HALL.x, HALL.y]])); set('_pk', P.road.leave); } return P._path; }
+export function hordePt(g){ const P = ((g.realm || {}).raids || {}).plan, A = P && P.mon && !P.beast && raidersAt(g); return A ? along(hordePath(P), A.f).slice(0, 2) : null; }
 export function drawHorde(c, S, at, f, len, P, t, still){ const R = rosterOf(P.site); if (!R) return 0; const n = 11, more = (P.horde || {}).more || 0, out = [];
   for (let i = 0; i <= n; i++){ const boss = i === n, back = (boss ? 58 : i*4.6 + hash(i, 3)*4)*(still ? .5 : 1), [wx, wy, dx, dy] = at(Math.max(0, f - back/Math.max(1, len))), l = Math.hypot(dx, dy) || 1, side = boss ? 0 : (hash(i, 7) - .5)*(still ? 26 : 11) + Math.sin(t*.7 + i)*1.2, [x, y] = S(wx - dy/l*side, wy + dx/l*side);
     out.push({x, y, boss, i, fl: still ? hash(i, 11) < .5 : dx - dy < 0}); }

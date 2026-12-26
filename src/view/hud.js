@@ -699,7 +699,7 @@ export class Hud {
   /* how far under the middle of the screen the clear part of the map has its middle (UI units): between the cards at the top
      and the feed and chips at the foot, so what the map glides to never ends under one (main.js, realm.off) */
   mapMid(H){ const K = this.realmMap && this.realmMap.keepOut; if (!K || !K.length || !this.headerB) return 0; const foot = K[0].y, top = Math.max(this.headerB, ...K.slice(1).map(b => b.y + b.h).filter(y => y < foot - 90)); return foot - top < 60 ? 0 : (top + foot)/2 - H/2; }
-  glideTo(place){ const p = placePt(place); if (!p) return; this.follow = null; this.followSquad = null; if (!this.modal || this.modal.k !== 'realm') this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p); }
+  glideTo(place){ const p = Array.isArray(place) ? place : placePt(place); if (!p) return; this.follow = null; this.followSquad = null; if (!this.modal || this.modal.k !== 'realm') this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p); }
   /* text with its tip: drawn as T(), tapped for the tip; returns the width */
   /* pieces [text, tip?] laid left to right, wrapped whole at a piece, each with a tip its own tap: the next line's y */
   tipRun(g, parts, x, y, w, col){ let cx = x;

@@ -30,5 +30,25 @@ export async function sim(bent = {}){ const out = [], say = (m, f = at) => out.p
     if (L.won){ won++; if (MR.fixMon(G).stir || G.realm.raids.plan) { say('The squad cleared the dungeon and its monsters still march.'); break; } } else { lost++; if (!warned(G)) { say('The squad was beaten there and the warning did not come back.'); break; } } }
   if (!won) say('A squad well above the dungeon never clears it: the check cannot set up its case.');
   out.push(F('info', A, `${ok.length} squads could go, ${ok[0].hours} hours there and through it; both ends seen: ${won > 0}, ${lost > 0}.`, at)); return out; }
-export async function canary(){ const a = await sim({seen: 1}), b = await sim({idle: 1}), t = f => f.msg || f.text || JSON.stringify(f); return a.some(f => /been looked at/.test(t(f))) && b.some(f => /still march/.test(t(f))) ? null : 'a warning put out by being seen, or a cleared dungeon that still marches, was not caught'; }
-if (process.argv[1] && process.argv[1].endsWith('stir437.mjs')){ for (const f of await sim()) console.log(JSON.stringify(f)); console.log('canary:', await canary() || 'caught'); process.exit(0); }
+/* SHOW ON MAP on the horde's card goes to the horde where it is now (the user, 26 Dec: "Yes, show the horde"): at the mouth
+   before they are out, on the road, gone to ground beside it, at the hall at the end; the real card's button pressed */
+export async function shown(bent){ const out = [], say = m => out.push(F('error', A, m, 'src/view/groupsheet.js')); if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};      /* (the view's art makes images when loaded) */
+  await imp('sim/run.js'); await imp('sim/guild.js');
+  const MR = await imp('sim/monraid.js'), V = await imp('sim/vault.js'), BM = await imp('view/beastmap.js'), GS = await imp('view/groupsheet.js'), RM = await imp('sim/realm.js'), {g} = await player(4100), {HOUR, SITES, HALL} = RM, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const press = () => { let to = null; const ctx = new Proxy({}, {get: (o, k) => k in o ? o[k] : () => ({addColorStop(){}, width: 0}), set: (o, k, v) => { o[k] = v; return true; }});
+    const h = {guild: g, modal: {k: 'group', unit: {k: 'raiders'}}, hits: [], tb: () => ({h: 0, draw(){}}), tipT(){}, tipHit(){}, withTip(){}, button(c, x, y, w, t){ this.hits.push({t, fn: null}); }, pagedBlocks(c, k, B){ for (const b of B) b.draw(0); }, glideTo: p => { to = p; }};
+    GS.groupSheet(h, ctx, 0, 0, 380, 500, () => {}); const b = h.hits.find(z => z.t === 'SHOW ON MAP'); if (b) b.fn(); return to; };
+  const seen = new Set(); let steps = 0; for (const s of SITES.filter(z => !z.dyn && !z.north && z.grade <= 4 && z.node).slice(0, 14)){ g.realm.raids && (g.realm.raids.plan = null); const t0 = g.clock; V.fixVault(g); const P = MR.monMarch(g, s), mouth = RM.NODES[s.node], L = P.at; let last = null;
+    if (P.road.leave <= t0) P.road.leave = t0 + HOUR/2;      /* (a while at the mouth first, so that stage is always read) */
+    for (let t = t0; t < L + HOUR/2; t += HOUR/2){ g.clock = Math.min(t, L); const At = V.raidersAt(g), p = bent ? RM.siteById(s.id) && [mouth[0], mouth[1]] : press(), k = At.phase === 'road' ? At.mode : At.phase; seen.add(k); steps++;
+      if (!Array.isArray(p) || !p.every(Number.isFinite)) { say(`Out of ${s.name} (${k}) the button goes nowhere: ${JSON.stringify(p)}.`); break; } const want = RM.along(BM.hordePath(P), At.f);
+      if (far(p, want) > .01) { say(`Out of ${s.name} (${k}) the map shows a place ${Math.round(far(p, want))} off from where the horde is.`); break; }
+      if (k === 'home' && far(p, mouth) > 12) say(`Before they are out of ${s.name} the map does not show its mouth.`); if (k === 'gate' && far(p, [HALL.x, HALL.y]) > 1) say('At the gate the map does not show the hall.');
+      if (last && At.mode === 'camp' && last.mode === 'camp' && far(p, last.p) > .01) say('Gone to ground, they are shown moving.'); last = {p, mode: At.mode}; }
+    g.clock = t0; }
+  for (const k of ['home', 'foot', 'camp', 'gate']) if (!seen.has(k)) say(`No horde was seen "${k}": the check cannot set up its case.`);
+  if (JSON.stringify(g.realm.raids).includes('_path')) say('The road they come by goes into the save.');
+  out.push(F('info', A, `${steps} moments of hordes on fourteen roads, ${[...seen].join(', ')}.`, 'src/view/groupsheet.js')); return out; }
+export async function canary(){ if (!(await shown(true)).some(f => f.sev === 'error' && /where the horde is/.test(f.text))) return 'a card that shows the empty dungeon was not caught';
+   const a = await sim({seen: 1}), b = await sim({idle: 1}), t = f => f.msg || f.text || JSON.stringify(f); return a.some(f => /been looked at/.test(t(f))) && b.some(f => /still march/.test(t(f))) ? null : 'a warning put out by being seen, or a cleared dungeon that still marches, was not caught'; }
+if (process.argv[1] && process.argv[1].endsWith('stir437.mjs')){ for (const f of [...await sim(), ...await shown()]) console.log(JSON.stringify(f)); console.log('canary:', await canary() || 'caught'); process.exit(0); }
