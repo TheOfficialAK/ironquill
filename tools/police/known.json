@@ -1,5 +1,13 @@
 {
   "about": "Two lists. known: failures on main owned by a build in flight (iq-m5-213, read by tools/police/known.mjs): the policing, the tiers and the engine pass fail on any error not listed and on any entry past its expiry; case is words in the finding or /a regex/. entries: the watchdogs' own (iq-m5-232, read by tools/police/watch.mjs): Failures the watchdogs find that another build is already fixing (tools/police/watch.mjs): reported as a warning naming the owner until the entry expires, an error after. Each: the check (or any), a pattern its text matches, the owning build, why, and the expiry date.",
-  "known": [],
+  "known": [
+    {
+      "check": "sim:the pace guard",
+      "case": "/seed 6100: rankC was on day 480, now never reached/",
+      "owner": "iq-m5-438",
+      "expires": "2026-12-28",
+      "why": "437 only (Alastair, 26 Dec: \"let both pass. it's ok for slower since it's subjective. deploy once green\"): this game reaches rank C on day 558, past the guard's 530, while eight games average day 511 against 436's 505. Baseline and limits unchanged; 438 reads the average of eight games and strikes this."
+    }
+  ],
   "entries": []
 }
