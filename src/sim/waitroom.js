@@ -29,7 +29,7 @@ import { placeById } from './world.js';
 import { pathBetween, legHours, placeName, fixCompany, placePt } from './company.js';
 import { withNights, reversePath, hourOfClock } from './travel.js';
 import { fixTogether, togetherOpen, isAlly, allies, allyParty, allyFighters, allyKit, shareWith, declined, TOG } from './together.js';
-import { avgLv, planHeldTrip, standWord, tripIn } from './rivals.js';
+import { avgLv, planHeldTrip, standWord, tripIn, freeFirst } from './rivals.js';
 import { beastById, beastName, huntListing, rivalKill, BEAST, fixBeasts, squadsFree, beastShare, workShare } from './beasts.js';
 import { KINDS, TIERS } from './beastdata.js';
 import { resolveScene } from './run.js';
@@ -312,9 +312,9 @@ function endOurs(g, L){ const t = g.clock || 0;
 export function jointDepart(g, siteId, arrive){
   const T = R_(g).together; if (!T) return null; const L = T.room.find(z => z.k === 'joint' && z.site === siteId && (z.host === 'us' || z.ours.company)); if (!L) return null;
   const q = rivalById(g, L.host === 'us' ? L.partner : L.host); T.room.splice(T.room.indexOf(L), 1); if (!q || !q.alive) return null;
-  for (const id of (L.guests || []).map(x => x.id)){ const z = rivalById(g, id); if (!z || !z.alive || z === q) continue; if (z.trip && z.trip.end <= (g.clock || 0)) z.trip = null;      /* the guests invited from the lobby come too, each by its own road to the mouth (iq-m5-330b) */
+  for (const id of (L.guests || []).map(x => x.id)){ const z = rivalById(g, id); if (!z || !z.alive || z === q) continue; if (z.trip && z.trip.end <= (g.clock || 0)) z.trip = null; else if (z.trip && z.trip.site !== siteId) freeFirst(z, g.clock || 0);      /* the guests invited from the lobby come too, each by its own road to the mouth (iq-m5-330b) */
     if (!z.trip){ const Tz = planHeldTrip(g, z, siteId, arrive, L.n); if (Tz){ Tz.joint = L.n; Tz.hold = Math.max(Tz.hold, 1); } } else if (z.trip.site === siteId) z.trip.joint = L.n; }
-  if (q.trip && q.trip.end <= (g.clock || 0)) q.trip = null;      // (home already: its trip is over, sim/rivals.js finishes it next hour)
+  if (q.trip && q.trip.end <= (g.clock || 0)) q.trip = null; else if (q.trip && q.trip.site !== siteId) freeFirst(q, g.clock || 0);      // (home already: its trip is over, sim/rivals.js finishes it next hour)
   if (q.trip){ if (q.trip.site === siteId) { q.trip.joint = L.n; return {q, L}; } feed(g, `${q.name} are out on a trip of their own and cannot work ${siteName(siteId)} with the Company after all.`, {rival: q.id, col: col(q)}); return null; }
   const Tr = planHeldTrip(g, q, siteId, arrive, L.n); if (!Tr) return null; Tr.joint = L.n; Tr.hold = Math.max(Tr.hold, 1);
   return {q, L}; }

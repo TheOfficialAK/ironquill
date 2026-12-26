@@ -75,6 +75,7 @@ export const standWord = v => STAND.find(([t]) => v < t)[1];
 export function rivalsHour(g){
   const R = g.realm; if (!R.rivals) freshRivals(R);
   const day = dayNo(g), hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('rivhour', (g.clock / HOUR) | 0, R.seed));
+  const bound = new Set(((R.together || {}).room || []).filter(L => L.k === 'joint' && (L.host === 'us' || (L.ours || {}).company)).flatMap(L => [L.host, L.partner].concat((L.guests || []).map(x => x.id))));
   for (const q of R.rivals.list){ if (!q.alive) continue;
     const T = q.trip;
     /* their other parties home again (26 Dec), each settled as the first is */
@@ -84,6 +85,7 @@ export function rivalsHour(g){
     if (!isOnline(q, hour) || q.heroes.length < 3) continue;
     if (T){ moreOut(g, q, r); continue; }      // its first party out, the next follows as soon as one can be crewed
     if (q.pfAsk && g.clock < q.pfAsk) continue;      // a guild that asked the Party Finder for a hand waits for the answer before it sets out (sim/finder.js, iq-m5-211)
+    if (bound.has(q.id)) continue;      /* (26 Dec: a guild that has given its word for a joint run with ours stays for it; it went off on a trip of its own before the Company set out, and the run was never shared) */
     if (((R.raids || {}).plan || {}).by === q.id) continue;
     if (q.held && g.clock < q.held) continue;      // called home for our warband's raid: it stays till the raid is over (sim/warband.js rivalCall, iq-m5-407)      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)
     const P = rivalParty(q, g.clock, homeHands(q)), cands = sitesFor(g, q, P); if (P.length < 3 || P.filter(h => h.rest > g.clock).length*2 > P.length || !cands.length) continue;      /* (26 Dec: a party goes when it is fit to, as ours do: most of it rested) */
@@ -182,6 +184,10 @@ export function rivalAt(g, q, T = q.trip){ if (!T) return null;
   const f = (g.clock - T.start) / (T.end - T.start), tf = T.travel / (T.travel*2 + GRADES[siteById(T.site).grade].floors*.6);
   return f < tf ? {phase: 'out', f: f / tf} : f > 1 - tf ? {phase: 'back', f: (f - (1 - tf)) / tf} : {phase: 'in', f: 1}; }
 
+/* a guild whose first party is still out sends a second one it has the hands for at home: that first party becomes one of
+   its others (never one of ours is on, in the Unending, or called home) */
+export function freeFirst(q, t){ const T = q.trip; if (!T || T.climb || T.rc != null || T.finder != null || T.joint) return; if (!T.pid) crew(q, T, rivalParty(q, T.start));
+  if (homeHands(q, t).length >= 3){ (q.out || (q.out = [])).push(T); q.trip = null; } }
 /* a trip planned for a run with a hero of the guild's (the Party Finder, iq-m5-211): out by the roads from its home,
    holding the door at the dungeon's mouth until `ready` (the clock the hero gets there), in, and home. Returns the
    trip, or null when the guild is already out */
