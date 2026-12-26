@@ -4,6 +4,7 @@
 //   learning only those who went learn from a run: a guild kept at home gains no renown
 //   raids    whoever is out is not at the hall (sim/warband.js outAt)
 //   closing  nobody sets out for a short-lived dungeon that closes before they are out; a party walking home holds none open
+//   gone     a party home from a dungeon no longer in the realm is simply home
 //   old      a save from before (one trip, no party on it) goes on: that party still out, nothing lost, no jump in renown
 // Its canary: a hero sent out while already on the road must be caught.
 import { F, ROOT } from './lib.mjs';
@@ -31,6 +32,9 @@ export async function sim(bent = {}){ const out = [], say = m => out.push(F('err
     if (Ri.tripsOf(q).filter(x => x.site === t.site).length === 1 && Ri.rivalBound(q, s.id, done + 1)) say(`${q.name}'s party walking home still keeps ${s.id} open.`); }
   const mean = a => a.reduce((x, y) => x + y, 0)/Math.max(1, a.length);
   if (!(mean(big) > mean(small)*3)) say(`The great guilds have ${mean(big).toFixed(1)} parties out and the small bands ${mean(small).toFixed(1)}: size should tell.`);
+  /* a party home from a dungeon the realm no longer lists: it is home, and the hour goes on (441: the game stopped on it) */
+  const q = live().find(q => (q.out || []).length && q.trip); if (!q) say('No guild with two parties out to try a vanished dungeon on.');
+  else { const T = q.out[0]; T.site = q.trip.site = 'no-such-dungeon'; T.end = q.trip.end = g.clock; try { run(1); if ((q.out || []).includes(T)) say(`${q.name}'s party from a dungeon that is gone never comes home.`); } catch (e){ say(`The hour stops on a party home from a dungeon that is gone: ${e.message}`); } }
   return out; }
 export const canary = async () => (await sim({twice: true})).some(e => /two parties/.test(e.message || e.text || JSON.stringify(e))) ? null : 'A hero on two parties at once went unseen.';
 if (process.argv[1] && process.argv[1].endsWith('rivalsgrow.mjs')){ for (const f of await sim()) console.log(JSON.stringify(f)); console.log('canary:', await canary() || 'caught'); }
