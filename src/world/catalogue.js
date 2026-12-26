@@ -599,8 +599,10 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
     /* (the king-sized four-poster, one piece two cells across, iq-m5-321: laid by its first half; the second half keeps its
        cells and its sleeper's place, the bed drawn once over both) */
     if (m === 'kingbed' && p.m3dir){ const [dx, dy] = p.m3dir, ex = x + dx, ey = y + dy; used.add(ex + ',' + ey); if (o.block) o.block(ex, ey); p.r3 = true;
-      p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m};
-      if (!look) out.push({type: m, v: faced(0, dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 3 : 1), x: Math.min(x, ex), y: Math.min(y, ey), w: 2, h: 2, from: p});
+      /* (laid in two parts, iq-m5-435: the bed, then whoever sleeps in it, the far half first, then the canopy on its near
+         posts and its hangings: as one piece it stood over them both and neither was ever seen asleep) */
+      p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m, blanket: [-.2, .7], after: look ? .51 : 1.5};
+      if (!look) for (const part of [1, 2]) out.push({type: m, v: faced(part << 2, dx > 0 ? 0 : dx < 0 ? 2 : dy > 0 ? 3 : 1), x: Math.min(x, ex), y: Math.min(y, ey), w: 2, h: 2, from: p, whole: true, part, dk: part === 2 ? .03 : 0});
       continue; }
     const wallY = !isFloor(x, y - 1) || !isFloor(x, y + 1), wallX = !isFloor(x - 1, y) || !isFloor(x + 1, y);
     const along = [...(wallY ? [[1, 0], [-1, 0]] : []), ...(wallX ? [[0, 1], [0, -1]] : [])], out2 = [[0, 1], [1, 0], [0, -1], [-1, 0]].filter(d => !along.some(a => a[0] === d[0] && a[1] === d[1]));
@@ -620,6 +622,7 @@ export function inside3d(props, isFloor, o){ o = o || {}; const out = [], busy =
       for (const [part, dk] of [[1, 0], [2, .004], [3, .0062]]) out.push({type: m, v: faced(look | part << 2 | rot << 4, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, dk: dk + sh, part});
       continue; }
     p.bed = {cx: (x + ex)/2 + .5, cy: (y + ey)/2 + .5, dx, dy, look, type: m}; if (sh){ p.bed.dk = sh; p.bed.after = .52 + sh*2; }
+    if (m === 'childbed') Object.assign(p.bed, {blanket: [-.14, .56], half: .27, foot: .34});      /* (within its rails, a small child's feet short of its end, iq-m5-435) */
     if (m === 'loftbed') p.bed.blanket = [.04, .62];      /* (up on the loft the blanket from the waist to the mattress's foot, short of the rail: the sleeper's head, shoulders and arms seen from below, iq-m5-336a, iq-m5-336b) */
     out.push({type: m, v: faced(look, rot), x: Math.min(x, ex), y: Math.min(y, ey), w: dx ? 2 : 1, h: dy ? 2 : 1, from: p, ...(sh ? {dk: sh} : {})}); }
   return out; }

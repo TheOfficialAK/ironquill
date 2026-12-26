@@ -74,7 +74,7 @@ import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weigh
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
 import { rigDraw, ANIM, figureStill, viewFor, keeperLayers } from './rig.js';
-import { gaitOf, depthOf, posOf, leanOf, useKey, pieceKey, segXY, tiePeople } from './steady.js';
+import { gaitOf, depthOf, posOf, leanOf, useKey, pieceKey, segXY, peopleOrder } from './steady.js';
 import { LIE, BED_LAY, loftCover, bedRot, bedFoot, bedDrawn } from './bedlay.js';      // how a sleeper lies in a bed (iq-m5-285)      // steady figures in towns, the hall and camp (iq-m5-083)
 import { GREAT_LOOK, GREAT_K, NATIVE, MYTH_LOOK, BIG_LOOK, LT_LOOK, R7B_LOOKS, CHAMP_LOOK, OLD_LOOK, CROWN_AT, headDrop, PROP, familyOf, GAITS, SIT_WORK, FIGHT_SLOW, FIGHT_FX } from './rigdata.js';      // the monsters' great forms and the old looks redrawn (iq-m5-080)
 import { drawRockLayer, rockLook, ROCK } from './rockart.js';
@@ -555,9 +555,9 @@ function blanketOn(g, shape, c, lay){ const R = shape.map(Q => Q.map(([x, y]) =>
   const X = R.flat().map(p => p[0]), Y = R.flat().map(p => p[1]), x0 = Math.min(...X) - 1, y0 = Math.min(...Y) - 1, L = R.map(Q => Q.map(([x, y]) => [x - x0, y - y0]));
   g.drawImage(BLANKETS.take(c + '|' + L.flat().join(), () => { const cv = document.createElement('canvas'); /* (drawlint: made once a shape and colour, kept in BLANKETS) */ cv.width = Math.max(...X) - x0 + 1; cv.height = Math.max(...Y) - y0 + 1; lay(cv.getContext('2d'), L); return cv; }), x0, y0); }
 
-/* what is worn to sleep in a bedroll: the shirt under the armour, bareheaded; helm, plate, cape and weapon lie by the bed */
+/* what is worn to sleep in: the shirt under the armour, bareheaded; helm, plate, cape and weapon lie by the bed */
 const SLEEPWEAR = new WeakMap();
-function undressed(e, layers){ if (!e.gear || e.layers || e.emeritus) return layers; let L = SLEEPWEAR.get(e); if (!L){ const A = gearLayers(Object.assign({}, e, {gear: {}, sub: null, _lk: null, _layers: null}));
+function undressed(e, layers){ if (!e.gear || e.layers) return layers; let L = SLEEPWEAR.get(e); if (!L){ const A = gearLayers(Object.assign({}, e, {gear: {}, sub: null, _lk: null, _layers: null}));
     L = A.filter(n => !/^h[cow]_/.test(n)); L.build = A.build; L.brute = A.brute; SLEEPWEAR.set(e, L); } return L; }
 
 /* asleep in a bed (iq-m5-285, the user: "they are clipping into it and not really 'in the bed'"): the bed a person lies in,
@@ -643,17 +643,18 @@ export class WorldView {
   /* m px or more past every edge of the screen: a thing no larger than that is not drawn at all (iq-m5-421: with 55 heroes a third of
      the hall's drawings fell off the screen) */
   offScr(x, y, m){ return x < -m || x > this.w + m || y < -m || y > this.h + m; }
-  sleeper(g, e, layers, S, now){ if (this.offScr(...S(e.bed.cx, e.bed.cy), 96)) return; const b = bedDrawn(e.bed), roll = b.type === 'bedroll', lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6'], lairbed: ['#8a6a44', '#6e5a44', '#5a6a48', '#7a6a5a'], bunkbed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], bunktop: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54']}[b.type] || ['#5e8ccc'];
-    if (roll){ layers = undressed(e, layers); if (b.bare){ const A = art('bedroll', faced(b.look % 4, bedRot(b))), F = bedFoot(b), [x, y] = S(F.x0, F.y0); g.drawImage(A.cv, Math.round(x + A.ox), Math.round(y + A.oy)); } }      /* (bare: nothing laid their bedroll, so it is drawn with them) */
+  sleeper(g, e, layers, S, now){ if (this.offScr(...S(e.bed.cx, e.bed.cy), 96)) return; const b = bedDrawn(e.bed), roll = b.type === 'bedroll', lie = LIE[b.type] || 12, BL = {bed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], cot: ['#f2ead8', '#5e8ccc', '#eadfc6', '#f2ead8'], bedroll: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], leanto: ['#6eaa56', '#d0584c', '#d8ae54', '#5e8ccc'], litter: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], couch: ['#eadfc6'], lairbed: ['#8a6a44', '#6e5a44', '#5a6a48', '#7a6a5a'], bunkbed: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], bunktop: ['#5e8ccc', '#d0584c', '#6eaa56', '#d8ae54'], kingbed: ['#3e5288'], childbed: ['#bc3c4c', '#d8ae54', '#46928c', '#5e8ccc']}[b.type] || ['#5e8ccc'];
+    layers = undressed(e, layers);      /* (out of their armour in any bed, not only a bedroll, iq-m5-435) */
+    if (roll){ if (b.bare){ const A = art('bedroll', faced(b.look % 4, bedRot(b))), F = bedFoot(b), [x, y] = S(F.x0, F.y0); g.drawImage(A.cv, Math.round(x + A.ox), Math.round(y + A.oy)); } }      /* (bare: nothing laid their bedroll, so it is drawn with them) */
     const at = (u, z) => { const [x, y] = S(b.cx + b.dx*u, b.cy + b.dy*u); return [x, y - z]; };
-    const up = roll ? lie : lie + 4, [fx0, fy0] = at(BED_LAY.foot, up), [hx, hy] = at(BED_LAY.head, up), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
+    const up = roll ? lie : lie + 4, [fx0, fy0] = at(b.foot != null ? b.foot : BED_LAY.foot, up), [hx, hy] = at(BED_LAY.head, up), ang = Math.atan2(hy - fy0, hx - fx0) + Math.PI/2;
     const still = PROP.on ? figureStill(layers) : null, tall = 31 - ((PROP.on && PROP.cuts[familyOf(layers)]) || []).length, d0 = Math.hypot(fx0 - hx, fy0 - hy) || 1, k = Math.min(1, tall/d0), fx = hx + (fx0 - hx)*k, fy = hy + (fy0 - hy)*k;      // (the sturdier figure, iq-m5-137: its head on the pillow, its feet where they reach, never past the foot)
     if (still){ const L = lyingOf(still, ang, roll); g.drawImage(L.cv, Math.round(fx) - L.o, Math.round(fy) - L.o); } else { g.save(); g.translate(Math.round(fx), Math.round(fy)); g.rotate(ang); g.scale(.62, 1); for (const n of layers) spr(g, n, 0, 0, false); g.restore(); }      /* (seen from above, lying: narrower across the shoulders) */
     if (roll){      /* in a sleeping bag: its top over them, the shape of whoever is under it, slowly breathing (view/propart.js bedcover) */
       const n = String(e.id != null ? e.id : e.name || '').length + (+e.id || 0), br = Math.sin((now || 0)*1.25 + n*1.7), v = faced(b.look % 4 + (n % 3 << 2), bedRot(b)), A = art('bedcover', v, null, null, br > .5 ? 2 : br > -.4 ? 1 : 0), F = bedFoot(b), [x, y] = S(F.x0, F.y0);
       g.drawImage(A.cv, Math.round(x + A.ox), Math.round(y + A.oy)); return; }
     if (b.type === 'couch') return;      // on the masseur's couch: a towel, no blanket
-    const c = b.type === 'loftbed' ? loftCover(b.look)[1] : BL[b.look % BL.length], px = -b.dy*BED_LAY.half, py = b.dx*BED_LAY.half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
+    const c = b.type === 'loftbed' ? loftCover(b.look)[1] : BL[b.look % BL.length], half = b.half || BED_LAY.half, px = -b.dy*half, py = b.dx*half, q = (u, w, z) => { const [x, y] = S(b.cx + b.dx*u + px*w, b.cy + b.dy*u + py*w); return [x, y - z]; };
     const [u0, u1] = b.blanket || BED_LAY.blanket, top = lie + 3, P = [q(u0, -1, top), q(u0, 1, top), q(u1, 1, top - 1), q(u1, -1, top - 1)];      /* (the blanket after the body: over them from the chest down, view/bedlay.js) */
     blanketOn(g, [P, [P[1], P[2], q(u1, 1, top - 4), q(u0, 1, top - 3)], [q(u0, -1, top), q(u0, 1, top)]], c, (g, [P, F, [A, B]]) => { g.fillStyle = c; crispFill(g, P);
       g.fillStyle = shadeHex(c, [20, 16, 34], .22); crispFill(g, F);      /* its fold down the far side, the blanket's own side in shade */
@@ -1620,7 +1621,7 @@ export class WorldView {
           for (let k = -n; k <= n; k++) spr(g, 'flame' + (Math.floor(now*(7 + (k & 1)*2) + k*3 + ph) & 1), X + fx + k*4, Y + fy + k*2*sd - (Math.sin(now*5.3 + k*2.1 + ph) > .3 ? 1 : 0));
           glow(g, X + fx, Y + fy - 3, 10 + 3*f, '255,150,60', .45*f); this.ember(X + fx, Y + fy - 6, 1.2); });
         furnL.push([b.x + tx + (sd < 0 ? .6 : 0), b.y + ty + (sd > 0 ? .6 : 0), X + fx, Y + fy, ph]); }
-      if (B.obj && B.w + B.h <= 3 && !b.strips){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
+      if (B.obj && (B.w + B.h <= 3 || b.whole) && !b.strips){ add(pieceKey(b.x, b.y, B.w, B.h, b.dk), a < 1 ? () => { const a0 = g.globalAlpha; g.globalAlpha = a0*a; g.drawImage(B.cv, X, Y); g.globalAlpha = a0; } : () => g.drawImage(B.cv, X, Y), b.nofade ? null : [X, Y, X + B.cv.width, Y + B.cv.height]); continue; }      /* (b.nofade: a bunk's upper bed and open side, over its own sleepers by design, never faded for them, iq-m5-334g) */      /* (b.dk: a chair drawn up to a long table a hair earlier, so its sitter is between them, iq-m5-321) */      // a one- or two-tile thing: one image
       if (B.obj && B.segs){ for (const sg of B.segs){ const [sx, sy] = segXY(X, Y, B, sg); if (sx > W || sx + sg.cw < 0 || sy > H || sy + sg.ch < 0) continue;      /* a long feast board or bench: each two-cell section one image at a two-cell piece's depth (view/steady.js segRects, 412: a call each, not one a strip) */
           add(pieceKey(b.x + sg.fx, b.y + sg.fy, sg.fw, sg.fh, b.dk), () => g.drawImage(sg.cv, sx, sy), b.nofade ? null : [sx, sy, sx + sg.cw, sy + sg.ch]); } continue; }
       if (B.jets) for (const [jx, jy, kind, rr] of B.jets){ const st = B.strips.find(q => jx >= q.x && jx < q.x + TW) || B.strips[0]; add(base + st.k - .004, () => this.jet(g, X + jx, Y + jy, kind, rr, now, b.x*7 + b.y)); }
@@ -1685,7 +1686,7 @@ export class WorldView {
       if ((CP || WP) && (CP || WP).face) fc = waitFacing(e, (CP || WP).face, now);
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : HM && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
-      const um = {u: e, x, y, held: !!(inBed || onSeat), box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
+      const um = {u: e, laid: !!(inBed || onSeat), x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
       add(key, () => {      // (dk: a sitter drawn just in front of their seat, or behind a back turned to the eye, view/seating.js)
              // (a sleeper in a bed: drawn over the bed, under its blanket)
         let sc = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.phK || 1);      /* (a little larger each phase it turns, R10c) */      // (a built boss is drawn at its own size, sim/monsters.js)
@@ -1904,7 +1905,7 @@ export class WorldView {
     let tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
     gmark('pieces');      // (everyone and everything in depth order)
     D.sort((a, b) => a[0] - b[0]);
-    tiePeople(D);      // (people a hair's depth apart keep one order, never carried past a piece standing between them, view/steady.js)
+    peopleOrder(D);      // (two people side by side at a hair's depth keep one order, view/steady.js)
     // who is lit as a whole this frame (view/unitlight.js): people on the screen within reach of a light that is shaped by
     // what stops it (a plain ambient or a soft pool never cuts anyone), the nearest the middle first
     let UL = null;

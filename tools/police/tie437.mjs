@@ -2,7 +2,7 @@
 // flickers behind the seat"):
 //   world   every seat of the Guild Quarter's great hall and lodgings and of a town's inns with someone sat in it, and
 //           somebody else walking by a hair further back or further forward (either side of them in name): put through the
-//           order view/world.js draws by (view/steady.js tiePeople), whoever sits keeps their place against their seat.
+//           order view/world.js draws by (view/steady.js peopleOrder), whoever sits keeps their place against their seat.
 //           Two people either side of a piece that overlaps them (at a table, a stall, a well) stay on their own sides;
 //           and two with nothing between them still keep one order by who they are, whichever is a hair the deeper
 // canary(): with the rule as it was (TIE.pieces off) the high seat's sitter behind it must be caught.
@@ -11,8 +11,8 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 const NAME = 'nobody drawn behind their own seat (437)', AT = 'src/view/steady.js';
 
 export async function judge(){ await imp('src/view/citymap.js'); const ST = await imp('src/view/steady.js'), HM = await imp('src/view/hallmap.js'), CM = await imp('src/view/citymap.js'), {quarterGuild} = await imp('tools/police/quarter168.mjs');
-  const bad = [], man = (id, k, x, y, held) => [k, id, null, {u: {id}, x, y, held: !!held, box: [x - 36, y - 66, x + 36, y + 10]}], piece = (k, x, y) => [k, 'piece', [x - 14, y - 40, x + 14, y + 8], null];
-  const draw = L => ST.tiePeople(L.slice().sort((a, b) => a[0] - b[0])).map(e => e[1]); let seats = 0, high = false;
+  const bad = [], man = (id, k, x, y, held) => [k, id, null, {u: {id}, x, y, laid: !!held, box: [x - 36, y - 66, x + 36, y + 10]}], piece = (k, x, y) => [k, 'piece', [x - 14, y - 40, x + 14, y + 8], null];
+  const draw = L => ST.peopleOrder(L.slice().sort((a, b) => a[0] - b[0])).map(e => e[1]); let seats = 0, high = false;
   const spots = (L, where) => { for (const s of L || []){ if (!s || s.sx == null) continue; seats++; const key = s.sx + s.sy + (s.dk || 0), seat = s.back ? key + .03 : key - .03, X = (s.sx - s.sy)*16, Y = (s.sx + s.sy)*8; let told = false; if (s.own === 'f_alastair') high = true;
     for (const id of ['a_1', 'z_1']) for (const off of [-.15, -.09, -.04, .04, .09, .15]){ const o = draw([piece(seat, X, Y), man('m_sat', key, X, Y, true), man(id, key + off, X + 9, Y - 6)]);
       if (!told && (o.indexOf('m_sat') < o.indexOf('piece')) !== (key < seat)){ told = true; bad.push(`${where}: whoever sits on the ${s.type || (s.o && s.o.type) || 'seat'} at (${s.sx.toFixed(1)}, ${s.sy.toFixed(1)}) is drawn on the wrong side of it as somebody walks by a hair ${off < 0 ? 'behind' : 'in front of'} them.`); } } } };
