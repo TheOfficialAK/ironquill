@@ -56,8 +56,28 @@ export async function live(){ return own(async () => { const out = [], bad = (s,
     let few = 0; await play('millbrook', 'fair', 'gather', 11, 80, (c, A, t) => { if (t > 60) few = Math.max(few, A.crowd.length); }, {few: true}); if (few > cap*.7) bad(`millbrook, fair: ${few} come with TOWN CROWDS: FEWER, where about half of ${cap} should.`); }
   return out; }); }
 
+/* the other events (iq-m5-444): [place, event, where kept, its hour, hours, the least who are there once it has filled];
+   the procession is followed along its way and `by` is the least of the crowd near its head as it goes */
+export const EV444 = {list: [['highmoor', 'procession', 'town', 11, 1.5, 40], ['town', 'procession', 'town', 11, 1.5, 22], ['highmoor', 'circus', 'town', 13, 7, 55], ['highmoor', 'market', 'town', 8, 8, 38], ['town', 'execution', 'town', 11.5, 1, 20], ['town', 'regatta', 'sig', 12, 3, 28], ['reedmarsh', 'eelrun', 'sig', 19, 6, 24], ['millbrook', 'wake', 'sig', 13, 8, 15], ['cinderhold', 'furnace', 'sig', 19, 5, 24]], secs: 80, by: 12, far: 12};
+export async function others(){ return own(async () => { const out = [], bad = (s, f) => out.push(F('error', NAME, s, f || CF)), E = await imp(CF), CM = await imp('src/view/citymap.js'), {PIECES} = await imp('src/sim/happen.js');
+  for (const ev of Object.keys(E.DRAWS)) if (!['town', 'sig', 'gather', 'street'].some(at => PIECES[at + ':' + ev])) bad(`${ev} draws a crowd but no such event is kept.`);
+  for (const [id, ev, at, hour, dur, least] of EV444.list){ const cap = E.crowdOf(new CM.CityMap(id)), S = [], near = [], what = `${id}, ${ev}:`;
+    const q = await play(id, ev, at, hour, EV444.secs, (c, A, t) => { if (A.over || A.k > .75) return; const W = (A.crowd || []).filter(w => w.cast === A.key), st = W.filter(w => !(w.path && w.path.length)); let share = 0;
+      for (let i = 0; i < st.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(st[i].x - st[j].x, st[i].y - st[j].y) < .3) share++;
+      S.push({t, k: A.k, n: W.length, walk: W.length - st.length, share}); if (ev === 'procession'){ const [x, y] = A.focus; c.win = {u: x - y, v: x + y, ...c.winSize()}; c.cam = [x, y]; if (t > 6) near.push(W.filter(w => Math.hypot(w.x - x, w.y - y) < EV444.far).length); } }, {dur});
+    if (!q.A || !S.length){ bad(`${what} it was never played.`, TF); continue; } const L = S.filter(p => p.k > .4 || p.t > 45), m = f => L.reduce((a, p) => a + f(p), 0)/Math.max(1, L.length), n = m(p => p.n), top = Math.max(...S.map(p => p.n));
+    if (top > cap) bad(`${what} ${top} in the crowd, past the ${cap} it may be.`);
+    if (n < least) bad(`${what} only about ${n.toFixed(0)} in the crowd, where ${least} at the least should be.`);
+    if (m(p => p.share/Math.max(1, p.n)) > EV443.share) bad(`${what} people stand on one another's spot.`);
+    if (ev !== 'procession' && m(p => p.walk/Math.max(1, p.n)) > EV443.walk) bad(`${what} most of the crowd walk about, where most should stand and watch.`);
+    const by = near.length ? near.reduce((a, b) => a + b, 0)/near.length : null; if (by != null && by < EV444.by) bad(`${what} only about ${by.toFixed(0)} of the crowd near it as it goes along its way.`);
+    out.push(F('info', NAME, `${what} about ${n.toFixed(0)} in the crowd (${top} at the most) of ${cap}${by != null ? `, ${by.toFixed(0)} near it as it goes` : ''}.`, CF)); }
+  return out; }); }
+
 /* the old way, a crowd that is never filled again, is caught */
 export async function canary(){ return own(async () => { const E = await imp(CF), c0 = E.MASS.cap; E.MASS.cap = {capital: 10, city: 10, village: 9}; let q; try { q = await crowd('town', 'ball', 'gather', 20, 40); } finally { E.MASS.cap = c0; }
-  return q.n < 40*EV443.full ? '' : 'a ball of ten people was let by.'; }); }
+  if (q.n >= 40*EV443.full) return 'a ball of ten people was let by.';
+  const L0 = EV444.list, D = E.DRAWS.regatta; EV444.list = L0.filter(r => r[1] === 'regatta'); E.DRAWS.regatta = null; let r; try { r = await others(); } finally { EV444.list = L0; E.DRAWS.regatta = D; }
+  return r.some(f => f.sev === 'error' && /regatta: only/.test(f.text)) ? '' : 'a regatta nobody came to was let by.'; }); }
 
-if (import.meta.url === 'file://' + process.argv[1]){ for (const f of await live()) console.log(f.sev, f.text); console.log('canary:', await canary() || 'caught'); process.exit(0); }
+if (import.meta.url === 'file://' + process.argv[1]){ for (const f of [...await live(), ...await others()]) console.log(f.sev, f.text); console.log('canary:', await canary() || 'caught'); process.exit(0); }
