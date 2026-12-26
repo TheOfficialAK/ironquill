@@ -41,10 +41,11 @@ const roadOf = s => { const p = route(s.node, 'hall'); let l = 0; for (let i = 1
 export const spare = g => { const C = new Set(((g.company || {}).members || [])); return Object.entries(g.heroes || {}).filter(([n, h]) => !C.has(n) && !injured(g, h)).length; };
 /* the dungeons that could stir today: lasting, on the map and open to the guild (it can always be stopped), near the hall by
    road, about the guild's own level, and quiet for weeks; the one left alone longest first, no dice (26 Dec, the user:
-   "Yes, all three"), two alike in their order on the map */
-export function mayStir(g){ const day = dayNo(g), gl = guildLevel(g);
+   "Yes, all three"), two alike in their order on the map; the one the last horde came from only when no other may, so
+   it is never the same dungeon over and over */
+export function mayStir(g){ const day = dayNo(g), gl = guildLevel(g), out = s => ((g.realm.sites || {})[s.id] || {}).out || 0, last = Math.max(1, ...SITES.map(out));
   return SITES.filter(s => { if (s.dyn || s.gone || s.north || !s.node) return false; const st = (g.realm.sites || {})[s.id]; if (!st || st.state !== 'charted' || day - (st.cleared != null ? st.cleared : st.last || 0) < SPILL.quiet) return false;
-    if (s.level < gl*.7 - 4 || s.level > gl + 6 || blocked(g, s)) return false; const h = roadOf(s); return h > 0 && h <= SPILL.hours && !!bossSpec(s); }).sort((a, b) => leftFor(g, b, day) - leftFor(g, a, day)); }
+    if (s.level < gl*.7 - 4 || s.level > gl + 6 || blocked(g, s)) return false; const h = roadOf(s); return h > 0 && h <= SPILL.hours && !!bossSpec(s); }).sort((a, b) => (out(a) === last) - (out(b) === last) || leftFor(g, b, day) - leftFor(g, a, day)); }
 /* the day each dungeon first opened to the guild (its rank and the Map Room's reach), kept beside its clears: once a day */
 const noteOpen = g => { for (const s of SITES){ const st = (g.realm.sites || {})[s.id]; if (st && st.open == null && st.cleared == null && st.state === 'charted' && !blocked(g, s)) st.open = dayNo(g); } };
 /* how long a dungeon has been left alone: since it was last cleared, since its last horde walked out of it, or, never yet
