@@ -780,7 +780,7 @@ export class Hud {
     this.headerB = y0 + 8 + Math.max(cardH + QH, 106);
     if (run.epic){ const eh = epicLine(this, g, 4, this.headerB + 2, W - 8); this.headerB += eh + 2; }      // an epic's stage and its budgets (iq-m5-187)
     const cy = y0 + 8 + cardH + 6 + QH, ch = this.raidNow(g, 4, cy, cw); this.headerB = Math.max(this.headerB, cy + ch);      /* (a raid on the hall under way: its WATCH here too) */
-    // the meter under the map from entering to leaving, the whole run's totals (view/fightmeter.js; the owner, 15 Dec: "the dps
+    // the meter under the map from entering to leaving, this fight's numbers while one is on, else the whole run's (view/fightmeter.js; the owner, 15 Dec: "the dps
     // heal etc should stay up for the entire dungeon"); never over the lair door's card
     const meterOn = !!run.tal && !run.result && !(run.door && run.state === 'run' && !run.doorPick);      // (drawn after the banner, below)
     // loot toast
