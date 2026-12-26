@@ -1,8 +1,7 @@
-/* temporary: the watched fights left and come back to, on this branch and on the live build */
-const { spawnSync, spawn } = require('child_process'), fs = require('fs'), path = require('path'), PORT = process.argv[2];
+/* temporary: the watched fights left and come back to, on this branch joined to 437's candidate and on the live build */
+const { spawnSync, spawn } = require('child_process');
 const sh = (c, min) => { const r = spawnSync('sh', ['-c', c], {encoding: 'utf8', timeout: min*60000, maxBuffer: 1e8, env: process.env}); console.log(`== ${c} ${r.status}\n${(r.stdout || '').slice(-6000)}${(r.stderr || '').slice(-1500)}`); };
-const send = d => { for (const f of fs.existsSync(d) ? fs.readdirSync(d) : []){ const b = fs.readFileSync(path.join(d, f)).toString('base64'); console.log(`#PIC ${f} ${b.length}`); for (let i = 0; i < b.length; i += 4000) console.log('#B ' + b.slice(i, i + 4000)); console.log('#END'); } };
-sh('git fetch -q --depth 1 origin main && git worktree add -q /tmp/live FETCH_HEAD && cp tools/awayfight.cjs /tmp/live/tools/', 2);
-const S = spawn('python3', ['-m', 'http.server', '8799'], {cwd: '/tmp/live', stdio: 'ignore'}); sh('sleep 2', 1);
-sh(`node tools/awayfight.cjs ${PORT} /tmp/s1`, 12); sh('cd /tmp/live && node tools/awayfight.cjs 8799 /tmp/s0', 8); S.kill();
-for (const f of ['paused-after.png', 'paused-left.png']) if (fs.existsSync('/tmp/s0/' + f)) fs.copyFileSync('/tmp/s0/' + f, '/tmp/s1/live-' + f); send('/tmp/s1');
+sh('git config user.email ci@example.invalid; git config user.name ci; git fetch -q --unshallow origin || true; git fetch -q origin main claude/release-437-u0vouz; git worktree add -q --detach /tmp/live origin/main || (git fetch -q origin main && git worktree add -q --detach /tmp/live FETCH_HEAD); cp tools/awayfight.cjs /tmp/live/tools/; H=$(git rev-parse HEAD); git fetch -q origin claude/release-437-u0vouz; git worktree add -q --detach /tmp/join FETCH_HEAD; cd /tmp/join; printf "*.md merge=union\\ntools/police/*.mjs merge=union\\n" > /tmp/attr; git -c core.attributesFile=/tmp/attr merge --no-edit -q $H; git log --oneline -3; git status --short | head', 5);
+const S = ['live', 'join'].map((d, i) => spawn('python3', ['-m', 'http.server', String(8798 + i)], {cwd: '/tmp/' + d, stdio: 'ignore'})); sh('sleep 2', 1);
+sh('ls /tmp/join/node_modules >/dev/null 2>&1 || ln -s "$PWD/node_modules" /tmp/join/node_modules; ls /tmp/live/node_modules >/dev/null 2>&1 || ln -s "$PWD/node_modules" /tmp/live/node_modules; cd /tmp/join && node tools/awayfight.cjs 8799', 12); sh('cd /tmp/live && node tools/awayfight.cjs 8798', 8); sh('cd /tmp/join && PORT=8799 node tools/awaycheck.cjs /tmp/aw 8799 | tail -12', 14);
+for (const s of S) s.kill();
