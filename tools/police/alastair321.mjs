@@ -115,8 +115,8 @@ export async function world(){
   { const R = await playFamily(3.5, {raid: true, from: 14}); if (!R.hidLooks) err('Nobody of the family about in a raid.'); else if (R.hid/R.hidLooks < .9) err(`In a raid on the hall the family and their guards were in their house only ${Math.round(100*R.hid/R.hidLooks)}% of the time.`); }
   const T0 = await playFamily(3, {rank: 'E', tier: 1}); if (T0.present) err('The family is about the Quarter before the great hall is restored.');
   return out; }
-/* the canary: with the toddler's leash cut she wanders off, and the leash must be caught */
-export async function canary(){ const T = await playFamily(10, {blind: true}); return leashFaults(T.samples).length > 0; }
+/* the canary: with the toddler's leash cut she wanders off, and the leash must be caught (watched as long as the check itself, 440: in a short day she may happen to stay near) */
+export async function canary(){ const T = await playFamily(30, {blind: true}); return leashFaults(T.samples).length > 0; }
 
 if (import.meta.url === `file://${process.argv[1]}`){ const which = process.argv[2] || 'all';
   for (const k of ['data', 'seats', 'world']) if (which === 'all' || which === k){ const r = await ({data, seats, world})[k](); console.log(k, r.length ? r.map(x => x.text || x.msg || JSON.stringify(x)).join('\n') : 'clean'); }
