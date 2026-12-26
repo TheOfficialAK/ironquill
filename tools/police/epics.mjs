@@ -84,9 +84,15 @@ export async function contractRate(grade, level, n){
     t += run.t; xp += (run.stats && run.stats.xp) || 0; if (run.result && run.result.won){ won++; rn += RE.renownFor(s, run.result, false) * (1 + .1*(o.grand || 0)); } }
   return {xp: xp/t, renown: rn/t, won, n: sites.length, t}; }
 
+/* played in four parts side by side (440: the large dungeons of 438 made every journey over half as long again, and one check of
+   fourteen journeys ran into its time on GitHub): nothing left out, each part its own check in tools/police/registry.mjs.
+   1 the pilot with four and five, the same seed twice, held, the pace; 2 the pilot with six, without founders and
+   under-levelled; 3 the journeys of THIRD; 4 every other journey built, a new one included */
+const THIRD = ['bell', 'greenway', 'caravan', 'starfall'];
 export async function live(o = {}){
+  const part = o.quick ? 1 : o.part || 1;
   const out = [], EP = await imp(at), PL = await imp('tools/epicplay.mjs'), CT = await imp('src/sim/continuity.js');
-  const runs = o.quick ? [{n: 4}] : [{n: 4}, {n: 5}, {n: 6}, {n: 4, founders: false}, {n: 4, drop: 54, why: 'under-levelled, so it may be beaten and carried back'}];
+  const runs = o.quick ? [{n: 4}] : part > 2 ? [] : part === 1 ? [{n: 4}, {n: 5}] : [{n: 6}, {n: 4, founders: false}, {n: 4, drop: 54, why: 'under-levelled, so it may be beaten and carried back'}];
   let first = null;
   for (const r of runs){ const label = `${r.founders === false ? 'a party without founders' : `a Company of ${r.n}`}${r.drop ? ` at level ${r.drop}` : ''}`;
     const R = await PL.play({id: 'karrow', seed: 4100, n: r.n, founders: r.founders, drop: r.drop}), x = R.rec;
@@ -99,7 +105,7 @@ export async function live(o = {}){
     if (!first) first = {x, R}; }
   // every other journey built (iq-m5-219: the Bell, the Greenway, the Lost Caravan and the story's three) played from the
   // player's yes to its end: it comes out where it should, no fault, nothing dull, continuity at the end
-  if (!o.quick) for (const [id, P] of Object.entries(EP.EPICS)){ if (!P.built || id === 'karrow') continue;
+  if (part > 2) for (const [id, P] of Object.entries(EP.EPICS)){ if (!P.built || id === 'karrow' || THIRD.includes(id) !== (part === 3)) continue;
     const R = await PL.play({id, seed: 4100, n: 4}), x = R.rec;
     if (!x.done) out.push(F('error', 'epics', `${P.name} did not end: ${x.faults.join('; ') || 'stuck'}.`, at));
     else if (x.end !== P.to) out.push(F('error', 'epics', `${P.name} came out at ${x.end}, not ${P.to}.`, at));
@@ -107,6 +113,7 @@ export async function live(o = {}){
     for (const d of x.dull || []) out.push(F('warn', 'epics', `${P.name}: a dull stretch: ${d}.`, at + ' trekLeg'));
     for (const b of CT.continuity(R.g, null)) out.push(F('error', 'epics', `${P.name}, at the end: ${b.text}`, 'src/sim/continuity.js'));
     out.push(F('info', 'epics', `${P.name}: ${Math.round(x.hours)} game hours, ${Math.round(x.realMin)} minutes at normal speed, ${x.deeps} deeps, ${x.wipes} beaten, renown +${x.renown}.`, at)); }
+  if (part > 1) return out;
   // the same seed plays the same
   if (!o.quick){ const A = await PL.play({id: 'karrow', seed: 4100, n: 4}); if (A.rec.renown !== first.x.renown || Math.round(A.rec.hours) !== Math.round(first.x.hours)) out.push(F('error', 'epics', 'The same epic on the same seed played differently.', at)); }
   // held, it never moves
