@@ -133,8 +133,15 @@ export const segXY = (X, Y, B, sg) => SEG_XY.fix ? [X - B.ox + sg.ox, Y - B.oy +
 // of the other as they shuffle (the anti-flicker probe, tools/flicker215.cjs, iq-m5-215); people further apart than
 // DEPTH_TIE in depth are drawn by their depth as always. View only
 const DEPTH_TIE = .2;
+/* And never past a piece (437, the user of Alastair at the high table): the places were changed whatever stood between them,
+   so whoever walked by behind the high seat sent him to their own place in the order, behind his chair, until they had
+   passed. 435 keeps whoever sits or lies at their own place; now nobody on their feet either is taken across a piece that
+   overlaps one of them on the screen (a table, a stall, a well). TIE.pieces false for the canary of tools/police/tie437.mjs */
+export const TIE = {pieces: true};
+const bodyBox = m => { const w = Math.max(6, (m.box[2] - m.x - 6)/3); return [m.x - w, m.y - 3.6*w, m.x + w, m.y + 4]; };
+const meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 export function peopleOrder(D){
-  { const P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover && !q.laid) P.push(i); }      // (the people in the order, whatever lies between them; never one in a bed or on a seat, who keeps exactly their place just after it: with a full hall asleep, sleepers level with each other rooms apart changed places and were drawn before their own beds, iq-m5-435)
+  { const P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover && !(TIE.pieces && q.laid)) P.push(i); }      // (the people in the order, whatever lies between them; never one in a bed or on a seat, who keeps exactly their place just after it: with a full hall asleep, sleepers level with each other rooms apart changed places and were drawn before their own beds, iq-m5-435)
     // every two people within DEPTH_TIE of each other drawn by who they are, wherever anyone else stands (iq-m5-320; the full
     // tier's probe: the old runs, cut at twice DEPTH_TIE deep, put two such people in different runs one frame and the same
     // run the next, and a third walking near could slip between them, so hens and townsfolk shuffling side by side swapped
@@ -143,6 +150,9 @@ export function peopleOrder(D){
     // everyone else as near their depth as that allows
     const idOf = e => String(e[3].u.id);
     for (let j = 0; j < P.length;){ let k = j; while (k + 1 < P.length && D[P[k + 1]][0] - D[P[k]][0] < DEPTH_TIE) k++;
+      if (TIE.pieces && k > j){ let q = j, cut = false; const B = P.slice(j, k + 1).map(i => D[i][3]).filter(m => m.box).map(bodyBox);      /* (the run ends at the first piece standing among them) */
+        for (; q < k && !cut; q++) for (let i = P[q] + 1; i < P[q + 1]; i++){ const it = D[i], b = it[2] || it[3] && it[3].ob; if (it[3] && it[3].u || !b || !B.some(c => meets(c, b))) continue; cut = true; break; }
+        if (cut) k = q - 1; }
       if (k > j){ const idx = P.slice(j, k + 1), E = idx.map(i => D[i]), n = E.length, done = new Uint8Array(n), ids = E.map(idOf), out = [];
         for (let s2 = 0; s2 < n; s2++){ let pick = -1;
           for (let c = 0; c < n && pick < 0; c++){ if (done[c]) continue; let ok = true;

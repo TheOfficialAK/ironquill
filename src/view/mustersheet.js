@@ -130,7 +130,7 @@ export const SEAT = {card: 3, best: 5};      // suggested on the squad's card, a
 export function seatList(h, q){
   const G = h.guild, ck = [q.id, Math.floor((G.clock || 0)/HOUR), G.realm.rank, fixSquads(G).list.map(z => `${z.id}${z.trip ? 'o' : ''}:${z.seats}:${z.members.length}`), Object.entries(G.heroes).map(([n, z]) => `${n}${z.duty}${z.sqPin}`)].join('|');
   if (h._seat && h._seat.ck === ck && h._seat.G === G) return h._seat.S;      // (fifty heroes read once an hour of the game or a change of who serves where, never a frame)
-  const asks = squadNeeds(G, q).asks.slice().sort((a, b) => !!b.hard - !!a.hard), wants = c => asks.findIndex(a => fitsRole(c, a.role)), at = c => { const i = wants(c); return i < 0 ? asks.length : i; };
+  const asks = squadNeeds(G, q).asks.slice().sort((a, b) => (b.hard || b.role === 'cleric') - (a.hard || a.role === 'cleric')), wants = c => asks.findIndex(a => fitsRole(c, a.role)), at = c => { const i = wants(c); return i < 0 ? asks.length : i; };
   const rows = Object.keys(G.heroes).filter(n => !q.members.includes(n)).map(n => { const hh = G.heroes[n], s = squadOf(G, n);
     return {n, h: hh, lv: hh.lv || 1, no: moveWhy(G, n, q.id), num: numsNow(h, n), parts: partsOf(hh.cls), w: whereTag(G, n), squad: s ? s.name : null, out: !!(s && s.trip), loss: squadLoss(G, n)}; });
   const best = seatPicks(G, q, Object.keys(G.heroes).length).map(n => rows.find(r => r.n === n)).filter(r => r && !r.no).sort((a, b) => at(a.h.cls) - at(b.h.cls)).slice(0, SEAT.best);

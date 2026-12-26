@@ -20,6 +20,7 @@ import { subReady } from '../sim/subclasses.js';
 import { siteById, HOUR, SITES } from '../sim/realm.js';
 import { The } from '../sim/words.js';
 import { hordeAsk } from '../sim/monraid.js';
+import { stirNow } from '../sim/stirsquad.js';
 import { beyondNow } from '../sim/beyond.js';
 import { formWaiting, formOf, FORMS } from '../sim/pathforms.js';
 
@@ -36,7 +37,7 @@ export const KINDS = {
   path: {tab: 'heroes', chip: null, seen: false, what: 'A hero has reached level 10 and can choose a path.'},
   form: {tab: 'heroes', chip: null, seen: true, what: 'A hero has grown into their path\'s higher form at level 40: their page shows its two new skills.'},      // (iq-m5-319, clears once their page is opened)
   rift: {tab: 'map', chip: null, seen: true, what: 'A Hollow Rift has torn open somewhere in the realm, for a few days only.'},      // (M6.5, 3A: the card when watching)
-  stir: {tab: 'map', chip: null, seen: true, what: 'A dungeon near the hall has stood uncleared too long and is stirring: clear it, or its monsters march on the hall.'},      // (sim/monraid.js)
+  stir: {tab: 'map', chip: null, seen: false, what: 'A dungeon near the hall has stood uncleared too long and is stirring: send a squad or the Company to clear it, or its monsters march on the hall. It stays until it is seen to.'},      // (sim/monraid.js)
   season: {tab: 'guild', chip: 'CALENDAR', seen: true, what: 'A season of the year has begun and changes a little of the play.'},      // (M6.4, the turning year)
   pact: {tab: 'guild', chip: 'ALLIES', seen: false, what: 'A friendly guild offers a pact, or an ally calls for help, with a deadline.'},      // (iq-m5-291)
 };
@@ -56,6 +57,8 @@ export function forgetSeen(){ SEEN.set = new Set(); try { localStorage.removeIte
    whose result card waits), beyondSeen (the happenings watched this session), inDungeon (a contract under way) */
 export function waitsOf(G, o = {}){
   const out = []; if (!G || !G.realm) return out; const R = G.realm;
+  { const Z = stirNow(G);      // a dungeon stirring: ahead of anything else, and there until a squad or the Company sees to it, or he lets them come (iq-m5-437: it cleared as any dungeon's page was opened, and he never saw it)
+    if (Z && !Z.dealt) out.push({id: 'stir', key: 'stir:' + Z.s.id + ':' + Z.S.day, text: `${The(Z.s.name)} is stirring. ${hordeAsk(G) ? 'The Steward warns the hall may not hold: clear it in time, or call the Company home.' : 'Clear it in time, or its monsters march on the hall.'}`, btn: 'SEE TO IT', open: {k: 'stirsquad'}}); }
   if (o.haul) out.push({id: 'haul', key: 'haul:' + (o.haul.seed || ''), text: `The contract at ${o.haul.name || 'the dungeon'} is over: its haul waits to be read.`, btn: 'THE HAUL', act: 'haul'});
   { let L = []; try { L = questLog(G); } catch (e) { L = []; }
     const off = L.filter(e => e.group === 'offered' && !isSeen('offer:' + e.key));
@@ -70,10 +73,8 @@ export function waitsOf(G, o = {}){
     if (U && !isSeen(uk)) out.push({id: 'urgent', key: uk, text: `An urgent notice: ${U.name}, while it lasts.`, btn: 'NOTICES', open: {k: 'notices'}}); }
   { const RF = SITES.find(s => s.dyn === 'rift' && s.rift && !s.gone && !isSeen('rift:' + s.id));      // a Hollow Rift open (sim/rifts.js, M6.5 3A)
     if (RF) out.push({id: 'rift', key: 'rift:' + RF.id, text: `A Hollow Rift has torn open: ${RF.name}, grade ${RF.grade}, for a few days only.`, btn: 'SEE IT', open: {k: 'site', id: RF.id}}); }
-  { const ST = ((R.raids || {}).mon || {}).stir, s = ST && siteById(ST.site), k = s && 'stir:' + s.id + ':' + ST.day;
-    if (s && !isSeen(k)) out.push({id: 'stir', key: k, text: `${The(s.name)} is stirring. ${hordeAsk(G) ? 'The Steward warns the hall may not hold: clear it in time, or call the Company home.' : 'Clear it in time, or its monsters march on the hall.'}`, btn: 'SEE IT', open: {k: 'site', id: s.id}}); }
   { const Q = hordeAsk(G), k = Q && Q.P && 'horde:' + Q.P.site + ':' + Math.floor(Q.P.seen);      // on the road, and the hall short
-    if (k && !isSeen(k)) out.push({id: 'stir', key: k, text: `${Q.P.name} is on the road and the hall may not hold. The Company can still be called home.`, btn: 'SEE IT', open: {k: 'group', unit: {k: 'raiders'}}}); }
+    if (k) out.push({id: 'stir', key: k, text: `${Q.P.name} is on the road and the hall may not hold. The Company can still be called home.`, btn: 'SEE IT', open: {k: 'group', unit: {k: 'raiders'}}}); }
   { const YC = R.year && R.year.card; if (YC && !isSeen('season:' + YC.key)) out.push({id: 'season', key: 'season:' + YC.key, text: YC.text, btn: 'CALENDAR', open: {k: 'calendar'}}); }      // a season of the year begun (sim/year.js, M6.4)
   { const TG = R.together, O = TG && TG.offer, C = TG && (TG.calls || []).find(c => !c.answer);      // a pact offered, an ally's call (iq-m5-291)
     if (O) out.push({id: 'pact', key: 'pact:' + O.id + ':' + (O.until || 0), text: `${O.name} offer the guild a pact. Answer within ${Math.max(1, Math.ceil((O.until - (G.clock || 0))/HOUR))} hours.`, btn: 'ALLIES', open: {k: 'allies'}});

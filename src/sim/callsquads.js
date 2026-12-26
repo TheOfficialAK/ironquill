@@ -66,12 +66,12 @@ function leg(g, a, b, at){ if (a === b) return {pts: [placePt(a)], hours: 0, leg
 /* a party's strength in a fight, by the item card's own reckoning (sim/run.js heroFight: gear, path, passives, levels),
    an empty slot filled from the common kit as a run fills it (as sim/ashfall.js warFight): what it deals times what it
    takes, so the Steward's pick is the squad best able to win, never the one with the most heads or levels alone */
-function strength(g, names){ let dps = 0, hps = 0, tough = 0;
+export function strength(g, names){ let dps = 0, hps = 0, tough = 0;
   for (const n of names){ const h = g.heroes[n], lv = h.lv || 1, kit = starterKit(rng(hashSeed('warkit', n, h.cls, lv)), h.cls, lv), G = Object.assign({}, h.gear || {});
     for (const sl of SLOTS) if (!G[sl]) G[sl] = kit[sl]; const F = heroFight(Object.assign({}, h, {gear: G})); const ns = F.ns || 1; dps += (F.dps || 0)*ns; hps += (F.hps || 0)*ns; tough += (F.tough || 0)*ns; }
   return Math.round(Math.sqrt((dps + hps*.5)*tough)*100)/100; }
 /* why a squad cannot answer now (null: it can, from where it is) */
-function busyWhy(g, q){ const T = q.trip, t = g.clock || 0;
+export function busyWhy(g, q){ const T = q.trip, t = g.clock || 0;
   if (!T) return q.resting ? 'resting at the hall: its purse is near empty' : q.raidCall ? 'kept home to guard the hall against raiders' : null;
   if (T.call) return 'already answering a call';
   if (T.hunt) return T.climb ? 'climbing the Unending with the Company' : 'on a beast hunt';
@@ -83,7 +83,7 @@ function busyWhy(g, q){ const T = q.trip, t = g.clock || 0;
   if (A.phase === 'out') return T.urgent ? `on its way to an urgent notice at ${siteWord(T)}` : T.sq ? `on its way to a notice-board job in ${placeName(T.dest)}` : `on its way to a contract at ${siteWord(T)}`;
   return null; }
 /* a squad's road to the call from where it is now: {start, path, legs, hours, from} or null */
-function squadWay(g, q, W){ const t = g.clock || 0; let best = null;
+export function squadWay(g, q, W){ const t = g.clock || 0; let best = null;
   const add = (segs, from) => { if (segs.some(s => !s)) return; const Cm = compose(segs); if (!best || Cm.hours < best.hours) best = {start: t, path: Cm.path, legs: Cm.legs, hours: Cm.hours, from}; };
   const then = (at0, segs) => { if (!W.then) return segs; const L = leg(g, W.node, W.then, at0); return L ? segs.concat([L]) : [null]; };
   if (!q.trip){ const at = Math.max(t, q.readyAt || 0), wait = (at - t)/HOUR, L = leg(g, 'hall', W.node, at); if (!L) return null;
@@ -92,7 +92,7 @@ function squadWay(g, q, W){ const t = g.clock || 0; let best = null;
   for (const o of S.opts){ const at = t + o.hours*HOUR, L = leg(g, o.node, W.node, at); if (!L) continue; add(then(at + L.hours*HOUR, [{pts: o.pts, hours: o.hours}, L]), 'from the road home'); }
   return best; }
 /* what a squad is doing now, in a few words for its row */
-function jobOf(g, q){ const T = q.trip; if (T) return 'on the road home'; const o = q.order || q.steward; const t = g.clock || 0;
+export function jobOf(g, q){ const T = q.trip; if (T) return 'on the road home'; const o = q.order || q.steward; const t = g.clock || 0;
   if ((q.readyAt || 0) > t) return `resting at the hall, ready in ${hrs((q.readyAt - t)/HOUR)} h`;
   return o === 'guard' ? 'guarding the hall' : o === 'train' ? 'training at the hall' : 'at the hall'; }
 function companyJob(g){ const T = g.realm.trip; if (!T) return 'at the hall';
