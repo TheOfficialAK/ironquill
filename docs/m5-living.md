@@ -7635,3 +7635,7 @@ The user: "towns reworked so its more alive"; about twice the people by day in v
 - **Work a frame** against 435 (GitHub, chip on, 11:00, p50 at CPU/4 in ms, means, 435 and 436): Highmoor 102 and 99 (four runs each), Greywater 101 and 100, Hrimgard 99 and 93 (two each); before the longer stays Saltmere 98 and 94, Cinderhold 100 and 105, Millbrook 134 and 127. Not measured on the user's phone.
 - **The workshops only one town has** (LW-SHOPS): about thirty, each with kits and goods of its own (`KIT_OF`, `DISPLAY`; `yields` takes the common sword rack and fallen beam out so a small shed holds its own things, reason `trade`); three new pieces, the salt pan over its fire (`tx_saltboil`), the knot-cord rack (`tx_cordrack`) and the stilt rack (`tx_stiltrack`). **Left plain, too small for more:** the wisp house at Fenwick and the drove yard at Thornby.
 - Check `tools/police/towns436.mjs` and its canary.
+
+## iq-m5-436: the release's own changes (26 Dec)
+
+- The living world's towns (8d14d600d) joined on 435 (2a4b2bc1), its own section above. Only this file clashed; no code was changed in the join.
