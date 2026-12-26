@@ -7607,3 +7607,10 @@ The user: "attackers should be as strong as they would be in dungeons yes, if th
 
 - Joined on 433 (7b5ba40f): the small faults and raids no longer white (258d103e), and the harsher raid loss, stronger hordes and whole raiders (7900b75d); each has its own section above.
 - `tools/washout116.cjs` waits until the dungeon is lit and painted before it reads its quiet floor; its limits (38 over the floor, 150 outright) are the same.
+
+## For the next build: the horde's warning, the damage table, clerics, the high seat (26 Dec)
+
+- **A stirring dungeon.** He was told on 24 Dec he would "see it stirring days ahead and could clear it first". It was one line in the feed and a small line on the map's card that went for good once any dungeon's page was opened, was hidden behind whatever else waited, and never showed on the Company's screen; squads never take a Deathmark dungeon on their own and nothing let him send one. Now the warning stays on the Company's, the map's and the hall's screens until someone is on the way, and opens a page with each squad: whether it is there before the horde sets out, or why it cannot go. Sending it is a squad's ordinary contract at that dungeon; CALL IT BACK until it is there. The Steward never does it for him.
+- **The damage table** reads this fight while a fight is on and the whole dungeon otherwise (THIS FIGHT, TOTAL), with the old holds, so a pause of a moment never swaps it.
+- **Clerics.** `trueHealer` is a cleric; `fills(cls, 'healer')` (a paladin too) still decides whether five may set out. Rival guilds hire by the same reading.
+- **The high seat.** People within .2 of each other in depth were put in order by name whatever stood between them, so anyone walking behind the high table sent Alastair into their place in the list, behind his chair; most seated people in the hall had it at some moment. `steady.js tiePeople` now keeps the seated in their exact place and never takes anyone across a piece that overlaps them.
