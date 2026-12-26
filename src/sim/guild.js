@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { laidLarge } from './dungeon.js';      /* large dungeons truly large (438) */
 import { bringSettle } from './bring.js';
 import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { isFounder, FM_LV, MOMENTS } from './founders.js';      // the founders' moments (1 Dec)
@@ -203,6 +204,9 @@ function intoStash(g, it){
 /* a contract has ended: heroes keep what they wear, the stash takes what was carried home, gold goes into the coffers */
 /* a grand dungeon's clear (sim/trip.js grandOf, iq-m5-126) is worth this much more renown a grand step */
 export const GRAND_RENOWN = .1;
+/* a large dungeon laid truly large (sim/dungeon.js LARGE, 438) takes half as long again: its name is worth the days it
+   costs, so the climb in rank keeps its pace (measured on the long road against 434, 26 Dec) */
+export const LARGE_RENOWN = .3;
 export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
@@ -410,7 +414,7 @@ function settleSite(g, run){
   if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won, !!run.squadName), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first && !s.late)*(s.late ? HIGH.rn : 1)*urgent*(1 + relicPower(g, 'renown'))*(1 + touchK(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))); RL.renown += rn; R.renown = rn;
+  const rn = Math.round(renownFor(s, R, first && !s.late)*(s.late ? HIGH.rn : 1)*urgent*(1 + relicPower(g, 'renown'))*(1 + touchK(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))*(laidLarge(run.ropts) ? 1 + LARGE_RENOWN : 1)); RL.renown += rn; R.renown = rn;
   /* lost: it costs the guild's name instead (realm.js renownLoss), a squad's by its own share; a way in that would not open
      (sim/progress.js) or a guild raid's heart shut by the others' wings is no fault of theirs */
   const beaten = !R.won && run.heroes.filter(h => !h.ally).every(h => h.downed || h.dead), due = R.won || R.noFault ? 0 : Math.round(renownLoss(s, beaten)*(run.renownShare == null ? 1 : run.renownShare)), lost = lossFrom(RL.renown, RL.rank, due);

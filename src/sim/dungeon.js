@@ -93,6 +93,8 @@ export const LARGE = {gen: 7, rooms: [0, 10, 15], map: [0, 24, 38], more: [1, 1.
   grow: [0, 1, 2], way: [0, 1, 1], side: [0, 0, 1],
   hall: [null, [19, 23, 13, 15], [25, 29, 16, 18]],      // the great hall every one of its floors has (the user, 26 Dec: "each floor room/hallways etc are larger", "the mines of moria type of vibe"): its length and breadth
   quiet: .22, hush: .2, host: 1.35, court: 1.7};      // monsters met in companies with quiet between: this share of its rooms nearly empty, the rest fuller, the great hall fullest
+/* a contract's options for a dungeon laid truly large, before any floor is (the summary's time, the renown) */
+export const laidLarge = o => !!(o && o.gen >= LARGE.gen && o.grand && !(o.where && o.where.band));
 export const largeOf = opts => (opts.gen || 1) >= LARGE.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) ? Math.min(2, opts.grand || 0) : 0;
 const deepOn = opts => (opts.gen || 1) >= DEEP.gen && opts.sprawl && !opts.deepOff && !(opts.where && opts.where.band) && (DEEP.big > 0 || DEEP.more !== 1);
 /* the reward split (wishlist item 1, his words: "the balancing is just by default the typical amount gained to be split amongst
