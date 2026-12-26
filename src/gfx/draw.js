@@ -43,6 +43,7 @@ export function blit(g, n, x, y, s){ const m = META[n]; if (!m) return; const [s
 export function nine(g, n, x, y, w, h, k, style){
   const MS = globalThis.__IQ_MEASURE; if (MS && n !== 'slate'){ if (y > MS.lim) MS.tail = true; else if (y + h > MS.max) MS.max = y + h; }
   const A = globalThis.__IQ_AUDIT; if (A && A.on) A.boxes.push({n, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h)});
+  const PL = globalThis.__IQ_PLATES; if (PL) PL.push({g, x, y, w, h});      /* (only while something is pressed: what the press may light, view/tapfeel.js plateOf) */
   if (n === 'slate' || n === 'plate'){ ironFrame(g, style || n, x, y, w, h); return; }      /* iron and brass (the owner's pick, 14 Dec): the menus' frames in code, gfx/iron.js; style 'brass', 'tabOn', 'nav' or 'head' */
   const [sx, sy, sw, sh] = META[n]; k = k || 5;
   const cx = [0, k, sw - k, sw], dx = [x, x + k, x + w - k, x + w], cy = [0, k, sh - k, sh], dy = [y, y + k, y + h - k, y + h];

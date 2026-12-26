@@ -178,7 +178,7 @@ export function lairFrom(info, L, data){
   const torch = people[1] || people[0];
   const mistA = mistStrip(260, 26, 51, '#9ad8d0', 1.6), mistB = mistStrip(260, 20, 63, '#c8e8e4', 1.6), sparks = new Parts(40), motes = new Parts(30), drips = new Parts(4);
   const blink = t => { const k = t % 5.3; return k < .14 || (k > 2.6 && k < 2.7 && Math.floor(t/5.3) % 3 === 0); };
-  return {id: 'lair', title: 'forge', tag: '#a8e0d8', band: [80, 224], parts: {L, data},
+  return {id: 'lair', title: 'forge', band: [80, 224], parts: {L, data},
     layers: [{c: L.dim, live: 'deep'}, {c: L.bars, live: 'front'}],
     live(which, g, t, dt, still){
       const f = still ? .6 : FLICK(t), wave = k => still ? .55 : Math.max(0, Math.sin(t*1.5 - k*.5));
@@ -273,7 +273,7 @@ export const NIGHT_LAYERS = ['room', 'front'];
 const SIL = new Map();
 export function nightFrom(info, L, data){
   const embers = new Parts(70), flick = t => .78 + .22*(Math.sin(t*9.1)*.4 + Math.sin(t*14.3 + 1)*.3 + vnoise(t*6, 0, 4)*.6);
-  return {id: 'night', title: 'forge', tag: '#d8b498', band: [60, 214], flick, parts: {L, data},
+  return {id: 'night', title: 'forge', band: [60, 214], flick, parts: {L, data},
     layers: [{c: L.room, live: 'room'}, {c: null, live: 'heroes'}, {c: L.front, live: 'front'}],
     live(which, g, t, dt, still, now){ const f = still ? 1 : flick(t), [fx, fy] = data.fire, I = now || info;
       if (which === 'heroes'){ const pose = globalThis.__IQ_NIGHTPOSE || 'back', kinds = companyKinds(I).slice(0, 4);      // the Company as C's dark, rim-lit shapes (iq-m5-394)

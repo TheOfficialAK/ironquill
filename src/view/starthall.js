@@ -122,7 +122,7 @@ export function* buildHall(info, night = false){
 }
 export function hallFrom(info, L, data){ const night = !!data.night, st = data.st == null ? 2 : data.st, S = {ban: cloth(info.design || {div: 'plain', em: 'quill'}, info.cols || ['#1e2a5a', '#e8b04a'], 6, 14, 'hang'),
     people: realCompany(info, [53, 66, 79, 92], 196, () => night ? {lx: 1, night: true, rims: [{side: 1, col: '#9aaae0', col2: '#3a4270', below: 18}, {side: -1, col: '#ffb870', col2: '#8a4a36', below: 26}]} : {lx: -1})};
-  return {id: 'hall', title: 'forge', tag: night ? '#b4c4ee' : '#fff4d8', band: [96, 210], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
+  return {id: 'hall', title: 'forge', band: [96, 210], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
     live(which, g, t, dt, still){ const f = .5 + .5*(Math.sin(t*7.3)*.45 + Math.sin(t*12.1 + 1)*.25);
       if (night){ for (let k = 0; k < 6; k++){ const x = Math.floor(hash(k, 1, 98)*SW), y = Math.floor(hash(k, 2, 98)*RID); dot(g, x, y, '#fffbe8', Math.max(0, Math.sin(t*1.7 + k*2.1))); }
         if (st >= 1) for (const lx of [36, 107]){ flame(g, lx - 1, 165, 3, 4, t + lx, lx); halo(g, lx, 163, 12, '255,170,80', .14 + .06*f); }

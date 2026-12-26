@@ -125,7 +125,7 @@ export function wayFrom(info, L, data){ const mode = data.mode || 'day', night =
   const xs = camp ? [62, 75, 88, 101] : [62, 73, 84, 95], foot = camp ? 199 : 195;
   const people = realCompany(info, xs, foot, () => !night ? {lx: -1} : camp ? {lx: -1, night: true, rims: [{side: -1, col: '#ffb070', col2: '#8a4a36', below: 26}, {side: 1, col: '#9aaae0', col2: '#3a4270', below: 18}]}
     : {lx: 1, night: true, rims: [{side: 1, col: '#9aaae0', col2: '#3a4270', below: 18}, {side: -1, col: '#ffc890', col2: '#7a4a36', below: 24}]});
-  return {id: camp ? 'camp' : night ? 'waynight' : 'road', title: 'forge', tag: night ? '#b4c4ee' : '#fff2d0', band: [96, 210], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
+  return {id: camp ? 'camp' : night ? 'waynight' : 'road', title: 'forge', band: [96, 210], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
     live(which, g, t, dt, still){
       if (!night){
         // a cloud's shadow drifting over the fields; birds

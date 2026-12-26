@@ -15,7 +15,7 @@ import { topFade, TOP_FADE } from './topfade.js';      // the gentle fade at the
 import { MAKERS, BUILDERS, SCENE_KINDS, sceneOf, SW, SH } from './startscenes.js';
 import { TITLE, titleImage, canvasOf, nightSky, hex, mix, css, R } from './startkit.js';
 import { text, textWidth, wrap } from '../gfx/font.js';
-import { doubled, doubledWidth } from '../gfx/bigtext.js';
+import { doubled, doubledWidth, rimmed } from '../gfx/bigtext.js';
 import { setGuildName, fillGuild } from '../sim/guildname.js';
 import { dateWord } from '../sim/calendar.js';
 import { cloth } from './bannerart.js';
@@ -144,7 +144,6 @@ function gateLines(w){ const G = START.gate; if (!G) return [];
    frame was skipped (the cap, or a still frame with nothing new) */
 const TC = {c: null}, COMP = {c: null, g: null}, PANEL = {c: null}, NIGHT = {c: null};
 const ease = v => { v = Math.max(0, Math.min(1, v)); return v*v*(3 - 2*v); };
-const tagMix = (to, q) => '#' + mix(hex(DIM), hex(to), q).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 /* the panel behind the card's words: a translucent dark that fades out over its last few units, no edge (made once a size) */
 function softPanel(w, h){ const c = canvasOf(w, h), g = c.getContext('2d'), im = g.createImageData(w, h), F = 9;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const d = Math.min(x + .5, w - x - .5, y + .5, h - y - .5), t = Math.min(1, d/F), a = .32*t*t*(3 - 2*t), i = (y*w + x)*4;
@@ -206,7 +205,8 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   ug.clearRect(0, 0, ug.canvas.width, ug.canvas.height); S.hits = [];
   const W = ug.canvas.width, tagY = Math.round((ty + TITLE.h - 2)*k/dev.us) + 3;
   if (!S.bare){ ug.globalAlpha = ca; card(ug, L.card, W, ready, p); ug.globalAlpha = 1; }      // (bare: the launch screen's picture, tools/openshots.mjs: the card's words differ by save)
-  text(ug, 'A GUILD THAT RUNS ITSELF', W/2, tagY, sc && sc.tag ? dawning ? tagMix(sc.tag, ease((S.cross - .5)/.25)) : sc.tag : DIM, 'center');
+  // (441) struck like the title, pale gold with its dark edge all round, the same on every page, by night and through every fade
+  rimmed(ug, 'A GUILD THAT RUNS ITSELF', W/2, tagY, '#fff2c4', 'center', {bold: true, rim: '#2a1606'});
   ctx.drawImage(ug.canvas, 0, 0, ug.canvas.width*dev.us, ug.canvas.height*dev.us);
   topFade(ctx, dev.W, dev.us);      // the scene eased in under iOS's black status bar, never cut hard against it (the user's point 14, iq-m5-136)
   if (S.exit >= 0){ ctx.fillStyle = `rgba(7,6,10,${Math.min(1, S.exit/START_TUNE.fadeOut).toFixed(3)})`; ctx.fillRect(0, 0, dev.W, dev.H); }
@@ -216,36 +216,38 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   if (ready && auto() && !S.test) startContinue();
   return true;
 }
+/* a line of the card, on the scene itself but for a soft shade: small letters with a dark edge all round (441), read on a bright court or on snow */
+const say = (g, str, x, y, col, align) => rimmed(g, str, x, y, col, align);
 function card(g, C, W, ready, p){
   const S = START, I = S.info || {}, x = C.M, y = C.top;
   const A = globalThis.__IQ_AUDIT; if (A && A.on) A.boxes.push({n: 'plate', x: 0, y: y - 4, w: W, h: g.canvas.height - y + 4});      // the card's ground: its words sit on the scrim
   // the guild's banner, hanging; the name at twice the size, the rank and the realm's date
   const ban = cloth(I.design || {div: 'plain', em: 'quill'}, I.cols || ['#1e2a5a', '#e8b04a'], 13, 15, 'hang'); g.imageSmoothingEnabled = false;
   g.fillStyle = R.wood[2]; g.fillRect(x - 1, y, 30, 2); g.drawImage(ban, x, y + 2, ban.width*2, ban.height*2);
-  { const nm = fillGuild('«G»').toUpperCase(); if (C.tx + doubledWidth(nm) <= W - C.M) doubled(g, nm, C.tx, y + 3, CREAM); else text(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
-  const rk = `Rank ${I.rank || 'F'}`, rw = text(g, rk, C.tx, y + 22, GOLD); text(g, dateWord(I.day || 1), C.tx + rw + 8, y + 22, DIM);
+  { const nm = fillGuild('«G»').toUpperCase(); if (C.tx + doubledWidth(nm) <= W - C.M) doubled(g, nm, C.tx, y + 3, CREAM); else say(g, nm, C.tx, y + 7, CREAM); }      // a long name at the plain size, never past the card's edge
+  const rk = `Rank ${I.rank || 'F'}`, rw = say(g, rk, C.tx, y + 22, GOLD); say(g, dateWord(I.day || 1), C.tx + rw + 8, y + 22, DIM);
   let ly = y + 38;
   if (C.ask){ askCard(g, C, W, x, ly); verPlate(g, W, C); return; }
-  for (const l of C.lines){ text(g, l, x, ly, DIM); ly += 10; }
+  for (const l of C.lines){ say(g, l, x, ly, DIM); ly += 10; }
   ly += 8;
-  if (C.gate){ const G = S.gate; for (const l of C.gl) { text(g, l, W/2, ly, G.mode === 'error' || G.hold === 'lost' ? RED : DIM, 'center'); ly += 10; }
+  if (C.gate){ const G = S.gate; for (const l of C.gl) { say(g, l, W/2, ly, G.mode === 'error' || G.hold === 'lost' ? RED : DIM, 'center'); ly += 10; }
     if (G.hold === 'finding'){}
     else if (G.mode === 'error' || G.hold === 'lost') button(g, W/2, ly + 2, 'TRY AGAIN', () => G.retry && G.retry());
     else if (!G.busy) button(g, W/2, ly + 2, 'SIGN IN WITH GOOGLE', () => G.signIn && G.signIn());
-    C.el.forEach((l, i) => text(g, l, W/2, ly + 32 + i*10, RED, 'center')); }
+    C.el.forEach((l, i) => say(g, l, W/2, ly + 32 + i*10, RED, 'center')); }
   else if (ready){ button(g, W/2, ly, I.fresh ? 'BEGIN' : 'CONTINUE', () => startContinue(), true);
     // (iq-m5-223) the two saves: small and quiet below CONTINUE, never while loading, NEW GAME never on a new guild's BEGIN
     let sy = ly + 30; const sv = S.saves;
     if (sv && !I.fresh){ quiet(g, W/2, sy, 'NEW GAME', () => openAsk('new')); sy += 20; }
-    if (sv && sv.other){ quiet(g, W/2, sy, 'SWITCH TO PREVIOUS GUILD', () => openAsk('switch')); sy += 20; for (const l of C.ol){ text(g, l, W/2, sy - 4, FAINT, 'center'); sy += 10; } } }
-  else { const st = STEPS.find(s => (S.p[s.id] || 0) < 1), bw = C.aw; text(g, st ? st.word : 'Ready', x, ly, DIM);
+    if (sv && sv.other){ quiet(g, W/2, sy, 'SWITCH TO PREVIOUS GUILD', () => openAsk('switch')); sy += 20; for (const l of C.ol){ say(g, l, W/2, sy - 4, FAINT, 'center'); sy += 10; } } }
+  else { const st = STEPS.find(s => (S.p[s.id] || 0) < 1), bw = C.aw; say(g, st ? st.word : 'Ready', x, ly, DIM);
     g.fillStyle = '#1a1624'; g.fillRect(x, ly + 10, bw, 6); g.fillStyle = '#3a3450'; g.fillRect(x, ly + 10, bw, 1);
     const segs = Math.floor((bw - 2)/6), on = Math.floor(p*segs); for (let i = 0; i < on; i++){ g.fillStyle = i === on - 1 ? '#fff2a8' : i % 2 ? '#d8a83a' : '#f2d266'; g.fillRect(x + 1 + i*6, ly + 12, 5, 3); } }
   verPlate(g, W, C);
 }
 /* the version at the foot, a plate to tap for a newer build (iq-m5-241, view/update.js): only once the game is in charge of taps */
 function verPlate(g, W, C){ const y = g.canvas.height - 16 - (C.bottom || 0), th = globalThis.__IQ_THUMB || 40;
-  versionPlate(g, W/2, y, th, START.hits, () => START.onVersion && START.onVersion(), text, textWidth); const z = START.hits[START.hits.length - 1]; z.y = Math.min(z.y, g.canvas.height - (C.bottom || 0) - 2 - z.h); delete z.tip; }      // (its tap kept above the home indicator, grown up from there; no tip on the start page, which draws none)
+  versionPlate(g, W/2, y, th, START.hits, () => START.onVersion && START.onVersion(), say, textWidth); const z = START.hits[START.hits.length - 1]; z.y = Math.min(z.y, g.canvas.height - (C.bottom || 0) - 2 - z.h); delete z.tip; }      // (its tap kept above the home indicator, grown up from there; no tip on the start page, which draws none)
 /* (iq-m5-223) the two saves. A quiet button: the plain letters, a thin frame, no gold */
 function quiet(g, cx, y, label, fn){ const tw = textWidth(label), w = Math.max(96, tw + 20), h = 16, x = Math.round(cx - w/2); y = Math.round(y);
   g.fillStyle = 'rgba(20,16,32,.55)'; g.fillRect(x, y, w, h); g.fillStyle = '#4a4262'; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);
@@ -262,10 +264,10 @@ function holdStep(){ const A = START.ask, H = START.holding; if (!A || !H || A.b
   Promise.resolve(START.saves && START.saves.go ? START.saves.go(A.kind, held, wipe) : {ok: false, why: 'Nothing was changed.'}).then(r => {
     if (START.ask !== A) return; if (!r || !r.ok){ A.busy = !!(r && r.partial); A.err = (r && r.why) || 'Nothing was changed.'; A.held = 0; } }, e => { if (START.ask !== A) return; A.busy = false; A.held = 0; A.err = 'Nothing was changed: ' + (e && e.message || 'it did not go through') + '.'; }); }
 function askCard(g, C, W, x, ly){ const A = START.ask, w2 = C.aw2;
-  text(g, w2.title, x, ly, GOLD); ly += 14;
-  for (const l of C.al){ if (l) text(g, l, x, ly, CREAM); ly += 10; } ly += 8;
+  say(g, w2.title, x, ly, GOLD); ly += 14;
+  for (const l of C.al){ if (l) say(g, l, x, ly, CREAM); ly += 10; } ly += 8;
   holdButton(g, W/2, ly, A.busy ? 'KEEPING BOTH SAFE...' : w2.hold, A.busy ? 1 : Math.min(1, (A.held || 0)/TWO.hold)); ly += 30;
-  for (const l of C.ae){ text(g, l, W/2, ly, RED, 'center'); ly += 10; } if (C.ae.length) ly += 4;
+  for (const l of C.ae){ say(g, l, W/2, ly, RED, 'center'); ly += 10; } if (C.ae.length) ly += 4;
   if (!A.busy) quiet(g, W/2, ly, 'CANCEL', closeAsk); }
 /* the button that confirms: dark until held, the gold filling it from the left as the finger stays down */
 function holdButton(g, cx, y, label, f){ const w = Math.max(160, doubledWidth(label) + 24), x = Math.round(cx - w/2), h = 24; y = Math.round(y);

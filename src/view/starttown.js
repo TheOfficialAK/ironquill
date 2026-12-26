@@ -196,7 +196,7 @@ export function townFrom(info, L, data){
   // the pair who stroll: walking either way, and stood at each end (the well, the inn's lanterns), each beat drawn once
   const pair = C.slice(idle.length).map((m, i) => Object.assign({i}, ...[['out', 'walk', 88], ['home', 'walk', -88], ['well', 'arms', 30 - i*50], ['inn', 'talk', i ? -40 : 34]].map(([k, pose, yaw]) => ({[k]: posed({company: [m]}, {1: [[0, 0, yaw, pose, k === 'inn' ? .2 : .1]]}, () => lit({x: k === 'inn' ? 40 : k === 'well' ? 110 : 74}), [.4, .5])[0]}))));
   const sm = CAM.at(INN(.5, IN.d/2 + .1, IN.h + IN.ri + 1)), wins = data.wins || [];
-  return {id: 'town', title: 'forge', tag: '#b4c4ee', band: [84, 222], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
+  return {id: 'town', title: 'forge', band: [84, 222], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
     live(which, g, t, dt, still){
       for (let k = 0; k < 6; k++){ const x = Math.floor(hash(k, 1, 95)*100), y = 8 + Math.floor(hash(k, 2, 95)*76); dot(g, x, y, '#fffbe8', Math.max(0, Math.sin(t*1.6 + k*2.2))); }
       // the inn's chimney smoke, slow and thin

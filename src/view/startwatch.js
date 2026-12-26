@@ -84,7 +84,7 @@ export function* buildWatch(info){
 export function watchFrom(info, L, data){ const st = data.st == null ? 2 : data.st;
   const ban = cloth(info.design || {div: 'plain', em: 'quill'}, info.cols || ['#1e2a5a', '#e8b04a'], 8, 18, 'hang');
   const people = realCompany(info, [46, 61, 76, 91], 195, () => ({lx: 1, night: true, rims: [{side: 1, col: '#ffb070', col2: '#8a4a36', below: 26}, {side: -1, col: '#9aaae0', col2: '#3a4270', below: 18}]}));
-  return {id: 'watch', title: 'forge', tag: '#b4c4ee', band: [96, 210], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
+  return {id: 'watch', title: 'forge', band: [96, 210], parts: {L, data}, layers: [{c: L.base, live: 'all'}],
     live(which, g, t, dt, still){ const f = .5 + .5*(Math.sin(t*8.3)*.45 + Math.sin(t*13.1 + 1)*.25);
       // stars twinkling, the town's windows flickering now and then
       for (let k = 0; k < 6; k++){ const x = Math.floor(hash(k, 1, 99)*SW), y = Math.floor(hash(k, 2, 99)*118); dot(g, x, y, '#fffbe8', Math.max(0, Math.sin(t*1.7 + k*2.1))); }

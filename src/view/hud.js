@@ -208,7 +208,7 @@ import { handbookSheet } from './handbooksheet.js';
 import { gateAsk } from '../sim/gatebeast.js';      // a great beast coming for the hall (its card, sim/gatebeast.js)
 import { bannerSheet } from './bannersheet.js';      // the guild's banner designer (iq-m5-066e)
 import { flagAt } from './bannerart.js';
-import { guildCols, heraldryOf, finishOf, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost } from '../sim/livery.js';
+import { guildCols, heraldryOf, finishOf, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost, lowerA } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
 import { upAgain, stewardFeast, stewardPreview, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
 import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
@@ -1334,7 +1334,7 @@ export class Hud {
           T(g, F.name, x + 15, ly + 3, up ? GREEN : CREAM); E.forEach((l, i) => T(g, l, x + 15, ly + 13 + i*10, up ? GREEN : DIM)); L.forEach((l, i) => T(g, l, x + 15, ly + 13 + (E.length + i)*10, FAINT)); this.tipHit(x + 8, ly, w - 24 - sw, bh, 'roomFinish:' + m.id);
           if (got) T(g, st, x + w - 14, ly + 3, up ? GREEN : GOLD, 'right');
           else { chip(this, g, x + w - 12 - sw, ly + Math.round((bh - 14)/2), st, () => { const buy = () => { const no = buyFinish(G, m.id, k, 'you', maxTier(m.id)); if (no) this.note = {text: no, t: 0}; else { save(); this.note = {text: `${F.name}: ordered. Up in about ${F.days} days.`, t: 0}; } };
-            if (why){ buy(); return; } askFirst(this, {title: `Order ${F.name} for ${the(ROOMS[m.id].name)}?`, lines: [`${whole(cost)} gold is spent now; it is up in about ${F.days} days.`], yes: 'ORDER IT', act: buy}); }, why ? FAINT : GOLD);      /* (asked first, iq-m5-406) */ this.withTip('roomFinish:' + m.id); }
+            if (why){ buy(); return; } askFirst(this, {title: `Order ${lowerA(F.name)} for ${the(ROOMS[m.id].name)}?`, lines: [`${whole(cost)} gold is spent now; it is up in about ${F.days} days.`], yes: 'ORDER IT', act: buy}); }, why ? FAINT : GOLD);      /* (asked first, iq-m5-406) */ this.withTip('roomFinish:' + m.id); }
           ly += bh + 3; } }
       this.hits.push({x, y, w, h, fn: () => {}}); return; }
     T(g, 'NEXT', x + 10, ly, FAINT); ly = para(R.eff(t + 1), x + 46, ly, w - 56, GREEN) + 8;

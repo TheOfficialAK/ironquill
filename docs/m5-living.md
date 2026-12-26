@@ -7772,6 +7772,11 @@ The user's photo, 27 Dec: a cleric calling the party in as a tank does. The cry 
 - Still one draw a pick; no fight, pace, drop or save changes. `run.js bubble` drops anything that slips past.
 - Counts only; the lines are private.
 
+## Words that can be read, and a press that stays on its button (for iq-m5-441)
+- The start page's small lines (the line under the title, the card's, the version) are pale letters with a dark edge all round (`gfx/bigtext.js rimmed`), read against every painted page, by day, by night, in snow and as one page fades into the next (`tools/startwords.mjs`); the per-page colours are gone, and the pictures iOS shows while the app opens are made again to match.
+- Dark letters never carry the drawer's dark shadow (`gfx/font.js darkInk`): the keepers' bubbles and the war's.
+- A press lights the plate that was drawn, found among the plates of that frame (`view/tapfeel.js plateOf`), never the grown tap area; a row or a tab with no plate lights its words; nothing stays lit once the page changes under the finger. Held by `tools/police/press441.mjs` and `tools/police/words441.mjs`, each with its canary.
+
 ## iq-m5-441: the release's own changes (27 Dec)
 - Joined who holds the hall, Alastair in his bed and the battle calls onto 440. The raid read and the raid itself take their raiders from a guild's hands at home (`rivals.js homeHands`), and the line is made for them (`defence.js raidNeed`).
 - The Company called home against a horde and taken back (439): the Steward weighs the line again, and the squads he had already called stand in it first (`raidcall.js monCallRead`, `P.again`); the Company's share of the reading is `defence.js weigh`'s (`monraid.js callForHorde`, `coAdd`).

@@ -485,7 +485,7 @@ export function fromParts(info, L, data){
   const WR = day ? [176, 202, 232] : [236, 168, 150];      // what the water gives back of the sky
   const ripple = water.length && wy1 > wy0 ? new ImageData(SW, wy1 - wy0) : null;
   return {
-    id: day ? 'road' : 'dawn', title: 'forge', tag: day ? '#d8e2f0' : '#e8c8b8', band: [90, 214], parts: {L, data},
+    id: day ? 'road' : 'dawn', title: 'forge', band: [90, 214], parts: {L, data},
     layers: [{c: L.sky, live: 'sky'}, {c: L.far}, {c: L.hills}, {c: L.main, live: 'main'}, {c: L.near}],
     /* the live bits, drawn on the live canvas of their layer each frame */
     live(which, g, t, dt, still){
