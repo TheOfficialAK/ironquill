@@ -204,9 +204,9 @@ function intoStash(g, it){
 /* a contract has ended: heroes keep what they wear, the stash takes what was carried home, gold goes into the coffers */
 /* a grand dungeon's clear (sim/trip.js grandOf, iq-m5-126) is worth this much more renown a grand step */
 export const GRAND_RENOWN = .1;
-/* a large dungeon laid truly large (sim/dungeon.js LARGE, 438) takes half as long again: its name is worth the days it
-   costs, so the climb in rank keeps its pace (measured on the long road against 434, 26 Dec) */
-export const LARGE_RENOWN = .5;
+/* a large dungeon laid truly large (sim/dungeon.js LARGE, 438) takes 1.4 to 1.7 times as long: its name is worth the days it
+   costs, so the climb in rank keeps its pace (measured on the long road on 437's code, 27 Dec: at .5 the guild fell behind) */
+export const LARGE_RENOWN = .7;
 export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
