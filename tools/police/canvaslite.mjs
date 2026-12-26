@@ -28,6 +28,7 @@ function blend(d, j, r, g, b, a, op, ga){
   if (op === 'source-atop'){ const sa = a/255; if (!d[j + 3]) return; d[j] = r*sa + d[j]*(1 - sa); d[j + 1] = g*sa + d[j + 1]*(1 - sa); d[j + 2] = b*sa + d[j + 2]*(1 - sa); return; }
   if (op === 'destination-out'){ d[j + 3] = d[j + 3]*(1 - a/255); return; }
   if (op === 'destination-in'){ d[j + 3] = d[j + 3]*(a/255); return; }
+  if (op === 'multiply'){ const sa = a/255; d[j] *= 1 - sa + sa*r/255; d[j + 1] *= 1 - sa + sa*g/255; d[j + 2] *= 1 - sa + sa*b/255; return; }
   if (op === 'lighter'){ const sa = a/255; d[j] += r*sa; d[j + 1] += g*sa; d[j + 2] += b*sa; d[j + 3] = Math.max(d[j + 3], a); return; }
   const sa = a/255, da = d[j + 3]/255, ra = sa + da*(1 - sa); if (ra <= 0) return;
   d[j] = (r*sa + d[j]*da*(1 - sa))/ra; d[j + 1] = (g*sa + d[j + 1]*da*(1 - sa))/ra; d[j + 2] = (b*sa + d[j + 2]*da*(1 - sa))/ra; d[j + 3] = ra*255; }

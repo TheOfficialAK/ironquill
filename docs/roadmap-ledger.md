@@ -427,3 +427,4 @@ CLERIC-SQUADS | A paladin is no true healer: a squad without a cleric still take
 SEAT-ORDER | Nobody drawn behind their own seat as someone passes | the user, 26 Dec: "alastair flickers behind the seat" | built | src/view/steady.js peopleOrder; tools/police/tie437.mjs | iq-m5-437
 START-WORDS | The start page's small lines read on every painted page, by day, by night and in snow | the user, 27 Dec: "the text 'a guild…' is not legible" | built | src/gfx/bigtext.js rimmed, src/view/startpage.js; tools/startwords.mjs, tools/police/words441.mjs | iq-m5-441
 DARK-WORDS | Dark words on a light bubble carry no dark shadow | the user, 27 Dec, of a keeper's bubble | built | src/gfx/font.js darkInk; tools/police/words441.mjs | iq-m5-441
+PRESS-LIGHT | A press lights the button and nothing past its edges, and goes out when the page changes | the user, 27 Dec: "can we avoid these glowing boxes" | built | src/view/tapfeel.js plateOf; tools/police/press441.mjs | iq-m5-441

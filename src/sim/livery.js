@@ -95,7 +95,7 @@ export function whyNotFinish(g, room, k, maxT){
   if (((g.rooms || {})[room] || 0) < maxT) return 'Finishing touches come once the room is built to its top tier.';
   if ((roomsOf(g)[room] || {})[k]) return 'It is up already.'; if ((g.gold || 0) < finishCost(g, k)) return 'Not enough gold.'; return null;
 }
-const lowerA = s => s[0].toLowerCase() + s.slice(1);      // (a touch's name inside a line: "the guild orders a great hearth")
+export const lowerA = s => s[0].toLowerCase() + s.slice(1);      // (a touch's name inside a line: "the guild orders a great hearth")
 export function buyFinish(g, room, k, by, maxT){
   const why = whyNotFinish(g, room, k, maxT); if (why) return why; const F = finishOf(room, k), cost = finishCost(g, k), H = nowHour(g), R = roomsOf(g);
   trePay(g, cost, 'livery', `${F.name} for the ${roomWord(room)}`); (R[room] || (R[room] = {}))[k] = {start: H, ready: H + F.days*24, by};
