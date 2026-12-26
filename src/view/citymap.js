@@ -2810,7 +2810,7 @@ const DISPLAY = {
   eggerhut: {yields: ['f_sacks'], wall: ['ropecoil', 'creels'], floor: [], hang: [['wd_straps', 0], ['wd_lanterns', 0]]},
   icehut: {yields: ['f_barrels'], wall: ['fishrack'], floor: ['ox_iceblocks'], hang: [['wd_tools', 0], ['wd_net', 0]]},
   hedgeshed: {yields: ['f_sacks'], wall: ['hx_toolwall', 'ox_withybundles', 'ox_withybundles'], floor: [], hang: [['wd_tools', 0], ['wd_straps', 0]]},
-  cartyard: {yields: ['f_barrels'], wall: ['hx_toolwall', 'hx_saddlerack'], floor: ['tx_wheelwright'], hang: [['wd_straps', 0], ['wd_tools', 0], ['wd_shoes', 0]]},
+  cartyard: {yields: ['f_barrels', 'f_bench'], wall: ['hx_toolwall', 'hx_saddlerack'], floor: ['tx_wheelwright'], hang: [['wd_straps', 0], ['wd_tools', 0], ['wd_shoes', 0]]},
   sluicehouse: {yields: ['f_sacks'], wall: ['hx_toolwall', 'chainwinch', 'ropecoil'], floor: [], hang: [['wd_tools', 0], ['wd_lanterns', 0]]},
   shearbarn: {yields: [], wall: ['ox_woolweigh'], floor: ['ox_shearingboard', 'balelot'], hang: [['wd_tools', 0], ['wd_straps', 0]]},
   fold: {wall: ['hx_hayrack', 'ox_hurdles'], floor: [], hang: [['wd_straps', 0]]},

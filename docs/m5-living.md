@@ -7639,3 +7639,4 @@ The user: "towns reworked so its more alive"; about twice the people by day in v
 ## iq-m5-436: the release's own changes (26 Dec)
 
 - The living world's towns (8d14d600d) joined on 435 (2a4b2bc1), its own section above. Only this file clashed; no code was changed in the join.
+- Mended after the first full run (51918379086): in Ashby the cart yard's new tool wall stood before its bench. The common bench gives way to the yard's own tools, as the drift store's does (`view/citymap.js DISPLAY.cartyard.yields`); every other place is laid out exactly as before.
