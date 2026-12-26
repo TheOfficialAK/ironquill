@@ -59,9 +59,9 @@ export function massStep(S, A, dt, g){ const M = A.mass, c = S.c; if (!M) return
     for (const G of M.groups){ G.t++; G.ws = G.ws.filter(w => w.cast === A.key && !w.gone || drop(S, A, M, w)); }      /* (called to the ring or the butts, or their day went on) */
     if (M.guests) M.guests = M.guests.filter(([w, i]) => w.pf && w.pf.act === M.o.act && c.walkers.get(w.id) === w || (M.held.delete(i), false));
     M.groups = M.groups.filter(G => G.ws.length); A.crowd = A.crowd.filter(w => w.cast === A.key); }
-  const n = due(S, M, A.k), have = size(M), pace = M.fill*M.secs/Math.max(4, M.want/2.4);
-  if ((M.gap -= dt) <= 0){ M.gap = pace*(.5 + rnd());
-    if (have < n) bring(S, A, M, n - have); else { const old = M.groups.filter(G => G.t > (have > n + 2 ? 0 : G.stay) && G.ws.every(settled)); if (old.length) send(S, A, M, have > n + 2 ? pick(old) : old[0]); if (have <= n + 2) M.gap *= 2.5; } }
+  const n = due(S, M, A.k), have = size(M), over = have > n + Math.min(2, M.want/20), pace = M.fill*M.secs/Math.max(4, M.want/2.4);
+  if ((M.gap -= dt) <= 0){ M.gap = pace*(.5 + rnd())*(Math.abs(n - have) > 2 ? .4 : 1);      // (behind the hour, coming or going: sooner)
+    if (have < n) bring(S, A, M, n - have); else { const old = M.groups.filter(G => G.t > (over ? 0 : G.stay) && G.ws.every(settled)); if (old.length) send(S, A, M, over ? pick(old) : old[0]); if (!over) M.gap *= 2.5; } }
   // small things done: a word with who they came with, pointing something out, a cup raised, a child's hop
   M.act = M.act.filter(a => { if ((a.t -= dt) > 0 && settled(a.w) && a.w.cast === A.key) return true; for (const w of a.ws) if (w.mass){ w.look = w.mass.see; if (w.anim.work === a.pose) w.anim.work = null; } if (a.end && a.w.mass && a.w.cast === A.key) a.end(a.w); return false; });
   if (M.groups.length && rnd() < dt*(.25 + M.groups.length*.045)){ const G = pick(M.groups), w = pick(G.ws); if (settled(w) && !w.anim.work && !M.act.some(a => a.ws.includes(w))){ const q = G.ws.find(v => v !== w && settled(v) && !v.anim.work), arm = !w.hold, r = rnd();
