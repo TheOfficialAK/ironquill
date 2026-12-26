@@ -3,6 +3,7 @@
    caster's answer (grandBack); a fight going badly says nothing of it. Short, in each voice. Kept private (the user: the
    chatter stays a mystery): docs count them only. Cosmetic: said through sim/run.js grandSay on the banter stream (run.br)
    and the talk memory, never run.r. */
+import { inPlace } from './fightplace.js';
 import { voiceFor, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { RARE } from './skills.js';
 import { SUB_SKILLS } from './subclasses.js';
@@ -57,5 +58,5 @@ const tierOf = id => { if (!TIER){ TIER = {}; for (const c in RARE) for (const i
 export const isForm = sid => !!FORM_SKILLS[sid];
 export function isGrand(sid){ if (FORM_SKILLS[sid]) return true; const t = tierOf(sid); if (t === 'M' || t === 'L' || t === 'A') return true; const S = SUB_SKILLS[sid]; return !!(S && S.row && S.row[1] >= 30); }
 const mem = run => run.vmem || (run.vmem = newTalkMem());
-export function grandLine(run, h, kind){ const B = GRAND_TALK[kind], L0 = B[voiceFor(h)] || B.stoic, M = mem(run), L = L0.filter(t => !saidLately(M, t)); if (!L.length) return null; const t = run.br.pick(L); noteSaid(M, t); return t; }
+export function grandLine(run, h, kind){ const B = GRAND_TALK[kind], L0 = inPlace(run, h, B[voiceFor(h)] || B.stoic, kind), M = mem(run), L = L0.filter(t => !saidLately(M, t)); if (!L.length) return null; const t = run.br.pick(L); noteSaid(M, t); return t; }
 export function grandCounts(){ let n = 0; for (const k in GRAND_TALK) for (const v in GRAND_TALK[k]) n += GRAND_TALK[k][v].length; return {kinds: Object.keys(GRAND_TALK).length, lines: n}; }

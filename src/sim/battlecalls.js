@@ -8,6 +8,7 @@
    retreat's banks are urgent by nature. Kept private (the user: the chatter stays a mystery): docs count them only.
    Cosmetic: the run's banter stream (run.br) and the talk memory, never run.r. */
 import { voiceFor, newTalkMem, saidLately, noteSaid } from './voices.js';
+import { inPlace } from './fightplace.js';
 
 const V = o => o;      // one bank: {voice: [lines]}
 export const TAC_TALK = {
@@ -121,7 +122,7 @@ export const TAC_TALK_GAP = 9;      // seconds between two of the same kind
 const mem = run => run.vmem || (run.vmem = newTalkMem());
 /* a line of `kind` for hero h in their voice, not one said lately (null when none is fresh) */
 export function tacLine(run, h, kind, sub){
-  const B = TAC_TALK[kind]; if (!B) return null; const L0 = B[voiceFor(h)] || B.stoic, M = mem(run), L = L0.filter(t => !saidLately(M, t));
+  const B = TAC_TALK[kind]; if (!B) return null; const L0 = inPlace(run, h, B[voiceFor(h)] || B.stoic, kind), M = mem(run), L = L0.filter(t => !saidLately(M, t));
   if (!L.length) return null; const t = run.br.pick(L); noteSaid(M, t); return t.replace(/\{(\w+)\}/g, (m, k) => sub && sub[k] != null ? sub[k] : m);
 }
 /* what to say for a moment of the plan: {kind, text, reply: {h, kind}} or null; `way` how the fight is going ('bad',

@@ -20,6 +20,7 @@ import { CLASSES, classOf, isTank, isFront, isHealer, isRanged, isBack, isScout,
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
+import { inPlace, placeFits } from './fightplace.js';      /* what is said in a fight fits the speaker's place in it (27 Dec) */
 import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
@@ -850,11 +851,11 @@ const within = (a, b, r) => { const R = r + (a.over || 0) + (b.over || 0) + 1e-6
 const living = arr => arr.filter(e => e.alive);
 const standing = run => run.heroes.filter(h => h.alive && !h.downed && !h.safe);
 function logLine(run, text, kind){ run.log.push({t: run.t, text, kind: kind || ''}); if (run.log.length > 80) run.log.shift(); run.events.push({type: 'log', text, kind}); }
-function bubble(run, h, text, t){ if (h && h.team === 0 && !wordsFit(text, h)) return; run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
+function bubble(run, h, text, t){ if (h && h.team === 0 && !wordsFit(text, h) || h && run.inFight && !run.scene && !placeFits(text, h)) return; run.bubbles = run.bubbles.filter(b => b.id !== h.id); run.bubbles.push({id: h.id, text, t: t || Math.min(5.5, Math.max(2.2, 1.6 + text.length*.055))}); }
 /* barks draw from the cosmetic stream so talk never shifts the simulation's own dice */
 function say(run, h, key){ const set = (BARK[h.cls] && BARK[h.cls][key]) || KIT_BARK[key]; if (!set) return; if (run.bubbles.some(b => b.id === h.id) || h.asleep || h.sleep) return;      // (asleep: not a word, iq-m5-144)
   // (iq-m5-114: not the same shout twice running for a hero, nor one of three words or more said lately by anyone)
-  const last = run.lastBark || (run.lastBark = {}), mine = last[h.id] || [], t = freshBark(run, set.length > 2 ? set.filter(x => !mine.includes(x)) : set, set); if (!t) return;
+  const last = run.lastBark || (run.lastBark = {}), mine = last[h.id] || [], P = inPlace(run, h, set, key), t = freshBark(run, P.length > 2 ? P.filter(x => !mine.includes(x)) : P, P); if (!t) return;
   last[h.id] = [...mine, t].slice(-2); bubble(run, h, voiceLine(run, h, t), 2.2); }
 /* an antidote (iq-m5-334t): a hero with poison working in them and hurt drinks one, the poison gone at once; at most once
    in ROPE_ANTI.gap seconds a hero. No die drawn. */
@@ -2324,11 +2325,11 @@ function tacCalls(run, heroes, P){
     const nearest = L && run.foes.filter(q => q.alive && q.aware && q.team === 1 && q.kind !== 'cage').sort((a, b) => dist(a, L) - dist(b, L) || a.id - b.id)[0];
     if (kind && L && P.n >= 2 && nearest !== f && run.t - (R.callT == null ? -99 : R.callT) > TAC.callGap && (kind !== R.lastKind || run.t - R.callT > 24)){
       R.callT = run.t; R.lastKind = kind; const C = CALLS[kind];
-      if (!run.bubbles.some(b => b.id === L.id) && !L.asleep){ const t = freshBark(run, C.say); if (t){ bubble(run, L, voiceLine(run, L, t), 2.4); answerCall(run, L, 'call'); } }      // (answered by one of the others, iq-m5-202)
+      if (!run.bubbles.some(b => b.id === L.id) && !L.asleep){ const t = freshBark(run, inPlace(run, L, C.say, 'focus')); if (t){ bubble(run, L, voiceLine(run, L, t), 2.4); answerCall(run, L, 'call'); } }      // (answered by one of the others, iq-m5-202)
       if (R.logNo !== run.fightNo && (P.n >= 3 || kind === 'healer' || kind === 'summoner')){ R.logNo = run.fightNo; logLine(run, run.br.pick(C.log).replace('{L}', L.name).replace('{F}', foeWord(f))); }
       if (P.allies.length && run.meet && R.allyNo !== run.fightNo){ R.allyNo = run.fightNo; logLine(run, run.br.pick(CALLS.ally.log).replace('{A}', run.meet.They || 'The others').replace('{L}', L.name)); } } }
   // the ground (iq-m5-171): the pull or the passage held, the regroup, the healer's call for help, and the foes' answer
-  const Lh = heroes.find(h => h.id === P.leader), HD = P.held, RG = P.regroup, speak = (h, C, t) => { if (h && !h.asleep && !run.bubbles.some(b => b.id === h.id)){ const w = freshBark(run, C.say); if (w) bubble(run, h, voiceLine(run, h, w), t || 2.2); } };
+  const Lh = heroes.find(h => h.id === P.leader), HD = P.held, RG = P.regroup, speak = (h, C, t) => { if (h && !h.asleep && !run.bubbles.some(b => b.id === h.id)){ const w = freshBark(run, inPlace(run, h, C.say, C === CALLS.regroup ? 'regroup' : 'call')); if (w) bubble(run, h, voiceLine(run, h, w), t || 2.2); } };
   if (HD && !HD.called){ HD.called = true; const C = CALLS[HD.kind === 'pull' ? 'pull' : 'hold'], by = heroes.find(h => h.id === HD.by) || Lh;
     speak(by, C, 2.4); if (by){ logLine(run, run.br.pick(C.log).replace('{L}', by.name)); answerCall(run, by, HD.kind === 'pull' ? 'pull' : 'hold'); } }
   if (RG && !RG.called){ RG.called = true; const by = heroes.find(h => h.id === RG.by) || Lh; speak(by, CALLS.regroup, 2.2); if (by){ logLine(run, run.br.pick(CALLS.regroup.log).replace('{L}', by.name), 'warn'); answerCall(run, by, 'regroup'); } }
@@ -2379,7 +2380,7 @@ function friendOf(run, h, not){ return standing(run).filter(x => x !== h && x !=
 /* the tank pulls a foe off someone: a word to it (a bubble, now and then) */
 function tacPeel(run, h){ const R = run.tac || (run.tac = {plan: null, foes: {}, mark: null});
   if (run.t - (R.peelT == null ? -99 : R.peelT) < 6 || run.bubbles.some(b => b.id === h.id) || h.asleep) return; R.peelT = run.t;
-  const t = freshBark(run, CALLS.peel.say); if (t) bubble(run, h, voiceLine(run, h, t), 2); }
+  const t = freshBark(run, inPlace(run, h, CALLS.peel.say, 'peel')); if (t) bubble(run, h, voiceLine(run, h, t), 2); }
 /* a held line, never a freeze (iq-m5-225; the user, 11 Nov: "everyone sometimes freezes except one hero and the boss"):
    someone holding a place (a passage, the line, a slot behind the holder) stays turned to the foe and shifts half a pace
    either way every second or so, as a fighter waiting on his feet does */
@@ -2912,7 +2913,7 @@ function skyfallLand(run, h, tgt, dm){ const S = EMB.sky;
   for (const f of run.foes) if (f.alive && f !== tgt && f.kind !== 'cage' && dist(f, h) < S.r){ hurt(run, h, f, dm*S.splash, 'melee'); if (f.alive) f.stunT = Math.max(f.stunT || 0, run.t + ((f.kit || f.boss || f.beast) ? .5 : S.stun)); }
   if (!run.emLog || !run.emLog.sky){ (run.emLog || (run.emLog = {})).sky = 1; logLine(run, `${h.name} comes down out of the sky on ${tgt ? the(String(tgt.name)) : 'them'}: the ground cracks and glows where he lands.`, 'gold'); emSay(run, h, run.heroes.find(z => z.name === BRANN && z.alive && !z.downed && z.ally == null), 'sky'); }
   return true; }
-function fmSay(run, h, m){ const L = FM_SAY[m]; if (!L || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id)) return; const t = freshBark(run, L); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
+function fmSay(run, h, m){ const L = FM_SAY[m]; if (!L || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id)) return; const t = freshBark(run, inPlace(run, h, L, m)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
   const A = FM_ANSWER[m], f = A && friendOf(run, h); if (f && run.br() < .5){ const t2 = freshBark(run, A[voiceOf(f)] || A.stoic); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); } }
 /* the lasting rare effects, a tick at a time: forms, zones, spirit beasts, ice tombs, falling stars */
 function rareFx(run){
@@ -3362,7 +3363,7 @@ function bossAct(run, f, k, heroes, tgt){
   if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); { const mk = typeof f.mythic === 'string' ? f.mythic : f.spec && typeof f.spec.mythic === 'string' ? f.spec.mythic : null; if (mk) hookNote(run, 'mythic:' + mk); } run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn');
     if (run.heat && run.heat.guard > 1 && (f.boss || f.lt) && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.riftguard : HEAT_LOG.guard; logLine(run, L[hashSeed(run.seed >>> 0, f.kit, 'heatguard') % L.length].replace('{boss}', f.name), 'warn'); note(run, 'heat_guard', {boss: f.name});
       const hs = run.heroes.filter(h => h.alive && !h.downed && !h.asleep && !run.bubbles.some(b => b.id === h.id)), h = hs.length ? hs[hashSeed(run.seed >>> 0, f.kit, 'heatbark') % hs.length] : null;      // someone says so, a bark as the fight begins (talk can never land at first sight)
-      if (h){ const t = freshBark(run, (HEAT_T.heat_guard.open[voiceOf(h)] || HEAT_T.heat_guard.open.stoic).map(x => x.split('{boss}').join(f.name)).filter(x => x.length <= TALK_FIT - 12)); if (t) bubble(run, h, voiceLine(run, h, t)); } } }      // a guardian made stronger by the Heat (iq-m5-203)
+      if (h){ const t = freshBark(run, inPlace(run, h, HEAT_T.heat_guard.open[voiceOf(h)] || HEAT_T.heat_guard.open.stoic, 'heat').map(x => x.split('{boss}').join(f.name)).filter(x => x.length <= TALK_FIT - 12)); if (t) bubble(run, h, voiceLine(run, h, t)); } } }      // a guardian made stronger by the Heat (iq-m5-203)
   for (const key in f.tm) f.tm[key] -= DT*(f.cdK || 1)/blowRate(run);      // (a master's ways come round at the fight's pace too, sim/blows.js)
   masterCall(run, f, heroes);      // from Grade V it calls a target for its servants (iq-m5-175, sim/tactics.js)
   if (f.ph && f.ph.turning){ f.stagger = 0; f.stunT = 0; }      // a turn is never stunned out of (R10c)
@@ -4225,8 +4226,8 @@ function openFight(run, heroes, near){
 }
 function openSay(run, h, kind, back){
   if (!kind || !h || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id) || run.br() > .55) return;
-  const B = OPEN_TALK[kind] || PATROL_TALK[kind], t = freshBark(run, B[voiceOf(h)] || B.stoic); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
-  const f = friendOf(run, h); if (f && back && run.br() < .45){ const B2 = OPEN_TALK[back] || PATROL_TALK[back], t2 = freshBark(run, B2[voiceOf(f)] || B2.stoic); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
+  const B = OPEN_TALK[kind] || PATROL_TALK[kind], t = freshBark(run, inPlace(run, h, B[voiceOf(h)] || B.stoic, kind)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
+  const f = friendOf(run, h); if (f && back && run.br() < .45){ const B2 = OPEN_TALK[back] || PATROL_TALK[back], t2 = freshBark(run, inPlace(run, f, B2[voiceOf(f)] || B2.stoic, back)); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
 }
 function afterFight(run){
   run.fightEnd = run.t;      // (a fight begun again soon after: still ready, iq-m5-327)
@@ -4498,7 +4499,7 @@ function turnOut(run){
   R.alarm = 0; R.scouted = true;
   logLine(run, `The scouts were right: ${(R.rival && R.rival.name) || 'raiders'} on the road, and the guild is out at the gate to meet them.`, 'warn');
   const sp = run.heroes.filter(h => h.turn && !h.warden), rr = run.heroes.find(h => h.rear);
-  if (sp.length) bubble(run, sp[0], run.br.pick(WARD_SAY.turnout), 2.4);
+  if (sp.length) bubble(run, sp[0], run.br.pick(inPlace(run, sp[0], WARD_SAY.turnout, 'ward')), 2.4);
   if (rr) R.rearSay = rr.id;
   const em = run.heroes.find(h => h.emeritus); if (em) R.emHold = run.t + 3;      /* Alastair's word as he takes the great hall (iq-m5-418), a moment after the turnout's */
 }
@@ -4574,7 +4575,7 @@ function gateFoe(run, q, x, y){ const R = run.raid, F = SCENE_FOE[q.beast], m = 
   if (q.master){ beastDress(run, f, B.kind, {learned: B.learned, answer: B.answer, remember: B.remember, ret: B.ret, em: B.em, parties: Math.max(1, Math.round(lineOf(run).length/4))}); f.master = true; R.masterId = f.id; }
   else if (q.lt) f.lt = true;
   return f; }
-function monSay(run, k, who){ if (run.noTalk || !run.br || !MON_SAY[k]) return; const h = who || run.br.pick(standing(run).filter(q => !run.bubbles.some(b => b.id === q.id))); if (h) bubble(run, h, run.br.pick(MON_SAY[k]), 2.3); }
+function monSay(run, k, who){ if (run.noTalk || !run.br || !MON_SAY[k]) return; const h = who || run.br.pick(standing(run).filter(q => !run.bubbles.some(b => b.id === q.id))); if (h) bubble(run, h, run.br.pick(inPlace(run, h, MON_SAY[k], 'mon')), 2.3); }
 function monTick(run){
   const R = run.raid, up = run.foes.filter(f => f.alive).length;
   if (R.waves.length && (!R.waveNo || run.t - R.waveAt > MONRAID.gap || up <= R.waveN*MONRAID.thin)) monWave(run);
@@ -4687,7 +4688,7 @@ function respond(run, h){
   return run.t >= h.resp;
 }
 /* our warband's words inside a rival's hall (iq-m5-276; sim/talkbank.js WAR_SAY, the lines private): the banter stream only */
-function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubbles.some(b => b.id === f.id)) return; bubble(run, f, run.br.pick(WAR_SAY[k]), 2.2); }
+function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubbles.some(b => b.id === f.id)) return; bubble(run, f, run.br.pick(inPlace(run, f, WAR_SAY[k], 'war')), 2.2); }
 /* ---------------------------------------------------------------- the trophy hall in a raid (iq-m5-403; the user, 12 Dec:
    "since relics can be stolen shouldn't the raiders also attempt to break into the relic/trophy hall?", "it's not about
    odds right it's about equipment and skills" and "an animation of them holding it and running out"): the relics on show
@@ -4803,7 +4804,7 @@ function tcall(run, why){
   const busy = h => h.target && h.target.team === 1 && h.target.alive && dist(h, h.target) < 4, free = standing(run).filter(h => !h.warden && !h.rear && h.post !== 'guard' && !busy(h)).sort((a, b) => Math.hypot(a.x - at[0], a.y - at[1]) - Math.hypot(b.x - at[0], b.y - at[1]) || a.id - b.id);
   const go = free.slice(0, Math.max(1, Math.round(free.length/3)));
   for (const h of go){ h.tdef = true; h.resp = Math.min(h.resp == null ? run.t : h.resp, run.t); h.loosed = true; }
-  if (go.length && run.br && !run.noTalk) bubble(run, go[0], run.br.pick(['To the trophy hall!', 'The relics! With me!', 'They\'re at the trophy hall!']), 2.2);
+  if (go.length && run.br && !run.noTalk) bubble(run, go[0], run.br.pick(inPlace(run, go[0], ['To the trophy hall!', 'The relics! With me!', 'They\'re at the trophy hall!'], 'relics')), 2.2);
   logLine(run, why, R.ours ? 'warn' : 'warn'); }
 function tdefAct(run, h, raiders){
   const R = run.raid, at = R.tdoor ? R.tdoor.front : R.headAt, sees = f => dist(f, h) < 2.5 || los(run.d, h.x, h.y, f.x, f.y);
@@ -4939,9 +4940,9 @@ function raidCore(run){
   const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? hyp(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : (f.y < gy ? hyp(f.x - gx, f.y - gy) < TURN.engage : 0)) || isBack(h) && !isFront(h) && dist(f, h) < classOf(h).range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
   const holding = h => h.turn && (h.stand && h.stand !== 'gate' ? !h.loosed : !R.pushed);      /* (RAID-HALL: each holds their stand till raiders reach it; the gate's line till it is pushed) */
   if (G) for (const h of heroes) if (h.turn && h.stand && h.stand !== 'gate' && !h.loosed && holdSees(h).some(f => dist(f, h) < STAND.reach)) h.loosed = true;
-  if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; if (R.mon) monPushed(run, heroes); else { const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.back), 2.2); for (const h of heroes) if (h.stand === 'gate' && !h.warden && h.back){ h.home = h.back; h.stand = 'hall'; h.loosed = false; } } }      /* (the gate's line falls back into the great hall, RAID-HALL) */
-  if (G && !R.mon && !R.holdSaid && raiders.some(f => hyp(f.x - gx, f.y - gy) < TURN.engage + 2)){ R.holdSaid = true; const sp = heroes.filter(h => h.turn && !h.warden).slice(-1)[0]; if (sp) bubble(run, sp, run.br.pick(WARD_SAY.hold), 2.2); }
-  { const GR = d.rooms.find(q => q.id === 'great'), V = d.raid.vaultRoom, inG = f => GR && f.x >= GR.x && f.x < GR.x + GR.w && f.y >= GR.y && f.y < GR.y + GR.h, say = (k, pick) => { const sp = pick(); if (sp) bubble(run, sp, run.br.pick(WARD_SAY[k]), 2.2); };
+  if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; if (R.mon) monPushed(run, heroes); else { const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(inPlace(run, sp, WARD_SAY.back, 'ward')), 2.2); for (const h of heroes) if (h.stand === 'gate' && !h.warden && h.back){ h.home = h.back; h.stand = 'hall'; h.loosed = false; } } }      /* (the gate's line falls back into the great hall, RAID-HALL) */
+  if (G && !R.mon && !R.holdSaid && raiders.some(f => hyp(f.x - gx, f.y - gy) < TURN.engage + 2)){ R.holdSaid = true; const sp = heroes.filter(h => h.turn && !h.warden).slice(-1)[0]; if (sp) bubble(run, sp, run.br.pick(inPlace(run, sp, WARD_SAY.hold, 'ward')), 2.2); }
+  { const GR = d.rooms.find(q => q.id === 'great'), V = d.raid.vaultRoom, inG = f => GR && f.x >= GR.x && f.x < GR.x + GR.w && f.y >= GR.y && f.y < GR.y + GR.h, say = (k, pick) => { const sp = pick(); if (sp) bubble(run, sp, run.br.pick(inPlace(run, sp, WARD_SAY[k], 'ward')), 2.2); };
     if (!R.mon && !R.hallIn && raiders.some(inG)){ R.hallIn = true; logLine(run, 'The raiders are into the great hall.', 'warn'); say('hallin', () => heroes.find(h => h.stand === 'hall' && h.alive && !h.downed)); }      /* (RAID-HALL's beats) */
     if (R.hallIn && !R.tableSaid && heroes.some(h => h.stand === 'hall' && h.loosed)){ R.tableSaid = true; say('hightable', () => heroes.find(h => h.stand === 'hall' && h.loosed && h.alive && !h.downed)); }
     if (!R.mon && !R.lastSaid && V && raiders.some(f => Math.abs(f.x - (V.x + V.w/2)) < 4 && f.y < GR.y + 4 && inG(f))){ R.lastSaid = true; logLine(run, 'A last stand at the treasure room\'s door.', 'warn'); say('laststand', () => heroes.find(h => (h.stand === 'door' || h.rear) && h.alive && !h.downed)); } }
@@ -4951,7 +4952,7 @@ function raidCore(run){
     if (R.mon && h.emeritus && emMonster(run, h, heroes, raiders)) continue;      // Alastair against monsters: before the shelter, then hunting with the others
     if (h.tguard){ tguardAct(run, h, raiders); continue; }      // the trophy hall's door guards hold their door (iq-m5-403)
     if (h.tdef){ tdefAct(run, h, raiders); continue; }      // (those sent to it, iq-m5-403)
-    if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(WARD_SAY.gate), 2.2); }
+    if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(inPlace(run, h, WARD_SAY.gate, 'ward')), 2.2); }
     let near = holding(h) ? holdSees(h) : respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (R.hh && h.taunt > 0){ h.taunt -= DT; if (h.target && h.target.alive && h.target.team === 1) near = [h.target]; }      /* (a rival hero's taunt pulls ours, job 2) */
     if (h.hunt){ const f = raiders.find(q => q.id === h.hunt); if (f){ near = near.filter(q => !q.master || dist(q, h) < 2); if (!near.includes(f) && !near.some(q => dist(q, h) < 2.5)){ travel(run, h, f.x, f.y, CLASSES[h.cls].speed*1.1, {near: classOf(h).range*.8}); continue; } } }      /* (after the ones at a room, monHunters) */

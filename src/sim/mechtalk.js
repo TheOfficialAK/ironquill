@@ -4,6 +4,7 @@
    (mechBad, the rite landing or the twin raised again); the last stand (fury, furyBack). Short, in each voice; a fight
    going badly gets the urgent banks only. Kept private (the user: the chatter stays a mystery): docs count them only.
    Cosmetic: said through sim/run.js mechSay on the banter stream (run.br) and the talk memory, never run.r. */
+import { inPlace } from './fightplace.js';
 import { voiceFor, newTalkMem, saidLately, noteSaid } from './voices.js';
 
 const V = o => o;
@@ -51,7 +52,7 @@ Object.assign(MECH_TALK, {
 export const PHASE_SHOUT = {wrath: ['Brace, it hits harder now!', 'Shields up, it\'s raging!'], summons: ['Servants first!', 'Kill what it called!'],
   arena: ['Off the marked ground!', 'Spread out!'], shell: ['Break the shell!', 'All on the shell!'], retreat: ['After it!', 'Chase it down, keep your lanes!'],
   last: ['Everything now!', 'Its last stand, give it all!']};
-export function phaseLine(run, h, kind){ if (MECH_TALK[kind]) return mechLine(run, h, kind); const L = (PHASE_SHOUT[kind] || []).filter(t => !saidLately(mem(run), t)); if (!L.length) return null; const t = run.br.pick(L); noteSaid(mem(run), t); return t; }
+export function phaseLine(run, h, kind){ if (MECH_TALK[kind]) return mechLine(run, h, kind); const L = inPlace(run, h, PHASE_SHOUT[kind] || [], kind).filter(t => !saidLately(mem(run), t)); if (!L.length) return null; const t = run.br.pick(L); noteSaid(mem(run), t); return t; }
 /* what to do about it, said with the first sight of a way (voice-neutral words, put in the speaker's voice) */
 export const MECH_SHOUT = {
   servants: ['Take the {job} first!', 'That one\'s keeping it up!', 'Kill the {job}!'],
@@ -65,7 +66,7 @@ export const MECH_TALK_GAP = 7;
 const mem = run => run.vmem || (run.vmem = newTalkMem());
 /* a line of `kind` for hero h in their voice, not one said lately (null when none is fresh) */
 export function mechLine(run, h, kind, sub){
-  const B = MECH_TALK[kind] || null, L0 = B ? (B[voiceFor(h)] || B.stoic) : (MECH_SHOUT[kind] || []), M = mem(run), L = L0.filter(t => !saidLately(M, t));
+  const B = MECH_TALK[kind] || null, L0 = inPlace(run, h, B ? (B[voiceFor(h)] || B.stoic) : (MECH_SHOUT[kind] || []), kind), M = mem(run), L = L0.filter(t => !saidLately(M, t));
   if (!L.length) return null; const t = run.br.pick(L); noteSaid(M, t); return t.replace(/\{(\w+)\}/g, (m, k) => sub && sub[k] != null ? sub[k] : m); }
 /* which bank a moment of the fight draws on: 'seen' a way first met, 'cut' / 'done' / 'half' answered, 'landed' / 'again'
    it hurt them, the last stand */

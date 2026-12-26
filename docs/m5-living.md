@@ -7687,3 +7687,11 @@ The user: "Only when losing", "Yes, half circle", "Yes, all three". One branch, 
 - **Alastair** (`run.js emLeave`, `emrest.js`): in a horde's raid he still falls back to a healer and returns; only when that is not enough, or in any other battle once he is badly hurt, does he leave for good. In a scene or a dungeon he walks off, or keeps behind the rear until it is over; in a war company he is taken out of the line. Far from home the way back is by the roads and comes before his rest. Told in the feed as he goes and as he is up again; battles that fall while he is in bed say he will not be there.
 
 - People side by side kept one order only until somebody near them brushed a stall or stood before any part of a building: then the two swapped in front of each other and back (the anti-flicker probe). Now only a piece between the two that they themselves overlap holds them apart, a building by the strip in front of them (`view/steady.js peopleOrder`; and once held apart they stay as they were drawn, `RANK`; three cases more in `tools/police/tie437.mjs`). The mark over a keeper's head taps as part of the person.
+
+## Words that fit the speaker's place in a fight (441)
+
+The user's photo, 27 Dec: a cleric calling the party in as a tank does. The cry for help any hero could say held that line, and lines picked by temperament alone (battle talk, raids, the masters' moves, the great hunts, the war) had the same fault. About 2,700 lines read, some 37 that call people in.
+
+- One leaf, `src/sim/fightplace.js`, asked by every pick in a fight: whoever stands behind the front loses the lines that call people in and gets lines of their own place where a pool runs thin; a front-liner's pools are untouched unless they are the last one standing, who calls nobody.
+- Still one draw a pick; no fight, pace, drop or save changes. `run.js bubble` drops anything that slips past.
+- Counts only; the lines are private.

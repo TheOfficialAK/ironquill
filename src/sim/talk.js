@@ -16,6 +16,7 @@ import { linesFor, answersFor } from './talkhook.js';      // the dungeon's mome
 import './talklines.js';      // the hook's banks, registered
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
 import { fits as wordsFit } from './wordfit.js';
+import { inPlace, fitAt } from './fightplace.js';      /* what is said in a fight fits the speaker's place in it (27 Dec) */
 import { POWER_TALK, POWER_FIERCE } from './powertalk.js';
 import { PHX_TALK, PHX_FIERCE } from './phoenixtalk.js';      // the Rising (iq-m5-353)      // legendary finds and powers going off (iq-m5-199)
 import { SET_TALK, SET_FIERCE } from './settalk.js';      // item sets (iq-m5-217)
@@ -923,16 +924,16 @@ function build(run, B, topic, sub, slots, speakers){
   // who opens: someone close to the subject if possible, else anyone
   let a = st.slice().sort((x, y) => bondOf(run, y, sub) - bondOf(run, x, sub))[0];
   if (B() < .4) a = pick(B, st);
-  const va = voiceOf(a), oa = at(g.open, va), ia = B.int(0, oa.length - 1);
+  const va = voiceOf(a), oa = at(g.open, va), ia = fitAt(oa, B.int(0, oa.length - 1), a);
   const s = Object.assign({a: name(a), b: name(sub)}, slots);
   // a great find's full name can run a line past what a bubble takes: then they call it by what it is, "the longsword" (iq-m5-156)
   const fit = t => { const x = fillT(t, s); return x.length > TALK_FIT && s.thing && s.item !== s.thing && t.includes('{item}') ? fillT(t, Object.assign({}, s, {item: s.thing})) : x; };
   const lines = [{h: a, text: voiced(B, a, fit(oa[ia]))}];
   const b = sub || pick(B, speakers.filter(h => h !== a)) || null;
   let ib = -1;
-  if (b && b !== a && g.reply){ const rb = at(g.reply, voiceOf(b)); ib = B.int(0, rb.length - 1); lines.push({h: b, text: voiced(B, b, fit(rb[ib]))}); }
+  if (b && b !== a && g.reply){ const rb = at(g.reply, voiceOf(b)); ib = fitAt(rb, B.int(0, rb.length - 1), b); lines.push({h: b, text: voiced(B, b, fit(rb[ib]))}); }
   const c = speakers.find(h => h !== a && h !== b);
-  if (c && g.chime && B() < .55) lines.push({h: c, text: voiced(B, c, fit(pick(B, at(g.chime, voiceOf(c)))))});
+  if (c && g.chime && B() < .55) lines.push({h: c, text: voiced(B, c, fit(pick(B, inPlace(null, c, at(g.chime, voiceOf(c)), 'chime'))))});
   return {id: `g.${topic}.${va}${ia}.${ib}`, lines, topic, pair: b && b !== a ? [a, b] : null};
 }
 const bondOf = (run, a, b) => (a && b && run.bonds) ? (run.bonds[[a.name, b.name].sort().join('|')] || 0) : 0;
@@ -1184,7 +1185,7 @@ export function chooseTalk(run, st){
   return c;
 }
 /* a fight breaks into a conversation: whoever was about to speak cuts it short */
-export function cutLine(run, h){ const L = at(CUT, voiceOf(h)), ok = L.filter(t => !saidLately(vmem(run), t)), t = pick(run.br, ok.length ? ok : L); noteSaid(vmem(run), t); return inVoice(run, h, t); }
+export function cutLine(run, h){ const L = inPlace(run, h, at(CUT, voiceOf(h)), 'cut'), ok = L.filter(t => !saidLately(vmem(run), t)), t = pick(run.br, ok.length ? ok : L); noteSaid(vmem(run), t); return inVoice(run, h, t); }
 export function resumeLine(run, h){ return pick(run.br, at(RESUME, voiceOf(h))); }
 /* a line a puzzle, a quest or a meeting has a hero say: said in their voice, unless it was said lately (by anyone) and is
    more than a word or two, when the moment passes in silence instead (iq-m5-114: no line echoing round the party).
@@ -1326,14 +1327,14 @@ Object.assign(BATTLE, MECH_TALK);
 Object.assign(BATTLE, GRAND_TALK, OPEN_TALK, PATROL_TALK);      /* a grand skill remarked on, and its caster's answer (sim/grandtalk.js, iq-m5-308; said by sim/run.js grandSay) */
 Object.assign(BATTLE, FRIEND_TALK);      /* a heal on a friendly party, and its thanks (sim/friendtalk.js, 14 Nov; said by sim/run.js friendSaid) */
 /* a friendly party's battle line in the hero's voice, never twice running (null: nothing fresh) */
-export function friendLine(run, h, kind){ const B = run.br; if (!B || !BATTLE[kind]) return null; const L0 = BATTLE[kind][voiceOf(h)] || BATTLE[kind].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; }      // a master's ways: seen, answered, hurting, its last stand (sim/mechtalk.js, iq-m5-226; said by sim/run.js mechSay)
+export function friendLine(run, h, kind){ const B = run.br; if (!B || !BATTLE[kind]) return null; const L0 = inPlace(run, h, BATTLE[kind][voiceOf(h)] || BATTLE[kind].stoic, kind), L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; }      // a master's ways: seen, answered, hurting, its last stand (sim/mechtalk.js, iq-m5-226; said by sim/run.js mechSay)
 /* a call of the fight's plan answered by one of the others (sim/tactics.js CALLS: the focus, the pull to the doorway, the
    regroup; iq-m5-202): queued a moment after the call, on the run's banter stream only */
 export const ANSWER_CALL = {call: 'callBack', pull: 'pullBack', hold: 'pullBack', regroup: 'regroupBack', chance: .5, after: 1.3};
 export function answerCall(run, by, kind){
   const tk = run.talk, k = ANSWER_CALL[kind], B = run.br; if (!tk || !k || !B) return; tk.called = {kind, t: run.t};      // (talked over after the fight, sim/talkrun.js)
   const st = run.heroes.filter(h => h !== by && h.alive && !h.downed && !h.dead && !h.asleep && !h.sleep); if (!st.length || B() >= ANSWER_CALL.chance) return;
-  const h = pick(B, st), L0 = (BATTLE[k] || {})[voiceOf(h)] || BATTLE[k].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return;
+  const h = pick(B, st), L0 = inPlace(run, h, (BATTLE[k] || {})[voiceOf(h)] || BATTLE[k].stoic, k), L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return;
   const t = pick(B, L); noteSaid(vmem(run), t); (tk.bq || (tk.bq = [])).push({t: run.t + ANSWER_CALL.after, h, text: t, meta: {way: 'even', kind: k, light: false}}); }
 /* the hall defended (iq-m5-202): now and then a defender shouts, another answers. The raid's own banter stream (run.br) */
 export const RAID_TALK = {every: [5, 10], answer: .55};
@@ -1343,7 +1344,7 @@ export function raidTalk(run, heroes, say, side){
   if (T.q.length && T.q[0].t <= run.t){ const q = T.q.shift(); if (q.h.alive && !q.h.downed) say(q.h, q.text); }
   if (run.t < T.next) return; T.next = run.t + RAID_TALK.every[0] + B()*(RAID_TALK.every[1] - RAID_TALK.every[0]);
   const st = heroes.filter(h => h.alive && !h.downed && !h.asleep && !h.sleep); if (!st.length) return;
-  const line = (k, h) => { const L0 = BATTLE[k][voiceOf(h)] || BATTLE[k].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
+  const line = (k, h) => { const L0 = inPlace(run, h, BATTLE[k][voiceOf(h)] || BATTLE[k].stoic, k), L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
   const a = pick(B, st), t = line(inn ? 'raidIn' : 'raid', a); if (!t) return; say(a, t);
   const o = st.filter(h => h !== a); if (o.length && B() < RAID_TALK.answer){ const b = pick(B, o), t2 = line(inn ? 'raidInBack' : 'raidBack', b); if (t2) T.q.push({t: run.t + 1.4, h: b, text: t2}); } }
 const BWORD = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
@@ -1409,11 +1410,11 @@ export function battleTalk(run, st, say){
   const nv = tk.nv || (tk.nv = {}); let shook = null, brave = null;
   for (const h of run.heroes){ const s = nv[h.id] || (nv[h.id] = {sh: !!h.shaken, v: h.virtue || null}); if (h.alive && !h.downed){ if (h.shaken && !s.sh) shook = h; if (h.virtue && h.virtue !== s.v) brave = h; } s.sh = !!h.shaken; s.v = h.virtue || null; }
   if (tk.bq && tk.bq.length){ const q = tk.bq[0]; if (q.t <= run.t){ tk.bq.shift(); tk.bmeta = q.meta; if (q.h.alive && !q.h.downed && !(q.meta.light && friendDown(run))) say(q.h, q.text); } }
-  if ((shook || brave) && st.length >= 2){ const fl = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m), one = (k, h) => { const L0 = (BATTLE[k] || {})[voiceOf(h)] || BATTLE[k].stoic, L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
+  if ((shook || brave) && st.length >= 2){ const fl = (t, v) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m), one = (k, h) => { const L0 = inPlace(run, h, (BATTLE[k] || {})[voiceOf(h)] || BATTLE[k].stoic, k), L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
     if (shook){ const by = pick(B, st.filter(q => q !== shook)), t = by && one('steady', by); if (t){ tk.bmeta = {way: fightWay(run, st), kind: 'steady', light: false}; say(by, capFirst(fl(t, {b: shook.name}))); const t2 = one('steadyBack', shook); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.5, h: shook, text: t2, meta: {way: 'bad', kind: 'steadyBack', light: false}}); tk.bnext = run.t + 3; return; } }
     if (brave){ const t = one('brave', brave); if (t){ tk.bmeta = {way: fightWay(run, st), kind: 'brave', light: false}; say(brave, t); const by = pick(B, st.filter(q => q !== brave)), t2 = by && one('braveBack', by); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.4, h: by, text: t2, meta: {way: 'even', kind: 'braveBack', light: false}}); tk.bnext = run.t + 3; return; } } }
   if (run.t < (tk.bnext || 0) || st.length < 2) return;
-  let k1 = null; const way = fightWay(run, st), line = (kind, h) => { if (!k1) k1 = kind; const L0 = (BATTLE[kind] || {})[voiceOf(h)] || (BATTLE[kind] || {}).stoic, L = L0 && L0.filter(t => !saidLately(vmem(run), t)); if (!L || !L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
+  let k1 = null; const way = fightWay(run, st), line = (kind, h) => { if (!k1) k1 = kind; const L0 = inPlace(run, h, (BATTLE[kind] || {})[voiceOf(h)] || (BATTLE[kind] || {}).stoic, kind), L = L0 && L0.filter(t => !saidLately(vmem(run), t)); if (!L || !L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; };
   const LIGHT = new Set(['score', 'scoreBack', 'kill', 'killBack', 'turn', 'turnBack']);
   const others = h => st.filter(q => q !== h), out = (h, text, k2, h2, sub) => { tk.bmeta = {way, kind: k1, light: LIGHT.has(k1)}; say(h, capFirst(text)); if (k2 && h2){ const t2 = line(k2, h2); if (t2) (tk.bq || (tk.bq = [])).push({t: run.t + 1.6, h: h2, text: capFirst(fill(t2, sub)), meta: {way, kind: k2, light: LIGHT.has(k2)}}); } tk.bnext = run.t + 7 + B()*8; };
   const fill = (t, s) => t.replace(/\{(\w+)\}/g, (m, k) => s[k] != null ? s[k] : m);
