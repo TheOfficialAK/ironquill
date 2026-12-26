@@ -98,7 +98,7 @@ export function rivalsHour(g){
     const travel = Math.max(1, plen(route(baseNode(q), s.node)) / WALK_PX);
     // the other guilds keep the road's hours too (the user, 31 Oct): by day, camped by the road at night
     const oL = nightLegs(travel, hourOfClock(g.clock)), ih = GRADES[s.grade].floors*.6;
-    if (!riftInTime(s, g.clock + (oL.hours + ih)*HOUR)) continue;      /* (a Rift that would close before they are out: not this trip, sim/rifts.js riftInTime) */
+    if (!inTime(s, g.clock + (oL.hours + ih)*HOUR)) continue;      /* (a Rift that would close before they are out: not this trip, sim/rifts.js riftInTime) */
     const E = tripEnds(g, q, s), bL = nightLegs(E.back, hourOfClock(g.clock + (oL.hours + ih)*HOUR));      // set out from their forward camp or home, back to the camp while they work its country (sim/rivalcamps.js)
     q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, lo: oL.legs, lb: bL.legs, from: E.from, to: E.to}; crew(q, q.trip, P);
   }
@@ -118,6 +118,11 @@ export const SQUADS = {free: 4, captain: 20, most: 23, party: 4, near: 8, watch:
 /* a day at home is a day in the yard, by the hall's (sim/hall.js FX.yard.xp, a tier a rank) */
 const YARD = [.02, .04, .06, .07, .08];
 export const tripsOf = q => (q.trip ? [q.trip] : []).concat(q.out || []);
+/* has it a party on its way to this dungeon or inside it now? One walking home from it no longer keeps it open: cleared
+   and spent dungeons stood for days on the strength of parties already on the road back, and no new one opened there */
+export const rivalBound = (q, id, t) => tripsOf(q).some(T => T.site === id && t < (T.oh != null && T.ih != null ? tripIn(T) + T.ih*HOUR : T.end));
+/* nobody sets out for a short-lived dungeon that closes before they are out of it (as the Rifts always had it) */
+const inTime = (s, done) => riftInTime(s, done) && !(s.dyn && s.until != null && Math.floor(done/DAY) + 1 >= s.until);
 const crew = (q, T, P) => { T.pid = q.pid = (q.pid || 0) + 1; for (const h of P) h.pt = T.pid; };
 /* the heroes at the hall at t (now, or a raid's hour): not on a party that is still out then */
 export function homeHands(q, t){ const L = tripsOf(q); if (!L.length) return q.heroes;
@@ -144,7 +149,7 @@ function moreOut(g, q, r){
   const R = g.realm, taken = new Set(); for (const o of R.rivals.list) if (o.alive) for (const T of tripsOf(o)) taken.add(T.site);      /* (the work nobody has first; where all of it near their level is taken, they go in after the others) */
   const top = reach(q, P), fits = sitesFor(g, q, P), free = fits.filter(s => !taken.has(s.id) && s.level >= top - SQUADS.near), near = nearestTo(free.length ? free : fits, top); if (!near.length) return;
   const s = near[Math.min(near.length - 1, r.int(0, 2))], travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX), ih = GRADES[s.grade].floors*.6;
-  const oL = nightLegs(travel, hourOfClock(g.clock)); if (!riftInTime(s, g.clock + (oL.hours + ih)*HOUR)) return;
+  const oL = nightLegs(travel, hourOfClock(g.clock)); if (!inTime(s, g.clock + (oL.hours + ih)*HOUR)) return;
   const bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + ih)*HOUR)), T = {site: s.id, ent: r.pick(entrances(s)).k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, squad: true};      /* (from home and back to it, its nights on the road worked out when it is looked at: roadLegs) */
   crew(q, T, P); (q.out = out).push(T);
 }
@@ -184,7 +189,7 @@ export function planHeldTrip(g, q, siteId, ready, fid){
   const s = siteById(siteId); if (!s || q.trip || !q.alive) return null;
   const ents = entrances(s), e = ents[(fid | 0) % ents.length], from = baseNode(q), travel = Math.max(1, plen(route(from, s.node)) / WALK_PX);      /* (from their forward camp when they keep one, and back to it: sim/rivalcamps.js) */
   const oL = nightLegs(travel, hourOfClock(g.clock)), hold = Math.max(0, ((ready || 0) - g.clock)/HOUR - oL.hours), ih = GRADES[s.grade].floors*.6, bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + hold + ih)*HOUR));
-  if (!riftInTime(s, g.clock + (oL.hours + hold + ih)*HOUR)) return null;      /* (410: a Rift that would close before they are out is no held run either, as for their own trips) */
+  if (!inTime(s, g.clock + (oL.hours + hold + ih)*HOUR)) return null;      /* (410: a Rift that would close before they are out is no held run either, as for their own trips) */
   q.trip = {site: s.id, ent: e.k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, hold, ih, lo: oL.legs, lb: bL.legs, finder: fid, from, to: from}; crew(q, q.trip, rivalParty(q, g.clock, homeHands(q)));
   q.pfAsk = 0; return q.trip; }
 /* when a held trip goes in and comes out (clock) */

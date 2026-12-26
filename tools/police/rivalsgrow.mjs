@@ -3,6 +3,7 @@
 //   parties  the bigger the guild, the more parties it has out; nobody on two at once; a quarter of the hands at home
 //   learning only those who went learn from a run: a guild kept at home gains no renown
 //   raids    whoever is out is not at the hall (sim/warband.js outAt)
+//   closing  nobody sets out for a short-lived dungeon that closes before they are out; a party walking home holds none open
 //   old      a save from before (one trip, no party on it) goes on: that party still out, nothing lost, no jump in renown
 // Its canary: a hero sent out while already on the road must be caught.
 import { F, ROOT } from './lib.mjs';
@@ -24,6 +25,10 @@ export async function sim(bent = {}){ const out = [], say = m => out.push(F('err
     if ((q.out || []).length && home.length < Math.floor(q.heroes.length*Ri.SQUADS.watch) - 1 - (q.lost || 0)) say(`${q.name} leaves ${home.length} of ${q.heroes.length} at home.`);
     if (home.some(h => away.includes(q.heroes.indexOf(h))) && !away.length) say(`${q.name}: someone at home counted as away.`);
     if (away.length < q.heroes.length - home.length) say(`${q.name}: a raid would find heroes at the hall who are out on the road.`); }
+  for (const q of live()) for (const t of Ri.tripsOf(q)){ if (t.oh == null || t.ih == null) continue; const s = Re.siteById(t.site), done = Ri.tripIn(t) + t.ih*HOUR; if (!s) continue;
+    if (s.dyn && s.until != null && Math.floor(done/Re.DAY) + 1 >= s.until) say(`${q.name} has a party in ${s.id} past the day it closes.`);
+    if (!Ri.rivalBound(q, s.id, done - 1)) say(`${q.name}'s party inside ${s.id} does not keep it open.`);
+    if (Ri.tripsOf(q).filter(x => x.site === t.site).length === 1 && Ri.rivalBound(q, s.id, done + 1)) say(`${q.name}'s party walking home still keeps ${s.id} open.`); }
   const mean = a => a.reduce((x, y) => x + y, 0)/Math.max(1, a.length);
   if (!(mean(big) > mean(small)*3)) say(`The great guilds have ${mean(big).toFixed(1)} parties out and the small bands ${mean(small).toFixed(1)}: size should tell.`);
   return out; }

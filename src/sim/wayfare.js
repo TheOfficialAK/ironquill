@@ -33,7 +33,7 @@ import { like, isFront, isRanged, usesMana } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { placeById, PLACES } from './world.js';
 import { dayNo, gradeOfLevel, SITES, unheard, NODES } from './realm.js';
-import { tripsOf } from './rivals.js';
+import { rivalBound } from './rivals.js';
 import { addRep, HOUSES } from './houses.js';
 import { findCurioId } from './curios.js';
 import { addRegard, STEP_AT, stepOf } from './places.js';
@@ -44,7 +44,7 @@ export { FIT, FIT_BY_K, fitKinds, fitWord };
 const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'];      // (sim/items.js SLOTS)
 /* (sim/changes.js's own, kept here so this file never imports the changing world: the life engine imports this) */
 const dynBump = g => { const D = g.realm && g.realm.dyn; if (D) D.v = (D.v || 0) + 1; };
-const busySite = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.site === id || T.place === id)) || R.next === id || ((g.squads && g.squads.list) || []).some(q => q.trip && q.trip.site === id) || ((R.rivals && R.rivals.list) || []).some(q => tripsOf(q).some(T => T.site === id))); };
+const busySite = (g, id) => { const R = g.realm, T = R.trip; return !!((T && (T.site === id || T.place === id)) || R.next === id || ((g.squads && g.squads.list) || []).some(q => q.trip && q.trip.site === id) || ((R.rivals && R.rivals.list) || []).some(q => rivalBound(q, id, g.clock || 0))); };
 
 /* the knobs (renown and levels stay on the three-month road; gold modest) */
 export const WF_TUNE = {

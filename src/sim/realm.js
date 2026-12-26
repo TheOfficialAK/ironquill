@@ -292,11 +292,13 @@ let ADJ = adjOf();
 /* the roads changed (the seat moved, sim/newseat.js applySeat): the graph laid again and every cache of a way let go
    (sim/travel.js and sim/roadline.js register theirs in ROAD_RESET) */
 export const ROAD_RESET = globalThis.__IQ_ROAD_RESET || (globalThis.__IQ_ROAD_RESET = []);      /* (on globalThis: the modules load in a ring, and travel.js and roadline.js may register before this one runs) */
-export function resetRoads(){ ADJ = adjOf(); for (const f of ROAD_RESET) f(); }
+export function resetRoads(){ ADJ = adjOf(); WAYS.clear(); for (const f of ROAD_RESET) f(); }
 const nd = id => NODES[id];
 export function route(from, to){ return routeNodes(from, to).map(nd); }
 /* the same way as waypoint ids (sim/roadline.js routeLine draws and walks it along the roads' own curves) */
-export function routeNodes(from, to){
+const WAYS = new Map();      /* (each way once worked out, till the roads change: every guild's parties ask for theirs) */
+export function routeNodes(from, to){ const k = from + '>' + to; let w = WAYS.get(k); if (!w){ if (WAYS.size > 6000) WAYS.clear(); WAYS.set(k, w = findWay(from, to)); } return w.slice(); }
+function findWay(from, to){
   // Dijkstra over a small graph
   const dist = {[from]: 0}, prev = {}, todo = new Set(Object.keys(NODES));
   while (todo.size){ let u = null; for (const k of todo) if (dist[k] != null && (u === null || dist[k] < dist[u])) u = k; if (u === null) break; todo.delete(u); if (u === to) break;
