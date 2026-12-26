@@ -1,5 +1,5 @@
 // temporary: 443 to 445 in a real browser before the full run; removed before the build. PART: frames | screens
-const cp = require('child_process'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..'), PART = 'frames';
+const cp = require('child_process'), fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '../..'), PART = 'screens';
 const env = o => Object.assign({}, process.env, o), T0 = Date.now(), at = () => Math.round((Date.now() - T0)/1000) + 's';
 if (PART === 'frames'){ const f = ROOT + '/tools/sceneframe.cjs'; let s = fs.readFileSync(f, 'utf8');
   const rep = (a, b) => { if (!s.includes(a)) throw new Error('nothing to change: ' + a); s = s.replace(a, b); };
