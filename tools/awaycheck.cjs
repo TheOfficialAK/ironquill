@@ -18,9 +18,6 @@ const CASES = [['30min', 1800], ['1hour', 3600], ['1day', 86400], ['3days', 3*86
   await p.waitForTimeout(800);
   const fails = [];
   for (const [name, secs, mid] of CASES){
-    // (the last case waits only on a contract that has long to go: the one the case before left is played out and the next
-    // one met at its door, 440; it could end within the case's own few hundred ticks, and no other begin in time)
-    if (mid === 200) await p.evaluate(() => { const q = window.__iq, old = q.run; for (let k = 0; k < 800 && (!q.run || q.run.result || q.run === old); k++){ if (q.run && !q.run.result) q.step(4000); q.advance(300); } });
     if (mid) await p.evaluate(() => { const q = window.__iq; for (let k = 0; k < 400 && !(q.run && !q.run.result); k++) q.advance(60); if (q.run && !q.run.result) q.step(300); });
     await p.evaluate(n => { globalThis.__IQ_AWAY_TICKS = typeof n === 'number' ? n : 0; }, mid);
     await p.evaluate(() => { if (globalThis.__AWF) return; globalThis.__AWF = {n: 0}; const f = () => { globalThis.__AWF.n++; requestAnimationFrame(f); }; requestAnimationFrame(f); });      // frames counted
