@@ -7640,3 +7640,14 @@ The user: "towns reworked so its more alive"; about twice the people by day in v
 
 - The living world's towns (8d14d600d) joined on 435 (2a4b2bc1), its own section above. Only this file clashed; no code was changed in the join.
 - Mended after the first full run (51918379086): in Ashby the cart yard's new tool wall stood before its bench. The common bench gives way to the yard's own tools, as the drift store's does (`view/citymap.js DISPLAY.cartyard.yields`); every other place is laid out exactly as before.
+
+## The living world, the first big events (27 Dec, branch `claude/project-thread-in1hk4`, for 440)
+
+The user, 14 December: "events that have many NPCs to actually have many NPCs.. like the lanterns events just had a small group"; 24 December: "120 crowds as in people? seems like a lot to handle ... i still want the phone battery to not be burned through". View only: nothing in the sim or the save.
+
+- **A crowd of its own** (`src/view/eventcrowd.js`): the town's own people, out of their streets and doors, in ones to fours with their children, come over the first minute, each to a spot of their own; they look, point, talk to who they came with, go home after a while as others come, and thin out before the end. `MASS.cap` 80 in the capital, 40 in a town, 20 in a village; a third of it in a downpour, half with TOWN CROWDS: FEWER. Nobody at work is called away. Come upon with the evening well on, they are there already. Before, nine came to the lanterns and drifted off until nobody was left; the fair drew sixteen and the ball ten.
+- **The lantern festival** (`CROWD.lanterns`) is held at the river, wherever in the town it runs (`bankBy`); from the market it was out of reach in Greywater and Highmoor, and the lanterns went up over the roofs. People kneel and set theirs on the water; the lanterns go down the stream, round its bends and under the bridges, and more come from further up; on a pool or the fen they drift about. Heroes who go to it (`sim/attend.js`) stand among the crowd at the bank (`placeAt`).
+- **The fair and the ball:** each party at something: the dancing, the ring, the butts, the band, a stall. Whoever takes a turn at the archery or the wrestling goes back to their own place after it, those who have had none first.
+- **Mended with it:** dancers round the maypole and at the ball were there all at once on the far side of a bench or a stall (`TownStage.whirl` goes round, at a dancer's pace); somebody stood against a stall could be at the event all at once in plain sight (`TownStage.go`); and from 436, two people stopping for a word could stop the town for a moment when an event called one of them (`view/perform.js passGoal`: the second person's stay has its length).
+- The caps are for who comes to see; the fair's twenty or so who sell, play and dance are on top of them, as they were.
+- Check `tools/police/events440.mjs` and its canary.

@@ -32,6 +32,7 @@ import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { thirdBatch, FESTOON3 } from './townstage3.js';
 import { northBatch } from './townstage4.js';
+import { massBegin, massStep, massEnd, settled, wetBy, bankBy } from './eventcrowd.js';
 
 const rnd = Math.random, pick = a => a[Math.floor(rnd()*a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const MEN = ['tf_man_a', 'tf_man_b', 'tf_man_c', 'tf_man_d', 'tf_docker', 'tf_miner', 'tf_farmer', 'tf_sailor', 'tf_porter', 'tf_smith'];
@@ -143,6 +144,9 @@ export class TownStage {
     if (!at) at = L.square.slice();
     return {b, spot: this.clear(at[0], at[1], 8) || this.near(at[0], at[1], 8, true) || this.near(at[0], at[1], 8) || at};
   }
+  /* a door to come out of, by a home near (x, y) and out of sight when there is one (view/eventcrowd.js) */
+  homeDoor(x, y){ const c = this.c, H = nearHomes(this, x, y).slice(0, 24), off = H.filter(b => !c.inWin(b.out[0][0], b.out[0][1], 2)).slice(0, 10), b = pick(off.length ? off : H.slice(0, 6)); return (b ? b.out[0] : c.L.gate).slice(); }
+  inSquare(x, y){ const [sx, sy] = this.c.L.square; return Math.abs(x - sx) < 6 && Math.abs(y - sy) < 6; }
   /* a door out of sight near (x, y) (a closed building's, else the gate): where a stranger steps out from */
   entry(x, y, wantOut){ const c = this.c; let best = null, bd = 1e9;
     for (const b of c.closed){ if (!b.out || !b.out.length || b.svc === 'home' && wantOut === 'shop') continue; const [px, py] = b.out[0], dd = Math.abs(px - x) + Math.abs(py - y) + (c.inWin(px, py, 2) ? 30 : 0); if (dd < bd){ bd = dd; best = [px, py]; } }
@@ -152,7 +156,7 @@ export class TownStage {
     const cand = [...c.walkers.values()].filter(w => !w.cast && !w.hero && !w.rival && !w.animal && !w.cart && !w.away && !w.temp && (w.person || w.crowd || w.porter || w.lighter != null && !c.dusk) && (!o.f || o.f(w)) && Math.abs(w.x - x) + Math.abs(w.y - y) < R);
     cand.sort((a, b) => Math.abs(a.x - x) + Math.abs(a.y - y) - Math.abs(b.x - x) - Math.abs(b.y - y));
     for (const w of cand.slice(0, n)){ this.take(A, w); out.push(w); } return out; }
-  take(A, w){ if (!w) return w; if (!w.cast){ w._sp = w.speed; w._hold = w.hold; } w.cast = A.key; A.all.add(w); this.moved.add(w); w.path = null; return w; }
+  take(A, w){ if (!w) return w; if (!w.cast){ w._sp = w.speed; w._hold = w.hold; if (w.trade){ w.trade = null; w.task = null; w.anim.work = null; } } w.cast = A.key; A.all.add(w); this.moved.add(w); w.path = null; return w; }
   /* a stranger: steps out of a door or in at the gate */
   spawn(A, look, from, o){ const c = this.c, id = 'st_' + A.key + ':' + (A.n = (A.n || 0) + 1), [x, y] = from;
     const w = c.walker(id, '', look ? [look] : null, x, y, Object.assign({temp: true, role: 'common', wait: 0}, o || {})); if (!look) delete w.layers; c.walkers.set(id, w); this.take(A, w); A.temps.push(w); return w; }
@@ -160,12 +164,16 @@ export class TownStage {
   go(w, x, y, sp){ if (!w) return; if (sp) w.speed = sp; w.goal = [x, y]; const c = this.c;
     if (Math.abs(w.x - x) + Math.abs(w.y - y) < .25){ w.path = null; return; }
     if (c.inWin(w.x, w.y, 10) || c.inWin(x, y, 10)){ let p = findPath(c.L.d, w.x, w.y, x, y, WALK);
+      if (!p){ const q = this.near(w.x, w.y, 2); p = q && findPath(c.L.d, q[0], q[1], x, y, WALK); if (p) p.unshift(q); }      // (stood against something: off it first, never there all at once, 440)
       if (p){ if (this.free(x, y)) p.push([x, y]);
         // the part of the way out of sight is walked as the town's people always walk it there: they are simply on
         // their way by the time anyone looks (citymap.js); the rest, step by step
         if (!c.inWin(w.x, w.y, 2)){ const i = p.findIndex(q => c.inWin(q[0], q[1], 2)); if (i > 0){ w.x = w.px = p[i - 1][0]; w.y = w.py = p[i - 1][1]; p = p.slice(i); } }
-        w.path = p; return; } }
+        w.path = p; return; }
+      if (w.mass){ w.path = null; return; } }      // (no way there from a stall's back: they stay at what they were at, see bring)
     w.x = w.px = x; w.y = w.py = y; w.path = null; }
+  /* round in a ring about (x, y), at (dx, dy) from its middle: pulled in where something stands in the way of it, and never quicker than a dancer goes (440: past a bench they were there all at once) */
+  whirl(w, x, y, dx, dy, dt){ for (const k of [1, .8, .6, .4]){ const nx = x + dx*k, ny = y + dy*k; if (!this.free(nx, ny)) continue; const D = Math.hypot(nx - w.x, ny - w.y), m = Math.min(1, 2.6*dt/Math.max(.001, D)), ax = w.x + (nx - w.x)*m, ay = w.y + (ny - w.y)*m; if (m < 1 && !this.free(ax, ay)) continue; w.x = w.px = ax; w.y = w.py = ay; w.path = null; w.goal = null; return true; } return false; }
   /* waited long enough for someone to arrive: start without them rather than run out of the hour */
   late(A){ return A.t > 60; }
   there(w, R){ return !!w && (!w.path || !w.path.length) && (!w.goal || Math.abs(w.x - w.goal[0]) + Math.abs(w.y - w.goal[1]) < (R || 1.2)); }
@@ -645,14 +653,29 @@ const CROWD = {
     A.sp = mk(H0[0], 0); A.waitFor = A.sp; A.dm = mk(H0[1], 1); A.dm.hold = holdDrum; A.dm.banner = null; S.go(A.sp, x, y, 1.4); S.go(A.dm, x + .9, y - .7, 1.4);
     gather(S, A, 7, x, y, 2.3, FRONT);
     A.talk = [[() => A.sp, [`Join ${gn}! Gold and glory!`, 'Who\'s brave enough?', 'Three meals a day and a share of the loot!', 'We march at dawn!'], 2], [() => pick(A.crowd), ['Is it dangerous?', 'My mum won\'t let me.', 'I\'ll sign!', 'What\'s the pay?', 'Not me. I\'ve seen the scars.'], 1], [() => A.dm, ['*drums*'], .5]]; A.ready = true; },
-  lanterns(S, A, g, x, y){ const c = S.c, d = c.L.d; let wat = null, bd = 1e9; for (let r = 1; r < 46 && !wat; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){ const X = Math.floor(x) + dx, Y = Math.floor(y) + dy; if (X < 0 || Y < 0 || X >= d.W || Y >= d.H) continue; if (d.tiles[Y*d.W + X] === T.WATER){ const dd = Math.abs(dx) + Math.abs(dy); if (dd < bd){ bd = dd; wat = [X + .5, Y + .5]; } } }
-    const at = wat ? S.near(wat[0], wat[1], 4, true) || [x, y] : [x, y]; A.focus = at.slice(); A.water = !!wat;
-    const ws = gather(S, A, 9, at[0], at[1], 1.8); ws.forEach(w => { w.hold = holdLantern; });
+  lanterns(S, A, g, x, y){ const c = S.c, d = c.L.d, at = bankBy(S, c.L.square[0], c.L.square[1]) || [x, y], wat = wetBy(S, at[0], at[1], 4);      // (the river, wherever in the town it runs: from the market it was often out of reach, and the lanterns went up over the roofs)
+    A.focus = at.slice(); A.water = !!wat;
+    // the town along the bank, a lantern or two to a family; each knelt at the edge and set on the water before them, one
+    // after another, and lit again (iq-m5-440: nine came, and drifted off till nobody was left)
+    const wd = new Map(), wetAt = (px, py) => { const k = Math.floor(py)*d.W + Math.floor(px); if (!wd.has(k)) wd.set(k, wetBy(S, px, py, 5)); return wd.get(k); }, off = (px, py) => { const q = wetAt(px, py); return q ? Math.hypot(q[0] - px, q[1] - py) : 9; };
+    const run = wat ? waterRun(S, at[0], at[1], 6) : null, vx = run ? run.dx*.34 : .35, vy = run ? run.dy*.34 : -.1;
+    const water = (px, py) => { const X = Math.floor(px), Y = Math.floor(py); return X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[Y*d.W + X] === T.WATER; }, under = (px, py) => !water(px, py), wet = (px, py) => water(px, py) || (c.L.bridges || []).some(b => px >= b.x - 2 && px < b.x + b.w + 2 && py >= b.y - 2 && py < b.y + b.h + 2 && (px >= b.x && px < b.x + b.w || py >= b.y && py < b.y + b.h));      // (under a bridge and between its feet)
+    let up = null; if (run) for (let r = 20; r > 8 && !up; r--){ const L = []; for (let o = -5; o <= 5; o++){ const X = wat[0] - run.dx*r + run.dy*o, Y = wat[1] - run.dy*r + run.dx*o; if (wet(X, Y) && !under(X, Y)) L.push([X, Y]); } if (L.length > 1) up = L; } A.up = up;
+    massBegin(S, A, g, {x: at[0], y: at[1], at: wat || at, act: 'lanternfest', dress: (w, G, i) => { if (!w.kid && (i === 0 || rnd() < .4)) w.hold = holdLantern; }, poses: ['point', 'look', 'look'],
+      score: (px, py) => { const D = Math.hypot(px - at[0], py - at[1]); if (!wat) return D < 1.6 ? null : D; const o = off(px, py); return o > 7 ? null : o*1.3 + D*.22; }});
+    A.lights.push({x: at[0], y: at[1], z: 16, r: 64, c: '255,180,100', a: .4, flick: .3}); const L0 = A.lights[0], rate = 1/Math.sqrt(Math.max(1, A.mass.want/14));
     A.lan = []; A.talk = [[() => pick(A.crowd), ['Make a wish!', 'For Gran.', 'Look how many!', 'There goes mine!', 'Watch them go.', 'Happy turning of the year!'], 2]];
-    A.tick = (dt) => { if ((A.lt = (A.lt || 1) - dt) <= 0 && A.k < .9){ A.lt = .5 + rnd()*.7; const w = pick(A.crowd); if (w && !(w.path && w.path.length)) A.lan.push({x: A.water ? wat[0] + (rnd() - .5)*1.5 : w.x, y: A.water ? wat[1] + (rnd() - .5)*1.5 : w.y, z: A.water ? 0 : 14, t: 0, ph: rnd()*6}); }
-      for (const l of A.lan){ l.t += dt; if (A.water){ l.x += dt*.35; l.y -= dt*.1; } else { l.z += dt*7; l.x += dt*.25; } } A.lan = A.lan.filter(l => l.t < 40 && (A.water ? S.c.L.d.tiles[Math.floor(l.y)*S.c.L.d.W + Math.floor(l.x)] === T.WATER || l.t < 2 : l.z < 260));
-      A.lights.length = 0; for (const l of A.lan.slice(-8)) A.lights.push({x: l.x, y: l.y, z: l.z + 4, r: 26, c: '255,170,80', a: .8, flick: .6}); };
-    A.dyn = list => { for (const l of A.lan) list.push({x: l.x, y: l.y, dk: .3, draw: (g2, sx, sy, now, H) => { const X = Math.round(sx), Y = Math.round(sy - l.z + Math.sin(now*2 + l.ph)*1.2) - 3; g2.fillStyle = '#c8501a'; g2.fillRect(X - 2, Y - 3, 4, 4); g2.fillStyle = '#ffd27a'; g2.fillRect(X - 1, Y - 2, 2, 2); H.glow(g2, X, Y - 1, 9, '255,180,90', .7); if (A.water){ g2.fillStyle = 'rgba(255,200,120,.35)'; g2.fillRect(X - 3, Y + 4, 6, 1); } }}); };
+    A.tick = (dt) => { if ((A.lt = (A.lt || 1) - dt) <= 0 && A.k < .9 && A.lan.length < (up ? 60 : 30) && A.mass){ A.lt = (.6 + rnd()*.9)*rate; const M = A.mass, w = pick(A.crowd.filter(q => q.hold === holdLantern && settled(q) && !q.anim.work && (!wat || off(q.x, q.y) < 2.6)));
+        if (w){ const q = wat ? wetAt(w.x, w.y) : null, pose = q ? 'kneel' : 'wave'; if (q) w.look = q; w.anim.work = pose; M.act.push({w, ws: [w], pose, t: 1.3, end: v => { v.hold = null; v.relit = A.t + 3 + rnd()*5; const h = q ? Math.hypot(q[0] - v.x, q[1] - v.y) || 1 : 1, o = .4 + rnd(); A.lan.push({x: q ? q[0] + (rnd() - .5)*.7 : v.x, y: q ? q[1] + (rnd() - .5)*.7 : v.y, z: q ? 0 : 14, t: 0, ph: rnd()*6, px: q ? (q[0] - v.x)/h*o : 0, py: q ? (q[1] - v.y)/h*o : 0}); }}); } }
+      for (const w of A.crowd) if (w.relit && A.t > w.relit){ w.relit = 0; if (settled(w) && !w.anim.work) w.hold = holdLantern; }
+      // and those set on it further up come down the river, under the bridges and round its bends
+      if (up && A.k < .97 && A.lan.length < 60 && (A.lu = (A.lu || 0) - dt) <= 0){ A.lu = 1.1 + rnd()*1.8; const a = pick(up); A.lan.push({x: a[0], y: a[1], z: 0, t: 0, ph: rnd()*6}); }
+      for (const l of A.lan){ l.t += dt; if (!A.water){ l.z += dt*7; l.x += dt*.25; continue; } if (l.px){ const m = Math.max(0, 1 - l.t/7)*.3*dt; if (wet(l.x + l.px*m, l.y + l.py*m)){ l.x += l.px*m; l.y += l.py*m; } } const m = Math.min(1, l.t/3)*dt, k = m*.6, x0 = l.x, y0 = l.y;
+        if (!up){ if (!wet(l.x + (l.hx || 0)*dt, l.y + (l.hy || 0)*dt) || !l.hx || rnd() < dt*.12){ const a = rnd()*Math.PI*2; l.hx = Math.cos(a)*.13; l.hy = Math.sin(a)*.13; } if (wet(l.x + l.hx*dt, l.y + l.hy*dt)){ l.x += l.hx*m; l.y += l.hy*m; } continue; }      // (a pool or a fen's water: about it as the air takes them)
+        for (const [ax, ay] of [[vx*m, vy*m], [vy*k, vx*k], [-vy*k, -vx*k]]) if (l.sd !== (ax === vx*m && ay === vy*m ? 0 : ax*vy + ay*vx > 0 ? -1 : 1) && wet(l.x + ax, l.y + ay)){ l.x += ax; l.y += ay; if (ax !== vx*m || ay !== vy*m) l.sd = ax*vy + ay*vx > 0 ? 1 : -1; else l.sd = null; break; } l.st = l.x === x0 && l.y === y0 ? (l.st || 0) + dt : 0; }      // (caught against the bank: it gutters out)
+      A.lan = A.lan.filter(l => A.water ? l.t < 75 && !(l.st > 4) : l.t < 40 && l.z < 260);
+      A.lights.length = 0; A.lights.push(L0); for (const l of A.lan.filter(q => !under(q.x, q.y)).slice(-8)) A.lights.push({x: l.x, y: l.y, z: l.z + 4, r: 26, c: '255,170,80', a: .8, flick: .6}); };
+    A.dyn = list => { for (const l of A.lan) if (!A.water || !under(l.x, l.y)) list.push({x: l.x, y: l.y, dk: .3, draw: (g2, sx, sy, now, H) => { const X = Math.round(sx), Y = Math.round(sy - l.z + Math.sin(now*2 + l.ph)*1.2) - 3; g2.fillStyle = '#c8501a'; g2.fillRect(X - 2, Y - 3, 4, 4); g2.fillStyle = '#ffd27a'; g2.fillRect(X - 1, Y - 2, 2, 2); H.glow(g2, X, Y - 1, 9, '255,180,90', .7); if (A.water){ g2.fillStyle = 'rgba(255,200,120,.35)'; g2.fillRect(X - 3, Y + 4, 6, 1); } }}); };
     A.ready = true; },
   circus(S, A, g, x, y){ const c = S.c, gate = c.L.gate.slice(); A.focus = [x, y];
     const mk = (look, o) => { const w = S.spawn(A, look, gate.slice(), o); w.exit = gate.slice(); return w; };
@@ -885,16 +908,16 @@ function waterRun(S, x, y, R){ const w0 = nearWater(S, x, y, R); if (!w0) return
   if (!best || best.n < 3) return null; best.m = [(best.a[0] + best.b[0])/2, (best.a[1] + best.b[1])/2]; return best; }
 STAGE.crowd = {
   begin(S, A, g){ const [x, y] = A.spot, C = CROWD[A.ev === 'preacher' ? 'preacher' : A.ev]; if (!C){ A.dead = true; return; } C(S, A, g, x, y); if (A.waitFor) A.ready = false; A.cgap = 2; },
-  step(S, A, dt){ if (A.dead) return; A.dt = dt; if (A.tick) A.tick(dt);
+  step(S, A, dt, g){ if (A.dead) return; A.dt = dt; if (A.tick) A.tick(dt); massStep(S, A, dt, g || A.g);
     const cen = A.centre || A.focus; if (cen && A.crowd) for (const w of A.crowd) if (w.cast === A.key && (!w.path || !w.path.length) && !w.carry) S.face(w, (w.look || cen)[0], (w.look || cen)[1]);
     if (A.lead && A.lead.cast === A.key && A.lead.lift && A.centre) A.lead.facing = 1;
     // what they say: the lead and the crowd by turns, weighted
     if (A.talk && A.talk.length && (A.cgap -= dt) <= 0 && !A.over){ A.cgap = 2.2 + rnd()*2; const tot = A.talk.reduce((a, t) => a + t[2], 0); let r = rnd()*tot, e = A.talk[0]; for (const t of A.talk){ r -= t[2]; if (r <= 0){ e = t; break; } }
       const w = e[0](); if (w && w.cast === A.key && !w.away) S.say(w, pick(e[1]), A.g); }
     // over the hours people come and go: a few drift off, others come to see
-    if ((A.q.at === 'town' || A.q.at === 'gather') && A.crowd && A.k < .9 && A.t - (A.rot || 0) > 30){ A.rot = A.t; const c0 = A.centre || A.focus; for (const w of A.crowd.splice(0, 2)) if (!w.temp && w !== A.hero) S.release(A, w); if (c0 && !/procession|saintsday|lanterns/.test(A.ev)) gather(S, A, 2, c0[0], c0[1], 2.6, null); }
+    if (!A.mass && (A.q.at === 'town' || A.q.at === 'gather') && A.crowd && A.k < .9 && A.t - (A.rot || 0) > 30){ A.rot = A.t; const c0 = A.centre || A.focus; for (const w of A.crowd.splice(0, 2)) if (!w.temp && w !== A.hero) S.release(A, w); if (c0 && !/procession|saintsday/.test(A.ev)) gather(S, A, 2, c0[0], c0[1], 2.6, null); }
     if (!A.ready && (A.t > 2 && (!A.waitFor || S.there(A.waitFor, 1.6)) || S.late(A))) A.ready = true; },
-  end(S, A){ S.unprop(A); if (A.onEnd) try { A.onEnd(); } catch (e) {} }
+  end(S, A){ massEnd(S, A); S.unprop(A); if (A.onEnd) try { A.onEnd(); } catch (e) {} }
 };
 
 /* ------------------------------------------------------------------ the great days in the square (iq-m5-143)
@@ -974,6 +997,12 @@ function dressSquare(S, A, g, x, y, o){
 function guildsIn(S, A, x, y, R){ const out = [], tagged = new Set(); for (const w of S.c.walkers.values()){ if (!w.rival || w.cast || w.away) continue; S.take(A, w); out.push(w);
   if (!tagged.has(w.rival)){ tagged.add(w.rival); w.nameTag = true; w.tag = w.rival; w.tagCol = w.banner && w.banner[1] || '#f2dca0'; }
   const a = Math.random()*Math.PI*2, p = S.near(x + Math.cos(a)*R*.6, y + Math.sin(a)*R*.5, 3, true); if (p) S.go(w, p[0], p[1], 1.1); } return out; }
+/* watchers standing back from each of the sights [x, y, how far back], nearest first and nobody inside one */
+const crowdAt = (x, y, sights, keep, o) => Object.assign({x, y, keep, see: (px, py) => { let b = null, bd = 1e9; for (const q of sights){ const D = Math.hypot(px - q[0], py - q[1]) - q[2]; if (D < bd){ bd = D; b = q; } } return b; },
+  score: (px, py) => { let s = 1e9; for (const q of sights){ const D = Math.hypot(px - q[0], py - q[1]) - q[2]; if (D < 0) return null; s = Math.min(s, D); } return s*1.3 + Math.hypot(px - x, py - y)*.15; }}, o);
+/* of the crowd, who may take a turn themselves, those who have had none first; and back to their own place after it */
+const able = A => A.crowd.filter(w => !w.kid && (!w.mass || settled(w))).sort((a, b) => (a.turn || 0) - (b.turn || 0));
+const turnOver = (S, A, w) => { if (w.mass && w.cast === A.key){ w.turn = A.t; w.downed = false; S.go(w, w.mass.x, w.mass.y, w.spd); } else S.release(A, w); };
 CROWD.fair = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y];
   dressSquare(S, A, g, x, y, {R: 8, poles: 6, stalls: 5});
   A.guests = guildsIn(S, A, x, y, 8); A.onEnd = () => { for (const w of A.guests){ w.nameTag = false; w.tag = null; } };
@@ -988,7 +1017,9 @@ CROWD.fair = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y];
   const rp = S.clear(x - 4, y + 4, 3); if (rp){ const rx = Math.floor(rp[0]) - 1, ry = Math.floor(rp[1]) - 1; A.ring = {x: rx + 1.5, y: ry + 1.5}; const posts = [];
     for (const [dx, dy] of [[0, 0], [3, 0], [3, 3], [0, 3]]){ const o = placeProp(S, A, 'ringrope', 1, rx + dx, ry + dy, 1, 1, 0); if (o) posts.push([o.x + .5, o.y + .5]); }
     if (posts.length === 4) for (const z of [12, 18]) for (let i = 0; i < 4; i++) A.draws.push(stringDraw(posts[i], posts[(i + 1) % 4], z, 'rope', 0)); }
-  gather(S, A, 16, x, y, 4.8);
+  // the town come to see it, and each party at something: the dancing, the ring, the butts, the band, a stall (iq-m5-440)
+  const sights = [[x, y, 3.3]]; if (A.ring) sights.push([A.ring.x, A.ring.y, 2.6]); if (A.butts.length) sights.push([A.butts[0].x - 2, A.butts[0].y + .5, 2.4]); const st0 = A.band[0] && A.band[0].minstrelAt; if (st0) sights.push([st0[0] + .9, st0[1] + .4, 2.5]); for (const s of A.stalls) sights.push([s.f[0], s.f[1], .3]);
+  massBegin(S, A, g, crowdAt(x, y, sights, A.stalls.map(s => [s.t.goal ? s.t.goal[0] : s.f[0], s.t.goal ? s.t.goal[1] : s.f[1], 1.1]).concat(A.butts.flatMap(b => [1, 2, 3, 4, 5].map(k => [b.x + .5 - k, b.y + .5, .9]))), {poses: ['point', 'cheer', 'wave', 'look'], dress: (w, G, i) => { if (!w.kid && rnd() < .25) w.hold = holdCup; }}));
   // the Company's heroes in town take a turn: one at the butts, one in the ring
   A.ours = [...S.c.walkers.values()].filter(w => w.hero && w.company && !w.cast && !w.hurt && !w.away).slice(0, 2); for (const w of A.ours) S.take(A, w);
   A.talk = [[() => A.hd, ['Oyez! The Harvest Fair is open!', 'Bows to the butts! The archery is on!', 'Wrestling in the ring, a silver crown to the winner!', 'Pies, ale and the finest cheese!', 'Round the maypole, all who can dance!'], 1.4],
@@ -1000,20 +1031,20 @@ CROWD.fair = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y];
     for (const w of A.band) if (S.there(w, .9)){ w.lift = 7; w.facing = 1; w.anim.atk = Math.sin(now*6 + w.x) > .7 ? .1 : 0; }
     if (A.cook && S.there(A.cook, 1)) A.cook.anim.atk = Math.sin(now*3) > .6 ? .2 : 0;
     // the maypole: once all are there, round they go, hand to ribbon, a skip in the step
-    if (A.may.every(w => S.there(w, 2.5)) || now > 30){ A.mt = (A.mt || 0) + dt; A.may.forEach((w, i) => { if (w.cast !== A.key) return; const a = A.mt*.7*(i % 2 ? 1 : -1) + i/A.may.length*Math.PI*2, r = i % 2 ? 1.6 : 2.3, nx = x + Math.cos(a)*r, ny = y + Math.sin(a)*r*.8;
-      if (S.free(nx, ny)){ w.facing = (nx - w.x) - (ny - w.y) >= 0 ? 1 : -1; w.x = w.px = nx; w.y = w.py = ny; w.path = null; w.goal = null; w.anim.walk += dt*1.2; w.lift = Math.abs(Math.sin(A.mt*4 + i))*2; } }); }
+    if (A.may.every(w => S.there(w, 2.5)) || now > 30){ A.mt = (A.mt || 0) + dt; A.may.forEach((w, i) => { if (w.cast !== A.key) return; const a = A.mt*.7*(i % 2 ? 1 : -1) + i/A.may.length*Math.PI*2, r = i % 2 ? 1.6 : 2.3, dx = Math.cos(a)*r, dy = Math.sin(a)*r*.8, f = (x + dx - w.x) - (y + dy - w.y);
+      if (S.whirl(w, x, y, dx, dy, dt)){ w.facing = f >= 0 ? 1 : -1; w.anim.walk += dt*1.2; w.lift = Math.abs(Math.sin(A.mt*4 + i))*2; } }); }
     // the archery: two at a time at the butts, five arrows each, the herald calls the winner
     if (A.butts.length){ if (!A.archers.length || A.archers.every(a => (A.score[a.id] || {n: 0}).n >= 5)){
-        if (A.archers.length){ const best = A.archers.slice().sort((p, q) => A.score[q.id].h - A.score[p.id].h)[0]; S.say(A.hd, `${fName(best)} takes the archery, ${A.score[best.id].h} in the gold!`, g); for (const a of A.archers){ a.hold = a._hold2 || null; S.release(A, a); A.ours = A.ours.filter(w => w !== a); } }
-        const pool = A.ours.filter(w => !w.ringIn).concat(A.guests, A.crowd).filter(w => w && w.cast === A.key && !A.may.includes(w) && !A.band.includes(w));
+        if (A.archers.length){ const best = A.archers.slice().sort((p, q) => A.score[q.id].h - A.score[p.id].h)[0]; S.say(A.hd, `${fName(best)} takes the archery, ${A.score[best.id].h} in the gold!`, g); for (const a of A.archers){ a.hold = a._hold2 || null; turnOver(S, A, a); A.ours = A.ours.filter(w => w !== a); } }
+        const pool = A.ours.filter(w => !w.ringIn).concat(A.guests, able(A)).filter(w => w && w.cast === A.key && !A.may.includes(w) && !A.band.includes(w));
         A.archers = []; for (const w of pool){ if (A.archers.length >= 2) break; if (!A.archers.includes(w) && !w.ringIn) A.archers.push(w); }
         A.archers.forEach((w, i) => { const b = A.butts[i % A.butts.length], p = S.near(b.x - 4, b.y + .5 + i*.6, 2, true); if (p) S.go(w, p[0], p[1], 1.4); w._hold2 = w.hold; w.hold = holdBow; A.score[w.id] = {n: 0, h: 0}; }); }
       if ((A.shoot = (A.shoot == null ? 3 : A.shoot) - dt) <= 0){ A.shoot = 1.6 + rnd()*1.4; const a = A.archers.find(w => S.there(w, 1) && A.score[w.id].n < 5); if (a){ const i = A.archers.indexOf(a), b = A.butts[i % A.butts.length]; a.facing = (b.x - a.x) - (b.y - a.y) >= 0 ? 1 : -1; a.anim.atk = .3;
           const hit = rnd() < (a.hero ? .7 : .5); A.score[a.id].n++; if (hit) A.score[a.id].h++; A.arrows.push({x0: a.x, y0: a.y, x1: b.x + .5 + (hit ? 0 : (rnd() - .5)*1.6), y1: b.y + .5 + (hit ? 0 : (rnd() - .5)*1.2), t: 0, hit}); if (rnd() < .4) S.say(pick(A.crowd) || A.hd, hit ? pick(['In the gold!', 'Good shot!', 'Ooh!']) : pick(['Wide!', 'Unlucky!', 'Ha! Missed!']), g); } } }
     for (const r of A.arrows) r.t += dt*2.2; A.arrows = A.arrows.filter(r => r.t < 3);
     // the wrestling: a bout every little while, down and up again, the winner cheered
-    if (A.ring){ if (!A.w1 || A.bout === 'done'){ if (A.w1){ for (const w of [A.w1, A.w2]){ w.ringIn = false; w.downed = false; S.release(A, w); A.ours = A.ours.filter(q => q !== w); } }
-        const pool = A.ours.filter(w => !A.archers.includes(w)).concat(A.guests, A.crowd).filter(w => w && w.cast === A.key && !A.archers.includes(w) && !A.may.includes(w) && !A.band.includes(w) && w !== A.hd);
+    if (A.ring){ if (!A.w1 || A.bout === 'done'){ if (A.w1){ for (const w of [A.w1, A.w2]){ w.ringIn = false; w.downed = false; turnOver(S, A, w); A.ours = A.ours.filter(q => q !== w); } }
+        const pool = A.ours.filter(w => !A.archers.includes(w)).concat(A.guests, able(A)).filter(w => w && w.cast === A.key && !A.archers.includes(w) && !A.may.includes(w) && !A.band.includes(w) && w !== A.hd);
         A.w1 = pool.find(w => !w.downed); A.w2 = pool.find(w => w !== A.w1 && (!A.w1 || w.rival !== A.w1.rival || !w.rival)) || pool[1]; A.bout = 'in'; A.bn = 0;
         if (A.w1 && A.w2){ A.w1.ringIn = A.w2.ringIn = true; S.go(A.w1, A.ring.x - .5, A.ring.y + .4, 1.4); S.go(A.w2, A.ring.x + .5, A.ring.y - .4, 1.4); S.say(A.hd, `In the ring: ${fName(A.w1)} and ${fName(A.w2)}!`, g); } else A.w1 = null; }
       else if (S.there(A.w1, 1.2) && S.there(A.w2, 1.2) && (A.bt = (A.bt == null ? 2 : A.bt) - dt) <= 0){ A.bt = .6 + rnd()*.5; A.bn++;
@@ -1034,7 +1065,7 @@ CROWD.ball = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y]; const hs 
   const ours = [...S.c.walkers.values()].filter(w => w.hero && w.company && !w.cast && !w.hurt && !w.away).slice(0, 2); for (const w of ours) S.take(A, w);
   A.dance = ours.concat(A.guests.slice(0, 6)); while (A.dance.length < 10){ const w = S.spawn(A, A.dance.length % 2 ? 'tf_noble_f' : 'tf_noble_m', S.entry(x, y, 'shop'), {extra: true}); w.exit = w.x != null ? [w.x, w.y] : S.c.L.gate.slice(); A.dance.push(w); }
   A.dance.forEach((w, i) => S.go(w, x + Math.cos(i)*2.4, y + Math.sin(i)*2, 1.4));
-  gather(S, A, 10, x, y, 4.6); for (const w of A.crowd) if (Math.random() < .4) w.hold = holdCup;
+  { const b0 = A.band[0] && A.band[0].minstrelAt; massBegin(S, A, g, crowdAt(x, y, [[x, y, 3.7]].concat(b0 ? [[b0[0] + .9, b0[1] + .4, 2.3]] : []), [], {poses: ['look', 'wave', 'point'], dress: w => { if (!w.kid && rnd() < .4) w.hold = holdCup; }})); }
   A.lights.push({x, y, z: 40, r: 70, c: '255,190,120', a: .45, flick: .25});
   A.talk = [[() => A.hd, [`${hs.name} bids you welcome!`, 'A toast to the guilds of Vellmarch!', 'Take your partners for the next dance!', 'Raise your cups!'], 1.2], [() => pick(A.dance), ['Shall we?', 'You dance well, for a sword-arm.', 'Mind my toes!', 'What a night.', 'Again!'], 2],
     [() => pick(A.crowd), ['Look at them twirl!', 'To the house!', 'Is that the «G» lot?', 'More wine!', 'Lovely music.'], 2]];
@@ -1042,8 +1073,8 @@ CROWD.ball = (S, A, g, x, y) => { A.focus = [x, y]; A.centre = [x, y]; const hs 
     for (const w of A.band) if (S.there(w, .9)){ w.lift = 7; w.facing = 1; }
     if (A.dance.every(w => S.there(w, 2.5)) || now > 25){ A.dt2 = (A.dt2 || 0) + dt; const n = A.dance.length, pairs = Math.floor(n/2);
       for (let p = 0; p < pairs; p++){ const a = A.dt2*.25 + p/pairs*Math.PI*2, cx = x + Math.cos(a)*2.6, cy = y + Math.sin(a)*2.1, spin = A.dt2*2.4 + p;
-        for (const [k, w] of [[0, A.dance[p*2]], [1, A.dance[p*2 + 1]]]){ if (!w || w.cast !== A.key) continue; const nx = cx + Math.cos(spin + k*Math.PI)*.42, ny = cy + Math.sin(spin + k*Math.PI)*.34; if (!S.free(nx, ny)) continue;
-          w.facing = (Math.cos(spin + k*Math.PI + 1.57)) > 0 ? 1 : -1; w.x = w.px = nx; w.y = w.py = ny; w.path = null; w.goal = null; w.anim.walk += dt; } } } };
+        for (const [k, w] of [[0, A.dance[p*2]], [1, A.dance[p*2 + 1]]]){ if (!w || w.cast !== A.key) continue; if (!S.whirl(w, x, y, cx - x + Math.cos(spin + k*Math.PI)*.42, cy - y + Math.sin(spin + k*Math.PI)*.34, dt)) continue;
+          w.facing = (Math.cos(spin + k*Math.PI + 1.57)) > 0 ? 1 : -1; w.anim.walk += dt; } } } };
   A.ready = true; };
 
 /* the other great days dressed too (iq-m5-143, the user: "the Guild Ball, the Games, feasts, the signatures' set pieces"

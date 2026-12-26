@@ -24,6 +24,7 @@ import { T } from '../sim/dungeon.js';
 import { book as bookSeat } from './seating.js';
 import { SIT_WORK } from './rigdata.js';
 import { USES, BEDS, USE_TUNE, FOLK, kindsFor, poseOf, useSpots, leanOf, noteUse } from '../world/uses.js';
+import { placeAt, massOf } from './eventcrowd.js';
 import { kitFit } from './kitwords.js';      // the words and pose fitted to what the hero carries (iq-m5-196)
 
 /* how a performance is played:
@@ -125,7 +126,7 @@ export const PERF = {
   procession: W('stand', 'square', 'look', 'watching the procession pass in {b}', 'on the way to watch the procession', {}),
   festival: W('stand', 'square market', 'dance', 'dancing at the festival in {b}', 'on the way to the festival', {}),
   // a town's happenings gone to (iq-m5-404, sim/attend.js)
-  lanternfest: W('stand', 'docks market square', 'look', 'letting a lantern go on the water by {b}', 'on the way to the lantern festival', {}),
+  lanternfest: W('stand', 'docks market square', 'look', 'letting a lantern go on the water by {b}', 'on the way to the lantern festival', {here: 'letting a lantern go on the water'}),
   circus: W('stand', 'market arena square', 'look', 'watching the circus in {b}', 'on the way to the circus', {}),
   saintsday: W('stand', 'temple shrine square', 'pray', 'keeping the saint\'s day at {b}', 'on the way to keep the saint\'s day', {}),
   horsefair: W('at', 'stables market', 'point', 'walking the horse lines at {b}', 'on the way to the horse fair', {at: HORSE}),
@@ -469,6 +470,7 @@ export function perfStep(map, w, dt, o){
   const a = w.hurt ? {act: 'rest', title: 'resting a wound'} : actOf(map, w);
   if (!a || a.act === 'sleep'){ if (w.pf) endPerf(map, w); return false; }
   if (w.pf && w.pf.act !== a.act) endPerf(map, w);
+  if (w.pf && w.pf.P.here && w.pf.now !== w.pf.P.here && map.stage && Math.random() < dt/2 && massOf(map.stage, a.act)) endPerf(map, w);      // (begun since they set off: over to where it is)
   if (w.pf && !w.pf.ending && (w.pf.sheltered && !o.shelter || w.pf.outdoor && o.shelter)) endPerf(map, w);      // the rain come on, or passed
   if (w.glide || w.seatGo && w.path && w.path.length) return false;
   if (w.pf && w.pf.ending){ if (w.seated){ return false; } w.pf = null; }
@@ -496,6 +498,7 @@ function startPerf(map, w, a, o, avoid, over){
   // heavy rain (the weather engine's shelter): nothing out in the open; under a roof till it passes, and the card says so
   const open = P.how === 'round' || P.how === 'haul' || P.how === 'stand' && !(map.bySvc[P.b[0]] || []).some(b => b.spec) || P.out || P.how === 'at' && !(map.bySvc[a.service || P.b[0]] || []).some(b => b.spec); pf.outdoor = open && !over;
   if (o && o.shelter && open && !over){ w.pf = null; startPerf(map, w, {act: a.act, service: null}, o, null, PERF.shelter); if (w.pf){ w.pf.act = a.act; w.pf.sheltered = true; } return; }
+  const H = P.here && !over && map.stage && placeAt(map.stage, a.act, w); if (H){ pf.now = P.here; pf.spot = H; walkTo(map, w, H.at) || map.arrive(w); return; }      // the happening itself, where it is (view/eventcrowd.js), a place among the crowd
   const B = P.how === 'gate' || P.how === 'round' && !P.b.length ? null : buildingFor(map, w, a, P); pf.B = B;
   if (!B && P.how !== 'gate' && P.how !== 'round'){ pf.P = about(P, a); pf.pose = 'look'; pf.now = pf.P.now; pf.way = null; roundStart(map, w, null); return; }
   if (P.how === 'gate'){ const gt = map.L.gate; pf.spot = {at: gt.slice(), face: {x: gt[0], y: gt[1] + 1}}; walkTo(map, w, gt) || map.arrive(w); return; }
@@ -655,7 +658,7 @@ export function tradeArrive(map, w){
   if (t.patrol){ w.anim.work = 'look'; faceTo(w, t.face); w.wait = 3 + Math.random()*5; return true; }      // a pause on the watch's round, looking about
   w.task = {at: t.at, face: t.face, act: t.act, type: t.type, lean: t.lean}; faceTo(w, t.face); if (t.type){ w.lastUse = t.type; noteUse(t.type, t.chore ? 'folk' : t.drill ? 'watch' : 'staff'); }
   if (t.mate){ const q = t.mate, still = !q.away && !q.cast && !q.task && !q.seated && !(q.path && q.path.length) && Math.hypot(q.x - w.x, q.y - w.y) < 2.2; w.wait = t.dur[0] + Math.random()*(t.dur[1] - t.dur[0]);
-    if (still){ q.trade = {at: [q.x, q.y], face: {x: w.x, y: w.y}, act: 'talk', mate: w}; q.task = {at: [q.x, q.y], face: q.trade.face, act: 'talk'}; faceTo(q, q.trade.face); q.wait = w.wait + Math.random()*2; } else { w.task = null; w.anim.work = 'look'; w.wait = 2 + Math.random()*3; } return true; }      // a word together (they have gone on: a look about, then on too)
+    if (still){ q.trade = {at: [q.x, q.y], face: {x: w.x, y: w.y}, act: 'talk', mate: w, dur: t.dur}; q.task = {at: [q.x, q.y], face: q.trade.face, act: 'talk'}; faceTo(q, q.trade.face); q.wait = w.wait + Math.random()*2; } else { w.task = null; w.anim.work = 'look'; w.wait = 2 + Math.random()*3; } return true; }      // a word together (they have gone on: a look about, then on too)
   if (t.dur){ w.wait = t.dur[0] + Math.random()*(t.dur[1] - t.dur[0]); return true; }
   w.wait = t.closing ? 4 + Math.random()*4 : t.chore ? 8 + Math.random()*12 : t.drill ? DRILL_USE.dur[0] + Math.random()*(DRILL_USE.dur[1] - DRILL_USE.dur[0]) : 14 + Math.random()*26; return true;
 }
