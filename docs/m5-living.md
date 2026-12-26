@@ -7640,3 +7640,11 @@ The user: "towns reworked so its more alive"; about twice the people by day in v
 
 - The living world's towns (8d14d600d) joined on 435 (2a4b2bc1), its own section above. Only this file clashed; no code was changed in the join.
 - Mended after the first full run (51918379086): in Ashby the cart yard's new tool wall stood before its bench. The common bench gives way to the yard's own tools, as the drift store's does (`view/citymap.js DISPLAY.cartyard.yields`); every other place is laid out exactly as before.
+
+## A watched fight left for another app and come back to (26 Dec, branch `claude/resume-fight-text-qetdap`)
+
+- The user's photo of 26 Dec: a raid replay paused, the phone gone to another app; back in the game the replay was gone, and its numbers and skill names stood over the quiet hall. SINCE YOU LEFT opened in place of the hall, which ends a replay (`main.js`, iq-m5-136), and what had floated over it, paused, never aged.
+- The sheet now opens over the hall (`finishAway`, `prev`) and CLOSE goes back to the replay, or to the raid being fought; a replay, or a scene watched again, waits under it at the moment it was left (`sinceUp`). The replay watched is noted as the game is put away (`noteReplay`, `ironquill.replay`), so a page the phone ends opens on it again (`replayBack`).
+- What floats over a fight goes whenever its view changes hands (`view/world.js` `forget`, `on`), by whatever way it is left; what went by unseen (two seconds of a fight or more at once, `jump`) is settled without its numbers, effects and sounds. A watched scene's numbers age under a page too. Nothing of a fight watched as it goes is cut.
+- A raid on the hall that ended while away is told on SINCE YOU LEFT in the feed's own words (`report.raids`). A tourney bout, a boss fight watched again or a beyond scene is not reopened after the page itself was ended: it is watched again from where it was opened.
+- Checks: `tools/awayfight.cjs` (the real game, in the tools layer's time away part) and `tools/police/awayfight.mjs` with its canary.

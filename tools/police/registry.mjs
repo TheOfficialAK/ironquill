@@ -275,6 +275,7 @@ import * as H418 from './heal418.mjs';      // pictures gone blank seen and heal
 import * as L424 from './light424.mjs';      // no hard edge in a dungeon's light (iq-m5-424)
 import * as M424 from './mist424.mjs';      // the mist lies in banks, never one picture in rows (iq-m5-424)
 import * as SW431 from './scenewhole431.mjs';      // a watched scene drawn whole, the interface kept whatever fails (431)
+import * as AF from './awayfight.mjs';      // a watched fight left for another app and come back to
 import * as RF425 from './raid425.mjs';      // a raid's numbers by their fighters, its ground whole as it opens (iq-m5-425)
 import * as RL434 from './raidloss434.mjs';      // a hall raid lost to monsters costs more (25 Dec)
 import * as RA434 from './raiders434.mjs';      // another guild's raiders by the heroes' whole rules (25 Dec)
@@ -334,6 +335,7 @@ export function registry(o = {}){
     ['data', 'no hard edge in the light (iq-m5-424)', () => L424.data()],
     ['data', 'the mist lies in banks (iq-m5-424)', () => M424.data()],
     ['sim', 'monsters at the hall, from the first warning to mended rooms', () => MR430.sim()], ['sim', 'a horde grows while its dungeon is left alone', () => MR430.grown()], ['sim', 'a hall raid lost to monsters', () => RL434.sim()], ['sim', 'another guild\'s raiders fight whole', () => RA434.sim()], ['sim', 'a lost hall raid mended on the road', () => RL434.road()], ['world', 'a raid fought in the living hall', () => MR430.living()],
+    ['data', 'watched fights left and come back to', () => AF.data()],
     ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()],
     ['data', 'a watched scene drawn whole, its buttons kept (431)', () => SW431.check()],
     ['data', 'the new places (iq-m5-426)', () => NP426.data()],
@@ -556,7 +558,8 @@ export function registry(o = {}){
     /* what the pictures hold in every kind of place at a guild of 55, no more than 380 MB in any (iq-m5-419; Alastair, 22 Dec: "Deploy 419 with limit") */
     if (up && part === 'memory'){ const mm = sh(`ROUNDS=2 DWELL=6 node tools/memsize419.cjs ${port}`), ok = mm.split('\n').find(l => /^pictures' memory check passes/.test(l)); if (ok) out.push(F('info', 'memory', ok, 'tools/memsize419.cjs'));
       else out.push(F('error', 'memory', `The game's pictures hold too much at a guild of 55, or it could not be told:\n${mm.split('\n').filter(l => /^FAULT|^page errors|^memsize419|^\d \w+.* MB/.test(l)).map(l => l.slice(0, 160)).join('\n') || mm.slice(-600)}`, 'src/view/memtrim.js, src/gfx/glbatch.js GPU_MEM')); }
-    if (up && part === 'away'){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs')); }
+    if (up && part === 'away'){ const aw = sh(`node tools/awaycheck.cjs /tmp/police-away ${port}`); if (!/away checks pass/.test(aw)) out.push(F('error', 'away', `The time-away check in the game failed:\n${aw.split('\n').slice(-8).join('\n')}`, 'tools/awaycheck.cjs'));
+      const wf = sh(`node tools/awayfight.cjs ${port}`); if (!/watched fights hold/.test(wf)) out.push(F('error', 'away', `A watched fight left for another app and come back to:\n${wf.split('\n').filter(l => /^BAD|fail/.test(l)).map(l => l.slice(0, 400)).join('\n')}`, 'tools/awayfight.cjs')); }
     if (!up && part !== 'core') out.push(F('info', 'ui', `The UI audit was skipped (serve the folder with python3 -m http.server ${port}, and set PORT, to include it).`, 'tools/uiaudit.cjs'));
     return out; }
 
