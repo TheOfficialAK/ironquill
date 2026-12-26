@@ -3231,9 +3231,9 @@ export const MODELS = {
      its frame, two pillows each side and a gold bolster, a deep blue coverlet with a gold border and the sheet turned
      down; a carved chest at its foot. Its sleepers lie in its two halves (sim/hallgrid.js lays two beds; the second only
      keeps its cells, world/catalogue.js inside3d) */
-  kingbed: (v) => { const s = [], L = .1, R = 1.9, F = 1.62;      /* (x: head at 0 to the foot; y: across, 0 to 2) */
-    s.push(box(0, 0, 0, 2, 2, 1.6, 'oak'), box(1.96, .2, 0, 2.06, 1.8, .9, 'oak', {noLine: true}));      // the dais and its step
-    for (const [x, y] of [[.06, .06], [.06, 1.86], [F, .06], [F, 1.86]]){ const t = x < .5 ? 31 : 30;      // (iq-m5-403: the canopy at about 2.2 m; it stood 2.7 m)
+  kingbed: (v) => { const s = [], over = [], part = (v >> 2) & 3, L = .1, R = 1.9, F = 1.62;      /* (x: head at 0 to the foot; y: across, 0 to 2) */
+    const base = s; s.push(box(0, 0, 0, 2, 2, 1.6, 'oak'), box(1.96, .2, 0, 2.06, 1.8, .9, 'oak', {noLine: true}));      // the dais and its step
+    for (const [x, y] of [[.06, .06], [.06, 1.86], [F, .06], [F, 1.86]]){ const t = x < .5 ? 31 : 30, s = y > 1 ? over : base;      // (iq-m5-403: the canopy at about 2.2 m; it stood 2.7 m)
       s.push(box(x, y, 1.6, x + .1, y + .08, t, 'oak'), box(x - .01, y - .01, 1.6, x + .11, y + .09, 4, 'oak'), box(x - .01, y - .01, 17.4, x + .11, y + .09, 18.6, 'gold', {noLine: true}));      // a post, its plinth, a gilt band
       s.push(ell(x + .05, y + .04, t + 1.4, .07, .06, 1.6, 'gold')); }      // its finial
     s.push(box(.06, .1, 12, .16, 1.9, 25.6, 'oak'), box(.07, .3, 16.4, .15, 1.7, 23.4, 'navy', {noLine: true}), box(.05, .08, 25.6, .17, 1.92, 26.8, 'gold', {noLine: true}));      // the headboard, its blue panel, the gilt rail
@@ -3244,10 +3244,10 @@ export const MODELS = {
     s.push(ell(.26, 1, 13, .08, .78, 1.6, 'gold', {noLine: true}));      // the bolster across the head
     s.push(box(.64, .1, 12.4, F - .04, 1.9, 14, 'navy'), box(.58, .12, 12.6, .74, 1.88, 14.4, 'cream'), box(.64, .1, 13.6, F - .04, .2, 14.1, 'gold', {noLine: true}), box(.64, 1.8, 13.6, F - .04, 1.9, 14.1, 'gold', {noLine: true}));      // the coverlet, the sheet turned down, its gold border
     s.push(box(.64, .06, 6, F - .04, .1, 14, 'navy', {noLine: true}), box(.64, 1.9, 6, F - .04, 1.94, 14, 'navy', {noLine: true}), box(.64, 1.9, 6, F - .04, 1.95, 7.2, 'gold', {noLine: true}));      // hanging over the sides
-    s.push(box(L - .04, .02, 30, F + .14, 1.98, 31.4, 'navy'), box(L - .05, .01, 27.6, F + .15, .04, 30, 'gold', {noLine: true}), box(L - .05, 1.96, 27.6, F + .15, 1.99, 30, 'gold', {noLine: true}), box(F + .12, .01, 27.6, F + .15, 1.99, 30, 'gold', {noLine: true}));      // the canopy and its valance
-    for (const [x, y] of [[F - .04, .02], [F - .04, 1.86], [.16, .02], [.16, 1.86]]) s.push(box(x, y, 6, x + .12, y + .12, 27.6, 'crimson', {noLine: true}), box(x - .01, y - .01, 17.4, x + .13, y + .13, 18.6, 'gold', {noLine: true}));      // the hangings gathered at the posts, tied with gold
+    over.push(box(L - .04, .02, 30, F + .14, 1.98, 31.4, 'navy'), box(L - .05, .01, 27.6, F + .15, .04, 30, 'gold', {noLine: true}), box(L - .05, 1.96, 27.6, F + .15, 1.99, 30, 'gold', {noLine: true}), box(F + .12, .01, 27.6, F + .15, 1.99, 30, 'gold', {noLine: true}));      // the canopy and its valance
+    for (const [x, y] of [[F - .04, .02], [F - .04, 1.86], [.16, .02], [.16, 1.86]]) (y > 1 ? over : s).push(box(x, y, 6, x + .12, y + .12, 27.6, 'crimson', {noLine: true}), box(x - .01, y - .01, 17.4, x + .13, y + .13, 18.6, 'gold', {noLine: true}));      // the hangings gathered at the posts, tied with gold
     s.push(box(F + .08, .3, 1.6, R + .06, 1.7, 9, 'oak'), box(F + .07, .28, 9, R + .07, 1.72, 10.4, 'oak'), box(F + .08, .3, 4, R + .06, 1.7, 4.8, 'gold', {noLine: true}), cyl(R + .07, 1, .06, 5.6, 7.2, 'gold', {noLine: true}));      // the chest at its foot, banded, its lock
-    void R; return {w: 2, h: 2, solids: s, dims: {long: (F - .16)*K, lie: 14.4}}; },
+    return {w: 2, h: 2, solids: part === 1 ? s : part === 2 ? over : s.concat(over), noShadow: part === 2, rides: part === 2, dims: {long: (F - .16)*K, lie: 14.4}}; },
   /* a soldier's locker (iq-m5-334g; the user: "is it normal to have bunks literally side by side"): a tall narrow press
      of oak between one bunk and the next, two plank doors with iron hinges and a hasp, a cornice and a plinth; its back
      to the wall, its doors to +y */

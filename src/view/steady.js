@@ -128,3 +128,28 @@ export const segN = (type, w, h) => PIECE_SEG.on && w + h > 3 && PIECE_SEG.re.te
    the whole picture would be drawn (the cell's point plus B.ox, B.oy). SEG_XY.fix off: as 412 drew them */
 export const SEG_XY = {fix: true};
 export const segXY = (X, Y, B, sg) => SEG_XY.fix ? [X - B.ox + sg.ox, Y - B.oy + sg.oy] : [X + sg.ox, Y + sg.oy];
+
+// two people side by side at a hair's depth from each other keep one order, by who they are, so neither flickers in front
+// of the other as they shuffle (the anti-flicker probe, tools/flicker215.cjs, iq-m5-215); people further apart than
+// DEPTH_TIE in depth are drawn by their depth as always. View only
+const DEPTH_TIE = .2;
+export function peopleOrder(D){
+  { const P = []; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover && !q.laid) P.push(i); }      // (the people in the order, whatever lies between them; never one in a bed or on a seat, who keeps exactly their place just after it: with a full hall asleep, sleepers level with each other rooms apart changed places and were drawn before their own beds, iq-m5-435)
+    // every two people within DEPTH_TIE of each other drawn by who they are, wherever anyone else stands (iq-m5-320; the full
+    // tier's probe: the old runs, cut at twice DEPTH_TIE deep, put two such people in different runs one frame and the same
+    // run the next, and a third walking near could slip between them, so hens and townsfolk shuffling side by side swapped
+    // and swapped back). Within each run of people no more than DEPTH_TIE apart in turn, the next drawn is the shallowest
+    // whom nobody still to be drawn within DEPTH_TIE of them precedes by who they are: those pairs always by who they are,
+    // everyone else as near their depth as that allows
+    const idOf = e => String(e[3].u.id);
+    for (let j = 0; j < P.length;){ let k = j; while (k + 1 < P.length && D[P[k + 1]][0] - D[P[k]][0] < DEPTH_TIE) k++;
+      if (k > j){ const idx = P.slice(j, k + 1), E = idx.map(i => D[i]), n = E.length, done = new Uint8Array(n), ids = E.map(idOf), out = [];
+        for (let s2 = 0; s2 < n; s2++){ let pick = -1;
+          for (let c = 0; c < n && pick < 0; c++){ if (done[c]) continue; let ok = true;
+            for (let m = c - 1; m >= 0 && E[c][0] - E[m][0] < DEPTH_TIE; m--) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
+            if (ok) for (let m = c + 1; m < n && E[m][0] - E[c][0] < DEPTH_TIE; m++) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
+            if (ok) pick = c; }
+          if (pick < 0) pick = done.indexOf(0); done[pick] = 1; out.push(E[pick]); }
+        idx.forEach((i, q) => { D[i] = out[q]; }); }
+      j = k + 1; } }
+  return D; }
