@@ -226,7 +226,7 @@ export function raidInputs(g, q, P, at){
     post: k < Wt.post ? 'guard' : night ? 'sleep' : 'home', room: k < Wt.post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4]}));
   const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = t >= 3 ? 3 : 0;      /* their built defences as ours (vault.js homeAdvantage): the ward of a hall of tier 3 or more (iq-m5-407: no flat home-ground boost) */
   const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : [], (P.allies || []).flatMap(A => A.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, ally: A.id}))));
-  const em = P.coal && emJoins(g, 'coalition');      /* Alastair rides with a coalition (sim/emeritus.js): one more of ours, the hall's defenders steadier for it */
+  const em = P.coal && emJoins(g, 'coalition', at);      /* Alastair rides with a coalition (sim/emeritus.js): one more of ours, the hall's defenders steadier for it */
   if (em){ const A = emParty(g); raiders.push({name: A.name, cls: A.cls, lv: A.lv, k: RAID6.tune*EMB.k.dmg, ours: true, emeritus: true}); }
   // their trophy hall (iq-m5-403): the relics on their podiums (ours they took first, the one our raiders go for), the heads
   // on their wall, and two of their own on its door, as strong as our wardens would be in a hall of their tier

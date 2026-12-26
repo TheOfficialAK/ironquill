@@ -4914,7 +4914,7 @@ function raidCore(run){
   if (R.endT > 0){ R.endT -= DT; if (R.endT <= 0) finishRaid(run); return; }
   if (run.tick % 10 === 0 && !R.goneT) reserves(run);
   if (R.mon) monTick(run);
-  const heroes = standing(run), raiders = run.foes.filter(f => f.alive);
+  const heroes = standing(run), raiders = run.foes.filter(f => f.alive && !f.safe);      /* (not Alastair, once he has left the fight) */
   if (R.mon && !run.bt && run.tick % 20 === 0) monHunters(run, heroes);
   R.stepT = run.t;
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
