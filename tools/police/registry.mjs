@@ -282,6 +282,7 @@ import * as BR438 from './bring438.mjs';      // parties brought along, and larg
 import * as RL434 from './raidloss434.mjs';      // a hall raid lost to monsters costs more (25 Dec)
 import * as RL437 from './raidline437.mjs';      // raiders run only when losing, the half circle at the gate, the longest left stirs (26 Dec)
 import * as RA434 from './raiders434.mjs';      // another guild's raiders by the heroes' whole rules (25 Dec)
+import * as DP438 from './dunpage438.mjs';      // a dungeon's page with every button on it (27 Dec)
 import * as SL437 from './stirline437.mjs';      // the stirring or raid line under a town's or camp's card, clear of what is round it (26 Dec)
 import * as ST437 from './stir437.mjs';      // a stirring dungeon: the warning that stays, the squad he sends (26 Dec)
 import * as MR430 from './monraid430.mjs';      // monsters at the hall, and raids fought in the living hall (24 Dec)
@@ -339,7 +340,7 @@ export function registry(o = {}){
     ['data', 'pictures gone blank healed, a light not cut by its bands (iq-m5-418)', () => H418.data()],
     ['data', 'no hard edge in the light (iq-m5-424)', () => L424.data()],
     ['data', 'the mist lies in banks (iq-m5-424)', () => M424.data()],
-    ['sim', 'parties brought along to a dungeon (438)', () => BR438.sim()], ['world', 'large dungeons truly large (438)', () => BR438.large()], ['sim', 'monsters at the hall, from the first warning to mended rooms', () => MR430.sim()], ['sim', 'a horde grows while its dungeon is left alone', () => MR430.grown()], ['data', 'the lasting line clear of cards and buttons (437)', () => SL437.check()], ['sim', 'a stirring dungeon dealt with', () => ST437.sim()], ['sim', 'the horde shown where it is (437)', () => ST437.shown()], ['sim', 'a hall raid lost to monsters', () => RL434.sim()], ['sim', 'another guild\'s raiders fight whole', () => RA434.sim()], ['sim', 'the line at the gate, and raiders who run only when losing', () => RL437.sim()], ['sim', 'a lost hall raid mended on the road', () => RL434.road()], ['world', 'a raid fought in the living hall', () => MR430.living()],
+    ['sim', 'parties brought along to a dungeon (438)', () => BR438.sim()], ['world', 'large dungeons truly large (438)', () => BR438.large()], ['data', 'a crowded dungeon page: every button a thumb\'s size, clear of the foot (438)', () => DP438.check()], ['sim', 'monsters at the hall, from the first warning to mended rooms', () => MR430.sim()], ['sim', 'a horde grows while its dungeon is left alone', () => MR430.grown()], ['data', 'the lasting line clear of cards and buttons (437)', () => SL437.check()], ['sim', 'a stirring dungeon dealt with', () => ST437.sim()], ['sim', 'the horde shown where it is (437)', () => ST437.shown()], ['sim', 'a hall raid lost to monsters', () => RL434.sim()], ['sim', 'another guild\'s raiders fight whole', () => RA434.sim()], ['sim', 'the line at the gate, and raiders who run only when losing', () => RL437.sim()], ['sim', 'a lost hall raid mended on the road', () => RL434.road()], ['world', 'a raid fought in the living hall', () => MR430.living()],
     ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()],
     ['data', 'a watched scene drawn whole, its buttons kept (431)', () => SW431.check()],
     ['data', 'the new places (iq-m5-426)', () => NP426.data()],
