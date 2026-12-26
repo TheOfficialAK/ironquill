@@ -9,7 +9,7 @@
 //   scene    a beast's fight watched, paused, away: still there; a page over it a while: its numbers do not pile up
 // Usage: node tools/awayfight.cjs [port] [shotdir]   (serve the folder first: python3 -m http.server <port>)
 const { chromium } = require('./police/fixedguild.cjs');
-const PORT = process.argv[2] || process.env.PORT || '8765', OUT = process.argv[3] || null, HEAP = 12;
+const PORT = process.argv[2] || process.env.PORT || '8765', OUT = process.argv[3] || null, HEAP = 9;
 (async () => {
   if (OUT) require('fs').mkdirSync(OUT, {recursive: true});
   const b = await chromium.launch(), c = await b.newContext({viewport: {width: 402, height: 874}, deviceScaleFactor: 3, hasTouch: true, isMobile: true}), p = await c.newPage(), fails = [], errs = []; p.on('pageerror', e => errs.push(String(e)));
@@ -18,7 +18,7 @@ const PORT = process.argv[2] || process.env.PORT || '8765', OUT = process.argv[3
   const now = () => p.evaluate(() => { const q = __iq, H = q.hud, R = H.raidRun, v = q.views; return {mode: H.mode, page: H.modal && H.modal.k, replay: !!H.raidAgain, tick: H.raidAgain && R ? R.tick : null, nums: v.hall.nums.length + v.hall.fx.length, scene: v.scene.nums.length, watch: !!H.watchScene}; });
   /* put away and shown again after secs, waited until time away is settled (and the start page left) */
   const away = async (secs, hold) => { await p.evaluate(secs => { const G = __iq.guild, set = h => { Object.defineProperty(document, 'hidden', {value: h, configurable: true}); document.dispatchEvent(new Event('visibilitychange')); };
-      set(true); G.leftAt -= secs*1000; if (G.leftAtS) G.leftAtS -= secs*1000; G.at = G.leftAt; globalThis.__HEAP = 0; if (!globalThis.__HF){ globalThis.__HF = 1; const f = () => { const v = __iq.views; globalThis.__HEAP = Math.max(globalThis.__HEAP, v.hall.nums.length, v.scene.nums.length); requestAnimationFrame(f); }; requestAnimationFrame(f); } set(false); }, secs);
+      set(true); G.leftAt -= secs*1000; if (G.leftAtS) G.leftAtS -= secs*1000; G.at = G.leftAt; globalThis.__HEAP = 0; if (!globalThis.__HF){ globalThis.__HF = 1; let h0 = 0, s0 = 0; const f = () => { const v = __iq.views, h = v.hall.nums.length, s = v.scene.nums.length; globalThis.__HEAP = Math.max(globalThis.__HEAP, h - h0, s - s0); h0 = h; s0 = s; requestAnimationFrame(f); };      /* (the most that came up in one frame) */ requestAnimationFrame(f); } set(false); }, secs);
     await p.waitForTimeout(1800); await p.waitForFunction(() => !__iq.catching, null, {timeout: 120000}); await ready(); await p.waitForTimeout(700); };
   const close = async () => { const r = await p.evaluate(() => { const H = __iq.hud; if (!(H.modal && H.modal.k === 'away')) return false; const F = H.footInfo; if (!F) return false; F.fn(); return true; }); await p.waitForTimeout(500); return r; };
   await p.goto(`http://localhost:${PORT}/?dev=1`); await p.waitForTimeout(1500); await p.evaluate(() => localStorage.clear()); await p.reload(); await ready();
@@ -39,7 +39,7 @@ const PORT = process.argv[2] || process.env.PORT || '8765', OUT = process.argv[3
     say(!z.live && z.told > 0 && z.page === 'away' && z.most <= HEAP, 'the raid ended while away, told on the sheet', z); await close(); }
   { await p.evaluate(async () => { __iq.setSpeed(0); __iq.hud.open({k: 'realm'}); await __iq.testBeast('greymaw'); __iq.setSpeed(2); }); await p.waitForFunction(() => __iq.hud.watchScene && __iq.views.scene.nums.length > 1, null, {timeout: 120000}).catch(() => {}); await p.evaluate(() => __iq.setSpeed(0)); await p.waitForTimeout(200);
     const T = () => p.evaluate(() => __iq.sceneRun && __iq.sceneRun.tick), t0 = await T(), a = await now(); await away(180); await close(); const z = await now(), t1 = await T(); say(a.watch && z.mode === 'scene' && Math.abs(t1 - t0) < 5, 'a beast\'s fight paused, away 180 s', {before: a, back: z, tick: [t0, t1]}); await shot('scene');
-    await p.evaluate(() => { __iq.setSpeed(1); __iq.hud.open({k: 'handbook'}); }); await p.waitForTimeout(6000); const q = await now(); say(q.scene <= HEAP + 8, 'a page over the fight for 6 s', q); }
+    await p.evaluate(() => { __iq.setSpeed(1); __iq.hud.open({k: 'handbook'}); }); await p.waitForTimeout(6000); const q = await now(); say(q.scene <= 20, 'a page over the fight for 6 s', q); }
   if (errs.length) say(false, 'page errors', errs.slice(0, 4)); await b.close();
   console.log(fails.length ? `watched fights fail: ${fails.join('; ')}` : 'watched fights hold'); process.exit(fails.length ? 1 : 0);
 })().catch(e => { console.log('watched fights fail: ' + (e && e.stack || e)); process.exit(1); });
