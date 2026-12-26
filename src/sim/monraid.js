@@ -13,7 +13,8 @@ import { bossSpec, siteBosses, epicRoster, settleMonsters } from './monsters.js'
 import { famsOf } from './settings.js';
 import { rankIndex } from './ranks.js';
 import { fixVault, raidRoad, addTrophy, RAID_RENOWN_WINS } from './vault.js';
-import { emJoins, emRide, emLevel } from './emeritus.js';
+import { emJoins, emRide } from './emeritus.js';
+import { weigh } from './defence.js';
 import { newRaid, raidStep } from './run.js';
 import { wrecksOf } from './wreck.js';
 import { gateDay, companyHours } from './gatebeast.js';
@@ -26,13 +27,13 @@ export const SPILL = {rank: 'E', from: 30,      // from rank E and this many day
   quiet: 21, hours: 14,                         // days a dungeon stands uncleared before it may stir, how far by road
   gather: 4, march: 2.2,                        // days it gathers (time to go and clear it), days from the first of them out to the gate
   gap: 75,                                      // days after one is over before the next stirs (40 and a daily chance until 437: as far apart as they came then)
-  home: .5,                                     // the horde is a match for this share of the guild's heroes outside the Company: a small guild is met by fewer
+  home: [.5, .36],                              // the horde is a match for this share of the guild's heroes outside the Company, from a young guild to a full one: made for the line that will meet it (sim/defence.js), never for everyone at home (437: half of them, and up to more than all)
   least: 5,                                     // fit heroes outside the Company before anything stirs
   /* (25 Dec, the user: "Yes, stronger hordes") a dungeon's horde grows with every day it is left alone: from the day it may
-     first stir to `full`, up to a match for `share` of those heroes, `lv` levels and `lts` lieutenants more and a few more
+     first stir to `full`, up to a match for `share` of those heroes, all half the guild can hold, `lv` levels and `lts` lieutenants more and a few more
      heads; little of it for a guild of `young[0]` heroes, the whole from `young[1]`: a lost hall sets a young guild back most. Before, every horde was made for half the guild however
      long it had been left, and the squads called home were always too many for it */
-  old: {full: 56, share: 1.2, lv: 3, lts: 2, heads: 3, young: [10, 45]},
+  old: {full: 56, share: .65, lv: 3, lts: 2, heads: 3, young: [10, 45]},
   wait: 12};                                    // days a horde ready to march waits for another raid to be over; then it goes back down
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
 export function fixMon(g){ const R = fixVault(g); if (!R) return null; const M = R.mon || (R.mon = {}); if (!M.wreck) M.wreck = {}; if (M.next == null) M.next = 0; if (M.stir === undefined) M.stir = null; return M; }
@@ -53,20 +54,20 @@ const noteOpen = g => { for (const s of SITES){ const st = (g.realm.sites || {})
 export const leftFor = (g, s, day) => { const st = (g.realm.sites || {})[s.id] || {}, d = day == null ? dayNo(g) : day; return Math.max(0, d - Math.max(st.cleared != null ? st.cleared : st.open != null ? st.open : dayNo(g), st.out || 0)); };
 /* the horde that would walk out of it on that day (no dice: only the days, and the size and level of the guild) */
 export function hordeOf(g, s, day){ const gl = guildLevel(g), n = Object.keys(g.heroes || {}).length, out = n - Math.min(n, ((g.company || {}).members || []).length), O = SPILL.old, c = v => Math.max(0, Math.min(1, v)), days = leftFor(g, s, day);
-  const a = c((days - SPILL.quiet)/(O.full - SPILL.quiet))*c((n - O.young[0])/(O.young[1] - O.young[0])), E = Math.max(2.5, out*(SPILL.home + a*(O.share - SPILL.home))), lv = Math.max(s.level, gl) + Math.round(a*O.lv), more = Math.round(a*O.lts), w = .6 + .1*c((E - 2.5)/5.5);      /* (w: its rank and file make room for leaders who come with their whole dungeon strength, more so against a young guild, which meets its master alone, then with one lieutenant. match: what the Steward reckons with; a whole master weighs more on a few heroes than on many, by fights played out both ways) */
-  return {grade: s.grade, lv, heads: Math.round(15 + 2*s.grade + n/3.5 + a*O.heads), lts: (s.grade >= 6 ? 3 : E < 4 ? 0 : E < 8 ? 1 : 2) + more, more, days, k: (.86 + .08*E)*w, hit: (1.24 + .073*E)*w, match: E*(1 + .5*c((8 - E)/4.5))*powerAt(lv)/powerAt(gl), master: bossSpec(s).name}; }
+  const big = c((n - O.young[0])/(O.young[1] - O.young[0])), a = c((days - SPILL.quiet)/(O.full - SPILL.quiet))*big, home = SPILL.home[0] + (SPILL.home[1] - SPILL.home[0])*big, E = Math.max(2.5, out*(home + a*(O.share - home))), lv = Math.max(s.level, gl) + Math.round(a*O.lv), more = Math.round(a*O.lts), w = .6 + .1*c((E - 2.5)/5.5);      /* (w: its rank and file make room for leaders who come with their whole dungeon strength, more so against a young guild, which meets its master alone, then with one lieutenant. match: what the Steward reckons with; a whole master weighs more on a few heroes than on many, by fights played out both ways) */
+  return {grade: s.grade, lv, heads: Math.round(15 + 2*s.grade + E/2 + a*O.heads), lts: (s.grade >= 6 ? 3 : E < 4 ? 0 : E < 8 ? 1 : 2) + more, more, days, k: (.86 + .08*E)*w, hit: (1.24 + .073*E)*w, match: E*(1 + .5*c((8 - E)/4.5))*powerAt(lv)/powerAt(gl), master: bossSpec(s).name}; }
 /* the Steward's reckoning days ahead: everyone he could bring home (the Company too, once you have called it) against the
    horde as it will be the day it sets out, in a hundred (null: nothing is stirring) */
 export function stirRead(g){ const S = ((g.realm.raids || {}).mon || {}).stir, s = S && siteById(S.site); if (!s) return null; const H = hordeOf(g, s, Math.floor(S.at/DAY)), C = new Set(S.co ? [] : ((g.company || {}).members || []));
   const held = new Set((g.charter || {}).callSquads === false ? ((g.squads || {}).list || []).filter(orderByYou).flatMap(q => q.members) : []);
-  return {H, now: Math.round(100*monHave(g, Object.keys(g.heroes).filter(n => !C.has(n) && !held.has(n)))/monNeed(g, {horde: H}))}; }
+  return {H, now: Math.round(100*weigh(g, Object.keys(g.heroes).filter(n => !C.has(n) && !held.has(n)))/monNeed(g, {horde: H}))}; }
 const clearedSince = (g, S) => { const st = (g.realm.sites || {})[S.site]; return !!st && st.cleared != null && st.cleared >= S.day; };
 /* the dungeon's own sheet while it stirs or its monsters are out (null otherwise) */
 export function stirLine(g, s){ const R = (g.realm || {}).raids || {}, S = (R.mon || {}).stir; if (!S || S.site !== s.id) return null; const h = Math.ceil((S.at - (g.clock || 0))/HOUR);
   return `${h > 0 ? `Its monsters are gathering at the mouth and will march on «G»'s hall in about ${h >= 36 ? Math.round(h/24) + ' days' : h + ' hours'}. Clear it first and nothing comes. Lose the hall to them and it costs rooms, renown and pieces from the stash.` : 'Its monsters are ready to march on «G»\'s hall. Clear it now and nothing comes.'}`; }
 /* the Steward's plain word on it, days ahead: enough at home, or not, and what can still be done */
 /* fights played out both ways (25 Dec): a hundred in a hundred is a comfortable win, about sixty the toss of a coin */
-export const SHORT = 75, SLIM = 55;      // under these many in a hundred the hall may not hold, and would very likely fall
+export const SHORT = 65, SLIM = 50;      // under these many in a hundred the hall may not hold, and would very likely fall
 export function reckon(g){ const Q = stirRead(g); if (!Q) return ''; const S = g.realm.raids.mon.stir, H = Q.H, old = H.days < SPILL.quiet ? 'Its horde is no bigger than most.' : `It has been left alone for ${H.days} days${H.more ? `, so they are more and tougher than most, with ${H.lts > 1 ? H.lts + ' lieutenants' : 'a lieutenant'} beside ${H.master}` : ''}.`;
   return `${old} ${Q.now >= SHORT ? S.co ? 'With the Company home the Steward can hold the hall.' : 'The Steward can gather enough heroes to hold the hall without the Company.' : `The Steward warns that ${S.co ? 'even with the Company home' : 'everyone he can gather'} ${Q.now < SLIM ? 'will not' : 'may not'} be enough. Clear it in time${S.co ? '' : ', or call the Company home'}.`}`; }
 /* the Company called home for a horde: only by your own hand, while it can still be there in time (null: nothing to
@@ -74,7 +75,7 @@ export function reckon(g){ const Q = stirRead(g); if (!Q) return ''; const S = g
 export function hordeAsk(g){ const R = (g.realm || {}).raids || {}, P = R.plan && R.plan.mon && !R.plan.beast ? R.plan : null, S = P ? null : (R.mon || {}).stir; if (!P && !S || (P || S).co || P && P.horde.days == null) return null;
   const now = P ? P.read && P.read.now : (stirRead(g) || {}).now, by = P ? P.at : S.at + SPILL.march*DAY, h = companyHours(g); if (now == null || now >= SHORT || (g.clock || 0) + (h || 0)*HOUR > by) return null;
   return {on: P || S, P, by, h, away: h != null, now}; }
-export function callForHorde(g){ const Q = hordeAsk(g); if (!Q) return false; Q.on.co = true; callCompanyHome(g, Q.by); if (Q.P){ const A = Q.P.read, C = ((g.company || {}).members || []); A.co = true; A.now += Math.round(100*monHave(g, C, true)/monNeed(g, Q.P)); }
+export function callForHorde(g){ const Q = hordeAsk(g); if (!Q) return false; Q.on.co = true; callCompanyHome(g, Q.by); if (Q.P){ const A = Q.P.read, C = ((g.company || {}).members || []); A.co = true; A.now += Math.round(100*weigh(g, C, true)/monNeed(g, Q.P)); }
   feed(g, `${Q.away ? 'You call the Company home' : 'The Company stays at the hall'} to meet the horde ${Q.P ? 'on the road' : `gathering at ${the(siteById(Q.on.site).name)}`}.`, {good: true}); return true; }
 /* every hour (from sim/vault.js raidHour, before the guild raids' own dice): the masons, a stirring dungeon, the next one */
 export function monHour(g, hr){
@@ -112,10 +113,9 @@ export function monInputs(P, seed){ const s = siteById(P.site), H = P.horde, sp 
 function leadsOf(s, n){ const NF = floorsOf(s), k = rng(hashSeed(s.id, 'lts', 0))() < .5 ? ['gravecaller', 'sentinel'] : ['sentinel', 'gravecaller'], m = Math.max(n, NF - 1);
   const L = siteBosses(s, Array.from({length: m}, (_, i) => k[i % 2])).lts.map((q, i) => Object.assign(q, {at: Math.min(i, NF - 2)})); return {floors: NF, leads: L.slice(0, Math.max(1, NF - 1)).reverse().concat(L.slice(Math.max(1, NF - 1))).slice(0, n)}; }
 /* ---------------------------------------------------------------- the Steward's reading: strength against strength, no fight
-   played (a horde is made to match a number of heroes of the guild's own level, so it is weighed, not guessed) */
-const w8 = (g, n) => powerAt(((g.heroes[n] || {}).lv) || 1);
+   played (a horde is made to match a number of heroes of the guild's own level, so it is weighed, not guessed, against what
+   the defenders are worth, sim/defence.js weigh) */
 export function monNeed(g, P){ return P.horde.match*powerAt(guildLevel(g)); }
-export function monHave(g, names, bare){ return [...names].filter(n => g.heroes[n] && !injured(g, g.heroes[n])).reduce((a, n) => a + w8(g, n), 0) + (!bare && emJoins(g, 'raid') ? powerAt(emLevel(g)) : 0); }
 /* ---------------------------------------------------------------- the result worked out ahead, a slice a frame
    A raid's end is fixed by its inputs, but playing one through at once holds a phone still for seconds. A monster raid
    begins without its result (R.live.pend) and it is worked out in slices while the raid plays (main.js, ms a frame);
