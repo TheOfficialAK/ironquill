@@ -9,6 +9,8 @@
      running balance and what changed most;
    - campStashSheet: the forward camp's small stash.
    Every sheet takes the Hud (h) for its helpers and draws only text, panels and the atlas's icons. */
+import { courierBack } from '../sim/takeback.js';      // a choice taken back (439)
+import { undoBlocks } from './takeback.js';
 import { feelBought, feelAdded, feelPaid, feelPop, feelDeny, feelTarget } from './tapfeel.js';      // how a tap answers: coins and words in place (the owner, 14 Dec)
 import { sheetHead } from './ironhead.js';
 import { whole } from '../sim/numfmt.js';
@@ -290,7 +292,7 @@ export function couriersTab(h, g, x, y, w, ht){
     if (out.length){ head('ON THE ROAD', 'couriers');
       for (const c of out){ const NL = wrap(courierLine(G, c), w - 30), bh = Math.max(RH - 6, NL.length*10 + 5);
         B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = IRON.row; g.fillRect(x + 8, by, w - 16, bh); g.fillStyle = GOLD; g.fillRect(x + 8, by, 3, bh);
-          NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); h.tipHit(x + 8, by, w - 16, bh, 'couriers'); }}); }
+          NL.forEach((l, i) => T(g, l, x + 15, by + 3 + i*10, CREAM)); h.tipHit(x + 8, by, w - 16, bh, 'couriers'); }}, ...undoBlocks(h, g, x, w, c.kind === 'rider' ? 'RIDER SENT' : 'COURIER SENT', courierBack(G, c), 'It turns for home.', 'couriers')); }
       const last = (CF.log || []).slice(-3).reverse(); for (const e of last) if (e.text) B.push(h.tb(g, e.text, x + 10, w - 20, FAINT, 2)); }
     head('SEND A COURIER TO', 'courierFee');
     for (const r of courierPlacesList(G)){ const k = linesAt(h, r.place).length, wn = r.here ? 0 : needsAt(G, r.place), right = `${n(Math.max(1, Math.round(r.hours)))} H  ·  ${n(r.fee)} G`, rw = textWidth(right) + 10;

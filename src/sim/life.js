@@ -723,6 +723,7 @@ export function takeUpLife(g, q, by){
     const sp = giver && qdSpec(g, kd, q.kind, questCtx(g, L, q.place, q.giver, r), r, giver, q.place, q.steps, q), rec = sp && openQD(g, 'life:' + q.id, sp);
     if (!rec){ q.state = 'lapsed'; q.why = 'the trail went cold before anyone took it up'; return 'The trail has gone cold: nobody can say where to look now.'; }
     const st0 = q.steps.find(s => s.qd); st0.site = rec.site; delete q.qdPending; q.text = (q.text || '').replace('a dungeon near by', (siteById(rec.site) || {name: 'a dungeon near by'}).name); }
+  if (by !== 'steward') q.wasUntil = q.until;      /* (kept so it can be handed back as it was: sim/takeback.js questBack) */
   q.state = 'open'; q.by = by || 'you'; q.until = H + 24*openDays(q.kind); q.taken = H;
   beat(q, H, by === 'steward' ? 'The Steward takes it up, as the Charter allows.' : 'You take it up.'); if (forkAt(q) === 0) raiseFork(g, L, q, H);
   log(L, H, q.place, `${by === 'steward' ? 'The Steward' : 'You'} take${by === 'steward' ? 's' : ''} up "${q.name}".`, 0);
@@ -1110,7 +1111,7 @@ function lifeQuestsHour(g, L, H){
   for (const q of L.quests) if (q.state === 'offered' && H > q.until){ q.state = 'lapsed'; q.why = 'nobody took it up in time'; q.end = H; lapsedToRival(g, L, q, H); }
   for (const q of L.quests) if (q.state === 'open' && q.until != null && H > q.until) lateOrLapse(g, L, q, H);
   if (!QL_TUNE.later || questsFull(g)) return;
-  const best = L.quests.filter(x => x.state === 'offered' && stewardTakes(g, x.kind, x.steps)).sort((a, b) => questWorth(g, b) - questWorth(g, a))[0];
+  const best = L.quests.filter(x => x.state === 'offered' && !x.handed && stewardTakes(g, x.kind, x.steps)).sort((a, b) => questWorth(g, b) - questWorth(g, a))[0];
   if (best && !takeUpLife(g, best, 'steward')) feed(g, `The Steward takes up "${best.name}" for ${(personById(best.giver) || {name: pn(best.place)}).name}, now the Company has room.`);
 }
 /* a town quest's dungeon (iq-m5-058): who is held, who goes in, what was stolen; a short-lived place opened for it at the

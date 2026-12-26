@@ -201,10 +201,15 @@ export function startProject(g, room, opts){
   if (g.project) return 'busy';
   const c = projectCost(g, room, opts); if (!c) return 'max'; if (!tierOpen(g, room, c.tier)) return 'rank'; if (!canAfford(g, c)) return 'cost';
   spend(g, c.gold, 'building'); for (const k in c.mats) g.materials[k] -= c.mats[k] + (c.extra[k] || 0);
-  g.project = {room, tier: c.tier, days: c.days, done: 0, craftsmen: !!(opts && opts.craftsmen), startDay: dayOf(g), objectives: offerObjectives(g, room, c.tier)};
+  g.project = {room, tier: c.tier, days: c.days, done: 0, craftsmen: !!(opts && opts.craftsmen), startDay: dayOf(g), objectives: g.projWas && g.projWas.room === room && g.projWas.tier === c.tier ? g.projWas.objectives : offerObjectives(g, room, c.tier),
+    paid: {gold: c.gold, mats: Object.fromEntries(Object.keys(c.mats).map(k => [k, c.mats[k] + (c.extra[k] || 0)]))}}; delete g.projWas;
   note(g, `Work begins on ${the(ROOMS[room].name)}${c.tier > 1 ? ' (tier ' + c.tier + ')' : ''}.`);
   return 'ok';
 }
+/* called off in its first hours (439, sim/takeback.js roomBack): all of it comes back; the same objectives stand if it is
+   begun again, and the Steward leaves that room be for a week (sim/steward.js ownPlan) */
+export function refundProject(g){ const p = g.project, q = p.paid || {}; g.project = null; g.projWas = {room: p.room, tier: p.tier, objectives: p.objectives, day: dayOf(g)};
+  spend(g, -(q.gold || 0), 'building'); for (const k in q.mats || {}) g.materials[k] = (g.materials[k] || 0) + q.mats[k]; }
 /* how fast the site moves today: 1 normally, more with craftsmen and every hero working it */
 export function buildSpeed(g){
   if (!g.project) return 0; let s = 1 + (g.project.craftsmen ? .7 : 0);

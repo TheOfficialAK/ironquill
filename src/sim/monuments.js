@@ -18,7 +18,7 @@ import { addWork, finishWork } from '../world/works.js';
 import { HOUR, dayNo } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { addRegard, stepAt } from './places.js';
-import { trePrice, trePay, treFeed, treNote, treRenown, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
+import { trePrice, trePay, treFeed, treNote, treRenown, stewardMay, stewardActed, treOpen, fixTreasury, mayBack, letBe, LET_BE } from './treasury.js';
 import { worksIn, underWay, letterOf } from './works.js';
 import { fixCompany } from './company.js';
 import { rivalSays } from './rivals.js';
@@ -56,12 +56,12 @@ export function whyNotMonument(g, placeId){
 }
 /* raise a statue in a town: 'you' or 'steward'; null when begun, else why not */
 export function fundMonument(g, placeId, by){
-  const why = whyNotMonument(g, placeId); if (why) return why;
+  const why = by === 'steward' && letBe(g, 'monument:' + placeId) ? LET_BE : whyNotMonument(g, placeId); if (why) return why;
   const P = placeById(placeId), cost = monumentCost(g, placeId), L = letterOf(g, placeId), days = monumentDays(placeId);
   if (L.fee) trePay(g, L.fee, 'monument', null);
   trePay(g, cost, 'monument', `A statue of the Company in ${P.name}`);
   const H = nowHour(g), begin = H + L.hours, w = addWork(g, placeId, {kind: 'monument', id: 'monument', start: begin}); if (!w) return 'That cannot be done now.';
-  Object.assign(w, {begin, until: begin + days*24, due: begin + days*24, cost, by, names: names(g)});
+  Object.assign(w, {begin, until: begin + days*24, due: begin + days*24, cost, back: mayBack(g, L.hours, L.fee), by, names: names(g)});
   treFeed(g, `${by === 'steward' ? 'The Steward commissions' : 'The guild commissions'} a statue of ${listOf(w.names)} for the square of ${P.name}: ${money(cost)} gold; ${L.person ? 'the masons start today' : `a letter of credit goes by courier, and the masons start when it arrives (about ${L.hours} h)`}, about ${days} days of work.`, {good: true});
   return null;
 }
@@ -70,9 +70,9 @@ export const memorialState = g => { const M = (((g || {}).realm || {}).tre || {}
 export const memorialCost = g => trePrice(g, MONUMENT_TUNE.memorial.base, 1, 3000);
 export function whyNotMemorial(g){ if (!treOpen(g, 'monument')) return 'Statues wait for rank C.'; if (fixTreasury(g).memorial) return 'It stands in the square already.'; if ((g.gold || 0) < memorialCost(g)) return 'Not enough gold.'; return null; }
 export function fundMemorial(g, by){
-  const why = whyNotMemorial(g); if (why) return why; const cost = memorialCost(g), H = nowHour(g), T = fixTreasury(g), N = names(g);
+  const why = by === 'steward' && letBe(g, 'memorial') ? LET_BE : whyNotMemorial(g); if (why) return why; const cost = memorialCost(g), H = nowHour(g), T = fixTreasury(g), N = names(g);
   trePay(g, cost, 'monument', 'The founders\' memorial in the Guild Quarter');
-  T.memorial = {start: H, until: H + MONUMENT_TUNE.memorial.days*24, done: null, by, cost, names: N};
+  T.memorial = {start: H, until: H + MONUMENT_TUNE.memorial.days*24, done: null, by, cost, back: mayBack(g), names: N};
   treFeed(g, `${by === 'steward' ? 'The Steward commissions' : 'The guild commissions'} the founders' memorial for the Guild Quarter's square: ${money(cost)} gold, about ${MONUMENT_TUNE.memorial.days} days of the masons' work.`, {good: true});
   return null;
 }

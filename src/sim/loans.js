@@ -87,7 +87,8 @@ export function loansHour(g){
       feed(g, q.res.won ? `${q.name} comes out of ${siteName(q.site)} with ${q.guild}, the day won, and turns for home.` : `${q.name} and ${q.guild} are beaten back at ${siteName(q.site)}; ${q.name} turns for home${q.res.hurt ? ', bruised' : ''}.`, {col: q.col, bad: !q.res.won});
       continue; }
     if (q.phase === 'back' && g.clock >= q.end){
-      L.splice(L.indexOf(q), 1); const T = LOAN_TUNE, pay = Math.round(q.gold*(q.res.won ? T.pay.won : T.pay.lost)), R = g.realm, riv = ((R.rivals && R.rivals.list) || []).find(z => z.id === q.from);
+      L.splice(L.indexOf(q), 1); if (q.off){ feed(g, `${q.name} is home again.`, {col: q.col}); continue; }      /* (called back on the way: 439) */
+      const T = LOAN_TUNE, pay = Math.round(q.gold*(q.res.won ? T.pay.won : T.pay.lost)), R = g.realm, riv = ((R.rivals && R.rivals.list) || []).find(z => z.id === q.from);
       const was = heroBefore(g, [q.name]), st0 = riv ? riv.stand || 0 : null;      /* (as they were, for the day's card: iq-m5-290) */
       if (pay > 0) earn(g, pay, 'other'); if (q.res.xp) gainXp(h, q.name, q.res.xp, g);
       if (riv) touchRival(g, riv, q.res.won ? T.favour.won : T.favour.lost, 'request', `${q.name} of the «G» spent a day with them${q.res.won ? '' : ', and it went badly'}.`);
@@ -107,6 +108,7 @@ export function loanAt(g, q){
 export function loanLine(g, q){ if (q.kind === 'finder') return runLine(g, q); if (q.kind === 'tourney') return tourneyLoanLine(g, q); if (q.kind === 'together') return roomLoanLine(g, q); const hrs = Math.max(1, Math.round(((q.phase === 'job' ? q.jobEnd : q.end) - g.clock)/HOUR)), A = loanAt(g, q);
   if (q.phase === 'out') return `${A.mode === 'camp' ? 'Camped by the road on the way' : 'On the way'} to ${siteName(q.site)} to fight beside ${q.guild} (${hrs} h)`;
   if (q.phase === 'job') return `At ${siteName(q.site)} with ${q.guild}, a day's work (about ${hrs} h left)`;
+  if (q.off) return `${A.mode === 'camp' ? 'Camped by the road on the way' : 'On the way'} home: you called them back (${hrs} h)`;
   return `${A.mode === 'camp' ? 'Camped by the road on the way' : 'On the way'} home from ${q.guild}'s day at ${siteName(q.site)} (${hrs} h)`; }
 /* the word for the Heroes list's place column */
 export const loanWhere = (g, q) => q.kind === 'tourney' ? tourneyLoanWhere(g, q) : q.kind === 'together' ? (q.phase === 'wait' ? 'AT A HUNT' : loanAt(g, q).mode === 'camp' ? 'TO A HUNT: CAMPED BY THE ROAD' : q.phase === 'back' ? 'HOME FROM A HUNT' : 'TO A HUNT: ON THE ROAD') : q.kind === 'finder' ? (q.phase === 'job' ? 'ON A RUN: IN ' + siteName(q.site).toUpperCase() : q.phase === 'wait' ? 'ON A RUN: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'ON A RUN: CAMPED BY THE ROAD' : 'ON A RUN: ON THE ROAD') : q.phase === 'job' ? 'LENT: AT ' + siteName(q.site).toUpperCase() : loanAt(g, q).mode === 'camp' ? 'LENT: CAMPED BY THE ROAD' : 'LENT: ON THE ROAD';

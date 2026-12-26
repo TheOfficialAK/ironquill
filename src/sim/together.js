@@ -171,6 +171,7 @@ export function togetherHour(g){
     if (isAsk(C)){ const S = askWould(g, C), why = answerCall(g, C.n, S.yes, 'steward');      /* an ask left unanswered: the Steward answers it by the Charter, never letting it lapse (iq-m5-344) */
       T.said = (T.said || []).concat([{n: C.n, k: C.k, name: C.name, yes: S.yes && !why, why: why || S.why, day: dayNo(g), at: t}]).slice(-8);
       feed(g, `Nobody answered ${poss(C.name)} ask (${CALL_WORD[C.k]}), so the Steward did: ${S.yes && !why ? 'yes' : 'no'}, as ${why ? why.replace(/\.$/, '').replace(/^./, c => c.toLowerCase()) : S.why}.`, {rival: C.id, col: col(rivalById(g, C.id))}); continue; }
+    if (C.back){ T.calls.splice(T.calls.indexOf(C), 1); if (C.k === 'hold') T.cult = {place: C.place, day: C.day, id: C.id, by: 'ally'}; feed(g, `${C.name} go on without the «G»: ${CALL_WORD[C.k]}.`, {rival: C.id, col: col(rivalById(g, C.id))}); continue; }      /* (you took your yes back in time: no cost for it lapsing, 439) */
     C.answer = 'lapsed'; T.calls.splice(T.calls.indexOf(C), 1);
     noteRecent(g, {k: 'call', key: 'call:' + C.n, title: `A call from ${C.name}`, text: `${C.name} called on the «G»: ${CALL_WORD[C.k]}.`, ans: 'NO ANSWER: IT LAPSED', by: null, no: true, ref: {C: Object.assign({}, C)}});      /* RECENT (iq-m5-334z) */
     declined(g, C.id, `Their call (${CALL_WORD[C.k]}) went unanswered.`, true);
@@ -222,11 +223,12 @@ export function makeCall(g, q, r, open){      /* (exported for the policing, too
     T.calls.push(Object.assign({n: ++T.n, k, id: q.id, name: q.name, from: at, to: D.P.id, hours: Math.round(D.h), at: t, until: t + TOG.call.days*DAY, answer: null}, sl ? {sledge: true} : {}, o));
     feed(g, sl ? `A sledge-master in ${P0.name} asks the «G» and ${q.name} to run beside his sledge train to ${D.P.name}, about ${Math.round(D.h)} hours over the snow. ${q.name} have said yes; they ask whether the «G» will.` : `A merchant in ${P0.name} asks the «G» and ${q.name} to ride with his wagons to ${D.P.name}, about ${Math.round(D.h)} hours on. ${q.name} have said yes; they ask whether the «G» will.`, {rival: q.id, col: col(q), call: true}); }
   return true; }
-export const openCall = g => ((T_(g) || {}).calls || []).find(C => !C.answer) || null;
+export const openCall = g => ((T_(g) || {}).calls || []).find(C => !C.answer && !C.back) || null;      /* (one you took your yes back from waits in CALLS, with no card: 439) */
 /* your answer to a call (the card): yes goes, no declines. Returns null or why not */
 export function answerCall(g, n, yes, by, who){ const T0 = fixTogether(g), C0 = T0.calls.find(c => c.n === n && !c.answer), P0 = C0 && pactOf(g, C0.id), w0 = P0 ? P0.warm : null, cool0 = P0 ? P0.cool : undefined, cult0 = T0.cult ? Object.assign({}, T0.cult) : null, words0 = C0 ? callWords(g) : null;
   const sq = who && who.squad != null ? (((g.squads || {}).list || []).find(z => z.id === who.squad) || null) : null;
   const why = answerCall0(g, n, yes, by, who);      /* RECENT (iq-m5-334z): a NOT THIS TIME may be taken up again while the call stands */
+  if (C0 && yes && !why && !isAsk(C0)){ const S = C0.k === 'hold' ? T0.cult : C0.k === 'caravan' ? T0.caravan : T0.fire; if (S) S.call = Object.assign({}, C0, {answer: null}); }      /* (kept, so your yes can be taken back: 439, sim/takeback.js) */
   if (C0) noteRecent(g, {k: 'call', key: 'call:' + C0.n, title: words0 && words0.C === C0 ? words0.title : `A call from ${C0.name}`, text: words0 && words0.C === C0 ? words0.text : `${C0.name} called on the «G»: ${CALL_WORD[C0.k]}.`,
     ans: yes ? (sq ? `SENT ${sq.name.toUpperCase()}` : 'ANSWER THE CALL') : 'NOT THIS TIME', by: by || 'you', no: !yes, ref: {C: Object.assign({}, C0, {answer: null}), warm: P0 ? P0.warm - w0 : 0, cool: cool0 === undefined ? null : cool0, cult: cult0, cultSet: !yes && C0.k === 'hold'}});
   return why; }

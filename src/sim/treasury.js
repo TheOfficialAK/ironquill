@@ -23,7 +23,7 @@
 import { priceScale } from './town.js';
 import { reserve, stewardPlan } from './steward.js';
 import { spend, page } from './ledger.js';
-import { dayNo, DAY, rankIndex } from './realm.js';
+import { dayNo, DAY, HOUR, rankIndex } from './realm.js';
 import { masterWage } from './forge.js';
 import { hookNow } from './talkhook.js';      /* the guild's spending told to the talk hook (TK5, iq-m5-307) */
 
@@ -74,6 +74,15 @@ export function trePay(g, n, item, text){
 /* a note in the Treasury's log with no gold (a work finished, a lot lost) */
 export function treNote(g, item, text){ const T = fixTreasury(g); T.log.push({day: dayNo(g), item, text, gold: 0}); if (T.log.length > 40) T.log.splice(0, T.log.length - 40); }
 export { feedLine as treFeed };
+/* a Treasury choice he may still take back (iq-m5-439, sim/takeback.js workBack): `at` when it was paid, `fee` the letter
+   of credit's, `until` half a day into the work (`hours`: the letter's road first). Kept on the work's own record */
+export const mayBack = (g, hours, fee) => ({at: g.clock || 0, fee: fee || 0, until: (g.clock || 0) + ((hours || 0) + 12)*HOUR});
+/* the gold given back: out of the books again, as if it had never been spent */
+export function treRefund(g, n, item, text){ const T = fixTreasury(g); spend(g, -n, 'treasury'); T.spent[item] = Math.max(0, (T.spent[item] || 0) - n); const b = page(g); if (b) b.tre = (b.tre || 0) - n; treNote(g, item, text); }
+/* what he took back the Steward leaves be for a week: `key` the choice (T.off, by day) */
+export function leaveBe(g, key){ const T = fixTreasury(g), O = T.off || (T.off = {}), d = dayNo(g); for (const k of Object.keys(O)) if (d - O[k] >= 7) delete O[k]; O[key] = d; }
+export const letBe = (g, key) => { const O = ((g.realm || {}).tre || {}).off, d = O ? O[key] : null; return d != null && dayNo(g) - d < 7; };
+export const LET_BE = 'You took it back a few days ago.';
 
 /* ---------------------------------------------------------------- the Steward's hand */
 /* what the Steward keeps before any Treasury spend: twice the reserve, and what the next room on its list wants */

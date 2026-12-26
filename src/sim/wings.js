@@ -18,7 +18,7 @@
    State: g.realm.tre.wings[id] = {start, until, done, by, cost, shut, unpaid, paidDay}. No dice. */
 import { whole } from './numfmt.js';
 import { HOUR, dayNo } from './realm.js';
-import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury } from './treasury.js';
+import { trePrice, trePay, treFeed, treNote, stewardMay, stewardActed, treOpen, fixTreasury, mayBack, letBe, LET_BE } from './treasury.js';
 import { hallStage } from './hallgrid.js';
 
 export const WINGS = {
@@ -47,9 +47,9 @@ export function whyNotWing(g, id){
 }
 /* raise a wing: 'you' or 'steward'; null when begun, else why not */
 export function buildWing(g, id, by){
-  const why = whyNotWing(g, id); if (why) return why; const W = WINGS[id], cost = wingCost(g, id), H = nowHour(g);
+  const why = by === 'steward' && letBe(g, 'wing:' + id) ? LET_BE : whyNotWing(g, id); if (why) return why; const W = WINGS[id], cost = wingCost(g, id), H = nowHour(g);
   trePay(g, cost, 'wings', `${W.name} for the Guild Quarter`);
-  fixWings(g)[id] = {start: H, until: H + W.days*24, done: null, by, cost, shut: false, unpaid: 0, paidDay: dayNo(g)};
+  fixWings(g)[id] = {start: H, until: H + W.days*24, done: null, by, cost, back: mayBack(g), shut: false, unpaid: 0, paidDay: dayNo(g)};
   treFeed(g, `${by === 'steward' ? 'The Steward pays for' : 'The guild pays for'} ${W.name.replace(/^The /, 'a new ')} in the Guild Quarter: ${money(cost)} gold, then ${money(wingDaily(g, id))} a day to keep. The builders mark out the plot and raise the scaffolding; about ${W.days} days of work.`, {good: true});
   return null;
 }

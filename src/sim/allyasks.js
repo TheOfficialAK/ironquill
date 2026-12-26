@@ -131,12 +131,16 @@ function doAsk(g, q, k, by){ const T = T_(g), t = now(g), lv = Math.max(1, Math.
   if (k === 'ball'){ T.ballGuest = {id: q.id, name: q.name, from: dayNo(g)}; return {line: `${q.name} will come to the next Guild Ball with the «G».`}; }
   return {why: 'No such ask.'}; }
 
+/* how the pact and their regard stood before, kept on what was agreed, so that taking it back the same day leaves both as
+   they were (439, sim/takeback.js) */
+const ASK_AT = {borrow: 'guest', train: 'train', camp: 'campShare', ball: 'ballGuest'};
+function keepWas(g, q, k, w0, s0, n0){ const X = k === 'lend' ? (((R_(g).loans || []).length > n0) ? R_(g).loans[R_(g).loans.length - 1] : null) : T_(g)[ASK_AT[k]], P = pactOf(g, q.id); if (X) X.undo = {day: dayNo(g), warm: P ? P.warm - w0 : null, stand: (q.stand || 0) - s0}; }
 /* the guild asks of an ally (ALLIES, ASK OF THEM): null when agreed, or why not */
 export function askAlly(g, id, k){ const q = rivalById(g, id), A = ASKS[k]; if (!A || !A.ours) return 'No such ask.';
-  const why = whyNot(g, q, k, false); if (why) return why;
+  const why = whyNot(g, q, k, false); if (why) return why; const w0 = (pactOf(g, q.id) || {}).warm || 0, s0 = q.stand || 0, n0 = (R_(g).loans || []).length;
   const D = doAsk(g, q, k, 'you'); if (D.why) return D.why;
   noteAsked(g, q.id, k); const P = pactOf(g, q.id); if (P){ P.warm = Math.min(TOG.warm.max, P.warm + ASK_TUNE.warm); P.last = dayNo(g); P.shared = (P.shared || 0) + 1; }
-  touchRival(g, q, 1, 'help', `The «G» asked ${A.word} of them, and they agreed.`);
+  touchRival(g, q, 1, 'help', `The «G» asked ${A.word} of them, and they agreed.`); keepWas(g, q, k, w0, s0, n0);
   feed(g, D.line, {rival: q.id, col: col(q), good: true}); return null; }
 
 /* once a day (sim/together.js togetherDay): an ally's ask, on its own stream, when no call is open; a guest gone; the
@@ -168,9 +172,9 @@ export function answerAsk(g, C, yes, by){ const q = rivalById(g, C.id), A = ASKS
   if (!yes){ feed(g, `${by === 'steward' ? 'The Steward thanks' : 'The «G» thanks'} ${C.name} and says no to ${A.word} this time.`, {rival: C.id, col: col(q)});
     if (q) touchRival(g, q, 0, 'help', `The «G» said no to ${A.word}.`); return null; }      /* (a no to an ask never cools the pact) */
   if (!q || !q.alive) return 'That guild is no more.';
-  const why = whyNot(g, q, C.k, true); if (why) return why;
+  const why = whyNot(g, q, C.k, true); if (why) return why; const w0 = (pactOf(g, q.id) || {}).warm || 0, s0 = q.stand || 0, n0 = (R_(g).loans || []).length;
   const D = doAsk(g, q, C.k, by || 'you'); if (D.why) return D.why;
-  noteAsked(g, q.id, C.k); shareWith(g, q.id, `The «G» agreed to ${A.word}.`);
+  noteAsked(g, q.id, C.k); shareWith(g, q.id, `The «G» agreed to ${A.word}.`); keepWas(g, q, C.k, w0, s0, n0);
   feed(g, D.line, {rival: q.id, col: col(q), good: true}); return null; }
 
 /* the Steward's answer to an ask by the Charter: {yes, why} (pure) */

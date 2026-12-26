@@ -7,6 +7,7 @@
    (its wing for the Company, or a raid dungeon to plan one on). The raid help an ally gives the hall when raiders come is
    said on the raid itself (sim/together.js allyDefence), and listed here while a raid is scouted.
    The pure part, which the sheet draws and the policing reads: nothing here changes the guild. */
+import { callBack } from '../sim/takeback.js';
 import { fixTogether, callWords, CALL_WORD, isAlly } from '../sim/together.js';
 import { callAnswerers } from '../sim/callsquads.js';
 import { roomView, roomStewardWould, squadOptions } from '../sim/waitroom.js';
@@ -40,6 +41,9 @@ export function callItems(G){
       sub: 'An ally · an ask between friends', why: sayWord(S), col: 'warn', bar: q && q.banner ? q.banner.cols[0] : null, tip: 'allyAsks', steward: S, ref: {C, W}}); continue; }      /* an ally's ask by the pact's warmth (iq-m5-344) */
     out.push({key: 'call:' + C.n, kind: 'call', group: 'now', name: C.k === 'hold' ? `Hold ${where} with ${C.name}` : C.k === 'firebreak' ? `Hold Greyhedge's firebreak with ${C.name}` : C.sledge ? `Guard a sledge train to ${where} with ${C.name}` : `Escort a caravan to ${where} with ${C.name}`, right: `ANSWER IN ${hrs(G, C.until)} H`,
       sub: `${C.open ? `${q ? standWord(q.stand || 0) : 'A guild'}, no ally` : 'An ally'} · ${goWord(G, C)}`, why: sayWord(S), col: 'warn', bar: q && q.banner ? q.banner.cols[0] : null, tip: C.open ? 'openCall' : 'allyCall', steward: S, ref: {C, W}}); }
+  // a call you said yes to: on, and taken back from its card while nobody is there yet (439)
+  for (const [k, S] of [['hold', T.cult], ['caravan', T.caravan], ['firebreak', T.fire]]){ const U = callBack(G, k); if (!U) continue; const at = k === 'hold' ? placeName(S.place) : k === 'caravan' ? placeName(S.to) : 'Greyhedge', q = rivalOf(G, S.id), by = S.squad != null ? ((G.squads || {}).list || []).find(z => z.id === S.squad) : null;
+    out.push({key: 'given:' + k, kind: 'given', group: 'rest', name: `${k === 'hold' ? `Hold ${at}` : k === 'caravan' ? `Escort a caravan to ${at}` : 'Hold the firebreak'} with ${S.name || (S.call && S.call.name) || (q && q.name) || 'an ally'}`, right: 'YOU SAID YES', sub: `${by ? by.name : 'The Company'} answered it`, why: '', col: 'ok', bar: q && q.banner ? q.banner.cols[0] : null, tip: 'allyCall', ref: {k}}); }
   // a raid scouted: allies who can be there in time ride in to hold the hall (said here, nothing to answer)
   { const P = (R.raids || {}).plan; if (P && (P.allies || []).length) out.push({key: 'raidhelp', kind: 'raidhelp', group: 'rest', name: `Allies ride to hold the hall against ${raidNames(P)}`, right: 'COMING',
     sub: P.allies.map(A => A.name).join(', '), why: '', col: 'ok', tip: 'allyDefend', ref: {P}}); }

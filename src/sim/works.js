@@ -36,7 +36,7 @@ import { scorch, repairPlace, placeState } from '../world/rules.js';
 import { HOUR, DAY, dayNo, RANKS, rankIndex } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { addRegard } from './places.js';
-import { trePrice, trePay, treNote, treFeed, treRenown, stewardMay, stewardActed, fixTreasury } from './treasury.js';
+import { trePrice, trePay, treNote, treFeed, treRenown, stewardMay, stewardActed, fixTreasury, mayBack, letBe, LET_BE } from './treasury.js';
 import { courierPlan, walkHome } from './couriers.js';
 import { heroName, namesInUse } from './names.js';
 import { TRAITS } from './people.js';
@@ -133,7 +133,7 @@ export function letterOf(g, placeId){ const T = g.realm.trip, here = T && T.phas
   if (here) return {fee: 0, hours: 0, person: true}; const C = courierPlan(g, placeId); if (!C) return {fee: 0, hours: 0, person: false, none: true}; return {fee: C.fee, hours: Math.round(C.out.hours), person: false}; }
 /* fund a work (or the rebuilding) at a place: 'you' or 'steward'. Returns null when done, else why not */
 export function fundWork(g, placeId, k, by){
-  const why = whyNotWork(g, placeId, k); if (why) return why;
+  const why = by === 'steward' && letBe(g, `work:${placeId}:${k}`) ? LET_BE : whyNotWork(g, placeId, k); if (why) return why;
   const P = placeById(placeId), cost = k === 'rebuild' ? rebuildCost(g, placeId) : workCost(g, placeId, k), L = letterOf(g, placeId);
   if (g.gold < cost + L.fee) return 'Not enough gold.';
   if (L.fee) trePay(g, L.fee, k === 'rebuild' ? 'rebuild' : 'works', null);
@@ -142,7 +142,7 @@ export function fundWork(g, placeId, k, by){
   const days = k === 'rebuild' ? workDays(placeId, 'rebuild') : workDays(placeId, k), until = begin + Math.round(days*24*(1 + over));
   const w = addWork(g, placeId, {kind: k, id: k + (worksIn(g, placeId).length + 1), start: begin});
   if (!w) return 'That cannot be done now.';
-  Object.assign(w, {until, due: begin + days*24, begin, cost, by, over, names: k === 'rebuild' ? companyNames(g) : null});
+  Object.assign(w, {until, due: begin + days*24, begin, cost, back: mayBack(g, L.hours, L.fee), by, over, names: k === 'rebuild' ? companyNames(g) : null});
   const lead = by === 'steward' ? 'The Steward funds' : 'The guild funds', when = L.person ? 'the town\'s builders start today' : `a letter of credit goes by courier, and the builders start when it arrives (about ${L.hours} h)`;
   treFeed(g, `${lead} ${k === 'rebuild' ? `the rebuilding of ${P.name}` : `${workName(k).replace(/^A /, 'a ').replace(/^Paved/, 'paved')} in ${P.name}`}: ${money(cost)} gold; ${when}, about ${days} days of work.`, {good: true});
   return null;

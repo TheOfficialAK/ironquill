@@ -9,6 +9,8 @@
      NOT FOR US; PURSUE NOW or WHEN IT SUITS; GIVE IT UP (its cost said first).
    Drawn by the UI engine's rules (sheets sized to content, pages with arrows, every line in full). Reads the log
    (sim/questlog.js) and calls its actions; decides nothing itself. */
+import { questBack } from '../sim/takeback.js';      // a choice taken back (439)
+import { undoBlocks } from './takeback.js';
 import { setKnown, openShow } from './setshow.js';
 import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
@@ -159,6 +161,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
       L.push(['NOT FOR US', () => declineQuest(G, e.key), 'questDecline', DIM]); }
     else { L.push(e.tracked ? ['WHEN IT SUITS', () => whenSuits(G, e.key), 'questSuits'] : ['PURSUE NOW', () => pursueQuest(G, e.key), 'questPursue']);
       if (e.canDrop) L.push(['GIVE IT UP', () => { m.confirm = true; return null; }, 'questGiveUp', DIM]); }
+    { const U = questBack(G, e.key); if (U && !m.confirm) B.push(...undoBlocks(h, g, x, w, 'TAKEN UP', U, 'Handed back.', 'questAccept')); }
     buttons(h, g, x, w, B, L); }
   else { sect(h, g, x, B, e.state === 'done' ? 'HOW IT ENDED' : 'WHAT BECAME OF IT'); B.push(h.tb(g, e.need || '', x + 10, w - 20, CREAM, 4)); }
   if (live && e.needs && e.needs.length){ sect(h, g, x, B, 'WHAT IT TAKES', 'questNeeds');

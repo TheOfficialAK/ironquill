@@ -9,6 +9,8 @@
    - crusadeBlocks: the crusade fund's meter and gifts (on NOBLE HOUSES, its one home since iq-m5-176; POWER leads there).
    Nothing here changes the guild except through the sim's own calls (fundWork, buyChapter, orderCommission,
    beginScarCare, setBid, giveCrusade), each of which books its gold. */
+import { workBack, commBack } from '../sim/takeback.js';      // a choice taken back (439)
+import { undoBlocks, HALF_DAY, FIRST_DAY } from './takeback.js';
 import { prosperityOf } from '../sim/prosperity.js';      // town works that matter (iq-m5-341)
 import { onDay, dateWord } from '../sim/calendar.js';
 import { chip } from './header.js';
@@ -164,11 +166,11 @@ export function worksSheet(h, g, x, y, w, ht, closeBtn){
   // the rebuilding
   if (scorched(G, m.place)){ const rec = ((G.life && G.life.places) || {})[m.place] || {}, busy = rebuilding(G, m.place), cost = rebuildCost(G, m.place) + L.fee;
     B.push(head(h, g, x, w, 'REBUILDING', 'tre:rebuild'));
-    B.push(card(h, g, x, w, [[busy ? 'The guild\'s builders are at work.' : `The Cult burned it. On its own the town has it rebuilt ${rec.selfDay ? `by ${onDay(rec.selfDay, G)}` : 'in time'}.`, busy ? CREAM : ORANGE], [busy ? '' : `${n(cost)} gold, about ${workDays(m.place, 'rebuild')} days. ${WORKS.rebuild.gives}`, DIM]].filter(q => q[0]), busy ? {} : {btn: 'REBUILD', bw: 72, fn: fund('rebuild', 'The rebuilding'), col: G.gold >= cost ? GOLD : FAINT})); }
+    B.push(card(h, g, x, w, [[busy ? 'The guild\'s builders are at work.' : `The Cult burned it. On its own the town has it rebuilt ${rec.selfDay ? `by ${onDay(rec.selfDay, G)}` : 'in time'}.`, busy ? CREAM : ORANGE], [busy ? '' : `${n(cost)} gold, about ${workDays(m.place, 'rebuild')} days. ${WORKS.rebuild.gives}`, DIM]].filter(q => q[0]), busy ? {} : {btn: 'REBUILD', bw: 72, fn: fund('rebuild', 'The rebuilding'), col: G.gold >= cost ? GOLD : FAINT, back: HALF_DAY})); if (busy) B.push(...undoBlocks(h, g, x, w, 'REBUILDING PAID FOR', workBack(G, 'work', m.place, busy), 'The rebuilding is called off.')); }
   // under way, and what is built
   const now = underWay(G, m.place), done = finished(G, m.place).filter(q => q.kind !== 'chapterhouse' && q.kind !== 'monument');
   B.push(head(h, g, x, w, 'WORKS', 'tre:works'));
-  if (now && now.kind !== 'rebuild' && WORKS[now.kind]){ const began = hourNow(G) >= (now.begin || 0); const end = now.late ? now.until : now.due || now.until; B.push(card(h, g, x, w, [[`${workName(now.kind)}: ${began ? `${dayWord(daysLeft(G, end))} to go${now.late ? ', running late' : ''}` : 'the letter of credit is on its way'}`, CREAM], [WORKS[now.kind].gives, DIM]], {bar: began ? (hourNow(G) - now.begin)/Math.max(1, end - now.begin) : 0})); }
+  if (now && now.kind !== 'rebuild' && WORKS[now.kind]){ const began = hourNow(G) >= (now.begin || 0); const end = now.late ? now.until : now.due || now.until; B.push(card(h, g, x, w, [[`${workName(now.kind)}: ${began ? `${dayWord(daysLeft(G, end))} to go${now.late ? ', running late' : ''}` : 'the letter of credit is on its way'}`, CREAM], [WORKS[now.kind].gives, DIM]], {bar: began ? (hourNow(G) - now.begin)/Math.max(1, end - now.begin) : 0})); B.push(...undoBlocks(h, g, x, w, 'WORK PAID FOR', workBack(G, 'work', m.place, now), 'The work is called off.')); }
   if (done.length) B.push(h.tb(g, `Built by the guild: ${done.map(q => workName(q.kind).toLowerCase().replace(/^a |^an /, '')).concat(districtStanding(G, m.place).map(id => DISTRICT_BLD[id].name.replace(/^The /, 'the '))).join(', ')}.`, x + 10, w - 20, GREEN, 4, districtStanding(G, m.place).length ? 'district' : undefined));
   // the town's prosperity and what each work does (iq-m5-341, sim/prosperity.js)
   { const PR = prosperityOf(G, m.place); if (PR.step || done.length){ B.push(head(h, g, x, w, 'PROSPERITY', 'prosperity'));
@@ -178,14 +180,14 @@ export function worksSheet(h, g, x, y, w, ht, closeBtn){
   const O = offers(G, m.place);
   if (!O.length) B.push(h.tb(g, done.length ? 'Nothing more to build here for now.' : 'Nothing the town needs that the guild could build.', x + 10, w - 20, FAINT, 4));
   for (const o of O){ const cost = o.cost + L.fee, why = whyNotWork(G, m.place, o.kind);
-    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]].concat(districtLine(m.place, o.kind) ? [[districtLine(m.place, o.kind), DIM]] : []), {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, why, tip: districtOf(m.place, o.kind).length ? 'district' : 'tre:works'})); }
+    B.push(card(h, g, x, w, [[`${o.name}  ·  ${n(cost)} gold  ·  ${o.days} days`, CREAM], [o.gives, DIM]].concat(districtLine(m.place, o.kind) ? [[districtLine(m.place, o.kind), DIM]] : []), {btn: 'FUND', bw: 56, fn: why ? () => say(h, why) : fund(o.kind, o.name), col: !why && G.gold >= cost ? GOLD : FAINT, why, back: HALF_DAY, tip: districtOf(m.place, o.kind).length ? 'district' : 'tre:works'})); }
   B.push(...statueCard(h, g, x, w, m.place));      // the guild's statue, in a town the Company saved (Treasury II, F2)
   // the guild's chapter house (cities)
   const C = chapterRec(G, m.place);
   if (C || chapterFits(G, m.place)){ B.push(head(h, g, x, w, 'CHAPTER HOUSE', 'tre:chapter'));
-    if (C) B.push(card(h, g, x, w, [[C.shut ? 'Shut up until its keep is paid.' : C.opened ? 'The guild\'s own house: the Company rests and mends here as at the hall.' : `Being fitted out: ${dayWord(daysLeft(G, C.ready))} to go.`, C.shut ? ORANGE : CREAM], [`${n(chapterDaily(G, m.place))} gold a day to keep.`, DIM]], {}));
+    if (C) B.push(card(h, g, x, w, [[C.shut ? 'Shut up until its keep is paid.' : C.opened ? 'The guild\'s own house: the Company rests and mends here as at the hall.' : `Being fitted out: ${dayWord(daysLeft(G, C.ready))} to go.`, C.shut ? ORANGE : CREAM], [`${n(chapterDaily(G, m.place))} gold a day to keep.`, DIM]], {}), ...undoBlocks(h, g, x, w, 'HOUSE BOUGHT', workBack(G, 'chapter', m.place), 'The house is given up.'));
     else { const cost = chapterCost(G, m.place) + L.fee; B.push(card(h, g, x, w, [[`A guildhouse here  ·  ${n(cost)} gold, then ${n(chapterDaily(G, m.place))} a day`, CREAM], [`Fitted out in about ${CHAPTER_TUNE.fit} days; the Company rests and mends there as at the hall, and no forward camp is needed here.`, DIM]],
-      {btn: 'BUY', bw: 52, fn: () => { const why = buyChapter(G, m.place, 'you'); if (why) say(h, why); else { save(h); say(h, 'The house is the guild\'s.'); } }, col: G.gold >= cost ? GOLD : FAINT})); } }
+      {btn: 'BUY', bw: 52, fn: () => { const why = buyChapter(G, m.place, 'you'); if (why) say(h, why); else { save(h); say(h, 'The house is the guild\'s.'); } }, col: G.gold >= cost ? GOLD : FAINT, back: HALF_DAY})); } }
   // scar care at the temple here, while the Company is here
   const scarred = L.person && careHere(G, m.place) ? Object.keys(G.heroes).filter(nm => untended(G, nm).length && heroAt(G, nm, m.place)) : [];
   if (scarred.length){ B.push(head(h, g, x, w, 'SCAR CARE AT THE TEMPLE', 'tre:scar'));
@@ -229,13 +231,13 @@ export function commissionSheet(h, g, x, y, w, ht, closeBtn){
     B.push(head(h, g, x, w, M.name.toUpperCase(), 'master:' + id));
     if (!M.slots.length){ B.push(h.tb(g, 'A gemcutter makes no pieces of their own.', x + 10, w - 20, FAINT, 4)); continue; }
     const busy = commissionsOut(G).find(c => c.master === id);
-    if (busy){ B.push(h.tb(g, `At work: ${slotWord(busy.slot)} for ${busy.hero}, ${dayWord(Math.max(0, (busy.until - (G.clock || 0))/1800))} to go.`, x + 10, w - 20, CREAM, 4)); continue; }
+    if (busy){ B.push(h.tb(g, `At work: ${slotWord(busy.slot)} for ${busy.hero}, ${dayWord(Math.max(0, (busy.until - (G.clock || 0))/1800))} to go.`, x + 10, w - 20, CREAM, 4), ...undoBlocks(h, g, x, w, 'COMMISSION ORDERED', commBack(G, busy), 'The commission is called off.', 'tre:commission')); continue; }
     const cands = []; for (const [nm, hh] of Object.entries(G.heroes)) for (const s of M.slots){ const gain = commGain(G, nm, s); if (gain > 0) cands.push({nm, s, gain: gain + (Cm.includes(nm) ? .001 : 0)}); }
     cands.sort((a, b) => b.gain - a.gain);
     if (!cands.length) B.push(h.tb(g, 'Nobody would gain from a piece of theirs now.', x + 10, w - 20, FAINT, 4));
     for (const c of cands.slice(0, 3)){ const cost = commCost(G, G.heroes[c.nm], c.s), tot = cost.gold + cost.buy;
       B.push(card(h, g, x, w, [[`${c.nm}: ${slotWord(c.s)}`, CREAM], [`About ${Math.round(c.gain*100)}% better  ·  ${n(tot)} gold  ·  ${cost.days} days${cost.buy ? '  ·  with materials sent for' : ''}`, DIM]],
-        {btn: 'ORDER', bw: 60, fn: () => { const why = orderCommission(G, id, c.nm, c.s, 'you', inSky); if (why) say(h, why); else { if (inSky) h.modal.sky = false; save(h); say(h, `${M.name} takes the commission${inSky ? ', to be forged in skyiron' : ''}.`); } }, col: G.gold >= tot ? GOLD : FAINT, tip: 'tre:commission'})); } }
+        {btn: 'ORDER', bw: 60, fn: () => { const why = orderCommission(G, id, c.nm, c.s, 'you', inSky); if (why) say(h, why); else { if (inSky) h.modal.sky = false; save(h); say(h, `${M.name} takes the commission${inSky ? ', to be forged in skyiron' : ''}.`); } }, col: G.gold >= tot ? GOLD : FAINT, back: FIRST_DAY, tip: 'tre:commission'})); } }
   if (!F.masters.length) B.push(h.tb(g, 'No master works the forge yet. Masters pass through Greywater now and then, or share a fire with the Company on the road.', x + 10, w - 20, FAINT, 4));
   const done = fixComm(G).filter(c => c.done).slice(-3).reverse(); if (done.length){ B.push(head(h, g, x, w, 'MADE')); for (const c of done) B.push(h.tb(g, `${onDay(c.done, G)}: ${slotWord(c.slot)} for ${c.hero}, by ${(MASTERS[c.master] || {name: 'a master'}).name}.`, x + 10, w - 20, FAINT, 2)); }
   h.pagedBlocks(g, 'commission', keep(B), x, y + 12, w, y + ht - 8);

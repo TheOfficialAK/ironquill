@@ -45,7 +45,7 @@ export function stewardWould(g, C){
 export const HUNT_BAR = {Bold: .4, Steady: .55, Careful: 2};
 /* once an hour (sim/together.js togetherHour): under THE STEWARD'S CALL an ally's open call is answered */
 export function stewardCallsHour(g, T, answerCall, callWord){
-  if (callsMode(g) !== 'steward') return null; const C = (T.calls || []).find(c => !c.answer); if (!C) return null;
+  if (callsMode(g) !== 'steward') return null; const C = (T.calls || []).find(c => !c.answer && !c.back); if (!C) return null;      /* (never one you took back: 439) */
   const Q = stewardSquad(g, C);      /* the strongest squad that can be there in time goes first; the Company by the rules below only when none can (411) */
   if (Q){ const why = answerCall(g, C.n, true, 'steward', {squad: Q.id});
     if (!why){ const said = {n: C.n, k: C.k, name: C.name, yes: true, why: Q.why, squad: Q.name, day: dayNo(g), at: g.clock || 0}; T.said = (T.said || []).concat([said]).slice(-8);

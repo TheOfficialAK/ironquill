@@ -30,6 +30,8 @@ import { PART_CHIPS, partsOf, squadLoss, squadUnder, whereTag, figure, numsNow, 
 import { seatNums } from '../sim/itemread.js';
 import { runsOfSquad } from '../sim/runcards.js';
 import { lastRunLine } from './runcardwords.js';      // a squad's last runs, each on its card (iq-m5-290)
+import { callSquadBack, squadBack } from '../sim/takeback.js';      // CALL HOME taken back (439)
+import { backBlock } from './takeback.js';
 import { fixCompany } from '../sim/company.js';
 import { ROLES, fitsRole, squadNeeds, stewardWanted, squadWantLine } from '../sim/wanted.js';      // what each squad lacks, rolled up (the owner, 14 Dec)
 import { loanOf } from '../sim/loans.js';
@@ -248,9 +250,10 @@ export function squadSheet(h, g, x, y, w, ht){
     const CL = canCall ? [] : wrap(!q.trip ? 'At the hall.' : q.trip.recalled ? 'Turned back: on the road home.' : 'Comes home once this contract is done.', bw - 4);      /* (nothing to press: said in plain words, the owner, 14 Dec) */
     B.push({h: Math.max(26, CL.length*10 + 6), draw: by => {
       if (canCall){ h.button(g, x + 10, by + 2, bw, 'CALL HOME', null, GOLD); const z = h.tallLast(); z.tip = 'callHome';
-        z.fn = () => { const back = recall(G, q, 'called home'); save(); h.note = {text: back ? `${says(q.name, 'turns')} back for the hall.` : `${says(q.name, 'comes')} home once this contract is done.`, t: 0}; }; }
+        z.fn = () => { callSquadBack(G, q); const back = q.trip.recalled; save(); h.note = {text: back ? `${says(q.name, 'turns')} back for the hall.` : `${says(q.name, 'comes')} home once this contract is done.`, t: 0}; }; }
       else { CL.forEach((l, i) => T(g, l, x + 12, by + Math.round((24 - CL.length*10)/2) + 2 + i*10, FAINT)); h.tipHit(x + 10, by + 2, bw, 22, 'callHome'); }
       h.button(g, x + 16 + bw, by + 2, bw, 'FOLLOW', null, GOLD); { const z = h.tallLast(); z.tip = 'followSquad'; z.fn = () => h.followSquadOn(q.id); } }}); }
+  { const U = squadBack(G, q); if (U) B.push(backBlock(h, g, x, w, 'CALLED HOME', U, `${says(q.name, 'goes')} on again.`, 'callHome')); }
   // its heroes: a tap their page, MOVE at the right
   B.push(groupTitle(h, g, x, 'ITS HEROES', 'moveSquad'));
   for (const n of q.members){ const hh = G.heroes[n]; if (!hh) continue; const hurt = injured(G, hh), lead = q.leader === n;
