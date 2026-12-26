@@ -31,7 +31,7 @@ import { mid, says } from './squadnames.js';
 import { hashSeed } from './rng.js';
 import { largeSite } from './trip.js';
 
-export const BRING = {rank: 'D', stand: 20, lv: 10, allyLv: 14, wait: 6, grace: 3, undo: .25, party: 5, stay: 7, most: [1, 2]};      // other guilds come from this rank (own squads always); the standing a guild needs (Friendly); levels either way of the dungeon's; hours behind the Company a party may be, and how much longer it waits for one held up on the road; within how much of an hour a squad turned off its road simply goes on as it was; heroes a squad brings; days a squad would stay; parties in an ordinary dungeon and a large one
+export const BRING = {rank: 'D', stand: 20, lv: 10, near: 6, allyLv: 14, wait: 6, grace: 3, undo: .25, party: 5, stay: 7, most: [1, 2]};      // other guilds come from this rank (own squads always); the standing a guild needs (Friendly); levels either way of the dungeon's; hours behind the Company a party may be, and how much longer it waits for one held up on the road; within how much of an hour a squad turned off its road simply goes on as it was; heroes a squad brings; days a squad would stay; parties in an ordinary dungeon and a large one
 const R_ = g => g && g.realm;
 const rivals = g => ((R_(g).rivals || {}).list || []);
 const guildOf = (g, k) => k[0] === 'g' ? rivals(g).find(q => q.id === +k.slice(1)) || null : null;
@@ -136,8 +136,8 @@ export function bringDepart(g, siteId, arrive){ const R = R_(g), s = siteById(si
     const why = `${s.name} is a large dungeon, and they are ${c.own ? 'the best squad free' : c.word}`; noteSaid(g, fixTogether(g), {n: 0, k: 'joint', name: c.name, yes: true, why, day: dayNo(g), at: t});
     feed(g, `The Steward asks ${mid(c.name)} along to ${s.name}: a large dungeon, and they can be there in time.`, {good: true}); return; }
   R.bring = {site: siteId, picks: [], out: true, since: t, ask: best.map(c => c.key)}; }
-/* the parties the Steward would ask: the best guild and the best squad that can come */
-export function suggestBring(g, siteId){ const C = bringChoices(g, siteId).filter(c => c.can && !c.picked), a = C.find(c => !c.own), b = C.filter(c => c.own && c.way && c.way.kind !== 'after' && !thin(g)).sort((x, y) => y.lv*y.n - x.lv*x.n || x.hours - y.hours)[0]; return [a, b].filter(Boolean).slice(0, roomFor(siteById(siteId))); }
+/* the parties the Steward would ask: the best guild and the best squad that can come (a guild near the dungeon's level; a greener one is left to the page) */
+export function suggestBring(g, siteId){ const C = bringChoices(g, siteId).filter(c => c.can && !c.picked), lv = siteLevel(g, siteById(siteId)), a = C.find(c => !c.own && lv - c.lv <= BRING.near), b = C.filter(c => c.own && c.way && c.way.kind !== 'after' && !thin(g)).sort((x, y) => y.lv*y.n - x.lv*x.n || x.hours - y.hours)[0]; return [a, b].filter(Boolean).slice(0, roomFor(siteById(siteId))); }
 /* the card as the Company sets out: {site, rows} while it waits for an answer, or null */
 export function bringAsk(g){ const R = R_(g), B = R && R.bring, T = R && R.trip; if (!B || !B.ask || B.no || !T || T.phase !== 'out' || T.site !== B.site) return null;
   const C = bringChoices(g, B.site), rows = B.ask.map(k => C.find(c => c.key === k)).filter(c => c && (c.can || c.picked)); return rows.length ? {site: siteById(B.site), rows} : null; }
