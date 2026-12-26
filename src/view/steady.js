@@ -136,7 +136,7 @@ const DEPTH_TIE = .2;
 /* And never past a piece (437, the user of Alastair at the high table): the places were changed whatever stood between them,
    so whoever walked by behind the high seat sent him to their own place in the order, behind his chair, until they had
    passed. 435 keeps whoever sits or lies at their own place; now nobody on their feet either is taken across a piece that
-   overlaps one of them on the screen (a table, a stall, a well). TIE.pieces false for the canary of tools/police/tie437.mjs */
+   overlaps them on the screen (a table, a stall, a well). TIE.pieces false for the canary of tools/police/tie437.mjs */
 export const TIE = {pieces: true};
 const bodyBox = m => { const w = Math.max(6, (m.box[2] - m.x - 6)/3); return [m.x - w, m.y - 3.6*w, m.x + w, m.y + 4]; };
 const meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
@@ -150,16 +150,27 @@ export function peopleOrder(D){
     // everyone else as near their depth as that allows
     const idOf = e => String(e[3].u.id);
     for (let j = 0; j < P.length;){ let k = j; while (k + 1 < P.length && D[P[k + 1]][0] - D[P[k]][0] < DEPTH_TIE) k++;
-      if (TIE.pieces && k > j){ let q = j, cut = false; const B = P.slice(j, k + 1).map(i => D[i][3]).filter(m => m.box).map(bodyBox);      /* (the run ends at the first piece standing among them) */
-        for (; q < k && !cut; q++) for (let i = P[q] + 1; i < P[q + 1]; i++){ const it = D[i], b = it[2] || it[3] && it[3].ob; if (it[3] && it[3].u || !b || !B.some(c => meets(c, b))) continue; cut = true; break; }
-        if (cut) k = q - 1; }
       if (k > j){ const idx = P.slice(j, k + 1), E = idx.map(i => D[i]), n = E.length, done = new Uint8Array(n), ids = E.map(idOf), out = [];
+        // where each may stand among the pieces between them: after the last behind them that they overlap (lo), before the
+        // first in front (hi). Two are held apart by a piece only when one's hi comes before the other's lo, so somebody else
+        // brushing a stall near by never changes which of two is in front (they flickered, the probe of 27 Dec)
+        const lo = new Array(n).fill(-1), hi = new Array(n).fill(Infinity);
+        if (TIE.pieces && idx[n - 1] - idx[0] >= n){ const B = E.map(e => e[3].box ? bodyBox(e[3]) : null);
+          for (let i = idx[0] + 1; i < idx[n - 1]; i++){ const it = D[i], b = it[3] && it[3].u ? null : it[3] && it[3].ob || it[2];      /* (a building's strip by its own width, never the whole building's) */ if (!b) continue;
+            for (let c = 0; c < n; c++) if (B[c] && meets(B[c], b)){ if (idx[c] > i) lo[c] = i; else if (hi[c] === Infinity) hi[c] = i; } } }
+        const first = (a, b) => hi[a] <= lo[b] || !(hi[b] <= lo[a]) && ids[a] < ids[b];      /* (of two within DEPTH_TIE) */
         for (let s2 = 0; s2 < n; s2++){ let pick = -1;
           for (let c = 0; c < n && pick < 0; c++){ if (done[c]) continue; let ok = true;
-            for (let m = c - 1; m >= 0 && E[c][0] - E[m][0] < DEPTH_TIE; m--) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
-            if (ok) for (let m = c + 1; m < n && E[m][0] - E[c][0] < DEPTH_TIE; m++) if (!done[m] && ids[m] < ids[c]){ ok = false; break; }
+            for (let m = c - 1; m >= 0 && ok; m--) if (!done[m] && (E[c][0] - E[m][0] < DEPTH_TIE ? first(m, c) : hi[m] <= lo[c])) ok = false;
+            for (let m = c + 1; m < n && ok && E[m][0] - E[c][0] < DEPTH_TIE; m++) if (!done[m] && first(m, c)) ok = false;
             if (ok) pick = c; }
-          if (pick < 0) pick = done.indexOf(0); done[pick] = 1; out.push(E[pick]); }
-        idx.forEach((i, q) => { D[i] = out[q]; }); }
+          if (pick < 0) pick = done.indexOf(0); done[pick] = 1; out.push(pick); }
+        // each in turn in the next of their places, moved only as far as the pieces ask
+        const cap = new Array(n); for (let q = n - 1, m = Infinity; q >= 0; q--) cap[q] = m = Math.min(m, hi[out[q]]);
+        let fl = -1, w = idx[0], z = idx[0]; const span = D.slice(idx[0], idx[n - 1] + 1), own = new Set(idx);
+        for (let q = 0; q < n; q++){ fl = Math.max(fl, lo[out[q]]); const at = Math.min(Math.max(idx[q], fl + .5), cap[q] - .5);
+          for (; z < at && z <= idx[n - 1]; z++) if (!own.has(z)) D[w++] = span[z - idx[0]];
+          D[w++] = E[out[q]]; }
+        for (; z <= idx[n - 1]; z++) if (!own.has(z)) D[w++] = span[z - idx[0]]; }
       j = k + 1; } }
   return D; }

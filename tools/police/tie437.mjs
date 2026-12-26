@@ -22,6 +22,10 @@ export async function judge(){ await imp('src/view/citymap.js'); const ST = awai
   // people on their feet either side of a piece, and two shuffling side by side with nothing between
   for (const [a, b] of [['a_1', 'z_1'], ['z_1', 'a_1']]){ const o = draw([man(a, 9.93, 0, 80), piece(10, 4, 82), man(b, 10.06, 6, 84)]).join(); if (o !== `${a},piece,${b}`) bad.push(`two people either side of a piece are drawn ${o}, not ${a},piece,${b}.`);
     const t = draw([man(a, 9.93, 0, 80), piece(10, 300, 82), man(b, 10.06, 6, 84)]).filter(q => q !== 'piece').join(); if (t !== 'a_1,z_1') bad.push(`two people side by side with nothing between them are drawn ${t}: which is in front goes by a hair's depth, so they flicker.`); }
+  // two shuffling side by side while a third, near them in depth, brushes a stall that neither of the two touches, and while
+  // a building's strip stands between them away from both: the two never change places (the probe's townsfolk, 27 Dec)
+  for (const [a, b] of [['a_1', 'z_1'], ['z_1', 'a_1']]) for (const off of [0, 60]) for (const p of [piece(10, 200, 82), [10, 'strip', [-200, -40, 200, 90], {ob: [100, -40, 116, 90]}]]){ const o = draw([man(a, 9.93, 0, 80), p, man(b, 10.06, 6, 84), man('m_3', 10.1, 200 + off, 84)]).filter(q => q === 'a_1' || q === 'z_1').join();
+    if (o !== 'a_1,z_1') bad.push(`two people side by side are drawn ${o} as a third person ${off ? 'leaves' : 'brushes'} a ${p[1]} that neither of them touches: they flicker.`); }
   return {bad, seats, high}; }
 
 export async function world(){ const r = await judge(), out = r.bad.slice(0, 20).map(t => F('error', NAME, t, AT)); if (r.seats < 40) out.push(F('error', NAME, `only ${r.seats} seats read: the case could not be set up.`, AT)); out.push(F('info', NAME, `${r.seats} seats with somebody passing, the high seat among them.`, AT)); return out; }
