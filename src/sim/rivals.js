@@ -3,6 +3,7 @@
    summary model's. They keep online hours, walk the roads, rise and collapse, merge, and remember the guild.
    The population is not fixed: new guilds form when work goes unclaimed or the Cult is strong, and fail when they lose
    their heroes or their gold. Everything is seeded from the hall clock, so it replays exactly. */
+import { promised } from './bring.js';
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { riftInTime } from './rifts.js';      // Hollow Rifts (M6.5): nobody sets out for one that closes first
 import { whole } from './numfmt.js';
@@ -79,6 +80,7 @@ export function rivalsHour(g){
     if (T && g.clock >= T.end){ if (!T.rc){ const g0 = q.gold; finishTrip(g, q, T, r); if (q.camp && T.to === q.camp.node && q.gold > g0){ const won = q.gold - g0; q.gold = g0; haulHome(g, q, won); } }      /* (back at their forward camp: what they won rides home with a carrier, sim/rivalcamps.js) */
       q.at = T.to && T.rc == null ? T.to : T.from || q.at; q.trip = null; continue; }      /* (a party its Steward called home is back with nothing from the site, iq-m5-407) */
     if (T || !isOnline(q, hour) || q.heroes.length < 3) continue;
+    if (promised(g, 'g' + q.id)) continue;      // asked along by the «G»: its party waits for the Company to set out (sim/bring.js, 438)
     if (q.pfAsk && g.clock < q.pfAsk) continue;      // a guild that asked the Party Finder for a hand waits for the answer before it sets out (sim/finder.js, iq-m5-211)
     if (((R.raids || {}).plan || {}).by === q.id) continue;
     if (q.held && g.clock < q.held) continue;      // called home for our warband's raid: it stays till the raid is over (sim/warband.js rivalCall, iq-m5-407)      // a guild whose scouts are watching the hall stays home for its raid (iq-m5-136: its party set out on a contract and the raid was put off again and again)

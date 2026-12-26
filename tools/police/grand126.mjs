@@ -27,7 +27,7 @@ export async function data(){
       if (!M.META[id]) out.push(F('error', 'grand', `${id} is not in the atlas (tools/art/grand126.py).`, 'src/gfx/atlas-meta.js')); } }
   { const T = await imp('src/view/tips.js'), t = T.tipOf('grand'); if (!t || !t.how || t.page !== 'settings') out.push(F('error', 'grand', 'The tip "grand" is missing, or has no HOW or handbook page.', 'src/view/tips.js'));
     const TR = await imp('src/sim/trip.js'), RL = await imp('src/sim/realm.js'), s = RL.SITES.find(q => TR.grandOf(q)); if (!s) out.push(F('error', 'grand', 'No site is grand.', 'src/sim/trip.js'));
-    else if (!/grand place/i.test(T.tipOf('site:' + s.id).more || '')) out.push(F('error', 'grand', `${s.name} is grand but its tip does not say so.`, 'src/view/tips.js')); }
+    else for (const q of RL.SITES.filter(q => !q.dyn && TR.grandOf(q))){ const word = TR.grandOf(q) > 1 ? 'grand dungeon' : 'large dungeon'; if (!((T.tipOf('site:' + q.id) || {}).more || '').includes(word)) out.push(F('error', 'grand', `${q.name} is a ${word} but its tip does not say so.`, 'src/view/tips.js')); } }      // (438: every one, by its own word)
   { const TR = await imp('src/sim/trip.js'), RL = await imp('src/sim/realm.js'), GU = await imp('src/sim/guild.js');
     for (const s of RL.SITES.filter(q => !q.dyn)){ const g = {realm: {trip: null, sites: {}, dyn: {}}}; if (TR.GRAND_FLOOR(s) !== (TR.grandOf(s) >= 2)) out.push(F('error', 'grand', `${s.name}: the grandest-floor rule disagrees with grandOf.`, 'src/sim/trip.js')); }
     if (!(GU.GRAND_RENOWN > 0 && GU.GRAND_RENOWN <= .15)) out.push(F('error', 'grand', `A grand clear's renown step is ${GU.GRAND_RENOWN} (the user approved a tenth a step).`, 'src/sim/guild.js')); }

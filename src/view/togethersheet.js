@@ -36,6 +36,8 @@ import { riftLines } from '../sim/rifts.js';
 import { cancelGraid } from '../sim/guildraid.js';
 import { setNext } from '../sim/company.js';
 import { says, does, mid } from '../sim/squadnames.js';
+import { bringAsk, bringNo, toggleBring } from '../sim/bring.js';      // a party asked along to a large dungeon (438)
+import { bringLine, sizeWord } from './bringsheet.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a', AMBER = '#ffb070';
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
@@ -284,11 +286,13 @@ function hostBlocks(h, g, x, w){
 /* ------------------------------------------------------------------ the card */
 const busy = h => { const G = h.guild, R = G && G.realm; if (!R || h.catchUp || h.deciding) return true;
   return !!((R.campAsk && !R.campAsk.answer) || (R.seatAsk && !R.seatAsk.answer) || (R.epics && R.epics.ask && !R.epics.ask.answer) || questAsk(G) || askWords(G) || giantWords(G) || gateWords(G) || (R.war && R.war.ask)); };
-export function togetherGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, O = offerWords(G), C = O || callsMode(G) === 'steward' ? null : callWords(G, {ally: true});      /* (under THE STEWARD'S CALL he answers it himself within the hour, iq-m5-337a) */ if (!O && !C) return null;
-  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap(O ? O.text + (O.full ? ` The guild holds ${TOG.max} pacts: end one on ALLIES first.` : '') : C.text, w - 20);
-  const ask = !O && isAsk(C.C), rows = O ? [{t: 'old', label: 'SWEAR THE PACT', yes: true, ok: !O.full, hh: 26}, {t: 'old', label: 'NOT NOW', yes: false, ok: true, hh: 26}]
+export function togetherGeom(h, W, y){ if (busy(h)) return null; const G = h.guild, O = offerWords(G), C = O || callsMode(G) === 'steward' ? null : callWords(G, {ally: true});      /* (under THE STEWARD'S CALL he answers it himself within the hour, iq-m5-337a) */ const A = O || C ? null : bringAsk(G); if (!O && !C && !A) return null;
+  const w = Math.min(W - 16, 300), x = Math.round((W - w)/2), L = wrap(O ? O.text + (O.full ? ` The guild holds ${TOG.max} pacts: end one on ALLIES first.` : '') : A ? `The Company sets out for ${A.site.name}, a ${sizeWord(A.site).toLowerCase()} dungeon. Ask somebody along?` : C.text, w - 20);
+  const ask = !O && !A && isAsk(C.C), rows = A ? bringRows(A, w) : O ? [{t: 'old', label: 'SWEAR THE PACT', yes: true, ok: !O.full, hh: 26}, {t: 'old', label: 'NOT NOW', yes: false, ok: true, hh: 26}]
     : ask ? [{t: 'old', label: 'SAY YES', yes: true, ok: true, hh: 26}, {t: 'old', label: 'NOT THIS TIME', yes: false, ok: true, hh: 26}] : answerRows(h, G, C.C, w);
-  const ch = 18 + L.length*10 + 4 + rows.reduce((a, r) => a + r.hh, 0) + 4; return {x, y, w, L, rows, ch, h: ch + 10, O, C, ask, title: O ? O.title : C.title}; }
+  const ch = 18 + L.length*10 + 4 + rows.reduce((a, r) => a + r.hh, 0) + 4; return {x, y, w, L, rows, ch, h: ch + 10, O, C, A, ask, title: O ? O.title : A ? 'COMPANY FOR THE ROAD' : C.title}; }
+/* a large dungeon ahead (438, sim/bring.js): the parties the Steward would ask, everyone else on the sheet, or alone */
+const bringRows = (A, w) => A.rows.map(c => ({t: 'bring', c, label: `ASK ${c.name.toUpperCase()}`, L: wrap(`Level ${c.lv}, ${bringLine(c)}.`, w - 28), ok: true})).concat([{t: 'all', label: 'SEE EVERYONE', ok: true}, {t: 'alone', label: 'GO ALONE', ok: true}]).map(r => Object.assign(r, {hh: r.L ? 20 + r.L.length*10 + 4 : 26}));
 /* who can answer a call, as the card's rows (the owner, 16 Dec: "calls like this shouldn't be limited to the company. the
    guild is huge"; sim/callsquads.js): a SEND plate for each squad that can be there in time, the Steward's pick first, with
    what it brings under it; the Company; MORE SQUADS when there are more than a page; the ones that cannot, and why; NOT
@@ -306,11 +310,12 @@ function answerRows(h, G, C, w){ const Z = callAnswerers(G, C), ok = Z.filter(z 
   return out; }
 export function togetherCard(h, g, W, H, y){ const Q = togetherGeom(h, W, y); if (!Q) return y; const {x, w, L, rows, ch} = Q, G = h.guild; h.deciding = true;
   panel(g, x, y + 8, w, ch, Q.title); L.forEach((l, i) => T(g, l, x + 10, y + 18 + i*10, CREAM));
-  const tip = Q.O ? 'pactOffer' : Q.ask ? 'allyAsks' : 'allyCall'; h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip});
+  const tip = Q.O ? 'pactOffer' : Q.A ? 'bringAlong' : Q.ask ? 'allyAsks' : 'allyCall'; h.hits.unshift({x, y: y + 8, w, h: ch, fn: () => {}, tip});
   let by = y + 18 + L.length*10 + 4;
   for (const r of rows){
     if (r.t === 'note'){ r.L.forEach((l, i) => T(g, l, x + 10, by + i*10, r.col)); by += r.hh; continue; }
-    nine(g, 'plate', x + 10, by, w - 20, 16, 4); T(g, r.label, x + w/2, by + 5, r.t === 'more' ? DIM : !r.ok ? FAINT : r.t === 'send' ? (r.z.pick ? GOLD : CREAM) : r.yes ? GOLD : CREAM, 'center');
+    nine(g, 'plate', x + 10, by, w - 20, 16, 4); T(g, r.label, x + w/2, by + 5, r.t === 'more' ? DIM : !r.ok ? FAINT : r.t === 'send' ? (r.z.pick ? GOLD : CREAM) : r.yes || r.t === 'bring' ? GOLD : CREAM, 'center');
+    if (Q.A){ const id = Q.A.site.id; if (r.L) r.L.forEach((l, i) => T(g, l, x + 14, by + 20 + i*10, DIM)); h.hits.unshift({x: x + 8, y: by - 5, w: w - 16, h: r.L ? r.hh - 2 : 26, tip, fn: () => { if (r.t === 'bring') say(h, `${toggleBring(G, id, r.c.key)} Call them off on the dungeon's page.`); else { bringNo(G); if (r.t === 'all') h.open({k: 'bring', site: id, prev: null}); } h.onGuild && h.onGuild(); }}); by += r.hh; continue; }
     if (r.t === 'send'){ r.L.forEach((l, i) => T(g, l, x + 14, by + 20 + i*10, r.z.pick ? GOLD : DIM)); const z = r.z;
       h.hits.unshift({x: x + 8, y: by - 3, w: w - 16, h: r.hh - 2, tip, fn: () => { const why = answerCall(G, Q.C.C.n, true, undefined, z.who === 'squad' ? {squad: z.id} : null);
         say(h, why || (z.who === 'squad' ? `${says(z.name, 'rides')} out: about ${z.hours} hours.` : 'The Company will go.')); h.callPage = null; h.onGuild && h.onGuild(); }}); }

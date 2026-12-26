@@ -29,7 +29,7 @@ import { dropPiece } from './sets.js';
 import { mwSwap, namedPiece } from './renownplay.js';      /* named epics and masterworks (iq-m5-353) */
 import { SETS } from './setdata.js';
 import { PT } from './parties.js';      /* parties together (iq-m5-330b) */
-import { DEEP, deepMore } from './dungeon.js';      /* deeper dungeons (wishlist 1) */
+import { DEEP, deepMore, laidLarge } from './dungeon.js';      /* deeper dungeons (wishlist 1) */
 /* the summary model's reading of the parties beside the Company: each of their weight lifts the odds this share of the way to a sure thing, never past the hunts' cap */
 export const PT_AWAY = {k: .35, cap: .9};      // item sets (iq-m5-217)
 
@@ -99,6 +99,10 @@ export const BIG_AWAY = .2;
    takes longer by its grade, as real floors measure it against today's (tools/deepcal.mjs, 56 contracts at Grades II to VI, 21
    Dec: about the same at II and III, x1.05 to 1.1 at IV and V, x1.15 to 1.2 at VI; time a floor reached and a won contract's) */
 export const DEEP_AWAY = {time: g => 1 + .035*Math.max(0, (g || 1) - 2)};
+/* the large dungeons truly large (DUNGEON_GEN 7; sim/dungeon.js LARGE): the same pay over a floor half as large again and
+   more, so only its time grows, as real floors measure it waking against today's (26 Dec: x1.64 at Grade II, x1.38 at IV,
+   x1.5 at VI) */
+export const LARGE_AWAY = {time: 1.5};
 const deepAway = opts => (opts.gen || 1) >= DEEP.gen && opts.where && !opts.where.band ? deepMore(opts) : 1;
 /* a grand dungeon (sim/trip.js grandOf, iq-m5-126): larger floors with more and bigger rooms, set pieces and wider ways;
    this much more on every floor by its step (grand, the grandest), as the real floors measure it against GRAND=0
@@ -153,6 +157,8 @@ export const fallbackChance = (temperament, n, o) => { o = o || {};
   let p = .5 + ({Bold: -.05, Steady: 0, Careful: .1})[temperament || 'Steady'] + (o.quick ? .12 : 0) - (o.blocked ? .25 : 0) - (o.pinned ? .15 : 0) - .06*Math.max(0, (o.carry || 1) - 1);
   return Math.max(.1, Math.min(.85, p)); };
 /* play a contract out by the summary model. gs is startOf() for the party; opts are the contract's (contractOpts) */
+/* the guild's own squads' share of what the parties beside the Company take (sim/bring.js) */
+const ownShare = (allies, cut, all) => { const O = {}; for (const A of allies) if (A.squad != null) O[A.squad] = Math.round(cut*A.heroes.length/all); return O; };
 export function resolveContract(gs, opts, seed, know){
   const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level, CG = CAL.grade[opts.grade] || CAL.grade[8];
   const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
@@ -163,7 +169,7 @@ export function resolveContract(gs, opts, seed, know){
   let setGot = null, gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
   const wxA = wxAway(party, opts.weather, !!((gs.mods && gs.mods.tonic) || (opts.guild && opts.guild.mods && opts.guild.mods.tonic)));      // a fen tonic in the fog, the fittings against the weather below (iq-m5-216)
   const AW = opts.allies && opts.allies.length ? opts.allies.reduce((w, A, i) => w + ((A.heroes || []).length/4)*Math.pow(PT.dim, i + 1), 0) : 0;      /* (sim/parties.js, iq-m5-330b) */
-  const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0), DK = deepAway(opts), DKT = DK > 1 ? DEEP_AWAY.time(opts.grade) : 1;      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
+  const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0), DK = deepAway(opts), DKT = (DK > 1 ? DEEP_AWAY.time(opts.grade) : 1)*(laidLarge(opts) ? LARGE_AWAY.time : 1);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN)*((GRADES[opts.grade] || {}).find || 1), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L)*(opts.where && opts.where.wits ? HIGH.xp : 1);
     for (const h of party){ if (h.dead) continue; h.xp += wt*u*((G || {}).xpK || 1)*h.xk*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
@@ -221,11 +227,11 @@ export function resolveContract(gs, opts, seed, know){
   // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched
   const nights = opts.level ? nightsIn(t, NIGHT_AWAY) : 0; if (nights){ t += nights*nightLen(); for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + nights*NIGHT_AWAY.mood)); }
   for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
-  const AH = opts.allies ? opts.allies.reduce((a, A) => a + (A.heroes || []).length, 0) : 0; if (AH) gold = Math.round(gold*(1 - Math.min(PT.cutMax, AH/(AH + party.length))));      /* (the haul by heads) */
+  const goldAll = gold, AH = opts.allies ? opts.allies.reduce((a, A) => a + (A.heroes || []).length, 0) : 0; if (AH) gold = Math.round(gold*(1 - Math.min(PT.cutMax, AH/(AH + party.length))));      /* (the haul by heads) */
   const result = {setGot, won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name), grave: party.filter(h => h.grave).map(h => h.name),
     stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
-    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), allies: opts.allies ? opts.allies.map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})) : undefined, memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, noFault: !!(doorBack && opts.graid && opts.graid.shut), remember: fellBack, nights: nights ? {n: nights} : undefined};
+    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), allies: opts.allies ? opts.allies.map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})) : undefined, squadGold: AH ? ownShare(opts.allies, goldAll - gold, AH) : undefined, memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, noFault: !!(doorBack && opts.graid && opts.graid.shut), remember: fellBack, nights: nights ? {n: nights} : undefined};
   // gems from Grade III, about one a floor in three
   if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
   if (gemsBack.length) result.gemsBack = gemsBack;      /* gems out of dropped pieces come home (iq-m5-353) */

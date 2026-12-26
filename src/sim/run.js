@@ -11,7 +11,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { generateFloor, T, GRAND, NORTH, DEEP, VCHEST } from './dungeon.js';
+import { generateFloor, T, GRAND, LARGE, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
@@ -248,9 +248,10 @@ const LEADS = ['an old map, a cross marked deep in the hills.', 'a letter about 
 const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: 'bread, still good', torch: 'a torch', pot_mp: 'a mana draught', bomb: 'a fire pot', rope: 'a coil of good rope', antidote: 'a remedy', scroll: 'an old scroll'};
 
 const WALK = .72;
+const BRISK = {k: 1.3, far: 9};      // a large floor's long stretches of seen ground walked briskly: how much, and past how many paces
 /* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
 const FLOOR_LONG = 1.5;      // a floor's time given longer since fights were given their length (sim/blows.js, 11 Dec 2026)
-export const floorMax = (idx, grand) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0)) * FLOOR_LONG;      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
+export const floorMax = (idx, grand, gen) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0)) * (grand && gen >= LARGE.gen ? LARGE.time[Math.min(2, grand)] : 1) * FLOOR_LONG;      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
 
 /* one hero for the run, from the party's entry and the guild's record (newRun; and one who joins a contract under way,
    joinRun: a member of the Company back from a Party Finder run, iq-m5-211) */
@@ -943,7 +944,7 @@ function scrollStep(run, heroes){
   const d = run.d;
   if (run.supplies.scroll <= 0 || run.scrollFloor === run.floorIdx || run.descending || run.engaging || run.raid || run.scene) return;
   if (d.lastFloor ? run.arenaSeen : run.stairsSeen) return;
-  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand);
+  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen);
   if (!(ft > .45 || (d.rooms.length >= BIG_FLOOR && ft > .3))) return;
   const h = heroes.find(q => hasTrait(q, 'bookish')) || heroes.find(isCaster) || heroes.find(q => q.cls === 'cleric' || q.cls === 'bard') || heroes[0]; if (!h) return;
   run.supplies.scroll--; tally(run, 'scroll'); run.scrollFloor = run.floorIdx;
@@ -1035,7 +1036,7 @@ function sprawlSeen(run){
     if (p.wxHard) logLine(run, run.weather && run.weather.k === 'frost' ? `Frost rimes the ${p.kind === 'levers' ? 'levers' : p.kind === 'statues' ? 'statues' : 'bars'}: it will be harder work.` : 'In this murk the plates will be hard to spot.'); }
   for (const w of d.wings) if (!run.wingDone.has(w.id) && w.mouth.some(i => run.explored[i])){ run.wingDone.add(w.id);
     const L = leader(run); if (!L) continue;
-    const S = run.supplies, low = S.bread + S.pot_hp < 4, hp = avgHp(run), time = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand), curious = standing(run).some(h => hasTrait(h, 'curious'));
+    const S = run.supplies, low = S.bread + S.pot_hp < 4, hp = avgHp(run), time = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen), curious = standing(run).some(h => hasTrait(h, 'curious'));
     const go = run.r() < wingCall(run, w, {lowSupplies: low, hp, time, curious}), fill = s => s.replace('{L}', L.name).replace('{dir}', w.dir);
     run.stats.wings = (run.stats.wings || 0) + 1;
     if (go){ logLine(run, fill(run.br.pick(WING_GO))); run.events.push({type: 'wing', id: w.id, go: true}); }
@@ -1201,7 +1202,7 @@ function barredGoal(run, L, nothingLeft){
    only when it is worth it and there is time; a lost key once its keeper's body is in sight */
 function puzzleGoal(run, L, any){
   const d = run.d; if (!d.puzzles || !d.puzzles.length) return null;
-  const cell = q => Math.floor(q[1])*d.W + Math.floor(q[0]), ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand);
+  const cell = q => Math.floor(q[1])*d.W + Math.floor(q[0]), ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen);
   const EZ = !any && !run.descending && !run.engaging ? endZone(run) : null; let rest;
   for (const p of d.puzzles){ if (p.state !== 'shut' || !p.seen || p.pass) continue;
     if ((p.role === 'room' || p.role === 'shortcut') && (run.descending || run.engaging)) continue;
@@ -1228,7 +1229,7 @@ function decide(run, force){
   if (!known && (!run.sprawl || run.pushOn)) return;      // (on a contract's floor the end is left till last: the party may decide before it has seen it, iq-m5-142)
   if (d.lastFloor && run.quest && questHold(run, qApi(run), force)) return;      // the lair waits until the quest's aim is met (or cannot be)
   const rooms = d.rooms.filter(rm => rm.type !== 'vault' && rm.type !== 'secret' && !(rm.wing != null && run.skipWing.has(rm.wing)) && !(d.puzzles || []).some(p => p.role === 'room' && p.room === rm.id && p.state !== 'open')), frac = rooms.filter(rm => run.roomSeen[rm.id]).length / rooms.length;
-  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand), hp = avgHp(run);
+  const ft = (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen), hp = avgHp(run);
   let p = (.03 + .6*frac*frac + .6*ft*ft) * ({Bold: 1.35, Steady: 1, Careful: .75})[run.charter.temperament];
   if (run.keyHeld && !run.gateOpen && d.gates.some(([x, y]) => run.explored[y*d.W + x])) p *= .4;   // a known vault and the key in hand: open it first
   else if (run.keyHeld && !run.gateOpen && !run.vaultLeft && (run.gen || 1) >= 3) p = 0;      // (a key won from its keeper: they search on for the vault it opens before going on, unless the floor's time runs short, sim/keyguard.js)
@@ -1379,7 +1380,7 @@ function endZone(run){
     for (const e of d.edges || []) if (e.a === d.exit || e.b === d.exit) for (const i of e.cells) Z[i] = 1;
     for (const q of d.secrets || []) if (q.from === d.exit){ for (const i of q.cells || []) Z[i] = 1; if (q.door != null) Z[q.door] = 1; if (q.inner != null) Z[q.inner] = 1; }      // (a secret room off the end is the end's too: found from its far side, it led the party into the stair room early and away again, iq-m5-331)
     run.ez = Z; }
-  return (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand) > END_FT ? null : run.ez;
+  return (run.t - run.floorStart) / floorMax(run.floorIdx, run.sprawl && run.grand, run.gen) > END_FT ? null : run.ez;
 }
 function frontier(run, L){
   const d = run.d, W = d.W, sx = Math.floor(L.x), sy = Math.floor(L.y), EZ = endZone(run);
@@ -1871,7 +1872,7 @@ function gainWords(c){ return `+${NF.pct(c.up)} ${GAIN_WORD[c.main] || 'all told
 function obtain(run, finder, it){
   if ((it.rar === 'leg' || it.rar === 'anc') && !it.from) it.from = {how: 'found', who: finder.name};      /* where it came from, for its card (iq-m5-324a): the place and the day are set as the contract is settled (guild.js settle); words only, never read by the fight */
   if (it.set && run.setNeed && (run.setNeed[it.set.id] || []).length === 1 && run.setNeed[it.set.id][0] === it.set.p && SETS[it.set.id]){ logLine(run, `SET COMPLETE! ${finder.name} finds ${the(it.name)}: the last piece of ${SETS[it.set.id].name}.`, 'gold'); run.setNeed[it.set.id] = []; }      // (iq-m5-305)
-  if (finder.ally != null){ (run.allyFinds || (run.allyFinds = [])).push({name: it.name, rar: it.rar, by: finder.name, guild: finder.guild}); logLine(run, `${finder.name} of ${the(finder.guild)} bags ${the(it.name)} for their own guild.`); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }      /* (the parties beside the Company keep what they pick up, iq-m5-330b) */
+  if (finder.ally != null && !(finder.sq != null && run.gen >= 7)){ (run.allyFinds || (run.allyFinds = [])).push({name: it.name, rar: it.rar, by: finder.name, guild: finder.guild}); logLine(run, `${finder.name} of ${the(finder.guild)} bags ${the(it.name)} for their own guild.`); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }      /* (the parties beside the Company keep what they pick up, iq-m5-330b) */
   const cands = standing(run).filter(h => h.ally == null && canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main, down: F.down, card: F.card, cm: F.cm, ok: F.ok || !((h.gear || {})[sl] || {}).pinned}; }).filter(c => c.up > 0 && !c.down && c.ok).sort((a, b) => b.up - a.up);
   if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags ${the(it.name)} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
   let pick = cands[0]; const mine = cands.find(c => c.h === finder);
@@ -3950,7 +3951,7 @@ function walkStep(run, heroes){
   else if (run.goal && (pace > 0 || walker(run, L).v > .05)){
     if (pace === 0) walker(run, L).v = Math.max(0, walker(run, L).v - walker(run, L).acc*1.6*DT);
     const x0 = L.x, y0 = L.y;
-    const lw = walker(run, L), lv = CLASSES[L.cls].speed*WALK*pace;      // (iq-m5-070) the leader eases into and out of a pace, and turns gradually
+    const lw = walker(run, L), lv = CLASSES[L.cls].speed*WALK*pace*(d.large && L.path && L.path.length > BRISK.far ? BRISK.k : 1);      /* (a long way back through seen halls taken briskly, so a large floor is no dull walk, 438) */      // (iq-m5-070) the leader eases into and out of a pace, and turns gradually
     lw.v += Math.max(-lw.acc*1.6*DT, Math.min(lw.acc*DT, lv - lw.v));
     moveToward(run, L, run.goal.x, run.goal.y, Math.max(.15, lw.v), {near: (run.goal.near || .6)*.7, steer: lw});
     const mx = L.x - x0, my = L.y - y0, ml = Math.hypot(mx, my);
@@ -4169,8 +4170,8 @@ function trailWalk(run, h, f, L){
   return true;
 }
 /* a heap of gold's worth, on the floor or in the vault's chest (sim/dungeon.js VCHEST: the chest holds one of the vault's two heaps) */
-export const hoardOf = (run, h) => Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs);
-export const chestGold = (run, h, c) => c.heap ? Math.round(hoardOf(run, h)*VCHEST.share(run.grade)) : Math.round((250 + run.floorIdx*100)*run.gs);      // (a contract begun before version 6: the chest's own gold, as it was)
+export const hoardOf = (run, h) => Math.round((120 + run.r.int(0, 80) + run.floorIdx*60)*(1 + stat(h, 'gold'))*run.gs*((run.d && run.d.goldShare) || 1));
+export const chestGold = (run, h, c) => c.heap ? Math.round(hoardOf(run, h)*VCHEST.share(run.grade)) : Math.round((250 + run.floorIdx*100)*run.gs*((run.d && run.d.goldShare) || 1));      // (a contract begun before version 6: the chest's own gold, as it was)
 function onArrive(run, g){
   const d = run.d, L = leader(run);
   if (g.why === 'key'){ const k = d.props.find(p => p.key && !p.taken); if (k && !keeperOf(run)){ k.taken = true; run.keyHeld = true; run.supplies.key = 1; logLine(run, keyTaken(run, L), 'gold'); say(run, L, 'key'); ctx(run, 'key', 2, 8); if ((run.gen || 1) >= 3 && !run.descending && !run.engaging) run.pushOn = false; } run.goal = null; }      /* (never while its keeper stands; a key won, they look for its vault before pressing on: sim/keyguard.js) */
@@ -4266,12 +4267,12 @@ function finish(run){
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
   // falling back costs: part of the haul is dropped in the scramble out
   if (run.fellBack){ const lose = Math.floor(run.items.length*.25), drop = run.items.filter(q => !BIG_PIECE(q)); for (let i = 0; i < lose && drop.length; i++){ const it = drop.splice(Math.floor(run.r()*drop.length), 1)[0]; run.items = run.items.filter(q => q !== it); const q = takeGems(it); if (q.length) (run.gemsBack || (run.gemsBack = [])).push(...q); }      /* a dropped piece's gems kept (iq-m5-353); a legendary or ancestral is never left behind (BIG_PIECE) */ run.gold = Math.round(run.gold*.8); logLine(run, 'In the scramble out, part of the haul is left behind.'); }
-  if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*Math.min(PT.cutMax, allyCut(run.heroes) + (run.allyShort || 0))); if (cut > 0){ run.gold -= cut; run.allyGold = cut; logLine(run, run.allyShort ? `The parties beside the Company take their share of what was found, and a little more than their heads': ${cut} gold.` : `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
+  if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*Math.min(PT.cutMax, allyCut(run.heroes) + (run.allyShort || 0))); if (cut > 0){ run.gold -= cut; run.allyGold = cut; { const all = run.heroes.filter(h => h.ally != null).length; for (const h of run.heroes) if (h.sq != null){ const S = run.squadGold || (run.squadGold = {}); S[h.sq] = (S[h.sq] || 0) + cut/all; } if (run.squadGold) for (const k in run.squadGold) run.squadGold[k] = Math.round(run.squadGold[k]); }      /* (the guild's own squads keep theirs in their purses, sim/bring.js ownSettle, 438) */ logLine(run, run.allyShort ? `The parties beside the Company take their share of what was found, and a little more than their heads': ${cut} gold.` : `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
   if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110); after a fall back's loss, so their share is of what came out (iq-m5-318)
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
   run.result = {meter: meterOut(run), warden: run.state === 'won' && run.bossName === 'The Bone Warden', fm: run.fm && run.fm.log.length ? run.fm.log.slice() : null, used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: ours(run.heroes).filter(h => h.dead).map(h => h.name), injured: ours(run.heroes).filter(h => h.downed && !h.dead).map(h => h.name), grave: ours(run.heroes).filter(h => h.grave && !h.dead).map(h => h.name),
-    allies: run.allies ? run.allies.map(A => Object.assign({}, A, {down: run.heroes.filter(h => h.ally === A.id && h.downed).length})) : undefined, allyGold: run.allyGold || 0, allyFinds: run.allyFinds ? run.allyFinds.slice() : undefined, levers: run.levers ? run.levers.slice() : undefined,
+    allies: run.allies ? run.allies.map(A => Object.assign({}, A, {down: run.heroes.filter(h => h.ally === A.id && h.downed).length})) : undefined, allyGold: run.allyGold || 0, squadGold: run.squadGold || undefined, allyFinds: run.allyFinds ? run.allyFinds.slice() : undefined, levers: run.levers ? run.levers.slice() : undefined,
     gems: (run.gems || []).slice(), gemsBack: (run.gemsBack || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, noFault: !!((run.walkOut && run.walkOut.done) || (run.doorBack && run.graidShut)), boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run), nights: run.nights ? Object.assign({}, run.nights) : undefined,

@@ -1200,7 +1200,7 @@ const SET_SITES = new Set(Object.values(SET_TABLE).map(q => q.quest));
 const STORY_SITES = new Set([].concat(...Object.values(ARCS).filter(A => A.kind === 'main').map(A => (A.steps || []).filter(q => q.site).map(q => q.site))));      /* the main story's dungeons: a small gold star */
 function siteMarks(c, g, s, sp, x, y, t, dark){ const R = g.realm || {}, top = y - sp.ay + (sp.top != null ? sp.top : 4), hw = Math.round((sp.box ? sp.box[2] : sp.w)*.4), fl = k => Math.sin(t*11 + k*2.3 + s.x) + Math.sin(t*6.7 + k);
   const fire = (fx, fy, k) => { const f = fl(k); c.fillStyle = '#2a2026'; c.fillRect(fx - 1, fy - 3, 3, 3); c.fillRect(fx, fy, 1, 2); c.fillStyle = f > .3 ? '#ffe08a' : '#ffb040'; c.fillRect(fx, fy - 5, 1, 2); c.fillStyle = '#ff7a2a'; c.fillRect(fx - 1 + (f > 0 ? 1 : 0), fy - 4, 1, 1); glow(c, fx, fy - 4, 6, '255,150,60', dark ? .45 : .18); };
-  if (grandOf(s)){ fire(x - hw, y - 1, 1); fire(x + hw, y - 1, 2); }
+  { const n = grandOf(s); for (let k = 0; k < n; k++){ fire(x - hw - k*4, y - 1 + k*3, 1 + k); fire(x + hw + k*4, y - 1 + k*3, 3 + k); } }      /* a pair of fires at a large one's mouth, two pairs at a grand one's; the label says the word too (438) */
   if ((s.grade || 0) >= 9){ glow(c, x, y - 2, 14, '170,110,255', .22 + .08*Math.sin(t*1.7)); const a = .6 + .4*Math.sin(t*2.2);
     for (let k = -2; k <= 2; k++){ c.fillStyle = `rgba(255,240,${190 + k*8},${a.toFixed(2)})`; c.fillRect(x + k*3, top - 4 - (2 - Math.abs(k)), 1, k % 2 ? 1 : 2); } glow(c, x, top - 5, 8, '255,230,170', .2*a); }
   if (SET_SITES.has(s.id)){ const gx = x - hw + 2, gy = top - 2; c.fillStyle = '#1e5a4a'; c.fillRect(gx - 1, gy, 3, 1); c.fillRect(gx, gy - 1, 1, 3); c.fillStyle = '#7ee8c8'; c.fillRect(gx, gy, 1, 1); if (Math.sin(t*3 + s.x) > .8){ c.fillStyle = '#e8fff8'; c.fillRect(gx - 1, gy - 1, 1, 1); } }
@@ -1677,7 +1677,7 @@ export class RealmMap {
       else if (((g.realm.raids || {}).mon || {}).stir && g.realm.raids.mon.stir.site === s.id){ glow(c, x, mid, 26, '255,90,50', .26 + .12*Math.sin(t*2.4)); drawStir(c, x, mid + 6, s, t, hordeOf(g, s).more); }      /* its monsters gathering at the mouth (sim/monraid.js) */
       else if (st.fill && st.fill.k === 'new' && st.fill.told) glow(c, x, mid, 20, '190,130,255', .18 + .08*Math.sin(t*2));      // new tenants hold it (sim/refill.js, iq-m5-188): it stirs in their colour
       if (here && T.phase === 'delve') glow(c, x, mid, 28, '255,200,90', .35 + .15*Math.sin(t*5));
-      this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
+      this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, size: st.state === 'rumour' ? '' : ['', 'LARGE', 'GRAND'][grandOf(s)], grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
       const bw = Math.max(36, sp.box[2]), bh = Math.max(40, sp.box[3]); this.hits.push({id: s.id, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh});
       QP[s.id] = [x, y + sp.top - 2]; }
     // the sights by the roads (iq-m5-309, sim/sights.js): each its own small scene (view/realmart.js sightSprite), its name on

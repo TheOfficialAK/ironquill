@@ -322,7 +322,7 @@ export function jointDepart(g, siteId, arrive){
 export const jointHere = (g, siteId) => rivals(g).find(q => q.alive && q.trip && q.trip.joint && q.trip.site === siteId) || null;
 /* the joint run's partner as it goes in with the Company (iq-m5-330b, the user: "every party on the same floors, played
    live together"): its party of four beside the Company as real heroes of the run (sim/parties.js), from the first door */
-export function jointAllies(g, siteId){ const Q = rivals(g).filter(q => q.alive && q.trip && q.trip.joint && q.trip.site === siteId).sort((a, b) => a.id - b.id).slice(0, LOBBY.guests + 1); if (!Q.length) return null;
+export function jointAllies(g, siteId){ const Q = rivals(g).filter(q => q.alive && q.trip && q.trip.joint && q.trip.rc == null && q.trip.site === siteId).sort((a, b) => a.id - b.id).slice(0, LOBBY.guests + 1); if (!Q.length) return null;
   return Q.map(q => ({id: q.id, name: q.name, cols: (q.banner || {}).cols || null, joint: true, heroes: allyFighters(g, q, 4).map(h => ({name: h.name, cls: h.cls, lv: h.lv || 1, gear: h.gear}))})); }
 
 

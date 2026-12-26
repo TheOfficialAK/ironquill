@@ -8,7 +8,7 @@
    barriers are passed (they always are: solved, forced or crossed), every room stays reachable with every barrier
    open, and a lost key lies where the party can reach it. A floor nothing fits stays as it was. */
 import { rng, hashSeed } from './rng.js';
-import { T } from './dungeon.js';
+import { T, LARGE, largeOf } from './dungeon.js';
 import { furn } from '../world/catalogue.js';
 import { PUZZLES, PZ, planPuzzles, takenBefore, perFloor, pzDC, RIDDLES } from './puzzles.js';
 
@@ -28,6 +28,7 @@ export function sprawlFloor(d0, seed, floor, opts, attempt){
 }
 
 function sprawl(d, seed, floor, opts, attempt, k){
+  const LG = largeOf(opts);      // (a truly large floor, from version 7: more side wings, a second secret room)
   const r = rng(hashSeed(seed >>> 0, 'sprawl', floor, attempt, k)), W = d.W, H = d.H, N = W*H, grade = opts.grade || 1, where = opts.where || {kind: 'crypt', terrain: 'farm'};
   const t = d.tiles, xy = i => [i % W, (i / W) | 0], id = (x, y) => y*W + x, inB = (x, y) => x > 1 && y > 1 && x < W - 2 && y < H - 2;
   const R = d.rooms, ent = d.entrance, exit = d.exit, keyRoom = R.findIndex(q => q.type === 'key'), boss = R.findIndex(q => q.type === 'boss');
@@ -77,8 +78,8 @@ function sprawl(d, seed, floor, opts, attempt, k){
     const sub = a => { const out = [a]; for (let i = 0; i < out.length; i++) out.push(...kids[out[i]]); return out; };
     const loopTouch = new Set(); for (const e of d.edges) if (e.loop){ loopTouch.add(e.a); loopTouch.add(e.b); }
     const cands = []; for (const [a, e] of par){ if (!e || a === ent) continue; const S = sub(a);
-      if (S.length < SPRAWL.wingMin || S.length > SPRAWL.wingMax + (opts.big || 0) || S.some(b => special(R[b]) || loopTouch.has(b)) || !e.cells.length) continue; cands.push({root: a, rooms: S, e}); }
-    r.shuffle(cands); const want = (grade >= 5 && R.length >= 16 ? 2 : grade >= 2 ? 1 : 0) + (opts.big || 0), used = new Set();      // (one more for each step of a bigger Company's floor, iq-m5-093)
+      if (S.length < SPRAWL.wingMin || S.length > SPRAWL.wingMax + (opts.big || 0) + (LG ? 1 : 0) || S.some(b => special(R[b]) || loopTouch.has(b)) || !e.cells.length) continue; cands.push({root: a, rooms: S, e}); }
+    r.shuffle(cands); const want = (grade >= 5 && R.length >= 16 ? 2 : grade >= 2 ? 1 : 0) + (opts.big || 0) + LARGE.wings[LG], used = new Set();      // (one more for each step of a bigger Company's floor, iq-m5-093)
     const cx0 = R.reduce((s, q) => s + q.cx, 0)/R.length, cy0 = R.reduce((s, q) => s + q.cy, 0)/R.length;
     for (const c of cands){ if (d.wings.length >= want) break; if (c.rooms.some(b => used.has(b))) continue;
       const wid = d.wings.length, mx = c.rooms.reduce((s, b) => s + R[b].cx, 0)/c.rooms.length - cx0, my = c.rooms.reduce((s, b) => s + R[b].cy, 0)/c.rooms.length - cy0;
@@ -93,7 +94,7 @@ function sprawl(d, seed, floor, opts, attempt, k){
       d.wings.push({id: wid, rooms: c.rooms, mouth: c.e.cells.slice(), dir, stash: d.props.length > n0}); } }
 
   /* ---------------- a secret room behind a hidden door, found by sharp eyes (or by a puzzle's mechanism) */
-  if (r() < Math.min(.95, (SPRAWL.secretP[grade] || 0) + .1*(opts.big || 0))){ const want = 1 + ((opts.big || 0) >= 2 ? 1 : 0);
+  if (r() < Math.min(.95, (SPRAWL.secretP[grade] || 0) + .1*(opts.big || 0) + (LG ? .4 : 0))){ const want = 1 + ((opts.big || 0) >= 2 ? 1 : 0) + (LG ? LARGE.secrets : 0);
     for (let tries = 0; tries < 90 && d.secrets.length < want; tries++){
       const q = R[r.int(0, R.length - 1)]; if (q.type === 'vault' || q.type === 'secret' || q.type === 'boss' || q.wing != null) continue;
       const sw = r.int(3, 4), sh = r.int(3, 4), side = r.int(0, 3); let dx0, dy0, rx, ry;
@@ -122,10 +123,11 @@ function sprawl(d, seed, floor, opts, attempt, k){
 
   /* ---------------- a chasm across a big room, with its bridge */
   let chasm = null;
-  if (grade >= 2 && (wantBridge || r() < (SPRAWL.chasmKinds[where.kind] || SPRAWL.chasmP))){
+  if (grade >= 2 && (wantBridge || (LG && where.kind !== 'tower') || r() < (SPRAWL.chasmKinds[where.kind] || SPRAWL.chasmP))){
     // (a grand place's chasm is wider, and its bridge longer: BW cells across, iq-m5-126)
-    const BW = 2 + (d.grand || 0), bs = [...Array(BW).keys()];
-    const pool = r.shuffle(R.filter(q => !special(q) && q.type !== 'shrine' && q.wing == null && q.shape !== 'cell' && !q.set && !q.round && ((q.w >= 6 + BW && q.h >= 5) || (q.h >= 6 + BW && q.w >= 5))));
+    const BW = 2 + (d.grand || 0) + (LG ? 1 : 0), bs = [...Array(BW).keys()];
+    const pool = r.shuffle(R.filter(q => !special(q) && q.type !== 'shrine' && q.wing == null && q.shape !== 'cell' && (!q.set || q.court) && !q.round && ((q.w >= 6 + BW && q.h >= 5) || (q.h >= 6 + BW && q.w >= 5))));
+    if (LG && r() < .7) pool.sort((a, b) => (b.court ? 1 : 0) - (a.court ? 1 : 0));      // (more often than not the great hall itself is parted by it, and the way on goes over its long bridge)
     for (const q of pool){ const across = q.w >= q.h, band = [], bridge = [];
       const b0 = across ? q.x + (q.w >> 1) - (BW >> 1) : q.y + (q.h >> 1) - (BW >> 1), m0 = across ? Math.floor(q.cy) - 1 : Math.floor(q.cx) - 1;
       for (let a = (across ? q.y : q.x); a < (across ? q.y + q.h : q.x + q.w); a++) for (const b of bs.map(k => b0 + k)){ const i = across ? id(b, a) : id(a, b);

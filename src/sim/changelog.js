@@ -4,6 +4,7 @@
    shows the newest five (SHOWN). Player-facing words only: never a file or an inner name, never what the Company says or
    what happens at a camp, never how many rooms, floors or quest steps there are. Read by view/hud.js changelogSheet. */
 export const CHANGELOG = [
+  {v: 'iq-m5-438', date: '27 Dec', lines: ["Large and grand dungeons are truly large now, with great halls and wider ways, and there are more of them.", "Bring friendly guilds or your own squads along from a dungeon's page. Call them off any time until the Company goes in."]},
   {v: 'iq-m5-437', date: '26 Dec', lines: ["Tables are laid and benches face them, taverns have proper bars, and the mess hall cooks, serves and fills at meals.", "Raiders fight until clearly losing, and your defenders hold the gate in a half circle. Lost dungeons cost more renown.", "A stirring dungeon keeps warning you: send a squad, or see its horde on the map. Damage tables show this fight first."]},
   {v: 'iq-m5-436', date: '26 Dec', lines: ["Towns are busier by day, with about twice the people in villages and ordinary towns, each on an errand of their own.", "Every village has a stall, and shops, stalls and workshops are stocked with their own trade's goods."]},
   {v: 'iq-m5-435', date: '26 Dec', lines: ["The hall keeps its own hours: early birds, night owls, and everyone in their own bed.", "Come back at night and the guild is asleep, armour off. Masons walk in by the road each morning and home at dusk."]},

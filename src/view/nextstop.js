@@ -15,7 +15,7 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { SITES, GRADES, roman, siteLevel, blocked, siteById, DAY, HOUR } from '../sim/realm.js';
 import { PLACES, REGIONS, placeById } from '../sim/world.js';
 import { nextStop, companyPlace, legHours, pathBetween, placeName, stewardPreview, companyParty } from '../sim/company.js';
-import { pickWait, grandOf, changeWhy } from '../sim/trip.js';
+import { pickWait, grandOf, changeWhy } from '../sim/trip.js'; import { sizeWord } from './bringsheet.js';
 import { regionAt } from '../sim/puhooks.js';
 import { questLog, isLive } from '../sim/questlog.js';
 import { qdSheet } from '../sim/questdungeons.js';
@@ -69,7 +69,7 @@ export function dungeonGroups(G, o = {}){
     const why = blocked(G, s), region = siteRegion(s), hours = why ? null : hoursTo(G, from, s.id), on = !!N && N.place === s.id, qd = qdSheet(G, s.id), qt = QP.get(s.id) || (qd && qd.quest) || null;
     const row = {id: s.id, k: 'site', name: s.name, right: `${roman(s.grade)} · ${siteLevel(G, s)}`, grade: s.grade, lv: siteLevel(G, s), region, hours, on, steward: !N && P && P.place === s.id, sub: [], tip: 'site:' + s.id};
     if (why){ row.dim = true; row.why = why.charAt(0).toLowerCase() + why.slice(1); row.sub.push(regionName(region)); groups.out.push(row); continue; }
-    row.sub.push(regionName(region), hrsWord(hours));
+    row.sub.push(regionName(region), hrsWord(hours)); if (sizeWord(s)) row.sub.unshift(sizeWord(s));      // LARGE or GRAND, whatever else marks it (438)
     const quiet = (st.quietUntil || 0) > (G.clock || 0);
     if (inNow === s.id) row.sub.push('the Company is in it now');
     if (s.dyn && !s.quest){ const left = Math.max(0, (s.until || day) - day); row.mark = 'short'; row.sub.push(left <= 1 ? 'gone after today' : `stays ${left} more days`); }
@@ -83,7 +83,7 @@ export function dungeonGroups(G, o = {}){
   const sort = o.sort === 'grade' ? byGrade : byNear;
   for (const k of ['short', 'quest', 'grand', 'rest']) groups[k].sort(sort);
   groups.out.sort((a, b) => (a.hours == null) - (b.hours == null) || a.grade - b.grade || a.lv - b.lv || a.name.localeCompare(b.name));
-  return [['short', 'SHORT-LIVED · GONE ONCE CLEARED', 'shortLived', groups.short], ['quest', 'A QUEST NEEDS IT', 'questNeeds', groups.quest], ['grand', 'GRAND', 'grandDungeon', groups.grand],
+  return [['short', 'SHORT-LIVED · GONE ONCE CLEARED', 'shortLived', groups.short], ['quest', 'A QUEST NEEDS IT', 'questNeeds', groups.quest], ['grand', 'LARGE AND GRAND', 'largeDungeon', groups.grand],
     ['rest', 'THE REST', 'nextDungeons', groups.rest], ['out', 'CLEARED OR OUT OF REACH', 'outOfReach', groups.out]].filter(q => q[3].length); }
 
 export function townGroups(G){

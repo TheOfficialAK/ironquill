@@ -41,7 +41,8 @@ export function startOf(g, q){
   const A = squadAt(g, q); if (!A) return null;
   if (A.phase === 'delve'){ const node = T.dest || T.site; if (!node) return null;
     return {pts: [placePt(node)], hours: 0, node, at: T.done, word: `from ${placeName(node)}, once ${T.sq && T.sq.kind !== 'lair' ? 'its work there' : 'its contract'} is done`, kind: 'after'}; }
-  if (A.phase === 'out'){ if (T.sq) return null; const P = T.path, f = A.f; if (!P || P.length < 2) return null;
+  if (A.phase === 'out'){ if (T.sq || T.stir != null) return null;      /* (nor one he sent to a stirring dungeon: CALL IT BACK first, 438) */
+    const P = T.path, f = A.f; if (!P || P.length < 2) return null;
     const end = T.site, opts = [];
     if (end && same(P[P.length - 1], placePt(end))) opts.push({pts: cut(P, f, 1), hours: Math.max(0, (T.arrive - t)/HOUR), node: end});
     if (same(P[0], placePt('hall'))) opts.push({pts: cut(P, f, 0), hours: Math.max(0, (t - T.start)/HOUR), node: 'hall'});
@@ -124,7 +125,8 @@ export function notFreeWhy(g, q, at, when){ const t = g.clock || 0, T = q.trip, 
   const fit = q.members.map(m => g.heroes[m]).filter(h => h && !injured(g, h)).length;
   if (fit < 3) return `Only ${fit} fit to go; a squad needs three. The rest are mending.`;
   if (!T && (q.resting || t < (q.readyAt || 0))) return `Resting at the hall, ready in about ${hrs(q.readyAt || t)} h; ADD it then if there is still time.`;
-  if (T && T.hunt) return 'Already riding to another hunt.';
+  if (T && T.hunt) return T.bring ? 'Riding with the Company to a dungeon.' : 'Already riding to another hunt.';
+  if (T && T.stir != null && t < T.arrive) return 'Sent to clear a stirring dungeon; call it back first.';
   if (T && (T.raid != null || T.warband)) return 'Out with the warband.';
   if (T && (T.recalled || T.callHome)) return 'Called home to the hall.';
   if (T && T.hold) return 'Held to guard the hall.';

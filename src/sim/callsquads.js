@@ -74,7 +74,7 @@ export function strength(g, names){ let dps = 0, hps = 0, tough = 0;
 export function busyWhy(g, q){ const T = q.trip, t = g.clock || 0;
   if (!T) return q.resting ? 'resting at the hall: its purse is near empty' : q.raidCall ? 'kept home to guard the hall against raiders' : null;
   if (T.call) return 'already answering a call';
-  if (T.hunt) return T.climb ? 'climbing the Unending with the Company' : 'on a beast hunt';
+  if (T.hunt) return T.climb ? 'climbing the Unending with the Company' : T.bring ? 'going into a dungeon with the Company' : 'on a beast hunt';
   if (T.raid != null || T.warband) return 'riding with the warband';
   if (T.recalled || T.callHome) return 'called home for a raid';
   if (T.hold) return 'holding a town against the Cult';
