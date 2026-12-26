@@ -11,7 +11,7 @@ import { isTrue } from '../sim/talktruth.js';
 import { squiresFor } from './squireview.js';
 import { rankIndex } from '../sim/ranks.js';
 import { hashSeed } from '../sim/rng.js';
-import { passable } from '../sim/path.js';
+import { passable, findPath } from '../sim/path.js';
 import { newScene, sceneStep } from '../sim/run.js';
 import { campWatch, routineOpts } from '../sim/campnight.js';
 import { landOf } from './openland.js';      // the country's own ground, for a word about it
@@ -43,10 +43,22 @@ export class CampWatch {
     // a happening starts the moment its hour comes; the quiet hour changes only once whatever is playing has finished
     const busy = this.run && !this.run.result && this.playing && this.playing.startsWith('s:');
     if (this.playing !== want && (s && !this.playing?.startsWith('s:' + s.h) || !busy)){ const o = s ? s.o : routineOpts(g, rec, W.hour);
-      if (o){ this.run = newScene(o); this.playing = want; this.dress(g); this.fx = []; this.px = null; } }
+      if (o){ const was = this.run, soon = was && !s && (g.clock || 0) - (this.lastT ?? -99) < 6; this.run = newScene(o); this.playing = want; this.turning = soon ? this.turnIn(was) : null; this.dress(g); this.fx = []; this.px = null; } }
     return this.run; }
+  /* the hour turns while it is watched (iq-m5-445): nobody jumps from the log to their bed. Each gets up in their own
+     moment and walks to where the new hour has them, to lie down or sit there; whoever sat keeps their seat */
+  turnIn(was){ const d = this.run.d, H = this.run.heroes, old = new Map(was.heroes.map(h => [h.name, h])), far = (h, p) => Math.hypot(p[0] - h.x, p[1] - h.y), S = (d.spots.seats || []).slice(), sat = H.filter(h => h.rest === 'sit' && !h.carried && S.some(q => far(h, q) < .1)), used = new Set();
+    const give = (h, q) => { used.add(q); h.x = h.px = q[0]; h.y = h.py = q[1]; h.home = q.slice(); h.facing = q[0] < d.spots.fire[0] ? 1 : -1; };
+    for (const h of sat){ const o = old.get(h.name), q = o && !o.sleep && S.find(z => !used.has(z) && far(o, z) < .45); if (q){ h.kept = true; give(h, q); } } for (const h of sat) if (!h.kept){ const q = S.find(z => !used.has(z)); if (q) give(h, q); }
+    const out = []; for (const h of H){ const o = old.get(h.name); if (!o || h.carried || o.carried || h.downed || o.downed || Math.hypot(o.x - h.x, o.y - h.y) < .5) continue; const p = findPath(d, o.x, o.y, h.x, h.y); if (!p || !p.length) continue; p.push([h.x, h.y]);
+      out.push({h, p, end: [h.x, h.y], sleep: !!h.sleep, inTent: h.inTent, rest: h.rest, face: h.facing, wait: .4 + out.length*1.1 + Math.random(), up: o.sleep, was: {inTent: o.inTent, bedI: o.bedI, rest: o.rest}}); h.x = h.px = o.x; h.y = h.py = o.y; h.sleep = !!o.sleep; h.inTent = o.inTent; h.bedI2 = h.bedI; h.bedI = o.bedI; h.rest = o.rest; }
+    return out.length ? out : null; }
+  turnStep(dt){ const L = this.turning; if (!L) return; for (const q of L){ const h = q.h; h.px = h.x; h.py = h.y; if ((q.wait -= dt) > 0) continue; if (!q.go){ q.go = true; h.sleep = false; h.inTent = false; h.rest = null; h.bedI = h.bedI2; if (h.anim) h.anim.work = null; }
+      let st = 1.35*dt; while (st > 0 && q.p.length){ const dx = q.p[0][0] - h.x, dy = q.p[0][1] - h.y, L1 = Math.hypot(dx, dy); if (L1 <= st){ h.x = q.p[0][0]; h.y = q.p[0][1]; q.p.shift(); st -= L1; } else { h.x += dx/L1*st; h.y += dy/L1*st; st = 0; if (Math.abs(dx - dy) > .2) h.facing = dx - dy >= 0 ? 1 : -1; } h.anim.walk = (h.anim.walk || 0) + dt; }
+      if (!q.p.length){ q.done = true; h.x = h.px = q.end[0]; h.y = h.py = q.end[1]; h.sleep = q.sleep; h.inTent = q.inTent; h.rest = q.rest; h.facing = q.face; } }
+    if (L.every(q => q.done)) this.turning = null; else this.turning = L.filter(q => !q.done); }
   /* breaking camp: everyone up (the carried helped along on their feet), off along the road east, the way on */
-  strike(){ const run = this.run, d = run.d, R = d.road, fire = d.spots.fire; let gate = null;
+  strike(){ for (const q of this.turning || []) if (q.h.bedI2 != null) q.h.bedI = q.h.bedI2; this.turning = null; const run = this.run, d = run.d, R = d.road, fire = d.spots.fire; let gate = null;
     for (let x = d.W - 1; x > d.W - 6 && !gate; x--) for (let y = 0; y < d.H; y++){ const i = y*d.W + x; if (R && R[i] && d.tiles[i] === 1 && !(d.block && d.block[i])){ gate = [x + .5, y + .5]; break; } }
     gate = gate || [d.W - 1.5, d.H/2]; const far = Math.round(Math.hypot(gate[0] - fire[0], gate[1] - fire[1]));
     this.tail = {d, gate, inward: fire, from: [Math.max(3, far - 12), Math.max(6, far - 7)], key: 'biv', has: h => run.heroes.includes(h), remove: h => { const i = run.heroes.indexOf(h); if (i >= 0) run.heroes.splice(i, 1); if (this.px) this.px.delete(h); },
@@ -81,7 +93,7 @@ export class CampWatch {
     this.buildings = this.allB.slice(); this.packN = -1;
     // each bedroll's 3D bed (inside3d gave its prop p.bed): the sleeper lies in it
     this.bedOf = new Map(); const B = d.spots.beds || []; B.forEach((b, i) => { if (b.cell){ const p = d.props.find(q => Math.floor(q.x) === b.cell[0] && Math.floor(q.y) === b.cell[1] && q.bed); if (p) this.bedOf.set(i, p.bed); } else if (b.type !== 'tent') this.bedOf.set(i, b); }); }
-  tick(g, dt, k = 1){ const run = this.run; if (!run) return;      /* (k: a fight's natural pace, view/fightpace.js) */
+  tick(g, dt, k = 1){ const run = this.run; if (!run) return; this.lastT = g.clock || 0;      /* (k: a fight's natural pace, view/fightpace.js) */
     if (this.tail && this.pack && !this.pack.done){ const P = this.pack, was = P.doused; strikeStep(P, run, dt*PACE); this.standing();
       if (!was && P.doused){ const [x, y] = P.doused.at; this.fx.push({k: 'smoke', x, y, t: 0, life: 16, seed: 1.3}, {k: 'sparks', x, y, t: 0, life: 2.2, seed: 2.1}); }      // (the fire doused: its smoke and the last embers)
       if (!this.said0 && P.t > 1.2){ this.said0 = true; const up = run.heroes.filter(q => !q.sleep && !q.carried), h = up.length > 1 && up[0]; if (h && !run.bubbles.some(b => b.id === h.id) && Math.random() < .7) run.bubbles.push({id: h.id, text: speak({name: h.name, cls: h.cls, traits: h.traits || []}, leaveLine('strike')), t: 2.4}); }      // (a word as they start: the talk bank's own, sim/talkbank.js LEAVE_SAY)
@@ -90,6 +102,7 @@ export class CampWatch {
     if (this.tail){ leaveTick(this, this.tail, dt); this.apart(); for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life); for (const b of run.bubbles) b.t -= dt; run.bubbles = run.bubbles.filter(b => b.t > 0); return; }
     this.acc = (this.acc || 0) + dt*PACE*k; let n = 0; while (this.acc >= .05 && n++ < 40){ this.acc -= .05; if (!run.result) sceneStep(run); else { run.t += .05; for (const b of run.bubbles) b.t -= .05; run.bubbles = run.bubbles.filter(b => b.t > 0); }
       for (const e of run.events) if (e.type === 'campfx') this.fx.push({k: e.k, x: e.x, y: e.y, t: 0, life: e.k === 'aurora' ? 9 : e.k === 'star' ? 1.6 : e.k === 'flies' ? 8 : e.k === 'wisp' ? 7 : e.k === 'eyes' ? 5 : 4, seed: Math.random()*9}); }
+    this.turnStep(dt);
     for (const f of this.fx) f.t += dt; this.fx = this.fx.filter(f => f.t < f.life);
     // the quiet hour's life: someone snores, the watch sees to the fire, a word between those awake
     // (iq-m5-144, the user's point 10: a sleeper only murmurs or snores, and nobody speaks to one as if awake: sim/awake.js)

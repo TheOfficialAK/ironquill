@@ -2983,7 +2983,7 @@ const ownClock = (w, hour) => (hour - w.own*(hour >= 3 && hour < 12 ? TOWN_OWN.r
    two minutes of each other */
 const dealtHour = (place, id) => ((+String(id).replace(/\D/g, '')*.618034 + (hsh(place, 'own') % 997)/997) % 1)*1.9 - .95;
 /* the most townsfolk about a place's square at once: room for the busiest ordinary day and a little over, never a
-   reason to thin one (the user's 80, 40 and 20 of 24 Dec are for the crowds an event draws, 438 and 439); past it a stroll
+   reason to thin one (the user's 80, 40 and 20 of 24 Dec are for the crowds an event draws, 443 and 444); past it a stroll
    goes by the streets round about (CityMap.full) */
 export const SQ_CAP = {capital: 110, port: 84, mining: 96, village: 26, other: 60};
 const capOf = kind => SQ_CAP[kind] || SQ_CAP.other;
@@ -3589,7 +3589,7 @@ export class CityMap {
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT), this.walkers, (a, b) => this.inside(a) === this.inside(b) && a.pub === b.pub);
     this.lifeChat(g, dt, night);
-    this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
+    this.fewer = thinOn(g); this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
     crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {skip: w => w._far, near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     if (this.lift === undefined){ const b = (this.L.bridges || []).find(q => q.lift); this.lift = b ? new LiftBridge(this, b) : null; }
     if (this.lift) this.lift.tick(dt);
@@ -3609,7 +3609,7 @@ export class CityMap {
     { const S = this._pf.share; for (const i of S.keys()) EZ.add(i); for (const i of EZ){ const b = C[i], sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
       if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0)))));
       if (!b.openK && !b.fadeK && !b.chapter && !b.guild && !S.has(i)) EZ.delete(i); } }
-    idleLife(this, dt, this.walkers.values(), night, w => !w.away && !w.dead && !w.cast && !w.pf && !w.trade && !w.lying && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about (iq-m5-431)
+    idleLife(this, dt, this.walkers.values(), night, w => !w.away && !w.dead && (!w.cast || w.mass) && !w.pf && !w.trade && !w.lying && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about (iq-m5-431)
     /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark); what is meant to carry needs no one:
        a seller's cry at the stall by day, a minstrel's or a busker's patter */
     { const thin = thinOn(g), same = (a, b) => this.inside(a) === this.inside(b) && a.pub === b.pub, plays = q => q.busker || q.minstrel && q.anim.work === 'play', cries = q => !night && q.trade && !(q.path && q.path.length) && CRIES.get(sayFor(q.role));
