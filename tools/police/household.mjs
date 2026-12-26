@@ -69,9 +69,9 @@ export async function sim(opts){
       try { advance(HOUR); } catch (e){ add('error', 'crash', `The simulation crashed: ${e.message}`, `${where} · ${String(e.stack).split('\n')[1] || ''}`.trim()); break; }
       for (const b of CT.continuity(g, prev)) if (b.k === 'pack' || b.k === 'household' || b.k === 'dup-item') add('error', b.k, b.text, where);
       prev = CT.snapshot(g);
-      // raiders never touch the pack
-      const rl = (g.realm.raids && g.realm.raids.log || []).length; if (rl > raids){ raids = rl; const P1 = new Set(((g.company && g.company.pack && g.company.pack.items) || []).map(it => it.uid)); const T1 = g.realm.trip;
-        if (T1 && !(T1.phase === 'home' && T1.place === 'hall')) for (const u of P0) if (!P1.has(u) && !(g.stash || []).some(it => it.uid === u) && !Object.values(g.heroes).some(h => Object.values(h.gear || {}).some(it => it && it.uid === u))) add('error', 'pack', 'A raid on the hall took something out of the Company\'s pack, far away.', where); }
+      // raiders never touch the pack (a piece on its way home with a carrier, sent off as a contract ended in the same hour, is not theirs: 440)
+      const rl = (g.realm.raids && g.realm.raids.log || []).length; if (rl > raids){ raids = rl; const P1 = new Set(((g.company && g.company.pack && g.company.pack.items) || []).map(it => it.uid)); const T1 = g.realm.trip, home = JSON.stringify(g.realm.couriers || []);
+        if (T1 && !(T1.phase === 'home' && T1.place === 'hall')) for (const u of P0) if (!P1.has(u) && !(g.stash || []).some(it => it.uid === u) && !Object.values(g.heroes).some(h => Object.values(h.gear || {}).some(it => it && it.uid === u)) && !home.includes(`"${u}"`)) add('error', 'pack', 'A raid on the hall took something out of the Company\'s pack, far away.', where); }
       // the household: within its beds, never hired below the reserve
       const n1 = HH.members(g).length; if (n1 > n0){ hires += n1 - n0; if (g.gold - Math.min(0, (((g.life || {}).tally || {}).gold || 0) - lt0) < Math.min(res0, ST.reserve(g)) - 1 && HH.members(g).some(m => m.by === 'steward' && m.state === 'coming' && m.since === R.dayNo(g))) add('error', 'household', `The Steward hired a helper and left the coffers (${Math.round(g.gold)}) below the reserve (${ST.reserve(g)}).`, where); }
       if (n1 > HH.beds(g)) add('error', 'household', `The household has ${n1} helpers and ${HH.beds(g)} beds.`, where);

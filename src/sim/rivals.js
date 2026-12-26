@@ -267,7 +267,8 @@ export function tripWhy(q, P, s, t0, won){
 const why = w => w ? `, ${w}` : '';
 function finishTrip(g, q, T, r){
   if (T.climb) return;      /* (a climb of the Unending: settled as it set out, sim/waitroom.js climbSettle, or played beside the Company, R10 U6) */
-  const R = g.realm, s = siteById(T.site), G = GRADES[s.grade], squad = !!T.squad;
+  const R = g.realm, s = siteById(T.site); if (!s) return;      /* (the dungeon is gone from the realm since: the party is home with nothing to tell, 441) */
+  const G = GRADES[s.grade], squad = !!T.squad;
   const fight = partyOf(q, T), pp = rivalOdds(q, fight, s, T.start), won = T.fwon != null ? !!T.fwon : pp >= RIVAL_TRIP.bar && !T.lost;      /* (the user, 13 Dec: not odds, equipment and skills: the party it fields against the dungeon, no dice, iq-m5-406) */
   const said = T.fwon != null || T.lost ? '' : tripWhy(q, fight, s, T.start, won);      // (said before they rest: who was tired going in)
   for (const h of fight) h.rest = g.clock + (won ? RIVAL_TRIP.rest : RIVAL_TRIP.hurt)*DAY;      // (back from it: a short rest after a clear, a day after a beating)      // (a run with a hero of the guild's in it ends as the Party Finder settled it: sim/finder.js)      // (a day in a dungeon that went badly for them beside the Company: turned back, beaten, robbed, sim/meet.js meetSettle, iq-m5-110)
