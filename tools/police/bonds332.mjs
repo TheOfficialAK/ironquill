@@ -57,6 +57,10 @@ export async function data(){
     for (const f of BD.bondFaults(g)) err(f); }
   // a squad's way: a stretch cut either way along a path
   { const p = SW.cut([[0, 0], [10, 0], [10, 10]], .75, .25); if (Math.hypot(p[0][0] - 10, p[0][1] - 5) > .01 || Math.hypot(p[p.length - 1][0] - 5, p[p.length - 1][1]) > .01) err('a squad\'s way back along its road is cut wrongly.', 'src/sim/squadway.js cut'); }
+  // called to a hunt from inside a dungeon with room for three of it: the rest ride along, never put at the hall at once (441)
+  { const g = (await imp('src/sim/guild.js')).newGuild(), all = Object.keys(g.heroes), q = {id: 1, name: 'x', members: all, trip: {site: 'gallows', party: all, start: -7200, arrive: -3600, done: 3600, end: 7200, path: [[0, 0], [1, 1]]}};
+    const T = SW.setWay(g, {q, kind: 'after', start: 3600, arrive: 7200, path: [[0, 0], [1, 1]], legs: null}, 'hrimgard', all.slice(0, 3), 1, 10800);
+    if (all.length < 4 || q.huntNext !== T || !all.every(n => T.party.includes(n)) || (T.riders || []).join() !== all.slice(3).join()) err('a squad called to a hunt from inside a dungeon leaves some of its own behind.', 'src/sim/squadway.js setWay'); }
   if (!out.length) out.push(F('info', AREA, `bonds for every member: the sheet's row, ${['bondsSquads', 'bondsTies', 'squadWay'].length} new tips, the talk; the settle merges only its own pairs; odds within ±${BD.BONDS.odds} a floor; the drift held to its floor`));
   return out; }
 
