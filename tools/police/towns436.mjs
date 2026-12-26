@@ -12,8 +12,8 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 const CF = 'src/view/citymap.js', PF = 'src/view/perform.js', NAME = 'the towns live';
 /* the most of the passers-by who go in, or come out, in ten seconds at 1x; the least of those standing about by day who are
    at something; the least of the stalls that can be kept with a seller at them; how far over its cap a square may run (those
-   already on their way when it filled) */
-export const TOWNS436 = {places: ['millbrook', 'greywater'], burst: .34, busy: .6, kept: .6, over: 1.2};
+   already on their way when it filled); least: the fewest people about each square of a forenoon (iq-m5-435 had 10 and 26) */
+export const TOWNS436 = {places: ['millbrook', 'town'], burst: .34, busy: .6, kept: .6, over: 1.2, least: {millbrook: 13, town: 32}};
 function seeded(seed){ let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
 const own = async fn => { const R0 = Math.random; Math.random = seeded(436); try { return await fn(); } finally { Math.random = R0; } };
 
@@ -41,10 +41,11 @@ export async function live(){ return own(async () => { const out = [], bad = (s,
     let still = 0, busy = 0, near = 0, k = 0, kept = 0, S = 0, top = 0;
     const cap = CM.SQ_CAP[(await play(id, g, 10, 12.5, (c, t) => { if (t < 30) return; const [sx, sy] = c.L.square; let n = 0;
       for (const w of c.walkers.values()){ if (!outdoors(c, w)) continue; if (Math.hypot(w.x - sx, w.y - sy) < 9) n++; if (!w.crowd || w.path && w.path.length) continue; still++; if (w.task || w.seated || w.glide || w.anim.work || w.sell) busy++; }
-      near += n; top = Math.max(top, n); k++; const O = P.openStalls(c).filter(s => s.w); S += O.length; kept += O.filter(s => Math.hypot(s.w.x - s.back[0], s.w.y - s.back[1]) < 1).length; })).L.kind] || 40;
+      near += n; top = Math.max(top, n); k++; const O = P.openStalls(c).filter(s => s.w); S += O.length; kept += O.filter(s => Math.hypot(s.w.x - s.back[0], s.w.y - s.back[1]) < 1).length; })).L.kind] || CM.SQ_CAP.other;
     if (still && busy < still*TOWNS436.busy) bad(`${id}: ${pc(busy/still)} of the passers-by standing about by day were at something.`, PF);
     if (!S) bad(`${id}: no stall has a seller by day.`, PF); else if (kept < S*TOWNS436.kept) bad(`${id}: sellers stood at their stalls ${pc(kept/S)} of a market forenoon.`, PF);
     if (near/k > cap*TOWNS436.over) bad(`${id}: ${(near/k).toFixed(0)} people about the square, past the ${cap} it holds.`);
+    if (near/k < TOWNS436.least[id]) bad(`${id}: only ${(near/k).toFixed(0)} people about the square of a forenoon, fewer than ${TOWNS436.least[id]}.`);
     out.push(F('info', NAME, `${id}: ${E.n} passers-by, at most ${pc(E.most)} in and ${pc(M.most)} out within ten seconds; about ${(near/k).toFixed(0)} people by the square of a forenoon (${top} at most), ${pc(busy/still)} of those standing at something, stalls kept ${pc(kept/S)}.`, CF)); }
   return out; }); }
 

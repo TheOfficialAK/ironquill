@@ -2622,6 +2622,15 @@ const KIT = {
   fish: {wall: [['tx_fishboxes', 3], ['f_barrels', 2], ['barrelstack', 2], ['tx_crabpots', 2]], floor: [['tx_fishboxes', 3], ['tx_crabpots', 2], ['f_bucket', 2], ['tx_netheap', 2], ['baskets', 1]], hang: [['chains', 1]], light: 'f_candelabra', rug: null, counter: true, fill: .46},
   rope: {wall: [['hx_lanternshelf', 2], ['goodsshelf', 2], ['barrelstack', 2], ['f_kegs', 1]], floor: [['tx_ropebollard', 3], ['tx_tarpot', 1], ['f_barrels', 1], ['crate', 1], ['sacks', 1]], hang: [['chains', 2]], light: 'f_candelabra', rug: 'd_straw', counter: true, fill: .46},
   tack: {wall: [['f_hay', 3], ['hx_hayrack', 2], ['hx_cornbin', 2], ['hx_saddlerack', 2], ['f_sacks', 1]], floor: [['f_bucket', 2], ['f_hay', 2], ['hx_tackchest', 2], ['baskets', 1], ['sacks', 1]], hang: [['iherbs', 1]], light: null, rug: 'd_straw', fill: .42},
+  // the workshops only one town has: tools for a shop with no arms in it, the boat yards' timber and tar, the fishers' gear, the
+  // salters', the basket-makers' and the cord keepers' own (they had shared the smithy's kit, its sword racks and all)
+  work: {wall: [['hx_toolwall', 3], ['woodstack', 2], ['barrelstack', 1], ['cratestack', 1]], floor: [['sawhorse', 2], ['crate', 2], ['f_bucket', 2], ['ropecoil', 1], ['f_woodpile', 1]], hang: [['chains', 2], ['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .4},
+  hot: {wall: [['toolrack', 3], ['coalbin', 2], ['barrelstack', 1], ['woodstack', 1]], floor: [['f_bucket', 2], ['crate', 2], ['icrate', 1], ['sacks', 1]], hang: [['chains', 3], ['itorch', 1]], light: 'f_candelabra', rug: 'd_ash', fill: .4},
+  boats: {wall: [['ox_oarstand', 3], ['plankpile', 3], ['framestack', 2], ['f_barrels', 1]], floor: [['ropecoil', 3], ['tx_tarpot', 1], ['sawhorse', 2], ['tx_ropebollard', 1], ['f_bucket', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
+  nets: {wall: [['tx_fishboxes', 3], ['netrack', 2], ['ox_oarstand', 2], ['f_barrels', 2]], floor: [['tx_netheap', 3], ['tx_crabpots', 2], ['ropecoil', 2], ['tx_fishboxes', 1], ['f_bucket', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: null, fill: .42},
+  salt: {wall: [['f_sacks', 3], ['f_barrels', 3], ['woodstack', 3]], floor: [['sacks', 3], ['creels', 2], ['f_bucket', 2]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_ash', fill: .42},
+  withy: {wall: [['ox_withybundles', 4], ['reedstack', 1], ['ox_hurdles', 1]], floor: [['creels', 3], ['creelheap', 3], ['ox_withybundles', 1], ['f_bucket', 1], ['f_stool', 1]], hang: [['itorch', 1]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
+  cords: {wall: [['tx_cordrack', 3], ['f_candles', 1]], floor: [['ropecoil', 2], ['f_stool', 2]], hang: [['itapestry', 1]], light: 'f_candles', rug: 'd_rug', fill: .36},
   hall: {wall: [['f_kegs', 3], ['barrelstack', 2], ['f_barrels', 2], ['ichest', 1], ['f_woodpile', 1], ['cratestack', 1]], floor: [['f_stool', 3], ['f_bench', 2], ['pot', 1], ['baskets', 1], ['f_bucket', 1]],
     hang: [['ibanner', 2], ['iherbs', 2], ['ishelf', 2]], light: 'f_candelabra', rug: 'd_straw', fill: .42},
   craft: {wall: [['weaponrack', 2], ['f_rack', 2], ['woodstack', 2], ['cratestack', 1], ['barrelstack', 1], ['f_barrels', 1]], floor: [['grindstone', 2], ['crate', 2], ['f_bucket', 2], ['icrate', 2], ['f_woodpile', 1], ['sacks', 1]],
@@ -2649,12 +2658,12 @@ export const SHOW_AT = {market: ['showcase', 'plinth', 'showstand'], armoury: ['
 const SMITH_WORK = ['ic_sword_arming_unc', 'ic_axe_beard_unc', 'ic_mace_mace_com', 'ic_sword_broad_com', 'ic_axe_war_unc'];
 const KIT_OF = {market: 'goods', merchant: 'goods', tradepost: 'goods', store: 'larder', chandlery: 'rope', ropewalk: 'rope', jeweller: 'fine', tailor: 'cloth', apothecary: 'apoth', bakery: 'bake', fishhall: 'fish', weirs: 'fish',
   inn: 'hall', tavern: 'hall', longhouse: 'hall', meadhall: 'hall', taleroom: 'hall', parlour: 'hall', churchhouse: 'hall', sagahouse: 'hall', lodge: 'hall', watchhut: 'hall', wisphouse: 'hall', bothy: 'poor',
-  smithy: 'craft', forge: 'craft', anvilhall: 'craft', bellfoundry: 'craft', glassworks: 'craft', assayhouse: 'craft', shipwrights: 'craft', pithead: 'craft', stiltloft: 'craft', tannery: 'craft', boathouse: 'craft', lifeboathouse: 'craft',
+  smithy: 'craft', forge: 'craft', anvilhall: 'hot', bellfoundry: 'hot', glassworks: 'hot', assayhouse: 'hot', shipwrights: 'boats', pithead: 'work', stiltloft: 'work', tannery: 'work', boathouse: 'boats', lifeboathouse: 'boats',
   temple: 'holy', shrine: 'holy', library: 'learned', guild: 'learned', bank: 'learned', courthall: 'learned', mcompanies: 'learned', manor: 'noble', castle: 'noble', seathall: 'noble',
   stables: 'tack', barn: 'farm', coltbarn: 'tack', fold: 'farm', spa: 'bath', bathhouse: 'bath', armoury: 'arms', arms: 'arms', barracks: 'arms', poorhouse: 'poor', prizebooth: 'hall', fortune: 'learned',
-  rollsroom: 'learned', ragcourt: 'poor', smackhouse: 'craft', customhouse: 'learned', cuttershall: 'craft', furnacehouse: 'craft', icehut: 'poor', lawhouse: 'hall', cordhouse: 'learned', bellhut: 'craft',
-  militiahall: 'arms', sluicehouse: 'craft', hedgeshed: 'farm', droveyard: 'farm', reedstore: 'farm', herbhouse: 'apoth', cartyard: 'craft', passhouse: 'learned', refuge: 'hall', driftstore: 'goods', eggerhut: 'poor',
-  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'cloth', guidehut: 'poor', mulefold: 'tack', fellerslodge: 'craft', masonyard: 'craft', bridgechapel: 'holy', boilinghouse: 'craft', crosshouse: 'goods', shearbarn: 'farm', baskethouse: 'craft', mootlodge: 'learned'};
+  rollsroom: 'learned', ragcourt: 'poor', smackhouse: 'nets', customhouse: 'learned', cuttershall: 'fine', furnacehouse: 'hot', icehut: 'nets', lawhouse: 'hall', cordhouse: 'cords', bellhut: 'nets',
+  militiahall: 'arms', sluicehouse: 'work', hedgeshed: 'withy', droveyard: 'farm', reedstore: 'farm', herbhouse: 'apoth', cartyard: 'work', passhouse: 'learned', refuge: 'hall', driftstore: 'nets', eggerhut: 'poor',
+  mummerscart: 'hall', beastwagon: 'farm', masterwagon: 'goods', commandtent: 'arms', settlerhut: 'hall', fitter: 'cloth', guidehut: 'poor', mulefold: 'tack', fellerslodge: 'work', masonyard: 'work', bridgechapel: 'holy', boilinghouse: 'salt', crosshouse: 'goods', shearbarn: 'farm', baskethouse: 'withy', mootlodge: 'learned'};
 for (const S of PLACE_SIGS) KIT_OF[S.bld] = S.kit;      // the north's (M6.7)
 /* the common room of an inn or a tavern (iq-m5-076, the user, 2 Nov: "is there like a bar or tavern in every town? it
    should be fairly large and have groups of heroes and the likes ... like in LOTR where theres some singing", and "the
@@ -2791,14 +2800,57 @@ const DISPLAY = {
   weirs: {wall: [], floor: ['tx_netheap', 'tx_fishboxes'], hang: [['wd_eeltrap', 0], ['wd_net', 0]]},
   stables: {wall: ['hx_saddlerack', 'hx_hayrack', 'hx_cornbin'], floor: ['hx_tackchest'], hang: [['wd_straps', 0], ['wd_shoes', 0], ['wd_straps', 1]]},
   coltbarn: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 0], ['wd_shoes', 1]]},
-  mulefold: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 1], ['wd_shoes', 0]]}};
+  mulefold: {wall: ['hx_saddlerack', 'hx_hayrack'], floor: ['hx_tackchest'], hang: [['wd_straps', 1], ['wd_shoes', 0]]},
+  // the workshops only one town has: what each makes or goes out with, so it is read from the peek like any trade
+  // (yields: the common pieces that make room for them)
+  boathouse: {yields: ['f_sacks'], wall: ['upboat', 'ox_oarstand', 'ox_oarstand'], floor: ['tx_tarpot', 'ropecoil'], hang: [['wd_oars', 0], ['wd_wheel', 0], ['wd_oars', 1], ['wd_lanterns', 0]]},
+  lifeboathouse: {yields: ['f_sacks'], wall: ['ox_oarstand'], floor: ['ropecoil', 'tx_ropebollard'], hang: [['wd_lanterns', 0], ['wd_oars', 0], ['wd_net', 0]]},
+  shipwrights: {yields: ['f_kegs'], wall: ['hx_toolwall', 'tx_spars', 'plankpile', 'hx_toolwall'], floor: ['tx_figurehead', 'workbench2', 'sawhorse', 'tx_tarpot'], hang: [['wd_tools', 0], ['wd_wheel', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
+  smackhouse: {yields: ['f_sacks', 'f_barrels'], wall: ['tx_sailrack', 'netrack', 'tx_fishboxes'], floor: ['tx_netheap', 'tx_crabpots'], hang: [['wd_net', 0], ['wd_wheel', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
+  baskethouse: {yields: ['f_sacks'], wall: ['ox_withybundles', 'tx_basketstall', 'ox_withybundles'], floor: ['ox_withysoak', 'creelheap', 'creels'], hang: [['wd_eeltrap', 0], ['wd_reeds', 0], ['wd_eeltrap', 1]]},
+  cordhouse: {yields: [], wall: ['tx_cordrack', 'tx_cordrack', 'tx_cordrack'], floor: ['ropecoil'], hang: [['wd_lamps', 0], ['wd_reeds', 0]]},
+  boilinghouse: {yields: ['f_hearth'], wall: ['f_sacks', 'woodstack'], floor: ['tx_saltboil', 'tx_saltboil'], hang: [['wd_tools', 0]]},
+  stiltloft: {yields: [], wall: ['tx_stiltrack', 'hx_toolwall', 'tx_stiltrack'], floor: ['ox_polelathe'], hang: [['wd_tools', 0], ['wd_reeds', 0], ['wd_net', 0]]},
+  bellhut: {yields: ['f_sacks', 'f_barrels'], wall: ['ox_oarstand', 'netrack'], floor: ['ropecoil', 'tx_netheap'], hang: [['wd_watchbell', 0], ['wd_oars', 0], ['wd_lanterns', 0]]},
+  driftstore: {yields: ['f_bench'], wall: ['fx_driftwood', 'tx_anchorchain'], floor: ['shellheap'], hang: [['wd_wheel', 0], ['wd_net', 0], ['wd_lanterns', 0]]},
+  eggerhut: {yields: ['f_sacks'], wall: ['ropecoil', 'creels'], floor: [], hang: [['wd_straps', 0], ['wd_lanterns', 0]]},
+  icehut: {yields: ['f_barrels'], wall: ['fishrack'], floor: ['ox_iceblocks'], hang: [['wd_tools', 0], ['wd_net', 0]]},
+  hedgeshed: {yields: ['f_sacks'], wall: ['hx_toolwall', 'ox_withybundles', 'ox_withybundles'], floor: [], hang: [['wd_tools', 0], ['wd_straps', 0]]},
+  cartyard: {yields: ['f_barrels'], wall: ['hx_toolwall', 'hx_saddlerack'], floor: ['tx_wheelwright'], hang: [['wd_straps', 0], ['wd_tools', 0], ['wd_shoes', 0]]},
+  sluicehouse: {yields: ['f_sacks'], wall: ['hx_toolwall', 'chainwinch', 'ropecoil'], floor: [], hang: [['wd_tools', 0], ['wd_lanterns', 0]]},
+  shearbarn: {yields: [], wall: ['ox_woolweigh'], floor: ['ox_shearingboard', 'balelot'], hang: [['wd_tools', 0], ['wd_straps', 0]]},
+  fold: {wall: ['hx_hayrack', 'ox_hurdles'], floor: [], hang: [['wd_straps', 0]]},
+  fellerslodge: {yields: [], wall: ['hx_toolwall', 'plankpile'], floor: ['sawhorse'], hang: [['wd_tools', 0], ['wd_antlers', 0]]},
+  masonyard: {yields: [], wall: ['hx_toolwall'], floor: ['tx_stonecarver', 'bankerstone'], hang: [['wd_tools', 0]]},
+  cuttershall: {wall: ['jewelcase', 'strongbox', 'jewelcase'], floor: ['cutwheel'], hang: [['wd_shelf', 3], ['wd_lamps', 0]]},
+  furnacehouse: {yields: [], wall: ['toolrack', 'ingotstack'], floor: ['dx_ingotmoulds', 'cooltable'], hang: [['wd_tools', 0]]},
+  anvilhall: {wall: ['toolrack', 'polerack'], floor: ['quench', 'cooltable'], hang: [['wd_tools', 0], ['wd_shoes', 0], ['wd_blades', 0]]},
+  pithead: {yields: [], wall: ['hx_toolwall', 'dx_toolrack'], floor: ['oretub'], hang: [['wd_lanterns', 0], ['wd_tools', 0]]},
+  glassworks: {yields: [], wall: ['tx_glassstall', 'toolrack'], floor: ['glassoven'], hang: [['wd_lamps', 0], ['wd_shelf', 3]]},
+  bellfoundry: {yields: [], wall: ['toolrack', 'ingotstack'], floor: ['bellframe'], hang: [['wd_watchbell', 0], ['wd_tools', 0]]},
+  assayhouse: {wall: ['strongbox', 'potionshelf'], floor: ['tradescales', 'alembic'], hang: [['wd_tally', 0], ['wd_shelf', 0]]},
+  tannery: {yields: [], wall: ['hx_hideframe', 'hiderack', 'hiderack'], floor: ['tanvat'], hang: [['wd_pelt', 0], ['wd_straps', 0]]},
+  customhouse: {yields: [], wall: ['pigeonholes'], floor: ['tradescales', 'tx_measures'], hang: [['wd_tally', 0], ['wd_lanterns', 0]]},
+  crosshouse: {yields: [], wall: [], floor: ['tx_measures', 'baskets'], hang: [['wd_tally', 0]]},
+  reedstore: {yields: [], wall: ['tx_thatchbundles'], floor: [], hang: [['wd_reeds', 0], ['wd_tools', 0], ['wd_reeds', 1]]},
+  guidehut: {yields: [], wall: ['ropecoil'], floor: [], hang: [['wd_lanterns', 0], ['wd_straps', 0]]},
+  bothy: {wall: ['ropecoil'], floor: [], hang: [['wd_lanterns', 0], ['wd_straps', 0]]},
+  watchhut: {wall: [], floor: [], hang: [['wd_watchbell', 0], ['wd_lanterns', 0]]},
+  wisphouse: {wall: [], floor: [], hang: [['wd_lamps', 0], ['wd_reeds', 0]]},
+  passhouse: {yields: [], wall: [], floor: [], hang: [['wd_tally', 0], ['wd_lanterns', 0]]},
+  droveyard: {wall: ['ox_hurdles'], floor: [], hang: [['wd_straps', 0], ['wd_shoes', 0]]},
+  barhouse: {yields: [], wall: ['ropecoil'], floor: ['tx_anchorchain'], hang: [['wd_lanterns', 0]]}};
+
 /* a harness's metal and its tabard by the place (view/propart.js suitstand: v & 3 the metal, v >> 2 the colour): the
    Cinder Reach's blackened iron, the capital's gilt, the Frostspine's latten, bright steel elsewhere, a second metal now
    and then; the tabards in the place's own colour, a neighbour or two beside it */
 const suitLook = (P, k) => { const h = hashSeed('suit273', P ? P.id : '', k), m0 = !P ? 0 : P.region === 'cinder' ? 1 : P.kind === 'capital' ? 2 : P.region === 'frostspine' ? 3 : 0;
   return (k % 3 === 2 ? (m0 + 1 + (h & 1)) & 3 : m0) | (((hashSeed('tabard273', P ? P.id : '') + (h >> 3) % 2 + k) % 8) << 2); };
+// (the common pieces a workshop's own things take the place of: the smith's rack with its sword, the fallen beam, iq-m5-436)
+const YIELDS = ['f_rack', 'f_beam'];
 function display(b, C, D, Q){
   const {PL, at, deco} = C, {ix, iy, iw, ih} = b, X1 = ix + iw - 1, Y1 = iy + ih - 1, {test, way, r, counter} = Q, tall = new Set();
+  if (D.yields) for (const p of C.props.slice()) if ((YIELDS.includes(p.type) || D.yields.includes(p.type)) && p.x >= ix && p.x < X1 + 1 && p.y >= iy && p.y < Y1 + 1) PL.clear(p, 'trade');
   // the back walls, from the corner out along each in turn, so the pieces spread along both
   const wallCells = []; for (let k = 0; k < Math.max(iw, ih); k++){ if (k < iw) wallCells.push([ix + k, iy]); if (k > 0 && k < ih) wallCells.push([ix, iy + k]); }
   let n = 0, start = r.int(0, 1);
@@ -2809,7 +2861,7 @@ function display(b, C, D, Q){
   // out on the floor: near the room's middle, short of the counter's front, never at the wall
   const y0 = counter ? iy + 4 : iy + 1, cells = []; for (let y = y0; y <= Y1 - 1; y++) for (let x = ix + 1; x <= X1 - 1; x++) if (!way.has(at(x, y))) cells.push([Math.abs(x - (ix + iw/2)) + Math.abs(y - (y0 + Y1)/2) + r()*.5, x, y]);
   cells.sort((p, q) => p[0] - q[0]);
-  for (const id of D.floor){ for (const [, x, y] of cells){ if (way.has(at(x - 1, y)) && way.has(at(x + 1, y))) continue; if (PL.put(id, x, y, r.int(0, 3), {test, noRepeat: true, in: b})) break; } }
+  for (const id of D.floor){ for (const [, x, y] of cells){ if (way.has(at(x - 1, y)) && way.has(at(x + 1, y))) continue; if (PL.put(id, x, y, r.int(0, id === 'tx_saltboil' ? 1 : 3), {test, noRepeat: true, in: b})) break; } }      /* (a boiling pan's fire turned to the eye) */
   // hung on the back walls where nothing tall stands in front, spaced
   const slots = []; for (let x = ix + 1; x <= X1; x += 2) if (!tall.has(at(x, iy))) slots.push([x, iy - 1, 'L']); for (let y = iy + 2; y <= Y1; y += 2) if (!tall.has(at(ix, y))) slots.push([ix - 1, y, 'R']);
   const has = new Set(deco.filter(d => d.r === iy - 1 && d.face === 'L' || d.c === ix - 1 && d.face === 'R').map(d => d.c + ',' + d.r)), near = (c, rr, f) => [-1, 0, 1].some(k => has.has(f === 'L' ? (c + k) + ',' + rr : c + ',' + (rr + k)));
@@ -2846,7 +2898,7 @@ function enrich(b, C){
     cand.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
     const near1 = (x, y) => b.shows.some(q => Math.abs(q.x - x) + Math.abs(q.y - y) < 2);
     for (const [, x, y] of cand){ if (b.shows.length >= SA.length) break; if (near1(x, y)) continue; const id = SA[b.shows.length]; if (PL.put(id, x, y, b.shows.length % 2, {test, in: b, face: 'wall'})) b.shows.push({x, y, k: id}); } }
-  if (DISPLAY[svc] && !b.pub && iw >= 3 && ih >= 3) display(b, C, DISPLAY[svc], {test, way, r: rng(hashSeed('display273', svc, b.x, b.y, b.w, b.h)), counter: K.counter && ih >= 5 && iw >= 4});      // the trade's goods on show (iq-m5-273)
+  if (DISPLAY[svc] && !b.pub && Math.min(iw, ih) >= (DISPLAY[svc].yields ? 2 : 3)) display(b, C, DISPLAY[svc], {test, way, r: rng(hashSeed('display273', svc, b.x, b.y, b.w, b.h)), counter: K.counter && ih >= 5 && iw >= 4});      // the trade's goods on show (iq-m5-273)
   // light enough to work and trade by: one in a small room, two in a big one
   if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; if (PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3})) got++; } }
   // along the walls (backs to them), then on the floor between, till about a third of the floor is taken
@@ -2927,17 +2979,20 @@ const nearestB = (list, w) => { let best = null, bd = 1e9; for (const B of list)
    little further apart at night than of a morning; the shops' hours are theirs (view/perform.js HOURS) */
 export const TOWN_OWN = {rise: 1.1, bed: 1.35};
 const ownClock = (w, hour) => (hour - w.own*(hour >= 3 && hour < 12 ? TOWN_OWN.rise : TOWN_OWN.bed) + 24) % 24;
-/* the most townsfolk about a place's square at once (the user, 24 Dec: "120 crowds as in people? seems like a lot to
-   handle"; the battery): 20 in a village, 40 in a town, 60 in the port and the mining city, 80 in the capital; past it a
-   stroll goes by the streets round about (CityMap.full) */
-export const SQ_CAP = {capital: 80, port: 60, mining: 60, village: 20};
-const capOf = kind => SQ_CAP[kind] || 40;
+/* the nameless passers-by are dealt their hours evenly, early to late: by chance 16 of Greywater's 42 had risen within
+   two minutes of each other */
+const dealtHour = (place, id) => ((+String(id).replace(/\D/g, '')*.618034 + (hsh(place, 'own') % 997)/997) % 1)*1.9 - .95;
+/* the most townsfolk about a place's square at once: room for the busiest ordinary day and a little over, never a
+   reason to thin one (the user's 80, 40 and 20 of 24 Dec are for the crowds an event draws, 438 and 439); past it a stroll
+   goes by the streets round about (CityMap.full) */
+export const SQ_CAP = {capital: 110, port: 84, mining: 96, village: 26, other: 60};
+const capOf = kind => SQ_CAP[kind] || SQ_CAP.other;
 /* the streets' extra life, by kind of place: a market crowd by day, cats, dogs and hens, porters and carts, lamplighters */
 /* (the great cities, METRO, scaled with their size: Highmoor's crowd fills its three squares, its quarters' streets) */
-const LIFE = {capital: {crowd: 72, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 36, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
-  mining: {crowd: 26, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 18, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
-  stilt: {crowd: 16, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 20, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
-  village: {crowd: 10, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
+const LIFE = {capital: {crowd: 89, cats: 12, dogs: 9, hens: 0, porters: 16, carts: 8, lighters: 6}, port: {crowd: 49, cats: 10, dogs: 5, hens: 0, porters: 16, carts: 5, lighters: 3},
+  mining: {crowd: 37, cats: 5, dogs: 6, hens: 3, porters: 10, carts: 6, lighters: 3}, hold: {crowd: 36, cats: 2, dogs: 5, hens: 3, porters: 3, carts: 1, lighters: 1},
+  stilt: {crowd: 34, cats: 4, dogs: 1, hens: 3, porters: 3, carts: 0, lighters: 1}, town: {crowd: 42, cats: 4, dogs: 3, hens: 3, porters: 4, carts: 2, lighters: 1},
+  village: {crowd: 15, cats: 2, dogs: 2, hens: 6, porters: 1, carts: 1, lighters: 0}, camp: {crowd: 6, cats: 0, dogs: 3, hens: 2, porters: 4, carts: 2, lighters: 0},
   fair: {crowd: 30, cats: 1, dogs: 3, hens: 0, porters: 3, carts: 2, lighters: 0}};
 /* TOWN CROWDS: FEWER (iq-m5-406, a phone's SETTINGS, view/saver.js TOWN_CROWD): the nameless passers-by and porters thinned,
    view only: a third of the passers-by kept, half the porters; one being followed or speaking is always kept. THIN.n: those left
@@ -3155,7 +3210,7 @@ export class CityMap {
   walker(id, name, layers, x, y, o){ if (this.northern === undefined) this.northern = !!(placeById(this.place) || {}).north;      /* (a northern place's people all in the north's dress, iq-m5-352) */
     if (this.northern && layers && /^tf_(?!n_)/.test(layers[0]) && !/^tf_(cart|jasmine|jovane)/.test(layers[0])) layers = [northLook({id: this.place + ':' + id, role: o && o.role}, layers[0]), ...layers.slice(1)];
     return Object.assign({id, name, layers, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0}, path: null, wait: 0, speed: 1.4,
-    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0, own: o && (o.person || o.vkeep || o.crowd || o.porter || o.docker) ? ownHour(this.place + id) : null, door: undefined, sell: null, rest: false}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
+    pf: null, trade: null, attend: null, attendTask: null, task: null, sitWork: null, _shuf: 0, _sdT: 0, _sdQ: null, _sd: 0, _pgT: 0, _pgX: null, _pgY: 0, _stk: 0, _lost: 0, own: o && (o.person || o.vkeep || o.crowd || o.porter || o.docker) ? (o.crowd ? dealtHour(this.place, id) : ownHour(this.place + id)) : null, door: undefined, sell: null, rest: false}, o || {}); }      // (every walker the same shape from the start: a great city's thousand stay quick to read, iq-m5-083)
   /* a free spot in a building (or on a street when it has none) */
   near(b){ if (b && b.cells && b.cells.length) return b.cells[Math.floor(Math.random()*b.cells.length)].slice(); const S = this.L.streets; return S.length ? S[Math.floor(Math.random()*S.length)].slice() : null; }
   /* just outside a building's door (shopkeepers at their doorsteps, people in and out) */
@@ -3363,6 +3418,11 @@ export class CityMap {
   }
   /* a passer-by going in (iq-m5-436): to their own door, one of the houses near where they are first seen, and in by it
      (null: indoors, not drawn); where nobody has a house (a fair, a camp), gone as before */
+  /* a townsperson shut in where nobody sees them (a yard with no open way out), wanted somewhere in sight: walking in
+     from the gate instead, or from a door out of sight when the gate is on the screen */
+  byRoad(w, to){ if (this.onScreen(w.x, w.y) || !this.onScreen(to[0], to[1])) return null; const far = q => q && !this.onScreen(q[0], q[1]), H = this.homes, k = hsh(this.place, w.id, 'road');
+    const C = [this.L.gate]; for (let i = 0; i < H.length && C.length < 3; i++){ const b = H[(k + i) % H.length]; if (b.out && b.out.length && far(b.out[0])) C.push(b.out[0]); }
+    for (const q of C) if (far(q)){ const p = findPath(this.L.d, q[0], q[1], to[0], to[1], WALK); if (p){ w.x = w.px = q[0]; w.y = w.py = q[1]; return p; } } return null; }
   goIn(w){ if (w.door === undefined){ const k = hsh(this.place, w.id, 'door'), far = b => Math.abs(b.x - w.x) + Math.abs(b.y - w.y), H = this.homes.filter(b => b.out && b.out.length).sort((a, b) => far(a) - far(b)).slice(0, 16), b = H.length ? H[k % H.length] : null; w.door = b ? b.out[k % b.out.length].slice() : null; }
     w.trade = null; w.anim.work = null; if (!w.door) return null; if (w.away) return null;
     if (w.snapIn){ w.x = w.px = w.door[0]; w.y = w.py = w.door[1]; return null; }
@@ -3478,7 +3538,9 @@ export class CityMap {
     const taverns = [...(this.bySvc.tavern || []), ...(this.bySvc.inn || []), ...(this.bySvc.longhouse || [])];
     // the lamps: lit by the lamplighters at dusk (all of them by nine), out at dawn
     const day = Math.floor((g.clock || 0) / DAY) + (hour < 7 ? -1 : 0); this.day = day; this.dusk = dusk || (night && hour < 21.5);
-    for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); }
+    /* (looked over five times a second, and at once when the clock jumps: hundreds of them in a great city, iq-m5-436) */
+    if ((this._lampT = (this._lampT || 0) - dt) <= 0 || Math.abs(hour - (this._lampH == null ? -9 : this._lampH)) > .1){ this._lampT = .2; this._lampH = hour;
+      for (const p of this.lamps){ if (hour >= 21 || hour < 6.5) { if (p.lit !== day) p.lit = day; } p.off = !(p.lit === day && (hour >= 17.5 || hour < 6.5)); } }
     this.hour = hour; if (this._hourWas == null || (((hour - this._hourWas) % 24 + 24) % 24) > 1.5){ settleStaff(this); for (const w of this.walkers.values()) if (w.own != null && !w.cast && !w.seated && !w.glide && !(w.work && hoursOf(w.work))){ w.snapIn = true; w.path = null; w.task = null; w.anim.work = null; w.wait = Math.min(w.wait, .2); } } this._hourWas = hour;      // (first seen, or the clock jumped more than an hour and a half: the staff where they would be)
     lightsHour(this);      // a shop's lights out when it shuts (view/perform.js)
     for (const q of this.L.d.olights || []) if (!q.street) q.off = q.shutOff || (q.sched === 'day' ? (hour < 5 || hour >= 20) : q.sched === 'dusk' ? !(hour >= 17.5 || hour < 6.5) : false);      // a baker's oven by day, a shrine's candles always
@@ -3487,7 +3549,11 @@ export class CityMap {
     let paths = 0;
     const SB = this.seats;      // (made when someone first wants a seat)
     if (SB && (this._sweep = (this._sweep || 0) - dt) <= 0){ this._sweep = SIT.sweep; sweep(SB, id => { const w = this.walkers.get(id); if (w && w.id === id) return w; for (const q of this.walkers.values()) if (q.id === id) return q; return (this._squires && this._squires.get(id)) || null; }); }
-    for (const w of this.walkers.values()){ w.px = w.x; w.py = w.y;
+    /* (iq-m5-436: somebody waiting well off the screen, on no way anywhere, is asked every fourth step, that much time at
+       once: a great city has hundreds of them, and nobody sees whether they move on a tenth of a second later) */
+    const dt1 = dt, far4 = this._far4 = ((this._far4 || 0) + 1) & 3; let wi = 0;
+    for (const w of this.walkers.values()){ dt = dt1; const turn = ((wi++) & 3) === far4; if (w._far){ if (!turn){ w._farT += dt1; continue; } dt = dt1 + w._farT; w._farT = 0; }
+      w.px = w.x; w.py = w.y; if (turn){ w._far = w.wait > 1 && !(w.path && w.path.length) && !w.hero && !w.rival && !w.cart && !w.cast && !w.leave && !w.glide && !w.attend && !w.snapIn && !this.inWin(w.x, w.y, 12); if (w._farT === undefined) w._farT = 0; }
       if (w.cast && (w.seated || w.seatGo)) unseat(w, SB);      // taken up by a happening: on their feet at once
       if (w.glide){ seatStep(w, dt, SB); continue; }      // settling onto a seat or getting up (view/seating.js)
       if (w.leave) continue;      // leaving together, or just come in (view/leave.js moves them)
@@ -3511,19 +3577,20 @@ export class CityMap {
       let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; if (w.own != null) w.snapIn = false; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
-      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK); if (p) w.path = p; else if (w.own != null && !w.closing){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = 2; continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (a passer-by with no way there thinks again, never put down there in sight, iq-m5-436) */
+      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK) || (w.own != null && !w.closing ? this.byRoad(w, tgt) : null); if (p){ w.path = p; w._lost = 0; } else if (w.own != null && !w.closing && (this.onScreen(w.x, w.y) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = Math.min(30, 2 << (w._lost = Math.min(4, w._lost + 1))); continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (one with no way there comes in by the road if nobody sees them go, else thinks again, longer each time; never put down there in sight, iq-m5-436) */
       else if (w.own != null && !w.snapIn && paths >= 7 && this.inWin(w.x, w.y, 10)){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = .2; continue; }      /* (too many set out in one step: a moment later; a keeper on the way home still going) */
       else if (w.animal === 'horse'){ w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; }
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
-      w.wait = w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 5 + Math.random()*12
+      w.wait = w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 14 + Math.random()*26
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : evening && !w.work ? 12 + Math.random()*24 : 5 + Math.random()*12; }
+    dt = dt1;
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)
     for (const b of this.bubbles) b.t += dt; this.bubbles = keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), g, SAY_AT);
     this.lifeChat(g, dt, night);
     this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
-    crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
+    crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {skip: w => w._far, near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     if (this.lift === undefined){ const b = (this.L.bridges || []).find(q => q.lift); this.lift = b ? new LiftBridge(this, b) : null; }
     if (this.lift) this.lift.tick(dt);
     if (this.L.dig) this.L.dig.v = digOf(g).stage;
@@ -3532,11 +3599,16 @@ export class CityMap {
     // in it or at its door, or while a hero of the Company is inside; when they leave it shuts again. Homes stay shut. The
     // guild's own (a chapter house, from the Treasury: b.chapter) is always open
     // (iq-m5-115: and the building the player pans over, if heroes can visit it: peekAt)
-    const open = this.openFor(), pk = this.peek = this.peekAt(); this.closed.forEach((b, i) => { const want = b.svc !== 'home' && (b.chapter || b.guild || open.has(i) || i === pk) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); });
+    const open = this.openFor(), pk = this.peek = this.peekAt(), C = this.closed;
+    /* (only those opening, open or easing shut, or faint: a great city's hundreds of others stand as they are, iq-m5-436) */
+    if (!this._ez || this._ezC !== C){ this._ezC = C; this._ez = new Set(C.map((b, i) => i)); }
+    const EZ = this._ez; for (const i of open) EZ.add(i); if (pk >= 0) EZ.add(pk);
+    for (const i of EZ){ const b = C[i], want = b.svc !== 'home' && (b.chapter || b.guild || open.has(i) || i === pk) ? 1 : 0; b.openK += Math.max(-dt*2.2, Math.min(dt*2.2, want - b.openK)); }
     // what stands in front of the room peeked into, drawn faint (iq-m5-127, PEEK_FADE): worked out once a peek, eased
     if (!this._pf || this._pf.pk !== pk) this._pf = {pk, share: pk >= 0 ? peekBlockers(this.closed, pk) : new Map()};
-    { const S = this._pf.share; this.closed.forEach((b, i) => { const sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
-      if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0))))); }); }
+    { const S = this._pf.share; for (const i of S.keys()) EZ.add(i); for (const i of EZ){ const b = C[i], sh = S.get(i) || 0, want = sh >= PEEK_FADE.on || (b.fadeK > 0 && b.fadeWant && sh >= PEEK_FADE.off) ? 1 : 0; b.fadeWant = !!want;
+      if (want || b.fadeK) b.fadeK = Math.max(0, Math.min(1, (b.fadeK || 0) + Math.max(-dt*PEEK_FADE.rate, Math.min(dt*PEEK_FADE.rate, want - (b.fadeK || 0)))));
+      if (!b.openK && !b.fadeK && !b.chapter && !b.guild && !S.has(i)) EZ.delete(i); } }
     idleLife(this, dt, this.walkers.values(), night, w => !w.away && !w.dead && !w.cast && !w.pf && !w.trade && !w.lying && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about (iq-m5-431)
     /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark); what is meant to carry needs no one:
        a seller's cry at the stall by day, a minstrel's or a busker's patter */
