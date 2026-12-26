@@ -65,13 +65,14 @@ export async function sim(opts){
       if (k % 2 === 1 && h === 30) CM.setNext(g, 'highmoor');
       if (h % 24 === 14 && T && T.phase === 'home' && T.place && S.inPerson(g, T.place)){ const gs = S.servicesAt(T.place).find(q => q.what === 'gear');
         if (gs){ const it = S.shelf(g, T.place, gs.svc).find(q => q.price < g.gold/4); if (it && S.buyHere(g, T.place, gs.svc, {uid: it.uid}, c => PK.goods(g, c, 'bought', q => G.addToStash(g, q)), null) === 'ok') bought++; } }
-      const P0 = new Set(((g.company && g.company.pack && g.company.pack.items) || []).map(it => it.uid)), gold0 = g.gold, n0 = HH.members(g).length, lt0 = ((g.life || {}).tally || {}).gold || 0, res0 = ST.reserve(g);
+      const P0 = new Set(((g.company && g.company.pack && g.company.pack.items) || []).map(it => it.uid)), ph0 = T && T.phase, gold0 = g.gold, n0 = HH.members(g).length, lt0 = ((g.life || {}).tally || {}).gold || 0, res0 = ST.reserve(g);
       try { advance(HOUR); } catch (e){ add('error', 'crash', `The simulation crashed: ${e.message}`, `${where} · ${String(e.stack).split('\n')[1] || ''}`.trim()); break; }
       for (const b of CT.continuity(g, prev)) if (b.k === 'pack' || b.k === 'household' || b.k === 'dup-item') add('error', b.k, b.text, where);
       prev = CT.snapshot(g);
       // raiders never touch the pack
       const rl = (g.realm.raids && g.realm.raids.log || []).length; if (rl > raids){ raids = rl; const P1 = new Set(((g.company && g.company.pack && g.company.pack.items) || []).map(it => it.uid)); const T1 = g.realm.trip;
-        if (T1 && !(T1.phase === 'home' && T1.place === 'hall')) for (const u of P0) if (!P1.has(u) && !(g.stash || []).some(it => it.uid === u) && !Object.values(g.heroes).some(h => Object.values(h.gear || {}).some(it => it && it.uid === u))) add('error', 'pack', 'A raid on the hall took something out of the Company\'s pack, far away.', where); }
+        /* (a full pack is sorted out where the Company comes to rest, sold, sent by carrier or salvaged: in an hour it did, only what the raiders hold was theirs to take, 440) */ const rested = T1 && T1.phase === 'home' && ph0 !== 'home', theirs = new Set((g.realm.raids.stolen || []).flatMap(q => q.items || []).map(it => it.uid));
+        if (T1 && !(T1.phase === 'home' && T1.place === 'hall')) for (const u of P0) if (!P1.has(u) && (!rested || theirs.has(u)) && !(g.stash || []).some(it => it.uid === u) && !Object.values(g.heroes).some(h => Object.values(h.gear || {}).some(it => it && it.uid === u))) add('error', 'pack', 'A raid on the hall took something out of the Company\'s pack, far away.', where); }
       // the household: within its beds, never hired below the reserve
       const n1 = HH.members(g).length; if (n1 > n0){ hires += n1 - n0; if (g.gold - Math.min(0, (((g.life || {}).tally || {}).gold || 0) - lt0) < Math.min(res0, ST.reserve(g)) - 1 && HH.members(g).some(m => m.by === 'steward' && m.state === 'coming' && m.since === R.dayNo(g))) add('error', 'household', `The Steward hired a helper and left the coffers (${Math.round(g.gold)}) below the reserve (${ST.reserve(g)}).`, where); }
       if (n1 > HH.beds(g)) add('error', 'household', `The household has ${n1} helpers and ${HH.beds(g)} beds.`, where);
