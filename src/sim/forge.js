@@ -10,7 +10,7 @@ import { wrecked } from './wreck.js';      // a room monsters have wrecked gives
 import { craftK } from './workuse.js';
 import { servedTier, byServed, servedEntries } from './served.js';      // resources first: the founders, then seats 5 and 6, then the rest (iq-m5-324b)
 import { whole } from './numfmt.js';
-import { dateWord } from './calendar.js';
+import { dateWord, monthStart } from './calendar.js';
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skillFor, affixText, pc } from './items.js';
@@ -21,7 +21,7 @@ import { matPrice, MAT_STOCK, reserve as guildReserve } from './steward.js';
 import { DAY, injured, guildLevel, coreRoster, forgeFx } from './hall.js';
 import { the, The } from './words.js';
 import { choiceOver } from './gear.js';
-import { spend, period } from './ledger.js';
+import { spend, earn, period } from './ledger.js';
 import { hhFx } from './household.js';
 import { gearOrder } from './gearfirst.js';      // who the forge serves first (iq-m5-324b)
 
@@ -95,9 +95,9 @@ const RF = {com: .5, unc: .7, rar: 1, epi: 1.6, leg: 2.6, anc: 4};
 export const RECIPES = {
   temper:  {name: 'Temper', tier: 1, hours: 2, what: '+5% item power (three times per piece).'},
   fuse:    {name: 'Fuse gems', tier: 1, hours: 1, what: 'Three gems of a kind and grade become one of the next grade.'},
-  reforge: {name: 'Reforge', tier: 2, hours: 3, what: 'Rerolls one affix: the one its wearer wants least, unless you choose another.'},
+  reforge: {name: 'Reforge', tier: 2, hours: 3, what: 'Rolls a new bonus for one of the piece\'s own, the one its wearer wants least unless you choose another; you see both, and keep either.'},
   socket:  {name: 'Socket', tier: 2, hours: 4, what: 'Cuts a gem slot: rare and epic pieces take one, legendary and ancestral two.'},
-  forge:   {name: 'Forge a piece', tier: 3, hours: 8, what: 'A new piece for a chosen slot and hero, at the guild\'s level: rare or better.'},
+  forge:   {name: 'Forge a piece', tier: 3, hours: 8, what: 'A new piece for a chosen slot and hero, at that hero\'s level: you choose one of three designs, each seen whole before you pay.'},
   imprint: {name: 'Imprint', tier: 3, hours: 24, what: 'Sets a power from the Armourer\'s Roll on an epic piece, making it legendary: a day\'s work.'},
   line:    {name: 'Ash-feather lining', tier: 2, hours: 4, what: `Phoenix down sewn into a chest piece: ${Math.round(DOWN.ward*100)}% less harm from fire. One a hero.`},
   ember:   {name: 'The Phoenix Ember', tier: 3, hours: 12, what: 'A gem of living fire from phoenix down, for Brann\'s weapon alone.'}
@@ -108,7 +108,7 @@ export const maxSockets = (g, it) => ({com: 0, unc: 0, rar: 1, epi: 1, leg: 2, a
 export function costOf(g, kind, it){ const c = costOf0(g, kind, it), k = touchK(g, 'forgeGold'); if (k && c.gold) c.gold = Math.max(1, Math.round(c.gold*(1 - k))); return c; }      // (the forge's charcoal bunker, sim/touches.js)
 function costOf0(g, kind, it){
   if (kind === 'fuse') return {gold: Math.max(5, Math.round(40 * ps(g) * (1 + (it ? it.t : 0)))), mats: {dust: 1}};
-  if (kind === 'forge') return {gold: Math.max(80, Math.round(6000 * ps(g))), mats: {scrap: 12, dust: 8, essence: 3, ember: 1}};
+  if (kind === 'forge') return it ? {gold: Math.max(80, Math.round((DESIGN.gold[it.rar] || DESIGN.gold.rar) * it.power / 720)), mats: Object.assign({scrap: 12, dust: 8}, DESIGN.mats[it.rar] || DESIGN.mats.rar)} : {gold: Math.max(80, Math.round(6000 * ps(g))), mats: {scrap: 12, dust: 8, essence: 3, ember: 1}};
   if (kind === 'ember') return {gold: Math.max(200, Math.round(4000 * ps(g))), mats: {down: DOWN.ember, ember: 2}};      /* (iq-m5-353) */
   if (kind === 'line') return {gold: Math.max(40, Math.round((it ? it.power : 100) * .6)), mats: {down: DOWN.line}};
   const f = it.power * RF[it.rar], high = it.rar === 'leg' || it.rar === 'anc', fine = high || it.rar === 'epi';
@@ -131,15 +131,26 @@ const mark = (g, it) => it.fid || (it.fid = 'f' + (fixForge(g).n++));
 const outNow = g => new Set(awayNames(g));
 const queued = (g, it) => fixForge(g).queue.some(q => q.fid && q.fid === it.fid);
 
+/* ORDERS FOR HEROES WHO ARE AWAY (442): your own order on a piece out with its hero is taken and paid now, and starts once they
+   are home. Those orders stand in a line of their own, so they neither fill the forge nor keep its masters on full pay */
+const LINE = 6;
+const awaits = (g, j, away) => { const at = j.by !== 'steward' && j.fid && findItem(g, j.fid); return !!at && away.has(at.where); };
+const busy = g => { const away = outNow(g); return fixForge(g).queue.filter(j => !awaits(g, j, away)); };
+export const lineFull = (g, who) => { const F = fixForge(g), n = busy(g).length; return (who && outNow(g).has(who) ? F.queue.length - n : n) >= LINE; };
+const yours = (g, it) => !!(it && it.fid) && fixForge(g).queue.some(j => j.fid === it.fid && j.by !== 'steward');
+/* a contract hands back copies of the gear it took: a piece you ordered work on keeps its forge mark, worn or taken off (the
+   Steward's own work on it is lost with the mark, as it always was: mending that too would quicken the guild's climb) */
+export function carryMarks(g, was, now){ for (const a of Object.values(was || {})) if (a && yours(g, a) && !now.some(b => b && b.fid === a.fid)){ const b = now.find(b => b && !b.fid && b.name === a.name && b.power === a.power && b.slot === a.slot); if (b) b.fid = a.fid; } }
+
 /* can this recipe be put on this item now? null when it can, else why not */
 export function whyNot(g, kind, it, who, opts){
   const F = fixForge(g), t = tierOf(g), R = RECIPES[kind];
   if (t < R.tier) return t ? `Needs a tier ${R.tier} forge` : 'Build the forge first';
-  if (F.queue.length >= 6) return 'The queue is full';
-  if (it && who && outNow(g).has(who)) return `${who} is away on a contract`;
+  if (lineFull(g, who)) return 'The queue is full';
   if (it && queued(g, it)) return 'Already at the forge';
   if (kind === 'temper' && (it.temper || 0) >= maxTempers(g, it)) return 'Tempered as far as it goes';
   if (kind === 'temper' && Math.round(it.power*1.05) > capFor(g, it, who)) return 'Its wearer could not use it any stronger';
+  if (kind === 'reforge' && it.rf) return 'Its last reforge waits for your choice';
   if (kind === 'reforge' && !(it.affixes || []).length) return 'No affixes to reforge';
   if (kind === 'reforge' && opts && opts.ai != null && !reforgeable(it).includes(opts.ai)) return 'A greater affix is never rerolled';
   if (kind === 'socket' && (it.sockets || []).length >= maxSockets(g, it)) return maxSockets(g, it) ? 'No room for another socket' : 'Only rare pieces and better take sockets';
@@ -153,23 +164,24 @@ const capFor = (g, it, who) => powerCap(who && g.heroes[who] ? g.heroes[who].lv 
 /* put work on the queue (paid up front) */
 export function order(g, kind, it, opts){
   const who = opts && opts.who, why = kind === 'forge' || kind === 'fuse' ? whyNotNew(g, kind, opts) : whyNot(g, kind, it, who, opts); if (why) return why;
-  const F = fixForge(g), c = costOf(g, kind, kind === 'fuse' ? opts.gem : it), nk = backKey(kind, it, opts);
+  const F = fixForge(g), c = costOf(g, kind, kind === 'fuse' ? opts.gem : kind === 'forge' ? opts.it : it), nk = backKey(kind, it, opts);
   if (opts && opts.by === 'steward'){ if (F.off && F.off[nk] != null && dayNo(g) - F.off[nk] < 7) return 'You called this order off lately.'; } else if (F.off) delete F.off[nk];      /* (439: what you called off he leaves alone for a week) */
   pay(g, c);
   const job = {nk, paid: {gold: c.gold, mats: Object.assign({}, c.mats)}, kind, left: RECIPES[kind].hours * DAY/24, total: RECIPES[kind].hours * DAY/24, by: opts && opts.by || 'you'};
   if (kind === 'fuse'){ const need = has(g, 'gemcutter') ? 2 : 3, take = sameGems(g, opts.gem).slice(0, need); for (const q of take) g.gems.splice(g.gems.indexOf(q), 1); job.gems = take; gemSpent(take.length - 1, 'fused'); job.gem = {k: opts.gem.k, t: opts.gem.t + 1, fam: opts.gem.fam}; job.name = gemName(job.gem); }
   else if (kind === 'ember') job.name = 'the Phoenix Ember, for Brann';
-  else if (kind === 'forge'){ job.slot = opts.slot; job.cls = opts.cls; job.name = `a new ${opts.slot === 'ring2' ? 'ring' : opts.slot} for a ${opts.cls}`; }
+  else if (kind === 'forge'){ job.slot = opts.slot; job.cls = g.heroes[who].cls; job.who = who; job.it = JSON.parse(JSON.stringify(opts.it)); job.name = `${opts.it.name}, for ${who.split(' ')[0]}`; const K = drawKey(job.cls, job.slot), D = F.drawn || (F.drawn = {}), i = designsFor(g, opts.slot, who).findIndex(d => sameDesign(d, opts.it)); const L = D[K] || (D[K] = [0, 0, 0]); job.dk = [K, i, ++L[i]]; }
   else { job.fid = mark(g, it); job.name = it.name; if (kind === 'reforge' && opts && opts.ai != null){ job.ai = opts.ai; job.ast = it.affixes[opts.ai].st; }      /* the player's own pick of the affix (WHICH AFFIX ROLLS AGAIN), else the Steward's at the end */
     if (kind === 'imprint'){ job.pid = opts.pid; job.name = `${POWERS[opts.pid][0]} on ${it.name}`; } }
   F.queue.push(job); spentOn(g, kind === 'fuse' ? 'fuse' : 'work', c.gold, kind === 'fuse' ? job.name : `${kind === 'temper' ? 'tempering' : kind === 'socket' ? 'a socket in' : kind === 'reforge' ? 'reforging' : kind === 'imprint' ? 'imprinting' : 'forging'} ${kind === 'forge' ? job.name : `${who ? who.split(' ')[0] + '\'s ' : ''}${it ? it.name : job.name}`}`);
   return null;
 }
 /* an order called off before the work is well begun (439, sim/takeback.js forgeBack): all of it comes back, the books too */
-const backKey = (kind, it, o) => kind === 'fuse' ? `fuse:${o.gem.k}${o.gem.t}` : kind === 'forge' ? `forge:${o.slot}:${o.cls}` : kind === 'ember' ? 'ember' : `${kind}:${(it && (it.uid || it.fid || it.name)) || ''}`;
+const backKey = (kind, it, o) => kind === 'fuse' ? `fuse:${o.gem.k}${o.gem.t}` : kind === 'forge' ? `forge:${o.slot}:${o.who}` : kind === 'ember' ? 'ember' : `${kind}:${(it && (it.uid || it.fid || it.name)) || ''}`;
 export function refundJob(g, job){ const F = fixForge(g), p = job.paid || {}; F.queue.splice(F.queue.indexOf(job), 1);
   spend(g, -(p.gold || 0), 'forge'); F.spent -= p.gold || 0; for (const [k, v] of Object.entries(p.mats || {})) g.materials[k] = (g.materials[k] || 0) + v; for (const q of job.gems || []) g.gems.push(q);
   { const L = F.spentLog || [], i = L.map(e => e.k !== 'wage' && e.gold === p.gold).lastIndexOf(true); if (i >= 0) L.splice(i, 1); }
+  { const [K, i, k] = job.dk || [], L = (F.drawn || {})[K]; if (L && L[i] === k) L[i]--; }      /* (its design is on the table again, unless another was ordered after it) */
   (F.off || (F.off = {}))[job.nk] = dayNo(g); }
 /* the forge's spending ceiling (iq-m5-324b, the user, 21 Nov: under Arm 2,100 of 3,384 gold a week went to the forge): the
    forge's work and its smiths' wages together about a third of the week's income under every Purse, and never below the
@@ -199,10 +211,11 @@ export function forgeSpendLine(g){ const F = fixForge(g), day = dayNo(g), L = (F
   return `The forge this week: ${wages ? `${whole(wages)} gold in smiths' wages` : 'no wages'}${work.length ? `; ${whole(work.reduce((a, q) => a + q.gold, 0))} on work: ${top.join(', ')}${work.length > 3 ? ` and ${work.length - 3} more` : ''}` : ''}.${sv ? ' ' + sv : ''}`; }
 export function whyNotNew(g, kind, opts){
   const F = fixForge(g), t = tierOf(g); if (t < RECIPES[kind].tier) return t ? `Needs a tier ${RECIPES[kind].tier} forge` : 'Build the forge first';
-  if (F.queue.length >= 6) return 'The queue is full';
+  if (lineFull(g)) return 'The queue is full';
   if (kind === 'ember'){ const why = emberWhy(g); if (why) return why; if ((g.materials.down || 0) < DOWN.ember) return `Needs ${DOWN.ember} phoenix down`; }
   if (kind === 'fuse'){ if (!opts.gem || isEmber(opts.gem) || opts.gem.t >= 2) return isEmber(opts.gem) ? 'The Ember cannot be fused' : 'Perfect gems are as fine as gems get'; if (sameGems(g, opts.gem).length < (has(g, 'gemcutter') ? 2 : 3)) return `Needs ${has(g, 'gemcutter') ? 2 : 3} of them`; }
-  if (!canPay(g, costOf(g, kind, kind === 'fuse' ? opts.gem : null))) return 'Not enough gold or materials';
+  if (kind === 'forge'){ if (!opts || !opts.it || !g.heroes[opts.who]) return 'Choose a design and who it is for'; if (!designsFor(g, opts.slot, opts.who).some(d => sameDesign(d, opts.it))) return 'The designs have changed: look again'; }
+  if (!canPay(g, costOf(g, kind, kind === 'fuse' ? opts.gem : kind === 'forge' ? opts.it : null))) return 'Not enough gold or materials';
   return null;
 }
 export const sameGems = (g, q) => fixForge(g) && g.gems.filter(z => z.k === q.k && z.t === q.t && (q.k !== 'onyx' || z.fam === q.fam));
@@ -216,9 +229,25 @@ export function unsetGem(g, it, i){ const q = (it.sockets || [])[i]; if (!q) ret
    piece at, capped as finish() caps it, so IMPROVE A PIECE can say "power 126 to 132"; and a likely new piece for MAKE
    NEW's hero list (the commonest rarity the forge turns out for that slot, on a fixed seed, never kept) */
 export function temperTo(g, it, who){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; return Math.min(capFor(g, it, who && g.heroes[who] ? who : null), Math.round(it.power*k)); }
-export function newPieceSample(g, slot, cls){ const up = !!forSlot(g, slot), K0 = KIT[cls] || KIT.knight, s = slot === 'ring2' ? 'ring' : slot;
-  const kind = s === 'weapon' ? K0.weapon[0] : s === 'offhand' ? K0.offhand[0] : ARMOUR.includes(s) ? K0.armour : s;
-  return makeItem(rng(hashSeed('forge-sample', s, cls)), guildLevel(g), 0, up ? 'epi' : 'rar', {slot: s, kind}); }
+/* THREE DESIGNS (442; the user, 25 Dec: "rework how forge forges items ... if it's worth using the forge for anything"): a
+   new piece is chosen, not rolled. For each calling and slot the forge has three designs on the table, sized to the hero who
+   asks; the piece made is the design to the last number. The rarities fall as they did when it was a roll (rare 63%, epic
+   32%, legendary 5%; a master of the craft 73, 24 and 3 from epic up), but the first is always epic or better and drawn to
+   suit the calling. They come from a seed, so opening the page again never changes them: a new month brings three new ones, a
+   master hired or let go changes the odds, and one that is ordered gives way to another. A finer design costs more: a
+   legendary's gold and shards are a commission's */
+export const DESIGN = {gold: {rar: 6000, epi: 9000, leg: 18000, anc: 28800}, mats: {rar: {essence: 3, ember: 1}, epi: {essence: 4, ember: 1}, leg: {essence: 6, ember: 2}, anc: {essence: 8, ember: 3}}, tries: 3};
+const drawKey = (cls, slot) => `${cls}:${slot === 'ring2' ? 'ring' : slot}`, DRAWN = new Map();
+const sameDesign = (a, b) => a.name === b.name && a.power === b.power && a.rar === b.rar && JSON.stringify(a.affixes) === JSON.stringify(b.affixes);
+export function designsFor(g, slot, who){ const h = g.heroes[who]; if (!h) return [];
+  const s = slot === 'ring2' ? 'ring' : slot, key = drawKey(h.cls, s), n = (fixForge(g).drawn || {})[key] || [0, 0, 0], up = !!forSlot(g, s), seed = [g.realm ? g.realm.seed : 1, monthStart(dayNo(g)), key, up ? 1 : 0], lv = h.lv || 1;
+  const id = `${seed.join('|')}|${n.join()}|${lv}`; let L = DRAWN.get(id); if (L) return L;
+  const K0 = KIT[h.cls] || KIT.knight, kind = s === 'weapon' ? K0.weapon[0] : s === 'offhand' ? K0.offhand[0] : ARMOUR.includes(s) ? K0.armour : s;
+  L = n.map((k, i) => { const r = rng(hashSeed('design', ...seed, i, k)); let rar = r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]); if (!i && rar === 'rar') rar = 'epi';
+    let best = null; for (let q = 0; q < (i ? 1 : DESIGN.tries); q++){ const it = makeItem(r, lv, 0, rar, {slot: s, kind}); if (!best || score(it, h.cls) > score(best, h.cls)) best = it; } return best; });
+  if (DRAWN.size > 400) DRAWN.clear(); DRAWN.set(id, L); return L; }
+/* the day the designs change next */
+export const designsTurn = g => monthStart(dayNo(g)) + 28;
 export function bestGemFor(g, cls, it){ if (it && emberSeat(g, it)){ const e = g.gems.find(isEmber); if (e) return e; } const pref = GEM_WANT[cls] || GEM_WANT.knight; return g.gems.filter(q => !isEmber(q)).slice().sort((a, b) => (b.t - a.t) || (pref.indexOf(a.k) - pref.indexOf(b.k)))[0] || null; }
 
 /* ---------------------------------------------------------------- the work itself */
@@ -228,18 +257,20 @@ function finish(g, job){
   if (job.kind === 'fuse'){ g.gems.push(Object.assign({id: 'g' + (F.n++)}, job.gem)); say(`The forge fuses gems into a ${gemName(job.gem).toLowerCase()}.`); return; }
   if (job.kind === 'ember'){ g.gems.push({id: 'g' + (F.n++), k: 'phoenix', t: 2}); F.lastEmber = Math.floor((g.clock || 0)/DAY); note(g, 'The forge draws the Phoenix Ember out of the down, a gem that will not stop glowing. It waits for Brann\'s weapon.'); if (g.realm) g.realm.feed.push({day: dayNo(g), text: 'The forge has made the Phoenix Ember from the phoenix\'s down: a gem for Brann\'s weapon alone.', good: true}); return; }
   if (job.kind === 'forge'){
-    const up = !!forSlot(g, job.slot), rar = r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);
+    const up = !!forSlot(g, job.slot), rar = job.it ? job.it.rar : r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);      /* (a job without a design was ordered before 442, and is rolled as it was then) */
     const K0 = KIT[job.cls] || KIT.knight, kitOf = [K0.weapon[0], K0.offhand[0], K0.armour];
     const slot = job.slot === 'ring2' ? 'ring' : job.slot, kind = slot === 'weapon' ? kitOf[0] : slot === 'offhand' ? kitOf[1] : ARMOUR.includes(slot) ? kitOf[2] : slot;
-    const it = makeItem(r, guildLevel(g), 0, rar, {slot, kind}); it.uid = 'i' + (g.nextItem++); it.at = Date.now(); it.forged = true; g.stash.push(it);
-    say(`The forge turns out ${it.name} (${rar === 'anc' ? 'ancestral' : rar === 'leg' ? 'legendary' : rar === 'epi' ? 'epic' : 'rare'}). It waits in the stash.`); return; }
-  const at = findItem(g, job.fid); if (!at){ note(g, `${The(job.name)} was gone before the forge could finish it.`); return; }
+    const it = job.it || makeItem(r, guildLevel(g), 0, rar, {slot, kind}); it.uid = 'i' + (g.nextItem++); it.forged = true; g.stash.push(it);
+    if (job.who && g.heroes[job.who]){ it.keepFor = job.who; it.keepBy = 'forge'; it.sendCo = true; }      /* (theirs while it betters what they wear, sim/gearfirst.js; the rider takes it out to one away with the Company) */
+    say(`The forge turns out ${it.name} (${rar === 'anc' ? 'ancestral' : rar === 'leg' ? 'legendary' : rar === 'epi' ? 'epic' : 'rare'}). It waits in the stash${it.keepFor ? ` for ${it.keepFor.split(' ')[0]}` : ''}.`); return; }
+  const at = findItem(g, job.fid); if (!at){ const c = job.by !== 'steward' && job.paid; if (c){ earn(g, c.gold, 'other'); for (const [k, v] of Object.entries(c.mats)) g.materials[k] = (g.materials[k] || 0) + v; fixForge(g).spent -= c.gold; } note(g, `${The(job.name)} was gone before the forge could finish it${c ? ': the cost comes back' : ''}.`); return; }
   const it = at.it;
   if (job.kind === 'temper'){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; it.power = Math.min(capFor(g, it, at.where === 'stash' ? null : at.where), Math.round(it.power*k)); it.temper = (it.temper || 0) + 1;
     say(`${The(it.name)} is tempered (${it.temper}/${maxTempers(g, it)}): power ${it.power}.`); }
   if (job.kind === 'socket'){ it.sockets = (it.sockets || []).concat([null]); say(`A socket is cut into ${the(it.name)}.`); }
   if (job.kind === 'line'){ it.lining = 'ash'; F.lastLine = Math.floor((g.clock || 0)/DAY); say(`${The(it.name)} is lined with ash-feather: a ward against fire.`); }
-  if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r, job.ai != null && it.affixes[job.ai] && it.affixes[job.ai].st === job.ast ? job.ai : null); say(`${The(it.name)} is reforged.`); }
+  if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r, job.ai != null && it.affixes[job.ai] && it.affixes[job.ai].st === job.ast ? job.ai : null, dayNo(g)); if (!it.rf) return; const w = at.where === 'stash' ? '' : `${at.where.split(' ')[0]}'s `; note(g, `${w ? w + it.name : The(it.name)} is reforged: the new bonus waits for your choice.`);
+    if (g.realm) g.realm.feed.push({day: dayNo(g), text: `The forge has a new bonus for ${w ? w + it.name : the(it.name)}. The old one stays until you choose between them.`, good: true}); }
   if (job.kind === 'imprint'){ const R0 = fixRoll(g)[job.pid], P = POWERS[job.pid];
     if (!R0 || !P || it.rar !== 'epi' || it.unique || it.pw){ note(g, `The imprint on ${the(it.name)} could not be finished.`); return; }
     const was = it.name; it.rar = 'leg'; it.pw = {id: job.pid, v: R0.v}; it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      /* (the hall's talk of it, sim/chitchat.js) */ it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
@@ -298,20 +329,33 @@ export function reforgePlan(g, it, wearer, ai){
   const rng0 = st => { const S = STATS[st]; return [S[1]*TIERV[lo]*.8, S[1]*TIERV[tier]*1.2]; };
   const eg = pool.filter(q => q !== 'save' && q !== 'spot').slice(0, 2).map(q => [q, rng0(q)]);
   const tw = n => ['', 'I', 'II', 'III', 'IV', 'V'][n] || n;
-  return {old, tierLo: lo, tierHi: tier, pool, eg, pick, steward: st, own, text: `${own ? 'Your pick' : 'The Steward\'s pick'} rolls again: ${affixText(old)}. The new affix comes from this slot's list at tier ${tw(lo)}${lo !== tier ? ` or ${tw(tier)}` : ''}, each within a fifth of its tier's value${eg.length ? ` (${eg.map(([q, R]) => `${STATS[q][0].toLowerCase()} ${pc(R[0])} to ${pc(R[1])}`).join(', ')})` : ''}.`};
+  return {old, tierLo: lo, tierHi: tier, pool, eg, pick, steward: st, own, text: `${own ? 'Your pick' : 'The Steward\'s pick'} rolls again: ${affixText(old)}. The new affix comes from this slot's list at tier ${tw(lo)}${lo !== tier ? ` or ${tw(tier)}` : ''}, each within a fifth of its tier's value${eg.length ? ` (${eg.map(([q, R]) => `${STATS[q][0].toLowerCase()} ${pc(R[0])} to ${pc(R[1])}`).join(', ')})` : ''}. You see both and keep either; the cost is spent both ways.`};
 }
 /* reroll the affix the wearer wants least (by the Steward's own weighing), from the slot's pool */
 const POOLS = POOL;      // (the slots' pools, sim/items.js: the new fight affixes too, iq-m5-170)
 const TIERV = [1, 1.6, 2.3, 3.1, 4, 5.2];
-function reforge(g, it, wearer, r, ai){
+/* THE OLD OR THE NEW (442): the forge rolls a bonus beside the old one, and the piece keeps the old until the player says
+   otherwise (it.rf {i, st, a, day}: which, what stood there, the new one). The gold and the materials are spent either way */
+function reforge(g, it, wearer, r, ai, day){
   const cls = wearer ? wearer.cls : 'knight', val = a => score({power: it.power, affixes: [a]}, cls) - it.power;
   const i = ai != null && reforgeable(it).includes(ai) ? ai : stewardAffix(it, wearer); if (i == null) return;
   const old = it.affixes[i], have = new Set(it.affixes.map(a => a.st)), pool = POOLS[it.slot === 'ring2' ? 'ring' : it.slot].filter(s => !have.has(s) || s === old.st);
   const tier = Math.max(1, Math.min(5, Math.ceil(it.power / 180))), rune = has(g, 'runesmith');
   const roll = () => { const st = r.pick(pool), t = rune ? tier : Math.max(1, tier - (r() < .35 ? 1 : 0)); const A = {st, v: Math.round(STATS[st][1] * TIERV[t] * (.8 + r()*.4) * 1000)/1000, tier: t}; if (st === 'skill'){ A.sk = skillFor(r, it.slot, it.kind); if (!A.sk) A.st = 'cdr'; } return A; };
   let best = roll(); if (rune) for (let k = 0; k < 2; k++){ const c = roll(); if (val(c) > val(best)) best = c; }
-  it.affixes[i] = best;
+  it.rf = {i, st: old.st, a: best, day};
 }
+
+/* the pieces whose reforge waits for a choice: {it, who (its wearer), why (it cannot be made yet)}, those at hand first */
+export function rfWaiting(g){ const away = outNow(g), out = []; for (const it of g.stash || []) if (it.rf) out.push({it, who: null, why: null});
+  for (const [n, h] of Object.entries(g.heroes || {})) for (const s of SLOTS){ const it = (h.gear || {})[s]; if (it && it.rf) out.push({it, who: n, slot: s, why: away.has(n) ? `${n.split(' ')[0]} is away with it: choose once they are home` : null}); }
+  return out.sort((a, b) => (a.why ? 1 : 0) - (b.why ? 1 : 0) || a.it.rf.day - b.it.rf.day); }
+/* the piece as it would be with the new bonus */
+export const rfNew = it => { const A = (it.affixes || []).slice(); A[it.rf.i] = it.rf.a; const o = Object.assign({}, it, {affixes: A}); delete o.rf; return o; };
+export function rfChoose(g, it, fresh){ const q = rfWaiting(g).find(z => z.it === it); if (!q) return 'Nothing waits on this piece'; if (q.why) return q.why;
+  const R = it.rf, cur = (it.affixes || [])[R.i]; delete it.rf; if (fresh && cur && cur.st === R.st) it.affixes[R.i] = R.a; note(g, `${The(it.name)} keeps ${fresh ? 'the new' : 'its old'} bonus: ${affixText(it.affixes[R.i])}.`); return null; }
+/* a stash piece you have at the forge, or whose choice waits, is not the Steward's to clear out */
+export const atForge = (g, it) => !!it.rf || yours(g, it);
 
 /* the hall clock moves the forge on: smiths work the queue front to back */
 export function forgeTick(g, secs, away){
@@ -335,7 +379,7 @@ export function forgeTick(g, secs, away){
    the forge's queue and no commission of his is under way, a master takes a quarter of his wage; he stays for good and is paid in
    full on any day there is work */
 export const RETAINER_K = .25;
-export const masterIdle = (g, id) => !fixForge(g).queue.length && !commBusy(g, id);
+export const masterIdle = (g, id) => !busy(g).length && !commBusy(g, id);
 export const masterDayWage = (g, id) => masterIdle(g, id) ? Math.round(masterWage(g)*RETAINER_K) : masterWage(g);
 export function forgeDay(g){
   const F = fixForge(g), day = dayNo(g), r = rng(hashSeed('forgeday', day, g.realm ? g.realm.seed : 1));
@@ -371,7 +415,7 @@ export function stewardForge(g){
   const F = fixForge(g), save = ((g.charter || {}).purse || 'Arm') === 'Save', purse = save && saveForgeOn(g) ? 'Arm' : (g.charter || {}).purse || 'Arm'; if (!tierOf(g)) return;
   if (save && !saveForgeOn(g)) return;      // the Charter saves: no forge work by the Steward at all (iq-m5-324b); your own orders still go ahead
   const reserve = Math.max(200, masterWage(g)*(2 + 2*fixForge(g).masters.length), RESERVE(g));      /* (never below the guild's reserve, iq-m5-324b) */
-  const may = gold => forgeMay(g, gold);      // and within the week's ceiling
+  const away = outNow(g), may = gold => forgeMay(g, gold);      // and within the week's ceiling
   // gems first: fill free sockets on worn gear
   // (iq-m5-201, the G2 follow-up: the Steward's forge work goes to the Company and the guild's longest-serving hands, as
   // many as the old barracks held (sim/hall.js coreRoster): with the roster in the dozens his tempering and sockets went to
@@ -381,14 +425,14 @@ export function stewardForge(g){
   if (purse !== 'Save') for (const [n, h] of Object.entries(g.heroes).filter(([n]) => tended.has(n)).sort((a, b) => rank.get(a[0]) - rank.get(b[0]))) for (const s of SLOTS){ const it = h.gear[s]; while (it && (it.sockets || []).includes(null)){ const q = bestGemFor(g, h.cls, it); if (!q || setGem(g, it, q)) break; } }
   { const B = g.heroes[BRANN], wp = B && (B.gear || {}).weapon, e = g.gems.find(isEmber); if (e && wp && (wp.sockets || []).includes(null)) setGem(g, wp, e); }      /* the Phoenix Ember into Brann's weapon, whatever the Purse (iq-m5-353) */
   if (purse !== 'Save'){ if (!whyNotNew(g, 'ember', {}) && g.gold - costOf(g, 'ember').gold > reserve && may(costOf(g, 'ember').gold)) order(g, 'ember', null, {by: 'steward'});      /* the phoenix's down: the Ember for Brann first, then linings for the Company's front (iq-m5-353) */
-    else for (const n of ((g.company || {}).members || []).filter(n => tended.has(n))){ const h = g.heroes[n], it = h && (h.gear || {}).chest; if (!it || F.queue.length >= 3 || linedOf(h)) continue; if ((g.materials.down || 0) - (g.heroes[BRANN] && !emberHeldNow(g) ? DOWN.ember : 0) < DOWN.line) break;
+    else for (const n of ((g.company || {}).members || []).filter(n => tended.has(n))){ const h = g.heroes[n], it = h && (h.gear || {}).chest; if (!it || away.has(n) || busy(g).length >= 3 || linedOf(h)) continue; if ((g.materials.down || 0) - (g.heroes[BRANN] && !emberHeldNow(g) ? DOWN.ember : 0) < DOWN.line) break;
       if (!whyNot(g, 'line', it, n) && g.gold - costOf(g, 'line', it).gold > reserve && may(costOf(g, 'line', it).gold)){ order(g, 'line', it, {who: n, by: 'steward'}); break; } } }
-  if (purse !== 'Save') for (const q of g.gems.slice()){ if (F.queue.length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve && may(costOf(g, 'fuse', q).gold)) order(g, 'fuse', null, {gem: q, by: 'steward'}); }
+  if (purse !== 'Save') for (const q of g.gems.slice()){ if (busy(g).length >= 3) break; if (q.t < 2 && g.gems.includes(q) && !whyNotNew(g, 'fuse', {gem: q}) && g.gold > reserve && may(costOf(g, 'fuse', q).gold)) order(g, 'fuse', null, {gem: q, by: 'steward'}); }
   if (purse !== 'Arm' || !smithSpeed(g)) return;
-  const away = outNow(g), cands = [];
+  const cands = [];
   for (const [n, h] of Object.entries(g.heroes)){ if (away.has(n) || !tended.has(n)) continue; for (const s of SLOTS){ const it = h.gear[s]; if (it && it.rar !== 'com') cands.push({n, h, it, v: score(it, h.cls)}); } }
   cands.sort((a, b) => (rank.get(a.n) - rank.get(b.n) > 0) - (rank.get(a.n) - rank.get(b.n) < 0) || b.v - a.v);      /* (the founders' pieces first, then seats 5 and 6, then the rest) */
-  for (const c of cands){ if (F.queue.length >= 3) break;
+  for (const c of cands){ if (busy(g).length >= 3) break;
     for (const kind of ['socket', 'temper']){ const cost = costOf(g, kind, c.it); if (g.gold - cost.gold < reserve || !may(cost.gold)) continue;
       if (kind === 'socket' && !g.gems.length) continue;
       if (!whyNot(g, kind, c.it, c.n)){ order(g, kind, c.it, {who: c.n, by: 'steward'}); break; } } }
