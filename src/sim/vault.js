@@ -8,7 +8,7 @@
 import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
 import { earnIn } from './squadnames.js';
 import { awayFromHome } from './rivalcamps.js';      // a guild's party away at its forward camp does not raid (14 Dec)
-import { emJoins, emParty, EMB, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
+import { emJoins, emParty, EMB, emComes } from './emeritus.js'; import { emToBed, emRise } from './emrest.js';      // Alastair in battle (1 Dec)
 import { gemSpent } from './gemkeep.js';      // gems truly gone by design, the policing's count (iq-m5-353)
 import { armsHome } from './rivalarms.js';      /* a great guild's own arms (iq-m5-353) */
 import { whole } from './numfmt.js';
@@ -145,7 +145,7 @@ export function defence(g, hour, away){
 }
 /* once a day: wages, a Greedy guard's skimming, and stolen goods passing out of reach */
 export function vaultDay(g){
-  const R = fixVault(g); if (!R) return; familyDay(g, feed);      /* the Master Emeritus and his family come home (iq-m5-321) */
+  const R = fixVault(g); if (!R) return; familyDay(g, feed); emRise(g);      /* the Master Emeritus and his family come home (iq-m5-321) */
   const r = rng(hashSeed('vaultday', dayNo(g), g.realm.seed)), gs = powerAt(guildLevel(g)) / 720;
   let wages = 0; const unpaid = [];
   for (const [n, h] of Object.entries(g.heroes)) if (h.duty === 'guard'){ const w = guardWage(h); if (g.gold >= w){ spend(g, w, 'wages'); wages += w; } else { unpaid.push(n); h.mood = Math.max(-1, (h.mood || 0) - .15); } }
@@ -251,7 +251,7 @@ function scout(g, q, r, revenge, joint){
   else raidRoad(g, q, R.plan);      // the raiders set out from their own home in time to arrive when the raid comes (iq-m5-197)
   { const A = allyDefence(g, R.plan); if (A.length) R.plan.allies = A; }      // allies who can be at the hall in time ride to hold it with the guild (iq-m5-291, 13A)
   touchRival(g, q, -5, 'raid', 'Their scouts were seen watching «G»\'s hall.'); for (const z of joint || []) touchRival(g, z, -5, 'raid', 'Their scouts were seen watching «G»\'s hall beside other raiders.');
-  if (emJoins(g, 'raid')) emRide(g, 'raid', q.cult ? 'the Ashen Cult' : q.name, feed);      // Alastair will hold the great hall, said beforehand (sim/emeritus.js)
+  emComes(g, 'raid', q.cult ? 'the Ashen Cult' : q.name, feed, null, R.plan.at);      // Alastair will hold the great hall, said beforehand (sim/emeritus.js)
   if (revenge) feed(g, `${q.name} have not forgotten the warband at their gate: they ride for revenge.`, {bad: true, col: q.banner.cols[0], rival: q.id});
   if (joint && joint.length){ feed(g, `Scouts in ${raidNames(R.plan)} colours were seen watching the hall together. They mean to raid it as one, ${raidWhen(g, R.plan.at)}: each warband rides from its own home.`, {bad: true, col: q.banner.cols[0], rival: q.id, jraid: true});
     for (const z of [q].concat(joint)) if (r() < .6) rivalChat(g, z, 'scout', r); return; }
@@ -444,6 +444,7 @@ export function settleRaid(g){
     if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx, g); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
     if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][roomT(g, 'infirmary')] * (1 - touchK(g, 'raidMend'))); }      // (the infirmary's surgeon's cabinet)      // within a day (the user's rule, 28 Oct)
+  if (res.emOut) emToBed(g, 'hall');      // Alastair, badly hurt, to his own bed (sim/emrest.js)
   const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, raiders: res.raiders, fallen: res.fallen.length + (res.sealed || []).length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
   const stood = () => earnIn(g, L.inputs.defenders.map(d => d.name).filter(n => !out.downed.includes(n)), 'hall');      /* (a squad that held it may earn a new name) */
   if (L.mon){ (L.beast ? settleGate : settleMon)(g, L, out); if (res.won) stood(); }

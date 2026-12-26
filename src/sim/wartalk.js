@@ -12,6 +12,7 @@ export const WAR_SAY = {
   land: ['He\'s down! Strikers, with me!', 'He\'s landed. Now or never!', 'Ground him and keep him there!'],
   rise: ['He\'s taking off. Bows up!', 'Wings! He\'s in the air again!', 'Down, everyone, he\'s going to burn the line!'],
   unbound: ['Gods. His chest\'s open. That\'s his heart!', 'He\'s burning from inside. Don\'t stop now!', 'That\'s not him weakening. Brace!'],
+  emleave: ['The old master is hurt. Make way for him!', 'Alastair\'s done his share. Close up!', 'He\'s walking. Let him through, and hold here!'],
   down: ['{who}\'s down! Get them back!', 'Carry {who} out, I\'ll cover!', 'Medic! {who} needs carrying!'],
   fall: ['Back to the next line, in order!', 'Give ground, keep the shields up!', 'Fall back, don\'t run!'],
   wave: ['Here comes the next wave!', 'More of them. Hold together.', 'Steady. Let them come to us.'],

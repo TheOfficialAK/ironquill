@@ -13,7 +13,7 @@ import { bossSpec, siteBosses, epicRoster, settleMonsters } from './monsters.js'
 import { famsOf } from './settings.js';
 import { rankIndex } from './ranks.js';
 import { fixVault, raidRoad, addTrophy, RAID_RENOWN_WINS } from './vault.js';
-import { emJoins, emRide } from './emeritus.js';
+import { emComes } from './emeritus.js';
 import { weigh } from './defence.js';
 import { newRaid, raidStep } from './run.js';
 import { wrecksOf } from './wreck.js';
@@ -103,7 +103,7 @@ export function monMarch(g, s){
   const P = R.plan = {mon: true, harsh: true, by: 'mon', site: s.id, name: `The horde from ${the(s.name)}`, cols: ['#8fae5a', '#3c4a2a'], at: t + SPILL.march*DAY, seen: t, tries: 0, horde: H};
   if (co){ P.co = true; callCompanyHome(g, P.at); }
   raidRoad(g, {home: s.node}, P);
-  if (emJoins(g, 'raid')) emRide(g, 'monster', P.name.replace(/^The/, 'the'), feed);
+  emComes(g, 'raid', P.name.replace(/^The/, 'the'), feed, 'monster', P.at);
   feed(g, `They are out! A horde from ${the(s.name)} marches on «G»'s hall, and ${H.master} walks behind it${H.more ? ` with ${H.lts} lieutenants, grown bold in ${H.days} days left alone` : ''}. ${co ? 'The Company is coming home to meet it, as you asked' : 'The hall must be held by those who can be home, and the Company comes only if you call it'}. Lose it, and rooms are wrecked, pieces from the stash dragged off and renown lost.`, {bad: true, col: P.cols[0], site: s.id});
   return P; }
 /* the fight's own part of the inputs (sim/run.js monSetup) */

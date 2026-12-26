@@ -14,7 +14,7 @@
    party falls back together carrying its own. The haul is shared by heads; renown as a contract of the grade, under the
    usual caps; the floors' foes and the master grow with every party, each counting a little less than the one before.
    The squads' own parties are a hook for later (`GR_HOOKS`). Never a story step; nothing else's dice move. */
-import { emJoins, emParty, emRide } from './emeritus.js';      // Alastair in battle (1 Dec)
+import { emJoins, emParty, emComes } from './emeritus.js';      // Alastair in battle (1 Dec)
 import { hookNow } from './talkhook.js';      /* told to the talk hook (TK, iq-m5-307) */
 import { rng, hashSeed } from './rng.js';
 import { rankIndex } from './ranks.js';
@@ -74,7 +74,7 @@ export function launchGraid(g, api, plan){ const why = graidWhy(g, api, plan && 
   for (const p of G.plan.parties) if (p.squad != null){ const e = waysTo(g, plan.site, {}).find(x => x.q.id === p.squad);      /* a squad of ours rides there by the roads and waits (iq-m5-353) */
     if (e) p.names = p.names.filter(n => e.fit.includes(n));      // only those fit now: hurt or gear worn past fit since the proposal stay home
     if (!e || p.names.length < 3){ p.gone = true; continue; } const T = setWay(g, e, plan.site, p.names.slice(), hashSeed('graidsquad', e.q.id, (g.clock || 0) | 0) >>> 0, (g.clock || 0) + GR.week*DAYS_S, {graid: plan.site}); p.arrive = T.arrive; }
-  hookNow(g, 'graid:set'); feed(g, `A guild raid is set on ${plan.name}: the Company takes ${plan.wings[0]}, ${plan.parties[0].name} ${plan.wings[1]}, ${plan.parties[1].name} ${plan.wings[2]}.`, {good: true}); if (emJoins(g, 'graid')) emRide(g, 'graid', plan.name, feed); return null; }
+  hookNow(g, 'graid:set'); feed(g, `A guild raid is set on ${plan.name}: the Company takes ${plan.wings[0]}, ${plan.parties[0].name} ${plan.wings[1]}, ${plan.parties[1].name} ${plan.wings[2]}.`, {good: true}); emComes(g, 'graid', plan.name, feed); return null; }
 /* a raid set and never reached goes stale after a week (sim/changes.js worldDay) */
 export function graidDay(g){ const G = g.realm && g.realm.graid; if (G && G.plan && dayOf(g) - G.plan.set > GR.week){ feed(g, `The guild raid on ${G.plan.name} has lapsed: the Company never got there, and the other parties went home.`); squadsHome(g, G.plan); G.plan = null; } }
 function squadsHome(g, P){ for (const p of (P && P.parties) || []) if (p.squad != null){ const q = (fixSquads(g).list || []).find(z => z.id === p.squad); if (q && huntTripOf(q) && huntTripOf(q).graid) homeFrom(g, q, g.clock || 0); } }

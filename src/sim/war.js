@@ -156,7 +156,9 @@ function hurtCo(W, C, dmg, by){
   if (by) by.harm = (by.harm || 0) + dmg;
   const src = by ? (by.cap ? 'captain' : by.kind || 'host') : 'ashgrave'; W.stats.taken[src] = (W.stats.taken[src] || 0) + dmg;
 }
-function hurtHero(W, h, d){ if (h.down || d <= 0) return; h.hp -= d; if (h.hp <= 0){ h.hp = 0; h.down = true; h.job = 'carried'; W.wounded.push(h.id); W.stats.heroesDown++; say(W, 'down', {hero: h.name}); } }
+function hurtHero(W, h, d){ if (h.down || d <= 0) return; h.hp -= d;
+  if (h.em && h.hp <= h.max*.1){ h.hp = Math.max(1, h.hp); h.down = true; h.job = 'carried'; say(W, 'emleave', {hero: h.name}); return; }      // Alastair is never struck down: badly hurt, he walks back behind the walls (sim/emrest.js)
+  if (h.hp <= 0){ h.hp = 0; h.down = true; h.job = 'carried'; W.wounded.push(h.id); W.stats.heroesDown++; say(W, 'down', {hero: h.name}); } }
 
 /* ---------------------------------------------------------------- the fight, a tick */
 function fight(W){

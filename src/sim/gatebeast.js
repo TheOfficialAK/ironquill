@@ -11,7 +11,7 @@ import { guildLevel, injured, ROOMS } from './hall.js';
 import { rankIndex } from './ranks.js';
 import { placeById } from './world.js';
 import { fixVault, raidRoad, RAID_RENOWN_WINS } from './vault.js';
-import { emJoins, emRide, EMB } from './emeritus.js';
+import { emJoins, emComes, EMB } from './emeritus.js';
 import { liveBeasts, beastById, beastPt, beastName, beastShare, rankPrize, fixBeasts } from './beasts.js';
 import { KINDS, TIERS, BEAST_FOES, RETINUE, RET_K } from './beastdata.js';
 import { pathBetween, legHours } from './company.js';
@@ -45,7 +45,7 @@ export function gateMarch(g, b){
     horde: {grade: TIERS[b.tier].grade, lv: Math.max(gl, TIERS[b.tier].lv), heads: 1, lts: 0, match: GATE.match*powerAt(Math.max(gl, TIERS[b.tier].lv))/powerAt(gl), master: nm}};
   raidRoad(g, {home: b.near}, P); const from = beastPt(g, b), was = b.region;
   Object.assign(b, {gate: {home: from.slice(), near: b.near, region: was}, phase: 'journey', dest: was, from, to: [HALL.x, HALL.y], t0: P.road.leave, t1: P.at}); M.gateNext = t + GATE.gap*DAY;
-  if (emJoins(g, 'raid')) emRide(g, 'gate', nm, feed);
+  emComes(g, 'raid', nm, feed, 'gate', P.at);
   const h = companyHours(g), away = h != null; P.ask = {h: h || 0, away, by: P.at - Math.max(2, h || 0)*HOUR};
   if (P.ask.by <= t) P.ask.ans = 'far';
   feed(g, `${cap(nm)} has left its haunt near ${P0 ? P0.name : 'the roads'} and is coming for «G»'s hall itself: ${K.what}. It will be at the gate in about ${Math.round((P.at - t)/HOUR)} hours. ${P.ask.ans ? 'The Company is too far off to be back in time.' : away ? 'The Company could be home for it, if you call.' : 'The Company is at the hall, and could stay for it, if you say so.'}`, {bad: true, beast: b.id});

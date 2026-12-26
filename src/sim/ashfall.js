@@ -21,7 +21,7 @@ import { standWord } from './rivals.js';      // a guild's regard in words, for 
 import { scorch } from '../world/rules.js';
 import { beastShare, rankPrize } from './beasts.js';
 import { warMemory, WAVES } from './war.js';
-import { EMB, emJoins, emWarHero, emRide } from './emeritus.js';
+import { EMB, emJoins, emWarHero, emComes } from './emeritus.js'; import { emToBed } from './emrest.js';
 import { heroFight } from './run.js';      // a hero's fight numbers from gear, path and passives, for the war (iq-m5-403)
 import { lootKit, starterKit, SLOTS } from './items.js';
 import { gradeTop, capRarity } from './realm.js';
@@ -63,7 +63,7 @@ export function ashfallDay(g){
 /* MARCH ON HIGHMOOR (the card's only answer; NOT YET holds a day) */
 export function answerAsh(g, yes, by){ const A = fixAsh(g); if (!A.ask) return false; if (!yes){ A.ask.day = dayNo(g); return true; }
   A.ask.yes = by || 'you'; setNext(g, AF.near); note(g, 'march', `The Company marches on Highmoor to stand before its walls${by === 'steward' ? ', the Steward\'s call' : ''}.`);
-  if (emJoins(g, 'war')) emRide(g, 'war', 'Highmoor', feed); return true; }
+  emComes(g, 'war', 'Highmoor', feed); return true; }
 /* every hour (from camps.js basesHour): the war begins once the Company is resting at Highmoor */
 export function ashfallHour(g){ const A = fixAsh(g); if (!A || A.war || !A.ask || !A.ask.yes || !ashOpen(g)) return;
   if (companyPlace(g) !== AF.near) return;
@@ -142,7 +142,7 @@ export function warInputs(g){
 
 /* the war's end, from main.js once the war is over */
 export function ashfallEnd(g, W){
-  const A = fixAsh(g), war = A.war; if (!war || war.done) return null; war.done = true; A.n++;
+  const A = fixAsh(g), war = A.war; if (!war || war.done) return null; war.done = true; A.n++; if (W.heroes.some(h => h.em && h.down)) emToBed(g, AF.near);
   const dealt = W.heroes.filter(h => h.harm > 0).sort((a, b) => b.harm - a.harm || a.id - b.id).map(h => [h.name, Math.round(h.harm)]),
     healed = W.heroes.filter(h => h.healed > 0).sort((a, b) => b.healed - a.healed || a.id - b.id).map(h => [h.name, Math.round(h.healed)]);
   const res = {bt: {rank: {dealt, healed, all: dealt.reduce((s, x) => s + x[1], 0)}}}, ours = W.heroes.filter(h => h.ours).map(h => h.name);

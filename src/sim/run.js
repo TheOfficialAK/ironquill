@@ -2129,6 +2129,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.kit && tgt.hp > 0) bossHealthTriggers(run, tgt);
   if (tgt.hp <= 0 && tgt.team === 1 && (tgt.mech || tgt.twinOf != null) && mechFall(run, tgt, src, bApi(run))) return;      // two bodies: the master held up while its twin stands (sim/bossmech.js)
   if (tgt.hp <= 0 && tgt.ember && !tgt.rose){ tgt.rose = true; tgt.hp = 1; tgt.ashT = run.t + EMBERLING.secs; tgt.cast = null; tgt.path = null; run.events.push({type: 'ltsig', key: 'emberash', fx: ['emberflare', 'shell'], id: tgt.id, x: tgt.x, y: tgt.y, el: 'fire'}); mendRise(tgt); if (!run.emberSaid){ run.emberSaid = true; logLine(run, `${tgt.name} falls in a flare of sparks, and the ash stirs. Strike it again before it rises!`, 'warn'); } return; }      // an Emberling's one trick (iq-m5-337e)
+  if (tgt.emeritus && !tgt.emOut && tgt.hp <= tgt.maxHp*EMB.out){ emLeave(run, tgt); return; }      // the old master is never struck down: badly hurt, he leaves the fight (27 Dec)
   if (tgt.hp <= 0){
     tgt.hp = 0;
     if (tgt.team === 1 && !(run.hv && tgt.hh)){ tgt.alive = false; run.slain++; if (tgt.butt && run.scene && run.scene.buttT == null) run.scene.buttT = run.t;      /* (the archery: when the butt came down, 15 Dec) */ if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
@@ -2834,7 +2835,25 @@ function emDress(run, h, p){
   h.skills = EM_SKILLS.map(([id, name, kind, cd, power, desc], j) => ({id, name, kind, cd, power, desc, rank: 1, rm: 1, cdT: 3 + j*2.5, em: true}));
   run.emOn = true; run.counsel = true; }      /* (Battle Counsel: the fight's plan a little better, sim/tactics.js COUNSEL) */
 /* his presence every half second (Old Lion): friends within reach strike a little harder; his words to Brann */
-function emTick(run){ const E = run.heroes.find(h => h.emeritus && h.alive && !h.downed); if (!E) return; const L = EMB.lion;
+const emOf = run => run.heroes.find(h => h.emeritus && h.alive && !h.downed && !h.safe);
+/* badly hurt he withdraws (27 Dec, the user: "Alastair lies in bed to recover after falling back. he doesn't get downed the
+   same way"): on his own feet, out of the fight and out of every reckoning of it (safe), never knocked down. At the hall he
+   makes for his own door (gone: from there he is in his bed, view/hallmap.js famJob), in the field he goes back to where the
+   Company came on and walks off with it, in the deep he keeps behind the party, in another guild's hall he makes for the
+   gate (raiderAct). The settlers put him to bed (sim/emrest.js emToBed) */
+function emLeave(run, h){
+  h.hp = Math.max(1, Math.round(h.hp)); h.emOut = run.emOut = h.safe = h.limp = true; h.leap = h.rush = h.rot = h.burn = h.poison = h.cast = h.target = h.path = h.hunt = null; h.leapZ = h.chill = h.ward = 0; h.dots = []; h.anim.work = 0; h.anim.wind = 0;
+  if (h.caged){ const c = run.foes.find(q => q.id === h.caged); if (c) freeCage(run, c, false); }
+  if (h.team === 1){ h.phase = 'out'; const D = run.raid && run.raid.drops; if (D && h.prize) D.push({kind: h.prize.kind, id: h.prize.id || null, x: h.x, y: h.y}); if (D && h.carry) D.push({kind: 'sack', id: null, x: h.x + .3, y: h.y + .2}); h.prize = null; h.carry = false; }      // (what he carried left for the others)
+  else for (const f of run.foes) if (f.target === h){ f.target = null; f.taunt = 0; }
+  logLine(run, `${h.name} is badly hurt and leaves the fight on his own feet.`, 'bad'); if (h.team === 0) emSay(run, h, run.heroes.find(z => z.name === BRANN && z.alive && !z.downed && z.ally == null), 'leave'); run.events.push({type: 'emleave', id: h.id, x: h.x, y: h.y});
+  if (h.team === 0 && !standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; logLine(run, 'Nobody is left standing. The dark goes quiet.', 'bad'); run.allDown = true; } }
+function emGoing(run, h){
+  const sp = CLASSES[h.cls].speed*.75, S = run.scene, R = run.raid; h.still = 'badly hurt, out of the fight'; h.stillT = run.t; if (h.gone) return;
+  if (R){ const Q = run.d.rooms.find(q => q.id === 'quarters'), to = Q ? [Q.x + Math.floor(Q.w/2) + .5, Q.y + Q.h - .5] : [R.entry ? R.entry[0] : h.home[0], R.entry ? R.entry[1] : h.home[1]]; if (hyp(to[0] - h.x, to[1] - h.y) < 1.2){ h.gone = true; if (Q) logLine(run, `${h.name} is home, and helped to his bed.`); return; } travel(run, h, to[0], to[1], sp, {near: .8}); return; }
+  if (S){ if (S.phase !== 'fight' && S.phase !== 'after'){ h.safe = false; return; } const p = sceneSpot(run, 'start'); if (hyp(p[0] - h.x, p[1] - h.y) > 1) moveToward(run, h, p[0], p[1], sp, {near: .8}); return; }
+  const L = leader(run); if (L && dist(L, h) > (run.inFight ? 6 : 3)) moveToward(run, h, L.x, L.y, CLASSES[h.cls].speed, {near: run.inFight ? 5 : 2.4}); }
+function emTick(run){ if (run.emOut){ const h = run.heroes.find(q => q.emOut); if (h){ h.hp = Math.max(1, h.hp); if (h.safe) emGoing(run, h); } return; } const E = emOf(run); if (!E) return; const L = EMB.lion;
   if (run.tick % 10 === 0) for (const a of run.heroes){ if (a === E || !a.alive || a.downed || a.team !== 0 || dist(a, E) > L.r) continue; const B = a.buffs || (a.buffs = []), b = B.find(z => z.sid === 'em_lion');
     if (b) b.until = run.t + .65; else B.push({k: 'dmg', v: L.dmg, until: run.t + .65, sid: 'em_lion'}); }
   const fight = run.inFight || run.raid || run.scene, Bn = run.heroes.find(h => h.name === BRANN && h.alive && !h.downed && h.ally == null);
@@ -2854,7 +2873,7 @@ function emSay(run, E, Bn, k, spaced){ const L = EM_TALK[k]; if (!L || !run.br |
   if (by && b) (run.mq || (run.mq = [])).push({t: run.t + 1.2, id: by.id, text: b}); }
 /* on a blow: a foe facing him falters (Old Lion); a blow at a friend beside him he turns aside, one in about six (Blademaster's
    parry, by a count: no dice of its own); his own blow sweeps the others before him (Blademaster) */
-function emHurt(run, src, tgt, amount, kind){ const E = run.heroes.find(h => h.emeritus && h.alive && !h.downed); if (!E) return 1; let k = 1;
+function emHurt(run, src, tgt, amount, kind){ const E = emOf(run); if (!E) return 1; let k = 1;
   if (src && src.team === 1 && dist(src, E) < 2) k *= 1 - EMB.lion.falter;
   if (src && src.team === 1 && tgt.team === 0 && tgt !== E && kind === 'melee' && dist(tgt, E) <= EMB.blade.parryR){ run.emParry = (run.emParry || 0) + 1; if (run.emParry % Math.round(1/EMB.blade.parry) === 0){ k *= EMB.blade.parryK; E.anim.atk = .25; run.events.push({type: 'emparry', id: E.id, to: tgt.id, x: tgt.x, y: tgt.y}); } }
   if (src === E && tgt.team === 1 && kind === 'melee' && !run.emSweep){ run.emSweep = true; const ang = Math.atan2(tgt.y - E.y, tgt.x - E.x);
@@ -4391,7 +4410,7 @@ export function newRaid(o){
   (o.raiders || []).forEach((q, i) => {
     let sx = [GX + .5 + (i % GW), ey + .5 - Math.floor(i / GW)*.9]; { const c = Math.floor(sx[0]), rr = Math.floor(sx[1]); if (rr < 0 || rr >= d.H || c < 0 || c >= d.W || d.tiles[rr*d.W + c] !== T.FLOOR || d.block[rr*d.W + c]) sx = [ex + .5 + (i % 2), ey + .5 - Math.floor(i / 2)*.9]; }
     const kind = RAIDER[q.cls] || 'r_knight', hk = (!q.ours || o.ours) && !(o.rival && o.rival.cult) ? raiderHero(q, rng(hashSeed(seed, 'raider', i))) : null, k = hk ? hk.k : FOES[kind], sc = (hk ? 1 : levelFactor(q.lv, run.level)) * (o.tune || 1) * (q.k || 1) * (q.ltK || 1) * (!q.k && !(o.rival && o.rival.cult) && formAny(q, q.name || i) ? FORM_RAID : 1);      /* (a raider past 40 in their path's higher form, iq-m5-319; our warband's own by their gear, q.k) */      // (q.k: our warband's heroes by their gear, iq-m5-276)
-    const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: hk ? hk.gear : q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, sub: hk ? hk.sub : null, hero: hk ? hk.hero : null, ours: !!q.ours, sell: !!q.sell, raidKit: true, k: hk ? k : undefined,
+    const f = {id: run.nextId++, team: 1, kind, name: q.name || k.name, sprite: null, cls: q.cls, gear: hk ? hk.gear : q.gear || starterKit(rng(hashSeed(seed, 'raider', i)), q.cls, q.lv), lv: q.lv, sub: hk ? hk.sub : null, hero: hk ? hk.hero : null, ours: !!q.ours, emeritus: !!q.emeritus, sell: !!q.sell, raidKit: true, k: hk ? k : undefined,
       x: sx[0], y: sx[1], px: 0, py: 0, room: -1, hp: Math.round(k.hp*sc), maxHp: Math.round(k.hp*sc), scale: sc, cd: r.range(0, 1), cd2: 2,
       alive: true, aware: true, facing: -1, boss: false, elite: true, lt: !!q.lt, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0,
       phase: 'in', loot: 0, carry: false, maze: null, banner: o.rival && o.rival.cols, doorHp: q.k ? Math.round(FOES[kind].hp*levelFactor(q.lv, run.level)*(o.tune || 1)) : 0};
@@ -4560,7 +4579,7 @@ function monTick(run){
   const R = run.raid, up = run.foes.filter(f => f.alive).length;
   if (R.waves.length && (!R.waveNo || run.t - R.waveAt > MONRAID.gap || up <= R.waveN*MONRAID.thin)) monWave(run);
   if (!R.masterDown && R.masterId && run.foes.some(f => f.id === R.masterId && !f.alive)){ R.masterDown = true; monSay(run, 'win'); const left = run.foes.filter(f => f.alive); if (left.length) logLine(run, `With ${R.mon.master} down, the rest break and run.`, 'gold'); for (const f of left){ if (f.kind === 'cage') f.alive = false; f.phase = 'out'; } }
-  if (!R.wiped && !standing(run).length && !run.heroes.some(h => h.safe && h.alive)){ R.wiped = true; R.wipeT = run.t; logLine(run, 'Everyone is down. The hall is theirs.', 'bad'); }
+  if (!R.wiped && !standing(run).length && !run.heroes.some(h => h.safe && !h.emOut && h.alive)){ R.wiped = true; R.wipeT = run.t; logLine(run, 'Everyone is down. The hall is theirs.', 'bad'); }
   if (!R.goneT && (R.wiped && run.t - R.wipeT > MONRAID.stay || run.t > monClock(run))){ R.goneT = run.t; R.waves = []; for (const f of run.foes) f.phase = 'out'; }
   if (run.br && !run.noTalk && run.t > (R.sayT || 6)){ R.sayT = run.t + 9 + run.br()*8; monSay(run, 'fight'); } }
 /* the defence against monsters: the blades at the gate and across the square, the ranged behind them, the healers behind
@@ -4806,7 +4825,7 @@ function relicTick(run){
   for (const h of run.heroes) if (h.bear && (h.downed || !h.alive)){ R.drops.push({kind: h.bear.kind, id: h.bear.id || null, x: h.x, y: h.y}); h.bear = null; }
 }
 function raiderAct(run, f){
-  const R = run.raid, d = run.d, P = d.raid, k = KF(f), heroes = standing(run), sp = k.speed*(f.phase === 'out' ? 1.05 : WARY)*(f.prize ? RELIC_RAID.carry : 1);      /* (a relic or a head in the arms: a little slower, iq-m5-403) */
+  const R = run.raid, d = run.d, P = d.raid, k = KF(f), heroes = f.emOut ? [] : standing(run), sp = k.speed*(f.emOut ? .85 : f.phase === 'out' ? 1.05 : WARY)*(f.prize ? RELIC_RAID.carry : 1);      /* (a relic or a head in the arms: a little slower, iq-m5-403) */
   if (!f.hh){ f.cd -= DT/blowRate(run); f.cd2 -= DT/blowRate(run); } f.taunt -= DT;
   if (f.thornsDue >= 1){ const n = f.thornsDue; f.thornsDue = 0; hurt(run, null, f, n, 'thorns'); if (!f.alive) return; }
   // a cleric keeps the others on their feet
@@ -4860,7 +4879,7 @@ function raiderAct(run, f){
     if (f.prize){ if (f.prize.kind === 'relic') R.taken.relic = f.prize.id; else R.taken.head = true;
       logLine(run, R.ours ? `${f.name} gets out through the gate with ${f.prize.kind === 'relic' ? 'the relic' : 'a trophy from their wall'}.` : `A raider gets away with ${f.prize.kind === 'relic' ? 'a relic from the hall' : 'a trophy off the hall\'s wall'}!`, R.ours ? 'gold' : 'bad'); return; }
     logLine(run, R.ours ? (f.carry ? `${f.name} gets out with a sack of their things.` : `${f.name} gets out empty-handed.`) : f.carry ? 'A raider gets away with a sack of the guild\'s things.' : 'A raider flees empty-handed.', f.carry ? (R.ours ? 'gold' : 'bad') : ''); return; }
-  if (R.relicMode && !f.carry && !f.prize && R.drops.length && seekDrop(run, f, sp)) return;      // (what a fallen raider dropped, taken up again on the way out)
+  if (R.relicMode && !f.emOut && !f.carry && !f.prize && R.drops.length && seekDrop(run, f, sp)) return;      // (what a fallen raider dropped, taken up again on the way out)
   travel(run, f, ex + .5, ey + .5, sp, {near: .9});
 }
 /* a raider fights whoever is in front of them: in reach, they strike; out of reach, they close in (archers keep their distance) */
@@ -4986,7 +5005,7 @@ function finishRaid(run){
   if (R.mon) logLine(run, R.monBeast ? (won ? `${R.mon.master.replace(/^./, c => c.toUpperCase())} is dead before the gate. The hall stands.` : R.wiped ? 'Nobody is left standing. It has its fill of the place, and goes home.' : 'It has had enough, and goes home the way it came.') : won ? `${R.mon.master} is dead and the rest are gone. The hall stands.` : R.wiped ? 'Nobody is left standing. The monsters have had their fill of the place and go.' : 'The monsters drift back the way they came, and leave a ruin behind them.', won ? 'gold' : 'bad'); else
   if (!won && !carried) logLine(run, R.ours ? `The warband gets away with ${relic ? 'the relic' : 'a trophy'} and nothing more.` : `The raiders get away with ${relic ? 'a relic' : 'a trophy'} from the hall.`, R.ours ? 'gold' : 'bad'); else
   logLine(run, R.ours ? (won ? 'The warband is beaten off.' : `The warband gets away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of their things.`) : won ? 'The raid is beaten off.' : `The raiders get away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of the guild's things.`, (won !== !!R.ours) ? 'gold' : 'bad');
-  run.result = {meter: meterOut(run), won, raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
+  run.result = {meter: meterOut(run), won, ...(run.emOut ? {emOut: true} : {}), raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
     downed: run.heroes.filter(h => h.downed).map(h => h.name), alarm: R.alarm, door: R.door ? R.door.hp <= 0 : null,
     grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])),
     ...(R.mon ? {wrecked: Object.keys(R.wreck).filter(id => R.wreck[id].done), wiped: !!R.wiped, slain: run.mon.slain.slice(), ...(run.bt ? {bt: beastOut(run)} : {})} : {}),
@@ -5684,7 +5703,7 @@ function holdLine(run, L){ for (const h of run.heroes){ if (h.carried) continue;
 function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }
-  run.result = {meter: meterOut(run), id: S.id, hp, min, downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
+  run.result = {meter: meterOut(run), id: S.id, hp, min, ...(run.emOut ? {emOut: true} : {}), downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
     beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack,
     ...(S.buttT != null || S.straw != null ? {butt: S.buttT != null && S.fight ? Math.round((S.buttT - S.fight.start)*100)/100 : null, straw: S.buttT != null ? 0 : S.straw} : {})};      /* (the archery, 15 Dec: seconds from the herald's word to the butt down, and the straw left when it stood) */      // for the Bestiary (the places' own scenes); a great beast's hunt (iq-m5-277)
   run.events.push({type: 'end', result: run.result});

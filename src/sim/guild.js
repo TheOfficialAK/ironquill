@@ -35,7 +35,7 @@ import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { marksOf } from './ascension.js';
 import { jokesFor, keepJokes } from './jokes.js'; import { mergeRun } from './bonds.js';      // bonds for every member (iq-m5-332)
 import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
-import { entState, GRADES } from './realm.js';
+import { entState, GRADES } from './realm.js'; import { emToBed } from './emrest.js';
 import { The, the } from './words.js';
 import { winBack } from './lostraid.js';
 import { mvpLine } from './meter.js';      // the contract's one line from the fight's meter (the owner, 14 Dec)
@@ -206,6 +206,7 @@ export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
   const R = run.result; FATES.clear();
+  if (run.heroes && run.heroes.some(h => h.emeritus && (h.emOut || h.downed))) emToBed(g, run.site || ((g.realm || {}).trip || {}).place);      /* badly hurt: home to his bed (sim/emrest.js) */
   if (run.heroes && run.heroes.some(h => h.emeritus)) run = Object.assign({}, run, {heroes: run.heroes.filter(h => !h.emeritus)});      /* Alastair is never on the books (sim/emeritus.js) */
   const AL = run.allies && run.allies.length ? run.heroes.filter(h => h.ally != null) : null; if (AL) run = Object.assign({}, run, {heroes: ours(run.heroes)});      /* the parties beside the Company keep none of the guild's: their gold went by heads as the contract ended (sim/parties.js, iq-m5-330b) */
   for (const it of [...(run.items || []), ...(run.haul || []).map(q => q.it)]) if (it && it.from && typeof it.from === 'object' && it.from.day == null){ it.from.day = dayNo(g); it.from.where = run.site || null; if (run.squadName) it.from.squad = run.squadName; }      /* a legendary's provenance, for its card (iq-m5-324a) */
