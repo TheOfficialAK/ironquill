@@ -7705,3 +7705,14 @@ The same ask and the same yes as the first big events above it. View only: nothi
 - **Mended, from 443:** people come and go during an event as was meant (`stay` was not a number for some, so they stayed to the end and only then thinned out).
 - **Work a frame**, on one machine at a phone's speed (run 51988594655), against the lantern festival in Highmoor (151 and 170 ms there): the circus 152 and 163, the market 134, the procession 122 to 124; the regatta in Greywater 111, the eel run in Reedmarsh 113 to 122. None is heavier than the festivals.
 - Check `events443.mjs others()` and the same canary.
+
+## The living world, the camps (27 Dec, branch `claude/project-thread-in1hk4`, for 445)
+
+The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interactions visually need a rework so everything feels alive". View only: nothing in the sim or the save, no new button.
+
+- **Own hours** (`src/sim/awake.js campOwn`, `campSleeps`): each of the Company turns in and gets up at an hour of their own, the same person early or late every night with a little drift (`CAMP_NIGHT.drift`); before it was drawn anew each night. The camp's hands have theirs too, the cook first and the smith last. The watch still changes at two.
+- **Three meals by the fire** (`src/view/campmap.js MEALS`): the cook stirs, and whoever is up comes to sit or stand round the fire and eat, each a little after or before the others (`MEAL_OFF`); a sitter stays for the meal. Guards keep their posts.
+- **Guests** (`campGuests`, `GUESTS`): on some evenings one or two travellers come in off the road, eat, sleep and go on after breakfast; which evenings goes by the camp and the day, so the same evening is the same however often it is looked at. A camp set up that day has none. They walk in and out by the road (`view/leave.js`) and can be tapped. Never more than `GUESTS.full` 16 people in the camp.
+- **The camp by the road** (`src/view/campwatch.js turnIn`, `turnStep`): as a quiet hour turned everyone was put where the new hour has them, all at once. Now, while it is watched, each gets up in their own moment and walks there, whoever sat keeps their seat, and a sleeper sleeps on. A happening of the night plays as before.
+- **Left as they are:** the camps inside dungeons (people walk to their beds there already, but all get up together: that is the contract's own clock, which a view must not touch), and other guilds' halls, which are only ever seen in a raid.
+- Check `tools/police/camps445.mjs` (a day and a night lived through, two evenings, a night by the road) and its canary.
