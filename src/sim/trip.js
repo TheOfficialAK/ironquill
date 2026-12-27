@@ -531,7 +531,7 @@ export function tripStep(g){
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = path.door ? [] : roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)      // (a city's own way in: a walk through its streets, no road, SF1)
     if (!path.door) addSight(events, sightOnWay(g, path, F.names, {pick: !!(pick && dest), carry, to: site.name}));      // a sight on the way, the Steward's stop (sim/sights.js; never on the way to your pick)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
-    pinRides(fitScenes(events, end - g.clock), end - g.clock);
+    pinRides(fitScenes(events, end - g.clock), end - g.clock, path.legs);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = (path.door && entrances(site, g).find(e => e.city === path.door)) || pickEntrance(g, site);      // going in from the city by its own way (sim/world.js CITY_WAYS, SF1)
     if (nw) fixCompany(g).setOwed = true; else if (qsite) delete fixCompany(g).setOwed;
@@ -639,7 +639,7 @@ function moveTo(g, place, dest, party, carry, stand, why, asked, mend, noSight){
   const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
   if (!noSight) addSight(events, sightOnWay(g, path, party, {pick: asked, mend, carry, to: placeName(dest)}));      // a sight on the way (sim/sights.js): never on your pick's way, to the healers or a smith
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
-  pinRides(fitScenes(events, end - g.clock), end - g.clock);
+  pinRides(fitScenes(events, end - g.clock), end - g.clock, path.legs);
   if (place === 'hall') noteLeft(g);
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why: why || (asked ? 'your pick' : null)};
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more

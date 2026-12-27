@@ -467,6 +467,8 @@ export function roadEvents(g, dest, leg, party, path){
    share of the travelling time, for pinRides) */
 export const AFLOAT = new Set(['boat', 'ship']);
 export const rideAt = (legs, f) => { const m = legAt(legs, f).mode; return m === 'camp' ? 'foot' : m; };
+/* where the Company stops travelling as it does at f (a night's halt counted as on foot) */
+const rideEnd = (legs, f) => { const k = L => L.mode === 'camp' ? 'foot' : L.mode; let i = legs.findIndex(L => f < L.t1); if (i < 0) return 1; while (legs[i + 1] && k(legs[i + 1]) === k(legs[i])) i++; return legs[i].t1; };
 export function fitRide(out, path){
   const legs = path && path.legs; if (!legs || !legs.length){ for (const e of out){ e.mode = 'foot'; e.mf = e.at; } return out; }
   const land = legs.filter(L => (L.mode === 'foot' || L.mode === 'coach') && L.t1 > L.t0), per = new Map(), kept = [];
@@ -522,10 +524,11 @@ export function placeCrossings(g, c, out, path, r){
    on foot off it): the share
    of the clock at which the Company has travelled e.mf of the way (sim/company.js movedFrac leaves out the halts of the
    scenes before it), still spaced as fitScenes spaces them */
-export function pinRides(events, span){
+export function pinRides(events, span, legs){
   const H = events.reduce((a, e) => a + (e.halt || 0), 0); let t = 0, prev = 0;
   for (const e of events){ let at = e.mf != null ? (e.mf*(span - H) + prev)/span : e.at;
-    if (at*span < t) at = t/span; e.at = Math.min(.97, at); t = e.at*span + (e.halt || 0) + 30; prev += e.halt || 0; }
+    if (at*span < t){ const L = legs && legs.length && e.mf != null ? (rideEnd(legs, e.mf)*(span - H) + prev)/span - 1/span : 1;      /* (two close together at a leg's end: the gap between them gives way before the second is pushed onto the next leg, met on foot and fired by coach, 448) */
+      at = Math.max(at, Math.min(t/span, L)); } e.at = Math.min(.97, at); t = e.at*span + (e.halt || 0) + 30; prev += e.halt || 0; }
   return events;
 }
 /* each event with people or beasts in it is played out on a small piece of the road (sim/scene.js), now, from its own
