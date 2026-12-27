@@ -4,7 +4,7 @@
 //          below Grade IV, about one visit in ten over many seeds and the same visit always the same, the tip and the
 //          guide's page, both new files in the offline shell; a rift's floor: more foes, its own lieutenants, the master's
 //          two at its side, and its ordinary foes sharing the usual total of the place as it is (share never above 1);
-//          the summary (time away) opens none and spends no try
+//          the summary (time away) opens none and spends no try; every rift lieutenant leaves a sure legendary (27 Dec)
 import { F } from './lib.mjs';
 import fs from 'fs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
@@ -39,5 +39,6 @@ export async function data(){
       if (D.foes.length <= U.foes.length) err(`A rift's floor ${f + 1} (grand ${grand}) holds no more foes than the place's own.`, 'src/sim/dungeon.js');
       if (lts !== (f < 2 ? 1 : 2)) err(`A rift's floor ${f + 1} (grand ${grand}) has ${lts} of the rift's lieutenants, not ${f < 2 ? 1 : 2}.`, 'src/sim/dungeon.js');
       if (!(D.share > 0 && D.share <= 1)) err(`A rift's floor ${f + 1} (grand ${grand}) pays its ordinary foes ${D.share} of a kill, above the place's usual total.`, 'src/sim/dungeon.js'); } }
+  const RS = fs.readFileSync(new URL('../../src/sim/run.js', import.meta.url), 'utf8'); if (!RS.includes("f.redLt ? [['leg', 1]]")) err('A rift lieutenant does not leave a sure legendary (the user, 27 Dec: "Every rift lieutenant").', 'src/sim/run.js');
   const AW = fs.readFileSync(new URL('../../src/sim/away.js', import.meta.url), 'utf8'); if (!/if \(opts\.red\) opts = Object\.assign/.test(AW)) err('The summary (time away) opens a Red Rift: what cannot be seen does not happen.', 'src/sim/away.js');
   return out; }

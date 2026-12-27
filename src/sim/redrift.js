@@ -15,7 +15,8 @@
      rooms, a second lieutenant at every way down and two of them at the master's side (more bosses).
    - Pays more: the usual total of the ordinary foes times RED.pay(k), split across however many there are (the user's split
      rule, 14 Dec); the master and the lieutenants keep their own reward on top (his pick of 15 Dec, "Boss on top"), each
-     times RED.pay(k); every rift lieutenant leaves the sure piece of epic or better every lieutenant does; finds finer by k.
+     times RED.pay(k); every rift lieutenant leaves a sure legendary (the user, 27 Dec, "Every rift lieutenant": one grade above the
+     epic or better any lieutenant leaves; sim/run.js bossDown), and finer finds by k.
    - Limited tries: once the party has been in (cleared or failed), it is known on the map in red, and the Company has
      RED.tries runs in all before it reverts to its ordinary self; one left unvisited for RED.lapse days closes too.
    Brought up to 446 (27 Dec): an ordinary place's rift is laid large (438), which about doubles its foes, so RED.more crowds
@@ -61,5 +62,5 @@ export function redAfter(g, run){
 
 export const RED_TIPS = {
   redRift: {title: 'A Red Rift', what: 'Now and then a rift tears open inside a dungeon of Grade IV or higher while the Company is in it: the place turns red, grows a floor deeper and grander, its foes half again to twice as strong, more of them, with more lieutenants.',
-    forWhat: 'The hardest surprise in the game, and the richest: more gold and experience, finer finds, and a sure piece of epic or better from every lieutenant of the rift.',
-    how: 'Only the Company meets one, without warning. Once found it shows red on the map, and the Company has three runs at it in all, cleared or not, before it closes; left a month untouched, it closes too. Thrown back by one, the guild loses no renown: nobody chose it.', page: 'dungeonkinds'}};
+    forWhat: 'The hardest surprise in the game, and the richest: more gold and experience, finer finds, and a sure legendary from every lieutenant of the rift.',
+    how: 'Only the Company meets one, unwarned. Once found it shows red on the map: three runs in all, won or lost, or a month untouched, and it closes. A rift lost costs no renown.', page: 'dungeonkinds'}};

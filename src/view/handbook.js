@@ -274,7 +274,7 @@ export const HANDBOOK = [
     [['grand', "Large places, from Grade II, are grand: great halls, broader ways and more rooms; a Company of five or six finds them bigger still, and the grandest go a floor deeper."],
      ['epic', "An epic journey crosses the land over many days, with treks, havens and grand deeps on the way, so it outlasts any one dungeon."],
      ['rift', "A Hollow Rift is a short-lived dungeon of its own that tears open on the map in violet and closes within days."],
-     ['redRift', "From Grade IV, one Company contract in ten may find a Red Rift inside: up to twice as hard, crowded and richer, with three runs before it closes."]],
+     ['redRift', "From Grade IV, one Company contract in ten may find a Red Rift inside: twice as hard at most, crowded, richer, a legendary from each rift lieutenant; three runs only."]],
     "The MAP (a dungeon's sheet gives its grade and size; a Red Rift once found shows red there); the dungeon card on a run.",
     'tab:map'),
   P('meetings', 'Others met in the dungeons',

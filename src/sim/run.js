@@ -3598,7 +3598,7 @@ function bossDown(run, f){
   for (const c of run.foes) if (c.alive && c.kind === 'cage') freeCage(run, c, true);
   if (f.lt && run.raid) return void logLine(run, `${f.name} falls.`, 'gold');
   if (f.lt){ const more = run.foes.some(o => o.alive && o.lt && o !== f); logLine(run, f.redLt ? `${f.name}, swollen by the rift, falls${more ? '' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : more && run.red ? `${f.name} falls. One more holds the way.` : `${f.name} falls. The way down is clear.`, 'gold'); { const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
-    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, [['leg', .3], ['epi', 1]]))); }
+    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, f.redLt ? [['leg', 1]] : [['leg', .3], ['epi', 1]]))); }      /* (a Red Rift's own lieutenant: a sure legendary, the user, 27 Dec, "Every rift lieutenant"; a rift is Grade IV or higher, where legendary is open, sim/redrift.js) */
 }
 function cageStep(run, c){
   const h = run.heroes.find(q => q.id === c.holds);
