@@ -108,7 +108,7 @@ export const SHEETS = {
   beyond: {name: 'WATCH AGAIN', tab: null, from: ['feed']},
   unending: {name: 'THE UNENDING', tab: 'guild', from: ['guildgroup', 'fame', 'company', 'town']},
   climbmuster: {name: 'WHO CLIMBS', tab: null, from: ['unending']},
-  warmuster: {name: 'WHO RIDES', tab: null, from: ['quests>endgame', 'realm', 'town', 'hallmap']},      // squads and guilds for the Ashfall War (iq-m5-403, view/warmustersheet.js): THE END GAME and THE ASHFALL WAR's card      // the Company, squads and guilds for one climb (iq-m5-403, view/climbmustersheet.js)      // (and the Foot's record stone tapped, the user, 2 Dec)      // the tower: climbs and records (R10)
+  warmuster: {name: 'WHO RIDES', tab: null, from: ['quests>endgame', 'realm', 'town', 'hallmap', 'camp']},      // squads and guilds for the Ashfall War (iq-m5-403, view/warmustersheet.js): THE END GAME and THE ASHFALL WAR's card      // the Company, squads and guilds for one climb (iq-m5-403, view/climbmustersheet.js)      // (and the Foot's record stone tapped, the user, 2 Dec)      // the tower: climbs and records (R10)
   hunts: {name: 'THE HUNTS', tab: null, from: ['guild', 'company', 'realm']},      // (a top tile of the Guild screen since the menu tree pass, 15 Dec)      // (tab: whichever it was opened from, the Guild screen, the map or the Company's card, iq-m5-335h)      // (iq-m5-335g: the HUNTS chip on the realm card and the Company's card)      // every beast, Hollow Rift and giant, and the boss fights to watch again (iq-m5-330, view/huntsheet.js)      // the older happenings beyond the dungeon (iq-m5-192)
   request: {name: 'THE REQUEST', tab: null, from: ['realm', 'guild', 'feed', 'roster', 'finder']},
   away: {name: 'SINCE YOU LEFT', tab: null, from: ['realm']},
@@ -203,7 +203,7 @@ const rowOf = k => SHEETS[k] || SCENES[k] || null;
 export function sceneTab(k, q){
   if (k === 'realm') return q && q.co ? 'company' : 'map';
   if (k === 'town') return CO.place && (((q && q.place) || 'town') === CO.place) ? 'company' : 'map';
-  if (k === 'camp') return CO.place && String(CO.place).startsWith('camp:') ? 'company' : 'map';
+  if (k === 'camp') return !(q && q.war) && CO.place && String(CO.place).startsWith('camp:') ? 'company' : 'map';
   return SCENES[k] ? SCENES[k].tab : null;
 }
 /* the tab that owns what is on screen: the sheet's own, else what opened it (down the sheets under it, then the scene

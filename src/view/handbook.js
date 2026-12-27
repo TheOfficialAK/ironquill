@@ -331,7 +331,7 @@ export const HANDBOOK = [
      ['warPost', "Three lines of six posts: the outer, the middle and Highmoor's own wall. Your cards say who holds where and when to fall back."],
      ['ashParts', "Break his wings, claws, tail and jaw in any order; each broken part takes its moves for good."],
      ['emberHeart', "Then the Ember Heart: a full bar and new moves. Lost, he comes back in about two weeks, a little stronger and smarter."]],
-    "COMPANY while the war is on; the feed and the Hall of Fame afterwards.",
+    "COMPANY while the war is on; the ground outside Highmoor on the MAP before and after it; the feed and the Hall of Fame.",
     'tab:company'),
   P('phoenixdown', "The phoenix's down",
     "Soft feathers that stay warm, left now and then by an Emberling struck down for good. The forge turns them into two things.",

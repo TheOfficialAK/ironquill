@@ -15,6 +15,7 @@ import { finaleCard } from './finale.js';
 import { unendingSheet } from './unendingsheet.js';      // THE UNENDING page (R10)
 import { swapSheet } from './companyswap.js';      // who takes a seat of the Company (429)
 import { climbMusterSheet } from './climbmustersheet.js';
+import { warSite, warChipWords, warCardLines } from './warcamp.js';      // the ground outside Highmoor before and after the Ashfall War (iq-m5-451)
 import { warMusterSheet } from './warmustersheet.js';      // WHO RIDES: squads and guilds for the Ashfall War (iq-m5-403)      // WHO CLIMBS: squads and guilds beside the Company in the Unending (iq-m5-403)
 import { unendingMode, setUnendingMode, UN_MODES, UN_WORDS, towerOpen } from '../sim/unending.js';      // the Unending (R10)
 import { EPICS, stageNow } from '../sim/epic.js';      // epic journeys (iq-m5-187)
@@ -547,7 +548,7 @@ export class Hud {
   /* where a sheet goes back to when it closes without a sheet under it: the scene it was opened from. A sheet opened in a
      town goes back to that town (iq-m5-136, the user's point 23: closing a place's sheet in another town sent the view to
      Greywater, the plain {k: 'town'} meaning Greywater) */
-  backOf(m){ return !m || !m.back ? null : typeof m.back === 'object' ? m.back :      /* (a sheet given as its way back: the sheet itself, never {k: a sheet}, iq-m5-203) */ m.back === 'town' ? {k: 'town', place: m.townAt || this._townPlace || 'town'} : m.back === 'realm' && m.realmCo ? {k: 'realm', co: true} : {k: m.back}; }
+  backOf(m){ return !m || !m.back ? null : typeof m.back === 'object' ? m.back :      /* (a sheet given as its way back: the sheet itself, never {k: a sheet}, iq-m5-203) */ m.back === 'town' ? {k: 'town', place: m.townAt || this._townPlace || 'town'} : m.back === 'realm' && m.realmCo ? {k: 'realm', co: true} : m.back === 'camp' && this._campWar ? {k: 'camp', war: true} : {k: m.back}; }
   /* true while the realm map on screen is the COMPANY tab's (following the Company, its card on top) */
   get realmCo(){ for (let m = this.modal; m; m = m.prev){ if (m.k === 'realm') return !!m.co; if (m.back === 'realm') return !!m.realmCo; } return false; }
   /* true while the hall map, or a sheet opened from it, is showing */
@@ -558,6 +559,8 @@ export class Hud {
   get townPlace(){ for (let m = this.modal; m; m = m.prev){ if (m.k === 'town'){ this._townPlace = m.place || 'town'; break; } if (m.back === 'town' && m.townAt){ this._townPlace = m.townAt; break; } } return this._townPlace || 'town'; }
   /* true while the forward camp, or a sheet opened from it, is showing */
   get inCamp(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp' || m.back === 'camp') return true; return false; }
+  /* that camp is the ground outside Highmoor, before or after the Ashfall War (view/warcamp.js, iq-m5-451) */
+  get campWar(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp'){ this._campWar = !!m.war; break; } return !!this._campWar && this.inCamp; }
   get inBivouac(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'bivouac' || m.back === 'bivouac') return true; return false; }      // the Company's camp, watched (view/campwatch.js)
   /* true while the realm map, or a sheet opened from it, is showing */
   get inRealm(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'realm' || m.back === 'realm') return true; return false; }
@@ -732,7 +735,7 @@ export class Hud {
     if (this.mode === 'scene' && this.sceneRun){ this.sceneHud(g, this.sceneRun, W, H, top); this.sceneFadeOver(g, W, H, this.sceneRun); return; }
     // a sheet over a map (the town, the realm, the hall, the forward camp): the map stays behind it, the strip on top
     const sheetOver = (place) => { const navY = H - 40 - (this.bottom || 0); this.drawNav(g, W, H, navY); this.drawModal(g, run, W, H, top + 4 + (this.stripH || STRIP_H), navY); this.hits.push(...this.navHits);
-      statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? 'forwardCamp' : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
+      statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? (this.campWar ? 'warGround' : 'forwardCamp') : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
     if (this.mode === 'town'){
       if (this.modal.k === 'town') return this.townHud(g, W, H, top, cloud);
       return sheetOver((placeById(this.townPlace) || placeById('town')).name);
@@ -742,7 +745,7 @@ export class Hud {
       return sheetOver(this.bivouacTitle());
     }
     if (this.mode === 'camp'){
-      if (this.modal.k === 'camp') return this.campHud(g, W, H, top, cloud);
+      if (this.modal.k === 'camp') return this.campWar ? this.warCampHud(g, W, H, top, cloud) : this.campHud(g, W, H, top, cloud);
       return sheetOver(this.campTitle());
     }
     if (this.mode === 'realm'){
@@ -2637,7 +2640,15 @@ export class Hud {
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
   /* the forward camp's name for the strip */
-  campTitle(){ const C = theCamp(this.guild); return C ? `Camp at ${placeName(C.place)}` : 'The forward camp'; }
+  campTitle(){ if (this.campWar) return 'Outside Highmoor'; const C = theCamp(this.guild); return C ? `Camp at ${placeName(C.place)}` : 'The forward camp'; }
+  warCampHud(g, W, H, top, cloud){
+    const G = this.guild, S = warSite(G), navY = H - 40 - (this.bottom || 0), w = W - 96, y0 = statusStrip(this, g, W, top, {place: this.campTitle(), cloud, tip: 'warGround'}) + 3, rows = [];
+    if (S) warCardLines(G, S).forEach((t, i) => { for (const l of wrap(t, w - 16)) rows.push([l, i ? FAINT : CREAM]); }); const ask = S && S.k === 'muster', ph = 8 + rows.length*10 + (ask ? 20 : 0) + 2;
+    panel(g, 4, y0, w, ph); speedBox(this, g, 8 + w, y0, W - 12 - w); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); this.tipHit(8, y0 + 4, w - 8, rows.length*10, 'warGround');
+    if (ask){ chip(this, g, 12, y0 + 8 + rows.length*10, 'WHO RIDES', () => this.open({k: 'warmuster', back: 'camp'})); this.withTip('warMuster'); }
+    this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = navY - 26;
+    nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => this.open({k: 'realm'})});
+    this.questsPlate(g, navY, 'camp'); this.drawNav(g, W, H, navY); this.hits.push(...this.navHits); this.drawNote(g, W, navY - 26); }
   /* the forward camp's own view (view/campmap.js draws it): the strip, its card, the way back */
   campHud(g, W, H, top, cloud){
     const G = this.guild, C = theCamp(G), navY = H - 40 - (this.bottom || 0), w = W - 96, T0 = G.realm.trip;      /* (narrowed for the speed box, iq-m5-290) */
@@ -3098,7 +3109,7 @@ export class Hud {
       for (const h of M.hits){ const hx = h.x*k, hy = h.y*k, hw = h.w*k, hh = h.h*k; if (hy < cardB || hy + hh > (sqC ? sqC.y : navY - fh)) continue;
         if (String(h.id).startsWith('unit:') && !String(h.id).startsWith('unit:sight:') && townR.some(r => hx + hw/2 >= r.x && hx + hw/2 <= r.x + r.w && hy + hh/2 >= r.y && hy + hh/2 <= r.y + r.h)) continue;
         const pid = String(h.id).startsWith('unit:') || String(h.id).startsWith('qk:') || String(h.id).startsWith('camp:') ? null : String(h.id).startsWith('quest:') ? h.place : h.id;      /* (a place to choose in PICK ON THE MAP, iq-m5-334n) */
-        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fig: true, pid, near: String(h.id).startsWith('unit:') ? [hx + hw/2, hy + hh/2, h.unit && h.unit.who ? 0 : 1] : null, tip: String(h.id).startsWith('unit:sight:') ? 'sight:' + h.unit.id : h.id === 'unit:squad' ? 'squadCard' : String(h.id).startsWith('unit:') ? 'group' : String(h.id).startsWith('qk:') ? 'questMark:' + (h.mark || 'town') : String(h.id).startsWith('quest:') ? 'journal' : h.id === 'hall' ? 'hall' : String(h.id).startsWith('camp:') ? 'forwardCamp' : isSettlement(h.id) ? 'place:' + h.id : 'site:' + h.id, fn: () => { if (String(h.id).startsWith('unit:') && h.unit && h.unit.k === 'company' && h.unit.mode === 'camp' && campWatch(this.guild)) this.open({k: 'bivouac'}); else if (h.id === 'unit:squad') this.open({k: 'squad', id: h.unit.id, who: h.unit.who || null, back: 'realm'});      /* (its page with its heroes, the owner, 23 Dec) */ else if (String(h.id).startsWith('unit:')) this.open({k: 'group', unit: h.unit, back: 'realm'}); else if (String(h.id).startsWith('qk:')) this.open({k: 'quest', key: h.id.slice(3), back: 'realm'}); else if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
+        this.hits.push({x: hx, y: hy, w: hw, h: hh + 12, fig: true, pid, near: String(h.id).startsWith('unit:') ? [hx + hw/2, hy + hh/2, h.unit && h.unit.who ? 0 : 1] : null, tip: String(h.id).startsWith('unit:sight:') ? 'sight:' + h.unit.id : h.id === 'unit:squad' ? 'squadCard' : h.id === 'unit:war' ? 'warGround' : String(h.id).startsWith('unit:') ? 'group' : String(h.id).startsWith('qk:') ? 'questMark:' + (h.mark || 'town') : String(h.id).startsWith('quest:') ? 'journal' : h.id === 'hall' ? 'hall' : String(h.id).startsWith('camp:') ? 'forwardCamp' : isSettlement(h.id) ? 'place:' + h.id : 'site:' + h.id, fn: () => { if (String(h.id).startsWith('unit:') && h.unit && h.unit.k === 'company' && h.unit.mode === 'camp' && campWatch(this.guild)) this.open({k: 'bivouac'}); else if (h.id === 'unit:war') this.open({k: 'camp', war: true, back: 'realm'}); else if (h.id === 'unit:squad') this.open({k: 'squad', id: h.unit.id, who: h.unit.who || null, back: 'realm'});      /* (its page with its heroes, the owner, 23 Dec) */ else if (String(h.id).startsWith('unit:')) this.open({k: 'group', unit: h.unit, back: 'realm'}); else if (String(h.id).startsWith('qk:')) this.open({k: 'quest', key: h.id.slice(3), back: 'realm'}); else if (String(h.id).startsWith('quest:')) this.open({k: 'place', id: h.place, arc: h.id.slice(6), back: 'realm'}); else if (h.id === 'hall') this.open({k: 'hallmap'}); else if (String(h.id).startsWith('camp:')) this.open({k: 'camp', back: 'realm'}); else if (isSettlement(h.id)) this.open({k: 'place', id: h.id, back: 'realm'}); else this.open({k: 'site', id: h.id, back: 'realm'}); }}); } }
     // the card (none while choosing on the map: chooseOver draws its own, iq-m5-334n)
     if (this.choosing && !seatUp0(this)) speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);      /* (time can still be paused while choosing) */
     if (!(this.choosing && !seatUp0(this))){
@@ -3253,7 +3264,12 @@ export class Hud {
   /* the scene fading away at its end (iq-m5-196) */
   sceneFadeOver(g, W, H, run){ const F = this.sceneFade; if (!F || F.run !== run) return;
     const p = Math.min(1, (performance.now() - F.t0)/SCENE_FADE_MS); g.fillStyle = `rgba(8,9,11,${(.95*ease(p)).toFixed(3)})`; g.fillRect(0, 0, W, H); this.hits = []; }
+  /* the ground outside Highmoor before and after the war: its own chip, at the foot, any other above it (iq-m5-451) */
   eventChip(g, W, ry){
+    const S = warSite(this.guild); if (!S) return this.otherChip(g, W, ry); const CL = wrap(`${warChipWords(S)}  ·  WATCH`, W - 28), ch = CL.length*10 + 4, tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8, y = ry - (ch - 14);
+    g.fillStyle = '#0a0b0e'; g.fillRect(x, y - 1, tw + 2, ch + 2); g.fillStyle = '#2a1e1a'; g.fillRect(x + 1, y, tw, ch); g.fillStyle = S.k === 'muster' ? '#c8643a' : S.won ? '#e8b04a' : '#8a8a94'; g.fillRect(x + 1, y, 3, ch);
+    CL.forEach((l, i) => T(g, l, x + 8, y + 4 + i*10, GOLD)); this.hits.push({x, y: y - 2, w: tw + 4, h: ch + 4, fn: () => this.open({k: 'camp', war: true}), tip: 'warGround'}); this.tallLast(); const o = this.otherChip(g, W, ry - ch - 4); return ch + 4 + (o || 0); }
+  otherChip(g, W, ry){
     if (this.epicHeld){ const eh = epicChip(this, g, W, ry); if (eh) return eh; }      // an epic waiting for the player (iq-m5-187)
     if (this.sceneLive && !this.watchScene && !(this.sceneRun && /^epic:/.test(this.sceneRun.scene.id || ''))){ const txt = `${this.scenePlace ? `IN ${String(placeName(this.scenePlace)).toUpperCase()}` : this.sceneRun && this.sceneRun.scene.afloat ? 'ON THE WATER' : 'ON THE ROAD'}: ${this.sceneLive.toUpperCase()}  ·  WATCH`, CL = wrap(txt, W - 28), ch = CL.length*10 + 4, _up = (ry -= ch - 14), tw = Math.min(W - 16, Math.max(...CL.map(l => textWidth(l))) + 20), x = 8;
       g.fillStyle = '#0a0b0e'; g.fillRect(x, ry - 1, tw + 2, ch + 2); g.fillStyle = '#2c2416'; g.fillRect(x + 1, ry, tw, ch); g.fillStyle = '#e8b04a'; g.fillRect(x + 1, ry, 3, ch);

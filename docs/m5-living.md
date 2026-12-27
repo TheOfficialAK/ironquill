@@ -7831,6 +7831,17 @@ saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools
 `readable447.py`: run it again if the atlas is rebuilt), the rest models in `src/view/propart.js` and `src/view/more/`.
 Nothing added or moved; the atlas is the same size.
 
+## The days before and after the Ashfall War (451, view only)
+`src/view/warcamp.js`, `src/view/warmap.js`. Before it the war was a line in the feed, then the fight. Now, from the yes to the
+setting out, a ground outside Highmoor's gate fills as the companies the war really has ride in by the lane, pitch their
+tents, drill, eat and sleep; at most 78 people. For six days after it the same ground: the hurt at the cots with their kin, the
+field cleared a little more each day, a cairn from each company before it goes home (nobody dies in this war), and for two
+evenings a feast fire if it was won. It is a scene of its own (Highmoor is near its limit), opened from the war's chip or by a
+tap on the realm map, where the companies ride in by the roads, the tents and fires stand, and the dragon now and then crosses
+the north and the Cinder Reach with its shadow on the land. Talk: `war_camp`. Nothing waits on it, nothing is saved, no sim change.
+
+Check `node tools/police/warcamp451.mjs` (the last line its canary, which must find faults).
+
 ## The great beasts live (450, view only)
 `src/view/beastlife.js`. Before it a beast on the realm map stood in one pose and folk fled it at midnight; its village went on
 as ever. Now each does what its kind does by the hour: most feed, look about, groom and amble by day and sleep by night, four
