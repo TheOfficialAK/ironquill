@@ -28,8 +28,12 @@ export async function judge(){ await imp('src/view/citymap.js'); const ST = awai
     if (o !== 'a_1,z_1') bad.push(`two people side by side are drawn ${o} as a third person ${off ? 'leaves' : 'brushes'} a ${p[1]} that neither of them touches: they flicker.`); }
   // a stall that holds two apart, then is passed: they stay as they were drawn, never swapped back
   { const A = man('z_1', 9.93, 0, 80), B = man('a_1', 10.06, 6, 84), o = [piece(10, 4, 82), piece(10, 300, 82)].map(p => draw([A, p, B]).filter(q => q !== 'piece').join()); if (o.some(q => q !== 'z_1,a_1')) bad.push(`two people held apart by a stall, then clear of it, are drawn ${o.join(', then ')}: they swap back.`); }
+  // somebody sat, and one on their feet a hair in front of them while a third comes near and goes (445; Greywater's stalls, the
+  // probe of 27 Dec): the one on their feet stays the side of the sitter they were drawn, and the sitter keeps their place
+  for (const [b, c] of [['a_1', 'z_1'], ['z_1', 'a_1']]) for (const [kb, kc] of [[10.13, 9.95], [9.87, 10.05]]){ const sat = man('m_sat', 10, 0, 80, true), B = man(b, kb, 4, 82), C = man(c, kc, 40, 80), o = [[sat, B], [sat, B, C], [sat, B], [sat, B, C]].map(L => draw(L).filter(q => q === b || q === 'm_sat').join());
+    if (o.some(q => q !== o[0])) bad.push(`somebody on their feet beside a sitter is drawn ${o.join(', then ')} as a third person comes and goes: they flicker.`); }
   return {bad, seats, high}; }
 
 export async function world(){ const r = await judge(), out = r.bad.slice(0, 20).map(t => F('error', NAME, t, AT)); if (r.seats < 40) out.push(F('error', NAME, `only ${r.seats} seats read: the case could not be set up.`, AT)); out.push(F('info', NAME, `${r.seats} seats with somebody passing, the high seat among them.`, AT)); return out; }
-export async function canary(){ const ST = await imp('src/view/steady.js'); let r; try { ST.TIE.pieces = false; r = await judge(); } finally { ST.TIE.pieces = true; } return r.bad.some(t => /Guild Quarter/.test(t)); }
+export async function canary(){ const ST = await imp('src/view/steady.js'); let r, r2; try { ST.TIE.pieces = false; r = await judge(); ST.TIE.pieces = true; ST.TIE.seated = false; r2 = await judge(); } finally { ST.TIE.pieces = ST.TIE.seated = true; } return r.bad.some(t => /Guild Quarter/.test(t)) && r2.bad.some(t => /beside a sitter/.test(t)); }
 if (import.meta.url === 'file://' + process.argv[1]){ for (const f of await world()) console.log(f.sev, f.text); console.log('canary caught:', await canary()); process.exit(); }
