@@ -34,6 +34,17 @@ const room = (p, js) => p.evaluate(js => { const q = window.__iq, R = q.run, f =
   if (rm) for (let y = rm.y - 1; y <= rm.y + rm.h; y++) for (let x = rm.x - 1; x <= rm.x + rm.w; x++) R.explored[y*R.d.W + x] = 1; R.cam = [f.x, f.y]; q.zoom(.8, 'run'); return f.name || f.kind; }, js);
 (async () => { const b = await pw.chromium.launch(); const [A, B] = await Promise.all([open(b, PORT, 'new'), open(b, PORT + 1, 'before')]);
   const sites = SITES.length ? SITES : await pick(A); log(`sites ${sites}`);
+
+  // 449: a trickster's shadow copies and a warlock's greater fiend, on well dressed heroes, new beside before
+  try { const site = sites[0]; for (const [t, p] of [['new', A], ['before', B]]){ await start(p, site, false); await tick(p, 40);
+      for (const [k, cls, sub, sid] of [['copies', 'rogue', 'trickster', 'x_faces'], ['copies-lasting', 'rogue', 'trickster', null], ['twins', 'rogue', 'trickster', 'g_twins'], ['mage-images', 'mage', null, 'm_images'], ['fiend', 'warlock', 'demonologist', 's_greater']]){
+        const r = await p.evaluate(async ([cls, sub, sid]) => { const q = window.__iq, R = q.run, v = q.view, H = R.heroes, me = H[1], f = R.foes.find(f => f.alive), S = await import('/src/sim/skills.js'), LV = await import('/src/sim/pathforms.js'); q.setSpeed(0); q.hud.modal = null;
+          if (!window.__orig) window.__orig = 1; const [cx, cy] = [H[0].x, H[0].y]; H.forEach((h, i) => { if (h !== me){ h.x = h.px = cx - 3; h.y = h.py = cy + i*.6; } h.spirits = null; h.evade = null; });
+          me.cls = cls; me.sub = sub; me.lv = Math.max(me.lv || 1, 60); if (sub && LV.formOf) try { me.formId = (LV.formOf(me) || {}).id || me.formId; } catch (e){} me.x = me.px = cx; me.y = me.py = cy; me.facing = 1; f.x = f.px = cx + 2.4; f.y = f.py = cy - .6; f.aware = true; R.inFight = true; R.cam = [cx + .6, cy];
+          v.fx = []; v.nums = []; if (sid){ R.events = [{type: 'skill', id: me.id, name: S.skillOf(sid).name, sid, x: me.x, y: me.y, tx: f.x, ty: f.y}]; v.ingest(R); R.events = []; for (const e of v.fx) if (e.k === 'skillfx') e.t = e.life*.45; window.__fx = v.fx.filter(e => e.k === 'skillfx'); }
+          else { me.evade = {until: R.t + 60}; me.spirits = {until: R.t + 60, next: R.t + 60, dm: 1, sid: 'x_faces', images: true}; } q.zoom(2.5, 'run'); return `${(window.__fx || []).length} effects, ${me.name} as ${cls} ${sub || ''}`; }, [cls, sub, sid]);
+        await p.waitForTimeout(700); await p.evaluate(() => { for (const e of window.__fx || []) e.t = e.life*.45; }); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const im = (await p.screenshot({type: 'jpeg', quality: 85, clip: {x: 41, y: 260, width: 320, height: 300}})).toString('base64'); for (let j = 0; j < im.length; j += 6000) console.log(`PIC:${k}-${t}:${im.slice(j, j + 6000)}`); log(`${k} ${t}: ${r}`); } } } catch (e){ log(`copies FAILED ${String(e.stack || e).slice(0, 600)}`); }
   for (const site of sites){ try {
       log(`${site} rift ${await start(A, site, true)}; before ${await start(B, site, false)}`);
       await tick(A, 40); await hold(A, false); await A.waitForTimeout(600); await shot(A, `${site}-reveal`); await hold(A, true);
