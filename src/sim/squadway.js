@@ -104,7 +104,7 @@ export function wayBack(g, q){ const T = q.trip, t = g.clock || 0, f = legAt(T.l
 /* a squad set on its way to a hunt: its trip (or, while it finishes a dungeon, the trip after it, q.huntNext), home again
    by the roads from dest after done; returns the trip */
 export function setWay(g, W, dest, party, seed, done, extra){
-  const q = W.q, riders = W.kind !== 'hall' && W.kind !== 'after' && q.trip ? (q.trip.party || q.members).filter(n => q.members.includes(n) && !party.includes(n)) : [];      /* (the hurt ride along rather than vanish home, 28 Nov) */
+  const q = W.q, riders = W.kind !== 'hall' && q.trip ? (q.trip.party || q.members).filter(n => q.members.includes(n) && !party.includes(n)) : [];      /* (the hurt ride along rather than vanish home, 28 Nov; and from a dungeon too, with those the hunt has no room for, 441) */
   party = party.concat(riders); const back0 = homeBefore(g, q), home = pathBetween('hall', dest, g), back = home ? withNights(reversePath(home), hourOfClock(done)) : null;
   const trip = Object.assign({hunt: true, dest, party, seed, start: W.start, arrive: W.arrive, done: Math.max(done, W.arrive), end: 0, path: W.path, legs: W.legs, pathB: home ? reversePath(home).map(z => z.slice(0, 2)) : null, legsB: back ? back.legs || null : null, settled: true, way: W.word, wayKind: W.withCo ? 'co' : W.kind}, riders.length ? {riders} : {}, back0 ? {back0} : {}, extra || {});      // (riders ride along and never fight: sim/wear.js wearFaults)
   trip.end = trip.done + (back ? legHours(g, back) : 0)*HOUR; markOwn(trip);      /* (a squad the player sent himself: own: 1, sim/sentby.js) */
