@@ -556,8 +556,9 @@ export function campModels(MODELS, MAT, P){
     return {w: 1, h: 1, solids: s}; };
   // a harness post: a peg post hung with a collar, bridles and a coiled lead
   MODELS.cx_harnesspost = (lk) => { const s = [];
-    s.push(post(.5, .5, 21, 'oak', 1.2)); for (const [a, z] of [[0, 18], [1.57, 15], [3.14, 12]]) s.push(rod([.5, .5, z], [.5 + Math.cos(a)*.22, .5 + Math.sin(a)*.22, z + .6], .4, 'oak', NL));
-    s.push(ell(.72, .5, 15.6, .05, .16, 3.2, 'leather'), ell(.73, .5, 15.6, .03, .1, 2, 'cx_mud', NN), rod([.5, .72, 15], [.5, .74, 9], .3, 'leather', NL), rod([.28, .5, 12], [.26, .52, 6], .3, 'leather', NL), cyl(.26, .52, .08, 5, 6, 'rope', NL));
+    s.push(rod([.5, .5, 0], [.5, .5, 21], 1.7, 'oak'), rod([.1, .5, 18.6], [.96, .5, 18.6], 1.1, 'oak'));      // a post and crossbar
+    s.push(ell(.24, .6, 11.4, .22, .07, 7, 'russet', {cut: [ell(.24, .6, 11, .11, .3, 4.4, 'russet')]}), rod([.17, .68, 6], [.12, .68, 15], .5, 'brass', NL), rod([.31, .68, 6], [.36, .68, 15], .5, 'brass', NL));      // a horse collar hung on one arm
+    for (const [x, d] of [[.72, 5], [.82, 9], [.92, 6.4]]) s.push(rod([x, .56, 18.6], [x, .56, d], .55, 'leather', NL)); s.push(rod([.72, .56, 5], [.92, .56, 6.4], .5, 'leather', NL), sph(.82, .57, 9, 1.1, 'brass', NL));      // reins on the other
     return {w: 1, h: 1, solids: s}; };
   // a fodder bin: a lidded box of oats, its lid up, the scoop on it, a nosebag hung from its corner
   MODELS.cx_fodderbin = (lk) => { const s = [];

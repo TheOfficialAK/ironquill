@@ -357,8 +357,8 @@ export function hallModels(MODELS, MAT, P){
     s.push(cyl(1.6, .6, .15, 10.4, 11.4, 'hx_copper'), cyl(1.6, .6, .13, 11.4, 12.2, 'black'));
     return {w: 2, h: 1, solids: s}; };
   // the meal ark: a lidded flour chest, a sack slumped on it, a scoop
-  MODELS.hx_flourbin = () => { const s = [box(.1, .15, 0, .9, .85, 8, 'wood'), gable(.06, .1, .94, .9, 8, 9.6, 'x', 'wood')]; for (const x of [.12, .84]) s.push(box(x, .15, 0, x + .04, .85, 8.4, 'oak', NL));
-    s.push(ell(.6, .5, 12, .2, .18, 2.8, 'sackcloth'), ell(.6, .5, 14.6, .08, .07, .9, 'sackcloth', NL), cyl(.25, .6, .07, 9.4, 10, 'cream', NL));
+  MODELS.hx_flourbin = () => { const s = [box(.08, .22, 0, .92, .86, 9, 'wood', {cut: [box(.15, .29, 6, .85, .79, 20, 'oak')]}), ell(.5, .54, 7.6, .32, .23, 2.6, 'white', NL), box(.08, .14, 9, .92, .2, 16, 'wood')]; for (const x of [.08, .84]) s.push(box(x, .86, 0, x + .08, .87, 9, 'oak', NL));      // its lid up at the back, heaped white inside
+    s.push(rod([.6, .56, 10], [.76, .76, 14], .7, 'newwood', NL), box(.36, .86, 2.6, .64, .875, 6.6, 'cream', NL));      // a scoop stood in it
     return {w: 1, h: 1, solids: s}; };
   // the smoke rack: hams, sausages and flitches hung from a frame over a salting trough
   MODELS.hx_hamrack = () => { const s = [box(.08, .44, 0, .16, .56, 24, 'oak'), box(.84, .44, 0, .92, .56, 24, 'oak'), box(.06, .42, 22, .94, .58, 23.2, 'oak')];
@@ -554,10 +554,9 @@ export function hallModels(MODELS, MAT, P){
 
   /* =================== the estate: the stables, the yard, the grounds =================== */
   // the saddle rack (2x1): saddles astride their rails, stirrups hung, a blanket over one
-  MODELS.hx_saddlerack = (lk) => { const s = []; for (const x of [.1, 1, 1.9]) s.push(box(x - .05, .4, 0, x + .05, .6, 13, 'oak'));
-    for (const z of [6, 12]) s.push(box(.05, .45, z - .8, 1.95, .55, z, 'oak', NL));
-    for (const [x, z, m] of [[.55, 6, 'leather'], [1.45, 6, 'russet'], [.55, 12, 'russet'], [1.45, 12, 'leather']]){ s.push(ell(x, .5, z + .6, .3, .26, 1.8, m), ell(x - .2, .5, z + 1.8, .07, .16, 1, m, NL), box(x - .02, .2, z - 4, x + .02, .24, z, 'iron', NN)); }
-    if (lk & 1) s.push(box(1.2, .24, 9, 1.7, .76, 12.6, 'navy', NL)); return {w: 2, h: 1, solids: s}; };
+  MODELS.hx_saddlerack = (lk) => { const s = []; for (const x of [.08, 1.92]) for (const y of [.3, .7]) s.push(rod([x, y, 0], [x, .5, 9.5], 1.1, 'oak')); s.push(rod([.02, .5, 9.5], [1.98, .5, 9.5], 1.8, 'wood'));      // one long rail on trestle legs
+    for (const [x, m] of [[.52, 'leather'], [1.46, 'russet']]){ s.push(cyl(x, .5, .001, 0, .1, m, NN), ell(x, .5, 11, .3, .2, 1.9, m), ell(x - .24, .5, 13, .07, .19, 2.2, m), ell(x + .24, .5, 12.8, .06, .1, 1.8, m), box(x - .15, .68, 4.4, x + .13, .73, 11.2, m), rod([x, .74, 7], [x, .74, 2.6], .4, 'leather', NL), box(x - .06, .73, .8, x + .06, .76, 2.6, 'steel', NL)); }      // seat, high cantle, pommel, flap and stirrup
+    if (lk & 1) s.push(box(.96, .24, 10.4, 1.08, .78, 11.4, 'navy', NL), box(.96, .72, 3, 1.08, .78, 11, 'navy', NL)); return {w: 2, h: 1, solids: s}; };
   // the tack chest: a chest of oiled leather and brass, a brush and a curry comb on its lid
   MODELS.hx_tackchest = () => { const s = [box(.1, .25, 0, .9, .75, 7, 'russet'), gable(.08, .23, .92, .77, 7, 8, 'x', 'leather')]; for (const x of [.2, .8]) s.push(box(x - .03, .24, 0, x + .03, .76, 7.6, 'brass', NL));
     s.push(box(.25, .4, 7.8, .45, .6, 8.6, 'oak', NL), box(.55, .35, 7.8, .75, .55, 8.4, 'iron', NL)); return {w: 1, h: 1, solids: s}; };
@@ -1176,10 +1175,10 @@ export function hallModels(MODELS, MAT, P){
   // the shaving stand: a turned pole with a looking glass on its arm at the eye, a basin in its ring below, the razor and
   // strop hung from it
   MODELS.hx_shavingstand = (lk) => { const s = [];
-    for (const a of [.4, 2.5, 4.6]) s.push(rod([.5 + Math.cos(a)*.28, .5 + Math.sin(a)*.28, 0], [.5, .5, 2], .5, 'oak', NL));
-    s.push(cyl(.5, .5, .04, 2, 22, 'oak'), cyl(.5, .5, .2, 11, 11.6, 'brass', NL), cone(.5, .5, .1, .2, 11, 12.6, 'hx_pewter', {cut: [cone(.5, .5, .06, .16, 11.6, 13.4, 'hx_pewter')]}));
-    s.push(box(.36, .44, 18, .64, .5, 22, 'oak'), box(.38, .5, 18.3, .62, .51, 21.7, 'lampglass', NN), sph(.5, .5, 22.6, .6, 'oak', NL));
-    s.push(box(.56, .5, 13, .6, .54, 17, 'leather', NN), rod([.44, .54, 16], [.4, .54, 14.6], .25, 'steel', NN));
+    for (const a of [.8, 2.4, 3.9, 5.5]) s.push(rod([.5 + Math.cos(a)*.3, .5 + Math.sin(a)*.3, .6], [.5, .5, 4], .9, 'oak', NL));
+    s.push(cyl(.5, .5, .055, 2, 21, 'oak'), cyl(.5, .5, .24, 9.4, 10.4, 'wood'), cone(.5, .5, .14, .24, 10.4, 13, 'white', {cut: [cone(.5, .5, .1, .2, 11, 13.6, 'white')]}), cyl(.5, .5, .18, 11, 12.2, 'water', NN));      // a bowl of water on its shelf
+    s.push(ell(.5, .5, 18, .22, .05, 4.4, 'brass'), ell(.5, .55, 18, .17, .02, 3.4, 'lampglass', NL));      // a round glass above it
+    s.push(box(.7, .5, 7, .8, .62, 13.4, 'cream', NL));
     return {w: 1, h: 1, solids: s}; };
   // the hip bath: a high-backed copper bath of hot water, a towel over its rim, a can by it for the water
   MODELS.hx_hipbath = (lk) => { const s = [];

@@ -312,9 +312,9 @@ export function fieldModels(MODELS, MAT, P){
     for (let k = 0; k < 5; k++) s.push(slab(.2 + hh(k, 1, sd)*1.6, hh(k, 2, sd) < .5 ? .12 : .88, 0, .1, .08, 2.6, hh(k, 3, sd)*TAU, .3, 0, 'rstone'));
     return {w: 2, h: 1, solids: s}; };
   // a column's drums (1x1): a toppled column's base on its plinth, broken off ragged, a drum rolled at its foot
-  MODELS.fx_drums = (v, sd) => { const s = [box(.12, .12, 0, .88, .88, 2.4, 'marble'), cyl(.5, .45, .3, 2.4, 9, 'marble'), cone(.5, .45, .3, .26, 9, 10.5, 'marble', NL)];
-    for (let k = 0; k < 5; k++) s.push(cone(.5 + Math.cos(k*1.26)*.22, .45 + Math.sin(k*1.26)*.22, .05, .02, 9, 11.5 + hh(k, 1, sd)*2, 'lime', NL));
-    s.push(rod([.2, .88, 3.6], [.75, .9, 3.6], 3.4, 'marble'), ell(.5, .45, 10, .12, .1, .6, 'lichen', NL)); return {w: 1, h: 1, solids: s}; };
+  MODELS.fx_drums = (v, sd) => { const s = [box(.1, .06, 0, .84, .8, 2.4, 'marble'), cyl(.46, .42, .27, 2.4, 13, 'marble', {cut: [obox([.35, .5, 18.6], [.95, 0, .31], [0, 1, 0], [-.31, 0, .95], 14, 12, 7, 'marble')]})];      // the stump of a fluted shaft, broken off aslant
+    for (const a of [.1, .55, 1, 1.45, 1.9, -.35]) s.push(rod([.46 + Math.cos(a)*.27, .42 + Math.sin(a)*.27, 3], [.46 + Math.cos(a)*.27, .42 + Math.sin(a)*.27, 8.4], .5, 'stone', NL));
+    s.push(rod([.42, .94, 3], [.92, .82, 3], 3, 'marble')); return {w: 1, h: 1, solids: s}; };
   // a fallen column (3x1): its shaft down in three drums along x, the capital rolled off at the end, the base on its plinth
   MODELS.fx_fallencol = (v, sd) => { const s = [box(.06, .14, 0, .78, .86, 2.6, 'marble'), cyl(.42, .5, .3, 2.6, 8, 'marble'), ell(.42, .5, 8, .2, .18, 1.4, 'lime', NL)];
     for (let k = 0; k < 3; k++){ const x0 = .82 + k*.62 + hh(k, 1, sd)*.04; s.push(rod([x0, .5 + (hh(k, 2, sd) - .5)*.08, 5.4], [x0 + .58, .5 + (hh(k, 3, sd) - .5)*.08, 5.4], 5.4, 'marble')); }
@@ -348,18 +348,18 @@ export function fieldModels(MODELS, MAT, P){
     for (let k = 0; k < 6; k++) s.push(sph(.5 + hh(k, 2, sd)*2, .5 + hh(k, 3, sd), .5, 1.1, 'soot', NLS));
     return {w: 3, h: 2, solids: s}; };
   // a wrecked cart (2x1): a cart tipped on its side off the road, one wheel off and lying flat, its load of sacks spilled
-  MODELS.fx_wreckcart = (v, sd) => { const s = [];
-    s.push(obox([1, .42, 6.2], [1, 0, 0], [0, .17, .985], [0, -.985, .17], .72*K, .2*K, 5.4, 'wood'), rod([.38, .62, 1], [1.62, .62, 1], 1, 'oak'));
-    s.push(cyl(.55, .8, .3, 0, 1.2, 'wood', {cut: [cyl(.55, .8, .24, -1, 3, 'wood')]}), cyl(.55, .8, .06, 0, 1.6, 'oak', NL));      // the wheel come off, lying flat
-    s.push(obox([1.45, .16, 6.4], [1, 0, 0], [0, 1, 0], [0, 0, 1], .3*K, .04*K, 6.2, 'wood', {cut: [obox([1.45, .16, 6.4], [1, 0, 0], [0, 1, 0], [0, 0, 1], .24*K, .2*K, 5, 'wood')]}));      // the other wheel still on, upright
-    s.push(rod([1.8, .5, 2], [1.96, .9, .5], .9, 'oak'));      // the shafts
-    for (let k = 0; k < 3; k++) s.push(ell(.3 + k*.3, .88 - k*.03, 1.4, .14, .08, 1.6, 'burlap', NL));
-    return {w: 2, h: 1, solids: s}; };
+  MODELS.fx_wreckcart = (v, sd) => { const s = [], ax = [[1, 0, 0], [0, .97, .24], [0, -.24, .97]], at = (x, y, z) => [x, y*.97 - z/K*.24, y*K*.24 + z*.97];      // the bed tipped over on its near side
+    const P = (x, y, z) => { const p = at(x, y - .75, z); return [p[0], p[1] + .72, p[2] + 6.4]; };
+    s.push(obox(P(.95, .4, 0), ...ax, .8*K, .32*K, 1.1, 'wood')); for (const y of [.1, .7]) s.push(obox(P(.95, y, 3.4), ...ax, .8*K, .03*K, 3.2, 'newwood')); for (const x of [.17, 1.73]) s.push(obox(P(x, .4, 2.6), ...ax, .03*K, .32*K, 2.6, 'newwood'));      // an open tray of planks, its boards up on four sides
+    for (const x of [.5, .95, 1.4]) s.push(obox(P(x, .4, 1.2), ...ax, .4, .3*K, .3, 'oak', NL));
+    const w = [1.45, .92, 5.8], R = 5.2; for (let k = 0; k < 10; k++){ const a = k/10*TAU, b = (k + 1)/10*TAU; s.push(rod([w[0] + Math.cos(a)*R/K, w[1], w[2] + Math.sin(a)*R], [w[0] + Math.cos(b)*R/K, w[1], w[2] + Math.sin(b)*R], 1.1, 'oak')); if (k % 2) s.push(rod(w, [w[0] + Math.cos(a)*R/K, w[1], w[2] + Math.sin(a)*R], .6, 'oak', NL)); } s.push(sph(...w, 1.6, 'iron', NL));      // one wheel still on
+    const f = [.34, .84]; for (let k = 0; k < 10; k++){ const a = k/10*TAU, b = (k + 1)/10*TAU; s.push(rod([f[0] + Math.cos(a)*.27, f[1] + Math.sin(a)*.27, 1], [f[0] + Math.cos(b)*.27, f[1] + Math.sin(b)*.27, 1], 1, 'oak')); if (k % 2) s.push(rod([...f, 1], [f[0] + Math.cos(a)*.27, f[1] + Math.sin(a)*.27, 1], .5, 'oak', NL)); }      // the other come off, lying flat
+    s.push(ell(.86, .98, 1.8, .15, .1, 2.4, 'burlap')); return {w: 2, h: 1, solids: s}; };
   // a broken wheel (1x1): a cart wheel with spokes gone, leant against a stone
-  MODELS.fx_brokenwheel = (v, sd) => { const s = []; rock(s, .5, .3, .26, .2, 6, 'rstone3', sd, 8);
-    const c = [.5, .48, 7.4], R = 6.6; for (let k = 0; k < 12; k++){ if (k === 4 || k === 5) continue; const a0 = k/12*TAU, a1 = (k + 1)/12*TAU; s.push(rod([c[0] + Math.cos(a0)*R/K, c[1] + .02, c[2] + Math.sin(a0)*R], [c[0] + Math.cos(a1)*R/K, c[1] + .02, c[2] + Math.sin(a1)*R], .8, 'wood', NL)); }
-    for (let k = 0; k < 6; k++){ if (k === 2) continue; const a = k/6*TAU; s.push(rod([c[0], c[1], c[2]], [c[0] + Math.cos(a)*R*.95/K, c[1], c[2] + Math.sin(a)*R*.95], .4, 'wood', NL)); }
-    s.push(rod([c[0], c[1] - .04, c[2]], [c[0], c[1] + .06, c[2]], 1.4, 'oak'), rod([.5, .74, .4], [.8, .8, .4], .4, 'wood', NL));
+  MODELS.fx_brokenwheel = (v, sd) => { const s = []; rock(s, .42, .22, .22, .14, 4, 'rstone3', sd, 6);
+    const c = [.5, .56, 7.5], R = 6.8; for (let k = 0; k < 12; k++){ if (k === 1) continue; const a0 = k/12*TAU, a1 = (k + 1)/12*TAU; s.push(rod([c[0] + Math.cos(a0)*R/K, c[1], c[2] + Math.sin(a0)*R], [c[0] + Math.cos(a1)*R/K, c[1], c[2] + Math.sin(a1)*R], 1, 'wood')); }      // a stretch of the rim gone
+    for (let k = 0; k < 6; k++){ const a = k/6*TAU, L = k === 1 ? .4 : .95; s.push(rod([c[0], c[1], c[2]], [c[0] + Math.cos(a)*R*L/K, c[1], c[2] + Math.sin(a)*R*L], .55, 'newwood', NL)); }
+    s.push(rod([c[0], c[1] - .04, c[2]], [c[0], c[1] + .1, c[2]], 1.4, 'iron'), rod([.62, .9, .8], [.94, .74, .8], .8, 'newwood', NL));
     return {w: 1, h: 1, solids: s}; };
 
   /* ------------------------------------------------------------------ the hunt */
@@ -702,9 +702,9 @@ export function fieldModels(MODELS, MAT, P){
     s.push(obox([1.7, 1.6, 4], nrm([1, -1, 0]), nrm([.3, .3, 1]), nrm(cross(nrm([1, -1, 0]), nrm([.3, .3, 1]))), .22*K, .2*K, .5, (v & 1) ? 'red' : 'blue'));
     return {w: 2, h: 2, solids: s}; };
   // a sword grave (1x1): a single fighter's grave, a sword driven in for its cross, a helm hung on the hilt
-  MODELS.fx_swordgrave = (v, sd) => { const s = [ell(.5, .6, 0, .3, .36, 3, 'earth'), rod([.5, .3, 0], [.5, .3, 16], .55, 'steel'), rod([.38, .3, 12], [.62, .3, 12], .55, 'iron'), sph(.5, .3, 16.6, .7, 'iron', NL), ell(.5, .3, 13.6, .1, .09, 2.2, 'iron')];
-    for (let k = 0; k < 6; k++) s.push(sph(.5 + Math.cos(k)*.26, .62 + Math.sin(k)*.3, .8, 1.1, 'rstone2', NL));
-    s.push(ell(.5, .65, 2.4, .12, .1, 1, 'flowers', NL)); return {w: 1, h: 1, solids: s}; };
+  MODELS.fx_swordgrave = (v, sd) => { const s = [ell(.5, .6, 0, .32, .38, 3.4, 'earth'), box(.45, .2, 0, .55, .25, 12.6, 'steel'), box(.485, .25, 0, .515, .26, 12, 'pale', NL), box(.28, .18, 12.4, .72, .27, 14, 'gold'), rod([.5, .225, 14], [.5, .225, 16.2], .9, 'leather'), sph(.5, .225, 16.6, 1.2, 'gold')];      // a broad blade stood at its head, its hilt a cross
+    for (let k = 0; k < 9; k++) s.push(sph(.5 + Math.cos(k*.7)*.34, .62 + Math.sin(k*.7)*.38, .9, 1.7, 'rstone2'));
+    s.push(ell(.5, .7, 3.4, .15, .13, 1.6, 'flowers', NL)); return {w: 1, h: 1, solids: s}; };
   // the wrack of a fight (1x1): broken spears, a split shield, an arrow-stuck helm, left where they fell
   MODELS.fx_wrack = (v, sd) => { const s = [cyl(.36, .44, .2, 0, .8, (v & 1) ? 'red' : 'navy'), box(.32, .26, .8, .4, .6, 1, 'iron', NL)];
     s.push(rod([.1, .8, .6], [.9, .6, .6], .5, 'wood'), rod([.6, .2, .6], [.92, .45, .6], .5, 'wood', NL), cone(.92, .45, .03, .005, .3, 1.2, 'iron', NL), ell(.7, .75, 1.6, .12, .1, 2, 'iron'));
