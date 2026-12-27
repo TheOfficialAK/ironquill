@@ -59,13 +59,13 @@ const room = (p, js) => p.evaluate(js => { const q = window.__iq, R = q.run, f =
       r = await until(A, `R.result || R.state === 'won'`, 4000); log(`${site} end: ${r}`);
     } catch (e){ log(`${site} FAILED ${String(e).slice(0, 400)}`); } }
   // the realm map: a rift found shows red there
-  try { await A.evaluate(async s => { const q = window.__iq, RR = await import('/src/sim/redrift.js'), Re = await import('/src/sim/realm.js'); q.run = null; q.hud.showResult = null; const F = RR.fixRed(q.guild); F.sites[s] = {k: 1.7, runs: 1, first: 1e6, last: 1e6, won: 1}; q.guild.clock = Math.max(q.guild.clock, 0);
+  try { await A.evaluate(async s => { const q = window.__iq, RR = await import('/src/sim/redrift.js'), Re = await import('/src/sim/realm.js'); q.run = null; q.hud.showResult = null; q.hud.modal = null; const F = RR.fixRed(q.guild); F.sites[s] = {k: 1.7, runs: 1, first: 1e6, last: 1e6, won: 1}; q.guild.clock = Math.max(q.guild.clock, 0);
       const st = q.guild.realm.redrift.sites[s]; st.first = st.last = Math.floor((q.guild.clock || 0)/1800) + 1; q.hud.open({k: 'realm'}); await new Promise(r => setTimeout(r, 2500)); const m = q.realmMap, x = Re.siteById(s); m.follow = false; m.glide = null; m.focus(x.x, x.y); }, sites[0]);
-    await A.waitForTimeout(2500); await shot(A, 'map'); } catch (e){ log(`map FAILED ${String(e).slice(0, 400)}`); }
+    await A.waitForTimeout(2500); await sheet2(A, 'map'); } catch (e){ log(`map FAILED ${String(e).slice(0, 400)}`); }
 
   // 449's other parts: a large and a grand dungeon's quiet frame on the map, WHO COMES WITH YOU, the guide's page, What's New
   try { const big = await A.evaluate(async () => { const q = window.__iq, Re = await import('/src/sim/realm.js'), T = await import('/src/sim/trip.js'), BR = await import('/src/sim/bring.js'); q.hud.showResult = null; delete q.guild.realm.redrift; const L = Re.SITES.filter(s => !s.north && !s.dyn && !s.late && T.largeSite && T.largeSite(s)); for (const s of L){ const st = q.guild.realm.sites[s.id] || (q.guild.realm.sites[s.id] = {}); st.charted = st.known = true; }
-      const s = L.find(s => !BR.bringWhy(q.guild, s)) || L[0]; const m = q.realmMap; m.follow = false; m.glide = null; m.focus(s.x, s.y); return s.id; }); log(`large: ${big}`); await A.waitForTimeout(2500); await shot(A, 'large-frame');
+      const s = L.find(s => !BR.bringWhy(q.guild, s)) || L[0]; const m = q.realmMap; m.follow = false; m.glide = null; m.focus(s.x, s.y); return s.id; }); log(`large: ${big}`); await A.waitForTimeout(2500); await sheet2(A, 'large-frame');
     const sheet = async (k, m) => { await A.evaluate(m => { const q = window.__iq; q.hud.showResult = null; q.setSpeed(0); q.hud.open(m); }, m); await A.waitForTimeout(2000); const im = (await A.screenshot({type: 'jpeg', quality: 80})).toString('base64'); for (let j = 0; j < im.length; j += 6000) console.log(`PIC:${k}:${im.slice(j, j + 6000)}`); };
     await sheet('who-comes', {k: 'bring', site: big, back: 'realm'}); await sheet('whats-new', {k: 'changelog'}); await A.evaluate(() => { window.__iq.hud.modal = null; window.__iq.hud.openHandbook('dungeonkinds'); }); await A.waitForTimeout(1500); await sheet2(A, 'guide');
   } catch (e){ log(`the rest FAILED ${String(e).slice(0, 400)}`); }
