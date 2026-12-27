@@ -4,7 +4,7 @@
 // are read from the module its fn calls (ALIAS: the import name to the file), see tools/police/deps.mjs.
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execSync, execFileSync } from 'child_process';
 import { ROOT, F } from './lib.mjs';
 import * as CML from './commentlint.mjs';
 import * as DLINT from './drawlint.mjs';      /* the drawing lint and the frame budgets' reach (iq-m5-405) */
@@ -556,7 +556,7 @@ export function registry(o = {}){
     /* every scene held to its stated frame budget before every deploy (iq-m5-405; the user, 12 Dec: "make it so the game constantly checks that this doesn't happen ever again"): the places and their weather, and every town, src/view/framebudget.js */
     ['tools', 'release checks: the places\' frames, rain, snow and night', () => tools('scenes', 'places')], ['tools', 'release checks: every town\'s frames, the south', () => tools('scenes', 'towns:south')], ['tools', 'release checks: every town\'s frames, the north', () => tools('scenes', 'towns:north')],
     ...['iPhone 17 Pro', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 17 Pro Max', 'iPhone 17 Pro installed', 'iPhone 17 Pro app'].map(ph => ['tools', `release checks: the UI audit, ${ph}`, () => tools('ui', ph)])];      /* (one phone a check, side by side on GitHub: the release checks had been the slowest of all, iq-m5-402) */
-  function tools(part, phone){ const out = [], sh = c => { try { return execSync(c, {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 3600000}); } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
+  function tools(part, phone){ const out = [], sh = c => { try { return execFileSync('timeout', ['-k', '60', '3600', 'sh', '-c', c], {cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}); /* (449: the whole of it stopped at the hour. Node's own limit stopped only the shell, and the tool with its browser ran on under the next reading: a raid's work read twice what it was) */ } catch (e) { return String(e.stdout || '') + String(e.stderr || ''); } };
     if (part === 'core'){
     { const dt = sh('node tools/determinism.mjs'), det = (dt.match(/\bsame\b/g) || []).length; if (det < 16 || /DIFFERENT/.test(dt)) out.push(F('error', 'determinism', `tools/determinism.mjs printed "same" ${det} times (16 expected, quest dungeons included): a replay differs from the run it replays.`, 'tools/determinism.mjs')); }
     { const txt = sh('node tools/raiddet.mjs'), rd = (txt.match(/\bsame\b/g) || []).length, lines = txt.split('\n').filter(l => /^\d+ /.test(l)).length, bad = /differ|DIFF|mismatch/i.test(txt);      // every raid case must replay the same, however many there are (four since the winged Quarter, iq-m5-049)
