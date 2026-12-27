@@ -249,7 +249,7 @@ const LEADS = ['an old map, a cross marked deep in the hills.', 'a letter about 
 const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: 'bread, still good', torch: 'a torch', pot_mp: 'a mana draught', bomb: 'a fire pot', rope: 'a coil of good rope', antidote: 'a remedy', scroll: 'an old scroll'};
 
 const WALK = .72;
-const BRISK = {k: 1.3, far: 9};      // a large floor's long stretches of seen ground walked briskly: how much, and past how many paces
+const BRISK = {k: 1.3, far: 9, give: 5};      // a large floor's long stretches of seen ground walked briskly: how much, past how many paces, and how much looser each one's gap then is (walkStep)
 /* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
 const FLOOR_LONG = 1.5;      // a floor's time given longer since fights were given their length (sim/blows.js, 11 Dec 2026)
 export const floorMax = (idx, grand, gen) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0)) * (grand && gen >= LARGE.gen ? LARGE.time[Math.min(2, grand)] : 1) * FLOOR_LONG;      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
@@ -4036,7 +4036,8 @@ function walkStep(run, heroes){
     // the leader to wait for them); one a step ahead of their slot stands for it rather than walking back to it
     w.onT = w.sv > WALK_TUNE.onSv ? (w.onT || 0) + DT : 0;
     const on = WALK_TUNE.file && w.onT > w.react, ahead = WALK_TUNE.file && dd < 1.5 && w.fd && (h.x - tx)*w.fd[0] + (h.y - ty)*w.fd[1] > .15;
-    const want = ahead || (!on && (dd <= w.dz*.6 || (w.v < .05 && w.wait < w.react))) ? 0 : Math.min(base*(dd > 2.5 ? 1.5 : 1.3), Math.max(on ? 0 : base*.3, w.sv*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph)) + (dd - w.dz*.5 - (on ? WALK_TUNE.give*Math.sin(run.t*w.br*WALK_TUNE.giveRate + w.bph) : 0))*WALK_TUNE.gain));      // (under way each one's gap gives and takes a little in their own time, so no two walk in lockstep)
+    const bk = Math.max(1, Math.min(BRISK.k, w.sv/Math.max(.1, CLASSES[L.cls].speed*WALK)));      // (447: how briskly the leader goes: at 1.3 he went at the followers' own ceiling, so all of them walked at that one speed, in step; they have the same room over him as at a walk)
+    const want = ahead || (!on && (dd <= w.dz*.6 || (w.v < .05 && w.wait < w.react))) ? 0 : Math.min(base*bk*(dd > 2.5 ? 1.5 : 1.3), Math.max(on ? 0 : base*.3, w.sv*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph)) + (dd - w.dz*.5 - (on ? WALK_TUNE.give*(1 + (bk - 1)*BRISK.give)*Math.sin(run.t*w.br*WALK_TUNE.giveRate + w.bph) : 0))*WALK_TUNE.gain));      // (under way each one's gap gives and takes a little in their own time, so no two walk in lockstep)
     w.v += Math.max(-w.acc*1.6*DT, Math.min(w.acc*DT, want - w.v));
     if (w.v > .03) moveToward(run, h, tx, ty, w.v, {near: .1, steer: w});
     else if ((walker(run, L).v < .1 || !WALK_TUNE.file) && w.r() < WALK_TUNE.look){ f.look = .8 + w.r()*1.8; h.facing = w.r() < .5 ? 1 : -1; }   // pause to look around
