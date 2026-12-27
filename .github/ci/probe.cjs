@@ -1,7 +1,7 @@
 // temporary (447, the skills and monsters rework): the same contract, seed and tick, before (BASE) and after, twice in the first fight. Not for main
 // start, after a win; the frame's cost against BASE (the build before) at the same tick. Taken out before the deploy run
 const pw = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process');
-const PORT = +(process.argv[2] || 8765), ROOT = path.join(__dirname, '../..'), BASE = process.env.BASE || '71d5c58f', SITES = ['palewatch', 'catacombs', 'ashfen'];
+const PORT = +(process.argv[2] || 8765), ROOT = path.join(__dirname, '../..'), BASE = process.env.BASE || '71d5c58fad7e15eb6ba6c7e7cc1bd01ad9da3385', SITES = ['palewatch', 'catacombs', 'ashfen'];
 const dir = path.join(ROOT, 'tools/savecorpus'), bd = fs.readdirSync(dir).sort((a, c) => a.localeCompare(c, undefined, {numeric: true})).reverse().find(d => fs.existsSync(path.join(dir, d, 'veteran.json.br')));
 const keys = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(path.join(dir, bd, 'veteran.json.br'))).toString()).keys;
 cp.execSync(`git init -q /tmp/base && cd /tmp/base && git fetch -q --depth 1 https://github.com/TheOfficialAK/ironquill ${BASE} && git checkout -q FETCH_HEAD`, {stdio: 'inherit'});
