@@ -43,7 +43,16 @@ export async function judge(o){ o = o || {}; const S = await imp(AT), G = o.GRAN
     if (iGF < 0 || iGF < iM || iGF > iD) bad.push('the great casts\' marks are not drawn on the floor under the warnings');
     if (iGR < 0 || iGR > iG0) bad.push('the room\'s turn is not drawn under the casts');
     if (iGG < 0 || iGG < iF) bad.push('the marks\' glow is not drawn after the casts'); }
+  bad.push(...await givesWay());
   return bad; }
+
+/* two great casts at once: the later one gives way to the first and keeps its own fewer strikes once the first is over (446:
+   it was handed its three or five strikes back with places for only one, and every frame failed till it ended) */
+let GIVES = 0;
+async function givesWay(){ const T0 = GIVES += 100, M = await imp('src/view/grandfx.js'), nil = () => g, g = new Proxy(function(){}, {get: (_, k) => k === 'canvas' ? {width: 402, height: 874} : k === 'warp' ? null : nil, set: () => true, apply: nil}), n0 = M.DECALS.length;
+  const cast = (f, t) => M.grand({g, f, now: T0 + t, S: (x, y) => [x*10, y*10], P: e => [e.x, e.y], R: ['#fff', '#fe8', '#fa4', '#840'], side: 'ours', foes: [], allies: [], live: 1, hand: [0, 0], tx: 50, ty: 50, hx: 0, hy: 0, k: f.t/f.life, run: null}, 3, 'fire');
+  const a = {t: 0, life: 1.4, seed: 1, tx: 5, ty: 5}, b = {t: 0, life: 1.4, seed: 2, tx: 6, ty: 6}; try { for (let now = 0; now < 4; now += .05){ if (now < 1.4){ a.t = now; cast(a, now); } if (now > 1 && now < 2.4){ b.t = now - 1; cast(b, now); } } return b.gw && b.gw.length === 1 ? [] : ['the later of two great casts did not give way']; }
+  catch (e){ return [`the later of two great casts fails to draw once the first is over (${e.message})`]; } finally { M.DECALS.length = n0; } }
 
 export async function data(){ const bad = await judge(), out = [];
   for (const b of bad.slice(0, 10)) out.push(F('error', 'grander casts', b, AT));

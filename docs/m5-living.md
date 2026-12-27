@@ -7822,6 +7822,7 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 - 443's festivals, 444's other events and 445's camps joined onto 442 and gone live as one build. Nothing in 438 to 442 touches the files they change; the offline shell and the docs clashed, both sides kept.
 - The flicker of two townsfolk by a stall in Greywater (the anti-flicker probe, 27 Dec) found and mended: somebody sat keeps exactly their place against the seat, but whoever stood within a hair of them was moved to the next place among the people on their feet each time a third came near or left, so they were drawn in front of the sitter, behind and in front again. They now stay the side of the sitter they were last drawn (`view/steady.js bySitters`, `TIE.seated`); view only; the case and its canary in `tools/police/tie437.mjs`. Played in Greywater over eight hours of the day (2,400 person-minutes): five such swaps before, none after; one more, two people truly passing each other at a stall, is right as it is.
 - The time-away check's last case starts from a fresh contract at its door (440's `3e486c3e`): the same things checked, the same limits.
+- Two great casts at once (an older fault, mended by 446's work): the later gives way to the first with places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - 441's last mends, not written down before: from level 38 a contract teaches our own heroes a twentieth less; a squad called to a hunt from inside a dungeon brings all its own (`sim/squadway.js setWay`, held by `tools/police/bonds332.mjs`).
 
 ## Bosses' lairs (446, view only)
@@ -7833,3 +7834,7 @@ party nears, at the latest in the sim's own opening beat (`rousing`). The lair h
 own that go out with its master. After the win each victor does something of their own for the seconds before the close.
 Nothing is saved, no line is added (the talk at the lair's door already covers it), no number of the sim is touched: the
 same contracts end alike with the module read every tick and without it. Work a frame level with the build before.
+
+## iq-m5-446: the release's own changes (27 Dec)
+- Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
+- The lairs in a real browser at iPhone 16 Pro size: a lair seen whole from its doorway, the fight's start and the win; the frame's work level with 445 on the same tick.
