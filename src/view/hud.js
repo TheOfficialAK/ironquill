@@ -223,7 +223,7 @@ import { gearVerdict, gainWord } from '../sim/verdict.js';
 import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
 import { heroTab, makeTab, rfBlocks, orderBlocks } from './forgehelp.js';      /* the forge from a hero's needs (442) */
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
-import { findLive, fateWords, matWords } from '../sim/haul.js';
+import { findLive, fateWords, fateSays, matWords } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { bestTitles } from '../sim/climb.js';      // titles of the Unending (R10 U8)
 import { friendsOf, friendName } from '../sim/friends.js';
@@ -4130,9 +4130,9 @@ export function haulRows(G, list){
         if (r.up != null && r.main) d = r.up;      /* the change the Steward judged it by, as it was fitted (sim/run.js fitGain card) */
         else if (hh){ const R0 = readFor(Object.assign({}, hh, {gear: Object.assign({}, hh.gear, {[r.slot]: r.old || undefined})}), it, r.slot); d = R0.ch[R0.main]; r = Object.assign({}, r, {main: R0.main}); }
         if (d != null && Math.abs(d) >= .0005){ ch = `: ${pctWord(d)} ${MAIN_WORD[r.main]}`; col = d > 0 ? GREEN : RED; } else d = null; }
-      line = r.at === 'worn' ? `${r.now || r.who} wears it${ch}` : `${r.who} wore it, now ${fateWords(r.at, r.info, MATERIALS)}`;
-      if (r.old) line += `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : fateWords(r.oldAt, r.oldInfo, MATERIALS)}${r.gems ? ', ' + r.gems : ''}`; if (r.at === 'worn' && !ch) col = CREAM; }
-    else { line = r.at === 'worn' ? `${r.now} wears it` : fateWords(r.at, r.info, MATERIALS).replace(/^./, c => c.toUpperCase()); col = HAUL_GRP[r.at] === 'salv' || HAUL_GRP[r.at] === 'sold' || r.at === 'cleared' ? FAINT : DIM; }
+      line = r.at === 'worn' ? `${r.now || r.who} wears it${ch}` : `${r.who} wore it at first; ${fateSays(r.at, r.info, MATERIALS)}`;
+      if (r.old) line += r.oldAt === 'cleared' ? `; the guild no longer has ${r.old.name}${r.gems ? ', ' + r.gems : ''}` : `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : fateWords(r.oldAt, r.oldInfo, MATERIALS)}${r.gems ? ', ' + r.gems : ''}`; if (r.at === 'worn' && !ch) col = CREAM; }
+    else { line = r.at === 'worn' ? `${r.now} wears it` : (r.at === 'cleared' ? fateSays(r.at) : fateWords(r.at, r.info, MATERIALS)).replace(/^./, c => c.toUpperCase()); col = HAUL_GRP[r.at] === 'salv' || HAUL_GRP[r.at] === 'sold' || r.at === 'cleared' ? FAINT : DIM; }
     return {it, who: r.who, name: it.name, line: line + '.', col, grp: HAUL_GRP[r.at] || 'other', d}; });
 }
 /* the haul's groups on the contract's closing card (the owner, 12 Dec: what happened to each piece, grouped) */
