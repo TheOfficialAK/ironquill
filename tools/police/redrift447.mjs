@@ -40,5 +40,7 @@ export async function data(){
       if (lts !== (f < 2 ? 1 : 2)) err(`A rift's floor ${f + 1} (grand ${grand}) has ${lts} of the rift's lieutenants, not ${f < 2 ? 1 : 2}.`, 'src/sim/dungeon.js');
       if (!(D.share > 0 && D.share <= 1)) err(`A rift's floor ${f + 1} (grand ${grand}) pays its ordinary foes ${D.share} of a kill, above the place's usual total.`, 'src/sim/dungeon.js'); } }
   const RS = fs.readFileSync(new URL('../../src/sim/run.js', import.meta.url), 'utf8'); if (!RS.includes("f.redLt ? [['leg', 1]]")) err('A rift lieutenant does not leave a sure legendary (the user, 27 Dec: "Every rift lieutenant").', 'src/sim/run.js');
+  if (!(R.anc && R.anc.grades.join() === '5,6' && R.anc.one >= 20 && R.anc.one <= 60)) err('A rift master\'s ancestral is not kept to Grades V and VI, or not rare (one in 20 to 60).');
+  if (!/const redAnc = foe\.boss && run\.red && RED\.anc\.grades\.includes\(run\.grade\)/.test(RS)) err('The rift master\'s rare ancestral is not drawn in sim/run.js dropLoot.', 'src/sim/run.js');
   const AW = fs.readFileSync(new URL('../../src/sim/away.js', import.meta.url), 'utf8'); if (!/if \(opts\.red\) opts = Object\.assign/.test(AW)) err('The summary (time away) opens a Red Rift: what cannot be seen does not happen.', 'src/sim/away.js');
   return out; }

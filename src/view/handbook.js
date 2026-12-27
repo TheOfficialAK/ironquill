@@ -474,7 +474,7 @@ export const HANDBOOK = [
     [['slotList', "Tap a slot on a hero's page: the best for them first with its gain, then by where each piece is."],
      ['stashUpgrades', "The STASH shows whose upgrade each piece is; tap it for GIVE TO, KEEP FOR, SELL, SALVAGE or LOCK."],
      ['fitGear', "The Charter's GEAR sets how much the Steward fits. A piece you chose stays until something better comes in."],
-     ['rarity', "Legendary from Grade IV, ancestral only at Grades VII and VIII; the stash keeps only upgrades."]],
+     ['rarity', "Legendary from Grade IV, ancestral at Grades VII and VIII (very rarely a Red Rift's master at V and VI); the stash keeps only upgrades."]],
     "STASH on HEROES; a slot on a hero's page; the Charter's GEAR.",
     'stash'),
   P('reading', 'Reading gear',
