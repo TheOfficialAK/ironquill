@@ -7994,3 +7994,14 @@ Faults earlier builds' long play-throughs noted and nobody owned, each checked f
 - **People and talk:** the bank's `beast_held` when a hunt fails, another guild's or our squads'; what wins was said already.
 - **Saves:** nothing new is needed; a watched hunt keeps its scene on its note (eight kept, as before).
 - **Check:** `tools/police/strength454.mjs` and its canary (a roll in either must be caught).
+
+## iq-m5-455: the first two harder dungeons (27 Dec, the sim; his own yes to go live needed)
+
+- **Where:** the Levy Gate (Cinder Reach, level 90) and the Petitioners' Stair (Frostspine, 92), rows of `sim/highdungeons.js` with `wits: 3`: large, unsaid until rank S like the other Grade VIII ones, the high dungeons' own pay and rest.
+- **Who:** two families of their own (`stoked`, `petitioner`), front and back, each with its master; extra foes stand by role beside what a slot lacks (`harder.js beside`).
+- **The host:** up to 40 in the great hall in ranks, a rank of blades then a rank that reaches; the next comes up as those before thin out, at most 24 awake. The party hears it and goes there before the way down (`run.js hostGoal`), as soon as a way in is open.
+- **The runner:** one of a patrol that is met breaks away for the next room; stopped by a taunt, a root or its time.
+- **The pair:** two lieutenants of different kinds at every stair down. **The master:** changes its floor twice (`remake`), a clear gap left in each band.
+- **Pay:** the host shares its floor's usual experience, gold and finds; the second lieutenant pays no gold or renown of its own. No strength bonus anywhere.
+- **Talk:** five fight moments in every voice (`hardtalk.js`), two dungeon entries. **Saves:** nothing new; the sites are two more rows, last.
+- **Check:** `tools/police/harder455.mjs` and its canary.

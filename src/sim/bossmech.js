@@ -41,7 +41,7 @@ export const MECHS = {
   last:     {grade: 8, name: 'The last stand', line: 'At a fifth of its health it turns a third time: everything it knows at once, its fury rising fast, the ground spreading.'},
   remake:   {grade: 99, name: 'A floor it changes', line: 'Twice in the fight it breaks up its own floor and leaves the party a narrow way through. Get to the clear ground before it closes, and fight it from there.'}      /* (never drawn by grade: the harder dungeons' masters have it, sim/harder.js) */
 };
-export const MECH_KEYS = Object.keys(MECHS);
+export const MECH_KEYS = Object.keys(MECHS).filter(k => MECHS[k].grade <= 10);      // (the grades' own ways; 'remake' belongs to the harder dungeons)
 /* what fits a family (weights over 1 drawn more often; under 1 less) */
 const FIT = {undead: {servants: 1.4, twin: 1.3}, barrow: {servants: 1.3, ground: 1.2}, wraith: {twin: 1.5, rite: 1.2}, cultist: {rite: 1.5, servants: 1.2},
   beast: {servants: 1.3, rite: 1.2, ward: .7}, construct: {ward: 1.6, servants: 1.2, rite: .7}, fungal: {ground: 1.5, twin: 1.2}, drowned: {ground: 1.4, rite: 1.1},
@@ -201,7 +201,7 @@ export function mechFall(run, tgt, src, A){
 export const mechResult = run => { const f = run.foes.find(q => q.boss && q.mech); return f ? {site: run.site, keys: f.mech.keys.slice(), seen: f.mech.seen.slice()} : null; };
 /* the guild remembers what each master was seen to do (the boss sheet: a mechanic once it has been seen) */
 export function noteMechs(g, R){ const m = R && R.mechs; if (!m || !m.site || !m.seen.length) return; const S = g.realm && (g.realm.mechSeen || (g.realm.mechSeen = {})); if (!S) return;
-  const was = S[m.site] || []; S[m.site] = MECH_KEYS.filter(k => was.includes(k) || m.seen.includes(k)); g.realm.mechLast = {site: m.site, keys: m.seen.slice(), at: g.clock || 0}; }
+  const was = S[m.site] || []; S[m.site] = [...MECH_KEYS, 'remake'].filter(k => was.includes(k) || m.seen.includes(k)); g.realm.mechLast = {site: m.site, keys: m.seen.slice(), at: g.clock || 0}; }
 export const mechKnown = (g, site) => (g && g.realm && g.realm.mechSeen && g.realm.mechSeen[site]) || [];
 /* the time-away model reads the same mechanics: a little harder lair for each (the health paid back for most of it) */
 export const MECH_AWAY = .03;

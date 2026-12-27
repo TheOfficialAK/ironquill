@@ -47,10 +47,11 @@ export function layHost(run, d, idx, spawn){
 export function hostHeld(run, f, say){
   const H = run.host; if (!H || f.hostW == null || f.hostW <= H.called) return false;
   if (H.tick !== run.tick){ H.tick = run.tick;
-    let up = 0, next = 9, size = 0; for (const o of run.foes) if (o.alive && o.hostW != null){ if (o.aware) up++; else if (o.hostW > H.called) next = Math.min(next, o.hostW); }
+    let up = 0, all = 0, next = 9, size = 0; for (const o of run.foes) if (o.alive && o.aware) all++;
+    for (const o of run.foes) if (o.alive && o.hostW != null){ if (o.aware) up++; else if (o.hostW > H.called) next = Math.min(next, o.hostW); }
     for (const o of run.foes) if (o.alive && !o.aware && o.hostW === next) size++;
     if (!H.on && (up || run.foes.some(o => o.hostW === 0 && !o.alive))){ H.on = true; H.t = run.t; }
-    if (H.on && size && run.t - H.t > 4 && up + size <= HARD.awake){ H.called = next; H.t = run.t; say(next, run.foes.filter(o => o.alive && !o.aware && o.hostW === next)); return false; } }
+    if (H.on && size && run.t - H.t > 4 && all + size <= HARD.awake){ H.called = next; H.t = run.t; say(next, run.foes.filter(o => o.alive && !o.aware && o.hostW === next)); return false; } }
   f.still = 'held in the host\'s back ranks'; f.stillT = run.t; return true; }
 
 /* one of a patrol breaks away for help, while its fellows hold */

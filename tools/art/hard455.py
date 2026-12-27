@@ -55,8 +55,11 @@ RAMPS = {
 SS = 2 if '--look' in sys.argv else 3
 GLOW = {'coal', 'glim'}; RAMPS['glim'] = ['#ffffff', '#d8fbff', '#98ecfa', '#58c4ea', '#3a8cc8', '#2a5c94']
 SUN = N(np.array([-.52, .68, .56])); TILT = .24
+FLIP = np.array([-1., 1, 1])
 def one(a):
-    n, bk = a; f, w, h, ax, ay, col = FIGS[n]; P, at, reach = f(); return n + ('_bk' if bk else ''), (draw(P, w, h, np.pi - .42 if bk else .42, ax, ay, (at, reach, col)), ax, ay)
+    n, bk = a; f, w, h, ax, ay, col = FIGS[n]; P, at, reach = f()
+    if bk: P, at = [(q[0], lambda p, f_=q[1]: f_(p*FLIP), q[2]) for q in P], (-at[0], at[1], at[2])      # (seen from behind what it holds stays on the same side of the screen, as every back is drawn)
+    return n + ('_bk' if bk else ''), (draw(P, w, h, np.pi - .42 if bk else .42, ax, ay, (at, reach, col)), ax, ay)
 def draw(parts, w, h, yaw, ax, ay, warm=None):
     """parts [(material, solid, options)]; three samples a side each pixel, the material and tone most of them agree on"""
     S = SS; ys, xs = np.mgrid[0:h*S, 0:w*S]; sx = (xs + .5)/S - ax - .5; sy = ay + .5 - (ys + .5)/S
@@ -161,7 +164,7 @@ def overseer():
     for s in (-1, 1):
         for i in (0, 1, 2): P.append(('rust', cap((s*(14 + i*4.6), 68.4 - i*1.2, 0), (s*(15 + i*6.2), 74 - i*2.6, 0), 1.6, .4), {}))
     P += [('coat', cone(58, 68, 11, 7.6, 0, 0, .95, .6, 6), {}), ('iron', cap((0, 66, 2), (0, 76, 2), 7.8, 7), {}), ('iron', ell((0, 77, 1.8), (7.2, 5, 7.4)), {}), ('coal', box((0, 71, 8.6), (4.6, 3.6, 2.2), .8), {}), ('rust', cut(box((0, 71, 9.6), (6.2, 5.4, 1.4), 1), box((0, 71, 9), (4.4, 3.4, 9), .4)), {}),
-      ('rust', ring((0, 65, 1.6), 8, 1.7), {}), ('rust', cap((-2.6, 80, -2), (-3.4, 87, -4), 2.6, 2.4), {}), ('iron', ring((-3.4, 87, -4), 2.4, 1), {}), ('coal', ell((-3.4, 87.4, -4), (1.7, .9, 1.7)), {})] + [('rust', box((x, 71, 10.8), (.8, 3.8, .7), .2), {}) for x in (-2.4, 0, 2.4)]
+      ('rust', ring((0, 65, 1.6), 8, 1.7), {}), ('rust', cap((-2.6, 80, -2), (-3.4, 90.2, -4), 2.6, 2.4), {}), ('iron', ring((-3.4, 90.2, -4), 2.4, 1), {}), ('coal', ell((-3.4, 90.6, -4), (1.7, .9, 1.7)), {})] + [('rust', box((x, 71, 10.8), (.8, 3.8, .7), .2), {}) for x in (-2.4, 0, 2.4)]
     P += [('coat', cap((-21, 60, 0), (-27, 46, 4), 6.4, 5.8), {}), ('iron', cap((-27, 46, 4), (-24, 34, 12), 5.4, 6.4), {'tex': ROWS(.3, .16)}), ('apron', ell((-23.4, 31, 14), (5.4, 5.2, 5.4)), {}), ('coat', cap((21, 60, 0), (28, 49, 5), 6.4, 5.8), {}), ('iron', cap((28, 49, 5), (26, 44, 15), 5.4, 6.4), {'tex': ROWS(.3, .16)}), ('apron', ell((25.8, 43, 17.4), (5.2, 5.6, 5.2)), {}),
       ('rust', cap((25, 3, 19), (26.6, 80, 16), 1.8), {}), ('iron', ring((26.7, 85, 16), 6, 1.6, (1.5708, 0, 0)), {}), ('coal', box((26.7, 85, 16), (1.2, 5.6, 1.2), .4), {}), ('coal', box((26.7, 85, 16), (5.6, 1.2, 1.2), .4), {}), ('brass', cap((26.3, 74, 16.3), (26.4, 77.6, 16.2), 2.6), {})]
     P += chain((-9, 41, 11), (-23, 31, 18), 9, 1.7, 1) + chain((-23, 29, 17), (-23, 10, 15), 10, 1.8, 0) + [('paper', box((8.6, 33, 13.6), (3.8, 6, .9), .4, (0, -.3, -.1)), {'tex': ROWS(.5, .26)}), ('apron', box((8.4, 33, 12.6), (4.8, 7, .9), .5, (0, -.3, -.1)), {}), ('rust', box((-23, 8, 15), (5, 4.6, 4), .8), {})]
@@ -190,6 +193,9 @@ if __name__ == '__main__':
         for i, *_ in NEW.values(): t = i.resize((i.size[0]*K, i.size[1]*K), 0); sh.paste(t, (x, sh.size[1] - t.size[1]), t); x += t.size[0] + 10
         sh.save(look); sys.exit()
     mp = os.path.join(repo, 'src', 'gfx', 'atlas-meta.js'); text = open(mp).read(); m = re.search(r'export const META = (\{.*?\});\n', text, re.S); META = json.loads(m.group(1)); fp = os.path.join(repo, 'assets', 'atlas2.png'); P2 = np.array(Image.open(fp).convert('RGBA'))
+    for n in FIGS:      # (the back stands on the front's own feet)
+        if n in NEW:
+            im, ax, ay = NEW[n + '_bk']; dy = NEW[n][0].getbbox()[3] - im.getbbox()[3]; t = Image.new('RGBA', (im.size[0], im.size[1] + 4)); t.paste(im, (0, dy)); NEW[n + '_bk'] = (t, ax, ay)
     for n in NEW:      # (drawn again: the old one's room freed)
         if n in META: v = META.pop(n); P2[v[1]:v[1] + v[3], v[0]:v[0] + v[2]] = 0
     full = np.zeros((P2.shape[0] + 240, P2.shape[1]), bool); full[:P2.shape[0]] = P2[..., 3] > 0
@@ -197,7 +203,7 @@ if __name__ == '__main__':
         if len(v) > 6 and v[6] == 1: full[v[1]:v[1] + v[3], v[0]:v[0] + v[2]] = True
     out = np.zeros(full.shape + (4,), np.uint8); out[:P2.shape[0]] = P2; full = np.pad(full, 1)
     for n, (im, ax, ay) in sorted(NEW.items(), key=lambda t: (-t[1][0].size[1], t[0])):
-        bb = im.getbbox(); c = np.array(im.crop(bb)); h, w = c.shape[:2]
+        b0, b1 = im.getbbox(), NEW[n[:-3] if n.endswith('_bk') else n + '_bk'][0].getbbox(); bb = (min(b0[0], b1[0]), min(b0[1], b1[1]), max(b0[2], b1[2]), max(b0[3], b1[3])); c = np.array(im.crop(bb)); h, w = c.shape[:2]      # (front and back on one canvas)
         I = np.pad(full.astype(np.int32).cumsum(0).cumsum(1), ((1, 0), (1, 0))); free = (I[h + 2:, w + 2:] - I[:-h - 2, w + 2:] - I[h + 2:, :-w - 2] + I[:-h - 2, :-w - 2]) == 0
         y, x = (int(q) for q in np.unravel_index(np.argmax(free), free.shape)); full[y + 1:y + 1 + h, x + 1:x + 1 + w] = True; out[y:y + h, x:x + w] = c; META[n] = [x, y, w, h, ax - bb[0], ay - bb[1], 1]
     foot = max(P2.shape[0], max(v[1] + v[3] for v in META.values() if len(v) > 6 and v[6] == 1))
