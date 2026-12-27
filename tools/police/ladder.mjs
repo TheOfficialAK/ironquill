@@ -64,11 +64,13 @@ export async function sim(){
   // an older save meets nothing twice in a row from its very first contract (the recent list starts empty and fills)
   return out.slice(0, 40);
 }
+// (eight floors at Grade VII finish at about 15,400 and 18,100 s of the contract, iq-m5-447; 14,000 stopped both on the way)
+export const LADDER_CAP = 20000;
 export async function live(o){
   const out = [], n = (o && o.n) || 2, { newRun, step } = await imp('src/sim/run.js'), { realOpts, gradeSites } = await imp('tools/realopts.mjs');
   for (const gr of [3, 5, 7]) for (let s = 1; s <= n; s++){ const pool = gradeSites(gr), site = pool[(s*3) % pool.length], seed = s*5153 + gr, opts = realOpts(site, seed, s);
     const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
-    const run = newRun(Object.assign({seed, party}, opts)); while (!run.result && run.t < 14000) step(run);
+    const run = newRun(Object.assign({seed, party}, opts)); while (!run.result && run.t < LADDER_CAP) step(run);
     if (!run.result) out.push(F('error', 'ladder', `A Grade ${gr} contract at ${site.name} with the ladder never finished.`, 'src/sim/delve.js'));
     else if (!run.result.ladder) out.push(F('error', 'ladder', `A Grade ${gr} contract's result says nothing of the ladder.`, 'src/sim/delve.js'));
     for (const l of run.log || []) if (/\b\d+\s*of\s*\d+\s*rooms?\b/i.test(l.text)) out.push(F('error', 'ladder', `The chronicle counts rooms: "${l.text}"`, 'src/sim/delve.js')); }
