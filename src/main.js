@@ -1400,7 +1400,7 @@ const MEM_GPU = {age: 20};
 onGpuPressure((need, why) => { const mb = realm.gpuPress(need, why, memMode === 'realm'); if (why === 'ceiling' && mb < need) memTrim('gpu', MEM_GPU.age); return mb; });
 /* once a drawn frame: the scene (a town by its place, a dungeon by its contract), the frame's own cost */
 function memFrame(mode, now){ memMode = mode; const key = mode === 'town' ? 'town:' + (hud.townPlace || 'town') : mode === 'run' ? 'run:' + (run ? run.seed : '') : mode;
-  memTick(key, now/1000, performance.now() - now); }
+  memTick(key, now/1000, performance.now() - now, mode === 'hall' && !!host); }
 function bgLife(mode, dt){
   if ((bgAcc += dt) < .25) return; const step = Math.min(1, bgAcc); bgAcc = 0;
   if (mode !== 'hall' && hall.L && !(guild.realm.raids && guild.realm.raids.live)){ hall.sync(guild, new Set(outNames())); for (let left = step; left > 1e-3; left -= .1) hall.tick(guild, Math.min(.1, left)); }

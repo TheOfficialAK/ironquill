@@ -56,6 +56,7 @@ export async function data(){
     memTick('hall', 1000, 10); calls = []; memTick('hall', 1000.1, 10); memTick('town:saltmere', 1000.2, 10);
     if (!calls.some(c => c[0] === 'scene' && c[1] === MEM.scene)) out.push(F('error', 'memory', 'A change of scene ran no trim.', 'src/view/memtrim.js memTick'));
     calls = []; memTick('town:saltmere', 1000.3 + MEM.sweep, 10); if (!calls.some(c => c[0] === 'sweep' && c[1] === MEM.idle)) out.push(F('error', 'memory', 'The sweep did not run after its interval.', 'src/view/memtrim.js memTick'));
+    calls = []; memTick('town:saltmere', 1000.4 + 2*MEM.sweep, 10, true); if (!calls.some(c => c[0] === 'sweep' && c[1] === MEM.scene)) out.push(F('error', 'memory', 'With another guild\'s hall on the screen our own hall\'s art is kept as long as if it were drawn.', 'src/view/memtrim.js memTick'));
     // the valve: fast frames set the base, then slow ones for longer than MEM.slow.secs
     calls = []; let t = 2000; const tick = (secs, ms) => { for (let s = 0; s < secs; s += .05){ t += .05; memTick('town:saltmere', t, ms); } };
     tick(12, 8); tick(MEM.slow.secs*.5, 40); const early = calls.some(c => c[0] === 'slow'); tick(MEM.slow.secs + 2*MEM.slow.win, 40);

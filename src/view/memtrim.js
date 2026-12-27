@@ -5,7 +5,7 @@
    it is always fresh), and nothing the game keeps for offline play or the saves is touched (the service worker's
    nothing here reads or writes them).
    Three ways a trim runs (memTick, at the end of each drawn frame from main.js; memClock as it begins):
-     - a sweep every MEM.sweep seconds: art not drawn for MEM.idle seconds let go;
+     - a sweep every MEM.sweep seconds: art not drawn for MEM.idle seconds let go (MEM.scene while a rival's hall is raided on screen);
      - every change of scene (town, hall, dungeon, realm, camp, a road scene): art not drawn for MEM.scene seconds;
      - the safety valve: when the frames' own cost has stayed well above its best for this kind of scene for a while
        (MEM.slow), a quiet trim of art not drawn for MEM.slow.age seconds, at most once every MEM.slow.gap seconds.
@@ -38,11 +38,11 @@ export const memClock = now => { LRU_CLOCK.t = now; };
 let sweepAt = 0, win = [], winT = 0, winS = 0;
 /* at the end of each drawn frame: the sweep, the scene's change and the safety valve. mode: the scene on screen; now:
    seconds; work: this frame's own cost in ms (left out when there is none to tell) */
-export function memTick(mode, now, work){
+export function memTick(mode, now, work, apart = false){      // (apart: another guild's hall on the screen in place of ours, under the same mode: ours is a place left behind, its art let go as after a change of scene)
   if (LRU_CLOCK.t < now - 1) LRU_CLOCK.t = now; if (!MEM.on) return null;      // (memClock set it as the frame began; a tool calling memTick alone moves it here)
   if (now - restAt >= REST.every || now < restAt){ restAt = now; memRest(REST.age); }
   if (MEMS.mode !== mode){ const was = MEMS.mode; MEMS.mode = mode; win = []; winT = now; winS = 0; MEMS.slowSince = 0; if (was != null) return memTrim('scene', MEM.scene); }
-  if (now - sweepAt >= MEM.sweep){ sweepAt = now; memTrim('sweep', MEM.idle); }
+  if (now - sweepAt >= MEM.sweep){ sweepAt = now; memTrim('sweep', apart ? MEM.scene : MEM.idle); }
   if (work == null || !isFinite(work) || !MEM.slow.on) return null;      // (the safety valve held off, iq-m5-326b: under suspicion for the phone's freeze on the realm map; the sweep and a scene's change still trim)
   if (now - winT > 3*MEM.slow.win){ win = []; winS = 0; winT = now; MEMS.slowSince = 0; return null; }      // (a gap in the frames, the app put away: the windows start again)
   // the frames' own cost, in windows of MEM.slow.win seconds; the best window seen for this kind of scene is its base
