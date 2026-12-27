@@ -219,6 +219,8 @@ function townOut(d, seed, P){ const W = d.W, H = d.H, T = d.tiles, K = d.fk, ST 
    middle line like a scene's, from a few cells inside the grounds' edge */
 function wayOut(d){ const E = d.raid && d.raid.entry; return E ? {lane: true, x: E[0] + .5, y: E[1] - 1, H: d.H, hw: 1.45, ground: M_GRASS} : null; }
 const wayX = (L, wr) => L.x + Math.sin(Math.max(0, wr - L.H)*.09)*Math.min(1.6, Math.max(0, wr - L.H)*.12);
+/* the middle of that lane at the row y: the gate's own middle inside the grounds, the painted lane's past their foot (who walks it: view/raidroad.js, view/hallmap.js) */
+export function laneMid(d, y){ const L = wayOut(d); if (!L) return null; const G = d.raid.gate, m = G ? G.x + G.w/2 : L.x, k = Math.max(0, Math.min(1, (y - d.H + 8)/8)); return m + (wayX(L, y) - m)*k; }
 /* the cell (c, r)'s place in the painter's arrays: past the padded country's rim, the rim's (the same ground runs on);
    with no pad, -1 */
 const at = (I, c, r) => { c += I.P; r += I.P; if (c < 0 || r < 0 || c >= I.W || r >= I.H){ if (!I.P) return -1; c = c < 0 ? 0 : c >= I.W ? I.W - 1 : c; r = r < 0 ? 0 : r >= I.H ? I.H - 1 : r; } return r*I.W + c; };

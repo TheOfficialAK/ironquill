@@ -125,10 +125,13 @@ export function monNeed(g, P){ return P.horde.match*powerAt(guildLevel(g)); }
 let JOB = null;
 const jobOf = L => JOB && JOB.L === L.start && JOB.seed === L.inputs.seed ? JOB : null;
 export function monBehind(g){ const L = ((g.realm || {}).raids || {}).live, J = L && L.pend && jobOf(L); return !!(L && L.pend) && !(J && J.run.t > (g.clock || 0) - L.start); }
+/* each wave as it comes, for the view to see it up the road beforehand (view/raidroad.js): when, who, and where they start; read only */
+export function noteWave(run, came){ const n = run.raid.waveNo || 0; if (n > came.length) came.push({no: n, t: run.t, foes: run.foes.filter(f => f.no === n).map(f => ({f, x: f.x, y: f.y}))}); }
+export const wavesAhead = L => { const J = L && jobOf(L); return J ? {came: J.came, t: J.run.t} : null; };
 export function monPrep(g, ms, any){
   const L = ((g.realm || {}).raids || {}).live; if (!L || !L.pend){ JOB = null; return true; }
-  if (!jobOf(L)) JOB = {L: L.start, seed: L.inputs.seed, run: newRaid(L.inputs), n: 0};
-  const end = ms === Infinity ? Infinity : performance.now() + ms, now = (g.clock || 0) - L.start; while (!JOB.run.result && JOB.n++ < 30000){ raidStep(JOB.run); if (end !== Infinity && (any || JOB.run.t > now) && performance.now() > end) break; }      // (never behind the raid itself: over when it is over, on any machine)
+  if (!jobOf(L)) JOB = {L: L.start, seed: L.inputs.seed, run: newRaid(L.inputs), n: 0, came: []};
+  const end = ms === Infinity ? Infinity : performance.now() + ms, now = (g.clock || 0) - L.start; while (!JOB.run.result && JOB.n++ < 30000){ raidStep(JOB.run); noteWave(JOB.run, JOB.came); if (end !== Infinity && (any || JOB.run.t > now) && performance.now() > end) break; }      // (never behind the raid itself: over when it is over, on any machine)
   if (!JOB.run.result && JOB.n < 30000) return false;
   L.result = JOB.run.result || resolveRaid(L.inputs).result;      /* (a raid out of steps is closed there) */ L.end = L.start + L.result.time + 2; delete L.pend; JOB = null; return true; }
 /* ---------------------------------------------------------------- what is left after */

@@ -8,7 +8,7 @@
    Drawn as the living hall is, in its own sky, light and weather. View only: nothing here is read by the sim, our own guild
    is never touched, and nobody of theirs says a word but what the raid itself has them say. */
 import { HallMap } from './hallmap.js';
-import { SIEGE, siegeStart, siegeEnd, siegeView } from './hallsiege.js';
+import { SIEGE, siegeStart, siegeEnd, siegeView, roadFoes } from './hallsiege.js';
 import { newGuild } from '../sim/guild.js';
 import { heroName } from '../sim/names.js';
 import { raiderHero, houseKit } from '../sim/run.js';
@@ -72,5 +72,5 @@ export class HostLife extends HallMap {
   view(dt){ const R = this.run, d = this.L.d, hid = w => d.hide && d.hide[Math.floor(w.y)*d.W + Math.floor(w.x)]; this.cam = R.cam.slice();
     const hv = {d, explored: R.explored, visible: R.visible, heroes: [...this.walkers.values()].filter(w => !w.upstairs && !hid(w)), foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: [], gateOpen: R.gateOpen, home: true, still: true, hosted: true, guildN: 0, cam: R.cam, tags: R.tags, events: this.events, relics: R.relics, trophies: R.trophies, spoils: R.spoils, stage: []};
     if (this.sg){ const rl = R.relics; siegeView(this, hv, dt); hv.relics = rl; return hv; }
-    return Object.assign(hv, {siege: R, fight: R, heroes: hv.heroes.concat(R.heroes.filter(u => u.downed || u.dead)), foes: R.foes, shots: R.shots, bubbles: R.bubbles, drops: R.drops, inFight: false, t: R.t, tick: R.tick, raidTalk: true}); }
+    return Object.assign(hv, {siege: R, fight: R, heroes: hv.heroes.concat(R.heroes.filter(u => u.downed || u.dead)), foes: roadFoes(this, R, R.cam), shots: R.shots, bubbles: R.bubbles, drops: R.drops, inFight: false, t: R.t, tick: R.tick, raidTalk: true}); }
 }
