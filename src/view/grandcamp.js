@@ -22,7 +22,7 @@ import { guardsWatch, nightPace, DCAMP } from '../sim/dungeoncamp.js';
 import { campLay, campOf } from './campset.js';
 import { CAMP_DRESS, CAMP_POOL } from './more/camp.js';      // twice the art (15 Dec): the camps' new pieces
 
-export const GCAMP = {more: CAMP_DRESS.grand, on: true, rules: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, hail: 3, gone: 7, beat: 7, swap: 45, postMax: 9, slip: 1.6};
+export const GCAMP = {more: CAMP_DRESS.grand, on: true, rules: true, guards: 2, speed: 2.4, reach: 7, pass: 4, repath: .8, look: 'tf_guard_b', near: 1.2, slow: .9, say: 3.6, nightSay: 110, hail: 3, gone: 7, beat: 7, swap: 45, postMax: 9, slip: 1.6, up: 110, upMax: 4.2};
 /* (412, the user, 16-18 Dec: the chronicle said "the guards take the watch" at a grand camp, and no guard was there to see:
    they set out from the way in only when the camp was pitched, and once the Company slept they walked at the slow pace
    of their rounds, scaled down for the night's quick time, so they crept the length of the floor all night and were
@@ -198,7 +198,7 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
   let g = 0; for (const f of S.list){ f.px = f.x; f.py = f.y;
     let tgt, face = null, work = null, why;
     const k = f.role === 'guard' ? g++ : -1, quick = nightPace(run) ? DCAMP.pace : 1, tw = run.t/quick;      // (tw: the night as it is watched)
-    if (plan && f.campKey !== plan.key){ f.campKey = plan.key; f.atCamp = false; }
+    if (plan && f.campKey !== plan.key){ f.campKey = plan.key; f.atCamp = false; f.up = 0; }
     const sleepWatch = plan && !struck && f.role === 'guard' && N.phase === 'sleep' && !N.inFight && guardsWatch(run);
     const P = plan && k >= 0 ? plan.posts[k % 2] : null, post = P ? (Math.hypot(P.at[0] - N.x, P.at[1] - N.y) <= GCAMP.postMax ? P.at : nearEdge(plan, P.at, N)) : null;
     if (P && !f.atCamp && Math.hypot(post[0] - f.x, post[1] - f.y) < GCAMP.near + .3 || P && plan.round.some(q => Math.hypot(q[0] - f.x, q[1] - f.y) < GCAMP.near)) f.atCamp = true;
@@ -211,8 +211,8 @@ export function campFollowers(run){ if (!grandHere(run)) return [];
     else if (plan && !struck){ if (f.role === 'guard'){ const A = beatOf(run, f, ['shift', 'look', 'leanon', 'warm', 'shift'], tw); tgt = post; face = A.act === 'look' && A.half ? [2*post[0] - P.face[0], 2*post[1] - P.face[1]] : P.face; work = A.act; why = f.atCamp ? 'on watch at the camp\'s doorway' : 'coming up to the camp'; }
       else { const q = S.list.filter(o => o.role === 'squire').indexOf(f); tgt = [plan.work[0] + q*.9, plan.work[1]]; work = N.phase === 'sleep' && !N.inFight ? ['sit', 'sit', 'mend', 'warm', 'talksit'][hashSeed('gcns', f.id, beatOf(run, f, [0], tw).seg) % 5] : 'mend'; why = work === 'sit' ? 'sat by the fire with the gear' : 'tending the gear'; } }
     else { const B = dayBeat(run, S, f); tgt = B.tgt; work = B.work; face = B.face; why = B.why; }
-    if (!f.tgt || Math.hypot(f.tgt[0] - tgt[0], f.tgt[1] - tgt[1]) > .3 || (!f.path && (f.repT = (f.repT || 0) - dt) <= 0) || (qn && f.wide !== N)){ f.tgt = tgt; f.path = qn ? wideWay(run, f, tgt) : wayTo(run, f.x, f.y, tgt[0], tgt[1]); f.repT = GCAMP.repath; f.wide = qn ? N : null; }      /* (a quiet night's way laid afresh once it falls quiet: the way laid before ran through the foe that stood still on it) */
-    let moved = false, held = false; const step = GCAMP.speed*dt*(plan && f.atCamp && N.phase === 'sleep' ? GCAMP.slow/quick : 1), F0 = awakeNear(run, f.x, f.y, GCAMP.reach + (run.inFight ? 6 : 0));      /* (wider while a fight is on: a foe's rush or leap covers several paces at once, the Kingsgrave gatewarden seed 9117) */
+    if (!f.tgt || Math.hypot(f.tgt[0] - tgt[0], f.tgt[1] - tgt[1]) > .3 || (!f.path && (f.repT = (f.repT || 0) - dt) <= 0) || (qn && f.wide !== N)){ f.tgt = tgt; f.path = qn ? wideWay(run, f, tgt) : wayTo(run, f.x, f.y, tgt[0], tgt[1]); f.repT = GCAMP.repath; f.wide = qn ? N : null; if (plan && !f.atCamp && f.path) f.up = Math.max(f.up || 0, Math.min(GCAMP.upMax, f.path.length/GCAMP.up)); }      /* (a quiet night's way laid afresh once it falls quiet: the way laid before ran through the foe that stood still on it) */
+    let moved = false, held = false; const step = (plan && !f.atCamp && !struck ? Math.max(GCAMP.speed, f.up || 0) : GCAMP.speed)*dt*(plan && f.atCamp && N.phase === 'sleep' ? GCAMP.slow/quick : 1)      /* (447: a camp made right across a large floor is hurried up to, so the guards are at it as the Company beds down: at a walk they came up well into the night they were said to be watching, Hollowmere seed 9100) */, F0 = awakeNear(run, f.x, f.y, GCAMP.reach + (run.inFight ? 6 : 0));      /* (wider while a fight is on: a foe's rush or leap covers several paces at once, the Kingsgrave gatewarden seed 9117) */
     if (F0 && step > 0){ const best = fleeStep(run, f, F0);      /* an awake foe coming close (a night's visitor at the camp): they make for ground they reach well before it, across seen ground, at a run (never the slow pace of their rounds: a visitor at the camp's doorway cornered a guard there, Hollowmere seed 9100) */
       if (best){ const L = Math.hypot(best[0] - f.x, best[1] - f.y), r = GCAMP.speed*dt*1.2; f.x += (best[0] - f.x)/L*Math.min(L, r); f.y += (best[1] - f.y)/L*Math.min(L, r); moved = true; f.path = null; f.tgt = null; } else held = true; }
     else if (f.path && f.path.length && step > 0){ while (f.path.length > 1 && Math.hypot(f.path[0][0] - f.x, f.path[0][1] - f.y) < 1e-4) f.path.shift();      /* (a way laid from where they stand opens on that spot: no standing a tick on it, Hollowmere seed 9100) */
