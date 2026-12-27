@@ -348,8 +348,9 @@ const SETUP = {
         q.sort((a, b) => a - b); return q.length ? q[q.length >> 1] : 0; });
       /* (441: a dungeon's fight is held where it stands, drawn on as ever, from just before the page opens until it has been read after the close, so
          both readings are of the same moment: let run, the fight ended or moved off behind the page (887 quads after against 2,240 before, then 894
-         against 1,872 with six seconds' reading on, 438's way, now gone again). The limit is unchanged) */
-      if (kind === 'dungeon'){ await p.evaluate(() => window.__iq.pause(true)); await p.waitForTimeout(2000); }
+         against 1,872 with six seconds' reading on, 438's way, now gone again). The limit is unchanged. 442: a raid's fight the same: 1,269 quads before the page, then 370 to 536 for six seconds after it, the same guild) */
+      const held = kind === 'dungeon' || kind === 'raid';
+      if (held){ await p.evaluate(() => window.__iq.pause(true)); await p.waitForTimeout(2000); }
       const QA = GPU ? await quadsNow() || GQ : 0;      /* (423: the scene just before the sheet opens, read the same way as after it closes; Alastair, 23 Dec: "Deploy 423 with the start pages and the test change") */
       // the hero's page in a dungeon; elsewhere the first full-screen sheet among a hero's page, the Company and the guild
       let ok = false, cov = null, which = null;
@@ -380,7 +381,7 @@ const SETUP = {
         if (kind === 'dungeon') console.log(`   the dungeon read after the close: ${QB} quads a frame, ${QA} before the sheet, the fight held between (at least half)`);
         if (QB == null || QB < .5*QA){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${QB == null ? 'the chip is off' : `${QB} quads a frame on the chip, ${QA} before the sheet`} (${FB.world} canvas calls)`); } }
       else if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); }
-      if (kind === 'dungeon') await p.evaluate(() => window.__iq.pause(false)); }
+      if (held) await p.evaluate(() => window.__iq.pause(false)); }
     rows.push(row);
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }
