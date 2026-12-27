@@ -1,11 +1,11 @@
 {
- "from": "work-411 ed02b1ba (412 without the idle-hero fix, which goes to 413; accepted by Alastair 20 Dec: \"Yes, accept it\" for day 480 and \"Yes, ship 412 that way\"); seed 6100 now reaches rank C on day 480",
+ "from": "work-411 ed02b1ba (412 without the idle-hero fix, which goes to 413; accepted by Alastair 20 Dec: \"Yes, accept it\" for day 480 and \"Yes, ship 412 that way\"); seed 6100 now reaches rank C on day 480; seed 4100's renown on day 300 set to 8418 for the skills and monsters rework (448: monsters a tenth stronger), accepted by Alastair 27 Dec (\"Yes, accept it\"), nothing else changed",
  "days": 500,
  "values": {
   "4100": {
    "rankD": 129,
    "lv20": 134,
-   "renown300": 10226,
+   "renown300": 8418,
    "rankC": 461
   },
   "6100": {

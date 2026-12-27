@@ -68,7 +68,7 @@ export class FootLife {
   fireOf(Q){ return this.fires.find(f => f[0] >= Q.x && f[0] < Q.x + Q.w && f[1] >= Q.y && f[1] < Q.y + Q.h) || null; }
 
   /* what one of the camp's people or of a guild's fancies next: null, and they do as anywhere (CityMap.goal) */
-  wish(w, o){ w.fk = null; w.fnext = null; if (!FOOTLIFE.on || w.leave || w.hurt) return null; const Q = this.plot(w), late = o.night && !o.evening;
+  wish(w, o){ w.fk = null; w.fnext = null; w.fbed = false; if (!FOOTLIFE.on || w.leave || w.hurt) return null; const Q = this.plot(w), late = o.night && !o.evening;
     if (w.rival && (late || o.shelter)) return this.abed(w, Q, o); if (w.bgone && w.rival){ w.bgone = false; } if (o.shelter || late) return null;
     const N = stoneNews(this.c.g), own = N && w.rival && w.rival === N.name, r = Math.random(), say = (k, p) => { if (p) w.fk = k; return p; };
     if (!o.evening && N && r < (own ? .85 : .5) && this.at('ring') < FOOTLIFE.ring) return say('ring', this.round(w, this.stone, 1.9, 3.3, own ? pick(['cheer', 'point', 'talk']) : pick(['look', 'look', 'point', 'talk']), [14, 30]));
@@ -81,7 +81,7 @@ export class FootLife {
   /* a guild's own by night: into their tent; the first of each of the three great plots sits up at its fire till midnight */
   abed(w, Q, o){ if (!Q) return null; const F = this.fireOf(Q), h = this.c.hour, up = !o.shelter && F && Q.k < 3 && h > 12 && [...this.c.walkers.values()].find(q => q.plot === Q.k) === w; if (up){ w.bgone = false; const p = this.round(w, F, 1.3, 1.9, 'warm', [20, 40]); if (p) return p; }
     const d = [Q.x + Math.min(2.5, Q.w/2), Q.y + (Q.w > 3 ? 5.5 : 2.5)], c = Q.cells.length ? Q.cells.reduce((a, b) => Math.hypot(a[0] - d[0], a[1] - d[1]) <= Math.hypot(b[0] - d[0], b[1] - d[1]) ? a : b) : d;
-    if (w.bgone || Math.hypot(w.x - c[0], w.y - c[1]) < .8){ w.bgone = true; return null; } return c.slice(); }
+    if (w.bgone || Math.hypot(w.x - c[0], w.y - c[1]) < .8){ w.bgone = true; return null; } w.fbed = true; return c.slice(); }      /* (fbed: straight in on reaching it, never stood about at the door) */
   /* the line at the cook tent's door: the first place nobody stands on or is bound for */
   queue(w){ const B = this.cook, D = (B.doors || [])[0]; if (!D) return null; const face = [D[0] + .5, D[1] + .5]; for (let k = 0; k < FOOTLIFE.line; k++){ const p = [D[0] + .5 + D[2]*(1 + k*.85), D[1] + .5 + D[3]*(1 + k*.85)]; if (this.free(p[0], p[1]) && !this.busyAt(p, w, .5)){ w.fq = k; return this.to(w, p, face, k ? 'stand' : 'hold', [9, 14]); } } return null; }
 
@@ -93,7 +93,7 @@ export class FootLife {
     if (f === 'mason'){ const N = stoneNews(c.g); return this.round(w, this.stone, .95, 1.15, N ? N.k === 'record' ? 'strike' : 'wipe' : pick(['wipe', 'look', 'sweep']), N ? [16, 30] : [10, 24]); }
     if (f === 'winch') return this.to(w, [this.crank[0] + .2, this.crank[1] + 1], this.crank, this.v ? 'crank' : pick(['wipe', 'look', 'stand']), [3, 5]);
     const G = c.goods && c.goods.length ? c.goods : null, st = G ? c.doorstep(G[0]) : c.L.square, laden = w.leg === 1; w.anim.work = laden ? 'sack' : null;      /* a load from the stores, up the stair or onto the lift, and back for the next */
-    if (!laden){ const side = (+w.id.slice(2) - 2)*.8, at = this.free(st[0] + side, st[1]) ? [st[0] + side, st[1]] : st; return this.to(w, at, [at[0], at[1] - 1], 'rummage', [3, 6]); }
+    if (!laden){ const s0 = (+w.id.slice(2) - 2)*.8, at = [s0, 0, .8, -.8, 1.6, -1.6].map(d => [st[0] + d, st[1]]).find(p => this.free(p[0], p[1]) && !this.busyAt(p, w, .4)) || st; return this.to(w, at, [at[0], at[1] - 1], 'rummage', [3, 6]); }
     return f === 'climb' ? this.stair.slice() : this.to(w, [this.land[0] + 1, this.land[1] + .4], this.land, 'rummage', [2, 4]); }
   arrive(w){ const J = w.fnext; w.fnext = null; if (w.foot === 'climb' && w.leg === 1 && !J){ if (Math.hypot(w.x - this.stair[0], w.y - this.stair[1]) < 1.2) this.climb(w, 1); return; }
     if (!J) return; if (Math.hypot(w.x - J.at[0], w.y - J.at[1]) > 1.2) return; w.task = J; w.wait = span(J.wait); if (w.foot === 'climb' || w.foot === 'load'){ if (w.foot === 'load' && w.leg === 1 && this.st === 'load') this.cargo = Math.min(3, this.cargo + 1); w.leg = 1 - (w.leg || 0); } }

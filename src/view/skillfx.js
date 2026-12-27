@@ -150,7 +150,7 @@ export const LEECH_LOOK = {
   smite:   {num: '#ffe08a', life: .85, what: 'golden motes from the smitten foe to the ally they heal'},
   gear:    {num: '#f0a8a0', life: .55, what: 'a faint small red wisp'},
   lantern: {num: '#fff4d0', life: .95, what: 'pale lantern-light motes'}};
-export const LEECH_BUFFS = ['b_thirst', 'b_bloodfr', 's_drink'];      // the berserker's bloodlust (a red haze while it runs)
+export const LEECH_BUFFS = ['b_thirst'];      // the berserker's bloodlust (a red haze while it runs)
 /* an event into the world's effects and floating numbers (view/world.js ingest): a few in flight at once per hero and
    style, and numbers landing together summed into one */
 export function leechIngest(e, fx, nums, run){

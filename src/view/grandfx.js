@@ -58,14 +58,15 @@ export function grand(C, st, el){
   if (st >= 3){ if (GR.holder && GR.holder !== f && GR.until > now) { if (!f.grDown){ f.grDown = true; GRSTAT.downgraded++; } st = 2; }
     else { if (GR.holder !== f) GRSTAT.events++; GR.holder = f; GR.until = now + Math.max(.2, f.life - s) + .4; } }
   const friend = C.side === 'friend', piece = friend ? 'blessing' : PIECE[el] || 'shards', R = C.R;      // (a friend's great cast in its own element's light: a berserker's wrath in fire, a mage's form in arcane, a cleric's miracle in gold)
-  const W = GRAND.windup[st], n = GRAND.strikes[st];
+  let W = GRAND.windup[st], n = GRAND.strikes[st];
   /* where the strikes land, in world cells, fixed at the first frame: on the foes struck (or friends blessed), then round them */
   if (!f.gw){ const q = k => hash(f.seed*7 + k, st), base = (friend ? C.allies : C.foes).map(([, , e]) => e && P ? P(e) : null).filter(Boolean);
     if (!base.length) base.push(friend ? P(C.caster) : [f.tx, f.ty]); f.gw = [];
     for (let i = 0; i < n; i++){ const [bx, by] = base[i % base.length], sp = i < base.length ? GRAND.spread[st]*.25 : GRAND.spread[st]; f.gw.push([bx + (q(i*2) - .5)*2*sp, by + (q(i*2 + 1) - .5)*2*sp]); }
     f.gwc = base.reduce((a, b) => [a[0] + b[0]/base.length, a[1] + b[1]/base.length], [0, 0]); f.gst = st; f.gdone = 0; }
   if (f.gst !== st) f.gst = Math.min(f.gst, st);
-  st = f.gst; const N = Math.max(8, r0(sparks()*denseK()*(st >= 4 ? 1 : .7))), live = C.live, D = {g, S, now, s, st, R, piece, seed: f.seed, live, N, friend, C};
+  st = f.gst; W = GRAND.windup[st]; n = GRAND.strikes[st];      // (a cast that gave way to a greater one keeps its own fewer strikes once that one is over, 446)
+  const N = Math.max(8, r0(sparks()*denseK()*(st >= 4 ? 1 : .7))), live = C.live, D = {g, S, now, s, st, R, piece, seed: f.seed, live, N, friend, C};
   D.T = i => W + i*GRAND.gap; D.at = i => S(f.gw[i][0], f.gw[i][1]); D.mid = S(f.gwc[0], f.gwc[1]);
   g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
   windup(D, W);

@@ -119,12 +119,12 @@ export const FIGHT_AFFIXES = ['finisher', 'close', 'far', 'bleed', 'sear', 'chil
 export const TIED = {
   knight: [['k_cleave', 'Cleave'], ['k_rally', 'Rallying Cry'], ['k_bulwark', 'Bulwark'], ['k_charge', 'Shield Charge'], ['k_whirl', 'Whirlwind'], ['k_sunder', 'Sunder'], ['k_last', 'Last Stand']],
   ranger: [['r_double', 'Double Shot'], ['r_mark', 'Hunter\'s Mark'], ['r_volley', 'Volley'], ['r_snare', 'Snare'], ['r_barbs', 'Barbed Arrows'], ['r_tumble', 'Tumble'], ['r_rain', 'Arrow Rain']],
-  mage: [['m_arc', 'Arc Spark'], ['m_nova', 'Frost Nova'], ['m_shield', 'Mana Shield'], ['m_meteor', 'Meteor'], ['m_blink', 'Blink'], ['m_hex', 'Hex of Frailty'], ['m_storm', 'Ember Storm']],
+  mage: [['m_arc', 'Arc Spark'], ['m_nova', 'Frost Nova'], ['m_shield', 'Mana Shield'], ['m_meteor', 'Meteor'], ['m_blink', 'Blink'], ['m_hex', 'Hex of Frailty'], ['m_storm', 'Firestorm']],
   cleric: [['c_mend', 'Prayer of Mending'], ['c_smite', 'Smite'], ['c_bless', 'Blessing'], ['c_renew', 'Renew'], ['c_sanct', 'Sanctuary'], ['c_rise', 'Raise the Fallen'], ['c_judge', 'Judgement'], ['c_beacon', 'Beacon of Light']],
   paladin: [['p_smite', 'Radiant Smite'], ['p_charge', 'Crusader\'s Charge'], ['p_light', 'Holy Light'], ['p_radiant', 'Radiant Strike'], ['p_storm', 'Divine Storm'], ['p_consec', 'Consecration'], ['p_hammer', 'Hammer of Judgement'], ['p_lay', 'Lay on Hands']],
-  berserker: [['b_cleave', 'Skullsplitter Slam'], ['b_roar', 'Warcry of Ruin'], ['b_quake', 'Earthshaker'], ['b_frenzy', 'Frenzy'], ['b_whirl', 'Bladestorm'], ['b_gore', 'Ricochet Axe'], ['b_undying', 'Undying Rage']],
+  berserker: [['b_cleave', 'Skullsplitter Slam'], ['b_roar', 'War Cry'], ['b_quake', 'Earthshaker'], ['b_frenzy', 'Frenzy'], ['b_whirl', 'Bladestorm'], ['b_gore', 'Ricochet Axe'], ['b_undying', 'Undying Rage']],
   rogue: [['g_backstab', 'Backstab'], ['g_poison', 'Envenom'], ['g_smoke', 'Smoke Bomb'], ['g_fan', 'Fan of Knives'], ['g_cheap', 'Cheap Shot'], ['g_step', 'Shadowstep'], ['g_death', 'Death Mark']],
-  warlock: [['w_curse', 'Curse of Agony'], ['w_drain', 'Drain Life'], ['w_fury', 'Fiend\'s Fury'], ['w_hex', 'Hex of Weakness'], ['w_pact', 'Blood Pact'], ['w_rain', 'Rain of Fire'], ['w_terror', 'Terror'], ['w_doom', 'Doom']],
+  warlock: [['w_curse', 'Curse of Agony'], ['w_drain', 'Drain Life'], ['w_fury', 'Fiend\'s Fury'], ['w_hex', 'Hex of Frailty'], ['w_pact', 'Blood Pact'], ['w_rain', 'Rain of Fel'], ['w_terror', 'Terror'], ['w_doom', 'Doom']],
   bard: [['v_ballad', 'Ballad of Valour'], ['v_lull', 'Lullaby'], ['v_mend', 'Song of Mending'], ['v_discord', 'Discord'], ['v_charm', 'Charm'], ['v_anthem', 'Anthem of the Guild'], ['v_requiem', 'Requiem']]
 };
 /* a skill-tied affix names one skill of a calling that can wear the piece (its own pick from the item's stream) */

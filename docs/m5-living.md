@@ -7822,7 +7822,14 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 - 443's festivals, 444's other events and 445's camps joined onto 442 and gone live as one build. Nothing in 438 to 442 touches the files they change; the offline shell and the docs clashed, both sides kept.
 - The flicker of two townsfolk by a stall in Greywater (the anti-flicker probe, 27 Dec) found and mended: somebody sat keeps exactly their place against the seat, but whoever stood within a hair of them was moved to the next place among the people on their feet each time a third came near or left, so they were drawn in front of the sitter, behind and in front again. They now stay the side of the sitter they were last drawn (`view/steady.js bySitters`, `TIE.seated`); view only; the case and its canary in `tools/police/tie437.mjs`. Played in Greywater over eight hours of the day (2,400 person-minutes): five such swaps before, none after; one more, two people truly passing each other at a stall, is right as it is.
 - The time-away check's last case starts from a fresh contract at its door (440's `3e486c3e`): the same things checked, the same limits.
+- Two great casts at once (an older fault, mended by 446's work): the later gives way to the first with places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - 441's last mends, not written down before: from level 38 a contract teaches our own heroes a twentieth less; a squad called to a hunt from inside a dungeon brings all its own (`sim/squadway.js setWay`, held by `tools/police/bonds332.mjs`).
+
+## Props that read at a glance (447, looks only)
+Every prop was looked at at iPhone 16 Pro size and 46 that read as something else were redrawn (barrels, armour stands,
+saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools/art/readable447.mjs`, laid by
+`readable447.py`: run it again if the atlas is rebuilt), the rest models in `src/view/propart.js` and `src/view/more/`.
+Nothing added or moved; the atlas is the same size.
 
 ## The tower's Foot (447, view only)
 `src/view/footlife.js`. Before it the Foot had a small town's people spread over a camp, a guild's hero stood by its tent
@@ -7834,6 +7841,11 @@ by night the guilds' own are in their tents and the lift rests on the ground. Th
 pixel at a time it cost a third of the camp's draws). Talk: `foot_life`, five situations. Nothing in the save, no sim change.
 Found with it, for every town (`view/leave.js`): the second party to leave a place being looked at vanished where it stood,
 as the leaving's clock was last read when the first had gone; now it starts afresh.
+Found at the release, played on 60 seeds: a building's cells behind furniture nobody can walk past were handed out as places
+to go, so somebody off the screen could be put down in one and never walk out (`view/citymap.js`: each building keeps the cells
+there is a way to from the gate, in every town); by night guilds' people stood up to 40 s at their tent's door (`fbed`: straight
+in); two Keepers could be bound for one spot at the stores. The check counts a climber as vanished only where they could be seen:
+off the screen a leaver is simply gone, by `view/leave.js`'s own rule.
 Big tents as cloth (the user, of the first picture: "looks nice but the tent shading looks weird"): the canvas of
 `kind: 'tent'` buildings had been painted by the roofs' slate and patch pattern, one flat shade a face. `view/buildart.js clothOf`
 now hangs it as one sagging sheet from its poles: gores from the peaks, folds, panel seams, a dip in the ridge, one light, a few
@@ -7882,3 +7894,7 @@ ended. Each floor begins at another of its band's pieces, so two floors running 
 - Timing: a scene there takes as long as on the old map or a second more (haven 44 s against 42 to 43, after a floor 35 against 35), so no climb is quicker. Fights, budgets and pay are untouched.
 - Saves: nothing new is kept. A climb begun before this plays its scene in hand on the old map and the next on the stair.
 - With it, on the floors too: the land seen through a gap is cut along the wall's foot (`view/towerlife.js behind`, kept once a gap); on a wall that turns away it had lain in a square over the floor.
+
+## iq-m5-446: the release's own changes (27 Dec)
+- Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
+- The lairs in a real browser at iPhone 16 Pro size: a lair seen whole from its doorway, the fight's start and the win; the frame's work level with 445 on the same tick.
