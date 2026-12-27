@@ -9,8 +9,13 @@
 // The same for a raid on our own hall, a guild's and the Cult's (hall; sim/vault.js startRaid, sim/monraid.js monPrep): it
 // begins with nothing fought, is saved and loaded half way with the work so far lost, is brought up to now in slices, and
 // settles at the same moment into the same guild, whatever its heroes wore or learned meanwhile. Its canary as above.
+// The Steward's weighing of a raid just scouted (read; sim/raidcall.js readAhead): his readings are played through the hour
+// before he needs them, saved and loaded half way with them lost, and he decides what he would have decided, the whole guild
+// alike, with nothing left to play in his hour. And what lets a reading stand while moods and experience move (own): a
+// raid whose defenders are all moved by nearly as much as it says they may be goes the same, blow for blow. Its canary:
+// moved by more, it does not.
 import { F, ROOT } from './lib.mjs';
-const A = 'a raid worked out while the warband rides', B = 'a raid on the hall worked out as it plays', at = 'src/sim/warband.js', imp = f => import(ROOT + '/src/sim/' + f);
+const A = 'a raid worked out while the warband rides', B = 'a raid on the hall worked out as it plays', C = 'the Steward weighs a raid ahead of his hour', at = 'src/sim/warband.js', imp = f => import(ROOT + '/src/sim/' + f);
 /* a guild of rank C, its Company and a squad at home, and a guild near it with its best out on the road (or everyone home) */
 export async function guild(call){
   const G = await imp('guild.js'), Ri = await imp('rivals.js'), Re = await imp('realm.js'), I = await imp('items.js'), {rng} = await imp('rng.js'), Tv = await imp('travel.js'), Sq = await imp('squads.js'), Wb = await imp('warband.js');
@@ -63,3 +68,21 @@ export async function hall(bent){ const out = [], say = m => out.push(F('error',
     pass(b); if (JSON.stringify(a, sorted) !== JSON.stringify(b, sorted)) say(`Worked out in slices and loaded half way, ${what} raid does not end as it does in one go.`);  }
   } finally { Date.now = now; } return out; }
 export async function hallCanary(){ return (await hall(true)).some(f => /does not end as it does/.test(f.msg || f.text || '')) ? null : 'a raid on the hall ended by other inputs was not caught'; }
+/* the guild above with its squad on jobs of its own, a raid it cannot hold without it scouted for tomorrow; the hour passed as main.js passes it */
+export async function read(){ const out = [], say = m => out.push(F('error', C, m, 'src/sim/raidcall.js')), RC = await imp('raidcall.js'), Sq = await imp('squads.js'), Ha = await imp('hall.js'), Co = await imp('company.js'), Rl = await imp('relics.js');
+  for (const cult of [true, false]){ const what = cult ? 'the Cult\'s' : 'a guild\'s', {g: g0, Re} = await besieged(cult); g0.squads.list[0].order = 'contracts'; g0.realm.raids.plan.at = g0.clock + 20*Re.HOUR;
+    const first = g => { g.realm.lastHour++; Co.fixCompany(g); Rl.fixRelics(g); Rl.seedRivalRelics(g); }, edge = (g0.realm.lastHour + 1)*Re.HOUR, pass = (g, until, each) => { while (g.clock < until){ Ha.tickHall(g, 1, []); if (each) each(g); } };
+    const a = copy(g0), b0 = copy(g0); pass(a, edge); first(a); Sq.squadsHour(a, {}); if (!a.realm.raids.plan.read || !a.realm.raids.plan.read.n){ say(`The Steward reads nothing of ${what} raid: the check cannot set up its case.`); continue; }
+    const eve = g => () => { const G = copy(g); G.clock = Math.max(G.clock, (G.realm.lastHour + 1)*Re.HOUR); first(G); return Sq.squadsEve(G); };
+    if (RC.readEdge(b0) !== edge) say(`The clock may pass the hour in which he weighs ${what} raid with the readings not played.`);
+    pass(b0, edge - 40, g => RC.readAhead(g, 2, eve(g))); const b = copy(b0); let n = 0; pass(b, edge - 5); while (!RC.readAhead(b, 5, eve(b)) && n++ < 20000);
+    if (RC.readEdge(b) !== Infinity) say(`The clock is still held after ${what} raid is weighed.`); pass(b, edge); while (!RC.readAhead(b, 5, eve(b), true)); if (!n) say(`${what} raid is weighed all at once.`);
+    first(b); const t = performance.now(); Sq.squadsHour(b, {}); const w = performance.now() - t; if (w > 400) say(`The hour in which he weighs ${what} raid takes ${Math.round(w)} ms.`);
+    const x = JSON.stringify(a, sorted), y = JSON.stringify(b, sorted); if (x !== y) say(`Weighed ahead of his hour, ${what} raid does not leave the guild as it does weighed within it.`); }
+  return out.concat(await own()); }
+async function own(bent){ const {g, V, Re} = await besieged(false), RC = await imp('raidcall.js'), RU = await imp('run.js'); for (let k = 0; k < 4 && !g.realm.raids.live; k++){ g.realm.lastHour++; g.clock = g.realm.lastHour*Re.HOUR + 1; V.raidHour(g, g.realm.lastHour, []); } const L = g.realm.raids.live; if (!L) return [F('error', C, 'The raid never begins: the check cannot set up its case.', 'src/sim/raidcall.js')];
+  const I0 = L.inputs, moods = [.56, -.56, .5, -.5, .8, 0]; I0.defenders.forEach((d, i) => { d.mood = moods[i % 6]; d.xp = Math.floor(Re.xpNeed(d.lv)*(i % 2 ? .998 : .4)); });
+  const play = (I, watch) => { const run = RU.newRaid(copy(I)), ok = watch && RC.watchOwn(run, I.defenders), T = []; for (let n = 0; n < 30000 && !run.result; n++){ RU.raidStep(run); run.events.length = 0; if (n % 20 === 0) T.push(run.heroes.concat(run.foes).map(u => [u.x, u.y, u.hp, u.lv])); } return {t: JSON.stringify(T), ok: ok && ok()}; };
+  const A1 = play(I0, true), I2 = copy(I0); I2.defenders.forEach((d, i) => { const [m, x] = A1.ok[i], s = i % 2 ? -1 : 1, k = bent ? 0 : .98; d.mood = bent ? -d.mood : d.mood + s*m*k; d.xp = bent ? 0 : Math.max(0, d.xp + s*x*k); });
+  return play(I2).t === A1.t ? [] : [F('error', C, 'A raid whose defenders stand within what its reading allows does not go the same: moods or experience are read somewhere the reading does not watch.', 'src/sim/raidcall.js')]; }
+export async function readCanary(){ return (await own(true)).some(f => /does not go the same/.test(f.msg || f.text || '')) ? null : 'a raid whose defenders stand elsewhere was taken for the same'; }

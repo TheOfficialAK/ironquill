@@ -7892,3 +7892,17 @@ every raid on the hall does (`sim/vault.js startRaid`: `R.live.pend`). The same 
 - Raids under way in saves from before hold their end already and settle by it.
 - What the defenders are is copied as the raid begins: gear changed, a trait earned or a hero let go meanwhile alters nothing, as before.
 - Check `tools/police/ride448.mjs` `hall` (sim) and its canary.
+## The Steward weighs a raid without holding the game (27 Dec, changes no decision)
+The hour after a guild's raid, joint or not, or the Cult's is scouted he plays it out as it will come, again with each squad he
+might call: up to a dozen fights in one frame, the game standing for as long. Hordes and great beasts he only weighs, and never did.
+- **Played ahead** (`sim/raidcall.js readAhead`, `main.js`): through the hour before, on a copy of the guild as his hour will find
+  it, he reads until he wants a fight not played yet; it is played a slice a frame, as RIDE's is, and so on until he wants none. The
+  clock eases down short of his hour while any are left (`readEdge`). At his hour he reads once more on the guild as it stands,
+  and what that still wants is played before the hour begins (`held`), so he decides from the same answers as ever.
+- **Moods and experience** move with every second. A fight reads a mood only against two marks and experience only against the next
+  level, so each fight played ahead notes how near any defender came to one, and stands for him only within that; else it is played
+  again. A new place in a fight that reads a mood or experience some other way fails the check `own`: widen `MARKS`.
+- **Orders given meanwhile**, a squad home or a hero hurt: he reads the guild as it is at his hour, never as it was.
+- **At midnight** the day's own changes come first and most of the readings are played then, the clock standing while the screen lives.
+- **Saved half way** nothing of it is kept and a load begins again. **Time away** plays it behind the cover; time skipped, and tools, at once.
+- Check `tools/police/ride448.mjs` `read` and `own` (sim) and its canary.

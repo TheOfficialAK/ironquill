@@ -5026,8 +5026,9 @@ const raidHeld = run => { const R = run.raid; return !R.relicMode && R.retreat &
 /* opts.wonOnly: only whether the hall holds is wanted (the Steward's play-outs, sim/raidcall.js), so the fight stops the
    moment it is lost for good; the answer is the same as playing it out (iq-m5-407: the play-outs were most of the long
    checks' time) */
+export const raidKnown = run => run.result ? !!run.result.won : run.raid.mon ? null : raidLost(run.raid) ? false : raidHeld(run) ? true : null;      /* (held, lost, or null: not yet settled) */
 export function resolveRaid(o, opts){ const run = newRaid(o); let n = 0;
-  if (opts && opts.wonOnly){ while (!run.result && n++ < 30000){ raidStep(run); if (run.result) break; if (run.raid.mon) continue; if (raidLost(run.raid)) return {result: {won: false}, early: true}; if (raidHeld(run)) return {result: {won: true}, early: true}; } if (!run.result) finishRaid(run); return run; }
+  if (opts && opts.wonOnly){ while (!run.result && n++ < 30000){ raidStep(run); if (run.result) break; const won = raidKnown(run); if (won !== null) return {result: {won}, early: true}; } if (!run.result) finishRaid(run); return run; }
   while (!run.result && n++ < 30000) raidStep(run);      /* (30000 steps: room for the away raid's longer clock, BLOW.awayClock) */ if (!run.result) finishRaid(run); return run; }
 /* ------------------------------------------------------------------ an event on the road, played out (sim/scene.js)
    A scene is settled from its own seed when the Company sets out (sim/events.js), like a raid: the view replays it in
