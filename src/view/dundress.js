@@ -367,6 +367,7 @@ export function dungeonDress(d, where){
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (!inR(x, y) || !(at(x, y - 1) === T.VOID || at(x - 1, y) === T.VOID)) continue;
       const S = got.why || (got.why = {wall: 0, clear: 0, prop: 0, walk: 0, deco: 0, ok: 0}); S.wall++;      // (why the back walls' cells are free or not: the policing reads it)
       if (clear[i]){ S.clear++; continue; } if (nearUse[i]){ S.prop++; continue; } if (walk[i]){ S.walk++; continue; } S.ok++; standOK[i] = underDeco[i] ? 4 : 1; if (underDeco[i]) S.deco++; }
+    if (rm === d.rooms[0] && got.kind.startsWith('tw_')) for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (inR(x, y) && !standOK[i] && !clear[i] && !nearUse[i] && !walk[i] && !underDeco[i] && (at(x - 1, y - 1) === T.VOID || at(x, y - 2) === T.VOID || at(x - 2, y) === T.VOID)) standOK[i] = 5; }      // (a tower hall's round wall: a step off it, for what stands beside a piece)
     placeGroups(d, rm, R, inR, standOK, at, seed, got, giant, PV);
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inR(x, y) && standOK[y*W + x] === 2) mark(x, y, 0); }
   // the Unending's round hall (R10): the band's three pieces stood round the hall's back arc and in its alcoves, the lair
@@ -452,7 +453,8 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant, PV){
     for (let j = off; j < k - gap; j++){ const cx = run.wall === 'N' ? run.x0 + j : run.x0, cy = run.wall === 'N' ? run.y0 : run.y0 + j; if (standOK[cy*W + cx] === 1) standOK[cy*W + cx] = 3; } }
 }
 /* the band's pieces round a tower floor: free back-wall cells (standOK 1) taken in turn by angle round the hall's middle,
-   each at least TOWER_GAP cells from the last, the pieces in turn; an alcove takes one */
+   each at least TOWER_GAP cells from the last with two more set beside it, the pieces in turn; an alcove takes one, and so
+   does a warden's ledge */
 const TOWER_GAP = 3;
 function towerPieces(d, TB, standOK, at, got, band, PV, w){
   const W = d.W, H0 = d.rooms[0], cx = H0.cx, cy = H0.cy, taken = [], cells = [];
@@ -470,7 +472,12 @@ function towerPieces(d, TB, standOK, at, got, band, PV, w){
     if (by(x, y, 2.4) || taken.some(([a, b]) => Math.hypot(a - x, b - y) < TOWER_GAP + (AR ? 2 : 0))) continue;
     const wall = at(x, y - 1) === T.VOID ? 'N' : 'W', id = 'm:' + TB.props[k % TB.props.length], P = pieceOf(id);
     if (P.len > 1){ const nx = wall === 'N' ? x + 1 : x, ny = wall === 'N' ? y : y + 1; if (AR ? !(d.elev[ny*W + nx] && d.tiles[ny*W + nx] === T.FLOOR) : standOK[ny*W + nx] !== 1) continue; standOK[ny*W + nx] = 3; }
-    if (!putPiece(got, P, id, wall, x, y, d.rooms[Math.max(0, rid)] || H0, false, PV)) continue; standOK[i] = 3; taken.push([x, y]); if (rid > 0) alc.add(rid); k++; }
+    if (!putPiece(got, P, id, wall, x, y, d.rooms[Math.max(0, rid)] || H0, false, PV)) continue; standOK[i] = 3; taken.push([x, y]); k++; if (rid > 0){ alc.add(rid); continue; } if (AR) continue;
+    // two more beside it along the wall, so what a hall holds stands together and never singly (449, the user: "the furniture in the tower looks misplaced")
+    const by3 = []; for (let yy = y - 3; yy <= y + 3; yy++) for (let xx = x - 3; xx <= x + 3; xx++){ const q = Math.hypot(xx - x, yy - y), o = standOK[yy*W + xx]; if (q >= 1.9 && q < 3.6 && (o === 1 || o === 5) && !by(xx, yy, 2.4)) by3.push([q + (o === 5 ? 1.5 : 0), xx, yy]); }
+    let m = 0; for (const [, xx, yy] of by3.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2])){ if (m === 2) break; const q = 'm:' + TB.props[k % TB.props.length], Q = pieceOf(q);
+      if (taken.some(([a, b]) => Math.hypot(a - xx, b - yy) < 1.9) || Q.len > 1 && ![1, 5].includes(standOK[wall === 'N' ? yy*W + xx + 1 : (yy + 1)*W + xx])) continue;
+      if (!putPiece(got, Q, q, wall, xx, yy, H0, false, PV)) continue; standOK[yy*W + xx] = 3; taken.push([xx, yy]); if (Q.len > 1){ const z = wall === 'N' ? [xx + 1, yy] : [xx, yy + 1]; standOK[z[1]*W + z[0]] = 3; taken.push(z); } m++; k++; } }
 }
 const wOf = q => q.dx ? q.w*DUNDRESS.more : q.w;      // (twice the art's groups by the density knob)
 const pickW = (list, u) => { let tot = 0; for (const q of list) tot += wOf(q); let r = u*tot; for (const q of list){ r -= wOf(q); if (r < 0) return q; } return list[0]; };

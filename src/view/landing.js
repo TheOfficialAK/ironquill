@@ -5,10 +5,11 @@
 import { TOWER_BANDS, bandKey } from './towerdress.js';
 import { towerSight } from './towerlife.js';
 import { liftDeck, part } from './footlife.js';
+import { seatsOf } from '../world/seats.js';
 import { climbingNow } from '../sim/towerodd.js';
 import { partyOf } from '../sim/rivals.js';
 
-export const LAND = {near: 3.6, H: 74, speed: 9, load: [9, 15], gone: [10, 18], rest: 4, seats: [[-.2, -1.75, 0, 1], [-1.75, .6, 1, 0], [1.9, -.6, -1, 0], [1.2, -1.9, -1, 1]]};
+export const LAND = {near: 3.6, H: 74, speed: 9, load: [9, 15], gone: [10, 18], rest: 4};
 const ST = new WeakMap(), span = a => a[0] + Math.random()*(a[1] - a[0]);
 const figure = (id, name, x, y, o) => Object.assign({id: 'ld' + id, name, team: 2, npc: true, cls: 'knight', gear: {}, x, y, px: x, py: y, alive: true, hp: 1, maxHp: 1, facing: 1, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}}, o);
 const face = (w, tx, ty) => { const s = (tx - w.x) - (ty - w.y); if (Math.abs(s) > .1) w.facing = s > 0 ? 1 : -1; w.fx = tx; w.fy = ty; };
@@ -16,7 +17,7 @@ const face = (w, tx, ty) => { const s = (tx - w.x) - (ty - w.y); if (Math.abs(s)
 function begin(sr, d, g){ const L = {F: {z: 0, v: 0, st: 'load', t: span([3, 9]), cargo: 2}, t: null, folk: [], hand: null}, h = d.landing.hatch, c = d.rooms[0]; if (!h) return L;
   L.at = [h.x + h.w/2, h.y + h.h/2]; L.hand = figure('h', 'A Keeper\'s hand', h.x + h.w + .6, h.y + .4, {layers: ['tf_docker']}); L.folk.push(L.hand);
   // another guild's climbers, only if one of its climbs is up the same way now
-  const C = climbingNow(g, d.where.way), P = C && partyOf(C.q, C.T) || []; P.slice(0, LAND.rest).forEach((q, i) => { const [x, y, fx, fy] = LAND.seats[i]; const w = figure('r' + i, q.name, c.cx + x, c.cy + y, {cls: q.cls, gear: q.gear, sub: q.sub, banner: C.q.banner || null}); w.anim.work = ['eat', 'sip', 'mend', 'warm'][i]; face(w, w.x + fx, w.y + fy); L.folk.push(w); });
+  const C = climbingNow(g, d.where.way), P = C && partyOf(C.q, C.T) || [], S = P.length ? seatsOf(d, d.objs) : []; P.slice(0, Math.min(LAND.rest, S.length)).forEach((q, i) => { const s = S[[0, 2, 1, 3][i]]; const w = figure('r' + i, q.name, s.x, s.y, {cls: q.cls, gear: q.gear, sub: q.sub, banner: C.q.banner || null}); w.anim.work = ['eatsit', 'sipsit', 'warmsit', 'talksit'][i]; Object.assign(w, {seated: s, seatView: s.back ? 'back' : null, dk: s.dk}); face(w, c.cx - 1, c.cy - 1); L.folk.push(w); });
   return L; }
 
 /* the platform's own hours: unloaded, off, away a while, back with a load; z up from the landing, under it in the Spire's shaft */
