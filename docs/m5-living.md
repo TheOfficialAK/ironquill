@@ -7831,6 +7831,18 @@ saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools
 `readable447.py`: run it again if the atlas is rebuilt), the rest models in `src/view/propart.js` and `src/view/more/`.
 Nothing added or moved; the atlas is the same size.
 
+## The great beasts live (450, view only)
+`src/view/beastlife.js`. Before it a beast on the realm map stood in one pose and folk fled it at midnight; its village went on
+as ever. Now each does what its kind does by the hour: most feed, look about, groom and amble by day and sleep by night, four
+hunt by night and sleep by day, the winged circle by day, one in a river has the water round it. People flee only by day,
+along the roads it shuts; by night the hunters' fire shows. Deer and herons keep off. For six days after one is brought down
+its body lies where it fell (the burning ones leave ash) and people come to look. The village nearest one has its watch doubled
+between spiked hurdles, a family in off the farms, hunters round a fire, and everyone home early; when it has fallen a ring round
+whoever saw it for four days and the fences mended, when it has only gone on the mending alone. All its own people, swapped from
+their day, none added. Talk: `beast_life`, three situations. Nothing in the save, no sim change.
+
+Check `node tools/police/beastlife450.mjs` (the last line its canary, which must find faults).
+
 ## The tower's Foot (447, view only)
 `src/view/footlife.js`. Before it the Foot had a small town's people spread over a camp, a guild's hero stood by its tent
 while up the tower, and nobody used the stair, the lift or the stone. Now who is there is read from the guilds' own trips

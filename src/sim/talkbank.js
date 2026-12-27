@@ -298,6 +298,15 @@ export const TOPICS = [
     folk: L('here|My cousin\'s farm burned. They say it was {beast}.', 'here|tense|Nobody takes the road to {place} now. Not with {beast} out there.', 'far|They say a guild went after {beast} and came back carrying half their number.', 'Bar the doors tonight.'),
     keeper: L('here|Trade\'s dead since {beast} came. Nobody travels.', 'far|Heard of {beast}? Every traveller talks of nothing else.', 'hunt|If you are hunting {beast}, eat first. On the house.'),
     house: L('here|tense|The Steward says the roads near {place} are shut until it moves on.', 'far|There\'s talk of {beast} in every letter that comes in.')},
+  {id: 'beast_life', feat: ['iq-m5-450'], where: 'town', w: .9,      /* a village a great beast haunts, by day and by night, and the days after it fell or went on (view/beastlife.js, view/townstage.js beastTown) */
+    live: (g, o) => { const p = o && o.place, B = p && g.realm && g.realm.beasts; if (!B) return null; const t = g.clock || 0, day = Math.floor(t/1800), h = (t % 1800)/75;
+      if ((B.list || []).some(b => !b.gone && !b.gate && b.phase === 'roam' && b.near === p && t >= b.t1)) return {k: h >= 19 || h < 6 ? 'night' : 'watch'};
+      return (B.list || []).some(b => b.gone && (b.gone.by === 'you' || b.gone.rival != null) && b.near === p && day - b.gone.day <= 4) ? {k: 'after'} : null; },
+    say: L('watch|calm|Two at the gate and both of them looking. Somebody here has sense.', 'watch|tense|Those are farm folk by the well. They have brought everything they could carry.', 'watch|wry|Spiked hurdles. It will step over those and not notice.',
+      'night|tense|Quiet, for this hour. They have all gone in.', 'night|calm|You sleep. The watch is up, I went and looked.', 'after|calm|Listen to them. That is what a village sounds like when it has slept.', 'after|proud|They have told it four times since we came. It was bigger each time.'),
+    ex: L(['watch|Should we stand a turn at the gate?', 'They would like that. Take the cold half, they will like it more.'], ['watch|How far off do you think it is?', 'Near enough that the birds have an opinion.'], ['night|Was that thunder?', 'I am choosing to say yes.'], ['after|What will they do with the hurdles?', 'Mend them and keep them. I would.']),
+    folk: L('watch|My sister\'s lot have come in off the farm. Nine of us in two beds.', 'watch|We go in before dark now. All of us.', 'night|You should be indoors. We all should.', 'after|I let the children out past the gate today.', 'after|Mind the nails there, we are still putting the fence back.'),
+    keeper: L('watch|I shut early while it is about. Drink up when I say so.', 'after|Everybody wants to tell it and nobody wants to pay for it.')},
   /* the four lesser beasts of 2 Dec (docs/designs/beasts-more.html): the Gallows Drake, Old Bruin, the Ironshell and Mother
      Loom, each spoken of as itself while it roams; and several beasts loose in the realm at once */
   /* the ground of the country the Company camps in (view/openland.js; k: the country; only the camp by the road says which) */
@@ -1976,6 +1985,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-450': {what: 'a village a great beast haunts: the watch doubled, farm folk in, everyone home early, and the days after it fell', topics: ['beast_life']},
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
   'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate; a squad sent to clear a stirring dungeon before its monsters march; the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['raid_after', 'mon_stir', 'mess_meal']},
   'iq-m5-438': {what: 'parties asked along to a dungeon, another guild\'s or a squad of ours, met at the mouth; a large dungeon\'s great hall', topics: ['bring_along'], run: ['greathall', 'together']},
@@ -2179,6 +2189,7 @@ export const SAMPLES = {
   tower_odd: [{k: 'ambush', floor: '14'}, {k: 'hunted', floor: '27'}, {k: 'lost', floor: '33'}, {k: 'others', floor: '18'}],
   tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
   own_far: [{k: 'beyond', who: 'Brann'}, {k: 'myth', who: 'Brann'}],
+  beast_life: ['watch', 'night', 'after'].map(k => ({k})),
   foot_life: [{k: 'stone', guild: 'Blackhorn'}, {k: 'upstair', guild: 'Blackhorn'}, {k: 'season'}, {k: 'supper'}, {k: 'lift'}],
   foot_pavilions: [{k: 'raider', guild: 'Blackhorn'}, {k: 'trader', guild: 'Blackhorn'}, {k: 'builder', guild: 'Blackhorn'}, {k: 'glory', guild: 'Blackhorn'}],
   climb_together: [{k: 'room', guild: 'Blackhorn'}, {k: 'with', guild: 'Blackhorn'}, {k: 'shared', guild: 'Blackhorn', floor: '14'}, {k: 'rivals', guild: 'Blackhorn', floor: '22'}],

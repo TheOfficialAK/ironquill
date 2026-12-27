@@ -32,6 +32,7 @@ import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { thirdBatch, FESTOON3 } from './townstage3.js';
 import { northBatch } from './townstage4.js';
+import { beastNear, fallenNear, movedOn } from './beastlife.js';
 import { massBegin, massStep, massEnd, settled, wetBy, bankBy, crowdAt, drawIn } from './eventcrowd.js';
 
 const rnd = Math.random, pick = a => a[Math.floor(rnd()*a.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -92,6 +93,11 @@ export class TownStage {
   records(g){ const h = (g.clock || 0)/HOUR, out = happenNow(g, this.c.place).slice(); for (const q of this.tests) if (h >= q.h0 && h < q.h0 + q.dur) out.push(q);
     // a town the Cult burned: by day its people clear the rubble from the ruins (iq-m5-035; quiet, no chip of its own)
     const hd = h % 24; if (hd >= 7 && hd < 19 && this.c.scorched && this.c.scorched(g) && !this.c.renewed) out.push({ev: 'rubble', at: 'town', place: this.c.place, h0: Math.floor(h/24)*24 + 7, dur: 12, v: 0, kind: 'ambient', quiet: true});
+    // a village a great beast haunts, and the days after it fell or went on (iq-m5-450, view/beastlife.js; quiet, no chip of
+    // their own): read from the beasts as they stand
+    const F = beastNear(g, this.c.place) ? null : fallenNear(g, this.c.place), bev = beastNear(g, this.c.place) ? 'beastwatch' : F || movedOn(g, this.c.place) ? 'beastfell' : null;
+    this.c.wary = bev === 'beastwatch'; if (bev === 'beastwatch') out.push({ev: bev, at: 'town', place: this.c.place, h0: Math.floor((h - 6)/24)*24 + 6, dur: 24, v: 0, kind: 'ambient', quiet: true});
+    else if (bev && hd >= 8 && hd < 18) out.push({ev: bev, at: 'town', place: this.c.place, h0: Math.floor(h/24)*24 + 8, dur: 10, v: 0, kind: 'ambient', quiet: true, fell: F ? {by: F.gone.by} : null});
     // the noble houses' Guild Ball and the Harvest Fair (sim/houses.js gathering) in Greywater's square (iq-m5-143): played as
     // great days in the square, with a WATCH chip of their own
     if (this.c.place === 'town'){ let E = null; try { E = gathering(g); } catch (e) {} if (E) out.push({ev: E.kind, at: 'gather', place: 'town', h0: E.from/HOUR, dur: (E.to + 1 - E.from)/HOUR, v: E.day || 0, house: E.host || null, text: E.kind === 'ball' ? 'The Guild Ball in the square tonight.' : 'The Harvest Fair fills the square.'}); }
@@ -1153,6 +1159,7 @@ STAGE.ambient = {
       A.tick = (dt) => { if ((A.qt = (A.qt == null ? 6 : A.qt) - dt) <= 0 && A.line.length){ A.qt = 5 + rnd()*4; const f = A.line.shift(); A.crowd = A.crowd.filter(w => w !== f); const ins = inside(S, b); if (ins) S.go(f, ins[0], ins[1], 1); setTimeout(() => S.release(A, f), 9000);
         A.line.forEach((w, i) => { const pp = slot(i); if (pp) S.go(w, pp[0], pp[1], .9); }); if (A.k < .85) join(); } };
       A.talk = [[() => pick(A.crowd), ['*cough* *cough*', 'My little one\'s burning up.', 'Is there medicine?', 'How long now?', 'Three days I\'ve been like this.'], 3], [() => A.sis, ['One at a time, please.', 'Next. Come in, come in.', 'Boil your water. Every drop.'], 1]]; }
+    else if (ev === 'beastwatch' || ev === 'beastfell') beastTown(S, A);
     else {      // rats in the grain: rats round the granary walls, the cats called in, a baker with a broom
       const b = A.b && !A.b.open ? A.b : c.closed.filter(q => q.svc !== 'home' && q.out && q.out.length).sort((p, q) => Math.abs(p.x - x) + Math.abs(p.y - y) - Math.abs(q.x - x) - Math.abs(q.y - y))[0];
       const fr = b ? S.near(b.x + b.w/2, b.y + b.h + .5, 3, true) || [x, y] : [x, y]; A.focus = fr.slice(); A.gran = b;
@@ -1166,9 +1173,44 @@ STAGE.ambient = {
     A.cgap = 3; },
   step(S, A, dt){ if (A.tick) A.tick(dt); if (A.talk && (A.cgap -= dt) <= 0){ A.cgap = 2.6 + rnd()*2.4; const tot = A.talk.reduce((a, t) => a + t[2], 0); let r = rnd()*tot, e = A.talk[0]; for (const t of A.talk){ r -= t[2]; if (r <= 0){ e = t; break; } } const w = e[0](); if (w && w.cast === A.key) S.say(w, pick(e[1]), A.g); }
     if (A.centre && A.crowd) for (const w of A.crowd) if (w.cast === A.key && (!w.path || !w.path.length) && w.look) S.face(w, w.look[0], w.look[1]); },
-  end(S, A){ for (const w of A.crowd || []) w.hold = null; }
+  end(S, A){ for (const w of A.crowd || []) w.hold = null; if (A.keepBlock){ S.unprop(A); } }
 };
+
+/* a village within a great beast's reach, and the days after (iq-m5-450): its own people at it, swapped from their day, never
+   more of them. While it is near: the watch doubled at the way in between spiked hurdles, a family or two in off the farms
+   with their bundles, the village's hunters round a fire. After it fell: a ring round whoever saw it, and hurdles and rails
+   mended by the gate; when it has only gone on elsewhere, the mending alone. A word now and then, to somebody beside them */
+const NEAR_SAY = {guard: ['Nothing on the road. Not even crows.', 'Your turn to look, I have been looking all day.', 'If it comes, we shout. That is the whole plan.', 'Keep that fire up.'],
+  farm: ['We can sleep in the loft, they said.', 'I left the gate open for the goats.', 'It is only for a few days.', 'Did you bring the good pot?'], hunt: ['It does not mind arrows much.', 'We wait for people who do this for a living.', 'Biggest tracks I ever saw.', 'Sit down. Nobody is going out tonight.']};
+const MEND_SAY = ['Hold it straight.', 'Pass me the long nails.', 'It went through this like straw.', 'Deeper. It has to stand a winter.'];
+const FELL_SAY = {you: ['I saw the whole thing from the barn roof.', 'The guild walked straight at it. Straight at it!', 'First night I slept through in weeks.', 'They would not even take a pie for it.'], other: ['{by} did it. I saw them go by, limping.', 'It took {by} most of a day, I heard.', 'First night I slept through in weeks.', 'I will drink to {by} tonight, and tomorrow.']};
+function beastTown(S, A){ const c = S.c, gt = c.L.gate, sq = c.L.square, near = A.ev === 'beastwatch', m = Math.hypot(sq[0] - gt[0], sq[1] - gt[1]) || 1, ux = (sq[0] - gt[0])/m, uy = (sq[1] - gt[1])/m, at = (f, side) => [gt[0] + ux*f - uy*side, gt[1] + uy*f + ux*side];
+  const man = w => MEN.includes((w.layers || [])[0]) && !w.guard, grown = w => !/child/.test((w.layers || [])[0] || ''); A.crowd = []; A.keepBlock = true; A.gap = 8 + rnd()*10; A.focus = at(2, 0);
+  // the way in stays open: a thing stands beside it, and only if the gate and the square still reach each other
+  const put = (type, x, y, v) => { const o = placeProp(S, A, type, v || 0, Math.floor(x), Math.floor(y), 1, 1, 2); if (!o) return null; if (Math.hypot(o.x + .5 - gt[0], o.y + .5 - gt[1]) < 1.6 || !findPath(c.L.d, gt[0], gt[1], sq[0], sq[1])){ c.L.d.block[o.y*c.L.d.W + o.x] = 0; A.objs.splice(A.objs.indexOf(o), 1); return null; } return o; };
+  const lit = o => { if (o) A.lights.push({x: o.x + .5, y: o.y + .5, z: 9, r: 32, c: '255,145,65', a: .7, flick: .9}); return o; };
+  const cast = (n, p, f, part, hold) => S.pull(A, n, p[0], p[1], {R: 90, f}).map(w => { w.part = part; w.hold = hold || null; A.crowd.push(w); return w; });
+  const stand = (w, p, look, sp) => { const q = S.near(p[0], p[1], 2, true); if (!q) return; w.post = q; w.look = look; S.go(w, q[0], q[1], sp || 1.2); };
+  if (near){ for (const [f, sd] of [[2, 3], [2, -3], [3, 4.2]]) put('chevaux', ...at(f, sd)); const br = lit(put('gatebrazier', ...at(3.4, 2.2)));
+    const G = cast(2, gt, w => /guard|watch|sergeant/.test(w.role || '') || man(w), 'guard', holdSpear); while (!G.length && c.dusk) { const w = S.spawn(A, 'tf_guard', gt.slice()); w.part = 'guard'; w.hold = holdSpear; A.crowd.push(w); G.push(w); }
+    G.forEach((w, i) => stand(w, at(1.6, i ? -1.5 : 1.5), at(-6, i ? -2 : 2)));
+    const p0 = S.clear(sq[0], sq[1], 10) || sq, fam = S.clear(p0[0] - ux*5, p0[1] - uy*5, 5) || p0;
+    cast(2, fam, grown, 'farm', holdSack).concat(cast(1, fam, w => !grown(w), 'farm')).forEach((w, i) => stand(w, [fam[0] + [0, 1.1, .5][i], fam[1] + [0, .2, .9][i]], fam));
+    const fp = S.clear(p0[0] + 4, p0[1] + 3, 7), fo = fp && lit(put('firepit', fp[0], fp[1])); if (fo){ const f = [fo.x + .5, fo.y + .5]; cast(3, f, man, 'hunt', holdSpear).forEach((w, i) => stand(w, [f[0] + Math.cos(i*1.8 + 2.1)*1.6, f[1] + Math.sin(i*1.8 + 2.1)*1.6], f)); } }
+  else { const M = [put('chevaux', ...at(2, 3)), put('railfence', ...at(3, 4.4)), put('railfence', ...at(2, -3.4))].filter(Boolean);
+    cast(Math.min(2, M.length), gt, man, 'mend', holdHammer).forEach((w, i) => stand(w, [M[i].x + .5, M[i].y + 1.5], [M[i].x + .5, M[i].y + .5]));
+    if (A.q.fell){ const p = S.clear(sq[0], sq[1], 10) || sq, T0 = cast(1, p, grown, 'tell')[0]; if (T0){ stand(T0, p, [p[0] + 1, p[1] + 1]); cast(5, p, () => true, 'hear').forEach((w, i) => stand(w, [p[0] + Math.cos(i*1.26 + .3)*1.7, p[1] + Math.sin(i*1.26 + .3)*1.7], p)); A.focus = p.slice(); } } }
+  const say = w => { const by = A.q.fell && A.q.fell.by, L = near ? NEAR_SAY[w.part] : w.part === 'mend' ? MEND_SAY : FELL_SAY[by === 'you' || !by ? 'you' : 'other']; if (L) S.say(w, pick(L).replace('{by}', by), A.g); };
+  A.tick = dt => { const hd = (A.g.clock || 0)/HOUR % 24; for (const w of A.crowd){ if (w.cast !== A.key) continue;
+      if ((w.part === 'farm' && (hd >= 19 || hd < 6)) || (w.part === 'hunt' && hd < 6)){ w.hold = null; S.release(A, w); continue; }      // in to bed; the watch stays up
+      if (!w.post || !S.there(w, .8)) continue; if ((w.idle = (w.idle == null ? 2 + rnd()*4 : w.idle) - dt) > 0) continue; w.idle = 2.5 + rnd()*5;
+      if (w.part === 'mend'){ w.idle = .7 + rnd()*.6; S.face(w, w.look[0], w.look[1]); w.anim.atk = .25; S.moved.add(w); if (rnd() < .06) w.idle = 5; }
+      else if (w.part === 'tell'){ w.anim.atk = .3; S.moved.add(w); w.facing = -w.facing; }
+      else if (rnd() < .3){ const q = [w.post[0] + (rnd() - .5)*.7, w.post[1] + (rnd() - .5)*.7]; if (S.free(q[0], q[1])) S.go(w, q[0], q[1], .5); }      // a shift of the feet
+      else if (rnd() < .35) w.facing = -w.facing; else S.face(w, w.look[0], w.look[1]); }
+    if ((A.gap -= dt) > 0) return; A.gap = (near ? 16 : 9) + rnd()*18; const P = A.crowd.filter(w => w.cast === A.key && w.part !== 'hear' && w.post && S.there(w, .8)), w = P.length ? pick(P) : null;
+    if (w && A.crowd.some(o => o !== w && o.cast === A.key && Math.hypot(o.x - w.x, o.y - w.y) < 3.6)) say(w); }; }
 
 /* what the policing engine checks: every set piece, and the events the crowd, meeting and ambient pieces have their own staging for */
 export const STAGED = Object.keys(STAGE);
-export const SCRIPTED = {crowd: Object.keys(CROWD), meet: Object.keys(MEET), ambient: ['flood', 'storm', 'fever', 'rats'], fight: ['brawl', 'bout', 'watch', 'insult'], chase: ['thief', 'purse', 'horse'], fire: ['bucket', 'fire']};
+export const SCRIPTED = {crowd: Object.keys(CROWD), meet: Object.keys(MEET), ambient: ['flood', 'storm', 'fever', 'rats', 'beastwatch', 'beastfell'], fight: ['brawl', 'bout', 'watch', 'insult'], chase: ['thief', 'purse', 'horse'], fire: ['bucket', 'fire']};
