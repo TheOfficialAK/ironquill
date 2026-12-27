@@ -64,7 +64,7 @@ export function planLand(d, V, isTree){ const land = landOf(d); if (!land) retur
   const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
   for (let y = P1; y < P1 + d.H; y++) for (let x = P1; x < P1 + d.W; x++){ if (face(x, y)) continue; let q = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (face(x + a, y + b)) q = Math.min(q, Math.hypot(a, b));
     if (q < 3.5) foot[y*W + x] = Math.max(0, 1.3 - q*.38)*Math.min(1, Math.min(x - P1, y - P1, P1 + d.W - 1 - x, P1 + d.H - 1 - y)/4); }
-  return {land, foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
+  return {land, dry: d.dry || null, foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
 
 /* a piece lying on the ground (a stone, a leaf, a plate) about the last point vor() found: lit on its upper left, dark
    at its lower right, a gap of shade round it */
@@ -150,7 +150,8 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
   if (land === 'fen' && m !== M_WATER){ const a = patch(0, wc, wr, .19, s + 381), B = B4[(Y & 3)*4 + (X & 3)], h = h2(X, Y, s + 382);
     const e = I.wdist ? near(6, I, I.wdist, wc, wr) + (vn(wc*1.3, wr*1.3, s + 383) - .5)*.9 : 9;
     if (e < .55 + slow(11, wc, wr, .5, s + 380)*.5){ const t = 2.1 - e*1.7 + (vn(wc*2.2, wr*2.2, s + 384) - .5)*1.4 + B*.5; if (h2(X, Y >> 1, s + 385) < .025) return SILT[0]; return SILT[Math.max(0, Math.min(3, Math.floor(t + .6)))]; }
-    const pool = patch(2, wc, wr, .33, s + 386, 17, 9); if (pool > .715 && e > 2){ const k = pool - .715; return k < .01 ? PEAT[2] : h2(X >> 2, Y, s + 387) < .05 ? POOL[0] : POOL[k < .045 ? 1 : 2]; }
+    const D = G.dry, pool = patch(2, wc, wr, .33, s + 386, 17, 9) - (D ? Math.max(0, Math.min(1, (D[2] - Math.hypot(wc - D[0], (wr - D[1])*1.3))/2.5))*.6 : 0);      /* (dry: where a camp was pitched on purpose) */
+    if (pool > .715 && e > 2){ const k = pool - .715; return k < .01 ? PEAT[2] : h2(X >> 2, Y, s + 387) < .05 ? POOL[0] : POOL[k < .045 ? 1 : 2]; }
     if (a > .56){ const k = (a - .56)*7; const p = cushion(wc, wr, k, PEAT, X, Y, s + 388, 1.5); if (p >= 0) return h2(X, Y >> 1, s + 390) < .06 ? RUFF[Y & 1 ? 2 : 1] : p; }
     else if (m === M_SAND) c = mix(col, SILT[2], .7);
     c = moss(c, wc, wr, (patch(4, wc, wr, .24, s + 391, 0, 33) - .52)*3.4, X, Y, s + 392); if (c !== col && m === M_GRASS) return c; }

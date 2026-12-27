@@ -331,6 +331,7 @@ import * as LD449 from './landings449.mjs';      // every landing of the tower's
 import * as TF448 from './towerfloors448.mjs';      // the tower's floors open onto the outside only where they may, and show only guilds that climbed so far
 import * as BL450 from './beastlife450.mjs';      // the great beasts living: what they do by kind and hour, who flees, a village near one and the days after
 import * as WF452 from './warfield452.mjs';      // the war's own field: soldiers like people, a lull full of work, the lull's card (452)
+import * as ER453 from './epicrests453.mjs';      // the stops on an epic journey: each its own place and people, and the hours there
 import * as WC451 from './warcamp451.mjs';      // the days before and after the Ashfall War: who comes, how many, the nights, the field after it
 import * as FL447 from './foot447.mjs';      // the Foot of the Unending living: the stair, the lift, the stone and the evenings, only by who is really there
 import * as FP11 from './footplots.mjs';      // every climbing guild a plot at the Foot, the Unending's foot there, no two guilds in one cloth (FOOT-PLOTS, the art pass of 11 Dec)
@@ -550,6 +551,7 @@ export function registry(o = {}){
     ['data', 'boss phases: marks, stances and words (R10c)', () => PH10C.data()], ['live', 'boss phases: every master turns at its marks (R10c)', () => PH10C.live()],
     ['live', 'the great beasts, living: their hours, who flees, the village near one', () => BL450.live()],
     ['live', 'the war, before and after: who comes, the nights, the field', () => WC451.live()],
+    ['live', 'the stops on an epic journey: a place each, and the hours there', () => ER453.live()],
     ['data', 'the war\'s field: ranks like people, the lull\'s work', () => WF452.data()], ['live', 'the war\'s field drawn: the count, the country past it, the lull\'s card', () => WF452.view()],
     ['live', 'the Foot, living: who climbs, the lift, the stone, the evenings', () => FL447.live()],
     ['live', 'the watchdogs: summary', () => WG.summary()],

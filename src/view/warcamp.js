@@ -105,7 +105,8 @@ const span = a => a[0] + Math.random()*(a[1] - a[0]), far = (a, x, y) => Math.hy
 const hourOf = g => ((g.clock || 0) % DAY)/HOUR;
 
 export class WarCamp {
-  constructor(g, S){ this.S = S; this.id = S.id; this.bands = S.k === 'muster' ? warBands(g, S) : afterBands(S); Object.assign(this, warGround(S, this.bands));
+  constructor(g, S){ if (!S) return;      /* (view/epicrest.js lays its own ground) */
+    this.S = S; this.id = S.id; this.bands = S.k === 'muster' ? warBands(g, S) : afterBands(S); Object.assign(this, warGround(S, this.bands));
     const d = this.d, n = d.W*d.H; this.explored = new Uint8Array(n).fill(1); this.visible = new Uint8Array(n).fill(1); this.walkers = new Map(); this.bubbles = []; this.cam = d.spots.fire.slice(); this.cc = new CampCam(); this.here = new Set();
     this.trees = as3d(d.props, () => true, true).map(t => t.type === 'autumntree' && !(SEASON.month >= 6 && SEASON.month <= 8) ? Object.assign({}, t, {type: 'oak'}) : t); this.fires = d.props.filter(p => p.type === 'campfire' && p.band); d.props = d.props.filter(p => !this.fires.includes(p)); if (S.won && S.n <= WARCAMP.feast) this.fires.push({type: 'campfire', x: 28.5, y: 20.8, solid: true, light: 1}); this.seats = seatBook(d, this.pieces); this.up = -1; this.key = ''; }
   /* what stands: a company's fire and banner as it comes in, its tents one after another as they are raised */
@@ -160,7 +161,8 @@ export class WarCamp {
     return this.round(w, F, 1.5, 3.8, pick(['talk', 'look', 'wipe', 'mend', this.S.won ? 'talk' : 'look']), [12, 26]); }
   feast(w, r){ const t = pick(this.spots.tables); return r < .5 ? this.round(w, t, .9, 1.5, pick(['toast', 'eat', 'sip', 'talk']), [12, 26]) : r < .66 ? this.round(w, [28.5, 20.8], 1.9, 3, 'dance', [12, 22]) : this.round(w, [28.5, 20.8], 3.2, 4.6, pick(['cheer', 'talk', 'sip', w.i === 1 ? 'play' : 'cheer']), [12, 24]); }
 
-  start(w){ w.hold = null; if (w.inTent) w.inTent = false; if (w.seated) rise(w); else if (w.seatGo) unseat(w, this.seats); if (w.lying){ w.lying = w.downed = false; w.bed = null; }
+  start(w){ if (w.seated && rise(w)) return;      /* (up from the seat first: a way worked out from the log would run through it) */
+    w.hold = null; if (w.inTent) w.inTent = false; if (w.seatGo) unseat(w, this.seats); if (w.lying){ w.lying = w.downed = false; w.bed = null; }
     w.anim.work = null; const t = this.wish(w); w.task = t; if (!t){ w.wait = 1.5 + Math.random()*3; return; }
     if (far(w, t.at[0], t.at[1]) > .5){ const p = t.bed ? null : findPath(this.d, w.x, w.y, t.at[0], t.at[1], WALK); if (p && p.length) w.path = p; else if (t.bed || this.fresh){ w.x = w.px = t.at[0]; w.y = w.py = t.at[1]; } else { if (w.seatGo) unseat(w, this.seats); w.task = null; w.wait = 2; return; } }
     if (w.laden) w.anim.work = 'haul'; if (!w.path || !w.path.length) this.arrive(w); }
@@ -180,8 +182,9 @@ export class WarCamp {
     crowdStep(this.d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent), dt, this._crowd || (this._crowd = {}));
     const up = w => !w.lying && !w.inTent && !w.leave, clear = w => up(w) && !this.bubbles.some(b => b.id === w.id); idleLife(this, dt, this.walkers.values(), this.night, clear);
     for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), this.walkers);
-    const R = remark(this, dt, () => [...this.walkers.values()].filter(clear).map(w => ({w, k: this.talky(w)}))); if (R && R.to){ const o = {war: this.S.k === 'after' ? this.S.won ? 'won' : 'lost' : this.night || this.hour >= 19.4 ? 'eve' : 'muster'}, old = this.said || (this.said = []), seen = t => old.includes(t), X = Math.random() < .5 ? topicExchange(g, null, 'camp', o, null, seen) : null, L = X || (R.w.band.kind === 'ours' ? topicChat(g, null, 'camp', o, null, seen) : otherLine(g, 'folk', 'camp', o, null, seen));
+    const R = remark(this, dt, () => [...this.walkers.values()].filter(clear).map(w => ({w, k: this.talky(w)}))); if (R && R.to){ const old = this.said || (this.said = []), L = this.talk(g, R, t => old.includes(t));
       if (L){ old.push(L.text); if (old.length > 24) old.shift(); this.bubbles.push({id: R.w.id, text: L.text, t: 0}); if (L.reply) this.bubbles.push({id: R.to.id, text: L.reply, t: -2.6 - Math.random()*.8}); } } }
+  talk(g, R, seen){ const o = {war: this.S.k === 'after' ? this.S.won ? 'won' : 'lost' : this.night || this.hour >= 19.4 ? 'eve' : 'muster'}, X = Math.random() < .5 ? topicExchange(g, null, 'camp', o, null, seen) : null; return X || (R.w.band.kind === 'ours' ? topicChat(g, null, 'camp', o, null, seen) : otherLine(g, 'folk', 'camp', o, null, seen)); }
   talky(w){ if (this.night && this.hour < 12) return 0; const t = w.task, a = t && t.act; return w.anim.atk > 0 || t && t.blow ? 0 : t && t.seat ? .02 : /talk|toast|sip|eat/.test(a || '') ? .014 : a === 'pray' ? .0006 : .0016; }
 
   view(){ const G = this.g; return {d: this.d, explored: this.explored, visible: this.visible, heroes: [...this.walkers.values()].filter(w => !w.inTent), foes: [], zones: [], shots: [], drops: [], busy: null, bubbles: this.bubbles, gateOpen: true, home: true, cam: this.cam, tags: [], buildings: this.buildings || [], overlay: null}; }

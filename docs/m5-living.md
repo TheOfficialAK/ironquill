@@ -7932,3 +7932,12 @@ ended. Each floor begins at another of its band's pieces, so two floors running 
 ## iq-m5-446: the release's own changes (27 Dec)
 - Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - The lairs in a real browser at iPhone 16 Pro size: a lair seen whole from its doorway, the fight's start and the win; the frame's work level with 445 on the same tick.
+
+## iq-m5-453: the stops on an epic journey, lived in (27 Dec, view only)
+
+- **Before:** one person greeted the Company, then everybody stood on the scene's last frame for the six to nine hours of the stop.
+- **Now (`view/epicrest.js`):** 26 stops, each its own place (shelter, work, beasts, a watch) laid on a copy of the scene's map with an uneven edge; a stop with nobody living there is the Company alone. Turned back or carried back to a stop, that stop is drawn.
+- **The hours:** bedrolls laid, a meal round the fire, the long middle (mending, talk, the place's own work, a doze by day for two at most, a watch turn about by night), then packing up; the hurt lie down and are tended, by the medic or by the folk; a hard last stretch is a quieter evening. Folk who know the Company come over; strangers look from a little way off first. Looked in on halfway, the beds are down.
+- **People:** at most 16; beasts beside them. **Talk:** the bank's `epic_rest` (by the place's kind, a hard or an easy stretch, a first or a second visit), only to somebody near. **Timing:** the stop's length, mending and pay are the sim's own (`sim/epic.js` untouched). **Saves:** nothing written; a journey at a stop when the build arrives shows its place at once.
+- **With it:** someone up from a seat at the fire waited for the rise before working out a way (`warcamp.js start`; they had stuck behind the log, in the war camp too); no peat pool painted under a camp (`openland.js`, `d.dry`); the fight's meter gone from the hours of a stop.
+- Work a frame at one stop by day against the build before: draw calls 775 to 851 (a tenth more: a dozen people, a house, tents and a fire on ground that was bare). A fen's own pools keep off the camp (`d.dry`, `view/openland.js`).
