@@ -201,7 +201,7 @@ function warFrame(dt, hid){ const X = warWatch, war = X.live ? guild.realm.ashfa
   const st = fo === X.W.ash && !fo.z ? X.W.heroes.filter(h => h.job === 'strike' && !h.down) : [];      /* (on the ground, the part the Company is fighting: where its strikers stand, never his middle) */
   if (st.length){ const mx = st.reduce((a, h) => a + h.x, 0)/st.length, my = st.reduce((a, h) => a + h.y, 0)/st.length; X.cam = [X.cam[0] + (mx - 2 - X.cam[0])*.05, X.cam[1] + (my - 2 - X.cam[1])*.05]; }
   else if (fo){ const up = fo === X.W.ash ? 6 + (fo.z || 0)*.5 : 0; X.cam = [X.cam[0] + (fo.x - up - X.cam[0])*.05, X.cam[1] + (fo.y - up - X.cam[1])*.05]; }      /* (Ashgrave followed at his middle, not his feet: he stands twelve people high) */
-  if (!hid) X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height, theSky()); }
+  X.view.still = !dt; if (!hid) X.view.draw(wg, X.W, X.cam, X.z, performance.now()/1000, world.width, world.height, theSky()); }
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
 guardWrap();      // the frame guard counts every drawing call and canvas from the first frame (view/frameguard.js, iq-m5-405)
 presentInit(world, ui, canvas);      // the world and the interface on the page under the screen canvas (iq-m5-406, view/present.js)

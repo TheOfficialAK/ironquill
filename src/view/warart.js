@@ -6,6 +6,7 @@
    counterweight, the ballista's winch, bolt, arms and wheels), cloth that stirs and fire that licks, each with a cast shadow
    laid on the ground and a contact shadow. View only. */
 import { WAR_META as M } from '../gfx/war-meta.js';
+import { poseAt } from './warranks.js';
 
 export const WAR_ART = {ready: false};
 let page = null;
@@ -128,10 +129,11 @@ export function drawDrakeArt(g, x, y, k, face, o){
   g.restore(); return true; }
 
 /* a figure of the host or the realm (front or back), its feet at (x, y); a company's colour col (#rrggbb) for the realm's */
-export function drawFigArt(g, nm, x, y, k, face, col, bob){
+export function drawFigArt(g, nm, x, y, k, face, col, bob, pose){
   if (!WAR_ART.ready) return false; const img = col ? liveried(nm, col) : piece('fig', nm); if (!img) return false;
   g.fillStyle = 'rgba(14,10,22,.32)'; g.beginPath(); g.ellipse(x, y, img.width*k*.32, Math.max(1, 2*k), 0, 0, 6.3); g.fill();
-  g.save(); g.translate(x, y - (bob || 0)*k); g.scale(face*k, k); g.drawImage(img, -img.width/2, -img.height); g.restore(); return true; }
+  g.save(); g.translate(x, y - (bob || 0)*k); g.scale(face*k, k);
+  if (pose){ const [c, X, fw] = poseAt(img, pose); g.drawImage(c, X, 0, fw, img.height, -fw/2, -img.height, fw, img.height); } else g.drawImage(img, -img.width/2, -img.height); g.restore(); return true; }
 
 /* cloth that stirs: each row of a banner's box drawn again shifted by the wind (a hanging banner swings from its rod, a
    pennant ripples out from its pole), over its own fold in shadow */

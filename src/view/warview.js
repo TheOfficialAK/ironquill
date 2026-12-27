@@ -18,8 +18,9 @@ import { EM_NAME } from './emeritusart.js';
 import { warLine } from '../sim/wartalk.js';
 import { gearLayers } from './gearart.js';
 import { G as GK } from '../sim/warfield.js';
-import { PARTS, coShare } from '../sim/war.js';
+import { PARTS, coShare, WAR, WAVES } from '../sim/war.js';
 import { ASH_K, loadWarArt, drawAshgraveArt, drawDrakeArt, drawFigArt, drawEngineArt, drawWallArt, drawWallPost } from './warart.js';
+import { RANKS, place, rnd, idlePose, fightPose, walkPose, walkTo, jobOf, workAt as jobAt, drawCarried, drawLitter, crowAt, drawCrow, gathering } from './warranks.js';
 import { wallPlan, wallAt, isBroken } from './warwalls.js';
 import { hashSeed } from '../sim/rng.js';
 import { wornOf, dressing, dressChunk, drawModel, drawHouse, newFrame, drawFieldFx, smokeSky, newMarks, noteMarks, drawMarks } from './warfx.js';
@@ -31,14 +32,28 @@ const iso = (x, y) => [(x - y)*TW, (x + y)*TH];
 
 /* the field as the ground painter reads a map: floor and water, the floor's kind (sim/scene.js SFK), the fords, the ash */
 const MAPS = new WeakMap();
+/* the country past the field's edge (iq-m5-452): PAST cells more on every side, so the ground runs on under the same painter
+   and never stops at a straight line on black. The roads, the stream and its fords go on out as they left the field, wandering
+   a little; the rest is grass, less trampled and burned the farther out; woods stand over it (beyond). View only */
+const PAST = 48, WIDE = new WeakMap();
+function wide(F){ let o = WIDE.get(F); if (o) return o; const W = F.W + PAST*2, H = F.H + PAST*2, N = W*H, g = new Uint8Array(N), wear = new Float32Array(N), burn = new Float32Array(N), R = wornOf(F), on = [GK.water, GK.ford, GK.road, GK.cobble, GK.bank];
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++){ const x = c - PAST, y = r - PAST, i = r*W + c, ox = x < 0 ? -x : Math.max(0, x - F.W + 1), oy = y < 0 ? -y : Math.max(0, y - F.H + 1), out = Math.max(ox, oy); let cx = Math.max(0, Math.min(F.W - 1, x)), cy = Math.max(0, Math.min(F.H - 1, y));
+    if (out){ if (ox) cy = Math.max(0, Math.min(F.H - 1, cy + Math.round(Math.sin(ox*.17)*Math.min(4, ox*.25)))); if (oy) cx = Math.max(0, Math.min(F.W - 1, cx + Math.round(Math.sin(oy*.13)*Math.min(4, oy*.2)))); }
+    const j = cy*F.W + cx, k = F.g[j], n = (hashSeed(c, r) % 100)/100, f = Math.max(0, 1 - out/(12 + n*14)); g[i] = out && !(on.includes(k) && !(ox && oy)) ? GK.grass : k; wear[i] = out ? R.wear[j]*f : R.wear[j]; burn[i] = out ? R.burn[j]*f : R.burn[j]; }
+  WIDE.set(F, o = {W, H, g, wear, burn}); return o; }
+/* the woods out there: thin by the field, thick farther off, off the roads and the water; [x, y, v] by depth */
+const WOODS = new WeakMap();
+export function beyond(F){ let a = WOODS.get(F); if (a) return a; a = []; const O = wide(F), clear = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (O.g[(Math.floor(y) + dy + PAST)*O.W + Math.floor(x) + dx + PAST] !== GK.grass) return false; return true; };
+  for (let y = -PAST + 3; y < F.H + PAST - 3; y += 4) for (let x = -PAST + 3; x < F.W + PAST - 3; x += 4){ const h = hashSeed('wood', F.seed, x, y), X = x + (h % 97)/33, Y = y + ((h >>> 8) % 97)/33, out = Math.max(-X, X - F.W, -Y, Y - F.H); if (out < 2.5 || ((h >>> 16) % 100)/100 > .1 + out*.035 || !clear(X, Y)) continue; a.push({k: 'tree', x: X, y: Y, v: h % 4, f: h % 2}); }
+  WOODS.set(F, a); return a; }
 function groundMap(F){
   let d = MAPS.get(F); if (d) return d;
-  const N = F.W*F.H, tiles = new Uint8Array(N), fk = new Uint8Array(N), ash = new Uint8Array(N), ford = [];
+  const O = wide(F), N = O.W*O.H, tiles = new Uint8Array(N), fk = new Uint8Array(N), ash = new Uint8Array(N), ford = [];
   const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};
-  for (let i = 0; i < N; i++){ const k = F.g[i]; tiles[i] = k === GK.water ? T_WATER : T_FLOOR;
+  for (let i = 0; i < N; i++){ const k = O.g[i]; tiles[i] = k === GK.water ? T_WATER : T_FLOOR;
     fk[i] = k === GK.road || k === GK.cobble ? SFK.cobble : k === GK.wall ? SFK.flag : k === GK.rock ? SFK.stone : k === GK.dirt || k === GK.mud || k === GK.ditch || k === GK.bank ? SFK.sand : k === GK.ash ? SFK.sand : SFK.grass;
     if (k === GK.ash) ash[i] = 2; if (k === GK.ford) ford.push(i); }
-  const WR = wornOf(F); d = {W: F.W, H: F.H, tiles, fk, ash, ford, cinder: true, wear: WR.wear, burn: WR.burn, kind: 'scene', props: F.props.filter(p => p.k === 'tree').map(p => ({x: p.x, y: p.y, type: 'oak'})), id: 'war' + F.seed};
+  d = {W: O.W, H: O.H, tiles, fk, ash, ford, cinder: true, wear: O.wear, burn: O.burn, kind: 'scene', props: F.props.filter(p => p.k === 'tree').concat(beyond(F)).map(p => ({x: p.x + PAST, y: p.y + PAST, type: 'oak'})), id: 'war' + F.seed};
   MAPS.set(F, d); return d;
 }
 /* the far camera's overview: a pixel a cell, its ground's colour with a little of each cell's own tone, drawn through the
@@ -47,9 +62,9 @@ const OVER = new WeakMap();
 const OCOL = [[93, 122, 58], [122, 102, 70], [79, 68, 48], [133, 127, 116], [85, 81, 76], [47, 93, 120], [107, 138, 146], [111, 106, 98], [138, 132, 120], [223, 231, 242], [62, 52, 40], [106, 90, 62], [143, 136, 122]];
 function overview(F){
   let o = OVER.get(F); if (o) return o; if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas'); c.width = F.W; c.height = F.H; const q = c.getContext('2d'), im = q.createImageData(F.W, F.H);
-  const WR = wornOf(F), mx = (a, b, t) => a + (b - a)*Math.max(0, Math.min(1, t));
-  for (let i = 0; i < F.W*F.H; i++){ const k = OCOL[F.g[i]] || OCOL[0], n = (((i*2654435761) >>> 24) & 15) - 8, w = WR.wear[i], b = WR.burn[i];      /* (worn and burned as the painted ground is, view/ground.js battleWorn) */
+  const c = document.createElement('canvas'); const D = wide(F), WR = D; c.width = D.W; c.height = D.H; const q = c.getContext('2d'), im = q.createImageData(D.W, D.H);
+  const mx = (a, b, t) => a + (b - a)*Math.max(0, Math.min(1, t));
+  for (let i = 0; i < D.W*D.H; i++){ const k = OCOL[D.g[i]] || OCOL[0], n = (((i*2654435761) >>> 24) & 15) - 8, w = WR.wear[i], b = WR.burn[i];      /* (worn and burned as the painted ground is, view/ground.js battleWorn) */
     let r = mx(k[0], 150, (w - .12)*1.6), gg = mx(k[1], 136, (w - .12)*1.6), bb = mx(k[2], 78, (w - .12)*1.6);
     if (w > .5){ r = mx(r, 96, (w - .5)*2.4); gg = mx(gg, 74, (w - .5)*2.4); bb = mx(bb, 50, (w - .5)*2.4); }
     if (b > .2){ const c = b > .62 ? [38, 33, 30] : [112, 106, 100]; r = mx(r, c[0], (b - .2)*2.2); gg = mx(gg, c[1], (b - .2)*2.2); bb = mx(bb, c[2], (b - .2)*2.2); }
@@ -74,11 +89,11 @@ export class WarView {
     this.wallY = W.F.wall + 4; const F = W.F, d = groundMap(F), [cu, cvv] = iso(cam[0], cam[1]), S = (x, y) => { const [u, v] = iso(x, y); return [(u - cu)*z + wv/2, (v - cvv)*z + wh/2]; };
     g.save(); g.fillStyle = '#1b1a16'; g.fillRect(0, 0, wv, wh); newFrame();
     // the ground: the overview far out, the painted chunks nearer (an unpainted chunk shows the overview under it)
-    const O = overview(F); if (O){ const [x0, y0] = S(0, 0); g.save(); g.imageSmoothingEnabled = true; g.setTransform(TW*z, TH*z, -TW*z, TH*z, x0, y0 + TH*z); g.drawImage(O, 0, 0); g.restore(); g.imageSmoothingEnabled = false; }
+    const O = overview(F); if (O){ const [x0, y0] = S(-PAST, -PAST); g.save(); g.imageSmoothingEnabled = true; g.setTransform(TW*z, TH*z, -TW*z, TH*z, x0, y0 + TH*z); g.drawImage(O, 0, 0); g.restore(); g.imageSmoothingEnabled = false; }
     if (z >= WV.far && GROUND.on){ const CH = WV.CH, dl = performance.now() + WV.budget;
-      for (let r0 = 0; r0 < F.H; r0 += CH) for (let c0 = 0; c0 < F.W; c0 += CH){ const [u0, v0, u1, v1] = chunkBox(c0, r0, CH), a = (u0 - cu)*z + wv/2, b = (v0 - cvv)*z + wh/2;
+      for (let r0 = -PAST; r0 < F.H + PAST; r0 += CH) for (let c0 = -PAST; c0 < F.W + PAST; c0 += CH){ const [u0, v0, u1, v1] = chunkBox(c0, r0, CH), a = (u0 - cu)*z + wv/2, b = (v0 - cvv)*z + wh/2;
         if (a > wv || b > wh || a + (u1 - u0)*z < 0 || b + (v1 - v0)*z < 0) continue;
-        const sig = 7 + c0*31 + r0, C = groundChunk(d, c0, r0, CH, u0, v0, u1 - u0, v1 - v0, sig, dl);
+        const sig = 7 + c0*31 + r0, C = groundChunk(d, c0 + PAST, r0 + PAST, CH, u0, v0 + PAST*2*TH, u1 - u0, v1 - v0, sig, dl);
         if (C && C.width) g.drawImage(dressChunk(F, C, c0, r0, u0, v0, CH), Math.round(a), Math.round(b), (u1 - u0)*z, (v1 - v0)*z); } }
     // a fog's veil on the ground only: what stands rises out of it (a veil over all made Ashgrave look see-through, the coordinator 30 Nov)
     { const K = sky || {}; if ((K.fog || 0) > .05){ g.fillStyle = `rgba(190,196,206,${Math.min(.35, K.fog*.4)})`; g.fillRect(0, 0, wv, wh); } }
@@ -89,6 +104,11 @@ export class WarView {
     const A = W.ash; for (const L of this.cine ? [] : A.lava || []){      /* (this.cine: the finale, every combat overlay hidden) */ const [ax, ay] = S(L.x0, L.y), [bx, by] = S(L.x1, L.y); g.strokeStyle = `rgba(255,${120 + 60*Math.sin(now*6)|0},40,${Math.min(1, L.t/4)})`; g.lineWidth = Math.max(2, 4*z); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); }
     // the war's own marks (view/warfx.js): scorch on his fire's line, torn earth where he landed, a broken company's ground
     if (!this.marks || this.marks.F !== F){ this.marks = newMarks(); this.marks.F = F; } noteMarks(this.marks, W, now); if (z >= WV.far) drawMarks(g, this.marks, S, z, wv, wh);
+    // the view's own clock: at the war's pace, still while the war is paused, going on while a card waits (nobody stands frozen)
+    { const real = Math.min(.1, Math.max(0, now - (this.last || now))); this.last = now; if (this.clockW !== W){ this.clockW = W; this.wt = W.t; this.wtAt = now; this.pace = 1; this.vt = 0; this.lullAt = null; }
+      if (W.t !== this.wt){ const r = (W.t - this.wt)/Math.max(.02, now - this.wtAt); this.pace += (Math.min(6, r) - this.pace)*.3; this.wt = W.t; this.wtAt = now; }
+      this.dt = this.still ? 0 : W.ask || W.over ? real : now - this.wtAt > .6 ? 0 : real*this.pace; this.vt += this.dt; if (W.lull > 0){ if (this.lullAt == null) this.lullAt = this.vt - (WAR.lull - W.lull); } else this.lullAt = null; }
+    const quiet = this.lullAt == null ? -1 : this.vt - this.lullAt;      /* (seconds into the lull) */
     // everything that stands, by depth: props, figures, heroes, the captains, Ashgrave's shadow under all
     const items = [], far = z < WV.lod[0];
     const live = W.cos.filter(C => C.post != null && C.state !== 'broken').concat(W.host.filter(H => H.state !== 'gone'));
@@ -99,6 +119,7 @@ export class WarView {
     const posts = F.lines.flatMap(L => L.posts), broken = (x, y) => { let b = null, bd = 1e9; for (const P of posts){ const d = Math.abs(P.x - x) + Math.abs(P.y - y)*.5; if (d < bd){ bd = d; b = P; } } return b && (W.works[b.id] == null ? 1 : W.works[b.id]) < .3; };
     const key = (x, y, self) => { const w = self ? null : workAt(x, y); return w ? w.key + (y < w.y ? -.5 : .5) + (x + y)*1e-4 : x + y; };      /* (a long piece sorts by its line, not its middle) */
     for (const p of F.props){ const [sx, sy] = S(p.x, p.y); if (sx < -80 || sy < -120 || sx > wv + 80 || sy > wh + 60) continue; if (p.k === 'palisade' || p.k === 'wagon' || p.k === 'gatehouse' && Math.abs(p.x - .5 - F.gateX) < 1) continue; items.push([key(p.x, p.y), 0, p, sx, sy]); }
+    for (const p of beyond(F)){ const [sx, sy] = S(p.x, p.y); if (sx > -80 && sy > -120 && sx < wv + 80 && sy < wh + 60) items.push([p.x + p.y, 0, p, sx, sy]); }
     this.burn = []; const DR = dressing(F), seen = (sx, sy, m = 120) => sx > -m && sy > -m && sx < wv + m && sy < wh + m*2;
     if (z >= WV.far) for (const o of DR.wrecks){ const [sx, sy] = S(o.x, o.y); if (seen(sx, sy)) items.push([key(o.x, o.y), 0, {wreck: o}, sx, sy]); }
     for (const o of DR.wall){ const [sx, sy] = S(o.x, o.y); if (seen(sx, sy, 60)) items.push([o.x + o.y, 0, {stone: o}, sx, sy]); }
@@ -107,21 +128,35 @@ export class WarView {
     for (const sg of wallPlan(F).segs){ const [ax, ay] = S(sg.a[0], sg.a[1]), [bx, by] = S(sg.b[0], sg.b[1]); if (Math.max(ax, bx) < -80 || Math.min(ax, bx) > wv + 80 || Math.max(ay, by) < -40 || Math.min(ay, by) > wh + 160) continue;
       const mx = (sg.a[0] + sg.b[0])/2, my = (sg.a[1] + sg.b[1])/2; items.push([mx + my, 0, {wall: sg}, ax, ay, bx, by]); }
     if (far) for (const C of live){ const [sx, sy] = S(C.x, C.y); if (sx > -60 && sy > -60 && sx < wv + 60 && sy < wh + 60) items.push([C.x + C.y, 1, {C, block: true}, sx, sy]); }
-    else for (const C of live){ const n = Math.ceil(C.pool/Math.max(1, C.hpF)), m = Math.max(n ? 1 : 0, Math.round(n*quota)), cols = Math.ceil(Math.sqrt(m*2)), gap = C.big ? 3 : 1.1, host = C.side === 1;
-      for (let i = 0; i < m; i++){ const fx = C.x + (i % cols - cols/2)*gap + ((i*7919) % 5 - 2)*.08, row = Math.floor(i/cols)*gap*.8; let fy = host ? C.y - row : C.y + row;      /* (a block's ranks stack behind its front: the host's to the north, ours to the south) */
-        if (host){ const w = workAt(fx, fy); if (w && fy > w.y - 1.2 && C.y < w.y + 2 && !broken(fx, w.y)) fy -= C.y - (w.y - 1.2) + .1; }
-        const [sx, sy] = S(fx, fy); if (sx < -40 || sy < -60 || sx > wv + 40 || sy > wh + 40) continue; items.push([key(fx, fy), 1, {C, i}, sx, sy]); } }
+    else { let drawn = 0; const worksY = L => x => F.lines[L] ? F.lines[L].y(Math.max(0, Math.min(F.W - 1, Math.round(x)))) : F.wall, shows = (sx, sy) => sx > -40 && sy > -60 && sx < wv + 40 && sy < wh + 40;
+      if (this.ghosts && quiet < 0) this.adopt(W);
+      for (const C of live){ const n = Math.ceil(C.pool/Math.max(1, C.hpF)), m = Math.max(n ? 1 : 0, Math.round(n*quota)), full = Math.max(m, Math.round(Math.ceil(C.max/Math.max(1, C.hpF))*quota)), cols = Math.ceil(Math.sqrt(full*2)), host = C.side === 1, gap = C.big ? 3 : host ? 1.15 : 1.35, line = C.post == null ? 2 : Math.floor(C.post/6); drawn += m;      /* (a rank keeps its width as it thins, so nobody is moved along when another falls) */
+        const [cx, cy] = S(C.x, C.y), nearBy = cx > -520*z && cy > -420*z && cx < wv + 520*z && cy < wh + 420*z, lead = {};
+        for (let i = 0; i < m; i++){ const [dx, dy, row] = place(C, i, cols, gap), job = quiet > 0 && !host ? jobOf(C, i, m, line) : null, at = job ? jobAt(C, i, job, quiet, worksY(line)) : null, fx = at ? at[0] : C.x + dx; let fy = at ? at[1] : host ? C.y - dy : C.y + dy;      /* (a block's ranks stack behind its front: the host's to the north, ours to the south) */
+          if (host){ const w = workAt(fx, fy); if (w && fy > w.y - 1.2 && C.y < w.y + 2 && !broken(fx, w.y)) fy -= C.y - (w.y - 1.2) + .1; }
+          const e = this.ent((host ? 'h' : 'd') + C.id + ':' + i); if (host && e.held && fy < e.wy && C.state !== 'flee') fy = e.wy; else e.held = 0;      /* (one who waited at the field's edge lets the rest come up to them) */
+          if (!nearBy && !at){ e.wx = fx; e.wy = fy; e.vx = e.vy = 0; continue; }
+          const v = walkTo(e, fx, fy, this.dt, Math.max(RANKS.run, (C.speed || 1)*1.6) + (quiet < 0 && this.vt < (e.late || 0) ? RANKS.haste : 0)); if (at) e.late = this.vt + 6;
+          const [sx, sy] = S(e.wx, e.wy); if (job === 'bearA') lead.a = [sx, sy, at && at[3]]; if (job === 'bearB') lead.b = [sx, sy];
+          if (shows(sx, sy)) items.push([key(e.wx, e.wy), 1, {C, i, e, v, row, at}, sx, sy]); }
+        if (lead.a && lead.b && lead.a[2]) items.push([key(this.ent('d' + C.id + ':' + (m - 5)).wx, this.ent('d' + C.id + ':' + (m - 5)).wy) + .02, 1, {litter: lead}, lead.a[0], lead.a[1]]); }
+      // far off, the next wave gathers where its ways begin; down among the fallen, the crows (view/warranks.js)
+      if (quiet > 0 && !W.over && !this.cine){ this.ghosts = gathering(W, WAVES, quiet, WAR.lull).slice(0, Math.max(0, WV.figs - drawn));
+        for (const o of this.ghosts){ const e = this.ent('g' + o.C.id + ':' + o.i), v = walkTo(e, o.x, o.y, this.dt), [sx, sy] = S(e.wx, e.wy); if (shows(sx, sy)) items.push([e.wx + e.wy, 1, {C: o.C, i: o.i, e, v, row: 9}, sx, sy]); }
+        const fallen = DR.fallen || (DR.fallen = DR.decals.filter(d => d.k === 'body')), near = fallen.filter(d => { const [sx, sy] = S(d.x, d.y); return sx > 10 && sy > 20 && sx < wv - 10 && sy < wh - 10; });
+        for (let i = 0; i < Math.min(RANKS.crows, near.length); i++){ const d = near[Math.floor(i*near.length/Math.min(RANKS.crows, near.length))], id = Math.round(d.x*31 + d.y*7), c = crowAt(id, quiet, W.lull); if (!c) continue; const [sx, sy] = S(d.x + c.dx + .5, d.y + c.dy + .4); items.push([d.x + d.y + 1 + c.dx + c.dy, 1, {crow: c}, sx, sy]); } } }
     for (const h of W.heroes){ if (h.down && h.y > F.wall + 4) continue; const [sx, sy] = S(h.x, h.y); items.push([key(h.x, h.y), 2, h, sx, sy]); }
     for (const c of W.caps) if (c.alive){ const [sx, sy] = S(c.x, c.y); items.push([key(c.x, c.y), 3, c, sx, sy]); }
     items.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     for (const [, k, o, sx, sy, bx, by] of items){
       if (k === 0 && o.wall) this.wall(g, o.wall, sx, sy, bx, by, z, now, W);
+      else if (k === 0 && o.wreck && o.wreck.sp){ g.save(); g.translate(sx, sy); g.scale(z, z); spr(g, o.wreck.sp, 0, 0, o.wreck.v); g.restore(); }
       else if (k === 0 && o.wreck) drawModel(g, o.wreck.m, o.wreck.v, o.wreck.cond, o.wreck.x, o.wreck.y, sx, sy, z);
       else if (k === 0 && o.stone) drawModel(g, 'citywall', o.stone.v, null, o.stone.x, o.stone.y, sx, sy, z);
       else if (k === 0 && o.citygate) drawModel(g, 'citygate', 0, null, o.citygate.x, o.citygate.y, sx, sy, z);
       else if (k === 0 && o.house) drawHouse(g, o.house, sx, sy, z);
       else if (k === 0) this.prop(g, o, sx, sy, z, now, W);
-      else if (k === 1){ if (o.block) this.block(g, o.C, sx, sy, z, now); else this.fig(g, o.C, o.i, sx, sy, z, now, far); }
+      else if (k === 1){ if (o.block) this.block(g, o.C, sx, sy, z, now); else if (o.crow) drawCrow(g, sx, sy, z, o.crow); else if (o.litter) drawLitter(g, o.litter.a[0], o.litter.a[1], o.litter.b[0], o.litter.b[1], z, o.litter.a[2] === 'hurt'); else this.fig(g, o, sx, sy, z, now); }
       else if (k === 2) this.hero(g, o, sx, sy, z, now, far);
       else this.captain(g, o, sx, sy, z, now, far); }
     // the war's blows: stones, bolts, clashes, fire
@@ -152,7 +187,7 @@ export class WarView {
       if (p.k === 'brazier'){ const f = 3 + Math.sin(now*13 + p.x)*1.2; g.fillStyle = 'rgba(255,170,60,.85)'; g.beginPath(); g.ellipse(sx, sy - 10*z, f*z, f*1.6*z, 0, 0, 6.3); g.fill(); }
       return; }
     const SP = {stump: 'f_stump', boulder: 'f_rubble', charred: 'f_charred', ruin: 'f_rubble'}[p.k]; if (SP){ g.save(); g.translate(sx, sy); g.scale(z, z); spr(g, SP, 0, 0, p.f % 2); g.restore(); return; }
-    if (p.k === 'standard'){ const C = W.cos.find(c => c.post === p.post && c.state !== 'broken'); if (C) drawModel(g, 'bannerpole', C.ours ? 2 : 1, null, p.x, p.y, sx, sy, z); return; }      /* (the company's banner on its pole in 3D: the realm's blue, ours in green and gold) */
+    if (p.k === 'standard'){ const C = W.cos.find(c => c.post === p.post && c.state !== 'broken'); if (C){ const dip = Math.sin(this.vt*.9 + p.post*2.1), k = Math.round((dip*.02 + (C.tgt && dip > .8 ? .05 : 0))*50)/50; g.save(); g.transform(1, 0, k, 1, -k*sy, 0); drawModel(g, 'bannerpole', C.ours ? 2 : 1, null, p.x, p.y, sx, sy, z); g.restore(); } return; }      /* (its bearer's hands are never still: it leans a little, and dips in a press) */      /* (the company's banner on its pole in 3D: the realm's blue, ours in green and gold) */
     if (p.k === 'trebuchet' || p.k === 'ballista'){      // the field's engines (view/warart.js): the beam thrown and wound back, the bolt loosed and laid
       const E = W.engines.find(e => Math.abs(e.x - p.x) < .1 && Math.abs(e.y - p.y) < .1), sw = E ? E.swing || 0 : 0;
       drawEngineArt(g, p.k, sx, sy, z, 1, p.k === 'trebuchet' ? {arm: -90*sw, wind: (1 - sw)*now*40 % 360} : {loosed: sw > .5, wind: sw > .5 ? 0 : now*60 % 360}, now); }
@@ -180,10 +215,17 @@ export class WarView {
     const L = W.log; if (this.logN == null) this.logN = L.length;
     if (L.length < this.logN) this.logN = L.length;      // (the log keeps its newest: shifted, start again from its end)
     if (L.length > this.logN && (!this.talk || now - this.talk.t > 2.6)){ for (let i = L.length - 1; i >= this.logN; i--){ const r = warLine(W, L[i], i + (W.logBase || 0)); if (r){ this.talk = {who: r[0], line: r[1], t: now}; break; } } this.logN = L.length; }
-    const Tk = this.talk; if (!Tk || now - Tk.t > 3.2 || Tk.who.down) return;
+    this.quietTalk(W, now); const Tk = this.talk; if (!Tk || now - Tk.t > 3.2 || Tk.who.down) return;
     const [x, y] = S(Tk.who.x, Tk.who.y), w = Math.min(wv - 8, textWidth(Tk.line) + 10), bx = Math.max(4, Math.min(wv - w - 4, Math.round(x - w/2))), by = Math.round(y - 58);
     speechBubble(g, bx, by, w, 12, x); T(g, Tk.line, bx + 5, by + 3, '#121018');
   }
+  /* in a lull, now and then, a word from one of ours to whoever stands by them, and the answer: nobody near, nothing said */
+  quietTalk(W, now){ const q = this.lullAt == null ? -1 : this.vt - this.lullAt, n = q < 7 ? 0 : q < 30 ? 1 : 2; if (!n || W.over || this.still){ if (q < 0) this.qt = null; return; }
+    const Q = this.qt || (this.qt = {n: 0}), free = !this.talk || now - this.talk.t > 3.6; if (!free) return;
+    const by = (h, k) => { const r = warLine(W, {k}, (this.lulls = (this.lulls || 0) + 1)*97 + W.wave, h); if (r) this.talk = {who: r[0], line: r[1], t: now}; };
+    if (Q.back){ const b = Q.back; Q.back = null; if (!b.down) by(b, 'lullback'); return; }
+    if (Q.n >= n) return; Q.n = n; const ours = W.heroes.filter(h => h.ours && !h.down), k = Math.floor(rnd('quiet', W.wave, n)*ours.length);
+    for (let i = 0; i < ours.length; i++){ const a = ours[(k + i) % ours.length], b = ours.find(h => h !== a && Math.hypot(h.x - a.x, h.y - a.y) < 4); if (b){ by(a, 'lull'); Q.back = b; return; } } }
   ent(key){ let e = this.ents.get(key); if (!e){ e = {id: key, anim: {walk: 0, atk: 0}, px: null, py: null}; this.ents.set(key, e); } return e; }
   /* a company far out: its figures as tiny ranks (a head and a body each, its colours), its banner on a pole at its back corner */
   block(g, C, sx, sy, z, now){
@@ -196,14 +238,20 @@ export class WarView {
     const bx = Math.round(sx - cols*s*1.5), by = Math.round(sy - s*4 - lift), ph = Math.sin(now*3 + C.id)*1.5;
     g.fillStyle = '#3a2c1c'; g.fillRect(bx, by - 16*s, Math.max(1, s*.6), 16*s);
     g.fillStyle = C.side ? '#1a0a0a' : '#d8b048'; g.fillRect(bx, by - 16*s, 7*s + ph, 5*s); g.fillStyle = C.side ? '#c4401c' : col; g.fillRect(bx + s, by - 15*s, 5*s + ph, 3*s); }
-  fig(g, C, i, sx, sy, z, now, far){
-    if (far){ g.fillStyle = C.side ? (C.fly ? '#c4542a' : '#7a1e1e') : C.ours ? '#d8b048' : C.kind === 'knights' ? '#b8c4d8' : '#8a9a6a'; const s = Math.max(1.5, 3*z); g.fillRect(sx - s/2, sy - s*2, s, s*2); return; }
-    const e = this.ent((C.side ? 'h' : 'd') + C.id + ':' + i), dx = e.px == null ? 0 : sx - e.px, dy = e.py == null ? 0 : sy - e.py, moving = Math.abs(dx) + Math.abs(dy) > .3*z;
-    e.px = sx; e.py = sy; const face = C.side ? (C.face < 0 ? -1 : 1) : (dx < -.2 ? -1 : 1), bob = moving ? Math.abs(Math.sin(now*9 + i))*1.5 : 0;
-    if (C.kind === 'drake'){ drawDrakeArt(g, sx, sy, z*.45, face, {fly: !!C.fly, t: now + i*.37}); return; }
-    const nm = ART[C.kind] || (C.side ? 'spear' : 'militia'), big = C.kind === 'siege' || C.kind === 'wyrmling';
-    drawFigArt(g, C.side || big ? nm : nm + '_back', sx, sy, z*(C.kind === 'siege' ? .6 : 1), big ? face : 1, colOf(C), (C.fly ? 26 + Math.sin(now*4 + i)*3 : 0) + bob);
-  }
+  /* the next wave's first come on from where they waited: the company the sim sends takes the places of those who gathered */
+  adopt(W){ const G = this.ghosts, wi = W.wave, fresh = W.host.filter(C => C.wave === wi && C.wp === 0); this.ghosts = null;
+    for (const id of new Set(G.map(o => o.C.id))){ const g0 = G.find(o => o.C.id === id).C, C = fresh.find(c => !c.adopted && c.kind === g0.kind && c.way === g0.way && c.y < 12); if (!C) continue; fresh.splice(fresh.indexOf(C), 1);
+      for (const o of G) if (o.C.id === id){ const a = this.ents.get('g' + id + ':' + o.i), e = this.ent('h' + C.id + ':' + o.i); if (a){ e.wx = a.wx; e.wy = a.wy; e.held = 1; } } } }
+  /* one of a rank as a person (view/warranks.js): walking by the ground covered, striking in the front of a fight, at work in
+     a lull, else standing at their own ease. Back or front as they go: ours look north to the host, and turn to walk home */
+  fig(g, o, sx, sy, z, now){ const {C, i, e, v, row, at} = o, id = C.id*131 + i, t = this.vt, ssx = (e.vx || 0) - (e.vy || 0), ssy = (e.vx || 0) + (e.vy || 0), walks = v > .22;
+    if (C.kind === 'drake'){ drawDrakeArt(g, sx, sy, z*.45, C.face < 0 ? -1 : 1, {fly: !!C.fly, t: now + i*.37}); return; }
+    const nm = ART[C.kind] || (C.side ? 'spear' : 'militia'), big = C.kind === 'siege' || C.kind === 'wyrmling', beast = big || C.kind === 'hound', col = colOf(C);
+    if (beast){ const f = beast && walks && Math.abs(ssx) > .1 ? (ssx < 0 ? -1 : 1) : C.face < 0 ? -1 : 1, step = walks ? Math.abs(Math.sin((e.gone || 0)*(big ? 1.6 : 4))) : 0; drawFigArt(g, nm, sx, sy, z*(C.kind === 'siege' ? .6 : 1), f, col, (C.fly ? 26 + Math.sin(now*4 + i)*3 : 0) + step*(big ? 2.4 : 1.8) + (walks ? 0 : Math.max(0, Math.sin(t*1.7 + i*2.1))*.8)); return; }
+    const south = walks ? ssy > .12 : !!C.side, away = walks ? !south && ssy < -.12 : !C.side, back = away || (!south && !C.side), fights = !!C.tgt && !walks && row < (C.ranged ? 3 : 2);
+    const face = walks && Math.abs(ssx) > .15 ? (ssx < 0 ? -1 : 1) : at && at[2] ? (rnd(id, 2) < .5 ? -1 : 1) : 1;
+    const pose = walks ? walkPose(e.gone || 0) : at && at[2] === 'mend' ? ((t*1.3 + rnd(id)*3) % 1 < .5 ? 'wind' : 'bend') : at && at[2] === 'bend' ? 'bend' : fights ? fightPose(id, t) : idlePose(id, t, this.lullAt != null && !C.side);
+    drawFigArt(g, back ? nm + '_back' : nm, sx, sy, z, face, col, 0, pose); if (at && at[3] && at[3] !== 'hurt' && at[3] !== 'litter') drawCarried(g, at[3], sx, sy, z, pose === 's2' || pose === 's4' ? 1 : 0); }
   hero(g, h, sx, sy, z, now, far){
     if (far){ g.fillStyle = h.down ? '#888' : '#ffd860'; const s = Math.max(2, 3.5*z); g.fillRect(sx - s/2, sy - s*2.2, s, s*2.2); return; }
     const L = h._L || (h._L = gearLayers({name: h.name, cls: h.cls, gear: {}})), e = this.ent('x' + h.id), dx = e.px == null ? 0 : sx - e.px, dy = e.py == null ? 0 : sy - e.py;

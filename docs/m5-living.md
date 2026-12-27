@@ -7842,6 +7842,17 @@ the north and the Cinder Reach with its shadow on the land. Talk: `war_camp`. No
 
 Check `node tools/police/warcamp451.mjs` (the last line its canary, which must find faults).
 
+## iq-m5-452: the war, on its field (27 Dec, view only)
+`src/view/warranks.js`, `warview.js`, `warfx.js`, `warhud.js`, `warart.js`. The companies stood in stamped rows, and every lull was an empty field under a card.
+- Soldiers stand loose, each in their own spot and stance, shift, look about, brace and step up as others fall; the standard sways and dips in a press.
+- A lull is worked: stakes mended, stone and timber hauled, water brought, the hurt walked and carried back, crows down on the ground, the next wave gathering far off. At most half a company leaves the line, and never past the 300 figures the field had.
+- The ground between the lines: a ditch, stakes, ruts, farm walls, dead and charred trees; the country goes on past the field's edge. Craters are uneven earth.
+- The lull's card is low, a post a page with the same three choices, a way back, and the same clock; what is chosen when it runs out stands, the rest is the Steward's.
+- Talk: twice a lull at most, one of ours to whoever stands by them, and the answer (`sim/wartalk.js` lull, lullback). The soldiers stop with the game when it is paused.
+- An older fault: the war's screen set the open sheet through its setter every frame, so a closing sheet's dim and its CLOSE bar lay over the whole war. It no longer touches it.
+Work a frame against iq-m5-451, in node: the front 11.7 ms (13.9 before), a lull 15.1 (17.2); more draw calls (377 for 342, 575 for 439). Nothing of the war, its count or its saves changed.
+Check `tools/police/warfield452.mjs` and its canary.
+
 ## The great beasts live (450, view only)
 `src/view/beastlife.js`. Before it a beast on the realm map stood in one pose and folk fled it at midnight; its village went on
 as ever. Now each does what its kind does by the hour: most feed, look about, groom and amble by day and sleep by night, four

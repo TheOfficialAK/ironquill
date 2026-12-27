@@ -45,7 +45,7 @@ export function warHud(h, g, W, H, top, cloud, X){
     T(g, A.state === 'slain' ? 'ASHGRAVE IS SLAIN' : A.state === 'unbound' || A.state === 'unbinding' ? 'THE OLD FLAME UNBOUND' : 'ASHGRAVE THE OLD FLAME', 12, y1 + 5, A.state === 'unbound' ? RED : GOLD);
     bars.forEach(([n, f, br], i) => { const y = y1 + 15 + i*11; T(g, n, 12, y, br ? FAINT : CREAM); const bx = W - 120; g.fillStyle = '#2a1414'; g.fillRect(bx, y + 1, 100, 6); g.fillStyle = br ? '#55443c' : war.kill === PARTKEY[n] ? GOLD : RED; g.fillRect(bx, y + 1, Math.round(100*Math.max(0, f)), 6); if (br) T(g, 'BROKEN', bx + 50, y, FAINT, 'center'); });
     h.hits.push({x: 4, y: y1, w, h: bh, tip: A.state === 'unbound' ? 'emberHeart' : 'ashParts', fn: () => { X.follow = 'ash'; X.z = Math.max(.6, X.z); }}); y1 += bh + 4; }
-  const navY = H - 40 - (h.bottom || 0), m0 = h.modal; h.modal = {k: 'war'}; h.drawNav(g, W, H, navY); h.modal = m0;      /* COMPANY lit (view/sheets.js SCENES.war) */ h.hits.push(...h.navHits); h.footerT = navY; h.headerB = y1;
+  const navY = H - 40 - (h.bottom || 0), m0 = h._modal; h._modal = {k: 'war'}; h.drawNav(g, W, H, navY); h._modal = m0;      /* COMPANY lit (view/sheets.js SCENES.war); never through the setter, which took it for a sheet closing and laid that sheet's dim and CLOSE bar over the whole war every frame (452) */ h.hits.push(...h.navHits); h.footerT = navY; h.headerB = y1;
   if (war.ask) askCard(h, g, W, navY, war, X);
 }
 const PARTKEY = {'the left wing': 'wingL', 'the right wing': 'wingR', 'the foreclaws': 'claws', 'the tail': 'tail', 'the jaw and fire-throat': 'jaw'};
@@ -60,9 +60,7 @@ function askCard(h, g, W, bottom, war, X){
     for (const p of pl.slice(pg*per, pg*per + per)){ const C = war.cos[p.co]; rows.push({t: `${C.name}: ${P[p.post].name}, ${['outer', 'middle', 'last'][P[p.post].line]} line`, fn: () => { p.post = (p.post + 1) % 18; }}); }
     if (pages > 1) rows.push({t: `MORE COMPANIES (PAGE ${pg + 1} OF ${pages})`, fn: () => { Q.pick.page = (pg + 1) % pages; }});
     rows.push({t: 'TAKE THE FIELD', def: true, fn: () => answer(war, Q.pick)}); }
-  else if (Q.k === 'lull'){ title = 'A LULL'; L = wrap('The next wave gathers. These posts are badly hurt:', w - 20); const P = postsOf(war);
-    for (const a of Q.steward.acts.slice(0, 3)){ const C = war.cos[a.co]; rows.push({t: `${C.name} at ${P[C.post].name}`, none: true});
-      for (const [t, v] of [['HOLD', 'hold'], ['FALL BACK', 'fall'], ['SEND THE RESERVE', 'reserve']]) rows.push({t, def: a.act === v, fn: () => { const acts = Q.steward.acts.map(b => b === a ? {co: a.co, act: v} : b); answer(war, {acts}); }}); } }
+  else if (Q.k === 'lull') return lullCard(h, g, x, w, bottom, war, Q, left);
   else { title = 'ASHGRAVE LANDS'; L = wrap('He is down on the field. Where do the Company and the squads strike?', w - 20);
     const go = Q.steward.go; for (const [t, k] of [['STRIKE THE WINGS', 'wingL'], ['STRIKE THE CLAWS', 'claws'], ['STRIKE THE TAIL', 'tail'], ['STRIKE THE JAW', 'jaw']]){ if (war.ash.parts[k].broken) continue; rows.push({t, fn: () => answer(war, {part: k === 'wingL' && war.ash.parts.wingL.broken ? 'wingR' : k, go})}); }
     rows.push({t: 'THE STEWARD\'S CALL', def: true, fn: () => answer(war, null)}); }
@@ -73,6 +71,17 @@ function askCard(h, g, W, bottom, war, X){
     btn(h, g, x + 10, by, w - 20, r.t + (r.def && !/STEWARD/.test(r.t) ? ' (THE STEWARD\'S)' : ''), r.def, r.fn, 'ashfall'); by += ROW; }
   T(g, `The Steward decides in ${left} s if you do not.`, x + w/2, by + 2, FAINT, 'center');
 }
+
+/* a lull's card (iq-m5-452), low at the foot so the field and its work show over it: one badly hurt post a page, its three
+   choices side by side. A choice lit can be changed by going back a post; the last one chosen sends them all, and when the
+   Steward's time runs out what you chose stands and the rest is his (the sim's own answer, kept as given) */
+export function lullCard(h, g, x, w, bottom, war, Q, left){ const A = Q.steward.acts.slice(0, 3), n = A.length, K = Q.pick || (Q.pick = {page: 0, acts: {}}), pg = Math.max(0, Math.min(n - 1, K.page)), a = A[pg], P = postsOf(war), C = a && war.cos[a.co];
+  const send = () => answer(war, {acts: Q.steward.acts.map(b => K.acts[b.co] ? {co: b.co, act: K.acts[b.co]} : b)}); if (left <= 1 && Object.keys(K.acts).length) return send();
+  const L = wrap(C ? `${C.name} at ${P[C.post].name} is badly hurt.` : 'The next wave gathers.', w - 20), ch = 14 + L.length*10 + ROW + 14, y = bottom - ch - 8;
+  panel(g, x, y, w, ch, n > 1 ? `A LULL: POST ${pg + 1} OF ${n}` : 'A LULL'); L.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM)); h.hits.unshift({x, y, w, h: ch, fn: () => {}, tip: 'ashfall'});
+  const by = y + 14 + L.length*10, back = pg > 0 ? 34 : 0, bw = w - 20 - back - 8, bx = [0, .25, .57, 1]; if (back) btn(h, g, x + 10, by, 30, '<', false, () => { K.page = pg - 1; }, 'ashfall');
+  if (C) [['HOLD', 'hold'], ['FALL BACK', 'fall'], ['SEND THE RESERVE', 'reserve']].forEach(([t, v], i) => btn(h, g, Math.round(x + 10 + back + bw*bx[i] + i*4), by, Math.round(bw*(bx[i + 1] - bx[i])), t, (K.acts[a.co] || a.act) === v, () => { K.acts[a.co] = v; if (pg < n - 1) K.page = pg + 1; else send(); }, 'ashfall'));
+  T(g, `${K.acts[a && a.co] ? 'Your' : 'The Steward\'s'} choice is lit. He decides in ${left} s.`, x + w/2, by + ROW, FAINT, 'center'); }
 
 /* THE ASHFALL WAR's call (sim/ashfall.js answerAsh): over the realm map, the town or the hall while his host gathers;
    time stands still while it waits, the Steward's march taken after a day if you are away */
