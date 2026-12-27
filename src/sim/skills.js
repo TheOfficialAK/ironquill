@@ -154,7 +154,7 @@ export const RARE = {
     k_rampart:  ['Last Rampart', 'A', 100, 'rampart', 40, .5, 'For 6 seconds he takes half of every blow aimed at an ally within 4 paces.', {dur: 6}]
   },
   ranger: {
-    r_snowblind: ['Snowblind', 'M', 65, 'weaken', 24, 0.2, 'Looses a volley into the sky that comes down as a whirl of snow: foes within 3 paces of the target are blinded and deal 20% less damage for 6 seconds.', {r: 3, at: true, dur: 6, north: true}],
+    r_snowblind: ['Whiteout Volley', 'M', 65, 'weaken', 24, 0.2, 'Looses a volley into the sky that comes down as a whirl of snow: foes within 3 paces of the target are blinded and deal 20% less damage for 6 seconds.', {r: 3, at: true, dur: 6, north: true}],
     r_ghost:    ['Ghost Arrow', 'M', 60, 'line', 12, 1.8, 'An arrow that passes through every foe in a line, through armour, for 180% of a shot.', {len: 9, pierce: true}],
     r_rite:     ['Hunter\'s Rite', 'M', 70, 'mark', 20, .1, 'Marks a foe: every blow the party lands on it is a critical hit for 6 seconds.', {dur: 6, crit: true}],
     r_falcon:   ['Falcon\'s Flight', 'M', 80, 'leapshot', 14, .9, 'Springs clear of a foe at close quarters and looses three arrows in the air for 90% each.', {n: 3}],
@@ -178,8 +178,8 @@ export const RARE = {
     m_unmake:   ['Unmaking', 'A', 100, 'unmake', 40, .15, 'A lesser foe below half its health simply ceases; a great foe loses 15% of its health.']
   },
   cleric: {
-    c_hearth:   ['Hearth of Hrimgard', 'M', 65, 'zone', 26, 0.2, 'Kindles the hearth-fire of Hrimgard among the friends at blows for 6 seconds: allies within 2 paces of it take 20% less damage, and foes who strike them burn.', {aegis: true, r: 1.6, dur: 6, retort: 0.3, north: true}],
-    c_raise:    ['Rebuke', 'M', 60, 'shockwave', 20, 1.2, 'A blast of holy light before her: every foe ahead within 3 paces takes 120% of a blow and is thrown back.', {r: 3, push: 1.5}],
+    c_hearth:   ['Hearth of Hrimgard', 'M', 65, 'zone', 26, 0.2, 'Kindles the hearth-fire of Hrimgard among the friends at blows for 6 seconds: allies by it take 20% less damage, and foes who strike them burn.', {aegis: true, r: 1.6, dur: 6, retort: 0.3, north: true}],
+    c_raise:    ['Rebuke', 'M', 60, 'shockwave', 20, 1.2, 'A blast of holy light before her: every foe just ahead of her takes 120% of a blow and is thrown back.', {r: 3, push: 1.5}],
     c_choir:    ['Choir of Saints', 'M', 70, 'choir', 30, .9, 'Heals the whole party for 90% of a heal over 6 seconds and washes out burns and poison.'],
     c_ground:   ['Hallowed Ground', 'M', 80, 'zone', 26, .35, 'Hallows the ground under the friends at blows for 6 seconds: allies on it heal, foes on it burn.', {r: 2.5, dur: 6, holy: true}],
     c_mercy:    ['Orra\'s Mercy', 'L', 50, 'mercy', 50, 3, 'For 3 seconds nobody in the party can fall.', {deed: 'named'}],
