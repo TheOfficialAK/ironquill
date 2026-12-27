@@ -21,7 +21,7 @@ async function open(b, port, tag){ const c = await b.newContext({viewport: {widt
 const pick = p => p.evaluate(async () => { const Re = await import('/src/sim/realm.js'), T = await import('/src/sim/trip.js'), ok = s => !s.north && !s.dyn && !s.late && s.grade >= 4 && s.grade <= 6;
   const a = Re.SITES.find(s => ok(s) && !T.grandOf(s)), b = Re.SITES.find(s => ok(s) && T.grandOf(s)); return [a && a.id, b && b.id].filter(Boolean); });
 // red: the rift's own options laid on the contract's, as sim/trip.js contractOpts lays them (a floor deeper, a size grander)
-const start = (p, site, red) => p.evaluate(async ([s, red]) => { const q = window.__iq, T = await import('/src/sim/trip.js'), Re = await import('/src/sim/realm.js'), RR = await import('/src/sim/redrift.js'); q.setSpeed(0);
+const start = (p, site, red) => p.evaluate(async ([s, red]) => { const q = window.__iq, T = await import('/src/sim/trip.js'), Re = await import('/src/sim/realm.js'), RR = red ? await import('/src/sim/redrift.js') : null; q.setSpeed(0);
   for (const h of Object.values(q.guild.heroes)){ h.injuredUntil = 0; h.grave = 0; h.lv = Math.max(h.lv || 1, 60); }
   const site = Re.siteById(s), o = {seed: 902, site: s, weather: null}; if (red){ const c = T.contractOpts(q.guild, site); Object.assign(o, RR.redOpts({floors: c.floors + RR.RED.floors, grand: c.grand, lts: c.lts.concat([c.lts[c.lts.length - 1] === 'gravecaller' ? 'sentinel' : 'gravecaller'])}, {k: 1.7, run: 1, tries: 3, known: false})); }
   q.testRun(o); q.hud.banner = null; window.__n = 0; for (const h of q.run.heroes){ h.maxHp = h.hp = 1e6; } return JSON.stringify({floors: q.run.floors, grand: q.run.grand, foes: q.run.foes.length, red: !!q.run.red}); }, [site, red]);
