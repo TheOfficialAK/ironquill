@@ -87,7 +87,7 @@ import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { bondsSheet } from './bondsheet.js';
-import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, roomFor, bringNames } from '../sim/bring.js';
+import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
 import { questSetAt } from '../sim/sets.js';
@@ -375,6 +375,7 @@ const FEED_LIVE = (G, s) => s && (s.k === 'runcard' ? !!runById(G, s.id) : s.k =
 /* where the Company is, in a few words for the Heroes list */
 export function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
   if (T.phase === 'out' || T.phase === 'back'){ const SN = sightNow(G); if (SN) return `stopped at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`; }      // (a sight on the way, iq-m5-309)
+  if (T.waits) return `at camp by the mouth of ${(siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'delve') return `in ${(siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'epic') return `on ${(EPICS[T.epic] || {}).name || 'an epic journey'}`;      // (iq-m5-187)
@@ -3004,6 +3005,7 @@ export class Hud {
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
     if (!T) return ['The Company is choosing its next stop.', null];
     if (T.phase === 'out'){ const SN = sightNow(G); if (SN) return [`The Company stops at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)]; }      // (a sight on the way: an hour or two there, sim/sights.js)
+    if (T.waits && s){ const W = bringWaits(G, T), n = W ? Math.max(1, Math.round(W.hours)) : 0; return [`The Company is camped at the mouth of ${s.name}${W ? `, waiting for ${W.names}  ·  about ${n} hour${n > 1 ? 's' : ''}` : ''}`, null]; }      // (447: the parties asked along, sim/bring.js)
     if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h${mountWords(G)}` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
@@ -3031,6 +3033,7 @@ export class Hud {
       if (watch) coCh.push(['WATCH', () => { this.modal = null; this.showResult = null; }, 'contract']);
       else if (GO) coCh.push([P0 === 'hall' ? 'THE HALL' : String(P0).startsWith('camp:') ? 'THE CAMP' : String(placeName(P0)).toUpperCase(), GO.fn, P0 === 'hall' ? 'hall' : String(P0).startsWith('camp:') ? 'forwardCamp' : 'place:' + P0]);
       if (TR && (TR.phase === 'out' || TR.phase === 'back')) coCh.push(['CHANGE DESTINATION', () => this.open({k: 'company', tab: 'next', dest: true, back: 'realm'}), 'changeDest']);      // (iq-m5-324b: turn where it stands; CHANGE NEXT STOP is the stop after)
+      if (TR && TR.waits) coCh.push(['WHO COMES', () => this.open({k: 'bring', site: TR.site, back: 'realm'}), 'bringAlong']);      // (camped at the mouth for them: call them off there and it goes in)
       coCh.push(['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'realm'}), 'nextStop'], ['QUESTS', () => this.open({k: 'quests', back: 'realm'}), 'quests'],
         ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']);
       if (HC.show) coCh.push(['HUNTS', () => this.open({k: 'hunts', back: 'realm'}), 'huntsChip']); { const LF = bossFights(G).last[0]; if (LF) coCh.push(['LAST FIGHT', () => { if (!(this.onWatchBoss && this.onWatchBoss(LF))) this.note = {text: 'That fight can no longer be shown.', t: 0}; }, 'bossFights']); } }      // the newest boss fight watched again (iq-m5-358)      // (iq-m5-335g: the hunts from the Company's card too)
