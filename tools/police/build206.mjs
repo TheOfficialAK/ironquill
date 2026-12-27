@@ -132,6 +132,7 @@ export async function live(){
     else if (!(h.L.d.deco || []).some(q => q.c >= B.x && q.c < B.x + B.w && q.r >= B.y && q.r < B.y + B.h)) say(out, 'error', `${where}: a new tier on the standing building took down what hung on its walls.`, 'src/view/hallrooms.js hangWalls');
     for (let n = 0; n < 24; n++){ const w = {id: 'x' + n, x: R.x + 1.5, y: R.y + 1.5}; const j = h.siteJob(w); if (!j) continue; jobs++; poses.add(j.then ? 'haul' : j.pose);
       if (j.act !== 'build') say(out, 'error', `${where}: a builder's job is "${j.act}", not building.`, 'src/view/hallmap.js siteJob');
+      if (j.site !== room) continue;      /* (a mason at another works, Alastair's house going up beside it, is at that one's own stage: he was read as sawing at the archive's half-raised walls, 447) */
       if (!S.SITE_WORK[re ? 're' : st].some(([p]) => p === (j.then ? 'haul' : j.pose)) && j.pose !== 'mallet') say(out, 'warn', `${where}: a builder works in "${j.pose}", not one of the stage's poses.`, 'src/view/hallmap.js siteJob'); } }
   // the Treasury's wings and the founders' memorial, raised by the masons by the same stages (the user, 11 Nov)
   { const TR = await imp('src/sim/treasury.js'), HG = await imp('src/sim/hallgrid.js'); const seen = {wing: new Set(), memorial: new Set()};
