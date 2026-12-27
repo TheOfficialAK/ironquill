@@ -7862,3 +7862,13 @@ not what the stair promised (`sim/towerodd.js`): which floor and which surprise 
 up from a save meets the same one. Never a warden's hall or a landing. Its fights are the engine's own, by gear, levels,
 skills and tactics; nothing extra is paid, so the pace stands. Other guilds, squads and time away read the same seeds
 (`climbSummary` weighs the hostile ones). Its talk is private.
+
+## The tower's floors, by where they stand (448)
+View only. The far wall of every floor now opens onto the outside (`view/towerring.js holesOf`): broken gaps of fallen
+courses, or in the bands still kept tall round-headed openings in dressed stone, one low in a band and up to three towards
+its warden, never over a passage, an alcove or the near wall. Through them (`view/towerlife.js`) the Spire looks down on the
+land, smaller and under more cloud the higher the floor, by the realm's hour; the Roots look into their own dark. The land
+is one kept picture a height and never drifts; only the clouds move. The light falls in on the floor, birds sit on the sills
+and are off as anyone comes near, bats and glow-worms keep to the Roots. Rubble lies by the gaps. Other guilds are seen only
+by their records: a pennant for each of up to three that climbed this far, and bedding and rope where a rival's best climb
+ended. Each floor begins at another of its band's pieces, so two floors running no longer stand alike.

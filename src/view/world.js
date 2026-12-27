@@ -85,6 +85,7 @@ import { floorLook } from './settinglook.js';      // a dungeon's setting's wall
 import { drawWallPiece, pieceFlame } from './walldeco.js';
 import { WALLART, wallBlock, wallStyle, caveRock, wallFloor } from './wallart.js';
 import { ringOf, ringSectors } from './towerring.js';
+import { towerWall, towerLights, towerAir, offGap } from './towerlife.js';
 // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
 import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
 import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
@@ -1482,7 +1483,8 @@ export class WorldView {
     const boxOf = (n, x, y, k = 1) => { const m = META[n]; return m ? [x - m[4]*k, y - m[5]*k, x + (m[2] - m[4])*k, y + (m[3] - m[5])*k] : null; };
     const RING = WST && ringOf(run, d), RSEC = RING && ringSectors(RING, WST, WALL, CUT);      // the hall's ring one curved wall, not cell by cell (view/towerring.js)
     if (RSEC){ const [hx0, hy0] = S(RING.cx, RING.cy); for (const sc of RSEC){ if (!sc.cv || !exp[Math.floor(sc.my)*d.W + Math.floor(sc.mx)]) continue; const x = hx0 + sc.ox, y = hy0 + sc.oy;
-      add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); } }
+      add(sc.key, () => g.drawImage(sc.cv, x, y), sc.back ? [x, y, x + sc.cv.width, y + sc.cv.height] : null); }
+      for (const q of towerWall(g, run, RING, now, hx0, hy0, exp)) add(q.key, q.f, null); }      // (what the far wall's gaps look out on, view/towerlife.js, 448)
     for (const [c, r, x, y] of cells){
       if (isFloor(c, r) || c >= E0 && c < E1 || hid && hid[r*d.W + c] || d.chasm && d.chasm[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;      // (a chasm's cells: its pit, drawn flat above)
       let near = false; for (let dr = -1; dr <= 1 && !near; dr++) for (let dc = -1; dc <= 1; dc++) if (isFloor(c + dc, r + dr)){ near = true; break; }
@@ -1533,7 +1535,7 @@ export class WorldView {
     if (d.elev) for (const [c, r, x, y] of cells){ const i = r*d.W + c; if (!d.elev[i] || !isFloor(c, r)) continue;
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [];
-    for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
+    for (const p of propsOf(d, run)){ const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
         add(p.x + p.y, () => p.type === 'pz_lever' ? drawLever(g, x, y, p.pulled || 0, now) : p.type === 'pz_sluice' ? drawSluice(g, x, y, (p.pulled || 0)*7) : p.type === 'pz_lamp' ? drawFloorLamp(g, x, y, p.pulled || 0, now) : p.type === 'pz_weight' ? drawWeight(g, x, y, p.pulled || 0) : drawStash(g, x, y, p.type === 'pz_stash_open'), [x - 10, y - 28, x + 10, y + 2]); continue; }      // (the epics' lamps and counterweights, E4)      // r3: drawn as its 3D model (src/world/catalogue.js as3d)
@@ -1823,6 +1825,7 @@ export class WorldView {
     for (const s of run.shots) if (s.kind === 'fireball'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = soft ? S(x0, y0) : S(s.x, s.y); if (soft) light(x0, y0, x, y - 14, 70, 70, '255,140,50', .85, null, .15); else plainLight(x, y - 14, 40, '255,140,50', .8); }
     for (const s of run.shots) if (s.kind === 'light'){ const x0 = s.px == null ? s.x : s.px + (s.x - s.px)*alpha, y0 = s.py == null ? s.y : s.py + (s.y - s.py)*alpha, [x, y] = S(x0, y0); if (soft) light(x0, y0, x, y - 14, 46, 46, '255,222,140', .6, null, .15); else plainLight(x, y - 14, 26, '255,222,140', .55); }      /* (a cleric's bolt of light) */
     for (const f of this.fx.filter(q => q.k === 'burst').slice(-4)){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
+    for (const [ex, ey, col, k, up, rr] of towerLights(run)){ if (!exp[Math.floor(ey)*d.W + Math.floor(ex)]) continue; const [x, y] = S(ex, ey); if (soft) light(ex, ey, x, y - up, rr, rr, col, k, null, .3); else plainLight(x, y - up, rr*.7, col, k); }      // the day through a tower's gaps (448)
     const LAIRLIT = lairLights(run, now, waitAlpha, waiting); for (const [f, col, k] of LAIRLIT){ const ex = lerp(f, 'x'), ey = lerp(f, 'y'), [x, y] = S(ex, ey); if (soft) light(ex, ey, x, y - 6, 118, 118, col, .72*k, null, .22, f.id); else plainLight(x, y - 6, 74, col, .7*k); }      // the light a master sits in, out with it (view/lairlife.js, 446)
     { const LP = e => [lerp(e, 'x'), lerp(e, 'y')], SL = []; for (const f of this.fx) if (f.k === 'skillfx') SL.push(...spellLights(f, run, LP).filter(l => l.kind === 'impact' || !(this.heldPrev && this.heldPrev.get(f.id)))); SL.sort((p, q) => q.a - p.a); for (const l of SL.slice(0, 4)){ const [x, y] = S(l.x, l.y); if (soft) light(l.x, l.y, x, y - l.z, l.r, l.r, l.c, l.a, null, .12); else plainLight(x, y - l.z, l.r*.6, l.c, l.a); } }      // (the four brightest a frame)      // a cast lights the scene: the hand, the impact (iq-m5-098)
     if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric' || e.cls === 'paladin' || e.cls === 'warlock' || e.cls === 'bard') || !e.alive) continue;
@@ -2045,7 +2048,7 @@ export class WorldView {
     if (!run.home || run.siege) grandFrame(g, now, !!run.inFight);      // a Legendary or Ascended cast turns the room toward its element, under the casts (view/grandfx.js)
     const LPOS = e => [lerp(e, 'x'), lerp(e, 'y')]; setLive(this.fx.filter(f => f.k === 'skillfx').length);
     for (const e of run.foes) if ((e.haze || e.pyre) && e.alive && foeOn(e)) phoenixState(g, e, S, run, now);      // the phoenix's Heat Haze and its pyre while they hold (iq-m5-355)
-    lairAir(g, run, S, now, waitAlpha, waiting);      // the air about a master in its lair, and the dust once it is dead (view/lairlife.js, 446)
+    towerAir(g, run, S, now, exp); lairAir(g, run, S, now, waitAlpha, waiting);      // the air about a master in its lair, and the dust once it is dead (view/lairlife.js, 446)
     drawAffixMarks(g, run, S, LPOS, now);      // bleeds, burns and chills lasting on foes (iq-m5-170)      // casts follow who they are on; several at once share the light (iq-m5-098)
     /* (many on one spot never add up to white: the newest whole, the older ones there sharing what is left, view/fxbudget.js CROWD, iq-m5-434) */
     crowdClose(); const CRW = this.fx.length > 4 && (() => { const WHO = new Map(); for (const L of [run.heroes, run.foes]) for (const e of L || []) WHO.set(e.id, e);

@@ -27,6 +27,8 @@
    cell round them, loot, and every prop's own cell. */
 import { seenCells } from './lairlife.js';
 import { TOWER_BANDS, bandKey } from './towerdress.js';
+import { ringOf } from './towerring.js';
+import { leftOn } from './towerlife.js';
 import { EL } from './puzzleart.js';      // a ledge's lift      // the Unending's bands' own pieces (R10)
 import { findPath } from '../sim/path.js';
 import { entry, faced, rotToward } from '../world/catalogue.js';
@@ -369,7 +371,7 @@ export function dungeonDress(d, where){
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inR(x, y) && standOK[y*W + x] === 2) mark(x, y, 0); }
   // the Unending's round hall (R10): the band's three pieces stood round the hall's back arc and in its alcoves, the lair
   // too, a few cells apart, each against the curved wall and turned into the hall (view/towerdress.js)
-  { const TB = TOWER_BANDS[got.kind.slice(3)]; if (got.kind.startsWith('tw_') && TB) towerPieces(d, TB, standOK, at, got, got.kind.slice(3), PV); }
+  { const TB = TOWER_BANDS[got.kind.slice(3)]; if (got.kind.startsWith('tw_') && TB) towerPieces(d, TB, standOK, at, got, got.kind.slice(3), PV, where || {}); }
   // the flat dressing, round what stands
   for (const rm of d.rooms){ if (rm.type === 'vault') continue; const inR = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d.roomOf[y*W + x] === rm.id;
     for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++){ const i = y*W + x; if (!inR(x, y) || clear[i]) continue;
@@ -452,15 +454,20 @@ function placeGroups(d, rm, R, inR, standOK, at, seed, got, giant, PV){
 /* the band's pieces round a tower floor: free back-wall cells (standOK 1) taken in turn by angle round the hall's middle,
    each at least TOWER_GAP cells from the last, the pieces in turn; an alcove takes one */
 const TOWER_GAP = 3;
-function towerPieces(d, TB, standOK, at, got, band, PV){
+function towerPieces(d, TB, standOK, at, got, band, PV, w){
   const W = d.W, H0 = d.rooms[0], cx = H0.cx, cy = H0.cy, taken = [], cells = [];
   if (H0.shape !== 'arena') got.models.push({type: 'tc_' + band, v: 0, x: Math.floor(cx) - 2, y: Math.floor(cy) - 2, w: 5, h: 5, dress: true, group: 0, id: 'tc'});      // the band's centrepiece, where the sim stands it solid (sim/dungeon.js, view/towercentre.js)
   const AR = H0.shape === 'arena';      // a warden's arena: its back arc is the tiered ledge (sim/dungeon.js elev), the pieces stood up on it
   for (let i = 0; i < standOK.length; i++) if (AR ? d.elev && d.elev[i] && d.tiles[i] === T.FLOOR && (at(i % W, Math.floor(i/W) - 1) === T.VOID || at(i % W - 1, Math.floor(i/W)) === T.VOID) && !(d.stairs && Math.hypot(i % W - d.stairs[0], Math.floor(i/W) - d.stairs[1]) < 3) : standOK[i] === 1) cells.push(i);
   cells.sort((a, b) => Math.atan2(Math.floor(a/W) - cy, a % W - cx) - Math.atan2(Math.floor(b/W) - cy, b % W - cx));
-  let k = 0; const alc = new Set();
+  const RG = ringOf({where: w}, d), OPEN = RG ? RG.holes : []; let k = w.n ? Math.floor(hv(w.n, 5, 3)*TB.props.length) : 0; const alc = new Set();      // (each floor begins at another of the band's pieces, 448)
+  const by = (x, y, r) => OPEN.some(O => Math.hypot(O.fx - x - .5, O.fy - y - .5) < r), lay = (id, O, side) => {      // (the nearest free cell that will take it, on its own side of the gap where it can)
+    const near = []; for (const i of cells){ if (!AR && standOK[i] !== 1) continue; const x = i % W + .5 - O.fx, y = Math.floor(i/W) + .5 - O.fy, q = Math.hypot(x, y) + (side*(x*(O.fy - cy) - y*(O.fx - cx)) < 0 ? 1.5 : 0); if (q > 1.6 && q < 7) near.push([q, i]); }
+    for (const [, i] of near.sort((a, b) => a[0] - b[0] || a[1] - b[1])){ const x = i % W, y = Math.floor(i/W), wall = at(x, y - 1) === T.VOID ? 'N' : 'W'; if (putPiece(got, pieceOf(id), id, wall, x, y, H0, false, PV)){ standOK[i] = 3; taken.push([x, y]); return; } } };
+  // what fell from a gap in the far wall lies by it, more of it higher in the band; what a guild left where its climb ended (448)
+  OPEN.forEach((O, j) => { if (!O.fine && ((w.n - 1) % 10 > 2 || j === 0)) lay('m:dx_rubbleheap', O, j % 2 ? 1 : -1); if (j === 0 && leftOn(d)) for (const id of ['m:cx_bedrolls', 'm:ropecoil']) lay(id, O, 1); });
   for (const i of cells){ const x = i % W, y = Math.floor(i/W), rid = d.roomOf[i]; if (rid > 0 && alc.has(rid)) continue;
-    if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < TOWER_GAP + (AR ? 2 : 0))) continue;
+    if (by(x, y, 2.4) || taken.some(([a, b]) => Math.hypot(a - x, b - y) < TOWER_GAP + (AR ? 2 : 0))) continue;
     const wall = at(x, y - 1) === T.VOID ? 'N' : 'W', id = 'm:' + TB.props[k % TB.props.length], P = pieceOf(id);
     if (P.len > 1){ const nx = wall === 'N' ? x + 1 : x, ny = wall === 'N' ? y : y + 1; if (AR ? !(d.elev[ny*W + nx] && d.tiles[ny*W + nx] === T.FLOOR) : standOK[ny*W + nx] !== 1) continue; standOK[ny*W + nx] = 3; }
     if (!putPiece(got, P, id, wall, x, y, d.rooms[Math.max(0, rid)] || H0, false, PV)) continue; standOK[i] = 3; taken.push([x, y]); if (rid > 0) alc.add(rid); k++; }
