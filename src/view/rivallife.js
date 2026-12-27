@@ -57,7 +57,8 @@ export class HostLife extends HallMap {
   stirred(u){ const R = this.run; if (R.raid.alarm != null || R.result) return true; if (!u) return false; if (u.hp < u.maxHp || u.downed) return true;
     return R.foes.some(f => f.alive && Math.hypot(f.x - u.x, f.y - u.y) < HOSTLIFE.near); }
   /* a frame: dt the view's seconds, clock the realm's */
-  step(dt, clock){ const R = this.run; this.sync(clock); if (this.sg && !R.result){ const n = R.raid.alarm != null ? 2 : R.heroes.some(u => !this.sg.in.has(u.name) && this.stirred(u)) ? 1 : 0; if (n > (this.woke || 0)){ this.woke = n; this.sg.t = 0; } }      // (nobody is where they run to before they have had the time to run)
+  step(dt, clock){ const R = this.run; this.seenT = performance.now();      /* (only ever stepped while it is on the screen: its masons walk up the road too, view/leave.js) */
+    this.sync(clock); if (this.sg && !R.result){ const n = R.raid.alarm != null ? 2 : R.heroes.some(u => !this.sg.in.has(u.name) && this.stirred(u)) ? 1 : 0; if (n > (this.woke || 0)){ this.woke = n; this.sg.t = 0; } }      // (nobody is where they run to before they have had the time to run)
     if (R.result && !this.after){ this.after = R.result; for (const u of R.heroes) if (u.downed || u.dead) this.walkers.delete(u.name); if (this.sg) siegeEnd(this); for (const u of R.heroes) if ((u.downed || u.dead)) delete this.g.heroes[u.name]; this.tend(R.heroes.filter(u => u.downed || u.dead)); }
     this.tick(this.g, dt); this.bubbles = []; if (this.after) this.over += dt; }
   /* once it is over the nearest run to those struck down, one to each, and kneel by them: first out of the shelter if it is theirs to go */

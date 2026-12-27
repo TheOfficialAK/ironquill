@@ -54,7 +54,7 @@ function allyWalkers(M, g, rides){
   // the raid over (15 Dec, the owner: "everyone's crowding here why. jammed or stuck"): each guild's allies gather and go
   // out together through the gate and on down the road (view/leave.js), never all walking at one spot in the gateway
   const gone = new Map(); for (const [k, w] of M.walkers) if (k.startsWith('al_') && !want.has(k) && !w.leaving && !(w.leave && w.leave.grp && w.leave.grp.kind === 'leave')){
-    if (w.leave){ w.leave = null; w.fadeK = null; } w.leaving = true; const key = w.rival || k; if (!gone.has(key)) gone.set(key, []); gone.get(key).push(w); }
+    w.leaving = true; const key = w.rival || k; if (!gone.has(key)) gone.set(key, []); gone.get(key).push(w); }
   for (const [key, ws] of gone) if (!beginLeave(M, M.leaveA(), ws, {id: 'allyout:' + key + ':' + ((g.clock || 0) | 0), who: 'guild'})) for (const w of ws) M.walkers.delete(w.id);
 }
 export { alliesIn };
