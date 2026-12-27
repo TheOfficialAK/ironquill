@@ -119,6 +119,8 @@ export function helpHero(G, m){ if (m.fh && G.heroes[m.fh]) return m.fh; const L
 const choose = (m, n) => { LAST = n; m.fh = n; m.fpick = false; m.hj = null; m.hall = false; m.pg = null; };
 /* a hero as a face: their name, and what the forge could do for them now; the chosen one framed */
 const FACE_H = 54;
+/* how many faces stand side by side: as many as asked, or as few as leave the longest name in them its whole width */
+const wide = L => Math.max(...L.map(n => textWidth(first(n)))) + 6, across = (L, iw, most) => Math.max(1, Math.min(most, Math.floor((iw + 4)/wide(L))));
 function faceCell(hud, g, G, n, cx, y, bw, on, go){
   g.fillStyle = on ? '#3a2f1a' : '#252a32'; g.fillRect(cx, y, bw, FACE_H); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, y + .5, bw - 1, FACE_H - 1); }
   const v = known(n); face(g, n, G.heroes[n], cx + Math.round(bw/2) - 12, y + 3); T(g, fit(first(n), bw - 2), cx + bw/2, y + 33, on ? GOLD : CREAM, 'center');
@@ -130,10 +132,10 @@ export function heroTab(hud, g, x, y, w, o){
   const X = x + 10, iw = w - 20, co = fixCompany(G).members.filter(q => G.heroes[q]), out = new Set(awayNames(G));
   reckonOne(G, m.fpick ? [...co, ...Object.keys(G.heroes)] : co.concat(n));
   /* the Company's faces, the other hero picked, then OTHERS; with OTHERS open they stay, and the rest of the guild is under them */
-  { const list = co.slice(0, 6); if (!list.includes(n)) list.push(n); const cells = list.length + 1, cw = Math.min(56, Math.floor((iw + 4)/cells)), bw = cw - 4;
-    list.forEach((q, i) => faceCell(hud, g, G, q, X + i*cw, y, bw, q === n && !m.fpick, () => choose(m, q)));
-    const cx = X + list.length*cw, on = !!m.fpick; g.fillStyle = on ? '#3a2f1a' : '#252a32'; g.fillRect(cx, y, bw, FACE_H); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, y + .5, bw - 1, FACE_H - 1); }
-    T(g, fit('OTHERS', bw - 2), cx + bw/2, y + 17, on ? GOLD : CREAM, 'center'); T(g, '›', cx + bw/2, y + 29, GOLD, 'center'); hud.hits.push({x: cx, y, w: bw, h: FACE_H, fn: () => { m.fpick = !m.fpick; m.pg = null; }, tip: 'forgeOthers'}); }
+  { const list = co.slice(0, 6); if (!list.includes(n)) list.push(n); const cells = list.length + 1, cols = across(list, iw, cells), cw = Math.min(Math.max(56, wide(list)), Math.floor((iw + 4)/cols)), bw = cw - 4, at = i => [X + i%cols*cw, y + Math.floor(i/cols)*(FACE_H + 4)];
+    list.forEach((q, i) => faceCell(hud, g, G, q, ...at(i), bw, q === n && !m.fpick, () => choose(m, q)));
+    const [cx, oy] = at(list.length), on = !!m.fpick; g.fillStyle = on ? '#3a2f1a' : '#252a32'; g.fillRect(cx, oy, bw, FACE_H); if (on){ g.strokeStyle = GOLD; g.lineWidth = 1; g.strokeRect(cx + .5, oy + .5, bw - 1, FACE_H - 1); }
+    T(g, fit('OTHERS', bw - 2), cx + bw/2, oy + 17, on ? GOLD : CREAM, 'center'); T(g, '›', cx + bw/2, oy + 29, GOLD, 'center'); hud.hits.push({x: cx, y: oy, w: bw, h: FACE_H, fn: () => { m.fpick = !m.fpick; m.pg = null; }, tip: 'forgeOthers'}); y = oy; }      /* (a long name in the row, or a full Company on a narrow page: a second row of faces) */
   if (m.fpick) return {B: pickHero(hud, g, x, w, n, co), ly: y + FACE_H + 6};
   let ly = y + FACE_H + 6;
   /* (what is on the anvil: whole, over as many lines as it takes, its row a thumb's height) */
@@ -193,14 +195,15 @@ export function pickGroups(G, co, find){
   const rest = all.filter(n => !used.has(n)).sort(by); if (rest.length) out.push({title: 'IN NO SQUAD', L: rest});
   if (all.length > 6){ const wait = all.some(n => known(n) == null), T6 = wait ? [] : all.filter(n => known(n) >= SMALL).sort((a, b) => known(b) - known(a) || (a < b ? -1 : 1)).slice(0, 6); if (wait || T6.length) out.unshift({title: 'MOST TO GAIN', L: T6, wait}); }
   return out; }
-function pickHero(hud, g, x, w, cur, co){ const G = hud.guild, m = hud.modal, X = x + 10, iw = w - 20, cw = Math.floor((iw + 4)/6), bw = cw - 4, B = [], P = pickGroups(G, co, m.ffind);
+function pickHero(hud, g, x, w, cur, co){ const G = hud.guild, m = hud.modal, X = x + 10, iw = w - 20, B = [], P = pickGroups(G, co, m.ffind);
   B.push({h: 24, draw: by => { let cx = X; chip(hud, g, cx, by + 4, m.ffind ? `FIND: ${m.ffind.toUpperCase()}` : 'FIND A NAME', () => hud.onFind && hud.onFind(m.ffind || '', v => { if (hud.modal === m){ m.ffind = v; m.pg = null; } }), GOLD); hud.withTip('forgeOthers'); hud.tallLast(); cx += textWidth(m.ffind ? `FIND: ${m.ffind.toUpperCase()}` : 'FIND A NAME') + 18;
     if (m.ffind){ chip(hud, g, cx, by + 4, 'SHOW ALL', () => { m.ffind = ''; m.pg = null; }, FAINT); hud.withTip('forgeOthers'); hud.tallLast(); } else T(g, 'Green: what the forge adds now', x + w - 10, by + 7, FAINT, 'right'); }});
   if (!P.length) B.push(hud.tb(g, m.ffind ? 'Nobody by that name, squad or calling.' : 'Everyone in the guild is in the Company.', X, iw, DIM, 6, 'forgeOthers'));
   for (const S of P){ const tt = groupTitle(hud, g, x + 2, S.title, 'forgeOthers');
     B.push(S.at ? {h: tt.h, title: true, draw: by => { tt.draw(by); T(g, S.at.tag, x + w - 10, by + 3, S.at.col, 'right'); }} : tt);
     if (S.wait) B.push({h: FACE_H + 6, row: true, draw: by => T(g, 'Looking over everyone\'s gear', X, by + 20, DIM)});
-    for (let i = 0; i < S.L.length; i += 6){ const L = S.L.slice(i, i + 6); B.push({h: FACE_H + 6, row: true, draw: by => L.forEach((n, j) => faceCell(hud, g, G, n, X + j*cw, by, bw, n === cur, () => choose(m, n)))}); } }
+    const cols = S.L.length ? across(S.L, iw, 6) : 6, cw = Math.floor((iw + 4)/cols), bw = cw - 4;
+    for (let i = 0; i < S.L.length; i += cols){ const L = S.L.slice(i, i + cols); B.push({h: FACE_H + 6, row: true, draw: by => L.forEach((n, j) => faceCell(hud, g, G, n, X + j*cw, by, bw, n === cur, () => choose(m, n)))}); } }
   return B; }
 
 /* the button: the order itself (sim/forge.js), or the page where the choice is made */
