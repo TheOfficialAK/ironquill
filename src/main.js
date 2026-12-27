@@ -775,7 +775,8 @@ const raidBehind = () => monBehind(guild) && !monPrep(guild, RAID_CATCH.ms, true
 function hallTime(){
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
-  if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding || raidBehind()) return;      // a decision card open: time waits for the answer
+  if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
+  if (raidBehind()) return;
   const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: live() ? 'The Company sleeps: time runs faster while the night is quiet.' : 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
   // while a raid is still being worked out the clock eases down short of the hour that needs it, never into a halt (sim/warband.js warPrep)
   if (speed) d = Math.min(d, Math.max(0, warEdge(guild) - (guild.clock || 0))*WARPREP.ease/(speed*PACE*k));
