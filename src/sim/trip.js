@@ -20,6 +20,7 @@ import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
 import { heatFor, applyHeat } from './heat.js';      // the Heat dial (iq-m5-203)
 import { isRift, riftHeat, stewardRift } from './rifts.js';
+import { misfitFor } from './misfit.js';
 import { RED, redFor, redOpts } from './redrift.js';      // Red Rifts inside the Company's dungeons (15 Dec)      // Hollow Rifts (M6.5)
 import { graidOpts } from './guildraid.js';
 import { climbWaiting } from './waitroom.js';      // a climb of several guilds (R10 U6)      // guild raids of three parties (M6.5)
@@ -134,6 +135,7 @@ export function contractOpts(g, site, entK, noHeat){
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO || AL ? null : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF - (RED0 ? RED.floors : 0), Math.max(1, siteLevel(g, site) + E.off))      /* (a Red Rift's own floor left out of who else is met inside: the summary, which opens no rift, meets as it always would) */ : null,
     learner: T && T.site === site.id && (entK == null || entK === T.ent) ? learnerIn(g, site.id) || undefined : undefined,      /* a green hero along to learn (sim/learner.js) */
     cow: !noHeat && !GRO && !RED0 && !isRift(site) && T && T.site === site.id && T.kind === 'contract' && (entK == null || entK === T.ent) && easyRun(g, site.id) || undefined,      /* (its weak monsters know the Company when they see it: sim/cowed.js) */
+    misfit: !noHeat && !GRO && !RED0 && !quest && !isRift(site) && T && T.site === site.id && T.kind === 'contract' && !T.quest && (entK == null || entK === T.ent) && easyRun(g, site.id) && misfitFor(g, site, Math.max(1, siteLevel(g, site) + E.off), seed) || undefined,      /* (something that does not belong, moved in at the bottom: sim/misfit.js) */
     allies: AL || null, crowd: AL ? crowdOf(headsOf(n0, AL)) : 0,      /* the parties beside the Company, real heroes of the run, and the floors laid for the head count (sim/parties.js, iq-m5-330b) */
     where: placeWhere(site), lightsUp: site.unique === 'lightwell' ? lightsShow(g) || undefined : undefined, pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),

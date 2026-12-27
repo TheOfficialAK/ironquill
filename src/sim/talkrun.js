@@ -95,6 +95,12 @@ export const RUN_BANK = [
       ['yield|What do we do with them?', 'Nothing. That is what they are hoping for.'], ['yield|calm|Step round. They have had enough of a day.', 'So have my knees, to be fair.'], ['yield|wry|I feel I ought to say something.', 'Try good evening.'],
       ['sham|That one is not dead.', 'I know. Let it have this.'], ['sham|wry|Very convincing. The left foot is still going.', 'Do not look at it. You will hurt its feelings.'], ['hide|There is something in that corner.', 'It is hoping we have not noticed. We have not noticed.'], ['hide|merry|Should we tell it we can see it?', 'No. It is doing so well.'],
       ['bar|They used the furniture.', 'I have been behind a door like that. You use what there is.'], ['bar|wry|You could have knocked.', 'I did. Four times.'])},
+  /* something that does not belong, down here with them (sim/misfit.js): its tracks, left where it is, or dead */
+  {id: 'misfit', feat: ['iq-m5-452'], a: 'any', b: 'other',
+    live: run => { const D = run.den; return !D || run.inFight || run.door || D.state === 'in' ? null : {k: D.state === 'near' ? 'tracks' : D.state}; },
+    ex: X(['tracks|tense|That was not made by anything we have met down here.', 'No. Stay close to me.'], ['tracks|This place was supposed to be easy.', 'It was. Something else thought so too.'], ['tracks|wry|I miss the rats.', 'I think the rats miss the rats.'], ['tracks|How big would you say?', 'Bigger than I would like. Keep your voice down.'],
+      ['left|Is it following?', 'No. It does not need to. It knows we know.'], ['left|calm|There is no shame in it.', 'None. My legs still want to run, though.'], ['left|eager|We come back for that one.', 'We do. Ready, next time.'],
+      ['slain|Is it really dead?', 'I am not going to be the one who pokes it.'], ['slain|merry|I did not think we had that in us.', 'I did. I just did not say.'], ['slain|weary|I need to sit down.', 'Sit. The rest of this place can wait.'])},
   {id: 'learnerasks', feat: ['iq-m5-452'], a: 'other', b: 'about',
     live: run => { const h = run.learnOn && !run.inFight && run.fightNo > 2 && run.heroes.find(q => q.learner && q.alive && !q.downed); return h ? {k: h.hp < h.maxHp*.5 ? 'hurt' : 'ask', b: h.name, swap: true} : null; },
     ex: X(['ask|Does it get any less dark?', 'No. You get better at it.'], ['ask|How did you know it was there?', 'It went quiet. Listen for the quiet.'], ['ask|What was your first one like?', 'I dropped my own torch on my own foot.'],

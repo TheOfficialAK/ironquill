@@ -10,6 +10,7 @@
      Making camp                                           (a night inside, sim/dungeoncamp.js)
      71 foes slain
    Pure: cardLines(run) gives [{text, col, tip, right?}] for hud.js to wrap and draw. */
+import { denLine } from '../sim/misfit.js';
 import { guardsWatch } from '../sim/dungeoncamp.js';
 import { heatCardLine } from '../sim/heat.js';
 import { gaveWay } from '../sim/cowed.js';
@@ -47,6 +48,7 @@ export function cardLines(run){
   /* no line for where the master waits (it hinted how many floors are left); the Steward's read only on the master's own floor (iq-m5-389) */
   if (!TWR && run.deathmarkOn && run.d && run.d.lastFloor && !run.door && !run.arena && run.finalBoss && run.heroes && masterKnown(run)){ const w = readWord(run); if (w) out.push({text: `The Steward's read on the master: ${w}`, col: 'dim', tip: 'dungeonRead'}); }
   const rl = redLine(run); if (rl) out.push({text: rl, col: 'red', tip: 'redRift'});      // a Red Rift (sim/redrift.js)
+  const dl = denLine(run); if (dl) out.push({text: dl, col: 'gold', tip: 'misfit'});      // something that does not belong (sim/misfit.js)
   const ql = questLine(run); if (ql) out.push({text: ql, col: 'gold', tip: 'dungeonQuest'});
   const ch = run.mon && run.mon.champion; if (ch && ch.named && !ch.slain) out.push({text: `Said to lurk here: ${ch.name}`, col: 'dim', tip: 'dungeonNamed'});
   if (run.heat && run.heat.n) out.push({text: heatCardLine(run.heat), col: 'gold', tip: run.heat.rift ? 'rift' : 'heat'});

@@ -53,6 +53,7 @@ import { HIGH } from './highdungeons.js';
 import { leaderOf, heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
+import { MIS, MISFITS, denFloor, denTick, denDue, measure, standing as standsTo, reading, specOf, nameOf, midName } from './misfit.js';      /* something that does not belong, at the bottom of a low dungeon */
 import { cowInit, cowMeet, cowTick, cowFloor, barStep, barredIn, gaveWay } from './cowed.js';      /* weak monsters before a Company far above them */
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart, mouthsOf, crossCells } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH, mechWard, GROUND, groundOf } from './bossmech.js';
@@ -347,7 +348,7 @@ export function newRun(opts){
     Object.assign(run.supplies, P.n); run.plan = Object.assign({}, P.n, {casters: run.heroes.filter(usesMana).length}); run.packWhy = P.why; run.pkSupplied = true; }      /* the Steward's packing list: what this place and this party need, each with its reason (sim/itemuse.js, 15 Dec); it counts every head, so the party's size does not scale it again */
   run.tower = opts.tower || null;      /* (a floor of the Unending: the way and the wardens felled on it, G26) */
   run.allyShort = opts.allyShort || 0; run.allyLater = opts.allyLater || 1;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
-  if (opts.cow) cowInit(run);      /* (a Company far above the place: sim/cowed.js) */
+  if (opts.cow) cowInit(run); run.misfit = opts.misfit || null; run.denPick = opts.den || null; run.denAt = opts.denAt != null ? opts.denAt : null;      /* (a Company far above the place: sim/cowed.js) */
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
   run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
@@ -706,6 +707,7 @@ function enterFloor(run, idx){
   run.events.push({type: 'floor', floor: idx});
   if (idx > 0) logLine(run, `Depth ${idx + 1}.`);      /* (412, the user, 19 Dec: a dungeon's levels read "Depth N" in place of "Floor N") */
   if (d.lastFloor) logLine(run, 'The air turns cold. Something old waits below.', 'warn');
+  if (run.misfit) denFloor(run, msApi(run));      /* (a room of the last floor taken by something that does not belong: sim/misfit.js) */
 }
 /* a boss or lieutenant the monster builder made for this site (sim/monsters.js bossSpec): its look and size, its name,
    its element's glow and its signature; it keeps its frame's kit (f.kit), so it fights as tuned */
@@ -835,21 +837,21 @@ function spawnFoe(run, kind, x, y, room, o){
   if (k.kit){
     // a boss grows with the contract's grade and depth, and matches the party's gear: its health follows how hard the party
     // hits, its blows follow how much the party can take. Gear makes the fight faster; it never makes it safer.
-    const grade = run.bossF, P = partyStrength(run, true);
-    const dp = o.boss && run.depRaw != null ? run.depRaw : run.dep;      // (the master's depth as it was)
+    const grade = o.own ? o.own.grade : run.bossF, P = o.own || partyStrength(run, true);      /* (o.own: its own fixed numbers, matched to nobody: sim/misfit.js) */
+    const dp = o.own ? 1 : o.boss && run.depRaw != null ? run.depRaw : run.dep;      // (the master's depth as it was)
     hp = k.hp * grade * (1 + .3*dp) * P.off * tune(k.kit, 'hp'); sc = grade * (1 + .15*dp) * P.def * tune(k.kit, 'dmg');
     o.p0 = P; f0gear = P.adds;
     if (o.boss && run.remember){ hp *= 1 + .06*run.remember; sc *= 1 + .04*run.remember; }      // it saw them off before, and is ready for them
   }
-  if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
-  if (run.useSkills){ const x = slotX(run); if (x > 0){ hp *= 1 + SLOT_FOE.hp*x; sc *= 1 + SLOT_FOE.dmg*x; } }
-  if (k.kit){ const x = fmFoeX(run); if (x > 0){ hp *= 1 + FM_FOE.hp*x; sc *= 1 + FM_FOE.dmg*x; } }      // the founders' moments matched: masters and lieutenants a touch tougher (sim/founders.js)      // skill slots (iq-m5-331): a fifth from level 40 and a sixth from 80 carried, the foes a touch tougher to match
+  if (run.useSkills && !o.own){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
+  if (run.useSkills && !o.own){ const x = slotX(run); if (x > 0){ hp *= 1 + SLOT_FOE.hp*x; sc *= 1 + SLOT_FOE.dmg*x; } }
+  if (k.kit && !o.own){ const x = fmFoeX(run); if (x > 0){ hp *= 1 + FM_FOE.hp*x; sc *= 1 + FM_FOE.dmg*x; } }      // the founders' moments matched: masters and lieutenants a touch tougher (sim/founders.js)      // skill slots (iq-m5-331): a fifth from level 40 and a sixth from 80 carried, the foes a touch tougher to match
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
-  if (run.pk !== 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; if (run.moreK && !bs && !o.lt){ hp *= run.moreK; sc *= run.moreK; } }      /* (part of the parties' growth is in heads: each of the floor's foes its share, iq-m5-330b) */      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (run.pk !== 1 && !o.own){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; if (run.moreK && !bs && !o.lt){ hp *= run.moreK; sc *= run.moreK; } }      /* (part of the parties' growth is in heads: each of the floor's foes its share, iq-m5-330b) */      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   if (run.where && run.where.north && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const nk = NORTH.foeK(NORTH.more[Math.min(10, Math.max(4, run.grade || 4))] || 1); hp *= nk; sc *= Math.sqrt(nk); }      /* (the north's halls hold more foes, each lighter, sim/dungeon.js NORTH, M6.8) */
   if (run.d && run.d.deep > 1 && DEEP.light && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const dk = NORTH.foeK(run.d.deep); hp *= dk; sc *= Math.sqrt(dk); }      /* (a deeper floor's foes, more of them, each lighter by the north's own rule: sim/dungeon.js DEEP) */
-  if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
-  if (run.heat && (k.kit || o.boss || o.lt) && !run.scene && !run.raid){ hp *= run.heat.guard; sc *= run.heat.guard; }      // Heat: the floor's guardians a little stronger each step (sim/heat.js HEAT_TUNE.guard)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
+  if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid && !o.own){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
+  if (run.heat && (k.kit || o.boss || o.lt) && !run.scene && !run.raid && !o.own){ hp *= run.heat.guard; sc *= run.heat.guard; }      // Heat: the floor's guardians a little stronger each step (sim/heat.js HEAT_TUNE.guard)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   if (!/^r_/.test(kind)){ hp *= MON_UP; sc *= MON_UP; }      // every monster 10% stronger, health and blows (Alastair 15 Dec: "buff monsters wholesale 10%, ignore balance"); rival heroes keep the heroes' rules
   if (run.red && !run.scene && !run.raid && !/^r_/.test(kind)){ hp *= run.red.k; sc *= Math.sqrt(run.red.k); }      // a Red Rift (sim/redrift.js): every foe's health times k, its blows times the root of k (the game's own "harder", as GRADES' foeK); rival heroes keep the heroes' rules
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
@@ -1199,8 +1201,10 @@ function gridPath(run, a, b, beside){
 /* the way on is barred (the stairs or the lair cannot be reached, or nothing is left to explore): the barriers on the way
    are the goal now, seen or not; then whatever is left to explore (a lost key may lie there); then a lost key's lock is
    forced; last of all (nothing left at all) any barrier still shut that the party can reach */
+/* the wings passed by, a den apart (sim/misfit.js) */
+const passedBy = run => run.skipWing.size - (run.den && run.skipWing.has(run.den.wid) ? 1 : 0);
 function barredGoal(run, L, nothingLeft){
-  const d = run.d; if (!d.puzzles){ if (!(nothingLeft && run.skipWing.size && !(d.lastFloor ? run.arenaSeen : run.stairsSeen))) return null; run.skipWing.clear(); const f = frontier(run, L); return f ? {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8} : null; }      // (no puzzles here, but the way on down a wing they passed by)
+  const d = run.d; if (!d.puzzles){ if (!(nothingLeft && passedBy(run) && !(d.lastFloor ? run.arenaSeen : run.stairsSeen))) return null; run.skipWing.clear(); denTick(run); const f = frontier(run, L); return f ? {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8} : null; }      // (no puzzles here, but the way on down a wing they passed by)
   const mark = f => { for (const p of d.puzzles) if (p.state === 'shut' && f(p)){ if (!p.seen){ p.seen = true; run.pzMet.push(pzKey(p)); } } };
   mark(p => p.role === 'way' || p.role === 'bridge'); let pg = puzzleGoal(run, L); if (pg) return pg;
   // a lost key lying down a side wing the party passed by: the way on needs it, so they go back for it (the policing found
@@ -1208,7 +1212,7 @@ function barredGoal(run, L, nothingLeft){
   for (const p of d.puzzles) if (p.kind === 'key' && p.state === 'shut' && !p.haveKey && p.keyAt != null && (p.role === 'way' || p.role === 'bridge')){ const rm = d.roomOf[p.keyAt];
     for (const w of d.wings || []) if (run.skipWing.has(w.id) && (w.rooms || []).includes(rm)){ run.skipWing.delete(w.id); logLine(run, `${L.name} turns back for the ${w.dir} wing: the key to the way on must be down there.`); } }
   // nothing left to see and the way down (or the lair) still unfound: it must lie down a wing they passed by
-  if (nothingLeft && run.skipWing.size && !(d.lastFloor ? run.arenaSeen : run.stairsSeen)){ for (const w of d.wings || []) if (run.skipWing.has(w.id)) logLine(run, `${L.name} turns back for the ${w.dir} wing: the way on must be down there.`); run.skipWing.clear(); }
+  if (nothingLeft && passedBy(run) && !(d.lastFloor ? run.arenaSeen : run.stairsSeen)){ for (const w of d.wings || []) if (run.skipWing.has(w.id) && !w.den) logLine(run, `${L.name} turns back for the ${w.dir} wing: the way on must be down there.`); run.skipWing.clear(); denTick(run); }
   if (!nothingLeft || d.puzzles.some(p => p.kind === 'key' && p.state === 'shut' && !p.haveKey) || !(d.lastFloor ? run.arenaSeen : run.stairsSeen)){ const f = frontier(run, L); if (f) return {x: f.x, y: f.y, why: 'explore', cell: f.i, near: .8}; }
   for (const p of d.puzzles) if (p.kind === 'key' && p.state === 'shut' && !p.haveKey){ p.forceNow = true; p.needKey = true; }
   pg = puzzleGoal(run, L); if (pg) return pg;
@@ -1284,7 +1288,7 @@ function startDoor(run){
   run.events.push({type: 'door', word: call.word, back: call.back});
 }
 function doorStep(run){
-  const D = run.door; D.t -= DT; if (run.doorAt != null && run.tick >= run.doorAt) D.t = 0;      /* (a choice confirmed acts at once, on the tick kept in the run's options, so a replay goes the same: iq-m5-330c) */
+  const D = run.door; D.t -= DT; if (D.den) return void denStep(run, D); if (run.doorAt != null && run.tick >= run.doorAt) D.t = 0;      /* (a choice confirmed acts at once, on the tick kept in the run's options, so a replay goes the same: iq-m5-330c) */
   if (D.t > 0) return;
   run.door = null; run.doorDone = true; const back = run.graidShut || (run.doorPick ? run.doorPick === 'back' : D.call.back);
   if (back){ run.doorBack = true; run.state = 'lost'; run.endT = 3;
@@ -1436,6 +1440,7 @@ function pickGoal(run){
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   { const tg = throughGoal(run, L); if (tg) return tg; }      /* through the door it has just opened, and into what lies behind it, before anything else (iq-m5-336h) */
   { const hg = handGoal(run, L); if (hg) return hg; }      /* a room at hand finished before moving on (iq-m5-336l) */
+  if (run.den){ const dg = denGoal(run, L); if (dg) return dg === 'wait' ? null : dg; }      /* to the den of what does not belong, and in if the word is given (sim/misfit.js) */
   const keyProp = d.props.find(p => p.key && !p.taken);
   if (keyProp && !run.vaultLeft && (run.roomSeen[d.roomOf[Math.floor(keyProp.y)*d.W + Math.floor(keyProp.x)]] || run.keyKnown === run.floorIdx) && !run.descending && (!d.puzzles || !d.puzzles.length || gridPath(run, [L.x, L.y], [keyProp.x, keyProp.y], true))){ const kp = keeperOf(run); return kp ? {x: kp.x, y: kp.y, why: 'key', near: 1.35} : {x: keyProp.x, y: keyProp.y, why: 'key', near: 1.35}; }      // (not while a puzzle bars the way to it; at its keeper first while it stands, sim/keyguard.js)
   if (run.keyHeld && !run.gateOpen && !run.vaultLeft && d.gates.some(([x, y]) => run.explored[y*d.W + x])){
@@ -1581,13 +1586,38 @@ function doorGoal(run){
   const d = run.d, ri = d.rooms.findIndex(q => q.type === 'boss'); if (ri < 0) return null; const L = leader(run); if (!L) return null;
   if (run.doorAt0 && run.doorAt0.f === run.floorIdx) return run.doorAt0.g;
   if (run.doorMiss != null && run.t - run.doorMiss < 2) return null;      /* (no way there yet: looked for again every two seconds, not every tick) */
+  const best = doorSpot(run, L, ri); if (!best){ run.doorMiss = run.t; return null; }
+  run.doorAt0 = {f: run.floorIdx, g: best}; return best; }
+/* the spot outside a room's nearest doorway to gather at, or null with no way there */
+function doorSpot(run, L, ri){ const d = run.d;
   let best = null; const D = walkDist(run, L.x, L.y);      /* (the whole floor's walk, never a search that gives up on a large floor far from the lair) */
   for (const m of mouthsOf(d, ri)){ const mx = m % d.W, my = (m / d.W) | 0; let ox = 0, oy = 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (d.roomOf[(my + dy)*d.W + mx + dx] === ri){ ox = -dx; oy = -dy; }
     let gx = mx + .5 + ox*DOOR_GATHER.out, gy = my + .5 + oy*DOOR_GATHER.out; if (!passable(d, Math.floor(gx), Math.floor(gy), run.gateOpen)){ gx = mx + .5; gy = my + .5; }
     const v = D[Math.floor(gy)*d.W + Math.floor(gx)], n = v >= 0 ? v : Infinity; if (!best || n < best.n) best = {n, g: {x: gx, y: gy, fx: mx + .5 - ox, fy: my + .5 - oy, why: 'door', near: 1.2}}; }
-  if (!best || best.n === Infinity){ run.doorMiss = run.t; return null; }
-  run.doorAt0 = {f: run.floorIdx, g: best.g}; return best.g; }
+  return !best || best.n === Infinity ? null : best.g; }
+/* something that does not belong (sim/misfit.js): the party follows its tracks to the doorway of its den, gathers there
+   as at the lair's, and the word is asked (run.door with den set, so every pause that holds for the lair's card holds here);
+   the choice kept in the run's options (den, denAt), so a replay goes the same */
+function denGoal(run, L){ const D = run.den, f = run.foes.find(q => q.id === D.foe); if (!f || !f.alive) return null;
+  if (D.state === 'in') return {x: f.x, y: f.y, why: 'den', near: 2};
+  if (!denDue(run)) return null; if (D.miss != null && run.t - D.miss < 4) return null;
+  const g = D.at || (D.at = doorSpot(run, L, D.room)); if (!g){ D.miss = run.t; return null; } g.why = 'den'; if (!D.t0) D.t0 = run.t;
+  const up = standing(run), there = Math.hypot(L.x - g.x, L.y - g.y) <= g.near;
+  if (there && (up.every(h => Math.hypot(h.x - g.x, h.y - g.y) <= DOOR_GATHER.r) || run.t - D.t0 > DOOR_GATHER.lost/4)){ startDen(run, f); return 'wait'; }
+  if (there){ L.facing = (g.fx - L.x - (g.fy - L.y)) > 0 ? 1 : -1; L.still = 'waits for the others at the door'; L.stillT = run.t; return 'wait'; }
+  return g; }
+function startDen(run, f){ const D = run.den, P = partyStrength(run), k = standsTo(P, D.own)*(.6 + .4*avgHp(run)), odds = 1/(1 + .35*Math.pow(k, -1.6)), call = doorCall(odds, run.charter.temperament, rng(hashSeed(run.seed, 'den')));
+  const H = rated(run), lv = Math.round(H.reduce((a, h) => a + (h.lv || run.level || 1), 0)/H.length);
+  run.door = {t: DOOR_T, den: true, k, call, id: D.id, lv: D.lv, mine: lv, word: reading(k)}; run.goal = null; run.denAt = run.denPick && run.denAt != null ? run.denAt : null;
+  logLine(run, MISFITS[D.id].den, 'warn'); logLine(run, `${nameOf(D.id)}, level ${D.lv}. ${MISFITS[D.id].why}`, 'warn'); run.events.push({type: 'den', id: D.id, x: f.x, y: f.y}); }
+function denStep(run, D){ if (run.denAt != null && run.tick >= run.denAt) D.t = 0; if (D.t > 0) return; run.door = null; const go = run.denPick ? run.denPick === 'in' : !D.call.back, N = run.den;
+  if (!go){ N.state = 'left'; logLine(run, `${run.denPick ? 'On your word, the party lets' : 'The Steward shakes his head. The party lets'} ${midName(N.id)} be. It will keep.`, ''); return; }
+  N.state = 'in'; run.skipWing.delete(N.wid); run.goal = null; logLine(run, `${run.denPick ? 'On your word, the party goes' : 'The Steward gives the nod. The party goes'} in after ${midName(N.id)}.`, 'warn'); }
+/* it falls: its hoard, one sure piece somebody here can wear, on a stream of its own */
+function denWon(run, f){ const N = run.den, M = MISFITS[f.misfit], H = run.heroes.filter(h => !h.learner && h.ally == null && !h.dead), r = rng(hashSeed(run.seed, 'hoard')); N.state = 'slain'; N.by = f.lastBy || null;
+  logLine(run, `${f.name} falls. Behind it lies everything it dragged down here.`, 'gold'); const h = r.pick(H.length ? H : run.heroes), k = KIT[h.cls], slot = r.pick(SLOTS), lv = Math.min(M.lv, h.lv || run.level);
+  const it = makeItem(r, lv, 0, M.lv >= MIS.leg ? 'leg' : 'epi', {slot, kind: slot === 'weapon' ? r.pick(k.weapon) : slot === 'offhand' ? r.pick(k.offhand) : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? k.armour : slot}); it.id = run.nextId++; it.hoard = f.misfit; dropAt(run, it, f.x, f.y); }
 /* the walk from a point to every cell of the floor (-1 where it cannot be reached), past open gates */
 function walkDist(run, x, y){ const d = run.d, W = d.W, out = new Int32Array(W*d.H).fill(-1), s = Math.floor(y)*W + Math.floor(x), q = [s]; out[s] = 0;
   for (let qi = 0; qi < q.length; qi++){ const i = q[qi], cx = i % W, cy = (i / W) | 0, v = out[i];
@@ -2159,14 +2189,14 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.hp <= 0){
     tgt.hp = 0;
     if (tgt.team === 1 && !(run.hv && tgt.hh)){ tgt.alive = false; run.slain++; if (tgt.butt && run.scene && run.scene.buttT == null) run.scene.buttT = run.t;      /* (the archery: when the butt came down, 15 Dec) */ if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
-      if (tgt.elite) run.stats.elites++; if (tgt.lt && !tgt.redLt) run.stats.lts++; if (tgt.redLt) run.stats.redLts = (run.stats.redLts || 0) + 1;      /* (a Red Rift's own lieutenants pay their gold, finds and experience, not the renown a place's own do: sim/redrift.js) */ if (tgt.boss) run.stats.boss++;
+      if (tgt.elite) run.stats.elites++; if (tgt.lt && !tgt.redLt && !tgt.misfit) run.stats.lts++; if (tgt.redLt) run.stats.redLts = (run.stats.redLts || 0) + 1;      /* (a Red Rift's own lieutenants pay their gold, finds and experience, not the renown a place's own do: sim/redrift.js) */ if (tgt.boss) run.stats.boss++;
       if (tgt.keeper){ keeperDown(run, tgt, hero); logLine(run, `The ${tgt.keeper} falls. The vault key is free to take.`, 'gold'); }      /* (the key earned: sim/keyguard.js) */
       if (tgt.ember && tgt.id % EMBERLING.downEvery === 0) run.stats.down = (run.stats.down || 0) + 1;      // phoenix down off an Emberling now and then (iq-m5-337e)
       earn(run, killWorth(run, tgt).xp);
       dropLoot(run, tgt);
       if (tgt.k && tgt.k.fam) monsterDown(run, tgt);
       if (tgt.kit) bossDown(run, tgt);
-      if (run.lad){ ladderDown(run, tgt, lApi(run)); if (tgt.lt) ladderLtDown(run, tgt, lApi(run)); }
+      if (run.lad){ ladderDown(run, tgt, lApi(run)); if (tgt.lt && !tgt.misfit) ladderLtDown(run, tgt, lApi(run)); }
       if (tgt.boss){ logLine(run, `${tgt.name} falls. ${The(run.name)} goes quiet.`, 'gold'); run.state = 'won'; run.endT = 3; }
     } else if (tgt.team === 0 ? saveFall(run, tgt, dmg, src) : onSide(run, () => saveFall(run, tgt, dmg, src))){
     } else if (tgt.phx && !tgt.phxRose && !tgt.ally){ phoenixRise(run, tgt);      // the Rising: Brann's Phoenix Ember, once a contract (iq-m5-353)
@@ -3125,6 +3155,7 @@ function foeAct(run, f){
   if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], KF(f).speed*.8, {near: .5}); }
   if (f.dormant && !dormantStep(run, f, heroes)) return;      // a barrow-wight asleep in its alcove, a lurker still under the water (iq-m5-081)
   if (!f.aware){
+    if (f.misfit && run.den && run.den.state !== 'in'){ f.still = 'keeps to its den'; f.stillT = run.t; return; }      /* (sim/misfit.js) */
     if (run.cow && barredIn(run, f)) return;      /* (behind what they heaped across the doorway: sim/cowed.js) */
     if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena && cellRoom(run, f.x, f.y) === f.room) return;   // the arena sleeps until the party comes for it (only while it is in it: a lair's foe drawn out into the passage and lost walks home, and notices the party there, never a statue in the way; Quietbells seed 3556, iq-m5-405)
     // noticed: in sight as far as the party itself sees them, or heard close by round a corner (the user's point 1, iq-m5-200:
@@ -3514,7 +3545,7 @@ function spawnAdds(run, f, n, kinds){
 function bossAct(run, f, k, heroes, tgt){
   if (!f.longK) f.longK = blowLong(run); f.ft += DT; f.stagger = Math.max(0, f.stagger - DT);
   // the party may have found better gear since the floor began: the boss matches what they bring to the fight
-  if (!f.scaled){ f.scaled = true; const P = partyStrength(run, true), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
+  if (!f.scaled && !f.misfit){ f.scaled = true; const P = partyStrength(run, true), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
     if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
   if (f.downsAt == null) f.downsAt = run.downs || 0;
   if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); { const mk = typeof f.mythic === 'string' ? f.mythic : f.spec && typeof f.spec.mythic === 'string' ? f.spec.mythic : null; if (mk) hookNote(run, 'mythic:' + mk); } run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn');
@@ -3621,6 +3652,7 @@ function bossDown(run, f){
   for (const a of run.foes) if (a.alive && a.summoned === f.id){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); }
   for (const c of run.foes) if (c.alive && c.kind === 'cage') freeCage(run, c, true);
   if (f.lt && run.raid) return void logLine(run, `${f.name} falls.`, 'gold');
+  if (f.misfit) return void denWon(run, f);      /* (sim/misfit.js: no lieutenant, its hoard its own) */
   if (f.lt){ const more = run.foes.some(o => o.alive && o.lt && o !== f); logLine(run, f.redLt ? `${f.name}, swollen by the rift, falls${more ? '' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : more && run.red ? `${f.name} falls. One more holds the way.` : `${f.name} falls. The way down is clear.`, 'gold'); { const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
     const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, [['leg', .3], ['epi', 1]]))); }
 }
@@ -3915,6 +3947,11 @@ function uqApi(run){ let A = UQA.get(run); if (A) return A;
   UQA.set(run, A); return A; }
 /* what those who will not fight may do (sim/cowed.js); paid: what one leaves behind, as if it had been beaten */
 const CWA = new WeakMap();
+/* what a den asks of the run (sim/misfit.js) */
+const MSA = new WeakMap();
+function msApi(run){ let A = MSA.get(run); if (A) return A; A = {log: (t, k) => logLine(run, t, k), reach: r => { const s = run.d.start; return !!findPath(run.d, s[0], s[1], r.cx, r.cy, {gateOpen: run.gateOpen}); },
+  spawn: (id, r) => { const M = MISFITS[id], H = rated(run), lv = H.reduce((a, h) => a + (h.lv || run.level || 1), 0)/H.length; let x = r.cx, y = r.cy; if (!passable(run.d, Math.floor(x), Math.floor(y))){ let b = 1e9; for (let i = 0; i < run.d.roomOf.length; i++) if (run.d.roomOf[i] === r.id){ const cx = (i % run.d.W) + .5, cy = ((i/run.d.W) | 0) + .5, dd = Math.hypot(cx - r.cx, cy - r.cy); if (dd < b && passable(run.d, Math.floor(cx), Math.floor(cy))){ b = dd; x = cx; y = cy; } } }
+    const f = spawnFoe(run, M.frame, x, y, r.id, {lt: true, scale: 1, own: measure(id, run, lv, expectedKit)}); f.misfit = id; f.mlv = M.lv; return dressBoss(run, f, specOf(id)); }}; MSA.set(run, A); return A; }
 function cwApi(run){ let A = CWA.get(run); if (A) return A; A = Object.create(nApi(run)); Object.assign(A, {isTank, isFront, leader: () => leader(run), log: (t, k) => logLine(run, t, k), paid: f => { earn(run, killWorth(run, f).xp); dropLoot(run, f); }}); CWA.set(run, A); return A; }
 /* what the progress watchdog may do (sim/progress.js) */
 const GA = new WeakMap();
@@ -4013,6 +4050,7 @@ function stepCore(run){
   if (fighting && !(run.tac && run.tac.plan && run.tac.plan.held)) for (const h of standing(run)) if (!h.asleep && !h.caged && !h.leap && !h.rush && Math.hypot(h.x - h.px, h.y - h.py) < .01 && !near.some(f => f.alive && dist(f, h) < Math.min(CLASSES[h.cls].range || 1, 1.5) + .3)) outOfLane(run, h);
   if (run.quest && (!N || N.phase === 'go' || fighting)) questTick(run, heroes, fighting, qApi(run));
   if (run.meet){ if (N){ if (run.meet.O) run.meet.O.lastT = run.t; } else meetTick(run, heroes, fighting, mApi(run)); }      // (the others rest while the Company does)
+  if (run.den) denTick(run);
   if (run.cow && !N) cowTick(run, DT, cwApi(run));      /* (those who gave way, running or lying low: sim/cowed.js) */
   if (run.lad && !N) ladderTick(run, heroes, fighting, lApi(run));      // auras, a floor's fires and collapse, a happening (iq-m5-077)      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
   // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
@@ -4367,7 +4405,7 @@ function onArrive(run, g){
   else if (g.why === 'hand'){ run.goal = null; if (g.cell != null) run.sighted[g.cell] = 1; }      /* (a room at hand: that corner seen, iq-m5-336l) */
   else if (g.why === 'hsearch'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); }
   else if (g.why === 'thstash'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); if (run.through) run.through.stash = true; }
-  else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push' || g.why === 'door') run.goal = null;      /* (door: at the lair's door, pickGoal waits for the rest and then begins its card, iq-m5-330c) */
+  else if (g.why === 'explore' || g.why === 'loot' || g.why === 'push' || g.why === 'door' || g.why === 'den') run.goal = null;      /* (door: at the lair's door, pickGoal waits for the rest and then begins its card, iq-m5-330c) */
   else if (g.why === 'out'){ run.goal = null; endOut(run, gApi(run)); }      // back at the way in: the contract ends as a fall back
   else if (g.why === 'puzzle'){ run.goal = null; if (g.p.state === 'shut'){ if (run.lad) twistBegin(run, g.p, lApi(run)); if (run.quest) questChip(run, g.p, qApi(run)); puzzleBegin(run, g.p, pzApi(run)); } }
   else if (g.why === 'quest'){ run.goal = null; questArrive(run, qApi(run)); }

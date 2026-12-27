@@ -58,6 +58,7 @@ const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
 import { stirNow } from './stirsquad.js';
+import { midName } from './misfit.js';      /* what has moved in below (its name in a sentence) */
 import { emBed } from './emeritus.js';      /* Alastair in bed with his wounds (27 Dec) */
 import { hordeAsk } from './monraid.js';      /* a horde the hall may be too short for (25 Dec) */
 import { touchOf } from './touches.js';      // a room's own finishing touches, for the talk of one just up (the owner, 12 Dec)
@@ -1308,9 +1309,17 @@ export const TOPICS = [
   /* the Company known by sight in a low dungeon (sim/cowed.js): told at the hall for a few days */
   {id: 'known', feat: ['iq-m5-452'], where: 'hall,town,camp', w: .9,
     live: g => { const R = (g.realm || {}).known; return R && day(g) - R.day <= 4 ? {k: R.bar ? 'bar' : 'n', s: R.site} : null; },
-    say: L('n|wry|Half of {s} was out of the back door before we were in at the front.', 'n|They knew us at {s}. I am not sure how I feel about that.', 'n|calm|Nobody at {s} wanted trouble. It was almost restful.', 'bar|They piled the tables against the door at {s}. As if we were the monsters.', 'bar|wry|I have never been barricaded against before. I was rather flattered.'),
+    say: L('n|wry|Half of {s} was gone before we were through the door.', 'n|They knew us at {s}. I am not sure how I feel about that.', 'n|calm|Nobody at {s} wanted trouble. It was almost restful.', 'bar|They barred the door at {s}. Against us, as if we were the monsters.', 'bar|wry|I have never been barricaded against before. I was rather flattered.'),
     ex: L(['n|How was {s}?', 'Quiet. They saw us coming and remembered they were busy.'], ['n|Did they really run?', 'Some ran. Some hid. One lay down and pretended.'], ['bar|What was behind the door?', 'A lot of very worried eyes.']),
     folk: L('n|They say things run from that Company now. I would run and all.'), house: L('n|Hardly a dent in the armour this time. More of that, please.')},
+  /* something that does not belong, at the bottom of a low dungeon (sim/misfit.js): left there, fought and not beaten, or slain */
+  {id: 'misfit', feat: ['iq-m5-452'], where: 'hall,town,camp', w: 1.2,
+    live: g => { const F = (g.realm || {}).misfit, O = F && F.on, W = F && F.won; if (O && day(g) <= O.until && day(g) - Math.max(O.fought || 0, O.left || 0) <= 9) return {k: O.fought ? 'fought' : 'left', s: O.at, m: midName(O.id)}; return W && day(g) - W.day <= 5 ? {k: 'won', s: W.site, m: midName(W.id)} : null; },
+    say: L('left|I keep thinking about what we left at {s}.', 'left|calm|We knew when to walk past. That is worth something too.', 'left|eager|One more good blade and I would go back to {s} tomorrow.', 'left|wry|That easy a place, with that at the bottom. Somebody put up a sign.',
+      'fought|grim|It is still down there at {s}. I can feel it.', 'fought|weary|I hit it with everything I had. It looked at me.', 'fought|We got out. All of us. Start with that.', 'won|triumphant|We brought down {m}. At {s}!', 'won|wry|I told my mother {s} was a small job.', 'won|awed|Did you see how much it had dragged down there?'),
+    ex: L(['left|Should we have gone in?', 'Not that day. There will be another.'], ['left|What was it doing at {s}?', 'Hiding, I think. Most things that size are hiding from something bigger.'], ['fought|What would you do differently?', 'Better gear. Slower start. And I would not stand where I stood.'], ['fought|Are you going back for it?', 'When I am ready. It is not going anywhere yet.'],
+      ['won|triumphant|Tell it again.', 'You were there.'], ['won|How is the arm?', 'Sore. It was worth a sore arm.']),
+    folk: L('left|Do not go near {s}, they say. Not the usual reasons.', 'won|What came up out of {s} broke the cart that carried it.'), house: L('fought|They came home very quiet from {s}. I made the good soup.', 'won|I had to clear a shelf for what they brought up from {s}.')},
   /* a hall raid lost to monsters (sim/lostraid.js): what they dragged off, the masons' bill, low spirits */
   {id: 'mon_lost', feat: ['iq-m5-434'], where: 'hall,town,camp', w: 1.3,
     live: g => { const L = lootOf(g)[0], c = []; if (L) c.push({k: 'taken', site: L.name}); if (lowK(g)) c.push({k: 'low'}); if (Object.values(wrecksOf(g)).some(w => w.lost && w.asked && !w.paid)) c.push({k: 'bill'}); return c.length ? c[day(g) % c.length] : null; },
@@ -2012,7 +2021,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
-  'iq-m5-452': {what: 'a recruit along with the Company to learn: picked, away, home a level up, home hurt; and in the dungeon beside it; monsters who will not fight a Company far above them, there and told afterwards', topics: ['learner', 'known'], run: ['learner', 'learnerasks', 'cowed']},
+  'iq-m5-452': {what: 'a recruit along with the Company to learn: picked, away, home a level up, home hurt; and in the dungeon beside it; monsters who will not fight a Company far above them, there and told afterwards; something that does not belong at the bottom of a low dungeon: its tracks, left alone, fought, slain', topics: ['learner', 'known', 'misfit'], run: ['learner', 'learnerasks', 'cowed', 'misfit']},
   'iq-m5-450': {what: 'the tower\'s surprise floors, on the stair and told afterwards; a village a great beast haunts and the days after it fell; the host mustering outside Highmoor before the Ashfall War, and the field there in the days after', topics: ['tower_odd', 'beast_life', 'war_camp'], run: ['tower_odd']},
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
   'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate; a squad sent to clear a stirring dungeon before its monsters march; the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['raid_after', 'mon_stir', 'mess_meal']},
@@ -2236,7 +2245,7 @@ export const SAMPLES = {
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
   beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],
   learner: [{k: 'picked', b: 'Tamsin'}, {k: 'road', b: 'Tamsin'}, {k: 'grown', b: 'Tamsin'}, {k: 'back', b: 'Tamsin'}, {k: 'hurt', b: 'Tamsin'}],
-  known: [{k: 'n', s: 'Miller\'s Barrow'}, {k: 'bar', s: 'Miller\'s Barrow'}],
+  known: [{k: 'n', s: 'Miller\'s Barrow'}, {k: 'bar', s: 'Miller\'s Barrow'}], misfit: ['left', 'fought', 'won'].map(k => ({k, s: 'Miller\'s Barrow', m: 'Skarl the Crag Drake'})),
   bring_along: [{k: 'askedguild'}, {k: 'askedown'}, {k: 'roadguild'}, {k: 'roadown'}],
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],
