@@ -7833,3 +7833,15 @@ party nears, at the latest in the sim's own opening beat (`rousing`). The lair h
 own that go out with its master. After the win each victor does something of their own for the seconds before the close.
 Nothing is saved, no line is added (the talk at the lair's door already covers it), no number of the sim is touched: the
 same contracts end alike with the module read every tick and without it. Work a frame level with the build before.
+
+## Small faults mended (447)
+Faults earlier builds' long play-throughs noted and nobody owned, each checked first on 446's code, one commit a fault.
+- **A raid that went on to the clock's end.** A raider with a sack held a passage mending herself against two for five minutes. Once the band runs, one carrying something shoves past a blocker too (`sim/run.js raiderAct`).
+- **Walking in step.** Over a large floor's long seen stretches the leader walks briskly, at the followers' own ceiling, so they all walked at that one speed. They have the same room over him as at a walk, and each one's gap gives a little more (`sim/run.js BRISK`, `walkStep`); the walk check's limits are as they were.
+- **The night's guards at a great camp** hurry when the camp is made right across a large floor, so they are at it as the Company beds down (`view/grandcamp.js GCAMP.up`).
+- **Doorways and benches.** Nothing laid out of doors (a hay wain, a hedge, a flower bed) stands in a house's doorway, and a light that finds no spot clear of a bench's front tries the next corner (`view/citymap.js`; `tools/police/place4.mjs` and its canary).
+- **Townspeople gone from the street in sight.** Somebody whose way home was shut was taken off the map where they stood; they go home by a way that is there (`view/citymap.js`; `tools/police/towns436.mjs` and its canary).
+- **The realm map's edges.** The land and the Grey run on past the map's southern edge near the hall, with no straight dark cut (`view/realmmap.js`; `tools/police/realmholes292.mjs edges` and its canary; `tools/realmshot.mjs` draws any view of the map without a browser).
+- **A dungeon under the open sky** stood on one flat colour past its walls. It stands in its own country now: farmland, wood, fen, hills, the coast's sand round a wreck, snow, cinders, painted by the painter a hunt's ground has (`view/settinglook.js skyLand`, laid by `view/world.js`). The same country every way, so it tells nothing of a room not yet found (`tools/police/groundedge.mjs sky` and its canary).
+- **Two checks misread the game**, their limits unchanged: the supper table's talk was counted past the end of supper (`tools/police/listener431.mjs`, three suppers of an hour now), and a builder was read at another site's stage (`tools/police/build206.mjs`).
+- 441's three mends not written down before: a place's name on the map steps aside from a notice; somebody standing behind a raid's fight table is not tapped through it (`view/hud.js noteBox`, `meterBox`); the frame check holds a dungeon's fight still while its page test reads (`tools/sceneframe.cjs`, `__iq` in `main.js`).
