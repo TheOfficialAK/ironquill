@@ -277,9 +277,9 @@ export function launchRaid(g, q, o){
 export const READ_RIVAL = {seeds: 3, fair: 2};
 function rivalCall(g, q, P, at){
   const T = q.trip, t = g.clock || 0; if (!T || T.rc != null || T.end <= at || T.start > at || T.oh == null) return null;
-  const heldBy = I => { let k = 0; for (let s = 0; s < READ_RIVAL.seeds; s++){ const res = resolveRaid(Object.assign(raidInputs(g, q, P, at), {seed: hashSeed('rivread', q.id, at | 0, s) >>> 0})).result;
+  const heldBy = I => { let k = 0; for (let s = 0; s < READ_RIVAL.seeds && k < READ_RIVAL.fair && k + READ_RIVAL.seeds - s >= READ_RIVAL.fair; s++){ const res = resolveRaid(Object.assign(raidInputs(g, q, P, at), {seed: hashSeed('rivread', q.id, at | 0, s) >>> 0})).result;
     const took = (res.carried || 0) > 0 || (res.relic !== undefined && !!(res.relic || res.head)); if (!took) k++; } return k; };
-  const before = heldBy(); if (before >= READ_RIVAL.fair) return {before, called: false};
+  const before = heldBy(); if (before >= READ_RIVAL.fair) return {before, called: false};      /* (27 Dec: the reading stops once it is settled, two held or two lost of three, as each play-out has its own seed: the same call, a third of the work at most saved; the reworked fights run longer) */
   const tt = (t - T.start)/HOUR, back = t + (t - T.start); if (tt >= T.oh || back > at) return {before, called: false, late: true};
   const a = legAt(T.lo, tt / Math.max(.01, T.oh)); Object.assign(T, {rc: tt, rcF: a.l, rcM: a.mode, end: back}); q.held = at + 2*HOUR;
   feed(g, `${q.name} turn their party back to guard their hall: their Steward has seen «G»'s warband on the road.`, {rival: q.id, col: q.banner.cols[0]});
