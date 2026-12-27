@@ -84,10 +84,15 @@ export async function data(){ const out = [];
   if (!out.some(f => f.sev === 'error')) out.push(F('info', AREA, `${Object.keys(PF.FORMS).length} higher forms, each its own title, two skills, cast, icons and look front and back.`, AT));
   return out; }
 
+const D2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function pressed(run, id){ const h = run.heroes.find(q => (q.skills || []).some(z => z.id === id && !(z.cdT > 0))); if (!run.inFight || !h || h.downed || h.skG > 0) return;
+  for (const a of run.heroes) if (a !== h && !a.downed && D2(a, h) > 2.2 && D2(a, h) < 6.5 && a.hp > a.maxHp*.4 && run.foes.some(f => f.hp > 0 && f.alive !== false && D2(f, a) < 1.6)){ a.hp = a.maxHp*.4; return; } }
 /* a contract with a party of formed heroes at Grade V; the skills cast */
-async function contract(party, seed){ const RN = await imp('src/sim/run.js'), RE = await imp('src/sim/realm.js');
+/* (press: a skill id. The moment a pull to safety waits for is brought about: once it is ready in a fight, a friend with a
+   foe on them is badly hurt; the contract stops at the cast) */
+async function contract(party, seed, press){ const RN = await imp('src/sim/run.js'), RE = await imp('src/sim/realm.js');
   const site = RE.SITES.filter(s => s.grade === 5 && !s.dyn)[seed % 3]; const run = RN.newRun({seed, site: site.id, level: site.level, grade: 5, floors: 3, party: party.map(p => Object.assign({lv: site.level}, p))});
-  const cast = {}; let n = 0; while (run.state === 'run' && n < 120000){ RN.step(run); n++; for (const e of run.events) if (e.type === 'skill' && e.sid && e.sid.startsWith('x_')) cast[e.sid] = (cast[e.sid] || 0) + 1; run.events.length = 0; }
+  const cast = {}; let n = 0; while (run.state === 'run' && n < 120000 && !(press && cast[press])){ if (press) pressed(run, press); RN.step(run); n++; for (const e of run.events) if (e.type === 'skill' && e.sid && e.sid.startsWith('x_')) cast[e.sid] = (cast[e.sid] || 0) + 1; run.events.length = 0; }
   return {run, cast}; }
 export async function sim(){ const out = [], err = (t, at) => out.push(F('error', AREA, t, at || AT));
   const PF = await imp('src/sim/pathforms.js'), SU = await imp('src/sim/subclasses.js'), G = await imp('src/sim/guild.js'), AW = await imp('src/sim/away.js');
@@ -105,6 +110,11 @@ export async function sim(){ const out = [], err = (t, at) => out.push(F('error'
   try { for (let pass = 0; pass < 2; pass++) for (const [li, L] of lines.entries()){ const party = L.map((c, i) => ({name: 'H' + i + c, cls: c, sub: SU.SUBS_OF[c][pass]}));
       if (!party.some(p => { const Fm = PF.FORMS[p.sub]; return Fm && Object.entries(Fm[2]).some(([id, r]) => !cast[id] && !waits.has(r[2])); })) continue;
       const {cast: C} = await contract(party, 5000 + li*7 + pass*31 + 1); for (const [k, v] of Object.entries(C)) cast[k] = (cast[k] || 0) + v; } }
+  catch (e) { out.push(setupFail(AREA, 'a contract with the forms threw: ' + e.message, 'src/sim/run.js')); return out; }
+  /* a pull to safety (the Starseer's, since the skills rework) waits for a friend badly hurt with a foe on them, which many
+     contracts never bring about: if its line's two had none, the moment is made, and it must be cast (448) */
+  try { for (let pass = 0; pass < 2; pass++) for (const [li, L] of lines.entries()){ const party = L.map((c, i) => ({name: 'H' + i + c, cls: c, sub: SU.SUBS_OF[c][pass]}));
+      for (const p of party) for (const [id, r] of Object.entries((PF.FORMS[p.sub] || [])[2] || {})) if (r[2] === 'rescue' && !cast[id]){ const {cast: C} = await contract(party, 5000 + li*7 + pass*31, id); if (C[id]) cast[id] = C[id]; } } }
   catch (e) { out.push(setupFail(AREA, 'a contract with the forms threw: ' + e.message, 'src/sim/run.js')); return out; }
   for (const Fm of Object.values(PF.FORMS)) for (const [id, r] of Object.entries(Fm[2])) if (!cast[id] && !waits.has(r[2])) err(`${r[0]} (the ${Fm[0]}'s) was never cast in its line's contracts at Grade V.`, 'src/sim/run.js');
   { const again = await contract(first.party, first.seed); if (again.run.gold !== first.gold || again.run.t !== first.t) err('A contract with the forms does not play the same twice.', 'src/sim/run.js'); }
