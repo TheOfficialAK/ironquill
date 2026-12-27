@@ -2,6 +2,7 @@
 import { ironFrame } from './iron.js';      // the menus' frames, iron and brass (14 Dec)
 import { META } from './atlas-meta.js';
 import { DEPTH, lit } from './depth.js';
+import { PixelLru } from './lru.js';
 export { META };
 import { paintedSheet } from './tabletop.js';      // tables and desks at a person's belt (iq-m5-195)
 export let atlas = new Image();
@@ -82,6 +83,17 @@ export function sprTint(g, n, x, y, flip, s, col){
   if (flip){ const k = n + col + 'f'; let f = TFLIP.get(k); if (!f){ f = document.createElement('canvas'); f.width = w; f.height = h; const q = f.getContext('2d'); q.translate(w, 0); q.scale(-1, 1); q.drawImage(c, 0, 0); TFLIP.set(k, f); } c = f; }
   g.drawImage(c, 0, 0, w, h, Math.round(x - (flip ? (w - 1 - ax) : ax)*s), Math.round(y - ay*s), w*s, h*s);
 }
+/* a whole figure steeped in one colour, its own light and shade over it, its layers as one picture (449: an afterimage or a
+   Phantom's two images were added light a layer at a time, helm over hair over head, cape over coat, so a well dressed hero's
+   came out a solid white figure). Kept by its layers, its facing and the colour; laid anchored as spr lays them */
+const SHAPES = new PixelLru('figures in one colour', 3e5, c => c.width*c.height);
+export function figTint(g, names, x, y, flip, col){ const k = names.join('|') + (flip ? '<' : '>') + col; let c = SHAPES.get(k);
+  if (!c){ const at = m => flip ? 1 + m[4] - m[2] : -m[4], ms = names.map(n => META[n]).filter(Boolean), x0 = Math.min(0, ...ms.map(at)), y0 = Math.min(0, ...ms.map(m => -m[5])), w = Math.max(1, ...ms.map(m => at(m) + m[2])) - x0, h = Math.max(1, ...ms.map(m => m[3] - m[5])) - y0;
+    const page = () => { const p = document.createElement('canvas'); p.width = w; p.height = h; return p; }, own = page(), o = own.getContext('2d');      /* (drawlint: once a figure and colour, kept in SHAPES) */
+    if (flip){ o.translate(w, 0); o.scale(-1, 1); } for (const m of ms) o.drawImage(pageImg(m), m[0], m[1], m[2], m[3], flip ? w + x0 - at(m) - m[2] : at(m) - x0, -y0 - m[5], m[2], m[3]);
+    c = page(); c.ax = -x0; c.ay = -y0; const q = c.getContext('2d'); q.drawImage(own, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, w, h);
+    q.globalCompositeOperation = 'lighter'; q.globalAlpha = .5; q.drawImage(own, 0, 0); own.width = own.height = 0; SHAPES.set(k, c); }
+  g.drawImage(c, Math.round(x) - c.ax, Math.round(y) - c.ay); }
 export { big, bigWidth, bigWrap, BIG_LINE, doubled, doubledWidth } from './bigtext.js';      // large text, the one place it is written (433)
 /* speech and labels told apart at a glance (the user, 31 Oct): what someone says is a rounded bubble with a tail that
    points at the speaker; a place's name is a flat square plate (drawn where it is used); a group on the realm map
