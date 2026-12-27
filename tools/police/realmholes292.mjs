@@ -2,6 +2,7 @@
 //   static  view/realmmap.js keeps every chunk in view painted: the cache's cap is at least the view's own count, and a
 //           chunk in view is never let go (World.evict, inView)
 //   fills   (Node, 412) the browser check's first spot filled frame by frame through World.bakeView, nothing drawn
+//   edges   (Node, 447) the camera as far as it goes at each edge of the map: the land goes on past it, no bare dark cut
 //   tools   (with PORT) tools/realmholes292.cjs draws the map at its least zoom on two phones and waits for it to fill
 // Run on its own: PORT=<port> node tools/police/realmholes292.mjs
 import { execSync } from 'child_process';
@@ -41,6 +42,17 @@ export async function fills(){
     else out.push(F('info', 'world', `The zoomed-out realm map fills in Node: ${vis.length} chunks in ${f} frames, ${per.toFixed(1)} ms baked a frame.`, 'src/view/realmmap.js'));
     return out; } finally { undo(); } }
 
+/* the camera at each side and corner of the map, as far as the map lets it go (RealmMap.clamp): every point of the screen
+   stands on a chunk the view asks for (447: round the hall the land ended in a straight dark line). lim: the canary's cut */
+export async function edges(lim = null){
+  const { stubCanvas } = await import('./lush191stub.mjs'), undo = stubCanvas();
+  try { const M = await import('../../src/view/realmmap.js'), R = await import('../../src/sim/realm.js'), CH = 192, vw = 402, vh = 874, out = [], xs = [80, R.MAP_W/2, R.MAP_W - 80], ys = [R.MAP_TOP + 80, (R.MAP_TOP + R.MAP_H)/2, R.MAP_H - 60];
+    for (const cx of xs) for (const cy of ys){ const ox = Math.round(cx - cy - vw/2), oy = Math.round((cx + cy)/2 - vh/2), got = new Set(M.chunksAround(ox, oy, vw, vh, 0).filter(([i, j]) => !lim || lim(i, j)).map(q => q.join())); let bare = 0, n = 0;
+      for (let sy = 0; sy <= vh; sy += 23) for (let sx = 0; sx <= vw; sx += 21){ const a = sx + ox, b = sy + oy; n++; if (!got.has(Math.floor((a/2 + b)/CH) + ',' + Math.floor((b - a/2)/CH))) bare++; }
+      if (bare) out.push(F('error', 'world', `At the realm map's edge (camera ${Math.round(cx)},${Math.round(cy)}) the land is cut off in a straight dark line: ${bare} of ${n} points of the screen stand on nothing.`, 'src/view/realmmap.js chunksAround', 'Ask for every chunk the view shows, on the map or past it.')); }
+    if (!out.length) out.push(F('info', 'world', 'The land goes on past every edge of the realm map.', 'src/view/realmmap.js chunksAround'));
+    return out; } finally { undo(); } }
+
 export async function tools(){
   const port = process.env.PORT; if (!port) return [F('info', 'world', 'The zoomed-out realm map check was not run (serve the folder and set PORT to include it).', 'tools/realmholes292.cjs')];
   try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); } catch (e){ return [F('info', 'world', `No game server on port ${port}: the zoomed-out realm map check was not run.`, 'tools/realmholes292.cjs')]; }
@@ -49,4 +61,4 @@ export async function tools(){
   const L = txt.trim().split('\n').filter(l => /^FAIL/.test(l));
   return L.length ? L.slice(0, 8).map(l => F('error', 'world', `zoomed-out realm map: ${l.replace(/^FAIL /, '')}`, 'tools/realmholes292.cjs', 'Never let go of a chunk in view.')) : [F('error', 'world', `the zoomed-out realm map check did not finish: ${txt.trim().split('\n').slice(-2).join(' ')}`, 'tools/realmholes292.cjs')]; }
 
-if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await statics(), ...await fills(), ...await tools()]; for (const f of r) console.log(`${f.sev.padEnd(5)} ${f.text}  [${f.where}]`); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'ok'); }
+if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await statics(), ...await fills(), ...await edges(), ...await tools()]; for (const f of r) console.log(`${f.sev.padEnd(5)} ${f.text}  [${f.where}]`); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'ok'); }

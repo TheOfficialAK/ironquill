@@ -535,6 +535,8 @@ export class World {
     this.iceRoads = []; for (const I of ICE_ROADS) for (let i = 0; i + 1 < I.ways.length; i++){ const a = WORLD_NODES[I.ways[i]], b = WORLD_NODES[I.ways[i + 1]]; if (a && b) this.iceRoads.push([a[0], a[1], b[0], b[1]]); }
     this.gates = [KARROW.west, KARROW.east];
     this.rivers = []; for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1]; this.rivers.push([x1, y1, x2, y2, riverW(rv, i)]); }
+    for (const rv of RIVERS){ let [x, y] = rv.pts[rv.pts.length - 1]; if (y < MAP_H - 4) continue; const w = riverW(rv, rv.pts.length - 1);      /* (a river that leaves the map at its foot runs on past it, 447) */
+      for (let k = 1; k <= 60; k++){ const X = x + 8 + Math.sin(k*.42)*9, Y = y + 14; this.rivers.push([x, y, X, Y, w]); x = X; y = Y; } }
     /* the river's pieces by 64-pixel cell (the course bends, so it is drawn with many short pieces: a point tries only those
        near it) */
     const RB = 64, rbk = new Map(); for (const q of this.rivers){ const pad = q[4] + 40, i0 = Math.floor((Math.min(q[0], q[2]) - pad)/RB), i1 = Math.floor((Math.max(q[0], q[2]) + pad)/RB), j0 = Math.floor((Math.min(q[1], q[3]) - pad)/RB), j1 = Math.floor((Math.max(q[1], q[3]) + pad)/RB);
@@ -1321,9 +1323,11 @@ function regionLabel(name){ const w = textWidth(name) + 4, c = document.createEl
 
 /* the chunks whose canvases reach within r screen pixels of a view at (ox, oy) of vw x vh, in the order the view walks
    them (iq-m5-340: the chunks baked ahead of a pan and the two layers read the same cells) */
+/* the land goes on past the map's edges (447: round the hall it was cut off in a straight dark line): the ground there is
+   the same painter's, so a view wants the cells it shows, on the map or past it */
 export function chunksAround(ox, oy, vw, vh, r){
   const cs = [[ox - r, oy - r], [ox + vw + r, oy - r], [ox - r, oy + vh + r + PADT], [ox + vw + r, oy + vh + r + PADT]].map(([a, b]) => [a/2 + b, b - a/2]), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
-  const i0 = Math.max(0, Math.floor(Math.min(...xs)/CH) - 1), i1 = Math.min(Math.ceil(MAP_W/CH) - 1, Math.floor(Math.max(...xs)/CH) + 1), j0 = Math.max(Math.floor(MAP_TOP/CH), Math.floor(Math.min(...ys)/CH) - 1), j1 = Math.min(Math.ceil(MAP_H/CH) - 1, Math.floor(Math.max(...ys)/CH) + 1);
+  const i0 = Math.floor(Math.min(...xs)/CH) - 1, i1 = Math.floor(Math.max(...xs)/CH) + 1, j0 = Math.floor(Math.min(...ys)/CH) - 1, j1 = Math.floor(Math.max(...ys)/CH) + 1;
   const out = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const gx = i*CH - j*CH - CH - ox, gy = (i*CH + j*CH)/2 - oy; if (gx + CH*2 + PADX < -r || gx - PADX > vw + r || gy + CH + PADB < -r || gy - PADT > vh + r) continue; out.push([i, j]); }
   return out; }
 /* ---------------------------------------------------------------- the live map */
@@ -1606,10 +1610,7 @@ export class RealmMap {
     this.viewBox = [ox - 20, oy - 20, ox + vw + 20, oy + vh + 40]; this.vo = [ox, oy];
     c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, vw, vh);
     // the chunks in view, back to front; at most a few new ones are painted each frame (the rest the next frames)
-    const corners = [[ox, oy], [ox + vw, oy], [ox, oy + vh + PADT], [ox + vw, oy + vh + PADT]].map(([a, b]) => [a/2 + b, b - a/2]);
-    const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
-    const i0 = Math.max(0, Math.floor(Math.min(...xs)/CH) - 1), i1 = Math.min(Math.ceil(MAP_W/CH) - 1, Math.floor(Math.max(...xs)/CH) + 1), j0 = Math.max(Math.floor(MAP_TOP/CH), Math.floor(Math.min(...ys)/CH) - 1), j1 = Math.min(Math.ceil(MAP_H/CH) - 1, Math.floor(Math.max(...ys)/CH) + 1);
-    const vis = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const X0 = i*CH, Y0 = j*CH, gx = X0 - Y0 - CH - ox, gy = (X0 + Y0)/2 - oy; if (gx + CH*2 + PADX < 0 || gx - PADX > vw || gy + CH + PADB < 0 || gy - PADT > vh) continue; vis.push([i, j]); }
+    const vis = chunksAround(ox, oy, vw, vh, 0);
     vis.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
     Wd.inView = new Set(vis.map(([i, j]) => i + ',' + j));
     const t0 = Wd.bakeView(vis, this.cam, this.warm), got = [];
