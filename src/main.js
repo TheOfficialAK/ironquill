@@ -108,7 +108,7 @@ import { worldDay, postHour } from './sim/changes.js';
 import { roomT } from './sim/wreck.js';
 import { monPrep } from './sim/monraid.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidReplays, raidRoad, raidDue } from './sim/vault.js';
-import { warReplay, poss } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
+import { warReplay, poss, warPrep, warEdge, WARPREP } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { ridePaint, takeRide, RIDE } from './view/ridepaint.js';      // that hall painted while the warband rides there (iq-m5-425)
 import { dressRival } from './view/rivalhall.js';
 import { HostLife, HOSTLIFE } from './view/rivallife.js';      // every guild's hall its own (iq-m5-276)
@@ -477,18 +477,21 @@ function answer(yes){ answerRequest(guild, yes, it => addToStash(guild, it), Q =
   return makeItem(r, lv, 1, r.weighted([['unc', 3], ['rar', 4], ['epi', 2], ['leg', .4]])); }); saveGuild(); }
 /* move the hall clock on by sim seconds: the hall, the road, and the next contract when a party arrives (never the
    player's own sends, whatever moved the clock: sim/sentby.js) */
+WARPREP.later = true;      // a raid on a rival's hall worked out a slice a frame, not in the press of RIDE (sim/warband.js warPrep)
 function advance(secs){ asClock(() => advance0(secs)); }
 function advance0(secs){
+  if ((guild.clock || 0) + secs >= warEdge(guild)) warPrep(guild, Infinity);      // (a raid still being worked out is finished before anything asks how it ends: time skipped, or time away)
   if (secs > 0) tickHall(guild, secs, outNames());
   const day = dayNo(guild); if (guild.realm.lastDay !== day){ guild.realm.lastDay = day; realmDay(guild); townDay(guild); vaultDay(guild); forgeDay(guild); housesDay(guild); cultDay(guild); worldDay(guild); stewardDay(guild); }
   // the realm's other guilds, an in-game hour at a time
   const hr = Math.floor((guild.clock || 0) / (DAY/24)); if (guild.realm.lastHour == null) guild.realm.lastHour = hr - 1;
-  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); lifeHour(guild); postHour(guild, it => addToStash(guild, it)); basesHour(guild); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
+  for (let k = 0; guild.realm.lastHour < hr && k < 48; k++){ warPrep(guild, Infinity); guild.realm.lastHour++; fixCompany(guild); fixRelics(guild); seedRivalRelics(guild); if (squadsHour(guild, know)) saveKnow(); lifeHour(guild); postHour(guild, it => addToStash(guild, it)); basesHour(guild); rivalsHour(guild); wallHour(guild); raidHour(guild, guild.realm.lastHour, outNames()); housesHour(guild, outNames()); }
   nameRivals(guild);
   tourneyTell(guild);      /* (the Guild Tourney's bouts told in the feed as they begin and end, iq-m5-349) */
   raidDue(guild);      /* (a raid beaten off or lost: over once its last line has been up a moment, never left up till the hour, 15 Dec) */
   raidNews();
   if (guild.realm.request && guild.clock > guild.realm.request.until) answer(charterAnswer(guild)); guild.realm.lastHour = hr;
+  if ((guild.clock || 0) >= warEdge(guild)) warPrep(guild, Infinity);
   for (let k = 0; k < 4; k++){ const r = tripStep(guild); if (!r) break;
     if (r === 'delve'){ if (catchUp && catchUp.left > 0) summaryRun(); else startRun(); } }
 }
@@ -774,7 +777,8 @@ function hallTime(){
   const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: live() ? 'The Company sleeps: time runs faster while the night is quiet.' : 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
   if (epicOn(guild) && !epicWatched){ const dc = d * (speed || 0) * PACE * k; epicShift(guild, false, dc); }      // held: the epic's own segment waits while the realm lives on
   else if (epicOn(guild)) epicShift(guild, true, 0);
-  advance(d * (speed || 0) * PACE * k);
+  // while a raid is still being worked out the clock eases down short of the hour that needs it, never into a halt (sim/warband.js warPrep)
+  advance(Math.min(d * (speed || 0) * PACE * k, Math.max(0, warEdge(guild) - (guild.clock || 0))*WARPREP.ease));
 }
 /* while the Company camps (by the road for the night, or at a dungeon's camp after a contract) the clock runs faster on
    screen, like time away (the user, 31 Oct): only the pace of the clock changes, never what happens; not while a scene
@@ -870,6 +874,7 @@ function beginAway(secs){
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.begin = {real, lived, from, end: catchUp.end, t: performance.now()};      // the policing (tools/police/away.mjs)
 }
 function awayStep(){
+  if (!warPrep(guild, AWAY_BUDGET)) return;      // (a raid still being worked out as you left, a slice a frame behind the cover)
   const done = settleAway(catchUp, {clock: () => guild.clock || 0, now: () => performance.now(), live,
     // the contract that was under way when you left: tick by tick, the hall clock alongside
     stepLive: most => { let k = 0; while (k < most && !run.result){ step(run); noteHeard(run); k++; } run.events.length = 0; tickHall(guild, k*DT, outNames()); const ended = !!run.result; if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.ticks = (globalThis.__IQ_AWAY.ticks || 0) + k; if (ended) settleRun(); return {n: k, ended}; },
@@ -1090,6 +1095,7 @@ function frameBody(now){
   if (speed && !paused && !hud.deciding) paceTick(FIGHT, fightSeen(), dt);
   hallTime();
   if (((guild.realm || {}).raids || {}).live) monPrep(guild, 5);      /* (a monster raid's end worked out ahead, 5 ms a frame: sim/monraid.js) */
+  if (warEdge(guild) < Infinity) warPrep(guild, Math.min(WARPREP.max, Math.max(WARPREP.ms, dt*1000*(warEdge(guild) - (guild.clock || 0) < 5 ? WARPREP.fast : WARPREP.share))));      /* (the warband's raid worked out as it rides, a share of each frame) */
   tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.

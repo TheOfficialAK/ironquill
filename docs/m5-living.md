@@ -7866,3 +7866,18 @@ at a time as the line thins; everyone else shelters. The raid's rules are untouc
 ## iq-m5-446: the release's own changes (27 Dec)
 - Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - The lairs in a real browser at iPhone 16 Pro size: a lair seen whole from its doorway, the fight's start and the win; the frame's work level with 445 on the same tick.
+## RIDE never holds the game (27 Dec, changes no raid)
+Pressing RIDE fought the whole raid out in that one frame, and up to three more first when the rival had a party out that
+its Steward might call home: seconds with nothing drawn, longer with every build that makes a raid longer. Now the press
+keeps all that the fights read (`sim/warband.js launchRaid`: the band's `inputs`, and `pend`: the call that could be made and
+the squads' roads home) and `warPrep` plays the same fights a slice a frame (`main.js`, `WARPREP`: about a third of the time
+between frames). Same inputs and seeds, so the raid, the takings, the call and every time after it are what they were.
+- **Known in time:** nothing asks how a raid ends before the realm's next hour or the Company at the hall's edge (`warEdge`). The clock
+  eases down short of that moment and never stands still; time skipped, and time away behind its cover, finish it first.
+- **Saved half way:** the save holds `pend`, and a load begins the fights again from it. Bands saved before this have no `pend`.
+- **After the press:** new gear, a hero let go or a changed Charter alters nothing, as before: the fights read the copy.
+- **A party called home** is seen to turn once the reading is done, moments after RIDE; it is home at the hour it would have been.
+- No reading is played when their party could no longer turn or be back in time: it changed nothing and cost up to three raids.
+- The Steward's own rides and coalitions go the same way. A second RIDE is refused as ever; a warband cannot be called off.
+- Tools and checks, which draw no frames, work it out in the press (`WARPREP.later` false).
+- Check `tools/police/ride448.mjs` (sim) and its canary.

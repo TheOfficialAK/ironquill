@@ -1,6 +1,6 @@
 // Another guild's hall painted while our warband rides there (iq-m5-425; Alastair, 23 Dec: "Paint it on the ride"). Its
 // raid opened behind a dark cover of some three seconds while its ground and pieces were painted. The raid's inputs are
-// settled as the warband sets out (sim/warband.js launchRaid), so its hall is already known: it is built then, and in the
+// settled soon after the warband sets out (sim/warband.js warPrep; B.pend until then), so its hall is known: it is built then, and in the
 // last RIDEPAINT.lead seconds of the ride its pieces and the ground its first seconds show are painted a few milliseconds a
 // frame, never more than RIDEPAINT.share of the time, and kept till the raid is opened (main.js raidView takes the hall
 // built here). A ride skipped, or a raid opened from a dungeon's fight, opens behind the cover as before. Let go when the
@@ -21,7 +21,7 @@ function letGo(){ const R = RIDE.now; RIDE.now = null; RIDE.credit = GROUND.ride
 export function takeRide(seed){ const R = RIDE.now; if (!R || R.taken || R.seed !== seed) return null; const run = R.run; R.taken = true; R.run = null; return run; }
 /* once a frame. o: {dt, pace: the realm's seconds a real second, free: nobody's finger is down and nothing hurries the
    frame, hall: the HallMap, w, h: the hall view's world pixels}. True while it has painting of its own to do */
-export function ridePaint(g, o){ const B = g && g.realm && g.realm.war && g.realm.war.band, seed = B && B.inputs ? B.inputs.seed >>> 0 : null, clock = g && g.clock || 0;
+export function ridePaint(g, o){ const B = g && g.realm && g.realm.war && g.realm.war.band, seed = B && B.inputs && !B.pend ? B.inputs.seed >>> 0 : null, clock = g && g.clock || 0;
   if (RIDE.now && RIDE.now.seed !== seed) letGo();
   if (!RIDEPAINT.on || seed == null || !o.free) return false;
   if (!RIDE.now){ if (clock >= B.at) return false; const t0 = performance.now(), run = newRaid(B.inputs); dressRival(run, g); GROUND.ride = RIDEPAINT.room; RIDE.now = {seed, run, taken: false, done: false, look: 0, again: 0, ms: 0, long: 0, build: performance.now() - t0}; return true; }

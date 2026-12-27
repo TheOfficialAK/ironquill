@@ -40,7 +40,7 @@ import { allyRiders, ridersDone, mayCoalition, coalitionDone, TOG } from './toge
 import { DAY, HOUR, dayNo, powerAt, rankIndex, gradeOfLevel, renownFor, capRarity, siteById, SITES, gainXp, xpNeed, perLevel } from './realm.js';
 import { northWait } from './northrivals.js';
 import { avgLv, touchRival, standWord, rivalChat, rivalDeed, tripsOf, homeHands } from './rivals.js';
-import { resolveRaid } from './run.js';
+import { resolveRaid, newRaid, raidStep } from './run.js';
 import { RAID_RENOWN_WINS, fixVault } from './vault.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
 import { pickLine, fitted, raidNeed, most, kitOf, worth, LINE } from './defence.js';      // who holds their gate, judged as ours is
@@ -258,7 +258,8 @@ export function raidInputs(g, q, P, at){
     potions: 4, charter: {}, temper: (g.charter || {}).temperament, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)) * (em ? 1 + EMB.foe.coal/Math.max(1, defenders.length) : 1), pct: Math.max(0, Math.min(40, pct))}};
 }
 /* the warband sets out (the player's RIDE, or the Steward's): the Company on the road to the hall's edge, the squads from
-   the hall, the raid settled now from its seed, played when they get there. Returns null, or why not */
+   the hall, the raid settled now from its seed (at once, or a slice a frame while the game is played: warPrep), played
+   when they get there. Returns null, or why not */
 export function launchRaid(g, q, o){
   o = o || {}; const W = fixWar(g), why = whyNot(g, q); if (why && !stolenBy(g, q && q.id)) return why;
   if (!q || !q.alive) return 'That guild is no more.';
@@ -272,35 +273,73 @@ export function launchRaid(g, q, o){
   const cPath = withNights(pathBetween(P.place, seat, g), hourOfClock(t0)), cAt = t0 + legHours(g, cPath)*HOUR;
   const sq = P.squads.map(s => { const raw = pathBetween('hall', seat, g), path = withNights(raw, hourOfClock(t0)); return Object.assign({}, s, {raw, path, arrive: t0 + legHours(g, path)*HOUR}); });
   const at = Math.max(cAt, ...sq.map(s => s.arrive)) + RAID6.stay*HOUR;
-  rivalCall(g, q, P, at);      // their Steward reads the coming raid and calls their party home only if the hall needs it (iq-m5-407)
-  const inputs = raidInputs(g, q, P, at), run = resolveRaid(inputs), res = run.result, end = at + res.time + 2;
+  const inputs = raidInputs(g, q, P, at), call = rivalCall(g, q, P, at), end = at + 2;      // (all the fighting will need, as things stand now; the raid's own length is added to end once it is fought out, rideSettled)
   raidMove(g, P.place, seat, P.company, P.carry, P.stand, `rides with the warband on ${poss(q.name)} hall`, q.id, end);
-  for (const s of sq){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue; const back = withNights(reversePath(s.raw), hourOfClock(end)), bh = legHours(g, back);
-    Q.trip = {raid: q.id, dest: seat, party: s.names.slice(), seed: inputs.seed, start: t0, arrive: s.arrive, done: end, end: end + bh*HOUR, path: s.path, legs: s.path.legs || null, legsB: back.legs || null, pathB: back, settled: true, order: 'raid'}; }
+  for (const s of sq){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue;
+    Q.trip = Object.assign({raid: q.id, dest: seat, party: s.names.slice(), seed: inputs.seed, start: t0, arrive: s.arrive}, wayHome(g, roadBack(g, s.raw), end), {path: s.path, legs: s.path.legs || null, settled: true, order: 'raid'}); }
   if (P.sell) P.sell.used = true;
-  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, allies: (P.allies || []).map(A => ({id: A.id, name: A.name, list: A.list})), coal: !!P.coal, inputs, result: res, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false};
+  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, allies: (P.allies || []).map(A => ({id: A.id, name: A.name, list: A.list})), coal: !!P.coal, inputs, result: null, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false, pend: {call, back: Object.fromEntries(sq.map(s => [s.id, roadBack(g, s.raw)]))}};
   W.asked[q.id] = t0; W.ask = null;
   for (const A of P.allies || []){ const z = rivalById(g, A.id); if (z) z.helping = end; }      // (an ally's riders are with the warband until it is over)
   feed(g, `«G»'s ${P.coal ? 'coalition' : 'warband'} rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => mid(s.name)))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}${(P.allies || []).length ? `, and riders of ${listNames(P.allies.map(A => A.name))}` : ''}, ${P.size} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
   if (P.coal) emComes(g, 'coalition', q.name, feed);
   touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
+  if (!WARPREP.later) warPrep(g, Infinity);
   return null;
 }
+/* a squad's road home from the hall, kept plain so a save holds it, and the squad's times by the hour the raid ends */
+const roadBack = (g, raw) => { const b = reversePath(raw); return {pts: b.slice(), legs: b.legs || null, hours: legHours(g, b)}; };
+function wayHome(g, r, end){ const back = withNights(Object.assign(r.pts.slice(), {legs: r.legs, hours: r.hours}), hourOfClock(end)); return {done: end, end: end + legHours(g, back)*HOUR, legsB: back.legs || null, pathB: back.slice()}; }
+/* The raid worked out while the warband rides (27 Dec: RIDE froze the game for seconds). A raid is a whole fight, and their
+   Steward may play it out three times first, all of it in the frame RIDE was pressed. Now the press keeps everything the
+   fights read (B.inputs, B.pend) and main.js plays them a slice a frame: the same fights from the same inputs and seeds, so
+   the raid ends as it would have at once. Nothing that asks how it ends is reached before it is known: main.js holds the
+   clock short of warEdge, and finishes it there if it is moved on past it. A save holds B.pend, and a load begins the
+   fights again. Tools and checks, which play no frames, work it out at the press (later: false).
+   WARPREP: share and fast, how much of the real time between frames it may take, as a rule and while the clock is held
+   for it, at least ms and at most max a frame; ease, how much of what is left to warEdge the clock may cover in a frame */
+export const WARPREP = {later: false, share: .35, fast: .5, ms: 4, max: 40, ease: .04};
+let JOB = null;      /* (in memory only, for the band it was made for) */
+export function warPrep(g, ms){
+  const B = g && g.realm && g.realm.war && g.realm.war.band, D = B && B.pend; if (!D){ JOB = null; return true; }
+  if (!JOB || JOB.B !== B) JOB = {B, read: D.call ? 0 : -1, held: 0, called: false, I: null, run: null, n: 0};
+  const J = JOB, until = performance.now() + ms;
+  for (;;){
+    if (!J.run){ J.I = J.read >= 0 ? Object.assign({}, B.inputs, {seed: hashSeed('rivread', B.by, B.at | 0, J.read) >>> 0}) : J.called ? D.call.inputs : B.inputs; J.run = newRaid(J.I); J.n = 0; }
+    while (!J.run.result && J.n++ < 30000){ raidStep(J.run); if (performance.now() >= until && !J.run.result) return false; }
+    const res = J.run.result || resolveRaid(J.I).result; J.run = null;      /* (resolveRaid: a raid out of steps is closed there) */
+    if (J.read < 0){ JOB = null; rideSettled(g, B, J.called, res); return true; }
+    if (!((res.carried || 0) > 0 || (res.relic !== undefined && !!(res.relic || res.head)))) J.held++;
+    J.read++; if (J.held >= READ_RIVAL.fair || J.held + READ_RIVAL.seeds - J.read < READ_RIVAL.fair){ J.called = J.held < READ_RIVAL.fair; J.read = -1; }      /* (no more played once it is settled: each is a whole raid) */
+  }
+}
+/* the raid known: the band's, and everyone whose time hangs on when it ends */
+function rideSettled(g, B, called, res){
+  const D = B.pend, C = D.call, q = rivalById(g, B.by), T = g.realm.trip, was = B.end; delete B.pend;
+  if (called){ B.inputs = C.inputs; if (q && q.trip && q.trip.start === C.start && q.trip.rc == null){ Object.assign(q.trip, C.trip); q.held = C.held; }
+    feed(g, `${B.name} turn their party back to guard their hall: their Steward has seen «G»'s warband on the road.`, {rival: B.by, col: B.cols[0]}); }
+  B.result = res; B.end = B.at + res.time + 2;
+  if (T && T.raid === B.by && T.raidEnd === was) T.raidEnd = B.end;
+  for (const Q of fixSquads(g).list) if (Q.trip && Q.trip.raid === B.by && Q.trip.start === B.start && D.back[Q.id]) Object.assign(Q.trip, wayHome(g, D.back[Q.id], B.end));
+  for (const A of B.allies){ const z = rivalById(g, A.id); if (z && z.helping === was) z.helping = B.end; }
+}
+/* the moment the raid's end must be known by: the realm's next hour (their party's turn back, everyone's hourly round), or
+   the Company at the hall's edge; Infinity with nothing being worked out */
+export function warEdge(g){ const B = g.realm && g.realm.war && g.realm.war.band; if (!B || !B.pend) return Infinity; const T = g.realm.trip;
+  return Math.min(((g.realm.lastHour ?? Math.floor((g.clock || 0)/HOUR)) + 1)*HOUR, T && T.raid === B.by && T.phase === 'out' ? T.end : Infinity); }
 /* a rival hall's Steward, the same rule as ours (sim/raidcall.js, iq-m5-407, the user, 14 Dec: "the steward will decide the
    right number to call back so its not a wipe. but also to keep it interesting to watch"): our warband is seen riding; he
    plays the raid out READ_RIVAL.seeds times with those who will be at home, and only if the hall would very likely fall
    (fewer than READ_RIVAL.fair held) does he turn their party back, if it is still on its outward road and can be home
    before the warband arrives. A party in its dungeon or too far carries on. No dice: the raid's own seeded fight */
 export const READ_RIVAL = {seeds: 3, fair: 2};
+/* what the call would be, or null when none can be made: the party's turn (trip, held) and the raid's inputs with them at home.
+   The reading itself is played by warPrep */
 function rivalCall(g, q, P, at){
-  const T = q.trip, t = g.clock || 0; if (!T || T.rc != null || T.end <= at || T.start > at || T.oh == null) return null;
-  const heldBy = I => { let k = 0; for (let s = 0; s < READ_RIVAL.seeds; s++){ const res = resolveRaid(Object.assign(raidInputs(g, q, P, at), {seed: hashSeed('rivread', q.id, at | 0, s) >>> 0})).result;
-    const took = (res.carried || 0) > 0 || (res.relic !== undefined && !!(res.relic || res.head)); if (!took) k++; if (k >= READ_RIVAL.fair || k + READ_RIVAL.seeds - 1 - s < READ_RIVAL.fair) break; } return k; };      /* (no more played once it is settled: each is a whole raid) */
-  const before = heldBy(); if (before >= READ_RIVAL.fair) return {before, called: false};
-  const tt = (t - T.start)/HOUR, back = t + (t - T.start); if (tt >= T.oh || back > at) return {before, called: false, late: true};
-  const a = legAt(T.lo, tt / Math.max(.01, T.oh)); Object.assign(T, {rc: tt, rcF: a.l, rcM: a.mode, end: back}); q.held = at + 2*HOUR;
-  feed(g, `${q.name} turn their party back to guard their hall: their Steward has seen «G»'s warband on the road.`, {rival: q.id, col: q.banner.cols[0]});
-  return {before, called: true}; }
+  const T = q.trip, t = g.clock || 0, held0 = q.held; if (!T || T.rc != null || T.end <= at || T.start > at || T.oh == null) return null;
+  const tt = (t - T.start)/HOUR, back = t + (t - T.start); if (tt >= T.oh || back > at) return null;      /* (too late to turn, so nothing to read) */
+  const a = legAt(T.lo, tt / Math.max(.01, T.oh)), trip = {rc: tt, rcF: a.l, rcM: a.mode, end: back}, held = at + 2*HOUR;
+  q.trip = Object.assign({}, T, trip); q.held = held; try { return {start: T.start, trip, held, inputs: raidInputs(g, q, P, at)}; } finally { q.trip = T; q.held = held0; } }
 /* where the warband is: 'ride' (the Company and the squads on the roads), 'live' (in the hall), null with none */
 export function bandNow(g){ const W = g.realm && g.realm.war, B = W && W.band; if (!B) return null; const t = g.clock || 0; return t < B.at ? 'ride' : 'live'; }
 
