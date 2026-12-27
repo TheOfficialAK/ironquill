@@ -444,6 +444,17 @@ export const TOPICS = [
     folk: L('near|My uncle swears a bird of fire flew over the slag tips.', 'nest|Nobody goes near that ring of burnt trees. It is warm in the snow.', 'risen|It rose again, they say. The old songs were right.', 'flame|Shutters closed tonight. The sky is burning.'),
     keeper: L('near|Ash on the sills every morning since the bird came.', 'nest|Fire dungeons are worse than ever. Little burning things, the miners say.', 'fell|The ones who brought down the burning bird? Sit, sit.'),
     house: L('fell|The porters swear the wings on the wall are warm to the touch.', 'nest|The Steward has the miners\' reports: the little fire-birds are back in the deeps.', 'flame|awed|The cook put the shutters up. I have never seen her afraid of anything.')},
+  {id: 'beast_held', feat: ['iq-m5-454'], where: 'town,hall,camp', w: .9,      /* another guild, or squads of ours sent alone, driven off by a great beast these last days: they lost a real fight (sim/huntfight.js) */
+    live: g => { const R = g.realm || {}, late = (L, f) => (L || []).filter(e => f(e) && day(g) - e.day <= 5).pop(), t = late((R.beyond || {}).list, e => e.kind === 'beasthunt' && !e.won), o = late((R.bossFights || {}).list, e => e.k === 'beast' && !e.won && e.squads && e.squads.length);
+      const e = o && (!t || o.day >= t.day) ? o : t, K = e && BEAST_KINDS[e.beast]; if (!K) return null;
+      return {k: e === o ? 'ours' : 'theirs', beast: K.name.replace(/^The /, 'the '), by: e === o ? '' : e.rival}; },
+    say: L('theirs|{by} came back from {beast} on borrowed horses.', 'theirs|grim|{by} are no fools, and it still sent them home.', 'theirs|tense|If it can turn {by} away, we go in with better steel.', 'theirs|wry|{by} say they were only taking a look. A close look.',
+      'ours|grim|Our own went after {beast} and had to run for it.', 'ours|tense|They were not ready for {beast}. Next time they will be.', 'ours|awed|You should see what it did to their shields.'),
+    ex: L(['theirs|What beat them, do you think?', 'Too few at the front, and blades past their best.'], ['theirs|wry|Shall we show {by} how it is done?', 'After you. I will bring the bandages.'],
+      ['ours|How are they, after {beast}?', 'Sore, mostly. Asking for better armour.'], ['ours|grim|Were they too green for it?', 'Green and thinly armoured. It knew.']),
+    folk: L('theirs|{by} limped through at dawn. The beast is still out there.', 'theirs|tense|Bolt the byre. {by} could not shift it.', 'ours|The «G» sent people after {beast}. They came back in a cart.'),
+    keeper: L('theirs|{by} paid for six beds and a bonesetter.', 'ours|Your lot from the hunt want soup, and nobody to ask about it.'),
+    house: L('theirs|The Steward has marked where {by} were turned back.', 'ours|The infirmary is boiling every cloth we own.')},
   {id: 'beast_slain', feat: ['iq-m5-277'], where: 'town,hall,camp', w: 1.1,
     live: g => { const S = ((g.realm && g.realm.beasts && g.realm.beasts.slain) || []).filter(s => day(g) - s.day <= 8); const s = S[S.length - 1]; if (!s) return null;
       return {k: s.by === 'you' ? (s.kind === 'giant' ? 'giant' : 'ours') : 'theirs', beast: s.name.replace(/^The /, 'the '), by: s.by === 'you' ? '' : s.by}; },
@@ -2011,6 +2022,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-454': {what: 'another guild, or squads of ours sent alone, driven off by a great beast', topics: ['beast_held']},
   'iq-m5-453': {what: 'the hours of a stop on an epic journey: whoever keeps the place, after an easy stretch or a hard one, met for the first time or again', topics: ['epic_rest']},
   'iq-m5-450': {what: 'the tower\'s surprise floors, on the stair and told afterwards; a village a great beast haunts and the days after it fell; the host mustering outside Highmoor before the Ashfall War, and the field there in the days after', topics: ['tower_odd', 'beast_life', 'war_camp'], run: ['tower_odd']},
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
@@ -2199,6 +2211,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
+  beast_held: [{k: 'theirs', beast: 'the Thornback', by: 'The Iron Wolves'}, {k: 'ours', beast: 'Greymaw', by: ''}],
   squad_name: [{squad: 'No Quarter', chief: 'Halvard'}], squad_renamed: [{squad: 'Grave Tidings', was: 'No Quarter'}], old_doors: [{site: 'the Siege Cistern'}], far_door: [{site: 'the Refectory of Saint Oll', tale: 'there are still forty candles burning down that old lead mine'}], far_won: [{site: 'the Refectory of Saint Oll'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)

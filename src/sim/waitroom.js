@@ -24,7 +24,7 @@ import { says, does, earnIn } from './squadnames.js';
 import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
 import { rng, hashSeed } from './rng.js';
 import { fameJoint } from './fame.js';      // the Hall of Fame's joint runs (CG1)
-import { DAY, HOUR, dayNo, siteById, rankIndex, SITES, unheard, gradeTop, gainXp, xpNeed, perLevel, weatherAt, renownFor, rankUp } from './realm.js';
+import { DAY, HOUR, dayNo, siteById, rankIndex, SITES, unheard, gradeTop, gainXp, xpNeed, perLevel, renownFor, rankUp } from './realm.js';
 import { placeById } from './world.js';
 import { pathBetween, legHours, placeName, fixCompany, placePt } from './company.js';
 import { withNights, reversePath, hourOfClock } from './travel.js';
@@ -32,7 +32,7 @@ import { fixTogether, togetherOpen, isAlly, allies, allyParty, allyFighters, all
 import { avgLv, partyOf as tripParty, planHeldTrip, standWord, tripIn, freeFirst } from './rivals.js';
 import { beastById, beastName, huntListing, rivalKill, BEAST, fixBeasts, squadsFree, beastShare, workShare } from './beasts.js';
 import { KINDS, TIERS } from './beastdata.js';
-import { resolveScene } from './run.js';
+import { huntScene, fightHunt, huntWon, soon } from './huntfight.js';      // a hunt fought as the Company's is
 import { partyOf, charterOf, woundOf } from './placescenes.js';
 import { fixSquads, squadLine } from './squads.js';
 import { waysTo, setWay, huntTripOf, homeFrom, notFreeWhy, suggestSquads } from './squadway.js';      // squads from wherever they are (iq-m5-332)
@@ -45,7 +45,7 @@ import { startRun, finderWhy } from './finder.js';
 import { earn } from './ledger.js';
 import { priceScale } from './town.js';
 import { whole } from './numfmt.js';
-import { noteBoss, huntOdds, huntWant, oddsWord, huntWith, huntHang, huntSquadOptions, huntAddSquad, huntDropSquad } from './hunts.js';      // the boss fights kept to watch again (iq-m5-330); the odds the Steward reads (iq-m5-337a)
+import { noteBoss, huntOdds, huntWant, readOf, ownRead, oddsWord, huntWith, huntHang, huntSquadOptions, huntAddSquad, huntDropSquad } from './hunts.js';      // the boss fights kept to watch again (iq-m5-330); the odds the Steward reads (iq-m5-337a)
 import { callsMode, stewardWould, noteSaid } from './callboard.js';
 import './towerodd.js';      // the tower's surprise floors, hooked onto the climb (iq-m5-450)
 import { WAYS, startClimb, climbWhy, startsFor, floorLevel, climbSummary } from './climb.js';      // climbs of several guilds in the Unending (R10, U6)
@@ -252,7 +252,7 @@ export function roomStewardWould(g, L){
   if (L.host === 'us' || L.ours.company || L.k === 'climb') return null; const why = companyWhy(g, L);      /* (the Company climbs only by your yes, U4 A) */ if (why) return {yes: false, why: why.replace(/\.$/, '').replace(/^./, c => c.toLowerCase())};
   const at = resting(g), h = at ? legHours(g, pathBetween(at, L.at, g) || []) : 99, o = {k: L.k, hours: h, room: true, lv: L.lv, coLv: coLv(g)};
   if (L.k === 'hunt'){ const b = beastById(g, L.beast); if (!b) return {yes: false, why: 'the beast is gone'};
-    const co = fixCompany(g).members.filter(n => g.heroes[n]); o.odds = huntOdds([{n: co.length, lv: coLv(g)}, {n: L.heroes.length, lv: lvOfList(L.heroes)}], huntWant(b)); o.oddsWord = oddsWord(o.odds); }
+    const co = fixCompany(g).members.filter(n => g.heroes[n]); o.odds = huntOdds([ownRead(g, co), readOf(L.heroes)], huntWant(b)); o.oddsWord = oddsWord(o.odds); }
   return Object.assign(stewardWould(g, o), {hours: Math.round(h), odds: o.odds}); }
 /* once an hour (sim/camps.js, after roomHour): under THE STEWARD'S CALL he joins the first listing he would, and keeps a
    no once a listing with its reason; deterministic, no dice */
@@ -267,6 +267,11 @@ export function stewardRoomHour(g){ if (callsMode(g) !== 'steward') return null;
 export function roomHour(g){ climbSquadsHome(g); const T = R_(g).together; if (!T) return; const t = g.clock || 0; pledgeHour(g, T);
   for (const L of T.room.slice()) if (L.k === 'climb' && (L.host === 'us' || L.ours.company) && (t >= L.sets || L.go) && climbGo(g, L)) continue;
   for (const L of T.room.slice()) if (t >= fightAt(L) && L.state !== 'ours' && !((L.host === 'us' || L.ours.company) && L.k === 'climb' && t < L.sets + 2*DAY) && !(L.host === 'us' && L.k === 'joint' && R_(g).next && R_(g).next.joint === L.n && t < L.sets + 2*DAY)) settle(g, L, false); }      /* (a joint run the guild hosts waits while the Company is bound for it, two days at most, iq-m5-330b) */
+/* the fight a posted hunt comes to when nobody of ours joins it: the host's four in their guild's kit, by their own lights */
+export const soloHunt = (g, L, b) => { const K = KINDS[b.kind], at = fightAt(L);
+  return huntScene(g, b, {seed: hashSeed('solohunt', g.realm.seed, b.id, L.n) >>> 0, id: 'beyond_beasthunt', at, party: L.heroes, vars: {rival: L.name}, title: 'ANOTHER GUILD\'S HUNT', sub: `${L.name} hunt ${K.name}`}); };
+soon(g => ((g.realm.together || {}).room || []).filter(L => L.k === 'hunt' && L.host !== 'us' && !L.ours.company && !L.ours.squads.length && !L.ours.sent.length)
+  .map(L => ({L, b: beastById(g, L.beast)})).filter(x => x.b && !x.b.gone).map(x => ({at: fightAt(x.L), o: soloHunt(g, x.L, x.b)})));
 function settle(g, L, early){
   if (L.ours && L.ours.pledge && !L.ours.company) feed(g, `${L.name} set out before the Company was free, so it could not join their ${kindWord(L)}.`, {room: L.n});
   const T = fixTogether(g), i = T.room.indexOf(L); if (i >= 0) T.room.splice(i, 1); const q = rivalById(g, L.host);
@@ -279,15 +284,14 @@ function settle(g, L, early){
   const r = rng(hashSeed('roomhunt', g.realm.seed, L.n, L.beast)), day = dayNo(g);
   const there = s => { const T = huntTripOf(fixSquads(g).list.find(z => z.id === s.id)); return !T || T.arrive <= (g.clock || 0) + HOUR; };      /* (a squad still on the road when it is fought goes home) */
   const ours = L.ours.squads.filter(there).flatMap(s => s.names).concat(fixLoans(g).filter(Lo => Lo.kind === 'together' && Lo.room === L.n && Lo.phase === 'wait').map(Lo => Lo.name)).filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
-  if (!ours.length || early){ rivalKill(g, b, q, r() < BEAST.rivalWin, day, r); endOurs(g, L); return; }
+  if (!ours.length || early){ const o = soloHunt(g, L, b), res = fightHunt(o); rivalKill(g, b, q, huntWon(res), day, r, {fought: {o, time: res.time}}); endOurs(g, L); return; }      /* (its own four fight it, sim/huntfight.js) */
   // a hunt of several parties, played: the host's party and ours on the beast's battlefield
-  const K = KINDS[b.kind], seed = hashSeed('roomhuntscene', g.realm.seed, b.id, L.n) >>> 0, rs = rng(seed), P = placeById(b.near);
-  const o = {seed, id: 'beasthunt', map: rs.pick(K.fields), land: {terrain: (P && P.kind === 'mining') ? 'ash' : 'farm', region: b.region, wx: weatherAt(g).k, beast: b.kind}, level: TIERS[b.tier].lv, party: partyOf(g, ours).concat(L.heroes.map(h => Object.assign({}, h, {ally: q.id}))).slice(0, BEAST.most),
-    luck: 0, grade: TIERS[b.tier].grade, night: false, charter: charterOf(g), noMatch: true, foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember, parties: 1 + L.ours.squads.length + (L.ours.sent.length ? 1 : 0)}}], vars: {hero: ours[0], dest: P ? P.name : 'the wilds', beast: K.name},
-    title: 'A HUNT OF SEVERAL GUILDS', sub: `${L.name} and the «G» hunt ${K.name}`, place: b.near, logTitle: `${poss(L.name)} hunt for ${beastName(b)}.`};
-  const res = resolveScene(o).result, won = !!(res.bt && res.bt.hpF <= 0);
+  const K = KINDS[b.kind], seed = hashSeed('roomhuntscene', g.realm.seed, b.id, L.n) >>> 0, P = placeById(b.near);
+  const o = huntScene(g, b, {seed, at: g.clock || 0, party: partyOf(g, ours).concat(L.heroes.map(h => Object.assign({}, h, {ally: q.id}))).slice(0, BEAST.most), lead: ours[0], parties: 1 + L.ours.squads.length + (L.ours.sent.length ? 1 : 0), charter: charterOf(g),
+    title: 'A HUNT OF SEVERAL GUILDS', sub: `${L.name} and the «G» hunt ${K.name}`, log: `${poss(L.name)} hunt for ${beastName(b)}.`});
+  const res = fightHunt(o), won = huntWon(res);
   const own = L.ours.squads.some(s => s.own) || fixLoans(g).some(Lo => Lo.kind === 'together' && Lo.room === L.n && Lo.own);      /* (any of ours sent by the player himself: his own, sim/sentby.js) */
-  noteBeyond(g, Object.assign({kind: 'roomhunt', seed, beast: b.kind, rival: L.name, party: o.party.map(p => ({name: p.name, cls: p.cls, lv: p.lv})), scene: o, lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: o.land, where: P ? P.name : 'the wilds', sub: o.sub,
+  noteBeyond(g, Object.assign({kind: 'roomhunt', seed, beast: b.kind, rival: L.name, party: o.party.map(p => ({name: p.name, cls: p.cls, lv: p.lv})), o, time: res.time, lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: o.land, where: P ? P.name : 'the wilds', sub: o.sub,
     line: won ? `${L.name} and the «G» brought down ${K.name}.` : `${L.name} and the «G» went after ${K.name} and were driven off.`}, own ? {own: 1} : {}));
   noteBoss(g, {k: 'beast', o, won, names: ours, beast: b.kind, tier: b.tier, host: L.name});      /* (kept to watch again, iq-m5-330) */
   for (const n of ours){ const h = g.heroes[n]; const w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, (g.clock || 0) + w*HOUR); if (won) gainXp(h, n, ROOM.xp*xpNeed(h.lv || 1)/perLevel(h.lv || 1), g); }
@@ -426,11 +430,13 @@ export function climbSquadsHome(g){ const E = R_(g).epics, on = !!E && [E.on, E.
   for (const Q of fixSquads(g).list){ const T = huntTripOf(Q); if (!T || !T.climbing || T.done <= t) continue;
     if (on && P && (P.allies || []).some(a => a.squad === Q.id)) continue; homeFrom(g, Q, t); T.climbing = null; } }
 /* a climb without the Company settled as it sets out: the host and its guests, with our squad or heroes sent, by the summary model */
+/* another guild's heroes in their guild's kit (sim/together.js allyKit), those who have none on the listing */
+const kitted = (q, hs) => hs.map((h, i) => h.gear ? h : Object.assign({}, h, {gear: allyKit(q, h, i)}));
 function climbSettle(g, L){ if (L.host === 'us') return;
   const q = rivalById(g, L.host); if (!q || !q.alive) return endOurs(g, L);
   const ours = L.ours.squads.flatMap(s => s.names).concat(fixLoans(g).filter(Lo => Lo.kind === 'together' && Lo.room === L.n && Lo.phase === 'wait').map(Lo => Lo.name)).filter(n => g.heroes[n] && !injured(g, g.heroes[n]));
-  const guilds = [q].concat((L.guests || []).map(x => rivalById(g, x.id)).filter(z => z && z.alive)), heroes = L.heroes.concat(...(L.guests || []).map(x => x.heroes || [])).concat(ours.map(n => ({name: n, lv: g.heroes[n].lv || 1})));
-  const res = climbSummary(g, L.way, L.from, heroes, guilds.map(z => z.id), ours.length ? ours : null, hashSeed('roomclimb', g.realm.seed, L.n));
+  const guilds = [q].concat((L.guests || []).map(x => rivalById(g, x.id)).filter(z => z && z.alive)), heroes = kitted(q, L.heroes).concat(...(L.guests || []).map(x => kitted(rivalById(g, x.id) || q, x.heroes || []))).concat(ours.map(n => g.heroes[n]));
+  const res = climbSummary(g, L.way, L.from, heroes, guilds.map(z => z.id), ours.length ? ours : null);
   if (ours.length) shareWith(g, q.id, `Climbed ${WAYS[L.way].name} beside the «G».`, {d: res.floors > 0 ? 4 : 2});
   endOurs(g, L); }
 /* ------------------------------------------------------------------ the lobby (iq-m5-330b, the user's ask 5: "a properly

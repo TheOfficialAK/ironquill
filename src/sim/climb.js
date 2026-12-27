@@ -11,7 +11,10 @@
    stream: every floor is seeded by the tower, the season and the floor. */
 import { CLIMB } from './ownhook.js';
 import { EPICS, fixEpics, epicOn } from './epic.js';
-import { dayNo, levelFactor, gainXp, xpNeed, perLevel, DAY } from './realm.js';
+import { dayNo, gainXp, xpNeed, perLevel, DAY } from './realm.js';
+import { fitted1 } from './callsquads.js';
+import { LINE } from './defence.js';
+import { isHealer, isFront } from './classes.js';
 import { rng, hashSeed } from './rng.js';
 import { landingAt } from './landingmap.js';
 import { SETS } from './setdata.js';
@@ -176,20 +179,31 @@ function alliesOf(g, S, way){ const U = fixUnending(g), P = U.party; if (!P || !
   const allies = P.allies.map(a => ({id: a.id, name: a.name, cols: a.cols, own: a.own || undefined, heroes: a.own ? ownHeroes(g, a) : a.heroes.map(h => Object.assign({}, h))})).filter(a => a.heroes.length), wings = S && S.k === 'deep' ? CLIMB_WINGS[way].slice(0, allies.length + 1) : null;
   return {allies, short: P.allies.some(a => a.short) ? CLIMB_SHORT.k : 0, graid: wings ? {name: WAYS[way].name, wings, parties: allies.map((a, i) => ({wing: wings[i + 1], name: a.name, id: a.id, n: a.heroes.length, cls: a.heroes.map(h => h.cls), lv: a.heroes[0] ? a.heroes[0].lv : 0, pulled: null})), fell: 0, round: false, shut: false, together: true, climb: true} : null}; }
 export const CLIMB_SHORT = {k: .1};      // a Rival or raiding guild beside the Company keeps a tenth more than its heads' share
-/* a climb settled by the summary model (a great guild's own, or ours sent with one; sim/waitroom.js climbSettle): floor by
-   floor from `from`, each a chance by the party's level against the floor's and its band's conditions, until one turns it
-   back or a day's climbing is spent; every guild in it credited, ours named; our heroes' XP at a floor's pace */
+/* a climb worked out without being played (a great guild's own, or ours sent with one; sim/waitroom.js climbSettle), with no
+   chance in it: the same rule for every guild. The party is what its heroes are worth (climbWorth: level, gear, path
+   and skills, less with nobody in front or nobody who heals), each floor asks what its level, its band's conditions, a
+   warden or a surprise make of it, and takes that much out of them; they turn back at the floor that would take more than
+   they have left, or once a day's climbing is spent. Every guild in it credited, ours named; our heroes' XP at a floor's pace */
 const ODD_TOLL = {ambush: 'They are ambushed', hunted: 'Something stalks them'};
-export const CLIMB_SUM = {day: 12, base: 1.4, k: 3.5, cond: .3, heads: .06};
-export function climbSummary(g, way, from, heroes, ids, ours, seed){ const r = rng(seed >>> 0), lv = heroes.length ? heroes.reduce((a, h) => a + (h.lv || 1), 0)/heroes.length : 1, head = Math.max(0, heroes.length - 4)*CLIMB_SUM.heads;
-  let n = from - 1, odd = null; for (let k = 0; k < CLIMB_SUM.day; k++){ const f = n + 1, X = CLIMB.oddAt ? CLIMB.oddAt(f, floorSeed(g, way, f, 0)) : null, S = Math.log(levelFactor(lv, floorLevel(f))**2)/2, p = 1/(1 + Math.exp(-(CLIMB_SUM.base + CLIMB_SUM.k*S + head - CLIMB_SUM.cond*bandConds(way, f).length - (f % CLIMB_TUNE.band === 0 ? .8 : 0) - (ODD_TOLL[X] ? CLIMB_SUM.cond : 0))));      /* (a surprise floor that bites weighs as one condition more; the same floor the Company would meet, sim/towerodd.js) */
-    if (r() >= p){ odd = ODD_TOLL[X] || null; break; } n = f; }
+export const CLIMB_SUM = {day: 12, base: 1.4, k: 3.5, cond: .3, heads: .06, warden: .8, wind: .8, kit: .35};      // (wind: what a party has in it for a day's climb; kit: how far better or worse gear moves them)
+/* what a floor takes out of a party of this worth: 0 nothing, 1 all of it */
+export function floorTakes(way, f, S, odd){ return 1/(1 + Math.exp(CLIMB_SUM.base + CLIMB_SUM.k*(S - floorLevel(f)*Math.log(1.035)) - CLIMB_SUM.cond*bandConds(way, f).length - (f % CLIMB_TUNE.band === 0 ? CLIMB_SUM.warden : 0) - (odd ? CLIMB_SUM.cond : 0))); }
+/* what a party is worth on the stair, in levels' own measure (0 a floor of its own level in a great guild's usual gear): each
+   hero's level and what their gear, path and skills add to it (sim/callsquads.js fitted1), less with nobody in front or
+   nobody who heals; more heads past four help a little */
+export function climbWorth(heroes){ if (!heroes.length) return -9; const n = heroes.length, C = heroes.map(h => h.cls || 'knight');
+  return heroes.reduce((a, h) => a + (h.lv || 1)*Math.log(1.035) + CLIMB_SUM.kit*Math.log(fitted1(h)), 0)/n + (C.some(isHealer) ? 0 : Math.log(LINE.lone)) + (C.some(isFront) ? 0 : Math.log(LINE.lone)) + Math.max(0, n - 4)*CLIMB_SUM.heads/CLIMB_SUM.k; }
+export function climbReach(g, way, from, heroes){ const S = climbWorth(heroes); let n = from - 1, left = CLIMB_SUM.wind, why = null;
+  for (let k = 0; k < CLIMB_SUM.day; k++){ const f = n + 1, X = CLIMB.oddAt ? CLIMB.oddAt(f, floorSeed(g, way, f, 0)) : null, odd = ODD_TOLL[X] || null;      /* (the same surprise the Company would meet there, sim/towerodd.js) */
+    left -= floorTakes(way, f, S, odd); if (left < 0){ why = odd ? `${odd} on floor ${f} and they turn back.` : f % CLIMB_TUNE.band === 0 ? `Its warden on floor ${f} is more than they have left for, and they turn back.` : `Floor ${f} is more than they have left for, and they turn back.`; break; } n = f; }
+  return {top: n, why}; }
+export function climbSummary(g, way, from, heroes, ids, ours){ const {top: n, why} = climbReach(g, way, from, heroes);
   const L = ((g.realm.rivals || {}).list || []), names = ids.map(id => (L.find(q => q.id === id) || {}).name).filter(Boolean).concat(ours ? ['«G»'] : []);
   if (n >= from){ for (const id of ids){ const q = L.find(z => z.id === id); if (q) credit(g, way, 'q' + id, q.name, n, names.filter(x => x !== q.name)); }
     if (ours){ credit(g, way, 'you', g.name || null, n, names.filter(x => x !== '«G»')); for (const nm of ours){ const h = g.heroes[nm]; if (h) gainXp(h, nm, (n - from + 1)*.2*xpNeed(h.lv || 1)/perLevel(h.lv || 1), g); } }
   }
   const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-  g.realm.feed.push({day: dayNo(g), text: n >= from ? `${who} climb ${WAYS[way].name} from floor ${from} to floor ${n}.${odd ? ` ${odd} on floor ${n + 1} and they turn back.` : ''}` : `${who} set out up ${WAYS[way].name} and are turned back on floor ${from}.`, good: !!ours && n >= from});
+  g.realm.feed.push({day: dayNo(g), text: n >= from ? `${who} climb ${WAYS[way].name} from floor ${from} to floor ${n}.${why ? ' ' + why : ''}` : `${who} set out up ${WAYS[way].name} and are turned back on floor ${from}.`, good: !!ours && n >= from});
   if (g.realm.feed.length > 80) g.realm.feed.splice(0, g.realm.feed.length - 80);
   return {floors: Math.max(0, n - from + 1), top: n}; }
 /* the titles a climb earns (U8): at floors 10, 25, 50, 75 and 100 each way, the hero's best floor kept on them (h.tower) */

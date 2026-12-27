@@ -7983,3 +7983,14 @@ Faults earlier builds' long play-throughs noted and nobody owned, each checked f
 - **People:** at most 16; beasts beside them. **Talk:** the bank's `epic_rest` (by the place's kind, a hard or an easy stretch, a first or a second visit), only to somebody near. **Timing:** the stop's length, mending and pay are the sim's own (`sim/epic.js` untouched). **Saves:** nothing written; a journey at a stop when the build arrives shows its place at once.
 - **With it:** someone up from a seat at the fire waited for the rise before working out a way (`warcamp.js start`; they had stuck behind the log, in the war camp too); no peat pool painted under a camp (`openland.js`, `d.dry`); the fight's meter gone from the hours of a stop.
 - Work a frame at one stop by day against the build before: draw calls 775 to 851 (a tenth more: a dozen people, a house, tents and a fire on ground that was bare). A fen's own pools keep off the camp (`d.dry`, `view/openland.js`).
+
+## iq-m5-454: other guilds by their strength (27 Dec, the sim; his own yes to go live needed)
+
+- **Before:** another guild's great beast hunt was one roll (one in four), a hunt of several guilds or of our squads alone a roll on the reading, another guild's tower climb a walk of rolls on their average level. Gear, path and skills counted for nothing.
+- **Hunts (`sim/huntfight.js`):** the very fight the Company would have, `run.js resolveScene` on the beast's own field with the heroes who are there in their own gear: another guild's four, a waiting room's parties, our squads sent alone. Fought ahead a few milliseconds a frame in the hour before (as the tourney's day is), and taken only when its options match to the last field, so nothing stops at the hour; WATCH plays that very fight. Squads' wounds are the fight's own.
+- **Who tries (`beasts.js`):** a guild within `rivalFar` 15 levels of the beast; `rivalTry` .16 to .11, as those who try now win more often than the roll gave, so beasts fall to others about as often as before.
+- **Climbs (`climb.js climbWorth`, `climbReach`):** each hero's level, gear, path and skills (`callsquads.js fitted1`), less with nobody in front or nobody who heals; each floor takes out of them what its level, conditions, warden or surprise ask, until they have nothing left or the day is spent. No random number. The same rule for our squads sent with a guild.
+- **Words:** the reading before a hunt is said as strength (far outmatched to much the stronger side), never as odds.
+- **People and talk:** the bank's `beast_held` when a hunt fails, another guild's or our squads'; what wins was said already.
+- **Saves:** nothing new is needed; a watched hunt keeps its scene on its note (eight kept, as before).
+- **Check:** `tools/police/strength454.mjs` and its canary (a roll in either must be caught).

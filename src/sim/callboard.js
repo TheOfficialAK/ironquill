@@ -32,9 +32,9 @@ export function stewardWould(g, C){
   const asks = C.open ? 'they ask' : C.room ? 'the room is open' : 'an ally asks';
   if (C.k === 'hunt'){ const bar = HUNT_BAR[Ch.temperament] != null ? HUNT_BAR[Ch.temperament] : HUNT_BAR.Steady;
     if (bar > 1) return {yes: false, why: 'a great beast is too much for a careful Charter'};
-    if (Ch.care === 'Protect' && (C.odds || 0) < bar + .1) return {yes: false, why: `the odds read ${C.oddsWord || 'too long'}, and Care is set to protect the heroes`};
-    if ((C.odds || 0) < bar) return {yes: false, why: `the odds read ${C.oddsWord || 'too long'} beside them`};
-    return {yes: true, why: `the odds read ${C.oddsWord || 'fair'} beside them, and the beast is near enough`}; }
+    if (Ch.care === 'Protect' && (C.odds || 0) < bar + .1) return {yes: false, why: `beside them they would be ${C.oddsWord || 'outmatched'}, and Care is set to protect the heroes`};
+    if ((C.odds || 0) < bar) return {yes: false, why: `beside them they would be ${C.oddsWord || 'outmatched'}`};
+    return {yes: true, why: `beside them they would be ${C.oddsWord || 'an even match'}, and the beast is near enough`}; }
   if (C.k === 'joint'){ if (Ch.purse === 'Save') return {yes: true, why: 'it shares the haul and costs nothing, and the Purse is set to save'};
     if (Ch.temperament === 'Careful' && (C.lv || 0) > (C.coLv || 0) + 2) return {yes: false, why: 'the dungeon is above the Company\'s level, and the Charter is careful'};
     return {yes: true, why: 'the dungeon is near enough and near the Company\'s level'}; }
