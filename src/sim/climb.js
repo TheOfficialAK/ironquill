@@ -13,6 +13,7 @@ import { CLIMB } from './ownhook.js';
 import { EPICS, fixEpics, epicOn } from './epic.js';
 import { dayNo, levelFactor, gainXp, xpNeed, perLevel, DAY } from './realm.js';
 import { rng, hashSeed } from './rng.js';
+import { landingAt } from './landingmap.js';
 import { SETS } from './setdata.js';
 import { dropPiece, missingOf, noteFound } from './sets.js';
 import { goods } from './pack.js';
@@ -104,11 +105,12 @@ export const floorWord = (way, n) => `${WAYS[way].name.toUpperCase()} · FLOOR $
 /* the stages from floor a to floor b: a floor each (its warden's hall on the tenth), a landing after every fifth */
 export function climbStages(way, a, b, sn){ const W = WAYS[way], out = [];
   for (let n = a; n <= b; n++){ const master = n % CLIMB_TUNE.band === 0, B = bandAt(way, n, sn);
-    out.push({id: 'f' + n, n, k: master ? 'master' : 'deep', name: master ? `${B ? B.warden.name + '\'s hall' : 'The warden\'s hall'} · floor ${n}` : `${W.name} · floor ${n}`, floors: 1, country: (B && B.country) || W.country, set: B ? B.set : W.set, where: W.where,
+    const land = layout => ({terrain: 'under', region: 'frostspine', layout, tower: {way, n, kind: W.where.kind, terrain: W.where.terrain, region: W.where.region, band: B ? B.key : null, crest: B && B.crest, set: B ? B.set : W.set}});      // where its scenes play: the stair itself (iq-m5-449, sim/landingmap.js)
+    out.push({id: 'f' + n, n, k: master ? 'master' : 'deep', name: master ? `${B ? B.warden.name + '\'s hall' : 'The warden\'s hall'} · floor ${n}` : `${W.name} · floor ${n}`, floors: 1, country: (B && B.country) || W.country, set: B ? B.set : W.set, where: W.where, map: 'landing', land: land(null),
       band: B ? B.key : null, crest: B && B.crest, fams: B ? B.fams.slice() : null, hz: B ? B.hz : null,
       grade: floorGrade(n), level: floorLevel(n), conds: bandConds(way, n), boss: master ? (B ? Object.assign({}, B.warden) : {fam: W.fams[(bandOf(n) - 1) % W.fams.length], name: `The Warden of floor ${n}`}) : null,
       lair: master ? {fled: 'The Company falls back down the stair, the warden\'s roar following them.'} : null});
-    if (n % CLIMB_TUNE.landing === 0) out.push({id: 'l' + n, n, k: 'haven', name: `The landing at floor ${n}`, country: W.country, keeper: {name: 'a Keeper of the Stair', look: 'tf_man_d'}, words: 'The Keepers\' landing: a fire, cots, the rope lift down.'}); }
+    if (n % CLIMB_TUNE.landing === 0){ const LK = landingAt(way, n, sn); out.push({id: 'l' + n, n, k: 'haven', name: `The landing at floor ${n}`, country: W.country, keeper: LK.keeper, map: 'landing', land: land(LK.layout), words: 'The Keepers\' landing: a fire, cots, the rope lift down.'}); } }
   return out; }
 /* where a climb may start: floor 1, or the first floor of any band whose warden the guild has felled (U7 A) */
 export function startsFor(g, way){ const U = fixUnending(g), O = (U.bands || {})[way] || [], k = (U.resume || {})[way];

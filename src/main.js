@@ -3,6 +3,7 @@
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { towerSight } from './view/towerlife.js';
+import { landingFrame } from './view/landing.js';
 import { seenCells } from './view/lairlife.js';
 import { lossWords } from './sim/lostraid.js';
 import { fieldDressOf } from './world/scenedress209.js';      /* (twice the art, 15 Dec: the open fields' new pieces past a scene's edge, view only, cached per scene) */
@@ -674,11 +675,12 @@ function companyIn(sr, c){ const co = sr.heroes.filter(h => !h.downed && h.x != 
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;
   return Math.abs((mx - my - c[0] + c[1])*16) <= sw*SCENE_CAM.x && Math.abs((mx + my - c[0] - c[1])*8) <= sh*SCENE_CAM.y; }
 function sceneCamAt(sr, d, all){
-  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; return sceneCam.c; }
+  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; return sceneCam.c; }
   if (performance.now() < sceneCam.hand) return sceneCam.c;
   const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
   const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)
+  if (d.landing && !sceneCam.hall && Math.hypot(mx - d.rooms[0].cx, my - d.rooms[0].cy) < d.rooms[0].round - 1){ sceneCam.hall = true; sceneCam.n++; sceneCam.at = performance.now(); return sceneCam.c = [d.rooms[0].cx + .4, d.rooms[0].cy + .4]; }      // (in from the tower's stair: the whole hall framed once, iq-m5-449)
   const ox = Math.abs((mx - my - c[0] + c[1])*16), oy = Math.abs((mx + my - c[0] - c[1])*8), now = performance.now();
   const out = (ox > sw*SCENE_CAM.x || oy > sh*SCENE_CAM.y) && (now - (sceneCam.at || 0) > SCENE_CAM.hold*1000 || ox > sw*.47 || oy > sh*.45);      /* a re-frame holds a moment before the next, unless they would be off the screen */
   if (out){      // re-framed once, a little ahead of where they are going (they walk across the frame again before the next), then held
@@ -693,6 +695,7 @@ function sceneFrame(sr){
   if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
   const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [], fieldDressOf(d))      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
+  if (d.landing) return landingFrame(sr, d, foes, cam, buildings, guild, hourF(), vclock);      // the tower's stair (iq-m5-449, view/landing.js)
   if (d.under) return Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'});
   const XS = crossStage(sr, sky, vclock) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
   if (XS.heaveAt) for (const b of buildings) b.heave = XS.heaveAt(b.x + .5, b.y + .5);      // a deck riding the water: what stands on it rides with it (view/deckart.js, iq-m5-264)
@@ -1641,6 +1644,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     testWar: (seed, o = {}) => { const W = newWar(seed || 7919, sampleForce(o.level || 88), o.mem || {}, o.land || {}); for (let i = 0; (i < (o.t || 0)/WAR.dt || o.ash && W.ash.state !== 'land' && i < 2e4) && !W.over; i++) warStep(W);
       warWatch = {W, view: new WarView(), cam: o.cam || [W.F.W/2, 70], z: o.z || 1, acc: 0, follow: o.follow || null, hold: !!o.hold}; hud.warShown = true; return true; },
     get war(){ return warWatch; }, endWar: () => { warWatch = null; },
+    testOpts: (o, time) => { forcedScene = {e: {scene: {o, time}}, start: guild.clock}; sceneSeen = null; hud.modal = null; hud.watchScene = true; hud.open({k: 'realm'}); return time; },      // (any scene by its own options: a tower's landing, iq-m5-449)
     testScene: async (id, luck, branch, card, land, ride) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });

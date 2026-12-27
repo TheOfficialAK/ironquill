@@ -127,7 +127,7 @@ export class FootLife {
    Its three parts are painted once (what is fixed to the wall, a length of rope, the platform by its load) and laid each
    frame in a handful of draws: ropes and beams a pixel at a time cost as much as a third of the whole camp */
 /* (drawlint: once a part, kept in PARTS) */
-const PARTS = {}, OX = 32, part = (k, w, h, paint) => { let c = PARTS[k]; if (!c){ c = PARTS[k] = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); paint((col, x, y, a, b) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), a, b); }); } return c; };
+const PARTS = {}, OX = 32; export const part = (k, w, h, paint) => { let c = PARTS[k]; if (!c){ c = PARTS[k] = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); paint((col, x, y, a, b) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), a, b); }); } return c; };
 function drawLift(g, X, Y, F, now){ const L = FOOTLIFE.lift.H, H = L + 40, z = Math.round(F.z); X = Math.round(X); Y = Math.round(Y);
   const sway = F.v ? Math.sin(now*2.1)*1.2 : Math.sin(now*.7)*.5, wx = -13, wz = Math.round((L - z)*.92) + 6, px = Math.round(sway), py = -z;
   // the opening the loads go in at, its sill, the two beams out of the wall with their brace, the wheels
@@ -143,5 +143,7 @@ function drawLift(g, X, Y, F, now){ const L = FOOTLIFE.lift.H, H = L + 40, z = M
   if (z < 40){ g.globalAlpha = .3*(1 - z/40); g.fillStyle = '#0c0a12'; g.beginPath(); g.ellipse(X, Y + 1, 13, 6, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
   g.strokeStyle = '#a68d5f'; g.lineWidth = 1; g.beginPath(); for (const [cx, cy] of [[-11, 0], [11, 0], [0, -5], [0, 5]]){ g.moveTo(X + 2 + px + .5, Y + py - 21.5); g.lineTo(X + px + cx + .5, Y + py + cy + .5); } g.stroke();
   const n = F.st === 'down' ? 0 : F.cargo;
-  g.drawImage(part('deck' + n, 28, 28, R => { const x = 14, y = 16; for (let i = -6; i <= 6; i++){ const w = 24 - Math.abs(i)*4; if (w > 0) R(i & 1 ? '#8a6238' : '#7a542f', x - w/2, y + i, w, 1); } for (let i = 0; i < 12; i++){ R('#4c321d', x - 12 + i, y + 1 + (i >> 1), 1, 3); R('#5f4025', x + i, y + 6 - (i >> 1), 1, 3); }
-    if (n > 0){ R('#6b4a2a', x - 7, y - 9, 8, 9); R('#a0733f', x - 7, y - 9, 8, 2); R('#4c321d', x - 4, y - 7, 1, 7); } if (n > 1){ R('#b9a27a', x + 2, y - 5, 6, 7); R('#d8c49a', x + 2, y - 5, 4, 2); } if (n > 2){ R('#b9a27a', x - 5, y - 14, 6, 5); R('#d8c49a', x - 5, y - 14, 4, 2); } }), X + px - 14, Y + py - 16); }
+  g.drawImage(liftDeck(n), X + px - 14, Y + py - 16); }
+/* the platform itself, its middle at 14, 16, with nothing to three things on it (a landing's lift too, view/landing.js) */
+export const liftDeck = n => part('deck' + n, 28, 28, R => { const x = 14, y = 16; for (let i = -6; i <= 6; i++){ const w = 24 - Math.abs(i)*4; if (w > 0) R(i & 1 ? '#8a6238' : '#7a542f', x - w/2, y + i, w, 1); } for (let i = 0; i < 12; i++){ R('#4c321d', x - 12 + i, y + 1 + (i >> 1), 1, 3); R('#5f4025', x + i, y + 6 - (i >> 1), 1, 3); }
+    if (n > 0){ R('#6b4a2a', x - 7, y - 9, 8, 9); R('#a0733f', x - 7, y - 9, 8, 2); R('#4c321d', x - 4, y - 7, 1, 7); } if (n > 1){ R('#b9a27a', x + 2, y - 5, 6, 7); R('#d8c49a', x + 2, y - 5, 4, 2); } if (n > 2){ R('#b9a27a', x - 5, y - 14, 6, 5); R('#d8c49a', x - 5, y - 14, 4, 2); } });

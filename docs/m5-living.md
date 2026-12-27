@@ -7872,3 +7872,11 @@ is one kept picture a height and never drifts; only the clouds move. The light f
 and are off as anyone comes near, bats and glow-worms keep to the Roots. Rubble lies by the gaps. Other guilds are seen only
 by their records: a pennant for each of up to three that climbed this far, and bedding and rope where a rival's best climb
 ended. Each floor begins at another of its band's pieces, so two floors running no longer stand alike.
+
+## The tower's landings (449)
+
+- Every scene of a climb between two floors plays on the tower's own stair (`sim/landingmap.js`), not on a mountain pass: the stair comes up into a small round hall in the band's stone and goes on up out of it. After every fifth floor it is a Keepers' landing, with a fire, cots, the rope lift and one of nine layouts, five a way, never the same twice running; the other stops are a turn of the stair with what was set down there.
+- People: a Keeper of its own at each, at what they keep until somebody is within a few paces, then turned to them; the lift's hand works the windlass and unloads; up to four climbers of another guild rest there only while one of its climbs is truly up the same way (`climbingNow`). Fourteen people at the most.
+- Talk: each layout's Keeper greets in their own way, otherwise to those who have been higher, and says good night (counts only: two of each a layout).
+- Timing: a scene there takes as long as on the old map or a second more (haven 44 s against 42 to 43, after a floor 35 against 35), so no climb is quicker. Fights, budgets and pay are untouched.
+- Saves: nothing new is kept. A climb begun before this plays its scene in hand on the old map and the next on the stair.
