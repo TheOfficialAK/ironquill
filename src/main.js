@@ -771,14 +771,15 @@ function epicFrame(){
   const C = epicCard(guild); if (C && epicWatched){ if (!epicCardAt) epicCardAt = performance.now(); else if (performance.now() - epicCardAt > EPIC_TUNE.card*1000){ answerCard(guild, null); epicCardAt = 0; } } else epicCardAt = 0;
 }
 function hallTime(){
-  const now = Date.now(), d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
+  const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
   if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
   const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: live() ? 'The Company sleeps: time runs faster while the night is quiet.' : 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
+  // while a raid is still being worked out the clock eases down short of the hour that needs it, never into a halt (sim/warband.js warPrep)
+  if (speed) d = Math.min(d, Math.max(0, warEdge(guild) - (guild.clock || 0))*WARPREP.ease/(speed*PACE*k));
   if (epicOn(guild) && !epicWatched){ const dc = d * (speed || 0) * PACE * k; epicShift(guild, false, dc); }      // held: the epic's own segment waits while the realm lives on
   else if (epicOn(guild)) epicShift(guild, true, 0);
-  // while a raid is still being worked out the clock eases down short of the hour that needs it, never into a halt (sim/warband.js warPrep)
-  advance(Math.min(d * (speed || 0) * PACE * k, Math.max(0, warEdge(guild) - (guild.clock || 0))*WARPREP.ease));
+  advance(d * (speed || 0) * PACE * k);
 }
 /* while the Company camps (by the road for the night, or at a dungeon's camp after a contract) the clock runs faster on
    screen, like time away (the user, 31 Oct): only the pace of the clock changes, never what happens; not while a scene
