@@ -10,5 +10,5 @@ pw.chromium.launch = async o => { const b = await lu(o), T0 = Date.now(); let la
             await s.send('Debugger.resume').catch(() => {}); });
           for (let i = 0; i < 4; i++){ got = false; await Promise.race([s.send('Debugger.pause'), new Promise(r => setTimeout(r, 5000))]); await new Promise(r => setTimeout(r, 6000)); w('HW paused in script: ' + got); if (!got) break; }
           const live = await Promise.race([p.evaluate(() => new Promise(r => { let n = 0; const t0 = performance.now(), f = () => { n++; if (performance.now() - t0 < 3000) requestAnimationFrame(f); else r(`${n} frames in 3 s, vis ${document.visibilityState}, chip ${(globalThis.__IQ_GL || {}).on}, mode ${window.__iq.hud.mode}`); }; requestAnimationFrame(f); setTimeout(() => r('no frames at all in 8 s'), 8000); })), new Promise(r => setTimeout(() => r('page does not answer'), 20000))]); w('HW ' + live); } catch (e) { w('HW ' + String(e).slice(0, 300)); }
-        process.exit(3); }, 5000); }); return c; };
+        process.exit(3); }, 5000); t.unref(); b.on('disconnected', () => clearInterval(t)); }); return c; };
   return b; };
