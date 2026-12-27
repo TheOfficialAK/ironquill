@@ -15,7 +15,7 @@ import { the, The } from '../sim/words.js';
 import { cardRows } from './itemcard.js';
 import { readFor, MAIN_WORD, pctWord } from '../sim/itemread.js';
 
-const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', exa: '#f0708f', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a';
 export const SLOT_WORD = {keepsake: 'keepsake', keepsake2: 'second keepsake', keepsake3: 'third keepsake', weapon: 'weapon', offhand: 'off-hand', helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', amulet: 'amulet', ring: 'ring', ring2: 'second ring', trinket: 'trinket'};
 const WHY = {where: 'Not here: gear changes hands only between heroes in the same place.', gone: 'That piece is not here any more.', fit: 'They cannot wear that.', full: 'The pack is full.'};

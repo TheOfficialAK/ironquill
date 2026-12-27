@@ -11,10 +11,10 @@
    - Condition: the wearer's gear condition from the mending (sim/wear.js), never per piece (the 1 Nov decision). */
 import { spct } from './numfmt.js';
 import { heroFight, fitGain, cardMain } from './run.js';
-import { ALL_SLOTS as SLOTS, canUse, score, slotFor, gearStats, setsWorn } from './items.js';
+import { ALL_SLOTS as SLOTS, canUse, score, slotFor, gearStats, setsWorn, RARITIES, AFFIXES_BY_RARITY } from './items.js';
 import { SETS as SET_TABLE } from './setdata.js';
 import { isHealer, isTank } from './classes.js';
-import { powerCap } from './realm.js';
+import { powerCap, RANK_K } from './realm.js';
 import { stewardMayFit, gearSpot, keptFor } from './gear.js';
 import { wornLine } from './wear.js';
 import { awayNames } from './company.js';
@@ -161,3 +161,9 @@ Object.assign(READ_TIPS, {
   reforgePlan: {title: 'What a reforge does', what: 'Before you pay, the forge says which affix it would roll again (the Steward\'s pick, the one the wearer wants least, or the one you chose; never a greater one) and the range the new affix rolls in.', forWhat: 'Deciding whether a reforge is worth the gold.', how: 'A tier 2 forge. A runesmith rolls at the piece\'s full tier and keeps the best of three rolls.', page: 'forge'},
   reforgeChoose: {title: 'Choose the affix', what: 'The reforge\'s card on the forge\'s IMPROVE A PIECE tab lists every affix it could roll again, the Steward\'s pick marked; tap the one you want rolled.', forWhat: 'Keeping an affix you like that the Steward would roll away, or rolling one you want gone.', how: 'On the IMPROVE A PIECE tab of a tier 2 forge tap a piece, then Reforge an affix; under WHICH AFFIX ROLLS AGAIN tap the one you want, then ORDER IT. The Steward\'s own reforges always take his pick. A greater affix is never rolled again.', page: 'forge'}
 });
+
+/* what a piece's rank is worth, in a line for its page (452): its power over the rank below at the same level, its bonuses */
+const RW = {com: 'common', unc: 'uncommon', rar: 'rare', epi: 'epic', exa: 'exalted', leg: 'legendary', anc: 'ancestral'}, NB = ['no', 'one', 'two', 'three', 'four', 'five'];
+export function rankWords(it){ const i = RARITIES.indexOf(it.rar); if (i < 0 || it.keepsake) return null; if (!i) return 'The plainest rank: any other is stronger at the same level.';
+  const lo = RARITIES[i - 1], up = Math.round((RANK_K[it.rar]/RANK_K[lo] - 1)*100), n = AFFIXES_BY_RARITY[it.rar];
+  return `${RW[it.rar].replace(/^./, c => c.toUpperCase())}: ${up}% more power than ${/^[aeiou]/.test(RW[lo]) ? 'an' : 'a'} ${RW[lo]} piece of its level, ${NB[n]} bonus${n === 1 ? '' : 'es'}${it.rar === 'leg' || it.rar === 'anc' ? ' and a power' : ''}.`; }

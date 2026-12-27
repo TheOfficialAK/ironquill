@@ -59,7 +59,7 @@ export async function data(){
     if (Object.keys(PW.POWERS).some(id => PW.MAKER_POWERS[id])) out.push(F('error', 'epics', 'A maker\'s enchantment can be rolled with the library.', 'src/sim/powers.js'));
     const g = G0.newGuild(); for (const h of Object.values(g.heroes)) h.lv = 54;
     for (const id of MK.PIECE_IDS){ const it = MK.makePiece(g, id); if (it.rar !== 'leg' || !it.pw || !PW.MAKER_POWERS[it.pw.id]) out.push(F('error', 'epics', `The maker\'s ${id} is not a legendary with its enchantment.`, 'src/sim/makers.js'));
-      if (it.power > RE0.powerCap(54)) out.push(F('error', 'epics', `The maker\'s ${it.name} is past the equip limit at the Company\'s level.`, 'src/sim/makers.js'));
+      if (it.power > RE0.powerCap(54, it.rar)) out.push(F('error', 'epics', `The maker\'s ${it.name} is past the equip limit at the Company\'s level.`, 'src/sim/makers.js'));
       if (!MK.whyNotPiece(g, id, 'person')) out.push(F('error', 'epics', `${it.name} could be bought before Larkspire is reached.`, 'src/sim/makers.js')); }
     for (const id of ['ninth', 'causeway', 'ashgate']){ const P = EP.EPICS[id]; if (!P.built) continue; if (!AR.ARCS.some(a => a.kind === 'main' && a.steps.some(st => st.k === 'epic' && st.epic === id))) out.push(F('error', 'epics', `${P.name} is in no act of the story.`, 'src/sim/arcs.js'));
       const h = {realm: {rank: 'S', epics: {}}, arcs: {on: {}}, heroes: {}, company: {members: []}}; if (EP.epicOpen(h, id)) out.push(F('error', 'epics', `${P.name} would be offered with no act waiting on it.`, at)); } }

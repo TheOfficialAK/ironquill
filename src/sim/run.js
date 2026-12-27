@@ -313,6 +313,7 @@ export function newRun(opts){
   if (run.red){ const P = RED.pay(run.red.k); run.gs *= P; run.xpK *= P; run.gfind *= RED.find(run.red.k); }
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
+  run.ownFoes = !!opts.level && !!(opts.guild && opts.guild.heroes);      /* (452: a contract of the guild's meets foes of their own strength; a test party sent in with no gear of its own still meets a match) */
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
   // sprawling floors and puzzles (iq-m5-057) on real contracts; test runs without a level keep the M1 floors exactly.
   // where: the site's kind and country (the puzzles that fit it); pzAvoid: the puzzles the guild met lately (settle)
@@ -598,10 +599,10 @@ function heroDefense(run, h){
    met them (iq-m5-170's 3B), which cancelled most of a better kit. Now they meet the kit Companies usually bring at the
    dungeon's level (KIT_AT, read from the long road's games with 452's ranks: a hero's offence and defence, gear, perks and
    skills together, 1 in plain gear), whoever comes: a finer kit ends the fight sooner and safer, a poor one struggles.
-   Test runs without a site still match the party, and keep the M1 tuning */
+   Test runs without a site, or with no guild's gear, still match the party, and keep their tuning */
 const KIT_AT = [[1, 1, 1], [5.5, 1.472, 1.242], [15, 1.806, 1.398], [25, 2.15, 1.543], [35, 3.053, 1.977], [47.5, 4.746, 2.66], [62.5, 6.293, 3.357], [77.5, 7.198, 3.6], [88, 8.168, 4.554], [94, 9, 5], [100, 10, 5.5]];
 export function usualKit(level){ const L = Math.max(1, Math.min(100, level || 1)), i = Math.max(1, KIT_AT.findIndex(q => q[0] >= L)), a = KIT_AT[i - 1], b = KIT_AT[i], k = (L - a[0])/(b[0] - a[0]); return {off: a[1] + (b[1] - a[1])*k, def: a[2] + (b[2] - a[2])*k}; }
-const ownStrength = run => run.kitMatch || !!run.scene || !!run.raid;
+const ownStrength = run => run.ownFoes || !!run.scene || !!run.raid;
 /* the kit a calling is usually in at a grade by the item card's numbers (no skills; sim/defence.js, tools/gradetest.mjs) */
 const KIT_CARD = {off: [1, 1.4, 1.65, 1.9, 2.7, 4.1, 5.2, 5.9, 6.6, 7.2, 7.8], def: [1, 1.35, 1.55, 1.85, 2.6, 4.05, 4.6, 5.1, 5.6, 6.1, 6.6]};
 export function expectedKit(grade){ const g = Math.max(1, Math.min(10, Math.round(grade || 1))); return {off: KIT_CARD.off[g], def: KIT_CARD.def[g]}; }
@@ -1876,7 +1877,7 @@ function obtain(run, finder, it){
   if (it.set && run.setNeed && (run.setNeed[it.set.id] || []).length === 1 && run.setNeed[it.set.id][0] === it.set.p && SETS[it.set.id]){ logLine(run, `SET COMPLETE! ${finder.name} finds ${the(it.name)}: the last piece of ${SETS[it.set.id].name}.`, 'gold'); run.setNeed[it.set.id] = []; }      // (iq-m5-305)
   if (finder.ally != null && !(finder.sq != null && run.gen >= 7)){ (run.allyFinds || (run.allyFinds = [])).push({name: it.name, rar: it.rar, by: finder.name, guild: finder.guild}); logLine(run, `${finder.name} of ${the(finder.guild)} bags ${the(it.name)} for their own guild.`); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }      /* (the parties beside the Company keep what they pick up, iq-m5-330b) */
   const cands = standing(run).filter(h => h.ally == null && canUse(h.cls, it, h.lv)).map(h => { const sl = slotFor(h, it); const F = fitGain(h, it, sl); return {h, sl, up: F.gain, main: F.main, down: F.down, card: F.card, cm: F.cm, ok: F.ok || !((h.gear || {})[sl] || {}).pinned}; }).filter(c => c.up > 0 && !c.down && c.ok).sort((a, b) => b.up - a.up);
-  if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags ${the(it.name)} for the guild.`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
+  if (!cands.length){ run.items.push(it); logLine(run, `${finder.name} bags ${the(it.name)} for the guild.`, it.rar === 'exa' || it.rar === 'leg' || it.rar === 'anc' ? 'gold' : ''); run.events.push({type: 'loot', drop: it, who: finder.id}); return; }
   let pick = cands[0]; const mine = cands.find(c => c.h === finder);
   if (mine && (mine.up >= pick.up*.6 || run.r() < .3)) pick = mine;
   const h = pick.h, old = h.gear[pick.sl];
@@ -1886,9 +1887,9 @@ function obtain(run, finder, it){
   note(run, it.set ? 'set_find' : it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' || it.rar === 'exa' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, GREAT_FIND(it) ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
   if ((GREAT_FIND(it)) && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
-  if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (${gainWords(pick)}).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
+  if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (${gainWords(pick)}).`, it.rar === 'exa' || it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
     { const t = freshBark(run, EQUIP.self[letterOf(h)]); if (t) bubble(run, h, voiceLine(run, h, t)); } }
-  else { logLine(run, `${finder.name} hands ${the(it.name)} to ${h.name} (${gainWords(pick)}).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
+  else { logLine(run, `${finder.name} hands ${the(it.name)} to ${h.name} (${gainWords(pick)}).`, it.rar === 'exa' || it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
     { const t = freshBark(run, EQUIP.give[letterOf(finder)]); if (t) bubble(run, finder, voiceLine(run, finder, t.replace('{to}', h.name))); }
     run.later = run.later || []; run.later.push({t: run.t + 2.2, id: h.id, text: freshBark(run, EQUIP.thanks[letterOf(h)]) || 'Thanks.'}); }
   ctx(run, GREAT_FIND(it) ? 'loot' : 'equip', 2, 8);

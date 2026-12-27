@@ -81,7 +81,7 @@ import { ROOMS, ROOM_ORDER, PERKS, maxTier, VAULT_LV, VAULT_DEF } from '../sim/h
 import { STATS, UNIQUE, MATERIALS, RARITIES, KIT, ARMOUR, sellPrice, powerLine } from '../sim/items.js';
 import { IN_KINDS, OUT_KINDS, KIND_NOTE } from '../sim/ledger.js';
 import { HOUSES, REP_TIERS } from '../sim/houses.js';
-import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap, provingSite } from '../sim/realm.js';
+import { RANKS, GRADES, WEATHER, SITES, siteById, powerCap, RANK_K, provingSite } from '../sim/realm.js';
 import { STANDING_NAME, STABLE, STANDING } from '../sim/town.js';
 import { WEATHER_NAME, grandOf } from '../sim/trip.js';
 import { NEEDS, EXTRA } from '../sim/endgame.js';
@@ -172,7 +172,7 @@ export const TIPS = {
   power: {title: 'Item power', what: 'An item\'s strength, which sets the size of every number on it.', forWhat: 'A hero can wear power up to that of their level plus 5. Deeper floors and higher grades drop stronger pieces.'},
   // gear and the stash
   stash: {title: 'The stash', what: 'Gear the guild owns that nobody is wearing, kept in the treasure room.', forWhat: 'Holds upgrades and relics. The rest is sold or salvaged by the Purse, so it never fills with junk.'},
-  rarity: {title: 'Rarity', what: 'Common, uncommon, rare, epic, legendary or ancestral, shown by the colour of an item\'s name and frame.', forWhat: 'Rarer pieces roll more affixes; legendary and ancestral ones carry a unique power.'},
+  rarity: {title: 'Rarity', what: 'Common, uncommon, rare, epic, exalted, legendary or ancestral, shown by the colour of an item\'s name and frame.', forWhat: 'Rarer pieces roll more affixes; legendary and ancestral ones carry a unique power.'},
   affix: {title: 'Affixes', what: 'Extra properties an item rolled, like +6% damage or life steal.', forWhat: 'They add to the hero who wears it. Rarer items roll more, and a reforge at the forge offers a new one in place of one of them.'},
   locked: {title: 'Locked', what: 'A piece the guild has locked in the treasure room.', forWhat: 'Raiders never take a locked piece, and it is never sold or salvaged. Each treasure room level adds two lock slots.'},
   lockSlots: {title: 'Lock slots', what: 'How many pieces the treasure room can keep locked: two for each of its levels.', forWhat: 'Lock your best spare pieces so raiders cannot carry them off.'},
@@ -393,7 +393,7 @@ export const TIPS = {
   forgeQueue: {title: 'The forge\'s queue', what: 'Work waiting at the anvil, six jobs at most.', forWhat: 'Smiths work through it in order. Your order for a hero who is away waits in a line of its own till they are home.'},
   journeyman: {title: 'A journeyman', what: 'A hired smith who works the forge for a daily wage.', forWhat: 'Keeps the forge busy when no hero is on the Smith job.'},
   smiths: {title: 'Smiths', what: 'Whoever works the guild\'s forge.', forWhat: 'More and better smiths finish forge work faster; a master works twice as fast.'},
-  socket: {title: 'Sockets', what: 'A gem slot cut into a piece of gear.', forWhat: 'Set a gem in it for its bonus. Rare and epic pieces take one, legendary and ancestral two.'},
+  socket: {title: 'Sockets', what: 'A gem slot cut into a piece of gear.', forWhat: 'Set a gem in it for its bonus. Rare, epic and exalted pieces take one, legendary and ancestral two.'},
   temper: {title: 'Tempering', what: 'Forge work that makes a piece stronger.', forWhat: '+5% item power, up to three times a piece (four with a master).'},
   gems: {title: 'Gems', what: 'Rubies, sapphires, emeralds, topaz and onyx, in three grades.', forWhat: 'Set in a socket for damage, armour, health, critical chance or damage against one family.'}
 };
@@ -435,7 +435,7 @@ export const SUPPLY_TIPS = {
   bomb: ['Fire pots', 'A clay pot of pitch and powder that bursts into flame.', 'Thrown into a tight pack of three or more, or at a troll or anything that mends so it cannot knit. The last is kept for the master\'s floor. One a fight.']
 };
 for (const [k, [title, what, forWhat]] of Object.entries(SUPPLY_TIPS)) TIPS['supply:' + k] = {title, what, forWhat};
-const MAT = {scrap: ['Iron scrap', 'from common and better gear'], dust: ['Arcane dust', 'from rare and epic gear'], essence: ['Grave essence', 'from epic, legendary and ancestral gear'], ember: ['Ember shards', 'the rarest, from legendary and ancestral gear']};
+const MAT = {scrap: ['Iron scrap', 'from common and better gear'], dust: ['Arcane dust', 'from rare and epic gear'], essence: ['Grave essence', 'from epic and finer gear'], ember: ['Ember shards', 'the rarest, from legendary and ancestral gear']};
 /* how to get each material, read from the code (sim/items.js salvageYield, sim/steward.js MAT_PRICE, sim/estates.js, sim/commissions.js, sim/heat.js, sim/placescenes.js) */
 const MAT_HOW = {scrap: 'Salvage common or uncommon gear (2 or 3 each) or rare gear (3); a mine or lumber camp estate, the deep seam and the Gull Rock wreck give some; commissions and Heat pay it; buy it from the Greywater merchant at about 25 gold each.',
   dust: 'Salvage rare gear (2 each) or epic gear (4); a mine estate, the deep seam and the charcoal burners give some; commissions and Heat pay it; buy it from the Greywater merchant at about 60 gold each.',
@@ -497,9 +497,9 @@ Object.assign(TIPS, {
 /* ---------------------------------------------------------------- tips made from the game's tables */
 const KIND_WORD = {keepsake: 'keepsake', sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', plate: 'plate armour', leather: 'leather armour', cloth: 'cloth garment', ring: 'ring', amulet: 'amulet', trinket: 'trinket'};
 const SLOT_WORD = {weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'chest', gloves: 'hands', boots: 'feet', ring: 'ring finger', ring2: 'ring finger', amulet: 'neck', trinket: 'belt'};
-export const RAR_WORD = {com: 'common', unc: 'uncommon', rar: 'rare', epi: 'epic', leg: 'legendary', anc: 'ancestral'};
-const RAR_TEXT = {com: 'Plain gear with no affixes.', unc: 'One affix.', rar: 'Two affixes.', epi: 'Three affixes.', leg: 'Three affixes and a unique power.', anc: 'Four affixes, one of them greater, and a unique power.'};
-for (const r of RARITIES) TIPS['rarity:' + r] = {title: cap(RAR_WORD[r]), what: `An item\'s rarity. ${RAR_TEXT[r]}`, forWhat: r === 'com' ? 'Usually sold or salvaged once something better comes along.' : r === 'anc' ? 'The rarest of all: only from Grade VII and VIII sites.' : r === 'leg' ? 'Its unique power is the same on every piece of its kind.' : 'Rarer pieces sell for more and salvage into finer materials.'};
+export const RAR_WORD = {com: 'common', unc: 'uncommon', rar: 'rare', epi: 'epic', exa: 'exalted', leg: 'legendary', anc: 'ancestral'};
+const RAR_TEXT = {com: 'Plain gear with no affixes.', unc: 'One affix.', rar: 'Two affixes.', epi: 'Three affixes.', exa: 'Four affixes.', leg: 'Four affixes and a unique power.', anc: 'Five affixes, one of them greater, and a unique power.'}, RAR_UP = r => { const i = RARITIES.indexOf(r); return i ? ` ${Math.round((RANK_K[r]/RANK_K[RARITIES[i - 1]] - 1)*100)}% more power than ${/^[aeiou]/.test(RAR_WORD[RARITIES[i - 1]]) ? 'an' : 'a'} ${RAR_WORD[RARITIES[i - 1]]} piece of the same level.` : ''; };
+for (const r of RARITIES) TIPS['rarity:' + r] = {title: cap(RAR_WORD[r]), what: `An item\'s rarity. ${RAR_TEXT[r]}${RAR_UP(r)}`, forWhat: r === 'com' ? 'Usually sold or salvaged once something better comes along.' : r === 'anc' ? 'The rarest of all: only from Grade VII and VIII sites.' : r === 'leg' ? 'Its unique power is the same on every piece of its kind.' : 'Rarer pieces sell for more and salvage into finer materials.'};
 /* who wears a kind of item */
 const whoWears = (slot, kind) => { const c = Object.entries(KIT).filter(([, k]) => slot === 'weapon' ? k.weapon.includes(kind) : slot === 'offhand' ? k.offhand.includes(kind) : ARMOUR.includes(slot) ? k.armour === kind : true).map(([c]) => c + 's');
   return c.length === 4 ? 'any hero' : list(c); };
@@ -514,7 +514,7 @@ export function itemTip(it, hero){
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
     forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? (PL.own ? ', with a unique power' : ', with a legendary power') : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,
     more: u ? `${u[0]}: ${dot(u[2])}` : undefined,
-    how: `Worn at once by a hero it betters; spare, it waits in the STASH, where you can lock, sell or salvage it. The forge can temper${['rar', 'epi', 'leg', 'anc'].includes(it.rar) ? ', socket' : ''} and reforge it.`, page: 'gear'};
+    how: `Worn at once by a hero it betters; spare, it waits in the STASH, where you can lock, sell or salvage it. The forge can temper${['rar', 'epi', 'exa', 'leg', 'anc'].includes(it.rar) ? ', socket' : ''} and reforge it.`, page: 'gear'};
 }
 /* a gem: grade and stat */
 export function gemTip(q){
@@ -837,7 +837,7 @@ const HOW = {
   lieutenant: 'The party fights it on its own; beat it to go down. Tap it in a fight to read its moves, its signature move last. Heroes learn to step out of a lash or a burst and to cut a mending rite short with a bash or a pinning shot.',
   boss: 'The party fights it on its own. The Archive passes what one party learned of a boss to the heroes at home.',
   floors: 'Set by the grade: one depth at Grade I, up to five at Grade VII and VIII.',
-  bestDrop: 'Take on harder grades: legendary from Grade IV, ancestral from Grade VII (and, very rarely, from a Red Rift\'s master at Grades V and VI).',
+  bestDrop: 'Take on harder grades: exalted from Grade III, legendary from Grade IV, ancestral from Grade VII (and, very rarely, from a Red Rift\'s master at Grades V and VI).',
   waysIn: 'Read them on a site\'s sheet. A hidden way in can be found by the deep seam\'s miners or by a true legend. A city\'s own dungeon may have a way in inside the city: the Company takes it when it sets out from there.',
   stirring: 'Clear it to settle it, and the Cult\'s threat falls too.',
   quiet: 'Wait a while, or pick another site.',
@@ -913,7 +913,7 @@ const EXTRA_HOW = {bestiary: 'Complete the undead, cultists and grave beasts (to
   regions: 'Follow every regional tale in the quest book to its end.', cult: 'Finish the Cult\'s tales in the quest book and push its threat right down by clearing sites and answering urgent notices.',
   legend: 'Take one hero to level 100, on the hardest grades.'};
 const firstGradeOf = r => { const i = RARITIES.indexOf(r); for (let n = 1; n <= 8; n++) if (RARITIES.indexOf(GRADES[n].best) >= i) return n; return 8; };
-const RAR_HOW = r => r === 'com' || r === 'unc' ? 'Dropped everywhere, and sold in every market.' : `Dropped from Grade ${ROMAN[firstGradeOf(r)]} up, sold now and then in better shops${['rar', 'epi', 'leg', 'anc'].includes(r) ? ', and forged at the forge (tier 3)' : ''}.`;
+const RAR_HOW = r => r === 'com' || r === 'unc' ? 'Dropped everywhere, and sold in every market.' : `Dropped from Grade ${ROMAN[firstGradeOf(r)]} up, sold now and then in better shops${['rar', 'epi', 'exa', 'leg', 'anc'].includes(r) ? ', and forged at the forge (tier 3)' : ''}.`;
 /* how, for a key: the hand-written line, else one made from the kind of thing it is (null: nothing to get or do) */
 export function howFor(key, t){
   if (HOW[key]) return HOW[key];

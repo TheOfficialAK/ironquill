@@ -112,7 +112,7 @@ export async function data(){
       else err('The ambush laid was never sprung on the next journey: the real road\'s robbery went unchecked.', 'src/sim/events.js'); } }
 
   // 5. the save round trip keeps the record, the piece and the hero's note
-  { const {g, advance} = await player(4100); days(advance, 2); const q = hostile(g);
+  { const {g, advance} = await player(4100); days(advance, 2); const q = hostile(g); g.saveVer = SV.SAVE_VER;      /* (a save of today's: an older one's legendaries are lifted, 452) */
     const A = piece(g, 12, 'leg', 101), B = piece(g, 12, 'leg', 102); TH.piecesStolen(g, [A], {rival: null, where: 'Greywater', pt: null}); if (q) TH.piecesStolen(g, [B], {rival: q.id, where: 'the Kingsroad', pt: null});
     const L = SV.loadGuild(JSON.stringify(g)), g2 = L.guild;
     if (L.problem) err(`The save with stolen pieces did not load cleanly: ${L.problem}`, 'src/sim/save.js');

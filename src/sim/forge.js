@@ -273,7 +273,7 @@ function finish(g, job){
     if (g.realm) g.realm.feed.push({day: dayNo(g), text: `The forge has a new bonus for ${w ? w + it.name : the(it.name)}. The old one stays until you choose between them.`, good: true}); }
   if (job.kind === 'imprint'){ const R0 = fixRoll(g)[job.pid], P = POWERS[job.pid];
     if (!R0 || !P || (it.rar !== 'epi' && it.rar !== 'exa') || it.unique || it.pw){ note(g, `The imprint on ${the(it.name)} could not be finished.`); return; }
-    const was = it.name, up = Math.min(powerCap(at.where === 'stash' ? guildLevel(g) : g.heroes[at.where].lv || 1, 'leg'), Math.round(it.power*RANK_K.leg/RANK_K[it.rar])); it.rar = 'leg'; if (up > it.power){ rescaleAffixes(it, up); it.power = up; } it.pw = {id: job.pid, v: R0.v}; it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      /* (the hall's talk of it, sim/chitchat.js) */ it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
+    const was = it.name; imprintOn(it, job.pid, R0.v, at.where === 'stash' ? guildLevel(g) : g.heroes[at.where].lv || 1); it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      /* (the hall's talk of it, sim/chitchat.js) */ it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
     if (g.realm) g.realm.feed.push({day: dayNo(g), text: `The forge imprints ${P[0]} on ${the(was)}: it is ${it.name} now, a legendary piece.`, good: true});
     note(g, `The forge imprints ${P[0]} on ${the(was)}: it is ${it.name} now.`); }
 }
@@ -297,6 +297,8 @@ export function learnPower(g, it){
   const pages1 = rollPages(g); for (const c of pages1) if (!pages0.has(c) && g.realm) g.realm.feed.push({day: dayNo(g), text: `A page of the Armourer's Roll is filled: every power of the ${c}'s calling is known. Heroes of that calling deal and heal a little more for good.`, good: true});
   return w;
 }
+/* the piece as the imprint leaves it: legendary, its power up to that rank's, the wearer's level its cap (452; read by view/forgehelp.js for what it promises) */
+export function imprintOn(it, pid, v, lv){ const up = Math.min(powerCap(lv, 'leg'), Math.round(it.power*RANK_K.leg/RANK_K[it.rar])); it.rar = 'leg'; if (up > it.power){ rescaleAffixes(it, up); it.power = up; } it.pw = {id: pid, v}; return it; }
 /* why this power cannot be imprinted on this piece now (or null) */
 export function imprintWhy(g, it, pid){
   if (!it) return 'No piece chosen'; if (it.rar !== 'epi' && it.rar !== 'exa') return 'Only an epic or exalted piece takes a power';

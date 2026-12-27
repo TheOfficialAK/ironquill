@@ -772,6 +772,16 @@ export const TOPICS = [
     keeper: L('lore|A scholar with a sword-arm. You don\'t see that often.', 'hawk|No birds on my tables, mind. Not even that one.'),
     house: L('hawk|The kitchen keeps a strip of meat aside for the hawk now.', 'call|The Steward wrote the Guild Master\'s Call in the book, word for word.')},
 
+  {id: 'exalted_worn', feat: ['iq-m5-452'], where: 'town,hall,camp', w: .4,      /* an exalted piece worn in the guild: the wearer, or a friend who has seen it (452) */
+    live: (g, o) => { const me = o && o.name, W = Object.keys(g.heroes || {}).filter(n => Object.values(g.heroes[n].gear || {}).some(q => q && q.rar === 'exa')); if (!W.length) return null;
+      return W.includes(me) ? {k: 'own'} : {k: 'other', who: W[day(g) % W.length].split(' ')[0]}; },
+    say: L('own|proud|Look at the edging on this. Somebody made it to be remembered.', 'own|calm|I notice the difference. Mostly when things go wrong.', 'own|wry|I\'m almost afraid to scratch it. Almost.', 'own|eager|Can\'t wait to see what this does to the next thing that charges us.',
+      'other|awed|Have you seen what {who} is wearing? That rose gold?', 'other|wry|I\'ve asked {who} to stop polishing it. No luck.', 'other|calm|{who} earned that piece. Looks right on them, too.', 'other|eager|I want one like the piece {who} has.'),
+    ex: L(['own|That\'s new. Is it as good as it looks?', 'Better. I keep waiting for someone to ask for it back.'], ['own|Rose gold? On you?', 'It grows on you. Give it a week.'], ['other|What would you give for a piece like the one {who} wears?', 'My good boots. Not the lucky ones.'], ['other|Do you think {who} would let me hold it?', 'You could ask. I\'d wash your hands first.']),
+    folk: L('own|That\'s fine work you have on. You don\'t see that round here.', 'other|One of the «G» came by in rose gold trim. My wife talked about it all supper.'),
+    keeper: L('own|Careful near my shelves with that on. It\'s worth more than they are.', 'other|One of yours has a piece on them I\'d hang over my own counter.'),
+    house: L('own|The Steward wrote that piece into his book twice, to be sure.', 'other|We\'ve been told to use the soft cloth on what {who} wears.')},
+
   {id: 'slot_open', feat: ['iq-m5-331'], where: 'town,hall,camp', w: .8,
     live: (g, o) => { const O = g.realm && g.realm.slotOpen; if (!O || day(g) - O.day > 5 || !(g.heroes || {})[O.name]) return null; const k = O.n >= 6 ? 'six' : 'five', me = o && o.name;
       return {k: me && me !== O.name ? k + 'm' : k, who: String(O.name).split(' ')[0]}; },      /* (said by the hero who gained the slot, or of them by a friend: 'fivem', 'sixm') */
@@ -2002,6 +2012,7 @@ export const FEATURES = {
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
   'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate; a squad sent to clear a stirring dungeon before its monsters march; the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['raid_after', 'mon_stir', 'mess_meal']},
   'iq-m5-438': {what: 'parties asked along to a dungeon, another guild\'s or a squad of ours, met at the mouth; a large dungeon\'s great hall', topics: ['bring_along'], run: ['greathall', 'together']},
+  'iq-m5-452': {what: 'a piece of the new rank between epic and legendary, on the speaker or on a friend', topics: ['exalted_worn']},
   'iq-m5-439': {what: 'help promised to another guild and taken back', topics: ['called_off']},
   'guild-perf': {what: 'the rankings: who has cleared the most dungeons lately, us or another guild', topics: ['guild_ranks']},
   'rivals-grow': {what: 'the other guilds at work: many parties on the roads, a guild risen a rank, one that lost people', topics: ['guilds_work']},
@@ -2216,6 +2227,7 @@ export const SAMPLES = {
   chapter_here: ['new', 'up', 'grown', 'grand'].map(k => ({k, place: 'Saltmere'})),
   free_hands: [{k: 'saved'}, {k: 'savedo', who: 'Wren'}, {k: 'set'}, {k: 'seto'}],
   founder_moment: [['hawk', 'Wren'], ['hawko', 'Wren'], ['lore', 'Odrin'], ['loreo', 'Odrin'], ['unb', 'Brynja'], ['unbo', 'Brynja'], ['call', 'Brann'], ['callo', 'Brann'], ['grow', 'Wren'], ['growo', 'Wren']].map(([k, who]) => ({k, who})),
+  exalted_worn: [{k: 'own'}, {k: 'other', who: 'Wren'}],
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],

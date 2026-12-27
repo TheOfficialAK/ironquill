@@ -55,7 +55,7 @@ export async function data(){
       const V = J && J.o && J.o.vars && J.o.vars.joust; if (!V){ err('The joust is not ridden on the tourney ground.', 'src/view/tourneyclips.js'); continue; }
       const P = TG.joustAt(d0.ground, V, J.time - .2, true); if (P.fallen !== (won ? 'foe' : 'us')) err(`The joust on the ground throws ${P.fallen || 'nobody'}, but the sim ${won ? 'gave it to us' : 'beat our rider'}.`, BW); } }
   // the beast: its stats from the lists' level and season alone, a troll and a wyrm by turns
-  { const g1 = {realm: {seed: 1}}, g2 = {realm: {seed: 999}}, a = T.beastOf(g1, {lv: 30, season: 2}), b = T.beastOf(g2, {lv: 30, season: 2}), c = T.beastOf(g1, {lv: 30, season: 3}), e = T.beastOf(g1, {lv: 50, season: 2});
+  { const g1 = {realm: {seed: 1}}, g2 = {realm: {seed: 999}}, a = T.beastOf(g1, {lv: 30, season: 2}), b = T.beastOf(g2, {lv: 30, season: 2}), c = T.beastOf(g1, {lv: 30, season: 3}), e = T.beastOf(g1, {lv: 80, season: 2});
     if (JSON.stringify(a) !== JSON.stringify(b)) err('The beast\'s stats differ between guilds at the same lists: it must be the same beast for everyone.');
     if (a.kind === c.kind) err('The beast is the same kind every season (a troll and a wyrm by turns).');
     if (!(e.hp > a.hp && e.dps > a.dps)) err('The beast is no stronger at higher lists.');

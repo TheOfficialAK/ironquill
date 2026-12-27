@@ -21,7 +21,7 @@ import { fixSets, sealWhy, sealPiece, stewardPick, cutFor, renewWhy, renewPiece,
 import { forgeFx } from '../sim/hall.js';
 import { awayNames, fixCompany } from '../sim/company.js';
 import { DAY } from '../sim/realm.js';
-import { fixForge, tierOf, RECIPES, MASTERS, costOf, order, whyNot, smithSpeed, temperTo, maxTempers, maxSockets, bestGemFor, setGem, gemName, gemShort, fixRoll, imprintFits, reforgePlan, saveForgeOn, commRar, commCost, commBusy, whyNotComm, kindFor, designsFor, designsTurn, whyNotNew, lineFull, rfWaiting, rfNew, rfChoose, masterFor, slotWord, findItem } from '../sim/forge.js';
+import { fixForge, tierOf, RECIPES, MASTERS, costOf, order, whyNot, smithSpeed, temperTo, maxTempers, maxSockets, bestGemFor, setGem, gemName, gemShort, fixRoll, imprintFits, imprintOn, reforgePlan, saveForgeOn, commRar, commCost, commBusy, whyNotComm, kindFor, designsFor, designsTurn, whyNotNew, lineFull, rfWaiting, rfNew, rfChoose, masterFor, slotWord, findItem } from '../sim/forge.js';
 import { forgeBack } from '../sim/takeback.js';
 import { undoBlocks } from './takeback.js';
 import { whereTag, face, first } from './pickrow.js';
@@ -32,7 +32,7 @@ import { groupTitle } from './mustersheet.js';
 import { anvilWords } from './gearlists.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', AMBER = '#ffb070', SET_COL = '#4fd0b0';
-const RCOL = {com: '#b9bec8', unc: '#6fbf5f', rar: '#5f9fe8', epi: '#b57bea', leg: '#f0913e', anc: '#e8504a'};
+const RCOL = {com: '#b9bec8', unc: '#6fbf5f', rar: '#5f9fe8', epi: '#b57bea', exa: '#f0708f', leg: '#f0913e', anc: '#e8504a'};
 const SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'amulet', 'ring', 'ring2', 'trinket'], MAKE = SLOTS.filter(s => s !== 'ring2');
 const SLOTW = {weapon: 'weapon', offhand: 'off hand', helm: 'helm', chest: 'chest piece', gloves: 'gloves', boots: 'boots', amulet: 'amulet', ring: 'ring', ring2: 'ring', trinket: 'trinket'};
 const NUMW = {dps: 'Damage', tough: 'Toughness', hps: 'Healing'}, SHORT = {scrap: 'scrap', dust: 'dust', essence: 'essence', ember: 'Ember shards', down: 'phoenix down'};
@@ -72,8 +72,8 @@ export function forgeHelp(G, n){
     const gem = bestGemFor(G, h.cls, it), S = it.sockets || [];
     if (S.includes(null)){ if (gem){ const Q = S.slice(); Q[Q.indexOf(null)] = gem; put({k: 'gem', sl, it, as: Object.assign({}, it, {sockets: Q}), verb: 'Set a gem', cta: 'SET THE GEM', cost: {}, now: 'An empty socket', then: `${gemName(gem)}: ${gemShort(gem)}`, does: 'Set at once, and it comes out again for nothing.', gem, why: away ? `${first(n)} must be at the hall for it.` : null}); } }
     else if (S.length < maxSockets(G, it) && gem) job('socket', {as: Object.assign({}, it, {sockets: S.concat([gem])}), verb: 'Cut a socket', cta: 'CUT THE SOCKET', now: 'No room for a gem', then: `${gemName(gem)}: ${gemShort(gem)}`, does: 'The gain counts your best gem, set in it afterwards.'});
-    if (it.rar === 'epi' && !it.unique && !it.pw){ let best = null; for (const pid of Object.keys(R)) if (POWERS[pid] && imprintFits(it, pid)){ const as = Object.assign({}, it, {rar: 'leg', pw: {id: pid, v: R[pid].v}}), g = gainOf(h, as, sl, `imprint|${H}|${sl}|${sig(as)}|${R[pid].v}`); if (!best || g.gain > best.g.gain) best = {pid, as, g}; }
-      if (best) job('imprint', {pid: best.pid, as: best.as, verb: 'Imprint', cta: 'IMPRINT IT', now: 'Epic, with no power', then: `Legendary. ${POWERS[best.pid][0]}: ${powerText(best.pid, R[best.pid].v)}`, does: 'It becomes legendary and keeps its bonuses.'}); }
+    if ((it.rar === 'epi' || it.rar === 'exa') && !it.unique && !it.pw){ let best = null; for (const pid of Object.keys(R)) if (POWERS[pid] && imprintFits(it, pid)){ const as = imprintOn(JSON.parse(JSON.stringify(it)), pid, R[pid].v, h.lv || 1), g = gainOf(h, as, sl, `imprint|${H}|${sl}|${sig(as)}|${R[pid].v}`); if (!best || g.gain > best.g.gain) best = {pid, as, g}; }
+      if (best) job('imprint', {pid: best.pid, as: best.as, verb: 'Imprint', cta: 'IMPRINT IT', now: `${it.rar === 'exa' ? 'Exalted' : 'Epic'}, with no power`, then: `Legendary. ${POWERS[best.pid][0]}: ${powerText(best.pid, R[best.pid].v)}`, does: 'It becomes legendary, stronger, and keeps its bonuses.'}); }
     if ((it.affixes || []).length && t >= 2){ const sp = reforgeSpan(G, h, it, sl, H); if (sp && sp.hi > .005) job('reforge', {gain: sp.hi, ch: sp.ch, span: sp, verb: 'Reforge', cta: 'REFORGE IT', now: affixText(sp.old), then: 'That one or a new one, whichever you choose', does: 'It rolls a new bonus beside the one that helps least, and you keep either.'}); }
     if (sl === 'chest' && !it.lining && (G.materials || {}).down) put({k: 'line', sl, it, gain: 0, ch: {}, was: {}, ward: true, verb: 'Line', cta: 'LINE IT', cost: costOf(G, 'line', it), hours: RECIPES.line.hours, now: 'No lining', then: `${Math.round(DOWN.ward*100)}% less harm from fire`, does: 'Ash-feather sewn into the chest piece.', why: why('line')});
     if (it.set && SETS[it.set.id]){ const p = Math.min(powerCap(h.lv || 1, it.rar), renewPower(h.lv || 1, it.rar)); if (p > it.power){ const as = Object.assign({}, it, {affixes: it.affixes.map(a => Object.assign({}, a))}); rescaleAffixes(as, p); as.power = p; const c = {gold: renewGold(it, h.lv || 1), seals: renewSeals(it)};
@@ -164,7 +164,7 @@ export function orderBlocks(hud, g, x, w, mine, late){ const G = hud.guild; retu
 /* the job on show: what it is, large; what it changes for the hero, every number; before and after; what it costs */
 function card(hud, g, x, w, G, n, q, away, o){
   const X = x + 16, iw = w - 32, h = G.heroes[n], NL = bigWrap(title(q), iw - 48);
-  const sub = wrap(q.k === 'new' || q.k === 'comm' || q.k === 'seal' ? q.does : `${{leg: 'Legendary', anc: 'Ancestral', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'}[q.it.rar]} ${SLOTW[q.sl]}${q.k === 'imprint' ? ', ' + q.it.name : ''}. ${q.does}`, iw - 48), hh = Math.max(48, NL.length*BIG_LINE + sub.length*10 + 7);
+  const sub = wrap(q.k === 'new' || q.k === 'comm' || q.k === 'seal' ? q.does : `${{leg: 'Legendary', anc: 'Ancestral', exa: 'Exalted', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'}[q.it.rar]} ${SLOTW[q.sl]}${q.k === 'imprint' ? ', ' + q.it.name : ''}. ${q.does}`, iw - 48), hh = Math.max(48, NL.length*BIG_LINE + sub.length*10 + 7);
   const SW = seatWeights(h.cls), C = q.ward ? [] : [['Overall', q.span ? q.span : q.gain, true, 'overallGain'], ...(q.span ? [] : ['dps', 'tough', 'hps'].filter(k => q.ch && q.ch[k] != null && (k !== 'hps' || (q.was && q.was.hps > 0) || q.ch.hps > 0)).map(k => [NUMW[k], q.ch[k], !!SW[k], k]))];
   const cw = C.length ? Math.floor((iw - 4*(C.length - 1))/C.length) : 0, half = Math.floor((iw - 16)/2), a = [].concat(q.now).flatMap(t => wrap(t, half)), b = [].concat(q.then).flatMap(t => wrap(t, half)), two = Math.max(a.length, b.length)*10 + 12;
   const cost = q.pair ? [] : wrap(costWord(q.cost), iw - 34), wait = q.why || (away && q.hours && !['new', 'comm', 'seal'].includes(q.k) ? `${first(n)} is away: order it now, and the work starts when they are home.` : null), wl = wait ? wrap(wait, iw) : [], go = q.why ? null : o.go;
@@ -227,9 +227,9 @@ export function makeTab(hud, g, x, y, w, o){
   B.push(...orderBlocks(hud, g, x, w, j => j.kind === 'forge' && j.slot === m.slot && j.who === n));
   if (D[0].g.gain < .0005) B.push(hud.tb(g, `None of these beats what ${first(n)} wears. Save your gold, or look again when they change.`, X, iw, AMBER, 4, 'forgeDesigns'));
   for (const d of D){ const c = costOf(G, 'forge', d.as), why = base || shortOf(G, c);
-    if (d === cur){ const q = Object.assign(newJob(G, n, h, m.slot, d.as, d.g, why, c), {does: `${{leg: 'Legendary', anc: 'Ancestral', epi: 'Epic', rar: 'Rare'}[d.as.rar]} ${SLOTW[m.slot]}, power ${num(d.as.power)}.${away.has(n) ? ` It waits in the stash till ${first(n)} is home, or rides out with the Steward's rider.` : ''}`, head: d.as.name, cta: `FORGE THIS FOR ${first(n).toUpperCase()}`});
+    if (d === cur){ const q = Object.assign(newJob(G, n, h, m.slot, d.as, d.g, why, c), {does: `${{leg: 'Legendary', anc: 'Ancestral', exa: 'Exalted', epi: 'Epic', rar: 'Rare'}[d.as.rar]} ${SLOTW[m.slot]}, power ${num(d.as.power)}.${away.has(n) ? ` It waits in the stash till ${first(n)} is home, or rides out with the Steward's rider.` : ''}`, head: d.as.name, cta: `FORGE THIS FOR ${first(n).toUpperCase()}`});
       B.push(card(hud, g, x, w, G, n, q, false, {go: () => { const r = order(G, 'forge', null, {slot: m.slot, who: n, it: d.as}); m.fd = null; hud.onGuild && hud.onGuild(); hud.note = {text: r ? r + '.' : `The forge begins ${d.as.name} for ${first(n)}.`, t: 0}; }})); continue; }
-    const gw = spct(d.g.gain), nl = wrap(d.as.name, iw - 52 - textWidth(gw)), sub = wrap(`${{leg: 'Legendary', anc: 'Ancestral', epi: 'Epic', rar: 'Rare'}[d.as.rar]}, power ${num(d.as.power)}  ·  ${whole(c.gold)} gold`, iw - 40), bh = Math.max(28, (nl.length + sub.length)*10 + 8), z = Math.abs(d.g.gain) < .0005;
+    const gw = spct(d.g.gain), nl = wrap(d.as.name, iw - 52 - textWidth(gw)), sub = wrap(`${{leg: 'Legendary', anc: 'Ancestral', exa: 'Exalted', epi: 'Epic', rar: 'Rare'}[d.as.rar]}, power ${num(d.as.power)}  ·  ${whole(c.gold)} gold`, iw - 40), bh = Math.max(28, (nl.length + sub.length)*10 + 8), z = Math.abs(d.g.gain) < .0005;
     B.push({h: bh + 3, row: true, draw: by => { g.fillStyle = '#252a32'; g.fillRect(x + 8, by, w - 16, bh); const iy = by + Math.round(bh/2) - 12; blit(g, 'sslot', x + 14, iy); blit(g, 'sring_' + d.as.rar, x + 14, iy); blit(g, itemIcon(d.as), x + 15, iy + 1);
       nl.forEach((l, i) => T(g, l, x + 46, by + 4 + i*10, RCOL[d.as.rar])); T(g, z ? 'same' : gw, x + w - 14, by + 4, z ? DIM : d.g.gain > 0 ? GREEN : RED, 'right'); sub.forEach((l, i) => T(g, l, x + 46, by + 4 + (nl.length + i)*10, FAINT));
       hud.hits.push({x: x + 8, y: by, w: w - 16, h: bh, fn: () => { m.fd = d.i; m.pg = null; }, tip: 'forgeDesigns'}); }}); }

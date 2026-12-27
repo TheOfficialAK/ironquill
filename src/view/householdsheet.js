@@ -25,7 +25,7 @@ import { tipOf, HOW_COL } from './tips.js';
 import { householdHead, householdGroups } from './guildlists.js';      // the household in the shared menu pattern (iq-m5-335h)
 import { headBox, stickTitles } from './mustersheet.js';
 
-const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', exa: '#f0708f', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a';
 const n1 = v => whole((Math.round(v*10)/10));
 const say = (h, text) => { h.note = {text, t: 0}; };
