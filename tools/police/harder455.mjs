@@ -1,6 +1,6 @@
 // the harder dungeons (the endgame plan's part B; src/sim/harder.js): one in each late country, a class above the high ones.
 //   their floors   every stair down held by a pair of different kinds; a great hall's host drawn up in ranks, its first rank
-//                  the one that meets the party, reachable, and never more of it awake at once than HARD.awake
+//                  the one that meets the party, reachable, and never more of it awake at once than HARD.most
 //   their master   changes its own floor twice, and what it breaks up always leaves a way through
 //   alike          the same seed lays the same floor and the same host
 //   no more pay    a host shares its floor's usual pay; the high dungeons' own rate of it, never a higher one
@@ -26,14 +26,15 @@ export async function live(){ const { newRun, step, stageBoss } = await imp('src
   for (const s of sites){
     for (let i = 1; i <= 2; i++){ const run = mk(s, i), H = run.foes.filter(f => f.hostW != null), o = {id: s.id, pair: run.foes.filter(f => f.lt).map(f => f.kit), host: H.length, first: H.filter(f => f.hostW === 0).length, back: H.some(f => f.hostW > 0), up: 0, wake: HARD.wake, near: run.host ? Math.min(...H.map(f => Math.hypot(f.x - run.host.mouth[0], f.y - run.host.mouth[1]))) : undefined};
       if (i === 1) o.same = sum(run) === sum(mk(s, 1));
-      if (H.length){ hosts++; const f = H.find(q => q.hostW === 0) || H[0]; run.heroes.forEach((h, k) => { h.x = h.px = f.x + (k % 2)*.6; h.y = h.py = f.y + (k >> 1)*.5; h.hp = h.maxHp = 1e6; });      // (dropped among the first rank and kept standing, to see the ranks called)
+      if (H.length){ hosts++; const M = run.host.mouth, f = H.filter(q => q.hostW === 0).sort((a, b) => Math.hypot(a.x - M[0], a.y - M[1]) - Math.hypot(b.x - M[0], b.y - M[1]))[0] || H[0], D = Math.hypot(M[0] - f.x, M[1] - f.y) || 1, X = f.x + (M[0] - f.x)/D*3, Y = f.y + (M[1] - f.y)/D*3;
+        run.heroes.forEach((h, k) => { h.x = h.px = X + (k % 2)*.6; h.y = h.py = Y + (k >> 1)*.5; h.hp = h.maxHp = 1e6; });      // (set down before its first rank on the doorway's side, as they come in, and kept standing, to see the ranks called)
         for (let n = 0; n < 20*50 && !run.result; n++){ step(run); o.up = Math.max(o.up, H.filter(q => q.alive && q.aware).length); } }
       L.push(o); }
     const run = mk(s, 1), f = stageBoss(run, 'warden'), o = {id: s.id, bands: 0}, had = new Set(), rm = run.d.rooms[f.room]; for (const h of run.heroes) h.hp = h.maxHp = 1e6;
     for (let n = 0; n < 20*60 && f.alive && !run.result; n++){ if (n === 200) f.hp = f.maxHp*.6; if (n === 700) f.hp = Math.min(f.hp, f.maxHp*.3); step(run); if (f.mech && !had.has(f.mech.remade || 0)){ had.add(f.mech.remade || 0); if (f.mech.remade){ o.bands = f.mech.remade;
       const Z = (run.zones || []).filter(z => z.t > 0 || z.shape), wide = (rm.w >= rm.h) === (f.mech.remade === 1); for (const p of [1/3, 2/3]){ let open = false; const across = wide ? rm.h : rm.w; for (let v = 1; v < across - 1; v += .5){ const x = rm.x + (wide ? rm.w*p : v), y = rm.y + (wide ? v : rm.h*p); if (!Z.some(z => Math.hypot(z.x - x, z.y - y) < (z.r || 0) + .2)) open = true; } if (!open) o.shut = true; } } } }
     L.push(o); }
-  const out = judge(L, HARD.awake).map(t => F('error', A, t, 'src/sim/harder.js')); if (!hosts) out.push(F('error', A, 'no host met on any floor looked at: the check could not be set up.', 'src/sim/harder.js'));
+  const out = judge(L, HARD.most).map(t => F('error', A, t, 'src/sim/harder.js')); if (!hosts) out.push(F('error', A, 'no host met on any floor looked at: the check could not be set up.', 'src/sim/harder.js'));
   if (!out.length) out.push(F('info', A, `${sites.length} dungeons, ${L.length} floors and masters looked at, ${hosts} hosts, at most ${Math.max(...L.map(o => o.up || 0))} of one awake at once`));
   return out; }
 export const canary = () => { const L = judge([{id: 'a', pair: ['sentinel'], host: 40, first: 40, back: false, up: 40, near: 2, wake: 9}, {id: 'b', bands: 1, shut: true}], 24); return ['held by', 'one rank', 'awake at once', 'jams there', 'not twice', 'no way through'].every(w => L.some(t => t.includes(w))); };

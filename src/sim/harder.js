@@ -9,9 +9,9 @@
      the floor    the master twice changes the ground it is fought on (sim/bossmech.js 'remake').
    Deterministic: its own streams, nothing saved. */
 import { rng, hashSeed } from './rng.js';
-import { passable } from './path.js';
+import { passable, los } from './path.js';
 
-export const HARD = {wits: 3, host: 40, file: 10, awake: 24, gap: 1.6, runs: 14, wake: 9};
+export const HARD = {wits: 3, host: 40, file: 10, awake: 24, most: 30, reach: 4.4, gap: 1.6, runs: 14, wake: 9};
 export const isHard = w => !!(w && w.wits >= HARD.wits);
 
 /* the foe that stands beside this one: what its slot lacks */
@@ -62,8 +62,10 @@ export function hostHeld(run, f, say){
     let up = 0, all = 0, next = 9, size = 0; for (const o of run.foes) if (o.alive && o.aware) all++;
     for (const o of run.foes) if (o.alive && o.hostW != null){ if (o.aware) up++; else if (o.hostW > H.called) next = Math.min(next, o.hostW); }
     for (const o of run.foes) if (o.alive && !o.aware && o.hostW === next) size++;
+    H.up = up;
     if (!H.on && (up || run.foes.some(o => o.hostW === 0 && !o.alive))){ H.on = true; H.t = run.t; }
     if (H.on && size && run.t - H.t > 4 && all + size <= HARD.awake){ H.called = next; H.t = run.t; say(next, run.foes.filter(o => o.alive && !o.aware && o.hostW === next)); return false; } }
+  if (H.on && H.up < HARD.most && run.heroes.some(h => !h.downed && !h.dead && Math.hypot(h.x - f.x, h.y - f.y) < HARD.reach && los(run.d, f.x, f.y, h.x, h.y))){ H.up++; f.hostW = H.called; return false; }      // (a hero this near is met by whoever stands there, called or not)
   f.still = 'held in the host\'s back ranks'; f.stillT = run.t; return true; }
 
 /* one of a patrol breaks away for help, while its fellows hold */
