@@ -7852,3 +7852,13 @@ party nears, at the latest in the sim's own opening beat (`rousing`). The lair h
 own that go out with its master. After the win each victor does something of their own for the seconds before the close.
 Nothing is saved, no line is added (the talk at the lair's door already covers it), no number of the sim is touched: the
 same contracts end alike with the module read every tick and without it. Work a frame level with the build before.
+
+## The tower turns with the season, and its surprise floors (448)
+The user, 27 Dec: "Yes, add both". Past floor 100 the lands of each way are dealt in a new order every themed season
+(`sim/climb.js farList(way, sn)`), in the same moment the floors are laid afresh. A climb keeps the season it set out in
+(`U.startSn`), so one under way as the season turns ends on the lands it began with; records, opened bands and a save's
+numbers read as before, for a floor's level never depended on its land. About one ordinary floor in ten past the second is
+not what the stair promised (`sim/towerodd.js`): which floor and which surprise come from the floor's seed, so a climb taken
+up from a save meets the same one. Never a warden's hall or a landing. Its fights are the engine's own, by gear, levels,
+skills and tactics; nothing extra is paid, so the pace stands. Other guilds, squads and time away read the same seeds
+(`climbSummary` weighs the hostile ones). Its talk is private.

@@ -35,7 +35,7 @@ export function unendingDay(g){ if (!towerOpen(g)) return; const U = fixUnending
       if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); } }
   /* the turning (U9 A): with each themed season every floor is laid afresh and the season's records start again */
   const sn = g.themes && g.themes.n != null ? g.themes.n : null; if (sn == null || U.sn === sn) return; const was = U.sn; U.sn = sn; if (was == null) return; U.snDay = dayNo(g);
-  const R = g.realm; R.feed = R.feed || []; R.feed.push({day: dayNo(g), text: 'The Unending turns with the season: the Keepers say every floor of the Spire and the Roots is laid anew, and this season\'s best climbs start again from nothing.', good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
+  const R = g.realm; R.feed = R.feed || []; R.feed.push({day: dayNo(g), text: 'The Unending turns with the season: the Keepers say every floor of the Spire and the Roots is laid anew, the lands past floor 100 lie in a new order, and this season\'s best climbs start again from nothing.', good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 /* the rivals climb only from two weeks after it rose (U4 A): the Company gets the first climb */
 export const rivalsClimb = g => { const U = g && g.realm && g.realm.unending; return !!(U && U.opened && dayNo(g) >= U.opened + UNEND.rivals); };
 /* the tower on the realm map, at the Ashgate, once open */

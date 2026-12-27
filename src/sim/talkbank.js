@@ -836,6 +836,13 @@ export const TOPICS = [
     ex: L(['turned|Did you hear? The tower turned.', 'Then the floors we knew are gone. Good. I was bored of them.'], ['far|What is past the hundredth floor?', 'Two places at once, under a sky that was never ours.']),
     folk: L('turned|The Keepers rang the stair bell all night. The tower turns, they say.', 'far|They went past the hundredth floor. My grandmother says there is no such thing.'),
     keeper: L('turned|New season in the tower. Drink to the old floors, then.')},
+  {id: 'tower_odd', feat: ['iq-m5-448'], where: 'town,hall,camp', w: .8,      /* a surprise floor met in the tower these last days (sim/towerodd.js) */
+    live: g => { const O = ((g.realm || {}).unending || {}).odd; return O && dayNo(g) - O.day <= 5 ? {k: O.k, floor: String(O.n)} : null; },
+    say: L('ambush|wry|Floor {floor}. We walked past them. Actually past them.', 'ambush|tense|I look behind me on every stair now. Floor {floor} taught me that.', 'hunted|tense|It followed us room to room on floor {floor}. I still hear it walking.', 'hunted|proud|Something hunted us on floor {floor}. It should have picked somebody else.',
+      'lost|awed|One stair up from the last, and we were in another country. Floor {floor}, I will not forget it.', 'lost|wry|I counted the stairs. The tower did not.', 'others|calm|Strange, meeting people on floor {floor}. You forget anyone else is mad enough.', 'others|wry|All that way up, and somebody was in the way.'),
+    ex: L(['ambush|What went wrong on floor {floor}?', 'Nothing went wrong. They were waiting, and then they were not.'], ['hunted|Did you sleep after floor {floor}?', 'With my boots on.'], ['lost|Is it true the stair took you to the wrong place?', 'It took us to a place. I am not sure it was wrong.'], ['others|Who did you meet on floor {floor}?', 'People with the same idea as us and the same sore knees.']),
+    folk: L('ambush|They say things lie in wait on the stair and let you go by first.', 'hunted|My brother heard the tower sends something after you, if it likes you.', 'lost|The Keepers say a stair can change its mind.', 'others|So folk pass each other up there, like on the market road?'),
+    keeper: L('ambush|Sit with your back to my wall, if floor {floor} still bothers you.', 'hunted|Nothing follows anybody past my door. Sit down.', 'lost|Lost on a staircase! That one earns you a bowl of soup.', 'others|Company on the stair, was there? And I thought my evenings were busy.')},
   {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
     live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
       const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
@@ -1990,6 +1997,7 @@ export const FEATURES = {
   'r10-climb': {what: 'A climb of the Unending: under way, the record and a warden felled', topics: ['climbing']},
   'r10-prestige': {what: 'A title of the Unending, said by heroes, townsfolk and keepers', topics: ['tower_title']},
   'r10-tower': {what: 'The tower\'s families met, its wardens felled, the Other Company and each band\'s trouble as it bites', run: ['tower_meet', 'tower_warden', 'tower_mirror', 'tower_hazard']},
+  'iq-m5-448': {what: 'The tower\'s surprise floors, as they happen on the stair and told afterwards in the hall and the towns', topics: ['tower_odd'], run: ['tower_odd']},
   'r10-reaches': {what: 'The tower turning with the season, and the far reaches past floor 100', topics: ['tower_turned']},
   'r10-foot': {what: 'The other guilds\' pavilions at the Foot of the Unending, each its own by the guild\'s ways', topics: ['foot_pavilions']},
   'r10-together': {what: 'A climb of several guilds: waiting in the room, on the stair together, a record shared, a rival higher', topics: ['climb_together']},
@@ -2168,6 +2176,7 @@ export const SAMPLES = {
   unending_rose: [{k: 'new'}, {k: 'stands'}],
   climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],
   tower_turned: [{k: 'turned'}, {k: 'far', floor: '114'}],
+  tower_odd: [{k: 'ambush', floor: '14'}, {k: 'hunted', floor: '27'}, {k: 'lost', floor: '33'}, {k: 'others', floor: '18'}],
   tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
   own_far: [{k: 'beyond', who: 'Brann'}, {k: 'myth', who: 'Brann'}],
   foot_life: [{k: 'stone', guild: 'Blackhorn'}, {k: 'upstair', guild: 'Blackhorn'}, {k: 'season'}, {k: 'supper'}, {k: 'lift'}],
