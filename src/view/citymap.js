@@ -949,6 +949,11 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   // where carts can go: the wide streets, the square and the road out
   const wide = new Uint8Array(W*H); for (let i = 0; i < W*H; i++) if (street[i] >= 2 && tiles[i] === T.FLOOR && !block[i]) wide[i] = 1;
   const gate = camp ? [midX + 1.5, H - 2.5] : gateAt || [midX + 1.5, Math.min(H - 2, y1 + 3) + .5], walled_ = walled;
+  /* a nook shut in by furniture is no place to send anyone (447: one at the Foot, put down in the infirmary's corner off the
+     screen, could never walk out again): each building keeps the cells there is a way to from the gate */
+  { const go = new Uint8Array(W*H), q = [at(Math.floor(gate[0]), Math.floor(gate[1]))];
+    while (q.length){ const i = q.pop(); if (i < 0 || go[i] || tiles[i] !== T.FLOOR || block[i]) continue; go[i] = 1; const x = i % W, y = (i / W) | 0; q.push(at(x + 1, y), at(x - 1, y), at(x, y + 1), at(x, y - 1)); }
+    for (const b of bld){ const c = b.cells.filter(([x, y]) => go[at(Math.floor(x), Math.floor(y))]); if (c.length) b.cells = c; } }
   keepLedger('city', P.id, PL, d);
   yield 'lights';
   // the districts the world names (sim/world.js PLACES[].districts) given a real place in the layout (iq-m5-034), so a
@@ -3588,7 +3593,7 @@ export class CityMap {
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
-      w.wait = w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 14 + Math.random()*26
+      w.wait = w.fbed ? 0 : w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 14 + Math.random()*26
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : evening && !w.work ? 12 + Math.random()*24 : 5 + Math.random()*12; }
     dt = dt1;
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)

@@ -7841,6 +7841,11 @@ by night the guilds' own are in their tents and the lift rests on the ground. Th
 pixel at a time it cost a third of the camp's draws). Talk: `foot_life`, five situations. Nothing in the save, no sim change.
 Found with it, for every town (`view/leave.js`): the second party to leave a place being looked at vanished where it stood,
 as the leaving's clock was last read when the first had gone; now it starts afresh.
+Found at the release, played on 60 seeds: a building's cells behind furniture nobody can walk past were handed out as places
+to go, so somebody off the screen could be put down in one and never walk out (`view/citymap.js`: each building keeps the cells
+there is a way to from the gate, in every town); by night guilds' people stood up to 40 s at their tent's door (`fbed`: straight
+in); two Keepers could be bound for one spot at the stores. The check counts a climber as vanished only where they could be seen:
+off the screen a leaver is simply gone, by `view/leave.js`'s own rule.
 Big tents as cloth (the user, of the first picture: "looks nice but the tent shading looks weird"): the canvas of
 `kind: 'tent'` buildings had been painted by the roofs' slate and patch pattern, one flat shade a face. `view/buildart.js clothOf`
 now hangs it as one sagging sheet from its poles: gores from the peaks, folds, panel seams, a dip in the ridge, one light, a few
