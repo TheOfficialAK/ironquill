@@ -7881,3 +7881,14 @@ between frames). Same inputs and seeds, so the raid, the takings, the call and e
 - The Steward's own rides and coalitions go the same way. A second RIDE is refused as ever; a warband cannot be called off.
 - Tools and checks, which draw no frames, work it out in the press (`WARPREP.later` false).
 - Check `tools/police/ride448.mjs` (sim) and its canary.
+## A raid on the hall never holds the game (27 Dec, changes no raid)
+A guild's raid on our hall, joint or not, and the Cult's was fought out whole in the hour it began: seconds with nothing
+drawn, the more so with many at home. Hordes and great beasts already began without their end (`sim/monraid.js monPrep`); now
+every raid on the hall does (`sim/vault.js startRaid`: `R.live.pend`). The same inputs, seed and steps, and it settles at the same moment.
+- **While it plays** its end is worked out ahead, 5 ms a frame; when it is watched, only as far as it is seen, so the frames go to the fight.
+- **Saved half way:** a save holds the raid's inputs and no half-played fight. Loaded, it is behind the clock (`monBehind`), and
+  `main.js` brings it up to now a slice a frame, behind the start page or the raid's own cover, before the clock moves on. Hordes too.
+- **Time away:** a raid under way, or one that begins meanwhile, is played a slice a frame behind the cover.
+- Raids under way in saves from before hold their end already and settle by it.
+- What the defenders are is copied as the raid begins: gear changed, a trait earned or a hero let go meanwhile alters nothing, as before.
+- Check `tools/police/ride448.mjs` `hall` (sim) and its canary.

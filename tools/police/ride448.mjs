@@ -6,8 +6,11 @@
 //           once (what main.js does when the hour that needs it comes): the same band, squads, Company, rival and feed
 //   press   sliced, the press itself plays no fight; the clock may not reach the hour that needs the end
 // Its canary: a slice that ends the raid by other inputs must be caught.
+// The same for a raid on our own hall, a guild's and the Cult's (hall; sim/vault.js startRaid, sim/monraid.js monPrep): it
+// begins with nothing fought, is saved and loaded half way with the work so far lost, is brought up to now in slices, and
+// settles at the same moment into the same guild, whatever its heroes wore or learned meanwhile. Its canary as above.
 import { F, ROOT } from './lib.mjs';
-const A = 'a raid worked out while the warband rides', at = 'src/sim/warband.js', imp = f => import(ROOT + '/src/sim/' + f);
+const A = 'a raid worked out while the warband rides', B = 'a raid on the hall worked out as it plays', at = 'src/sim/warband.js', imp = f => import(ROOT + '/src/sim/' + f);
 /* a guild of rank C, its Company and a squad at home, and a guild near it with its best out on the road (or everyone home) */
 export async function guild(call){
   const G = await imp('guild.js'), Ri = await imp('rivals.js'), Re = await imp('realm.js'), I = await imp('items.js'), {rng} = await imp('rng.js'), Tv = await imp('travel.js'), Sq = await imp('squads.js'), Wb = await imp('warband.js');
@@ -37,3 +40,26 @@ export async function sim(bent){ const out = [], say = m => out.push(F('error', 
     } finally { Wb.WARPREP.later = was; } }
   return out; }
 export async function canary(){ return (await sim(true)).some(f => /does not end as it does/.test(f.msg || f.text || '')) ? null : 'a raid ended by other inputs was not caught'; }
+/* a raid on the hall about to begin: the guild above, its attackers at the gate this very hour */
+async function besieged(cult){ const {g, q, Re} = await guild(false), V = await imp('vault.js'); q.heroes.forEach(h => { h.lv = 26; });
+  g.gold = 40000; for (const id of ['barracks', 'tavern', 'treasury']) g.rooms[id] = 2; const at = g.clock + Re.HOUR;
+  V.fixVault(g).plan = cult ? {cult: true, by: 'cult', name: 'The Ashen Cult', cols: ['#c33', '#222'], at, seen: g.clock} : {by: q.id, name: q.name, cols: q.banner.cols, at, seen: g.clock, tries: 0}; return {g, V, Re}; }
+const sorted = (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(z => [z, v[z]])) : v, copy = g => JSON.parse(JSON.stringify(g));
+/* what the raid's inputs still share with the guild: a change to it would reach the fight (colours aside: they are only drawn) */
+function shares(g, L){ const mine = new Set(), hit = []; const walk = (o, f, p) => { if (!o || typeof o !== 'object' || o === L) return; if (f(o, p) === false) return; for (const k in o) walk(o[k], f, p + '.' + k); };
+  walk(g, o => mine.has(o) ? false : (mine.add(o), true), ''); walk(L.inputs, (o, p) => { if (mine.has(o) && !/cols$/.test(p)) hit.push(p); }, ''); return hit; }
+export async function hall(bent){ const out = [], say = m => out.push(F('error', B, m, 'src/sim/monraid.js')), M = await imp('monraid.js'), now = Date.now; Date.now = () => 1798300000000;      /* (a record's own stamp, the same on both) */
+  try { for (const cult of bent ? [true] : [true, false]){ const what = cult ? 'the Cult\'s' : 'a guild\'s', {g: g0, V, Re} = await besieged(cult);
+    /* the clock a second at a time to the raid's settling, or to a moment of it */
+    const pass = (g, until, each) => { for (let k = 0; k < 4000 && (until == null ? g.realm.raids.live : g.clock < until); k++){ g.clock += 1; const hr = Math.floor(g.clock/Re.HOUR); while (g.realm.lastHour < hr) V.raidHour(g, ++g.realm.lastHour, []); V.raidDue(g); if (each) each(g); } return !g.realm.raids.live; };
+    const t0 = performance.now(); for (let k = 0; k < 4 && !g0.realm.raids.live; k++){ g0.realm.lastHour++; g0.clock = g0.realm.lastHour*Re.HOUR + 1; V.raidHour(g0, g0.realm.lastHour, []); } const began = performance.now() - t0, L = g0.realm.raids.live;
+    if (!L){ say(`The case of ${what} raid never begins: the check cannot set up its case.`); continue; }
+    if (!L.pend || L.result) say(`${what} raid on the hall is still fought out as it begins.`); if (began > 400) say(`The hour ${what} raid begins takes ${Math.round(began)} ms.`);
+    const sh = shares(g0, L); if (sh.length) say(`${what} raid still shares with the guild: ${sh.slice(0, 4).join(', ')}.`);
+    const a = copy(g0), b0 = copy(g0); M.monPrep(a, Infinity); const len = a.realm.raids.live.end - a.realm.raids.live.start; if (!pass(a)) say(`${what} raid never settles.`);
+    pass(b0, b0.clock + len/2, g => M.monPrep(g, 2, true)); if (!b0.realm.raids.live) { say(`${what} raid was over before it could be saved half way.`); continue; }
+    const b = copy(b0), away = copy(g0); if (bent) b.realm.raids.live.inputs.raiders.pop(); away.realm.raids.live.inputs.seed++; M.monPrep(away, 1, true);      /* (another raid begun: the work so far is gone, as it is when the game is loaded) */
+    if (b.realm.raids.live.pend){ if (!M.monBehind(b)) say(`Loaded half way, ${what} raid is not seen to be behind the clock.`); let n = 0, w = 0; while (M.monBehind(b) && n++ < 5000){ const t = performance.now(); M.monPrep(b, 5, true); w = Math.max(w, performance.now() - t); } if (n < 2 || M.monBehind(b)) say(`Loaded half way, ${what} raid is not brought up to now in slices.`); if (w > 400) say(`Bringing ${what} raid up to now holds the game ${Math.round(w)} ms at once.`); }
+    pass(b); if (JSON.stringify(a, sorted) !== JSON.stringify(b, sorted)) say(`Worked out in slices and loaded half way, ${what} raid does not end as it does in one go.`);  }
+  } finally { Date.now = now; } return out; }
+export async function hallCanary(){ return (await hall(true)).some(f => /does not end as it does/.test(f.msg || f.text || '')) ? null : 'a raid on the hall ended by other inputs was not caught'; }

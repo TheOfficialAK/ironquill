@@ -28,7 +28,6 @@ import { guildLevel, injured, lockSlotsAt, VAULT_LV, postBound, oldBeds } from '
 import { orderOf } from './muster.js';
 import { hasTrait } from './people.js';
 import { sellPrice, makeItem, starterKit } from './items.js';
-import { resolveRaid } from './run.js';
 import { bestiaryBonus } from './monsters.js';
 import { monHour, monInputs, monPrep, settleMon, monNeed } from './monraid.js';      // monsters at the hall (24 Dec)
 import { pickLine, fitted, raidNeed } from './defence.js';      // who holds the line (27 Dec)
@@ -165,7 +164,7 @@ export const raidWorth = g => exposedGold(g) + exposedItems(g).slice(0, 5).reduc
 export function raidHour(g, hr, away){
   const R = fixVault(g), RL = g.realm; if (!R || !RL.rivals) return;
   if (RL.war || rankIndex(RL.rank || 'F') >= 3) warHour(g);      // our raids on rival halls: scouts back, the warband's raid begun and settled, the Steward's look (iq-m5-276, sim/warband.js)
-  if (R.live && R.live.pend) monPrep(g, 0);      /* (a monster raid's end worked out at least as far as now) */
+  if (R.live && R.live.pend) monPrep(g, 0);      /* (the raid's end worked out at least as far as now) */
   if (!R.live) monHour(g, hr);
   if (R.live || R.justSettled){ R.justSettled = false; if (R.live && g.clock >= R.live.end) settleRaid(g); return; }      /* (settled already this hour by raidDue: the hour as it was) */
   if (R.plan){ if (R.plan.road && !R.plan.cult && !R.plan.mon) bellHour(g, R.plan, raidersAt(g), (RL.rivals.list || []).find(z => z.id === R.plan.by));      // the towns on their road ring their bells as they pass (words only: the raid's fight and hour unchanged)
@@ -349,7 +348,7 @@ export function raidDefenders(g, hour, away, foe, help){
   return home.map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
     const room = post === 'sleep' ? (built('barracks') ? 'barracks' : 'great') : h.duty === 'train' && built('yard') ? 'yard' : h.duty === 'build' && P ? P.room : h.duty === 'rest' && built('tavern') ? 'tavern' : 'great';
-    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: h.traits || [], mood: h.mood || 0, gear: clone(h.gear || {}), post, room, sub: h.sub || null, ...(turn.has(n) ? {res: turn.get(n)} : {}), ...clone({loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})};      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
+    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: (h.traits || []).slice(), mood: h.mood || 0, gear: clone(h.gear || {}), post, room, sub: h.sub || null, ...(turn.has(n) ? {res: turn.get(n)} : {}), ...clone({loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})};      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
   });
 }
 /* the Treasury's buildings in the Guild Quarter as the raid finds them (round 6, the user: "raids show the wings and
@@ -382,8 +381,7 @@ function startRaid(g, hr, away){
   Object.assign(inputs, {relics: fixRelics(g).shown.slice(), heads: (g.trophies || []).length, tguards: trophyGuardsAt(g, hr % 24)});      // the trophy hall: what stands in it and who holds its door (iq-m5-403)
   if (em) inputs.defenders.push(emParty(g));      /* Alastair, holding the great hall (sim/run.js turnOut, iq-m5-418; iq-m5-364: no counterweight) */
   inputs.home = stretched(inputs.home, inputs.defenders.length + inputs.wardens.length, raiders.length, P.joint ? 1 + P.joint.length : 1);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
-  const run = resolveRaid(inputs);
-  R.live = {last: !!P.last, inputs, start: g.clock, end: g.clock + run.result.time + 2, result: run.result, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
+  R.live = {last: !!P.last, pend: true, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
   if (P.joint){ feed(g, `${raidNames(P)} raid the hall together: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock, jraid: true}); }
   else feed(g, q.cult ? `The Ashen Cult assaults the hall: ${raiders.length} zealots at the gate!` : raiders.length > RAID_FORCE.party + 1 && RAID_FORCE.on ? `${q.name} raid the hall in force: ${forceWords(raiders.length, raiders[0] && raiders[0].name)} at the gate!` : `${q.name} raid the hall: ${raiders.length} raiders at the gate!`, {bad: true, col: q.banner.cols[0], rival: q.id, replay: g.clock});      // (replay: the line offers WATCH while the raid is on and WATCH REPLAY after, iq-m5-197)
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)

@@ -106,7 +106,7 @@ import { perfWords } from './view/perform.js';      // the follow card's words f
 import { lifeHour } from './sim/life.js';
 import { worldDay, postHour } from './sim/changes.js';
 import { roomT } from './sim/wreck.js';
-import { monPrep } from './sim/monraid.js';
+import { monPrep, monBehind } from './sim/monraid.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidReplays, raidRoad, raidDue } from './sim/vault.js';
 import { warReplay, poss, warPrep, warEdge, WARPREP } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { ridePaint, takeRide, RIDE } from './view/ridepaint.js';      // that hall painted while the warband rides there (iq-m5-425)
@@ -770,10 +770,12 @@ function epicFrame(){
   // a card waits for the player; the Charter's call is taken when it has waited long enough (only while watched)
   const C = epicCard(guild); if (C && epicWatched){ if (!epicCardAt) epicCardAt = performance.now(); else if (performance.now() - epicCardAt > EPIC_TUNE.card*1000){ answerCard(guild, null); epicCardAt = 0; } } else epicCardAt = 0;
 }
+/* a raid on the hall loaded half way: brought up to now a slice a frame, as raidView brings up the one on screen, before the clock moves on (sim/monraid.js monBehind) */
+const raidBehind = () => monBehind(guild) && !monPrep(guild, RAID_CATCH.ms, true) && monBehind(guild);
 function hallTime(){
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
-  if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
+  if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding || raidBehind()) return;      // a decision card open: time waits for the answer
   const k = campPace(); if (k > 1 && !hud.campFast && hud.modal) hud.note = {text: live() ? 'The Company sleeps: time runs faster while the night is quiet.' : 'The Company makes camp: time runs four times faster until it sets out again.', t: 0}; hud.campFast = k > 1;
   // while a raid is still being worked out the clock eases down short of the hour that needs it, never into a halt (sim/warband.js warPrep)
   if (speed) d = Math.min(d, Math.max(0, warEdge(guild) - (guild.clock || 0))*WARPREP.ease/(speed*PACE*k));
@@ -875,8 +877,8 @@ function beginAway(secs){
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.begin = {real, lived, from, end: catchUp.end, t: performance.now()};      // the policing (tools/police/away.mjs)
 }
 function awayStep(){
-  if (!warPrep(guild, AWAY_BUDGET)) return;      // (a raid still being worked out as you left, a slice a frame behind the cover)
-  const done = settleAway(catchUp, {clock: () => guild.clock || 0, now: () => performance.now(), live,
+  if (!warPrep(guild, AWAY_BUDGET) || !monPrep(guild, AWAY_BUDGET, true)) return;      // (a raid still being worked out, on a rival's hall or our own, a slice a frame behind the cover)
+  const done = settleAway(catchUp, {clock: () => guild.clock || 0, now: () => ((guild.realm.raids || {}).live || {}).pend ? Infinity : performance.now(), live,      /* (a raid begun meanwhile: this frame's settling ends, and the next ones play it, above) */
     // the contract that was under way when you left: tick by tick, the hall clock alongside
     stepLive: most => { let k = 0; while (k < most && !run.result){ step(run); noteHeard(run); k++; } run.events.length = 0; tickHall(guild, k*DT, outNames()); const ended = !!run.result; if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.ticks = (globalThis.__IQ_AWAY.ticks || 0) + k; if (ended) settleRun(); return {n: k, ended}; },
     advance,
@@ -1095,7 +1097,7 @@ function frameBody(now){
   if (finaleDue(guild) && !hud.war && !hud.watchScene && !(live() && hud.mode === 'run' && !(run && run.result)) && !hud.deciding) startFinale(false);      // at the next quiet moment (U2 A)
   if (speed && !paused && !hud.deciding) paceTick(FIGHT, fightSeen(), dt);
   hallTime();
-  if (((guild.realm || {}).raids || {}).live) monPrep(guild, 5);      /* (a monster raid's end worked out ahead, 5 ms a frame: sim/monraid.js) */
+  if (((guild.realm || {}).raids || {}).live && !fightSeen()) monPrep(guild, 5, true);      /* (a raid on the hall worked out ahead, 5 ms a frame: sim/monraid.js; watched, only as far as it is seen, so the frames are the fight's) */
   if (warEdge(guild) < Infinity) warPrep(guild, Math.min(WARPREP.max, Math.max(WARPREP.ms, dt*1000*(warEdge(guild) - (guild.clock || 0) < 5 ? WARPREP.fast : WARPREP.share))));      /* (the warband's raid worked out as it rides, a share of each frame) */
   tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
@@ -1324,7 +1326,7 @@ function startFrame(dt, now){
   if (!START.test) START.gate = cloud.gate ? {on: true, hold: cloud.holdWord, mode: cloud.mode, busy: cloud.mode === 'connecting' || !!cloud.signingIn, signingIn: !!cloud.signingIn, error: cloud.lastError || '', signIn: () => cloud.signIn(), retry: () => cloud.retry()} : null;
   if (catchUp && !paused){ awayStep(); if (catchUp && !START.test) startStep('chronicle', 1 - catchUp.left/Math.max(1e-6, catchUp.total)); }
   if (!START.test){ if (!cloud.gate) startDone('cloud');
-    if (!catchUp && (START.p.chronicle || 0) < 1){ startDone('chronicle'); startInfo(startSummary(guild)); }      // the save as it stands now: the backdrop follows it
+    if (!catchUp && (START.p.chronicle || 0) < 1 && !raidBehind()){ startDone('chronicle'); startInfo(startSummary(guild)); }      // the save as it stands now: the backdrop follows it
     else if (!catchUp && (START.p.view || 0) < 1 && !cloud.gate && warOnward(12)){ warming = true; try { frame(now); } finally { warming = false; } startDone('view'); } }      // the game's first frame, laid out unseen (the realm map's or a town's first paint is the slow one)
   if (healed && startReady()){ const S = healed.at; healed = null; startContinue(); if (S) for (const k of ['modal', 'follow', 'followSquad', 'watchScene', 'showResult']) if (S[k] !== undefined) hud[k] = S[k]; hud.note = {text: 'Your phone let go of the game\'s pictures, so they were drawn again. Nothing is lost.', t: 0}; }      // (view/heal.js: straight back to the same screen)
   guild.at = Date.now(); hud.hits = START.hits; hud.tick(dt);
