@@ -29,7 +29,7 @@ async function play(site, seed, weather, watch){
 /* the check itself on one contract: returns {bad, drawn, posed, kinds, worst} */
 export async function oneRun(site, seed, weather, o = {}){
   const W = await imp('src/view/waitfoes.js'), PA = await imp('src/sim/path.js'), LL = await imp('src/view/lairlife.js'), DT = .05;
-  const prev = new Map(), outT = new Map(), faceAt = new Map(); const pose = o.pose || W.waitPose, last = new Map(), lair = {seen: 0, woke: 0, up: 0, won: new Set(), down: []}; let bad = null, drawn = 0, posed = 0, worstJump = 0; const kinds = new Set();
+  const prev = new Map(), outT = new Map(), dark = new Map(), faceAt = new Map(); const pose = o.pose || W.waitPose, last = new Map(), lair = {seen: 0, woke: 0, up: 0, won: new Set(), down: []}; let bad = null, drawn = 0, posed = 0, worstJump = 0; const kinds = new Set();
   const run = await play(site, seed, weather, (run, RN) => {
     if (bad) return; const H = run.heroes.filter(h => h.alive && !h.downed);
     if (run.state === 'won' && !run.result) for (const h of run.heroes){ const P = LL.wonPose(run, h); if (P) lair.won.add(P.work); }
@@ -41,7 +41,9 @@ export async function oneRun(site, seed, weather, o = {}){
       if (!inSight){ const t = (outT.get(f) || 0) + DT; outT.set(f, t); const rising = a0 != null && a > a0 + 1e-9;
         if (rising || t > 1/W.WAIT.ease + .1){ bad = `${f.name} drawn waiting at ${a.toFixed(2)} out of the party's sight (reach ${R.toFixed(1)}, ${rising ? 'rising' : t.toFixed(2) + ' s'}; floor ${run.floorIdx + 1}, ${Math.round(run.t)} s in)`; return; } }
       else outT.delete(f);
-      if (L && a > .5 && inSight && !H.some(h => Math.hypot(h.x - f.x, h.y - f.y) < R0 && PA.los(run.d, f.x, f.y, h.x, h.y)) && !LL.seenCells(run)[Math.floor(f.y)*run.d.W + Math.floor(f.x)]){ bad = `${f.name} drawn waiting on floor that is not drawn (floor ${run.floorIdx + 1}, ${Math.round(run.t)} s in)`; return; }
+      if (L && a > .5 && inSight && !H.some(h => Math.hypot(h.x - f.x, h.y - f.y) < R0 && PA.los(run.d, f.x, f.y, h.x, h.y)) && !LL.seenCells(run)[Math.floor(f.y)*run.d.W + Math.floor(f.x)]){
+        const t = (dark.get(f) || 0) + DT; dark.set(f, t); if (a0 != null && a > a0 + 1e-9 || t > 1/W.WAIT.ease + .1) bad = `${f.name} drawn waiting on floor that is not drawn (floor ${run.floorIdx + 1}, ${Math.round(run.t)} s in)`; if (bad) return; }      // (one that gave up the chase out there fades like any other gone from sight: the same moment to do it in, 449)
+      else dark.delete(f);
       if (f === L && a > .5 && !(f.stunT > run.t) && Math.hypot(f.x - f.px, f.y - f.py) <= .002){ const P = pose(run, f, run.t, {props: run.d.props}); lair.seen++; last.set(f, {t: run.t, a, work: P && P.work}); if (!P || !/^(master|heed)$/.test(P.why)){ bad = `${f.name}, a ${f.boss ? 'master' : 'lieutenant'}, waits as a common guard does (${P ? P.why : 'no pose'}; floor ${run.floorIdx + 1}, ${Math.round(run.t)} s in)`; return; } }
       if (a > .5){ const P = pose(run, f, run.t, {props: run.d.props}); if (P){ posed++; kinds.add(P.why + ':' + (P.work || 'idle'));
           if (P.face){ const fc = W.waitFacing(f, P.face, run.t), F0 = faceAt.get(f); if (!F0 || F0.f !== fc){ if (F0 && run.t - F0.t < W.WAIT.hold - 1e-6){ bad = `${f.name} turned twice within ${(run.t - F0.t).toFixed(1)} s while waiting`; return; } faceAt.set(f, {f: fc, t: run.t}); } } } } } });
