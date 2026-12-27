@@ -125,6 +125,8 @@ export function beginLeave(map, A, ws, o){
     try { A.prep && A.prep(w); } catch (e) {}
     w.leave = {grp, k, slot: slots[k % slots.length], state: 'go', words: LEAVE_WORDS.break}; w.path = null; w.wait = 0; w.task = null; w.next = null; w.dance = 0; if (w.anim){ w.anim.work = null; w.anim.atk = 0; } });
   grp.pace = Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk));      // (after breaking off: a carried hero is on their feet now, helped along)
+  if (A.own){ grp.A = A; G.road = G.beyond = null; }      /* (a way out that is not the place's gate, view/footlife.js: gone at its end, no road beyond) */
+  if (!list.length) map._leaveAt = 0;      /* (nobody was on the way: the last tick's time is an older group's, and the next to go would read as unseen and vanish) */
   list.push(grp); if (LEAVE_LOG.on) LEAVE_LOG.groups.push({id: grp.id, who: grp.who, n: order.length, kind: 'leave', gatheredAt: null, outAt: null});
   if (order.length > 1) talk(A, grp, 'gather', order[0]);
   return true;
@@ -151,6 +153,7 @@ export function beginArrive(map, A, ws, o){
   } else {
     grp.capT = LEAVE.arriveCap + d0 + order.length*gap;
     order.forEach((w, k) => { w.x = w.px = from[0]; w.y = w.py = from[1]; w.fadeK = 0; w.leave = {grp, k, slot: slots[k % slots.length], state: 'wait', words: LEAVE_WORDS.arrive, at: d0 + k*gap}; w.path = null; w.wait = 0; }); }
+  if (!list.length) map._leaveAt = 0;
   list.push(grp); return true;
 }
 /* the squads coming home at once, each its own group (keyOf(w): the squad's or the Company's name), one after another */
@@ -229,12 +232,12 @@ export const LEAVE_TALK = {gather: .55, wait: .5, go: .6, hurt: .8, arrive: .5, 
 function talk(A, grp, kind, w){ if (!A.say || !w || w.asleep || w.lying || !(grp.members || []).some(q => q !== w && !q.asleep && !q.lying && Math.hypot(q.x - w.x, q.y - w.y) < 6)) return;      /* (with one of them near enough to hear, iq-m5-431) */
   const S = grp.said || (grp.said = {}); if (S[kind]) return; S[kind] = true;
   if (Math.random() >= (LEAVE_TALK[kind] || .5)) return; const k = grp.who === 'letgo' ? 'letgo' : String(grp.who || '').startsWith('r') && kind !== 'hurt' ? 'rival' : kind; try { A.say(w, leaveLine(k)); } catch (e) {} }
-export function leaveTick(map, A, dt){
+export function leaveTick(map, A0, dt){
   const list = map._leave, nowT = typeof performance !== 'undefined' ? performance.now() : Date.now(), gap = map._leaveAt ? nowT - map._leaveAt : 0; map._leaveAt = nowT; if (!list || !list.length) return;
   // (13 Nov, the user: Brynja and Wren still walking out of the Quarter when the Company was halfway to Millbrook): a map not
   // ticked for a while (looked away from, the app put away) never resumes a gathering left half done; they are simply gone
-  const seen = looking(map) && gap <= LEAVE.seen*1000, inView = A.inView || (() => true);
-  for (const grp of list.slice()){
+  const seen = looking(map) && gap <= LEAVE.seen*1000, inView = A0.inView || (() => true);
+  for (const grp of list.slice()){ const A = grp.A || A0;
     grp.t += dt; const G = grp.G, M = grp.members.filter(w => !A.has || A.has(w)); grp.members = M;
     if (!M.length){ list.splice(list.indexOf(grp), 1); continue; }
     // not looked at any more (the player went elsewhere), or past the cap: the rest go as the map would have them go

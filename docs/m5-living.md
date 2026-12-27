@@ -7821,6 +7821,18 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 ## iq-m5-445: the release's own changes (27 Dec)
 - 443's festivals, 444's other events and 445's camps joined onto 442 and gone live as one build. Nothing in 438 to 442 touches the files they change; the offline shell and the docs clashed, both sides kept.
 
+## The tower's Foot (447, view only)
+`src/view/footlife.js`. Before it the Foot had a small town's people spread over a camp, a guild's hero stood by its tent
+while up the tower, and nobody used the stair, the lift or the stone. Now who is there is read from the guilds' own trips
+(`whoIsHere`): a party about to climb gathers before the stair and goes up it, one just down comes out of the door, the
+Company too, its hurt by the lift. Six nameless Keepers' hands work the door, the stair's loads, the lift and the stone.
+On a record's day a ring stands round it and the mason cuts; of an evening a line at the cook tent and people at the fires;
+by night the guilds' own are in their tents and the lift rests on the ground. The lift is painted once in four parts (a
+pixel at a time it cost a third of the camp's draws). Talk: `foot_life`, five situations. Nothing in the save, no sim change.
+Found with it, for every town (`view/leave.js`): the second party to leave a place being looked at vanished where it stood,
+as the leaving's clock was last read when the first had gone; now it starts afresh.
+Check `node tools/police/foot447.mjs` (the last line its canary, which must find faults).
+
 ## Bosses' lairs (446, view only)
 `src/view/lairlife.js`. Before it a waiting master stood as any guard does and was drawn only from where it notices the
 party, so it was hardly ever seen waiting. Now a hero with a clear line to a waiting master or lieutenant glimpses its whole
