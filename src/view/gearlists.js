@@ -80,7 +80,7 @@ export function anvilWords(G){
   if (!F.queue.length) return {title: 'THE ANVIL IS COLD', body: `Nothing on the queue. Choose a piece below to work on${sp ? '' : '; nobody works the anvil yet'}.`};
   const j = working[0], more = rest ? ` ${rest === 1 ? 'One more job' : rest + ' more jobs'} queued.` : '';
   if (!j) return {title: 'THE ANVIL WAITS', body: `Every job is for gear out with its wearer: the forge starts when they are home.${more}`};
-  if (!sp) return {title: `ON THE ANVIL: ${VERB[j.kind] || RECIPES[j.kind].name.toUpperCase()} ${jobName(G, j).toUpperCase()}`, body: `Nobody works it yet: a hero on Smith duty, a journeyman or a master would.${more}`};
+  if (!sp) return {title: `ON THE ANVIL: ${VERB[j.kind] || RECIPES[j.kind].name.toUpperCase()} ${jobName(G, j).toUpperCase()}`, body: `Nobody works the anvil yet: a hero on Smith duty, a journeyman or a master would.${more}`};
   const end = (G.clock || 0) + j.left/(sp*FX.fast), when = readyWord(G, end), two = working[1] ? ` The second hearth works ${jobName(G, working[1])}.` : '';
   return {title: `ON THE ANVIL: ${VERB[j.kind] || RECIPES[j.kind].name.toUpperCase()} ${jobName(G, j).toUpperCase()}`, body: `Done ${when.startsWith('tomorrow') ? when : 'at ' + when}.${two}${more}`}; }
 

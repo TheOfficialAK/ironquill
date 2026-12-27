@@ -137,7 +137,7 @@ const DEPTH_TIE = .2;
    so whoever walked by behind the high seat sent him to their own place in the order, behind his chair, until they had
    passed. 435 keeps whoever sits or lies at their own place; now nobody on their feet either is taken across a piece that
    overlaps them on the screen (a table, a stall, a well). TIE.pieces false for the canary of tools/police/tie437.mjs */
-export const TIE = {pieces: true};
+export const TIE = {pieces: true, seated: true};
 const bodyBox = m => { const w = Math.max(6, (m.box[2] - m.x - 6)/3); return [m.x - w, m.y - 3.6*w, m.x + w, m.y + 4]; };
 const meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const RANK = new WeakMap(); let RF = 0;      // each person's place in the order the last time they were drawn
@@ -177,5 +177,16 @@ export function peopleOrder(D){
           D[w++] = E[out[q]]; }
         for (; z <= idx[n - 1]; z++) if (!own.has(z)) D[w++] = span[z - idx[0]]; }
       j = k + 1; }
-    if (TIE.pieces){ RF++; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover && !q.laid && typeof q.u === 'object') RANK.set(q.u, {f: RF, r: i}); } } }
+    if (TIE.pieces){ if (TIE.seated) bySitters(D); RF++; for (let i = 0; i < D.length; i++){ const q = D[i][3]; if (q && q.u && !q.cover && typeof q.u === 'object') RANK.set(q.u, {f: RF, r: i}); } } }
   return D; }
+/* And beside somebody sitting down, sat or getting up (445; the anti-flicker probe of 27 Dec, two townsfolk by a stall): whoever
+   is on a seat keeps exactly their place against it, so anyone on their feet within DEPTH_TIE of them went by a hair's depth
+   and by who they are in turn as the sitter slid on or off, in front, behind and in front again within a second. The one on
+   their feet now stays the side of the sitter they were last drawn, as two on their feet do; the sitter never moves, and
+   nobody is taken past a piece that overlaps them or past anybody else */
+function bySitters(D){
+  for (let i = 0; i < D.length; i++){ const S = D[i][3]; if (!S || !S.u || !S.laid || S.cover || !S.box) continue; const RS = RANK.get(S.u); if (!RS || RS.f !== RF) continue; const bs = bodyBox(S);
+    for (const step of [-1, 1]) for (let j = i + step; j >= 0 && j < D.length && Math.abs(D[j][0] - D[i][0]) < DEPTH_TIE; j += step){ const q = D[j][3]; if (!q || !q.u || q.cover){ continue; } if (q.laid || !q.box) break;
+      const R = RANK.get(q.u), b = bodyBox(q); if (!R || R.f !== RF || (R.r < RS.r) === (j < i) || !meets(b, bs)) break;
+      let ok = true; for (let m = j - step; m !== i && ok; m -= step){ const it = D[m], o = it[3] && it[3].ob || it[2]; if (o && meets(b, o)) ok = false; } if (!ok) break;
+      const e = D[j]; D.splice(j, 1); D.splice(i, 0, e); i -= step < 0 ? 1 : -1; break; } } }

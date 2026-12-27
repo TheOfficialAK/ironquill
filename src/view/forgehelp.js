@@ -136,7 +136,9 @@ export function heroTab(hud, g, x, y, w, o){
     T(g, fit('OTHERS', bw - 2), cx + bw/2, y + 17, on ? GOLD : CREAM, 'center'); T(g, '›', cx + bw/2, y + 29, GOLD, 'center'); hud.hits.push({x: cx, y, w: bw, h: FACE_H, fn: () => { m.fpick = !m.fpick; m.pg = null; }, tip: 'forgeOthers'}); }
   if (m.fpick) return {B: pickHero(hud, g, x, w, n, co), ly: y + FACE_H + 6};
   let ly = y + FACE_H + 6;
-  { const F = fixForge(G); if (F.queue.length){ const A = anvilWords(G), t = fit(A.body, iw - 12), a = T(g, t, X, ly, DIM); T(g, '›', X + a + 5, ly, GOLD); hud.hits.push({x: X - 2, y: ly - 5, w: iw + 4, h: 18, fn: () => { m.tab = 'forge'; }, tip: 'forgeQueue'}); ly += 14; } }
+  /* (what is on the anvil: whole, over as many lines as it takes, its row a thumb's height) */
+  if (fixForge(G).queue.length){ const L = wrap(anvilWords(G).body, iw - 14), rh = Math.max(28, L.length*10 + 10), ty = ly + Math.round((rh - L.length*10)/2); L.forEach((l, i) => T(g, l, X, ty + i*10, DIM)); T(g, '›', X + iw - 8, ly + Math.round(rh/2) - 5, GOLD);
+    hud.hits.push({x: X - 2, y: ly, w: iw + 4, h: rh, fn: () => { m.tab = 'forge'; }, tip: 'forgeQueue'}); ly += rh + 2; }
   const J = forgeHelp(G, n), small = q => !q.ward && (q.span ? q.span.hi/2 : q.gain) < SMALL, pick = J.find(q => q.id === m.hj) || J[0], ln = (t, col, tip, gap) => B.push(hud.tb(g, t, X, iw, col, gap || 0, tip));
   B.push(...orderBlocks(hud, g, x, w, j => j.who === n || (at => at && at.where === n)(j.fid && findItem(G, j.fid))));
   if (!pick){ ln(`The forge can do nothing more for ${first(n)} now. Every piece they wear is as good as it gets here.`, CREAM, 'forgeHero', 6); }
