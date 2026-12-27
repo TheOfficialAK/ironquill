@@ -37,7 +37,7 @@ const VIEWS = new Map();
 export function outside(way, band, n, hour){ const step = way === 'roots' || hour >= 8 && hour < 16.5 ? 0 : hour >= 20.5 || hour < 4.5 ? 1 : Math.floor(hour*2), high = way === 'roots' ? 0 : Math.min(4, Math.floor((n - 1)/20)), key = way + (way === 'roots' ? band : high); let V = VIEWS.get(key); if (V && V.step === step) return V.cv;
   const W = TOWERLIFE.W, H = TOWERLIFE.H; if (!V){ if (VIEWS.size > 3) VIEWS.delete(VIEWS.keys().next().value); const cv = document.createElement('canvas'); cv.width = W; cv.height = H; V = {cv}; VIEWS.set(key, V); }
   V.step = step; const g = V.cv.getContext('2d'), im = g.createImageData(W, H), D = im.data, put = (x, y, c) => { const i = (y*W + x)*4; D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = 255; };
-  if (way === 'roots') deepView(put, W, H, DEEP[band] || DEEP.roothalls, band.length*7 + band.charCodeAt(0)); else skyView(put, W, H, hour, high); g.putImageData(im, 0, 0); return V.cv; }
+  if (way === 'roots') deepView(put, W, H, DEEP[band] || DEEP.roothalls, band.length*7 + band.charCodeAt(0)); else skyView(put, W, H, hour, high); g.putImageData(im, 0, 0); V.cv.step = step; return V.cv; }
 /* the realm from the Spire: a sky in quiet steps, far ranges, the land small below them in fields, woods and a river, all
    going to haze; the higher the floor the lower the land lies and the more of it is under cloud */
 function skyView(put, W, H, hour, high){ const [top, low] = skyAtH(hour), day = dayK(hour), hz = Math.round(24 - high*2), night = [16, 20, 40], haze = mix(low, [214, 222, 230], .3*day);
@@ -72,12 +72,16 @@ const D3 = (D, i, v, a) => { D[i] = v; D[i + 1] = v; D[i + 2] = Math.min(255, v 
 
 /* ---- what is drawn behind and on the far wall: [{key, f, box}] for the world's depth order (view/world.js) */
 const SILLS = new WeakMap();
+/* the piece of the view behind one gap, cut along the foot of the wall so none of it lies over the hall's floor */
+function behind(K, O, V, sx, sy){ if (O.from === V && O.step === V.step) return O.cut; const [bx, by, bw, bh] = O.box, cv = O.cut || document.createElement('canvas'); cv.width = bw; cv.height = bh; const g = cv.getContext('2d'); O.high = bh;      /* (drawlint: painted once a gap and kept on it) */
+  g.drawImage(V, sx, sy, bw, bh, 0, 0, bw, bh); for (let k = -80; k <= 80; k++){ const [x, y] = faceAt(K, O.th + O.half*k/40, 0), X = Math.floor(x - bx), Y = Math.round(y - by); if (X < -2 || X > bw || Y >= bh) continue; g.clearRect(X, Math.max(0, Y), 2, bh); O.high = Math.min(O.high, Math.max(1, Y)); }
+  O.from = V; O.step = V.step; return O.cut = cv; }
 export function towerWall(g, run, K, now, hx, hy, exp){ const out = [], d = run.d, w = run.where, T = TOLD.get(d) || {hour: 12, been: []}, roots = w.way === 'roots';
   const seen = th => exp[Math.floor(K.cy + Math.sin(th)*(K.R - .5))*d.W + Math.floor(K.cx + Math.cos(th)*(K.R - .5))];
   for (const O of K.holes || []){ if (!O.box || !seen(O.th)) continue; const [bx, by, bw, bh] = O.box, x = hx + bx, y = hy + by; if (x > g.canvas.width || y > g.canvas.height || x + bw < 0 || y + bh < 0) continue;
     const V = outside(roots ? 'roots' : 'spire', w.crest || w.band, w.n, T.hour), sx = Math.max(0, Math.min(V.width - bw, Math.round(V.width/2 + O.at*64 - bw/2))), sy = Math.max(0, Math.min(V.height - bh, O.sy));
-    out.push({key: O.key, f: () => { g.drawImage(V, sx, sy, bw, bh, x, y, bw, bh); if (roots) return; const C = clouds(), o = Math.floor(now*TOWERLIFE.drift + O.at*90 + w.n*37) % C.width, u = ((o + sx) % C.width + C.width) % C.width, a = g.globalAlpha, w1 = Math.min(bw, C.width - u); g.globalAlpha = a*(.3 + .55*dayK(T.hour));
-      g.drawImage(C, u, sy, w1, bh, x, y, w1, bh); if (w1 < bw) g.drawImage(C, 0, sy, bw - w1, bh, x + w1, y, bw - w1, bh); g.globalAlpha = a; }});
+    const cut = behind(K, O, V, sx, sy); out.push({key: O.key, f: () => { g.drawImage(cut, x, y); if (roots) return; const C = clouds(), o = Math.floor(now*TOWERLIFE.drift + O.at*90 + w.n*37) % C.width, u = ((o + sx) % C.width + C.width) % C.width, a = g.globalAlpha, w1 = Math.min(bw, C.width - u); g.globalAlpha = a*(.3 + .55*dayK(T.hour));
+      g.drawImage(C, u, sy, w1, O.high, x, y, w1, O.high); if (w1 < bw) g.drawImage(C, 0, sy, bw - w1, O.high, x + w1, y, bw - w1, O.high); g.globalAlpha = a; }});
     if (!roots) out.push({key: O.front, f: () => birds(g, run, O, now, hx, hy, dayK(T.hour))}); }
   T.been.forEach((B, i) => { const th = (K.hang || [])[i]; if (th == null || !seen(th)) return; const [px, py] = faceAt(K, th, 47), key = K.cx + K.cy + (Math.cos(th) + Math.sin(th))*K.Ri + .8;
     out.push({key, f: () => { const x = Math.round(hx + px) - 5, y = Math.round(hy + py); g.fillStyle = '#2a2024'; g.fillRect(x - 1, y - 1, 13, 1); g.fillRect(x + 5, y - 3, 1, 2); flagAt(g, x, y, B.A.design, B.A.cols, 9, 15, 0, 'hang'); }}); });

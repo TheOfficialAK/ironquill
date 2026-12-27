@@ -7880,3 +7880,4 @@ ended. Each floor begins at another of its band's pieces, so two floors running 
 - Talk: each layout's Keeper greets in their own way, otherwise to those who have been higher, and says good night (counts only: two of each a layout).
 - Timing: a scene there takes as long as on the old map or a second more (haven 44 s against 42 to 43, after a floor 35 against 35), so no climb is quicker. Fights, budgets and pay are untouched.
 - Saves: nothing new is kept. A climb begun before this plays its scene in hand on the old map and the next on the stair.
+- With it, on the floors too: the land seen through a gap is cut along the wall's foot (`view/towerlife.js behind`, kept once a gap); on a wall that turns away it had lain in a square over the floor.
