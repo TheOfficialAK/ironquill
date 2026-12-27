@@ -7854,7 +7854,7 @@ saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools
 `readable447.py`: run it again if the atlas is rebuilt), the rest models in `src/view/propart.js` and `src/view/more/`.
 Nothing added or moved; the atlas is the same size.
 
-## The days before and after the Ashfall War (451, view only)
+## The days before and after the Ashfall War (450, view only)
 `src/view/warcamp.js`, `src/view/warmap.js`. Before it the war was a line in the feed, then the fight. Now, from the yes to the
 setting out, a ground outside Highmoor's gate fills as the companies the war really has ride in by the lane, pitch their
 tents, drill, eat and sleep; at most 78 people. For six days after it the same ground: the hurt at the cots with their kin, the
