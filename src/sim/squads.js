@@ -22,7 +22,7 @@ import { famsOf } from './settings.js';
 import { FAMILIES, familyProgress } from './monsters.js';
 import { cultThreat } from './cult.js';
 import { heroWage } from './steward.js';      // (a wage by level: what a squad's purse pays)
-import { startOf, settle } from './guild.js';
+import { startOf, settle, stewardEquip } from './guild.js';
 import { contractOpts } from './trip.js';
 import { isRift, squadRift, riftInTime } from './rifts.js';      // Hollow Rifts (M6.5)
 import { resolveContract } from './away.js';
@@ -411,6 +411,7 @@ export function squadsHour(g, know){
     // rest stays home for this contract (a front kept)
     if (q.members.some(n => g.heroes[n] && !wc.has(n) && !fit.includes(n))) continue;
     fit = healedParty(g, q, fit); if (gearHold(g, fit)){ if (globalThis.__IQ_GEARSKIP) globalThis.__IQ_GEARSKIP.n++; continue; }      // worn gear mended before the next contract (sim/wear.js; the dice drawn first, so a squad's stream is as it was)
+    if ((g.stash || []).length) stewardEquip(g, true);      // what the stash holds for them goes on before they leave (452; the user: "so many of my guild members wearing uncommon or below")
     let site = mark ? pickNear(g, q, mark.at, r) : pickFor(g, q, r, order); if (!site) continue;
     const urg = order === 'contracts' ? urgentFor(g, q) : null; if (urg) site = urg; const cq = order === 'contracts' && !urg ? campQuestFor(g, q) : null; if (cq) site = cq; const lt = order === 'contracts' && !urg && !cq ? lootForSquad(g, candidates(g, q)) : null; if (lt) site = lt;      // (a town quest the Company left for them, 24 Dec) an urgent notice taken up on purpose (iq-m5-327)
     // or work of their own from a town's notice board (iq-m5-071): on its own stream, so the contracts' dice are as they were;

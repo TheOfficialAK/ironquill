@@ -522,15 +522,17 @@ export function equip(g, uid, name, steward){
   if (steward) delete it.pinned; else choose(g, name, sl);
   return sl;
 }
-/* before each contract the Steward puts clear upgrades from the stash on the heroes (over a piece you chose, only what came in later) */
+/* the Steward puts clear upgrades from the stash on the heroes at the hall (over a piece you chose, only what came in later):
+   as the Company sets out, and (home, 452) as a squad sets out and once a day. Until then only the Company's setting out
+   did it, so squads, seldom home at that moment, and new recruits kept common and uncommon pieces for weeks */
 /* the feed's line for what the Steward fitted, naming the gain in the card's own words (iq-m5-170) */
 const gainWord = F => F.main ? gainText(F) : '';      // (one wording with the dungeon's log, sim/items.js gainText)
-export function fitLine(done){
+export function fitLine(done, home){
   const one = d => `${the(d.nm)} on ${d.name}${gainWord(d.F)}`;
   if (done.length === 1) return `The Steward fitted ${one(done[0])}${done[0].old ? `; ${the(done[0].old)} went to the stash` : ''}.`;
   const shown = done.slice().sort((a, b) => b.F.gain - a.F.gain).slice(0, 3).map(one), more = done.length - shown.length;
-  return `The Steward fitted ${done.length} upgrades from the stash before the contract: ${shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0]}${more ? `, and ${more} more` : ''}.`; }
-export function stewardEquip(g){ wearOrders(g);      // (your own orders first, 433)
+  return `The Steward fitted ${done.length} upgrades from the stash ${home ? 'at the hall' : 'before the contract'}: ${shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0]}${more ? `, and ${more} more` : ''}.`; }
+export function stewardEquip(g, home){ wearOrders(g);      // (your own orders first, 433)
   let n = 0; const done = []; const away = new Set(awayNames(g));      // the stash is at the hall: nobody away from it is fitted from it (goods travel, sim/pack.js)
   // the founders first, then seats 5 and 6, then the rest (iq-m5-324b, the user's standing rule); what is an upgrade for one
   // of the Company is held for them, away or not, and nobody else takes it (sim/gearfirst.js)
@@ -550,7 +552,7 @@ export function stewardEquip(g){ wearOrders(g);      // (your own orders first, 
   if (fitMode(g) !== 'none') for (const it of (g.stash || []).filter(i => i.keepsake && !i.keepFor)){
     for (const name of gearOrder(g)){ const hero = g.heroes[name]; if (!hero || away.has(name) || !keepSlotsFor(hero.lv || 1).some(s => !hero.gear[s])) continue;
       if (equip(g, it.uid, name)){ n++; note(g, `${it.name} is ${name}'s to carry now.`); } break; } }
-  if (n){ if (done.length) note(g, fitLine(done)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
+  if (n){ if (done.length) note(g, fitLine(done, home)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
   return n;
 }
 /* the Steward plans by sets (iq-m5-303, the Armoury Plan's G7): for each set the guild could put on them whole from the

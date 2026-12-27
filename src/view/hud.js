@@ -1925,7 +1925,7 @@ export class Hud {
     { const it = this.sel && G.stash.find(q => q.uid === this.sel); if (it){ this.stashPiece(g, it, x, y, w, h); return; } if (this.sel) this.sel = null; this.keepMode = null; }
     let ly = y + 8; const nUp = upgradesWaiting(G), FM = fitMode(G);
     { const title = nUp ? `${nUp === 1 ? 'ONE UPGRADE' : nUp + ' UPGRADES'} WAITING` : G.stash.length ? 'NO UPGRADE WAITS' : 'THE STASH IS EMPTY';
-      const body = nUp ? ({all: 'The Steward gives them out before the next contract. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
+      const body = nUp ? ({all: 'The Steward gives them out each day to whoever is at home, and before anyone sets out. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
         : G.stash.length ? 'Nothing here betters what a hero wears. A tap on a piece keeps it for a hero, sells or salvages it.' : 'Whatever the Company and the squads bring home that nobody wears ends up here.';
       ly += headBox(this, g, x, ly, w, title, body, 'stash') + 5; }
     // the chips by slot, each with its count

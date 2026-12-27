@@ -43,7 +43,7 @@ export const packCap = g => { const r = Math.max(0, rankIndex(((g && g.realm) ||
 export const PACK_TIPS = {
   pack: {title: 'The Company\'s pack', what: 'What the Company carries on its travels: gear, gems and anything else it bought or found away from the hall.', forWhat: 'It is unpacked into the hall\'s stash when the Company gets home (gear into a forward camp\'s stash when it rests there). Raiders at the hall cannot touch it.'},
   packLoad: {title: 'The pack\'s load', what: `The pack holds ${PACK.gear} pieces of gear and ${PACK.gems} gems at rank F, ${PACK.perRank.gear} more pieces and ${PACK.perRank.gems} more gems with every rank.`, forWhat: 'When it is full, the Company sells what nobody can use in a market town and pays a carrier to take the rest home; with no gold for one, the poorest is salvaged on the road. Nothing is left behind, and a legendary is never sold.'},
-  wornAtOnce: {title: 'Worn at once', what: 'A piece that is better than what a member of the Company wears goes straight on them.', forWhat: 'Upgrades for heroes at the hall wait in the pack until the Company is home.'},
+  wornAtOnce: {title: 'Worn at once', what: 'A piece that is better than what a member of the Company wears goes straight on them.', forWhat: 'Upgrades for heroes at the hall go home with a carrier once there are three of them, or wait in the pack until the Company is home.'},
   cabinet: {title: 'The archive\'s cabinet', what: 'Where the curios the Company brings home are shelved, each with a line of where it came from.', forWhat: 'A full set of a region\'s curios will give a small lasting boon there.'}};
 
 export function fixPack(g){
@@ -165,6 +165,15 @@ export function fitPack(g){
   logIt(g, `The pack was full and there was no gold for a carrier: ${drop.length === 1 ? the(drop[0].name) : `${drop.length} of the poorest pieces`} salvaged on the road for ${matList(mats)}.`);
 }
 const matList = m => listOf(Object.entries(m).filter(([, n]) => n > 0).map(([k, n]) => matWords(k, n, MATERIALS))) || 'nothing';
+/* what heroes away from the Company would wear goes home without waiting for a full pack (452; the user, 27 Dec: "so many of
+   my guild members wearing uncommon or below even though the company farms so many rares"): from HOME.least such pieces a
+   carrier takes them, one every HOME.days at most, never out of a dungeon or an epic; at a forward camp its own messenger does */
+export const HOME = {least: 3, days: 3};
+export function sendHome(g){ const T = g.realm.trip, P = fixPack(g), day = dayNo(g); if (!companyAway(g) || T.phase === 'delve' || T.phase === 'epic' || day - (P.homeDay ?? -HOME.days) < HOME.days) return 0;
+  const with_ = withCompany(g), whole = holdsOf(g).sets, go = gearIn(P).filter(it => { if (keptFor(g, it) || it.maker || whole.has(it.uid)) return false; const W = wantedWho(g, it); return W && W.who && !with_.includes(W.who); }); if (go.length < HOME.least) return 0;
+  const spot = companySpot(g), fee = carrierFee(g, spot); if (g.gold < fee*4) return 0;
+  P.homeDay = day; P.items = P.items.filter(it => !go.includes(it)); for (const it of go) noteFate(it, 'carrier', {who: wantedWho(g, it).who}); sendCarrier(g, spot, go, fee); P.sent += go.length;
+  logIt(g, `A carrier takes ${go.length} pieces home from ${placeName(spot)} for ${fee} gold: heroes of the guild will wear them.`); return go.length; }
 /* the Company rests in a town with a market to sell (14 Dec, sim/camps.js campReturn): what nobody can use is sold there, its
    gems taken out first; returns the pieces sold */
 export function sellUseless(g, place){
