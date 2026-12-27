@@ -160,6 +160,12 @@ export const cyl = (cx, cy, r, z0, z1, m, o) => cone(cx, cy, r, r, z0, z1, m, o)
 /* an ellipsoid (rx, ry tiles, rz px) */
 export function ell(cx, cy, cz, rx, ry, rz, m, o){ return Object.assign({k: 'ell', c: V(cx, cy, cz), r: [rx*K, ry*K, rz], bb: [cx - rx, cy - ry, cz - rz, cx + rx, cy + ry, cz + rz], m}, o || {}); }
 /* a rod from p to q (tiles, tiles, px) of radius r (px) */
+/* the seams and folds of a tent's cloth down both sides of its ridged roof (447): thin rolls standing a little proud, every
+   other one a fold that dies out part way down, so a guild's tent reads as cloth over a pole and not a slate roof */
+function tentFolds(x0, y0, x1, y1, z0, z1, ax, m, n){ const s = [], X = ax === 'x', a0 = X ? x0 : y0, a1 = X ? x1 : y1, c0 = X ? y0 : x0, c1 = X ? y1 : x1, mid = (c0 + c1)/2;
+  for (let k = 1; k < n*2; k++){ const a = a0 + (a1 - a0)*k/(n*2), f = k % 2 ? .45 + .3*(k*7 % 5)/5 : 1, dip = 1.5*Math.sin(Math.PI*k/(n*2)); for (const c of [c0, c1]){ const e = mid + (c - mid)*f, z = z1 + (z0 - z1)*f, p = (q, zz) => X ? [a, q, zz] : [q, a, zz], j = (k % 2 ? .1 : 0)*(k % 4 - 2);
+    s.push(rod(p(mid + (c - mid)*.06, z1 - .6 - dip), X ? [a + j, e, z + .7] : [e, a + j, z + .7], k % 2 ? .6 : .8, m, {noLine: true, noShadow: true})); } }
+  return s; }
 export function rod(p, q, r, m, o){ const P = V(...p), Q = V(...q), a = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], L = Math.hypot(...a), rt = r/K;
   return Object.assign({k: 'rod', p: P, a: a.map(v => v/L), L, r, bb: [Math.min(p[0], q[0]) - rt, Math.min(p[1], q[1]) - rt, Math.min(p[2], q[2]) - r, Math.max(p[0], q[0]) + rt, Math.max(p[1], q[1]) + rt, Math.max(p[2], q[2]) + r], m}, o || {}); }
 export const sph = (x, y, z, r, m, o) => ell(x, y, z, r/K, r/K, r, m, o);
@@ -374,7 +380,8 @@ export function* modelPix(md){
   if (!md.noShadow && SHADE.on){
     /* depth everywhere (30 Oct): the sun's shadow from every part, soft at its edges, and the contact shadow (ambient
        occlusion) where the thing meets the ground, darkest under what stands on it or hangs low over it */
-    const reach = hz/24 + .2, pad = .32, gx0 = -pad, gy0 = -pad, gx1 = fw + reach + pad + .2, gy1 = fh + reach*.3 + pad + .2;
+    /* (far: a tower's shade falls from high up, so its edge is wide and soft, never ruled across the grass, 447) */
+    const far = hz > 120 ? Math.min(12, Math.round(hz/30)) : 1, reach = hz/24 + .2, pad = .32 + (far - 1)/10, gx0 = -pad, gy0 = -pad, gx1 = fw + reach + pad + .2, gy1 = fh + reach*.3 + pad + .2;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
     const sw = SX1 - SX0, shh = SY1 - SY0, SUNF = new Float32Array(sw*shh), AO = new Float32Array(sw*shh), UP = [0, 0, 1]; let any = false;
@@ -385,7 +392,7 @@ export function* modelPix(md){
       // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
       let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
       if (o > 0){ AO[i] = o; any = true; } } }
-    if (any){ blurA(SUNF, sw, shh, 1, 2); blurA(AO, sw, shh, 2, 2); sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
+    if (any){ blurA(SUNF, sw, shh, far, 2); blurA(AO, sw, shh, 2, 2); sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
   else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
@@ -2685,7 +2692,7 @@ export const MODELS = {
      liveryCloth). A raiders' longtent: low hide walls under a long ridged roof, crossed poles at both ends carved into
      beasts' heads, round shields hung along its side, a spoil-pole with a skull by its door and a ring of stones for a fire */
   raidtent: (v) => { const s = [], alt = v % 2;
-    s.push(box(.5, 1.3, 0, 4.5, 3.7, 11, 'leather'), gable(.3, 1.1, 4.7, 3.9, 10, 46, 'x', 'red'), gable(.28, 2.32, 4.72, 2.68, 41, 48, 'x', 'leather', {noLine: true}));
+    s.push(box(.5, 1.3, 0, 4.5, 3.7, 11, 'leather'), gable(.3, 1.1, 4.7, 3.9, 10, 46, 'x', 'red', {cut: [ell(2.5, 2.5, 52, 1.9, 1.2, 9, 'red')]}), ...tentFolds(.3, 1.1, 4.7, 3.9, 10, 46, 'x', 'red', 6), rod([.3, 2.5, 46], [1.2, 2.5, 44.6], 1.6, 'leather', {noLine: true}), rod([3.8, 2.5, 44.6], [4.7, 2.5, 46], 1.6, 'leather', {noLine: true}));
     s.push(box(4.5, 2.15, 0, 4.58, 2.85, 26, 'soot', {noLine: true}), rod([4.62, 2.1, 1], [4.66, 2.25, 26], 1.6, 'leather', {noLine: true}));      // the door in its gable, a flap thrown back
     for (const x of [.22, 4.78]){ s.push(rod([x, 1.8, 0], [x, 2.95, 60], 1.3, 'oak'), rod([x, 3.2, 0], [x, 2.05, 60], 1.3, 'oak'));
       s.push(ell(x, 2.98, 62, .07, .14, 3, 'oak'), ell(x, 2.02, 62, .07, .14, 3, 'oak'), sph(x, 3.08, 62, 1.1, 'gold', {noLine: true}), sph(x, 1.92, 62, 1.1, 'gold', {noLine: true})); }      // the poles' heads carved as beasts, eyes in gold
@@ -2700,7 +2707,8 @@ export const MODELS = {
     s.push(box(x0, y0, 0, x1, y1, Hw, 'canvas'));
     for (let i = 0; i < 7; i++){ const m = (i + alt) % 2 ? 'red' : 'canvas'; s.push(box(x0 + i*(x1 - x0)/7, y1 - .02, 0, x0 + (i + 1)*(x1 - x0)/7, y1 + .02, Hw, m, {noLine: true}), box(x1 - .02, y0 + i*(y1 - y0)/7, 0, x1 + .02, y0 + (i + 1)*(y1 - y0)/7, Hw, m, {noLine: true})); }      // its panels striped
     { const hx = (x1 - x0)/2*K + 4, hy = (y1 - y0)/2*K + 4, rs = Hr - Hw, X = cx*K, Y = cy*K, nx = norm3([rs, 0, hx]), ny = norm3([0, rs, hy]);      // the pyramid roof, a little over the walls
-      s.push(polyOf([[0, 0, -1, -(Hw - 2)], [nx[0], 0, nx[2], nx[0]*X + nx[2]*Hr], [-nx[0], 0, nx[2], -nx[0]*X + nx[2]*Hr], [0, ny[1], ny[2], ny[1]*Y + ny[2]*Hr], [0, -ny[1], ny[2], -ny[1]*Y + ny[2]*Hr]], [x0 - .3, y0 - .3, Hw - 2, x1 + .3, y1 + .3, Hr], 'red')); }
+      s.push(polyOf([[0, 0, -1, -(Hw - 2)], [nx[0], 0, nx[2], nx[0]*X + nx[2]*Hr], [-nx[0], 0, nx[2], -nx[0]*X + nx[2]*Hr], [0, ny[1], ny[2], ny[1]*Y + ny[2]*Hr], [0, -ny[1], ny[2], -ny[1]*Y + ny[2]*Hr]], [x0 - .3, y0 - .3, Hw - 2, x1 + .3, y1 + .3, Hr], 'red'));
+      for (let i = 1; i < 8; i++){ const t = i/8, f = i % 2 ? .6 : .98, X1 = x1 + .24, Y1 = y1 + .24, px = x0 - .24 + t*(x1 - x0 + .48), py = y0 - .24 + t*(y1 - y0 + .48), z = Hr + (Hw - Hr)*f + .6, o = {noLine: true, noShadow: true}; s.push(rod([cx, cy, Hr], [cx + (px - cx)*f, cy + (Y1 - cy)*f, z], i % 2 ? .5 : .75, 'red', o), rod([cx, cy, Hr], [cx + (X1 - cx)*f, cy + (py - cy)*f, z], i % 2 ? .5 : .75, 'red', o)); } }      // its gores drawn up to the pole, a fold between each two (447)
     for (let i = 0; i < 9; i++){ const t = (i + .5)/9; s.push(sph(x0 + t*(x1 - x0), y1 + .2, Hw - 3, 2.2, 'gold', {noLine: true}), sph(x1 + .2, y0 + t*(y1 - y0), Hw - 3, 2.2, 'gold', {noLine: true})); }      // the valance's scallops
     s.push(rod([cx, cy, Hr - 2], [cx, cy, Hr + 12], 1, 'oak'), sph(cx, cy, Hr + 13, 2, 'gold'), obox([cx + .25, cy, Hr + 9], [1, 0, 0], [0, 1, 0], [0, 0, 1], .26*K, .3, 2.4, 'gold'));
     s.push(pent(1.0, y1, 3.7, 4.85, Hw - 2, 18, 'y', 'red'), rod([1.08, 4.8, 0], [1.08, 4.8, 18], 1, 'oak'), rod([3.62, 4.8, 0], [3.62, 4.8, 18], 1, 'oak'));      // the awning on its poles
@@ -2712,7 +2720,7 @@ export const MODELS = {
      the front over a porch on posts and a lintel, a plank floor before it, and the craft at its door: sawn timber stacked
      on bearers and a mason's banker with a block half dressed */
   buildtent: (v) => { const s = [], alt = v % 2;
-    s.push(box(.75, .7, 0, 4.25, 4.1, 26, 'canvas'), gable(.55, .5, 4.45, 4.3, 25, 56, 'y', 'red'), gable(1.25, 4.05, 3.75, 4.95, 24, 44, 'y', 'red'));
+    s.push(box(.75, .7, 0, 4.25, 4.1, 26, 'canvas'), gable(.55, .5, 4.45, 4.3, 25, 56, 'y', 'red', {cut: [ell(2.5, 2.4, 61, 1.2, 1.6, 8, 'red')]}), ...tentFolds(.55, .5, 4.45, 4.3, 25, 56, 'y', 'red', 5), gable(1.25, 4.05, 3.75, 4.95, 24, 44, 'y', 'red'));
     for (const [x, y] of [[.75, .7], [4.25, .7], [.75, 4.1], [4.25, 4.1], [1.3, 4.9], [3.7, 4.9]]) s.push(box(x - .07, y - .07, 0, x + .07, y + .07, x > 1 && x < 4 ? 24 : 27, 'oak'));      // posts at its corners and the porch's
     s.push(box(.68, 4.04, 24, 4.32, 4.16, 27, 'oak'), box(4.18, .64, 24, 4.32, 4.16, 27, 'oak'), box(1.22, 4.86, 21, 3.78, 4.96, 24, 'oak'));      // the plates and the porch's lintel
     for (const x of [1.3, 3.7]) s.push(rod([x, 4.9, 15], [x + (x < 2 ? .45 : -.45), 4.9, 22], .7, 'oak'));      // the lintel's braces

@@ -61,6 +61,7 @@ import { warmGround, bankLine, setGroundSnow } from './ground.js';
 import { snowNow } from './snowlie.js';
 import { TownStage, holdLantern } from './townstage.js';
 import { mootPitches } from '../sim/moot.js';
+import { FootLife, whoIsHere, companyUp } from './footlife.js';
 import { LiftBridge } from './liftbridge.js';
 import { breachOf, digOf, cultMood } from '../sim/newplaces.js';
 import { squiresFor } from './squireview.js';
@@ -3266,17 +3267,19 @@ export class CityMap {
     const FC = this.P.foot ? new Set(footClimbers(g).map(c => c.id)) : null;      // (at the Foot of the Unending: the guilds whose pavilions stand there, R10 U6)
     const qs = E ? RV.list.filter(q => q.alive && E.guests.includes(q.id)) : FC ? RV.list.filter(q => FC.has(q.id)) : RV.list.filter(q => q.alive && !q.trip && h(day, q.id) < (this.P.kind === 'capital' ? 260 : this.P.kind === 'village' ? 60 : 140)).slice(0, this.P.kind === 'capital' ? 6 : 3);
     if (FC){ const FL = footClimbers(g), out = [];      /* at the Foot: each guild's people at its own plot, three of the best guilds', two of the next, one of the rest (the art pass of 11 Dec) */
-      FL.forEach((c, k) => { const q = qs.find(o => o.id === c.id); if (q) for (const hh of (q.heroes || []).slice(0, k < 3 ? 3 : k < 8 ? 2 : 1)) if (hh.name) out.push({q, h: hh, plot: k}); }); return out.slice(0, 20); }
+      const H = whoIsHere(g), st = (q, hh) => H.get(q.id + ':' + hh.name), clb = [];      /* (only those who are there: away on a trip or up the tower they are not, view/footlife.js; a party about to go up or just down is, whole) */
+      for (const q of RV.list) if (q.alive) for (const hh of q.heroes || []) if (hh.name && (st(q, hh) === 'wait' || st(q, hh) === 'down')){ const k = FL.findIndex(c => c.id === q.id); clb.push({q, h: hh, plot: k < 0 ? null : k, st: st(q, hh)}); }
+      FL.forEach((c, k) => { const q = qs.find(o => o.id === c.id); if (q) for (const hh of (q.heroes || []).filter(z => !st(q, z)).slice(0, k < 3 ? 3 : k < 8 ? 2 : 1)) if (hh.name) out.push({q, h: hh, plot: k}); }); return clb.slice(0, 12).concat(out).slice(0, 20); }
     const out = []; for (const q of qs) for (const hh of (q.heroes || []).slice(0, E ? 3 : 2)) if (hh.name) out.push({q, h: hh});
     return out.slice(0, E ? 14 : 8);
   }
   sync(g, away){
-    const E = this.place === 'town' ? gathering(g) : null; this.event = E; this.g = g;
+    const E = this.place === 'town' ? gathering(g) : null; this.event = E; this.g = g; if (this.P.foot && !this.foot) this.foot = new FootLife(this); const F = this.foot, H = F ? whoIsHere(g) : null;
     const vis = this.visitors(g, E), want = new Set(vis.map(v => 'r_' + v.h.name));
-    for (const {q, h, plot} of vis){ if (!this.walkers.has('r_' + h.name)){ const [x, y] = this.L.gate; this.walkers.set('r_' + h.name, this.walker('r_' + h.name, h.name, null, x, y, {rival: q.name, cls: h.cls, banner: q.banner.cols, wait: Math.random()*2})); delete this.walkers.get('r_' + h.name).layers; } if (plot != null) this.walkers.get('r_' + h.name).plot = plot; }
+    const dn = {}; for (const {q, h, plot, st} of vis){ if (!this.walkers.has('r_' + h.name)){ const [x, y] = this.L.gate; this.walkers.set('r_' + h.name, this.walker('r_' + h.name, h.name, null, x, y, {rival: q.name, cls: h.cls, banner: q.banner.cols, wait: Math.random()*2})); const w = this.walkers.get('r_' + h.name); delete w.layers; w.gid = q.id; if (F){ if (!this._synced){ w.snapIn = true; w.wait = 0; } else if (st === 'down') F.comeDown(w, dn[q.id] = (dn[q.id] || 0) + 1); } } if (plot != null) this.walkers.get('r_' + h.name).plot = plot; }
     // a rival party leaving: gathered by the gate and out through it together while the town is looked at (iq-m5-194)
     { const by = new Map(); for (const [k, w] of this.walkers) if (k.startsWith('r_') && !want.has(k) && !w.leave){ if (w.away || w.outOfTown){ this.walkers.delete(k); continue; } const q = by.get(w.rival) || []; q.push(w); by.set(w.rival, q); }
-      for (const [rv, ws] of by) if (!beginLeave(this, this.leaveA(), ws, {id: 'r:' + rv + ':' + ((g.clock || 0) | 0), who: rv})) for (const w of ws) this.walkers.delete(w.id);
+      for (const [rv, ws] of by) if (!beginLeave(this, F && ws.some(w => H.get(w.gid + ':' + w.name) === 'up') ? F.way() : this.leaveA(), ws, {id: 'r:' + rv + ':' + ((g.clock || 0) | 0), who: rv})) for (const w of ws) this.walkers.delete(w.id);
       for (const k of want){ const w = this.walkers.get(k); if (w && w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); } }
     // the guild's own: in Greywater, heroes resting at home; anywhere, the Company when it is staying here (its wounded too, resting)
     // the marks over heads (iq-m5-111, sim/keepers.js): a gold ! over a keeper with work, a silver ? over someone a quest
@@ -3296,8 +3299,9 @@ export class CityMap {
     { const inH = new Set(here.map(([n]) => 'h_' + n)), co = [], rest = [], gone = [];      // (gone: a hero let go, out by the way in on their own, iq-m5-280)
       for (const [k, w] of this.walkers){ if (!k.startsWith('h_')) continue; if (inH.has(k)){ if (w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); continue; } if (w.leave) continue;
         if (w.outOfTown){ this.walkers.delete(k); continue; } (lettingGo(g, w.name) ? gone : w.company ? co : rest).push(w); }
-      for (const [ws, id] of [[co, 'company'], [rest, 'guild'], [gone, 'letgo']]) if (ws.length && !beginLeave(this, this.leaveA(), ws, {id: id + ':' + ((g.clock || 0) | 0), who: id})) for (const w of ws) this.walkers.delete(w.id);
-      if (fresh.length && this.ready && T0 && T0.phase === 'home') beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'company'}); }
+      for (const [ws, id] of [[co, 'company'], [rest, 'guild'], [gone, 'letgo']]) if (ws.length && !beginLeave(this, F && ws === co && companyUp(g) ? F.way() : this.leaveA(), ws, {id: id + ':' + ((g.clock || 0) | 0), who: id})) for (const w of ws) this.walkers.delete(w.id);
+      if (fresh.length && F && F.coUp){ F.coUp = false; fresh.forEach((w, k) => { w.hurt = hurt0.has(w.name); F.comeDown(w, k); }); }
+      else if (fresh.length && this.ready && T0 && T0.phase === 'home') beginArrive(this, this.leaveA(), fresh, {id: 'in:' + ((g.clock || 0) | 0), who: 'company'}); }
     for (const [n, h] of here){ const w = this.walkers.get('h_' + n); if (w){ w.gear = h.gear; w.cls = h.cls; w.name = n; w.company = here0.has(n) || hurt0.has(n); w.nameTag = w.company; w.hurt = hurt0.has(n) || injured(g, h); } }
     let now = null; try { now = lifeNow(g); } catch (e) { now = null; }
     this.life = now && now.place === this.place ? now.acts || {} : null;
@@ -3382,6 +3386,7 @@ export class CityMap {
       const Y = !a && !night && !shelter && bs.yard ? nearestB(bs.yard, w) : null, ys = Y && this.taskSpot(Y, w);
       if (ys){ ys.doing = (w.company ? 'nothing else wants doing just now, so ' : 'off duty, ') + ys.doing; w.next = ys; w.doing = `on the way to the training yard: ${w.company ? 'nothing else wants doing just now' : 'off duty'}`; return ys.at.slice(); }
       w.doing = null; return shelter ? this.near(taverns[0]) : this.near(rnd < .5 ? r0(bs.market) || r0(taverns) : null); }
+    if (w.foot) return this.foot.goal(w, o); if (this.foot && (w.rival || w.crowd || w.porter)){ const t = this.foot.wish(w, o); if (t || w.bgone && w.rival) return t; }
     if (w.rival && w.plot != null && this.L.footPlots && !shelter && rnd < .75){ const Q = this.L.footPlots.find(q => q.k === w.plot); if (Q && Q.cells.length) return Q.cells[Math.floor(Math.random()*Q.cells.length)].slice(); }      // a guild's people about their own plot at the Foot (11 Dec)
     if (w.rival){ if (shelter || night || evening || rnd < .4){ const B = r0(taverns); if (B && B.pub && (night || evening) && rnd < .7){ const st = this.seatIn(w, B); if (st){ w.sitFor = SIT_TUNE.eat; w.sitWork = Math.random() < .7 ? 'sipsit' : 'dicesit'; return st; } } return this.near(B); } return this.street(w.x, w.y, 30); }      // a rival party at a table of an evening (iq-m5-076)
     if (w.animal){ if (w.animal === 'horse') return [w.x + (Math.random() - .5)*1.2, w.y + (Math.random() - .5)*.6];
@@ -3574,7 +3579,7 @@ export class CityMap {
       if (w.seated){ rise(w); w.upNow = !!w.hero; continue; }      // up from the seat, then on
       if (w.seatGo) unseat(w, SB);      // (booked but never got there)
       if (w.upNow){ w.upNow = false; w.doing = null; }      /* (the card's words change with the next thing, never for the half second of getting up: one sitting down again read A, B, A, 430) */
-      let tgt = this.goal(w, o); if (!w.seatGo) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
+      let tgt = this.goal(w, o); if (!w.seatGo && !w.fnext && !w.foot) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; if (w.own != null) w.snapIn = false; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
       if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK) || (w.own != null && !w.closing ? this.byRoad(w, tgt) : null); if (p){ w.path = p; w._lost = 0; } else if (w.own != null && !w.closing && (this.onScreen(w.x, w.y) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = Math.min(30, 2 << (w._lost = Math.min(4, w._lost + 1))); continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (one with no way there comes in by the road if nobody sees them go, else thinks again, longer each time; never put down there in sight, iq-m5-436) */
@@ -3592,7 +3597,7 @@ export class CityMap {
     this.fewer = thinOn(g); this.stage.tick(g, dt);      // the town's happenings: after everyone has moved, so those it moves itself walk too
     crowdStep(this.L.d, thinOn(g) ? [...this.walkers.values()].filter(q => !thinned(q, this)) : this.walkers.values(), dt, this._crowd || (this._crowd = {skip: w => w._far, near: (x, y, m) => this.inWin(x, y, CROWD.pad + (m || 0))}));      // bodies: nobody walks through anyone (iq-m5-065b, view/crowd.js)
     if (this.lift === undefined){ const b = (this.L.bridges || []).find(q => q.lift); this.lift = b ? new LiftBridge(this, b) : null; }
-    if (this.lift) this.lift.tick(dt);
+    if (this.lift) this.lift.tick(dt); if (this.foot) this.foot.tick(g, dt);
     if (this.L.dig) this.L.dig.v = digOf(g).stage;
     if (this.L.breach) this.L.breach.v = breachOf(g).stage;      /* (the breach by as much as has been laid) */
     // buildings stay shut (the user's standing rule, 29 Oct): one opens to view only while the hero the player follows is
@@ -3726,6 +3731,7 @@ export class CityMap {
     if (w.pf){ beginPerf(this, w); return; }      // there: doing it (view/perform.js)
     if (w.attend && attendArrive(this, w)) return;      // a keeper come to serve a hero
     if (w.trade && tradeArrive(this, w)) return;      // a townsperson at their trade
+    if (w.fnext || w.foot){ this.foot.arrive(w); return; }      // at the Foot (view/footlife.js)
     if (w.porter){ w.anim.work = 'rummage'; w.wait = 1.5 + Math.random()*2.5; return; }      // a porter setting down or taking up a load
     if (w.danceNext){ w.danceNext = false; w.dance = 1; w.wait = 10 + Math.random()*14; if (w.hero) w.doing = 'dancing in the common room'; return; }
     if (w.pubAct === 'dance'){ w.dance = 1; return; } if (w.pubAct === 'up' && w.pub){ this.goUp(w, w.pub); return; }
@@ -3862,7 +3868,7 @@ export class CityMap {
         if (!night && whaling) for (let i = 0; i < 5; i++){ const ph = i*1.7 + o.x*.3; showDraws.draws.push({x: o.x + 1, y: o.y + 1, dk: 50, draw: (gg, x, y, now) => gull(gg, x + Math.cos(now*.4 + ph)*(30 + i*9), y - 46 - i*7 + Math.sin(now*.4 + ph)*14, now + ph, true)}); } }
       if (!night) for (const o of COAST.perch){ if (!this.inWin(o.x, o.y, 2)) continue; showDraws.draws.push({x: o.x + .5, y: o.y + .5, dk: 4, draw: (gg, x, y, now) => gull(gg, x + o.dx, y - o.z, now + o.ph, false)}); } }
     const SV = this.stage.view(); if (showDraws.objs.length) for (const o of showDraws.objs) buildings.push(o); if (showDraws.draws.length) SV.stage = SV.stage.concat(showDraws.draws); if (g){ const LS = townStage(this, g).concat(seasonTown(this, g)); if (LS.length) SV.stage = SV.stage.concat(LS); } { const BK = this.buskStage(); if (BK.length) SV.stage = SV.stage.concat(BK); } for (const o of SV.objs){ if (!this.inWinRect(o.x, o.y, o.w, o.h, 2)) continue; buildings.push({x: o.x, y: o.y, B: art(o.type, o.v), a: 1, birds: 0}); }
-    let liftG = null;
+    let liftG = null; if (this.foot) SV.stage = SV.stage.concat(this.foot.view(buildings));
     const thin = thinOn(g); THIN.n = 0;      // (TOWN CROWDS: FEWER, iq-m5-406)
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)){ if (thin && thinned(w, this)){ THIN.n++; continue; } heroes.push(w); }
     if (LB){ LB.view(buildings, liftG = [], heroes); if (liftG.length) SV.ground = liftG.concat(SV.ground || []); }      /* the lifting bridge and its barge (view/liftbridge.js) */
