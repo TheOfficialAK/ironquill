@@ -11,7 +11,7 @@ import { HOUR } from '../sim/realm.js';
 import { findPath } from '../sim/path.js';
 import { laneMid } from './ground.js';
 
-export const RAIDROAD = {on: true, walk: 1.9, off: 2.3, far: 220, close: 5, form: 14, rank: 1.25, lane: .95, run: 4.4, prelude: 15, ms: 1, soon: 5, lead: 45};      // tiles a second up the road and away down it; the row the road is walked from and to (past any picture of the hall); how far from their places they spread out, and their ranks begin to close up; the room between ranks, and between those abreast; the fastest anyone comes up it, behind their time; how long before the first blow a raid watched again opens (s); ms a frame, and that while little is known, and how far ahead (s) a horde's next wave is looked for
+export const RAIDROAD = {on: true, walk: 1.9, off: 2.3, far: 220, close: 5, form: 18, rank: 1.9, lane: 1.15, run: 4.4, prelude: 15, ms: 1, soon: 5, lead: 45};      // tiles a second up the road and away down it; the row the road is walked from and to (past any picture of the hall); how far from their places they spread out, and their ranks begin to close up; the room between ranks, and between those abreast; the fastest anyone comes up it, behind their time; how long before the first blow a raid watched again opens (s); ms a frame, and that while little is known, and how far ahead (s) a horde's next wave is looked for
 /* a figure standing in for one of the raid's: everything theirs but where they are */
 const stand = (f, id) => { const s = Object.create(f); Object.assign(s, {id: id ?? f.id, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: null}, aware: true, alive: true, dormant: false, path: null, target: null, cast: null, px: f.x, py: f.y}); s.x = f.x; s.y = f.y; return s; };
 function put(s, x, y){ const dx = x - s.x, dy = y - s.y, l = Math.hypot(dx, dy); s.px = s.x; s.py = s.y; s.x = x; s.y = y; s.anim.walk += Math.min(1, l)*.85; if (l > .004) s.facing = dx - dy >= 0 ? 1 : -1; }
@@ -53,7 +53,7 @@ export class Road {
     if (P && RAIDROAD.on && T0 - clock < lead && !(this.plan && P.at === this.plan.at && P.by === this.plan.by)){ this.plan = {at: P.at, by: P.by}; const I = clock < T0 ? raidAhead(g, T0) : null;
       if (I){ const run = newRaid(Object.assign({}, I, {defenders: [], wardens: []})), ids = (I.defenders || []).length + (I.wardens || []).length; if (I.mon) raidStep(run); this.key = 'r' + (I.seed >>> 0); this.gone = null; this.no = 0; this.lag.clear(); this.come = []; this.due(run.foes.map(f => ({f, id: f.id + ids, x: f.x, y: f.y})), 0, clock - T0, was != null && clock - was < 2 ? see : null, I.mon ? 1 : 0); } }
     const dt = was == null ? 0 : Math.max(0, clock - was); if (dt > 0) this.step(dt); this.t = clock - T0; if (this.plan) this.walk(this.t); else this.come = [];
-    return this.come.length || this.out.length ? this.come.map(C => C.s).concat(this.out.map(q => q.s)) : null; }
+    const on = this.come.map(C => C.s).concat(this.out.map(q => q.s)).filter(s => !see || see(s.x, s.y)); return on.length ? on : null; }      // (those out of the picture cost it nothing)
   /* a raid on the screen: the foes to draw, the raid's own list untouched when nobody is on the road. R its run, now its
      time (under 0: watched again, before it begins), I its inputs, L our live raid if it is that */
   during(R, now, see, I, L){ const W = R.raid, key = 'r' + (R.seed >>> 0), fresh = this.key !== key, first = this.gone === null || fresh; const dt = this.tick(now, key); this.clock = L ? L.start + now : null; if (!RAIDROAD.on) return R.foes;
