@@ -250,7 +250,8 @@ export function townModels(MODELS, MAT, P){
     return {w: 1, h: 1, solids: s}; });
   // the crier's pillar: a round column pasted with bills and notices, a little conical cap
   add('tx_noticepillar', (look, sd) => { const s = []; s.push(cyl(.5, .5, .36, 0, 2, 'stone'), cyl(.5, .5, .3, 2, 30, look % 2 ? 'pale' : 'plaster'), cyl(.5, .5, .36, 30, 32, 'stone'), cone(.5, .5, .38, .05, 32, 40, look % 2 ? 'verdigris' : 'slate'), sph(.5, .5, 40.5, 1, 'iron'));
-    for (let k = 0; k < 9; k++){ const a = hh(sd, k, 1)*Math.PI*2, z = 8 + hh(sd, k, 2)*18; s.push(obox([.5 + Math.cos(a)*.305, .5 + Math.sin(a)*.305, z], [Math.cos(a), Math.sin(a), 0], [-Math.sin(a), Math.cos(a), 0], [0, 0, 1], .15, 1.8, 2.8, ['cream', 'canvas', 'pale', 'tx_weld'][k % 4], {noLine: true})); }
+    for (const [d, z, h, m] of [[.38, 21, 4, 'cream'], [-.42, 23, 3.4, 'tx_weld'], [-.02, 11.5, 4.2, 'cream'], [.72, 10, 3.4, 'red'], [-.75, 12, 4, 'cream']]){ const a = Math.PI/4 + d + (hh(sd, 7, z) - .5)*.12, c = Math.cos(a), n = Math.sin(a);      // bills pasted round its seen side, each ruled with a line or two of print
+      s.push(obox([.5 + c*.3, .5 + n*.3, z], [c, n, 0], [-n, c, 0], [0, 0, 1], .5, 2.5, h, m)); if (m === 'cream') for (const q of [1.8, -.6]) s.push(obox([.5 + c*.32, .5 + n*.32, z + q], [c, n, 0], [-n, c, 0], [0, 0, 1], .4, 1.6, .5, 'soot', {noLine: true})); }
     return {w: 1, h: 1, solids: s}; });
   // a mounting block: three stone steps up to a horse's back, worn hollow on the treads
   add('tx_mountblock', () => ({w: 1, h: 1, solids: [box(.15, .2, 0, .85, .85, 2.4, 'stone'), box(.15, .2, 2.4, .85, .62, 4.8, 'stone'), box(.15, .2, 4.8, .85, .4, 7.2, 'stone'), ell(.5, .7, 2.4, .18, .08, .4, 'dark', {noLine: true})]}));
@@ -388,16 +389,17 @@ export function townModels(MODELS, MAT, P){
     for (const z of [2, 10]) for (const x of [.3, .8, 1.3, 1.7]) if (!(z === 10 && x === 1.7)) s.push(...(() => { const t = []; const R = .19; t.push(rod([x, .1, z + R*K], [x, .9, z + R*K], R*K*.92, 'oak'), rod([x, .35, z + R*K], [x, .65, z + R*K], R*K, 'oak'), rod([x, .2, z + R*K], [x, .24, z + R*K], R*K*.96, 'iron', {noLine: true}), rod([x, .76, z + R*K], [x, .8, z + R*K], R*K*.96, 'iron', {noLine: true})); return t; })());
     s.push(cone(1.7, .5, .02, .08, 18, 20, 'tx_copper')); return {w: 2, h: 1, solids: s}; });
   // fire buckets: a post with leather buckets hung on pegs, a long fire hook leant against it
-  add('tx_firebuckets', () => { const s = []; s.push(box(.42, .3, 0, .58, .42, 32, 'oak'), box(.2, .4, 20, .8, .46, 23, 'oak')); for (const x of [.28, .5, .72]) s.push(cone(x, .55, .06, .08, 13, 19.5, 'leather'), rod([x, .5, 21], [x, .55, 19.5], .2, 'rope', {noLine: true}));
-    s.push(rod([.15, .7, 0], [.38, .35, 34], .5, 'wood'), rod([.38, .35, 34], [.32, .3, 36.5], .4, 'iron'), box(.4, .42, 26, .6, .44, 30, 'red', {noLine: true})); return {w: 1, h: 1, solids: s}; });
+  add('tx_firebuckets', () => { const s = []; for (const x of [.08, .92]) s.push(rod([x, .4, 0], [x, .4, 30], 1.3, 'oak')); s.push(rod([.02, .4, 22], [.98, .4, 22], 1.2, 'wood'), box(.1, .36, 26, .9, .44, 32, 'red'), box(.2, .44, 28, .8, .45, 30, 'cream', {noLine: true}));      // a red board over them, so they are found in a hurry
+    for (const x of [.3, .7]) s.push(cone(x, .56, .1, .15, 8, 15.6, 'red'), cyl(x, .56, .155, 14.6, 15.8, 'cream', {noLine: true}), cyl(x, .56, .12, 15.8, 15.9, 'soot', {noLine: true}), rod([x - .13, .56, 15.6], [x, .5, 21], .4, 'iron', {noLine: true}), rod([x + .13, .56, 15.6], [x, .5, 21], .4, 'iron', {noLine: true}));
+    s.push(rod([.98, .62, 0], [.92, .46, 34], .8, 'wood'), rod([.92, .46, 34], [.8, .5, 32.4], .6, 'iron')); return {w: 1, h: 1, solids: s}; });
   // a hitching post: a turned oak post with an iron ring, a pail of water beside it
   add('tx_hitchpost', () => ({w: 1, h: 1, solids: [box(.4, .4, 0, .6, .6, 14, 'oak'), sph(.5, .5, 15, 1.8, 'oak'), cyl(.5, .62, .07, 11, 12, 'iron', {cut: [cyl(.5, .62, .05, 10, 13, 'iron')]}), cone(.75, .72, .09, .11, 0, 4, 'oak'), cyl(.75, .72, .09, 3, 3.6, 'water', {noShadow: true, noLine: true})]}));
   // a water butt: a great cask stood on a brick stand, a brass tap, a dipper on its lid
   add('tx_waterbutt', () => { const s = []; s.push(box(.2, .2, 0, .8, .8, 4, 'brick')); barrel(s, .5, .5, 4, .3, 14); s.push(cyl(.5, .5, .28, 18, 18.8, 'wood'), rod([.5, .78, 6.5], [.5, .86, 6.5], .5, 'brass'), rod([.4, .5, 19.5], [.75, .55, 19], .4, 'wood'), cone(.5, .92, .07, .08, 0, 3, 'oak'));
     return {w: 1, h: 1, solids: s}; });
   // a sack truck: a two-wheeled porter's barrow tipped back, three sacks on it
-  add('tx_sacktruck', () => { const s = []; wheel(s, .25, .55, 2.4, 2.4, 'x'); wheel(s, .75, .55, 2.4, 2.4, 'x'); s.push(rod([.32, .5, 1.5], [.32, .25, 20], .5, 'iron'), rod([.68, .5, 1.5], [.68, .25, 20], .5, 'iron'), box(.28, .5, 1, .72, .7, 1.6, 'iron'));
-    sack(s, .5, .52, 1.6, 'burlap'); sack(s, .5, .44, 8.4, 'sackcloth'); sack(s, .5, .36, 15, 'burlap', .8); return {w: 1, h: 1, solids: s}; });
+  add('tx_sacktruck', () => { const s = []; wheel(s, .12, .5, 3.6, 3.6, 'x'); wheel(s, .88, .5, 3.6, 3.6, 'x'); for (const x of [.24, .76]) s.push(rod([x, .52, 1.5], [x, .3, 20], 1, 'oak')); for (const z of [9, 19]) s.push(rod([.24, .52 - z*.012, z], [.76, .52 - z*.012, z], .9, 'oak'));
+    s.push(box(.2, .5, .8, .8, .86, 1.8, 'iron')); sack(s, .5, .68, 1.8, 'burlap', 1.25); return {w: 1, h: 1, solids: s}; });
   // crates under a tarpaulin roped down, a corner turned back
   add('tx_tarpcrates', () => { const s = []; crate(s, .12, .15, 0, .58, .6, 8); crate(s, .52, .2, 0, .9, .85, 6); crate(s, .18, .55, 0, .5, .88, 5); crate(s, .2, .2, 8, .52, .55, 13);
     s.push(box(.1, .13, 13, .56, .62, 13.6, 'tarcloth'), box(.08, .11, 4, .6, .14, 13.6, 'tarcloth', {noLine: true}), box(.5, .18, 6, .92, .87, 6.6, 'tarcloth'), rod([.1, .38, 13.8], [.6, .38, 13.8], .3, 'rope', {noLine: true}), rod([.7, .18, 6.8], [.7, .88, 6.8], .3, 'rope', {noLine: true}));
@@ -562,9 +564,9 @@ function townModels2(MODELS, MAT, P, H){
     for (const [x, y, ax] of [[.18, 1, 'y'], [1.82, 1, 'y'], [1, 1.85, 'x']]) s.push(ax === 'y' ? rod([x, .55, 2], [x, 1.45, 2], 2, 'bark') : rod([.55, y, 2], [1.45, y, 2], 2, 'bark'));
     return {w: 2, h: 2, solids: s}; });
   // a ski rack: skis and poles stood in a forked rack, a pair of snowshoes hung on it
-  add('tx_skirack', () => { const s = []; s.push(box(.1, .4, 0, .9, .6, 2, 'bark'), rod([.1, .45, 2], [.1, .45, 22], .8, 'bark'), rod([.9, .45, 2], [.9, .45, 22], .8, 'bark'), rod([.1, .45, 20], [.9, .45, 20], .7, 'bark'));
-    for (let k = 0; k < 5; k++){ const x = .2 + k*.15; s.push(obox([x, .52, 13], [1, 0, 0], [0, .99, -.1], [0, .1, .99], .06*K, .2, 13, k % 2 ? 'oak' : 'newwood'), cone(x, .58, .02, .03, 26, 28, 'oak')); }
-    for (const x of [.3, .6]) s.push(ell(x, .37, 12, .12, .02, 5, 'osier', {cut: [ell(x, .37, 12, .09, .1, 3.8, 'osier')]}));
+  add('tx_skirack', () => { const s = []; s.push(box(.06, .34, 0, .94, .66, 1.6, 'bark'), rod([.08, .44, 1], [.08, .44, 17], 1, 'bark'), rod([.92, .44, 1], [.92, .44, 17], 1, 'bark'), rod([.04, .44, 16], [.96, .44, 16], 1, 'bark'));
+    for (const [x, m] of [[.18, 'red'], [.3, 'red'], [.7, 'blue'], [.82, 'blue']]) s.push(box(x - .035, .52, 1.6, x + .035, .56, 23, m), rod([x, .54, 23], [x, .64, 26.4], .8, m, {noLine: true}));      // two pairs stood up, their tips curled
+    s.push(ell(.5, .56, 9, .1, .03, 5.4, 'osier', {cut: [ell(.5, .56, 9, .07, .2, 3.9, 'osier')]}), rod([.44, .57, 9], [.56, .57, 9], .4, 'leather', {noLine: true}), rod([.5, .57, 0], [.5, .57, 4], .6, 'osier', {noLine: true}));      // a snowshoe hung between them
     return {w: 1, h: 1, solids: s}; });
   // a snow heap shovelled off the square: a ragged heap of lumps and clods, two shovels stuck in it
   add('tx_snowheap', (look, sd) => { const s = []; heap(s, .05, .05, .95, .95, 10, 'tx_snow', sd, 8); s.push(rod([.6, .5, 6], [.7, .45, 20], .5, 'wood'), obox([.58, .5, 4.6], [1, 0, 0], [0, 1, 0], [0, 0, 1], 1.8, .3, 2.6, 'iron'), rod([.3, .6, 4], [.15, .75, 18], .5, 'wood'));

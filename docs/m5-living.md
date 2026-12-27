@@ -7825,6 +7825,36 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 - Two great casts at once (an older fault, mended by 446's work): the later gives way to the first with places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - 441's last mends, not written down before: from level 38 a contract teaches our own heroes a twentieth less; a squad called to a hunt from inside a dungeon brings all its own (`sim/squadway.js setWay`, held by `tools/police/bonds332.mjs`).
 
+## Props that read at a glance (447, looks only)
+Every prop was looked at at iPhone 16 Pro size and 46 that read as something else were redrawn (barrels, armour stands,
+saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools/art/readable447.mjs`, laid by
+`readable447.py`: run it again if the atlas is rebuilt), the rest models in `src/view/propart.js` and `src/view/more/`.
+Nothing added or moved; the atlas is the same size.
+
+## The tower's Foot (447, view only)
+`src/view/footlife.js`. Before it the Foot had a small town's people spread over a camp, a guild's hero stood by its tent
+while up the tower, and nobody used the stair, the lift or the stone. Now who is there is read from the guilds' own trips
+(`whoIsHere`): a party about to climb gathers before the stair and goes up it, one just down comes out of the door, the
+Company too, its hurt by the lift. Six nameless Keepers' hands work the door, the stair's loads, the lift and the stone.
+On a record's day a ring stands round it and the mason cuts; of an evening a line at the cook tent and people at the fires;
+by night the guilds' own are in their tents and the lift rests on the ground. The lift is painted once in four parts (a
+pixel at a time it cost a third of the camp's draws). Talk: `foot_life`, five situations. Nothing in the save, no sim change.
+Found with it, for every town (`view/leave.js`): the second party to leave a place being looked at vanished where it stood,
+as the leaving's clock was last read when the first had gone; now it starts afresh.
+Found at the release, played on 60 seeds: a building's cells behind furniture nobody can walk past were handed out as places
+to go, so somebody off the screen could be put down in one and never walk out (`view/citymap.js`: each building keeps the cells
+there is a way to from the gate, in every town); by night guilds' people stood up to 40 s at their tent's door (`fbed`: straight
+in); two Keepers could be bound for one spot at the stores. The check counts a climber as vanished only where they could be seen:
+off the screen a leaver is simply gone, by `view/leave.js`'s own rule.
+Big tents as cloth (the user, of the first picture: "looks nice but the tent shading looks weird"): the canvas of
+`kind: 'tent'` buildings had been painted by the roofs' slate and patch pattern, one flat shade a face. `view/buildart.js clothOf`
+now hangs it as one sagging sheet from its poles: gores from the peaks, folds, panel seams, a dip in the ridge, one light, a few
+sewn patches, an arched door with flaps, ropes and pegs; it serves the Foot, camps, fairs, war camps and Hearthwain. Burned tents,
+felt ones and tents going up keep their old way. The guilds' tents (`view/propart.js tentFolds`) got seams and a ridge that dips,
+and a very tall thing's shadow (the tower's own) a wide soft edge. Painted once and kept: the same pixels, no cost a frame.
+
+Check `node tools/police/foot447.mjs` (the last line its canary, which must find faults).
+
 ## Bosses' lairs (446, view only)
 `src/view/lairlife.js`. Before it a waiting master stood as any guard does and was drawn only from where it notices the
 party, so it was hardly ever seen waiting. Now a hero with a clear line to a waiting master or lieutenant glimpses its whole

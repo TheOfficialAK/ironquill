@@ -526,7 +526,7 @@ const HALL_LAND = {weald: {wall: 'wood', base: 'stone', roof: 'shingle'}, fen: {
 export function guildKey(b, P){ const sp = makeSpec(b, P);
   return (P.id || 'hall') + (P.country ? '@' + P.country : '') + ':' + b.x + ',' + b.y + ':' + b.svc + ':' + b.w + 'x' + b.h + ':t' + (sp.tier || 1) + (sp.spire ? ':sp' + sp.spire : '') + (sp.raising ? ':r' + sp.raising + 's' + sp.stage : '') + (sp.retier ? ':n' + sp.retier : '') + (sp.cond ? ':' + sp.cond : '') + ':' + (sp.doors || []).map(d => d.side + d.at).join('') + (P.banner ? ':' + P.banner.join('') : '') + (P.arms ? ':' + P.arms.div + '/' + P.arms.em : ''); }      // (the guild's livery: new colours, new banners, sim/livery.js)
 const FOOT_CANVAS = [{r: ['#c8a678', '#a88458', '#86643e', '#644828', '#3e2c18']}, {r: ['#e2c27a', '#caa45a', '#a8843e', '#82642a', '#56421a']},      /* oiled brown, ochre */
-  {r: ['#d8a090', '#bc7c6c', '#9a5c50', '#784238', '#4c2822']}, {r: ['#c8c6be', '#acaaa0', '#8e8c84', '#6e6c66', '#46443e'], patch: .22}, {r: ['#ece2c8', '#dcd0b0', '#c4b690', '#a29270', '#76684e']}];      /* faded red, patched grey, plain */
+  {r: ['#d8a090', '#bc7c6c', '#9a5c50', '#784238', '#4c2822']}, {r: ['#ddd6c6', '#c6bda9', '#a69c86', '#7e7460', '#4e4638'], patch: 5}, {r: ['#ece2c8', '#dcd0b0', '#c4b690', '#a29270', '#76684e']}];      /* faded red, patched linen, plain */
 function tentSpec(b, P, st, seed, u, rf){
   const big = b.w*b.h >= 30, stripes = st.stripes || b.svc === 'market' || b.svc === 'tavern' || b.svc === 'stage' || b.svc === 'fortune' || b.svc === 'mummerscart' || b.svc === 'beastwagon';
   const ground = P.region === 'frostspine';
@@ -535,11 +535,44 @@ function tentSpec(b, P, st, seed, u, rf){
      (oiled brown, ochre, faded red, patched grey, plain; never a neighbour's: the plot's place picks it), its own pitch,
      height and roof, some patched (FOOT_CANVAS) */
   const foot = P.foot && !P.moving ? FOOT_CANVAS[((b.x/5 | 0) + 2*(b.y/5 | 0) + (b.svc === 'home' ? 0 : 3)) % FOOT_CANVAS.length] : null;
-  const fx = foot ? {canvas: foot.r, patch: foot.patch || (rf(13) < .3 ? .12 : 0), steep: [1.05, 1.3, 1.55][(seed >>> 9) % 3], hz: big ? 14 : [6, 8, 10][(seed >>> 11) % 3], roof: rf(14) < .4 ? 'hip' : 'gable', ridge: rf(15) < .3 ? (b.w >= b.h ? 'y' : 'x') : (b.w >= b.h ? 'x' : 'y')} : {};
+  const fx = foot ? {canvas: foot.r, patch: foot.patch || (rf(13) < .3 ? 3 : 0), steep: [1.05, 1.3, 1.55][(seed >>> 9) % 3], hz: big ? 14 : [6, 8, 10][(seed >>> 11) % 3], roof: rf(14) < .4 ? 'hip' : 'gable', ridge: rf(15) < .3 ? (b.w >= b.h ? 'y' : 'x') : (b.w >= b.h ? 'x' : 'y')} : {};
   return {...round, kind: 'tent', w: b.w, h: b.h, svc: b.svc, seed, hz: big ? 14 : 8, roof: big && rf(1) < .5 ? 'hip' : 'gable', ridge: b.w >= b.h ? 'x' : 'y', steep: big ? 1.15 : 1.3, storeys: 1, ...fx,
     ...(P.moving ? {hz: big ? 18 : 10} : {}), wall: P.moving ? 'felt' : 'canvas', base: P.moving ? 'felt' : 'canvas', roofMat: P.moving ? 'felt' : 'canvas', stripes: P.moving ? null : stripes ? (b.svc === 'fortune' ? STRIPE[3] : STRIPE[(seed >>> 4) % STRIPE.length]) : null, snow: ground, pennant: BANNER[(seed >>> 6) % BANNER.length],
     doors: (b.doors || []).map(([dx, dy, sx, sy]) => ({side: sy === 1 ? 'A' : sx === 1 ? 'B' : null, at: sy === 1 ? dx - b.x + .5 : dy - b.y + .5})).filter(d => d.side), chim: b.svc === 'smithy' || b.svc === 'inn' ? 1 : 0, imp: false};
 }
+
+/* a big tent's cloth as one hung surface (447, the user of the Foot's tents: "looks nice but the tent shading looks weird":
+   they were a house's flat roof planes ruled into boards): held up by poles along its ridge, dipping between them, its
+   sides bellying in under their own weight, drawn down between the pegs at the eaves, folds running out from each pole's
+   head. z(x, y) its height in px, tone(x, y) how it takes the one light (0 bright to 4 dark: a cloth ramp's steps), from
+   its own slope there; gore(x, y) which sewn width a point is in and how far across it; x, y in tiles, eave z at `ze` */
+export function clothOf({w, h, zr, ze, oh, ox, hip, along, seed, stripes}){
+  const L = along ? w : h, D = along ? h : w, hr = D/2, r0 = hip ? Math.min(hr, L/2) : 0, r1 = L - r0, bays = Math.max(1, Math.round((r1 - r0)/3.4)), bay = (r1 - r0)/bays;
+  const poles = Array.from({length: r1 - r0 < .4 ? 1 : bays + 1}, (_, k) => r1 - r0 < .4 ? L/2 : r0 + k*bay), N = 6, rise = zr - ze, dip = Math.min(5.5, bay*1.5), belly = Math.min(6.5, rise*.17);
+  const tOf = (a, c) => { const tc = Math.abs(c - hr)/(hr + oh); return Math.min(1, hip ? Math.max(tc, a < r0 ? (r0 - a)/(r0 + oh) : a > r1 ? (a - r1)/(r0 + oh) : 0) : tc); };
+  const raw = (a, c) => { const t = tOf(a, c), end = hip && t > Math.abs(c - hr)/(hr + oh) + 1e-6, b = a > r0 && a < r1 ? (a - r0)/bay % 1 : 0;
+    let da = 1e9; for (const q of poles) if (Math.abs(a - q) < Math.abs(da)) da = a - q;
+    const dc = c - hr, r = Math.hypot(da, dc), ang = Math.atan2(da, Math.abs(dc) + .001), peg = ((end ? c : a) + 40.8)/1.6 % 1;
+    return zr - rise*t - (poles.length > 1 ? dip*4*b*(1 - b)*(1 - t*.75) : 0) - belly*4*t*(1 - t)*(.75 + .5*t) - 2.2*4*peg*(1 - peg)*t*t*t
+      + .95*Math.sin(ang*(end ? 9 : 7) + (seed & 7) + (dc < 0 ? 2 : 0))*Math.min(1, r/.8)*Math.max(0, 1 - r/(hr*1.5)); };
+  const x0 = along ? -ox : -oh, y0 = along ? -oh : -ox, X1 = w - x0, Y1 = h - y0, z = along ? (x, y) => raw(x, y) : (x, y) => raw(y, x), nx = Math.ceil((X1 - x0)*N) + 1, ny = Math.ceil((Y1 - y0)*N) + 1, T = new Float32Array(nx*ny), PT = 17;
+  const Z = new Float32Array(nx*ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) Z[j*nx + i] = z(Math.min(X1, x0 + i/N), Math.min(Y1, y0 + j/N));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const i0 = Math.max(0, i - 1), i1 = Math.min(nx - 2, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(ny - 2, j + 1);
+    const gx = (Z[j*nx + i0] - Z[j*nx + i1])*N/(i1 - i0)/PT, gy = (Z[j0*nx + i] - Z[j1*nx + i])*N/(j1 - j0)/PT, d = (gx*.26 + gy*.66 + .7)/Math.hypot(gx, gy, 1); T[j*nx + i] = 3 - 2.35*d; }
+  const tone = (x, y) => { const u = Math.max(0, Math.min(nx - 1.001, (x - x0)*N)), v = Math.max(0, Math.min(ny - 1.001, (y - y0)*N)), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j*nx + i; return (T[k]*(1 - f) + T[k + 1]*f)*(1 - g) + (T[k + nx]*(1 - f) + T[k + nx + 1]*f)*g; };
+  /* the sewn widths: straight down a ridge tent's sides, drawn in to the ridge on a hipped one */
+  const gW = stripes ? .5 : .95, nL = Math.max(3, Math.round(L/gW)) | 1, nD = Math.max(3, Math.round(D/gW)) | 1;
+  const gore = (x, y) => { const a = along ? x : y, c = along ? y : x, t = tOf(a, c), tc = Math.abs(c - hr)/(hr + oh); if (!hip) return a/L*nL + 20;
+    if (t > tc + 1e-6) return ((c - hr)/Math.max(.02, t*(hr + oh)) + 1)/2*nD + 200; const l0 = r0*(1 - t) - oh*t, l1 = L - l0; return (a - l0)/Math.max(.02, l1 - l0)*nL + 20; };
+  return {z, tone, gore, tOf: along ? tOf : (x, y) => tOf(y, x), poles: poles.map(q => along ? [q, h/2] : [w/2, q]), along, hip, L, hr, r0, r1}; }
+/* a colour from a cloth ramp's hexes at a tone between its steps, held to half steps so it stays pixel art */
+const CLOTHC = new Map();
+function clothCol(R, v){ const q = Math.max(0, Math.min(8, Math.round(v*2))); let L = CLOTHC.get(R); if (!L) CLOTHC.set(R, L = []); if (L[q]) return L[q];
+  const i = q >> 1, a = hexRGB(R[i]), b = hexRGB(R[Math.min(4, i + (q & 1))]); return L[q] = pack((a[0] + b[0])/2, (a[1] + b[1])/2, (a[2] + b[2])/2 + (q > 3 ? 3 : 0)); }
+const TENTIN = ['#8a6a4a', '#6e5238', '#543c2a', '#3e2c20', '#2a1d18'];      // the dark inside a doorway
+/* a stripe's cloth as a ramp of its own, shaded as the small pavilions' are */
+const STRIPER = new Map();
+function stripeRamp(hex){ let r = STRIPER.get(hex); if (!r){ const [R, G, B] = hexRGB(hex), hx = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); r = [1.05, .97, .83, .66, .46].map(k => '#' + hx(R*k + (k > 1 ? 6 : 0)) + hx(G*k + (k > 1 ? 6 : 0)) + hx(B*k + (1 - k)*30)); STRIPER.set(hex, r); } return r; }
 
 /* ------------------------------------------------------------------ painting in 3D */
 const hh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -833,10 +866,10 @@ export function paint(sp){
   const CWA = massCuts('A', true), CWB = massCuts('B', true), cutAt = (C, a) => C.some(([c0, c1]) => a > c0 + .04 && a < c1 - .04);
   WSIDE = 1; quad(0, h, 0, w, h, hz, (x, y, z) => cutAt(CWA, x) ? 0 : wallA(RU = x*16, RZ = z));
   WSIDE = 2; quad(w, h, 0, w, 0, hz, (x, y, z) => cutAt(CWB, h - y) ? 0 : wallB(RU = (h - y)*16, RZ = z)); WSIDE = 0; }
-  const wallN = wallFn(sp.wall, .7, 0, w*16, hz), wallW = wallFn(sp.wall, .7, 0, h*16, hz);
+  const bz = sp.kind === 'tent' ? hz - 5 : hz, wallN = wallFn(sp.wall, .7, 0, w*16, hz), wallW = wallFn(sp.wall, .7, 0, h*16, hz);
   if (BURN && BURN.open) WSIDE = 3;                              // seen through a burned roof: their inner faces
-  quad(0, 0, 0, w, 0, hz, (x, y, z) => wallN(RU = x*16, RZ = z));        // the back walls (seen only past a corner)
-  quad(0, h, 0, 0, 0, hz, (x, y, z) => wallW(RU = y*16, RZ = z)); WSIDE = 0;
+  quad(0, 0, 0, w, 0, bz, (x, y, z) => wallN(RU = x*16, RZ = z));        // the back walls (seen only past a corner)
+  quad(0, h, 0, 0, 0, bz, (x, y, z) => wallW(RU = y*16, RZ = z)); WSIDE = 0;
   }
   if (WX && sp.wall === 'logs' && !RAISE) logEnds();
   /* the log ends at the corners (iq-m5-086, Hrimgard): the logs of the two walls crossing at each corner a course
@@ -863,6 +896,7 @@ export function paint(sp){
   /* (iq-m5-349) the main roof left out over a square mass that rises past the eaves, and its overhang with it where the mass
      stands out to the building's own front or side: the eave's edge ran in front of a corner tower's foot, a dark line
      across its base when zoomed right out */
+  const CLOTH = sp.kind === 'tent' && rmat === 'canvas' && !RAISE && !ROOFING && !BURN ? clothOf({w, h, zr: Zr, ze: Ze, oh, ox, hip: sp.roof === 'hip', along: sp.roof === 'hip' ? w >= h : sp.ridge === 'x', seed: sd, stripes: !!sp.stripes}) : null;
   const RH = MS ? MS.filter(m => !m.low && !m.round && (m.z || 0) > hz).map(m => [m.x0 + .02, m.x1 >= w - .05 ? w + oh + .3 : m.x1 - .02, m.y0 + .02, m.y1 >= h - .05 ? h + oh + .3 : m.y1 - .02]) : null;
   const roofHole = (x, y) => !!RH && RH.some(([a, b, c, d]) => x > a && x < b && y > c && y < d);
   const roofFn = (f, len, toS, toT) => { const R = ramp(MX[rmat], f), slopeLen = Math.hypot(run*12, rise), RC = ramp(MX[rmat], f*.9)[rmat === 'thatch' ? 3 : 2];
@@ -1037,13 +1071,52 @@ export function paint(sp){
     let k = B.lv === 1 ? (d < 3 ? .45 : d < 8 ? .66 : d < 14 ? .84 : 1) : d < 1.5 ? .3 : d < 5 ? .5 : d < 10 ? .7 : d < 17 ? .85 : 1;
     if (B.lv === 3 && B.thatch && near) k = Math.min(k, .3);           // what is left of the thatch, blackened
     return mulc(c, k*(B.lv > 1 ? .93 : 1)); };
+  /* a tent of canvas is hung, not built (clothOf): its side cloths in soft folds from the eaves, its ends following the
+     cloth's own sagging edge, its ridge heads, ropes and pegs */
+  function hungTent(){ const C = CLOTH, RC = MX.canvas, SA = sp.stripes && stripeRamp(sp.stripes[0]), SB = sp.stripes && stripeRamp(sp.stripes[1]);
+    const PT = Array.from({length: sp.patch || 0}, (_, k) => { const a = hh(k, 1, sd + 303), side = hh(k, 2, sd + 303) < .6; return [side ? .8 + a*(w - 1.6) : w*.62 + hh(k, 3, sd + 303)*w*.3, side ? h*.62 + hh(k, 3, sd + 303)*h*.3 : .8 + a*(h - 1.6), .24 + hh(k, 4, sd + 303)*.16, .2 + hh(k, 5, sd + 303)*.16, hh(k, 6, sd + 303) < .5 ? -.5 : .5]; });
+    const roof = (x, y) => { const g = C.gore(x, y), gf = g - Math.floor(g), t = C.tOf(x, y); let v = C.tone(x, y);
+      if (sp.stripes) return clothCol(Math.floor(g) & 1 ? SA : SB, v);
+      const px = (C.along ? w : h)*16/(C.L/.95), d = Math.min(gf, 1 - gf); if (d*px < .5) v += .5; else if (gf*px < 1.6) v -= .25;      // a seam: its shade and the lip of the cloth beside it
+      for (const [a, b, ra, rb, dv] of PT){ const u = Math.abs(x - a), q = Math.abs(y - b); if (u < ra && q < rb){ v += (ra - u)*16 < 1 || (rb - q)*16 < 1 ? ((x*16 | 0) + (y*16 | 0) & 1 ? 1 : dv) : dv; break; } }      // a patch sewn on, its stitches
+      if (t > .78) v += (t - .78)*3.2*vnoise(x*16, y*16, 11, sd + 171);      // the splash and the damp low down
+      return clothCol(RC, v); };
+    /* the side cloths: folds hanging from the eaves, deeper towards the foot, mud along the hem */
+    const side = f => (u, z) => { const top = hz, k = Math.min(1, Math.max(.35, 1.15 - z/(top + 8))), v = f + .62*k*Math.sin(u*.62 + 1.6*Math.sin(u*.13 + (sd & 15))) + (z < 2 + 2.5*vnoise(u, 3, 7, sd + 172) ? 1 : 0) + (z < 8 ? (8 - z)*.05 : 0);
+      if (sp.stripes) return clothCol(Math.floor(u/8) & 1 ? SA : SB, v); return clothCol(RC, v + (u % 40 < 1 ? .5 : 0)); };
+    const wA = side(1.15), wB = side(1.95), eA = z => C.hip || C.along ? (hz - z < 5 ? .5 : 0) : 0, eB = z => C.hip || !C.along ? (hz - z < 5 ? .5 : 0) : 0;
+    TAG = 1; const wa = side(1.65), wb = side(2.45);
+    quad(0, h, 0, w, h, hz, (x, y, z) => (eA(z) ? wa : wA)(x*16, z)); quad(w, h, 0, w, 0, hz, (x, y, z) => (eB(z) ? wb : wB)((h - y)*16, z));      // the shade under an eave
+    if (!C.hip) if (C.along) quad(w, h, hz, w, 0, Zr, (x, y, z) => z > C.z(w, y) ? 0 : (z > C.z(w, y) - 4 ? wb : wB)((h - y)*16, z)); else quad(0, h, hz, w, h, Zr, (x, y, z) => z > C.z(x, h) ? 0 : (z > C.z(x, h) - 4 ? wa : wA)(x*16, z));
+    TAG = 2; const X0 = C.along ? -ox : -oh, Y0 = C.along ? -oh : -ox, nx = Math.ceil((w - 2*X0)*3), ny = Math.ceil((h - 2*Y0)*3), sx = (w - 2*X0)/nx, sy = (h - 2*Y0)/ny, V = [];
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) V.push([X0 + i*sx, Y0 + j*sy, C.z(X0 + i*sx, Y0 + j*sy)]);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const a = V[j*(nx + 1) + i], b = V[j*(nx + 1) + i + 1], c = V[(j + 1)*(nx + 1) + i + 1], d = V[(j + 1)*(nx + 1) + i]; face([a, b, c], roof); face([a, c, d], roof); }
+    ridges.push(C.along ? [C.hip ? C.r0 : 0, h/2, Zr, C.hip ? C.r1 : w, h/2, Zr] : [w/2, C.hip ? C.r0 : 0, Zr, w/2, C.hip ? C.r1 : h, Zr]); }
+  /* its doorway: the cloth held up over it on two short poles where the eave is low, the flaps drawn back either side of the
+     dark inside, a mat trodden before it */
+  function tentDoors(){ const C = CLOTH, RC = sp.stripes ? stripeRamp(sp.stripes[0]) : MX.canvas, ZT = hz < 12 ? 25 : 28; TAG = 1;
+    for (const d of sp.doors){ const A = d.side === 'A', eaves = C.hip || (A ? C.along : !C.along), y0 = A ? h : w, W = .52, p = (u, o, z) => A ? [d.at + u, y0 + o, z] : [y0 + o, h - d.at - u, z];
+      const lu = A ? (x, y) => x - d.at : (x, y) => h - y - d.at, out = eaves ? .3 : .02, bias = .25;
+      face([p(-W, out - .02, ZT - 8), p(0, out - .02, ZT), p(W, out - .02, ZT - 8), p(W, out - .02, 0), p(-W, out - .02, 0)], (x, y, z) => { const u = lu(x, y), au = Math.abs(u), open = .06 + .34*Math.min(1, (ZT - 1 - z)/15) - (z < 7 ? .05 : 0);
+        if (au < open) return clothCol(TENTIN, 4 - (z < 5 ? .5 : 0)); return clothCol(RC, (u < 0 ? .5 : 1.5) + (A ? 0 : .5) + (au - open < .07 ? 1 : 0) + (z > ZT - 5 ? .5 : 0)); }, bias);
+      if (!eaves) continue; TAG = 2; const e0 = .42, e1 = -1.3, w1 = W + .1, lo = ZT - 6;
+      face([p(0, e0, ZT + 1), p(0, e1, ZT + 1), p(-w1, e1, lo), p(-w1, e0, lo)], (x, y, z) => clothCol(RC, (A ? 1.6 : .6) + (z < lo + 1.4 ? .5 : 0)), bias); face([p(0, e0, ZT + 1), p(0, e1, ZT + 1), p(w1, e1, lo), p(w1, e0, lo)], (x, y, z) => clothCol(RC, (A ? 1 : 2) + (z < lo + 1.4 ? .5 : 0)), bias);
+      TAG = 1; const Po = col('#6a4a2e'); for (const u of [-w1 + .04, w1 - .04]) face([p(u - .035, e0 - .03, lo), p(u + .035, e0 - .03, lo), p(u + .035, e0 - .03, 0), p(u - .035, e0 - .03, 0)], () => Po, bias + .02); } }
+  /* the poles' heads over the ridge, and the ropes from the eaves to their pegs, short and clear of the door */
+  function guys(Po){ const C = CLOTH, Rp = col('#c8b48a'), Pg = col('#5a4028');
+    for (const [x, y] of C.poles){ const [px, py] = P(x, y, C.z(x, y)); for (let k = 0; k < 5; k++) setPx(Math.round(px), Math.round(py) - k, Po); }
+    const rope = (A, B) => { const [ax, ay] = P(...A), [bx, by] = P(...B), n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))); for (let k = 0; k <= n; k++) setPx(Math.round(ax + (bx - ax)*k/n), Math.round(ay + (by - ay)*k/n + Math.sin(k/n*Math.PI)*1.2), Rp); const X = Math.round(bx), Y = Math.round(by); setPx(X, Y, Pg); setPx(X, Y - 1, Pg); setPx(X, Y - 2, Pg); };
+    const clear = (s2, at) => !sp.doors.some(d => d.side === s2 && Math.abs(d.at - at) < 1.1);
+    for (let a = .8; a < w - .3; a += 1.6) if (clear('A', a)) rope([a, h + (C.hip || C.along ? oh : 0), Ze - 1], [a + .1, h + .62, 0]);
+    for (let a = .8; a < h - .3; a += 1.6) if (clear('B', h - a)) rope([w + (C.hip || !C.along ? oh : 0), a, Ze - 1], [w + .62, a + .1, 0]); }
   const gableFn = (f, along) => { const W0 = wallFn(sp.wall, f, 0, along*16, 1e9, sp.kind === 'tent' ? 'no' : null), T = ramp(MX.timber, f), Cp = sp.guild ? ramp(MX[sp.wall], f*1.06) : null;
     return (u, z, edge) => edge < 1.5 && sp.kind !== 'tent' ? (SUB = 1, Cp ? (edge < .7 ? Cp[3] : Cp[0]) : T[2]) : W0(u, z); };      // a guild gable: stone coping, no barge boards
   const ridges = [];
   if ((BURN && BURN.open || RAFT) && sp.roof !== 'hip' && sp.roof !== 'crenel' && sp.roof !== 'pyramid'){ const Gb = gableFn(.7, 1); WSIDE = 3;      // the far gable, seen from inside through the hole
     if (sp.ridge === 'x') face([[0, 0, hz], [0, h, hz], [0, h/2, Zr]], (x, y, z) => Gb(RU = y*16, RZ = z, 9)); else face([[0, 0, hz], [w, 0, hz], [w/2, 0, Zr]], (x, y, z) => Gb(RU = x*16, RZ = z, 9));
     WSIDE = 0; }
-  if (RAISE && !RAFT){ /* walls still going up: no roof yet */ }
+  if (CLOTH) hungTent();
+  else if (RAISE && !RAFT){ /* walls still going up: no roof yet */ }
   else if (MAINOFF){ /* the masses roof it */ }
   else if (sp.roof === 'pyramid'){ /* a square tower's cap (the guild's Map Room), its eaves well out */
     const apex = pyramid(0, 0, w, h, hz, rise, rmat, RAFT, .3); ridges.push([w/2, h, hz, w/2, h/2, hz + rise*.8]);
@@ -1265,6 +1338,8 @@ export function paint(sp){
   const nCh = RAISE || sp.roof === 'pyramid' ? 0 : sp.chim || 0;
   for (let k = 0; k < nCh; k++){ const along = sp.ridge === 'x' || (sp.roof === 'hip' && w >= h), len = along ? w : h, p = len*(nCh === 1 ? (hh(sd, 3, 0) < .5 ? .3 : .7) : (k + .5)/nCh), cs = sp.big ? .9 : sp.bigChim ? .8 : .55;
     const cx = along ? p : w/2 + (sp.roof === 'hip' ? 0 : -.6), cy = along ? h/2 - .6 : p; if (MS && inMass(cx, cy)) continue; const ZZ0 = 0, z1 = Zr + (sp.big || sp.bigChim ? 12 : 8) + (CIN ? (sp.hot ? 10 : 4) : 0), mat = sp.sparse ? (MX.fellstone ? 'fellstone' : 'stone') : sp.kind === 'tent' ? 'darkstone' : CIN && sp.hot ? 'sootbrick' : sp.wall === 'logs' || sp.wall === 'planks' || sp.wall === 'wattle' ? (CIN ? 'darkstone' : 'stone') : sp.wall === 'darkstone' ? 'darkstone' : sp.wall === 'greystone' ? 'greystone' : 'brick';
+    if (CLOTH){ /* (a tent has no hearth stack: a stove's iron pipe up through a stitched collar, its cap, 447) */ const o = .11, zc = CLOTH.z(cx, cy); box(cx - .3, cy - .3, cx + .3, cy + .3, zc - 6, zc + 2.5, 'iron'); box(cx - o, cy - o, cx + o, cy + o, zc, zc + 17, 'iron'); box(cx - o - .06, cy - o - .06, cx + o + .06, cy + o + .06, zc + 18, zc + 20, 'iron', {topFn: () => ramp(MX.iron, 1)[1]});
+      const [tx, ty] = P(cx, cy, zc + 20); chim.push([Math.round(tx), Math.round(ty), sp.soot || sp.big ? 1 : 0]); continue; }
     box(cx - cs/2, cy - cs/2, cx + cs/2, cy + cs/2, hz - 4, z1, mat, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MX.darkstone, 1)[1]});
     if (sp.guild){ const o = .07; box(cx - cs/2 - o, cy - cs/2 - o, cx + cs/2 + o, cy + cs/2 + o, z1 - 3, z1 - 1, sp.wall, {topFn: (x, y) => (Math.abs(x - cx) < cs*.3 && Math.abs(y - cy) < cs*.3) ? col('#141018') : ramp(MX[sp.wall], 1.05)[1]});      // its cap stone
       if (!sp.sparse) for (const dx of cs > .7 ? [-.18, .18] : [0]){ const px = cx + dx; box(px - .08, cy - .08, px + .08, cy + .08, z1 - 1, z1 + 3, 'brick', {topFn: () => col('#141018')}); } }      // and its pots
@@ -1425,11 +1500,11 @@ export function paint(sp){
 
   if (sp.kind === 'tent'){
     // a tent: the flap door, a pole and pennant on top
-    for (const d of sp.doors){ const dw = .9, a0 = d.at - dw/2, a1 = d.at + dw/2, D = col('#3a2a20'), Fl = ramp(MX.canvas, .9);
+    if (CLOTH) tentDoors(); else for (const d of sp.doors){ const dw = .9, a0 = d.at - dw/2, a1 = d.at + dw/2, D = col('#3a2a20'), Fl = ramp(MX.canvas, .9);
       if (d.side === 'A') face([[a0, h + .01, hz + 8], [d.at, h + .01, hz + 13], [a1, h + .01, hz + 8], [a1, h + .01, 0], [a0, h + .01, 0]], (x, y, z) => Math.abs(x - d.at) < .12 ? Fl[2] : D, .03);
       else face([[w + .01, h - a0, hz + 8], [w + .01, h - d.at, hz + 13], [w + .01, h - a1, hz + 8], [w + .01, h - a1, 0], [w + .01, h - a0, 0]], (x, y, z) => Math.abs(h - y - d.at) < .12 ? Fl[2] : D, .03); }
     const [rx, ry, rz] = sp.ridge === 'x' ? [w/2, h/2, Zr] : [w/2, h/2, Zr]; const Po = col('#5a3a24'), Pn = sp.pennant;
-    const [px, py] = P(rx, ry, rz); for (let k = 0; k < 12; k++) setPx(Math.round(px), Math.round(py) - k, Po);
+    const pk = CLOTH ? CLOTH.poles[CLOTH.poles.length - 1] : [rx, ry], [px, py] = P(pk[0], pk[1], rz); if (CLOTH) guys(Po); for (let k = 0; k < 12; k++) setPx(Math.round(px), Math.round(py) - k, Po);
     for (let k = 0; k < 6; k++) for (let j = 0; j < 4 - (k >> 1); j++) setPx(Math.round(px) + 1 + k, Math.round(py) - 11 + j + (k >> 1), col(Pn[0]));
   } else {
     for (const d of sp.doors){ if (RAISE){ const two = d.two || sp.wide; hole(d.side, d.at, 0, two ? 1.25 : .72, Math.min(zt - 1, sp.imp || two ? 26 : 22), d.side === 'A' ? h : w); continue; }
@@ -1887,7 +1962,9 @@ export function paint(sp){
       else if (sp.roof === 'pyramid') body.push([w/2, h/2, Zr]);
       else if (sp.roof === 'hip'){ const r = Math.min(w, h)/2; if (w >= h) body.push([r, h/2, Zr], [w - r, h/2, Zr]); else body.push([w/2, r, Zr], [w/2, h - r, Zr]); }
       else if (sp.ridge === 'x') body.push([-ox, h/2, Zr], [w + ox, h/2, Zr]); else body.push([w/2, -ox, Zr], [w/2, h + ox, Zr]); }
-    sv.push(body);
+    if (CLOTH){ const C = CLOTH, n = Math.round(C.L*2), at = (a, z0) => C.along ? [[a, 0, z0], [a, h, z0]] : [[0, a, z0], [w, a, z0]];      // (a tent's by slices along its ridge, so the dips between its poles show in it, 447)
+      for (let k = 0; k < n; k++){ const S = []; for (const a of [k/n*C.L, (k + 1)/n*C.L]){ const [m0, m1] = C.along ? [a, h/2] : [w/2, a]; S.push(...at(a, 0), ...at(a, Ze - 2), [m0, m1, C.z(m0, m1)]); } sv.push(S); } }
+    else sv.push(body);
     const tower = (x0, y0, x1, y1, tz, cap) => { const T = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]; sv.push(T.map(([x, y]) => [x, y, 0]).concat(T.map(([x, y]) => [x, y, tz]), [[(x0 + x1)/2, (y0 + y1)/2, tz + cap]])); };
     if (sp.towers && !RAISE){ const {s, tz, cap} = TU0; for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]]) tower(x0 - .2, y0 - .2, x0 + s + .2, y0 + s + .2, tz, cap); }
     if (sp.tower && !RAISE){ const {s, tz, cap} = TW0, x0 = sp.tower === 'pyramid' ? w - s - .3 : .3, y0 = sp.tower === 'pyramid' ? .3 : h - s; tower(x0, y0, x0 + s, y0 + s, tz, cap); }
