@@ -18,7 +18,7 @@ import { rng, hashSeed } from '../sim/rng.js';
 export const HOSTLIFE = {on: true, near: 6, folk: 14, helpers: 7, seat: 5, after: 14, reach: 100, wait: 8};      // how near a raider comes before whoever is there stirs without the alarm (tiles); members at home beyond the fighters and helpers shown at most; how far off a seat may be; how long the hall is watched once it is over (s); how far anyone goes to one of their fallen (tiles); how much longer it is watched while somebody is still running to them (s)
 const HANDS = ['cook', 'porter', 'novice', 'groom', 'gardener', 'aide', 'clerk', 'apprentice'];
 /* a stand-in guild for the day's code to read: their rooms, rank, colours and people, and nothing of ours */
-function standIn(run, src, at){ const R = run.raid, H = R.host || {}, L = run.quarter, g = newGuild(), r = rng(hashSeed('hostlife', run.seed));
+function standIn(run, src, at){ const R = run.raid, H = R.host || {}, L = run.quarter, g = newGuild(true), r = rng(hashSeed('hostlife', run.seed));
   g.heroes = {}; g.stash = []; g.rooms = {}; for (const [id, q] of Object.entries(L.rooms)) if (q.max) g.rooms[id] = q.tier || 0;
   g.clock = at; g.livery = {cols: (H.cols || ['#444', '#ccc']).slice()}; g.heraldry = {div: 'plain', em: H.charge || 'none'}; if (g.company) g.company.members = [];
   g.realm.rank = src.rank || 'F'; if (g.realm.rivals) g.realm.rivals.list = []; g.realm.trip = null;

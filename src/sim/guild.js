@@ -92,13 +92,15 @@ export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
 const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
 
-export function newGuild(){ return fixGuild(blank()); }
+/* apart: a guild made only to be read (view/rivallife.js), never the one in play: what the whole game shares (the sites and
+   places listed now, the seat's roads, the founder's name) is left as it is */
+export function newGuild(apart = false){ return fixGuild(blank(), apart); }
 function blank(){
   return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
     charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all', heat: 0, heatBar: [], finder: 'steward'}, bonds: {}, memory: [], contracts: 0,
     clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
 }
-export function fixGuild(g){
+export function fixGuild(g, apart = false){
   const n = Object.assign(blank(), g || {});
   const d = blank(); n.materials = Object.assign(d.materials, n.materials || {}); n.charter = Object.assign(d.charter, n.charter || {});
   if (!Array.isArray(n.charter.edicts)) n.charter.edicts = [];
@@ -116,7 +118,7 @@ export function fixGuild(g){
     if (veteran){ n.realm.rank = 'S'; n.realm.renown = RANKS[RANKS.length - 1][1]; n.realm.vet = true; for (const s of SITES) n.realm.sites[s.id] = {state: 'charted', clears: s.grade < 8 ? 1 : 0, visits: s.grade < 8 ? 1 : 0, last: null, quietUntil: 0, grown: 0}; } }
   const R0 = freshRealm(0); for (const k of Object.keys(R0)) if (n.realm[k] === undefined) n.realm[k] = R0[k];
   callings66(n);
-  syncDyn(n); chart(n); fixTown(n); fixVault(n); fixMonsters(n); fixForge(n); fixHouses(n); fixCult(n); nameRivals(n);
+  if (!apart) syncDyn(n); chart(n); fixTown(n); fixVault(n); fixMonsters(n); fixForge(n); fixHouses(n); fixCult(n); nameRivals(n);
   const fresh = !n.name; if (fresh) n.name = DEFAULT_NAME;
   // iq-m5-066e: lines that baked the guild's name in carry its mark instead, so a rename reaches them (sim/guildname.js)
   if (!n.gname66e){ n.gname66e = true; tokenise(n, n.name); if (n.name !== OLD_DEFAULT) tokenise(n, OLD_DEFAULT); }
@@ -124,7 +126,7 @@ export function fixGuild(g){
   // the realm's own (names.js founderFamily, from its seed); a save from before has its "Oswin Ironquill" swept to the
   // mark once, and a guild still called Ironquill (never renamed) becomes Godhand once. A renamed guild keeps its name
   if (!n.realm.founder) n.realm.founder = founderFamily(n.realm.seed || 0);
-  setFounderName(n.realm.founder);
+  if (!apart) setFounderName(n.realm.founder);
   if (!n.godhand67e){ n.godhand67e = true; founderSweep(n); if (!fresh && n.name === OLD_DEFAULT) n.name = DEFAULT_NAME; }
   return n;
 }
