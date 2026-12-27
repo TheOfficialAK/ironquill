@@ -88,7 +88,7 @@ export const isGreat = site => !!site && (site.north ? !!(SITE_SET[site.id] || {
    kinds, from Grade II in the south and all over the north. Only their size, their marks and their longer clear go by it;
    the mythic masters and the guild raids' dungeons stay by isGreat */
 const NORTH_BIG = new Set(['fort', 'mine', 'temple', 'vault', 'giant', 'feyhall', 'forge', 'crater', 'lightsring', 'shiphowe', 'icecity', 'karrow', 'rootdeep']);
-export const largeSite = site => isGreat(site) || (!!site && !site.dyn && site.grade >= 2 && (site.north ? NORTH_BIG : BIG_KINDS).has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < (site.north && site.grade > 4 ? 2 : 3));
+export const largeSite = site => isGreat(site) || !!(site && site.wits >= 3) || (!!site && !site.dyn && site.grade >= 2 && (site.north ? NORTH_BIG : BIG_KINDS).has(siteKindOf(site)) && hashSeed(site.id, 'great') % 5 < (site.north && site.grade > 4 ? 2 : 3));
 export const bigOf = (site, n) => n >= 5 && largeSite(site) ? (n >= 6 ? 2 : 1) : 0;
 /* the grand dungeons (iq-m5-126; the user, 3 Nov: "grand dungeons are extra large and long with very intricate details and
    assets"): the great places themselves, for any Company: 1, and 2 (the grandest) from Grade VI. Wider corridors, larger

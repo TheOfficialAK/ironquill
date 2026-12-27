@@ -28,6 +28,7 @@ import { moodExchange } from './mood.js';
 import { MECH_TALK } from './mechtalk.js';
 import { GRAND_TALK } from './grandtalk.js';
 import { OPEN_TALK } from './opening.js';
+import { HARD_TALK } from './hardtalk.js';
 import { PATROL_TALK } from './patrol.js';      // meeting a patrol on its rounds (iq-m5-353)      // a fight's opening: seen first, the answer, caught, braced (iq-m5-327)
 import { FRIEND_TALK } from './friendtalk.js';      // healing that reaches a friendly party (14 Nov)      // a master's ways in the heroes' mouths (iq-m5-226)
 import { HEAT_T, HEAT_LIFE, HEAT_W } from './heattalk.js';      // the Heat dial's topics (iq-m5-203)
@@ -1324,7 +1325,7 @@ export const BATTLE = {
     fierce: ['GO!', 'With you!', 'Break them!']})
 };
 Object.assign(BATTLE, MECH_TALK);
-Object.assign(BATTLE, GRAND_TALK, OPEN_TALK, PATROL_TALK);      /* a grand skill remarked on, and its caster's answer (sim/grandtalk.js, iq-m5-308; said by sim/run.js grandSay) */
+Object.assign(BATTLE, GRAND_TALK, OPEN_TALK, PATROL_TALK, HARD_TALK);      /* a grand skill remarked on, and its caster's answer (sim/grandtalk.js, iq-m5-308; said by sim/run.js grandSay) */
 Object.assign(BATTLE, FRIEND_TALK);      /* a heal on a friendly party, and its thanks (sim/friendtalk.js, 14 Nov; said by sim/run.js friendSaid) */
 /* a friendly party's battle line in the hero's voice, never twice running (null: nothing fresh) */
 export function friendLine(run, h, kind){ const B = run.br; if (!B || !BATTLE[kind]) return null; const L0 = inPlace(run, h, BATTLE[kind][voiceOf(h)] || BATTLE[kind].stoic, kind), L = L0.filter(t => !saidLately(vmem(run), t)); if (!L.length) return null; const t = pick(B, L); noteSaid(vmem(run), t); return t; }      // a master's ways: seen, answered, hurting, its last stand (sim/mechtalk.js, iq-m5-226; said by sim/run.js mechSay)

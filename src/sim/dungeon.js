@@ -93,7 +93,7 @@ export const deepMore = opts => { const n = opts.where && opts.where.north ? (NO
    (the reference floor, deepOff, is laid without any of this). A floor stays under LARGE.most cells a side */
 export const LARGE = {gen: 7, rooms: [0, 10, 15], map: [0, 24, 38], more: [1, 1.1, 1.15], light: [1, 1.5, 1.7], sets: [0, 1, 2], wings: [0, 2, 3], secrets: 1, most: 188, time: [1, 1.5, 1.7],
   grow: [0, 1, 2], way: [0, 1, 1], side: [0, 0, 1],
-  hall: [null, [19, 23, 13, 15], [25, 29, 16, 18]],      // the great hall every one of its floors has (the user, 26 Dec: "each floor room/hallways etc are larger", "the mines of moria type of vibe"): its length and breadth
+  hall: [null, [19, 23, 13, 15], [25, 29, 16, 18], [28, 31, 20, 22]],      // the great hall every one of its floors has (the user, 26 Dec: "each floor room/hallways etc are larger", "the mines of moria type of vibe"): its length and breadth
   quiet: .22, hush: .2, host: 1.35, court: 1.7};      // monsters met in companies with quiet between: this share of its rooms nearly empty, the rest fuller, the great hall fullest
 /* a contract's options for a dungeon laid truly large, before any floor is (the summary's time, the renown) */
 export const laidLarge = o => !!(o && o.gen >= LARGE.gen && o.grand && !(o.where && o.where.band));
@@ -290,7 +290,7 @@ function buildFloor(seed, floor, opts, attempt){
     let setRooms = GR ? GRAND.sets[GR] + LARGE.sets[LG] : 0;      // a grand floor's set pieces want its biggest rooms: laid first
     for (let tries = 0; rooms.length < want && tries < 4000; tries++){
       /* (a truly large floor's great hall, laid about its middle before the rest crowd it, so the way on runs through it) */
-      if (LG && rooms.length === (lastFloor ? 2 : 1) && tries < 900){ const [a, b, c, e] = LARGE.hall[LG], L = r.int(a, b), M = r.int(c, e), flip = r.chance(.5), w = flip ? M : L, h = flip ? L : M, x = Math.floor(W/2 - w/2) + r.int(-9, 9), y = Math.floor(H/2 - h/2) + r.int(-9, 9);
+      if (LG && rooms.length === (lastFloor ? 2 : 1) && tries < 900){ const [a, b, c, e] = LARGE.hall[LG >= 2 && opts.where && opts.where.wits >= 3 ? 3 : LG], L = r.int(a, b), M = r.int(c, e), flip = r.chance(.5), w = flip ? M : L, h = flip ? L : M, x = Math.floor(W/2 - w/2) + r.int(-9, 9), y = Math.floor(H/2 - h/2) + r.int(-9, 9);
         if (fits(x, y, w, h)) rooms.push({id: rooms.length, x, y, w, h, cx: x + w/2, cy: y + h/2, type: 'hall', links: [], shape: 'set', court: true}); continue; }
       const big = lastFloor && rooms.length === 0, grandSet = GR && !big && setRooms > 0 && rooms.length > 0;      // (never room 0: the way in, or the lair on the last floor)
       // rooms the way a crypt is built: cramped cells and side chambers, ordinary rooms, long galleries, broad halls, and
@@ -862,7 +862,7 @@ function buildFloor(seed, floor, opts, attempt){
       if (!p) for (let y = rm.y; y < rm.y + rm.h && !p; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (at(x, y) === T.FLOOR && !occupied.has(key(x, y))){ p = [x, y]; break; }
       if (p){ occupied.add(key(p[0], p[1])); foes.push({kind: (opts.lts && opts.lts[floor]) || (floor === 0 ? 'gravecaller' : 'sentinel'), x: p[0] + .5, y: p[1] + .5, room: rm.id, lt: true}); }
       for (let k = 0; k < (SD > 1 ? 2 : 1); k++){ const q = anyCell(rm, 0); if (q){ occupied.add(key(q[0], q[1])); foes.push({kind: 'skel', x: q[0] + .5, y: q[1] + .5, room: rm.id}); } }
-      if (opts.red){ let q = anyCell(rm, 1) || anyCell(rm, 0), lk = (opts.lts && opts.lts[floor]) === 'gravecaller' ? 'sentinel' : 'gravecaller';      // a Red Rift: a second lieutenant at the way down, the rift's own (sim/redrift.js)
+      if (opts.red || opts.where && opts.where.wits >= 3){ let q = anyCell(rm, 1) || anyCell(rm, 0), lk = (opts.lts && opts.lts[floor]) === 'gravecaller' ? 'sentinel' : 'gravecaller';      // a Red Rift: a second lieutenant at the way down, the rift's own (sim/redrift.js)
         if (!q) for (let y = rm.y; y < rm.y + rm.h && !q; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (at(x, y) === T.FLOOR && !occupied.has(key(x, y))){ q = [x, y]; break; }
         if (q){ occupied.add(key(q[0], q[1])); foes.push({kind: lk, x: q[0] + .5, y: q[1] + .5, room: rm.id, lt: true, redLt: true}); } } }      // (two at its side in the grown room, DUNGEON_GEN 2, the user: "fill it with more monsters if necessary")
     if (rm.type === 'boss'){

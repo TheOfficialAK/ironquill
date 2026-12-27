@@ -38,7 +38,8 @@ export const MECHS = {
   rite:     {grade: 5, name: 'The great rite', line: 'A long, clearly warned cast. Cut it short with a bash, a pinning shot or a stun, or it lands hard on the whole party.'},
   ward:     {grade: 6, name: 'A ward to break', line: 'At its change it wraps itself in a ward and its element shifts. Break the ward in time or it mends and the ward comes back.'},
   twin:     {grade: 7, name: 'Two bodies', line: 'It splits, or a bound twin rises. Both must fall close together, or the one left standing raises the other.'},
-  last:     {grade: 8, name: 'The last stand', line: 'At a fifth of its health it turns a third time: everything it knows at once, its fury rising fast, the ground spreading.'}
+  last:     {grade: 8, name: 'The last stand', line: 'At a fifth of its health it turns a third time: everything it knows at once, its fury rising fast, the ground spreading.'},
+  remake:   {grade: 99, name: 'A floor it changes', line: 'Twice in the fight it breaks up its own floor and leaves the party a narrow way through. Get to the clear ground before it closes, and fight it from there.'}      /* (never drawn by grade: the harder dungeons' masters have it, sim/harder.js) */
 };
 export const MECH_KEYS = Object.keys(MECHS);
 /* what fits a family (weights over 1 drawn more often; under 1 less) */
@@ -46,10 +47,12 @@ const FIT = {undead: {servants: 1.4, twin: 1.3}, barrow: {servants: 1.3, ground:
   beast: {servants: 1.3, rite: 1.2, ward: .7}, construct: {ward: 1.6, servants: 1.2, rite: .7}, fungal: {ground: 1.5, twin: 1.2}, drowned: {ground: 1.4, rite: 1.1},
   fey: {twin: 1.6, ward: 1.1}, demon: {ground: 1.4, rite: 1.3}, sylvan: {ground: 1.3, servants: 1.2}, bound: {ward: 1.5, rite: 1.2}, troll: {ward: .8, servants: 1.2, ground: 1.1},
   giant: {ground: 1.5, rite: .9}, gloom: {servants: 1.4, ground: 1.2}, crone: {rite: 1.5, twin: 1.2}, brood: {servants: 1.5, ground: 1.1}, lurker: {ground: 1.4, twin: 1.2},
-  crag: {ground: 1.4, ward: 1.2}, lightless: {ground: 1.3, twin: 1.2}, blight: {ground: 1.4, servants: 1.2}, rimeborn: {ground: 1.3, ward: 1.3}};
+  crag: {ground: 1.4, ward: 1.2}, lightless: {ground: 1.3, twin: 1.2}, blight: {ground: 1.4, servants: 1.2}, rimeborn: {ground: 1.3, ward: 1.3}, stoked: {ground: 1.4, servants: 1.2}, petitioner: {servants: 1.4, rite: 1.2}};
 /* each family's own version (the mender, the shield-bearer, the rite's name, the ward, the twin); a default for the rest */
 const W0 = {mend: 'mender', guard: 'shield-bearer', rite: 'the Great Rite', ward: 'ward', twin: 'twin', split: 'rises beside it'};
 const FW = {
+  stoked: {mend: 'coal-tender', guard: 'furnace-door bearer', rite: 'the Long Shift', ward: 'slag crust', twin: 'relief', split: 'calls its relief up from the pit'},
+  petitioner: {mend: 'candle-warden', guard: 'door-keeper', rite: 'the Reading of the Names', ward: 'hoarfrost', twin: 'second in line', split: 'calls the next in line'},
   undead: {mend: 'bone-priest', guard: 'shield of bones', rite: 'the Rite of Unmaking', ward: 'grave-ward', twin: 'shade', split: 'casts off its shade'},
   barrow: {mend: 'barrow-keeper', guard: 'cairn-guard', rite: 'the Long Cold', ward: 'rime-ward', twin: 'barrow-twin', split: 'calls up its barrow-twin'},
   wraith: {mend: 'mourner', guard: 'veil-bearer', rite: 'the Keening', ward: 'veil', twin: 'echo', split: 'splits into itself and its echo'},
@@ -83,7 +86,7 @@ export const GROUND = {
   spore: {fx: 'rotpatch', el: 'poison', what: 'Spore clouds burst from the floor!', linger: 4},
   fire:  {fx: 'elburst', el: 'fire', what: 'The ground splits and burns!', linger: 5}};
 const BY_SET = {crypt: 'rock', mine: 'rock', fort: 'rock', quarry: 'rock', giant: 'rock', temple: 'rock', sewer: 'spore', forge: 'steam', frost: 'ice', wreck: 'water', feyhall: 'thorn'};
-const BY_FAM = {demon: 'fire', fungal: 'spore', blight: 'spore', drowned: 'water', lurker: 'water', fey: 'thorn', sylvan: 'thorn', rimeborn: 'ice', cultist: 'fire'};
+const BY_FAM = {stoked: 'fire', petitioner: 'ice', demon: 'fire', fungal: 'spore', blight: 'spore', drowned: 'water', lurker: 'water', fey: 'thorn', sylvan: 'thorn', rimeborn: 'ice', cultist: 'fire'};
 export const groundOf = (fam, set) => BY_FAM[fam] || BY_SET[set] || 'rock';
 /* element shifts at the ward (VI): what it turns to from what it was */
 const SHIFT = {physical: 'shadow', fire: 'frost', frost: 'fire', poison: 'shadow', shadow: 'fire'};
@@ -108,13 +111,13 @@ export function mechDress(run, f){
   if (!f || !f.boss || f.lt || run.epic || f.great || run.scene || run.raid && !run.raid.mon || f.mech) return;
   if (!f.bspec && !run.site) return;      // (a test run with no site keeps the M1 tuning exactly)
   const fam = f.bspec ? f.bspec.fam : 'undead', nm = f.bspec ? f.bspec.name : f.name;      // (the Bone Warden keeps its name and lore, and walks the same ladder as the dead)
-  const keys = mechDraw(witOf(run), fam, {site: run.site, name: nm, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (!keys.length) return;
+  const keys = mechDraw(witOf(run), fam, {site: run.site, name: nm, mythic: !!f.mythic, tyrant: !!f.tyrant}); if (run.where && run.where.wits >= 3) keys.push('remake'); if (!keys.length) return;
   const W = famWords(fam);
   f.mech = {keys, seen: [], W, fam, ground: groundOf(fam, run.where && run.where.set), el: (f.bspec && f.bspec.el) || 'physical', tm: {}, n: 0};
   f.hp = f.maxHp = Math.round(f.maxHp*(1 - MECH.hp*Math.min(3, keys.length)));      // (at most three: a mythic's two more come on top)
   f.furyK = MECH.fury[run.grade] || 1; }
 const an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w, An = w => an(w).replace(/^a/, 'A');
-const has = (f, k) => !!(f.mech && f.mech.keys.includes(k) && (!f.ph || !f.ph.ks || f.ph.open.includes(k) || k === 'ward' || k === 'last'));      /* (with phases, a way comes in phase by phase, R10c) */
+const has = (f, k) => !!(f.mech && f.mech.keys.includes(k) && (!f.ph || !f.ph.ks || f.ph.open.includes(k) || k === 'ward' || k === 'last' || k === 'remake'));      /* (with phases, a way comes in phase by phase, R10c) */
 function seen(run, f, k, A, why){ const M = f.mech; if (M.seen.includes(k)) return; M.seen.push(k); run.events.push({type: 'mechseen', id: f.id, key: k}); A.talk(f, k, 'seen', why); }
 /* every tick of the master's turn, before anything else: what runs on its own clock (returns true while it is down and
    waiting on its twin) */
@@ -144,9 +147,17 @@ export function mechHold(run, f, heroes, A){
     if ((M.rises || 0) < S.twin.max){ M.rises = (M.rises || 0) + 1; const t = A.twin(f, S.twin.hp*S.twin.again); if (t){ M.twin = t; A.log(`${f.name} raises its ${M.W.twin} again!`, 'bad'); A.talk(f, 'twin', 'again'); } } }
   return false; }
 /* the master's own turn, after its cast (returns true when it acts) */
+function remake(run, f, e, A){
+  const M = f.mech, G = GROUND[M.ground] || GROUND.rock, rm = run.d.rooms[f.room]; if (!rm) return;
+  const wide = (rm.w >= rm.h) === (M.remade === 1), len = wide ? rm.w : rm.h, across = wide ? rm.h : rm.w, n = Math.max(4, Math.round((across - 1)/3)), gaps = A.shuffle(Array.from({length: n}, (_, i) => i));
+  [1/3, 2/3].forEach((p, b) => { for (let i = 0; i < n; i++){ if (i === gaps[b % n]) continue; const u = len*p, v = (i + .5)*across/n, x = rm.x + (wide ? u : v), y = rm.y + (wide ? v : u);
+    A.zone({shape: 'circle', x, y, r: 1.9, t: 2.2, pct: MECH.ground.pct*e, kit: f.kit, big: false, kind: 'ground', fx: [G.fx], el: G.el, ash: 14, ashPct: .04}); } });
+  run.events.push({type: 'shout', x: f.x, y: f.y, el: M.el}); A.log(`${f.name} breaks up the floor of its own hall. There is one way through on either side.`, 'warn'); seen(run, f, 'remake', A); }
 export function mechStep(run, f, heroes, tgt, e, A){
   const M = f.mech, S = MECH, frac = f.hp/f.maxHp, T = (k, first) => { if (M.tm[k] == null) M.tm[k] = first; return M.tm[k] <= 0; };
   for (const k in M.tm) if (k !== 'mend') M.tm[k] -= A.dt*(f.cdK || 1);
+  // its own floor broken up, twice: two bands of ground across the lair, each with one way through (sim/harder.js)
+  if (has(f, 'remake') && (M.remade || 0) < 2 && frac < (M.remade ? 1/3 : 2/3)){ M.remade = (M.remade || 0) + 1; remake(run, f, e, A); return true; }
   // servants: one at the start, another once at half health if the first is down
   if (has(f, 'servants') && !M.job && (M.calls || 0) < (frac < S.servant.again ? 2 : 1)){ M.calls = (M.calls || 0) + 1; const kind = A.pick(['mend', 'guard']), s = A.servant(f, kind);
     if (s){ M.job = s; M.jobKind = kind; s.job = kind; s.jobOf = f.id; A.log(kind === 'mend' ? `${An(M.W.mend)} kneels beside ${f.name}, mending it.` : `${An(M.W.guard)} steps up to shield ${f.name}.`, 'warn'); seen(run, f, 'servants', A, kind); return true; } }

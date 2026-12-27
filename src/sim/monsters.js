@@ -840,3 +840,23 @@ Object.assign(FAM_WORDS, {
   hollowborn: {adds: 'Birth from the Stone', feast: 'Many Mouths', hands: 'Grasping Stone', sweep: 'Dragging Arms', charge: 'Hollow Rush', bulwark: 'Stone Skin', slam: 'Fist of Stone', prison: 'Swallowed', ward: 'Knitting Flesh', shell: 'Sealed in Stone', ltmend: 'Knit Together', ltcall: 'Call the Brood', lash: 'Biting Arm', ltburst: 'Violet Breath'},
   rootbound: {adds: 'Wake the Taken', feast: 'Drink the Sap', hands: 'Roots Underfoot', sweep: 'Root Sweep', charge: 'Root Rush', bulwark: 'Bark and Bone', slam: 'Root Slam', prison: 'Taken by the Roots', ward: 'Grown Over', shell: 'Wrapped in Root', ltmend: 'Fresh Root', ltcall: 'Call a Root-runner', lash: 'Reaching Fingers', ltburst: 'Burst of Thorns'},
   moonlost: {adds: 'Call from the Water', feast: 'Moon Feast', hands: 'Rising Water', sweep: 'Fin Sweep', charge: 'Out of the Deep', bulwark: 'Kelp and Scale', slam: 'Wave Crash', prison: 'Pulled Under', ward: 'Moonlit Skin', shell: 'Under the Water', ltmend: 'Tide Mending', ltcall: 'Call a Swimmer', lash: 'Webbed Claw', ltburst: 'Lantern Glare'}});
+/* the harder dungeons' own (sim/harder.js): the Stoked, the furnace levies of the Reach who were worked past dying, and the
+   Petitioners, who waited on the Frostspine until they froze in line. Each has its one master, drawn front and back */
+Object.assign(FAMILIES, {
+  stoked: {name: 'The Stoked', plural: 'Stoked', elements: [['fire', 3], ['physical', 3]], weak: {frost: .15}, grade: 8, trait: 'burst', x: 1.05,
+    what: 'People sent below to feed a furnace, who went on feeding it. There is a fire banked where the breath was, and it goes out badly.', how: 'Met in the harder dungeon of the Cinder Reach. Frost bites them; stand clear as one falls, for the fire in it bursts.'},
+  petitioner: {name: 'The Petitioners', plural: 'Petitioners', elements: [['frost', 3], ['shadow', 2], ['physical', 1]], weak: {fire: .15}, grade: 8, trait: 'chill', x: 1.05,
+    what: 'People told to wait, who waited. The cold took them in order of arrival, and they have kept their places since.', how: 'Met in the harder dungeon of the Frostspine. Fire bites them; their blows chill and slow whoever they strike, so do not let them gather round one hero.'}});
+Object.assign(B, {stoked: {body: 'biped', look: 'stoked', bodies: ['mt_stoked'], big: 1.3}, petitioner: {body: 'biped', look: 'petitioner', bodies: ['mt_petitioner'], big: 1.3},
+  overseer: {body: 'biped', look: 'overseer', sprite: 'mg_stoked_overseer'}, usher: {body: 'biped', look: 'usher', sprite: 'mg_petitioner_usher'}});
+for (const f of ['stoked', 'petitioner']) ROLEBODY[f] = Object.fromEntries(ROLES.map(r => [r, [f]]));
+Object.assign(NOUN, {stoked: {brute: 'Stoked hauler', skirmisher: 'Stoked runner', archer: 'Slag-thrower', caster: 'Bellows-hand', healer: 'Coal-tender', summoner: 'Shift-caller'},
+  petitioner: {brute: 'Petitioner', skirmisher: 'Queue-breaker', archer: 'Icicle-caster', caster: 'Candle-bearer', healer: 'Frost-mender', summoner: 'Name-caller'}});
+Object.assign(TITLES, {stoked: ['the Unrelieved', 'the Double Shift'], petitioner: ['the Next in Line', 'the First to Arrive'], overseer: ['the Last Overseer'], usher: ['the Usher Without a Door']});
+Object.assign(FORMS, {stoked: ['Relit', 'Twice-Relit', 'Thrice-Relit', 'the Never-Cold'], petitioner: ['Waiting Again', 'Twice-Turned-Away', 'Thrice-Turned-Away', 'the Ever-Waiting']});
+Object.assign(RETURN_LINE, {stoked: 'The coal in it never quite went out, and somebody has blown on it.', petitioner: 'It got up out of the snow and went back to its place in the line.'});
+Object.assign(FAM_KIN, {stoked: 'construct', petitioner: 'wraith'});
+GREAT.stoked = [{look: 'overseer', great: 'mg_stoked_overseer', master: true, gsize: 1, body: 2.3, size: 1, frames: ['bulwark', 'warden']}, ...GREAT.construct];
+GREAT.petitioner = [{look: 'usher', great: 'mg_petitioner_usher', master: true, gsize: 1, body: 2.3, size: 1, frames: ['caller', 'warden']}, ...GREAT.wraith];
+Object.assign(FAM_WORDS, {stoked: {adds: 'Call the Shift', feast: 'Bank the Fire', hands: 'Hands from the Slag', sweep: 'Rake the Coals', charge: 'Haul Away', bulwark: 'Furnace Door', slam: 'Hammer Fall', prison: 'Shut In', ward: 'Slag Crust', shell: 'Banked Down', ltmend: 'Stoke', ltcall: 'Call a Hand', lash: 'Chain Lash', ltburst: 'Open the Door'},
+  petitioner: {adds: 'Next, Please', feast: 'Warm the Hands', hands: 'Hands from the Line', sweep: 'Clear the Way', charge: 'Out of Turn', bulwark: 'Closed Doors', slam: 'Knock for Silence', prison: 'Wait Here', ward: 'Hoarfrost', shell: 'Not Today', ltmend: 'Share a Candle', ltcall: 'Call a Name', lash: 'Rope Line', ltburst: 'Snuff the Lights'}});

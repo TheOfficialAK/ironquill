@@ -32,7 +32,7 @@ export function dressWrecks(map, g, put){ map.broke = null; for (const id of wre
     let n = st === 1 ? 1 : 2; const kit = ['sawhorse', 'timberstack', 'mortarboard'];
     for (let k = 0; k < 24 && n; k++){ const x = R.x + Math.floor(hash(k, R.x, 11)*R.w), y = R.y + Math.floor(hash(k, R.y, 12)*R.h); if (put(kit[(n + st) % 3], x, y, 0)) n--; } } }
 /* the mess a horde leaves about the gate and the court, by what its dead were */
-const MESS = [[/^(undead|barrow|wraith|bound|hollowborn|hallowed|troll|giant)$/, ['d_bones', 'd_bones', 'd_dirt']], [/^(brood|beetle)$/, ['d_straw', 'd_dirt', 'd_stain']], [/^(blight|fungal|fey|sylvan|lurker|rootbound|drowned|finfolk)$/, ['d_moss', 'd_mud', 'd_puddle']],
+const MESS = [[/^(undead|barrow|wraith|bound|hollowborn|hallowed|troll|giant|petitioner)$/, ['d_bones', 'd_bones', 'd_dirt']], [/^(brood|beetle)$/, ['d_straw', 'd_dirt', 'd_stain']], [/^(blight|fungal|fey|sylvan|lurker|rootbound|drowned|finfolk)$/, ['d_moss', 'd_mud', 'd_puddle']],
   [/^(demon|storm|aurora)$/, ['d_ash', 'd_ash', 'd_crack']], [/^(cultist|crone)$/, ['d_ash', 'd_stain', 'd_papers']], [/^(construct|watchstone|clockwrought|shard|rimeborn)$/, ['d_rubble', 'd_crack', 'd_rubble']]];
 export const messOf = fam => (MESS.find(([re]) => re.test(fam || '')) || [0, ['d_stain', 'd_mud', 'd_bones']])[1];
 export function hordeMess(L, A){ const d = L.d, G = L.rooms.gate, C = L.rooms.court, K = messOf(A.fam), n = Math.min(26, 8 + Math.round((A.dead || 0)*.5));
