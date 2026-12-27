@@ -18,12 +18,12 @@ function stage(cls){
 }
 /* the shapes of one skill's cast over its moments: a bit per 6 px cell, per moment */
 export async function shapes(){
-  const SB = await imp('src/view/spellbook.js'), SP = await imp('src/view/spells.js'), SK = await imp('src/sim/skills.js'), SU = await imp('src/sim/subclasses.js'), SF = await imp('src/view/skillfx.js');
+  const SB = await imp('src/view/spellbook.js'), SP = await imp('src/view/spells.js'), SK = await imp('src/sim/skills.js'), SU = await imp('src/sim/subclasses.js'), SF = await imp('src/view/skillfx.js'), {FXB} = await imp('src/view/fxbudget.js');
   const ids = []; for (const c in SK.SKILLS) for (const id in SK.SKILLS[c]) ids.push([id, c]); for (const c in SK.RARE) for (const id in SK.RARE[c]) ids.push([id, c]);
   for (const [sid, X] of Object.entries(SU.SUBS)){ const c = Object.entries(SU.SUBS_OF).find(([, v]) => v.includes(sid))[0]; for (const id in X[4]) ids.push([id, c]); }
   { const PF = await imp('src/sim/pathforms.js'); for (const [sid, F] of Object.entries(PF.FORMS)){ const c = Object.entries(SU.SUBS_OF).find(([, v]) => v.includes(sid))[0]; for (const id in F[2]) ids.push([id, c]); } }      // the higher forms' skills (iq-m5-319)
   const P = probe(), W = 360, H = 300, cw = Math.ceil(W/ANIM.cell), ch = Math.ceil(H/ANIM.cell), out = [];
-  SP.FXCAP.onlyLayers = true; const sprites = SP.FXCAP.sprites; SP.FXCAP.sprites = false;
+  SP.FXCAP.onlyLayers = true; const sprites = SP.FXCAP.sprites; SP.FXCAP.sprites = false; const cap = FXB.cap; FXB.cap = 0;      // (each cast by itself: with a frame another check opened still open, every cast here shared that one frame's light and the later ones were read without their glow, 449)
   try {
     for (const [id, cls] of ids){ const L = SB.SPELLS[id]; if (!L) continue; const kind = SP.kindOf(id); if (kind === 'passive') continue;
       const {run, me, al, down, f1, S} = stage(cls), friendly = /^(heal|hot|beacon|revive|raise|martyr|intercept)$/.test(kind), tg = /revive|raise/.test(kind) ? down : friendly ? al : f1;
@@ -32,7 +32,7 @@ export async function shapes(){
       ANIM.phases.forEach((ph, pi) => { P.reset(); f.t = f.life*ph; SF.drawSkillFx(P.g, f, S, run, 3.3 + ph);
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = (y*W + x)*3, v = Math.min(1, Math.max(P.buf[i], P.buf[i + 1], P.buf[i + 2])) - ANIM.floor; if (v > 0){ bits[pi*cw*ch + Math.floor(y/ANIM.cell)*cw + Math.floor(x/ANIM.cell)] += v; lit++; } } });
       out.push({id, cls, bits, lit}); }
-  } finally { SP.FXCAP.onlyLayers = false; SP.FXCAP.sprites = sprites; }
+  } finally { FXB.cap = cap; SP.FXCAP.onlyLayers = false; SP.FXCAP.sprites = sprites; }
   return out;
 }
 export const jaccard = (A, B) => { let i = 0, u = 0; for (let k = 0; k < A.length; k++){ const a = A[k], b = B[k]; i += a < b ? a : b; u += a < b ? b : a; } return u ? i/u : 1; };      // (weighted: how much light the two casts lay in the same places at the same moments)
