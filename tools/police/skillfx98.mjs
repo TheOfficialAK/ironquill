@@ -13,6 +13,7 @@
 //          zones; every foe move (view/foefx.js FOE_FX) draws when it lands; the foes' warnings are only red and orange; a
 //          foe's heal or ward never in the Company's gold or green; a hero's attack telegraph never gold
 import path from 'path';
+import { execFileSync } from 'child_process';
 import { ROOT, F } from './lib.mjs';
 const imp = f => import(path.join(ROOT, f));
 const at = 'src/view/spells.js';
@@ -70,6 +71,10 @@ function stage(cls, team){
   return {run, me, al, down, f1, f2, S};
 }
 
+/* a hero's afterimage or a Phantom's images are one see-through figure, never its layers' light added up to a white one (449) */
+function shapes(){ const at = 'src/gfx/draw.js figTint'; let o; try { o = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'tools/police/shape449run.mjs')], {cwd: ROOT, encoding: 'utf8', timeout: 60000}).trim().split('\n').pop()); } catch (e){ return [F('error', 'skill fx', 'The figures in one colour did not run: ' + String(e.message || e).slice(0, 200), at)]; }
+  if (o.n < 18 || o.most < 9) return [F('error', 'skill fx', `Only ${o.n} figures of at most ${o.most} layers were drawn.`, at)];
+  return o.bad.slice(0, 4).map(b => F('error', 'skill fx', `A ${b[0]}'s afterimage: ${b[2]} brighter than one laying of its light, ${b[3]} pixels missing, of ${b[4]}.`, at, 'Its layers are one picture before it is laid.')); }
 export async function data(){
   const out = [], SB = await imp('src/view/spellbook.js'), SP = await imp('src/view/spells.js'), SI = await imp('src/view/skillicons.js'), SK = await imp('src/sim/skills.js'), SU = await imp('src/sim/subclasses.js'), FF = await imp('src/view/foefx.js'), SF = await imp('src/view/skillfx.js');
   const ids = []; for (const c in SK.SKILLS) for (const id in SK.SKILLS[c]) ids.push([id, c]); for (const c in SK.RARE) for (const id in SK.RARE[c]) ids.push([id, c]);
@@ -142,6 +147,7 @@ export async function data(){
               const lx = (x + (n.dx || 0))*k, ly = (y - 44 - up)*k, w = FT.textWidth(String(n.n)); R.push([lx - w/2 - 1, ly - 1, lx + w/2 + 1, ly + 8, n.n]); }
             for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++){ const A = R[i], B = R[j]; if (A[0] < B[2] && B[0] < A[2] && A[1] < B[3] && B[1] < A[3]){ bad++; if (bad <= 6) out.push(F('error', 'skill fx', `${id} (${team ? 'a foe\'s' : 'a hero\'s'}, zoom ${z}): "${A[4]}" and "${B[4]}" overlap ${t}s after the cast.`, at)); } } } } } }
     if (bad > 6) out.push(F('error', 'skill fx', `${bad - 6} more overlaps of words, names and numbers.`, at)); }
+  out.push(...shapes());
   if (!out.some(o => o.sev === 'error')) out.push(F('info', 'skill fx', `${ids.length} skills, each its own look and icon; friend and harm told apart for each; the brightest cast lights ${(worst.white*100).toFixed(2)}% of a dark view near white (${worst.id}); ${Object.keys(FF.FOE_FX).length} foe moves each drawn, warnings red and orange, theirs never gold.`, at));
   SP.FXSTAT.on = false; return out;
 }
