@@ -7834,6 +7834,13 @@ by night the guilds' own are in their tents and the lift rests on the ground. Th
 pixel at a time it cost a third of the camp's draws). Talk: `foot_life`, five situations. Nothing in the save, no sim change.
 Found with it, for every town (`view/leave.js`): the second party to leave a place being looked at vanished where it stood,
 as the leaving's clock was last read when the first had gone; now it starts afresh.
+Big tents as cloth (the user, of the first picture: "looks nice but the tent shading looks weird"): the canvas of
+`kind: 'tent'` buildings had been painted by the roofs' slate and patch pattern, one flat shade a face. `view/buildart.js clothOf`
+now hangs it as one sagging sheet from its poles: gores from the peaks, folds, panel seams, a dip in the ridge, one light, a few
+sewn patches, an arched door with flaps, ropes and pegs; it serves the Foot, camps, fairs, war camps and Hearthwain. Burned tents,
+felt ones and tents going up keep their old way. The guilds' tents (`view/propart.js tentFolds`) got seams and a ridge that dips,
+and a very tall thing's shadow (the tower's own) a wide soft edge. Painted once and kept: the same pixels, no cost a frame.
+
 Check `node tools/police/foot447.mjs` (the last line its canary, which must find faults).
 
 ## Bosses' lairs (446, view only)
