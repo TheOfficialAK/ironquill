@@ -53,6 +53,7 @@ import { HIGH } from './highdungeons.js';
 import { leaderOf, heroPlan, planTarget, holdTarget, guardTarget, tauntNow, foeTarget, foePlans, flankPoint as tacFlank, alliesOf, bindFoes, callKind, speaks, styleOf, CALLS, TAC, groundGoal, spotCtx, foeGround, passTarget, foeRole, weightRatio, skillOrder, skillGate, skillDone, masterCall, calledOf, guardOf, placeAdd, tacAudit, bigSkill, sharpOf, inLane as tacInLane } from './tactics.js';      // the fight plan for both sides (iq-m5-167, the battle AI's build 1)
 import { taleFoe, TALE } from './tales.js';      // rumours that are sometimes wrong (iq-m5-188)
 import { SETS, SET_POWERS } from './setdata.js';      // item sets (iq-m5-217)
+import { cowInit, cowMeet, cowTick, cowFloor, barStep, barredIn, gaveWay } from './cowed.js';      /* weak monsters before a Company far above them */
 import { nightWant, nightBegin, nightStep, nightRouse, nightAfterFight, awakeAtStart, mouthsOf, crossCells } from './dungeoncamp.js';
 import { mechDress, mechHold, mechStep, mechTaken, mechFall, mechResult, MECH, mechWard, GROUND, groundOf } from './bossmech.js';
 import { phaseDress, phaseTurn, phaseStep, phaseTaken, stanceOf } from './phases.js';      // boss phases that matter (R10c)
@@ -346,6 +347,7 @@ export function newRun(opts){
     Object.assign(run.supplies, P.n); run.plan = Object.assign({}, P.n, {casters: run.heroes.filter(usesMana).length}); run.packWhy = P.why; run.pkSupplied = true; }      /* the Steward's packing list: what this place and this party need, each with its reason (sim/itemuse.js, 15 Dec); it counts every head, so the party's size does not scale it again */
   run.tower = opts.tower || null;      /* (a floor of the Unending: the way and the wardens felled on it, G26) */
   run.allyShort = opts.allyShort || 0; run.allyLater = opts.allyLater || 1;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
+  if (opts.cow) cowInit(run);      /* (a Company far above the place: sim/cowed.js) */
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
   run.heat = heatRun(opts.heat, opts.grade);      // the Heat dial (sim/heat.js, iq-m5-203): Fortified foes, Short rations, finer finds
@@ -655,7 +657,7 @@ function bitterMark(run, h, f, until){ if (h && h.fk && h.fk.bitter && f && f.te
 function witherMark(run, h, f, until){ if (h && h.fk && h.fk.wither && f && f.team !== h.team){ f.withered = Math.max(f.withered || 0, until); f.witherV = h.fk.wither; } }
 
 function enterFloor(run, idx){
-  run.floorIdx = idx;
+  run.floorIdx = idx; if (run.cow) cowFloor(run);
   if (run.lad) ladderPre(run, idx, wxMods);      // the floor's condition and the weather it lays down (iq-m5-077)
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.depRaw = idx * Math.min(1, 2 / Math.max(1, run.floors - 1)); run.dep = run.depRaw*((GRADES[run.grade] || {}).depK || 1);      /* (Grade V's floors and their guardians a little softer, the master as it was: iq-m5-353, GRADES[5].depK) */
@@ -3123,6 +3125,7 @@ function foeAct(run, f){
   if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], KF(f).speed*.8, {near: .5}); }
   if (f.dormant && !dormantStep(run, f, heroes)) return;      // a barrow-wight asleep in its alcove, a lurker still under the water (iq-m5-081)
   if (!f.aware){
+    if (run.cow && barredIn(run, f)) return;      /* (behind what they heaped across the doorway: sim/cowed.js) */
     if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena && cellRoom(run, f.x, f.y) === f.room) return;   // the arena sleeps until the party comes for it (only while it is in it: a lair's foe drawn out into the passage and lost walks home, and notices the party there, never a statue in the way; Quietbells seed 3556, iq-m5-405)
     // noticed: in sight as far as the party itself sees them, or heard close by round a corner (the user's point 1, iq-m5-200:
     // a party saw a room of cultists standing about and walked past them, the foes' notice shorter than the party's light)
@@ -3130,7 +3133,8 @@ function foeAct(run, f){
     if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
     for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear*uniqueHear(run) && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk*uniqueHear(run)))){
       const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
-      f.aware = true; f.back = false; openBeat(run, f, caught); for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); } } break; } }
+      f.aware = true; f.back = false; openBeat(run, f, caught); const G = [f]; for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); G.push(o); } }
+      if (run.cow && cowMeet(run, f, G, cwApi(run))) return; break; } }
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); else if (f.patrol) patrolStep(run, f, k, (x, y, sp) => moveToward(run, f, x, y, sp, {near: .3}), DT); return; }      // (a foe another party is fighting turns on them, sim/others.js)
   }
   let tgt = (f.taunt > 0 && f.target && f.target.alive && !f.target.downed) ? f.target : null;
@@ -3909,6 +3913,9 @@ function uqApi(run){ let A = UQA.get(run); if (A) return A;
   A = {DT, dist, hurt, log: logLine, heroes: () => run.heroes, foes: () => run.foes, leaderOf: () => leader(run),
     spawnAt: rm => { const x = rm.cx + .5, y = rm.cy + .5; if (!passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) || !run.roster) return null; const f = spawnMonster(run, 'front', x, y, rm.id, 1 + .28*run.dep); if (f) f.aware = false; return f; }};
   UQA.set(run, A); return A; }
+/* what those who will not fight may do (sim/cowed.js); paid: what one leaves behind, as if it had been beaten */
+const CWA = new WeakMap();
+function cwApi(run){ let A = CWA.get(run); if (A) return A; A = Object.create(nApi(run)); Object.assign(A, {isTank, isFront, leader: () => leader(run), log: (t, k) => logLine(run, t, k), paid: f => { earn(run, killWorth(run, f).xp); dropLoot(run, f); }}); CWA.set(run, A); return A; }
 /* what the progress watchdog may do (sim/progress.js) */
 const GA = new WeakMap();
 function gApi(run){ let A = GA.get(run); if (A) return A;
@@ -4006,6 +4013,7 @@ function stepCore(run){
   if (fighting && !(run.tac && run.tac.plan && run.tac.plan.held)) for (const h of standing(run)) if (!h.asleep && !h.caged && !h.leap && !h.rush && Math.hypot(h.x - h.px, h.y - h.py) < .01 && !near.some(f => f.alive && dist(f, h) < Math.min(CLASSES[h.cls].range || 1, 1.5) + .3)) outOfLane(run, h);
   if (run.quest && (!N || N.phase === 'go' || fighting)) questTick(run, heroes, fighting, qApi(run));
   if (run.meet){ if (N){ if (run.meet.O) run.meet.O.lastT = run.t; } else meetTick(run, heroes, fighting, mApi(run)); }      // (the others rest while the Company does)
+  if (run.cow && !N) cowTick(run, DT, cwApi(run));      /* (those who gave way, running or lying low: sim/cowed.js) */
   if (run.lad && !N) ladderTick(run, heroes, fighting, lApi(run));      // auras, a floor's fires and collapse, a happening (iq-m5-077)      // and what passes when they meet      // the captive or escort with the party, kept behind it and guarded
   // what a monster's element left behind: burning, plague (both tick every half second) and frost's slow
   if (run.roster) for (const h of heroes){ if (h.chill > 0) h.chill -= DT;
@@ -4013,10 +4021,10 @@ function stepCore(run){
     for (const key of ['burn', 'poison']){ const q = h[key]; if (!q) continue; q.t -= DT; q.acc = (q.acc || 0) + q.dps*DT;
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
-  if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest' || run.busy.kind === 'ladder')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
+  if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest' || run.busy.kind === 'ladder' || run.busy.kind === 'bar')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
   if (!fighting && !run.busy && run.tick % 20 === 0 && nightWant(run, nApi(run))) nightBegin(run, nApi(run));      // a day's waking hours inside: camp for the night (iq-m5-130)
   if (!fighting && run.busy && run.busy.kind === 'night') nightStep(run, heroes, nApi(run));
-  else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : campStep(run, heroes));
+  else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : run.busy.kind === 'bar' ? barStep(run, heroes, DT, cwApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);
   /* a night's camp: they talk over supper and as they get up again, and nobody says a word while they sleep (24 Dec) */
   if (N && N.phase !== 'go' && !fighting){ const tk = run.talk; if (N.phase !== 'pitch' && N.phase !== 'strike') tk.cur = tk.paused = null; else { if (tk.night !== N.phase){ tk.night = N.phase; tk.cur = tk.paused = null; tk.next = run.t + (N.phase === 'pitch' && run.br() < .6 ? 5 : 1); } talkStep(run, false); } } else { run.talk.night = null; talkStep(run, fighting); }
@@ -4446,7 +4454,7 @@ function finish(run){
   if (run.allies && run.gold > 0){ const cut = Math.round(run.gold*Math.min(PT.cutMax, allyCut(run.heroes) + (run.allyShort || 0))); if (cut > 0){ run.gold -= cut; run.allyGold = cut; { const all = run.heroes.filter(h => h.ally != null).length; for (const h of run.heroes) if (h.sq != null){ const S = run.squadGold || (run.squadGold = {}); S[h.sq] = (S[h.sq] || 0) + cut/all; } if (run.squadGold) for (const k in run.squadGold) run.squadGold[k] = Math.round(run.squadGold[k]); }      /* (the guild's own squads keep theirs in their purses, sim/bring.js ownSettle, 438) */ logLine(run, run.allyShort ? `The parties beside the Company take their share of what was found, and a little more than their heads': ${cut} gold.` : `The parties beside the Company take their share of what was found, by heads: ${cut} gold.`); } }      /* (iq-m5-330b, sim/parties.js) */
   if (run.meet) meetEnd(run, mApi(run));      // others in the dungeon: the finds split, the beaten carried out (sim/meet.js, iq-m5-110); after a fall back's loss, so their share is of what came out (iq-m5-318)
   if (run.allDown) logLine(run, run.rival && run.rival.name ? `Lantern light and voices: heroes of ${run.rival.name} have found them.` : 'Hours pass. Then lantern light and voices: someone has come for them.', 'warn');
-  run.result = {meter: meterOut(run), warden: run.state === 'won' && run.bossName === 'The Bone Warden', fm: run.fm && run.fm.log.length ? run.fm.log.slice() : null, used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
+  run.result = {meter: meterOut(run), gave: gaveWay(run), warden: run.state === 'won' && run.bossName === 'The Bone Warden', fm: run.fm && run.fm.log.length ? run.fm.log.slice() : null, used: run.ilog ? JSON.parse(JSON.stringify(run.ilog)) : null, left: Object.assign({}, run.supplies), setGot: run.setGot || null, won: run.state === 'won', floors: run.floorIdx + 1, slain: run.slain, gold: run.gold, items: run.items.slice(), upgrades: run.upgrades, time: run.t,
     fallen: ours(run.heroes).filter(h => h.dead).map(h => h.name), injured: ours(run.heroes).filter(h => h.downed && !h.dead).map(h => h.name), grave: ours(run.heroes).filter(h => h.grave && !h.dead).map(h => h.name),
     allies: run.allies ? run.allies.map(A => Object.assign({}, A, {down: run.heroes.filter(h => h.ally === A.id && h.downed).length})) : undefined, allyGold: run.allyGold || 0, squadGold: run.squadGold || undefined, allyFinds: run.allyFinds ? run.allyFinds.slice() : undefined, levers: run.levers ? run.levers.slice() : undefined,
     gems: (run.gems || []).slice(), gemsBack: (run.gemsBack || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, noFault: !!((run.walkOut && run.walkOut.done) || (run.doorBack && run.graidShut)), boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,

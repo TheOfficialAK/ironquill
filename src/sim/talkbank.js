@@ -1305,6 +1305,12 @@ export const TOPICS = [
     ex: L(['picked|Is {b} ready for this?', 'No. That is what it is for.'], ['picked|Who is looking after {b} out there?', 'The four best we have. I would not worry.'], ['road|Do you think {b} is all right?', 'With that lot around them? Safer than here.'],
       ['grown|merry|What did they let {b} do?', 'Everything, by the sound of it.'], ['back|Did {b} learn anything?', 'To look before going round a corner. Worth the walk.'], ['hurt|{b} says they are fine.', 'They would. Bring them soup anyway.']),
     folk: L('road|That young one with the guild looked pleased as anything.'), house: L('picked|{b} came by for the small pack. I gave them the good one.', 'grown|{b} asked for second helpings. That is a proper hero, that is.')},
+  /* the Company known by sight in a low dungeon (sim/cowed.js): told at the hall for a few days */
+  {id: 'known', feat: ['iq-m5-452'], where: 'hall,town,camp', w: .9,
+    live: g => { const R = (g.realm || {}).known; return R && day(g) - R.day <= 4 ? {k: R.bar ? 'bar' : 'n', s: R.site} : null; },
+    say: L('n|wry|Half of {s} was out of the back door before we were in at the front.', 'n|They knew us at {s}. I am not sure how I feel about that.', 'n|calm|Nobody at {s} wanted trouble. It was almost restful.', 'bar|They piled the tables against the door at {s}. As if we were the monsters.', 'bar|wry|I have never been barricaded against before. I was rather flattered.'),
+    ex: L(['n|How was {s}?', 'Quiet. They saw us coming and remembered they were busy.'], ['n|Did they really run?', 'Some ran. Some hid. One lay down and pretended.'], ['bar|What was behind the door?', 'A lot of very worried eyes.']),
+    folk: L('n|They say things run from that Company now. I would run and all.'), house: L('n|Hardly a dent in the armour this time. More of that, please.')},
   /* a hall raid lost to monsters (sim/lostraid.js): what they dragged off, the masons' bill, low spirits */
   {id: 'mon_lost', feat: ['iq-m5-434'], where: 'hall,town,camp', w: 1.3,
     live: g => { const L = lootOf(g)[0], c = []; if (L) c.push({k: 'taken', site: L.name}); if (lowK(g)) c.push({k: 'low'}); if (Object.values(wrecksOf(g)).some(w => w.lost && w.asked && !w.paid)) c.push({k: 'bill'}); return c.length ? c[day(g) % c.length] : null; },
@@ -2006,7 +2012,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
-  'iq-m5-452': {what: 'a recruit along with the Company to learn: picked, away, home a level up, home hurt; and in the dungeon beside it', topics: ['learner'], run: ['learner', 'learnerasks']},
+  'iq-m5-452': {what: 'a recruit along with the Company to learn: picked, away, home a level up, home hurt; and in the dungeon beside it; monsters who will not fight a Company far above them, there and told afterwards', topics: ['learner', 'known'], run: ['learner', 'learnerasks', 'cowed']},
   'iq-m5-450': {what: 'the tower\'s surprise floors, on the stair and told afterwards; a village a great beast haunts and the days after it fell; the host mustering outside Highmoor before the Ashfall War, and the field there in the days after', topics: ['tower_odd', 'beast_life', 'war_camp'], run: ['tower_odd']},
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
   'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate; a squad sent to clear a stirring dungeon before its monsters march; the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['raid_after', 'mon_stir', 'mess_meal']},
@@ -2230,6 +2236,7 @@ export const SAMPLES = {
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
   beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],
   learner: [{k: 'picked', b: 'Tamsin'}, {k: 'road', b: 'Tamsin'}, {k: 'grown', b: 'Tamsin'}, {k: 'back', b: 'Tamsin'}, {k: 'hurt', b: 'Tamsin'}],
+  known: [{k: 'n', s: 'Miller\'s Barrow'}, {k: 'bar', s: 'Miller\'s Barrow'}],
   bring_along: [{k: 'askedguild'}, {k: 'askedown'}, {k: 'roadguild'}, {k: 'roadown'}],
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],

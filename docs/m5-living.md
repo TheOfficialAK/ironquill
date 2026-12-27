@@ -8055,3 +8055,11 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Learning**: the contract's XP by the usual share, half as much again; finds that suit them.
 - **Falling**: carried out, mended with the Company or at the healers, then home. Never lost.
 - **Time away** (`away.js`): they learn and are fitted; odds and dice unchanged. **Saves**: nothing to migrate.
+
+**They know who you are** (`sim/cowed.js`)
+- **Where**: the Company's own contract in a dungeon well below it (`trip.js contractOpts` `cow`). Never a raid, a Rift, a guild raid, the tower, an epic, a settled squad's contract, nor a quest's last floor.
+- **Who**: each group makes up its mind once, as it notices the party: about a third of them 4 levels over, up to four in five far over; fewer beside a leader, far fewer with a recruit along (they fancy their chances). Of those who stood, most break when half are down. Masters, lieutenants, champions, elites and key keepers always stand, and so does a lair's own hall.
+- **How**: by family (`MANNER`): they run, throw down their arms, lie down among the bones, or curl up small. A runner with hands warns the next room, which heaps crates and sacks across its doorways; the front fighter breaks it down in a few blows (`run.busy` 'bar'), two such rooms a floor at most.
+- **What it is worth**: experience and finds as if beaten, so neither pace nor drops move; no kill, so not in the count of the slain nor the Bestiary. The dungeon's card and the result say how many gave way.
+- **Seen**: they stay on the floor as they are, breathing, shivering, begging, and slink off once the party has gone by (`view/waitfoes.js cowPose`, `view/dundoors.js barBuildings`).
+- **Time away**: unchanged; the summary has nothing to show. **Saves**: only `g.realm.known`, for the talk at the hall for a few days.

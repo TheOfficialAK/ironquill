@@ -12,6 +12,7 @@
    Pure: cardLines(run) gives [{text, col, tip, right?}] for hud.js to wrap and draw. */
 import { guardsWatch } from '../sim/dungeoncamp.js';
 import { heatCardLine } from '../sim/heat.js';
+import { gaveWay } from '../sim/cowed.js';
 import { redLine } from './redrift.js';
 
 import { wxMods, doorOdds } from '../sim/run.js';
@@ -54,7 +55,7 @@ export function cardLines(run){
   if (NC) out.push({text: NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night: a fight in the dark' : (guardsWatch(run) ? 'Asleep, the guards on watch; time runs faster' : 'Asleep, one on watch; time runs faster')) : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp for the night', col: 'dim', tip: 'dungeonCamp'});
   const hl = haulLine(run); if (hl) out.push({text: hl, col: 'gold', tip: 'dungeonHaul'});
   const fl = findsLine(run); if (fl) out.push({text: fl, col: 'gold', tip: 'dungeonHaul'});
-  out.push({text: `${run.slain || 0} ${run.slain === 1 ? 'foe' : 'foes'} slain`, col: 'faint', tip: 'dungeonSlain'});
+  out.push({text: `${run.slain || 0} ${run.slain === 1 ? 'foe' : 'foes'} slain${gaveWay(run) ? `, ${gaveWay(run)} gave way` : ''}`, col: 'faint', tip: gaveWay(run) ? 'dungeonCowed' : 'dungeonSlain'});
   return out; }
 
 /* the haul so far: the gold, and the finds by their two best rarities (bagged, or worn at once: run.haul) */
@@ -95,5 +96,6 @@ export const DCARD_TIPS = {
     forWhat: 'Beating it ends the contract with its hoard; the Steward weighs the odds at the lair door.', how: 'Nothing to do: the Company makes for the lair when it has seen enough. The Charter\'s bar decides how bold the Steward is at the door.'},
   dungeonWeather: {title: 'WEATHER BELOW GROUND', what: 'What the sky above, or the place itself, does down here: rain seeping in, a flood in the low rooms, fog, marsh vapour, ash, frost or cold drafts.',
     forWhat: 'Each changes the fight a little: fire weaker or hotter, sight and range shorter, slower wading or walking, shots less true.', how: 'Nothing to do: it is the day\'s weather. A town\'s local craft (a fitting) blunts one kind for the hero who wears it.'},
+  dungeonCowed: {title: 'SLAIN, AND GAVE WAY', what: 'How many foes the Company has put down here, and how many took one look at it and ran, hid or gave up.', forWhat: 'Shows how much of this dungeon still dares to fight the Company.', how: 'In a dungeon more than 4 levels under the Company, many of its ordinary monsters will not fight. What they carried and what they teach is the same either way; only a kill counts in the Bestiary. Masters always stand.'},
   dungeonSlain: {title: 'FOES SLAIN', what: 'How many foes the Company has put down on this contract so far.',
     forWhat: 'Every kill counts towards the Bestiary, whose tiers make the guild better against that family.', how: 'Nothing to do: the Company fights its way through. Open COLLECTIONS on the Guild screen for the Bestiary.'}};

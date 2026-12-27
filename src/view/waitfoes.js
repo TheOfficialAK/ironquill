@@ -25,6 +25,8 @@ export const waiting = (run, f) => !!(f && f.alive && !f.aware && !f.dormant && 
 /* the alpha a foe should be drawn at now, 0 to 1, before easing: an aware or dormant foe in full (as before); a waiting
    one by the nearest standing hero who has it in the sim's own line, full well inside the reach, nothing past it */
 export function waitTarget(run, f){
+  if (f.cowed && !f.cowed.gone){ const R = sightReach(run, f); let best = 0; for (const h of run.heroes){ if (!h.alive) continue; const a = smooth((R - Math.hypot(f.x - h.x, f.y - h.y))/WAIT.fade); if (a > best && los(run.d, f.x, f.y, h.x, h.y)) best = a; } return best; }      /* (one who gave way, as long as somebody sees it: sim/cowed.js) */
+  if (f.cowed) return 0;
   if (!waiting(run, f)) return 1;
   const R = seenFrom(run, f, leaderOf(run, f, waiting), sightReach(run, f)); let best = 0;      /* (a lair's own from further off, 446: view/lairlife.js) */
   for (const h of run.heroes){ if (!h.alive || h.downed) continue; const dd = Math.hypot(f.x - h.x, f.y - h.y); if (dd >= R) continue;
@@ -96,6 +98,17 @@ export function waitPose(run, f, now, o){
   if (spot && spot.k === 'table' && r < .3) return {work: 'tend', face: faceTo(spot), why: 'table'};
   return {work: r < .35 ? 'look' : r < .75 ? 'shift' : null, face: turn, why: 'guard'};
 }
+/* one who gave way (sim/cowed.js), and still alive about it: on its knees with its hands up, or its face to the floor; a
+   huddle that peeps out now and then; bones that lie still but for a twitch (drawn lying, by down) */
+export function cowPose(run, f, now, gait){
+  const q = f.cowed, t = now + unit(hashOf(f.id, 'cow'))*20, n = Math.floor(t/3.4), r = unit(hashOf(f.id, n, 'c')); if (q.mode === 'run') return null;
+  let near = null, nd = 99; for (const h of run.heroes){ const dd = h.alive ? Math.hypot(h.x - f.x, h.y - f.y) : 99; if (dd < nd){ nd = dd; near = h; } }
+  const face = near ? ((near.x - f.x) - (near.y - f.y) >= 0 ? 1 : -1) : null;
+  if (f.downed) return {work: null, face: null};
+  if (q.mode === 'sham') return {work: 'huddle', face: null};
+  if (gait) return {work: 'huddle', face};
+  if (q.mode === 'yield') return {work: r < .55 ? 'beg' : 'abase', face};
+  return {work: r < .22 ? 'heed' : 'huddle', face: face && -face}; }
 /* the facing as drawn: the pose's wish, turned only once WAIT.hold seconds have passed since the last turn (kept per foe by
    the view, never on the foe), so a pair's word and a spell's end coming close together never flick it back and forth */
 const FACED = new WeakMap();

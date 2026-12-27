@@ -44,7 +44,7 @@ import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
 import { relicPower } from './relics.js';
-import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, questWait, freshFirst, placeNode, setNext, placeEnds } from './company.js';
+import { coCalled, fixCompany, companyParty, nextStop, stewardNext, pathBetween, legHours, placeName, isStop, placePt, movedFrac, questSite, questWait, freshFirst, placeNode, setNext, placeEnds, easyRun } from './company.js';
 import { spend } from './ledger.js';
 import { isCamp, campStands, campArrive, campWork, campGave, campRan, theCamp, nearCamp, CAMP_TUNE as FC_TUNE } from './camps.js';
 import { releaseLeavers, rejoinOf, sendToMend } from './rejoin.js';
@@ -133,6 +133,7 @@ export function contractOpts(g, site, entK, noHeat){
     graid: GRO ? GRO.graid : null, heartK: GRO ? GRO.bossK : null,
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO || AL ? null : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF - (RED0 ? RED.floors : 0), Math.max(1, siteLevel(g, site) + E.off))      /* (a Red Rift's own floor left out of who else is met inside: the summary, which opens no rift, meets as it always would) */ : null,
     learner: T && T.site === site.id && (entK == null || entK === T.ent) ? learnerIn(g, site.id) || undefined : undefined,      /* a green hero along to learn (sim/learner.js) */
+    cow: !noHeat && !GRO && !RED0 && !isRift(site) && T && T.site === site.id && T.kind === 'contract' && (entK == null || entK === T.ent) && easyRun(g, site.id) || undefined,      /* (its weak monsters know the Company when they see it: sim/cowed.js) */
     allies: AL || null, crowd: AL ? crowdOf(headsOf(n0, AL)) : 0,      /* the parties beside the Company, real heroes of the run, and the floors laid for the head count (sim/parties.js, iq-m5-330b) */
     where: placeWhere(site), lightsUp: site.unique === 'lightwell' ? lightsShow(g) || undefined : undefined, pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),

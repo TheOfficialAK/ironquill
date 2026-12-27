@@ -4093,7 +4093,7 @@ export class Hud {
     const w = W - 32, x = 16, iw = w - 24;
     const sums = haulSums(R.haul || []);
     const ups = Object.entries(R.grow || {}).map(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv ? `${n.split(' ')[0]} ${q.lv}` : null; }).filter(Boolean);
-    const head = [...wrap(`Depth ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
+    const head = [...wrap(`Depth ${R.floors}  ·  ${R.slain} slain${R.gave ? `, ${R.gave} gave way` : ''}  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
       ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  ${R.renown > 0 ? '+' : '-'}${whole(Math.abs(R.renown))} renown` : ''}${sums.gold ? `  ·  +${whole(sums.gold)} gold from sales` : ''}`, iw).map(t => [t, GOLD, 'gold']),
       ...(sums.matLine ? wrap(`Salvage: ${sums.matLine}`, iw).map(t => [t, CREAM, 'haul']) : []),
       ...(ups.length ? wrap(`Level up: ${ups.join('  ·  ')}`, iw).map(t => [t, GREEN, 'level']) : []),      /* (one compact row of names and new levels, the owner, 12 Dec) */

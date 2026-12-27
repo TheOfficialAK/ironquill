@@ -3,7 +3,10 @@
 //   learner  a green hero along with the Company (src/sim/learner.js): offered only well below it; picked, undone and picked
 //            again leaves nothing behind; by the roads there and home; inside they do a fair share of the ordinary fighting
 //            while the Company stands back, nobody stands without a reason, and the contract is harder for nobody
-// Its canary: a recruit sent along that nobody asked for must be caught.
+//   cowed    monsters who know whom they are looking at (src/sim/cowed.js): only in the Company's own contract well below
+//            it; no leader ever among them; what they carried and teach is paid; a heaped doorway is broken down and never
+//            holds the party; the same contract twice the same; and a contract near the Company's level untouched
+// Their canaries: a recruit sent along that nobody asked for, and a master that gives way, must be caught.
 import { F, ROOT } from './lib.mjs';
 import { player } from './sim.mjs';
 const A = 'low dungeons worth visiting', imp = f => import(ROOT + '/src/' + f), copy = o => JSON.parse(JSON.stringify(o)), LINE = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']];
@@ -32,4 +35,20 @@ export async function learner(bent = {}){ const out = [], at = 'src/sim/learner.
   if (led) say('The recruit leads the Company.'); if (held < 60) say(`The Company stood back for only ${Math.round(held)} s of a contract.`); if (mine < all*.25) say('The recruit does too little of the ordinary fighting.'); for (const f of W.watchOf(run).faults) say(W.faultLine(f)); W.watchOn(was0);
   return out; }
 export async function canary(){ return (await learner({unasked: true})).some(f => /nobody asked for/.test(f.text)) ? null : 'a recruit sent along that nobody asked for was not caught.'; }
-if (process.argv[1] && process.argv[1].endsWith('lowdungeons.mjs')){ const t = Date.now(), r = await learner(); console.log('learner', Date.now() - t, 'ms', r.length ? r.map(x => x.text).join('\n') : 'clean'); console.log('canary', await canary() || 'caught'); process.exit(0); }
+/* one low contract played until a heaped doorway has come down, and what gave way on the way */
+async function lowRun(k, up, cow, bent = {}){ const RU = await imp('sim/run.js'), {realOpts, gradeSites} = await import(ROOT + '/tools/realopts.mjs'), G1 = gradeSites(1), S = G1[k*3 % G1.length], o = realOpts(S, 7919*k + 1, k); o.cow = cow; o.party = LINE.map(([name, cls]) => ({name, cls, lv: S.level + up}));
+  const run = RU.newRun(o), modes = {}, X = {run, modes, lead: 0, back: 0, bars: 0, down: 0}; while (!run.result && run.t < 260 && X.down < 1){ RU.step(run);
+    if (bent.master && !run.bentM){ const m = run.foes.find(f => f.boss || f.lt || f.elite || f.rank === 'champion'); if (m){ run.bentM = true; m.cowed = {mode: 'yield', t: run.t}; m.alive = false; } }
+    for (const e of run.events) if (e.type === 'cowed') modes[e.mode] = (modes[e.mode] || 0) + 1; else if (e.type === 'barhit' && e.last) X.down++; run.events.length = 0;
+    for (const f of run.foes) if (f.cowed){ if (f.boss || f.lt || f.elite || f.rank === 'champion') X.lead++; if (f.alive || f.target) X.back++; } X.bars = run.cow ? run.cow.bars.length : 0; } return X; }
+export async function cowed(bent = {}){ const out = [], at = 'src/sim/cowed.js', say = m => out.push(F('error', A, m, at)), a = await lowRun(8, 10, true, bent);
+  if (a.lead) say('A leader gave way: masters, lieutenants, champions and elites always stand.'); if (bent.master) return out;
+  if (Object.keys(a.modes).length < 2) say(`Those far below the Company gave way in ${Object.keys(a.modes).length} ways only.`); if (a.back) say('One who gave way was still in the fight.'); if (!a.bars || !a.down) say('No doorway was heaped up and broken down in a contract known for one.');
+  const b = await lowRun(8, 10, true); if (b.run.t !== a.run.t || b.run.slain !== a.run.slain || JSON.stringify(b.modes) !== JSON.stringify(a.modes)) say('The same contract played twice came out differently.');
+  const near = await lowRun(8, 2, true); if (near.run.cow || Object.keys(near.modes).length) say('Monsters gave way to a Company of about their own level.');
+  { const P = await probe(), {g, M, s, SITES} = P, TR = await imp('sim/trip.js'), go = z => { const h = copy(g); h.realm.trip = Object.assign({}, h.realm.trip, {phase: 'out', site: z.id, kind: 'contract', ent: 0}); return TR.contractOpts(h, z, 0).cow; };
+    if (!go(s)) say(`A contract at ${s.name}, well below the Company, is played as any other.`); const hard = SITES.find(z => !z.dyn && !z.north && M.Re.siteLevel(g, z) >= 17 && M.Re.siteLevel(g, z) < 24); if (hard && go(hard)) say(`Monsters give way at ${hard.name}, which is no low dungeon.`); }
+  { const C = await imp('sim/cowed.js'), MO = await imp('sim/monsters.js'); for (const k of Object.keys(MO.FAMILIES)) if (!C.MANNER[k]) say(`The family ${k} has no way of its own of giving way.`); }
+  return out; }
+export async function cowCanary(){ return (await cowed({master: true})).some(f => /leader gave way/.test(f.text)) ? null : 'a master that gave way was not caught.'; }
+if (process.argv[1] && process.argv[1].endsWith('lowdungeons.mjs')){ const t = Date.now(), r = await learner(); console.log('learner', Date.now() - t, 'ms', r.length ? r.map(x => x.text).join('\n') : 'clean'); const c = await cowed(); console.log('cowed', c.length ? c.map(x => x.text).join('\n') : 'clean'); console.log('canaries', await canary() || 'caught', await cowCanary() || 'caught'); process.exit(0); }

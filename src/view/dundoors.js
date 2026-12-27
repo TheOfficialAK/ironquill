@@ -54,6 +54,11 @@ function painted(t0, id, v, pose){ if (artReady(id, v, null, null, pose)) return
   for (let p = pose - 1; p >= 0; p--) if (artReady(id, v, null, null, p)) return art(id, v, null, null, p); return null; }
 /* the doorways and the vault's chest this frame, as the dungeon's buildings (src/main.js); chest: the prop drawn here, so
    view/world.js leaves its old picture out */
+/* what frightened monsters heaped across a doorway (sim/cowed.js), a piece less for every few blows it takes; a table on its
+   side, crates and sacks, each doorway its own */
+export function barBuildings(run){ const d = run.d, out = [], C = run.cow; if (!C || !C.bars.length || !run.explored) return out; const ex = seenCells(run);
+  for (const b of C.bars) if (b.floor === run.floorIdx && b.state !== 'open') b.cells.forEach((i, k) => { if (!ex[i] || (k*7 + b.room) % 5 < b.hit*4 - .5) return; const v = (i*13 + b.room) % 4, F = painted(performance.now(), v === 3 ? 'sacks' : 'crate', v === 3 ? i % 3 : i % 2, 0); if (F) out.push({x: i % d.W, y: (i/d.W) | 0, B: F, a: 1, birds: 0}); });
+  return out; }
 export function doorBuildings(run, now){ const d = run && run.d, out = []; if (!DUNDOORS.on || !isDungeon(d, run) || !run.explored) return {out, chest: null};
   const st = GATE_STYLES[Math.max(0, GATE_STYLES.indexOf(gateStyle(run.where)))], t0 = performance.now(), ex = seenCells(run), sw = SWUNG.get(d) || SWUNG.set(d, new Map()).get(d), gw = giveWay(run); let units = null;
   for (const D of doorsOf(d, run.where)){ if (!D.cells.some(i => ex[i] && !(d.hide && d.hide[i])) || gw && D.cells.concat(D.back).some(i => gw.has(i))) continue;
