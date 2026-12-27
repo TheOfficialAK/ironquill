@@ -234,7 +234,7 @@ const SETUP = {
      place in its code, or that it only stopped drawing, and the check fails there and then */
   let dog = null; const watch = (what, ms = 600000) => { clearTimeout(dog); dog = setTimeout(async () => { const say = async () => { let at = null; const s = await c.newCDPSession(p); s.on('Debugger.paused', e => { at = e.callFrames; s.send('Debugger.resume').catch(() => {}); });
       await s.send('Debugger.enable'); await s.send('Debugger.pause'); await new Promise(r => setTimeout(r, 4000)); return at ? 'its code was at ' + at.slice(0, 12).map(f => `${f.functionName || '(anon)'} ${f.url.split('/src/').pop()}:${f.location.lineNumber + 1}`).join(' < ') : 'no code of its own running: it had stopped drawing'; };
-      const w = await Promise.race([say().catch(e => 'the page could not be asked: ' + String(e.message || e).slice(0, 120)), new Promise(r => setTimeout(() => r('the page did not answer'), 20000))]);
+      const w = await Promise.race([say().catch(e => 'the page could not be asked: ' + String(e.message || e).slice(0, 120)), new Promise(r => setTimeout(() => r('the page did not answer: its own code was running without an end'), 20000))]);
       console.log(`${what.trim()} could not be measured: it stood still ${Math.round(ms/60000)} minutes; ${w}\nscene frame checks FAIL: ${bad + 1} problem(s)`);
       await Promise.race([b.close().catch(() => {}), new Promise(r => setTimeout(r, 30000))]); process.exit(1); }, ms); };
   for (const sc of SCENES){ const [spec, cond] = sc.split('@'), [kind, arg] = spec.split(':'), label = ((arg ? kind + ' ' + arg : kind) + (cond ? '@' + cond : '')).padEnd(19), b = BUD.B[BKEY[kind] || kind] || BUD.D;
