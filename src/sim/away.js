@@ -10,7 +10,7 @@ import { phaseAway } from './phases.js';
 import { findK, HEAT_AWAY } from './heat.js';
 import { STRESS } from './stress.js';
 import { seats } from './classes.js';
-import { fitGain, WX_FIT, BIG_PIECE } from './run.js';      // the card's numbers (iq-m5-170); a fitting's share of a weather's bite (iq-m5-216)
+import { fitGain, WX_FIT, BIG_PIECE, MON_UP } from './run.js';      // the card's numbers (iq-m5-170); a fitting's share of a weather's bite (iq-m5-216)
 import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
 import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
@@ -143,7 +143,7 @@ export const FOE_AWAY = .6;      /* how much a floor's odds fall for each part o
 export const fitDepth = (floor, grade, floors) => { const n = floors || (GRADES[grade] || GRADES[8]).floors, o = OLD_FLOORS[grade] || 5; return n > 1 ? floor*(o - 1)/(n - 1) : 0; };
 export function bossOdds(party, level, know, kit, floor0, grade, last, k, floors){
   const floor = fitDepth(floor0, grade, floors), G = GRADES[grade] || GRADES[8], S = strength(party, level), K = knowledge(party, know, kit), c = CAL.pass[kit + (last ? ':final' : ':lt')] || CAL.pass['warden:final'];
-  return sig(c.a + CAL.s*S + c.k*K*2 + (CAL.go[grade] || 0) - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / ((G.bossF || 1)*(k || 1)))*1.5);   // deep floors wear a party down
+  return sig(c.a + CAL.s*S + c.k*K*2 + (CAL.go[grade] || 0) - .12*floor - .9*Math.max(0, floor - 2) + Math.log(1 / ((G.bossF || 1)*(k || 1)*MON_UP))*1.5);   // deep floors wear a party down; (MON_UP: every monster's health and blows a tenth more since 448, sim/run.js spawnFoe, the same kind of factor as the grade's bossF on a guardian, so read the same way)
 }
 /* the Steward's call at a Deathmark lair door: its read of the odds (a little off, it is a judgement) against the
    Charter's bar. Bold goes in on long odds, Careful wants better than even. */
