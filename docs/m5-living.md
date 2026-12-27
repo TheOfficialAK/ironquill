@@ -7846,8 +7846,23 @@ treasure room has a ward) whoever fights is at it and the rest run for the shelt
 nearest kneel by the fallen, and the view holds 14 seconds (up to 22 while somebody is still running to them). Our own hall behind it keeps the pace of any hall off the screen.
 - The raid is the same to the last number with the view on or off, and nothing is saved but `folk`.
 - Left as they were: rooms wrecked (only monsters wreck them, on either side), the Cult's strongholds (dungeons with a master
-  of their own, never halls), and who holds a rival's gate and where they stand, which would change how raids are won.
+  of their own, never halls).
+- Its gate, below, is a change to the raid itself and a commit of its own.
 - Check `tools/police/rivallife.mjs` and its canary.
+## A rival's gate held as ours is (27 Dec, changes the raid)
+The same ask, and the standing rule of the same rules on both sides. Before it a rival's hall was taken unawares: its post and
+a few called by the bell fought where they stood, whoever rode on it. Now their people see the warband on the road, as ours
+do (`sim/warband.js hostLine`, `raidInputs` `scouted`): by `sim/defence.js pickLine`, the fewest of those at home who make it
+a fair fight for our heroes' gear, skills and levels stand in the half circle at the gate, never more than half the guild
+unless too few would hold it; the best of the rest watch the vault; up to ten keep the shelter's door and come out a party
+at a time as the line thins; everyone else shelters. The raid's rules are untouched (`run.js turnOut`, `reserves` are ours).
+- The Steward's reading (`readOdds`) counts that gate, from the scouts' report or what is known, and our own by gear and skills
+  (`worth`): about as before at a small or half-empty hall, harder at a full one, and a fight reads even about where played
+  raids turn (the line is already the one picked to hold the hall, so nothing more is added for its walls).
+- Bands on the road when the build comes, and replays kept from before, play as they were settled (no `scouted` in their inputs).
+- An older fault met here: watching a raid laid the great hall's long tables on the very grid the raid was fought on
+  (`view/hallmap.js raidDressing`), so a raid or a replay on screen could end otherwise than it was settled. Its cells are left alone.
+- Check `tools/police/raid276.mjs gate` and its canary; `tools/police/rivallife.mjs` plays one hall warned and one unawares.
 ## iq-m5-446: the release's own changes (27 Dec)
 - Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - The lairs in a real browser at iPhone 16 Pro size: a lair seen whole from its doorway, the fight's start and the win; the frame's work level with 445 on the same tick.

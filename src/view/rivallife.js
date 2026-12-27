@@ -2,8 +2,9 @@
    realism of me being attacked"). The raid is settled and stepped as ever (sim/run.js newRaid, raidStep); the hall it is
    fought in was empty but for its defenders, stood at their posts. Here it is lived in as the Guild Quarter is and by the
    same code (view/hallmap.js): its members asleep in their beds or at table, at the forge or in the yard by the hour, its
-   household and beasts about. Nobody knows till the alarm: then whoever fights runs to it, and everyone else to the shelter,
-   as on our own hall (view/hallsiege.js). When it is over the shelter empties and those left standing see to their hall.
+   household and beasts about. They have seen the warband on the road (sim/warband.js hostLine): their line is at the gate as it opens, more of them on
+   the shelter's door, and everyone else runs for it, as on our own hall (view/hallsiege.js). In a replay from before that
+   (27 Dec) nobody knows till the alarm. When it is over the shelter empties and those left standing see to their hall.
    Drawn as the living hall is, in its own sky, light and weather. View only: nothing here is read by the sim, our own guild
    is never touched, and nobody of theirs says a word but what the raid itself has them say. */
 import { HallMap } from './hallmap.js';
@@ -43,7 +44,7 @@ export class HostLife extends HallMap {
      their room), so nobody is ever in two places when it comes to them */
   seatDown(){ this.sgOut = null; siegeStart(this, this.run, (w, u) => !this.stirred(u)); const zx = this.L.d.raid.zoneX;
     for (const u of this.run.heroes){ const w = this.walkers.get(u.name); if (!w) continue;
-      if (u.post === 'guard' || u.x >= zx){ this.freeOf(w); this.sg.in.add(u.name); w.x = w.px = u.x; w.y = w.py = u.y; continue; }
+      if (this.run.raid.scouted || u.post === 'guard' || u.x >= zx){      /* (warned: at their posts already, nobody of the line abed) */ this.freeOf(w); this.sg.in.add(u.name); w.x = w.px = u.x; w.y = w.py = u.y; continue; }
       if (w.job && w.job.act === 'sleep' && Math.hypot(w.x - u.x, w.y - u.y) < 14){ w.job.dur = 1e9; w.job.phase = null; continue; }
       this.freeOf(w); w.x = w.px = u.x; w.y = w.py = u.y; w.upstairs = false; w.downed = false; w.bed = null; w.lying = false; w.path = null; w.t = 0;
       const J = u.post === 'sleep' ? null : this.seatIn(w, [u.room || 'great'], {near: [u.x, u.y], r: HOSTLIFE.seat, pose: 'talksit'});

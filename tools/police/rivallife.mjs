@@ -2,6 +2,8 @@
 // realism of me being attacked"; view/rivallife.js), on the game's own code without a browser:
 //   life      by day people of theirs sit, work and walk about their hall; at dead of night most lie in their beds; the
 //             defenders are found where the raid has them, and nobody is drawn twice
+//             (one hall warned, as every raid is now: its line at the gate, two more on the shelter's door; one taken
+//             unawares, as in the replays kept from before)
 //   alarm     whoever fights is at it, everyone else barred in within a minute, nobody left strolling; opened
 //             long after the alarm they are in shelter already
 //   after     the shelter empties, and somebody kneels by the fallen who lie near
@@ -15,8 +17,8 @@ export async function data(bent = {}, only){ const out = [], say = m => out.push
   try { const RU = await imp('sim/run.js'), IT = await imp('sim/items.js'), RG = await imp('sim/rng.js'), RH = await imp('sim/rivalhall.js'), { HallMap } = await imp('view/hallmap.js'), { HostLife } = await imp('view/rivallife.js'), { SIEGE } = await imp('view/hallsiege.js'), { dressRival } = await imp('view/rivalhall.js');
     const CLS = ['knight', 'cleric', 'ranger', 'mage', 'rogue', 'berserker', 'paladin', 'bard'], ROOM = ['great', 'barracks', 'tavern', 'yard', 'forge', 'chapel'];
     const inputs = i => { const r = RG.rng(3 + i), kit = c => IT.starterKit(r, c, 20), style = ['raider', 'builder'][i], country = ['fells', 'fen'][i], q = {id: 3 + i, name: 'Probe', style, home: 'town', country, banner: {cols: ['#a02020', '#e0c040'], charge: 'none'}, heroes: []};
-      return {seed: 971 + i, level: 20, rank: 'B', rooms: {vault: i ? 2 : 3, barracks: 3, yard: 3, tavern: 3, forge: 3, infirmary: 2, chapel: 2}, vt: i ? 2 : 3, away: true, ours: true, host: {name: 'Probe', cols: q.banner.cols, charge: 'none'}, look: RH.hallLook(q, 4242 + i), wardens: [], rival: {id: 'us', name: 'Us', cols: ['#1e2a5a', '#e8b04a'], ours: true},
-        defenders: CLS.map((cls, k) => ({name: `Def${k} Probe`, cls, lv: 20, acumen: .7, post: k ? 'home' : 'guard', room: k ? ROOM[k % ROOM.length] : 'vault', gear: kit(cls)})), raiders: CLS.map((cls, k) => ({name: `Ours${k}`, cls, lv: 21, gear: kit(cls)})), folk: CLS.map((cls, k) => ({name: `Folk${k} Probe`, cls, lv: 18}))}; };
+      return {seed: 971 + i, scouted: !i, level: 20, rank: 'B', rooms: {vault: i ? 2 : 3, barracks: 3, yard: 3, tavern: 3, forge: 3, infirmary: 2, chapel: 2}, vt: i ? 2 : 3, away: true, ours: true, host: {name: 'Probe', cols: q.banner.cols, charge: 'none'}, look: RH.hallLook(q, 4242 + i), wardens: [], rival: {id: 'us', name: 'Us', cols: ['#1e2a5a', '#e8b04a'], ours: true},
+        defenders: CLS.map((cls, k) => ({name: `Def${k} Probe`, cls, lv: 20, acumen: .7, post: k ? 'home' : 'guard', room: k ? ROOM[k % ROOM.length] : 'vault', gear: kit(cls), ...(!i && k > 5 ? {res: k - 5} : {})})), raiders: CLS.map((cls, k) => ({name: `Ours${k}`, cls, lv: 21, gear: kit(cls)})), folk: CLS.map((cls, k) => ({name: `Folk${k} Probe`, cls, lv: 18}))}; };
     const people = H => [...H.walkers.values()].filter(w => !w.animal), told = R => JSON.stringify([R.t, R.result && [R.result.won, R.result.loot], R.heroes.map(h => [h.name, h.x, h.y, h.hp]), R.foes.map(f => [f.x, f.y, f.hp])]);
     let calm = 0, hid = 0, knelt = 0, fell = 0;
     for (const [i, hr] of [[0, 13], [1, 2]]){ if (only != null && i !== only) continue;

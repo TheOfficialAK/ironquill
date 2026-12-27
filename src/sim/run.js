@@ -4499,7 +4499,7 @@ function turnOut(run){
     if (!at) continue; h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = stand === 'gate' ? 'gate' : 'stand'; h.stand = stand; h.turn = true; h.facing = 1; h.resp = 0;
     if (stand === 'gate') h.back = hallAt(nd.hall++) || at; }
   R.alarm = 0; R.scouted = true;
-  logLine(run, `The scouts were right: ${(R.rival && R.rival.name) || 'raiders'} on the road, and the guild is out at the gate to meet them.`, 'warn');
+  logLine(run, R.host ? `${R.host.name} saw the warband on the road: they are out at their gate to meet it.` : `The scouts were right: ${(R.rival && R.rival.name) || 'raiders'} on the road, and the guild is out at the gate to meet them.`, 'warn');
   const sp = run.heroes.filter(h => h.turn && !h.warden), rr = run.heroes.find(h => h.rear);
   if (sp.length) bubble(run, sp[0], run.br.pick(inPlace(run, sp[0], WARD_SAY.turnout, 'ward')), 2.4);
   if (rr) R.rearSay = rr.id;

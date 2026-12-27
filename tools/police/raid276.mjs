@@ -2,7 +2,7 @@
 //   data  every term's tip with a HOW and the handbook page; the RAIDS sheet in the table of sheets and on the Guild
 //         screen's tiles; the Treasury's war-chest items with their Purse and rank C; the Charter's three modes; the
 //         raiders' kits drawn for every calling, front and back; the War Room the Map Room's fourth tier at rank C and
-//         never the end game's hall mark; a rival's hall built at its size, its watch never past the post and the bell;
+//         never the end game's hall mark; a rival's hall built at its size, held at its gate as ours is (gate());
 //         the replay of a raid on a rival's hall the same twice (newRaid from its inputs); the raid engine's own raids
 //         on our hall unchanged in shape (no `k`, no sellswords); the war chest's 25A (warchest: insurance, ransom and
 //         sellswords on small guilds, by the Treasury's guardrails)
@@ -37,8 +37,6 @@ export async function data(){
   // a rival's hall, its watch, and the raid played twice from its inputs
   const g = G.newGuild(); g.realm.seed = 9276; Ri.freshRivals(g.realm); g.realm.rank = 'C';
   for (const q of g.realm.rivals.list.slice(0, 12)){
-    const W = Wb.watchOf(q, 0), post = Math.max(Wb.RAID6.post.min, Math.round(q.heroes.length*Wb.RAID6.post.share));
-    if (W.fight.length > post + Wb.RAID6.bell) err(`${q.name}'s watch is past the post and the bell (${W.fight.length}).`);
     const R = Wb.rivalRooms(q); for (const [id, t] of Object.entries(R)) if (t > H.maxTier(id)) err(`${q.name}'s ${id} is built past its top tier.`); }
   { const q = g.realm.rivals.list.find(z => z.heroes.length >= 5); g.heroes = Object.fromEntries(Object.entries(g.heroes).map(([n, h]) => [n, Object.assign(h, {lv: Math.max(1, Math.round(Ri.avgLv(q))), gear: {}})]));
     const P = {names: Object.keys(g.heroes)}, I = Wb.raidInputs(g, q, P, 3*Re.DAY), a = Run.resolveRaid(I).result, b = Run.resolveRaid(JSON.parse(JSON.stringify(I))).result;
@@ -60,9 +58,30 @@ export async function data(){
         if (i < 6){ const q = qs[i], d = HG.buildHall({rooms: Wb.rivalRooms(q), realm: {rank: q.rank || 'F'}, clock: 0}, {raid: true, look: L}).d, k = sig(d);
           if (k === ours) err(`${L.name}'s hall is built as our own Quarter.`, 'src/sim/hallgrid.js'); if (sigs.has(k)) err(`${L.name}'s hall is built the same as ${sigs.get(k)}'s.`, 'src/sim/hallgrid.js'); sigs.set(k, L.name);
           if (!d.look || !d.bld || !d.bld.length) err(`${L.name}'s hall keeps no look or buildings for the view.`, 'src/sim/hallgrid.js'); } } } }
-  out.push(...await warchest());
+  out.push(...await warchest()); out.push(...await gate());
   return out;
 }
+/* a rival's hall holds its gate as ours does (27 Dec; sim/warband.js hostLine): of those at home the fewest who make it a
+   fair fight stand at the gate, never more than half the guild unless too few would be left to hold it, somebody in front
+   and somebody who heals among them where the hall has them; a watch on the vault, RAID6.back at the shelter's door and
+   everyone else in it, nobody twice; as the raid opens the line is out at the gate and the next keep the door; and the
+   Steward reads the same hall as the harder the more of them are at home. bent: a hall that sends everybody out (canary) */
+export async function gate(bent){ const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/warband.js'));
+  const G = await imp('src/sim/guild.js'), Wb = await imp('src/sim/warband.js'), Ri = await imp('src/sim/rivals.js'), Run = await imp('src/sim/run.js'), Re = await imp('src/sim/realm.js'), D = await imp('src/sim/defence.js'), C = await imp('src/sim/classes.js');
+  const g = G.newGuild(); g.realm.seed = 9276; Ri.freshRivals(g.realm); g.realm.rank = 'C'; const at = 3*Re.DAY + 13*Re.HOUR; let big = null;
+  for (const q of g.realm.rivals.list.slice(0, 12)){ const home = Wb.homeAt(q, at), lv = Math.max(1, Math.round(Ri.avgLv(q))), foe = Array.from({length: 8}, () => ({lv}));
+    const L = bent ? {line: Wb.hostLine(q, at, foe).line.concat(Wb.hostLine(q, at, foe).back), watch: [], back: [], rest: []} : Wb.hostLine(q, at, foe), all = L.line.concat(L.watch, L.back, L.rest).map(([n]) => n);
+    if (new Set(all).size !== all.length) err(`${q.name}: somebody has two places in the raid.`); if (!bent && all.length !== home.length) err(`${q.name}: ${home.length} at home and ${all.length} placed.`);
+    if (L.back.length > Wb.RAID6.back) err(`${q.name}: ${L.back.length} keep the shelter's door.`); if (home.length >= 16 && !L.back.length) err(`${q.name}: ${L.line.length} of ${home.length} at home stand at the gate and nobody is kept behind.`);
+    const has = (l, f) => l.some(([, h]) => f(h)); for (const [f, w] of [[C.isFront, 'in front'], [C.isHealer, 'who heals']]) if (L.line.length >= D.LINE.least && has(home, f) && !has(L.line, f)) err(`${q.name}: nobody ${w} in the line at its gate, and the hall has them.`);
+    if (!big || home.length > big.n) big = {q, n: home.length, lv}; }
+  { const {q, lv} = big; g.heroes = Object.fromEntries(Object.entries(g.heroes).map(([n, h]) => [n, Object.assign(h, {lv, gear: {}})])); const names = Object.keys(g.heroes), I = Wb.raidInputs(g, q, {names}, at), R = Run.newRaid(I);
+    const E = R.d.raid.entry, far = h => Math.hypot(h.x - E[0], h.y - E[1]), stood = I.defenders.map((p, i) => [p, R.heroes[i]]).filter(([p]) => p.post !== 'guard');
+    if (!I.scouted) err(`${q.name} do not see the warband on the road.`); const line = stood.filter(([p]) => !p.res), door = stood.filter(([p]) => p.res);
+    if (line.filter(([, h]) => far(h) < 16).length*2 < line.length) err(`${q.name}: fewer than half the line stand at the gate as the raid opens, the rest behind them in the hall.`, 'src/sim/run.js'); if (door.some(([, h]) => far(h) < 12)) err(`${q.name}: those kept behind stand at the gate.`, 'src/sim/run.js');
+    const S = n => Wb.readOdds(g, q, {names, squads: [], at}, {ready: true, said: {home: n}}); if (typeof S(8) === 'number' && !(S(8) > S(24))) err('The reading of a raid does not fall as more are at home.'); }
+  return out; }
+export async function canaryGate(){ return (await gate(true)).some(f => /kept behind/.test(f.text || f.msg || '')) ? null : 'a hall that sends everybody out was not caught'; }
 /* the war chest's 25A (R2 insurance and ransom, P4 sellswords) on small guilds: prices by the Treasury's scale and booked by
    item, nothing before rank C, cover that began after the raid was scouted paying nothing, two fifths back otherwise, your
    cover never renewed below the reserve, the Steward's only by the Save Purse, a ransom bringing the relic home, the

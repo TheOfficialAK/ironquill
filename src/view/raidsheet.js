@@ -176,7 +176,7 @@ function planBlocks(h, g, x, w, m){
     const sell = sellswordsFor(G); B.push({h: 22, draw: by => { T(g, sell ? `A band of ${sell.n} sellswords rides with them.` : 'No sellswords hired.', x + 10, by + 5, sell ? CREAM : FAINT);
       if (!sell){ const lb = `HIRE SELLSWORDS (${whole(bandFor(G).cost)})`, bw = Math.max(140, Math.min(w - 20, textWidth(lb) + 24)); btn(h, g, x + w - 10 - bw, by, bw, lb, () => act(h, hireSellswords(G), 'Sellswords hired.'), GOLD, 'sellswords'); } }});
     const k = readOdds(G, q, P, S), size = P.size;
-    B.push(h.tb(g, `${size} in all against ${S && S.ready ? `the ${S.said.fight} the scouts counted` : 'a hall nobody has scouted'}: ${oddsWord(k)}, the Steward reckons.${size < RAID6.band4.min ? ` A warband needs at least ${RAID6.band4.min}.` : ''}`, x + 10, w - 20, k >= 1.1 ? GREEN : k >= .8 ? CREAM : RED, 6, 'raidOdds'));
+    B.push(h.tb(g, `${size} in all against ${S && S.ready ? `a hall with about ${S.said.home} at home, held at its gate` : 'a hall nobody has scouted'}: ${oddsWord(k)}, the Steward reckons.${size < RAID6.band4.min ? ` A warband needs at least ${RAID6.band4.min}.` : ''}`, x + 10, w - 20, k >= 1.1 ? GREEN : k >= .8 ? CREAM : RED, 6, 'raidOdds'));
   }
   if (why && !stolenBy(G, q.id)) B.push(h.tb(g, why, x + 10, w - 20, RED, 4));
   B.push({h: 26, draw: by => { const bw = Math.floor((w - 30)/2);

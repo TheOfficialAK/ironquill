@@ -322,6 +322,7 @@ export const CANARIES = [
   {name: 'the known failures', guards: 'the baseline (tools/police/known.mjs)', fn: () => KN.canary()},
   {name: 'the pace guard', guards: 'sim:the pace guard', fn: () => PACE.canary()},
   {name: 'raiding rival halls', guards: 'sim:raids on rival halls over weeks (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canary()},
+  {name: 'a rival hall holds its gate', guards: 'data:raiding rival halls (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canaryGate()},
   {name: 'the war chest (insurance, ransom, sellswords)', guards: 'data:raiding rival halls (iq-m5-276)', fn: async () => (await import('./raid276.mjs')).canaryChest()},
   {name: 'sound never touches the sim', guards: 'sim:sound never touches the sim, data:every place and effect has a sound', fn: () => soundCanary()},
   {name: 'every check seeded', guards: 'every check (tools/police/honest.mjs)', fn: async () => {

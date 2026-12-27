@@ -594,7 +594,7 @@ export const HANDBOOK = [
     'raids'),
   P('raiding', 'Raiding rival halls',
     "From rank C the warband (the Company and up to two squads, four to twelve) can ride on another guild's hall.",
-    [['raidScouts', "On RAIDS AND RANKINGS: SEND SCOUTS, then PLAN THE RAID and RIDE; set RAIDS on the Charter."],
+    [['raidScouts', "On RAIDS AND RANKINGS: SEND SCOUTS, then PLAN THE RAID and RIDE. They see you coming and hold their gate. Set RAIDS on the Charter."],
      ['warchest', "On WAR CHEST raise the walls, insure the vault, buy back a relic and hire sellswords."],
      ['jointRaid', "Two or three hostile guilds may raid the hall together, warned a day ahead; their whole strength decides it."],
      ['warband', "A won raid takes gold, pieces, a trophy, their banner and renown; raid back within three days to win back what was taken."]],
