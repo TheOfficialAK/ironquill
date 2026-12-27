@@ -7825,6 +7825,12 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 - Two great casts at once (an older fault, mended by 446's work): the later gives way to the first with places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - 441's last mends, not written down before: from level 38 a contract teaches our own heroes a twentieth less; a squad called to a hunt from inside a dungeon brings all its own (`sim/squadway.js setWay`, held by `tools/police/bonds332.mjs`).
 
+## Props that read at a glance (447, looks only)
+Every prop was looked at at iPhone 16 Pro size and 46 that read as something else were redrawn (barrels, armour stands,
+saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools/art/readable447.mjs`, laid by
+`readable447.py`: run it again if the atlas is rebuilt), the rest models in `src/view/propart.js` and `src/view/more/`.
+Nothing added or moved; the atlas is the same size.
+
 ## The tower's Foot (447, view only)
 `src/view/footlife.js`. Before it the Foot had a small town's people spread over a camp, a guild's hero stood by its tent
 while up the tower, and nobody used the stair, the lift or the stone. Now who is there is read from the guilds' own trips
