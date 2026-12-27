@@ -67,7 +67,7 @@ export async function people(bent = {}, only){ const out = [], say = (m, f = 'sr
     for (const kind of only ? [only] : ['day', 'far', 'down', 'night']){ const g = await fullHall(26), names = Object.keys(g.heroes), co = names.slice(0, 4), sq = names.slice(8, 12), k = kind === 'far' ? .45 : .8, H0 = VDAY*24, L = g.realm.household; g.heroes[sq[0]].colt = {name: 'Bramble', coat: 'bay', day: 1, place: 'town'};
       const night = kind === 'night', from = night ? 21.2 : 6.6, to = night ? 26 : 21; g.clock = (H0 + from)*HOUR; if (!night) g.project = {room: 'forge', tier: 4, days: 9, left: 6, craftsmen: true};
       const map = new HallMap(); map.vw = VW/k; map.vh = VH/k; let ms = 0, n = 0, ins = new Set(), outs = new Set();
-      const look = () => { map.seenT = performance.now(); }; look(); map.zoom = k; map.sync(g, new Set()); const G = map.leaveA().gate, eye = new Eye([G[0], G[1] - 2], k); map.cam = eye.cam;
+      const look = () => { map.seenT = performance.now() + 60000; }; look(); map.zoom = k; map.sync(g, new Set()); const G = map.leaveA().gate, eye = new Eye([G[0], G[1] - 2], k); map.cam = eye.cam;
       const awayAt = hr => { const a = new Set(), h = hr - from; if (h > .6 && h < (night ? 3 : 5)) for (const q of sq) a.add(q); if (!night && h > 2 && h < 8) for (const q of co) a.add(q); if (!night && h > 9 && h < 9.4) for (const q of sq) a.add(q); return a; }, dt = .1;
       if (!night) for (const [i, m] of L.list.slice(0, 6).entries()) (L.errands = L.errands || []).push({who: m.id, start: (H0 + 8 + i*.3)*HOUR, end: (H0 + 11 + i*.4)*HOUR, kind: 'errand'});
       if (!night) (g.realm.tre = g.realm.tre || {}).trainer = {kind: 'knight', who: 'Ser Probe', from: H0 + 9, until: H0 + 15, hours: {}, taught: []};
