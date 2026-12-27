@@ -1,5 +1,0 @@
-// temporary (451: how long the rival halls check takes, this build beside 450, alone on the machine). Taken out before the freeze
-const cp = require('child_process'), path = require('path'), ROOT = path.join(__dirname, '../..');
-cp.execSync('git init -q /tmp/base && cd /tmp/base && git fetch -q --depth 1 https://github.com/TheOfficialAK/ironquill 56823c7567e03c9f4471ee6077d374b43b85d133 && git checkout -q FETCH_HEAD', {stdio: 'inherit'});
-const run = (t, dir) => new Promise(res => { const c = cp.spawn('node', ['tools/police.mjs', "--checks=sim:raids on rival halls over weeks (iq-m5-276)", '--report=/tmp/' + t + '.md', '--json=/tmp/' + t + '.json'], {cwd: dir}); let o = ''; c.stdout.on('data', d => { o += d; }); c.stderr.on('data', d => { o += d; }); c.on('close', e => { console.log(`=====${t} exit ${e}\n` + o.split('\n').slice(-6).join('\n')); res(); }); });
-(async () => { await Promise.all([run('new', ROOT), run('before', '/tmp/base')]); await new Promise(r => setTimeout(r, 2000)); process.exit(0); })();
