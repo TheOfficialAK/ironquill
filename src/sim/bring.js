@@ -55,6 +55,9 @@ function coWay(g, siteId){ const T = R_(g).trip, t = clock(g);
   if (T && T.site === siteId && T.phase === 'out') return {at: T.end, road: true};
   const from = companyPlace(g) || 'hall', P = pathBetween(from, siteId, g), at = Math.max(t, (T && T.phase === 'home' && T.readyAt) || t);
   return {at: at + (P ? legHours(g, withNights(P, hourOfClock(at))) : 6)*HOUR, road: false, from}; }
+/* a party the wait cannot reach: how far it is, when the Company would be there and how long it waits (447, Alastair: "what
+   does in time mean why is there a limit"). The level stands in the row's name line, so no reason here says it again */
+const farWords = (hours, W, t) => { const co = (W.at - t)/HOUR; return `about ${hrs(hours)} away: the Company ${co < 1 ? `waits ${BRING.wait} hours there at most` : `is there in ${hrs(co)} and waits ${BRING.wait} more at most`}`; };
 /* what a squad would leave undone, in words */
 const LEAVES = {guard: 'would leave the hall\'s guard', train: 'would put off its training', bestiary: 'would put off its hunting', roads: 'would put off its work on the roads', follow: 'would leave the Company\'s shadow'};
 const thin = g => { const P = R_(g).raids || {}; return !!(P.plan || P.live); };
@@ -65,12 +68,12 @@ export function bringChoices(g, siteId){ const s = siteById(siteId); if (!s) ret
     const key = 'g' + q.id, picked = !!(B && B.picks.includes(key)), sent = picked && B.out, T = sent && q.trip && q.trip.end > t ? q.trip : null, P = T ? partyOf(q, T) : spareParty(q, t), L = Math.round(avgLv({heroes: P.length ? P : q.heroes || []})), away = tripsOf(q).filter(x => x.end > t);      /* (the party that would come, out of a guild with several: 440) */
     const hours = T ? (T.start - t)/HOUR + T.oh : nightLegs(routeLen(q, s), hourOfClock(t)).hours;
     const why = sent ? null : rankIndex(R_(g).rank || 'F') < rankIndex(BRING.rank) ? 'other guilds join the Company from rank D' : P.length < 3 ? away.length ? `out on ${away.length > 1 ? 'runs' : 'a run'} of its own, home in about ${hrs((Math.min(...away.map(x => x.end)) - t)/HOUR)}` : 'too few heroes fit to send a party'
-      : ((R_(g).raids || {}).plan || {}).by === q.id ? 'its heroes are kept at home' : lv - L > (ally ? BRING.allyLv : BRING.lv) || rankIndex(q.rank || 'F') + 2 < s.grade ? `level ${L}, too green for this dungeon` : L - lv > BRING.over ? `level ${L}, with far harder work to do` : t + hours*HOUR > by ? `too far to be there in time (${hrs(hours)})` : null;
+      : ((R_(g).raids || {}).plan || {}).by === q.id ? 'its heroes are kept at home' : lv - L > (ally ? BRING.allyLv : BRING.lv) || rankIndex(q.rank || 'F') + 2 < s.grade ? 'too green for this dungeon' : L - lv > BRING.over ? 'they have far harder work to do' : t + hours*HOUR > by ? farWords(hours, W, t) : null;
     out.push({key, own: false, ally, name: q.name, col: ((q.banner || {}).cols || ['#8a8a8a'])[0], stand: q.stand || 0, lv: L, n: Math.min(4, P.length || (q.heroes || []).length), hours: Math.max(0, hours), can: !why, why, word: ally ? 'an ally' : `${standWord(q.stand || 0)} to the guild`, picked}); }
   let ways = []; try { ways = waysTo(g, siteId, {}); } catch (e){ ways = []; }
   for (const q of fixSquads(g).list){ const key = 'sq' + q.id, T = huntTripOf(q), picked = !!(B && B.picks.includes(key)), sent = picked && !!(T && T.bring === siteId), w = ways.find(z => z.q.id === q.id);
     const names = sent ? T.party : w ? bestOf(g, w.fit) : q.members.filter(n => g.heroes[n]), L = names.length ? Math.round(names.reduce((a, n) => a + ((g.heroes[n] || {}).lv || 1), 0)/names.length) : 1, arrive = sent ? T.arrive : w ? w.arrive : null, ord = orderOf(q);
-    const why = sent ? null : !w ? low(notFreeWhy(g, q, s.name, 'in time')) : q.raidCall ? 'kept home to hold the hall against raiders' : lv - L > BRING.lv ? `level ${L}, too green for this dungeon` : arrive > by ? `too far to be there in time (${hrs((arrive - t)/HOUR)})` : null;
+    const why = sent ? null : !w ? low(notFreeWhy(g, q, s.name, 'in time')) : q.raidCall ? 'kept home to hold the hall against raiders' : lv - L > BRING.lv ? 'too green for this dungeon' : arrive > by ? farWords((arrive - t)/HOUR, W, t) : null;
     const word = sent ? 'riding with you' : !w ? '' : `${w.kind === 'after' ? 'comes once its own contract is done' : w.kind === 'road' ? 'would turn from the road' : LEAVES[ord] || 'would put off its next contract'}${thin(g) && w.kind === 'hall' ? '; raiders are expected, and the hall would be thinner' : ''}`;
     out.push({key, own: true, squad: q.id, name: q.name, col: null, lv: L, n: names.length, names, hours: arrive == null ? null : Math.max(0, (arrive - t)/HOUR), can: !why, why, word, picked, way: w}); }
   return out.sort((a, b) => (b.picked - a.picked) || (b.can - a.can) || (a.own - b.own) || (!!b.ally - !!a.ally) || (b.stand || 0) - (a.stand || 0) || b.lv - a.lv || (a.key < b.key ? -1 : 1)); }
