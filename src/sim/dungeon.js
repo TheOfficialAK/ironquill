@@ -8,6 +8,8 @@ import { placer, keepLedger } from '../world/place.js';
 import { stands } from '../world/placerules.js';      // what stands, as against what lies flat (place2)
 import { sprawlFloor } from './sprawl.js';
 import { KEYGUARD, keyRoomOf, keyStyle, keeperTitle } from './keyguard.js';
+/* a Red Rift's rooms (sim/redrift.js RED.more: kept here as a number so the floor builder imports nothing new) */
+export const RED_MORE = 1.5;
 
 /* SEAL (iq-m5-057): a puzzle's barrier (sim/puzzles.js, sim/sprawl.js): shut until the puzzle is solved, forced or crossed */
 export const T = { VOID: 0, FLOOR: 1, WATER: 2, STAIRS: 3, GATE: 4, SEAL: 5 };
@@ -187,9 +189,11 @@ function towerRooms(r, W, H, tiles, roomOf, rooms, arena, lastFloor){
 /* the atlas's placement rules on the sim's own furniture (place2, 21 Dec; the user: "All items"): off only to compare */
 export const DUN_RULES = {on: true};
 export function generateFloor(seed, floor, opts){
-  const d = generateFloor0(seed, floor, opts);
-  if (opts && deepOn(opts)){ const U = generateFloor0(seed, floor, Object.assign({}, opts, {deepOff: true})), w = worthSum(d), wu = worthSum(U);
-    d.deep = deepMore(opts)*LARGE.light[largeOf(opts)]; d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1;
+  const d = generateFloor0(seed, floor, opts), red = opts && opts.red;
+  /* a Red Rift's floor (sim/redrift.js) set against the floor as the place usually is (its own size, no rift): its ordinary
+     foes share that floor's usual total, and the rift's richer pay (RED.pay) and its lieutenants and master come on top */
+  if (opts && (deepOn(opts) || red)){ const U = generateFloor0(seed, floor, Object.assign({}, opts, {deepOff: true}, red ? {red: null, grand: red.grand0 || 0} : null)), w = worthSum(d), wu = worthSum(U);
+    if (deepOn(opts)) d.deep = deepMore(opts)*LARGE.light[largeOf(opts)]; d.share = w > 0 && wu > 0 ? wu/w : 1; d.roomShare = d.rooms.length ? Math.min(1, U.rooms.length/d.rooms.length) : 1;
     if (largeOf(opts)){ d.large = largeOf(opts); sameFinds(d, U, hashSeed(seed, floor, 'finds')); } }
   return d;
 }
@@ -830,6 +834,7 @@ function buildFloor(seed, floor, opts, attempt){
     budget += floor * 1.5;
     budget *= rm.mass || 1;      /* (the Unending's round hall holds what a floor's rooms would, towerRooms) */
     if (WD.north) budget *= NORTH.more[Math.min(10, Math.max(4, grade))] || 1;      // (more of them in the north's halls, each lighter: NORTH)
+    if (opts.red && !opts.crowd && opts.red.grand0) budget *= RED_MORE;      // (a Red Rift's rooms crowded: sim/redrift.js RED.more; an ordinary place's rift is already laid large, which about doubles its foes, and other parties along bring their own crowd)
     if (DP) budget *= deepMore(opts)*(full ? 1 : LARGE.more[LG]);      // (more of them in a deeper dungeon's rooms: DEEP)
     while (budget > 0){
       const kind = r.weighted([['skel', 4], ['skel_archer', 2], ['skel_elite', floor > 0 ? 1 + floor : .4]]);
@@ -856,10 +861,15 @@ function buildFloor(seed, floor, opts, attempt){
     if (rm.type === 'stairs' && !lastFloor){ let p = anyCell(rm, 1) || anyCell(rm, 0);
       if (!p) for (let y = rm.y; y < rm.y + rm.h && !p; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (at(x, y) === T.FLOOR && !occupied.has(key(x, y))){ p = [x, y]; break; }
       if (p){ occupied.add(key(p[0], p[1])); foes.push({kind: (opts.lts && opts.lts[floor]) || (floor === 0 ? 'gravecaller' : 'sentinel'), x: p[0] + .5, y: p[1] + .5, room: rm.id, lt: true}); }
-      for (let k = 0; k < (SD > 1 ? 2 : 1); k++){ const q = anyCell(rm, 0); if (q){ occupied.add(key(q[0], q[1])); foes.push({kind: 'skel', x: q[0] + .5, y: q[1] + .5, room: rm.id}); } } }      // (two at its side in the grown room, DUNGEON_GEN 2, the user: "fill it with more monsters if necessary")
+      for (let k = 0; k < (SD > 1 ? 2 : 1); k++){ const q = anyCell(rm, 0); if (q){ occupied.add(key(q[0], q[1])); foes.push({kind: 'skel', x: q[0] + .5, y: q[1] + .5, room: rm.id}); } }
+      if (opts.red){ let q = anyCell(rm, 1) || anyCell(rm, 0), lk = (opts.lts && opts.lts[floor]) === 'gravecaller' ? 'sentinel' : 'gravecaller';      // a Red Rift: a second lieutenant at the way down, the rift's own (sim/redrift.js)
+        if (!q) for (let y = rm.y; y < rm.y + rm.h && !q; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (at(x, y) === T.FLOOR && !occupied.has(key(x, y))){ q = [x, y]; break; }
+        if (q){ occupied.add(key(q[0], q[1])); foes.push({kind: lk, x: q[0] + .5, y: q[1] + .5, room: rm.id, lt: true, redLt: true}); } } }      // (two at its side in the grown room, DUNGEON_GEN 2, the user: "fill it with more monsters if necessary")
     if (rm.type === 'boss'){
       foes.push({kind: opts.final || 'boss', x: rm.cx, y: rm.cy, room: rm.id, boss: true});
       for (const [dx, dy] of [[-2, 1], [2, 1], [0, 2.5]]) foes.push({kind: 'skel', x: rm.cx + dx, y: rm.cy + dy, room: rm.id});
+      if (opts.red) for (const [dx, dy, lk] of [[-3, -.5, 'gravecaller'], [3, -.5, 'sentinel']]){ const x = Math.floor(rm.cx + dx), y = Math.floor(rm.cy + dy);      // a Red Rift: two of the rift's lieutenants at the master's side
+        const q = at(x, y) === T.FLOOR && !occupied.has(key(x, y)) ? [x, y] : anyCell(rm, 0); if (q){ occupied.add(key(q[0], q[1])); foes.push({kind: lk, x: q[0] + .5, y: q[1] + .5, room: rm.id, lt: true, redLt: true}); } }
     }
   }
   // hidden caches: a loose flagstone under a wall niche, found only by a hero who spots it (a perception check)

@@ -4,6 +4,7 @@ import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
 import { sideOf } from '../sim/meter.js';      /* (whose side a unit stands on: the own-guild ring and names, 417) */
 import { drawMarks, shakeNow, kickShake } from './stature.js';
+import { drawRedRift } from './redrift.js';      // a Red Rift's look (sim/redrift.js)
 import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      // the great casts' room, marks and their glow (view/grandfx.js)      // grander casts: the floor's dimming and scars, the small shake (GR, iq-m5-308)
 import { squiresFor } from './squireview.js';
 import { grandHere, campFollowers, followerSays } from './grandcamp.js';
@@ -1993,6 +1994,7 @@ export class WorldView {
     if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
     gmark('glows');
     if (!misty) unseen();
+    drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top
     if (run.overlay) run.overlay(g, S, now, W, H);      // a scene's own sky and small lights over everything (the Company's camp, view/campwatch.js)

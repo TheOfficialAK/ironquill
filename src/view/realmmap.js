@@ -8,6 +8,7 @@
    Every frame adds the living layer: the sites and the hall, the light of the hour, clouds and their shadows, rain,
    smoke, turning windmills, bobbing ships, carts, pilgrims and patrols, other guilds' parties, the guild's squads and
    the Company under its banner. Cosmetic only: it reads the guild, never changes it, and uses Math.random freely. */
+import { RED, redAt } from '../sim/redrift.js';      // the Red Rifts found (sim/redrift.js)
 import { SEAT_SITES, SEAT, oldSeatPt } from '../sim/newseat.js';      // Moving the Seat
 import { drawMiraTiny } from './mira.js';      // Wren's hawk over the Company (1 Dec)
 import { spireMark } from '../sim/hallgrid.js';      // the hall's spire on its icon (R10 U8)
@@ -1207,6 +1208,12 @@ function siteMarks(c, g, s, sp, x, y, t, dark){ const R = g.realm || {}, top = y
   if (STORY_SITES.has(s.id)){ const sx = x - hw + 2, sy = top - 6; c.fillStyle = '#5a3c0e'; c.fillRect(sx - 2, sy, 5, 1); c.fillRect(sx, sy - 2, 1, 5); c.fillStyle = '#ffd36a'; c.fillRect(sx - 1, sy, 3, 1); c.fillRect(sx, sy - 1, 1, 3); }
   const heat = ((R.heat && R.heat.sites) || {})[s.id] || 0;
   if (heat){ const hx = x + hw - 2, hy = top - 1; for (let k = 0; k < Math.min(5, heat); k++){ const f = fl(k + 7); c.fillStyle = k % 2 ? '#ff6a2a' : '#ffb040'; c.fillRect(hx + k - 2, hy - 1 - (f > 0 ? 1 : 0), 1, 2); } c.fillStyle = '#c8401a'; c.fillRect(hx - 2, hy + 1, Math.min(5, heat), 1); }
+  const RR = redAt(g, s); if (RR){ const p = .5 + .5*Math.sin(t*2.1 + s.x), k = Math.max(0, Math.min(1, (RR.k - 1.5)/.5));      /* a Red Rift the Company has found (sim/redrift.js): shown red from then on, while its tries last */
+    glow(c, x, y - 3, 16 + 4*p, '255,30,20', .28 + .14*p + .08*k); c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [lw, col] of [[2.2, `rgba(150,8,6,${.6 + .2*p})`], [1, `rgba(255,90,50,${.7 + .3*p})`]]){ c.strokeStyle = col; c.lineWidth = lw; c.beginPath();      // a crooked crack of red light across its mouth, never straight
+      c.moveTo(x - hw*.7, y - 1); c.lineTo(x - hw*.35, y - 3); c.lineTo(x - hw*.1, y); c.lineTo(x + hw*.2, y - 4); c.lineTo(x + hw*.45, y - 1); c.lineTo(x + hw*.7, y - 2.5); c.stroke(); }
+    c.restore(); for (let e = 0; e < 4; e++){ const life = 1.8 + e*.5, u = ((t + e*.9 + s.x*.01) % life)/life; c.fillStyle = `rgba(255,${120 + 80*(1 - u)},70,${((1 - u)*.85).toFixed(2)})`; c.fillRect(x - hw*.5 + e*hw*.33 + Math.sin(t*1.5 + e)*1.5, y - 3 - u*14, 1, 1); }      // embers lifting from it
+    const left = RED.tries - RR.runs; for (let q = 0; q < RED.tries; q++){ c.fillStyle = q < left ? (q === 0 ? '#ff5a3a' : '#c8281e') : '#3a1414'; c.fillRect(x - RED.tries*2 + q*4 + 1, top - 9, 2, 2); } }      // its tries left
   if (s.deep){ c.save(); c.strokeStyle = 'rgba(70,50,110,.8)'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y + 1, hw*.7, 2.5, 0, 0, Math.PI*2); c.stroke(); c.strokeStyle = 'rgba(150,120,220,.6)'; c.beginPath(); c.ellipse(x, y + 1, hw*.45, 1.5, 0, 0, Math.PI*2); c.stroke(); c.restore(); }
   if (((R.qd && R.qd.list) || []).some(q => q.site === s.id && q.sealed && q.state === 'open')){ const bx = x + hw - 3, by = y - 6; c.fillStyle = '#8a1a1e'; c.fillRect(bx - 2, by - 1, 5, 3); c.fillRect(bx - 1, by - 2, 3, 5); c.fillStyle = '#d84a3a'; c.fillRect(bx - 1, by - 1, 2, 1); c.fillStyle = '#2a0a0c'; c.fillRect(bx, by - 2, 1, 2); c.fillRect(bx + 1, by, 1, 2); } }
 export function siteCap(s){ const n = SITES.length; if (CAPS.n !== n){ CAPS.n = n; CAPS.m.clear(); }
