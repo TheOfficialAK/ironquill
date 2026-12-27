@@ -1,8 +1,9 @@
-// (temporary, taken out before the deploy run) the forge's pages and the raid's page test in a real browser: 442
-const {exec} = require('child_process'), fs = require('fs'), PORT = process.argv[2];
-const go = (cmd, env, ms) => new Promise(r => exec(cmd, {env: Object.assign({}, process.env, {PORT}, env), maxBuffer: 1e8, timeout: ms}, (e, so, se) => r((e ? `ENDED ${e.code || e.signal} ${String(se).slice(-500)}\n` : '') + so)));
-const src = fs.readFileSync('tools/uiaudit.cjs', 'utf8'), ONLY = ['recruits', 'roster-full', ...[...src.matchAll(/^ {2}\['((?:forge|back-forge|back-commission)[\w-]*)'/gm)].map(m => m[1])].join(',');
-(async () => { console.log('states', ONLY); const P = ['iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 17 Pro Max', 'iPhone 17 Pro installed'], T0 = Date.now(), at = () => Math.round((Date.now() - T0)/1000);
-  for (let i = 0; i < P.length; i += 2) await Promise.all(P.slice(i, i + 2).map(async ph => { const o = await go('node tools/uiaudit.cjs /tmp/ui' + ph.replace(/ /g, ''), {PHONE: ph, PRESS_PHONE: ph, ONLY}, 12*60e3); console.log(`\n==== ${ph} at ${at()} s\n` + o.slice(-7000)); }));
-  for (let k = 0; k < 4 && at() < 1300; k++){ const o = await go('node tools/sceneframe.cjs ' + PORT, {GL: '1', SCENES: 'raid'}, 5*60e3); console.log(`\n==== raid ${k + 1} at ${at()} s\n` + o.split('\n').filter(l => /raid|sheet|pass|FAIL|problem|ENDED|not /.test(l)).join('\n').slice(0, 2500)); }
-})();
+// (temporary, taken out before the deploy run) why the raid's page test reads less than half: what is on the hall at each reading, as it is, held still, and never drawn again
+const {execSync} = require('child_process'), fs = require('fs'), PORT = process.argv[2];
+let S = fs.readFileSync('tools/sceneframe.cjs', 'utf8'); const rep = (s, a, b) => { if (!s.includes(a)) throw new Error('nothing to change: ' + a.slice(0, 60)); return s.split(a).join(b); };
+S = rep(S, "const quadsNow = () => p.evaluate(", "const st = async w => console.log('   STATE ' + w + ' ' + await p.evaluate(() => { const q = window.__iq, r = q.raidRun; return JSON.stringify({s: Math.round(performance.now()/1000), mode: q.hud.mode, replay: !!q.hud.raidAgain, tick: r && r.tick, result: !!(r && r.result), up: r && r.foes.filter(f => f.alive).length, standing: r && r.heroes.filter(h => !h.downed).length}); }));\n const quadsNow = async () => { if (kind === 'raid') await st('reading'); return quads0(); }; const quads0 = () => p.evaluate(");
+const HOLD = "if (held){ await p.evaluate(() => window.__iq.pause(true));", CLOSE = "window.__dfPrev = undefined; });";
+const still = rep(S, HOLD, "if (held){ await p.evaluate(raid => raid ? window.__iq.setSpeed(0) : window.__iq.pause(true), kind === 'raid');");
+fs.writeFileSync('tools/_a.cjs', S); fs.writeFileSync('tools/_b.cjs', still); fs.writeFileSync('tools/_c.cjs', rep(still, CLOSE, CLOSE + " await p.evaluate(() => { window.__iq.hud.coversScene = () => true; });"));
+const go = (f, n) => { let o = ''; try { o = execSync(`node tools/${f} ${PORT}`, {env: Object.assign({}, process.env, {PORT, GL: '1', SCENES: 'raid'}), maxBuffer: 1e8, timeout: 5*60e3}).toString(); } catch (e){ o = String(e.stdout) + String(e.stderr).slice(-400); } console.log(`\n==== ${n}\n` + o.split('\n').filter(l => /raid|STATE|sheet|pass|FAIL|problem|rror/.test(l)).join('\n').slice(0, 4000)); };
+go('_a.cjs', 'AS IT IS'); for (let i = 1; i < 5; i++) go('_b.cjs', 'HELD STILL ' + i); go('_c.cjs', 'NEVER DRAWN AGAIN');
