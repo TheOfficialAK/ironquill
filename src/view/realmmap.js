@@ -1897,7 +1897,7 @@ export class RealmMap {
     // the roads it shuts and the travellers fleeing it; tapped for its card
     drawTowerOnMap(c, S, g, t, vw, vh, {label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#e8d8ff'})});
     drawBeastsOnMap(this, c, S, g, t, vw, vh, {hit: (x, y, u) => unitHit(this, x, y, u), walker: (look, x, y, fl, fr) => putSprite(c, A.person(look, 'walk', 'r', fr), x, y, fl, 6), label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#ff9a8a'}),
-      camp: (wx, wy, dx, dy, id) => roadCamp(c, S, wx, wy, dx, dy, ['ranger|||' + id % 6, 'guard|||' + (id + 1) % 6, 'ranger|||' + (id + 3) % 6], t, id*2.7, lit ? lamps : null, 0, false)});      // the hunters' watch-fire by its shut road (iq-m5-450)
+      camp: (wx, wy, dx, dy, id) => roadCamp(c, S, wx, wy, dx, dy, ['ranger|||' + id % 6, 'spear|||' + (id + 1) % 6, 'ranger|||' + (id + 3) % 6], t, id*2.7, lit ? lamps : null, 0, false)});      // the hunters' watch-fire by its shut road (iq-m5-450)
     // raiders on the road to the hall (iq-m5-197, the user's point 7): from their guild's home, under its banner, camped by
     // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties
     { const RP = R.raids && R.raids.plan, ra = RP && RP.mon && !RP.beast && raidersAt(g); if (ra && RP.road && ra.phase !== 'gate'){ const path = hordePath(RP);      /* a horde out of a dungeon (sim/monraid.js) */
