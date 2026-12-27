@@ -1297,6 +1297,14 @@ export const TOPICS = [
       'roadown|They will want to walk in front. Let them, for a bit.'),
     ex: L(['askedguild|Do you trust them at your back?', 'I trust them at their own. That is a start.'], ['askedown|Think they are ready for it?', 'They think so. That is half of ready.'], ['roadguild|tense|What if they are late?', 'Then we wait. Nobody goes in short.'], ['roadown|merry|It will be good to have them with us.', 'Tell them that. They will be unbearable for a week.']),
     folk: L('roadguild|Two banners on one road? Somebody\'s in for it.'), house: L('askedown|Extra bread in the packs, then. They eat like horses, that squad.')},
+  /* a recruit along with the Company to learn (sim/learner.js): picked, on the way, and home again a while after */
+  {id: 'learner', feat: ['iq-m5-452'], where: 'hall,town,camp', w: 1.1,
+    live: g => { const R = g.realm || {}, L = R.learn, D = R.taught; if (L && g.heroes[L.name]) return {k: L.out ? 'road' : 'picked', b: L.name.split(' ')[0]}; return D && g.heroes[D.name] && day(g) - D.day <= 5 ? {k: D.down ? 'hurt' : D.up ? 'grown' : 'back', b: D.name.split(' ')[0]} : null; },
+    say: L('picked|merry|{b} is going out with the Company. {b}! Our {b}.', 'picked|I told {b} to pack spare socks. Nobody told me, my first time.', 'road|Quiet without {b} about.', 'road|wry|I give it one day before {b} asks if they are nearly there.',
+      'grown|{b} walks differently since. Have you seen?', 'grown|wry|{b} has a story now. We are all going to hear it.', 'back|{b} is back in one piece. That was the first lesson.', 'hurt|{b} took a knock out there. It happens to everybody once.', 'hurt|Somebody sit with {b} a while. The first one stings longest.'),
+    ex: L(['picked|Is {b} ready for this?', 'No. That is what it is for.'], ['picked|Who is looking after {b} out there?', 'The four best we have. I would not worry.'], ['road|Do you think {b} is all right?', 'With that lot around them? Safer than here.'],
+      ['grown|merry|What did they let {b} do?', 'Everything, by the sound of it.'], ['back|Did {b} learn anything?', 'To look before going round a corner. Worth the walk.'], ['hurt|{b} says they are fine.', 'They would. Bring them soup anyway.']),
+    folk: L('road|That young one with the guild looked pleased as anything.'), house: L('picked|{b} came by for the small pack. I gave them the good one.', 'grown|{b} asked for second helpings. That is a proper hero, that is.')},
   /* a hall raid lost to monsters (sim/lostraid.js): what they dragged off, the masons' bill, low spirits */
   {id: 'mon_lost', feat: ['iq-m5-434'], where: 'hall,town,camp', w: 1.3,
     live: g => { const L = lootOf(g)[0], c = []; if (L) c.push({k: 'taken', site: L.name}); if (lowK(g)) c.push({k: 'low'}); if (Object.values(wrecksOf(g)).some(w => w.lost && w.asked && !w.paid)) c.push({k: 'bill'}); return c.length ? c[day(g) % c.length] : null; },
@@ -1998,6 +2006,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-452': {what: 'a recruit along with the Company to learn: picked, away, home a level up, home hurt; and in the dungeon beside it', topics: ['learner'], run: ['learner', 'learnerasks']},
   'iq-m5-450': {what: 'the tower\'s surprise floors, on the stair and told afterwards; a village a great beast haunts and the days after it fell; the host mustering outside Highmoor before the Ashfall War, and the field there in the days after', topics: ['tower_odd', 'beast_life', 'war_camp'], run: ['tower_odd']},
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
   'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate; a squad sent to clear a stirring dungeon before its monsters march; the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['raid_after', 'mon_stir', 'mess_meal']},
@@ -2220,6 +2229,7 @@ export const SAMPLES = {
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
   beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],
+  learner: [{k: 'picked', b: 'Tamsin'}, {k: 'road', b: 'Tamsin'}, {k: 'grown', b: 'Tamsin'}, {k: 'back', b: 'Tamsin'}, {k: 'hurt', b: 'Tamsin'}],
   bring_along: [{k: 'askedguild'}, {k: 'askedown'}, {k: 'roadguild'}, {k: 'roadown'}],
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],

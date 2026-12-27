@@ -1834,11 +1834,11 @@ export class RealmMap {
       this.labels.push({unit: true, x, y: y - 22, text: `${w.name.toUpperCase()} · GOING HOME`, col: '#e8dcc0'}); }
     // a hero on a journey of their own (sim/rejoin.js): to the healers, to meet the Company (a newcomer after a swap,
     // iq-m5-093), or home to the hall (the one who left it); drawn walking the road with their name, never hidden
-    for (const q of (g.realm && g.realm.rejoin) || []){ if ((q.phase !== 'road' && q.phase !== 'healers') || !q.path || q.path.length < 2) continue; const h = g.heroes[q.name]; if (!h) continue;
+    for (const q of (g.realm && g.realm.rejoin) || []){ if ((q.phase !== 'road' && q.phase !== 'healers') || q.withCo || !q.path || q.path.length < 2) continue; const h = g.heroes[q.name]; if (!h) continue;
       const a = rejoinPt(g, q), b = rejoinPt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q), [x, y] = S(a[0], a[1]); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue;
       if (rejoinCamped(g, q)) roadCamp(c, S, a[0], a[1], 1, 0, [heroLook(h.cls, q.name)], t, q.name.length*7, lit ? lamps : null, 0, sleepy);      // halted for the night by the road, like everyone travelling (iq-m5-093)
       else putPerson(c, heroLook(h.cls, q.name), x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.name.length*7, Object.assign({kit: kitOf(h.cls)}, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null), lit ? lamps : null, false);      // (their pack and bedroll on the road, iq-m5-209)
-      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'healers' ? 'TO THE HEALERS' : q.home || q.to === 'hall' ? 'GOING HOME' : 'TO THE COMPANY'}`, col: A.GUILD[1]}); }
+      this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'healers' ? 'TO THE HEALERS' : q.home || q.to === 'hall' ? 'GOING HOME' : q.learn ? 'OFF TO LEARN' : 'TO THE COMPANY'}`, col: A.GUILD[1]}); }
     // a hero lent to another guild (sim/loans.js, iq-m5-144): walking there or home by the road (camped by it at night),
     // or at the dungeon's mouth beside the other guild's banner while they work; a tap gives their card (and WATCH)
     // (15 Dec, the owner: "what cannot be seen... doesnt exist") a party sent out on the guild's social work rides as one

@@ -58,6 +58,7 @@ import { surveyOn } from './scholars.js';
 import { placesDepart } from './puhooks.js';      // the third batch's leads and tonics (iq-m5-189)
 import { planMeet } from './meet.js';
 import { bringDepart, bringWaits, bringIn, bringOwn, clearBring } from './bring.js';      // who comes with the Company (438)
+import { clearLearner, learnBack, learnDepart, learnIn, learnWaits, learnerIn } from './learner.js';      // a recruit along to learn in a low dungeon
 import { jointAllies } from './waitroom.js';
 import { crowdOf, headsOf, PT } from './parties.js';
 import { takeLarder } from './campnight.js';
@@ -97,6 +98,7 @@ export const grandOf = site => largeSite(site) ? (site.grade >= 6 ? 2 : 1) : 0;
 /* the grandest go a floor deeper, whoever goes (iq-m5-126, the user's answer of 4 Nov) */
 export const GRAND_FLOOR = site => grandOf(site) >= 2;
 /* the parties beside the Company: other guilds' (sim/waitroom.js jointAllies) and the guild's own squads (sim/bring.js) */
+const waitsFor = (a, b) => a && b ? {names: `${a.names} and ${b.names}`, hours: Math.max(a.hours, b.hours)} : a || b;
 const besideCo = (g, id) => { const L = (jointAllies(g, id) || []).concat(bringOwn(g, id)).slice(0, PT.most); return L.length ? L : null; };
 export function contractOpts(g, site, entK, noHeat){
   if (entK == null && g.realm.trip && g.realm.trip.site === site.id) entK = g.realm.trip.ent;
@@ -130,6 +132,7 @@ export function contractOpts(g, site, entK, noHeat){
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0), metMaster: !!((g.realm.sites || {})[site.id] || {}).cleared,
     graid: GRO ? GRO.graid : null, heartK: GRO ? GRO.bossK : null,
     survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO || AL ? null : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF - (RED0 ? RED.floors : 0), Math.max(1, siteLevel(g, site) + E.off))      /* (a Red Rift's own floor left out of who else is met inside: the summary, which opens no rift, meets as it always would) */ : null,
+    learner: T && T.site === site.id && (entK == null || entK === T.ent) ? learnerIn(g, site.id) || undefined : undefined,      /* a green hero along to learn (sim/learner.js) */
     allies: AL || null, crowd: AL ? crowdOf(headsOf(n0, AL)) : 0,      /* the parties beside the Company, real heroes of the run, and the floors laid for the head count (sim/parties.js, iq-m5-330b) */
     where: placeWhere(site), lightsUp: site.unique === 'lightwell' ? lightsShow(g) || undefined : undefined, pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),
@@ -367,7 +370,7 @@ function turnFor(g, T, place){
     g.realm.trip = Object.assign(base, {kind: 'contract', site: site.id, ent: ent.k, entName: ent.name, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, why: 'your pick', picked: true}, q0 ? {quest: q0} : {}); }
   else g.realm.trip = Object.assign(base, {kind: 'move', dest: place, why: 'your pick'});
   payFare(g, path); if (nextStop(g) && nextStop(g).place === place) g.realm.next = null;
-  if (g.realm.trip.kind === 'contract') bringDepart(g, g.realm.trip.site, g.realm.trip.end); else clearBring(g);      // whoever was coming turns back, or comes along to the new place (sim/bring.js)
+  if (g.realm.trip.kind === 'contract') { bringDepart(g, g.realm.trip.site, g.realm.trip.end); learnDepart(g, g.realm.trip.site); } else { clearBring(g); clearLearner(g); }      // whoever was coming turns back, or comes along to the new place (sim/bring.js)
   R_feed(g, `The Company turns where it stands and makes for ${placeName(place)}, as you asked${howGo(path)}.`);
   return true; }
 /* the toll the Company would not pay, or the toll men who beat it (iq-m5-136, the user's point 12, 7 Nov: "it should
@@ -542,7 +545,7 @@ export function tripStep(g){
     R.trip = {phase: 'out', kind: 'contract', why: pick && dest ? 'your pick' : sWhy, quest: (pick && pick.quest) || (sn0 && sn0.quest) || null, from: place, counsel: place === 'hall' && emeritusHome(g) || undefined, site: site.id, ent: ent.k, entName: ent.name, party: F.names, carry, stand: F.stand, start: g.clock, end, events, mods: Object.assign(pot ? {pot} : {}, sup ? {sup} : {}), seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, path, picked: !!(pick && dest)};
     R.trip.legs = path.legs || null; payFare(g, path);
     if (path.door) R.trip.door = path.door;      // inside by the city's own way: the Company is in the city while it is down there, and comes up into it after
-    { const J = jointDepart(g, site.id, end); if (J){ R.trip.joint = J.L.n; R.trip.jointWith = J.q.id; } bringDepart(g, site.id, end); }      // a joint run: the partner's party at the mouth when the Company arrives (sim/waitroom.js)
+    { const J = jointDepart(g, site.id, end); if (J){ R.trip.joint = J.L.n; R.trip.jointWith = J.q.id; } bringDepart(g, site.id, end); learnDepart(g, site.id); }      // a joint run: the partner's party at the mouth when the Company arrives (sim/waitroom.js)
     { const st = R.sites[site.id] || {}, q = !!(qsite || R.trip.quest || questOpts(g, site) || arcSites(g).includes(site.id)), Hh = isRift(site) ? {n: 0, why: null} : heatFor(g, site, R.trip.seed, floorsOf(site), {quest: q, first: !st.clears});      // the Heat dial (sim/heat.js, iq-m5-203): the Steward applies it to ordinary contracts
       if (Hh.n || Hh.why) R.trip.heat = Hh; }
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
@@ -570,10 +573,10 @@ export function tripStep(g){
     if (T.phase === 'out' && T.kind !== 'move' && isAurora(siteById(T.site)) && !auroraUp(g)){ const to = T.from && isStop(T.from) && !siteById(T.from) ? T.from : 'hall', nm = siteById(T.site).name;      /* the Aurora Vault gone with the dawn before the Company reached it (sim/northspecial.js, M6.11b) */
       if (turnFor(g, T, to)){ const F = g.realm.feed, L = F[F.length - 1]; if (L) L.text = `The lights went out before the Company reached ${nm}, and it was gone; the Company turns for ${placeName(to)}.`; g.realm.trip.why = `${nm} gone with the dawn`; return null; } }
     if (T.phase === 'out' && T.kind !== 'move' && tideWait(g, siteById(T.site))){ if (!T.ebb){ T.ebb = true; g.realm.feed.push({day: dayNo(g), text: `The sea is in at ${siteById(T.site).name}: the Company waits on the shingle for the ebb, about ${Math.max(1, Math.round(hoursToLow(g.clock, T.site)))} hours.`}); } return null; }      // the Tide Halls: in only at low water (sim/northspecial.js, M6.11b)
-    if (T.phase === 'out' && T.kind !== 'move'){ const w = bringWaits(g, T);      // the parties asked along: all go in together (sim/bring.js; the user, 15 Dec: "its just to wait before starting an event of instance")
+    if (T.phase === 'out' && T.kind !== 'move'){ const w = waitsFor(bringWaits(g, T), learnWaits(g, T));      // the parties asked along: all go in together (sim/bring.js; the user, 15 Dec: "its just to wait before starting an event of instance")
       if (w){ if (!T.waits){ const n = Math.max(1, Math.round(w.hours)); g.realm.feed.push({day: dayNo(g), text: `The Company makes camp at the mouth of ${siteById(T.site).name} and waits for ${w.names}, about ${n} hour${n > 1 ? 's' : ''} behind.`}); } T.waits = g.clock + w.hours*HOUR; return null; }
       if (T.waits && g.clock - T.end >= 6*HOUR){ if (T.mods) delete T.mods.hpOf; T.weather = weatherAt(g).k; }      // (a night's rest at the mouth: the road's hurts slept off, and the day's own weather; 447)
-      delete T.waits; bringIn(g, T); T.phase = 'delve'; T.at = g.clock; return 'delve'; }
+      delete T.waits; bringIn(g, T); learnIn(g, T); T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
     const base = isCamp(place) ? campArrive(g, T) : chapterOpen(g, place) ? chapterArrive(g, T) : null;      // a forward camp, or the guild's chapter house in a city (sim/chapter.js): rest and mending as at the hall
@@ -609,6 +612,7 @@ export function tripBack(g){
   const site = siteById(T.site), C = fixCompany(g);
   // a hero gravely wounded (about a week to mend) goes to the nearest healers and later travels back to the Company
   // (sim/rejoin.js); the lightly wounded stay with it and mend at camp
+  learnBack(g, T);      // the recruit who came to learn (sim/learner.js)
   const grave = T.party.filter(n => g.heroes[n] && injured(g, g.heroes[n]) && g.heroes[n].graveUntil && g.heroes[n].injuredUntil - g.clock > DAY*1.1);
   for (const n of grave) sendToMend(g, n, site ? site.id : 'hall', !C.members.includes(n));
   const hurt = T.party.filter(n => g.heroes[n] && injured(g, g.heroes[n]) && !grave.includes(n));

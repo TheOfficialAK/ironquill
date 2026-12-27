@@ -188,11 +188,13 @@ function callings66(n){
       const c = intoStash(n, it); if (lockedCount(n) < lockSlots(n)) c.locked = true; moved.push(c.name); }
     note(n, `${nm} takes up a new calling: ${to === 'paladin' ? 'a paladin, who holds the front and heals' : 'a berserker, who leaps into the foe'}.${moved.length ? ` What a ${to} cannot use went to the stash: ${moved.join(', ')}.` : ''}`); }
 }
+/* one hero as a contract knows them */
+export function partyEntry(g, n, pay = 1){ const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew, xk: xpK(g, n)*pay}; }
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
   const coTrip = (g.realm && g.realm.trip && g.realm.trip.party) || [], cPay = site ? campPay(g, site.id || site) : 1;      // (sim/camps.js: the Company working from its forward camp)
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew, xk: xpK(g, n)*(coTrip.includes(n) ? cPay : 1)}; }) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
+  const party = names.length ? names.map(n => partyEntry(g, n, coTrip.includes(n) ? cPay : 1)) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
   for (const p of party){ const TT = wornTitles(g, p.name); if (TT.length) p.titles = TT; }      // the titles the Hall of Fame and the Tourney give, worn into the contract (sim/fametitles.js)
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));

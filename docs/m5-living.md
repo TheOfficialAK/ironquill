@@ -8043,3 +8043,15 @@ might call: up to a dozen fights in one frame, the game standing for as long. Ho
 - **At midnight** the day's own changes come first and most of the readings are played then, the clock standing while the screen lives.
 - **Saved half way** nothing of it is kept and a load begins again. **Time away** plays it behind the cover; time skipped, and tools, at once.
 - Check `tools/police/ride448.mjs` `read` and `own` (sim) and its canary.
+
+## Low dungeons worth visiting (27 Dec, the user: "if company decides to go farm a low level dungeon how to make it 'interesting'", then "Yes, build all of it")
+Well below means what it always did: more than 4 levels under the Company (`sim/company.js easyRun`). Which dungeons the Company picks is unchanged.
+
+**A recruit to learn** (`sim/learner.js`; handbook page `lowdungeons`)
+- **Who**: a hero at the hall, fit, off guard, outside the Company, from 8 levels under the dungeon to 3 over it. A resting squad's hero may go; the squad waits, as for any of its own.
+- **Choosing**: A RECRUIT TO LEARN under WHO COMES WITH YOU: BRING, and LEAVE AT HOME until the Company goes in. The Steward marks one, says so in the feed as the Company sets out, and sends one himself only under THE STEWARD'S CALL.
+- **Beside the seats**: on top of the Company's and of any party asked; they never lead, take no gold and add nothing to the monsters (`rated`, `partySize`).
+- **The fights** (`run.js learnHold`): the Company stands a few paces behind. It steps in for the rest of the fight when they are at half health, more than three foes are on them, 40 s have gone, or a leader of any kind is there; the ranged fight back when set upon, the front only keeps its guard up. With a cleric along it fights as ever. A foe swaying in and out of sight at a corner stays the one fight.
+- **Learning**: the contract's XP by the usual share, half as much again; finds that suit them.
+- **Falling**: carried out, mended with the Company or at the healers, then home. Never lost.
+- **Time away** (`away.js`): they learn and are fitted; odds and dice unchanged. **Saves**: nothing to migrate.

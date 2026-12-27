@@ -163,9 +163,10 @@ const ownShare = (allies, cut, all) => { const O = {}; for (const A of allies) i
 export function resolveContract(gs, opts, seed, know){
   if (opts.red) opts = Object.assign({}, opts, {floors: opts.floors - RED.floors, grand: opts.red.grand0 || 0, red: null});      /* a Red Rift opens only in a run played out to be watched (the user's rule, 15 Dec: "what cannot be seen... doesnt exist"): told by the summary, the dungeon is as it always is, and no try is spent (sim/redrift.js) */
   const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level, CG = CAL.grade[opts.grade] || CAL.grade[8];
-  const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
+  const inKit = p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
     const gear = Object.assign({}, kit, JSON.parse(JSON.stringify(gh.gear || {}))); for (const sl of SLOTS) if (!gear[sl]) gear[sl] = kit[sl];
-    return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || marksOf(gh)).slice(), acumen: p.acumen || .65, xk: p.xk || 1, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0, stress: gh.stress || 0}; });
+    return {name: p.name, cls: p.cls, lv: p.lv, xp: p.xp || 0, perks: (p.perks || []).slice(), marks: (p.marks || marksOf(gh)).slice(), acumen: p.acumen || .65, xk: p.xk || 1, traits: p.traits, gear, downed: false, dead: false, mood: gh.mood || 0, stress: gh.stress || 0}; };
+  const party = gs.party.map(inKit), all = opts.learner ? party.concat(inKit(opts.learner)) : party;      /* (a green hero along to learn, sim/learner.js: learns and is fitted as the rest, and changes no odds) */
   party.three = party.length === 3 && !gs.squad;      // (the Company as three: CAL.comp.three; a squad is its own kind)
   const items = [], haul = [], stats = {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0};
   let setGot = null, gold = 0, slain = 0, t = 0, won = false, floor = 0, w = 0, met = [], doorBack = false, fellBack = false;
@@ -174,7 +175,7 @@ export function resolveContract(gs, opts, seed, know){
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0), DK = deepAway(opts), DKT = (DK > 1 ? DEEP_AWAY.time(opts.grade) : 1)*(laidLarge(opts) ? LARGE_AWAY.time : 1);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN)*((GRADES[opts.grade] || {}).find || 1), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
   const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L)*(opts.where && opts.where.wits ? HIGH.xp : 1);
-    for (const h of party){ if (h.dead) continue; h.xp += wt*u*((G || {}).xpK || 1)*h.xk*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
+    for (const h of all){ if (h.dead) continue; h.xp += wt*u*((G || {}).xpK || 1)*h.xk*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };
   for (floor = 0; floor < opts.floors; floor++){
     const last = floor === opts.floors - 1, kind = last ? opts.finalBoss : (opts.lts || [])[floor] || (floor ? 'sentinel' : 'gravecaller'), kit = KIT[kind] || kind;
@@ -183,7 +184,7 @@ export function resolveContract(gs, opts, seed, know){
     earn((kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room)*CG.xw); stats.rooms += 10;
     gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*fd)*gs2*(.8 + r()*.4)*BIGK);
     const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)*BIGK));
-    for (let i = 0; i < n; i++){ const roll = r()/HK.find, rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items, haul); }
+    for (let i = 0; i < n; i++){ const roll = r()/HK.find, rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(all, it, items, haul); }
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
@@ -202,9 +203,9 @@ export function resolveContract(gs, opts, seed, know){
       gold += Math.round((last ? 900 : 300 + 150*fd)*gs2*CG.gold);
       let it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi'), null, opts.region); if (opts.region && it.rar === 'epi') it = mwSwap(it, opts.region, opts.grade, opts.mwHeld, seed + floor);      /* (the region's uniques and masterworks, iq-m5-353) */
       const ep = last && opts.setDrop && SETS[opts.setDrop.set] && SETS[opts.setDrop.set].rar === 'epi', np = last && !ep && opts.named ? namedPiece(opts.named, seed, L, floor, party) : null;      /* an epic set's piece or the master's named piece in its find's place, as in a watched contract */
-      if (!ep) upgrade(party, np || it, items, haul);
+      if (!ep) upgrade(all, np || it, items, haul);
       if (!last) earn(XPW.floor);
-      else { won = true; earn(XPW.floor + XPW.win); if (opts.setDrop){ const sp = dropPiece(opts.setDrop, seed, L, floor); upgrade(party, sp, items, haul); setGot = opts.setDrop.set; } }      // a set piece beside the master's hoard (iq-m5-217, sim/sets.js), as in a watched contract
+      else { won = true; earn(XPW.floor + XPW.win); if (opts.setDrop){ const sp = dropPiece(opts.setDrop, seed, L, floor); upgrade(all, sp, items, haul); setGot = opts.setDrop.set; } }      // a set piece beside the master's hoard (iq-m5-217, sim/sets.js), as in a watched contract
       // even a win leaves someone bruised now and then
       if (r() < (sv ? SURVEY_AWAY.bruise : .25)){ const h = r.pick(party); h.downed = true; }
       if (!last) for (const h of party) h.downed = false;      // the healer lifts them back up between floors
@@ -228,19 +229,19 @@ export function resolveContract(gs, opts, seed, know){
   const floorsDone = Math.min(opts.floors, floor + 1);
   // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched
   const nights = opts.level ? nightsIn(t, NIGHT_AWAY) : 0; if (nights){ t += nights*nightLen(); for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + nights*NIGHT_AWAY.mood)); }
-  for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
+  for (const h of all) h.mood = Math.max(-1, Math.min(1, h.mood + (won ? .35 : -.3)));
   const goldAll = gold, AH = opts.allies ? opts.allies.reduce((a, A) => a + (A.heroes || []).length, 0) : 0; if (AH) gold = Math.round(gold*(1 - Math.min(PT.cutMax, AH/(AH + party.length))));      /* (the haul by heads) */
   const result = {setGot, won, floors: floorsDone, slain, gold, items: items.slice(), upgrades: 0, time: Math.max(60, t),
     fallen: party.filter(h => h.dead).map(h => h.name), injured: party.filter(h => h.downed && !h.dead).map(h => h.name), grave: party.filter(h => h.grave).map(h => h.name),
-    stats, grow: Object.fromEntries(party.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
-    moods: Object.fromEntries(party.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), allies: opts.allies ? opts.allies.map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})) : undefined, squadGold: AH ? ownShare(opts.allies, goldAll - gold, AH) : undefined, memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, noFault: !!(doorBack && opts.graid && opts.graid.shut), remember: fellBack, nights: nights ? {n: nights} : undefined};
+    stats, grow: Object.fromEntries(all.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])),
+    moods: Object.fromEntries(all.map(h => [h.name, Math.round(h.mood*100)/100])), bonds: Object.assign({}, gs.bonds), allies: opts.allies ? opts.allies.map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})) : undefined, squadGold: AH ? ownShare(opts.allies, goldAll - gold, AH) : undefined, memory: won ? [{text: `when we cleared ${opts.name}`}] : [{text: `the retreat from ${opts.name}`}], summary: true, doorBack, fellBack, noFault: !!(doorBack && opts.graid && opts.graid.shut), remember: fellBack, nights: nights ? {n: nights} : undefined};
   // gems from Grade III, about one a floor in three
   if (opts.monsters && opts.grade >= 3){ const gr = rng(hashSeed(seed, 'gems')); result.gems = []; for (let f = 0; f < floorsDone; f++) if (gr() < .35) result.gems.push(rollGem(gr, opts.grade)); }
   if (gemsBack.length) result.gemsBack = gemsBack;      /* gems out of dropped pieces come home (iq-m5-353) */
   if (opts.monsters) result.monsters = summaryMonsters(opts.monsters, won, seed, opts.monsters.champ, party.filter(h => h.downed || h.dead).map(h => h.name), slain);
   { const BF = opts.bosses && opts.bosses.final; if (BF && BF.kind === opts.finalBoss) result.boss = {site: BF.site, slain: won}; }      // the Bestiary records the master
   if (opts.quest){ result.quest = qdSummary(opts.quest, won, seed); if (opts.quest.kind !== 'lair') result.time += 30; }      // a quest dungeon's aim (sim/questdungeons.js): a captive freed, an escort's work, a cache searched
-  return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: party, items, haul, result, guildStart: gs, summary: true, met, allies: result.allies};
+  return {seed, site: opts.site, name: opts.name, level: L, grade: opts.grade, t: result.time, heroes: all, items, haul, result, guildStart: gs, summary: true, met, allies: result.allies};
 }
 /* a found item goes on whoever it suits best, as the party does in a real run; the rest is carried home */
 function upgrade(party, it, items, haul){

@@ -16,7 +16,7 @@ import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
-import { CLASSES, classOf, isTank, isFront, isHealer, isRanged, isBack, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
+import { CLASSES, classOf, isTank, isFront, isHealer, trueHealer, isRanged, isBack, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
@@ -335,6 +335,7 @@ export function newRun(opts){
   const gr = rng(hashSeed(seed, 'kit'));
   party.forEach((p, i) => { run.heroes.push(buildHero(run, opts, p, gr)); });
   if (opts.em) run.heroes.push(buildHero(run, opts, opts.em, gr));      // Alastair beside the Company on a guild raid (sim/emeritus.js)
+  if (opts.learner){ const L = buildHero(run, opts, opts.learner, rng(hashSeed(seed, 'learner'))); L.learner = true; run.heroes.push(L); run.learnOn = true; }      // a green hero along to learn (sim/learner.js): their own dice, so the contract is what it was
   // the parties beside the Company (iq-m5-330b, sim/parties.js): a joint run's or a guild raid's, real heroes on the same floors
   if (opts.allies && opts.allies.length){ const ar = rng(hashSeed(seed, 'allies')), used = new Set(run.heroes.map(h => h.name));
     for (const A of opts.allies.slice(0, PT.most)) (A.heroes || []).forEach((p, i) => { let nm = p.name; while (used.has(nm)) nm += '\u2019'; used.add(nm);
@@ -606,12 +607,14 @@ export function expectedKit(grade){ const g = Math.max(1, Math.min(10, Math.roun
 /* the party's kit on its own (gear, gems, perks and scars; no skills), as the two numbers a master matches, read against
    each hero's own level: how good their gear is for who they are (a hero above the contract's level carries finer gear
    for it, and that the master still matches in full: only the kit's quality counts half) */
-export function kitRead(run){ const hs = standing(run).length ? standing(run) : run.heroes; let o = 0, d = 0;
+export function kitRead(run){ const hs = rated(run); let o = 0, d = 0;
   for (const h of hs){ const own = gearScore(h) / (powerAt(h.lv || run.level)*.82), m = h.mult || 1e-6, k = own/m;
     o += heroOffense0(run, h)*k; d += heroDefense(run, h)*(.55 + .45*own)/(.55 + .45*m); }
   return {off: o/hs.length, def: d/hs.length}; }
+/* whose gear and level the foes are made ready for: those standing, never the one who came to learn (sim/learner.js) */
+function rated(run){ const S = standing(run).length ? standing(run) : run.heroes, O = run.learnOn ? S.filter(h => !h.learner) : S; return O.length ? O : S; }
 function partyStrength(run, master){
-  const hs = standing(run).length ? standing(run) : run.heroes;
+  const hs = rated(run);
   let off = hs.reduce((a, h) => a + heroOffense(run, h), 0) / hs.length, def = hs.reduce((a, h) => a + heroDefense(run, h), 0) / hs.length;
   if (master && BOSS_KIT.on && run.kitMatch && !run.scene && !run.raid){      // a master meets the expected kit and half the gap (3B)
     const K = kitRead(run), E = expectedKit(run.grade), lo = 1/(1 + BOSS_KIT.cap), hi = 1 + BOSS_KIT.cap;
@@ -676,7 +679,7 @@ function enterFloor(run, idx){
     run.events.push({type: 'redrift', x: run.heroes[0] ? run.heroes[0].x : 0, y: run.heroes[0] ? run.heroes[0].y : 0}); }
   if (idx > 0) earn(run, XPW.floor);
   run.badFront = null; run.descending = false; run.engaging = false; run.toDoor = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.through = null; run.heading = [1, 1]; run.zones = [];
-  run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
+  { const C = run.heroes.filter(h => !h.learner); run.partyPower = C.reduce((a, h) => a + kitValue(h), 0) / C.length; }
   const scale = 1 + .28*run.dep;
   if (!run.roster) for (const f of d.foes) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt, redLt: !!f.redLt})));
   else {
@@ -803,9 +806,9 @@ export const PARTY_TUNE = {hp: 1.3, dmg: 1.15, boss: 1.2, bossDmg: 1.2, heal: {5
    read (n/4)^1.5, a six as nearly twice as strong as four when it was weaker, and sent it in. Four and under as before */
 export const sizeRead = n => n > 4 ? Math.pow(n/4, 2 - PARTY_TUNE.boss - PARTY_TUNE.bossDmg) : Math.pow(n/4, 1.5);
 export const mendK = run => run.pk > 1 && run.pkB > 1 ? run.pk/run.pkB : 1;
-function partySize(run, small){ if (run.pkSmall == null) run.pkSmall = !!small; else small = run.pkSmall; const n = ours(run.heroes).length; run.pk = small && n === 3 ? n / 4 : Math.max(1, n / 4);
+function partySize(run, small){ if (run.pkSmall == null) run.pkSmall = !!small; else small = run.pkSmall; const n = ours(run.heroes).filter(h => !h.learner).length; run.pk = small && n === 3 ? n / 4 : Math.max(1, n / 4);
   const aw = allyWeight(run.heroes, run.allyLater || 1); if (aw > 0){ run.pk += aw; const M = moreOf(aw); run.more = M.more; run.moreK = M.k; }      /* (parties beside the Company, each counting less than the one before: sim/parties.js, iq-m5-330b) */
-  const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls)).length - 1) : 1, X = run.pk < 1 ? PARTY_TUNE.small : PARTY_TUNE;
+  const hk = typeof PARTY_TUNE.heal === 'number' ? PARTY_TUNE.heal : (PARTY_TUNE.heal || {})[Math.min(6, n)] || 0, hf = run.pk > 1 ? 1 + hk*Math.max(0, run.heroes.filter(h => isHealer(h.cls) && !h.learner).length - 1) : 1, X = run.pk < 1 ? PARTY_TUNE.small : PARTY_TUNE;
   run.pkH = Math.pow(run.pk, X.hp); run.pkD = Math.pow(run.pk, X.dmg)*hf; run.pkB = Math.pow(run.pk, X.boss); run.pkBD = Math.pow(run.pk, X.bossDmg)*hf;
   if (run.pk > 1 && !run.scene && !run.pkSupplied){ run.pkSupplied = true; for (const k of ['pot_hp', 'pot_mp', 'bandage', 'bread']) run.supplies[k] = Math.round(run.supplies[k]*run.pk); } }
 /* one of the Company back from a Party Finder run joins the contract under way (iq-m5-211; the user, 11 Nov: "the hero
@@ -882,7 +885,7 @@ function antidoteStep(run, h){ const P = h.poison, A = ROPE_ANTI;
   run.supplies.antidote--; h.antiT = run.t; h.poison = null; tally(run, 'antidote');
   noteUse(run, 'antidote', h, {who: String(h.name).split(' ')[0]}); logLine(run, `${h.name} drinks a remedy; the poison is gone.`); say(run, h, 'antidote'); }
 function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
-export function leader(run){ const st = standing(run); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
+export function leader(run){ const st = standing(run); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } if (run.learnOn){ const W = leadOf(st.filter(h => !h.learner)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
 /* the floor's foes grown in heads for the parties beside the Company (iq-m5-330b, sim/parties.js moreOf): a slot's second
    foe of the same kind beside it, on a stream of its own, so a contract with none is exactly what it was */
 function crowdFoes(run, d, idx, scale, more){ const cr = rng(hashSeed(run.seed, 'crowdfoes', idx)), base = run.foes.slice();
@@ -1303,7 +1306,7 @@ export const STALE = {secs: 180, drop: .02};      // a stalemate: no new low in 
 export const BACKOUT = {down: {Careful: 1, Steady: 2, Bold: 3}, hp: .35, won: .3, healer: .5, weight: {Careful: 1.4, Steady: 1.9, Bold: 2.6}, tries: 2, gap: 30, way: 8, parting: .12};      // (a first setting at the rest under .4 and the chokepoint's margins called it in most contracts lost at level: tightened)
 function backOut(run, heroes, near){
   if (run.scene || run.raid || (run.deathmark && run.arena) || (run.boTries || 0) >= BACKOUT.tries || run.t < (run.boNext || 0) || run.state !== 'run' || run.door) return;
-  const all = run.heroes.filter(h => !h.dead && !h.grave), down = all.filter(h => h.downed), up = heroes; if (!up.length || all.length < 2) return;
+  const all = run.heroes.filter(h => !h.dead && !h.grave && !h.learner), down = all.filter(h => h.downed), up = heroes; if (!up.length || all.length < 2) return;
   const T0 = run.charter.temperament || 'Steady', need = Math.min(all.length - 1, BACKOUT.down[T0] || 2);
   if (down.length < need) return;
   if (up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length > BACKOUT.hp) return;
@@ -2410,6 +2413,22 @@ function shuffle(run, h, at, f){
   const tx = f ? f.x : at[0] + 1, ty = f ? f.y : at[1], dx = tx - at[0], dy = ty - at[1], l = Math.hypot(dx, dy) || 1, x = at[0] - dy/l*.3*h.shS, y = at[1] + dx/l*.3*h.shS;
   if (passable(run.d, Math.floor(x), Math.floor(y), run.gateOpen) && !solidAt(run, x, y) && Math.hypot(x - h.x, y - h.y) > .06) moveToward(run, h, x, y, CLASSES[h.cls].speed*.45, {near: .05});
 }
+/* a green hero along to learn (sim/learner.js): in an ordinary fight the Company stands a few paces behind them, weapons
+   ready and shifting on their feet, and leaves it to them. It ends for the fight the moment they are badly hurt, pressed by
+   too many, or long at it, and never begins with a leader of any kind there; whoever is set upon fights back at once, and
+   those who heal have already seen to that above. True while h holds back */
+const LEARN = {hp: .5, foes: 3, secs: 40, back: 2.7};
+function learnHold(run, h, near){ if (h.learner || h.ally != null) return false; const L = run.heroes.find(q => q.learner); if (!L || !L.alive || L.downed || L.caged || trueHealer(L.cls)) return false;      /* (one who mends has the Company's wounds to learn on: it fights as ever) */
+  let F = run.learnF; if (!F || F.n !== run.fightNo) F = run.learnF = {n: run.fightNo, t: run.t, in: false};
+  if (!F.in && (L.hp < L.maxHp*LEARN.hp || run.t - F.t > LEARN.secs || near.some(f => f.kit || f.lt || f.boss || f.misfit || f.rank === 'champion') || near.filter(f => dist(f, L) < 2.2).length > LEARN.foes)) F.in = true;
+  const on = near.find(f => f.target === h); if (F.in || (on && !(isFront(h) && h.hp > h.maxHp*.6))) return false;      /* (one of the front, set upon and well, keeps their guard up and leaves the blow to the learner) */
+  if (on && dist(on, h) < 2.2){ h.still = 'letting them learn'; h.stillT = run.t; h.face = Math.sign(on.x - h.x) || h.face; shuffle(run, h, h.lhAt || (h.lhAt = [h.x, h.y]), on); return true; }
+  const f = near.filter(q => q.kind !== 'cage').sort((a, b) => dist(L, a) - dist(L, b) || a.id - b.id)[0]; if (!f) return false;
+  h.still = 'letting them learn'; h.stillT = run.t;
+  const i = run.heroes.indexOf(h), a = Math.atan2(L.y - f.y, L.x - f.x) + (i % 2 ? 1 : -1)*(.35 + Math.floor(i/2)*.45), x = L.x + Math.cos(a)*LEARN.back, y = L.y + Math.sin(a)*LEARN.back;
+  if (dist(h, L) > LEARN.back + 1.6 || dist(h, L) < 1.2){ const p = passable(run.d, Math.floor(x), Math.floor(y)) && los(run.d, L.x, L.y, x, y) ? [x, y] : [L.x, L.y]; moveToward(run, h, p[0], p[1], CLASSES[h.cls].speed*.8, {near: p[0] === x ? .3 : LEARN.back}); h.lhAt = null; }
+  else shuffle(run, h, h.lhAt || (h.lhAt = [h.x, h.y]), f);
+  return true; }
 /* holding off a foe that bites whoever hits it (a bulwark): out of its reach a pace and a half, circling a little, ready to
    go back in the moment it drops its guard (it stood the whole party still for six seconds: iq-m5-225) */
 /* a hero standing by in a friend's firing lane steps out of it (iq-m5-327: one waiting with no way on stood in the bow's
@@ -2515,6 +2534,7 @@ function heroAct(run, h, foesNear){
   if (h.act) h.act.prop.claim = 0; h.act = null;
   if (h.readyT > run.t){ const nf = foesNear.filter(f => f.kind !== 'cage').sort((a, b) => dist(h, a) - dist(h, b) || a.id - b.id)[0];      // readying a moment as the fight begins (iq-m5-327): the back line steps to its ground, the rest turn to the foe
     if (nf){ h.facing = (nf.x - h.x - (nf.y - h.y)) > 0 ? 1 : -1; if (BACKLINE.has(c.role)) backline(run, h, c, nf, foesNear); else if (dist(h, nf) > c.range + .3) moveToward(run, h, nf.x, nf.y, c.speed, {near: c.range + .2}); }      /* (the blades close as they ready) */ h.still = 'readying'; h.stillT = run.t; return true; }
+  if (run.learnOn && learnHold(run, h, foesNear)) return true;      // the Company lets the one who came to learn take it
   classCore(run, h, foesNear, allies);      // the rogue's hiding, the warlock's fiend, the bard's verse (part B)
   // interrupts: the knight's shield bash up close, the ranger's pinning shot from range
   if (interruptStep(run, h, foesNear)) return true;
@@ -3936,6 +3956,7 @@ function stepCore(run){
   const foesAware = run.foes.filter(f => f.alive && f.aware);
   const TP = run.tac && run.tac.plan && run.inFight && (run.tac.plan.held || run.tac.plan.regroup) ? run.tac.plan : null;      // (a passage held or a regroup: the foes they stepped back from are still the fight, seen or not, iq-m5-171)
   const near = foesAware.filter(f => heroes.some(h => dist(f, h) < REACH.fight && (los(d, h.x, h.y, f.x, f.y) || (dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y) && nearWalk(d, h.x, h.y, f.x, f.y, run.gateOpen)))) || (TP && TP.order.includes(f.id) && heroes.some(h => dist(f, h) < 12)));      // (close round a corner only with a short walk there, iq-m5-150)
+  if (run.learnOn) for (const f of foesAware){ if (near.includes(f)) f.seenAtT = run.t; else if (run.inFight && run.t - (f.seenAtT || -9) < 2 && heroes.some(h => dist(f, h) < 12)) near.push(f); }      /* (a Company standing back behind a corner sways in and out of sight of them: still the one fight, sim/learner.js) */
   for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12){ f.aware = false; f.lost = 0; f.back = !f.kit && !f.boss && !!f.post; } }      /* (412: its count of time lost begun afresh, or one woken again by a friend who heard the party lost them again the next tick, before it ever took a step, and stood so for good: a frost troll whelp at Ash seed 8624) */      // (lost the party: back to its post, never standing about where the chase ended, iq-m5-200)
   const fighting = near.length > 0;
   // a stalemate in the Deathmark arena (its knight fell there and the rest will not go back in): the Steward calls it

@@ -9,6 +9,8 @@ import { text as T, textWidth, wrap } from '../gfx/font.js';
 import { chip } from './header.js';
 import { siteById, siteLevel } from '../sim/realm.js';
 import { grandOf } from '../sim/trip.js';
+import { learnAt, learnChoices, learnWhy, toggleLearner } from '../sim/learner.js';
+import { className } from '../sim/classes.js';
 import { bringChoices, bringWhy, bringAt, hostedAt, toggleBring, roomFor } from '../sim/bring.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff8a7a';
@@ -27,7 +29,9 @@ export const bringLine = c => { const far = c.hours == null || (c.picked && c.ho
   const w = Math.round(c.waits || 0), wait = w < 1 ? '' : `you'd wait ${w} hour${w === 1 ? '' : 's'}`;
   return c.can ? [`${c.n} hero${c.n === 1 ? '' : 'es'}`, far, wait, c.word].filter(Boolean).join(', ') : c.why; };
 /* the word on the dungeon page's own button */
-export const bringLabel = (G, id) => { const B = bringAt(G, id), n = (B ? B.picks.length : 0) + hostedAt(G, id).length; return n ? `WITH YOU: ${n === 1 ? 'ONE PARTY' : 'TWO PARTIES'}` : 'WHO COMES WITH YOU'; };
+export const bringLabel = (G, id) => { const B = bringAt(G, id), n = (B ? B.picks.length : 0) + hostedAt(G, id).length; if (learnAt(G, id) && !n) return 'WITH YOU: A RECRUIT'; return n ? `WITH YOU: ${n === 1 ? 'ONE PARTY' : 'TWO PARTIES'}` : 'WHO COMES WITH YOU'; };
+/* the dungeon page's word on a recruit along to learn (sim/learner.js), or '' */
+export const learnLine = (G, id) => { const L = learnAt(G, id); return L ? `${L.name} ${L.out ? 'is coming' : 'will come'} to learn` : !learnWhy(G, id) && learnChoices(G, id).some(c => c.can) ? 'a recruit may come to learn' : ''; };
 export const say = (h, text) => { h.note = {text, t: 0}; h.onGuild && h.onGuild(); };
 
 export function bringSheet(h, g, x, y, w, ht){
@@ -49,6 +53,14 @@ export function bringSheet(h, g, x, y, w, ht){
     B.push({h: 4, draw: () => {}}); };
   rows('OTHER GUILDS', C.filter(c => !c.own), 'No guild is Friendly enough to ask yet. Help other guilds, and they will come.', 'bringGuild');
   rows('YOUR SQUADS', C.filter(c => c.own), 'The guild has no squad to send. Make one on THE MUSTER BOARD.', 'bringSquad');
+  tb('A RECRUIT TO LEARN', GOLD, 'learner', 2);      // (sim/learner.js: one green hero, in a dungeon well below the Company)
+  { const no = learnWhy(G, s.id), C2 = no ? [] : learnChoices(G, s.id), can = C2.filter(c => c.can), shut = C2.length - can.length;
+    if (no || !can.length) tb(no ? `${no[0].toUpperCase()}${no.slice(1)}.` : shut ? `${shut === 1 ? 'The one hero' : `All ${shut} heroes`} who could learn here ${shut === 1 ? 'is' : 'are'} hurt, on guard or away.` : 'Nobody in the guild is green enough to learn here.', FAINT, 'learner', 6);
+    else { tb('The Company stands back and lets them take the ordinary fights. On top of any party you ask.', DIM, 'learner', 4);
+      for (const c of can.slice(0, 6)){ const label = c.picked ? 'LEAVE AT HOME' : 'BRING', cw = textWidth('LEAVE AT HOME') + 22, N = wrap(`${c.name}, ${className(c.cls)}, level ${c.lv}`, w - 30 - cw), D = wrap([c.best ? 'the Steward\'s pick' : '', bringLine({can: true, n: 0, hours: c.hours, waits: c.waits, word: c.word}).replace(/^0 heroes(, )?/, '')].filter(Boolean).join(', '), w - 30 - cw), hh = Math.max(h.thumb(), (N.length + D.length)*10 + 9);
+        B.push({h: hh + 3, draw: by => { g.fillStyle = c.picked ? '#24382a' : '#252a32'; g.fillRect(x + 8, by - 1, w - 16, hh); N.forEach((l, k) => T(g, l, x + 14, by + 5 + k*10, c.picked ? GREEN : CREAM)); D.forEach((l, k) => T(g, l, x + 14, by + 5 + (N.length + k)*10, DIM));
+          chip(h, g, x + w - 14 - textWidth(label) - 12, by + 3, label, () => say(h, toggleLearner(G, s.id, c.name)), c.picked ? RED : GOLD); h.withTip('learner'); h.tipHit(x + 8, by - 1, w - 16 - cw, hh, 'learner'); }}); } }
+    B.push({h: 4, draw: () => {}}); }
   tb('Call a party off any time before the Company goes in: it costs no standing. The haul is shared by heads, and the monsters come in greater numbers for a greater party.', FAINT, 'bringAlong');
   done();
 }

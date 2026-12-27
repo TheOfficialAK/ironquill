@@ -82,6 +82,16 @@ export const RUN_BANK = [
       ['own|merry|Look who finally gets to see how we do it.', 'We taught you the first half of it, you know.'], ['own|Good to have more of our own down here.', 'Same table tonight, then. All of us.'],
       ['own|wry|Your lot step on my heels one more time...', 'Walk faster, then.'], ['own|tense|Stay where I can hear you, all of you.', 'We\'re not going anywhere without you.'],
       ['raid|eager|One more wing and we\'re at the master.', 'Stay close. A crowd is only strong if it holds.'], ['raid|wry|Too many cooks in this kitchen.', 'Too many cooks, and every one with an axe.'])},
+  /* a green hero along to learn (sim/learner.js): the Company to them, and them to the Company */
+  {id: 'learner', feat: ['iq-m5-452'], a: 'other', b: 'about',
+    live: run => { const h = run.learnOn && !run.inFight && run.heroes.find(q => q.learner && q.alive && !q.downed); return h ? {k: h.hp < h.maxHp*.5 ? 'hurt' : run.floor > 1 || run.fightNo > 6 ? 'well' : 'new', b: h.name} : null; },
+    ex: X(['new|The next one is yours, {b}. We are right behind you.', 'Right behind me. Good. How far is right behind?'], ['new|Breathe out when you swing, {b}.', 'I was not breathing at all.'], ['new|Doors first, {b}. Always look at the doors.', 'I was looking at the bones.'],
+      ['well|That was clean, {b}.', 'Was it? It did not feel clean.'], ['well|merry|You are smiling, {b}.', 'I am not. All right, a little.'], ['well|You waited for it to come to you, {b}. Good.', 'You said to. So I did.'],
+      ['hurt|Sit a moment, {b}. Let me see that.', 'It is nothing. Is it nothing?'], ['hurt|You can say when it is too much, {b}.', 'Not yet. Soon, maybe.'])},
+  {id: 'learnerasks', feat: ['iq-m5-452'], a: 'other', b: 'about',
+    live: run => { const h = run.learnOn && !run.inFight && run.fightNo > 2 && run.heroes.find(q => q.learner && q.alive && !q.downed); return h ? {k: h.hp < h.maxHp*.5 ? 'hurt' : 'ask', b: h.name, swap: true} : null; },
+    ex: X(['ask|Does it get any less dark?', 'No. You get better at it.'], ['ask|How did you know it was there?', 'It went quiet. Listen for the quiet.'], ['ask|What was your first one like?', 'I dropped my own torch on my own foot.'],
+      ['ask|eager|Can I take the next one too?', 'That is why you are here.'], ['hurt|I thought I had it.', 'You nearly did. That is how it goes, at first.'], ['hurt|Do you ever stop shaking after?', 'Give it a corridor or two.'])},
   /* a large dungeon's great hall (438): stood in, with nothing left on its feet there */
   {id: 'greathall', feat: ['iq-m5-438'], a: 'any', b: 'other',
     live: run => { if (run.inFight || !run.d || !run.d.large || !run.d.roomOf) return null; const h = run.heroes.find(q => q.alive && !q.downed); if (!h) return null; const r = run.d.roomOf[Math.floor(h.y)*run.d.W + Math.floor(h.x)], rm = r >= 0 ? run.d.rooms[r] : null;
