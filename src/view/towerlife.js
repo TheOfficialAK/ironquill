@@ -64,7 +64,7 @@ function deepView(put, W, H, [a, b, l, how], s){ const G = new Float32Array(W*H)
 
 /* cloud going by outside, a strip that comes round again without a seam */
 let CLOUD = null;
-function clouds(){ if (CLOUD) return CLOUD; const W = TOWERLIFE.cloudW, H = TOWERLIFE.H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H);      // (kept: made once)
+function clouds(){ if (CLOUD) return CLOUD; const W = TOWERLIFE.cloudW, H = TOWERLIFE.H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H);      /* (drawlint: made once and kept in CLOUD) */
   const T = (x, y) => { const t = x/W, f = q => noise(q/26, y/7, 71)*.65 + noise(q/9, y/3.2, 73)*.35; return f(x)*(1 - t) + f(x - W)*t; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const band = Math.exp(-Math.pow((y - 26)/13, 2)), v = T(x, y)*band; if (v < .5) continue; const i = (y*W + x)*4, up = T(x, y - 3)*Math.exp(-Math.pow((y - 29)/13, 2)); D3(im.data, i, up < .5 ? 255 : v > .62 ? 238 : 222, v < .54 ? 90 : v < .6 ? 150 : 205); }
   g.putImageData(im, 0, 0); return CLOUD = cv; }
