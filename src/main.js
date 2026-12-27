@@ -552,7 +552,7 @@ function raidView(dt = 0){
   if (!src){ raidRun = null; hud.raidLook = null; hallView.on(null); return null; }
   if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = raidAgain && takeRide(src.seed >>> 0) || newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ if (!livingRaid(raidRun)) hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
   hallView.on(raidAgain ? raidRun : null);      /* (a replay's numbers and effects go with it, by whatever way it is left; view/world.js) */
-  if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE * fightK(FIGHT); if (raidRun.result && (raidAgain.over += dt) > (host && host.run === raidRun ? HOSTLIFE.after : 4)){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
+  if (raidAgain){ raidAgain.t += dt * (speed || 0) * PACE * fightK(FIGHT); if (raidRun.result && (raidAgain.over += dt) > (host && host.run === raidRun ? host.hold() : 4)){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
   const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
   // a raid far ahead of what was last seen (opened under way, or the hall come back to) caught up behind the dark cover a
   // slice a frame, RAID_CATCH.ms each, never all at once (some 3 ms a step on a phone: a raid a minute in was a freeze of

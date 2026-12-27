@@ -14,7 +14,7 @@ import { raiderHero, houseKit } from '../sim/run.js';
 import { ROLES } from '../sim/household.js';
 import { rng, hashSeed } from '../sim/rng.js';
 
-export const HOSTLIFE = {on: true, near: 6, folk: 14, helpers: 7, seat: 5, after: 14, reach: 22};      // how near a raider comes before whoever is there stirs without the alarm (tiles); members at home beyond the fighters and helpers shown at most; how far off a seat may be; how long the hall is watched once it is over (s); how far anyone goes to one of their fallen (steps)
+export const HOSTLIFE = {on: true, near: 6, folk: 14, helpers: 7, seat: 5, after: 14, reach: 100, wait: 8};      // how near a raider comes before whoever is there stirs without the alarm (tiles); members at home beyond the fighters and helpers shown at most; how far off a seat may be; how long the hall is watched once it is over (s); how far anyone goes to one of their fallen (tiles); how much longer it is watched while somebody is still running to them (s)
 const HANDS = ['cook', 'porter', 'novice', 'groom', 'gardener', 'aide', 'clerk', 'apprentice'];
 /* a stand-in guild for the day's code to read: their rooms, rank, colours and people, and nothing of ours */
 function standIn(run, src, at){ const R = run.raid, H = R.host || {}, L = run.quarter, g = newGuild(), r = rng(hashSeed('hostlife', run.seed));
@@ -59,11 +59,14 @@ export class HostLife extends HallMap {
   step(dt, clock){ const R = this.run; this.sync(clock); if (this.sg && !R.result){ const n = R.raid.alarm != null ? 2 : R.heroes.some(u => !this.sg.in.has(u.name) && this.stirred(u)) ? 1 : 0; if (n > (this.woke || 0)){ this.woke = n; this.sg.t = 0; } }      // (nobody is where they run to before they have had the time to run)
     if (R.result && !this.after){ this.after = R.result; for (const u of R.heroes) if (u.downed || u.dead) this.walkers.delete(u.name); if (this.sg) siegeEnd(this); for (const u of R.heroes) if ((u.downed || u.dead)) delete this.g.heroes[u.name]; this.tend(R.heroes.filter(u => u.downed || u.dead)); }
     this.tick(this.g, dt); this.bubbles = []; if (this.after) this.over += dt; }
-  /* once it is over the nearest on their feet kneel by those struck down, one to each */
-  tend(down){ const near = [...this.walkers.values()].filter(w => !w.animal && !w.upstairs && !w.downed);
-    for (const u of down){ const at = [[.9, .3], [-.9, .3], [.3, .9], [.3, -.9]].map(([x, y]) => [u.x + x, u.y + y]).find(p => this.walkable(p[0], p[1])); if (!at || !near.length) continue;
-      near.sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)); const w = near.shift(), P = this.route(w, at[0], at[1]); if (!P || P.length > HOSTLIFE.reach) continue;
-      this.freeOf(w); w.barred = null; w.t = 0; w.path = P; w.job = {act: 'stand', pose: 'bandage', spot: {at, face: {x: u.x, y: u.y}}, go: at, dur: 1e9}; } }
+  /* once it is over the nearest run to those struck down, one to each, and kneel by them: first out of the shelter if it is theirs to go */
+  tend(down){ const free = new Set([...this.walkers.values()].filter(w => !w.animal && !w.downed && (!w.upstairs || w.barred != null)));
+    for (const u of down){ const at = [[.9, .3], [-.9, .3], [.3, .9], [.3, -.9]].map(([x, y]) => [u.x + x, u.y + y]).find(p => this.walkable(p[0], p[1])); if (!at) continue;
+      const far = w => Math.hypot(w.x - u.x, w.y - u.y), w = [...free].sort((a, b) => far(a) - far(b))[0]; if (!w || far(w) > HOSTLIFE.reach) continue;
+      const P = this.route(w, at[0], at[1]); let l = 0, q = [w.x, w.y]; for (const c of P || []){ if (c[0] === 'stairs') q = null; else { l += q ? Math.hypot(c[0] - q[0], c[1] - q[1]) : 0; q = c; } } if (!P || !P.length && far(w) > 2 || l > HOSTLIFE.reach) continue;
+      free.delete(w); this.freeOf(w); w.barred = null; w.upstairs = false; w.t = 0; w.speed = SIEGE.run/1.6; w.path = P; w.job = {act: 'stand', pose: 'bandage', spot: {at, face: {x: u.x, y: u.y}}, go: at, dur: 1e9}; } }
+  /* how long the view holds after the last blow */
+  hold(){ return HOSTLIFE.after + (this.over < HOSTLIFE.after + HOSTLIFE.wait && [...this.walkers.values()].some(w => w.job && w.job.pose === 'bandage' && w.path && w.path.length) ? HOSTLIFE.wait : 0); }
   /* the hall's view with the raid on it, as our own (hallsiege.js siegeView) */
   view(dt){ const R = this.run, d = this.L.d, hid = w => d.hide && d.hide[Math.floor(w.y)*d.W + Math.floor(w.x)]; this.cam = R.cam.slice();
     const hv = {d, explored: R.explored, visible: R.visible, heroes: [...this.walkers.values()].filter(w => !w.upstairs && !hid(w)), foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: [], gateOpen: R.gateOpen, home: true, still: true, hosted: true, guildN: 0, cam: R.cam, tags: R.tags, events: this.events, relics: R.relics, trophies: R.trophies, spoils: R.spoils, stage: []};
