@@ -1,4 +1,4 @@
-// the war's own field (view/warranks.js, view/warview.js, view/warfx.js, view/warhud.js; iq-m5-452): soldiers stand like people, a lull is full of work.
+// the war's own field (view/warranks.js, view/warview.js, view/warfx.js, view/warhud.js; iq-m5-450): soldiers stand like people, a lull is full of work.
 //   ranks   nobody in a company stands on another, no rank is a ruled line, several stances at any moment, and each changes
 //   walk    a figure sent to a new place walks there, never quicker than a run, and holds its place as others fall
 //   lull    the work is done in reach of the company, on foot (nobody jumps), and the wave that gathers is the next one, in the count

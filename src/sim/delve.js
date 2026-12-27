@@ -46,7 +46,7 @@ export function ladderFloor(run, A){
   // the mythic: an elite of this floor (else a monster in a room) made into one
   if (P.mythic && P.mythic.floor === idx){ const pool = run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'elite'), pool2 = pool.length ? pool : run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'normal' && f.room >= 0 && f.room !== d.exit);
     if (pool2.length) makeMythic(run, L.lr.pick(pool2), P.mythic.aura, A); }
-  if (P.odd === 'lost') A.log('This is not the floor the stair promised. It has opened on another country of the tower.', 'warn');      // (a surprise floor, sim/towerodd.js, iq-m5-448)
+  if (P.odd === 'lost') A.log('This is not the floor the stair promised. It has opened on another country of the tower.', 'warn');      // (a surprise floor, sim/towerodd.js, iq-m5-450)
   if (P.hunted && P.hunted.floor === idx) hunter(run, A);      // Heat: Hunted (sim/heat.js)
   // the happening on its floor
   L.ev = null;
@@ -179,7 +179,7 @@ export function ladderTick(run, heroes, fighting, A){
   if (ev.kind === 'ambush' && seen && ev.state === 'wait' && heroes.some(h => d.roomOf[Math.floor(h.y)*d.W + Math.floor(h.x)] === ev.room)){ ambush(run, heroes, A); return; }
   if (ev.kind === 'vault' && seen && ev.state === 'wait' && near){ ev.state = 'woke'; const f = run.foes.find(q => q.id === ev.guard); if (f){ f.aware = true; A.log(`A sealed vault, and before it ${f.name} stirs awake.`, 'warn'); } }
 }
-/* (odd: a surprise floor of the Unending, iq-m5-448: a larger pack, and no roll: the sharpest eye in the party hears them, or
+/* (odd: a surprise floor of the Unending, iq-m5-450: a larger pack, and no roll: the sharpest eye in the party hears them, or
    nobody does, by acumen, a keen eye in the gear, a scout's calling) */
 const EYE = {base: 11, scout: 3, vigilant: 2};
 export const eyeOf = h => ((h.st && h.st.spot) || 0) + (h.acumen || .5)*10 + (h.cls === 'ranger' || h.cls === 'rogue' ? EYE.scout : 0) + (hasTrait(h, 'vigilant') ? EYE.vigilant : 0);

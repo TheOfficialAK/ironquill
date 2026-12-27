@@ -41,7 +41,7 @@ export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('erro
     for (let b = M.C.FAR.from + 1; b <= M.C.FAR.from + n; b++){ const B = far(way, b), k = B.key.split(':').slice(1, 4).join(':'); if (seen.has(k)) e(`${way}: the far reaches repeat a pairing under the same sky at band ${b}.`, 'src/sim/climb.js farBand'); seen.add(k);
       if (!B.warden || !M.MON.FAMILIES[B.warden.fam] || B.fams.some(f => !M.MON.FAMILIES[f]) || !M.SET.SETTINGS[B.set] || !M.HZ.HZ[B.hz]) e(`${way}: the far band ${B.name} has a warden, family, setting or hazard that does not exist.`, 'src/sim/climb.js farBand'); }
     const S = M.C.climbStages(way, 101, 110).find(s => s.k === 'master'); if (!S || !S.crest) e(`${way}: floor 110's warden has no crest.`); }
-  // each season its own order past floor 100 (iq-m5-448), a climb under way keeping the one it set out in
+  // each season its own order past floor 100 (iq-m5-450), a climb under way keeping the one it set out in
   for (const way of Object.keys(M.C.WAYS)){ const far = o.farSn || M.C.farBand, key = (b, sn) => far(way, b, sn).key, B0 = M.C.FAR.from + 1, seen = new Set(), run = [];
     for (let b = B0; b < B0 + 120; b++){ const k = key(b, 3).split(':').slice(1, 4).join(':'); if (seen.has(k)) e(`${way}: a season meets the same far lands twice, at band ${b}.`, 'src/sim/climb.js farList'); seen.add(k); run.push(k.split(':')[0]);
       if (run.length > 1 && run[run.length - 1] === run[run.length - 2]) e(`${way}: two far bands running share their first country (band ${b}).`, 'src/sim/climb.js farList'); }
@@ -49,7 +49,7 @@ export function judge(M, o = {}){ const out = [], e = (m, w) => out.push(F('erro
   { const g4 = M.G.newGuild(), E4 = M.EG.fixEnd(g4); for (const [k] of M.EG.NEEDS) E4.met[k] = 1; E4.done = 1; g4.clock = 3*1200; g4.themes = {n: 3}; M.EP.fixEpics(g4); const U4 = M.U.fixUnending(g4), id4 = M.C.climbId('spire'), first = () => M.EP.EPICS[id4].stages.find(s => s.n === 111).band;
     U4.bands = {spire: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}; g4.realm.trip = {phase: 'home', place: M.U.FOOT_ID, party: [], carry: []}; const why = M.C.startClimb(g4, 'spire', 111); if (why) e('a climb from floor 111 could not be begun to check: ' + why);
     else { const was = first(); g4.themes.n = 4; if (o.noKeep) U4.startSn = {spire: 4}; M.EP.EPICS[id4] = null; delete M.EP.EPICS[id4]; M.EP.fixEpics(g4); if (first() !== was) e('the season turning mid-climb changes the lands ahead of the Company.', 'src/sim/climb.js climbSeason'); } }
-  // surprise floors (iq-m5-448): from the floor's own seed, about one in ten, never where they must not be
+  // surprise floors (iq-m5-450): from the floor's own seed, about one in ten, never where they must not be
   { const at = o.oddAt || M.ODD.oddAt, g5 = {realm: {seed: 11}, themes: {n: 1}}; let n = 0, all = 0; const kinds = {};
     for (let sn = 1; sn <= 20; sn++) for (const way of Object.keys(M.C.WAYS)) for (let f = 1; f <= 100; f++){ g5.themes.n = sn; const sd = M.C.floorSeed(g5, way, f, 0), k = at(f, sd, null), w = at(f, sd, 'others');
       if (k !== at(f, sd, null)) e(`floor ${f}'s surprise is not the same twice.`, 'src/sim/towerodd.js oddAt'); if (k && (f < 3 || f % 10 === 0)) e(`a surprise (${k}) on floor ${f}, where none may be.`, 'src/sim/towerodd.js oddAt');

@@ -82,7 +82,7 @@ export const bandAt = (way, n, sn) => { const L = BANDS[way] || [], b = bandOf(n
    own name) and its set piece its own; the order of every pairing under every sky laid from the season's seed (the user,
    27 Dec: the lands past floor 100 in a new order each season), so a pair under a sky never comes twice in a season, two
    bands running never share their first country, and every guild meets the same reaches in the same order until the tower
-   turns. With no season (the tools, and a climb begun before iq-m5-448) the one old order */
+   turns. With no season (the tools, and a climb begun before iq-m5-450) the one old order */
 export const FAR = {from: 10, skies: {spire: [['Starless', 'a starless black'], ['Aurora', 'the aurora\'s green curtains'], ['Eclipse', 'a sun gone black at noon'], ['Thunderhead', 'the inside of a thunderhead'], ['Comet', 'a comet\'s long tail'], ['Moonset', 'a moon too near and too large']],
   roots: [['Hollow', 'a hollow dark that swallows sound'], ['Ember', 'a dark lit only by embers in the rock'], ['Tidal', 'a dark that rises and falls like a tide'], ['Bone-Lit', 'a dark lit by the bones\' pale glow'], ['Root-Choked', 'a dark knotted with roots'], ['Weeping', 'a dark that drips without end']]}};
 const farOrder = {};
@@ -105,7 +105,7 @@ export const floorWord = (way, n) => `${WAYS[way].name.toUpperCase()} · FLOOR $
 /* the stages from floor a to floor b: a floor each (its warden's hall on the tenth), a landing after every fifth */
 export function climbStages(way, a, b, sn){ const W = WAYS[way], out = [];
   for (let n = a; n <= b; n++){ const master = n % CLIMB_TUNE.band === 0, B = bandAt(way, n, sn);
-    const land = layout => ({terrain: 'under', region: 'frostspine', layout, tower: {way, n, kind: W.where.kind, terrain: W.where.terrain, region: W.where.region, band: B ? B.key : null, crest: B && B.crest, set: B ? B.set : W.set}});      // where its scenes play: the stair itself (iq-m5-449, sim/landingmap.js)
+    const land = layout => ({terrain: 'under', region: 'frostspine', layout, tower: {way, n, kind: W.where.kind, terrain: W.where.terrain, region: W.where.region, band: B ? B.key : null, crest: B && B.crest, set: B ? B.set : W.set}});      // where its scenes play: the stair itself (iq-m5-450, sim/landingmap.js)
     out.push({id: 'f' + n, n, k: master ? 'master' : 'deep', name: master ? `${B ? B.warden.name + '\'s hall' : 'The warden\'s hall'} · floor ${n}` : `${W.name} · floor ${n}`, floors: 1, country: (B && B.country) || W.country, set: B ? B.set : W.set, where: W.where, map: 'landing', land: land(null),
       band: B ? B.key : null, crest: B && B.crest, fams: B ? B.fams.slice() : null, hz: B ? B.hz : null,
       grade: floorGrade(n), level: floorLevel(n), conds: bandConds(way, n), boss: master ? (B ? Object.assign({}, B.warden) : {fam: W.fams[(bandOf(n) - 1) % W.fams.length], name: `The Warden of floor ${n}`}) : null,
@@ -119,7 +119,7 @@ export function startsFor(g, way){ const U = fixUnending(g), O = (U.bands || {})
 function leave(g, O){ const P = EPICS[O.id], H = O.haven >= 0 ? P.stages[O.haven] : null; if (!H || !H.n) return; const U = fixUnending(g); U.resume = Object.assign({}, U.resume, {[P.way]: H.n + 1}); }
 export const climbId = way => 'climb:' + way;
 /* the season whose lands a climb meets: from the moment one is begun, the season it set out in (a tower that turns mid-climb changes no
-   land under the party's feet; one begun before iq-m5-448 has none kept and holds to the old order), else the season now */
+   land under the party's feet; one begun before iq-m5-450 has none kept and holds to the old order), else the season now */
 function climbSeason(g, way){ const E = (g.realm || {}).epics || {}, id = climbId(way); return (E.on && E.on.id === id) || (E.go && E.go.id === id) ? ((fixUnending(g).startSn || {})[way] ?? null) : seasonOf(g); }
 /* the epic engine's spec for a climb (registered at runtime, as a hero's own quest is: sim/epic.js fixEpics) */
 function spec(g, way){ const U = fixUnending(g), W = WAYS[way], from = ((U.start || {})[way]) || 1, sn = climbSeason(g, way);

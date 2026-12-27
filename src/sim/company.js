@@ -230,11 +230,13 @@ export function heroWhere(g, n){
   if (T && (T.carry || []).includes(n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
     const W = g.heroes[n] && !injured(g, g.heroes[n]) ? '' : 'WOUNDED, ';
     if (T.phase === 'delve') return W + 'AT CAMP';
+    if (T.waits) return W + 'AT CAMP';      // (at the mouth, waiting for a party asked along: sim/bring.js)
     if (T.phase === 'out' || T.phase === 'back') return W + (nightHalt(g, T) ? 'CAMPED BY THE ROAD' : 'ON THE ROAD');
     return W + (placeById(T.place) ? 'IN ' + placeName(T.place).toUpperCase() : 'AT CAMP'); }
   if (T && T.phase === 'epic' && ((T.party || []).includes(n) || (T.carry || []).includes(n))) return (T.carry || []).includes(n) ? 'WOUNDED, ON AN EPIC JOURNEY' : 'ON AN EPIC JOURNEY';      // (iq-m5-187)
   if (T && (T.party || []).includes(n)){
     if (T.phase === 'delve') return 'ON CONTRACT';
+    if (T.waits) return 'AT CAMP';
     if (T.phase === 'out' || T.phase === 'back') return nightHalt(g, T) ? 'CAMPED BY THE ROAD' : 'ON THE ROAD';
     if ((T.place || 'hall') !== 'hall') return placeById(T.place) ? 'IN ' + placeName(T.place).toUpperCase() : 'AT CAMP'; }
   const q = ((g.squads && g.squads.list) || []).find(z => z.trip && z.members.includes(n));

@@ -153,7 +153,7 @@ RUN_BANK.push(
     live: run => (run.foes || []).some(q => q.mirror && q.alive) ? {k: 'us'} : null,
     ex: X(['us|tense|That\'s us. That\'s us in the glass.', 'It\'s not us. It only looks like us. Hit it.'], ['us|awed|It fights like you, {b}.', 'Then I know how to beat it.'],
       ['us|gloomy|I don\'t like how my reflection smiles.', 'Yours never smiled before either.'], ['us|wry|Finally, a fair fight.', 'Fair? It has your sword and none of your doubts.'])},
-  {id: 'tower_odd', feat: ['iq-m5-448'], a: 'any', b: 'other',      /* a surprise floor, once it has shown itself (sim/towerodd.js); who was met on the stair has its own talk (sim/meet.js) */
+  {id: 'tower_odd', feat: ['iq-m5-450'], a: 'any', b: 'other',      /* a surprise floor, once it has shown itself (sim/towerodd.js); who was met on the stair has its own talk (sim/meet.js) */
     live: run => { const L = run.tower && run.lad, k = L && L.plan && L.plan.odd; return k === 'lost' || (k === 'ambush' && L.oddDone) || (k === 'hunted' && (run.foes || []).some(f => f.hunter && f.aware)) ? {k} : null; },
     ex: X(['lost|tense|This is not where that stair was going.', 'It is now. Same rules, different walls.'], ['lost|awed|A whole country behind one door.', 'And not the one we packed for. Go slowly.'], ['lost|wry|Did we miss a turning?', 'On a staircase?'],
       ['ambush|tense|They let us walk right by.', 'Then nobody walks last alone. Close up.'], ['ambush|wry|Patient lot.', 'Not patient enough.'], ['hunted|tense|It is still behind us.', 'Then we stop somewhere with one door and let it come.'], ['hunted|gloomy|It knows where we are. It always knows.', 'Good. Saves us looking for it.'])},

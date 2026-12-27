@@ -83,7 +83,7 @@ function drawOne(c, E, m, art, x, y, sc, t, o){ if (!m || !atlas){ c.fillStyle =
   else if (o.work === 'doze'){ c.translate(x, y); c.scale(1.04, .74 + Math.sin(t*1.1 + E.face)*.018); c.translate(-x, -y); }      // (asleep: down on its belly, its sides rising and falling)
   if (!rigDraw(c, E, E.L, Math.round(x), Math.round(y), E.face, sc, t, {work: o.work, moving: o.moving && !o.up})){ const [sx, sy, sw, sh, ax, ay] = m; if (E.face < 0 !== LOOKS_LEFT.has(art)){ c.translate(x*2, 0); c.scale(-1, 1); } c.drawImage(pageImg(m), sx, sy, sw, sh, Math.round(x - ax*sc), Math.round(y - ay*sc), Math.round(sw*sc), Math.round(sh*sc)); }
   c.restore(); }
-/* one high over the land, passing by: its wide shadow on the ground below, then itself, wings beating (view/warmap.js, iq-m5-451) */
+/* one high over the land, passing by: its wide shadow on the ground below, then itself, wings beating (view/warmap.js, iq-m5-450) */
 const HIGH = {id: 'map_high', anim: {}, L: null, face: 1};
 export function flyOver(c, kind, x, y, D, t, lift, a){ const K = KINDS[kind], m = META[K.art]; if (!m) return; if (HIGH.k !== kind){ HIGH.k = kind; HIGH.L = [K.art]; } const sc = mapScale(K, m), beat = Math.sin(t*4.2), w = m[2]*sc; if (Math.abs(D.dx - D.dy) > .01) HIGH.face = Math.sign(D.dx - D.dy);
   c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(14,10,18,.3)'; c.beginPath(); c.ellipse(x + 14, y + 6, w*.3, w*.1, 0, 0, Math.PI*2); c.fill(); c.beginPath(); c.ellipse(x + 14, y + 6, w*(.52 + beat*.06), w*.055, -.18, 0, Math.PI*2); c.fill();

@@ -66,6 +66,7 @@ import { isGrand, isForm, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
 import { progressTick, studyStep, endOut } from './progress.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
+import { RED } from './redrift.js';      // Red Rifts (15 Dec)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
 import { BASE_TRAITS, baseTrait, baseHurt, sporeZone } from './basefoes.js';
 import { subRide } from './subriders.js';      // the paths' marks on the calling's own skills (15 Dec)      // the first eight families' own tricks (skills rework, 15 Dec)
@@ -252,7 +253,7 @@ const LEADS = ['an old map, a cross marked deep in the hills.', 'a letter about 
 const SUPPLY = {pot_hp: 'a healing draught', bandage: 'clean bandages', bread: 'bread, still good', torch: 'a torch', pot_mp: 'a mana draught', bomb: 'a fire pot', rope: 'a coil of good rope', antidote: 'a remedy', scroll: 'an old scroll'};
 
 const WALK = .72;
-const BRISK = {k: 1.3, far: 9};      // a large floor's long stretches of seen ground walked briskly: how much, and past how many paces
+const BRISK = {k: 1.3, far: 9, give: 5};      // a large floor's long stretches of seen ground walked briskly: how much, past how many paces, and how much looser each one's gap then is (walkStep)
 /* a floor never runs past this: 10 minutes for the first, a little more per depth, 15 at most */
 const FLOOR_LONG = 1.5;      // a floor's time given longer since fights were given their length (sim/blows.js, 11 Dec 2026)
 export const floorMax = (idx, grand, gen) => Math.min(15, 10 + 1.5*idx) * 60 * (1 + (grand ? GRAND.time[grand] || 0 : 0)) * (grand && gen >= LARGE.gen ? LARGE.time[Math.min(2, grand)] : 1) * FLOOR_LONG;      // (a grand floor is larger: the party is given longer on it, iq-m5-126)
@@ -308,6 +309,8 @@ export function newRun(opts){
   run.gfind = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].find || 1 : 1;      // legendary and ancestral finds more often at Grades IX and X (M6.5, m2 A)
   run.bossF = opts.bossF != null ? opts.bossF : opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))].bossF : 1;
   { const Gr = opts.level ? GRADES[Math.max(1, Math.min(10, run.grade))] : {}; run.foeK = (Gr.foeK || 1)*(opts.where && opts.where.band && !opts.where.warden ? TOWER_FOE : 1); run.xpK = (Gr.xpK || 1)*(opts.where && opts.where.wits ? HIGH.xp : 1); }      /* the top grades' floors harder and paying more XP (the road to 100 shortened, 30 Nov) */
+  run.red = opts.level && opts.red ? Object.assign({}, opts.red) : null;      /* a Red Rift inside (sim/redrift.js, 15 Dec): harder by stats, paying more */
+  if (run.red){ const P = RED.pay(run.red.k); run.gs *= P; run.xpK *= P; run.gfind *= RED.find(run.red.k); }
   run.pages = rollPages(opts.guild);      // the Armourer's Roll's filled pages (iq-m5-199)
   run.kitMatch = !!opts.level;      // masters meet the expected kit and half the gap (3B, iq-m5-170); test runs without a site keep the M1 tuning
   run.useSkills = !!opts.level && !opts.noSkills;                    // skills (iq-m5-015) on real contracts; test runs keep the M1 tuning
@@ -315,7 +318,7 @@ export function newRun(opts){
   // where: the site's kind and country (the puzzles that fit it); pzAvoid: the puzzles the guild met lately (settle)
   // (the guardians a touch lighter for the wear puzzles and side passages put on a party: tools/gradetest.mjs)
   run.sprawl = !!opts.level && !opts.noPuzzles; if (run.sprawl && opts.bossF == null) run.bossF *= SPRAWL_TUNE.boss;
-  if (run.sprawl && run.grand && opts.bossF == null) run.bossF *= GRAND_BOSS[run.grand] || 1;
+  if (run.sprawl && run.grand && opts.bossF == null) run.bossF *= (opts.red ? GRAND_BOSS[opts.red.grand0 || 0] : GRAND_BOSS[run.grand]) || 1;      /* (a Red Rift's master as grand as the place was: its k is the whole of its own step, sim/redrift.js) */
   if (opts.graid && opts.heartK) run.bossF *= opts.heartK; run.graidShut = !!(opts.graid && opts.graid.shut);      // (two wings fell back: the heart's door stays shut, g3 A)      // a guild raid's master stands strong enough for the parties at its heart (sim/guildraid.js, M6.5)      // a grand place's guardians and master a little stronger (iq-m5-130, the user, 4 Nov)
   run.sky = !!(opts.site && isOpenAir(siteById(opts.site)) && opts.daylight !== false && !(opts.weather && /rain|storm|snow/.test(opts.weather.k || '')));      // under an open sky in daylight (the forest spirits mend in it, iq-m5-081)
   run.where = opts.where || placeWhere(opts.site ? siteById(opts.site) : null); run.pzAvoid = (opts.pzAvoid || []).slice(); run.pzMet = [];
@@ -653,7 +656,7 @@ function enterFloor(run, idx){
   if (run.lad) ladderPre(run, idx, wxMods);      // the floor's condition and the weather it lays down (iq-m5-077)
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.depRaw = idx * Math.min(1, 2 / Math.max(1, run.floors - 1)); run.dep = run.depRaw*((GRADES[run.grade] || {}).depK || 1);      /* (Grade V's floors and their guardians a little softer, the master as it was: iq-m5-353, GRADES[5].depK) */
-  const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0, gen: run.gen}, run.crowd ? {crowd: run.crowd} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
+  const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0, gen: run.gen}, run.crowd ? {crowd: run.crowd} : {}, run.red ? {red: run.red} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
   run.share = (d.share || 1)/(run.where && run.where.wits ? 1 + HIGH.pack : 1); run.roomShare = d.roomShare || 1;      // (a deeper floor's ordinary kills and rooms share its usual pay: sim/dungeon.js worthOf)
   run.skipWing = new Set(); run.wingDone = new Set();
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
@@ -668,11 +671,14 @@ function enterFloor(run, idx){
   if (idx > 0 && run.bb) note(run, 'new_floor', {floor: idx + 1});
   if (idx === 0 && run.heat && run.heat.n && !run.scene && !run.raid){ const L = run.heat.rift ? HEAT_LOG.rift : HEAT_LOG.in, mods = run.heat.mods.map(k => ((heatInfo(k) || {name: k}).name || '').toLowerCase()).join(', ');      // going in under Heat: the chronicle says so, and the Company talks of it (cosmetic: the line by the seed, never a stream)
     logLine(run, L[hashSeed(run.seed >>> 0, 'heatlog') % L.length].replace('{n}', run.heat.n).replace('{mods}', mods), 'warn'); if (run.bb && !run.heat.rift) note(run, 'heat_on', {floor: 1}); }
+  if (idx === 0 && run.red && !run.scene && !run.raid){ const pct = Math.round((run.red.k - 1)*100);      /* the Red Rift shows itself (sim/redrift.js): the floor turns red, view/redrift.js */
+    logLine(run, run.red.known ? `The Red Rift is still open: the walls bleed red and the foes come ${pct}% stronger. Try ${run.red.run} of ${run.red.tries}.` : `The air turns red. A rift has torn open inside ${run.name || 'the dungeon'}: everything here is ${pct}% stronger than it looked, and there is more of it.`, 'warn');
+    run.events.push({type: 'redrift', x: run.heroes[0] ? run.heroes[0].x : 0, y: run.heroes[0] ? run.heroes[0].y : 0}); }
   if (idx > 0) earn(run, XPW.floor);
   run.badFront = null; run.descending = false; run.engaging = false; run.toDoor = false; run.stairsSeen = false; run.arenaSeen = false; run.pushOn = false; run.through = null; run.heading = [1, 1]; run.zones = [];
   run.partyPower = run.heroes.reduce((a, h) => a + kitValue(h), 0) / run.heroes.length;
   const scale = 1 + .28*run.dep;
-  if (!run.roster) for (const f of d.foes) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt})));
+  if (!run.roster) for (const f of d.foes) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt, redLt: !!f.redLt})));
   else {
     // the roster fills the floor's slots: the front line, the ranged and the elites; the champion takes an elite's place
     let champAt = -1;
@@ -680,7 +686,7 @@ function enterFloor(run, idx){
       champAt = d.foes.findIndex(f => f.kind === 'skel_elite' && !f.boss && !f.lt);
       if (champAt < 0) for (let i = d.foes.length - 1; i >= 0; i--) if (d.foes[i].kind === 'skel' && d.foes[i].room >= 0 && !d.foes[i].boss){ champAt = i; break; }
       if (champAt < 0) run.champFloor++; }
-    d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt})));
+    d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt, redLt: !!f.redLt})));
       else keepWatch(run, f, spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale)); });      /* (the key's keeper keeps its title: sim/keyguard.js) */
   }
   { const more = Math.max(run.more || 0, run.where && run.where.wits ? HIGH.pack : 0); if (more) crowdFoes(run, d, idx, scale, more); }      // more foes for the parties beside the Company (iq-m5-330b)
@@ -840,9 +846,10 @@ function spawnFoe(run, kind, x, y, room, o){
   if (run.heat && run.heat.fort > 1 && !run.scene && !run.raid){ hp *= run.heat.fort; sc *= run.heat.fort; }      // Heat: Fortified (sim/heat.js)
   if (run.heat && (k.kit || o.boss || o.lt) && !run.scene && !run.raid){ hp *= run.heat.guard; sc *= run.heat.guard; }      // Heat: the floor's guardians a little stronger each step (sim/heat.js HEAT_TUNE.guard)      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   if (!/^r_/.test(kind)){ hp *= MON_UP; sc *= MON_UP; }      // every monster 10% stronger, health and blows (Alastair 15 Dec: "buff monsters wholesale 10%, ignore balance"); rival heroes keep the heroes' rules
+  if (run.red && !run.scene && !run.raid && !/^r_/.test(kind)){ hp *= run.red.k; sc *= Math.sqrt(run.red.k); }      // a Red Rift (sim/redrift.js): every foe's health times k, its blows times the root of k (the game's own "harder", as GRADES' foeK); rival heroes keep the heroes' rules
   const f = {id: run.nextId++, team: 1, kind, name: k.name, sprite: k.sprite, x, y, px: x, py: y, room,
     hp: Math.round(hp), maxHp: Math.round(hp), scale: sc, cd: run.r.range(0, 1), cd2: 4, alive: true, aware: !!o.aware, facing: -1,
-    boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
+    boss: !!o.boss, elite: !!o.elite, lt: !!o.lt, redLt: !!o.redLt || undefined, red: run.red && !run.scene && !run.raid && !/^r_/.test(kind) ? true : undefined, kit: k.kit, path: null, pathT: 0, anim: {atk: 0, hit: 0, cast: 0, walk: 0}, target: null, taunt: 0};
   f.gearF = f0gear; if (o.p0) f.p0 = o.p0; if (k.kit || o.boss) f.home = [x, y]; f.post = [x, y]; if (o.k) f.k = o.k;
   if (k.kit){ f.ft = 0; f.tm = {}; f.cast = null; f.stagger = 0; f.immune = false; f.shield = 0; f.mode = null; f.phase = 1;
     f.gates = k.kit === 'warden' ? [.7, .4] : []; }
@@ -2147,7 +2154,7 @@ function hurt(run, src, tgt, amount, kind){
   if (tgt.hp <= 0){
     tgt.hp = 0;
     if (tgt.team === 1 && !(run.hv && tgt.hh)){ tgt.alive = false; run.slain++; if (tgt.butt && run.scene && run.scene.buttT == null) run.scene.buttT = run.t;      /* (the archery: when the butt came down, 15 Dec) */ if (src) src.kills = (src.kills || 0) + 1; run.events.push({type: 'die', x: tgt.x, y: tgt.y, id: tgt.id}); if (hero && hero.pwK) pwKill(run, hero);
-      if (tgt.elite) run.stats.elites++; if (tgt.lt) run.stats.lts++; if (tgt.boss) run.stats.boss++;
+      if (tgt.elite) run.stats.elites++; if (tgt.lt && !tgt.redLt) run.stats.lts++; if (tgt.redLt) run.stats.redLts = (run.stats.redLts || 0) + 1;      /* (a Red Rift's own lieutenants pay their gold, finds and experience, not the renown a place's own do: sim/redrift.js) */ if (tgt.boss) run.stats.boss++;
       if (tgt.keeper){ keeperDown(run, tgt, hero); logLine(run, `The ${tgt.keeper} falls. The vault key is free to take.`, 'gold'); }      /* (the key earned: sim/keyguard.js) */
       if (tgt.ember && tgt.id % EMBERLING.downEvery === 0) run.stats.down = (run.stats.down || 0) + 1;      // phoenix down off an Emberling now and then (iq-m5-337e)
       earn(run, killWorth(run, tgt).xp);
@@ -3590,7 +3597,7 @@ function bossDown(run, f){
   for (const a of run.foes) if (a.alive && a.summoned === f.id){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); }
   for (const c of run.foes) if (c.alive && c.kind === 'cage') freeCage(run, c, true);
   if (f.lt && run.raid) return void logLine(run, `${f.name} falls.`, 'gold');
-  if (f.lt){ logLine(run, `${f.name} falls. The way down is clear.`, 'gold'); { const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
+  if (f.lt){ const more = run.foes.some(o => o.alive && o.lt && o !== f); logLine(run, f.redLt ? `${f.name}, swollen by the rift, falls${more ? '' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : more && run.red ? `${f.name} falls. One more holds the way.` : `${f.name} falls. The way down is clear.`, 'gold'); { const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
     const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, [['leg', .3], ['epi', 1]]))); }
 }
 function cageStep(run, c){
@@ -4163,7 +4170,8 @@ function walkStep(run, heroes){
     // the leader to wait for them); one a step ahead of their slot stands for it rather than walking back to it
     w.onT = w.sv > WALK_TUNE.onSv ? (w.onT || 0) + DT : 0;
     const on = WALK_TUNE.file && w.onT > w.react, ahead = WALK_TUNE.file && dd < 1.5 && w.fd && (h.x - tx)*w.fd[0] + (h.y - ty)*w.fd[1] > .15;
-    const want = ahead || (!on && (dd <= w.dz*.6 || (w.v < .05 && w.wait < w.react))) ? 0 : Math.min(base*(dd > 2.5 ? 1.5 : 1.3), Math.max(on ? 0 : base*.3, w.sv*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph)) + (dd - w.dz*.5 - (on ? WALK_TUNE.give*Math.sin(run.t*w.br*WALK_TUNE.giveRate + w.bph) : 0))*WALK_TUNE.gain));      // (under way each one's gap gives and takes a little in their own time, so no two walk in lockstep)
+    const bk = Math.max(1, Math.min(BRISK.k, w.sv/Math.max(.1, CLASSES[L.cls].speed*WALK)));      // (447: how briskly the leader goes: at 1.3 he went at the followers' own ceiling, so all of them walked at that one speed, in step; they have the same room over him as at a walk)
+    const want = ahead || (!on && (dd <= w.dz*.6 || (w.v < .05 && w.wait < w.react))) ? 0 : Math.min(base*bk*(dd > 2.5 ? 1.5 : 1.3), Math.max(on ? 0 : base*.3, w.sv*(1 + WALK_TUNE.drift*Math.sin(run.t*w.rate + w.ph)) + (dd - w.dz*.5 - (on ? WALK_TUNE.give*(1 + (bk - 1)*BRISK.give)*Math.sin(run.t*w.br*WALK_TUNE.giveRate + w.bph) : 0))*WALK_TUNE.gain));      // (under way each one's gap gives and takes a little in their own time, so no two walk in lockstep)
     w.v += Math.max(-w.acc*1.6*DT, Math.min(w.acc*DT, want - w.v));
     if (w.v > .03) moveToward(run, h, tx, ty, w.v, {near: .1, steer: w});
     else if ((walker(run, L).v < .1 || !WALK_TUNE.file) && w.r() < WALK_TUNE.look){ f.look = .8 + w.r()*1.8; h.facing = w.r() < .5 ? 1 : -1; }   // pause to look around
@@ -4966,7 +4974,7 @@ function raiderAct(run, f){
   const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) && onWay(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
-  if (f.phase === 'out' && (R.relicMode || !f.carry && !f.prize) && foe) f.blockT = (f.blockT || 0) + DT;      /* (iq-m5-403: one carrying something fights a blocker a little longer, then barges past) */
+  if (f.phase === 'out' && (R.relicMode || R.retreat || !f.carry && !f.prize) && foe) f.blockT = (f.blockT || 0) + DT;      /* (iq-m5-403: one carrying something fights a blocker a little longer, then barges past; in a raid with no trophies at stake once the band runs: its cleric, a sack on her back, stood in a passage mending herself against two for five minutes, till the clock ended the raid, 447) */
   const tgt = (f.taunt > 0 && f.phase !== 'out' && T0) || (f.phase === 'out' && (f.blockT || 0) > (f.carry || f.prize ? 8 : 5) ? null : foe) || struck;
   if (tgt && f.hh){ const near = f.taunt > 0 && T0 ? [T0] : f.phase === 'out' ? [tgt] : inSight.length ? inSight : [tgt]; if (!onSide(run, () => heroAct(run, f, near))) raiderFight(run, f, tgt, k, true); return; }
   if (tgt){ raiderFight(run, f, tgt, k); return; }

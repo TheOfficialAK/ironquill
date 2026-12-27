@@ -7825,13 +7825,36 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 - Two great casts at once (an older fault, mended by 446's work): the later gives way to the first with places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - 441's last mends, not written down before: from level 38 a contract teaches our own heroes a twentieth less; a squad called to a hunt from inside a dungeon brings all its own (`sim/squadway.js setWay`, held by `tools/police/bonds332.mjs`).
 
+## Red Rifts (449)
+From Grade IV a dungeon the Company has gone into may have a rift torn open inside it, with no word before: half again to
+twice as hard by the foes' own health and blows, a floor deeper and a size grander, a second lieutenant at each way down and
+two at the master's side, and richer in gold, experience and finds. Its ordinary foes share the place's usual total and the
+rift's pay comes on top; a win's renown is the place's own and a loss costs none, as nobody chose it. Known in red on the map
+from then on, it stands for three runs in all, or a month left alone. Only the Company meets one, never in time away: what
+cannot be seen does not happen. The guide has a page on dungeon sizes and kinds. (`src/sim/redrift.js`, `src/view/redrift.js`;
+`tools/police/redrift447.mjs`.) The pace games meet none by day 560, so rank C's day is as it was.
+
+## Skills and monsters reworked (448)
+The design of 15 Dec, brought up to 447's game. **Skills:** 85 of the 271 do a different job, so no two in a calling do the
+same thing; their ids are kept, so saves load as before. Twelve new kinds (`sim/run.js rareCast`: hook, shockwave, cleanse,
+weaken, detonate, brand, reflect, flurry, blood price, trap, tempo, rescue), the same for heroes and foes, no dice; 42 new
+looks (`view/spellbook.js`), each kind's own move drawn on top and what lasts kept drawn (`view/reworkfx.js`). **Paths:** every
+one of the 18 marks all of its calling's own ten skills (`sim/subriders.js RIDE`), said on the card where a path is chosen.
+**Monsters:** a tenth more health and harder blows (`sim/run.js MON_UP`; another guild's heroes keep the heroes' rules); the
+eight first families each with a trick of its own, paid for in its slot (`sim/basefoes.js`); masters of five of them a move of
+their own. **Fights:** a front fighter in reach holds a foe, and leaving one costs a parting blow (`ENGAGE`); blades look
+for the shooters at the back. A rival Steward's read of a coming raid stops once it is settled (`sim/warband.js rivalCall`).
+The summary of time away is as it was: real contracts at level read the same with the rework. The pace guard's game 4100
+has its renown on day 300 stored again at 8,418, at the user's word (27 Dec: "Yes, accept it"); nothing else stored.
+Left for later: a caster's blasts shaped by element, a mark for every elite's affix, a master's rite and ground by element.
+
 ## Props that read at a glance (447, looks only)
 Every prop was looked at at iPhone 16 Pro size and 46 that read as something else were redrawn (barrels, armour stands,
 saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools/art/readable447.mjs`, laid by
 `readable447.py`: run it again if the atlas is rebuilt), the rest models in `src/view/propart.js` and `src/view/more/`.
 Nothing added or moved; the atlas is the same size.
 
-## The days before and after the Ashfall War (451, view only)
+## The days before and after the Ashfall War (450, view only)
 `src/view/warcamp.js`, `src/view/warmap.js`. Before it the war was a line in the feed, then the fight. Now, from the yes to the
 setting out, a ground outside Highmoor's gate fills as the companies the war really has ride in by the lane, pitch their
 tents, drill, eat and sleep; at most 78 people. For six days after it the same ground: the hurt at the cots with their kin, the
@@ -7842,7 +7865,7 @@ the north and the Cinder Reach with its shadow on the land. Talk: `war_camp`. No
 
 Check `node tools/police/warcamp451.mjs` (the last line its canary, which must find faults).
 
-## iq-m5-452: the war, on its field (27 Dec, view only)
+## iq-m5-450: the war, on its field (27 Dec, view only)
 `src/view/warranks.js`, `warview.js`, `warfx.js`, `warhud.js`, `warart.js`. The companies stood in stamped rows, and every lull was an empty field under a card.
 - Soldiers stand loose, each in their own spot and stance, shift, look about, brace and step up as others fall; the standard sways and dips in a press.
 - A lull is worked: stakes mended, stone and timber hauled, water brought, the hurt walked and carried back, crows down on the ground, the next wave gathering far off. At most half a company leaves the line, and never past the 300 figures the field had.
@@ -7850,7 +7873,7 @@ Check `node tools/police/warcamp451.mjs` (the last line its canary, which must f
 - The lull's card is low, a post a page with the same three choices, a way back, and the same clock; what is chosen when it runs out stands, the rest is the Steward's.
 - Talk: twice a lull at most, one of ours to whoever stands by them, and the answer (`sim/wartalk.js` lull, lullback). The soldiers stop with the game when it is paused.
 - An older fault: the war's screen set the open sheet through its setter every frame, so a closing sheet's dim and its CLOSE bar lay over the whole war. It no longer touches it.
-Work a frame against iq-m5-451, in node: the front 11.7 ms (13.9 before), a lull 15.1 (17.2); more draw calls (377 for 342, 575 for 439). Nothing of the war, its count or its saves changed.
+Work a frame against iq-m5-450, in node: the front 11.7 ms (13.9 before), a lull 15.1 (17.2); more draw calls (377 for 342, 575 for 439). Nothing of the war, its count or its saves changed.
 Check `tools/police/warfield452.mjs` and its canary.
 
 ## The great beasts live (450, view only)
@@ -7899,7 +7922,7 @@ own that go out with its master. After the win each victor does something of the
 Nothing is saved, no line is added (the talk at the lair's door already covers it), no number of the sim is touched: the
 same contracts end alike with the module read every tick and without it. Work a frame level with the build before.
 
-## The tower turns with the season, and its surprise floors (448)
+## The tower turns with the season, and its surprise floors (450)
 The user, 27 Dec: "Yes, add both". Past floor 100 the lands of each way are dealt in a new order every themed season
 (`sim/climb.js farList(way, sn)`), in the same moment the floors are laid afresh. A climb keeps the season it set out in
 (`U.startSn`), so one under way as the season turns ends on the lands it began with; records, opened bands and a save's
@@ -7909,7 +7932,7 @@ up from a save meets the same one. Never a warden's hall or a landing. Its fight
 skills and tactics; nothing extra is paid, so the pace stands. Other guilds, squads and time away read the same seeds
 (`climbSummary` weighs the hostile ones). Its talk is private.
 
-## The tower's floors, by where they stand (448)
+## The tower's floors, by where they stand (450)
 View only. The far wall of every floor now opens onto the outside (`view/towerring.js holesOf`): broken gaps of fallen
 courses, or in the bands still kept tall round-headed openings in dressed stone, one low in a band and up to three towards
 its warden, never over a passage, an alcove or the near wall. Through them (`view/towerlife.js`) the Spire looks down on the
@@ -7919,7 +7942,7 @@ and are off as anyone comes near, bats and glow-worms keep to the Roots. Rubble 
 by their records: a pennant for each of up to three that climbed this far, and bedding and rope where a rival's best climb
 ended. Each floor begins at another of its band's pieces, so two floors running no longer stand alike.
 
-## The tower's landings (449)
+## The tower's landings (450)
 
 - Every scene of a climb between two floors plays on the tower's own stair (`sim/landingmap.js`), not on a mountain pass: the stair comes up into a small round hall in the band's stone and goes on up out of it. After every fifth floor it is a Keepers' landing, with a fire, bedrolls, the rope lift and one of nine layouts, five a way, never the same twice running; the other stops are a turn of the stair with what was set down there.
 - **The furniture gone through (27 Dec, the user: "the furniture in the tower looks misplaced.. beds?? do a pass on the unending")**: at every landing the fire stands in the middle with two seats squared up to it, one bag laid out by it and another still rolled, each beside its owner's pack; the stores are by the lift that brought them, the Keeper's work together along the far wall by the light, water by the stair on, no made bed anywhere; another guild's climbers sit on the seats. On the floors what a hall holds stands two or three together along the wall, no longer singly (`src/view/dundress.js towerPieces`). Held by `tools/police/landings449.mjs misplaced` (a seat that looks at nothing, a made bed, a bedroll in the open, stores far from the lift, anything in the wall) and `towerfloors448.mjs`.
@@ -7932,6 +7955,25 @@ ended. Each floor begins at another of its band's pieces, so two floors running 
 ## iq-m5-446: the release's own changes (27 Dec)
 - Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - The lairs in a real browser at iPhone 16 Pro size: a lair seen whole from its doorway, the fight's start and the win; the frame's work level with 445 on the same tick.
+
+## Small faults mended (449)
+Faults earlier builds' long play-throughs noted and nobody owned, each checked first on 446's code, one commit a fault.
+- **A raid that went on to the clock's end.** A raider with a sack held a passage mending herself against two for five minutes. Once the band runs, one carrying something shoves past a blocker too (`sim/run.js raiderAct`).
+- **Walking in step.** Over a large floor's long seen stretches the leader walks briskly, at the followers' own ceiling, so they all walked at that one speed. They have the same room over him as at a walk, and each one's gap gives a little more (`sim/run.js BRISK`, `walkStep`); the walk check's limits are as they were.
+- **The night's guards at a great camp** hurry when the camp is made right across a large floor, so they are at it as the Company beds down (`view/grandcamp.js GCAMP.up`).
+- **Doorways and benches.** Nothing laid out of doors (a hay wain, a hedge, a flower bed) stands in a house's doorway, and a light that finds no spot clear of a bench's front tries the next corner (`view/citymap.js`; `tools/police/place4.mjs` and its canary).
+- **Townspeople gone from the street in sight.** Somebody whose way home was shut was taken off the map where they stood; they go home by a way that is there (`view/citymap.js`; `tools/police/towns436.mjs` and its canary).
+- **The realm map's edges.** The land and the Grey run on past the map's southern edge near the hall, with no straight dark cut (`view/realmmap.js`; `tools/police/realmholes292.mjs edges` and its canary; `tools/realmshot.mjs` draws any view of the map without a browser).
+- **A dungeon under the open sky** stood on one flat colour past its walls. It stands in its own country now: farmland, wood, fen, hills, the coast's sand round a wreck, snow, cinders, painted by the painter a hunt's ground has (`view/settinglook.js skyLand`, laid by `view/world.js`). The same country every way, so it tells nothing of a room not yet found (`tools/police/groundedge.mjs sky` and its canary).
+- **Two checks misread the game**, their limits unchanged: the supper table's talk was counted past the end of supper (`tools/police/listener431.mjs`, three suppers of an hour now), and a builder was read at another site's stage (`tools/police/build206.mjs`).
+- **The ladder's contracts get the time they take.** Its two eight-floor contracts at Grade VII finish at about 15,400 and 18,100 s; the check stopped them at 14,000 and called them never finished. It lets them run to 20,000 (`tools/police/ladder.mjs LADDER_CAP`); what it looks for is as it was.
+- 441's three mends not written down before: a place's name on the map steps aside from a notice; somebody standing behind a raid's fight table is not tapped through it (`view/hud.js noteBox`, `meterBox`); the frame check holds a dungeon's fight still while its page test reads (`tools/sceneframe.cjs`, `__iq` in `main.js`).
+- **The haul's words, and a piece it lost** (the user, 27 Dec: "no longer with the guild sounds like wrong wording"). A legendary is given its own name as the contract settles; the haul looked for the old one and said the guild no longer had a piece its hero was wearing. It follows the new name, and every line of where a piece went is about the piece (`src/sim/haul.js asNow`, `fateSays`; `tools/police/gearG1.mjs`).
+- **How long the Company waits for a party** (the user, 27 Dec: "what does in time mean why is there a limit", "6 hours is short", then "yes" to two days). WHO COMES WITH YOU says how far each party is and how long the Company would wait for it ("you'd wait 27 hours"), or that it is too far for two days. A party he picks is waited for up to 48 hours, one the Steward asks himself still 6 (`src/sim/bring.js BRING.wait`, `ask`, `B.by`). Meanwhile the Company is camped at the mouth (`T.waits`): the camp's own hours, mending, mood and evening, its pace, the map's camp, its card naming who it waits for with WHO COMES to call them off (it goes in at once); after six hours the road's hurts are slept off. A threat, a new pick or a dungeon that closes turns it from there as on the road. A guild first at the mouth holds there for the other; at rest, a guild's hours are counted from when the Company sets out, which is when it does; nobody is waited for past the hour a way in shuts. Time away steps through a wait by the hour (it stepped by the second at the Tide Halls' ebb too).
+- **A red line for a dropped listener.** Firestore's listener dropping while saves were landing was said in red under the date. It is amber on a tap now, and never writes over a save that was refused (`src/net/cloud.js`, `src/view/header.js`; `tools/cloudline427.mjs`).
+- **Large dungeons on the map** (the user: "a bit too literal", then "maybe different colour text frame or something? not too eye catching"): LARGE and GRAND are gone from the label. A large dungeon's name stands in a thin pewter frame, a grand one's in a brighter one with a stud at each corner; the entrance is as it was (`src/view/bringsheet.js sizeFrame`, `src/view/hud.js`). Its page and the next stop list keep the word.
+- **A foe turning on a busy frame** (449). One drawn as a single cloth from before and on two legs from behind had its legs handed on as one with no picture: its feet were gone that moment, and a flash or frost on it stopped the frame. The legs go by the side still shown (`view/rig.js rigDraw`; `tools/police/onebody423run.mjs` turns every one on a busy frame).
+- **A solid white figure beside a hero** (449). An afterimage, or a Phantom's two images, was added light a layer of clothes at a time, so a well dressed hero's came out white. It is one see-through figure in the skill's colour with its own light and shade (`gfx/draw.js figTint`; `tools/police/skillfx98.mjs`, `shape449run.mjs`). It was taken for the warlock's fiend, which draws as it should.
 
 ## iq-m5-453: the stops on an epic journey, lived in (27 Dec, view only)
 

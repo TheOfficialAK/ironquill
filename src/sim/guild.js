@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { redAfter } from './redrift.js';      // Red Rifts (sim/redrift.js)
 import { laidLarge } from './dungeon.js';      /* large dungeons truly large (438) */
 import { bringSettle } from './bring.js';
 import { roomT } from './wreck.js';      // a room monsters have wrecked gives nothing till the masons mend it (24 Dec)
@@ -10,7 +11,7 @@ import { noteMechs } from './bossmech.js';
 import { commContract } from './commissions.js';
 import { stressSettle, fixStress } from './stress.js';
 import { poolKeeps } from './muster.js';
-import { FATES, noteFate, haulOf } from './haul.js';
+import { FATES, NAMED, noteFate, haulOf } from './haul.js';
 import { fitGain, fitGainGear, BIG_PIECE } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { tokenise, founderSweep, setFounderName, DEFAULT_NAME, OLD_DEFAULT } from './guildname.js';
 import { touchRival } from './rivals.js';
@@ -211,7 +212,7 @@ export const LARGE_RENOWN = .7;
 export function settle(g, run){
   if (!run.result || g.applied === run.seed) return false;
   g.applied = run.seed;
-  const R = run.result; FATES.clear();
+  const R = run.result; FATES.clear(); NAMED.clear();
   if (run.heroes && run.heroes.some(h => h.emeritus && (h.emOut || h.downed))) emToBed(g, run.site || ((g.realm || {}).trip || {}).place);      /* badly hurt: home to his bed (sim/emrest.js) */
   if (run.heroes && run.heroes.some(h => h.emeritus)) run = Object.assign({}, run, {heroes: run.heroes.filter(h => !h.emeritus)});      /* Alastair is never on the books (sim/emeritus.js) */
   const AL = run.allies && run.allies.length ? run.heroes.filter(h => h.ally != null) : null; if (AL) run = Object.assign({}, run, {heroes: ours(run.heroes)});      /* the parties beside the Company keep none of the guild's: their gold went by heads as the contract ended (sim/parties.js, iq-m5-330b) */
@@ -245,6 +246,7 @@ export function settle(g, run){
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)
   stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
+  if (!run.squadName && run.red) redAfter(g, run);      // a Red Rift met: noted, its tries counted, closed when spent (sim/redrift.js)
   if (!run.squadName) noteMechs(g, R);      // what each master was seen to do, for its boss sheet (sim/bossmech.js, iq-m5-226)
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: !!R.won}, R.stats));
   if (R.stats && R.stats.down){ const M = g.materials || (g.materials = {}); M.down = (M.down || 0) + R.stats.down; }      // phoenix down off the Emberlings (iq-m5-337e): kept with the materials
@@ -418,10 +420,11 @@ function settleSite(g, run){
   if (R.meet && R.meet.met && !run.squadName) meetSettle(g, R, s.name, touchRival, (text, good, bad) => RL.feed.push({day: dayNo(g), text, good: !!good, bad: !!bad}));      // others met inside (sim/meet.js, iq-m5-067)
   R.flawlessBoss = R.won && !(R.injured || []).length && !(R.fallen || []).length;
   const u1 = urgentBonus(g, s.id, R.won, !!run.squadName), urgent = u1 * patronBonus(g, s.id, R.won); if (urgent > 1){ const extra = Math.round(R.gold*(urgent - 1)); earn(g, extra, run.squadName ? 'squads' : 'contracts'); R.gold += extra; R.urgent = u1 > 1; }
-  const rn = Math.round(renownFor(s, R, first && !s.late)*(s.late ? HIGH.rn : 1)*urgent*(1 + relicPower(g, 'renown'))*(1 + touchK(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(run.grand || (run.ropts && run.ropts.grand) || 0))*(laidLarge(run.ropts) ? 1 + LARGE_RENOWN : 1)); RL.renown += rn; R.renown = rn;
+  const RED0 = run.red || (run.ropts && run.ropts.red) || null;      // (a Red Rift's grand step left out of its renown, also where it was told by the summary and never opened: sim/away.js)
+  const rn = Math.round(renownFor(s, R, first && !s.late)*(s.late ? HIGH.rn : 1)*urgent*(1 + relicPower(g, 'renown'))*(1 + touchK(g, 'renown'))*(run.renownShare == null ? 1 : run.renownShare)*(1 + .25*(run.big || (run.ropts && run.ropts.big) || 0))*(1 + GRAND_RENOWN*(RED0 ? RED0.grand0 || 0 : run.grand || (run.ropts && run.ropts.grand) || 0))*(laidLarge(RED0 && run.ropts ? Object.assign({}, run.ropts, {grand: RED0.grand0 || 0}) : run.ropts) ? 1 + LARGE_RENOWN : 1));      /* (a Red Rift's win: the renown of the place as it is; its richer gold, experience and finds are the rift's reward, sim/redrift.js) */ RL.renown += rn; R.renown = rn;
   /* lost: it costs the guild's name instead (realm.js renownLoss), a squad's by its own share; a way in that would not open
      (sim/progress.js) or a guild raid's heart shut by the others' wings is no fault of theirs */
-  const beaten = !R.won && run.heroes.filter(h => !h.ally).every(h => h.downed || h.dead), due = R.won || R.noFault ? 0 : Math.round(renownLoss(s, beaten)*(run.renownShare == null ? 1 : run.renownShare)), lost = lossFrom(RL.renown, RL.rank, due);
+  const beaten = !R.won && run.heroes.filter(h => !h.ally).every(h => h.downed || h.dead), due = R.won || R.noFault || run.red ? 0 :      /* (a Red Rift costs no renown when lost: it was sprung on the Company, not chosen; sim/redrift.js) */ Math.round(renownLoss(s, beaten)*(run.renownShare == null ? 1 : run.renownShare)), lost = lossFrom(RL.renown, RL.rank, due);
   if (lost){ RL.renown -= lost; R.renown = -lost; } if (due > lost && !run.squadName) R.held = true;      // (a grand dungeon is worth a tenth more a step, iq-m5-126: the user, 4 Nov, "yes do it"; the season's caps beyond still hold)      // (a larger, deeper dungeon for five or six is worth more: iq-m5-093)      // a squad's clears count a quarter
   const lv = Object.entries(R.grow || {}).map(([n, q]) => [n, q.lv - ((run.guildStart && run.guildStart.party || []).find(p => p.name === n) || {lv: q.lv}).lv]).filter(([, d]) => d > 0);
   if (R.nights && R.nights.n && !run.squadName) RL.feed.push({day: dayNo(g), text: `Deep in ${The(s.name).replace(/^The /, 'the ')} the Company made camp to sleep before going on.`});      // a night's rest inside a long dungeon (sim/dungeoncamp.js, iq-m5-130): said once, never counted
@@ -496,7 +499,7 @@ export function rescue(g, run){
   else { by = 'bearers'; const P = site ? PLACES.filter(p => p.kind !== 'camp' && p.kind !== 'fair' && !p.late).map(p => { const [x, y] = placePt(p.id); return [p, Math.hypot(x - site.x, y - site.y)]; }).sort((a, b) => a[1] - b[1])[0] : null, town = P ? P[0].name : 'the nearest village';
     fee = Math.round(Math.max(R.gold*.3, 12*(1 + grade)*grade)); hours = 4 + Math.round(r()*4);
     const items = (run.items || []).filter(q => !BIG_FIND(q)).sort((a, b) => (a.power || 0) - (b.power || 0)); left = Math.min(items.length, Math.floor((run.items || []).length/2));      /* (the poorest half, never a legendary or ancestral: the owner, 20 Dec) */
-    if (left){ const drop = new Set(items.slice(0, left)); run.items = shedGems(g, run.items, run.items.filter(it => !drop.has(it))); R.items = run.items.slice(); }
+    if (left){ const drop = new Set(items.slice(0, left)); for (const it of drop) noteFate(it, 'deep'); run.items = shedGems(g, run.items, run.items.filter(it => !drop.has(it))); R.items = run.items.slice(); }
     text = `Every one of the Company fell in ${where}. When they did not come out by nightfall, the Steward paid bearers from ${town} to go in with lanterns and litters; ${hours} hours later they carried ${who} out. The bearers' fee: ${fee} gold${left ? `, and ${left} piece${left > 1 ? 's' : ''} of loot left behind in the dark` : ''}.`; }
   const fromHaul = Math.min(R.gold, fee); R.gold -= fromHaul; const fromCoffers = Math.min(g.gold, fee - fromHaul); spend(g, fromCoffers, 'other');
   R.rescue = {by, fee: fromHaul + fromCoffers, left, hours}; g.realm.rescueHours = hours;

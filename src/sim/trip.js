@@ -19,7 +19,8 @@ import { speak } from './voices.js';
 import { entrances, pickEntrance, entState } from './realm.js';
 import { planLadder, ladderRecent } from './ladder.js';
 import { heatFor, applyHeat } from './heat.js';      // the Heat dial (iq-m5-203)
-import { isRift, riftHeat, stewardRift } from './rifts.js';      // Hollow Rifts (M6.5)
+import { isRift, riftHeat, stewardRift } from './rifts.js';
+import { RED, redFor, redOpts } from './redrift.js';      // Red Rifts inside the Company's dungeons (15 Dec)      // Hollow Rifts (M6.5)
 import { graidOpts } from './guildraid.js';
 import { climbWaiting } from './waitroom.js';      // a climb of several guilds (R10 U6)      // guild raids of three parties (M6.5)
 import { adaptWord } from './adapt.js';      // enemies that adapt (M6.5)
@@ -107,7 +108,9 @@ export function contractOpts(g, site, entK, noHeat){
   // a guild raid of three parties (sim/guildraid.js, M6.5): the Company's wing and the heart, the other wings settled now
   const GRO = (entK == null || (T0 && T0.site === site.id && entK === T0.ent)) && !(T0 && T0.quest) ? graidOpts(g, site, T0 && T0.site === site.id && T0.seed != null ? T0.seed : visitSeed(g, site, E.k), floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) ? 1 : 0), Math.max(1, siteLevel(g, site) + E.off)) : null;
   const AL = GRO ? GRO.allies : T0 && T0.site === site.id && !(T0.quest && questOpts(g, site)) && (entK == null || entK === T0.ent) ? besideCo(g, site.id) : null;      // a joint run's partner (sim/waitroom.js, iq-m5-330b), and who was asked along (sim/bring.js, 438)
-  const G = GRADES[site.grade], NF = GRO ? GRO.floors : floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) && !(T0 && T0.quest) ? 1 : 0) + (isWound(site) ? WOUND.floors : 0) - (isAurora(site) ? Math.max(0, floorsOf(site) - AURORA.floors) : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
+  // a Red Rift torn open inside (sim/redrift.js, 15 Dec): the Company's own contract only (with whoever it asked along), never told before it is inside
+  const RED0 = !noHeat && !GRO && T0 && T0.site === site.id && T0.kind === 'contract' && !T0.quest && entK === T0.ent && !questOpts(g, site) ? redFor(g, site, T0.seed != null ? T0.seed : visitSeed(g, site, E.k), true) : null;
+  const G = GRADES[site.grade], NF = GRO ? GRO.floors : (RED0 ? RED.floors : 0) + floorsOf(site) + (big >= 2 ? 1 : 0) + (GRAND_FLOOR(site) && !(T0 && T0.quest) ? 1 : 0) + (isWound(site) ? WOUND.floors : 0) - (isAurora(site) ? Math.max(0, floorsOf(site) - AURORA.floors) : 0), r = rng(hashSeed(site.id, 'lts', E.k)), first = r() < .5 ? 'gravecaller' : 'sentinel';
   const lts = Array.from({length: NF}, (_, i) => i % 2 ? (first === 'gravecaller' ? 'sentinel' : 'gravecaller') : first);
   // the encounter director's roster for this visit (seeded by the trip, so a replay meets the same monsters)
   const T = g.realm.trip, seed = T && T.site === site.id && T.seed != null ? T.seed : visitSeed(g, site, E.k), ros = directorRoster(g, site, seed);
@@ -122,11 +125,11 @@ export function contractOpts(g, site, entK, noHeat){
   else if (!quest && ashCursed(g, site)) ros2 = directorRoster(g, Object.assign({}, site, {family: 'undead'}), seed);      // cursed by the Cult: the ashen dead walk its floors under its own master (sim/ashcult.js, iq-m5-346)
   else if (!quest){ ten = tenantsOf(g, site); if (ten) ros2 = directorRoster(g, Object.assign({}, site, {family: ten}), seed); }      // new tenants walk its floors under its own master (sim/refill.js, iq-m5-188; a quest's own dungeon keeps its roster)
   const HT = isRift(site) && !quest ? riftHeat(site) : !noHeat && !quest && T && T.site === site.id && T.kind === 'contract' && T.heat && T.heat.n ? {n: T.heat.n, mods: T.heat.mods.slice()} : null;      // (a Hollow Rift carries its own conditions as its Heat, whoever goes in, and never the dial's on top: sim/rifts.js)      // the Company's Heat (sim/heat.js): never a squad's, never a quest's
-  return {gen: DUNGEON_GEN, counsel: !!(T0 && T0.site === site.id && T0.counsel) || undefined, level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
+  return redOpts({gen: DUNGEON_GEN, counsel: !!(T0 && T0.site === site.id && T0.counsel) || undefined, level: Math.max(1, siteLevel(g, site) + E.off), grade: site.grade, floors: NF, big: big || 0, grand: grandOf(site), finalBoss: bosses.final ? bosses.final.kind : G.final, quest, deathmark: G.deathmark, lts, name: site.name, site: site.id, ent: E.k, entName: E.name,
     monsters: {list: emberRoster(g, site, ros2.list), champ: championSpec(g, ros2)},      /* (Emberlings while a phoenix's nest is warm, sim/phoenix.js, iq-m5-337e) */ weather: visitWeather(g, site, seed), bosses, daylight: (h => h >= 6 && h < 20)(hourOfClock(g.clock)), clock0: g.clock || 0,      /* (the realm's clock as it begins: its nights inside by the realm's, sim/dungeoncamp.js, iq-m5-324b) */      /* (the forest spirits mend only in the sun, iq-m5-081) */
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, ((g.realm.sites || {})[site.id] || {}).remember || 0), metMaster: !!((g.realm.sites || {})[site.id] || {}).cleared,
     graid: GRO ? GRO.graid : null, heartK: GRO ? GRO.bossK : null,
-    survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO || AL ? null : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF, Math.max(1, siteLevel(g, site) + E.off)) : null,
+    survey: !!(T && T.site === site.id && T.mods && T.mods.survey), meet: GRO || AL ? null : T && T.site === site.id && !quest ? planMeet(g, site, seed, NF - (RED0 ? RED.floors : 0), Math.max(1, siteLevel(g, site) + E.off))      /* (a Red Rift's own floor left out of who else is met inside: the summary, which opens no rift, meets as it always would) */ : null,
     allies: AL || null, crowd: AL ? crowdOf(headsOf(n0, AL)) : 0,      /* the parties beside the Company, real heroes of the run, and the floors laid for the head count (sim/parties.js, iq-m5-330b) */
     where: placeWhere(site), lightsUp: site.unique === 'lightwell' ? lightsShow(g) || undefined : undefined, pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),
@@ -135,7 +138,7 @@ export function contractOpts(g, site, entK, noHeat){
     setNeed: setNeedMap(g),      /* (what each set still wants: the chronicle's SET COMPLETE!, iq-m5-305) */
     region: siteRegion(site), named: !quest ? planNamed(g, site, seed) : null, mwHeld: [...heldRenowned(g)],      /* the region's own uniques and masterworks, the master's own named piece (iq-m5-353, G12, G14, G15) */
     setDrop: planSet(g, site, seed, !quest && (entK == null || (T && T.site === site.id && entK === T.ent))), setQuest: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? questSetAt(g, site.id) : null,      // a set piece beside the master's hoard, decided now from the visit's own stream; a set's quest run (sim/sets.js, iq-m5-217)
-    tale: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? taleFor(g, site, T && T.site === site.id ? T.party : null, !!(T && T.site === site.id && T.mods && T.mods.survey)) : null};      // a rumour of what is inside, true or not (sim/tales.js, iq-m5-188): the Company's own contract only      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
+    tale: !quest && (entK == null || (T && T.site === site.id && entK === T.ent)) ? taleFor(g, site, T && T.site === site.id ? T.party : null, !!(T && T.site === site.id && T.mods && T.mods.survey)) : null}, RED0);      // a rumour of what is inside, true or not (sim/tales.js, iq-m5-188): the Company's own contract only      // the unlock ladder's plan (sim/ladder.js, iq-m5-077)      // (sim/puzzles.js: the same puzzle not set again inside the span)      // a cartographer's survey (sim/scholars.js): read by the summary model too (round 6: surveys count while away)
 }
 /* what the weather is like underground this visit: the sky's weather felt below, by the site's terrain; seeded by the
    visit. Nothing falls from the sky in a dungeon:
@@ -531,7 +534,7 @@ export function tripStep(g){
     const path = withNights(groomed(g, place, pathBetween(place, site.id, g)), hourOfDay(g)), hours = legHours(g, path), events = path.door ? [] : roadEvents(g, site, 'out', F.names, path);      // the household's grooms (sim/household.js)      // (a city's own way in: a walk through its streets, no road, SF1)
     if (!path.door) addSight(events, sightOnWay(g, path, F.names, {pick: !!(pick && dest), carry, to: site.name}));      // a sight on the way, the Steward's stop (sim/sights.js; never on the way to your pick)
     let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);      // a detour on the way, a halt while a scene plays out (sim/events.js)
-    pinRides(fitScenes(events, end - g.clock), end - g.clock);
+    pinRides(fitScenes(events, end - g.clock), end - g.clock, path.legs);
     const pot = takeDraughts(g), sup0 = porterSupplies(g, place), lard = takeLarder(g), sup = lard ? Object.assign({}, sup0 || {}, {bread: ((sup0 || {}).bread || 0) + lard}) : sup0;      // a meal or two from the camps in the packs (sim/campnight.js)      // the household's porters pack one more of what ran short (sim/household.js)
     const ent = (path.door && entrances(site, g).find(e => e.city === path.door)) || pickEntrance(g, site);      // going in from the city by its own way (sim/world.js CITY_WAYS, SF1)
     if (nw) fixCompany(g).setOwed = true; else if (qsite) delete fixCompany(g).setOwed;
@@ -568,7 +571,8 @@ export function tripStep(g){
       if (turnFor(g, T, to)){ const F = g.realm.feed, L = F[F.length - 1]; if (L) L.text = `The lights went out before the Company reached ${nm}, and it was gone; the Company turns for ${placeName(to)}.`; g.realm.trip.why = `${nm} gone with the dawn`; return null; } }
     if (T.phase === 'out' && T.kind !== 'move' && tideWait(g, siteById(T.site))){ if (!T.ebb){ T.ebb = true; g.realm.feed.push({day: dayNo(g), text: `The sea is in at ${siteById(T.site).name}: the Company waits on the shingle for the ebb, about ${Math.max(1, Math.round(hoursToLow(g.clock, T.site)))} hours.`}); } return null; }      // the Tide Halls: in only at low water (sim/northspecial.js, M6.11b)
     if (T.phase === 'out' && T.kind !== 'move'){ const w = bringWaits(g, T);      // the parties asked along: all go in together (sim/bring.js; the user, 15 Dec: "its just to wait before starting an event of instance")
-      if (w){ if (!T.waits){ T.waits = true; g.realm.feed.push({day: dayNo(g), text: `The Company waits at the mouth of ${siteById(T.site).name} for ${w.names}, about ${Math.max(1, Math.round(w.hours))} hour${Math.round(w.hours) > 1 ? 's' : ''} behind.`}); } return null; }
+      if (w){ if (!T.waits){ const n = Math.max(1, Math.round(w.hours)); g.realm.feed.push({day: dayNo(g), text: `The Company makes camp at the mouth of ${siteById(T.site).name} and waits for ${w.names}, about ${n} hour${n > 1 ? 's' : ''} behind.`}); } T.waits = g.clock + w.hours*HOUR; return null; }
+      if (T.waits && g.clock - T.end >= 6*HOUR){ if (T.mods) delete T.mods.hpOf; T.weather = weatherAt(g).k; }      // (a night's rest at the mouth: the road's hurts slept off, and the day's own weather; 447)
       delete T.waits; bringIn(g, T); T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
@@ -639,7 +643,7 @@ function moveTo(g, place, dest, party, carry, stand, why, asked, mend, noSight){
   const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
   if (!noSight) addSight(events, sightOnWay(g, path, party, {pick: asked, mend, carry, to: placeName(dest)}));      // a sight on the way (sim/sights.js): never on your pick's way, to the healers or a smith
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
-  pinRides(fitScenes(events, end - g.clock), end - g.clock);
+  pinRides(fitScenes(events, end - g.clock), end - g.clock, path.legs);
   if (place === 'hall') noteLeft(g);
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why: why || (asked ? 'your pick' : null)};
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
@@ -680,7 +684,7 @@ function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), te
 export function partyAt(g){
   const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
   const p = T.path || tripPath(siteById(T.site)), ft = movedFrac(T, g.clock), at = legAt(T.legs, ft);
-  return {f: at.l, p, back: T.phase === 'back' && !T.path, mode: at.mode};      // f: the share of the path's length reached; mode: on foot, by coach, boat or ship
+  return {f: at.l, p, back: T.phase === 'back' && !T.path, mode: T.waits ? 'camp' : at.mode};      // (camped at the mouth while it waits for a party: T.waits, sim/bring.js)  f: the share of the path's length reached; mode: on foot, by coach, boat or ship
 }
 export { startOf };
 export { movedFrac };

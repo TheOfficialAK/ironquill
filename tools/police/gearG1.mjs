@@ -98,6 +98,15 @@ export async function data(){
       if (H.some(r => !r.at)) out.push(F('error', 'gear G1', 'A piece in THE HAUL has no word for where it went.', 'src/sim/haul.js whereNow'));
       out.push(F('info', 'gear G1', `A played contract's haul: ${H.length} pieces (${worn} worn on the way), ${[...new Set(H.map(r => r.at))].join(', ')}.`, 'src/sim/haul.js')); }
     else out.push(F('warn', 'gear G1', 'The haul\'s contract did not finish.', 'tools/police/gearG1.mjs')); }
+  // THE HAUL never loses a piece its hero stands there in (447, Alastair's photo of 27 Dec: new boots read "no longer with
+  // the guild" on the hero wearing them): a legendary is given its name as the contract settles, and the haul finds it after
+  { const Hl = await imp('src/sim/haul.js'), Nm = await imp('src/sim/naming.js'), g = G.newGuild(); g.realm.seed = 7; const [a, b] = Object.keys(g.heroes); let k = 0;
+    const leg = () => { for (;;){ const q = I.makeItem(Rg.rng(900 + k++), 5, 0, 'leg', null); if (q.pw && !q.unique && !q.dn && !q.set) return q; } }, on = leg(), kept = leg(), gone = leg();
+    g.heroes[a].gear[on.slot] = structuredClone(on); g.stash.push(structuredClone(kept)); const was = on.name;
+    Hl.FATES.clear(); Hl.NAMED.clear(); Nm.nameHeld(g); const R = Hl.haulOf(g, {result: {items: [kept]}, haul: [{it: on, who: a, slot: on.slot, old: null}, {it: gone, who: b, slot: gone.slot, old: null}]}), row = q => R.find(z => z.who === q);
+    if (!row(a) || row(a).at !== 'worn' || row(a).now !== a || row(a).it.name === was || row(a).it.name !== g.heroes[a].gear[on.slot].name) out.push(F('error', 'gear G1', 'A legendary named as the contract settled is lost from THE HAUL though its hero wears it.', 'src/sim/haul.js whereNow, src/sim/naming.js nameHeld'));
+    if (!R.some(z => !z.who && z.at === 'stash')) out.push(F('error', 'gear G1', 'A legendary named as it came into the stash is lost from THE HAUL.', 'src/sim/haul.js whereNow'));
+    for (const f of Object.keys(Hl.FATE_WORD)){ const w = Hl.fateSays(f, {}, I.MATERIALS); if (f !== 'worn' && (!/^(it|the guild|the squad) /.test(w) || /no longer with/.test(w))) out.push(F('error', 'gear G1', `THE HAUL's words for a piece put off again don't name the piece as what went ("${w}").`, 'src/sim/haul.js fateSays')); } }
   // the Steward never fits a downgrade (the owner, 14 Dec: "it's either better or it's not"; his 12 Dec report, a mace worn
   // at -0.4% damage a second): over many pieces and heroes, no piece fitGain passes (ok, or the dungeon's gain above 0 and
   // not down) lowers the number its card leads with, and the Steward and the card read the same number

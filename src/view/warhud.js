@@ -72,7 +72,7 @@ function askCard(h, g, W, bottom, war, X){
   T(g, `The Steward decides in ${left} s if you do not.`, x + w/2, by + 2, FAINT, 'center');
 }
 
-/* a lull's card (iq-m5-452), low at the foot so the field and its work show over it: one badly hurt post a page, its three
+/* a lull's card (iq-m5-450), low at the foot so the field and its work show over it: one badly hurt post a page, its three
    choices side by side. A choice lit can be changed by going back a post; the last one chosen sends them all, and when the
    Steward's time runs out what you chose stands and the rest is his (the sim's own answer, kept as given) */
 export function lullCard(h, g, x, w, bottom, war, Q, left){ const A = Q.steward.acts.slice(0, 3), n = A.length, K = Q.pick || (Q.pick = {page: 0, acts: {}}), pg = Math.max(0, Math.min(n - 1, K.page)), a = A[pg], P = postsOf(war), C = a && war.cos[a.co];

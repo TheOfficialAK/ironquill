@@ -72,7 +72,7 @@ const sig = r => r.heroes.map(h => `${h.x.toFixed(4)},${h.y.toFixed(4)},${h.hp}`
 const sane = T => ['d', 'h', 't'].every(k => Object.values(T[k] || {}).every(v => Number.isFinite(v) && v >= 0));
 
 export async function sim(o){ const quick = !(o && o.full), out = [], err = t => out.push(F('error', AREA, t, AT)), M = await imp(AT);
-  { const ticks = quick ? 9000 : 40000, a = await dungeon(true, ticks), b = await dungeon(false, ticks);
+  { const ticks = quick ? 9000 : 90000, a = await dungeon(true, ticks), b = await dungeon(false, ticks);
     if (!a.tal || !Object.keys(a.tal.d).length) err('A seeded dungeon played with no tally of the harm done.');
     else if (!sane(a.tal)) err('A dungeon\'s tally holds a total below 0 or not a number.');
     if (b.tal && Object.keys(b.tal.d).length) err('The meter switched off still kept a tally.');
@@ -81,7 +81,7 @@ export async function sim(o){ const quick = !(o && o.full), out = [], err = t =>
     const S = M.meterOut(a); if (!S || !S.dmg.length || !(S.dmg[0][1] > 0)) err('The dungeon\'s summary names nobody for the most harm.');
     if (S && M.topOf(a) !== 5) err('The Company alone in a dungeon ranks other than five.');
     if (S && !M.mvpLine(S, 'the dark')) err('The dungeon\'s summary gives the feed no line.');
-    if (!quick && !(a.result && a.result.meter)) err('A played contract\'s result keeps no summary.'); }
+    if (!quick && !(a.result && a.result.meter)) err('A played contract\'s result keeps no summary.'); }      /* (played to its own end, however long the way takes: at 40,000 steps it was cut off 1,641 short of it in 449) */
   { const a = await hunt(true, 12, 4), b = await hunt(false, 12, 4);
     if (!a.result || !a.result.meter) err('A great beast\'s fight ended with no summary on its result.');
     else { if (!a.result.meter.dmg.length) err('The hunt\'s summary names nobody for the most harm.'); if (a.result.meter.dmg.length > 10) err('The hunt\'s summary keeps more than ten.'); }

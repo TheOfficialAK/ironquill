@@ -95,7 +95,7 @@ import { campBuildings } from './view/dungeoncamp.js';
 import { sweptAt } from './view/campset.js';
 import { dressBuildings } from './view/dundress.js';      // a dungeon room's standing furniture in 3D, view only (iq-m5-209)
 import { art } from './view/propart.js';
-import { siteById, realmDay, dayNo, DAY, weatherAt, HALL } from './sim/realm.js';
+import { siteById, realmDay, dayNo, DAY, HOUR, weatherAt, HALL } from './sim/realm.js';
 import { resolveContract } from './sim/away.js';
 import { townDay } from './sim/town.js';
 import { rivalsHour, meetAt, wallHour, answerRequest, charterAnswer } from './sim/rivals.js';
@@ -129,7 +129,7 @@ import { watchHappen, attendWord, attendLine } from './sim/attend.js';      // g
 import { hasBuilding } from './sim/places.js';
 import { basesHour, theCamp, answerCamp, campLook } from './sim/camps.js';
 import { restFrame, restHeld } from './view/epicrest.js';      // the rests on an epic journey, lived in (iq-m5-453)
-import { WarCamp, warSite } from './view/warcamp.js';      // the ground outside Highmoor before and after the Ashfall War (iq-m5-451)
+import { WarCamp, warSite } from './view/warcamp.js';      // the ground outside Highmoor before and after the Ashfall War (iq-m5-450)
 import { CampMap } from './view/campmap.js';
 import { leaveWords, settingOut } from './view/leave.js';      // (settingOut: the hall's count of those setting out, iq-m5-410)
 import { CampWatch } from './view/campwatch.js';
@@ -683,7 +683,7 @@ function sceneCamAt(sr, d, all){
   const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
   const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)
-  if (d.landing && !sceneCam.hall && Math.hypot(mx - d.rooms[0].cx, my - d.rooms[0].cy) < d.rooms[0].round - 1){ sceneCam.hall = true; sceneCam.n++; sceneCam.at = performance.now(); return sceneCam.c = [d.rooms[0].cx + .4, d.rooms[0].cy + .4]; }      // (in from the tower's stair: the whole hall framed once, iq-m5-449)
+  if (d.landing && !sceneCam.hall && Math.hypot(mx - d.rooms[0].cx, my - d.rooms[0].cy) < d.rooms[0].round - 1){ sceneCam.hall = true; sceneCam.n++; sceneCam.at = performance.now(); return sceneCam.c = [d.rooms[0].cx + .4, d.rooms[0].cy + .4]; }      // (in from the tower's stair: the whole hall framed once, iq-m5-450)
   const ox = Math.abs((mx - my - c[0] + c[1])*16), oy = Math.abs((mx + my - c[0] - c[1])*8), now = performance.now();
   const out = (ox > sw*SCENE_CAM.x || oy > sh*SCENE_CAM.y) && (now - (sceneCam.at || 0) > SCENE_CAM.hold*1000 || ox > sw*.47 || oy > sh*.45);      /* a re-frame holds a moment before the next, unless they would be off the screen */
   if (out){      // re-framed once, a little ahead of where they are going (they walk across the frame again before the next), then held
@@ -698,7 +698,7 @@ function sceneFrame(sr){
   if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
   const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [], fieldDressOf(d))      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
-  if (d.landing) return landingFrame(sr, d, foes, cam, buildings, guild, hourF(), vclock);      // the tower's stair (iq-m5-449, view/landing.js)
+  if (d.landing) return landingFrame(sr, d, foes, cam, buildings, guild, hourF(), vclock);      // the tower's stair (iq-m5-450, view/landing.js)
   const RF = F => restFrame(sr, guild, F, cam, performance.now() < sceneCam.hand, vclock) || F, rest = F => { const Q = RF(F); if (Q !== F && Q.cam !== cam && Q.cam) sceneCam.c = Q.cam; return Q; };      // a rest on an epic journey: its own ground, people and hours (iq-m5-453, view/epicrest.js)
   if (d.under) return rest(Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'}));
   const XS = crossStage(sr, sky, vclock) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
@@ -874,7 +874,7 @@ function awayStep(){
     advance,
     // on the road or at home: straight to the next thing that happens
     nextIn: () => { const T = trip();
-      if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const nextAt = ev ? T.start + ev.at*(T.end - T.start) : T.end; return nextAt - guild.clock + .01; }
+      if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const nextAt = ev ? T.start + ev.at*(T.end - T.start) : T.end, left = nextAt - guild.clock; return left > 0 ? left + .01 : Math.max(1, Math.min(HOUR, T.waits > guild.clock ? T.waits - guild.clock + .01 : HOUR)); }      /* (at the mouth already: waiting for a party or the ebb, by the hour) */
       if (T && T.phase === 'home'){ const rf = readyFor(guild, T); return (rf > T.readyAt ? rf : T.readyAt) - guild.clock + .01; }      // (a pick waiting on the Company's gear being mended: sim/wear.js)
       return 60*PACE; }}, AWAY_BUDGET, DT, DAY);
   if (done) finishAway();
@@ -1192,7 +1192,7 @@ function frameBody(now){
     const tv = town.view(guild); tv.sky = skyAt(town.place || 'town'); tv.ambient = daylight(placeHour(town.place), tv.sky); const tq1 = TP ? performance.now() : 0; if (!hid) townView.draw(wg, tv, 1, vt); town.viewCam = townView.cam ? [townView.cam[0]/16, townView.cam[1]/8] : null;      // (the screen as drawn, for the town's window: view/citymap.js setWin)
     if (TP){ const tq2 = performance.now(); TP.view.push(tq1 - tq0); TP.draw.push(tq2 - tq1); }      /* tools: the town's time a frame (tools/townperf.cjs sets globalThis.__IQ_TOWN = {view: [], draw: []}) */
     townView.minLabelY = (hud.headerB || safeTop + 60) + 4; townView.maxLabelY = hud.footAhead(ui.width, ui.height); townView.avoid = hud.reserve || null; if (!hid) townView.drawLabels(ug, k, ui.width); hud.tagHits = townView.tagHits;
-  } else if (mode === 'camp' && hud.campWar){                 // the ground outside Highmoor before and after the Ashfall War (view/warcamp.js, iq-m5-451)
+  } else if (mode === 'camp' && hud.campWar){                 // the ground outside Highmoor before and after the Ashfall War (view/warcamp.js, iq-m5-450)
     const S = warSite(guild); if (S && (!warMap || warMap.id !== S.id)) warMap = new WarCamp(guild, S);
     if (S){ warMap.seenT = performance.now(); warMap.sync(guild); warMap.tick(guild, vdt); campView.tick(vdt); const cv = warMap.view(), F = warMap.cc.step(warMap.id, warMap.d, warMap.buildings, cv.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.camp, performance.now()); cv.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.camp) > 1e-3 && !pinch) zoomT.camp = zoomC.camp = F.z;
       cv.sky = skyAt('highmoor'); cv.ambient = daylight(hourF(), cv.sky); if (!hid) campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; if (!hid) campView.drawLabels(ug, k, ui.width); }
@@ -1416,7 +1416,7 @@ const pts = new Map(); let pinch = null;
 const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k === 'realm' || hud.modal.k === 'town' || hud.modal.k === 'camp' || hud.modal.k === 'bivouac');
 const zoomable = () => draggable() || (!hud.modal && (hud.mode === 'run' || hud.mode === 'scene'));        // the maps, and the dungeon when no sheet is open
 /* pan the map of this mode by world pixels (the dungeon's camera follows the party, so it has none) */
-const campOn = () => hud.campWar ? warMap : campMap;      // (the ground outside Highmoor is a camp like the guild's own, iq-m5-451)
+const campOn = () => hud.campWar ? warMap : campMap;      // (the ground outside Highmoor is a camp like the guild's own, iq-m5-450)
 function panMode(mode, wx, wy){ if (mode === 'hall') (raidRun ? panRaid : hall.pan.bind(hall))(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); else if (mode === 'camp' && campOn()) campOn().pan(wx, wy); else if (mode === 'bivouac') bivouac.pan(wx, wy); }
 /* change a map's zoom and keep the world point under the focus (device pixels) where it is on screen */
 function zoomAbout(mode, z, fx, fy){
@@ -1656,7 +1656,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     testWar: (seed, o = {}) => { const W = newWar(seed || 7919, sampleForce(o.level || 88), o.mem || {}, o.land || {}); for (let i = 0; (i < (o.t || 0)/WAR.dt || o.ash && W.ash.state !== 'land' && i < 2e4) && !W.over; i++) warStep(W);
       warWatch = {W, view: new WarView(), cam: o.cam || [W.F.W/2, 70], z: o.z || 1, acc: 0, follow: o.follow || null, hold: !!o.hold}; hud.warShown = true; return true; },
     get war(){ return warWatch; }, endWar: () => { warWatch = null; },
-    testOpts: (o, time) => { forcedScene = {e: {scene: {o, time}}, start: guild.clock}; sceneSeen = null; hud.modal = null; hud.watchScene = true; hud.open({k: 'realm'}); return time; },      // (any scene by its own options: a tower's landing, iq-m5-449)
+    testOpts: (o, time) => { forcedScene = {e: {scene: {o, time}}, start: guild.clock}; sceneSeen = null; hud.modal = null; hud.watchScene = true; hud.open({k: 'realm'}); return time; },      // (any scene by its own options: a tower's landing, iq-m5-450)
     testScene: async (id, luck, branch, card, land, ride) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });

@@ -1,4 +1,4 @@
-/* The war's soldiers as people (iq-m5-452): view only, no strength, order or place of the sim's changed.
+/* The war's soldiers as people (iq-m5-450): view only, no strength, order or place of the sim's changed.
    Every figure is the war sheets' own still cut into a short strip of stances, by hand-placed rows (a breath, a head turned
    either way, the weight on one side, the shield shifted, four steps, a blow drawn back and struck, bent to work, down on
    one knee), so a rank is never one stamp many times over. A company's figures keep an uneven line and their own places as

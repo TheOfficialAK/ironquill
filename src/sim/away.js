@@ -4,6 +4,7 @@
    have learned of each boss, the Charter) and the same dice source, and it is calibrated against real runs
    (tools/awaycal.mjs). It returns a stand-in run that settle() takes exactly like a real one. */
 import { formAwayK } from './pathforms.js';
+import { RED } from './redrift.js';      // Red Rifts (sim/redrift.js)
 import { fmAwayK } from './founders.js';      // the founders' moments, lightly (1 Dec)
 import { mechAway } from './bossmech.js';
 import { phaseAway } from './phases.js';
@@ -160,6 +161,7 @@ export const fallbackChance = (temperament, n, o) => { o = o || {};
 /* the guild's own squads' share of what the parties beside the Company take (sim/bring.js) */
 const ownShare = (allies, cut, all) => { const O = {}; for (const A of allies) if (A.squad != null) O[A.squad] = Math.round(cut*A.heroes.length/all); return O; };
 export function resolveContract(gs, opts, seed, know){
+  if (opts.red) opts = Object.assign({}, opts, {floors: opts.floors - RED.floors, grand: opts.red.grand0 || 0, red: null});      /* a Red Rift opens only in a run played out to be watched (the user's rule, 15 Dec: "what cannot be seen... doesnt exist"): told by the summary, the dungeon is as it always is, and no try is spent (sim/redrift.js) */
   const r = rng(hashSeed(seed, 'away')), G = GRADES[opts.grade], L = opts.level, CG = CAL.grade[opts.grade] || CAL.grade[8];
   const party = gs.party.map(p => { const gh = gs.heroes[p.name] || {}, kit = starterKit(rng(hashSeed(seed, p.name)), p.cls, Math.min(p.lv, L));
     const gear = Object.assign({}, kit, JSON.parse(JSON.stringify(gh.gear || {}))); for (const sl of SLOTS) if (!gear[sl]) gear[sl] = kit[sl];

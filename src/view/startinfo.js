@@ -43,6 +43,7 @@ export function startWhere(g){
   if (T.phase === 'delve'){ const s = siteById(T.site); return s ? `The Company is inside ${the(s.name)}.` : 'The Company is inside a dungeon.'; }
   const to = T.dest || T.site, name = to ? (siteById(to) ? the(siteById(to).name) : placeName(to)) : null, at = partyAt(g);
   if (!name) return 'The Company is on the road.';
+  if (T.waits && siteById(T.site)) return `The Company camps at the mouth of ${the(siteById(T.site).name)}.`;
   return at && at.mode === 'camp' ? `The Company camps by the road to ${name}.` : `The Company is on the road to ${name}.`;
 }
 export function startSummary(g){

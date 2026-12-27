@@ -47,7 +47,7 @@ import { priceScale } from './town.js';
 import { whole } from './numfmt.js';
 import { noteBoss, huntOdds, huntWant, oddsWord, huntWith, huntHang, huntSquadOptions, huntAddSquad, huntDropSquad } from './hunts.js';      // the boss fights kept to watch again (iq-m5-330); the odds the Steward reads (iq-m5-337a)
 import { callsMode, stewardWould, noteSaid } from './callboard.js';
-import './towerodd.js';      // the tower's surprise floors, hooked onto the climb (iq-m5-448)
+import './towerodd.js';      // the tower's surprise floors, hooked onto the climb (iq-m5-450)
 import { WAYS, startClimb, climbWhy, startsFor, floorLevel, climbSummary } from './climb.js';      // climbs of several guilds in the Unending (R10, U6)
 import { towerOpen, rivalsClimb, FOOT_ID, UNEND } from './unending.js';
 import { mayShort } from './finder.js';      // the Steward's answer in the waiting room (iq-m5-337a)

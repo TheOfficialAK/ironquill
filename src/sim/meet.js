@@ -58,7 +58,7 @@ function temperOf(r, q, big){
 }
 const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#e8d8b0'; const n = parseInt(m[1], 16), mix = v => Math.round(v + (255 - v)*.45); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => mix(v).toString(16).padStart(2, '0')).join(''); };
 /* the plan for a contract: null, or who works these halls beside the Company */
-/* (o.sure: somebody is there for certain, o.inside: whose party, a floor of the Unending, sim/towerodd.js, iq-m5-448) */
+/* (o.sure: somebody is there for certain, o.inside: whose party, a floor of the Unending, sim/towerodd.js, iq-m5-450) */
 export function planMeet(g, site, seed, floors, lv, o = {}){
   const r = rng(hashSeed('meet', seed >>> 0, site.id)), R = g.realm || {}, big = largeSite(site),      /* (more work a large dungeon, and few care to work one alone: those met there look for friends) */
      list = ((R.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).length >= 3);

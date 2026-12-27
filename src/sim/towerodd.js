@@ -1,4 +1,4 @@
-/* The tower's surprise floors (iq-m5-448; the user, 27 Dec: "Yes, add both"): now and then an ordinary floor of the Unending
+/* The tower's surprise floors (iq-m5-450; the user, 27 Dec: "Yes, add both"): now and then an ordinary floor of the Unending
    is not what the stair promised. Which floor and which surprise come from the floor's own seed (sim/climb.js floorSeed), so
    a floor is the same for everyone in a season, and the same again when a climb is taken up from a save; what happens on it
    is fought and settled like anything else: never a roll for who wins, nothing extra paid.

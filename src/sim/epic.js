@@ -728,7 +728,7 @@ function restAfter(g, O){ if (O.refill){ O.refill = false; for (const b of BUDGE
 export function epicDeepOpts(g){
   const O = epicOn(g); if (!O || !O.cur || O.cur.k !== 'deep') return null;
   const P = EPICS[O.id], S0 = P.stages[O.si], clim = P.kind === 'climb' && !!CLIMB.deep, AL = clim && CLIMB.allies ? CLIMB.allies(g, S0, P.way) : null,      /* (other guilds' parties beside the Company, a wing a party on an ordinary floor, R10 U6) */
-    XO = clim && CLIMB.odd ? CLIMB.odd(g, P.way, S0, O.cur.seed, AL && AL.graid, CLIMB.bands && CLIMB.bands[P.way]) : null, S = XO ? XO.stage : S0,      /* (a surprise floor, sim/towerodd.js, iq-m5-448) */
+    XO = clim && CLIMB.odd ? CLIMB.odd(g, P.way, S0, O.cur.seed, AL && AL.graid, CLIMB.bands && CLIMB.bands[P.way]) : null, S = XO ? XO.stage : S0,      /* (a surprise floor, sim/towerodd.js, iq-m5-450) */
     CD = clim ? CLIMB.deep(S) : null, lv = CD ? CD.level : Math.max(S.level || P.level, coLevel(g)), seed = O.cur.seed, grade = CD ? CD.grade : S.grade || P.grade;      /* (a stage at its own grade: a hero's own quest's mythic ending, sim/ownquest.js AS7) */      /* (a climb's floor its own grade and level, R10) */
   const Wh = Object.assign({kind: 'mine', terrain: 'peaks', region: 'frostspine'}, P.where || {}, S.where || {});      // (each epic's own country under its deeps, iq-m5-219)
   const set = SETTINGS[S.set || P.set] ? S.set || P.set : 'mine', fams = (S.fams || P.fams || []).filter(f => (MON.FAMILIES || {})[f] || f === 'construct' || f === 'drowned');
@@ -985,7 +985,7 @@ function setBeats(g, O, S, r){ const P = EPICS[O.id], party = O.party.map(n => (
     : [B('fx', 'rocks', 'mid'), B('say', 'lead', 'Wrong. Back, back!'), B('wait', 2), B('act', 'hero', 'rummage', 4), B('say', 'hero', 'There. The long way, but it gives.'), B('walk', 'end')];
   return {beats: [...intro, ...work, ...after], by, pz}; }
 const GREET = {under: 'Come in, come in. Mind the lamps.', snow: 'In, quick, before the wind follows you.', fells: 'Sit, sit. There\'s broth on.', rime: 'In out of the cold. Sit by the stove.', weald: 'Welcome. Drink from the spring; it is clean.', marsh: 'Mind the boards. Come in, come in.'};
-/* a Keeper of the tower's stair: a word by what they keep there, another to those they have seen before (iq-m5-449; the words only: as many beats as any haven) */
+/* a Keeper of the tower's stair: a word by what they keep there, another to those they have seen before (iq-m5-450; the words only: as many beats as any haven) */
 const KEEP_SAY = {
   gallery: [['Come and look while it\'s clear. Then sit.', 'Shoes off the brass, please. Fire\'s there.'], ['Back again! It\'s clearer than last time.', 'I saw you coming three turns down.'], ['Sleep. I\'ll keep an eye on it all.', 'Rest. Somebody\'s always looking out.']],
   chapel: [['Peace on you. The fire\'s there, there\'s room by it.', 'Come in quietly, if you would. Sit.'], ['You came back. I did ask.', 'I kept a candle going. Sit down.'], ['Sleep well. I\'ll keep the candles.', 'Rest. I\'ll say a word for the stair ahead.']],

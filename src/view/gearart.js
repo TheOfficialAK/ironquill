@@ -16,7 +16,7 @@
      toe caps for the mage and the cleric. These layers are cropped and anchored, so draw them by their anchors.
    Reads items, never changes them: cosmetic only. */
 import { formOf, FORMS } from '../sim/pathforms.js';      // the path's higher form's look (iq-m5-319)
-import { META, atlas, sprTint, pageImg } from '../gfx/draw.js';
+import { META, atlas, figTint, pageImg } from '../gfx/draw.js';
 import { SET_GEM } from '../gfx/atlas-meta.js';
 import { weaponGlow } from '../gfx/depth.js';
 import { useArt } from './skillfx.js';
@@ -244,4 +244,4 @@ function motes(g, n, x, y, flip, s, rgb, now, k){
     g.fillStyle = `rgba(${rgb},${a1})`; g.fillRect(px, py, s, s); g.fillStyle = `rgba(${rgb},${a2})`; g.fillRect(px - s, py - s, 3*s, 3*s); }
   g.restore();
 }
-useArt({gearLayers, sprTint});
+useArt({gearLayers, figTint});

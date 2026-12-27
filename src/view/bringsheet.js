@@ -15,9 +15,17 @@ const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', G
 /* how big a dungeon is, in a word: '' (the usual size), LARGE or GRAND; its tip */
 export const sizeWord = s => { const n = s ? grandOf(s) : 0; return n > 1 ? 'GRAND' : n ? 'LARGE' : ''; };
 export const sizeTip = s => grandOf(s) > 1 ? 'grandDungeon' : 'largeDungeon';
-/* a party's second line: who they are, how far, and what coming costs them */
+/* its name's plate on the realm map (447; the user, 27 Dec: "maybe different colour text frame or something? not too eye
+   catching"): a hair of pewter round a large one's, a grand one's a step brighter with a stud at each corner. Pewter
+   means nothing else there: gold is a quest and the Company, red danger, violet new tenants, the guilds have their own */
+export const SIZE_FRAME = ['', '#7d8798', '#aeb8c8'];
+export function sizeFrame(g, x, y, w, h, n){ g.fillStyle = SIZE_FRAME[Math.min(2, n)]; for (const r of [[x, y, w, 1], [x, y + h - 1, w, 1], [x, y + 1, 1, h - 2], [x + w - 1, y + 1, 1, h - 2]]) g.fillRect(...r);
+  if (n > 1) for (const [a, b] of [[x - 1, y - 1], [x + w - 1, y - 1], [x - 1, y + h - 1], [x + w - 1, y + h - 1]]) g.fillRect(a, b, 2, 2); }
+/* a party's second line: who they are, how far, how long the Company would wait at the mouth for them (447), and what coming
+   costs them */
 export const bringLine = c => { const far = c.hours == null || (c.picked && c.hours < .5) ? '' : c.hours < 1 ? 'under an hour away' : `${Math.round(c.hours)} hour${Math.round(c.hours) === 1 ? '' : 's'} away`;
-  return c.can ? [`${c.n} hero${c.n === 1 ? '' : 'es'}`, far, c.word].filter(Boolean).join(', ') : c.why; };
+  const w = Math.round(c.waits || 0), wait = w < 1 ? '' : `you'd wait ${w} hour${w === 1 ? '' : 's'}`;
+  return c.can ? [`${c.n} hero${c.n === 1 ? '' : 'es'}`, far, wait, c.word].filter(Boolean).join(', ') : c.why; };
 /* the word on the dungeon page's own button */
 export const bringLabel = (G, id) => { const B = bringAt(G, id), n = (B ? B.picks.length : 0) + hostedAt(G, id).length; return n ? `WITH YOU: ${n === 1 ? 'ONE PARTY' : 'TWO PARTIES'}` : 'WHO COMES WITH YOU'; };
 export const say = (h, text) => { h.note = {text, t: 0}; h.onGuild && h.onGuild(); };

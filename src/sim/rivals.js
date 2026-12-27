@@ -127,7 +127,7 @@ export const tripsOf = q => (q.trip ? [q.trip] : []).concat(q.out || []);
    and spent dungeons stood for days on the strength of parties already on the road back, and no new one opened there */
 export const rivalBound = (q, id, t) => tripsOf(q).some(T => T.site === id && t < (T.oh != null && T.ih != null ? tripIn(T) + T.ih*HOUR : T.end));
 /* nobody sets out for a short-lived dungeon that closes before they are out of it (as the Rifts always had it) */
-const inTime = (s, done) => riftInTime(s, done) && !(s.dyn && s.until != null && Math.floor(done/DAY) + 1 >= s.until);
+export const inTime = (s, done) => riftInTime(s, done) && !(s.dyn && s.until != null && Math.floor(done/DAY) + 1 >= s.until);
 const crew = (q, T, P) => { T.pid = q.pid = (q.pid || 0) + 1; for (const h of P) h.pt = T.pid; };
 /* the heroes at the hall at t (now, or a raid's hour): not on a party that is still out then */
 export function homeHands(q, t){ const L = tripsOf(q); if (!L.length) return q.heroes;

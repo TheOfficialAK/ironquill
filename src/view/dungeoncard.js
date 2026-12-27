@@ -12,6 +12,7 @@
    Pure: cardLines(run) gives [{text, col, tip, right?}] for hud.js to wrap and draw. */
 import { guardsWatch } from '../sim/dungeoncamp.js';
 import { heatCardLine } from '../sim/heat.js';
+import { redLine } from './redrift.js';
 
 import { wxMods, doorOdds } from '../sim/run.js';
 import { whole } from '../sim/numfmt.js';
@@ -44,6 +45,7 @@ export function cardLines(run){
   out.push({text: `GRADE ${roman(run.grade)}  ·  ${TWR ? 'FLOOR ' + TWR.n : 'DEPTH ' + ((run.floorIdx || 0) + 1)}  ·  ${insideTime(run.t)}`, col: 'gold', tip: 'dungeonFloor', head: true});      /* (412, the user, 19 Dec: a dungeon's levels read "Depth N" in place of "Floor N"); the Unending's storeys keep their floors, the Spire goes up */
   /* no line for where the master waits (it hinted how many floors are left); the Steward's read only on the master's own floor (iq-m5-389) */
   if (!TWR && run.deathmarkOn && run.d && run.d.lastFloor && !run.door && !run.arena && run.finalBoss && run.heroes && masterKnown(run)){ const w = readWord(run); if (w) out.push({text: `The Steward's read on the master: ${w}`, col: 'dim', tip: 'dungeonRead'}); }
+  const rl = redLine(run); if (rl) out.push({text: rl, col: 'red', tip: 'redRift'});      // a Red Rift (sim/redrift.js)
   const ql = questLine(run); if (ql) out.push({text: ql, col: 'gold', tip: 'dungeonQuest'});
   const ch = run.mon && run.mon.champion; if (ch && ch.named && !ch.slain) out.push({text: `Said to lurk here: ${ch.name}`, col: 'dim', tip: 'dungeonNamed'});
   if (run.heat && run.heat.n) out.push({text: heatCardLine(run.heat), col: 'gold', tip: run.heat.rift ? 'rift' : 'heat'});

@@ -32,7 +32,7 @@ const iso = (x, y) => [(x - y)*TW, (x + y)*TH];
 
 /* the field as the ground painter reads a map: floor and water, the floor's kind (sim/scene.js SFK), the fords, the ash */
 const MAPS = new WeakMap();
-/* the country past the field's edge (iq-m5-452): PAST cells more on every side, so the ground runs on under the same painter
+/* the country past the field's edge (iq-m5-450): PAST cells more on every side, so the ground runs on under the same painter
    and never stops at a straight line on black. The roads, the stream and its fords go on out as they left the field, wandering
    a little; the rest is grass, less trampled and burned the farther out; woods stand over it (beyond). View only */
 const PAST = 48, WIDE = new WeakMap();

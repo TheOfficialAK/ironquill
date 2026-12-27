@@ -43,7 +43,7 @@ const vnoise = (x, y, s) => { const x0 = Math.floor(x), y0 = Math.floor(y); let 
 const nz = (x, y, s) => ((Math.imul(x + 31*s, 73856093) ^ Math.imul(y + 17*s, 19349663)) >>> 0) % 1000/1000;
 /* a crater: its shape a height worked out over the ground (a bowl, a rim of thrown earth, no two edges alike) and lit from
    the upper left like everything on the field: the far wall catches the light, the near one lies in shade, the rim is lit
-   on its outer left. Six earth tones with a dither between, so it reads as dug ground and never as rings (iq-m5-452) */
+   on its outer left. Six earth tones with a dither between, so it reads as dug ground and never as rings (iq-m5-450) */
 const EARTH = [[38, 30, 26], [58, 45, 35], [80, 62, 45], [104, 82, 58], [130, 105, 74], [158, 131, 94]];
 function crater(v){ const R = 9 + v*2.6, W = Math.ceil(R*7.6), H = Math.ceil(R*3.8), cx = W/2, cy = H/2, wet = v === 2;
   const dist = (x, y) => { const dx = (x - cx)/(R*2), dy = (y - cy)/R, t = Math.atan2(dy, dx); return Math.hypot(dx, dy)*(1 + .13*Math.sin(t*2 + v*1.7) + .08*Math.sin(t*5 + v*3.1) + (vnoise(x*.09, y*.18, 9 + v) - .5)*.3); };
@@ -165,7 +165,7 @@ export function dressing(F){
   place(16, 'tent', i => { const x = 4 + rr(s, i, 27)*(W - 8); return [x, lineY(1, x) + 7 + rr(s, i, 28)*(F.wall - lineY(1, x) - 16)]; }, {cond: i => rr(s, i, 29) < .3 ? 'burned' : null, fire: .7});
   place(5, 'bigtent', i => { const x = 10 + rr(s, i, 30)*(W - 20); return [x, lineY(1, x) + 12 + rr(s, i, 31)*(F.wall - lineY(1, x) - 22)]; }, {cond: i => rr(s, i, 32) < .25 ? 'burned' : null, fire: 1});
   // the farms that stood here: runs of drystone wall with stretches knocked down, dead and burnt trees, and
-  // rows of stakes set out before both lines (iq-m5-452); clear of the ways, the posts and everything that is walked
+  // rows of stakes set out before both lines (iq-m5-450); clear of the ways, the posts and everything that is walked
   for (let i = 0, got = 0; i < 90 && got < 15; i++){ const x = 8 + rr(s, i, 110)*(W - 24), L = rr(s, i, 111) < .7 ? 0 : 1, y = lineY(L, x) + (L ? 12 : i % 3 ? 9 : -14) + rr(s, i, 112)*16, down = rr(s, i, 113) < .5, n = 5 + Math.floor(rr(s, i, 114)*7); let k = 0; for (let j = 0; j < n; j++){ const X = Math.floor(down ? x : x + j) + .5, Y = Math.floor(down ? y + j : y) + .5; if (rr(s, i*31 + j, 115) < .2 || !stand(X, Y) && !(k && open(X, Y) && !nearWorks(X, Y, 4))) continue; if (F.keep[at(X, Y)]) continue; wrecks.push({x: X, y: Y, m: 'drystone', v: (j % 4) + (down ? 4 : 0), cond: null}); k++; } if (k > 2) got++; }
   for (let i = 0, got = 0; i < 260 && got < 46; i++){ const x = 4 + rr(s, i, 119)*(W - 8), y = rr(s, i, 120) < .55 ? lineY(0, x) - 5 - rr(s, i, 121)*26 : lineY(0, x) + 6 + rr(s, i, 121)*(lineY(1, x) - lineY(0, x) - 12); if (!stand(x, y)) continue; wrecks.push({x, y, m: null, sp: ['f_deadtree', 'f_charred', 'f_deadbush', 'f_deadtree'][Math.floor(rr(s, i, 122)*4)], v: i % 2, cond: null}); got++; }
   for (const L of [0, 1]) for (let i = 0; i < 26; i++){ const x = 5 + (i + rr(s, i, 123 + L)*.6)*(W - 10)/26, y = lineY(L, x) - (L ? 3.4 : 5.2) - rr(s, i, 125 + L)*1.2; if (!open(x, y) || F.keep[at(x, y)] || taken(x, y, 1.6)) continue; wrecks.push({x: Math.floor(x) + .5, y: Math.floor(y) + .5, m: 'chevaux', v: i % 2, cond: null}); }

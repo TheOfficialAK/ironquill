@@ -1,4 +1,4 @@
-/* The Ashfall War, before and after, seen (iq-m5-451, the user, 26 Dec: "please don't forget about the ashfall war and the
+/* The Ashfall War, before and after, seen (iq-m5-450, the user, 26 Dec: "please don't forget about the ashfall war and the
    dragon as well"). Before it: the muster ground outside Highmoor's gate, from the day his host gathers till the war
    begins: those who really ride (sim/ashfall.js warInputs) come in by the road through the first hours, each to ground of
    its own, pitch their tents, drill, see to steel and horses, eat, sit late by the fires. After it, for WARCAMP.days days:

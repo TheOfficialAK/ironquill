@@ -1,4 +1,4 @@
-/* The tower's landings (iq-m5-449; sim/scene.js buildArea hands the map 'landing' here): every scene of a climb between two
+/* The tower's landings (iq-m5-450; sim/scene.js buildArea hands the map 'landing' here): every scene of a climb between two
    floors plays on the stair itself, not on a mountainside. A small round hall in the band's own stone (view/towerring.js draws
    its curved wall and the gaps in it), the stair coming up into it on the near left and going on up on the near right:
      a turn of the stair   after a floor or on the way to the next: the hall bare but for what lies about;

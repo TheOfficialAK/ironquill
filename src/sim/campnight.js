@@ -97,6 +97,7 @@ function pathPt(p, f){ if (!p || !p.length) return null; if (p.length === 1) ret
 export function campNow(g){
   const T = trip(g); if (!T) return null;
   if (T.phase === 'out' || T.phase === 'back'){ const pa = partyAt(g); if (!pa || pa.mode !== 'camp') return null;
+    if (T.waits && siteById(T.site)){ const s = siteById(T.site); return {key: `w:${s.id}:${T.start | 0}`, kind: 'site', at: g.clock || 0, until: Math.max((g.clock || 0) + HOUR, +T.waits || 0), pt: [s.x, s.y], site: s.id, dest: null, from: T.from || null}; }      /* (at a dungeon's mouth, waiting for the parties asked along: sim/bring.js, 447) */
     const legs = T.legs || [], span = Math.max(1, (T.end || 0) - (T.start || 0)), ft = Math.max(0, Math.min(1, ((g.clock || 0) - (T.start || 0))/span)); let li = legs.findIndex(L => L.mode === 'camp' && L.l0 <= pa.f + 1e-6 && pa.f <= L.l1 + 1e-6); if (li < 0) li = 0;
     const L = legs[li] || {t1: ft}, until = Math.max((g.clock || 0) + HOUR, (T.start || 0) + (L.t1 || ft)*span);
     return {key: `r:${T.start | 0}:${li}`, kind: 'road', at: g.clock || 0, until, pt: pathPt(pa.p, pa.f) || [0, 0], site: T.kind === 'contract' ? T.site : null, dest: T.kind === 'contract' ? T.site : T.dest, from: T.from || null}; }
