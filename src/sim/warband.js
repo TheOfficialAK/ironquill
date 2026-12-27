@@ -13,6 +13,8 @@
      together. Seen on the realm map as the Company and the squads always are.
    - Played (3A): on the rival's own hall, built by the Guild Quarter's generator (sim/hallgrid.js) at their size, in their
      colours, by the raid engine (sim/run.js newRaid with `away`): their heroes at home defend it, ours are the raiders.
+     They see the warband on the road and hold their gate as our guild does (27 Dec, hostLine): a line picked to fit what
+     comes, more behind the shelter's door who come out a party at a time if it grows thin, the rest barred in.
      Settled from its seed when the warband sets out, like every scene, and played in step with the clock when it comes,
      watched live or as a replay (the last RAID6.replays kept).
    - Takings (4A): the rules of a raid on us: 15 to 35% of the gold above their safe reserve, 2 to 5 pieces best first, a
@@ -38,9 +40,10 @@ import { allyRiders, ridersDone, mayCoalition, coalitionDone, TOG } from './toge
 import { DAY, HOUR, dayNo, powerAt, rankIndex, gradeOfLevel, renownFor, capRarity, siteById, SITES, gainXp, xpNeed, perLevel } from './realm.js';
 import { northWait } from './northrivals.js';
 import { avgLv, touchRival, standWord, rivalChat, rivalDeed, tripsOf, homeHands } from './rivals.js';
-import { resolveRaid } from './run.js';
+import { resolveRaid, newRaid, raidStep } from './run.js';
 import { RAID_RENOWN_WINS, fixVault } from './vault.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
+import { pickLine, fitted, raidNeed, most, kitOf, worth, LINE } from './defence.js';      // who holds their gate, judged as ours is
 import { makeItem, starterKit } from './items.js';
 import { addToStash, tidy } from './guild.js';
 import { RELICS, gainRelic } from './relics.js';
@@ -64,7 +67,8 @@ export const RAID6 = {
   farm: {days: 28, n: 1},                    // at most one raid on the same guild in four weeks
   scout: {base: 40, wrong: .25, firm: .1, fresh: 2},      // a scout's fee (by the price scale), how often a report is off, with the War Room, days it stays fresh
   band4: {min: 4, max: 12, squads: 2},
-  post: {share: .12, min: 2}, bell: 8,       // a rival hall's watch on post, and up to eight more who answer the bell (as ours, sim/vault.js RAID_TUNE)
+  post: {share: .12, min: 2}, back: 10,       // a rival hall's watch on post, and how many more at the most stand by at the shelter's door, two parties of them (sim/run.js RESERVE)
+  late: .5,                                  // what one of those, or of the vault's watch, is worth to the line, for the Steward's reading: neither is in the fight as it opens
   protect: 2,                                // days both sides are left alone after a raid
   revenge: {from: 2, to: 6},                 // a raided guild may ride back between these days
   truce: {each: 2, days: 42},
@@ -112,9 +116,18 @@ export const rivalExposed = q => Math.max(0, (q.gold || 0) - rivalSafe(q));
 export function outAt(q, t){ const home = new Set(homeHands(q, t)), out = q.heroes.map((h, i) => i).filter(i => !home.has(q.heroes[i])), T = q.trip;      /* (26 Dec: everyone on any of their parties) */
   if ((T && T.end > t) || !awayFromHome(q)) return out;      /* (between trips at their forward camp, or where it stood, their party is not home either: sim/rivalcamps.js) */ return out.concat(q.heroes.map((h, i) => [h, i]).filter(([h]) => home.has(h)).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]).slice(0, 4).map(([, i]) => i)); }
 export function homeAt(q, t){ const out = new Set(outAt(q, t)); return q.heroes.map((h, i) => [h, i]).filter(([, i]) => !out.has(i)); }
-/* their watch: on post, and up to RAID6.bell more who answer the bell (by level) */
-export function watchOf(q, t){ const H = homeAt(q, t).sort((a, b) => b[0].lv - a[0].lv || a[1] - b[1]), post = Math.max(RAID6.post.min, Math.round(q.heroes.length*RAID6.post.share));
-  return {post: Math.min(post, H.length), fight: H.slice(0, post + RAID6.bell), home: H.length}; }
+/* their watch on post, and how many are home */
+export function watchOf(q, t){ const home = homeAt(q, t).length; return {post: Math.min(home, Math.max(RAID6.post.min, Math.round(q.heroes.length*RAID6.post.share))), home}; }
+/* who holds their hall against this warband (27 Dec: the same rule on both sides, sim/defence.js pickLine): their Steward
+   has seen it on the road, so the fewest of those at home who make it a fair fight turn out at the gate, best fitted first
+   in a sound mix, for all our heroes' gear and skills; the best of the rest keep the watch on the vault; RAID6.back more
+   the shelter's door, and come out a party at a time if the line grows thin; everyone else shelters. raiders: what comes,
+   {lv, ltK} each (comes). {line, watch, back, rest}: [name, hero] each, best first */
+const comes = (g, names, more) => names.map(n => ({lv: g.heroes[n].lv || 1, ltK: kitOf(g, n)})).concat(more);
+export function hostLine(q, t, raiders){
+  const E = homeAt(q, t).map(([h, i]) => [h.name || `${q.name.split(' ').pop()} ${h.cls} ${i + 1}`, h]), H = {host: true, clock: t, size: q.heroes.length, heroes: Object.fromEntries(E.map(([n, h]) => [n, {cls: h.cls, lv: h.lv || 1}]))}, of = L => L.map(n => [n, H.heroes[n]]);
+  const P = pickLine(H, E.map(([n]) => n), raidNeed(raiders)), R = fitted(H, P.rest), L = P.line, w = Math.min(watchOf(q, t).post, Math.floor(E.length/4)), W = R.splice(0, w); while (W.length < w && L.length > 3) W.push(L.pop());      /* (few at home: the watch is of the line itself) */
+  return {line: of(L), watch: of(W), back: of(R.slice(0, RAID6.back)), rest: of(R.slice(RAID6.back))}; }
 /* the strength we read a guild by: the level of its best heroes, and ours: the Company's */
 const topLv = q => { const hs = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, 6); return hs.length ? hs.reduce((a, h) => a + h.lv, 0)/hs.length : 0; };
 export function companyLv(g){ const C = fixCompany(g), n = C.members.filter(m => g.heroes[m]); return n.length ? n.reduce((a, m) => a + (g.heroes[m].lv || 1), 0)/n.length : guildLevel(g); }
@@ -166,17 +179,17 @@ const firstBack = (q, t, out) => { const L = out.length ? tripsOf(q).filter(T =>
 /* what the scouts saw (truth now) and what they say (sometimes off) */
 function writeReport(g, q, S){
   const t = g.clock || 0, r = rng(hashSeed('warscout', q.id, S.sent | 0, g.realm.seed)), Wt = watchOf(q, t), out = outAt(q, t), war = ((g.rooms || {}).maproom || 0) >= 4;
-  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, ...firstBack(q, t, out), vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
+  const truth = {home: Wt.home, post: Wt.post, out: out.length, ...firstBack(q, t, out), vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
   const off = r() < (war ? RAID6.scout.firm : RAID6.scout.wrong) ? (r() < .5 ? 'worse' : 'better') : null;      // worse: they are stronger than told; better: weaker
   const k = off === 'worse' ? .7 : off === 'better' ? 1.35 : 1, kv = off === 'worse' ? 1.4 : off === 'better' ? .65 : 1;
-  const said = Object.assign({}, truth, {home: Math.max(1, Math.round(truth.home*k)), fight: Math.max(1, Math.round(truth.fight*k)), vault: Math.round(truth.vault*kv*(.85 + r()*.3))});
+  const said = Object.assign({}, truth, {home: Math.max(1, Math.round(truth.home*k)), vault: Math.round(truth.vault*kv*(.85 + r()*.3))});
   Object.assign(S, {ready: true, day: dayNo(g), seen: t, truth, said, off, src: war ? 'the War Room\'s scouts' : 'the scouts'});
   return S;
 }
 /* a SWORN ally's riders' report on a rival's hall (iq-m5-344, 9A; sim/allyasks.js): fresh and true, free, as the scouts'
    report is kept (W.scouts), its source their riders */
 export function allyReport(g, q, by){ const W = fixWar(g), t = g.clock || 0, Wt = watchOf(q, t), out = outAt(q, t);
-  const truth = {home: Wt.home, post: Wt.post, fight: Wt.fight.length, out: out.length, ...firstBack(q, t, out), vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
+  const truth = {home: Wt.home, post: Wt.post, out: out.length, ...firstBack(q, t, out), vault: rivalExposed(q), hall: hallTier(q), size: q.heroes.length, best: Math.round(topLv(q))};
   return (W.scouts[q.id] = {sent: t, at: t, by: 'ally', ready: true, day: dayNo(g), seen: t, truth, said: Object.assign({}, truth), off: null, src: `${by}'s riders`}); }
 /* a report in words, as the scouts tell it (never saying whether it is right) */
 export function reportLines(g, q, S){
@@ -184,7 +197,7 @@ export function reportLines(g, q, S){
   if (!S.ready) return [`Scouts are on their way to ${seatName(q)}: back ${dateIn(g, S.at)}.`];
   const s = S.said, age = Math.max(0, Math.round(((g.clock || 0) - S.seen)/HOUR)), old = age > RAID6.scout.fresh*24;
   const L = [`${(S.src || 'the scouts').replace(/^./, c => c.toUpperCase())} saw it ${age < 2 ? 'just now' : age < 24 ? `${age} hours ago` : `${Math.round(age/24)} days ago`}${old ? ' (old news by now)' : ''}.`,
-    `${HALL_WORD[s.hall].replace(/^./, c => c.toUpperCase())} by ${seatName(q)}, a guild of ${s.size}. About ${s.home} at home, ${s.post} on watch, perhaps ${s.fight} who would answer the bell.`,
+    `${HALL_WORD[s.hall].replace(/^./, c => c.toUpperCase())} by ${seatName(q)}, a guild of ${s.size}. About ${s.home} at home, ${s.post} on watch. They will see a warband coming and hold their gate against it.`,
     s.parties > 1 ? `${s.out} of them were out in ${s.parties} parties, the first back ${dateIn(g, s.back)}${s.back < (g.clock || 0) ? ' (back by now)' : ''}.` : s.out && s.back == null ? `${s.out} of them were away at their forward camp.` : s.out ? `Their party of ${s.out} was out at ${the(placeName(s.site) || 'a dungeon')}, back ${dateIn(g, s.back)}${s.back < (g.clock || 0) ? ' (back by now)' : ''}.` : 'All of them were at home.',
     `Their vault may hold about ${whole(s.vault)} gold above what is locked away.`];
   return L;
@@ -214,10 +227,11 @@ export function proposeWarband(g, q, skip, o){
 }
 /* how strong the warband reads against the hall (a rough reckoning, never the fight itself): >1 the warband the stronger */
 export function readOdds(g, q, P, S){
-  const t = g.clock || 0, Wt = watchOf(q, t), said = S && S.ready ? S.said : null, fight = said ? said.fight : Wt.fight.length;
-  const theirLv = said ? (said.best || topLv(q)) : topLv(q), us = P.names.reduce((a, n) => a + powerAt(g.heroes[n].lv || 1), 0) + (P.sell ? P.sell.n*powerAt(Math.max(1, guildLevel(g) - 2)) : 0);
-  const them = Math.max(1, fight) * powerAt(Math.max(1, Math.round(theirLv*.92))) * (1.12 + .03*hallTier(q));
-  return us / them;
+  const t = g.clock || 0, said = S && S.ready ? S.said : null, home = said ? said.home : watchOf(q, t).home, p = powerAt(Math.max(1, Math.round((said ? said.best || topLv(q) : topLv(q))*.92)));
+  const sell = P.sell ? Array.from({length: P.sell.n}, () => ({lv: Math.max(1, guildLevel(g) - 2)})) : [], ours = comes(g, P.names, sell), us = P.names.reduce((a, n) => a + worth(g, n), 0) + sell.reduce((a, h) => a + powerAt(h.lv), 0);
+  // the gate as their Steward will hold it (hostLine, by the counts the scouts gave): the line this warband brings out, the vault's watch, and those who would come out behind them
+  const line = Math.min(home, Math.max(LINE.least, Math.min(most({size: q.heroes.length}), Math.ceil(raidNeed(ours)*LINE.fair/100/p)))), watch = Math.min(home - line, Math.max(RAID6.post.min, Math.round(q.heroes.length*RAID6.post.share)), Math.floor(home/4)), back = Math.min(RAID6.back, home - line - watch);
+  return us / (Math.max(1, line + (watch + back)*RAID6.late)*p);      /* (nothing more for its walls: the line is already the one their Steward picks to hold them) */
 }
 export const oddsWord = k => k >= 1.5 ? 'good odds' : k >= 1.1 ? 'fair odds' : k >= .8 ? 'an even fight' : 'long odds';
 /* our heroes as raiders, as they are (iq-m5-363) */
@@ -225,11 +239,13 @@ function raiderOf(g, n){ const h = g.heroes[n], G = h.gear || {};
   return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(G)), k: RAID6.tune, ours: true, sub: h.sub || null, ...JSON.parse(JSON.stringify({loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare}))}; }      /* (path and skills: hero against hero, job 4) */
 /* the raid's inputs at the hour it comes: their hall, their heroes at home, our warband (sim/run.js newRaid) */
 export function raidInputs(g, q, P, at){
-  const hr = Math.floor((at % DAY)/HOUR), night = hr < 6 || hr >= 22, Wt = watchOf(q, at), t = hallTier(q), lv = Math.max(1, Math.round(avgLv(q)));
-  const defenders = Wt.fight.map(([h, i], k) => ({name: h.name || `${q.name.split(' ').pop()} ${h.cls} ${i + 1}`, cls: h.cls, lv: h.lv || 1, xp: 0, perks: [], acumen: Math.min(.9, .5 + (q.know || .4)*.4), traits: [], mood: .1, gear: undefined,
-    post: k < Wt.post ? 'guard' : night ? 'sleep' : 'home', room: k < Wt.post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4]}));
+  const hr = Math.floor((at % DAY)/HOUR), night = hr < 6 || hr >= 22, t = hallTier(q), lv = Math.max(1, Math.round(avgLv(q)));
   const before = fixWar(g).log.filter(l => l.by === q.id && l.ours).length, pct = t >= 3 ? 3 : 0;      /* their built defences as ours (vault.js homeAdvantage): the ward of a hall of tier 3 or more (iq-m5-407: no flat home-ground boost) */
   const raiders = P.names.map(n => raiderOf(g, n)).concat(P.sell ? P.sell.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, sell: true})) : [], (P.allies || []).flatMap(A => A.list.map(s => ({name: s.name, cls: s.cls, lv: s.lv, k: RAID6.tune, ours: true, ally: A.id}))));
+  // who holds the hall against it: the line at the gate, the watch on the vault, the next at the shelter's door
+  const HL = hostLine(q, at, comes(g, P.names, raiders.filter(r => !g.heroes[r.name]))), nl = HL.line.length, nw = nl + HL.watch.length, defenders = HL.line.concat(HL.watch, HL.back).map(([name, h], k) => { const post = k >= nl && k < nw;
+    return {name, cls: h.cls, lv: h.lv, xp: 0, perks: [], acumen: Math.min(.9, .5 + (q.know || .4)*.4), traits: [], mood: .1, gear: undefined,
+      post: post ? 'guard' : night ? 'sleep' : 'home', room: post ? 'vault' : night ? 'barracks' : ['great', 'tavern', 'yard', 'forge'][k % 4], ...(k < nw ? {} : {res: k - nw + 1})}; });
   const em = P.coal && emJoins(g, 'coalition', at);      /* Alastair rides with a coalition (sim/emeritus.js): one more of ours, the hall's defenders steadier for it */
   if (em){ const A = emParty(g); raiders.push({name: A.name, cls: A.cls, lv: A.lv, k: RAID6.tune*EMB.k.dmg, ours: true, emeritus: true}); }
   // their trophy hall (iq-m5-403): the relics on their podiums (ours they took first, the one our raiders go for), the heads
@@ -238,10 +254,12 @@ export function raidInputs(g, q, P, at){
   const tguards = t > 0 ? [1, 2].map(i => ({name: `${q.name.split(' ').pop()} door guard ${i}`, cls: 'knight', lv: tl, k: tk, gear: starterKit(rng(hashSeed('rtguard', q.id, i, g.realm.seed)), 'knight', tl)})) : [];
   return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders, relics: rl, heads: Math.max(1, (q.trophies || []).length), tguards,
     rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge, heads: (q.trophies || []).map(t => ({look: t.look, tier: t.tier, name: t.name})), spoils: S0 ? {cols: guildCols(g).slice(), items: (S0.items || []).length, gold: (S0.gold || 0) > 0, head: !!S0.trophy} : null},      /* (heads: the great beasts' heads on their wall, drawn only, view/rivalhall.js, CG1) */ away: true, ours: true,
+    scouted: true, folk: HL.rest.slice(0, Math.max(4, 14 - HL.back.length)).map(([name, h]) => ({name, cls: h.cls, lv: h.lv})),      /* (their other members at home, who shelter: drawn only, view/rivallife.js) */
     potions: 4, charter: {}, temper: (g.charter || {}).temperament, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)) * (em ? 1 + EMB.foe.coal/Math.max(1, defenders.length) : 1), pct: Math.max(0, Math.min(40, pct))}};
 }
 /* the warband sets out (the player's RIDE, or the Steward's): the Company on the road to the hall's edge, the squads from
-   the hall, the raid settled now from its seed, played when they get there. Returns null, or why not */
+   the hall, the raid settled now from its seed (at once, or a slice a frame while the game is played: warPrep), played
+   when they get there. Returns null, or why not */
 export function launchRaid(g, q, o){
   o = o || {}; const W = fixWar(g), why = whyNot(g, q); if (why && !stolenBy(g, q && q.id)) return why;
   if (!q || !q.alive) return 'That guild is no more.';
@@ -255,35 +273,73 @@ export function launchRaid(g, q, o){
   const cPath = withNights(pathBetween(P.place, seat, g), hourOfClock(t0)), cAt = t0 + legHours(g, cPath)*HOUR;
   const sq = P.squads.map(s => { const raw = pathBetween('hall', seat, g), path = withNights(raw, hourOfClock(t0)); return Object.assign({}, s, {raw, path, arrive: t0 + legHours(g, path)*HOUR}); });
   const at = Math.max(cAt, ...sq.map(s => s.arrive)) + RAID6.stay*HOUR;
-  rivalCall(g, q, P, at);      // their Steward reads the coming raid and calls their party home only if the hall needs it (iq-m5-407)
-  const inputs = raidInputs(g, q, P, at), run = resolveRaid(inputs), res = run.result, end = at + res.time + 2;
+  const inputs = raidInputs(g, q, P, at), call = rivalCall(g, q, P, at), end = at + 2;      // (all the fighting will need, as things stand now; the raid's own length is added to end once it is fought out, rideSettled)
   raidMove(g, P.place, seat, P.company, P.carry, P.stand, `rides with the warband on ${poss(q.name)} hall`, q.id, end);
-  for (const s of sq){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue; const back = withNights(reversePath(s.raw), hourOfClock(end)), bh = legHours(g, back);
-    Q.trip = {raid: q.id, dest: seat, party: s.names.slice(), seed: inputs.seed, start: t0, arrive: s.arrive, done: end, end: end + bh*HOUR, path: s.path, legs: s.path.legs || null, legsB: back.legs || null, pathB: back, settled: true, order: 'raid'}; }
+  for (const s of sq){ const Q = fixSquads(g).list.find(z => z.id === s.id); if (!Q) continue;
+    Q.trip = Object.assign({raid: q.id, dest: seat, party: s.names.slice(), seed: inputs.seed, start: t0, arrive: s.arrive}, wayHome(g, roadBack(g, s.raw), end), {path: s.path, legs: s.path.legs || null, settled: true, order: 'raid'}); }
   if (P.sell) P.sell.used = true;
-  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, allies: (P.allies || []).map(A => ({id: A.id, name: A.name, list: A.list})), coal: !!P.coal, inputs, result: res, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false};
+  W.band = {by: q.id, name: q.name, cols: q.banner.cols.slice(), seat, start: t0, at, end, names: P.names.slice(), company: P.company.slice(), squads: P.squads.map(s => s.id), sell: P.sell ? P.sell.n : 0, allies: (P.allies || []).map(A => ({id: A.id, name: A.name, list: A.list})), coal: !!P.coal, inputs, result: null, report: W.scouts[q.id] ? W.scouts[q.id].off || 'right' : null, by_: o.by || 'you', live: false, pend: {call, back: Object.fromEntries(sq.map(s => [s.id, roadBack(g, s.raw)]))}};
   W.asked[q.id] = t0; W.ask = null;
   for (const A of P.allies || []){ const z = rivalById(g, A.id); if (z) z.helping = end; }      // (an ally's riders are with the warband until it is over)
   feed(g, `«G»'s ${P.coal ? 'coalition' : 'warband'} rides on ${poss(q.name)} hall by ${seatName(q)}: ${listNames(P.company)}${P.squads.length ? ` with ${listNames(P.squads.map(s => mid(s.name)))}` : ''}${P.sell ? ` and ${P.sell.n} sellswords` : ''}${(P.allies || []).length ? `, and riders of ${listNames(P.allies.map(A => A.name))}` : ''}, ${P.size} in all. They should be at the gate ${dateIn(g, at)}.`, {rival: q.id, col: q.banner.cols[0]});
   if (P.coal) emComes(g, 'coalition', q.name, feed);
   touchRival(g, q, -3, 'raid', 'A warband of «G» was seen riding on their hall.');
+  if (!WARPREP.later) warPrep(g, Infinity);
   return null;
 }
+/* a squad's road home from the hall, kept plain so a save holds it, and the squad's times by the hour the raid ends */
+const roadBack = (g, raw) => { const b = reversePath(raw); return {pts: b.slice(), legs: b.legs || null, hours: legHours(g, b)}; };
+function wayHome(g, r, end){ const back = withNights(Object.assign(r.pts.slice(), {legs: r.legs, hours: r.hours}), hourOfClock(end)); return {done: end, end: end + legHours(g, back)*HOUR, legsB: back.legs || null, pathB: back.slice()}; }
+/* The raid worked out while the warband rides (27 Dec: RIDE froze the game for seconds). A raid is a whole fight, and their
+   Steward may play it out three times first, all of it in the frame RIDE was pressed. Now the press keeps everything the
+   fights read (B.inputs, B.pend) and main.js plays them a slice a frame: the same fights from the same inputs and seeds, so
+   the raid ends as it would have at once. Nothing that asks how it ends is reached before it is known: main.js holds the
+   clock short of warEdge, and finishes it there if it is moved on past it. A save holds B.pend, and a load begins the
+   fights again. Tools and checks, which play no frames, work it out at the press (later: false).
+   WARPREP: share and fast, how much of the real time between frames it may take, as a rule and while the clock is held
+   for it, at least ms and at most max a frame; ease, how much of what is left to warEdge the clock may cover in a frame */
+export const WARPREP = {later: false, share: .35, fast: .5, ms: 4, max: 40, ease: .04};
+let JOB = null;      /* (in memory only, for the band it was made for) */
+export function warPrep(g, ms){
+  const B = g && g.realm && g.realm.war && g.realm.war.band, D = B && B.pend; if (!D){ JOB = null; return true; }
+  if (!JOB || JOB.B !== B){ JOB = {B, read: D.call ? 0 : -1, held: 0, called: false, I: null, run: null, n: 0}; if (ms < Infinity) return false; }      /* (the press's own answer is drawn first: laying out their hall, the first slice, is the longest) */
+  const J = JOB, until = performance.now() + ms;
+  for (;;){
+    if (!J.run){ J.I = J.read >= 0 ? Object.assign({}, B.inputs, {seed: hashSeed('rivread', B.by, B.at | 0, J.read) >>> 0}) : J.called ? D.call.inputs : B.inputs; J.run = newRaid(J.I); J.n = 0; }
+    while (!J.run.result && J.n++ < 30000){ raidStep(J.run); if (performance.now() >= until && !J.run.result) return false; }
+    const res = J.run.result || resolveRaid(J.I).result; J.run = null;      /* (resolveRaid: a raid out of steps is closed there) */
+    if (J.read < 0){ JOB = null; rideSettled(g, B, J.called, res); return true; }
+    if (!((res.carried || 0) > 0 || (res.relic !== undefined && !!(res.relic || res.head)))) J.held++;
+    J.read++; if (J.held >= READ_RIVAL.fair || J.held + READ_RIVAL.seeds - J.read < READ_RIVAL.fair){ J.called = J.held < READ_RIVAL.fair; J.read = -1; }      /* (no more played once it is settled: each is a whole raid) */
+  }
+}
+/* the raid known: the band's, and everyone whose time hangs on when it ends */
+function rideSettled(g, B, called, res){
+  const D = B.pend, C = D.call, q = rivalById(g, B.by), T = g.realm.trip, was = B.end; delete B.pend;
+  if (called){ B.inputs = C.inputs; if (q && q.trip && q.trip.start === C.start && q.trip.rc == null){ Object.assign(q.trip, C.trip); q.held = C.held; }
+    feed(g, `${B.name} turn their party back to guard their hall: their Steward has seen «G»'s warband on the road.`, {rival: B.by, col: B.cols[0]}); }
+  B.result = res; B.end = B.at + res.time + 2;
+  if (T && T.raid === B.by && T.raidEnd === was) T.raidEnd = B.end;
+  for (const Q of fixSquads(g).list) if (Q.trip && Q.trip.raid === B.by && Q.trip.start === B.start && D.back[Q.id]) Object.assign(Q.trip, wayHome(g, D.back[Q.id], B.end));
+  for (const A of B.allies){ const z = rivalById(g, A.id); if (z && z.helping === was) z.helping = B.end; }
+}
+/* the moment the raid's end must be known by: the realm's next hour (their party's turn back, everyone's hourly round), or
+   the Company at the hall's edge; Infinity with nothing being worked out */
+export function warEdge(g){ const B = g.realm && g.realm.war && g.realm.war.band; if (!B || !B.pend) return Infinity; const T = g.realm.trip;
+  return Math.min(((g.realm.lastHour ?? Math.floor((g.clock || 0)/HOUR)) + 1)*HOUR, T && T.raid === B.by && T.phase === 'out' ? T.end : Infinity); }
 /* a rival hall's Steward, the same rule as ours (sim/raidcall.js, iq-m5-407, the user, 14 Dec: "the steward will decide the
    right number to call back so its not a wipe. but also to keep it interesting to watch"): our warband is seen riding; he
    plays the raid out READ_RIVAL.seeds times with those who will be at home, and only if the hall would very likely fall
    (fewer than READ_RIVAL.fair held) does he turn their party back, if it is still on its outward road and can be home
    before the warband arrives. A party in its dungeon or too far carries on. No dice: the raid's own seeded fight */
 export const READ_RIVAL = {seeds: 3, fair: 2};
+/* what the call would be, or null when none can be made: the party's turn (trip, held) and the raid's inputs with them at home.
+   The reading itself is played by warPrep */
 function rivalCall(g, q, P, at){
-  const T = q.trip, t = g.clock || 0; if (!T || T.rc != null || T.end <= at || T.start > at || T.oh == null) return null;
-  const heldBy = I => { let k = 0; for (let s = 0; s < READ_RIVAL.seeds && k < READ_RIVAL.fair && k + READ_RIVAL.seeds - s >= READ_RIVAL.fair; s++){ const res = resolveRaid(Object.assign(raidInputs(g, q, P, at), {seed: hashSeed('rivread', q.id, at | 0, s) >>> 0})).result;
-    const took = (res.carried || 0) > 0 || (res.relic !== undefined && !!(res.relic || res.head)); if (!took) k++; } return k; };
-  const before = heldBy(); if (before >= READ_RIVAL.fair) return {before, called: false};      /* (27 Dec: the reading stops once it is settled, two held or two lost of three, as each play-out has its own seed: the same call, a third of the work at most saved; the reworked fights run longer) */
-  const tt = (t - T.start)/HOUR, back = t + (t - T.start); if (tt >= T.oh || back > at) return {before, called: false, late: true};
-  const a = legAt(T.lo, tt / Math.max(.01, T.oh)); Object.assign(T, {rc: tt, rcF: a.l, rcM: a.mode, end: back}); q.held = at + 2*HOUR;
-  feed(g, `${q.name} turn their party back to guard their hall: their Steward has seen «G»'s warband on the road.`, {rival: q.id, col: q.banner.cols[0]});
-  return {before, called: true}; }
+  const T = q.trip, t = g.clock || 0, held0 = q.held; if (!T || T.rc != null || T.end <= at || T.start > at || T.oh == null) return null;
+  const tt = (t - T.start)/HOUR, back = t + (t - T.start); if (tt >= T.oh || back > at) return null;      /* (too late to turn, so nothing to read) */
+  const a = legAt(T.lo, tt / Math.max(.01, T.oh)), trip = {rc: tt, rcF: a.l, rcM: a.mode, end: back}, held = at + 2*HOUR;
+  q.trip = Object.assign({}, T, trip); q.held = held; try { return {start: T.start, trip, held, inputs: raidInputs(g, q, P, at)}; } finally { q.trip = T; q.held = held0; } }
 /* where the warband is: 'ride' (the Company and the squads on the roads), 'live' (in the hall), null with none */
 export function bandNow(g){ const W = g.realm && g.realm.war, B = W && W.band; if (!B) return null; const t = g.clock || 0; return t < B.at ? 'ride' : 'live'; }
 
@@ -477,8 +533,8 @@ export const WAR_TIPS = {
   raidScouts: {title: 'Scouts', what: 'The household\'s scouts, or hired ones, ride to a rival\'s hall and back with what they saw: who is home, who is out on a trip, the watch and what the vault may hold.',
     forWhat: 'A hall is weakest while its party is out on the roads. About one report in four is off, worse or better; the War Room\'s about one time in ten. Nobody says which until the raid.', how: 'SEND SCOUTS on RAIDS AND RANKINGS for a small fee, paid from the war chest first. A report goes stale after two days.'},
   warband: {title: 'The warband', what: 'Who rides: the Company at rest, and up to two squads at home with three fit or more, four to twelve in all, and a sellsword band if one is hired.',
-    forWhat: 'More blades against their watch: about as many as they have gives about an even raid, half again as many good odds.', how: 'PLAN THE RAID on RAIDS AND RANKINGS shows the Steward\'s warband; LEAVE BEHIND keeps a squad at home. Squads on GUARD THE HALL or TRAIN on the Muster board stay at home and can ride.'},
-  raidOdds: {title: 'The Steward\'s reckoning', what: 'How the warband reads against the hall\'s watch by the scouts\' word, in words: long odds, an even fight, fair odds, good odds.', forWhat: 'A guide, never the fight itself: the scouts may be wrong, and the raid is fought out on the hall.', how: 'Scout first, wait for their party to be out, take squads and sellswords.'},
+    forWhat: 'A guild that sees a stronger warband coming turns out a stronger line at its gate, as far as it has the heroes at home.', how: 'PLAN THE RAID on RAIDS AND RANKINGS shows the Steward\'s warband; LEAVE BEHIND keeps a squad at home. Squads on GUARD THE HALL or TRAIN on the Muster board stay at home and can ride.'},
+  raidOdds: {title: 'The Steward\'s reckoning', what: 'How the warband reads against the line their guild can bring to its gate and those who would come out behind it, by the scouts\' word, in words: long odds, an even fight, fair odds, good odds.', forWhat: 'A guide, never the fight itself: the scouts may be wrong, and the raid is fought out on the hall.', how: 'Scout first and wait until many of them are away: the fewer at home, the thinner the line at their gate and the fewer behind it.'},
   sellswords: {title: 'Sellswords', what: 'A band of two to four blades hired for one raid, a little under the guild\'s level. They ride and fight with the warband, then are paid off.', forWhat: 'More hands when the squads are out. Never heroes of the guild: no wages, beds, wounds or XP.', how: 'From rank C: HIRE A BAND on RAIDS AND RANKINGS (WAR CHEST), or HIRE SELLSWORDS while planning. Paid from the war chest first, then the coffers. While RAIDS is THE STEWARD\'S he hires a band when a raid reads short, only out of the war chest.'},
   warchest: {title: 'The war chest', what: 'Gold set aside for raids: scouts and sellswords are paid from it before the coffers.', forWhat: 'Keeps raiding from eating the gold the hall needs.', how: 'PUT IN or TAKE IT OUT on RAIDS AND RANKINGS (WAR CHEST). The Steward fills it only while the Charter\'s RAIDS is THE STEWARD\'S, by the Save Purse.'},
   fort: {title: 'The walls', what: 'The Quarter\'s walls raised to a man\'s height, then a gatehouse and towers, then pits and caltrops in the gate\'s approach, each tier raised by masons over days.',

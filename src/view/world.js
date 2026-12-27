@@ -1061,9 +1061,9 @@ export class WorldView {
       if (run.raid && !run.home && !e.nameTag && !e.emeritus && e.name && ownRing(run, e, foe)) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
       if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.raid && !run.home && e.id != null) this.labels.push({kind: 'hit', x, y, unit: e.id});      // a raid: anyone in it tapped to follow (the user, 11 Nov; iq-m5-203)
-      else if (run.home && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
+      else if (run.home && !run.hosted && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
       else if (!run.home && !run.raid && !run.scene && !run.camp && e.cls && e.maxHp && e.ally == null && (run.heroes || []).includes(e)) this.labels.push({kind: 'hit', x, y, who: e.name});      // one of the party in a dungeon: their card (iq-m5-424)
-      else if (run.home && !run.town && e.staff && !e.away) this.labels.push({kind: 'hit', x, y, npc: e.id});      // someone of the Guild Quarter, tapped: who they are and what they are doing (iq-m5-143)
+      else if (run.home && !run.town && !run.hosted && e.staff && !e.away) this.labels.push({kind: 'hit', x, y, npc: e.id});      // someone of the Guild Quarter, tapped: who they are and what they are doing (iq-m5-143)
       else if (run.town && e.keeps && !e.away) this.labels.push({kind: 'hit', x, y, keeper: e.id, info: {pid: e.person ? e.person.id : null, name: e.name, title: e.title || e.role, svc: e.keeps.svc, bname: e.keeps.name || null}});      // the person in charge of a place: tapped, their card (iq-m5-115, view/keepercard.js)
       if (e.found && now - e.found >= 0 && now - e.found < 2.6){ const k2 = (now - e.found) % .8 / .8; g.strokeStyle = `rgba(255,214,120,${(1 - k2).toFixed(2)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 8 + k2*18, (8 + k2*18)*.5, 0, 0, 7); g.stroke(); }      // a hero just found by tapping their name      // the Company's heroes are named over their heads in the hall and in towns
       if ((!run.home || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars)){ const bx = Math.round(x - w/2), fw = Math.round(w*v), mk = e.boss ? 2 : e.elite ? 1 : 0, BC = g.globalAlpha === 1 ? hpBar(w, fw, foe, mk) : null;
@@ -1154,7 +1154,7 @@ export class WorldView {
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open), SKYL = OPEN && GROUND.on && LK.land || null; curD = d;      // (SKYL: the open country a dungeon under the sky stands in, view/settinglook.js skyLand, 447)
     // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
     // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
-    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && run.raid && run.raid.away && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
+    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && (run.hosted || run.raid && run.raid.away) && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
     WALLART.left = WALLART.budget; if (WST) wallFloor(d);
     const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
     const FLT = WST && !RIV && !NWL && (paveOf(d) || {}).faults;      // (where the wall has given way, view/paving.js)
@@ -1310,7 +1310,7 @@ export class WorldView {
       const bakeBy = run.warming ? performance.now() + run.warming : Infinity, waited = this.pending; this.pending = false;
       // the snow lying on the ground now (iq-m5-336k, view/snowlie.js): by the month, the country and the weather, in steps;
       // a chunk painted with other snow is painted again, the old one shown till the new is done (never a flash)
-      if (GROUND.on) setGroundSnow(d, run.snowAt !== undefined ? run.snowAt : snowNow(d, run.sky, ((homeB || d.kind === 'scene') && !run.raid || !!(run.raid && d._rival && d.snow)) && !d.under && d.map !== 'bivouac'));      /* (a northern guild's hall in its country's snow, R8) */
+      if (GROUND.on) setGroundSnow(d, run.snowAt !== undefined ? run.snowAt : snowNow(d, run.sky, ((homeB && !run.hosted || d.kind === 'scene') && !run.raid || !!((run.raid || run.hosted) && d._rival && d.snow)) && !d.under && d.map !== 'bivouac'));      /* (a northern guild's hall in its country's snow, R8) */
       const snk = GROUND.on ? groundSnowKey(d)*8 + SEASONS.indexOf(SEASON.now) + 1 : 0;      // (the season too: the low things baked with the ground are drawn in it)
       const swn = d.kind === 'scene' || homeB ? 0 : sweptN(run);      /* (a night's camp swept the floor: painted again, the old shown till then) */
       const underSnow = GROUND.on && groundSnowKey(d) > 0 ? dc => SNOWED.test(dc.type) && (!d.sky || d.sky[dc.r*d.W + dc.c]) : null;      // (what lies on the ground is under the snow: leaves, moss, mud, a garden's rows)
@@ -1580,8 +1580,8 @@ export class WorldView {
     // whatever a fallen carrier dropped
     { const RR = (run.siege || run).raid; if (RR && RR.relicMode){ const D = RR.tdoor;      /* (in the living hall its own trophies and podiums stand for the raid's: view/hallsiege.js) */
       if (D) D.cells.forEach((i, n) => { const c = i % d.W, r = Math.floor(i/d.W); if (!exp[i]) return; const [x, y] = S(c + .5, r + .5); add(c + r + .9, () => drawTrophyDoor(g, x, y, D.max ? Math.max(0, D.hp/D.max) : 1, n, now)); });
-      if (RR.headAt && RR.heads > 0 && !run.siege){ const [x, y] = S(RR.headAt[0], RR.headAt[1]); add(RR.headAt[0] + RR.headAt[1], () => drawHeadStand(g, x, y, RR.heads)); }
-      for (const id in run.siege ? {} : RR.pods || {}) if (!(run.relics || []).some(q => q.id === id)){ const [px0, py0] = RR.pods[id], [x, y] = S(px0, py0); add(px0 + py0, () => spr(g, 'pedestal_e', x, y + 6)); }
+      if (RR.headAt && RR.heads > 0 && (!run.siege || run.hosted)){ const [x, y] = S(RR.headAt[0], RR.headAt[1]); add(RR.headAt[0] + RR.headAt[1], () => drawHeadStand(g, x, y, RR.heads)); }
+      for (const id in run.siege && !run.hosted ? {} : RR.pods || {}) if (!(run.relics || []).some(q => q.id === id)){ const [px0, py0] = RR.pods[id], [x, y] = S(px0, py0); add(px0 + py0, () => spr(g, 'pedestal_e', x, y + 6)); }
       for (const p of RR.drops || []){ const [x, y] = S(p.x, p.y); add(p.x + p.y - .05, () => drawDrop(g, p, x, y, now)); } } }
     for (const sp of run.spoils || []){ const [x, y] = S(sp.x, sp.y); add(sp.x + sp.y, () => drawSpoils(g, sp, x, y, now)); }      // a raid's spoils in the winners' trophy hall (iq-m5-403)
     // the trophies (view/hallmap.js trophySpots, iq-m5-335l): boards and plaques on the back walls, the grand piece on the far

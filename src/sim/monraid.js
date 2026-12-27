@@ -15,7 +15,7 @@ import { rankIndex } from './ranks.js';
 import { fixVault, raidRoad, addTrophy, RAID_RENOWN_WINS } from './vault.js';
 import { emComes } from './emeritus.js';
 import { weigh } from './defence.js';
-import { newRaid, raidStep } from './run.js';
+import { newRaid, raidStep, resolveRaid } from './run.js';
 import { wrecksOf } from './wreck.js';
 import { gateDay, companyHours } from './gatebeast.js';
 import { orderByYou } from './muster.js';
@@ -117,16 +117,20 @@ function leadsOf(s, n){ const NF = floorsOf(s), k = rng(hashSeed(s.id, 'lts', 0)
    the defenders are worth, sim/defence.js weigh) */
 export function monNeed(g, P){ return P.horde.match*powerAt(guildLevel(g)); }
 /* ---------------------------------------------------------------- the result worked out ahead, a slice a frame
-   A raid's end is fixed by its inputs, but playing one through at once holds a phone still for seconds. A monster raid
-   begins without its result (R.live.pend) and it is worked out in slices while the raid plays (main.js, ms a frame);
-   whoever needs it sooner (the app closed, time away) has the rest at once. The same steps either way */
+   A raid's end is fixed by its inputs, but playing one through at once holds a phone still for seconds. A raid on the hall,
+   monsters, a guild or the Cult (sim/vault.js startRaid; the last two since 27 Dec), begins without its result (R.live.pend) and it is worked out in slices while the raid plays (main.js, ms a frame);
+   whoever needs it sooner (the app closed, time away) has the rest at once. The same steps either way. A save holds
+   no half-played raid: loaded in the middle of one it is behind the clock (monBehind), and main.js brings it up to now a
+   slice a frame (any: a slice may end behind the raid) before the clock moves on */
 let JOB = null;
-export function monPrep(g, ms){
+const jobOf = L => JOB && JOB.L === L.start && JOB.seed === L.inputs.seed ? JOB : null;
+export function monBehind(g){ const L = ((g.realm || {}).raids || {}).live, J = L && L.pend && jobOf(L); return !!(L && L.pend) && !(J && J.run.t > (g.clock || 0) - L.start); }
+export function monPrep(g, ms, any){
   const L = ((g.realm || {}).raids || {}).live; if (!L || !L.pend){ JOB = null; return true; }
-  if (!JOB || JOB.L !== L.start || JOB.seed !== L.inputs.seed) JOB = {L: L.start, seed: L.inputs.seed, run: newRaid(L.inputs), n: 0};
-  const end = ms === Infinity ? Infinity : performance.now() + ms, now = (g.clock || 0) - L.start; while (!JOB.run.result && JOB.n++ < 30000){ raidStep(JOB.run); if (end !== Infinity && JOB.run.t > now && performance.now() > end) break; }      // (never behind the raid itself: over when it is over, on any machine)
+  if (!jobOf(L)) JOB = {L: L.start, seed: L.inputs.seed, run: newRaid(L.inputs), n: 0};
+  const end = ms === Infinity ? Infinity : performance.now() + ms, now = (g.clock || 0) - L.start; while (!JOB.run.result && JOB.n++ < 30000){ raidStep(JOB.run); if (end !== Infinity && (any || JOB.run.t > now) && performance.now() > end) break; }      // (never behind the raid itself: over when it is over, on any machine)
   if (!JOB.run.result && JOB.n < 30000) return false;
-  L.result = JOB.run.result; L.end = L.start + L.result.time + 2; delete L.pend; JOB = null; return true; }
+  L.result = JOB.run.result || resolveRaid(L.inputs).result;      /* (a raid out of steps is closed there) */ L.end = L.start + L.result.time + 2; delete L.pend; JOB = null; return true; }
 /* ---------------------------------------------------------------- what is left after */
 const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
 /* rooms wrecked: the masons take them one after another, the costliest the longest (k: a lost raid's take them longer, all of them together LOST.most days at the most) */

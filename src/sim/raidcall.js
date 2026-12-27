@@ -18,10 +18,10 @@
    Hooks for G5: READ (its bar), readDefence (any defence party), and plan.read (what was read, for the boards).
    Deterministic: no dice, only the raid's own seeded fight on seeds of the plan. */
 import { says, does, its, itOf, mid } from './squadnames.js';
-import { DAY, HOUR, dayNo } from './realm.js';
+import { DAY, HOUR, dayNo, xpNeed } from './realm.js';
 import { hashSeed } from './rng.js';
 import { homeHands } from './rivals.js';
-import { resolveRaid } from './run.js';
+import { resolveRaid, newRaid, raidStep, raidKnown } from './run.js';
 import { monNeed, SHORT, SLIM } from './monraid.js';      // a horde weighed, not played (24 Dec)
 import { LINE, worth, pickLine, most, raidNeed } from './defence.js';      // what the defenders can really do (27 Dec)
 import { raidDefenders, homeAdvantage, hallTre, vaultTier, wardensAt, warbandSize, RAID_TUNE, jointRaiders, stretched, raidRetinue } from './vault.js';
@@ -54,7 +54,19 @@ export function homeBy(g, q, at){
 /* one call's readings remembered (iq-m5-407): a raid played from the same inputs and seed always ends the same way, so a
    reading the Steward has already played this call (a squad that would change nothing at the gate) is not played again.
    The same answers, sooner: the long checks ran past their time once rival guilds grew stronger and their raids bigger */
-let READ_MEMO = null;
+let READ_MEMO = null, READ_DRY = false;
+/* a reading's inputs as they are remembered: everything but the defenders' moods and experience, which move a hair with every
+   second of the clock and are kept beside it. ok: how far each could have stood from what was played and changed nothing */
+const readKey = input => ({key: JSON.stringify({...input, defenders: input.defenders.map(d => ({...d, mood: 0, xp: 0}))}), own: input.defenders.map(d => [d.mood, d.xp])});
+const near = (a, b, d) => a === b || a != null && b != null && Math.abs(a - b) < d;
+const known = (memo, k) => (memo.get(k.key) || []).find(e => k.own.every(([m, x], i) => near(m, e.own[i][0], e.ok ? e.ok[i][0] : 0) && near(x, e.own[i][1], e.ok ? e.ok[i][1] : 0)));
+const keep = (memo, k, won, ok) => { const L = memo.get(k.key) || []; L.push({own: k.own, won, ok}); memo.set(k.key, L); return won; };
+function reading(input){
+  if (!READ_MEMO) return !!resolveRaid(input, {wonOnly: true}).result.won;
+  const k = readKey(input), e = known(READ_MEMO, k); if (e) return e.won;
+  if (READ_DRY) throw {want: input, k};      /* (not played yet: readAhead plays it) */
+  return keep(READ_MEMO, k, !!resolveRaid(input, {wonOnly: true}).result.won);
+}
 /* cur: the reading so far; the same defenders again are not played out, they would change nothing (raidCallRead passes them over) */
 export function readDefence(g, P, home, guard, cur){
   const q = raidParty(g, P); if (!q || !q.heroes || q.heroes.length < 3) return {p: 1, n: 0, defenders: []};
@@ -73,9 +85,7 @@ export function readDefence(g, P, home, guard, cur){
   /* (two that went the same way settle it, held or lost: the third could not change what he does, so he plays it only when they differ) */
   for (let k = 0; k < READ.seeds && held < READ.fair && k - held <= READ.seeds - READ.fair; k++){ played++; const n = J ? Math.max(RAID_TUNE.min, most - (k % 2)) : Math.max(Math.min(q.heroes.length, RAID_TUNE.min), most - (k % 2));
     const input = clone(Object.assign({}, base, {seed: hashSeed('raidread', q.id, P.at | 0, k) >>> 0, raiders: band(n)}));
-    const key = READ_MEMO && JSON.stringify(input); let won = key != null && READ_MEMO.has(key) ? READ_MEMO.get(key) : undefined;
-    if (won === undefined){ won = !!resolveRaid(input, {wonOnly: true}).result.won; if (key != null) READ_MEMO.set(key, won); }
-    if (won) held++; }
+    if (reading(input)) held++; }
   return {p: held / played, held, n: played, defenders, most};
 }
 /* the squads he could call, in the order he would: the best fitted first (what its heroes are worth), one that comes home anyway before one he must turn back when they are near alike */
@@ -87,7 +97,41 @@ const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length
 function feed(g, text, o){ const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }
 /* the Steward's call, once a plan is made (from sim/squads.js squadsHour, the hour after the scouting); recall: the
    squads' own turn-back. Writes plan.read {held, n, before, called, late, yours} and sets q.raidCall */
-export function raidCall(g, P, recall){ READ_MEMO = new Map(); try { return raidCallRead(g, P, recall); } finally { READ_MEMO = null; } }
+export function raidCall(g, P, recall){ READ_MEMO = AHEAD && AHEAD.P === P ? AHEAD.memo : new Map(); AHEAD = null; try { return raidCallRead(g, P, recall); } finally { READ_MEMO = null; } }
+/* The readings played before he needs them (27 Dec, the user, of the pause when he weighs a raid: "ok"): each is most of a
+   raid, and he may play a dozen in the one hour, which held the game for up to a minute. main.js plays them a slice a frame
+   through the hour between the scouting and the reading, in the order he asks for them: on `eve`, a copy of the guild as his
+   hour will find it, he reads until he wants one not played yet, that one is played, and so on until he wants none. The clock
+   eases down short of his hour while any are left (readEdge), and at the hour itself (due) he reads once more on a copy of
+   the guild as it stands then: whatever that still wants is played before the hour goes on, so his own reading, on the
+   guild itself, finds every answer there and decides as ever.
+   Between the two, what moves with every second is the defenders' moods and experience. A fight reads a mood against two
+   marks (sim/run.js acu, and the blow of a hero in high spirits) and experience against the next level, and moves both by
+   steps that never carry two starts further apart: so a fight played ahead notes how near each came to a mark, and its
+   answer stands for a defender who starts closer than that to the one who was played, else it is played again. Nothing of
+   it is kept in the save: a load begins them again */
+let AHEAD = null;      /* {P, memo, job, done}: in memory only, for the plan it was made for */
+const unread = g => { const P = ((g.realm || {}).raids || {}).plan; return P && !P.read && !P.mon && (g.clock || 0) < P.at && ((g.squads || {}).list || []).length ? P : null; };
+const MARKS = {mood: (h, v) => Math.min(Math.abs(v - .55), Math.abs(v + .55)), xp: (h, v) => Math.min(Math.abs(v - xpNeed(h.lv)), Math.abs(v - xpNeed(h.lv + 1)))};
+function watched(h, k){ let v = h[k], d = MARKS[k](h, v); Object.defineProperty(h, k, {get: () => v, set: z => { v = z; d = Math.min(d, MARKS[k](h, z)); }, enumerable: true, configurable: true}); return () => d*.999; }
+/* a raid just begun, its defenders watched as it is played; what is given back says how far each could have stood */
+export function watchOwn(run, D){ const W = D.map((d, i) => { const h = run.heroes[i]; return h && h.name === d.name && d.mood != null && d.xp != null ? [watched(h, 'mood'), watched(h, 'xp')] : null; }); return () => W.map(o => o ? o.map(f => f()) : [0, 0]); }
+export function readAhead(g, ms, eve, due){
+  const P = unread(g); if (!P){ AHEAD = null; return true; }
+  if (!AHEAD || AHEAD.P !== P) AHEAD = {P, memo: new Map(), job: null, done: false};
+  const A = AHEAD, until = performance.now() + ms; if (A.done && !due) return true;
+  for (;;){
+    if (!A.job){ const G = eve(); READ_MEMO = A.memo; READ_DRY = true;
+      try { raidCallRead(G, G.realm.raids.plan, () => {}); A.done = true; return true; } catch (e){ if (!e || !e.want) throw e; A.job = e; } finally { READ_MEMO = null; READ_DRY = false; }
+      const J = A.job; J.n = 0; J.run = newRaid(J.want); J.ok = watchOwn(J.run, J.want.defenders); }
+    const J = A.job; let won = null;
+    while (won === null && J.n++ < 30000){ raidStep(J.run); won = raidKnown(J.run); if (won === null && performance.now() >= until) return false; }
+    keep(A.memo, J.k, won === null ? !!resolveRaid(J.want, {wonOnly: true}).result.won : won, J.ok()); A.job = null;      /* (out of steps: closed there) */
+    if (performance.now() >= until) return false;
+  }
+}
+/* the hour he reads it, while any reading is left to play: the clock eases down short of it (main.js hallTime) */
+export const readEdge = g => { const P = unread(g); return P && !(AHEAD && AHEAD.P === P && AHEAD.done) ? ((g.realm.lastHour ?? Math.floor((g.clock || 0)/HOUR)) + 1)*HOUR : Infinity; };
 /* a horde (sim/monraid.js): weighed, not played out; the Company is never called. Squads come home, best fitted first, until
    the line that will hold the gate (sim/defence.js pickLine) makes it a fair fight, and no more */
 function monCallRead(g, P, recall){

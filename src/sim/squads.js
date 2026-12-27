@@ -375,12 +375,16 @@ export function stewardJobs(g){
     on[d] = (on[d] || 0) + 1;
     if (d !== h.duty){ h.duty = d; h.dutyBy = 'steward'; } }
 }
-export function squadsHour(g, know){
-  const R = g.realm, S = fixSquads(g), hr = Math.floor((g.clock || 0) / HOUR), r = rng(hashSeed('squads', hr, R.seed));
-  let settled = false;
+function squadsFirst(g, S, hr, r){
   if (hr % 24 === 6) stewardJobs(g);      /* the Steward's jobs for heroes in no squad (CQ4b) */
   form(g, r);
   if (hr % 24 === 6 || S.list.some(q => q.steward == null)) stewardOrders(g);      // the Steward's standing orders, each morning and for a new squad (iq-m5-173)
+}
+/* the hour as the Steward will find it when he weighs a raid (sim/raidcall.js readAhead), on a copy of the guild */
+export function squadsEve(g){ const S = fixSquads(g), hr = Math.floor((g.clock || 0) / HOUR); squadsFirst(g, S, hr, rng(hashSeed('squads', hr, g.realm.seed))); return g; }
+export function squadsHour(g, know){
+  const R = g.realm, S = fixSquads(g), hr = Math.floor((g.clock || 0) / HOUR), r = rng(hashSeed('squads', hr, R.seed));
+  let settled = false; squadsFirst(g, S, hr, r);
   // a raid scouted: the Steward reads the defence and calls home just enough squads (iq-m5-197, the user's point 7; until
   // then every squad on its outward road turned back, and none called in time from anywhere else); the call ends after
   // the raid and its two days of protection

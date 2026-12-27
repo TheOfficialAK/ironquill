@@ -4507,6 +4507,7 @@ export function newRaid(o){
     charter: Object.assign({}, CHARTER, o.charter || {}), bonds: Object.assign({}, o.bonds || {}), memory: [], bb: [], notables: [], focus: {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d,
     explored: L.explored, visible: new Uint8Array(d.W*d.H).fill(1), tags: hallTags(L)};
+  Object.defineProperty(run, 'quarter', {value: L});      // (the hall as laid out, for the view: view/rivallife.js; never read here)
   run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.trail = []; run.heading = [0, -1]; run.order = [];
   run.raid.loot = P.loot;
   const r = run.r, spotIn = (room, i) => { const R0 = L.rooms[room], R = R0 && (R0.tier > 0 || room === 'great' || room === 'court') ? R0 : L.rooms.great;
@@ -4633,7 +4634,7 @@ function turnOut(run){
     if (!at) continue; h.x = h.px = at[0]; h.y = h.py = at[1]; h.home = at; h.post = stand === 'gate' ? 'gate' : 'stand'; h.stand = stand; h.turn = true; h.facing = 1; h.resp = 0;
     if (stand === 'gate') h.back = hallAt(nd.hall++) || at; }
   R.alarm = 0; R.scouted = true;
-  logLine(run, `The scouts were right: ${(R.rival && R.rival.name) || 'raiders'} on the road, and the guild is out at the gate to meet them.`, 'warn');
+  logLine(run, R.host ? `${R.host.name} saw the warband on the road: they are out at their gate to meet it.` : `The scouts were right: ${(R.rival && R.rival.name) || 'raiders'} on the road, and the guild is out at the gate to meet them.`, 'warn');
   const sp = run.heroes.filter(h => h.turn && !h.warden), rr = run.heroes.find(h => h.rear);
   if (sp.length) bubble(run, sp[0], run.br.pick(inPlace(run, sp[0], WARD_SAY.turnout, 'ward')), 2.4);
   if (rr) R.rearSay = rr.id;
@@ -4795,7 +4796,7 @@ function monRaider(run, f){
   if (w.work >= w.need){ w.done = true; run.events.push({type: 'wrecked', room: f.at, x: w.x, y: w.y}); logLine(run, `The ${w.name} is wrecked.`, 'bad'); } }
 /* another guild's house kit (iq-m5-276, sim/rivalhall.js): the cut of its armour and helms and its cloak, on everyone of
    its hall alike; look only (sim/armourtype.js: no number reads a piece's type) */
-function houseKit(h, H){ const G = h.gear || {};
+export function houseKit(h, H){ const G = h.gear || {};
   for (const sl of ['chest', 'helm', 'gloves', 'boots']){ const it = G[sl]; if (!it || !it.kind) continue; const t = sl === 'helm' ? (H.helm || {})[it.kind] : H[it.kind]; if (t){ it.at = t; it.atHouse = true; } }
   h.houseCloak = H.cloak || null; }
 /* the room plates the hall view shows, for the raid's replay */
@@ -5160,8 +5161,9 @@ const raidHeld = run => { const R = run.raid; return !R.relicMode && R.retreat &
 /* opts.wonOnly: only whether the hall holds is wanted (the Steward's play-outs, sim/raidcall.js), so the fight stops the
    moment it is lost for good; the answer is the same as playing it out (iq-m5-407: the play-outs were most of the long
    checks' time) */
+export const raidKnown = run => run.result ? !!run.result.won : run.raid.mon ? null : raidLost(run.raid) ? false : raidHeld(run) ? true : null;      /* (held, lost, or null: not yet settled) */
 export function resolveRaid(o, opts){ const run = newRaid(o); let n = 0;
-  if (opts && opts.wonOnly){ while (!run.result && n++ < 30000){ raidStep(run); if (run.result) break; if (run.raid.mon) continue; if (raidLost(run.raid)) return {result: {won: false}, early: true}; if (raidHeld(run)) return {result: {won: true}, early: true}; } if (!run.result) finishRaid(run); return run; }
+  if (opts && opts.wonOnly){ while (!run.result && n++ < 30000){ raidStep(run); if (run.result) break; const won = raidKnown(run); if (won !== null) return {result: {won}, early: true}; } if (!run.result) finishRaid(run); return run; }
   while (!run.result && n++ < 30000) raidStep(run);      /* (30000 steps: room for the away raid's longer clock, BLOW.awayClock) */ if (!run.result) finishRaid(run); return run; }
 /* ------------------------------------------------------------------ an event on the road, played out (sim/scene.js)
    A scene is settled from its own seed when the Company sets out (sim/events.js), like a raid: the view replays it in

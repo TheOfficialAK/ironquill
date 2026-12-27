@@ -7974,3 +7974,72 @@ Faults earlier builds' long play-throughs noted and nobody owned, each checked f
 - **Large dungeons on the map** (the user: "a bit too literal", then "maybe different colour text frame or something? not too eye catching"): LARGE and GRAND are gone from the label. A large dungeon's name stands in a thin pewter frame, a grand one's in a brighter one with a stud at each corner; the entrance is as it was (`src/view/bringsheet.js sizeFrame`, `src/view/hud.js`). Its page and the next stop list keep the word.
 - **A foe turning on a busy frame** (449). One drawn as a single cloth from before and on two legs from behind had its legs handed on as one with no picture: its feet were gone that moment, and a flash or frost on it stopped the frame. The legs go by the side still shown (`view/rig.js rigDraw`; `tools/police/onebody423run.mjs` turns every one on a busy frame).
 - **A solid white figure beside a hero** (449). An afterimage, or a Phantom's two images, was added light a layer of clothes at a time, so a well dressed hero's came out white. It is one see-through figure in the skill's colour with its own light and shade (`gfx/draw.js figTint`; `tools/police/skillfx98.mjs`, `shape449run.mjs`). It was taken for the warlock's fiend, which draws as it should.
+
+## Another guild's hall lived in while we raid it (27 Dec, view only)
+The user: "i just meant raids on enemies or rivals also has the same realism of me being attacked"; no visits in peace.
+`src/view/rivallife.js`. Before it a rival's hall held its defenders at their posts and nobody else, in a flat gloom whatever
+the hour, and the picture closed four seconds after the last blow. Now `HostLife` runs our own living hall's code over a
+stand-in guild made from the raid's inputs: its other members at home (`warband.js raidInputs` `folk`, at most 14; older
+replays have none), its household and beasts, in bed, at table or at work by the raid's own hour, under that hour's light,
+weather and snow. A defender is found where the raid has them, so nobody is in two places. With the alarm (at once where the
+treasure room has a ward) whoever fights is at it and the rest run for the shelter; after the result they come out, the
+nearest kneel by the fallen, and the view holds 14 seconds (up to 22 while somebody is still running to them). Our own hall behind it keeps the pace of any hall off the screen.
+- The raid is the same to the last number with the view on or off, and nothing is saved but `folk`.
+- Left as they were: rooms wrecked (only monsters wreck them, on either side), the Cult's strongholds (dungeons with a master
+  of their own, never halls).
+- Its gate, below, is a change to the raid itself and a commit of its own.
+- Check `tools/police/rivallife.mjs` and its canary.
+## A rival's gate held as ours is (27 Dec, changes the raid)
+The same ask, and the standing rule of the same rules on both sides. Before it a rival's hall was taken unawares: its post and
+a few called by the bell fought where they stood, whoever rode on it. Now their people see the warband on the road, as ours
+do (`sim/warband.js hostLine`, `raidInputs` `scouted`): by `sim/defence.js pickLine`, the fewest of those at home who make it
+a fair fight for our heroes' gear, skills and levels stand in the half circle at the gate, never more than half the guild
+unless too few would hold it; the best of the rest watch the vault; up to ten keep the shelter's door and come out a party
+at a time as the line thins; everyone else shelters. The raid's rules are untouched (`run.js turnOut`, `reserves` are ours).
+- The Steward's reading (`readOdds`) counts that gate, from the scouts' report or what is known, and our own by gear and skills
+  (`worth`): about as before at a small or half-empty hall, harder at a full one, and a fight reads even about where played
+  raids turn (the line is already the one picked to hold the hall, so nothing more is added for its walls).
+- Bands on the road when the build comes, and replays kept from before, play as they were settled (no `scouted` in their inputs).
+- An older fault met here: watching a raid laid the great hall's long tables on the very grid the raid was fought on
+  (`view/hallmap.js raidDressing`), so a raid or a replay on screen could end otherwise than it was settled. Its cells are left alone.
+- Check `tools/police/raid276.mjs gate` and its canary; `tools/police/rivallife.mjs` plays one hall warned and one unawares.
+## RIDE never holds the game (27 Dec, changes no raid)
+Pressing RIDE fought the whole raid out in that one frame, and up to three more first when the rival had a party out that
+its Steward might call home: seconds with nothing drawn, longer with every build that makes a raid longer. Now the press
+keeps all that the fights read (`sim/warband.js launchRaid`: the band's `inputs`, and `pend`: the call that could be made and
+the squads' roads home) and `warPrep` plays the same fights a slice a frame (`main.js`, `WARPREP`: about a third of the time
+between frames). Same inputs and seeds, so the raid, the takings, the call and every time after it are what they were.
+- **Known in time:** nothing asks how a raid ends before the realm's next hour or the Company at the hall's edge (`warEdge`). The clock
+  eases down short of that moment and never stands still; time skipped, and time away behind its cover, finish it first.
+- **Saved half way:** the save holds `pend`, and a load begins the fights again from it. Bands saved before this have no `pend`.
+- **After the press:** new gear, a hero let go or a changed Charter alters nothing, as before: the fights read the copy.
+- **A party called home** is seen to turn once the reading is done, moments after RIDE; it is home at the hour it would have been.
+- No reading is played when their party could no longer turn or be back in time: it changed nothing and cost up to three raids.
+- The Steward's own rides and coalitions go the same way. A second RIDE is refused as ever; a warband cannot be called off.
+- Tools and checks, which draw no frames, work it out in the press (`WARPREP.later` false).
+- Check `tools/police/ride448.mjs` (sim) and its canary.
+## A raid on the hall never holds the game (27 Dec, changes no raid)
+A guild's raid on our hall, joint or not, and the Cult's was fought out whole in the hour it began: seconds with nothing
+drawn, the more so with many at home. Hordes and great beasts already began without their end (`sim/monraid.js monPrep`); now
+every raid on the hall does (`sim/vault.js startRaid`: `R.live.pend`). The same inputs, seed and steps, and it settles at the same moment.
+- **While it plays** its end is worked out ahead, 5 ms a frame; when it is watched, only as far as it is seen, so the frames go to the fight.
+- **Saved half way:** a save holds the raid's inputs and no half-played fight. Loaded, it is behind the clock (`monBehind`), and
+  `main.js` brings it up to now a slice a frame, behind the start page or the raid's own cover, before the clock moves on. Hordes too.
+- **Time away:** a raid under way, or one that begins meanwhile, is played a slice a frame behind the cover.
+- Raids under way in saves from before hold their end already and settle by it.
+- What the defenders are is copied as the raid begins: gear changed, a trait earned or a hero let go meanwhile alters nothing, as before.
+- Check `tools/police/ride448.mjs` `hall` (sim) and its canary.
+## The Steward weighs a raid without holding the game (27 Dec, changes no decision)
+The hour after a guild's raid, joint or not, or the Cult's is scouted he plays it out as it will come, again with each squad he
+might call: up to a dozen fights in one frame, the game standing for as long. Hordes and great beasts he only weighs, and never did.
+- **Played ahead** (`sim/raidcall.js readAhead`, `main.js`): through the hour before, on a copy of the guild as his hour will find
+  it, he reads until he wants a fight not played yet; it is played a slice a frame, as RIDE's is, and so on until he wants none. The
+  clock eases down short of his hour while any are left (`readEdge`). At his hour he reads once more on the guild as it stands,
+  and what that still wants is played before the hour begins (`held`), so he decides from the same answers as ever.
+- **Moods and experience** move with every second. A fight reads a mood only against two marks and experience only against the next
+  level, so each fight played ahead notes how near any defender came to one, and stands for him only within that; else it is played
+  again. A new place in a fight that reads a mood or experience some other way fails the check `own`: widen `MARKS`.
+- **Orders given meanwhile**, a squad home or a hero hurt: he reads the guild as it is at his hour, never as it was.
+- **At midnight** the day's own changes come first and most of the readings are played then, the clock standing while the screen lives.
+- **Saved half way** nothing of it is kept and a load begins again. **Time away** plays it behind the cover; time skipped, and tools, at once.
+- Check `tools/police/ride448.mjs` `read` and `own` (sim) and its canary.
