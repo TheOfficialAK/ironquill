@@ -7825,6 +7825,20 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 - Two great casts at once (an older fault, mended by 446's work): the later gives way to the first with places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - 441's last mends, not written down before: from level 38 a contract teaches our own heroes a twentieth less; a squad called to a hunt from inside a dungeon brings all its own (`sim/squadway.js setWay`, held by `tools/police/bonds332.mjs`).
 
+## Skills and monsters reworked (448)
+The design of 15 Dec, brought up to 447's game. **Skills:** 85 of the 271 do a different job, so no two in a calling do the
+same thing; their ids are kept, so saves load as before. Twelve new kinds (`sim/run.js rareCast`: hook, shockwave, cleanse,
+weaken, detonate, brand, reflect, flurry, blood price, trap, tempo, rescue), the same for heroes and foes, no dice; 42 new
+looks (`view/spellbook.js`), each kind's own move drawn on top and what lasts kept drawn (`view/reworkfx.js`). **Paths:** every
+one of the 18 marks all of its calling's own ten skills (`sim/subriders.js RIDE`), said on the card where a path is chosen.
+**Monsters:** a tenth more health and harder blows (`sim/run.js MON_UP`; another guild's heroes keep the heroes' rules); the
+eight first families each with a trick of its own, paid for in its slot (`sim/basefoes.js`); masters of five of them a move of
+their own. **Fights:** a front fighter in reach holds a foe, and leaving one costs a parting blow (`ENGAGE`); blades look
+for the shooters at the back. A rival Steward's read of a coming raid stops once it is settled (`sim/warband.js rivalCall`).
+The summary of time away is as it was: real contracts at level read the same with the rework. The pace guard's game 4100
+has its renown on day 300 stored again at 8,418, at the user's word (27 Dec: "Yes, accept it"); nothing else stored.
+Left for later: a caster's blasts shaped by element, a mark for every elite's affix, a master's rite and ground by element.
+
 ## Props that read at a glance (447, looks only)
 Every prop was looked at at iPhone 16 Pro size and 46 that read as something else were redrawn (barrels, armour stands,
 saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools/art/readable447.mjs`, laid by
