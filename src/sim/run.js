@@ -4372,6 +4372,7 @@ export function newRaid(o){
     charter: Object.assign({}, CHARTER, o.charter || {}), bonds: Object.assign({}, o.bonds || {}), memory: [], bb: [], notables: [], focus: {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d,
     explored: L.explored, visible: new Uint8Array(d.W*d.H).fill(1), tags: hallTags(L)};
+  Object.defineProperty(run, 'quarter', {value: L});      // (the hall as laid out, for the view: view/rivallife.js; never read here)
   run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.trail = []; run.heading = [0, -1]; run.order = [];
   run.raid.loot = P.loot;
   const r = run.r, spotIn = (room, i) => { const R0 = L.rooms[room], R = R0 && (R0.tier > 0 || room === 'great' || room === 'court') ? R0 : L.rooms.great;
@@ -4660,7 +4661,7 @@ function monRaider(run, f){
   if (w.work >= w.need){ w.done = true; run.events.push({type: 'wrecked', room: f.at, x: w.x, y: w.y}); logLine(run, `The ${w.name} is wrecked.`, 'bad'); } }
 /* another guild's house kit (iq-m5-276, sim/rivalhall.js): the cut of its armour and helms and its cloak, on everyone of
    its hall alike; look only (sim/armourtype.js: no number reads a piece's type) */
-function houseKit(h, H){ const G = h.gear || {};
+export function houseKit(h, H){ const G = h.gear || {};
   for (const sl of ['chest', 'helm', 'gloves', 'boots']){ const it = G[sl]; if (!it || !it.kind) continue; const t = sl === 'helm' ? (H.helm || {})[it.kind] : H[it.kind]; if (t){ it.at = t; it.atHouse = true; } }
   h.houseCloak = H.cloak || null; }
 /* the room plates the hall view shows, for the raid's replay */

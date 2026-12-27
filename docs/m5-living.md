@@ -7833,3 +7833,17 @@ party nears, at the latest in the sim's own opening beat (`rousing`). The lair h
 own that go out with its master. After the win each victor does something of their own for the seconds before the close.
 Nothing is saved, no line is added (the talk at the lair's door already covers it), no number of the sim is touched: the
 same contracts end alike with the module read every tick and without it. Work a frame level with the build before.
+
+## Another guild's hall lived in while we raid it (27 Dec, view only)
+The user: "i just meant raids on enemies or rivals also has the same realism of me being attacked"; no visits in peace.
+`src/view/rivallife.js`. Before it a rival's hall held its defenders at their posts and nobody else, in a flat gloom whatever
+the hour, and the picture closed four seconds after the last blow. Now `HostLife` runs our own living hall's code over a
+stand-in guild made from the raid's inputs: its other members at home (`warband.js raidInputs` `folk`, at most 14; older
+replays have none), its household and beasts, in bed, at table or at work by the raid's own hour, under that hour's light,
+weather and snow. A defender is found where the raid has them, so nobody is in two places. With the alarm (at once where the
+treasure room has a ward) whoever fights is at it and the rest run for the shelter; after the result they come out, the
+nearest kneel by the fallen, and the view holds 14 seconds. Our own hall behind it keeps the pace of any hall off the screen.
+- The raid is the same to the last number with the view on or off, and nothing is saved but `folk`.
+- Left as they were: rooms wrecked (only monsters wreck them, on either side), the Cult's strongholds (dungeons with a master
+  of their own, never halls), and who holds a rival's gate and where they stand, which would change how raids are won.
+- Check `tools/police/rivallife.mjs` and its canary.

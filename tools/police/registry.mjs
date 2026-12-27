@@ -283,6 +283,7 @@ import * as L424 from './light424.mjs';      // no hard edge in a dungeon's ligh
 import * as M424 from './mist424.mjs';      // the mist lies in banks, never one picture in rows (iq-m5-424)
 import * as SW431 from './scenewhole431.mjs';      // a watched scene drawn whole, the interface kept whatever fails (431)
 import * as AF from './awayfight.mjs';      // a watched fight left for another app and come back to
+import * as RVL from './rivallife.mjs';      // another guild's hall lived in while our warband raids it (27 Dec)
 import * as RF425 from './raid425.mjs';      // a raid's numbers by their fighters, its ground whole as it opens (iq-m5-425)
 import * as BR438 from './bring438.mjs';      // parties brought along, and large dungeons truly large (26 Dec)
 import * as GPERF from './guildperf.mjs';      // every guild's figures counted the same way (26 Dec)
@@ -358,7 +359,7 @@ export function registry(o = {}){
     ['data', 'the new places (iq-m5-426)', () => NP426.data()],
     ['data', 'a lost dungeon costs renown (430)', () => LO430.data()],
     ['data', 'the map\'s taps and clouds: the row pans, no box, no straight cut', () => MT432.check()],
-    ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()], ['sim', 'the forward camp lasts, no raid calls the Company home', () => CL427.sim()], ['world', 'the forward camp grown, its pieces placed', () => CL427.world()],
+    ['data', 'a raid\'s numbers and ground (iq-m5-425)', () => RF425.data()], ['sim', 'the forward camp lasts, no raid calls the Company home', () => CL427.sim()], ['world', 'another guild\'s hall lived in while it is raided', () => RVL.data()], ['world', 'the forward camp grown, its pieces placed', () => CL427.world()],
     ['data', 'walking figures never lose their legs (iq-m5-407)', () => LEG414.check()],
     ['data', 'a monster\'s body in one piece, in every frame (423)', () => ONE423.check()],
   ['data', 'a glowing outline lines up with its piece (iq-m5-408)', () => GLOW408.check()],
