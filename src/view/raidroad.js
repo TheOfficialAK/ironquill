@@ -11,7 +11,7 @@ import { HOUR } from '../sim/realm.js';
 import { findPath } from '../sim/path.js';
 import { laneMid } from './ground.js';
 
-export const RAIDROAD = {on: true, walk: 1.9, off: 2.3, far: 220, close: 5, lane: .42, run: 4.4, prelude: 15, ms: 1, soon: 5, lead: 45};      // tiles a second up the road and away down it; the row the road is walked from and to (past any picture of the hall); how far from their places they spread out from the road's width, and that width; the fastest anyone comes up it, behind their time; how long before the first blow a raid watched again opens (s); ms a frame, and that while little is known, and how far ahead (s) a horde's next wave is looked for
+export const RAIDROAD = {on: true, walk: 1.9, off: 2.3, far: 220, close: 5, form: 14, rank: 1.25, lane: .95, run: 4.4, prelude: 15, ms: 1, soon: 5, lead: 45};      // tiles a second up the road and away down it; the row the road is walked from and to (past any picture of the hall); how far from their places they spread out, and their ranks begin to close up; the room between ranks, and between those abreast; the fastest anyone comes up it, behind their time; how long before the first blow a raid watched again opens (s); ms a frame, and that while little is known, and how far ahead (s) a horde's next wave is looked for
 /* a figure standing in for one of the raid's: everything theirs but where they are */
 const stand = (f, id) => { const s = Object.create(f); Object.assign(s, {id: id ?? f.id, anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: null}, aware: true, alive: true, dormant: false, path: null, target: null, cast: null, px: f.x, py: f.y}); s.x = f.x; s.y = f.y; return s; };
 function put(s, x, y){ const dx = x - s.x, dy = y - s.y, l = Math.hypot(dx, dy); s.px = s.x; s.py = s.y; s.x = x; s.y = y; s.anim.walk += Math.min(1, l)*.85; if (l > .004) s.facing = dx - dy >= 0 ? 1 : -1; }
@@ -23,11 +23,11 @@ export function lookAhead(g, L, run){ if (!RAIDROAD.on || !L || !L.pend || !run.
 
 export class Road {
   constructor(d){ this.d = d; this.key = null; this.come = []; this.lag = new Map(); this.out = []; this.gone = null; this.no = 0; this.t = null; }
-  /* where somebody bound for (sx, sy) is with D tiles of road still to go: in the road's width, spreading out as they close */
-  at(q, D){ if (D <= 0) return [q.x, q.y]; const d = this.d, y = q.y + D, m = laneMid(d, y), m0 = laneMid(d, q.y), k = Math.max(0, 1 - D/RAIDROAD.close), w = Math.min(1, D/3), t = q.sway + D*.21;
-    return [m + (q.x - m0)*(RAIDROAD.lane + (1 - RAIDROAD.lane)*k) + Math.sin(t)*.14*w, Math.min(y + Math.sin(t*.7 + 1)*.3*w, RAIDROAD.far + 9)]; }
+  /* where somebody bound for (q.x, q.y) is with D tiles of road still to go: three abreast, rank behind rank, the ranks closing up as the gate nears and everyone going to their own place in the last steps */
+  at(q, D){ if (D <= 0) return [q.x, q.y]; const d = this.d, s = Math.min(1, D/RAIDROAD.form), y = D + q.y + (q.front + q.rank*RAIDROAD.rank - q.y)*s, m = laneMid(d, y), m0 = laneMid(d, q.y), k = Math.max(0, 1 - D/RAIDROAD.close), w = Math.min(1, D/3), t = q.sway + D*.21;
+    return [m + q.file*RAIDROAD.lane*(1 - k) + (q.x - m0)*k + Math.sin(t)*.14*w, Math.min(y + Math.sin(t*.7 + 1)*.3*w, RAIDROAD.far + 9)]; }
   /* these will be where they are at T: seen from now on. see: what is in the picture, when it is being looked at: nobody is first seen in the middle of it, they hurry in from its edge instead */
-  due(list, T, now, see, no){ list.forEach((q, i) => { let D = Math.max(0, (T - now)*RAIDROAD.walk); const C = {f: q.f, x: q.x, y: q.y, T, v: RAIDROAD.walk, no: no || 0, i, sway: ((q.id || q.f.id)*2.39) % 6.28};
+  due(list, T, now, see, no){ const line = list.slice().sort((a, b) => a.y - b.y || a.x - b.x), front = line.length ? line[0].y : 0; list.forEach((q, i) => { let D = Math.max(0, (T - now)*RAIDROAD.walk); const C = {f: q.f, x: q.x, y: q.y, T, v: RAIDROAD.walk, no: no || 0, i, front, rank: line.indexOf(q)/3 | 0, file: line.indexOf(q) % 3 - 1, sway: ((q.id || q.f.id)*2.39) % 6.28};
       if (see){ let e = D; while (e < RAIDROAD.far - C.y && see(...this.at(C, e))) e += 1; if (e > D){ D = e; C.v = Math.min(RAIDROAD.run, D/Math.max(.1, T - now)); C.D = D; C.from = now; } }
       C.s = stand(q.f, q.id); [C.s.x, C.s.y] = this.at(C, D); C.s.px = C.s.x; C.s.py = C.s.y; this.come.push(C); }); }
   leave(f, x, y, id){ const s = stand(f, id); s.phase = 'out'; s.x = s.px = x; s.y = s.py = y; const G = this.d.raid.gate;
