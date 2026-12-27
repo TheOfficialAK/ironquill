@@ -37,7 +37,7 @@ export function readFor(h, it, sl){
   return {slot, cur, main, was: A, now: B, ch, same: cur === it};
 }
 /* the level from which a hero can wear a piece of this power (powerCap: level + 5's power) */
-export function levelFor(power){ for (let L = 1; L <= 120; L++) if (powerCap(L) >= power) return L; return 120; }
+export function levelFor(power, rar){ for (let L = 1; L <= 120; L++) if (powerCap(L, rar) >= power) return L; return 120; }
 /* who can wear it: every hero of the guild who could wear it (by calling), with the change in their own main number; those it
    betters first. wearer: the hero who wears it now (shown as WEARS IT) */
 export function bestForAll(G, it, wearer){
@@ -45,7 +45,7 @@ export function bestForAll(G, it, wearer){
   for (const [n, h] of Object.entries((G && G.heroes) || {})){ if (!canUse(h.cls, it)) continue;
     const lvOk = canUse(h.cls, it, h.lv || 1), worn = n === wearer;
     const R = worn ? null : readFor(h, it);
-    out.push({name: n, cls: h.cls, worn, lvOk, from: lvOk ? null : levelFor(it.power), main: R ? R.main : seatNums(h.cls)[0], d: R ? R.ch[R.main] : 0, R}); }
+    out.push({name: n, cls: h.cls, worn, lvOk, from: lvOk ? null : levelFor(it.power, it.rar), main: R ? R.main : seatNums(h.cls)[0], d: R ? R.ch[R.main] : 0, R}); }
   return out.sort((a, b) => (b.worn - a.worn) || (b.lvOk - a.lvOk) || (b.d - a.d));
 }
 /* who wears a piece now (by identity), or null */
@@ -77,9 +77,9 @@ export function stewardWord(G, it, where){
     if (mode === 'none') return {text: `The Steward leaves gear to you; it would suit ${pick.n}${tail}.`, tip: 'fitGear:none'};
     return {text: `The Steward would put it on ${pick.n}${tail}: the biggest gain in what any hero's seat is judged by.`, tip: 'stewardLine'}; }
   const later = Object.entries(G.heroes || {}).find(([, h]) => canUse(h.cls, it, (h.lv || 1) + 5) && !canUse(h.cls, it, h.lv || 1) && score(it, h.cls) > score((h.gear || {})[slotFor({cls: h.cls, gear: h.gear || {}}, it)], h.cls));
-  if (later) return {text: `${loose ? 'Worth keeping in mind' : 'The Steward keeps it'}: ${later[0]} can wear it from level ${levelFor(it.power)}.`, tip: 'stewardLine'};
+  if (later) return {text: `${loose ? 'Worth keeping in mind' : 'The Steward keeps it'}: ${later[0]} can wear it from level ${levelFor(it.power, it.rar)}.`, tip: 'stewardLine'};
   if (loose) return {text: 'Nobody here would wear it better than what they have.', tip: 'stewardLine'};
-  const smith = ((G.rooms || {}).forge || 0) > 0, rank = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5}[it.rar], bar = (G.charter || {}).purse === 'Save' ? 0 : (G.charter || {}).purse === 'Build' ? 3 : 2;
+  const smith = ((G.rooms || {}).forge || 0) > 0, rank = {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 5, anc: 6}[it.rar], bar = (G.charter || {}).purse === 'Save' ? 0 : (G.charter || {}).purse === 'Build' ? 3 : 2;
   return {text: smith ? 'The Steward would salvage it if the forge needs what it gives, else sell it: nobody here wears it better.' : `The Steward would ${rank <= bar ? 'salvage' : 'sell'} it: nobody here wears it better.`, tip: 'stashRule'};
 }
 /* a hero's close friends (Friendly or better, sim/people.js bonds): who a sworn friend affix fights for */

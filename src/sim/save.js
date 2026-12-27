@@ -17,6 +17,7 @@ import { SURNAMES } from './people.js';
 import { rng, hashSeed } from './rng.js';
 import { SETS } from './setdata.js';
 import { nameHeld } from './naming.js';
+import { lift12 } from './items.js';
 import { tidyQuests } from './life.js';      // quests in hand tidied on load (iq-m5-317b)
 import { arcsBetween328 } from './arcs.js';
 import { retireDragon } from './ashfall.js';      /* the Ashfall War: a roaming dragon retired (save version 9) */      // the story's steps in between (iq-m5-328)
@@ -26,7 +27,7 @@ export function setPiecesOf(g){ const out = [], add = it => { if (it && typeof i
   for (const it of g.stash || []) add(it); for (const it of ((g.company || {}).pack || {}).items || []) add(it); for (const it of ((g.realm || {}).camp || {}).stash || []) add(it);
   return out; }
 
-export const SAVE_VER = 11;
+export const SAVE_VER = 12;
 /* each migration brings a save to its version; it takes the parsed guild before fixGuild and changes it in place.
    Write one whenever a field changes meaning or moves (an added field needs none: fixGuild and the fix* functions give
    it its default). Never remove one */
@@ -69,6 +70,9 @@ export const MIGRATIONS = {
   // (a line in the feed); the war is the only way the great beast's mark is met. Nothing else moves
   9: g => { retireDragon(g); },
   // 10 (iq-m5-377): a room project's perk objective is taken on at once; an open one in an old save is accepted now
+  // 12 (452, the ranks matter more): every legendary and ancestral anywhere in the save, ours or another guild's, is lifted
+  // to what its rank is now worth, with one bonus more (sim/items.js lift12). No piece changes rank, none gets weaker
+  12: g => { const seen = new Set(), go = o => { if (!o || typeof o !== 'object' || seen.has(o)) return; seen.add(o); if (o.rar && o.slot && Array.isArray(o.affixes)) lift12(o); for (const v of Object.values(o)) go(v); }; go(g); },
   11: g => { renameRepeats(g); },      /* no first or family name twice in the guild (iq-m5-391) */
   10: g => { for (const o of ((g.project || {}).objectives || [])) if (o && o.reward === 'perk' && !o.done) o.accepted = true; },
   6: g => { for (const it of setPiecesOf(g)){ const S = SETS[it.set.id]; it.set.ty = S.type || 'any'; if (['helm', 'chest', 'gloves', 'boots'].includes(it.slot) && !it.cut) it.cut = it.kind; } },

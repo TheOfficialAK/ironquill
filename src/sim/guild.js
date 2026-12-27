@@ -32,7 +32,7 @@ import { collBoon } from './collections.js';      // the books' boons under one 
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter, fameRift, fameWound } from './fame.js';
 import { wornTitles } from './fametitles.js';      // titles worn into fights (the menu merges, 15 Dec)
-import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
+import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText, lifted } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { marksOf } from './ascension.js';
@@ -90,7 +90,7 @@ import { touchK } from './touches.js';      // a room's finishing touches (the o
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
-const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 5, anc: 6};
 
 export function newGuild(){ return fixGuild(blank()); }
 function blank(){
@@ -230,6 +230,7 @@ export function settle(g, run){
       g.realm.slotOpen = {name: h.name, n: sn, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name} can carry a ${sn === 5 ? 'fifth' : 'sixth'} skill now.`, good: true}); }
     if (g.heroes[h.name] && g.realm && isFounder(h)){ const st = FM_LV.findIndex(L => (was.lv || 1) < L && gr.lv >= L); if (st >= 0){ const M = MOMENTS[h.name];      // a founder's moment grows at 40 and 80 (sim/founders.js)
       g.realm.fmGrow = {name: h.name, tier: st + 2, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name}'s ${M.name} grows: ${M.tiers[st + 1].replace(/^./, c => c.toLowerCase())}`, good: true}); } }
+    { const held = Object.values(was.gear || {}); for (const it of [...Object.values(h.gear), ...(run.items || [])]) lifted(it, held); }      /* (a contract begun before 452 hands its gear back as strong as the guild holds it) */
     carryMarks(g, was.gear, [...Object.values(h.gear), ...(run.items || [])]);      // (work ordered on it meanwhile finds it again, 442)
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it

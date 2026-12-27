@@ -46,7 +46,7 @@ function announce(g, w){
     if (k === 'master' && (!freeMasters.length || out.some(q => q.k === 'master'))) k = 'gem';
     if (k === 'gem'){ const gk = r.pick(Object.keys(GEMS)), gem = gk === 'onyx' ? {k: gk, t: 2, fam: r.pick(['undead', 'cultist', 'beast'])} : {k: gk, t: 2}; out.push({k, gem, name: `a ${gemName(gem).toLowerCase()}`}); }
     else if (k === 'tome'){ const cls = r.pick(Object.keys(RARE)), ids = Object.keys(RARE[cls]).filter(id => RARE[cls][id][1] === 'M'); if (!ids.length) continue; const id = r.pick(ids); out.push({k, tome: id, cls, name: `the tome of ${skillOf(id).name}`}); }
-    else if (k === 'item'){ const rar = capRarity(Math.max(1, gradeOfLevel(lv + 3)), r() < .3 ? 'anc' : 'leg'), it = makeItem(r, lv + 3, 0, rar); it.power = Math.min(it.power, powerCap(lv + 2)); out.push({k, item: it, name: it.name}); }
+    else if (k === 'item'){ const rar = capRarity(Math.max(1, gradeOfLevel(lv + 3)), r() < .3 ? 'anc' : 'leg'), it = makeItem(r, lv + 3, 0, rar); it.power = Math.min(it.power, powerCap(lv + 2, rar)); out.push({k, item: it, name: it.name}); }
     else if (k === 'master'){ const id = r.pick(freeMasters); out.push({k, master: id, name: `${MASTERS[id].name}'s contract`}); } }
   out.forEach((q, i) => { q.id = `w${w}l${i}`; q.reserve = trePrice(g, AUCTION.reserve[q.k], q.k === 'item' && q.item.rar === 'anc' ? 1.4 : 1, 100); });
   A.cache = {w, lots: out}; return out;

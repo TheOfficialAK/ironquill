@@ -299,7 +299,7 @@ export function cardRows(hud, g, G, it, o, x, w){
     if (hh && (own || R)){ title(`FOR ${who.toUpperCase()}`, null, 'overallGain'); why(); rule(); }
     title('ALL IT DOES', null, 'itemCard'); does(true); rule(); title('THE FINE PRINT', null, 'cardDetails');
     line(`Slot: ${SLOTW[it.slot] || it.slot}. Item power ${num(it.power)}.`, CREAM, 'power');
-    line(`${whoWears(it)}, from level ${levelFor(it.power)}.`, DIM, 'itemWho');
+    line(`${whoWears(it)}, from level ${levelFor(it.power, it.rar)}.`, DIM, 'itemWho');
     line(`Sells for ${num(sellPrice(it))} gold, or salvages into ${matsWord(it)}.`, DIM, 'worth');
     if (it.locked) line('Locked in the treasure room: never sold, scrapped or stolen.', GOLD, 'locked');
     if (it.beast && PRIZES[it.beast]) line(`Taken from ${KINDS[it.beast] ? KINDS[it.beast].name : 'a great beast'}: ${PRIZES[it.beast].what}.`, '#e6a26a', 'beastPrize');      // a great beast's prize, its own piece (iq-m5-277)
@@ -329,7 +329,7 @@ export function cardRows(hud, g, G, it, o, x, w){
     if (own && hh){ const b = bare(); strip(`WHAT IT GIVES ${who.toUpperCase()}`, fitGain(b, it, W.slot), readFor(b, it, W.slot)); }
     else if (R){ line(`${who} wears nothing there now.`, CREAM, 'wornNow', 0, 2); strip(`WHAT CHANGES FOR ${who.toUpperCase()}`, fitGain(hh, it, R.slot), R); }
     else if (V && V.k !== 'worn') line(`Nobody in the ${V.all.length ? 'Company' : 'guild'} can wear it.`, CREAM, 'itemWho', 0, 2); }
-  if (o.why) line(o.why, GOLD, 'wearIt', 0, 2); else if (R && !canUse(hh.cls, it, hh.lv || 1)) line(`${who} can wear it from level ${levelFor(it.power)}.`, GOLD, 'itemWho', 0, 2);
+  if (o.why) line(o.why, GOLD, 'wearIt', 0, 2); else if (R && !canUse(hh.cls, it, hh.lv || 1)) line(`${who} can wear it from level ${levelFor(it.power, it.rar)}.`, GOLD, 'itemWho', 0, 2);
   if (own && o.page && it.pinned) line('Your choice: it stays on until something better comes in.', GOLD, 'chosen', 0, 2);
   if (it.locked) line('Locked in the treasure room.', GOLD, 'locked', 0, 2);
   gap(2); if (o.page) button('MORE ABOUT IT', () => o.go('more'), 'cardDetails'); else { button(st.det ? 'HIDE MORE ABOUT IT' : 'MORE ABOUT IT', () => { st.det = !st.det; }, 'cardDetails', st.det); if (st.det) more(); }

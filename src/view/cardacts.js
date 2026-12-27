@@ -32,7 +32,7 @@ export const chosen = (G, it, who, slot) => { const h = G.heroes[who]; return !!
 function never(G, who, it){ const h = G.heroes[who], n = first(who);
   if (keptFrom(G, it, who)) return `${ordered(G, it) ? 'Ordered' : 'Kept'} for ${it.keepFor}, so not for ${n}.`;
   if (it.forHero && it.forHero !== who && G.heroes[it.forHero]) return `Made for ${it.forHero}, so not for ${n}.`;
-  if (!canUse(h.cls, it, h.lv || 1)) return `${n} can wear it from level ${levelFor(it.power)}.`;
+  if (!canUse(h.cls, it, h.lv || 1)) return `${n} can wear it from level ${levelFor(it.power, it.rar)}.`;
   return null; }
 export function wearWhy(G, who, slot, it, v){ if (!G.heroes[who]) return null; const no = never(G, who, it); if (no) return no;
   const n = first(who), s = gearSpot(G, who), at = looseAt(G, it);

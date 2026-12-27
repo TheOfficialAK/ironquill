@@ -505,11 +505,11 @@ const whoWears = (slot, kind) => { const c = Object.entries(KIT).filter(([, k]) 
   return c.length === 4 ? 'any hero' : list(c); };
 for (const k of Object.keys(KIND_WORD)) TIPS['kind:' + k] = {title: cap(KIND_WORD[k]), what: `A kind of gear worn by ${whoWears(['plate', 'leather', 'cloth'].includes(k) ? 'chest' : ['shield', 'quiver', 'tome'].includes(k) ? 'offhand' : ['ring', 'amulet', 'trinket'].includes(k) ? k : 'weapon', k)}.`, forWhat: 'Its power and affixes add to the hero who wears it.'};
 /* the lowest level that can wear a piece of this power (a hero wears up to the power of their level plus 5) */
-const levelOfPower = p => { for (let L = 1; L <= 100; L++) if (powerCap(L) >= p) return L; return 100; };
+const levelOfPower = (p, rar) => { for (let L = 1; L <= 100; L++) if (powerCap(L, rar) >= p) return L; return 100; };
 /* an item: its rarity, kind and slot, who can wear it, the level its power belongs to, its affixes and unique power */
 export function itemTip(it, hero){
   if (!it) return null;
-  const rar = RAR_WORD[it.rar] || 'plain', kind = KIND_WORD[it.kind] || KIND_WORD[it.slot] || 'piece', who = whoWears(it.slot === 'ring2' ? 'ring' : it.slot, it.kind), lv = levelOfPower(it.power || 1);
+  const rar = RAR_WORD[it.rar] || 'plain', kind = KIND_WORD[it.kind] || KIND_WORD[it.slot] || 'piece', who = whoWears(it.slot === 'ring2' ? 'ring' : it.slot, it.kind), lv = levelOfPower(it.power || 1, it.rar);
   const n = (it.affixes || []).length, PL = powerLine(it, hero), u = PL ? [PL.name, null, PL.text + (PL.turned ? ` Made as a ${PL.home.cls}'s ${PL.home.name}.` : '')] : null;      /* (for the hero it is read for: another calling's power as theirs, the 12 Dec ask) */      // (a unique's power, or a library power: iq-m5-199)
   return {title: it.name, what: `${/^[aeiou]/.test(rar) ? 'An' : 'A'} ${rar} ${kind} for the ${SLOT_WORD[it.slot] || it.slot}, worn by ${who}. Power ${it.power}: ${lv > 1 ? `heroes of level ${lv} and up can wear it` : 'any level can wear it'}.`,
     forWhat: `${n ? `Its ${n} affix${n === 1 ? '' : 'es'} add${n === 1 ? 's' : ''} to the wearer` : 'It adds its power to the wearer'}${u ? (PL.own ? ', with a unique power' : ', with a legendary power') : ''}. Spare, it sells for ${sellPrice(it)} gold or salvages into materials.`,

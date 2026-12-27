@@ -449,7 +449,7 @@ export function settleRaid(g){
   else if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
     // what the beaten raiders left behind
-    for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
+    for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', .8], ['exa', .2], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
     if (q){ touchRival(g, q, -15, 'raid', 'Their raid on «G»\'s hall was beaten off.'); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
     for (const z of jointOf(g, L)) touchRival(g, z, -15, 'raid', 'Their joint raid on «G»\'s hall was beaten off.');
     if (L.joint) feed(g, `The hall held against them all! The joint raid of ${raidNames({name: L.name, joint: L.joint})} is beaten off.`, {good: true, col: L.cols[0], rival: L.by, jraid: true});

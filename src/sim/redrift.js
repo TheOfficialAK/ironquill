@@ -15,8 +15,8 @@
      rooms, a second lieutenant at every way down and two of them at the master's side (more bosses).
    - Pays more: the usual total of the ordinary foes times RED.pay(k), split across however many there are (the user's split
      rule, 14 Dec); the master and the lieutenants keep their own reward on top (his pick of 15 Dec, "Boss on top"), each
-     times RED.pay(k); every rift lieutenant leaves a sure legendary (the user, 27 Dec, "Every rift lieutenant": one grade above the
-     epic or better any lieutenant leaves; sim/run.js bossDown), and finer finds by k. At Grades V and VI the master,
+     times RED.pay(k); every rift lieutenant leaves an exalted piece or better, one rank above the epic or better any lieutenant
+     leaves (a sure legendary until 452, when Exalted came between the two; sim/run.js bossDown), and finer finds by k. At Grades V and VI the master,
      one time in RED.anc.one (30), leaves an ancestral past the grade's own best (the user, 27 Dec, "Yes, add it"), from a
      draw of its own on the run's seed (sim/run.js dropLoot): never in time away (no rift opens there) or for another guild.
    - Limited tries: once the party has been in (cleared or failed), it is known on the map in red, and the Company has
@@ -65,5 +65,5 @@ export function redAfter(g, run){
 
 export const RED_TIPS = {
   redRift: {title: 'A Red Rift', what: 'Now and then a rift tears open inside a dungeon of Grade IV or higher while the Company is in it: the place turns red, grows a floor deeper and grander, its foes half again to twice as strong, more of them, with more lieutenants.',
-    forWhat: 'The hardest surprise in the game, and the richest: more gold and experience, finer finds, and a sure legendary from every lieutenant of the rift; at Grades V and VI its master, very rarely, an ancestral piece.',
+    forWhat: 'The hardest surprise in the game, and the richest: more gold and experience, finer finds, and an exalted piece or better from every lieutenant of the rift; at Grades V and VI its master, very rarely, an ancestral piece.',
     how: 'Only the Company meets one, unwarned. Once found it shows red on the map: three runs in all, won or lost, or a month untouched, and it closes. A rift lost costs no renown.', page: 'dungeonkinds'}};

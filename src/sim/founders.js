@@ -157,4 +157,4 @@ export function fmSpied(run){ const d = run.d; if (!FM_ON.on || !d || !d.edges |
    blows a touch up by how far the founders in the party have grown (x: their tiers over the four at the top, 0 to 1), so
    at-level wins stay in their band (measured with MON=1 tools/gradetest.mjs, FMOFF=1 for without) */
 export const FM_FOE = {hp: .16, dmg: .08};
-export function fmFoeX(run){ if (!FM_ON.on) return 0; if (run._fmX != null) return run._fmX; let s = 0; for (const h of run.heroes || []){ const m = momentOf(h); if (m) s += m.tier; } return (run._fmX = Math.min(1, s/12)); }
+export function fmFoeX(run, own){ if (!FM_ON.on) return 0; if (run._fmX != null) return run._fmX; if (own) return (run._fmX = tierOf({lv: run.level})/3);      /* (by the dungeon's level, not by who comes: 452) */ let s = 0; for (const h of run.heroes || []){ const m = momentOf(h); if (m) s += m.tier; } return (run._fmX = Math.min(1, s/12)); }

@@ -14,7 +14,7 @@ import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js'
 import { generateFloor, T, GRAND, LARGE, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
-import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
+import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, gearFor, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
 import { CLASSES, classOf, isTank, isFront, isHealer, isRanged, isBack, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
@@ -391,7 +391,7 @@ function kitFor(opts, p, gr, level){
   return g;
 }
 function refresh(run, h){
-  const m = gearScore(h) / (powerAt(run.level)*.82), frac = h.maxHp ? h.hp / h.maxHp : 1;
+  const P0 = powerAt(run.level)*.82, m = gearFor(h, 'dmg')/P0, mT = gearFor(h, 'tough')/P0, frac = h.maxHp ? h.hp / h.maxHp : 1;
   const {st, uq, sk, pw} = gearStats(h); h.st = st; h.uq = uq; h.skT = sk;
   h.phx = h.name === BRANN && h.ally == null && !h.raider && (((h.gear || {}).weapon || {}).sockets || []).some(isEmber); h.ash = !!linedOf(h);      /* the phoenix's down: Brann's Ember, an ash-feather lining (iq-m5-353) */      // (skill-tied affixes by the skill they name, iq-m5-170)
   pwSet(run, h, pw); if (h.pwK && h.pwK.lightbane) run.lantern = true;      // the powers it wears (iq-m5-199); the Lantern Blade's steady light is a held light (iq-m5-219)
@@ -405,7 +405,7 @@ function refresh(run, h){
   h.bt = gearTraits(h.gear); addTraitStats(st, h.bt);      // the bases' pace and traits (iq-m5-158, sim/bases.js)
   h.fitW = SLOTS.map(sl => h.gear && h.gear[sl] && h.gear[sl].fit && h.gear[sl].fit.k).filter(Boolean);      // fitted against a dungeon weather (sim/wayfare.js FIT, iq-m5-189): never a stat
   h.lvF = levelFactor(h.lv || run.level, run.level);
-  h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*m) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
+  h.mult = m; h.maxHp = Math.round(CLASSES[h.cls].hp * (.55 + .45*mT) * (1 + st.hp) * (hasTrait(h, 'strong') ? 1.05 : 1) * h.lvF); h.hp = Math.round(h.maxHp * frac); h.power = Math.round(gearScore(h));
   if (h.emK){ h.mult *= h.emK.dmg; h.maxHp = Math.max(1, Math.round(h.maxHp*h.emK.hp)); h.hp = Math.round(h.maxHp * frac); }      // the old master's own strength (sim/emeritus.js)
   if (h.wardK){ h.mult *= h.wardK; h.maxHp = Math.max(1, Math.round(h.maxHp*h.wardK)); h.hp = Math.round(h.maxHp * frac); }      // the Steward's party: no heroes, their strength by the hall (iq-m5-218)
 }
@@ -473,9 +473,9 @@ function armA(run){ return run.armApi || (run.armApi = {fire: (h, k, o) => pwFir
 /* a hero's numbers for the hero page, as a fight at their own level would show them: health, damage per blow, armour
    and, for a healer, how much one prayer heals (the same formulas as refresh and the fight; reads only) */
 export function heroSheetStats(h){
-  const lv = h.lv || 1, c = CLASSES[h.cls], m = gearScore(h) / (powerAt(lv)*.82), ns = numScale(lv), {st} = gearStats(h);
+  const lv = h.lv || 1, c = CLASSES[h.cls], m = gearFor(h, 'dmg') / (powerAt(lv)*.82), mT = gearFor(h, 'tough') / (powerAt(lv)*.82), ns = numScale(lv), {st} = gearStats(h);
   for (const [pk, PT] of perkList(h)){ const P = PT[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
-  const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * ((h.traits || []).includes('strong') ? 1.05 : 1);
+  const hp = c.hp * (.55 + .45*mT) * (1 + (st.hp || 0)) * ((h.traits || []).includes('strong') ? 1.05 : 1);
   const dmg = (c.dmg[0] + c.dmg[1])/2 * m * paceOf(h.gear) * (1 + (st.dmg || 0));      // (a blow by its base's pace, iq-m5-158)
   const out = {hp: Math.round(hp*ns), dmg: Math.round(dmg*ns), armour: Math.round(100*Math.min(.6, c.armour + (st.armour || 0)))};
   if (c.heal) out.heal = Math.round((c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0)) * ns);
@@ -488,7 +488,7 @@ export function heroSheetStats(h){
    (health against armour, blocks, a rogue's slips and plate); hps: healing a second while they heal (healers). In the
    fight's own units (tools/police/gearG1.mjs measures dps against a real fight); times ns for the numbers shown. */
 export function heroFight(h, gear){
-  const G = gear || h.gear || {}, H = {cls: h.cls, sub: h.sub, gear: G}, lv = h.lv || 1, c = classOf(h), m = gearScore(H) / (powerAt(lv)*.82), {st, uq, pw: PW} = gearStats(H);
+  const G = gear || h.gear || {}, H = {cls: h.cls, sub: h.sub, gear: G}, lv = h.lv || 1, c = classOf(h), m = gearFor(H, 'dmg') / (powerAt(lv)*.82), mT = gearFor(H, 'tough') / (powerAt(lv)*.82), {st, uq, pw: PW} = gearStats(H);
   for (const [pk, PT] of perkList(h)){ const P = PT[pk]; if (P) st[P[1]] = (st[P[1]] || 0) + P[2]; }
   for (const sc of h.scars || []){ const S = SCARS[sc], care = h.scarCare && h.scarCare[sc]; if (S) for (const [k, v] of Object.entries(S[2])) if (!(care && v < 0)) st[k] = (st[k] || 0) + v; }
   if (h.drilled) for (const [k, v] of Object.entries(drillStats(h))) st[k] = (st[k] || 0) + v;
@@ -507,7 +507,7 @@ export function heroFight(h, gear){
   if (h.cls === 'warlock'){ const W = CLASS_TUNE.warlock; dps += base/SD*W.curse/4 * 4/(4 + period/2) + base/SD*W.fiend.k/W.fiend.every; }
   dps *= hitK;
   const arm = Math.min(.6, c.armour + (st.armour || 0)), blk = u('orra') ? .2 + .8*Math.min(1, st.block || 0)*.6 : Math.min(1, st.block || 0)*.6;
-  const hp = c.hp * (.55 + .45*m) * (1 + (st.hp || 0)) * (hasTrait(h, 'strong') ? 1.05 : 1);
+  const hp = c.hp * (.55 + .45*mT) * (1 + (st.hp || 0)) * (hasTrait(h, 'strong') ? 1.05 : 1);
   const tough = hp / (1 - arm) / (1 - blk*.5) / (1 - (c.dodge || 0)) / (1 - (bt.plate || 0)*.5) / (1 - Math.min(AFX.cap.shoulder, st.shoulder || 0)*.7) * (1 + Math.min(AFX.cap.wind, st.wind || 0)*.5);      // (shoulder to shoulder most of a fight; a second wind once, iq-m5-170)      // (blocks and plate count against blows, about half of what lands)
   const hps0 = c.heal ? (c.heal[0] + c.heal[1])/2 * (.55 + .45*m) * (1 + (st.heal || 0) + (hasTrait(h, 'pious') ? .05 : 0)) / c.healRate / (RD*SD) : 0;
   const PF = pwFitOf(h, PW);      // its powers, by the card's reckoning (iq-m5-199, sim/powers.js powerFit)
@@ -520,6 +520,8 @@ export function heroFight(h, gear){
    trinket of fortune, a ring of greed) is weighed by the older reckoning (sim/items.js score). Reads only. */
 /* a legendary, an ancestral or a piece of a set, epic ones too: never sold or left behind (the owner, 12 and 20 Dec; the
    sets 433: an epic set's only copy could be sold out of the pack; sim/guild.js BIG_FIND reads the same) */
+/* epic or finer: what a party stops to look at */
+const GREAT_FIND = it => ['epi', 'exa', 'leg', 'anc'].includes(it.rar);
 export function BIG_PIECE(it){ return !!it && (it.rar === 'leg' || it.rar === 'anc' || !!it.set); }      // (a declaration, so the modules that import run.js in a ring can read it at once)
 export const FIT = {bar: .02, flat: .0015, down: -.0005};      // (down: the card's own number falls by more than this, never fitted: the card shows a change from 0.05%)
 /* what a hero's powers add to the three numbers, roughly (sim/powers.js powerFit) */
@@ -591,32 +593,21 @@ function heroDefense(run, h){
   const st = h.st || {}, c = classOf(h), arm = Math.min(.6, c.armour + (st.armour || 0));
   return (h.maxHp / (c.hp * (h.lvF || 1))) / .95 * (1 - c.armour) / (1 - arm) * (1 + 4*(st.leech || 0) + .6*(st.mend || 0) + .6*(st.block || 0) + (has(h, 'orra') ? .25 : 0) + .3*(st.thorns || 0) + .25*(st.potion || 0) + .4*(st.heal || 0) + .3*(st.ward || 0) + (has(h, 'hollowmere') ? .15 : 0) + .7*(st.shoulder || 0) + .5*(st.wind || 0) + .3*(st.chill || 0)) * (1 + (h.pw ? (F => F.tough + .5*F.hps)(pwFitOf(h, h.pw)) : 0));
 }
-/* Good gear against bosses (iq-m5-170, the equipment spec's 3B, signed off 7 Nov): a master or lieutenant matches the kit
-   expected at the contract's grade plus half of the party's lead or lag over it, never more than BOSS_KIT.cap away
-   from the party's own kit either way (about ten points of win chance at the most), so a well-kitted Company wins more
-   often and a poorly kitted one less. The kit is read against each hero's own level (kitRead), so being above the
-   contract's level is matched in full as before and only the gear's quality counts half. The expected kit
-   (BOSS_KIT.exp, by grade) is what Companies carry into contracts of that grade on the long road (tools/kitread170.mjs
-   measures it on four seeds). Skills are matched in full, as before:
-   they make a fight faster, never safer. Other foes that match the party (a rival's party in a dungeon, a road scene's)
-   still match the whole kit. */
-export const BOSS_KIT = {on: true, half: .5, cap: .12,
-  exp: {off: [1, 1.4, 1.65, 1.9, 2.7, 4.1, 5.2, 5.9, 6.6, 7.2, 7.8], def: [1, 1.35, 1.55, 1.85, 2.6, 4.05, 4.6, 5.1, 5.6, 6.1, 6.6]}};      // (IX and X carried on, M6.5)      // (Grades I to VI the long road's own on four seeds to day 3,000; VII and VIII carried on, roughly)
-export function expectedKit(grade){ const g = Math.max(1, Math.min(10, Math.round(grade || 1))); return {off: BOSS_KIT.exp.off[g], def: BOSS_KIT.exp.def[g]}; }
-/* the party's kit on its own (gear, gems, perks and scars; no skills), as the two numbers a master matches, read against
-   each hero's own level: how good their gear is for who they are (a hero above the contract's level carries finer gear
-   for it, and that the master still matches in full: only the kit's quality counts half) */
-export function kitRead(run){ const hs = standing(run).length ? standing(run) : run.heroes; let o = 0, d = 0;
-  for (const h of hs){ const own = gearScore(h) / (powerAt(h.lv || run.level)*.82), m = h.mult || 1e-6, k = own/m;
-    o += heroOffense0(run, h)*k; d += heroDefense(run, h)*(.55 + .45*own)/(.55 + .45*m); }
-  return {off: o/hs.length, def: d/hs.length}; }
-function partyStrength(run, master){
-  const hs = standing(run).length ? standing(run) : run.heroes;
-  let off = hs.reduce((a, h) => a + heroOffense(run, h), 0) / hs.length, def = hs.reduce((a, h) => a + heroDefense(run, h), 0) / hs.length;
-  if (master && BOSS_KIT.on && run.kitMatch && !run.scene && !run.raid){      // a master meets the expected kit and half the gap (3B)
-    const K = kitRead(run), E = expectedKit(run.grade), lo = 1/(1 + BOSS_KIT.cap), hi = 1 + BOSS_KIT.cap;
-    const ko = Math.max(lo, Math.min(hi, (E.off + BOSS_KIT.half*(K.off - E.off)) / K.off)), kd = Math.max(lo, Math.min(hi, (E.def + BOSS_KIT.half*(K.def - E.def)) / K.def));
-    off *= ko; def *= kd; }
+/* A foe's strength is its own (452, the user, 27 Dec: "it's all about gear and stats so no perks or buffs"): masters,
+   lieutenants, a rival's party met in a dungeon and a road scene's foes used to grow with the kit and the skills of whoever
+   met them (iq-m5-170's 3B), which cancelled most of a better kit. Now they meet the kit Companies usually bring at the
+   dungeon's level (KIT_AT, read from the long road's games with 452's ranks: a hero's offence and defence, gear, perks and
+   skills together, 1 in plain gear), whoever comes: a finer kit ends the fight sooner and safer, a poor one struggles.
+   Test runs without a site still match the party, and keep the M1 tuning */
+const KIT_AT = [[1, 1, 1], [5.5, 1.472, 1.242], [15, 1.806, 1.398], [25, 2.15, 1.543], [35, 3.053, 1.977], [47.5, 4.746, 2.66], [62.5, 6.293, 3.357], [77.5, 7.198, 3.6], [88, 8.168, 4.554], [94, 9, 5], [100, 10, 5.5]];
+export function usualKit(level){ const L = Math.max(1, Math.min(100, level || 1)), i = Math.max(1, KIT_AT.findIndex(q => q[0] >= L)), a = KIT_AT[i - 1], b = KIT_AT[i], k = (L - a[0])/(b[0] - a[0]); return {off: a[1] + (b[1] - a[1])*k, def: a[2] + (b[2] - a[2])*k}; }
+const ownStrength = run => run.kitMatch || !!run.scene || !!run.raid;
+/* the kit a calling is usually in at a grade by the item card's numbers (no skills; sim/defence.js, tools/gradetest.mjs) */
+const KIT_CARD = {off: [1, 1.4, 1.65, 1.9, 2.7, 4.1, 5.2, 5.9, 6.6, 7.2, 7.8], def: [1, 1.35, 1.55, 1.85, 2.6, 4.05, 4.6, 5.1, 5.6, 6.1, 6.6]};
+export function expectedKit(grade){ const g = Math.max(1, Math.min(10, Math.round(grade || 1))); return {off: KIT_CARD.off[g], def: KIT_CARD.def[g]}; }
+/* what the party really brings, in the same measure (the checks read it) */
+export function partyKit(run){ const hs = standing(run).length ? standing(run) : run.heroes; return {off: hs.reduce((a, h) => a + heroOffense(run, h), 0) / hs.length, def: hs.reduce((a, h) => a + heroDefense(run, h), 0) / hs.length}; }
+function foeStrength(run){ const {off, def} = ownStrength(run) ? usualKit(run.level) : partyKit(run);
   // gear's offence compounds (faster kills mean fewer mechanics and no enrage), so the boss leans a little further into it
   return {off: Math.max(.5, Math.pow(off, 1.35)), def: Math.max(.5, Math.pow(def, 1.1)), adds: Math.max(.5, Math.sqrt(off*def))};
 }
@@ -828,9 +819,8 @@ function spawnFoe(run, kind, x, y, room, o){
   const k = o.k || FOES[kind], scale = (o.scale || 1 + .28*run.dep)*(o.boss ? 1 : run.foeK || 1);
   let hp = k.hp*scale, sc = scale, f0gear = 1;
   if (k.kit){
-    // a boss grows with the contract's grade and depth, and matches the party's gear: its health follows how hard the party
-    // hits, its blows follow how much the party can take. Gear makes the fight faster; it never makes it safer.
-    const grade = run.bossF, P = partyStrength(run, true);
+    // a boss grows with the contract's grade and depth, and has the strength of its dungeon's level (foeStrength)
+    const grade = run.bossF, P = foeStrength(run);
     const dp = o.boss && run.depRaw != null ? run.depRaw : run.dep;      // (the master's depth as it was)
     hp = k.hp * grade * (1 + .3*dp) * P.off * tune(k.kit, 'hp'); sc = grade * (1 + .15*dp) * P.def * tune(k.kit, 'dmg');
     o.p0 = P; f0gear = P.adds;
@@ -838,7 +828,7 @@ function spawnFoe(run, kind, x, y, room, o){
   }
   if (run.useSkills){ const t = Math.max(0, Math.min(1, (SKILL_TUNE.fadeLv - (run.level || 1)) / 45)); hp *= 1 + SKILL_TUNE.foeHp*t; sc *= 1 + SKILL_TUNE.foeDmg*t; }
   if (run.useSkills){ const x = slotX(run); if (x > 0){ hp *= 1 + SLOT_FOE.hp*x; sc *= 1 + SLOT_FOE.dmg*x; } }
-  if (k.kit){ const x = fmFoeX(run); if (x > 0){ hp *= 1 + FM_FOE.hp*x; sc *= 1 + FM_FOE.dmg*x; } }      // the founders' moments matched: masters and lieutenants a touch tougher (sim/founders.js)      // skill slots (iq-m5-331): a fifth from level 40 and a sixth from 80 carried, the foes a touch tougher to match
+  if (k.kit){ const x = fmFoeX(run, ownStrength(run)); if (x > 0){ hp *= 1 + FM_FOE.hp*x; sc *= 1 + FM_FOE.dmg*x; } }      // the founders' moments matched: masters and lieutenants a touch tougher (sim/founders.js)      // skill slots (iq-m5-331): a fifth from level 40 and a sixth from 80 carried, the foes a touch tougher to match
   if (run.tale && !k.kit && !o.boss){ const tf = taleFoe(run.tale); if (tf){ hp *= tf.hp; sc *= tf.dmg; } }      // a rumour of the garrison, true or not (sim/tales.js, iq-m5-188): its floors' foes, never its master
   if (run.pk !== 1){ const bs = k.kit || o.boss; hp *= bs ? run.pkB : run.pkH; sc *= bs ? run.pkBD : run.pkD; if (run.moreK && !bs && !o.lt){ hp *= run.moreK; sc *= run.moreK; } }      /* (part of the parties' growth is in heads: each of the floor's foes its share, iq-m5-330b) */      // a Company of five or six (partySize)      // foes hold up to skilled heroes in the early and middle grades (fading out by level 60), so the at-level tuning stays
   if (run.where && run.where.north && !run.scene && !run.raid && !k.kit && !o.boss && !o.lt){ const nk = NORTH.foeK(NORTH.more[Math.min(10, Math.max(4, run.grade || 4))] || 1); hp *= nk; sc *= Math.sqrt(nk); }      /* (the north's halls hold more foes, each lighter, sim/dungeon.js NORTH, M6.8) */
@@ -1113,7 +1103,7 @@ function mApi(run){ let A = MA.get(run); if (A) return A;
     kf: f => KF(f), findPath: (x0, y0, x1, y1) => findPath(run.d, x0, y0, x1, y1, {gateOpen: run.gateOpen}), search: (h, p) => !h.act && !h.downed && startSearch(run, h, p),      // (iq-m5-110: others at work, sim/others.js)
     rivalFoe: (cls, x, y, room, name, cols, gear, dk) => { const kind = RAIDER[cls] || 'r_knight', K = FOES[kind], k = Object.assign({}, K, {hp: Math.round(K.hp*2), dmg: [K.dmg[0]*.6*(dk || 1), K.dmg[1]*.6*(dk || 1)], name});
       if (K.heal) k.heal = [K.heal[0]*.6, K.heal[1]*.6]; const f = spawnFoe(run, kind, x, y, room, {k, scale: 1}); f.cls = cls === 'rogue' || cls === 'bard' ? ({rogue: 'ranger', bard: 'cleric'})[cls] : cls; f.lv = run.level; f.gear = gear; f.name = name; f.banner = cols || null; f.stranger = true;
-      const P = partyStrength(run); f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; return f; }});
+      const P = foeStrength(run); f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; return f; }});
   MA.set(run, A); return A; }
 /* the ladder's api (sim/delve.js, iq-m5-077): the meeting's own, and a few more */
 const LA = new WeakMap();
@@ -1859,7 +1849,7 @@ function trailAt(run, L, back){
 /* ------------------------------------------------------------------ gear */
 function lootRarity(run, table){
   const bump = run.floorIdx*.04 + standing(run).reduce((a, h) => a + stat(h, 'find'), 0)/4, r = run.r()/(run.heat ? run.heat.findK : 1)/(run.gfind || 1);      // (Heat: finer finds within the grade's limit; the mythic grades' own, M6.5)
-  for (const [rar, p] of table){ if (r < p + (rar === 'unc' ? -bump : 0) + (rar === 'leg' || rar === 'epi' ? bump/2 : 0)) return capRarity(run.grade, rar); }
+  for (const [rar, p] of table){ if (r < p + (rar === 'unc' ? -bump : 0) + (rar === 'leg' || rar === 'exa' || rar === 'epi' ? bump/2 : 0)) return capRarity(run.grade, rar); }
   return capRarity(run.grade, 'rar');
 }
 function newItem(run, rar, want){
@@ -1893,15 +1883,15 @@ function obtain(run, finder, it){
   h.gear[pick.sl] = it; if (old){ (run.gemsBack || (run.gemsBack = [])).push(...moveGems(old, it)); run.items.push(old); } refresh(run, h); run.upgrades++;      /* its gems move to the new piece (iq-m5-353) */
   (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null, up: pick.card, main: pick.cm});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: Math.round(pick.up*1000)/10, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
-  note(run, it.set ? 'set_find' : it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'great_loot' : 'equip', h);
+  note(run, it.set ? 'set_find' : it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' || it.rar === 'exa' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, GREAT_FIND(it) ? 'great_loot' : 'equip', h);
   if (h !== finder) bondEvent(run, finder, h, .012);
-  if ((it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc') && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
+  if ((GREAT_FIND(it)) && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
   if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (${gainWords(pick)}).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
     { const t = freshBark(run, EQUIP.self[letterOf(h)]); if (t) bubble(run, h, voiceLine(run, h, t)); } }
   else { logLine(run, `${finder.name} hands ${the(it.name)} to ${h.name} (${gainWords(pick)}).`, it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
     { const t = freshBark(run, EQUIP.give[letterOf(finder)]); if (t) bubble(run, finder, voiceLine(run, finder, t.replace('{to}', h.name))); }
     run.later = run.later || []; run.later.push({t: run.t + 2.2, id: h.id, text: freshBark(run, EQUIP.thanks[letterOf(h)]) || 'Thanks.'}); }
-  ctx(run, it.rar === 'epi' || it.rar === 'leg' || it.rar === 'anc' ? 'loot' : 'equip', 2, 8);
+  ctx(run, GREAT_FIND(it) ? 'loot' : 'equip', 2, 8);
 }
 
 /* ------------------------------------------------------------------ experience
@@ -2211,8 +2201,8 @@ function dropLoot(run, foe){
   run.gold += Math.round(killWorth(run, foe).gold * run.gs * lm * (run.lad ? run.lad.goldK : 1));      // (a floor's condition: its gold worth more, iq-m5-077)
   let rar = null;
   if (foe.boss) rar = 'anc';
-  else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (run.r() < .5 ? 'leg' : 'epi') : (run.r() < .3 ? 'epi' : 'rar');      // a champion always leaves something good
-  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1)/(run.gfind || 1)/shareOf(run, foe); if (r < .005*(1 + run.floorIdx)) rar = 'leg'; else if (r < .02 + (foe.elite ? .06 : 0)) rar = 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
+  else if (foe.rank === 'champion') rar = foe.m && foe.m.named ? (q => q < .5 ? 'leg' : q < .7 ? 'exa' : 'epi')(run.r()) : (q => q < .1 ? 'exa' : q < .3 ? 'epi' : 'rar')(run.r());      // a champion always leaves something good
+  else { const r = run.r()/lm/(run.heat ? run.heat.findK : 1)/(run.gfind || 1)/shareOf(run, foe); const lg = .005*(1 + run.floorIdx), ep = .02 + (foe.elite ? .06 : 0); if (r < lg) rar = 'leg'; else if (r < ep) rar = r < lg + (ep - lg)*.25 ? 'exa' : 'epi'; else if (r < .05 + (foe.elite ? .1 : 0)) rar = 'rar'; }
   if (!rar) return;
   rar = capRarity(run.grade, rar);                                    // a dungeon's grade sets the best it can drop
   const redAnc = foe.boss && run.red && RED.anc.grades.includes(run.grade) && run.floorIdx >= run.floors - 1 && hashSeed(run.seed >>> 0, 'redanc') % RED.anc.one === 0;      /* a Red Rift's master at Grades V and VI, very rarely an ancestral past the grade's own best (the user, 27 Dec, "Yes, add it"; its own draw, so no other die moves: sim/redrift.js RED.anc) */
@@ -2656,7 +2646,7 @@ const buffV = (run, h, k) => { let v = 0; for (const b of h.buffs || []) if (b.k
 /* skill slots (iq-m5-331, the user, 23 Nov: "the foes nudged so at-level wins stay in their band"): each slot past the four
    the party carries, on average a hero, makes the foes this much tougher (a quick check, never a long tuning) */
 export const SLOT_FOE = {hp: .12, dmg: .05};
-function slotX(run){ if (run._slotX != null) return run._slotX; const H = (run.heroes || []).filter(h => h.ally == null); if (!H.length) return 0;
+function slotX(run){ if (run._slotX != null) return run._slotX; if (ownStrength(run)) return (run._slotX = slotsFor({lv: run.level}) - 4);      /* (by the dungeon's level, not by who comes: 452) */ const H = (run.heroes || []).filter(h => h.ally == null); if (!H.length) return 0;
   return (run._slotX = H.reduce((a, h) => a + Math.max(0, (h.skills || []).filter(q => q.kind !== 'passive').length - 4), 0)/H.length); }
 export const SKILL_TUNE = {dmg: .6, heal: .6, cd: 1.3, foeHp: .2, foeDmg: .08, fadeLv: 60};
 /* a cleric's prayers reach from the back line to the front (24 Dec): each that covers those about her does so for PRAYER paces,
@@ -3492,8 +3482,8 @@ function spawnAdds(run, f, n, kinds){
 }
 function bossAct(run, f, k, heroes, tgt){
   if (!f.longK) f.longK = blowLong(run); f.ft += DT; f.stagger = Math.max(0, f.stagger - DT);
-  // the party may have found better gear since the floor began: the boss matches what they bring to the fight
-  if (!f.scaled){ f.scaled = true; const P = partyStrength(run, true), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
+  // (a test run's boss matches the gear found since the floor began; everywhere else its strength is its own)
+  if (!f.scaled && !ownStrength(run)){ f.scaled = true; const P = foeStrength(run), p0 = f.p0 || P, ro = P.off / p0.off, rd = P.def / p0.def;
     if (ro > 1.001){ f.hp = Math.round(f.hp*ro); f.maxHp = Math.round(f.maxHp*ro); } if (rd > 1.001) f.scale *= rd; f.gearF = P.adds; }
   if (f.downsAt == null) f.downsAt = run.downs || 0;
   if (!run.met.has(f.kit)){ run.met.add(f.kit); note(run, 'boss_seen', {boss: f.name}); { const mk = typeof f.mythic === 'string' ? f.mythic : f.spec && typeof f.spec.mythic === 'string' ? f.spec.mythic : null; if (mk) hookNote(run, 'mythic:' + mk); } run.events.push({type: 'bossmet', kit: f.kit}); ctx(run, 'boss', 5, 10); logLine(run, `${f.name} stirs.`, 'warn');
@@ -3601,7 +3591,7 @@ function bossDown(run, f){
   for (const c of run.foes) if (c.alive && c.kind === 'cage') freeCage(run, c, true);
   if (f.lt && run.raid) return void logLine(run, `${f.name} falls.`, 'gold');
   if (f.lt){ const more = run.foes.some(o => o.alive && o.lt && o !== f); logLine(run, f.redLt ? `${f.name}, swollen by the rift, falls${more ? '' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : more && run.red ? `${f.name} falls. One more holds the way.` : `${f.name} falls. The way down is clear.`, 'gold'); { const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
-    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, f.redLt ? [['leg', 1]] : [['leg', .3], ['epi', 1]]))); }      /* (a Red Rift's own lieutenant: a sure legendary, the user, 27 Dec, "Every rift lieutenant"; a rift is Grade IV or higher, where legendary is open, sim/redrift.js) */
+    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, f.redLt ? [['leg', .3], ['exa', 1]] : [['leg', .3], ['exa', .5], ['epi', 1]]))); }      /* (a Red Rift's own lieutenant: exalted or better, one rank over any other's, sim/redrift.js) */
 }
 function cageStep(run, c){
   const h = run.heroes.find(q => q.id === c.holds);
@@ -3803,7 +3793,7 @@ function resolveSearch(run, h, p){
     case 'rise': { const [x, y] = near(); const f = spawnFoe(run, run.r() < .3 ? 'skel_elite' : 'skel', x, y, cellRoom(run, p.x, p.y), {aware: true, elite: false}); f.elite = f.kind === 'skel_elite';
       run.events.push({type: 'rise', x: f.x, y: f.y}); note(run, 'rise', {who: h}); moodEvent(run, 'rise'); logLine(run, `Something climbs out of the ${p.search === 'tomb' ? 'tomb' : 'coffin'}!`, 'bad'); say(run, h, 'rise'); ctx(run, 'rise', 4, 10); break; }
     case 'weapon': case 'armour': case 'item': {
-      const table = p.search === 'dead' ? [['leg', .1], ['epi', .45], ['rar', 1]] : p.search === 'tomb' ? [['leg', .05], ['epi', .3], ['rar', .8], ['unc', 1]] : [['leg', .02], ['epi', .15], ['rar', .7], ['unc', 1]];
+      const table = p.search === 'dead' ? [['leg', .1], ['exa', .19], ['epi', .45], ['rar', 1]] : p.search === 'tomb' ? [['leg', .05], ['exa', .11], ['epi', .3], ['rar', .8], ['unc', 1]] : [['leg', .02], ['exa', .05], ['epi', .15], ['rar', .7], ['unc', 1]];
       const rar = lootRarity(run, table);
       let want = null;
       if (out === 'weapon'){ const q = run.r.pick(standing(run)); want = {slot: 'weapon', kind: run.r.pick(KIT[q.cls].weapon)}; }
@@ -4336,7 +4326,7 @@ function onArrive(run, g){
   else if (g.why === 'gate'){ run.gateOpen = true; run.supplies.key--; noteUse(run, 'key', L); for (const [x, y] of d.gates) d.tiles[y*d.W + x] = T.FLOOR; run.pathVer = (run.pathVer || 0) + 1; logLine(run, 'The vault gate grinds open.'); run.events.push({type: 'gate'}); run.goal = null; ctx(run, 'vault', 2, 8); }
   else if (g.why === 'chest'){ const c = d.props.find(p => p.chest && !p.opened); if (c){ c.opened = true; logLine(run, 'The chest is opened.', 'gold'); const cg = chestGold(run, L, c); run.gold += cg;
       run.events.push({type: 'gold', x: c.x, y: c.y, n: cg});
-      if (!c.heap) obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
+      if (!c.heap) obtain(run, L, newItem(run, lootRarity(run, [['leg', .2], ['exa', .31], ['epi', .65], ['rar', 1]]))); } run.goal = null; }
   else if (g.why === 'through') run.goal = null;
   else if (g.why === 'hand'){ run.goal = null; if (g.cell != null) run.sighted[g.cell] = 1; }      /* (a room at hand: that corner seen, iq-m5-336l) */
   else if (g.why === 'hsearch'){ run.goal = null; const p = g.prop; if (p && !p.searched && !p.claim && !L.act) startSearch(run, L, p); }
@@ -5374,13 +5364,12 @@ export function newScene(o){
       if (g.rk) f.retHold = (run.t || 0) + 25;      // the retinue at the beast's heel until it strikes (at most 25 s, or sooner when struck)
       f.sceneKind = g.kind; f.hidden = !g.at; f.asleep = !!g.asleep; f.aware = false; f.facing = -1;
       if (F.beast || g.beast) beastDress(run, f, F.beast || g.beast, g.bo); } }
-  // like a boss, a scene's foes are matched to the Company: their health to how hard it hits, their blows to what it can take
+  // like a boss, a scene's foes have the strength usual at the road's level, whoever meets them
   if (run.hv){ run.hv.sup1 = Object.assign({}, run.supplies); for (const h of run.heroes){ h.buffs = h.buffs || []; h.dots = h.dots || []; h.k = h.k || Object.assign({speed: CLASSES[h.cls].speed}, raiderHero({name: h.name, cls: h.cls, lv: h.lv, gear: h.gear, sub: h.sub}, rng(hashSeed(seed, 'boutread', h.name))).k); } }      /* (read by their plan as theirs are by ours: role, reach, healing. A fair bout: both sides with the same supplies; ours read as the other side's foes, iq-m5-403) */
-  const P = partyStrength(run); if (!o.noMatch && !run.hv) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; }
+  const P = foeStrength(run); if (!o.noMatch && !run.hv) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*P.off); f.scale = (f.scale || 1)*P.def; }
   for (const f of run.foes) if (f.tk){ f.maxHp = f.hp = Math.round(f.hp*f.tk); f.scale = (f.scale || 1)*Math.sqrt(f.tk); }      // a tourney's four: matched, then as much stronger or weaker as their heroes are (iq-m5-344)      // (a great beast's hunt is fought at the beast's own strength, iq-m5-277)
-  // in single combat the foe is matched to the one who steps up, not to the Company
-  if (beats.some(b => b[0] === 'duel') && run.foes[0]){ const hero = sceneWho(run, 'hero'), f = run.foes[0], off = Math.max(.5, Math.pow(heroOffense(run, hero), 1.35)), def = Math.max(.5, Math.pow(heroDefense(run, hero), 1.1));
-    f.maxHp = f.hp = Math.round(f.hp/P.off*off*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1)); f.scale = f.scale/P.def*def;      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)
+  if (beats.some(b => b[0] === 'duel') && run.foes[0]){ const hero = sceneWho(run, 'hero'), f = run.foes[0];
+    f.maxHp = f.hp = Math.round(f.hp*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1));      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
   run.scene.total = run.foes.length;

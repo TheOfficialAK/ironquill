@@ -1973,7 +1973,7 @@ export class Hud {
         this.hits.push({x: x + 10, y: by, w: w - 20, h: TH, tip: ok ? 'giveTo' : away ? 'riderSend' : 'stash', fn: act(() => {
           if (ok){ equipFrom(G, it.uid, target); this.sel = null; say(`${target} wears ${the(it.name)} from the next contract.`); return; }
           if (away){ const r = whyNoRider(G) || sendRider(G, [it.uid], 'you'); if (typeof r === 'string'){ say(r); return; } this.sel = null; say(`The Steward's rider takes ${the(it.name)} out to the Company.`); return; }
-          say(home ? `${target} can wear it from level ${levelFor(it.power)}: it waits in the stash.` : `${target} is ${SPOT_WORD[gearSpot(G, target)]}: the stash is at the hall.`); })}); }}); }
+          say(home ? `${target} can wear it from level ${levelFor(it.power, it.rar)}: it waits in the stash.` : `${target} is ${SPOT_WORD[gearSpot(G, target)]}: the stash is at the hall.`); })}); }}); }
     // the other things to do with it, a row of buttons that wraps
     { const L = [], kfl = kf ? 'CLEAR THE KEEP' : this.keepMode === it.uid ? 'KEEP FOR: TAP A HERO' : 'KEEP FOR A HERO';
       L.push([kfl, kf || this.keepMode === it.uid ? GOLD : CREAM, 'keepFor', act(() => { if (kf){ keepPiece(G, it.uid, null); this.keepMode = null; say(`${The(it.name)} is no longer kept for anyone.`); } else this.keepMode = this.keepMode === it.uid ? null : it.uid; })]);

@@ -67,8 +67,14 @@ export const XPW = {kill: 1, elite: 4, lt: 25, boss: 60, floor: 10, room: .5, ca
 /* ---------------------------------------------------------------- power
    Item power at level L: grade VIII (level 90) is 720, today's tuning; every level is 2.5% more. */
 export const powerAt = L => 720 * Math.pow(1.025, L - 90);
-/* a hero can wear gear up to the power of their level + 5 */
-export const powerCap = L => Math.round(powerAt(L + 5) * 1.1);
+/* what a piece's rank makes of its level's power (452, the user, 27 Dec: "can we rework item specs and its rank stuff"): each
+   rank about a seventh more than the one under it, so one piece a rank better is felt by whoever wears it */
+export const RANK_K = {com: .60, unc: .69, rar: .80, epi: .93, exa: 1.06, leg: 1.20, anc: 1.38};
+/* how much of a finer rank's power is its rank and not its level: left out of the level it asks for, so a legendary is worn
+   from the level it always was and nothing already worn is ever too much for its wearer */
+const RANK_LIFT = {exa: 1.06/.965, leg: 1.2, anc: 1.38/1.1};
+/* a hero can wear gear up to the power of their level + 5, by its rank */
+export const powerCap = (L, rar) => Math.round(powerAt(L + 5) * 1.1 * (RANK_LIFT[rar] || 1));
 /* the size of the numbers on screen for something of level L (health, damage, healing); the fight itself is relative */
 export const numScale = L => powerAt(L) / 720 * 3.2;
 /* how much a level of difference changes health, damage and healing */
@@ -96,7 +102,7 @@ export const XPK = 2;
 export const GRADES = [null,
   {n: 1, lv: [1, 10],   floors: 2, final: 'gravecaller', deathmark: false, best: 'rar', rank: 'F', map: 0, bossF: 1.2, gold: 1.5},
   {n: 2, lv: [10, 20],  floors: 3, final: 'sentinel',    deathmark: false, best: 'epi', rank: 'E', map: 0, bossF: .84, gold: 1.72},
-  {n: 3, lv: [20, 30],  floors: 4, final: 'boss',        deathmark: true,  best: 'epi', rank: 'D', map: 1, bossF: .75, gold: 1.9},
+  {n: 3, lv: [20, 30],  floors: 4, final: 'boss',        deathmark: true,  best: 'exa', rank: 'D', map: 1, bossF: .75, gold: 1.9},
   {n: 4, lv: [30, 40],  floors: 4, final: 'boss',        deathmark: true,  best: 'leg', rank: 'C', map: 1, bossF: .86, gold: 1.84},
   {n: 5, lv: [40, 55],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'B', map: 2, bossF: .67, gold: 1.4, depK: .75},
   {n: 6, lv: [55, 70],  floors: 6, final: 'boss',        deathmark: true,  best: 'leg', rank: 'A', map: 2, bossF: .74, gold: 1.25},
@@ -113,7 +119,7 @@ export const GMAX = 10;      // (.66 until iq-m5-227, the battle AI's build 4: i
 export const floorsOf = s => Math.max(1, (s && s.floors) || GRADES[(s && s.grade) || 1].floors);
 export const TRANSIENT_FLOORS = grade => Math.max(1, GRADES[grade].floors - 1);
 export const gradeOfLevel = L => { for (let g = 8; g >= 1; g--) if (L >= GRADES[g].lv[0]) return g; return 1; };
-const RAR = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
+const RAR = ['com', 'unc', 'rar', 'epi', 'exa', 'leg', 'anc'];
 /* the best rarity a dungeon of this grade can drop */
 export const capRarity = (grade, rar) => RAR[Math.min(RAR.indexOf(rar), RAR.indexOf(GRADES[Math.max(1, Math.min(10, grade))].best))];
 export const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n);
@@ -406,8 +412,8 @@ export const pickSalt = T => !T ? 0 : T.start != null ? T.start : T.readyAt != n
    lies nearer (the cleared places near by taken again, thin pickings and all); an urgent notice or a patron's contract
    is a purpose of its own and goes past both; quests, the story and the player's own pick never pass through here */
 export const STEWARD_PICK = {below: 4, reach: 10};
-export function pickContract(g, partyLv, focus, from, salt, only){      // (only: the Steward's own narrowing, company.js freshFirst)
-  const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T];
+export function pickContract(g, partyLv, focus, from, salt, only, ease = 0){      // (only: the Steward's own narrowing, company.js freshFirst; ease: levels easier while the Company's gear is behind, company.js gearEase)
+  const T = (g.charter || {}).temperament || 'Steady', top = partyLv + ({Bold: 2, Steady: 0, Careful: -2})[T] - ease;
   let cands = SITES.filter(s => !blocked(g, s) && (!only || only(s)));
   if (!cands.length) return null;
   { const purpose = s => (g.town && g.town.urgent && g.town.urgent.site === s.id) || patronFor(g, s.id) || ashLean(g, s).purpose, hrs = s => from ? Math.hypot(s.x - from[0], s.y - from[1]) / WALK_PX : 0;

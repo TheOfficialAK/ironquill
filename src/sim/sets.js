@@ -200,11 +200,11 @@ export const renewSeals = it => it.rar === 'anc' ? FORGE_SET.renewAnc : FORGE_SE
 export const renewGold = (it, lv) => Math.round(sellPrice(Object.assign({}, it, {power: renewPower(lv, it.rar)}))*FORGE_SET.renewGold);
 export function renewWhy(g, it, name){ if (!it || !it.set || !SETS[it.set.id]) return 'Only a set piece is renewed.'; const n = name || renewFor(g, it), h = n && g.heroes[n];
   if (!h) return 'Nobody to renew it for.'; if (it.rf) return 'Its last reforge waits for your choice.'; const w = wornBy0(g, it); if (w && gearSpotOf(g, w) !== 'hall') return `${w} is away: renewing is done at the hall's forge.`; if (!w && !atHall(g, it)) return 'Renewing is done at the hall\'s forge: the piece must be in the stash or worn at home.';
-  if (!((g.rooms || {}).forge > 0)) return 'It wants the forge built at the hall.'; const np = Math.min(powerCap(h.lv || 1), renewPower(h.lv || 1, it.rar)); if (np <= it.power) return `It is as strong as a fresh find at ${n}'s level already.`;
+  if (!((g.rooms || {}).forge > 0)) return 'It wants the forge built at the hall.'; const np = Math.min(powerCap(h.lv || 1, it.rar), renewPower(h.lv || 1, it.rar)); if (np <= it.power) return `It is as strong as a fresh find at ${n}'s level already.`;
   const S = fixSets(g), k = renewSeals(it); if ((S.seals[it.set.id] || 0) < k) return `It takes ${k === 1 ? 'a seal' : k + ' seals'} of ${SETS[it.set.id].name}.`;
   const gold = renewGold(it, h.lv || 1); if ((g.gold || 0) < gold) return `It costs ${gold} gold.`; return null; }
 export function renewPiece(g, it, name, by){ const n = name || renewFor(g, it), why = renewWhy(g, it, n); if (why) return why; const h = g.heroes[n], S = fixSets(g), gold = renewGold(it, h.lv || 1);
-  S.seals[it.set.id] -= renewSeals(it); spend(g, gold, 'forge'); const np = Math.min(powerCap(h.lv || 1), renewPower(h.lv || 1, it.rar)); rescaleAffixes(it, np); it.power = np; it.renewed = (it.renewed || 0) + 1;
+  S.seals[it.set.id] -= renewSeals(it); spend(g, gold, 'forge'); const np = Math.min(powerCap(h.lv || 1, it.rar), renewPower(h.lv || 1, it.rar)); rescaleAffixes(it, np); it.power = np; it.renewed = (it.renewed || 0) + 1;
   logForge(g, 'renew', it.set.id, it.name, n); feed(g, `The forge renews ${the(it.name)} for ${n}${by === 'you' ? ', as you asked' : ''}.`); return `${the(it.name)} is renewed to ${n}'s level.`; }
 /* (sim/gear.js gearSpot and sim/steward.js reserve, handed in by sim/steward.js so the imports keep one way) */
 let gearSpotOf = () => 'hall', reserveOf = () => 0; export const wireSets = o => { if (o.gearSpot) gearSpotOf = o.gearSpot; if (o.reserve) reserveOf = o.reserve; };
@@ -214,7 +214,7 @@ function stewardSetForge(g){ if (!((g.rooms || {}).forge > 0)) return; const res
   for (const it of (g.stash || []).slice()){ if (!it.set || !SETS[it.set.id] || !ARMOUR.includes(it.slot)) continue; const n = wantsPiece(g, it.set.id, it.set.p), h = n && g.heroes[n];
     if (!h || cutFor(h) === it.kind) continue; if (!refitWhy(g, it, cutFor(h)) && g.gold - refitGold(it) > res){ it.setFor = n; refitPiece(g, it, cutFor(h), 'the Steward'); return; } }
   for (const n of companyOf(g)){ const h = g.heroes[n]; for (const sl of SLOTS){ const it = (h.gear || {})[sl]; if (!it || !it.set || !SETS[it.set.id]) continue;
-    const np = Math.min(powerCap(h.lv || 1), renewPower(h.lv || 1, it.rar)); if (np < it.power*Math.pow(1.025, FORGE_SET.behind)) continue;
+    const np = Math.min(powerCap(h.lv || 1, it.rar), renewPower(h.lv || 1, it.rar)); if (np < it.power*Math.pow(1.025, FORGE_SET.behind)) continue;
     if (!renewWhy(g, it, n) && g.gold - renewGold(it, h.lv || 1) > res){ renewPiece(g, it, n, 'the Steward'); return; } } } }
 
 /* -------------------------------------------------------------------- beastcraft (iq-m5-353, the Armoury Plan's G11) */

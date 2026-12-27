@@ -35,7 +35,7 @@ export function freshTown(){ return {v: 1, stock: [], stockAt: -1, draughts: 0, 
 export function fixTown(g){ const T = g.town || (g.town = {}), D = freshTown(); for (const k in D) if (T[k] === undefined) T[k] = D[k]; return T; }     // in place
 
 /* the merchant's shelf: six pieces at the guild's level, better with standing; restocked every two days */
-const RARS = [null, [['com', 6], ['unc', 4]], [['com', 4], ['unc', 5], ['rar', 2]], [['unc', 5], ['rar', 4], ['epi', .6]], [['unc', 3], ['rar', 5], ['epi', 1.5]], [['rar', 5], ['epi', 2.5], ['leg', .4]], [['rar', 4], ['epi', 3], ['leg', .8]]];
+const RARS = [null, [['com', 6], ['unc', 4]], [['com', 4], ['unc', 5], ['rar', 2]], [['unc', 5], ['rar', 4], ['epi', .6]], [['unc', 3], ['rar', 5], ['epi', 1.2], ['exa', .3]], [['rar', 5], ['epi', 1.8], ['exa', .7], ['leg', .4]], [['rar', 4], ['epi', 2], ['exa', 1], ['leg', .8]]];
 export function restock(g){
   const T = fixTown(g), day = Math.floor((g.clock || 0) / (2*DAY)); if (T.stockAt === day && T.stock.length) return;
   T.stockAt = day; const r = rng(hashSeed('merchant', day, g.realm.seed)), lv = guildLevel(g), st = standing(g);

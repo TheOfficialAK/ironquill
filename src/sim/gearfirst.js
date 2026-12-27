@@ -26,7 +26,7 @@ import { setPlanFor } from './guild.js';
 import { companyAway, withCompany } from './pack.js';
 
 export const STASH_KEEP = {soon: 0, spares: 0};      // (no later, no spares: the user, 14 Dec)
-const RAR = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+const RAR = {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 5, anc: 6};
 const members = g => ((g.company || {}).members || []).filter(n => g.heroes && g.heroes[n]);
 export const inCompany = (g, n) => members(g).includes(n);
 /* the order gear goes in: the founders, then seats 5 and 6, then the rest of the roster */
