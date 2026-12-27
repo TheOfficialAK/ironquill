@@ -302,7 +302,7 @@ export const WARPREP = {later: false, share: .35, fast: .5, ms: 4, max: 40, ease
 let JOB = null;      /* (in memory only, for the band it was made for) */
 export function warPrep(g, ms){
   const B = g && g.realm && g.realm.war && g.realm.war.band, D = B && B.pend; if (!D){ JOB = null; return true; }
-  if (!JOB || JOB.B !== B) JOB = {B, read: D.call ? 0 : -1, held: 0, called: false, I: null, run: null, n: 0};
+  if (!JOB || JOB.B !== B){ JOB = {B, read: D.call ? 0 : -1, held: 0, called: false, I: null, run: null, n: 0}; if (ms < Infinity) return false; }      /* (the press's own answer is drawn first: laying out their hall, the first slice, is the longest) */
   const J = JOB, until = performance.now() + ms;
   for (;;){
     if (!J.run){ J.I = J.read >= 0 ? Object.assign({}, B.inputs, {seed: hashSeed('rivread', B.by, B.at | 0, J.read) >>> 0}) : J.called ? D.call.inputs : B.inputs; J.run = newRaid(J.I); J.n = 0; }
