@@ -229,12 +229,20 @@ const SETUP = {
   if (/^towns:/.test(SCENES0)){ const W = await import(require('url').pathToFileURL(path.join(ROOT, 'src/sim/world.js')).href);
     SCENES = (SCENES0 === 'towns:north' ? W.NORTH_PLACES.concat(W.HIDDEN_PLACES.filter(h => !W.NORTH_PLACES.some(n => n.id === h.id))) : W.PLACES).map(P => 'town:' + P.id); }
   const seen = {};
+  /* (449) a scene that stands still says where: the page asked nothing of us for an hour once (run 52110004757, after the
+     camp), and the check's own limit left no word of it. Ten minutes a scene (the longest takes one), then the page's own
+     place in its code, or that it only stopped drawing, and the check fails there and then */
+  let dog = null; const watch = (what, ms = 600000) => { clearTimeout(dog); dog = setTimeout(async () => { const say = async () => { let at = null; const s = await c.newCDPSession(p); s.on('Debugger.paused', e => { at = e.callFrames; s.send('Debugger.resume').catch(() => {}); });
+      await s.send('Debugger.enable'); await s.send('Debugger.pause'); await new Promise(r => setTimeout(r, 4000)); return at ? 'its code was at ' + at.slice(0, 12).map(f => `${f.functionName || '(anon)'} ${f.url.split('/src/').pop()}:${f.location.lineNumber + 1}`).join(' < ') : 'no code of its own running: it had stopped drawing'; };
+      const w = await Promise.race([say().catch(e => 'the page could not be asked: ' + String(e.message || e).slice(0, 120)), new Promise(r => setTimeout(() => r('the page did not answer: its own code was running without an end'), 20000))]);
+      console.log(`${what.trim()} could not be measured: it stood still ${Math.round(ms/60000)} minutes; ${w}\nscene frame checks FAIL: ${bad + 1} problem(s)`);
+      await Promise.race([b.close().catch(() => {}), new Promise(r => setTimeout(r, 30000))]); process.exit(1); }, ms); };
   for (const sc of SCENES){ const [spec, cond] = sc.split('@'), [kind, arg] = spec.split(':'), label = ((arg ? kind + ' ' + arg : kind) + (cond ? '@' + cond : '')).padEnd(19), b = BUD.B[BKEY[kind] || kind] || BUD.D;
     if (!SETUP[kind]){ console.log(`${label} no such scene`); bad++; continue; }
     const SF = process.env.SETUP_FRAMES;      // (a probe's own: the frames while the scene is set up, at CPU/SLOW: a scene's first seconds, its warming)
     if (SF){ await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 1000}); await cdp.send('Profiler.start'); await cdp.send('Emulation.setCPUThrottlingRate', {rate: SLOW}); await p.evaluate(() => { const A = globalThis.__SFR = []; let last = performance.now(); const tick = () => { if (globalThis.__SFR !== A) return; const t = performance.now(); A.push(t - last); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }
     const setupJS = `(async () => { const q = window.__iq, wait = ms => new Promise(r => setTimeout(r, ms)); q.setSpeed(1); ${kind === 'camp' ? '' : COND(cond, kind === 'town' ? arg : kind === 'hall' || kind === 'raid' || kind === 'siege' || kind === 'estate' ? 'hall' : kind === 'realm' && cond === 'snow' ? 'hrimgard' : null)} ${SETUP[kind](arg, cond)} })()`;
-    let r = null; try { r = await p.evaluate(setupJS); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
+    watch(label, +process.env.STILL_MS || undefined); let r = null; try { r = await p.evaluate(setupJS); } catch (e) { r = null; console.log(`${label} set-up error: ${String(e.message || e).slice(0, 160)}`); }
     if (typeof r === 'string' && r[0] === '!'){ console.log(`${label} ${r.slice(1)}`); bad++; continue; }
     if (!r){ console.log(`${label} could not be set up busy (setup)`); bad++; continue; }
     const mode0 = await p.evaluate(() => window.__iq.hud.mode);
@@ -389,6 +397,7 @@ const SETUP = {
     await p.evaluate(() => { const q = window.__iq; q.hud.modal = null; q.hud.watchScene = false; if (q.endWar) q.endWar(); q.setSpeed(1); });
   }
   if (INFO) console.log('ROWS ' + JSON.stringify(rows));
+  watch('the chip lost');
   // GPU by default, and Classic the moment the chip is lost (the user, 15 Dec: "WebGL, if it works, it should be the default")
   if (GPU){ const R = await p.evaluate(async () => { const G = globalThis.__IQ_GL, T = globalThis.__IQ_GLTEST; if (!G || !T) return null;
       const r = {byDefault: !!(G.on && G.pick && !G.pick.forced), lost: T.lose()}; for (let i = 0; i < 40; i++) await new Promise(q => requestAnimationFrame(q));
@@ -399,6 +408,6 @@ const SETUP = {
       else { const FC = await frames(1); if (FC.world < 50){ bad++; console.log(`   the chip lost, Classic drew no scene: ${FC.world} calls a frame`); }
         else console.log(`GPU by default        chosen with no word from the player; the chip lost, Classic took over (${FC.world} calls a frame), the failure remembered`); } } }
   if (errs.length){ bad++; console.log('page errors: ' + errs.slice(0, 4).join(' / ')); }
-  await b.close();
+  clearTimeout(dog); await b.close();
   console.log(bad ? `scene frame checks FAIL: ${bad} problem(s)` : 'scene frame checks pass');
 })();
