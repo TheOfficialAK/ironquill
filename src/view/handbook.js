@@ -264,7 +264,7 @@ export const HANDBOOK = [
   P('settings', 'Dungeons and what they are made of',
     "Every dungeon has a setting, from crypts and mines to forts and wrecks under the open sky, each with its own monsters and master.",
     [['setting', "Tap a dungeon on the MAP for its sheet: its grade, level and what it is."],
-     ['largeDungeon', "Those marked LARGE or GRAND have great halls, broad ways and far more monsters; fires burn at their mouths."],
+     ['largeDungeon', "Those named in a pewter frame on the map have great halls, broad ways and far more monsters; the grandest have a studded one."],
      ['fam:construct', "Each floor is filled from the families that live in that setting, and the master is made from them."],
      ['openSky', "The gentlest lie near home, the hardest in the far corners; each family has its Bestiary chapter."]],
     "The MAP (each setting its own picture); THE BESTIARY under COLLECTIONS.",

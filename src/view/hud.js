@@ -87,7 +87,7 @@ import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { bondsSheet } from './bondsheet.js';
-import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, sizeWord, sizeTip } from './bringsheet.js'; import { bringWhy, bringAt, roomFor, bringNames } from '../sim/bring.js';
+import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, roomFor, bringNames } from '../sim/bring.js';
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
 import { questSetAt } from '../sim/sets.js';
@@ -3081,13 +3081,13 @@ export class Hud {
         // the pursued quest's hours at the end of its road (iq-m5-323: it was pushed as a site's label without a grade or level
         // and drawn as "undefined · undefined" over the hours): a small plate of its own in the road's gold
         if (l.hours || l.grade == null){ const tw = textWidth(l.text) + 8, bb = {x: x - tw/2, y, w: tw, h: 10}; if (!free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb); rec(l.hours ? 'hours plate' : 'place plate', bb, l.text); g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(Math.round(x - tw/2), y, tw, 10); T(g, l.text, x, y + 2, l.hours ? GOLD : CREAM, 'center'); continue; }
-        const stamp = l.rumour ? '?' : `${roman(l.grade)} · ${l.lv}${l.size ? ` · ${l.size}` : ''}`, sw = textWidth(stamp) + 6, col = l.rumour ? FAINT : l.why ? DIM : l.grown ? '#ff8a6a' : GOLD;
+        const stamp = l.rumour ? '?' : `${roman(l.grade)} · ${l.lv}`, sw = textWidth(stamp) + 6, col = l.rumour ? FAINT : l.why ? DIM : l.grown ? '#ff8a6a' : GOLD;
         const sb = {x: x - Math.round(sw/2), y, w: sw, h: 10}; if (sb.x < 2 || sb.x + sw > W - 2 || !free(sb)) continue; placed.push(sb); rec('site plate', sb, stamp);
         g.fillStyle = 'rgba(12,10,18,.8)'; g.fillRect(x - Math.round(sw/2), y, sw, 10); if (l.here){ g.fillStyle = GOLD; g.fillRect(x - Math.round(sw/2), y + 10, sw, 1); }
         T(g, stamp, x, y + 2, col, 'center');
-        const nm = l.text, nw = textWidth(nm) + 6, box = {x: x - nw/2, y: y + 11, w: nw, h: 10};
-        if (free(box) && box.x > 2 && box.x + box.w < W - 2){
-          placed.push(box); rec('site plate', box, nm); g.fillStyle = 'rgba(12,10,18,.62)'; g.fillRect(Math.round(box.x), box.y, nw, 10); T(g, nm, x, y + 13, l.rumour ? FAINT : l.why ? FAINT : CREAM, 'center'); } }
+        const nm = l.text, nw = textWidth(nm) + (l.big ? 10 : 6), nh = l.big ? 11 : 10, box = {x: x - nw/2, y: y + 11, w: nw, h: nh}, named = free(box) && box.x > 2 && box.x + box.w < W - 2;
+        if (named){ placed.push(box); rec('site plate', box, nm); g.fillStyle = 'rgba(12,10,18,.62)'; g.fillRect(Math.round(box.x), box.y, nw, nh); T(g, nm, x, y + 13, l.rumour ? FAINT : l.why ? FAINT : CREAM, 'center'); }
+        if (l.big) named ? sizeFrame(g, Math.round(box.x), box.y, nw, nh, l.big) : sizeFrame(g, x - Math.round(sw/2), y, sw, 10, l.big); }
       // what just happened on the road, over the party
       // (only while the party is on screen)
       const b = M.labels.find(l => l.bubble && l.x*k > -90 && l.x*k < W + 90 && l.y*k > cardB && l.y*k < navY); if (b){ const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.round(b.x*k - bw/2), by = Math.round(b.y*k) - bh - 5;
