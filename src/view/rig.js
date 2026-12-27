@@ -788,13 +788,15 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
      budget and kept with the look (legOf) */
   const noLegs = f0 ? !!(P && P.nolegs) : !!s.fNo;
   if (noLegs && !LG){ const v = f0 ? view : s.fView || view, fl = f0 ? flip : s.fFlip, st = !L.one && SD && P.nolegs ? Math.max(0, -R(P.g)[1]) : 0, w = L.gait ? ['lb', 'la'] : ['la', 'lb'];
-    const HM = L.one && VB.kind === 'hem' ? legPair(L, v, fl, [0, 0, 'la'], [0, 0, 'lb'], 0, now, true) : null; if (HM) LG = [HM];
-    const A = !HM && legOf(L, v, fl, w[0], 0, 0, st, now, true), B = A && legOf(L, v, fl, w[1], 0, 0, st, now, true); if (A && B){ LG = [A, B]; ANIM.legStill = (ANIM.legStill || 0) + 1; } }      // (while a new pair waits for its turn to be painted, the last one is shown)
+    const S0 = L.one ? L.sets[(v === 'back' && L.B ? 'b' : 'f') + (fl ? '1' : '0')] : null, HM = S0 && S0.B.kind === 'hem' ? legPair(L, v, fl, [0, 0, 'la'], [0, 0, 'lb'], 0, now, true) : null; if (HM) LG = [HM];
+    const A = !HM && legOf(L, v, fl, w[0], 0, 0, st, now, true), B = A && legOf(L, v, fl, w[1], 0, 0, st, now, true); if (A && B){ LG = [A, B]; ANIM.legStill = (ANIM.legStill || 0) + 1; } }      // (while a new pair waits for its turn to be painted, the last one is shown; 449: one cloth or two legs by the side still shown, not the side being turned to: a robe seen from before with legs behind, turning on a busy frame, got its two legs handed on as one, a leg with no picture, and its frost or a blow's flash stopped the frame)
   const place = (q, img, col) => { const im = img || f.c, sx = img ? 0 : f.sx, sy = img ? 0 : f.sy, T = rot || sq;
     if (T){ q.save(); if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); } }
+    const body = () => q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc);
+    if (col) body();      // (a tint's body before its legs: a flash of one frame is on the canvas its legs' tints use next, tintOnce; one colour, so the order does not show)
     if (LG) for (const l of LG){ if (col){ const c = tinted(l, 'L' + legKey(l), col, now); if (c) q.drawImage(c, 0, 0, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
       else q.drawImage(l.c, l.sx, l.sy, l.w, l.h, ox + (l.x - L.AX)*sc, oy + (l.y - L.AY)*sc, l.w*sc, l.h*sc); }
-    q.drawImage(im, sx, sy, f.w, f.h, ox + (f.x - L.AX)*sc, oy + (f.y - L.AY)*sc, f.w*sc, f.h*sc); if (T) q.restore(); };
+    if (!col) body(); if (T) q.restore(); };
   /* a townsperson standing still (no stride legs, nothing turned or squashed): its shadow and its body as one picture
      (iq-m5-406, one draw a figure fewer; the same pixels: see onePicture); one walking has its shadow drawn first as before */
   let one = null; if (FIGSH){ const W = ONE_FIG.why; if (LG) W.walking = (W.walking || 0) + 1; else if (!plainAt(g)) W.scaled = (W.scaled || 0) + 1; else one = onePicture(FIGSH, f, L, ox, oy, sc, g.imageSmoothingEnabled);
