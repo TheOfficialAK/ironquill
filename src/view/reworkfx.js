@@ -20,7 +20,7 @@ function line(g, x0, y0, x1, y1, c, a, w){ if (!(a > .004)) return; g.strokeStyl
 const dot = (g, x, y, s, c, a) => { if (!(a > .004)) return; g.fillStyle = rgba(c, a); g.fillRect(r0(x - s/2), r0(y - s/2), s, s); };
 const who = (run, id) => (run.heroes || []).find(h => h.id === id) || (run.foes || []).find(f => f.id === id);
 
-const LIFE = {reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
+const LIFE = {parting: .45, reknit: .9, zeal: .8, pounce: .55, undertow: .8, blink: .6, felburst: .7, hook: .75, shove: .7, cleanse: .9, pop: .7, flurry: .8, bloodprice: .7, trapsnap: .6, reflect: .45, tempo: 1, rescue: .7, sunflare: .6, hellfire: .7, shadowcut: .5, subride: .7};
 let SEQ = 1;
 /* an event of a reworked move becomes an fx; false for anything else (the older cleanse, with no skill, falls through) */
 export function reworkIngest(e, fx){
@@ -36,6 +36,13 @@ export function drawReworkFx(g, f, S, run){
 }
 
 const DRAW = {
+  /* a parting blow (sim/run.js partingBlows): the front fighter's steel catches the one who turned away, a bright crescent
+     cut from his side and sparks off it; gold for a hero's, red for a monster's */
+  parting(g, e, k, S, run, R, rnd){ const a0 = who(run, e.id), [x, y] = S(e.x, e.y), [ax, ay] = a0 ? S(a0.x, a0.y) : [x - 20, y], ang = Math.atan2(y - ay, x - ax), a = 1 - k, col = e.team === 0 ? ['255,236,170', '240,190,90'] : ['255,170,150', '210,60,50'], r = 16 + 10*ease(k);
+    for (let j = 0; j < 2; j++){ g.strokeStyle = rgba(col[j], (.95 - j*.35)*a); g.lineWidth = 4 - j*2; g.beginPath();
+      for (let i = 0; i <= 10; i++){ const t = ang - 1.1 + i/10*2.2*ease(Math.min(1, k*2)), px = x - Math.cos(ang)*6 + Math.cos(t)*(r - j*3), py = y - 8 + Math.sin(t)*(r - j*3)*.6; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }
+    for (let i = 0; i < 7; i++){ const t = ang + (rnd() - .5)*1.6, d = r*(.5 + rnd()*.9)*ease(k); dot(g, x + Math.cos(t)*d, y - 8 + Math.sin(t)*d*.6, 1.6, col[0], .8*a); }
+    glow(g, x, y - 8, 14, col[1], .45*a); },
   /* the monsters' own tricks (sim/basefoes.js): danger in warm red, their own good in crimson and violet */
   reknit(g, e, k, S, run, R, rnd){ const f = who(run, e.id); const [x, y] = f ? S(f.x, f.y) : S(e.x, e.y), a = bell(k);
     for (let i = 0; i < 10; i++){ const t = rnd()*TAU, d = (1 - ease(k))*(18 + rnd()*10); dot(g, x + Math.cos(t)*d, y - 14 + Math.sin(t)*d*.6, 2, i % 2 ? '236,226,200' : TH[1], a); }
