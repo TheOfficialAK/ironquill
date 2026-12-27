@@ -14,6 +14,7 @@ import { POWERS, POW_ANC, powersFor } from './powers.js';
 import { canUse, ALL_SLOTS as SLOTS } from './items.js';      /* (the keepsake slots too, R8 G24) */
 import { rng, hashSeed } from './rng.js';
 import { lootOf } from './wreck.js';
+import { NAMED, sig } from './haul.js';
 
 const KINDW = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'hand axe', dagger: 'dagger', lute: 'lute'};
 /* every piece the guild holds, in a fixed order */
@@ -31,10 +32,11 @@ function deal(g, it){ const N = g.names || (g.names = {}), gk = groupOf(it), k =
   const seed = ((g.realm || {}).seed || 1) >>> 0; it.bn = it.bn || it.name; it.name = dealName(gk, k, hashSeed('names', seed, gk)); it.dn = true; return it.name; }
 /* name what is new; turn a second copy of a unique into a powered legendary. Returns how many pieces were changed */
 export function nameHeld(g){ let n = 0; const seenU = new Set();
-  for (const it of heldPieces(g)){
+  for (const it of heldPieces(g)){ const was = sig(it);
     if (it.unique && it.unique !== 'kingsbane' && !it.beast){ if (!seenU.has(it.unique)){ seenU.add(it.unique); continue; }
       oneOfAKind(it); }
-    if ((it.rar === 'leg' || it.rar === 'anc') && it.pw && POWERS[it.pw.id] && !it.unique && !it.arms && !named(it)){      /* (a unique keeps its own name, iq-m5-353) */ deal(g, it); n++; } }
+    if ((it.rar === 'leg' || it.rar === 'anc') && it.pw && POWERS[it.pw.id] && !it.unique && !it.arms && !named(it)){      /* (a unique keeps its own name, iq-m5-353) */ deal(g, it); n++; }
+    if (sig(it) !== was) NAMED.set(was, it); }      /* (the haul finds it by what it was, 447) */
   return n; }
 /* D3A: a second copy of a unique becomes a legendary with a library power for its slot (the stronger for an ancestral) */
 export function oneOfAKind(it){ const r = rng(hashSeed('d3a', it.uid || it.name, it.power)), ids = powersFor(it.slot, c => canUse(c, {slot: it.slot, kind: it.kind}));

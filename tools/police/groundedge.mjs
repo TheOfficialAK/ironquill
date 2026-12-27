@@ -41,3 +41,19 @@ async function caught(){ const G = await imp('src/view/ground.js'), { buildArea 
   const dark = seams((c, r) => at(c, r)*(past(c, r) ? .85 : 1), d.W, d.H), hair = seams((c, r) => c < 0 && c > -.06 ? -1 : at(c, r), d.W, d.H);
   const { buildCity } = await imp('src/view/citymap.js'), T = buildCity('millbrook', []).d, all = seams(painted(G, T), T.W, T.H), {outland, ...cut} = T, was = seams(painted(G, cut), T.W, T.H);      // (a town cut off at its edge, as before 427)
   return dark.filter(s => s.bad).length >= 3 && hair[1].bad && outland && !all.some(s => s.bad) && was.every(s => s.bad); }
+/* the open country round a dungeon under the sky (447: it stood on one flat colour past its walls): every setting's, by
+   every terrain a site of it has, painted whole, never one tone, the same twice, on past any screen, and laid by
+   view/world.js under the dungeon's own ground. land: the canary's own */
+export async function sky(land){ if (!globalThis.Image) globalThis.Image = class {}; const G = await imp('src/view/ground.js'), { skyLand } = await imp('src/view/settinglook.js'), { SETTINGS } = await imp('src/sim/settings.js'), { SITES } = await imp('src/sim/realm.js'), { siteRegion } = await imp('src/sim/curios.js'), fs = await import('fs');
+  await imp('src/view/openland.js'); const out = [], S = G.OUT.S, seen = new Set(), bad = (who, t) => out.push(F('error', 'world', `the country round an open-air dungeon (${who}): ${t}`, 'src/view/settinglook.js'));
+  const tile = (d, x, y) => { let T; while ((T = G.outTile(d, x, y)) === null); return T && T.slice(); };
+  for (const s of SITES){ const S0 = SETTINGS[s.set]; if (!S0 || !S0.open) continue; const key = s.set + ' ' + (s.terrain || ''); if (seen.has(key)) continue; seen.add(key);
+    const make = () => (land || skyLand)(s.set, s.terrain, siteRegion(s)), d = make(); if (!d || !G.hasOut(d)){ bad(key, 'none is laid.'); continue; }
+    const at = seen.size % 2 ? [-3, 2] : [2, -1], T = tile(d, ...at); if (!T){ bad(key, 'nothing painted past the screen.'); continue; }
+    let bare = 0, n = 0, m = 0, q = 0; for (let i = 0; i < T.length; i += 7){ if (!(T[i] >>> 24)){ bare++; continue; } const l = lum(T[i]); n++; m += l; q += l*l; }
+    if (bare) bad(key, `${bare} pixels left bare.`); if (n && Math.sqrt(Math.max(0, q/n - (m/n)**2)) < 3) bad(key, 'one flat colour.');
+    if (seen.size % 5 === 1){ const U = tile(make(), ...at); if (U.some((p, i) => p !== T[i])) bad(key, 'painted another way the second time.'); } }
+  const w = fs.readFileSync(new URL('../../src/view/world.js', import.meta.url), 'utf8'); if (!/OD = SKYL \|\| d/.test(w) || !/outTile\(OD,/.test(w)) bad('every one', 'the renderer no longer lays it.');
+  if (!out.length) out.push(F('info', 'world', `${seen.size} open-air dungeons' country painted on past their walls (tiles of ${S}).`, 'src/view/settinglook.js')); return out; }
+/* a flat country, as before 447, is caught */
+export async function skyCanary(){ const doc = globalThis.document; delete globalThis.document; try { const f = await sky(() => null); return f.length && f.every(x => x.sev === 'error') && !(await sky()).some(x => x.sev === 'error'); } finally { if (doc !== undefined) globalThis.document = doc; } }

@@ -175,7 +175,7 @@ function padded(d, seed){ const P = padOf(d), O = d.outland ? townOut(d, seed, P
   const soft = i => T0[i] === TILE.WATER ? M_WATER : T0[i] === TILE.FLOOR && SOFT[K0[i]] && !(d.sky && !d.sky[i]) ? K0[i] : -1, plain = i => { const m = soft(i); return m >= 0 && !(m === M_WATER && d.stream) && !(d.road && d.road[i]) && !(fordS && fordS.has(i)) && !(O && (d.outland.street[i] || m === M_WATER && !O.fen)) ? m : -1; };      // (a town's streets and rivers are carried on by townOut, never turned back on themselves)
   // the country's own ground: what the map's edge is mostly made of (the open sea round a ship, a road scene's verge)
   const cnt = [0, 0, 0, 0, 0, 0, 0]; if (!d.estate) for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++){ const m = plain(y*d.W + x); if (m >= 0) cnt[m] += x && y && x < W0 - 1 && y < H0 - 1 ? .02 : 1; }
-  let base = d.sea ? M_WATER : M_GRASS; if (!d.sea) for (let m = 3; m < 6; m++) if (cnt[m] > cnt[base]) base = m;
+  let base = d.sea ? M_WATER : d.base || M_GRASS; if (!d.sea && !d.base) for (let m = 3; m < 6; m++) if (cnt[m] > cnt[base]) base = m;
   const tiles = new T0.constructor(N).fill(d.under ? TILE.VOID : base === M_WATER ? TILE.WATER : TILE.FLOOR), fk = new Uint8Array(N).fill(base === M_WATER ? M_GRASS : base), snow = new Uint8Array(N).fill(1);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const c = x - P, r = y - P, i = y*W + x;
     if (c >= 0 && r >= 0 && c < W0 && r < H0){ src[i] = r*d.W + c; tiles[i] = T0[src[i]]; fk[i] = K0[src[i]]; continue; }

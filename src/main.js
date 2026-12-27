@@ -93,7 +93,7 @@ import { campBuildings } from './view/dungeoncamp.js';
 import { sweptAt } from './view/campset.js';
 import { dressBuildings } from './view/dundress.js';      // a dungeon room's standing furniture in 3D, view only (iq-m5-209)
 import { art } from './view/propart.js';
-import { siteById, realmDay, dayNo, DAY, weatherAt, HALL } from './sim/realm.js';
+import { siteById, realmDay, dayNo, DAY, HOUR, weatherAt, HALL } from './sim/realm.js';
 import { resolveContract } from './sim/away.js';
 import { townDay } from './sim/town.js';
 import { rivalsHour, meetAt, wallHour, answerRequest, charterAnswer } from './sim/rivals.js';
@@ -866,7 +866,7 @@ function awayStep(){
     advance,
     // on the road or at home: straight to the next thing that happens
     nextIn: () => { const T = trip();
-      if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const nextAt = ev ? T.start + ev.at*(T.end - T.start) : T.end; return nextAt - guild.clock + .01; }
+      if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const nextAt = ev ? T.start + ev.at*(T.end - T.start) : T.end, left = nextAt - guild.clock; return left > 0 ? left + .01 : Math.max(1, Math.min(HOUR, T.waits > guild.clock ? T.waits - guild.clock + .01 : HOUR)); }      /* (at the mouth already: waiting for a party or the ebb, by the hour) */
       if (T && T.phase === 'home'){ const rf = readyFor(guild, T); return (rf > T.readyAt ? rf : T.readyAt) - guild.clock + .01; }      // (a pick waiting on the Company's gear being mended: sim/wear.js)
       return 60*PACE; }}, AWAY_BUDGET, DT, DAY);
   if (done) finishAway();

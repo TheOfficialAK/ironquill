@@ -1150,7 +1150,7 @@ export class WorldView {
     // the guild hall only: a dungeon's camera follows the party (it barely stands) and the Unending's camp keeps too much moving, so both draw as before (measured 11 Dec)
     const gReal = g, AUW = globalThis.__IQ_AUDIT, WHOLE = !!(run.guildN >= STILL.crowd && g.__gpu); if (WHOLE) stillDrop(this);      // (a big guild's hall and grounds: STILL.crowd)
     const REC = run.warming || !run.still || WHOLE || (AUW && AUW.on) ? null : stillBegin(this, g, [ox, oy, W, H, d, ...this.iso(1, 0), ...this.iso(0, 1)], false, true); if (REC) g = REC;      // (true: kept on the chip too when the chip draws, 413; drawn direct while the UI audit reads a frame, as the HUD's kept pages are, hud.js keptBegin: 416)
-    const LK = floorLook(run, d), OPEN = !!(LK && LK.open); curD = d;
+    const LK = floorLook(run, d), OPEN = !!(LK && LK.open), SKYL = OPEN && GROUND.on && LK.land || null; curD = d;      // (SKYL: the open country a dungeon under the sky stands in, view/settinglook.js skyLand, 447)
     // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
     // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
     const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && run.raid && run.raid.away && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? caveRock(run.where) : null;
@@ -1168,7 +1168,7 @@ export class WorldView {
     { const lit0 = (run.torchT || 0) > run.t, dark = !((!!run.home || OPEN) && !run.raid), B = dark && LIGHTCAST.on && LIGHTCAST.soft ? (lit0 && st.find(h => h.id === this.torchBy)) || st[0] : null;
       this.bearerId = B ? B.id : null; this.bearerLit = lit0; this.heldPrev = this.held || new Map(); this.held = new Map(); this.heldLights = []; }      // (the lights are gathered before the figures are painted: they take the hands from the frame before, a fraction of a pixel behind)
     fxFrame(W, H);      // the frame's budget of added light: flashes and glows together never wash the screen out (view/fxbudget.js, iq-m5-116)
-    const BG = d.bg || (OPEN && LK.bg) || '#07060a', ROCKY = !d.bg && !d.fk && !OPEN && !run.home && ROCK.on;      // an outdoor scene stands on its own country, not in the dark
+    const BG = d.bg || (SKYL ? outTone(SKYL) : OPEN && LK.bg) || '#07060a', ROCKY = !d.bg && !d.fk && !OPEN && !run.home && ROCK.on;      // an outdoor scene stands on its own country, not in the dark
     gmark('ground');      // the frame guard's layers (view/frameguard.js, iq-m5-405): the calls from here on are the ground's
     if (!ROCKY){ g.fillStyle = BG; g.fillRect(0, 0, W, H); }
     const DEEPV = !!(d.estate && run.cam && d.raid && run.cam[0] >= d.raid.zoneX);      // (the camera down in a guild's vault level)
@@ -1316,9 +1316,9 @@ export class WorldView {
       /* the ground past the map's edge (423: "never any environmental asset that is straight cut"), under the map's own: the same
          painter's pieces (view/ground.js outTile), laid once each on a kept canvas like a chunk; those still to paint are
          painted below, once the map's own are */
-      const outDue = [], OUTG = GROUND.on && !DEEPV && PAST && hasOut(d);
-      if (OUTG){ const S0 = OUT.S, OP = cache.out || (cache.out = new Map()), sk = d.under ? 0 : groundSnowKey(d);
-        for (let ty = Math.floor(-oy/S0); ty*S0 + oy < H; ty++) for (let tx = Math.floor(-ox/S0); tx*S0 + ox < W; tx++){ const key = tx + ',' + ty; let P = OP.get(key); if (P && P.none) continue;
+      const outDue = [], OD = SKYL || d, OUTG = GROUND.on && !DEEPV && PAST && hasOut(OD);
+      if (OUTG){ const S0 = OUT.S, OP = cache.out || (cache.out = new Map()), sk = OD.under ? 0 : groundSnowKey(OD), A0 = SKYL && cache.whole ? 160 : 0;      // (A0: the pieces the camera comes to next painted before they show)
+        for (let ty = Math.floor((-oy - A0)/S0); ty*S0 + oy < H + A0; ty++) for (let tx = Math.floor((-ox - A0)/S0); tx*S0 + ox < W + A0; tx++){ const key = tx + ',' + ty; let P = OP.get(key); if (P && P.none) continue;
           if (P && (P.cv.width === 0 || P.cv.__glLayer && !(g.__gpu && P.cv.chip === g.chip))) P = null;      // (let go to save memory, or on a chip since lost)
           if (P){ CANVAS.get(cache.id + 'o' + key); g.drawImage(P.cv, tx*S0 + ox, ty*S0 + oy); }
           if (!P || P.sk !== sk) outDue.push([Math.hypot((tx + .5)*S0 + ox - W/2, (ty + .5)*S0 + oy - H/2), tx, ty, key, P, sk]); } }
@@ -1376,8 +1376,8 @@ export class WorldView {
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
       if (outDue.length){ const by = first ? performance.now() + GROUND.first : Math.min(deadline, bakeBy), S0 = OUT.S; outDue.sort((a, b) => a[0] - b[0]);
         for (const [, tx, ty, key, was, sk] of outDue){ if (performance.now() > by){ this.pending = true; break; }
-          const T = outTile(d, tx, ty, by); if (T === null){ this.pending = true; break; } if (T === false){ cache.out.set(key, {none: true}); continue; }
-          const cv = pieceCanvas(g, was && was.cv); cv.width = cv.height = S0; freshPiece(cv, S0, S0).drawImage(T, 0, 0); if (cv.__glLayer) g.chip.forget(T); releaseOut(d, tx, ty);
+          const T = outTile(OD, tx, ty, by); if (T === null){ this.pending = true; break; } if (T === false){ cache.out.set(key, {none: true}); continue; }
+          const cv = pieceCanvas(g, was && was.cv); cv.width = cv.height = S0; freshPiece(cv, S0, S0).drawImage(T, 0, 0); if (cv.__glLayer) g.chip.forget(T); releaseOut(OD, tx, ty);
           const P = was || {}; P.cv = cv; P.sk = sk; cache.out.set(key, P); CANVAS.set(cache.id + 'o' + key, P, S0*S0, DROP_CHUNK); this.pending = true; } }      // (laid from the next frame on)
       if (!this.pending) cache.whole = true;
       // the ground just past the screen painted before the camera comes to it (GROUND_425.ahead)

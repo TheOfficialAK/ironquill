@@ -85,7 +85,7 @@ function chapelHour(g){ const T = g.realm && g.realm.trip; if (!T || T.phase !==
   const now = g.clock || 0; let any = false;
   for (const n of members(g)){ const h = g.heroes[n], left = (h.injuredUntil || 0) - now; if (left <= 0 || left > PROSPER.chapelGrave*HOUR) continue; h.injuredUntil = Math.max(now, h.injuredUntil - PROSPER.chapel*HOUR); any = true; }
   const rec = recOf(g, T.place), p = prosOf(rec); if (any && p.said !== T.arrived){ p.said = T.arrived; treFeed(g, `The priest of the chapel the guild built in ${P.name} comes to tend the Company's wounded while it stays.`, {good: true}); } }
-function innHour(g){ const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back') || !Array.isArray(T.path) || T.innAt === T.start) return;
+function innHour(g){ const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back') || !Array.isArray(T.path) || T.innAt === T.start || T.waits) return;
   const at = partyAt(g); if (!at || at.mode !== 'camp') return;
   if (!roadSafe(g, T.path)) return; T.innAt = T.start; const now = g.clock || 0;
   for (const n of members(g)){ const h = g.heroes[n]; h.mood = Math.min(1, (h.mood || 0) + PROSPER.inn.mood); const left = (h.injuredUntil || 0) - now; if (left > 0 && left < 24*HOUR) h.injuredUntil -= Math.min(left, PROSPER.inn.mend*HOUR); }

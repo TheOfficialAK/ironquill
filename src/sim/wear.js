@@ -58,6 +58,7 @@ export function mendSpot(g, n){
   const T = g.realm && g.realm.trip, inCo = T && [...(T.party || []), ...(T.carry || [])].includes(n);
   const site = id => campRepair(g, {site: id}) !== 1 ? {k: 'camp', rate: RATE.camp, by: 'the forward camp\'s smith'} : {k: 'field', rate: fieldRate(g), by: masters(g).length ? 'the heroes, with a master smith\'s apprentice' : 'the heroes themselves'};
   if (inCo && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){
+    if (T.waits && T.phase === 'out' && siteById(T.site)) return site(T.site);      // (camped at the mouth, waiting for a party: sim/bring.js)
     if (T.phase === 'out' || T.phase === 'back') return {k: 'road', rate: RATE.road, by: 'the heroes, by the evening fire'};
     if (T.phase === 'delve') return {k: 'delve', rate: RATE.delve, by: 'the heroes, in the lulls between fights'};      // light wear carried in is patched slowly in a dungeon (iq-m5-092)
     const p = T.place; if (isCamp(p)) return {k: 'camp', rate: RATE.camp, by: 'the forward camp\'s smith'};

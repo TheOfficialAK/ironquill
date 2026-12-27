@@ -57,6 +57,14 @@ for (const how of ['hang', 'drop']){ const {c, W, local} = await game(cloud3());
   if (W.kicks.length > 2) bad.push(`a save on its way: the line was restarted ${W.kicks.length} times over it`); if (W.writes.length !== 1) bad.push('a save on its way: another was sent');
   if (c.confirmed || local.baseV !== b0) bad.push('a save on its way: read as the cloud\'s before it landed');
   W.pend = null; W.set('up'); c.resume(true); if (!await until(() => W.writes.length >= 2 && c.status === 'SAVED' && c.confirmed, 1500)) bad.push(`a save on its way: did not land after the return (${W.writes}, ${c.status})`); await wait(60); clean('a save on its way', W, c); W.done(); }
+// 5b (447, his photo of 27 Dec: "The cloud connection dropped (already-exists)" in red, "last cloud save just now"): a
+// listener dropping while saves land is no fault of a save: the light amber, no line under the date, its words on a tap;
+// no save for a few minutes, the line; a save the cloud refused is never hidden by it
+{ const {c, W} = await game(cloud3()), at = Date.now(), L = {mode: 'google', status: 'RETRYING', user: {email: 'x'}, landedAt: at - 5000, lastErr: {code: 'listen: already-exists', kind: 'listen', at}};
+  const S = saveState({savedAt: 5}, L); if (S.problem || !/already-exists/.test(S.where) || S.col === '#8fd46a') bad.push(`a listener dropped, saves landing: "${S.problem || S.where}"`);
+  const S2 = saveState({savedAt: 5}, {...L, landedAt: at - 30*60000}); if (!/connection dropped \(already-exists\)/.test(S2.problem || '')) bad.push(`a listener dropped, no save for half an hour: "${S2.problem}"`);
+  if (!await until(() => W.subs.run && W.subs.run.err, 300)) bad.push('no error handler on the run lane'); else { c.lastErr = {code: 'permission-denied', kind: 'push', at}; W.subs.run.err({code: 'already-exists'}); if (!c.lastErr || c.lastErr.kind !== 'push') bad.push('a refused save was hidden by the listener dropping after it');
+    c.lastErr = null; c.status = 'SAVED'; W.subs.run.err({code: 'already-exists'}); if (!c.lastErr || c.lastErr.kind !== 'listen') bad.push('a listener dropping was not noted'); } W.done(); }
 // 6: listened again twice over: the older round asks no more, and its late answer changes nothing
 { const {c, W, u} = await game(cloud3()); let firsts = 0; const fr = c.firstRead.bind(c); c.firstRead = () => { firsts++; return fr(); }; await W.fall('hang'); await wait(110); await c.onUser(u); await wait(300); W.set('up'); await until(() => c.confirmed, 1500); await wait(400);
   if (firsts !== 1) bad.push(`listened again: settled ${firsts} times`); clean('listened again', W, c); W.done(); }

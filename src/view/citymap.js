@@ -451,13 +451,14 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   // its door, the harvest barn's ricks and its haywain, iced slabs on the quay before the night fish market, a sign
   // hung over the tale room's and the parlour's doors; each through the placer, faced to its street
   const wetNear = (x, y, R) => { for (let rr = 1; rr <= R; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; const i = at(x + dx, y + dy); if (i >= 0 && tiles[i] === T.WATER) return [x + dx, y + dy]; } return null; };
+  const outdoors = (x, y, w, h) => { for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++){ const i = at(xx, yy); if (i < 0 || !sky[i]) return 'indoors'; } return null; };
   for (const b of bld){ if (b.open || !BUILDINGS[b.svc]) continue; const d0 = b.doors && b.doors[0]; if (!d0) continue; const ox = d0[0] + d0[2]*2, oy = d0[1] + d0[3]*2;
     if (b.svc === 'weirs'){ let n = 0; const mx = b.x + Math.floor(b.w/2), my = b.y + Math.floor(b.h/2);
       for (let rr = 2; rr < 12 && n < 3; rr++) for (let dy = -rr; dy <= rr && n < 3; dy++) for (let dx = -rr; dx <= rr && n < 3; dx++){ if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; const x = mx + dx, y = my + dy, i = at(x, y);
         if (i < 0 || tiles[i] !== T.WATER || used[i]) continue; const wet = (xx, yy) => { const j = at(xx, yy); return j >= 0 && tiles[j] === T.WATER; };
         if (!(wet(x - 1, y) && wet(x + 1, y)) && !(wet(x, y - 1) && wet(x, y + 1))) continue; if (PL.put('weir', x, y, wet(x - 1, y) && wet(x + 1, y) ? 0 : 4, {water: true})) n++; }
       nearPut('eeltrap', ox, oy, 0, {face: 'wall'}, 2); nearPut('eeltrap', ox + d0[3], oy + d0[2], 1, {face: 'wall'}, 2); }
-    else if (b.svc === 'barn'){ nearPut('haystack', ox + 1, oy, 0, null, 2); nearPut('haystack', ox - 1, oy + 1, 0, null, 2); nearPut('haywain', ox + 2, oy + 1, 0, {face: 'lane'}, 3); }
+    else if (b.svc === 'barn'){ nearPut('haystack', ox + 1, oy, 0, null, 2); nearPut('haystack', ox - 1, oy + 1, 0, null, 2); nearPut('haywain', ox + 2, oy + 1, 0, {face: 'lane', test: outdoors}, 3); }      /* (447: it stood half in the barn's own wide doorway where that door looks west, before the bench inside) */
     else if (b.svc === 'fishhall'){ nearPut('fishslab', ox, oy, 0, {face: 'lane'}, 2); nearPut('fishslab', ox + (d0[3] ? 2 : 0), oy + (d0[2] ? 2 : 0), 1, {face: 'lane'}, 2); nearPut('cratestack', ox - (d0[3] ? 2 : 0), oy - (d0[2] ? 2 : 0), 1, null, 2); }
     else if (b.svc === 'taleroom' || b.svc === 'parlour') nearPut('innsign', ox, oy, 0, {face: 'lane'}, 1);
     // part 2 (iq-m5-043): the headframe over the deep shaft beside the pithead, ore tubs on their rails; the hunt lodge's
@@ -867,6 +868,11 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     const nearWater = (x, y, R) => { for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++){ const i = at(x + dx, y + dy); if (i >= 0 && tiles[i] === T.WATER) return true; } return false; };
     townDress({P, kind, country: COUNTRY, north: !!NT, PL, objs, fk, W, H, at, tiles, used, street, ZN: same ? S0.ZN : new Uint8Array(W*H).fill(9), bld, yards: same ? S0.yards : [], market, doorOut,
       hash: (...a) => hashSeed(...a), entry, footOf, faced, rotOf: rotOfC, frontOf, FLOOR: T.FLOOR, WATER: T.WATER, docks: S0.docks, nearWater}); }
+  /* nothing laid out of doors stands in a house's doorway (447: a hedge, a haystack and a flower bed had grown over ways
+     in cut after the yards were laid out) */
+  for (const b of bld){ if (b.open) continue; const way = (x, y) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h && (x === b.x || y === b.y || x === b.x + b.w - 1 || y === b.y + b.h - 1);
+    for (const o of objs.filter(o => !o.in && !o.hung && o.x < b.x + b.w && o.x + (o.w || 1) > b.x && o.y < b.y + b.h && o.y + (o.h || 1) > b.y)){ let on = false; for (let y = o.y; y < o.y + (o.h || 1) && !on; y++) for (let x = o.x; x < o.x + (o.w || 1); x++) if (way(x, y)) on = true; if (on) PL.undo(o); }
+    for (const p of props.filter(p => p.solid && !p.hung && way(Math.floor(p.x), Math.floor(p.y)))) PL.undo(p); }
   props.forEach((p, i) => p.id = i);
   for (const p of props){ if (p.solid){ const i = at(Math.floor(p.x), Math.floor(p.y)); if (i >= 0 && tiles[i] === T.FLOOR) block[i] = 1; } const ls = lightSpec(p.type); if (ls && ls.street && sky[at(Math.floor(p.x), Math.floor(p.y))]) p.street = true; }
   for (const o of objs) if (o.type !== 'lychgate') for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++){ const i = at(xx, yy); if (i >= 0) block[i] = 1; }
@@ -943,6 +949,12 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   yield 'trees';
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks
   for (const b of bld){ b.cells = []; for (let y = b.iy; y < b.iy + b.ih; y++) for (let x = b.ix; x < b.ix + b.iw; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) b.cells.push([x + .5, y + .5]); }
+    /* (447: only the floor one can walk to from the door: a corner shut in behind the furniture was picked too, and whoever
+       was sent there with no way to it was gone from the street in sight) */
+    { const free = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !block[i]; }, inn = (x, y) => x >= b.ix && x < b.ix + b.iw && y >= b.iy && y < b.iy + b.ih, N4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], got = new Set(), st = [];
+      for (const [cx, cy] of b.cells){ const x = Math.floor(cx), y = Math.floor(cy); if (N4.some(([a, c]) => !inn(x + a, y + c) && free(x + a, y + c))){ got.add(at(x, y)); st.push([x, y]); } }
+      while (st.length){ const [x, y] = st.pop(); for (const [a, c] of N4) if (inn(x + a, y + c) && free(x + a, y + c) && !got.has(at(x + a, y + c))){ got.add(at(x + a, y + c)); st.push([x + a, y + c]); } }
+      if (got.size) b.cells = b.cells.filter(([x, y]) => got.has(at(Math.floor(x), Math.floor(y)))); }
     if (!b.open){ if (P.seat && HOUSES[P.seat] && (b.svc === 'manor' || b.svc === 'seathall')) b.cols = HOUSES[P.seat].cols;      // a house's seat flies its own colours (iq-m5-189)
       b.spec = makeSpec(b, P); b.key = P.id + ':' + b.x + ',' + b.y + (b.chapter ? ':c' + b.cstage + 'r' + b.craise : ''); b.out = (b.doors || []).map(([x, y, sx, sy]) => [x + sx + .5, y + sy + .5]).filter(([x, y]) => { const i = at(Math.floor(x), Math.floor(y)); return i >= 0 && tiles[i] === T.FLOOR && !block[i]; }); } }
   const streets = []; for (let i = 0; i < W*H; i++) if (street[i] && tiles[i] === T.FLOOR && !block[i]) streets.push([i % W + .5, Math.floor(i / W) + .5]);
@@ -2906,7 +2918,7 @@ function enrich(b, C){
     for (const [, x, y] of cand){ if (b.shows.length >= SA.length) break; if (near1(x, y)) continue; const id = SA[b.shows.length]; if (PL.put(id, x, y, b.shows.length % 2, {test, in: b, face: 'wall'})) b.shows.push({x, y, k: id}); } }
   if (DISPLAY[svc] && !b.pub && Math.min(iw, ih) >= (DISPLAY[svc].yields ? 2 : 3)) display(b, C, DISPLAY[svc], {test, way, r: rng(hashSeed('display273', svc, b.x, b.y, b.w, b.h)), counter: K.counter && ih >= 5 && iw >= 4});      // the trade's goods on show (iq-m5-273)
   // light enough to work and trade by: one in a small room, two in a big one
-  if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; if (PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3})) got++; } }
+  if (K.light){ const n = iw*ih >= 30 ? 2 : 1, spots = [[ix, cy], [X1, cy], [cx, Y1], [ix, Y1], [X1, iy]]; let got = 0; for (const [x, y] of spots){ if (got >= n) break; const q = PL.put(K.light, x, y, 0, {test, noRepeat: true, lightGap: 3}); if (!q) continue; if (PL.ruleWhy(K.light, Math.floor(q.x), Math.floor(q.y), 0) === 'seat'){ PL.undo(q); continue; } got++; } }      /* (447: a light no spot near will take clear of a seat's front tries the next corner: the toll tower's stood before its bench) */
   // along the walls (backs to them), then on the floor between, till about a third of the floor is taken
   const wallCells = []; for (let x = ix; x <= X1; x++) wallCells.push([x, iy], [x, Y1]); for (let y = iy + 1; y < Y1; y++) wallCells.push([ix, y], [X1, y]);
   r.shuffle(wallCells);
@@ -3587,8 +3599,8 @@ export class CityMap {
       let tgt = this.goal(w, o); if (!w.seatGo && !w.fnext && !w.foot) tgt = this.maybeSit(w, o, tgt) || tgt; w.away = !!w.upstairs || !tgt && (w.crowd || w.outOfTown || (w.pub && w.gone) || w.bgone);
       if (!tgt){ w.wait = 4; if (w.own != null) w.snapIn = false; continue; }
       // near the camera, walk the streets; far off, they are simply there by the time anyone looks
-      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK) || (w.own != null && !w.closing ? this.byRoad(w, tgt) : null); if (p){ w.path = p; w._lost = 0; } else if (w.own != null && !w.closing && (this.onScreen(w.x, w.y) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.seatGo) unseat(w, SB); w.wait = Math.min(30, 2 << (w._lost = Math.min(4, w._lost + 1))); continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (one with no way there comes in by the road if nobody sees them go, else thinks again, longer each time; never put down there in sight, iq-m5-436) */
-      else if (w.own != null && !w.snapIn && paths >= 7 && this.inWin(w.x, w.y, 10)){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = .2; continue; }      /* (too many set out in one step: a moment later; a keeper on the way home still going) */
+      if (!w.snapIn && paths < 7 && (this.inWin(w.x, w.y, 10) || this.inWin(tgt[0], tgt[1], 10)) && Math.abs(tgt[0] - w.x) + Math.abs(tgt[1] - w.y) > .8){ paths++; const p = w.cart ? this.cartPath(w.x, w.y, tgt[0], tgt[1]) : findPath(this.L.d, w.x, w.y, tgt[0], tgt[1], WALK) || (w.own != null && !w.closing ? this.byRoad(w, tgt) : null); if (p){ w.path = p; w._lost = 0; } else if (w.own != null && (this.onScreen(w.x, w.y) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = Math.min(30, 2 << (w._lost = Math.min(4, w._lost + 1))); continue; } else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); } }      /* (one with no way there comes in by the road if nobody sees them go, else thinks again, longer each time; never put down there in sight, iq-m5-436) */
+      else if (w.own != null && !w.snapIn && paths >= 7 && (this.inWin(w.x, w.y, 10) || this.onScreen(tgt[0], tgt[1]))){ w.trade = null; if (w.closing) w.closing = w.closing === 'gone' ? 'up' : null; if (w.seatGo) unseat(w, SB); w.wait = .2; continue; }      /* (too many set out in one step: a moment later; a keeper on the way home still going) */
       else if (w.animal === 'horse'){ w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; }
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;

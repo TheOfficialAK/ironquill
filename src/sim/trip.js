@@ -571,7 +571,8 @@ export function tripStep(g){
       if (turnFor(g, T, to)){ const F = g.realm.feed, L = F[F.length - 1]; if (L) L.text = `The lights went out before the Company reached ${nm}, and it was gone; the Company turns for ${placeName(to)}.`; g.realm.trip.why = `${nm} gone with the dawn`; return null; } }
     if (T.phase === 'out' && T.kind !== 'move' && tideWait(g, siteById(T.site))){ if (!T.ebb){ T.ebb = true; g.realm.feed.push({day: dayNo(g), text: `The sea is in at ${siteById(T.site).name}: the Company waits on the shingle for the ebb, about ${Math.max(1, Math.round(hoursToLow(g.clock, T.site)))} hours.`}); } return null; }      // the Tide Halls: in only at low water (sim/northspecial.js, M6.11b)
     if (T.phase === 'out' && T.kind !== 'move'){ const w = bringWaits(g, T);      // the parties asked along: all go in together (sim/bring.js; the user, 15 Dec: "its just to wait before starting an event of instance")
-      if (w){ if (!T.waits){ T.waits = true; g.realm.feed.push({day: dayNo(g), text: `The Company waits at the mouth of ${siteById(T.site).name} for ${w.names}, about ${Math.max(1, Math.round(w.hours))} hour${Math.round(w.hours) > 1 ? 's' : ''} behind.`}); } return null; }
+      if (w){ if (!T.waits){ const n = Math.max(1, Math.round(w.hours)); g.realm.feed.push({day: dayNo(g), text: `The Company makes camp at the mouth of ${siteById(T.site).name} and waits for ${w.names}, about ${n} hour${n > 1 ? 's' : ''} behind.`}); } T.waits = g.clock + w.hours*HOUR; return null; }
+      if (T.waits && g.clock - T.end >= 6*HOUR){ if (T.mods) delete T.mods.hpOf; T.weather = weatherAt(g).k; }      // (a night's rest at the mouth: the road's hurts slept off, and the day's own weather; 447)
       delete T.waits; bringIn(g, T); T.phase = 'delve'; T.at = g.clock; return 'delve'; }
     // arrived at the hall or Greywater (or home from an old walk back): rest there
     const place = T.phase === 'back' ? 'hall' : T.dest;
@@ -683,7 +684,7 @@ function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), te
 export function partyAt(g){
   const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
   const p = T.path || tripPath(siteById(T.site)), ft = movedFrac(T, g.clock), at = legAt(T.legs, ft);
-  return {f: at.l, p, back: T.phase === 'back' && !T.path, mode: at.mode};      // f: the share of the path's length reached; mode: on foot, by coach, boat or ship
+  return {f: at.l, p, back: T.phase === 'back' && !T.path, mode: T.waits ? 'camp' : at.mode};      // (camped at the mouth while it waits for a party: T.waits, sim/bring.js)  f: the share of the path's length reached; mode: on foot, by coach, boat or ship
 }
 export { startOf };
 export { movedFrac };

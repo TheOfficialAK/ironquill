@@ -10,7 +10,7 @@ import { TOWER_BANDS, bandKey } from './towerdress.js';      // the Unending's b
 import { SETTINGS } from '../sim/settings.js';
 import { uniqueSet } from '../sim/northunique.js';
 import { META } from '../gfx/draw.js';
-import { setGroundLook } from './ground.js';
+import { setGroundLook, setGroundSnow } from './ground.js';
 import { paveFamily, planPaving } from './paving.js';
 import { caveFamily } from './cavefloor.js';      // (the grounds nobody laid, world growth 5)
 
@@ -26,6 +26,17 @@ function snowOf(d, k){ const W = d.W, N = W*d.H, out = new Uint8Array(N);
     const h = hash(c >> 1, r >> 1)*.6 + hash(c, r)*.4 + walls*.18; out[i] = h > 1 - k ? 1 : h > .9 - k ? 3 : 0; }
   return out; }
 const hash = (c, r) => { let h = Math.imul(c + 7, 374761393) ^ Math.imul(r + 13, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
+/* the country round a dungeon under the open sky (447; it stood on one flat colour past its walls): a stand-in map with
+   nothing on it, whose ground view/ground.js outTile paints for ever each way as it does past a hunt's or a camp's edge.
+   The same open country everywhere, so it tells nothing of a room not yet found. By the setting first, else the site's
+   own terrain and region (view/openland.js landOf) */
+export const SKYLAND = {on: true};
+const SNOWS = {rock: 'snow'}, HILLS = {terrain: 'hills'}, WEALDS = {region: 'deepweald'};
+const COUNTRY = {wreck: {coast: true, base: 5}, crater: {rock: 'ash', region: 'shatter'}, canopy: WEALDS, weald: WEALDS, fells: SNOWS, eyrie: SNOWS, lightsring: SNOWS};      // (base: the ground it is made of, view/ground.js; a wreck's strand)
+export function skyLand(set, terrain, region){ const turf = ((SETTINGS[set] || {}).fk || [])[1] === 4;      // (its ways are turf: the green country they run through, never snow or ash beside them)
+  const C = COUNTRY[set] || (!turf && terrain === 'ash' ? {rock: 'ash', region: 'cinder'} : terrain === 'peaks' || terrain === 'ash' || set === 'quarry' && terrain !== 'marsh' ? HILLS : null);
+  const d = {kind: 'scene', map: 'skyland', W: 1, H: 1, tiles: new Uint8Array(1), fk: new Uint8Array([4]), props: [], objs: [], terrain, region, ...C};
+  if (d.rock === 'snow') setGroundSnow(d, {lv: .9, slush: 0, key: 1}); return d; }
 const LOOK = new WeakMap();
 /* the crypt setting's sites by kind (iq-m5-116): walls (tall, low sprites) or natural rock (view/cliffart.js), the floor's
    tint and the air */
@@ -49,7 +60,7 @@ export function floorLook(run, d){
   if (bandKey(run.where)){ L.open = false; L.bg = null; }      // (the Unending's halls are inside its tower, whatever their country's setting: R10)
   // under the open sky: the walls broken low, but for a standing stretch here and there (a tenth, in runs of two or three)
   if (SNOWY[run.where.set] && d.tiles) L.snow = snowOf(d, SNOWY[run.where.set]);
-  if (L.open){ const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;
+  if (L.open){ L.land = SKYLAND.on ? skyLand(run.where.set, run.where.terrain, run.region) : null; const cut = new Uint8Array(d.W*d.H); for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++) cut[r*d.W + c] = hash(c >> 1, r >> 1) < .14 && hash(c, r) < .8 ? 0 : 1; L.cut = cut;
     const fk = new Uint8Array(d.W*d.H); for (let i = 0; i < fk.length; i++) fk[i] = d.roomOf && d.roomOf[i] >= 0 ? S.fk[0] : S.fk[1]; const pave = planPaving(d, caveFamily(run.where)); if (pave && L.snow) for (let i = 0; i < fk.length; i++) if (pave.wear[i] && L.snow[i] === 1) L.snow[i] = 2; setGroundLook(d, pave ? {pave, snow: L.snow || null} : {fk, snow: L.snow || null}); }      /* (the crater, the eyrie, the lights ring: their own ground, view/cavefloor.js, the worn way trodden through its snow) */
   else if (S.floor){ const pave = US || bandKey(run.where) ? null : planPaving(d, paveFamily(run.where) || caveFamily(run.where)); setGroundLook(d, pave ? {pave, snow: L.snow || null} : {tint: S.floor, snow: L.snow || null}); }
   { const b = bandKey(run.where), TB = b && TOWER_BANDS[b]; if (TB && !L.open){ if (b === 'heights' && d.tiles) L.snow = snowOf(d, .35);      /* (the Frozen Heights' drifts lying on its floor, painted: never square) */ setGroundLook(d, {tint: TB.floor, snow: L.snow || null}); L.air = TB.amb || TB.air; } }      // a band of the Unending's own floor and air (R10)

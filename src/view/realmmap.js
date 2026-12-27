@@ -536,6 +536,8 @@ export class World {
     this.iceRoads = []; for (const I of ICE_ROADS) for (let i = 0; i + 1 < I.ways.length; i++){ const a = WORLD_NODES[I.ways[i]], b = WORLD_NODES[I.ways[i + 1]]; if (a && b) this.iceRoads.push([a[0], a[1], b[0], b[1]]); }
     this.gates = [KARROW.west, KARROW.east];
     this.rivers = []; for (const rv of RIVERS) for (let i = 0; i + 1 < rv.pts.length; i++){ const [x1, y1] = rv.pts[i], [x2, y2] = rv.pts[i + 1]; this.rivers.push([x1, y1, x2, y2, riverW(rv, i)]); }
+    for (const rv of RIVERS){ let [x, y] = rv.pts[rv.pts.length - 1]; if (y < MAP_H - 4) continue; const w = riverW(rv, rv.pts.length - 1);      /* (a river that leaves the map at its foot runs on past it, 447) */
+      for (let k = 1; k <= 60; k++){ const X = x + 8 + Math.sin(k*.42)*9, Y = y + 14; this.rivers.push([x, y, X, Y, w]); x = X; y = Y; } }
     /* the river's pieces by 64-pixel cell (the course bends, so it is drawn with many short pieces: a point tries only those
        near it) */
     const RB = 64, rbk = new Map(); for (const q of this.rivers){ const pad = q[4] + 40, i0 = Math.floor((Math.min(q[0], q[2]) - pad)/RB), i1 = Math.floor((Math.max(q[0], q[2]) + pad)/RB), j0 = Math.floor((Math.min(q[1], q[3]) - pad)/RB), j1 = Math.floor((Math.max(q[1], q[3]) + pad)/RB);
@@ -1201,7 +1203,7 @@ const SET_SITES = new Set(Object.values(SET_TABLE).map(q => q.quest));
 const STORY_SITES = new Set([].concat(...Object.values(ARCS).filter(A => A.kind === 'main').map(A => (A.steps || []).filter(q => q.site).map(q => q.site))));      /* the main story's dungeons: a small gold star */
 function siteMarks(c, g, s, sp, x, y, t, dark){ const R = g.realm || {}, top = y - sp.ay + (sp.top != null ? sp.top : 4), hw = Math.round((sp.box ? sp.box[2] : sp.w)*.4), fl = k => Math.sin(t*11 + k*2.3 + s.x) + Math.sin(t*6.7 + k);
   const fire = (fx, fy, k) => { const f = fl(k); c.fillStyle = '#2a2026'; c.fillRect(fx - 1, fy - 3, 3, 3); c.fillRect(fx, fy, 1, 2); c.fillStyle = f > .3 ? '#ffe08a' : '#ffb040'; c.fillRect(fx, fy - 5, 1, 2); c.fillStyle = '#ff7a2a'; c.fillRect(fx - 1 + (f > 0 ? 1 : 0), fy - 4, 1, 1); glow(c, fx, fy - 4, 6, '255,150,60', dark ? .45 : .18); };
-  { const n = grandOf(s); for (let k = 0; k < n; k++){ fire(x - hw - k*4, y - 1 + k*3, 1 + k); fire(x + hw + k*4, y - 1 + k*3, 3 + k); } }      /* a pair of fires at a large one's mouth, two pairs at a grand one's; the label says the word too (438) */
+  { const n = grandOf(s); for (let k = 0; k < n; k++){ fire(x - hw - k*4, y - 1 + k*3, 1 + k); fire(x + hw + k*4, y - 1 + k*3, 3 + k); } }      /* a pair of fires at a large one's mouth, two pairs at a grand one's; its name stands in a quiet frame too (447) */
   if ((s.grade || 0) >= 9){ glow(c, x, y - 2, 14, '170,110,255', .22 + .08*Math.sin(t*1.7)); const a = .6 + .4*Math.sin(t*2.2);
     for (let k = -2; k <= 2; k++){ c.fillStyle = `rgba(255,240,${190 + k*8},${a.toFixed(2)})`; c.fillRect(x + k*3, top - 4 - (2 - Math.abs(k)), 1, k % 2 ? 1 : 2); } glow(c, x, top - 5, 8, '255,230,170', .2*a); }
   if (SET_SITES.has(s.id)){ const gx = x - hw + 2, gy = top - 2; c.fillStyle = '#1e5a4a'; c.fillRect(gx - 1, gy, 3, 1); c.fillRect(gx, gy - 1, 1, 3); c.fillStyle = '#7ee8c8'; c.fillRect(gx, gy, 1, 1); if (Math.sin(t*3 + s.x) > .8){ c.fillStyle = '#e8fff8'; c.fillRect(gx - 1, gy - 1, 1, 1); } }
@@ -1328,9 +1330,11 @@ function regionLabel(name){ const w = textWidth(name) + 4, c = document.createEl
 
 /* the chunks whose canvases reach within r screen pixels of a view at (ox, oy) of vw x vh, in the order the view walks
    them (iq-m5-340: the chunks baked ahead of a pan and the two layers read the same cells) */
+/* the land goes on past the map's edges (447: round the hall it was cut off in a straight dark line): the ground there is
+   the same painter's, so a view wants the cells it shows, on the map or past it */
 export function chunksAround(ox, oy, vw, vh, r){
   const cs = [[ox - r, oy - r], [ox + vw + r, oy - r], [ox - r, oy + vh + r + PADT], [ox + vw + r, oy + vh + r + PADT]].map(([a, b]) => [a/2 + b, b - a/2]), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]);
-  const i0 = Math.max(0, Math.floor(Math.min(...xs)/CH) - 1), i1 = Math.min(Math.ceil(MAP_W/CH) - 1, Math.floor(Math.max(...xs)/CH) + 1), j0 = Math.max(Math.floor(MAP_TOP/CH), Math.floor(Math.min(...ys)/CH) - 1), j1 = Math.min(Math.ceil(MAP_H/CH) - 1, Math.floor(Math.max(...ys)/CH) + 1);
+  const i0 = Math.floor(Math.min(...xs)/CH) - 1, i1 = Math.floor(Math.max(...xs)/CH) + 1, j0 = Math.floor(Math.min(...ys)/CH) - 1, j1 = Math.floor(Math.max(...ys)/CH) + 1;
   const out = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const gx = i*CH - j*CH - CH - ox, gy = (i*CH + j*CH)/2 - oy; if (gx + CH*2 + PADX < -r || gx - PADX > vw + r || gy + CH + PADB < -r || gy - PADT > vh + r) continue; out.push([i, j]); }
   return out; }
 /* ---------------------------------------------------------------- the live map */
@@ -1613,10 +1617,7 @@ export class RealmMap {
     this.viewBox = [ox - 20, oy - 20, ox + vw + 20, oy + vh + 40]; this.vo = [ox, oy];
     c.fillStyle = '#3d5a2a'; c.fillRect(0, 0, vw, vh);
     // the chunks in view, back to front; at most a few new ones are painted each frame (the rest the next frames)
-    const corners = [[ox, oy], [ox + vw, oy], [ox, oy + vh + PADT], [ox + vw, oy + vh + PADT]].map(([a, b]) => [a/2 + b, b - a/2]);
-    const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
-    const i0 = Math.max(0, Math.floor(Math.min(...xs)/CH) - 1), i1 = Math.min(Math.ceil(MAP_W/CH) - 1, Math.floor(Math.max(...xs)/CH) + 1), j0 = Math.max(Math.floor(MAP_TOP/CH), Math.floor(Math.min(...ys)/CH) - 1), j1 = Math.min(Math.ceil(MAP_H/CH) - 1, Math.floor(Math.max(...ys)/CH) + 1);
-    const vis = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const X0 = i*CH, Y0 = j*CH, gx = X0 - Y0 - CH - ox, gy = (X0 + Y0)/2 - oy; if (gx + CH*2 + PADX < 0 || gx - PADX > vw || gy + CH + PADB < 0 || gy - PADT > vh) continue; vis.push([i, j]); }
+    const vis = chunksAround(ox, oy, vw, vh, 0);
     vis.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
     Wd.inView = new Set(vis.map(([i, j]) => i + ',' + j));
     const t0 = Wd.bakeView(vis, this.cam, this.warm), got = [];
@@ -1684,7 +1685,7 @@ export class RealmMap {
       else if (((g.realm.raids || {}).mon || {}).stir && g.realm.raids.mon.stir.site === s.id){ glow(c, x, mid, 26, '255,90,50', .26 + .12*Math.sin(t*2.4)); drawStir(c, x, mid + 6, s, t, hordeOf(g, s).more); }      /* its monsters gathering at the mouth (sim/monraid.js) */
       else if (st.fill && st.fill.k === 'new' && st.fill.told) glow(c, x, mid, 20, '190,130,255', .18 + .08*Math.sin(t*2));      // new tenants hold it (sim/refill.js, iq-m5-188): it stirs in their colour
       if (here && T.phase === 'delve') glow(c, x, mid, 28, '255,200,90', .35 + .15*Math.sin(t*5));
-      this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, size: st.state === 'rumour' ? '' : ['', 'LARGE', 'GRAND'][grandOf(s)], grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
+      this.labels.push({x, y: y + sp.label, text: st.state === 'rumour' ? 'Rumoured site' : s.name, big: st.state === 'rumour' ? 0 : grandOf(s), grade: s.grade, lv: siteLevel(g, s), why, rumour: st.state === 'rumour', here, deathmark: s.grade >= 3, grown: st.grown});
       const bw = Math.max(36, sp.box[2]), bh = Math.max(40, sp.box[3]); this.hits.push({id: s.id, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh});
       QP[s.id] = [x, y + sp.top - 2]; }
     // the sights by the roads (iq-m5-309, sim/sights.js): each its own small scene (view/realmart.js sightSprite), its name on

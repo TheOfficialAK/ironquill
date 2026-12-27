@@ -88,7 +88,7 @@ import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { bondsSheet } from './bondsheet.js';
-import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, sizeWord, sizeTip } from './bringsheet.js'; import { bringWhy, bringAt, roomFor, bringNames } from '../sim/bring.js';
+import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
 import { questSetAt } from '../sim/sets.js';
@@ -224,7 +224,7 @@ import { gearVerdict, gainWord } from '../sim/verdict.js';
 import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
 import { heroTab, makeTab, rfBlocks, orderBlocks } from './forgehelp.js';      /* the forge from a hero's needs (442) */
 import { SLOT_CHIPS, chipOf, chipCounts, stashGroups, upgradesWaiting, upgradeFor, first, forgeGroups, forgeList, pieceKey, anvilWords, jobName, WHO_CHIPS, whoOf, whoCounts } from './gearlists.js';      /* THE STASH and THE FORGE made clear (iq-m5-334s) */
-import { findLive, fateWords, matWords } from '../sim/haul.js';
+import { findLive, fateWords, fateSays, matWords } from '../sim/haul.js';
 import { epithetsOf, withEpithet } from '../sim/epithets.js';
 import { bestTitles } from '../sim/climb.js';      // titles of the Unending (R10 U8)
 import { friendsOf, friendName } from '../sim/friends.js';
@@ -376,6 +376,7 @@ const FEED_LIVE = (G, s) => s && (s.k === 'runcard' ? !!runById(G, s.id) : s.k =
 /* where the Company is, in a few words for the Heroes list */
 export function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
   if (T.phase === 'out' || T.phase === 'back'){ const SN = sightNow(G); if (SN) return `stopped at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`; }      // (a sight on the way, iq-m5-309)
+  if (T.waits) return `at camp by the mouth of ${(siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'delve') return `in ${(siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'epic') return `on ${(EPICS[T.epic] || {}).name || 'an epic journey'}`;      // (iq-m5-187)
@@ -3005,6 +3006,7 @@ export class Hud {
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
     if (!T) return ['The Company is choosing its next stop.', null];
     if (T.phase === 'out'){ const SN = sightNow(G); if (SN) return [`The Company stops at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)]; }      // (a sight on the way: an hour or two there, sim/sights.js)
+    if (T.waits && s){ const W = bringWaits(G, T), n = W ? Math.max(1, Math.round(W.hours)) : 0; return [`The Company is camped at the mouth of ${s.name}${W ? `, waiting for ${W.names}  ·  about ${n} hour${n > 1 ? 's' : ''}` : ''}`, null]; }      // (447: the parties asked along, sim/bring.js)
     if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h${mountWords(G)}` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
@@ -3032,6 +3034,7 @@ export class Hud {
       if (watch) coCh.push(['WATCH', () => { this.modal = null; this.showResult = null; }, 'contract']);
       else if (GO) coCh.push([P0 === 'hall' ? 'THE HALL' : String(P0).startsWith('camp:') ? 'THE CAMP' : String(placeName(P0)).toUpperCase(), GO.fn, P0 === 'hall' ? 'hall' : String(P0).startsWith('camp:') ? 'forwardCamp' : 'place:' + P0]);
       if (TR && (TR.phase === 'out' || TR.phase === 'back')) coCh.push(['CHANGE DESTINATION', () => this.open({k: 'company', tab: 'next', dest: true, back: 'realm'}), 'changeDest']);      // (iq-m5-324b: turn where it stands; CHANGE NEXT STOP is the stop after)
+      if (TR && TR.waits) coCh.push(['WHO COMES', () => this.open({k: 'bring', site: TR.site, back: 'realm'}), 'bringAlong']);      // (camped at the mouth for them: call them off there and it goes in)
       coCh.push(['CHANGE NEXT STOP', () => this.open({k: 'company', tab: 'next', back: 'realm'}), 'nextStop'], ['QUESTS', () => this.open({k: 'quests', back: 'realm'}), 'quests'],
         ['PACK', () => this.open({k: 'company', tab: 'pack', back: 'realm'}), 'pack'], ['SQUADS', () => this.open({k: 'company', tab: 'squads', back: 'realm'}), 'squads']);
       if (HC.show) coCh.push(['HUNTS', () => this.open({k: 'hunts', back: 'realm'}), 'huntsChip']); { const LF = bossFights(G).last[0]; if (LF) coCh.push(['LAST FIGHT', () => { if (!(this.onWatchBoss && this.onWatchBoss(LF))) this.note = {text: 'That fight can no longer be shown.', t: 0}; }, 'bossFights']); } }      // the newest boss fight watched again (iq-m5-358)      // (iq-m5-335g: the hunts from the Company's card too)
@@ -3082,13 +3085,13 @@ export class Hud {
         // the pursued quest's hours at the end of its road (iq-m5-323: it was pushed as a site's label without a grade or level
         // and drawn as "undefined · undefined" over the hours): a small plate of its own in the road's gold
         if (l.hours || l.grade == null){ const tw = textWidth(l.text) + 8, bb = {x: x - tw/2, y, w: tw, h: 10}; if (!free(bb) || bb.x < 2 || bb.x + tw > W - 2) continue; placed.push(bb); rec(l.hours ? 'hours plate' : 'place plate', bb, l.text); g.fillStyle = 'rgba(12,10,18,.75)'; g.fillRect(Math.round(x - tw/2), y, tw, 10); T(g, l.text, x, y + 2, l.hours ? GOLD : CREAM, 'center'); continue; }
-        const stamp = l.rumour ? '?' : `${roman(l.grade)} · ${l.lv}${l.size ? ` · ${l.size}` : ''}`, sw = textWidth(stamp) + 6, col = l.rumour ? FAINT : l.why ? DIM : l.grown ? '#ff8a6a' : GOLD;
+        const stamp = l.rumour ? '?' : `${roman(l.grade)} · ${l.lv}`, sw = textWidth(stamp) + 6, col = l.rumour ? FAINT : l.why ? DIM : l.grown ? '#ff8a6a' : GOLD;
         const sb = {x: x - Math.round(sw/2), y, w: sw, h: 10}; if (sb.x < 2 || sb.x + sw > W - 2 || !free(sb)) continue; placed.push(sb); rec('site plate', sb, stamp);
         g.fillStyle = 'rgba(12,10,18,.8)'; g.fillRect(x - Math.round(sw/2), y, sw, 10); if (l.here){ g.fillStyle = GOLD; g.fillRect(x - Math.round(sw/2), y + 10, sw, 1); }
         T(g, stamp, x, y + 2, col, 'center');
-        const nm = l.text, nw = textWidth(nm) + 6, box = {x: x - nw/2, y: y + 11, w: nw, h: 10};
-        if (free(box) && box.x > 2 && box.x + box.w < W - 2){
-          placed.push(box); rec('site plate', box, nm); g.fillStyle = 'rgba(12,10,18,.62)'; g.fillRect(Math.round(box.x), box.y, nw, 10); T(g, nm, x, y + 13, l.rumour ? FAINT : l.why ? FAINT : CREAM, 'center'); } }
+        const nm = l.text, nw = textWidth(nm) + (l.big ? 10 : 6), nh = l.big ? 11 : 10, box = {x: x - nw/2, y: y + 11, w: nw, h: nh}, named = free(box) && box.x > 2 && box.x + box.w < W - 2;
+        if (named){ placed.push(box); rec('site plate', box, nm); g.fillStyle = 'rgba(12,10,18,.62)'; g.fillRect(Math.round(box.x), box.y, nw, nh); T(g, nm, x, y + 13, l.rumour ? FAINT : l.why ? FAINT : CREAM, 'center'); }
+        if (l.big) named ? sizeFrame(g, Math.round(box.x), box.y, nw, nh, l.big) : sizeFrame(g, x - Math.round(sw/2), y, sw, 10, l.big); }
       // what just happened on the road, over the party
       // (only while the party is on screen)
       const b = M.labels.find(l => l.bubble && l.x*k > -90 && l.x*k < W + 90 && l.y*k > cardB && l.y*k < navY); if (b){ const lines = wrap(b.text, 150), bw = Math.max(...lines.map(l => textWidth(l))) + 10, bh = lines.length*10 + 4, bx = Math.round(b.x*k - bw/2), by = Math.round(b.y*k) - bh - 5;
@@ -4131,9 +4134,9 @@ export function haulRows(G, list){
         if (r.up != null && r.main) d = r.up;      /* the change the Steward judged it by, as it was fitted (sim/run.js fitGain card) */
         else if (hh){ const R0 = readFor(Object.assign({}, hh, {gear: Object.assign({}, hh.gear, {[r.slot]: r.old || undefined})}), it, r.slot); d = R0.ch[R0.main]; r = Object.assign({}, r, {main: R0.main}); }
         if (d != null && Math.abs(d) >= .0005){ ch = `: ${pctWord(d)} ${MAIN_WORD[r.main]}`; col = d > 0 ? GREEN : RED; } else d = null; }
-      line = r.at === 'worn' ? `${r.now || r.who} wears it${ch}` : `${r.who} wore it, now ${fateWords(r.at, r.info, MATERIALS)}`;
-      if (r.old) line += `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : fateWords(r.oldAt, r.oldInfo, MATERIALS)}${r.gems ? ', ' + r.gems : ''}`; if (r.at === 'worn' && !ch) col = CREAM; }
-    else { line = r.at === 'worn' ? `${r.now} wears it` : fateWords(r.at, r.info, MATERIALS).replace(/^./, c => c.toUpperCase()); col = HAUL_GRP[r.at] === 'salv' || HAUL_GRP[r.at] === 'sold' || r.at === 'cleared' ? FAINT : DIM; }
+      line = r.at === 'worn' ? `${r.now || r.who} wears it${ch}` : `${r.who} wore it at first; ${fateSays(r.at, r.info, MATERIALS)}`;
+      if (r.old) line += r.oldAt === 'cleared' ? `; the guild no longer has ${r.old.name}${r.gems ? ', ' + r.gems : ''}` : `; ${r.old.name} ${r.oldAt === 'worn' ? (r.oldWho && r.oldWho !== r.who ? 'now worn by ' + r.oldWho : 'kept on') : fateWords(r.oldAt, r.oldInfo, MATERIALS)}${r.gems ? ', ' + r.gems : ''}`; if (r.at === 'worn' && !ch) col = CREAM; }
+    else { line = r.at === 'worn' ? `${r.now} wears it` : (r.at === 'cleared' ? fateSays(r.at) : fateWords(r.at, r.info, MATERIALS)).replace(/^./, c => c.toUpperCase()); col = HAUL_GRP[r.at] === 'salv' || HAUL_GRP[r.at] === 'sold' || r.at === 'cleared' ? FAINT : DIM; }
     return {it, who: r.who, name: it.name, line: line + '.', col, grp: HAUL_GRP[r.at] || 'other', d}; });
 }
 /* the haul's groups on the contract's closing card (the owner, 12 Dec: what happened to each piece, grouped) */

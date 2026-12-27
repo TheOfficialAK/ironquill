@@ -70,7 +70,7 @@ export async function sim(o = {}){
       const from = g.clock, lived = M.awayLived(secs), C = {end: from + lived*PACE}, hr0 = Math.max(g.realm.lastHour, Math.floor(from/HOUR)), where = `guild ${k}, ${(secs/3600).toFixed(1)} h away, day ${Re.dayNo(g)}`;
       P.hooks.fits = S => M.fitsAway(C, g.clock, S.t);
       let n = 0; while (!M.settleAway(C, {clock: () => g.clock, now: () => 0, live: () => false, stepLive: () => ({n: 0, ended: true}), advance,
-        nextIn: () => { const T = g.realm.trip; if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); return (ev ? T.start + ev.at*(T.end - T.start) : T.end) - g.clock + .01; }
+        nextIn: () => { const T = g.realm.trip; if (T && (T.phase === 'out' || T.phase === 'back')){ const ev = T.events.find(e => !e.done); const left = (ev ? T.start + ev.at*(T.end - T.start) : T.end) - g.clock; return left > 0 ? left + .01 : Math.max(1, Math.min(HOUR, T.waits > g.clock ? T.waits - g.clock + .01 : HOUR)); }
           if (T && T.phase === 'home') return Math.max(Mo.Tr.readyFor ? Mo.Tr.readyFor(g, T) : T.readyAt, T.readyAt) - g.clock + .01; return 60*PACE; }}, Infinity, DT, DAY) && n++ < 5);
       P.hooks.fits = null;
       if (g.clock > C.end + 1e-6) out.push(F('error', 'away', `The realm lived ${((g.clock - from)/PACE/3600).toFixed(3)} h of an absence worth ${(lived/3600).toFixed(3)} h.`, where));
