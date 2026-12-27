@@ -7833,3 +7833,7 @@ party nears, at the latest in the sim's own opening beat (`rousing`). The lair h
 own that go out with its master. After the win each victor does something of their own for the seconds before the close.
 Nothing is saved, no line is added (the talk at the lair's door already covers it), no number of the sim is touched: the
 same contracts end alike with the module read every tick and without it. Work a frame level with the build before.
+
+## iq-m5-446: the release's own changes (27 Dec)
+- Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
+- The lairs in a real browser at iPhone 16 Pro size: a lair seen whole from its doorway, the fight's start and the win; the frame's work level with 445 on the same tick.
