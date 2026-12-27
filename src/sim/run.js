@@ -11,7 +11,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor, SKILLS } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { isHard, beside, layHost, hostHeld, sendRunner, runnerStep } from './harder.js';      // the harder dungeons: hosts in ranks, runners for help
+import { isHard, beside, layHost, hostHeld, lineHolds, hostKeeps, sendRunner, runnerStep } from './harder.js';      // the harder dungeons: hosts in ranks, runners for help
 import { HARD_TALK } from './hardtalk.js';
 import { generateFloor, T, GRAND, LARGE, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
@@ -3115,6 +3115,7 @@ function foeAct(run, f){
   if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], KF(f).speed*.8, {near: .5}); }
   if (f.dormant && !dormantStep(run, f, heroes)) return;      // a barrow-wight asleep in its alcove, a lurker still under the water (iq-m5-081)
   if (!f.aware && f.hostW != null && hostHeld(run, f, (w, who) => hostCome(run, who))) return;      // a host's back ranks, called up as the front thins (sim/harder.js)
+  if (!f.aware && f.hostW === 0 && lineHolds(run, f, heroes)) return;      // (its first ranks let the party come on to them)
   if (f.fetch && runnerStep(run, f, (x, y) => moveToward(run, f, x, y, KF(f).speed*1.15, {near: 1.2}), who => { for (const o of who){ o.aware = true; o.back = false; openBeat(run, o, false); } logLine(run, `${f.name} brings the next room down on the party.`, 'warn'); })) return;
   if (!f.aware){
     if (f.room >= 0 && run.d.rooms[f.room].type === 'boss' && !run.arena && cellRoom(run, f.x, f.y) === f.room) return;   // the arena sleeps until the party comes for it (only while it is in it: a lair's foe drawn out into the passage and lost walks home, and notices the party there, never a statue in the way; Quietbells seed 3556, iq-m5-405)
@@ -3950,7 +3951,7 @@ function stepCore(run){
   const foesAware = run.foes.filter(f => f.alive && f.aware);
   const TP = run.tac && run.tac.plan && run.inFight && (run.tac.plan.held || run.tac.plan.regroup) ? run.tac.plan : null;      // (a passage held or a regroup: the foes they stepped back from are still the fight, seen or not, iq-m5-171)
   const near = foesAware.filter(f => heroes.some(h => dist(f, h) < REACH.fight && (los(d, h.x, h.y, f.x, f.y) || (dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y) && nearWalk(d, h.x, h.y, f.x, f.y, run.gateOpen)))) || (TP && TP.order.includes(f.id) && heroes.some(h => dist(f, h) < 12)));      // (close round a corner only with a short walk there, iq-m5-150)
-  for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12){ f.aware = false; f.lost = 0; f.back = !f.kit && !f.boss && !!f.post; } }      /* (412: its count of time lost begun afresh, or one woken again by a friend who heard the party lost them again the next tick, before it ever took a step, and stood so for good: a frost troll whelp at Ash seed 8624) */      // (lost the party: back to its post, never standing about where the chase ended, iq-m5-200)
+  for (const f of foesAware){ if (near.includes(f) || (f.hostW != null && hostKeeps(run, heroes))) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12){ f.aware = false; f.lost = 0; f.back = !f.kit && !f.boss && !!f.post; } }      /* (412: its count of time lost begun afresh, or one woken again by a friend who heard the party lost them again the next tick, before it ever took a step, and stood so for good: a frost troll whelp at Ash seed 8624) */      // (lost the party: back to its post, never standing about where the chase ended, iq-m5-200)
   const fighting = near.length > 0;
   // a stalemate in the Deathmark arena (its knight fell there and the rest will not go back in): the Steward calls it
   if (!fighting && run.state === 'run' && run.arena && run.deathmark){ run.stallT = (run.stallT || 0) + DT;

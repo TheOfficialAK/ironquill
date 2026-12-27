@@ -23,15 +23,19 @@ export function layHost(run, d, idx, spawn){
   run.host = null;
   const rm = d.rooms.find(q => q.court); if (!rm || !run.roster) return 0;
   const door = (rm.links || []).map(i => d.rooms[i]).filter(Boolean).sort((a, b) => Math.hypot(a.cx - d.start[0], a.cy - d.start[1]) - Math.hypot(b.cx - d.start[0], b.cy - d.start[1]))[0] || {cx: d.start[0], cy: d.start[1]};
-  const wide = rm.w >= rm.h, far = wide ? (door.cx < rm.cx ? 1 : -1) : (door.cy < rm.cy ? 1 : -1);      // (down the hall's length, away from the way in)
-  const len = wide ? rm.w : rm.h, across = wide ? rm.h : rm.w, r = rng(hashSeed(run.seed >>> 0, 'host', idx));
+  /* they face the doorway the party comes in by, across the hall from it, with open floor between (never drawn up on its step) */
+  const inn = (x, y) => passable(d, x, y) && d.roomOf[y*d.W + x] === rm.id, M = {n: Infinity, x: door.cx, y: door.cy};
+  for (let y = rm.y; y < rm.y + rm.h; y++) for (let x = rm.x; x < rm.x + rm.w; x++) if (inn(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => d.roomOf[(y + b)*d.W + x + a] < 0 && passable(d, x + a, y + b))){
+    const q = Math.hypot(x - door.cx, y - door.cy); if (q < M.n){ M.n = q; M.x = x; M.y = y; } }
+  const side0 = [[M.x - rm.x, true, 1], [rm.x + rm.w - 1 - M.x, true, -1], [M.y - rm.y, false, 1], [rm.y + rm.h - 1 - M.y, false, -1]].sort((p, q) => p[0] - q[0])[0], wide = side0[1], far = side0[2];
+  const len = wide ? rm.w : rm.h, across = wide ? rm.h : rm.w, from = Math.max(len*.45, HARD.wake + 1.5), gap = Math.max(1.1, Math.min(HARD.gap, (len - 1.6 - from)/6)), r = rng(hashSeed(run.seed >>> 0, 'host', idx));
   const mine = run.foes.filter(f => f.alive && f.room === rm.id && f.m && !f.boss && !f.lt && !f.kit && f.rank !== 'champion' && !f.keeps), taken = [];
   const free = (x, y) => passable(d, Math.floor(x), Math.floor(y)) && d.roomOf[Math.floor(y)*d.W + Math.floor(x)] === rm.id && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < 1) && !run.foes.some(q => !mine.includes(q) && q.alive && Math.hypot(q.x - x, q.y - y) < 1);
   const reaches = f => ['archer', 'caster', 'healer', 'summoner'].includes(f.role);
   mine.sort((a, b) => reaches(a) - reaches(b) || a.id - b.id);
   let n = 0;
   for (let row = 0; row < 7 && n < HARD.host; row++){
-    const back = row % 2 === 1, at = len*.52 + row*HARD.gap; if (at > len - 1.5) break;      // (a rank of blades, then a rank that reaches over it)
+    const back = row % 2 === 1, at = from + row*gap; if (at > len - 1.5) break;      // (a rank of blades, then a rank that reaches over it)
     for (let k = 0; k < HARD.file && n < HARD.host; k++){
       const side = ((k + .5)/HARD.file - .5)*(across - 3) + (r() - .5)*.5, along = (far > 0 ? at : len - at) + (r() - .5)*.4;
       const x = rm.x + (wide ? along : across/2 + side), y = rm.y + (wide ? across/2 + side : along); if (!free(x, y)) continue;
@@ -40,8 +44,16 @@ export function layHost(run, d, idx, spawn){
       f.hostW = row < 2 ? 0 : row - 1; f.crowd = true; n++; } }
   for (const f of mine) f.hostW = 9;      // (whoever found no place comes last)
   const w0 = Math.min(...run.foes.filter(f => f.hostW != null).map(f => f.hostW)); if (n && w0) for (const f of run.foes) if (f.hostW != null) f.hostW -= w0;      // (a hall whose near half is broken ground: its first standing rank is the first)
-  if (n) run.host = {room: rm.id, called: 0, on: false, tick: -1};
+  if (n) run.host = {room: rm.id, mouth: [M.x + .5, M.y + .5], called: 0, on: false, tick: -1};
   return n; }
+
+/* once met, a host never loses a party that stands in its hall, columns or no */
+export const hostKeeps = (run, heroes) => !!(run.host && run.host.on && heroes.some(h => run.d.roomOf[Math.floor(h.y)*run.d.W + Math.floor(h.x)] === run.host.room));
+
+/* the first ranks hold their line until the party has come out to them over the open floor, or one of them is struck */
+export function lineHolds(run, f, heroes){
+  const H = run.host; if (!H || H.on || f.hp < f.maxHp || heroes.some(h => Math.hypot(h.x - f.x, h.y - f.y) < HARD.wake)) return false;
+  f.still = 'drawn up in line, letting them come'; f.stillT = run.t; return true; }
 
 /* a rank still held back: it stands and waits, and is called as those before it thin out. say(kind) tells it */
 export function hostHeld(run, f, say){
