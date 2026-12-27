@@ -298,6 +298,28 @@ export const TOPICS = [
     folk: L('here|My cousin\'s farm burned. They say it was {beast}.', 'here|tense|Nobody takes the road to {place} now. Not with {beast} out there.', 'far|They say a guild went after {beast} and came back carrying half their number.', 'Bar the doors tonight.'),
     keeper: L('here|Trade\'s dead since {beast} came. Nobody travels.', 'far|Heard of {beast}? Every traveller talks of nothing else.', 'hunt|If you are hunting {beast}, eat first. On the house.'),
     house: L('here|tense|The Steward says the roads near {place} are shut until it moves on.', 'far|There\'s talk of {beast} in every letter that comes in.')},
+  {id: 'beast_life', feat: ['iq-m5-450'], where: 'town', w: .9,      /* a village a great beast haunts, by day and by night, and the days after it fell or went on (view/beastlife.js, view/townstage.js beastTown) */
+    live: (g, o) => { const p = o && o.place, B = p && g.realm && g.realm.beasts; if (!B) return null; const t = g.clock || 0, day = Math.floor(t/1800), h = (t % 1800)/75;
+      if ((B.list || []).some(b => !b.gone && !b.gate && b.phase === 'roam' && b.near === p && t >= b.t1)) return {k: h >= 19 || h < 6 ? 'night' : 'watch'};
+      return (B.list || []).some(b => b.gone && (b.gone.by === 'you' || b.gone.rival != null) && b.near === p && day - b.gone.day <= 4) ? {k: 'after'} : null; },
+    say: L('watch|calm|Two at the gate and both of them looking. Somebody here has sense.', 'watch|tense|Those are farm folk by the well. They have brought everything they could carry.', 'watch|wry|Spiked hurdles. It will step over those and not notice.',
+      'night|tense|Quiet, for this hour. They have all gone in.', 'night|calm|You sleep. The watch is up, I went and looked.', 'after|calm|Listen to them. That is what a village sounds like when it has slept.', 'after|proud|They have told it four times since we came. It was bigger each time.'),
+    ex: L(['watch|Should we stand a turn at the gate?', 'They would like that. Take the cold half, they will like it more.'], ['watch|How far off do you think it is?', 'Near enough that the birds have an opinion.'], ['night|Was that thunder?', 'I am choosing to say yes.'], ['after|What will they do with the hurdles?', 'Mend them and keep them. I would.']),
+    folk: L('watch|My sister\'s lot have come in off the farm. Nine of us in two beds.', 'watch|We go in before dark now. All of us.', 'night|You should be indoors. We all should.', 'after|I let the children out past the gate today.', 'after|Mind the nails there, we are still putting the fence back.'),
+    keeper: L('watch|I shut early while it is about. Drink up when I say so.', 'after|Everybody wants to tell it and nobody wants to pay for it.')},
+  {id: 'war_camp', feat: ['iq-m5-450'], where: 'camp', w: 1,      /* the host mustering outside Highmoor and the field after the war: its own people, on that ground alone (view/warcamp.js passes o.war) */
+    live: (g, o) => o && o.war ? {k: o.war} : null,
+    say: L('muster|Our plot is the one by the lane. Mind the ropes.', 'muster|calm|Half the realm is on this grass and nobody has started a fight yet.', 'muster|wry|I asked for one more blanket. They gave me a farmer.', 'muster|proud|Look how many of them came.',
+      'eve|calm|Sit. The tent will still be there.', 'eve|tense|I have checked every strap twice. I am going to check them again.', 'eve|Somebody has put real butter in the stew.', 'won|merry|Leave the boots. Tonight we sit down.', 'won|calm|I keep listening for the horns. There are none.', 'won|We help them load, then we go home.',
+      'lost|grim|We go round everybody before we sleep.', 'lost|calm|He is still up there. So are we down here.', 'lost|Take the end of this. The healers want it nearer the fire.'),
+    folk: L('muster|That is the fourth lot in since breakfast. We shall run out of pegs.', 'muster|Straighten that rope. A tent that sags is a tent that drips.', 'muster|wry|I came to fight and I have dug two ditches.', 'muster|calm|Good boots, dry socks. The rest is noise.', 'muster|Whose mule is this? It has eaten a banner.', 'muster|My brother is with the bowmen. I have not found him yet.', 'muster|tense|They want us in ranks again after noon.', 'muster|Porridge is on. Bring your own spoon.',
+      'eve|calm|Look at the fires. You could walk to the gate on them.', 'eve|tense|I cannot sleep in a tent with six people who can.', 'eve|I wrote home. I said the food was good.', 'eve|wry|He has told that story at every fire down the line.', 'eve|calm|Leave the lantern. Somebody will want it.',
+      'won|merry|I am going to sleep until somebody makes me stop.', 'won|calm|They let me take my arm out of the sling for supper.', 'won|Mind the wheels there, that one is heavy.', 'won|proud|My girl walked all night to find me. All night.', 'won|One more stone on it and we go home.',
+      'lost|grim|We carried everyone off. I counted them twice.', 'lost|calm|Hold still. It is a clean cut, it will mend.', 'lost|Leave the good timber. We shall want it again.', 'lost|tense|I still look up every time a cloud goes over.', 'lost|calm|Sit with him a while. He likes to hear a voice.'),
+    ex: L(['muster|Is there room by your fire?', 'There is if you brought wood.'], ['muster|How far have you come?', 'Three days. My feet would say five.'], ['muster|wry|Which end do I hold?', 'Stand by me and do what I do.'], ['muster|Are those the knights?', 'Those are their cooks. The knights have more hats.'], ['muster|Has anyone seen the whetstone?', 'You are sitting on it.'],
+      ['eve|Can you hear that singing?', 'That is the farmers. They know every verse.'], ['eve|tense|Are you frightened?', 'I was. Then I had a second supper.'], ['eve|calm|What will you do after?', 'Get the late field in. It will not wait for me.'],
+      ['won|Does it hurt?', 'Only when I laugh, so stop that.'], ['won|What do we do with the bones?', 'Cart them. Somebody will want to sell them.'], ['won|calm|Are you coming home?', 'Tomorrow. I promised to help with the tents.'],
+      ['lost|Can you walk?', 'Give me your shoulder and I can.'], ['lost|grim|Will they call us again?', 'They will. Eat something.'], ['lost|calm|Where is your cloak?', 'He needed it more. I am warm enough.'])},
   /* the four lesser beasts of 2 Dec (docs/designs/beasts-more.html): the Gallows Drake, Old Bruin, the Ironshell and Mother
      Loom, each spoken of as itself while it roams; and several beasts loose in the realm at once */
   /* the ground of the country the Company camps in (view/openland.js; k: the country; only the camp by the road says which) */
@@ -836,6 +858,13 @@ export const TOPICS = [
     ex: L(['turned|Did you hear? The tower turned.', 'Then the floors we knew are gone. Good. I was bored of them.'], ['far|What is past the hundredth floor?', 'Two places at once, under a sky that was never ours.']),
     folk: L('turned|The Keepers rang the stair bell all night. The tower turns, they say.', 'far|They went past the hundredth floor. My grandmother says there is no such thing.'),
     keeper: L('turned|New season in the tower. Drink to the old floors, then.')},
+  {id: 'tower_odd', feat: ['iq-m5-450'], where: 'town,hall,camp', w: .8,      /* a surprise floor met in the tower these last days (sim/towerodd.js) */
+    live: g => { const O = ((g.realm || {}).unending || {}).odd; return O && dayNo(g) - O.day <= 5 ? {k: O.k, floor: String(O.n)} : null; },
+    say: L('ambush|wry|Floor {floor}. We walked past them. Actually past them.', 'ambush|tense|I look behind me on every stair now. Floor {floor} taught me that.', 'hunted|tense|It followed us room to room on floor {floor}. I still hear it walking.', 'hunted|proud|Something hunted us on floor {floor}. It should have picked somebody else.',
+      'lost|awed|One stair up from the last, and we were in another country. Floor {floor}, I will not forget it.', 'lost|wry|I counted the stairs. The tower did not.', 'others|calm|Strange, meeting people on floor {floor}. You forget anyone else is mad enough.', 'others|wry|All that way up, and somebody was in the way.'),
+    ex: L(['ambush|What went wrong on floor {floor}?', 'Nothing went wrong. They were waiting, and then they were not.'], ['hunted|Did you sleep after floor {floor}?', 'With my boots on.'], ['lost|Is it true the stair took you to the wrong place?', 'It took us to a place. I am not sure it was wrong.'], ['others|Who did you meet on floor {floor}?', 'People with the same idea as us and the same sore knees.']),
+    folk: L('ambush|They say things lie in wait on the stair and let you go by first.', 'hunted|My brother heard the tower sends something after you, if it likes you.', 'lost|The Keepers say a stair can change its mind.', 'others|So folk pass each other up there, like on the market road?'),
+    keeper: L('ambush|Sit with your back to my wall, if floor {floor} still bothers you.', 'hunted|Nothing follows anybody past my door. Sit down.', 'lost|Lost on a staircase! That one earns you a bowl of soup.', 'others|Company on the stair, was there? And I thought my evenings were busy.')},
   {id: 'ascended', feat: ['r9-ascension'], where: 'town,hall,camp', w: .7,      /* Ascension from 100 (sim/ascension.js, R9): a hero at the height of their craft, one Ascended, one climbing the ranks */
     live: (g, o) => { const H = Object.entries(g.heroes || {}).filter(([, h]) => h.asc); if (!H.length) return null;
       const r = H.filter(([, h]) => (h.asc.rank || 0) >= 1); if (r.length){ const [n, h] = r.sort((a, b) => b[1].asc.rank - a[1].asc.rank)[0]; return {k: h.asc.rank >= 2 ? 'ranks' : 'ascended', who: n}; }
@@ -1969,6 +1998,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-450': {what: 'the tower\'s surprise floors, on the stair and told afterwards; a village a great beast haunts and the days after it fell; the host mustering outside Highmoor before the Ashfall War, and the field there in the days after', topics: ['tower_odd', 'beast_life', 'war_camp'], run: ['tower_odd']},
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
   'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate; a squad sent to clear a stirring dungeon before its monsters march; the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['raid_after', 'mon_stir', 'mess_meal']},
   'iq-m5-438': {what: 'parties asked along to a dungeon, another guild\'s or a squad of ours, met at the mouth; a large dungeon\'s great hall', topics: ['bring_along'], run: ['greathall', 'together']},
@@ -2168,8 +2198,11 @@ export const SAMPLES = {
   unending_rose: [{k: 'new'}, {k: 'stands'}],
   climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],
   tower_turned: [{k: 'turned'}, {k: 'far', floor: '114'}],
+  tower_odd: [{k: 'ambush', floor: '14'}, {k: 'hunted', floor: '27'}, {k: 'lost', floor: '33'}, {k: 'others', floor: '18'}],
   tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
   own_far: [{k: 'beyond', who: 'Brann'}, {k: 'myth', who: 'Brann'}],
+  war_camp: ['muster', 'eve', 'won', 'lost'].map(k => ({k})),
+  beast_life: ['watch', 'night', 'after'].map(k => ({k})),
   foot_life: [{k: 'stone', guild: 'Blackhorn'}, {k: 'upstair', guild: 'Blackhorn'}, {k: 'season'}, {k: 'supper'}, {k: 'lift'}],
   foot_pavilions: [{k: 'raider', guild: 'Blackhorn'}, {k: 'trader', guild: 'Blackhorn'}, {k: 'builder', guild: 'Blackhorn'}, {k: 'glory', guild: 'Blackhorn'}],
   climb_together: [{k: 'room', guild: 'Blackhorn'}, {k: 'with', guild: 'Blackhorn'}, {k: 'shared', guild: 'Blackhorn', floor: '14'}, {k: 'rivals', guild: 'Blackhorn', floor: '22'}],

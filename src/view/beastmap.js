@@ -15,20 +15,32 @@ import { bossSpec, epicRoster, layersFor } from '../sim/monsters.js';
 import { famsOf } from '../sim/settings.js';
 import { LOOKS_LEFT } from './rigdata.js';
 import { beastsOnMap, nestsOnMap } from '../sim/beasts.js';
+import { HOUR } from '../sim/realm.js';
+import { waterAt } from '../world/crossings.js';
+import { rigDraw } from './rig.js';
+import { LIFE, FLIES, lifeAt, carcasses } from './beastlife.js';
 
 export const BEAST_MAP = {scale: .62, ash: '#2a2420', ember: '#d86a2a', smoke: 'rgba(60,54,52,.42)', bar: ['#e8e2d2', '#a82a24'], flee: 4};
-const WINGED = new Set(['gryphon', 'dragon', 'phoenix', 'flame']);
 const hash = (a, b) => { let h = (a*374761393 + b*668265263) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h & 1023)/1023; };
 /* the roads it shuts: a barrier on each road leaving its haunt, a little way out (cached per haunt) */
 const BARS = new Map();
-function barsNear(near){ if (BARS.has(near)) return BARS.get(near); const [px, py] = placePt(near), out = [];
-  for (const [x1, y1, x2, y2] of roadSegs()){ for (const [ax, ay, bx, by] of [[x1, y1, x2, y2], [x2, y2, x1, y1]]){ const d = Math.hypot(ax - px, ay - py); if (d < 38 || d > 52) continue;
-      if (out.some(q => Math.hypot(q[0] - ax, q[1] - ay) < 30)) continue; out.push([ax, ay, bx - ax, by - ay]); } if (out.length >= 4) break; }
+function barsNear(near){ if (BARS.has(near)) return BARS.get(near); const [px, py] = placePt(near), out = [], SG = roadSegs();
+  for (let i = 0; i < SG.length; i++){ const [x1, y1, x2, y2] = SG[i]; for (const [ax, ay, bx, by, st] of [[x1, y1, x2, y2, 1], [x2, y2, x1, y1, -1]]){ const d = Math.hypot(ax - px, ay - py); if (d < 38 || d > 52) continue;
+      if (out.some(q => Math.hypot(q[0] - ax, q[1] - ay) < 30)) continue; out.push([ax, ay, bx - ax, by - ay, roadOn(SG, i, st, px, py)]); } if (out.length >= 4) break; }
   BARS.set(near, out); return out; }
+/* the road on past a barrier, away from the village, for as long as it runs on (up to LONG map units) */
+const LONG = 110;
+function roadOn(SG, i, st, px, py){ const e = st > 0 ? [0, 1, 2, 3] : [2, 3, 0, 1], P = [[SG[i][e[0]], SG[i][e[1]]]]; let l = 0;
+  for (let j = i; SG[j] && l < LONG; j += st){ const q = P[P.length - 1], a = [SG[j][e[0]], SG[j][e[1]]], b = [SG[j][e[2]], SG[j][e[3]]]; if (Math.hypot(a[0] - q[0], a[1] - q[1]) > 1) break; l += Math.hypot(b[0] - a[0], b[1] - a[1]); P.push(b); }
+  return {P, l, out: Math.hypot(P[P.length - 1][0] - px, P[P.length - 1][1] - py) > 60}; }
+/* those getting away from it: down its own shut roads, by day only, a few at a time with a gap between (pure: tools/police/beastlife450.mjs) */
+export function fleeing(near, hour, t, id){ if (hour < 6 || hour >= 20) return []; const R = barsNear(near).map(b => b[4]).filter(r => r.out && r.l > 30), out = [];
+  for (let k = 0; k < Math.min(BEAST_MAP.flee, R.length*2); k++){ const r = R[k % R.length], q = (t*4.5/r.l + k*.37 + hash(id, k)) % 1.35; if (q >= 1) continue; const [x, y, dx, dy] = along(r.P, q); out.push({k, x, y, dx, dy, q}); } return out; }
 /* draw them all (M: the map, c: its context, S: world to screen, t: seconds, vw, vh: the screen; o: {hit, walker, label}) */
 export function drawBeastsOnMap(M, c, S, g, t, vw, vh, o){
   const NS = nestsOnMap(g); for (const N of NS) drawNest(c, S, N, t, vw, vh, o);      // the phoenix's ash nest (iq-m5-337e)
-  const L = beastsOnMap(g); if (!L.length) return 0; let n = 0;
+  const hour = (g.clock || 0)/HOUR % 24; BEAST_AT.length = 0; for (const C of carcasses(g)) drawFallen(c, S, C, t, hour, vw, vh, o);
+  const L = beastsOnMap(g); if (!L.length){ if (BODIES.size) BODIES.clear(); return 0; } let n = 0; const seen = new Set();
   for (const B of L){ const K = KINDS[B.kind]; if (!K) continue;
     // the trail: ash and burned ground between its haunts, older stretches fainter
     for (let i = 0; i + 1 < B.trail.length; i++){ const [ax, ay] = B.trail[i], [bx, by] = B.trail[i + 1], len = Math.hypot(bx - ax, by - ay), steps = Math.min(60, Math.ceil(len/7)), age = (B.trail.length - 1 - i)/B.trail.length;
@@ -42,21 +54,54 @@ export function drawBeastsOnMap(M, c, S, g, t, vw, vh, o){
     // the roads it shuts: a barrier across each, red and white, with a guard's lantern
     if (B.shut.length && !B.moving) for (const near of B.shut) for (const [bx, by, dx, dy] of barsNear(near)){ const [x, y] = S(bx, by); if (x < -10 || y < -10 || x > vw + 10 || y > vh + 10) continue;
       c.fillStyle = '#3a2a1e'; c.fillRect(x - 4, y - 3, 1, 4); c.fillRect(x + 4, y - 3, 1, 4); for (let k = -4; k <= 4; k++){ c.fillStyle = BEAST_MAP.bar[(k + 8) % 2]; c.fillRect(x + k, y - 3, 1, 1); } c.fillStyle = '#f2c55e'; c.fillRect(x + 5, y - 5, 1, 1); void dx; void dy; }
-    // the beast: its shadow on the ground (a winged one's wide and ahead of it in flight), then the beast in its own art
-    const [x, y] = S(B.pt[0], B.pt[1]); if (x < -60 || y < -60 || x > vw + 60 || y > vh + 60) continue; n++;
-    const m = META[K.art], h0 = K.art.startsWith('mgc_') ? 34 : K.tier === 'lesser' ? 50 : K.great ? 72 : 60, sc = BEAST_MAP.scale*(K.great ? 1.25 : 1)*(m ? h0/m[3] : 1),      /* (the map keeps its size as the art grew, iq-m5-333b: the old canvases' heights) */ flying = WINGED.has(B.kind) && B.moving, lift = flying ? 14 + Math.sin(t*1.3 + B.id)*2 : 0;
-    if (!B.moving){ c.fillStyle = 'rgba(44,32,24,.4)'; c.beginPath(); c.ellipse(x, y + 1, 22, 9, 0, 0, Math.PI*2); c.fill(); for (let k = 0; k < 9; k++){ const a = hash(B.id, k + 40)*6.283, rr = 8 + hash(k, B.id + 3)*12; c.fillStyle = k % 3 ? BEAST_MAP.ash : '#5a4a3a'; c.fillRect(Math.round(x + Math.cos(a)*rr), Math.round(y + 1 + Math.sin(a)*rr*.4), 2, 1); } }      // the ground it lies on, trampled and scorched
-    c.fillStyle = 'rgba(16,12,20,.34)'; c.beginPath(); c.ellipse(x + (flying ? 10 : 2), y + (flying ? 6 : 1), m ? m[2]*sc*(flying ? .62 : .45) : 12, m ? m[3]*sc*(flying ? .22 : .14) : 4, 0, 0, Math.PI*2); c.fill();
-    if (m && atlas){ const [sx, sy, sw, sh, ax, ay] = m, face = B.trail.length > 1 ? Math.sign((B.trail[B.trail.length - 1][0] - B.trail[B.trail.length - 2][0]) - (B.trail[B.trail.length - 1][1] - B.trail[B.trail.length - 2][1])) || 1 : 1;
-      const bob = B.moving && !flying ? Math.round(Math.sin(t*6 + B.id)*.6) : 0, dw = Math.round(sw*sc), dh = Math.round(sh*sc), dx0 = Math.round(x - ax*sc), dy0 = Math.round(y - ay*sc - lift + bob);
-      c.save(); c.imageSmoothingEnabled = false; if (face < 0 !== LOOKS_LEFT.has(K.art)){ c.translate(x*2, 0); c.scale(-1, 1); } c.drawImage(pageImg(m), sx, sy, sw, sh, dx0, dy0, dw, dh); c.restore(); }
-    else { c.fillStyle = '#3a2020'; c.fillRect(x - 8, y - 10, 16, 10); }
-    // travellers on the roads near it turn and run
-    if (!B.moving && o.walker) for (let k = 0; k < BEAST_MAP.flee; k++){ const a = hash(B.id, k)*Math.PI*2, q = (t*.12 + k/BEAST_MAP.flee) % 1, r = 18 + q*46, wx = B.pt[0] + Math.cos(a)*r, wy = B.pt[1] + Math.sin(a)*r*.7, [px, py] = S(wx, wy);
-      if (px < -10 || py < -20 || px > vw + 10 || py > vh + 10 || q > .85) continue; o.walker(['merchant', 'pilgrim'][k % 2] + '|||' + k, px, py, Math.cos(a) - Math.sin(a) < 0, Math.floor(t*8 + k)); }
+    // the beast: what it is at by its kind and the hour (view/beastlife.js), its shadow on the ground, then itself in its own art, moving
+    const [hx, hy] = S(B.pt[0], B.pt[1]); if (hx < -90 || hy < -90 || hx > vw + 90 || hy > vh + 90) continue; n++; seen.add(B.id);
+    let E = BODIES.get(B.id); if (!E) BODIES.set(B.id, E = {id: 'map_wb' + B.id, anim: {}, st: {}, L: [K.art], face: 1});
+    BEAST_AT.push(B.pt); const m = META[K.art], sc = mapScale(K, m), A = B.moving ? null : lifeAt(E.st, B.kind, B.id, hour, t), wx = B.pt[0] + (A ? A.dx : 0), wy = B.pt[1] + (A ? A.dy : 0), [x, y] = S(wx, wy), up = B.moving ? (FLIES.has(B.kind) ? .7 : 0) : A.up;
+    if (!B.moving){ c.fillStyle = 'rgba(44,32,24,.4)'; c.beginPath(); c.ellipse(hx, hy + 1, 22, 9, 0, 0, Math.PI*2); c.fill(); for (const own of [true, false]){ c.fillStyle = own ? BEAST_MAP.ash : '#5a4232'; c.beginPath(); for (let k = 0; k < 9; k++) if (!!(k % 3) === own){ const a = hash(B.id, k + 40)*6.283, rr = 8 + hash(k, B.id + 3)*12; c.rect(Math.round(hx + Math.cos(a)*rr), Math.round(hy + 1 + Math.sin(a)*rr*.45), 2, 1); } c.fill(); } }      // the ground it has trampled round its haunt
+    const T = B.trail, vx = B.moving && T.length > 1 ? T[T.length - 1][0] - T[T.length - 2][0] : A ? A.vx : 0, vy = B.moving && T.length > 1 ? T[T.length - 1][1] - T[T.length - 2][1] : A ? A.vy : 0; if (Math.abs(vx - vy) > .5) E.face = Math.sign(vx - vy);
+    const beat = up > 0 ? Math.sin(t*(K.tier === 'lesser' ? 7 : 5) + B.id) : 0, lift = up*LIFE.lift + up*beat*1.6, wet = !up && !B.moving && waterAt(wx, wy);
+    const sw = m ? m[2]*sc : 24, sh0 = m ? m[3]*sc : 12; c.fillStyle = `rgba(16,12,20,${(.34 - up*.12).toFixed(3)})`; c.beginPath(); c.ellipse(x + 2 + up*9, y + 1 + up*5, sw*(.45 + up*.17), sh0*(.14 + up*.07), 0, 0, Math.PI*2); c.fill();
+    drawOne(c, E, m, K.art, x, y - lift, sc, t, {work: A && A.work !== 'circle' ? A.work : null, moving: B.moving || !!(vx || vy), up, beat});
+    if (wet) waterRound(c, x, y, Math.min(sw*.42, 7 + wet.in*2.2), t, B.id);
+    // those getting away down its shut roads by day; by night the hunters' watch-fire at the first of them
+    if (!B.moving && o.walker) for (const w of fleeing(B.near, hour, t, B.id)){ const [px, py] = S(w.x, w.y); if (px < -10 || py < -20 || px > vw + 10 || py > vh + 10) continue; o.walker(['merchant', 'pilgrim'][w.k % 2] + '|||' + w.k, px, py, w.dx - w.dy < 0, Math.floor(t*7 + w.k)); }
+    if (!B.moving && o.camp && (hour >= 20 || hour < 6)) for (const near of B.shut){ const b = barsNear(near)[0]; if (b) o.camp(b[0], b[1], b[2], b[3], B.id); }
     if (o.label) o.label(x, y - (m ? m[3]*sc : 16) - lift - 4, B.name.toUpperCase());
     if (o.hit) o.hit(x, y - lift, {k: 'beast', id: B.id}); }
+  if (BODIES.size > seen.size + 6) for (const id of BODIES.keys()) if (!seen.has(id)) BODIES.delete(id);
   return n; }
+/* the map keeps its size as the art grew (iq-m5-333b): the old canvases' heights */
+const mapScale = (K, m) => { const h0 = K.art.startsWith('mgc_') ? 34 : K.tier === 'lesser' ? 50 : K.great ? 72 : 60; return BEAST_MAP.scale*(K.great ? 1.25 : 1)*(m ? h0/m[3] : 1); };
+/* where the beasts on the screen are (the last frame drawn): no deer or hare grazes in sight of one (view/realmmap.js) */
+export const BEAST_AT = [];
+export const shyOf = (x, y) => { for (const p of BEAST_AT) if (Math.hypot(p[0] - x, p[1] - y) < 60) return true; return false; };
+/* one body of the map's beasts: kept by its id so its breath and stride run on; let go when it is off the screen */
+const BODIES = new Map();
+function drawOne(c, E, m, art, x, y, sc, t, o){ if (!m || !atlas){ c.fillStyle = '#3a2020'; c.fillRect(x - 8, y - 10, 16, 10); return; }
+  c.save(); c.imageSmoothingEnabled = false; if (o.up){ c.translate(x, y - m[3]*sc*.4); c.scale(1 + o.beat*.03*o.up, 1 - o.beat*.06*o.up); c.translate(-x, -(y - m[3]*sc*.4)); }      // (on the wing its body rises and spreads with each beat)
+  else if (o.work === 'doze'){ c.translate(x, y); c.scale(1.04, .74 + Math.sin(t*1.1 + E.face)*.018); c.translate(-x, -y); }      // (asleep: down on its belly, its sides rising and falling)
+  if (!rigDraw(c, E, E.L, Math.round(x), Math.round(y), E.face, sc, t, {work: o.work, moving: o.moving && !o.up})){ const [sx, sy, sw, sh, ax, ay] = m; if (E.face < 0 !== LOOKS_LEFT.has(art)){ c.translate(x*2, 0); c.scale(-1, 1); } c.drawImage(pageImg(m), sx, sy, sw, sh, Math.round(x - ax*sc), Math.round(y - ay*sc), Math.round(sw*sc), Math.round(sh*sc)); }
+  c.restore(); }
+/* one high over the land, passing by: its wide shadow on the ground below, then itself, wings beating (view/warmap.js, iq-m5-450) */
+const HIGH = {id: 'map_high', anim: {}, L: null, face: 1};
+export function flyOver(c, kind, x, y, D, t, lift, a){ const K = KINDS[kind], m = META[K.art]; if (!m) return; if (HIGH.k !== kind){ HIGH.k = kind; HIGH.L = [K.art]; } const sc = mapScale(K, m), beat = Math.sin(t*4.2), w = m[2]*sc; if (Math.abs(D.dx - D.dy) > .01) HIGH.face = Math.sign(D.dx - D.dy);
+  c.save(); c.globalAlpha = a; c.fillStyle = 'rgba(14,10,18,.3)'; c.beginPath(); c.ellipse(x + 14, y + 6, w*.3, w*.1, 0, 0, Math.PI*2); c.fill(); c.beginPath(); c.ellipse(x + 14, y + 6, w*(.52 + beat*.06), w*.055, -.18, 0, Math.PI*2); c.fill();
+  drawOne(c, HIGH, m, K.art, x, y - lift - beat*3, sc, t, {up: 1, beat, moving: true}); c.restore(); }
+/* standing in the water: it laps over its feet, and rings go out from it */
+function waterRound(c, x, y, w, t, id){ c.save(); c.fillStyle = 'rgba(58,92,112,.62)'; c.beginPath(); c.ellipse(x, y, w, 3.2, 0, 0, Math.PI*2); c.fill(); c.strokeStyle = '#a8c8d4'; c.lineWidth = 1;
+  for (let k = 0; k < 2; k++){ const q = (t*.35 + k/2 + hash(id, k)) % 1; c.globalAlpha = .55*(1 - q); c.beginPath(); c.ellipse(x, y, w*(.85 + q*.5), 3 + q*3, 0, 0, Math.PI*2); c.stroke(); } c.restore(); }
+/* one brought down, where it lies for a few days: laid flat on trampled ground, crows over it, by day a few people come to see */
+function drawFallen(c, S, C, t, hour, vw, vh, o){ const K = KINDS[C.kind], m = K && META[K.art]; if (!m || !atlas) return; const [x, y] = S(C.pt[0], C.pt[1]); if (x < -60 || y < -60 || x > vw + 60 || y > vh + 60) return;
+  const sc = mapScale(K, m), id = C.id, w = m[2]*sc; c.fillStyle = 'rgba(44,32,24,.42)'; c.beginPath(); c.ellipse(x, y, w*.55, w*.2, 0, 0, Math.PI*2); c.fill();
+  const day = hour >= 7 && hour < 19, P = day && o.walker ? [[-.62, .1, 0], [.64, .16, 1], [-.2, .34, 1]].slice(0, C.days < 3 ? 3 : 1) : [];
+  const [sx, sy, sw, sh, ax] = m, d0 = FALLEN.get(K.art) || layDown(K.art, m); if (!d0) return; c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = 1 - Math.max(0, C.days - LIFE.body + 1)*.45; const dw = Math.round(sw*sc), dh = Math.round(sh*sc*.5); c.drawImage(d0, Math.round(x - dw/2), Math.round(y - dh + w*.09), dw, dh); c.restore();
+  P.forEach(([px, py, fl], i) => o.walker(['farmer', 'pilgrim', 'merchant'][i] + '|||' + ((id + i) % 6), x + px*w + Math.sin(t*.4 + i*2)*.6, y + py*w, !!fl, 0));
+  if (hour >= 5 && hour < 20){ c.fillStyle = '#1c1a20'; c.beginPath(); for (let k = 0; k < 3; k++){ const a = t*(.5 + k*.07) + k*2.1 + id, bx = Math.round(x + Math.cos(a)*(w*.4 + k*3)), by = Math.round(y - 20 - k*4 + Math.sin(a)*5), f = Math.sin(t*9 + k*2) > 0 ? 1 : 0; c.rect(bx, by, 1, 1); c.rect(bx - 1, by - f, 1, 1); c.rect(bx + 1, by - f, 1, 1); } c.fill(); } }
+const FALLEN = new Map();
+/* its body with the life gone out of it: its own art darkened and greyed, made once a kind */
+function layDown(art, m){ const cv = document.createElement('canvas'); cv.width = m[2]; cv.height = m[3]; const q = cv.getContext('2d'); if (!q) return null; q.drawImage(pageImg(m), m[0], m[1], m[2], m[3], 0, 0, m[2], m[3]); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(38,32,38,.42)'; q.fillRect(0, 0, m[2], m[3]);      /* (drawlint: made once a kind, kept in FALLEN) */
+  if (FALLEN.size > 6) FALLEN.clear(); FALLEN.set(art, cv); return cv; }
 /* the phoenix's ash nest (iq-m5-337e, P5 A; its art 'rm_ashnest' from tools/art/phoenix337.py, iq-m5-350): a ring of
    charred trunks on scorched ground, warm ash with embers breathing in it and a thin thread of smoke; tapped, its card */
 function drawNest(c, S, N, t, vw, vh, o){ const [x, y] = S(N.pt[0], N.pt[1]); if (x < -30 || y < -40 || x > vw + 30 || y > vh + 20) return;

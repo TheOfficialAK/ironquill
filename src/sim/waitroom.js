@@ -47,6 +47,7 @@ import { priceScale } from './town.js';
 import { whole } from './numfmt.js';
 import { noteBoss, huntOdds, huntWant, oddsWord, huntWith, huntHang, huntSquadOptions, huntAddSquad, huntDropSquad } from './hunts.js';      // the boss fights kept to watch again (iq-m5-330); the odds the Steward reads (iq-m5-337a)
 import { callsMode, stewardWould, noteSaid } from './callboard.js';
+import './towerodd.js';      // the tower's surprise floors, hooked onto the climb (iq-m5-450)
 import { WAYS, startClimb, climbWhy, startsFor, floorLevel, climbSummary } from './climb.js';      // climbs of several guilds in the Unending (R10, U6)
 import { towerOpen, rivalsClimb, FOOT_ID, UNEND } from './unending.js';
 import { mayShort } from './finder.js';      // the Steward's answer in the waiting room (iq-m5-337a)
@@ -399,7 +400,7 @@ function climbRoomDay(g){ if (!rivalsClimb(g)) return; const T = fixTogether(g);
   const way = r() < .5 ? 'spire' : 'roots', C = climbPartners(g, 1).filter(q => rankIndex(q.rank || 'F') >= 5); if (!C.length) return;
   const q = C[r.int(0, Math.min(2, C.length - 1))], U = (R_(g).unending || {}).records || {}, best = ((U[way] || {})['q' + q.id] || {}).floor || 0, from = best >= 10 ? Math.floor(best/10)*10 + 1 : 1;
   const t = g.clock || 0, L = {n: ++T.n, k: 'climb', host: q.id, name: q.name, col: col(q), way, from, at: FOOT_ID, sets: t + r.int(CLIMB_ROOM.sets[0], CLIMB_ROOM.sets[1])*HOUR, grade: 8, lv: floorLevel(from), heroes: allyParty(g, q, 4), short: mayShort(q), ours: {company: false, squads: [], sent: []}, made: t};
-  const Tr = planHeldTrip(g, q, UNEND.site, L.sets, L.n); if (Tr){ Tr.climb = L.n; Tr.ih = 10; Tr.end += 10*HOUR; }      /* (its party on the road to the tower by the time it sets out) */
+  const Tr = planHeldTrip(g, q, UNEND.site, L.sets, L.n); if (Tr){ Tr.climb = L.n; Tr.way = L.way; Tr.ih = 10; Tr.end += 10*HOUR; }      /* (its party on the road to the tower by the time it sets out) */
   T.room.push(L); trim(g);
   feed(g, `${q.name} post a climb of ${WAYS[way].name} from floor ${from} in the Party Finder's waiting room: they set out from the Foot in about ${Math.round((L.sets - t)/HOUR)} hours, and other parties may join.`, {rival: q.id, col: col(q), room: L.n}); }
 /* a climb listing with the Company in it, not yet set out (sim/trip.js holds the Company at the Foot for it): the listing, else null */

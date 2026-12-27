@@ -41,18 +41,24 @@ function pix(w, h, fn){ const c = mk(w, h), q = c.getContext('2d'), im = q.creat
 const vnoise = (x, y, s) => { const x0 = Math.floor(x), y0 = Math.floor(y); let fx = x - x0, fy = y - y0; fx = fx*fx*(3 - 2*fx); fy = fy*fy*(3 - 2*fy);
   const a = nz(x0, y0, s), b = nz(x0 + 1, y0, s), c = nz(x0, y0 + 1, s), d = nz(x0 + 1, y0 + 1, s); return a + (b - a)*fx + (c - a)*fy + (a - b - c + d)*fx*fy; };
 const nz = (x, y, s) => ((Math.imul(x + 31*s, 73856093) ^ Math.imul(y + 17*s, 19349663)) >>> 0) % 1000/1000;
-/* a crater (iso ellipse): the bowl dark, its far wall lit, its near wall in shade, a raised rim of thrown earth lit on its
-   upper left, clods and stones flung round it */
-function crater(v){ const R = 12 + v*4, W = R*4 + 14, H = R*2 + 10, cx = W/2, cy = H/2, wet = v === 2;
-  return pix(W, H, (x, y) => { const dx = (x - cx)/(R*2), dy = (y - cy)/R, d = Math.hypot(dx, dy), n = nz(x, y, v), dt = ((x & 3) + (y & 3)*4)/16;
-    if (wet && d < .38){ const e = d > .3; return e ? [128, 138, 140, 255] : [52 + n*10, 64 + n*10, 70 + n*8, 255]; }
-    if (d < .74){ const far = dy < 0, deep = 1 - d/.74, k = .9 + n*.2;      /* (the far wall a lit band of earth, the bowl a dark earth floor, the near wall in shade: a hole, never a black oval) */
-      if (far && d > .42) return [168*k, 136*k, 94*k, 255];
-      if (far && d > .3) return [132*k, 104*k, 72*k, 255];
-      return dy > .25 && d > .45 ? [70*k, 54*k, 40*k, 255] : [96*k*(1 - deep*.25), 76*k*(1 - deep*.25), 54*k*(1 - deep*.25), 255]; }
-    if (d < 1.0){ const lit = dx < .15 && dy < .2, k = (lit ? 1.45 : dy > .35 || dx > .5 ? .7 : 1.05)*(.88 + n*.24); if (n > .92) return [70, 58, 44, 255]; return d > .9 && lit ? [196, 164, 118, 255] : [122*k, 98*k, 68*k, 255]; }
-    if (d < 1.35){ if (n > .78 - (1.35 - d)) return n > .95 ? [146, 138, 126, 255] : [96, 76, 52, 245]; return d < 1.18 && n + dt*.3 > .45 ? [44, 38, 32, 150] : null; }
-    if (d < 1.7 && n > .93) return [88, 70, 48, 230]; return null; }); }
+/* a crater: its shape a height worked out over the ground (a bowl, a rim of thrown earth, no two edges alike) and lit from
+   the upper left like everything on the field: the far wall catches the light, the near one lies in shade, the rim is lit
+   on its outer left. Six earth tones with a dither between, so it reads as dug ground and never as rings (iq-m5-450) */
+const EARTH = [[38, 30, 26], [58, 45, 35], [80, 62, 45], [104, 82, 58], [130, 105, 74], [158, 131, 94]];
+function crater(v){ const R = 9 + v*2.6, W = Math.ceil(R*7.6), H = Math.ceil(R*3.8), cx = W/2, cy = H/2, wet = v === 2;
+  const dist = (x, y) => { const dx = (x - cx)/(R*2), dy = (y - cy)/R, t = Math.atan2(dy, dx); return Math.hypot(dx, dy)*(1 + .13*Math.sin(t*2 + v*1.7) + .08*Math.sin(t*5 + v*3.1) + (vnoise(x*.09, y*.18, 9 + v) - .5)*.3); };
+  const ease = f => f*f*(3 - 2*f), high = d => d < .22 ? -1 : d < .82 ? -1 + 1.4*ease((d - .22)/.6) : d < 1.3 ? .4*(1 - ease((d - .82)/.48)) : 0, at = (x, y) => high(dist(x, y))*R*.62 + (vnoise(x*.13, y*.26, 21 + v) - .5)*1.7;
+  return pix(W, H, (x, y) => { const d = dist(x, y) + (vnoise(x*.4, y*.7, 41 + v) - .5)*.12, n = nz(x, y, v), dt = (((x & 1)*2 + (y & 1)*3) % 4)/4 - .375; if (d > 1.42) return d < 1.8 && n > .955 ? [...EARTH[n > .98 ? 4 : 2], 235] : null;
+    if (d > 1 && n < (d - 1)*2.6) return null; if (wet && d < .4) return dist(x, y - 2) > .4 ? [118, 132, 138, 255] : vnoise(x*.3, y*.9, 5) > .66 ? [86, 102, 112, 255] : [50, 62, 72, 255];
+    const lx = at(x + 1, y) - at(x - 1, y), ly = at(x, y + 1) - at(x, y - 1), l = 2.7 + lx*1.5 + ly*.62 - (d < .5 ? (.5 - d)*1.8 : 0) + dt*.9 + (n > .9 ? .7 : n < .08 ? -.7 : 0);
+    return [...EARTH[Math.max(0, Math.min(5, Math.round(l)))], 255]; }); }
+/* a length of ditch along the works: its floor dark and wet, the far side cut earth in the light, spoil on the near lip;
+   the ends run out raggedly, and each length laps the next */
+function ditch(v){ const n = 5, W = n*16 + 34, H = n*8 + 26;
+  return pix(W, H, (x, y) => { const u = (x - 17)/(n*16), cy = 13 + u*n*8, w = 6.4 + vnoise(x*.11, v*7, 31)*3.4, e = (y - cy + (vnoise(x*.3, y*.4, 33 + v) - .5)*2.6)/w, q = nz(x, y, 51 + v), end = Math.min(u + .16, 1.16 - u)*9; if (end < q*.9 + vnoise(x*.4, y*.4, 3 + v)*.7) return null;
+    if (e < -1.25 || e > 1.6) return null; if (e < -1) return q < .5 ? null : [...EARTH[3], 255]; if (e < -.45) return [...EARTH[q > .8 ? 5 : e < -.75 ? 4 : 3], 255]; if (e < -.15) return [...EARTH[2], 255];
+    if (e < .5) return vnoise(x*.16, y*.5, 60 + v) > .6 ? (e > .3 ? [74, 86, 92, 255] : [46, 52, 58, 255]) : [...EARTH[q > .85 ? 1 : 0], 255]; if (e < .85) return [...EARTH[1], 255];
+    return e < 1.2 ? [...EARTH[q > .7 ? 5 : 4], 255] : q > (e - 1.1)*2 ? [...EARTH[3], 235] : null; }); }
 /* scorch: burned earth char-black at its heart, browning and breaking up at its edge, a grey of ash in flecks */
 function scorch(v){ const R = 8 + v*5, W = R*4 + 4, H = R*2 + 4, cx = W/2, cy = H/2;
   return pix(W, H, (x, y) => { const dx = (x - cx)/(R*2), dy = (y - cy)/R, n = nz(x, y, 40 + v), d = Math.hypot(dx, dy) + (n - .5)*.35;
@@ -60,10 +66,10 @@ function scorch(v){ const R = 8 + v*5, W = R*4 + 4, H = R*2 + 4, cx = W/2, cy = 
     const a = d < .6 ? 215 : Math.round(215*(1 - (d - .6)/.4));
     return d < .45 ? [40 + n*6, 33 + n*5, 28 + n*4, a] : [70 + n*8, 52 + n*6, 34 + n*4, a]; }); }
 /* churned earth: ruts and hoof-torn mud along a line, wet in its hollows */
-function churn(v){ const W = 44 + v*10, H = 16;
-  return pix(W, H, (x, y) => { const t = x/W, mid = H/2 + Math.sin(t*6 + v)*2, d = Math.abs(y - mid), n = nz(x, y, 70 + v);
-    if (d > 6 - Math.abs(t - .5)*6) return null; if (n < .25) return null;
-    const rut = (d > 1.5 && d < 3) ? .7 : 1; return n > .9 ? [70, 76, 82, 210] : [92*rut, 72*rut, 50*rut, 220]; }); }
+function churn(v){ const n = 4 + v % 3, W = n*16 + 24, H = n*8 + 20, side = v % 2;      /* (a cart's two ruts along the ground's own lines, printed over by feet, running out at both ends) */
+  return pix(W, H, (X, y) => { const x = side ? W - 1 - X : X, u = (x - 12)/(n*16), e = y - 10 - u*n*8 + (vnoise(x*.12, v*5, 71) - .5)*5, q = nz(x, y, 70 + v), end = Math.min(u + .12, 1.12 - u)*4; if (end < q) return null;
+    const rut = Math.min(Math.abs(e + 3.4), Math.abs(e - 3.4)); if (rut < 1) return vnoise(x*.2, y*.5, 74 + v) > .62 ? [66, 74, 80, 220] : [56, 44, 34, 225]; if (rut < 2 && e > 0 === e > 3.4) return q > .6 ? [118, 95, 66, 190] : null;
+    return Math.abs(e) < 7 && q > .66 + Math.abs(e)*.04 ? [84, 66, 46, 190] : null; }); }
 /* spent arrows and bolts stuck in the earth: shafts at their angles, pale fletching, a short shadow each */
 function arrows(v){ const W = 30, H = 22, n = 3 + v % 4, c = mk(W, H), q = c.getContext('2d');
   for (let i = 0; i < n; i++){ const x = 4 + nz(i, v, 3)*22, y = 10 + nz(v, i, 5)*10, lean = (nz(i, i, v) - .5)*5, len = 6 + nz(i, v, 9)*3, bolt = v % 5 === 0;
@@ -109,7 +115,7 @@ function engine(v){ const c = mk(46, 24), q = c.getContext('2d'), P = (x, y, col
   for (let a = 0; a < 20; a++){ const t = a/20*6.28, x = 33 + Math.round(Math.cos(t)*5), y = 9 + Math.round(Math.sin(t)*3); P(x, y, '#5a4228'); }
   for (let a = 0; a < 4; a++){ const t = a*.785; P(33 + Math.round(Math.cos(t)*3), 9 + Math.round(Math.sin(t)*2), '#6e5230'); P(33 - Math.round(Math.cos(t)*3), 9 - Math.round(Math.sin(t)*2), '#6e5230'); }
   for (let i = 0; i < 9; i++) P(14 + i, 6 + (i >> 1), '#b8a478'); q.fillStyle = '#8a847c'; q.fillRect(10, 18, 4, 3); q.fillStyle = '#a8a298'; q.fillRect(10, 18, 3, 1); return c; }
-const MAKERS = {crater, scorch, churn, arrows, debris, banner, body, horse, engine};
+const MAKERS = {ditch, crater, scorch, churn, arrows, debris, banner, body, horse, engine};
 export function decal(k, v){ const key = k + v; let c = DEC.get(key); if (!c){ c = MAKERS[k](v); DEC.set(key, c); } return c; }
 
 /* ------------------------------------------------------------ the field's dressing, laid once from its seed */
@@ -140,7 +146,11 @@ export function dressing(F){
   for (let i = 0, n = 0; i < 300 && n < 50; i++){ const x = 3 + rr(s, i, 64)*(W - 6), y = lineY(0, x) + 3 + rr(s, i, 65)*(lineY(1, x) - lineY(0, x)); if (!open(x, y)) continue; decals.push({k: 'body', v: (2 + Math.floor(rr(s, i, 66)*4)) | (rr(s, i, 67) < .5 ? 8 : 0), x, y}); n++; }
   for (const d of decals) if (d.k === 'body' && d.y < lineY(0, d.x)) d.v = (d.v & 8) | (rr(s, Math.round(d.x*7), Math.round(d.y)) < .5 ? 0 : 1);
   // the palisade's foot: churned, arrows thick in it, scorch where the fire caught it
-  for (let x = 3; x < W - 3; x += 2.5){ const y = lineY(0, x) - 2.2; if (!open(x, y)) continue; decals.push({k: 'churn', v: Math.floor(x) % 4, x, y}); if (rr(s, x*3, 68) < .45) decals.push({k: 'arrows', v: Math.floor(x*7) % 8, x: x + 1, y: y - .6}); if (rr(s, x*3, 69) < .2) decals.push({k: 'scorch', v: 1, x, y: y + .4}); }
+  for (let x = 3; x < W - 3; x += 2.5){ const y = lineY(0, x) - 2.2; if (!open(x, y)) continue; if (rr(s, x*3, 67) < .3) decals.push({k: 'churn', v: Math.floor(x) % 4, x, y}); if (rr(s, x*3, 68) < .45) decals.push({k: 'arrows', v: Math.floor(x*7) % 8, x: x + 1, y: y - .6}); if (rr(s, x*3, 69) < .2) decals.push({k: 'scorch', v: 1, x, y: y + .4}); }
+  // the ditch before the palisade, dug and not only a strip of bare earth
+  // and a second one farther out where the foe forms up, in lengths between the ways, plain to see over the palisade's points
+  for (const [L, off] of [[0, 8.5], [1, 6.5]]) for (let x = 6; x < W - 8; x += 3.6){ const y = lineY(L, x) - off - Math.sin(x*.07 + L)*1.2; if ([0, 2, 4, 6].every(k => open(x - 1 + k, y) && !F.keep[at(x - 1 + k, y)] && !F.keep[at(x - 1 + k, y + 1)]) && vnoise(x*.09, L*9, 88) > .3) decals.unshift({k: 'ditch', v: Math.floor(x*3) % 4, x: x + 1, y}); }
+  for (let x = 4; x < W - 5; x += 3.6){ const y = lineY(0, x) - 2.3; if (F.g[at(x, lineY(0, x) - 3)] === GK.ditch && F.g[at(x, lineY(0, x) - 2)] === GK.ditch) decals.unshift({k: 'ditch', v: Math.floor(x*3) % 4, x, y}); }
   // broken engines by the engines' posts
   for (const L of F.lines.slice(0, 2)){ const E = L.posts[4]; for (let k = 0; k < 2; k++){ const x = E.x + (k ? 10 : -14) + rr(s, k, E.x)*3, y = E.y - 2 + rr(s, k, E.y)*3; if (open(x, y)) decals.push({k: 'engine', v: k, x, y}); } }
   // standing wrecks: each its own place, a body's room round it, clear of the works, the ways in and each other
@@ -154,6 +164,11 @@ export function dressing(F){
   place(7, 'gatewreck', i => { const x = 4 + rr(s, i, 25)*(W - 8); return [x, lineY(0, x) - 5 - rr(s, i, 26)*8]; }, {cond: () => 'burned'});
   place(16, 'tent', i => { const x = 4 + rr(s, i, 27)*(W - 8); return [x, lineY(1, x) + 7 + rr(s, i, 28)*(F.wall - lineY(1, x) - 16)]; }, {cond: i => rr(s, i, 29) < .3 ? 'burned' : null, fire: .7});
   place(5, 'bigtent', i => { const x = 10 + rr(s, i, 30)*(W - 20); return [x, lineY(1, x) + 12 + rr(s, i, 31)*(F.wall - lineY(1, x) - 22)]; }, {cond: i => rr(s, i, 32) < .25 ? 'burned' : null, fire: 1});
+  // the farms that stood here: runs of drystone wall with stretches knocked down, dead and burnt trees, and
+  // rows of stakes set out before both lines (iq-m5-450); clear of the ways, the posts and everything that is walked
+  for (let i = 0, got = 0; i < 90 && got < 15; i++){ const x = 8 + rr(s, i, 110)*(W - 24), L = rr(s, i, 111) < .7 ? 0 : 1, y = lineY(L, x) + (L ? 12 : i % 3 ? 9 : -14) + rr(s, i, 112)*16, down = rr(s, i, 113) < .5, n = 5 + Math.floor(rr(s, i, 114)*7); let k = 0; for (let j = 0; j < n; j++){ const X = Math.floor(down ? x : x + j) + .5, Y = Math.floor(down ? y + j : y) + .5; if (rr(s, i*31 + j, 115) < .2 || !stand(X, Y) && !(k && open(X, Y) && !nearWorks(X, Y, 4))) continue; if (F.keep[at(X, Y)]) continue; wrecks.push({x: X, y: Y, m: 'drystone', v: (j % 4) + (down ? 4 : 0), cond: null}); k++; } if (k > 2) got++; }
+  for (let i = 0, got = 0; i < 260 && got < 46; i++){ const x = 4 + rr(s, i, 119)*(W - 8), y = rr(s, i, 120) < .55 ? lineY(0, x) - 5 - rr(s, i, 121)*26 : lineY(0, x) + 6 + rr(s, i, 121)*(lineY(1, x) - lineY(0, x) - 12); if (!stand(x, y)) continue; wrecks.push({x, y, m: null, sp: ['f_deadtree', 'f_charred', 'f_deadbush', 'f_deadtree'][Math.floor(rr(s, i, 122)*4)], v: i % 2, cond: null}); got++; }
+  for (const L of [0, 1]) for (let i = 0; i < 26; i++){ const x = 5 + (i + rr(s, i, 123 + L)*.6)*(W - 10)/26, y = lineY(L, x) - (L ? 3.4 : 5.2) - rr(s, i, 125 + L)*1.2; if (!open(x, y) || F.keep[at(x, y)] || taken(x, y, 1.6)) continue; wrecks.push({x: Math.floor(x) + .5, y: Math.floor(y) + .5, m: 'chevaux', v: i % 2, cond: null}); }
   for (const L of F.lines.slice(0, 2)){ const E = L.posts[4]; place(4, rr(s, E.x, 33) < .5 ? 'barrelstack' : 'cratestack', i => [E.x - 8 + rr(s, i, E.x + 34)*16, E.y + 2 + rr(s, i, E.x + 35)*4]); }
   for (const w of wrecks) if (w.m === 'wagon' && rr(s, w.x*5, 70) < .45 && open(w.x + 2.4, w.y + .8)) decals.push({k: 'horse', v: Math.floor(w.x) % 3, x: w.x + 2.4, y: w.y + .8});
   // smoke without flame: a third of the craters still smoking

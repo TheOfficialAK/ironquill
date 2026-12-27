@@ -53,7 +53,8 @@ import { SITE_SET, SETTINGS } from '../sim/settings.js';      // the newer dunge
 import { routeNodes } from '../sim/realm.js';
 import { carriersOf, carrierF } from '../sim/rivalcamps.js';      // the other guilds' carriers (14 Dec)
 import { raidersAt, raidersAll } from '../sim/vault.js';      // the raiders on their road to the hall (iq-m5-197)
-import { drawBeastsOnMap, drawHorde, drawStir, hordePath, roadPath, bandF } from './beastmap.js';
+import { drawWarOnMap } from './warmap.js';
+import { drawBeastsOnMap, shyOf, drawHorde, drawStir, hordePath, roadPath, bandF } from './beastmap.js';
 import { hordeOf } from '../sim/monraid.js';
 import { drawTowerOnMap, TOWER_SPOT } from './towermap.js';      // the Unending at the Ashgate (R10)      // the great beasts on the map (iq-m5-277)
 import { roadWorks } from '../sim/roads.js';      // the Treasury's roads, estates, ventures and livery (Treasury II)
@@ -1795,7 +1796,7 @@ export class RealmMap {
       if (kind !== 'hen'){ const sh = A.shadow(kind === 'cow' ? 4 : 3); c.drawImage(sh.c, X - sh.ax, Y - sh.ay); } c.drawImage(sp.c, X - sp.ax, Y - sp.ay); } }      // (not among the travellers the trees are drawn again over: the yard is kept clear of trees)
     // the wild things (iq-m5-195): deer grazing and looking up, a hare sat up or crouched in its form, a heron standing
     // or hunched to the water; each on its own phase, never walking (so nothing slides), turned now and then; by day only
-    if (!night) for (const ch of got){ if (!ch || !ch.game) continue; for (const [bx, by, kind, v, ph] of ch.game){ const [x, y] = S(bx, by); if (x < -12 || x > vw + 12 || y < -14 || y > vh + 12) continue;
+    if (!night) for (const ch of got){ if (!ch || !ch.game) continue; for (const [bx, by, kind, v, ph] of ch.game){ const [x, y] = S(bx, by); if (x < -12 || x > vw + 12 || y < -14 || y > vh + 12 || shyOf(bx, by)) continue;
       const fl = Math.sin(t*.05 + ph*3) < 0, fr = kind === 'deer' ? (Math.sin(t*.4 + ph*2) > .2 ? 0 : 1) : kind === 'hare' ? (Math.sin(t*.25 + ph*5) > .5 ? 1 : 0) : (Math.sin(t*.3 + ph) > .4 ? 1 : 0);
       const sp0 = kind === 'deer' ? A.deer(v, fr) : kind === 'hare' ? A.hare(v, fr) : A.heron(fr), sp = fl ? A.flip(sp0) : sp0, X = Math.round(x), Y = Math.round(y);
       if (kind !== 'hare'){ const sh = A.shadow(kind === 'deer' ? 4 : 2); c.drawImage(sh.c, X - sh.ax, Y - sh.ay); } c.drawImage(sp.c, X - sp.ax, Y - sp.ay); } }
@@ -1904,7 +1905,11 @@ export class RealmMap {
     // the great beasts (iq-m5-277, the addition 28; view/beastmap.js): the beast, its shadow and trail, the farms it burned,
     // the roads it shuts and the travellers fleeing it; tapped for its card
     drawTowerOnMap(c, S, g, t, vw, vh, {label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#e8d8ff'})});
-    drawBeastsOnMap(this, c, S, g, t, vw, vh, {hit: (x, y, u) => unitHit(this, x, y, u), walker: (look, x, y, fl, fr) => putSprite(c, A.person(look, 'walk', 'r', fr), x, y, fl, 6), label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#ff9a8a'})});
+    drawBeastsOnMap(this, c, S, g, t, vw, vh, {hit: (x, y, u) => unitHit(this, x, y, u), walker: (look, x, y, fl, fr) => putSprite(c, A.person(look, 'walk', 'r', fr), x, y, fl, 6), label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#ff9a8a'}),
+      camp: (wx, wy, dx, dy, id) => roadCamp(c, S, wx, wy, dx, dy, ['ranger|||' + id % 6, 'spear|||' + (id + 1) % 6, 'ranger|||' + (id + 3) % 6], t, id*2.7, lit ? lamps : null, 0, false)});      // the hunters' watch-fire by its shut road (iq-m5-450)
+    // the Ashfall War, before and after (iq-m5-450; view/warmap.js): the host's tents outside Highmoor, its companies on the roads, the dragon passing over
+    drawWarOnMap(c, S, g, t, vw, vh, {hit: (x, y, u) => unitHit(this, x, y, u), label: (x, y, text) => this.labels.push({unit: true, x, y, text, col: '#e8b04a'}), lamp: (x, y) => { if (lit) lamps.push([x, y, 1]); }, tent: (x, y, v) => { const sp = A.tent(v); c.drawImage(sp.c, x - sp.ax, y - sp.ay); },
+      file: (path, f, b) => { const k = b.cols || ['#8a8a94', '#d8d0c0'], lk = {knights: ['knight', 'knight', 'paladin'], bowmen: ['ranger'], guild: ['knight', 'ranger', 'mage', 'cleric']}[b.kind] || ['spear', 'drover', 'spear']; drawFile(c, S, path, f, plen(path), Array.from({length: Math.min(5, b.n)}, (_, i) => ({k: 'p', look: heroLook(lk[i % lk.length], b.name + i, k), opt: !i ? {flag: k} : null})), t, b.id.length*1.9, lit ? lamps : null, 7); }});
     // raiders on the road to the hall (iq-m5-197, the user's point 7): from their guild's home, under its banner, camped by
     // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties
     { const RP = R.raids && R.raids.plan, ra = RP && RP.mon && !RP.beast && raidersAt(g); if (ra && RP.road && ra.phase !== 'gate'){ const path = hordePath(RP);      /* a horde out of a dungeon (sim/monraid.js) */
@@ -2139,7 +2144,7 @@ export class RealmMap {
       for (const q of this.keepOut || []) taken.push([q.x/uk, q.y/uk, q.w/uk, q.h/uk]);      // (the HUD's cards over the map, in its pixels)
       // the towns and the sites themselves, not only their names (iq-m5-087, the realism audit: "region labels over towns"):
       // a town's whole spread on the screen (its ring of radius R is 2.8R across and 1.4R deep, its roofs rising over it)
-      for (const h of this.hits) if (!h.unit) taken.push([h.x, h.y, h.w, h.h]);
+      for (const h of this.hits) if (!h.unit || h.id === 'unit:war') taken.push([h.x, h.y, h.w, h.h]);
       for (const h of Wd.places.hits){ const [x, y] = S(h.x, h.y); taken.push([x - h.R*1.35, y - h.R*.72 - 24, h.R*2.7, h.R*1.44 + 24]); }
       const clash = (bx, by, bw, bh) => taken.some(([qx, qy, qw, qh]) => bx < qx + qw + 3 && qx < bx + bw + 3 && by < qy + qh + 3 && qy < by + bh + 3);
       this.regionText = [];      // (where each region's name was written, in the screen's pixels: the HUD hands them to the UI audit)

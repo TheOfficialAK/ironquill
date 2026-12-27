@@ -25,7 +25,7 @@ export async function check(){
     for (const [L, x] of gapsOf(F0, WW.wallPlan(F0), D.wall, towers).slice(0, 3)) out.push(F('error', NAME, `field ${s}: ${['the palisade', 'the wagon line', "Highmoor's wall"][L]} broken at x ${Math.round(x)} with no gate there.`, AT));
     for (const k of new Set(F0.props.map(p => p.k))) if (!FX.FIELD_ART[k]) out.push(F('error', NAME, `the field's "${k}" has no drawing of its own (FIELD_ART).`, AT));
     if (D.decals.length < 600 || D.wrecks.length < 30 || D.fires.length < 10) out.push(F('error', NAME, `field ${s}: dressed thinly (${D.decals.length} marks, ${D.wrecks.length} wrecks, ${D.fires.length} fires).`, AT)); }
-  const models = new Set([...Object.values(FX.FIELD_ART).filter(m => !['wall', 'engine', 'sprite'].includes(m)), 'citywall', 'citygate', 'wagon', 'charbones', 'gatewreck', 'tent', 'bigtent', 'barrelstack', 'cratestack']);
+  const models = new Set([...Object.values(FX.FIELD_ART).filter(m => !['wall', 'engine', 'sprite'].includes(m)), 'citywall', 'citygate', 'wagon', 'charbones', 'gatewreck', 'tent', 'bigtent', 'barrelstack', 'cratestack', 'drystone', 'chevaux']);
   for (const m of models) if (!casts(PA.MODELS, m)) out.push(F('error', NAME, `the field's model "${m}" casts no shadow.`, AT));
   return out; }
 export function canary(){ const F0 = {W: 10, gateX: 5}, plan = {segs: [{line: 0, a: [0, 0], b: [2, 0]}, {line: 0, a: [3, 0], b: [5, 0]}], gates: []};

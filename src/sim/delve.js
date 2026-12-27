@@ -12,6 +12,7 @@ import { rng, hashSeed } from './rng.js';
 import { lineClear } from './path.js';
 import { LAD, AURAS, MODS, EVENTS, TWISTS, LADDER_HOOKS } from './ladder.js';
 import { witOf } from './bossmech.js';
+import { hasTrait } from './people.js';
 import { hookNote } from './talknote.js';
 import { hazardTick } from './towerhaz.js';      // the Unending's band hazards (R10 U4)      // the moment told to the talk hook (TK3, iq-m5-307; talk only)
 
@@ -45,6 +46,7 @@ export function ladderFloor(run, A){
   // the mythic: an elite of this floor (else a monster in a room) made into one
   if (P.mythic && P.mythic.floor === idx){ const pool = run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'elite'), pool2 = pool.length ? pool : run.foes.filter(f => f.alive && f.m && !f.minion && f.rank === 'normal' && f.room >= 0 && f.room !== d.exit);
     if (pool2.length) makeMythic(run, L.lr.pick(pool2), P.mythic.aura, A); }
+  if (P.odd === 'lost') A.log('This is not the floor the stair promised. It has opened on another country of the tower.', 'warn');      // (a surprise floor, sim/towerodd.js, iq-m5-450)
   if (P.hunted && P.hunted.floor === idx) hunter(run, A);      // Heat: Hunted (sim/heat.js)
   // the happening on its floor
   L.ev = null;
@@ -167,6 +169,7 @@ export function ladderTick(run, heroes, fighting, A){
   if (hasMod(L, 'burning') && fighting && offSpan(run, heroes).length){ L.fireT -= A.DT; if (L.fireT <= 0){ const F = MODS.burning.fire; L.fireT = F.cd; const h = L.lr.pick(offSpan(run, heroes));
     A.zone({kind: 'floorfire', shape: 'circle', x: h.x, y: h.y, r: F.r, t: 1.4, pct: F.pct}); } }
   if (L.rush) rushTick(run, heroes, A);
+  if (L.plan.odd === 'ambush' && !L.oddDone && !fighting && !run.busy && !run.descending && run.stats.rooms >= 4){ L.oddDone = true; ambush(run, heroes, A, true); return; }      // (the tower's own, once the party is well in)
   const ev = L.ev; if (!ev || ev.state === 'done' || ev.state === 'open' || fighting || run.busy || run.descending && ev.kind !== 'vault') return;
   const d = run.d, seen = run.roomSeen[ev.room], near = heroes.some(h => dist(h, ev) < 5), quiet = !run.foes.some(f => f.alive && f.team === 1 && f.kind !== 'cage' && (f.room === ev.room || dist(f, ev) < 7));      // (never kneel with monsters about)
   if (seen && ev.state === 'wait' && !ev.hooked){ ev.hooked = true; hookNote(run, 'happen:' + ev.kind); }      // (told to the talk hook once it is seen; ev.hooked is the view's word only)
@@ -176,16 +179,21 @@ export function ladderTick(run, heroes, fighting, A){
   if (ev.kind === 'ambush' && seen && ev.state === 'wait' && heroes.some(h => d.roomOf[Math.floor(h.y)*d.W + Math.floor(h.x)] === ev.room)){ ambush(run, heroes, A); return; }
   if (ev.kind === 'vault' && seen && ev.state === 'wait' && near){ ev.state = 'woke'; const f = run.foes.find(q => q.id === ev.guard); if (f){ f.aware = true; A.log(`A sealed vault, and before it ${f.name} stirs awake.`, 'warn'); } }
 }
-function ambush(run, heroes, A){
-  const L = run.lad, ev = L.ev; ev.state = 'done'; L.met.ambush = 'met';
+/* (odd: a surprise floor of the Unending, iq-m5-450: a larger pack, and no roll: the sharpest eye in the party hears them, or
+   nobody does, by acumen, a keen eye in the gear, a scout's calling) */
+const EYE = {base: 11, scout: 3, vigilant: 2};
+export const eyeOf = h => ((h.st && h.st.spot) || 0) + (h.acumen || .5)*10 + (h.cls === 'ranger' || h.cls === 'rogue' ? EYE.scout : 0) + (hasTrait(h, 'vigilant') ? EYE.vigilant : 0);
+function ambush(run, heroes, A, odd){
+  const L = run.lad; if (!odd) L.ev.state = 'done'; L.met.ambush = 'met';
   if (heroes.some(h => h.pwK && h.pwK.lampLight)){ A.log && A.log('The Lamp of the Ninth Level shows the ambush before it is sprung: they melt back into the dark.'); return; }      // never ambushed (the epic's keepsake, R8 G24)
-  const tb = A.trail(7), back = tb ? [tb.x, tb.y] : [heroes[0].x, heroes[0].y], spot = heroes.slice().sort((a, b) => ((b.st && b.st.spot) || 0) + (b.acumen || .65)*6 - ((a.st && a.st.spot) || 0) - (a.acumen || .65)*6)[0];
-  const n = run.grade >= 6 ? 4 : 3, foes = [];
+  const tb = A.trail(7), back = tb ? [tb.x, tb.y] : [heroes[0].x, heroes[0].y], spot0 = heroes.slice().sort((a, b) => ((b.st && b.st.spot) || 0) + (b.acumen || .65)*6 - ((a.st && a.st.spot) || 0) - (a.acumen || .65)*6)[0]; let spot = spot0;
+  if (odd) spot = heroes.slice().sort((a, b) => eyeOf(b) - eyeOf(a) || a.id - b.id)[0];
+  const n = odd ? 4 + Math.round(heroes.length/3) : run.grade >= 6 ? 4 : 3, foes = [];
   for (let i = 0; i < n; i++){ const p = freeAt(run, A, Math.floor(back[0] + (i % 2 ? .8 : -.8)) + .5, Math.floor(back[1] + (i > 1 ? .8 : -.8)) + .5); if (!p) continue; const f = A.spawnFront(p[0], p[1], -1); f.aware = true; f.ambusher = true; foes.push(f); run.events.push({type: 'rise', x: f.x, y: f.y}); }
-  const ok = A.check(spot, 10 + run.grade, Math.round(((spot.st && spot.st.spot) || 0)), ['SPOTTED IT', 'AMBUSH!']);
+  const ok = odd ? eyeOf(spot) >= EYE.base + run.grade - 8 : A.check(spot, 10 + run.grade, Math.round(((spot.st && spot.st.spot) || 0)), ['SPOTTED IT', 'AMBUSH!']);
   if (ok){ L.met.ambush = 'spotted'; A.log(`${spot.name} hears them a heartbeat early: monsters closing in from behind! The party turns and strikes first.`, 'gold'); for (const f of foes){ A.hurtFoe(f, f.maxHp*.18); f.cd = 2.2; } }
   else { L.met.ambush = 'missed'; A.log('Ambush! Monsters burst out of the dark behind the party and strike before anyone turns.', 'bad');
-    const backs = heroes.filter(h => !A.isTank(h)), ar = rng(hashSeed(run.seed, 'ambushed', run.floorIdx)); for (const f of foes){ const h = ar.pick(backs.length ? backs : heroes); A.hurtPct(h, .045); } }      // (who is caught: a stream of its own, never the talk's, iq-m5-202: talk drawn more or less never changes who is hurt)
+    const backs = heroes.filter(h => !A.isTank(h)), ar = rng(hashSeed(run.seed, 'ambushed', run.floorIdx)); for (const f of foes){ const L0 = backs.length ? backs : heroes, h = odd ? L0.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id)[0] : ar.pick(L0); A.hurtPct(h, .045); } }      // (who is caught: a stream of its own, never the talk's, iq-m5-202: talk drawn more or less never changes who is hurt)
 }
 /* the happening's staging while the party sees to it (run.busy.kind 'ladder'): walk there, kneel or bind, the dice, after */
 export function ladderBusy(run, heroes, A){

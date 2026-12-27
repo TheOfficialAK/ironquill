@@ -58,16 +58,17 @@ function temperOf(r, q, big){
 }
 const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#e8d8b0'; const n = parseInt(m[1], 16), mix = v => Math.round(v + (255 - v)*.45); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => mix(v).toString(16).padStart(2, '0')).join(''); };
 /* the plan for a contract: null, or who works these halls beside the Company */
-export function planMeet(g, site, seed, floors, lv){
+/* (o.sure: somebody is there for certain, o.inside: whose party, a floor of the Unending, sim/towerodd.js, iq-m5-450) */
+export function planMeet(g, site, seed, floors, lv, o = {}){
   const r = rng(hashSeed('meet', seed >>> 0, site.id)), R = g.realm || {}, big = largeSite(site),      /* (more work a large dungeon, and few care to work one alone: those met there look for friends) */
      list = ((R.rivals || {}).list || []).filter(q => q.alive && (q.heroes || []).length >= 3);
-  const inside = list.flatMap(q => tripsOf(q).filter(T => T.site === site.id && (rivalAt(g, q, T) || {}).phase === 'in').map(T => ({q, T}))).sort((a, b) => a.q.id - b.q.id);      // (continuity: only a party whose own trip has it here)
+  const inside = o.inside || list.flatMap(q => tripsOf(q).filter(T => T.site === site.id && (rivalAt(g, q, T) || {}).phase === 'in').map(T => ({q, T}))).sort((a, b) => a.q.id - b.q.id);      // (continuity: only a party whose own trip has it here)
   // a party carrying a hero of the guild's on a Party Finder run (sim/finder.js, iq-m5-211, C1): always met, and friendly
   const ours = inside.map(I => [I, ((R.loans || []).find(L => L.kind === 'finder' && L.id === I.T.finder && L.phase === 'job') || null)]).find(([, L]) => L);
   // a joint run (iq-m5-291, the waiting room): the partner's party, in by its own way, met and teamed on every floor
   { const jq = !ours && jointHere(g, site.id); if (jq){ const hs = partyOf(jq, jq.trip).slice().sort((a, b) => b.lv - a.lv).slice(0, 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/Math.max(1, hs.length));
       return {who: 'rival', id: jq.id, name: jq.name, cols: (jq.banner || {}).cols || null, n: hs.length, cls: hs.map(h => h.cls), lv: plv, siteLv: lv, temper: 'friendly', kind: KIND.friendly, head: .1 + r()*.25, brawl: false, pace: .95 + r()*.1, uid: jq.id, joint: true}; } }
-  const p = ours ? 1 : inside.length ? MEET.inSite : site.special === 'wound' ? WOUND.meet : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1)) + (big ? MEET.large : 0);      /* (the Wound: other guilds' parties far more often, M6.11b) */
+  const p = ours || o.sure ? 1 : inside.length ? MEET.inSite : site.special === 'wound' ? WOUND.meet : Math.min(MEET.max, MEET.base + MEET.perFloor*(floors || 1)) + (big ? MEET.large : 0);      /* (the Wound: other guilds' parties far more often, M6.11b) */
   if (r() >= p) return null;
   const I = ours ? ours[0] : inside.length ? r.pick(inside) : null, q = I && I.q, temper0 = temperOf(r, q, big), temper = ours ? 'friendly' : temper0, head = r.range(MEET.head[0], MEET.head[1]);
   if (q){ const hs = partyOf(q, I.T).slice().sort((a, b) => b.lv - a.lv).slice(0, ours ? 3 : 4), plv = Math.round(hs.reduce((a, h) => a + h.lv, 0)/hs.length), oh = ours && g.heroes[ours[1].name];

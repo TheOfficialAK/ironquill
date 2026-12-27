@@ -3375,6 +3375,7 @@ export class CityMap {
     if (w.busker){ w.bgone = !!(night || shelter); if (w.bgone){ w.anim.work = null; return null; } const B = w.bspot;      // a fair's player at the pole (a busker's patch): playing, a short rest now and then
       if (Math.hypot(w.x - B[0], w.y - B[1]) > .4) return B.slice(); w.anim.work = rnd < .12 ? null : w.busker === 'juggle' ? 'juggle' : 'play'; w.facing = (w.face[0] - w.x - (w.face[1] - w.y)) >= 0 ? 1 : -1; w.wait = 10 + rnd*14; return null; }
     if (w.own != null){ const h = ownClock(w, this.hour); night = h < 6 || h >= 21; evening = h >= 18 && h < 23; o = {night, evening, dusk, shelter, taverns}; }      // a townsperson's own hours (iq-m5-436)
+    if (this.wary && !w.hero && !w.rival && this.hour >= 18){ evening = true; night = night || this.hour >= 20; o = {night, evening, dusk, shelter, taverns}; }      // a great beast near: in early (iq-m5-450)
     if (w.hero && w.errand){ const E = w.errand;      // sent to buy a piece on show (iq-m5-143, sim/display.js askBuy): to the stand, a word, then back to the day
       if (this.ms() > E.until) w.errand = null;
       else { const sp = E.at || (E.at = this.showSpot(E.b) || this.near(E.b)); w.doing = `buying ${E.what} at ${E.b.name || 'the shop'}`;

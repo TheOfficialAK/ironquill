@@ -7854,6 +7854,40 @@ saddles, ore carts, sacks, wood piles and the like): eight atlas sprites (`tools
 `readable447.py`: run it again if the atlas is rebuilt), the rest models in `src/view/propart.js` and `src/view/more/`.
 Nothing added or moved; the atlas is the same size.
 
+## The days before and after the Ashfall War (451, view only)
+`src/view/warcamp.js`, `src/view/warmap.js`. Before it the war was a line in the feed, then the fight. Now, from the yes to the
+setting out, a ground outside Highmoor's gate fills as the companies the war really has ride in by the lane, pitch their
+tents, drill, eat and sleep; at most 78 people. For six days after it the same ground: the hurt at the cots with their kin, the
+field cleared a little more each day, a cairn from each company before it goes home (nobody dies in this war), and for two
+evenings a feast fire if it was won. It is a scene of its own (Highmoor is near its limit), opened from the war's chip or by a
+tap on the realm map, where the companies ride in by the roads, the tents and fires stand, and the dragon now and then crosses
+the north and the Cinder Reach with its shadow on the land. Talk: `war_camp`. Nothing waits on it, nothing is saved, no sim change.
+
+Check `node tools/police/warcamp451.mjs` (the last line its canary, which must find faults).
+
+## iq-m5-450: the war, on its field (27 Dec, view only)
+`src/view/warranks.js`, `warview.js`, `warfx.js`, `warhud.js`, `warart.js`. The companies stood in stamped rows, and every lull was an empty field under a card.
+- Soldiers stand loose, each in their own spot and stance, shift, look about, brace and step up as others fall; the standard sways and dips in a press.
+- A lull is worked: stakes mended, stone and timber hauled, water brought, the hurt walked and carried back, crows down on the ground, the next wave gathering far off. At most half a company leaves the line, and never past the 300 figures the field had.
+- The ground between the lines: a ditch, stakes, ruts, farm walls, dead and charred trees; the country goes on past the field's edge. Craters are uneven earth.
+- The lull's card is low, a post a page with the same three choices, a way back, and the same clock; what is chosen when it runs out stands, the rest is the Steward's.
+- Talk: twice a lull at most, one of ours to whoever stands by them, and the answer (`sim/wartalk.js` lull, lullback). The soldiers stop with the game when it is paused.
+- An older fault: the war's screen set the open sheet through its setter every frame, so a closing sheet's dim and its CLOSE bar lay over the whole war. It no longer touches it.
+Work a frame against iq-m5-450, in node: the front 11.7 ms (13.9 before), a lull 15.1 (17.2); more draw calls (377 for 342, 575 for 439). Nothing of the war, its count or its saves changed.
+Check `tools/police/warfield452.mjs` and its canary.
+
+## The great beasts live (450, view only)
+`src/view/beastlife.js`. Before it a beast on the realm map stood in one pose and folk fled it at midnight; its village went on
+as ever. Now each does what its kind does by the hour: most feed, look about, groom and amble by day and sleep by night, four
+hunt by night and sleep by day, the winged circle by day, one in a river has the water round it. People flee only by day,
+along the roads it shuts; by night the hunters' fire shows. Deer and herons keep off. For six days after one is brought down
+its body lies where it fell (the burning ones leave ash) and people come to look. The village nearest one has its watch doubled
+between spiked hurdles, a family in off the farms, hunters round a fire, and everyone home early; when it has fallen a ring round
+whoever saw it for four days and the fences mended, when it has only gone on the mending alone. All its own people, swapped from
+their day, none added. Talk: `beast_life`, three situations. Nothing in the save, no sim change.
+
+Check `node tools/police/beastlife450.mjs` (the last line its canary, which must find faults).
+
 ## The tower's Foot (447, view only)
 `src/view/footlife.js`. Before it the Foot had a small town's people spread over a camp, a guild's hero stood by its tent
 while up the tower, and nobody used the stair, the lift or the stone. Now who is there is read from the guilds' own trips
@@ -7887,6 +7921,36 @@ party nears, at the latest in the sim's own opening beat (`rousing`). The lair h
 own that go out with its master. After the win each victor does something of their own for the seconds before the close.
 Nothing is saved, no line is added (the talk at the lair's door already covers it), no number of the sim is touched: the
 same contracts end alike with the module read every tick and without it. Work a frame level with the build before.
+
+## The tower turns with the season, and its surprise floors (450)
+The user, 27 Dec: "Yes, add both". Past floor 100 the lands of each way are dealt in a new order every themed season
+(`sim/climb.js farList(way, sn)`), in the same moment the floors are laid afresh. A climb keeps the season it set out in
+(`U.startSn`), so one under way as the season turns ends on the lands it began with; records, opened bands and a save's
+numbers read as before, for a floor's level never depended on its land. About one ordinary floor in ten past the second is
+not what the stair promised (`sim/towerodd.js`): which floor and which surprise come from the floor's seed, so a climb taken
+up from a save meets the same one. Never a warden's hall or a landing. Its fights are the engine's own, by gear, levels,
+skills and tactics; nothing extra is paid, so the pace stands. Other guilds, squads and time away read the same seeds
+(`climbSummary` weighs the hostile ones). Its talk is private.
+
+## The tower's floors, by where they stand (450)
+View only. The far wall of every floor now opens onto the outside (`view/towerring.js holesOf`): broken gaps of fallen
+courses, or in the bands still kept tall round-headed openings in dressed stone, one low in a band and up to three towards
+its warden, never over a passage, an alcove or the near wall. Through them (`view/towerlife.js`) the Spire looks down on the
+land, smaller and under more cloud the higher the floor, by the realm's hour; the Roots look into their own dark. The land
+is one kept picture a height and never drifts; only the clouds move. The light falls in on the floor, birds sit on the sills
+and are off as anyone comes near, bats and glow-worms keep to the Roots. Rubble lies by the gaps. Other guilds are seen only
+by their records: a pennant for each of up to three that climbed this far, and bedding and rope where a rival's best climb
+ended. Each floor begins at another of its band's pieces, so two floors running no longer stand alike.
+
+## The tower's landings (450)
+
+- Every scene of a climb between two floors plays on the tower's own stair (`sim/landingmap.js`), not on a mountain pass: the stair comes up into a small round hall in the band's stone and goes on up out of it. After every fifth floor it is a Keepers' landing, with a fire, bedrolls, the rope lift and one of nine layouts, five a way, never the same twice running; the other stops are a turn of the stair with what was set down there.
+- **The furniture gone through (27 Dec, the user: "the furniture in the tower looks misplaced.. beds?? do a pass on the unending")**: at every landing the fire stands in the middle with two seats squared up to it, one bag laid out by it and another still rolled, each beside its owner's pack; the stores are by the lift that brought them, the Keeper's work together along the far wall by the light, water by the stair on, no made bed anywhere; another guild's climbers sit on the seats. On the floors what a hall holds stands two or three together along the wall, no longer singly (`src/view/dundress.js towerPieces`). Held by `tools/police/landings449.mjs misplaced` (a seat that looks at nothing, a made bed, a bedroll in the open, stores far from the lift, anything in the wall) and `towerfloors448.mjs`.
+- People: a Keeper of its own at each, at what they keep until somebody is within a few paces, then turned to them; the lift's hand works the windlass and unloads; up to four climbers of another guild rest there only while one of its climbs is truly up the same way (`climbingNow`). Fourteen people at the most.
+- Talk: each layout's Keeper greets in their own way, otherwise to those who have been higher, and says good night (counts only: two of each a layout).
+- Timing: a scene there takes as long as on the old map or a second more (haven 44 s against 42 to 43, after a floor 35 against 35), so no climb is quicker. Fights, budgets and pay are untouched.
+- Saves: nothing new is kept. A climb begun before this plays its scene in hand on the old map and the next on the stair.
+- With it, on the floors too: the land seen through a gap is cut along the wall's foot (`view/towerlife.js behind`, kept once a gap); on a wall that turns away it had lain in a square over the floor.
 
 ## iq-m5-446: the release's own changes (27 Dec)
 - Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
