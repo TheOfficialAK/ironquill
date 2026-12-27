@@ -7822,6 +7822,7 @@ The user, 15 December: "the guild hall, camps, etc anywhere that has NPC interac
 - 443's festivals, 444's other events and 445's camps joined onto 442 and gone live as one build. Nothing in 438 to 442 touches the files they change; the offline shell and the docs clashed, both sides kept.
 - The flicker of two townsfolk by a stall in Greywater (the anti-flicker probe, 27 Dec) found and mended: somebody sat keeps exactly their place against the seat, but whoever stood within a hair of them was moved to the next place among the people on their feet each time a third came near or left, so they were drawn in front of the sitter, behind and in front again. They now stay the side of the sitter they were last drawn (`view/steady.js bySitters`, `TIE.seated`); view only; the case and its canary in `tools/police/tie437.mjs`. Played in Greywater over eight hours of the day (2,400 person-minutes): five such swaps before, none after; one more, two people truly passing each other at a stall, is right as it is.
 - The time-away check's last case starts from a fresh contract at its door (440's `3e486c3e`): the same things checked, the same limits.
+- Two great casts at once (an older fault, mended by 446's work): the later gives way to the first with places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
 - 441's last mends, not written down before: from level 38 a contract teaches our own heroes a twentieth less; a squad called to a hunt from inside a dungeon brings all its own (`sim/squadway.js setWay`, held by `tools/police/bonds332.mjs`).
 
 ## Bosses' lairs (446, view only)
@@ -7842,8 +7843,11 @@ stand-in guild made from the raid's inputs: its other members at home (`warband.
 replays have none), its household and beasts, in bed, at table or at work by the raid's own hour, under that hour's light,
 weather and snow. A defender is found where the raid has them, so nobody is in two places. With the alarm (at once where the
 treasure room has a ward) whoever fights is at it and the rest run for the shelter; after the result they come out, the
-nearest kneel by the fallen, and the view holds 14 seconds. Our own hall behind it keeps the pace of any hall off the screen.
+nearest kneel by the fallen, and the view holds 14 seconds (up to 22 while somebody is still running to them). Our own hall behind it keeps the pace of any hall off the screen.
 - The raid is the same to the last number with the view on or off, and nothing is saved but `folk`.
 - Left as they were: rooms wrecked (only monsters wreck them, on either side), the Cult's strongholds (dungeons with a master
   of their own, never halls), and who holds a rival's gate and where they stand, which would change how raids are won.
 - Check `tools/police/rivallife.mjs` and its canary.
+## iq-m5-446: the release's own changes (27 Dec)
+- Two great casts at once (an older fault, found by the browser probe): the later one gives way to the first and has places for one strike, but was handed its three or five back once the first was over, so every frame failed until it ended. It keeps its one (`view/grandfx.js grand`); the case in `tools/police/grand308.mjs`.
+- The lairs in a real browser at iPhone 16 Pro size: a lair seen whole from its doorway, the fight's start and the win; the frame's work level with 445 on the same tick.
