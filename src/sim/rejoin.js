@@ -105,10 +105,11 @@ export function sendOut(g){
   const T = g.realm.trip, C = fixCompany(g);
   // a member who is neither with the Company nor on the way while it is out, and is fit: they go to find it
   const out = companyOut(g);
-  if (out) for (const n of C.members){ const h = g.heroes[n]; if (!h || injured(g, h) || (T.party || []).includes(n) || (T.carry || []).includes(n) || rejoinOf(g, n)) continue;
+  if (out) for (const n of C.members){ const h = g.heroes[n]; if (!h || (T.party || []).includes(n) || (T.carry || []).includes(n) || rejoinOf(g, n)) continue;
     if (((g.realm && g.realm.loans) || []).some(L => L.name === n)) continue;      // out on a run with another guild: they come back to the Company when it is done (sim/finder.js)
     if (((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n))) continue;
-    sendToCompany(g, n, 'hall'); } }
+    if (injured(g, h)) sendToMend(g, n, 'hall');      /* (a newcomer home hurt from a squad's contract: known to be mending there, so the Company waits, then they set out) */
+    else sendToCompany(g, n, 'hall'); } }
 /* a place still on the map (a fair, a caravan or a war camp moves on and is gone from it: sim/changes.js) */
 const standing = p => isStop(p) || !!siteById(p);
 /* the nearest place still standing to a point, for a hero left where a moving place packed up */
