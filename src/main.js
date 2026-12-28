@@ -30,7 +30,7 @@ import { withSceneLap } from './view/waterlap.js';      // the lap at a road sce
 import { rideFrame } from './view/sceneride.js';      // the Company's coach in a road scene (iq-m5-196)
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
-import { loadGuild, replayBegin, replayAll, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
+import { loadGuild, replayBegin, replayAll, spentRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
 import { keepBackup, readBackup, keepLast, launchWipe, autoWipe, keepMany } from './net/backup.js';
 import { swapSaves, saveSummary, finishSwap, recordOf, newId as swapId } from './sim/twosaves.js';      // two saves, rolling: NEW GAME and SWITCH TO PREVIOUS GUILD (iq-m5-223)
 import { writePair, writeGuild, pickRun, PAIR } from './sim/localpair.js';      // the guild and its contract written as one pair (412)
@@ -859,6 +859,7 @@ function replayTaken(J, s){ run = J.run; if (run) speed = s.speed ?? 1; view.cam
    time away settled and the pair saved; dropped if another save is adopted or the guild changes meanwhile */
 function replay(s, then){
   run = null; restoring = null;
+  if (spentRun(guild, s)){ speed = s.speed ?? 1; then(); return; }      /* (over already: nothing to pick up, 458) */
   const J = replayBegin(s, {heard, know, growth}, o => keepChron(newRun(o))), done = () => { if (J.problem) replayFailed(J, s); else replayTaken(J, s); then(); };
   if (J.done){ done(); return; }
   const R = restoring = {J, s, g: guild};
@@ -876,6 +877,7 @@ function resumeDelve(){ if (!(trip() && (trip().phase === 'delve' || epicDeepNow
    same result, the screen never frozen; to the saved tick however long it takes (412: no longer cut at six seconds) */
 async function replaySlices(s){
   run = null;
+  if (spentRun(guild, s)){ speed = s.speed ?? 1; return; }      /* (over already: nothing to pick up, 458) */
   const J = await replayAll(replayBegin(s, {heard, know, growth}, o => keepChron(newRun(o))), step, {now: () => performance.now(), pause: yieldTurn,
     onSlice: J => startStep('hearths', J.live ? J.live.tick/Math.max(1, J.target) : 1)});
   if (J.problem){ replayFailed(J, s); console.error(J.problem); } else replayTaken(J, s);

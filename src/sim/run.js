@@ -565,7 +565,10 @@ function fitOf(h, it, sl, A0){
   const cm = cardMain(h.cls, it, ch, B.hps > 0), down = ch[cm] < FIT.down;
   // fitted: the seat's number up by more than the bar; or up at all when the piece is clearly better all round (a
   // healer's healing and the front's toughness move little with one piece, so their upgrades still come)
-  const ok = !down && (gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar));
+  // and never when putting the old one back would read as the bigger gain: a rise and a fall in hundredths are not measured
+  // from the same mark (+42% toughness undone is -29%), so two chest pieces each beat the other and changed places every hour (458)
+  let back = 0; if (moved && wsum) for (const k in ch) if (W[k] && A[k] > 0 && B[k] > 0) back += W[k]*(A[k]/B[k] - 1)/wsum;
+  const ok = !down && (gain > FIT.bar || (moved && gain > FIT.flat && sr > FIT.bar)) && !(back > 0 && back >= gain);
   return {slot, cur, gain, ch, main, ok, sr, down, card: ch[cm], cm}; }
 /* the number a piece's card leads with for a hero (sim/itemread.js readFor reads the same): a weapon is a fighter's damage a
    second; else the seat's number it raises most; else the one it lowers most; healing only for one who heals */
