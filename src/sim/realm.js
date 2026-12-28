@@ -144,7 +144,9 @@ export { RANKS, rankIndex };
    4100 and 6100; ranks F to C and their thresholds unchanged */
 /* Grade III pays 15% more (the user, 29 Nov: its masters were made harder in iq-m5-338, so a win is worth more); a part of it given back in iq-m5-432 (1.05 to .96), where raids by monsters had the guild
    climb sooner than before (24 Dec, the user: "drop the ex/renown if needed") */
-export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.05, 3: .962, 4: 1.75, 5: 2.75, 6: 2.25, 7: 1.85, 8: 1.9, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
+export const RENOWN_TUNE = {exp: 1.62, high: {2: 1.008, 3: .924, 4: 1.68, 5: 2.75, 6: 2.25, 7: 1.85, 8: 1.9, 9: 1.25, 10: 1.15}};      // (IX and X, M6.5: a little above VIII, under the same caps)
+/* 28 Dec, 454: other guilds settled by their strength and more of their squads met inside had one of the pace guard's games a
+   sixth over its renown on day 300, so II to IV pay a twenty-fifth less */
 /* 25 Dec, 433: finished sets sent whole and squads' finds offered to the Company first gear it sooner; on 431 that took a
    seventh off Grades III and IV to answer, but with 432's own cuts in place it needs none: read on the joined build, a
    seventh less had rank C 31 days late, and 432's numbers keep it about two weeks later than 432 (docs/m5-living.md) */
