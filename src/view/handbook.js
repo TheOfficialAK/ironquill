@@ -865,7 +865,7 @@ export const HANDBOOK = [
     "The dearest work in the game: the Guild Quarter moved from the old seat to a new one in the middle of the realm.",
     [['tre:seat', "MOVE THE SEAT at rank A: a fifth now, taken back within half a day, the rest monthly."],
      ['tre:chapter', "Every room keeps its tier and is raised there in turn; the old Quarter stays the guild's chapter house."],
-     ['>vault', "Last, the vault's convoy rides the roads: a hostile guild may try it, so squads guarding the hall help."]],
+     ['>vault', "Last, the vault's convoy rides the roads: a hostile guild may try it. Whoever is home rides with it, so strong heroes home keep it safe."]],
     "TREASURY, HOLDINGS tab, MOVE THE SEAT; the realm map shows the new seat rising."),
   P('tre-holdings', 'The Treasury: wings, estates and livery',
     "Property beyond the rooms: five new wings, estates by known towns, and the guild's colours and decor.",

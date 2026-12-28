@@ -57,6 +57,7 @@ export async function sim(){
   const h1 = C.legHours(g, C.pathBetween('hall', 'town', g)); if (!(h1 > h0 + 5)) bad(`the way to Greywater not measured from the new seat (${h0} h before, ${h1} h after).`);
   if (!CH.chapterOpen(g, 'oldseat')) bad('the old seat is not a chapter house.');
   if (!N.moveWhy(g)) bad('a second move offered (once only).');
+  out.push(...await convoyFaults());
   // a save already on its way to one of the old three sites gets there; none of them is offered any more
   for (const id of Object.keys(N.SEAT_SITES).filter(k => N.SEAT_SITES[k].old)){ const q = G.newGuild(); q.realm.rank = 'A'; q.realm.seat = {site: null}; q.gold = 5e6; if (!N.beginMove(q, id)) bad(`the old site ${id} is still offered.`);
     q.realm.seat = {site: id, start: 1, cost: 1000, paid: 1000, work: N.SEAT.days - .1, paused: false, raised: {}, convoy: null, done: null, lastPay: R.dayNo(q)}; N.moveDay(q); if (q.realm.seat.convoy){ q.clock = q.realm.seat.convoy.until; N.moveHour(q); }
@@ -69,3 +70,20 @@ export async function canary(){ const G = await imp('src/sim/guild.js'), N = awa
 export async function canaryMirror(){ const G = await imp('src/sim/guild.js'), H = await imp('src/sim/hallgrid.js'), g = G.newGuild(); g.realm.rank = 'A'; Object.assign(g.rooms, {barracks: 3, tavern: 2, forge: 2});
   const b = H.buildHall(g, {country: 'fells', site: 'kingsneck', mirror: true}); return mirrorFaults(H, b.d, {r: q => q}).length > 0; }
 if (import.meta.url === `file://${process.argv[1]}`) Promise.all([data(), sim(), canary(), canaryMirror()]).then(([a, b, c, m]) => { const f = a.concat(b); for (const x of f) console.log(x.sev, x.text); console.log(f.length, 'faults; canaries caught:', c, m); });
+
+/* the vault's convoy is won by who rides with it, never by a roll (his rule): strong heroes at home and nobody tries it or
+   they are driven off; the same guild with its best away loses some loose gold; the same twice; an old save's convoy too */
+export async function convoyFaults(judge = null){ const G = await imp('src/sim/guild.js'), N = await imp('src/sim/newseat.js'), R = await imp('src/sim/realm.js'), V = await imp('src/sim/rivals.js'), out = [], bad = t => out.push(F('error', 'logic', t, 'src/sim/newseat.js convoyRead'));
+  const play = (hero, foe, o = {}) => { const g = G.newGuild(7); g.realm.rank = 'A'; g.gold = 5e6; g.realm.seed = 7; V.freshRivals(g.realm); g.realm.trip = {phase: 'home', place: 'hall'}; for (const n of Object.keys(g.heroes)) for (let i = 0; i < 4; i++) g.heroes[n + i] = {...g.heroes[n]}; for (const n in g.heroes) g.heroes[n].lv = hero;
+    const L = g.realm.rivals.list; L.forEach((q, i) => { q.alive = !i; q.nemesis = !i; q.stand = i ? 0 : -80; q.heroes.forEach(h => h.lv = foe); });
+    g.realm.seat = {site: N.NEW_SEAT, start: 1 + (o.start || 0), cost: 1000, paid: 1000, work: N.SEAT.days - .1, paused: false, raised: {}, convoy: null, done: null, lastPay: R.dayNo(g)}; const S = g.realm.seat; N.moveDay(g); if (!S.convoy) return {};
+    if (o.old) S.convoy = {at: g.clock, until: S.convoy.until, by: L[0].name, roll: o.old}; if (o.then) for (const n in g.heroes) g.heroes[n].lv = o.then;
+    const by = S.convoy.by, was = g.gold; g.clock = S.convoy.until; N.moveHour(g); const r = {by, held: judge ? judge(o) : S.convoy.held, lost: was - g.gold, done: S.done != null}; return r; };
+  const strong = play(90, 20), weak = play(20, 90), back = play(20, 40, {then: 99}), old1 = play(20, 90, {old: .01}), old2 = play(20, 90, {old: .99});
+  if (strong.by) bad('a guild far weaker than the heroes at home tries the convoy.');
+  if (!weak.by || weak.held !== false || !(weak.lost > 0)) bad(`a far stronger guild does not take the convoy's loose gold (${JSON.stringify(weak)}).`);
+  if (back.held !== true || back.lost) bad('heroes grown strong enough before the convoy arrives do not hold it.');
+  for (let i = 1; i < 12; i++){ const q = play(20, 90, {start: i}); if (q.by !== weak.by || q.held !== weak.held || q.lost !== weak.lost){ bad('the same sides meet on the convoy\'s road and it ends another way: a roll.'); break; } }
+  if (old1.held !== old2.held || !old1.done) bad('a save whose convoy was already on the road still goes by its old roll.');
+  G.newGuild(); return out; }
+export const canaryConvoy = async () => { let n = 0; return (await convoyFaults(o => (n++ % 2) === 0)).length > 0; };

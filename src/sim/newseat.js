@@ -11,25 +11,27 @@
      never below the reserve: short, the work pauses (moveDay).
    - S4: every room keeps its tier; each is raised at the new seat in turn (the build queue's order, else the rooms'), the
      feed telling each one (S.raised).
-   - S5: on the last day the vault's convoy rides from the old seat to the new by the roads; a Rival or Nemesis guild may
-     try it, met by the squads guarding the hall and the Company if home (convoyHour); a loss costs part of the vault's
+   - S5: on the last day the vault's convoy rides from the old seat to the new by the roads; a Rival or Nemesis guild tries
+     it when its best look a match for the heroes at home, who ride with it (convoyRead: levels, gear, path and skills, as a
+     raid on the hall is read; the stronger side has it, and whoever is home by the end counts); a loss costs part of the vault's
      loose gold, never a room, a hero, a relic or the money paid. A hard winter slows the masons.
    - S6: once only. The old seat stays the guild's as a chapter house (rest, mending, a small stash: sim/chapter.js).
    The move itself (applySeat): the hall's node takes the new site's place on the realm's roads, the old seat keeps the old
    roads under its own name ('oldseat'), so every journey, courier, squad and raid is measured from the new seat after.
-   Deterministic: no dice but the convoy's, from its own stream. An old save is unchanged until the move begins. */
+   Deterministic: no dice. An old save is unchanged until the move begins. */
 import { HALL, NODES, ROADS, MAP_ROADS, DAY, HOUR, dayNo, rankIndex, resetRoads } from './realm.js';
 import { trePrice, trePay, fixTreasury, mayBack } from './treasury.js';
 import { WALK_PX } from './world.js';
 import { planTrip } from './travel.js';
 import { dateOf } from './calendar.js';
 import { reserve } from './steward.js';
-import { rng, hashSeed } from './rng.js';
 import { whole } from './numfmt.js';
 import { period, spend } from './ledger.js';
-import { exposedGold } from './vault.js';
+import { exposedGold, warbandSize, RAID_FORCE } from './vault.js';
+import { LINE, fitted, most, weigh, raidNeed } from './defence.js';
+import { awayNames } from './company.js';
 
-export const SEAT = {rank: 5, base: 1400000, upfront: .2, days: 56, month: 28, winter: .7, porters: 1.15, convoyH: 0, raidP: .3, loss: .15};
+export const SEAT = {rank: 5, base: 1400000, upfront: .2, days: 56, month: 28, winter: .7, porters: 1.15, tries: 100, loss: .15};
 /* the new seat's place [x, y] on the realm map, the road nodes it joins, its country (the new Quarter's look) */
 export const NEW_SEAT = 'centre';
 export const SEAT_SITES = {
@@ -71,6 +73,13 @@ function roomOrder(g){ const built = Object.keys(g.rooms || {}).filter(k => g.ro
 /* a day's masons' work: winter slower, the household's porters and apprentices quicker */
 export function workDay(g){ const m = dateOf(dayNo(g)).month, H = (g.household && g.household.list) || [], help = H.some(x => x.kind === 'porter' || x.kind === 'apprentice');
   return (m === 9 || m === 10 ? SEAT.winter : 1) * (help ? SEAT.porters : 1); }
+/* the vault's convoy against a guild that would have it: the heroes at home ride with it, the best fitted, half the guild at
+   the most (Alastair stays by his family), in a hundred of what the raiders' best ask of a line (sim/defence.js):
+   two parties of them at the most, for a road is no hall's gate. It holds
+   from LINE.fair, the mark a raid on the hall is held to; a guild tries it only under SEAT.tries, when it looks a match */
+export function convoyRead(g, q){ const out = new Set(awayNames(g)), L = fitted(g, Object.keys(g.heroes).filter(n => !out.has(n))).slice(0, most(g)), band = q.heroes.slice().sort((a, b) => b.lv - a.lv).slice(0, Math.min(2*RAID_FORCE.party, warbandSize(g, q, {int: () => 0})));
+  return L.length ? 100*weigh(g, L, true)/Math.max(1, raidNeed(band)) : 0; }
+const foes = g => ((g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && q.heroes.length && (q.stand <= -40 || q.nemesis));
 /* the day's turn (sim/changes.js worldDay): pay the month, the masons' day, the rooms raised, the convoy sent */
 export function moveDay(g){ const S = g && g.realm && g.realm.seat; if (!S || !S.site || S.done != null || S.convoy) return; const day = dayNo(g);
   if (day - S.lastPay >= SEAT.month){ const left = S.cost - S.paid, months = Math.max(1, Math.ceil((SEAT.days - S.work)/SEAT.month)), due = Math.round(left/months);
@@ -80,18 +89,18 @@ export function moveDay(g){ const S = g && g.realm && g.realm.seat; if (!S || !S
   S.work += workDay(g); const R = roomOrder(g), share = SEAT.days/Math.max(1, R.length + 1);
   R.forEach((room, i) => { if (S.raised[room] == null && S.work >= share*(i + 1)){ S.raised[room] = day; feed(g, `At the new seat the ${roomName(room)} stands: it works there from today.`, {good: true}); } });
   if (S.work >= SEAT.days){ const left = S.cost - S.paid; if (left > 0){ if ((g.gold || 0) - reserve(g) < left || !trePay(g, left, 'seat', 'The last of the new seat paid.')){ S.paused = true; return; } S.paid += left; }
-    const r = rng(hashSeed('seatconvoy', g.realm.seed || 1, S.start)), foe = (g.realm.rivals && g.realm.rivals.list || []).find(q => q.alive && (q.stand <= -40 || q.nemesis));
-    S.convoy = {at: g.clock, until: g.clock + 2*DAY, by: foe && r() < SEAT.raidP ? foe.name : null, roll: r()};
-    feed(g, `The new seat is finished. The vault's gold, relics and trophies set out from the old Quarter in a guarded convoy${S.convoy.by ? `; word is that ${S.convoy.by} mean to try it on the road` : ''}.`, S.convoy.by ? {bad: true} : {good: true}); } }
+    const foe = foes(g).map(q => [q, convoyRead(g, q)]).filter(([, v]) => v < SEAT.tries).sort((a, b) => a[1] - b[1])[0];
+    S.convoy = {at: g.clock, until: g.clock + 2*DAY, by: foe ? foe[0].name : null};
+    feed(g, `The new seat is finished. The vault's gold, relics and trophies set out from the old Quarter in a guarded convoy, two days on the road${foe ? `; word is that ${foe[0].name} mean to try it. ${foe[1] >= LINE.fair ? 'Those at home should hold them off' : 'Those at home look too few to hold them off'}, and anyone back in time rides with them` : ''}.`, foe ? {bad: true} : {good: true}); } }
 const roomName = r => ({barracks: 'barracks', tavern: 'tavern', infirmary: 'infirmary', yard: 'training yard', archive: 'archive', forge: 'forge', chapel: 'chapel', vault: 'treasure house', trophy: 'trophy hall', maproom: 'Map Room', armoury: 'armoury'})[r] || r;
 /* the convoy on the road (hourly): met, and on arrival the banner raised at the new seat */
 export function moveHour(g){ const S = fixSeat(g); if (!S) return; const T = g.realm.trip;
   const C = S.convoy; if (!C || S.done != null || (g.clock || 0) < C.until) return;
-  if (C.by){ const guards = ((g.squads && g.squads.list) || []).filter(q => q.order === 'guard' && !q.trip).length, home = T && T.place === 'hall' && T.phase === 'home';
-    const hold = .45 + .15*Math.min(3, guards) + (home ? .3 : 0); C.held = C.roll < hold;
+  const by = C.by && foes(g).find(q => q.name === C.by);      /* (a guild gone or made up with since lets it be) */
+  if (by){ C.held = convoyRead(g, by) >= LINE.fair;
     if (!C.held){ const lose = Math.round(exposedGold(g)*SEAT.loss); if (lose > 0){ spend(g, lose, 'other'); C.lost = lose; }      /* the vault's loose gold only, above its safe reserve (sim/vault.js) */
-      feed(g, `${C.by} fell on the convoy on the road and got away with ${whole(C.lost || 0)} of the vault's loose gold. The relics, the trophies and everything else came through.`, {bad: true}); }
-    else feed(g, `${C.by} tried the convoy on the road and were driven off.`, {good: true}); }
+      feed(g, `${C.by} fell on the convoy on the road and were too strong for the heroes riding with it: they got away with ${whole(C.lost || 0)} of the vault's loose gold. The relics, the trophies and everything else came through.`, {bad: true}); }
+    else feed(g, `${C.by} tried the convoy on the road, and the heroes riding with it were the stronger: they were driven off.`, {good: true}); }
   S.done = dayNo(g); applySeat(g); const Ch = g.realm.chapters || (g.realm.chapters = {}); Ch.oldseat = {opened: Math.floor((g.clock || 0)/HOUR), old: true};      // the old Quarter the guild's chapter house, free of keep (sim/chapter.js chapterDay skips a place that is no town)
   feed(g, `The banner is struck at the old hall and raised at the new seat ${SEAT_SITES[S.site].at}. From today every journey starts and ends here; the old Quarter stays the guild's as a chapter house.`, {good: true}); }
 /* the hall's place on the roads: the new site's when the seat has moved, else the old (idempotent; on load and on the move) */
