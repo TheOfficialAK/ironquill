@@ -1121,11 +1121,12 @@ function mirrorEstate(o){ const {W, M} = o, mx = x => M - 1 - x;
   R.entry = cell(R.entry); R.stairsUp = cell(R.stairsUp); R.hallDoor = pt(R.hallDoor); if (R.gate && R.gate.x < M) R.gate = Object.assign({}, R.gate, {x: M - R.gate.x - R.gate.w}); }
 /* the new seat's own ground round its wall (sim/newseat.js, Moving the Seat): the Slowwater running past its west and north
    sides with reeds on the bank; a rock shelf of the Kingsneck's foothills with boulders and fell trees; the Weald's clearing
-   edge, old trees close round the wall. Only outside the wall ring, never on a kept cell */
+   edge, old trees close round the wall; the middle of the realm's meadow, loose stones off the mountains and copses. Only outside the wall ring, never on a kept cell */
 function seatGrounds(site, o){ const {put, at, tiles, fk, keep, W, H, WALL_RING, hsh} = o, out = (x, y) => x < WALL_RING.x - 1 || y < WALL_RING.y - 1;
   const free = (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && !keep.has(i); };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (!out(x, y) || !free(x, y)) continue; const i = at(x, y), edge = Math.min(x, y), h = hsh(x, y, 41);
     if (site === 'slowwater'){ if (edge <= 2 + (hsh(x >> 2, y >> 2, 42) < .5 ? 1 : 0)){ tiles[i] = T.WATER; continue; } fk[i] = FK.sand; if (h < .3) put('reeds', x, y); }
+    else if (site === 'centre'){ const f = hsh(x >> 3, y >> 3, 43); if (edge <= 3 && h < .12) put(h < .05 ? 'boulder' : 'f_rocks', x, y); else if (h > (f > .7 ? .8 : .95)) put(['oak', 'birch', 'larch'][Math.floor(h*50) % 3], x, y); }
     else if (site === 'kingsneck'){ fk[i] = edge <= 3 ? FK.stone : h < .5 ? FK.stone : FK.grass; if (edge <= 2 && h < .45) put(h < .2 ? 'boulder' : 'f_rocks', x, y); else if (h > .82) put(h > .92 ? 'krummholz' : 'larch', x, y); }
     else if (site === 'weald'){ if (h < .42) put(['oak', 'birch', 'fir', 'oak'][Math.floor(h*10) % 4], x, y); } } }
 function lookGrounds(LK, o){

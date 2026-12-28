@@ -5,6 +5,8 @@
    POWER   patronBlocks (P1), scholarBlocks (K1), ventureBlocks (K4).
    Each says what an item is for, what it costs and what is under way, with a button where the player can act. Nothing
    here changes the guild except through the sim's own calls, each of which books its gold. Text wraps; nothing is cut. */
+import { seatView } from './seatview.js';
+import { hallStage } from '../sim/hallstage.js';
 import { workBack } from '../sim/takeback.js';      // a choice taken back (439)
 import { undoBlocks, HALF_DAY } from './takeback.js';
 import { onDay, dateWord } from '../sim/calendar.js';
@@ -31,7 +33,7 @@ import { studyCost, studyDays, studyGain, whyNotStudy, orderStudy, surveyCost, w
 import { fixTreasury as _ft } from '../sim/treasury.js';
 import { ventureRoutes, venturesOut, shareOf, backVenture, whyNotVenture, fixVentures, VENTURE_TUNE } from '../sim/ventures.js';
 import { fixCompany } from '../sim/company.js';
-import { fixSeat, SEAT_SITES, SEAT, moveLine, moveWhy, moveCost, siteHours, beginMove } from '../sim/newseat.js';      // Moving the Seat
+import { fixSeat, SEAT_SITES, NEW_SEAT, SEAT, moveLine, moveWhy, moveCost, siteHours, beginMove } from '../sim/newseat.js';      // Moving the Seat
 
 const rk = item => RANK_WORD[TRE_ITEMS[item].rank] || 'C';
 const nm = id => id === 'town' ? 'Greywater' : (placeById(id) || {name: 'a place'}).name;
@@ -133,14 +135,16 @@ export function wingBlocks(h, g, x, w){
     else { const c = wingCost(G, id), why = whyNotWing(G, id); B.push(card(h, g, x, w, [[Wg.name, CREAM], [`${n(c)} gold and ${Wg.days} days to raise; ${n(wingDaily(G, id))} a day to keep.`, DIM], [Wg.gives, DIM], ...(why && why !== 'Not enough gold.' && why.startsWith('The grounds') ? [[why, FAINT]] : [])], {back: HALF_DAY, btn: 'BUILD', bw: 60, fn: act(h, () => buildWing(G, id, 'you'), 'The builders raise the scaffolding.'), col: col(G, c, why), tip: 'tre:wings'})); } }
   return B;
 }
+/* the new seat as the map will show it: the guild's own hall on the meadow, the mountains behind (view/seatview.js) */
+const seatPicture = (G, x, w, g) => { const c = seatView(hallStage(G), Math.max(0, rankIndex(G.realm.rank || 'F')), w - 16); return {h: c.height + 6, draw: by => g.drawImage(c, x + 8, by)}; };
 /* ---------------------------------------------------------------- Moving the Seat (docs/designs/seat-design.html) */
 export function seatBlocks(h, g, x, w){
   const G = h.guild, B = [head(h, g, x, w, 'MOVE THE SEAT', 'tre:seat')], S = fixSeat(G), cost = moveCost(G);
-  if (S && S.site){ B.push(card(h, g, x, w, [[moveLine(G), S.paused ? ORANGE : CREAM], ...Object.entries(S.raised || {}).map(([r, d]) => [`${r.charAt(0).toUpperCase() + r.slice(1)}: raised ${onDay(d, G)}.`, DIM])], S.done == null ? {bar: Math.min(1, S.work/SEAT.days), tip: 'tre:seat'} : {tip: 'tre:seat'})); return B; }
+  if (S && S.site){ B.push(card(h, g, x, w, [[moveLine(G), S.paused ? ORANGE : CREAM], ...Object.entries(S.raised || {}).map(([r, d]) => [`${r.charAt(0).toUpperCase() + r.slice(1)}: raised ${onDay(d, G)}.`, DIM])], S.done == null ? {bar: Math.min(1, S.work/SEAT.days), tip: 'tre:seat'} : {tip: 'tre:seat'}), ...undoBlocks(h, g, x, w, 'MOVE PAID FOR', workBack(G, 'seat'), 'The masons turn back; the hall stays.')); return B; }
   const why = moveWhy(G); if (why){ B.push(h.tb(g, why, x + 10, w - 20, FAINT, 4)); return B; }
   B.push(h.tb(g, `${n(cost)} gold in all: a fifth (${n(Math.round(cost*SEAT.upfront))}) now, the rest each month while the masons work, never below the reserve. About ${SEAT.days} days. Once only; the old Quarter stays the guild's as a chapter house.`, x + 10, w - 20, DIM, 6));
-  for (const [id, s] of Object.entries(SEAT_SITES)) B.push(card(h, g, x, w, [[s.name, CREAM], [s.words, DIM], [`About: ${siteHours(id).map(([t, hr]) => `${t} ${hr} h`).join(', ')}.`, FAINT]],
-    {btn: 'CHOOSE', bw: 60, fn: act(h, () => beginMove(G, id), `The land ${s.at} is bought; the masons set out.`), col: col(G, Math.round(cost*SEAT.upfront), null), tip: 'tre:seat'}));
+  const s = SEAT_SITES[NEW_SEAT]; B.push(seatPicture(G, x, w, g), card(h, g, x, w, [[s.name, CREAM], [s.words, DIM], [`By road or coach: ${siteHours(G).map(([t, hr]) => `${t} ${hr} h`).join(', ')}.`, FAINT]],
+    {btn: 'MOVE', bw: 60, back: HALF_DAY, fn: act(h, () => beginMove(G), `The land ${s.at} is bought; the masons set out.`), col: col(G, Math.round(cost*SEAT.upfront), null), tip: 'tre:seat'}));
   return B; }
 /* ---------------------------------------------------------------- H3 estates */
 export function estateBlocks(h, g, x, w){

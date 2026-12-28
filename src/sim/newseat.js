@@ -1,9 +1,11 @@
 /* Moving the Seat (docs/designs/seat-design.html, signed off 29 Nov: S1 to S6 all A). A late Treasury project, only by the
-   player's hand, that moves the Guild Quarter from the old seat to a new one between the old lands and the north.
+   player's hand, that moves the Guild Quarter from the old seat to a new one in the middle of the realm.
    - Opens on HOLDINGS as MOVE THE SEAT at rank A, the north open, once the Company has stayed in a northern place
      (moveOpen; g.realm.seat.north, noted hourly by moveHour).
-   - S1: three sites the World Builder lays out (SEAT_SITES): below the Kingsneck, by the upper Slowwater, on the Weald
-     Road's edge, each with its hours to the main towns before you choose (siteHours).
+   - S1, changed 28 Dec (the user: "i want somewhere right in the centre of the map, and only 1 spot"): one place,
+     NEW_SEAT, on the farmland under the mountains where the wider map's middle falls (sim/newlands.js), with its hours to
+     the main towns said first (siteHours). The three sites of 29 Nov (old: true) are never offered again; a save moving
+     to one, or moved, keeps it and plays on as it did. Taken back until half a day into the work (sim/takeback.js).
    - S2: about 56 game days of the masons' work, a little quicker with the household's porters and apprentices, slower in
      deep winter (workDay).
    - S3: the dearest item in the game, priced by trePrice; a fifth up front, the rest each month while the work goes on,
@@ -18,9 +20,10 @@
    roads under its own name ('oldseat'), so every journey, courier, squad and raid is measured from the new seat after.
    Deterministic: no dice but the convoy's, from its own stream. An old save is unchanged until the move begins. */
 import { HALL, NODES, ROADS, MAP_ROADS, DAY, HOUR, dayNo, rankIndex, resetRoads } from './realm.js';
-import { trePrice, trePay, fixTreasury } from './treasury.js';
+import { trePrice, trePay, fixTreasury, mayBack } from './treasury.js';
 import { northOpen } from './northways.js';
-import { placeById } from './world.js';
+import { placeById, WALK_PX } from './world.js';
+import { planTrip } from './travel.js';
 import { dateOf } from './calendar.js';
 import { reserve } from './steward.js';
 import { rng, hashSeed } from './rng.js';
@@ -29,11 +32,13 @@ import { period, spend } from './ledger.js';
 import { exposedGold } from './vault.js';
 
 export const SEAT = {rank: 5, base: 1400000, upfront: .2, days: 56, month: 28, winter: .7, porters: 1.15, convoyH: 0, raidP: .3, loss: .15};
-/* S1 A: the three sites [x, y] on the realm map, the road nodes each joins, its country (the new Quarter's look) */
+/* the new seat's place [x, y] on the realm map, the road nodes it joins, its country (the new Quarter's look) */
+export const NEW_SEAT = 'centre';
 export const SEAT_SITES = {
-  kingsneck: {id: 'kingsneck', name: 'Below the Kingsneck', at: 'below the Kingsneck', pt: [960, 720], links: ['c_hrimgard', 'r_kneck1'], country: 'fells', stone: 'fell', mirror: true, words: 'On the Kingsneck\'s southern foothills, open all year, the North Road at its gate.'},
-  slowwater: {id: 'slowwater', name: 'By the upper Slowwater', at: 'by the upper Slowwater', pt: [2240, -1010], links: ['v_glassmere'], country: 'downs', stone: 'stone', mirror: true, words: 'On the Slowwater\'s upper reaches under the Shatter, the river\'s boats at its landing.'},
-  weald: {id: 'weald', name: 'On the Weald Road', at: 'on the Weald Road', pt: [3180, -100], links: ['v_fernhythe', 'v_honeyhallow'], country: 'weald', stone: 'redst', mirror: false, words: 'At the Deepweald\'s edge where the Weald Road goes in, oak for the building at its door.'}};
+  centre: {id: 'centre', name: 'The middle of the realm', at: 'in the middle of the realm', pt: [820, 1510], links: ['v_coldwater', 'n_kingstair'], country: 'downs', stone: 'stone', mirror: true, words: 'On open farmland under the mountains, dry all year, a road north and a road south at its gate.'},
+  kingsneck: {id: 'kingsneck', old: true, name: 'Below the Kingsneck', at: 'below the Kingsneck', pt: [960, 720], links: ['c_hrimgard', 'r_kneck1'], country: 'fells', stone: 'fell', mirror: true, words: 'On the Kingsneck\'s southern foothills, open all year, the North Road at its gate.'},
+  slowwater: {id: 'slowwater', old: true, name: 'By the upper Slowwater', at: 'by the upper Slowwater', pt: [2240, -1010], links: ['v_glassmere'], country: 'downs', stone: 'stone', mirror: true, words: 'On the Slowwater\'s upper reaches under the Shatter, the river\'s boats at its landing.'},
+  weald: {id: 'weald', old: true, name: 'On the Weald Road', at: 'on the Weald Road', pt: [3180, -100], links: ['v_fernhythe', 'v_honeyhallow'], country: 'weald', stone: 'redst', mirror: false, words: 'At the Deepweald\'s edge where the Weald Road goes in, oak for the building at its door.'}};
 const OLD = 'oldseat';
 
 export function fixSeat(g){ const R = g && g.realm; if (!R) return null; return R.seat || (R.seat = {north: false, site: null}); }
@@ -51,16 +56,17 @@ export function moveWhy(g){ const S = fixSeat(g); if (!S) return 'No realm.';
   if (!S.north) return 'The Company must first stay in a place of the north.';
   return null; }
 export const moveOpen = g => !moveWhy(g);
-/* each site's hours to the main towns, said before you choose (straight-line road hours, rough) */
-export function siteHours(id){ const s = SEAT_SITES[id], out = [];
-  for (const [pid, name] of [['c_highmoor', 'Highmoor'], ['c_hrimgard', 'Hrimgard'], ['c_cinderhold', 'Cinderhold'], ['c_saltmere', 'Saltmere']]){ const p = NODES[pid]; if (!p) continue; out.push([name, Math.round(Math.hypot(p[0] - s.pt[0], p[1] - s.pt[1])/HOUR_PX)]); }
+/* the new seat's hours to the main towns, said before you choose: the short road to a neighbour, then the guild's own way */
+export function siteHours(g, id = NEW_SEAT){ const s = SEAT_SITES[id], out = [];
+  for (const [pid, name] of [['town', 'Greywater'], ['c_hrimgard', 'Hrimgard'], ['c_highmoor', 'Highmoor'], ['c_saltmere', 'Saltmere'], ['c_cinderhold', 'Cinderhold']]){
+    const h = s.links.map(l => { const p = planTrip(g, l, pid, true, 1); return p ? Math.hypot(NODES[l][0] - s.pt[0], NODES[l][1] - s.pt[1])/WALK_PX + p.hours : Infinity; });
+    const q = Math.min(...h); if (Number.isFinite(q)) out.push([name, Math.round(q)]); }
   return out; }
-const HOUR_PX = 60;      // shortcut: rough map pixels an hour on the road, for the site card only; the journeys use the real roads
 /* begin: the land bought and the masons sent, a fifth paid now */
-export function beginMove(g, site){ const S = fixSeat(g), why = moveWhy(g); if (why) return why; if (!SEAT_SITES[site]) return 'No such site.';
+export function beginMove(g, site = NEW_SEAT){ const S = fixSeat(g), why = moveWhy(g); if (why) return why; if (!SEAT_SITES[site] || SEAT_SITES[site].old) return 'No such site.';
   const cost = moveCost(g), first = Math.round(cost*SEAT.upfront); if ((g.gold || 0) - reserve(g) < first) return `It needs ${whole(first)} gold above the reserve to begin.`;
   if (!trePay(g, first, 'seat', `The land ${SEAT_SITES[site].at} is bought and the masons sent.`)) return 'Not enough gold.';
-  Object.assign(S, {site, start: dayNo(g), cost, paid: first, work: 0, paused: false, raised: {}, convoy: null, done: null, lastPay: dayNo(g)});
+  Object.assign(S, {site, start: dayNo(g), cost, paid: first, work: 0, paused: false, raised: {}, convoy: null, done: null, lastPay: dayNo(g), back: mayBack(g)});
   feed(g, `MOVE THE SEAT: the land ${SEAT_SITES[site].at} is bought, and the masons and the household's wagons set out by the roads. The old Quarter works on as before.`, {good: true});
   return null; }
 /* the rooms to raise, in the build queue's order, else the rooms' own */
@@ -99,7 +105,7 @@ export function applySeat(g){ if (HOME.x == null){ HOME.x = HALL.x; HOME.y = HAL
   // put the roads back first
   for (const L of [ROADS, MAP_ROADS]) for (let i = L.length - 1; i >= 0; i--){ const r = L[i]; if (r.seat){ L.splice(i, 1); continue; } for (let j = 0; j < r.length; j++) if (r[j] === OLD) r[j] = 'hall'; }
   HALL.x = HOME.x; HALL.y = HOME.y; NODES.hall = [HOME.x, HOME.y]; delete NODES[OLD];
-  if (want){ const s = SEAT_SITES[want]; for (const r of ROADS) for (let j = 0; j < r.length; j++) if (r[j] === 'hall') r[j] = OLD;
+  if (want){ const s = SEAT_SITES[want]; for (const r of MAP_ROADS) for (let j = 0; j < r.length; j++) if (r[j] === 'hall') r[j] = OLD;      /* (every road that left the old gate, the sealed doors' spurs too, sim/highdungeons.js: they ran from the new hall straight over the map to the old) */
     NODES[OLD] = [HOME.x, HOME.y]; NODES.hall = s.pt.slice(); HALL.x = s.pt[0]; HALL.y = s.pt[1];
     for (const l of s.links){ const road = ['hall', l]; road.seat = true; ROADS.push(road); MAP_ROADS.push(road); } }
   HOME.at = want; resetRoads(); return true; }
@@ -116,5 +122,5 @@ export function moveLine(g){ const S = fixSeat(g); if (!S || !S.site) return nul
   if (S.convoy) return `The new seat is finished; the vault's convoy is on the road.`;
   const raised = Object.keys(S.raised).length; return `${s.name}: ${Math.round(Math.min(1, S.work/SEAT.days)*100)}% built, ${raised} room${raised === 1 ? '' : 's'} raised${S.paused ? '; paused, the month unpaid' : ''}. Paid ${whole(S.paid)} of ${whole(S.cost)}.`; }
 export const SEAT_TIPS = {
-  'tre:seat': {title: 'MOVE THE SEAT', what: 'Moving the Guild Quarter from the old seat to a new one between the old lands and the north: the dearest work in the game, by your hand only.', forWhat: 'Every journey, courier, squad and raid measured from the new seat once it stands; the north near. Every room keeps its tier, everyone comes along, and the old Quarter stays the guild\'s as a chapter house.',
-    how: 'At rank A with the north open and once the Company has stayed in a northern place: TREASURY, HOLDINGS, MOVE THE SEAT; choose one of three sites. A fifth is paid at once, the rest each month above the reserve (short, the work waits). About two seasons of the masons\' work; the vault comes last in a guarded convoy a hostile guild may try. Once only.', page: 'seat'}};
+  'tre:seat': {title: 'MOVE THE SEAT', what: 'Moving the Guild Quarter from the old seat to a new one in the middle of the realm: the dearest work in the game, by your hand only.', forWhat: 'Every journey, courier, squad and raid measured from the new seat once it stands: about as far to every edge of the realm. Every room keeps its tier, everyone comes along, and the old Quarter stays the guild\'s as a chapter house.',
+    how: 'At rank A with the north open and once the Company has stayed in a northern place: TREASURY, HOLDINGS, MOVE THE SEAT. A fifth is paid at once, and you can take it back until half a day into the work; the rest each month above the reserve (short, the work waits). About two seasons of the masons\' work; the vault comes last in a guarded convoy a hostile guild may try. Once only.', page: 'seat'}};
