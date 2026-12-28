@@ -46,11 +46,11 @@ async function lowRun(k, up, cow, bent = {}){ const RU = await imp('sim/run.js')
     if (bent.master && !run.bentM){ const m = run.foes.find(f => f.boss || f.lt || f.elite || f.rank === 'champion'); if (m){ run.bentM = true; m.cowed = {mode: 'yield', t: run.t}; m.alive = false; } }
     for (const e of run.events) if (e.type === 'cowed') modes[e.mode] = (modes[e.mode] || 0) + 1; else if (e.type === 'barhit' && e.last) X.down++; run.events.length = 0;
     for (const f of run.foes) if (f.cowed){ if (f.boss || f.lt || f.elite || f.rank === 'champion') X.lead++; if (f.alive || f.target) X.back++; } X.bars = run.cow ? run.cow.bars.length : 0; } return X; }
-export async function cowed(bent = {}){ const out = [], at = 'src/sim/cowed.js', say = m => out.push(F('error', A, m, at)), a = await lowRun(8, 10, true, bent);
+export async function cowed(bent = {}){ const out = [], at = 'src/sim/cowed.js', say = m => out.push(F('error', A, m, at)), a = await lowRun(7, 10, true, bent);
   if (a.lead) say('A leader gave way: masters, lieutenants, champions and elites always stand.'); if (bent.master) return out;
   if (Object.keys(a.modes).length < 2) say(`Those far below the Company gave way in ${Object.keys(a.modes).length} ways only.`); if (a.back) say('One who gave way was still in the fight.'); if (!a.bars || !a.down) say('No doorway was heaped up and broken down in a contract known for one.');
-  const b = await lowRun(8, 10, true); if (b.run.t !== a.run.t || b.run.slain !== a.run.slain || JSON.stringify(b.modes) !== JSON.stringify(a.modes)) say('The same contract played twice came out differently.');
-  const near = await lowRun(8, 2, true); if (near.run.cow || Object.keys(near.modes).length) say('Monsters gave way to a Company of about their own level.');
+  const b = await lowRun(7, 10, true); if (b.run.t !== a.run.t || b.run.slain !== a.run.slain || JSON.stringify(b.modes) !== JSON.stringify(a.modes)) say('The same contract played twice came out differently.');
+  const near = await lowRun(7, 2, true); if (near.run.cow || Object.keys(near.modes).length) say('Monsters gave way to a Company of about their own level.');
   { const P = await probe(), {g, M, s, SITES} = P, TR = await imp('sim/trip.js'), go = z => { const h = copy(g); h.realm.trip = Object.assign({}, h.realm.trip, {phase: 'out', site: z.id, kind: 'contract', ent: 0}); return TR.contractOpts(h, z, 0).cow; };
     if (!go(s)) say(`A contract at ${s.name}, well below the Company, is played as any other.`); const hard = SITES.find(z => !z.dyn && !z.north && M.Re.siteLevel(g, z) >= 17 && M.Re.siteLevel(g, z) < 24); if (hard && go(hard)) say(`Monsters give way at ${hard.name}, which is no low dungeon.`); }
   { const C = await imp('sim/cowed.js'), MO = await imp('sim/monsters.js'); for (const k of Object.keys(MO.FAMILIES)) if (!C.MANNER[k]) say(`The family ${k} has no way of its own of giving way.`); }
