@@ -8,6 +8,7 @@ import { ESTATE_GATE, estateGateV } from './estategate.js';      /* the estate's
 import { seatCountry, seatMirror } from '../sim/newseat.js';      // Moving the Seat
 import { EVERY, houseLine, guildLine, ctxOf } from '../sim/everyday.js';
 import { sombre } from './lifetalk.js'; import { Chatter, bubbleOn, TALKY, CHAT, remark, hearer, stillHeard, idleLife } from './chatter.js';      /* several talks at once (24 Dec) */
+import { greets, meet } from './bodytalk.js';      /* a friend just home is gone over to (28 Dec) */
 import { isTrue, keepTrue } from '../sim/talktruth.js';      /* a line is true when it shows */
 import { groupLine } from '../sim/talkhook.js';      /* the household on what just happened (TK5) */      /* everyday small talk (TK, iq-m5-307) */
 import { WD, watchMap } from '../sim/watchdog.js';
@@ -956,6 +957,13 @@ export class HallMap {
     for (let k = 0; k < 4; k++){ w.freeK = (w.freeK || 0) + 1; const kind = pickFree(w.id, who, day, w.freeK, {has, wet, hr, last: w.lastFree, cold: this.cold});
       const J = this.freeKind(g, w, h, kind, wet); if (J){ w.lastFree = kind; J.kind = kind; J.phase = 'free'; return J; } }
     return this.chatJob(g, w, h, {words: null}) || {room: 'great', act: 'stand', pose: 'look', kind: 'chat', phase: 'free', dur: 10, words: 'Passing the time in the great hall.'}; }
+  /* somebody just home stops for a friend who has seen them come in and leaves what they were at to go over (28 Dec,
+     view/bodytalk.js): once each homecoming, only by one who is close to them, up and at their ease; never in hard rain */
+  welcome(g, dt){ if ((this.hailT = (this.hailT || 0) - dt) > 0) return; this.hailT = .5; if (this.wet() > 1 || raidOn(g)) return;
+    const up = w => !w.staff && !w.animal && w.anim && !w.leave && !w.glide && !w.lying && !w.downed && !w.upstairs && w.job && !/^(sleep|loft|ownroom|serve|fight)$/.test(w.job.act) && !w.job.hail;
+    for (const q of this.walkers.values()){ if (q.backAt == null || q.hailed || !up(q) || q.job.meal) continue; const w = greets(q, this.walkers.values(), g, o => up(o) && o.job.phase === 'free' && !o.job.meal), at = w && this.bedside(q), way = at && this.route(w, at[0], at[1]); if (!way) continue; q.hailed = true;
+      const J = {act: 'chat', pose: 'talk', kind: 'chat', phase: 'free', host: q, group: [q, w], dur: 14 + Math.random()*14 + (way.length || 0)/1.4}, nm = o => (o.name || '').split(' ')[0];
+      for (const [o, X] of [[w, {spot: {at, face: q}, hail: q, words: `Gone over to ${nm(q)}, just home.`}], [q, {spot: {at: [q.x, q.y], face: w}, words: `Just home, and glad to see ${nm(w)}.`}]]){ if (o.seated) rise(o); o.path = o === w ? way : null; o.wait = 0; o.t = 0; o.job = Object.assign({}, J, X, {go: X.spot.at}); } } }
   freeKind(g, w, h, kind, wet){ const S = this.S, Q = this.QS || {}, [p0, p1] = QDAY.pick, dur = p0 + Math.random()*(p1 - p0), ruin = !(this.L.cond > 0), taken = this.spotsTaken(w);
     const out = id => !wet && this.built(id);
     if (kind === 'walk'){ const rooms = ['court', 'garden', 'orchard', 'yard', 'pond', 'court', 'approach'].filter(out); if (!rooms.length) return null;
@@ -1449,7 +1457,7 @@ export class HallMap {
         // the rest by their squads (15 Dec, the owner: "everyone crowding then slowly moving off"): each squad gathers in its own places and files out by itself
         const BY = new Map(); for (const w of B){ const q = squadOf(g, of(w)), k = q ? 'sq' + q.id : 'guild'; if (!BY.has(k)) BY.set(k, []); BY.get(k).push(w); }
         [[A, 'company'], ...[...BY].map(([k, ws]) => [ws, k]), [LG, 'letgo']].filter(([ws]) => ws.length).forEach(([ws, id], i) => { if (!beginLeave(this, this.leaveA(), ws, {id: id + ':' + ck, who: id === 'company' || id === 'letgo' ? id : 'guild', delay: Math.min(i*LEAVE.groupGap, LEAVE.groupGapMax)})) this.drop(ws); }); }
-      if (fresh.length && this.settled){ for (const w of fresh) w.backAt = g.clock || 0;      /* (just home: talkative a while, view/chatter.js) */
+      if (fresh.length && this.settled){ for (const w of fresh){ w.backAt = g.clock || 0; w.hailed = false; }      /* (just home: talkative a while, view/chatter.js) */
             /* (one alone too: up the road from outside, never popped in at the gate, 15 Dec) */ const co = new Set(((g.company || {}).members) || []);      // coming home: the Company and each squad in by the gate one after another, each to its own places (15 Dec)
         arriveGroups(this, this.leaveA(), fresh, w => co.has(of(w)) ? 'company' : (q => q ? 'sq' + q.id : 'guild')(squadOf(g, of(w))), {id: 'in:' + ((g.clock || 0) | 0), who: 'guild'}); } }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
@@ -1570,7 +1578,7 @@ export class HallMap {
       else if (J.act === 'shoot' && J.spot.face){ if ((J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 1.6 + Math.random()*1.2; w.anim.cast = .35; const t = J.spot.face, kind = J.show ? 'arrow' : SHOT_KIND[w.cls];
         this.shots.push({x: w.x, y: w.y, px: w.x, py: w.y, z: .8, tx: t.x + (Math.random() - .5)*.3, ty: t.y, kind, speed: kind === 'fireball' ? 7 : 11, burst: kind === 'fireball', butt: true}); } }
       else if (/^(meal|stroll|chat|watch|pet|fish|pipe|warm|serve|sweep)$/.test(J.act) || (J.pose && /^(stand|read)$/.test(J.act))){ w.anim.work = J.pose || null;      // the Quarter's day (iq-m5-168): at the meal stood round the fire, a walk's pause, a chat, the field watched, the dog or the hens, the rod out, a pipe, hands to the fire, a jug at the table, the broom
-        if (J.act === 'chat'){ const o = J.host === w ? (J.group || []).find(q => q !== w && q.job && q.job.host === w && !(q.path && q.path.length)) : J.host; if (o) face(o); else w.anim.work = 'look'; }      // (alone a moment, looking about for company)
+        if (J.act === 'chat'){ const o = J.host === w ? (J.group || []).find(q => q !== w && q.job && q.job.host === w && !(q.path && q.path.length)) : J.host; if (o) face(o); else w.anim.work = 'look'; if (J.hail && meet(w, J.hail, g)) J.hail = null; }      // (alone a moment, looking about for company)
         if (J.act === 'pipe' && (J.cd = (J.cd || 0) - dt) <= 0){ J.cd = 3 + Math.random()*3; this.events.push({type: 'puff', x: w.x, y: w.y, z: 23, dx: w.facing*3}); } }
       else if (J.act === 'use' || J.act === 'queue') w.anim.work = J.pose;      // at the furniture: winding the well, at the washstand, sorting the shelves (iq-m5-155)
       else if (J.act === 'peck') w.anim.work = Math.random() < .03 ? null : 'browse';
@@ -1593,11 +1601,12 @@ export class HallMap {
       if (l <= st){ if (s.kind === 'arrow' && s.butt){ const ux = dx/(l || 1), uy = dy/(l || 1); s.x = s.px = s.tx - ux*.22; s.y = s.py = s.ty - uy*.22; s.stuck = SHOW.stuck; continue; } s.done = true; if (s.kind === 'light') this.events.push({type: 'gleam', x: s.tx, y: s.ty}); if (s.burst) this.events.push({type: 'burst', x: s.tx, y: s.ty}); } else { s.x += dx/l*st; s.y += dy/l*st; } }
     this.shots = this.shots.filter(s => !s.done); { const n = this.shots.filter(s => s.stuck != null); if (n.length > SHOW.stuckMax*Math.max(1, (this.S && this.S.butt || []).length)) n[0].done = true; this.shots = this.shots.filter(s => !s.done); }
     // now and then someone says something about what they are doing
-    if (this.sg) return;      // (no small talk while the hall is fought over)
+    if (this.sg){ for (const w of this.walkers.values()) if (w.feltN || w.hugN){ w.feltN = w.hugN = w.anim.felt = null; } return; }      // (no small talk while the hall is fought over)
     this.guardTalk(g, dt);      // the guards' greetings (iq-m5-336a)
     for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(keepTrue(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.5, B)), g, SAY_AT), this.walkers, (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y));
     this.lifeChat(g, dt);
-    idleLife(this, dt, this.walkers.values(), this.hour >= 21 || this.hour < 7, w => !w.downed && !w.upstairs && w.job && /^(idle|rest|stand|chat|watch)$/.test(w.job.act) && !raidOn(g) && !this.bubbles.some(b => b.id === w.id));      // on their own: a yawn, a stretch, a look about (iq-m5-431)
+    this.welcome(g, dt);
+    idleLife(this, dt, this.walkers.values(), this.hour >= 21 || this.hour < 7, w => !w.downed && !w.upstairs && w.job && /^(idle|rest|stand|chat|watch)$/.test(w.job.act) && !raidOn(g) && !this.bubbles.some(b => b.id === w.id), g);      // on their own: a yawn, a stretch, a look about (iq-m5-431)
     /* a word to somebody by them, never to nobody (iq-m5-431, view/chatter.js remark): the masons, visitors and the family
        with a talk of their own say theirs so, and what is new at the guild is said here (the talk bank) */
     const same = (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y) && this.inside(a) === this.inside(b);

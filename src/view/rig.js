@@ -370,6 +370,12 @@ const EASE_T = AT_EASE.reduce((a, q) => a + q[1], 0);
 export function easeAt(now, ph){ const T = now + ph*97.3, k = Math.floor(T/EASE_T), off = (k*7 + Math.floor(ph*13)) % AT_EASE.length; let t = T - k*EASE_T;
   for (let i = 0; i < AT_EASE.length; i++){ const q = AT_EASE[(i + off) % AT_EASE.length]; if (t < q[1]) return [q[0], (t*q[2]) % 1]; t -= q[1]; }
   return ['idle', 0]; }
+/* bent at the hip (28 Dec): n pixels at the height of the head, each row above the hip shifted whole by its share, so the
+   back curves and nothing opens; what is slung or in hand goes with it */
+function bendUp(c, q, L, n, hip, bb){ if (!SCR.b || SCR.b.width < c.width || SCR.b.height < c.height) SCR.b = cv(c.width, c.height); const b = SCR.b, z = b.getContext('2d'), h = Math.min(Math.round(hip), L.CH), top = Math.max(0, Math.floor(bb[1])), span = Math.max(8, h - L.AY + 30); q.setTransform(1, 0, 0, 1, 0, 0);
+  z.clearRect(0, 0, b.width, b.height); z.drawImage(c, 0, 0); q.clearRect(0, 0, L.CW, h);
+  for (let y = top; y < h; ){ const s = Math.round(n*Math.min(1.15, (h - y)/span)); let e = y + 1; while (e < h && Math.round(n*Math.min(1.15, (h - e)/span)) === s) e++; q.drawImage(b, 0, y, L.CW, e - y, s, y, L.CW, e - y); y = e; }
+  if (n > 0) bb[2] += n*1.15 + 1; else bb[0] += n*1.15 - 1; }
 function paint(L, view, flip, P, mode, side){
   if (!SCR.c || SCR.c.width < L.CW || SCR.c.height < L.CH){ SCR.c = cv(Math.max(L.CW, SCR.c ? SCR.c.width : 0), Math.max(L.CH, SCR.c ? SCR.c.height : 0)); }
   const c = SCR.c, q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, L.CW, L.CH); q.imageSmoothingEnabled = false;
@@ -409,7 +415,7 @@ function paint(L, view, flip, P, mode, side){
   if (L.one) { if (view === 'back') arm();
     if (body) onePaint(L, S, P, flip, q, bb); put(S.off, g[0] + bk[0] + o[0], uy - up + bk[1] + o[1]); if (view !== 'back') arm(); return cut(); }
   if (view === 'back') arm(); else if (L.slung) offAt();      // (a quiver on the back: the farthest thing there is from the front)
-  if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
+  if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 - (P.sl || 0) + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
   // a stool under one sat at their work (iq-m5-155: a loom, a spinning wheel): three legs and a round seat at the hip's
   // height, drawn before the legs so the thighs lie over it
   if (P.stool && body && L.F){ const sx = L.AX + g[0] - 3, sy = legY + sd + 1, fy = L.AY; ext(sx - 1, sy - 1, 9, fy - sy + 2);
@@ -430,6 +436,7 @@ function paint(L, view, flip, P, mode, side){
   put(S.head, g[0] + hd[0], uy - up + hd[1]);
   if (view === 'back' || !L.slung) offAt();
   if (view !== 'back') arm();
+  if (P.lean && L.F) bendUp(c, q, L, flip ? -P.lean : P.lean, legY + low, bb);
   return cut();
 }
 /* a monster's body for a pose, bent whole (view/onebody.js) and laid on the frame being painted */
@@ -740,7 +747,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
     const tempo = e.bt && e.bt.pace && e.team !== 1 ? blowTempo(e.bt.pace) : 1;      // a blow's timing by its weapon's base: a dirk flickers, a war axe falls slow and heavy (iq-m5-158, sim/bases.js)
     const ak = (now - s.atk)/((ATTACKS[s.bashNow ? 'bash' : style] || ATTACKS.slash).dur*(s.bashNow ? 1 : tempo)), ck = (now - s.cast)/((ATTACKS[cstyle] || ATTACKS.cast).dur*Math.max(1, (s.castDur || .5)/.6));
-    const work = WORK_POSE[!o.work && A.lone && (!A.work || A.work === 'look') ? A.lone : o.work || A.work] || (e.bound ? 'kneel' : null); if (s.wk !== work){ s.wk = work; s.wk0 = now; }
+    const work = WORK_POSE[!o.work && A.felt ? A.felt : !o.work && A.lone && (!A.work || A.work === 'look') ? A.lone : o.work || A.work] || (e.bound ? 'kneel' : null); if (s.wk !== work){ s.wk = work; s.wk0 = now; }
     if (e.leapZ > 0){ P = Object.assign({}, CYCLES[s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'][0]); pk = s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'; if (pk === 'tuck') P.air = 1; }
     else if (ak >= 0 && ak < 1){ const st = s.bashNow ? 'bash' : e.gear && e.gear.offhand && PAIRED[e.gear.offhand.kind] && s.n % 2 === 0 ? 'dual' : style, i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES));
       P = atPose(ATTACKS[st] || ATTACKS.slash, (i + .5)/ATK_FRAMES); pk = 'a' + st + i; if (P.sq){ sq = P.sq; } }
@@ -755,7 +762,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (work && !moving) P = (cyc(work, 0, ONCE[work] ? Math.min(.999, (now - s.wk0)*WORK_RATE[work]) : (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083; a yawn or a stretch once, from its start: iq-m5-431)
     else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
     if (!P && WALK_HOLD[A.work]){ P = CYCLES[WALK_HOLD[A.work]][0]; pk = A.work; }      // a barmaid's tankard carried walking too; a sack on the shoulder (iq-m5-083)
-    if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
+    if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); if (A.low && !crowd && SD.at.gait !== 'run'){ P.hd = [1, 1]; pk += 'l'; }      /* (low in spirits: the head down as they go, view/bodytalk.js) */ } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
     else if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
     if (WV && !(ak >= 0 && ak < 1) && !SD && moving && !work) P = {}, pk = 'go';
@@ -838,7 +845,7 @@ function gearAt(L, P, view, fc, sc, ox, oy, rot, sq, place, side){ if (!L.gsh ||
      the figure covers it (cover: the frame shown, legs and all, laid as it was, to cut it out of a picture of the glow) */
   return {view, behind: back || !!P.stow, offBehind: L.slung && !back, off: n => side && G.offS && G.offS[n] || back && G.offB && G.offB[n] || n, cover(q){ const op = q.globalCompositeOperation; q.globalCompositeOperation = 'destination-out'; place(q); q.globalCompositeOperation = op; }, at(q, kind){
     if (rot){ q.translate(ox, oy - 3); q.rotate(rot); q.translate(-ox, -(oy - 3)); } if (sq){ q.translate(ox, oy); q.scale(sq[0], sq[1]); q.translate(-ox, -oy); }      // (as the frame is laid: place)
-    if (kind === 'weap' && P.stow){ const px = ox + F.pivot[0]*fc*sc, py = oy + F.pivot[1]*sc; q.translate((g[0] - 4)*fc*sc, (uy - 3)*sc); q.translate(px, py); q.rotate(-.75*fc); q.translate(-px, -py); }      // slung across the back (paint)
+    if (kind === 'weap' && P.stow){ const px = ox + F.pivot[0]*fc*sc, py = oy + F.pivot[1]*sc; q.translate((g[0] - 4 - (P.sl || 0))*fc*sc, (uy - 3)*sc); q.translate(px, py); q.rotate(-.75*fc); q.translate(-px, -py); }      // slung across the back (paint)
     else if (kind === 'weap'){ const ar = P.ar || [0, 0, 0]; q.translate((Math.round(ar[1] || 0) + g[0])*fc*sc, (Math.round(ar[2] || 0) + uy - up)*sc); if (ar[0]){ const px = ox + F.pivot[0]*fc*sc, py = oy + F.pivot[1]*sc; q.translate(px, py); q.rotate(ar[0]*fc); q.translate(-px, -py); } }
     else if (kind === 'off'){ const bk = R(P.bk), o = R(P.o); q.translate((g[0] + bk[0] + o[0])*fc*sc, (uy - up + bk[1] + o[1])*sc); }
     else if (kind === 'head'){ const hd = R(P.hd); q.translate((g[0] + hd[0])*fc*sc, (uy - up + hd[1])*sc); }

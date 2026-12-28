@@ -8159,3 +8159,13 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Dragged:** the Steward's next stop was worked out two or three times a frame and the quest marks once, a fifth of the map's work. `view/nextstop.js previewSoon`, `marksSoon` read them four times a second, and at once when the journey, your pick, the pursued quest, the Charter or the Company changes. The map's own traffic and every party finds its place on its road from lengths added up once (`onWay`, the same to the last figure).
 - **Check:** `tools/police/realmholes292.mjs rest` and its canary.
 - **Pace of the three parts together, rank C day** (4100 / 7300 / 5200 / 1234 / 10300 / 6100 / 8400 / 9100): 508 / 546 / 508 / 555 / 515 / 565 / 506 / 565, average 533.5 (454: 520; 6100 and 9100 not there by day 560, both still climbing). Fewer hordes, nothing raised to make up for them.
+
+## Body language (28 Dec 2026, built on 457; the user: "i like 1, 8, 4, 3. 19, 20 21 to 24")
+
+- **What is seen:** whoever hears a joke laughs (head back, then doubled over), a grumpy one hardly; bad news bows the head, and somebody near puts a hand on a shoulder or, if close, holds them; a quarrel has arms flung up and folded; plain talk has a nod or a shake of the head now and then. Sat at table all but the standing ones are done sitting.
+- **By mood:** a hero low in spirits hangs their head on their own and as they walk; one in high spirits bounces on their toes.
+- **Coming home:** a close friend at their ease leaves what they were at, walks over and holds them (`hallmap.js welcome`), once a homecoming, never in hard rain or a raid.
+- **In a dungeon:** the party by its own talk, in lulls and stood still (`bodytalk.js inside`), and after a win, two stood close hold each other (`lairlife.js wonPose`).
+- **Arms free:** whoever hugs has their weapon slung well behind them (`sl` in the pose), so it never covers the other.
+- **What it touches:** the view alone. No stat, no bond, nothing in the save, no words; who is close is read from `sim/fellows.js` as the talk reads it. Two to four frames a pose, `lean` bending a figure at the hip row by row.
+- **Check:** `tools/police/bodytalk460.mjs` (each scene by name: `node tools/police/bodytalk460.mjs 100 supper`) and its canary.
