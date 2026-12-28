@@ -445,5 +445,6 @@ export { SITES, GRADES, NODES };
 
 /* a dungeon well below the Company (iq-m5-302b): its level is its own, so the Company walks over it and learns little;
    said on the next stop when you pick one (the Steward never picks one for an ordinary contract, realm.js STEWARD_PICK) */
-export function easyRun(g, place){ const s = siteById(place); if (!s) return false; const M = ((g.company && g.company.members) || []).filter(n => g.heroes[n]); if (!M.length) return false;
+export function easyRun(g, place){ const s = siteById(place); if (!s || s.wits >= 3) return false;      /* (a harder dungeon is never an easy run: its foes stand whoever comes, sim/harder.js) */
+  const M = ((g.company && g.company.members) || []).filter(n => g.heroes[n]); if (!M.length) return false;
   const lv = M.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/M.length; return siteLevel(g, s) < lv - STEWARD_PICK.below; }

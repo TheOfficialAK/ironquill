@@ -11,6 +11,8 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor, SKILLS } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
+import { isHard, beside, layHost, hostHeld, lineHolds, hostKeeps, sendRunner, runnerStep } from './harder.js';      // the harder dungeons: hosts in ranks, runners for help
+import { HARD_TALK } from './hardtalk.js';
 import { generateFloor, T, GRAND, LARGE, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
 import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
@@ -688,7 +690,8 @@ function enterFloor(run, idx){
     d.foes.forEach((f, i) => { if (f.boss || f.lt || !FOES[f.kind] || !['skel', 'skel_archer', 'skel_elite'].includes(f.kind)) keepWatch(run, f, dressBoss(run, spawnFoe(run, f.kind, f.x, f.y, f.room, {boss: !!f.boss, elite: !!f.elite, scale, lt: !!f.lt, redLt: !!f.redLt})));
       else keepWatch(run, f, spawnMonster(run, i === champAt ? 'champion' : f.kind === 'skel_archer' ? 'ranged' : f.kind === 'skel_elite' ? 'elite' : 'front', f.x, f.y, f.room, scale)); });      /* (the key's keeper keeps its title: sim/keyguard.js) */
   }
-  { const more = Math.max(run.more || 0, run.where && run.where.wits ? HIGH.pack : 0); if (more) crowdFoes(run, d, idx, scale, more); }      // more foes for the parties beside the Company (iq-m5-330b)
+  { const more = Math.max(run.more || 0, run.where && run.where.wits ? HIGH.pack : 0); if (more) crowdFoes(run, d, idx, scale, more); }
+  run.host = null; if (isHard(run.where)){ const n0 = run.foes.length; layHost(run, d, idx, (slot, x, y, room) => spawnMonster(run, slot, x, y, room, scale)); run.share *= n0/Math.max(1, run.foes.length); }      // (a host's heads share the floor's usual pay)      // more foes for the parties beside the Company (iq-m5-330b)
   if (run.graid) wingFloor(run, idx);
   planPatrols(run, d, idx);      // some foes on their rounds (iq-m5-353, sim/patrol.js)
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5; h.leap = null; h.rush = null; h.leapZ = 0; h.spot = null; h.hoAt = null; h.dodge = null;      // (a leap begun on the floor above ends with it: a berserker struck down mid-leap flew on to the old floor's landing point into the new floor's rock and walked out through the walls, the policing's "nobody left behind" on main, iq-m5-225; struck down in the air she now comes down where she is)
@@ -887,7 +890,7 @@ export function leader(run){ const st = standing(run); if (run.wingLead != null)
 function crowdFoes(run, d, idx, scale, more){ const cr = rng(hashSeed(run.seed, 'crowdfoes', idx)), base = run.foes.slice();
   for (const f of base){ if (!f.alive || f.boss || f.lt || f.kit || f.rank === 'champion' || f.kind === 'cage' || f.room < 0 || f.dormant) continue; if (cr() >= more) continue;
     let at = null; for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]){ const x = f.x + dx, y = f.y + dy; if (passable(d, Math.floor(x), Math.floor(y)) && d.roomOf[Math.floor(y)*d.W + Math.floor(x)] === f.room && !run.foes.some(q => Math.hypot(q.x - x, q.y - y) < .8)){ at = [x, y]; break; } }
-    if (!at) continue; const q = f.m ? spawnMonster(run, f.rank === 'elite' ? 'elite' : f.role === 'archer' || f.role === 'caster' ? 'ranged' : 'front', at[0], at[1], f.room, scale, f.m) : spawnFoe(run, f.kind, at[0], at[1], f.room, {elite: !!f.elite, scale});
+    if (!at) continue; const q = f.m ? spawnMonster(run, f.rank === 'elite' ? 'elite' : f.role === 'archer' || f.role === 'caster' ? 'ranged' : 'front', at[0], at[1], f.room, scale, isHard(run.where) && f.rank !== 'elite' ? beside(f, f.id) : f.m) : spawnFoe(run, f.kind, at[0], at[1], f.room, {elite: !!f.elite, scale});
     q.crowd = true; } }
 /* a guild raid's floor (iq-m5-330b, sim/parties.js wingAt): the wing it is in, who leads, and the lever at the end of an outer wing */
 function wingFloor(run, idx){ const G = run.graid, W = wingAt(run.floors, idx), prev = idx > 0 ? wingAt(run.floors, idx - 1) : null; run.wingLead = wingLead(G, run.floors, idx);
@@ -1250,6 +1253,7 @@ function decide(run, force){
   if (force || ft > .82) p = 1;
   if (run.r() >= p) return;
   const L = leader(run);
+  if (run.host && !run.host.said && !run.host.sought){ run.host.sought = run.t; run.goal = null; logLine(run, 'Somewhere off in the dark a slow beat starts up, like staves on stone. There is a great hall here, and it is not empty.', 'warn'); return; }      // (a harder dungeon's floor is not left before its host is met: hostGoal)
   if (!known){ run.pushOn = true; run.goal = null;      // seen enough: on along the way to the floor's end, deeper in (pickGoal)
     logLine(run, d.lastFloor ? `${L ? L.name : 'The party'} has seen enough of these halls. They press on deeper, towards whatever keeps them.` : `${L ? L.name : 'The party'} has seen enough of this floor. They press on deeper, looking for the way down.`); return; }
   if (d.lastFloor && run.deathmarkOn && run.site && !run.doorDone){ run.toDoor = true; run.toDoorT = run.t; run.goal = null; logLine(run, `${L ? L.name : 'The party'} leads them to the lair's door.`); return; }      // test runs without a site keep the M1 tuning; the door's card only once the party is gathered at it (iq-m5-330c: it came up in the middle of a Rift's floor)
@@ -1457,6 +1461,7 @@ function pickGoal(run){
       if (there && (all || run.t - (run.toDoorT || run.t) > DOOR_GATHER.most)){ run.toDoor = false; startDoor(run); return null; }
       if (there){ L.facing = (g.fx - L.x - (g.fy - L.y)) > 0 ? 1 : -1; L.still = 'waits for the others at the door'; L.stillT = run.t; return null; }
       return g; } }
+  { const g = hostGoal(run, L); if (g) return g; }
   if (run.pushOn && !run.descending && !run.engaging){ const g = pushGoal(run);
     if (g && !d.stairs && cellRoom(run, L.x, L.y) === d.exit && Math.hypot(L.x - g.x, L.y - g.y) <= g.near){ decide(run, true); if (run.door || run.toDoor) return null; }      // (already there, its end already known: decide now, never stand at the lair for ever; iq-m5-170)
     else if (g) return g; }
@@ -1566,6 +1571,13 @@ function handGoal(run, L){
   return null; }
 /* pressing on to the floor's end once the party has seen enough (iq-m5-142): along the way to the end's room, stopping
    at its doorway (the lair sleeps until the party comes for it; the guardian's stairs are seen from the door) */
+/* the great hall of a harder dungeon's floor, once the party has heard it: gone to before the way down, as soon as there is
+   a way in (a barrier may still part it from them: opening the way on comes first then) */
+function hostGoal(run, L){
+  const H = run.host; if (!H || H.sought == null || H.said || H.t0 && run.t - H.t0 > 400) return null;
+  const f = run.foes.find(q => q.alive && q.hostW === 0), p = f && (f.home || [f.x, f.y]); if (!p || !gridPath(run, [L.x, L.y], p, true)) return null;
+  H.t0 = H.t0 || run.t; return {x: p[0], y: p[1], why: 'push', near: 4};
+}
 function pushGoal(run){
   const d = run.d, X = d.rooms[d.exit]; if (!X) return null;
   if (d.stairs) return {x: d.stairs[0] + .5, y: d.stairs[1], why: 'push', near: 4};
@@ -3149,6 +3161,9 @@ function foeAct(run, f){
   // a boss that lost the party wanders back to its post
   if (!f.aware && (f.kit || f.boss) && f.home && Math.hypot(f.x - f.home[0], f.y - f.home[1]) > 1){ moveToward(run, f, f.home[0], f.home[1], KF(f).speed*.8, {near: .5}); }
   if (f.dormant && !dormantStep(run, f, heroes)) return;      // a barrow-wight asleep in its alcove, a lurker still under the water (iq-m5-081)
+  if (!f.aware && f.hostW != null && hostHeld(run, f, (w, who) => hostCome(run, who))) return;      // a host's back ranks, called up as the front thins (sim/harder.js)
+  if (!f.aware && f.hostW === 0 && lineHolds(run, f, heroes)) return;      // (its first ranks let the party come on to them)
+  if (f.fetch && runnerStep(run, f, (x, y) => moveToward(run, f, x, y, KF(f).speed*1.15, {near: 1.2}), who => { for (const o of who){ o.aware = true; o.back = false; openBeat(run, o, false); } logLine(run, `${f.name} brings the next room down on the party.`, 'warn'); })) return;
   if (!f.aware){
     if (f.misfit && run.den && run.den.state !== 'in'){ f.still = 'keeps to its den'; f.stillT = run.t; return; }      /* (sim/misfit.js) */
     if (run.cow && barredIn(run, f)) return;      /* (behind what they heaped across the doorway: sim/cowed.js) */
@@ -3159,7 +3174,8 @@ function foeAct(run, f){
     if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
     for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear*uniqueHear(run) && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk*uniqueHear(run)))){
       const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
-      f.aware = true; f.back = false; openBeat(run, f, caught); const G = [f]; for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); G.push(o); } }
+      f.aware = true; f.back = false; openBeat(run, f, caught); const G = [f]; for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && !(run.host && o.hostW > run.host.called) && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); G.push(o); } }
+      if (isHard(run.where)) hardMet(run, f, h);
       if (run.cow && cowMeet(run, f, G, cwApi(run))) return; break; } }
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); else if (f.patrol) patrolStep(run, f, k, (x, y, sp) => moveToward(run, f, x, y, sp, {near: .3}), DT); return; }      // (a foe another party is fighting turns on them, sim/others.js)
   }
@@ -3648,8 +3664,8 @@ function bossDown(run, f){
   for (const c of run.foes) if (c.alive && c.kind === 'cage') freeCage(run, c, true);
   if (f.lt && run.raid) return void logLine(run, `${f.name} falls.`, 'gold');
   if (f.misfit) return void denWon(run, f);      /* (sim/misfit.js: no lieutenant, its hoard its own) */
-  if (f.lt){ const more = run.foes.some(o => o.alive && o.lt && o !== f); logLine(run, f.redLt ? `${f.name}, swollen by the rift, falls${more ? '' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : more && run.red ? `${f.name} falls. One more holds the way.` : `${f.name} falls. The way down is clear.`, 'gold'); { const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
-    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, f.redLt ? [['leg', .3], ['exa', 1]] : [['leg', .3], ['exa', .5], ['epi', 1]]))); }      /* (a Red Rift's own lieutenant: exalted or better, one rank over any other's, sim/redrift.js) */
+  if (f.lt){ const more = run.foes.some(o => o.alive && o.lt && o !== f); logLine(run, f.redLt && !run.red ? `${f.name} falls${more ? ', and the other fights on alone' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : f.redLt ? `${f.name}, swollen by the rift, falls${more ? '' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : more && (run.red || isHard(run.where)) ? `${f.name} falls. One more holds the way.` : `${f.name} falls. The way down is clear.`, 'gold'); if (!f.redLt || run.red){ const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
+    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, f.redLt && run.red ? [['leg', .3], ['exa', 1]] : [['leg', .3], ['exa', .5], ['epi', 1]]))); }      /* (a Red Rift's own lieutenant: exalted or better, one rank over any other's, sim/redrift.js) */
 }
 function cageStep(run, c){
   const h = run.heroes.find(q => q.id === c.holds);
@@ -3996,7 +4012,7 @@ function stepCore(run){
   const TP = run.tac && run.tac.plan && run.inFight && (run.tac.plan.held || run.tac.plan.regroup) ? run.tac.plan : null;      // (a passage held or a regroup: the foes they stepped back from are still the fight, seen or not, iq-m5-171)
   const near = foesAware.filter(f => heroes.some(h => dist(f, h) < REACH.fight && (los(d, h.x, h.y, f.x, f.y) || (dist(f, h) < 2.5 && !barred(d, h.x, h.y, f.x, f.y) && nearWalk(d, h.x, h.y, f.x, f.y, run.gateOpen)))) || (TP && TP.order.includes(f.id) && heroes.some(h => dist(f, h) < 12)));      // (close round a corner only with a short walk there, iq-m5-150)
   if (run.learnOn) for (const f of foesAware){ if (near.includes(f)) f.seenAtT = run.t; else if (run.inFight && run.t - (f.seenAtT || -9) < 2 && heroes.some(h => dist(f, h) < 12)) near.push(f); }      /* (a Company standing back behind a corner sways in and out of sight of them: still the one fight, sim/learner.js) */
-  for (const f of foesAware){ if (near.includes(f)) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12){ f.aware = false; f.lost = 0; f.back = !f.kit && !f.boss && !!f.post; } }      /* (412: its count of time lost begun afresh, or one woken again by a friend who heard the party lost them again the next tick, before it ever took a step, and stood so for good: a frost troll whelp at Ash seed 8624) */      // (lost the party: back to its post, never standing about where the chase ended, iq-m5-200)
+  for (const f of foesAware){ if (near.includes(f) || (f.hostW != null && hostKeeps(run, heroes))) f.lost = 0; else if ((f.lost = (f.lost || 0) + DT) > 12){ f.aware = false; f.lost = 0; f.back = !f.kit && !f.boss && !!f.post; } }      /* (412: its count of time lost begun afresh, or one woken again by a friend who heard the party lost them again the next tick, before it ever took a step, and stood so for good: a frost troll whelp at Ash seed 8624) */      // (lost the party: back to its post, never standing about where the chase ended, iq-m5-200)
   const fighting = near.length > 0;
   // a stalemate in the Deathmark arena (its knight fell there and the rest will not go back in): the Steward calls it
   if (!fighting && run.state === 'run' && run.arena && run.deathmark){ run.stallT = (run.stallT || 0) + DT;
@@ -4422,10 +4438,15 @@ function openFight(run, heroes, near){
   else if (caught && near.some(f => f.openK === 'ambush')) logLine(run, 'They come out of nowhere. The party is caught unready.', 'warn');
   openSay(run, by, first ? 'openSeen' : caught ? 'openCaught' : null, first ? 'openReady' : caught ? 'openBraced' : null);
 }
+/* the harder dungeons told as they happen: a host first seen, its next rank coming up, one running for help */
+function hardMet(run, f, h){
+  if (f.hostW != null && run.host && !run.host.said){ run.host.said = true; logLine(run, 'A host stands drawn up in ranks down the hall, and there are more behind it in the dark.', 'warn'); openSay(run, h, 'hostSeen', 'hostReady'); return; }
+  const o = sendRunner(run, f); if (o){ logLine(run, `${o.name} breaks away and runs for help.`, 'warn'); openSay(run, h, 'runnerSeen', 'runnerBack'); } }
+function hostCome(run, who){ for (const o of who){ o.aware = true; o.back = false; openBeat(run, o, false); } logLine(run, 'The next rank comes up out of the dark.', 'warn'); const h = leader(run); if (h) openSay(run, h, 'hostMore', 'hostReady'); }
 function openSay(run, h, kind, back){
   if (!kind || !h || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id) || run.br() > .55) return;
-  const B = OPEN_TALK[kind] || PATROL_TALK[kind], t = freshBark(run, inPlace(run, h, B[voiceOf(h)] || B.stoic, kind)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
-  const f = friendOf(run, h); if (f && back && run.br() < .45){ const B2 = OPEN_TALK[back] || PATROL_TALK[back], t2 = freshBark(run, inPlace(run, f, B2[voiceOf(f)] || B2.stoic, back)); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
+  const B = OPEN_TALK[kind] || PATROL_TALK[kind] || HARD_TALK[kind], t = freshBark(run, inPlace(run, h, B[voiceOf(h)] || B.stoic, kind)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
+  const f = friendOf(run, h); if (f && back && run.br() < .45){ const B2 = OPEN_TALK[back] || PATROL_TALK[back] || HARD_TALK[back], t2 = freshBark(run, inPlace(run, f, B2[voiceOf(f)] || B2.stoic, back)); if (t2) (run.mq || (run.mq = [])).push({t: run.t + 1, id: f.id, text: t2}); }
 }
 function afterFight(run){
   run.fightEnd = run.t;      // (a fight begun again soon after: still ready, iq-m5-327)
@@ -4737,7 +4758,7 @@ function monSetup(run, o, L){
    dead: one mass that turns aside for nobody but what stands in its way, all of it on the same room
    nest: keeps from the fighters and settles in the rooms farthest from them
    brute: straight for a room and through it in half the time, slow to turn from the smashing */
-const MON_WAY = {beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
+const MON_WAY = {stoked: 'brute', petitioner: 'dead', beast: 'pack', crag: 'pack', gaunt: 'pack', moon: 'pack', moonlost: 'pack', lightless: 'pack',
   undead: 'dead', barrow: 'dead', drowned: 'dead', wraith: 'dead', bound: 'dead', hollowborn: 'dead', hallowed: 'dead',
   brood: 'nest', fungal: 'nest', blight: 'nest', beetle: 'nest', lurker: 'nest', rootbound: 'nest',
   troll: 'brute', giant: 'brute', construct: 'brute', watchstone: 'brute', clockwrought: 'brute', storm: 'brute', rimeborn: 'brute'};
