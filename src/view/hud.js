@@ -73,7 +73,7 @@ import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, bu
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';
 import { buildGroups, buildHead } from './buildlists.js';      // BUILD made clear (iq-m5-334w)      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';
-import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
+import { nextStopTab, previewSoon } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
 import { huntsSheet, huntsChip } from './huntsheet.js'; import { bossFights } from '../sim/hunts.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';
 import { warHud, marchCard } from './warhud.js';
@@ -212,7 +212,7 @@ import { bannerSheet } from './bannersheet.js';      // the guild's banner desig
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf, finishOf, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost, lowerA } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
-import { upAgain, stewardFeast, stewardPreview, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
+import { upAgain, stewardFeast, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
 import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
@@ -692,7 +692,7 @@ export class Hud {
   /* where the Company is bound now; next: the stop after it (the next-stop line glides there, iq-m5-383) */
   companyDest(next){ const G = this.guild, T = G && G.realm && G.realm.trip; if (!T) return null;
     if (!next || T.phase === 'home' || T.phase === 'delve' || T.phase === 'epic'){ if (T.phase === 'out') return T.kind === 'move' ? T.dest : T.site; if (T.phase === 'back') return T.dest || T.place || 'hall'; }
-    const N = nextStop(G); if (N && N.place) return N.place; try { const P = stewardPreview(G); return P && !P.stay ? P.place : null; } catch (e) { return null; } }
+    const N = nextStop(G); if (N && N.place) return N.place; try { const P = previewSoon(G); return P && !P.stay ? P.place : null; } catch (e) { return null; } }
   /* (iq-m5-296, the user, 16 Nov: "if quests need me to go a place... i should be able to tap to bring me there so i can ask my guys
      to go there. not pan and hunt the entire map myself") the map glides to a place or a dungeon and its sheet opens, with
      COMPANY: GO HERE NEXT on it */
@@ -2993,7 +2993,7 @@ export class Hud {
     const z = this.hits.splice(h0); this.hits.unshift(...z, {x: 4, y: top, w: bw, h: bot - top, fn: () => {}, bg: true}); }
   nextStopText(){
     const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.${easyRun(G, N.place) ? ' An easy run for them: little to learn there.' : ''}`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
-    const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
+    const P = previewSoon(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
     { const T1 = G.realm.trip; if (T1 && T1.phase === 'delve' && P.place === T1.site) return {text: 'Next stop: the Steward chooses when this contract ends.', mine: false, tip: 'nextStop'}; }      // (iq-m5-286: never the dungeon the Company is already in)
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
     if (P.stay) return {text: `Next: the Company ${P.why}. The Steward's choice.`, mine: false, tip};

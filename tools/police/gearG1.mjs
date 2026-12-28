@@ -82,6 +82,13 @@ export async function data(){
         if (/nobody/i.test(v.line) && v.k === 'give') out.push(F('error', 'gear G1', `${it.name}'s verdict says nobody and names who it is for: "${v.line}".`, 'src/sim/verdict.js'));
         if (where === 'shop'){ const u = S.upgradeFor(g, it); if (!!u !== (v.k === 'give') || (u && u.name !== v.who)) out.push(F('error', 'gear G1', `The shop's row and the card disagree on ${it.name}: ${u ? 'better for ' + u.name : 'no one'} against "${v.line}".`, 'src/sim/services.js upgradeFor')); } }
       g.stash.pop(); }
+    /* the stash's groups weigh only the hero the Steward's plan names (view/gearlists.js upgradeFor): the same heroes and gains as the verdict's, piece by piece */
+    { const GL = await imp('src/view/gearlists.js'); for (let i = 0; i < 60; i++){ const it = I.makeItem(Rg.rng(900 + i), 4 + (i % 9), 1 + (i % 3), ['com', 'unc', 'rar', 'epi'][i % 4]); it.uid = 'w' + i; g.stash.push(it); }
+      for (const n of Object.keys(g.heroes)) g.heroes[n].lv = 12;
+      const up = new Map(GL.stashGroups(g, 'all').filter(q => q[0] === 'up').flatMap(q => q[3]).map(e => [e.it.uid, e])); let k = 0;
+      for (const it of g.stash){ const v = V.gearVerdict(g, it, 'stash'), u = up.get(it.uid), want = v.k === 'give' ? v : null; if (want) k++;
+        if (!!u !== !!want || (u && (u.who !== want.who || u.up !== want.gain))) out.push(F('error', 'gear G1', `The stash's list and the card disagree on ${it.name}: ${u ? u.who : 'no one'} against "${v.line}".`, 'src/view/gearlists.js upgradeFor')); }
+      if (!k || GL.upgradesWaiting(g) !== k) out.push(F('error', 'gear G1', `The stash says ${GL.upgradesWaiting(g)} upgrades wait; the cards say ${k}.`, 'src/view/gearlists.js upgradesWaiting')); g.stash.length = 0; }
     out.push(F('info', 'gear G1', `One verdict: ${n} readings of 60 pieces in a shop and the stash, ${give} better for someone; the card and the shop's row agree.`, 'src/sim/verdict.js')); }
   // tips and the handbook page
   for (const k of Object.keys(IR.READ_TIPS)){ const t = T.tipOf(k); if (!t || !t.how) out.push(F('error', 'gear G1', `The tip "${k}" has no HOW.`, 'src/sim/itemread.js READ_TIPS')); else if (!t.page) out.push(F('warn', 'gear G1', `The tip "${k}" leads to no handbook page.`, 'src/view/handbook.js KEY_PAGE')); }
