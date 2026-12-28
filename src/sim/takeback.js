@@ -9,7 +9,7 @@ import { HOUR, dayNo, siteById } from './realm.js';
 import { placeById } from './world.js';
 import { placeName, setNext } from './company.js';
 import { changeDest, changeWhy, CO_HOME } from './trip.js';
-import { bound, sendWhy, sightState, askAt } from './sightasks.js';
+import { bound, sendWhy, sightState, sightAsk } from './sightasks.js';
 import { raidCall } from './raidcall.js';
 import { fixSquads, recall, squadAt } from './squads.js';
 import { fixTown } from './town.js';
@@ -80,7 +80,7 @@ export function sightBack(g, S){ const at = bound(g, S), S0 = sightState(g), O =
     go(){ if (why) return why; if (at === 'change'){ if (w.change) T.change = w.change; else delete T.change; }
       else if (to){ if (w.quest) R.next = {place: to, quest: w.quest, set: now(g)}; const r = changeDest(g, to); if (r !== 'ok' && r !== 'later') return r; }
       R.next = w.next && w.next.place !== to && (stands(g, w.next.place) || w.next.place === 'hall') ? w.next : null;
-      delete S0.sent; const N = askAt(g, S); if (N) N.q.went = true;      /* (the Steward does not send it there again himself) */
+      delete S0.sent; const N = sightAsk(g, S); if (N) N.q.went = true;      /* (the Steward does not send it there again himself) */
       if (at === 'next') feed(g, `You take back the word: the Company does not go to ${S.name.replace(/^The /, 'the ')}.`); return null; }}; }
 
 /* ---------------------------------------------------------------- a squad you called back, sent on again */

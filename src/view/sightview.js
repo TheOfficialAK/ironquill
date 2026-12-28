@@ -21,7 +21,7 @@ function tooth(g, X, Y, t){ const R = t.left ? ['#8f9ea0', '#6d7d83', '#4f5e68',
 function seacave(F, sr, d, h, sky, now){
   const C = KEPT.get(d) || (KEPT.set(d, {teeth: roofTeeth(d)}), KEPT.get(d)), k = dayK(h), wet = ['drizzle', 'rain', 'heavyrain', 'storm'].includes(sky.k), snow = sky.k === 'snow' || sky.k === 'sleet', dull = wet || snow || sky.k === 'fog' || sky.k === 'cloud' ? .72 : 1, dusk = k > 0 && k < 1 ? Math.sin(k*Math.PI) : 0;
   const c = mix(mix([112, 140, 200], [204, 222, 226], k), [255, 196, 140], dusk*.45);
-  F.day = {c: c.join(), a: (.34 + .56*k)*(k > .3 ? dull : 1)}; F.ambient = `rgb(${mix([44, 52, 82], [88, 106, 120], k).join()})`; F.where = d.sight.where;
+  F.day = {c: c.join(), a: (.36 + .74*k)*(k > .3 ? dull : 1)}; F.ambient = `rgb(${mix([44, 52, 82], [88, 106, 120], k).join()})`; F.where = d.sight.where;
   const co = sr.heroes.filter(u => !u.downed), stage = [], [hx, hy] = d.sight.hole;
   const WALL = 44; for (const t of C.teeth) stage.push({x: t.x, y: t.y, dk: 1.02, draw: (g, X, Y) => tooth(g, X, Y - WALL + (t.dx < 0 ? 16 + t.dx/2 : 16 - t.dx/2) - 7, t)});
   // two crabs about their business on the shingle, off sideways when a boot comes near
@@ -40,7 +40,7 @@ function seacave(F, sr, d, h, sky, now){
   F.stageGround = withSceneLap(d, [swell]);
   F.overlay = (g, S) => { const [X, Y] = S(hx, hy), cs = c.join();
     // the light let in by the hole: a slanting shaft, its strands thickening and thinning, soft at its edges
-    g.save(); g.globalCompositeOperation = 'lighter'; const T = 300, lean = -58 + 30*Math.max(-1, Math.min(1, (h - 12)/6)), A = (.05 + .1*k)*(k > .3 ? dull : .8);
+    g.save(); g.globalCompositeOperation = 'lighter'; const T = 300, lean = -58 + 30*Math.max(-1, Math.min(1, (h - 12)/6)), A = (.055 + .17*k)*(k > .3 ? dull : .8);
     for (let i = 0; i < 6; i++){ const w = 1 - i*.15, sh = .75 + .25*Math.sin(now*.3 + i*1.7), G = g.createLinearGradient(0, Y - T, 0, Y + 8); G.addColorStop(0, `rgba(${cs},0)`); G.addColorStop(.35, `rgba(${cs},${(A*.35*sh).toFixed(3)})`); G.addColorStop(.85, `rgba(${cs},${(A*.42*sh).toFixed(3)})`); G.addColorStop(1, `rgba(${cs},0)`); g.fillStyle = G;
       const ox = 9*Math.sin(i*2.4); g.beginPath(); g.moveTo(X + lean + ox - 20*w, Y - T); g.lineTo(X + lean + ox + 20*w, Y - T); g.lineTo(X + ox*.6 + 50*w, Y); g.quadraticCurveTo(X, Y + 22*w, X + ox*.6 - 50*w, Y); g.closePath(); g.fill(); }
     // spray and dust adrift in it; and the weather, falling through where the roof is open

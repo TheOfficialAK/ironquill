@@ -64,7 +64,7 @@ function gullhole(seed){
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y), u = (x + y + 1)/2; if (tiles[i] !== T.FLOOR || used[i]) continue; const q = r();
     if (G.clear(i) && q < (u < 20 ? .05 : .035)) G.PL.put(r() < .5 ? 'f_rocks' : 'f_rock_moss', x, y, 0); else if (q < .11) decals.push({c: x, r: y, type: r.pick(u < 20 ? ['d_puddle', 'd_crack', 'd_moss'] : ['d_moss', 'd_moss', 'd_puddle'])}); }
   const day = (u, v) => ({x: uv(u, v)[0], y: uv(u, v)[1], z: 0, light: 'day'});
-  return G.done({spots: s, under: true, bg: null, fk: null, wk: null, sky: null, cliff: 'sea', crossing: null, olights: [day(36, -3), day(36, 3), day(32, 0), day(41, 0), {...day(21.6, -2.4), z: 6, hole: 1}],
+  return G.done({spots: s, under: true, bg: null, fk: null, wk: null, sky: null, cliff: 'sea', crossing: null, olights: [day(38, -4), day(38, 4), day(34, 0), {...day(43, 0), r: 230}, {...day(51, 0), r: 230}, day(30, 1), {...day(21.6, -2.4), z: 6, r: 200, k: 1.15}, {...day(21, .6), z: 4, r: 120, k: .8}],
     sight: {k: 'seacave', where: {set: 'seacave', kind: 'seacave', terrain: 'coast'}, cam: uv(25.4, .4), hole: uv(POOL[0], POOL[1]), mouth: uv(MOUTH + 2, 0), gulls: 7, box: box && [box.x, box.y], boat: boat && [boat.x, boat.y], stair: stair && [stair.x, stair.y], kegs: !!kegs}}); }
 
 export const SIGHT_MAPS = {st_gullhole: gullhole};

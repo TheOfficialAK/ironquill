@@ -35,7 +35,7 @@ import { legendById } from './legends.js';
 import { fixLife, hearLegendFrom } from './life.js';
 import { stageSight } from './events.js';      // an explorable sight's beasts (SF5, iq-m5-353)
 import { earn } from './ledger.js';
-import { ASK, askNow, askAt, askSettle, askDays, sightState as fixSights } from './sightasks.js';      // somebody near by asks for the guild there
+import { ASK, askNow, sightAsk, askSettle, askDays, sightState as fixSights } from './sightasks.js';      // somebody near by asks for the guild there
 
 /* the knobs (D6A: the pace is held by how long a stop takes and how often the Steward stops, never by the rewards) */
 export const SIGHT = {
@@ -180,7 +180,7 @@ export function sightOnWay(g, path, party, o = {}){
   if (r() >= p && !c.sure) return null;
   const [h0, h1] = SIGHT.hours, stay = Math.round((h0 + r()*(h1 - h0))*4)/4, walk = Math.round(c.det/2*HOUR);
   const e = {id: 'sight', sight: c.S.id, at: c.at.t, mf: c.at.t, mode: c.at.mode, detour: 0, halt: Math.round(stay*HOUR) + walk*2, walk, stay: Math.round(stay*HOUR), to: o.to || null, res: {luck: 1}};
-  const den = !!(c.S.explore && r() < c.S.explore.p), A = askAt(g, c.S), branch = A ? A.A.k : den ? 'den' : 'look';      // what is met there: the ask's own, beasts denning (SF5, iq-m5-353), or nobody
+  const den = !!(c.S.explore && r() < c.S.explore.p), A = sightAsk(g, c.S), branch = A ? A.A.k : den ? 'den' : 'look';      // what is met there: the ask's own, beasts denning (SF5, iq-m5-353), or nobody
   if (c.S.scene || den){ const X = stageSight(g, c.S, party, hashSeed('sightx', g.realm.seed, (g.clock || 0) | 0, c.S.id), branch);      // a place with a scene of its own is always seen, fight or no fight
     if (X){ e.branch = branch; e.scene = X.scene; e.vars = X.vars; e.won = X.won; if (X.hpOf) e.hpOf = X.hpOf; e.halt = Math.max(e.halt, Math.round(X.scene.time) + walk*2 + 4); } }
   return e;
@@ -199,7 +199,7 @@ export function sightFire(g, T, e){
   if (e.firedAt == null) e.firedAt = g.clock; e.told = true; const S = sightById(e.sight); if (!S) return null;
   const R = g.realm, S0 = fixSights(g), party = (T.party || []).filter(n => g.heroes[n]), r = rng(hashSeed('sightfire', R.seed, (T.start || 0) | 0, S.id));
   const hero = party.length ? pick(r, party) : null, dest = T.kind === 'move' ? ((placeById(T.dest) || {}).name || 'the hall') : 'the contract';
-  const NA = askAt(g, S), asked = !!(NA && e.branch === NA.A.k), lost = e.won === false;
+  const NA = sightAsk(g, S), asked = !!(NA && e.branch === NA.A.k), lost = e.won === false;
   const text = [pick(r, S.say)].map(t => asked ? NA.A.went : t)[0].replace(/\{hero\}/g, hero || 'one of them').replace(/\{dest\}/g, dest), extra = [];
   const lift = SIGHT.mood[0] + r()*(SIGHT.mood[1] - SIGHT.mood[0]); for (const n of party){ const h = g.heroes[n]; h.mood = clamp((h.mood || 0) + lift, -1, 1); }
   // one thing more, now and then: the keepsake (once), a legend heard (once), the nearest place's regard
@@ -218,7 +218,7 @@ export function sightFire(g, T, e){
     if (!lost){ const coins = X.coins[0] + Math.floor(r()*(X.coins[1] - X.coins[0] + 1)); earn(g, coins, 'other'); extra.push(`A cache in the ruin: ${coins} gold in old coin.`);
       if (S.keep && !owned(g, S.keep) && !extra.some(t => /cabinet/.test(t)) && r() < .5){ const c = findCurioId(g, S.keep, S.near, hero, `Found at ${S.name.replace(/^The /, 'the ')} by ${hero || 'the Company'}`); if (c) extra.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); } }
     else for (const n of party){ const h = g.heroes[n]; h.mood = clamp((h.mood || 0) - .05, -1, 1); } }
-  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
+  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero, ...(asked ? {ask: e.branch, won: !lost} : {})}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
   if (e.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(e.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }      // hurt there, they carry it to the dungeon (as sim/events.js fireRoad)
   R.feed.push({day: dayNo(g), text: [text, ...extra].join(' '), good: true, sight: S.id}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
   T.lastEvent = {text: `At ${S.name.replace(/^The /, 'the ')}`, at: g.clock};
@@ -241,7 +241,7 @@ export function sightPos(g, base){ const N = sightNow(g); if (!N || !base) retur
 export function lastSight(g, days = 3){ const S0 = g.realm && g.realm.sights; if (!S0 || !S0.log || !S0.log.length) return null; const q = S0.log[S0.log.length - 1];
   return dayNo(g) - q.day <= days ? Object.assign({S: sightById(q.id)}, q) : null; }
 /* the card's lines (view/groupsheet.js): what it is, where, who asks for the guild there, when the Company last stopped */
-export function sightLines(g, S){ const out = [S.what], last = ((g.realm.sights || {}).last || {})[S.id], P = placeById(S.near), N = askAt(g, S);
+export function sightLines(g, S){ const out = [S.what], last = ((g.realm.sights || {}).last || {})[S.id], P = placeById(S.near), N = sightAsk(g, S);
   if (N){ const d = askDays(g, N); out.push({ask: `${N.A.who} of ${P.name} asks for the guild. ${N.A.text}`}); out.push(`It can wait ${d === 1 ? 'one more day' : `${d} more days`}.`); }
   out.push(`Just off ${S.on}${P ? `, not far from ${P.name}` : ''}.`);
   if (last != null){ const ago = dayNo(g) - last; out.push(`The Company was last here ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`}.`); } else out.push('The Company has not been here yet.');

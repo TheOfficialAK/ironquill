@@ -73,7 +73,7 @@ const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
 import { MASS, massSteps, drawWind } from './realm/mass.js';      // the woods' canopies and the ranges as whole masses, the wind over the crowns (15 Dec)
-import { askAt, sightPath } from '../sim/sightasks.js';
+import { sightAsk, sightPath } from '../sim/sightasks.js';
 import { SIGHTS, sightPos, sightNow } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
 import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
@@ -1695,7 +1695,7 @@ export class RealmMap {
     for (const SG of SIGHTS){ const [x, y] = S(SG.x, SG.y); if (x < -60 || x > vw + 60 || y < -50 || y > vh + 80) continue;
       const sp = A.sightSprite(SG.kind, strHash(SG.id) % 7); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
       for (const [lx, ly, r, rgb] of sp.lights || []) glow(c, x + lx, y + ly, r, rgb, night || dusk ? .4 : .12);
-      if (askAt(g, SG)) QP['sight:' + SG.id] = [x, y + sp.box[1] - 2];      // somebody asks for the guild here: its mark over it (sim/sightasks.js)
+      if (sightAsk(g, SG)) QP['sight:' + SG.id] = [x, y + sp.box[1] - 2];      // somebody asks for the guild here: its mark over it (sim/sightasks.js)
       this.labels.push({x, y: y + sp.label, text: SG.name, town: true, sight: true});
       const bw = Math.max(34, sp.box[2]), bh = Math.max(30, sp.box[3]); this.hits.push({id: 'unit:sight:' + SG.id, unit: {k: 'sight', id: SG.id}, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh}); }
     // the new country, live (iq-m5-187): Larkspire's lanterns among the trees (all that shows of it until it is reached,

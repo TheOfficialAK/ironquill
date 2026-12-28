@@ -541,6 +541,7 @@ export function stageSight(g, S, party, seed, branch){      /* (branch: who is m
   const r = rng(hashSeed('sightscene', seed >>> 0, S.id)), e = {id: S.scene || S.explore.scene, at: 0, res: {luck: r() < .3 ? -1 : r() < .5 ? 1 : 0, hero: null, fx: {}, text: ''}};
   if (S.scene){ e.res.branch = branch || 'look'; if (branch !== 'den') e.res.luck = 0; }
   stageScenes(g, [e], c, {id: S.near, name: S.name}, r);
+  if (e.scene && S.scene){ const A = (S.asks || []).find(q => q.k === branch); e.scene.o.sub = A ? `Asked there by ${A.by[0]} of ${P.name}` : `Just off ${S.on}, near ${P.name}`; }
   if (e.scene) e.scene.o.logTitle = `${S.name.replace(/^the /, 'The ')}.`;      /* (the sight's own name kept as written in the log, never lowered) */
   return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, turnBack: false, hpOf: S.scene ? e.res.hpOf || null : null} : null; }
 /* an ally's call answered by a squad of the guild (the owner, 16 Dec: "calls like this shouldn't be limited to the company.
@@ -572,7 +573,7 @@ function stageScenes(g, out, c, dest, r){
     const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: e.water ? (e.quay ? 'quay' : e.water === 'sea' ? 'shipdeck' : 'riverdeck') : S.map, land: Object.assign({terrain: c.terrain, region: c.region}, e.ferry ? {ferry: e.ferry} : null, e.water ? {water: e.water} : null), level, ...(e.water ? {afloat: e.water} : {}), party, hpStart: Object.assign({}, hpStart),
       ...(e.ferry ? {sub: `At ${e.ferry.name}, over ${e.ferry.river}, on the road to ${dest.name}`} : {}),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
-      ...(e.mode === 'coach' ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
+      ...(e.mode === 'coach' && !S.place ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => Object.assign({kind: 'rival', n: 1, cls: h.cls, at: 'end'}, h.stolen ? {name: h.name, k: stolenK(h)} : {})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};      // (an ambush: the hero who holds a stolen piece by name, as strong as it makes them, sim/theft.js, 413)
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const R = resolveScene(o).result;

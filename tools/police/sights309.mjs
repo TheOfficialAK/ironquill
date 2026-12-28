@@ -11,6 +11,7 @@
 //           renown or experience, mood within SIGHT.mood, regard within SIGHT.regard, one thing more at most); the same
 //           journey planned twice stops the same; and played through the trip engine, every stop fired on its journey
 //           and the journey's end carrying its halt
+//   asks    somebody asks for the guild at a sight (460): see asks() below
 // The canary: a Steward who stops on the way to your pick, or twice in a month, or for half a day, must be caught.
 // Run on its own: node tools/police/sights309.mjs
 import { F } from './lib.mjs';
@@ -137,6 +138,36 @@ export async function sim(){
   return out; }
 
 /* the canary: three broken Stewards, each must be caught; the real one must not be */
+/* somebody asks for the guild at a sight (460, sim/sightasks.js): the rows whole; and each ask played through the trip
+   engine at the Company's own strength: sent, taken back with nothing changed, sent again, walked to, always a scene of its
+   own, settled once, what it promises given and used, never renown or experience from it, and the same through a save */
+export async function asks(bent){
+  const out = [], bad = t => out.push(F('error', 'sights', t, 'src/sim/sightasks.js')), S = await imp(AT), K = await imp('src/sim/sightasks.js'), SC = await imp('src/sim/sightscenes.js'), MP = await imp('src/sim/sightmap.js'), R = await imp('src/sim/realm.js'), TB = await imp('src/sim/takeback.js'), Q = await imp('src/sim/questlog.js'), C = await imp('src/sim/company.js'), G = await imp('src/sim/guild.js');
+  for (const s of S.SIGHTS.filter(s => s.asks || s.scene)){ const X = SC.SIGHT_SCENES[s.scene]; if (!X || !MP.SIGHT_MAPS[X.map] || !SC.SIGHT_SCENE_TITLES[s.scene]){ bad(`${s.name} has no place of its own to be seen in.`); continue; }
+    for (const b of ['look', ...(s.explore ? ['den'] : []), ...(s.asks || []).map(A => A.k)]) if (!X.branches.includes(b) || !X.beats[b]) bad(`${s.name}: nothing is played there for "${b}".`);
+    if (!(s.asks || []).some(A => A.again)) bad(`${s.name}: no ask of it comes round again.`);
+    for (const A of s.asks || []){ for (const f of ['k', 'who', 'short', 'text', 'say', 'went', 'done']) if (!A[f] || /undefined|TODO/.test(A[f])) bad(`${s.name}: the ask ${A.k} has no ${f}.`); if (!A.by || A.by.length !== 2) bad(`${s.name}: nobody asks (${A.k}).`);
+      const g = A.gift || {}, w = g.way && R.siteById(g.way); if (!g.way && !g.boon) bad(`${s.name}: the ask ${A.k} brings nothing.`); if (g.way && (!w || w.late || !g.name)) bad(`${s.name}: the way of ${A.k} leads nowhere the guild has heard of.`); if (g.boon && !K.BOONS[g.boon]) bad(`${s.name}: ${A.k} gives a help that is not one (${g.boon}).`); } }
+  for (const s of S.SIGHTS.filter(s => s.asks)) for (let k = 0; k < s.asks.length; k++){ const P = await player(4100), g = P.g, A = s.asks[k], nm = `${s.name}, ${A.k}`;
+    g.realm.rank = 'C'; for (const h of Object.values(g.heroes)) h.lv = 60; R.chart(g); g.gold = 4000; const party = (g.company && g.company.members) || Object.keys(g.heroes).slice(0, 4); g.realm.trip = {phase: 'home', place: s.near, party, readyAt: g.clock, restUntil: g.clock};
+    const S0 = K.sightState(g), d = R.dayNo(g); S0.met = {[s.id]: k}; S0.ask = {id: s.id, k, day: d, until: d + 14, went: true};      /* (went: the Steward leaves it, so only the send can take it there) */
+    const E = Q.questLog(g).find(e => e.src === 'sight'); if (!E || !E.now || !E.need || !E.osric) bad(`${nm}: not in the quest book.`);
+    const was = JSON.stringify([g.realm.next || null, g.realm.trip]), e0 = TB.sendToSight(g, s); if (e0){ bad(`${nm}: the Company cannot be sent: ${e0}`); continue; }
+    if (!C.nextStop(g) || C.nextStop(g).sight !== s.id) bad(`${nm}: sent, but it is not the next stop.`);
+    const U = TB.sightBack(g, s); if (!U || U.why || U.go()) bad(`${nm}: the word cannot be taken back.`); else if (JSON.stringify([g.realm.next || null, g.realm.trip]) !== was) bad(`${nm}: taken back, something is left behind.`);
+    TB.sendToSight(g, s); let ev = null, T0 = null, ren = 0, xp = null, H = 0;
+    for (; H < 24*6 && !(ev && ev.told); H++){ if (H === 2) P.g.realm = JSON.parse(JSON.stringify(P.g.realm)); P.advance(R.HOUR/2); const T = g.realm.trip; ev = ev && ev.told ? ev : (T.events || []).find(e => e.sight === s.id) || ev; if (ev && !T0 && ev.firedAt != null){ T0 = T; ren = g.realm.renown || 0; xp = JSON.stringify(party.map(n => g.heroes[n].xp)); } }
+    if (!ev || !ev.told){ bad(`${nm}: sent, and never there within three days.`); continue; }
+    if (!ev.scene || ev.branch !== A.k) bad(`${nm}: nothing of its own was seen there (${ev.branch}).`);
+    if (bent) g.realm.renown = (g.realm.renown || 0) + 5; if ((g.realm.renown || 0) !== ren || JSON.stringify(party.map(n => g.heroes[n].xp)) !== xp) bad(`${nm}: it paid renown or experience.`);
+    const won = ev.won !== false, N = K.askNow(g), S1 = g.realm.sights; if (won === !!(N && N.S === s)) bad(`${nm}: ${won ? 'done, and still asked for' : 'beaten back, and nobody asks any more'}.`);
+    if (won){ if (A.gift.way && !((g.realm.sites[A.gift.way] || {}).ways || []).some(w => JSON.stringify(w).includes('sight:' + s.id)) && !JSON.stringify(g.realm).includes('sight:' + s.id)) bad(`${nm}: the way it promises is not there.`);
+      if (A.gift.boon){ if (!S1.boon) bad(`${nm}: the help it promises is not carried.`); else { const T = {kind: 'contract'}, t = K.boonFor(g, T); if (!t || !Object.keys(T.mods || {}).length || S1.boon) bad(`${nm}: the help is not given to the next dungeon once.`); } } }
+    if (S.sightNow(g) && !TB.sightBack(g, s)) { /* there now: nothing to take back */ }
+    if (S1.sent) bad(`${nm}: been there, and still marked as sent.`); if (!S1.log.some(q => q.id === s.id && q.ask === A.k)) bad(`${nm}: nobody remembers it.`); }
+  if (!out.length) out.push(F('info', 'sights', `${S.SIGHTS.filter(s => s.asks).length} sights ask for the guild, each ask gone to, seen and settled.`, 'src/sim/sightasks.js'));
+  return out; }
+
 export async function canary(){
   const {S, R, C, TR, G, pairs} = await plan();
   const run = (M, o) => { const g = G.newGuild(); g.realm.seed = 4100; g.realm.feed = []; const J = []; for (let k = 0; k < 40; k++){ const [a, b] = pairs[k % pairs.length]; J.push([a, b, o || {}, (9 + k*29)*R.HOUR]); } return audit(M, R, C, TR, g, J, 'canary').out.some(f => f.sev === 'error'); };
@@ -144,7 +175,7 @@ export async function canary(){
   const long = Object.assign({}, S, {sightOnWay: (g, path, party, o) => { const e = S.sightOnWay(g, path, party, o); if (e){ e.stay = 12*R.HOUR; e.halt = e.stay + 2*e.walk; } return e; }});
   // a Steward who forgets the month: the stop's day not kept, so the next pass stops again (caught by the twice rule on the record it should have kept)
   const forget = Object.assign({}, S, {sightOnWay: (g, path, party, o) => { const L = g.realm.sights; if (L) L.last = {}; return S.sightOnWay(g, path, party, o); }});
-  const caught = [run(pick, {pick: true}), run(long), run(forget)].every(Boolean), clean = !run(S);
+  const caught = [run(pick, {pick: true}), run(long), run(forget)].every(Boolean) && (await asks(true)).some(f => /renown/.test(f.text || f.msg || JSON.stringify(f))), clean = !run(S);
   return caught && clean; }
 
-if (import.meta.url === `file://${process.argv[1]}`){ const all = [...await data(), ...await sim()]; for (const f of all) console.log(f.sev, f.area, f.text, f.where); console.log('canary', await canary() ? 'alive' : 'BLIND'); }
+if (import.meta.url === `file://${process.argv[1]}`){ const all = process.argv[2] === 'asks' ? await asks() : [...await data(), ...await asks(), ...await sim()]; for (const f of all) console.log(f.sev, f.area, f.text, f.where); console.log('canary', await canary() ? 'alive' : 'BLIND'); }

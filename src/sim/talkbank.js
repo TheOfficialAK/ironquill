@@ -31,6 +31,7 @@ import { NEW_TOPICS, NEW_SAMPLES, NEW_FEATURE } from './newplacetalk.js';      /
 import { NORTH_TOPICS, NORTH_SAMPLES, NORTH_FEATURE } from './northtalk.js';      // the north (M6.7, iq-m5-352)      // the south's hamlets (iq-m5-309; read only)
 import { NORTH_DEEP_TOPICS, NORTH_DEEP_SAMPLES, NORTH_DEEP_FEATURE } from './northdeeptalk.js';      // the north's dungeons (M6.8)
 import { NORTH_SET_TOPICS, NORTH_SET_SAMPLES, NORTH_SET_FEATURE, NORTH_UQ_FEATURE, MYTHIC_SET_FEATURE, NORTH_SET2_FEATURE } from './northsettalk.js';      // the north's legendary sets I (G21)
+import { askNow } from './sightasks.js';
 import { lastSight } from './sights.js';      // sights by the roads (iq-m5-309; read only)
 import { show as colourShow, daysKnown, decorCount as colourDecor } from './colours.js';      /* the guild's colours read (iq-m5-345; read only) */
 import { identityOf } from '../world/identity.js';      // a place's own inn, tavern and market (iq-m5-269; read only, cosmetic)
@@ -210,7 +211,7 @@ export const TOPICS = [
       'wykehall|Whoever lived at Wyke Hall, they had a fine view and bad luck.', 'wykehall|tense|Something had been sleeping in that cellar. Something big.', 'wykehall|wry|A roof would have helped the place. Just a thought.',
       'wykehall|gloomy|Burnt in the old wars, they say. You can still smell it in the stone.', 'wykehall|That chimney won\'t stand another winter.',
       'gullhole|The whole roof of that cave shone in the lantern light.', 'gullhole|tense|I kept one eye on the tide the whole time.', 'gullhole|wry|Wreckers had good taste in hiding places.',
-      'gullhole|gloomy|The drowned walk in with the water. I\'ll not forget that.', 'gullhole|Iron rings in the rock. Boats tied up in there once.',
+      'gullhole|Iron rings in the rock. Boats tied up in there once.',
       'stbrede|awed|I said the saint\'s name at the old altar. Felt right.', 'stbrede|tense|That yard does not sleep easy.', 'stbrede|A gable and a window and nothing else. Still a church, somehow.',
       'stbrede|gloomy|Somebody should come and put the yard to rights.', 'stbrede|wry|Not many chapels fight back.'),
     ex: L(['Did you get anything out of that stop?', 'A rest and a good look. That\'s plenty.'], ['wry|Was that worth the walk off the road?', 'Ask your feet. Mine say yes.'],
@@ -229,6 +230,23 @@ export const TOPICS = [
       'gulllighthouse|The keeper up at the light hasn\'t been to market in ten years.', 'blacksands|Keep off those black sands after dark. That\'s all I\'ll say.', 'beaconhill|My father saw the beacon hill lit once. Said it meant nothing good.',
       'drownedtower|They rang that bell for my grandmother\'s wedding, before the water came.', 'slaggiant|Leave the old man a coal on the way past. Everybody does.'),
     keeper: L('Been up to {sight}? Then you\'ve earned a drink.', 'Folk who stop at {sight} always come in thirsty.', 'kellwood|If you see the hermit again, take him a loaf from me.', 'gulllighthouse|You climbed the light? He\'ll have told you about the old one, then.', 'slaggiant|The carters drink to the Slag Giant in here. Join them.')},
+  /* somebody asks for the guild at a sight near by, and what came of it (sim/sightasks.js): the Company, the town that
+     asked and its keepers (k: the sight and the ask, `gullhole_fisher`; st: asked, helped, beaten) */
+  {id: 'sight_ask', feat: ['iq-m5-460'], where: 'town,camp,hall', w: 1.1,
+    live: (g, o) => { const N = askNow(g), q = lastSight(g, 4), v = (S, k, st) => o && o.place && o.place !== S.near ? null : {k: S.id + '_' + k, st, sight: S.name.replace(/^The /, 'the '), town: (placeById(S.near) || {}).name};
+      return q && q.S && q.ask && !(N && N.S === q.S) ? v(q.S, q.ask, 'helped') : N ? v(N.S, N.A.k, q && q.S === N.S && q.won === false ? 'beaten' : 'asked') : null; },
+    say: L('asked|Somebody in {town} is waiting on us. I don\'t like to keep them waiting.', 'asked|If we pass {sight}, we stop. That\'s only decent.', 'asked|wry|Nobody ever asks us to go somewhere warm and dry.', 'asked|{town} asked for us by name, did you hear?',
+      'helped|I slept better after {sight}. Funny, that.', 'helped|That was worth the walk. {town} won\'t forget it.', 'helped|wry|No crowd, no trumpets. I liked it.',
+      'beaten|tense|We\'ll go back to {sight}. Better rested, and with our eyes open.', 'beaten|gloomy|They\'re still waiting in {town}. That sits badly with me.',
+      'gullhole_fisher|asked|tense|Low water in the dark, alone, with a light. That man has some nerve.', 'gullhole_fisher|asked|The tide comes in on that man twice a day. Twice.', 'gullhole_fisher|helped|Did you see his sister\'s face? That was my pay.', 'gullhole_fisher|helped|awed|A stair cut in the living rock, and nobody knew. What else is under that coast?',
+      'gullhole_takings|asked|A whole load, never fetched. So what happened to whoever hid it?', 'gullhole_takings|helped|wry|Dry torches out of a sea cave. I\'ll take that kind of luck.', 'gullhole_takings|helped|gloomy|That bell belonged to a ship. She had people on her.',
+      'gullhole_drowned|asked|tense|I don\'t like things that come out of water on two legs.', 'gullhole_drowned|helped|gloomy|The drowned walk in with the water. I\'ll not forget that.', 'gullhole_drowned|helped|They lay still, after. I think they were glad of it.'),
+    ex: L(['asked|Are we going up to {sight}, then?', 'If the road lets us. They asked, didn\'t they?'], ['helped|Do you think they\'ll be all right in {town} now?', 'Better than they were yesterday. That\'ll do.'], ['beaten|tense|What went wrong at {sight}?', 'We went in tired. We won\'t do that twice.'],
+      ['gullhole_fisher|helped|Would you have sat there in the dark with those things?', 'With a stair at my back? I\'d have been up it like a cat.'], ['gullhole_takings|helped|Why did they never come back for it?', 'Somebody put the light out on them, for once.'], ['gullhole_drowned|asked|gloomy|Why do they come back up?', 'Nobody ever put them down properly.']),
+    folk: L('asked|You\'re the guild? Then you\'ve heard about {sight}. Please go.', 'helped|That was you, up at {sight}? Your money\'s no good on this street.', 'beaten|You tried. That\'s more than anybody else did.',
+      'gullhole_fisher|asked|Col Tarrow\'s boat is still tied under the rock. It\'s been bumping there all night.', 'gullhole_fisher|helped|Col\'s home! Walked up the quay as if he\'d been out for bread.', 'gullhole_takings|helped|They\'re hanging the bell on the quay. My father knew the sound of it.',
+      'gullhole_drowned|asked|We don\'t let the children on the shingle now. Not after dark.', 'gullhole_drowned|helped|First night in weeks I\'ve heard nothing on the shingle but shingle.'),
+    keeper: L('asked|You\'ll be going up to {sight}? I\'ll keep something hot for you.', 'helped|The whole house is drinking to you tonight. Sit down.', 'gullhole_fisher|asked|His sister sits in here by the window. She hasn\'t touched her cup.', 'gullhole_fisher|helped|Col had three bowls of stew and then fell asleep in the fourth.')},
   /* the south's hamlets (iq-m5-309, sim/hamlets.js): Stoneacre's masons and bounds, Kellbridge's bridge and ford, Saltcote's
      pans, Hythe Cross's market and punt, Westmarch End's flock and Withy Holme's willows, talked of while the Company stays there */
   {id: 'hamlet', feat: ['iq-m5-309'], where: 'town', w: .9,
@@ -2055,6 +2073,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-460': {what: 'somebody in a town near by asks for the guild at a sight: waiting, helped, or beaten back and to try again', topics: ['sight_ask']},
   'iq-m5-454': {what: 'another guild, or squads of ours sent alone, driven off by a great beast', topics: ['beast_held']},
   'iq-m5-452': {what: 'the hours of a stop on an epic journey: whoever keeps the place, after an easy stretch or a hard one, met for the first time or again', topics: ['epic_rest']},
   'iq-m5-453': {what: 'a recruit along with the Company to learn: picked, away, home a level up, home hurt; and in the dungeon beside it; monsters who will not fight a Company far above them, there and told afterwards; something that does not belong at the bottom of a low dungeon: its tracks, left alone, fought, slain; a piece of the new rank between epic and legendary, on the speaker or on a friend', topics: ['learner', 'known', 'misfit', 'exalted_worn'], run: ['learner', 'learnerasks', 'cowed', 'misfit']},
@@ -2297,6 +2316,7 @@ export const SAMPLES = {
   guilds_work: [{k: 'many', guild: 'The Gilded Horn'}, {k: 'risen', guild: 'The Gilded Horn'}, {k: 'hurt', guild: 'The Gilded Horn'}],
   war_walls: [{k: 'raising'}, {k: 'done'}], war_hall: ['raider', 'trader', 'builder', 'glory'].map(k => ({k, rival: 'The Gilded Horn'})), war_table: [{k: 'plan'}, {k: 'ride'}], war_insure: [{k: 'paid', gold: 1200}], war_ransom: [{k: 'home', relic: 'The Drowned Bell', rival: 'The Gilded Horn'}], war_sellswords: [{k: 'hired'}, {k: 'ride', rival: 'The Gilded Horn'}], war_aftermath: [{k: 'lost', won: false, rival: 'The Gilded Horn'}, {k: 'held', won: true, rival: 'The Gilded Horn'}],
   heat_cleared: [{k: 'three', site: 'the Frost Vault'}, {k: 'five', site: 'the Frost Vault'}],
+  sight_ask: ['fisher', 'takings', 'drowned'].flatMap(k => ['asked', 'helped', 'beaten'].map(st => ({k: 'gullhole_' + k, st, sight: 'Gull Hole', town: 'Gullhaven'}))),
   sight: ['ninemaids', 'ashlow', 'kellwood', 'whitehorse', 'gulllighthouse', 'blacksands', 'beaconhill', 'drownedtower', 'slaggiant', 'wykehall', 'gullhole', 'stbrede'].map(k => ({k, sight: 'the Ring of the Nine Maids'})), hamlet: [['stoneacre', 'Stoneacre'], ['kellbridge', 'Kellbridge'], ['saltcote', 'Saltcote'], ['hythecross', 'Hythe Cross'], ['westmarch', 'Westmarch End'], ['withyholme', 'Withy Holme']].map(([k, place]) => ({k, place})),
   city_way: [{k: 'up', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}, {k: 'near', site: 'the Highmoor Sinks', way: 'the grate in Tanners\' Square', place: 'Highmoor'}, {k: 'near', site: 'the Saltmere Sumps', way: 'the sluice under the fish market', place: 'Saltmere'}],
   own_place: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, inn: 'the Red Fox', Inn: 'The Red Fox', tavern: 'the Bell', place: 'Saltmere', lay: 'ring'})),

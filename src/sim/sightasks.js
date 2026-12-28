@@ -34,7 +34,7 @@ const feed = (g, text, o) => { const F = g.realm.feed; F.push(Object.assign({day
 const lower = S => S.name.replace(/^The /, 'the ');
 /* the ask waiting now: {S, A (its row), q (the state)}, or null */
 export function askNow(g){ const q = ((g.realm || {}).sights || {}).ask, S = q && sightById(q.id), A = S && (S.asks || [])[q.k]; return A ? {S, A, q} : null; }
-export const askAt = (g, S) => { const N = askNow(g); return N && N.S === S ? N : null; };
+export const sightAsk = (g, S) => { const N = askNow(g); return N && N.S === S ? N : null; };
 /* the ask as the quest book shows it (sim/questlog.js questLog) */
 export function askEntries(g){ const N = askNow(g); if (!N) return []; const {S, A} = N, d = askDays(g, N), at = bound(g, S), town = placeName(S.near), nm = lower(S);
   return [{key: 'sight:' + S.id, src: 'sight', sight: S.id, kind: 'ASKED FOR AT A SIGHT', tip: 'sights', main: false, title: `Help at ${nm}`, state: at ? 'inhand' : 'accepted', tracked: false, need: `Go to ${nm}.`, now: A.text,
@@ -57,7 +57,7 @@ export function asksDay(g){ const S0 = sightState(g), today = dayNo(g), N = askN
   const S = L[0], k = Math.min((S0.met || {})[S.id] || 0, S.asks.length - 1); asked[S.id] = today; S0.ask = {id: S.id, k, day: today, until: today + ASK.open};
   feed(g, `${S.asks[k].who} of ${placeName(S.near)} asks for the guild: ${S.asks[k].short}.`, {good: true, sight: S.id}); }
 /* the ask met at the sight (sim/sights.js, once the Company comes out): what they are told and given, as lines */
-export function askSettle(g, S, won){ const N = askAt(g, S), S0 = sightState(g); if (!N) return [];
+export function askSettle(g, S, won){ const N = sightAsk(g, S), S0 = sightState(g); if (!N) return [];
   if (!won){ N.q.until = Math.max(N.q.until, dayNo(g) + ASK.more); return [`${N.A.who} still waits: the Company can try again when it is ready.`]; }
   const met = S0.met || (S0.met = {}), r = rng(hashSeed('askgap', g.realm.seed, S.id, met[S.id] || 0)), out = [N.A.done];
   met[S.id] = (met[S.id] || 0) + 1; S0.ask = null; S0.nextAsk = dayNo(g) + ASK.gap[0] + Math.floor(r()*(ASK.gap[1] - ASK.gap[0] + 1));

@@ -769,7 +769,7 @@ function groundPic(w, h, live, names){
    legs it walks): the pack mule, the covered wagon or the guild's coach drawn up a little behind where the road comes in,
    beside the way, as the Company left it to deal with what it met; never in the way of the scene's own people (a lane off
    the road), never in a hired coach's scene, a boat's or another party's */
-function ownMount(sr){ const t = (guild.realm && guild.realm.stable) || 0, sp = sr && sr.d && sr.d.spots; if (!t || !sp || !sp.start || sr.ride === 'coach' || sr.afloat || !travellers(sr)) return null;
+function ownMount(sr){ const t = (guild.realm && guild.realm.stable) || 0, sp = sr && sr.d && sr.d.spots; if (!t || !sp || !sp.start || sr.ride === 'coach' || sr.afloat || sr.d.sight || !travellers(sr)) return null;      /* (left on the road when they walk out to a sight, sim/sights.js) */
   const a = sp.start, b = sp.end || sp.mid || a, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0])/l, uy = (b[1] - a[1])/l, x = Math.round(a[0] - ux*1.2 - uy*2.2), y = Math.round(a[1] - uy*1.2 + ux*2.2);
   const D = sr.d; if (x < 1 || y < 1 || x >= D.W - 3 || y >= D.H - 2) return null;
   const type = t === 1 ? 'packmule' : t === 2 ? 'wagon' : 'coachgo', v = t === 2 ? 0 : t === 3 ? ((['red', 'blue', 'green', 'black'].indexOf(coachBody()) << 1) & 255) : 1;
