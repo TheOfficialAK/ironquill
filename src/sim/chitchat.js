@@ -31,7 +31,7 @@ import { joinStage, isEarly, noteMet, hasMet, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_
 import { FOUNDER_PART } from './classes.js';
 import { washouts } from './roadcross.js';      // the bridges the flood took (iq-m5-216)
 import { growNow, GROW_SAY } from './growtalk.js';
-import { canCaptain } from './muster.js'; import { warmth } from './fellows.js';
+import { canCaptain } from './muster.js';
 import { pairEx, groupEx, newbieEx, squadOf, squadSay, squadEx, FRIEND_TUNE } from './talklines/friends.js';      // friends' talk: running jokes, a full Company, a newcomer's questions, a squad and its captain (iq-m5-326)      // the guild growing: new hands, captains, squads, the hall filling (iq-m5-201)
 import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-203)
 import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE, friendHurt } from './talkbank.js';      // what is going on, as the builds since natural talk added it (iq-m5-202)

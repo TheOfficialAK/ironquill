@@ -69,7 +69,7 @@ export async function carried(rest){ const { newRun, step } = await imp('src/sim
     for (const s of said){ count[s.v]++; const j = before.get(s.id); if (s.v !== 'new' && s.v !== 'tell' && (!j || Math.floor(g.clock/DAY) - j.d < was.rest)) bad('A joke came back before it had rested.'); if (s.v === 'new' && j && !j.h && Math.floor(g.clock/DAY) - j.d < was.again) bad('A joke the guild already has was told as new.'); }
     for (const v of ['new', 'back', 'gone']) if (said.filter(s => s.v === v).length > 1) bad(`More than one joke of the kind "${v}" in one contract.`); K.keepJokes(g, run); return said; };
   try { Object.assign(K.JOKE, {p: 1, fresh: 1}, rest ? {rest: -1} : {}); K.JOKE.ask = 20;
-    go(PARTY, 811, 500); if (!count.new || !g.jokes || g.jokes[0].in.length < 2) return [setupFail(AREA, 'no joke began in a contract', DT)];
+    go(PARTY, 811, 800); if (!count.new || !g.jokes || g.jokes[0].in.length < 2) return [setupFail(AREA, 'no joke began in a contract', DT)];
     go(PARTY, 812, 800); for (let i = 0; rest && !count.back && i < 4; i++) go(PARTY, 813 + i, 800); if (rest) return out; if (count.back) bad('A joke came back the same day.');
     for (let i = 0; i < 3; i++){ g.clock += 4*DAY; const J = JSON.stringify(g.jokes.map(j => [j.id, j.in.includes('Tilda')])), said = go([...PARTY, NEW], 820 + i, 600); if (said.some(s => s.v === 'back' && s.in.includes('Tilda') && !JSON.parse(J).some(([id, t]) => id === s.id && t) && !said.some(q => q.v === 'tell' && q.id === s.id))) bad('Somebody is in on a joke nobody told them.'); }
     if (!count.back) bad('No joke ever came back.'); if (!count.tell) bad('Nobody new ever asks what a joke is.');
