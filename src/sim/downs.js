@@ -6,10 +6,10 @@
 
    land: a place or dungeon of a new land: nothing at all is said of it before the land opens (sim/realm.js chart,
    sim/changes.js syncDyn), and as the late ones are, it is left out of whatever draws over places nobody has heard of, so
-   a guild's road before rank E is the one it always was. A short walk is a short trip: each pays half the renown (as the
-   other late dungeons, sim/highdungeons.js rn) and a little less experience (xp), so more to do never quickens the climb;
+   a guild's road before rank E is the one it always was. A short walk is a short trip: each pays a fifth
+   less renown (rn) and experience (xp) than a plain win, so more to do never quickens the climb, and never stalls it;
    what drops there is what drops anywhere. */
-export const DOWNS = {xp: .8};
+export const DOWNS = {xp: .8, rn: .8};
 
 /* waypoints: the two on the land's own road are in newlands.js (x_downs the town, x_downs2 the far village) */
 export const DOWNS_NODES = {

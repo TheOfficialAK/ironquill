@@ -20,7 +20,7 @@ export function downSightArt(K){ const {cv, S, hh, relief, toneOf, rgbOf, outlin
         put(rise(`dsh${v}`, 15, 11, 5, v, .1), 0, 0, {d: -30, sh: false});
         put(piece(46, 30, 13, 29, (g, r) => { const T = ['#2e2420', '#4c3c30', '#74604a'];
           poly(g, [[10, 29], [12, 20], [16, 13], [24, 9], [35, 7], [35, 9], [25, 12], [19, 16], [16, 22], [17, 29]], T[1]); poly(g, [[10, 29], [12, 20], [16, 13], [24, 9], [24, 10], [17, 15], [14, 21], [13, 29]], T[2]); for (let k = 0; k < 7; k++) r(14 + (k % 2), 27 - k*2, 1, 1, T[0]);
-          for (const [x, y, w, h] of [[16, 5, 15, 5], [24, 3, 16, 4], [32, 5, 12, 4], [12, 8, 9, 4], [20, 2, 9, 3]]){ g.fillStyle = '#2c4426'; for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (hh(x + i + v, y + j) > .12*(i === 0 || j === 0 || i === w - 1 ? 4 : .4)) g.fillRect(x + i, y + j, 1, 1); }
+          for (const [x, y, w, h] of [[16, 5, 15, 5], [24, 3, 16, 4], [32, 5, 12, 4], [12, 8, 9, 4], [20, 2, 9, 3]]){ g.fillStyle = '#2c4426'; for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) if (hh(x + i + v, y + j) > .12*(i === 0 || j === 0 || i === w - 1 ? 4 : .4)) g.fillRect(x + i, y + j, 1, 1); }      // (drawlint: painted once, kept by piece)
           for (let i = 13; i < 43; i++) for (let j = 2; j < 11; j++){ const n = hh(i*3 + v, j*7), d = g.getImageData(i, j, 1, 1).data; if (!d[3] || d[0] > 60) continue; if (n > .55) r(i, j, 1, 1, j < 5 ? '#6a9148' : '#48703a'); if (n > .9) r(i, j, 1, 1, j < 6 ? '#a4c06a' : '#5c8444'); if (n < .05) r(i, j, 1, 1, '#c84a3a'); } }), 0, 0, {z: 4, d: 2});
         put(sheep(v), 9, 1, {z: 2, d: 10}); put(sheep(v + 1), -9, 6, {z: 2, d: 0}); meta.flag = [2, -8, 22]; meta.label = E*.6; }); },
     // The Long Fish: her bones laid along a cut face of white chalk

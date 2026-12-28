@@ -3,7 +3,7 @@
    replays exactly. Nothing here runs inside a contract except the level and power curves. */
 import { commLean } from './commissions.js';
 import { landOpen, LANDS } from './newlands.js';
-import { DOWNS_ROWS, DOWNS_SET, DOWNS_OFF } from './downs.js';      // the White Downs' eleven, last of all
+import { DOWNS, DOWNS_ROWS, DOWNS_SET, DOWNS_OFF } from './downs.js';      // the White Downs' dungeons, last of all
 import { HIGH_ROWS, HIGH_OFF, HIGH } from './highdungeons.js';      // twelve more on today's map, eight of them round the hall (Dec 2026)
 import { NORTH_ROWS, NORTH_OFF, NORTH_IDS } from './northdungeons.js';      // the north's dungeons (M6.8)
 const NORTH_RANK = 'C';      // (the north opens at rank C: sim/northways.js NORTH.rank, kept here so no import goes round in a circle)
@@ -164,7 +164,9 @@ export function renownFor(site, R, first){
    a win still, so a guild that tries hard fights climbs */
 export const LOSS = {back: .2, beaten: .5};      /* (.1 and .3 until 437; the user, 26 Dec: "is the loss amount too little?") */
 const plainWin = g => Math.max(renownFor({grade: g}, {won: true}), g > 1 ? plainWin(g - 1) : 0);      /* (never less than the grade below: IX and X pay a little under VIII) */
-export const renownLoss = (site, beaten) => Math.max(1, Math.round(plainWin(site.grade)*(site.late ? HIGH.rn : 1)*(beaten ? LOSS.beaten : LOSS.back)));
+/* what a place pays of a plain win's renown: the late dungeons near home half, a new land's a little under the whole (sim/downs.js rn) */
+export const renownShare = s => s.land ? DOWNS.rn : s.late ? HIGH.rn : 1;
+export const renownLoss = (site, beaten) => Math.max(1, Math.round(plainWin(site.grade)*renownShare(site)*(beaten ? LOSS.beaten : LOSS.back)));
 /* never below what its present rank needs: what a loss of n takes from a guild of this renown and rank */
 export const lossFrom = (renown, rank, n) => Math.max(0, Math.min(n, (renown || 0) - RANKS[rankIndex(rank || 'F')][1]));
 /* and for this guild as it stands: what the dungeon's sheet and the lair door say before going in */
