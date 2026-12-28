@@ -17,7 +17,7 @@ export async function data(){
   const rf = RL.roadFaults(); for (const f of rf.faults) out.push(F('error', 'roads', f + '.', 'src/sim/roadline.js'));
   if (rf.curved < rf.n) out.push(F('warn', 'roads', `${rf.n - rf.curved} of ${rf.n} stretches of road are still straight lines.`, 'src/sim/roadline.js'));
   // units on the roads: a few journeys planned the way the Company plans them, every point within a road's width (or on water, or on its first and last steps off the road)
-  const g = {realm: {seed: 1, stable: 0, sites: {}}, charter: {purse: 'Arm'}, gold: 0, clock: 0, heroes: {}};
+  const g = {realm: {seed: 1, stable: 0, sites: {}, rank: 'S'}, charter: {purse: 'Arm'}, gold: 0, clock: 0, heroes: {}};
   const near = (x, y) => RL.roadDist(x, y) < 3.5;
   for (const [a, b] of [['hall', 'highmoor'], ['town', 'cinderhold'], ['hall', 'hrimgard'], ['town', 'reedmarsh'], ['hall', 'brackley'], ['town', 'giantsbarrow']]){
     const P = CO.pathBetween(a, b, g); if (!P || !P.legs) continue; const pts = P.slice(1, -1); let off = 0;
@@ -39,14 +39,16 @@ export async function data(){
     if (!TI.tipOf('site:' + id) || !TI.tipOf('set:' + S.set)) out.push(F('error', 'dungeons', `${S.name}: no tip for it or its setting.`, 'src/view/tips.js'));
     for (const s2 of R.SITES) if (s2 !== S && !s2.dyn && Math.hypot(s2.x - S.x, s2.y - S.y) < 40) out.push(F('error', 'dungeons', `${S.name} stands on top of ${s2.name}.`, 'src/sim/world.js'));
     for (const P of W.PLACES) if (!P.dyn && R.NODES[P.node] && Math.hypot(R.NODES[P.node][0] - S.x, R.NODES[P.node][1] - S.y) < 50) out.push(F('error', 'dungeons', `${S.name} stands in ${P.name}.`, 'src/sim/world.js')); }
+  const CHG = await import('../../src/sim/changes.js'), NG = (await import('../../src/sim/guild.js')).newGuild, wide = NG(); wide.realm.rank = 'S'; CHG.syncDyn(wide);      /* (the new lands' towns on the map for the distances) */
   // nearer home (iq-m5-067d, the user: "move more closer to home area"): the gentlest newer dungeons a short way from the hall
-  { const NEAR = {1: 3.5, 2: 5.5}, g0 = {realm: {seed: 1, stable: 0, sites: {}}, charter: {purse: 'Arm'}, gold: 0, clock: 0, heroes: {}};
+  { const NEAR = {1: 3.5, 2: 5.5}, g0 = {realm: {seed: 1, stable: 0, sites: {}, rank: 'S'}, charter: {purse: 'Arm'}, gold: 0, clock: 0, heroes: {}};
     // (the south filled, SF1, D2B: a dungeon built for a town of its own, SITE_SET near, is measured from that town)
     for (const id of NEW){ const S = R.siteById(id); if (!S || !NEAR[S.grade]) continue; const from = ST.SITE_SET[id].near || 'hall', P = CO.pathBetween(from, S.id, g0), h = P && P.hours, fromW = from === 'hall' ? 'the hall' : (W.placeById(from) || {}).name || from;
-      if (h == null || h > NEAR[S.grade]) out.push(F('error', 'dungeons', `${S.name} (Grade ${S.grade}) is ${h == null ? 'out of reach' : h.toFixed(1) + ' hours'} from ${fromW}: the gentlest dungeons stand near home (at most ${NEAR[S.grade]} hours).`, 'src/sim/world.js')); } }
+      const most = NEAR[S.grade] + (S.land && from === 'hall' ? 3.5 : 0);      /* (a new land's nearest, by the way in: within a day from home) */
+      if (h == null || h > most) out.push(F('error', 'dungeons', `${S.name} (Grade ${S.grade}) is ${h == null ? 'out of reach' : h.toFixed(1) + ' hours'} from ${fromW}: the gentlest dungeons stand near home (at most ${most} hours).`, 'src/sim/world.js')); } }
   // the south filled (SF1, the user, 15 Nov, signed off 17 Nov D1B): every dungeon built for a town stands within six hours
   // of it on foot, and Highmoor, Thornby and Ashcombe each have two dungeons within three hours and four within six
-  { const g0 = {realm: {seed: 1, stable: 0, sites: {}}, charter: {purse: 'Arm'}, gold: 0, clock: 0, heroes: {}}, hrs = (a, b) => { const P = CO.pathBetween(a, b, g0); return P && P.hours != null ? P.hours : Infinity; };
+  { const g0 = {realm: {seed: 1, stable: 0, sites: {}, rank: 'S'}, charter: {purse: 'Arm'}, gold: 0, clock: 0, heroes: {}}, hrs = (a, b) => { const P = CO.pathBetween(a, b, g0); return P && P.hours != null ? P.hours : Infinity; };
     for (const [id, e] of Object.entries(ST.SITE_SET).filter(([, e]) => e.near)){ const S = R.siteById(id); if (!S) continue; const h = hrs(e.near, id);
       if (h > 6) out.push(F('error', 'dungeons', `${S.name} is built for ${(W.placeById(e.near) || {}).name || e.near} but stands ${h.toFixed(1)} hours from it.`, 'src/sim/world.js')); }
     for (const t of ['highmoor', 'thornby', 'ashcombe']){ const hs = R.SITES.filter(s => !s.dyn).map(s => hrs(t, s.id)), n3 = hs.filter(h => h <= 3).length, n6 = hs.filter(h => h <= 6).length;

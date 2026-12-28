@@ -55,10 +55,10 @@ export const DOWNS_ROWS = [
 ];
 const S = (set, master, fams, title, o) => Object.assign({set, master, fams, title}, o || {});
 export const DOWNS_SET = {
-  flintmines: S('mine', 'chalkborn', ['chalkborn', 'beast', 'brood'], 'the First Digger', {given: 'Harrod'}),
+  flintmines: S('mine', 'chalkborn', ['chalkborn', 'beast', 'brood'], 'the First Digger', {given: 'Harrod', near: 'chalkminster'}),
   ringditch: S('fort', 'barrow', ['barrow', 'beast', 'undead'], 'the Gate-Shutter', {given: 'Orlag'}),
   limekilns: S('forge', 'construct', ['construct', 'cultist', 'fungal'], 'the Seventh Kiln', {given: 'Burnwhite'}),
-  longrow: S('crypt', 'barrow', ['barrow', 'chalkborn', 'undead'], 'the Nineteenth', {given: 'Aldwine'}),
+  longrow: S('crypt', 'barrow', ['barrow', 'chalkborn', 'undead'], 'the Nineteenth', {given: 'Aldwine', near: 'chalkminster'}),
   gallopstones: S('temple', 'chalkborn', ['chalkborn', 'fey', 'beast'], 'the Rider Nobody Saw', {given: 'Hobbel'}),
   bournehead: S('sewer', 'drowned', ['drowned', 'lurker', 'undead'], 'the Black Prior', {given: 'Anselm'}),
   beaconcamp: S('fort', 'troll', ['troll', 'chalkborn', 'barrow'], 'the Beacon Warden', {given: 'Grumbold'}),
