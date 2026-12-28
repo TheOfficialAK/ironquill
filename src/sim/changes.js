@@ -9,6 +9,7 @@
    All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { landRivals } from './landrivals.js';      // a guild of its own in each new land
 import { says, mid, earnName } from './squadnames.js';
 import { unendingDay } from './unending.js';
 import { armsDay } from './rivalarms.js';
@@ -170,7 +171,7 @@ const ashApi = g => ({openSite: (g2, k, o) => openSite(g2, k, o), busy: id => bu
 export const cultDue = g => ashDue(g, ashApi(g));
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
-  syncDyn(g); northDay(g);
+  syncDyn(g); northDay(g); landRivals(g);
   moveDay(g);      // Moving the Seat: the month's pay, the masons' day, the rooms raised (sim/newseat.js)
   armsDay(g);      // the six great guilds' own arms in their vaults (iq-m5-353, the Armoury Plan's G13)
   arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)

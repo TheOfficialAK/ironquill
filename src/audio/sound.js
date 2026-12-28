@@ -28,7 +28,7 @@ const PK = new Proxy({}, {get: (o, id) => placeKind(id)});
 export function dungeonKey(site){ if (!site) return 'crypt'; const set = site.set && SETTINGS[site.set] && !(SITE_SET[site.id] && SITE_SET[site.id].look) ? site.set : null;
   if (set) return set === 'fells' ? 'fellsdeep' : set; const k = siteKindOf(site); return ['crypt', 'barrow', 'tower', 'abbey', 'mine', 'gate', 'den', 'dig', 'cave'].includes(k) ? k : 'crypt'; }
 /* the country a road scene or the map is in (the north's regions and the five older ones) */
-const REGION_OK = new Set(['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine', 'fells', 'rimefields', 'deepweald']);
+const REGION_OK = new Set(['vellmarch', 'heartland', 'gloamfen', 'cinder', 'frostspine', 'fells', 'rimefields', 'deepweald', 'downs']);
 const region = r => REGION_OK.has(r) ? r : 'vellmarch';
 
 /* the moment on the screen, from the frame's bag (main.js): pure but for what it reads */

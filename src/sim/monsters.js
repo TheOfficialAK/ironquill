@@ -843,9 +843,9 @@ Object.assign(FAM_WORDS, {
 /* the harder dungeons' own (sim/harder.js): the Stoked, the furnace levies of the Reach who were worked past dying, and the
    Petitioners, who waited on the Frostspine until they froze in line. Each has its one master, drawn front and back */
 Object.assign(FAMILIES, {
-  stoked: {name: 'The Stoked', plural: 'Stoked', elements: [['fire', 3], ['physical', 3]], weak: {frost: .15}, grade: 8, trait: 'burst', x: 1.05,
+  stoked: {name: 'The Stoked', plural: 'Stoked', elements: [['fire', 3], ['physical', 3]], weak: {frost: .15}, grade: 8, own: true, trait: 'burst', x: 1.05,
     what: 'People sent below to feed a furnace, who went on feeding it. There is a fire banked where the breath was, and it goes out badly.', how: 'Met in the harder dungeon of the Cinder Reach. Frost bites them; stand clear as one falls, for the fire in it bursts.'},
-  petitioner: {name: 'The Petitioners', plural: 'Petitioners', elements: [['frost', 3], ['shadow', 2], ['physical', 1]], weak: {fire: .15}, grade: 8, trait: 'chill', x: 1.05,
+  petitioner: {name: 'The Petitioners', plural: 'Petitioners', elements: [['frost', 3], ['shadow', 2], ['physical', 1]], weak: {fire: .15}, grade: 8, own: true, trait: 'chill', x: 1.05,
     what: 'People told to wait, who waited. The cold took them in order of arrival, and they have kept their places since.', how: 'Met in the harder dungeon of the Frostspine. Fire bites them; their blows chill and slow whoever they strike, so do not let them gather round one hero.'}});
 Object.assign(B, {stoked: {body: 'biped', look: 'stoked', bodies: ['mt_stoked'], big: 1.3}, petitioner: {body: 'biped', look: 'petitioner', bodies: ['mt_petitioner'], big: 1.3},
   overseer: {body: 'biped', look: 'overseer', sprite: 'mg_stoked_overseer'}, usher: {body: 'biped', look: 'usher', sprite: 'mg_petitioner_usher'}});
@@ -860,3 +860,17 @@ GREAT.stoked = [{look: 'overseer', great: 'mg_stoked_overseer', master: true, gs
 GREAT.petitioner = [{look: 'usher', great: 'mg_petitioner_usher', master: true, gsize: 1, body: 2.3, size: 1, frames: ['caller', 'warden']}, ...GREAT.wraith];
 Object.assign(FAM_WORDS, {stoked: {adds: 'Call the Shift', feast: 'Bank the Fire', hands: 'Hands from the Slag', sweep: 'Rake the Coals', charge: 'Haul Away', bulwark: 'Furnace Door', slam: 'Hammer Fall', prison: 'Shut In', ward: 'Slag Crust', shell: 'Banked Down', ltmend: 'Stoke', ltcall: 'Call a Hand', lash: 'Chain Lash', ltburst: 'Open the Door'},
   petitioner: {adds: 'Next, Please', feast: 'Warm the Hands', hands: 'Hands from the Line', sweep: 'Clear the Way', charge: 'Out of Turn', bulwark: 'Closed Doors', slam: 'Knock for Silence', prison: 'Wait Here', ward: 'Hoarfrost', shell: 'Not Today', ltmend: 'Share a Candle', ltcall: 'Call a Name', lash: 'Rope Line', ltburst: 'Snuff the Lights'}});
+/* the White Downs' own (sim/downs.js): the Chalkborn, pieces of the hill that stand up with the turf still on them. own: a
+   family of one land or one dungeon: in the Bestiary once met, and never asked for by the end game's mark */
+Object.assign(FAMILIES, {
+  chalkborn: {name: 'The Chalkborn', plural: 'Chalkborn', elements: [['physical', 4], ['nature', 2]], weak: {frost: .15}, grade: 2, own: true, trait: 'chalk', x: 1.05,
+    what: 'Where the turf is cut too deep on the White Downs, what is under it sometimes gets up. They are chalk all through, with grass on their backs and flints for teeth, and they put the holes back.', how: 'Met in the dungeons of the White Downs. Frost gets into the cracks and bites them; their first few knocks land on loose chalk, so strike them often rather than hard.'}});
+Object.assign(B, {chalkborn: {body: 'biped', look: 'chalkborn', bodies: ['mt_chalkborn'], big: 1.3}, poles: {body: 'biped', look: 'poles', sprite: 'mg_chalkborn_poles'}});
+ROLEBODY.chalkborn = Object.fromEntries(ROLES.map(r => [r, ['chalkborn']]));
+NOUN.chalkborn = {brute: 'Chalk hauler', skirmisher: 'Turf-walker', archer: 'Flint-thrower', caster: 'Dust-breather', healer: 'Turf-layer', summoner: 'Hill-knocker'};
+Object.assign(TITLES, {chalkborn: ['the Unfilled Pit', 'the Second Spit'], poles: ['the One on the Hill']});
+FORMS.chalkborn = ['Cut Again', 'Twice-Cut', 'Thrice-Cut', 'the Ever-White'];
+RETURN_LINE.chalkborn = 'Rain got into the heap, and the heap set, and the grass took on it again.';
+FAM_KIN.chalkborn = 'construct';
+GREAT.chalkborn = [{look: 'poles', great: 'mg_chalkborn_poles', master: true, gsize: 1, body: 2.3, size: 1, frames: ['warden', 'bulwark']}, ...GREAT.construct];
+FAM_WORDS.chalkborn = {adds: 'Knock on the Hill', feast: 'Fill the Hollow', hands: 'Hands from the Turf', sweep: 'Both Poles Round', charge: 'Down the Slope', bulwark: 'Hill Stands', slam: 'Pole Fall', prison: 'Buried to the Knees', ward: 'Fresh Turf', shell: 'Back in the Hill', ltmend: 'Pack It In', ltcall: 'Knock One Up', lash: 'Flint Rake', ltburst: 'White Dust'};

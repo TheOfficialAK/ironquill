@@ -49,6 +49,8 @@ export const COUNTRY = {
     bed: {inst: 'cittern', kind: 'pulse', rate: 1, lvl: .4}, lead: {inst: 'fiddle', lvl: .38, oct: 12, rest: .2, leap: .25}, perc: {inst: 'bodhran', pat: 'x.....o.....', lvl: .3}, prog: [0, 6, 0, 4], air: .25}),
   rimefields: S({words: 'The Rimefields: a lydian chime and a choir\'s breath on the snow, almost still.', mode: 'lydian', root: 52, bpm: 46, meter: 4, drone: ['hum', [0], .04],
     pad: {inst: 'choir', lvl: .26, bars: 4}, bells: {inst: 'chime', p: .45, lvl: .35}, lead: {inst: 'flute', lvl: .32, oct: 24, rest: .7, leap: .3}, prog: [0, 1, 0, 4], air: .75, echo: [.7, .45, .36, 3600]}),
+  downs: S({words: 'The White Downs: open turf and a big sky, a recorder over a cittern\'s walk, larks and a far sheep-bell.', mode: 'mixolydian', root: 55, bpm: 78, meter: 3, drone: ['strings', [0, 4], .022],
+    bed: {inst: 'cittern', kind: 'broken', rate: 1, lvl: .38}, lead: {inst: 'recorder', lvl: .4, oct: 12, rest: .4, leap: .3}, bells: {inst: 'chime', p: .1, lvl: .16}, prog: [0, 3, 6, 4], air: .5, echo: [.36, .22, .16, 2600]}),
   deepweald: S({words: 'The Deepweald: old trees, a harp and a recorder in six, slow and green.', mode: 'dorian', root: 48, bpm: 66, meter: 6, drone: ['strings', [0], .03],
     bed: {inst: 'harp', kind: 'broken', rate: 1, lvl: .45}, lead: {inst: 'recorder', lvl: .38, oct: 12, rest: .35, leap: .2}, prog: [0, 3, 6, 0], air: .4, echo: [.4, .3, .22, 2200]}),
 };

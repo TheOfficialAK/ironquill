@@ -37,7 +37,7 @@ export async function country({quick} = {}){
     for (const n of way) if (!R.NODES[n]) out.push(F('error', 'world', `The new way ${way.join(' > ')} names ${n}, which is no node.`, 'src/sim/world.js NORTH_NODES')); }
   for (const rd of R.ROADS) for (const n of rd) if (W.NORTH_NODES[n]) out.push(F('error', 'world', `The older roads (sim/realm.js ROADS, which the realm's draws read) take in the new node ${n}.`, 'src/sim/realm.js ROADS'));
   // the older lands read only the older regions
-  { const OLD = Object.entries(W.REGIONS).filter(([, q]) => !q.north); let bad = 0; for (let y = 0; y <= 3400 && bad < 3; y += 50) for (let x = 0; x <= 4400; x += 50){ let best = null, bd = Infinity; for (const [k, q] of OLD){ const d = Math.hypot(x - q.at[0], y - q.at[1])/q.reach; if (d < bd){ bd = d; best = k; } }
+  { const OLD = Object.entries(W.REGIONS).filter(([, q]) => !q.north && !q.land); let bad = 0; for (let y = 0; y <= 3400 && bad < 3; y += 50) for (let x = 0; x <= 4400; x += 50){ let best = null, bd = Infinity; for (const [k, q] of OLD){ const d = Math.hypot(x - q.at[0], y - q.at[1])/q.reach; if (d < bd){ bd = d; best = k; } }
       if (W.nearRegion(x, y) !== best){ bad++; out.push(F('error', 'world', `At ${x},${y} (south of the band's edge) the region reads ${W.nearRegion(x, y)}, where it always read ${best}.`, 'src/sim/world.js regionsAt')); } } }
   // trails: dry ground, trailheads, on foot, slower than roads
   const coastAt = RU.coastLine(W.COAST), rivers = RU.realmRivers(W.RIVERS, coastAt, R.MAP_H);

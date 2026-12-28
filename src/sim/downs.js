@@ -55,17 +55,17 @@ export const DOWNS_ROWS = [
 ];
 const S = (set, master, fams, title, o) => Object.assign({set, master, fams, title}, o || {});
 export const DOWNS_SET = {
-  flintmines: S('mine', 'beast', ['beast', 'brood', 'crag'], 'the First Digger'),
+  flintmines: S('mine', 'chalkborn', ['chalkborn', 'beast', 'brood'], 'the First Digger'),
   ringditch: S('fort', 'barrow', ['barrow', 'beast', 'undead'], 'the Gate-Shutter'),
   limekilns: S('forge', 'construct', ['construct', 'cultist', 'fungal'], 'the Seventh Kiln'),
-  longrow: S('crypt', 'barrow', ['barrow', 'undead', 'lightless'], 'the Nineteenth'),
-  gallopstones: S('temple', 'fey', ['fey', 'beast', 'sylvan'], 'the Rider Nobody Saw'),
+  longrow: S('crypt', 'barrow', ['barrow', 'chalkborn', 'undead'], 'the Nineteenth'),
+  gallopstones: S('temple', 'chalkborn', ['chalkborn', 'fey', 'beast'], 'the Rider Nobody Saw'),
   bournehead: S('sewer', 'drowned', ['drowned', 'lurker', 'undead'], 'the Black Prior'),
-  beaconcamp: S('fort', 'troll', ['troll', 'barrow', 'beast'], 'the Beacon Warden'),
+  beaconcamp: S('fort', 'troll', ['troll', 'chalkborn', 'barrow'], 'the Beacon Warden'),
   undercliff: S('wreck', 'lurker', ['lurker', 'drowned', 'brood'], 'the Tide\'s Reeve'),
-  twiceditch: S('fort', 'wraith', ['wraith', 'barrow', 'bound'], 'the Wrong-Way Watch'),
+  twiceditch: S('fort', 'wraith', ['wraith', 'barrow', 'chalkborn'], 'the Wrong-Way Watch'),
   yewhanger: S('feyhall', 'sylvan', ['sylvan', 'crone', 'fey'], 'the Penny Yew'),
-  giantsbed: S('giant', 'giant', ['giant', 'troll', 'barrow'], 'the Restless Sleeper')
+  giantsbed: S('giant', 'giant', ['giant', 'troll', 'chalkborn'], 'the Restless Sleeper')
 };
 /* where each picture stands from its waypoint */
 export const DOWNS_OFF = {flintmines: [18, -22], ringditch: [-10, -26], limekilns: [18, 20], longrow: [-20, -20], gallopstones: [-24, 6], bournehead: [-20, 18],
