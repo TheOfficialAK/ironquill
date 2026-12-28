@@ -3,6 +3,7 @@
 //           chunk in view is never let go (World.evict, inView)
 //   fills   (Node, 412) the browser check's first spot filled frame by frame through World.bakeView, nothing drawn
 //   edges   (Node, 447) the camera as far as it goes at each edge of the map: the land goes on past it, no bare dark cut
+//   rest    (Node, 28 Dec) a map only looked at on a full chip paints nothing ahead until it is moved
 //   tools   (with PORT) tools/realmholes292.cjs draws the map at its least zoom on two phones and waits for it to fill
 // Run on its own: PORT=<port> node tools/police/realmholes292.mjs
 import { execSync } from 'child_process';
@@ -53,6 +54,25 @@ export async function edges(lim = null){
     if (!out.length) out.push(F('info', 'world', 'The land goes on past every edge of the realm map.', 'src/view/realmmap.js chunksAround'));
     return out; } finally { undo(); } }
 
+/* (28 Dec) a map only looked at, on a full chip: what the ceiling let go is not baked ahead again until the map is moved, a small
+   shake is not a move, and moved it paints ahead as before; and the Steward's next stop and the quests' marks as they are
+   shown are read at most four times a second and at once when the journey or your pick changes. old: the canary's old way */
+export async function rest(old = false){
+  const { stubCanvas } = await import('./lush191stub.mjs'), undo = stubCanvas(), out = [], err = (t, w) => out.push(F('error', 'world', t, w));
+  try { const M = await import('../../src/view/realmmap.js'), RM = M.RealmMap.prototype, was = M.CHUNK_GPU.move; if (old) M.CHUNK_GPU.move = 0;
+    try { const L = {width: 384, height: 192, __glLayer: 1}, Wd = {order: ['0,0', '1,0'], chunks: new Map([['0,0', {chip: 1, g: L}], ['1,0', {chip: 1, g: L}]]), inView: new Set(['1,0']), letGo(k){ this.chunks.delete(k); }}, map = Object.assign(Object.create(RM), {world: Wd, cam: [500, 500]});
+      RM.gpuPress.call(map, 1, 'test', true); if (Wd.chunks.has('0,0') || !Wd.chunks.has('1,0')) err('The chip\'s ceiling lets go of a piece of the realm map in view, or of none.', 'src/view/realmmap.js gpuPress');
+      if (map.movedOn(Wd)) err('The realm map, only looked at on a full chip, paints ahead again what was just let go: painting for ever while nothing moves.', 'src/view/realmmap.js movedOn');
+      map.cam = [510, 505]; if (!old && map.movedOn(Wd)) err('A finger\'s shake on the realm map counts as a move.', 'src/view/realmmap.js CHUNK_GPU.move');
+      map.cam = [560, 500]; if (!map.movedOn(Wd)) err('The realm map, moved, no longer paints ahead of a pan.', 'src/view/realmmap.js movedOn'); } finally { M.CHUNK_GPU.move = was; }
+    if (!/CHUNK_GPU\.lean && this\.movedOn\(Wd\)/.test(read('src/view/realmmap.js'))) err('The realm map paints ahead without asking whether it was moved since the chip was full.', 'src/view/realmmap.js draw');
+    const { newGuild } = await import('../../src/sim/guild.js'), C = await import('../../src/sim/company.js'), Q = await import('../../src/sim/questlog.js'), N = await import('../../src/view/nextstop.js'), g = newGuild(4100), J = JSON.stringify; g.realm.trip = {phase: 'home', place: 'hall', party: Object.keys(g.heroes)};
+    if (J(N.previewSoon(g)) !== J(C.stewardPreview(g)) || J(N.marksSoon(g)) !== J(Q.questMarks(g))) err('The realm map\'s next stop or quest marks are not the Steward\'s and the quest book\'s own.', 'src/view/nextstop.js');
+    const a = N.previewSoon(g); if (!a) err('The Steward names no next stop for a new guild at home: the check has nothing to compare.', 'tools/police/realmholes292.mjs rest'); if (N.previewSoon(g) !== a) err('The realm map\'s next stop is worked out again every frame.', 'src/view/nextstop.js soon');
+    g.realm.trip.place = 'greywater'; if (N.previewSoon(g) === a) err('The realm map\'s next stop is not read again when the journey changes.', 'src/view/nextstop.js soon');
+    if (!out.length) out.push(F('info', 'world', 'The realm map at rest paints nothing ahead on a full chip, and paints ahead again once moved.', 'src/view/realmmap.js'));
+    return out; } finally { undo(); } }
+
 export async function tools(){
   const port = process.env.PORT; if (!port) return [F('info', 'world', 'The zoomed-out realm map check was not run (serve the folder and set PORT to include it).', 'tools/realmholes292.cjs')];
   try { execSync(`curl -s -f -o /dev/null http://localhost:${port}/src/main.js`, {timeout: 3000}); } catch (e){ return [F('info', 'world', `No game server on port ${port}: the zoomed-out realm map check was not run.`, 'tools/realmholes292.cjs')]; }
@@ -61,4 +81,4 @@ export async function tools(){
   const L = txt.trim().split('\n').filter(l => /^FAIL/.test(l));
   return L.length ? L.slice(0, 8).map(l => F('error', 'world', `zoomed-out realm map: ${l.replace(/^FAIL /, '')}`, 'tools/realmholes292.cjs', 'Never let go of a chunk in view.')) : [F('error', 'world', `the zoomed-out realm map check did not finish: ${txt.trim().split('\n').slice(-2).join(' ')}`, 'tools/realmholes292.cjs')]; }
 
-if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await statics(), ...await fills(), ...await edges(), ...await tools()]; for (const f of r) console.log(`${f.sev.padEnd(5)} ${f.text}  [${f.where}]`); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'ok'); }
+if (import.meta.url === `file://${process.argv[1]}`){ const r = [...await statics(), ...await fills(), ...await edges(), ...await rest(), ...await tools()]; for (const f of r) console.log(`${f.sev.padEnd(5)} ${f.text}  [${f.where}]`); console.log(r.filter(f => f.sev === 'error').length ? 'FAIL' : 'ok'); }
