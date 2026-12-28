@@ -129,12 +129,13 @@ export async function warchest(){
   return out;
 }
 
-export async function sim({quick} = {}){
+/* the guilds raided by hand and those the Steward raids for are two checks (453: each raid is up to four whole fights, and the four guilds one after another came near the limit on a slow machine): by, 'hand' or 'steward' */
+export async function sim({quick, by} = {}){
   const out = [], err = (t, w) => out.push(F('error', NAME, t, w || 'src/sim/warband.js')), info = t => out.push(F('info', NAME, t, 'tools/police/raid276.mjs'));
   const { player } = await imp('tools/police/raid276lib.mjs'), Ct = await imp('src/sim/continuity.js'), Wb = await imp('src/sim/warband.js'), Re = await imp('src/sim/realm.js'), VA = await imp('src/sim/vault.js');
   const { DAY, HOUR } = Re; let raids = 0, won = 0, onUs = 0;
   const cases = quick ? [[4100, 'hand'], [5200, 'steward']] : [[4100, 'hand'], [5200, 'hand'], [6300, 'steward'], [7400, 'steward']];
-  for (const [seed, mode] of cases){
+  for (const [seed, mode] of cases){ if (by && by !== mode) continue;
     const P = await player(seed, 34, mode), {g} = P, where = d => `seed ${seed} (${mode}), day ${d}`; let prev = Ct.snapshot(g), logN = 0;
     const days = quick ? 14 : 24;
     for (let d = 0; d < days; d++) for (let h = 0; h < 24; h++){
@@ -159,7 +160,7 @@ export async function sim({quick} = {}){
     }
     if (!g.realm.war.log.length && mode === 'hand') err(`No raid was ridden in ${days} days by hand (seed ${seed}).`);
   }
-  if (!raids) err('No raid on a rival\'s hall was played.');
+  if (!raids && by !== 'steward') err('No raid on a rival\'s hall was played.');
   info(`${raids} raids on rival halls, ${won} won; the last guild raided by rivals ${onUs} times.`);
   return out;
 }
