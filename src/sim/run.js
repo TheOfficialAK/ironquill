@@ -2300,7 +2300,7 @@ function shotSpot(run, h, tgt, rg){
 function bruiserPick(run, h, list){
   const T = run.heroes.find(q => isTank(q) && q.alive && !q.downed), near = f => T && dist(T, f) < 3.5 ? 2.5 : 0;      // beside the tank, where the foes are already turned away from her
   const sc = f => dist(h, f) - near(f) - .8*list.filter(o => o !== f && dist(o, f) < 1.6).length - (f.target && f.target.team === h.team && !isFront(f.target) && dist(f, f.target) < 2.2 ? 2 : 0) - (f.kit ? 1 : 0);
-  return list.slice().sort((a, b) => sc(a) - sc(b))[0];
+  let best, low = Infinity; for (const f of list){ const q = sc(f); if (best === undefined || q < low){ best = f; low = q; } } return best;      /* (each foe weighed once: a hall full of them was weighed at every step of a sort, 455) */
 }
 /* the leap: from a distance, up and onto the foe (it takes half a second in the air, drawn as an arc), then the shockwave */
 /* a sudden move (a charge, a leap in or back) only to a spot a hero could walk to about as directly (iq-m5-116): the line
@@ -3665,7 +3665,7 @@ function bossDown(run, f){
   if (f.lt && run.raid) return void logLine(run, `${f.name} falls.`, 'gold');
   if (f.misfit) return void denWon(run, f);      /* (sim/misfit.js: no lieutenant, its hoard its own) */
   if (f.lt){ const more = run.foes.some(o => o.alive && o.lt && o !== f); logLine(run, f.redLt && !run.red ? `${f.name} falls${more ? ', and the other fights on alone' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : f.redLt ? `${f.name}, swollen by the rift, falls${more ? '' : run.floorIdx < run.floors - 1 ? '. The way down is clear' : ''}.` : more && (run.red || isHard(run.where)) ? `${f.name} falls. One more holds the way.` : `${f.name} falls. The way down is clear.`, 'gold'); if (!f.redLt || run.red){ const gg = Math.round((300 + 150*run.floorIdx)*run.gs); run.gold += gg; run.events.push({type: 'gold', x: f.x, y: f.y, n: gg}); }
-    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, f.redLt && run.red ? [['leg', .3], ['exa', 1]] : [['leg', .3], ['exa', .5], ['epi', 1]]))); }      /* (a Red Rift's own lieutenant: exalted or better, one rank over any other's, sim/redrift.js) */
+    const L = leader(run) || standing(run)[0]; if (L) obtain(run, L, newItem(run, lootRarity(run, run.red && f.redLt ? [['leg', .3], ['exa', 1]] : [['leg', .3], ['exa', .5], ['epi', 1]]))); }      /* (a Red Rift's own lieutenant: exalted or better, one rank over any other's, sim/redrift.js) */
 }
 function cageStep(run, c){
   const h = run.heroes.find(q => q.id === c.holds);
