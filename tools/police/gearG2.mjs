@@ -48,8 +48,8 @@ export async function data(){
       if (v.length < 2) continue; const mx = Math.max(...v.map(q => q[1])), mn = Math.min(...v.map(q => q[1])), k = mx/mn - 1; sp.push(`${cls} ${(k*100).toFixed(1)}%`);
       if (k > .05 + 1e-9) out.push(F('error', A, `${cls}: damage a second differs by ${(k*100).toFixed(1)}% across the off-hand pieces (${v.map(([b, d]) => b + ' ' + d.toFixed(1)).join(', ')}).`, 'src/sim/bases.js')); }
     out.push(F('info', A, `Damage a second across each calling's off-hand pieces: ${sp.join(', ')}.`, 'src/sim/bases.js')); }
-  // a master's strength is its own (453, the user: "it's all about gear and stats"): the same whoever comes; a test run without a site still matches the party
-  { const mk = (boost, level) => Run.newRun({seed: 1704, level, grade: 5, floors: 1, gearBoost: boost}), hp = run => { const f = run.foes.find(q => q.boss || q.kit); return f ? f.maxHp : 0; };
+  // a master's strength is its own (453, the user: "it's all about gear and stats"): the same whoever comes on a contract of the guild's; a test run without a guild still matches the party
+  { const mk = (boost, level) => Run.newRun({seed: 1704, level, grade: 5, floors: 1, gearBoost: boost, guild: {heroes: {}}}), hp = run => { const f = run.foes.find(q => q.boss || q.kit); return f ? f.maxHp : 0; };
     const A1 = mk(.8, 50), B1 = mk(1.6, 50); if (!hp(A1) || hp(A1) !== hp(B1)) out.push(F('error', A, `A master grew with the party's kit (${hp(A1)} against a poor one, ${hp(B1)} against a fine one).`, 'src/sim/run.js foeStrength'));
     if (!(Run.partyKit(B1).off > Run.partyKit(A1).off*1.5)) out.push(F('error', A, 'A finer kit does not read finer.', 'src/sim/run.js partyKit'));
     const t0 = hp(Run.newRun({seed: 1705, floors: 1})), t1 = hp(Run.newRun({seed: 1705, floors: 1, gearBoost: 1.4})); if (!(t1 > t0)) out.push(F('error', A, 'A test run without a site no longer matches its party: test runs keep the M1 tuning.', 'src/sim/run.js ownStrength')); }
