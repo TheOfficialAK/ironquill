@@ -322,9 +322,15 @@ for (const k of USE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1
 /* the poses sat on a seat (view/seating.js: a sitter is drawn at the hip, its back turned or not) */
 export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit', 'dicesit', 'talksit', 'warmsit', 'soaksit', 'pipesit', 'cardsit', 'laughsit', 'chucklesit', 'nodsit', 'shakesit', 'slumpsit', 'flingsit']);
 /* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
-export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul'};
+/* small things that go wrong at the hall (28 Dec, view/mishaps.js): a cloth flapped at a smoking pot, bread carried round on
+   a board, a pail or a scoop of flour crept along with and tipped, a snowball held behind and thrown */
+const MIS_POSES = {flap: [{ar: [-2.2, 1, -2], bk: [0, -1], tool: 'cloth'}, {ar: [-1.5, 3, -1], bk: [1, 0], hd: [1, 0], tool: 'cloth'}, {ar: [-.7, 4, 0], bk: [2, 1], hd: [1, 1], tool: 'cloth'}, {ar: [-1.4, 3, -1], bk: [1, 0], hd: [0, 0], tool: 'cloth'}],
+  board: [{ar: [-.35, 3, -5], tool: 'board'}], pail: [{ar: [-.2, 1, 1], hd: [1, 1], bk: [1, 1], tool: 'pail'}], scoop: [{ar: [-.9, 1, 0], hd: [1, 1], bk: [1, 1], tool: 'scoop'}], snowball: [{ar: [.7, -1, 0], hd: [1, 1], bk: [1, 1], tool: 'snowball'}],
+  tip: [{ar: [-2.5, 2, -3], bk: [-1, -1], up: 1, tool: 'pail'}], lob: [{ar: [-1.2, 4, -1], bk: [3, 1], hd: [2, 1]}]};
+for (const k in MIS_POSES) CYCLES[k] = MIS_POSES[k].map(f => Object.assign({stow: 1}, f));
+export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', board: 'board', pail: 'pail', scoop: 'scoop', snowball: 'snowball'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
-export const WORK_RATE = {laugh: 1.15, laughsit: 1.15, chuckle: 2.6, chucklesit: 2.6, nod: 1.5, nodsit: 1.5, shake: 1.5, shakesit: 1.5, slump: .16, slumpsit: .16, fold: .26, fling: 1.3, flingsit: 1.3, pat: 1.6, hug: .4, spring: 1.6, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
+export const WORK_RATE = {flap: 2.1, laugh: 1.15, laughsit: 1.15, chuckle: 2.6, chucklesit: 2.6, nod: 1.5, nodsit: 1.5, shake: 1.5, shakesit: 1.5, slump: .16, slumpsit: .16, fold: .26, fling: 1.3, flingsit: 1.3, pat: 1.6, hug: .4, spring: 1.6, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
   preside: .1, brood: .16, invoke: .22, scry: .18, gnaw: .5, wind: .2, abase: .16, offer: .2, attend: .2, heed: 1.3, huddle: 1.1, doze: .16,
   yawn: .36, stretch: .31, shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
@@ -346,7 +352,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   yawn: 'yawn', stretch: 'stretch', shift: 'shift', sway: 'sway', chant: 'chant', mutter: 'mutter', tend: 'tend',
   // 446 (view/lairlife.js): a master in its lair and those about it
   preside: 'preside', brood: 'brood', invoke: 'invoke', scry: 'scry', gnaw: 'gnaw', wind: 'wind', abase: 'abase', offer: 'offer', attend: 'attend', heed: 'heed', huddle: 'huddle'};
-for (const k of FELT_POSES) WORK_POSE[k] = k;
+for (const k of FELT_POSES) WORK_POSE[k] = k; for (const k in MIS_POSES) WORK_POSE[k] = k;
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */

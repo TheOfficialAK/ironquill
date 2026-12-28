@@ -13,7 +13,7 @@ import { warmth, warmIn } from '../sim/fellows.js';
 import { hasTrait } from '../sim/people.js';
 import { isBrute } from './herolook.js';
 const TONES = [
-  ['funny', /^(joke|word\.play|life\.(clumsy|trick)|three\.(tease|daft)|love\.tease|insult\.fond|game\.|riddle|nick\.name|friend\.odds|sleep\.snore|argue\.(won|daft)|lie\.told|singing\.bad|fight\.daft)/],
+  ['funny', /^(now\.(burnt|prank|bet)|joke|word\.play|life\.(clumsy|trick)|three\.(tease|daft)|love\.tease|insult\.fond|game\.|riddle|nick\.name|friend\.odds|sleep\.snore|argue\.(won|daft)|lie\.told|singing\.bad|fight\.daft)/],
   ['sad', /^(guild\.(lost|raidlost|downed)|mood\.low|low\.mood|love\.old|life\.(lost|health)|lately\.(hurt|sulk)|now\.(hurt|bothhurt|scar)|kin\.none|kin\.miss|home\.miss|death\.|after\.shaky|hurt\.(now|other)|down\.now|fell\.after|shaken\.|scars|worry\.|people\.lost|odds\.sharp)/],
   ['warm', /^(guild\.(coback|won|raidwon|huntwon)|friend\.(kind|close|know|old)|lately\.(mended|compliment|friend)|now\.mended|life\.(sorry|old\.friend|good)|three\.(kind|help)|compliment|after\.(fight|thanks)|got\.up|saved\.one|say\.sorry|boss\.down|founders\.old|love\.sweet|odds\.thaw)/],
   ['cross', /^(three\.argue|life\.scold|argue\.|food\.argue|after\.blame|money\.lent|meets\.cold|met\.cold|callers\.cold|lately\.rival)/]];

@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { drawMis, misParts, MIS_LIFE } from './mishaps.js';
 import { gmark, SHED, COUNT } from './frameguard.js';      // the frame guard's layers and what it sheds (iq-m5-405)
 import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
@@ -780,6 +781,7 @@ export class WorldView {
       else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
       else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, fx: e.fx, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : PHX_LIFE.has([].concat(e.fx || [])[0]) ? FOE_FX[[].concat(e.fx)[0]].life : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
       else if (e.type === 'puff'){ const parts = []; for (let i = 0; i < 3; i++) parts.push([(Math.random() - .3)*.8, Math.random()*.4, Math.random()]); this.fx.push({k: 'puff', x: e.x, y: e.y, z: e.z || 20, dx: e.dx || 0, t: 0, life: 1.6, parts}); }      // a pipe's smoke (iq-m5-168, view/hallmap.js)
+      else if (e.type === 'mis') this.fx.push(Object.assign({}, e, {k: 'mis', d: e.k, t: 0, life: MIS_LIFE[e.kind], parts: misParts(e.kind)}));      /* small mishaps at the hall (28 Dec, view/mishaps.js) */
       else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
       else if (e.type === 'roll' && (e.kind === 'save' || e.ok || e.word)){
         // the d20 shows above the hero: the roll, then what came of it
@@ -2096,6 +2098,7 @@ export class WorldView {
       else if (f.k === 'dust' || f.k === 'rise'){ const [x, y] = S(f.x, f.y);
         for (const [vx, vy, c] of f.parts){ const r0 = 3 + k*6 + c*3; g.globalAlpha = (1 - k)*.45; g.fillStyle = f.k === 'rise' ? '#d8d0bc' : '#a8a2ae'; g.beginPath(); g.ellipse(x + vx*k*14, y - 4 + vy*k*10 - k*6, r0, r0*.6, 0, 0, 7); g.fill(); }
         g.globalAlpha = 1; }
+      else if (f.k === 'mis') drawMis(g, f, S);
       else if (f.k === 'puff'){ const [x, y] = S(f.x, f.y);      // a pipe's smoke: three small wisps rising from the bowl, growing and fading, drifting with the air
         for (const [vx, vy, c] of f.parts){ const tt = Math.max(0, k - c*.25); if (tt <= 0) continue; const r0 = .8 + tt*1.8; g.globalAlpha = (1 - tt)*.5; g.fillStyle = c < .5 ? '#cfc8ba' : '#b8b2a8';
           g.fillRect(Math.round(x + f.dx + vx*tt*7 + Math.sin(tt*5 + c*6)*1.2 - r0/2), Math.round(y - f.z - tt*11 - vy*3 - r0/2), Math.max(1, Math.round(r0)), Math.max(1, Math.round(r0*.8))); }
