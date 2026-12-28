@@ -153,17 +153,32 @@ export async function squads(){
   return out; }
 const heads = (q, n) => q.members.includes(n);
 
+/* a squad's whole trip walked from its start to its end, a quarter of an hour at a time: what is wrong with it, or null */
+export function roadFault(RV, q, T, HOUR){ let f = 0, seen = ''; const say = {out: 'o', in: 'i', back: 'b'};
+  if ((T.hold || 0) > RV.PULL.rest) return 'waits too long at the mouth';
+  for (let t = T.start + 1; t < T.end; t += HOUR/4){ const a = RV.rivalAt({clock: t}, q, T); if (!a) return 'is nowhere on its own trip'; const k = say[a.phase], at = a.phase === 'in' ? 1 : a.phase === 'back' ? 1 - a.f : a.f; if (seen.slice(-1) !== k) seen += k;
+    if (Math.abs(at - f) > .3/Math.max(1, T.travel) + .002) return `jumps on its road (${f.toFixed(2)} to ${at.toFixed(2)})`; f = at; }
+  return seen !== 'oib' ? `does not go out, in and home (${seen})` : f > .3/Math.max(1, T.travel) + .002 ? 'never gets home' : null; }
+/* the canary: a squad whose way home is reckoned as if it had never rested at the mouth must be caught, and a sound one passed */
+export async function roadCanary(){ const RV = await imp('src/sim/rivals.js'), TR = await imp('src/sim/travel.js'), {HOUR} = await imp('src/sim/realm.js'), start = 1000*HOUR, trip = hold => { const oh = TR.nightLegs(9, TR.hourOfClock(start)).hours, ih = 2.4, at = start + (oh + 5 + ih)*HOUR; return {site: 'x', start, oh, ih, hold: 5, travel: 9, squad: true, end: at + TR.nightLegs(9, TR.hourOfClock(at)).hours*HOUR - (5 - hold)*HOUR}; };
+  if (roadFault(RV, {}, trip(5), HOUR)) return `a sound trip was called broken (${roadFault(RV, {}, trip(5), HOUR)})`;
+  return roadFault(RV, {}, trip(0), HOUR) ? null : 'a way home cut short by the rest at the mouth was not caught'; }
 export async function rivals({guilds = 2, days = 90} = {}){
-  const out = [], at = 'src/sim/rivals.js pullTo', RV = await imp('src/sim/rivals.js'); let pulled = 0, breaks = 0, two = 0, ex = '';
-  for (let k = 0; k < guilds || (!pulled && k < guilds + 3); k++){ const {g, advance, M} = await player(6127 + k*1000);      /* (a guild no rival is drawn after in its days: the next guild is tried, the case is the pull, not the luck; iq-m5-260) */ let prev = M.Ct.snapshot(g); const seen = new Set();
-    for (let h = 0; h < days*24; h++){ const p0 = (g.realm.rivals || {}).pulled || 0; advance(M.Re.HOUR);
+  const out = [], at = 'src/sim/rivals.js pullTo', RV = await imp('src/sim/rivals.js'); let pulled = 0, squads = 0, breaks = 0, two = 0, ex = '';
+  for (let k = 0; k < guilds || ((!pulled || !squads) && k < guilds + 3); k++){ const {g, advance, M} = await player(6127 + k*1000);      /* (a guild no rival is drawn after in its days: the next guild is tried, the case is the pull, not the luck; iq-m5-260) */ let prev = M.Ct.snapshot(g); const seen = new Set();
+    for (let h = 0; h < days*24; h++){ const p0 = (g.realm.rivals || {}).pulled || 0, o0 = (g.realm.rivals || {}).pulledOut || 0, was = new Set((((g.realm.rivals || {}).list) || []).flatMap(q => RV.tripsOf(q))); advance(M.Re.HOUR);
       for (const b of M.Ct.continuity(g, prev)) if (/rival|guild/i.test(b.text)){ breaks++; ex = ex || b.text; } prev = M.Ct.snapshot(g);
       if (((g.realm.rivals || {}).pulled || 0) > p0){ const T = g.realm.trip, on = g.realm.rivals.list.filter(q => q.alive && q.trip && T && q.trip.site === T.site);
-        for (const q of on){ if (seen.has(q.trip)) continue; seen.add(q.trip); const a = RV.rivalAt(g, q); if (a && a.phase === 'in' && q.trip.oh > 0){ breaks++; ex = ex || `${q.name} inside the moment it set out`; } } } }
-    pulled += (g.realm.rivals || {}).pulled || 0; }
+        for (const q of on){ if (seen.has(q.trip)) continue; seen.add(q.trip); const a = RV.rivalAt(g, q); if (a && a.phase === 'in' && q.trip.oh > 0){ breaks++; ex = ex || `${q.name} inside the moment it set out`; } } }
+      /* and their squads (28 Dec): out by their own road from home, a short rest at the mouth when early, in, and home again with no jump; nobody else's party already bound to be inside when the Company is due */
+      if (((g.realm.rivals || {}).pulledOut || 0) > o0) for (const [q, T] of g.realm.rivals.list.filter(q => q.alive).flatMap(q => (q.out || []).filter(T => !was.has(T)).map(T => [q, T]))){
+        const say = roadFault(RV, q, T, M.Re.HOUR); if (say){ breaks++; ex = ex || `a squad of ${q.name} ${say}`; }
+        if (T.hold){ const due = RV.tripIn(T) + T.ih/2*M.Re.HOUR; if (g.realm.rivals.list.some(o => o.alive && RV.tripsOf(o).some(z => was.has(z) && z.site === T.site && RV.tripIn(z) <= due && due < RV.tripOut(z)))){ breaks++; ex = ex || `a squad of ${q.name} drawn where another party would be inside`; } } } }
+    pulled += (g.realm.rivals || {}).pulled || 0; squads += (g.realm.rivals || {}).pulledOut || 0; }
   if (breaks) out.push(F('error', 'rivals', `A rival party drawn to the Company's dungeon broke continuity (${ex}).`, at, 'Nobody appears anywhere without travelling there.'));
   if (!pulled) out.push(setupFail('rivals', `No rival guild was drawn to the Company's dungeon in ${guilds + 3} guilds' ${days} days.`, at));
-  out.push(F('info', 'rivals', `${guilds} guilds, ${days} days: ${pulled} rival parties set out for the Company's dungeon, each from its own home along the roads.`, at));
+  if (!squads) out.push(setupFail('rivals', `No rival guild's squad was drawn to the Company's dungeon in ${guilds + 3} guilds' ${days} days.`, at));
+  out.push(F('info', 'rivals', `${guilds} guilds, ${days} days: ${pulled} rival parties and ${squads} of their squads set out for the Company's dungeon, each from its own home along the roads.`, at));
   return out; }
 
 if (import.meta.url === `file://${process.argv[1]}`){

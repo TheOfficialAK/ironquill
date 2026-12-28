@@ -19,7 +19,9 @@ import { WALK_PX } from './world.js';
 import { SITES, unheard, GRADES, RANKS, rankIndex, gradeTop, xpNeed, perLevel, powerAt, levelFactor, renownFor, renownLoss, lossFrom, entrances, entState, siteById, dayNo, DAY, HOUR, NODES, route, gradeOfLevel, roman } from './realm.js';
 import { earn, spend } from './ledger.js';
 import { dateWord } from './calendar.js';
-import { nightLegs, legAt, hourOfClock } from './travel.js';
+import { nightLegs, withNights, legAt, hourOfClock } from './travel.js';
+import { nextStop, stewardPreview, pathBetween } from './company.js';      // where the Company is bound next (pullOut)
+import { readyFor } from './trip.js';
 import { wallThread, wallEvents } from './wall.js';
 import { startLoan, LOAN_TUNE } from './loans.js';
 import { postAsk, answerFinder, charterFinder, FINDER } from './finder.js';      // the Party Finder: the old request for a hero is an ask for a hand on a real run (iq-m5-211, D1)      // a hero lent to another guild goes there and back (iq-m5-144; watched through sim/beyond.js)
@@ -75,6 +77,7 @@ export const standWord = v => STAND.find(([t]) => v < t)[1];
 /* one in-game hour of the realm's other guilds */
 export function rivalsHour(g){
   const R = g.realm; if (!R.rivals) freshRivals(R);
+  AIM = undefined;
   const day = dayNo(g), hour = Math.floor(((g.clock || 0) % DAY) / HOUR), r = rng(hashSeed('rivhour', (g.clock / HOUR) | 0, R.seed));
   const bound = new Set(((R.together || {}).room || []).filter(L => L.k === 'joint' && (L.host === 'us' || (L.ours || {}).company)).flatMap(L => [L.host, L.partner].concat((L.guests || []).map(x => x.id))));
   for (const q of R.rivals.list){ if (!q.alive) continue;
@@ -153,15 +156,16 @@ function moreOut(g, q, r){
   if (out.length >= SQUADS.free && !P.some(h => h.lv >= SQUADS.captain)) return;
   const R = g.realm, taken = new Set(); for (const o of R.rivals.list) if (o.alive) for (const T of tripsOf(o)) taken.add(T.site);      /* (the work nobody has first; where all of it near their level is taken, they go in after the others) */
   const top = reach(q, P), fits = sitesFor(g, q, P), free = fits.filter(s => !taken.has(s.id) && s.level >= top - SQUADS.near), near = nearestTo(free.length ? free : fits, top); if (!near.length) return;
-  const s = near[Math.min(near.length - 1, r.int(0, 2))], travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX), ih = GRADES[s.grade].floors*.6;
-  const oL = nightLegs(travel, hourOfClock(g.clock)); if (!inTime(s, g.clock + (oL.hours + ih)*HOUR)) return;
-  const bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + ih)*HOUR)), T = {site: s.id, ent: r.pick(entrances(s)).k, start: g.clock, end: g.clock + (oL.hours + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, squad: true};      /* (from home and back to it, its nights on the road worked out when it is looked at: roadLegs) */
+  let s = near[Math.min(near.length - 1, r.int(0, 2))], travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX), ih = GRADES[s.grade].floors*.6, hold = 0;
+  { const pl = pullOut(g, q, fits, s, travel*2 + ih); if (pl){ s = pl.s; hold = pl.hold; travel = Math.max(1, plen(route(q.home, s.node)) / WALK_PX); ih = GRADES[s.grade].floors*.6; } }
+  const oL = nightLegs(travel, hourOfClock(g.clock)); if (!inTime(s, g.clock + (oL.hours + hold + ih)*HOUR)) return;
+  const bL = nightLegs(travel, hourOfClock(g.clock + (oL.hours + hold + ih)*HOUR)), T = {site: s.id, ent: r.pick(entrances(s)).k, start: g.clock, end: g.clock + (oL.hours + hold + ih + bL.hours)*HOUR, travel, oh: oL.hours, ih, squad: true}; if (hold) T.hold = hold;      /* (from home and back to it, its nights on the road worked out when it is looked at: roadLegs) */
   crew(q, T, P); (q.out = out).push(T);
 }
 /* the pull towards the Company's dungeon (iq-m5-127): the site the Company is walking to for a contract, when it is fit
    work for this guild, nobody else's party is bound there, the guild's own roll (its own stream, PULL.p) says yes, and
    setting out this hour has its party inside when the Company arrives; else null */
-export const PULL = {p: .5, early: .15};      // early: the share of their time inside that may still be left when the Company arrives (in before the Company, out after it)
+export const PULL = {p: .5, early: .15, rest: 8};      // early: the share of their time inside that may still be left when the Company arrives (in before the Company, out after it); rest: the hours a squad there early may rest at the mouth before it goes in
 function pullTo(g, q, cands){
   const R = g.realm, T = R.trip; if (!T || T.kind !== 'contract' || T.phase !== 'out' || !T.site || T.quest) return null;
   const cs = cands.find(x => x.id === T.site); if (!cs) return null;
@@ -172,10 +176,32 @@ function pullTo(g, q, cands){
   if (!(inAt <= T.end && T.end < outAt)) return null;
   R.rivals.pulled = (R.rivals.pulled || 0) + 1; return cs;
 }
+/* and one of their squads (28 Dec, the user, asked whether some should head for the Company's dungeon too: "yes"). moreOut
+   sends them to the work nobody has, so away from the Company, whose walks are too short for most to come after it: a squad
+   goes by where the Company is bound next, known while it still rests. Only for work as good as its own pick (no lower a
+   grade or level) that keeps it out no longer, from home by the roads like any trip, a rest at the mouth when it is
+   there early, and only when no other guild's party would be inside by then. {s, hold} or null */
+function pullOut(g, q, fits, s, away){
+  const R = g.realm, A = companyAim(g), cs = A && fits.find(x => x.id === A.id); if (!cs || cs.grade < s.grade || cs.level < s.level) return null;
+  const travel = Math.max(1, plen(route(q.home, cs.node)) / WALK_PX), ih = GRADES[cs.grade].floors*.6, spare = (A.at - g.clock)/HOUR - nightLegs(travel, hourOfClock(g.clock)).hours, hold = Math.max(0, spare - ih/2);
+  if (spare < 0 || hold > PULL.rest || travel*2 + hold + ih > away) return null;
+  if (R.rivals.list.some(o => o.alive && tripsOf(o).some(T => T.site === cs.id && tripIn(T) <= A.at && A.at < tripIn(T) + (T.ih || 0)*HOUR))) return null;
+  R.rivals.pulledOut = (R.rivals.pulledOut || 0) + 1; return {s: cs, hold};
+}
+/* the dungeon the Company is bound for and when it should be there: on its way, or resting with its next stop chosen, by
+   you or by the Steward (never a quest's own). Read once an hour, when somebody asks */
+let AIM;
+function companyAim(g){ if (AIM !== undefined) return AIM; const T = g.realm.trip; AIM = null; if (!T || T.quest) return AIM;
+  if (T.phase === 'out') return AIM = T.kind === 'contract' && T.site ? {id: T.site, at: T.end} : null;
+  if (T.phase !== 'home') return AIM;
+  const N = nextStop(g), P = N ? null : stewardPreview(g), id = N ? !N.quest && N.place : P && !P.stay && P.place; if (!id || !siteById(id)) return AIM;
+  const from = T.place || 'hall', at = Math.max(g.clock, readyFor(g, T));
+  return AIM = {id, at: at + withNights(pathBetween(from, id, g), hourOfClock(at)).hours*HOUR};
+}
 const plen = p => { let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l; };
 /* where a rival party is on its trip: 'out' and 'back' on the road, 'in' at the dungeon */
 /* a squad's nights on the road, the same every time from its start (kept off the save: two hundred of them doubled it) */
-function roadLegs(T){ if (T.lo) return T; if (!T._legs) Object.defineProperty(T, '_legs', {value: {lo: nightLegs(T.travel, hourOfClock(T.start)).legs, lb: nightLegs(T.travel, hourOfClock(T.start + (T.oh + T.ih)*HOUR)).legs}, writable: true, enumerable: false, configurable: true}); return T._legs; }
+function roadLegs(T){ if (T.lo) return T; if (!T._legs) Object.defineProperty(T, '_legs', {value: {lo: nightLegs(T.travel, hourOfClock(T.start)).legs, lb: nightLegs(T.travel, hourOfClock(T.start + (T.oh + (T.hold || 0) + T.ih)*HOUR)).legs}, writable: true, enumerable: false, configurable: true}); return T._legs; }
 export function rivalAt(g, q, T = q.trip){ if (!T) return null;
   if (T.rc != null){ const t = ((g.clock || 0) - T.start)/HOUR; if (t >= T.rc) return {phase: 'back', f: 1 - T.rcF + T.rcF*Math.min(1, (t - T.rc)/Math.max(.01, T.rc)), mode: T.rcM}; }      // turned back on the road (sim/warband.js rivalCall)
   if (T.oh != null){ const t = ((g.clock || 0) - T.start)/HOUR, hold = T.hold || 0, bh = (T.end - T.start)/HOUR - T.oh - hold - T.ih;      // f: the share of the road covered; mode 'camp' at night
