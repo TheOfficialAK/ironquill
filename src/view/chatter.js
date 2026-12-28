@@ -36,7 +36,7 @@ export function remark(S, dt, people, same){ if ((S.rmk = (S.rmk == null ? 1 : S
   const A = draw(can); turnTo(A.w, A.to); turnTo(A.to, A.w); return {w: A.w, to: A.to || null}; }
 /* and on their own, quiet: somebody stood with nothing in hand shifts, stretches, yawns (the more by night) or looks about,
    once in a while, over whatever way they stand (anim.lone, view/rig.js; no picture that is not kept) */
-export const LONE = {shift: 8, stretch: 3.2, yawn: 2.8, look: 4.5, slump: 9, spring: 1.9};
+export const LONE = {shift: 8, stretch: 3.2, yawn: 2.8, look: 4.5, slump: 9, fold: 11, spring: 1.9};
 function alone(w, dt, night, g){ const a = w.anim; if (w.seated || walks(w) || a.work && a.work !== 'look'){ a.lone = null; return; }
   if ((w.loneT = (w.loneT == null ? rnd([1, 14]) : w.loneT) - dt) > 0) return; if (a.lone){ a.lone = null; w.loneT = rnd([5, 20]); return; }
   const full = w.carryDraw || w.gear && w.gear.weapon && !w.armsOff, r = full ? .55 + Math.random()*.45 : Math.random(); /* (a weapon in hand or on the shoulder stays there: they shift and look about) */ a.lone = lonely(moodOf(w, g)) || (r < (night ? .4 : .14) ? 'yawn' : r < (night ? .55 : .34) ? 'stretch' : r < .75 ? 'shift' : 'look'); w.loneT = LONE[a.lone]; }

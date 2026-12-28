@@ -8166,6 +8166,7 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **By mood:** a hero low in spirits hangs their head on their own and as they walk; one in high spirits bounces on their toes.
 - **Coming home:** a close friend at their ease leaves what they were at, walks over and holds them (`hallmap.js welcome`), once a homecoming, never in hard rain or a raid.
 - **In a dungeon:** the party by its own talk, in lulls and stood still (`bodytalk.js inside`), and after a win, two stood close hold each other (`lairlife.js wonPose`).
-- **Arms free:** whoever hugs has their weapon slung well behind them (`sl` in the pose), so it never covers the other.
+- **Arms free:** whoever hugs has their weapon slung behind them (`sl` in the pose) and their shield set down at the heel (`ob`), stood far enough apart (`HUG.side`) that both outlines are seen at the usual zoom.
+- **Sulking:** the back turned on whoever it was, the head down, the arms folded over the chest (`fold`, drawn in `rig.js` in the wearer's own sleeve and hand colours), a foot swung at a pebble now and then (`peb`); after cross words, and now and then in a low mood.
 - **What it touches:** the view alone. No stat, no bond, nothing in the save, no words; who is close is read from `sim/fellows.js` as the talk reads it. Two to four frames a pose, `lean` bending a figure at the hip row by row.
 - **Check:** `tools/police/bodytalk460.mjs` (each scene by name: `node tools/police/bodytalk460.mjs 100 supper`) and its canary.

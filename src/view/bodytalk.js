@@ -21,8 +21,8 @@ export const toneOf = (topic, grave) => { const k = (TONES.find(([, r]) => r.tes
 /* how long each lasts (s), how near its other one must be (tiles), whether it is done sat down too, and by one who has a
    weapon in hand (it stays there) */
 export const FELT = {laugh: {t: [1.7, 3.1], sit: 1}, chuckle: {t: [1.1, 2], sit: 1, armed: 1}, nod: {t: [.9, 1.5], sit: 1, armed: 1}, shake: {t: [1, 1.7], sit: 1, armed: 1}, slump: {t: [4, 9], sit: 1, armed: 1},
-  fold: {t: [4, 8]}, fling: {t: [1.1, 1.8], sit: 1}, pat: {t: [1.4, 2.2], near: 1.3}, hug: {t: [2.2, 3.4], near: .75}, spring: {t: [1.2, 2.2], armed: 1}};
-export const HUG = {reach: 2.4, side: .46, sp: 1.15, max: 3, home: 150, close: .6, far: 16};      /* reach: how near two must be for one to step in; side: where they stop, either side of the middle; home: game seconds a homecoming is news */
+  fold: {t: [6, 11]}, fling: {t: [1.1, 1.8], sit: 1}, pat: {t: [1.4, 2.2], near: 1.3}, hug: {t: [2.4, 3.8], near: .95}, spring: {t: [1.2, 2.2], armed: 1}};
+export const HUG = {reach: 2.4, side: .59, sp: 1.15, max: 3, home: 150, close: .6, far: 16};      /* reach: how near two must be for one to step in; side: where they stop, either side of the middle; home: game seconds a homecoming is news */
 const rnd = ([a, b]) => a + Math.random()*(b - a), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), walks = w => !!(w.path && w.path.length);
 const armed = w => !!(w.carryDraw || w.gear && w.gear.weapon && !w.armsOff) && !/^(talk|sip|eat|toast|warm|hold)/.test(w.anim.work || '');      /* (one who talks with their hands has slung it already) */
 /* whether w can be seen to feel anything now: up, still, and with nothing in hand that would stop for it */
@@ -38,7 +38,7 @@ export function feel(tone, w, others, last, g){
   if (tone === 'funny'){ if (last || k < .22) for (const o of others) if (Math.random() < .82*temper(g, o).sour) put(o, Math.random() < .7 ? 'laugh' : 'chuckle', .4 + Math.random()*.7); else if (last && Math.random() < .5) put(o, 'shake', .5); if (last && k < .45*T.sour) put(w, 'chuckle', 1 + Math.random()*.6); return; }
   if (tone === 'sad'){ if (k < .55) put(w, 'slump'); const o = others[0]; if (!o) return; if (last && comfort(w, o, g, .4)) return; if (Math.random() < .35) put(o, Math.random() < .6 ? 'nod' : 'slump', .8); return; }
   if (tone === 'warm'){ const o = others[0]; if (last && o && comfort(o, w, g, .22)) return; for (const q of others) if (Math.random() < .4) put(q, 'nod', .5 + Math.random()*.6); return; }
-  if (tone === 'cross'){ if (k < .5) put(w, 'fling'); for (const o of others) if (Math.random() < .55) put(o, Math.random() < .55 ? 'fold' : 'shake', .3 + Math.random()*.6); return; }
+  if (tone === 'cross'){ if (k < .5) put(w, 'fling'); for (const o of others) if (Math.random() < .55){ const sulk = Math.random() < .55; if (put(o, sulk ? 'fold' : 'shake', .3 + Math.random()*.6) && sulk) o.feltN.from = w; } return; }
   if (k < .1) put(w, 'fling', .3); for (const o of others) if (Math.random() < .3) put(o, Math.random() < .84 ? 'nod' : 'shake', .6 + Math.random()*.8); }
 /* b holds a, or lays a hand on their shoulder: only somebody they are close to is held */
 function comfort(a, b, g, p){ if (!free(a) || !free(b) || a.seated || b.seated) return false; const c = close(g, a, b), d = far(a, b);
@@ -59,7 +59,7 @@ export function feelStep(ws, dt, open){
         if (!H.still && m > .06){ const nx = m <= st ? tx : w.x + dx/m*st, ny = m <= st ? ty : w.y + dy/m*st; if (open && !open(nx, ny)){ w.hugN = q.hugN = null; if (far(w, q) < FELT.pat.near) touch(w, q, 'pat'); } else { w.x = nx; w.y = ny; } }
         else if (!H.still){ w.hugN = q.hugN = null; if (put(w, 'hug') && put(q, 'hug', .15)){ w.feltN.t = q.feltN.t = rnd(FELT.hug.t); w.feltN.q = q; q.feltN.q = w; } } } }
     const N = w.feltN; if (!N){ if (w.anim.felt) w.anim.felt = null; continue; }
-    if (!free(w) || !!w.seated !== /sit$/.test(N.k)){ w.feltN = null; w.anim.felt = null; continue; } if (N.q) toward(w, N.q);
+    if (!free(w) || !!w.seated !== /sit$/.test(N.k)){ w.feltN = null; w.anim.felt = null; continue; } if (N.q) toward(w, N.q); else if (N.from){ toward(w, N.from); w.facing = -w.facing; }      /* (a sulker turns their back on whoever it was) */
     if (N.in > 0){ N.in -= dt; continue; } if ((N.t -= dt) <= 0){ w.feltN = null; w.anim.felt = null; } else w.anim.felt = N.k; } }
 /* the bubbles of each talk going on (view/chatter.js), each taken once, as it comes up */
 export function heed(B, live, fit, g){ for (const L of live) for (const b of B) if (b.c === L.c && b.t >= 0 && !b.felt){ b.felt = true; const w = fit(b.id); if (w) feel(L.tone, w, L.ids.filter(i => i !== b.id).map(fit).filter(Boolean), !B.some(q => q.c === L.c && q.t < 0), g); } }
@@ -72,13 +72,13 @@ export function meet(w, q, g){ if (!free(w) || !free(q) || w.seated || q.seated 
 /* on their own (view/chatter.js alone): what a mood does to somebody with nothing on their mind but that; or null */
 export const LOW = -.35, HIGH = .5;
 export const moodOf = (w, g) => { const h = w.name && g && g.heroes && g.heroes[w.name]; return h ? h.mood || 0 : w.mood || 0; };
-export const lonely = m => m < LOW && Math.random() < .55 ? 'slump' : m > HIGH && Math.random() < .3 ? 'spring' : null;
+export const lonely = m => m < LOW && Math.random() < .6 ? Math.random() < .5 ? 'fold' : 'slump' : m > HIGH && Math.random() < .3 ? 'spring' : null;
 /* the party inside a dungeon: {id: {work, till}} by the line being said. Only who stands still in a lull is drawn so */
 const IN = new WeakMap();
 export function inside(run, e, at){ const C = run.talk && run.talk.cur; if (run.home || run.inFight || run.scene || run.raid || e.downed || !e.alive || e.asleep || e.sleep) return null;
   let M = IN.get(run); if (!M) IN.set(run, M = {cur: null, i: -1, by: new Map()}); if (C && (C !== M.cur || C.i !== M.i)){ M.cur = C; M.i = C.i; hears(run, C, M); }
   const P = M.by.get(e.id); if (!P || run.t < P.from || run.t >= P.till || at && !/sit$|^(warm|look|talk|sip|eat|hold|cheer)$/.test(at)) return null; const s = /sit$/.test(at || ''); return s && !FELT[P.work].sit ? null : s ? {work: P.work + 'sit', face: 0} : P; }
-function hears(run, C, M){ const ln = C.lines && C.lines[C.i], w = ln && ln.h; if (!w) return; const tone = toneOf(String(C.id || '').replace(/^(deep|h):/, ''), C.mood === 'tense' || C.pri > 0), last = C.i >= C.lines.length - 1, by = new Set(C.lines.map(l => l.h)), set = (h, k, wait) => { const F = FELT[k]; M.by.set(h.id, {work: k, from: run.t + wait, till: run.t + wait + rnd(F.t), face: h === w ? 0 : Math.sign(w.x - h.x - (w.y - h.y)) || 0}); };
+function hears(run, C, M){ const ln = C.lines && C.lines[C.i], w = ln && ln.h; if (!w) return; const tone = toneOf(String(C.id || '').replace(/^(deep|h):/, ''), C.mood === 'tense' || C.pri > 0), last = C.i >= C.lines.length - 1, by = new Set(C.lines.map(l => l.h)), set = (h, k, wait) => { const F = FELT[k]; M.by.set(h.id, {work: k, from: run.t + wait, till: run.t + wait + rnd(F.t), face: h === w ? 0 : (k === 'fold' ? -1 : 1)*Math.sign(w.x - h.x - (w.y - h.y)) || 0}); };
   for (const o of run.heroes){ if (o === w || o.downed || !o.alive || far(o, w) > 5) continue; const s = hasTrait(o, 'grumpy') ? .3 : 1, near = far(o, w) < FELT.pat.near, r = Math.random();
     if (tone === 'funny'){ if ((last || r < .2) && Math.random() < (by.has(o) ? .85 : .5)*s) set(o, Math.random() < .6 ? 'laugh' : 'chuckle', .5 + Math.random()*.6); }
     else if ((tone === 'sad' || tone === 'warm') && last && near && by.has(o) && warmIn(run, o, w) > -.1 && r < .6) set(o, 'pat', .3);
