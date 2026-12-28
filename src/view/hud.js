@@ -100,6 +100,7 @@ import { householdTab, householdPop, packBlocks, packPop } from './householdshee
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
 import { canCaptain, ledBy } from '../sim/muster.js';
+import { sceneTitle } from '../sim/scene.js';
 import { partyAt } from '../sim/trip.js';      // the Company's leg, for the mount's words (iq-m5-324a)      // a squad's captain marked (iq-m5-324a)
 import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, METER_SET, TOWN_VIEW, TOWN_CROWD, isPhone, SOUND_SWITCH } from './saver.js';
 import { VOLUME } from '../audio/engine.js';      // a volume's three steps (iq-m5-283)
@@ -336,7 +337,7 @@ const INSTINCTS = {      // the calling's own moves, always used, never chosen (
 };
 const mmss = t => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
 
-const MAPS = new Set(['realm', 'hallmap', 'town', 'camp', 'bivouac']);
+const MAPS = new Set(['realm', 'hallmap', 'town', 'camp', 'bivouac', 'road']);
 const isSheet = m => !!m && !MAPS.has(m.k);
 /* pieces joined with dots, a new line only between pieces (never a dot left dangling at a line's end) */
 const packLine = (parts, w) => { const out = []; let cur = ''; for (const p of parts.filter(Boolean)){ const t = cur ? cur + '  ·  ' + p : p; if (!cur || textWidth(t) <= w) cur = t; else { out.push(cur); cur = p; } } if (cur) out.push(cur); return out.flatMap(l => wrap(l, w)); };
@@ -527,7 +528,7 @@ export class Hud {
   goWait(w){ if (WAIT_KINDS[w.id].seen) markSeen(w.keys || [w.key]); this._w = null;
     if (w.act === 'haul'){ this.modal = null; return; }
     if (w.act === 'beyond'){ if (!(this.onWatchBeyond && this.onWatchBeyond(w.be))) (this.beyondSeen || (this.beyondSeen = new Set())).add(w.be.id); return; }
-    const back = this.sceneKey(), cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac'].includes(cur.k) ? cur : null;
+    const back = this.sceneKey(), cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac', 'road'].includes(cur.k) ? cur : null;
     this.open(Object.assign({}, w.open, sheet ? {prev: sheet} : !w.open.back && back ? {back} : {})); }
   /* the line a tab's card leads with: a gold strip with what waits, in full, and its button at the right. Returns its
      height (0 when nothing waits); measure: false to draw. The button's hit carries go: the sheet it opens */
@@ -545,7 +546,7 @@ export class Hud {
     const m = id === 'vault' ? {k: 'vault'} : id === 'forge' && (G.rooms.forge || 0) ? {k: 'forge'} : ROOMS[id] ? {k: 'room', id} : id === 'great' ? {k: 'build'} : id === 'lodge' ? {k: 'household'} : id === 'gatelodge' ? {k: 'gate'} : null;
     if (!m) return false; this.open(Object.assign(m, {back: 'hallmap'})); return true; }
   /* the gold in the strip, on every screen: the ledger, over whatever sheet is open (F1) */
-  openLedger(){ const cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac'].includes(cur.k) ? cur : null;
+  openLedger(){ const cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac', 'road'].includes(cur.k) ? cur : null;
     if (sheet && sheet.k === 'ledger') return; const back = this.sceneKey(); this.open(Object.assign({k: 'ledger'}, sheet ? {prev: sheet} : back ? {back} : {})); }
   /* where a sheet goes back to when it closes without a sheet under it: the scene it was opened from. A sheet opened in a
      town goes back to that town (iq-m5-136, the user's point 23: closing a place's sheet in another town sent the view to
@@ -563,6 +564,7 @@ export class Hud {
   get inCamp(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp' || m.back === 'camp') return true; return false; }
   /* that camp is the ground outside Highmoor, before or after the Ashfall War (view/warcamp.js, iq-m5-450) */
   get campWar(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp'){ this._campWar = !!m.war; break; } return !!this._campWar && this.inCamp; }
+  get inRoad(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'road' || m.back === 'road') return true; return false; }      // on the road with the Company (view/roadwalk.js)
   get inBivouac(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'bivouac' || m.back === 'bivouac') return true; return false; }      // the Company's camp, watched (view/campwatch.js)
   /* true while the realm map, or a sheet opened from it, is showing */
   get inRealm(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'realm' || m.back === 'realm') return true; return false; }
@@ -654,7 +656,7 @@ export class Hud {
      bubble, tag or plate of the world is drawn into one (view/world.js drawLabels reads them as its avoid the next frame;
      tools/uiaudit.cjs fails one that is). Nothing while a sheet covers the scene */
   reserveOf(W, H, top){
-    const m = this.modal; if (this.catchUp || (m && !['realm', 'hallmap', 'town', 'camp', 'bivouac'].includes(m.k) && this.mode !== 'run' && this.mode !== 'scene')) return null;
+    const m = this.modal; if (this.catchUp || (m && !['realm', 'hallmap', 'town', 'camp', 'bivouac', 'road'].includes(m.k) && this.mode !== 'run' && this.mode !== 'scene')) return null;
     if (this.mode === 'run' && m) return null;
     const R = [{n: 'the status strip', x: 0, y: 0, w: W, h: (top || 0) + (this.stripH || STRIP_H)}];
     if (this._navOn && this.navY != null) R.push({n: 'the tab bar', x: 0, y: this.navY, w: W, h: H - this.navY});
@@ -737,11 +739,14 @@ export class Hud {
     if (this.mode === 'scene' && this.sceneRun){ this.sceneHud(g, this.sceneRun, W, H, top); this.sceneFadeOver(g, W, H, this.sceneRun); return; }
     // a sheet over a map (the town, the realm, the hall, the forward camp): the map stays behind it, the strip on top
     const sheetOver = (place) => { const navY = H - 40 - (this.bottom || 0); this.drawNav(g, W, H, navY); this.drawModal(g, run, W, H, top + 4 + (this.stripH || STRIP_H), navY); this.hits.push(...this.navHits);
-      statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? (this.campWar ? 'warGround' : 'forwardCamp') : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
+      statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? (this.campWar ? 'warGround' : 'forwardCamp') : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'road' ? 'companyRoad' : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
     if (this.mode === 'town'){
       if (this.modal.k === 'town') return this.townHud(g, W, H, top, cloud);
       return sheetOver((placeById(this.townPlace) || placeById('town')).name);
     }
+    if (this.mode === 'road'){ if (!this.modal) return;
+      if (this.modal.k === 'road') return this.roadHud(g, W, H, top, cloud);
+      return sheetOver(this.roadTitle()); }
     if (this.mode === 'bivouac'){
       if (this.modal.k === 'bivouac') return this.bivouacHud(g, W, H, top, cloud);
       return sheetOver(this.bivouacTitle());
@@ -932,7 +937,7 @@ export class Hud {
     this.open(Object.assign(n === 'guild' ? {k: 'guild'} : {k: 'roster'}, back ? {back} : {}));
   }
   /* the scene on screen behind any sheet: 'hallmap', 'realm', 'town', 'camp', 'bivouac', or null in the dungeon */
-  sceneKey(){ return {hall: 'hallmap', realm: 'realm', town: 'town', camp: 'camp', bivouac: 'bivouac'}[this.mode] || null; }
+  sceneKey(){ return {hall: 'hallmap', realm: 'realm', town: 'town', camp: 'camp', bivouac: 'bivouac', road: 'road'}[this.mode] || null; }
   /* COMPANY (iq-m5-172, A1: it replaces ADVENTURE and FIND THE COMPANY): the Company where it is. The dungeon while a
      contract plays; its town or forward camp while it stays in one; else the realm map, easing back to its usual zoom and
      gliding to the Company (following it on the road), with the Company's card */
@@ -942,7 +947,10 @@ export class Hud {
     const P = G ? companyPlace(G) : null;
     if (P && P !== 'hall' && isSettlement(P)){ this.open({k: 'town', place: P}); this.onCompanyTown && this.onCompanyTown(P); return; }      // (iq-m5-275) the camera brought to the Company in its town
     if (P && String(P).startsWith('camp:') && theCamp(G)) return this.open({k: 'camp'});
+    if (this.onRoad()) return this.open({k: 'road'});      // (on the road on foot or by coach: with them, 28 Dec; by night their camp)
+    if (G && campWatch(G)) return this.open({k: 'bivouac'});
     this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }
+  onRoad(){ const G = this.guild, T = G && G.realm && G.realm.trip, A = T && (T.phase === 'out' || T.phase === 'back') ? partyAt(G) : null; return !!A && (A.mode === 'foot' || A.mode === 'coach'); }
   /* the hall view: the map fills the screen; a slim card on top, room plates to tap, the tabs below */
   hallHud(g, run, W, H, top, cloud){
     const G = this.guild, P = G.project, navY = H - 40 - (this.bottom || 0), w = W - 96;      /* (the card narrowed for the speed box at its right, as the realm's: iq-m5-290, the user, 14 Nov) */
@@ -2631,6 +2639,17 @@ export class Hud {
     this.drawNav(g, W, H, navY); this.hits.push(...this.navHits);
     this.drawNote(g, W, navY - 26);
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
+  }
+  /* with the Company on the road (view/roadwalk.js draws it): the strip, where they are bound and what is going on, the speed */
+  roadTitle(){ const T = this.guild && this.guild.realm.trip; return T && T.phase === 'back' ? 'On the road home' : 'On the road'; }
+  roadHud(g, W, H, top, cloud){
+    const navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88, y0 = statusStrip(this, g, W, top, {place: this.roadTitle(), cloud, tip: 'companyRoad'}) + 3, rows = [], add = (t, col) => { for (const l of wrap(t, cw - 16)) rows.push([l, col]); };
+    if (this.roadNow) add(sceneTitle(this.roadNow.scene.o.id), GOLD); const [line, prog] = this.partyLine(); add(line.replace(/^The Company is on the road to (the )?/, (m, t) => 'To ' + (t || '')), CREAM);
+    const ph = 8 + rows.length*10 + 2 + (prog != null ? 5 : 0); panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
+    if (prog != null){ g.fillStyle = '#0a0b0e'; g.fillRect(12, y0 + ph - 7, cw - 16, 3); g.fillStyle = GOLD; g.fillRect(12, y0 + ph - 7, Math.round((cw - 16)*Math.max(0, Math.min(1, prog))), 3); }
+    this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyRoad'); this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = navY - 26;
+    nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => { this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }});
+    this.questsPlate(g, navY, 'road'); this.drawNav(g, W, H, navY); this.hits.push(...this.navHits); this.drawNote(g, W, navY - 26); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
   /* the forward camp's name for the strip */
   campTitle(){ if (this.campWar) return 'Outside Highmoor'; const C = theCamp(this.guild); return C ? `Camp at ${placeName(C.place)}` : 'The forward camp'; }

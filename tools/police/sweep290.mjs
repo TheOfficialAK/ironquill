@@ -13,7 +13,7 @@ const imp = p => import(new URL('../../' + p, import.meta.url));
 function body(src, head){ const i = src.indexOf('\n  ' + head + '('); if (i < 0) return null; let j = src.indexOf('{', i), d = 0;
   for (let k = j; k < src.length; k++){ const c = src[k]; if (c === '{') d++; else if (c === '}'){ d--; if (!d) return src.slice(j, k + 1); } } return null; }
 
-export const SPEED_HUDS = {hallmap: 'hallHud', realm: 'realmHud', town: 'townHud', camp: 'campHud', bivouac: 'bivouacHud', scene: 'sceneHud', run: 'drawScreen', war: 'warHud'};      /* (the Ashfall War's screen is in src/view/warhud.js) */
+export const SPEED_HUDS = {hallmap: 'hallHud', realm: 'realmHud', town: 'townHud', camp: 'campHud', bivouac: 'bivouacHud', road: 'roadHud', scene: 'sceneHud', run: 'drawScreen', war: 'warHud'};      /* (the Ashfall War's screen is in src/view/warhud.js) */
 export async function speed(src){
   const out = [], hud = src || read('src/view/hud.js'), SH = await imp('src/view/sheets.js');
   for (const k of Object.keys(SH.SCENES)) if (!SPEED_HUDS[k]) out.push(F('error', 'ui', `The scene '${k}' has no HUD named for the speed box check.`, 'tools/police/sweep290.mjs SPEED_HUDS'));

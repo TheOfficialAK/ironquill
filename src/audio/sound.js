@@ -39,7 +39,7 @@ export function stateOf(o){ const g = o.guild, hour = g ? ((g.clock || 0) % DAY)
   if (o.mode === 'town') return {mode: 'town', place: o.place || 'town', night, hour};
   if (o.mode === 'camp') return {camp: 'forward', night};
   if (o.mode === 'bivouac') return {camp: 'road', night};
-  if (o.mode === 'realm') return {mode: 'realm', region: region(o.region), night};
+  if (o.mode === 'realm' || o.mode === 'road') return {mode: 'realm', region: region(o.region), night};
   if (o.mode === 'scene'){ const sv = o.scene, d = dangerOf(sv); if (sv && sv.d && sv.d.map === 'bivouac') return {camp: 'road', night}; return {mode: 'scene', region: region(sv && sv.d && sv.d.region), fight: d > 0, danger: d, night}; }
   if (o.mode === 'run'){ const run = o.run; if (!run) return {mode: 'realm', region: 'vellmarch'}; if ((run.heroes || []).some(h => h.asleep)) return {camp: 'deep'};
     const site = run.site && siteById(run.site), d = dangerOf(run); return {mode: 'run', dungeon: dungeonKey(site), lair: lairOf(run), fight: d > 0, danger: d, open: !!(site && SETTINGS[site.set] && SETTINGS[site.set].open)}; }
