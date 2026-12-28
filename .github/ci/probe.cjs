@@ -1,4 +1,4 @@
-// temporary (452 joined: the whole road and the epic stops in a real browser at iPhone 16 Pro size): raiders and masons on the road, before and after,
+// temporary (452: which drawing leaves a lone square beside an underground stop in a real browser at iPhone 16 Pro size): raiders and masons on the road, before and after,
 // and the frame's cost against BASE (the build before). Taken out before the freeze
 const pw = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib'), cp = require('child_process');
 const PORT = +(process.argv[2] || 8765), ROOT = path.join(__dirname, '../..'), BASE = '1fe7253d';
@@ -36,6 +36,10 @@ async function stop(p, tag, id, st, pics){ try {
   const at = f => p.evaluate(f => { const q = window.__iq, C = q.epic.cur; if (!C || C.k !== 'rest') return 'no rest ' + JSON.stringify(C); const h = C.until - C.at; C.at = q.guild.clock - f*h; C.until = C.at + h; return `at ${f}, ${((q.guild.clock/75) % 24).toFixed(1)} h, ${q.hud.mode}`; }, f);
   for (const [f, w] of pics){ log(`${tag} ${st} ${await at(f)}`); await p.waitForTimeout(w*1000); await shot(p, `${tag}-${st}-${f}`); if (f === pics[0][0]) log(`${tag} ${st} work: ${await p.evaluate(READ, 7)}`); }
   } catch (e){ log(`${tag} ${st} FAILED ${String(e.stack || e).slice(0, 500)}`); } }
-(async () => { const b = await pw.chromium.launch(); const S = [['karrow', 'lamproom', [[.15, 14], [.5, 12], [.86, 9]]], ['caravan', 'herders', [[.12, 14], [.6, 12]]], ['causeway', 'stilts', [[.2, 14]]]];
-  for (const [port, tag] of [[PORT, 'after'], [PORT + 1, 'before']]) for (const [id, st, pics] of S){ const p = await open(b, port, tag); await stop(p, tag, id, st, tag === 'after' ? pics : pics.slice(0, 1)); await p.context().close(); }
-  const p = await open(b, PORT, 'after'); await run(p, 'after'); await b.close(); process.exit(0); })().catch(e => { console.log('FAILED', e); process.exit(1); });
+
+(async () => { const b = await pw.chromium.launch(), p = await open(b, PORT, 'x'); await stop(p, 'x', 'karrow', 'lamproom', [[.5, 6]]);
+  log(await p.evaluate(async () => { const X = await import('/src/view/epicrest.js'), R = X.restNow().R, d = R.d, lone = []; window.__R = R; for (let y = 0; y < d.H; y++) for (let x = 0; x < d.W; x++){ const f = (a, b) => a >= 0 && b >= 0 && a < d.W && b < d.H && d.tiles[b*d.W + a] > 0; if (f(x, y) && !f(x + 1, y) && !f(x - 1, y) && !f(x, y + 1) && !f(x, y - 1)) lone.push([x, y, d.tiles[y*d.W + x]]); }
+    const q = window.__iq; q.setSpeed(0); return JSON.stringify({W: d.W, H: d.H, fire: R.fire, cam: R.cam, lone, map: d.map, start: d.start, stairs: d.stairs, exit: d.exit, bg: d.bg, rooms: d.rooms, hide: d.hide, low: d.low, olights: d.olights, traps: d.traps, gates: d.gates, deco: (d.deco || []).slice(0, 12), props: d.props.map(o => [o.type, o.x, o.y]), objs: d.objs.map(o => [o.type, o.x, o.y]), decals: d.decals, blds: R.buildings.map(o => [o.type, o.x, o.y])}); }));
+  const pic = async k => { await p.waitForTimeout(2500); const im = (await p.screenshot({type: 'png', clip: {x: 280, y: 240, width: 122, height: 160}})).toString('base64'); for (let j = 0; j < im.length; j += 6000) console.log(`PIC:${k}:${im.slice(j, j + 6000)}`); };
+  await pic('0-as-is'); for (const [k, f] of [['1-bld', 'R.buildings = []; R.build = () => {}; R.step = () => {}'], ['2-walkers', 'R.walkers.clear()'], ['3-props', 'R.d.props = []; R.d.objs = []; R.d.low = []; R.d.deco = []'], ['4-olights', 'R.d.olights = []'], ['5-decals', 'R.d.decals = []; R.d.rock = 0'], ['6-explored', 'R.explored = R.visible = new Uint8Array(R.d.W*R.d.H)']]){ log(k + ' ' + await p.evaluate(f => { try { new Function('R', f)(window.__R); return 'ok'; } catch (e){ return String(e); } }, f)); await pic(k); }
+  await b.close(); process.exit(0); })().catch(e => { console.log('FAILED', e); process.exit(1); });
