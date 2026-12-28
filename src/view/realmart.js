@@ -62,7 +62,7 @@ export const PAL = {
     wood: ['#5a3c24', '#7a5432', '#9a6e44'], sand: ['#9a8a62', '#bca878', '#d8c696'],
     grey: ['#4e4d56', '#6a6972', '#878590'],      // the guild's own grey stone (its seat, iq-m5-036)
     // the north's (M6.7, iq-m5-352): fell boulders, felt, ox-blood weatherboard, raw planks, red sandstone, turf walls, tar
-    fell: ['#6c685f', '#8a867c', '#a6a296'], felt: ['#82745c', '#a49476', '#c0b294'], oxblood: ['#6e3424', '#8c442e', '#a8543a'], raw: ['#987a50', '#b89866', '#d0b27c'],
+    flint: ['#5c5e66', '#82848a', '#a8a8a6'], fell: ['#6c685f', '#8a867c', '#a6a296'], felt: ['#82745c', '#a49476', '#c0b294'], oxblood: ['#6e3424', '#8c442e', '#a8543a'], raw: ['#987a50', '#b89866', '#d0b27c'],
     redst: ['#7e4430', '#9e583e', '#bc6e50'], sod: ['#3e4628', '#566038', '#6e7a4a'], tar: ['#2a1e18', '#3a2a22', '#4e3a2e']}
 };
 
@@ -605,7 +605,8 @@ export function tent(v){ return memo(`N${v}`, () => { const c = cv(14, 11), g = 
 /* a farmstead out in the fields (iq-m5-087, the heartland's farms): the farmhouse in its country's walls and roofs, a
    great timber barn beside it, a rick in the yard; win and smoke as a house's */
 const FARM = {heartland: {wall: 'white', roofs: ['red', 'red', 'brown'], barn: 'brown'}, vellmarch: {wall: 'timber', roofs: ['straw', 'brown', 'red'], barn: 'straw'},
-  gloamfen: {wall: 'wood', roofs: ['straw', 'green'], barn: 'straw'}, frostspine: {wall: 'stone', roofs: ['turf', 'slate'], barn: 'turf'}, cinder: {wall: 'dark', roofs: ['dark', 'slate'], barn: 'dark'}};
+  gloamfen: {wall: 'wood', roofs: ['straw', 'green'], barn: 'straw'}, frostspine: {wall: 'stone', roofs: ['turf', 'slate'], barn: 'turf'}, cinder: {wall: 'dark', roofs: ['dark', 'slate'], barn: 'dark'},
+  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw'], barn: 'straw'}};
 export function farmstead(v, region, snow, rick){
   return memo(`FS${v}|${region}|${snow === true ? 1 : snow || 0}|${rick ? 1 : 0}`, () => { const F = FARM[region] || FARM.heartland, r = rnd(v*991 + 3), roof = F.roofs[Math.floor(r()*F.roofs.length)];
     const home = house(10, 8, 7, 5, {wall: F.wall, roof, chimney: true, timber: F.wall === 'timber', snow, hip: r() < .35, tone: Math.floor(r()*3)}, v);

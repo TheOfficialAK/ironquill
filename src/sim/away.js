@@ -18,6 +18,7 @@ import { makeItem, gearFor, starterKit, SLOTS, canUse, score, slotFor } from './
 import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, GRAND_BOSS, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
 import { PERKS, pickPerk, traitsOf } from './people.js';
 import { marksOf } from './ascension.js';
+import { DOWNS } from './downs.js';
 import { HIGH } from './highdungeons.js';
 import { summaryMonsters } from './monsters.js';
 import { TALE } from './tales.js';
@@ -174,7 +175,7 @@ export function resolveContract(gs, opts, seed, know){
   const AW = opts.allies && opts.allies.length ? opts.allies.reduce((w, A, i) => w + ((A.heroes || []).length/4)*Math.pow(PT.dim, i + 1), 0) : 0;      /* (sim/parties.js, iq-m5-330b) */
   const gs2 = powerAt(L) / 720, sv = !!opts.survey, BIGK = 1 + BIG_AWAY*(opts.big || 0) + (GRAND_AWAY[opts.grand || 0] || 0), DK = deepAway(opts), DKT = (DK > 1 ? DEEP_AWAY.time(opts.grade) : 1)*(laidLarge(opts) ? LARGE_AWAY.time : 1);      // (a larger dungeon for a Company of five or six: more rooms, more to fight and find, longer; iq-m5-093)      // a cartographer's survey (sim/scholars.js; round 6): the first traps of each floor known, the lair read surer
   const HN = opts.heat && opts.heat.n || 0, HK = {find: findK(HN)*((GRADES[opts.grade] || {}).find || 1), fight: Math.pow(HEAT_AWAY.fight, HN)};      // the Heat dial (sim/heat.js, iq-m5-203): finer finds, a harder fight on every floor
-  const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L)*(opts.where && opts.where.wits ? HIGH.xp : 1);
+  const earn = wt => { w += wt; stats.xp += wt; const u = xpUnit(L)*(opts.where && opts.where.wits ? HIGH.xp : opts.where && opts.where.land ? DOWNS.xp : 1);
     for (const h of all){ if (h.dead) continue; h.xp += wt*u*((G || {}).xpK || 1)*h.xk*(h.downed ? .6 : 1)*xpShare(h.lv, L, gs.best);
       while (h.lv < MAX_LV && h.xp >= xpNeed(h.lv)){ h.xp -= xpNeed(h.lv); h.lv++; stats.levels++; if (h.lv % 10 === 0) h.perks.push(pickPerk(h, h.lv)); } } };
   for (floor = 0; floor < opts.floors; floor++){

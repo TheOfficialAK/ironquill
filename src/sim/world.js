@@ -8,7 +8,8 @@
    west. Its peaks run north into the Frostspine, its fens east towards the Gloamfen, its ash fields north-east
    towards the Cinder Reach. */
 import { HIGH_NODES, HIGH_ROADS } from './highdungeons.js';      // the late dungeons' spurs (Dec 2026)
-import { LAND_NODES } from './newlands.js';      // the waypoints of the new lands west and south (Dec 2026)
+import { LAND_NODES, isNewLand } from './newlands.js';
+import { DOWNS_REGION, DOWNS_PLACES } from './downs.js';      // the waypoints of the new lands west and south (Dec 2026)
 
 export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-187 E3: the map runs from y = top to h; nothing south of y 0 moved)
 export const VELLMARCH_AT = [300, 2100];             // Vellmarch's old map (640 x 1120) sits here on the continent
@@ -34,7 +35,11 @@ export const REGIONS = {
    exactly as every lookup read them before the band was added. Each [id, region] */
 export const NORTH_EDGE = 0;
 const OLD_REGIONS = Object.entries(REGIONS).filter(([, R]) => !R.north), NEW_REGIONS = Object.entries(REGIONS).filter(([, R]) => R.north);
-export const regionsAt = (x, y) => y < NORTH_EDGE ? NEW_REGIONS : OLD_REGIONS;
+/* the new lands' own (sim/newlands.js): read only where nothing older stands (west of x 0, south of y 3400), and there only once
+   their build has given them a region; until then the nearest older one, as before */
+Object.assign(REGIONS, {downs: DOWNS_REGION});
+const LAND_REGIONS = Object.entries(REGIONS).filter(([, R]) => R.land);
+export const regionsAt = (x, y) => y < NORTH_EDGE ? NEW_REGIONS : isNewLand(x, y) && LAND_REGIONS.some(([, R]) => Math.hypot(x - R.at[0], y - R.at[1]) < R.reach*1.15) ? LAND_REGIONS : OLD_REGIONS;
 /* the nearest region by distance over reach, as the older lookups reckon it */
 export function nearRegion(x, y){ let best = null, bd = Infinity; for (const [k, R] of regionsAt(x, y)){ const d = Math.hypot(x - R.at[0], y - R.at[1])/R.reach; if (d < bd){ bd = d; best = k; } } return best; }
 /* the coast: the sea lies east of this line (x by y), with a bay at Saltmere */
@@ -619,6 +624,9 @@ Object.assign(WORLD_NODES, NEW_NODES);
 /* the new lands' waypoints, after every older one; their roads are laid only for a journey that ends there (sim/newlands.js, sim/travel.js) */
 Object.assign(WORLD_NODES, LAND_NODES);
 NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan'], ['w6', 'v_turfstead'], ['w7', 'v_merchantsrise'], ['w6', 'v_orrinsrest'], ['w8', 'v_guildmoot'], ['w7', 'v_barefold']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
+/* the new lands' places: listed only for a guild whose rank has opened their land (sim/changes.js syncDyn) */
+export const LAND_PLACES = [...DOWNS_PLACES];
+HIDDEN_PLACES.push(...LAND_PLACES);
 PLACES.push(
   {id: 'sallowbar', late: true, name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],
     blurb: 'A hamlet either side of the Sallow, joined by the king\'s bar: a bridge that is wound up on its chains to let the ore barges by.'},

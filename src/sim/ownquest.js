@@ -20,7 +20,7 @@ import { WAYS, bandAt } from './climb.js';
 /* the homes in sim/newtalk.js's HOME, as places (Nowhere: Greywater) */
 const HOME_PLACE = ['millbrook', 'saltmere', 'thornby', 'fenwick', 'cinderhold', 'highmoor', 'gullhaven', 'coldwater', 'reedmarsh', 'ashby', 'town', 'town'];
 const HOME_LAND = {millbrook: 'vellmarch', town: 'vellmarch', saltmere: 'heartland', thornby: 'heartland', highmoor: 'heartland', gullhaven: 'heartland', fenwick: 'gloamfen', reedmarsh: 'gloamfen', cinderhold: 'cinder', ashby: 'cinder', coldwater: 'frostspine'};
-const TERRAIN = {vellmarch: 'plains', heartland: 'plains', gloamfen: 'marsh', cinder: 'ash', frostspine: 'peaks'};
+const TERRAIN = {vellmarch: 'plains', heartland: 'plains', gloamfen: 'marsh', cinder: 'ash', frostspine: 'peaks', downs: 'plains'};
 /* where a quest may end (the north design's Hoarfast and Skerry Coast): the town at its door, the country's look, words */
 export const ENDS = {
   rimesealed: {to: 'frostwold', region: 'hoarfast', country: 'rime', terrain: 'peaks', name: 'the Rime-sealed City', epithet: 'of the Rime-sealed City'},

@@ -20,7 +20,7 @@ import { asMix } from './wxmix.js';
 export const SNOWLIE = {
   on: true,
   // the snow lying in a winter month on the lowland by the region's country (a share of REALM_SEASON's lowSnow)
-  region: {heartland: .62, vellmarch: 1, gloamfen: .8, frostspine: 1.3, fells: 1.3, rimefields: 1.4, deepweald: 1.15, cinder: 0},
+  region: {heartland: .62, vellmarch: 1, gloamfen: .8, frostspine: 1.3, fells: 1.3, rimefields: 1.4, deepweald: 1.15, cinder: 0, downs: .8},
   lowK: 1.35,             // lowSnow .6 (Deepwinter) gives .81 in the Vellmarch, .5 in the Heartland; Candlemark's .3 about half that
   north: {9: .72, 10: 1, 11: .92},      // the Frostspine and the north from Frostmoot
   fresh: .45,             // what a snowfall adds over its hours (its wetness, view/wxmix.js wet)

@@ -146,7 +146,7 @@ const CJI = ramp(['#262224', '#302a2a', '#3c3634', '#4a4440']);
 const FLC = [['#9a9284', '#827a6e', '#686256'], ['#948e86', '#7c766e', '#625e58'], ['#a0968a', '#867e72', '#6c645a'], ['#8e8880', '#76706a', '#5c5852']].map(ramp);
 const MORC = P('#3a3532'), MORC_D = P('#2c2826');
 const DIRTC = ramp(['#2a2626', '#353030', '#403a38', '#4c4542', '#58504a', '#645a52', '#70665c', '#7c7266']), CLINK = ramp(['#7a4c34', '#5e6270', '#8a8c96', '#1c1818']);
-const TAR = P('#3a3634'), ASH = ramp(['#6a6662', '#76726e', '#84807a', '#928e88']);
+const CHALK = P('#e6e2d2'), TAR = P('#3a3634'), ASH = ramp(['#6a6662', '#76726e', '#84807a', '#928e88']);
 /* snow lying in the Frostspine's towns (iq-m5-086, Hrimgard: never white tiles stamped over the ground): white in its
    lights, cooling to blue in its hollows and against the walls, trodden to grey-brown slush down the streets */
 const SNOW = ramp(['#fbfdff', '#eef3fa', '#dfe7f2', '#cbd6e8', '#b2c0d8']), SLUSH = ramp(['#c2c0bc', '#a6a29c', '#8a847c', '#6e665e']);
@@ -195,7 +195,7 @@ function padded(d, seed){ const P = padOf(d), O = d.outland ? townOut(d, seed, P
   const near = A => { const L = []; for (const o of A || []){ if (!(TREE.test(o.type) || BUSH.test(o.type) || o.type === 'ashvent') || o.x >= W0) continue; const {type, x, y, w, h} = o; L.push({type, x: x + P, y: y + P, w, h});
       for (const [x1, y1] of [[-x - 1, y], [2*W0 - 1 - x, y], [x, -y - 1], [x, 2*H0 - 1 - y]]){ const c = Math.floor(x1) + P, r = Math.floor(y1) + P; if ((x1 < 0 || x1 >= W0 || y1 < 0 || y1 >= H0) && c >= 0 && r >= 0 && c < W && r < H && src[r*W + c] >= 0) L.push({type, x: c, y: r, w: 1, h: 1}); } }
     return L; };
-  return {W, H, tiles, fk, base, line: LnR, out: snow, pad, kind: d.kind, stream: d.stream, cinder: d.cinder, ash: pad(d.ash, 0), props: near(d.props), objs: near(d.objs), sky: pad(d.sky, 1), road: d.road ? inside(pad(d.road, 0)) : null,
+  return {W, H, tiles, fk, base, line: LnR, out: snow, pad, kind: d.kind, stream: d.stream, cinder: d.cinder, chalk: d.chalk, ash: pad(d.ash, 0), props: near(d.props), objs: near(d.objs), sky: pad(d.sky, 1), road: d.road ? inside(pad(d.road, 0)) : null,
     ford: d.ford ? d.ford.map(i => (Math.floor(i/d.W) + P)*W + i % d.W + P) : null, walks: d.walks, P, north: d.north, hole: O && O.hole, waterside: d.waterside && {...d.waterside, span: pad(d.waterside.span, 0)}};
   function inside(A){ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x < P || y < P || x >= P + W0 || y >= P + H0) A[y*W + x] = 0; return A; } }
 /* what a town's streets, rivers and shore do past the edge of its map (427, the user: "town edges"; the land stopped at a
@@ -299,7 +299,7 @@ function info(d0, deep){
         if (wet(i)){ const x = i % W, y = (i / W) | 0; for (let k = 0; k < 8 && !softN[i]; k++){ const xx = x + [-1, 1, 0, 0, -1, 1, -1, 1][k], yy = y + [0, 0, -1, 1, -1, -1, 1, 1][k]; if (xx >= 0 && yy >= 0 && xx < W && yy < H && soft(yy*W + xx)) softN[i] = fkk[yy*W + xx] + 1; } } } } }
   if (P && mid) for (let i = 0; i < N; i++) mid[i] -= P;
   const SO = d0.snow || (LK && LK.snow) || null;
-  I = {pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
+  I = {pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, chalk: !!d.chalk, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
   store.set(d0, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -973,6 +973,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       else if ((arW && fu < 2/16) || (arN && fv < 2/16)) col = scale(col, .9); }
     if (bank && col) col = bankAt(I, col, bank, bankS, bankE, wc, wr, X, Y);
     if (m === M_FORD && nearStream && Ln){ const t = (Math.abs(ROADS) - (ROADHW - .4))/.55; if (t > 0 && t + B4[(Y & 3)*4 + (X & 3)]*.9 > .45) col = water(I, wc, wr, X, Y, false); }      // the ford's shallows run off into the deep at its sides, never a hard edge
+    if (I.chalk && (m === M_SAND || m === M_COBBLE || m === M_STONE) && col && (!I.sky || I.sky[i])) col = m === M_SAND ? mix(col, CHALK, .5 + vn(X*.03, Y*.06, 611)*.2) : mix(col, CHALK, .1 + vn(X*.02, Y*.04, 612)*.24);      // the White Downs: chalk paths, chalk dust over the setts
     if (I.cinder && m === M_PLANK && col && (!I.sky || I.sky[i])) col = mix(scale(col, .7), TAR, .28);      // the Cinder Reach's bridge decks, weathered dark and tarred (iq-m5-085)
     if (I.cur && col && !slabbed && m !== M_WATER && m !== M_FORD && (!I.sky || I.sky[i])) { col = snowOver(I, I.cur, col, wc, wr, X, Y, i); if (I.land && I.land.land === 'frost') col = LAND.frost(I, col, wc, wr, X, Y); else if (I.pave && I.pave.F.over) col = I.pave.F.over(I, col, wc, wr, X, Y); }      // (never snow indoors, iq-m5-086; never on water)
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && !slabbed && col) col = scale(col, 1 + L(F_RL));

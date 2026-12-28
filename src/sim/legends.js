@@ -17,7 +17,7 @@ import { placeById, PLACES } from './world.js';
 import { NORTH_LEGENDS } from './northlegends.js';      // the north's thirty-six (CG3, M6.11e)
 
 /* the region's own creature for a legend that turns out a beast (sim/run.js SCENE_FOE) */
-export const REGION_BEAST = {vellmarch: 'blackdog', heartland: 'greyboar', gloamfen: 'bogwyrm', cinder: 'emberking', frostspine: 'snowwolf'};
+export const REGION_BEAST = {vellmarch: 'blackdog', heartland: 'greyboar', gloamfen: 'bogwyrm', cinder: 'emberking', frostspine: 'snowwolf', downs: 'greyboar'};
 /* how a legend is looked into: a night out (at the tavern or on the quay till the small hours), a search of the town by
    day, or a short scene out in the country (a map: woods, ruin, fen, shrine, pass, crossroads) */
 export const HOW_WORD = {night: 'a night out', search: 'a search of the town', road: 'a walk out into the country'};

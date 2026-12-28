@@ -383,7 +383,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
      warehouse unless it IS one"): its halls and shops a size or two smaller than the south's, the herders' tents
      smaller still; a hold's longhouse keeps its length */
   const northFit = (n, s) => !northTown(P) ? n : Math.max(s === 'longhouse' ? 7 : 6, Math.round(n*(P.moving ? .5 : GATHER.svc.includes(s) ? 1 : .66)));      /* (its shops and halls a size smaller; its inns, taverns and halls where people gather at the gathering size, as every place's: the coordinator, 30 Nov) */
-  const NT = northTown(P), COUNTRY = NT ? NT.country : region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' ? 'field' : 'wood', TREES = townFlora(COUNTRY);      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
+  const NT = northTown(P), COUNTRY = NT ? NT.country : region === 'deepweald' || P.style === 'weald' ? 'weald' : region === 'fells' ? 'alpine' : region === 'rimefields' || region === 'hoarfast' ? 'glacier' : region === 'skerry' ? 'snow' : snowy ? 'snow' : ashy ? 'ash' : fen ? 'fen' : region === 'heartland' || region === 'downs' ? 'field' : 'wood', TREES = townFlora(COUNTRY);      /* (the new country's own, iq-m5-187) */      // the one nature table (src/world/rules.js), in 3D
   /* a tree of the place's kinds at (x, y) (h picks one): a broad one wants 2x2 off the streets, else a narrow kind */
   const tree = (x, y, where, h, onStreet) => { const L = TREES[where] || TREES.wild, k = L[(h >>> 0) % L.length], [w, hh2] = fpOf(k[0], k[1]);
     let ok = true; for (let yy = y; yy < y + hh2 && ok; yy++) for (let xx = x; xx < x + w && ok; xx++){ const i = at(xx, yy); if (i < 0 || street[i] && !onStreet) ok = false; }
@@ -396,7 +396,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   let x0 = m + (walled ? 2 : 0), y0 = m + (walled ? 2 : 0);
   let x1 = W - m - (walled ? 2 : 0), y1 = H - m - (walled ? 2 : 0);
   const cliff = kind === 'mining' ? (BIG ? BIG.cliff : 12) : 0; let street = new Uint8Array(W*H);
-  let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null, spanMkt = null, breach = null, dig = null, feast = null, garth = null, moot = null, fold = null;
+  let market = null, midX = Math.floor(W/2) - 1, gateAt = null, roundInfo = null, metro = null, spanMkt = null, breach = null, dig = null, feast = null, garth = null, moot = null, fold = null, downs = null;
   const moor = [];      // the mooring lines at the water's edge (iq-m5-195): [[x, y, z] on the bank or the edge, [x, y, z] at the boat], drawn by view/waterlap.js
   const bridgesL = [];      // the town's bridges (round 6): {x, y, w, h, ax (the way the deck runs), rank, n (its span), mat}      // metro: a great city's plan (METRO): its quarters, squares, river and landmarks
   const fill = (b, f, isSky) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) open(x, y, f, isSky); };
@@ -918,6 +918,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     const perch = []; objs.forEach((o, k) => { const z = PERCH[o.type]; if (z && perch.length < 40 && hashSeed('gp', P.id, o.x, o.y) % 5 === 0) perch.push({x: o.x, y: o.y, dx: (k % 3 - 1)*4, z, ph: k*1.3}); });
     d.coast = {deck, whale, perch}; }
   if (ashy && NT){ let j = 0; for (const dc of decals){ const i = at(dc.c, dc.r); if (!(i >= 0 && sky[i] && (dc.type === 'd_ash' || dc.type === 'd_dirt'))) decals[j++] = dc; } decals.length = j; }      /* (the red grit is the ground's own, no ash blots) */
+  if (region === 'downs') d.chalk = true;      /* (white chalk underfoot, view/ground.js) */
   if (ashy && !camp && !NT){ d.cinder = true; const ash = new Uint8Array(W*H); let j = 0;
     for (const dc of decals){ const i = at(dc.c, dc.r); if (i >= 0 && sky[i] && (dc.type === 'd_ash' || dc.type === 'd_dirt')) ash[i] = dc.type === 'd_ash' ? 2 : 1; else decals[j++] = dc; }
     decals.length = j; d.ash = ash; }
@@ -1016,7 +1017,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   const grow = growth && {side: growth.side, D: growth.D, razed: growth.razed, homes: growth.homes, rehoused: growth.rehoused, out: growth.out, lost: growth.lost, reason: growth.reason, why: growth.why || null, rect: growth.rect, q: growth.q, main: growth.main, lanes: growth.lanes, N};
   if (!P.dyn) noteGrowth(P.id, wkey, grow || null);
   return {bent, grow, plan: metro, d, rooms, bld, objs, yards: yardsAll, cleared: PL.cleared, streets, street, wide, gate, square: market ? [market.x + market.w/2, market.y + market.h/2] : [W/2, H/2], explored: new Uint8Array(W*H), visible: new Uint8Array(W*H).fill(1), place: P, bridges: bridgesL, river,
-    kind, market, round: roundInfo, span: spanMkt, breach, dig, garth, moot, fold, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
+    kind, market, round: roundInfo, span: spanMkt, breach, dig, garth, moot, fold, downs, horses, districts, walled: walled_, works: workSites, lamps: props.filter(p => p.street).concat(d.olights.filter(q => q.street)), snowy, fen, inner: [x0, camp ? 2 : y0, x1, y1], r3,
     footPlots: footPlots.map(q => { const cells = []; for (let y = q.y - 1; y <= q.y + q.h; y++) for (let x = q.x - 1; x <= q.x + q.w; x++){ const i = at(x, y); if (i >= 0 && tiles[i] === T.FLOOR && !block[i]) cells.push([x + .5, y + .5]); } return {...q, cells}; }),
     outskirts: outskirtsL, coops: objs.filter(o => o.type === 'coop').map(o => [o.x + .5, o.y + .5]), kennels: objs.filter(o => o.type === 'kennel').map(o => [o.x + .5, o.y + 1.2])};
 
@@ -1147,7 +1148,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     if (TX) for (let y = cy0; y < y1; y++){ const xc = riverX(y); carve(xc - LW_, y, LW_, 1, 1, FK.flag, true); carve(xc + TX.w, y, LW_, 1, 1, FK.flag, true); }
     if (BIG) metroFrame();
     if (TRV && TRV.half) halfSpan(); else buildBridges();
-    if (P.id === 'breachwall') marchWall(); else if (P.id === 'turfstead') turfHill(); else if (P.id === 'merchantsrise') villaRow(); else if (P.id === 'orrinsrest') cloister(); else if (P.id === 'guildmoot') mootField(); else if (P.id === 'barefold') coldCamp();
+    if (P.id === 'breachwall') marchWall(); else if (P.id === 'turfstead') turfHill(); else if (P.id === 'merchantsrise') villaRow(); else if (P.id === 'orrinsrest') cloister(); else if (P.id === 'guildmoot') mootField(); else if (P.id === 'barefold') coldCamp(); else if (P.id === 'chalkminster') raceGround(); else if (P.id === 'dewpond') pondGreen(); else if (P.id === 'sarsencross') stoneRing(); else if (P.id === 'ramsfold') sheepGreen();
     /* boats moored along a town's river (iq-m5-195): a few on Highmoor's Sallow against its embankments, and on a village's
        young river by its bank, each on its line to a ring in the embankment's face or a post on the bank; clear of the
        bridges, by hashes, so the rest of the town lays out as it did */
@@ -1355,6 +1356,43 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       keepGround(gx - 1, y0 - 5, 15, 8); for (const l of lamps) keepGround(l.x - 1, l.y - 1, 4, 3);
       fold = {oven: oven ? [oven.x, oven.y] : [gx + 3, y0 - 4], lamps: lamps.map(l => [l.x, l.y]), eye: [wx + .5, wy0 - 2.5], dark: [wx + .5, 1.5],
         jobs: [[oven && [oven.x + 1.5, oven.y + 3.5, 'stir'], rack && [rack.x + 1, rack.y + 1.6, 'wipe']], [line && [line.x + 1, line.y + 1.6, 'hang'], line && [line.x + 3, line.y + 1.6, 'hang']]].map(q => q.filter(Boolean))}; }
+    /* The White Downs' four grounds (world-growth/bigger-map), each along the north of its place beside the road out.
+       Chalkminster's race ground: an oval of turf between white rails, worn where the string gallops, the winning post and
+       the judge's box on the town side where everybody stands */
+    function raceGround(){
+      const S = {why: 'structure'}, hs = k => hashSeed('race', P.id, k), gx = nx + MW + 3, gw = Math.min(41, x1 + 6 - gx), gy = y0 - 12, gh = 11, cx = gx + gw/2, cy = gy + gh/2;
+      for (let y = gy; y < gy + gh; y++) for (let x = gx; x < gx + gw; x++){ const i = at(x, y); if (i < 0 || street[i]) continue; const u = Math.max(0, Math.abs(x + .5 - cx) - (gw/2 - gh/2)), r = Math.hypot(u, y + .5 - cy)*(u ? 1 : 1);
+        open(x, y, Math.abs(r - 3.9) < 1 && hs(x*31 + y) % 100 < 58 ? FK.sand : FK.grass, true); }
+      const rail = (x, y, t, v) => obj('px_racerail', x, y, faced(v, t), S), post = Math.floor(gx + gw*.62);
+      for (let x = gx + 4, k = 0; x + 4 <= gx + gw - 4; x += 4, k++){ rail(x, gy, 0, k % 3 === 1 ? 1 : 0); if (Math.abs(x + 2 - post) > 3) rail(x, gy + gh - 1, 0, k % 3 === 2 ? 2 : 0); }
+      for (let x = gx + 8, k = 0; x + 4 <= gx + gw - 8; x += 4, k++){ rail(x, gy + 3, 0, 0); rail(x, gy + gh - 4, 0, k % 4 === 2 ? 1 : 0); }
+      for (const x of [gx, gx + gw - 1]) rail(x, gy + 3, 1, 0);
+      obj('px_winpost', post, gy + gh - 1, 0, S); obj('px_judgebox', post + 4, gy + gh, 0, S); for (const [x, y] of [[gx + 2, gy + 1], [gx + gw - 3, gy + 1], [gx + 2, gy + gh - 2], [gx + gw - 3, gy + gh - 2]]) nearPut('f_grass_t', x, y, 0, null, 1);
+      keepGround(gx - 1, gy, gw + 2, gh + 2); keepGround(post - 9, y0, 16, 6); const L0 = gx + 3.2, L1 = gx + gw - 3.2, up = gy + 1.9, dn = gy + gh - 1.9;
+      downs = {k: 'race', by: [cx, y0 + 10], lap: [[L0 + 2, dn], [post - .5, dn], [L1 - 2, dn], [L1, cy], [L1 - 2, up], [cx, up], [L0 + 2, up], [L0, cy]], post: [post + .5, gy + gh - 1], stand: [post - 3, gy + gh + 1]}; }
+    /* Dewpond's green: the pond that fills at night with a ring of trodden chalk about it, the tubs for the scouring by the road, a bench to watch from */
+    function pondGreen(){
+      const S = {why: 'structure'}, hs = k => hashSeed('pond', P.id, k), gx = nx + MW + 6, gy = y0 - 8, cx = gx + 3, cy = gy + 2.5; obj('px_dewpond', gx, gy, 0, S);
+      for (let y = gy - 3; y < gy + 9; y++) for (let x = gx - 5; x < gx + 11; x++){ const i = at(x, y); if (i < 0 || street[i]) continue; const r = Math.hypot((x + .5 - cx)/5.2, (y + .5 - cy)/4.4) + (hs(x*31 + y) % 100)/420; if (r < 1.02) open(x, y, FK.sand, true); }
+      obj('px_chalktubs', nx + MW + 1, gy + 1, faced(0, 0), S); obj('px_chalktubs', nx + MW + 1, gy + 4, faced(0, 0), S); nearPut('px_chalktubs', nx - 4, gy + 2, faced(0, 0), null, 2);
+      nearPut('logseat', gx + 1, gy + 7, 0, null, 2); nearPut('logseat', gx + 8, gy + 1, 0, null, 2); keepGround(gx - 4, gy - 3, 14, 16);
+      downs = {k: 'pond', by: [cx, y0 + 10], walk: [[gx - 1.2, gy + 1], [gx - 1, gy + 4.6], [gx + 2.5, gy + 6.4], [gx + 6.8, gy + 5], [gx + 7.2, gy + 1.5], [gx + 3, gy - 1.4]], face: [cx, cy]}; }
+    /* Sarsen Cross's ring: grey stones of every shape about a floor of short turf, the great doorway of three on the side
+       of the road, a few down the hill towards the houses as though they had been walking */
+    function stoneRing(){
+      const S = {why: 'structure'}, hs = k => hashSeed('ring', P.id, k), R = 6.4, cx = nx + MW + 11, cy = y0 - 6.2, RY = 4.9, step = 13;
+      for (let y = Math.floor(cy - RY - 1); y <= cy + RY + 1; y++) for (let x = Math.floor(cx - R - 2); x <= cx + R + 2; x++){ const i = at(x, y); if (i < 0 || street[i]) continue; const r = Math.hypot((x + .5 - cx)/R, (y + .5 - cy)/RY); open(x, y, r > .78 && r < 1.05 && hs(x*31 + y) % 100 < 34 ? FK.sand : FK.grass, true); }
+      const V = [0, 3, 1, 6, 2, 0, 7, 4, 3, 5, 1, 0, 2]; obj('px_trilithon', Math.round(cx - 2), Math.round(cy + RY), 0, S);
+      for (let k = 0; k < step; k++){ const a = Math.PI*(.5 + (k + 1)/(step + 1)*2); if (Math.abs(Math.sin(a) - 1) < .06) continue; obj('px_sarsen', Math.round(cx + Math.cos(a)*R - 1), Math.round(cy + Math.sin(a)*RY - .5), V[(k + hs(1)) % V.length], S); }
+      obj('px_sarsen', Math.round(cx - 1), Math.round(cy - .5), 5, S); for (const [x, y, v] of [[cx + R + 4, cy + 3, 1], [cx + R + 7, cy + 5, 0], [nx - 5, cy + 1, 7]]) nearPut('px_sarsen', Math.round(x), Math.round(y), v, null, 3);
+      keepGround(Math.floor(cx - R - 2), Math.floor(cy - RY - 1), Math.ceil(R*2 + 4), Math.ceil(RY*2 + 8));
+      downs = {k: 'ring', by: [cx, y0 + 10], face: [cx, cy], walk: Array.from({length: 8}, (_, k) => [cx + Math.cos(k*Math.PI/4 + .4)*(R - 2), cy + Math.sin(k*Math.PI/4 + .4)*(RY - 1.7)])}; }
+    /* Ramsfold's green: the clipping boards under their awning, the stone wash the flock swims before the clip, and the lamb fold with its lantern */
+    function sheepGreen(){
+      const S = {why: 'structure'}, hs = k => hashSeed('clip', P.id, k), gx = nx + MW + 2, gy = y0 - 8;
+      for (let y = gy - 1; y < gy + 8; y++) for (let x = gx - 1; x < gx + 20; x++){ const i = at(x, y); if (i < 0 || street[i]) continue; const r = Math.hypot((x + .5 - gx - 9)/10.4, (y + .5 - gy - 3)/4.6) + (hs(x*31 + y) % 100)/380; if (r < 1.02) open(x, y, FK.sand, true); }
+      obj('px_clipboards', gx + 1, gy, 0, S); obj('px_sheepwash', gx + 8, gy + 1, 0, S); obj('px_lambfold', gx + 14, gy + 1, 0, S); nearPut('hay', gx + 7, gy + 5, 0, null, 2); nearPut('sacks', gx + 1, gy + 4, 0, null, 2); nearPut('px_racerail', nx - 6, gy + 3, 0, null, 2);
+      keepGround(gx - 1, gy - 1, 21, 14); downs = {k: 'fold', by: [gx + 9, y0 + 10], face: [gx + 3.5, gy + 1.5], walk: [[gx + 3, gy + 4.4], [gx + 10, gy + 4.2], [gx + 16, gy + 5.2], [gx + 12.8, gy + 2]]}; }
     /* The Halfspan's bridge (world-growth/new-places.md): the main street runs out over the river on the half of a great
        bridge that still stands, wide enough for a row of stalls down each side of the way with their keepers behind them
        against the parapets; it ends broken, no two courses at the same row, the masonry hanging off in steps (px_spanlip);
@@ -1691,14 +1729,14 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     const behind = (R, p, f, d, yd) => { const b = plotRect(R, p, f, d + yd), h0 = plotRect(R, p, f, d);
       return R.dx === 0 ? (R.dy < 0 ? {x: b.x, y: h0.y + d, w: f, h: yd} : {x: b.x, y: b.y, w: f, h: yd}) : (R.dx < 0 ? {x: h0.x + d, y: b.y, w: yd, h: f} : {x: b.x, y: b.y, w: yd, h: f}); };
     const gates = walled ? [[sx + MW/2, oy1], [ox0, wy + MW/2], [ox1, ey + MW/2], [nx + MW/2, oy0]] : [[sx + MW/2, y1], [x0, wy], [x1, ey]];
-    const near = {hill: dig ? [dig.x + 3, dig.y + 8] : SQC, garden: feast ? [feast.x + 3, feast.y + 5] : SQC, breach: breach ? [breach.x + 3, breach.y + 4] : SQC, garth: garth ? [garth.x + 8, garth.y + 13] : SQC, moot: moot ? [moot.ring[0], moot.ring[1] + 7] : SQC, fold: fold ? [fold.oven[0] + 2, fold.oven[1] + 8] : SQC, root: spanMkt ? [spanMkt.c[0], spanMkt.y0 - 4] : SQC, square: SQC, gate: null, castle: keepB ? [keepB.x + keepB.w/2, keepB.y + keepB.h/2] : [W/2, cy0], temple: templeR ? [templeR.x + templeR.w/2, templeR.y + templeR.h/2] : SQC,
+    const near = {hill: dig ? [dig.x + 3, dig.y + 8] : SQC, garden: feast ? [feast.x + 3, feast.y + 5] : SQC, breach: breach ? [breach.x + 3, breach.y + 4] : SQC, garth: garth ? [garth.x + 8, garth.y + 13] : SQC, moot: moot ? [moot.ring[0], moot.ring[1] + 7] : SQC, fold: fold ? [fold.oven[0] + 2, fold.oven[1] + 8] : SQC, downs: downs ? downs.by : SQC, root: spanMkt ? [spanMkt.c[0], spanMkt.y0 - 4] : SQC, square: SQC, gate: null, castle: keepB ? [keepB.x + keepB.w/2, keepB.y + keepB.h/2] : [W/2, cy0], temple: templeR ? [templeR.x + templeR.w/2, templeR.y + templeR.h/2] : SQC,
       mines: [W/2, cy0], poor: [x0 + (x1 - x0)*.2, cy0 + (y1 - cy0)*.85], noble: [x0 + (x1 - x0)*.8, cy0 + (y1 - cy0)*.2], water: kind === 'port' ? [shore - 6, (cy0 + y1)/2] : kind === 'town' ? [W/2, y1] : SQC,
       guildrow: [(sqx + sqw + x1)/2, ey], trade: kind === 'port' ? [shore - 6, (cy0 + y1)/2] : null};
     // a great city's quarters as places to be near (METRO): the merchants', the craftsmen's, the old town, the foundries
     if (BIG){ Object.assign(near, {merchant: kind === 'port' ? [x0 + (x1 - x0)*.85, cy0 + (y1 - cy0)*.3] : [x0 + (x1 - x0)*.8, cy0 + (y1 - cy0)*.52], craft: [x0 + (x1 - x0)*.18, cy0 + (y1 - cy0)*.55], old: SQC,
       foundry: [x0 + (x1 - x0)*.5, cy0 + (y1 - cy0)*.18], harbour: [shore - 8, (cy0 + y1)/2]}); }
     // which quarter each trade keeps to in a great city (its want.near and how much it cares)
-    const QNEAR = !BIG ? {barhouse: ['wet', 1.5], tolltower: ['root', 1.5], mustertower: ['breach', 1.5], herdhall: ['hill', 1.5], longgallery: ['garden', 1.5], smallhall: ['garth', 4], marshalhall: ['moot', 4], shoehouse: ['fold', 4]} : kind === 'capital' ? {smithy: ['craft', .5], armoury: ['craft', .5], arms: ['craft', .3], stables: ['gate', .6], guild: ['merchant', .7], bank: ['merchant', .7], jeweller: ['merchant', .6], tailor: ['merchant', .5], tradepost: ['merchant', .5], bakery: ['old', .3], apothecary: ['old', .3], library: ['temple', .4]}
+    const QNEAR = !BIG ? {barhouse: ['wet', 1.5], tolltower: ['root', 1.5], mustertower: ['breach', 1.5], herdhall: ['hill', 1.5], longgallery: ['garden', 1.5], smallhall: ['garth', 4], marshalhall: ['moot', 4], shoehouse: ['fold', 4], weighhouse: ['downs', 3], scourhouse: ['downs', 4], tallyhouse: ['downs', 4], clipbarn: ['downs', 4]} : kind === 'capital' ? {smithy: ['craft', .5], armoury: ['craft', .5], arms: ['craft', .3], stables: ['gate', .6], guild: ['merchant', .7], bank: ['merchant', .7], jeweller: ['merchant', .6], tailor: ['merchant', .5], tradepost: ['merchant', .5], bakery: ['old', .3], apothecary: ['old', .3], library: ['temple', .4]}
       : kind === 'port' ? {smackhouse: ['harbour', 1.2], customhouse: ['harbour', 1], fishhall: ['harbour', 1.2], store: ['harbour', .7], tavern: ['harbour', .3], guild: ['merchant', .5], bank: ['merchant', .6], jeweller: ['noble', .4], tradepost: ['harbour', .5], shipwrights: ['wet', 2.5]}
       : {forge: ['foundry', .8], smithy: ['foundry', .4], armoury: ['foundry', .3], guild: ['square', .4], pithead: ['foundry', .9], anvilhall: ['foundry', .7], furnacehouse: ['foundry', .7], cuttershall: ['craft', .5], fitter: ['craft', .4]};
     const distTo = (key, x, y) => { if (key === 'gate' || key === 'trade' && !near.trade) return Math.min(...gates.map(([gx, gy]) => Math.hypot(gx - x, gy - y))); const q = near[key] || SQC; return Math.hypot(q[0] - x, q[1] - y); };

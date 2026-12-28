@@ -31,7 +31,8 @@ import { adaptDay } from './adapt.js';
 import { yearDay, fairK } from './year.js';
 import { GONE, SITES, unheard, NODES, ROADS, GRADES, dayNo, DAY, HOUR, chart, gradeOfLevel, gainXp, xpNeed, TRANSIENT_FLOORS } from './realm.js';
 import { rawLine as roadLine, lineAt } from './roadline.js';      // the roads' own lines (iq-m5-067): a new place stands off the road as drawn (rawLine, iq-m5-067b: as before the roads were taken out of the rivers at wet waypoints, so nothing placed moves)
-import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLACES, larkspireReached, HOOKS } from './world.js';
+import { PLACES, REGIONS, COAST, RIVERS, LAKES, placeById, regionsAt, HIDDEN_PLACES, larkspireReached, HOOKS, LAND_PLACES } from './world.js';
+import { landOpen } from './newlands.js';
 import { HOUSES } from './houses.js';
 import { FAMILIES } from './monsters.js';
 import { makeItem, sellPrice, canUse, score, slotFor } from './items.js';
@@ -76,13 +77,15 @@ export function syncDyn(g){ applySeat(g);      /* the hall on the roads where th
   for (let i = PLACES.length - 1; i >= 0; i--) if (PLACES[i].dyn || PLACES[i].hid) PLACES.splice(i, 1);
   // a place kept back until it is reached (iq-m5-187: Larkspire, at the end of the Greenway): listed for a guild that has
   // reached it, and for no other, so nothing offers it, sends anyone there or names it before then
-  if (larkspireReached(g)) for (const P of HIDDEN_PLACES) if (!P.north && !PLACES.includes(P)) PLACES.push(P);
+  if (larkspireReached(g)) for (const P of HIDDEN_PLACES) if (!P.north && !P.land && !PLACES.includes(P)) PLACES.push(P);
   const D = g && g.realm ? fixDyn(g) : null; if (!D) return;
   for (const s of D.sites) SITES.push(s);
   GONE.clear(); for (const [id, nm] of Object.entries(D.goneNames || {})) GONE.set(id, nm);
   for (const p of D.places) PLACES.push(p);
   // the north's places (M6.7, iq-m5-352): from rank C, after every older place and the save's own, a moving town at its ground today
   if (g && g.realm) for (const P of northListed(g)) if (!PLACES.includes(P)) PLACES.push(P);
+  // the new lands' places, once the guild's rank has opened their land (sim/newlands.js)
+  if (g && g.realm) for (const P of LAND_PLACES) if (landOpen(g, P.land) && !PLACES.includes(P)) PLACES.push(P);
 }
 
 /* ------------------------------------------------------------------ where a new thing can go */
