@@ -10,6 +10,7 @@
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
 import { landRivals } from './landrivals.js';      // a guild of its own in each new land
+import { asksDay } from './sightasks.js';
 import { says, mid, earnName } from './squadnames.js';
 import { nameNew } from './names.js';
 import { unendingDay } from './unending.js';
@@ -182,6 +183,7 @@ export function worldDay(g){
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   beastsDay(g); ashfallDay(g);      // the great beasts; the Ashfall War's host gathering (sim/ashfall.js): roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)
   RIFT_API.SITES = SITES; RIFT_API.GRADES = GRADES; RIFT_API.gradeOfLevel = gradeOfLevel; RIFT_API.busy = id => busySite(g, id); RIFT_API.rivals = () => (R.rivals && R.rivals.list) || []; RIFT_API.rivalDeed = (q, text) => rivalDeed(g, q, text, false); RIFT_API.rivalSays = (q, k, v, r2) => rivalSays(g, q, k, v, r2); RIFT_API.topGrade = g2 => Math.max(topGradeOf(g2.realm.rank || 'F', GRADES, rankIx), mythicTop(g2));
+  asksDay(g);      // somebody near by asks for the guild at a sight (sim/sightasks.js)
   mythicDay(g); graidDay(g); adaptDay(g); yearDay(g);      // (and the turning year's seasons told, sim/year.js, M6.4)      // the mythic grades opening; a guild raid set and never reached (M6.5)
   riftsDay(g, RIFT_API);      // Hollow Rifts: one torn open, others closed by rival guilds (sim/rifts.js, M6.5): its own stream
   fellowsDay(g);      // jokes pass between those who are together (sim/fellows.js)

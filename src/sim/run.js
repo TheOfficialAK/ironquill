@@ -5347,9 +5347,12 @@ const KNOT = [[.75, -.75], [-.75, -.75], [.75, .75], [-.75, .75], [0, 1.9], [0, 
 const knot = (p, i) => { const o = KNOT[(i || 0) % KNOT.length]; return [p[0] + o[0], p[1] + o[1]]; };
 /* where each of the Company stands in its knot round a spot: the corner when it is open ground and clear of everyone
    else, else the nearest free place round the spot */
-function knotPts(run, p, H){ const d = run.d, taken = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])], out = [];
-  const ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < GAP*.95); };
-  for (const h of H){ const k0 = knot(p, h.slot); if (ok(k0[0], k0[1])){ taken.push(k0); out.push(k0); } else out.push(standAt(run, p, h.slot + 1, taken)); }
+/* in a sight's own place (d.sight, sim/sightmap.js) they spread out over the ground instead, two loose rows across the screen
+   far enough apart for a name each (six heroes on one patch of sand hid each other and their names) */
+const WIDE = [[-.1, -.4], [-3, .8], [.9, -2.6], [-1.2, -1.5], [1.6, 2.5], [-.5, 3.3]].map(([u, v]) => [u + v*.8, u - v*.8]);      // (down the screen, across it)
+function knotPts(run, p, H){ const d = run.d, wide = !!d.sight, gap = wide ? 1.9 : GAP*.95, taken = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])], out = [];
+  const ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < gap); };
+  for (const h of H){ let k0 = knot(p, h.slot); if (wide){ const o = WIDE[(h.slot || 0) % WIDE.length], f = [1, .85, .7, .55].find(f => ok(p[0] + o[0]*f, p[1] + o[1]*f)); if (f) k0 = [p[0] + o[0]*f, p[1] + o[1]*f]; } if (ok(k0[0], k0[1])){ taken.push(k0); out.push(k0); } else out.push(standAt(run, p, h.slot + 1, taken)); }
   return out; }
 /* everyone in a scene but one: where they stand, or where they are going */
 const othersAt = (run, self) => [...run.heroes.filter(h => h !== self && !h.downed).map(h => [h.x, h.y]), ...run.npcs.filter(w => w !== self && w.alive).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f !== self && f.alive && !f.hidden).map(f => [f.x, f.y])];
@@ -5408,6 +5411,7 @@ export function newScene(o){
   });
   { let n = 0; for (const F of o.foes || []) if (F && F.bo && F.bo.parties > n) n = F.bo.parties; if (n) run.talN = n; }      /* (the parties a hunt has, sim/hunts.js partiesOf: the meter's top ten from four) */
   partySize(run);      // (a Company of five or six on the road, iq-m5-093)
+  if (d.sight) knotPts(run, st, run.heroes).forEach(([x, y], i) => { const h = run.heroes[i]; h.x = h.px = x; h.y = h.py = y; });      /* (in at a sight's mouth already spread out) */
   if (S.fallen) run.heroes.forEach((h, i) => { h.downed = true; h.hp = 1; h.x = h.px = h.x + (i % 2 ? .35 : -.2); h.facing = i % 2 ? 1 : -1; });      // a Company that all went down, lying where it fell (a rescue, iq-m5-289)
   if (o.noMatch){ run.pk = 1; run.pkH = run.pkD = run.pkB = run.pkBD = 1; run.noMatch = true; }      // a great beast's hunt (iq-m5-277): the beast at its own strength, so the squads called in help
   // the Company's camp (iq-m5-100, sim/campnight.js): each where the hour has them, by the fire, asleep in their bed or

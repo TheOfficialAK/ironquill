@@ -72,6 +72,7 @@ const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
 import { MASS, massSteps, drawWind } from './realm/mass.js';      // the woods' canopies and the ranges as whole masses, the wind over the crowns (15 Dec)
+import { sightAsk, sightPath } from '../sim/sightasks.js';
 import { SIGHTS, sightPos, sightNow, sightThere } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
 import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
@@ -1733,6 +1734,7 @@ export class RealmMap {
     for (const SG of SIGHTS){ if (!sightThere(g, SG)) continue; const [x, y] = S(SG.x, SG.y); if (x < -60 || x > vw + 60 || y < -50 || y > vh + 80) continue;
       const sp = A.sightSprite(SG.kind, strHash(SG.id) % 7); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay); downSightLive(c, SG.kind, x, y, t, night);
       for (const [lx, ly, r, rgb] of sp.lights || []) glow(c, x + lx, y + ly, r, rgb, night || dusk ? .4 : .12);
+      if (sightAsk(g, SG)) QP['sight:' + SG.id] = [x, y + sp.box[1] - 2];      // somebody asks for the guild here: its mark over it (sim/sightasks.js)
       this.labels.push({x, y: y + sp.label, text: SG.name, town: true, sight: true});
       const bw = Math.max(34, sp.box[2]), bh = Math.max(30, sp.box[3]); this.hits.push({id: 'unit:sight:' + SG.id, unit: {k: 'sight', id: SG.id}, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh}); }
     // the new country, live (iq-m5-187): Larkspire's lanterns among the trees (all that shows of it until it is reached,
@@ -2095,9 +2097,9 @@ export class RealmMap {
       if (pa){ const p = pa.back ? pa.p.slice().reverse() : pa.p, w = {pts: wayAhead(p, pa.f), col: ROUTE.co}; ways.push(w);
         this.coWay = {pts: w.pts, to: T.phase === 'back' ? (T.place || 'hall') : T.kind === 'move' ? T.dest : T.site || 'hall', hrs: Math.max(0, ((T.end || 0) - (g.clock || 0))/HOUR)}; }
       else if (T && T.phase !== 'delve'){ const from = T.phase === 'home' ? (T.place || 'hall') : T.kind === 'move' ? T.dest : T.site || 'hall';
-        const key = from + '>' + ((nextStop(g) || {}).place || '') + '>' + Math.floor((g.clock || 0)/ROUTE.every);
-        if (this._rtKey !== key){ this._rtKey = key; let to = (nextStop(g) || {}).place; if (!to){ try { const sp = stewardPreview(g); to = sp && !sp.stay ? sp.place : null; } catch (e) { to = null; } }
-          this._rtTo = to; this._rtPts = to && to !== from ? (() => { try { return pathBetween(from, to, g); } catch (e) { return null; } })() : null;
+        const key = from + '>' + ((nextStop(g) || {}).place || '') + '>' + ((nextStop(g) || {}).sight || '') + '>' + Math.floor((g.clock || 0)/ROUTE.every);
+        if (this._rtKey !== key){ this._rtKey = key; let to = (nextStop(g) || {}).place, by = (nextStop(g) || {}).sight; if (!to){ try { const sp = stewardPreview(g); to = sp && !sp.stay ? sp.place : null; by = sp && sp.sight; } catch (e) { to = null; } }
+          this._rtTo = to; this._rtPts = to && to !== from ? (() => { try { return by ? sightPath(g, from, by, to) : pathBetween(from, to, g); } catch (e) { return null; } })() : null;
           { const C0 = theCamp(g); if (this._rtPts && this._rtPts.length && C0 && from === C0.id && this.world){ const p0 = this._rtPts; this._rtPts = Object.assign(p0.map(z => z.slice()), {hours: p0.hours, legs: p0.legs, fare: p0.fare}); this._rtPts[0] = this.campSpot(C0).slice(); } }
           { const R0 = this._rtPts; this._rtLay = R0 && R0.length > 1 ? laidOnRoad(R0.line && R0.line.length > 1 ? (() => { const L1 = R0.line.map(z => z.slice()); L1[0] = R0[0].slice(); L1[L1.length - 1] = R0[R0.length - 1].slice(); return Object.assign(L1, {hours: R0.hours, legs: R0.legs, fare: R0.fare}); })() : R0) : null; } }      /* (from the forward camp where it is drawn, iq-m5-323; laid on its road with no loops, iq-m5-333: sim/roadline.js laidOnRoad) */
         if (this._rtPts && this._rtPts.length > 1){ ways.push({pts: this._rtLay || this._rtPts, col: ROUTE.co}); if (this._rtHrs == null || this._rtHk !== key){ this._rtHk = key; this._rtHrs = (() => { try { return legHours(g, this._rtPts); } catch (e) { return 0; } })(); } this.coWay = {pts: this._rtLay || this._rtPts, to: this._rtTo, hrs: this._rtHrs}; } }

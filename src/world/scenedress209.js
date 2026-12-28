@@ -12,7 +12,7 @@ import { footOf, faced } from './catalogue.js';
 import { FIELD } from './more/field.js';
 
 export const SCENEDRESS209 = {on: true, max: 7, ring: [2, 8]};
-const SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'hunt', 'bivouac']);
+const SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'hunt', 'bivouac', 'st_gullhole']);
 export const countryKind = d => d.under || d.sea || SKIP.has(d.map) ? null : d.rock === 'ash' ? 'ash' : d.region === 'gloamfen' || d.map === 'fen' ? 'fen' : null;
 
 export const countryDress = d => workingCountry(d, new Set());
@@ -57,7 +57,7 @@ const COAST = new Set(['fx_midden', 'fx_wreckribs', 'fx_wreckbow', 'fx_driftwood
 const HUNTGEAR = new Set(['fx_hide', 'fx_deerstand', 'fx_dryrack', 'fx_hideframe', 'fx_snareline', 'fx_trophypost', 'fx_feeder', 'fx_cache', 'fx_carcass', 'fx_deadfall', 'fx_pitfall', 'fx_butts', 'fx_fowlnet', 'fx_hawkblock']);
 const FORDS = new Set(['fx_steppers', 'fx_collapsed', 'fx_bridgeend', 'fx_clapper', 'fx_plankbridge', 'fx_fordposts', 'fx_gravelbar', 'fx_ruinmill', 'fx_otterholt', 'fx_willowfall']), HOT = new Set(['fx_vent', 'fx_lavaflow', 'fx_sulfur', 'fx_cinderhill', 'fx_fissure']);
 const NORTH = {fells: 'alpine', deepweald: 'weald', rimefields: 'glacier', hoarfast: 'glacier', shatter: 'ash', skerry: 'snow'};
-const FIELD_SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'bivouac']);      // (the deep, the tiltyard, the open sea; the Company's own camp is the camp's: view/campwatch.js)
+const FIELD_SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'bivouac', 'st_gullhole']);      // (the deep, the tiltyard, the open sea; the Company's own camp is the camp's: view/campwatch.js)
 /* the scene's country in the catalogue's biome words (src/world/rules.js countryOf, from what a scene keeps) */
 export function sceneCountry(d){ if (!d || d.under || d.sea) return null; const n = NORTH[d.region]; if (n) return n;
   return d.rock === 'snow' ? 'snow' : d.rock === 'ash' ? 'ash' : d.region === 'gloamfen' || d.map === 'fen' ? 'fen' : d.map === 'pass' ? 'hills' : d.region === 'heartland' ? 'field' : 'wood'; }
