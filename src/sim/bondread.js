@@ -7,7 +7,6 @@
      strain); a tank pulls a foe off the ally he is closest to first; a sworn friend affix strikes harder while a
      hero above .25 fights in the same party (AFX.swornBond);
    - sim/talk.js: close friends' talk from .35, picking at each other under -.2 (a grumpy hero under .45);
-   - sim/newtalk.js: a newcomer belongs once two founders are at .25 or more (JOIN_TUNE.belong);
    - sim/dismiss.js: a hero let go leaves those above .1 downcast (DISMISS.bond).
    How bonds grow and wear, from where they move: sim/people.js bondEvent (a master or lieutenant felled together, a
    trap's grip broken, a fallen friend raised, a find handed over; loyal heroes half again, a newcomer settling in
@@ -26,7 +25,7 @@ export const STEP_AT = {Close: [.6, 1], Friendly: [.25, .6], Neutral: [-.25, .25
 /* what each step does in play, one line each, from the code above */
 export const STEP_DOES = {
   Close: 'A healer prays for them sooner, a tank pulls a foe off them first, they talk as close friends and are downcast when the other is let go.',
-  Friendly: 'A sworn friend affix strikes harder beside them, a healer steps in a little sooner, and two founders Friendly make a newcomer one of the Company.',
+  Friendly: 'A sworn friend affix strikes harder beside them, a healer steps in a little sooner.',
   Neutral: 'No help and no harm in a fight. Every pair starts here, and a bond eases back towards it with time.',
   Cool: 'No help beyond the fight plan, and on a contract their talk turns to picking at each other, which cools it further.',
   'At odds': 'As Cool, and a tank pulls a foe off them last of all. A grumpy hero among them makes it worse.'
