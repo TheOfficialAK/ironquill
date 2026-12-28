@@ -358,8 +358,9 @@ const SETUP = {
          both readings are of the same moment: let run, the fight ended or moved off behind the page (887 quads after against 2,240 before, then 894
          against 1,872 with six seconds' reading on, 438's way, now gone again). The limit is unchanged. 442: a raid too, by its own clock, the game's speed (pause
          holds a dungeon only): let run, its defenders had all fallen by the first reading and nothing was left to fight (probe 52048486514: 1,669 quads
-         before, 379 to 556 after; held, 1,033 to 1,267 against 965 to 1,205 four times of four, and a picture never drawn again still 0)) */
-      const held = kind === 'dungeon' || kind === 'raid';
+         before, 379 to 556 after; held, 1,033 to 1,267 against 965 to 1,205 four times of four, and a picture never drawn again still 0). 453: the tower's fight too, with its foes of their own strength now over behind the page: 451 quads after
+         against 1,047 before) */
+      const held = kind === 'dungeon' || kind === 'tower' || kind === 'raid';
       const hold = on => p.evaluate(([raid, on]) => raid ? window.__iq.setSpeed(on ? 0 : 1) : window.__iq.pause(on), [kind === 'raid', on]);
       if (held){ await hold(true); await p.waitForTimeout(2000); }
       const QA = GPU ? await quadsNow() || GQ : 0;      /* (423: the scene just before the sheet opens, read the same way as after it closes; Alastair, 23 Dec: "Deploy 423 with the start pages and the test change") */
@@ -389,7 +390,7 @@ const SETUP = {
         const swings = kind === 'raid';
         if (swings) for (const t0 = Date.now(); QB != null && Date.now() - t0 < RAID_READ*1000;){ const q = await quadsNow(); qs.push(q); QB = q == null ? null : Math.max(QB, q); }
         if (swings) console.log(`   the ${kind} read after the close: ${qs.join(', ')} quads a frame, ${QA} before the sheet (at least half)`);
-        if (kind === 'dungeon') console.log(`   the dungeon read after the close: ${QB} quads a frame, ${QA} before the sheet, the fight held between (at least half)`);
+        if (kind === 'dungeon' || kind === 'tower') console.log(`   the ${kind} read after the close: ${QB} quads a frame, ${QA} before the sheet, the fight held between (at least half)`);
         if (QB == null || QB < .5*QA){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${QB == null ? 'the chip is off' : `${QB} quads a frame on the chip, ${QA} before the sheet`} (${FB.world} canvas calls)`); } }
       else if (FB.world < 50){ bad++; console.log(`   the scene not drawn again once the sheet closed: ${FB.world} calls a frame`); }
       if (held) await hold(false); }
