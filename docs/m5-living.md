@@ -8122,3 +8122,6 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Neglect:** `gapNow` counts the same dungeons, so one never entered does not bring hordes sooner.
 - **Moved hall:** northern dungeons count once the seat has moved (none but the kingsneck site has a southern dungeon within a day's road, so nothing could ever have marched on the other two).
 - **Old saves:** a stirring dungeon nobody of ours entered settles and the feed says why; a squad already sent to it carries on with an ordinary contract; a horde on the road arrives.
+
+## A big stash's list worked out at once (28 Dec)
+- `view/gearlists.js stashGroups` asked the whole guild about every piece each time the list was made anew (every twentieth second of the clock while THE STASH is open): 120 pieces and 55 heroes took some 85 ms here. The Steward's own plan (`gearfirst.js planNow`, 2 ms) already names the hero, so only that hero is weighed: 2.5 ms, the same groups, order and gains. Nothing had to be spread out. Held by `data:gear G1`.
