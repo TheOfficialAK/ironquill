@@ -172,7 +172,7 @@ export const NEW_CONVOS = [
   C('settling', 'R: Your turn to choose the way.', 'N: Me?', 'R: Left or right. Even odds either way.', 'N: ...Left.', 'R: Good. I\'d have said left.'),
   C('settling', 'N: Odrin, what\'s that carving?', 'M: A warning, I believe. Or a shopping list. The old tongue is maddening.', 'N: Which would you bet on?', 'M: The shopping list. They always are.'),
   C('settling', 'B: You\'ve stopped saying sorry every time you bump into me.', 'N: You stopped falling over when I did.', 'B: Ha! Fair.'),
-  // ---------------------------------------------------------------- friends: bonds growing, one founder at a time
+  // ---------------------------------------------------------------- friends: being made, one founder at a time
   C('friends', 'K: You\'re steady at my back. I don\'t say that lightly.', 'N: You don\'t say much lightly.', 'K: No. So remember it.'),
   C('friends', 'N: Can I ask you something, Brann?', 'K: Go on.', 'N: Do you ever tire of standing at the front?', 'K: Every day. Then I look round and see who\'s behind me.'),
   C('friends', 'K: Spar with me when we\'re home. You drop your guard on the left.', 'N: Do I?', 'K: Only a little. Enough to get you killed. We\'ll fix it.'),
@@ -224,7 +224,7 @@ export function fillNew(text, h){ const P = pastOf(h); return text.replace(/\{(N
 
 /* ---------------------------------------------------------------- the hall, the towns and the camp (sim/chitchat.js)
    Two-line exchanges, each [who opens: 'F' a founder or 'N' the newcomer, the opening, the answer]; {new} the newcomer's
-   name, {place} the town. A founder answering or opening is chosen from those there (a friend first, once bonds grow) */
+   name, {place} the town. A founder answering or opening is chosen from those there (a friend first, once they have one) */
 const E = (w, by, a, b) => [by, a, b, w.split(',')];      // (w: where it may be said, hall, town or camp)
 export const NEW_EX = {
   welcome: [

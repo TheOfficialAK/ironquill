@@ -14,7 +14,7 @@
    Nothing here draws on any dice of its own: who goes is read from where they are and what they are doing; the act's
    own story is the life engine's seeded pick as for any act; the wish's hero is the happening's own hash.
 
-   What it gives, per kind (ATTEND): stress let out, an old fear eased, bonds between those who went together, the
+   What it gives, per kind (ATTEND): stress let out, an old fear eased, the
    town's regard, and the kind's own thing: a lantern wish that becomes one of the hero's real wishes (sim/wishes.js),
    cheaper goods at the market or mounts at the horse fair for a few days (sim/services.js priceK, by the place's
    record's `deal`), work from the council, a recruit from the drum, word of a hideout from the hanging's crowd, hands
@@ -35,18 +35,17 @@ import { hashSeed } from './rng.js';
 import { voiceWish } from './wishes.js';
 
 /* the gains of each kind, for each hero who goes (on top of the act's own story in sim/life.js):
-   act: the life engine's act they do there; stress: let out; fear: a temple's care for an old fear; bond: with each
-   other hero who went; regard: the town's, a little more; deal: the town's dealers cheaper for the guild for a few days
+   act: the life engine's act they do there; stress: let out; fear: a temple's care for an old fear; regard: the town's, a little more; deal: the town's dealers cheaper for the guild for a few days
    (svc: the services it covers, k: the price, days); once: what only the first of them brings home (a quest, a recruit,
    a rumour), so a crowd of heroes does not bring home five; wish: one of them makes a wish (the lantern festival);
    did: what they did there, for the feed's line */
 export const ATTEND = {
-  lanterns: {act: 'lanternfest', stress: .2, bond: .02, regard: 1.5, wish: true, did: 'let out the week\'s strain'},
-  festival: {act: 'festival', stress: .18, bond: .02, regard: 1, did: 'dance the strain away'},
-  circus: {act: 'circus', stress: .12, bond: .015, regard: .5, did: 'laugh themselves hoarse at the circus'},
+  lanterns: {act: 'lanternfest', stress: .2, regard: 1.5, wish: true, did: 'let out the week\'s strain'},
+  festival: {act: 'festival', stress: .18, regard: 1, did: 'dance the strain away'},
+  circus: {act: 'circus', stress: .12, regard: .5, did: 'laugh themselves hoarse at the circus'},
   saintsday: {act: 'saintsday', stress: .15, fear: 1, regard: 1, did: 'keep the saint\'s day'},
   procession: {act: 'procession', stress: .06, fear: .5, regard: .5, did: 'stand bareheaded as the house rides by'},
-  funeral: {act: 'funeral', bond: .02, regard: 2, did: 'stand with the town at the graveside'},
+  funeral: {act: 'funeral', regard: 2, did: 'stand with the town at the graveside'},
   market: {act: 'marketday', stress: .05, deal: {svc: ['market', 'armoury', 'tradepost'], k: .9, days: 2}, did: 'work through the stalls'},
   horsefair: {act: 'horsefair', stress: .05, deal: {svc: ['stables'], k: .85, days: 3}, did: 'walk the horse lines'},
   tourney: {act: 'tourney', stress: .08, regard: .5, did: 'ride in the tournament'},
@@ -83,7 +82,7 @@ export function liveAt(g, L, place, H){
   if (rec && rec.funeral && H >= rec.funeral.h0 && H < rec.funeral.h1) out.push({key: `${place}:${rec.funeral.h0}:life:funeral`, ev: 'funeral', place, h0: rec.funeral.h0, h1: rec.funeral.h1, svc: 'cemetery', title: `the burial of ${rec.funeral.name}`});
   return out.sort((x, y) => x.h0 - y.h0 || (x.key < y.key ? -1 : 1));
 }
-const recFor = (L, it) => { const A = fixAttend(L); return A[it.key] || (A[it.key] = {ev: it.ev, place: it.place, title: it.title, h0: it.h0, h1: it.h1, who: [], fin: [], direct: [], gain: {stress: 0, regard: 0, bond: 0, fear: 0}, done: false}); };
+const recFor = (L, it) => { const A = fixAttend(L); return A[it.key] || (A[it.key] = {ev: it.ev, place: it.place, title: it.title, h0: it.h0, h1: it.h1, who: [], fin: [], direct: [], gain: {stress: 0, regard: 0, fear: 0}, done: false}); };
 const watched = (L, key) => !!(L.watch && L.watch[key]);
 
 /* the player's WATCH (view/hud.js happenChip, main.js onWatchHappen): kept on the guild, read by the next hourly step */
@@ -123,7 +122,6 @@ export function attendMore(g, L, name, a, fx, v){
   if (K.fear){ out.fear = (out.fear || 0) + K.fear; const h = g.heroes[name]; if (h && h.earned && h.earned.fear) G.fear += K.fear; }      // (said only when one of them had a fear to ease)
   if (K.regard){ out.regard = (out.regard || 0) + K.regard; }
   if (out.regard) G.regard += out.regard;
-  const mates = rec.who.filter(n => n !== name && g.heroes[n]); if (K.bond && mates.length){ out.bondWith = {who: mates, v: K.bond}; G.bond = Math.max(G.bond, mates.length + 1); }
   if (K.deal){ const P = L.places && L.places[rec.place]; if (P){ const until = (g.clock || 0) + K.deal.days*DAY; if (!P.deal || P.deal.until < until) P.deal = {svc: K.deal.svc.slice(), k: K.deal.k, until}; G.deal = K.deal; } }
   if (out.recruit) G.recruit = name; if (out.quest) G.quest = name; if (out.rumour) G.rumour = name;
   if (rec.ev === 'funeral' && v) v.dead = (rec.title || '').replace(/^the burial of /, '') || 'one of the town';
@@ -159,7 +157,6 @@ const placeName = id => (placeById(id) || {name: 'the town'}).name;
    Wren wishes for a horse of their own." */
 function settledLine(g, rec, went){
   const K = ATTEND[rec.ev] || {}, G = rec.gain, parts = [`${andJoin(went)} ${K.did || 'were there'}`];
-  if (G.bond > 1 && went.length > 1) parts[0] += ', and come away closer';
   if (G.regard > 0) parts.push('the town thinks better of the guild');
   if (G.fear > 0) parts.push('old fears ease');
   if (G.deal) parts.push(`${G.deal.svc.includes('stables') ? 'the horse dealers will sell the guild a mount' : 'the stallholders will sell to the guild'} for ${Math.round((1 - G.deal.k)*100)}% less for ${G.deal.days} days`);
@@ -187,7 +184,7 @@ export function attendWord(g, key, place){
 }
 /* what going brings, in a few words for the bar: "EASED STRAIN, THE TOWN'S REGARD, A WISH" */
 function gainWords(rec, n){ const K = ATTEND[rec.ev] || {}, A = [];
-  if (K.stress) A.push('EASED STRAIN'); if (K.fear) A.push('EASED FEARS'); if (K.bond && n > 1) A.push('CLOSER BONDS');
+  if (K.stress) A.push('EASED STRAIN'); if (K.fear) A.push('EASED FEARS');
   if (K.regard || ['fire', 'fever', 'storm', 'flood', 'rats', 'preacher'].includes(rec.ev)) A.push('THE TOWN\'S REGARD');
   if (K.deal) A.push(K.deal.svc.includes('stables') ? 'CHEAPER MOUNTS' : 'CHEAPER STALLS'); if (K.wish) A.push('A WISH');
   for (const k of K.once || []) A.push(k === 'quest' ? 'WORK' : k === 'recruit' ? 'A RECRUIT' : 'WORD WORTH FOLLOWING');

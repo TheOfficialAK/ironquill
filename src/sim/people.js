@@ -1,14 +1,13 @@
-/* Who the heroes are: traits, the mood they carry, and how they get on with each other.
-   Traits are fixed. Mood moves with what happens in a contract. Bonds between pairs grow or sour over contracts.
-   Everything here that changes the simulation is driven by simulation events only, so replays stay exact; what the
-   heroes say to each other (cosmetic) only moves bonds when a contract ends. */
+/* Who the heroes are: traits and the mood they carry.
+   Traits are fixed. Mood moves with what happens in a contract.
+   Everything here that changes the simulation is driven by simulation events only, so replays stay exact. */
 
 export const TRAITS = {
   brave:     ['Brave', 'Fights harder when hurt; drinks potions late.'],
   cautious:  ['Cautious', 'Drinks potions early and prefers to rest.'],
   curious:   ['Curious', 'Stops for every chest, shelf and loose stone.'],
   greedy:    ['Greedy', 'Loves gold and good loot; may skim when guarding.'],
-  loyal:     ['Loyal', 'Bonds grow faster; never leaves a post.'],
+  loyal:     ['Loyal', 'Never leaves a post; makes a better squad captain.'],
   vigilant:  ['Vigilant', 'Better at spotting traps and hidden things.'],
   lazy:      ['Lazy', 'Searches slowly and slacks on building work.'],
   strong:    ['Strong', '+5% health; builds quickly.'],
@@ -32,7 +31,7 @@ export const PERSONA = {
 export const FOUNDERS = [{name: 'Brann', surname: 'Ashford', cls: 'paladin', lv: 100, acumen: .74}, {name: 'Wren', surname: 'Hollowell', cls: 'ranger', lv: 94, acumen: .78},
   {name: 'Odrin', surname: 'Vale', cls: 'mage', lv: 97, acumen: .6}, {name: 'Brynja', surname: 'Stormhald', cls: 'berserker', lv: 91, acumen: .7}];      // round 11 (1 Nov): Brann a paladin, Sefa a berserker (faces kept); before, a knight and a cleric. iq-m5-066c: Sefa renamed Brynja, with a berserker's voice of her own
 /* the founders' family names (iq-m5-137; the user's pick, 7 Nov): Brann Ashford, Wren Hollowell, Odrin Vale, Brynja
-   Stormhald. A founder is keyed by the first name everywhere (the Company, bonds, the feed, the conversations); the full
+   Stormhald. A founder is keyed by the first name everywhere (the Company, the feed, the conversations); the full
    name is shown where a full name belongs (the hero page's title, the Heroes list), the short one in bubbles, the feed and
    chatter, as people speak. An old save gets the family name on load (sim/guild.js). */
 export const SURNAMES = Object.fromEntries(FOUNDERS.map(f => [f.name, f.surname]));
@@ -83,20 +82,10 @@ export function moodEvent(run, kind, who){
 }
 export function moodDrift(run, dt){ for (const h of run.heroes){ if (h.dead) continue; const r = restingMood(h); h.mood += (r - h.mood)*Math.min(1, dt*.004); } }
 
-/* bonds: one number per pair, -1 (at odds) to 1 (close) */
+/* a pair's key, whichever is named first */
 export const pairKey = (a, b) => typeof a === 'string' && typeof b === 'string' ? (a < b ? a + '|' + b : b + '|' + a) : [a, b].sort().join('|');
-export function bond(run, a, b){ return (run.bonds && run.bonds[pairKey(a.name, b.name)]) || 0; }
-export function bondWord(v){ return v > .6 ? 'Close' : v > .25 ? 'Friendly' : v > -.25 ? 'Neutral' : v > -.6 ? 'Cool' : 'At odds'; }
-/* a simulation event between two heroes (a heal, a rescue, a win side by side) moves their bond during the contract */
-export const SETTLE = {contracts: 6, k: 1.5, upTo: .5};
-export function bondEvent(run, a, b, d){
-  if (!a || !b || a === b) return; const k = pairKey(a.name, b.name);
-  const m = (d > 0 && (hasTrait(a, 'loyal') || hasTrait(b, 'loyal')) ? 1.4 : 1) * (d > 0 ? .6 : 1) * (d < 0 && (hasTrait(a, 'grumpy') || hasTrait(b, 'grumpy')) ? 1.3 : 1);
-  // a newcomer settling into the Company (iq-m5-093; the user, 3 Nov): what they go through side by side counts half again,
-  // for their first SETTLE.contracts contracts with it and only up to SETTLE.upTo (never past Friendly on its own)
-  const settle = d > 0 && (a.settling || b.settling) && (run.bonds[k] || 0) < SETTLE.upTo ? SETTLE.k : 1;
-  run.bonds[k] = Math.max(-1, Math.min(1, (run.bonds[k] || 0) + d*m*settle));
-}
+/* a newcomer to the Company settles in over their first contracts with it (sim/newtalk.js reads it) */
+export const SETTLE = {contracts: 6};
 
 /* milestone perks, one every 10 levels: [name, stat, amount, what it does]. The hero picks; their traits lean the choice. */
 export const PERKS = {

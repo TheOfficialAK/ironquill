@@ -19,11 +19,11 @@ import { gearTraits, addTraitStats, BASE_TUNE as BT, paceOf } from './bases.js';
 import { makeItem, kingsbane, starterKit, lootKit, canUse, gearScore, gearFor, kitValue, gearStats, score, slotFor, KIT, SLOTS } from './items.js';
 import { EQUIP } from './banter.js';
 import { CLASSES, classOf, isTank, isFront, isHealer, trueHealer, isRanged, isBack, isScout, isCaster, usesMana, leadOf, letterOf, OLD_FOUR, RANGE_K } from './classes.js';
-import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, bondEvent, bond, SCARS, drillStats } from './people.js';
+import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
 import { inPlace, placeFits } from './fightplace.js';      /* what is said in a fight fits the speaker's place in it (27 Dec) */
-import { note, chooseTalk, cutLine, resumeLine, talkBond, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
+import { note, chooseTalk, cutLine, resumeLine, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
 import { FRIEND_SAY } from './friendtalk.js';
 import { tacTalk, tacLine, TAC_TALK_GAP } from './battlecalls.js';      // the plan's moments in the heroes' own voices (iq-m5-225)
@@ -300,7 +300,7 @@ export function newRun(opts){
     stance: opts.stance || 'Steady', deathmark: false, result: null,
     heard: new Set(opts.heard || []), talk: {cur: null, next: 6, themes: new Set(), solo: new Set()}, ctx: [],
     know: Object.assign({}, opts.know || {}), met: new Set(), zones: [], nextZone: 1,
-    charter: Object.assign({}, CHARTER, (opts.guild && opts.guild.charter) || {}), bonds: Object.assign({}, (opts.guild && opts.guild.bonds) || {}),
+    charter: Object.assign({}, CHARTER, (opts.guild && opts.guild.charter) || {}), warm: Object.assign({}, (opts.guild && opts.guild.warm) || {}),
     jokes: (opts.guild && opts.guild.jokes) || [], memory: ((opts.guild && opts.guild.memory) || []).slice(-12), bb: [], notables: [], focus: (opts.guild && opts.guild.focus) || {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}
   };
@@ -1934,8 +1934,6 @@ function obtain(run, finder, it){
   (run.haul || (run.haul = [])).push({it, who: h.name, slot: pick.sl, old: old || null, up: pick.card, main: pick.cm});      // THE HAUL's record (sim/haul.js, iq-m5-158): no dice, nothing read back by the fight
   run.events.push({type: 'equip', id: h.id, n: Math.round(pick.up*1000)/10, ic: it.ic, rar: it.rar, drop: it, from: finder.id});
   note(run, it.set ? 'set_find' : it.rar === 'leg' || it.rar === 'anc' ? 'power_find' : it.rar === 'epi' || it.rar === 'exa' ? 'great_loot' : 'equip', {who: h, item: it.name.split(',')[0]});      /* (a legendary's own talk, iq-m5-199) */ moodEvent(run, GREAT_FIND(it) ? 'great_loot' : 'equip', h);
-  if (h !== finder) bondEvent(run, finder, h, .012);
-  if ((GREAT_FIND(it)) && hasTrait(h, 'greedy')) for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, -.025);   // nobody likes watching the greedy one gloat
   if (h === finder){ logLine(run, `${h.name} puts on ${the(it.name)} (${gainWords(pick)}).`, it.rar === 'exa' || it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
     { const t = freshBark(run, EQUIP.self[letterOf(h)]); if (t) bubble(run, h, voiceLine(run, h, t)); } }
   else { logLine(run, `${finder.name} hands ${the(it.name)} to ${h.name} (${gainWords(pick)}).`, it.rar === 'exa' || it.rar === 'leg' || it.rar === 'anc' ? 'gold' : '');
@@ -1966,16 +1964,18 @@ function levelUp(run, h){
 
 /* ------------------------------------------------------------------ the fight affixes (iq-m5-170, the equipment spec's 4A)
    Ten affixes that act in the fight and show when they do: finisher (foes below a third), close quarters (within two
-   paces), far shot (over four), sworn friend (a close friend fighting beside them); bleeding, searing and chilling
+   paces), far shot (over four), sworn company (two or more others of the party on their feet); bleeding, searing and chilling
    blows (a chance a blow opens a bleed, sets the foe burning or slows it); skill-tied (one skill recovers faster);
    shoulder to shoulder (less taken with an ally beside); second wind (once a fight, below 30%, a heal over 3 s);
    road-hardened (gear wears slower, sim/wear.js). Each leaves a cue for the view ('afx' events), never more than one
    of a kind a hero a second or so. Values from the item's affixes (sim/items.js STATS), capped here. */
-export const AFX = {close: 2, far: 4, bleedK: .5, bleedT: 4, searK: .4, searT: 3, chillT: 1.5, chillCD: .3, windAt: .3, windT: 3, link: 1.6, cap: {shoulder: .25, wind: .4, sworn: .3, proc: .5}, swornBond: .25, cue: 1.1};
+/* a healer steps in for the others a little sooner than for themselves (a share of health) */
+const FRIEND_AT = .03;
+export const AFX = {close: 2, far: 4, bleedK: .5, bleedT: 4, searK: .4, searT: 3, chillT: 1.5, chillCD: .3, windAt: .3, windT: 3, link: 1.6, cap: {shoulder: .25, wind: .4, sworn: .3, proc: .5}, swornN: 2, cue: 1.1};
 function cue(run, h, k, o){ const at = h.afxT || (h.afxT = {}); if ((at[k] || -99) > run.t) return; at[k] = run.t + AFX.cue; run.events.push(Object.assign({type: 'afx', k, id: h.id, x: h.x, y: h.y}, o || {})); }
-/* a close friend fighting in the party: a bond of Friendly or more with someone standing (checked once a second) */
-function swornNow(run, h){ if (h.swT != null && run.t - h.swT < 1) return h.swV; h.swT = run.t;
-  h.swV = run.heroes.some(o => o !== h && o.alive && !o.downed && bond(run, h, o) > AFX.swornBond); return h.swV; }
+/* sworn company: enough of the party still on their feet beside them (checked once a second) */
+export function swornNow(run, h){ if (h.swT != null && run.t - h.swT < 1) return h.swV; h.swT = run.t;
+  h.swV = run.heroes.filter(o => o !== h && o.team === h.team && o.alive && !o.downed).length >= AFX.swornN; return h.swV; }
 function fightAffix(run, h, tgt, kind){
   const A = h.st || {}; let gx = 0; if (kind === 'rot2') return 0;      // (not on a bleed's own ticks)
   if (A.finisher && tgt.maxHp && tgt.hp < tgt.maxHp/3){ gx += A.finisher; h.finHit = tgt.id; }
@@ -2562,8 +2562,8 @@ function heroAct(run, h, foesNear){
     const hk = cleric ? 'cd2' : 'healCD';                        // a paladin's prayers keep their own clock (his taunt uses cd2)
     if (h[hk] <= 0){
       const priest = !cleric && allies.some(a => a !== h && CLASSES[a.cls].role === 'healer');      // a paladin leaves the mending to a cleric who stands, and prays only when it is bad (iq-m5-137)
-      const hurtAlly = allies.filter(a => a.hp < a.maxHp*((cleric ? .68 : priest ? CLASS_TUNE.aura.priest : CLASS_TUNE.aura.pray) + .1*Math.max(0, bond(run, h, a)))).sort((a, b) => (a.hp/a.maxHp + (!cleric && a === h ? CLASS_TUNE.aura.mine : 0)) - (b.hp/b.maxHp + (!cleric && b === h ? CLASS_TUNE.aura.mine : 0)))[0];      // a paladin sees to the others first, himself when it is bad
-      if (hurtAlly && dist(h, hurtAlly) < REACH.heal){ const n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(hurtAlly, 'mend') + (hasTrait(h, 'pious') ? .05 : 0)) * (!cleric && hurtAlly === h ? CLASS_TUNE.aura.self : 1)); /* a paladin's light on himself burns brighter (iq-m5-066) */ /* heals keep pace with health, not weapon power */ bondEvent(run, h, hurtAlly, .0006); hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + n);
+      const hurtAlly = allies.filter(a => a.hp < a.maxHp*((cleric ? .68 : priest ? CLASS_TUNE.aura.priest : CLASS_TUNE.aura.pray) + (a === h ? 0 : FRIEND_AT))).sort((a, b) => (a.hp/a.maxHp + (!cleric && a === h ? CLASS_TUNE.aura.mine : 0)) - (b.hp/b.maxHp + (!cleric && b === h ? CLASS_TUNE.aura.mine : 0)))[0];      // a paladin sees to the others first, himself when it is bad
+      if (hurtAlly && dist(h, hurtAlly) < REACH.heal){ const n = Math.round(roll(run, c.heal) * (.55 + .45*h.mult) * (h.lvF || 1) * (1 + stat(h, 'heal') + stat(hurtAlly, 'mend') + (hasTrait(h, 'pious') ? .05 : 0)) * (!cleric && hurtAlly === h ? CLASS_TUNE.aura.self : 1)); /* a paladin's light on himself burns brighter (iq-m5-066) */ /* heals keep pace with health, not weapon power */ hurtAlly.hp = Math.min(hurtAlly.maxHp, hurtAlly.hp + n);
         if (has(h, 'dawnbreak')) for (const a of allies) if (a !== hurtAlly && dist(a, hurtAlly) < 2.2){ const m2 = Math.round(n*.4); a.hp = Math.min(a.maxHp, a.hp + m2); run.events.push({type: 'heal', x: a.x, y: a.y, n: m2, id: a.id, src: h.id}); } h[hk] = c.healRate; h.anim.cast = .5; if (!cleric) run.events.push({type: 'holylight', id: h.id, to: hurtAlly.id});
         run.events.push({type: 'heal', x: hurtAlly.x, y: hurtAlly.y, n, id: hurtAlly.id, src: h.id}); mkGlow(run, h, hurtAlly, n);
         if (has(h, 'dawnbreak')) for (const s of friendsAt(run, hurtAlly.x, hurtAlly.y, 2.2)) friendHeal(run, h, s, n*.4); }      /* (the splash reaches a friend beside them, 14 Nov) */
@@ -2602,7 +2602,7 @@ function heroAct(run, h, foesNear){
     if (c.role === 'tank'){ const ht = holdTarget(run, h, list); tgt = (ht && ht !== 'wait' ? ht : null) || pt || list.slice().sort((a, b) => dist(h, a) - dist(h, b))[0];
       if (ht === 'wait'){ h.holdWait = true; }      // holding the passage: the foes come to him (sim/tactics.js)
       // peel: a melee foe on one of the back line gets pulled off, if the knight reads it
-      let onAlly = list.filter(f => !KF(f).proj && f.target && f.target !== h && f.target.team === h.team && dist(f, f.target) < 2 && dist(h, f) < 6).sort((a, b) => bond(run, h, b.target) - bond(run, h, a.target) || a.id - b.id)[0];
+      let onAlly = list.filter(f => !KF(f).proj && f.target && f.target !== h && f.target.team === h.team && dist(f, f.target) < 2 && dist(h, f) < 6).sort((a, b) => a.target.hp/a.target.maxHp - b.target.hp/b.target.maxHp || a.id - b.id)[0];      // the one hurt worst first
       const help = run.tac && run.tac.help && run.t - run.tac.help.t < 3 ? run.tac.help : null, called = help && list.find(f => f.alive && f.target && f.target.id === help.id && !KF(f).proj && dist(h, f) < 7);      // the healer's call for help (iq-m5-171)
       if (called && (!onAlly || onAlly.target.id !== help.id)) onAlly = called;
       if (onAlly && (onAlly === called || noticed(run, h, onAlly, 'peel'))){ tgt = onAlly; h.holdWait = false; if (h.cd2 <= 0 && dist(h, onAlly) < 4){ h.cd2 = 9; onAlly.target = h; onAlly.taunt = 3.5; run.events.push({type: 'taunt', id: h.id}); tacPeel(run, h); } }
@@ -3659,7 +3659,6 @@ function bossDown(run, f){
   stressMaster(run, f);      // a master's last blow, for a family's bane (sim/stress.js)
   if (f.lt && (run.downs || 0) === (f.downsAt || 0)) run.stats.flawless++;
   moodEvent(run, f.lt ? 'lieutenant_down' : 'boss_down'); note(run, 'boss_down', {boss: f.name}); run.notables.push({k: 'boss', boss: f.name, floor: run.floorIdx + 1});
-  { const st = standing(run); for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) bondEvent(run, st[i], st[j], .02); }
   learn(run, true);
   run.zones = run.zones.filter(z => !z.kit || z.kit !== f.kit);
   for (const a of run.foes) if (a.alive && a.summoned === f.id){ a.alive = false; run.events.push({type: 'die', x: a.x, y: a.y, id: a.id}); }
@@ -3679,7 +3678,7 @@ function cageStep(run, c){
 function freeCage(run, c, broken){
   c.alive = false; c.hp = 0; const h = run.heroes.find(q => q.id === c.holds); if (h) h.caged = 0;
   run.events.push({type: 'cage_end', id: c.id, hero: c.holds, broken});
-  if (broken && h){ logLine(run, `${h.name} is freed.`); for (const o of standing(run)) if (o !== h) bondEvent(run, h, o, .02); const by = standing(run).find(o => o !== h); if (by) note(run, 'rescue', {who: by}); }
+  if (broken && h){ logLine(run, `${h.name} is freed.`); const by = standing(run).find(o => o !== h); if (by) note(run, 'rescue', {who: by}); }
 }
 /* marked ground resolves, ash burns, rot spreads */
 function zoneStep(run){
@@ -3937,7 +3936,6 @@ function talkStep(run, fighting){
   const c = chooseTalk(run, st);
   if (!c){ tk.next = run.t + 8; return; }
   if (c.id){ run.heard.add(c.id); run.events.push({type: 'talk', id: c.id}); }
-  talkBond(run, c);
   tk.cur = Object.assign(c, {i: 0, t: 0}); speak(run);
 }
 function speak(run){
@@ -4455,7 +4453,7 @@ function afterFight(run){
   learn(run, false);
   const cleric = standing(run).find(h => CLASSES[h.cls].role === 'healer') || standing(run).find(isHealer);      // a cleric, else a paladin
   for (const h of run.heroes) if (h.downed && !h.dead && !h.grave){
-    if (cleric){ h.downed = false; h.hp = Math.round(h.maxHp*.3); logLine(run, `${cleric.name} lifts ${h.name} back to their feet.`); bondEvent(run, cleric, h, .03); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
+    if (cleric){ h.downed = false; h.hp = Math.round(h.maxHp*.3); logLine(run, `${cleric.name} lifts ${h.name} back to their feet.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
     else if (run.supplies.bandage >= 2 && standing(run).length){ run.supplies.bandage -= 2; h.downed = false; h.hp = Math.round(h.maxHp*.2); const by = standing(run)[0]; noteUse(run, 'bandage', by, {healed: h.hp, raised: 1}); (run.ilog.bandage.n++); logLine(run, `${by.name} binds ${h.name}'s wounds and hauls them up.`); run.events.push({type: 'heal', x: h.x, y: h.y, n: h.hp, id: h.id}); }
   }
   // too few left on their feet to go on: the Steward's standing order is to come home
@@ -4503,7 +4501,6 @@ function finish(run){
   const mem = [];
   for (const n of run.notables){ if (n.k === 'boss') mem.push({text: `when we put down ${n.boss.replace(/^The /, 'the ')}`}); if (n.k === 'down') mem.push({text: `when ${n.who} went down at depth ${n.floor}`}); }
   if (run.state !== 'won') mem.push({text: `the retreat from ${the(run.name)}`});
-  const bonds = Object.assign({}, run.bonds); for (const k in run.bondTalk || {}) bonds[k] = Math.max(-1, Math.min(1, (bonds[k] || 0) + run.bondTalk[k]));
   // nobody left standing: who comes for them (the guild settles the cost, sim/guild.js rescue)
   // falling back costs: part of the haul is dropped in the scramble out
   if (run.fellBack){ const lose = Math.floor(run.items.length*.25), drop = run.items.filter(q => !BIG_PIECE(q)); for (let i = 0; i < lose && drop.length; i++){ const it = drop.splice(Math.floor(run.r()*drop.length), 1)[0]; run.items = run.items.filter(q => q !== it); const q = takeGems(it); if (q.length) (run.gemsBack || (run.gemsBack = [])).push(...q); }      /* a dropped piece's gems kept (iq-m5-353); a legendary or ancestral is never left behind (BIG_PIECE) */ run.gold = Math.round(run.gold*.8); logLine(run, 'In the scramble out, part of the haul is left behind.'); }
@@ -4516,7 +4513,7 @@ function finish(run){
     gems: (run.gems || []).slice(), gemsBack: (run.gemsBack || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, noFault: !!((run.walkOut && run.walkOut.done) || (run.doorBack && run.graidShut)), boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
     quest: run.quest ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run), nights: run.nights ? Object.assign({}, run.nights) : undefined,
-    stats: Object.assign({}, run.stats), grow: Object.fromEntries(ours(run.heroes).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), squadGrow: run.heroes.some(h => h.sq != null) ? Object.fromEntries(run.heroes.filter(h => h.sq != null).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: (h.perks || []).slice(), down: !!h.downed}])) : undefined, moods: Object.fromEntries(ours(run.heroes).map(h => [h.name, Math.round(h.mood*100)/100])), bonds: run.allies ? Object.fromEntries(Object.entries(bonds).filter(([k]) => k.split('|').every(n => !run.heroes.some(h => h.ally != null && h.name === n)))) : bonds, memory: mem.slice(0, 4), stress: stressResult(run), mechs: mechResult(run)};
+    stats: Object.assign({}, run.stats), grow: Object.fromEntries(ours(run.heroes).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), squadGrow: run.heroes.some(h => h.sq != null) ? Object.fromEntries(run.heroes.filter(h => h.sq != null).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: (h.perks || []).slice(), down: !!h.downed}])) : undefined, moods: Object.fromEntries(ours(run.heroes).map(h => [h.name, Math.round(h.mood*100)/100])), memory: mem.slice(0, 4), stress: stressResult(run), mechs: mechResult(run)};
   run.events.push({type: 'end', result: run.result});
 }
 
@@ -4589,7 +4586,7 @@ export function newRaid(o){
     supplies: {pot_hp: o.potions != null ? o.potions : 4, pot_mp: 0, bandage: 0, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
     gold: 0, slain: 0, items: [], upgrades: 0, state: 'raid', busy: null, nextId: 1, gateOpen: !P.door, deathmark: false, result: null,
     heard: new Set(), talk: {cur: null, next: 99, themes: new Set(), solo: new Set()}, ctx: [], know: Object.assign({}, o.know || {}), met: new Set(), zones: [], nextZone: 1,
-    charter: Object.assign({}, CHARTER, o.charter || {}), bonds: Object.assign({}, o.bonds || {}), memory: [], bb: [], notables: [], focus: {},
+    charter: Object.assign({}, CHARTER, o.charter || {}), warm: {}, memory: [], bb: [], notables: [], focus: {},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d,
     explored: L.explored, visible: new Uint8Array(d.W*d.H).fill(1), tags: hallTags(L)};
   Object.defineProperty(run, 'quarter', {value: L});      // (the hall as laid out, for the view: view/rivallife.js; never read here)
@@ -5383,7 +5380,7 @@ export function newScene(o){
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
     gold: 0, slain: 0, items: [], upgrades: 0, state: 'scene', busy: null, nextId: 1, gateOpen: true, deathmark: false, result: null,
     heard: new Set(), talk: {cur: null, next: 99, themes: new Set(), solo: new Set()}, ctx: [], know: {}, met: new Set(), zones: [], nextZone: 1,
-    charter: Object.assign({}, CHARTER, o.charter || {}), bonds: {}, memory: [], bb: [], notables: [], focus: {}, roster: null, famB: {}, mon: {seen: new Set(), slain: [], champion: null},
+    charter: Object.assign({}, CHARTER, o.charter || {}), warm: {}, memory: [], bb: [], notables: [], focus: {}, roster: null, famB: {}, mon: {seen: new Set(), slain: [], champion: null},
     stats: {caches: 0, searches: 0, nat20: 0, flawless: 0, elites: 0, lts: 0, boss: 0, rooms: 0, xp: 0, levels: 0}, inFight: false, d, useSkills: true,
     explored: new Uint8Array(d.W*d.H).fill(1), visible: new Uint8Array(d.W*d.H).fill(1), trail: [], heading: [1, 0], order: []};
   run.gs = powerAt(run.level) / 720; run.ns = numScale(run.level); run.mr = rng(hashSeed(seed, 'scenemon'));

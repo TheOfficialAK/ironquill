@@ -22,7 +22,7 @@ export async function measure({quick} = {}){
     const raiders = Array.from({length: n}, (_, i) => ({cls: CLS[(i*4 + s) % CLS.length], lv: rlv, name: 'Raider' + i, gear: It.starterKit(r, CLS[(i*4 + s) % CLS.length], rlv)}));
     const defenders = V.raidDefenders(g, hr, [], raidNeed(raiders));
     const I = {seed: Rn.hashSeed('rr403', s, lv, rlv, n) >>> 0, level: H.guildLevel(g), rank: 'C', rooms: {...g.rooms}, hall: V.hallTre(g), vt: V.vaultTier(g), defenders, wardens: V.wardensAt(g, hr, !defenders.length), raiders,
-      rival: {id: 9001, name: 'The Test Guild', cols: ['#a33', '#222']}, scouted: true, potions: 4, charter: {}, bonds: {}, home: V.homeAdvantage(g, {id: 9001, heroes: raiders}, hr),
+      rival: {id: 9001, name: 'The Test Guild', cols: ['#a33', '#222']}, scouted: true, potions: 4, charter: {}, home: V.homeAdvantage(g, {id: 9001, heroes: raiders}, hr),
       relics: Rl.fixRelics(g).shown.slice(), heads: g.trophies.length, tguards: V.trophyGuardsAt(g, hr)};
     return Run.resolveRaid(I).result; };
   // another guild's hall raided by our warband: the smallest guild of a fresh realm with five heroes or more, two relics on show

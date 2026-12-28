@@ -376,7 +376,7 @@ function startRaid(g, hr, away){
   const em = emJoins(g, 'raid'), help = guestDefenders(g).concat((P.allies || []).flatMap(A => A.heroes));
   if (!P.joint && !q.cult) raiders.push(...raidRetinue(q, raiders, em).map(x => Object.assign({rank: q.rank}, x)));      // the raiders' retinue: hired blades who ride with them, more when Alastair holds the gate (AL-RET)
   const inputs = {seed: hashSeed('raid', q.id, g.clock | 0), level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, raidNeed(raiders), help).concat(help), wardens: [], raiders,
-    rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g, q, hr % 24)};
+    rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
   Object.assign(inputs, {relics: fixRelics(g).shown.slice(), heads: (g.trophies || []).length, tguards: trophyGuardsAt(g, hr % 24)});      // the trophy hall: what stands in it and who holds its door (iq-m5-403)
   if (em) inputs.defenders.push(emParty(g));      /* Alastair, holding the great hall (sim/run.js turnOut, iq-m5-418; iq-m5-364: no counterweight) */
@@ -397,7 +397,7 @@ export function raidAhead(g, at){ const R = g.realm.raids, P = R && R.plan; if (
 function startMon(g, hr, away){
   const R = g.realm.raids, P = R.plan, seed = hashSeed('monraid', P.beast || P.site, g.clock | 0); R.plan = null;
   const inputs = {seed, level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, monNeed(g, P), guestDefenders(g)).concat(guestDefenders(g)), wardens: [], raiders: [],
-    rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, potions: 4, charter: clone(g.charter || {}), bonds: clone(g.bonds || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
+    rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
   inputs.wardens = wardensAt(g, hr % 24, !inputs.defenders.length); if (emJoins(g, 'raid')) inputs.defenders.push(emParty(g));
   R.live = {mon: true, harsh: !!P.harsh, pend: true, site: P.site, beast: P.beast || null, kind: P.kind || null, horde: P.horde, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: 'mon', name: P.name, cols: P.cols, read: P.read || null, seen: P.seen, bells: null, allies: null, joint: null, leadN: null, last: false};
   feed(g, `${P.name} is at the gate!`, {bad: true, col: P.cols[0], replay: g.clock, site: P.site});

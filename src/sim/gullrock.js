@@ -82,7 +82,7 @@ function wreckFind(g, sc, r, P){
    cave's dead, the feed) once */
 export function gullDone(g, L, sc, name, r, feed){
   const P = placeById(sc.place) || {name: 'Saltmere'}, res = sc.res, T = GULL_TUNE, G0 = fixGull(g), cave = sc.turn === 'cave', won = cave && !res.lost;      // (driven back into the deep water counts: the cave is clear)
-  const out = {fx: {xp: .01, mood: .08, regard: 1, bondAll: .02}, text: '', luck: 0, done: []};
+  const out = {fx: {xp: .01, mood: .08, regard: 1}, text: '', luck: 0, done: []};
   if (sc.rough) out.fx.mood -= .05;
   if (cave) Object.assign(out.fx, won ? {xp: .016, mood: out.fx.mood + .03, regard: 2} : {xp: .008, mood: out.fx.mood - .07});
   let w = Math.min(T.wound, woundOf(res, name)), soaked = false;

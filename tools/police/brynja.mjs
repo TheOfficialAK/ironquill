@@ -4,7 +4,7 @@
 //         fierce voice in every topic, at the hall and in town) never call her a healer or have her heal, bandage, pray or
 //         bless, and nobody else's line asks her to; the conversation casting holds for the founders (Brynja plays B
 //         first, never C; Brann the paladin takes the healer's part) and every calling has lines to fall back on
-//   sim   an old save renames Sefa once, everywhere (hero, bonds sorted again, the Company, feed and journal, anything
+//   sim   an old save renames Sefa once, everywhere (hero, the Company, feed and journal, anything
 //         keyed by name), keeps her level, gear and history, renames anyone else first-named Brynja, and leaves every
 //         name unique; a new guild starts with Brynja
 import path from 'path';
@@ -76,8 +76,8 @@ export async function sim(){
   if (!n.heroes.Brynja || n.heroes.Sefa) out.push(F('error', 'brynja', 'An old save keeps Sefa as Sefa.', at));
   else { const h = n.heroes.Brynja; if (h.cls !== 'berserker' || h.lv !== 33 || h.xp !== 7 || !(h.scars || []).includes('scar_jaw')) out.push(F('error', 'brynja', 'The rename lost Brynja\'s calling, level, XP or scars.', at)); }
   if (/\bSefa\b/.test(s)) out.push(F('error', 'brynja', `The renamed save still says Sefa somewhere: ${s.match(/.{0,40}\bSefa\b.{0,20}/)[0]}`, at));
-  if (n.bonds['Brynja|Odrin'] !== .4 || n.bonds['Brann|Brynja'] !== .2) out.push(F('error', 'brynja', `Bonds were not carried over with their keys sorted: ${JSON.stringify(n.bonds)}`, at));
   if (!n.company || !n.company.members.includes('Brynja')) out.push(F('error', 'brynja', 'The Company lost Brynja in the rename.', at));
+  if (n.bonds) out.push(F('error', 'brynja', 'An old save keeps its bonds.', at));
   const others = [...Object.keys(n.heroes), ...n.recruits.map(r => r.name)].filter(x => /^Brynja\b/.test(x) && x !== 'Brynja');
   if (others.length) out.push(F('error', 'brynja', `Others still first-named Brynja beside her: ${others.join(', ')}.`, at));
   const names = [...Object.keys(n.heroes), ...n.recruits.map(r => r.name)]; if (new Set(names).size !== names.length) out.push(F('error', 'brynja', 'The rename left two people with one name.', at));

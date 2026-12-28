@@ -8155,3 +8155,12 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **Drawn (`view/more/downs.js`):** eleven pieces for its greens and six for the insides of its four houses; flocks that move.
 - **Moving the Seat:** asks rank A alone now; the Company's stay in the north is no longer needed (the user, 28 Dec: "ok").
 - **Check:** `tools/police/downs458.mjs` and its canary.
+
+## No bonds between heroes (457)
+
+The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything". The sheet, the words, the tips and every effect are out.
+- **In a fight:** help goes by need and job: a healer steps in for whoever is hurt worst, a tank pulls a foe off the ally hurt worst. "Sworn company" gear (once Sworn friend, same id and strength) counts two or more of the party standing with its wearer.
+- **Squads:** a small sure share of a floor for riding together (`sim/squads.js SQ_SIDE`) in place of what a close one had; picked by job, level and gear.
+- **Talk (`sim/fellows.js`):** how warm two heroes sound comes from dungeons done side by side (`newtalk.js ranWith`) and days in the guild; never kept, never shown, read by talk and jokes alone.
+- **Saves:** an older save drops its bonds as it loads (`guild.js fixGuild`); nothing else goes.
+- **Check:** `tools/police/huntway332.mjs` and its canary.

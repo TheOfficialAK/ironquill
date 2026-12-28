@@ -67,7 +67,7 @@ export async function live(){
   for (let round = 0; round < 3; round++){ const site = gradeSites(5)[round % 2], lv = site.level, seed = 2985 + round, r = Rg.rng(seed), heroes = {}, party = [];
     party0.forEach(([c, sub, id], i) => { const name = ['Ash', 'Bree', 'Cole', 'Dara'][i], gear = I.starterKit(r, c, lv); for (let p = 0; p < D.SETS[id].pieces.length; p++){ const it = I.makeSetPiece(r, lv, 0, id, p); gear[I.slotFor({gear}, it)] = it; }
       heroes[name] = {gear}; party.push({name, cls: c, sub, lv}); });
-    const run = Run.newRun(Object.assign({seed, party, guild: {heroes, bonds: {}}}, realOpts(site, seed, 5), {floors: 2})); n++;
+    const run = Run.newRun(Object.assign({seed, party, guild: {heroes}}, realOpts(site, seed, 5), {floors: 2})); n++;
     while (!run.result && run.t < 7000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'power' && D.SET_POWERS[e.pid]) fired[e.pid] = (fired[e.pid] || 0) + 1; } }
   const want = ['set_oath', 'set_cinder', 'set_fen'], quiet = want.filter(k => !fired[k]);
   if (quiet.length) out.push(F('warn', A, `Set powers worn by path that never went off in ${n} contracts: ${quiet.join(', ')}.`, 'src/sim/run.js pwSet'));

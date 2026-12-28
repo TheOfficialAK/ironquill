@@ -9,6 +9,7 @@
    words are private (counts and kinds only in reports), as the camp's happenings are. */
 import { EPICS, EPIC_IDS, fixEpics } from './epic.js';
 import { OWN } from './ownhook.js';
+import { mateOf } from './fellows.js';
 import { pastOf, PAST_TABLES } from './newtalk.js';
 import { NORTH_SET } from './northdungeons.js';
 import { hashSeed, rng } from './rng.js';
@@ -40,13 +41,10 @@ const PUZZLE = {teacher: 'singing', home: 'cairns', debt: 'cairns', scar: 'roots
 /* the quest's seed, drawn once from the hero (h.asc.q): thread, home, ending, friend, scar, fear */
 export function drawQuest(g, n){ const h = g.heroes[n], r = rng(hashSeed('ownquest', n, (g.realm && g.realm.seed) || 0));
   const past = pastOf({name: n, cls: h.cls}), hi = PAST_TABLES.HOME.findIndex(x => x[0] === past.home), home = HOME_PLACE[hi >= 0 ? hi : 10];
-  const friend = closest(g, n), scar = (h.scars || [])[0] || null, fear = (h.earned || {}).fear || null;
+  const friend = mateOf(g, n), scar = (h.scars || [])[0] || null, fear = (h.earned || {}).fear || null;
   const can = THREADS.filter(t => t === 'teacher' || t === 'home' || (t === 'debt' && /owed|debt|last guild/i.test(past.why)) || (t === 'scar' && scar) || (t === 'fear' && fear) || (t === 'friend' && friend));
   const thread = can[Math.floor(r()*can.length)], L = LEAN[h.cls] || ['hungerhowe', 'wreckskerry'], end = r() < .7 ? L[0] : r() < .6 ? L[1] : Object.keys(ENDS)[Math.floor(r()*9)];
   return {thread, home, end, friend, scar, fear, day: dayNo(g)}; }
-function closest(g, n){ let best = null, bv = .25;
-  for (const [k, v] of Object.entries(g.bonds || {})){ const P = k.split('|'); if (!P.includes(n)) continue; const o = P[0] === n ? P[1] : P[0], x = typeof v === 'number' ? v : (v && v.v) || 0; if (g.heroes[o] && x > bv){ bv = x; best = o; } }
-  return best; }
 
 /* the words, by thread (private): each stage's line in THE WAY SO FAR, the hero's ask on Osric's card */
 const W = {

@@ -2,7 +2,7 @@
 // items made to matter played on real contracts.
 //   data  zoom rests in quarter steps (main.js crispZ by quarterZ, ZSTEP .25, every view's zoom read the same); the belt
 //         tight under the party panel; the Company's first names over their heads in a dungeon at a third in a fight;
-//         the HEROES list (MUSTER and BONDS on the SQUADS line, CHANGE JOB, no big buttons between the heading and the
+//         the HEROES list (MUSTER on the SQUADS line, CHANGE JOB, no big buttons between the heading and the
 //         squads); the realm feed's five lines; portraits that change with the gear (helm, armour, rarity, weapon, glow,
 //         set, path: view/portrait.js heroSpec); the wagon's file (view/companyfile.js: everyone once, who rides and who
 //         walks said); the packs by the dungeon's length (sim/itemuse.js packFor: more for every floor, a few for one)
@@ -21,7 +21,7 @@ export async function data(){
     if (!/beltY = navY - 34, partyY = beltY - 74;/.test(H)) err('The belt is not tight under the party panel (the panel is 74 tall: partyY = beltY - 74).', 'src/view/hud.js');
     if (!/const FEED_LINES = 5;/.test(H)) err('The realm feed shows other than five lines at the map\'s foot.', 'src/view/hud.js FEED_LINES');
     if (/'THE MUSTER BOARD', null\); this\.hits\[this\.hits\.length - 1\]\.fn = \(\) => this\.open\(\{k: 'muster', prev: this\.modal\}\); this\.withTip\('muster'\); this\.tallLast\(\); \}\}\);/.test(H)) err('The HEROES list still has THE MUSTER BOARD as a big button.', 'src/view/hud.js rosterSheet');
-    if (!/chip\(this, g, mx, by \+ 2, 'MUSTER'/.test(H) || !/chip\(this, g, bx, by \+ 2, 'BONDS'/.test(H)) err('MUSTER and BONDS are not small buttons on the SQUADS line.', 'src/view/hud.js');
+    if (!/chip\(this, g, mx, by \+ 2, 'MUSTER'/.test(H)) err('MUSTER is not a small button on the SQUADS line.', 'src/view/hud.js');
     if (!/'CHANGE JOB'/.test(H)) err('A hero\'s job plate does not say CHANGE JOB.', 'src/view/hud.js'); }
   { const Wd = read('src/view/world.js'), N = (Wd.match(/DUN_NAME = \{fight: ([\d/.]+)/) || [])[1];
     if (!N || Math.abs(eval(N) - 1/3) > .01) err('The Company\'s names in a dungeon are not faded to a third in a fight.', 'src/view/world.js DUN_NAME');

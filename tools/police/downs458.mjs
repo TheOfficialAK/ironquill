@@ -24,6 +24,7 @@ export async function data(){ const D = await imp('sim/downs.js'), G = await imp
   for (const s of R.SITES) if (!s.dyn && !s.land && s.grade > 1){ const b = M.bossSpec(s); if (b && o.masters.some(q => q[1] === b.name)) bad(`${s.name} shares the master ${b.name} with a dungeon of the Downs.`); }
   if (!(D.DOWNS.xp <= 1)) bad('The Downs teach more than the older dungeons: the pace would quicken.');
   for (const p of D.DOWNS_PLACES) if (p.pop > (p.kind === 'town' ? 40 : 20)) bad(`${p.name} has ${p.pop} people (at most ${p.kind === 'town' ? 40 : 20}).`);
+  { const L = await imp('sim/life.js'), P = await imp('sim/places.js'); for (const S of P.PLACE_SIGS) for (const k in S.need) if (!L.NEED_WHY[k]) bad(`${S.act} answers a need nobody has ("${k}"), so it is hardly ever chosen.`, 'src/sim/life.js'); }
   for (const t of judge(o)) bad(t);
   if (!out.length) out.push(F('info', AREA, `${ids.length} places and ${sites.length} dungeons from rank E, a master each, one young guild at level ${o.guilds[0][0]}.`, 'src/sim/downs.js'));
   return out; }

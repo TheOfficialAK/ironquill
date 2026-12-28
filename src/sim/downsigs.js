@@ -53,7 +53,7 @@ export const DOWNS_SIGS = [
     what: 'There are races on the turf at Chalkminster every dry day and most wet ones. Eight runners take turns at it, each known to every child in the town, and any guild may put up a rider against the four that go to the post.',
     forWhat: 'Spirits, a breath of experience and the town\'s regard, and a name on the wall for whoever comes in first. It is won by a quick rider with a good horse: a hero who has a horse of their own rides that one.',
     perf: ['stand', 'cheer', 'at the rails with the riders', 'on the way to the race ground', ['px_winpost', 'px_racerail'], {out: true}],
-    when: 'day', h: [2, 3], need: {drill: .7, bond: .3}, trait: {brave: .6, curious: .2, greedy: .2, cautious: -.3}, say: ['Which one kicks?', 'Is that the finish?', 'Hold still. Please.', 'He looks fast. Is he fast?'],
+    when: 'day', h: [2, 3], need: {train: .7, mates: .3}, trait: {brave: .6, curious: .2, greedy: .2, cautious: -.3}, say: ['Which one kicks?', 'Is that the finish?', 'Hold still. Please.', 'He looks fast. Is he fast?'],
     ok: c => c.hr >= 9 && c.hr < 18 && !c.hurt, prize: 'pz_raceplate', how: 'By day, once a day for each hero who is not mending a wound. Quickness and a horse of their own count for most.', epi: ['Turf-Rider', 'of the White Turf'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, R = raceOf(g, h), W = PU(g).racewins || (PU(g).racewins = []), turf = R.soft ? 'soft' : 'hard', other = R.field[R.place === 1 ? 0 : R.place - 2].name;
       if (R.place === 1){ const first = !W.includes(name); if (first) W.push(name);
@@ -79,14 +79,14 @@ export const DOWNS_SIGS = [
     what: 'There is a figure cut into the hill over Dewpond, four hundred feet of it, and the grass has had most of it back since the war. They cut the turf off and ram in clean chalk a yard at a time. What it is a picture of is a matter they would rather you did not raise.',
     forWhat: 'The figure comes back a little whiter for every day the Company gives it, and stays so: it can be seen from half the realm\'s roads. The hamlet\'s regard, too.',
     perf: ['at', 'pry', 'ramming clean chalk for the figure', 'on the way up to the figure', ['px_chalktubs'], {out: true}],
-    when: 'day', h: [2, 4], need: {drill: .6, bond: .4}, trait: {loyal: .5, generous: .3, curious: .3, lazy: -.4}, say: ['Is this the ear or the leg?', 'Don\'t ask what it is.', 'More chalk.', 'Stand back. No, further back.'],
+    when: 'day', h: [2, 4], need: {train: .6, mates: .4}, trait: {loyal: .5, generous: .3, curious: .3, lazy: -.4}, say: ['Is this the ear or the leg?', 'Don\'t ask what it is.', 'More chalk.', 'Stand back. No, further back.'],
     ok: c => c.hr >= 6 && c.hr < 18 && !c.hurt, prize: 'pz_chalkfinger', how: 'By day, once a day for each hero who is not mending a wound.', epi: ['Hill-Whitener', 'of the White Hill'],
     out: (g, L, name, place, H, r) => { const B = DOWNS_TUNE.scour, P = PU(g).scour || (PU(g).scour = {n: 0}), was = scourOf(g);
       if (was.full) return {fx: {mood: .05, stress: .03, regard: 1}, luck: 1, text: pick(r, [
         '{hero} pulls the first dandelions of the week out of the hare\'s left ear over {place}. It will want doing again. That, they say, is how you can tell it is alive.',
         'There is not much left to scour over {place}, so {hero} lies down on the hare\'s nose, which is as big as a cottage, and looks at the whole of the Downs.'])};
       P.n = was.n + 1; const now = scourOf(g), fx = {mood: .04, regard: 2, xp: .001, drill: 1};
-      if (now.full) return {fx: {mood: .1, regard: 5, xp: .003, bondAll: .02}, luck: 1, done: ['The white figure over Dewpond is clean from end to end for the first time since the war. It is a hare.'], text: 'The last turf comes off the hill over {place}, {hero} rams in the last tub, and everyone walks down to the pond and turns round. Two long ears. Nobody speaks. Four hundred years of arguing, and it is a hare.'};
+      if (now.full) return {fx: {mood: .1, regard: 5, xp: .003}, luck: 1, done: ['The white figure over Dewpond is clean from end to end for the first time since the war. It is a hare.'], text: 'The last turf comes off the hill over {place}, {hero} rams in the last tub, and everyone walks down to the pond and turns round. Two long ears. Nobody speaks. Four hundred years of arguing, and it is a hare.'};
       if (now.stage > was.stage) return {fx, luck: 1, done: [['', 'A white line shows on the hill over Dewpond.', 'The figure over Dewpond has a back again.', 'The figure over Dewpond has two legs, and there is talk of a horse.', 'The figure over Dewpond has four legs. The horse party is buying the drinks.', 'The figure over Dewpond has a head, and the hound party has stopped speaking to the horse party.'][now.stage] || 'More of the figure over Dewpond is white.'], text: 'By evening there is enough clean chalk over {place} for {hero} to see it from the pond, and to say what it looks like. This is a mistake. It takes an hour to get away.'};
       return {fx, luck: 1, text: pick(r, [
         '{hero} rams chalk on the hill over {place} until noon, is told it is a horse, moves along twenty feet, and is told it is a hound.',
@@ -96,7 +96,7 @@ export const DOWNS_SIGS = [
     what: 'No stream runs into the pond at Dewpond and it has never been dry. It fills at night. People have sat up to see how for as long as there have been people here, and every one of them says that they only looked away for a moment.',
     forWhat: 'Strain let out and spirits up; the hamlet\'s regard.',
     perf: ['stand', 'look', 'watching the pond', 'on the way to the pond', ['px_dewpond'], {out: true}],
-    when: 'night', h: [2, 3], need: {rest: .8, bond: .2}, trait: {curious: .6, pious: .2, vigilant: .2}, say: ['Did it move?', 'Shh. It\'s listening.', 'I only blinked.', 'It was up to here before.'],
+    when: 'night', h: [2, 3], need: {rest: .8, mates: .2}, trait: {curious: .6, pious: .2, vigilant: .2}, say: ['Did it move?', 'Shh. It\'s listening.', 'I only blinked.', 'It was up to here before.'],
     ok: late, prize: 'pz_pondcup', how: 'Of a night, once a night for each hero, a hurt one too.', epi: ['Pond-Watcher', 'of the Dry Hill'],
     out: (g, L, name, place, H, r) => ({fx: {mood: .04, stress: .06, regard: 1}, luck: 1, text: pick(r, [
       '{hero} puts a white pebble at the edge of the water at {place} and does not take both eyes off it until dawn. The pebble is under a hand of water. The pebble will not discuss it.',
@@ -107,7 +107,7 @@ export const DOWNS_SIGS = [
     what: 'Nobody has ever counted the stones of Sarsen Cross twice and got the same number. There is a whole cheese for anyone who does it before a witness. It is the same cheese. It is four hundred years old.',
     forWhat: 'Spirits up and a little strain let out; the hamlet\'s regard. A sharp hero gets closer to the cheese, and never close enough.',
     perf: ['stand', 'point', 'counting the standing stones', 'on the way round the ring', ['px_sarsen'], {out: true}],
-    when: 'day', h: [2, 3], need: {bond: .5, rest: .4}, trait: {curious: .6, greedy: .2, superstitious: -.2, lazy: -.1}, say: ['Forty-one. Forty-two?', 'Did we do that one?', 'It was behind you.', 'Start again.'],
+    when: 'day', h: [2, 3], need: {mates: .5, rest: .4}, trait: {curious: .6, greedy: .2, superstitious: -.2, lazy: -.1}, say: ['Forty-one. Forty-two?', 'Did we do that one?', 'It was behind you.', 'Start again.'],
     ok: c => c.hr >= 6 && c.hr < 18, prize: 'pz_tallystick', how: 'By day, once a day for each hero.', epi: ['Stone-Counter', 'of the Uncertain Number'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, a = 60 + hashSeed('count', g.realm.seed, dayOf(g), name) % 14, b = a + (hashSeed('again', g.realm.seed, dayOf(g), name) % 2 ? 1 : -1), sharp = statsOf(h).int >= usualAt(h.lv || h.level || 1)*1.1;
       if (sharp) return {fx: {mood: .05, stress: .03, regard: 2, xp: .001}, luck: 1, text: pick(r, [
@@ -131,7 +131,7 @@ export const DOWNS_SIGS = [
     what: 'Every flock on the Downs comes through Ramsfold to be washed, clipped and counted, and there is always one more on the road. Anybody with two hands is handed a sheep.',
     forWhat: 'Spirits up, a little hard work and the hamlet\'s regard.',
     perf: ['at', 'mend', 'clipping on the boards', 'on the way to the clipping boards', ['px_clipboards'], {out: true}],
-    when: 'day', h: [2, 3], need: {drill: .5, bond: .5}, trait: {generous: .3, brave: .2, loyal: .3, lazy: -.5}, say: ['Hold the other end!', 'Which end is this?', 'Sorry. Sorry. Sorry.', 'Next!'],
+    when: 'day', h: [2, 3], need: {train: .5, mates: .5}, trait: {generous: .3, brave: .2, loyal: .3, lazy: -.5}, say: ['Hold the other end!', 'Which end is this?', 'Sorry. Sorry. Sorry.', 'Next!'],
     ok: c => c.hr >= 6 && c.hr < 18 && !c.hurt, prize: 'pz_shearcomb', how: 'By day, once a day for each hero who is not mending a wound.', epi: ['Fleece-Hand', 'of the Long Boards'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {};
       if (h.cls === 'berserker') return {fx: {mood: .06, regard: 2, drill: 1}, luck: 1, text: 'They give {hero} the big ram at {place}, for the fun of it. The two look at each other. The ram sits down. Nobody at Ramsfold has ever seen the ram sit down.'};
@@ -144,9 +144,9 @@ export const DOWNS_SIGS = [
     what: 'The ewes of the Downs drop their lambs when it suits them, which is after midnight and in the wet. Somebody sits up in the fold at Ramsfold with a lantern, a bottle and a dry sack, all the year round.',
     forWhat: 'Spirits up and strain let out; the hamlet\'s regard, and friends closer.',
     perf: ['sit', 'warm', 'sitting up in the lambing fold', 'on the way to the lambing fold', ['px_lambfold'], {out: true}],
-    when: 'night', h: [2, 3], need: {rest: .5, bond: .5}, trait: {generous: .5, loyal: .4, cautious: .1}, say: ['Two! There\'s two!', 'Give me the sack.', 'There. Breathe.', 'Nobody told me about this part.'],
+    when: 'night', h: [2, 3], need: {rest: .5, mates: .5}, trait: {generous: .5, loyal: .4, cautious: .1}, say: ['Two! There\'s two!', 'Give me the sack.', 'There. Breathe.', 'Nobody told me about this part.'],
     ok: late, prize: 'pz_lambbottle', how: 'Of a night, once a night for each hero, a hurt one too.', epi: ['Lamb-Warmer', 'of the Night Fold'],
-    out: (g, L, name, place, H, r) => ({fx: {mood: .06, stress: .05, regard: 2, bondAll: .01}, luck: 1, text: pick(r, [
+    out: (g, L, name, place, H, r) => ({fx: {mood: .06, stress: .05, regard: 2}, luck: 1, text: pick(r, [
       'The third lamb of the night at {place} does not breathe, and {hero} rubs it with a sack, and goes on rubbing. The shepherd has already looked away when it sneezes.',
       '{hero} spends the small hours in the fold at {place} with a lamb inside each side of a coat. In the morning they will not get out, and it is a long way to breakfast.',
       'A ewe at {place} will have nothing to do with her second lamb until {hero} has explained the matter to her, at some length, and mostly by standing in the doorway.'])})}

@@ -218,17 +218,16 @@ import * as DOWNS458 from './downs458.mjs';      // the first new land, the Whit
 import * as NEWL from './newlands.mjs';      // the wider map's groundwork (28 Dec)
 import * as SEATM from './seat.mjs';      // Moving the Seat (29 Nov design)      // Alastair in battle and the retinues (1 Dec)      // the founders' moments (1 Dec)
 import * as GCAMP from './grandcamp.mjs';      /* the camp followers in a grand dungeon (the user, 1 Dec) */
-import * as BONDS332 from './bonds332.mjs';
+import * as HUNTWAY from './huntway332.mjs';
 import * as ROUTE333 from './route333.mjs';      // the realm map's route line laid on its road (iq-m5-333)
 import * as KIT334T from './kit334t.mjs';
 import * as PACKS411 from './packs411.mjs';      // the Steward's packing list: packed by place and party, finds to what is short, spares sold (15 Dec)      // the kit refreshed: rope, antidotes, a key to its own floor (iq-m5-334t)
 import * as REC334Z from './recent334z.mjs';      // RECENT: every card and note again, a no taken up again (iq-m5-334z)
-import * as UI333 from './ui333.mjs';      // iq-m5-333's view and items checks      // bonds for every member, squads to a hunt from the field (iq-m5-332)
+import * as UI333 from './ui333.mjs';      // iq-m5-333's view and items checks
 import * as PASSIVE318 from './passive318.mjs';      // passives always on, never in a slot (iq-m5-318)      // the four skill slots in the player's hands (iq-m5-314)
 import * as SIGHTS309 from './sights309.mjs';
 import * as NORTH352 from './north352.mjs';
 import * as ROOFSNOW352 from './roofsnow352.mjs';      // snow lying on the buildings (iq-m5-352)      // the north's land and places (M6.7, iq-m5-352)      // sights by the roads and the south's hamlets (iq-m5-309)
-import * as BONDS292 from './bonds292.mjs';      // THE GUILD'S BONDS, read only (iq-m5-292)      // the user's points of 14 Nov: the quest book found, the master read whole, watched scenes at the game's pace, no squad cutscene, carried out, INSTINCTS (iq-m5-289)
 import * as W342 from './weight342.mjs';      // fights with weight and the grand vault (iq-m5-342)
 import * as H311 from './hall311.mjs';      // the trophy hall and the treasure room filled by what it holds (iq-m5-311)
 import * as TR335L from './trophy335l.mjs';      // a trophy hall that shows its trophies (iq-m5-335l)
@@ -490,7 +489,7 @@ export function registry(o = {}){
     ['data', 'the White Downs: its places, masters, guild and pace', () => DOWNS458.data()],
     ['data', 'the new lands: opened by rank, reached from both seats', () => NEWL.data()], ['world', 'the new lands: no border straight, nothing old under the cloud', () => NEWL.ground()],
     ['data', 'Moving the Seat: one place in the middle, the item at rank A, the words', () => SEATM.data()], ['sim', 'Moving the Seat: paid in parts, rooms raised, the hall moved, once only', () => SEATM.sim()],
-    ['data', 'bonds for every member: the settle merges its own pairs, the squads\' odds capped, the drift, the sheet (iq-m5-332)', () => BONDS332.data()], ['sim', 'bonds for every member: pairs outside the Company, a squad sent to a hunt from the field by the roads (iq-m5-332)', () => BONDS332.sim()],
+    ['data', 'squads to a hunt from wherever they are: the road cut, nobody left behind, an older save\'s bonds dropped (iq-m5-332)', () => HUNTWAY.data()], ['sim', 'squads to a hunt from wherever they are: a squad sent from the field by the roads (iq-m5-332)', () => HUNTWAY.sim()],
     ['data', 'the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)', () => KIT334T.data()], ['sim', 'the kit refreshed: never two keys, rope and antidotes used where they belong (iq-m5-334t)', () => KIT334T.sim()],
     ['data', 'the Steward\'s packing list: by the place and the party, each with its reason (15 Dec)', () => PACKS411.data()], ['sim', 'the Steward\'s packing list in real contracts: finds to what is short, spares sold (15 Dec)', () => PACKS411.sim()],
     ['data', 'RECENT: every card and note recorded, two taps away, tips with HOW (iq-m5-334z)', () => REC334Z.data()], ['sim', 'RECENT: a no taken up again is a yes then, passed stays passed, bounded, recording changes nothing (iq-m5-334z)', o => REC334Z.sim(o)],
@@ -499,7 +498,6 @@ export function registry(o = {}){
     ['static', 'a wrapped line keeps its colour (iq-m5-321)', () => WC321.staticCheck()],
     ['data', 'the Master Emeritus: the family, the house and the talk (iq-m5-321)', () => EM321.data()], ['world', 'the Master Emeritus at the high table: each seat kept for its own (iq-m5-321)', () => EM321.seats()], ['world', 'the Master Emeritus\'s family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321)', () => EM321.world()], ['data', 'the butts face their archers; Truehold a pointed longsword near his height (12 Dec)', () => HY404.data()], ['world', 'Alastair in his own high seat, nobody at the high table who should not be, Jovane never running to and fro, one or two at the butts by day (12 Dec)', () => HY404.world()],
     ['data', 'quests in hand: the limit by rank, quests that cannot finish lapse (iq-m5-317b)', () => Q317B.data()], ['sim', 'quests in hand: every open quest in the book, one count (iq-m5-317b)', () => Q317B.sim({guilds: quick ? 1 : 2, days: quick ? 15 : 40})],
-    ['data', 'the guild\'s bonds: the sheet\'s ways in and its words (iq-m5-292)', () => BONDS292.data()], ['sim', 'the guild\'s bonds read right against the save (iq-m5-292)', () => BONDS292.sim()],
     ['world', 'the treasure room filled by what it holds (iq-m5-311)', () => H311.world()], ['data', 'fights with weight: numbers only for big hits, crits and kills (iq-m5-342)', () => W342.numbers()], ['data', 'fights with weight: the hit-pause, recoil and turns (iq-m5-342)', () => W342.pause()], ['sim', 'fights with weight never touch the sim (iq-m5-342)', () => W342.untouched()], ['world', 'the grand vault drawn by the coffers (iq-m5-342)', () => W342.vault()], ['data', 'the trophy hall: rows, great places, the shelf, a trophy\'s story (iq-m5-311)', () => H311.data()], ['data', 'the trophy hall shows its trophies: walls first, finest nearest the door, the chest last (iq-m5-335l)', () => TR335L.data()],
     ['data', 'the collections catch up with M6: chapters, curios, relics, trophies (CG1)', () => COLL310.data()], ['sim', 'the collections catch up with M6: deeds reached, finds, a rival\'s head taken back (CG1)', () => COLL310.sim()], ['sim', 'the collections: the Rifts and the mythic grades (CG2)', () => COLL310.sim2()],
     ['data', 'the path\'s second step: forms, names, kinds, casts, icons, looks, rows (iq-m5-319)', () => PATH319.data()], ['sim', 'the path\'s second step: every form skill cast, the moment at rest (iq-m5-319)', () => PATH319.sim()],

@@ -76,7 +76,7 @@ function deedsHeard(g){ const T = (g.trophies || []).filter(t => t && t.name && 
 function mummers(g, L, name, place, H, r, X){
   const day = Math.floor(H/24), T = WF_TUNE.mummers, M = sub(g, 'mum'), h = g.heroes[name];
   let S = M[place]; if (!S){ const D = deedsHeard(g); S = M[place] = {day, deed: D.deed, named: D.named, seen: [], renown: false}; }
-  S.seen.push(name); const first = S.seen.length === 1, done = [], fx = {mood: .06, bondAll: .02};
+  S.seen.push(name); const first = S.seen.length === 1, done = [], fx = {mood: .06};
   if (first){ const R = sub(g, 'mumRenown'), cyc = Math.floor(day/28); if ((R[cyc] || 0) < T.renownCap){ R[cyc] = (R[cyc] || 0) + 1; S.renown = true; fx.renown = 1; }
     for (const k of Object.keys(R)) if (+k < cyc - 2) delete R[k]; }
   const inPlay = S.named.includes(name), what = S.deed ? `the guild's fight against ${S.deed}` : 'how the guild was founded among the ruins';
@@ -178,7 +178,7 @@ function firstyear(g, L, name, place, H, r, X){
     if (svc){ P.services.push(svc); rec.grown.push(svc); dynBump(g); const word = {smithy: 'a smithy', shrine: 'a shrine', board: 'a notice board', stables: 'stables'}[svc];
       X.feed(`With the guild's hands, ${P.name} has ${word} of its own sooner than anyone hoped.`, true); done.push(`${P.name} has ${word} now.`);
       if (!rec.stone){ rec.stone = true; done.push(`The settlers cut the guild's name into the founding stone by the well, among those who helped ${P.name} stand.`); keep(g, 'pz_stone', place, name, `Cut from the founding stone of ${P.name}`, done); } } }
-  return {fx: {regard: T.regard, mood: .06, bondAll: .02, xp: .002}, done, luck: 0, text: `{hero} ${work} at {place}, and eats with the settlers in their common hut after.`};
+  return {fx: {regard: T.regard, mood: .06, xp: .002}, done, luck: 0, text: `{hero} ${work} at {place}, and eats with the settlers in their common hut after.`};
 }
 
 /* ------------------------------------------------------------------ local crafts against the weather (local-craft) */
