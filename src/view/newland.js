@@ -1,9 +1,11 @@
 /* The new land as the realm map paints it (the wider map, the owner's "1" of 28 Dec): the shore west and south of the
    older land, its six countries' grounds and scenery, the cloud over what isn't open yet, and the borders' wander.
    View only; what each country is, when it opens and its roads are src/sim/newlands.js. Read by view/realmmap.js. */
-import { LANDS, SHORE, ISLES } from '../sim/newlands.js';
+import { LANDS, SHORE, ISLES, LAND_ROADS } from '../sim/newlands.js';
 import { NODES, SITES } from '../sim/realm.js';
-import { PLACES } from '../sim/world.js';
+import { PLACES, LAND_PLACES } from '../sim/world.js';
+import { SIGHTS } from '../sim/sights.js';
+import { roadLine } from '../sim/roadline.js';
 
 /* the grounds the new countries bring, after the map's own (view/realmmap.js KINDS); 'cloud' is a country not open yet */
 export const NEW_KINDS = ['chalk', 'red', 'steps', 'jungle', 'cloud'];
@@ -21,6 +23,16 @@ const isleE = (x, y) => { let e = -9; for (const [a, b, rx, ry] of ISLES) e = Ma
 const isleD = (x, y) => { let q = -1e9; for (const [a, b, rx, ry] of ISLES) q = Math.max(q, (1 - Math.hypot((x - a)/rx, (y - b)/ry))*Math.min(rx, ry)); return q; };
 const SEATS = []; for (const id in LANDS) if (id !== 'isles') for (const [x, y, r] of LANDS[id].at) SEATS.push([id, x, y, r]);
 
+/* the ground a land holds whatever its border does: round its own places, dungeons, sights and roads, so none of them ever
+   lies in a neighbour's country or under its cloud (HOLD: the whole pull within, none past); on a 32-pixel lattice */
+const HOLD = [70, 210]; let held = null;
+const holds = () => { if (held) return held; held = new Map();
+  const at = (id, x, y) => { for (let j = Math.ceil((y - HOLD[1])/32); j*32 <= y + HOLD[1]; j++) for (let i = Math.ceil((x - HOLD[1])/32); i*32 <= x + HOLD[1]; i++){ const f = 1 - ss(HOLD[0], HOLD[1], Math.hypot(i*32 - x, j*32 - y)); if (f <= 0) continue;
+    const k = (j + 512)*4096 + i + 512, v = held.get(k); if (!v || f > v[1]) held.set(k, [id, f]); } };
+  for (const s of [...SITES, ...SIGHTS]) if (s.land && LANDS[s.land] && !s.gone) at(s.land, s.x, s.y);
+  for (const P of LAND_PLACES) at(P.land, ...NODES[P.node]);
+  for (const [way, lands] of LAND_ROADS) if (LANDS[lands[0]].built) for (let i = 0; i + 1 < way.length; i++){ let q = null; for (const p of roadLine(way[i], way[i + 1])) if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 48) at(lands[0], (q = p)[0], p[1]); }
+  return held; };
 /* the shape for one realm's noise `n` (view/realmmap.js World) */
 export function newShape(n){
   const open = new Set();      // the lands open now (setOpen)
@@ -34,9 +46,11 @@ export function newShape(n){
   const wild = (wx, wy) => Math.min(-70 - wy, wx + 470);
   /* which country a point belongs to, and by how much over the next one */
   let margin = 0, second = null;
+  const own = {}, ownAt = (x, y) => { const H = holds(); x += (n(x/64 + 13, y/64 + 71, 2) - .5)*96; y += (n(x/64 + 55, y/64 + 23, 2) - .5)*96; const u = x/32, v = y/32, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j; for (const k in own) own[k] = 0;
+    for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++){ const h = H.get((j + b + 512)*4096 + i + a + 512); if (h) own[h[0]] = (own[h[0]] || 0) + h[1]*(a ? fu : 1 - fu)*(b ? fv : 1 - fv); } };
   const region = (x0, y0) => { if (y0 > 4300){ margin = 1; return 'isles'; }
-    const x = x0 + (n(x0/330 + 41, y0/330 + 5, 4) - .5)*1100, y = y0 + (n(x0/330 + 8, y0/330 + 77, 4) - .5)*1100; let b = null, bs = -9; margin = 9; second = null;
-    for (let k = 0; k < SEATS.length; k++){ const [id, a, c, r] = SEATS[k], v = 1 - Math.hypot(x - a, y - c)/r + (n(x/260 + k*7, y/260 + 3, 4) - .5)*1.15; if (id === b){ if (v > bs) bs = v; continue; }
+    const x = x0 + (n(x0/330 + 41, y0/330 + 5, 4) - .5)*1100, y = y0 + (n(x0/330 + 8, y0/330 + 77, 4) - .5)*1100; let b = null, bs = -9; margin = 9; second = null; ownAt(x0, y0);
+    for (let k = 0; k < SEATS.length; k++){ const [id, a, c, r] = SEATS[k], v = 1 - Math.hypot(x - a, y - c)/r + (n(x/260 + k*7, y/260 + 3, 4) - .5)*1.15 + (own[id] || 0)*3; if (id === b){ if (v > bs) bs = v; continue; }
       if (v > bs){ margin = v - bs; second = b; bs = v; b = id; } else if (bs - v < margin){ margin = bs - v; second = id; } }
     return b; };
   /* the ground at a point of the new land: null where the older land (or the wild ground) carries on */
