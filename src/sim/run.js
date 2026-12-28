@@ -5377,7 +5377,7 @@ export function newScene(o){
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
   // else happens (RIDE.alight); at the end they climb back in as it comes up behind them (drawn by view/sceneride.js)
   const beats = o.ride === 'coach' ? [['wait', alightTime((o.party || []).length)], ...beats0] : beats0;
-  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, afloat: o.afloat || null, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: S.yields || 0, cap: S.cap || SCENE_CAP, carry: !!S.carry, carryLoss: !!S.carry && (o.luck != null ? o.luck : 1) < 0},      /* (a carry-out, iq-m5-289: the fallen borne off, never strolling) */
+  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, branch: bk, afloat: o.afloat || null, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: S.yields || 0, cap: S.cap || SCENE_CAP, carry: !!S.carry, carryLoss: !!S.carry && (o.luck != null ? o.luck : 1) < 0},      /* (a carry-out, iq-m5-289: the fallen borne off, never strolling) */
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
@@ -5432,6 +5432,7 @@ export function newScene(o){
     else w.layers = NPC_LOOK[q.look] || [q.look];
     if (q.bearer) w.bearer = true; if (q.pair) w.pair = true;      /* (pair: two of them carry a litter between them) */      // one come to carry the fallen out (a rescue's bearers, iq-m5-289)
     if (q.look === 'bear') w.big = 1.4; if (q.look === 'shade') w.ghost = true; if (q.tint) w.tint = q.tint; if (q.big) w.big = q.big; if (q.ghost) w.ghost = true;
+    if (q.stays) w.stays = true;      // (they live or work there: never walked home with the Company)
     run.npcs.push(w); });
   let cv = 0;
   for (const g of o.foes || []){ const F = g.spec || SCENE_FOE[g.kind]; if (!F) continue;      // (g.spec: a giant beyond a dungeon, built from its master, iq-m5-277)

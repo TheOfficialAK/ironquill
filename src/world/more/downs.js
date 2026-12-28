@@ -41,5 +41,15 @@ export const DOWNS_MORE = {
   px_chalkheap: {g: 'nature', foot: [2, 1], turns: 4, cm: [45, 175], front: [0, 'wall'], zones: ['dun']},
   px_chalkledge: {g: 'decor', foot: [1, 1], turns: 4, cm: [165, 205], front: [0, 'wall'], zones: ['dun'], light: {k: 'candle', z: 17}, exempt: 'a ledge of chalk left standing, a lamp on it'},
   px_bankpost: {g: 'decor', foot: [1, 1], turns: 0, cm: [240, 310], front: [0, 'free'], zones: ['dun'], exempt: 'an old post of the ring, hung with what was offered'},
-  px_turfbeast: {g: 'decor', foot: [3, 1], turns: 4, cm: [110, 145], front: [0, 'wall'], solo: true, zones: ['dun'], exempt: 'a beast cut in the bank\'s chalk'}
+  px_turfbeast: {g: 'decor', foot: [3, 1], turns: 4, cm: [110, 145], front: [0, 'wall'], solo: true, zones: ['dun'], exempt: 'a beast cut in the bank\'s chalk'},
+  /* the eight roadside places' own (sim/downsightmaps.js): never in a town nor a dungeon */
+  px_pennythorn: {g: 'nature', foot: [6, 3], turns: 0, cm: [260, 350], front: [0, 'free'], solo: true, zones: ['sight']},
+  px_longfish: {g: 'decor', foot: [12, 3], turns: 0, cm: [120, 200], front: [0, 'wall'], solo: true, zones: ['sight'], exempt: 'the bones of a great fish in the chalk, looked at'},
+  px_rollhut: {g: 'decor', foot: [4, 3], turns: 0, cm: [260, 330], front: [0, 'free'], solo: true, zones: ['sight'], light: {k: 'lamp', z: 24, sched: 'dusk', dx: .9, dy: .2}, exempt: 'a shepherd\'s hut on wheels, shut to strangers'},
+  px_hillboat: {g: 'decor', foot: [7, 4], turns: 0, cm: [300, 400], front: [0, 'free'], solo: true, zones: ['sight'], light: {k: 'lamp', z: 15, sched: 'dusk', dx: .5, dy: 1.4}, exempt: 'a family\'s house under a boat, shut to strangers'},
+  px_kiterack: {g: 'decor', foot: [4, 1], turns: 0, cm: [160, 210], front: [0, 'free'], solo: true, zones: ['sight'], exempt: 'kites hung up between flights'},
+  px_greatkite: {g: 'decor', foot: [4, 3], turns: 0, cm: [180, 260], front: [0, 'free'], solo: true, zones: ['sight'], exempt: 'the kite that lifts a person, waiting on the wind'},
+  px_emptycage: {g: 'decor', foot: [2, 1], turns: 0, cm: [480, 580], front: [0, 'free'], solo: true, zones: ['sight'], exempt: 'an iron cage hung at a crossing'},
+  px_beewall: {g: 'decor', foot: [10, 1], turns: 0, cm: [250, 310], front: [0, 'wall'], solo: true, zones: ['sight'], exempt: 'a wall of hives, left to its bees'},
+  px_foundhole: {g: 'nature', foot: [2, 2], turns: 0, cm: [10, 130], front: [0, 'free'], solo: true, zones: ['sight']}
 };

@@ -1,6 +1,7 @@
 /* What is played at the sights with a place of their own (457+; sim/sightmap.js lays them, sim/sights.js `scene` names one,
    sim/scene.js joins them to its SCENES). One row a sight: its branches are its asks' own keys (sim/sightasks.js) and
    'look' (nobody there) and 'den' (beasts have moved in). A branch without a fight is still seen. The lines are private. */
+import { DOWNS_SCENES, DOWNS_SCENE_TITLES } from './downsightscenes.js';
 const B = (...a) => a, ifW = (...b) => ['if', 'won', b], ifL = (...b) => ['if', 'lost', b], ifH = (...b) => ['if', 'held', b], ifF = (...b) => ['if', 'fell', b];
 const n3 = c => 3 + (c.grade >= 3 ? 1 : 0) + (c.grade >= 5 ? 1 : 0);
 
@@ -19,6 +20,7 @@ export const SIGHT_SCENES = {
         ifW('act', 'cleric', 'pray', 2.4), B('walk', 'start')],
       look: [B('walk', 'mid'), B('say', 'hero', ['Listen to that. It breathes.', 'Mind your heads. The gulls are not shy.']), B('walk', 'pool'), B('act', 'all', 'sit', 4), B('walk', 'cache'), B('act', 'other', 'search', 2.4), B('walk', 'start')],
       den: [B('walk', 'mid'), B('say', 'other', ['Something is moving under the weed.', 'That is not driftwood.']), B('fight', {flee: .4}), ifH('walk', 'cache'), ifH('act', 'all', 'search', 2.4), B('walk', 'start')]},
-    close: {any: {held: [], fell: [B('say', 'lead', ['Out, before the tide shuts it! Help who cannot walk.', 'Leave it! Out, while there is still a way out!'])]}}}
+    close: {any: {held: [], fell: [B('say', 'lead', ['Out, before the tide shuts it! Help who cannot walk.', 'Leave it! Out, while there is still a way out!'])]}}},
+  ...DOWNS_SCENES
 };
-export const SIGHT_SCENE_TITLES = {sight_gullhole: 'GULL HOLE'};
+export const SIGHT_SCENE_TITLES = {sight_gullhole: 'GULL HOLE', ...DOWNS_SCENE_TITLES};

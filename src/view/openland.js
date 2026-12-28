@@ -34,7 +34,7 @@ for (const k in LITTER) LITTER[k] = LITTER[k].map(ramp);
 const LOAM = ramp(['#2f231b', '#3d2d21', '#4d3929', '#5f4833']), NEEDLE = ramp(['#4a2c1c', '#66402a', '#875636', '#a87246']), ROOT = ramp(['#8a7250', '#6e573c', '#4a3828']);
 const MOSSY = ramp(['#80943a', '#647c30', '#4b642a', '#364a24']), PLOUGH = ramp(['#8a6440', '#6c4b31', '#523726', '#38261d']), STRAW = ramp(['#ecd488', '#cba858', '#97743c', '#6f5434']), FALLOW = ramp(['#8d7450', '#756042', '#5e4c36']);
 const SCREE = [['#b0aba6', '#8a8688', '#5d5b64'], ['#a49c98', '#7d777a', '#54515a'], ['#bcb4a8', '#968e86', '#66606a']].map(ramp), CHALK = [['#f4f1e4', '#d8d3c4', '#a7a49c'], ['#e9e4d2', '#c9c2b0', '#9a958e']].map(ramp);
-const HEATH = ramp(['#94688c', '#74506f', '#585244', '#404a32']), BLOOM = P('#c48ab8'), RUFF = ramp(['#c9b268', '#a08a4a', '#706036']);
+const HEATH = ramp(['#94688c', '#74506f', '#585244', '#404a32']), BLOOM = P('#c48ab8'), THYME = ramp(['#8a7a88', '#6c8444', '#4f6c34', '#3c5428']), COWSLIP = P('#ecd65a'), SCABIOUS = P('#a8a4dc'), FLAXWHITE = P('#f2f0e2'), RUFF = ramp(['#c9b268', '#a08a4a', '#706036']);
 const PEAT = ramp(['#4e3e30', '#3b2e26', '#2a211e', '#1c1717']), SILT = ramp(['#94877a', '#7a6e63', '#61574f', '#4a4340']), POOL = ramp(['#8ea6a6', '#3c4a4c', '#26302f', '#1a2020']), WEED = ramp(['#a8bc4c', '#7c9636', '#54702c']);
 const ASHEN = ramp(['#3a353a', '#474146', '#554e52', '#625a5c', '#706768', '#7e7472']), CRUST = ramp(['#8a8381', '#746e6e', '#686264', '#464147']), BLACKS = ramp(['#5c5762', '#403c46', '#322e38']), BURNT = ramp(['#211b1b', '#2e2624', '#40332d', '#54453a', '#7a6c60']), SCORIA = [['#c65a3c', '#963a2c', '#5c2426'], ['#a84a34', '#7c3028', '#4a1f24'], ['#d2744a', '#a24630', '#662a28']].map(ramp), CHIP = [['#7a7a88', '#53535f', '#2f2e38'], ['#6c6c78', '#484853', '#292831']].map(ramp), EMBER = ramp(['#ffb04a', '#e8602a']);
 const GRIT = ramp(['#4a2a28', '#643630', '#804538', '#9c5a44', '#b67254', '#cb8c68']), GLASS = [['#8f8cc4', '#4a4578', '#2c2850', '#1c1936'], ['#79a2c2', '#3d5078', '#262c50', '#181a34'], ['#a884bc', '#5b3e74', '#352649', '#201830']].map(ramp);
@@ -64,7 +64,7 @@ export function planLand(d, V, isTree){ const land = landOf(d); if (!land) retur
   const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
   for (let y = P1; y < P1 + d.H; y++) for (let x = P1; x < P1 + d.W; x++){ if (face(x, y)) continue; let q = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (face(x + a, y + b)) q = Math.min(q, Math.hypot(a, b));
     if (q < 3.5) foot[y*W + x] = Math.max(0, 1.3 - q*.38)*Math.min(1, Math.min(x - P1, y - P1, P1 + d.W - 1 - x, P1 + d.H - 1 - y)/4); }
-  return {land, dry: d.dry || null, foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
+  return {land, chalk: !!d.chalk, dry: d.dry || null, foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
 
 /* a piece lying on the ground (a stone, a leaf, a plate) about the last point vor() found: lit on its upper left, dark
    at its lower right, a gap of shade round it */
@@ -164,9 +164,12 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
         if (u < .42){ const t = h2(along ? X >> 1 : X >> 1, Math.floor(q), s + 412); if (z < .34 && t < .72) return STRAW[(Y & 1) ? 1 : 0]; if (z < .5 && t < .72) return STRAW[3]; return h < .1 ? STRAW[1] : FALLOW[h < .5 ? 1 : 0]; }      // stubble in its drills, chaff between
         const w = vn(wc*1.8, wr*1.8, s + 413); return w > .58 ? c : FALLOW[Math.min(2, Math.floor(w*3.4 + (h - .5)*.8))]; } } }      // fallow, the weeds coming back
   if (land === 'hills'){ const a = patch(0, wc, wr, .17, s + 421), h = h2(X, Y, s + 422);
-    if (a > .6){ const p = cushion(wc, wr, (a - .6)*7, HEATH, X, Y, s + 423, 2.3); if (p >= 0) return h < .1 ? BLOOM : p; }      // heather in cushions
+    if (G.chalk){      // the White Downs: turf bitten short over chalk, thyme in cushions, cowslips and scabious scattered through it
+      if (a > .74){ const p = cushion(wc, wr, (a - .74)*6, THYME, X, Y, s + 423, 3.1); if (p >= 0) return h < .12 ? BLOOM : p; } else if (a < .3 && vn(wc*1.9, wr*1.9, s + 425) > .5 && h < .4) c = RUFF[h < .1 ? 0 : 1];
+      const fl = patch(3, wc, wr, .24, s + 429, 7, 31), q = h2(X >> 1, Y >> 1, s + 431); if (fl > .5 && q < (fl - .5)*.09) return (X & 1) && (Y & 1) ? c : q < (fl - .5)*.055 ? COWSLIP : (Y & 1) ? SCABIOUS : FLAXWHITE; }
+    else if (a > .6){ const p = cushion(wc, wr, (a - .6)*7, HEATH, X, Y, s + 423, 2.3); if (p >= 0) return h < .1 ? BLOOM : p; }      // heather in cushions
     else if (a < .34){ const n = vn(wc*1.9, wr*1.9, s + 425); if (n > .45 && h < .55) c = RUFF[(Y & 1) + (h < .2 ? 0 : 1)]; }
-    const ch = patch(2, wc, wr, .2, s + 427, 21, 50); c = stones(c, wc, wr, 2.7, Math.max(0, ch - .62)*5, CHALK, s + 428); c = stones(c, wc, wr, 3.3, foot*.6, SCREE, s + 430); }
+    const ch = patch(2, wc, wr, .2, s + 427, 21, 50); c = stones(c, wc, wr, 2.7, Math.max(0, ch - (G.chalk ? .68 : .62))*(G.chalk ? 3.4 : 5), CHALK, s + 428); c = stones(c, wc, wr, 3.3, foot*.6, G.chalk ? CHALK : SCREE, s + 430); }
   if (land === 'wood' || land === 'weald'){ const a = patch(0, wc, wr, .18, s + 441), k = land === 'weald' ? .06 : 0;
     if (a > .62 - k){ const q = (a - .62 + k)*9 + (vn(wc*2.8, wr*2.8, s + 443) - .5)*.8, h = h2(X, Y, s + 444); if (q > .4) c = h < .03 ? LITTER.wood[1][0] : LOAM[Math.max(0, Math.min(3, Math.floor(vn(wc*1.6, wr*1.6, s + 445)*3.2 + (h - .5)*.9 + .3)))]; else if (q > .1 && h < q*1.6) c = LOAM[2]; }
     c = moss(c, wc, wr, (patch(2, wc, wr, .21, s + 446, 11) - .56 + k)*3 + foot*.75, X, Y, s + 447); }

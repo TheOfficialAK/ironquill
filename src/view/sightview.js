@@ -4,6 +4,7 @@
 import { withSceneLap } from './waterlap.js';
 import { gull } from './citymap.js';
 import { dayK } from './towerlife.js';
+import { downsPainters } from './downsightview.js';
 import { T as TILE } from '../sim/dungeon.js';
 
 const hh = (a, b) => { const s = Math.sin(a*127.1 + b*311.7)*43758.5453; return s - Math.floor(s); }, TAU = Math.PI*2;
@@ -68,7 +69,7 @@ function seacave(F, sr, d, h, sky, now){
     const n = Math.round(d.sight.gulls*(.35 + .65*k)*(1 - .5*(wet || snow)) + C.up*3); for (let i = 0; i < n; i++){ const s = (.32 + .14*hh(i, 4))*(1 + C.up*.8)*(i % 3 ? 1 : -1), a = now*s + i*2.3, r = 34 + 40*hh(i, 6); gull(g, X + Math.cos(a)*r*1.25 - 14, Y - 112 - 52*hh(i, 8) + Math.sin(a)*r*.42 + 5*Math.sin(now*.9 + i), now + i*.6, true); } };
   return F; }
 
-const PLACE = {seacave};
+const PLACE = {seacave, ...downsPainters({hh, gull, dayK, speck, KEPT})};
 export function sightFrame(sr, d, foes, cam, buildings, h, sky, now){
   const F = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}});
   return PLACE[d.sight.k](F, sr, d, h, sky || {k: 'clear'}, now); }

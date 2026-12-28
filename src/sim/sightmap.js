@@ -9,6 +9,7 @@ import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
 import { lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
+import { downsMaps } from './downsightmaps.js';
 
 const SFK = {stone: 0, flag: 1, plank: 2, cobble: 3, grass: 4, sand: 5};      // (sim/scene.js SFK)
 const uv = (u, v) => [u + v, u - v];
@@ -67,5 +68,5 @@ function gullhole(seed){
   return G.done({spots: s, under: true, bg: null, fk: null, wk: null, sky: null, cliff: 'sea', crossing: null, olights: [day(38, -4), day(38, 4), day(34, 0), {...day(43, 0), r: 230}, {...day(51, 0), r: 230}, day(30, 1), {...day(21.6, -2.4), z: 6, r: 200, k: 1.15}, {...day(21, .6), z: 4, r: 120, k: .8}],
     sight: {k: 'seacave', where: {set: 'seacave', kind: 'seacave', terrain: 'coast'}, cam: uv(25.4, .4), hole: uv(POOL[0], POOL[1]), mouth: uv(MOUTH + 2, 0), gulls: 7, box: box && [box.x, box.y], boat: boat && [boat.x, boat.y], stair: stair && [stair.x, stair.y], kegs: !!kegs}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole};
+export const SIGHT_MAPS = {st_gullhole: gullhole, ...downsMaps({ground, uv, SFK})};
 export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);
