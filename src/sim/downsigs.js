@@ -1,7 +1,7 @@
 /* What there is to do on the White Downs (Dec 2026; sim/downs.js the land and its places). Two things to a place, one by
    day and one by night, each with a building of its own: the turf races and the runners' stables at Chalkminster, the
    scouring of the white figure and the filling of the pond at Dewpond, the stone count and the stone watch at Sarsen
-   Cross, the clip and the lambing fold at Ramsfold, the tuning of the flock bells and the listening home at Bellwether. Rows as sim/newplaces.js NEW_SIGS has them (it spreads these in), so
+   Cross, the clip and the lambing fold at Ramsfold, the tuning of the flock bells and the listening home at Bellwether, and the Flock Fair there once a month. Rows as sim/newplaces.js NEW_SIGS has them (it spreads these in), so
    the life engine, the tips, the prizes and the town's set pieces read them with the rest; small rewards only.
 
    A race is never a roll: the field of the day is drawn from eight runners, each always as good as it is on the ground
@@ -11,7 +11,7 @@
 import { hashSeed } from './rng.js';
 import { statsOf, usualAt } from './herostats.js';
 
-export const DOWNS_TUNE = {scour: {full: 24, stages: 6}, bells: 16, race: {field: 4, own: 1.05, close: .03}};
+export const DOWNS_TUNE = {scour: {full: 24, stages: 6}, bells: 16, quarrel: 12, race: {field: 4, own: 1.05, close: .03}};
 const dayOf = g => Math.floor(((g && g.clock) || 0)/1800) + 1;
 const has = (h, t) => !!h && (h.traits || []).includes(t);
 const pick = (r, a) => a[Math.floor(r()*a.length) % a.length];
@@ -62,7 +62,29 @@ export const flockToday = g => FLOCKS[hashSeed('flock', g.realm.seed, dayOf(g)) 
 export const flockLate = g => { const k = hashSeed('late', g.realm.seed, dayOf(g)); return k % 5 < 2 ? null : FLOCKS[(k >> 4) % FLOCKS.length]; };
 export function bellsOf(g){ const n = Math.max(0, Math.min(DOWNS_TUNE.bells, ((((g && g.realm) || {}).pu || {}).bells || {}).n | 0)); return {n, done: n >= DOWNS_TUNE.bells}; }
 
-export const DOWNS_SIGS = [
+/* the Flock Fair, once a month: every flock of the Downs brought in to be looked over, and one of them best in show. It is
+   the same flock all that day, by the month's own grass and never twice running */
+export function fairBest(g){ const m = Math.floor((dayOf(g) - 1)/28), k = q => hashSeed('fairbest', g.realm.seed, q) % FLOCKS.length, a = k(m), b = k(m - 1); return FLOCKS[a === b ? (a + 1) % FLOCKS.length : a]; }
+/* two more of the Downs' old quarrels. Each wears out as the Company lends a hand at what the two places care about
+   (helps: whose work counts), and ends for good: g.realm.pu.quar {id: days given} */
+export const QUARRELS = [
+  {id: 'topwater', a: 'ramsfold', b: 'dewpond', helps: ['scour', 'pondnight', 'clip', 'foldwatch'], svc: ['scourhouse', 'clipbarn'],
+    on: 'Ramsfold drives its flocks to drink at Dewpond, and Dewpond counts every sheep. Each says the other had the hill first and spoiled it.',
+    mid: 'Ramsfold and Dewpond have agreed what day it is. The water is next.',
+    off: 'Ramsfold and Dewpond share the top water by a rota, chalked on both doors. Nobody has moved a sheep on the wrong day yet.',
+    done: 'Ramsfold and Dewpond have shaken hands over the top water, on the hill, with witnesses. Both say it was their idea.'},
+  {id: 'thirdstone', a: 'chalkminster', b: 'sarsencross', helps: ['turfrace', 'runnersnight', 'stonecount', 'stonewatch'], svc: ['weighhouse', 'tallyhouse'],
+    on: 'Sarsen Cross is a stone short, and Chalkminster has a very old winning post. It has been said aloud only once, and somebody threw a hat.',
+    mid: 'A tally-keeper from Sarsen Cross has been let as far as the rail at Chalkminster, with a tape. Nobody has asked for it back.',
+    off: 'The winning post at Chalkminster is counted with the stones of Sarsen Cross now, as the one that went to the races.',
+    done: 'Sarsen Cross has its missing stone. It is the winning post at Chalkminster, it is staying there, and it is to be counted once a year with a cake.'}];
+export function quarrelOf(g, Q){ const n = Math.max(0, Math.min(DOWNS_TUNE.quarrel, ((((g && g.realm) || {}).pu || {}).quar || {})[Q.id] | 0)); return {n, done: n >= DOWNS_TUNE.quarrel, k: n >= DOWNS_TUNE.quarrel ? 'off' : n*2 >= DOWNS_TUNE.quarrel ? 'mid' : 'on'}; }
+/* a day given at either place's work: the quarrel over it wears a little, and on its last day both places remember who helped */
+const settling = (act, out) => (g, L, name, place, H, r, X) => { const res = out(g, L, name, place, H, r, X), Q = QUARRELS.find(q => q.helps.includes(act)); if (!Q || quarrelOf(g, Q).done) return res;
+  const R = PU(g).quar || (PU(g).quar = {}); R[Q.id] = (R[Q.id] | 0) + 1;
+  if (quarrelOf(g, Q).done){ res.fx = Object.assign({}, res.fx, {regard: ((res.fx || {}).regard || 0) + 4, regardAt: [place === Q.a ? Q.b : Q.a, 5]}); res.done = [...(res.done || []), Q.done]; } return res; };
+
+const DOWNS_ROWS = [
   {...WEIGH, sig: 'cm-turf-races', act: 'turfrace', name: 'The turf races', title: 'riding in the turf races',
     what: 'There are races on the turf at Chalkminster every dry day and most wet ones. Eight runners take turns at it, each known to every child in the town, and any guild may put up a rider against the four that go to the post.',
     forWhat: 'Spirits, a breath of experience and the town\'s regard, and a name on the wall for whoever comes in first. It is won by a quick rider with a good horse: a hero who has a horse of their own rides that one.',
@@ -194,8 +216,25 @@ export const DOWNS_SIGS = [
       W.day = d; W.n = (W.n | 0) + 1; return {fx: {mood: .06, regard: 2, xp: .002, regardAt: [F[3], 1]}, luck: 1, done: [`${F[1]} and ${F[0]} flock were late home on the Downs. ${name} went out from Bellwether with a lantern and brought them in.`], text: pick(r, [
         `There is one note short at {place}. {hero} takes the lantern and finds ${F[1]} three miles off with a cart wheel in one hand, ${F[0]} flock sitting round in a ring as if it were a play.`,
         `{hero} walks out from {place} towards the only bell still moving and finds ${F[0]} flock in a hollow, all well, and ${F[1]} asleep in the middle of them, warm as a loaf. Nobody will hear of it from {hero}.`,
-        `${F[0]} flock is out in a white mist past {place}. {hero} stands still and rings the right bell, and after a time they come to it one behind another, with ${F[1]} last, holding the last one's tail.`])}; }}
+        `${F[0]} flock is out in a white mist past {place}. {hero} stands still and rings the right bell, and after a time they come to it one behind another, with ${F[1]} last, holding the last one's tail.`])}; }},
+  {...BELL, sig: 'bw-flock-fair', act: 'flockfair', feast: 'flockfair', name: 'The Flock Fair', title: 'at the Flock Fair',
+    what: 'Once a month every flock on the Downs comes down to Bellwether to be looked over: seven flocks and seven shepherds in one yard, hurdles to the end of the street, and one ram the best on the hills until next time.',
+    forWhat: 'High spirits, bread and cider, a little hard work, and the regard of Bellwether and of wherever the best flock comes from.',
+    perf: ['stand', 'look', 'looking the flocks over at the Flock Fair', 'on the way to the Flock Fair', ['px_bellframe'], {out: true}],
+    when: 'day', h: [2, 4], need: {fun: 1.2, mates: .6}, trait: {cheerful: .5, curious: .3, greedy: .2, grim: -.2}, say: ['Mind your knees!', 'Look at the back on that one.', 'Seven flocks and one gate.', 'Who let him out?', 'Sold, to the man underneath.'],
+    ok: c => c.hr >= 8 && c.hr < 18, prize: 'pz_fairrosette', how: 'On the day of the fair, once for each hero, a hurt one too. The strong are wanted at the hurdles and the quick at the gate.', epi: ['Ram-Holder', 'of the Seven Flocks'],
+    out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, B = fairBest(g), S = statsOf(h), base = usualAt(h.lv || h.level || 1), hurt = h.injuredUntil > (g.clock || 0), fx = {mood: .08, stress: .06, regard: 2, regardAt: [B[3], 1]};
+      if (hurt) return {fx, luck: 1, text: pick(r, [`{hero} is given a straw bale and a hat at {place} and asked to judge the lambs, on the ground that nobody can argue with somebody in a bandage. Everybody does.`,
+        `{hero} sits out the crush at the Flock Fair with a mug of cider and is leaned on, for most of an hour, by a sheep.`])};
+      if (S.str >= base*1.1) return {fx: Object.assign(fx, {drill: 1}), luck: 1, text: pick(r, [`${B[1]}'s ram will not stand for the judges at {place} until {hero} holds it, which takes both arms and some conversation. It is best in show. {hero} is given a very small share of the ribbon.`,
+        `The hurdles go over at {place} and {hero} is left holding up one whole side of the Flock Fair. ${B[1]} brings a mug across, and holds it for them.`])};
+      if (S.dex >= base*1.1) return {fx: Object.assign(fx, {xp: .002}), luck: 1, text: pick(r, [`A gate is left on the latch at {place} and three flocks become one flock. {hero} is over the hurdles and has the lane shut before the last bell has gone by. It is evening before anybody owns anything again.`,
+        `{hero} takes the ewe race at the Flock Fair, which is to keep up with a ewe. ${B[1]} says that nobody has done it in forty years, and looks at the ewe.`])};
+      return {fx, luck: 1, text: pick(r, [`${B[0].replace(/^the/, 'The')} flock is best in show at {place} this month. {hero} had picked it, by the ears, and does not mention that they had also picked two others.`,
+        `{hero} walks the pens at {place} with ${B[1]}, who has a word for every sheep in the yard and only some of them kind.`,
+        `{hero} buys a fleece at the Flock Fair, carries it round all day, and is twice offered hay.`])}; }}
 ];
+export const DOWNS_SIGS = DOWNS_ROWS.map(S => ({...S, out: settling(S.act, S.out)}));
 
 export const DOWNS_PRIZES = [
   ['pz_raceplate', 'A worn racing plate', 'prizes', 'chalkminster', ['turfrace'], 'ring', ['#a8a8b0', '#6a5a4a'], 'A runner\'s light shoe, worn as thin as a coin. The town nails them over its doors. This one was given instead.'],
@@ -207,12 +246,13 @@ export const DOWNS_PRIZES = [
   ['pz_shearcomb', 'Somebody\'s grandfather\'s shears', 'prizes', 'ramsfold', ['clip'], 'nail', ['#9a9aa4', '#7a5a34'], 'A pair of shears no longer than a hand, ground away by sixty summers. They still cut better than yours.'],
   ['pz_lambbottle', 'A lamb\'s bottle', 'prizes', 'ramsfold', ['foldwatch'], 'charm', ['#d8d0b8', '#6a4a30'], 'A horn with a leather teat, bitten nearly through by something that is now a very large ram.'],
   ['pz_flockbell', 'A bell that belongs to nobody', 'prizes', 'bellwether', ['belltune'], 'bell', ['#c89a4a', '#7a4a24'], 'It was filed a hair too far, and is no flock\'s note now. It has a pleasant sound. Sheep look up at it and then away.'],
-  ['pz_hornmouth', 'The mouthpiece of a listening horn', 'prizes', 'bellwether', ['latehome'], 'charm', ['#8a5a34', '#d8b870'], 'Worn to the shape of a great many ears. Hold it up on a still night and it is mostly grass.']];
+  ['pz_hornmouth', 'The mouthpiece of a listening horn', 'prizes', 'bellwether', ['latehome'], 'charm', ['#8a5a34', '#d8b870'], 'Worn to the shape of a great many ears. Hold it up on a still night and it is mostly grass.'],
+  ['pz_fairrosette', 'A rosette with a bite out of it', 'prizes', 'bellwether', ['flockfair'], 'charm', ['#c8483c', '#f0e4c8'], 'Best in show at the Flock Fair. The winner ate a good part of it before it could be pinned on.']];
 export const DOWNS_PRIZE_HOW = {pz_raceplate: 'Given now and then by the clerk of the scales at Chalkminster to a hero who rides well in the turf races.', pz_bucketseat: 'Given now and then by the grooms of Chalkminster to a hero who sits up with the runners.',
   pz_chalkfinger: 'Given now and then by the scourers of Dewpond to a hero who helps clean the figure on the hill.', pz_pondcup: 'Given now and then by the pond-keeper of Dewpond to a hero who sits up to watch it fill.',
   pz_tallystick: 'Given now and then by the tally-keeper of Sarsen Cross to a hero who counts the stones.', pz_ringlantern: 'Given now and then by the tally-keeper of Sarsen Cross to a hero who stands the stone watch.',
   pz_shearcomb: 'Given now and then by the shearers of Ramsfold to a hero who helps at the clip.', pz_lambbottle: 'Given now and then by the shepherds of Ramsfold to a hero who sits up in the lambing fold.',
-  pz_flockbell: 'Given now and then by the bell-tuners of Bellwether to a hero who helps tune the flock bells.', pz_hornmouth: 'Given now and then by the listeners of Bellwether to a hero who listens the flocks home.'};
+  pz_flockbell: 'Given now and then by the bell-tuners of Bellwether to a hero who helps tune the flock bells.', pz_hornmouth: 'Given now and then by the listeners of Bellwether to a hero who listens the flocks home.', pz_fairrosette: 'Given now and then by the shepherds to a hero who lends a hand at the Flock Fair in Bellwether.'};
 
 /* what the five buildings' sheets say besides (sim/newplaces.js newLines) */
 export function downsLines(g, svc){ const R = (g.realm && g.realm.pu) || {}, out = [];
@@ -221,5 +261,7 @@ export function downsLines(g, svc){ const R = (g.realm && g.realm.pu) || {}, out
   if (svc === 'scourhouse'){ const B = scourOf(g); out.push({text: B.full ? 'The figure on the hill is clean from end to end. It is a hare.' : B.n > 1 ? `The figure on the hill is coming back: ${B.n} days given by the Company.` : B.n ? 'The figure on the hill is coming back: one day given by the Company.' : 'The figure on the hill is nearly all under grass.', col: B.n ? 'gold' : 'faint', tip: 'sig:dp-scouring'}); }
   if (svc === 'tallyhouse' && R.stones && R.stones.until >= dayOf(g)) out.push({text: 'The stones are watched: the roads of the Downs hold fewer surprises for now.', col: 'gold', tip: 'sig:sx-stone-watch'});
   if (svc === 'bellshop'){ const B = bellsOf(g), F = flockToday(g); out.push({text: `On the frame today: ${F[0]} flock, ${F[1]}.`, col: 'faint', tip: 'sig:bw-tuning'});
-    out.push({text: B.done ? 'Hester Dunnock and Amos Pell are speaking. Each flock has its own note.' : B.n ? 'A new note is being made for Amos Pell. He says that he will know it when he hears it.' : 'Hester Dunnock and Amos Pell both say the low note is theirs. They are not speaking.', col: B.n ? 'gold' : 'faint', tip: 'sig:bw-tuning'}); }
+    out.push({text: B.done ? 'Hester Dunnock and Amos Pell are speaking. Each flock has its own note.' : B.n ? 'A new note is being made for Amos Pell. He says that he will know it when he hears it.' : 'Hester Dunnock and Amos Pell both say the low note is theirs. They are not speaking.', col: B.n ? 'gold' : 'faint', tip: 'sig:bw-tuning'});
+    { const F = fairBest(g); out.push({text: `Best in show at the Flock Fair this month: ${F[0]} flock, ${F[1]}.`, col: 'faint', tip: 'feast:flockfair'}); } }
+  for (const Q of QUARRELS) if (Q.svc.includes(svc)){ const q = quarrelOf(g, Q); out.push({text: Q[q.k], col: q.n ? 'gold' : 'faint', tip: DOWNS_ROWS.find(S => S.bld === svc).sig}); }
   return out; }

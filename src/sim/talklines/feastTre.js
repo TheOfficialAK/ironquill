@@ -594,6 +594,24 @@ export const KINDS = {
   },
   folk: ["Wayfarers' Feast was full this year. Guild folk at the long table."]
  },
+ "feast:flockfair": {
+  say: {
+   gruff: ["Seven flocks and one gate. Somebody planned that.", "A ram stood on my foot. We've agreed to forget it."],
+   dry: ["wry|I was offered a sheep, a hat and a bucket. The bucket was dearest.", "They judge them by the ears. I kept my hood up."],
+   grand: ["All the hills' wealth in one street, and every bit of it chewing.", "A fair like this was old when the roads were young."],
+   warm: ["They all know each other. The sheep as well, I think.", "An old shepherd told me all their names. I got as far as nine."],
+   eager: ["lively|I held the gate! I held the actual gate!", "Did you see the ram with the ribbon? He ate the ribbon!"],
+   nervous: ["They look at you. All of them. At once.", "tense|I was in the lane when the hurdles went. I climbed a well."],
+   blunt: ["Good wool. Fair prices. Too many bells.", "One flock won. The rest say otherwise."],
+   poetic: ["You could hear it from the last hill, like rain made of brass.", "A whole white hillside, come down to be admired."],
+   devout: ["They bless the flocks before they price them. In that order.", "I said a word over the lambs. They sneezed."],
+   sly: ["The best ram had chalk rubbed in. I said nothing. For a pie.", "Watch who buys last. That's who knows sheep."],
+   cheerful: ["merry|I danced with a shepherd! And possibly with a sheep!", "Cider, bread, bells. I could do that every month."],
+   stoic: ["Many sheep.", "The gate was shut in time."],
+   fierce: ["A ram charged me! I like him!", "They wrestle rams for sport here. Good people!"]
+  },
+  folk: ["The fair was a good one. We only lost the one gate.", "Your people held the hurdles for us. Come to the next."]
+ },
  "feast:holdnight": {
   say: {
    gruff: ["Morrandt drinks to everyone who's held the north. Proper toast, that.", "Keep's cold, ale's warm. Good night."],

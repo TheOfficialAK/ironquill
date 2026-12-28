@@ -22,7 +22,7 @@ export const RUN_BANK = [
       ['beaten|wry|I nearly felt sorry for them.', 'Nearly is plenty.'], ['gone|calm|Quiet again without them.', 'I\'d got used to the extra boots.'], ['gone|Funny, having people come in after us.', 'Means we\'re worth following.'])},
   /* the ground of a place nobody built (view/cavefloor.js; world growth 5) */
   {id: 'bare_ground', feat: ['world-growth-5'], a: 'any', b: 'other',
-    live: run => { const w = run.where; if (run.inFight || !w || w.rift || run.t < 40) return null; const k = {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'glass', eyrie: 'ledge', lightsring: 'ring'}[w.set] || (!w.set || w.set === 'crypt') && (w.kind === 'cave' || w.kind === 'den') && w.kind; return k ? {k} : null; },
+    live: run => { const w = run.where; if (run.inFight || !w || w.rift || run.t < 40) return null; const k = {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'glass', eyrie: 'ledge', lightsring: 'ring', chalk: 'chalk', banks: 'banks'}[w.set] || (!w.set || w.set === 'crypt') && (w.kind === 'cave' || w.kind === 'den') && w.kind; return k ? {k} : null; },
     ex: X(['cave|Watch the pale rims. There\'s water inside them.', 'Found one already. With my boot.'], ['cave|calm|Nobody cut this. It just wore down.', 'Took its time, too.'],
       ['den|tense|That straw\'s been slept on.', 'Then let\'s not be here at bedtime.'], ['den|wry|Bones by the bed. Untidy sort of host.', 'I\'ll mention it if we meet.'],
       ['ice|You can see right down into it.', 'I\'d rather look ahead, thanks.'], ['ice|tense|Was that crack there before?', 'Keep walking. Lightly.'],
@@ -31,7 +31,11 @@ export const RUN_BANK = [
       ['howe|These boards came off a ship.', 'She\'s carrying us, then. Step kindly.'], ['howe|calm|They laid rushes for him, all the way in.', 'Somebody was fond of him.'],
       ['glass|Is it me, or is the floor glowing?', 'It\'s in the cracks. Don\'t put a hand to it.'], ['glass|wry|Red sand and black glass. My boots will never be clean.', 'They weren\'t before.'],
       ['ledge|Mind the white patches. They\'re slippery.', 'I know what they are, thank you.'], ['ledge|calm|The rock goes down like stairs here.', 'Stairs for something that doesn\'t need them.'],
-      ['ring|Who laid all these little stones in rings?', 'The frost did. Give it a thousand winters.'], ['ring|calm|There\'s green in the snow. Look.', 'It\'s only the sky, come down to sit a while.'])},
+      ['ring|Who laid all these little stones in rings?', 'The frost did. Give it a thousand winters.'], ['ring|calm|There\'s green in the snow. Look.', 'It\'s only the sky, come down to sit a while.'],
+      ['chalk|You\'ve got white all down your back.', 'So have you. We look like bakers.'], ['chalk|calm|Somebody dug all this with antlers, they say.', 'And I complain about my shovel.'],
+      ['chalk|wry|I can write my name on the wall here.', 'Don\'t. Somebody will come and read it.'], ['chalk|tense|The flints ring when you tread on them.', 'Then tread beside them.'],
+      ['banks|Three ditches to cross for one gate.', 'That was the idea, I think.'], ['banks|calm|The turf\'s as short as a carpet.', 'Sheep keep a better floor than we do.'],
+      ['banks|wry|I came down that bank faster than I meant to.', 'We all saw. Very graceful.'], ['banks|tense|You can\'t see over the next bank from here.', 'No. But it can see us.'])},
   /* what the party has done to the place shows (view/dundoors.js, view/trapart.js; world growth 3): the vault's chest emptied, a trap made safe */
   {id: 'left_behind', feat: ['world-growth-3'], a: 'any', b: 'other',
     live: run => { if (run.inFight || !run.d) return null; if ((run.d.props || []).some(p => p.chest && p.opened)) return {k: 'chest'}; return (run.d.traps || []).some(t => t.disarmed) ? {k: 'trap'} : null; },

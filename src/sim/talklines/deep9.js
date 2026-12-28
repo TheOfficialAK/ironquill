@@ -17,6 +17,17 @@ It stinks of wet dog. / That's not a dog. / No. I know it's not a dog.
 There's hair on everything. / You should feel at home.
 They've made it quite cosy. / Don't start feeling sorry for them. / There's a little nest, though.
 [did.pl.den] Still not a dog. / No. Bigger.
+# pl.chalk p.chalk
+I've been rubbing my nose. / I can tell. / How? / It's white.
+Somebody spent their whole life down here, getting flints. / Did they like it? / They kept coming back. / So did my uncle, to the tavern.
+It squeaks. / What does? / The wall, if you lean on it. / Stop leaning on it. / Listen, though.
+There's a shell in the rock. Up here, on a hill. / Somebody dropped it. / Inside the rock? / Somebody careful.
+[did.pl.chalk] Your nose is white again. / I haven't touched it! / Your thumb's telling on you.
+# pl.banks p.banks
+I rolled down a bank like that when I was small. / How far? / Into a cow. / What did the cow do? / She'd seen it before.
+All this digging, and no stone in it anywhere. / They hadn't any stone. / They'd plenty of time, then.
+Do sheep know they're standing on a fort? / Would it change anything? / They might stand up straighter.
+[did.pl.banks] Fancy another roll down? / Is there a cow? / I can't promise.
 # pl.tower p.tower|gate
 Who builds a thing this high? / Somebody with short neighbours.
 Don't look out. / Why? / It's a long way. / I looked out.

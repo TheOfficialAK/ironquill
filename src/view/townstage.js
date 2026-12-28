@@ -1107,7 +1107,7 @@ CROWD.loafmass = seatFeast(['Bless the new flour.', 'Break the bread, all of you
 CROWD.roadfeast = seatFeast(['Sit, travellers, sit.', 'The road remembers.', 'No one leaves Ashcombe hungry.']);
 CROWD.holdnight = seatFeast(['To all who held the north!', 'Fill the horns.', 'We hold the north.']);
 Object.assign(FESTOON, {loafmass: {R: 4, band: false}, roadfeast: {R: 4, lanterns: true}, holdnight: {R: 4, band: false, lanterns: true}});
-Object.assign(FESTOON, FESTOON3);
+Object.assign(FESTOON, FESTOON3, {flockfair: {R: 6}});
 for (const [k, o] of Object.entries(FESTOON)){ const f = CROWD[k]; if (!f) continue;
   CROWD[k] = (S, A, g, x, y) => { f(S, A, g, x, y); if (A.dead) return; const at = A.focus || [x, y]; try { festoon(S, A, at[0], at[1], o);
       if (o.full){ const fp = S.clear(at[0] + o.R - 3, at[1] + 2, 3); if (fp){ const f0 = placeProp(S, A, 'firepit', 0, Math.floor(fp[0]), Math.floor(fp[1]), 1, 1, 2); if (f0){ A.draws.push(spitDraw(f0.x + .5, f0.y + .5)); A.lights.push({x: f0.x + .5, y: f0.y + .5, z: 10, r: 30, c: '255,150,70', a: .75, flick: .8}); placeProp(S, A, 'barrelstack', 1, f0.x + 2, f0.y + 1, 1, 1, 2); } } } } catch (e) {} }; }

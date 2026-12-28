@@ -69,7 +69,7 @@ export const DOWNS_ROWS = [
   ['yewhanger', 'The Yew Hanger', 5, 44, 'x_yewhanger', 'wood', 'A wood of yews on a slope too steep to fell, so dark that nothing has ever grown under it. The bowyers of the Downs paid it a silver penny a stave. They stopped paying in the war.'],
   ['giantsbed', 'The Giant\'s Bed', 6, 55, 'x_giantsbed', 'hills', 'A hollow in the hills the shape of someone lying on his side, with a flat stone at the head of it the size of a barn floor. The hollow is worn deeper than it was last year.'],
   // the rest of the land
-  ['droveinn', 'The Drove Inn', 2, 13, 'x_droveinn', 'hills', 'The last inn on the old drove road, shut since the drovers took to the river. Its cellars go back a good deal further than its landlord ever paid rates on, and there is still a light in the taproom.'],
+  ['droveinn', 'The Drove Inn', 3, 23, 'x_droveinn', 'hills', 'The last inn on the old drove road, shut since the drovers took to the river. Its cellars go back a good deal further than its landlord ever paid rates on, and there is still a light in the taproom.'],
   ['fullingmill', 'The Fulling Mill', 3, 25, 'x_fullingmill', 'marsh', 'Four great hammers that beat the Downs\' wool into cloth, driven by a stream that was dammed off when the owners fell out. The hammers have been heard again, and slower than they used to go.'],
   ['swallowholes', 'The Swallow Holes', 2, 20, 'x_swallow', 'hills', 'The stream goes down a hole here and does not come up again anywhere. A shepherd put dye in it once to find out where it went. His dog came home blue.'],
   ['deneholes', 'The Dene Holes', 3, 21, 'x_deneholes', 'hills', 'Shafts as straight as wells, each opening at the foot into six round rooms. Nobody knows what was kept in them. The ladders have been let down again, from below.'],
@@ -81,7 +81,7 @@ export const DOWNS_ROWS = [
   ['longman', 'The Long Man\'s Barrow', 4, 41, 'x_longman', 'farm', 'There is a figure cut in the turf above this mound with a staff in each hand. He is said to be holding a door shut. The turf has grown over one of the staves.'],
   ['holloway', 'The Holloway', 5, 47, 'x_holloway', 'wood', 'A road worn down so deep by feet that the trees have met over the top of it. It leads from nowhere anyone knows to nowhere anyone goes, and the mud in it is always fresh trodden.'],
   ['whitepriory', 'The White Priory', 5, 50, 'x_whitepriory', 'hills', 'A whole church carved downward into the chalk: pillars, choir, bell tower and all, with the tower at the bottom. The bell was never hung. It has started to ring the hours.'],
-  ['starfall', 'Starfall Down', 6, 58, 'x_starfall', 'hills', 'A star came down on the open hill and left a bowl of black glass a furlong wide. The grass round it grows in rings. Every flock on the Downs grazes with its back to the place.'],
+  ['blackbowl', 'Blackbowl Down', 6, 58, 'x_starfall', 'hills', 'A star came down on the open hill and left a bowl of black glass a furlong wide. The grass round it grows in rings. Every flock on the Downs grazes with its back to the place.'],
   ['mootkings', 'The Moot of Kings', 6, 62, 'x_mootkings', 'hills', 'One bank, one ditch and thirty stones, where the kings of the Downs met once a year without their swords. The last meeting was never closed, and it is sitting again.'],
   ['underdown', 'Underdown', 7, 72, 'x_underdown', 'hills', 'Under the highest of the Downs is a hall as big as the hill. The flint miners broke into the roof of it, looked in with a lamp, and filled every pit for a mile around.']
 ];
@@ -98,24 +98,24 @@ export const DOWNS_SET = {
   twiceditch: S('fort', 'wraith', ['wraith', 'barrow', 'chalkborn'], 'the Wrong-Way Watch', {given: 'Ceorla'}),
   yewhanger: S('feyhall', 'sylvan', ['sylvan', 'crone', 'fey'], 'the Penny Yew', {given: 'Ivarra'}),
   giantsbed: S('giant', 'giant', ['giant', 'troll', 'chalkborn'], 'the Restless Sleeper', {given: 'Wendlebury'}),
-  droveinn: S('crypt', 'undead', ['undead', 'beast', 'cultist'], 'the Last Landlord', {kind: 'crypt', pave: 'tower', given: 'Jobe', near: 'chalkminster'}),
+  droveinn: S('crypt', 'undead', ['undead', 'beast', 'cultist'], 'the Last Landlord', {kind: 'crypt', pave: 'tower', given: 'Jobe'}),
   fullingmill: S('sewer', 'troll', ['troll', 'drowned', 'fungal'], 'the Slow Hammer', {given: 'Thudmar', near: 'ramsfold'}),
   swallowholes: S('chalk', 'brood', ['brood', 'lurker', 'chalkborn'], 'the Swallower', {given: 'Skrith', near: 'bellwether'}),
   deneholes: S('chalk', 'gloom', ['gloom', 'fungal', 'beast'], 'the Ladder-Holder', {given: 'Nib', near: 'chalkminster'}),
   ninemills: S('fort', 'construct', ['construct', 'crone', 'chalkborn'], 'the Tenth Miller', {given: 'Grist', near: 'sarsencross'}),
   coldharbour: S('banks', 'undead', ['undead', 'crone', 'fungal'], 'the Reeve of Nobody', {given: 'Osbern', near: 'dewpond'}),
   wethersfold: S('temple', 'crone', ['crone', 'undead', 'beast'], 'the Reader of the List', {given: 'Maudlin', near: 'chalkminster'}),
-  whitehanger: S('quarry', 'giant', ['giant', 'construct', 'troll'], 'the Second Mason', {given: 'Hodd', near: 'dewpond'}),
-  smugstair: S('seacave', 'drowned', ['drowned', 'cultist', 'lurker'], 'the Unpaid Hand', {art: 'cliffstair', given: 'Black Tolly', near: 'ramsfold'}),
+  whitehanger: S('quarry', 'giant', ['giant', 'construct', 'troll'], 'the Second Mason', {given: 'Hodd'}),
+  smugstair: S('seacave', 'drowned', ['drowned', 'cultist', 'lurker'], 'the Unpaid Hand', {art: 'cliffstair', given: 'Black Tolly'}),
   longman: S('crypt', 'chalkborn', ['chalkborn', 'barrow', 'wraith'], 'the Third Stave', {kind: 'barrow', pave: 'barrow', given: 'Wilmund', near: 'ramsfold'}),
-  holloway: S('rootdeep', 'fey', ['fey', 'sylvan', 'wraith'], 'the Foot in Front', {art: 'sunkenlane', given: 'Merrily', near: 'chalkminster'}),
+  holloway: S('rootdeep', 'fey', ['fey', 'sylvan', 'wraith'], 'the Foot in Front', {art: 'sunkenlane', given: 'Merrily'}),
   whitepriory: S('chalk', 'cultist', ['cultist', 'gloom', 'bound'], 'the Prior Below', {given: 'Ambrose', near: 'sarsencross'}),
-  starfall: S('crater', 'gloom', ['gloom', 'construct', 'demon'], 'the Black Ram', {art: 'starbowl', given: 'Tupp', near: 'bellwether'}),
-  mootkings: S('banks', 'barrow', ['barrow', 'wraith', 'giant'], 'the King in the Chair', {given: 'Cynric', near: 'dewpond'}),
+  blackbowl: S('crater', 'gloom', ['gloom', 'construct', 'demon'], 'the Black Ram', {art: 'starbowl', given: 'Tupp', near: 'bellwether'}),
+  mootkings: S('banks', 'barrow', ['barrow', 'wraith', 'giant'], 'the King in the Chair', {given: 'Cynric'}),
   underdown: S('chalk', 'giant', ['giant', 'chalkborn', 'gloom'], 'the Hill\'s Heart', {given: 'Albion', near: 'ramsfold'})
 };
 /* where each picture stands from its waypoint */
 export const DOWNS_OFF = {flintmines: [18, -22], ringditch: [-10, -26], limekilns: [18, 20], longrow: [-20, -20], gallopstones: [-24, 6], bournehead: [-20, 18],
   beaconcamp: [-26, -12], undercliff: [-10, 24], twiceditch: [-26, -10], yewhanger: [8, -28], giantsbed: [-28, 10],
   droveinn: [-20, -14], fullingmill: [-24, 14], swallowholes: [14, 22], deneholes: [-26, 4], ninemills: [22, 14], coldharbour: [-10, -26], wethersfold: [-18, -18],
-  whitehanger: [-24, -12], smugstair: [-22, 14], longman: [16, 20], holloway: [8, -26], whitepriory: [16, 20], starfall: [-8, 26], mootkings: [-26, 8], underdown: [-26, 4]};
+  whitehanger: [-24, -12], smugstair: [-22, 14], longman: [16, 20], holloway: [8, -26], whitepriory: [16, 20], blackbowl: [-8, 26], mootkings: [-26, 8], underdown: [-26, 4]};

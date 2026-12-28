@@ -105,6 +105,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     holdnight: 'House Morrandt\'s feast day at Morrandt, once each festival month: the old lord drinks to everyone who held the north, by name, in the great hall.'};
   for (const k of Object.keys(FW)) if (T['feast:' + k]) T['feast:' + k].what = FW[k];
   for (const [k, w] of [['loafmass', 'Varrow Mill'], ['roadfeast', 'Ashcombe'], ['holdnight', 'Morrandt']]) if (T['feast:' + k]) T['feast:' + k].how = `Once each festival month: be in ${w} that day (the Steward never takes the Company there for it, so pick it yourself), and the heroes go to the feast on their own.`; }
+if (T['feast:flockfair']) T['feast:flockfair'].how = 'Once each month: be in Bellwether that day (the Steward never takes the Company there for it, so pick it yourself), and the heroes go to the fair on their own. The CALENDAR page has its day.';
 // the fairs', caravans', war camps', new villages' and the realm's things (iq-m5-189, sim/wayfare.js)
 { const HOW = {
     'sig:fair-mummers': 'Be at a travelling fair of an evening: the players stage the guild\'s latest great deed once a fair, and the heroes go to watch. Clear dungeons and win trophies to give them something to play.',

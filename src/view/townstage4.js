@@ -11,7 +11,8 @@
    Each with its own lights, its props from the north's own (view/northprops.js) and its people in the north's dress
    (tools/art/north352.py). View only, like every set piece. Added to the town stage's CROWD table by northBatch(),
    called from view/townstage.js with its helpers. */
-import { raceCard, raceOf } from '../sim/downsigs.js';
+import { FLOCKS, fairBest, raceCard, raceOf } from '../sim/downsigs.js';
+import { ewe } from './townstage3.js';
 export const NORTH_STAGE = {
   // the White Downs (src/sim/downsigs.js), each on its place's own ground (view/citymap.js L.downs); the turf race has a set piece of its own below
   runnersnight: {k: 'quiet', looks: ['tf_woman_c', 'tf_man_b']},
@@ -109,6 +110,18 @@ export function northBatch(CROWD, K){
       S.ring(A, ws, c0[0], c0[1], D.r || 1.6, null); if (D.k === 'gather') gather(S, A, 3, c0[0], c0[1], (D.r || 1.6) + 1, null);
       if (D.k === 'work') A.tick = dt => { for (const w of ws) if (w.cast === A.key && S.there(w, 1) && rnd() < dt*.8){ w.anim.atk = .4; S.moved.add(w); } }; }
     A.talk = [[() => pick(A.crowd), WORDS[act] || ['...'], D.k === 'quiet' ? 1 : 2]];
+    A.centre = c0.slice(); A.ready = true; };
+  /* the Flock Fair at Bellwether: seven flocks on the open turf below the bell yard, each in its own ring round its own
+     shepherd, a drover's dog going between them, the judge walking from flock to flock, and the best of the day (sim/downsigs.js
+     fairBest) with the crowd round it and its ram held up in front */
+  CROWD.flockfair = (S, A, g, x, y) => { const D = S.c.L.downs, w0 = D && D.k === 'bells' ? D.walk[2] : [x, y], c0 = S.clear(w0[0], w0[1] + 3, 5) || S.near(w0[0], w0[1] + 2, 4, true) || w0, gate = S.c.L.gate.slice(), B = fairBest(g); A.focus = c0.slice(); A.crowd = []; A.flock = []; A.sh = [];
+    const seats = []; for (let R = 0; R < 10 && seats.length < FLOCKS.length; R++) for (let k = 0; k < (R ? R*4 : 1) && seats.length < FLOCKS.length; k++){ const a = k/(R ? R*4 : 1)*Math.PI*2, p = S.near(c0[0] + Math.cos(a)*R*1.9, c0[1] + Math.sin(a)*R*1.7, 1, true); if (p && !seats.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 3.5)) seats.push(p); }
+    [B, ...FLOCKS.filter(F => F !== B)].slice(0, seats.length).forEach((F, i) => { const p = seats[i], w = mk(S, A, ['tf_elder', 'tf_man_c', 'tf_woman_b', 'tf_man_a', 'tf_woman_c', 'tf_elder', 'tf_woman_d'][i], i ? gate : p); w.hold = holdStick; S.go(w, p[0], p[1], 1); w.look = c0.slice(); A.sh.push(w); A.crowd.push(w); if (i) placeProp(S, A, 'ox_hurdles', i % 4, Math.floor(p[0]) + 1, Math.floor(p[1]) + 1, 1, 1, 2);
+      for (let j = 0; j < 6; j++) A.flock.push({p, o: [Math.cos(j*1.047 + i)*(j % 2 ? 1.25 : .95), Math.sin(j*1.047 + i)*(j % 2 ? .95 : 1.2)], ph: j*2.1 + i, shorn: F[0] === "Sorrel's", lead: !i && !j}); });
+    A.dog = S.spawn(A, 'a_dog', c0.slice(), {animal: 'dog'}); A.dog.exit = gate; A.judge = mk(S, A, 'tf_noble_m', c0); gather(S, A, 6, seats[0] ? seats[0][0] : c0[0], seats[0] ? seats[0][1] : c0[1], 2.2, null);
+    A.talk = [[() => A.judge, ['Next flock!', 'Hold him still.', 'Teeth, please. His.', `${B[0].replace(/^the/, 'The')} flock. Best in show.`], 2], [() => pick(A.crowd), ['Mind your knees!', 'That one is ours!', 'Which one is ours?', 'Look at the wool on her!', 'Shut that gate!', 'She only bites hats.'], 2]];
+    A.tick = () => { if (!seats.length) return; const k = Math.floor(A.t/9) % seats.length; if (k !== A.at){ A.at = k; const p = S.near(seats[k][0] + .9, seats[k][1] - .5, 1, true) || seats[k], q = seats[(k + 3) % seats.length], e = S.near(q[0] - 1.6, q[1] + .8, 2, true) || q; S.go(A.judge, p[0], p[1], .8); A.judge.look = seats[k].slice(); S.go(A.dog, e[0], e[1], 1.6); } };
+    A.dyn = list => { for (const q of A.flock){ const X = q.p[0] + q.o[0] + Math.sin(A.t*.3 + q.ph)*.16, Y = q.p[1] + q.o[1] + Math.cos(A.t*.23 + q.ph)*.1; if (!S.free(X, Y)) continue; list.push({x: X, y: Y, dk: 0, draw: (g2, sx, sy) => { const a = Math.round(sx), b = Math.round(sy); ewe(g2, a, b, Math.sin(A.t*.19 + q.ph) > 0 ? 1 : -1, q.shorn, false); if (q.lead){ g2.fillStyle = '#c8483c'; g2.fillRect(a - 1, b - 8, 3, 2); g2.fillStyle = '#f0e4c8'; g2.fillRect(a, b - 8, 1, 1); } }}); } };      // (drawlint: one bell a flock, seven at most)
     A.centre = c0.slice(); A.ready = true; };
   /* the turf race at Chalkminster: the day's field of four (sim/downsigs.js raceOf), and the hero who rides against them
      on a horse of their own colour where one is there to ride; up to the post, once round the turf, past the judge in the

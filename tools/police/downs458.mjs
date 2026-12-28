@@ -44,9 +44,16 @@ export async function data(){ const D = await imp('sim/downs.js'), G = await imp
   { const P = await imp('sim/newplaces.js'), S = await imp('sim/sights.js'), of = k => D.DOWNS_PLACES.filter(p => p.kind === k).length;
     o.full = [['towns', of('town'), 2], ['villages', of('village'), 3], ['dungeons', sites.length, 24], ['sights', S.SIGHTS.filter(s => s.land === 'downs').length, 8], ...ids.map(id => [`things to do at ${id}`, P.PLACE_SIGS.filter(q => q.place === id).length, 2])];
     if (new Set(sites.map(id => R.SITES.find(q => q.id === id)?.grade)).size < 4) bad('The Downs\' dungeons are nearly all of one grade: nothing to come back for.'); }
+  { const held = new Set([...W.PLACES, ...W.HIDDEN_PLACES, ...W.NORTH_PLACES].map(p => p.id)), n = {}; for (const s of R.SITES) n[s.id] = (n[s.id] || 0) + 1;
+    for (const id of sites) if (held.has(id) || n[id] > 1) bad(`The dungeon ${id} has a place's or another dungeon's own key: a journey to one goes to the other.`); }
   if (!(D.DOWNS.xp <= 1)) bad('The Downs teach more than the older dungeons: the pace would quicken.');
   for (const p of D.DOWNS_PLACES) if (p.pop > (p.kind === 'town' ? 90 : 30)) bad(`${p.name} has ${p.pop} people (at most ${p.kind === 'town' ? 90 : 30}).`);
   { const L = await imp('sim/life.js'), P = await imp('sim/newplaces.js'); for (const S of P.PLACE_SIGS) for (const k in S.need) if (!L.NEED_WHY[k]) bad(`${S.act} answers a need nobody has ("${k}"), so it is hardly ever chosen.`, 'src/sim/life.js'); }
+  // the old quarrels: every one worn out by work that can really be done, and ended for good; the flock fair comes round
+  { const S = await imp('sim/downsigs.js'), PL = await imp('sim/places.js'), g = at('E'), acts = new Set(S.DOWNS_SIGS.map(q => q.act)), at2 = 'src/sim/downsigs.js';
+    for (const Q of S.QUARRELS){ for (const k of Q.helps) if (!acts.has(k)) bad(`The quarrel ${Q.id} waits for a thing nobody can do (${k}).`, at2); for (const k of [Q.a, Q.b]) if (!ids.includes(k)) bad(`The quarrel ${Q.id} is over a place that is not there (${k}).`, at2);
+      (g.realm.pu || (g.realm.pu = {})).quar = {[Q.id]: S.DOWNS_TUNE.quarrel}; if (!S.quarrelOf(g, Q).done) bad(`The quarrel ${Q.id} never ends.`, at2); g.realm.pu.quar = {}; if (S.quarrelOf(g, Q).k !== 'on') bad(`The quarrel ${Q.id} is over before it began.`, at2); }
+    const F0 = PL.FEASTS.flockfair; if (!F0 || !S.DOWNS_SIGS.some(q => q.feast === 'flockfair')) bad('The flock fair is never held.', at2); }
   for (const t of judge(o)) bad(t);
   if (!out.length) out.push(F('info', AREA, `${ids.length} places and ${sites.length} dungeons from rank E, a master each, one young guild at level ${o.guilds[0][0]}.`, 'src/sim/downs.js'));
   return out; }

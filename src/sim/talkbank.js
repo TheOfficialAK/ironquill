@@ -20,6 +20,8 @@
    sim/newtalk.js; FEATURES says which build each part of the bank answers to, for the language engine's check.
 
    The lines themselves stay private (the user, 3 Nov: "i want to keep the chatter a mystery"): reports count them. */
+import { landOpen } from './newlands.js';
+import { QUARRELS, bellsOf, fairBest, quarrelOf } from './downsigs.js';
 import { perfFor, perfDays } from './guildperf.js';
 import { lootOf, lowK, wrecksOf } from './wreck.js';
 import { UNIQUES as SOUTH_UNIQUES } from './uniquedata.js';      /* the south's uniques (iq-m5-353) */
@@ -420,6 +422,20 @@ export const TOPICS = [
     ex: L(['downs|Do you rate {guild}?', 'Give them two winters. Then ask me again.'], ['downs|wry|They ride better than we do.', 'They ride better than anybody. It is all they had to do up there.'], ['downs|Were we ever that keen?', 'You were. You fell in a ditch being keen.']),
     folk: L('downs|My sister\'s boy has gone to {guild}. He took his own crook.', 'downs|{guild} pulled a cart out of the lane for me and would not take a penny.'),
     keeper: L('downs|{guild} drink cider and pay in small coins. Honest enough.')},
+  /* the Downs' own people (sim/downsigs.js): the three old quarrels, how each stands now or that it is over, and the fair */
+  {id: 'downs_people', feat: ['downs'], where: 'town,hall,camp', w: .9,
+    live: (g, o) => { if (!landOpen(g, 'downs')) return null; const P = o && o.place && placeById(o.place), here = !!P && P.region === 'downs'; if (P && !here) return null;
+      const K = [['low', bellsOf(g).done], ...QUARRELS.map(Q => [Q.id, quarrelOf(g, Q).done])].map(([k, over]) => k + (over ? 'off' : 'on')); K.push('fair'); const B = fairBest(g); return {k: K[(day(g) + (here ? P.id.length : 0)) % K.length], flock: B[0], shepherd: B[1]}; },
+    say: L('lowon|Two shepherds, one note, eleven years. I have known wars with less in them.', 'lowon|wry|Dunnock hums it at Pell. Pell hums it back. That is the whole quarrel.', 'lowoff|calm|Pell has his own note now. He rang it at me across a whole valley.', 'lowoff|I miss the humming, a little.',
+      'topwateron|They count each other\'s sheep at that pond. Out loud.', 'topwateron|wry|Somebody at Dewpond has a list. It is only sheep.', 'topwateroff|calm|There is a rota on the door now. Best thing we ever did up there.', 'topwateroff|wry|Both sides say it was their idea. Let them.',
+      'thirdstoneon|Do not ask in Chalkminster where they got the winning post.', 'thirdstoneon|wry|I counted the stones. One short. Everyone looked at me.', 'thirdstoneoff|merry|One of the stones goes to the races. I like that.', 'thirdstoneoff|They count the winning post now. With cake.',
+      'fair|merry|{shepherd} has the best flock on the hills this month, and so does everybody else, to hear them.', 'fair|You can smell the Flock Fair on my boots yet.'),
+    ex: L(['lowon|Whose note is it, truly?', 'Neither. I think they both got it from the same owl.'], ['lowoff|Are they friends, then?', 'They nod. Up there that is a wedding.'], ['topwateron|Could they not dig a second pond?', 'Each has offered to let the other dig it.'],
+      ['topwateroff|Is the rota holding?', 'So far. They chalk it fresh every week, and they both check the spelling.'], ['thirdstoneon|Do you think it is the same stone?', 'I think it is a very old post with moss on the wrong side.'], ['thirdstoneoff|Did they move it back?', 'No. It likes the races.'],
+      ['fair|Would you keep sheep?', 'I would keep one. It would be a mistake.']),
+    folk: L('lowon|I walk behind Dunnock and I say good day to Pell. You learn to do both.', 'lowoff|Quiet on the hill now. Friendly quiet.', 'topwateron|They were here again with two hundred. I counted.', 'topwateroff|It is their day at the pond. I do not mind. I looked, and I do not mind.',
+      'thirdstoneon|We do not talk about posts here.', 'thirdstoneoff|Mind the stone, he is a champion.', 'fair|{shepherd} let me hold the ribbon.', 'fair|merry|Did you see them come down the lane? All seven?'),
+    keeper: L('lowon|If Dunnock comes in I will need you to stand over there.', 'topwateron|Do not mention the water. Or sheep. Or Thursdays.', 'topwateroff|Two tables pushed into one last night. I nearly wept.', 'thirdstoneon|A man came in with a tape measure. He left without it.', 'fair|Fair week pays for the roof.')},
   /* the epics' keepsakes (R8 G24, sim/keepsakes.js): one worn by one of the Company, by its own name */
   {id: 'keepsake', feat: ['r8-keepsakes'], where: 'town,hall,camp', w: .8,
     live: g => { const M = (g.company && g.company.members) || [], L = [];
@@ -2067,7 +2083,7 @@ export const FEATURES = {
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
   'r10-climb': {what: 'A climb of the Unending: under way, the record and a warden felled', topics: ['climbing']},
   'r10-prestige': {what: 'A title of the Unending, said by heroes, townsfolk and keepers', topics: ['tower_title']},
-  'downs': {what: 'the White Downs: the Chalkborn met below, and the land\'s own young guild', run: ['downs_meet'], topics: ['land_guilds']},
+  'downs': {what: 'the White Downs: the Chalkborn met below, and the land\'s own young guild', run: ['downs_meet'], topics: ['land_guilds', 'downs_people']},
   'harder': {what: 'the harder dungeons\' own families met, a host in ranks seen and its last rank down, the next ranks coming up, and one of a patrol running for help', run: ['hard_meet', 'hard_host'], battle: ['hostSeen', 'hostReady', 'hostMore', 'runnerSeen', 'runnerBack']},
   'r10-tower': {what: 'The tower\'s families met, its wardens felled, the Other Company and each band\'s trouble as it bites', run: ['tower_meet', 'tower_warden', 'tower_mirror', 'tower_hazard']},
   'r10-reaches': {what: 'The tower turning with the season, and the far reaches past floor 100', topics: ['tower_turned']},
@@ -2310,6 +2326,7 @@ export const SAMPLES = {
   rift: [{k: 'open', rift: 'the Violet Rift'}, {k: 'hard', rift: 'the Violet Rift'}, {k: 'ours', rift: 'the Violet Rift', by: ''}, {k: 'theirs', rift: 'the Violet Rift', by: 'The Gilded Horn'}],
   keepsake: ['bellrope', 'ninthlamp', 'glenleaf', 'caravanseal', 'starshard', 'wardknot'].map(k => ({k, who: 'Wren', item: 'a keepsake'})),
   land_guilds: [{k: 'downs', guild: 'The Long Ditch'}],
+  downs_people: ['lowon', 'lowoff', 'topwateron', 'topwateroff', 'thirdstoneon', 'thirdstoneoff', 'fair'].map(k => ({k, flock: 'the Beacon', shepherd: 'Joan Yarrow'})),
   north_guilds: [{k: 'frostwold', guild: 'The Rime Oath'}, {k: 'starfall', guild: 'The Starfall Claim Company'}, {k: 'pass', guild: 'The Rime Oath'}],
   elder_north: ['ram', 'tusk', 'elk', 'serpent'].map(k => ({k, place: 'Frostwold'})),
   beast_near: ['here', 'far', 'hunt'].map(k => ({k, beast: 'the Thornback', Beast: 'The Thornback', place: 'Ashcombe'})), yard_walls: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, place: 'Saltmere'})), homes_here: ['port', 'fen', 'mine', 'frost', 'capital', 'lowland', 'weald'].map(k => ({k, place: 'Saltmere'})), open_ground: ['farm', 'wood', 'weald', 'fen', 'hills', 'frost', 'ash', 'shatter', 'coast', 'burnt'].map(k => ({k})), beast_four: ['drake', 'bruin', 'ironshell', 'loom'].map(k => ({k, place: 'Ashcombe'})), beasts_many: [{k: 'two', n: '2', a: 'the Gallows Drake', b: 'Old Bruin'}, {k: 'many', n: '4', a: 'Mother Loom', b: 'the Ironshell'}], phoenix: ['near', 'risen', 'flame', 'nest', 'fell'].map(k => ({k, place: 'Cinderhold'})), pact: ['sworn', 'held', 'cool'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), ally_call: ['hold', 'caravan', 'asked', 'sledge', 'fire'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn', town: 'Ashcombe'})), together_done: ['joint', 'held', 'caravan', 'defend', 'rode', 'hunt'].map(k => ({k, ally: 'the Gilded Horn', Ally: 'The Gilded Horn'})), waiting_room: [{k: 'hunt', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'Ashcombe'}, {k: 'joint', host: 'the Gilded Horn', Host: 'The Gilded Horn', place: 'the Sunken Crypt'}], coalition: ['feud', 'won', 'broken'].map(k => ({k, foe: 'the Black Lantern', Foe: 'The Black Lantern'})), beast_rank: [{k: 'top', hero: 'Brynja', by: '', beast: 'the Thornback', healer: 'Brann'}, {k: 'theirs', hero: 'Ser Hale', by: 'the Gilded Horn', beast: 'the Ossuary Colossus', healer: 'Brann'}, {k: 'lost', hero: 'Wren', by: '', beast: 'Greymaw', healer: ''}], beast_slain: [{k: 'ours', beast: 'the Thornback', by: ''}, {k: 'theirs', beast: 'the Thornback', by: 'The Gilded Horn'}, {k: 'giant', beast: 'the Ossuary Colossus', by: ''}],

@@ -1570,7 +1570,7 @@ export class RealmMap {
     // shepherds and their flocks out on the pasture by day, near the camera, out of sight when they come and go
     if (Wd && this.viewBox){ const day = hour >= 6 && hour < 19, inView = (x, y) => { const a = IX(x, y), b = IY(x, y), [a0, b0, a1, b1] = this.viewBox; return a > a0 - 30 && a < a1 + 30 && b > b0 - 30 && b < b1 + 30; };
       if (day && this.flocks.length < 3 && Math.random() < dt*(this.t < 2 ? 30 : .5)){ const x = cam[0] + (Math.random() - .5)*520, y = cam[1] + (Math.random() - .5)*520;
-        let ok = Wd.kindAt(x, y) === 'farm' && (this.t < 2 || !inView(x, y)) && !Wd.onRiver(x, y, 10) && Wd.lakeAt(x, y) > 1.3; if (ok){ const f = Wd.field(x, y); ok = !f.k || f.k === 'meadow'; }
+        const kd = Wd.kindAt(x, y); let ok = (kd === 'farm' || kd === 'chalk') && (this.t < 2 || !inView(x, y)) && !Wd.onRiver(x, y, 10) && Wd.lakeAt(x, y) > 1.3; if (ok && kd === 'farm'){ const f = Wd.field(x, y); ok = !f.k || f.k === 'meadow'; }
         if (ok) for (const z of Wd.places.zones) if (Math.hypot(x - z.x, y - z.y) < z.r + 16){ ok = false; break; }
         if (ok) for (const [x1, y1, x2, y2] of Wd.roads) if (segDist(x, y, x1, y1, x2, y2) < 12){ ok = false; break; }
         if (ok){ const n = 5 + Math.floor(Math.random()*5); this.flocks.push({x, y, v: Math.floor(Math.random()*6), a: Math.random()*6, sheep: Array.from({length: n}, (_, i) => ({ox: (Math.random() - .5)*22, oy: (Math.random() - .5)*16, vx: 0, vy: 0, mv: 0, ph: Math.random()*6, v: i + Math.floor(Math.random()*9)}))}); } }
