@@ -492,10 +492,10 @@ function wayAhead(p, f){ if (!p || p.length < 2) return null; const here = along
   for (; i < p.length; i++){ const sg = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + sg >= L) break; acc += sg; }
   return [[here[0], here[1]], ...p.slice(i)]; }
 /* where a cart, a boat or a ship is on its way: sim/realm.js along to the last figure, the way's lengths added up once (28 Dec:
-   every cart's whole road was measured twice over, twice a frame, a fourteenth of a dragged map's work). Only for ways that
-   are never changed once made (the map's own traffic) */
+   every cart's whole road was measured twice over, twice a frame, a fourteenth of a dragged map's work; and every
+   party's, once for each who walks in it). A way changed is a new list everywhere, never the old one rewritten */
 const WAYS = new WeakMap();
-export function onWay(p, f){ let A = WAYS.get(p); if (!A){ A = new Float64Array(p.length); for (let i = 1; i < p.length; i++) A[i] = A[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); WAYS.set(p, A); }
+export function onWay(p, f){ let A = WAYS.get(p); if (!A || A.length !== p.length){ A = new Float64Array(p.length); for (let i = 1; i < p.length; i++) A[i] = A[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); WAYS.set(p, A); }
   const n = p.length - 1, L = A[n]*Math.max(0, Math.min(1, f)); let a = 1, b = n; while (a < b){ const m = (a + b) >> 1; if (A[m] >= L) b = m; else a = m + 1; }
   if (n < 1 || A[a] < L) return [p[n][0], p[n][1], 0, 0]; const u = p[a - 1], v = p[a], s = Math.hypot(v[0] - u[0], v[1] - u[1]), k = s ? (L - A[a - 1])/s : 0; return [u[0] + (v[0] - u[0])*k, u[1] + (v[1] - u[1])*k, v[0] - u[0], v[1] - u[1]]; }
 const pathLenOf = p => { let a = 0; for (let i = 1; i < p.length; i++) a += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return a; };      /* chunks kept painted: at least this many, and never fewer than those in view and a margin */
@@ -1297,13 +1297,13 @@ function putPerson(c, look, x, y, dx, dy, t, ph, opt, lamps, still){
 const liveryCoach = hex => { const v = parseInt(String(hex || '#1e2a5a').slice(1), 16), r = v >> 16 & 255, gg = v >> 8 & 255, b = v & 255; return r > gg && r > b ? 0 : gg > b && gg > r ? 2 : 1; };
 function drawFile(c, S, pts, f, L, items, t, ph, lamps, gap, sgn = 1){
   // gap is in screen pixels: a file walking up or down the screen spaces out a little more in map terms
-  const [, , ux0, uy0] = along(pts, Math.max(0, Math.min(1, f))), ul = Math.hypot(ux0, uy0) || 1, ux = ux0/ul, uy = uy0/ul, k = Math.hypot(ux - uy, (ux + uy)/2) || 1, mg = gap/k;
+  const [, , ux0, uy0] = onWay(pts, Math.max(0, Math.min(1, f))), ul = Math.hypot(ux0, uy0) || 1, ux = ux0/ul, uy = uy0/ul, k = Math.hypot(ux - uy, (ux + uy)/2) || 1, mg = gap/k;
   const out = []; let back = 0;
   for (let i = 0; i < items.length; i++){ const it = items[i];
     if (it.beside != null){ /* walking beside the wagon (iq-m5-333): level with it, a little ahead or behind, either side */ }
     else if (i) back += it.k === 'm' || it.k === 'h' ? mg*1.7 : it.k === 'cart' ? mg*1.3 : it.k === 'wagon' || (items[i - 1] && items[i - 1].k === 'wagon') ? mg*2.4 : mg;
     // people walk loosely, a little to either side of the one in front; beasts and carts keep to the middle of the way
-    const bk = it.beside != null ? back + (it.beside >> 1)*mg*.9 - mg*.3 : back, [wx, wy, dx0, dy0] = along(pts, Math.max(0, Math.min(1, f - sgn*bk/Math.max(1, L)))), lat = it.beside != null ? (it.beside & 1 ? 4.2 : -4.2) : it.k === 'p' && i ? (i & 1 ? 1.8 : -1.4) : 0, [x, y] = S(wx - uy*lat, wy + ux*lat);
+    const bk = it.beside != null ? back + (it.beside >> 1)*mg*.9 - mg*.3 : back, [wx, wy, dx0, dy0] = onWay(pts, Math.max(0, Math.min(1, f - sgn*bk/Math.max(1, L)))), lat = it.beside != null ? (it.beside & 1 ? 4.2 : -4.2) : it.k === 'p' && i ? (i & 1 ? 1.8 : -1.4) : 0, [x, y] = S(wx - uy*lat, wy + ux*lat);
     out.push({it, i, x, y, dx: dx0*sgn, dy: dy0*sgn, sy: y});
     // a handcart turns its handles towards whoever pulls it
     if (it.k === 'cart' && out.length > 1){ const pu = out[out.length - 2]; out[out.length - 1].flc = pu.x < x || (pu.x === x && pu.dx - pu.dy < 0); } }
@@ -1924,23 +1924,23 @@ export class RealmMap {
     // raiders on the road to the hall (iq-m5-197, the user's point 7): from their guild's home, under its banner, camped by
     // the road at night; tapped for a card (view/groupsheet.js 'raiders'). Counted in the crowd budget of rival parties
     { const RP = R.raids && R.raids.plan, ra = RP && RP.mon && !RP.beast && raidersAt(g); if (ra && RP.road && ra.phase !== 'gate'){ const path = hordePath(RP);      /* a horde out of a dungeon (sim/monraid.js) */
-        const [wx, wy] = along(path, ra.f), [x, y] = S(wx, wy); if (x >= -60 && x <= vw + 60 && y >= -40 && y <= vh + 40){ drawHorde(c, S, k => along(path, k), ra.f, plen(path), RP, t, ra.mode === 'camp'); this.labels.push({unit: true, x, y: y - 34, text: RP.name.toUpperCase(), col: '#ff9a8a'}); unitHit(this, x, y, {k: 'raiders'}); } } }
+        const [wx, wy] = onWay(path, ra.f), [x, y] = S(wx, wy); if (x >= -60 && x <= vw + 60 && y >= -40 && y <= vh + 40){ drawHorde(c, S, k => onWay(path, k), ra.f, plen(path), RP, t, ra.mode === 'camp'); this.labels.push({unit: true, x, y: y - 34, text: RP.name.toUpperCase(), col: '#ff9a8a'}); unitHit(this, x, y, {k: 'raiders'}); } } }
     { const RP = R.raids && R.raids.plan, ra = RP && !RP.cult && !RP.mon && raidersAt(g), q = ra && ra.phase !== 'gate' && (R.rivals ? R.rivals.list : []).find(z => z.id === RP.by);
       if (q && RP.road){ const path = roadPath(RP.road), bf = bandF(RP.road, ra), camp = ra.mode === 'camp' || ra.phase === 'home';      /* (mustering outside their home until they set out) */
-        const [wx, wy] = along(path, bf), [x, y] = S(wx, wy);
+        const [wx, wy] = onWay(path, bf), [x, y] = S(wx, wy);
         if (x >= -40 && x <= vw + 40 && y >= -30 && y <= vh + 30){ this._rivShown++;
           const cols = q.banner.cols, hs = homeHands(q, g.clock || 0).slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(6, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
           this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
-          if (camp){ const [, , cdx, cdy] = along(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
+          if (camp){ const [, , cdx, cdy] = onWay(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
           else drawFile(c, S, path, bf, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.9, lit ? lamps : null, 7); } } }
     // a joint raid's other warbands (iq-m5-337a, the user's P4): each on its own road from its own home, under its own banner,
     // counted in the same crowd budget (two rival parties on screen at most)
     for (const J of raidersAll(g).slice(1)){ const ra = J.at, q = ra && ra.phase !== 'gate' && (R.rivals ? R.rivals.list : []).find(z => z.id === J.id); if (!q || !J.road || (this._rivShown || 0) >= 2) continue;
       const path = roadPath(J.road), bf = bandF(J.road, ra), camp = ra.mode === 'camp' || ra.phase === 'home';
-      const [wx, wy] = along(path, bf), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; this._rivShown = (this._rivShown || 0) + 1;
+      const [wx, wy] = onWay(path, bf), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; this._rivShown = (this._rivShown || 0) + 1;
       const cols = q.banner.cols, hs = homeHands(q, g.clock || 0).slice().sort((a, b) => b.lv - a.lv).slice(0, Math.max(3, Math.min(5, q.heroes.length))).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
       this.labels.push({unit: true, x, y: y - 22, text: `${q.name.toUpperCase()} · RAIDERS`, col: cols[0]}); unitHit(this, x, y, {k: 'raiders'});
-      if (camp){ const [, , cdx, cdy] = along(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
+      if (camp){ const [, , cdx, cdy] = onWay(path, bf); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.9, lit ? lamps : null, 0, sleepy); }
       else drawFile(c, S, path, bf, plen(path), hs.map((h, i) => ({k: 'p', look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : null})), t, q.id*1.9, lit ? lamps : null, 7); }
     let laid = 0;      /* (their roads worked out a few a frame, not all on the first) */
     rivals: for (const first of [true, false]) for (const q of (R.rivals ? R.rivals.list : [])) for (const T of (first ? [q.trip] : q.out || [])){ if ((this._rivShown || 0) >= 2) break rivals; if (!q.alive || !T) continue; const at = rivalAt(g, q, T); if (!at || at.phase === 'in') continue;
@@ -1952,7 +1952,7 @@ export class RealmMap {
       this.labels.push({unit: true, x, y: y - 22, text: q.name.toUpperCase(), col: q.banner.cols[0]}); unitHit(this, x, y, {k: 'rival', id: q.id});
       // three to six of its heroes in file in the guild's colours, the first of its knights carrying its banner
       const cols = q.banner.cols, hs = partyOf(q, T).slice(0, 6).sort((a, b) => (isTank(b.cls) ? 1 : 0) - (isTank(a.cls) ? 1 : 0));
-      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
+      if (at.mode === 'camp'){ const [, , cdx, cdy] = onWay(rp, at.f); roadCamp(c, S, wx, wy, cdx, cdy, hs.map(h => heroLook(h.cls, h.name, cols)), t, q.id*1.7, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
       figHits(this, drawFile(c, S, rp, at.f, plen(rp), hs.map((h, i) => ({k: 'p', name: h.name, look: heroLook(h.cls, h.name, cols), opt: !i ? {flag: cols} : i === 1 && lit ? {hold: 'torch'} : null})), t, q.id*1.7, lit ? lamps : null, 7), {k: 'rival', id: q.id}); }
     // the other guilds' carriers, out to their forward camps with stores and home with their winnings (sim/rivalcamps.js),
     // in the same budget as their parties
@@ -1970,7 +1970,7 @@ export class RealmMap {
       // its heroes in file under the guild's pennant in the squad's colours (walking the path backwards when called home)
       const mem = (q.trip.party || q.members).filter(n => g.heroes[n]).slice(0, 4).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0));
       const sp2 = q.trip.recalled ? p : at.back ? pb : p, sf = q.trip.recalled ? (at.f0 || 0)*(1 - at.f) : at.f;
-      if (at.mode === 'camp'){ const [, , cdx, cdy] = along(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
+      if (at.mode === 'camp'){ const [, , cdx, cdy] = onWay(sp2, sf); roadCamp(c, S, wx, wy, cdx, cdy, mem.map(n => heroLook(g.heroes[n].cls, n)), t, q.id*2.3, lit ? lamps : null, 0, sleepy); continue; }      // camped by the road for the night
       figHits(this, drawFile(c, S, sp2, sf, plen(sp2), mem.map((n, i) => ({k: 'p', name: n, look: heroLook(g.heroes[n].cls, n), opt: !i ? {flag: [q.cols[0], q.cols[1], 'p', heraldryKey(g), A.GUILD[0], A.GUILD[1]]} : i === 1 && lit ? {hold: 'lantern'} : null})), t, q.id*2.3, lit ? lamps : null, 7, q.trip.recalled ? -1 : 1), {k: 'squad', id: q.id}); void ddx; }
     // raid scouts: two riders in the raiders' colours watching the hall from the rise before a raid; before the Cult's
     // assault, its zealots on the ridge above the hall with their torches
