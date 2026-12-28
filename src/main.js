@@ -3,6 +3,7 @@
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
 import { towerSight } from './view/towerlife.js';
+import { sightFrame } from './view/sightview.js';
 import { landingFrame } from './view/landing.js';
 import { seenCells } from './view/lairlife.js';
 import { lossWords } from './sim/lostraid.js';
@@ -700,7 +701,7 @@ function companyIn(sr, c){ const co = sr.heroes.filter(h => !h.downed && h.x != 
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;
   return Math.abs((mx - my - c[0] + c[1])*16) <= sw*SCENE_CAM.x && Math.abs((mx + my - c[0] - c[1])*8) <= sh*SCENE_CAM.y; }
 function sceneCamAt(sr, d, all){
-  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; return sceneCam.c; }
+  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; return sceneCam.c; }
   if (performance.now() < sceneCam.hand || restHeld(sr)) return sceneCam.c;
   const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
@@ -720,6 +721,7 @@ function sceneFrame(sr){
   if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1));      // (bedrolls at a person's length, iq-m5-055) the scene's hay, fences and benches in 3D like its carts and haystacks (src/world/catalogue.js)
   const pp = realm.partyPt ? realm.partyPt(guild) : null, sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null), buildings = d.objs.filter(o => !o.low && !o.live).concat(d._r3, d.vobjs || [], fieldDressOf(d))      /* (live: drawn by its own view, a ferry's bell rung, view/crossart.js) */.map(o => ({type: o.type, x: o.x, y: o.y, B: art(o.type, o.v, null, d.sky && !d.sky[Math.floor(o.y)*d.W + Math.floor(o.x)] ? null : SEASON.now), a: 1, birds: 0, baked: !o.from}));      /* (in the month's season out of doors: snow on what stands in winter, iq-m5-336k) */
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
+  if (d.sight) return sightFrame(sr, d, foes, cam, buildings, hourF(), sky, vclock);      // a sight's own place (view/sightview.js)
   if (d.landing) return landingFrame(sr, d, foes, cam, buildings, guild, hourF(), vclock);      // the tower's stair (iq-m5-450, view/landing.js)
   const RF = F => restFrame(sr, guild, F, cam, performance.now() < sceneCam.hand, vclock) || F, rest = F => { const Q = RF(F); if (Q !== F && Q.cam !== cam && Q.cam) sceneCam.c = Q.cam; return Q; };      // a rest on an epic journey: its own ground, people and hours (iq-m5-452, view/epicrest.js)
   if (d.under) return rest(Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'}));
@@ -998,7 +1000,7 @@ async function restore(){
 /* (iq-m5-296, the user, 16 Nov: "let's scrap all 'on the road' instances ... unless a battle then or fight") a road event is
    shown as a scene only when it came to a fight; the rest are told in the feed and on the Company's card as before, the
    journey's halt for them kept (sim/events.js settles every one at setting out, so nothing in play changes) */
-function roadFight(){ const N = sceneNow(guild); return N && N.e && N.e.scene && N.e.scene.fought ? N : null; }
+function roadFight(){ const N = sceneNow(guild); return N && N.e && N.e.scene && (N.e.scene.fought || N.e.sight) ? N : null; }      /* (a sight with a place of its own is always seen, fight or no fight: his ask of 28 Dec, sim/sights.js) */
 function layout(){
   // (the battery saver, the user's yes of 13 Nov): on a 3x screen the game is drawn at 2x and the screen scales it up: a
   // little under half the pixels a frame to fill and lay on the screen; the world and the interface keep the very same

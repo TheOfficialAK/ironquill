@@ -12,6 +12,7 @@ const RAMP = {
   snow:  ['#a6acb3', '#868b93', '#666a72', '#4a4d55', '#33353b'],
   ash:   ['#6c645e', '#544d49', '#3f3a38', '#2d2a29', '#1f1c1c'],
   moss:  ['#a29b88', '#837d6c', '#656053', '#48443b', '#322f29'],
+  sea:   ['#8f9ea0', '#6d7d83', '#4f5e68', '#36434e', '#232c37'],      // (a sea cave's wet blue-grey, its foot weeded by the tide: view/sightview.js)
   deep:  ['#6f6359', '#554b44', '#3f3732', '#2c2622', '#1d1916'],
   barrow: ['#9c8c74', '#7d6e5a', '#605344', '#443a30', '#2f2821']};      // (a barrow's dry-stone and earth: turf on its top, iq-m5-116)
 const SNOW = ['#f4f7fa', '#dfe6ee', '#bcc8d6'], MOSS = ['#87a050', '#66803a', '#48612a'], ASH = ['#8a8480', '#6e6966'];
@@ -54,6 +55,7 @@ export function cliffArt(look, v, tall, WALL){
         if ((look === 'moss' || look === 'barrow') && P.edge < 1.4 && hh(P.id, 3, sd) < .45 && k > 3) col = MOSS[left ? 1 : 2];
         if ((look === 'moss' || look === 'barrow') && k < 2 && hh(x >> 1, 5, sd) < .55) col = MOSS[left ? 0 : 1];
         if (look === 'ash' && P.edge < .7) col = R[4];
+        if (look === 'sea' && k > Hh - 15 + 3*Math.sin(x*.4 + v)){ const w = hh(x >> 1, k >> 1, sd); if (w < .3) col = MOSS[k > Hh - 7 ? 2 : left ? 1 : 2]; else if (k > Hh - 8) col = R[Math.min(4, shade + 1)]; }
         if (k >= Hh - 1) col = R[4]; }
       set(x, y, col); } }
   // the outline, coloured: the darkest rock (the snow's own blue-grey where it lies at the edge)

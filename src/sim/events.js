@@ -536,12 +536,13 @@ export function pinRides(events, span, legs){
    time it takes is a halt on the journey (halt, in clock seconds) */
 /* an explorable sight's beasts met on the spot (SF5, iq-m5-353, sim/sights.js sightOnWay): its scene staged and settled as
    a road event's is, from its own stream; returns {scene, won, vars} or null */
-export function stageSight(g, S, party, seed){
+export function stageSight(g, S, party, seed, branch){      /* (branch: who is met there, sim/sightasks.js; the place's own scene when it has one, S.scene) */
   const P = placeById(S.near), c = ctxOf(g, 'road', {terrain: null, region: S.region || (P && P.region) || null, party: (party || []).filter(n => g.heroes[n])}); if (!c.party.length) return null;
-  const r = rng(hashSeed('sightscene', seed >>> 0, S.id)), e = {id: S.explore.scene, at: 0, res: {luck: r() < .3 ? -1 : r() < .5 ? 1 : 0, hero: null, fx: {}, text: ''}};
+  const r = rng(hashSeed('sightscene', seed >>> 0, S.id)), e = {id: S.scene || S.explore.scene, at: 0, res: {luck: r() < .3 ? -1 : r() < .5 ? 1 : 0, hero: null, fx: {}, text: ''}};
+  if (S.scene){ e.res.branch = branch || 'look'; if (branch !== 'den') e.res.luck = 0; }
   stageScenes(g, [e], c, {id: S.near, name: S.name}, r);
   if (e.scene) e.scene.o.logTitle = `${S.name.replace(/^the /, 'The ')}.`;      /* (the sight's own name kept as written in the log, never lowered) */
-  return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, turnBack: false} : null; }
+  return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, turnBack: false, hpOf: S.scene ? e.res.hpOf || null : null} : null; }
 /* an ally's call answered by a squad of the guild (the owner, 16 Dec: "calls like this shouldn't be limited to the company.
    the guild is huge", sim/callsquads.js): the same joint scene the Company fights on its road ('jointfirebreak',
    'jointcaravan', 'jointsledge'), staged and settled the same way with the squad's own heroes, their real gear, skills and
