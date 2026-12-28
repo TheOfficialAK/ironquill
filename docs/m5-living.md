@@ -8171,6 +8171,15 @@ The user, 28 Dec: "i like 1, 8, 4, 3"; 8 was a one-minute reel of the best scene
 - **A raid on the hall** is long and kept whole, so it is no clip: its line on the page has WATCH (the replay, `main.js watchRaid(at, back)`), with BACK TO SINCE YOU LEFT at its foot, and it comes back there by itself when it ends (`raidOver`).
 - **Check:** `tools/police/gonereel457.mjs` and its canary (a reel that forgets when he left).
 
+## Big moments (457 or after)
+
+The user, 28 Dec: "i like 1, 8, 4, 3"; 3 was the view slowing and leaning in for a boss's last blow or a narrow rescue. View only.
+- **When** (`view/bigmoment.js bigSee`, read off the step just played): a master, a great beast or a horde's master falls; somebody nearly gone is given up a good part of their health with a foe on them, or is brought back up while the fight goes on; the last one standing ends it, or a raid's last raider falls; a lieutenant falls, shorter. All but the first and the last standing have a gap before they come again (`BIG.kinds[].gap`), so it stays rare.
+- **What:** the fight and the realm's clock with it slow to `BIG.k` (`FIGHT.big`, read by `view/fightpace.js fightK`), then ease back; the picture is drawn nearer over his own zoom and towards the one it is about (`bigZ`, `view/world.js lean`), then back to exactly where it was. A scene's and a raid's people are drawn between two steps meanwhile (`bigGlide`), so nothing jerks.
+- **Where:** a dungeon, a watched scene or hunt, a raid at our hall or theirs, live or again; only the fight on the screen, never under a page, a waiting card or the screensaver. It takes the place of the slowed last moment of masters (11 Dec).
+- **His:** a finger on the screen has his own view back at once; SETTINGS › BIG MOMENTS turns it off (SLOW AND CLOSE is the usual). Paused, it waits.
+- **Check:** `tools/police/bigmoment457.mjs` and its canary (a view that does not give way to a finger).
+
 ## The director and the clean screen (457 or after)
 
 The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". This is 1 and 4. View only; nothing saved, off at each launch.
