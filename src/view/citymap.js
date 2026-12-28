@@ -59,7 +59,7 @@ import { placeWork, planWorks, worksKey, WORK_KINDS } from '../world/works.js';
 import { GROW, SIDES, coreOf, growSides, noteGrowth } from '../world/grow.js';
 import { warmGround, bankLine, setGroundSnow } from './ground.js';
 import { snowNow } from './snowlie.js';
-import { TownStage, holdLantern } from './townstage.js';
+import { TownStage, holdLantern, rider } from './townstage.js';
 import { mootPitches } from '../sim/moot.js';
 import { FootLife, whoIsHere, companyUp } from './footlife.js';
 import { LiftBridge } from './liftbridge.js';
@@ -525,6 +525,8 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     else if (b.svc === 'longgallery'){ for (const s of [1, -1]){ nearPut('flowerbed', ox + d0[3]*2*s, oy + d0[2]*2*s, b.x % 4, null, 2); nearPut('hedge', ox + d0[3]*4*s, oy + d0[2]*4*s, d0[3] ? 0 : 4, null, 2); } nearPut('stonebench', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); }
     else if (b.svc === 'smallhall'){ nearPut('stonebench', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); nearPut('flowerbed', ox - d0[3]*3, oy - d0[2]*3, b.x % 4, null, 2); }
     else if (b.svc === 'shoehouse'){ nearPut('px_maskpots', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); nearPut('px_shoerack', ox - d0[3]*3, oy - d0[2]*3, 0, {face: 'lane'}, 3); nearPut('stonebench', ox - d0[3]*6, oy - d0[2]*6, 0, {face: 'lane'}, 3); }
+    else if (b.svc === 'weighhouse'){ nearPut('hitchrail', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); nearPut('trough', ox - d0[3]*3, oy - d0[2]*3, 0, {face: 'wall'}, 3); nearPut('haystack', ox - d0[3]*6, oy - d0[2]*6, 0, null, 3); }
+    else if (b.svc === 'scourhouse' || b.svc === 'clipbarn' || b.svc === 'tallyhouse'){ nearPut(b.svc === 'scourhouse' ? 'px_chalktubs' : b.svc === 'clipbarn' ? 'trough' : 'px_sarsen', ox + d0[3]*3, oy + d0[2]*3, b.svc === 'tallyhouse' ? 5 : 0, b.svc === 'tallyhouse' ? null : {face: 'wall'}, 3); nearPut('stonebench', ox - d0[3]*4, oy - d0[2]*4, 0, {face: 'lane'}, 3); }
     else if (b.svc === 'marshalhall'){ nearPut('weaponrack', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'wall'}, 3); nearPut('hitchrail', ox - d0[3]*3, oy - d0[2]*3, 0, {face: 'lane'}, 3); nearPut('trough', ox - d0[3]*5, oy - d0[2]*5, 0, {face: 'wall'}, 3); }
     else if (b.svc === 'tolltower'){ nearPut('barrelstack', ox - d0[3]*3, oy - d0[2]*3, 0, null, 3); nearPut('stonebench', ox + d0[3]*3, oy + d0[2]*3, 0, {face: 'lane'}, 3); }
     else if (b.svc === 'mendhouse'){ nearPut('px_fawnpen', ox + d0[3]*4, oy + d0[2]*4, 0, {face: 'lane'}, 6); nearPut('px_foxhutch', ox + d0[3]*2, oy + d0[2]*2, 0, {face: 'lane'}, 4); nearPut('px_owlpost', ox - d0[3]*2, oy - d0[2]*2, 0, {face: 'lane'}, 3); nearPut('px_owlpost', ox - d0[3]*5, oy - d0[2]*5, 1, {face: 'lane'}, 4); nearPut('px_wirerack', ox - d0[3]*3, oy - d0[2]*3, 0, {face: 'lane'}, 4); nearPut('trough', ox + d0[3]*6, oy + d0[2]*6, 0, {face: 'wall'}, 4); }
@@ -1369,7 +1371,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (const x of [gx, gx + gw - 1]) rail(x, gy + 3, 1, 0);
       obj('px_winpost', post, gy + gh - 1, 0, S); obj('px_judgebox', post + 4, gy + gh, 0, S); for (const [x, y] of [[gx + 2, gy + 1], [gx + gw - 3, gy + 1], [gx + 2, gy + gh - 2], [gx + gw - 3, gy + gh - 2]]) nearPut('f_grass_t', x, y, 0, null, 1);
       keepGround(gx - 1, gy, gw + 2, gh + 2); keepGround(post - 9, y0, 16, 6); const L0 = gx + 3.2, L1 = gx + gw - 3.2, up = gy + 1.9, dn = gy + gh - 1.9;
-      downs = {k: 'race', by: [cx, y0 + 10], lap: [[L0 + 2, dn], [post - .5, dn], [L1 - 2, dn], [L1, cy], [L1 - 2, up], [cx, up], [L0 + 2, up], [L0, cy]], post: [post + .5, gy + gh - 1], stand: [post - 3, gy + gh + 1]}; }
+      downs = {k: 'race', by: [cx, y0 + 10], lap: [[L0 + 2, dn], [post - .5, dn], [L1 - 2, dn], [L1, cy], [L1 - 2, up], [cx, up], [L0 + 2, up], [L0, cy]], oval: [cx, cy, (L1 - L0)/2, (dn - up)/2], post: [post + .5, gy + gh - 1], stand: [post - 3, gy + gh + 1]}; }
     /* Dewpond's green: the pond that fills at night with a ring of trodden chalk about it, the tubs for the scouring by the road, a bench to watch from */
     function pondGreen(){
       const S = {why: 'structure'}, hs = k => hashSeed('pond', P.id, k), gx = nx + MW + 6, gy = y0 - 8, cx = gx + 3, cy = gy + 2.5; obj('px_dewpond', gx, gy, 0, S);
@@ -1789,7 +1791,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
     // where they always stood
     // (the boat-builders and boathouses first, iq-m5-053: with the quays and streets twice as wide, the frontage near the
     // water was all taken by the time they came to choose)
-    const sigR = rng(hashSeed('sigbld', P.id)), sig0 = sigBuildings(P), WETS = /^(shipwrights|boathouse|lifeboathouse|smackhouse|customhouse|bellhut|driftstore|sluicehouse|icehut|barhouse)$/; const FIRST = q => WETS.test(q) || q === 'smallhall' || q === 'marshalhall' || q === 'shoehouse'; queue.unshift(...sig0.filter(FIRST)); queue.push(...sig0.filter(q => !FIRST(q)));      /* (the two halls that belong to a cloister and a field: beside them, before the inn takes the room) */
+    const sigR = rng(hashSeed('sigbld', P.id)), sig0 = sigBuildings(P), WETS = /^(shipwrights|boathouse|lifeboathouse|smackhouse|customhouse|bellhut|driftstore|sluicehouse|icehut|barhouse)$/; const FIRST = q => WETS.test(q) || q === 'smallhall' || q === 'marshalhall' || q === 'shoehouse' || q === 'scourhouse' || q === 'tallyhouse' || q === 'clipbarn' || q === 'weighhouse'; queue.unshift(...sig0.filter(FIRST)); queue.push(...sig0.filter(q => !FIRST(q)));      /* (the two halls that belong to a cloister and a field: beside them, before the inn takes the room) */
     let wetD = null;
     /* the water's edge nearest the square (a port's harbour, a river, the fen): where the boat-builders and boathouses
        stand (the second batch, iq-m5-047), so their boats go down to real water */
@@ -2587,6 +2589,16 @@ function furnish(b, C){
       back('f_hearth'); let n = 0; for (let x = ix; x + 1 <= X1 && n < 3; x += 2) if (inObj('px_shoeshelf', x, iy, 0)) n++; put('f_desk', X1, cy) || any('f_desk'); put('f_stool', X1 - 1, cy); inObj('longtable', ix + 1, cy, 0) || put('f_table', cx, cy); put('f_bench', ix + 1, cy + 1); any('f_bucket'); inObj('cot', ix, Y1, 0) || any('f_bench'); put('f_candelabra', X1, Y1); wallDeco(['itorch', 'ishelf']); break; }
     case 'marshalhall': {      // the marshal's lodge: the hearth and its kettle, the racks every blade is hung on, the roll of the guilds on the desk, a long table, cots for the grooms
       back('f_hearth'); put('f_rack', ix, iy); put('f_rack', X1, iy); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_stool', cx, cy + 1); put('f_desk', X1, cy) || any('f_desk'); any('f_barrels'); any('f_bucket'); put('f_bench', ix + 1, Y1); put('f_candelabra', ix, cy); wallDeco(['itorch', 'ishelf']); break; }
+    case 'weighhouse': {       // the weighing house: the great scales in the middle of the floor, the clerk's desk and his book, a row of runners' boxes at one end with straw down and a stool for whoever sits up
+      inObj('px_riderscale', cx - 1, cy, 0); put('f_desk', X1, iy + 1) || any('f_desk'); put('f_stool', X1 - 1, iy + 1); put('f_hay', ix, iy); put('f_hay', ix, cy + 1); put('f_stool', ix + 1, iy + 1); put('f_bucket', ix + 1, cy + 1); put('f_rack', cx + 1, iy); put('f_bench', cx, Y1); put('f_candelabra', X1, Y1);
+      for (let k = 0; k < 6; k++) decals.push({c: ix + r.int(0, 2), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['wd_laurels', 'wd_shoes', 'itorch', 'ishelf']); break; }
+    case 'scourhouse': {       // the scourers' house: spades and rammers along one wall, the drawings nobody agrees on, the long bread and cheese table
+      back('f_hearth'); put('f_rack', ix, iy); put('f_rack', ix + 2, iy); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx, cy + 1); put('f_stool', X1, cy); any('f_bucket', 2); any('f_sacks', 1); put('f_candelabra', X1, Y1); wallDeco(['wd_plans', 'wd_plans', 'itorch', 'ishelf']); break; }
+    case 'tallyhouse': {       // the tally house: every count ever made, in notches, and the desk it is argued over at
+      back('f_hearth'); put('f_desk', cx, cy) || any('f_desk'); put('f_stool', cx, cy + 1); put('f_shelf', ix, iy); put('f_rack', X1, iy); put('f_bench', ix + 1, Y1); any('f_stool'); any('f_barrels'); put('f_candelabra', X1, Y1); decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['wd_tally', 'wd_tally', 'wd_lanterns', 'ishelf']); break; }
+    case 'clipbarn': {         // the clip barn: the rolling table, the wool in its bins to the rafters, sheets and irons, a hearth for the lambs brought in cold
+      back('f_hearth'); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_rack', ix, iy); any('f_sacks', 3); any('f_hay', 2); any('f_bucket'); put('f_stool', cx, cy + 1); put('f_bench', ix + 1, Y1); put('f_candelabra', X1, iy);
+      for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['wd_horns', 'wd_shelf', 'itorch']); break; }
     case 'tolltower': {        // the toll tower: the toll-keeper's desk and chest, what has come up from under the span, ropes and lamp oil
       back('f_hearth'); put('f_desk', cx, cy) || any('f_desk'); put('f_stool', cx, cy + 1); put('icrate', ix, iy); any('icrate', 2); any('f_barrels', 1); put('f_rack', X1, iy); put('f_bench', ix + 1, Y1); put('f_candelabra', X1, Y1); wallDeco(['itorch', 'ishelf']); break; }
     case 'mendhouse': {        // the mending house: a warm hearth, the long table they are looked over on, straw beds, herbs and bandages
@@ -3242,6 +3254,8 @@ export class CityMap {
     if (L.garth) for (let k = 0; k < 3; k++){ const id = 'gk' + k, at = L.garth.walk[k*2]; this.walkers.set(id, this.walker(id, '', [['tf_elder', 'tf_priest', 'tf_woman_a'][k]], at[0], at[1], {airs: k, leg: k*2, role: 'relic-keeper', speed: 1, wait: R(id)*2})); }
     if (L.fold){ L.fold.lamps.forEach(([x, y], k) => { const id = 'cw' + k; this.walkers.set(id, this.walker(id, '', [['tf_woman_c', 'tf_man_d'][k % 2]], x + 1.6, y + .6, {fence: k, role: 'walkedout', bgone: true, wait: R(id)*2})); });
       this.walkers.set('cwatch', this.walker('cwatch', '', ['mb_cultist_black', 'mh_cultist_hood'], L.fold.dark[0], L.fold.dark[1], {dead: true, role: 'none', bgone: true, wait: 1})); }
+    if (L.downs) (L.downs.k === 'race' ? [['a_horse'], ['a_horse_c'], ['tf_man_d']] : L.downs.k === 'fold' ? [['tf_woman_c'], ['tf_man_a'], ['a_dog']] : [['tf_elder'], ['tf_woman_a']]).forEach((look, k) => { const id = 'dn' + k, at = (L.downs.lap || L.downs.walk)[k*2 % (L.downs.lap || L.downs.walk).length], horse = /horse/.test(look[0]);
+      const w = this.walker(id, '', look, at[0], at[1], {down: k, leg: k*2, role: L.downs.k === 'race' ? 'groom' : L.downs.k === 'fold' ? 'shepherd' : 'common', speed: horse ? 3.1 : 1.2, wait: R(id)*2}); if (horse){ w.small = false; w.hold = rider(k ? 'tf_man_b' : 'tf_woman_c'); } this.walkers.set(id, w); });
     this.lamps = L.lamps || [];
     for (let k = 0; k < (this.lamps.length ? E.lighters : 0); k++){ const [x, y] = sAt('ll' + k); this.walkers.set('ll' + k, this.walker('ll' + k, '', ['tf_lamplighter'], x, y, {lighter: k, role: 'common', wait: 2})); }
     this.seats = null;      // the town's seats, found when first wanted (src/world/seats.js, view/seating.js)
@@ -3303,6 +3317,14 @@ export class CityMap {
     if (turn === 1){ w.next = {at: G.rest.slice(), face, act: o.night ? 'stand' : pick(['pray', 'wipe'])}; return G.rest.slice(); }
     if (turn === 2){ const c = pick(W); w.next = {at: c, face, act: 'sweep'}; return c.slice(); }
     if (!o.night) w.anim.work = 'serve'; w.leg = ((w.leg || 0) + 1) % 4; return W[[0, 2, 4, 2][w.leg]].slice(); }      // (the small thing carried before them, from end to end of the walk and back)
+  /* The White Downs' grounds lived in: two runners at exercise round the turf morning and late afternoon with a groom by
+     the rails; the pond's and the stones' own people taking a turn about them, one of them by lantern at night; the
+     shepherds from the boards to the wash to the fold, the dog with them */
+  downsHand(w, o){ const D = this.L.downs, h = this.hour, W = D.lap || D.walk; w.next = null; w.anim.work = null;
+    if (D.lap){ const run = w.down < 2; w.bgone = !!o.shelter || !!o.night || run && !!(this.stage && [...this.stage.acts.values()].some(A => A.ev === 'turfrace')) || run && !(h > 6 && h < 10 || h > 15 && h < 18.5); if (w.bgone) return null;
+      if (run){ w.leg = (w.leg + 1) % W.length; w.wait = 0; return W[w.leg].slice(); } const at = D.stand; w.next = {at, face: {x: at[0], y: at[1] - 6}, act: pick(['look', 'point', 'look'])}; return at.slice(); }
+    w.bgone = !!o.shelter || !!o.night && w.down > 0; if (w.bgone) return null; if (o.night) w.hold = holdLantern; else w.hold = null;
+    w.leg = (w.leg + 1 + (D.k === 'ring' && w.down ? W.length - 2 : 0)) % W.length; const at = W[w.leg], f = D.face; if (w.layers[0] !== 'a_dog') w.next = {at, face: {x: f[0], y: f[1]}, act: D.k === 'fold' ? pick(['sweep', 'wipe', 'look']) : pick(['look', 'look', 'point'])}; return at.slice(); }
   /* Barefold's fence: by night two of its people stand it, one at each lamp, looking out at the hills; by day they
      see to the yard, one at the oven and the shoes, the other at the washing line; indoors in hard rain */
   fenceWatch(w, o){ const F = this.L.fold, [x, y] = F.lamps[w.fence], at = [x + 1.6, y + .5]; w.next = null; w.anim.work = null; w.bgone = !!o.shelter; if (w.bgone) return null;
@@ -3451,7 +3473,7 @@ export class CityMap {
       if (w.animal === 'dog' && rnd < .5){ const ppl = [...this.walkers.values()].filter(q => q.person && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 10); const q = ppl.length && pick(ppl); if (q) return [q.x + .6, q.y + .4]; }
       return this.street(w.x, w.y, w.animal === 'cat' ? 7 : 12); }
     if (w.cart){ if (shelter || night) return this.L.gate.slice(); const W0 = this.L.d.W; for (let t = 0; t < 8; t++){ const i = this.wide[Math.floor(Math.random()*this.wide.length)], x = i % W0 + .5, y = Math.floor(i / W0) + .5; if (Math.abs(x - w.x) + Math.abs(y - w.y) > 10) return [x, y]; } return null; }
-    if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o); if (w.fence != null) return this.fenceWatch(w, o); if (w.dead) return this.coldWatcher(w);
+    if (w.moot) return this.mootHand(w, o); if (w.airs != null) return this.garthKeeper(w, o); if (w.fence != null) return this.fenceWatch(w, o); if (w.dead) return this.coldWatcher(w); if (w.down != null) return this.downsHand(w, o);
     if (w.worker){ w.anim.work = null; if (shelter || night) return this.near(r0(taverns) || null); const sp = w.worker.spots; return sp[Math.floor(rnd*sp.length)].slice(); }      // at the work site by day
     if (w.docker){ if (shelter || night){ w.anim.work = null; return this.near(r0(taverns) || null); } const B = w.docker, cells = B.cells && B.cells.length ? B.cells : null; w.load = !w.load; w.anim.work = w.load ? 'sack' : rnd < .5 ? 'rummage' : null;      // (iq-m5-116)
       return cells ? cells[Math.floor(Math.random()*cells.length)].slice() : this.near(B); }
@@ -3644,7 +3666,7 @@ export class CityMap {
       else { w.x = w.px = tgt[0]; w.y = w.py = tgt[1]; this.arrive(w); }
       w.snapIn = false;
       if (w.seatGo && w.sitFor){ w.wait = w.sitFor[0] + Math.random()*(w.sitFor[1] - w.sitFor[0]); w.sitFor = null; continue; }      // how long they stay sat
-      w.wait = w.fbed ? 0 : w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.airs != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 14 + Math.random()*26
+      w.wait = w.fbed ? 0 : w.crowd && w.door && tgt[0] === w.door[0] && tgt[1] === w.door[1] ? .5 : w.animal === 'cat' ? 6 + Math.random()*24 : w.animal === 'hen' ? 1 + Math.random()*3 : w.animal === 'horse' ? 8 + Math.random()*20 : w.lighter != null && this.dusk ? 1.2 : w.down != null && w.small === false ? .02 : w.airs != null || w.down != null || w.dead ? 2.5 : w.cart ? 4 + Math.random()*6 : w.crowd ? 14 + Math.random()*26
         : shelter ? 12 + Math.random()*10 : night ? 20 + Math.random()*20 : evening && !w.work ? 12 + Math.random()*24 : 5 + Math.random()*12; }
     dt = dt1;
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);      // (iq-m5-194)

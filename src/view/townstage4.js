@@ -11,7 +11,16 @@
    Each with its own lights, its props from the north's own (view/northprops.js) and its people in the north's dress
    (tools/art/north352.py). View only, like every set piece. Added to the town stage's CROWD table by northBatch(),
    called from view/townstage.js with its helpers. */
+import { raceCard, raceOf } from '../sim/downsigs.js';
 export const NORTH_STAGE = {
+  // the White Downs (src/sim/downsigs.js), each on its place's own ground (view/citymap.js L.downs); the turf race has a set piece of its own below
+  runnersnight: {k: 'quiet', looks: ['tf_woman_c', 'tf_man_b']},
+  scour: {k: 'work', ground: 1, n: 5, hold: 'stick', looks: ['tf_man_c', 'tf_woman_a', 'tf_farmer', 'tf_man_d']},
+  pondnight: {k: 'quiet', out: true, ground: 3, light: ['255,200,120', .5], looks: ['tf_elder', 'tf_woman_a']},
+  stonecount: {k: 'gather', ground: 2, n: 4, r: 1.8, looks: ['tf_man_a', 'tf_child_b', 'tf_woman_a', 'tf_elder']},
+  stonewatch: {k: 'quiet', out: true, ground: 5, light: ['255,190,110', .55], looks: ['tf_elder', 'tf_man_d']},
+  clip: {k: 'work', ground: 1, n: 5, r: 1.9, looks: ['tf_farmer', 'tf_woman_a', 'tf_man_c', 'tf_man_d']},
+  foldwatch: {k: 'quiet', out: true, ground: 3, light: ['255,190,110', .6], looks: ['tf_woman_c', 'tf_child_a']},
   // the new places in the south (src/sim/newplaces.js): the bar wound and its book kept, the snares walked, a hurt beast sat with
   barwind: {k: 'work', prop: ['ropecoil', 0], n: 4, hold: 'stick', looks: ['tf_man_c', 'tf_farmer', 'tf_man_d']},
   breachlay: {k: 'work', prop: ['blockpile', 0], n: 5, hold: 'stick', looks: ['tf_man_c', 'tf_man_d', 'tf_farmer', 'tf_guard_b']},
@@ -59,6 +68,9 @@ export const NORTH_STAGE = {
   ntrucetide: {k: 'gather', prop: ['runestone', 3], n: 6, r: 2.2, more: [['hidestall', 1]], looks: ['tf_n_fisher', 'tf_n_woman_b', 'tf_n_elder']}};
 /* what each says now and then (a word or a call: kept short, plain and of the place) */
 const WORDS = {
+  runnersnight: ['There, now.', 'Only the wind.', 'Eat your hay.'], scour: ['More chalk!', 'Ram it down.', 'Is this the leg?', 'Mind the tub!'], pondnight: ['Was it up to there?', 'Hush.', 'I blinked.'],
+  stonecount: ['Forty-one!', 'We did that one.', 'Start again.', 'I make it thirty-eight.'], stonewatch: ['Did that one move?', 'Hold the lamp up.', 'They are only stones.'],
+  clip: ['Next!', 'Mind his ears.', 'All in one piece!', 'Into the wash with her.'], foldwatch: ['Here it comes.', 'Up you get, little one.', 'More straw.'],
   barwind: ['Off the bar!', 'Heave, and hold.', 'She is over the pins.', 'Barge coming down!', 'Let her down easy.'], breachlay: ['Stone up!', 'Bed it, tap it, leave it.', 'Mortar here!', 'Is she level?', 'That is another course.'], wallwatch: ['Who goes there?', 'All quiet on the march.', 'Keep the fire in.'],
   spansalvage: ['Haul away!', 'Carved, this one.', 'Mind the drop.', 'Bronze, by the weight of it.'], spanlamp: ['Trim it low, it burns longer.', 'They can see it from the fen.', 'Shield the flame.'],
   digout: ['Barrow!', 'Prop it there.', 'That is a window.', 'Gently, gently.'], herddown: ['Hup! Down you come.', 'Thirty-one. Thirty-two.', 'Shut the fold.', 'Not on the roof!'],
@@ -80,11 +92,11 @@ const WORDS = {
   nsledtrial: ['Go! Go!', 'Pull, my beauties!', 'They are neck and neck!', 'Hike!'], nwhalewatch: ['Blow! There she blows!', 'Bless the boats.', 'Sing them past.', 'Look at the size of it.'],
   nicepoles: ['Plant it.', 'Test the ice.', 'Another pole.'], ntrucetide: ['They come.', 'Peace on the stone.', 'Fair trade.']};
 export function northBatch(CROWD, K){
-  const { gather, placeProp, inside, doorOf, pick, rnd, holdLantern, holdHammer, holdSack, holdStick } = K;
+  const { gather, placeProp, inside, doorOf, pick, rnd, holdLantern, holdHammer, holdSack, holdStick, rider } = K;
   const mk = (S, A, look, from) => { const w = S.spawn(A, look, from.slice(), {extra: true}); w.exit = from.slice(); return w; };
   const HOLD = {hammer: holdHammer, sack: holdSack, stick: holdStick};
   for (const [act, D] of Object.entries(NORTH_STAGE)) CROWD[act] = (S, A, g, x, y) => {
-    const d = doorOf(A) || [x, y], c0 = (D.k === 'quiet' && !D.out ? inside(S, A.b) : null) || S.clear(d[0] + 2, d[1] + 2, 4) || S.near(d[0] + 1.5, d[1] + 1.5, 4, true) || d; A.focus = c0.slice(); A.crowd = [];
+    const GD = D.ground && S.c.L.downs && S.c.L.downs.walk, d = doorOf(A) || [x, y], c0 = GD && S.near(GD[D.ground - 1][0], GD[D.ground - 1][1], 3, true) || (D.k === 'quiet' && !D.out ? inside(S, A.b) : null) || S.clear(d[0] + 2, d[1] + 2, 4) || S.near(d[0] + 1.5, d[1] + 1.5, 4, true) || d; A.focus = c0.slice(); A.crowd = [];
     const pr = D.prop ? placeProp(S, A, D.prop[0], D.prop[1], Math.floor(c0[0]), Math.floor(c0[1]), 1, 1, 3) : null;
     for (const [m, v] of D.more || []) placeProp(S, A, m, v, Math.floor(c0[0]) + 2, Math.floor(c0[1]) + 1, 1, 1, 4);
     if (D.light) A.lights.push({x: c0[0], y: c0[1], z: 10, r: 34, c: D.light[0], a: D.light[1], flick: .7});
@@ -95,4 +107,21 @@ export function northBatch(CROWD, K){
       if (D.k === 'work') A.tick = dt => { for (const w of ws) if (w.cast === A.key && S.there(w, 1) && rnd() < dt*.8){ w.anim.atk = .4; S.moved.add(w); } }; }
     A.talk = [[() => pick(A.crowd), WORDS[act] || ['...'], D.k === 'quiet' ? 1 : 2]];
     A.centre = c0.slice(); A.ready = true; };
+  /* the turf race at Chalkminster: the day's field of four (sim/downsigs.js raceOf), and the hero who rides against them
+     on a horse of their own colour where one is there to ride; up to the post, once round the turf, past the judge in the
+     order they are on the day, then pulled up on the far side. Its places are never made up here */
+  CROWD.turfrace = (S, A, g, x, y) => {
+    const D = S.c.L.downs; if (!D || !D.oval){ A.focus = [x, y]; gather(S, A, 6, x, y, 2, null); A.centre = [x, y]; A.ready = true; return; }
+    const me = [...S.c.walkers.values()].find(w => w.hero && !w.cast && S.c.life && S.c.life[w.name] && S.c.life[w.name].act === 'turfrace'), h = me && g.heroes && g.heroes[me.name], R = h ? raceOf(g, h) : null, field = R ? R.field : raceCard(g).field;
+    const [cx, cy, a, b] = D.oval, st = a - b, len = 4*st + 2*Math.PI*b, on = (s, lane) => { s = ((s % len) + len) % len; const r = b + lane; if (s < 2*st) return [cx - st + s, cy + r]; s -= 2*st; if (s < Math.PI*b){ const q = Math.PI/2 - s/b; return [cx + st + Math.cos(q)*r, cy + Math.sin(q)*r]; } s -= Math.PI*b; if (s < 2*st) return [cx + st - s, cy - r]; s -= 2*st; const q = -Math.PI/2 - s/b; return [cx - st + Math.cos(q)*r, cy + Math.sin(q)*r]; };
+    const s0 = D.post[0] - cx + st, order = field.map((F, i) => ({F, place: R && R.place <= i + 1 ? i + 2 : i + 1})); if (me) order.push({me, place: R.place}); A.run = [];
+    order.forEach((o, i) => { const lane = (i - (order.length - 1)/2)*.42, p = on(s0 - 1.2, lane), hs = S.spawn(A, ['a_horse', 'a_horse_b', 'a_horse_c'][i % 3], p.slice(), {extra: true}); hs.exit = S.c.L.gate.slice(); hs.small = false; hs.facing = 1; if (o.me) S.take(A, me); else hs.hold = rider(['tf_man_b', 'tf_woman_c', 'tf_man_d', 'tf_child_b'][i % 4]); A.run.push({hs, lane, place: o.place, me: o.me, k: i*1.7}); });
+    const sx = D.stand[0], sy = D.stand[1]; gather(S, A, 14, sx - 2, sy + 1, 3, null); for (const w of A.crowd) w.look = [sx, sy - 4]; A.focus = [cx, cy + 2]; A.way = []; for (let q = 0; q < len; q += 1.2) A.way.push(on(q, 0));
+    const RACE = 17; A.talk = [[() => pick(A.crowd), ['Come on, Flint!', 'Sit still, man!', 'Here they come!', 'Round the outside!', 'By a nose!', 'Which one is ours?'], 3]];
+    A.tick = () => { if (A.off == null && A.t > 7 && (A.k > .16 || A.t > 45)) A.off = A.t; const t = A.off == null ? 0 : A.t - A.off, u = Math.max(0, Math.min(1, t/RACE)), e = u*u*(3 - 2*u)*.35 + u*.65; for (const q of A.run){ const w = q.hs; if (w.cast !== A.key || A.home) continue; const gap = q.place*1.15, past = Math.max(0, t - RACE), coast = 9*(1 - Math.exp(-past*.55));
+        const s = s0 - 1.2 + (len + 2.4 - gap)*e + Math.sin(u*9 + q.k)*1.3*u*(1 - u)*3 + coast, p = on(s, q.lane), n = on(s + .3, q.lane); w.path = null; w.goal = null; w.x = w.px = p[0]; w.y = w.py = p[1]; if (t > 0) w.facing = (n[0] - p[0]) - (n[1] - p[1]) >= 0 ? 1 : -1; if (t > 0) S.moved.add(w);
+        if (q.me && q.me.cast === A.key){ const m = q.me; m.path = null; m.goal = null; m.x = m.px = p[0] + .02; m.y = m.py = p[1] + .02; m.lift = 9; m.facing = w.facing; m.anim.work = 'sit'; } }
+      if (t > RACE && !A.done){ A.done = true; const W = A.run.find(q => q.place === 1); for (const w of (A.crowd || []).slice(0, 5)) w.anim.work = 'cheer'; if (W && !W.me) S.say(pick(A.crowd), pick(['That is a winner!', 'I had that one!', 'What a finish!']), g); }
+      if (t > RACE + 9 && !A.home){ A.home = true; for (const q of A.run){ const w = q.hs, at = S.near(sx + 1.5 + q.place*1.5, sy - 1.4, 3, true) || [sx, sy]; if (w.cast === A.key) S.go(w, at[0], at[1], 1.1); if (q.me && q.me.cast === A.key){ const m = q.me; m.lift = 0; m.anim.work = null; m.x = m.px = w.x + .5; m.y = m.py = w.y + .5; const p = S.near(at[0] - .8, at[1] + 1, 2, true) || at; S.go(m, p[0], p[1], 1.1); } } } };
+    A.centre = [sx, sy]; A.ready = true; };
 }

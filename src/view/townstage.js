@@ -66,7 +66,7 @@ const holdBroom = (g, x, y, e) => { const up = e.anim.atk > 0 ? -3 : 0; g.fillSt
 const holdSack = (g, x, y) => { g.fillStyle = '#8a7650'; g.fillRect(x - 4, y - 24, 8, 5); g.fillStyle = '#6a5838'; g.fillRect(x - 4, y - 20, 8, 1); };
 const holdShovel = (g, x, y, e) => { const up = e.anim.atk > 0 ? -3 : 0, hx = x + e.facing*5; g.fillStyle = '#7a5a30'; g.fillRect(hx, y - 21 + up, 1, 14); g.fillStyle = '#8a8a96'; g.fillRect(hx - 1, y - 8 + up, 3, 3); g.fillStyle = '#5a5a66'; g.fillRect(hx - 1, y - 6 + up, 3, 1); };
 const holdHammer = (g, x, y, e) => { const up = e.anim.atk > 0 ? -3 : 0; g.fillStyle = '#6a4a2a'; g.fillRect(x + e.facing*5, y - 19 + up, 1, 6); g.fillStyle = '#9a9aa8'; g.fillRect(x + e.facing*5 - 1, y - 20 + up, 3, 2); };
-const rider = look => (g, x, y, e, now, H) => H.spr(g, look, x, y - 9, e.facing < 0);
+export const rider = look => (g, x, y, e, now, H) => H.spr(g, look, x, y - 9, e.facing < 0);
 const holdBell = (g, x, y, e, now) => { const sw = Math.round(Math.sin(now*12)*1.5), hx = x + e.facing*5 + sw, hy = y - 22; g.fillStyle = '#5a3a20'; g.fillRect(x + e.facing*5, hy - 4, 1, 4); g.fillStyle = '#d8a83a'; g.fillRect(hx - 2, hy, 5, 3); g.fillRect(hx - 1, hy - 1, 3, 1); g.fillStyle = '#fff2a8'; g.fillRect(hx - 1, hy, 1, 1); g.fillStyle = '#6a4c14'; g.fillRect(hx, hy + 3, 1, 1); };
 const holdNet = (g, x, y, e, now) => { const hx = x + e.facing*5, hy = y - 14 + Math.round(Math.sin(now*3 + x)*1); g.fillStyle = '#7a5a30'; g.fillRect(hx, hy - 8, 1, 10); g.strokeStyle = 'rgba(200,180,140,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(hx + e.facing*2, hy - 9, 3, 2, 0, 0, 7); g.stroke(); };
 const holdSheaf = (g, x, y, e) => { const hx = x + e.facing*4, hy = y - 22; g.fillStyle = '#c8a44e'; g.fillRect(hx - 1, hy, 3, 9); g.fillStyle = '#f4dc8a'; g.fillRect(hx - 2, hy - 2, 5, 3); g.fillStyle = '#b83a3a'; g.fillRect(hx - 1, hy + 4, 3, 1); };
@@ -1093,7 +1093,7 @@ function festoon(S, A, x, y, o){ o = o || {}; const R = o.R || 5, poles = [];
 const FESTOON = {games: {R: 8, poles: 6, crowd: 6, full: true}, harvest: {R: 5}, eelrun: {R: 5, band: false}, regatta: {R: 5}, wake: {R: 5}, crowning: {R: 7, poles: 6, crowd: 6}, launch: {R: 5},
   tourney: {R: 6, poles: 4, band: false}, stiltraces: {R: 5}, anviltrial: {R: 5, band: false}, prizering: {R: 4}, lists: {R: 6, band: false}, nightmarket: {R: 4, lanterns: true, band: false}, courtday: {R: 4, band: false, poles: 3}};
 // the third batch's set pieces (iq-m5-189, view/townstage3.js), with the helpers they share; dressed as the others are
-northBatch(CROWD, {gather, placeProp, inside, doorOf, pick, rnd, holdLantern, holdHammer, holdSack, holdStick});      // the north's set pieces (M6.7, iq-m5-352, view/townstage4.js)
+northBatch(CROWD, {gather, placeProp, inside, doorOf, pick, rnd, holdLantern, holdHammer, holdSack, holdStick, rider});      // the north's set pieces (M6.7, iq-m5-352, view/townstage4.js)
 thirdBatch(CROWD, {gather, placeProp, inside, doorOf, nearWater, waterRun, stringDraw, stageDraw, notesDraw, fireAt, tongue, plume, pick, rnd, clamp, FRONT, MEN, WATER_T: T.WATER,
   holdLantern, holdSpear, holdHammer, holdShovel, holdSack, holdStick, holdSword, holdBanner, holdDrum, holdFiddle, holdCup, holdBell, rider, houseOf, rotToward, faced, footOf});
 // the houses' seats' feast days (iq-m5-189, sim/houseseats.js): the house's great hall full, the lord at the high table,
