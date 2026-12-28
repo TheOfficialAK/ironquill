@@ -1,116 +1,13 @@
 # Audit & Logic Policing Engine: report
 
-Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 workers). Tier: smoke. Layers: static, data, world (quick). 421 checks, 4 unchanged since they last ran (cached by their input files).
+Build `iq-m5-457`, 2026-12-28 16:40 UTC, 713 s (2129 s of checks across 3 workers). Tier: smoke. Layers: static, data, world (quick). 421 checks, 4 unchanged since they last ran (cached by their input files).
 
-**33 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **556 warnings** · 738 notes · 4 proposals.
+**1 errors not in the baseline** (the run fails on these) · 0 known failures (owned, in tools/police/known.json) · **560 warnings** · 739 notes · 4 proposals.
 
-**The run fails:** 33 errors not in the baseline.
+**The run fails:** 1 error not in the baseline.
 
 ## Errors
 
-- **dungeons** · The Old Flint Mines: its setting's walls (chalk) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · Ringditch Fort: its setting's walls (banks) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · The Long Row: its art kind is barrow, not its setting's crypt.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/puzzles.js
-- **dungeons** · The Beacon Camp: its setting's walls (banks) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · The Swallow Holes: its setting's walls (chalk) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · The Dene Holes: its setting's walls (chalk) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · Cold Harbour: its setting's walls (banks) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · The Smugglers' Stair: its setting's walls (seacave) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · The Long Man's Barrow: its art kind is barrow, not its setting's crypt.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/puzzles.js
-- **dungeons** · The Holloway: its setting's walls (rootdeep) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · The White Priory: its setting's walls (chalk) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · Starfall Down: its setting's walls (crater) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · The Moot of Kings: its setting's walls (banks) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · Underdown: its setting's walls (chalk) are not in the atlas.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ tools/art/world67.py
-- **dungeons** · The Drove Inn (Grade 2) is 15.1 hours from Chalkminster: the gentlest dungeons stand near home (at most 5.5 hours).  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/world.js
-- **dungeons** · The Drove Inn is built for Chalkminster but stands 15.1 hours from it.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/world.js
-- **dungeons** · The Whitehanger Pits is built for Dewpond but stands 7.7 hours from it.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/world.js
-- **dungeons** · The Smugglers' Stair is built for Ramsfold but stands 8.8 hours from it.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/world.js
-- **dungeons** · The Holloway is built for Chalkminster but stands 17.3 hours from it.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/world.js
-- **dungeons** · Starfall Down is built for Bellwether but stands 67.1 hours from it.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/world.js
-- **dungeons** · The Moot of Kings is built for Dewpond but stands 7.7 hours from it.  
-  _check:_ data:a fuller world: roads, dungeons, families  
-  _where:_ src/sim/world.js
-- **frames** · src/view/downsightart.js draws a pixel at a time, or sets a fill from a template, inside a loop in 2 more place(s) than before (2, baseline 0): batch it (one Path2D a colour, filled once, as view/weather.js drawSky), or say why it is right with a "(drawlint: ...)" comment.  
-  _check:_ static:the drawing lint: no canvas made each frame, no pixel at a time in a loop (iq-m5-405)  
-  _where:_ src/view/downsightart.js
-- **frames** · src/view/townstage4.js draws a pixel at a time, or sets a fill from a template, inside a loop in 1 more place(s) than before (1, baseline 0): batch it (one Path2D a colour, filled once, as view/weather.js drawSky), or say why it is right with a "(drawlint: ...)" comment.  
-  _check:_ static:the drawing lint: no canvas made each frame, no pixel at a time in a loop (iq-m5-405)  
-  _where:_ src/view/townstage4.js
-- **wandering streets** · dewpond: 30% of its homes lost when its streets wander.  
-  _check:_ data:wandering main streets (iq-m5-403)  
-  _where:_ src/view/citymap.js STREET_BEND
-- **wandering streets** · sarsencross: 29% of its homes lost when its streets wander.  
-  _check:_ data:wandering main streets (iq-m5-403)  
-  _where:_ src/view/citymap.js STREET_BEND
-- **world** · "px_bellframe" (variants 0, 1, 2, 3, 4, 5…) stands 1.74 people; the rule is 2 to 2.2.  
-  _check:_ world:scale against a person  
-  _where:_ src/view/propart.js  
-  _fix:_ Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).
-- **world** · "px_castpit" (variants 0, 1, 2, 3, 4, 5…) stands 0.76 people; the rule is 0.8 to 0.971.  
-  _check:_ world:scale against a person  
-  _where:_ src/view/propart.js  
-  _fix:_ Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).
-- **world** · "px_bellwall" (variants 0, 1, 2, 3, 4, 5…) stands 1.38 people; the rule is 1.457 to 1.629.  
-  _check:_ world:scale against a person  
-  _where:_ src/view/propart.js  
-  _fix:_ Rescale the model (or, if the rule is wrong, the rule in src/world/rules.js SCALE).
-- **world** · town is no longer offered markethall (src/world/towns.js canBuild): when buildings grow the place must grow too, never lose a work.  
-  _check:_ world:offers kept, rain outside, lodging  
-  _where:_ view/citymap.js SIZE, PLACE_SIZE  
-  _fix:_ Grow the place (PLACE_SIZE) and rerun node tools/townsummary.mjs.
-- **world** · millbrook is no longer offered markethall (src/world/towns.js canBuild): when buildings grow the place must grow too, never lose a work.  
-  _check:_ world:offers kept, rain outside, lodging  
-  _where:_ view/citymap.js SIZE, PLACE_SIZE  
-  _fix:_ Grow the place (PLACE_SIZE) and rerun node tools/townsummary.mjs.
-- **world** · thornby is no longer offered markethall (src/world/towns.js canBuild): when buildings grow the place must grow too, never lose a work.  
-  _check:_ world:offers kept, rain outside, lodging  
-  _where:_ view/citymap.js SIZE, PLACE_SIZE  
-  _fix:_ Grow the place (PLACE_SIZE) and rerun node tools/townsummary.mjs.
-- **world** · fenwick is no longer offered markethall (src/world/towns.js canBuild): when buildings grow the place must grow too, never lose a work.  
-  _check:_ world:offers kept, rain outside, lodging  
-  _where:_ view/citymap.js SIZE, PLACE_SIZE  
-  _fix:_ Grow the place (PLACE_SIZE) and rerun node tools/townsummary.mjs.
 - **handbook** · The page "The White Downs": WHAT IT IS is 176 letters (at most 170: short).  
   _check:_ data:how and the handbook  
   _where:_ src/view/handbook.js
@@ -343,300 +240,6 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **curios** · 120 curios: the spec asks for about 60.  
   _check:_ data:places, curios, signatures  
   _where:_ src/sim/curios.js
-- **epics** · The Spire: the stage The Spire · floor 1 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 2 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 3 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 4 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 5 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 6 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 7 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 8 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 9 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Oathbreaker's hall · floor 10 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 11 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 12 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Spire: the stage The Spire · floor 13 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 1 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 2 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 3 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 4 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 5 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 6 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 7 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 8 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 9 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Last Ashen Knight's hall · floor 10 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 11 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 12 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **epics** · The Roots: the stage The Roots · floor 13 has no words for THE WAY SO FAR.  
-  _check:_ data:epic journeys: the epics, words, tips, the director  
-  _where:_ src/sim/epic.js
-- **item sets** · The Pilgrim's Habit: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Gravekeeper's Vigil: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Stitched Light: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a knight from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a paladin from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a berserker from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a ranger from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a rogue from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a mage from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a warlock from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a cleric from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a knight from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a paladin from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a berserker from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a ranger from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a rogue from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a mage from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a warlock from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a cleric from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Eyrie-Keepers' Harness: the card's reckoning sees no gain for a ranger from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Hornwardens' Call: the card's reckoning sees no gain for a cleric from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Hornwardens' Call: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Sledge-Jarl's Harness: the card's reckoning sees no gain for a knight from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Sledge-Jarl's Harness: the card's reckoning sees no gain for a paladin from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Lights-Ring Veil: the card's reckoning sees no gain for a mage from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Lights-Ring Veil: the card's reckoning sees no gain for a warlock from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Lightsingers' Felts: the card's reckoning sees no gain for a cleric from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Lightsingers' Felts: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Amber Choir: the card's reckoning sees no gain for a cleric from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Amber Choir: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Skyiron Harness: the card's reckoning sees no gain for a knight from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Skyiron Harness: the card's reckoning sees no gain for a paladin from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Star-Readers' Vestments: the card's reckoning sees no gain for a mage from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Star-Readers' Vestments: the card's reckoning sees no gain for a warlock from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Shardbreakers' Irons: the card's reckoning sees no gain for a berserker from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Shardbreakers' Irons: the card's reckoning sees no gain for a rogue from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Harpooner's Rig: the card's reckoning sees no gain for a ranger from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a knight from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a paladin from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a berserker from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a ranger from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a rogue from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a mage from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a warlock from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a cleric from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Mosslight Raiment: the card's reckoning sees no gain for a mage from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Mosslight Raiment: the card's reckoning sees no gain for a warlock from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Long Watch: the card's reckoning sees no gain for a knight from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Long Watch: the card's reckoning sees no gain for a paladin from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Rune-Carvers' Marks: the card's reckoning sees no gain for a mage from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Rune-Carvers' Marks: the card's reckoning sees no gain for a warlock from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Unlit Kings' Iron: the card's reckoning sees no gain for a knight from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Unlit Kings' Iron: the card's reckoning sees no gain for a paladin from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Grey Mother's Get: the card's reckoning sees no gain for a berserker from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Grey Mother's Get: the card's reckoning sees no gain for a rogue from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Starwatch Sights: the card's reckoning sees no gain for a ranger from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Finwife's Dowry: the card's reckoning sees no gain for a cleric from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Finwife's Dowry: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Starwell Harness: the card's reckoning sees no gain for a knight from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Starwell Harness: the card's reckoning sees no gain for a paladin from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Deep Ship's Gear: the card's reckoning sees no gain for a berserker from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Deep Ship's Gear: the card's reckoning sees no gain for a rogue from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Heartwood Mantle: the card's reckoning sees no gain for a cleric from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Heartwood Mantle: the card's reckoning sees no gain for a bard from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Crowned Light's Regalia: the card's reckoning sees no gain for a mage from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **item sets** · The Crowned Light's Regalia: the card's reckoning sees no gain for a warlock from the fourth piece.  
-  _check:_ data:item sets: six sets, bonuses, tips, art  
-  _where:_ src/sim/run.js heroFight
-- **scenes** · Scene "explore_manor" stages an event that does not exist.  
-  _check:_ data:events and scenes  
-  _where:_ src/sim/scene.js (scene explore_manor)
-- **scenes** · Scene "explore_seacave" stages an event that does not exist.  
-  _check:_ data:events and scenes  
-  _where:_ src/sim/scene.js (scene explore_seacave)
-- **scenes** · Scene "explore_chapel" stages an event that does not exist.  
-  _check:_ data:events and scenes  
-  _where:_ src/sim/scene.js (scene explore_chapel)
 - **dialogue** · A line names the founder Brann, whoever is actually there: "Reach rank S, clear the Crypt of Ash and bring all four founders, Brann, Wren, Odrin and B"  
   _check:_ static:text rules  
   _where:_ src/sim/ashfall.js:168  
@@ -851,12 +454,297 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **docs** · CLAUDE.md names tools/police/bonds332.mjs, which does not exist.  
   _check:_ static:handoff code map  
   _where:_ CLAUDE.md
+- **epics** · The Spire: the stage The Spire · floor 1 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 2 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 3 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 4 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 5 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 6 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 7 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 8 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 9 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Oathbreaker's hall · floor 10 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 11 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 12 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Spire: the stage The Spire · floor 13 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 1 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 2 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 3 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 4 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 5 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 6 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 7 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 8 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 9 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Last Ashen Knight's hall · floor 10 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 11 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 12 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
+- **epics** · The Roots: the stage The Roots · floor 13 has no words for THE WAY SO FAR.  
+  _check:_ data:epic journeys: the epics, words, tips, the director  
+  _where:_ src/sim/epic.js
 - **flat** · The 3D "px_liftlintel" (look 0) lays no contact shadow (every part is above 14 px or casts nothing).  
   _check:_ world:no flat sprite on any surface (iq-m5-216)  
   _where:_ src/view/propart.js
 - **flat** · The 3D "px_liftbeam" (look 0) lays no contact shadow (every part is above 14 px or casts nothing).  
   _check:_ world:no flat sprite on any surface (iq-m5-216)  
   _where:_ src/view/propart.js
+- **item sets** · The Pilgrim's Habit: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Gravekeeper's Vigil: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Stitched Light: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a berserker from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a ranger from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a rogue from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Spire-Climber's Marks: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a berserker from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a ranger from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a rogue from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Root-Delver's Marks: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Eyrie-Keepers' Harness: the card's reckoning sees no gain for a ranger from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Hornwardens' Call: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Hornwardens' Call: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Sledge-Jarl's Harness: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Sledge-Jarl's Harness: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Lights-Ring Veil: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Lights-Ring Veil: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Lightsingers' Felts: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Lightsingers' Felts: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Amber Choir: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Amber Choir: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Skyiron Harness: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Skyiron Harness: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Star-Readers' Vestments: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Star-Readers' Vestments: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Shardbreakers' Irons: the card's reckoning sees no gain for a berserker from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Shardbreakers' Irons: the card's reckoning sees no gain for a rogue from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Harpooner's Rig: the card's reckoning sees no gain for a ranger from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a berserker from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a ranger from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a rogue from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Truce-Tide Silver: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Mosslight Raiment: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Mosslight Raiment: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Long Watch: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Long Watch: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Rune-Carvers' Marks: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Rune-Carvers' Marks: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Unlit Kings' Iron: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Unlit Kings' Iron: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Grey Mother's Get: the card's reckoning sees no gain for a berserker from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Grey Mother's Get: the card's reckoning sees no gain for a rogue from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Starwatch Sights: the card's reckoning sees no gain for a ranger from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Finwife's Dowry: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Finwife's Dowry: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Starwell Harness: the card's reckoning sees no gain for a knight from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Starwell Harness: the card's reckoning sees no gain for a paladin from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Deep Ship's Gear: the card's reckoning sees no gain for a berserker from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Deep Ship's Gear: the card's reckoning sees no gain for a rogue from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Heartwood Mantle: the card's reckoning sees no gain for a cleric from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Heartwood Mantle: the card's reckoning sees no gain for a bard from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Crowned Light's Regalia: the card's reckoning sees no gain for a mage from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
+- **item sets** · The Crowned Light's Regalia: the card's reckoning sees no gain for a warlock from the fourth piece.  
+  _check:_ data:item sets: six sets, bonuses, tips, art  
+  _where:_ src/sim/run.js heroFight
 - **rules** · early-ideas: Not built yet: enemies that adapt (a design for sign-off first, with M6), the Ascension I quest (with Ascension), Hollow Rifts, guild raids and mythic grades (M6), the Hollow Descent (after the end game).  
   _check:_ static:the rules ledger  
   _where:_ tools/police/rules.mjs
@@ -875,6 +763,15 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **scenes** · The longhunt scene against "elk" ran to its time limit.  
   _check:_ data:places' scenes and legends  
   _where:_ src/sim/run.js
+- **scenes** · Scene "explore_manor" stages an event that does not exist.  
+  _check:_ data:events and scenes  
+  _where:_ src/sim/scene.js (scene explore_manor)
+- **scenes** · Scene "explore_seacave" stages an event that does not exist.  
+  _check:_ data:events and scenes  
+  _where:_ src/sim/scene.js (scene explore_seacave)
+- **scenes** · Scene "explore_chapel" stages an event that does not exist.  
+  _check:_ data:events and scenes  
+  _where:_ src/sim/scene.js (scene explore_chapel)
 - **text** · "the" before a name that may already start with "The" ("into the The Quiet Bells"): the ${ROOMS[id].name}  
   _check:_ static:text rules  
   _where:_ src/sim/gatebeast.js:76  
@@ -1148,7 +1045,7 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **tooltips** · The tip "site:wethersfold": its what is 237 letters (at most 230).  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
-- **tooltips** · The tip "site:starfall": its what is 237 letters (at most 230).  
+- **tooltips** · The tip "site:blackbowl": its what is 237 letters (at most 230).  
   _check:_ data:tooltips  
   _where:_ src/view/tips.js
 - **tooltips** · The tip "stablesScene": its how is 362 letters (at most 240).  
@@ -1788,6 +1685,22 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
   _check:_ world:places as built  
   _where:_ Quillford (town)  
   _fix:_ Give it its context (PL.within) or its facing in src/world/catalogue.js FRONT.
+- **world** · Greywater (town): the realm map's summary (src/world/towns.js) no longer matches the town (buildings, homes, roofs, walling).  
+  _check:_ world:places as built  
+  _where:_ src/world/towns.js  
+  _fix:_ Run node tools/townsummary.mjs.
+- **world** · Highmoor (capital): the realm map's summary (src/world/towns.js) no longer matches the town (buildings, homes, roofs, walling, suburbs).  
+  _check:_ world:places as built  
+  _where:_ src/world/towns.js  
+  _fix:_ Run node tools/townsummary.mjs.
+- **world** · Saltmere (port): the realm map's summary (src/world/towns.js) no longer matches the town (buildings, homes, cranes, roofs, walling).  
+  _check:_ world:places as built  
+  _where:_ src/world/towns.js  
+  _fix:_ Run node tools/townsummary.mjs.
+- **world** · Cinderhold (mining): the realm map's summary (src/world/towns.js) no longer matches the town (buildings, homes, stalls, roofs, walling).  
+  _check:_ world:places as built  
+  _where:_ src/world/towns.js  
+  _fix:_ Run node tools/townsummary.mjs.
 - **world** · The 3D model "grandstand" has no scale rule: nothing says how big it should stand against a person.  
   _check:_ world:scale against a person  
   _where:_ src/world/rules.js  
@@ -1903,9 +1816,6 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 
 ## Notes
 
-- **Alastair's health over his head in every fight** · a bar with his name in every kind of fight, as full as his health, at his head in a huddle; none by day.  
-  _check:_ data:Alastair's health over his head in every fight (456)  
-  _where:_ src/view/world.js
 - **a crowded dungeon page** · 552 pages drawn, the fullest with 5 buttons.  
   _check:_ data:a crowded dungeon page: every button a thumb's size, clear of the foot (438)  
   _where:_ src/view/hud.js
@@ -1914,15 +1824,18 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
   _where:_ src/sim/newtalk.js
 - **a press lights the button alone** · 15 buttons, tabs, chips and rows pressed on 7 pieces of the game's own interface: each lit within its edges, none left lit.  
   _check:_ data:a press lights the button alone (441)
-- **a raid's numbers and ground (iq-m5-425)** · The raid opens on whole ground after 37 frames of its cover.  
+- **a raid's numbers and ground (iq-m5-425)** · The raid opens on whole ground after 30 frames of its cover.  
   _check:_ data:a raid's numbers and ground (iq-m5-425)  
   _where:_ src/view/world.js
-- **a raid's numbers and ground (iq-m5-425)** · Another guild's hall painted in 25 s of the ride, 2481 ms in all.  
+- **a raid's numbers and ground (iq-m5-425)** · Another guild's hall painted in 30 s of the ride, 2962 ms in all.  
   _check:_ data:a raid's numbers and ground (iq-m5-425)  
   _where:_ src/view/ridepaint.js
 - **a set's showpiece** · 53 suits cast.  
   _check:_ data:a set's showpiece and its moments  
   _where:_ src/view/setshow.js
+- **Alastair's health over his head in every fight** · a bar with his name in every kind of fight, as full as his health, at his head in a huddle; none by day.  
+  _check:_ data:Alastair's health over his head in every fight (456)  
+  _where:_ src/view/world.js
 - **another guild's hall lived in while it is raided** · 64 people at home in two halls (one with a ward that wakes it at the gate, one without), 48 in shelter while it lasts, 2 by the 2 fallen after.  
   _check:_ world:another guild's hall lived in while it is raided  
   _where:_ src/view/rivallife.js
@@ -2749,12 +2662,12 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
   _check:_ static:handoff code map  
   _where:_ CLAUDE.md  
   _fix:_ Keep the handoff current.
-- **dungeon card** · both clocks: the same gates and the same pace; the cloud never holds the game once signed in.  
-  _check:_ static:both clocks, the same gates and pace (iq-m5-330c)  
-  _where:_ src/main.js
 - **dungeon card** · the dungeon's card: 21 modifiers and 7 weathers in plain words, 5 lines at its fullest, each with its tip.  
   _check:_ data:the dungeon's card in plain words (iq-m5-330c)  
   _where:_ src/view/dungeoncard.js
+- **dungeon card** · both clocks: the same gates and the same pace; the cloud never holds the game once signed in.  
+  _check:_ static:both clocks, the same gates and pace (iq-m5-330c)  
+  _where:_ src/main.js
 - **dungeon pieces whole** · 132 floors searched; 842 pieces laid whole, 149 gates across their barriers, 253 traps as mechanisms, 232 pieces' facing checked.  
   _check:_ world:dungeon pieces whole  
   _where:_ src/sim/dungeon.js
@@ -2778,13 +2691,13 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **fire on its source** · Flames on their sources: 4 sprites with a fire's light, the wall torch, the walls-down cresset, the realm map's torch posts and the held torch.  
   _check:_ world:fire on its source  
   _where:_ src/world/catalogue.js
-- **flat** · towns: 68 laid out, 41764 things placed (21640 sprites drawn as their 3D models, 20124 as lit sprites, of which 3888 indoors, 1335 cramped, 10 woods by the catalogue's reasons, 0 lying low on the ground), 83170 3D models standing on their contact shadows.  
+- **flat** · towns: 68 laid out, 41786 things placed (21657 sprites drawn as their 3D models, 20129 as lit sprites, of which 3893 indoors, 1339 cramped, 10 woods by the catalogue's reasons, 0 lying low on the ground), 83081 3D models standing on their contact shadows.  
   _check:_ world:no flat sprite on any surface (iq-m5-216)  
   _where:_ tools/police/flat216.mjs
 - **flat** · quarter: 6 laid out, 14363 things placed (4349 sprites drawn as their 3D models, 10014 as lit sprites, of which 190 indoors by the catalogue's reasons, 0 lying low on the ground), 12909 3D models standing on their contact shadows.  
   _check:_ world:no flat sprite on any surface (iq-m5-216)  
   _where:_ tools/police/flat216.mjs
-- **flat** · dungeons: 29 laid out, 5828 things placed (2105 sprites drawn as their 3D models, 3615 as lit sprites, of which 233 indoors, 9 searched by the catalogue's reasons, 0 lying low on the ground), 1792 3D models standing on their contact shadows.  
+- **flat** · dungeons: 29 laid out, 6255 things placed (2333 sprites drawn as their 3D models, 3810 as lit sprites, of which 234 indoors, 11 searched by the catalogue's reasons, 0 lying low on the ground), 1976 3D models standing on their contact shadows.  
   _check:_ world:no flat sprite on any surface (iq-m5-216)  
   _where:_ tools/police/flat216.mjs
 - **flat** · scenes: 56 laid out, 6892 things placed (1109 sprites drawn as their 3D models, 5783 as lit sprites, of which 3435 woods by the catalogue's reasons, 0 lying low on the ground), 3054 3D models standing on their contact shadows.  
@@ -2891,19 +2804,19 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **gear rules 433** · A better piece or set that comes in later takes the place of a choice or an order, said in the feed; what the guild had already never does.  
   _check:_ data:the item page: a later, better piece over your choice (433)  
   _where:_ src/sim/gear.js
-- **gear rules 433** · WEAR IT for a better and a worse piece, from the stash and the pack, your choice until you allow upgrades, a reason in a line where it cannot be done.  
-  _check:_ data:the item page: WEAR IT, better or worse, or why not (433)  
-  _where:_ src/view/cardacts.js
 - **gear rules 433** · The guild's only copy of a set piece is never sold, salvaged on the road or lost for good; a full pack still settles.  
   _check:_ data:the guild's only copy of a set piece never lost on the road (433)  
   _where:_ src/sim/pack.js
+- **gear rules 433** · WEAR IT for a better and a worse piece, from the stash and the pack, your choice until you allow upgrades, a reason in a line where it cannot be done.  
+  _check:_ data:the item page: WEAR IT, better or worse, or why not (433)  
+  _where:_ src/view/cardacts.js
 - **gear rules 433** · What the Company needs out of a squad's bags comes home whatever the squads' share; the rest is shared as before, and what they wore stays theirs.  
   _check:_ data:a squad's finds seen by the Company first (433)  
   _where:_ src/sim/guild.js
 - **glow** · 13 glowing outlines held against their pieces in 884 frames; 0 off.  
   _check:_ data:a glowing outline lines up with its piece (iq-m5-408)  
   _where:_ src/view/gearart.js
-- **grand** · Grand floors built: 118 at 102 great places (four and six); corridors carved wide 2796; barriers across them 135; chasms with their bridges 93; set pieces 218; rooms of other shapes 1273.  
+- **grand** · Grand floors built: 118 at 110 great places (four and six); corridors carved wide 2796; barriers across them 135; chasms with their bridges 93; set pieces 218; rooms of other shapes 1273.  
   _check:_ world:grand floors as built  
   _where:_ src/sim/dungeon.js
 - **grander casts** · 235 skills by stature 0 to 4: 63, 46, 54, 54, 18; foes in order at every grade; the dimming at most a sixth, the shake two pixels for a quarter second in a fight only; warnings drawn over every cast; the great casts one at a time, the room turned darker at most by half, their marks under the warnings and never on water.  
@@ -2912,18 +2825,15 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **grandstands** · The tourney's grandstands: four tiers inside their cells in every look, the town sat along them, both facing the lists.  
   _check:_ data:the tourney's grandstands (iq-m5-404)  
   _where:_ src/view/propart.js
-- **guildname** · No line the player reads hard-codes the guild's name.  
-  _check:_ static:the guild's name in the source  
-  _where:_ src
 - **guildname** · Every written line follows the guild's name; the banner has its divisions, emblems, tips and page.  
   _check:_ data:the guild's name and banner  
   _where:_ src/sim/guildname.js
+- **guildname** · No line the player reads hard-codes the guild's name.  
+  _check:_ static:the guild's name in the source  
+  _where:_ src
 - **hall rooms** · The Armoury: Gear is mended at the hall 45% quicker (90% with the Forge built beside it); the repairs bill is 15% less. Wall pieces: 74.  
   _check:_ data:the hall's rooms: armoury, wall pieces  
   _where:_ src/sim/hall.js
-- **handbook** · Every way a curio is found (10 places in the sim) and every curio set is told on the page "Curios and the cabinet"; every curio's tip says how.  
-  _check:_ data:how a curio is found, on its page  
-  _where:_ src/view/handbook.js
 - **handbook** · The handbook maps "parties brought along", which the policing's feature list does not know.  
   _check:_ data:how and the handbook  
   _where:_ tools/police/handbook.mjs
@@ -3557,6 +3467,9 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **handbook** · The page "Rare skills, tomes and deeds" tells a tome's odds and grade, the levels, every deed and the rite as the code has them; 100 rare skills' and the book's tips have a HOW and lead to it.  
   _check:_ data:how and the handbook  
   _where:_ src/view/handbook.js
+- **handbook** · Every way a curio is found (10 places in the sim) and every curio set is told on the page "Curios and the cabinet"; every curio's tip says how.  
+  _check:_ data:how a curio is found, on its page  
+  _where:_ src/view/handbook.js
 - **heat and commissions (iq-m5-203)** · Talk: 2 dungeon topics in 13 voices, 320 lines in all (chronicle, chit-chat, wall).  
   _check:_ data:the Heat dial and commissions (iq-m5-203)  
   _where:_ src/sim/heattalk.js
@@ -3576,7 +3489,7 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **joining a town's happening** · The tourney, the fire and the rats: decided by level, kit, calling and skills, the same every time, once per happening, the record kept short.  
   _check:_ data:joining a town's happening (iq-m5-403)  
   _where:_ src/sim/townjoin.js
-- **keeper** · 21 keepers' talk read in person (Saltmere's and a weir-keeper), none away; 212 buildings to visit checked, each with someone in charge (133 keepers of the view's own, the rest the town's people, who open the talk card).  
+- **keeper** · 21 keepers' talk read in person (Saltmere's and a weir-keeper), none away; 212 buildings to visit checked, each with someone in charge (135 keepers of the view's own, the rest the town's people, who open the talk card).  
   _check:_ data:the keeper's card in person only  
   _where:_ src/sim/keepertalk.js
 - **keepers** · 96 keepers' rumours heard in person across the lasting places: 23 dungeons and 22 legends charted, once a stay each.  
@@ -3591,15 +3504,15 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **language** · Line breaks: 1761 handbook and tip texts wrapped at four widths; 0 bad breaks.  
   _check:_ data:language: every table and tip  
   _where:_ src/gfx/font.js
-- **language** · The language engine read 146486 lines from 739 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
+- **language** · The language engine read 146413 lines from 739 modules, every tip, chit-chat in three places and the calendar: 0 faults.  
   _check:_ data:language: every table and tip  
   _where:_ src
-- **language** · Words that fit the speaker: 22913 lines filled for 112244 speakers (every calling, weapon kind, founder or not); mismatches 0 where nothing gates them, 4 turned away by a gate (the casting or the bubble) (conversations 1, the dungeon's exchanges 2, battle banter 1); reasons: speaks of their blade without one 2, speaks of their bow without one 1, offers to heal, and cannot 1.  
-  _check:_ data:language: words that fit the speaker  
-  _where:_ src/sim/wordfit.js
 - **language** · No dead ends: 11 lines on sheets and cards name a place on screen; 11 sit beside the button that goes there.  
   _check:_ static:language: no dead ends  
   _where:_ src/view, src/main.js
+- **language** · Words that fit the speaker: 22929 lines filled for 112484 speakers (every calling, weapon kind, founder or not); mismatches 0 where nothing gates them, 4 turned away by a gate (the casting or the bubble) (conversations 1, the dungeon's exchanges 2, battle banter 1); reasons: speaks of their blade without one 2, speaks of their bow without one 1, offers to heal, and cannot 1.  
+  _check:_ data:language: words that fit the speaker  
+  _where:_ src/sim/wordfit.js
 - **language** · One formatter: 21 cases, 4001 values through the older helpers, 5 raw-number rules, 0 wrong.  
   _check:_ data:one number formatter  
   _where:_ src/sim/numfmt.js
@@ -3618,12 +3531,12 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **logic** · A squad's contract, a lent hero's day and a Party Finder run are told in the feed, no longer offered to watch (the user, 14 Nov); rescues and the Cult's raids are.  
   _check:_ data:a squad's contract no longer offered to watch (iq-m5-289)  
   _where:_ src/sim/beyond.js WATCHABLE
-- **logic** · A watched scene keeps the game's pace: never the camp's four times.  
-  _check:_ static:a watched scene keeps the game's pace (iq-m5-289)  
-  _where:_ src/main.js campPace
 - **logic** · Reaches: ranger 9, mage 9, warlock 9, bard 8.25, cleric 8.25; foes skel_archer 8.25, gravecaller 8.25, r_ranger 9, r_mage 9; roles archer 8.25, caster 7.5, summoner 6.75.  
   _check:_ data:the ranged reach half as far again (iq-m5-289a)  
   _where:_ src/sim/classes.js
+- **logic** · A watched scene keeps the game's pace: never the camp's four times.  
+  _check:_ static:a watched scene keeps the game's pace (iq-m5-289)  
+  _where:_ src/main.js campPace
 - **logic** · The Steward's list: packed by the place and the party, each with its reason; finds to what is short, the rest sold.  
   _check:_ data:the Steward's packing list: by the place and the party, each with its reason (15 Dec)  
   _where:_ tools/police/packs411.mjs
@@ -3707,16 +3620,16 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **quests** · Town quest kinds: 24, with a choice: 10; turning points in the story: 5.  
   _check:_ data:the quest rework: givers, terms, choices, limits  
   _where:_ src/sim/questkinds.js
-- **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
-  _check:_ data:quest dungeons  
-  _where:_ src/sim/arcs.js
 - **quests** · Scenes with a closing: 81; the wall builds from 615 parts.  
   _check:_ data:scene closings, the quest log, the wall  
   _where:_ src/sim/scene.js
+- **quests** · Story steps into quest dungeons: 10 (lair, escort, rescue, relic); town quests: 5.  
+  _check:_ data:quest dungeons  
+  _where:_ src/sim/arcs.js
 - **real winter snow, trees by the month (iq-m5-336k)** · Deepwinter's lawn: Vellmarch dry sd 15.3, 353 tones, 90% white, 1% grass; Heartland 74% white, 20% grass; drizzle mean 142 against 234.  
   _check:_ world:real winter snow, trees by the month (iq-m5-336k)  
   _where:_ src/view/snowlie.js
-- **realm map** · Thawmoot: 99 chunks; eeltrap 51, game:deer 16, game:hare 41, game:heron 28, hedge 1183, mill 16, peat:cut 18, peat:stack 28, ruin:cairn 7, ruin:chapel 5, ruin:ring 1, ruin:tower 4, ruin:wall 8, wall 841, wattle 55, well 12, withy 103, work:adit 4, work:frame 7, work:pit 11, work:rails 32, work:scrub 56, work:spoil 38, work:tip 24, work:tub 3; open grass by region frostspine 0.8% (0.8% before iq-m5-209, 1.6% without the pass), fells 0.0% (0.0% before iq-m5-209, 0.0% without the pass), cinder 5.3% (7.4% before iq-m5-209, 9.1% without the pass), deepweald 0.0% (0.0% before iq-m5-209, 0.0% without the pass), heartland 4.8% (3.1% before iq-m5-209, 6.5% without the pass), downs 1.2% (1.2% before iq-m5-209, 9.8% without the pass), vellmarch 3.5% (3.1% before iq-m5-209, 4.1% without the pass), gloamfen 1.0% (1.1% before iq-m5-209, 1.1% without the pass), sound 0.0% (0.0% before iq-m5-209, 1.0% without the pass); Heartland hedge pieces 1073 (1891 before); placing 72 ms a chunk (70 without).  
+- **realm map** · Thawmoot: 99 chunks; eeltrap 51, game:deer 16, game:hare 41, game:heron 28, hedge 1183, mill 16, peat:cut 18, peat:stack 28, ruin:cairn 7, ruin:chapel 5, ruin:ring 1, ruin:tower 4, ruin:wall 8, wall 841, wattle 55, well 12, withy 103, work:adit 4, work:frame 7, work:pit 11, work:rails 32, work:scrub 56, work:spoil 38, work:tip 24, work:tub 3; open grass by region frostspine 0.8% (0.8% before iq-m5-209, 1.6% without the pass), fells 0.0% (0.0% before iq-m5-209, 0.0% without the pass), cinder 5.3% (7.4% before iq-m5-209, 9.1% without the pass), deepweald 0.0% (0.0% before iq-m5-209, 0.0% without the pass), heartland 4.8% (3.1% before iq-m5-209, 6.5% without the pass), downs 1.2% (1.2% before iq-m5-209, 9.8% without the pass), vellmarch 3.5% (3.1% before iq-m5-209, 4.1% without the pass), gloamfen 1.0% (1.1% before iq-m5-209, 1.1% without the pass), sound 0.0% (0.0% before iq-m5-209, 1.0% without the pass); Heartland hedge pieces 1073 (1891 before); placing 87 ms a chunk (85 without).  
   _check:_ world:the realm map's open country filled (iq-m5-195)
 - **realm map** · The route line on its road: 1533 journeys (foot 605, coach+foot 571, boat+foot 115, boat+coach+foot+ship 26, coach 5, boat+coach+foot 204, boat+coach 1, boat+foot+ship 6), no loop, nothing off the roads, rivers and sea lanes.  
   _check:_ data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333)  
@@ -3738,16 +3651,16 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **rules** · 195 rule lines in CLAUDE.md, 215 ledger entries: 200 held by checks (8 with a gap noted), 0 by eye only, 17 about the work, 3 not built yet.  
   _check:_ static:the rules ledger  
   _where:_ tools/police/rules.mjs
-- **saves** · the saves kept safe: the cloud's two cards, a contract picked up whole, the local pair, the return to the app (412).  
-  _check:_ data:the saves kept safe: the cloud's two cards, a contract picked up whole, the local pair, the return (412)  
-  _where:_ tools/savesafe412.mjs
 - **saves** · This build's own saves are not in the corpus yet (iq-m5-457); add them at release: node tools/savecompat.mjs --make .  
   _check:_ data:the save corpus and migrations  
   _where:_ tools/savecorpus/
+- **saves** · the saves kept safe: the cloud's two cards, a contract picked up whole, the local pair, the return to the app (412).  
+  _check:_ data:the saves kept safe: the cloud's two cards, a contract picked up whole, the local pair, the return (412)  
+  _where:_ tools/savesafe412.mjs
 - **scenefix204** · Road events by how the Company travels, the coach in a scene, the fade and the closing card; words that fit the hand; "on the way" only on the way: checked.  
   _check:_ data:road scenes by the way of travel, words that fit the hand  
   _where:_ src/sim/events.js
-- **scenes** · Watched whole: bout (239 pictures, 10 buttons), joust (223 pictures, 10 buttons), archery (153 pictures, 10 buttons), melee (266 pictures, 11 buttons); the interface kept through 5 broken frames.  
+- **scenes** · Watched whole: bout (238 pictures, 10 buttons), joust (219 pictures, 10 buttons), archery (153 pictures, 10 buttons), melee (266 pictures, 11 buttons); the interface kept through 5 broken frames.  
   _check:_ data:a watched scene drawn whole, its buttons kept (431)  
   _where:_ src/main.js
 - **scenes** · Scene "jointsledge": a long bubble (57 letters): "Two guilds by my sledges. The wolves can count, they say."  
@@ -3811,7 +3724,7 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **stores** · Every picture store keeps the whole of a view past its room and lets the rest go; the rain laid in strips is the same rain.  
   _check:_ data:what is on the screen never let go for room, and the rain laid in strips (433)  
   _where:_ tools/police/stores433.mjs
-- **swap** · Larger dungeons for five or six: 102 lasting sites (Saint Orra's Reliquary, Cinderfield Mausoleum, Hollowmere Deep, Kingsgrave, The Long Stair, Crypt of Ash...); six sample floors 95 rooms for four, 135 for six.  
+- **swap** · Larger dungeons for five or six: 110 lasting sites (Saint Orra's Reliquary, Cinderfield Mausoleum, Hollowmere Deep, Kingsgrave, The Long Stair, Crypt of Ash...); six sample floors 95 rooms for four, 135 for six.  
   _check:_ data:a Company of six: seats, founders  
   _where:_ src/sim/trip.js bigOf
 - **talk bank moods** · 4733 bank lines read: every key a known mood or the situation's own; 413 written with a mood read as its nearest.  
@@ -3826,7 +3739,7 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **talk inside dungeons** · 48 jokes that come back in a later dungeon, 696 conversations.  
   _check:_ data:talk inside dungeons whole  
   _where:_ src/sim/deeptalk.js
-- **talk inside dungeons** · 2107 conversations on 367 topics, beside the 1571 dungeons had.  
+- **talk inside dungeons** · 2116 conversations on 369 topics, beside the 1571 dungeons had.  
   _check:_ data:talk inside dungeons whole  
   _where:_ src/sim/deeptalk.js
 - **talk that is true** · 2079 conversations on 306 topics, 72% of them about life.  
@@ -3865,7 +3778,7 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **the fancy skills on the chip (wishlist 1)** · On the chip: sparks 2.5x, rings and heat on the great casts, up to 12 warps a frame; Classic as before.  
   _check:_ data:the fancy skills on the chip: denser sparks, rings and heat (wishlist 1)  
   _where:_ src/view/quality.js, src/view/grandfx.js
-- **the five ticks (iq-m5-265)** · 516 resettlings with new tenants: the news wrong about 29% of the time, the true family never changed  
+- **the five ticks (iq-m5-265)** · 518 resettlings with new tenants: the news wrong about 29% of the time, the true family never changed  
   _check:_ data:the five ticks (iq-m5-265)  
   _where:_ src/sim/refill.js
 - **the five ticks (iq-m5-265)** · 5 commission deeds, the news and the road tales sometimes wrong, the text size in 3 steps, the build's talk in the bank  
@@ -4050,21 +3963,21 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **ui** · Tap areas: 2149 buttons grown on 400 random screens, none overlapping or off the screen.  
   _check:_ data:tap areas grown, never shared  
   _where:_ src/view/tapslop.js
-- **ui** · The sweep's finds hold: the struck camp's card, the welcome card clear of the region names, the booth's boarded back, the camp's words by the hour.  
-  _check:_ data:the visual sweep's finds hold (iq-m5-290)  
-  _where:_ tools/police/sweep290.mjs
-- **ui** · The kit refreshed: rope and antidotes packed by length with words, tips and icons; nine slots on the belt at most, the key only while held.  
-  _check:_ data:the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)  
-  _where:_ tools/police/kit334t.mjs
 - **ui** · The speed box shows on every screen where game time runs (hallmap, realm, town, camp, bivouac, scene, run, war).  
   _check:_ static:the speed box wherever game time runs (iq-m5-290)  
   _where:_ src/view/hud.js
-- **ui** · Numbers tinted whole: ranges, codes and wrapping checked; 180 affix ranges tinted whole.  
-  _check:_ data:numbers and ranges one colour, whole  
-  _where:_ src/gfx/legible.js
 - **ui** · The quest book is one tap from the Company's card everywhere, the Guild screen and HEROES (2 taps from the tab bar).  
   _check:_ data:the quest book one tap from where you look (iq-m5-289)  
   _where:_ src/view/sheets.js
+- **ui** · The kit refreshed: rope and antidotes packed by length with words, tips and icons; nine slots on the belt at most, the key only while held.  
+  _check:_ data:the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t)  
+  _where:_ tools/police/kit334t.mjs
+- **ui** · Numbers tinted whole: ranges, codes and wrapping checked; 180 affix ranges tinted whole.  
+  _check:_ data:numbers and ranges one colour, whole  
+  _where:_ src/gfx/legible.js
+- **ui** · The sweep's finds hold: the struck camp's card, the welcome card clear of the region names, the booth's boarded back, the camp's words by the hour.  
+  _check:_ data:the visual sweep's finds hold (iq-m5-290)  
+  _where:_ tools/police/sweep290.mjs
 - **ui** · INSTINCTS on the hero page, its tip plain: the calling's own moves, always used; skills learned, four carried.  
   _check:_ data:the hero page's INSTINCTS (iq-m5-289)  
   _where:_ src/view/hud.js
@@ -4077,6 +3990,9 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **waits** · What waits: 14 kinds (haul on company, offer on company, lend on map, raise on hall, reforge on hall, request on guild, finder on heroes, urgent on guild, path on heroes, form on heroes, rift on map, stir on map, season on guild, pact on guild); 6 brought about and dealt with; each dot cleared.  
   _check:_ data:what waits for you  
   _where:_ src/view/waits.js
+- **wandering streets** · 52 of 64 towns with wandering main streets, their whole width every row, no service lost and their homes kept.  
+  _check:_ data:wandering main streets (iq-m5-403)  
+  _where:_ src/view/citymap.js
 - **war field** · Fields: broken+road+village, broken+ford+road, village+broken+road, broken+road, village+ford+road.  
   _check:_ world:the Ashfall War's field (AW1)  
   _where:_ src/sim/war.js, src/sim/wartac.js, src/sim/warfield.js
@@ -4101,9 +4017,6 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **world** · 253 vaults with their chest, each in place of a heap of gold.  
   _check:_ world:the vault's chest in its vault, in place of a heap of its gold  
   _where:_ src/sim/dungeon.js
-- **world** · 52 edges of 13 maps painted on past with no seam; underground, no floor alone in the rock past an edge (5676 squares run on).  
-  _check:_ world:the ground past the edge of a map with no seam  
-  _where:_ src/view/ground.js
 - **world** · 793 older journeys compared with the build before the band: every one unchanged (hours, fares and legs).  
   _check:_ world:the new country (iq-m5-187)  
   _where:_ tools/northhours.mjs
@@ -4173,6 +4086,9 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **world** · the grand camp's placement: 1 night camps, 7 pieces: no atlas row broken, none on another, none on a doorway or cutting the room.  
   _check:_ world:the grand camp's placement: each night's camp by the open-world atlas's camp rows, none on another, no doorway or room cut (place10)  
   _where:_ tools/police/place10.mjs
+- **world** · 52 edges of 13 maps painted on past with no seam; underground, no floor alone in the rock past an edge (5676 squares run on).  
+  _check:_ world:the ground past the edge of a map with no seam  
+  _where:_ src/view/ground.js
 - **world** · Highmoor: grows a quarter on its east side (27 cells): 8 houses, 6 of them for the households whose houses were bought for the guild's works in the core; 8 houses on the realm map.  
   _check:_ world:places grow  
   _where:_ view/citymap.js growTown
@@ -4188,24 +4104,15 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **world** · Places grow: 5 places built with every building heroes use; 19 of those buildings in their place's core; 4 places grew a quarter to rehouse households.  
   _check:_ world:places grow  
   _where:_ src/world/grow.js
-- **world** · 378 wall_lo, 1702 paling, 5493 hedge, 890 fence, 837 brickwall, 106 whitewall, 1040 driftwood, 979 tarboards, 550 drystone, 1212 logs, 653 palisade, 932 wattle; 1064 gates; 4764 cells of city wall, 222 cracked or mended.  
-  _check:_ world:yards and city walls by country, gates only where there is a way (world growth 6)  
-  _where:_ src/view/bounds.js
 - **world** · Grandeur: the capital 352 cells across with 540 buildings, its tallest 334 px (13.4 people: the cathedral's spire), its palace 224 px; next Greywater 237 px, Saltmere 237 px.  
   _check:_ world:scale against a person  
   _where:_ view/buildart.js GRAND
-- **world** · Every one of the 12 lasting places keeps every work it was offered.  
-  _check:_ world:offers kept, rain outside, lodging  
-  _where:_ src/world/towns.js
-- **world** · A storm over 5 open inns and taverns: 137878 drop pixels drawn, none over a room's inside.  
-  _check:_ world:offers kept, rain outside, lodging  
-  _where:_ view/weather.js
-- **world** · 9 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
-  _check:_ world:offers kept, rain outside, lodging  
-  _where:_ view/citymap.js lodgeFor
-- **world** · towns' placement: 4 towns (the rules counted in 4), 15322 standing pieces, 1674 seats: none on another, no seat facing a thing's side; rule breaks 370 -> 181 with the nearby search, 11 pieces lost of 28037. Still breaking, with no clean spot near: f_woodpile (anchor) 59, trestleboard (anchor) 28, f_hearth (clearance) 25, weaponrack (anchor) 14, woodstack (anchor) 8, f_rack (anchor) 6.  
-  _check:_ world:towns' placement: nothing on another, no seat facing a thing, each piece on the nearest spot its rule allows (place4)  
-  _where:_ tools/police/place4.mjs
+- **world** · 10 countries' own grounds painted; the straightest 1.04 times the step between its cells' lines.  
+  _check:_ world:the open country's own grounds, never cut along a cell (world growth 2)  
+  _where:_ src/view/openland.js
+- **world** · 378 wall_lo, 1702 paling, 5493 hedge, 890 fence, 837 brickwall, 106 whitewall, 1040 driftwood, 979 tarboards, 550 drystone, 1212 logs, 653 palisade, 932 wattle; 1064 gates; 4764 cells of city wall, 222 cracked or mended.  
+  _check:_ world:yards and city walls by country, gates only where there is a way (world growth 6)  
+  _where:_ src/view/bounds.js
 - **world** · Greywater: no room for a market hall (the Treasury should not offer it there).  
   _check:_ world:works, repair, seasons  
   _where:_ src/world/works.js
@@ -4230,36 +4137,42 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **world** · The dungeons' first 3D pieces: 45 columns and anvils across 6 floors.  
   _check:_ world:works, repair, seasons  
   _where:_ src/world/catalogue.js
-- **world** · 10 countries' own grounds painted; the straightest 1.04 times the step between its cells' lines.  
-  _check:_ world:the open country's own grounds, never cut along a cell (world growth 2)  
-  _where:_ src/view/openland.js
-- **world** · The World Builder's bar (80): Greywater (town) 100 (); Highmoor (capital) 99 (repeats -1); Saltmere (port) 93 (repeats -7); Cinderhold (mining) 94 (repeats -6); Hrimgard (hold) 90 (repeats -10); Reedmarsh (stilt) 94 (repeats -6); Millbrook (village) 100 (); Brightwell (village, new) 100 (); Mirewick (village, new) 100 (); Rimeholt (village, new) 100 ().  
-  _check:_ world:the World Builder's bar for every town  
-  _where:_ tools/police/towns86.mjs
+- **world** · Every one of the 12 lasting places keeps every work it was offered.  
+  _check:_ world:offers kept, rain outside, lodging  
+  _where:_ src/world/towns.js
+- **world** · A storm over 5 open inns and taverns: 137878 drop pixels drawn, none over a room's inside.  
+  _check:_ world:offers kept, rain outside, lodging  
+  _where:_ view/weather.js
+- **world** · 9 lasting places have an inn and a tavern, each with rooms upstairs; the heroes choose between them by temperament.  
+  _check:_ world:offers kept, rain outside, lodging  
+  _where:_ view/citymap.js lodgeFor
+- **world** · towns' placement: 4 towns (the rules counted in 4), 15322 standing pieces, 1674 seats: none on another, no seat facing a thing's side; rule breaks 370 -> 181 with the nearby search, 11 pieces lost of 28037. Still breaking, with no clean spot near: f_woodpile (anchor) 59, trestleboard (anchor) 28, f_hearth (clearance) 25, weaponrack (anchor) 14, woodstack (anchor) 8, f_rack (anchor) 6.  
+  _check:_ world:towns' placement: nothing on another, no seat facing a thing, each piece on the nearest spot its rule allows (place4)  
+  _where:_ tools/police/place4.mjs
 - **world** · 1404 homes: 96 cruck, 191 catslide, 64 wealden, 29 byre, 38 villa, 14 court, 115 hovel, 25 turfhut, 113 shack, 56 turret, 18 netloft, 21 boatshed, 41 collier, 20 skali, 39 loft, 45 reedcot.  
   _check:_ world:homes by country and by means, each on a plot that suits it (world growth 4)  
   _where:_ src/view/homeart.js
-- **world** · Standing dressing by the room's kind (iq-m5-209): 132 floors, 1770 rooms, 0.49 standing pieces a room (6.6 a floor), 70% of rooms bare; 5.3 ms a floor (worst 26), 38 walks worked out a floor.  
+- **world** · The World Builder's bar (80): Greywater (town) 100 (); Highmoor (capital) 99 (repeats -1); Saltmere (port) 93 (repeats -7); Cinderhold (mining) 94 (repeats -6); Hrimgard (hold) 90 (repeats -10); Reedmarsh (stilt) 94 (repeats -6); Millbrook (village) 100 (); Brightwell (village, new) 100 (); Mirewick (village, new) 100 (); Rimeholt (village, new) 100 ().  
+  _check:_ world:the World Builder's bar for every town  
+  _where:_ tools/police/towns86.mjs
+- **world** · Standing dressing by the room's kind (iq-m5-209): 132 floors, 1770 rooms, 0.49 standing pieces a room (6.6 a floor), 70% of rooms bare; 5.3 ms a floor (worst 34), 38 walks worked out a floor.  
   _check:_ world:standing dressing by the room's kind (iq-m5-209)  
   _where:_ src/view/dundress.js
-- **world** · No border of the new land runs straight (the straightest stretch 113 px).  
-  _check:_ world:the new lands: no border straight, nothing old under the cloud  
-  _where:_ src/view/newland.js
 - **world** · the hall's placement: 187 rooms, 3705 standing pieces, 547 seats: none on another, no room cut in two, no seat facing the side of a thing.  
   _check:_ world:the hall's placement: nothing on another, no room cut, no seat facing a thing (place3)  
   _where:_ tools/police/place3.mjs
+- **world** · No border of the new land runs straight (the straightest stretch 113 px).  
+  _check:_ world:the new lands: no border straight, nothing old under the cloud  
+  _where:_ src/view/newland.js
 - **world** · 32 open-air dungeons' country painted on past their walls (tiles of 320).  
   _check:_ world:the open country round a dungeon under the sky (447)  
   _where:_ src/view/settinglook.js
-- **world** · 12 stones over 119 dungeons; 11 mosaics and 18 secret rooms on the floors read.  
-  _check:_ world:a dungeon's floor in its own stone, hiding what is hidden (world growth 1)  
-  _where:_ src/view/paving.js
 - **world** · 15 natural grounds; 64 breaches on 24 built floors (0 with none).  
   _check:_ world:the natural floors, and walls broken where they may be (world growth 5)  
   _where:_ src/view/cavefloor.js
-- **world** · Dungeon dressing (view only): 30 floors, 90 flat pieces and 8.1 standing a floor.  
-  _check:_ world:dungeon dressing, view only (iq-m5-195)  
-  _where:_ src/view/dundress.js
+- **world** · 12 stones over 119 dungeons; 11 mosaics and 18 secret rooms on the floors read.  
+  _check:_ world:a dungeon's floor in its own stone, hiding what is hidden (world growth 1)  
+  _where:_ src/view/paving.js
 - **world** · 174 doorways on 16 floors: 68 leaves, 25 raised, 16 broken, 65 bare.  
   _check:_ world:a dungeon's doorways, its chest and its traps as they were left (world growth 3)  
   _where:_ src/view/dundoors.js
@@ -4268,15 +4181,15 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **world** · dungeon placement: 52 floors, 707 rooms, 4007 standing pieces: none on another, none on a doorway, no room cut in two, every wall piece against its wall.  
   _check:_ world:dungeon placement: nothing on another, on a doorway or cutting a room (place2)  
   _where:_ tools/police/place2.mjs
-- **world** · Tables and desks at the belt: f_table 0.40, f_desk 0.40, f_maptable 0.40, longtable 0.40, clothtable 0.40, famtable 0.42, feasttable2 0.40, feasttable5 0.40, feasttable8 0.40, hightable3 0.42, hightable8 0.42 (band 0.37 to 0.45).  
-  _check:_ world:tables at the belt (iq-m5-195)  
-  _where:_ src/gfx/tabletop.js
-- **world** · camps' placement: 24 camps, 288 standing pieces, 102 seats, 146 dressing pieces: no atlas row broken, none on another, no seat facing a thing's side.  
-  _check:_ world:camps' placement: every camp and its dressing by the open-world atlas's rows, none on another, no seat facing a thing (place5)  
-  _where:_ tools/police/place5.mjs
+- **world** · Dungeon dressing (view only): 30 floors, 90 flat pieces and 8.1 standing a floor.  
+  _check:_ world:dungeon dressing, view only (iq-m5-195)  
+  _where:_ src/view/dundress.js
 - **world** · the open world's placement: 54 road scenes and 42 battlefields break no atlas row; 16 war fields with nothing standing on another.  
   _check:_ world:the open world's placement: road scenes and battlefields by the open-world atlas's rows, nothing on another in the war field (place6)  
   _where:_ tools/police/place6.mjs
+- **world** · camps' placement: 24 camps, 288 standing pieces, 102 seats, 146 dressing pieces: no atlas row broken, none on another, no seat facing a thing's side.  
+  _check:_ world:camps' placement: every camp and its dressing by the open-world atlas's rows, none on another, no seat facing a thing (place5)  
+  _where:_ tools/police/place5.mjs
 - **world** · Realm scale: 11 riverboat runs, 14 landings and 2 ferries held to their rivers; craft rowing boat 5 < riverboat 13 < cog 20 < carrack 30; a person 9 high under a ridge of 11 or more.  
   _check:_ world:realm map scale  
   _where:_ src/world/rules.js
@@ -4286,12 +4199,15 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 - **world** · The realm map keeps every chunk in view painted, whatever the zoom, and draws the road ahead.  
   _check:_ static:the realm map fills when zoomed out  
   _where:_ src/view/realmmap.js
-- **world** · Sleepers in their beds: 16 beds (f_bunk, f_cot, f_massage, f_bedroll) in every facing, the head on the pillow, the body and blanket inside the bed, drawn after its base.  
-  _check:_ world:sleepers in their beds, every bed and facing (iq-m5-285)  
-  _where:_ src/view/bedlay.js
 - **world** · Sleepers laid at their beds in the bed's own order with the blanket after; sitters on their seats; the camps struck before they go; framed by view/campframe.js.  
   _check:_ static:camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285)  
   _where:_ src/view/world.js
+- **world** · Sleepers in their beds: 16 beds (f_bunk, f_cot, f_massage, f_bedroll) in every facing, the head on the pillow, the body and blanket inside the bed, drawn after its base.  
+  _check:_ world:sleepers in their beds, every bed and facing (iq-m5-285)  
+  _where:_ src/view/bedlay.js
+- **world** · Tables and desks at the belt: f_table 0.40, f_desk 0.40, f_maptable 0.40, longtable 0.40, clothtable 0.40, famtable 0.42, feasttable2 0.40, feasttable5 0.40, feasttable8 0.40, hightable3 0.42, hightable8 0.42 (band 0.37 to 0.45).  
+  _check:_ world:tables at the belt (iq-m5-195)  
+  _where:_ src/gfx/tabletop.js
 
 ## Proposals (the advisor)
 
@@ -4310,16 +4226,16 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 
 ## Timings
 
-**The slowest ten:** world:the new country (iq-m5-187) 197.5 s; data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) 163.9 s; world:the vault's chest in its vault, in place of a heap of its gold 51.0 s; world:the realm map's open country filled (iq-m5-195) 49.0 s; data:calmer numbers in a played fight (iq-m5-287) 47.7 s; data:the Treasury 47.4 s; data:the cloud never asks needlessly (iq-m5-289) 46.9 s; world:the treasure room filled by what it holds (iq-m5-311) 46.5 s; static:every file parses 43.1 s; data:the start page's lines stand clear of its pictures (441) 42.7 s.
+**The slowest ten:** world:the new country (iq-m5-187) 243.4 s; data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) 198.5 s; world:the realm map's open country filled (iq-m5-195) 69.8 s; data:calmer numbers in a played fight (iq-m5-287) 56.9 s; world:the treasure room filled by what it holds (iq-m5-311) 51.5 s; data:the Treasury 49.8 s; data:the start page's lines stand clear of its pictures (441) 47.6 s; data:the cloud never asks needlessly (iq-m5-289) 45.4 s; world:the vault's chest in its vault, in place of a heap of its gold 45.3 s; world:places as built 45.1 s.
 
-**Over budget (9):** data:language: talk for every new feature 30.4 s of 30 s; data:the cloud never asks needlessly (iq-m5-289) 46.9 s of 30 s; static:code: no undefined names 41.6 s of 15 s; static:every file parses 43.1 s of 30 s; data:the Treasury 47.4 s of 30 s; data:calmer numbers in a played fight (iq-m5-287) 47.7 s of 30 s; data:wandering main streets (iq-m5-403) 35.8 s of 30 s; data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) 163.9 s of 120 s; data:the trophy hall shows its trophies: walls first, finest nearest the door, the chest last (iq-m5-335l) 30.2 s of 30 s.
+**Over budget (10):** data:language: talk for every new feature 39.1 s of 30 s; data:the cloud never asks needlessly (iq-m5-289) 45.4 s of 30 s; static:code: no undefined names 36.8 s of 15 s; data:gear G1: bases, the card, the haul 34.6 s of 30 s; data:the Treasury 49.8 s of 30 s; world:the realm map's open country filled (iq-m5-195) 69.8 s of 60 s; data:calmer numbers in a played fight (iq-m5-287) 56.9 s of 30 s; data:wandering main streets (iq-m5-403) 35.9 s of 30 s; data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) 198.5 s of 120 s; data:the trophy hall shows its trophies: walls first, finest nearest the door, the chest last (iq-m5-335l) 41.1 s of 30 s.
 
 | Check | Seconds | Budget | Findings |
 |---|---|---|---|
 | static:the rules ledger | 0.0 | 15 | 4 |
-| static:language: the source's words | 0.8 | 15 | 0 |
-| data:language: every table and tip | 1.8 | 30 | 2 |
-| data:language: talk for every new feature | 30.4 | 30 | 1 |
+| static:language: the source's words | 1.3 | 15 | 0 |
+| data:language: every table and tip | 3.2 | 30 | 2 |
+| data:language: talk for every new feature | 39.1 | 30 | 1 |
 | data:numbers the user signed off | 0.0 | 30 | 1 |
 | static:time waits for decisions | 0.0 | 15 | 0 |
 | static:the realm map's crowd budget | 0.0 | 15 | 0 |
@@ -4327,81 +4243,81 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 | static:no model identifiers | 0.1 | 15 | 0 |
 | static:the table of sheets and their reach | 0.3 | 15 | 1 |
 | data:pictures gone blank healed, a light not cut by its bands (iq-m5-418) | 0.0 | 30 | 0 |
-| data:no hard edge in the light (iq-m5-424) | 0.1 | 30 | 1 |
+| data:no hard edge in the light (iq-m5-424) | 0.0 | 30 | 1 |
 | data:the mist lies in banks (iq-m5-424) | unchanged | 30 | 3 |
-| world:large dungeons truly large (438) | 2.9 | 60 | 0 |
-| data:a crowded dungeon page: every button a thumb's size, clear of the foot (438) | 18.2 | 30 | 1 |
-| data:the lasting line clear of cards and buttons (437) | 4.0 | 30 | 1 |
-| world:a raid fought in the living hall | 13.6 | 60 | 1 |
+| world:large dungeons truly large (438) | 2.3 | 60 | 0 |
+| data:a crowded dungeon page: every button a thumb's size, clear of the foot (438) | 17.3 | 30 | 1 |
+| data:the lasting line clear of cards and buttons (437) | 3.3 | 30 | 1 |
+| world:a raid fought in the living hall | 13.4 | 60 | 1 |
 | data:watched fights left and come back to | 0.0 | 30 | 0 |
-| data:a raid's numbers and ground (iq-m5-425) | 6.3 | 30 | 2 |
-| data:a watched scene drawn whole, its buttons kept (431) | 26.1 | 90 | 1 |
-| data:the new places (iq-m5-426) | 19.0 | 30 | 9 |
+| data:a raid's numbers and ground (iq-m5-425) | 5.5 | 30 | 2 |
+| data:a watched scene drawn whole, its buttons kept (431) | 32.4 | 90 | 1 |
+| data:the new places (iq-m5-426) | 17.1 | 30 | 9 |
 | data:a lost dungeon costs renown (430) | 0.1 | 30 | 0 |
-| data:the map's taps and clouds: the row pans, no box, no straight cut | 6.6 | 30 | 1 |
-| world:another guild's hall lived in while it is raided | 26.1 | 60 | 1 |
-| world:the forward camp grown, its pieces placed | 3.1 | 60 | 1 |
-| data:walking figures never lose their legs (iq-m5-407) | 2.5 | 30 | 1 |
+| data:the map's taps and clouds: the row pans, no box, no straight cut | 4.9 | 30 | 1 |
+| world:another guild's hall lived in while it is raided | 27.5 | 60 | 1 |
+| world:the forward camp grown, its pieces placed | 1.7 | 60 | 1 |
+| data:walking figures never lose their legs (iq-m5-407) | 1.8 | 30 | 1 |
 | data:a monster's body in one piece, in every frame (423) | unchanged | 30 | 1 |
-| data:a glowing outline lines up with its piece (iq-m5-408) | 4.9 | 30 | 1 |
+| data:a glowing outline lines up with its piece (iq-m5-408) | 4.3 | 30 | 1 |
 | data:the still frame kept on the graphics chip, pixel for pixel (413) | unchanged | 30 | 1 |
 | data:what is on the screen never let go for room, and the rain laid in strips (433) | 0.0 | 30 | 1 |
-| static:the drawing lint: no canvas made each frame, no pixel at a time in a loop (iq-m5-405) | 0.8 | 15 | 3 |
+| static:the drawing lint: no canvas made each frame, no pixel at a time in a loop (iq-m5-405) | 0.7 | 15 | 1 |
 | static:every scene's frame budget checked before a deploy (iq-m5-405) | 0.0 | 15 | 0 |
 | static:the UI guards wired | 0.0 | 15 | 0 |
 | data:tap areas grown, never shared | 0.0 | 30 | 1 |
 | data:one number formatter | 0.0 | 30 | 1 |
 | static:numbers grouped by the formatter | 0.1 | 15 | 0 |
-| data:the cloud never asks needlessly (iq-m5-289) | 46.9 | 30 | 0 |
-| data:the saves kept safe: the cloud's two cards, a contract picked up whole, the local pair, the return (412) | 4.1 | 30 | 1 |
+| data:the cloud never asks needlessly (iq-m5-289) | 45.4 | 30 | 0 |
+| data:the saves kept safe: the cloud's two cards, a contract picked up whole, the local pair, the return (412) | 5.0 | 30 | 1 |
 | data:the changelog | 0.0 | 30 | 0 |
 | data:GPU drawing by default | 0.0 | 30 | 0 |
 | data:every place and effect has a sound | 0.1 | 30 | 0 |
 | static:the sound settings and the Sound page | 0.0 | 15 | 0 |
 | data:numbers and ranges one colour, whole | 0.0 | 30 | 1 |
 | static:the feed scrolls, the screen kept awake, the ways back | 0.0 | 15 | 0 |
-| data:scenes and portraits: the rig, the layouts, the tips | 3.6 | 30 | 1 |
+| data:scenes and portraits: the rig, the layouts, the tips | 2.8 | 30 | 1 |
 | static:scenes and portraits: drawn where they belong | 0.0 | 15 | 0 |
 | static:language: no dead ends | 0.1 | 15 | 1 |
-| data:what waits for you | 7.5 | 30 | 1 |
-| static:text rules | 1.1 | 15 | 58 |
-| static:code hidden by a line comment | 1.2 | 15 | 0 |
-| static:code: no undefined names | 41.6 | 15 | 0 |
+| data:what waits for you | 4.6 | 30 | 1 |
+| static:text rules | 0.8 | 15 | 58 |
+| static:code hidden by a line comment | 1.0 | 15 | 0 |
+| static:code: no undefined names | 36.8 | 15 | 0 |
 | static:deploy checks play one guild | 0.0 | 15 | 0 |
-| static:art references | 2.2 | 15 | 0 |
+| static:art references | 2.1 | 15 | 0 |
 | static:offline shell and version | 0.0 | 15 | 0 |
-| static:every file parses | 43.1 | 30 | 0 |
+| static:every file parses | 26.2 | 30 | 0 |
 | static:handoff code map | 0.2 | 15 | 193 |
-| data:events and scenes | 0.1 | 30 | 12 |
-| data:tooltips | 0.6 | 30 | 254 |
+| data:events and scenes | 0.2 | 30 | 12 |
+| data:tooltips | 0.5 | 30 | 254 |
 | data:how and the handbook | 0.1 | 30 | 212 |
-| static:tooltip keys | 0.1 | 15 | 0 |
-| data:services, camps, couriers | 0.4 | 30 | 0 |
-| data:household and pack | 0.8 | 30 | 0 |
+| static:tooltip keys | 0.0 | 15 | 0 |
+| data:services, camps, couriers | 0.5 | 30 | 0 |
+| data:household and pack | 1.7 | 30 | 0 |
 | data:gear and care | 0.0 | 30 | 0 |
 | data:worn gear fit to fight | 0.0 | 30 | 0 |
-| data:skill and foe effects | 16.0 | 30 | 1 |
+| data:skill and foe effects | 12.1 | 30 | 1 |
 | data:grander casts (iq-m5-308) | 0.0 | 30 | 1 |
-| data:every skill its own animation | 7.5 | 30 | 1 |
-| data:heroes and fights (iq-m5-137) | 0.2 | 30 | 1 |
+| data:every skill its own animation | 7.4 | 30 | 1 |
+| data:heroes and fights (iq-m5-137) | 0.3 | 30 | 1 |
 | data:the rig and scale | 0.0 | 30 | 0 |
 | data:the callings | 0.0 | 30 | 0 |
 | data:places, curios, signatures | 0.0 | 30 | 1 |
 | data:story arcs | 0.0 | 30 | 0 |
 | data:skills | 0.0 | 30 | 0 |
 | data:monsters | 0.0 | 30 | 0 |
-| data:world and roads | 0.3 | 30 | 0 |
+| data:world and roads | 0.5 | 30 | 0 |
 | data:heroes, people and gear (iq-m5-082) | 0.0 | 30 | 1 |
 | data:armour by type (iq-m5-242) | 0.0 | 30 | 1 |
 | data:true backs (iq-m5-195) | 1.2 | 30 | 1 |
-| data:monster backs (iq-m5-209) | 1.7 | 30 | 1 |
+| data:monster backs (iq-m5-209) | 1.5 | 30 | 1 |
 | data:how a curio is found, on its page | 0.0 | 30 | 1 |
-| data:gear G1: bases, the card, the haul | 29.1 | 30 | 6 |
+| data:gear G1: bases, the card, the haul | 34.6 | 30 | 6 |
 | data:gear G2: affixes, bosses, traits, the Steward | 0.3 | 30 | 5 |
-| data:gear G3: powers, the Roll, the art | 0.3 | 30 | 7 |
+| data:gear G3: powers, the Roll, the art | 0.1 | 30 | 7 |
 | data:item sets: six sets, bonuses, tips, art | 0.1 | 30 | 70 |
 | static:every gear name its own (iq-m5-302) | 0.1 | 15 | 1 |
-| data:the Armoury Plan, the south: powers played, art, tips, names (iq-m5-353) | 0.2 | 30 | 0 |
+| data:the Armoury Plan, the south: powers played, art, tips, names (iq-m5-353) | 0.3 | 30 | 0 |
 | data:the name is the look (iq-m5-304) | 0.0 | 30 | 1 |
 | data:sets look the part (iq-m5-305) | 0.0 | 30 | 1 |
 | data:the five types of hero, no old bonus lost (iq-m5-302) | 0.2 | 30 | 1 |
@@ -4409,138 +4325,138 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 | data:item sets: their talk | 0.0 | 30 | 1 |
 | data:Brynja, her name and voice | 0.3 | 30 | 1 |
 | data:talk by mood | 0.1 | 30 | 1 |
-| world:signature buildings | 14.0 | 60 | 0 |
-| data:the Treasury | 47.4 | 30 | 0 |
+| world:signature buildings | 11.3 | 60 | 0 |
+| data:the Treasury | 49.8 | 30 | 0 |
 | data:relics | 0.0 | 30 | 0 |
-| data:places' scenes and legends | 4.2 | 30 | 3 |
-| world:the scenes' maps | 0.1 | 60 | 0 |
+| data:places' scenes and legends | 2.7 | 30 | 3 |
+| world:the scenes' maps | 0.0 | 60 | 0 |
 | data:places, the second batch | 0.0 | 30 | 0 |
-| world:the second batch's buildings | 12.9 | 60 | 0 |
-| data:places, the third batch | 1.3 | 30 | 0 |
-| world:the third batch's buildings | 0.3 | 60 | 0 |
+| world:the second batch's buildings | 9.8 | 60 | 0 |
+| data:places, the third batch | 1.4 | 30 | 0 |
+| world:the third batch's buildings | 0.2 | 60 | 0 |
 | data:the sites' masters | 0.0 | 30 | 74 |
 | data:the new monster families | 0.0 | 30 | 1 |
-| data:the epic quests' foes and puzzles | 0.1 | 30 | 1 |
+| data:the epic quests' foes and puzzles | 0.0 | 30 | 1 |
 | data:the unlock ladder | 0.0 | 30 | 0 |
 | data:dungeon puzzles | 0.0 | 30 | 4 |
-| world:sprawling floors | 5.0 | 60 | 1 |
+| world:sprawling floors | 3.9 | 60 | 1 |
 | data:life steal, seen | 0.0 | 30 | 1 |
-| data:a fuller world: roads, dungeons, families | 11.2 | 30 | 22 |
-| static:the guild's name in the source | 0.2 | 15 | 1 |
+| data:a fuller world: roads, dungeons, families | 9.7 | 30 | 1 |
+| static:the guild's name in the source | 0.3 | 15 | 1 |
 | data:the guild's name and banner | 0.3 | 30 | 1 |
 | data:the quest rework: givers, terms, choices, limits | 0.0 | 30 | 1 |
 | data:scene closings, the quest log, the wall | 0.0 | 30 | 1 |
 | data:quest dungeons | 0.0 | 30 | 1 |
 | data:the hall's rooms: armoury, wall pieces | 0.0 | 30 | 1 |
-| data:folding screens along their row (424) | 1.8 | 30 | 0 |
+| data:folding screens along their row (424) | 1.4 | 30 | 0 |
 | data:town life: performances and poses | 0.0 | 30 | 1 |
 | world:the atlas's placement rules, every row read (place1) | 0.0 | 60 | 0 |
-| world:dungeon placement: nothing on another, on a doorway or cutting a room (place2) | 1.1 | 60 | 1 |
-| world:the hall's placement: nothing on another, no room cut, no seat facing a thing (place3) | 7.0 | 60 | 1 |
-| world:towns' placement: nothing on another, no seat facing a thing, each piece on the nearest spot its rule allows (place4) | 17.8 | 60 | 1 |
-| world:camps' placement: every camp and its dressing by the open-world atlas's rows, none on another, no seat facing a thing (place5) | 0.3 | 60 | 1 |
-| world:the open world's placement: road scenes and battlefields by the open-world atlas's rows, nothing on another in the war field (place6) | 0.3 | 60 | 1 |
-| world:the realm map's open country by the atlas's rows: stones and mills on rises, wells and peat on dry ground (place7) | 6.3 | 60 | 1 |
-| world:the grand camp's placement: each night's camp by the open-world atlas's camp rows, none on another, no doorway or room cut (place10) | 33.2 | 60 | 1 |
-| world:furniture that spans cells | 13.7 | 60 | 1 |
-| world:dungeon pieces whole | 4.7 | 60 | 1 |
-| world:traps where the way must cross them, larger in larger rooms (412) | 3.0 | 60 | 1 |
+| world:dungeon placement: nothing on another, on a doorway or cutting a room (place2) | 1.4 | 60 | 1 |
+| world:the hall's placement: nothing on another, no room cut, no seat facing a thing (place3) | 4.8 | 60 | 1 |
+| world:towns' placement: nothing on another, no seat facing a thing, each piece on the nearest spot its rule allows (place4) | 15.5 | 60 | 1 |
+| world:camps' placement: every camp and its dressing by the open-world atlas's rows, none on another, no seat facing a thing (place5) | 0.4 | 60 | 1 |
+| world:the open world's placement: road scenes and battlefields by the open-world atlas's rows, nothing on another in the war field (place6) | 0.4 | 60 | 1 |
+| world:the realm map's open country by the atlas's rows: stones and mills on rises, wells and peat on dry ground (place7) | 5.5 | 60 | 1 |
+| world:the grand camp's placement: each night's camp by the open-world atlas's camp rows, none on another, no doorway or room cut (place10) | 33.4 | 60 | 1 |
+| world:furniture that spans cells | 14.4 | 60 | 1 |
+| world:dungeon pieces whole | 2.6 | 60 | 1 |
+| world:traps where the way must cross them, larger in larger rooms (412) | 2.0 | 60 | 1 |
 | data:the fancy skills on the chip: denser sparks, rings and heat (wishlist 1) | 0.0 | 30 | 1 |
 | data:frame pacing at 60, 90 and 120 Hz: SMOOTH 60, the default 30 (412) | 0.0 | 30 | 1 |
-| world:the sweep: nobody inside furniture | 13.4 | 60 | 1 |
+| world:the sweep: nobody inside furniture | 13.7 | 60 | 1 |
 | data:the sweep: bosses and mobs in 3D | 1.0 | 30 | 1 |
 | data:the sweep: names over a huddle | 0.0 | 30 | 1 |
 | data:the sweep: tags over outsiders | 0.0 | 30 | 1 |
-| data:the north lit (N9b) | 1.2 | 30 | 1 |
+| data:the north lit (N9b) | 1.1 | 30 | 1 |
 | static:the sweep: a scene's edge in its country | 0.0 | 15 | 1 |
-| data:the war field drawn whole | 0.2 | 30 | 0 |
+| data:the war field drawn whole | 0.3 | 30 | 0 |
 | data:seats: spots and facing | 0.0 | 30 | 1 |
 | data:the dungeon's card in plain words (iq-m5-330c) | 0.0 | 30 | 1 |
 | static:both clocks, the same gates and pace (iq-m5-330c) | 0.0 | 15 | 1 |
 | data:the beasts made usable: tips, the board, the odds, the growth (iq-m5-330) | 0.0 | 30 | 1 |
-| data:parties together: every master drawn, the growth, the crowd's floors, the words (iq-m5-330b) | 0.2 | 30 | 1 |
+| data:parties together: every master drawn, the growth, the crowd's floors, the words (iq-m5-330b) | 0.1 | 30 | 1 |
 | data:the Heat dial and commissions (iq-m5-203) | 0.0 | 30 | 1 |
 | data:boss mechanics by grade (iq-m5-226) | 0.0 | 30 | 1 |
 | data:the great beasts: kinds, tiers, art, tips (iq-m5-277) | 0.0 | 30 | 1 |
 | data:the phoenix's down: the lining, the Ember for Brann alone (iq-m5-353) | 0.0 | 30 | 1 |
 | data:gems never lost: moved to the new piece, out before a piece leaves (iq-m5-353) | 0.0 | 30 | 0 |
 | data:the phoenix: forms, moves, the Eyrie, prizes, deeds, tips (iq-m5-337e) | 0.0 | 30 | 1 |
-| world:the great beasts' battlefields (iq-m5-277) | 0.6 | 60 | 1 |
+| world:the great beasts' battlefields (iq-m5-277) | 0.5 | 60 | 1 |
 | data:the crowns and the mythic masters from behind (iq-m5-261) | 0.0 | 30 | 1 |
-| data:the five ticks (iq-m5-265) | 0.1 | 30 | 2 |
-| world:each place's own looks (iq-m5-269) | 1.4 | 60 | 1 |
-| world:catalogue and art | 1.0 | 60 | 0 |
-| world:scale against a person | 24.0 | 60 | 29 |
-| world:every piece against a hero (iq-m5-403) | 2.4 | 60 | 0 |
-| world:tables at the belt (iq-m5-195) | 0.0 | 60 | 2 |
-| world:dungeon dressing, view only (iq-m5-195) | 1.0 | 60 | 1 |
-| world:standing dressing by the room's kind (iq-m5-209) | 7.7 | 60 | 4 |
-| world:places as built | 34.0 | 60 | 48 |
-| world:works, repair, seasons | 20.6 | 60 | 8 |
+| data:the five ticks (iq-m5-265) | 0.0 | 30 | 2 |
+| world:each place's own looks (iq-m5-269) | 1.0 | 60 | 1 |
+| world:catalogue and art | 1.4 | 60 | 0 |
+| world:scale against a person | 21.0 | 60 | 26 |
+| world:every piece against a hero (iq-m5-403) | 1.9 | 60 | 0 |
+| world:tables at the belt (iq-m5-195) | 0.4 | 60 | 2 |
+| world:dungeon dressing, view only (iq-m5-195) | 1.4 | 60 | 1 |
+| world:standing dressing by the room's kind (iq-m5-209) | 7.5 | 60 | 4 |
+| world:places as built | 45.1 | 60 | 52 |
+| world:works, repair, seasons | 17.0 | 60 | 8 |
 | world:realm map scale | 0.0 | 60 | 1 |
-| world:realm map crossings and placement | 2.0 | 60 | 5 |
-| world:scene crossings and the water | 1.7 | 60 | 1 |
+| world:realm map crossings and placement | 1.5 | 60 | 5 |
+| world:scene crossings and the water | 1.1 | 60 | 1 |
 | data:events on the water: scenes, decks, slots (iq-m5-256) | 0.0 | 30 | 0 |
 | world:realm map seasons, night and scatter | 0.0 | 60 | 1 |
-| world:the realm map's open country filled (iq-m5-195) | 49.0 | 60 | 1 |
-| world:the fen's and the Reach's working country round towns and scenes (iq-m5-209) | 0.7 | 60 | 1 |
+| world:the realm map's open country filled (iq-m5-195) | 69.8 | 60 | 1 |
+| world:the fen's and the Reach's working country round towns and scenes (iq-m5-209) | 0.6 | 60 | 1 |
 | data:the save kept once and trimmed (iq-m5-145) | 0.0 | 30 | 0 |
-| world:Cinderhold's industry (iq-m5-145) | 1.1 | 60 | 0 |
+| world:Cinderhold's industry (iq-m5-145) | 1.3 | 60 | 0 |
 | data:the realm map: fog over all, snow by the month (iq-m5-145) | 0.0 | 30 | 0 |
-| data:beds and lodgings by rank, the retainer (iq-m5-163) | 1.0 | 30 | 0 |
+| data:beds and lodgings by rank, the retainer (iq-m5-163) | 1.1 | 30 | 0 |
 | data:collections: the books, the cap, never a count (iq-m5-191) | 0.2 | 30 | 1 |
 | data:captains, orders, purses and the renown pool (iq-m5-173) | 1.1 | 30 | 0 |
-| world:places grow | 28.0 | 60 | 5 |
-| world:offers kept, rain outside, lodging | 20.0 | 60 | 7 |
-| world:gathering places bigger | 6.8 | 60 | 1 |
-| data:the keeper's card in person only | 4.6 | 30 | 1 |
-| world:the World Builder's bar for every town | 9.3 | 60 | 1 |
-| world:weather: steady, indoors, seasons | 12.9 | 60 | 3 |
+| world:places grow | 36.6 | 60 | 5 |
+| world:offers kept, rain outside, lodging | 19.8 | 60 | 3 |
+| world:gathering places bigger | 6.3 | 60 | 1 |
+| data:the keeper's card in person only | 4.5 | 30 | 1 |
+| world:the World Builder's bar for every town | 8.4 | 60 | 1 |
+| world:weather: steady, indoors, seasons | 10.5 | 60 | 3 |
 | data:Hollow Rifts: numbers, tips, talk, the Charter, art (M6.5) | 0.0 | 30 | 0 |
-| data:Red Rifts: one in ten from Grade IV, the Company only, three tries, its floors and their pay (447) | 4.6 | 30 | 0 |
+| data:Red Rifts: one in ten from Grade IV, the Company only, three tries, its floors and their pay (447) | 2.7 | 30 | 0 |
 | data:the mythic grades IX and X (M6.5) | 0.0 | 30 | 0 |
 | data:hero stats: calling, level, gear, drilling; the checks only (M6.6) | 0.0 | 30 | 0 |
 | data:the turning year: seasons, the feast calendar, themed seasons (M6.4) | 0.0 | 30 | 0 |
 | data:guilds together: ranks, tips, talk, sheets (iq-m5-291) | 0.0 | 30 | 0 |
 | data:town works that matter: works by country, plaques, finishing touches (iq-m5-341) | 0.0 | 30 | 0 |
-| world:town works that matter: towns laid out with the guild's works (iq-m5-341) | 3.8 | 60 | 0 |
+| world:town works that matter: towns laid out with the guild's works (iq-m5-341) | 3.1 | 60 | 0 |
 | data:renown made visible: tips, shell, wall pieces, talk (iq-m5-345) | 0.0 | 30 | 0 |
 | data:the fight's meter: tips, shell, the top ten from four parties (the owner, 14 Dec) | 0.0 | 30 | 0 |
 | data:the forge from a hero: what helps, best first, and it gives what it says (442) | 0.3 | 30 | 0 |
 | data:three designs before you pay: the same till the month turns, and made as drawn (442) | 0.0 | 30 | 0 |
 | data:a reforge keeps the old bonus or the new, never without asking (442) | 0.0 | 30 | 0 |
 | data:work ordered for a hero who is away waits for them (442) | 0.0 | 30 | 0 |
-| data:the forge's hero picker: everyone once, squad by squad, found by name (442) | 0.1 | 30 | 0 |
+| data:the forge's hero picker: everyone once, squad by squad, found by name (442) | 0.0 | 30 | 0 |
 | data:other guilds' calls: one waiting room, the CALLS switch (iq-m5-337a) | 0.0 | 30 | 0 |
 | data:ally calls: any squad can answer, the card offers them (411) | 0.0 | 30 | 0 |
 | data:the Cult and the squads: SEND HELP and a squad for the urgent notice on the board (412) | 0.0 | 30 | 0 |
 | data:the forge raised from its own sheet: THE FORGE tab, its tier and RAISE (412) | 0.0 | 30 | 0 |
 | data:more with other guilds: asks, the tourney, raiders in force (iq-m5-344) | 0.0 | 30 | 0 |
 | data:the staff house, the favour's sash, the hoard's lid, watching the tourney (iq-m5-349) | 0.0 | 30 | 0 |
-| world:the staff house at every rank (iq-m5-349) | 9.0 | 60 | 0 |
+| world:the staff house at every rank (iq-m5-349) | 7.5 | 60 | 0 |
 | data:the Guild Tourney: the purse and what decides a bout, told (iq-m5-403) | 0.0 | 30 | 0 |
 | data:the Guild Tourney: the band, the queue and the live bout shown (iq-m5-404) | 0.0 | 30 | 0 |
-| data:the Guild Tourney: its ground, its beast and the joust set out (iq-m5-404, 15 Dec) | 0.2 | 30 | 0 |
-| world:the tourney ground's barrier kept, its crowd alive and off the sand (iq-m5-404, 15 Dec) | 0.5 | 60 | 0 |
-| world:the vault's chest in its vault, in place of a heap of its gold | 51.0 | 60 | 1 |
-| world:the vault key earned: in its own chamber, its keeper over it, the vault always reached (DUNGEON_GEN 3) | 6.4 | 60 | 0 |
-| data:raiding rival halls (iq-m5-276) | 7.1 | 30 | 0 |
+| data:the Guild Tourney: its ground, its beast and the joust set out (iq-m5-404, 15 Dec) | 0.3 | 30 | 0 |
+| world:the tourney ground's barrier kept, its crowd alive and off the sand (iq-m5-404, 15 Dec) | 0.1 | 60 | 0 |
+| world:the vault's chest in its vault, in place of a heap of its gold | 45.3 | 60 | 1 |
+| world:the vault key earned: in its own chamber, its keeper over it, the vault always reached (DUNGEON_GEN 3) | 6.7 | 60 | 0 |
+| data:raiding rival halls (iq-m5-276) | 6.0 | 30 | 0 |
 | data:the raiders' road and the raid watched (iq-m5-197) | 0.1 | 30 | 0 |
-| world:a dungeon's floor in its own stone, hiding what is hidden (world growth 1) | 1.8 | 60 | 1 |
-| world:the natural floors, and walls broken where they may be (world growth 5) | 2.2 | 60 | 1 |
-| world:yards and city walls by country, gates only where there is a way (world growth 6) | 20.7 | 60 | 1 |
-| world:homes by country and by means, each on a plot that suits it (world growth 4) | 11.4 | 60 | 1 |
-| world:a dungeon's doorways, its chest and its traps as they were left (world growth 3) | 1.7 | 60 | 1 |
-| world:the open country's own grounds, never cut along a cell (world growth 2) | 21.1 | 60 | 1 |
-| world:ground overlays never cut to their cell (GROUND-NOCUT, the art pass of 11 Dec) | 0.7 | 60 | 0 |
-| world:a plot for every climbing guild at the Foot (FOOT-PLOTS, the art pass of 11 Dec) | 0.2 | 60 | 0 |
-| world:the new country (iq-m5-187) | 197.5 | 300 | 5 |
+| world:a dungeon's floor in its own stone, hiding what is hidden (world growth 1) | 1.3 | 60 | 1 |
+| world:the natural floors, and walls broken where they may be (world growth 5) | 1.8 | 60 | 1 |
+| world:yards and city walls by country, gates only where there is a way (world growth 6) | 21.3 | 60 | 1 |
+| world:homes by country and by means, each on a plot that suits it (world growth 4) | 9.0 | 60 | 1 |
+| world:a dungeon's doorways, its chest and its traps as they were left (world growth 3) | 2.0 | 60 | 1 |
+| world:the open country's own grounds, never cut along a cell (world growth 2) | 16.5 | 60 | 1 |
+| world:ground overlays never cut to their cell (GROUND-NOCUT, the art pass of 11 Dec) | 0.5 | 60 | 0 |
+| world:a plot for every climbing guild at the Foot (FOOT-PLOTS, the art pass of 11 Dec) | 0.1 | 60 | 0 |
+| world:the new country (iq-m5-187) | 243.4 | 300 | 5 |
 | data:stress, nerve and earned traits (iq-m5-190) | 0.0 | 30 | 0 |
-| data:tenants and tales (iq-m5-188) | 0.3 | 30 | 2 |
-| world:the ground past the edge of a map with no seam | 31.8 | 60 | 1 |
-| world:the open country round a dungeon under the sky (447) | 3.8 | 60 | 1 |
+| data:tenants and tales (iq-m5-188) | 0.4 | 30 | 2 |
+| world:the ground past the edge of a map with no seam | 39.9 | 60 | 1 |
+| world:the open country round a dungeon under the sky (447) | 3.5 | 60 | 1 |
 | data:the squads' names: no clash, no repeat, plain grammar (433) | 0.1 | 30 | 1 |
-| data:a Company of six: seats, founders | 1.1 | 30 | 1 |
+| data:a Company of six: seats, founders | 0.7 | 30 | 1 |
 | data:time away's worth and words | 0.0 | 30 | 0 |
 | static:time away settled unseen | 0.0 | 15 | 0 |
 | data:the Company's camp: library, area, words | 0.3 | 30 | 0 |
@@ -4548,16 +4464,16 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 | static:waiting monsters: one reach (iq-m5-281) | 0.0 | 15 | 0 |
 | data:the ranged reach half as far again (iq-m5-289a) | 0.0 | 30 | 1 |
 | data:calmer numbers (iq-m5-287) | 0.0 | 30 | 0 |
-| data:calmer numbers in a played fight (iq-m5-287) | 47.7 | 30 | 1 |
+| data:calmer numbers in a played fight (iq-m5-287) | 56.9 | 30 | 1 |
 | data:the battery saver (iq-m5-287) | 0.0 | 30 | 0 |
 | data:trades of their own (iq-m5-403) | 0.1 | 30 | 1 |
 | data:joining a town's happening (iq-m5-403) | 0.0 | 30 | 1 |
-| data:wandering main streets (iq-m5-403) | 35.8 | 30 | 2 |
+| data:wandering main streets (iq-m5-403) | 35.9 | 30 | 1 |
 | data:the tourney's grandstands (iq-m5-404) | 0.0 | 30 | 1 |
 | data:memory kept in bounds: the trims (iq-m5-325) | 0.0 | 30 | 1 |
 | static:memory kept in bounds: towns, caches, offline untouched (iq-m5-325) | 0.0 | 15 | 1 |
 | static:people lit as a whole, the whole screen | 0.0 | 15 | 1 |
-| world:fire on its source | 0.5 | 60 | 1 |
+| world:fire on its source | 0.7 | 60 | 1 |
 | data:the audit's leftovers held | 0.0 | 30 | 1 |
 | data:every grade a rank opens is charted and open (iq-m5-275) | 0.0 | 30 | 1 |
 | static:the map to browse holds still (iq-m5-275) | 0.0 | 15 | 1 |
@@ -4567,12 +4483,12 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 | data:a squad's contract no longer offered to watch (iq-m5-289) | 0.0 | 30 | 1 |
 | data:the hero page's INSTINCTS (iq-m5-289) | 0.0 | 30 | 1 |
 | static:the speed box wherever game time runs (iq-m5-290) | 0.0 | 15 | 1 |
-| world:the Quarter lit at night, every lamp a real light (iq-m5-306) | 12.8 | 60 | 5 |
-| data:rival compounds laid out their own way (iq-m5-306) | 5.7 | 30 | 1 |
+| world:the Quarter lit at night, every lamp a real light (iq-m5-306) | 10.1 | 60 | 5 |
+| data:rival compounds laid out their own way (iq-m5-306) | 5.8 | 30 | 1 |
 | data:the mass grammar: masses inside their footprints (iq-m5-306) | 0.0 | 30 | 1 |
-| data:town buildings as ranges, never one great roof (R10b) | 0.2 | 30 | 1 |
-| world:neighbouring homes never share a roofline (R10b) | 6.8 | 60 | 1 |
-| world:every building on the range composer (BLD-RE) | 8.8 | 60 | 1 |
+| data:town buildings as ranges, never one great roof (R10b) | 0.3 | 30 | 1 |
+| world:neighbouring homes never share a roofline (R10b) | 6.3 | 60 | 1 |
+| world:every building on the range composer (BLD-RE) | 7.3 | 60 | 1 |
 | data:talk everywhere: every event kind has its row and its lines (iq-m5-307) | 0.0 | 30 | 1 |
 | data:everyday talk, fitted to the moment (iq-m5-307) | 0.0 | 30 | 1 |
 | data:talk bank moods the engine knows (iq-m5-307) | 0.0 | 30 | 1 |
@@ -4583,7 +4499,7 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 | data:the founders' moments: each founder's own, never on anyone else, growing at 40 and 80 | 0.0 | 30 | 0 |
 | data:Alastair in battle: joins every major battle once home, said beforehand, drawn; the retinues | 0.0 | 30 | 0 |
 | data:the Steward's spare hands and SAVE FOR THE COMPANY: orders, tips, talk | 0.0 | 30 | 0 |
-| world:the chapter houses: the Quarter's stone, their rooms, yard and stages in each city | 22.2 | 60 | 0 |
+| world:the chapter houses: the Quarter's stone, their rooms, yard and stages in each city | 17.4 | 60 | 0 |
 | data:the north's epics doubled, their ways and their saves (R8) | 0.0 | 30 | 0 |
 | data:the Starfall and Beyond the Hoarfast (R8) | 0.0 | 30 | 0 |
 | data:the north's elder beasts: art, moves, fields, prizes, heads, spoor (R8) | 0.0 | 30 | 0 |
@@ -4591,55 +4507,55 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 | data:the mythic ancestral sets: five pieces, each power plays, every piece drawn (R8) | 0.0 | 30 | 0 |
 | data:the north's sets II and first ancestral sets: each power plays, every piece drawn (R8) | 0.0 | 30 | 0 |
 | data:the epics' keepsakes: slots by level, nothing else in them (R8) | 0.0 | 30 | 0 |
-| data:every rival's great hall laid in whole pieces, never one-cell tables or goods (R8) | 5.4 | 30 | 0 |
-| data:raids through the great hall: the treasure room behind it, the defence spread (RAID-HALL) | 1.7 | 30 | 0 |
+| data:every rival's great hall laid in whole pieces, never one-cell tables or goods (R8) | 4.9 | 30 | 0 |
+| data:raids through the great hall: the treasure room behind it, the defence spread (RAID-HALL) | 1.4 | 30 | 0 |
 | data:the White Downs: its places, masters, guild and pace | 0.0 | 30 | 1 |
-| world:the new lands lie clear and full on every realm | 4.6 | 60 | 1 |
-| data:the new lands: opened by rank, reached from both seats | 1.0 | 30 | 1 |
-| world:the new lands: no border straight, nothing old under the cloud | 6.3 | 60 | 1 |
+| world:the new lands lie clear and full on every realm | 2.6 | 60 | 1 |
+| data:the new lands: opened by rank, reached from both seats | 1.3 | 30 | 1 |
+| world:the new lands: no border straight, nothing old under the cloud | 4.9 | 60 | 1 |
 | data:Moving the Seat: one place in the middle, the item at rank A, the words | 0.3 | 30 | 0 |
-| data:squads to a hunt from wherever they are: the road cut, nobody left behind, an older save's bonds dropped (iq-m5-332) | 0.1 | 30 | 1 |
+| data:squads to a hunt from wherever they are: the road cut, nobody left behind, an older save's bonds dropped (iq-m5-332) | 0.0 | 30 | 1 |
 | data:the kit refreshed: rope, antidotes, nine slots, the key only while held (iq-m5-334t) | 0.0 | 30 | 1 |
 | data:the Steward's packing list: by the place and the party, each with its reason (15 Dec) | 0.0 | 30 | 1 |
 | data:RECENT: every card and note recorded, two taps away, tips with HOW (iq-m5-334z) | 0.0 | 30 | 1 |
-| data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) | 163.9 | 120 | 1 |
+| data:the route line laid on its road: no loops, no shortcut, every kind of journey (iq-m5-333) | 198.5 | 120 | 1 |
 | data:iq-m5-333: zoom in quarters, the belt, the names over heads, the HEROES list, the wagon's file, the feed's five lines, portraits from the gear (iq-m5-333) | 0.1 | 30 | 1 |
 | data:passives always on: never in a slot, applied when not carried (iq-m5-318) | 0.1 | 30 | 0 |
 | static:a wrapped line keeps its colour (iq-m5-321) | 0.3 | 15 | 0 |
-| data:the Master Emeritus: the family, the house and the talk (iq-m5-321) | 1.7 | 30 | 0 |
-| world:the Master Emeritus at the high table: each seat kept for its own (iq-m5-321) | 3.3 | 60 | 0 |
-| world:the Master Emeritus's family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321) | 32.7 | 60 | 0 |
-| data:the butts face their archers; Truehold a pointed longsword near his height (12 Dec) | 6.0 | 30 | 0 |
-| world:Alastair in his own high seat, nobody at the high table who should not be, Jovane never running to and fro, one or two at the butts by day (12 Dec) | 26.5 | 60 | 0 |
-| data:quests in hand: the limit by rank, quests that cannot finish lapse (iq-m5-317b) | 1.8 | 30 | 0 |
-| world:the treasure room filled by what it holds (iq-m5-311) | 46.5 | 60 | 1 |
+| data:the Master Emeritus: the family, the house and the talk (iq-m5-321) | 1.3 | 30 | 0 |
+| world:the Master Emeritus at the high table: each seat kept for its own (iq-m5-321) | 2.3 | 60 | 0 |
+| world:the Master Emeritus's family in the Quarter: Jovane never far from her mother, their house their own (iq-m5-321) | 42.7 | 60 | 0 |
+| data:the butts face their archers; Truehold a pointed longsword near his height (12 Dec) | 4.4 | 30 | 0 |
+| world:Alastair in his own high seat, nobody at the high table who should not be, Jovane never running to and fro, one or two at the butts by day (12 Dec) | 35.8 | 60 | 0 |
+| data:quests in hand: the limit by rank, quests that cannot finish lapse (iq-m5-317b) | 0.9 | 30 | 0 |
+| world:the treasure room filled by what it holds (iq-m5-311) | 51.5 | 60 | 1 |
 | data:fights with weight: numbers only for big hits, crits and kills (iq-m5-342) | 0.0 | 30 | 0 |
 | data:fights with weight: the hit-pause, recoil and turns (iq-m5-342) | 0.0 | 30 | 0 |
-| world:the grand vault drawn by the coffers (iq-m5-342) | 6.1 | 60 | 1 |
-| data:the trophy hall: rows, great places, the shelf, a trophy's story (iq-m5-311) | 2.3 | 30 | 1 |
-| data:the trophy hall shows its trophies: walls first, finest nearest the door, the chest last (iq-m5-335l) | 30.2 | 30 | 1 |
+| world:the grand vault drawn by the coffers (iq-m5-342) | 5.2 | 60 | 1 |
+| data:the trophy hall: rows, great places, the shelf, a trophy's story (iq-m5-311) | 2.1 | 30 | 1 |
+| data:the trophy hall shows its trophies: walls first, finest nearest the door, the chest last (iq-m5-335l) | 41.1 | 30 | 1 |
 | data:the collections catch up with M6: chapters, curios, relics, trophies (CG1) | 0.1 | 30 | 2 |
 | data:the path's second step: forms, names, kinds, casts, icons, looks, rows (iq-m5-319) | 0.0 | 30 | 2 |
-| data:tomes and deeds: the book, its tips, its talk, no boon (iq-m5-312) | 0.1 | 30 | 1 |
-| data:sights and hamlets: placed, drawn, tipped, talked of (iq-m5-309) | 0.1 | 30 | 1 |
-| world:snow lying on the buildings: a cap, uneven, never one tone (iq-m5-352) | 0.9 | 60 | 1 |
-| data:the north: its regions, places, styles, buildings, tips and talk (iq-m5-352) | 7.2 | 30 | 1 |
+| data:tomes and deeds: the book, its tips, its talk, no boon (iq-m5-312) | 0.0 | 30 | 1 |
+| data:sights and hamlets: placed, drawn, tipped, talked of (iq-m5-309) | 0.0 | 30 | 1 |
+| world:snow lying on the buildings: a cap, uneven, never one tone (iq-m5-352) | 0.8 | 60 | 1 |
+| data:the north: its regions, places, styles, buildings, tips and talk (iq-m5-352) | 5.7 | 30 | 1 |
 | static:the realm map fills when zoomed out | 0.0 | 15 | 1 |
-| data:a set's showpiece and its moments | 4.3 | 30 | 1 |
-| static:the start page draws at the size the game laid (start-screen-401) | 4.0 | 15 | 1 |
+| data:a set's showpiece and its moments | 2.9 | 30 | 1 |
+| static:the start page draws at the size the game laid (start-screen-401) | 3.2 | 15 | 1 |
 | static:road scenes hold their frame | 0.0 | 15 | 1 |
 | static:camps: sleepers at their beds, sitters on their seats, struck and framed (iq-m5-285) | 0.0 | 15 | 1 |
 | world:sleepers in their beds, every bed and facing (iq-m5-285) | 0.0 | 60 | 1 |
 | world:sitters on their seats, every seat and facing (iq-m5-285) | 0.0 | 60 | 1 |
-| data:the camp framed on the phones and held still (iq-m5-285) | 0.8 | 30 | 1 |
+| data:the camp framed on the phones and held still (iq-m5-285) | 0.6 | 30 | 1 |
 | data:road scenes by the way of travel, words that fit the hand | 0.0 | 30 | 1 |
 | data:camps, the build queue, loans: rules and words | 0.0 | 30 | 0 |
 | data:epic journeys: the epics, words, tips, the director | 0.0 | 30 | 26 |
 | static:epic journeys: the game waits, held, saved | 0.0 | 15 | 0 |
-| data:the start page's lines stand clear of its pictures (441) | 42.7 | 120 | 1 |
-| static:no dark shadow under dark letters (441) | 0.3 | 15 | 1 |
-| data:a press lights the button alone (441) | 2.9 | 30 | 1 |
-| static:big text only from its one drawer (433) | 0.4 | 15 | 0 |
+| data:the start page's lines stand clear of its pictures (441) | 47.6 | 120 | 1 |
+| static:no dark shadow under dark letters (441) | 0.2 | 15 | 1 |
+| data:a press lights the button alone (441) | 2.4 | 30 | 1 |
+| static:big text only from its one drawer (433) | 0.6 | 15 | 0 |
 | data:big text on whole pixels, every name in two lines (433) | 0.1 | 30 | 1 |
 | data:the item page: WEAR IT, better or worse, or why not (433) | 0.0 | 30 | 1 |
 | data:the item page: WEAR IT WHEN HOME kept, and off again (433) | 0.0 | 30 | 1 |
@@ -4651,32 +4567,32 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 | data:a squad's finds seen by the Company first (433) | 0.0 | 30 | 1 |
 | data:camping inside a long dungeon: numbers, words, the model | 0.0 | 30 | 0 |
 | data:furniture in use: every piece used or exempt | 0.0 | 30 | 1 |
-| world:furniture in use: a free side, never drawn over its user | 11.0 | 60 | 1 |
+| world:furniture in use: a free side, never drawn over its user | 10.3 | 60 | 1 |
 | data:building sites: stages, kit, poses | 0.3 | 30 | 1 |
-| world:building sites: every stage drawn for every room and tier | 35.5 | 60 | 1 |
+| world:building sites: every stage drawn for every room and tier | 30.8 | 60 | 1 |
 | data:life in the Quarter: days, kinds, words | 0.0 | 30 | 0 |
 | data:everyone walks the whole road: a raider felled as they catch up (456) | 0.0 | 30 | 1 |
 | data:the hall lives: no sleeper drawn before their bed (iq-m5-435) | 0.0 | 30 | 0 |
 | data:leaving together: words and paces | 0.0 | 30 | 0 |
-| world:eating rooms: what belongs in each, no plain back to the eye, a seat at every table (437) | 21.9 | 60 | 0 |
+| world:eating rooms: what belongs in each, no plain back to the eye, a seat at every table (437) | 16.6 | 60 | 0 |
 | data:packs on the road: every calling, front and back | 0.0 | 30 | 1 |
 | static:packs on the road only | 0.0 | 15 | 0 |
 | data:the high dungeons: every rank opens some by the hall | 0.0 | 30 | 0 |
-| data:the atlas's pages: every sprite read back from its own page (G21) | 1.3 | 30 | 1 |
+| data:the atlas's pages: every sprite read back from its own page (G21) | 1.2 | 30 | 1 |
 | data:the roadmap ledger | 0.0 | 30 | 1 |
 | data:the finale: eight beats, every mark's scene, due once (R10) | 0.0 | 30 | 1 |
 | data:the climb: floors, landings, wardens, bands, down by the lift while away (R10) | 0.0 | 30 | 1 |
-| data:the tower's landings: every stop can be walked, no two alike | 0.2 | 30 | 0 |
+| data:the tower's landings: every stop can be walked, no two alike | 0.3 | 30 | 0 |
 | data:the tower's floors: gaps in the far wall, and who has been here | 9.4 | 30 | 0 |
 | world:canvas tents: no tent draws a stone wall (R10) | 0.1 | 60 | 0 |
-| data:climbs together: three parties, never a Nemesis, a wing a party, every guild credited (R10 U6) | 0.0 | 30 | 0 |
+| data:climbs together: three parties, never a Nemesis, a wing a party, every guild credited (R10 U6) | 0.1 | 30 | 0 |
 | data:team-ups: squads and guilds picked for the Unending and the Ashfall War (iq-m5-403) | 0.2 | 30 | 0 |
 | data:the north's sets I: each power plays, each quest in its region, every piece drawn (G21) | 0.0 | 30 | 1 |
 | data:the north's uniques and named epics: each held to its region and base, each new power played, each named epic its master's own, every piece drawn (G22) | 0.0 | 30 | 1 |
 | data:off-hands from behind: every shield, book, quiver and lute its own back, the rest a stated reason | 0.0 | 30 | 1 |
 | data:the chunky berserker: Brynja always, about half by name, his own rig rows and weapons (R6 U6) | 0.0 | 30 | 1 |
 | data:Ascension from 100: ranks by banked XP, marks capped, no renown (R9) | 0.1 | 30 | 1 |
-| data:the hourly and daily sim run without a crash (iq-m5-327) | 1.7 | 30 | 1 |
+| data:the hourly and daily sim run without a crash (iq-m5-327) | 2.0 | 30 | 1 |
 | data:fights start realistically (iq-m5-327) | 0.0 | 30 | 1 |
 | data:monsters on patrol (iq-m5-353) | 0.0 | 30 | 1 |
 | data:the north's big bodies (M6.8) | 0.0 | 30 | 1 |
@@ -4684,57 +4600,57 @@ Build `iq-m5-457`, 2026-12-28 16:27 UTC, 696 s (2073 s of checks across 3 worker
 | data:the north's uniques, each its rule (M6.11c) | 0.0 | 30 | 1 |
 | world:the Ashfall War's field (AW1) | 0.0 | 60 | 1 |
 | data:a crowded fight never adds up to white (iq-m5-434) | unchanged | 30 | 0 |
-| data:talk that is true and about life | 1.9 | 30 | 2 |
-| data:words that fit the speaker's place in a fight (441) | 0.2 | 30 | 1 |
-| data:a hello once, then friends (456) | 0.9 | 30 | 1 |
+| data:talk that is true and about life | 1.2 | 30 | 2 |
+| data:words that fit the speaker's place in a fight (441) | 0.3 | 30 | 1 |
+| data:a hello once, then friends (456) | 0.8 | 30 | 1 |
 | data:Alastair's health over his head in every fight (456) | 0.0 | 30 | 1 |
 | data:talk inside dungeons whole | 0.0 | 30 | 2 |
 | data:friends' talk whole | 0.0 | 30 | 1 |
 | data:a Company of five or six talks | 0.5 | 30 | 5 |
 | data:grand dungeons: widths, art, words | 0.0 | 30 | 0 |
-| world:grand floors as built | 20.9 | 60 | 1 |
-| world:the lair at the end of the way | 15.9 | 60 | 1 |
-| data:dungeon walls built | 0.3 | 30 | 0 |
-| data:keepers' rumours charted | 11.0 | 30 | 1 |
+| world:grand floors as built | 18.2 | 60 | 1 |
+| world:the lair at the end of the way | 12.0 | 60 | 1 |
+| data:dungeon walls built | 0.2 | 30 | 0 |
+| data:keepers' rumours charted | 9.3 | 30 | 1 |
 | data:the Cult's last chapter said plainly | 0.0 | 30 | 0 |
 | static:two saves: the start page's buttons and the hold | 0.0 | 15 | 0 |
-| data:choices taken back: every choice button has its way back, or says why not (439) | 2.5 | 30 | 0 |
+| data:choices taken back: every choice button has its way back, or says why not (439) | 0.4 | 30 | 0 |
 | data:asking first: the card, every change that asks, nothing the game does itself | 0.1 | 30 | 1 |
 | data:the pack at a glance: real place names, never raw ids; better for someone, else scrap, else sell (iq-m5-408) | 0.2 | 30 | 0 |
-| data:stolen pieces won back: a lead for each, the fence, the guild that holds it, never two copies, the save (413) | 14.6 | 30 | 1 |
+| data:stolen pieces won back: a lead for each, the fence, the guild that holds it, never two copies, the save (413) | 11.5 | 30 | 1 |
 | data:watching your own sends: marked by a tap, never by the clock, the words | 0.0 | 30 | 0 |
 | data:letting a hero go: the hold, the card, tips, talk | 0.0 | 30 | 0 |
 | data:out of the party: the button above DISMISS, asked first, tips | 0.0 | 30 | 0 |
 | data:run cards: tips, handbook, sheets, openings, trim | 0.0 | 30 | 0 |
-| data:the save corpus and migrations | 4.9 | 30 | 1 |
+| data:the save corpus and migrations | 3.2 | 30 | 1 |
 | data:great days, goods on show, the Quarter's people | 0.0 | 30 | 0 |
-| world:shops bigger and fitted out, the waterside | 8.2 | 60 | 0 |
+| world:shops bigger and fitted out, the waterside | 8.1 | 60 | 0 |
 | data:the water's edge in towns: the lap and its settings | 0.0 | 30 | 0 |
-| world:the water's edge in towns | 3.4 | 60 | 0 |
+| world:the water's edge in towns | 2.1 | 60 | 0 |
 | data:the water lapping and the boats bobbing | 0.0 | 30 | 0 |
-| world:the lap at soft banks and on the realm map | 1.7 | 60 | 1 |
+| world:the lap at soft banks and on the realm map | 1.4 | 60 | 1 |
 | data:the fight plan: callings, families, calls, edicts | 0.0 | 30 | 0 |
 | data:follow-ups: the elk, the Howe, watch again, keepers | 0.0 | 30 | 2 |
-| world:a giant's furniture in the Howe | 2.5 | 60 | 1 |
+| world:a giant's furniture in the Howe | 2.2 | 60 | 1 |
 | static:the ground's stand-in while it bakes | 0.0 | 15 | 0 |
-| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 2.7 | 30 | 2 |
+| data:the bell, Gull Rock's way home, the fitters' pick, the wake mark, the summary's weather (iq-m5-216) | 1.9 | 30 | 2 |
 | data:names: never "Lark Lark" (iq-m5-233) | 0.0 | 30 | 0 |
 | data:the Party Finder: rules and words | 0.0 | 30 | 0 |
-| world:no flat sprite on any surface (iq-m5-216) | 41.7 | 60 | 9 |
+| world:no flat sprite on any surface (iq-m5-216) | 38.1 | 60 | 9 |
 | data:language: words that fit the speaker | 0.1 | 30 | 1 |
 | data:five tiers for every room (iq-m5-218) | 0.0 | 30 | 0 |
 | world:the Garrison Ward and one bed a hero (iq-m5-218) | 0.4 | 60 | 0 |
-| world:soldiers' quarters: rows, the aisle, two-tier bunks (iq-m5-334g) | 4.4 | 60 | 0 |
-| world:bunks in their places and slept in (iq-m5-335p) | 4.4 | 60 | 1 |
-| world:the Guild Quarter grown tier by tier, the lodge's loft (iq-m5-336a) | 6.1 | 60 | 1 |
+| world:soldiers' quarters: rows, the aisle, two-tier bunks (iq-m5-334g) | 3.5 | 60 | 0 |
+| world:bunks in their places and slept in (iq-m5-335p) | 3.6 | 60 | 1 |
+| world:the Guild Quarter grown tier by tier, the lodge's loft (iq-m5-336a) | 5.6 | 60 | 1 |
 | world:real winter snow, trees by the month (iq-m5-336k) | 1.6 | 60 | 1 |
-| world:every guild building inside the Quarter's wall (iq-m5-336j) | 28.6 | 60 | 1 |
-| world:the Guild Quarter spread out, the great hall seating the roster (iq-m5-348) | 35.9 | 60 | 1 |
-| world:pieces drawn in their true order (iq-m5-341) | 7.4 | 60 | 1 |
-| world:nobody drawn behind their own seat (437) | 2.6 | 60 | 1 |
-| world:the great hall's hearth and high seat in clear sight (412) | 9.5 | 60 | 1 |
-| world:the great hall's feast boards and benches drawn where they stand (414) | 0.5 | 60 | 1 |
-| world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b) | 17.0 | 60 | 1 |
+| world:every guild building inside the Quarter's wall (iq-m5-336j) | 29.4 | 60 | 1 |
+| world:the Guild Quarter spread out, the great hall seating the roster (iq-m5-348) | 35.8 | 60 | 1 |
+| world:pieces drawn in their true order (iq-m5-341) | 5.7 | 60 | 1 |
+| world:nobody drawn behind their own seat (437) | 2.0 | 60 | 1 |
+| world:the great hall's hearth and high seat in clear sight (412) | 10.0 | 60 | 1 |
+| world:the great hall's feast boards and benches drawn where they stand (414) | 0.2 | 60 | 1 |
+| world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b) | 15.2 | 60 | 1 |
 | data:boss phases: marks, stances and words (R10c) | 0.0 | 30 | 1 |
 | data:the war's field: ranks like people, the lull's work | 0.1 | 30 | 0 |
 
