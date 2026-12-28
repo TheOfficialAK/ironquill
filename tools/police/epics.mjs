@@ -65,6 +65,46 @@ export async function data(){
       const h = {realm: {rank: 'S', epics: {}}, arcs: {on: {}}, heroes: {}, company: {members: []}}; if (EP.epicOpen(h, id)) out.push(F('error', 'epics', `${P.name} would be offered with no act waiting on it.`, at)); } }
   return out; }
 
+/* nobody stuck in an epic for good (459): beaten, the Company is up and mended at the haven before it goes in again; its
+   levels are a way on, for the journey keeps the level it was first taken on at, through a walk-out and back (a save from
+   before, with no level kept, takes the journey's own); at the trailhead another stop picked is heeded, and a Company whose
+   level or season is wrong goes on with its work; nobody walks and is carried at once, whatever an older save says.
+   bad: the canary's, the faults of 456 put back one by one */
+export async function stuck(bad = {}){
+  const out = [], EP = await imp(at), G = await imp('src/sim/guild.js'), CO = await imp('src/sim/company.js'), TR = await imp('src/sim/trip.js'), CT = await imp('src/sim/continuity.js'), HA = await imp('src/sim/hall.js'), RE = await imp('src/sim/realm.js');
+  const no = text => out.push(F('error', 'epics', text, at)), P = EP.EPICS.karrow;
+  const make = lv => { const g = G.newGuild(); g.realm.seed = 4100; g.clock = 40*RE.DAY; g.gold = 9e5; g.realm.rank = 'S'; g.realm.renown = 9e5; for (const h of Object.values(g.heroes)) h.lv = lv; const M = CO.fixCompany(g).members.slice();
+    g.realm.trip = {phase: 'home', place: P.from, party: M, carry: [], arrived: g.clock, restUntil: g.clock, readyAt: g.clock, why: 'rests'}; const E = EP.fixEpics(g); E.watching = true; return {g, M, E}; };
+  const begin = lv => { const q = make(lv); EP.answerEpic(q.g, true, 'karrow'); EP.epicBegin(q.g); return q; };
+  const lose = (g, M) => { const O = g.realm.epics.on; O.cur = {k: 'deep', at: g.clock, seed: 1}; O.queue = []; for (const n of M) g.heroes[n].injuredUntil = g.clock + 3*RE.DAY; g.heroes[M[3]].graveUntil = g.clock + 3*RE.DAY;
+    EP.epicAfterDeep(g, {result: {won: false, gold: 0, time: 600}, stats: {xp: 0}, heroes: [], t: 600}); };
+  // the epic's own clock, scenes and rests, until it wants to go down again or has walked out
+  const on = (g, want) => { for (let k = 0; k < 4000 && g.realm.epics.on; k++){ const O = g.realm.epics.on; if (O.cur && O.cur.k === 'card') EP.answerCard(g, null); if (want(O)) return true; g.clock += 600; EP.epicStep(g); for (const f of EP.epicFaults(g)) no(`After a beating: ${f}.`); } return false; };
+  // 1 beaten: carried, never twice; up and mended before the next deep
+  { const {g, M, E} = begin(64); E.on.haven = P.stages.findIndex(S => S.k === 'haven'); E.on.havenAt = 'the haven'; E.on.si = E.on.haven + 1; lose(g, M); if (bad.twice) g.realm.trip.party = M.slice();
+    for (const b of CT.continuity(g, null)) if (b.k === 'double') no(`Carried back to a haven: ${b.text}.`);
+    on(g, O => !(O.queue || []).some(q => q.k === 'rest') && !(O.cur && (O.cur.k === 'rest' || O.cur.kind === 'carried'))); if (bad.hurt) g.heroes[M[0]].injuredUntil = g.clock + RE.DAY;
+    if (!g.realm.epics.on) no('A Company beaten once did not go on.'); else { const hurt = M.filter(n => HA.injured(g, g.heroes[n])); if (hurt.length) no(`${hurt.length} of the Company went back in wounded after the day's rest at the haven.`);
+      if (g.realm.trip.party.length !== M.length || g.realm.trip.carry.length) no('Somebody is still carried after the day\'s rest at the haven.'); }
+    // 2 its levels are a way on, in the journey and through a walk-out
+    const L0 = g.realm.epics.on.lv; for (const n of M) g.heroes[n].lv += 8; if (bad.level) delete g.realm.epics.on.lv; g.realm.epics.on.cur = {k: 'deep', at: g.clock, seed: 2};
+    if (EP.epicDeepOpts(g).level !== 64) no(`The journey's foes grew with the Company: taken on at 64, now at ${EP.epicDeepOpts(g).level}.`);
+    if (!bad.level){ const v = M.map(n => g.heroes[n].lv), O = E.on; delete O.lv; const was = EP.epicDeepOpts(g).level; for (const n of M) g.heroes[n].lv += 4; if (EP.epicDeepOpts(g).level !== was) no('A journey under way in an older save still grows with the Company.'); M.forEach((n, i) => { g.heroes[n].lv = v[i]; }); O.lv = L0; }
+    for (let k = 0; k < 9 && E.on; k++) lose(g, M);
+    if (E.on || !E.left.karrow) no('Beaten again and again, the Company never walked back out.'); else {
+      for (const b of CT.continuity(g, null)) if (b.k === 'double') no(`Walked back out: ${b.text}.`);
+      if (E.left.karrow.lv !== L0 && !bad.level) no('The journey forgot its level when the Company walked out.');
+      if (EP.epicHour(g), E.ask) no('Osric asks again within the hour of a Company beaten back out.');
+      for (const n of M) Object.assign(g.heroes[n], {injuredUntil: 0, graveUntil: null}); g.realm.trip.carry = []; g.realm.trip.party = M.slice();
+      delete E.left.karrow.lv; EP.answerEpic(g, true, 'karrow'); if (!EP.epicStarts(g)) no('A beaten Company could not take the journey on again.'); else { EP.epicBegin(g); if (E.on.lv !== P.level) no('A journey left by an older save did not begin again at its own level.'); } } }
+  // 3 an older save with a hero both walking and carried: counted once
+  { const {g, M} = make(64); g.realm.trip.carry = [M[3]]; const F0 = TR.fieldable(g, P.from), all = (F0.present || []); if (new Set(all).size !== all.length) no('A hero carried and walking in an older save sets out twice.'); }
+  // 4 the trailhead: your other pick heeded; a green hero in a seat, or the season gone, never holds the Company there
+  { const {g, E} = make(64); EP.answerEpic(g, true, 'karrow'); CO.setNext(g, 'highmoor'); if (!bad.trail) EP.epicHour(g); if (E.go) no('At the trailhead another stop you pick is never heeded.'); }
+  { const {g, M, E} = make(64); EP.answerEpic(g, true, 'karrow'); EP.epicHour(g); if (!E.go) no('A Company ready at the trailhead let its journey go.'); g.heroes[M[3]].lv = 5; EP.epicHour(g); if (E.go) no('A Company too green for its journey waits at the trailhead for good.'); }
+  return out; }
+export const canaryStuck = async () => { const quiet = []; for (const k of ['twice', 'hurt', 'level', 'trail']) if (!(await stuck({[k]: true})).length) quiet.push(k); return quiet.length ? `the old fault put back was not caught: ${quiet.join(', ')}.` : null; };
+
 export async function stat(){
   const out = [], main = readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8');
   if (!/function beginAway\(secs\)\{\s*\n\s*if \(epicHolds\(guild\)\)/.test(main)) out.push(F('error', 'epics', 'Time away is counted while the Company is on an epic (the whole game must wait, 1A).', 'src/main.js beginAway'));
@@ -78,6 +118,7 @@ export async function stat(){
 export async function contractRate(grade, level, n){
   const RE = await imp('src/sim/realm.js'), G = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), RU = await imp('src/sim/run.js'), I = await imp('src/sim/items.js'), RNG = await imp('src/sim/rng.js');
   const g = G.newGuild(); g.realm.seed = 777; for (const [nm, h] of Object.entries(g.heroes)){ h.lv = level; h.gear = I.starterKit(RNG.rng(RNG.hashSeed('rate', nm)), h.cls, level - 1); }
+  (await imp('tools/epicplay.mjs')).usualCompany(g, Object.keys(g.heroes), level, 777, {RU, I, RNG, RE, G, PE: await imp('src/sim/people.js'), SU: await imp('src/sim/subclasses.js')});      // (the kit the pilot is played in, so like is read against like, 459)
   const sites = RE.SITES.filter(s => s.grade === grade && !s.dyn).slice(0, n); let t = 0, xp = 0, rn = 0, won = 0;
   for (const s of sites){ const CO = await imp('src/sim/company.js'), o = TR.contractOpts(g, s), gs = G.startOf(g, s, CO.fixCompany(g).members.slice()); const run = RU.newRun(Object.assign({seed: RNG.hashSeed('rate', s.id), heard: [], know: {}, growth: {}, guild: gs}, o));
     let k = 0; while (!run.result && k++ < 400000){ RU.step(run); if (run.door && run.state === 'run' && !run.doorPick) run.doorPick = 'in'; }
