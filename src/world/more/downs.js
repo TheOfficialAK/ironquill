@@ -27,5 +27,11 @@ export const DOWNS_MORE = {
   px_tallysticks: {g: 'set', foot: [2, 1], turns: 4, cm: [200, 245], front: [0, 'wall'], zones: Z, exempt: 'four hundred years of counts on notched sticks, never taken down'},
   px_shears: {g: 'set', foot: [2, 1], turns: 4, cm: [140, 200], front: [0, 'wall'], solo: true, zones: Z, exempt: 'the shears in the order of whose grandfather they were'},
   px_rolltable: {g: 'set', foot: [3, 1], turns: 4, cm: [75, 130], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2},
-    use: ['wash', .45, 'a fleece rolled on the slats', {by: 'shearer', folk: true}]}
+    use: ['wash', .45, 'a fleece rolled on the slats', {by: 'shearer', folk: true}]},
+  /* below the turf, in the Downs' own dungeons (view/dundress.js): never in a town */
+  px_flintstack: {g: 'decor', foot: [1, 1], turns: 4, cm: [115, 150], front: [0, 'wall'], zones: ['dun'], exempt: 'a miners\' stack of flint, laid by and never carried up'},
+  px_chalkheap: {g: 'nature', foot: [2, 1], turns: 4, cm: [45, 80], front: [0, 'wall'], zones: ['dun']},
+  px_chalkledge: {g: 'decor', foot: [1, 1], turns: 4, cm: [165, 205], front: [0, 'wall'], zones: ['dun'], light: {k: 'candle', z: 17}, exempt: 'a ledge of chalk left standing, a lamp on it'},
+  px_bankpost: {g: 'decor', foot: [1, 1], turns: 0, cm: [240, 310], front: [0, 'free'], zones: ['dun'], exempt: 'an old post of the ring, hung with what was offered'},
+  px_turfbeast: {g: 'decor', foot: [3, 1], turns: 4, cm: [110, 145], front: [0, 'wall'], solo: true, zones: ['dun'], exempt: 'a beast cut in the bank\'s chalk'}
 };

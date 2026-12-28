@@ -22,7 +22,7 @@ export const KEYGUARD = {
 /* the keeper's title by the kind of place (lower case: it reads inside a sentence) */
 const TITLES = {
   crypt: 'barrow warden', barrow: 'barrow warden', shiphowe: 'howe warden', abbey: 'sexton', temple: 'sexton',
-  mine: 'pit warden', quarry: 'pit warden', dig: 'pit warden', karrow: 'pit warden',
+  mine: 'pit warden', chalk: 'pit warden', banks: 'barrow warden', quarry: 'pit warden', dig: 'pit warden', karrow: 'pit warden',
   gate: 'gatewarden', fort: 'gatewarden', tower: 'gatewarden', vault: 'vault-ward',
   forge: 'forge-ward', crater: 'forge-ward', feyhall: 'thorn-keeper', weald: 'thorn-keeper', canopy: 'thorn-keeper', rootdeep: 'root-keeper',
   giant: "giant's steward", sewer: 'sluice-keeper', wreck: 'wreck-keeper', seacave: 'wreck-keeper',

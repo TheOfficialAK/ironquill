@@ -74,6 +74,12 @@ Object.assign(SETTINGS, {
     what: 'Tidal caves in the skerries, wave-worn and hung with weed, flooding and draining as the sea breathes, the Finfolk\'s stores and shrines in their dry chambers.', enter: 'in at low water through the cave mouth'},
   lightsring: {name: 'The lights ring', open: true, fams: ['aurora', 'moon', 'wraith', 'rimeborn'], famW: [4, 2, 1, 1], kind: 'lightsring', walls: 'lightsring', fk: [1, 4], bg: '#c8d4e2',
     what: 'A circle of frost-split standing stones on the snow, where the northern lights come down to the ground and the snow shines green and violet under them.', enter: 'in between the outer stones'}});
+/* the White Downs' own two (sim/downs.js): met only there */
+Object.assign(SETTINGS, {
+  chalk:   {name: 'Chalk galleries', open: false, fams: ['chalkborn', 'beast', 'brood', 'fungal'], famW: [4, 2, 1, 1], kind: 'chalk', walls: 'chalk', floor: [186, 182, 168, .24],
+    what: 'Galleries dug through the white chalk of the Downs, bright as a church by one candle: black bands of flint running along the walls, pick marks as fresh as the day they were cut, and every footprint showing.', enter: 'down a shaft in the turf, hand under hand'},
+  banks:   {name: 'Ring banks', open: true, fams: ['barrow', 'chalkborn', 'undead', 'troll'], famW: [3, 3, 1, 1], kind: 'banks', walls: 'banks', fk: [4, 4], bg: '#5f7a3a',
+    what: 'Rings and streets of old turf banks under the open sky, chalk showing white where the sheep have worn them, with a ditch before each and one way in that nobody would choose.', enter: 'in through the gap in the bank'}});
 export const NORTH_SETS = new Set(['crater', 'rootdeep', 'canopy', 'eyrie', 'icecity', 'shiphowe', 'seacave', 'lightsring', 'karrow', 'rimeice', 'weald', 'fells']);
 export const settingOf = s => SETTINGS[(s && s.set) || 'crypt'] || SETTINGS.crypt;
 export const isOpenAir = s => !!settingOf(s).open;

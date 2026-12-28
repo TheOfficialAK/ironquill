@@ -86,7 +86,7 @@ export const GROUND = {
   thorn: {fx: 'sylvan_burst', el: 'poison', what: 'Rings of thorn tear up through the floor!'},
   spore: {fx: 'rotpatch', el: 'poison', what: 'Spore clouds burst from the floor!', linger: 4},
   fire:  {fx: 'elburst', el: 'fire', what: 'The ground splits and burns!', linger: 5}};
-const BY_SET = {crypt: 'rock', mine: 'rock', fort: 'rock', quarry: 'rock', giant: 'rock', temple: 'rock', sewer: 'spore', forge: 'steam', frost: 'ice', wreck: 'water', feyhall: 'thorn'};
+const BY_SET = {crypt: 'rock', mine: 'rock', fort: 'rock', quarry: 'rock', giant: 'rock', temple: 'rock', sewer: 'spore', forge: 'steam', frost: 'ice', wreck: 'water', feyhall: 'thorn', chalk: 'rock', banks: 'rock'};
 const BY_FAM = {stoked: 'fire', petitioner: 'ice', chalkborn: 'rock', demon: 'fire', fungal: 'spore', blight: 'spore', drowned: 'water', lurker: 'water', fey: 'thorn', sylvan: 'thorn', rimeborn: 'ice', cultist: 'fire'};
 export const groundOf = (fam, set) => BY_FAM[fam] || BY_SET[set] || 'rock';
 /* element shifts at the ward (VI): what it turns to from what it was */
