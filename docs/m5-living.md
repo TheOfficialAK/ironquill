@@ -8063,3 +8063,33 @@ might call: up to a dozen fights in one frame, the game standing for as long. Ho
 - **Easier while far behind** (`sim/company.js gearEase`): the Steward's own ordinary pick goes two or three levels easier while the Company's gear is under .8 or .68 of what is usual at its level, says why on the next stop card, and stops the moment it catches up.
 - **Drops**: a Red Rift's lieutenant leaves exalted or better, three in ten legendary; an ordinary lieutenant epic or better. The forge reforges, designs, imprints and salvages exalted (essence 2).
 - **Gear for the whole guild**: the stash is given out once a day and as each squad sets out, not only as the Company sets out; the Company's pack sends home by carrier what those at home would wear.
+
+## Low dungeons worth visiting (27 Dec, the user: "if company decides to go farm a low level dungeon how to make it 'interesting'", then "Yes, build all of it")
+Well below means what it always did: more than 4 levels under the Company (`sim/company.js easyRun`). Which dungeons the Company picks is unchanged.
+
+**A recruit to learn** (`sim/learner.js`; handbook page `lowdungeons`)
+- **Who**: a hero at the hall, fit, off guard, outside the Company, from 8 levels under the dungeon to 3 over it. A resting squad's hero may go; the squad waits, as for any of its own.
+- **Choosing**: A RECRUIT TO LEARN under WHO COMES WITH YOU: BRING, and LEAVE AT HOME until the Company goes in. The Steward marks one, says so in the feed as the Company sets out, and sends one himself only under THE STEWARD'S CALL.
+- **Beside the seats**: on top of the Company's and of any party asked; they never lead, take no gold and add nothing to the monsters (`rated`, `partySize`).
+- **The fights** (`run.js learnHold`): the Company stands a few paces behind. It steps in for the rest of the fight when they are at half health, more than three foes are on them, 40 s have gone, or a leader of any kind is there; the ranged fight back when set upon, the front only keeps its guard up. With a cleric along it fights as ever. A foe swaying in and out of sight at a corner stays the one fight.
+- **Learning**: the contract's XP by the usual share, half as much again; finds that suit them.
+- **Falling**: carried out, mended with the Company or at the healers, then home. Never lost.
+- **Time away** (`away.js`): they learn and are fitted; odds and dice unchanged. **Saves**: nothing to migrate.
+
+**They know who you are** (`sim/cowed.js`)
+- **Where**: the Company's own contract in a dungeon well below it (`trip.js contractOpts` `cow`). Never a raid, a Rift, a guild raid, the tower, an epic, a settled squad's contract, nor a quest's last floor.
+- **Who**: each group makes up its mind once, as it notices the party: about a third of them 4 levels over, up to four in five far over; fewer beside a leader, far fewer with a recruit along (they fancy their chances). Of those who stood, most break when half are down. Masters, lieutenants, champions, elites and key keepers always stand, and so does a lair's own hall.
+- **How**: by family (`MANNER`): they run, throw down their arms, lie down among the bones, or curl up small. A runner with hands warns the next room, which heaps crates and sacks across its doorways; the front fighter breaks it down in a few blows (`run.busy` 'bar'), two such rooms a floor at most.
+- **What it is worth**: experience and finds as if beaten, so neither pace nor drops move; no kill, so not in the count of the slain nor the Bestiary. The dungeon's card and the result say how many gave way.
+- **Seen**: they stay on the floor as they are, breathing, shivering, begging, and slink off once the party has gone by (`view/waitfoes.js cowPose`, `view/dundoors.js barBuildings`).
+- **Time away**: unchanged; the summary has nothing to show. **Saves**: only `g.realm.known`, for the talk at the hall for a few days.
+
+**Something that does not belong** (`sim/misfit.js`)
+- **When**: about one of the Company's low visits in six, by the visit's own seed; one in the realm at a time, 20 days between; never a quest, a Rift, a Red Rift, a guild raid or time away. Squads and rival guilds never meet it.
+- **What**: eight creatures, levels 24 to 98, each a family, a frame and a reason of its own; the one that comes is at least 12 levels over the dungeon, and from 8 under to 14 over the Company, so it is never hopeless nor a walk over; which one turns up may depend on the Company's level, how strong it is never does. `measure` turns its own level and the kit the game expects of that level into the run's units. The party's gear, level and number change nothing. `body` and `bite` make each a two to four minute fight for a Company of its level in the usual kit, and a losing one about eight levels under for those that call others in. Both numbers stand apart from `BOSS_KIT`.
+- **Where**: a dead-end room of the last floor becomes its den (`denFloor`); what lived there is gone. About one floor in five of Grade IV has no such room, and then it is not there.
+- **Known by**: marks on the way and a line as they reach the floor; the party gathers at the mouth and THE DEN card asks GO IN or LEAVE IT, on the lair door's own pause; with no answer, the Steward's own reading.
+- **Leaving** costs nothing: the contract goes on, and it stays 28 days, on the dungeon's page. **Losing** is an ordinary fall back.
+- **Its hoard**: one sure epic, legendary from level 50, at the finder's own level at most, that somebody there can wear; the experience of a lieutenant, no renown. At most about one such piece a month.
+- **Not a Red Rift**: those open from Grade IV and change the whole place; this is one creature in one room of a place that stays as it was.
+- **Saves**: `g.realm.misfit`, made when first needed; the word given is kept in the run's options (`den`, `denAt`), so a replay goes the same.

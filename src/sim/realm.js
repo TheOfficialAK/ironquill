@@ -12,6 +12,7 @@ import { rng, hashSeed } from './rng.js';
 import { roadMult } from './cult.js';
 import { hasPerk, patronFor } from './houses.js';
 import { pickPerk, PERKS } from './people.js';
+import { misfitDay } from './misfit.js';
 import { refillDay } from './refill.js';
 import { talesDay } from './tales.js';      // dungeons that fill up again (iq-m5-188)
 
@@ -383,7 +384,7 @@ export function realmDay(g){
   for (const s of SITES){ const st = R.sites[s.id]; if (!st || st.state !== 'charted') continue;
     const idle = day - (st.last || 0);
     if (st.clears && idle > 9 && st.grown < 3 && (day % 5 === 0)){ st.grown++; R.feed.push({day, text: `${s.name} grows bolder while nobody comes (level ${s.level + st.grown}).`}); } }
-  refillDay(g); talesDay(g);      // (a tale of a place gone is put away, sim/tales.js) cleared dungeons fill again, now and then with new tenants who travel there (sim/refill.js, iq-m5-188)
+  misfitDay(g); refillDay(g); talesDay(g);      // (a tale of a place gone is put away, sim/tales.js) cleared dungeons fill again, now and then with new tenants who travel there (sim/refill.js, iq-m5-188)
 }
 /* can the guild take this contract at all? returns null if so, or the reason not */
 export function blocked(g, s){

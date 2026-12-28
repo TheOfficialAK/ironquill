@@ -9,6 +9,7 @@ import { upAgain } from '../sim/company.js';
 const first = n => String(n).split(' ')[0];
 export function fileOf(g){ const T = g.realm && g.realm.trip, tier = (g.realm && g.realm.stable) || 0;
   const up = upAgain(g), fighters = ((T && T.party) || []).concat(up).filter(n => g.heroes[n]).sort((a, b) => (isTank(g.heroes[b].cls) ? 1 : 0) - (isTank(g.heroes[a].cls) ? 1 : 0)), bed = ((T && T.carry) || []).filter(n => g.heroes[n] && !up.includes(n));
+  { const q = ((g.realm && g.realm.rejoin) || []).find(q => q.withCo && q.phase === 'road'); if (q && g.heroes[q.name] && !fighters.includes(q.name)) fighters.push(q.name); }      /* (a recruit out to learn walks at the end of the file, sim/learner.js) */
   if (tier === 3) return {tier, fighters, lead: null, ride: fighters.slice(), bed, walk: [], beside: []};
   if (tier === 2) return {tier, fighters, lead: fighters[0] || null, ride: fighters.slice(1, 3), bed, walk: fighters.slice(0, 1), beside: fighters.slice(3)};
   return {tier, fighters, lead: fighters[0] || null, ride: [], bed, walk: fighters.slice(), beside: []}; }

@@ -98,7 +98,7 @@ import { drawAuraGround, drawAuraFront, drawShrine as drawLadShrine, drawStrongb
 import { boatBob } from './waterlap.js';
 import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      // tents' walls in canvas (R10)
 import { stillBegin, stillEnd, stillDrop, instrumentBrowser, piece, keyOfPiece, piecesSweep, PIECES, STILL } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
-import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
+import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, cowPose, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 import { lairAir, lairLights, wonPose, seenCells } from './lairlife.js';
 /* a floor piece's canvas: with GPU drawing a layer on the screen's own chip, painted there and drawn from there, so a piece
    painted again as cells are explored is not sent up to the chip whole (iq-m5-410+); a 2D canvas otherwise. One of the other
@@ -740,6 +740,7 @@ export class WorldView {
       else if (e.type === 'die') this.dead.set(e.id, 0);
       else if (e.type === 'wreckhit' || e.type === 'wrecked'){ const big = e.type === 'wrecked', parts = [], dust = []; for (let i = 0; i < (big ? 34 : 7); i++) parts.push([(Math.random() - .5)*(big ? 5 : 2.4), -1.2 - Math.random()*(big ? 3 : 1.6), Math.random()]); for (let i = 0; i < (big ? 12 : 3); i++) dust.push([(Math.random() - .5)*(big ? 5 : 2), Math.random() - .5, Math.random()]);      // monsters at a room's furniture: planks and dust, and the whole of it down at last
         this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: big ? .9 : .6, parts, kind: 'crate'}, {k: 'dust', x: e.x, y: e.y, t: 0, life: big ? 1.6 : .8, parts: dust}); if (big) kickShake(this.wNow || 0, WEIGHT.shake.px, WEIGHT.shake.life); }
+      else if (e.type === 'barhit'){ const parts = []; for (let i = 0; i < (e.last ? 30 : 8); i++) parts.push([(Math.random() - .5)*(e.last ? 4.6 : 2.4), -1.2 - Math.random()*(e.last ? 2.6 : 1.5), Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: -.12, life: e.last ? .9 : .6, parts, kind: 'crate'}); if (e.last) kickShake(this.wNow || 0, WEIGHT.shake.px, WEIGHT.shake.life); }      /* (at a heaped doorway: sim/cowed.js) */
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
       else if (e.type === 'equip'){ const pf = pickupFx(e, run, this.seenDrops); if (pf) this.fx.push(pf); else this.fx.push({k: 'equip', id: e.id, t: 0, life: 1.4, ic: e.drop ? itemIcon(e.drop) : 'ic_' + e.ic, rar: e.rar}); if (e.n >= .05) this.nums.push({id: e.id, x: 0, y: 0, t: 0, n: '+' + (e.n < 9.95 ? e.n : Math.round(e.n)) + '%', gold: true, dx: 0, dy: 10, follow: true}); }      // (the gain in the card's own number, iq-m5-170)      // a rare or finer piece is seen lying and picked up (view/floorloot.js, iq-m5-082)
@@ -1184,7 +1185,7 @@ export class WorldView {
     const seenFloor = (c, r) => isFloor(c, r) && exp[r*d.W + c];
     /* a foe drawn this frame (iq-m5-281): aware, as before; waiting unstirred, only as far as the party sees it (its eased
        alpha, view/waitfoes.js); asleep, in a scene or a raid, as before */
-    const foeOn = f => f.aware || (waiting(run, f) ? waitAlpha(f) > WAIT.min : vis[Math.floor(f.y)*d.W + Math.floor(f.x)] && foeSeen(run, f)), foeA = f => waitAlpha(f);      /* (eased up when it stirs too: no jump as it notices) */
+    const foeOn = f => f.cowed ? waitAlpha(f) > WAIT.min : f.aware || (waiting(run, f) ? waitAlpha(f) > WAIT.min : vis[Math.floor(f.y)*d.W + Math.floor(f.x)] && foeSeen(run, f)), foeA = f => waitAlpha(f);      /* (eased up when it stirs too: no jump as it notices) */
     // cells on screen
     // (a town's cells kept while its view stands still, iq-m5-405: the same list while the map, its explored window (its
     // version, view/citymap.js), the offset and the screen's size are the same; a busy town's view stands still for long)
@@ -1690,7 +1691,7 @@ export class WorldView {
       else if (onSeat){ x0 = kx = onSeat.sx; y0 = ky = onSeat.sy; }      // (sat: on the seat's own sitting spot, never a step off it, iq-m5-285)
       else if (HM && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
       const [x, y1] = S(x0, y0), y = y1 - (d.elev && d.elev[Math.floor(y0)*d.W + Math.floor(x0)] ? EL : 0) - (e.heave || 0);      /* (stood on a dais or a gallery, iq-m5-057; on a deck riding the water, body, shadow and bar with it, view/deckart.js, iq-m5-264) */
-      const dead = foe && !e.alive; const fade = dead ? this.fadeOf(e) : 0; if (dead && !this.deadShown(e)) return;      /* (a foe the view never saw fall, in a replay or a catch-up or slain off the screen, is long gone: never drawn standing, iq-m5-289) */
+      const cowed = foe && e.cowed, dead = foe && !e.alive && !cowed; const fade = dead ? this.fadeOf(e) : 0; if (dead && !this.deadShown(e)) return;      /* (a foe the view never saw fall, in a replay or a catch-up or slain off the screen, is long gone: never drawn standing, iq-m5-289) */
       // who counts: the guild's heroes, rival heroes, the people in a scene, and foes in sight; not townsfolk, staff or animals
       // (in a town only the Company and the hero being followed: the user, 31 Oct, buildings went faint for rival guests walking behind them;
       // a set piece's leads, e.lead, such as the stilt racers, count while they play)
@@ -1701,6 +1702,7 @@ export class WorldView {
       // looks, turned only between its spells and never back within WAIT.hold
       const WP = foe && !dead && (waiting(run, e) || e.openT > run.t || (run.scene || run.raid) && (e.great || e.master || e.boss)) ? waitPose(run, e, now, {props: d.props, gait: GAITS.includes(familyOf(foe && !e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)))}) : null;
       const CP = !WP && !foe && run.busy && run.busy.kind === 'night' ? campPose(run, e, now) : null;      /* (of an evening in camp, and on the watch: view/campset.js) */
+      const QP = cowed ? cowPose(run, e, now, GAITS.includes(familyOf(!e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)))) : null; if (QP && QP.face) fc = waitFacing(e, QP.face, now);      /* (one who will not fight: sim/cowed.js) */
       const WN = !WP && !CP && !foe && run.state === 'won' ? wonPose(run, e) : null; if (WN && WN.face) fc = WN.face;      /* (what each does once the master is down: view/lairlife.js, 446) */
       if ((CP || WP) && (CP || WP).face) fc = waitFacing(e, (CP || WP).face, now);
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : HM && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
@@ -1734,7 +1736,7 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
@@ -1743,7 +1745,7 @@ export class WorldView {
           if (FLK && !e.art) FLK.cur.push({id: e.id, k: +key.toFixed(3), fc, pose: RG ? RG.pose : null, view: RG ? RG.view : null, x: Math.round(bx), y: Math.round(by), hero: !!e.hero, name: e.name || null, work: e.anim && e.anim.work || null, doing: e.doing || null});
           if (myth && !dead) drawMythicFx(g, e.mythArt, bx, by, sc, fc, now);      // its shards, mist and glows over the sprite (R7b)
           if (e.mirror && RG && !dead) mirrorEyes(g, RG, bx, by, 1.1, fc, now);
-          if (RG){ this.unitOver(g, run, e, foe, dead, layers, RG, bx, by, x, y, sc, fc, now); return; } }
+          if (RG){ this.unitOver(g, run, e, foe, dead || !!cowed, layers, RG, bx, by, x, y, sc, fc, now); return; } }
         if (moving) by -= Math.abs(Math.sin(e.anim.walk * 5.5)) * 1.6;
         else if (e.anim.work === 'pry' || e.anim.work === 'rummage' || e.anim.work === 'browse' || e.anim.work === 'search'){ by += Math.round(Math.abs(Math.sin(now*7))*1.4); bx += fc*Math.round(Math.abs(Math.sin(now*7))); }
         else if (e.anim.work === 'cheer') by -= Math.round(Math.abs(Math.sin(now*6))*3);      // a hop for joy (iq-m5-064)
@@ -1856,7 +1858,7 @@ export class WorldView {
           if (I > i1){ b2 = b1; i2 = i1; b1 = Lq; i1 = I; } else { b2 = Lq; i2 = I; } }
         for (const [Lq, I, m] of QS.shadows > 1 ? [[b1, i1, 1], [b2, i2, .55]] : [[b1, i1, 1]]){ if (!Lq) continue;      /* (the battery saver: from the strongest light alone, view/quality.js) */ const [lx, ly] = S(Lq.tx, Lq.ty); let ux = sx - lx, uy = sy - ly; const n = Math.hypot(ux, uy) || 1; ux /= n; uy /= n;
           shadowBlob(g, sx, sy, ux, uy, len0*(.6 + Math.min(.9, Math.hypot(ex - Lq.tx, ey - Lq.ty)*.25)), w, shadeK*m*k*Math.min(1, I*1.6)); } };
-      for (const e of run.heroes.concat(run.foes)){ if (e.kind === 'cage' || e.art || e.hidden || e.away || e.downed || e.alive === false) continue;
+      for (const e of run.heroes.concat(run.foes)){ if (e.kind === 'cage' || e.art || e.hidden || e.away || e.downed || e.alive === false && !e.cowed) continue;
         const fo = run.foes.includes(e); if (fo && !foeOn(e)) continue;      /* (a foe the party does not see throws no shadow, iq-m5-281) */
         const ex = lerp(e, 'x'), ey = lerp(e, 'y'), [sx, sy] = S(ex, ey); if (sx < -40 || sx > W + 40 || sy < -20 || sy > H + 40) continue;
         const sc = e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || (e.small || e.animal ? .6 : 1); throwFrom(ex, ey, sx, sy, e.id, 13*sc, 7*sc, .72*(fo ? foeA(e) : 1)); }

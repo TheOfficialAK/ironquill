@@ -82,6 +82,29 @@ export const RUN_BANK = [
       ['own|merry|Look who finally gets to see how we do it.', 'We taught you the first half of it, you know.'], ['own|Good to have more of our own down here.', 'Same table tonight, then. All of us.'],
       ['own|wry|Your lot step on my heels one more time...', 'Walk faster, then.'], ['own|tense|Stay where I can hear you, all of you.', 'We\'re not going anywhere without you.'],
       ['raid|eager|One more wing and we\'re at the master.', 'Stay close. A crowd is only strong if it holds.'], ['raid|wry|Too many cooks in this kitchen.', 'Too many cooks, and every one with an axe.'])},
+  /* a green hero along to learn (sim/learner.js): the Company to them, and them to the Company */
+  {id: 'learner', feat: ['iq-m5-453'], a: 'other', b: 'about',
+    live: run => { const h = run.learnOn && !run.inFight && run.heroes.find(q => q.learner && q.alive && !q.downed); return h ? {k: h.hp < h.maxHp*.5 ? 'hurt' : run.floor > 1 || run.fightNo > 6 ? 'well' : 'new', b: h.name} : null; },
+    ex: X(['new|The next one is yours, {b}. We are right behind you.', 'Right behind me. Good. How far is right behind?'], ['new|Breathe out when you swing, {b}.', 'I was not breathing at all.'], ['new|Doors first, {b}. Always look at the doors.', 'I was looking at the bones.'],
+      ['well|That was clean, {b}.', 'Was it? It did not feel clean.'], ['well|merry|You are smiling, {b}.', 'I am not. All right, a little.'], ['well|You waited for it to come to you, {b}. Good.', 'You said to. So I did.'],
+      ['hurt|Sit a moment, {b}. Let me see that.', 'It is nothing. Is it nothing?'], ['hurt|You can say when it is too much, {b}.', 'Not yet. Soon, maybe.'])},
+  /* those who will not fight a Company far above them (sim/cowed.js) */
+  {id: 'cowed', feat: ['iq-m5-453'], a: 'any', b: 'other',
+    live: run => { const C = run.cow; if (!C || run.inFight || C.n < 3) return null; if (C.bars.some(b => b.floor === run.floorIdx && b.state === 'open' && b.openT != null && run.t - b.openT < 90)) return {k: 'bar'}; let l = null; for (const f of run.foes) if (f.cowed && (!l || f.cowed.t > l.t)) l = f.cowed; return l && run.t - l.t < 60 ? {k: l.was || l.mode} : null; },
+    ex: X(['run|Did you see their faces?', 'Mostly I saw their backs.'], ['run|wry|I had a whole swing ready.', 'Keep it. Somebody down here will want it.'], ['run|calm|Let them go. They are no harm to anyone tonight.', 'And tomorrow?'], ['run|It used to be us running.', 'Do not remind me.'],
+      ['yield|What do we do with them?', 'Nothing. That is what they are hoping for.'], ['yield|calm|Step round. They have had enough of a day.', 'So have my knees, to be fair.'], ['yield|wry|I feel I ought to say something.', 'Try good evening.'],
+      ['sham|That one is not dead.', 'I know. Let it have this.'], ['sham|wry|Very convincing. The left foot is still going.', 'Do not look at it. You will hurt its feelings.'], ['hide|There is something in that corner.', 'It is hoping we have not noticed. We have not noticed.'], ['hide|merry|Should we tell it we can see it?', 'No. It is doing so well.'],
+      ['bar|They used the furniture.', 'I have been behind a door like that. You use what there is.'], ['bar|wry|You could have knocked.', 'I did. Four times.'])},
+  /* something that does not belong, down here with them (sim/misfit.js): its tracks, left where it is, or dead */
+  {id: 'misfit', feat: ['iq-m5-453'], a: 'any', b: 'other',
+    live: run => { const D = run.den; return !D || run.inFight || run.door || D.state === 'in' ? null : {k: D.state === 'near' ? 'tracks' : D.state}; },
+    ex: X(['tracks|tense|That was not made by anything we have met down here.', 'No. Stay close to me.'], ['tracks|This place was supposed to be easy.', 'It was. Something else thought so too.'], ['tracks|wry|I miss the rats.', 'I think the rats miss the rats.'], ['tracks|How big would you say?', 'Bigger than I would like. Keep your voice down.'],
+      ['left|Is it following?', 'No. It does not need to. It knows we know.'], ['left|calm|There is no shame in it.', 'None. My legs still want to run, though.'], ['left|eager|We come back for that one.', 'We do. Ready, next time.'],
+      ['slain|Is it really dead?', 'I am not going to be the one who pokes it.'], ['slain|merry|I did not think we had that in us.', 'I did. I just did not say.'], ['slain|weary|I need to sit down.', 'Sit. The rest of this place can wait.'])},
+  {id: 'learnerasks', feat: ['iq-m5-453'], a: 'other', b: 'about',
+    live: run => { const h = run.learnOn && !run.inFight && run.fightNo > 2 && run.heroes.find(q => q.learner && q.alive && !q.downed); return h ? {k: h.hp < h.maxHp*.5 ? 'hurt' : 'ask', b: h.name, swap: true} : null; },
+    ex: X(['ask|Does it get any less dark?', 'No. You get better at it.'], ['ask|How did you know it was there?', 'It went quiet. Listen for the quiet.'], ['ask|What was your first one like?', 'I dropped my own torch on my own foot.'],
+      ['ask|eager|Can I take the next one too?', 'That is why you are here.'], ['hurt|I thought I had it.', 'You nearly did. That is how it goes, at first.'], ['hurt|Do you ever stop shaking after?', 'Give it a corridor or two.'])},
   /* a large dungeon's great hall (438): stood in, with nothing left on its feet there */
   {id: 'greathall', feat: ['iq-m5-438'], a: 'any', b: 'other',
     live: run => { if (run.inFight || !run.d || !run.d.large || !run.d.roomOf) return null; const h = run.heroes.find(q => q.alive && !q.downed); if (!h) return null; const r = run.d.roomOf[Math.floor(h.y)*run.d.W + Math.floor(h.x)], rm = r >= 0 ? run.d.rooms[r] : null;

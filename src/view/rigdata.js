@@ -291,10 +291,11 @@ Object.assign(CYCLES, {
   abase: [{g: [1, 3], hd: [2, 3], ar: [.5, 1, 1]}, {g: [1, 3], hd: [2, 3], ar: [.6, 2, 1]}, {g: [1, 3], hd: [2, 2], ar: [.5, 1, 1]}],
   offer: [{g: [1, 1], hd: [1, 1], ar: [-.9, 2, 0], bk: [1, 0]}, {g: [1, 1], hd: [1, 2], ar: [-1, 3, 0], bk: [2, 0]}, {g: [1, 1], hd: [1, 2], ar: [-1, 3, 1], bk: [2, 0]}],
   attend: [{hd: [1, 1], ar: [.1, 0, 0]}, {hd: [1, 1], ar: [.1, 0, 0], up: 1}, {hd: [1, 0]}, {hd: [1, 1]}],
+  huddle: [{g: [0, 3], hd: [0, 2], ar: [-.5, -1, -1]}, {g: [0, 3], hd: [1, 2], ar: [-.55, -1, -1]}, {g: [0, 3], hd: [0, 2], ar: [-.5, -1, 0]}, {g: [1, 3], hd: [1, 3], ar: [-.45, -1, -1]}],
   heed: [{g: [0, 1], hd: [1, 1]}, {hd: [1, 0]}, {hd: [0, -1]}, {hd: [0, -1], up: 1}, {}]});
 export const ONCE = {yawn: 1, stretch: 1, heed: 1};
 for (const k in ONCE) if (k !== 'heed') CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
-export const WAIT_POSES = ['shift', 'sway', 'chant', 'mutter', 'tend', 'preside', 'brood', 'invoke', 'scry', 'gnaw', 'wind', 'abase', 'offer', 'attend', 'heed'];
+export const WAIT_POSES = ['shift', 'sway', 'chant', 'mutter', 'tend', 'preside', 'brood', 'invoke', 'scry', 'gnaw', 'wind', 'abase', 'offer', 'attend', 'heed', 'huddle'];
 for (const k of SITE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const USE_POSES = ['crank', 'pump', 'sort', 'wash', 'wipe', 'tap', 'grind', 'chop', 'scatter', 'mend', 'leanon', 'weavesit', 'spinsit'];
 for (const k of USE_POSES) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
@@ -305,7 +306,7 @@ export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pip
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
 export const WORK_RATE = {bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
-  preside: .1, brood: .16, invoke: .22, scry: .18, gnaw: .5, wind: .2, abase: .16, offer: .2, attend: .2, heed: 1.3, doze: .16,
+  preside: .1, brood: .16, invoke: .22, scry: .18, gnaw: .5, wind: .2, abase: .16, offer: .2, attend: .2, heed: 1.3, huddle: 1.1, doze: .16,
   yawn: .36, stretch: .31, shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
   mallet: 1.5, haul: .3, hoist: .7, saw: 1.6, fish: .3, pipe: .22, pipesit: .22, sweep: 1.1, cardsit: .3, crank: .55, pump: .9, sort: .3, wash: .8, wipe: .9, tap: .35, grind: 1.4, chop: .85, scatter: .7, mend: 1.6, leanon: .2, weavesit: .9, spinsit: 1.1};
 /* life engine activities and closing beats (anim.work) to their pose */
@@ -324,7 +325,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   // iq-m5-281 (view/waitfoes.js): a foe waiting at its post
   yawn: 'yawn', stretch: 'stretch', shift: 'shift', sway: 'sway', chant: 'chant', mutter: 'mutter', tend: 'tend',
   // 446 (view/lairlife.js): a master in its lair and those about it
-  preside: 'preside', brood: 'brood', invoke: 'invoke', scry: 'scry', gnaw: 'gnaw', wind: 'wind', abase: 'abase', offer: 'offer', attend: 'attend', heed: 'heed'};
+  preside: 'preside', brood: 'brood', invoke: 'invoke', scry: 'scry', gnaw: 'gnaw', wind: 'wind', abase: 'abase', offer: 'offer', attend: 'attend', heed: 'heed', huddle: 'huddle'};
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */
@@ -340,6 +341,7 @@ export const GAIT = {
   sniff: [{hd: [1, 2]}, {hd: [1, 3]}, {hd: [2, 3]}, {hd: [1, 2]}, {hd: [0, 1]}, {}],
   // in its den (446, view/lairlife.js): sunk down asleep, its flank rising and falling; the head up and still, watching
   doze: [{g: [0, 3], hd: [1, 3]}, {g: [0, 3], hd: [1, 3]}, {g: [0, 2], hd: [1, 3]}, {g: [0, 2], hd: [1, 3], tl: 1}],
+  huddle: [{g: [0, 2], hd: [0, 2]}, {g: [0, 2], hd: [0, 2]}, {g: [0, 1], hd: [1, 1]}, {g: [0, 2], hd: [0, 2]}],
   heed: [{hd: [1, -1]}, {hd: [1, -2]}, {hd: [1, -2]}, {hd: [1, -1]}],
   groom: [{hd: [-1, 1]}, {hd: [-2, 2]}, {hd: [-2, 1]}, {hd: [-2, 2]}, {hd: [-1, 1], tl: 1}, {}],
   // an animal standing at its ease (iq-m5-324, the user: "the animals don't move"): head down to the grass, head up to

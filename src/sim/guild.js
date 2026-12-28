@@ -1,6 +1,7 @@
 /* The guild between contracts: what each hero wears, the stash, gold and salvage materials.
    Contracts are replayed from their seed, so a contract only ever reads the guild as it stood when it began
    (startOf); the guild takes the contract's results once, when it ends (settle). */
+import { misfitAfter } from './misfit.js';      // something that does not belong (sim/misfit.js)
 import { redAfter } from './redrift.js';      // Red Rifts (sim/redrift.js)
 import { laidLarge } from './dungeon.js';      /* large dungeons truly large (438) */
 import { bringSettle } from './bring.js';
@@ -188,11 +189,13 @@ function callings66(n){
       const c = intoStash(n, it); if (lockedCount(n) < lockSlots(n)) c.locked = true; moved.push(c.name); }
     note(n, `${nm} takes up a new calling: ${to === 'paladin' ? 'a paladin, who holds the front and heals' : 'a berserker, who leaps into the foe'}.${moved.length ? ` What a ${to} cannot use went to the stash: ${moved.join(', ')}.` : ''}`); }
 }
+/* one hero as a contract knows them */
+export function partyEntry(g, n, pay = 1){ const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew, xk: xpK(g, n)*pay}; }
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
   const coTrip = (g.realm && g.realm.trip && g.realm.trip.party) || [], cPay = site ? campPay(g, site.id || site) : 1;      // (sim/camps.js: the Company working from its forward camp)
-  const party = names.length ? names.map(n => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew, xk: xpK(g, n)*(coTrip.includes(n) ? cPay : 1)}; }) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
+  const party = names.length ? names.map(n => partyEntry(g, n, coTrip.includes(n) ? cPay : 1)) : null;      /* (formNew: the first contract in a higher form, its chronicle line; taken off in settle, iq-m5-319) */
   for (const p of party){ const TT = wornTitles(g, p.name); if (TT.length) p.titles = TT; }      // the titles the Hall of Fame and the Tourney give, worn into the contract (sim/fametitles.js)
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
@@ -220,6 +223,7 @@ export function settle(g, run){
   const AL = run.allies && run.allies.length ? run.heroes.filter(h => h.ally != null) : null; if (AL) run = Object.assign({}, run, {heroes: ours(run.heroes)});      /* the parties beside the Company keep none of the guild's: their gold went by heads as the contract ended (sim/parties.js, iq-m5-330b) */
   for (const it of [...(run.items || []), ...(run.haul || []).map(q => q.it)]) if (it && it.from && typeof it.from === 'object' && it.from.day == null){ it.from.day = dayNo(g); it.from.where = run.site || null; if (run.squadName) it.from.squad = run.squadName; }      /* a legendary's provenance, for its card (iq-m5-324a) */
   for (const h of run.heroes || []) if (g.heroes[h.name] && g.heroes[h.name].formNew) delete g.heroes[h.name].formNew;      // the first contract in the higher form has been fought (iq-m5-319)
+  if (R.gave > 4 && g.realm && !run.squadName) g.realm.known = {day: dayNo(g), site: (siteById(run.site) || {}).name || run.name || 'that place', bar: run.cow && run.cow.bars.length > 0 || undefined};      /* they knew the Company there, for the talk at home (sim/cowed.js) */
   if (R.used && g.realm && !run.squadName){ const U = R.used, L = R.left || {}, low = ['pot_hp', 'bread', 'bandage', 'torch'].find(k => U[k] && U[k].n && (L[k] || 0) <= ({pot_hp: 2, bread: 2, bandage: 1, torch: 1})[k]) || null;      /* what the packs did, for the talk at home (iq-m5-333, sim/itemuse.js) */
     g.realm.packNote = {day: dayNo(g), low, hungry: !!(U.bread && U.bread.hungry), drank: (U.pot_hp || {}).n || 0, site: run.site || null}; }
   if (R.fm && g.realm && !run.squadName){ const L = R.fm[R.fm.length - 1]; g.realm.fmLast = {who: L.who, m: L.m, day: dayNo(g)}; }      // a founder's moment, for the talk at home (sim/founders.js)
@@ -249,6 +253,7 @@ export function settle(g, run){
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)
   stressSettle(g, run);      // stress carried home, a virtue found, honours and fears from what they did (sim/stress.js, iq-m5-190)
+  if (!run.squadName && run.den) misfitAfter(g, run);      // the den at the bottom: slain, or left where it is (sim/misfit.js)
   if (!run.squadName && run.red) redAfter(g, run);      // a Red Rift met: noted, its tries counted, closed when spent (sim/redrift.js)
   if (!run.squadName) noteMechs(g, R);      // what each master was seen to do, for its boss sheet (sim/bossmech.js, iq-m5-226)
   if (R.stats) checkObjectives(g, Object.assign({slain: R.slain, warden: !!R.won}, R.stats));

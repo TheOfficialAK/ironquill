@@ -226,6 +226,7 @@ const nightHalt = (g, T) => !!(T.legs && legAt(T.legs, movedFrac(T, g.clock || 0
 export const upAgain = g => { const T = g.realm && g.realm.trip; return ((T && T.carry) || []).filter(n => g.heroes[n] && !injured(g, g.heroes[n])); };
 export function heroWhere(g, n){
   const T = g.realm && g.realm.trip, rq = ((g.realm && g.realm.rejoin) || []).find(q => q.name === n);
+  if (rq && rq.learn) return T && T.phase === 'delve' ? 'ON CONTRACT, LEARNING' : rq.withCo && T && T.phase === 'out' ? (nightHalt(g, T) ? 'CAMPED BY THE ROAD' : 'ON THE ROAD') : rq.phase === 'wait' ? 'AT THE MOUTH' : 'ON THE ROAD TO LEARN';
   if (rq) return rq.phase === 'mend' ? 'WITH THE HEALERS' : rq.phase === 'wait' ? 'WAITING FOR THE COMPANY' : 'ON THE ROAD ALONE';
   { const L = loanOf(g, n); if (L) return loanWhere(g, L); }      // lent to another guild (sim/loans.js, iq-m5-144)
   if (T && (T.carry || []).includes(n) && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){

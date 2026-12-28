@@ -111,7 +111,8 @@ const backOf = isBack;
 /* Alastair's Battle Counsel (iq-m5-336e, the user's pick): a contract the Company set out on from the hall while he is home
    is planned a little better, as if the leader were a touch sharper; small and capped */
 export const COUNSEL = {q: .1};
-export function leaderOf(list){ const T = list.filter(isTank).sort(byId)[0]; if (T) return T; return list.slice().sort((a, b) => (b.acumen || 0) - (a.acumen || 0) || byId(a, b))[0] || null; }
+export function leaderOf(list){ { const C = list.filter(h => !h.learner); if (C.length && C.length < list.length) list = C; }      /* (never the one who came to learn) */
+  const T = list.filter(isTank).sort(byId)[0]; if (T) return T; return list.slice().sort((a, b) => (b.acumen || 0) - (a.acumen || 0) || byId(a, b))[0] || null; }
 /* how well the leader plans: his acumen, a little less in a black mood */
 const qOf = L => Math.max(0, Math.min(1, ((L.acumen || .6) - ((L.mood || 0) < -.55 ? .05 : 0) - .4)/.5));
 /* the party's allies in the fight: another party teamed up with the Company (sim/meet.js team mode) */
