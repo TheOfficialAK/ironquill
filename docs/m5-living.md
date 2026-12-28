@@ -8142,3 +8142,20 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Talk (`sim/fellows.js`):** how warm two heroes sound comes from dungeons done side by side (`newtalk.js ranWith`) and days in the guild; never kept, never shown, read by talk and jokes alone.
 - **Saves:** an older save drops its bonds as it loads (`guild.js fixGuild`); nothing else goes.
 - **Check:** `tools/police/huntway332.mjs` and its canary.
+
+## Only a dungeon we have attacked marches on the hall (28 Dec)
+- **Proof of a visit:** the site's `visits` (or `clears`), raised by `guild.js settleSite` for every contract of the Company or a squad, won or lost, and by nothing else; every old save has it. A rival's visit, a rumour, a chart, a lone hero lent to another guild and a horde beaten at the gate (which sets `cleared` only) leave nothing there.
+- **Days alone:** from the later of the guild's last contract there, its last clear and its last horde. While it stirs, the day it began from is kept (`S.last`), so a squad beaten inside does not make a grown horde small. `st.open`, kept since 434, is no longer read or written.
+- **Neglect:** `gapNow` counts the same dungeons, so one never entered does not bring hordes sooner.
+- **Moved hall:** northern dungeons count once the seat has moved (none but the kingsneck site has a southern dungeon within a day's road, so nothing could ever have marched on the other two).
+- **Old saves:** a stirring dungeon nobody of ours entered settles and the feed says why; a squad already sent to it carries on with an ordinary contract; a horde on the road arrives.
+
+## A big stash's list worked out at once (28 Dec)
+- `view/gearlists.js stashGroups` asked the whole guild about every piece each time the list was made anew (every twentieth second of the clock while THE STASH is open): 120 pieces and 55 heroes took some 85 ms here. The Steward's own plan (`gearfirst.js planNow`, 2 ms) already names the hero, so only that hero is weighed: 2.5 ms, the same groups, order and gains. Nothing had to be spread out. Held by `data:gear G1`.
+
+## The realm map at rest and dragged (28 Dec)
+- **Standing still on a full chip** the map painted a piece ahead, was over the chip's ceiling, let one go, and after `CHUNK_GPU.lean` (8 s) did it again for ever: measured in the browser, 8 pieces and 549 ms of painting in 40 s of a map nobody touched. Now nothing is painted ahead after the ceiling until the map is moved `CHUNK_GPU.move` pixels (`realmmap.js movedOn`): none in 40 s. Below the ceiling, and in every pan, as before.
+- **The frame check** read that 8 s pause as the first drawing done and counted the piece after it as churn (42.7 against 40, once). `tools/sceneframe.cjs` waits the pause out; the limit is as it was.
+- **Dragged:** the Steward's next stop was worked out two or three times a frame and the quest marks once, a fifth of the map's work. `view/nextstop.js previewSoon`, `marksSoon` read them four times a second, and at once when the journey, your pick, the pursued quest, the Charter or the Company changes. The map's own traffic and every party finds its place on its road from lengths added up once (`onWay`, the same to the last figure).
+- **Check:** `tools/police/realmholes292.mjs rest` and its canary.
+- **Pace of the three parts together, rank C day** (4100 / 7300 / 5200 / 1234 / 10300 / 6100 / 8400 / 9100): 508 / 546 / 508 / 555 / 515 / 565 / 506 / 565, average 533.5 (454: 520; 6100 and 9100 not there by day 560, both still climbing). Fewer hordes, nothing raised to make up for them.

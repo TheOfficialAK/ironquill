@@ -9,7 +9,7 @@ const guild = setup + `G.realm.welcomed = true; G.realm.rank = 'C'; G.realm.reno
   SQ.fixSquads(G).list = ['No Quarter', 'Iron Larks', 'Dawn Patrol', 'Grave Tidings'].map((name, i) => ({id: i + 1, name, members: nm.slice(i*4, i*4 + 4), leader: nm[i*4], readyAt: i === 1 ? G.clock + 5*RE.HOUR : 0, trip: null, cols: [['#a82a24', '#e8d8a0'], ['#2a5a9a', '#e8e2d2'], ['#3a7a3a', '#e8d8a0'], ['#6a3a8a', '#e8e2d2']][i], wins: 3, runs: 4})); G.squads.n = 5;
   if (Object.values(G.heroes)[8]) G.heroes[nm[9]].inj = {until: G.clock + 30*RE.HOUR, h: 30};
   const s = RE.SITES.find(z => !z.dyn && !z.north && z.grade === 3 && z.node), M = MR.fixMon(G); V.fixVault(G).plan = null; G.realm.beasts && (G.realm.beasts.list = []); G.realm.sites[s.id] = Object.assign({}, G.realm.sites[s.id], {state: 'charted', cleared: Math.max(0, RE.dayNo(G) - 61)}); window.__site = s.id;
-  M.stir = {site: s.id, name: s.name, day: RE.dayNo(G), from: G.clock, at: G.clock + 71*RE.HOUR}; q.hud.note = null;`;
+  Object.assign(G.realm.sites[s.id] = G.realm.sites[s.id] || {state: 'charted'}, {visits: 1}); M.stir = {site: s.id, name: s.name, day: RE.dayNo(G), from: G.clock, at: G.clock + 71*RE.HOUR}; q.hud.note = null;`;
 const S = [
   ['dungeon', `q.hud.modal = null; if (q.run){} `], ['page', `q.hud.open({k: 'stirsquad'});`], ['site', `q.hud.showPlace(window.__site);`], ['map', `q.hud.modal = {k: 'realm'}; q.hud.glideTo(window.__site);`],
   ['hall', `q.hud.open({k: 'hallmap'});`], ['sent', `const X = await import('/src/sim/stirsquad.js'); window.__why = X.sendStir(G, 1); q.hud.open({k: 'stirsquad'});`], ['sentmap', `q.hud.glideTo(window.__site);`],

@@ -264,11 +264,14 @@ const SETUP = {
        69 canvases a second with ten models painted once each); a scene that never stops painting is measured all the same */
     { let last = -1, same = 0; for (let i = 0; i < 20 && same < 3; i++){ const n = await p.evaluate(() => (globalThis.__IQ_PAINTED || {}).n || 0); same = n === last ? same + 1 : 0; last = n; if (same < 3) await p.waitForTimeout(500); } }
     /* (429, Alastair, 24 Dec: "Yes, let it wait") the realm map counted once its first drawing is done: every piece of it in view
-       painted, none under way and none painted ahead for 30 frames running. A map that never settles in three minutes fails;
+       painted, none under way and none painted ahead for 30 frames running (28 Dec: and not while the map only pauses, for the
+       chip's sake, before it paints ahead, view/realmmap.js CHUNK_GPU.lean: the pause read as done, and the first piece after it
+       as churn, 42.7 a second in one run). A map that never settles in three minutes fails;
        what is counted after, and its limit (view/framebudget.js), are as they were */
-    if (kind === 'realm'){ const w = await p.evaluate(async () => { const t0 = performance.now(); let q = 0, last = null;
+    if (kind === 'realm'){ const w = await p.evaluate(async () => { const t0 = performance.now(), lean = (await import('/src/view/realmmap.js')).CHUNK_GPU.lean; let q = 0, last = null;
         while (performance.now() - t0 < 180000){ await new Promise(r => requestAnimationFrame(r)); const M = window.__iq.realmMap, W = M && M.world, k = W ? [...W.chunks.keys()].join(' ') : null;
-          q = W && M.warm && !W.job && k === last ? q + 1 : 0; last = k; if (q >= 30) return {ok: true, s: (performance.now() - t0)/1000, n: W.chunks.size}; }
+          const resting = W && !W.leanCam && performance.now() - (W.leanAt ?? -1e9) < lean + 200;
+          q = W && M.warm && !W.job && !resting && k === last ? q + 1 : 0; last = k; if (q >= 30) return {ok: true, s: (performance.now() - t0)/1000, n: W.chunks.size}; }
         return {ok: false}; });
       if (w.ok) console.log(`   the map's first drawing done ${w.s.toFixed(1)} s on, ${w.n} pieces painted`);
       else { bad++; console.log('   the map never finished its first drawing in 180 s'); } }
