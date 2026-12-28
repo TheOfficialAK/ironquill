@@ -225,7 +225,7 @@ export function resolveContract(gs, opts, seed, know){
   // falling back costs: part of the haul is dropped on the way out
   const gemsBack = [];
   if (fellBack){ gold = Math.round(gold*(gs.captK ? .88 : .8)); const lose = Math.floor(items.length*(gs.captK ? .15 : .25)), drop = items.filter(q => !BIG_PIECE(q)); for (let i = 0; i < lose && drop.length; i++){ const it = drop.splice(Math.floor(r()*drop.length), 1)[0]; items.splice(items.indexOf(it), 1); const q = takeGems(it); if (q.length) gemsBack.push(...q); } }      /* a dropped piece's gems kept (iq-m5-353) */
-  if (opts.meet) gold = Math.round(gold*MEET_AWAY.gold);      // others working the same halls take their share of what lies about (the expected effect of a played contract's, sim/meet.js, iq-m5-110)
+  if (opts.meet && !opts.meet.late) gold = Math.round(gold*MEET_AWAY.gold);      // others working the same halls take their share of what lies about (the expected effect of a played contract's, sim/meet.js, iq-m5-110)
   const floorsDone = Math.min(opts.floors, floor + 1);
   // the nights they made camp inside (sim/dungeoncamp.js): the hours of rest are part of the contract, as when watched
   const nights = opts.level ? nightsIn(t, NIGHT_AWAY) : 0; if (nights){ t += nights*nightLen(); for (const h of party) h.mood = Math.max(-1, Math.min(1, h.mood + nights*NIGHT_AWAY.mood)); }

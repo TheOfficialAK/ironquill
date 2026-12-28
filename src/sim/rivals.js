@@ -165,7 +165,7 @@ function moreOut(g, q, r){
 /* the pull towards the Company's dungeon (iq-m5-127): the site the Company is walking to for a contract, when it is fit
    work for this guild, nobody else's party is bound there, the guild's own roll (its own stream, PULL.p) says yes, and
    setting out this hour has its party inside when the Company arrives; else null */
-export const PULL = {p: .5, early: .15, rest: 8};      // early: the share of their time inside that may still be left when the Company arrives (in before the Company, out after it); rest: the hours a squad there early may rest at the mouth before it goes in
+export const PULL = {p: .5, early: .15, rest: 8, late: 16};      // early: the share of their time inside that may still be left when the Company arrives (in before the Company, out after it); rest: the hours a squad there early may rest at the mouth before it goes in; late: the hours after the Company it may still come and follow it in (28 Dec, the user: "yes let them follow", sim/meet.js lateOnes)
 function pullTo(g, q, cands){
   const R = g.realm, T = R.trip; if (!T || T.kind !== 'contract' || T.phase !== 'out' || !T.site || T.quest) return null;
   const cs = cands.find(x => x.id === T.site); if (!cs) return null;
@@ -173,19 +173,19 @@ function pullTo(g, q, cands){
   if (rng(hashSeed('rivpull', (g.clock / HOUR) | 0, R.seed, q.id))() >= PULL.p) return null;
   const travel = Math.max(1, plen(route(baseNode(q), cs.node)) / WALK_PX), oh = nightLegs(travel, hourOfClock(g.clock)).hours, ih = GRADES[cs.grade].floors*.6;
   const inAt = g.clock + oh*HOUR, outAt = inAt + ih*HOUR*(1 - PULL.early);
-  if (!(inAt <= T.end && T.end < outAt)) return null;
+  if (!(inAt <= T.end + PULL.late*HOUR && T.end < outAt)) return null;
   R.rivals.pulled = (R.rivals.pulled || 0) + 1; return cs;
 }
 /* and one of their squads (28 Dec, the user, asked whether some should head for the Company's dungeon too: "yes"). moreOut
    sends them to the work nobody has, so away from the Company, whose walks are too short for most to come after it: a squad
    goes by where the Company is bound next, known while it still rests. Only for work as good as its own pick (no lower a
    grade or level) that keeps it out no longer, from home by the roads like any trip, a rest at the mouth when it is
-   there early, and only when no other guild's party would be inside by then. {s, hold} or null */
+   there early, and only when no other guild's party would be inside by then or following. {s, hold} or null */
 function pullOut(g, q, fits, s, away){
   const R = g.realm, A = companyAim(g), cs = A && fits.find(x => x.id === A.id); if (!cs || cs.grade < s.grade || cs.level < s.level) return null;
   const travel = Math.max(1, plen(route(q.home, cs.node)) / WALK_PX), ih = GRADES[cs.grade].floors*.6, spare = (A.at - g.clock)/HOUR - nightLegs(travel, hourOfClock(g.clock)).hours, hold = Math.max(0, spare - ih/2);
-  if (spare < 0 || hold > PULL.rest || travel*2 + hold + ih > away) return null;
-  if (R.rivals.list.some(o => o.alive && tripsOf(o).some(T => T.site === cs.id && tripIn(T) <= A.at && A.at < tripIn(T) + (T.ih || 0)*HOUR))) return null;
+  if (spare < -PULL.late || hold > PULL.rest || travel*2 + hold + ih > away) return null;
+  if (R.rivals.list.some(o => o.alive && tripsOf(o).some(T => T.site === cs.id && tripIn(T) <= A.at + PULL.late*HOUR && A.at < tripIn(T) + (T.ih || 0)*HOUR))) return null;
   R.rivals.pulledOut = (R.rivals.pulledOut || 0) + 1; return {s: cs, hold};
 }
 /* the dungeon the Company is bound for and when it should be there: on its way, or resting with its next stop chosen, by

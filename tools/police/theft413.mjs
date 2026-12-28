@@ -34,7 +34,7 @@ export async function data(){
     if (!got.every(R => g.realm.feed.some(f => f.text.includes(R.name.replace(/^The /, ''))))) err(`Seed ${seed}: the realm feed did not tell of a piece taken.`);
     const said = new Set(); for (let d = 0; d <= TH.THEFT.lead[1]; d++){ days(advance, 1); for (const f of g.realm.feed) said.add(f.text); }
     for (const R of got){ if (R.state === 'lost') err(`Seed ${seed}: no word of ${R.name} ${TH.THEFT.lead[1] + 1} days after it was taken.`);
-      if (!(R.beats || []).some(b => /^Word reaches the guild/.test(b.text) || /sends? .* back|bought back|takes .* back/.test(b.text))) err(`Seed ${seed}: the lead for ${R.name} is not in its story.`);
+      if (!(R.beats || []).some(b => /^Word reaches the guild/.test(b.text) || /sends? .* back|bought back|buys back|takes .* back/.test(b.text))) err(`Seed ${seed}: the lead for ${R.name} is not in its story.`);
       if (![...said].some(t => /^Word reaches the guild|back to the hall|takes .* back|buys back/.test(t) && t.includes(R.name.replace(/^The /, '')))) err(`Seed ${seed}: the realm feed never told where ${R.name} turned up.`);
       one(g, R, `(seed ${seed}, after its lead)`); }
     note.push(`seed ${seed}: ${got.map(R => R.state).join(', ')}`);
