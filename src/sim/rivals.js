@@ -27,6 +27,7 @@ import { startLoan, LOAN_TUNE } from './loans.js';
 import { postAsk, answerFinder, charterFinder, FINDER } from './finder.js';      // the Party Finder: the old request for a hero is an ask for a hand on a real run (iq-m5-211, D1)      // a hero lent to another guild goes there and back (iq-m5-144; watched through sim/beyond.js)
 import { arcById } from './arcs.js';
 import { feastsAhead } from './places.js';
+import { nameNew } from './names.js';
 import { tripEnds, baseNode, haulHome, rivalCarriersHour, rivalCampsDay } from './rivalcamps.js';      // their forward camps and carriers, by the guild's own rules (14 Dec)
 
 const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
@@ -372,6 +373,7 @@ function rivalsDay(g, r){
   // the dead are forgotten after a while
   if (L.length > 140) R.rivals.list = L.filter(q => q.alive || day - (q.founded || 0) < 60);
   perfDay(g);
+  nameNew(g);
 }
 /* (q may be an ambush's record: {id, banner: {cols}}) */
 function feed(g, text, q, bad){ const R = g.realm; q = q || {}; R.feed.push({day: dayNo(g), text, rival: q.id, col: q.banner ? q.banner.cols[0] : undefined, bad}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); }

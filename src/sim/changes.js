@@ -11,6 +11,7 @@
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
 import { landRivals } from './landrivals.js';      // a guild of its own in each new land
 import { says, mid, earnName } from './squadnames.js';
+import { nameNew } from './names.js';
 import { unendingDay } from './unending.js';
 import { armsDay } from './rivalarms.js';
 import { workDone } from './workuse.js';      // what the guild's town works do in a raid (iq-m5-341)
@@ -171,7 +172,7 @@ const ashApi = g => ({openSite: (g2, k, o) => openSite(g2, k, o), busy: id => bu
 export const cultDue = g => ashDue(g, ashApi(g));
 export function worldDay(g){
   if (!g || !g.realm) return; const D = fixDyn(g), R = g.realm, day = dayNo(g); if (D.lastDay === day) return; D.lastDay = day;
-  syncDyn(g); northDay(g); landRivals(g);
+  syncDyn(g); northDay(g); landRivals(g); nameNew(g);
   moveDay(g);      // Moving the Seat: the month's pay, the masons' day, the rooms raised (sim/newseat.js)
   armsDay(g);      // the six great guilds' own arms in their vaults (iq-m5-353, the Armoury Plan's G13)
   arcDay(g);      // story arcs: new ones, ranks, allies, waiting (sim/arcs.js)
