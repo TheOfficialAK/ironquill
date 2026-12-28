@@ -8105,6 +8105,14 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Saves:** nothing new is needed; a watched hunt keeps its scene on its note (eight kept, as before).
 - **Check:** `tools/police/strength454.mjs` and its canary (a roll in either must be caught).
 
+## The next three harder dungeons (28 Dec, on 455)
+
+- **Where:** the Last Count (High Fells, level 94, under the peaks), the Cradlewood (Deepweald, 96, among living roots) and the Donors' Window (Shatter, 98, a temple of coloured glass): three more rows of `sim/highdungeons.js` with `wits: 3`, last, each on its own spur, unsaid until rank S. Everything 455 built for the first two (the host in ranks, the runner, the pair on the stairs, the master that changes its floor, the talk) is theirs by the same `wits`.
+- **Who:** three families of their own (`folded`, `wicker`, `donor`: they hunt as a pack, mend, split), each with its master, forms, titles, moves and trophy; how each gives way in `sim/cowed.js`; how they wait in `view/lairlife.js`.
+- **Art:** `tools/art/hard456.py`, twelve sprites, front and back, on the second page (its rows unchanged).
+- **Talk:** nine more dungeon exchanges (`talkrun.js` `HARD_FAMS`). **Saves:** nothing new.
+- **Check:** the same as 455's, which reads every late site with `wits` 3.
+
 ## iq-m5-455: the first two harder dungeons (27 Dec, the sim)
 
 - **Where:** the Levy Gate (Cinder Reach, level 90) and the Petitioners' Stair (Frostspine, 92), rows of `sim/highdungeons.js` with `wits: 3`: large, unsaid until rank S like the other Grade VIII ones, the high dungeons' own pay and rest.
