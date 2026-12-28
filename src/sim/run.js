@@ -5400,7 +5400,7 @@ export function newScene(o){
     h.skills = fightSkills(Object.assign({}, p, {cls: p.cls, lv: h.lv})).map((q, j) => Object.assign(skillOf(q.id), {rank: q.rank, rm: rankMul(q.rank), cdT: 2 + j*1.5}));
     h.buffs = []; h.dots = []; if (p.emeritus) emDress(run, h, p); h.mood = p.mood != null ? p.mood : restingMood(h); refresh(run, h); if (p.banner) h.banner = p.banner.slice(0, 2);      /* (banner: another guild's hero on the party's side of a tourney event, in their own colours, 15 Dec) */
     h.hp = Math.max(1, Math.round(h.maxHp*Math.min(1, (o.hpStart || {})[p.name] != null ? o.hpStart[p.name] : 1)));
-    h.x = h.px = st[0] + .3 - Math.floor(i/2)*1.1; h.y = h.py = st[1] + (i % 2 ? .55 : -.55); h.slot = i;
+    h.x = h.px = st[0] + .3 - Math.floor(i/2)*1.1; h.y = h.py = st[1] + (i % 2 ? .55 : -.55); h.slot = i; if (d.spots.file && d.spots.file.length){ const c = d.spots.file[i % d.spots.file.length]; h.x = h.px = c[0]; h.y = h.py = c[1]; }      /* (file: a passage's own cells, where the way in is no open road, sim/delvemap.js) */
     run.heroes.push(h); if (h.fk) run.formOn = true;      /* (a higher form in a scene, iq-m5-319) */
     if (p.ally != null) talGuild(run, h.id, p.ally);      /* (another guild's hunter, for the fight's meter alone: sim/meter.js) */
   });

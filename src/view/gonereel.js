@@ -31,18 +31,18 @@ export function goneList(g, r){ const M = r && r.mark; if (!g || !M) return []; 
   for (const e of bossFights(g).last) if (e.id > M.boss) put('boss', (e.day - .5)*DAY, 100 + (e.great ? 10 : 0), e.sub || title(e.title), e.won ? 'Brought down.' : 'It would not fall.', () => bossTries(e));
   for (const e of beyondList(g)){ const at = e.where || (siteById(e.site) || {}).name; if (e.id <= M.beyond || !at && e.kind !== 'beasthunt') continue;      // (a lent hero's day and a Party Finder run keep the dungeon's id alone)
     if (e.kind === 'finder' || e.kind === 'lend'){ if ((g.realm.loans || []).some(q => q.beyond === e.id && q.phase === 'job')) continue; }      // (still at it: no ending to show yet)
-    if (reelable(e)){ const sq = e.kind === 'squad' && String(e.sub || '').split(' at ')[0], who = sq || ((e.party || [])[0] || {}).name; put('work', e.at, (sq ? 44 : 52) + (e.notice ? 10 : 0) + (e.grade || 1), at, sq ? e.won ? `Cleared by ${mid(sq)}.` : `Too much for ${mid(sq)}.` : `${who}${e.rival ? `, beside ${e.rival}` : ', lent for the day'}.`, seen => workReel(e, g, seen)); }
+    if (reelable(e)){ const sq = e.kind === 'squad' && String(e.sub || '').split(' at ')[0], who = sq || ((e.party || [])[0] || {}).name; put('work', e.at, (sq ? 44 : 52) + (e.notice ? 10 : 0) + (e.grade || 1), at, sq ? e.won ? `Cleared by ${mid(sq)}.` : `Too much for ${mid(sq)}.` : `${who}${e.rival ? `, beside ${e.rival}` : ', lent for the day'}.`, () => workReel(e, g, true)); }
     else put(e.kind, e.at, {rescue: 85, cultraid: 80, allycall: 74, roomhunt: 74}[e.kind] || 66, e.kind === 'rescue' ? `Carried out of ${e.where}` : e.kind === 'cultraid' ? beyondTitle(e).toLowerCase().replace('the cult falls on ', 'The Cult falls on ').replace(String(e.where).toLowerCase(), e.where) : title(beyondTitle(e)), e.kind === 'cultraid' ? e.won ? 'The town is held.' : 'The town burns.' : e.kind === 'rescue' ? null : e.sub || null, () => beyondTries(e)); }
   /* the Company's own contracts, settled by the summary while he was away: the master's fight, as the squads' are staged */
   for (const [i, c] of (r.log || []).entries()){ const s = c.site && siteById(c.site), who = c.who && c.who.length ? c.who : (g.company || {}).members || []; if (!s || c.at == null) continue;
     const e = {id: 'co' + i, kind: 'squad', seed: hashSeed('gone', c.site, c.at) >>> 0, party: snapParty(g, who), lv: Math.max(1, ...who.map(n => (g.heroes[n] || {}).lv || 1)), grade: s.grade, won: !!c.won, land: {terrain: s.terrain}, where: s.name, sub: `The Company at ${s.name}`, site: s.id};
-    if (e.party.length) put('company', c.at, (c.won ? 60 : 68) + (s.grade || 1), s.name, c.won ? 'The Company clears it.' : 'The Company is driven back.', seen => workReel(e, g, seen)); }
+    if (e.party.length) put('company', c.at, (c.won ? 60 : 68) + (s.grade || 1), s.name, c.won ? 'The Company clears it.' : 'The Company is driven back.', () => workReel(e, g, true)); }
   for (const b of ((g.realm.tourney || {}).bouts) || []) if (!b.other && !b.side && b.start > M.at && b.start + b.time <= (g.clock || 0)) put('tourney', b.start, 70 + (b.round === 2 ? 14 : 0), 'The Guild Tourney', b.foe ? `Our four against ${b.foe}.` : null, () => { const c = boutReel(b, null, g).clips.find(q => q.score); return c && {L: [1], o: () => c.o, ok: () => true}; });
   const n = {}, all = L.sort((a, b) => b.s - a.s || b.at - a.at), few = all.filter(q => (n[q.kind] = (n[q.kind] || 0) + 1) <= GONE.same);
   return few.concat(all.filter(q => !few.includes(q))).slice(0, GONE.clips).sort((a, b) => a.at - b.at); }
 
 /* one moment made ready: played out unseen until it ends as it ended, then a fresh one brought to where the clip begins */
-class Prep { constructor(q, seen){ this.q = q; const T = q.tries(seen); if (!T) throw new Error('nothing to stage'); this.T = T; this.i = 0; this.begin(); }
+class Prep { constructor(q){ this.q = q; const T = q.tries(); if (!T) throw new Error('nothing to stage'); this.T = T; this.i = 0; this.begin(); }
   begin(){ this.o = this.T.o(this.T.L[this.i]); if (!this.o) throw new Error('nothing to stage'); this.run = newScene(this.o); this.last = 0; this.n = 0; }
   step(ms){ const t0 = performance.now(); let k = 0;
     while (!this.clip){ const R = this.run;
@@ -53,7 +53,7 @@ class Prep { constructor(q, seen){ this.q = q; const T = q.tries(seen); if (!T) 
       if (++k % 4 === 0 && performance.now() - t0 >= ms) break; }
     return !!this.clip; } }
 /* the reel: its moments one after another. work(ms) a frame; take() the next one, or null while it is being made ready */
-export class GoneReel { constructor(g, r){ this.r = r; this.L = goneList(g, r); this.n = this.L.length; this.i = 0; this.p = null; this.shown = 0; this.seen = new Set(); }
+export class GoneReel { constructor(g, r){ this.r = r; this.L = goneList(g, r); this.n = this.L.length; this.i = 0; this.p = null; this.shown = 0; }
   get left(){ return this.i < this.n; }
-  work(ms){ while (this.left){ try { this.p = this.p || new Prep(this.L[this.i], this.seen); return this.p.step(ms); } catch (e){ this.p = null; this.L.splice(this.i, 1); this.n--; } } return false; }      /* (one that cannot be staged, or never ends as it truly did, is left out) */
-  take(){ const c = this.p && this.p.clip; if (!c) return null; this.p = null; this.i++; this.shown++; this.seen.add(c.o.map); return c; } }
+  work(ms){ while (this.left){ try { this.p = this.p || new Prep(this.L[this.i]); return this.p.step(ms); } catch (e){ this.p = null; this.L.splice(this.i, 1); this.n--; } } return false; }      /* (one that cannot be staged, or never ends as it truly did, is left out) */
+  take(){ const c = this.p && this.p.clip; if (!c) return null; this.p = null; this.i++; this.shown++; return c; } }

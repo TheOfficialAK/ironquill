@@ -8169,6 +8169,7 @@ The user, 28 Dec: "i like 1, 8, 4, 3"; 8 was a one-minute reel of the best scene
 - **Cost:** a moment is made ready in `GONE.ms` milliseconds a frame while he reads the page or the one before plays; one scene is held beside the one on screen.
 - **On screen** (`main.js goneStep`, `goneCam`): near, on those in the fight, his own zoom put back after; no party panel, table or chronicle over it; SKIP goes to the next, 2x and pause as ever.
 - **A raid on the hall** is long and kept whole, so it is no clip: its line on the page has WATCH (the replay, `main.js watchRaid(at, back)`), with BACK TO SINCE YOU LEFT at its foot, and it comes back there by itself when it ends (`raidOver`).
+- **Where it plays:** a contract shown again, here or from its WATCH, plays in that dungeon's own halls (`sim/delvemap.js`): one real room of a floor laid for the place, with its passages, its walls, floor, furniture and light; the sites under the open sky by day and weather. Only the road home after a loss is out of doors.
 - **Check:** `tools/police/gonereel457.mjs` and its canary (a reel that forgets when he left).
 
 ## Big moments (457 or after)
