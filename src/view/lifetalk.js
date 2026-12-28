@@ -15,7 +15,7 @@ import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/lif
 import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { runsOfHero } from '../sim/runcards.js';
 import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
 import { jokeLibrary, JOKE } from '../sim/jokes.js';
-import { mid } from '../sim/squadnames.js';
+import { mid } from '../sim/squadnames.js'; import { ranWith } from '../sim/newtalk.js';
 export { factsOf };
 const FILES = [l1, l2, l3, l4, l5, l6, l7, l8, l9], DAY = 1800, HOUR = 75;
 export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1}};
@@ -35,13 +35,13 @@ const WORLD = {any: () => true, plain: () => true, '@hall': X => X.where === 'ha
   feast: X => !!X.feast, rival: X => !!rivalOf(X), payday: ({g}) => dayOf(g) % 7 === 1, dog: X => !!X.dog, coop: X => !!X.coop, horses: X => !!X.horses, nell: X => !!X.nell, cookhere: X => !!X.nell, three: X => !!X.c,
   'r.trophy': room('trophy'), 'r.chapel': room('chapel'), 'r.forge': room('forge'), 'r.archive': room('archive'), 'r.infirmary': room('infirmary'), 'near.hero': X => !!X.nearHero, cleared: X => !!siteOf(X), room: X => !!SLOT.room(X)};
 const PAIR = {own: X => !lead(X.a) && !lead(X.b) && !(X.c && lead(X.c)), friend: X => bondOf(X.g, X.a, X.b) >= .25, close: X => bondOf(X.g, X.a, X.b) >= .6, odds: X => bondOf(X.g, X.a, X.b) <= -.25,
-  strangers: X => !!H(X.a) && !!H(X.b) && Math.abs(bondOf(X.g, X.a, X.b)) < .08 && !(lead(X.a) && lead(X.b)) && [X.a, X.b].some(p => (daysIn(X.g, p) != null ? daysIn(X.g, p) : 99) <= 14),
+  strangers: X => !!H(X.a) && !!H(X.b) && !(lead(X.a) && lead(X.b)) && [X.a, X.b].some(p => (daysIn(X.g, p) != null ? daysIn(X.g, p) : 99) <= 14) && Math.min(ranWith(X.g, X.a.name), ranWith(X.g, X.b.name)) < 1 && !PAIR.samesquad(X),
   samehome: X => !!X.F.a.home && X.F.a.home === X.F.b.home, samesquad: X => { const q = squadOf(X.g, X.a); return !!q && q === squadOf(X.g, X.b); }, samecls: X => !!H(X.a) && !!H(X.b) && H(X.a).cls === H(X.b).cls,
   coback: X => companyHome(X.g) && (X.C.has('won') || X.C.has('lost')) && [X.a, X.b].some(p => ((X.g.company || {}).members || []).includes(p.name))};
 const KIND = p => p.folk ? 'f' : p.staff ? 's' : 'h', PAIRING = /^([hsfx])\.([hsf])$/;
 const ONE = {home: (X, p, F) => !!F.home && F.home !== X.placeName, kin: (X, p, F) => !!F.kin, sister: (X, p, F) => F.kin === 'sister', brother: (X, p, F) => F.kin === 'brother', nosib: (X, p, F) => !F.kin, sweet: (X, p, F) => !!F.sweetn, single: (X, p, F) => !F.sweetn && !NEVER_WED.has(p.id), old: (X, p, F) => F.old, young: (X, p, F) => F.young,
   pet: (X, p, F) => !!F.pet, critter: (X, p, F) => CRITTER.has(F.fear), founder: (X, p) => lead(p), low: (X, p) => !!H(p) && (H(p).mood || 0) < -.3, high: (X, p) => !!H(p) && (H(p).mood || 0) > .5, hurt: (X, p) => hurt(X.g, p), mended: (X, p) => !!H(p) && !hurt(X.g, p) && (H(p).injuredUntil || 0) > 0 && X.g.clock - H(p).injuredUntil < 1.5*DAY,
-  scar: (X, p) => !!H(p) && (H(p).scars || []).length > 0, gear: (X, p) => (X.g.gearLog || []).some(q => q.to === p.name && X.g.clock - q.at < 1.5*DAY), level: (X, p) => rose(X.g, p), fresh: (X, p) => daysIn(X.g, p) != null && daysIn(X.g, p) <= 4, green: (X, p) => daysIn(X.g, p) != null && daysIn(X.g, p) <= 16, vet: (X, p) => lead(p) && dayOf(X.g) > 40 || (daysIn(X.g, p) || 0) >= 50,
+  scar: (X, p) => !!H(p) && (H(p).scars || []).length > 0, gear: (X, p) => (X.g.gearLog || []).some(q => q.to === p.name && X.g.clock - q.at < 1.5*DAY), level: (X, p) => rose(X.g, p), fresh: (X, p) => daysIn(X.g, p) != null && daysIn(X.g, p) <= 4 && !ranWith(X.g, p.name), green: (X, p) => daysIn(X.g, p) != null && daysIn(X.g, p) <= 16 && ranWith(X.g, p.name) < 3, vet: (X, p) => lead(p) && dayOf(X.g) > 40 || (daysIn(X.g, p) || 0) >= 50,
   friend: (X, p) => !!OWN.friend(X, p), cold: (X, p) => !!OWN.cold(X, p), squad: (X, p) => !!OWN.squad(X, p), chief: (X, p) => !!OWN.chief(X, p), went: (X, p) => !!OWN.went(X, p), weapon: (X, p) => !!OWN.weapon(X, p),
   co: (X, p) => ((X.g.company || {}).members || []).includes(p.name), captain: (X, p) => ((X.g.squads && X.g.squads.list) || []).some(q => q.leader === p.name), solo: (X, p) => !!H(p) && !squadOf(X.g, p) && !((X.g.company || {}).members || []).includes(p.name), out: (X, p) => !!H(p) && runsOfHero(X.g, p.name).length > 0};
 /* a level gained while the game is open: the talk's own memory, never the save */

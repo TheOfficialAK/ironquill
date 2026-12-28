@@ -27,7 +27,7 @@ import { saidLately, VIEW_MEM, voiceFor } from './voices.js';
 import { reactLine, reactExchange, groupLine, HOOK } from './talkhook.js';
 import { EVERY, everydaySay, everydayEx, bare, folkLine, ctxOf } from './everyday.js';      /* everyday small talk (TK, iq-m5-307) */
 import './talklines.js';      // the hook's banks, registered (sim/talklines/*.js)      // talk everywhere: what just happened, by its kind (TK1, iq-m5-307)
-import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
+import { joinStage, isEarly, noteMet, hasMet, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } from './newtalk.js';      // a newcomer's weeks, and a full Company together (iq-m5-147)
 import { FOUNDER_PART } from './classes.js';
 import { washouts } from './roadcross.js';      // the bridges the flood took (iq-m5-216)
 import { growNow, GROW_SAY } from './growtalk.js';
@@ -277,7 +277,7 @@ function exchangeOf(g, name, where, o, rnd){
   // friends' talk (iq-m5-326): two founders' running joke, a newcomer's everyday question, a captain and their squad
   { const gx = friendHurt(g, Object.assign({name, mates: mates.map(m => m.name)}, o)), said = t => saidLately(null, t);
     if (r() < FRIEND_TUNE.pair){ const pj = pairEx([name, ...mates.map(m => m.name)], r, gx, said); if (pj && pj.a === name) return {text: pj.lines[0], by: name, mood: null, fam: 'friends', reply: {name: pj.b, text: pj.lines[1]}, more: pj.lines.slice(2).map((t, i) => ({name: i % 2 ? pj.b : pj.a, text: t}))}; }
-    const nw = [name, ...mates.map(m => m.name)].find(n => joinStage(g, n)), fd = [name, ...mates.map(m => m.name)].find(n => FOUNDER_PART[n]);
+    const nw = [name, ...mates.map(m => m.name)].find(n => isEarly(joinStage(g, n))), fd = [name, ...mates.map(m => m.name)].find(n => FOUNDER_PART[n]);
     if (nw && fd && (name === nw || name === fd) && r() < FRIEND_TUNE.newbie){ const x = newbieEx(r, gx, said); if (x){ const a = x.first === 'N' ? nw : fd, b = a === nw ? fd : nw; if (a === name) return {text: x.lines[0], by: a, mood: null, fam: 'friends', reply: {name: b, text: x.lines[1]}}; } }
     const q = squadOf(g, name); if (q && q.leader === name && canCaptain(g.heroes[name]) && r() < FRIEND_TUNE.squadEx){ const sm = mates.filter(m => (q.members || []).includes(m.name)); if (sm.length){ const x = squadEx(r, gx); if (x && !said(x[0])) return {text: x[0], by: name, mood: null, fam: 'squad', reply: {name: sm[0].name, text: x[1]}, more: x.slice(2).map((t, i) => ({name: i % 2 ? sm[0].name : name, text: t}))}; } }
     if (mates.length >= 4 && r() < FRIEND_TUNE.group){ const gl = groupEx(where, mates.length + 1, r, gx, said); if (gl){ const who = pool.slice(); return {text: gl[0], by: name, mood: null, fam: 'friends', reply: {name: who[0].name, text: gl[1]}, more: gl.slice(2).map((t, i) => ({name: who[(i + 1) % who.length].name, text: t}))}; } } }
@@ -288,22 +288,23 @@ function exchangeOf(g, name, where, o, rnd){
   const [a, b] = c.lines; return {text: a.text, by: a.h.name, mood: c.mood, fam: c.fam, reply: b ? {name: b.h.name, text: b.text} : null};
 }
 /* a newcomer's two-line exchange (sim/newtalk.js NEW_EX): the newcomer opens to a founder, or a founder to the newcomer,
-   by their stage; once bonds grow, the founder they are closest to answers first. Null when none fits or by chance */
-const bondIn = (g, a, b) => ((g && g.bonds) || {})[[a, b].sort().join('|')] || 0;
+   by their stage. Null when none fits or by chance */
 function newcomerExchange(g, name, mates, where, o, r){
   const fresh = (t, v) => !saidLately(null, fill(t, v));
-  const myStage = joinStage(g, name);
-  if (myStage){ const fs = mates.filter(m => FOUNDER_PART[m.name]); if (!fs.length || r() >= JOIN_TUNE.views[myStage]) return null;
+  // (a hello once from each founder, then they talk on: 456)
+  const stageOf = (n, f) => { const s = joinStage(g, n); return s === 'welcome' && hasMet(g, n, f) ? 'settling' : s; };
+  let myStage = joinStage(g, name);
+  if (myStage){ let fs = mates.filter(m => FOUNDER_PART[m.name]); if (myStage === 'welcome'){ const un = fs.filter(m => !hasMet(g, name, m.name)); if (un.length) fs = un; else myStage = 'settling'; } if (!fs.length || r() >= JOIN_TUNE.views[myStage]) return null;
     const v = {new: name, place: o && o.place && placeById(o.place) ? placeById(o.place).name : null};
     const L = (NEW_EX[myStage] || []).filter(e => e[0] === 'N' && e[3].includes(where) && (v.place || !/\{place\}/.test(e[1] + e[2])) && fresh(e[1], v)); if (!L.length) return null;
-    const e = L[Math.floor(r()*L.length)], f = fs.slice().sort((a, b) => bondIn(g, name, b.name) - bondIn(g, name, a.name))[myStage === 'welcome' ? Math.floor(r()*fs.length) : 0];
+    const e = L[Math.floor(r()*L.length)], f = fs[Math.floor(r()*fs.length)]; if (myStage === 'welcome') noteMet(g, name, f.name);
     return {text: fill(e[1], v), by: name, mood: null, fam: 'newcomer', newcomer: myStage, reply: {name: f.name, text: fill(e[2], v)}}; }
   if (!FOUNDER_PART[name]) return null;
   const nm = mates.filter(m => joinStage(g, m.name)); if (!nm.length) return null;
-  const n = nm[Math.floor(r()*nm.length)], st = joinStage(g, n.name); if (r() >= JOIN_TUNE.views[st]) return null;
+  const n = nm[Math.floor(r()*nm.length)], st = stageOf(n.name, name); if (r() >= JOIN_TUNE.views[st]) return null;
   const v = {new: n.name, place: o && o.place && placeById(o.place) ? placeById(o.place).name : null};
   const L = (NEW_EX[st] || []).filter(e => e[0] === 'F' && e[3].includes(where) && (v.place || !/\{place\}/.test(e[1] + e[2])) && fresh(e[1], v)); if (!L.length) return null;
-  const e = L[Math.floor(r()*L.length)];
+  const e = L[Math.floor(r()*L.length)]; if (st === 'welcome') noteMet(g, n.name, name);
   return {text: fill(e[1], v), by: name, mood: null, fam: 'newcomer', newcomer: st, reply: {name: n.name, text: fill(e[2], v)}}; }
 /* a full Company together (five or six there, sim/newtalk.js CHORUS): the speaker opens, then one after another of the
    others answers, each once; {text, by, reply, more: [{name, text}]} */

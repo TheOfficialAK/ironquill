@@ -12,6 +12,7 @@ import { loanOf, loanWhere } from './loans.js';      // a hero lent to another g
 import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
+import { keepRan } from './newtalk.js';      // dungeons side by side, for how they talk (456)
 import { injured, postBound } from './hall.js';
 import { gearFor } from './items.js';
 import { powerAt, GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
@@ -140,6 +141,7 @@ export function promote(g, n, out){
   if (out){ const i = C.members.indexOf(out); if (i < 0) return false; C.members[i] = n; }      // (in a Company not full too: CHANGE on a seat's row)
   else if (C.members.length < seatsFor(g)) C.members.push(n); else return false;
   const left = C.left || (C.left = {}); delete left[n]; if (out) left[out] = n; for (const k of Object.keys(left)) if (!g.heroes[k] || C.members.includes(k)) delete left[k];      // (who took whose place: the hand-over's words)
+  keepRan(g, n);      // the dungeons already behind them with the Company (one swapped back in is no stranger: sim/newtalk.js)
   g.heroes[n].settling = SETTLE.contracts;      // settling in: bonds grow half again faster for a few contracts (sim/people.js)
   g.heroes[n].joined = g.clock || 0;      // when they joined, for a newcomer's own talk over their first weeks (sim/newtalk.js joinStage, iq-m5-147)
   // the journeys follow: the newcomer comes to the Company (not home), the one leaving goes home (not to the Company)

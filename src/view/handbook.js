@@ -305,7 +305,7 @@ export const HANDBOOK = [
     "How close two heroes have grown, in five steps from At odds to Close; every pair starts Neutral.",
     [['bondsGrow', "Bonds grow for everyone: fights side by side in the Company or a squad, days at home, a Finder run, evenings in town. A close squad does a little better."],
      ['bondsWear', "A pair kept apart for a fortnight or more eases slowly back towards Neutral, never all the way; quarrels and grudges wear bonds down."],
-     ['bondsSteps', "Friends help each other first in a fight; two founders Friendly make a newcomer one of the Company."],
+     ['bondsSteps', "Friends help each other first in a fight."],
      ['bondsFilter', "CHOOSE A HERO on the sheet, or SEE ALL on a hero's page, for one hero's bonds."]],
     "THE GUILD'S BONDS: BONDS under SQUADS, HELPERS AND ORDERS on the Guild screen, or BONDS on a hero's page.",
     'bonds'),
