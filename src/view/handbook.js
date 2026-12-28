@@ -361,7 +361,7 @@ export const HANDBOOK = [
     "A great beast's card works wherever the Company is: send the Company, squads, or open a waiting room for other guilds.",
     [['sendSquads', "Pick squads on the card, at home or in the field; they ride there by the roads from where they are. One near the Company rides with it."],
      ['huntRoom', "OPEN A WAITING ROOM, public or by invite: other guilds' parties join for a day, then all set out."],
-     ['huntOdds', "Every party helps, each less than the last; the beast grows with them, and it is never sure."],
+     ['huntOdds', "Their levels, gear and skills beside the beast's strength; every party helps, each less than the last."],
      ['huntsChip', "HUNTS on the realm card: every beast nearest first, hunts posted, Rifts, giants and the last ten fights to watch again."]],
     "HUNTS on the realm card; GUILD, then HUNTS; a beast on the realm map, tapped.",
     'hunts'),

@@ -70,6 +70,10 @@ export function strength(g, names){ let dps = 0, hps = 0, tough = 0;
   for (const n of names){ const h = g.heroes[n], lv = h.lv || 1, kit = starterKit(rng(hashSeed('warkit', n, h.cls, lv)), h.cls, lv), G = Object.assign({}, h.gear || {});
     for (const sl of SLOTS) if (!G[sl]) G[sl] = kit[sl]; const F = heroFight(Object.assign({}, h, {gear: G})); const ns = F.ns || 1; dps += (F.dps || 0)*ns; hps += (F.hps || 0)*ns; tough += (F.tough || 0)*ns; }
   return Math.round(Math.sqrt((dps + hps*.5)*tough)*100)/100; }
+/* how well a hero is fitted out for their level and calling: 1 in what a guild of a high rank usually wears, more for finer
+   gear, a path and better skills, less for a newcomer's */
+const bare = new Map(), asOne = h => ({heroes: {a: h}}), USUAL = 1.9;
+export function fitted1(h){ const cls = h.cls || 'knight', lv = h.lv || 1, k = cls + lv; let b = bare.get(k); if (!b){ b = strength(asOne({cls, lv}), ['a']); bare.set(k, b); } return strength(asOne(Object.assign({}, h, {cls, lv})), ['a'])/b/USUAL; }
 /* why a squad cannot answer now (null: it can, from where it is) */
 export function busyWhy(g, q){ const T = q.trip, t = g.clock || 0;
   if (!T) return q.resting ? 'resting at the hall: its purse is near empty' : q.raidCall ? 'kept home to guard the hall against raiders' : null;

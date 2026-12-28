@@ -9,7 +9,8 @@
    north too; the great beast, the dragon, comes at rank S and is the end game's mark (sim/endgame.js E.bossSlain).
    The Company's first chance (8b): when a beast is within a few days' travel of where the Company rests, a card offers the
    hunt (HUNT IT, HUNT WITH SQUADS, LET IT GO), the Steward's call marked and taken if you are away. Rivals go after a beast
-   only once it has been out about two weeks or after you let it go, and a rival's hunt succeeds about one time in four; a
+   only once it has been out about two weeks or after you let it go, and only guilds that could hold it; their hunt is
+   the same fight the Company would have, by their levels, gear and skills (sim/huntfight.js, iq-m5-454); a
    beast a rival kills comes back later as a new one of its kind that has learned: a little stronger, and harder to hurt
    the way the last fell. A rival never kills the dragon. When you take part there is no cap: the fight is fought on the
    scene engine (sim/run.js, sim/beastfight.js) and you win if you are strong enough.
@@ -79,8 +80,8 @@ export const BEAST = {
   ask: .75,               // days the card waits while you are away before the Steward answers it
   reoffer: 4,             // days before a beast let go (or that got away) can be offered again
   rivalAfter: 14,         // days out before rivals may hunt it (or at once once you let it go)
-  rivalTry: .16,          // a day's chance a guild sets out after it once they may
-  rivalWin: .25,          // a rival's hunt succeeds about one time in four (8b)
+  rivalTry: .11,          // a day's chance a guild sets out after it once they may (.16 until 454, when a hunt was settled by a roll: now it is fought, and beasts fall to others about as often as before)
+  rivalFar: 15,           // and the levels under the beast past which no guild sets out at all: it knows what it could not hold
   farm: .22, village: .06, // a day's chance it burns a farmstead, falls on a village
   squads: 2, most: 12,    // squads called at most, heroes in the fight at most (the Steward's own call, and the card's)
   field: 16,              // heroes in the fight at most when you pick the squads yourself (the beast's card, sim/hunts.js, iq-m5-330)
@@ -188,22 +189,22 @@ function roamDay(g, b, day, r){
     feed(g, `${cap(beastName(b))} leaves ${rgn(b.region)}, travelling towards ${rgn(dest)}. Travellers on that road turn back.`, {beast: b.id}); return; }
   if (day >= b.next){ const H1 = haunt(b.region, r), p = beastPt(g, b); Object.assign(b, {from: p, to: H1.pt, near: H1.near, t0: t, t1: t + .5*DAY, next: day + r.int(BEAST.hop[0], BEAST.hop[1])}); b.trail.push(H1.pt.slice()); if (b.trail.length > 10) b.trail.shift(); }
 }
-/* the realm's other guilds (8b): only after about two weeks, or once you let it go; about one hunt in four brings it down */
+/* the realm's other guilds (8b): only after about two weeks, or once you let it go; their hunts are fought for real (sim/huntfight.js) */
 export const rivalsMay = (g, b) => b.tier !== 'great' && !b.hunted && !b.claim && !b.gate && (b.passed || dayNo(g) - b.born >= BEAST.rivalAfter);
 function rivalDay(g, b, day, r){
   if (!rivalsMay(g, b) || r() >= BEAST.rivalTry) return;
   if (liveBeasts(g).filter(x => x.claim).length >= BEAST.rivals) return;      // at most two rival hunts out at once (9A)
   const L = ((g.realm.rivals || {}).list || []).filter(q => q.alive && !q.cult && (q.heroes || []).length && rankIndex(q.rank || 'F') >= rankIndex(TIERS[b.tier].rank) - 1);
-  if (!L.length) return; const q = r.pick(L);
+  if (!L.length) return; const q = r.pick(L), best = q.heroes.map(h => h.lv || 1).sort((a, c) => c - a).slice(0, 4); if (best.reduce((a, l) => a + l, 0)/best.length < TIERS[b.tier].lv - BEAST.rivalFar) return;
   // the waiting room (iq-m5-291, 8c): from rank D the rival posts its hunt and sets out a day or so later, so the guild may
-  // join it (sim/waitroom.js); settled then by rivalKill, with the same odds when nobody of the guild's comes
-  if (postHunt(g, b, q, r)){ b.tries++; return; }
-  b.tries++; rivalKill(g, b, q, r() < BEAST.rivalWin, day, r); }
+  // join it (sim/waitroom.js); fought then by whoever came, its own four alone when nobody of the guild's does
+  if (postHunt(g, b, q, r)) b.tries++; }
 /* a rival's hunt settled: driven off, or a kill (gone, and its kind back wiser, unless the guild took part: o.helped) */
 export function rivalKill(g, b, q, won, day, r, o){
   o = o || {}; const heroes = (q.heroes || []).slice().sort((a, c) => (c.lv || 1) - (a.lv || 1)).slice(0, 4);
   const lead = heroes[0] || {cls: 'knight'}, nm = beastName(b);
-  if (!o.helped) noteBeyond(g, {kind: 'beasthunt', seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || heroName(rng(hashSeed('rivalhunter', q.name, b.id, i)), h.cls || 'knight', new Set()), cls: h.cls, lv: h.lv || 1})),      /* (their own names, not "Iron Wolves archer": iq-m5-334f; a stream of their own, cosmetic) */
+  if (!o.helped) noteBeyond(g, {kind: 'beasthunt', ...(o.fought || {}),      /* (the very fight, to watch: {o, time}, sim/huntfight.js) */
+    seed: hashSeed('beasthunt', b.id, day) >>> 0, beast: b.kind, rival: q.name, party: heroes.map((h, i) => ({name: h.name || heroName(rng(hashSeed('rivalhunter', q.name, b.id, i)), h.cls || 'knight', new Set()), cls: h.cls, lv: h.lv || 1})),      /* (their own names, not "Iron Wolves archer": iq-m5-334f; a stream of their own, cosmetic) */
     lv: TIERS[b.tier].lv, grade: TIERS[b.tier].grade, won, land: {terrain: 'farm', region: b.region}, where: (placeById(b.near) || {}).name || rgn(b.region), sub: `${q.name} hunt ${KINDS[b.kind].name}`,
     line: won ? `${q.name} brought down ${KINDS[b.kind].name}.` : `${q.name} went after ${KINDS[b.kind].name} and were driven off.`});
   if (!won){ const t = `${q.name} went after ${KINDS[b.kind].name} near ${(placeById(b.near) || {}).name || 'the roads'} and were driven off, carrying their wounded.`; rivalDeed(g, q, t, false); feed(g, t, {beast: b.id}); logB(g, t); return; }
@@ -550,7 +551,7 @@ export const BEAST_TIPS = {
     how: 'Raise the guild\'s rank to meet the stronger tiers; level the Company and call squads for the elder beasts; Ashgrave is met in the Ashfall War.', page: 'beasts'},
   beastHunt: {title: 'The hunt', forWhat: 'How a beast is brought down: a real journey, then one great fight with whoever you called.', what: 'The Company travels to the village nearest the beast, the squads it called ride out from the hall to meet it there, and the fight is played on a battlefield of the beast\'s own country.',
     how: 'Answer the card with HUNT IT or HUNT WITH SQUADS. Watch it from the realm map or the Company\'s card while it plays. If the fight turns, the Company falls back; the beast heals and remembers.', page: 'beasts'},
-  beastRivals: {title: 'Other guilds\' hunts', forWhat: 'Why to act while the first chance is yours: a beast left alone may fall to another guild.', what: 'Other guilds go after a beast only once it has roamed about two weeks, or after you let it go, and bring it down about one time in four. One that falls to a rival comes back later as another of its kind that has learned.',
+  beastRivals: {title: 'Other guilds\' hunts', forWhat: 'Why to act while the first chance is yours: a beast left alone may fall to another guild.', what: 'Other guilds go after a beast only once it has roamed about two weeks, or after you let it go, and only guilds near its strength try. Their hunt is a real fight, won or lost by their levels, gear and skills. One that falls to a rival comes back later as another of its kind that has learned.',
     how: 'Hunt a beast while the guild has the first chance at it. Watch a rival\'s hunt from the realm card\'s WATCH chip. The dragon never falls to a rival.', page: 'beasts'},
   beastPrize: {title: 'A beast\'s prize', forWhat: 'What a kill is worth to the guild, without shortening its road to the end.', what: 'A great trophy for the hall, one piece in the legendary band named for the beast, a deed, a line in the Hall of Fame, and the thanks of every town in its region. Its renown is like a strong contract\'s, for at most two kills a fortnight.',
     how: 'Bring the beast down. The piece goes into the Company\'s pack, or the stash at the hall.', page: 'beasts'},
