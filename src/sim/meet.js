@@ -339,7 +339,7 @@ export function meetSettle(g, R, siteName, touchRival, feedPush){
     turn: M.beaten ? `Turned on the «G» in ${siteName}, and were beaten and robbed.` : M.robbed ? `Turned on the «G» in ${siteName}, and robbed them.` : `Turned on the «G» in ${siteName}.`})[k];
   if (q && M.joint) jointDone(g, q, siteName, !!R.won);      // a joint run shared (iq-m5-291): the pact warmed, the record
   if (q){ touchRival(g, q, D, 'dungeon', text);
-    const T = tripsOf(q).find(x => M.pid && x.pid === M.pid) || q.trip; if (T && T.site && ['back', 'robbed', 'beaten'].includes(M.end)) T.lost = true;      // their own trip ends the way their day in here went (sim/rivals.js finishTrip)
+    const T = M.pid ? tripsOf(q).find(x => x.pid === M.pid) : q.trip; if (T && T.site && ['back', 'robbed', 'beaten'].includes(M.end)) T.lost = true;      // their own trip ends the way their day in here went (sim/rivals.js finishTrip)
     if (M.beaten || M.robbed || (raced != null && M.contested) || M.carried || (k === 'ask' && M.helped) || M.joined) rivalSays(g, q, D > 0 ? 'met_good' : 'met_bad', {site: siteName}, rng(hashSeed('metwall', q.id, g.clock | 0))); }
   const who = M.who === 'rival' ? the(M.name) : `${M.name}, a treasure hunter,`;
   const end = {back: ' They turned back before the end.', beaten: M.carried ? ' The master beat them; the Company carried them out.' : ' The master beat them.'}[M.end] || '';
