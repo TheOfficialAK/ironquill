@@ -8109,7 +8109,7 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 
 - **Why:** a host of forty bunched into one pile where nobody could be told apart.
 - **Coming round:** the ends of the first rank spread out past the party, and each rank called after it goes round by the side the last one did not (`harder.js comeRound`, `wingStep`): blades close, those who reach farther out. A blow, a taunt, a hero near by or its time turns it in; a hall too narrow gives no way round.
-- **Room at the front:** once three blades are on a hero, the next stand off in a loose ring and step in as one falls (`ringPlace`).
+- **Room at the front:** once three blades are on a hero, the next stand off in a loose ring and step in as one falls (`ringPlace`). With the hall as full as it may be, whoever a hero walks up to changes places with one who stands farther off; an archer or caster of a host turns on a hero in its way, and looses where it stands when it has no room to step back.
 - **Difficulty:** as many awake as before (24, 30 at the very most, now held even when a blow wakes one more); nobody hits harder. Measured in six of the seven halls on four seeds: about level in most, a longer fight in two.
 - **Talk:** a sixth fight moment, `hostFlank`, in every voice, and the chronicle says which way a rank came. **Saves:** nothing new. **Pace:** the host's pay is unchanged.
 - **Check:** `tools/police/harder455.mjs` (both sides used, nobody going round for ever) and its canary.
