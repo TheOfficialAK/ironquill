@@ -8125,3 +8125,9 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 
 ## A big stash's list worked out at once (28 Dec)
 - `view/gearlists.js stashGroups` asked the whole guild about every piece each time the list was made anew (every twentieth second of the clock while THE STASH is open): 120 pieces and 55 heroes took some 85 ms here. The Steward's own plan (`gearfirst.js planNow`, 2 ms) already names the hero, so only that hero is weighed: 2.5 ms, the same groups, order and gains. Nothing had to be spread out. Held by `data:gear G1`.
+
+## The realm map at rest and dragged (28 Dec)
+- **Standing still on a full chip** the map painted a piece ahead, was over the chip's ceiling, let one go, and after `CHUNK_GPU.lean` (8 s) did it again for ever: measured in the browser, 8 pieces and 549 ms of painting in 40 s of a map nobody touched. Now nothing is painted ahead after the ceiling until the map is moved `CHUNK_GPU.move` pixels (`realmmap.js movedOn`): none in 40 s. Below the ceiling, and in every pan, as before.
+- **The frame check** read that 8 s pause as the first drawing done and counted the piece after it as churn (42.7 against 40, once). `tools/sceneframe.cjs` waits the pause out; the limit is as it was.
+- **Dragged:** the Steward's next stop was worked out two or three times a frame and the quest marks once, a fifth of the map's work. `view/nextstop.js previewSoon`, `marksSoon` read them four times a second, and at once when the journey, your pick, the pursued quest, the Charter or the Company changes. The map's own traffic finds its place on its road from lengths added up once (`onWay`, the same to the last figure).
+- **Check:** `tools/police/realmholes292.mjs rest` and its canary.

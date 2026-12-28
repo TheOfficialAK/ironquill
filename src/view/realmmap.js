@@ -491,6 +491,13 @@ const ROUTE = {co: 'rgba(242,197,94,.95)', sq: 'rgba(150,200,255,.95)', every: 3
 function wayAhead(p, f){ if (!p || p.length < 2) return null; const here = along(p, f), L = pathLenOf(p)*Math.max(0, Math.min(1, f)); let acc = 0, i = 1;
   for (; i < p.length; i++){ const sg = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (acc + sg >= L) break; acc += sg; }
   return [[here[0], here[1]], ...p.slice(i)]; }
+/* where a cart, a boat or a ship is on its way: sim/realm.js along to the last figure, the way's lengths added up once (28 Dec:
+   every cart's whole road was measured twice over, twice a frame, a fourteenth of a dragged map's work). Only for ways that
+   are never changed once made (the map's own traffic) */
+const WAYS = new WeakMap();
+export function onWay(p, f){ let A = WAYS.get(p); if (!A){ A = new Float64Array(p.length); for (let i = 1; i < p.length; i++) A[i] = A[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); WAYS.set(p, A); }
+  const n = p.length - 1, L = A[n]*Math.max(0, Math.min(1, f)); let a = 1, b = n; while (a < b){ const m = (a + b) >> 1; if (A[m] >= L) b = m; else a = m + 1; }
+  if (n < 1 || A[a] < L) return [p[n][0], p[n][1], 0, 0]; const u = p[a - 1], v = p[a], s = Math.hypot(v[0] - u[0], v[1] - u[1]), k = s ? (L - A[a - 1])/s : 0; return [u[0] + (v[0] - u[0])*k, u[1] + (v[1] - u[1])*k, v[0] - u[0], v[1] - u[1]]; }
 const pathLenOf = p => { let a = 0; for (let i = 1; i < p.length; i++) a += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return a; };      /* chunks kept painted: at least this many, and never fewer than those in view and a margin */
 /* the lushness pass's odds (iq-m5-195): a windmill in a chunk, a ruin in a 96-pixel cell, an upland block walled, a
    field bound's gateway, a gap in a run, a farm's well, a herd or a hare or a heron in a 48-pixel cell; on: false leaves
@@ -1812,7 +1819,7 @@ export class RealmMap {
     // the realism engine's crowd budget: only so many travellers on screen at once (about four groups by day and two by
     // night for a phone's view, more when zoomed out), the same ones kept from frame to frame, so the roads look used,
     // not busy as a fair (the user, 28 Oct)
-    const area = Math.max(1, Math.min(3, (vw*vh)/(400*560))), crowd = Math.round((lit ? 2 : 4)*area), onScreen = this.carts.filter(cv => { const [wx, wy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); return !(x < -40 || x > vw + 40 || y < -30 || y > vh + 30); });
+    const area = Math.max(1, Math.min(3, (vw*vh)/(400*560))), crowd = Math.round((lit ? 2 : 4)*area), onScreen = this.carts.filter(cv => { const [wx, wy] = onWay(cv.pts, cv.f), [x, y] = S(wx, wy); return !(x < -40 || x > vw + 40 || y < -30 || y > vh + 30); });
     // the guild's couriers, the recruits walking to the hall and the camp's messenger are travellers too: they come out of
     // the same budget (iq-m5-035), at least one shown when any is on screen
     // and the household's helpers on their errands (sim/household.js): every errand a journey on the roads
@@ -1858,7 +1865,7 @@ export class RealmMap {
       else { const b = loanAt(Object.assign(Object.create(g), {clock: (g.clock || 0) + 300}), q).pt || a; putPerson(c, lk, x, y, b[0] - a[0] || 1, b[1] - a[1], t, q.id*3, rainy ? {rain: true} : lit ? {hold: 'lantern'} : null, lit ? lamps : null, false); }
       unitHit(this, x, y, {k: 'loan', id: q.id});
       this.labels.push({unit: true, own: true, x, y: y - 22, text: `${q.name.toUpperCase()} · ${q.phase === 'job' || q.phase === 'wait' ? 'WITH ' + String(q.guild).toUpperCase() : q.phase === 'out' ? (q.kind === 'finder' ? 'ON A RUN' : 'LENT OUT') : q.kind === 'finder' && q.comp ? 'TO THE COMPANY' : 'GOING HOME'}`, col: A.GUILD[1]}); }      // (a finder run, iq-m5-211: waiting at the mouth is drawn as at work, and one of the Company goes back to it)
-    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = along(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : stepFr('t' + cv.ph, x, y, t, STEP_C.h), k = cv.kind, v = cv.v;
+    for (const cv of this.carts){ if (!shown.has(cv)) continue; const [wx, wy, dx, dy] = onWay(cv.pts, cv.f), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -30 || y > vh + 30) continue; const fl = dx - dy < 0, fr = cv.camp ? 0 : stepFr('t' + cv.ph, x, y, t, STEP_C.h), k = cv.kind, v = cv.v;
       unitHit(this, x, y, {k: 'travellers', kind: k, n: cv.n || 1, to: cv.pts[cv.pts.length - 1], from: cv.pts[0]});      // tap them for who they are (the user's point 11)
       if (cv.camp && k !== 'coach' && k !== 'cart'){ const lk = k === 'merchant' ? 'merchant' : k === 'pilgrims' ? 'pilgrim' : k === 'rider' ? 'scout' : 'drover', n = k === 'mules' || k === 'drover' || k === 'rider' ? 1 : cv.n;
         roadCamp(c, S, wx, wy, dx, dy, Array.from({length: n}, (_, i) => `${lk}|||${(v + i) % 6}`), t, cv.ph, lit ? lamps : null, k === 'mules' ? Math.min(2, cv.n) : k === 'drover' ? 1 : 0, sleepy); continue; }
@@ -1879,7 +1886,7 @@ export class RealmMap {
       drawFile(c, S, cv.pts, cv.f, cv.L, items, t, cv.ph, lit ? lamps : null, 7); }
     // riverboats and their wakes, the ferries on their ropes, ships under sail along the coast
     const shelterNow = !!weatherAt(g).shelter;      /* (riding out a storm: barely under way, as the boats' own clocks have it) */
-    for (const b of this.boats){ const [wx, wy, ddx, ddy] = along(b.pts, b.f), L = Math.hypot(ddx, ddy) || 1, px2 = wx - ddy/L*b.side, py2 = wy + ddx/L*b.side, [x, y] = S(px2, py2); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 10) continue;
+    for (const b of this.boats){ const [wx, wy, ddx, ddy] = onWay(b.pts, b.f), L = Math.hypot(ddx, ddy) || 1, px2 = wx - ddy/L*b.side, py2 = wy + ddx/L*b.side, [x, y] = S(px2, py2); if (x < -20 || x > vw + 20 || y < -30 || y > vh + 10) continue;
       const up = b.down === false, k = b.wait > 0 ? 0 : (shelterNow ? .15 : 1)*(up ? WAKE_K.up : WAKE_K.down), sp = A.vessel('riverboat', b.v, A.headOf(ddx, ddy), up && k > 0), bob = Math.round(Math.sin(t*2 + b.v)*.6);      // (as fast as it goes: the wake and the crew by its own speed, view/wakeart.js, iq-m5-335g)
       drawWake(c, S, px2, py2, ddx, ddy, 'riverboat', k, t, b.v);
       c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); drawCrew(c, S, px2, py2, ddx, ddy, 'riverboat', k, t, b.v, k > 0 ? (up ? 'pole' : 'sweep') : null, bob); }
@@ -1900,7 +1907,7 @@ export class RealmMap {
         if (!fe._hut) fe._hut = A.house(5, 4, 6, 4, {wall: 'timber', roof: 'brown', chimney: true}, 31); const sp = fe._hut; castOn(c, sp, x, y); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
         for (const [e, sg] of [[fe.a, 1], [fe.b, -1]]){ const [bx, by] = S(e[0] - fe.ux*sg*1.2 + nx*3.2*sd, e[1] - fe.uy*sg*1.2 + ny*3.2*sd); c.fillStyle = P.out; c.fillRect(bx - 1, by - 6, 3, 1); c.fillRect(bx - 1, by - 5, 1, 5); c.fillRect(bx + 1, by - 5, 1, 5); c.fillStyle = '#d8a83a'; c.fillRect(bx, by - 5, 1, 2); c.fillStyle = '#7a5a3a'; c.fillRect(bx - 1, by - 7, 3, 1); } }
       { const N = ferryName(fe); unitHit(this, rx, ry, {k: 'ferry', name: N.name, river: N.river}); } }
-    for (const sh of this.sail){ const [lx, ly, ddx, ddy] = along(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
+    for (const sh of this.sail){ const [lx, ly, ddx, ddy] = onWay(sh.pts, sh.f), [wx, wy] = seaward(lx, ly), [x, y] = S(wx, wy); if (x < -40 || x > vw + 40 || y < -50 || y > vh + 10) continue;
       if (Wd.kindAt(wx, wy) !== 'sea' && !Wd.onRiver(wx, wy, 2)) continue;      // a lane's stretch over land (until the lanes keep to the water) shows no ship
       const kd = sh.big ? 'carrack' : 'cog', ks = shelterNow ? WAKE_K.ship*.2 : WAKE_K.ship, sp = A.vessel(kd, sh.v, A.headOf(ddx, ddy)), bob = Math.round(Math.sin(t*1.4 + sh.v)); drawWake(c, S, wx, wy, ddx, ddy, kd, ks, t, sh.v); c.drawImage(sp.c, x - sp.ax, y - sp.ay + bob); drawCrew(c, S, wx, wy, ddx, ddy, kd, ks, t, sh.v, null, bob);
       if (sh.name){ this.labels.push({unit: true, x, y: y - sp.ay - 6, text: sh.name.toUpperCase(), col: '#e8e2f2'}); unitHit(this, x, y, {k: 'ship', name: sh.name, big: !!sh.big}); } }

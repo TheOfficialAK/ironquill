@@ -70,6 +70,9 @@ export async function rest(old = false){
     if (J(N.previewSoon(g)) !== J(C.stewardPreview(g)) || J(N.marksSoon(g)) !== J(Q.questMarks(g))) err('The realm map\'s next stop or quest marks are not the Steward\'s and the quest book\'s own.', 'src/view/nextstop.js');
     const a = N.previewSoon(g); if (!a) err('The Steward names no next stop for a new guild at home: the check has nothing to compare.', 'tools/police/realmholes292.mjs rest'); if (N.previewSoon(g) !== a) err('The realm map\'s next stop is worked out again every frame.', 'src/view/nextstop.js soon');
     g.realm.trip.place = 'greywater'; if (N.previewSoon(g) === a) err('The realm map\'s next stop is not read again when the journey changes.', 'src/view/nextstop.js soon');
+    { const { along } = await import('../../src/sim/realm.js'); let r = 7, n = 0; const u = () => (r = r*16807 % 2147483647)/2147483647;
+      for (let i = 0; i < 400; i++){ const p = Array.from({length: 1 + Math.floor(u()*60)}, () => [u()*4000, u()*4000]); if (p.length > 4) p[3] = p[2].slice(); for (const f of [0, 1, -.1, 1.2, u(), u(), u()]) if (J(M.onWay(p, f)) !== J(along(p, f))) n++; }
+      if (n) err(`A cart, a boat or a ship on the realm map stands elsewhere than its own road says (${n} of 2,800 places).`, 'src/view/realmmap.js onWay'); }
     if (!out.length) out.push(F('info', 'world', 'The realm map at rest paints nothing ahead on a full chip, and paints ahead again once moved.', 'src/view/realmmap.js'));
     return out; } finally { undo(); } }
 
