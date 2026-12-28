@@ -58,7 +58,7 @@ export async function data(){
   for (const n of ['hk_fair_m', 'hc_guardian']) if (RD.familyOf([n]) !== 'hero') out.push(F('error', 'heroes', `A hero drawn from "${n}" first would not move on the heroes' rig.`, 'src/view/rigdata.js familyOf'));
   // floor loot: the view lays down what the sim leaves on the floor
   const FL = read('src/view/floorloot.js'), RJ = read('src/sim/run.js');
-  for (const r of ['rar', 'epi', 'leg', 'anc']) if (!new RegExp(`\\b${r}: 1`).test(FL)) out.push(F('error', 'heroes', `A ${r} piece is not laid on the floor by the view.`, 'src/view/floorloot.js FLOOR_RAR'));
+  for (const r of ['rar', 'epi', 'exa', 'leg', 'anc']) if (!new RegExp(`\\b${r}: 1`).test(FL)) out.push(F('error', 'heroes', `A ${r} piece is not laid on the floor by the view.`, 'src/view/floorloot.js FLOOR_RAR'));
   if (!/run\.drops\.push/.test(RJ)) out.push(F('error', 'heroes', 'The sim no longer leaves anything on the floor.', 'src/sim/run.js dropAt'));
   // lights from units come from what they hold
   const W = read('src/view/world.js'); for (const [k, re] of [['the party\'s light', /H && H\.src \? H\.src/], ['a spell\'s light', /tip = H && H\.hold\.tip/], ['a weapon\'s glow', /m = H && H\.hold\.mid/], ['the bearer\'s torch or lantern', /drawTorch : drawLantern/]])

@@ -47,7 +47,7 @@ export async function sim(){
     if (S.refitWhy(g, worn, 'leather') == null) err('A refit went ahead on a piece that was not in the stash.', at + ' refitWhy');
     g.sets.seals.oath = 3; const h = g.heroes[byCls(g, 'paladin') || br]; h.lv = 60; const lv = h.lv, p0 = worn.power, why = S.renewWhy(g, worn, null);
     if (why) err(`A piece twenty levels behind could not be renewed: ${why}`, at + ' renewWhy');
-    else { S.renewPiece(g, worn, null, 'you'); const cap = R.powerCap(lv); if (worn.power > cap) err('A renewed piece went past what its wearer can wear.', at + ' renewPiece');
+    else { S.renewPiece(g, worn, null, 'you'); const cap = R.powerCap(lv, worn.rar); if (worn.power > cap) err('A renewed piece went past what its wearer can wear.', at + ' renewPiece');
       if (!(worn.power > p0) || worn.power !== Math.min(cap, I.renewPower(lv, 'leg'))) err('A renewed piece is not a fresh find at its wearer\'s level.', at + ' renewPiece');
       if (!S.renewWhy(g, worn, null)) err('A piece renewed once could be renewed again at once.', at + ' renewWhy'); } }
   // the forge's piece as chosen

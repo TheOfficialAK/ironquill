@@ -184,8 +184,8 @@ function candleFlame(g, sx, sy, ww, now, seed){ const fl = Math.sin(now*11 + see
 const smoothK = x => x <= 0 ? 0 : x >= 1 ? 1 : x*x*(3 - 2*x);      // an eased step from 0 to 1 (iq-m5-094)
 export const DEAD_FADE = 1.2, DEAD_GONE = 99;      /* (a fallen foe fades over DEAD_FADE seconds; one the view never saw fall counts as long faded, WorldView.fadeOf) */
 const TW = 16, TH = 8, WALL = 44, EMBER_H = 10;      // EMBER_H: hours a burned house's embers glow
-const RG = {anc: '255,207,90', leg: '243,154,72', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
-const RCOL = {anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+const RG = {anc: '255,207,90', leg: '243,154,72', exa: '240,112,143', epi: '199,104,236', rar: '90,160,240', unc: '111,195,90', com: '190,184,204'};
+const RCOL = {anc: '#ffcf5a', leg: '#f39a48', exa: '#f0708f', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
 
 
 /* what a hero looks like from their gear (view/gearart.js): body by the chest's rarity, helm, armour by tier, off-hand and
@@ -885,7 +885,7 @@ export class WorldView {
       { const pw = textWidth(l.it.name || '') + 14; if (shut(x - pw/2, y, pw, 12)) continue; }
       const b = drawLootPlate(g, T, textWidth, l.it, x, y); keep.push(b); rec('loot plate', b.x, b.y, b.w, b.h, l.it.name); this.tagHits.push({id: 'drop:' + (l.it.id || 0), it: l.it, x: b.x, y: b.y, w: b.w, h: b.h}); }
     for (const l of this.labels) if (l.kind === 'call'){ const a = l.age, x = Math.round(l.x*k), y = Math.round(l.y*k) - 40 - Math.round(a*10); if (this.minLabelY && y < this.minLabelY) continue;
-      const word = callOf(l.it), col = l.it.set ? '#4fd0b0' : l.it.rar === 'anc' ? '#ffcf5a' : '#f39a48', al = a < .15 ? a/.15 : a > CALL_T - .5 ? Math.max(0, (CALL_T - a)/.5) : 1;
+      const word = callOf(l.it), col = l.it.set ? '#4fd0b0' : l.it.rar === 'anc' ? '#ffcf5a' : l.it.rar === 'exa' ? '#f0708f' : '#f39a48', al = a < .15 ? a/.15 : a > CALL_T - .5 ? Math.max(0, (CALL_T - a)/.5) : 1;
       g.save(); g.globalAlpha = al; big(g, word, x, y, col, 'center'); g.restore(); }
     for (const l of this.labels) if (l.kind === 'roll'){
       const tw = textWidth(l.text) + 16, th = 11; let bx = Math.max(2, Math.min(W - tw - 2, Math.round(l.x*k - tw/2))), by = Math.round(l.y*k) - 18;
@@ -1573,7 +1573,7 @@ export class WorldView {
     const SD = this.seenDrops || (this.seenDrops = new WeakSet()); for (const dr of run.drops) if (!dr.taken){ const seenNow = !vis || vis[Math.floor(dr.y)*d.W + Math.floor(dr.x)];
       if (!SD.has(dr) && CALL[dr.rar] && seenNow) (this.calls = this.calls || []).push({it: dr, x: dr.x, y: dr.y, t0: now});      // the call over a legendary or ancestral piece as it falls (iq-m5-158)
       SD.add(dr); const [x, y] = S(dr.x, dr.y); add(dr.x + dr.y, () => drawFloorItem(g, dr, x, y, now));
-      if (seenNow){ if (dr.rar === 'epi' || dr.rar === 'leg' || dr.rar === 'anc') this.labels.push({kind: 'loot', x, y: y + 4, it: dr}); this.labels.push({kind: 'drop', x, y, it: dr}); } }      // its plate, and a tap on it opens its card      // laid on the ground, glowing (view/floorloot.js)
+      if (seenNow){ if (dr.rar === 'epi' || dr.rar === 'exa' || dr.rar === 'leg' || dr.rar === 'anc') this.labels.push({kind: 'loot', x, y: y + 4, it: dr}); this.labels.push({kind: 'drop', x, y, it: dr}); } }      // its plate, and a tap on it opens its card      // laid on the ground, glowing (view/floorloot.js)
     // relics on their podiums in the hall, glowing
     for (const rl of run.relics || []){ const [x, y] = S(rl.x, rl.y); add(rl.x + rl.y, () => { spr(g, 'pedestal_e', x, y + 6); if (rl.taken) drawGapPlate(g, x, y); else drawRelic(g, rl.id, x, y - 18, now); }); }      // (a relic carried off: its podium empty, a plate on it, iq-m5-403)
     // a raid on the trophy hall (iq-m5-403, view/raidload.js): its door, the heads on their stand, a relic's empty podium, and

@@ -4,8 +4,8 @@
 //   data   affixes: every roll inside its tier's range, a top roll about one in ten, small values with a decimal; the ten
 //          fight affixes each in a slot's pool, with a tip (a HOW, a page) and a mark on the card; the skill-tied table
 //          the same as sim/skills.js; the bases' new traits with words, names, numbers and tips, damage a second within
-//          5% across each calling's off-hand pieces; the boss match: a master meets the expected kit and half the gap,
-//          never more than BOSS_KIT.cap from the party's own; a test run without a site keeps the old match; the
+//          5% across each calling's off-hand pieces; a master's strength is its own, whoever comes (453),
+//          a test run without a site keeps the old match; the
 //          Steward fits by the card's numbers (a piece the older reckoning likes but that lowers the seat's number is
 //          left; a clear gain is fitted and the feed names it); old saves' pieces keep their affixes as they were
 //   live   a contract with the fight affixes on every hero: each one acts and leaves its cue (the finisher's spark,
@@ -23,7 +23,7 @@ export async function data(){
   const T = await imp('src/view/tips.js'), SK = await imp('src/sim/skills.js'), G = await imp('src/sim/guild.js'), SV = await imp('src/sim/save.js');
   // ranges and top rolls
   { const r = Rg.rng(1702); let n = 0, outside = 0, top = 0, ranged = 0;
-    for (let i = 0; i < 3000; i++){ const it = I.makeItem(r, 5 + i % 90, i % 4, ['unc', 'rar', 'epi', 'leg', 'anc'][i % 5]);
+    for (let i = 0; i < 3000; i++){ const it = I.makeItem(r, 5 + i % 90, i % 4, ['unc', 'rar', 'epi', 'exa', 'leg', 'anc'][i % 6]);
       for (const a of it.affixes){ n++; const R = I.affixRange(a); if (!R) continue; ranged++; if (a.v < R[0] - .0011 || a.v > R[1] + .0011) outside++; if (I.topRoll(a)) top++; } }
     if (outside) out.push(F('error', A, `${outside} of ${ranged} rolled affixes lie outside their tier's range.`, at + ' affixRange'));
     const k = top/ranged; if (k < .06 || k > .15) out.push(F('error', A, `${(k*100).toFixed(1)}% of affixes are top rolls; the top tenth of the range should give about 10%.`, at + ' topRoll'));
@@ -48,18 +48,11 @@ export async function data(){
       if (v.length < 2) continue; const mx = Math.max(...v.map(q => q[1])), mn = Math.min(...v.map(q => q[1])), k = mx/mn - 1; sp.push(`${cls} ${(k*100).toFixed(1)}%`);
       if (k > .05 + 1e-9) out.push(F('error', A, `${cls}: damage a second differs by ${(k*100).toFixed(1)}% across the off-hand pieces (${v.map(([b, d]) => b + ' ' + d.toFixed(1)).join(', ')}).`, 'src/sim/bases.js')); }
     out.push(F('info', A, `Damage a second across each calling's off-hand pieces: ${sp.join(', ')}.`, 'src/sim/bases.js')); }
-  // the boss match: the expected kit and half the gap, capped; a test run keeps the old match
-  { const mk = (boost, level) => Run.newRun({seed: 1704, level: level, grade: 5, floors: 1, gearBoost: boost});
-    const S = Run.BOSS_KIT, hp = run => { const f = run.foes.find(q => q.boss || q.kit); return f ? f.maxHp : 0; };
-    const rows = [];
-    for (const b of [.8, 1, 1.25, 1.6]){ const on = mk(b, 50); S.on = false; const off = mk(b, 50); S.on = true; const K = Run.kitRead(on), E = Run.expectedKit(5);
-      const ratio = hp(on)/hp(off), want = Math.max(1/(1 + S.cap), Math.min(1 + S.cap, (E.off + S.half*(K.off - E.off))/K.off)), skill = 1;
-      rows.push(`kit ${K.off.toFixed(2)} (expected ${E.off.toFixed(2)}): master's health ${(ratio*100).toFixed(0)}% of a full match`);
-      if (Math.abs(ratio - Math.pow(want, 1.35)*skill) > .03) out.push(F('error', A, `A master's health is ${(ratio*100).toFixed(1)}% of a full match for a kit of ${K.off.toFixed(2)} against the expected ${E.off.toFixed(2)}; the rule gives ${(Math.pow(want, 1.35)*100).toFixed(1)}%.`, 'src/sim/run.js partyStrength'));
-      if (ratio > Math.pow(1 + S.cap, 1.35) + .01 || ratio < Math.pow(1/(1 + S.cap), 1.35) - .01) out.push(F('error', A, `A master's match moved past its cap (${(ratio*100).toFixed(0)}% of a full match).`, 'src/sim/run.js BOSS_KIT')); }
-    out.push(F('info', A, rows.join('; ') + '.', 'src/sim/run.js partyStrength'));
-    const t0 = Run.newRun({seed: 1705, floors: 1, gearBoost: 1.4}); S.on = false; const t1 = Run.newRun({seed: 1705, floors: 1, gearBoost: 1.4}); S.on = true;
-    if (hp(t0) !== hp(t1)) out.push(F('error', A, 'A test run without a site matched its master differently: test runs keep the M1 tuning.', 'src/sim/run.js kitMatch')); }
+  // a master's strength is its own (453, the user: "it's all about gear and stats"): the same whoever comes; a test run without a site still matches the party
+  { const mk = (boost, level) => Run.newRun({seed: 1704, level, grade: 5, floors: 1, gearBoost: boost}), hp = run => { const f = run.foes.find(q => q.boss || q.kit); return f ? f.maxHp : 0; };
+    const A1 = mk(.8, 50), B1 = mk(1.6, 50); if (!hp(A1) || hp(A1) !== hp(B1)) out.push(F('error', A, `A master grew with the party's kit (${hp(A1)} against a poor one, ${hp(B1)} against a fine one).`, 'src/sim/run.js foeStrength'));
+    if (!(Run.partyKit(B1).off > Run.partyKit(A1).off*1.5)) out.push(F('error', A, 'A finer kit does not read finer.', 'src/sim/run.js partyKit'));
+    const t0 = hp(Run.newRun({seed: 1705, floors: 1})), t1 = hp(Run.newRun({seed: 1705, floors: 1, gearBoost: 1.4})); if (!(t1 > t0)) out.push(F('error', A, 'A test run without a site no longer matches its party: test runs keep the M1 tuning.', 'src/sim/run.js ownStrength')); }
   // the Steward fits by the card's numbers
   { const g = G.newGuild(), r = Rg.rng(1706), n = Object.keys(g.heroes).find(k => g.heroes[k].cls !== 'cleric'), h = g.heroes[n]; h.lv = 30; h.gear = I.starterKit(r, h.cls, 30);
     for (const it of Object.values(h.gear)) it.uid = 'i' + (g.nextItem++);
@@ -78,7 +71,8 @@ export async function data(){
   { const dir = path.join(ROOT, 'tools/savecorpus'); let n = 0, changed = 0;
     if (existsSync(dir)) for (const b of readdirSync(dir).filter(b => /^iq-/.test(b)).sort().slice(-2)) for (const f of readdirSync(path.join(dir, b)).filter(f => /day30|day120|late/.test(f))){
       const S = JSON.parse(zlib.brotliDecompressSync(readFileSync(path.join(dir, b, f))).toString('utf8')), raw = S.keys['ironquill.guild']; if (!raw) continue;
-      const g0 = JSON.parse(raw), L = SV.loadGuild(raw, null).guild, aff = g => JSON.stringify(Object.values(g.heroes || {}).map(h => Object.values(h.gear || {}).map(it => it && it.affixes)).concat((g.stash || []).map(it => it.affixes)));
+      const g0 = JSON.parse(raw), own = it => it.affixes.slice(0, I.AFFIXES_BY_RARITY[it.rar] - (it.p11 ? 1 : 0)); for (const h of Object.values(g0.heroes || {})) Object.values(h.gear || {}).forEach(it => it && I.lift12(it)); (g0.stash || []).forEach(I.lift12);      /* (lifted to its rank's new worth, 453: that and nothing else) */
+      const L = SV.loadGuild(raw, null).guild, aff = g => JSON.stringify(Object.values(g.heroes || {}).map(h => Object.values(h.gear || {}).map(it => it && own(it))).concat((g.stash || []).map(own)));
       n++; if (aff(g0) !== aff(L)) changed++; }
     if (changed) out.push(F('error', A, `${changed} of ${n} older saves came back with their pieces' affixes changed: what players own is never re-rolled.`, 'src/sim/save.js'));
     else out.push(F('info', A, `${n} older saves keep every piece's affixes as they were.`, 'src/sim/save.js')); }

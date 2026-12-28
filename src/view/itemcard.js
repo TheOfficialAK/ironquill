@@ -42,7 +42,7 @@ import { loadout, skillOf } from '../sim/skills.js';
 import { swornOf } from '../sim/itemread.js';
 import { baseOf, paceWord, traitOf, TRAIT_WORDS, TRAIT_NAME, BASES } from '../sim/bases.js';
 import { typeWord, typeTip } from '../sim/armourtype.js';
-import { readFor, conditionOf, wearerOf, levelFor } from '../sim/itemread.js';
+import { readFor, conditionOf, wearerOf, levelFor, rankWords } from '../sim/itemread.js';
 import { gearVerdict, matsWord } from '../sim/verdict.js';      // one verdict for card, shops, pack and stash (the owner, 14 Dec)
 import { fitGain, seatWeights } from '../sim/run.js';
 import { cardActs, wearWhy } from './cardacts.js';
@@ -57,11 +57,11 @@ import { KINDS, PRIZES } from '../sim/beastdata.js';
 import { rolledWhat } from '../sim/naming.js';
 import { lookWords } from './namelook.js';      // the great beasts' prizes (iq-m5-277)
 
-export const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'};
+export const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', exa: '#f0708f', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+export const RNAME = {com: 'Common', anc: 'Ancestral', leg: 'Legendary', exa: 'Exalted', epi: 'Epic', rar: 'Rare', unc: 'Uncommon'};
 /* each rarity's ramp, lightest first (hue-shifted: warm lights, cool darks; never black) */
 export const RAMP = {com: ['#e6e8ec', '#bdb6cc', '#707684', '#3a404c'], unc: ['#d4f4b0', '#7fd06a', '#4a8a3e', '#26422c'], rar: ['#d0e6ff', '#6aaef4', '#3a6ab0', '#22355e'],
-  epi: ['#f4d8ff', '#d08af0', '#8a4ab0', '#432862'], leg: ['#ffdcaa', '#f39a48', '#b0582a', '#5a2c22'], anc: ['#fff2bc', '#ffcf5a', '#c08a2a', '#664218'],
+  epi: ['#f4d8ff', '#d08af0', '#8a4ab0', '#432862'], exa: ['#ffd6de', '#f0708f', '#a83a5e', '#521c34'], leg: ['#ffdcaa', '#f39a48', '#b0582a', '#5a2c22'], anc: ['#fff2bc', '#ffcf5a', '#c08a2a', '#664218'],
   set: ['#c8fff0', '#4fd0b0', '#2a8a74', '#163e3a']};      // a set piece's sea-green (iq-m5-217): the legendary band's frame in its own colour
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', RED = '#ff9a8a', POW = '#f3a85a';
 const SLOTN = {helm: 'helm', chest: 'body armour', gloves: 'gloves', boots: 'boots'}, SLOTW = {keepsake: 'keepsake', keepsake2: 'keepsake', keepsake3: 'keepsake', weapon: 'weapon hand', offhand: 'off hand', helm: 'head', chest: 'body', gloves: 'hands', boots: 'feet', amulet: 'neck', ring: 'finger', ring2: 'finger', trinket: 'trinket'};
@@ -95,10 +95,11 @@ export function drawFrame(g, x, y, w, h, rar0, now){
   rule(3, R[2], R[3]);
   if (rar === 'anc') rule(5, R[1], R[2]);
   if (rar === 'rar'){ for (const [sx, sy] of [[x + 2, y + 2], [x + w - 4, y + 2], [x + 2, y + h - 4], [x + w - 4, y + h - 4], [x + w/2 - 1, y + 2], [x + w/2 - 1, y + h - 4]]){ px(R[3], sx, sy, 2, 2); px(R[0], sx, sy); px(R[1], sx + 1, sy); } }
-  if (rar === 'epi' || rar === 'leg' || rar === 'anc'){      // corner brackets, an L of two tones with a lit edge
+  if (rar === 'epi' || rar === 'exa' || rar === 'leg' || rar === 'anc'){      // corner brackets, an L of two tones with a lit edge
     const L = rar === 'epi' ? 8 : 10;
     for (const [cx, cy, dx, dy] of [[x + 1, y + 1, 1, 1], [x + w - 2, y + 1, -1, 1], [x + 1, y + h - 2, 1, -1], [x + w - 2, y + h - 2, -1, -1]]){
       for (let i = 0; i < L; i++){ px(R[3], cx + dx*i, cy); px(R[3], cx, cy + dy*i); px(i < 3 ? R[0] : R[1], cx + dx*i, cy + dy); px(i < 3 ? R[0] : R[1], cx + dx, cy + dy*i); } } }
+  if (rar === 'exa'){ const cx = Math.round(x + w/2), cy = y + 2; for (let r = -3; r <= 3; r++){ const k = 3 - Math.abs(r); for (let c = -k; c <= k; c++) px(Math.abs(c) === k ? R[3] : c < 0 ? R[0] : R[1], cx + c, cy + r); } }      // a cut stone at the top, short of a legendary's crest
   if (rar === 'leg' || rar === 'anc'){      // a crest at the top: a small pointed shield over the rule
     const cx = Math.round(x + w/2), cy = y - 3;
     for (let r = 0; r < 9; r++){ const half = r < 5 ? 4 : 8 - r; for (let c = -half; c <= half; c++) px(c === -half || c === half || r === 0 ? R[3] : c < 0 ? R[1] : R[2], cx + c, cy + r); }
@@ -299,7 +300,7 @@ export function cardRows(hud, g, G, it, o, x, w){
     if (hh && (own || R)){ title(`FOR ${who.toUpperCase()}`, null, 'overallGain'); why(); rule(); }
     title('ALL IT DOES', null, 'itemCard'); does(true); rule(); title('THE FINE PRINT', null, 'cardDetails');
     line(`Slot: ${SLOTW[it.slot] || it.slot}. Item power ${num(it.power)}.`, CREAM, 'power');
-    line(`${whoWears(it)}, from level ${levelFor(it.power)}.`, DIM, 'itemWho');
+    line(`${whoWears(it)}, from level ${levelFor(it.power, it.rar)}.`, DIM, 'itemWho');
     line(`Sells for ${num(sellPrice(it))} gold, or salvages into ${matsWord(it)}.`, DIM, 'worth');
     if (it.locked) line('Locked in the treasure room: never sold, scrapped or stolen.', GOLD, 'locked');
     if (it.beast && PRIZES[it.beast]) line(`Taken from ${KINDS[it.beast] ? KINDS[it.beast].name : 'a great beast'}: ${PRIZES[it.beast].what}.`, '#e6a26a', 'beastPrize');      // a great beast's prize, its own piece (iq-m5-277)
@@ -322,14 +323,14 @@ export function cardRows(hud, g, G, it, o, x, w){
       const wl = it.pw && !W ? wouldLearn(G, it) : null; if (wl) line(wl === 'new' ? 'The forge has not learned this power: salvaging the piece teaches it to the Armourer\'s Roll.' : 'Stronger than the Armourer\'s Roll holds: salvaging it teaches the forge the stronger.', '#c8b890', 'rollLearn'); } }
   };
 
-  head(); rule();
+  head(); { const rw = rankWords(it); if (rw && o.page !== 'more') line(rw, RCOL[it.rar], 'rarity:' + it.rar, 0, 1); } rule();
   if (o.page === 'more'){ more(); return rows; }
   if (cur){ beside(); rule(); strip(`WHAT CHANGES FOR ${who.toUpperCase()}`, fitGain(hh, it, R.slot), R); }
   else { does(); rule();
     if (own && hh){ const b = bare(); strip(`WHAT IT GIVES ${who.toUpperCase()}`, fitGain(b, it, W.slot), readFor(b, it, W.slot)); }
     else if (R){ line(`${who} wears nothing there now.`, CREAM, 'wornNow', 0, 2); strip(`WHAT CHANGES FOR ${who.toUpperCase()}`, fitGain(hh, it, R.slot), R); }
     else if (V && V.k !== 'worn') line(`Nobody in the ${V.all.length ? 'Company' : 'guild'} can wear it.`, CREAM, 'itemWho', 0, 2); }
-  if (o.why) line(o.why, GOLD, 'wearIt', 0, 2); else if (R && !canUse(hh.cls, it, hh.lv || 1)) line(`${who} can wear it from level ${levelFor(it.power)}.`, GOLD, 'itemWho', 0, 2);
+  if (o.why) line(o.why, GOLD, 'wearIt', 0, 2); else if (R && !canUse(hh.cls, it, hh.lv || 1)) line(`${who} can wear it from level ${levelFor(it.power, it.rar)}.`, GOLD, 'itemWho', 0, 2);
   if (own && o.page && it.pinned) line('Your choice: it stays on until something better comes in.', GOLD, 'chosen', 0, 2);
   if (it.locked) line('Locked in the treasure room.', GOLD, 'locked', 0, 2);
   gap(2); if (o.page) button('MORE ABOUT IT', () => o.go('more'), 'cardDetails'); else { button(st.det ? 'HIDE MORE ABOUT IT' : 'MORE ABOUT IT', () => { st.det = !st.det; }, 'cardDetails', st.det); if (st.det) more(); }

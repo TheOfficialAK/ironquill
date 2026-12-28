@@ -13,7 +13,8 @@ import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
 import { injured, postBound } from './hall.js';
-import { GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
+import { gearFor } from './items.js';
+import { powerAt, GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
 import { arcSites, mainSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
@@ -304,7 +305,17 @@ export function freshFirst(g, lv, q, from, salt){
   const C = fixCompany(g); if (!q || C.setOwed || storySite(g, lv) || !beenIn(g, q.id)) return null;
   const names = companyParty(g).names; if (C.members.some(n => !names.includes(n) || injured(g, g.heroes[n]) || (g.heroes[n].stress || 0) >= .75)) return null;
   const at = placePt(from); if (!at) return null;
-  return pickContract(g, lv, null, at, salt, s => !s.rift && !s.quest && !beenIn(g, s.id) && Math.hypot(s.x - at[0], s.y - at[1])/WALK_PX <= STEWARD_PICK.reach && siteLevel(g, s) >= lv - STEWARD_PICK.below && !longOdds(g, s, names, 1)); }
+  return pickContract(g, lv, null, at, salt, s => !s.rift && !s.quest && !beenIn(g, s.id) && Math.hypot(s.x - at[0], s.y - at[1])/WALK_PX <= STEWARD_PICK.reach && siteLevel(g, s) >= lv - STEWARD_PICK.below && !longOdds(g, s, names, 1), gearEase(g, names)); }
+/* while the Company's gear is clearly behind what heroes of its level usually wear (USUAL_GEAR, against powerAt: read from
+   the long road's games), the Steward's own pick for an ordinary contract aims two levels easier, three when far behind,
+   and says so; never past STEWARD_PICK.below, and over the moment the gear catches up. Quests, the story, notices and your
+   own picks go on as ever (the user, 28 Dec, 453: masters no longer weaken for a poorly kitted party) */
+export const GEAR_EASE = {behind: .8, far: .68, by: 2, farBy: 3}, USUAL_GEAR = [[1, .75], [6, .9], [15, 1.08], [25, 1.22], [100, 1.3]];
+export function gearEase(g, names){ const H = (names || []).map(n => g.heroes[n]).filter(Boolean); if (!H.length) return 0;
+  const usual = lv => { const i = Math.max(1, USUAL_GEAR.findIndex(q => q[0] >= Math.min(100, lv))), a = USUAL_GEAR[i - 1], b = USUAL_GEAR[i]; return a[1] + (b[1] - a[1])*(Math.min(100, lv) - a[0])/(b[0] - a[0]); };
+  const k = H.reduce((a, h) => { const lv = h.lv || 1; return a + (gearFor(h, 'dmg') + gearFor(h, 'tough'))/2/(powerAt(lv)*.82)/usual(lv); }, 0)/H.length;
+  return k < GEAR_EASE.far ? GEAR_EASE.farBy : k < GEAR_EASE.behind ? GEAR_EASE.by : 0; }
+export const EASE_WHY = 'an easier dungeon while the Company\'s gear catches up';
 /* an escort with the Company and fit to go in, whose dungeon the Company can take */
 /* the work near the forward camp the Company does before the quest's dungeon q far from it (24 Dec), or null to go to it
    now: what only the Company can do to move things forward goes at once, that is the main story and a quest whose person
@@ -380,7 +391,7 @@ function smithNext(g, place){
   const pick = D => ({place: D.place, why: D.why, smith: D, purpose: {k: 'smith'}});
   if (T.smithGo && T.smithGo.from === place && T.smithGo.at === T.campAt) return pick(T.smithGo);
   const names = (T.party || []).filter(n => g.heroes[n]); if (!names.length || !wornEnough(g, names, g.clock)) return null;      // (cheap first)
-  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = questWait(g, lv, q0) || freshFirst(g, lv, q0, place, pickSalt(T)) || q0 || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T));
+  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = questWait(g, lv, q0) || freshFirst(g, lv, q0, place, pickSalt(T)) || q0 || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T), null, gearEase(g, names));
   const D = smithDetour(g, place, names, s ? s.id : null, {until: T.readyAt, rest: REST_H[(g.charter || {}).care || 'Balanced']*(1 - relicPower(g, 'rest'))});
   return D ? pick(D) : null;
 }
@@ -424,10 +435,10 @@ export function stewardPreview(g){
   const nw = freshFirst(g, lv, q, from, pickSalt(T)); if (nw) return {place: nw.id, name: nw.name, why: `new to the Company, before ${the(q.name)} again`};
   if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
-  const s = pickContract(g, lv, null, placePt(from), pickSalt(T)); if (!s) return null;
+  const ease = gearEase(g, names), s = pickContract(g, lv, null, placePt(from), pickSalt(T), null, ease); if (!s) return null;
   const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;
   const cl = commLean(g, s), cw2 = cl.c ? ', ' + leanWords(cl.c) : '';      // says so when a commission swayed him (sim/commissions.js)
-  return {place: s.id, name: s.name, why: (urgent ? 'the urgent notice on the notice board' : !st.clears ? `a first clear near the party's level, at level ${siteLevel(g, s)}` : `a good fit for the party's level, at level ${siteLevel(g, s)}`) + cw2};
+  return {place: s.id, name: s.name, why: (urgent ? 'the urgent notice on the notice board' : ease && siteLevel(g, s) < lv ? `${EASE_WHY}, at level ${siteLevel(g, s)}` : !st.clears ? `a first clear near the party's level, at level ${siteLevel(g, s)}` : `a good fit for the party's level, at level ${siteLevel(g, s)}`) + cw2};
 }
 export { SITES, GRADES, NODES };
 

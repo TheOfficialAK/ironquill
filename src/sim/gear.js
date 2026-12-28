@@ -219,7 +219,8 @@ export function gearFaults(g, prevHold, prevSpots){
     const src = p.spot, then = prevSpots[w.who] || w.spot;
     const home = p.who === 'stash' && then === 'away' && w.spot === 'company' && T0 && T0.start === g.clock && T0.from === 'hall' && (T0.party || []).includes(w.who);      // came home within the hour, fitted at the hall, set out with the Company
     const back = src === 'away' && w.spot === 'company' && g.heroes[p.who] && gearSpot(g, p.who) === 'company';      // the one who wore it came back to the Company within the hour (a hero home from a run), changed there and handed it on
-    if (src !== w.spot && src !== then && !home && !back && !(p.who === 'pack' && src === 'company' && then === 'company')) out.push(`${w.who} (${SPOT_WORD[w.spot]}) took up a piece that was ${p.who === 'stash' ? 'in the hall\'s stash' : p.who === 'pack' ? 'in the Company\'s pack' : `worn by ${p.who} ${SPOT_WORD[src]}`}`); }
+    const sq = p.who === 'stash' && w.spot === 'away' && ((g.squads || {}).list || []).some(q => q.trip && q.trip.start === g.clock && (q.trip.party || []).includes(w.who));      // a squad fitted at the hall as it set out, home and off again within the hour (453)
+    if (src !== w.spot && src !== then && !home && !sq && !back && !(p.who === 'pack' && src === 'company' && then === 'company')) out.push(`${w.who} (${SPOT_WORD[w.spot]}) took up a piece that was ${p.who === 'stash' ? 'in the hall\'s stash' : p.who === 'pack' ? 'in the Company\'s pack' : `worn by ${p.who} ${SPOT_WORD[src]}`}`); }
   for (const q of (g.gearLog || [])) if (q.spot !== 'hall' && q.spot !== 'company') out.push(`gear changed hands ${SPOT_WORD[q.spot] || q.spot}`);
   return out;
 }

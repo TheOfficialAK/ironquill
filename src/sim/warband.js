@@ -400,7 +400,7 @@ export function settleWar(g){
     const n = !sacks ? 0 : RAID6.take.items[0] + Math.round((RAID6.take.items[1] - RAID6.take.items[0])*k), lv = Math.max(1, Math.round(avgLv(q)));
     const got = [], ar = sacks ? takeArms(g, q, lv, hashSeed('warArms', B.at || 0, q.id)) : null;      /* their own arms, half the time (iq-m5-353, the Armoury Plan's G13): one of the n pieces, never one more */
     if (ar){ ar.uid = 'i' + (g.nextItem = (g.nextItem || 1), g.nextItem++); got.push(ar); out.arms = ar.name; }
-    for (let i = got.length; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1.2], ['leg', lv >= 30 ? .3 : 0]]))));
+    for (let i = got.length; i < n; i++) got.push(makeItem(r, lv, 0, capRarity(gradeOfLevel(lv), r.weighted([['unc', 3], ['rar', 3], ['epi', .9], ['exa', .3], ['leg', lv >= 30 ? .3 : 0]]))));
     got.sort((a, b) => (b.power || 0) - (a.power || 0)); for (const it of got){ it.from = {how: 'raided', who: q.name, day: dayNo(g)}; addToStash(g, it); }      /* (provenance an object as everywhere else: a bare name broke settle's, iq-m5-330) */ out.items = got.map(it => it.name);
     if (sacks){ const wb = raidWonBack(g, q).filter(Boolean); if (wb.length) out.wonBack = wb.map(it => it.name); }      // a piece stolen from the Company on the road, kept in their hall, comes back too (sim/theft.js, 413)
     // a trophy off their walls: a great beast's head they brought down hangs there first (D6A, CG1: the best of them, the

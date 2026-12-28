@@ -768,7 +768,7 @@ function ctxFor(g, L, name, h, place, H){
   const P = placeById(place), T = g.realm.trip, party = (T && T.party) || [], mates = party.filter(n => n !== name && g.heroes[n]);
   const tr = traitsOf(h), FT = fixTown(g), rec = placeRec(L, place);
   // a town smith hones a piece once, the great forge of Cinderhold twice; deeper work is the guild forge's
-  const depth = P.services.includes('forge') ? 2 : 1, temperable = SLOTS.some(s => { const it = h.gear && h.gear[s]; return it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1); });
+  const depth = P.services.includes('forge') ? 2 : 1, temperable = SLOTS.some(s => { const it = h.gear && h.gear[s]; return it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1, it.rar); });
   const rival = g.realm.rivals && g.realm.rivals.list && g.realm.rivals.list.filter(q => q.alive).length ? true : false;
   const qs = L.quests.filter(q => q.state === 'open'), step = q => q.steps[q.step];
   // the second batch (iq-m5-047): what its things need (sim/pastimes.js), the weather (a storm today or tomorrow, a still
@@ -1023,8 +1023,8 @@ function finish(g, L, name, a, H){
   if (fx.draughts){ const FT = fixTown(g); FT.draughts = Math.min(8, (FT.draughts || 0) + fx.draughts); }
   if (fx.cult) shiftThreat(g, fx.cult, 'life');
   if (fx.drill && (h.drilled || 0) < DRILL.cap){ h.drilled = (h.drilled || 0) + 1; if (h.drilled === DRILL.cap) done.push(`${name} has drilled all they can at the training yards: what is left to learn, they learn on contracts.`); }      // the training yard (sim/people.js)
-  if (fx.temper){ const depth = P.services.includes('forge') ? 2 : 1, it = SLOTS.map(s => h.gear && h.gear[s]).filter(it => it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1)).sort((x, y) => y.power - x.power)[0];
-    if (it){ const cost = Math.round(U*2.5); if (g.gold >= cost){ spend(g, cost, 'purchases'); L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; it.power = Math.min(powerCap(h.lv || 1), Math.round(it.power*1.05)); it.temper = (it.temper || 0) + 1; v.item = it.name; done.push(`Power ${it.power} now (tempered ${it.temper} of ${maxTempers(g, it)}).`); } else v.item = it.name; }
+  if (fx.temper){ const depth = P.services.includes('forge') ? 2 : 1, it = SLOTS.map(s => h.gear && h.gear[s]).filter(it => it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1, it.rar)).sort((x, y) => y.power - x.power)[0];
+    if (it){ const cost = Math.round(U*2.5); if (g.gold >= cost){ spend(g, cost, 'purchases'); L.tally.gold -= cost; L.tally.invest = (L.tally.invest || 0) + cost; it.power = Math.min(powerCap(h.lv || 1, it.rar), Math.round(it.power*1.05)); it.temper = (it.temper || 0) + 1; v.item = it.name; done.push(`Power ${it.power} now (tempered ${it.temper} of ${maxTempers(g, it)}).`); } else v.item = it.name; }
     else v.item = 'blade'; }
   if (!v.item) v.item = (h.gear && h.gear.weapon && h.gear.weapon.name) || 'blade';
   if (fx.gem && r() < fx.gem){ const q = rollGem(r, gradeOfLevel(h.lv || 1)); gemsFound(g, [q], `from ${P.name}`); if (fx.gem < 1) done.push('A gem for the guild\'s sockets.'); }
@@ -1187,7 +1187,7 @@ function finishQuest(g, L, q, H, r){
   const dr = (Rw.draughts || 0) + (F.draughts || 0); if (dr){ const FT = fixTown(g); FT.draughts = Math.min(8, (FT.draughts || 0) + dr); got.push(`${dr} draughts`); }
   if (Rw.rel && giver){ const N0 = npcRec(L, giver.id); for (const n of C) N0.rel[n] = clamp((N0.rel[n] || 0) + Rw.rel*(q.goodwill ? HAGGLE_TUNE.goodwill : 1), -1, 1); }
   if (giver){ const M = memOf(L, giver.id); M.helped = Math.min(9, (M.helped || 0) + 1); M.day = Math.floor(H/24); if (Rw.unprice) delete npcRec(L, giver.id).price; }
-  if (Rw.temper && h && !F.notemper) for (let k = 0; k < Rw.temper; k++){ for (const n of C){ const hh = g.heroes[n]; const it = hh && SLOTS.map(s => hh.gear && hh.gear[s]).filter(it => it && (it.temper || 0) < maxTempers(g, it) && Math.round(it.power*1.05) <= powerCap(hh.lv || 1)).sort((x, y) => y.power - x.power)[0];
+  if (Rw.temper && h && !F.notemper) for (let k = 0; k < Rw.temper; k++){ for (const n of C){ const hh = g.heroes[n]; const it = hh && SLOTS.map(s => hh.gear && hh.gear[s]).filter(it => it && (it.temper || 0) < maxTempers(g, it) && Math.round(it.power*1.05) <= powerCap(hh.lv || 1, it.rar)).sort((x, y) => y.power - x.power)[0];
     if (it){ it.power = Math.round(it.power*1.05); it.temper = (it.temper || 0) + 1; got.push(`${the(it.name)} tempered`); break; } } }
   if ((Rw.gem || F.gem) && r){ gemsFound(g, [rollGem(r, gradeOfLevel((h && h.lv) || 1))], `for "${q.name}"`); got.push('a gem'); }
   if (Rw.book && r && r() < Rw.book && h) gainBook(g, r, `The end of "${q.name}"`, h.cls);

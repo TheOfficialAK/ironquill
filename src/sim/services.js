@@ -113,7 +113,7 @@ const isTaken = (g, key) => { const S = g.realm && g.realm.svc; return !!(S && S
 export function pruneSvc(g){ const S = fixSvc(g); if (!S) return; const now = g.clock || 0; for (const [k, t] of Object.entries(S.taken)) if (now - t > 12*DAY) delete S.taken[k]; }
 
 /* ---------------------------------------------------------------- gear */
-const RARS = [null, [['com', 6], ['unc', 4]], [['com', 4], ['unc', 5], ['rar', 2]], [['unc', 5], ['rar', 4], ['epi', .6]], [['unc', 3], ['rar', 5], ['epi', 1.5]], [['rar', 5], ['epi', 2.5], ['leg', .4]], [['rar', 4], ['epi', 3], ['leg', .8]]];
+const RARS = [null, [['com', 6], ['unc', 4]], [['com', 4], ['unc', 5], ['rar', 2]], [['unc', 5], ['rar', 4], ['epi', .6]], [['unc', 3], ['rar', 5], ['epi', 1.2], ['exa', .3]], [['rar', 5], ['epi', 1.8], ['exa', .7], ['leg', .4]], [['rar', 4], ['epi', 2], ['exa', 1], ['leg', .8]]];
 const ARMS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots'];
 /* a shop's shelf this window: [{uid, ...item, price}] (a seeded draw; what was bought is gone) */
 export function shelf(g, placeId, svc){
@@ -224,7 +224,7 @@ export const mendHere = (g, placeId, svc, n) => { const h = g.heroes[n]; return 
 export function honeable(g, placeId){
   if (!inPerson(g, placeId)) return []; const P = placeById(placeId), depth = P.services.includes('forge') ? 2 : 1, T = g.realm.trip, out = [];
   for (const n of T.party || []){ const h = g.heroes[n]; if (!h) continue;
-    for (const s of SLOTS){ const it = (h.gear || {})[s]; if (it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1)) out.push({hero: n, slot: s, it}); } }
+    for (const s of SLOTS){ const it = (h.gear || {})[s]; if (it && (it.temper || 0) < Math.min(depth, maxTempers(g, it)) && Math.round(it.power*1.05) <= powerCap(h.lv || 1, it.rar)) out.push({hero: n, slot: s, it}); } }
   return out.sort((a, b) => b.it.power - a.it.power);
 }
 export const honeCost = (g, placeId) => Math.round(Math.max(2, Math.round(25*priceScale(g))) * 2.5 * priceK(g, placeId, 'smithy'));
@@ -257,7 +257,7 @@ export function buyHere(g, placeId, svc, o, intoStash, walkHome){
   if (U.what === 'mend'){ const n = o.name, h = g.heroes[n]; if (!h || !woundedHere(g, placeId).includes(n)) return 'gone'; const c = mendHere(g, placeId, svc, n); if (g.gold < c) return 'cost';
     spend(g, c, 'purchases'); h.injuredUntil = svc === 'shrine' ? g.clock + Math.max(0, h.injuredUntil - g.clock)/2 : g.clock; note(g, `${n} is ${svc === 'shrine' ? 'tended' : 'mended'} in ${P.name} for ${c} gold.`); return 'ok'; }
   if (U.what === 'hone'){ const q = honeable(g, placeId).find(z => z.hero === o.hero && z.slot === o.slot); if (!q) return 'gone'; const c = honeCost(g, placeId); if (g.gold < c) return 'cost';
-    spend(g, c, 'purchases'); q.it.power = Math.min(powerCap(g.heroes[q.hero].lv || 1), Math.round(q.it.power*1.05)); q.it.temper = (q.it.temper || 0) + 1; note(g, `The smith in ${P.name} hones ${q.hero}'s ${q.it.name}: power ${q.it.power}.`); return 'ok'; }
+    spend(g, c, 'purchases'); q.it.power = Math.min(powerCap(g.heroes[q.hero].lv || 1, q.it.rar), Math.round(q.it.power*1.05)); q.it.temper = (q.it.temper || 0) + 1; note(g, `The smith in ${P.name} hones ${q.hero}'s ${q.it.name}: power ${q.it.power}.`); return 'ok'; }
   if (U.what === 'mounts'){ const m = mountAt(g, placeId, o.tier); if (!m || !o.tier) return 'gone';      /* (only the tier the player chose: a second tap on an old button never buys the next one too, iq-m5-324) */ if (g.gold < m.price) return 'cost';
     spend(g, m.price, 'purchases'); g.realm.stable = m.tier; feedLine(g, `The guild buys ${m.name.toLowerCase()} at the stables in ${P.name}: travel is ${Math.round((1 - m.speed)*100)}% faster.`, {good: true}); return 'ok'; }
   if (U.what === 'gems'){ const q = gemsAt(g, placeId).find(z => z.key === o.key); if (!q) return 'gone'; if (g.gold < q.price) return 'cost';

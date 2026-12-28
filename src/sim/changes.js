@@ -372,7 +372,7 @@ export const raidedNow = (g, placeId) => { const rec = g.life && g.life.places[p
 /* ------------------------------------------------------------------ the trading post */
 const POST_DAYS = 3;
 export const hasPost = placeId => { const P = placeById(placeId); return !!(P && P.services.includes('tradepost')); };
-const RAR_POST = [['rar', 6], ['epi', 3], ['leg', 1]];
+const RAR_POST = [['rar', 6], ['epi', 2.2], ['exa', .8], ['leg', 1]];
 /* how many finds a post sets out, by the place (iq-m5-324: a village's few, the capital's wide choice; sim/services.js POST_N says the same) */
 const POST_N = {village: 3, fair: 3, camp: 3, town: 4, stilt: 4, hold: 4, mining: 5, port: 5, capital: 6};
 /* the post's goods this window: three to six rare-to-legendary finds by the place (POST_N), each sold by an adventurer of another guild */

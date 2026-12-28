@@ -51,14 +51,14 @@ const HELM_OF = {coif: {helm: 'coif'}, kettle: {helm: 'open', brim: 1}, nasal: {
   hood: {hat: 'hood'}, cap: {hat: 'cap'}, pelt: {hat: 'pelt'}, cowl: {hat: 'hood'}, circlet: {mark: 'circlet'}, hat: {hat: 'hat'}};
 const GARB_OF = {plate: 'plate', mail: 'mail', scale: 'scale', brig: 'brig', leather: 'leather', studded: 'studded', padded: 'gambeson', gambeson: 'gambeson', hide: 'fur', robes: 'robe', vest: 'coat', mantled: 'robe'};
 /* the calling's cloth by the chest piece's rarity, and a full helm's plume at the top band: the figure's own (tools/art/heavy405.py CLOTH, PLUME) */
-const ARM_CLOTH = {knight: {unc: '#705c44', rar: '#385296', epi: '#683c8e', leg: '#9c282c', anc: '#2c2430'}, paladin: {unc: '#ded2b0', rar: '#4064b0', epi: '#704296', leg: '#3052a8', anc: '#961e24'}};
-const PLUME = {unc: '#c43430', rar: '#466ed2', epi: '#8c50c8', leg: '#d62c30', anc: '#aa1e24'};
+const ARM_CLOTH = {knight: {unc: '#705c44', rar: '#385296', epi: '#683c8e', exa: '#96304e', leg: '#9c282c', anc: '#2c2430'}, paladin: {unc: '#ded2b0', rar: '#4064b0', epi: '#704296', exa: '#96304e', leg: '#3052a8', anc: '#961e24'}};
+const PLUME = {unc: '#c43430', rar: '#466ed2', epi: '#8c50c8', exa: '#e0607e', leg: '#d62c30', anc: '#aa1e24'};
 const SET_GARB = {plate: 'plate', brigandine: 'brig', lamellar: 'scale', jerkin: 'gambeson', coat: 'coat', robe: 'robe'};
 /* a set's helm by its form on the stand (view/setmodel.js DRESS), as the portrait's own headgear */
 const SET_HELM = {great: {helm: 'full'}, visor: {helm: 'full'}, nasal: {helm: 'open'}, kettle: {helm: 'open', brim: 1}, hood: {hat: 'hood'}, cowl: {hat: 'hood'}, cap: {hat: 'cap'}, skullcap: {hat: 'cap'}, straw: {hat: 'straw'}, wide: {hat: 'hat'}, witch: {hat: 'hat'}, souwester: {hat: 'hat'}, wolf: {hat: 'pelt'}, crown: {mark: 'circlet'}, circlet: {mark: 'circlet'}, mask: {}};
 const setForm = it => DRESS[it.set.id].p[SETS[it.set.id].pieces.findIndex(q => q[0] === it.slot)].split(' ')[0];
 const CAPE_DARK = ['#6a2a2a', '#2a3a6a', '#3e5a32', '#5a2a1e', '#4a2a5a', '#2a4a4a', '#6a4a1e', '#3a3448', '#5a1e3a'];
-const RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+const RANK = {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 5, anc: 6};
 const PATH_PIN = ['#e8b04a', '#6aa8f0', '#d0503a', '#7fd06a', '#b88aff', '#e896c8', '#9ae8ff', '#f2e6c0', '#c8483a'];
 export function gearLook(h){ const G = (h && h.gear) || {}, o = {}, rk = it => it ? RANK[it.rar] || 0 : -1;
   if (G.helm){ const own = G.helm.set && DRESS[G.helm.set.id] ? setForm(G.helm) : null, t = own ? own === 'great' || own === 'nasal' || own === 'kettle' ? own : 'sallet' : typeOf(G.helm), M = own ? SET_HELM[own] : HELM_OF[t]; if (M) Object.assign(o, M); if (own) o.metal = SETS[G.helm.set.id].col; o.hk = t; o.hr = G.helm.rar || 'com';
@@ -66,7 +66,7 @@ export function gearLook(h){ const G = (h && h.gear) || {}, o = {}, rk = it => i
   if (G.chest){ const t = typeOf(G.chest); if (GARB_OF[t]) o.garb = GARB_OF[t]; o.rar = G.chest.rar || 'com'; o.col = (ARM_CLOTH[h.cls] || {})[o.rar === 'com' ? 'unc' : o.rar]; if (POOL.plate.includes(t) && rk(G.chest) >= 2) o.paul = 1;
     if (setBody(G.chest)){ const f = setForm(G.chest); o.garb = SET_GARB[f]; o.col = o.metal = SETS[G.chest.set.id].col; o.paul = f === 'plate' || f === 'brigandine' || f === 'lamellar' ? 1 : 0; } }      /* a set's chest in its own cut and colour, as on its stand (24 Dec) */
   const w = G.weapon && baseOf(G.weapon); if (G.weapon) { o.wpn = (w && w.kind) || G.weapon.kind || 'sword'; o.wrar = G.weapon.rar || 'com'; }
-  const top = Math.max(rk(G.weapon), rk(G.chest), rk(G.helm)); if (top >= 4) o.glow = top >= 5 ? 'anc' : 'leg';
+  const top = Math.max(rk(G.weapon), rk(G.chest), rk(G.helm)); if (top >= 5) o.glow = top >= 6 ? 'anc' : 'leg';
   const st = twoSet(h); if (st && SETS[st]) o.setc = SETS[st].col;
   const sb = heroSub(h); if (sb){ const L = SUBS_OF[h.cls] || []; o.pin = PATH_PIN[(Object.keys(SUBS_OF).indexOf(h.cls)*2 + L.indexOf(sb) + 9) % PATH_PIN.length]; }
   return o; }

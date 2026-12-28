@@ -13,9 +13,9 @@ import { whole } from './numfmt.js';
 import { dateWord, monthStart } from './calendar.js';
 import { awayNames } from './company.js';
 import { rng, hashSeed } from './rng.js';
-import { makeItem, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skillFor, affixText, pc } from './items.js';
+import { makeItem, RARITIES, rescaleAffixes, STATS, SLOTS, ARMOUR, score, canUse, slotFor, KIT, POOL, skillFor, affixText, pc } from './items.js';
 import { POWERS, powerText, powersFor, pageOf, rollPages, isMakerPower, isUniquePower } from './powers.js';
-import { powerAt, powerCap, dayNo, capRarity, gradeOfLevel } from './realm.js';
+import { powerAt, powerCap, RANK_K, dayNo, capRarity, gradeOfLevel } from './realm.js';
 import { trePay, treNote, letBe, LET_BE } from './treasury.js';
 import { matPrice, MAT_STOCK, reserve as guildReserve } from './steward.js';
 import { DAY, injured, guildLevel, coreRoster, forgeFx } from './hall.js';
@@ -91,19 +91,19 @@ export function smiths(g, away){
 export const smithSpeed = (g, away) => smiths(g, away).reduce((a, s) => a + s.speed, 0) * hhFx(g).forge;      // the household's apprentices at the bellows (sim/household.js)
 
 /* ---------------------------------------------------------------- recipes */
-const RF = {com: .5, unc: .7, rar: 1, epi: 1.6, leg: 2.6, anc: 4};
+const RF = {com: .5, unc: .7, rar: 1, epi: 1.6, exa: 2, leg: 2.6, anc: 4};
 export const RECIPES = {
   temper:  {name: 'Temper', tier: 1, hours: 2, what: '+5% item power (three times per piece).'},
   fuse:    {name: 'Fuse gems', tier: 1, hours: 1, what: 'Three gems of a kind and grade become one of the next grade.'},
   reforge: {name: 'Reforge', tier: 2, hours: 3, what: 'Rolls a new bonus for one of the piece\'s own, the one its wearer wants least unless you choose another; you see both, and keep either.'},
-  socket:  {name: 'Socket', tier: 2, hours: 4, what: 'Cuts a gem slot: rare and epic pieces take one, legendary and ancestral two.'},
+  socket:  {name: 'Socket', tier: 2, hours: 4, what: 'Cuts a gem slot: rare, epic and exalted pieces take one, legendary and ancestral two.'},
   forge:   {name: 'Forge a piece', tier: 3, hours: 8, what: 'A new piece for a chosen slot and hero, at that hero\'s level: you choose one of three designs, each seen whole before you pay.'},
-  imprint: {name: 'Imprint', tier: 3, hours: 24, what: 'Sets a power from the Armourer\'s Roll on an epic piece, making it legendary: a day\'s work.'},
+  imprint: {name: 'Imprint', tier: 3, hours: 24, what: 'Sets a power from the Armourer\'s Roll on an epic or exalted piece, making it legendary: a day\'s work.'},
   line:    {name: 'Ash-feather lining', tier: 2, hours: 4, what: `Phoenix down sewn into a chest piece: ${Math.round(DOWN.ward*100)}% less harm from fire. One a hero.`},
   ember:   {name: 'The Phoenix Ember', tier: 3, hours: 12, what: 'A gem of living fire from phoenix down, for Brann\'s weapon alone.'}
 };
 export const maxTempers = (g, it) => 3 + (forSlot(g, it.slot) ? 1 : 0);
-export const maxSockets = (g, it) => ({com: 0, unc: 0, rar: 1, epi: 1, leg: 2, anc: 2})[it.rar] + (has(g, 'gemcutter') && it.rar !== 'com' && it.rar !== 'unc' ? 1 : 0);
+export const maxSockets = (g, it) => ({com: 0, unc: 0, rar: 1, epi: 1, exa: 1, leg: 2, anc: 2})[it.rar] + (has(g, 'gemcutter') && it.rar !== 'com' && it.rar !== 'unc' ? 1 : 0);
 /* what a recipe costs on an item: gold that follows the item's power and rarity, and salvage materials */
 export function costOf(g, kind, it){ const c = costOf0(g, kind, it), k = touchK(g, 'forgeGold'); if (k && c.gold) c.gold = Math.max(1, Math.round(c.gold*(1 - k))); return c; }      // (the forge's charcoal bunker, sim/touches.js)
 function costOf0(g, kind, it){
@@ -111,7 +111,7 @@ function costOf0(g, kind, it){
   if (kind === 'forge') return it ? {gold: Math.max(80, Math.round((DESIGN.gold[it.rar] || DESIGN.gold.rar) * it.power / 720)), mats: Object.assign({scrap: 12, dust: 8}, DESIGN.mats[it.rar] || DESIGN.mats.rar)} : {gold: Math.max(80, Math.round(6000 * ps(g))), mats: {scrap: 12, dust: 8, essence: 3, ember: 1}};
   if (kind === 'ember') return {gold: Math.max(200, Math.round(4000 * ps(g))), mats: {down: DOWN.ember, ember: 2}};      /* (iq-m5-353) */
   if (kind === 'line') return {gold: Math.max(40, Math.round((it ? it.power : 100) * .6)), mats: {down: DOWN.line}};
-  const f = it.power * RF[it.rar], high = it.rar === 'leg' || it.rar === 'anc', fine = high || it.rar === 'epi';
+  const f = it.power * RF[it.rar], high = it.rar === 'leg' || it.rar === 'anc', fine = high || it.rar === 'epi' || it.rar === 'exa';
   if (kind === 'temper') return {gold: Math.round(1.5*f), mats: Object.assign({scrap: 4}, it.rar !== 'com' && it.rar !== 'unc' ? {dust: 1} : {}, high ? {essence: 1} : {})};
   if (kind === 'reforge') return {gold: Math.round(2*f), mats: Object.assign({dust: 3}, fine ? {essence: 1} : {})};
   if (kind === 'socket'){ const half = has(g, 'gemcutter') ? .5 : 1; return {gold: Math.round(2.5*f*half), mats: {dust: Math.ceil(4*half), essence: Math.ceil(2*half)}}; }
@@ -159,7 +159,7 @@ export function whyNot(g, kind, it, who, opts){
   if (!canPay(g, costOf(g, kind, it))) return 'Not enough gold or materials';
   return null;
 }
-const capFor = (g, it, who) => powerCap(who && g.heroes[who] ? g.heroes[who].lv || 1 : Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1)));
+const capFor = (g, it, who) => powerCap(who && g.heroes[who] ? g.heroes[who].lv || 1 : Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1)), it.rar);
 
 /* put work on the queue (paid up front) */
 export function order(g, kind, it, opts){
@@ -236,14 +236,14 @@ export function temperTo(g, it, who){ const k = forSlot(g, it.slot) ? 1.08 : 1.0
    suit the calling. They come from a seed, so opening the page again never changes them: a new month brings three new ones, a
    master hired or let go changes the odds, and one that is ordered gives way to another. A finer design costs more: a
    legendary's gold and shards are a commission's */
-export const DESIGN = {gold: {rar: 6000, epi: 9000, leg: 18000, anc: 28800}, mats: {rar: {essence: 3, ember: 1}, epi: {essence: 4, ember: 1}, leg: {essence: 6, ember: 2}, anc: {essence: 8, ember: 3}}, tries: 3};
+export const DESIGN = {gold: {rar: 6000, epi: 9000, exa: 12500, leg: 18000, anc: 28800}, mats: {rar: {essence: 3, ember: 1}, epi: {essence: 4, ember: 1}, exa: {essence: 5, ember: 1}, leg: {essence: 6, ember: 2}, anc: {essence: 8, ember: 3}}, tries: 3};
 const drawKey = (cls, slot) => `${cls}:${slot === 'ring2' ? 'ring' : slot}`, DRAWN = new Map();
 const sameDesign = (a, b) => a.name === b.name && a.power === b.power && a.rar === b.rar && JSON.stringify(a.affixes) === JSON.stringify(b.affixes);
 export function designsFor(g, slot, who){ const h = g.heroes[who]; if (!h) return [];
   const s = slot === 'ring2' ? 'ring' : slot, key = drawKey(h.cls, s), n = (fixForge(g).drawn || {})[key] || [0, 0, 0], up = !!forSlot(g, s), seed = [g.realm ? g.realm.seed : 1, monthStart(dayNo(g)), key, up ? 1 : 0], lv = h.lv || 1;
   const id = `${seed.join('|')}|${n.join()}|${lv}`; let L = DRAWN.get(id); if (L) return L;
   const K0 = KIT[h.cls] || KIT.knight, kind = s === 'weapon' ? K0.weapon[0] : s === 'offhand' ? K0.offhand[0] : ARMOUR.includes(s) ? K0.armour : s;
-  L = n.map((k, i) => { const r = rng(hashSeed('design', ...seed, i, k)); let rar = r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]); if (!i && rar === 'rar') rar = 'epi';
+  L = n.map((k, i) => { const r = rng(hashSeed('design', ...seed, i, k)); let rar = r.weighted(up ? [['epi', 4.5], ['exa', 1.5], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 2.2], ['exa', .8], ['leg', .5]]); if (!i && rar === 'rar') rar = 'epi';
     let best = null; for (let q = 0; q < (i ? 1 : DESIGN.tries); q++){ const it = makeItem(r, lv, 0, rar, {slot: s, kind}); if (!best || score(it, h.cls) > score(best, h.cls)) best = it; } return best; });
   if (DRAWN.size > 400) DRAWN.clear(); DRAWN.set(id, L); return L; }
 /* the day the designs change next */
@@ -257,12 +257,12 @@ function finish(g, job){
   if (job.kind === 'fuse'){ g.gems.push(Object.assign({id: 'g' + (F.n++)}, job.gem)); say(`The forge fuses gems into a ${gemName(job.gem).toLowerCase()}.`); return; }
   if (job.kind === 'ember'){ g.gems.push({id: 'g' + (F.n++), k: 'phoenix', t: 2}); F.lastEmber = Math.floor((g.clock || 0)/DAY); note(g, 'The forge draws the Phoenix Ember out of the down, a gem that will not stop glowing. It waits for Brann\'s weapon.'); if (g.realm) g.realm.feed.push({day: dayNo(g), text: 'The forge has made the Phoenix Ember from the phoenix\'s down: a gem for Brann\'s weapon alone.', good: true}); return; }
   if (job.kind === 'forge'){
-    const up = !!forSlot(g, job.slot), rar = job.it ? job.it.rar : r.weighted(up ? [['epi', 6], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 3], ['leg', .5]]);      /* (a job without a design was ordered before 442, and is rolled as it was then) */
+    const up = !!forSlot(g, job.slot), rar = job.it ? job.it.rar : r.weighted(up ? [['epi', 4.5], ['exa', 1.5], ['leg', 2], ['anc', .2]] : [['rar', 6], ['epi', 2.2], ['exa', .8], ['leg', .5]]);      /* (a job without a design was ordered before 442, and is rolled as it was then) */
     const K0 = KIT[job.cls] || KIT.knight, kitOf = [K0.weapon[0], K0.offhand[0], K0.armour];
     const slot = job.slot === 'ring2' ? 'ring' : job.slot, kind = slot === 'weapon' ? kitOf[0] : slot === 'offhand' ? kitOf[1] : ARMOUR.includes(slot) ? kitOf[2] : slot;
     const it = job.it || makeItem(r, guildLevel(g), 0, rar, {slot, kind}); it.uid = 'i' + (g.nextItem++); it.forged = true; g.stash.push(it);
     if (job.who && g.heroes[job.who]){ it.keepFor = job.who; it.keepBy = 'forge'; it.sendCo = true; }      /* (theirs while it betters what they wear, sim/gearfirst.js; the rider takes it out to one away with the Company) */
-    say(`The forge turns out ${it.name} (${rar === 'anc' ? 'ancestral' : rar === 'leg' ? 'legendary' : rar === 'epi' ? 'epic' : 'rare'}). It waits in the stash${it.keepFor ? ` for ${it.keepFor.split(' ')[0]}` : ''}.`); return; }
+    say(`The forge turns out ${it.name} (${rar === 'anc' ? 'ancestral' : rar === 'leg' ? 'legendary' : rar === 'exa' ? 'exalted' : rar === 'epi' ? 'epic' : 'rare'}). It waits in the stash${it.keepFor ? ` for ${it.keepFor.split(' ')[0]}` : ''}.`); return; }
   const at = findItem(g, job.fid); if (!at){ const c = job.by !== 'steward' && job.paid; if (c){ earn(g, c.gold, 'other'); for (const [k, v] of Object.entries(c.mats)) g.materials[k] = (g.materials[k] || 0) + v; fixForge(g).spent -= c.gold; } note(g, `${The(job.name)} was gone before the forge could finish it${c ? ': the cost comes back' : ''}.`); return; }
   const it = at.it;
   if (job.kind === 'temper'){ const k = forSlot(g, it.slot) ? 1.08 : 1.05; it.power = Math.min(capFor(g, it, at.where === 'stash' ? null : at.where), Math.round(it.power*k)); it.temper = (it.temper || 0) + 1;
@@ -272,8 +272,8 @@ function finish(g, job){
   if (job.kind === 'reforge'){ reforge(g, it, at.where === 'stash' ? null : g.heroes[at.where], r, job.ai != null && it.affixes[job.ai] && it.affixes[job.ai].st === job.ast ? job.ai : null, dayNo(g)); if (!it.rf) return; const w = at.where === 'stash' ? '' : `${at.where.split(' ')[0]}'s `; note(g, `${w ? w + it.name : The(it.name)} is reforged: the new bonus waits for your choice.`);
     if (g.realm) g.realm.feed.push({day: dayNo(g), text: `The forge has a new bonus for ${w ? w + it.name : the(it.name)}. The old one stays until you choose between them.`, good: true}); }
   if (job.kind === 'imprint'){ const R0 = fixRoll(g)[job.pid], P = POWERS[job.pid];
-    if (!R0 || !P || it.rar !== 'epi' || it.unique || it.pw){ note(g, `The imprint on ${the(it.name)} could not be finished.`); return; }
-    const was = it.name; it.rar = 'leg'; it.pw = {id: job.pid, v: R0.v}; it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      /* (the hall's talk of it, sim/chitchat.js) */ it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
+    if (!R0 || !P || (it.rar !== 'epi' && it.rar !== 'exa') || it.unique || it.pw){ note(g, `The imprint on ${the(it.name)} could not be finished.`); return; }
+    const was = it.name; imprintOn(it, job.pid, R0.v, at.where === 'stash' ? guildLevel(g) : g.heroes[at.where].lv || 1); it.imprinted = true; F.lastImprint = {day: dayNo(g), pid: job.pid};      /* (the hall's talk of it, sim/chitchat.js) */ it.name = `${it.base || was.split(' of ')[0]} of ${P[0]}`;
     if (g.realm) g.realm.feed.push({day: dayNo(g), text: `The forge imprints ${P[0]} on ${the(was)}: it is ${it.name} now, a legendary piece.`, good: true});
     note(g, `The forge imprints ${P[0]} on ${the(was)}: it is ${it.name} now.`); }
 }
@@ -297,9 +297,11 @@ export function learnPower(g, it){
   const pages1 = rollPages(g); for (const c of pages1) if (!pages0.has(c) && g.realm) g.realm.feed.push({day: dayNo(g), text: `A page of the Armourer's Roll is filled: every power of the ${c}'s calling is known. Heroes of that calling deal and heal a little more for good.`, good: true});
   return w;
 }
+/* the piece as the imprint leaves it: legendary, its power up to that rank's, the wearer's level its cap (453; read by view/forgehelp.js for what it promises) */
+export function imprintOn(it, pid, v, lv){ const up = Math.min(powerCap(lv, 'leg'), Math.round(it.power*RANK_K.leg/RANK_K[it.rar])); it.rar = 'leg'; if (up > it.power){ rescaleAffixes(it, up); it.power = up; } it.pw = {id: pid, v}; return it; }
 /* why this power cannot be imprinted on this piece now (or null) */
 export function imprintWhy(g, it, pid){
-  if (!it) return 'No piece chosen'; if (it.rar !== 'epi') return 'Only an epic piece takes a power';
+  if (!it) return 'No piece chosen'; if (it.rar !== 'epi' && it.rar !== 'exa') return 'Only an epic or exalted piece takes a power';
   if (!pid || !fixRoll(g)[pid]) return 'Choose a power the Roll knows'; if (!imprintFits(it, pid)) return 'That power does not suit this piece';
   return null;
 }
@@ -311,7 +313,7 @@ export function rollEntries(g){ const R = fixRoll(g); return Object.keys(R).filt
 export const pageFilled = (g, cls) => rollPages(g).has(cls);
 /* the epic pieces at home a learned power could go on (the stash and the gear of heroes at the hall) */
 export function imprintable(g){ const away = outNow(g), out = [], R = fixRoll(g);
-  const take = (it, who) => { if (it && it.rar === 'epi' && !it.unique && !it.pw){ const pids = Object.keys(R).filter(id => imprintFits(it, id)); if (pids.length) out.push({it, who, pids}); } };
+  const take = (it, who) => { if (it && (it.rar === 'epi' || it.rar === 'exa') && !it.unique && !it.pw){ const pids = Object.keys(R).filter(id => imprintFits(it, id)); if (pids.length) out.push({it, who, pids}); } };
   for (const it of g.stash || []) take(it, null);
   for (const [n, h] of Object.entries(g.heroes || {})) if (!away.has(n)) for (const s of SLOTS) take(h.gear[s], n);
   return out; }
@@ -469,7 +471,7 @@ function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), te
    Steward buys them), and a story at the handover. The piece is the best rarity the hero's grade allows, at the most
    power their level can wear (level + 5), with a name of its own and a line of history. One commission at a time per
    master. Paid from the Treasury (sim/treasury.js: Arm). The piece exists once (it carries its commission's id). */
-export const COMM_TUNE = {base: 18000, days: 14, ancDays: 21, rarK: {rar: .4, epi: .6, leg: 1, anc: 1.6}, mats: {dust: 10, essence: 6, ember: 2}};
+export const COMM_TUNE = {base: 18000, days: 14, ancDays: 21, rarK: {rar: .4, epi: .6, exa: .8, leg: 1, anc: 1.6}, mats: {dust: 10, essence: 6, ember: 2}};
 const COMM_EPI = ['Oathkeeper', 'Dawnwarden', 'Gravebane', 'Emberheart', 'Stormcaller', 'Ironvow', 'Hearthguard', 'Ashbreaker', 'Lanternbearer', 'Wolfsbane', 'Kingsward', 'Truesilver', 'Mournbreaker', 'Stillwater', 'Brightoath', 'Longwatch'];
 const COMM_NOUN = {sword: 'Blade', axe: 'Axe', bow: 'Bow', staff: 'Staff', mace: 'Mace', shield: 'Shield', quiver: 'Quiver', tome: 'Tome', hatchet: 'Hatchet', amulet: 'Torc', ring: 'Ring', trinket: 'Charm',
   helm: {plate: 'Helm', leather: 'Hood', cloth: 'Circlet'}, chest: {plate: 'Hauberk', leather: 'Jerkin', cloth: 'Robe'}, gloves: {plate: 'Gauntlets', leather: 'Bracers', cloth: 'Gloves'}, boots: {plate: 'Greaves', leather: 'Boots', cloth: 'Sandals'}};
@@ -493,9 +495,9 @@ export function commCost(g, h, slot){
 }
 /* the slot's kind for a hero's calling (a knight's sword, a mage's robe) */
 export const kindFor = (cls, slot) => { const K = COMM_KIT[cls] || COMM_KIT.knight; return slot === 'weapon' ? K.weapon : slot === 'offhand' ? K.offhand : ['helm', 'chest', 'gloves', 'boots'].includes(slot) ? K.armour : slot === 'ring2' ? 'ring' : slot; };
-const RARITY_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+const RARITY_RANK = Object.fromEntries(RARITIES.map((k, i) => [k, i]));
 /* how much better a commission would be than what the hero wears there (a share: 0.25 is a quarter more power) */
-export function commGain(g, name, slot){ const h = g.heroes[name]; if (!h) return 0; const rar = commRar(h), est = Math.min(powerCap(h.lv || 1), Math.round(powerAt((h.lv || 1) + 5) * ({com: .72, unc: .78, rar: .86, epi: .93, leg: 1, anc: 1.1})[rar])), cur = (h.gear || {})[slot];
+export function commGain(g, name, slot){ const h = g.heroes[name]; if (!h) return 0; const rar = commRar(h), est = Math.min(powerCap(h.lv || 1, rar), Math.round(powerAt((h.lv || 1) + 5) * RANK_K[rar])), cur = (h.gear || {})[slot];
   return cur ? est / Math.max(1, cur.power) - 1 + (RARITY_RANK[rar] > RARITY_RANK[cur.rar] ? .1 : 0) : 1; }
 /* why a commission cannot be ordered now (or null) */
 export function whyNotComm(g, masterId, name, slot, sky){
@@ -547,7 +549,7 @@ export function commHour(g){ const away = new Set(awayNames(g));
 /* the piece itself: the hero's calling's kind for the slot, the rarity their grade allows, the most power they can wear */
 function commPiece(g, c, h){
   const r = rng(hashSeed('commission', (g.realm && g.realm.seed) || 0, c.id)), cls = h ? h.cls : 'knight', lv = h ? h.lv || 1 : 1, slot = c.slot === 'ring2' ? 'ring' : c.slot;
-  const it = makeItem(r, lv + 5, 0, c.rar, {slot, kind: kindFor(cls, c.slot)}); it.power = Math.min(it.power, powerCap(lv));
+  const it = makeItem(r, lv + 5, 0, c.rar, {slot, kind: kindFor(cls, c.slot)}); it.power = Math.min(it.power, powerCap(lv, it.rar));
   const kind = it.kind || slot, noun = typeof COMM_NOUN[slot] === 'object' ? COMM_NOUN[slot][kind] || 'Piece' : COMM_NOUN[kind] || COMM_NOUN[slot] || 'Piece';
   const M = MASTERS[c.master] || {name: 'a master'};
   it.name = c.sky ? `Skyiron ${noun}` : `${r.pick(COMM_EPI)} ${noun}`; it.uid = 'i' + (g.nextItem++); it.cid = c.id; if (h) it.forHero = c.hero; if (c.sky) it.sky = true;

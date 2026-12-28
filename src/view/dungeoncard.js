@@ -58,7 +58,7 @@ export function cardLines(run){
   return out; }
 
 /* the haul so far: the gold, and the finds by their two best rarities (bagged, or worn at once: run.haul) */
-const RAR = [['anc', 'ancestral'], ['leg', 'legendary'], ['epi', 'epic'], ['rar', 'rare']];
+const RAR = [['anc', 'ancestral'], ['leg', 'legendary'], ['exa', 'exalted'], ['epi', 'epic'], ['rar', 'rare']];
 export function haulLine(run){ const olds = new Set((run.haul || []).map(w => w.old).filter(Boolean)), finds = (run.items || []).filter(it => !olds.has(it)).concat((run.haul || []).map(w => w.it));
   const n = {}; for (const it of finds) if (it) n[it.rar] = (n[it.rar] || 0) + 1;
   const parts = RAR.filter(([k]) => n[k]).slice(0, 2).map(([k, w]) => `${n[k]} ${w}`);

@@ -272,8 +272,8 @@ function glueButtons(B){
     if (a && b && a !== b){ for (let j = i + 1; j < B.length && B[j].keep === b; j++) B[j].keep = a; }
     else if (a) B[i + 1].keep = a; else if (b) B[i].keep = b; else B[i].keep = B[i + 1].keep = 'btnRow' + i; }
   return B; }
-const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const RNAME = {com: 'COMMON', anc: 'ANCESTRAL', leg: 'LEGENDARY', epi: 'EPIC', rar: 'RARE', unc: 'UNCOMMON'};
+const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', exa: '#f0708f', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+const RNAME = {com: 'COMMON', anc: 'ANCESTRAL', leg: 'LEGENDARY', exa: 'EXALTED', epi: 'EPIC', rar: 'RARE', unc: 'UNCOMMON'};
 
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* an item's full description: name, rarity, slot and power, every affix, and its unique power. Returns the next free line. */
@@ -568,7 +568,7 @@ export class Hud {
   get inRealm(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'realm' || m.back === 'realm') return true; return false; }
   ingest(run){
     for (const e of run.events){
-      if ((e.type === 'loot' || e.type === 'equip') && (e.drop.rar === 'anc' || e.drop.rar === 'leg' || e.drop.rar === 'epi')){
+      if ((e.type === 'loot' || e.type === 'equip') && (e.drop.rar === 'anc' || e.drop.rar === 'leg' || e.drop.rar === 'exa' || e.drop.rar === 'epi')){
         const h = run.heroes.find(q => q.id === (e.type === 'equip' ? e.id : e.who)); this.toast = {drop: e.drop, t: 0, who: h ? h.name : '', up: e.type === 'equip' ? e.n : 0}; }
       if (e.type === 'cast') this.seen.add(e.name);
       if (SEEN[e.type]){ this.seen.add(SEEN[e.type]); const bf = run.foes.find(q => q.bspec && q.alive && q.kit); if (bf) this.seen.add(bf.bspec.moves[SEENKEY[e.type]] || ''); }      // (a built boss's own name for the move)
@@ -1926,7 +1926,7 @@ export class Hud {
     { const it = this.sel && G.stash.find(q => q.uid === this.sel); if (it){ this.stashPiece(g, it, x, y, w, h); return; } if (this.sel) this.sel = null; this.keepMode = null; }
     let ly = y + 8; const nUp = upgradesWaiting(G), FM = fitMode(G);
     { const title = nUp ? `${nUp === 1 ? 'ONE UPGRADE' : nUp + ' UPGRADES'} WAITING` : G.stash.length ? 'NO UPGRADE WAITS' : 'THE STASH IS EMPTY';
-      const body = nUp ? ({all: 'The Steward gives them out before the next contract. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
+      const body = nUp ? ({all: 'The Steward gives them out each day to whoever is at home, and before anyone sets out. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
         : G.stash.length ? 'Nothing here betters what a hero wears. A tap on a piece keeps it for a hero, sells or salvages it.' : 'Whatever the Company and the squads bring home that nobody wears ends up here.';
       ly += headBox(this, g, x, ly, w, title, body, 'stash') + 5; }
     // the chips by slot, each with its count
@@ -1974,7 +1974,7 @@ export class Hud {
         this.hits.push({x: x + 10, y: by, w: w - 20, h: TH, tip: ok ? 'giveTo' : away ? 'riderSend' : 'stash', fn: act(() => {
           if (ok){ equipFrom(G, it.uid, target); this.sel = null; say(`${target} wears ${the(it.name)} from the next contract.`); return; }
           if (away){ const r = whyNoRider(G) || sendRider(G, [it.uid], 'you'); if (typeof r === 'string'){ say(r); return; } this.sel = null; say(`The Steward's rider takes ${the(it.name)} out to the Company.`); return; }
-          say(home ? `${target} can wear it from level ${levelFor(it.power)}: it waits in the stash.` : `${target} is ${SPOT_WORD[gearSpot(G, target)]}: the stash is at the hall.`); })}); }}); }
+          say(home ? `${target} can wear it from level ${levelFor(it.power, it.rar)}: it waits in the stash.` : `${target} is ${SPOT_WORD[gearSpot(G, target)]}: the stash is at the hall.`); })}); }}); }
     // the other things to do with it, a row of buttons that wraps
     { const L = [], kfl = kf ? 'CLEAR THE KEEP' : this.keepMode === it.uid ? 'KEEP FOR: TAP A HERO' : 'KEEP FOR A HERO';
       L.push([kfl, kf || this.keepMode === it.uid ? GOLD : CREAM, 'keepFor', act(() => { if (kf){ keepPiece(G, it.uid, null); this.keepMode = null; say(`${The(it.name)} is no longer kept for anyone.`); } else this.keepMode = this.keepMode === it.uid ? null : it.uid; })]);
@@ -1982,7 +1982,7 @@ export class Hud {
       const sp = sellPrice(it), sy = Object.entries(salvageYield(it)).map(([k, n]) => `${n} ${MATERIALS[k].split(' ')[1].toLowerCase()}`).join(', ');
       /* a fine piece asks first, sold or salvaged (iq-m5-406, the user: "any important changes always request"): rare or
          finer, a set piece, a unique, tempered, or with gems set in it; a plain piece goes at a tap as it always did */
-      const fine = ['rar', 'epi', 'leg', 'anc'].includes(it.rar) || !!it.set || !!it.unique || (it.temper || 0) > 0 || (it.sockets || []).some(Boolean);
+      const fine = ['rar', 'epi', 'exa', 'leg', 'anc'].includes(it.rar) || !!it.set || !!it.unique || (it.temper || 0) > 0 || (it.sockets || []).some(Boolean);
       const gems = (it.sockets || []).filter(Boolean).length, gone = `${The(it.name)} is gone for good${gems ? `, with the ${gems === 1 ? 'gem' : gems + ' gems'} set in it` : ''}.`;
       const ask = (o, fn) => fine ? () => askFirst(this, Object.assign({danger: true, act: fn}, o)) : fn;
       if (!it.locked){ L.push([`SELL · ${whole(sp)} G`, CREAM, 'sell', ask({title: `Sell ${the(it.name)}?`, lines: [`It sells for ${whole(sp)} gold.`, gone], yes: 'SELL'}, act(() => { sell(G, it.uid); this.sel = null; say(`Sold for ${whole(sp)} gold.`); }))]);
@@ -3580,7 +3580,7 @@ export class Hud {
           ['gem', 'Set a gem', gem ? `${gemName(gem)} goes in a free socket: ${gemShort(gem)}; it can come out again for free` : 'a gem from the pouch goes in a free socket', !(it.sockets || []).includes(null) ? (maxSockets(G, it) ? 'no free socket: cut one first' : 'only rare pieces and better take sockets') : !gem ? (G.gems.length ? 'no gem in the pouch fits it' : 'no gems in the pouch') : out ? `${e.who} is away` : null, 'socket'],
           ['reforge', 'Reforge an affix', (it.affixes || []).length ? 'a new bonus is rolled beside one of its own; you see both, and keep either' : 'no bonuses to roll again', whyNot(G, 'reforge', it, e.who, {ai: rfA}), 'recipe:reforge'],
           ['socket', 'Cut a socket', `sockets ${(it.sockets || []).length} to ${(it.sockets || []).length + 1} of ${maxSockets(G, it)}: room for one more gem`, whyNot(G, 'socket', it, e.who), 'recipe:socket'],
-          ['imprint', 'Imprint a power', pid ? `gains ${POWERS[pid][0]} and becomes legendary` : 'an epic piece gains a power the forge has learned', t < 3 ? 'needs a tier III forge' : it.rar !== 'epi' || it.unique || it.pw ? 'only an epic piece without a power' : !pid ? 'the Roll knows no power for it yet' : whyNot(G, 'imprint', it, e.who, {pid}), 'imprint']];
+          ['imprint', 'Imprint a power', pid ? `gains ${POWERS[pid][0]} and becomes legendary` : 'an epic or exalted piece gains a power the forge has learned', t < 3 ? 'needs a tier III forge' : it.rar !== 'epi' && it.rar !== 'exa' || it.unique || it.pw ? 'only an epic or exalted piece without a power' : !pid ? 'the Roll knows no power for it yet' : whyNot(G, 'imprint', it, e.who, {pid}), 'imprint']];
         if (it.slot === 'chest' && ((G.materials || {}).down || it.lining)) JOBS.push(['line', 'Ash-feather lining', it.lining ? 'lined already: a ward against fire' : `${DOWN.line} phoenix down sewn in: ${Math.round(DOWN.ward*100)}% less harm from fire`, whyNot(G, 'line', it, e.who), 'recipe:line']);      /* the phoenix's down (iq-m5-353) */
         if (it.set){ const arm = ['helm', 'chest', 'gloves', 'boots'].includes(it.slot), WTS = ['plate', 'leather', 'cloth'].filter(q => q !== it.kind), wn = !e.who && wantsPiece(G, it.set.id, it.set.p), wh2 = wn && G.heroes[wn];
           const wt = this.refitTo && this.refitTo.key === this.sel && WTS.includes(this.refitTo.wt) ? this.refitTo.wt : wh2 && cutFor(wh2) !== it.kind ? cutFor(wh2) : WTS[0], nn = renewFor(G, it);

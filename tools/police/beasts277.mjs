@@ -134,7 +134,7 @@ export async function ranking(){
   let R = null; for (let seed = 0; seed < 3; seed++){ R = RD.playGuild(seed, 60, {rank: 'D', level: 36}); if (R.hunts.some(h => h.k === 'beast' && h.won)) break; }      /* a hunt can be lost; the ranking needs one won (another guild if this one won none) */
   const g = R.g, won = R.hunts.filter(h => h.k === 'beast' && h.won);
   if (!won.length) err('no hunt was won in 60 days at rank D to read a ranking from.');
-  const ORDER = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
+  const ORDER = ['com', 'unc', 'rar', 'epi', 'exa', 'leg', 'anc'];
   for (const h of won){ const K = h.rank; if (!K){ err(`a won hunt on day ${h.day} left no ranking.`); continue; }
     if (!K.top.length || K.top.length > B.RANK_PRIZE.top) err(`day ${h.day}: ${K.top.length} named, not one to five.`);
     for (let i = 1; i < K.top.length; i++) if (K.top[i].share > K.top[i - 1].share) err(`day ${h.day}: the ranking is not most harm first.`);

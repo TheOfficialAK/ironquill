@@ -340,7 +340,7 @@ const guildOf = (g, H, n) => g.heroes[n] ? '«G»' : (allyOf(H, n) || {}).name |
 const clsOf = (g, H, n) => g.heroes[n] ? g.heroes[n].cls : ((H.allies && (H.allies.heroes || []).find(h => h.name === n)) || {}).cls || 'knight';
 const lvOf = (g, H, n) => g.heroes[n] ? g.heroes[n].lv || 1 : ((H.allies && (H.allies.heroes || []).find(h => h.name === n)) || {}).lv || 1;
 function rankPiece(g, H, n, rar, lv, r){ const cls = clsOf(g, H, n), slot = r.pick(RANK_PRIZE.slots.filter(sl => sl !== 'offhand' || !['ranger', 'berserker', 'mage'].includes(cls)));
-  const it = makeItem(r, lv, 3, rar, {slot, kind: kindFor(cls, slot)}); it.power = Math.min(it.power, powerCap(lv)); return it; }
+  const it = makeItem(r, lv, 3, rar, {slot, kind: kindFor(cls, slot)}); it.power = Math.min(it.power, powerCap(lv, it.rar)); return it; }
 export function rankPrize(g, H, won){
   const R = H.res && H.res.bt && H.res.bt.rank; if (!R || !(R.dealt || []).length) return null;
   const all = Math.max(1, R.all || R.dealt.reduce((a, x) => a + x[1], 0)), day = dayNo(g);

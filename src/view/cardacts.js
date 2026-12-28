@@ -24,7 +24,7 @@ import { feelEarned } from './tapfeel.js';      // sold: coins fly to the purse 
 const first = n => String(n || '').split(' ')[0];
 const The = s => { const t = the(s); return t[0].toUpperCase() + t.slice(1); };
 /* a fine piece asks before it goes for good (iq-m5-406): rare or finer, a set piece, a unique, tempered, or with gems */
-const fine = it => ['rar', 'epi', 'leg', 'anc'].includes(it.rar) || !!it.set || !!it.unique || (it.temper || 0) > 0 || (it.sockets || []).some(Boolean);
+const fine = it => ['rar', 'epi', 'exa', 'leg', 'anc'].includes(it.rar) || !!it.set || !!it.unique || (it.temper || 0) > 0 || (it.sockets || []).some(Boolean);
 /* a worn piece the player put there: it stays until something better comes in (undone at the hall, on the road or away; not in a dungeon,
    whose heroes carry their own copy until it is over) */
 export const chosen = (G, it, who, slot) => { const h = G.heroes[who]; return !!(h && it.pinned && (h.gear || {})[slot] === it && gearSpot(G, who) !== 'dungeon'); };
@@ -32,7 +32,7 @@ export const chosen = (G, it, who, slot) => { const h = G.heroes[who]; return !!
 function never(G, who, it){ const h = G.heroes[who], n = first(who);
   if (keptFrom(G, it, who)) return `${ordered(G, it) ? 'Ordered' : 'Kept'} for ${it.keepFor}, so not for ${n}.`;
   if (it.forHero && it.forHero !== who && G.heroes[it.forHero]) return `Made for ${it.forHero}, so not for ${n}.`;
-  if (!canUse(h.cls, it, h.lv || 1)) return `${n} can wear it from level ${levelFor(it.power)}.`;
+  if (!canUse(h.cls, it, h.lv || 1)) return `${n} can wear it from level ${levelFor(it.power, it.rar)}.`;
   return null; }
 export function wearWhy(G, who, slot, it, v){ if (!G.heroes[who]) return null; const no = never(G, who, it); if (no) return no;
   const n = first(who), s = gearSpot(G, who), at = looseAt(G, it);

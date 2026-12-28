@@ -84,7 +84,7 @@ export async function data(){
     if (!/const go = \(\) => \{ if \(dismiss\(G, n(, \{idle: true\})?\)\)/.test(S) || (S.match(/dismiss\(G, n[,)]/g) || []).length !== 1) add('a seat\'s EMPTY can take someone out without asking', 'src/view/hud.js');
     if (!/if \(fixed\)\{ T\(g, 'FOUNDER'[^\n]*return; \}/.test(S)) add('a founder\'s seat shows EMPTY or CHANGE: the founders ride with the Company for good', 'src/view/hud.js'); }
   // a plain piece goes at a tap; a fine one asks
-  if (!/const fine = \['rar', 'epi', 'leg', 'anc'\]\.includes\(it\.rar\) \|\| !!it\.set \|\| !!it\.unique/.test(hud)) add('the stash no longer tells a fine piece from a plain one', 'src/view/hud.js');
+  if (!/const fine = \['rar', 'epi', 'exa', 'leg', 'anc'\]\.includes\(it\.rar\) \|\| !!it\.set \|\| !!it\.unique/.test(hud)) add('the stash no longer tells a fine piece from a plain one', 'src/view/hud.js');
   // the Treasury's spends: a spend asks, a greyed button and any other button do not
   { const TC = await imp('src/view/trecards.js'), h = {mode: 'hall', modal: {k: 'treasury'}}; let ran = 0; const fn = () => ran++;
     TC.spendAsk(h, 'BUY', fn, TC.GOLD, [['A house in Saltmere  ·  4,000 gold', TC.CREAM]])(); if (ran || !h.ask) add('a Treasury BUY spent without asking', 'src/view/trecards.js'); else if (!h.ask.lines.some(l => /4,000 gold/.test(l))) add('a Treasury BUY asks without saying what it costs', 'src/view/trecards.js');

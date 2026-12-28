@@ -133,7 +133,7 @@ function trial(g, L, name, place, H, r, X){
   const done = [`The entry fee: ${fee} gold.`], fx = {xp: .004};
   if (won){ fx.mood = .12; fx.renown = 1;
     // the forgemark: the best of the Company's pieces that can take it (once a piece, never past what its wearer may wear)
-    let best = null; for (const n of X.party){ const hh = g.heroes[n]; if (!hh) continue; for (const s of SLOTS){ const it = hh.gear && hh.gear[s]; if (!it || it.mark || Math.round(it.power*T.k) > powerCap(hh.lv || 1)) continue; if (!best || it.power > best.it.power) best = {it, n}; } }
+    let best = null; for (const n of X.party){ const hh = g.heroes[n]; if (!hh) continue; for (const s of SLOTS){ const it = hh.gear && hh.gear[s]; if (!it || it.mark || Math.round(it.power*T.k) > powerCap(hh.lv || 1, it.rar)) continue; if (!best || it.power > best.it.power) best = {it, n}; } }
     if (best){ best.it.power = Math.round(best.it.power*T.k); best.it.mark = X.P.name; done.push(`The forgemasters strike their mark into ${best.n}'s ${best.it.name}: power ${best.it.power} now.`); }
     keep(g, 'pz_ribbon', place, name, `Won by ${name} at the Anvil Trial in ${X.P.name}`, done); if (awardNamed(g, 'anvil', name)) done.push('The forgemasters give the guild the Forgemarked Hammer besides: RENOWNED!');
     if (offerMaster(g, 'trial', X.P.name, r)) done.push('A master who judged the trial would work the guild\'s forge.');

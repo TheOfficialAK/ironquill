@@ -14,7 +14,7 @@ import { seats } from './classes.js';
 import { fitGain, WX_FIT, BIG_PIECE } from './run.js';      // the card's numbers (iq-m5-170); a fitting's share of a weather's bite (iq-m5-216)
 import { qdSummary } from './questdungeons.js';
 import { rng, hashSeed } from './rng.js';
-import { makeItem, gearScore, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
+import { makeItem, gearFor, starterKit, SLOTS, canUse, score, slotFor } from './items.js';
 import { powerAt, levelFactor, capRarity, GRADES, SPRAWL_BOSS, GRAND_BOSS, XPW, xpUnit, xpShare, xpNeed, MAX_LV } from './realm.js';
 import { PERKS, pickPerk, traitsOf } from './people.js';
 import { marksOf } from './ascension.js';
@@ -124,7 +124,7 @@ export const PHX_AWAY = {rise: .18, line: .02};
 const phxAway = h => (h.name === BRANN && h.ally == null && (((h.gear || {}).weapon || {}).sockets || []).some(isEmber) ? PHX_AWAY.rise : 0) + (linedOf(h) ? PHX_AWAY.line : 0);
 export function strength(party, level){
   let s = 0; const P = powerAt(level)*.82;
-  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = gearScore(h) / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + fmAwayK(h) + phxAway(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
+  for (const h of party){ const lf = levelFactor(h.lv || 1, level), m = (gearFor(h, 'dmg') + gearFor(h, 'tough'))/2 / P; s += Math.log(lf*lf*Math.max(.2, m)) / 2 + formAwayK(h) + fmAwayK(h) + phxAway(h) + ((h.acumen || .65) - .65)*1.2 - ((h.stress || 0) >= STRESS.away.edge ? STRESS.away.strength : 0); }      // (a hero at the edge of stress a little weaker, lightly: sim/stress.js)
   const seat = seats(party.map(h => h.cls));
   return s / Math.max(1, party.length) + (seat.healer ? 0 : CAL.comp.noHeal) + (seat.front ? 0 : CAL.comp.noFront) + (party.three ? CAL.comp.three : 0);
 }
@@ -183,7 +183,7 @@ export function resolveContract(gs, opts, seed, know){
     earn((kills*XPW.kill + kills*.08*(XPW.elite - XPW.kill) + 10*XPW.room)*CG.xw); stats.rooms += 10;
     gold += Math.round(CAL.goldFloor*CG.gold*(1 + .3*fd)*gs2*(.8 + r()*.4)*BIGK);
     const n = Math.max(0, Math.round(CAL.itemsFloor*CG.items*(.7 + r()*.6)*BIGK));
-    for (let i = 0; i < n; i++){ const roll = r()/HK.find, rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items, haul); }
+    for (let i = 0; i < n; i++){ const roll = r()/HK.find, rar = capRarity(opts.grade, roll < .01 ? 'leg' : roll < .025 ? 'exa' : roll < .07 ? 'epi' : roll < .3 ? 'rar' : roll < .7 ? 'unc' : 'com'); const it = makeItem(r, L, floor, rar); upgrade(party, it, items, haul); }
     if (r() < .35){ stats.caches++; earn(XPW.cache); }
     // the guardian of the floor: a lieutenant, or the final boss
     met.push(kit);
@@ -200,7 +200,7 @@ export function resolveContract(gs, opts, seed, know){
     if (r() < pWinC){
       earn(last ? XPW.boss : XPW.lt); if (last){ stats.boss++; } else stats.lts++;
       gold += Math.round((last ? 900 : 300 + 150*fd)*gs2*CG.gold);
-      let it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : r() < .3 ? 'leg' : 'epi'), null, opts.region); if (opts.region && it.rar === 'epi') it = mwSwap(it, opts.region, opts.grade, opts.mwHeld, seed + floor);      /* (the region's uniques and masterworks, iq-m5-353) */
+      let it = makeItem(r, L, floor, capRarity(opts.grade, last ? 'anc' : (q => q < .3 ? 'leg' : q < .5 ? 'exa' : 'epi')(r())), null, opts.region); if (opts.region && it.rar === 'epi') it = mwSwap(it, opts.region, opts.grade, opts.mwHeld, seed + floor);      /* (the region's uniques and masterworks, iq-m5-353) */
       const ep = last && opts.setDrop && SETS[opts.setDrop.set] && SETS[opts.setDrop.set].rar === 'epi', np = last && !ep && opts.named ? namedPiece(opts.named, seed, L, floor, party) : null;      /* an epic set's piece or the master's named piece in its find's place, as in a watched contract */
       if (!ep) upgrade(party, np || it, items, haul);
       if (!last) earn(XPW.floor);

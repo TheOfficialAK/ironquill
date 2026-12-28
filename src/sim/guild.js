@@ -32,7 +32,7 @@ import { collBoon } from './collections.js';      // the books' boons under one 
 import { checkDeeds, markDeed } from './deeds.js';
 import { fameAfter, fameRift, fameWound } from './fame.js';
 import { wornTitles } from './fametitles.js';      // titles worn into fights (the menu merges, 15 Dec)
-import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText } from './items.js';
+import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText, lifted } from './items.js';
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { marksOf } from './ascension.js';
@@ -90,7 +90,7 @@ import { touchK } from './touches.js';      // a room's finishing touches (the o
 
 export const STASH_CAP = 60;
 const clone = o => JSON.parse(JSON.stringify(o));
-const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5};
+const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 5, anc: 6};
 
 /* apart: a guild made only to be read (view/rivallife.js), never the one in play: what the whole game shares (the sites and
    places listed now, the seat's roads, the founder's name) is left as it is */
@@ -232,6 +232,7 @@ export function settle(g, run){
       g.realm.slotOpen = {name: h.name, n: sn, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name} can carry a ${sn === 5 ? 'fifth' : 'sixth'} skill now.`, good: true}); }
     if (g.heroes[h.name] && g.realm && isFounder(h)){ const st = FM_LV.findIndex(L => (was.lv || 1) < L && gr.lv >= L); if (st >= 0){ const M = MOMENTS[h.name];      // a founder's moment grows at 40 and 80 (sim/founders.js)
       g.realm.fmGrow = {name: h.name, tier: st + 2, day: dayNo(g)}; (g.realm.feed || (g.realm.feed = [])).push({day: dayNo(g), text: `${h.name}'s ${M.name} grows: ${M.tiers[st + 1].replace(/^./, c => c.toLowerCase())}`, good: true}); } }
+    { const held = Object.values(was.gear || {}); for (const it of [...Object.values(h.gear), ...(run.items || [])]) lifted(it, held); }      /* (a contract begun before 453 hands its gear back as strong as the guild holds it) */
     carryMarks(g, was.gear, [...Object.values(h.gear), ...(run.items || [])]);      // (work ordered on it meanwhile finds it again, 442)
     g.heroes[h.name] = Object.assign(was, {cls: h.cls, gear: clone(h.gear), mood: R.moods ? R.moods[h.name] : 0, traits: traitsOf(h), lv: gr.lv, xp: gr.xp, perks: gr.perks.slice(), acumen: was.acumen, duty: was.duty || 'party'});
     // the wounded stay home to mend; the infirmary shortens it
@@ -524,15 +525,17 @@ export function equip(g, uid, name, steward){
   if (steward) delete it.pinned; else choose(g, name, sl);
   return sl;
 }
-/* before each contract the Steward puts clear upgrades from the stash on the heroes (over a piece you chose, only what came in later) */
+/* the Steward puts clear upgrades from the stash on the heroes at the hall (over a piece you chose, only what came in later):
+   as the Company sets out, and (home, 453) as a squad sets out and once a day. Until then only the Company's setting out
+   did it, so squads, seldom home at that moment, and new recruits kept common and uncommon pieces for weeks */
 /* the feed's line for what the Steward fitted, naming the gain in the card's own words (iq-m5-170) */
 const gainWord = F => F.main ? gainText(F) : '';      // (one wording with the dungeon's log, sim/items.js gainText)
-export function fitLine(done){
+export function fitLine(done, home){
   const one = d => `${the(d.nm)} on ${d.name}${gainWord(d.F)}`;
   if (done.length === 1) return `The Steward fitted ${one(done[0])}${done[0].old ? `; ${the(done[0].old)} went to the stash` : ''}.`;
   const shown = done.slice().sort((a, b) => b.F.gain - a.F.gain).slice(0, 3).map(one), more = done.length - shown.length;
-  return `The Steward fitted ${done.length} upgrades from the stash before the contract: ${shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0]}${more ? `, and ${more} more` : ''}.`; }
-export function stewardEquip(g){ wearOrders(g);      // (your own orders first, 433)
+  return `The Steward fitted ${done.length} upgrades from the stash ${home ? 'at the hall' : 'before the contract'}: ${shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0]}${more ? `, and ${more} more` : ''}.`; }
+export function stewardEquip(g, home){ wearOrders(g);      // (your own orders first, 433)
   let n = 0; const done = []; const away = new Set(awayNames(g));      // the stash is at the hall: nobody away from it is fitted from it (goods travel, sim/pack.js)
   // the founders first, then seats 5 and 6, then the rest (iq-m5-324b, the user's standing rule); what is an upgrade for one
   // of the Company is held for them, away or not, and nobody else takes it (sim/gearfirst.js)
@@ -552,7 +555,7 @@ export function stewardEquip(g){ wearOrders(g);      // (your own orders first, 
   if (fitMode(g) !== 'none') for (const it of (g.stash || []).filter(i => i.keepsake && !i.keepFor)){
     for (const name of gearOrder(g)){ const hero = g.heroes[name]; if (!hero || away.has(name) || !keepSlotsFor(hero.lv || 1).some(s => !hero.gear[s])) continue;
       if (equip(g, it.uid, name)){ n++; note(g, `${it.name} is ${name}'s to carry now.`); } break; } }
-  if (n){ if (done.length) note(g, fitLine(done)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
+  if (n){ if (done.length) note(g, fitLine(done, home)); clearStash(g); }      // what came off goes straight to the market or the salvage pile (the stash keeps only upgrades)
   return n;
 }
 /* the Steward plans by sets (iq-m5-303, the Armoury Plan's G7): for each set the guild could put on them whole from the
