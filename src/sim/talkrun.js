@@ -9,6 +9,7 @@ const X = (...a) => a;
 /* live(run): the slots when it is going on, else null. a / b: who opens and who answers ('any', 'about' the hero it is
    about, 'other' anyone else) */
 import { NORTH_RUN } from './northdeeptalk.js';
+const HARD_FAMS = new Set(['stoked', 'petitioner', 'folded', 'wicker', 'donor', 'hauler', 'wrecker']), isHardFam = f => HARD_FAMS.has(f);      // (the harder dungeons' own people)
 export const RUN_BANK = [
   /* another guild's squad that came in after the Company (sim/meet.js planMeet `late`, sim/others.js chaseStep): somebody
      behind before anyone is seen, one that only watches, and what is said of them once they are gone */
@@ -179,10 +180,15 @@ RUN_BANK.push(
       ['rootbound|tense|Those were people once.', 'The roots don\'t care. Keep moving or they hold you.'], ['rootbound|gloomy|Look at the old tunic on that one.', 'Someone climbed down here before us. Long before.'],
       ['moonlost|tense|The water moved.', 'Stay off the edge. They come up from under.'], ['moonlost|awed|Their eyes are like lanterns.', 'Lanterns that want you drowned. Back from the water.'])},
   {id: 'hard_meet', feat: ['harder'], a: 'any', b: 'other',
-    live: run => { const f = (run.foes || []).find(q => q.alive && q.aware && q.m && (q.m.fam === 'stoked' || q.m.fam === 'petitioner')); return f ? {k: f.m.fam} : null; },
+    live: run => { const f = (run.foes || []).find(q => q.alive && q.aware && q.m && isHardFam(q.m.fam)); return f ? {k: f.m.fam} : null; },
     ex: X(['stoked|tense|There\'s a fire inside that one.', 'Then don\'t stand over it when it goes.'], ['stoked|gloomy|It\'s wearing a work apron.', 'Somebody sent it down here to work. Nobody sent for it back.'],
       ['stoked|wry|I thought I hated my first job.', 'You were allowed to leave yours.'], ['petitioner|tense|They\'re standing in a line.', 'And we just walked to the front of it.'],
-      ['petitioner|gloomy|That one\'s still holding a candle.', 'It must have thought somebody would come.'], ['petitioner|wry|How long do you think they\'ve waited?', 'Longer than I\'d wait for anything.'])},
+      ['petitioner|gloomy|That one\'s still holding a candle.', 'It must have thought somebody would come.'], ['petitioner|wry|How long do you think they\'ve waited?', 'Longer than I\'d wait for anything.'],
+      ['folded|tense|That one\'s wearing a bell.', 'So something knows where it is.'], ['folded|gloomy|There are small ones in with them.', 'I saw. Don\'t look at the hands.'], ['folded|wry|I\'ve met friendlier sheep.', 'You\'ve met friendlier everything.'],
+      ['wicker|tense|There\'s something moving inside its chest.', 'Moths. I think it\'s moths.'], ['wicker|gloomy|Somebody made that very carefully.', 'Somebody missed a child, or wanted you not to.'], ['wicker|wry|Do we tell it that it\'s a basket?', 'It\'s had a hard enough life.'],
+      ['donor|tense|It\'s looking at me through two different faces.', 'Then hit the one that\'s nearer.'], ['donor|awed|The light goes right through them.', 'Mind where the pieces go when they fall.'], ['donor|wry|They paid to look like that.', 'I\'ve paid more for worse hats.'],
+      ['hauler|tense|Watch the ropes. They throw them.', 'Then cut whatever lands on you.'], ['hauler|gloomy|They\'re still pulling.', 'Nobody ever said they could rest.'], ['hauler|wry|Whatever\'s on that sledge had better be worth it.', 'It never is, when you\'re the one on the rope.'],
+      ['wrecker|tense|Don\'t look straight at the lamps.', 'I\'m looking at your boots. It helps.'], ['wrecker|gloomy|That\'s a ship\'s name over the door.', 'There\'s one over every door here.'], ['wrecker|wry|At least somebody left a light on.', 'That\'s what the last crew said.'])},
   {id: 'hard_host', feat: ['harder'], a: 'any', b: 'other',
     live: run => run.host && run.host.on && !run.foes.some(q => q.alive && q.hostW != null) ? {k: 'done'} : null,
     ex: X(['done|weary|Is that all of them?', 'Listen. Yes. That\'s all of them.'], ['done|triumphant|They had ranks. Actual ranks.', 'They did have.'], ['done|weary|My arms have stopped answering.', 'Sit against the pillar. We\'re not going anywhere yet.'])},
