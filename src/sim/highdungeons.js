@@ -106,7 +106,7 @@ export const HIGH_SET = {
   longpetition: H('frost', 'petitioner', ['petitioner', 'wraith', 'undead'], 'the Usher Without a Door', {wits: 3}),
   lastcount: H('fells', 'folded', ['folded', 'crag', 'barrow'], 'the Shepherd of the Lost Winter', {wits: 3}),
   cradlewood: H('rootdeep', 'wicker', ['wicker', 'sylvan', 'beetle'], 'the Foster Mother', {wits: 3}),
-  donorglass: H('temple', 'donor', ['donor', 'shard', 'construct'], 'the Last Patron', {wits: 3})};
+  donorglass: H('crater', 'donor', ['donor', 'shard', 'construct'], 'the Last Patron', {wits: 3})};
 Object.assign(SITE_SET, HIGH_SET);
 /* each one's place off its node */
 export const HIGH_OFF = {cistern: [-16, 16], coldarmoury: [-16, 18], eighthlamp: [-18, 10], hedgeking: [-18, -12], undercroft: [8, 24], firstmound: [-18, 10],

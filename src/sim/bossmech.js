@@ -154,7 +154,8 @@ export function mechHold(run, f, heroes, A){
 function remake(run, f, e, A){
   const M = f.mech, G = GROUND[M.ground] || GROUND.rock, rm = run.d.rooms[f.room]; if (!rm) return;
   const wide = (rm.w >= rm.h) === (M.remade === 1), len = wide ? rm.w : rm.h, across = wide ? rm.h : rm.w, n = Math.max(4, Math.round((across - 1)/3)), gaps = A.shuffle(Array.from({length: n}, (_, i) => i));
-  [1/3, 2/3].forEach((p, b) => { for (let i = 0; i < n; i++){ if (i === gaps[b % n]) continue; const u = len*p, v = (i + .5)*across/n, x = rm.x + (wide ? u : v), y = rm.y + (wide ? v : u);
+  const taken = (p, i) => { const u = len*p, v = (i + .5)*across/n, x = rm.x + (wide ? u : v), y = rm.y + (wide ? v : u); return run.zones.some(z => Math.hypot(z.x - x, z.y - y) < (z.r || 0) + 1); };      // (the way through is never where the ground already hurts)
+  [1/3, 2/3].forEach((p, b) => { const own = gaps.slice(b).concat(gaps.slice(0, b)), gap = own.find(i => !taken(p, i)) ?? own[0]; for (let i = 0; i < n; i++){ if (i === gap) continue; const u = len*p, v = (i + .5)*across/n, x = rm.x + (wide ? u : v), y = rm.y + (wide ? v : u);
     A.zone({shape: 'circle', x, y, r: 1.9, t: 2.2, pct: MECH.ground.pct*e, kit: f.kit, big: false, kind: 'ground', fx: [G.fx], el: G.el, ash: 14, ashPct: .04}); } });
   run.events.push({type: 'shout', x: f.x, y: f.y, el: M.el}); A.log(`${f.name} breaks up the floor of its own hall. There is one way through on either side.`, 'warn'); seen(run, f, 'remake', A); }
 export function mechStep(run, f, heroes, tgt, e, A){

@@ -8107,7 +8107,7 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 
 ## The next three harder dungeons (28 Dec, on 455)
 
-- **Where:** the Last Count (High Fells, level 94, under the peaks), the Cradlewood (Deepweald, 96, among living roots) and the Donors' Window (Shatter, 98, a temple of coloured glass): three more rows of `sim/highdungeons.js` with `wits: 3`, last, each on its own spur, unsaid until rank S. Everything 455 built for the first two (the host in ranks, the runner, the pair on the stairs, the master that changes its floor, the talk) is theirs by the same `wits`.
+- **Where:** the Last Count (High Fells, level 94, under the peaks), the Cradlewood (Deepweald, 96, among living roots) and the Donors' Window (Shatter, 98, a temple of glass begun in the star's own crater, so its set is `crater`): three more rows of `sim/highdungeons.js` with `wits: 3`, last, each on its own spur, unsaid until rank S. Everything 455 built for the first two (the host in ranks, the runner, the pair on the stairs, the master that changes its floor, the talk) is theirs by the same `wits`.
 - **Who:** three families of their own (`folded`, `wicker`, `donor`: they hunt as a pack, mend, split), each with its master, forms, titles, moves and trophy; how each gives way in `sim/cowed.js`; how they wait in `view/lairlife.js`.
 - **Art:** `tools/art/hard456.py`, twelve sprites, front and back, on the second page (its rows unchanged).
 - **Talk:** nine more dungeon exchanges (`talkrun.js` `HARD_FAMS`). **Saves:** nothing new.
