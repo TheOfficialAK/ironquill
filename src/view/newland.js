@@ -105,7 +105,7 @@ export function cloudCol(at, x, y){ const h = at(x, y), s = (h - at(x - 5, y + 2
   return t > 0 ? [206 + 34*t, 212 + 29*t, 224 + 22*t] : [206 + 44*t, 212 + 38*t, 224 + 26*t]; }
 
 /* a palm of the islands, a bank's soft puff: each painted once */
-const PALMS = {}, PUFFS = {}, cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const PALMS = {}, PUFFS = {}, cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };      /* (drawlint: each palm and puff is drawn once and kept in PALMS and PUFFS) */
 export function palm(v, big){ const k = (v & 7) + (big ? 8 : 0); if (PALMS[k]) return PALMS[k]; const H = (big ? 15 : 11) + (v & 3), W = 17, c = cv(W, H + 5), g = c.getContext('2d'), P = (x, y, q) => { g.fillStyle = q; g.fillRect(x, y, 1, 1); }, ln = (v & 1) ? 1 : -1;
   for (let y = 0; y < H; y++){ const x = 8 + Math.round(ln*(1 - y/H)*(1 - y/H)*3); P(x, 4 + y, y % 3 ? '#8a6a44' : '#6a4e32'); if (y > H*.5) P(x + 1, 4 + y, '#5c442c'); }
   const tx = 8 + ln*3; for (const [dx, dy, L] of [[-1, .15, 6], [1, .15, 6], [-1, .75, 5], [1, .75, 5], [-.6, -.5, 4], [.6, -.5, 4], [0, .9, 4]]) for (let i = 0; i <= L; i++){ const x = Math.round(tx + dx*i), y = Math.round(5 + dy*i*.5 + i*i*.09); if (x < 0 || x >= W || y < 0) continue; P(x, y, i < 2 ? '#2f5a2c' : dy < 0 ? '#7fae4c' : '#4f8a3a'); if (i > 1 && i < L) P(x, y + 1, '#2a4e2a'); }

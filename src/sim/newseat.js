@@ -1,7 +1,6 @@
 /* Moving the Seat (docs/designs/seat-design.html, signed off 29 Nov: S1 to S6 all A). A late Treasury project, only by the
    player's hand, that moves the Guild Quarter from the old seat to a new one in the middle of the realm.
-   - Opens on HOLDINGS as MOVE THE SEAT at rank A, the north open, once the Company has stayed in a northern place
-     (moveOpen; g.realm.seat.north, noted hourly by moveHour).
+   - Opens on HOLDINGS as MOVE THE SEAT at rank A (moveOpen; the stay in the north asked until 28 Dec is gone).
    - S1, changed 28 Dec (the user: "i want somewhere right in the centre of the map, and only 1 spot"): one place,
      NEW_SEAT, on the farmland under the mountains where the wider map's middle falls (sim/newlands.js), with its hours to
      the main towns said first (siteHours). The three sites of 29 Nov (old: true) are never offered again; a save moving
@@ -21,8 +20,7 @@
    Deterministic: no dice but the convoy's, from its own stream. An old save is unchanged until the move begins. */
 import { HALL, NODES, ROADS, MAP_ROADS, DAY, HOUR, dayNo, rankIndex, resetRoads } from './realm.js';
 import { trePrice, trePay, fixTreasury, mayBack } from './treasury.js';
-import { northOpen } from './northways.js';
-import { placeById, WALK_PX } from './world.js';
+import { WALK_PX } from './world.js';
 import { planTrip } from './travel.js';
 import { dateOf } from './calendar.js';
 import { reserve } from './steward.js';
@@ -41,7 +39,7 @@ export const SEAT_SITES = {
   weald: {id: 'weald', old: true, name: 'On the Weald Road', at: 'on the Weald Road', pt: [3180, -100], links: ['v_fernhythe', 'v_honeyhallow'], country: 'weald', stone: 'redst', mirror: false, words: 'At the Deepweald\'s edge where the Weald Road goes in, oak for the building at its door.'}};
 const OLD = 'oldseat';
 
-export function fixSeat(g){ const R = g && g.realm; if (!R) return null; return R.seat || (R.seat = {north: false, site: null}); }
+export function fixSeat(g){ const R = g && g.realm; if (!R) return null; return R.seat || (R.seat = {site: null}); }
 export const seatDone = g => !!globalThis.__IQ_SEAT || !!(g && g.realm && g.realm.seat && g.realm.seat.done != null);      /* (__IQ_SEAT: the tools' forced seat) */
 export const seatSite = g => { if (globalThis.__IQ_SEAT) return SEAT_SITES[globalThis.__IQ_SEAT]; const S = g && g.realm && g.realm.seat; return S && S.site ? SEAT_SITES[S.site] : null; };
 /* S3 A: about two seasons of the guild's income (this season's takings so far, made a whole season), and never under the
@@ -52,8 +50,6 @@ export function moveCost(g){ const P = period(g, 'season'), inc = P ? Object.val
 export function moveWhy(g){ const S = fixSeat(g); if (!S) return 'No realm.';
   if (S.site) return seatDone(g) ? 'The seat has moved: once only.' : null;
   if (rankIndex(g.realm.rank || 'F') < SEAT.rank) return 'The guild must be rank A.';
-  if (!northOpen(g)) return 'The north must be open.';
-  if (!S.north) return 'The Company must first stay in a place of the north.';
   return null; }
 export const moveOpen = g => !moveWhy(g);
 /* the new seat's hours to the main towns, said before you choose: the short road to a neighbour, then the guild's own way */
@@ -90,7 +86,6 @@ export function moveDay(g){ const S = g && g.realm && g.realm.seat; if (!S || !S
 const roomName = r => ({barracks: 'barracks', tavern: 'tavern', infirmary: 'infirmary', yard: 'training yard', archive: 'archive', forge: 'forge', chapel: 'chapel', vault: 'treasure house', trophy: 'trophy hall', maproom: 'Map Room', armoury: 'armoury'})[r] || r;
 /* the convoy on the road (hourly): met, and on arrival the banner raised at the new seat */
 export function moveHour(g){ const S = fixSeat(g); if (!S) return; const T = g.realm.trip;
-  if (!S.north && T && T.place){ const P = placeById(T.place); if (P && (P.region === 'fells' || P.region === 'rimefields' || P.region === 'deepweald' || P.region === 'shatter' || P.region === 'hoarfast' || P.region === 'skerry')) S.north = true; }
   const C = S.convoy; if (!C || S.done != null || (g.clock || 0) < C.until) return;
   if (C.by){ const guards = ((g.squads && g.squads.list) || []).filter(q => q.order === 'guard' && !q.trip).length, home = T && T.place === 'hall' && T.phase === 'home';
     const hold = .45 + .15*Math.min(3, guards) + (home ? .3 : 0); C.held = C.roll < hold;
@@ -123,4 +118,4 @@ export function moveLine(g){ const S = fixSeat(g); if (!S || !S.site) return nul
   const raised = Object.keys(S.raised).length; return `${s.name}: ${Math.round(Math.min(1, S.work/SEAT.days)*100)}% built, ${raised} room${raised === 1 ? '' : 's'} raised${S.paused ? '; paused, the month unpaid' : ''}. Paid ${whole(S.paid)} of ${whole(S.cost)}.`; }
 export const SEAT_TIPS = {
   'tre:seat': {title: 'MOVE THE SEAT', what: 'Moving the Guild Quarter from the old seat to a new one in the middle of the realm: the dearest work in the game, by your hand only.', forWhat: 'Every journey, courier, squad and raid measured from the new seat once it stands: about as far to every edge of the realm. Every room keeps its tier, everyone comes along, and the old Quarter stays the guild\'s as a chapter house.',
-    how: 'At rank A with the north open and once the Company has stayed in a northern place: TREASURY, HOLDINGS, MOVE THE SEAT. A fifth is paid at once, and you can take it back until half a day into the work; the rest each month above the reserve (short, the work waits). About two seasons of the masons\' work; the vault comes last in a guarded convoy a hostile guild may try. Once only.', page: 'seat'}};
+    how: 'At rank A: TREASURY, HOLDINGS, MOVE THE SEAT. A fifth is paid at once, and you can take it back until half a day into the work; the rest each month above the reserve (short, the work waits). About two seasons of the masons\' work; the vault comes last in a guarded convoy a hostile guild may try. Once only.', page: 'seat'}};

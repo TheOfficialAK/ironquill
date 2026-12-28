@@ -5,7 +5,7 @@ import { hallSeat, mountain, hill, oak, birch, pine, crag, haystack, rnd } from 
 
 const KEEP = {k: null, c: null};
 export function seatView(stage, rank, W, H = 112){ const k = `${stage}|${rank}|${W}`; if (KEEP.k === k) return KEEP.c;
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = rnd(4177), put = (s, x, y) => g.drawImage(s.c, Math.round(x - s.ax), Math.round(y - s.ay));
+  /* (drawlint: drawn once and kept) */ const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), r = rnd(4177), put = (s, x, y) => g.drawImage(s.c, Math.round(x - s.ax), Math.round(y - s.ay));
   const SKY = ['#6f93b4', '#86a7c0', '#a2bccb', '#c0cfd2'], GR = ['#58743a', '#64823f', '#6f8f46', '#7c9c4e'];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x += 2){ const sky = y < 46, t = sky ? y/46*3.6 : (y - 46)/(H - 46)*3.2, n = (r() - .5)*(sky ? .5 : 1.1) + (sky ? 0 : Math.sin(x*.045 + y*.21)*.5);
     g.fillStyle = (sky ? SKY : GR)[Math.max(0, Math.min(3, Math.floor(t + n)))]; g.fillRect(x, y, 2, 1); }

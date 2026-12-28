@@ -19,7 +19,7 @@ export function judge(o){ const out = [];
   return out; }
 export async function data(){
   const R = await imp('src/sim/realm.js'), M = await imp('src/sim/monsters.js'), G = await imp('src/sim/guild.js'), C = await imp('src/sim/curios.js'), X = await imp('src/world/crossings.js'), SI = await imp('src/sim/sights.js');
-  const L = R.SITES.filter(s => s.late), hall = R.NODES.hall, o = {early: [], near: [], own: [], gaps: [], wet: [], keys: []};
+  const L = R.SITES.filter(s => s.late && !s.land), hall = R.NODES.hall, o = {early: [], near: [], own: [], gaps: [], wet: [], keys: []};
   for (const s of L){ const b = M.bossSpec(s); if (!(s.wits > 0) || s.floors <= R.GRADES[s.grade].floors) o.keys.push(`${s.name} is no closer a fight than its grade: no deeper, or no cleverer.`);
     if (Math.hypot(s.x - hall[0], s.y - hall[1]) < NEAR) o.near.push(R.GRADES[s.grade].rank);
     o.own.push(['name', s.name, s.id], ['story', s.blurb, s.id], ['master', b.given, s.id], ['title', b.title, s.id]);

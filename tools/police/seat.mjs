@@ -1,7 +1,7 @@
 // Moving the Seat (docs/designs/seat-design.html, signed off 29 Nov, S1 to S6 A).
 //   data   one place offered, in the middle of the wider map (28 Dec), on real road nodes, the three of 29 Nov kept only
 //          for saves already there; the tip with a HOW, the handbook page, the talk; the Treasury's item at rank A
-//   sim    a guild at rank A: shut until the Company has stayed in the north; a fifth paid at once; short of the month's
+//   sim    a guild at rank A: shut before it, open at it with nothing else asked (28 Dec); a fifth paid at once; short of the month's
 //          pay the work waits; every room raised in turn; the convoy; the hall's node moved and the journeys measured from
 //          it; the old seat a chapter house; once only; a fresh guild after it has the hall where it always stood
 // The canary: a move offered before rank A must be caught (canary()).
@@ -10,8 +10,8 @@ import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 
 export function openFaults(N, newGuild){ const out = [], bad = what => out.push(F('error', 'logic', what, 'src/sim/newseat.js'));
-  const g = newGuild(); g.realm.seat = {north: true, site: null}; if (!N.moveWhy(g)) bad('MOVE THE SEAT offered before rank A.');
-  g.realm.rank = 'A'; g.realm.seat.north = false; if (!N.moveWhy(g)) bad('MOVE THE SEAT offered before the Company stayed in the north.');
+  const g = newGuild(); g.realm.seat = {site: null}; if (!N.moveWhy(g)) bad('MOVE THE SEAT offered before rank A.');
+  g.realm.rank = 'A'; if (N.moveWhy(g)) bad(`MOVE THE SEAT shut at rank A: ${N.moveWhy(g)}`);
   return out; }
 
 /* the one place offered, within a day's walk of the middle of the land (the user, 28 Dec: "right in the centre of the map, and only 1 spot") */
@@ -43,8 +43,8 @@ export async function sim(){
   const G = await imp('src/sim/guild.js'), N = await imp('src/sim/newseat.js'), R = await imp('src/sim/realm.js'), C = await imp('src/sim/company.js'), CH = await imp('src/sim/chapter.js');
   const out = [], bad = what => out.push(F('error', 'logic', what, 'src/sim/newseat.js'));
   const g = G.newGuild(), was = [R.HALL.x, R.HALL.y], h0 = C.legHours(g, C.pathBetween('hall', 'town', g)); g.realm.rank = 'A'; g.gold = 5e6; Object.assign(g.rooms, {barracks: 3, forge: 2, tavern: 2, vault: 2});
-  if (!N.moveWhy(g)) bad('MOVE THE SEAT offered before the Company stayed in the north.');
-  (await imp('src/sim/changes.js')).syncDyn(g); g.realm.trip = {phase: 'home', place: 'kingsneck'}; N.moveHour(g); if (N.moveWhy(g)) bad(`still shut after a stay at Kingsneck Refuge: ${N.moveWhy(g)}`);
+  if (N.moveWhy(g)) bad(`MOVE THE SEAT shut at rank A with the Company never in the north: ${N.moveWhy(g)}`);
+  (await imp('src/sim/changes.js')).syncDyn(g); g.realm.trip = {phase: 'home', place: 'hall'};
   const gold0 = g.gold, why = N.beginMove(g); if (why){ bad(`the move would not begin: ${why}`); return out; }
   const S = g.realm.seat; if (Math.abs((gold0 - g.gold) - Math.round(S.cost*N.SEAT.upfront)) > 1) bad('a fifth was not paid up front.');
   g.gold = 0; for (let d = 0; d < 40; d++){ g.clock += R.DAY; N.moveDay(g); } if (!S.paused) bad('the work went on with the month unpaid.'); const w = S.work;
@@ -58,8 +58,8 @@ export async function sim(){
   if (!CH.chapterOpen(g, 'oldseat')) bad('the old seat is not a chapter house.');
   if (!N.moveWhy(g)) bad('a second move offered (once only).');
   // a save already on its way to one of the old three sites gets there; none of them is offered any more
-  for (const id of Object.keys(N.SEAT_SITES).filter(k => N.SEAT_SITES[k].old)){ const q = G.newGuild(); q.realm.rank = 'A'; q.realm.seat = {north: true, site: null}; q.gold = 5e6; if (!N.beginMove(q, id)) bad(`the old site ${id} is still offered.`);
-    q.realm.seat = {north: true, site: id, start: 1, cost: 1000, paid: 1000, work: N.SEAT.days - .1, paused: false, raised: {}, convoy: null, done: null, lastPay: R.dayNo(q)}; N.moveDay(q); if (q.realm.seat.convoy){ q.clock = q.realm.seat.convoy.until; N.moveHour(q); }
+  for (const id of Object.keys(N.SEAT_SITES).filter(k => N.SEAT_SITES[k].old)){ const q = G.newGuild(); q.realm.rank = 'A'; q.realm.seat = {site: null}; q.gold = 5e6; if (!N.beginMove(q, id)) bad(`the old site ${id} is still offered.`);
+    q.realm.seat = {site: id, start: 1, cost: 1000, paid: 1000, work: N.SEAT.days - .1, paused: false, raised: {}, convoy: null, done: null, lastPay: R.dayNo(q)}; N.moveDay(q); if (q.realm.seat.convoy){ q.clock = q.realm.seat.convoy.until; N.moveHour(q); }
     if (q.realm.seat.done == null || R.HALL.x !== N.SEAT_SITES[id].pt[0]) bad(`a save moving to ${id} does not arrive there.`); else if (!C.pathBetween('hall', 'town', q)) bad(`no way home from ${id}.`); }
   const g2 = G.newGuild(); if (R.HALL.x !== was[0] || R.HALL.y !== was[1]) bad('a fresh guild keeps the moved hall.'); void g2;
   return out; }

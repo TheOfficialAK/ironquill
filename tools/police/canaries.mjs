@@ -44,6 +44,7 @@ import * as FOUNDERS from './founders.mjs';
 import * as EMER from './emeritus.mjs';
 import * as R3 from './r3.mjs';
 import * as R8 from './r8.mjs';
+import * as DOWNS458 from './downs458.mjs';
 import * as NEWL from './newlands.mjs';
 import * as SEATM from './seat.mjs';
 import * as BONDS332 from './bonds332.mjs';
@@ -298,6 +299,7 @@ export const CANARIES = [
   {name: 'quests in hand are all in the book', guards: 'sim:quests in hand: every open quest in the book, one count (iq-m5-317b)', fn: async () => (await Q317B.canary()) ? [] : fail('quests in hand are all in the book', 'a quest book that leaves out the legends the Company holds was not caught.', 'tools/police/quests317b.mjs')},
   {name: 'skill slots hold', guards: 'data:skill slots: set down stays free, carry fills, a chosen slot replaced (iq-m5-314)', fn: async () => (await SLOTS314.canary()) ? [] : fail('skill slots hold', 'a Steward that picks back a skill set down was not caught.', 'tools/police/skillslots314.mjs')},
   {name: 'a new land open early, a waypoint on an older road', guards: 'data:the new lands: opened by rank, reached from both seats', fn: async () => (await NEWL.canary()) ? [] : fail('a new land open early, a waypoint on an older road', 'Neither a land open before its rank nor a waypoint laid on an older road was caught.')},
+  {name: 'the Downs open too soon, a master\'s name twice, a strong new guild', guards: 'data:the White Downs: its places, masters, guild and pace', fn: async () => DOWNS458.judge({early: ['ramsfold'], masters: [['a', 'X'], ['b', 'X']], guilds: [[30, 9]]}).length === 3 ? [] : fail('the Downs open too soon, a master\'s name twice, a strong new guild', 'A land open at rank F, a master\'s name used twice or a guild founded strong was not caught.')},
   {name: 'a border ruled straight', guards: 'world:the new lands: no border straight, nothing old under the cloud', fn: async () => (await NEWL.canaryGround()) ? [] : fail('a border ruled straight', 'A border drawn with a ruler was not caught.')},
   {name: 'a mirrored seat read through the one transform', guards: 'data:Moving the Seat: one place in the middle, the item at rank A, the words', fn: async () => (await SEATM.canaryMirror()) ? [] : fail('a mirrored seat read through the one transform', 'a reader ignoring mx was not caught.', 'tools/police/seat.mjs')},
   {name: 'the seat moved only at rank A', guards: 'data:Moving the Seat: one place in the middle, the item at rank A, the words', fn: async () => (await SEATM.canary()) ? [] : fail('the seat moved only at rank A', 'a move offered before rank A was not caught.', 'tools/police/seat.mjs')},

@@ -78,7 +78,7 @@ export const DOWNS_SIGS = [
   {...SCOUR, sig: 'dp-scouring', act: 'scour', name: 'The scouring', title: 'scouring the white figure',
     what: 'There is a figure cut into the hill over Dewpond, four hundred feet of it, and the grass has had most of it back since the war. They cut the turf off and ram in clean chalk a yard at a time. What it is a picture of is a matter they would rather you did not raise.',
     forWhat: 'The figure comes back a little whiter for every day the Company gives it, and stays so: it can be seen from half the realm\'s roads. The hamlet\'s regard, too.',
-    perf: ['at', 'shovel', 'ramming clean chalk for the figure', 'on the way up to the figure', ['px_chalktubs'], {out: true}],
+    perf: ['at', 'pry', 'ramming clean chalk for the figure', 'on the way up to the figure', ['px_chalktubs'], {out: true}],
     when: 'day', h: [2, 4], need: {drill: .6, bond: .4}, trait: {loyal: .5, generous: .3, curious: .3, lazy: -.4}, say: ['Is this the ear or the leg?', 'Don\'t ask what it is.', 'More chalk.', 'Stand back. No, further back.'],
     ok: c => c.hr >= 6 && c.hr < 18 && !c.hurt, prize: 'pz_chalkfinger', how: 'By day, once a day for each hero who is not mending a wound.', epi: ['Hill-Whitener', 'of the White Hill'],
     out: (g, L, name, place, H, r) => { const B = DOWNS_TUNE.scour, P = PU(g).scour || (PU(g).scour = {n: 0}), was = scourOf(g);

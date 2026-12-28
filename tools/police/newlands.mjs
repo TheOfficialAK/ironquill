@@ -30,7 +30,7 @@ export function gateFaults(L, G, open = L.landOpen){ const out = [], bad = t => 
 export function clearFaults(L, R, W, nodes = L.LAND_NODES){ const out = [];
   for (const id in nodes){ const [x, y] = nodes[id]; let m = 1e9, who = '';
     for (const w of R.ROADS) for (let i = 0; i + 1 < w.length; i++){ if (L.isNewNode(w[i]) || L.isNewNode(w[i + 1])) continue; const a = R.NODES[w[i]], b = R.NODES[w[i + 1]]; if (!a || !b) continue; const d = seg(x, y, a, b); if (d < m){ m = d; who = `the road ${w[i]} to ${w[i + 1]}`; } }
-    for (const s of R.SITES) if (!s.dyn){ const d = Math.hypot(s.x - x, s.y - y); if (d < m){ m = d; who = `the dungeon ${s.id}`; } }
+    for (const s of R.SITES) if (!s.dyn && !s.land){ const d = Math.hypot(s.x - x, s.y - y); if (d < m){ m = d; who = `the dungeon ${s.id}`; } }
     if (m < CLEAR) out.push(F('error', 'data', `The waypoint ${id} lies ${Math.round(m)} px from ${who} (at least ${CLEAR}).`, 'src/sim/newlands.js LAND_NODES')); }
   return out; }
 

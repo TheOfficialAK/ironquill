@@ -148,7 +148,7 @@ export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(
    beside them, never squeezed */
 /* the main streets wander between the square and their gates (iq-m5-403); off: laid out straight, as before */
 export const STREET_BEND = {on: true, hold: 14, keep: .9, big: true, guard: false, flat: ['cragfoot', 'gullhaven', 'hrimgard', 'coldwater', 'halfspan', 'orrinsrest'],
-  amp: {ambermouth: 2, cinderhold: 2, bellherm: 1, fenwick: 1, kingsneck: 1, merefrost: 1, guildmoot: 1, merchantsrise: 1, sallowbar: 1, stoneacre: 1, turfstead: 1, wolfskin: 1, woodwards: 1, lightswatch: 2}};
+  amp: {chalkminster: 3, sarsencross: 2.2, ramsfold: 1.2, ambermouth: 2, cinderhold: 2, bellherm: 1, fenwick: 1, kingsneck: 1, merefrost: 1, guildmoot: 1, merchantsrise: 1, sallowbar: 1, stoneacre: 1, turfstead: 1, wolfskin: 1, woodwards: 1, lightswatch: 2}};
 /* (iq-m5-404: the great cities wander too, and a town is laid out once, not twice: guard off, the second straight layout
    kept only for a town whose wandering streets would leave out one of its services (bendMiss). The few places where a
    wandering street cost more than a tenth of the homes sway a cell (amp) or keep straight (flat); tools/police/towns403.mjs
@@ -1369,7 +1369,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (let x = gx + 4, k = 0; x + 4 <= gx + gw - 4; x += 4, k++){ rail(x, gy, 0, k % 3 === 1 ? 1 : 0); if (Math.abs(x + 2 - post) > 3) rail(x, gy + gh - 1, 0, k % 3 === 2 ? 2 : 0); }
       for (let x = gx + 8, k = 0; x + 4 <= gx + gw - 8; x += 4, k++){ rail(x, gy + 3, 0, 0); rail(x, gy + gh - 4, 0, k % 4 === 2 ? 1 : 0); }
       for (const x of [gx, gx + gw - 1]) rail(x, gy + 3, 1, 0);
-      obj('px_winpost', post, gy + gh - 1, 0, S); obj('px_judgebox', post + 4, gy + gh, 0, S); for (const [x, y] of [[gx + 2, gy + 1], [gx + gw - 3, gy + 1], [gx + 2, gy + gh - 2], [gx + gw - 3, gy + gh - 2]]) nearPut('f_grass_t', x, y, 0, null, 1);
+      obj('px_winpost', post, gy + gh - 1, 0, S); obj('px_judgebox', post + 4, gy + gh, 0, S); for (const [x, y] of [[gx + 2, gy + 1], [gx + gw - 3, gy + 1], [gx + 2, gy + gh - 2], [gx + gw - 3, gy + gh - 2]]) nearPut('f_tallgrass', x, y, 0, null, 1);
       keepGround(gx - 1, gy, gw + 2, gh + 2); keepGround(post - 9, y0, 16, 6); const L0 = gx + 3.2, L1 = gx + gw - 3.2, up = gy + 1.9, dn = gy + gh - 1.9;
       downs = {k: 'race', by: [cx, y0 + 10], lap: [[L0 + 2, dn], [post - .5, dn], [L1 - 2, dn], [L1, cy], [L1 - 2, up], [cx, up], [L0 + 2, up], [L0, cy]], oval: [cx, cy, (L1 - L0)/2, (dn - up)/2], post: [post + .5, gy + gh - 1], stand: [post - 3, gy + gh + 1]}; }
     /* Dewpond's green: the pond that fills at night with a ring of trodden chalk about it, the tubs for the scouring by the road, a bench to watch from */
@@ -2595,7 +2595,7 @@ function furnish(b, C){
     case 'scourhouse': {       // the scourers' house: spades and rammers along one wall, the drawings nobody agrees on, the long bread and cheese table
       back('f_hearth'); put('f_rack', ix, iy); put('f_rack', ix + 2, iy); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_bench', cx, cy + 1); put('f_stool', X1, cy); any('f_bucket', 2); any('f_sacks', 1); put('f_candelabra', X1, Y1); wallDeco(['wd_plans', 'wd_plans', 'itorch', 'ishelf']); break; }
     case 'tallyhouse': {       // the tally house: every count ever made, in notches, and the desk it is argued over at
-      back('f_hearth'); put('f_desk', cx, cy) || any('f_desk'); put('f_stool', cx, cy + 1); put('f_shelf', ix, iy); put('f_rack', X1, iy); put('f_bench', ix + 1, Y1); any('f_stool'); any('f_barrels'); put('f_candelabra', X1, Y1); decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['wd_tally', 'wd_tally', 'wd_lanterns', 'ishelf']); break; }
+      back('f_hearth'); put('f_desk', cx, cy) || any('f_desk'); put('f_stool', cx, cy + 1); put('f_rack', ix, iy + 1); put('f_rack', X1, iy); put('f_bench', ix + 1, Y1); any('f_stool'); any('f_barrels'); put('f_candelabra', X1, Y1); decals.push({c: cx, r: cy, type: 'd_rug'}); wallDeco(['wd_tally', 'wd_tally', 'wd_lanterns', 'ishelf']); break; }
     case 'clipbarn': {         // the clip barn: the rolling table, the wool in its bins to the rafters, sheets and irons, a hearth for the lambs brought in cold
       back('f_hearth'); inObj('longtable', cx - 1, cy, 0) || put('f_table', cx, cy); put('f_rack', ix, iy); any('f_sacks', 3); any('f_hay', 2); any('f_bucket'); put('f_stool', cx, cy + 1); put('f_bench', ix + 1, Y1); put('f_candelabra', X1, iy);
       for (let k = 0; k < 5; k++) decals.push({c: ix + r.int(0, iw - 1), r: iy + r.int(0, ih - 1), type: 'd_straw'}); wallDeco(['wd_horns', 'wd_shelf', 'itorch']); break; }

@@ -606,7 +606,7 @@ export function bossSpec(site, lt, floor){
   // harder under the Deathmark, so it never takes a Grade III master; from Grade IV the warden alone)
   const frame = want || (grade >= 4 ? 'warden' : grade === 3 ? (body.frames.includes('bulwark') && r() < .5 ? 'bulwark' : 'warden') : body.frames.includes(u) ? u : body.frames.find(f => f !== 'warden') || u);
   const el0 = r.weighted(FAMILIES[fam].elements), el = (B[body.look] || {}).el || el0, sig0 = r.pick(Object.keys(SIGS).filter(s => s !== 'brood' || frame === 'warden')), sig = lt ? null : sig0;      // (a lieutenant is lesser kin: no passive signature, measured, one made a Grade III dungeon far harder; it carries a move of its own instead, LT_MOVES)      // (a caller's brood would feed it more often)
-  const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = s1 + s2, title = (!lt && SITE_SET[site.id] && SITE_SET[site.id].title) || r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
+  const s1 = r.pick(SYL1), s2 = r.pick(SYL2.filter(q => !s1.toLowerCase().endsWith(q.slice(0, 2)) && q !== s1.toLowerCase())), given = (!lt && SITE_SET[site.id] && SITE_SET[site.id].given) || s1 + s2, title = (!lt && SITE_SET[site.id] && SITE_SET[site.id].title) || r.pick(TITLES[body.look]), moves = moveNames(frame, fam, body.look, el), b0 = B[body.look];
   const gb = !body.great && GREAT_BEAST[body.look], layers = body.great ? [body.great] : gb ? [gb] : LOOK_LAYERS[body.look] || bodyOf(b0, body.head, body.weapon);      // (the newer families' masters in a great form of their own, drawn at its own size: gsize, iq-m5-067d)
   const big = SS && SS.bossBig && !lt ? SS.bossBig : 1;      // (a giant's barrow's master stands a head taller still; its size is only how it is drawn)
   return {site: site.id, lt: !!lt, kind: FRAME_KIND[frame], frame, fam, look: body.look, layers, size: Math.round((body.great ? body.gsize : gb ? body.size/greatK(gb) : body.size)*(lt ? .82 : 1)*big*100)/100, el,
@@ -863,7 +863,7 @@ Object.assign(FAM_WORDS, {stoked: {adds: 'Call the Shift', feast: 'Bank the Fire
 /* the White Downs' own (sim/downs.js): the Chalkborn, pieces of the hill that stand up with the turf still on them. own: a
    family of one land or one dungeon: in the Bestiary once met, and never asked for by the end game's mark */
 Object.assign(FAMILIES, {
-  chalkborn: {name: 'The Chalkborn', plural: 'Chalkborn', elements: [['physical', 4], ['nature', 2]], weak: {frost: .15}, grade: 2, own: true, trait: 'chalk', x: 1.05,
+  chalkborn: {name: 'The Chalkborn', plural: 'Chalkborn', elements: [['physical', 5]], weak: {frost: .15}, grade: 2, own: true, trait: 'chalk', x: 1.05,
     what: 'Where the turf is cut too deep on the White Downs, what is under it sometimes gets up. They are chalk all through, with grass on their backs and flints for teeth, and they put the holes back.', how: 'Met in the dungeons of the White Downs. Frost gets into the cracks and bites them; their first few knocks land on loose chalk, so strike them often rather than hard.'}});
 Object.assign(B, {chalkborn: {body: 'biped', look: 'chalkborn', bodies: ['mt_chalkborn'], big: 1.3}, poles: {body: 'biped', look: 'poles', sprite: 'mg_chalkborn_poles'}});
 ROLEBODY.chalkborn = Object.fromEntries(ROLES.map(r => [r, ['chalkborn']]));
