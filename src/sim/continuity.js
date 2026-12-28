@@ -39,7 +39,7 @@ import { epicPt, epicFaults } from './epic.js';
 import { makersFaults } from './makers.js';      /* Larkspire's makers' pieces and leaf-runes (written in iq-m5-219, asked by nothing until the weave audit, iq-m5-275) */
 import { HALL, SITES, siteById, along, DAY, HOUR, dayNo, blocked } from './realm.js';
 import { placePt, fixCompany, keptWith, seatsFor } from './company.js';
-import { FOUNDERS } from './people.js';
+import { FOUNDERS, SETTLE } from './people.js';
 import { partyAt } from './trip.js';
 import { squadAt, squadPt } from './squads.js';
 import { questFaults } from './squadquests.js';
@@ -122,8 +122,9 @@ export function continuity(g, prev){
   for (const n of C.members) if (!g.heroes[n]) add('company', n, `${n} is in the Company but is not a hero of the guild`);
   // nobody of the Company left behind (iq-m5-324): while the Company is away a member travels or fights with it, is
   // carried with it, mends at the healers or makes their way to it, or is out on a run by your hand; never just out
-  if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){ const away = n => ((g.realm.rejoin || []).some(q => q.name === n)) || ((g.realm.loans || []).some(L => L.name === n)) || ((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n));
-    for (const n of C.members) if (g.heroes[n] && !(T.party || []).includes(n) && !(T.carry || []).includes(n) && !away(n) && !arrivedLately(g, n) && !((g.clock || 0) - (g.heroes[n].joined || -1e12) < 2*HOUR)) add('company', n, `${n} is of the Company but neither with it, on the way to it, mending nor out on a run`); }
+  // (a newcomer hurt with the squad they were out with when they joined mends at the hall first, then sets out: rejoin.js sendOut)
+  if (T && T.party && !(T.phase === 'home' && (T.place || 'hall') === 'hall')){ const mends = n => injured(g, g.heroes[n]) && g.heroes[n].settling === SETTLE.contracts, away = n => ((g.realm.rejoin || []).some(q => q.name === n)) || ((g.realm.loans || []).some(L => L.name === n)) || ((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n));
+    for (const n of C.members) if (g.heroes[n] && !(T.party || []).includes(n) && !(T.carry || []).includes(n) && !away(n) && !mends(n) && !arrivedLately(g, n) && !((g.clock || 0) - (g.heroes[n].joined || -1e12) < 2*HOUR)) add('company', n, `${n} is of the Company but neither with it, on the way to it, mending nor out on a run`); }
   // a change in the Company (iq-m5-093): never more than four set out or fight, and nobody goes with it who is neither of
   // it nor keeping a seat for a member still on the way
   if (T && T.party && T.phase !== 'home'){ const fit = T.party.filter(n => g.heroes[n] && !injured(g, g.heroes[n])), keep = keptWith(g);
