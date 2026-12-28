@@ -78,8 +78,20 @@ export function newShape(n){
 /* the grounds' colours (a pixel): chalk's pale turf with its scars and sheep tracks, the red rock's strata cut by gorges,
    the high shelves' terraces each over a band of cliff, the islands' green */
 const CHALK = [[118, 142, 74], [134, 158, 84], [150, 172, 96], [166, 184, 110]], RED = [[172, 88, 52], [190, 104, 60], [204, 124, 74], [182, 96, 62]], STEP = [[74, 118, 70], [86, 134, 76], [102, 150, 84], [120, 166, 96]], HIGH = [[196, 206, 222], [214, 222, 234], [230, 236, 244], [242, 246, 252]], JUNG = [[26, 66, 38], [34, 80, 42], [46, 96, 48], [66, 116, 54]];
-export function newGround(kind, n, x, y, px, py, k3, hsh){
-  if (kind === 'chalk'){ const sc = n(x/46 + 81, y/46 + 13, 3), hs = hsh(px, py, 81), tr = Math.abs((n(x/60 + 9, y/60, 2)*22) % 1 - .5);
+/* the white figure on the hill over Dewpond (sim/downsigs.js scourOf): cut in strokes of chalk on the map's own ground,
+   each part clean from its stage on, the rest a paler green under the grass. [stage, half width, points] in map pixels
+   from FIGURE; figureAt gives 0 nothing, 1 grown over, 2 its edge, 3 clean chalk */
+export const FIGURE = [-3452, 668];
+const PARTS = [[1, 1.3, [[22, 47], [50, 50], [82, 44]]], [2, 4.6, [[9, 40], [24, 28], [54, 23], [84, 31], [104, 31]]], [2, 2.2, [[8, 38], [0, 33]]], [3, 2.8, [[92, 38], [112, 49], [131, 49]]], [3, 2.3, [[84, 41], [101, 57], [118, 60]]],
+  [4, 3, [[14, 43], [2, 54], [-18, 57]]], [4, 2.4, [[24, 45], [13, 61], [-7, 68]]], [5, 4, [[104, 31], [120, 24], [131, 28]]], [6, 2.3, [[116, 21], [100, 10], [82, 7]]], [6, 1.9, [[121, 20], [109, 5], [94, -2]]]];
+export function figureAt(px, py, stage){ const u = px - FIGURE[0], v = py - FIGURE[1]; if (u < -24 || u > 138 || v < -7 || v > 74) return 0; let out = 0;
+  if (Math.hypot(u - 124, v - 24) < 1.3) return stage >= 5 ? 0 : 1;      // (its eye, left green)
+  for (const [st, r, P] of PARTS) for (let i = 0; i + 1 < P.length; i++){ const [ax, ay] = P[i], bx = P[i + 1][0] - ax, by = P[i + 1][1] - ay, t = Math.max(0, Math.min(1, ((u - ax)*bx + (v - ay)*by)/(bx*bx + by*by))), D = Math.hypot(u - ax - bx*t, (v - ay - by*t)*1.15); if (D < r + .9) out = Math.max(out, stage < st ? 1 : D < r ? 3 : 2); }
+  return out; }
+const nearFigure = (x, y) => { const u = x - y - FIGURE[0], v = (x + y)/2 - FIGURE[1]; return u > -34 && u < 150 && v > -10 && v < 100; };
+export function newGround(kind, n, x, y, px, py, k3, hsh, scour){
+  if (kind === 'chalk'){ const F = figureAt(x - y, (x + y)/2, scour | 0); if (F) return F === 3 ? (k3 > 1 ? [250, 248, 238] : [238, 235, 222]) : F === 2 ? [150, 160, 118] : hsh(px, py, 84) < .55 ? [166, 180, 124] : CHALK[k3];
+    const w0 = n(x/19 + 3, y/19 + 47, 2) - .5, w1 = n(x/17 + 71, y/17 + 5, 2) - .5, sc = n((x + w0*34)/46 + 81, (y + w1*34)/46 + 13, 3) + (n(x/6, y/6 + 31, 1) - .5)*.02, hs = hsh(px, py, 81), tr = Math.abs((n(x/60 + 9, y/60, 2)*22) % 1 - .5);
     return sc > .665 ? (k3 > 1 ? [236, 232, 216] : [214, 210, 192]) : sc > .645 ? [186, 192, 148] : tr < .06 ? [128, 146, 84] : hs < .03 ? [196, 200, 150] : CHALK[k3]; }
   if (kind === 'red'){ const hh = n(x/120 + 17, y/120 + 63, 4), cut = Math.abs(n(x/210 + 3, y/210 + 29, 3) - .5), hs = hsh(px, py, 83);
     if (cut < .012) return k3 > 1 ? [96, 128, 70] : [74, 106, 62]; if (cut < .02) return [84, 38, 30]; if (cut < .028) return [126, 58, 40]; if (hs < .03) return [116, 112, 62];
@@ -121,7 +133,7 @@ export function landRivers(n, isSea){ const out = []; LAND_RIVERS.forEach(([w0, 
 /* the scenery on one 7-pixel cell of new ground: true when it placed something or this ground is its own */
 export function newScenery(o){ const {kind, x, y, h, h3, v, d, reg, place, n, A, NA, TREE, copse, shrubAt, flowers} = o;
   if (kind === 'cloud'){ const rim = o.cov < .93; if (h < (rim ? .2 : .014)){ const h3 = h*7919 % 1, z = rim ? (h3 < .55 ? 0 : h3 < .88 ? 1 : 2) : h3 < .3 ? 0 : h3 < .65 ? 1 : 2; place(x, y, puff(z*8 + ((v + Math.floor(h*900)) & 7))); } return true; }      // (heaped along the rim, a few great ones on the bank)
-  if (kind === 'chalk'){ if (copse(x, y) > .6 && h < .32) place(x, y, TREE[h3 < .7 ? 'broad' : 'oak'](h < .12 ? 2 : 1, v, x, y, h3, reg)); else if (h < .016) place(x, y, A.hill(v, 2), x + y - 6); else if (h < .05 && flowers) place(x, y, A.flowers(v)); else if (h < .062) place(x, y, A.rock(0, v, false)); else if (h < .09) place(x, y, shrubAt(h3, v, false)); return true; }
+  if (kind === 'chalk'){ if (nearFigure(x, y)) return true; if (copse(x, y) > .6 && h < .32) place(x, y, TREE[h3 < .7 ? 'broad' : 'oak'](h < .12 ? 2 : 1, v, x, y, h3, reg)); else if (h < .016) place(x, y, A.hill(v, 2), x + y - 6); else if (h < .05 && flowers) place(x, y, A.flowers(v)); else if (h < .062) place(x, y, A.rock(0, v, false)); else if (h < .09) place(x, y, shrubAt(h3, v, false)); return true; }
   if (kind === 'red'){ const mz = n(x/150 + 5, y/150 + 9, 3), cut = Math.abs(n(x/210 + 3, y/210 + 29, 3) - .5); if (cut < .013){ if (h < .5) place(x, y, h3 < .6 ? palm(v, false) : A.bush(1, v)); }
     else if (cut > .04 && mz > .5 && h < (mz > .6 ? .15 : .06)) place(x, y, NA.mesa(v, mz > .68 && h < .06 ? 2 : h3 < .5 ? 1 : 0), x + y + 6); else if (h < .05) place(x, y, NA.scrub(v)); else if (h < .06) place(x, y, NA.scree(v), x + y - 8); return true; }
   if (kind === 'steps'){ if (d > .55 && h < .4) place(x, y, A.pine(h < .14 ? 2 : h < .26 ? 1 : 0, 0, v, false)); else if (h < .035 && flowers) place(x, y, A.flowers(v)); else if (h < .05) place(x, y, A.rock(h3 < .4 ? 1 : 0, v, false)); else if (h < .07) place(x, y, TREE.blossom(h3 < .4 ? 1 : 0, v, x, y)); return true; }

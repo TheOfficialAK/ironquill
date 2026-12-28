@@ -80,6 +80,7 @@ import { STEP_C } from './rigdata.js';
 import * as NA from './northart.js';
 import { NEW_KINDS, NEW_AMP, COVER, newShape, newGround, cloudCol, bankAt, newScenery, landRivers } from './newland.js';      // the wider map's new land (28 Dec)
 import { LANDS, landOpen, landsKey, LAND_ROADS, MAP_BOUNDS } from '../sim/newlands.js';
+import { scourOf } from '../sim/downsigs.js';      // the white figure over Dewpond
 import { lightHour } from '../sim/northways.js';
 import { blightK } from '../sim/northplaces.js';      // daylight by latitude (M6.7): the map's light by where it looks      // the north's own art (M6.7, iq-m5-352)      // feet that never slide on the map too (iq-m5-154)
 import { ledBy } from '../sim/muster.js';
@@ -576,6 +577,8 @@ export class World {
     for (const [w, L] of LAND_ROADS) if (L.every(id => ids.includes(id))) for (let i = 0; i + 1 < w.length; i++){ const k = w[i] + '|' + w[i + 1]; if (!seen.has(k)){ seen.add(k); ways.push([k, roadLine(w[i], w[i + 1])]); } }
     this.roads = this.roads0.concat(ways.flatMap(([, p]) => p.slice(0, -1).map((q, j) => [q[0], q[1], p[j + 1][0], p[j + 1][1]])));
     const B = landBridges(ways, this.landRivers); this.crossings = this.crossings0.concat(B); this.bridges = this.bridges0.concat(B); this.letGoAll(); return true; }
+  /* how much of the white figure over Dewpond is clean (0 to 6, sim/downsigs.js): the ground painted again when more of it is */
+  setScour(n){ if ((this.scour | 0) === n) return; this.scour = n; if (this.NL.open && this.NL.open.has('downs')) this.letGoAll(); }
   /* the fog's lie at a map point (iq-m5-087): ch 0 a foggy day's banks, 1 a still morning's mist along the water; a
      density from 0 to 1 on a grid of 8 map pixels (bilinear between), its tiles of 8 by 8 cells worked out as they are
      first asked for; -1 when its tile is not ready and may not be made now */
@@ -808,7 +811,7 @@ export class World {
       else if (kind === 'tundra'){ // the Hoarfast (M6.7): heath and moss, pale lichen, tussocks dark, pools of meltwater in summer
         const hs = hsh(px, py, 71), pool = n2(x/18 + 70, y/18, 2); col = pool > .78 && SN.grass !== 'winter' ? RGB.pool[k3 > 1 ? 2 : 1] : hs < .06 ? [176, 172, 128] : hs < .1 ? RGB.tundra[0] : RGB.tundra[k3]; tint = true; }
       else if (kind === 'cloud') continue;      // (laid after, over everything it covers)
-      else if (kind === 'chalk' || kind === 'red' || kind === 'steps' || kind === 'jungle'){ col = newGround(kind, n, x, y, px, py, k3, hsh); tint = kind === 'jungle' || (kind === 'chalk' && col[2] < 130); }
+      else if (kind === 'chalk' || kind === 'red' || kind === 'steps' || kind === 'jungle'){ col = newGround(kind, n, x, y, px, py, k3, hsh, this.scour); tint = kind === 'jungle' || (kind === 'chalk' && col[2] < 130); }
       else if (kind === 'sand') col = strand(x, y, jx, jy, px, py, k3);      // the strand the tide wets darker, a band of rolling width (11 Dec)
       else if (kind === 'ash'){ // sooty basalt grit, pale ash blown in drifts, the cracks' embers; dry scrub between
         const cr = Math.abs(crackN(x, y) - .5) < .012, scrub = scrubN(x, y) > .62, hs = hsh(px, py, 17);
@@ -1669,6 +1672,7 @@ export class RealmMap {
     { const bk = blightK(g); if (bk !== BLIGHT.k && this.world){ BLIGHT.k = bk; this.world.bcache && this.world.bcache.clear(); this.world.letGoAll(); } }
     /* a new land opened: its cloud lifts and its ground is painted (sim/newlands.js) */
     if (this.landsK !== landsKey(g) || this.landsW !== this.world){ this.landsK = landsKey(g); this.landsW = this.world; if (this.world) this.world.openLands(Object.keys(LANDS).filter(id => landOpen(g, id))); }
+    if (this.world) this.world.setScour(scourOf(g).stage);
     const t = now, hour = lightHour(((g.clock || 0) % DAY) / HOUR, this.cam ? this.cam[1] : 0, seasonAt(Math.floor((g.clock || 0)/DAY) + 1).month), night = hour < 5 || hour >= 21, dusk = (hour >= 18 && hour < 21) || (hour >= 5 && hour < 7);
     { const wk = (1 - nightK(hour))*(1 - .5*duskK(hour)); if (MASS.wind && wk > .02) for (const ch of got) if (ch && ch.mass && ch.mass.sheen.length) drawWind(c, ch.mass.sheen, ch.sx - ox, ch.sy - oy, vw, vh, t, wk); }      // the wind over the woods' crowns (view/realm/mass.js: a few soft bands of light, a fillRect a crossed run)
     // water glints on the rivers and the sea near the coast, sails turning, ships riding the swell
