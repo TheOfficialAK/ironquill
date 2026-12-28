@@ -26,7 +26,7 @@ import { priceScale } from './town.js';
 import { baseFor, campWork, campFirst, campHolds, theCamp, campReturn } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
-import { askSteer } from './sightasks.js';      // somebody near by asks for the guild at a sight
+import { sightById } from './sights.js'; import { askSteer } from './sightasks.js';      // somebody near by asks for the guild at a sight
 import { rebuildSteer } from './works.js';
 import { cultSteer } from './cultwarn.js';      // a town the Cult means to fall on (iq-m5-327)
 import { ashSteer } from './ashcult.js';      // the Cult's web (iq-m5-346)
@@ -432,7 +432,7 @@ export function stewardPreview(g){
   const Cc = fixCompany(g), s0 = Cc.since, arriving = T && T.phase !== 'home' && (isCampId(from) || chapterOpen(g, from));
   let sn; if (arriving) Cc.since = 0; try { sn = stewardNext(g, from, true); } finally { Cc.since = s0; }
   if (sn.place){ const why = sn.feast ? (sn.wait ? `stays in ${placeName(from)} for ${sn.feast.name}` : `for ${sn.feast.name}`) : sn.why;      // a feast in a few words; what it is for is in sn.why
-    return {place: sn.place, name: placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
+    return {place: sn.place, sight: sn.sight || null, name: sn.sight ? sightById(sn.sight).name : placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
   const names = companyParty(g).names; if (!names.length) return null;
   const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length);
   const q = questSite(g, lv), cf = questWait(g, lv, q);

@@ -9,6 +9,7 @@
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
 import { companyBack, loanBack, courierBack } from '../sim/takeback.js';
 import { backBlock, undoBlocks } from './takeback.js';
+import { sendBlocks } from './sightcard.js';
 import { gateAsk, answerGate } from '../sim/gatebeast.js';
 import { hordeAsk, callForHorde, SLIM } from '../sim/monraid.js';
 import { sheetHead } from './ironhead.js';
@@ -144,8 +145,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
   else if (U.k === 'sight'){ const S = sightById(U.id); title = 'A SIGHT BY THE ROAD';      // a sight (iq-m5-309, sim/sights.js)
     if (!S) B.push(h.tb(g, 'There is nothing to see here now.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, S.name, x + 10, w - 20, GOLD, 3, 'sight:' + S.id));
-      sightLines(G, S).forEach((l, i) => B.push(h.tb(g, l, x + 10, w - 20, i ? DIM : CREAM, 3)));
-      B.push(h.tb(g, `The Steward stops here on his own when the Company's road passes close, for an hour or two, at most once a month; never on the way to your pick, the healers or a hunt, or while the hall is threatened.`, x + 10, w - 20, FAINT, 2, 'sights')); } }
+      sightLines(G, S).forEach((l, i) => B.push(l.ask ? h.tb(g, l.ask, x + 10, w - 20, GOLD, 4, 'sights') : h.tb(g, l, x + 10, w - 20, i ? DIM : CREAM, 3)));
+      B.push(...sendBlocks(h, g, x, w, S)); } }
   else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${ledBy(G, q)}. ${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));

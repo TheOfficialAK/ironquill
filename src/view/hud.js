@@ -4,7 +4,7 @@ import { ON_BRASS } from '../gfx/iron.js';      // light letters on a brass butt
 import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROES stopped, if it ever does (iq-m5-335c)
 import { wholeSetOf } from './setfx.js';
 import { trophyChestTip } from './trophyplace.js';      // the chest of trophies with no place yet (iq-m5-337b)
-import { sightNow } from '../sim/sights.js';      // a sight on the way (iq-m5-309)
+import { sightNow, sightAhead } from '../sim/sights.js';      // a sight on the way (iq-m5-309)
 import { TAP, swallow } from './tapslop.js';
 import { whole } from '../sim/numfmt.js';
 import { versionPlate } from './update.js';      // the version as a button (iq-m5-241)
@@ -132,7 +132,7 @@ import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, namedPay, AGAIN, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
-import { WEATHER_NAME, pickWait, pickWhen, readyFor, changeDest, changeWhy, pickNow } from '../sim/trip.js';
+import { WEATHER_NAME, pickWait, pickWhen, readyFor, changeDest, changeWhy, pickNow, goName } from '../sim/trip.js';
 import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow, companyHere } from '../sim/life.js';
@@ -363,7 +363,7 @@ function raiseNow(G){ if (G.project) return null; const opt = {materials: G.char
    rival's request still open, the rival guild it names, a dungeon, a town, one of the guild's heroes, else the quest book
    for a quest or a tale, NOTICES for an urgent notice. null when it names nothing that has a sheet. View only */
 const FEED_SUBJ = new WeakMap();
-function feedSubject(G, f){ if (!f || f.replay != null || f.war != null || f.bout != null) return null; if (f.raids) return {k: 'raids', tip: 'warRaids'}; if (f.room != null) return {k: 'waitroom', pop: {k: 'call', key: 'room:' + f.room}, tip: 'waitingRoom'}; if (f.call) return {k: 'waitroom', tip: 'waitingRoom'};      /* (straight to the listing it names: no dead end, the owner, 14 Dec) */      /* (other guilds' calls in one place, iq-m5-337a) */ if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
+function feedSubject(G, f){ if (!f || f.replay != null || f.war != null || f.bout != null) return null; if (f.sight) return {k: 'group', unit: {k: 'sight', id: f.sight}, back: 'realm', tip: 'sights'}; if (f.raids) return {k: 'raids', tip: 'warRaids'}; if (f.room != null) return {k: 'waitroom', pop: {k: 'call', key: 'room:' + f.room}, tip: 'waitingRoom'}; if (f.call) return {k: 'waitroom', tip: 'waitingRoom'};      /* (straight to the listing it names: no dead end, the owner, 14 Dec) */      /* (other guilds' calls in one place, iq-m5-337a) */ if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
   if (f.card != null){ const c = {k: 'runcard', id: f.card, tip: 'runCard'}; FEED_SUBJ.set(f, c); return c; }      // a squad's, a lent hero's or a Party Finder run's card (iq-m5-290)
   const t = String(f.text || ''), R = G.realm, has = n => n && n.length > 3 && t.includes(String(n).replace(/^The /, '')); let s = null;
   if (R.request && /asks a favour|request/i.test(t) && has(R.request.name)) s = {k: 'request', tip: 'request'};
@@ -380,7 +380,7 @@ const FEED_LIVE = (G, s) => s && (s.k === 'runcard' ? !!runById(G, s.id) : s.k =
 export function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
   if (T.phase === 'out' || T.phase === 'back'){ const SN = sightNow(G); if (SN) return `stopped at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`; }      // (a sight on the way, iq-m5-309)
   if (T.waits) return `at camp by the mouth of ${(siteById(T.site) || {}).name || 'a dungeon'}`;
-  if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`;
+  if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? goName(T.dest, sightAhead(T)) : (siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'delve') return `in ${(siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'epic') return `on ${(EPICS[T.epic] || {}).name || 'an epic journey'}`;      // (iq-m5-187)
   return placeById(T.place) ? `in ${placeName(T.place)}` : String(T.place).startsWith('camp:') ? `at ${placeName(T.place)}` : `at camp by ${(siteById(T.place) || {}).name || 'a dungeon'}`; }
@@ -697,7 +697,7 @@ export class Hud {
   /* (iq-m5-296, the user, 16 Nov: "if quests need me to go a place... i should be able to tap to bring me there so i can ask my guys
      to go there. not pan and hunt the entire map myself") the map glides to a place or a dungeon and its sheet opens, with
      COMPANY: GO HERE NEXT on it */
-  showPlace(id){ if (!id || id === 'hall'){ this.open({k: 'hallmap'}); return; } const p = placePt(id); if (!p) return;
+  showPlace(id){ if (Array.isArray(id)){ this.glideTo(id); return; } if (!id || id === 'hall'){ this.open({k: 'hallmap'}); return; } const p = placePt(id); if (!p) return;
     this.follow = null; this.followSquad = null; this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p);
     this.open(placeById(id) ? {k: 'place', id, back: 'realm'} : {k: 'site', id, back: 'realm'}); }
   /* a SHOW ON MAP button as a block of a paged sheet */
@@ -3002,7 +3002,7 @@ export class Hud {
     const h0 = this.hits.length; chip(this, g, bw - 4 - cw, top + 7, 'CANCEL', () => { this.choosing = null; C.m.tab = 'next'; this.open(C.m); }); this.withTip('pickOnMap'); this.tallLast();
     const z = this.hits.splice(h0); this.hits.unshift(...z, {x: 4, y: top, w: bw, h: bot - top, fn: () => {}, bg: true}); }
   nextStopText(){
-    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.${easyRun(G, N.place) ? ' An easy run for them: little to learn there.' : ''}`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
+    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${N.sight ? goName(N.place, N.sight).replace(/^the /, 'The ') : placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.${easyRun(G, N.place) ? ' An easy run for them: little to learn there.' : ''}`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
     const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
     { const T1 = G.realm.trip; if (T1 && T1.phase === 'delve' && P.place === T1.site) return {text: 'Next stop: the Steward chooses when this contract ends.', mine: false, tip: 'nextStop'}; }      // (iq-m5-286: never the dungeon the Company is already in)
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
@@ -3018,9 +3018,9 @@ export class Hud {
   partyLine(){      /* (mountWords: the guild's own mount on a stretch it walks, and the time it saves, iq-m5-324a) */
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
     if (!T) return ['The Company is choosing its next stop.', null];
-    if (T.phase === 'out'){ const SN = sightNow(G); if (SN) return [`The Company stops at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)]; }      // (a sight on the way: an hour or two there, sim/sights.js)
+    if (T.phase === 'out'){ const SN = sightNow(G); if (SN) return [`The Company is at ${SN.S.name.replace(/^The /, 'the ')}, on the way to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)]; }      // (a sight on the way: an hour or two there, sim/sights.js)
     if (T.waits && s){ const W = bringWaits(G, T) || learnWaits(G, T), n = W ? Math.max(1, Math.round(W.hours)) : 0; return [`The Company is camped at the mouth of ${s.name}${W ? `, waiting for ${W.names}  ·  about ${n} hour${n > 1 ? 's' : ''}` : ''}`, null]; }      // (447: the parties asked along, sim/bring.js)
-    if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h${mountWords(G)}` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
+    if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h${mountWords(G)}` : `The Company is on the road to ${T.kind === 'move' ? goName(T.dest, sightAhead(T)) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
     if (T.phase === 'epic'){ const S0 = stageNow(G); return [`The Company is on ${(EPICS[T.epic] || {}).name || 'an epic journey'}${S0 ? `: ${S0.name}` : ''}`, null]; }      // (iq-m5-187)

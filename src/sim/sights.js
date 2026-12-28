@@ -1,8 +1,9 @@
 /* Sights (iq-m5-309, the south filled, SF1; the design docs/designs/south-design.html section 5, D4A, and section 7, D6A).
    Places that are neither towns nor dungeons: somewhere to stop on the way, an hour or two, with something to see or do.
    Each sight stands a short walk off a road the Company travels (a ring of standing stones, an old battlefield, a hermit's
-   cell, a white horse cut in a chalk down); the Steward stops at one only on the way to somewhere, never instead of a
-   contract or the player's pick.
+   cell, a white horse cut in a chalk down). The Steward stops at one on the way to somewhere; now and then somebody near by
+   asks for the guild at one, and you may send the Company there (457+, sim/sightasks.js). A row with a `scene` is played on
+   a map of its own (sim/sightmap.js, sim/sightscenes.js, view/sightview.js) at every stop.
 
    The stop, as the Steward reckons it when the Company sets out (sightOnWay, called from sim/trip.js beside the road's
    events and kept with them in T.events, so it is planned once and replays exactly):
@@ -108,7 +109,24 @@ export const SIGHTS = [
     say: ['The Company goes up the old drive to Wyke Hall and picks through the burnt rooms; {hero} finds the cellar stair and a draught coming up it.',
       'On the way to {dest} the Company walks through the shell of Wyke Hall, room by roofless room, while {hero} reads the crest over the broken door.',
       'The Company stops at the ruin of Wyke Hall; {hero} climbs the rubble to the great hearth and looks up the chimney at the sky.']},
-  {id: 'gullhole', name: 'Gull Hole', kind: 'seacave', x: 3389, y: 2937, region: 'heartland', road: ['n_wreckers', 'n_gulllight'], on: 'the lighthouse road', near: 'gullhaven', act: 'search', keep: 'sg_cavecoin',
+  {id: 'gullhole', name: 'Gull Hole', kind: 'seacave', x: 3389, y: 2937, region: 'heartland', road: ['n_wreckers', 'n_gulllight'], on: 'the lighthouse road', near: 'gullhaven', act: 'search', keep: 'sg_cavecoin', scene: 'sight_gullhole',
+    asks: [      // (what each is asked for, met and given: sim/sightasks.js; the scene's branch is its k)
+      {k: 'fisher', by: ['Hild Tarrow', 'netmaker'], who: 'A fisherman\'s sister', short: 'her brother went into Gull Hole for his pots and has not come home',
+        text: 'Col Tarrow rowed into Gull Hole for his pots and has not come home. His sister has seen a light in there at low water, and other things walking round it.',
+        say: 'My brother went in for his pots at low water and he has not come out. I have seen his light. He knows that rock better than the wreckers did.',
+        went: 'The Company goes into Gull Hole after a missing fisherman; {hero} sees his light on a shelf of rock, with the drowned walking under it.',
+        done: 'Col Tarrow is home in Gullhaven. He shows them what he sat beside for three days: a stair the wreckers cut, going up into the dark.',
+        gift: {way: 'gulllight', name: 'The Wreckers\' Stair'}},
+      {k: 'takings', by: ['Osmund Pike', 'reeve'], who: 'The harbour reeve', short: 'an old wreckers\' tally says a last load was never fetched out of Gull Hole',
+        text: 'The harbour reeve has an old wreckers\' tally. One load is written in at Gull Hole and never written out. He wants the ship\'s bell for the quay; the stores are the Company\'s to keep.',
+        say: 'The tally says one load went into that cave and never came out. Bring me her bell. Whatever else is dry, you keep.',
+        went: 'The Company searches Gull Hole at low water for the wreckers\' last load; {hero} finds the tarpaulin under a fall of net and weed.',
+        done: 'The bell goes back to Gullhaven\'s quay, and the dry stores go into the Company\'s packs.', gift: {boon: 'stores'}},
+      {k: 'drowned', again: true, by: ['Wat Sallis', 'shipwright'], who: 'A boat-builder', short: 'the drowned are walking out of Gull Hole on to the shingle again',
+        text: 'The drowned are coming out of Gull Hole on to the shingle after dark, and no boat will land there until somebody goes in and lays them down.',
+        say: 'They come up the shingle after dark. No crew will land. Lay them down, and the crews will tell you what they know of this coast.',
+        went: 'The Company goes into Gull Hole to lay the drowned to rest; {hero} is the first to hear the gulls stop.',
+        done: 'The boats land on the shingle again, and the crews tell the Company what they know of bad ground along this coast.', gift: {boon: 'warned'}}],
     explore: {scene: 'explore_seacave', fam: 'drowned', p: .5, coins: [3, 10]},
     what: 'A sea cave under the headland below the lighthouse road, its floor dry at low water. Wreckers hid their takings here once; the drowned walk in it now and then.',
     say: ['The Company climbs down to the shingle and into Gull Hole at low water; {hero} holds the lantern up to the roof and the whole cave glitters.',
@@ -205,7 +223,7 @@ export function sightFire(g, T, e){
   R.feed.push({day: dayNo(g), text: [text, ...extra].join(' '), good: true, sight: S.id}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
   T.lastEvent = {text: `At ${S.name.replace(/^The /, 'the ')}`, at: g.clock};
   e.card = {text, gold: 0, renown: 0, mood: lift, draughts: 0, hurt: Object.entries(e.hpOf || {}).filter(([, f]) => f < .8).map(([n]) => n), detour: 0, luck: e.won === false ? -1 : 1, lost: e.won === false, dest, extra};
-  delete T.sight;
+  delete T.sight; if (S0.sent && S0.sent.id === S.id) delete S0.sent;
   if (globalThis.__IQ_SIGHT) globalThis.__IQ_SIGHT.push({day: dayNo(g), id: S.id, h: e.halt/HOUR, to: dest});      // (the tools count the stops)
   return text;
 }
@@ -222,21 +240,23 @@ export function sightPos(g, base){ const N = sightNow(g); if (!N || !base) retur
 /* the last stop the Company made, within a few days (the talk bank's) */
 export function lastSight(g, days = 3){ const S0 = g.realm && g.realm.sights; if (!S0 || !S0.log || !S0.log.length) return null; const q = S0.log[S0.log.length - 1];
   return dayNo(g) - q.day <= days ? Object.assign({S: sightById(q.id)}, q) : null; }
-/* the card's lines (view/groupsheet.js): what it is, where, when the Company last stopped there and when it may again */
-export function sightLines(g, S){ const out = [S.what], last = ((g.realm.sights || {}).last || {})[S.id], P = placeById(S.near);
+/* the card's lines (view/groupsheet.js): what it is, where, who asks for the guild there, when the Company last stopped */
+export function sightLines(g, S){ const out = [S.what], last = ((g.realm.sights || {}).last || {})[S.id], P = placeById(S.near), N = askAt(g, S);
+  if (N){ const d = askDays(g, N); out.push({ask: `${N.A.who} of ${P.name} asks for the guild. ${N.A.text}`}); out.push(`It can wait ${d === 1 ? 'one more day' : `${d} more days`}.`); }
   out.push(`Just off ${S.on}${P ? `, not far from ${P.name}` : ''}.`);
-  if (last != null){ const ago = dayNo(g) - last; out.push(ago < SIGHT.every ? `The Company stopped here ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`}; the Steward will not stop again until next month.` : `The Company has stopped here before.`); }
-  else out.push('The Company has not stopped here yet.');
+  if (last != null){ const ago = dayNo(g) - last; out.push(`The Company was last here ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`}.`); } else out.push('The Company has not been here yet.');
   return out; }
 const roadWords = S => `on ${S.on}`;
 /* where on the map (for the tools and the map) */
+/* the sight it was sent to and has not reached yet, or null */
+export const sightAhead = T => T && T.sight && (T.events || []).some(e => e.sight === T.sight && e.firedAt == null) ? T.sight : null;
 export const sightPt = S => [S.x, S.y];
 /* the policing's eyes: every sight's road stretch named by real nodes */
 export const sightRoadsKnown = () => SIGHTS.every(S => S.road.every(n => NODES[n]));
 /* the tips (view/tips.js adds them) */
 export const SIGHT_TIPS = Object.assign({
   sights: {title: 'Sights', what: 'Places by the roads that are neither towns nor dungeons: a stone ring, an old battlefield, a hermit\'s cell, a white horse cut in a down. A stop on the way, an hour or two.',
-    forWhat: 'The heroes look round, rest, climb or listen: spirits lift, and now and then a keepsake for the cabinet, a local legend heard, or the nearest town hears of it kindly. Never gold, renown or experience.',
-    how: 'The Steward stops at one on his own when the road passes close, now and then, once a month at most at each; never on the way to your pick or the healers, or while the hall is threatened. Tap one on the MAP.', page: 'sights'}},
+    forWhat: 'Spirits lift, and now and then a keepsake, a legend or a town\'s kind word. Now and then somebody near by asks for the guild at one: what comes of that is found nowhere else, a hidden way into a dungeon or a help carried into the next. Never renown or experience.',
+    how: 'Tap one on the MAP and SEND THE COMPANY, and take it back until it is there. The Steward stops at one himself when the road passes close, once a month at most, and goes on purpose when somebody asks and it is near; never while the hall is threatened or the wounded need the healers.', page: 'sights'}},
   Object.fromEntries(SIGHTS.map(S => ['sight:' + S.id, {title: S.name, what: S.what, forWhat: 'A stop on the way: the heroes\' spirits lift, and now and then a keepsake, a legend or the regard of ' + ((placeById(S.near) || {}).name || 'the town near by') + '.',
-    how: `The Steward stops here on his own when the Company passes ${roadWords(S)}, at most once a month. It is never a stop you pick: on the way to your own pick he goes straight there.`, page: 'sights'}])));
+    how: `Tap it on the MAP and SEND THE COMPANY. The Steward stops here himself now and then when the Company passes ${roadWords(S)}, at most once a month${S.asks ? ', and goes on purpose when somebody near by asks for the guild here' : ''}.`, page: 'sights'}])));

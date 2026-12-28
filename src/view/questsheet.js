@@ -11,6 +11,7 @@
    (sim/questlog.js) and calls its actions; decides nothing itself. */
 import { questBack } from '../sim/takeback.js';      // a choice taken back (439)
 import { undoBlocks } from './takeback.js';
+import { sendBlocks } from './sightcard.js'; import { sightById, sightPt } from '../sim/sights.js';
 import { setKnown, openShow } from './setshow.js';
 import { sheetHead } from './ironhead.js';
 import { nine } from '../gfx/draw.js';
@@ -156,6 +157,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
       if (S.canBuy) L.push(['BUY IT BACK', () => { m.confirm = 'theftbuy'; return null; }, 'theftFence']);
       if (q && !laid){ const why = ambushWhyNot(G, q); if (why) B.push(h.tb(g, why, x + 10, w - 20, AMBER, 2)); else L.push(['LAY AN AMBUSH', () => { m.confirm = 'theftambush'; return null; }, 'theftHeld']); }
       if (t.place) L.push(e.tracked ? ['WHEN IT SUITS', () => whenSuits(G, e.key), 'questSuits'] : ['PURSUE NOW', () => pursueQuest(G, e.key), 'questPursue']); }
+    else if (e.src === 'sight') B.push(...sendBlocks(h, g, x, w, sightById(e.sight)));      // (sim/sightasks.js)
     else if (e.state === 'offered'){ L.push(['ACCEPT', () => acceptQuest(G, e.key), 'questAccept']);
       if (e.src === 'life' && !e.haggled && e.terms && e.terms.some(s => / gold$/.test(s))) L.push(['HAGGLE', () => haggle(G, e.key), 'questHaggle'], ['FOR GOODWILL', () => haggle(G, e.key, 'goodwill'), 'questHaggle']);
       L.push(['NOT FOR US', () => declineQuest(G, e.key), 'questDecline', DIM]); }
@@ -179,7 +181,7 @@ export function questCard(h, g, x, y, w, ht, closeBtn){
   if (live && e.ahead){ sect(h, g, x, B, 'A CHOICE AHEAD', 'questChoice'); B.push(h.tb(g, e.ahead, x + 10, w - 20, CREAM, 4)); }
   if (e.chosen) B.push(h.tb(g, `Chosen: ${e.chosen.toLowerCase()}.`, x + 10, w - 20, FAINT, 4));
   if (e.osric){ const ol = wrap(`OSRIC: "${e.osric}"`, w - 24); B.push({h: ol.length*10 + 8, draw: by => { g.fillStyle = '#211d2b'; g.fillRect(x + 8, by - 2, w - 16, ol.length*10 + 4); g.fillStyle = GOLD; g.fillRect(x + 8, by - 2, 2, ol.length*10 + 4); ol.forEach((l, i) => T(g, l, x + 12, by + i*10, CREAM)); h.tipHit(x + 8, by - 2, w - 16, ol.length*10 + 4, 'questOsric'); }}); }
-  if (live){ const tw = e.target || {}, lq = (tw.place || tw.site) || (e.giver && e.giver.place); if (lq && lq !== 'hall') B.push(h.mapBlock(g, x, w, lq)); }      /* (iq-m5-296) SHOW ON MAP: the map glides there, its sheet with GO HERE NEXT */
+  if (live){ const tw = e.target || {}, lq = tw.sight ? sightPt(sightById(tw.sight)) : (tw.place || tw.site) || (e.giver && e.giver.place); if (lq && lq !== 'hall') B.push(h.mapBlock(g, x, w, lq)); }      /* (iq-m5-296) SHOW ON MAP: the map glides there, its sheet with GO HERE NEXT */
   h.pagedBlocks(g, 'quest', B, x, y + 12, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

@@ -19,6 +19,7 @@ import { placePt, placeNode, placeEnds, pathBetween, legHours, nextStop, placeNa
 import { journeyPlan } from './travel.js';
 import { priceScale } from './town.js';
 import { rng, hashSeed } from './rng.js';
+import { onDay } from './calendar.js';
 
 export const ASK = {first: 2, gap: [4, 7], open: 14, again: 28, reach: 900, near: 6, detour: 1.2, more: 5};
 /* the helps carried into the next dungeon (g.realm.sights.boon, spent by sim/trip.js boonFor): what the run is given, and
@@ -34,6 +35,14 @@ const lower = S => S.name.replace(/^The /, 'the ');
 /* the ask waiting now: {S, A (its row), q (the state)}, or null */
 export function askNow(g){ const q = ((g.realm || {}).sights || {}).ask, S = q && sightById(q.id), A = S && (S.asks || [])[q.k]; return A ? {S, A, q} : null; }
 export const askAt = (g, S) => { const N = askNow(g); return N && N.S === S ? N : null; };
+/* the ask as the quest book shows it (sim/questlog.js questLog) */
+export function askEntries(g){ const N = askNow(g); if (!N) return []; const {S, A} = N, d = askDays(g, N), at = bound(g, S), town = placeName(S.near), nm = lower(S);
+  return [{key: 'sight:' + S.id, src: 'sight', sight: S.id, kind: 'ASKED FOR AT A SIGHT', tip: 'sights', main: false, title: `Help at ${nm}`, state: at ? 'inhand' : 'accepted', tracked: false, need: `Go to ${nm}.`, now: A.text,
+    where: S.name, why: A.text, target: {sight: S.id, chip: at === 'there' ? 'THERE NOW' : at ? 'ON THE WAY' : null}, by: 'the Steward', canDrop: false, story: null,
+    giver: {id: 'sight:' + S.id + ':' + A.k, name: A.by[0], role: A.by[1], place: S.near, placeName: town, runs: null, feel: null, folk: {id: 'sight:' + A.by[0], name: A.by[0], role: A.by[1]}}, say: A.say,
+    needs: [['WHERE', `${S.name}, just off ${S.on}, not far from ${town}.`], ['WHO', 'The Company itself. Beaten back, it can try again.']], terms: [],
+    due: {date: onDay(N.q.until, g), word: d <= 2 ? 'soon' : 'plenty of time', after: `After that ${town} manages as best it can, and nothing is held against the guild.`}, beats: [], ahead: null, ask: null,
+    stew: at ? 'The Company is on its way.' : N.q.went ? 'I leave this one to you now. SEND THE COMPANY and I will see it done.' : 'I take the Company there when it is a few hours off and nothing else calls. SEND THE COMPANY if you want it sooner.'}]; }
 /* the days left before it lapses */
 export const askDays = (g, N) => Math.max(1, N.q.until - dayNo(g));
 const companyPt = g => { const T = g.realm.trip, id = !T ? 'hall' : T.phase === 'home' ? T.place : T.kind === 'move' ? T.dest : T.site; return placePt(id || 'hall') || placePt('hall'); };
@@ -80,7 +89,7 @@ export const sightPath = (g, place, id, to) => { const S = sightById(id), s = pl
 /* ---------------------------------------------------------------- sent there: your word, or the Steward's */
 /* is the Company bound for this sight: 'next' (its next stop), 'road' (on the way), 'change' (off the coach for it), 'there', or null */
 export function bound(g, S){ const N = nextStop(g), T = g.realm.trip, at = sightNow(g); if (at && at.S === S) return 'there';
-  if (T && T.phase === 'out' && T.sight === S.id && (T.events || []).some(e => e.sight === S.id && !e.done)) return 'road';
+  if (T && T.phase === 'out' && T.sight === S.id && (T.events || []).some(e => e.sight === S.id && e.firedAt == null)) return 'road';
   return T && T.change && T.change.sight === S.id ? 'change' : N && N.sight === S.id ? 'next' : null; }
 /* why the Company cannot be sent now, in plain words, or null */
 export function sendWhy(g, S){ const R = g.realm, T = R.trip; if (!T) return 'The Company has not set out yet.';
@@ -90,6 +99,7 @@ export function sendWhy(g, S){ const R = g.realm, T = R.trip; if (!T) return 'Th
   if (T.mend || (T.carry || []).length) return 'The Company is seeing to its wounded first.';
   if ((R.raids || {}).plan || (R.raids || {}).live) return 'The hall is threatened: the Company goes nowhere for a look round.';
   if (R.beasts && R.beasts.hunt) return 'The Company is on a hunt.';
+  if (T.phase === 'out' && T.kind === 'contract' && (R.bring || {}).site === T.site && ((R.bring.out || []).length || (R.bring.picks || []).length)) return 'Others are coming with it to its dungeon: it goes there first.';
   if (!mayStop(g, T.party || [])) return 'One of the Company is badly hurt.';
   return null; }
 /* the Steward's own steer (sim/company.js stewardNext): an ask within a few hours, once a place's ask */
