@@ -67,5 +67,58 @@ function gullhole(seed){
   return G.done({spots: s, under: true, bg: null, fk: null, wk: null, sky: null, cliff: 'sea', crossing: null, olights: [day(38, -4), day(38, 4), day(34, 0), {...day(43, 0), r: 230}, {...day(51, 0), r: 230}, day(30, 1), {...day(21.6, -2.4), z: 6, r: 200, k: 1.15}, {...day(21, .6), z: 4, r: 120, k: .8}],
     sight: {k: 'seacave', where: {set: 'seacave', kind: 'seacave', terrain: 'coast'}, cam: uv(25.4, .4), hole: uv(POOL[0], POOL[1]), mouth: uv(MOUTH + 2, 0), gulls: 7, box: box && [box.x, box.y], boat: boat && [boat.x, boat.y], stair: stair && [stair.x, stair.y], kegs: !!kegs}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole};
+/* a place under the open sky: the same hands, turf underfoot, its middle at (u, v) = (34, 0) so the country runs past the screen */
+const open = (seed, id, floor) => { const G = ground(seed, id, 72, 72, T.FLOOR); G.fk.fill(floor); G.wk.fill(2); G.sky.fill(1); return G; };
+const wave = (r, a, b, c) => { const p = [r.range(0, 6.3), r.range(0, 6.3)]; return t => a*Math.sin(t*b + p[0]) + a*.55*Math.sin(t*c + p[1]); };
+const each = (G, f) => { for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) f(x, y, (x + y + 1)/2, (x - y)/2, y*G.W + x); };
+
+/* THE NINE MAIDS: a ring of tall leaning stones on its rise, bare ground in the middle where nothing grows, and a tenth
+   stone long down in the grass outside it, the turf sunk beside her over a way down nobody had seen. */
+function ninemaids(seed){
+  const G = open(seed, 'ninemaids', SFK.grass), {r, fk, decals, at, set, PL, keepAt} = G, C = [34, 34], w = wave(r, .35, 1.9, 3.7), s = {};
+  each(G, (x, y, u, v, i) => { const dx = x + .5 - C[0], dy = y + .5 - C[1], a = Math.atan2(dy, dx); if (Math.hypot(dx, dy) < 2.3 + w(a)) fk[i] = SFK.sand; });
+  const spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }; spot('start', 45, 1.6); spot('end', 45.4, 1.3); spot('mid', 38.6, .4); spot('set', 34, 0); spot('hole', 41, -3.6); spot('beside', 40.9, -2.3); spot('fold', 41.6, 2.6);
+  s.north = uv(29, 0); s.south = s.mid.slice(); for (let u = 34; u < 46; u += .5) keepAt(uv(u, .3 + Math.max(0, u - 39)*.2), 1);
+  const ring = []; for (let k = 0; k < 9; k++){ const a = k/9*Math.PI*2 + .52, R = 6.3 + (k*5 % 3)*.25, q = PL.put('px_maid', Math.round(C[0] + Math.cos(a)*R - 1), Math.round(C[1] + Math.sin(a)*R - 1), k); if (q) ring.push([q.x + 1, q.y + 1]); }
+  G.keep.clear(); for (const k in s) keepAt(s[k], 1);
+  const hole = set('px_maidhollow', 39.4, -4.1, 0, {}, 30), tenth = set('px_maidfallen', 43.2, -3.9, 0, {}, 40);
+  for (const [t, u, v, f] of [['ox_hurdles', 45.6, 4.4, faced(0, 0)], ['fx_gorse', 28, 5.4, 0], ['fx_gorse', 47.4, -3.4, 0], ['fx_blackthorn', 24.6, -5, 0], ['fx_erratic', 50.6, -1.6, 0], ['fx_boulders', 26, -1.4, 0], ['fx_outcrop', 24, 4.6, 0], ['fx_gorse', 49.6, 3.8, 0], ['fx_waycairn', 48.6, .2, 0]]) set(t, u, v, f, {}, 30);
+  each(G, (x, y, u, v, i) => { const q = r(), dx = x + .5 - C[0], dy = y + .5 - C[1], R = Math.hypot(dx, dy); if (R < 2.8) return; if (G.clear(i) && q < (R < 8 ? .012 : .05)) PL.put(r() < .5 ? 'f_rocks' : 'f_rock_moss', x, y, 0); else if (q < .1 && R > 5) decals.push({c: x, r: y, type: 'd_moss'}); });
+  s.cover = [uv(28, -5.4), uv(27.4, 3), uv(30, 6.4), uv(33, -7.2), uv(26.6, -1.2)].map(p => p);
+  return G.done({spots: s, terrain: 'hills', crossing: null, bg: null, sight: {k: 'stonering', cam: uv(37.4, -.2), ring, hole: hole && [hole.x + 1, hole.y + 1], tenth: tenth && [tenth.x + 2, tenth.y + 1]}}); }
+
+/* BLACK SANDS: the great black ship broken across the strand, bow to the south, her after hold tipped over and stove in; the
+   tide on her seaward side, dunes and marram behind her. */
+function blacksands(seed){
+  const G = open(seed, 'blacksands', SFK.sand), {r, fk, tiles, used, decals, at, set, PL, keepAt} = G, w = wave(r, .7, .45, 1.3), g = wave(r, 1, .5, 1.2), s = {};
+  each(G, (x, y, u, v, i) => { if (v < -6.6 + Math.max(0, u - 37)*.34 + Math.max(0, 27 - u)*-.25 + w(u)){ tiles[i] = T.WATER; } else if (u - v < 25.5 + g(u + v)*1.4) fk[i] = SFK.grass; });
+  const X = 26, Y = 31, bits = [PL.put('px_blackhold', X, Y, 0), PL.put('px_blackribs', X + 4, Y, 0), PL.put('px_blackbow', X + 12, Y, 0)];
+  const spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }; spot('start', 46, 3.4); spot('end', 46.4, 3); spot('mid', 40.4, -.4); spot('set', 37.4, -2.6); s.hold = [X + 2, Y + 5.6]; keepAt(s.hold, 1); s.ribs = [X + 7, Y + 5.4]; keepAt(s.ribs, 1); s.north = s.ribs.slice(); s.south = s.mid.slice();
+  for (let u = 36; u < 47; u += .5) keepAt(uv(u, -3 + (u - 36)*.62), 1);
+  set('barrelstack', 37.8, -.6, faced(0, 0)); set('strongbox', 35.6, -4.9, 0); set('fx_anchor', 42.6, 3.2, faced(0, 0)); set('fx_kelpheap', 41.2, -3.4); set('fx_kelpheap', 45.8, -1.1); set('fx_driftwood', 44.2, .8, faced(1, 0)); set('fx_rockpool', 47.6, 1); set('fx_gorse', 28.6, 6.6, 0); set('fx_blackthorn', 24.8, 3.4, 0); set('fx_gorse', 33.4, 8.4, 0); set('fx_driftwood', 40.4, 6.4, faced(0, 0)); set('fx_seastack', 27.4, -8.6, 0); set('fx_whalebones', 49, 5.4, 0); set('shellheap', 43.8, -.8);
+  each(G, (x, y, u, v, i) => { if (tiles[i] !== T.FLOOR) return; const q = r(); if (G.clear(i) && q < .02) PL.put(r() < .5 ? 'f_rocks' : 'f_rock_moss', x, y, 0); else if (q < .06) decals.push({c: x, r: y, type: r.pick(['d_puddle', 'd_moss'])}); });
+  s.cover = [s.hold, [X + .6, Y + 5], [X + 4.6, Y + 5], uv(30, 6), uv(28.6, 4.2)].map(p => p.slice());
+  return G.done({spots: s, terrain: 'coast', coast: {}, crossing: null, bg: null, sight: {k: 'strand', black: true, cam: uv(37.6, -.6), hold: [X + 2, Y + 3.4], bow: [X + 15.6, Y + 2]}}); }
+
+/* WYKE HALL: the great hall of a burnt manor with no roof on it. Its two back walls stand to their broken tops, the chimney
+   stack and a stair to nowhere against them, the front fallen in, turf come through the flags, the cellar doors open. */
+function wykehall(seed){
+  const G = open(seed, 'wykehall', SFK.grass), {r, fk, tiles, used, wk, decals, at, set, PL, keepAt} = G, X0 = 26, Y0 = 26, X1 = 43, Y1 = 40, w = wave(r, .8, .9, 2.1), e = t => -1.6 + 1.9*w(t) + (r() < .3 ? -1 : 0), bare = [X1 - 3.4, Y0 + 7.4, X0 + 10, Y1 - 3.2], s = {};
+  const wall = (x, y) => { const i = at(x, y); tiles[i] = T.VOID; used[i] = 1; wk[i] = 2; };
+  each(G, (x, y, u, v, i) => { if (x >= X0 && y >= Y0 && x < X1 + e(y) && y < Y1 + e(x + 31)) fk[i] = Math.hypot(x - bare[0], y - bare[1]) < 1.5 + w(x*2 + y) || Math.hypot(x - bare[2], y - bare[3]) < 1.2 + w(y*2) || r() < .012 ? SFK.grass : SFK.flag; if (Math.abs(v - (u - 40)*.12) < 1.1 + .2*w(u) && u > 38) fk[i] = fk[i] === SFK.flag ? SFK.flag : SFK.sand; });
+  // the two back walls, two courses thick, with what has come down out of them lying where it fell
+  const gapX = x => x === X0 + 11 || x === X0 + 12 || x === X1 - 3 || x === X1 - 2, gapY = y => y === Y0 + 5 || y === Y0 + 6 || y > Y1 - 5, thin = n => n % 5 === 2 || n % 7 === 3;
+  for (let x = X0 - 2; x < X1 + 1; x++) if (!gapX(x)){ wall(x, Y0 - 1); if (!thin(x) || x < X0) wall(x, Y0 - 2); } for (let y = Y0; y < Y1 - 1; y++) if (!gapY(y)){ wall(X0 - 1, y); if (!thin(y)) wall(X0 - 2, y); }
+  for (const [t, x, y] of [['ox_tumbled', X0 + 11, Y0 - 2], ['ox_tumbled', X0 - 2, Y0 + 5], ['fx_ruinfloor', X0 - 3, Y1 - 4], ['ox_tumbled', X1 - 3, Y0 - 1]]) PL.put(t, x, y, 0);
+  const stack = PL.put('px_wykestack', X0 + 7, Y0, 0), stair = PL.put('px_wykestair', X0 + 1, Y0, 0), cellar = PL.put('px_wykecellar', X0 + 3, Y0 + 8, 0);
+  const spot = (k, x, y, R) => { s[k] = [x, y]; keepAt(s[k], R === undefined ? 1 : R); }; s.start = uv(46, 1); s.end = uv(46.4, .8); keepAt(s.start, 1); spot('mid', 37.5, 36.5); spot('set', 34.5, 33.5); spot('hearth', X0 + 8.5, Y0 + 3.4); spot('cellar', X0 + 4.5, Y0 + 11.2); spot('stool', X0 + 10.6, Y0 + 2.7, 0); s.north = s.hearth.slice(); s.south = s.mid.slice();
+  for (let q = 0; q < 1; q += .05) keepAt([34.5 + (s.start[0] - 34.5)*q, 33.5 + (s.start[1] - 33.5)*q], 1);
+  // what the fire left and what has moved in since
+  const P2 = (t, x, y, f) => { if (G.clear(at(x, y))) PL.put(t, x, y, f || 0); }; P2('ux_burntbeams', X0 + 12, Y0 + 9); P2('ox_tumbled', X1 - 1, Y1 - 5); P2('fx_ruinwall', X1 - 3, Y1); P2('ox_ruincorner', X1 - 1, Y1 - 1); P2('ox_tumbled', X0 + 1, Y1 - 1); P2('fx_bramblebank', X0 + 7, Y1 + 1); P2('fx_burntstand', X1 + 4, Y0 - 1); P2('fx_ruinwell', X1 + 3, Y1 - 7); P2('fx_drums', X0 + 8, Y0 + 11);
+  set('fx_bramblebank', 47, -5); set('ox_nettlebed', 45, 5.6); set('fx_fallenoak', 50, 3.6); set('fx_hollowoak', 23, 6.6); set('fx_snagstump', 48, -2.6); set('fx_fernbank', 24.4, -5.8); set('fx_blackthorn', 41, -7.6); set('fx_blackthorn', 29, 8.8);
+  each(G, (x, y, u, v, i) => { if (tiles[i] !== T.FLOOR) return; const q = r(), ind = x >= X0 && y >= Y0 && x < X1 && y < Y1; if (G.clear(i) && q < (ind ? .03 : .025)) PL.put(r() < .5 ? 'f_rocks' : 'f_rock_moss', x, y, 0); else if (q < .13) decals.push({c: x, r: y, type: r.pick(ind ? ['d_crack', 'd_moss', 'd_moss', 'd_puddle'] : ['d_moss'])}); });
+  s.cover = [[X0 + 4.5, Y0 + 10.8], [X0 + 3.4, Y0 + 11], [X0 + 5.8, Y0 + 11], [X0 + 2.6, Y0 + 9], [X0 + 6.6, Y0 + 9]];
+  return G.done({spots: s, terrain: 'farm', crossing: null, bg: null, sight: {k: 'roofless', cam: uv(35.4, -.4), stack: stack && [stack.x + 1.5, stack.y + 1.6], stair: stair && [stair.x + 1.5, stair.y + .4], cellar: cellar && [cellar.x + 1.5, cellar.y + 1]}}); }
+
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall};
 export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);

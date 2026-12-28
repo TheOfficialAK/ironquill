@@ -53,7 +53,19 @@ export const SIGHT = {
    (its regard, its tip); act: the set piece's verb; keep: its keepsake (sim/places.js PRIZES); legend: a local legend
    heard there (sim/legends.js); say: what the Company does there (the feed), {hero} one of them, {dest} where it is bound */
 export const SIGHTS = [
-  {id: 'ninemaids', name: 'The Ring of the Nine Maids', kind: 'stones', x: 2531, y: 1992, region: 'heartland', road: ['c_highmoor', 'w4'], on: 'the Saltmere road east of Highmoor', near: 'highmoor', act: 'look', keep: 'sg_maidspebble', legend: 'kb-maids',
+  {id: 'ninemaids', name: 'The Ring of the Nine Maids', kind: 'stones', x: 2531, y: 1992, region: 'heartland', road: ['c_highmoor', 'w4'], on: 'the Saltmere road east of Highmoor', near: 'highmoor', act: 'look', keep: 'sg_maidspebble', legend: 'kb-maids', scene: 'sight_ninemaids',
+    asks: [
+      {k: 'ram', by: ['Isolde Farrant', 'shepherd'], who: 'A shepherd', short: 'her flock will not cross the ring, and her best ram has gone missing beside it',
+        text: 'Isolde Farrant\'s flock will not cross the Ring of the Nine Maids any more, and her best ram has gone in the night. She can hear him, faintly, and cannot tell from where.',
+        say: 'They have grazed that rise since my mother\'s time and now not one will cross it. I can hear my ram. I walk toward him and he is behind me.',
+        went: 'The Company goes up to the Nine Maids after a lost ram; {hero} follows the sound to a tenth stone lying in the grass, and the turf fallen in beside her.',
+        done: 'The ram is home with his flock. Under the tenth stone he fell through on to old steps, and nobody living had known there were any.',
+        gift: {way: 'harrowgate', name: 'The Tenth Maid'}},
+      {k: 'wolves', again: true, by: ['Isolde Farrant', 'shepherd'], who: 'A shepherd', short: 'wolves are lying up among the Nine Maids and taking lambs',
+        text: 'Wolves have taken to lying up among the Nine Maids, where the stones hide them from the road, and they come down on the lambs from there.',
+        say: 'They lie behind the stones and wait for dusk. You cannot count them any better than you can count the stones.',
+        went: 'The Company climbs to the Nine Maids at a shepherd\'s asking; {hero} sees one of the shadows get up and walk.',
+        done: 'The rise is quiet and the flock is back on it. The shepherd shows them how to read ground that has been dug and laid back.', gift: {boon: 'warned'}}],
     what: 'Nine grey stones in a ring on a rise above the Saltmere road east of the capital, leaning as if they had stopped mid-dance. Nobody has ever counted nine twice running.',
     say: ['The Company leaves the Saltmere road for the Ring of the Nine Maids on the rise; {hero} walks round it counting, and gets eight, then nine, then eight again.',
       'On the way to {dest} the Company rests in the lee of the Nine Maids, backs to the warm stone, while {hero} goes from stone to stone with a hand on each.',
@@ -80,7 +92,19 @@ export const SIGHTS = [
     say: ['The Company leaves the coast road for Gullhaven Lighthouse; {hero} climbs the hundred steps to the gallery with the keeper and comes down saying the sea goes on for ever.',
       'On the way to {dest} the Company stops at the lighthouse on the cliff; the keeper shows {hero} how the great lens turns, and gives them all tea out of a tin pot.',
       'The Company sits in the lee of Gullhaven Lighthouse out of the wind, watching the fishing boats come round the point, while {hero} helps the keeper carry oil up the stair.']},
-  {id: 'blacksands', name: 'The Wreck on Black Sands', kind: 'wreck', x: 3731, y: 2045, region: 'heartland', road: ['c_saltmere', 'n_brine'], on: 'the strand road north of Saltmere', near: 'saltmere', act: 'look', keep: 'sg_blacknail', legend: 'sc-blackship',
+  {id: 'blacksands', name: 'The Wreck on Black Sands', kind: 'wreck', x: 3731, y: 2045, region: 'heartland', road: ['c_saltmere', 'n_brine'], on: 'the strand road north of Saltmere', near: 'saltmere', act: 'look', keep: 'sg_blacknail', legend: 'sc-blackship', scene: 'sight_blacksands',
+    asks: [
+      {k: 'hold', by: ['Maud Kettering', 'ship\'s chandler'], who: 'A ship\'s chandler', short: 'the storm has broken open the black wreck\'s hold, and there is a light moving in it',
+        text: 'The last storm broke open the hold of the wreck on Black Sands. A light has been moving in it after dark, and nobody in Saltmere will go and look but a chandler too old to walk there.',
+        say: 'Sixty years they told me not to ask what she carried. Now she is lying open and there is a lantern going up and down in her. So I am asking.',
+        went: 'The Company goes out across Black Sands to the open hold; {hero} sees the light stop moving, and then turn towards them.',
+        done: 'It was iron that carried the lantern, still keeping its watch over an empty hold. Behind it the Company found where everything had gone: down through her floor, and under the cliffs.',
+        gift: {way: 'brinecaves', name: 'The Black Hold'}},
+      {k: 'scavengers', again: true, by: ['Maud Kettering', 'ship\'s chandler'], who: 'A ship\'s chandler', short: 'men with knives are stripping the black wreck and robbing whoever walks the strand',
+        text: 'Men with knives have camped in the wreck on Black Sands. They strip her by night, and by day they rob whoever walks the strand road.',
+        say: 'They sell me her nails by the bucket and I know where they get them. Yesterday it was a carter\'s boots as well.',
+        went: 'The Company walks out to the wreck on Black Sands; {hero} counts the men getting up from behind her ribs.',
+        done: 'The strand road is open. What the scavengers had put by goes back to Saltmere, and the chandler fills the Company\'s packs from her own shelves.', gift: {boon: 'stores'}}],
     what: 'The black ribs of a great ship on a strand of dark sand below the road north of Saltmere, run aground long before anyone now living. Nobody in Saltmere will say what she carried.',
     say: ['The Company goes down from the strand road to the wreck on the black sands; {hero} walks the length of her keel and counts the ribs, and the tide comes in round their boots.',
       'On the way to {dest} the Company eats on the black sands in the shadow of the wreck, and {hero} climbs up into what is left of her bow to look out to sea.',
@@ -103,7 +127,19 @@ export const SIGHTS = [
   // the explorable sights (SF5, iq-m5-353): small places the Company walks through, like a dungeon of one room with no
   // master: sometimes a few beasts (fought on the spot as a road scene, sim/events.js stageSight), a cache of a few coins and
   // the place's keepsake; never a contract, never renown or experience. explore: the scene, its foes' family, the odds of them
-  {id: 'wykehall', name: 'The Ruin of Wyke Hall', kind: 'manor', x: 1389, y: 1783, region: 'heartland', road: ['v_thornby', 'w3'], on: 'the Thornby road', near: 'thornby', act: 'search', keep: 'sg_manorkey',
+  {id: 'wykehall', name: 'The Ruin of Wyke Hall', kind: 'manor', x: 1389, y: 1783, region: 'heartland', road: ['v_thornby', 'w3'], on: 'the Thornby road', near: 'thornby', act: 'search', keep: 'sg_manorkey', scene: 'sight_wykehall',
+    asks: [
+      {k: 'book', by: ['Edith Marlowe', 'seamstress'], who: 'The last steward\'s granddaughter', short: 'somebody is lighting the great hearth in Wyke Hall, and her family\'s house book is still in the cellar',
+        text: 'There has been a fire in the great hearth of Wyke Hall these past nights, with no roof over it and nobody living there. The last steward\'s granddaughter asks who, and whether the house book is still in the cellar where he left it.',
+        say: 'My grandfather went back in for the silver and always said he should have gone back for the book. Everybody who ever lived there is in it. And now somebody is lighting the fire.',
+        went: 'The Company goes up the drive to Wyke Hall and finds the hearth lit under the open sky; {hero} sees an old man get up from beside it and bow.',
+        done: 'The house book is home in Thornby, and so is Piers Oakley, who was a boy in that kitchen. He showed them the other end of the cellar: it runs out under the wood.',
+        gift: {way: 'hangingwood', name: 'The Wyke Cellars'}},
+      {k: 'beasts', again: true, by: ['Tobias Venn', 'carter'], who: 'A carter', short: 'something has denned in the cellars of Wyke Hall and comes out on the Thornby road',
+        text: 'Something has denned in the cellars of Wyke Hall again and comes out on the Thornby road at night. Two carts have been turned over within sight of the chimney.',
+        say: 'My horse stops at the end of that drive and will not go by. He has never been wrong about a dog or a man yet.',
+        went: 'The Company goes in under the broken front of Wyke Hall; {hero} smells them before anybody sees them.',
+        done: 'The cellars are empty and the doors are barred. The carter knows every bad board and pit on these roads, and tells them how he knows.', gift: {boon: 'warned'}}],
     explore: {scene: 'explore_manor', fam: 'beast', p: .55, coins: [4, 12]},
     what: 'A manor burnt out in the old wars on the Thornby road, its roof gone and its hall open to the sky, a chimney stack still standing. Things den in the cellars now.',
     say: ['The Company goes up the old drive to Wyke Hall and picks through the burnt rooms; {hero} finds the cellar stair and a draught coming up it.',
