@@ -8114,3 +8114,11 @@ The user, 28 Dec, of Brynja greeting a hero as the new one after several dungeon
 - **Saves:** one without `h.ran` reads it off the contracts settled in so far, so nobody is greeted afresh.
 - **Bonds:** nothing of how a newcomer is spoken to reads one any more.
 - **Check:** `tools/police/welcome456.mjs` and its canary (the stages by contracts left).
+
+## Alastair's health bar (456)
+
+The user, 28 Dec: "btw for Alastair that now can be downed, he should have a health bar yea". View only.
+- **What was wrong:** he had one in every kind of fight, but in a crowd it could not be told from the others': his name climbs clear of bubbles and everybody's bars, so it left his own behind, and people, the bright light of spells and the dark of night lay over the bar itself. In hunts nothing kept other names off it either.
+- **Now (`view/world.js`):** the bar goes with his name as one tag (`l.bar`: width, how full, whose side), laid first by `stackNames` at his head, drawn by `drawLabels` over the fight (`tagBar`, the very bar of the units' pass, `hpBar`); a bubble or a card in the way moves the whole tag. The same rule as the heroes' for when there is one. The Ashfall War draws its own and was right.
+- **In bed:** his card says about how many hours more (`view/hallmap.js personInfo`).
+- **Check:** `tools/police/embar456.mjs` and its canary (his name parted from his bar).
