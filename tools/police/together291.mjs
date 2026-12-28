@@ -38,7 +38,10 @@ export async function data(){
 
 export async function sim(o){
   const out = [], err = (t, w) => out.push(F('error', AREA, t, w || AT)), S = await import('../together291s.mjs'), Pl = await import('../together291.mjs');
-  for (const w of ['pact', 'hold', 'caravan', 'defend', 'joint', 'hunt', 'send', 'coalition']){ const R = S.scenario(w, {days: w === 'hunt' || w === 'send' ? 55 : 24});
+  for (const w of ['pact', 'hold', 'caravan', 'defend', 'joint', 'hunt', 'send', 'coalition']){ let R = S.scenario(w, {days: w === 'hunt' || w === 'send' ? 55 : 24});
+    /* a realm where the Company was never at rest, near enough, while a rival's hunt stood posted has not tried the flow at all:
+       the same is asked of the next realm, three more at most; none of them giving the chance is still a fault (iq-m5-456) */
+    for (const seed of [4200, 4300, 4400]){ if (R.ok || !R.unset || (w !== 'hunt' && w !== 'send')) break; if (R.breaks || R.faults.length) break; R = S.scenario(w, {days: 55, seed}); }
     if (!R.ok) err(`The ${w} flow did not work: ${R.why}.`); if (R.breaks) err(`The ${w} flow broke continuity ${R.breaks} times.`, 'src/sim/continuity.js'); for (const f of R.faults.slice(0, 3)) err(`The ${w} flow: ${f}`); }
   const days = o && o.quick ? 40 : 70;
   for (const answer of ['yes', 'no']) for (let k = 0; k < (o && o.quick ? 1 : 2); k++){ const R = Pl.playTogether(k, days, {rank: 'C', level: 34, answer}), T = R.T;
