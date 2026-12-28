@@ -8115,3 +8115,10 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Pay:** the host shares its floor's usual experience, gold and finds; the second lieutenant pays no gold or renown of its own. No strength bonus anywhere.
 - **Talk:** five fight moments in every voice (`hardtalk.js`), two dungeon entries. **Saves:** nothing new; the sites are two more rows, last.
 - **Check:** `tools/police/harder455.mjs` and its canary.
+
+## Only a dungeon we have attacked marches on the hall (28 Dec)
+- **Proof of a visit:** the site's `visits` (or `clears`), raised by `guild.js settleSite` for every contract of the Company or a squad, won or lost, and by nothing else; every old save has it. A rival's visit, a rumour, a chart, a lone hero lent to another guild and a horde beaten at the gate (which sets `cleared` only) leave nothing there.
+- **Days alone:** from the later of the guild's last contract there, its last clear and its last horde. While it stirs, the day it began from is kept (`S.last`), so a squad beaten inside does not make a grown horde small. `st.open`, kept since 434, is no longer read or written.
+- **Neglect:** `gapNow` counts the same dungeons, so one never entered does not bring hordes sooner.
+- **Moved hall:** northern dungeons count once the seat has moved (none but the kingsneck site has a southern dungeon within a day's road, so nothing could ever have marched on the other two).
+- **Old saves:** a stirring dungeon nobody of ours entered settles and the feed says why; a squad already sent to it carries on with an ordinary contract; a horde on the road arrives.
