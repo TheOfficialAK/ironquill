@@ -31,6 +31,8 @@ import path from 'path';
 import { ROOT, F } from './lib.mjs';
 import { setupFail } from './honest.mjs';
 import { player } from './sim.mjs';
+/* the pack's pieces without the hour by the wall clock that the stash stamped on them (sim/guild.js, sim/finder.js): two runs never share it */
+const packOf = g => ((g.company.pack || {}).items || []).map(({at, ...it}) => typeof at === 'number' ? it : {...it, at});
 const imp = f => import(path.join(ROOT, f));
 const AREA = 'collections and M6 (CG1)';
 const NEW_CH = ['war', 'beasts', 'together'];
@@ -243,7 +245,7 @@ export async function judge2(g, notes){
 export async function sim2(){
   const out = [], a = await scenario2(5200); if (a.fail) return [setupFail(AREA2, 'The scenario could not be set up: ' + a.fail + '.', 'tools/police/coll310.mjs')];
   out.push(...await judge2(a.g, a.notes));
-  const b = await scenario2(5200), sig = s => JSON.stringify({deeds: s.g.deeds.done, fame: s.g.fame.rifts, trophies: s.g.trophies, relics: s.g.relics, cab: s.g.cabinet, pack: (s.g.company.pack || {}).items, runs: s.notes.runs, heroes: (s.notes.names || []).map(n => s.g.heroes[n].rare)}, noStamp);
+  const b = await scenario2(5200), sig = s => JSON.stringify({deeds: s.g.deeds.done, fame: s.g.fame.rifts, trophies: s.g.trophies, relics: s.g.relics, cab: s.g.cabinet, pack: packOf(s.g), runs: s.notes.runs, heroes: (s.notes.names || []).map(n => s.g.heroes[n].rare)});
   (await imp('src/sim/deeds.js')).checkDeeds(b.g);      // (as the judge read a's book)
   if (sig(a) !== sig(b)) out.push(F('error', AREA2, 'The same guild worked through the Rifts twice ends differently.', 'src/sim/rifts.js'));
   if (!out.some(f => f.sev === 'error')) out.push(F('info', AREA2, `${a.notes.runs.length} Rifts closed (${a.notes.runs.filter(r => r.hard).length} of the hardest kind): ${a.notes.runs.filter(r => r.relic).length} relics, ${a.notes.runs.filter(r => r.curio).length} curios, every deed past Grade VIII done and its skill learned; the Hall of Fame kept and read back alike; the same twice`, 'tools/police/coll310.mjs'));
@@ -337,13 +339,10 @@ export async function judge(g, notes, o = {}){
   if (C.collBoon(g, 'renown') || C.collBoon(g, 'xp')) err('A book answers for renown or XP.', 'src/sim/collections.js');
   return out; }
 
-/* (454) the time of day a piece was put in the stash (sim/guild.js intoStash, by the machine's clock) is no part of how a
-   guild ends: two runs read it at two moments, so a piece out of the stash into the pack made the same guild look another */
-const noStamp = (k, v) => k === 'at' && typeof v === 'number' && v > 1e12 ? undefined : v;
 export async function sim(){
   const out = [], a = await scenario(4100); if (a.fail) return [setupFail(AREA, 'The scenario could not be set up: ' + a.fail + '.', 'tools/police/coll310.mjs')];
   out.push(...await judge(a.g, a.notes));
-  const b = await scenario(4100), sig = s => JSON.stringify({deeds: s.g.deeds.done, fame: s.g.fame.kinds, halls: s.g.fame.halls, joint: s.g.fame.joint, trophies: s.g.trophies, relics: s.g.relics, cab: s.g.cabinet, pack: (s.g.company.pack || {}).items, notes: s.notes}, noStamp);
+  const b = await scenario(4100), sig = s => JSON.stringify({deeds: s.g.deeds.done, fame: s.g.fame.kinds, halls: s.g.fame.halls, joint: s.g.fame.joint, trophies: s.g.trophies, relics: s.g.relics, cab: s.g.cabinet, pack: packOf(s.g), notes: s.notes});
   (await imp('src/sim/deeds.js')).checkDeeds(b.g); if (sig(a) !== sig(b)) out.push(F('error', AREA, 'The same guild worked through M6 twice ends differently.', 'src/sim/beasts.js'));
   if (!out.some(f => f.sev === 'error')) out.push(F('info', AREA, `every deed of War, Beasts and Together reached and read back; ${a.notes.kills.filter(k => k[2].curio).length} curios and ${a.notes.kills.filter(k => k[2].relic).length} beast relic${a.notes.kills.filter(k => k[2].relic).length === 1 ? '' : 's'} from ${a.notes.kills.length} kills; the rival's head drawn on its wall and carried home; the Hall of Fame's counts kept and read back alike; the cap held; the same twice`, 'tools/police/coll310.mjs'));
   return out; }

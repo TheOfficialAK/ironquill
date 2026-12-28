@@ -300,7 +300,10 @@ async function browserCheck(br, S, days){
     await page.evaluate(() => { for (const k of ['ironquill.guild', 'ironquill.m1.run']){ const o = JSON.parse(localStorage.getItem(k) || 'null'); if (!o) continue; o.at = Date.now() - 5000; if (o.atS != null) o.atS = o.at; if (o.guild){ o.guild.at = o.at; if (o.guild.atS != null) o.guild.atS = o.at; } localStorage.setItem(k, JSON.stringify(o)); } });
     await page.reload(); await boot(page, PORT, errs);
     const back = await page.evaluate(() => { const g = window.__iq.guild; return {gold: g.gold, heroes: Object.keys(g.heroes).sort(), clock: g.clock, renown: g.realm.renown}; });
-    if (back.heroes.join() !== mid.heroes.join() || back.clock < mid.clock - 1 || back.gold < mid.gold - 1 && back.clock - mid.clock < 30) fail(`after a save and a restart: clock ${mid.clock | 0} -> ${back.clock | 0}, gold ${mid.gold} -> ${back.gold}, heroes ${mid.heroes.length} -> ${back.heroes.length}`);
+    /* (453: gold already may move once the clock has gone on 30; so may a hero join then: on a slow machine the start ran past the day's
+       turn and the Steward hired one, 7 heroes to 8, clock 43082 to 43214. Nobody may be missing, ever) */
+    const still = back.clock - mid.clock < 30, gone = mid.heroes.some(n => !back.heroes.includes(n));
+    if (gone || still && back.heroes.length !== mid.heroes.length || back.clock < mid.clock - 1 || back.gold < mid.gold - 1 && still) fail(`after a save and a restart: clock ${mid.clock | 0} -> ${back.clock | 0}, gold ${mid.gold} -> ${back.gold}, heroes ${mid.heroes.length} -> ${back.heroes.length}`);
     const g2 = await page.evaluate(() => JSON.parse(JSON.stringify(window.__iq.guild)));
     const nan = nanPaths(g2); if (nan.length) fail('NaN: ' + nan.join(', '));
     notes.push(`booted, played ${days} days, saved and booted again`);
