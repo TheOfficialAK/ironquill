@@ -8115,3 +8115,14 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Pay:** the host shares its floor's usual experience, gold and finds; the second lieutenant pays no gold or renown of its own. No strength bonus anywhere.
 - **Talk:** five fight moments in every voice (`hardtalk.js`), two dungeon entries. **Saves:** nothing new; the sites are two more rows, last.
 - **Check:** `tools/police/harder455.mjs` and its canary.
+
+## The wider map: the groundwork, and one place in the middle for the seat (28 Dec, the sim and the map)
+
+- **Six new lands, one a rank (`sim/newlands.js`):** west and south of the older land, about two thirds more of it. None is built yet (`built: false`), so nothing opens, no journey goes over them and the pace is untouched; each land's own build adds its places and turns it on.
+- **The hall may move:** a land opens by rank alone, so it stays open after a move and opens the same for a hall that had moved already. Every way in leaves from a town, never the hall; from Hrimgard a road and a coach go down the west side. Every land is within about a day of today's hall and of the seat in the middle.
+- **Nothing older changes:** no place, dungeon or road moved, and a journey between two older places never goes by a new way (`travel.js plan0`), with the hall at either seat.
+- **The map (`view/newland.js`):** the west and south edges of the older land became country, a coast all round, and a billowing bank of cloud over each land not open. Every border on the map wanders (`warp`), held still round places and dungeons so none stands on strange ground.
+- **Moving the Seat:** one place in the middle of the whole realm in place of three (`NEW_SEAT`), shown with its picture and hours, a yes or a no, taken back until half a day into the work. A save moving or moved to an old site keeps it.
+- **Mended on the way, both in the live game:** after a move the sealed dungeons' short roads were drawn from the new hall right across the map to the old gate; and from the seat by the Slowwater no journey to any older place could be planned.
+- **Saves:** nothing new is kept.
+- **Check:** `tools/police/newlands.mjs` and two canaries (a land open early or a waypoint on an older road; a border ruled straight); `tools/police/seat.mjs`.

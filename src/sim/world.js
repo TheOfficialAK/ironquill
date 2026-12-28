@@ -8,6 +8,7 @@
    west. Its peaks run north into the Frostspine, its fens east towards the Gloamfen, its ash fields north-east
    towards the Cinder Reach. */
 import { HIGH_NODES, HIGH_ROADS } from './highdungeons.js';      // the late dungeons' spurs (Dec 2026)
+import { LAND_NODES } from './newlands.js';      // the waypoints of the new lands west and south (Dec 2026)
 
 export const CONTINENT = {w: 4400, h: 3400, top: -1200};      // (top: the northern band, iq-m5-187 E3: the map runs from y = top to h; nothing south of y 0 moved)
 export const VELLMARCH_AT = [300, 2100];             // Vellmarch's old map (640 x 1120) sits here on the continent
@@ -615,6 +616,8 @@ HIDDEN_PLACES.push(...NORTH_PLACES);
 export const NEW_NODES = {v_sallowbar: [1638, 2624], v_hartsmend: [1010, 1880], v_breachwall: [2940, 2220], v_halfspan: [2330, 3159], v_turfstead: [1620, 700], v_merchantsrise: [3150, 1780],
   v_orrinsrest: [1560, 1100], v_guildmoot: [2900, 2520], v_barefold: [3300, 1360]};
 Object.assign(WORLD_NODES, NEW_NODES);
+/* the new lands' waypoints, after every older one; their roads are laid only for a journey that ends there (sim/newlands.js, sim/travel.js) */
+Object.assign(WORLD_NODES, LAND_NODES);
 NORTH_ROADS.push(['w2', 'v_sallowbar'], ['v_thornby', 'v_hartsmend'], ['w4', 'v_breachwall'], ['v_withy', 'v_halfspan'], ['w6', 'v_turfstead'], ['w7', 'v_merchantsrise'], ['w6', 'v_orrinsrest'], ['w8', 'v_guildmoot'], ['w7', 'v_barefold']);      // (with the later spurs, never in sim/realm.js ROADS: the draws that open short-lived dungeons by the roads stay as they were, else two lanes near the hall quicken the pace)
 PLACES.push(
   {id: 'sallowbar', late: true, name: 'Sallowbar', kind: 'village', hamlet: true, region: 'heartland', node: 'v_sallowbar', size: 1, pop: 15, districts: ['green'], services: ['inn', 'stables', 'board'],

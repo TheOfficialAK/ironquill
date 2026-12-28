@@ -11,6 +11,7 @@ import { roadK, roadsKey } from './roads.js';
 import { roadWeigh, roadTrue, roadTalesKey } from './roadtales.js';      // tales of the roads (iq-m5-265)      // the guild's paved roads and bridges (Treasury II, W4)
 import { roadLine, groundAt } from './roadline.js';
 import { northWalk, northK, northKey, northOpen, riverFrozen, isNorthEdge, isNorthNode } from './northways.js';      // the north's ways (M6.7, iq-m5-352): open from rank C, the passes shut in winter, sleds, the ice road      // the roads' own lines (iq-m5-067): walked along the curve the map draws
+import { LAND_ROADS, LAND_LANES, LAND_COACHES, isNewNode, isNewLand, newWalk, newGoing, landsKey } from './newlands.js';      // the lands west and south (Dec 2026)
 import { touchK } from './touches.js';      // the Map Room's finishing touches (the owner, 12 Dec)
 import { notItsSpur } from './highdungeons.js';      // a sealed door's spur is its own dungeon's way only
 
@@ -39,10 +40,14 @@ function edges(){
   const stretch = (pts, a, b) => { const ia = nearest(pts, NODES[a]), ib = nearest(pts, NODES[b]); const s = pts.slice(Math.min(ia, ib), Math.max(ia, ib) + 1); s[0] = NODES[ia < ib ? a : b]; s[s.length - 1] = NODES[ia < ib ? b : a]; return ia < ib ? s : s.reverse(); };
   for (const R of RIVERS) for (let i = 0; i + 1 < R.landings.length; i++){ const a = R.landings[i], b = R.landings[i + 1]; add(a, b, 'boat', stretch(R.pts, a, b), 1); if (R.north) EDGES[EDGES.length - 1][7] = EDGES[EDGES.length - 2][7] = 'nriver'; }
   for (const S of SEA_LANES) for (let i = 0; i + 1 < S.ports.length; i++){ const a = S.ports[i], b = S.ports[i + 1]; add(a, b, 'ship', stretch(S.pts, a, b)); if (S.north) EDGES[EDGES.length - 1][7] = EDGES[EDGES.length - 2][7] = 'nsea'; }
+  // the new lands' ways (sim/newlands.js), last: their roads on foot, their ships, taken only on a journey that begins or ends there
+  for (const [way, lands] of LAND_ROADS) for (let i = 0; i + 1 < way.length; i++){ const a = way[i], b = way[i + 1], pts = roadLine(a, b), hl = pathLen([NODES[a], NODES[b]]), go = newGoing(lands); EDGES.push([a, b, 'foot', pts, 0, hl, go, 'new'], [b, a, 'foot', pts.slice().reverse(), 0, hl, go, 'new']); }
+  for (const [way] of LAND_COACHES) for (let i = 0; i + 1 < way.length; i++){ const a = way[i], b = way[i + 1]; add(a, b, 'coach', roadLine(a, b), 0, [NODES[a], NODES[b]]); EDGES[EDGES.length - 1][7] = EDGES[EDGES.length - 2][7] = 'new'; }
+  for (const S of LAND_LANES){ add(S.ports[0], S.ports[1], 'ship', S.pts.map(q => q.slice())); EDGES[EDGES.length - 1][7] = EDGES[EDGES.length - 2][7] = 'new'; }
   return EDGES;
 }
 /* every line a journey can be laid along, with its mode (the policing: tools/police/route333.mjs, iq-m5-333) */
-export const travelLines = () => edges().map(e => ({a: e[0], b: e[1], mode: e[2], pts: e[3], under: e[7] === 'underway'}));
+export const travelLines = () => edges().map(e => ({a: e[0], b: e[1], mode: e[2], pts: e[3], under: e[7] === 'underway', land: e[7] === 'new'}));
 /* (14 Dec, iq-m5-407, the owner's shot of the Frostspine: the Company went past a Rift to the far end of its road, then
    cut straight back across the snow) a dungeon stands beside a road between two places: footOf is the nearest point of a
    line to a spot, roadBeside the walkable stretch a spot stands by (sim/company.js pathBetween goes in from whichever
@@ -51,9 +56,9 @@ export const travelLines = () => edges().map(e => ({a: e[0], b: e[1], mode: e[2]
 const footOf = (pts, p) => { let best = null; for (let i = 0; i + 1 < pts.length; i++){ const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx*dx + dy*dy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0])*dx + (p[1] - a[1])*dy)/L2)), q = [a[0] + dx*t, a[1] + dy*t], d = dist(q, p); if (!best || d < best.d) best = {d, i, q}; } return best; };
 const BESIDE = 70;
 const BESIDES = new Map();
-export function roadBeside(p, id){ const ck = id ? id + '@' + p[0] + ',' + p[1] : null; if (ck && BESIDES.has(ck)) return BESIDES.get(ck); let best = null; for (const e of edges()){ if (e[2] !== 'foot' || e[7] === 'underway' || e[0] > e[1] || notItsSpur(e, p) || !NODES[e[0]] || !NODES[e[1]]) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.d)) best = {u: e[0], v: e[1], d: f.d}; } if (ck){ if (BESIDES.size > 2000) BESIDES.clear(); BESIDES.set(ck, best); } return best; }
+export function roadBeside(p, id){ const ck = id ? id + '@' + p[0] + ',' + p[1] : null; if (ck && BESIDES.has(ck)) return BESIDES.get(ck); let best = null; for (const e of edges()){ if (e[2] !== 'foot' || e[7] === 'underway' || (e[7] === 'new' && !isNewLand(p[0], p[1])) || e[0] > e[1] || notItsSpur(e, p) || !NODES[e[0]] || !NODES[e[1]]) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.d)) best = {u: e[0], v: e[1], d: f.d}; } if (ck){ if (BESIDES.size > 2000) BESIDES.clear(); BESIDES.set(ck, best); } return best; }
 function roadWalk(n, p){ let best = null;
-  for (const e of ADJ().get(n) || []){ if (e[2] !== 'foot' || e[7] === 'underway' || notItsSpur(e, p) || !e[3] || e[3].length < 2) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.f.d)) best = {e, f}; }
+  for (const e of ADJ().get(n) || []){ if (e[2] !== 'foot' || e[7] === 'underway' || (e[7] === 'new' && !isNewLand(p[0], p[1])) || notItsSpur(e, p) || !e[3] || e[3].length < 2) continue; const f = footOf(e[3], p); if (f && f.d < BESIDE && (!best || f.d < best.f.d)) best = {e, f}; }
   if (!best || dist(best.f.q, NODES[n]) < 2) return [NODES[n], p];
   const pts = best.e[3].slice(0, best.f.i + 1).map(q => q.slice()); pts[0] = NODES[n].slice(); pts.push(best.f.q, p.slice()); return pts; }
 function nearest(pts, p){ let best = 0, bd = Infinity; pts.forEach((q, i) => { const d = dist(q, p); if (d < bd){ bd = d; best = i; } }); return best; }
@@ -83,7 +88,7 @@ function edgeHours(g, mode, len, dir, go){
    boats and ships may be used (a fare per hour of each, at local prices) */
 const PLANS = new Map();
 export function planTrip(g, a, b, paid, priceK, startPt, endPt, alts){
-  const W = weatherAt(g), ck = [a, b, alts ? (alts.a || []).join(',') + '/' + (alts.b || []).join(',') : '', paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, touchK(g, 'footFast'), startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : '', roadTalesKey(g), northKey(g)].join('|');
+  const W = weatherAt(g), ck = [a, b, alts ? (alts.a || []).join(',') + '/' + (alts.b || []).join(',') : '', paid ? 1 : 0, W.k, W.sev, (g.realm || {}).stable || 0, hasPerk(g, 'coach') ? 1 : 0, touchK(g, 'footFast'), startPt || '', endPt || '', Math.round((priceK || 1)*100), roadsKey(g), karrowWalked(g) ? 'u' : '', roadTalesKey(g), northKey(g), landsKey(g)].join('|');
   if (PLANS.has(ck)) return PLANS.get(ck);
   const out = plan0(g, a, b, paid, priceK, startPt, endPt, null, alts); if (PLANS.size > 500) PLANS.clear(); PLANS.set(ck, out); return out;
 }
@@ -112,7 +117,10 @@ const ADJ = () => { if (ADJ.m) return ADJ.m; const m = new Map(); for (const e o
    to node b that never uses the road between avoid[0] and avoid[1], or null when there is none. Not cached */
 export const planAround = (g, a, b, avoid, startPt, endPt) => plan0(g, a, b, false, 1, startPt, endPt, avoid);
 function plan0(g, a, b, paid, priceK, startPt, endPt, avoid, alts){
-  const north = isNorthNode(a) || isNorthNode(b);      /* (a journey between two older places never goes by the north's new ways, so none of them changes: M6.7) */
+  const newEnd = isNewNode(a) || isNewNode(b);      /* (nor by the new lands' ways, sim/newlands.js) */
+  /* the hall counts as the north's where every road from its gate runs into the north (the Slowwater seat, sim/newseat.js): from there no journey south had a plan, only the bare walk */
+  const northEnd = id => isNorthNode(id) || (id === 'hall' && (ADJ().get('hall') || []).every(e => isNorthNode(e[1])));
+  const north = northEnd(a) || northEnd(b);      /* (a journey between two older places never goes by the north's new ways, so none of them changes: M6.7) */
   const best = new Map(), key = (n, m) => n + '|' + m, Q = [[0, a, 'foot', null]];
   best.set(key(a, 'foot'), {h: 0, prev: null});
   // (iq-m5-407) a roadside dungeon may be left or reached by either end of its road: each other end starts (or ends) the
@@ -124,7 +132,7 @@ function plan0(g, a, b, paid, priceK, startPt, endPt, avoid, alts){
   while (Q.length){
     let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [h, n, m] = Q.splice(k, 1)[0];
     const cur = best.get(key(n, m)); if (!cur || h > cur.h + 1e-9) continue; if (goals.has(n)){ seen.add(n); if (seen.size === goals.size) break; }
-    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (e[7] === 'underway' && !karrowWalked(g)) continue; if ((e[7] === 'nsea' || e[7] === 'nriver') && (!northOpen(g) || !north)) continue; if (!north && isNorthEdge(n, to)) continue; if (e[7] === 'nriver' && riverFrozen(g)) continue; if (!northWalk(g, n, to)) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
+    for (const e of ADJ().get(n) || []){ const [, to, mode, , dir, hl, go] = e; if (mode !== 'foot' && !paid) continue; if (e[7] === 'underway' && !karrowWalked(g)) continue; if ((e[7] === 'nsea' || e[7] === 'nriver') && (!northOpen(g) || !north)) continue; if (!north && isNorthEdge(n, to)) continue; if (e[7] === 'new' && (!newEnd || !newWalk(g, n, to, mode))) continue; if (e[7] === 'nriver' && riverFrozen(g)) continue; if (!northWalk(g, n, to)) continue; if (avoid && ((n === avoid[0] && to === avoid[1]) || (n === avoid[1] && to === avoid[0]))) continue;
       const hh = h + edgeHours(g, mode, hl, dir, go)*roadK(g, n, to, mode)*rtK(g, n, to, mode)*northK(g, n, to, mode) + (mode !== m && mode !== 'foot' ? TRAVEL[mode].board : 0), kk = key(to, mode);
       if (!best.has(kk) || hh < best.get(kk).h - 1e-9){ best.set(kk, {h: hh, prev: [n, m, e]}); Q.push([hh, to, mode]); } }
   }
