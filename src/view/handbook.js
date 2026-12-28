@@ -887,7 +887,7 @@ export const HANDBOOK = [
     "The realm map (ash camps, shrines and burned hamlets in grey land); NOBLE HOUSES, under THE CULT'S WEB.",
     'houses'),
   P('rivals', 'Rival guilds',
-    "The realm's other guilds, ranked by renown, from bands of five to great guilds of eighty (RANKINGS, on RAIDS AND RANKINGS).",
+    "The realm's other guilds, ranked by renown, from bands of five to great guilds of eighty (RANKINGS, on RAIDS AND RANKINGS). A tag over their people says whose they are.",
     [['request', "Accept or decline a request before its time runs out, or the Charter answers."],
      ['wall', "Each sends out as many parties as it can crew, learns and arms itself by its clears, and pays for its losses; its page shows who is out and WHAT THEY SAY."],
      ['rankWeeks', "RANKINGS sorts every guild by renown, dungeons cleared or the hardest one, over four weeks or all time."],

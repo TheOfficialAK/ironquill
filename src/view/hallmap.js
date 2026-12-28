@@ -36,7 +36,7 @@ import { captainsOf } from '../sim/muster.js';      // the captains at the war t
 import { wingsKey } from '../sim/wings.js';
 import { memorialState } from '../sim/monuments.js';
 import { trainerNow, TRAINERS, TRAINER_SAY } from '../sim/trainers.js';
-import { weatherAt, dayNo } from '../sim/realm.js';
+import { weatherAt, dayNo, HOUR } from '../sim/realm.js';
 import { guardShift, trophyLook, trophyTier } from '../sim/vault.js';
 import { spotsOf, placeTrophies, trophyClass, doorCells } from './trophyplace.js';      // where every trophy hangs (iq-m5-335l)
 import { trophiesSeen, bannersSeen } from '../sim/tourneyseen.js';      // the tourney's cup, laurels and banner hung once their bout has played (15 Dec)
@@ -67,7 +67,7 @@ import { eatRooms } from './eathall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
 import { NATURE, SEASON, seasonOf } from '../world/rules.js';
-import { dressEstate } from './estate.js';
+import { dressEstate } from './estate.js'; import { outTags } from './outtags.js';
 import { lightQuarter, lightsTick } from './quarterlights.js';      // the Quarter lit at night (BC1, iq-m5-306)      // the grounds made full (iq-m5-195)
 import { sitesOf, siteWalls, siteDress, siteWork, WORK_AT, workWords, siteSay, siteLine, siteRemark, SITE_MOOD, SITE_TALK, talkKey } from './buildsite.js';
 const SITE_TALK_HEARD = (text, k) => { const B = SITE_TALK[k]; return !!B && (B.any.includes(text) || Object.values(B.v).some(L => L.includes(text))); };      // a room being raised, by stages (iq-m5-198)
@@ -1806,7 +1806,7 @@ export class HallMap {
     const own = w.upstairs || /^(sleep|meal|free|wake)$/.test(J.phase || '') || J.spare;      // their own time, a meal, asleep (iq-m5-168): worth a card, in the words of what is seen
     if (st.visitor){ out.who = `Of ${st.visitor}, another guild`; out.what = 'Visiting the Guild Quarter.'; out.now = w.leaving ? 'Leaving by the gate.' : `Here ${st.why}.`; out.worth = true; return out; }
     if (st.id === 's_trainer'){ out.who = `A famous ${st.cls} trainer, staying the week`; out.what = 'Gives each hero of that calling at home a lesson a day (two a hero at most).'; out.now = 'Teaching in the training field.'; out.worth = true; return out; }
-    if (st.fam){ const [who, what] = WHO[st.id] || [w.name, '']; out.who = who; out.what = what; out.now = this.doingOf(w); out.worth = true; return out; }      // (iq-m5-321)
+    if (st.fam){ const [who, what] = WHO[st.id] || [w.name, '']; out.who = who; out.what = what; out.now = this.doingOf(w); const B = st.id === FAMILY.alastair.id && emBed(g); if (B && B.from <= (g.clock || 0)) out.now += ` Up again in about ${Math.max(1, Math.round((B.until - g.clock)/HOUR))} hour${Math.round((B.until - g.clock)/HOUR) > 1 ? 's' : ''}.`; out.worth = true; return out; }      // (iq-m5-321; how long he keeps to his bed, 456)
     if (st.hh){ const R0 = HROLES[st.hh] || {}; out.who = `One of the household: ${R0.one || st.hh}`; out.what = R0.fx || 'Helps about the Quarter.'; out.now = this.doingOf(w); out.worth = !!own; return out; }
     const [who, what] = WHO[st.id] || ['Of the Quarter', 'Works about the Guild Quarter.']; out.who = who; out.what = what;
     if (own){ out.now = this.doingOf(w); out.worth = true; return out; }
@@ -1924,9 +1924,10 @@ export class HallMap {
       const sj = throne('sit', 50, 'fire', 'In the high seat at the head of the great hall, his helm off, Truehold propped behind his chair.');
       return out(sj || {spot: {at: this.spot('great')}, act: 'stand', pose: 'look', kind: 'walk', dur: 20, words: 'Strolling about the great hall, looking at the trophies of his own day.'}); }
     if (role === 'jasmine'){
-      // Alastair in bed with his wounds: she keeps by him, and they eat at home
+      /* Alastair in bed with his wounds: she keeps by him, and they eat at home; the first three hours she never leaves him,
+         and later only now and then (456: each walk with Jovane takes minutes, so at one in four she was away most of the day) */
       if (bedAt && ph === 'meal'){ const sj = this.famSeat(w, this.famTable(), 2.2, 'quarters', {pose: 'eatsit', job: {meal: 'breakfast', words: 'Eating at her own table with Jovane, an ear out for Alastair in his bed.'}}); if (sj) return out(sj); }
-      if (bedAt && ph !== 'sleep' && !(jov && jov.job && jov.job.act === 'sleep' && !jov.downed) && Math.random() < .75){ const r = Math.random(), at = this.famNear(w, bedAt, 1.2), face = {x: bedAt[0], y: bedAt[1]};
+      if (bedAt && ph !== 'sleep' && !(jov && jov.job && jov.job.act === 'sleep' && !jov.downed) && (g.clock - (emBed(g) || {from: 0}).from < DAY/8 || Math.random() < .95)){ const r = Math.random(), at = this.famNear(w, bedAt, 1.2), face = {x: bedAt[0], y: bedAt[1]};
         return out({spot: {at, face}, act: 'stand', pose: r < .35 ? 'talk' : r < .6 ? 'hold' : 'look', dur: 25 + Math.random()*25, kind: 'walk', room: 'quarters', words: r < .35 ? 'By Alastair\'s bed, talking with him to pass the time.' : r < .6 ? 'Bringing Alastair a bowl of broth in bed.' : 'By Alastair\'s bed, seeing that he stays in it.'}); }
       if (ph === 'sleep') return sleep(abed ? 0 : 1, 'Asleep in the great bed of her own house.');
       if (jov && jov.job && jov.job.act === 'sleep' && !jov.downed){ const b = jov.job.spot && jov.job.spot.at; if (b) return out({spot: {at: this.famNear(w, b, 1.2), face: {x: b[0], y: b[1]}}, act: 'stand', pose: 'look', dur: 10, kind: 'bed', words: 'Putting Jovane to bed, a story and a song.'}); }
@@ -2024,6 +2025,7 @@ export class HallMap {
     const L = this.L, heroes = [...this.walkers.values()].filter(w => !w.upstairs && !this.inside(w)), d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
     const nowS = performance.now()/1000; for (const w of heroes) w.hooded = !!(w.job && w.job.wet);      /* (hood up on the watch in the wet, view/world.js unitOver) */
     for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name) || !!(w.staff && w.nameUntil && nowS < w.nameUntil);      // the Company is named over its heads; someone of the Quarter tapped, for a moment (iq-m5-143)
+    outTags(this, heroes, w => { const k = callerOf(w); if (!k) return null; w.tag = null; return w.nameTag ? null : k === 'visitor' ? {guild: w.rival, cols: w.banner} : k; });      // who is not of the guild (view/outtags.js)
     heroes.push(...squiresFor(this, heroes, this.g));      // each hero's squire a step behind (round 6; view only)
     if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }

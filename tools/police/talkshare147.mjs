@@ -26,7 +26,7 @@ async function runOne(R, Re, party, gr, k, o){
   const site = Re.SITES.filter(s => s.grade === gr && !s.dyn)[k % 3] || Re.SITES.find(s => s.grade === gr), G = Re.GRADES[gr];
   const P = party.map(([name, cls, traits]) => ({name, cls, lv: site.level, traits}));
   const heroes = {}; for (const [name] of party) heroes[name] = {mood: .1};
-  if (o.stage){ const S = {welcome: 6, settling: 3, friends: 0, belong: 0}[o.stage], since = {welcome: 1, settling: 6, friends: 10, belong: 30}[o.stage];
+  if (o.stage){ const S = {welcome: 6, settling: 5, friends: 0, belong: 0}[o.stage], since = {welcome: 1, settling: 6, friends: 10, belong: 30}[o.stage];
     for (const [name] of party.slice(4)){ heroes[name].settling = S; heroes[name].joined = -since*1800; } }
   const run = R.newRun({seed: 14700 + gr*31 + k*7 + (o.seed || 0), level: site.level, grade: gr, floors: Math.min(G.floors, o.floors || 2), finalBoss: G.final, deathmark: G.deathmark,
     party: P.map(p => Object.assign(p, o.stage && heroes[p.name].joined != null ? {join: o.stage} : {})), site: site.id, name: site.name, guild: {heroes, clock: 0}});
@@ -52,7 +52,7 @@ async function viewsOne(party, o){
     for (const [name, cls, traits] of party.slice(4)){
       g.heroes[name] = {cls, lv: 20, xp: 0, perks: [], acumen: .6, traits, gear: {}, mood: .1, duty: 'party', came: {by: 'start'}};
       if (!g.company.members.includes(name)) g.company.members.push(name);
-      if (o.stage){ g.heroes[name].settling = {welcome: 6, settling: 3, friends: 0, belong: 0}[o.stage]; g.heroes[name].joined = (g.clock || 0) - {welcome: 1, settling: 6, friends: 10, belong: 30}[o.stage]*Re.DAY; } }
+      if (o.stage){ g.heroes[name].settling = {welcome: 6, settling: 5, friends: 0, belong: 0}[o.stage]; g.heroes[name].joined = (g.clock || 0) - {welcome: 1, settling: 6, friends: 10, belong: 30}[o.stage]*Re.DAY; } }
     const all = party.map(p => p[0]).filter(n => g.heroes[n]), pick = a => a[Math.floor(Math.random()*a.length)];
     const town = W.PLACES.find(p => p.kind === 'town') || W.PLACES[0];
     for (let h = 0; h < (o.hours || 48); h++){

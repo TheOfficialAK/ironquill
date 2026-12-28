@@ -38,7 +38,7 @@ import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, fo
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { marksOf } from './ascension.js';
 import { jokesFor, keepJokes } from './jokes.js'; import { warmMap } from './fellows.js';      /* how warm the party sounds together, for the talk alone (28 Dec) */
-import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
+import { joinStage, ranWith, keepRan } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
 import { entState, GRADES } from './realm.js'; import { emToBed } from './emrest.js';
 import { The, the } from './words.js';
 import { winBack } from './lostraid.js';
@@ -191,7 +191,7 @@ function callings66(n){
     note(n, `${nm} takes up a new calling: ${to === 'paladin' ? 'a paladin, who holds the front and heals' : 'a berserker, who leaps into the foe'}.${moved.length ? ` What a ${to} cannot use went to the stash: ${moved.join(', ')}.` : ''}`); }
 }
 /* one hero as a contract knows them */
-export function partyEntry(g, n, pay = 1){ const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew, xk: xpK(g, n)*pay}; }
+export function partyEntry(g, n, pay = 1){ const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), ran: ranWith(g, n), met: Object.keys(h.met || {}), formNew: !!h.formNew, xk: xpK(g, n)*pay}; }
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
@@ -248,6 +248,7 @@ export function settle(g, run){
   for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; }
   // time at the hall: moods ease halfway back to normal
   keepJokes(g, run);
+  if (!run.squadName) for (const h of run.heroes || []) if (h.ally == null) keepRan(g, h.name, 1);      // a dungeon done side by side: how they talk to each other after (sim/newtalk.js)
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)

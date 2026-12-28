@@ -21,7 +21,7 @@ import { POWER_TALK, POWER_FIERCE } from './powertalk.js';
 import { PHX_TALK, PHX_FIERCE } from './phoenixtalk.js';      // the Rising (iq-m5-353)      // legendary finds and powers going off (iq-m5-199)
 import { SET_TALK, SET_FIERCE } from './settalk.js';      // item sets (iq-m5-217)
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
-import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
+import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew, stageIn } from './newtalk.js';
 import { hasTrait } from './people.js'; import { warmIn } from './fellows.js';
 import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
@@ -971,10 +971,10 @@ function fromFacts(run, B, st){
 export const RECALL = {span: 30, chance: .55, pick: .15, matters: /\b(went down at depth|went down on floor|the retreat from|when we lost|nearly died|put down)\b/};
 const hashT = t => { let x = 2166136261; for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
 export function recallable(run, st){ const M = run.memory || []; if (!M.length || (run.talk && run.talk.recalled)) return [];
-  const cur = Math.max(0, ...M.map(m => m.n || 0)) + 1, here = String(run.name || '').replace(/^the /i, '').toLowerCase(), newcomer = (st || []).some(h => h.join);
+  const cur = Math.max(0, ...M.map(m => m.n || 0)) + 1, here = String(run.name || '').replace(/^the /i, '').toLowerCase(), newcomer = (st || []).filter(h => h.join);
   const scarred = (st || []).filter(h => (h.scars || []).length).map(h => h.name);
   return M.filter(m => { const t = String(m.text || ''); if (!RECALL.matters.test(t) || (hashT(t) + cur) % RECALL.span) return false;
-    return (here && t.toLowerCase().includes(here)) || newcomer || scarred.some(n => t.includes(n)); }); }
+    return (here && t.toLowerCase().includes(here)) || newcomer.some(h => (m.n || 0) < cur - (h.ran || 0)) /* (told to somebody who was not there, never one who was: 456) */ || scarred.some(n => t.includes(n)); }); }
 function recall(run, B, st){ const L = recallable(run, st); if (!L.length || B() >= RECALL.chance) return null;
   const c = build(run, B, 'memory', null, {mem: pick(B, L).text}, st); if (c){ run.talk.recalled = true; c.topic = 'memory'; } return c; }
 /* relationships, moods and memories fill the quieter moments */
@@ -1051,16 +1051,15 @@ function fromNewcomer(run, B, st){
   const news = st.filter(h => h.join && JOIN_TUNE.dungeon[h.join]); if (!news.length || st.length < 2) return null;
   // two newcomers take turns: the one who has had less of their own story so far (iq-m5-147)
   const told = run.talk.newTold || (run.talk.newTold = {}), least = Math.min(...news.map(h => told[h.name] || 0)), turn = news.filter(h => (told[h.name] || 0) === least);
-  const n = pick(B, turn), stage = n.join; if (B() >= JOIN_TUNE.dungeon[stage] && (told[n.name] || 0) > 0) return null;      // (a newcomer's own story comes up at the first chance in a contract, then now and then: a cleric in her first weeks went a whole Grade III contract without one, 12 Dec)
-  const here = new Set(st.map(h => h.name)), pool = NEW_CONVOS.filter(c => !run.heard.has(c.id) && fitsNew(c, n, stage) && c.cast.every(L => L === 'N' || here.has(FOUNDER_OF[L]))
+  const n = pick(B, turn), stage = stageIn(run, n); if (B() >= JOIN_TUNE.dungeon[stage] && (told[n.name] || 0) > 0) return null;      // (a newcomer's own story comes up at the first chance in a contract, then now and then: a cleric in her first weeks went a whole Grade III contract without one, 12 Dec)
+  // a hello once from each founder and never again
+  const met = run.talk.met || (run.talk.met = {}), seen = met[n.name] || (met[n.name] = (n.met || []).slice()), says = c => c.kind !== 'welcome' || !c.cast.some(L => seen.includes(FOUNDER_OF[L]));
+  const here = new Set(st.map(h => h.name)), pool = NEW_CONVOS.filter(c => !run.heard.has(c.id) && fitsNew(c, n, stage) && says(c) && c.cast.every(L => L === 'N' || here.has(FOUNDER_OF[L]))
     && FOUNDER_NAMES.every(f => here.has(f) || !c.lines.some(l => new RegExp('\\b' + f + '\\b').test(l[1]))));
   if (!pool.length) return null;
-  // once friends are made, a founder the newcomer is close to comes up first (sim/fellows.js)
-  let use = pool; if (stage === 'friends' || stage === 'belong'){ const best = FOUNDER_NAMES.filter(f => here.has(f)).sort((a, b) => warmIn(run, n, {name: b}) - warmIn(run, n, {name: a}))[0];
-    const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[best])); if (mine.length && B() < .6) use = mine; }
-  else { const q = quietOne(run, st); if (q && FOUNDER_PART[q.name] && B() < FAIR_TUNE.pull){ const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[q.name])); if (mine.length) use = mine; } }      /* (412: before friends are made, a founder well behind the others in the talk is the one who answers, as the library's own conversations bring the quietest in: a newcomer's story at the first chance must not crowd the rest out) */
+  let use = pool; { const q = quietOne(run, st); if (q && FOUNDER_PART[q.name] && B() < FAIR_TUNE.pull){ const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[q.name])); if (mine.length) use = mine; } }      /* (412: a founder well behind the others in the talk is the one who answers, as the library's own conversations bring the quietest in: a newcomer's story at the first chance must not crowd the rest out) */
   const c = pick(B, use), cast = {N: n}; for (const L of c.cast) if (L !== 'N') cast[L] = st.find(h => h.name === FOUNDER_OF[L]);
-  told[n.name] = (told[n.name] || 0) + 1;
+  told[n.name] = (told[n.name] || 0) + 1; if (c.kind === 'welcome') for (const L of c.cast) if (L !== 'N') seen.push(FOUNDER_OF[L]);
   return {id: c.id, pri: 0, newcomer: stage, nn: n.name, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNew(fillNames(run, t, cast), n)}))};
 }
 function fromLibrary(run, B, st){

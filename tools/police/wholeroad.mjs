@@ -19,6 +19,10 @@ export class Eye { constructor(cam, k = 1){ this.cam = cam; this.k = k; this.was
     if (!quiet) for (const [id, w] of this.was) if (!now.has(id) && w.alive && this.deep(w.x, w.y) > 40) this.bad.push({t, id, what: 'vanishes', x: +w.x.toFixed(1), y: +w.y.toFixed(1)});
     for (const id of now.keys()) this.seen.add(id); this.was = now; this.n++; } }
 const told = R => JSON.stringify([R.t, R.result && [R.result.won, R.result.loot, R.result.slain, R.result.downed], R.heroes.map(h => [h.name, h.x, h.y, h.hp]), R.foes.map(f => [f.x, f.y, f.hp])]);
+/* one of them felled the very moment they had caught up with the raid (456): nothing left of their way, and the hall's frame failed until the raid was over */
+export async function felled(){ const back = stub(); try { const {Road} = await import(ROOT + '/src/view/raidroad.js'), d = {raid: {gate: {x: 10, y: 10, w: 3, h: 1}, entry: [11, 12], zoneX: 99}}, f = {id: 1, x: 5, y: 5, alive: false}, r = new Road(d), R = {seed: 7, tick: 9, t: 9, raid: {escaped: []}, foes: [f], result: null};
+    r.during(R, 9, null, null, null); r.lag.set(1, {way: [], s: Object.assign({}, f, {alive: true, anim: {}})}); for (const t of [9.1, 9.2]) r.during(R, t, null, null, null); return [F('info', A, 'a raider felled as they catch up: every frame drawn.', 'src/view/raidroad.js')]; }
+  catch (e){ return [F('error', A, `A raider felled as they catch up stops the hall's frame: ${e.message}`, 'src/view/raidroad.js during')]; } finally { back(); } }
 export async function raids(bent = {}, only){ const out = [], say = (m, f = 'src/view/raidroad.js') => out.push(F('error', A, m, f)), back = stub(), log = [];
   try { const RU = await imp('sim/run.js'); await imp('sim/guild.js'); const { HallMap } = await imp('view/hallmap.js'), RR = await imp('view/raidroad.js'), HS = await imp('view/hallsiege.js'), MR = await imp('sim/monraid.js'), V = await imp('sim/vault.js'), RV = await imp('sim/rivals.js'), IT = await imp('sim/items.js'), RG = await imp('sim/rng.js');
     RR.RAIDROAD.on = !bent.sim;

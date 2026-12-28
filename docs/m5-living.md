@@ -8104,3 +8104,21 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **People and talk:** the bank's `beast_held` when a hunt fails, another guild's or our squads'; what wins was said already.
 - **Saves:** nothing new is needed; a watched hunt keeps its scene on its note (eight kept, as before).
 - **Check:** `tools/police/strength454.mjs` and its canary (a roll in either must be caught).
+
+## A hello once, then friends (456)
+
+The user, 28 Dec, of Brynja greeting a hero as the new one after several dungeons together: "he's no longer new right?", "after a couple of dungeons it shouldnt be so formal right? they should be friends now", and of bonds: "too deep for a game like this". View and talk only.
+- **What was wrong:** the first days' talk was counted by contracts left settling in, so it lasted two whole contracts, and nothing in the save remembered that a hello had been said; a seat taken again began it all over.
+- **Now (`sim/newtalk.js`):** `ranWith(g, name)` the dungeons finished with the Company (`h.ran`, at most 9, written by `keepRan` as a contract settles and as a seat is taken; a founder has them all). `joinStage`: a hello before the first dungeon together, once from each founder (`h.met`, `run.talk.met`), for 3 days or until one is said; one dungeon, still finding their feet; two, or a week in the guild before joining, friends; six and a fortnight, one of the old hands. In their first dungeon the hellos stop after fifteen minutes side by side (`stageIn`).
+- **Everywhere that asked:** the dungeon's newcomer talk and look-backs (never told to somebody who was there), friends' talk inside (`deeptalk.js`), the hall, towns and camps (`chitchat.js`), life talk (`lifetalk.js`: strangers, fresh, green), the news on somebody's return.
+- **Saves:** one without `h.ran` reads it off the contracts settled in so far, so nobody is greeted afresh.
+- **Bonds:** nothing of how a newcomer is spoken to reads one any more.
+- **Check:** `tools/police/welcome456.mjs` and its canary (the stages by contracts left).
+
+## Alastair's health bar (456)
+
+The user, 28 Dec: "btw for Alastair that now can be downed, he should have a health bar yea". View only.
+- **What was wrong:** he had one in every kind of fight, but in a crowd it could not be told from the others': his name climbs clear of bubbles and everybody's bars, so it left his own behind, and people, the bright light of spells and the dark of night lay over the bar itself. In hunts nothing kept other names off it either.
+- **Now (`view/world.js`):** the bar goes with his name as one tag (`l.bar`: width, how full, whose side), laid first by `stackNames` at his head, drawn by `drawLabels` over the fight (`tagBar`, the very bar of the units' pass, `hpBar`); a bubble or a card in the way moves the whole tag. The same rule as the heroes' for when there is one. The Ashfall War draws its own and was right.
+- **In bed:** his card says about how many hours more (`view/hallmap.js personInfo`).
+- **Check:** `tools/police/embar456.mjs` and its canary (his name parted from his bar).

@@ -84,6 +84,8 @@ import * as CU346 from './cult346.mjs';
 import * as HR327 from './hourly327.mjs';      // fights start as fights do (iq-m5-327)
 import * as DP428 from './deeptalk.mjs';      // friends talking inside dungeons (24 Dec)
 import * as CF434 from './crowdfx434.mjs';
+import * as EB456 from './embar456.mjs';      // Alastair's health over his head (28 Dec)
+import * as WL456 from './welcome456.mjs';      // a hello once, then friends (28 Dec)
 import * as FP441 from './fightplace441.mjs';      // the speaker's place in a fight (27 Dec)
 import * as LS431 from './listener431.mjs';      // talk is between people (25 Dec)
 import * as TT428 from './talktruth.mjs';      // talk that is true (24 Dec)
@@ -230,6 +232,7 @@ export const CANARIES = [
   {name: 'a scene\'s edge hidden by the fill', guards: 'static:the sweep: a scene\'s edge in its country', fn: async () => SW7.marginCanary() ? [] : fail('a scene\'s edge hidden by the fill', 'the margin painted before the fill was not caught')},
   {name: 'a flat northern figure', guards: 'data:the north lit (N9b)', fn: async () => SW7.north9bCanary() ? [] : fail('a flat northern figure', 'a figure of one tone was read as lit')},
   {name: 'names piled on a huddle', guards: 'data:the sweep: names over a huddle', fn: async () => (await SW7.namesCanary()) ? [] : fail('names piled on a huddle', 'names laid where they stood, over each other and the bars, were not caught')},
+  {name: 'a tag on everyone', guards: 'data:the sweep: tags over outsiders', fn: async () => (await SW7.tagsCanary()) ? [] : fail('a tag on everyone', 'a tag over our own people and over each of a group was not caught')},
   {name: 'a flat sticker of a boss', guards: 'data:the sweep: bosses and mobs in 3D', fn: async () => SW7.mobCanary() ? [] : fail('a flat sticker of a boss', 'a sprite of one flat tone was not caught, or a banded one was')},
   {name: 'pieces copied along a row', guards: 'world:the Quarter rework, part 2: runs, rugs, trophies (iq-m5-336b)', fn: async () => (await R336B.canary()) ? [] : fail('pieces copied along a row', 'five identical fence pieces in a row, a rug of two pieces or a trophy on a front wall was not caught.', 'tools/police/runs336b.mjs')},
   {name: 'a building past the Quarter\'s wall', guards: 'world:every guild building inside the Quarter\'s wall (iq-m5-336j)', fn: async () => (await I336J.canary()) ? [] : fail('a building past the Quarter\'s wall', 'the lodge and the house laid past the old wall, or the house finished before the family is home, were not caught.', 'tools/police/inside336j.mjs')},
@@ -270,6 +273,8 @@ export const CANARIES = [
   {name: 'fights start realistically', guards: 'live:fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', fn: async () => FT327.canary() ? [] : fail('fights start realistically', 'a record with no beat, a charger readying, a blow struck while readying, no hero readying or a foe still with no reason was not caught (or a clean one was).', 'tools/police/fight327.mjs')},
   {name: 'talk that is true', guards: 'live:the hall talks, and says what is so', fn: async () => (await TT428.canary()) ? [] : fail('talk that is true', 'the Company said to be back while in a dungeon, a line no claim tests, or a bubble on a long slanting pointer, was not caught.', 'tools/police/talktruth.mjs')},
   {name: 'a crowded fight', guards: 'data:a crowded fight never adds up to white (iq-m5-434)', fn: async () => CF434.canary() ? [] : fail('a crowded fight', 'two dozen effects laid whole on one spot were not caught.', 'tools/police/crowdfx434.mjs')},
+  {name: 'Alastair\'s bar lost in the crowd', guards: 'data:Alastair\'s health over his head in every fight (456)', fn: async () => { const w = await EB456.canary(); return w ? fail('Alastair\'s bar lost in the crowd', w, 'tools/police/embar456.mjs') : []; }},
+  {name: 'a friend greeted as new', guards: 'data:a hello once, then friends (456)', fn: async () => { const w = await WL456.canary(); return w ? fail('a friend greeted as new', w, 'tools/police/welcome456.mjs') : []; }},
   {name: 'a cleric calling the party in', guards: 'data:words that fit the speaker\'s place in a fight (441)', fn: async () => { const w = await FP441.canary(); return w ? fail('a cleric calling the party in', w, 'tools/police/fightplace441.mjs') : []; }},
   {name: 'talk between people', guards: 'live:nobody talks to nobody, and talk comes and goes as in life', fn: async () => await LS431.canary() ? [] : fail('talk between people', 'a guard talking alone on the grounds, or a hall that chatters all night, was not caught (or two by the fire were).', 'tools/police/listener431.mjs')},
   {name: 'other guilds\' people handed our own talk', guards: 'live:other guilds\' people talk too, inside dungeons', fn: async () => (await DP428.strangersCanary()) ? [] : fail('talk inside dungeons', 'people of another guild saying what is only ours to say was not caught.', 'tools/police/deeptalk.mjs')},
