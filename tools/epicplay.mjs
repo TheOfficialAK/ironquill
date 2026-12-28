@@ -3,9 +3,24 @@
    the clock; each deep a real contract stepped tick by tick and settled; cards answered by the Charter's call).
    Prints the way walked, each stage's time, the budgets, wipes, and what it paid an hour against a contract's pace.
      node tools/epicplay.mjs [id] [seed] [party size 4|5|6] [founders 1|0] [level]
+   The Company comes in the kit Companies usually bring at that level (usualKit below; run.js KIT_AT): since 453 a journey's
+   foes have the strength of its level and no longer shrink to meet a party in plain starter gear, which stood for nobody
+   who had walked the road there. KIT=plain sends it in starter gear, as before 459.
    The policing (tools/police/epics.mjs) calls play() from here. */
 import { pathToFileURL } from 'node:url';
 const imp = p => import(pathToFileURL(process.cwd() + '/' + p).href);
+
+/* a Company in the kit usual at its level: its perks and path, and the best of what the game's own loot offers each hero
+   (the Steward's reading, run.js fitGain), found until the Company reads as KIT_AT says Companies there do */
+export function usualCompany(g, names, lv, seed, {RU, I, RNG, RE, G, PE, SU}){
+  const own = names.filter(n => g.heroes[n]), read = () => RU.partyKit(RU.newRun({seed: 1, level: lv, grade: RE.gradeOfLevel(lv), floors: 1, guild: G.startOf(g, null, own), gen: RE.DUNGEON_GEN, know: {}, heard: [], growth: {}}));
+  for (const n of own){ const h = g.heroes[n]; for (let l = ((h.perks || (h.perks = [])).length + 1)*10; l <= lv; l += 10) h.perks.push(PE.pickPerk(Object.assign({name: n}, h), l)); if (!h.sub) h.sub = SU.stewardSub(h); }
+  const U = RU.usualKit(lv); let R = read();
+  for (let k = 0; k < 40 && (R.off < U.off || R.def < U.def); k++){
+    for (const n of own){ const h = g.heroes[n], K = I.lootKit(RNG.rng(RNG.hashSeed('epicplay', 'kit', n, seed, k)), h.cls, lv, RE.gradeOfLevel(lv));
+      for (const [sl, it] of Object.entries(K)) if (it && RU.fitGain(Object.assign({name: n}, h), it, sl).gain > 0) h.gear[sl] = it; }
+    R = read(); }
+  return R; }
 
 export async function play(o = {}){
   const id = o.id || 'karrow', seed = o.seed || 4100, n = o.n || 4;
@@ -28,6 +43,8 @@ export async function play(o = {}){
     for (let i = 0; i < want; i++){ const nm = ['Ysolde Marr', 'Corwin Dale', 'Tamsin Reeve', 'Hale Brennick', 'Ottilie Fenn', 'Jory Ash'][i]; g.heroes[nm] = {cls: cls[i % cls.length], lv, xp: 0, perks: [], traits: [], mood: 0, duty: 'party', gear: I.starterKit(RNG.rng(RNG.hashSeed('epicplay', nm)), cls[i % cls.length], lv - 1), joined: 1}; }
     const extra = Object.keys(g.heroes).filter(x => !C.members.includes(x)).slice(0, want);
     C.members = o.founders === false ? extra : C.members.concat(extra); }
+  const PE = await imp('src/sim/people.js'), SU = await imp('src/sim/subclasses.js'), dress = () => usualCompany(g, C.members, lv, seed, {RU, I, RNG, RE, G, PE, SU});
+  if ((o.kit || process.env.KIT) !== 'plain' && !o.drop) dress();      /* (o.drop: the Company sent in under-levelled goes in starter gear too, to be beaten, and is dressed once it has walked out) */
   const log = [], dull = [], rec = {wipes: 0, deeps: 0, deepT: 0, sceneT: 0, faults: [], stages: [], cards: [], clock0: 0};
   const xp0 = () => C.members.reduce((a, m) => a + (g.heroes[m] ? RE.xpNeed ? 0 : 0 : 0), 0);
   // the deeps, as main.js plays them: a real contract, stepped, then settled
@@ -87,6 +104,9 @@ export async function play(o = {}){
     if (!E.on && !E.done[id] && !CLB && !rec.left && rec.wipes){ rec.backIn = (rec.backIn || 0) + 1;
       if (rec.backIn > 3){ rec.faults.push(`beaten ${rec.wipes} times, walked back out and took it on again ${rec.backIn - 1} times, never getting through`); break; }
       log.push(`  walked back out after ${rec.wipes} beatings; rests and takes it on again`); const r0 = g.clock;
+      // (a Company sent in under the band is rightly refused until it has the level again, so it goes and earns it, and
+      // its gear: this read as "never began" before 459. It comes back ready, against foes no stronger than it left)
+      if (o.drop){ for (const m of C.members) if (g.heroes[m]) g.heroes[m].lv = Math.max(lv, g.heroes[m].lv || 1); dress(); }
       while (g.clock - r0 < RE.DAY || (EP.epicReady(g, id).length && g.clock - r0 < 14*RE.DAY)) advance(RE.HOUR);
       EP.answerEpic(g, true, id); for (let h = 0; h < 24*14 && !E.on; h++) advance(RE.HOUR/2);
       if (!E.on){ rec.faults.push(`taken on again after walking out, the epic never began (${g.realm.trip.phase} at ${g.realm.trip.place || g.realm.trip.dest})`); break; } }
