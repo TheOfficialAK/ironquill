@@ -31,7 +31,7 @@ import { HOUSES, gathering } from '../sim/houses.js';
 import { T } from '../sim/dungeon.js';
 import { faced, footOf, rotToward, frontOf, DIRS } from '../world/catalogue.js';
 import { thirdBatch, FESTOON3 } from './townstage3.js';
-import { northBatch } from './townstage4.js';
+import { northBatch } from './townstage4.js'; import { shortGuild } from './outtags.js'; import { tagColOf } from '../sim/parties.js';
 import { beastNear, fallenNear, movedOn } from './beastlife.js';
 import { massBegin, massStep, massEnd, settled, wetBy, bankBy, crowdAt, drawIn } from './eventcrowd.js';
 
@@ -1000,8 +1000,8 @@ function dressSquare(S, A, g, x, y, o){
   // the band climbs its stage and plays (lifted onto the boards once there)
   return {poles}; }
 /* the guilds that came: their people in the crowd, each guild's first with its tag over it */
-function guildsIn(S, A, x, y, R){ const out = [], tagged = new Set(); for (const w of S.c.walkers.values()){ if (!w.rival || w.cast || w.away) continue; S.take(A, w); out.push(w);
-  if (!tagged.has(w.rival)){ tagged.add(w.rival); w.nameTag = true; w.tag = w.rival; w.tagCol = w.banner && w.banner[1] || '#f2dca0'; }
+function guildsIn(S, A, x, y, R){ const out = [], tagged = new Set(); for (const w of S.c.walkers.values()){ if (!w.rival || w.cast || w.away) continue; S.take(A, w); out.push(w); w.nameTag = false; w.tag = null;
+  if (!tagged.has(w.rival)){ tagged.add(w.rival); w.nameTag = true; w.tag = shortGuild(w.rival); w.tagCol = tagColOf(w.banner); }
   const a = Math.random()*Math.PI*2, p = S.near(x + Math.cos(a)*R*.6, y + Math.sin(a)*R*.5, 3, true); if (p) S.go(w, p[0], p[1], 1.1); } return out; }
 /* of the crowd, who may take a turn themselves, those who have had none first; and back to their own place after it */
 const able = A => A.crowd.filter(w => !w.kid && (!w.mass || settled(w))).sort((a, b) => (a.turn || 0) - (b.turn || 0));

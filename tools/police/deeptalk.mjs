@@ -13,6 +13,9 @@
 // crowds: a party of six with a squad of the guild's and another guild's party beside it: four to six share a talk, the others
 //       are spoken with, and no name from another guild is ever written into the guild's jokes; and jokes away from a contract
 //       over years in a guild of a hundred: only among those together, the same twice over, the save held to its size.
+// strangers: other guilds' people and treasure hunters met inside (28 Dec): theirs among themselves and with ours, each on a
+//       topic written for just those people, only while they are there, near enough to hear and on speaking terms; nobody of
+//       theirs in a joke of ours; the same contract with none of it said.
 // Counts only: the lines are private. Run on its own: node tools/police/deeptalk.mjs
 import { F } from './lib.mjs'; import { setupFail } from './honest.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url)), DT = 'src/sim/deeptalk.js', AREA = 'talk inside dungeons';
@@ -100,6 +103,23 @@ export async function crowds(){ const { newRun, step } = await imp('src/sim/run.
   const G = {clock: 9e6, heroes: {}, jokes: null}, all = Array.from({length: 100}, (_, i) => 'Aldhelm' + i); for (const n of all) G.heroes[n] = {}; G.jokes = K.jokeLibrary().map((T, i) => ({id: T.id, o: all[i], by: all[i + 1], in: all.slice(0, 40), k: 0, d: 4990})); K.keepJokes(G, {talk: {jokes: {said: G.jokes.map(j => ({id: j.id, v: 'tell', o: j.o, by: j.by, in: all}))}}}); const top = JSON.stringify(G.jokes).length;
   if (top > 10000 || G.jokes.some(j => j.in.length > K.JOKE.names || !j.in.includes(j.o))) bad(`A full save's jokes are ${top} letters, or past their number of names.`);
   out.push(F('info', AREA, `Among many: ${S.crowd} talks of four or more, ${S.ally} with another guild, ${S.squad} with a squad of ours, ${S.joke} jokes (${S.many} of three or more); at home ${y.live} at once at most, ${y.most} letters; a full guild's worst save ${top} letters.`, 'src/sim/jokes.js')); return out; }
+const PARTIES = [{who: 'rival', id: 3, name: 'The Lanterns', cls: ['knight', 'ranger', 'cleric', 'mage'], temper: 'neutral', late: 60, warm: true, say: {s: 'glory', w: -1}}, {who: 'rival', id: 3, name: 'Iron Finches', cls: ['knight', 'ranger', 'cleric', 'mage'], temper: 'friendly', late: 60, warm: true, say: {s: 'trader', w: 1}}, {who: 'hunter', name: 'Old Pell', cls: ['ranger', 'rogue', 'bard'], temper: 'trader'}];
+/* one contract with a party met inside; mute: nobody talks with them or hears them; loose: they are handed our own topics */
+async function besideThem(i, o){ const { newRun, step } = await imp('src/sim/run.js'), { realOpts, gradeSites } = await imp('tools/realopts.mjs'), D = await imp(DT), site = gradeSites(4)[0], seed = 9001 + i, Q = PARTIES[i], was = Object.assign({}, D.DEEP), S = {met: 0, theirs: 0, wrong: 0, far: 0, foul: 0, joke: 0, trail: []};
+  const run = newRun(Object.assign({seed, party: PARTY.map(([name, cls, traits]) => ({name, cls, lv: site.level, traits})), guild: {memory: [], bonds: {}}, bonds: {}}, realOpts(site, seed, 1), {meet: Object.assign({n: Q.cls.length, lv: site.level, siteLv: site.level, head: .1, pace: 1}, Q)}));
+  Object.assign(D.DEEP, {met: o.mute ? 0 : 1, chance: o.mute ? 0 : 1});
+  const own = o.loose ? D.library().filter(t => !t.cond.some(k => ['met', 'theirs', 'ally'].includes(k))) : [], sorts = own.map(t => t.sort); for (const t of own) t.sort = 'theirs'; const T = new Map(D.library().map(t => [t.id, t.cond])); let c0 = null, i0 = -1, was0 = 0;
+  try { while (!run.result && run.t < o.secs){ step(run); run.events.length = 0; const M = run.meet, c = run.talk.cur; if (Math.floor(run.t/25) !== was0){ was0 = Math.floor(run.t/25); S.trail.push(run.heroes.concat(run.strangers).map(h => `${h.x.toFixed(2)},${h.y.toFixed(2)},${Math.round(h.hp)}`).join(' ') + run.gold); }
+      if (!c || c === c0 && c.i === i0) continue; const fresh = c !== c0; c0 = c; i0 = c.i; const L = c.lines.map(l => l.h).filter(Boolean), X = L.filter(h => h.stranger); if (!X.length) continue;
+      const all = X.length === L.length, C = c.topic === 'deep' && T.get(c.id.slice(5).split('#')[0]) || []; if (fresh) S[all ? 'theirs' : 'met']++; if (c.joke) S.joke++; if (C.includes('theirs') !== all || !all && !C.includes('met') && !C.includes('ally')) S.wrong++;
+      if (X.some(h => !run.strangers.includes(h) || !run.heroes.some(q => q.alive && Math.hypot(q.x - h.x, q.y - h.y) < 9.6))) S.far++; if (M.turned || M.beaten || M.temper === 'cutthroat' || M.mode && M.mode.k !== 'team' && M.mode.k !== 'talk') S.foul++; } }
+  finally { Object.assign(D.DEEP, was); own.forEach((t, k) => { t.sort = sorts[k]; }); } S.end = `${run.t.toFixed(2)} ${run.gold} ${run.floorIdx}`; return S; }
+export async function strangers(){ const out = [], bad = t => out.push(F('error', AREA, t, DT)), N = {met: 0, theirs: 0};
+  for (const i of [0, 1, 2]){ const S = await besideThem(i, {secs: 700}); N.met += S.met; N.theirs += S.theirs; if (S.wrong) bad(`${S.wrong} lines with another party on a topic not written for them.`); if (S.far) bad(`${S.far} lines said by people of another party who had gone, or with nobody of ours near enough to hear.`); if (S.foul) bad(`${S.foul} lines of small talk with people in a race or a brawl with ours.`); if (S.joke) bad('Somebody met inside is in on a joke of the guild\'s.');
+    if (i === 1){ const Q = await besideThem(i, {secs: 700, mute: true}); if (Q.end !== S.end || Q.trail.some((t, k) => t !== S.trail[k])) bad('The talk with another party changes the contract itself.'); } }
+  if (!N.met || !N.theirs) return [setupFail(AREA, `with others met inside: ${JSON.stringify(N)}`, DT)];
+  out.push(F('info', AREA, `With other parties met inside: ${N.met} talks with ours, ${N.theirs} of theirs overheard, the contract the same without them.`, DT)); return out; }
+export async function strangersCanary(){ for (const i of [1, 0, 2]) if ((await besideThem(i, {secs: 400, loose: true})).wrong) return true; return false; }
 /* a foe always close: every light word must be caught */
 export async function canary(){ const S = await played({secs: 200, near: () => true}); return S.n > 0 && S.loud > 0 && (await carried(true)).some(f => /before it had rested/.test(JSON.stringify(f))); }
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())){ const [d, l, c, m] = await Promise.all([data(), live(), carried(), crowds()]); for (const f of d.concat(l, c, m)) console.log(f.sev || f[0], JSON.stringify(f).slice(0, 300)); console.log('canary', await canary()); }
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())){ const [d, l, c, m] = await Promise.all([data(), live(), carried(), crowds()]), x = await strangers(); for (const f of d.concat(l, c, m, x)) console.log(f.sev || f[0], JSON.stringify(f).slice(0, 300)); console.log('canary', await canary()); }

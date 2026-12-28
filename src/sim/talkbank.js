@@ -2137,6 +2137,7 @@ export const FEATURES = {
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'world-growth-2': {what: 'the open country\'s own grounds (23 Dec): what the Company camps on, by the country', topics: ['open_ground']},
   'world-growth-4': {what: 'homes by country and by means (23 Dec): the fine houses, the poor huts and each country\'s own', topics: ['homes_here']},
+  'late-squads': {what: 'another guild\'s squad that follows the Company into a dungeon (28 Dec): somebody behind, the ones who only watch, and after they have gone', topics: [], run: ['followed']},
   'world-growth-5': {what: 'the ground of a place nobody built (23 Dec): caves, dens, the ice, the rootdeep, sea caves and ship-howes', topics: [], run: ['bare_ground']},
   'world-growth-6': {what: 'yards and city walls by country (23 Dec): fences, hedges, gates and mended lengths', topics: ['yard_walls']},
   'world-growth-3': {what: 'a dungeon as the party leaves it (23 Dec): the vault\'s chest open and emptied, a trap wedged and made safe', topics: [], run: ['left_behind']},

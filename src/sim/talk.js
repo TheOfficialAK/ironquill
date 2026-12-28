@@ -11,7 +11,7 @@
    6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
 import { EVERY, everydaySay, everydayEx, bare } from './everyday.js';
 import { pairEx, groupEx, FRIEND_TUNE } from './talklines/friends.js';      /* friends' talk (iq-m5-326) */      /* everyday small talk (TK, iq-m5-307) */
-import { runTopics } from './talkrun.js'; import { deepTalk, hushed, DEEP } from './deeptalk.js'; import { DCAMP } from './dungeoncamp.js';      /* friends talking (24 Dec) */
+import { runTopics } from './talkrun.js'; import { deepTalk, hushed, themNear, DEEP } from './deeptalk.js'; import { DCAMP } from './dungeoncamp.js';      /* friends talking (24 Dec) */
 import { linesFor, answersFor } from './talkhook.js';      // the dungeon's moments by their kind (TK3, iq-m5-307)
 import './talklines.js';      // the hook's banks, registered
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
@@ -1171,9 +1171,9 @@ function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopi
 const HUSH = {}, NIGHT_ROOM = {pitch: DCAMP.pitch, strike: DCAMP.strike};
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const night = run.busy && run.busy.kind === 'night' ? run.busy : null, deep = () => deepTalk(run, B, st.filter(h => !h.asleep), runMood(run), {down: friendDown(run), room: night ? NIGHT_ROOM[night.phase] - night.pt : 0, beside: run.allies ? run.heroes.filter(h => h.ally != null && h.alive && !h.downed && !h.asleep && st.some(q => Math.hypot(q.x - h.x, q.y - h.y) <= DEEP.beside)) : null}), lull = !run.scene && !run.raid && B() < (st.some(h => h.join) ? DEEP.joined : DEEP.chance);
+  const night = run.busy && run.busy.kind === 'night' ? run.busy : null, them = night || run.scene || run.raid ? [] : themNear(run, st), near = them.length > 0 && B() < DEEP.met, deep = () => deepTalk(run, B, st.filter(h => !h.asleep), runMood(run), {them: near ? them : null, down: friendDown(run), room: night ? NIGHT_ROOM[night.phase] - night.pt : 0, beside: run.allies ? run.heroes.filter(h => h.ally != null && h.alive && !h.downed && !h.asleep && st.some(q => Math.hypot(q.x - h.x, q.y - h.y) <= DEEP.beside)) : null}), lull = !run.scene && !run.raid && B() < (st.some(h => h.join) ? DEEP.joined : DEEP.chance);
   /* at supper and as they get up only what belongs to it, short enough for the time there is; with a foe in sight a whisper or nothing */
-  const c = night ? deep() : fromFacts(run, B, st) || (!run.scene && !run.raid && hushed(run) ? deep() || HUSH : null) || (st.some(h => h.join && JOIN_TUNE.dungeon[h.join] && !((run.talk.newTold || {})[h.name])) ? fromNewcomer(run, B, st) : null)      /* (412: a newcomer's own story at the first chance in a contract, as fromNewcomer means it, not only once the bank, the people and the mood have passed: of two in their first weeks, a knight went a whole Grade III contract without hers) */
+  const c = night ? deep() : fromFacts(run, B, st) || (near ? deep() : null)      /* (another party close by: a word with them, or theirs overheard, 28 Dec) */ || (!run.scene && !run.raid && hushed(run) ? deep() || HUSH : null) || (st.some(h => h.join && JOIN_TUNE.dungeon[h.join] && !((run.talk.newTold || {})[h.name])) ? fromNewcomer(run, B, st) : null)      /* (412: a newcomer's own story at the first chance in a contract, as fromNewcomer means it, not only once the bank, the people and the mood have passed: of two in their first weeks, a knight went a whole Grade III contract without hers) */
     || (!run.talk.recalled && B() < RECALL.pick ? recall(run, B, st) : null) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (lull ? deep() : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st) || deep();
   if (!c || c === HUSH) return null;
   const down = friendDown(run), M = vmem(run);

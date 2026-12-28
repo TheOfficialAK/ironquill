@@ -9,9 +9,13 @@
    chests open, and a party behind comes down the stair later. Their fights with a room's foes are their own: the foe turns
    on them (`othersFoe`, the one hook in sim/run.js foeAct), the kill is theirs (no XP, gold or drop for the Company), and
    their hurt is a share of their strength (`O.hp`); hurt too badly, they turn back. Seeded: every draw is on the run's
-   meeting stream (run.mtr). */
+   meeting stream (run.mtr).
+   One that comes late (28 Dec, the owner: "yes let them follow") is on its road until its own hour (phase 'road'), comes in
+   by its own way when nobody would see it appear, else by the Company's door, and catches up through the halls the Company
+   has cleared (chaseStep): to join it, to watch from a few paces off, to trade, or, a guild with a reason, to wait for the
+   Company to be busy or hurt with something worth taking. One that sees no such chance goes its own way. */
 export const WORK = {share: .5, rooms: [3, 10], est: 280, estFloor: .1, look: 1.6, chest: [1.4, 2.4], chests: 2, hit: .13, rate: 1.3, foeHit: .009, heal: .008, healNone: .0025,
-  rest: .5, back: .24, stuck: 6, barred: 300, barWork: 18, lairWait: 160, lurk: 200, pace: .95, gap: 1.15};
+  rest: .5, down: 45, back: .24, stuck: 6, barred: 300, barWork: 18, lairWait: 160, lurk: 200, pace: .95, gap: 1.15};
 const TAKE = ['cache', 'tomb', 'coffin', 'gold', 'dead', 'urn', 'sacks'];
 /* what they search: never the body that holds a lost key's key (sim/sprawl.js pzKey): it is the party's to find, and they took it and left the party at the lock (the user's point 20, iq-m5-200) */
 const takes = p => p.search && TAKE.includes(p.search) && p.pzKey == null;
@@ -39,8 +43,33 @@ function entryOf(run, M, A){
   if (run.floorIdx === 0 && O.own){ // their own way in: the room furthest from the party's (no stair, lair, vault)
     const e0 = d.rooms[typeof d.entrance === 'number' ? d.entrance : 0] || d.rooms[0], cand = d.rooms.filter((rm, i) => i !== d.exit && i !== d.vault && i !== d.entrance && !['vault', 'boss', 'stairs', 'key'].includes(rm.type));
     cand.sort((a, b) => Math.hypot(b.cx - e0.cx, b.cy - e0.cy) - Math.hypot(a.cx - e0.cx, a.cy - e0.cy));
-    for (const rm of cand.slice(0, 6)){ const at = freeIn(run, A, rm, true); if (at && A.reach(at, [d.start[0], d.start[1]])) return {room: rm.id, at, way: 'own'}; } }      // (a way in that joins the halls the party walks; the way on may still be barred, as it is for the party)
+    for (const rm of cand.slice(0, 6)){ const at = freeIn(run, A, rm, true); if (at && A.reach(at, [d.start[0], d.start[1]]) && (!M.late || quietWay(run, A, at))) return {room: rm.id, at, way: 'own'}; } }      // (a way in that joins the halls the party walks; the way on may still be barred, as it is for the party)
   return {room: roomAt(run, d.start[0], d.start[1]), at: [d.start[0], d.start[1]], way: 'stair'};
+}
+/* a way of their own only where the halls between it and the Company are clear already, and never in its sight (a squad that follows it in) */
+function quietWay(run, A, at){ const C = A.lead(); if (!C || A.sees(null, at) || run.heroes.some(h => Math.hypot(h.x - at[0], h.y - at[1]) < 12)) return false; const P = A.findPath(at[0], at[1], C.x, C.y); if (!P) return false;
+  const live = new Set(run.foes.filter(f => f.alive && f.room >= 0).map(f => f.room)); return !P.some(c => live.has(roomAt(run, c[0], c[1]))); }
+/* after the Company through halls it has cleared (28 Dec): friends, traders and the greedy walk up to it; those who only
+   want to see how it is done stay a few paces behind for a while, and go on to their own work; those after its purses
+   hang back out of the light until they see their chance (it is fighting, or badly hurt) or tire of waiting, and then dare
+   it only against a party with a haul worth it and no stronger than they are, else they walk up as if nothing was meant.
+   Never in the master's hall */
+export const CHASE = {hang: 9.5, watch: [3.6, 6], most: 420, wait: [50, 60], see: [70, 90], rush: 1.5};
+function chaseStep(run, M, A, S, L, sp, dt){
+  const O = M.O, T = O.task, C = A.lead(), R = run.mtr, up = run.heroes.filter(h => h.alive !== false && !h.dead && !h.downed), end = () => { O.chase = false; O.hang = false; O.task = null; };
+  T.t += dt; O.hang = false; if (!C || !up.length || T.t > CHASE.most){ end(); return; }
+  T.rt = (T.rt || 0) - dt; if (T.rt <= 0){ T.rt = 1.5; T.no = A.reach([L.x, L.y], [C.x, C.y]) ? 0 : (T.no || 0) + 1; if (T.no > 12){ end(); return; } }      // (a way shut behind the Company: they turn to the halls on their side)
+  const dd = Math.min(...up.map(h => Math.hypot(h.x - L.x, h.y - L.y))), stand = () => { for (const s of S){ s.doing = 'wait'; s.facing = C.x > s.x ? 1 : -1; } L.anim.work = Math.floor(T.t/4) % 3 === 1 ? 'point' : 0; O.stuckT = 0; };
+  const walk = (k, near) => { L.anim.work = 0; if (T.no){ stand(); return; } stepTo(run, M, A, L, [C.x, C.y], sp*k, near); follow(run, M, A, S, sp*k); };
+  if (M.temper === 'cutthroat' && !M.rush){ O.hang = true; if (run.arena){ stand(); return; }
+    const seen = A.sees(null, [L.x, L.y]), hurt = up.length < run.heroes.length || up.reduce((a, h) => a + h.hp/h.maxHp, 0)/up.length < .5; if (T.pat == null) T.pat = CHASE.wait[0] + R()*CHASE.wait[1];
+    if (dd < CHASE.hang + 3) T.near = (T.near || 0) + dt;
+    if (T.near && (run.inFight || hurt || seen || T.near > T.pat)){ if (run.inFight || hurt || (run.gold > run.gs*60 && up.length <= S.length + 1)) M.rush = true; else { M.temper = 'neutral'; M.kind = 'nod'; M.warm = false; } O.hang = false; return; }
+    if (dd > CHASE.hang) walk(1.2, .5); else stand(); return; }
+  if (M.rush){ walk(CHASE.rush, .5); return; }
+  if (M.temper === 'neutral' && M.met){ if (O.see == null) O.see = CHASE.see[0] + R()*CHASE.see[1]; O.see -= dt; if (O.see <= 0){ end(); return; }
+    if (run.arena || dd < CHASE.watch[1]) stand(); else walk(1.15, CHASE.watch[0]); return; }
+  if (dd < 2.6) stand(); else walk(1.25, 1.6);
 }
 function routeOf(run, M, A, E){
   const d = run.d, R = run.mtr, from = E.room, rooms = d.rooms.filter((rm, i) => { if (i === from || i === d.exit || i === d.vault || ['vault', 'boss', 'stairs', 'entrance'].includes(rm.type)) return false; const at = freeIn(run, A, rm, true); return !!at && A.reach(E.at, at); });
@@ -94,6 +123,8 @@ function workedOff(run, M, rm){ if (!rm) return; const O = M.O;
 /* off the Company's floor: their own clock */
 export function offFloor(run, M, A, dt){
   const O = M.O; if (O.phase === 'gone') return;
+  if (O.phase === 'road'){ if (run.t < O.due) return;      // at the mouth: in by a way of their own, or down the cleared floors after the Company
+    O.phase = 'virtual'; O.depth = run.floorIdx; if (run.floorIdx){ O.arrive = WORK.down*run.floorIdx; return; } come(run, M, A, 0); return; }
   if (O.phase === 'lair'){ O.lairT += dt; lairTimers(run, M, A); return; }
   if (O.arrive != null){ O.arrive -= dt; if (O.arrive > 0) return; O.arrive = null; O.t = 0; if (O.depth === run.floorIdx) come(run, M, A, 0); return; }
   if (O.depth === run.floorIdx){ come(run, M, A, O.t/est(M, O.depth)); return; }
@@ -103,7 +134,8 @@ export function offFloor(run, M, A, dt){
 }
 /* the Company comes down onto a new floor: where are they? */
 export function onFloor(run, M, A){
-  const O = M.O; run.strangers = [];
+  const O = M.O; if (O.phase === 'road') return; run.strangers = [];
+  if (O.chase && O.phase !== 'gone'){ O.phase = 'virtual'; O.depth = run.floorIdx; O.arrive = Math.max(0, O.arrive || 0) + WORK.down*(.4 + run.mtr()*.4); return; }      // (after the Company, a floor behind)
   if (O.phase === 'here'){ // they were on the floor the Company has left: their clock carries on from how far round they were
     O.phase = 'virtual'; O.t = est(M, O.depth)*Math.min(.95, O.ri/Math.max(1, O.route.length + 1)); }
   if (O.phase === 'gone') return;
@@ -144,6 +176,8 @@ function workStep(run, M, A, dt){
   const O = M.O, S = standingS(run); if (!S.length){ if (O.phase === 'here' && !(run.strangers || []).some(s => s.alive)){ O.phase = 'gone'; O.end = O.end || 'back'; } return; }
   const L = S[0], d = run.d, sp = A.speed*WORK.pace*(O.hp < .4 ? .75 : 1);
   // they heal between fights: their healer, or rest and bandages
+  const T0 = O.task; if (O.chase && (!T0 || !['chase', 'leave'].includes(T0.kind))) O.task = {kind: 'chase', t: 0};
+  if (O.task && O.task.kind === 'chase'){ if (O.chase){ chaseStep(run, M, A, S, L, sp, dt); return; } O.task = null; }
   const fight = O.task && O.task.kind === 'fight';
   if (!fight && O.hp < 1) O.hp = Math.min(1, O.hp + dt*(M.cls.some(c => c === 'cleric' || c === 'paladin' || c === 'bard') ? WORK.heal : WORK.healNone));
   if (O.hp < WORK.back && O.task && O.task.kind !== 'leave'){ turnBack(run, M, A, 'hurt'); }
