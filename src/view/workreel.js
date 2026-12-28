@@ -58,11 +58,12 @@ function clipOpts(e, k, kind, V, party, foes, i){ const seed = hashSeed('workree
   return {seed, id: e.kind === 'squad' ? 'beyond_squad' : 'beyond_lend', spec: specOf(kind, V, seed), map: V.map, level: e.lv || 1, grade: e.grade || 1, party, luck: e.won ? 1 : -1, night: !!e.night, land: e.land || null,
     title: V.title, sub: V.sub, foes, foeK: foes.length ? Math.round(k*100)/100 : 1, vars: {hero: (party[0] || {}).name, rival: e.rival || '', dest: V.dest, master: V.master, house: V.house || ''}}; }
 /* a fight clip that ends as it must (won: true, false), its foes stepped by the beyond ladder; null-safe */
-function fought(e, kind, V, party, foes, i, won){ const L = won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
-  for (const k of L){ const o = clipOpts(e, k, kind === 'master' && !won ? 'masterL' : kind, V, party, foes, i), run = resolveScene(o), R = run.result; best = {o, time: R.time, cap: V.caps[i]}; if ((!R.lost && !R.fellBack && !(R.min < .3 && !won)) === won) break; }      /* (as beyondscene.js reads a fight that went badly) */
+const tries = (e, kind, V, party, foes, i, won) => ({L: won ? BEYOND.ladder.win : BEYOND.ladder.lose, o: k => clipOpts(e, k, kind === 'master' && !won ? 'masterL' : kind, V, party, foes, i), ok: R => (!R.lost && !R.fellBack && !(R.min < .3 && !won)) === won});      /* (as beyondscene.js reads a fight that went badly) */
+function fought(e, kind, V, party, foes, i, won){ const Q = tries(e, kind, V, party, foes, i, won); let best = null;
+  for (const k of Q.L){ const o = Q.o(k), R = resolveScene(o).result; best = {o, time: R.time, cap: V.caps[i]}; if (Q.ok(R)) break; }
   return best; }
 /* the reel for a note: {clips: [{o, time, cap}], title, sub, won, gold, notice, who} or null */
-export function workReel(e, G){ if (!reelable(e)) return null;
+export function workReel(e, G, only){ if (!reelable(e)) return null;      // (only: the master's fight alone, its tries for view/gonereel.js; the grounds that reel has shown already, so no two of its fights stand on the same)
   const s = e.site ? siteById(e.site) : e.siteId ? siteById(e.siteId) : null, land = (e.land && e.land.terrain) || (s && s.terrain) || 'wood';
   const M = s ? bossSpec(s) : null, fam = famOf(e.fam || (M && M.fam) || (e.kind === 'lend' ? 'beast' : 'undead')), dest = e.where || (s && s.name) || 'the place', party = partyFor(e, G);
   if (!party.length) return null;
@@ -72,8 +73,9 @@ export function workReel(e, G){ if (!reelable(e)) return null;
     caps: ['THE WAY IN', 'THE MASTER', e.won ? 'THE HAUL' : 'THE ROAD HOME']};
   const g = e.grade || 1, guards = e.kind === 'lend' ? [{kind: 'bandit', n: 3 + (g >= 4 ? 1 : 0)}] : [{kind: 'm_' + fam, n: 3 + (g >= 4 ? 1 : 0)}];
   const lair = [{kind: 'm_' + fam, n: 1, lt: true, name: V.master, at: 'set'}, {kind: 'm_' + fam, n: 1 + (g >= 5 ? 1 : 0)}];
+  const at = INSIDE[fam] || 'ruin', inside = Object.assign({}, V, {map: (only && [at, 'gallery', V.map, 'ruin'].find(m => !only.has(m))) || at}); if (only) return tries(e, 'master', inside, party, lair, 1, !!e.won);
   const clips = [];
   const a = fought(e, 'door', V, party, guards, 0, true); if (a) clips.push(a);
-  const b = fought(e, 'master', Object.assign({}, V, {map: INSIDE[fam] || 'ruin'}), party, lair, 1, !!e.won); if (b) clips.push(b);
+  const b = fought(e, 'master', inside, party, lair, 1, !!e.won); if (b) clips.push(b);
   { const o = clipOpts(e, 1, e.won ? 'haul' : 'home', V, party, [], 2), R = resolveScene(o).result; clips.push({o, time: R.time, cap: V.caps[2]}); }
   return {clips, title, sub: V.sub, won: !!e.won, gold: e.gold > 0 ? Math.round(e.gold) : 0, notice: e.notice || null, house: e.house || null, who, dest, kind: e.kind}; }

@@ -1012,7 +1012,9 @@ export class Hud {
     if (RR) this.peek = null;
     const fTop = this.trophyCard(g, W, this.npcCard(g, W, this.followCard(g, W, navY - 4))); this.footerT = Math.min(fTop, navY - 14);
     if (RR && RR.tal && !RR.result){ const my = this.headerB + 4; this.meterBox = drawMeter(this, g, RR, W - FM.w - 4, my, this.footerT - 60 - my); }      // a raid's meter, the whole raid (view/fightmeter.js)
-    if (!this.follow && !this.peek && !this.npc && !this.trophy && !AW){ const gn = Math.min(out, this.gateN || 0), msg = `${home} at home${gn ? `  ·  ${gn} setting out` : ''}${out - gn ? `  ·  ${out - gn} out` : ''}`, ls = wrap(msg, W - 28), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
+    const RB = this.raidAgain && this.raidBack, foot = !this.follow && !this.peek && !this.npc && !this.trophy && !AW;      /* (RB: a raid watched from SINCE YOU LEFT, the way back to it) */
+    if (foot && RB){ const lb = 'BACK TO SINCE YOU LEFT', bw = textWidth(lb) + 16; nine(g, 'plate', Math.round(W/2 - bw/2), navY - 20, bw, 18, 4); T(g, lb, W/2, navY - 15, GOLD, 'center'); this.hits.push({x: Math.round(W/2 - bw/2), y: navY - 20, w: bw, h: 18, fn: RB}); }
+    if (foot && !RB){ const gn = Math.min(out, this.gateN || 0), msg = `${home} at home${gn ? `  ·  ${gn} setting out` : ''}${out - gn ? `  ·  ${out - gn} out` : ''}`, ls = wrap(msg, W - 28), tw = Math.max(...ls.map(l => textWidth(l))) + 14, bh = ls.length*10 + 4, by = navY - 17 - (ls.length - 1)*10;      // on a plate like the rest of the HUD, never bare on the grass (iq-m5-062)
       nine(g, 'slate', Math.round(W/2 - tw/2), by, tw, bh, 4); ls.forEach((l, i) => T(g, l, W/2, by + 3 + i*10, DIM, 'center')); }
     const PP = this.thumb(0), cy = Math.round(Math.min(navY - 20, fTop) - PP/2) - 7;      /* (above the at-home plate) */      // (a thumb apart, iq-m5-215)
     const thr = this.alarm() && !(RR && !AW && !this.raidAgain); if (thr) this.threatChip(g, W, cy, 'hallmap'); const ey = cy - (thr ? PP : 0), eh = this.eventChip(g, W, ey) || 0;
@@ -3192,9 +3194,9 @@ export class Hud {
   /* a gathering in Greywater now (a Guild Ball or the Harvest Fair): a chip that opens the town to watch it */
   /* an event on the road, played out (sim/scene.js): its title, the Company's health, the chronicle, and the way back */
   sceneHud(g, run, W, H, top){
-    const S = run.scene, V = S.vars || {}, w = W - 8, cw = w - 88;
-    const y0 = statusStrip(this, g, W, top, {place: S.title, cloud: this.cloudRef}) + 3;
-    const sub = wrap(S.sub || `On the road to ${V.dest || 'the next stop'}`, cw - 16), ph = 8 + sub.length*10 + 2;
+    const S = run.scene, V = S.vars || {}, w = W - 8, cw = w - 88, REEL = !!(this.watchCtl && this.watchCtl.kind === 'gone');      // (REEL: while you were gone, the picture and little over it: no panel, table or chronicle)
+    const y0 = statusStrip(this, g, W, top, {place: REEL ? 'WHILE YOU WERE GONE' : S.title, cloud: this.cloudRef}) + 3;
+    const sub = wrap(REEL ? run.heroes.map(h => h.name.split(' ')[0]).join(', ') : S.sub || `On the road to ${V.dest || 'the next stop'}`, cw - 16), ph = 8 + sub.length*10 + 2;
     panel(g, 4, y0, cw, ph); sub.forEach((l, i) => T(g, l, 12, y0 + 6 + i*10, DIM)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     this.headerB = y0 + Math.max(ph, 18);
     const EPIC = /^epic:/.test(S.id || '');      // an epic's scene (iq-m5-187): its stage and budgets under the header, its cards, and the way so far
@@ -3207,18 +3209,18 @@ export class Hud {
       const col = l.kind === 'bad' ? '#ff9a8a' : l.kind === 'gold' ? GOLD : l.kind === 'power' ? '#f3a85a' : l.kind === 'warn' ? '#ffb070' : '#cfc6e4', ls = wrap(l.text, W - 16);
       if (tick.length && tick.length + ls.length > FEED_LINES) break; const older = tick.length > 0; for (let j = ls.length - 1; j >= 0; j--) tick.unshift([ls[j], col, older ? .6 : 1]); }
     tick = tickHeld(this, '_tickScene', run, tick);      // (412: as the dungeon's chronicle, tickHeld)
-    if (tick.length){ const tk = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - tk - 4, W - 8, tk);
+    if (tick.length && !REEL){ const tk = tick.length*10 + 4; g.fillStyle = 'rgba(12,10,18,.6)'; g.fillRect(4, partyY - tk - 4, W - 8, tk);
       tick.forEach(([ln, col, al], i) => { g.globalAlpha = al; T(g, ln, 8, partyY - tk - 2 + i*10, col); }); g.globalAlpha = 1; }
     /* (iq-m5-334f, the user's shot of another guild's hunt: the panel named that guild, never THE COMPANY over others) */
     const sid = S.id || '', who = sid === 'beyond_beasthunt' && V.rival ? String(V.rival).toUpperCase() : sid === 'beyond_squad' ? 'THE SQUAD' : sid === 'beyond_lend' ? (V.rival ? 'WITH ' + String(V.rival).toUpperCase() : 'THE PARTY') : sid === 'beyond_cultraid' ? 'THE DEFENDERS' : sid === 'beyond_beast' ? 'THE WATCH' : nH > 6 ? 'THE HUNTERS' : 'THE COMPANY';
-    panel(g, 4, partyY, W - 8, panH, textWidth(who) <= W - 40 ? who : sid === 'beyond_beasthunt' ? 'THE HUNTERS' : who);
+    if (!REEL) panel(g, 4, partyY, W - 8, panH, textWidth(who) <= W - 40 ? who : sid === 'beyond_beasthunt' ? 'THE HUNTERS' : who);
     const colw = Math.floor((W - 20) / cols), nm = h => cols > 2 ? h.name.split(' ')[0] : h.name;      // (five or six: three to a row)
     // the fight's meter (view/fightmeter.js; a great beast's or a giant's fight, iq-m5-357 and 362, and every other fight since the
     // owner's ask of 14 Dec): DAMAGE (a beast's by the harm to it, as its prize is judged), HEALING, TOOK THE BLOWS, BY GUILD
     const BT = run.bt && run.bt.dealt ? run.bt : null;
-    if (run.tal && !run.result && !restHeld(run)){ const MR = this._meterRunY, my = MR && MR.run === run ? Math.max(this.headerB + 4, MR.y) : this.headerB + 4, foot = partyY - (tick.length ? tick.length*10 + 8 : 0) - 4; this._meterRunY = {y: my, run};      /* (410: it moves down at once for a taller card and stays there for the run, so its rows never move a spot and back: the anti-flicker probe's "4" to "15", a dungeon) */
+    if (run.tal && !run.result && !restHeld(run) && !REEL){ const MR = this._meterRunY, my = MR && MR.run === run ? Math.max(this.headerB + 4, MR.y) : this.headerB + 4, foot = partyY - (tick.length ? tick.length*10 + 8 : 0) - 4; this._meterRunY = {y: my, run};      /* (410: it moves down at once for a taller card and stays there for the run, so its rows never move a spot and back: the anti-flicker probe's "4" to "15", a dungeon) */
       this.meterBox = drawMeter(this, g, run, W - FM.w - 4, my, foot - my, {beast: BT ? BT.dealt : null}); }
-    run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
+    if (!REEL) run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
       if (h.downed){ g.fillStyle = 'rgba(18,16,24,.65)'; g.fillRect(x + 1, y + 1, 16, 16); }
       const lvT = cols > 2 ? (h.downed ? '' : String(h.lv)) : h.downed ? 'DOWN' : 'Lv ' + h.lv, room = bw - (lvT ? textWidth(lvT) + 3 : 0), showLv = textWidth(nm(h)) <= room;      /* a long name keeps its whole width and the level gives way (iq-m5-290) */
@@ -3233,7 +3235,7 @@ export class Hud {
       this.drawNote(g, W, navY); return; }
     // a place's own scene (iq-m5-043): back to its town; a road scene: back to the map
     const WC = this.watchCtl; if (WC) watchEnd(this, g, run, W, H, navY);      // its card at the end: what it paid, the champions crowned
-    const back = S.place ? 'BACK TO THE TOWN' : 'BACK TO THE MAP', bw0 = Math.max(100, textWidth(back) + 16);
+    const back = WC && WC.kind === 'gone' ? 'BACK TO SINCE YOU LEFT' : S.place ? 'BACK TO THE TOWN' : 'BACK TO THE MAP', bw0 = Math.max(100, textWidth(back) + 16);
     nine(g, 'plate', W/2 - bw0/2, navY + 6, bw0, 18, 4); T(g, back, W/2, navY + 11, GOLD, 'center');
     this.hits.push({x: W/2 - bw0/2 - 4, y: navY + 2, w: bw0 + 8, h: 26, fn: () => { if (WC) return WC.close(); this.watchScene = false; this.sceneBack = null; this.open(S.place ? {k: 'town', place: S.place} : {k: 'realm'}); }});
     this.drawNote(g, W, navY);
@@ -3978,6 +3980,11 @@ export class Hud {
     const Rp = this.guild.realm.report; if (!Rp){ this.modal = {k: 'realm'}; return; }
     panel(g, x, y, w, h, 'SINCE YOU LEFT'); closeBtn();
     const won = Rp.log.filter(e => e.won).length, lostRn = Rp.log.reduce((a, e) => a + Math.max(0, -(e.renown || 0)), 0); let ly = y + 12;
+    /* the best of it to watch, first (view/gonereel.js; the user, 28 Dec); once seen, what is going on now, by the director */
+    if (this.gone && this.gone.r === Rp && this.gone.n){ const V = this.gone, bh = Math.max(20, this.thumb(0)), put = (bx, bw, label, main, fn, tip) => { nine(g, 'plate', bx, ly, bw, bh, 4, main ? 'brass' : null); T(g, fit(label, bw - 6), bx + bw/2, ly + Math.round(bh/2) - 3, main ? ON_BRASS : CREAM, 'center'); this.hits.push({x: bx, y: ly, w: bw, h: bh, fn, tip}); }, aw = textWidth('AGAIN') + 18;
+      if (Rp.seen){ put(x + 10, w - 24 - aw, 'WATCH WHAT IS ON NOW', true, () => { this.open({k: 'hallmap'}); this.setDirect(true); }, 'director'); put(x + w - 10 - aw, aw, 'AGAIN', false, () => this.onWatchGone(), 'whileGone'); }
+      else put(x + 10, w - 20, V.want ? 'GETTING IT READY' : 'WATCH THE BEST OF IT', true, () => this.onWatchGone(), 'whileGone');
+      ly += bh + 8; }
     // how long you were gone and what the realm lived of it, in plain words (iq-m5-072, the user, 2 Nov: time away slows)
     { const hw = v => v < 1 ? `${Math.max(1, Math.round(v*60))} minutes` : `${v.toFixed(1)} hours`, lived = Rp.lived != null ? Rp.lived : Rp.hours, gd = lived*3, inRealm = gd < 1 ? `${Math.max(1, Math.round(gd*24))} hour${Math.round(gd*24) === 1 ? '' : 's'}` : `${gd < 10 ? gd.toFixed(1).replace(/\.0$/, '') : Math.round(gd)} day${gd === 1 ? '' : 's'}`;
       const top = `Away ${hw(Rp.hours)}  ·  the realm lived ${lived < Rp.hours - .05 ? hw(lived) + ' of it' : 'all of it'}`;
@@ -3994,7 +4001,8 @@ export class Hud {
     if (Rp.levels.length) this.tipHit(x + 8, ly - 2, w - 16, 12, 'level');
     if (Rp.levels.length) ly = para(Rp.levels.map(([n, a, b]) => `${n} ${a} > ${b}`).join('  ·  '), x + 10, ly, w - 20, GREEN) + 4;
     const fallen = Rp.log.flatMap(e => e.fallen || []); if (fallen.length) ly = para(`Lost in Deathmark battles: ${fallen.join(', ')}`, x + 10, ly, w - 20, RED) + 4;
-    for (const [t, ok] of Rp.raids || []) ly = para(t, x + 10, ly, w - 20, ok ? GREEN : '#ff9a8a') + 4;      /* (a raid on the hall while away: as the feed tells it) */
+    for (const [t, ok, at] of Rp.raids || []){ const cw = at != null && raidReplay(this.guild, at) ? textWidth('WATCH') + 12 : 0, y0 = ly; ly = para(t, x + 10, ly, w - 20 - (cw ? cw + 6 : 0), ok ? GREEN : '#ff9a8a') + 4;      /* (a raid on the hall while away: as the feed tells it, to watch again and back to this page) */
+      if (cw){ chip(this, g, x + w - 10 - cw, y0, 'WATCH', () => this.onWatchRaid(at, {k: 'away', prev: {k: 'hallmap'}})); this.withTip('raidReplay'); ly = Math.max(ly, y0 + 18); } }
     if (Rp.rooms) ly = para('Building work went on at the hall.', x + 10, ly, w - 20, DIM) + 4;
     if (Rp.log.length || !(Rp.runs || []).length){ ly += 2; this.tipT(g, 'CONTRACTS', x + 10, ly, FAINT, 'left', 'contract'); ly += 11; }      /* (only the runs while away: no empty heading, iq-m5-290) */
     // every contract on its own row, on pages

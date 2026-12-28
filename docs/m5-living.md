@@ -8160,6 +8160,17 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Check:** `tools/police/realmholes292.mjs rest` and its canary.
 - **Pace of the three parts together, rank C day** (4100 / 7300 / 5200 / 1234 / 10300 / 6100 / 8400 / 9100): 508 / 546 / 508 / 555 / 515 / 565 / 506 / 565, average 533.5 (454: 520; 6100 and 9100 not there by day 560, both still climbing). Fewer hordes, nothing raised to make up for them.
 
+## While you were gone (457 or after)
+
+The user, 28 Dec: "i like 1, 8, 4, 3"; 8 was a one-minute reel of the best scenes since he last looked. View only.
+- **Where:** SINCE YOU LEFT begins with WATCH THE BEST OF IT when something happened (`view/hud.js awaySheet`); it never plays by itself. It ends back on that page, whose button then reads WATCH WHAT IS ON NOW (the director) with AGAIN beside it.
+- **What** (`view/gonereel.js goneList`): only what came after the mark kept as the game went away (`goneMark`), scored; at most `GONE.clips` moments, two of a kind while there are others, the oldest first; each the last `GONE.secs` seconds of its fight, about a minute in all.
+- **True:** a fight the sim fought is played from its own note; a contract settled by numbers while he was away is staged as WATCH stages a squad's (those who went, in their gear, against the place's master) and must end as it ended (`tries().ok`), else it is left out. No two running stand on the same ground.
+- **Cost:** a moment is made ready in `GONE.ms` milliseconds a frame while he reads the page or the one before plays; one scene is held beside the one on screen.
+- **On screen** (`main.js goneStep`, `goneCam`): near, on those in the fight, his own zoom put back after; no party panel, table or chronicle over it; SKIP goes to the next, 2x and pause as ever.
+- **A raid on the hall** is long and kept whole, so it is no clip: its line on the page has WATCH (the replay, `main.js watchRaid(at, back)`), with BACK TO SINCE YOU LEFT at its foot, and it comes back there by itself when it ends (`raidOver`).
+- **Check:** `tools/police/gonereel457.mjs` and its canary (a reel that forgets when he left).
+
 ## The director and the clean screen (457 or after)
 
 The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". This is 1 and 4. View only; nothing saved, off at each launch.
