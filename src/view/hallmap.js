@@ -1924,9 +1924,10 @@ export class HallMap {
       const sj = throne('sit', 50, 'fire', 'In the high seat at the head of the great hall, his helm off, Truehold propped behind his chair.');
       return out(sj || {spot: {at: this.spot('great')}, act: 'stand', pose: 'look', kind: 'walk', dur: 20, words: 'Strolling about the great hall, looking at the trophies of his own day.'}); }
     if (role === 'jasmine'){
-      // Alastair in bed with his wounds: she keeps by him, and they eat at home
+      /* Alastair in bed with his wounds: she keeps by him, and they eat at home; the first three hours she never leaves him,
+         and later only now and then (456: each walk with Jovane takes minutes, so at one in four she was away most of the day) */
       if (bedAt && ph === 'meal'){ const sj = this.famSeat(w, this.famTable(), 2.2, 'quarters', {pose: 'eatsit', job: {meal: 'breakfast', words: 'Eating at her own table with Jovane, an ear out for Alastair in his bed.'}}); if (sj) return out(sj); }
-      if (bedAt && ph !== 'sleep' && !(jov && jov.job && jov.job.act === 'sleep' && !jov.downed) && Math.random() < .75){ const r = Math.random(), at = this.famNear(w, bedAt, 1.2), face = {x: bedAt[0], y: bedAt[1]};
+      if (bedAt && ph !== 'sleep' && !(jov && jov.job && jov.job.act === 'sleep' && !jov.downed) && (g.clock - (emBed(g) || {from: 0}).from < DAY/8 || Math.random() < .95)){ const r = Math.random(), at = this.famNear(w, bedAt, 1.2), face = {x: bedAt[0], y: bedAt[1]};
         return out({spot: {at, face}, act: 'stand', pose: r < .35 ? 'talk' : r < .6 ? 'hold' : 'look', dur: 25 + Math.random()*25, kind: 'walk', room: 'quarters', words: r < .35 ? 'By Alastair\'s bed, talking with him to pass the time.' : r < .6 ? 'Bringing Alastair a bowl of broth in bed.' : 'By Alastair\'s bed, seeing that he stays in it.'}); }
       if (ph === 'sleep') return sleep(abed ? 0 : 1, 'Asleep in the great bed of her own house.');
       if (jov && jov.job && jov.job.act === 'sleep' && !jov.downed){ const b = jov.job.spot && jov.job.spot.at; if (b) return out({spot: {at: this.famNear(w, b, 1.2), face: {x: b[0], y: b[1]}}, act: 'stand', pose: 'look', dur: 10, kind: 'bed', words: 'Putting Jovane to bed, a story and a song.'}); }
