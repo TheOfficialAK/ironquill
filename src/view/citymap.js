@@ -3715,7 +3715,7 @@ export class CityMap {
     const C = this._showC, list = b => { if (b.svc === 'smithy') return null; let L = C.by.get(b.svc); if (!L){ try { L = notable(g, this.place, b.svc); } catch (e) { L = []; } C.by.set(b.svc, L); } return L; };
     const icon = (b, i) => { const L = list(b); if (!L) return {ic: SMITH_WORK[(b.x*7 + b.y*3 + i) % SMITH_WORK.length], rar: 'com'}; if (!L.length) return null; const it = L[i % L.length]; return {ic: itemIcon(it), rar: it.rar}; };
     const piece = (x, y, lift, I) => ({x: x + .5, y: y + .5, dk: 1.1, draw: (g2, sx, sy, now, H) => { const m = META[I.ic]; if (!m) return; const w = m[2], h = m[3], X = Math.round(sx - w/2), Y = Math.round(sy - lift - h);
-      if (I.rar === 'epi' || I.rar === 'leg' || I.rar === 'anc'){ const c = I.rar === 'epi' ? '208,138,240' : I.rar === 'leg' ? '243,154,72' : '255,207,90'; H.glow(g2, X + w/2, Y + h/2, 9 + Math.sin(now*2 + x)*1.5, c, .45); }
+      if (I.rar === 'epi' || I.rar === 'exa' || I.rar === 'leg' || I.rar === 'anc'){ const c = I.rar === 'epi' ? '208,138,240' : I.rar === 'exa' ? '240,112,143' : I.rar === 'leg' ? '243,154,72' : '255,207,90'; H.glow(g2, X + w/2, Y + h/2, 9 + Math.sin(now*2 + x)*1.5, c, .45); }
       H.blit(g2, I.ic, X, Y); }});
     for (const b of near){ if (!b.shows || !b.shows.length) continue;
       if (b.openK > .2) b.shows.forEach((sh, i) => { const I = icon(b, i); if (I) out.draws.push(piece(sh.x, sh.y, sh.k === 'plinth' ? 19 : sh.k === 'showcase' ? 14 : 15, I)); });

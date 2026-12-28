@@ -49,7 +49,7 @@ export async function data(){
   for (const id of ['beast_lesser', 'beast_elder', 'beast_great', 'beast_giant']) if (!DE.deedById(id)) err(`The deed ${id} is missing.`, 'src/sim/deeds.js');
   const boss = EG.NEEDS.find(n => n[0] === 'boss'); if (!boss || /later update/.test(boss[1]) || !/dragon/.test(boss[1])) err('The end game\'s mark still says the great beast comes later.', 'src/sim/endgame.js');
   const feat = TB.FEATURES['iq-m5-277']; if (!feat || !(feat.topics || []).every(id => TB.TOPICS.some(T => T.id === id))) err('The great beasts have no talk in the talk bank.', 'src/sim/talkbank.js');
-  if (B.BEAST.rivalWin > .3 || B.BEAST.rivalWin < .2) err(`A rival's hunt succeeds ${B.BEAST.rivalWin}, not about one time in four.`);
+  if (B.BEAST.rivalWin != null) err('A rival\'s hunt is settled by a roll again; it is a fight, by their levels, gear and skills (tools/police/strength454.mjs).');
   if (B.BEAST.rivalAfter < 12 || B.BEAST.rivalAfter > 16) err(`Rivals may hunt after ${B.BEAST.rivalAfter} days, not about two weeks.`);
   if (B.BEAST.most > 12) err('More than twelve heroes in a hunt.');
   if (!out.length) out.push(F('info', AREA, `${BD.KIND_IDS.length} kinds in three tiers, each with art, homes, fields, moves drawn and a trophy; tips, page, deeds, the end game's mark and the talk in place`));
@@ -134,7 +134,7 @@ export async function ranking(){
   let R = null; for (let seed = 0; seed < 3; seed++){ R = RD.playGuild(seed, 60, {rank: 'D', level: 36}); if (R.hunts.some(h => h.k === 'beast' && h.won)) break; }      /* a hunt can be lost; the ranking needs one won (another guild if this one won none) */
   const g = R.g, won = R.hunts.filter(h => h.k === 'beast' && h.won);
   if (!won.length) err('no hunt was won in 60 days at rank D to read a ranking from.');
-  const ORDER = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
+  const ORDER = ['com', 'unc', 'rar', 'epi', 'exa', 'leg', 'anc'];
   for (const h of won){ const K = h.rank; if (!K){ err(`a won hunt on day ${h.day} left no ranking.`); continue; }
     if (!K.top.length || K.top.length > B.RANK_PRIZE.top) err(`day ${h.day}: ${K.top.length} named, not one to five.`);
     for (let i = 1; i < K.top.length; i++) if (K.top[i].share > K.top[i - 1].share) err(`day ${h.day}: the ranking is not most harm first.`);

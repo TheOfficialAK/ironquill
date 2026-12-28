@@ -58,6 +58,7 @@ const ELDER_KEY = {hornfather: 'ram', oldtusk: 'tusk', thunderelk: 'elk', skerry
 import { stretchName, stretchById } from './roads.js';      // tales of the roads (iq-m5-265)
 import { isOpen as isOpenTale } from './roadtales.js';      /* a road tale told and not gone stale (iq-m5-270) */
 import { stirNow } from './stirsquad.js';
+import { midName } from './misfit.js';      /* what has moved in below (its name in a sentence) */
 import { emBed } from './emeritus.js';      /* Alastair in bed with his wounds (27 Dec) */
 import { hordeAsk } from './monraid.js';      /* a horde the hall may be too short for (25 Dec) */
 import { touchOf } from './touches.js';      // a room's own finishing touches, for the talk of one just up (the owner, 12 Dec)
@@ -307,6 +308,19 @@ export const TOPICS = [
     ex: L(['watch|Should we stand a turn at the gate?', 'They would like that. Take the cold half, they will like it more.'], ['watch|How far off do you think it is?', 'Near enough that the birds have an opinion.'], ['night|Was that thunder?', 'I am choosing to say yes.'], ['after|What will they do with the hurdles?', 'Mend them and keep them. I would.']),
     folk: L('watch|My sister\'s lot have come in off the farm. Nine of us in two beds.', 'watch|We go in before dark now. All of us.', 'night|You should be indoors. We all should.', 'after|I let the children out past the gate today.', 'after|Mind the nails there, we are still putting the fence back.'),
     keeper: L('watch|I shut early while it is about. Drink up when I say so.', 'after|Everybody wants to tell it and nobody wants to pay for it.')},
+  {id: 'epic_rest', feat: ['iq-m5-452'], where: 'camp', w: 1,      /* the hours of a stop on an epic journey: whoever keeps the place and the Company among them, there alone (view/epicrest.js passes o.rest, how the last stretch went and whether they have been here before) */
+    live: (g, o) => o && o.rest ? {k: o.rest, how: o.how || 'easy', back: o.known ? 'again' : 'new'} : null,
+    say: L('alone|calm|Nobody for miles. I had forgotten how loud a fire is.', 'alone|wry|I will take the view. The view can have the wind.', 'alone|calm|Drier than the last place. I call that a win.', 'alone|Pass that log over before it goes out.',
+      'under|calm|Somebody swept this floor once. You can still tell.', 'under|tense|Listen. No, it has gone. Water, I think.', 'under|wry|I miss weather. I never thought I would say that.', 'under|awed|They cut every one of these stones by lamplight.',
+      'colony|calm|There are children down here. I did not expect children.', 'colony|wry|They gave me the good bowl. I am afraid to move.', 'colony|Smell that? Real bread.', 'herders|merry|That beast has eaten my glove and wants the other one.', 'herders|calm|They move the whole village twice a year. And I grumble about my pack.', 'herders|I offered to help with the hides. I have regrets.',
+      'high|awed|The clouds are under us. Under us.', 'high|calm|Breathe slowly. It gets easier after the first night.', 'high|wry|Whoever built up here did not carry their own stone.', 'wood|calm|It is so quiet I keep wanting to whisper.', 'wood|awed|That tree was old when the hall was a field.', 'wood|Do not break anything green. I have been told twice.',
+      'city|merry|They hung lanterns for us. For us!', 'city|awed|I could sit here and look at the lights until morning.', 'city|wry|My boots are leaving marks on something expensive.', 'fishers|calm|They cut a hole and wait. I could learn from that.', 'fishers|wry|Fish again. No, it is good. It is just fish, again.', 'diggers|calm|Hands like that have dug since before I could walk.', 'diggers|wry|Everybody here coughs hello.',
+      'stars|awed|They let me look through it. I had to sit down after.', 'stars|calm|They have written down every clear night for forty years.', 'fen|wry|Is the floor meant to move? Nobody else looks worried.', 'fen|calm|You get used to the frogs, they say. When, they do not say.', 'wall|calm|People who keep their kit like that sleep well.', 'wall|proud|They made room at the fire before we asked.',
+      'hard|grim|That was too close, and we all know it.', 'hard|calm|Sit still and let me see it properly.', 'hard|tense|I can still feel it in my hands.', 'again|merry|Our old spot by the fire. Nobody has taken it.', 'again|calm|It looks smaller the second time. Kinder, too.'),
+    ex: L(['hard|How bad is it, truly?', 'It will mend. Not tonight, but it will.'], ['hard|You should sleep.', 'I will, when my hands stop.'], ['easy|We made good time today.', 'Say it quietly. The road has ears.'], ['easy|What would you give for a bath?', 'Your share of supper.'], ['again|They remembered your name.', 'They remembered how much you ate.'], ['alone|Who takes first watch?', 'I will. I like it before the cold gets in.'], ['alone|Did you bring the salt?', 'I thought you had the salt.'],
+      ['under|Is it day or night up there?', 'It is supper. That is all I know.'], ['colony|Could you live down here?', 'With that bread? Ask me again tomorrow.'], ['herders|They want to know if we are married.', 'Which two of us?'], ['high|Do not look over the edge.', 'You looked. I saw you look.'], ['wood|Did you hear singing?', 'I did. I was hoping it was you.'], ['city|What do you say to somebody that polite?', 'Thank you. Then eat what they give you.'], ['fishers|How long until one bites?', 'When you stop asking, apparently.'], ['diggers|What are they digging for?', 'I asked. They laughed and dug.'], ['stars|Which one is that?', 'They told me. It had a very long name.'], ['fen|What is in the stew?', 'I asked that too. Just eat.'], ['wall|Good to have more shields about.', 'It is. I might close both eyes.']),
+    folk: L('under|Mind the third lamp, it spits.', 'under|You are the first feet on that stair since I trimmed these.', 'colony|Sit, sit. Move up, all of you, they have walked.', 'colony|Is there still a sun? The little ones ask.', 'colony|My mother was born by that wall. So was I.', 'herders|The old bull does not like hats. Take the hat off.', 'herders|We go on when the grass says so.', 'herders|Eat. You are all elbows.', 'high|The wind drops at dusk. Hang nothing out before.', 'high|We ring for anybody we cannot see.', 'wood|You walk loudly, but you walk kindly.', 'wood|Leave the fire smaller than you found it.', 'city|Please, take the seat with the cushion. I insist.', 'city|We do not have many guests. Forgive us if we stare.',
+      'fishers|Tap the ice. If it answers, stay off it.', 'fishers|Two today. One for us and one for you.', 'diggers|Stand there and you are standing on my dinner.', 'diggers|The good stuff is always a yard further.', 'stars|Shade that lamp, please. We have waited all week for this sky.', 'stars|I will show you the chart, if your hands are clean.', 'fen|Keep to the boards. The rest only looks like ground.', 'fen|Smoke keeps the biters off. Come in close.', 'wall|Stand easy. We have the watch tonight.', 'wall|Leave that strap with me, I will put a new pin in it.', 'again|There you are! We kept the pot on.', 'again|You came back with all of you. That is more than most.', 'new|Strangers. Well. Strangers get cold too.', 'hard|Bring that one nearer the fire. Gently.', 'hard|I have sewn worse than that. Hold the light.')},
   {id: 'war_camp', feat: ['iq-m5-450'], where: 'camp', w: 1,      /* the host mustering outside Highmoor and the field after the war: its own people, on that ground alone (view/warcamp.js passes o.war) */
     live: (g, o) => o && o.war ? {k: o.war} : null,
     say: L('muster|Our plot is the one by the lane. Mind the ropes.', 'muster|calm|Half the realm is on this grass and nobody has started a fight yet.', 'muster|wry|I asked for one more blanket. They gave me a farmer.', 'muster|proud|Look how many of them came.',
@@ -431,6 +445,17 @@ export const TOPICS = [
     folk: L('near|My uncle swears a bird of fire flew over the slag tips.', 'nest|Nobody goes near that ring of burnt trees. It is warm in the snow.', 'risen|It rose again, they say. The old songs were right.', 'flame|Shutters closed tonight. The sky is burning.'),
     keeper: L('near|Ash on the sills every morning since the bird came.', 'nest|Fire dungeons are worse than ever. Little burning things, the miners say.', 'fell|The ones who brought down the burning bird? Sit, sit.'),
     house: L('fell|The porters swear the wings on the wall are warm to the touch.', 'nest|The Steward has the miners\' reports: the little fire-birds are back in the deeps.', 'flame|awed|The cook put the shutters up. I have never seen her afraid of anything.')},
+  {id: 'beast_held', feat: ['iq-m5-454'], where: 'town,hall,camp', w: .9,      /* another guild, or squads of ours sent alone, driven off by a great beast these last days: they lost a real fight (sim/huntfight.js) */
+    live: g => { const R = g.realm || {}, late = (L, f) => (L || []).filter(e => f(e) && day(g) - e.day <= 5).pop(), t = late((R.beyond || {}).list, e => e.kind === 'beasthunt' && !e.won), o = late((R.bossFights || {}).list, e => e.k === 'beast' && !e.won && e.squads && e.squads.length);
+      const e = o && (!t || o.day >= t.day) ? o : t, K = e && BEAST_KINDS[e.beast]; if (!K) return null;
+      return {k: e === o ? 'ours' : 'theirs', beast: K.name.replace(/^The /, 'the '), by: e === o ? '' : e.rival}; },
+    say: L('theirs|{by} came back from {beast} on borrowed horses.', 'theirs|grim|{by} are no fools, and it still sent them home.', 'theirs|tense|If it can turn {by} away, we go in with better steel.', 'theirs|wry|{by} say they were only taking a look. A close look.',
+      'ours|grim|Our own went after {beast} and had to run for it.', 'ours|tense|They were not ready for {beast}. Next time they will be.', 'ours|awed|You should see what it did to their shields.'),
+    ex: L(['theirs|What beat them, do you think?', 'Too few at the front, and blades past their best.'], ['theirs|wry|Shall we show {by} how it is done?', 'After you. I will bring the bandages.'],
+      ['ours|How are they, after {beast}?', 'Sore, mostly. Asking for better armour.'], ['ours|grim|Were they too green for it?', 'Green and thinly armoured. It knew.']),
+    folk: L('theirs|{by} limped through at dawn. The beast is still out there.', 'theirs|tense|Bolt the byre. {by} could not shift it.', 'ours|The «G» sent people after {beast}. They came back in a cart.'),
+    keeper: L('theirs|{by} paid for six beds and a bonesetter.', 'ours|Your lot from the hunt want soup, and nobody to ask about it.'),
+    house: L('theirs|The Steward has marked where {by} were turned back.', 'ours|The infirmary is boiling every cloth we own.')},
   {id: 'beast_slain', feat: ['iq-m5-277'], where: 'town,hall,camp', w: 1.1,
     live: g => { const S = ((g.realm && g.realm.beasts && g.realm.beasts.slain) || []).filter(s => day(g) - s.day <= 8); const s = S[S.length - 1]; if (!s) return null;
       return {k: s.by === 'you' ? (s.kind === 'giant' ? 'giant' : 'ours') : 'theirs', beast: s.name.replace(/^The /, 'the '), by: s.by === 'you' ? '' : s.by}; },
@@ -771,6 +796,16 @@ export const TOPICS = [
     folk: L('hawk|They say one of the «G» has a hawk that sees through walls.', 'unb|The «G» has a woman in it who will not stay down. I have it from a man who saw.', 'call|When their Guild Master shouts, they say, the whole line turns.'),
     keeper: L('lore|A scholar with a sword-arm. You don\'t see that often.', 'hawk|No birds on my tables, mind. Not even that one.'),
     house: L('hawk|The kitchen keeps a strip of meat aside for the hawk now.', 'call|The Steward wrote the Guild Master\'s Call in the book, word for word.')},
+
+  {id: 'exalted_worn', feat: ['iq-m5-453'], where: 'town,hall,camp', w: .4,      /* an exalted piece worn in the guild: the wearer, or a friend who has seen it (453) */
+    live: (g, o) => { const me = o && o.name, W = Object.keys(g.heroes || {}).filter(n => Object.values(g.heroes[n].gear || {}).some(q => q && q.rar === 'exa')); if (!W.length) return null;
+      return W.includes(me) ? {k: 'own'} : {k: 'other', who: W[day(g) % W.length].split(' ')[0]}; },
+    say: L('own|proud|Look at the edging on this. Somebody made it to be remembered.', 'own|calm|I notice the difference. Mostly when things go wrong.', 'own|wry|I\'m almost afraid to scratch it. Almost.', 'own|eager|Can\'t wait to see what this does to the next thing that charges us.',
+      'other|awed|Have you seen what {who} is wearing? That rose gold?', 'other|wry|I\'ve asked {who} to stop polishing it. No luck.', 'other|calm|{who} earned that piece. Looks right on them, too.', 'other|eager|I want one like the piece {who} has.'),
+    ex: L(['own|That\'s new. Is it as good as it looks?', 'Better. I keep waiting for someone to ask for it back.'], ['own|Rose gold? On you?', 'It grows on you. Give it a week.'], ['other|What would you give for a piece like the one {who} wears?', 'My good boots. Not the lucky ones.'], ['other|Do you think {who} would let me hold it?', 'You could ask. I\'d wash your hands first.']),
+    folk: L('own|That\'s fine work you have on. You don\'t see that round here.', 'other|One of the «G» came by in rose gold trim. My wife talked about it all supper.'),
+    keeper: L('own|Careful near my shelves with that on. It\'s worth more than they are.', 'other|One of yours has a piece on them I\'d hang over my own counter.'),
+    house: L('own|The Steward wrote that piece into his book twice, to be sure.', 'other|We\'ve been told to use the soft cloth on what {who} wears.')},
 
   {id: 'slot_open', feat: ['iq-m5-331'], where: 'town,hall,camp', w: .8,
     live: (g, o) => { const O = g.realm && g.realm.slotOpen; if (!O || day(g) - O.day > 5 || !(g.heroes || {})[O.name]) return null; const k = O.n >= 6 ? 'six' : 'five', me = o && o.name;
@@ -1297,6 +1332,28 @@ export const TOPICS = [
       'roadown|They will want to walk in front. Let them, for a bit.'),
     ex: L(['askedguild|Do you trust them at your back?', 'I trust them at their own. That is a start.'], ['askedown|Think they are ready for it?', 'They think so. That is half of ready.'], ['roadguild|tense|What if they are late?', 'Then we wait. Nobody goes in short.'], ['roadown|merry|It will be good to have them with us.', 'Tell them that. They will be unbearable for a week.']),
     folk: L('roadguild|Two banners on one road? Somebody\'s in for it.'), house: L('askedown|Extra bread in the packs, then. They eat like horses, that squad.')},
+  /* a recruit along with the Company to learn (sim/learner.js): picked, on the way, and home again a while after */
+  {id: 'learner', feat: ['iq-m5-453'], where: 'hall,town,camp', w: 1.1,
+    live: g => { const R = g.realm || {}, L = R.learn, D = R.taught; if (L && g.heroes[L.name]) return {k: L.out ? 'road' : 'picked', b: L.name.split(' ')[0]}; return D && g.heroes[D.name] && day(g) - D.day <= 5 ? {k: D.down ? 'hurt' : D.up ? 'grown' : 'back', b: D.name.split(' ')[0]} : null; },
+    say: L('picked|merry|{b} is going out with the Company. {b}! Our {b}.', 'picked|I told {b} to pack spare socks. Nobody told me, my first time.', 'road|Quiet without {b} about.', 'road|wry|I give it one day before {b} asks if they are nearly there.',
+      'grown|{b} walks differently since. Have you seen?', 'grown|wry|{b} has a story now. We are all going to hear it.', 'back|{b} is back in one piece. That was the first lesson.', 'hurt|{b} took a knock out there. It happens to everybody once.', 'hurt|Somebody sit with {b} a while. The first one stings longest.'),
+    ex: L(['picked|Is {b} ready for this?', 'No. That is what it is for.'], ['picked|Who is looking after {b} out there?', 'The four best we have. I would not worry.'], ['road|Do you think {b} is all right?', 'With that lot around them? Safer than here.'],
+      ['grown|merry|What did they let {b} do?', 'Everything, by the sound of it.'], ['back|Did {b} learn anything?', 'To look before going round a corner. Worth the walk.'], ['hurt|{b} says they are fine.', 'They would. Bring them soup anyway.']),
+    folk: L('road|That young one with the guild looked pleased as anything.'), house: L('picked|{b} came by for the small pack. I gave them the good one.', 'grown|{b} asked for second helpings. That is a proper hero, that is.')},
+  /* the Company known by sight in a low dungeon (sim/cowed.js): told at the hall for a few days */
+  {id: 'known', feat: ['iq-m5-453'], where: 'hall,town,camp', w: .9,
+    live: g => { const R = (g.realm || {}).known; return R && day(g) - R.day <= 4 ? {k: R.bar ? 'bar' : 'n', s: R.site} : null; },
+    say: L('n|wry|Half of {s} was gone before we were through the door.', 'n|They knew us at {s}. I am not sure how I feel about that.', 'n|calm|Nobody at {s} wanted trouble. It was almost restful.', 'bar|They barred the door at {s}. Against us, as if we were the monsters.', 'bar|wry|I have never been barricaded against before. I was rather flattered.'),
+    ex: L(['n|How was {s}?', 'Quiet. They saw us coming and remembered they were busy.'], ['n|Did they really run?', 'Some ran. Some hid. One lay down and pretended.'], ['bar|What was behind the door?', 'A lot of very worried eyes.']),
+    folk: L('n|They say things run from that Company now. I would run and all.'), house: L('n|Hardly a dent in the armour this time. More of that, please.')},
+  /* something that does not belong, at the bottom of a low dungeon (sim/misfit.js): left there, fought and not beaten, or slain */
+  {id: 'misfit', feat: ['iq-m5-453'], where: 'hall,town,camp', w: 1.2,
+    live: g => { const F = (g.realm || {}).misfit, O = F && F.on, W = F && F.won; if (O && day(g) <= O.until && day(g) - Math.max(O.fought || 0, O.left || 0) <= 9) return {k: O.fought ? 'fought' : 'left', s: O.at, m: midName(O.id)}; return W && day(g) - W.day <= 5 ? {k: 'won', s: W.site, m: midName(W.id)} : null; },
+    say: L('left|I keep thinking about what we left at {s}.', 'left|calm|We knew when to walk past. That is worth something too.', 'left|eager|One more good blade and I would go back to {s} tomorrow.', 'left|wry|That easy a place, with that at the bottom. Somebody put up a sign.',
+      'fought|grim|It is still down there at {s}. I can feel it.', 'fought|weary|I hit it with everything I had. It looked at me.', 'fought|We got out. All of us. Start with that.', 'won|triumphant|We brought down {m}. At {s}!', 'won|wry|I told my mother {s} was a small job.', 'won|awed|Did you see how much it had dragged down there?'),
+    ex: L(['left|Should we have gone in?', 'Not that day. There will be another.'], ['left|What was it doing at {s}?', 'Hiding, I think. Most things that size are hiding from something bigger.'], ['fought|What would you do differently?', 'Better gear. Slower start. And I would not stand where I stood.'], ['fought|Are you going back for it?', 'When I am ready. It is not going anywhere yet.'],
+      ['won|triumphant|Tell it again.', 'You were there.'], ['won|How is the arm?', 'Sore. It was worth a sore arm.']),
+    folk: L('left|Do not go near {s}, they say. Not the usual reasons.', 'won|What came up out of {s} broke the cart that carried it.'), house: L('fought|They came home very quiet from {s}. I made the good soup.', 'won|I had to clear a shelf for what they brought up from {s}.')},
   /* a hall raid lost to monsters (sim/lostraid.js): what they dragged off, the masons' bill, low spirits */
   {id: 'mon_lost', feat: ['iq-m5-434'], where: 'hall,town,camp', w: 1.3,
     live: g => { const L = lootOf(g)[0], c = []; if (L) c.push({k: 'taken', site: L.name}); if (lowK(g)) c.push({k: 'low'}); if (Object.values(wrecksOf(g)).some(w => w.lost && w.asked && !w.paid)) c.push({k: 'bill'}); return c.length ? c[day(g) % c.length] : null; },
@@ -1998,6 +2055,9 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'iq-m5-454': {what: 'another guild, or squads of ours sent alone, driven off by a great beast', topics: ['beast_held']},
+  'iq-m5-452': {what: 'the hours of a stop on an epic journey: whoever keeps the place, after an easy stretch or a hard one, met for the first time or again', topics: ['epic_rest']},
+  'iq-m5-453': {what: 'a recruit along with the Company to learn: picked, away, home a level up, home hurt; and in the dungeon beside it; monsters who will not fight a Company far above them, there and told afterwards; something that does not belong at the bottom of a low dungeon: its tracks, left alone, fought, slain; a piece of the new rank between epic and legendary, on the speaker or on a friend', topics: ['learner', 'known', 'misfit', 'exalted_worn'], run: ['learner', 'learnerasks', 'cowed', 'misfit']},
   'iq-m5-450': {what: 'the tower\'s surprise floors, on the stair and told afterwards; a village a great beast haunts and the days after it fell; the host mustering outside Highmoor before the Ashfall War, and the field there in the days after', topics: ['tower_odd', 'beast_life', 'war_camp'], run: ['tower_odd']},
   'iq-m5-447': {what: 'the Foot of the Unending as it lives: the record stone on its day, a guild up the stair, the lift, supper, a season turning', topics: ['foot_life']},
   'iq-m5-437': {what: 'raiders who fight on until they are plainly beaten, the hall\'s half circle inside the gate; a squad sent to clear a stirring dungeon before its monsters march; the mess hall at its meals: the line at the counter, a place on the bench, the bowls after', topics: ['raid_after', 'mon_stir', 'mess_meal']},
@@ -2186,6 +2246,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
+  beast_held: [{k: 'theirs', beast: 'the Thornback', by: 'The Iron Wolves'}, {k: 'ours', beast: 'Greymaw', by: ''}],
   squad_name: [{squad: 'No Quarter', chief: 'Halvard'}], squad_renamed: [{squad: 'Grave Tidings', was: 'No Quarter'}], old_doors: [{site: 'the Siege Cistern'}], far_door: [{site: 'the Refectory of Saint Oll', tale: 'there are still forty candles burning down that old lead mine'}], far_won: [{site: 'the Refectory of Saint Oll'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
@@ -2202,6 +2263,7 @@ export const SAMPLES = {
   tower_odd: [{k: 'ambush', floor: '14'}, {k: 'hunted', floor: '27'}, {k: 'lost', floor: '33'}, {k: 'others', floor: '18'}],
   tower_title: [{k: 'titled', who: 'Wren', title: 'the Cloudwalker', way: 'the Spire'}],
   own_far: [{k: 'beyond', who: 'Brann'}, {k: 'myth', who: 'Brann'}],
+  epic_rest: ['alone', 'under', 'colony', 'herders', 'high', 'wood', 'city', 'fishers', 'diggers', 'stars', 'fen', 'wall'].map((k, i) => ({k, how: i % 2 ? 'hard' : 'easy', back: i % 3 ? 'new' : 'again'})),
   war_camp: ['muster', 'eve', 'won', 'lost'].map(k => ({k})),
   beast_life: ['watch', 'night', 'after'].map(k => ({k})),
   foot_life: [{k: 'stone', guild: 'Blackhorn'}, {k: 'upstair', guild: 'Blackhorn'}, {k: 'season'}, {k: 'supper'}, {k: 'lift'}],
@@ -2217,10 +2279,13 @@ export const SAMPLES = {
   chapter_here: ['new', 'up', 'grown', 'grand'].map(k => ({k, place: 'Saltmere'})),
   free_hands: [{k: 'saved'}, {k: 'savedo', who: 'Wren'}, {k: 'set'}, {k: 'seto'}],
   founder_moment: [['hawk', 'Wren'], ['hawko', 'Wren'], ['lore', 'Odrin'], ['loreo', 'Odrin'], ['unb', 'Brynja'], ['unbo', 'Brynja'], ['call', 'Brann'], ['callo', 'Brann'], ['grow', 'Wren'], ['growo', 'Wren']].map(([k, who]) => ({k, who})),
+  exalted_worn: [{k: 'own'}, {k: 'other', who: 'Wren'}],
   slot_open: [{k: 'five', who: 'Wren'}, {k: 'six', who: 'Wren'}, {k: 'fivem', who: 'Wren'}, {k: 'sixm', who: 'Wren'}],
   beaten_down: [{k: 'beast', beast: 'Greymaw'}, {k: 'giant', beast: 'the giant'}],
   fought_together: [{k: 'won', with: 'the Gilded Horn'}, {k: 'lost', with: 'the Gilded Horn'}, {k: 'raidwon', with: 'the Gilded Horn'}, {k: 'raidlost', with: 'the Gilded Horn'}, {k: 'lobby', with: 'the Gilded Horn'}],
   beast_sent: [{k: 'company', beast: 'the Thornback'}, {k: 'squads', beast: 'the Thornback'}, {k: 'room', beast: 'the Thornback'}],
+  learner: [{k: 'picked', b: 'Tamsin'}, {k: 'road', b: 'Tamsin'}, {k: 'grown', b: 'Tamsin'}, {k: 'back', b: 'Tamsin'}, {k: 'hurt', b: 'Tamsin'}],
+  known: [{k: 'n', s: 'Miller\'s Barrow'}, {k: 'bar', s: 'Miller\'s Barrow'}], misfit: ['left', 'fought', 'won'].map(k => ({k, s: 'Miller\'s Barrow', m: 'Skarl the Crag Drake'})),
   bring_along: [{k: 'askedguild'}, {k: 'askedown'}, {k: 'roadguild'}, {k: 'roadown'}],
   gear_rider: [{k: 'rider'}, {k: 'captain', who: 'Halvard'}, {k: 'grow'}],
   quarter_lit: [{k: 'ruin'}, {k: 'doors'}, {k: 'lanes'}, {k: 'grand'}],

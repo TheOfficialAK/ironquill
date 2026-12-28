@@ -32,8 +32,8 @@ export const HAIR = {black: R4('#4c4560', '#342a42', '#251d30', '#18111f'), dark
   flaxen: R4('#fff6c8', '#f2d878', '#d4a63e', '#967020'), grey: R4('#d2cedb', '#a9a3b6', '#7f798e', '#575166'), white: R4('#faf8fb', '#dedae6', '#b6b0c4', '#827c92')};
 const METAL = R4('#eef2f8', '#b8c0d0', '#7c8498', '#4a5064'), GILT = R4('#fff2b0', '#f2c55e', '#c08a2c', '#7a5218'), MAIL = R4('#c8ccd8', '#a4aaba', '#848a9e', '#585e72');
 /* worn plate by rarity, the figure's own (tools/art/heavy405.py STEEL, TRIM): blued, bright, bright under gold, blackened */
-const STEEL = {rar: R4('#c8dcf8', '#7e9cd0', '#4e689e', '#2c3a62'), epi: R4('#e8eaf4', '#b4b8cc', '#7e8298', '#4a4a62'), leg: R4('#fbfcff', '#ced4e6', '#8f96ae', '#535a74'), anc: R4('#a098b0', '#625a74', '#3e384c', '#241f30')};
-const TRIMS = {rar: R4('#f4faff', '#d6e4f8', '#93a8cc', '#566a92'), epi: GILT, leg: GILT, anc: R4('#ffb27a', '#e2603a', '#a83026', '#5c1a1c')}, DARK = hx('#241f30');
+const STEEL = {rar: R4('#c8dcf8', '#7e9cd0', '#4e689e', '#2c3a62'), epi: R4('#e8eaf4', '#b4b8cc', '#7e8298', '#4a4a62'), exa: R4('#fbe6e8', '#d8b0b8', '#9c7280', '#553c4c'), leg: R4('#fbfcff', '#ced4e6', '#8f96ae', '#535a74'), anc: R4('#a098b0', '#625a74', '#3e384c', '#241f30')};
+const TRIMS = {rar: R4('#f4faff', '#d6e4f8', '#93a8cc', '#566a92'), epi: GILT, exa: R4('#ffd8cc', '#f08a94', '#b04a64', '#5e2240'), leg: GILT, anc: R4('#ffb27a', '#e2603a', '#a83026', '#5c1a1c')}, DARK = hx('#241f30');
 const LINEN = R4('#fbf8f0', '#e6e0d4', '#bdb5a8', '#857d74'), LEATHER = R4('#c08a5a', '#946238', '#6a4426', '#432a18'), FUR = R4('#e6d8c2', '#bca684', '#8c7458', '#5a4834');
 const WHITE = hx('#f2ece4'), WHITE_D = hx('#c8bfbc'), LIP = hx('#a2504a'), LIP_F = hx('#b85460'), MOUTH = hx('#4a1a24'), TEETH = hx('#f2eade'), BLUSH = hx('#e88c7c');
 /* the iris by the hair: dark hair brown eyes, fair hair blue, red hair green, grey hair a grey-blue */
@@ -158,7 +158,7 @@ export function paintBust(s, f = {}){
   if (GR.paul){ const pm = GR.rar === 'leg' && !GR.metal ? GILT : ST;
     for (const sd of [-1, 1]) solid(B, dir, put, (x, y) => { const px = cxT + sd*(hw(top + 6) - 4.8), u = (x - px)/7.2, v = (y - top - 4.4)/5.2; if (u*u + v*v > 1) return null; return {nx: u*.8, ny: v*.8 - .2, dk: (Math.abs(v - .3) < .1) ? 1 : 0}; }, pm, 2, 0, BUST_W, top - 2, top + 12);
     if (TR) for (const sd of [-1, 1]) for (let a = .1; a < 3.05; a += .06){ const x = cxT + sd*(hw(top + 6) - 4.8) + Math.cos(a)*6.4, y = top + 4.4 + Math.sin(a)*4.5; put(x, y, (GR.rar === 'leg' ? METAL : TR)[Math.cos(a)*ls > 0 ? 0 : 1], 2); put(x, y + 1, DARK, 2); } }
-  { const trim = GR.setc ? ramp(GR.setc) : s.garb === 'plate' ? TR : GR.rar === 'anc' || GR.rar === 'leg' ? GILT : GR.rar === 'epi' ? ramp('#a07ae0') : GR.rar === 'rar' ? ramp('#7aa8e8') : null;
+  { const trim = GR.setc ? ramp(GR.setc) : s.garb === 'plate' ? TR : GR.rar === 'anc' || GR.rar === 'leg' ? GILT : GR.rar === 'exa' ? ramp('#e0708c') : GR.rar === 'epi' ? ramp('#a07ae0') : GR.rar === 'rar' ? ramp('#7aa8e8') : null;
     if (trim) for (let k = 0; k < 2; k++) for (let lx = 0; lx < BUST_W; lx++){ const y = top + 2 + k; if (at(B, dir, lx, y) !== 2) continue; const {u} = tw(lx, y); if (Math.abs(u) < .55) put(lx, y, trim[k + (Math.abs(u) < .3 ? 0 : 1)], 2); }
     if (GR.setc){ const sc = ramp(GR.setc); for (let y = top + 6; y < BUST_H; y++){ const lx = Math.round(cxT - 7.2); for (const d of [0, 1]) if (at(B, dir, lx + d, y) === 2) put(lx + d, y, sc[((y >> 1) % 2) + d + 1 > 3 ? 3 : ((y >> 1) % 2) + d + 1], 2); } } }
   if (GR.pin){ const pc = ramp(GR.pin), bx = Math.round(cxT + 6), by = top + 8; if (at(B, dir, bx, by) === 2){ put(bx + 1, by, pc[0], 11); put(bx, by + 1, pc[0], 11); put(bx + 1, by + 1, pc[1], 11); put(bx + 2, by + 1, pc[2], 11); put(bx + 1, by + 2, pc[3], 11); put(bx, by, GILT[2], 11); put(bx + 2, by + 2, GILT[3], 11); } }
@@ -351,7 +351,7 @@ function lockK(x, y, kind){ const ph = kind === 3 ? (Math.sin(x*.9) + Math.sin(y
   const fr = ph - Math.floor(ph); return fr < .16 ? -1 : fr > .8 ? 1 : 0; }
 /* the weapon in hand, standing up behind the far shoulder (iq-m5-333): by its kind, in its rarity's metal; top is the
    shoulders' line (what is below it the shoulders cover). Drawn at the old size, each pixel two, lit on its light side */
-const WMET = {com: R4('#d8dce4', '#a8aebc', '#767c8e', '#4a5062'), unc: R4('#e4ecf4', '#b8c4d4', '#8090a8', '#4c5870'), rar: R4('#dceaff', '#9ec0f0', '#5a80c0', '#2e4880'), epi: R4('#f0dcff', '#c8a0f0', '#8a5ac8', '#523080'), leg: R4('#ffe4b8', '#f3a85a', '#c0702a', '#7a4218'), anc: R4('#fff6c8', '#ffcf5a', '#c8962a', '#7a5418')};
+const WMET = {com: R4('#d8dce4', '#a8aebc', '#767c8e', '#4a5062'), unc: R4('#e4ecf4', '#b8c4d4', '#8090a8', '#4c5870'), rar: R4('#dceaff', '#9ec0f0', '#5a80c0', '#2e4880'), epi: R4('#f0dcff', '#c8a0f0', '#8a5ac8', '#523080'), exa: R4('#ffdce2', '#f08aa0', '#b04468', '#6a2444'), leg: R4('#ffe4b8', '#f3a85a', '#c0702a', '#7a4218'), anc: R4('#fff6c8', '#ffcf5a', '#c8962a', '#7a5418')};
 const WOOD = R4('#c89a62', '#9a6e40', '#6e4a28', '#462e18');
 function weaponBehind(put0, kind, rar, top2, ls){ const M = WMET[rar] || WMET.com, P = 12, top = Math.round(top2/2);
   const shade = c => [Math.max(6, c[0]*.8), Math.max(4, c[1]*.8), Math.max(10, c[2]*.82)];

@@ -39,6 +39,7 @@ export function lookParts(it, who, set){ if (!it) return []; const out = [], nm 
   if (it.rar === 'rar'){ const w = Object.keys(MAT).find(k => nm.startsWith(k + ' ')); if (w) out.push('r' + MAT[w]); }
   if (it.rar === 'epi'){ const w = Object.keys(HOUSE).find(k => nm.endsWith(' of ' + k)); if (w) out.push('h' + HOUSE[w]); }
   if (set && it.kind === 'shield' && SETS[set]) out.push('c' + set);      // the shield of a hero in a whole set: its face in the set's colour (the user, 24 Dec), its shape, rim and device its own
+  if (it.rar === 'exa') out.push('exalt');      // the epic's design in rose gold (453)
   if (it.forged) out.push(NAMELOOK.guild ? 'kg' : 'km'); else if (it.made || it.maker || it.mk) out.push('km');
   if (who && NAMELOOK.device && it.kind === 'shield' && NAMELOOK.company.has(who) && NAMELOOK.guild) out.push('dg');
   if (who && NAMELOOK.worn.has(who)) out.push('s');
@@ -92,6 +93,7 @@ export function paint(px, w, h, parts, seed, name){
     if (t === 'x' && MAKES[v]){ const M = MAKES[v], mr = l => { const Rr = M.metal.map(hex); return Rr[Math.max(0, Math.min(3, Math.floor(l*4.2)))]; }, cr = l => { const Rr = M.cloth.map(hex); return Rr[Math.max(0, Math.min(3, Math.floor(l*4.2)))]; };
       each((x, y, i, c) => { const l = lum(c); if (gold(c)) set(i, mix(c, hex(M.trim), .55)); else if (metal(c)) set(i, mix(c, mr(l), .7)); else if (sat(c) > .25) set(i, mix(c, cr(l), .6)); });
       const P = nearest(cx, y0 + 1, (x, y) => !edge(x, y)); if (P){ const T = hex(M.trim); set(idx(P[0], P[1]), T); if (M.mark !== 'stud' && op(P[0] + 1, P[1])) set(idx(P[0] + 1, P[1]), mix(T, [20, 16, 24], .4)); if ((M.mark === 'knot' || M.mark === 'bar' || M.mark === 'rune' || M.mark === 'feather' || M.mark === 'rope') && op(P[0], P[1] + 1)) set(idx(P[0], P[1] + 1), mix(T, [255, 250, 240], .3)); } }
+    if (t === 'e') each((x, y, i, c) => { const l = lum(c), violet = c[2] > c[1] + 24 && c[0] > c[1] + 8; if (gold(c)) set(i, mix(c, hex(l > .55 ? '#ffc8bc' : '#c86a78'), .7)); else if (violet) set(i, mix(c, hex(l > .55 ? '#ffc0cc' : l > .3 ? '#d8506e' : '#6a1e3c'), .75)); });
     if (t === 'w'){
       if (v === 'rust') each((x, y, i, c) => { if (sat(c) > .5) return; const k = (y - y0)/span - .35; if (k > 0 && rnd() < k*2) set(i, ramp('rust', Math.min(1, lum(c)*1.3))); });
       if (v === 'dent'){ const ey = y0 + Math.floor(span*(.25 + rnd()*.4)); for (let x = 0; x < w; x++) if (edge(x, ey)){ set(idx(x, ey), [0, 0, 0], 0); const ix = op(x + 1, ey) ? x + 1 : x - 1; if (op(ix, ey)) set(idx(ix, ey), mix(rgb(idx(ix, ey)), [20, 16, 24], .5)); if (op(x, ey + 1)) set(idx(x, ey + 1), mix(rgb(idx(x, ey + 1)), [20, 16, 24], .35)); break; } }
@@ -125,7 +127,7 @@ export function paint(px, w, h, parts, seed, name){
     if (t === 'g' && GEM_COL[v]){ const P = nearest(cx + Math.floor(rnd()*3) - 1, cy - 2 - Math.floor(rnd()*3), (x, y) => !edge(x, y)); if (P){ set(idx(P[0], P[1]), hex(GEM_COL[v])); if (op(P[0], P[1] - 1)) set(idx(P[0], P[1] - 1), mix(hex(GEM_COL[v]), [255, 255, 255], .6)); } } }
 }
 /* the look in words for the card ("Rust blooms up from its lower edge."), or null */
-const WORDS = {wrust: 'Rust blooms up from its lower edge.', wdent: 'Dented, its rim bent.', wcrack: 'Cracked and bound with cord.', wfade: 'Faded, with a patch sewn on.',
+const WORDS = {exalt: 'Trimmed in rose gold.', wrust: 'Rust blooms up from its lower edge.', wdent: 'Dented, its rim bent.', wcrack: 'Cracked and bound with cord.', wfade: 'Faded, with a patch sewn on.',
   miron: 'Plain iron.', msturdy: 'A thick rim and extra rivets.', msmooth: 'Its edges worn smooth.', mplain: 'No trim at all.', mmilitia: 'A town badge in its colour.',
   rashen: 'Ash-grey metal with ember flecks, etched.', rgrave: 'Dark iron with a pale edge, etched.', rbone: 'Fitted in bone, etched.', rcinder: 'Soot-black and rust, etched.',
   rsexton: 'Black cloth and spade-iron, etched.', rtallow: 'Soft yellow metal, etched.', rgloam: 'Dusk-violet metal, etched.'};

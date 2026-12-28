@@ -387,6 +387,11 @@ function startRaid(g, hr, away){
   // the household never fights: they bar themselves in and are never hurt (sim/household.js)
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, bars itself in the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} until it is over.`); }
 }
+/* who will come up the road at the hour the raid begins, asked a minute before it by the view (view/raidroad.js) so they
+   are seen on their way: startRaid itself, on a stand-in for the guild that is thrown away, so nothing here changes the
+   guild, its feed or the raid. Null when no raid would begin then (put off, or called off) */
+export function raidAhead(g, at){ const R = g.realm.raids, P = R && R.plan; if (!P || R.live) return null;
+  const G = Object.assign({}, g, {clock: at, realm: Object.assign({}, g.realm, {feed: [], raids: Object.assign({}, R, {plan: clone(P), live: null})})}); startRaid(G, Math.round(at/HOUR), new Set()); const L = G.realm.raids.live; return L ? L.inputs : null; }
 /* the horde at the gate (sim/monraid.js): the same defence as any raid's, no rival, nothing of the vault or the trophy hall
    in it; its result is worked out while it plays (monPrep) */
 function startMon(g, hr, away){
@@ -447,7 +452,7 @@ export function settleRaid(g){
   else if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;
     // what the beaten raiders left behind
-    for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', 1], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
+    for (const f of [...res.fallen, ...res.sealed]){ const it = makeItem(r, Math.max(1, f.lv), 0, capRarity(gradeOfLevel(f.lv), r.weighted([['unc', 3], ['rar', 3], ['epi', .8], ['exa', .2], ['leg', f.lv >= 30 ? .25 : 0]]))); addToStash(g, it); out.gear.push(it.name); }
     if (q){ touchRival(g, q, -15, 'raid', 'Their raid on «G»\'s hall was beaten off.'); q.renown = Math.max(0, q.renown - out.fallen*2); if (r() < .6) rivalChat(g, q, 'raid_lost', r); }
     for (const z of jointOf(g, L)) touchRival(g, z, -15, 'raid', 'Their joint raid on «G»\'s hall was beaten off.');
     if (L.joint) feed(g, `The hall held against them all! The joint raid of ${raidNames({name: L.name, joint: L.joint})} is beaten off.`, {good: true, col: L.cols[0], rival: L.by, jraid: true});

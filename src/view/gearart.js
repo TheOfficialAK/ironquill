@@ -43,8 +43,8 @@ export function variantOf(it){
   for (const [w, v] of V) if (nm.includes(w)) return v;
   const V0 = V.filter(q => !NEW_VAR.has(q[1])); return V0[hashOf(nm + it.kind) % V0.length][1];      /* (the new bases never by the hash: old looks kept, iq-m5-353) */
 }
-const mat = it => it ? it.rar || 'unc' : 'unc';      // (a legendary or ancestral piece of a plain base has its own look, iq-m5-199: tools/art/gear182.py; the epic one is the fallback)
-const plain = it => it ? (it.rar === 'com' ? 'unc' : it.rar) : 'unc';           // commons wear the plain look (body and helm)
+const mat = it => it ? it.rar === 'exa' ? 'epi' : it.rar || 'unc' : 'unc';      // (a legendary or ancestral piece of a plain base has its own look, iq-m5-199: tools/art/gear182.py; the epic one is the fallback)
+const plain = it => it ? (it.rar === 'com' ? 'unc' : it.rar === 'exa' ? 'epi' : it.rar) : 'unc';           // commons wear the plain look (body and helm)
 const DEF = {knight: ['sword', 'long'], ranger: ['bow', 'hunt'], mage: ['staff', 'staff'], cleric: ['staff', 'staff'], paladin: ['mace', 'mace'], berserker: ['axe', 'war'], rogue: ['dagger', 'dirk'], warlock: ['staff', 'staff'], bard: ['sword', 'arming']};
 /* a calling that holds a kind of gear exactly as another does (the same pose and fist): the paladin's swords, axes and
    shields are the knight's own layers (tools/art/classes66.py draws only what differs) */
@@ -158,7 +158,7 @@ function boxOf(n){
     if (x1 >= 0) b = [x0, y0, x1, y1]; } catch (e) { b = null; } }
   BOX.set(n, b); return b;
 }
-const RGB = {anc: '255,190,120', leg: '255,200,110', epi: '214,150,255', rar: '160,210,255'};
+const RGB = {anc: '255,190,120', leg: '255,200,110', exa: '255,140,165', epi: '214,150,255', rar: '160,210,255'};
 /* the finest gear in hand: a legendary or ancestral weapon glows along its outline in its colour, gently pulsing, and a
    few motes drift up off it; a unique off-hand glows more softly; an epic weapon catches a glint now and then.
    R (iq-m5-408): where the rig drew each piece (view/rig.js gearAt: R.at(g, kind) and R.off(name)); without it (a figure
@@ -168,7 +168,7 @@ const RGB = {anc: '255,190,120', leg: '255,200,110', epi: '214,150,255', rar: '1
 export function gearOutlines(h, layers){ const gear = h.gear || {}, wpn = gear.weapon, off = gear.offhand, O = [];      /* the glowing outlines: [kind, sprite, colour, strength] (tools/police/glow408.mjs) */
   const wl = layers.find(n => n.startsWith('hw_')), ol = layers.find(n => n.startsWith('ho_'));
   if (wpn && wl && wpn.set) O.push(['weap', wl, 'set', 1]);      // a set piece's weapon glows in the sets' own sea-green (sim/setdata.js SET_COL, iq-m5-353), not its rarity's
-  else if (wpn && wl && (wpn.rar === 'leg' || wpn.rar === 'anc')) O.push(['weap', wl, wpn.rar, 1]);
+  else if (wpn && wl && (wpn.rar === 'exa' || wpn.rar === 'leg' || wpn.rar === 'anc')) O.push(['weap', wl, wpn.rar, 1]);
   if (off && ol && (off.unique || off.pw) && (off.rar === 'leg' || off.rar === 'anc')) O.push(['off', ol, off.rar, .55]);
   return O; }
 export function drawGearFx(g, h, layers, x, y, flip, s, now, R){
@@ -179,7 +179,7 @@ export function drawGearFx(g, h, layers, x, y, flip, s, now, R){
   const Q = new Map(), on = (kind, fn) => { if (!R) return fn(g); let L = Q.get(kind); if (!L) Q.set(kind, L = []); L.push(fn); };
   for (const [kind, n, rar, k] of gearOutlines(h, layers)) on(kind, q => { const m = kind === 'off' ? ol : n, t = now + (kind === 'off' ? 1.3 : 0);
     if (k < 1){ q.save(); q.globalAlpha = k; weaponGlow(q, m, x, y, flip, s, rar, t); q.restore(); } else weaponGlow(q, m, x, y, flip, s, rar, t);
-    motes(q, m, x, y, flip, s, rar === 'set' ? '120,230,200' : RGB[rar], now + (kind === 'off' ? 2.1 : 0), kind === 'off' ? 2 : rar === 'anc' ? 4 : 3); });
+    motes(q, m, x, y, flip, s, rar === 'set' ? '120,230,200' : RGB[rar], now + (kind === 'off' ? 2.1 : 0), kind === 'off' || rar === 'exa' ? 2 : rar === 'anc' ? 4 : 3); });
   if (wpn && wl && wpn.rar === 'epi') on('weap', q => { const b = boxOf(wl), m = META[wl]; if (b){ const cyc = (now*.45 + (x*.013)) % 2.6; if (cyc < .35){ const k = cyc/.35, [, , w, , ax, ay] = m;
       const tx = flip ? w - 1 - b[2] : b[2], px = Math.round(x + (tx - (flip ? w - 1 - ax : ax))*s), py = Math.round(y + (b[1] + 1 - ay)*s), r = Math.sin(k*Math.PI)*2.5*s;
       q.save(); q.globalCompositeOperation = 'lighter'; q.fillStyle = `rgba(255,240,255,${(Math.sin(k*Math.PI)*.9).toFixed(2)})`; q.fillRect(px - Math.round(r), py, Math.round(r*2) + 1, s); q.fillRect(px, py - Math.round(r), s, Math.round(r*2) + 1); q.restore(); } } });

@@ -44,7 +44,7 @@ export async function data(){
   { const now0 = Date.now; let g; Date.now = () => 1.7e12; try { g = G.newGuild(); } finally { Date.now = now0; }
     const r = Rg.rng(2981), name = Object.keys(g.heroes)[0], a = I.makeSetPiece(r, 40, 0, 'oath', 0), b = I.makeSetPiece(r, 40, 0, 'rime', 3);
     for (const x of [a, b]){ delete x.set.ty; delete x.cut; } g.stash = [a]; g.heroes[name].gear.trinket = b;
-    const before = JSON.stringify([a.power, a.affixes, b.power, b.affixes, a.kind]); g.saveVer = 5; SV.migrate(g);
+    const [a0, b0] = [a, b].map(x => I.lift12(JSON.parse(JSON.stringify(x)))), before = JSON.stringify([a0.power, a0.affixes, b0.power, b0.affixes, a0.kind]);      /* (lifted by 453's step, and nothing else) */ g.saveVer = 5; SV.migrate(g);
     if (a.set.ty !== 'front' || b.set.ty !== 'hunter' || a.cut !== 'plate' || b.cut) out.push(F('error', A, 'Migration 6 did not record the type and the cut on old set pieces.', 'src/sim/save.js MIGRATIONS[6]'));
     if (JSON.stringify([a.power, a.affixes, b.power, b.affixes, a.kind]) !== before) out.push(F('error', A, 'Migration 6 changed a number on an old set piece.', 'src/sim/save.js MIGRATIONS[6]')); }
   // tips and the page

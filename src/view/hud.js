@@ -89,7 +89,7 @@ import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { bondsSheet } from './bondsheet.js';
-import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
+import { learnWaits } from '../sim/learner.js'; import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, learnLine, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
 import { questSetAt } from '../sim/sets.js';
@@ -137,6 +137,7 @@ import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow, companyHere } from '../sim/life.js';
 import { talkCard } from './talkcard.js';
+import { restHeld } from './epicrest.js';
 import { drawMeter, FM, guildName, namer } from './fightmeter.js';      // the fight's meter (the owner, 14 Dec)
 import { METER } from '../sim/meter.js';
 import { SCENE_MEANS } from '../sim/scene.js';
@@ -238,6 +239,7 @@ import { finderSheet, finderHeroBlocks, MODE_LINE as FINDER_LINE, carryWithout }
 import { waitLineFinder, finderMode, setFinderMode, FINDER_MODES, pickHero, canCarryOn } from '../sim/finder.js';
 import { className } from '../sim/classes.js';
 import { stewardWanted, recruitTag, recruitFit } from '../sim/wanted.js';      // what the squads lack, at the tavern (the owner, 14 Dec)
+import { denCard, siteWord } from '../sim/misfit.js';      // something that does not belong, at the bottom of a low dungeon
 import { heldLine } from '../sim/refill.js';      // new tenants (iq-m5-188)
 import { openTale, taleLines, heardTales } from '../sim/tales.js';
 import { askFirst, asking, askCard } from './askfirst.js';      // one card that asks before a change hard to take back (iq-m5-406, the user)
@@ -271,8 +273,8 @@ function glueButtons(B){
     if (a && b && a !== b){ for (let j = i + 1; j < B.length && B[j].keep === b; j++) B[j].keep = a; }
     else if (a) B[i + 1].keep = a; else if (b) B[i].keep = b; else B[i].keep = B[i + 1].keep = 'btnRow' + i; }
   return B; }
-const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
-const RNAME = {com: 'COMMON', anc: 'ANCESTRAL', leg: 'LEGENDARY', epi: 'EPIC', rar: 'RARE', unc: 'UNCOMMON'};
+const RCOL = {com: '#bdb6cc', anc: '#ffcf5a', leg: '#f39a48', exa: '#f0708f', epi: '#d08af0', rar: '#6aaef4', unc: '#7fd06a'};
+const RNAME = {com: 'COMMON', anc: 'ANCESTRAL', leg: 'LEGENDARY', exa: 'EXALTED', epi: 'EPIC', rar: 'RARE', unc: 'UNCOMMON'};
 
 function panel(g, x, y, w, h, title){ nine(g, 'slate', x, y, w, h); sheetHead(g, x, y, w, title); }      // the head above the sheet, iron and brass (view/ironhead.js, 14 Dec)
 /* an item's full description: name, rarity, slot and power, every affix, and its unique power. Returns the next free line. */
@@ -567,7 +569,7 @@ export class Hud {
   get inRealm(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'realm' || m.back === 'realm') return true; return false; }
   ingest(run){
     for (const e of run.events){
-      if ((e.type === 'loot' || e.type === 'equip') && (e.drop.rar === 'anc' || e.drop.rar === 'leg' || e.drop.rar === 'epi')){
+      if ((e.type === 'loot' || e.type === 'equip') && (e.drop.rar === 'anc' || e.drop.rar === 'leg' || e.drop.rar === 'exa' || e.drop.rar === 'epi')){
         const h = run.heroes.find(q => q.id === (e.type === 'equip' ? e.id : e.who)); this.toast = {drop: e.drop, t: 0, who: h ? h.name : '', up: e.type === 'equip' ? e.n : 0}; }
       if (e.type === 'cast') this.seen.add(e.name);
       if (SEEN[e.type]){ this.seen.add(SEEN[e.type]); const bf = run.foes.find(q => q.bspec && q.alive && q.kit); if (bf) this.seen.add(bf.bspec.moves[SEENKEY[e.type]] || ''); }      // (a built boss's own name for the move)
@@ -791,7 +793,7 @@ export class Hud {
     const cy = y0 + 8 + cardH + 6 + QH, ch = this.raidNow(g, 4, cy, cw); this.headerB = Math.max(this.headerB, cy + ch);      /* (a raid on the hall under way: its WATCH here too) */
     // the meter under the map from entering to leaving, this fight's numbers while one is on, else the whole run's (view/fightmeter.js; the owner, 15 Dec: "the dps
     // heal etc should stay up for the entire dungeon"); never over the lair door's card
-    const meterOn = !!run.tal && !run.result && !(run.door && run.state === 'run' && !run.doorPick);      // (drawn after the banner, below)
+    const meterOn = !!run.tal && !run.result && !(run.door && run.state === 'run' && !(run.door.den ? run.denPick : run.doorPick));      // (drawn after the banner, below)
     // loot toast
     if (this.toast){ const dr = this.toast.drop, a = Math.min(1, (6 - this.toast.t) * 2);
       const nl = wrap(dr.name, cw - 35), dl = wrap(this.toast.up ? `${this.toast.who.toUpperCase()} EQUIPS  ·  +${this.toast.up < 9.95 ? this.toast.up : Math.round(this.toast.up)}%` : `${RNAME[dr.rar]}  ·  POWER ${dr.power}`, cw - 35);
@@ -818,19 +820,19 @@ export class Hud {
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
-    if (run.door && run.state === 'run' && !run.doorPick){ const D = run.door, w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), ask = this.doorAsk, ls = siteById(run.site), LB = ls ? lossNow(this.guild, ls) : 0, LW = ls ? lossNow(this.guild, ls, true) : 0;      /* (what a loss costs the guild's name, realm.js renownLoss) */
+    if (run.door && run.state === 'run' && !(run.door.den ? run.denPick : run.doorPick)){ const D = run.door, DN = D.den ? denCard(D) : null, HEAD = DN ? 'THE DEN' : 'THE LAIR DOOR',      /* (DN: something that does not belong, sim/misfit.js: the same card in its own words) */ w = Math.min(W - 24, 250), x = Math.round((W - w)/2), y = Math.round(H*.36), ask = this.doorAsk, ls = siteById(run.site), LB = ls ? lossNow(this.guild, ls) : 0, LW = ls ? lossNow(this.guild, ls, true) : 0;      /* (what a loss costs the guild's name, realm.js renownLoss) */
       if (ask){ this.deciding = true;
-        const Q = wrap(ask === 'in' ? `Go in now? The fight with ${run.bossName} begins at once.` : `Fall back now? You leave with part of the finds${LB ? ` and lose ${whole(LB)} renown` : ''}, and can come back later.`, w - 20), bw = Math.floor((w - 30)/2), by = y + 16 + Q.length*10;
-        panel(g, x, y, w, Q.length*10 + 40, 'THE LAIR DOOR'); Q.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM));
+        const Q = wrap(DN ? DN.ask[ask] : ask === 'in' ? `Go in now? The fight with ${run.bossName} begins at once.` : `Fall back now? You leave with part of the finds${LB ? ` and lose ${whole(LB)} renown` : ''}, and can come back later.`, w - 20), bw = Math.floor((w - 30)/2), by = y + 16 + Q.length*10;
+        panel(g, x, y, w, Q.length*10 + 40, HEAD); Q.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM));
         [['CONFIRM', () => { this.doorAsk = null; this.onDoor && this.onDoor(ask); }], ['NOT YET', () => { this.doorAsk = null; }]].forEach(([t, fn], i) => { const bx = x + 10 + i*(bw + 10);
           g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, 16); T(g, t, bx + bw/2, by + 4, i ? DIM : GOLD, 'center'); this.hits.unshift({x: bx, y: by - 2, w: bw, h: 20, fn}); }); }
       else {
-      const L = wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}.`, w - 20).concat(D.read ? wrap(`${D.read.who} reads it: ${D.read.name.replace(/^./, c => c.toLowerCase())}. ${D.read.line}`, w - 20) : []),      /* (Odrin's Reading the Master, sim/founders.js) */ S = wrap(`The Steward says: ${D.call.back ? 'fall back' : 'go in'}.`, w - 20), bw = Math.floor((w - 30)/2);
-      const SUB = {in: wrap(`Fight ${run.bossName} now${LW ? `; -${whole(LW)} renown if all are beaten down` : ''}`, bw), back: wrap(`Leave with part of the finds${LB ? ` and -${whole(LB)} renown` : ''}; come back later`, bw)}, sn = Math.max(SUB.in.length, SUB.back.length);
+      const L = DN ? DN.lines.flatMap(t => wrap(t, w - 20)) : wrap(`${run.bossName} waits beyond the door. The odds look ${D.call.word}.`, w - 20).concat(D.read ? wrap(`${D.read.who} reads it: ${D.read.name.replace(/^./, c => c.toLowerCase())}. ${D.read.line}`, w - 20) : []),      /* (Odrin's Reading the Master, sim/founders.js) */ S = wrap(`The Steward says: ${D.call.back ? DN ? 'leave it' : 'fall back' : 'go in'}.`, w - 20), bw = Math.floor((w - 30)/2);
+      const SUB = DN ? {in: wrap(DN.sub.in, bw), back: wrap(DN.sub.back, bw)} : {in: wrap(`Fight ${run.bossName} now${LW ? `; -${whole(LW)} renown if all are beaten down` : ''}`, bw), back: wrap(`Leave with part of the finds${LB ? ` and -${whole(LB)} renown` : ''}; come back later`, bw)}, sn = Math.max(SUB.in.length, SUB.back.length);
       const ll = wrap(`Goes ahead by itself in ${Math.max(0, Math.ceil(D.t))} s: the Steward's call`, w - 20);
       const by = y + 14 + (L.length + S.length)*10, ch = (L.length + S.length)*10 + 14 + 18 + sn*10 + 4 + ll.length*10 + 10;
-      panel(g, x, y, w, ch, 'THE LAIR DOOR'); L.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM)); S.forEach((l, i) => T(g, l, x + 10, y + 12 + (L.length + i)*10, GOLD));
-      [['in', 'GO IN'], ['back', 'FALL BACK']].forEach(([k, t], i) => { const bx = x + 10 + i*(bw + 10);      /* (both drawn alike: nothing looks chosen before the player chooses) */
+      panel(g, x, y, w, ch, HEAD); L.forEach((l, i) => T(g, l, x + 10, y + 12 + i*10, CREAM)); S.forEach((l, i) => T(g, l, x + 10, y + 12 + (L.length + i)*10, GOLD));
+      [['in', 'GO IN'], ['back', DN ? 'LEAVE IT' : 'FALL BACK']].forEach(([k, t], i) => { const bx = x + 10 + i*(bw + 10);      /* (both drawn alike: nothing looks chosen before the player chooses) */
         g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, 16); g.fillStyle = '#4a4460'; g.fillRect(bx, by, bw, 1); T(g, t, bx + bw/2, by + 4, CREAM, 'center');
         SUB[k].forEach((l, j) => T(g, l, bx + bw/2, by + 20 + j*10, FAINT, 'center'));
         this.hits.unshift({x: bx, y: by - 2, w: bw, h: 20 + sn*10, fn: () => { this.doorAsk = k; }}); });
@@ -1925,7 +1927,7 @@ export class Hud {
     { const it = this.sel && G.stash.find(q => q.uid === this.sel); if (it){ this.stashPiece(g, it, x, y, w, h); return; } if (this.sel) this.sel = null; this.keepMode = null; }
     let ly = y + 8; const nUp = upgradesWaiting(G), FM = fitMode(G);
     { const title = nUp ? `${nUp === 1 ? 'ONE UPGRADE' : nUp + ' UPGRADES'} WAITING` : G.stash.length ? 'NO UPGRADE WAITS' : 'THE STASH IS EMPTY';
-      const body = nUp ? ({all: 'The Steward gives them out before the next contract. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
+      const body = nUp ? ({all: 'The Steward gives them out each day to whoever is at home, and before anyone sets out. A tap on one gives it now.', empty: 'The Steward only fills empty slots: a tap on one gives it.', none: 'The Steward leaves gear to you: a tap on one gives it.'})[FM]
         : G.stash.length ? 'Nothing here betters what a hero wears. A tap on a piece keeps it for a hero, sells or salvages it.' : 'Whatever the Company and the squads bring home that nobody wears ends up here.';
       ly += headBox(this, g, x, ly, w, title, body, 'stash') + 5; }
     // the chips by slot, each with its count
@@ -1973,7 +1975,7 @@ export class Hud {
         this.hits.push({x: x + 10, y: by, w: w - 20, h: TH, tip: ok ? 'giveTo' : away ? 'riderSend' : 'stash', fn: act(() => {
           if (ok){ equipFrom(G, it.uid, target); this.sel = null; say(`${target} wears ${the(it.name)} from the next contract.`); return; }
           if (away){ const r = whyNoRider(G) || sendRider(G, [it.uid], 'you'); if (typeof r === 'string'){ say(r); return; } this.sel = null; say(`The Steward's rider takes ${the(it.name)} out to the Company.`); return; }
-          say(home ? `${target} can wear it from level ${levelFor(it.power)}: it waits in the stash.` : `${target} is ${SPOT_WORD[gearSpot(G, target)]}: the stash is at the hall.`); })}); }}); }
+          say(home ? `${target} can wear it from level ${levelFor(it.power, it.rar)}: it waits in the stash.` : `${target} is ${SPOT_WORD[gearSpot(G, target)]}: the stash is at the hall.`); })}); }}); }
     // the other things to do with it, a row of buttons that wraps
     { const L = [], kfl = kf ? 'CLEAR THE KEEP' : this.keepMode === it.uid ? 'KEEP FOR: TAP A HERO' : 'KEEP FOR A HERO';
       L.push([kfl, kf || this.keepMode === it.uid ? GOLD : CREAM, 'keepFor', act(() => { if (kf){ keepPiece(G, it.uid, null); this.keepMode = null; say(`${The(it.name)} is no longer kept for anyone.`); } else this.keepMode = this.keepMode === it.uid ? null : it.uid; })]);
@@ -1981,7 +1983,7 @@ export class Hud {
       const sp = sellPrice(it), sy = Object.entries(salvageYield(it)).map(([k, n]) => `${n} ${MATERIALS[k].split(' ')[1].toLowerCase()}`).join(', ');
       /* a fine piece asks first, sold or salvaged (iq-m5-406, the user: "any important changes always request"): rare or
          finer, a set piece, a unique, tempered, or with gems set in it; a plain piece goes at a tap as it always did */
-      const fine = ['rar', 'epi', 'leg', 'anc'].includes(it.rar) || !!it.set || !!it.unique || (it.temper || 0) > 0 || (it.sockets || []).some(Boolean);
+      const fine = ['rar', 'epi', 'exa', 'leg', 'anc'].includes(it.rar) || !!it.set || !!it.unique || (it.temper || 0) > 0 || (it.sockets || []).some(Boolean);
       const gems = (it.sockets || []).filter(Boolean).length, gone = `${The(it.name)} is gone for good${gems ? `, with the ${gems === 1 ? 'gem' : gems + ' gems'} set in it` : ''}.`;
       const ask = (o, fn) => fine ? () => askFirst(this, Object.assign({danger: true, act: fn}, o)) : fn;
       if (!it.locked){ L.push([`SELL · ${whole(sp)} G`, CREAM, 'sell', ask({title: `Sell ${the(it.name)}?`, lines: [`It sells for ${whole(sp)} gold.`, gone], yes: 'SELL'}, act(() => { sell(G, it.uid); this.sel = null; say(`Sold for ${whole(sp)} gold.`); }))]);
@@ -2217,7 +2219,7 @@ export class Hud {
       const known = (run.know[f.kit] || 0) > 0, info = bossInfo(f).concat(f.bspec && SIGS[f.bspec.sig] ? [[SIGS[f.bspec.sig].name.toUpperCase(), SIGS[f.bspec.sig].line]] : [])
         .concat(f.ltMove && LT_MOVES[f.ltMove.key] ? [[f.ltMove.name, LT_MOVES[f.ltMove.key].line]] : [])
         .concat(mechRows(f, mechKnown(this.guild, run.site)));      // a lieutenant's own move (iq-m5-056); its ways by grade once seen, here or before (sim/bossmech.js, iq-m5-226)
-      panel(g, x, y, w, Math.min(h, 60 + info.reduce((q, r) => q + 16 + wrap(r[2] || known ? r[1] : 'Not seen yet.', w - 20).length*10, 0)), f.lt ? 'LIEUTENANT' : 'DEATHMARK'); closeBtn();      // (sized to what it says, iq-m5-226)
+      panel(g, x, y, w, Math.min(h, 60 + info.reduce((q, r) => q + 16 + wrap(r[2] || known ? r[1] : 'Not seen yet.', w - 20).length*10, 0)), f.misfit ? 'DOES NOT BELONG' : f.lt ? 'LIEUTENANT' : 'DEATHMARK'); closeBtn();      // (sized to what it says, iq-m5-226)
       T(g, f.name.toUpperCase(), x + 10, y + 12, f.lt ? GOLD : '#ff8a6a');
       let ly = para(known ? `Met ${run.know[f.kit]} time${run.know[f.kit] > 1 ? 's' : ''} before: the party knows its moves.` : 'First meeting: moves are learned as they are seen.', x + 10, y + 24, w - 20, FAINT) + 6;
       for (const [nm, desc, sure] of info){ const seen = sure || known || this.seen.has(nm);      // (a master's way is listed only once seen: sure)
@@ -3017,7 +3019,7 @@ export class Hud {
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
     if (!T) return ['The Company is choosing its next stop.', null];
     if (T.phase === 'out'){ const SN = sightNow(G); if (SN) return [`The Company stops at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)]; }      // (a sight on the way: an hour or two there, sim/sights.js)
-    if (T.waits && s){ const W = bringWaits(G, T), n = W ? Math.max(1, Math.round(W.hours)) : 0; return [`The Company is camped at the mouth of ${s.name}${W ? `, waiting for ${W.names}  ·  about ${n} hour${n > 1 ? 's' : ''}` : ''}`, null]; }      // (447: the parties asked along, sim/bring.js)
+    if (T.waits && s){ const W = bringWaits(G, T) || learnWaits(G, T), n = W ? Math.max(1, Math.round(W.hours)) : 0; return [`The Company is camped at the mouth of ${s.name}${W ? `, waiting for ${W.names}  ·  about ${n} hour${n > 1 ? 's' : ''}` : ''}`, null]; }      // (447: the parties asked along, sim/bring.js)
     if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h${mountWords(G)}` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
@@ -3205,7 +3207,7 @@ export class Hud {
     // the fight's meter (view/fightmeter.js; a great beast's or a giant's fight, iq-m5-357 and 362, and every other fight since the
     // owner's ask of 14 Dec): DAMAGE (a beast's by the harm to it, as its prize is judged), HEALING, TOOK THE BLOWS, BY GUILD
     const BT = run.bt && run.bt.dealt ? run.bt : null;
-    if (run.tal && !run.result){ const MR = this._meterRunY, my = MR && MR.run === run ? Math.max(this.headerB + 4, MR.y) : this.headerB + 4, foot = partyY - (tick.length ? tick.length*10 + 8 : 0) - 4; this._meterRunY = {y: my, run};      /* (410: it moves down at once for a taller card and stays there for the run, so its rows never move a spot and back: the anti-flicker probe's "4" to "15", a dungeon) */
+    if (run.tal && !run.result && !restHeld(run)){ const MR = this._meterRunY, my = MR && MR.run === run ? Math.max(this.headerB + 4, MR.y) : this.headerB + 4, foot = partyY - (tick.length ? tick.length*10 + 8 : 0) - 4; this._meterRunY = {y: my, run};      /* (410: it moves down at once for a taller card and stays there for the run, so its rows never move a spot and back: the anti-flicker probe's "4" to "15", a dungeon) */
       this.meterBox = drawMeter(this, g, run, W - FM.w - 4, my, foot - my, {beast: BT ? BT.dealt : null}); }
     run.heroes.forEach((h, i) => { const x = 10 + (i % cols)*colw, y = partyY + 8 + Math.floor(i / cols)*24, bw = colw - 34;
       blit(g, 'sslot', x, y); drawPortrait(g, heroLayers(h), x + 1, y + 1, 2);      // the head at twice its size (iq-m5-082)
@@ -3579,7 +3581,7 @@ export class Hud {
           ['gem', 'Set a gem', gem ? `${gemName(gem)} goes in a free socket: ${gemShort(gem)}; it can come out again for free` : 'a gem from the pouch goes in a free socket', !(it.sockets || []).includes(null) ? (maxSockets(G, it) ? 'no free socket: cut one first' : 'only rare pieces and better take sockets') : !gem ? (G.gems.length ? 'no gem in the pouch fits it' : 'no gems in the pouch') : out ? `${e.who} is away` : null, 'socket'],
           ['reforge', 'Reforge an affix', (it.affixes || []).length ? 'a new bonus is rolled beside one of its own; you see both, and keep either' : 'no bonuses to roll again', whyNot(G, 'reforge', it, e.who, {ai: rfA}), 'recipe:reforge'],
           ['socket', 'Cut a socket', `sockets ${(it.sockets || []).length} to ${(it.sockets || []).length + 1} of ${maxSockets(G, it)}: room for one more gem`, whyNot(G, 'socket', it, e.who), 'recipe:socket'],
-          ['imprint', 'Imprint a power', pid ? `gains ${POWERS[pid][0]} and becomes legendary` : 'an epic piece gains a power the forge has learned', t < 3 ? 'needs a tier III forge' : it.rar !== 'epi' || it.unique || it.pw ? 'only an epic piece without a power' : !pid ? 'the Roll knows no power for it yet' : whyNot(G, 'imprint', it, e.who, {pid}), 'imprint']];
+          ['imprint', 'Imprint a power', pid ? `gains ${POWERS[pid][0]} and becomes legendary` : 'an epic or exalted piece gains a power the forge has learned', t < 3 ? 'needs a tier III forge' : it.rar !== 'epi' && it.rar !== 'exa' || it.unique || it.pw ? 'only an epic or exalted piece without a power' : !pid ? 'the Roll knows no power for it yet' : whyNot(G, 'imprint', it, e.who, {pid}), 'imprint']];
         if (it.slot === 'chest' && ((G.materials || {}).down || it.lining)) JOBS.push(['line', 'Ash-feather lining', it.lining ? 'lined already: a ward against fire' : `${DOWN.line} phoenix down sewn in: ${Math.round(DOWN.ward*100)}% less harm from fire`, whyNot(G, 'line', it, e.who), 'recipe:line']);      /* the phoenix's down (iq-m5-353) */
         if (it.set){ const arm = ['helm', 'chest', 'gloves', 'boots'].includes(it.slot), WTS = ['plate', 'leather', 'cloth'].filter(q => q !== it.kind), wn = !e.who && wantsPiece(G, it.set.id, it.set.p), wh2 = wn && G.heroes[wn];
           const wt = this.refitTo && this.refitTo.key === this.sel && WTS.includes(this.refitTo.wt) ? this.refitTo.wt : wh2 && cutFor(wh2) !== it.kind ? cutFor(wh2) : WTS[0], nn = renewFor(G, it);
@@ -3896,14 +3898,14 @@ export class Hud {
   siteSheet(g, x, y, w, h, closeBtn, para){
     const G = this.guild, s = siteById(this.modal.id), st = G.realm.sites[s.id] || {}, Gr = GRADES[s.grade], rum = st.state === 'rumour', T0 = G.realm.trip;
     const QS = rum ? null : qdSheet(G, s.id), qdTxt = QS ? `${QS.quest ? `For "${QS.quest}". ` : ''}${[QS.what, QS.how, QS.wait].filter(Boolean).join(' ')}` : '';      // a quest's own dungeon (sim/questdungeons.js, iq-m5-058)
-    const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), stir = rum ? null : stirLine(G, s), warn = stir ? reckon(G) : '', stirH = stir ? (wrap(stir, w - 20).length + wrap(warn, w - 20).length)*10 + 20 : 0, drag = rum ? null : lootLine(G, s.id), dragH = drag ? wrap(drag, w - 20).length*10 + 16 : 0, heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
+    const LX = 10 + textWidth('BEST DROP') + 8, held = rum ? null : heldLine(G, s), mis = rum ? null : siteWord(G, s), misH = mis ? wrap(mis, w - 20).length*10 + 16 : 0, tl = rum ? null : (t => t && taleLines(G, t))(openTale(G, s.id)), stir = rum ? null : stirLine(G, s), warn = stir ? reckon(G) : '', stirH = stir ? (wrap(stir, w - 20).length + wrap(warn, w - 20).length)*10 + 20 : 0, drag = rum ? null : lootLine(G, s.id), dragH = drag ? wrap(drag, w - 20).length*10 + 16 : 0, heldH = held ? wrap(held, w - LX - 10).length*10 + 1 : 0, taleH = tl ? wrap(tl.head, w - LX - 10).length*10 + 1 : 0;      // who holds it now and what is said of it (sim/refill.js, sim/tales.js, iq-m5-188)
     const AL = rum ? null : ashLines(G, s), ashH = AL ? 14 + wrap(AL.text, w - 20).length*10 + 4 : 0, ashDyn = s.dyn === 'cell' || s.dyn === 'hold';      /* the Cult's web (sim/ashcult.js, iq-m5-346) */
     const RL = rum ? null : riftLines(G, s), rtx = RL ? RL.conds.map(c => c.name).join(', ') + '. ' + RL.when + ' ' + RL.pays : '', riftH = RL ? 14 + wrap(rtx, w - 20).length*10 + 4 : 0;      // a Hollow Rift (M6.5)
     const sq = rum ? null : questSetAt(G, s.id), setHere = sq && setKnown(G, sq.id || sq) ? sq.id || sq : null;      // the set whose quest lies here: its showpiece (24 Dec)
     const LB = rum ? 0 : lossNow(G, s), LW = rum ? 0 : lossNow(G, s, true), ifLost = LW ? `${LB ? `-${whole(LB)} renown for falling back, ` : ''}-${whole(LW)} if all are beaten down` : `No renown: rank ${G.realm.rank} is safe`, lossH = rum ? 0 : wrap(ifLost, w - LX - 10).length*10 + 1;      /* what losing it costs, before going in (realm.js renownLoss) */
     const why = blocked(G, s), wards = !rum && graidOpen(G) && !!raidOf(GRAID_API, s.id), hAsk = stir ? hordeAsk(G) : null, hBack = stir && !hAsk && ((G.realm.raids || {}).mon || {}).stir && !((G.realm.raids || {}).plan) ? companyBack(G) : null, backH = hBack ? wrap(backWords(hBack), w - 28).length*10 + 44 : 0;
-    const inside = !!T0 && T0.site === s.id && T0.phase === 'delve', noBr = rum || why || inside ? null : bringWhy(G, s.id), brTx = rum || why || inside ? '' : noBr ? `Nobody else: ${noBr}` : bringNames(G, s.id) || `${roomFor(s) > 1 ? 'Up to two parties' : 'One party'} of friends or your own squads may come`, brH = brTx ? wrap(brTx, w - LX - 10).length*10 + 1 : 0, brBtn = brTx && !noBr;      /* who may go in beside the Company, always said (438, sim/bring.js) */
-    const high = rum ? 70 : 92 + stirH + dragH + lossH + riftH + ashH + brH + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28;
+    const inside = !!T0 && T0.site === s.id && T0.phase === 'delve', noBr = rum || why || inside ? null : bringWhy(G, s.id), brTx = rum || why || inside ? '' : noBr ? `Nobody else: ${noBr}` : [bringNames(G, s.id) || `${roomFor(s) > 1 ? 'Up to two parties' : 'One party'} of friends or your own squads may come`, learnLine(G, s.id)].filter(Boolean).join('; '), brH = brTx ? wrap(brTx, w - LX - 10).length*10 + 1 : 0, brBtn = brTx && !noBr;      /* who may go in beside the Company, always said (438, sim/bring.js) */
+    const high = rum ? 70 : 92 + stirH + dragH + misH + lossH + riftH + ashH + brH + heldH + taleH + (s.dyn && !s.quest && !ashDyn ? 24 : 0) + (QS ? 16 + wrap(qdTxt, w - 20).length*10 : 0) + wrap(s.blurb, w - 20).length*10 + (st.grown ? 21 : 0) + ((st.quietUntil || 0) > G.clock ? 11 : 0) + 30 + 60 + 28;
     /* the page's buttons, a thumb's height between them (432); one under another while the page fits the screen, else two abreast (438: with a stirring dungeon's and INVITE together they ran under the page's foot) */
     const nB = rum ? 0 : [!why, brBtn, wards, setHere, stir, hAsk, true].filter(Boolean).length, tall = (why ? 24 : 6) + 38*(nB - 1) + 20 + backH, ph = Math.min(h, rum ? 70 : high + tall - 26);
     panel(g, x, y, w, ph, rum ? 'RUMOURED SITE' : s.name.toUpperCase()); closeBtn();
@@ -3913,6 +3915,7 @@ export class Hud {
     this.tipHit(x + 8, ly - 2, w - 16, wrap(s.blurb, w - 20).length*10 + 2, 'site:' + s.id); ly = para(s.blurb, x + 10, ly, w - 20, CREAM) + 6;
     if (stir){ this.tipT(g, 'STIRRING', x + 10, ly, RED, 'left', 'monStir'); ly += 11; this.tipHit(x + 8, ly - 2, w - 16, stirH - 14, 'monStir'); ly = para(stir, x + 10, ly, w - 20, '#ff9a8a') + 4; ly = para(warn, x + 10, ly, w - 20, hAsk ? '#ffb070' : '#c8d0dc') + 4; }      /* its monsters gathering for a march on the hall (sim/monraid.js) */
     if (drag){ this.tipT(g, 'DRAGGED OFF', x + 10, ly, GOLD, 'left', 'hordeLoot'); ly += 11; this.tipHit(x + 8, ly - 2, w - 16, dragH - 14, 'hordeLoot'); ly = para(drag, x + 10, ly, w - 20, '#ffd890') + 4; }      /* the guild's own pieces lying in there (sim/lostraid.js) */
+    if (mis){ this.tipT(g, 'DOES NOT BELONG', x + 10, ly, '#ffb070', 'left', 'misfit'); ly += 11; this.tipHit(x + 8, ly - 2, w - 16, misH - 14, 'misfit'); ly = para(mis, x + 10, ly, w - 20, '#ffd8b0') + 4; }      /* (sim/misfit.js) */
     if (QS){ this.tipT(g, QS.title, x + 10, ly, GOLD, 'left', 'questdungeon:' + QS.kind); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(qdTxt, w - 20).length*10 + 2, 'questdungeon:' + QS.kind); ly = para(qdTxt, x + 10, ly, w - 20, '#ffd890') + 4; }
     if (RL){ this.tipT(g, RL.title, x + 10, ly, '#d8b0ff', 'left', RL.title.includes('HARDEST') ? 'riftHard' : 'rift'); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(rtx, w - 20).length*10 + 2, 'rift'); ly = para(rtx, x + 10, ly, w - 20, '#e6d4ff') + 4; }
     if (AL){ this.tipT(g, AL.title, x + 10, ly, '#ff9a6a', 'left', AL.tip); ly += 12; this.tipHit(x + 8, ly - 2, w - 16, wrap(AL.text, w - 20).length*10 + 2, AL.tip); ly = para(AL.text, x + 10, ly, w - 20, '#ffc8a8') + 4; }
@@ -4043,7 +4046,7 @@ export class Hud {
     const info = f.cast ? wrap(f.cast.name + (f.cast.inter ? '  (interrupt!)' : ''), cw - 16) : wrap(`${Math.round(v*100)}%` + (adds ? `  ·  ${adds} servant${adds > 1 ? 's' : ''}` : ''), cw - 16 - (nameRow ? 0 : sw + 8));
     const infoRow = !nameRow && !f.cast && textWidth(info[info.length - 1]) + sw + 8 <= cw - 16, own = !nameRow && !infoRow;
     const ph = 22 + nm.length*10 + 9 + info.length*10 + (own ? 10 : 0) + (f.cast ? 6 : 0);
-    panel(g, 4, y0 + 8, cw, ph, f.lt ? 'LIEUTENANT' : 'DEATHMARK');
+    panel(g, 4, y0 + 8, cw, ph, f.misfit ? 'DOES NOT BELONG' : f.lt ? 'LIEUTENANT' : 'DEATHMARK');
     let yy = y0 + 17; nm.forEach((l, i) => T(g, l, 12, yy + i*10, f.lt ? GOLD : '#ff8a6a')); if (nameRow) T(g, status, 4 + cw - 8, yy + (nm.length - 1)*10, sCol, 'right'); yy += nm.length*10 + 1;
     const bx = 12, by = yy, w = cw - 16;
     g.fillStyle = '#0e1013'; g.fillRect(bx - 1, by - 1, w + 2, 7); g.fillStyle = '#3a1418'; g.fillRect(bx, by, w, 5);
@@ -4093,7 +4096,7 @@ export class Hud {
     const w = W - 32, x = 16, iw = w - 24;
     const sums = haulSums(R.haul || []);
     const ups = Object.entries(R.grow || {}).map(([n, q]) => { const p = (run.guildStart && run.guildStart.party || []).find(z => z.name === n); return p && q.lv > p.lv ? `${n.split(' ')[0]} ${q.lv}` : null; }).filter(Boolean);
-    const head = [...wrap(`Depth ${R.floors}  ·  ${R.slain} slain  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
+    const head = [...wrap(`Depth ${R.floors}  ·  ${R.slain} slain${R.gave ? `, ${R.gave} gave way` : ''}  ·  ${mmss(R.time)}`, iw).map(t => [t, DIM, 'contract']),
       ...wrap(`+${whole(R.gold)} gold to the coffers${R.renown ? `  ·  ${R.renown > 0 ? '+' : '-'}${whole(Math.abs(R.renown))} renown` : ''}${sums.gold ? `  ·  +${whole(sums.gold)} gold from sales` : ''}`, iw).map(t => [t, GOLD, 'gold']),
       ...(sums.matLine ? wrap(`Salvage: ${sums.matLine}`, iw).map(t => [t, CREAM, 'haul']) : []),
       ...(ups.length ? wrap(`Level up: ${ups.join('  ·  ')}`, iw).map(t => [t, GREEN, 'level']) : []),      /* (one compact row of names and new levels, the owner, 12 Dec) */

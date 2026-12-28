@@ -16,7 +16,7 @@ export const noteFate = (it, how, info) => { if (it) FATES.set(sig(it), Object.a
    so its row said the guild no longer had it while its hero stood there in it (Alastair's photo, 27 Dec) */
 export const NAMED = new Map();
 const asNow = it => (it && NAMED.get(sig(it))) || it;
-export const RANK = {anc: 0, leg: 1, epi: 2, rar: 3, unc: 4, com: 5};
+export const RANK = {anc: 0, leg: 1, exa: 2, epi: 3, rar: 4, unc: 5, com: 6};
 /* a piece's light copy for the record (what its card needs) */
 export function lite(it){ if (!it) return null; const o = {name: it.name, rar: it.rar, slot: it.slot, kind: it.kind, ic: it.ic, power: it.power, affixes: (it.affixes || []).map(a => Object.assign({}, a))};
   for (const k of ['base', 'unique', 'temper']) if (it[k] != null) o[k] = it[k]; if (it.pw) o.pw = Object.assign({}, it.pw); if (it.sockets) o.sockets = it.sockets.map(q => q && Object.assign({}, q)); return o; }

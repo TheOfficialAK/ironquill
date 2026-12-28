@@ -65,7 +65,7 @@ export function buyPiece(g, id, how, into){ const why = whyNotPiece(g, id, how);
   if (how === 'runner'){ sendGoods(g, MAKERS_AT, {items: [it], what: [P.name]}, 'runner'); return {ok: true, text: `${P.name} is made, and a Wealdkin runner sets out with it for the hall.`, it}; }
   if (into) into(it); return {ok: true, text: `${MAKERS[P.maker].name} hands over ${P.name}. It goes into the Company's pack.`, it}; }
 /* leaf-runes: one maker's enchantment set into a hero's own worn piece that has no power of its own (in person, at the top step, one a hero) */
-export const runeSlots = (g, name) => { const h = g.heroes[name]; if (!h) return []; return ['weapon', 'chest', 'offhand', 'helm', 'gloves', 'boots'].filter(sl => { const it = h.gear[sl]; return it && !it.pw && !it.unique && ['epi', 'leg', 'anc'].includes(it.rar); }); };
+export const runeSlots = (g, name) => { const h = g.heroes[name]; if (!h) return []; return ['weapon', 'chest', 'offhand', 'helm', 'gloves', 'boots'].filter(sl => { const it = h.gear[sl]; return it && !it.pw && !it.unique && ['epi', 'exa', 'leg', 'anc'].includes(it.rar); }); };
 const RUNE_SLOT = {sing: ['weapon'], unseen: ['chest', 'helm', 'boots'], thorns: ['chest', 'helm', 'gloves'], lightbane: ['weapon'], quiet: ['weapon', 'offhand'], glow: ['chest', 'gloves', 'offhand']};
 export function whyNotRune(g, name, pw, slot){ const h = g.heroes[name]; if (!h) return 'That hero is gone.'; if (!MAKER_POWERS[pw]) return 'There is no such rune.';
   if (!reachedLarkspire(g)) return 'Nobody of the guild has walked to Larkspire yet.';

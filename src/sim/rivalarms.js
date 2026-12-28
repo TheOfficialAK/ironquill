@@ -6,7 +6,8 @@
    Its power acts only against that guild: blows on its heroes land harder and theirs land softer (sim/armouryfx.js
    'vsGuild'), so it never moves the contract band.
    State: each rival q.arms = {kind, slot, name, taken: day | null}. Imports only data and items. */
-import { makeRenowned } from './items.js';
+import { makeRenowned, rescaleAffixes } from './items.js';
+import { RANK_K } from './realm.js';
 import { rng, hashSeed } from './rng.js';
 import { ARMS_V } from './uniquedata.js';
 export const ARMS = {n: 6, take: .5, v: ARMS_V};
@@ -23,6 +24,6 @@ export function armsDay(g){ const L = (g.realm && g.realm.rivals && g.realm.riva
 /* a won raid on their hall: their arms, half the time, by the raid's own hash; the piece or null */
 export function takeArms(g, q, lv, seed){ if (!q || !q.arms || q.arms.taken != null) return null; if ((hashSeed(seed >>> 0, 'arms', q.id) % 1000)/1000 >= ARMS.take) return null;
   const A = q.arms, it = makeRenowned(rng(hashSeed(seed >>> 0, 'armspc', q.id)), lv, 0, {name: A.name, slot: A.slot, kind: A.kind, base: A.base, sure: 'dmg'}, {arms: {gid: q.id, cols: (q.banner && q.banner.cols) || null}});
-  it.rar = 'leg'; it.pw = {id: 'u_arms', v: ARMS.v}; A.taken = g.clock || 0; return it; }
+  rescaleAffixes(it, Math.round(it.power*RANK_K.leg/RANK_K.epi)); it.power = Math.round(it.power*RANK_K.leg/RANK_K.epi); it.rar = 'leg'; it.pw = {id: 'u_arms', v: ARMS.v}; A.taken = g.clock || 0; return it; }
 /* a raid of theirs that won: their arms back home, if they were among what the raiders carried off */
 export function armsHome(g, q, items){ if (!q || !q.arms) return false; const it = (items || []).find(x => x && x.arms && x.arms.gid === q.id); if (!it) return false; q.arms.taken = null; return true; }

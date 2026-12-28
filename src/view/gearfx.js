@@ -9,7 +9,7 @@ import { spr, META } from '../gfx/draw.js';
 const TAU = Math.PI*2;
 const rgba = (c, a) => `rgba(${c},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
 const ease = k => 1 - (1 - k)*(1 - k);
-const TRAIL = {com: '225,228,236', unc: '235,240,250', rar: '170,215,255', epi: '220,170,255', leg: '255,205,120', anc: '255,140,100'};
+const TRAIL = {com: '225,228,236', unc: '235,240,250', rar: '170,215,255', epi: '220,170,255', exa: '255,150,175', leg: '255,205,120', anc: '255,140,100'};
 /* how a unit swings: from its weapon, else from what it is */
 function styleOf(e){
   const w = e.gear && e.gear.weapon;

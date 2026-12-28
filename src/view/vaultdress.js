@@ -26,7 +26,7 @@ import { dayNo } from '../sim/realm.js';
 /* the caps by the treasure room's level, 0 (a store room) to 5 (the deep vault) */
 export const VAULT_LOG = globalThis.__IQ_VAULT = globalThis.__IQ_VAULT || {};      /* where the door went, for the shots */
 export const VD = {bars: [0, 3, 6, 12, 20, 30], racks: [0, 0, 1, 2, 2, 3], show: [0, 1, 2, 3, 4, 5], banners: [0, 0, 2, 2, 4, 4], units: [8, 16, 36, 60, 72, 80], pallets: [6, 10, 14, 18, 24, 30], mound: 11, pile: 5, moundMax: 15, pileMax: 10, coffers: [0, 2, 4, 6, 9, 12], chests: [2, 3, 4, 6, 8, 10], stands: [1, 2, 2, 3, 4, 5], spoils: [1, 1, 2, 2, 3, 3], share: .42, stashPer: 6, spoilDays: 56};
-const RAR = {rar: 0, epi: 1, leg: 2, anc: 3};
+const RAR = {rar: 0, epi: 1, exa: 1, leg: 2, anc: 3};
 const kindOf = it => it.slot === 'weapon' ? 0 : it.slot === 'offhand' ? (/shield|buckler|kite|tower|heater/i.test(it.kind || it.name || '') ? 2 : 0) : /amulet|ring|trinket/.test(it.slot) ? 3 : 1;
 const pieceV = it => kindOf(it) | ((RAR[it.rar] || 0) << 2);
 /* the open gold in coin units (more gold, more coin: never fewer for more), the tier's cap */

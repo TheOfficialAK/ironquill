@@ -95,7 +95,7 @@ const STEP = {stone: ['bandpass', 1900, 2.5, .05, .5], cobble: ['bandpass', 1300
 export const GROUNDS = Object.keys(STEP);
 const BLADE = {slash: [3600, 900, .14, 1], stab: [4200, 1800, .08, .8], over: [2400, 500, .2, 1.2], dual: [4000, 1400, .09, .8], smash: [900, 160, .22, 1.3], bash: [1400, 400, .1, 1.1], bite: [1800, 700, .1, .9], claw: [2600, 1000, .1, .8], roar: [500, 220, .5, 1.1]};
 export const BLOWS = Object.keys(BLADE);
-const RAR = {rar: [[0, 7], .5], epi: [[0, 4, 7], .6], leg: [[0, 4, 7, 12], .75], anc: [[0, 3, 7, 10, 14], .8]};
+const RAR = {rar: [[0, 7], .5], epi: [[0, 4, 7], .6], exa: [[0, 5, 9, 12], .68], leg: [[0, 4, 7, 12], .75], anc: [[0, 3, 7, 10, 14], .8]};
 
 export const FX = {
   blow: (G, out, t, v, o) => { const B = BLADE[o.style] || BLADE.slash; const n = burst(G, out, t, v*.6*B[3], 'bandpass', B[0], 1.1, B[2], B[1]);

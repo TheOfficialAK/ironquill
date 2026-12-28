@@ -299,7 +299,7 @@ function joinFight(run, M, A, dt){
 /* a race: for the nearest chest (or a rare find lying loose), contested or not by the Charter */
 function startRace(run, M, A, heroes, s0){
   const at = [s0.x, s0.y], p = A.cache(at), pOk = p && Math.hypot(p.x - at[0], p.y - at[1]) < MEET.raceReach ? p : null;
-  const dr = pOk ? null : (run.drops || []).filter(q => !q.taken && ['rar', 'epi', 'leg', 'anc'].includes(q.rar) && Math.hypot(q.x - at[0], q.y - at[1]) < 9).sort((a, b) => Math.hypot(a.x - at[0], a.y - at[1]) - Math.hypot(b.x - at[0], b.y - at[1]))[0];
+  const dr = pOk ? null : (run.drops || []).filter(q => !q.taken && ['rar', 'epi', 'exa', 'leg', 'anc'].includes(q.rar) && Math.hypot(q.x - at[0], q.y - at[1]) < 9).sort((a, b) => Math.hypot(a.x - at[0], a.y - at[1]) - Math.hypot(b.x - at[0], b.y - at[1]))[0];
   if (!pOk && !dr){ M.raced = null; A.log(`There is nothing close worth a race. ${M.They} push${M.plural ? '' : 'es'} on.`); M.mode = {k: 'talk', t: 0, dur: 1.2, what: 'race'}; return; }
   const tmp = (run.charter || {}).temperament || 'Steady', contest = tmp === 'Bold' ? true : tmp === 'Careful' ? false : run.mtr() < .5;
   const D = M.mode = {k: 'race', t: 0, p: pOk, dr, contest, hero: null};

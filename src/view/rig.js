@@ -23,7 +23,8 @@ import { backLayers, sideName } from './backs.js';
 import { DEPTH, lit } from '../gfx/depth.js';
 import { shadeCanvas } from '../gfx/shade.js';
 import { bodyOf, bendBody, bendHem, shadeUnder } from './onebody.js';      // a monster's body bent, never cut (423's photos)
-import { PixelLru } from '../gfx/lru.js';
+import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
+import { onRest } from './memtrim.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
 import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, ONCE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
@@ -533,7 +534,19 @@ function legPages(L, sh){ const Q = L.pageQ || (L.pageQ = []); Q.push(sh);
 export const LEG_SPAGES = 6;
 function legSPages(L, sh){ const Q = L.lpageQ || (L.lpageQ = []); Q.push(sh);
   while (Q.length > LEG_SPAGES){ const old = Q.shift(); for (const k of old.keys) L.legO.delete(k); old.keys = []; if (L.lpages[old.pk] === old) delete L.lpages[old.pk]; retire(L, old.c); } }
+/* the pages of legs of a look nobody has walked with for a few seconds let go (453: the most of what the figures held in
+   another guild's hall at night, 38 MB, its people long at their posts or in the shelter): the same legs painted again as
+   it walks on. Its body, its frames and its shadow stay (view/memtrim.js onRest, once a second) */
+const LEG_REST = 10;
+function restLegs(){ let px = 0;
+  for (const E of LOOKS.map.values()){ const L = E && E.v; if (!L || !(L.pageQ || L.lpageQ) || LRU_CLOCK.t - L.legT < LEG_REST) continue;
+    for (const Q of [L.pageQ, L.lpageQ]) if (Q) for (const sh of Q){ const n = sh.c.width*sh.c.height; px += n; addPx(L, -n); freeC(sh.c); }
+    L.pages = L.lpages = L.pageQ = L.lpageQ = L.legC = L.legO = null; }
+  if (px) for (const s of LPS) if (s.lp && s.lp.some(l => !l.c.width)){ s.lp = null; s.lpK = null; LPS.delete(s); }      // (a figure keeping the last pair it drew asks for its pair anew)
+  return px; }
+onRest('legs', restLegs);
 function legPair(L, view, flip, a, b, st, now, force){
+  L.legT = LRU_CLOCK.t;
   const M = L.legC || (L.legC = new Map()), key = (((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*262144 + legCode(a[0], a[1], st))*262144 + legCode(b[0], b[1], st);      // (a number: no string made a draw)
   let c = LEGPAIR.once === 2 ? undefined : M.get(key); if (c !== undefined) return c;
   /* a pair asked for the first time is drawn as its two legs (iq-m5-340): a striding foot's place changes by the pixel, so
@@ -589,6 +602,7 @@ function legPaint(q, sx, p, flip, w, h, h0, at, X0, Y0, st, whole, one){
   q.restore(); }
 }
 function legOf(L, view, flip, which, dx, dy, st, now, force){
+  L.legT = LRU_CLOCK.t;
   const M = L.legO || (L.legO = new Map()), key = ((((view === 'back' ? 2 : 0) + (flip ? 1 : 0))*2 + (which === 'la' ? 0 : 1)))*1e6 + legCode(dx, dy, st);
   let c = M.get(key); if (c !== undefined) return c;
   const S = L.sets[(view === 'back' && L.B ? 'b' : 'f') + (flip ? '1' : '0')], p = S && S[which]; if (!p){ M.set(key, null); return null; }

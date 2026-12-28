@@ -45,6 +45,9 @@ export function paintedSheet(img, META){
     for (const [n, k] of Object.entries(TABLE_LOWER)){ const m = META[n]; if (!m || m[6]) continue; const [sx, sy, w, h] = m; q.drawImage(img, sx, sy, w, h, x, 0, w, h);
       const D = q.getImageData(x, 0, w, h), L = lowerRows(D.data, w, h, k); if (L !== D.data){ D.data.set(L); q.putImageData(D, x, 0); }
       META[n] = [x, 0, w, h, m[4], m[5], 2]; x += w + 1; c.spare = Math.max(c.spare, h + 1); }
+    for (const k of ['sring', 'bring']){ const m = META[k + '_epi']; if (m && !m[6]){ const [sx, sy, w, h] = m; q.drawImage(img, sx, sy, w, h, x, 0, w, h); const D = q.getImageData(x, 0, w, h), d = D.data, R = [[82, 28, 52], [168, 58, 94], [240, 112, 143], [255, 214, 222]];      /* an exalted piece's rings, small and large: the epic ones in rose (453) */
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3]){ const l = (d[i]*.3 + d[i + 1]*.59 + d[i + 2]*.11)/255, C = R[Math.min(3, Math.floor(l*4.6))]; d[i] = C[0]; d[i + 1] = C[1]; d[i + 2] = C[2]; }
+      q.putImageData(D, x, 0); META[k + '_exa'] = [x, 0, w, h, m[4], m[5], 2]; x += w + 1; c.spare = Math.max(c.spare, h + 1); } }
     c.complete = true;      /* (read as a loaded page by all that light or read a sprite: gfx/depth.js, view/gearart.js) */
     return c; } catch (e){ return null; }
 }

@@ -14,7 +14,13 @@
 
    A map hands an adapter A: {d (the grid), gate [x, y] (the entrance), inward [x, y] (towards the place's heart), from [a, b] (steps in from the gate, else LEAVE.from), has(w) (still on the map), remove(w), prep(w) (break off what
    they are doing), inView(x, y) (on screen; off it a walker is simply where it is going, as the town's own rule), speed}.
-   The map calls leaveTick(map, A, dt) once a tick and skips its own steps for walkers with w.leave. */
+   The map calls leaveTick(map, A, dt) once a tick and skips its own steps for walkers with w.leave.
+
+   A.road (a guild's hall, view/hallmap.js; Alastair, 27 Dec: "walk all the way from the end. not just appear near the
+   gates"): the whole road from its far end to the gate, running on past the map's foot, always out of the picture before
+   it ends. A group with it is somewhere on that road from the first: just out of the picture as it starts up it, and one
+   going walks on down it till nothing of the way left is in the picture. Nobody first shows, fades or is put anywhere in
+   sight, no cap cuts the walk and nobody runs it. */
 import { leaveLine } from '../sim/talkbank.js';
 import { findPath } from '../sim/path.js';
 const WAY = {ground: true, cap: 16000};      /* (the lanes and the road before the grass: sim/path.js GROUND) */
@@ -60,6 +66,8 @@ export const LEAVE = {
   lane: .55,        // tiles either side of the road's middle for the two abreast
   squadSpace: 2.5,  // tiles of road between one squad's last rank and the next squad's first
   outLeave: 6,      // s at most a leaver walks on down the road before fading (the whole tail stays inside cap)
+  whole: 180,       // s past cap a group on a whole road (A.road) may still be walking out of the picture
+  unseen: 6,        // tiles before the gate they start when none of a whole road is in the picture
 };
 /* what the card says (main.js townDoing, hallDoing; view/campmap.js) */
 export const LEAVE_WORDS = {
@@ -104,8 +112,11 @@ export function gatherAt(d, gate, n, key, inward, from){
 }
 
 /* the marching order: the front first, then the rest, the healers and the wounded in the middle, the ranged at the back */
-function rankOf(w){ if (w.hurt) return 2.5; const c = w.cls; if (!c) return 1; if (isTank(c)) return 0; if (isFront(c)) return .5; if (isRanged(c)) return 3; if (isHealer(c)) return 2; return 1; }
+function rankOf(w){ if (w.animal) return 4; if (w.hurt) return 2.5; const c = w.cls; if (!c) return 1; if (isTank(c)) return 0; if (isFront(c)) return .5; if (isRanged(c)) return 3; if (isHealer(c)) return 2; return 1; }
 export function marchOrder(ws){ return ws.slice().sort((a, b) => rankOf(a) - rankOf(b) || String(a.name || a.id).localeCompare(String(b.name || b.id))); }
+
+/* is any of a way in the picture? */
+const sees = (P, inView) => { if (!P || !P.length) return false; for (let i = 0; i < P.length; i += 2) if (inView(P[i][0], P[i][1])) return true; const e = P[P.length - 1]; return inView(e[0], e[1]); };
 
 /* a map's adapter's looked-at test: drawn within LEAVE.seen */
 export const looking = map => !!(map && map.seenT && (typeof performance !== 'undefined' ? performance.now() : Date.now()) - map.seenT < LEAVE.seen*1000);
@@ -115,7 +126,7 @@ export function beginLeave(map, A, ws, o){
   o = o || {}; ws = ws.filter(Boolean); if (!ws.length) return true;
   if (!LEAVE.on || !looking(map)) return false;
   const list = map._leave || (map._leave = []);
-  const order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, A.key, A.inward, A.from), grp = {kind: 'leave', id: o.id || 'g' + list.length, who: o.who || '', members: order, t: 0, phase: 'gather', G, holdFor: LEAVE.hold[0] + Math.random()*(LEAVE.hold[1] - LEAVE.hold[0]) + Math.max(0, o.delay || 0), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
+  const order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, A.key, A.inward, A.from), grp = {kind: 'leave', id: o.id || 'g' + list.length, who: o.who || '', words: o.words || null, members: order, t: 0, phase: 'gather', G, holdFor: LEAVE.hold[0] + Math.random()*(LEAVE.hold[1] - LEAVE.hold[0]) + Math.max(0, o.delay || 0), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
   // the places: the first of the file nearest the gate, never one another group gathering there now holds (iq-m5-336g:
   // the Company and the guild's other heroes leaving the Quarter at once were sent to the same cells and shoved each
   // other off them)
@@ -124,6 +135,7 @@ export function beginLeave(map, A, ws, o){
   order.forEach((w, k) => { const prev = w.leave; if (prev && prev.grp && prev.grp !== grp) drop(prev.grp, w);
     try { A.prep && A.prep(w); } catch (e) {}
     w.leave = {grp, k, slot: slots[k % slots.length], state: 'go', words: LEAVE_WORDS.break}; w.path = null; w.wait = 0; w.task = null; w.next = null; w.dance = 0; if (w.anim){ w.anim.work = null; w.anim.atk = 0; } });
+  if (A.road) for (const w of order) if (w.y > A.gate[1] + 1){ const L = w.leave; L.state = 'road'; L.words = LEAVE_WORDS.out; w.path = A.road.filter(q => q[1] > w.y).reverse(); }      // (still coming up the road: they turn back down it)
   grp.pace = Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk));      // (after breaking off: a carried hero is on their feet now, helped along)
   if (A.own){ grp.A = A; G.road = G.beyond = null; }      /* (a way out that is not the place's gate, view/footlife.js: gone at its end, no road beyond) */
   if (!list.length) map._leaveAt = 0;      /* (nobody was on the way: the last tick's time is an older group's, and the next to go would read as unseen and vanish) */
@@ -133,14 +145,16 @@ export function beginLeave(map, A, ws, o){
 }
 /* a group comes in by the entrance (the members just made at the gate): in, a moment gathered, then their own way.
    o.delay: seconds before its first comes through (the squads coming home at once, one after another: LEAVE.groupGap);
-   its places are a little further in than the leavers' (LEAVE.inFrom) and never those another group stands on */
+   its places are a little further in than the leavers' (LEAVE.inFrom) and never those another group stands on.
+   o.keep: they are out on the road already (wanted back on their way out): up it again from where they are */
 export function beginArrive(map, A, ws, o){
   o = o || {}; ws = ws.filter(Boolean); if (!LEAVE.on || !ws.length || !looking(map)) return false;      /* (one alone walks in up the road too, 15 Dec) */
   const list = map._leave || (map._leave = []), order = marchOrder(ws), G = gatherAt(A.d, A.gate, order.length, (A.key || '') + 'in', A.inward, LEAVE.inFrom);
-  const grp = {kind: 'arrive', id: o.id || 'a' + list.length, who: o.who || '', members: order, t: 0, phase: 'in', G, holdFor: LEAVE.arriveHold[0] + Math.random()*(LEAVE.arriveHold[1] - LEAVE.arriveHold[0]), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
+  const grp = {kind: 'arrive', id: o.id || 'a' + list.length, who: o.who || '', words: o.words || null, members: order, t: 0, phase: 'in', G, holdFor: LEAVE.arriveHold[0] + Math.random()*(LEAVE.arriveHold[1] - LEAVE.arriveHold[0]), pace: Math.min(...order.map(w => w.hurt ? LEAVE.hurt : LEAVE.walk))};
   const held = new Set(); for (const q of list) if (q.G === G && q.phase === 'in') for (const m of q.members) if (m.leave && m.leave.slot) held.add(m.leave.slot[0] + ',' + m.leave.slot[1]);
   const all = G.slots.slice().sort((a, b) => Math.hypot(a[0] - G.gate[0], a[1] - G.gate[1]) - Math.hypot(b[0] - G.gate[0], b[1] - G.gate[1])), open = all.filter(q => !held.has(q[0] + ',' + q[1])), slots = open.length >= order.length ? open : all;
   const gap = Math.max(LEAVE.gapMin, Math.min(LEAVE.gap, LEAVE.file/Math.max(1, order.length))), inView = A.inView || (() => true), d0 = Math.max(0, o.delay || 0);
+  if (A.road) return wholeIn(map, A, grp, slots, inView, d0, o.keep);
   let R = roadIn(A, G, grp.pace); if (R){ const k = R.findIndex(q => inView(q[0], q[1])); if (k > 1) R = R.slice(k - 1); if (R.length < 2) R = null; }      // (the stretch out of sight is not walked: they come into sight on it)
   const B = R ? null : beyond(A, G), from = R ? R[0] : B || G.gate;
   if (R){      // up the road two abreast in ranks LEAVE.column apart: the first squad home already on the road, the next after the last's tail at LEAVE.squadSpace (one procession, never a crowd on one spot, 15 Dec)
@@ -156,6 +170,20 @@ export function beginArrive(map, A, ws, o){
   if (!list.length) map._leaveAt = 0;
   list.push(grp); return true;
 }
+/* a group on its way up the whole road (A.road), two abreast: its first just out of the picture, or behind the last of those
+   already coming, the rest in their ranks behind on the road itself */
+function wholeIn(map, A, grp, slots, inView, d0, keep){
+  const list = map._leave, R = A.road, L = wayLen(R), order = grp.members, k = R.findIndex(q => inView(q[0], q[1])), pace = grp.pace;
+  let s0 = (k < 0 ? L - LEAVE.unseen : wayLen(R.slice(0, Math.max(1, k)))) - d0*pace, low = L;
+  for (const q of list) if (q.kind === 'arrive' && q.whole) for (const w of q.members) if (w.leave && w.leave.to) s0 = Math.min(s0, L - toGate(w) - LEAVE.squadSpace);
+  order.forEach((w, i) => { const lane = order.length > 1 ? (i % 2 ? 1 : -1)*LEAVE.lane : 0, pos = keep ? L - R.reduce((b, q, n) => { const e = Math.hypot(q[0] - w.x, q[1] - w.y); return e < b.e ? {e, l: wayLen(R.slice(n))} : b; }, {e: 1e9, l: 0}).l : s0 - ((i/2) | 0)*LEAVE.column, P = along(A.d, R, Math.max(0, pos), lane);
+    if (!keep){ w.x = w.px = P[0][0]; w.y = w.py = P[0][1]; } low = Math.min(low, pos);
+    w.fadeK = null; w.leave = {grp, k: i, slot: slots[i % slots.length], state: 'wait', words: LEAVE_WORDS.road, at: Math.max(0, -pos)/pace, road: P.slice(1), to: G0(grp)}; w.path = null; w.wait = 0; });
+  grp.whole = grp.road = R; grp.d = A.d; grp.capT = LEAVE.arriveCap + (L - low)/pace;
+  if (!list.length) map._leaveAt = 0;
+  list.push(grp); return true; }
+/* how much of the road one coming up it still has to walk, as far as the gate */
+const toGate = w => { const g = w.leave.to; return w.y > g[1] ? Math.hypot(w.x - g[0], w.y - g[1]) : 0; };
 /* the squads coming home at once, each its own group (keyOf(w): the squad's or the Company's name), one after another */
 export function arriveGroups(map, A, ws, keyOf, o){
   const by = new Map(); for (const w of ws){ const k = keyOf(w) || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(w); }
@@ -164,13 +192,13 @@ export function arriveGroups(map, A, ws, keyOf, o){
   return out;      // (those not played: a lone hero, or the place not looked at; they simply walk in as before)
 }
 /* how many are on the grounds still on their way out (the hall's count: HUD's "N setting out", iq-m5-410) */
-export const settingOut = map => ((map && map._leave) || []).reduce((n, q) => n + (q.kind === 'leave' ? q.members.length : 0), 0);
+export const settingOut = map => ((map && map._leave) || []).reduce((n, q) => n + (q.kind === 'leave' ? q.members.filter(w => !w.staff && !w.animal).length : 0), 0);
 /* someone of a leaving group wanted back (the Company turned back for them, or is staying after all): theirs again */
 export function cancelLeave(map, w){ const L = w && w.leave; if (!L) return; drop(L.grp, w); w.leave = null; w.path = null; w.wait = 0; w.doing = null; }
 function drop(grp, w){ const i = grp.members.indexOf(w); if (i >= 0) grp.members.splice(i, 1); }
 
 /* the words for the card: null when the walker is not leaving or coming in */
-export function leaveWords(w){ const L = w && w.leave; return L ? (L.grp && L.grp.who === 'letgo' ? LEAVE_WORDS.letgo : L.words) : null; }      /* (a hero let go, iq-m5-280) */
+export function leaveWords(w){ const L = w && w.leave; return L ? (L.grp && L.grp.who === 'letgo' ? LEAVE_WORDS.letgo : L.grp && L.grp.words || L.words) : null; }      /* (a hero let go, iq-m5-280) */
 
 /* off the screen a walker is simply where it is going (the town's own rule): it is put on its path just short of where
    the path comes into view, and walks from there */
@@ -185,7 +213,7 @@ function beyond(A, G){ if (G.beyond !== undefined) return G.beyond; G.beyond = n
    furthest point within LEAVE.outSteps, a way before grass and the further the better, and the way walked between them
    (the grass costed, so it keeps to the road); null when there is too little outside (LEAVE.outMin). Cached with G */
 const GRASS = 4;
-export function roadOut(A, G){ if (G.road !== undefined) return G.road; G.road = null; const d = A.d, inw = A.inward; if (!inw) return null;
+function roadOut(A, G){ if (A.road) return A.road; if (G.road !== undefined) return G.road; G.road = null; const d = A.d, inw = A.inward; if (!inw) return null;
   const W = d.W, N = W*d.H, dist = new Int16Array(N).fill(-1), q = [], gx = Math.floor(G.gate[0]), gy = Math.floor(G.gate[1]), g0 = Math.hypot(gx + .5 - inw[0], gy + .5 - inw[1]);
   if (!free(d, gx, gy)) return null; dist[gy*W + gx] = 0; q.push(gy*W + gx);
   for (let k = 0; k < q.length; k++){ const i = q[k], x = i % W, y = (i / W) | 0; if (dist[i] >= LEAVE.outSteps) continue;
@@ -197,20 +225,16 @@ export function roadOut(A, G){ if (G.road !== undefined) return G.road; G.road =
   if (best < 0) return null; const P = findPath(d, best % W + .5, ((best / W) | 0) + .5, G.gate[0], G.gate[1], WAY); if (!P || P.length < LEAVE.outMin) return null;
   P.unshift([best % W + .5, ((best / W) | 0) + .5]); P[P.length - 1] = G.gate.slice(); return (G.road = P); }
 const wayLen = P => { let n = 0; for (let i = 1; i < P.length; i++) n += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return n; };
-/* the road outside a map's way out (its adapter A), for one walking in or out alone (the hall's visitors): null when none */
-export function roadOf(A){ return roadOut(A, gatherAt(A.d, A.gate, 1, A.key, A.inward, A.from)); }
-/* outside the way out: further from the place's heart than its gate */
-export const outsideGate = (A, w) => !!A.inward && Math.hypot(w.x - A.inward[0], w.y - A.inward[1]) > Math.hypot(A.gate[0] - A.inward[0], A.gate[1] - A.inward[1]) + 1;
 /* the road from distance pos along R on (its first point where to stand), each point stepped sideways by lane (to the
    right of the way in, negative the left) where that ground is free, else on the road's own line */
 function along(d, R, pos, lane){ let k = 0, x = R[0][0], y = R[0][1];
   while (k < R.length - 1){ const a = R[k], b = R[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (pos <= l){ const f = l ? pos/l : 0; x = a[0] + (b[0] - a[0])*f; y = a[1] + (b[1] - a[1])*f; break; } pos -= l; k++; x = b[0]; y = b[1]; }
   const pts = [[x, y]].concat(R.slice(k + 1).map(q => q.slice()));
   if (lane) for (let i = 0; i < pts.length - 1; i++){ const a = pts[i], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1])/l*lane, ny = (b[0] - a[0])/l*lane, X = a[0] + nx, Y = a[1] + ny;
-    if (free(d, Math.floor(X), Math.floor(Y))){ a[0] = X; a[1] = Y; } }
+    if (free(d, Math.floor(X), Math.floor(Y)) || Y >= d.H){ a[0] = X; a[1] = Y; } }
   return pts; }
 /* the road in for a group walking at pace: its far end cut so the walk takes at most LEAVE.outS (from the edge to the gate) */
-function roadIn(A, G, pace, secs){ const P = roadOut(A, G); if (!P) return null; const max = (secs || LEAVE.outS)*pace; let k = 0; while (k < P.length - 2 && wayLen(P.slice(k)) > max) k++; const R = P.slice(k); return R.length >= 2 ? R : null; }
+function roadIn(A, G, pace, secs){ const P = roadOut(A, G); if (!P || A.road) return P; const max = (secs || LEAVE.outS)*pace; let k = 0; while (k < P.length - 2 && wayLen(P.slice(k)) > max) k++; const R = P.slice(k); return R.length >= 2 ? R : null; }
 /* still being brought out by the map (getting up from a seat is a glide the map plays) */
 const busy = (A, w) => A.busy ? A.busy(w) : !!w.glide;
 function pathTo(A, w, x, y){ const p = findPath(A.d, w.x, w.y, x, y, WAY); if (p && p.length){ p[p.length - 1] = [x, y]; return p; }
@@ -229,7 +253,7 @@ const faceGate = (w, G) => { const f = G.gate; w.facing = (f[0] - w.x - (f[1] - 
 /* a word as they go (iq-m5-202, the talk bank's LEAVE_SAY): once a group and a kind at most, now and then, never from
    someone asleep; the map's adapter puts it in a bubble in the speaker's voice (A.say). Cosmetic: the views' random */
 export const LEAVE_TALK = {gather: .55, wait: .5, go: .6, hurt: .8, arrive: .5, waitAfter: 4};
-function talk(A, grp, kind, w){ if (!A.say || !w || w.asleep || w.lying || !(grp.members || []).some(q => q !== w && !q.asleep && !q.lying && Math.hypot(q.x - w.x, q.y - w.y) < 6)) return;      /* (with one of them near enough to hear, iq-m5-431) */
+function talk(A, grp, kind, w){ if (!A.say || grp.who === 'staff' || !w || w.asleep || w.lying || !(grp.members || []).some(q => q !== w && !q.asleep && !q.lying && Math.hypot(q.x - w.x, q.y - w.y) < 6)) return;      /* (with one of them near enough to hear, iq-m5-431) */
   const S = grp.said || (grp.said = {}); if (S[kind]) return; S[kind] = true;
   if (Math.random() >= (LEAVE_TALK[kind] || .5)) return; const k = grp.who === 'letgo' ? 'letgo' : String(grp.who || '').startsWith('r') && kind !== 'hurt' ? 'rival' : kind; try { A.say(w, leaveLine(k)); } catch (e) {} }
 export function leaveTick(map, A0, dt){
@@ -238,16 +262,20 @@ export function leaveTick(map, A0, dt){
   // ticked for a while (looked away from, the app put away) never resumes a gathering left half done; they are simply gone
   const seen = looking(map) && gap <= LEAVE.seen*1000, inView = A0.inView || (() => true);
   for (const grp of list.slice()){ const A = grp.A || A0;
-    grp.t += dt; const G = grp.G, M = grp.members.filter(w => !A.has || A.has(w)); grp.members = M;
+    grp.t += dt; const G = grp.G; let M = grp.members.filter(w => !A.has || A.has(w)); grp.members = M;
     if (!M.length){ list.splice(list.indexOf(grp), 1); continue; }
     // not looked at any more (the player went elsewhere), or past the cap: the rest go as the map would have them go
-    if (grp.kind === 'arrive' && (!seen || grp.t > LEAVE.cap)){ arriveDone(map, grp, true); continue; }      // (home already: in at their places, never taken off the map to come in again, 15 Dec)
+    const whole = grp.kind === 'arrive' ? grp.whole : A.road, cap = whole ? Math.max(LEAVE.cap + LEAVE.whole, grp.capT || 0) : LEAVE.cap;
+    if (grp.kind === 'arrive' && (!seen || grp.t > cap)){ arriveDone(map, grp, true); continue; }      // (home already: in at their places, never taken off the map to come in again, 15 Dec)
     // (those already through the gate and on down the road walk on out of sight, a few seconds at most, never popped off in
     // sight at the cap; the rest as before, every one of them: the list is copied first, finish() takes each out of it)
-    if (!seen || grp.t > LEAVE.cap){ const keep = seen && grp.t <= LEAVE.cap + LEAVE.outLeave ? M.filter(w => w.leave && w.leave.state === 'road') : [];
+    if (!seen || grp.t > cap){ const keep = seen && grp.t <= cap + LEAVE.outLeave ? M.filter(w => w.leave && w.leave.state === 'road') : [];
       for (const w of M.slice()) if (!keep.includes(w)) finish(map, A, grp, w, !seen ? 'unseen' : 'cap'); if (!keep.length){ list.splice(list.indexOf(grp), 1); continue; } }
-    const hurry = grp.t > LEAVE.hurry, pace = hurry ? LEAVE.run : grp.pace;
+    const hurry = grp.t > LEAVE.hurry, pace = hurry && !(whole && grp.kind === 'arrive') ? LEAVE.run : grp.pace;
     if (grp.kind === 'arrive'){ arriveTick(map, A, grp, dt, pace, inView); continue; }
+    // on down the whole road, till none of what is left of it is in the picture
+    if (whole){ for (const w of M.filter(w => w.leave.state === 'road')) if (stepAlong(w, grp.pace, dt) || !inView(w.x, w.y) && !sees(w.path, inView)) finish(map, A, grp, w, 'out');
+      M = grp.members.filter(w => w.leave.state !== 'road'); if (!M.length){ if (!grp.members.length) list.splice(list.indexOf(grp), 1); continue; } }
     // gathering: each to its place; once all are there (or the stragglers out of sight), a moment, then out in file
     if (grp.phase === 'gather'){ let all = true;
       for (const w of M){ const L = w.leave; if (busy(A, w)){ all = false; continue; }
@@ -277,13 +305,13 @@ export function leaveTick(map, A0, dt){
       if (L.state === 'follow'){ L.state = 'walk'; w.path = pathTo(A, w, G.gate[0], G.gate[1]); if (!w.path){ finish(map, A, grp, w, inView(w.x, w.y) ? 'stranded' : 'out'); continue; } }      // (still on the way, or kept apart: straight on to the gate after them; with no way to it at all, gone as the map would have them)
       if (L.state === 'wait'){ L.words = LEAVE_WORDS.out; faceGate(w, G); if (grp.tOut < L.at) continue; L.state = 'walk'; w.path = pathTo(A, w, G.gate[0], G.gate[1]) || [G.gate.slice()]; }
       L.words = M.some(q => q.hurt) ? LEAVE_WORDS.helped : LEAVE_WORDS.out;
-      if (!inView(w.x, w.y) && !inView(G.gate[0], G.gate[1])){ finish(map, A, grp, w, 'out'); continue; }
+      if (!inView(w.x, w.y) && !inView(G.gate[0], G.gate[1])){ if (!whole || !sees(whole, inView)){ finish(map, A, grp, w, 'out'); continue; } w.x = w.px = G.gate[0]; w.y = w.py = G.gate[1]; w.path = null; }      // (the road in the picture and the gate not: at the gate already, and down it)
       if (L.state === 'walk'){ const d0 = Math.hypot(w.x - G.gate[0], w.y - G.gate[1]);      // no headway to the gate (someone standing in the gateway, a warden at the gate's post, the crowd pushing back off them): slip past them, as the crowd's own last resort does (view/crowd.js _thru; iq-m5-320, found by the full tier: a hero held in the gateway till the cap)
         if (L.gbest == null || d0 < L.gbest - .05){ L.gbest = d0; L.gT = 0; } else if ((L.gT = (L.gT || 0) + dt) > LEAVE.stuck){ L.gT = 0; L.gbest = null; w._thru = 1.5; w.path = pathTo(A, w, G.gate[0], G.gate[1]) || [G.gate.slice()]; } }
       if (L.state === 'walk' && (stepAlong(w, pace, dt) || Math.hypot(w.x - G.gate[0], w.y - G.gate[1]) < .35)){ const R = roadIn(A, G, pace, LEAVE.outLeave);      // through the gate: on down the road outside till out of sight or at its end (15 Dec), else a few steps beyond, fading out
         if (R){ L.state = 'road'; w.path = R.slice(0, -1).reverse().map(q => q.slice()); L.end = R[0]; }
         else { const B = beyond(A, G); if (!B){ finish(map, A, grp, w, 'gate'); continue; } L.state = 'past'; L.from = [w.x, w.y]; w.path = [B.slice()]; } }
-      if (L.state === 'road'){ const done = stepAlong(w, pace, dt), left = Math.hypot(w.x - L.end[0], w.y - L.end[1]) + (w.path ? Math.max(0, wayLen([[w.x, w.y], ...w.path]) - Math.hypot(w.x - L.end[0], w.y - L.end[1])) : 0);
+      if (L.state === 'road' && !whole){ const done = stepAlong(w, pace, dt), left = Math.hypot(w.x - L.end[0], w.y - L.end[1]) + (w.path ? Math.max(0, wayLen([[w.x, w.y], ...w.path]) - Math.hypot(w.x - L.end[0], w.y - L.end[1])) : 0);
         if (Math.hypot(w.x - G.gate[0], w.y - G.gate[1]) > 1.5 && !inView(w.x, w.y)){ w.fadeK = null; finish(map, A, grp, w, 'out'); continue; }      // (off the screen down the road: gone)
         w.fadeK = left < LEAVE.outFade ? Math.max(0, left/LEAVE.outFade) : null; if (done || left < .15){ w.fadeK = null; finish(map, A, grp, w, 'past'); continue; } }
       if (L.state === 'past'){ const done = stepAlong(w, pace, dt), D = Math.hypot(G.beyond[0] - L.from[0], G.beyond[1] - L.from[1]) || 1, k = Math.min(1, Math.hypot(w.x - L.from[0], w.y - L.from[1])/D); w.fadeK = Math.max(0, 1 - k);
@@ -300,7 +328,7 @@ function arriveTick(map, A, grp, dt, pace, inView){
         else w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; }
       if (L.inT != null && w.fadeK != null){ L.inT += dt; w.fadeK = L.inT >= LEAVE.fadeIn ? null : L.inT/LEAVE.fadeIn; }      // (in from the road outside, never popping up in the gateway)
       if (L.state === 'walk'){ L.words = grp.road && w.path && w.path.length && passedGate(w, G, A) === false ? LEAVE_WORDS.road : LEAVE_WORDS.arrive;
-        if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1])){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; w.fadeK = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
+        if (!inView(w.x, w.y) && !inView(L.slot[0], L.slot[1]) && !(grp.whole && sees(w.path, inView))){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; w.path = null; w.fadeK = null; L.state = 'there'; } else if (stepAlong(w, pace, dt)){ L.state = 'there'; w.path = null; } }
       if (L.state === 'walk'){ const d0 = Math.hypot(w.x - L.slot[0], w.y - L.slot[1]);      // no headway to its place (11 Dec, the user: arrivals stood in the gateway "without moving on"): stand where it is if near, else slip past whoever is in the way
         if (L.best == null || d0 < L.best - .05){ L.best = d0; L.stuckT = 0; } else if ((L.stuckT = (L.stuckT || 0) + dt) > LEAVE.stuck){ L.stuckT = 0; L.best = null;
           if (d0 < LEAVE.stuckNear){ L.slot = [w.x, w.y]; w.path = null; L.state = 'there'; } else { w._thru = 1.5; w.path = pathTo(A, w, L.slot[0], L.slot[1]) || [L.slot.slice()]; } } }
@@ -316,7 +344,7 @@ function arriveTick(map, A, grp, dt, pace, inView){
 }
 /* a group in: every member theirs again, where they are (or at their place, when nobody is looking), never taken off */
 function arriveDone(map, grp, place){
-  for (const w of grp.members){ const L = w.leave; if (place && L && L.slot && L.state !== 'there'){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; } w.leave = null; w.path = null; w.fadeK = null; w.wait = Math.random()*.8; }
+  for (const w of grp.members){ const L = w.leave; if ((place || grp.d && w.y >= grp.d.H) && L && L.slot && L.state !== 'there'){ w.x = w.px = L.slot[0]; w.y = w.py = L.slot[1]; } w.leave = null; w.path = null; w.fadeK = null; w.wait = Math.random()*.8; }
   const i = map._leave.indexOf(grp); if (i >= 0) map._leave.splice(i, 1); }
 function finish(map, A, grp, w, how){
   drop(grp, w); w.leave = null; w.fadeK = null;

@@ -19,7 +19,7 @@ import { packKeptFor } from './pack.js';
 import { wearPiece, gearSpot } from './gear.js';
 import { the, The } from './words.js';
 
-export const DISPLAY = {max: 3, svcs: ['market', 'armoury', 'forge', 'tradepost'], rank: {com: 0, unc: 1, rar: 2, epi: 3, leg: 4, anc: 5}, notable: 2};
+export const DISPLAY = {max: 3, svcs: ['market', 'armoury', 'forge', 'tradepost'], rank: {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 5, anc: 6}, notable: 2};
 /* the pieces a shop has on show: up to DISPLAY.max, the rarest first, then the strongest; each with show 'rare' (rare or
    better) or 'best' (the pick of a plain shelf) */
 export function notable(g, placeId, svc){

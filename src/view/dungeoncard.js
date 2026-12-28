@@ -10,8 +10,10 @@
      Making camp                                           (a night inside, sim/dungeoncamp.js)
      71 foes slain
    Pure: cardLines(run) gives [{text, col, tip, right?}] for hud.js to wrap and draw. */
+import { denLine } from '../sim/misfit.js';
 import { guardsWatch } from '../sim/dungeoncamp.js';
 import { heatCardLine } from '../sim/heat.js';
+import { gaveWay } from '../sim/cowed.js';
 import { redLine } from './redrift.js';
 
 import { wxMods, doorOdds } from '../sim/run.js';
@@ -46,6 +48,7 @@ export function cardLines(run){
   /* no line for where the master waits (it hinted how many floors are left); the Steward's read only on the master's own floor (iq-m5-389) */
   if (!TWR && run.deathmarkOn && run.d && run.d.lastFloor && !run.door && !run.arena && run.finalBoss && run.heroes && masterKnown(run)){ const w = readWord(run); if (w) out.push({text: `The Steward's read on the master: ${w}`, col: 'dim', tip: 'dungeonRead'}); }
   const rl = redLine(run); if (rl) out.push({text: rl, col: 'red', tip: 'redRift'});      // a Red Rift (sim/redrift.js)
+  const dl = denLine(run); if (dl) out.push({text: dl, col: 'gold', tip: 'misfit'});      // something that does not belong (sim/misfit.js)
   const ql = questLine(run); if (ql) out.push({text: ql, col: 'gold', tip: 'dungeonQuest'});
   const ch = run.mon && run.mon.champion; if (ch && ch.named && !ch.slain) out.push({text: `Said to lurk here: ${ch.name}`, col: 'dim', tip: 'dungeonNamed'});
   if (run.heat && run.heat.n) out.push({text: heatCardLine(run.heat), col: 'gold', tip: run.heat.rift ? 'rift' : 'heat'});
@@ -54,11 +57,11 @@ export function cardLines(run){
   if (NC) out.push({text: NC.phase === 'sleep' ? (NC.inFight ? 'Roused in the night: a fight in the dark' : (guardsWatch(run) ? 'Asleep, the guards on watch; time runs faster' : 'Asleep, one on watch; time runs faster')) : NC.phase === 'strike' ? 'Packing up to go on' : 'Making camp for the night', col: 'dim', tip: 'dungeonCamp'});
   const hl = haulLine(run); if (hl) out.push({text: hl, col: 'gold', tip: 'dungeonHaul'});
   const fl = findsLine(run); if (fl) out.push({text: fl, col: 'gold', tip: 'dungeonHaul'});
-  out.push({text: `${run.slain || 0} ${run.slain === 1 ? 'foe' : 'foes'} slain`, col: 'faint', tip: 'dungeonSlain'});
+  out.push({text: `${run.slain || 0} ${run.slain === 1 ? 'foe' : 'foes'} slain${gaveWay(run) ? `, ${gaveWay(run)} gave way` : ''}`, col: 'faint', tip: gaveWay(run) ? 'dungeonCowed' : 'dungeonSlain'});
   return out; }
 
 /* the haul so far: the gold, and the finds by their two best rarities (bagged, or worn at once: run.haul) */
-const RAR = [['anc', 'ancestral'], ['leg', 'legendary'], ['epi', 'epic'], ['rar', 'rare']];
+const RAR = [['anc', 'ancestral'], ['leg', 'legendary'], ['exa', 'exalted'], ['epi', 'epic'], ['rar', 'rare']];
 export function haulLine(run){ const olds = new Set((run.haul || []).map(w => w.old).filter(Boolean)), finds = (run.items || []).filter(it => !olds.has(it)).concat((run.haul || []).map(w => w.it));
   const n = {}; for (const it of finds) if (it) n[it.rar] = (n[it.rar] || 0) + 1;
   const parts = RAR.filter(([k]) => n[k]).slice(0, 2).map(([k, w]) => `${n[k]} ${w}`);
@@ -95,5 +98,6 @@ export const DCARD_TIPS = {
     forWhat: 'Beating it ends the contract with its hoard; the Steward weighs the odds at the lair door.', how: 'Nothing to do: the Company makes for the lair when it has seen enough. The Charter\'s bar decides how bold the Steward is at the door.'},
   dungeonWeather: {title: 'WEATHER BELOW GROUND', what: 'What the sky above, or the place itself, does down here: rain seeping in, a flood in the low rooms, fog, marsh vapour, ash, frost or cold drafts.',
     forWhat: 'Each changes the fight a little: fire weaker or hotter, sight and range shorter, slower wading or walking, shots less true.', how: 'Nothing to do: it is the day\'s weather. A town\'s local craft (a fitting) blunts one kind for the hero who wears it.'},
+  dungeonCowed: {title: 'SLAIN, AND GAVE WAY', what: 'How many foes the Company has put down here, and how many took one look at it and ran, hid or gave up.', forWhat: 'Shows how much of this dungeon still dares to fight the Company.', how: 'In a dungeon more than 4 levels under the Company, many of its ordinary monsters will not fight. What they carried and what they teach is the same either way; only a kill counts in the Bestiary. Masters always stand.'},
   dungeonSlain: {title: 'FOES SLAIN', what: 'How many foes the Company has put down on this contract so far.',
     forWhat: 'Every kill counts towards the Bestiary, whose tiers make the guild better against that family.', how: 'Nothing to do: the Company fights its way through. Open COLLECTIONS on the Guild screen for the Bestiary.'}};

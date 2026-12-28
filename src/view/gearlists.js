@@ -16,7 +16,7 @@ export const SLOT_CHIPS = [['all', 'ALL'], ['weapons', 'WEAPONS'], ['armour', 'A
 const SLOT_OF = {keepsake: 'trinkets', keepsake2: 'trinkets', keepsake3: 'trinkets', weapon: 'weapons', offhand: 'weapons', helm: 'armour', chest: 'armour', gloves: 'armour', boots: 'armour', amulet: 'trinkets', ring: 'trinkets', ring2: 'trinkets', trinket: 'trinkets'};
 export const slotGroup = it => SLOT_OF[it && it.slot] || 'trinkets';
 export const chipOf = k => SLOT_CHIPS.some(c => c[0] === k) ? k : 'all';
-const RANK = {anc: 5, leg: 4, epi: 3, rar: 2, unc: 1, com: 0};
+const RANK = {anc: 6, leg: 5, exa: 4, epi: 3, rar: 2, unc: 1, com: 0};
 const byWorth = (a, b) => (RANK[b.rar] - RANK[a.rar]) || ((b.power || 0) - (a.power || 0));
 export const first = n => String(n || '').split(' ')[0];
 

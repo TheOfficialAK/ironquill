@@ -3,7 +3,8 @@
    power. Affixes come from 24 stats in 5 tiers (120 in all), pooled by slot; the tier follows the item's power. Gear makes
    heroes hit harder and last longer. It never raises acumen and never touches how a hero reads a fight. */
 import * as NF from './numfmt.js';
-import { powerAt, powerCap } from './realm.js';
+import { rng } from './rng.js';
+import { powerAt, powerCap, RANK_K } from './realm.js';
 import { KNOWN_BASES } from './bases.js';
 import { SETS, setPowerV, setWakes } from './setdata.js';
 import { UNIQUES, UQ_BASE, UQ_REGION, UQ_SLOT } from './uniquedata.js';
@@ -29,8 +30,10 @@ const KIT = {
   bard: {weapon: ['sword'], offhand: ['lute'], armour: 'leather'}
 };
 const ARMOUR = ['helm', 'chest', 'gloves', 'boots'];
-export const RARITIES = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
-const AFFIXES_BY_RARITY = {com: 0, unc: 1, rar: 2, epi: 3, leg: 3, anc: 4};
+export const RARITIES = ['com', 'unc', 'rar', 'epi', 'exa', 'leg', 'anc'];
+/* the bonuses a piece of each rank carries (453): one more a rank up to Exalted's four; a legendary has its power on top, an
+   ancestral a fifth and the power at its stronger strength */
+export const AFFIXES_BY_RARITY = {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 4, anc: 5};
 const BASE = {
   sword: ['Longsword', 'Broadsword', 'Arming Sword', 'Falchion', 'Sabre', 'Estoc'], axe: ['War Axe', 'Bearded Axe', 'Dane Axe'], bow: ['Longbow', 'Hunting Bow', 'Recurve', 'Short Bow'],
   staff: ['Staff', 'Rod', 'Crook', 'Wand'], mace: ['Mace', 'Flail', 'War Pick', 'War Hammer', 'Morning Star'], shield: ['Shield', 'Buckler', 'Kite Shield', 'Round Shield', 'Tower Shield', 'Targe'], quiver: ['Quiver', 'Hip Quiver'], tome: ['Tome', 'Grimoire', 'Scroll Case'], hatchet: ['Hand Axe', 'Throwing Axe'], dagger: ['Dirk', 'Long Knife', 'Curved Dagger', 'Stiletto', 'Cleaver'], lute: ['Lute', 'Harp', 'Fiddle'],      /* (the south's new bases, iq-m5-353, G18) */
@@ -46,7 +49,6 @@ const ADJ = {com: ['Rusted', 'Battered', 'Cracked', 'Old'], unc: ['Iron', 'Sturd
 const OF = ['the Pale Watch', 'the Drowned Moon', 'Hollowmere', 'the Sixth Dawn', 'the Ashen Court', 'Quiet Bells', 'the Low Kings'];
 const ICON = {sword: 'sword', axe: 'axe', bow: 'bow', staff: 'staff', mace: 'mace', shield: 'shield', quiver: 'quiver', tome: 'tome', hatchet: 'axe', dagger: 'sword', lute: 'tome',
   helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', ring: 'ring_b', amulet: 'amulet', trinket: 'trinket'};
-const MULT = {com: .72, unc: .78, rar: .86, epi: .93, leg: 1.0, anc: 1.1};
 
 /* ---------------------------------------------------------------- the 24 stats
    [label, value at tier I, how it reads]. Percentages are stored as fractions. */
@@ -191,7 +193,7 @@ function pickUnique(key, base, region, power){ if (base && UQ_BASE[base]) return
   return UNIQUE_FOR[key]; }
 
 /* item power at dungeon level L on a given floor: the level's power, a little more per floor down, a little variation */
-export function itemPower(level, floor, rar, r){ const k = powerAt(level) / 720; return Math.round((720 + floor*12) * k * MULT[rar] + r.int(-12, 12) * k); }
+export function itemPower(level, floor, rar, r){ const k = powerAt(level) / 720; return Math.round((720 + floor*12) * k * RANK_K[rar] + r.int(-12, 12) * k); }
 /* the affix tier an item of this power rolls: grade VIII gear sits at tier IV */
 function tierOf(power){ return Math.max(1, Math.min(5, Math.ceil(power / 180))); }
 function rollAffixes(r, slot, rar, power, kind){
@@ -206,6 +208,16 @@ function rollAffixes(r, slot, rar, power, kind){
   }
   return out;
 }
+/* what a piece found before 453 becomes (save version 12): legendaries and ancestrals now stand further above the ranks
+   under them, so one already held is lifted as far, with the one bonus more its rank now carries (drawn from the piece
+   itself: the same however often a save is loaded). Nothing changes rank and nothing gets weaker; the ranks below keep
+   what they had. The power it had is kept in it.p11, for a contract begun before (guild.js settle) */
+export function lift12(it){ const k = {leg: RANK_K.leg, anc: RANK_K.anc/1.1}[it.rar]; if (!k || it.p11 || it.keepsake || !(it.power > 0)) return it;
+  const p = Math.round(it.power*k), n = AFFIXES_BY_RARITY[it.rar], L = it.affixes || (it.affixes = []); rescaleAffixes(it, p); it.p11 = it.power; it.power = p;
+  if (L.length < n && L.length >= n - 1 && POOL[it.slot]) { const r = rng(hashStr(it.name + ':' + it.p11 + ':' + it.slot)); const a = rollAffixes(r, it.slot, 'exa', p, it.kind).find(a => !L.some(q => q.st === a.st)); if (a) L.push(a); }
+  return it; }
+/* the settled contract's copy of a piece lifted while it was out on it */
+export const lifted = (it, held) => { const q = it && !it.p11 && held.find(z => z && z.p11 === it.power && z.name === it.name && z.rar === it.rar && z.slot === it.slot); if (q){ it.p11 = q.p11; it.power = q.power; it.affixes = q.affixes.map(a => ({...a})); } return it; };
 /* a random item; for a slot/kind when given, otherwise anything */
 export function makeItem(r, level, floor, rar, want, region){
   let slot = want && want.slot || r.pick(SLOTS.filter(s => s !== 'ring2')), kind;
@@ -223,7 +235,7 @@ export function makeItem(r, level, floor, rar, want, region){
     if (!ids.length || r.chance(UNIQUE_SHARE[rar])){ unique = pickUnique(key, base, region, power); name = UNIQUE[unique][0]; if (UNIQUES[unique]) pw = {id: 'u_' + unique, v: UNIQUES[unique][6][1]}; }      /* (the south's uniques, iq-m5-353: a power of their own the fight plays) */
     else { const id = ids[r.int(0, ids.length - 1)], [lo, hi] = POWERS[id][5], v = rar === 'anc' ? hi + r()*(hi*POW_ANC - hi) : lo + r()*(hi - lo);
       pw = {id, v: Math.round(v*1000)/1000}; name = `${base} of ${POWERS[id][0]}`; } }
-  else if (rar === 'epi') name = `${base} of ${r.pick(OF)}`;
+  else if (rar === 'epi' || rar === 'exa') name = `${base} of ${r.pick(OF)}`;
   else name = `${r.pick(ADJ[rar] || ADJ.unc)} ${base}`;
   const it = {slot, kind, rar, name, ic: ICON[key], power, affixes: rollAffixes(r, slot, rar, power, kind), unique};
   if (pw) it.pw = pw;
@@ -231,7 +243,7 @@ export function makeItem(r, level, floor, rar, want, region){
   if (ARMOUR.includes(slot)) it.at = NORTH_REGIONS.has(region) ? northType(it) : deriveType(it);      // how it is made (the north's own types in the north, G19), read from the piece itself (iq-m5-242, sim/armourtype.js): look only, no die
   return it;
 }
-/* a set piece (iq-m5-217, sim/setdata.js): piece p of set id, in the legendary band, with a legendary's three affixes
+/* a set piece (iq-m5-217, sim/setdata.js): piece p of set id, in the legendary band, with a legendary's own bonuses
    and no power of its own (the set's bonuses are its power: gearStats below) */
 export function makeSetPiece(r, level, floor, id, p, cut){
   const S = SETS[id], [slot, name] = S.pieces[p], rar = S.rar || 'leg', kind = ARMOUR.includes(slot) ? (cut || S.armour || 'leather') : slot, power = itemPower(level, floor, rar, r);      /* (an epic or ancestral set its own band, iq-m5-353) */
@@ -250,7 +262,7 @@ export function makeRenowned(r, level, floor, D, tag, cut){
   return it; }
 /* a piece renewed to a level (iq-m5-303, the Armoury Plan's G7): what a fresh find at that level is, on the approved
    curve (the floor's and the roll's luck left out), and its affixes carried to that strength at the same place in their range */
-export const renewPower = (level, rar) => Math.round(720 * (powerAt(level) / 720) * MULT[rar || 'leg']);
+export const renewPower = (level, rar) => Math.round(720 * (powerAt(level) / 720) * RANK_K[rar || 'leg']);
 export function rescaleAffixes(it, power){ const t0 = tierOf(it.power), t1 = tierOf(power); if (t1 === t0) return it;
   for (const a of it.affixes || []){ const k = TIER[Math.min(5, a.tier + (t1 - t0))] / TIER[a.tier]; if (!(k > 0)) continue; a.v = Math.round(a.v*k*1000)/1000; a.tier = Math.max(1, Math.min(5, a.tier + (t1 - t0))); }
   return it; }
@@ -258,13 +270,13 @@ export function rescaleAffixes(it, power){ const t0 = tierOf(it.power), t1 = tie
 export function setsWorn(gear){ const out = {}; for (const sl of SLOTS){ const it = gear && gear[sl]; if (!it || !it.set || !SETS[it.set.id]) continue; const L = out[it.set.id] || (out[it.set.id] = []); if (!L.includes(it.set.p)) L.push(it.set.p); } return out; }
 /* the boss's own blade */
 export function kingsbane(r, level){
-  const power = Math.round(powerAt(level)*1.1);
+  const power = Math.round(powerAt(level)*RANK_K.anc);
   return {slot: 'weapon', kind: 'axe', rar: 'anc', name: UNIQUE.kingsbane[0], ic: 'axe', power, affixes: rollAffixes(r, 'weapon', 'anc', power, 'axe'), unique: 'kingsbane'};
 }
 /* class and level: a hero can wear gear up to the power of their level + 5 */
 export function canUse(cls, it, lv){
   if (it.keepsake || it.slot === 'keepsake') return !!it.keepsake;      // a keepsake goes only in a keepsake slot, and only a keepsake does (R8 G24); any hero may carry one
-  if (lv != null && it.power > powerCap(lv)) return false;
+  if (lv != null && it.power > powerCap(lv, it.rar)) return false;
   const k = KIT[cls];
   if (it.slot === 'weapon') return k.weapon.includes(it.kind);
   if (it.slot === 'offhand') return k.offhand.includes(it.kind);
@@ -315,8 +327,8 @@ export function gearStats(h){
 /* a starting kit for a hero: common and uncommon pieces around their level */
 /* the kit a hero of another guild really wears (iq-m5-395): each slot the best of a few finds from the game's own loot at
    the grades its level reaches, the finds' odds those a dungeon's foes drop at (sim/run.js dropLoot), capped by the grade */
-export const LOOT_KIT = {finds: 3, odds: [['leg', .1], ['epi', .3], ['rar', .6]]};
-export function lootKit(r, cls, level, grade, cap){ const k = KIT[cls] || KIT.knight, g = {}, O = ['com', 'unc', 'rar', 'epi', 'leg', 'anc'];
+export const LOOT_KIT = {finds: 3, odds: [['leg', .1], ['exa', .08], ['epi', .22], ['rar', .6]]};
+export function lootKit(r, cls, level, grade, cap){ const k = KIT[cls] || KIT.knight, g = {}, O = RARITIES;
   for (const slot of SLOTS){ let best = 'unc';
     for (let n = 0; n < LOOT_KIT.finds; n++){ let x = r(), rar = 'rar'; for (const [q, p] of LOOT_KIT.odds){ if (x < p){ rar = q; break; } x -= p; } if (O.indexOf(rar) > O.indexOf(best)) best = rar; }
     if (cap) best = cap(grade, best);
@@ -333,12 +345,18 @@ export function starterKit(r, cls, level, rar){
 }
 /* the party's real strength from gear, affixes and unique powers included: what bosses scale to */
 export function kitValue(h){ let s = 0; for (const slot of SLOTS) s += score(h.gear[slot], h.cls); return s / SLOTS.length; }
+/* how much each worn piece's power counts (453, the user: "can't really tell" whether an item matters): the weapon most for
+   what a hero deals, the chest and helm for what they bear, instead of every slot a tenth of both. One rank up in the hand
+   that swings is felt at once; a whole kit adds up as it always did */
+export const GEAR_W = {dmg: {weapon: 35, offhand: 12, helm: 4, chest: 4, gloves: 9, boots: 4, amulet: 8, ring: 8, ring2: 8, trinket: 8},
+  tough: {weapon: 4, offhand: 12, helm: 16, chest: 26, gloves: 9, boots: 13, amulet: 5, ring: 5, ring2: 5, trinket: 5}};
+export function gearFor(h, k){ const W = GEAR_W[k]; let s = 0; for (const slot of SLOTS) s += h.gear[slot] ? h.gear[slot].power*W[slot] : 0; return s / 100; }
 export function gearScore(h){ let s = 0; for (const slot of SLOTS) s += h.gear[slot] ? h.gear[slot].power : 0; return s / SLOTS.length; }
 /* what an item fetches at market, and what salvaging it gives */
-const VALUE = {com: .25, unc: .5, rar: 1.1, epi: 2.4, leg: 6, anc: 14};
+const VALUE = {com: .25, unc: .5, rar: 1.1, epi: 2.4, exa: 3.8, leg: 6, anc: 14};
 export function sellPrice(it){ return Math.max(1, Math.round(it.power * VALUE[it.rar] * .25)); }
 export function salvageYield(it){
-  return {com: {scrap: 2}, unc: {scrap: 3}, rar: {scrap: 3, dust: 2}, epi: {dust: 4, essence: 1}, leg: {essence: 3, ember: 1}, anc: {essence: 5, ember: 3}}[it.rar];
+  return {com: {scrap: 2}, unc: {scrap: 3}, rar: {scrap: 3, dust: 2}, epi: {dust: 4, essence: 1}, exa: {dust: 2, essence: 2}, leg: {essence: 3, ember: 1}, anc: {essence: 5, ember: 3}}[it.rar];
 }
 export const MATERIALS = {scrap: 'Iron scrap', dust: 'Arcane dust', essence: 'Grave essence', ember: 'Ember shard'};
 export function affixText(a){ if (a.st === 'skill' && a.sk){ const q = skillById(a.sk); return `${q ? q[0] : 'One skill'} recovers ${pc(a.v)} faster`; } return STATS[a.st] ? STATS[a.st][2](a.v) : ''; }

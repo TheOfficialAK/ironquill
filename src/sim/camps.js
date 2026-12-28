@@ -26,7 +26,7 @@ import './climb.js';      // the Unending's climbs on the epic engine (R10, FN-U
 import { epicHour } from './epic.js';
 import { stewardMayFit, keptFrom, ordered, gearSpot, wearOrders, choiceOver } from './gear.js';
 import { gearOrder, holdsOf } from './gearfirst.js';      // a whole set for one of the Company (433)
-import { wearSets } from './pack.js';
+import { wearSets, sendHome } from './pack.js';
 import { SETS } from './setdata.js';
 import { fitGain } from './run.js';      // the Steward fits by the card's numbers (iq-m5-170)
 import { placeById, WALK_PX } from './world.js';
@@ -39,7 +39,7 @@ import { canUse, score, slotFor } from './items.js';
 import { campTemper } from './forge.js';
 import { campLine } from './camptalk.js';      // a hero's word on the camp (14 Dec)
 import { untended, careHere } from './town.js';
-import { wantedBy } from './guild.js';
+import { wantedBy, stewardEquip } from './guild.js';
 import { keptFor } from './gear.js';
 import { PLACES } from './world.js';      // the travelling smith's tempering (12 Dec, camps that matter)
 import { spend } from './ledger.js';
@@ -353,6 +353,7 @@ import { campNightHour } from './campnight.js';
 import { beastsHour } from './beasts.js';
 import { ashfallHour } from './ashfall.js';      /* the Ashfall War (AW5) */
 import { togetherHour } from './together.js';      // guilds together: pacts, allies' calls (iq-m5-291, M6.3)
+import { learnHour } from './learner.js';
 import { bringHour } from './bring.js';      // who comes with the Company (438)
 import { roomHour, stewardRoomHour } from './waitroom.js';      // the Party Finder's waiting room (iq-m5-291, 8c)
 import { formsHour } from './pathforms.js';      // the path's higher form marked at the hero's next rest (iq-m5-319)
@@ -361,7 +362,7 @@ export function basesHour(g){
   { const w = emberHome(g); if (w) feed(g, w === 'weapon' ? 'The Phoenix Ember goes back into Brann\'s weapon: it sits in no other.' : 'The Phoenix Ember is taken out and kept in the forge\'s pouch: it sits only in Brann\'s weapon.'); }      // (iq-m5-353)
   seatHour(g);      // a seat the rank opens in the Company: the Steward's suggestion for it (sim/company.js, a Company of six)
   campHour(g); couriersHour(g); pruneSvc(g); rejoinHour(g); loansHour(g); finderHour(g); qdHour(g);      // (loansHour: a hero lent out goes there and back, sim/loans.js, iq-m5-144)
-  ascHour(g); { const d = dayNo(g); if (g.realm.ownDay !== d){ g.realm.ownDay = d; const C = ((g.company || {}).members) || []; squadOwnDay(g, n => C.includes(n)); } }      // Ascension from 100 (sim/ascension.js, R9); a squad's hero's own quest, taken by their squad (sim/ownquest.js)
+  ascHour(g); { const d = dayNo(g); if (g.realm.ownDay !== d){ g.realm.ownDay = d; if ((g.stash || []).length) stewardEquip(g, true); /* the stash's upgrades onto everyone at home, new recruits too, 453 */ sendHome(g); const C = ((g.company || {}).members) || []; squadOwnDay(g, n => C.includes(n)); } }      // Ascension from 100 (sim/ascension.js, R9); a squad's hero's own quest, taken by their squad (sim/ownquest.js)
   formsHour(g);      // a hero grown into their path's higher form at 40: the moment at their next rest (sim/pathforms.js, iq-m5-319)
   stressHour(g);      // stress let out where each hero rests; fears pass with time (sim/stress.js, iq-m5-190)
   campNightHour(g);      // the Company's own camp by the road or at a dungeon: its happenings settled at their hour (sim/campnight.js)
@@ -371,7 +372,7 @@ export function basesHour(g){
   epicHour(g);      // epic journeys: word of them, Osric's TAKE IT ON card, the way to the trailhead (sim/epic.js, iq-m5-187)
   moveHour(g);      // Moving the Seat: the Company's stay in the north noted, the vault's convoy (sim/newseat.js)
   beastsHour(g); ashfallHour(g);      // the great beasts; the Ashfall War begun once the Company rests at Highmoor: the hunt's card, the Steward's answer when you are away (sim/beasts.js, iq-m5-277)
-  togetherHour(g); roomHour(g); stewardRoomHour(g); bringHour(g); tourneyHour(g);      /* (the Guild Tourney's bouts at their hour, iq-m5-344) */      // pacts, allies' calls and the waiting room's listings setting out (iq-m5-291)
+  togetherHour(g); roomHour(g); stewardRoomHour(g); bringHour(g); learnHour(g); tourneyHour(g);      /* (the Guild Tourney's bouts at their hour, iq-m5-344) */      // pacts, allies' calls and the waiting room's listings setting out (iq-m5-291)
   treasuryHour(g);      // the Treasury: scar care at the temples, the auction's sale, the Games (sim/treasuryhub.js)
   reconcile(g);      // the ledger's balance is the gold in the coffers (sim/ledger.js)
 }

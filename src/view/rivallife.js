@@ -8,7 +8,7 @@
    Drawn as the living hall is, in its own sky, light and weather. View only: nothing here is read by the sim, our own guild
    is never touched, and nobody of theirs says a word but what the raid itself has them say. */
 import { HallMap } from './hallmap.js';
-import { SIEGE, siegeStart, siegeEnd, siegeView } from './hallsiege.js';
+import { SIEGE, siegeStart, siegeEnd, siegeView, roadFoes } from './hallsiege.js';
 import { newGuild } from '../sim/guild.js';
 import { heroName } from '../sim/names.js';
 import { raiderHero, houseKit } from '../sim/run.js';
@@ -57,7 +57,8 @@ export class HostLife extends HallMap {
   stirred(u){ const R = this.run; if (R.raid.alarm != null || R.result) return true; if (!u) return false; if (u.hp < u.maxHp || u.downed) return true;
     return R.foes.some(f => f.alive && Math.hypot(f.x - u.x, f.y - u.y) < HOSTLIFE.near); }
   /* a frame: dt the view's seconds, clock the realm's */
-  step(dt, clock){ const R = this.run; this.sync(clock); if (this.sg && !R.result){ const n = R.raid.alarm != null ? 2 : R.heroes.some(u => !this.sg.in.has(u.name) && this.stirred(u)) ? 1 : 0; if (n > (this.woke || 0)){ this.woke = n; this.sg.t = 0; } }      // (nobody is where they run to before they have had the time to run)
+  step(dt, clock){ const R = this.run; this.seenT = performance.now();      /* (only ever stepped while it is on the screen: its masons walk up the road too, view/leave.js) */
+    this.sync(clock); if (this.sg && !R.result){ const n = R.raid.alarm != null ? 2 : R.heroes.some(u => !this.sg.in.has(u.name) && this.stirred(u)) ? 1 : 0; if (n > (this.woke || 0)){ this.woke = n; this.sg.t = 0; } }      // (nobody is where they run to before they have had the time to run)
     if (R.result && !this.after){ this.after = R.result; for (const u of R.heroes) if (u.downed || u.dead) this.walkers.delete(u.name); if (this.sg) siegeEnd(this); for (const u of R.heroes) if ((u.downed || u.dead)) delete this.g.heroes[u.name]; this.tend(R.heroes.filter(u => u.downed || u.dead)); }
     this.tick(this.g, dt); this.bubbles = []; if (this.after) this.over += dt; }
   /* once it is over the nearest run to those struck down, one to each, and kneel by them: first out of the shelter if it is theirs to go */
@@ -72,5 +73,5 @@ export class HostLife extends HallMap {
   view(dt){ const R = this.run, d = this.L.d, hid = w => d.hide && d.hide[Math.floor(w.y)*d.W + Math.floor(w.x)]; this.cam = R.cam.slice();
     const hv = {d, explored: R.explored, visible: R.visible, heroes: [...this.walkers.values()].filter(w => !w.upstairs && !hid(w)), foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: [], gateOpen: R.gateOpen, home: true, still: true, hosted: true, guildN: 0, cam: R.cam, tags: R.tags, events: this.events, relics: R.relics, trophies: R.trophies, spoils: R.spoils, stage: []};
     if (this.sg){ const rl = R.relics; siegeView(this, hv, dt); hv.relics = rl; return hv; }
-    return Object.assign(hv, {siege: R, fight: R, heroes: hv.heroes.concat(R.heroes.filter(u => u.downed || u.dead)), foes: R.foes, shots: R.shots, bubbles: R.bubbles, drops: R.drops, inFight: false, t: R.t, tick: R.tick, raidTalk: true}); }
+    return Object.assign(hv, {siege: R, fight: R, heroes: hv.heroes.concat(R.heroes.filter(u => u.downed || u.dead)), foes: roadFoes(this, R, R.cam), shots: R.shots, bubbles: R.bubbles, drops: R.drops, inFight: false, t: R.t, tick: R.tick, raidTalk: true}); }
 }

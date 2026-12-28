@@ -31,6 +31,7 @@ function nightsOf(g, raw){ if (!raw || !raw.legs) return {path: raw, h: legHours
 export const fixRejoin = g => { const R = g.realm; if (!R) return []; if (!Array.isArray(R.rejoin)) R.rejoin = []; R.rejoin = R.rejoin.filter(q => g.heroes && g.heroes[q.name]); return R.rejoin; };
 export const rejoinOf = (g, n) => ((g.realm && g.realm.rejoin) || []).find(q => q.name === n) || null;
 const feed = (g, text, good) => g.realm.feed.push({day: dayNo(g), text, good: !!good});
+const where0 = p => (siteById(p) || {name: placeName(p)}).name;
 const where = p => p === 'hall' ? 'the hall' : siteById(p) ? `the camp at ${siteById(p).name}` : placeName(p);
 
 /* where the Company is, or where it is going: the place it rests at, the site it is in, or its journey's end */
@@ -91,7 +92,7 @@ export function releaseLeavers(g){
     for (const k of Object.keys(T.stand || {})) if (T.stand[k] === n) delete T.stand[k];
     if (g.life && g.life.acts) delete g.life.acts[n];
     const newer = C.left && C.members.includes(C.left[n]) ? C.left[n] : null; if (C.left) delete C.left[n];
-    sendHome(g, n, T.place, was && C.members.includes(was) ? `${was} is back with the Company; ${n} goes back to the squads` : newer ? `${n} hands their place in the Company to ${newer}` : `${n}, no longer of the Company, takes leave of it`); }
+    sendHome(g, n, T.place, was && C.members.includes(was) ? `${was} is back with the Company; ${n} goes back to the squads` : newer ? `${n} hands their place in the Company to ${newer}` : (g.realm.taught || {}).name === n ? `${n} is mended and takes leave of the Company` : `${n}, no longer of the Company, takes leave of it`); }
 }
 
 /* the hour: each journey and each mending moves on */
@@ -104,10 +105,11 @@ export function sendOut(g){
   const T = g.realm.trip, C = fixCompany(g);
   // a member who is neither with the Company nor on the way while it is out, and is fit: they go to find it
   const out = companyOut(g);
-  if (out) for (const n of C.members){ const h = g.heroes[n]; if (!h || injured(g, h) || (T.party || []).includes(n) || (T.carry || []).includes(n) || rejoinOf(g, n)) continue;
+  if (out) for (const n of C.members){ const h = g.heroes[n]; if (!h || (T.party || []).includes(n) || (T.carry || []).includes(n) || rejoinOf(g, n)) continue;
     if (((g.realm && g.realm.loans) || []).some(L => L.name === n)) continue;      // out on a run with another guild: they come back to the Company when it is done (sim/finder.js)
     if (((g.squads && g.squads.list) || []).some(s => s.trip && (s.trip.party || s.members).includes(n))) continue;
-    sendToCompany(g, n, 'hall'); } }
+    if (injured(g, h)) sendToMend(g, n, 'hall');      /* (a newcomer home hurt from a squad's contract: known to be mending there, so the Company waits, then they set out) */
+    else sendToCompany(g, n, 'hall'); } }
 /* a place still on the map (a fair, a caravan or a war camp moves on and is gone from it: sim/changes.js) */
 const standing = p => isStop(p) || !!siteById(p);
 /* the nearest place still standing to a point, for a hero left where a moving place packed up */
@@ -139,7 +141,7 @@ function rejoinRest(g){
       feed(g, q.home ? `${q.name} is mended and sets out from ${where(q.from)} for the hall.` : `${q.name} is mended and sets out from ${where(q.from)} to rejoin the Company at ${where(to)} (${Math.max(1, Math.round(hrs))} hours).`, true);
       continue; }
     if (q.phase === 'road' && g.clock >= q.end){ q.phase = 'wait'; q.from = q.to; q.at = q.path && q.path.length ? q.path[q.path.length - 1].slice(0, 2) : placePt(q.to); q.path = null; }
-    if (q.phase === 'wait'){
+    if (q.phase === 'wait'){ if (q.learn) continue;      /* (with the Company to learn, or at the mouth for it: sim/learner.js sends them home) */
       if (q.home && q.to !== 'hall'){ const {path, h: hrs} = trek(g, q.to, 'hall');      // (no longer of the Company: home, iq-m5-093)
         Object.assign(q, {phase: 'road', from: q.to, to: 'hall', start: g.clock, end: g.clock + hrs*HOUR, path}); continue; }
       if (q.to === 'hall' && (q.home || restsAt(g, 'hall') || !out)){ L.splice(L.indexOf(q), 1); if (!q.home) feed(g, `${q.name} is home at the hall.`); backFrom(g, q, h); continue; }
@@ -166,6 +168,7 @@ export function rejoinPt(g, q){
 /* camped by the road for the night on a journey of their own */
 export const rejoinCamped = (g, q) => !!((q.phase === 'road' || q.phase === 'healers') && q.path && q.path.legs && legAt(q.path.legs, Math.max(0, Math.min(1, (g.clock - q.start)/Math.max(1, q.end - q.start)))).mode === 'camp');
 export function rejoinLine(g, q){
+  if (q.learn){ const L = g.realm.learn || {}, T = g.realm.trip || {}; return L.in && T.phase === 'delve' ? `In ${where0(q.to)} with the Company, learning` : q.phase === 'road' ? `On the way to ${where0(q.to)} to learn beside the Company (${Math.max(1, Math.round((q.end - g.clock)/HOUR))} h)` : `At the mouth of ${where0(q.to)}, waiting for the Company`; }
   const hrs = Math.max(1, Math.round((q.end - g.clock)/HOUR));
   if (q.phase === 'healers') return `On the way to the healers at ${where(q.to)} (${hrs} h)`;
   if (q.phase === 'mend'){ const h = g.heroes[q.name], left = h && injured(g, h) ? Math.max(1, Math.round((h.injuredUntil - g.clock)/HOUR)) : 0; return `Mending with the healers at ${where(q.to)}${left ? ` (${left} h to go)` : ''}`; }
