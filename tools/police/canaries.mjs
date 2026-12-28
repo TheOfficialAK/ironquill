@@ -110,8 +110,9 @@ function cutAt(run, secs){ let res = run.result || null; Object.defineProperty(r
 function pin(h){ const x = h.x, y = h.y; for (const [k, v] of [['x', x], ['y', y]]) Object.defineProperty(h, k, {get: () => v, set(){}, configurable: true}); }
 
 /* nobody left behind (tools/police/straggle.mjs watch): a hero pinned at the way in while the others explore must be
-   reported left behind, and nobody else */
-async function straggleCanary(S){ S = S || await import('./straggle.mjs'); const {run} = await contract(1, 1063), h = run.heroes.find(q => q.name === 'Wren');
+   reported left behind, and nobody else (454: on seed 1100, where the others truly go on, 13 to 40 tiles off by 140 s;
+   on 1063 they now stop to fight by the way in, so nobody was ever left) */
+async function straggleCanary(S){ S = S || await import('./straggle.mjs'); const {run} = await contract(1, 1100), h = run.heroes.find(q => q.name === 'Wren');
   pin(h); cutAt(run, 150); const W = await S.watch(run), other = W.bad.filter(b => b.who !== 'Wren');
   return W.bad.length && !other.length ? [] : fail('nobody left behind', W.bad.length ? `it reported ${other.map(b => b.who).join(', ')}, who walked with the leader.` : 'a hero pinned at the way in for 150 s while the others explored was not reported left behind.', 'tools/police/straggle.mjs'); }
 /* bodies take up space (tools/police/collide.mjs watchSim): two heroes held in one place must be reported as an
