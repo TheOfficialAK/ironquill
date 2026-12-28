@@ -21,7 +21,7 @@ import { epicPt } from '../sim/epic.js';
 import { DEFAULT_NAME } from '../sim/guildname.js';      // the guild's default name (iq-m5-067e: Godhand)
 import { isTank } from '../sim/classes.js';
 import { arcMarks, ARCS } from '../sim/arcs.js';
-import { questMarks, pursuedBanner } from '../sim/questlog.js';      // the quest marks by kind and the pursued road (iq-m5-111)
+import { pursuedBanner } from '../sim/questlog.js'; import { marksSoon } from './nextstop.js';      // the quest marks by kind and the pursued road (iq-m5-111)
 import { pathBetween, legHours, placePt, nextStop, stewardPreview, upAgain } from '../sim/company.js';
 import { squadAt } from '../sim/squads.js';
 import { reversePath } from '../sim/travel.js';
@@ -459,7 +459,7 @@ export const CHUNK_LAYER = {on: true, margin: 128};
    chip too. Classic keeps its canvases as before. soft: while a chunk in view is still to paint, a soft wash of its own ground
    under it (its kinds sampled on a grid of nine, each a soft round blot) in place of the map's flat green with the painted
    chunks' stepped edges against it (the user's rule: no straight-cut edges in the country) */
-export const CHUNK_GPU = {on: true, soft: true, lean: 8000};      // (lean: after the chip's ceiling let chunks go, this many ms with none baked ahead of a pan, 412)
+export const CHUNK_GPU = {on: true, soft: true, lean: 8000, move: 48};      // (lean: after the chip's ceiling let chunks go, this many ms with none baked ahead of a pan, 412; move: and none, while the map is looked at, until it has been moved this far)
 /* the ms a frame bakes chunks in view (RealmMap.draw): warm, all in view painted (a chunk ahead of a pan); first, a few in view
    still to paint; cold, more than many still to paint (a view opened cold or zoomed right out: the map is the wash then) */
 export const CHUNK_BUDGET = {warm: 10, first: 16, cold: 24, many: 8};
@@ -1575,15 +1575,19 @@ export class RealmMap {
   /* the graphics chip's ceiling (gfx/glbatch.js onGpuPressure, 412; the user's iPhone 19 Dec: 256 MB on the chip on this map,
      263 MB entering Highmoor with the map's chunks still held there): the chunks kept on the chip let go, the least lately
      used first, until need MB are freed; never one in view while the map is shown (shown), and for a while after, no chunk
-     baked ahead of a pan (CHUNK_GPU.lean ms), so what was let go is not baked again at once. Not shown: the two layers of
+     baked ahead of a pan (CHUNK_GPU.lean ms), so what was let go is not baked again at once; and none until the map is moved
+     (CHUNK_GPU.move, 28 Dec: a map only looked at, on a full chip, baked one ahead and let it go again every eight seconds
+     for ever: a third of a second's painting each time, and heat). Not shown: the two layers of
      the view too. Classic keeps its canvases (the ceiling is the chip's). Returns the MB let go */
   gpuPress(need, why, shown){ const Wd = this.world; if (!Wd) return 0; let px = 0;
     if (!shown) px += this.trimLayer();
     const view = shown && Wd.inView || new Set();
     for (const k of Wd.order.slice()){ if (px*4/1048576 >= need) break; const c = Wd.chunks.get(k); if (!c || !c.chip || view.has(k)) continue;
       for (const q of ['g', 's']){ const L = c[q]; if (L && L.__glLayer) px += L.width*L.height; } Wd.letGo(k); }
-    Wd.order = Wd.order.filter(k => Wd.chunks.has(k)); if (Wd.job && !Wd.chunks.has(Wd.job.k) && !view.has(Wd.job.k)) Wd.job = null; Wd.leanAt = performance.now();
+    Wd.order = Wd.order.filter(k => Wd.chunks.has(k)); if (Wd.job && !Wd.chunks.has(Wd.job.k) && !view.has(Wd.job.k)) Wd.job = null; Wd.leanAt = performance.now(); Wd.leanCam = shown && this.cam ? this.cam.slice() : null;
     return px*4/1048576; }
+  /* has the map been moved since the ceiling let its chunks go (CHUNK_GPU.move) */
+  movedOn(Wd){ const L = Wd.leanCam; if (L && Math.hypot(this.cam[0] - L[0], this.cam[1] - L[1]) >= CHUNK_GPU.move) Wd.leanCam = null; return !Wd.leanCam; }
   /* let the layers go (the memory trim, view/memtrim.js) */
   trimLayer(){ const L = this.layer; if (!L) return 0; let px = 0; for (const k of ['g', 's']) if (L[k]){ px += L[k].width*L[k].height; L[k].width = 0; L[k].height = 0; L[k] = null; } L.refs = null; return px; }
   /* the map's own picture (the screen's size at the map's zoom) let go while another scene is shown (view/memtrim.js onRest, 419) */
@@ -1635,7 +1639,7 @@ export class RealmMap {
        so each bake let go an earlier one beyond the view and the map baked a chunk every few frames for ever, still or
        panning (25 bakes in 6 s standing still, 110 in 18 s panning to and fro over 39 chunks). What is in view is baked
        as before, so the picture is the same */
-    if (this.warm && performance.now() - t0 < 4 && performance.now() - (Wd.leanAt ?? -1e9) > CHUNK_GPU.lean && ((this.pf = (this.pf || 0) + 1) % 4 === 0 || Wd.job)){      /* (a chunk ahead baked a slice a frame too, iq-m5-406: whole, it was a frame of 300-700 ms on a slow phone) */ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
+    if (this.warm && performance.now() - t0 < 4 && performance.now() - (Wd.leanAt ?? -1e9) > CHUNK_GPU.lean && this.movedOn(Wd) && ((this.pf = (this.pf || 0) + 1) % 4 === 0 || Wd.job)){      /* (a chunk ahead baked a slice a frame too, iq-m5-406: whole, it was a frame of 300-700 ms on a slow phone) */ const ci = this.cam[0]/CH, cj = this.cam[1]/CH, near = new Set(); let best = null, bd = 1e9;
       for (const [i, j] of chunksAround(ox, oy, vw, vh, PREFETCH.ring)){ const k = i + ',' + j; near.add(k); if (Wd.chunks.has(k)) continue;
         const d = (i + .5 - ci)**2 + (j + .5 - cj)**2; if (d < bd){ bd = d; best = [i, j]; } }
       const cap = Math.max(CHUNK_KEEP, vis.length + CHUNK_SPARE), room = Wd.chunks.size < cap || [...Wd.chunks.keys()].some(k => !near.has(k));
@@ -2070,7 +2074,7 @@ export class RealmMap {
         const trace = () => { c.beginPath(); w.pts.forEach(([x0, y0], i) => { const [X, Y] = S(x0, y0); if (i) c.lineTo(X, Y - 3); else c.moveTo(X, Y - 3); }); c.stroke(); };
         c.strokeStyle = 'rgba(20,14,10,.55)'; c.lineWidth = 3; trace(); c.strokeStyle = w.col; c.lineWidth = 1.5; trace(); c.restore();
         const E = w.pts[w.pts.length - 1], [X, Y] = S(E[0], E[1]); c.fillStyle = 'rgba(20,14,10,.6)'; c.beginPath(); c.arc(X, Y - 3, 3.5, 0, 7); c.fill(); c.fillStyle = w.col; c.beginPath(); c.arc(X, Y - 3, 2.2, 0, 7); c.fill(); } } catch (e) { /* the road ahead is only a drawing: never let it stop the map */ }
-    { let QM = []; try { QM = questMarks(g); } catch (e) { QM = []; }
+    { let QM = []; try { QM = marksSoon(g); } catch (e) { QM = []; }
       const PB = QM.find(q => q.pursued) ? pursuedBanner(g) : null;
       // (iq-m5-323) one line to one place: when the pursued quest is where the Company is bound, only the Company's own line
       // is drawn (above) and the hours go at its end; when the quest goes on somewhere else its road is drawn from where the
