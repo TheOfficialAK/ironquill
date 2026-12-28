@@ -68,7 +68,80 @@ function seacave(F, sr, d, h, sky, now){
     const n = Math.round(d.sight.gulls*(.35 + .65*k)*(1 - .5*(wet || snow)) + C.up*3); for (let i = 0; i < n; i++){ const s = (.32 + .14*hh(i, 4))*(1 + C.up*.8)*(i % 3 ? 1 : -1), a = now*s + i*2.3, r = 34 + 40*hh(i, 6); gull(g, X + Math.cos(a)*r*1.25 - 14, Y - 112 - 52*hh(i, 8) + Math.sin(a)*r*.42 + 5*Math.sin(now*.9 + i), now + i*.6, true); } };
   return F; }
 
-const PLACE = {seacave};
-export function sightFrame(sr, d, foes, cam, buildings, h, sky, now){
-  const F = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}});
+/* ---- the places under the open sky: the day and the weather as they are, and each place's own life laid on them */
+const WETTING = new Set(['drizzle', 'rain', 'heavyrain', 'storm']), WHITE = new Set(['snow', 'sleet']);
+const past = (S, k, a) => { const i = S && S.beats ? S.beats.findIndex(b => b && b[0] === k && b[1] === a) : -1; return i < 0 ? -1 : S.bi > i ? 1 : 0; };      // (-1: this visit has no such beat; 0 still to come; 1 done)
+const inFightNow = (sr, F) => sr.inFight || F.foes.some(f => f.alive && f.awake !== false);
+const freeAt = (d, x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return d.tiles[i] === TILE.FLOOR && !d.block[i]; };
+/* a soft round of haze, painted once: every patch of mist or smoke here is this one, stretched and thinned */
+let PUFF = null; const puff = () => { /* (drawlint: made once, kept in PUFF) */ if (PUFF || typeof document === 'undefined') return PUFF; PUFF = document.createElement('canvas'); PUFF.width = 64; PUFF.height = 32; const g = PUFF.getContext('2d'), im = g.createImageData(64, 32), p = im.data;
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 64; x++){ const o = (y*64 + x)*4, q = Math.max(0, 1 - Math.hypot((x - 31.5)/32, (y - 15.5)/16)), v = q*q*(3 - 2*q)*(.8 + .4*hh(x >> 2, y >> 1)); p[o] = 214; p[o + 1] = 222; p[o + 2] = 232; p[o + 3] = Math.round(255*Math.min(1, v)); }
+  g.putImageData(im, 0, 0); return PUFF; };
+/* a crow or a jackdaw: sat (a hop, a look about), or beating across the sky */
+function crow(g, x, y, t, fly){ x = Math.round(x); y = Math.round(y);
+  if (fly){ const w = Math.sin(t*7), u = w > .3 ? -2 : w < -.3 ? 1 : 0; g.fillStyle = '#23212e'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x - 3, y + (u >> 1), 2, 1); g.fillRect(x + 2, y + (u >> 1), 2, 1); g.fillStyle = '#3a384a'; g.fillRect(x - 5, y + u, 2, 1); g.fillRect(x + 4, y + u, 2, 1); return; }
+  const n = Math.sin(t*.9) > .7 ? 1 : 0, lk = Math.sin(t*.37) > 0 ? 1 : -1; g.fillStyle = '#23212e'; g.fillRect(x - 2, y - 3, 4, 2); g.fillRect(x - 1, y - 1, 1, 1); g.fillRect(x + 1, y - 1, 1, 1); g.fillRect(x - 3*lk, y - 2, 1, 1); g.fillRect(x + (lk > 0 ? 1 : -2), y - 5 + n, 2, 2); g.fillStyle = '#4b4a60'; g.fillRect(x - 1, y - 3, 2, 1); g.fillStyle = '#8b8078'; g.fillRect(x + (lk > 0 ? 3 : -3), y - 4 + n, 1, 1); }
+/* a sheep at a person's scale (the ram: horned, and the larger): legs, a fleece in clumps lit from the upper left, a dark face that crops, lifts, chews */
+const FLEECE = ['#f0ebdc', '#d9d2c0', '#b7ae9d', '#8d8577'];
+function sheep(g, x, y, t, o){ x = Math.round(x); y = Math.round(y); const f = o.f || 1, R = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(f > 0 ? x + a : x - a - w + 1, y + b, w, h); }, st = o.mv ? Math.floor(t*6) % 4 : -1, br = Math.sin(t*1.6 + o.s) > .5 ? 1 : 0;
+  g.fillStyle = 'rgba(24,20,34,.3)'; g.fillRect(x - 7, y, 15, 1); g.fillRect(x - 5, y + 1, 11, 1);
+  for (const [i, lx] of [-5, -3, 3, 5].entries()){ const u = st >= 0 && (st >> 1) === (i % 2) ? 1 : 0; R(lx, -4, 1, 4 - u, i % 2 ? '#3a322f' : '#29231f'); }
+  R(-6, -9, 13, 5, FLEECE[1]); R(-5, -10 - br, 11, 2, FLEECE[1]); R(-7, -8, 1, 3, FLEECE[2]); R(7, -8, 1, 3, FLEECE[2]); R(-5, -4, 11, 1, FLEECE[3]); R(-6, -5, 13, 1, FLEECE[2]);
+  for (let i = 0; i < 9; i++){ const a = -5 + Math.floor(hh(i, o.s)*11), b = -9 + Math.floor(hh(i, o.s + 3)*4); R(a, b, 2, 1, b < -7 ? FLEECE[0] : FLEECE[2]); } R(-4, -10 - br, 4, 1, FLEECE[0]); R(1, -10 - br, 3, 1, FLEECE[0]);
+  const up = o.mv || o.alert || Math.sin(t*.23 + o.s*2) > .35, cy = up ? -12 : -5 + (Math.sin(t*5 + o.s) > .4 ? 1 : 0), ch = up && Math.sin(t*6 + o.s) > .2 ? 1 : 0; R(7, up ? -11 : -8, 2, 3, FLEECE[1]);
+  R(8, cy, 4, 3, '#3b3230'); R(11, cy + 1, 2, 2 + (ch && !o.alert ? 1 : 0), '#2a2322'); R(8, cy - 1, 2, 1, FLEECE[0]); R(7, cy + (Math.sin(t*3.1 + o.s) > .85 ? 0 : 1), 1, 1, '#54484a'); R(10, cy + 1, 1, 1, '#c9b27a');
+  if (o.ram){ R(6, cy - 2, 3, 1, '#c3ab84'); R(5, cy - 1, 1, 3, '#a68d67'); R(6, cy + 2, 2, 1, '#c3ab84'); R(8, cy, 1, 2, '#8a7354'); } }
+/* what grazes: a slow wander about its own patch of turf, off from a fight, never on to what is solid */
+function flock(C, d, sr, F, now, stage){ const fight = inFightNow(sr, F); for (const q of C.flock){ const t = now - (q.at || now); q.at = now; const w = Math.sin(now*.05*q.r + q.s*5), go = fight ? 1.5 : w > .72 ? .32 : 0, a = fight ? Math.atan2(q.hy - 34, q.hx - 34) : Math.atan2(q.hy + 1.6*Math.sin(now*.03 + q.s*3) - q.y, q.hx + 1.6*Math.cos(now*.037 + q.s) - q.x);
+    q.mv = 0; if (go && t > 0 && t < .2 && (!fight || Math.hypot(q.x - q.hx, q.y - q.hy) < 4)){ const nx = q.x + Math.cos(a)*go*t, ny = q.y + Math.sin(a)*go*t; if (freeAt(d, nx, ny) && !(q.out && !q.out(nx, ny))){ const sx = Math.cos(a) - Math.sin(a); if (Math.abs(sx) > .25) q.f = sx > 0 ? 1 : -1; q.x = nx; q.y = ny; q.mv = 1; } }
+    stage.push({x: q.x, y: q.y, dk: 0, draw: (g, X, Y) => sheep(g, X, Y, now, {f: q.f, s: q.s, mv: q.mv, alert: fight, ram: q.ram})}); } }
+
+/* the Nine Maids: mist about their skirts at the day's two ends, crows on their heads, a flock that will not come in, the lost ram */
+function stonering(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set(d, {}), KEPT.get(d)), k = dayK(h), st = [], [cx, cy] = [34, 34], fight = inFightNow(sr, F), out = past(sr.scene, 'fx', 'ram');
+  if (!C.flock){ const off = (x, y) => Math.hypot(x - cx, y - cy) > 8.4; C.flock = []; for (let i = 0; i < 46 && C.flock.length < 7; i++){ const u = 38 + hh(i, 1)*10, v = 3.2 + hh(i, 2)*4.6, x = u + v, y = u - v; if (off(x, y) && freeAt(d, x, y) && C.flock.every(q => Math.hypot(q.x - x, q.y - y) > 1.5)) C.flock.push({x, y, hx: x, hy: y, s: i + .3, r: .7 + hh(i, 4), f: hh(i, 5) < .5 ? 1 : -1, out: off}); } }
+  flock(C, d, sr, F, now, st);
+  if (out === 1 && d.sight.hole){ if (!C.ram){ const [x, y] = d.spots.fold; C.ram = {x: d.sight.hole[0] + .9, y: d.sight.hole[1] + 1.1, to: [x + .9, y - .6], at: now}; } const q = C.ram, t = now - q.at, dx = q.to[0] - q.x, dy = q.to[1] - q.y, L = Math.hypot(dx, dy); q.at = now; q.mv = L > .2; if (q.mv && t > 0 && t < .2){ q.x += dx/L*1.15*t; q.y += dy/L*1.15*t; }
+    st.push({x: q.x, y: q.y, dk: .02, draw: (g, X, Y) => sheep(g, X, Y, now, {f: dx - dy >= 0 ? 1 : -1, s: 3, mv: q.mv, ram: true})}); }
+  C.up = Math.max(0, Math.min(1, (C.up || 0) + (fight ? .03 : -.004))); if (k > .15) d.sight.ring.forEach(([x, y], i) => { if (i % 4 !== 1) return; st.push({x, y, dk: 1.4, draw: (g, X, Y) => { const a = now*.5 + i; if (C.up > .05) crow(g, X + Math.cos(a)*40*C.up, Y - 52 - 34*C.up + Math.sin(a)*9, now + i, true); else crow(g, X, Y - 52, now + i*2.3, false); }}); });
+  F.stage = st;
+  const damp = sky.k === 'fog' ? 1 : WETTING.has(sky.k) || sky.k === 'cloud' ? .55 : .3, A = Math.max(damp*.6, (1 - Math.abs(k - .35)/.65)*.9);      // thickest as the light goes and comes
+  const haze = (g, t, H) => { const b = puff(); if (!b) return; const a0 = g.globalAlpha; for (let i = 0; i < 22; i++){ const an = i*2.4 + now*.012*(i % 2 ? 1 : -1), R = 2.6 + 6.4*hh(i, 11), x = cx + Math.cos(an)*R, y = cy + Math.sin(an)*R, [X, Y] = H.S(x, y), w = 74 + 60*hh(i, 12), q = w*.3; g.globalAlpha = a0*A*(.16 + .13*Math.sin(now*.21 + i*1.7)); g.drawImage(b, Math.round(X - w/2 + 9*Math.sin(now*.09 + i)), Math.round(Y - q/2), Math.round(w), Math.round(q)); } g.globalAlpha = a0; };
+  F.stageGround = withSceneLap(d, [haze]);
+  F.overlay = (g, S) => { if (k > .55 || WETTING.has(sky.k) || WHITE.has(sky.k)) return; g.save(); g.fillStyle = '#e9e2a4'; for (let i = 0; i < 14; i++){ const a = now*.16*(i % 2 ? 1 : -1) + i*1.9, R = 1.2 + 4*hh(i, 21), [X, Y] = S(cx + Math.cos(a)*R, cy + Math.sin(a*1.3)*R); g.globalAlpha = Math.max(0, Math.sin(now*1.1 + i*2.6))*.75*(1 - k); speck(g, X, Y - 8 - 16*hh(i, 22) - 4*Math.sin(now*.7 + i)); } g.restore(); };      // moths, pale in the dusk, going round the bare ground and never over it for long
+  return F; }
+
+/* Black Sands: the sea breaking on her seaward side, sand running before the wind, gulls, and what goes up and down in her hold */
+function blackstrand(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set(d, {}), KEPT.get(d)), k = dayK(h), st = [], fight = inFightNow(sr, F), S0 = sr.scene, lit = S0 && S0.beats.some(b => b && b[0] === 'fight' && b[1] && b[1].stand) && F.foes.some(f => f.alive), rough = sky.k === 'storm' || sky.k === 'heavyrain' ? 1.6 : sky.k === 'wind' ? 1.35 : 1;
+  C.up = Math.max(0, Math.min(1, (C.up || 0) + (fight ? .03 : -.003)));
+  if (!C.birds){ C.birds = []; for (let i = 0; i < 40 && C.birds.length < 5; i++){ const u = 30 + hh(i, 1)*18, v = -6 + hh(i, 2)*9, x = u + v, y = u - v; if (freeAt(d, x, y) && C.birds.every(q => Math.hypot(q[0] - x, q[1] - y) > 3)) C.birds.push([x, y]); } }
+  C.birds.forEach(([x, y], i) => { const near = sr.heroes.some(e => Math.hypot(e.x - x, e.y - y) < 2.6); st.push({x, y, dk: 0, draw: (g, X, Y) => { if (C.up > .05 || near){ const a = now*.6 + i*2; gull(g, X + Math.cos(a)*30, Y - 34 - 30*C.up + Math.sin(a)*8, now + i, true); } else gull(g, X + Math.round(3*Math.sin(now*.2 + i)), Y, now + i*3.1, false); }}); });
+  F.stage = st;
+  if (!C.edge){ C.edge = []; for (let u = 22; u < 56; u += .3){ let v = 6; while (v > -17){ const x = u + v, y = u - v; if (d.tiles[Math.floor(y)*d.W + Math.floor(x)] === TILE.WATER) break; v -= .25; } C.edge.push([u, v]); } }
+  const surf = (g, t, H) => { const a0 = g.globalAlpha; g.fillStyle = k > .4 ? '#dfeaf0' : '#a9bcd2'; for (let n = 0; n < 5; n++){ const p = (now*.05*rough + n/5) % 1, off = (1 - p)*9, a = Math.pow(Math.sin(p*Math.PI), .7)*.62; for (let i = 0; i < C.edge.length; i++){ const [u, v0] = C.edge[i], q = hh(i + n*61, 7), w = .5*Math.sin(u*.9 + n*2.1 + now*.18) + .25*Math.sin(u*2.3 - now*.31); if (q < .26 + .3*(1 - p)) continue; const v = v0 - off + w - .1, x = u + v, y = u - v; if (d.tiles[Math.floor(y)*d.W + Math.floor(x)] !== TILE.WATER) continue; const [X, Y] = H.S(x, y); g.globalAlpha = a0*a*(.45 + q*.55); g.fillRect(Math.round(X), Math.round(Y), 1, 2 + Math.round(q*3*p)); if (p > .6 && q > .6) g.fillRect(Math.round(X) + 1, Math.round(Y) + 1, 2, 1); } }
+    // dry sand running along the strand before the wind
+    if (!WETTING.has(sky.k)){ g.fillStyle = '#8b8398'; for (let i = 0; i < 40; i++){ const p = (hh(i, 31) + now*.05*rough*(1 + hh(i, 32))) % 1, u = 24 + 30*p, v = -5 + 13*hh(i, 33) + .5*Math.sin(p*20 + i), x = u + v, y = u - v; if (!freeAt(d, x, y)) continue; const [X, Y] = H.S(x, y); g.globalAlpha = a0*.4*Math.sin(p*Math.PI); g.fillRect(Math.round(X), Math.round(Y), 1, 1 + Math.round(3*hh(i, 34))); } } g.globalAlpha = a0; };
+  F.stageGround = withSceneLap(d, [surf]);
+  if (lit){ const [x, y] = d.sight.hold, a = Math.sin(now*.5); F.stageLights = [{x: x + a*.9, y: y + .8, z: 12 + 5*Math.sin(now*.9), r: 56, c: '255,190,110', a: .95, flick: 7}]; }
+  F.overlay = (g, S) => { const [X, Y] = S(...d.sight.bow); for (let i = 0; i < 3; i++){ const a = now*(.24 + .06*i)*(i % 2 ? 1 : -1) + i*2.2, R = 46 + 26*i; gull(g, X - 60 + Math.cos(a)*R*1.4, Y - 118 - 12*i + Math.sin(a)*R*.36, now + i*.7, true); }
+    if (lit){ const [x, y] = d.sight.hold, [hX, hY] = S(x + Math.sin(now*.5)*.9, y + .9), z = 13 + 4*Math.sin(now*.9); g.save(); g.fillStyle = '#ffdf9a'; g.fillRect(Math.round(hX) - 1, Math.round(hY - z), 2, 2); g.fillStyle = '#fff6d8'; speck(g, hX, hY - z); g.restore(); } };
+  return F; }
+
+/* Wyke Hall: the hearth when somebody has lit it, jackdaws round the stack by day, an owl on the stair by night, leaves coming in where the roof was */
+function roofless(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set(d, {}), KEPT.get(d)), k = dayK(h), st = [], fight = inFightNow(sr, F), home = sr.npcs.length > 0 || past(sr.scene, 'npc', 0) >= 0, wet = WETTING.has(sky.k), [fx, fy] = d.sight.stack || [35, 28];
+  C.up = Math.max(0, Math.min(1, (C.up || 0) + (fight ? .03 : -.004)));
+  if (home){ st.push({x: fx, y: fy, dk: .35, draw: (g, X, Y) => { for (let i = 0; i < 7; i++){ const p = i/6 - .5, hgt = Math.max(2, Math.round((9 - 11*Math.abs(p))*(.75 + .3*Math.sin(now*9 + i*2.3) + .15*Math.sin(now*15 + i)))), x = Math.round(X + p*17 + p*3), y = Math.round(Y - 2 + p*8); g.fillStyle = '#c8431c'; g.fillRect(x, y - hgt, 2, hgt); g.fillStyle = '#f08a2c'; g.fillRect(x, y - Math.round(hgt*.7), 2, Math.round(hgt*.7)); g.fillStyle = '#ffdc7a'; g.fillRect(x, y - Math.round(hgt*.36), 1, Math.round(hgt*.36)); }
+      g.fillStyle = '#ffb45a'; for (let i = 0; i < 5; i++){ const p = (now*.5 + hh(i, 41)) % 1; g.globalAlpha = 1 - p; speck(g, X + (hh(i, 42) - .5)*16 + 4*Math.sin(now*2 + i), Y - 8 - 24*p); } g.globalAlpha = 1; }});
+    F.stageLights = [{x: fx, y: fy + .5, z: 9, r: 92, c: '255,176,96', a: .95, flick: 6}]; }
+  const stair = d.sight.stair; if (stair && k < .35 && C.up < .05) st.push({x: stair[0], y: stair[1], dk: 1.2, draw: (g, X, Y) => { X = Math.round(X); Y = Math.round(Y) - 44; const t = Math.floor(now*.4) % 5, look = t === 1 ? -1 : t === 3 ? 1 : 0, bl = now % 4.3 < .14; g.fillStyle = '#6d5a48'; g.fillRect(X - 2, Y - 7, 5, 7); g.fillRect(X - 3, Y - 5, 7, 4); g.fillStyle = '#a28c70'; g.fillRect(X - 1, Y - 4, 3, 3); g.fillStyle = '#d9cbae'; g.fillRect(X - 2 + look, Y - 9, 5, 3); g.fillStyle = '#6d5a48'; speck(g, X - 2 + look, Y - 10); speck(g, X + 2 + look, Y - 10); g.fillStyle = bl ? '#a28c70' : '#1d1820'; speck(g, X - 1 + look, Y - 8); speck(g, X + 1 + look, Y - 8); g.fillStyle = '#c9a050'; speck(g, X + look, Y - 7); }});
+  F.stage = st;
+  F.overlay = (g, S) => { const [X, Y] = S(fx, fy), top = Y - 128, b = puff();
+    if (home && b){ g.save(); for (let i = 0; i < 9; i++){ const p = (now*.07 + i/9) % 1, w = 10 + 30*p; g.globalAlpha = .3*Math.sin(Math.min(1, p*3)*Math.PI/2)*(1 - p); g.drawImage(b, Math.round(X + 22*p*p + 4*Math.sin(now*.5 + i) - w/2), Math.round(top - 60*p - w*.3), Math.round(w), Math.round(w*.6)); } g.restore(); }
+    if (k > .3) for (let i = 0; i < 5; i++){ const a = now*(.35 + .1*hh(i, 51))*(i % 2 ? 1 : -1) + i*1.7, R = 18 + 26*hh(i, 52) + 26*C.up; if (!wet && i < 2 && C.up < .05) crow(g, X - 5 + i*9, top + 4 - i, now + i*2, false); else crow(g, X + Math.cos(a)*R*1.4, top - 12 - 22*hh(i, 53) + Math.sin(a)*R*.4, now + i*.8, true); }
+    if (!wet && !WHITE.has(sky.k)){ const [cX, cY] = S(...d.spots.mid); g.save(); for (let i = 0; i < 12; i++){ const p = (hh(i, 61) + now*.035*(1 + hh(i, 62))) % 1, x = cX - 150 + 300*hh(i, 63) + 34*p + 9*Math.sin(now*1.1 + i), y = cY - 150 + 190*p; g.globalAlpha = Math.min(1, 6*p, 6*(1 - p))*.85; g.fillStyle = i % 3 ? '#a87838' : '#8a8a48'; g.fillRect(Math.round(x), Math.round(y), Math.sin(now*3 + i) > 0 ? 2 : 1, 1); } g.restore(); } };
+  return F; }
+
+const PLACE = {seacave, stonering, strand: blackstrand, roofless};
+/* day: the light of the hour, for a place with no roof on it (d.sight.where is only a roofed place's) */
+export function sightFrame(sr, d, foes, cam, buildings, h, sky, now, day){
+  const roofed = !!d.sight.where, F = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: !roofed, bars: true, cam, buildings, sky: roofed ? {k: 'clear', sev: 0} : sky, ambient: roofed ? undefined : day});
   return PLACE[d.sight.k](F, sr, d, h, sky || {k: 'clear'}, now); }
