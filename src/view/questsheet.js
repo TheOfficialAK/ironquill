@@ -44,7 +44,7 @@ const GROUP_BAR = {pursuing: GOLD, answer: SILVER, inhand: GREEN, waiting: AMBER
 function whereOf(G, e){ const t = e.target || {}, id = t.place || t.site || (e.giver && e.giver.place) || null; let name = e.where || (e.giver && e.giver.placeName) || null;
   if (!name && id){ try { name = placeName(id); } catch (er) { name = null; } }
   let hrs = null; if (id && e.group !== 'past'){ try { hrs = hoursTo(G, fromOf(G), id); } catch (er) { hrs = null; } }
-  return {name, hrs: hrs == null ? '' : hrs === 0 ? 'here' : hrs < 24 ? `${Math.max(1, Math.round(hrs))} h` : `${(hrs/24).toFixed(1)} days`}; }
+  return {name, hrs: hrs == null ? '' : hrs === 0 ? (t.sight ? 'close by' : 'here') : hrs < 24 ? `${Math.max(1, Math.round(hrs))} h` : `${(hrs/24).toFixed(1)} days`}; }
 /* a row's three parts: the title, by-when on the right, the giver and the place with its hours below, and a third line
    only with a reason it matters now */
 export function rowParts(G, e){

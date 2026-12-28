@@ -3242,7 +3242,7 @@ export class Hud {
       const tk = R.meter && (R.meter.took || [])[0]; if (tk && (R.bt.rank || {}).dealt && R.bt.rank.dealt.length) lines.push([`Took the most blows: ${tk[0]}${tk[2] ? ` (${tk[2]})` : ''}.`, '#ffb070']);      // (and who stood in front, the fight's meter, sim/meter.js)
       return lines; }
     const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company ${S.afloat ? 'sails' : run.ride === 'coach' ? 'rides' : 'walks'} on.`;
-    lines.push([said, CREAM]);
+    lines.push([said, CREAM]); const found = K && C.e.sight && K.extra || []; for (const t of found) lines.push([t, K.lost ? '#ffb070' : GREEN]);      /* (what a sight gave them: the way in, the help for the next dungeon) */
     // what came of it, in plain words (the user, 2 Nov: "Gained or lost" read oddly): what was earned, what it cost, how spirits went
     const n = v => whole(Math.abs(v)), and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
     const gain = [], cost = []; if (K){ if (K.gold) (K.gold > 0 ? gain : cost).push(`${n(K.gold)} gold`); if (K.renown) (K.renown > 0 ? gain : cost).push(`${n(K.renown)} renown`);
@@ -3253,12 +3253,13 @@ export class Hud {
     const hurt = K ? K.hurt : Object.entries(R.hp || {}).filter(([, f]) => f < .75).map(([n]) => n);
     if (hurt.length) lines.push([`Hurt: ${and(hurt)}, ${S.afloat ? 'bandaged aboard; they mend as they sail' : `bandaged on the road; they mend as they ${run.ride === 'coach' ? 'ride' : 'walk'}`}.`, '#ffb070']);
     const M = S.afloat ? Object.assign({}, SCENE_MEANS, SCENE_MEANS.water) : SCENE_MEANS, luck = K ? K.luck : R.lost ? -1 : R.fought ? 1 : 0, lost = K ? K.lost : R.lost;
-    lines.push([`${lost ? M.lost : luck > 0 ? M.good : luck < 0 ? M.bad : M.none}${K && K.detour >= .5 ? ' ' + M.detour(Math.round(K.detour)) : ''}`, DIM]);
+    if (!found.length) lines.push([`${lost ? M.lost : luck > 0 ? M.good : luck < 0 ? M.bad : M.none}${K && K.detour >= .5 ? ' ' + M.detour(Math.round(K.detour)) : ''}`, DIM]);
     return run.ride === 'coach' ? lines.map(([t, c]) => [byCoach(t), c]) : lines; }
   /* the small card itself: just above the tab bar of the screen the scene gave way to, closed by a tap on it or after
      SCENE_TOAST.ms; it takes only the taps on itself */
   sceneToastDraw(g, W, H){
     const C = this.sceneToast, age = performance.now() - C.t0; if (age > SCENE_TOAST.ms || !C.run){ this.sceneToast = null; return; }
+    if (C.e && C.e.sight && !C.e.card) return;      /* (a sight's card waits a moment for what came of it) */
     if (!C.noted && this.guild){ C.noted = true; try { notePassing(this.guild, 'scene', 'scene:' + Math.round(this.guild.clock || 0) + ':' + C.run.scene.title, `How it ended: ${C.run.scene.title}`, this.sceneLines(C).map(([t]) => t).join(' ')); } catch (e) {} }      /* RECENT keeps it to read again (iq-m5-334z) */
     const w = W - 16, S = C.run.scene, L = this.sceneLines(C).map(([t, c]) => [wrap(t, w - 16), c]), ch = 14 + L.reduce((a, [l]) => a + l.length*10 + 2, 0) + 4;
     const y = H - 40 - (this.bottom || 0) - ch - 8, a = Math.min(1, age/220, (SCENE_TOAST.ms - age)/400), lift = Math.round((1 - Math.min(1, age/220))*8);

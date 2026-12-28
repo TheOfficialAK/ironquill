@@ -159,6 +159,8 @@ export async function asks(bent){
     for (; H < 24*6 && !(ev && ev.told); H++){ if (H === 2) P.g.realm = JSON.parse(JSON.stringify(P.g.realm)); P.advance(R.HOUR/2); const T = g.realm.trip; ev = ev && ev.told ? ev : (T.events || []).find(e => e.sight === s.id) || ev; if (ev && !T0 && ev.firedAt != null){ T0 = T; ren = g.realm.renown || 0; xp = JSON.stringify(party.map(n => g.heroes[n].xp)); } }
     if (!ev || !ev.told){ bad(`${nm}: sent, and never there within three days.`); continue; }
     if (!ev.scene || ev.branch !== A.k) bad(`${nm}: nothing of its own was seen there (${ev.branch}).`);
+    if (ev.scene){ const N = (await imp('src/sim/run.js')), v = N.newScene(ev.scene.o); for (let q = 0; q < 8000 && !v.result; q++) N.sceneStep(v);      /* (whoever they came for walks out with them: the fisherman was left on his ledge whenever the drowned ran with none slain) */
+      for (const w of v.npcs) if (!v.scene.lost && !v.heroes.some(h => Math.hypot(h.x - w.x, h.y - w.y) < 5)) bad(`${nm}: ${w.name} was left behind when the Company walked out.`); }
     if (bent) g.realm.renown = (g.realm.renown || 0) + 5; if ((g.realm.renown || 0) !== ren || JSON.stringify(party.map(n => g.heroes[n].xp)) !== xp) bad(`${nm}: it paid renown or experience.`);
     const won = ev.won !== false, N = K.askNow(g), S1 = g.realm.sights; if (won === !!(N && N.S === s)) bad(`${nm}: ${won ? 'done, and still asked for' : 'beaten back, and nobody asks any more'}.`);
     if (won){ if (A.gift.way && !((g.realm.sites[A.gift.way] || {}).ways || []).some(w => JSON.stringify(w).includes('sight:' + s.id)) && !JSON.stringify(g.realm).includes('sight:' + s.id)) bad(`${nm}: the way it promises is not there.`);

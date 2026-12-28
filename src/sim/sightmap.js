@@ -59,7 +59,7 @@ function gullhole(seed){
   set('fx_anchor', 26.2, 5, faced(0, 0)); set('lanternpost', 19.2, 2.3, 0);
   // ---- the sea's own: the shelf, columns where roof and floor have met, wrack along the tideline, rock pools, a boat drawn up
   set('dx_rockshelf', 15.6, -2.5, faced(0, 0)); set('dx_clawrock', 18.9, -4.4); set('dx_clawrock', 25.4, 3.6); set('dx_drippool', 17.2, 2.3);
-  set('fx_rockpool', 30.4, 3.6); set('fx_kelpheap', 26.8, .1); set('fx_kelpheap', 32.8, .9); set('fx_driftwood', 29.4, .3, faced(0, 0)); set('fx_splitrock', 28.2, 4.6); set('fx_wreckribs', 33.2, 5.3, faced(0, 0)); set('shellheap', 24.9, -.2); set('fx_creels', 31.2, 1.1, faced(0, 0));
+  set('fx_rockpool', 30.4, 3.6); set('fx_kelpheap', 26.8, .1); set('fx_kelpheap', 32.8, .9); set('fx_driftwood', 29.4, .3, faced(0, 0)); set('dx_clawrock', 28.2, 4.6); set('fx_wreckribs', 33.2, 5.3, faced(0, 0)); set('shellheap', 24.9, -.2); set('fx_creels', 31.2, 1.1, faced(0, 0));
   const boat = set('skiff', 33.6, 1, faced(1, 0));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y), u = (x + y + 1)/2; if (tiles[i] !== T.FLOOR || used[i]) continue; const q = r();
     if (G.clear(i) && q < (u < 20 ? .05 : .035)) G.PL.put(r() < .5 ? 'f_rocks' : 'f_rock_moss', x, y, 0); else if (q < .11) decals.push({c: x, r: y, type: r.pick(u < 20 ? ['d_puddle', 'd_crack', 'd_moss'] : ['d_moss', 'd_moss', 'd_puddle'])}); }
