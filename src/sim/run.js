@@ -5335,20 +5335,31 @@ const around = (p, i) => i ? [p[0] + Math.cos(i*2.4)*1.15, p[1] + Math.sin(i*2.4
    group stands round a spot, the first on it and the rest about a pace and a half from anyone else, on open ground; taken
    is everyone placed so far (and anyone else to keep clear of), [[x, y]] */
 const GAP = 1.45;
+/* at a meeting watched on the road (run.knot) as the screen has it: nobody before or behind another, so no name lies on a face */
+const tooNear = (run, q, x, y, gap) => { const dx = q[0] - x, dy = q[1] - y; return run.knot ? Math.abs(dx - dy)*16 < 20 && Math.abs(dx + dy)*8 < 34 : Math.hypot(dx, dy) < gap; };
 function standAt(run, p, i, taken){
-  const d = run.d, ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < GAP); };
+  const d = run.d, ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => tooNear(run, q, x, y, GAP)); };
   for (let ring = 0; ring < 5; ring++){ const R = ring*1.6, n = ring ? 6*ring : 1;
     for (let k = 0; k < n; k++){ const a = (k + i*.37)/n*Math.PI*2 + ring*.5, x = p[0] + Math.cos(a)*R, y = p[1] + Math.sin(a)*R*.85; if (ok(x, y)){ taken.push([x, y]); return [x, y]; } } }
   taken.push([p[0], p[1]]); return [p[0], p[1]]; }
 /* the Company's loose knot round a spot: four corners a pace and a half apart (iq-m5-054; was a tight ring) */
 const KNOT = [[.75, -.75], [-.75, -.75], [.75, .75], [-.75, .75], [0, 1.9], [0, -1.9]];
-const knot = (p, i) => { const o = KNOT[(i || 0) % KNOT.length]; return [p[0] + o[0], p[1] + o[1]]; };
+const knot = (p, i, K = KNOT) => { const o = K[(i || 0) % K.length]; return [p[0] + o[0], p[1] + o[1]]; };
 /* where each of the Company stands in its knot round a spot: the corner when it is open ground and clear of everyone
    else, else the nearest free place round the spot */
 function knotPts(run, p, H){ const d = run.d, taken = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])], out = [];
-  const ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => Math.hypot(q[0] - x, q[1] - y) < GAP*.95); };
+  const ok = (x, y) => { const c = Math.floor(x), r = Math.floor(y), k = r*d.W + c; return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[k] === T.FLOOR && !d.block[k] && !taken.some(q => tooNear(run, q, x, y, GAP*.95)); };
+  if (run.knot) return meetPts(run, p, H, ok, taken);
   for (const h of H){ const k0 = knot(p, h.slot); if (ok(k0[0], k0[1])){ taken.push(k0); out.push(k0); } else out.push(standAt(run, p, h.slot + 1, taken)); }
   return out; }
+/* the same at a meeting watched on the road: side by side in the order they came, on the nearest ground to the spot where
+   every one of them has a place clear of everyone else; settled once a walk, so nobody shifts about */
+function meetPts(run, p, H, ok, taken){ const S = run.scene, key = S.bi + S.phase;
+  if (!S.kn || S.kn.key !== key || H.some(h => !S.kn.at[h.id])){ const Q = H.slice().sort((a, b) => (b.x - b.y) - (a.x - a.y)); let c = p; S.kn = {key, at: {}};
+    if (S.phase === 'leave'){ Q.forEach((h, i) => { S.kn.at[h.id] = [p[0] - i*2, p[1] + (i % 2 ? .25 : -.25)]; }); return H.map(h => S.kn.at[h.id]); }      /* (off again in their file) */
+    seek: for (let r = 0; r < 6; r++) for (let k = 0; k < (r ? 12 : 1); k++){ const q = [p[0] + Math.cos(k*Math.PI/6)*r*.8, p[1] + Math.sin(k*Math.PI/6)*r*.8]; if (Q.every((h, i) => ok(...knot(q, i, run.knot)))){ c = q; break seek; } }
+    Q.forEach((h, i) => { const k0 = knot(c, i, run.knot); if (ok(k0[0], k0[1])){ taken.push(k0); S.kn.at[h.id] = k0; } else S.kn.at[h.id] = standAt(run, k0, i + 1, taken); }); }
+  return H.map(h => S.kn.at[h.id]); }
 /* everyone in a scene but one: where they stand, or where they are going */
 const othersAt = (run, self) => [...run.heroes.filter(h => h !== self && !h.downed).map(h => [h.x, h.y]), ...run.npcs.filter(w => w !== self && w.alive).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f !== self && f.alive && !f.hidden).map(f => [f.x, f.y])];
 /* a scene's closing (iq-m5-064, the user's point 4: every road event has a definite ending and fitting animation): the
@@ -5406,6 +5417,9 @@ export function newScene(o){
   });
   { let n = 0; for (const F of o.foes || []) if (F && F.bo && F.bo.parties > n) n = F.bo.parties; if (n) run.talN = n; }      /* (the parties a hunt has, sim/hunts.js partiesOf: the meter's top ten from four) */
   partySize(run);      // (a Company of five or six on the road, iq-m5-093)
+  /* where each of them stands at a meeting watched on the road (view/roadwalk.js SPREAD): in from the road one behind
+     another, then side by side in that same order, so nobody crosses or hides a friend */
+  if (o.knot){ run.knot = o.knot.slice(0, run.heroes.length).sort((a, b) => (b[0] - b[1]) - (a[0] - a[1])); run.heroes.forEach((h, i) => { h.x = h.px = st[0] + .3 - i*2; h.y = h.py = st[1] + (i % 2 ? .25 : -.25); }); }
   if (S.fallen) run.heroes.forEach((h, i) => { h.downed = true; h.hp = 1; h.x = h.px = h.x + (i % 2 ? .35 : -.2); h.facing = i % 2 ? 1 : -1; });      // a Company that all went down, lying where it fell (a rescue, iq-m5-289)
   if (o.noMatch){ run.pk = 1; run.pkH = run.pkD = run.pkB = run.pkBD = 1; run.noMatch = true; }      // a great beast's hunt (iq-m5-277): the beast at its own strength, so the squads called in help
   // the Company's camp (iq-m5-100, sim/campnight.js): each where the hour has them, by the fire, asleep in their bed or
@@ -5493,7 +5507,8 @@ function sceneWalk(run, p, speed){ let there = true;
     const busy = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])].filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.4);
     const dd = Math.hypot(cx - p[0], cy - p[1]); if (busy.length && dd > .5){ const k = Math.min(2.9, dd)/dd; p = [p[0] + (cx - p[0])*k, p[1] + (cy - p[1])*k]; } }
   const H0 = standing(run).filter(h => !h.sleep && !(run.camp && run.camp.stay && run.camp.stay.includes(h.name))), pts = knotPts(run, p, H0);
-  H0.forEach((h, i) => { const [tx, ty] = pts[i]; if (Math.hypot(tx - h.x, ty - h.y) > .3){ there = false; moveToward(run, h, tx, ty, CLASSES[h.cls].speed*(speed || WALK)*carryK(h), {near: .2}); } });
+  const left = run.knot ? H0.map((h, i) => Math.hypot(pts[i][0] - h.x, pts[i][1] - h.y)) : null, first = left ? Math.min(...left) : 0;      /* (on the road the last of the file step out a little to come up with the rest) */
+  H0.forEach((h, i) => { const [tx, ty] = pts[i]; if (Math.hypot(tx - h.x, ty - h.y) > .3){ there = false; moveToward(run, h, tx, ty, CLASSES[h.cls].speed*(speed || WALK)*carryK(h)*(left ? 1 + Math.min(.4, (left[i] - first)*.08) : 1), {near: .2}); } });
   return there; }
 /* after a walk: anyone of the Company who ended up on top of someone else (a prop in the way, a crowded spot) steps
    aside to a free place a pace and a half from everyone, while the scene goes on */
@@ -5512,7 +5527,7 @@ function campBeat(run, S, b){ const [k, w, sp] = b; if (!['wake', 'sleep', 'home
   const who = w === 'all' ? run.heroes.filter(h => !h.carried) : [sceneWho(run, w)].filter(h => h && !h.carried);
   if (k === 'wake'){ for (const h of who) if (h.sleep){ h.sleep = false; h.inTent = false; h.rest = null; const b0 = (run.d.spots.beds || [])[h.bedI]; if (b0 && b0.type !== 'tent'){ h.x = h.px = h.x + .7; } } S.bi++; return true; }
   if (k === 'sit'){ for (const h of who) h.rest = 'sit'; S.bi++; return true; }
-  const tgt = (h, i) => k === 'goto' ? (who.length > 1 ? knot(sceneSpot(run, sp), i) : sceneSpot(run, sp)) : k === 'sleep' ? bedPt(run, h) : h.home;
+  const tgt = (h, i) => k === 'goto' ? (who.length > 1 ? knot(sceneSpot(run, sp), i, run.knot) : sceneSpot(run, sp)) : k === 'sleep' ? bedPt(run, h) : h.home;
   S.walkT = (S.walkT || 0) + DT; let there = true;
   for (const [i, h] of who.entries()){ if (h.downed || (k !== 'goto' && h.sleep)) continue; const t = tgt(h, i); if (!t) continue; if (Math.hypot(t[0] - h.x, t[1] - h.y) > .3){ there = false; h.rest = null; moveToward(run, h, t[0], t[1], CLASSES[h.cls].speed*WALK, {near: .2}); } }
   if (there || S.walkT > 12){ S.walkT = 0; for (const h of who){ if (k === 'sleep' && h.bedI != null){ const p = bedPt(run, h); if (p){ h.x = h.px = p[0]; h.y = h.py = p[1]; } h.sleep = true; h.inTent = covered((run.d.spots.beds || [])[h.bedI] || {}); }

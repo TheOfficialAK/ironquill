@@ -33,7 +33,7 @@ import { folkLook, northLook } from './folklook.js';
 export const ROADWALK = {catch: 1.75, ahead: 2.4, hand: 9, talk: 26, meet: 17, met: 7, act: 11};
 const PACE = 1.5, HOUR = 75, DAY = 1800, SEC = ROADSTRIP.sec;
 /* each one's place in the file: cells behind the one in front of all, and off the middle of the road */
-const FILE = [[0, .1], [1.8, -.8], [2.2, .7], [4, -.35], [4.5, .8], [6.1, 0], [6.9, -.8], [8, .5]];
+const FILE = [[0, 0], [2.3, -.6], [2.9, .6], [5.6, -.4], [6.3, .7], [9.2, -.5], [9.8, .6], [12.2, -.1]];      /* (a name's width apart across the screen, so nobody walks behind another's name) */
 /* who is met on the road, by what the country is and the hour: how many, what they bring */
 const FOLK = {
   carter: {role: 'carter', cart: true, from: 6, to: 19, w: 3}, farm: {role: 'farmer', n: [1, 2], hold: 'sack', from: 5, to: 19, w: 3, on: 'farm|wood|hills'}, pedlar: {role: 'trader', hold: 'sack', from: 7, to: 19, w: 2},
@@ -43,6 +43,9 @@ const FOLK = {
 const FIELD = {farm: [['farmer', 'scatter'], ['farmer', 'chop']], woods: [['porter', 'chop']], fen: [['fisher', 'fish']]};
 const smooth = (a, b, k) => a + (b - a)*Math.min(1, k);
 const unit = (id, look, extra) => Object.assign({id, name: '', extra: true, person: true, layers: [look], cls: 'knight', gear: {}, x: 0, y: 0, px: 0, py: 0, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}}, extra);
+/* where the Company stands at a meeting: side by side as the screen has it (x - y across, x + y down), one a little nearer
+   than the next, a body and a name's width apart, so nobody hides another and no name lies on a face or another name */
+export const SPREAD = [[16, 5], [-16, -6], [48, -6], [-48, 5], [0, 42], [-32, 42]].map(([sx, sy]) => [(sx/16 + sy/8)/2, (sy/8 - sx/16)/2]);
 const lookFor = (id, role, north) => { const p = {id, role, name: ''}, L = folkLook(p); return north ? northLook(p, L) : L; };
 const dirOf = (dx, dy) => Math.abs(dx) >= Math.abs(dy) ? dx >= 0 ? 0 : 2 : dy >= 0 ? 1 : 3;
 
@@ -60,7 +63,7 @@ export class RoadWalk {
     let a = n - 1; { const p = stretchOf(g, T, G, a), c = stretchOf(g, T, G, n); if (STREAMS[p.map] && (STREAMS[c.map] || STREAMS[stretchOf(g, T, G, n + 1).map])) a = n; }
     let N = layRoad(g, T, G, a); if ((N.n0 + N.n)*SEC <= this.x) N = layRoad(g, T, G, n); this.R = N; this.dip = R ? 1 : 0; this.laid = (this.laid || 0) + 1;
     const d = N.d, names = (T.party || []).concat((T.carry || []).filter(x => !(T.party || []).includes(x))); this.scenes = new Map();
-    for (const S of N.secs) if (S.e){ let sr = null; try { sr = newScene(Object.assign({}, S.e.scene.o, {area: areaOf(N, S)})); } catch (err){ sr = null; } if (!sr) continue; d.props.push(...sr.d.props); d.vobjs.push(...(sr.d.vobjs || []).map(o => o.x < SEC && S.x0 ? Object.assign({}, o, {x: o.x + S.x0}) : o)); markTravel(sr, true); this.scenes.set(S.e, {sr, S}); }
+    for (const S of N.secs) if (S.e){ let sr = null; try { sr = newScene(Object.assign({}, S.e.scene.o, {area: areaOf(N, S), knot: SPREAD})); } catch (err){ sr = null; } if (!sr) continue; d.props.push(...sr.d.props); d.vobjs.push(...(sr.d.vobjs || []).map(o => o.x < SEC && S.x0 ? Object.assign({}, o, {x: o.x + S.x0}) : o)); markTravel(sr, true); this.scenes.set(S.e, {sr, S}); }
     const F = this.F = fileOf(g), was = this.run, C = this.run = newScene({id: 'road', spec: {beats: {any: []}}, seed: hashSeed('roadwalk', G.key), area: Object.assign(Object.create(d), {vobjs: [], props: d.props}), party: partyOf(g, names), level: 1, land: {}, charter: charterOf(g)});
     C.d = d; markTravel(C, true); C.bubbles = this.bubbles; const x0 = this.x - N.n0*SEC, order = [...F.fighters, ...F.bed]; this.men = order.map(nm => C.heroes.find(h => h.name === nm)).filter(Boolean); if (!this.men.length) this.men = C.heroes.slice();
     this.men.forEach((h, i) => { const q = FILE[i % FILE.length], o = was && was.heroes.find(z => z.name === h.name); h.slot = q; h.k = hashSeed(h.name, 'pace') % 100/100; h.nameTag = true; h.hurt = (T.carry || []).includes(h.name) && F.bed.includes(h.name); if (h.hurt && h.gear) { const A = gearLayers(h); h.layers = Object.assign(A.filter(n => !/^h[cow]_/.test(n)), {build: A.build, brute: A.brute}); }      /* (lying hurt: their arms are packed) */
@@ -116,8 +119,9 @@ export class RoadWalk {
           if (f.cart){ const cv = hashSeed(id, Math.floor(Math.random()*99)) % 24; men.push({id: id + '_w', name: '', cart: true, alive: true, extra: true, art: (dr, fr) => cartArt(cv, dr, fr), odo: 0, anim: {walk: 0}, _dir: dir < 0 ? 2 : 0, off: 1.7, side: .35, x: 0, y: 0}); }
           if (f.horse){ const m = unit(id + '_h', ['a_horse', 'a_horse_b', 'a_horse_c'][Math.floor(Math.random()*3)], {animal: true, person: false}); m.off = 1.3; m.side = .1; men.push(m); }
           for (const m of men){ m.x = m.px = x - dir*m.off; m.y = m.py = this.road(m.x) + (dir < 0 ? 1.15 : -.9) + m.side; m.facing = dir; } this.folk.push({men, dir, sp, k, x}); } } }
+    const P = this.playing, M = P && P.sr.scene.phase !== 'leave' && P.S.spots.mid ? P.S.spots.mid[0] : null;      /* (where the meeting is) */
     const HX = this.playing ? this.playing.sr.heroes : this.men;
-    this.folk = this.folk.filter(u => { const hold = this.playing && Math.abs(u.x - X) < 14 && (u.x - X)*u.dir < 0; if (!hold) u.x += u.dir*u.sp*PACE*.95*s;      /* (they wait while something is going on in the road ahead of them) */
+    this.folk = this.folk.filter(u => { const hold = M != null && Math.abs(u.x - M) < 9 && (u.x - M)*u.dir < 0; if (!hold) u.x += u.dir*u.sp*PACE*.95*s;      /* (they wait while something is going on in the road ahead of them) */
       for (const m of u.men){ m.px = m.x; m.py = m.y; const tx = u.x - u.dir*m.off, ty = this.road(tx) + (u.dir < 0 ? 1.15 : -.9) + m.side, dx = tx - m.x, L = Math.abs(dx); m.x = tx; m.y = smooth(m.y, ty, s*3); if (m.cart) m.odo += L; else m.anim.walk += L*1.6; if (L > .002) m.facing = dx >= 0 ? 1 : -1;
         if (!m.cart && !m.animal && !m.greeted && !hold){ const h = HX.find(q => q.x != null && Math.hypot(q.x - m.x, q.y - m.y) < 2.6); if (h){ m.greeted = true; if (hashSeed(m.id, h.name) % 5 < 2 && !h.act){ m.waveT = 1.1; } } }
         if (m.waveT > 0){ m.waveT -= s; m.anim.work = m.waveT > 0 ? 'wave' : m.work0 || null; } }
@@ -135,7 +139,7 @@ export class RoadWalk {
     const b = this.men.find(h => h.name === L[1][0]); if (b){ this.pair = [a, b]; b.by = Math.sign(b.slot[1] - a.slot[1] || 1)*-.12; } }
   pan(sx, sy){ if (!this.cam) return; const dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2; this.cam[0] -= dX; this.cam[1] = Math.max(3, Math.min(29, this.cam[1] - dY)); this.hand = ROADWALK.hand; }
   hold(){ this.hand = ROADWALK.hand; }
-  frameCam(dt){ const P = this.playing, X = this.x - this.shift; let at; if (P){ const H = P.sr.heroes.filter(h => !h.downed), m = P.S.spots.mid; let x = H.reduce((a, h) => a + h.x, 0)/(H.length || 1), y = H.reduce((a, h) => a + h.y, 0)/(H.length || 1); if (P.sr.ride === 'coach' && P.ride && P.ride.aboard){ x = P.ride.coach.x; y = P.ride.coach.y; } if (m && Math.abs(m[0] - x) < 9){ x = (x*1.4 + m[0])/2.4; y = (y*1.4 + m[1])/2.4; } at = [x, y]; } else { const x = X - (this.G.mode === 'coach' || this.F.tier === 3 ? 0 : this.F.tier === 1 ? 3.4 : 2.4); at = [x, this.road(x)]; }
+  frameCam(dt){ const P = this.playing, X = this.x - this.shift; let at; if (P){ const H = P.sr.heroes.filter(h => !h.downed), m = P.S.spots.mid; let x = H.reduce((a, h) => a + h.x, 0)/(H.length || 1), y = H.reduce((a, h) => a + h.y, 0)/(H.length || 1); if (P.sr.ride === 'coach' && P.ride && P.ride.aboard){ x = P.ride.coach.x; y = P.ride.coach.y; } if (m && Math.abs(m[0] - x) < 9){ x = (x*2.2 + m[0])/3.2; y = (y*2.2 + m[1])/3.2; } at = [x, y]; } else { const x = X - (this.G.mode === 'coach' || this.F.tier === 3 ? 0 : this.F.tier === 1 ? 3.8 : 2.8); at = [x, this.road(x)]; }
     if (!this.cam){ this.cam = at.slice(); return; } if ((this.hand -= dt) > 0) return; const far = Math.hypot(at[0] - this.cam[0], at[1] - this.cam[1]), k = 1 - Math.exp(-dt*((P ? 1.1 : 5) + Math.max(0, far - 4)*.5)); this.cam[0] += (at[0] - this.cam[0])*k; this.cam[1] += (at[1] - this.cam[1])*k; }
   /* what the renderer draws; o: {sky, ambient, vclock, real, coach: the guild's coach's body, lap} */
   view(g, o){ const run = this.run; if (!run || !this.R) return null; const d = this.R.d, X = this.x - this.shift, F = this.F, P = this.playing, near = q => Math.abs(q.x - X) < 34, buildings = this.near(this.cam ? this.cam[0] : X); let heroes, base = run, foes = [];
