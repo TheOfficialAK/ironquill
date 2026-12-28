@@ -10,7 +10,7 @@ const pe = "const errs = []; p.on('pageerror'"; if (!s.includes(pe)) throw new E
 fs.writeFileSync(path.join(ROOT, 'tools/ua454.cjs'), s);
 const say = t => new Promise(r => process.stdout.write(t + '\n', r));
 const run = (args, env) => new Promise(r => { const c = spawn('node', args, {cwd: ROOT, env: Object.assign({}, process.env, {PORT}, env)}); c.stdout.on('data', d => process.stdout.write(d)); c.stderr.on('data', d => process.stdout.write(d)); c.on('close', k => { console.log('exit ' + k); r(); }); });
-const PAGES = true, SEEDS = [4100, 6100, 7300, 8400];
+const PAGES = false, SEEDS = [5200, 9100, 1234, 10300];
 (async () => { if (PAGES) await run(['tools/ua454.cjs', '/tmp/ua'], {PHONE: 'iPhone 16 Pro', ALL: '1', ONLY: N.map(q => q[0]).join(',')});
   for (const f of fs.existsSync('/tmp/ua') ? fs.readdirSync('/tmp/ua').filter(f => /p-|beast-card/.test(f)) : []){ const im = fs.readFileSync('/tmp/ua/' + f).toString('base64'); for (let j = 0; j < im.length; j += 6000) await say(`PIC:${f.replace('.png', '')}:${im.slice(j, j + 6000)}`); await new Promise(r => setTimeout(r, 800)); }
   await Promise.all(SEEDS.map(s => run(['tools/police/pace.mjs', '--game=' + s], {}).then(() => say('GAME ' + s + ' done'))));
