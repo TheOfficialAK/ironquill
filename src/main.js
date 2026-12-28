@@ -1457,13 +1457,13 @@ function directPlaces(sv){ const G = guild, R = G.realm || {}, L = [], P = compa
   else L.push({k: 'hall', s: 30 + (meal ? 8 : 0) - (night ? 14 : 0) + (P === 'hall' ? 5 : 0), go: () => hud.open({k: 'hallmap'})});
   const B = warLive(G); if (B) L.push({k: 'band', s: 96, go: () => watchWar(B.at, true)});
   if (sv && !sv.result && hud.sceneLive) L.push({k: 'scene', s: 75, go: () => { hud.sceneBack = hud.scenePlace ? {k: 'town', place: hud.scenePlace} : {k: 'realm', co: true}; hud.modal = null; hud.watchScene = true; }});
-  if (live()) L.push({k: 'co', s: run.inFight ? run.foes.some(f => f.alive && (f.kit || f.boss) && f.awake !== false && f.hp < f.maxHp) ? 95 : 80 : nightPace(run) > 1 ? 14 : 42, go: () => hud.companyView()});
+  if (live()) L.push({k: 'co', s: run.inFight ? run.foes.some(f => f.alive && (f.kit || f.boss) && f.aware && f.hp < f.maxHp) ? 95 : 80 : nightPace(run) > 1 ? 14 : 42, go: () => hud.companyView()});
   else if (P && P !== 'hall'){ const T = towns.get(P), town = !!placeOf(P); if (!town || (T && T.ready)) L.push({k: 'co', s: town ? 34 + (happenNow(G, P).length ? 22 : 0) - (night ? 10 : 0) : 34, go: () => hud.companyView()}); }
   else if (!P) L.push({k: 'co', s: 35, go: () => hud.companyView()});
   const H = hordePt(G); if (H) L.push({k: 'horde', s: 46, go: () => { hud.open({k: 'realm'}); realm.focus(H[0], H[1]); }, pt: H});
   return L; }
 const directKey = () => { const m = hud.modal; return hud.watchScene ? 'scene' : !m ? live() ? 'co' : null : m.k === 'hallmap' ? 'hall' : m.k === 'realm' ? m.co ? 'co' : null : ['town', 'camp', 'bivouac'].includes(m.k) ? 'co' : null; };
-function directTick(sv, dt){ const D = hud.direct; if (!D) return;
+function directTick(sv, dt){ const D = hud.direct; if (!D || hud.modal || hud.watchScene || !live()) view.aim = null; if (!D) return;
   if (START.on || FV.on || catchUp){ hud.setClean(false); return; }
   if (!dt || SV.on || hud.waits4 || hud.arriving || hud.war || forcedScene || raidAgain || hud.sceneFade || rideOn()) return;      // paused, or something is being watched already
   if (run && run.result && !hud.modal && !hud.watchScene){ D.over = (D.over || 0) + dt; if (D.over < DIRECT.won) return; } else D.over = 0;      // a contract just done: a moment with them first, its summary kept for him
@@ -1473,7 +1473,8 @@ function directTick(sv, dt){ const D = hud.direct; if (!D) return;
     if (D.fresh){ D.fresh = false; directSay(D, sv); }
     if (D.key === 'horde'){ const p = L.find(q => q.k === 'horde'); if (p) realm.focus(p.pt[0], p.pt[1]); } }
   const lean = (k, z) => { if (D.zoom0[k] == null) D.zoom0[k] = zoomT[k]; zoomT[k] = quarterZ(k, z); focus[k] = null; };
-  if (!hud.modal && !hud.watchScene && live()){ if (!(D.t - (D.leanAt || -9) < DIRECT.refit)){ D.leanAt = D.t; lean('run', fitFight(run, dev.W/dev.ws)); } return; }
+  if (!hud.modal && !hud.watchScene && live()){ const A = fitFight(run, dev.W/dev.ws, dev.H/dev.ws); view.aim = A.x == null ? null : [A.x, A.y];
+    if (!(D.t - (D.leanAt || -9) < DIRECT.refit) || D.fit !== !!view.aim){ D.leanAt = D.t; D.fit = !!view.aim; lean('run', Math.floor(A.z*4)/4); } return; }      /* (down to the quarter: never nearer than it fits) */
   const m = hud.modal, md = m && m.k === 'hallmap' && !raidRun ? 'hall' : m && m.k === 'town' ? 'town' : null; if (!md) return;
   const M = md === 'hall' ? hall : curTown(); if (!M || !M.cam || !M.walkers) return;
   if (md === 'town'){ const q = happenNow(guild, M.place)[0], key = q && happenKey(q); if (key && M.stage.acts.has(key)){ if (D.ev !== key){ D.ev = key; pendingWatch = {key, place: M.place, n: 0}; D.shot = null; D.cap = {text: happenTitle(q), sub: placeOf(M.place).name, t: D.t}; } return; } D.ev = null; }

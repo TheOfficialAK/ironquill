@@ -11,11 +11,12 @@ import { rimmed, bigWrap, big, BIG_LINE } from '../gfx/bigtext.js';
 import { wrap } from '../gfx/font.js';
 import { chip } from './header.js';
 
-export const DIRECT = {hot: 70, calm: 9, stay: 45, tire: 2, rest: 90, shot: 15, talk: 26, far: 11, won: 5, zoom: 1.25, lean: [.75, 1.5], refit: 3, cap: 4.5, hint: 5, look: 250};
+export const DIRECT = {hot: 70, calm: 9, stay: 45, tire: 2, rest: 90, shot: 15, talk: 26, far: 11, won: 5, zoom: 1.25, lean: [.75, 3], close: 2, side: 44, head: 70, refit: 3, low: .07, cap: 4.5, hint: 5, look: 250};
 /* hot: a score that is action; calm: seconds a quiet place is held at least, even for action; stay: before another
    quiet place; tire: seconds a point is lost in a place past that; rest: seconds till a place just left is fresh again; shot, talk: seconds with one person, with people talking; far: tiles
    beyond which the view cuts instead of gliding; zoom: how close in the hall and
-   towns; lean: in a dungeon, the farthest and the nearest it fits everybody in, and refit the seconds between looks at that; won: seconds with the party
+   towns; lean: in a dungeon, the farthest and the nearest it fits the fight in; close: it
+   does not back off past this for somebody standing apart; side, head: px of the screen kept for words beside and over them; refit: the seconds between looks at how near; won: seconds with the party
    once a contract is done; cap, hint: seconds the caption, the way out stay; look: ms between
    looks at whether a card waits */
 
@@ -42,13 +43,20 @@ export function pickShot(D, P, rnd = Math.random){
   if (b){ if (D.shot != null) D.seen.set(D.shot, D.t); D.shot = b.id; D.shotAt = D.t; D.seen.set(b.id, D.t); } return b; }
 export const shotOver = (D, talking) => D.shot == null || D.t - D.shotAt > (talking ? DIRECT.talk : DIRECT.shot);
 
-/* how near a dungeon's view may come with everybody in it still on the screen (w: the screen's width in the world's own px
-   at a zoom of 1); the view stands on the middle of the party (view/world.js) */
-export function fitFight(run, w){
-  const P = run.heroes.filter(h => h.alive && !h.downed), n = P.length; if (!n) return 1; let cx = 0, cy = 0; for (const h of P){ cx += h.x/n; cy += h.y/n; }
-  const near = u => Math.hypot(u.x - cx, u.y - cy) < 14, U = run.heroes.filter(h => h.alive && near(h)).concat(run.inFight ? run.foes.filter(f => f.alive && f.awake && near(f)) : []);
-  const e = Math.max(...U.map(u => Math.max(Math.abs((u.x - u.y) - (cx - cy))*16, Math.abs((u.x + u.y) - (cx + cy))*8*.6)));
-  return Math.max(DIRECT.lean[0], Math.min(run.inFight ? DIRECT.lean[1] : 1, w/2/(e + 28))); }
+/* where a dungeon's view stands and how near it comes, {x, y, z} (w, h: the screen in the world's own px at a zoom of 1). In
+   a fight the middle of those at it, not of the whole party: the foes met and the heroes at them; whoever stands further
+   off too, as long as it need not back off past DIRECT.close for them; room at the sides for the words over them. No fight: the party's
+   own view (x null), everybody in it */
+export function fitFight(run, w, h = w*2){
+  const X = u => (u.x - u.y)*16, Y = u => (u.x + u.y)*8, gap = (u, L) => Math.min(...L.map(v => Math.hypot(u.x - v.x, u.y - v.y)));
+  const box = L => { const x0 = Math.min(...L.map(X)), x1 = Math.max(...L.map(X)), y0 = Math.min(...L.map(Y)), y1 = Math.max(...L.map(Y)); return {sx: (x0 + x1)/2, sy: (y0 + y1)/2, z: Math.min((w/2 - DIRECT.side)/((x1 - x0)/2 + 8), (h/2 - DIRECT.head)/((y1 - y0)/2 + 16))}; };
+  const H = run.heroes.filter(u => u.alive && !u.downed), F = run.inFight && H.length ? run.foes.filter(f => f.alive && f.aware && gap(f, H) < 12) : [];
+  if (!H.length) return {x: null, z: 1}; if (!F.length) return {x: null, z: Math.max(DIRECT.lean[0], Math.min(1, box(H).z))};
+  let C = F.filter(f => gap(f, H) < 3); if (!C.length) C = [F.reduce((a, f) => gap(f, H) < gap(a, H) ? f : a)]; const N = H.filter(u => gap(u, C) < 3); C = C.concat(N.length ? N : [H.reduce((a, u) => gap(u, C) < gap(a, C) ? u : a)]);
+  const B = box(C), out = u => Math.min((w/2 - DIRECT.side)/(Math.abs(X(u) - B.sx) + 8), (h/2 - DIRECT.head)/(Math.abs(Y(u) - B.sy) + 16));      /* (how far back it would stand to have u too) */
+  let z = B.z; for (const u of H.concat(F)) if (!C.includes(u) && out(u) >= DIRECT.close) z = Math.min(z, out(u));
+  z = Math.max(DIRECT.lean[0], Math.min(DIRECT.lean[1], z)); const sy = B.sy - DIRECT.low*h/z;      /* (their feet a little under the middle, so the figures and the words over them are what fills it) */
+  return {x: (sy/8 + B.sx/16)/2, y: (sy/8 - B.sx/16)/2, z}; }
 
 /* ------------------------------------------------------------------ what is drawn */
 /* a context that draws nothing: the screen laid out unseen, so its cards say whether one of them waits for him */
