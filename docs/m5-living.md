@@ -8159,3 +8159,12 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Dragged:** the Steward's next stop was worked out two or three times a frame and the quest marks once, a fifth of the map's work. `view/nextstop.js previewSoon`, `marksSoon` read them four times a second, and at once when the journey, your pick, the pursued quest, the Charter or the Company changes. The map's own traffic and every party finds its place on its road from lengths added up once (`onWay`, the same to the last figure).
 - **Check:** `tools/police/realmholes292.mjs rest` and its canary.
 - **Pace of the three parts together, rank C day** (4100 / 7300 / 5200 / 1234 / 10300 / 6100 / 8400 / 9100): 508 / 546 / 508 / 555 / 515 / 565 / 506 / 565, average 533.5 (454: 520; 6100 and 9100 not there by day 560, both still climbing). Fewer hordes, nothing raised to make up for them.
+
+## The director and the clean screen (457 or after)
+
+The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". This is 1 and 4. View only; nothing saved, off at each launch.
+- **HIDE** (`view/hud.js setClean`, `cleanDraw`): two buttons stand over the foot of every world view, lower left (`view/director.js cornerButtons`). HIDE draws none of the interface and takes no tap but the one that brings it back; names, bubbles and numbers stay, the signs over rooms go (`WorldView.bare`); drags and pinches as ever.
+- **A card that waits:** four times a second the screen is laid out on a context that draws nothing (`BLIND`); while one of its cards waits for him, or a contract's summary is up, it is drawn as ever, then the clean screen goes on. A page opened ends it.
+- **DIRECTOR** (`main.js directTick`, `directPlaces`): what can be shown now, scored; a fight or a scene is cut to within `DIRECT.calm` seconds and never left before its end, a quiet place held `DIRECT.stay` seconds and tired of after. A town only once it is laid out (it warms while the hall or the map is shown). In the hall and towns it follows one person at a time (`rate`, `pickShot`), in a dungeon it leans in (`DIRECT.lean`); his own zoom comes back at the end.
+- **It never takes the view from him:** it begins only at his tap; any touch ends it where it stands and does nothing else (`press`). Paused it waits; under the screensaver, a watched replay or a party riding out (`ridenote.js rideOn`) it stands aside.
+- **Check:** `tools/police/director457.mjs` and its canary (a director that never holds a view).

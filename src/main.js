@@ -112,7 +112,7 @@ import { monPrep, monBehind } from './sim/monraid.js';
 import { RAIDROAD, Road, inPicture, lookAhead } from './view/raidroad.js';      // raiders seen the whole way up the road and off down it (28 Dec)
 import { roadOf } from './view/hallsiege.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidReplays, raidRoad, raidDue } from './sim/vault.js';
-import { warReplay, poss, warPrep, warEdge, WARPREP } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
+import { warLive, warReplay, poss, warPrep, warEdge, WARPREP } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { ridePaint, takeRide, RIDE } from './view/ridepaint.js';      // that hall painted while the warband rides there (iq-m5-425)
 import { dressRival } from './view/rivalhall.js';
 import { HostLife, HOSTLIFE } from './view/rivallife.js';      // every guild's hall its own (iq-m5-276)
@@ -289,7 +289,8 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     if ((!townView.pending && !DEPTH.skipped && !c.skipped) || performance.now() - (c._pt = c._pt || tb0) > RAID_WARM.max*1000) c.prebaked = true; return true; }      // (never behind the cover longer than a raid may be)
   return false; };
 import { FINDER_HOOKS } from './sim/finder.js';
-import { rideCam, autoPlays, REEL_SET } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec); what plays by itself (only the player's own sends, by kind)
+import { DIRECT, fitFight, pickPlace, goTo, rate, pickShot, shotOver } from './view/director.js'; import { hordePt } from './view/beastmap.js';      // HIDE and DIRECTOR (the user, 28 Dec)
+import { rideCam, autoPlays, rideOn, REEL_SET } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec); what plays by itself (only the player's own sends, by kind)
 import { asYou, asClock } from './sim/sentby.js';      // whose send: the player's own tap, or the hall clock and the Steward (15 Dec)
 let run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, startTop = 0, paused = false, base = {v: 0, seed: null};
 FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contract under way, iq-m5-211)
@@ -1147,6 +1148,8 @@ function frameBody(now){
   { const TN = guild.realm.treNote; if (TN && hud.treNoteAt !== TN.at && !catchUp){ hud.treNoteAt = TN.at; if (guild.clock - TN.at < DAY/4) hud.note = {text: TN.text, t: 0}; } }      // a commission handed over at the forge: the hall's moment (sim/forge.js)
   let sv = null; try { autoWatch(); sv = sceneView(); } catch (e){ frameFault(e); forcedScene = null; }      /* (a scene that cannot be built or stepped is left for the map, below) */
   sceneWV.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT));      /* (every frame, as the dungeon's: with a page over a watched fight its numbers only piled up) */
+  directTick(sv, vdt);
+  { const bare = !!hud.clean && !hud.waits4; for (const v of [hallView, townView, campView, bivView, sceneWV, view]) if (v) v.bare = bare; }      // (the signs over rooms are buttons too)
   hud.watchCtl = forcedScene && forcedScene.frame ? frameCtl(forcedScene, guild, {skip: frameSkip, close: frameClose}) : null;
   // how it ended (iq-m5-196, the user's point 4, after iq-m5-064's card): a road scene that has played out, the Company
   // gone on towards the map's edge (by coach, everyone back aboard), fades away by itself and the map comes back with a
@@ -1447,6 +1450,44 @@ function hallDoing(w){ if (w.leave) return leaveWords(w) + '.'; const J = w.job,
   if (J && (J.words || J.phase)) return hall.doingOf(w);      // the Quarter's day (iq-m5-168): a meal, their own time, asleep, at work, as it is seen
   return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
 
+/* the director (view/director.js; the user, 28 Dec): once a frame while it is on, what can be shown now and how much there
+   is to see in it, the view taken there through the doors the tabs and the WATCH chips use, then the camera on somebody */
+function directPlaces(sv){ const G = guild, R = G.realm || {}, L = [], P = companyPlace(G), h = hourF(), night = h < 5.5 || h >= 22, meal = [7.5, 12.5, 19].some(m => Math.abs(h - m) < .8);
+  if ((R.raids || {}).live) L.push({k: 'hall', s: 100, go: hud.onWatchLive});
+  else L.push({k: 'hall', s: 30 + (meal ? 8 : 0) - (night ? 14 : 0) + (P === 'hall' ? 5 : 0), go: () => hud.open({k: 'hallmap'})});
+  const B = warLive(G); if (B) L.push({k: 'band', s: 96, go: () => watchWar(B.at, true)});
+  if (sv && !sv.result && hud.sceneLive) L.push({k: 'scene', s: 75, go: () => { hud.sceneBack = hud.scenePlace ? {k: 'town', place: hud.scenePlace} : {k: 'realm', co: true}; hud.modal = null; hud.watchScene = true; }});
+  if (live()) L.push({k: 'co', s: run.inFight ? run.foes.some(f => f.alive && (f.kit || f.boss) && f.awake !== false && f.hp < f.maxHp) ? 95 : 80 : nightPace(run) > 1 ? 14 : 42, go: () => hud.companyView()});
+  else if (P && P !== 'hall'){ const T = towns.get(P), town = !!placeOf(P); if (!town || (T && T.ready)) L.push({k: 'co', s: town ? 34 + (happenNow(G, P).length ? 22 : 0) - (night ? 10 : 0) : 34, go: () => hud.companyView()}); }
+  else if (!P) L.push({k: 'co', s: 35, go: () => hud.companyView()});
+  const H = hordePt(G); if (H) L.push({k: 'horde', s: 46, go: () => { hud.open({k: 'realm'}); realm.focus(H[0], H[1]); }, pt: H});
+  return L; }
+const directKey = () => { const m = hud.modal; return hud.watchScene ? 'scene' : !m ? live() ? 'co' : null : m.k === 'hallmap' ? 'hall' : m.k === 'realm' ? m.co ? 'co' : null : ['town', 'camp', 'bivouac'].includes(m.k) ? 'co' : null; };
+function directTick(sv, dt){ const D = hud.direct; if (!D) return;
+  if (START.on || FV.on || catchUp){ hud.setClean(false); return; }
+  if (!dt || SV.on || hud.waits4 || hud.arriving || hud.war || forcedScene || raidAgain || hud.sceneFade || rideOn()) return;      // paused, or something is being watched already
+  if (run && run.result && !hud.modal && !hud.watchScene){ D.over = (D.over || 0) + dt; if (D.over < DIRECT.won) return; } else D.over = 0;      // a contract just done: a moment with them first, its summary kept for him
+  D.t += dt; if (D.key == null || D.key !== 'horde' && D.key !== 'band' && directKey() !== D.key){ D.key = directKey(); D.at = D.t; D.shot = null; D.fresh = true; }      /* (a scene done, or the Company moved on: the view is where the game put it) */
+  if (!(D.t - (D.look || -9) < 1) || D.fresh){ D.look = D.t; const L = directPlaces(sv), p = pickPlace(D, L);
+    if (p){ directZoom(D); goTo(D, p); D.fresh = false; p.go(); hud.anim.mode = 0; directSay(D, sv); return; }
+    if (D.fresh){ D.fresh = false; directSay(D, sv); }
+    if (D.key === 'horde'){ const p = L.find(q => q.k === 'horde'); if (p) realm.focus(p.pt[0], p.pt[1]); } }
+  const lean = (k, z) => { if (D.zoom0[k] == null) D.zoom0[k] = zoomT[k]; zoomT[k] = quarterZ(k, z); focus[k] = null; };
+  if (!hud.modal && !hud.watchScene && live()){ if (!(D.t - (D.leanAt || -9) < DIRECT.refit)){ D.leanAt = D.t; lean('run', fitFight(run, dev.W/dev.ws)); } return; }
+  const m = hud.modal, md = m && m.k === 'hallmap' && !raidRun ? 'hall' : m && m.k === 'town' ? 'town' : null; if (!md) return;
+  const M = md === 'hall' ? hall : curTown(); if (!M || !M.cam || !M.walkers) return;
+  if (md === 'town'){ const q = happenNow(guild, M.place)[0], key = q && happenKey(q); if (key && M.stage.acts.has(key)){ if (D.ev !== key){ D.ev = key; pendingWatch = {key, place: M.place, n: 0}; D.shot = null; D.cap = {text: happenTitle(q), sub: placeOf(M.place).name, t: D.t}; } return; } D.ev = null; }
+  const talk = new Set(((M.chatter || {}).live || []).flatMap(c => c.ids));
+  if (shotOver(D, talk.has((M.walkers.get(D.shot) || {}).id))){ const Z = Math.max(zoomT[md], DIRECT.zoom), P = [...M.walkers].filter(([, w]) => md === 'hall' || w.hero || talk.has(w.id)).map(([id, w]) => ({id, w, r: rate(w, {talking: talk.has(w.id), act: md === 'hall' ? (w.job || {}).act : w.pf ? w.pf.state === 'do' ? 'use' : null : null, moving: !!(w.path && w.path.length)})})), b = pickShot(D, P);
+    if (b){ lean(md, Z);
+      if (Math.hypot(b.w.x - M.cam[0], b.w.y - M.cam[1]) > DIRECT.far){ M.cam = [b.w.x, b.w.y]; hud.anim.mode = 0; }
+      const n = b.w.name, doing = md === 'hall' ? hallDoing(b.w) : b.w.hero ? townDoing(M, b.w) : ''; if (n && !b.w.animal) D.cap = {text: n, sub: talk.has(b.w.id) ? null : doing, t: D.t}; } }
+  const w = D.shot != null && M.walkers.get(D.shot); if (!w || w.upstairs || w.away){ D.shot = null; return; }
+  const k = Math.min(1, dt*2.2); M.cam[0] += (w.x - M.cam[0])*k; M.cam[1] += (w.y - M.cam[1])*k; }
+/* his own zoom back, as the director leaves a place or is stopped */
+function directZoom(D){ for (const k in D.zoom0) zoomT[k] = D.zoom0[k]; D.zoom0 = {}; }
+function directSay(D, sv){ const m = hud.modal, s = D.key === 'co' && !m && live() && (siteById(run.site) || {}).name; D.cap = {t: D.t, text: D.key === 'hall' ? ((guild.realm.raids || {}).live ? 'The hall is raided' : 'The guild hall') : D.key === 'scene' && sv ? sv.scene.title : m && m.k === 'town' ? placeOf(m.place || 'town').name : D.key === 'horde' ? 'On the march' : D.key === 'band' ? null : s || 'The Company'}; if (!D.cap.text) D.cap = null; }
+
 /* on the hall and the realm maps, a drag looks around; a drag never counts as a tap */
 let drag = null, lastTap = 0, figT = 0;
 const pts = new Map(); let pinch = null;
@@ -1469,6 +1510,7 @@ function press(ev){
   if (FV.on){ finaleDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us); try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; }      // the finale's SKIP (R10)
   if (START.on){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; if (holdDown(hx, hy)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; } }      // (iq-m5-223) the hold that confirms a new game or a switch
   if (!START.on && (touched(performance.now()) || SV.swallow)){ ev.preventDefault(); return; }      // a touch on the screensaver wakes the screen and does nothing else (iq-m5-203)
+  if (!START.on && hud.direct && !hud.waits4){ directZoom(hud.direct); hud.setClean(false); SV.swallow = true; ev.preventDefault(); return; }      // a touch hands the view back where it stands, and does nothing else
   if (!START.on && hud.holdDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (iq-m5-280) a button held to confirm: DISMISS on a hero's page */
   if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted
   pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0, t: performance.now()};
@@ -1524,6 +1566,7 @@ function tap(ev){ feelUp();
   if (drag && drag.scroll){ const flung = drag.moved > 6; if (performance.now() - drag.t > 80 && hud.scrollZone) hud.scrollZone.S.vel = 0;      // held still before letting go: no glide
     hud.scrollFling(); if (flung){ drag = null; ev.preventDefault(); return; } }      // a scroll is never a tap
   const dragged = drag && drag.moved > 6 && (draggable() || (!hud.modal && hud.mode === 'run')); drag = null; if (dragged) return;      /* (a look round a dungeon is never a tap, iq-m5-338c) */
+  if (hud.clean && !hud.waits4){ hud.setClean(false); ev.preventDefault(); return; }      // the buttons back
   // a double tap on a map goes between its usual view and twice as close
   if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = zDef(md); zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : quarterZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;

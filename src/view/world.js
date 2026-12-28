@@ -818,6 +818,7 @@ export class WorldView {
   /* text that rides on the world (damage numbers, cast names, speech) drawn on the sharper UI grid; k = world px to UI px */
   drawLabels(g, k, W){
     gmark('labels');
+    if (this.bare) this.labels = this.labels.filter(l => l.kind !== 'tag');      // the clean screen (view/director.js)
     this.tagHits = [];      // the room plates and the Company's name tags, as tap targets
     // every bubble, tag and plate inside the screen and clear of the HUD's own rectangles (iq-m5-215: hud.reserve, the
     // status strip, the tab bar, the scene's cards, the dungeon's map and party panel), else unsaid for now; each one

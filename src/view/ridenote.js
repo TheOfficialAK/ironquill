@@ -83,6 +83,8 @@ function toRealm(h, g){ const W = S.watch; if (!W) return; W.stage = 'realm'; W.
 function endWatch(h, back){ const W = S.watch; S.watch = null; if (S.note) S.note.until = nowS() + 2;
   if (back && W && W.prev && (!h.modal || h.modal.k !== W.prev.k)) h.open(W.prev); }
 
+/* whether a party is being watched out or home (the director waits for it, view/director.js) */
+export const rideOn = () => !!S.watch;
 /* once a frame from main.js, in the hall's branch and the map's: the camera eased after the party while it is watched */
 export function rideCam(h, g, where, map, dt){ const W = S.watch; if (!W || !map) return;
   if (!free(h) && !(h.modal && WORLD.has(h.modal.k))){ return; }

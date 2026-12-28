@@ -166,6 +166,7 @@ import { fixSquads, squadLine, squadAt, recall, squadCap, squadOf, squadState, s
 import { SQQ_KINDS } from '../sim/squadquests.js';
 import { gradeOfLevel, gradeTop, SITES, GRADES, RANKS, rankIndex, siteById, lossNow, siteLevel, blocked, travelHours, weatherAt, provingSite, xpNeed, HOUR, PERKS as LV_PERKS } from '../sim/realm.js';
 import { the, The } from '../sim/words.js';
+import { BLIND, DIRECT, newDirect, cornerButtons, cleanCaption } from './director.js';      // HIDE and DIRECTOR (the user, 28 Dec)
 import { statusStrip, speedBox, chip, bar as hbar, STRIP_H, clockLine } from './header.js';
 import { asYou } from '../sim/sentby.js';      // a held button is the player's own tap (sim/sentby.js, 15 Dec)
 import { rideNoteDraw, rideSettings, rideNoteGeom } from './ridenote.js';      // heroes riding out on social work told, watched or skipped (15 Dec)
@@ -605,6 +606,7 @@ export class Hud {
     if (this.mode === 'town' && this.arriving){ A.mode = 0; g.fillStyle = '#07060a'; g.fillRect(0, 0, W, H); T(g, `Entering ${placeName(this.arriving)}`, W/2, H/2 - 4, DIM, 'center'); return; }
     // a change of scene (realm, hall, town, dungeon) fades in from dark rather than cutting
     if (A.mode < 1){ g.fillStyle = `rgba(8,9,11,${(.85*(1 - ease(A.mode))).toFixed(3)})`; g.fillRect(0, 0, W, H); }
+    if (this.clean && this.cleanDraw(g, run, W, H, top, speed, cloud)) return;      // every button away, and the director (view/director.js)
     this.drawScreen(g, run, W, H, top, speed, cloud);
     // a quest's choice waiting (iq-m5-111): over the realm, the town or the hall, above everything, the screen dimmed behind
     // it (time stands still while it is up); only over the place's own view, never over an open sheet
@@ -630,7 +632,24 @@ export class Hud {
     setMoment(this, g, W, H, top);      // a set's piece found, or a set worn whole (view/setshow.js, 24 Dec)
     if (this.ask && !this.catchUp) askCard(this, g, W, H, top);      // ask first: a change hard to take back, over everything (view/askfirst.js, iq-m5-406)
     this.reserve = this.reserveOf(W, H, top);
+    if (!this.clean && this.reserve && !this.note && this.worldOnly()){ const B = cornerButtons(this, g, W, H, this.reserve, !this.war && !this.watchCtl && !this.raidAgain); if (B) this.reserve.push(B); }      // HIDE and DIRECTOR, over what stands at the foot
   }
+  /* a world view with nothing over it: where the two buttons stand, and what a clean screen may cover */
+  worldOnly(){ const m = this._modal; return !(m && !['realm', 'hallmap', 'town', 'camp', 'bivouac'].includes(m.k)) && !this.deciding && !this.choosing && !this.ask && !this.undo && !this.tipOpen && !this.cardOpen && !this.npc && !this.trophy && !this.resBox && !this.peek && !this.follow && !this.catchUp && !this.arriving; }
+  setClean(on){ this.clean = !!on; if (on){ this.follow = this.followSquad = this.peek = this.npc = this.trophy = this.tipOpen = null; this._waitAt = 0; this.hintT = this.hinted ? 0 : DIRECT.hint; this.hinted = true; } else { this.direct = null; this.waits4 = false; } }
+  setDirect(on){ this.setClean(on); this.direct = on ? newDirect() : null; }
+  /* the clean screen: true when it was drawn. A few times a second the screen is laid out unseen, and while one of its cards
+     waits for him (time stands still for it), a page or a contract's summary is up, it is drawn as ever */
+  cleanDraw(g, run, W, H, top, speed, cloud){ const now = performance.now(); if (this._modal && isSheet(this._modal)){ this.setClean(false); return false; }      // (a page opened: the buttons back for good)
+    if (now - (this._waitAt || 0) > DIRECT.look){ this._waitAt = now; const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;
+      try { this.drawScreen(BLIND, run, W, H, top, speed, cloud); } finally { globalThis.__IQ_AUDIT = AU; }
+      this.waits4 = !!(this.deciding || !this.worldOnly() && !(this.direct && this.resBox) || ['realm', 'town', 'hall'].includes(this.mode) && this.modal && this.questAskGeom(W, H, 0)); this.deciding = false; }
+    if (this.waits4) return false;
+    if (globalThis.__IQ_AUDIT){ const U = globalThis.__IQ_AUDIT; U.texts.length = 0; U.boxes.length = 0; if (U.fills) U.fills.length = 0; }
+    this.hits = []; this.reserve = null; this.headerB = this.footerT = this.resBox = this.meterBox = this.raidBox = this.runBoxes = null; this._navOn = false; this.scrollZone = null; if (this.realmMap) this.realmMap.keepOut = null;
+    if (this.mode === 'scene' && this.sceneRun) this.sceneFadeOver(g, W, H, this.sceneRun);
+    if (this.hintT > 0) this.hintT -= this.anim.dt || 0;
+    cleanCaption(g, W, H, this.bottom || 0, this.direct, this.hintT); return true; }
   /* (iq-m5-324a, the user: letting a hero or one of the household go is confirmed on its card, then UNDO stands a few
      seconds) act runs the letting go on the guild; when it did, the guild as it was just before is kept, time stands
      still while UNDO is offered (UNDO.secs, or until the screen changes), and UNDO puts the guild back exactly as it was:
