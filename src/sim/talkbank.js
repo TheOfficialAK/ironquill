@@ -2082,7 +2082,7 @@ export const FEATURES = {
   'iq-m5-345': {what: 'renown made visible: the guild\'s colours known in towns, heroes greeted by name, new colours learnt again, the livery in the Guild Quarter and a raid\'s marks on it', topics: ['colours_known', 'colours_new', 'colours_home']},
   'r10-climb': {what: 'A climb of the Unending: under way, the record and a warden felled', topics: ['climbing']},
   'r10-prestige': {what: 'A title of the Unending, said by heroes, townsfolk and keepers', topics: ['tower_title']},
-  'harder': {what: 'the harder dungeons\' own families met, a host in ranks seen and its last rank down, the next ranks coming up, and one of a patrol running for help', run: ['hard_meet', 'hard_host'], battle: ['hostSeen', 'hostReady', 'hostMore', 'runnerSeen', 'runnerBack']},
+  'harder': {what: 'the harder dungeons\' own families met, a host in ranks seen and its last rank down, the next ranks coming up or round by the side, and one of a patrol running for help', run: ['hard_meet', 'hard_host'], battle: ['hostSeen', 'hostReady', 'hostMore', 'hostFlank', 'runnerSeen', 'runnerBack']},
   'r10-tower': {what: 'The tower\'s families met, its wardens felled, the Other Company and each band\'s trouble as it bites', run: ['tower_meet', 'tower_warden', 'tower_mirror', 'tower_hazard']},
   'r10-reaches': {what: 'The tower turning with the season, and the far reaches past floor 100', topics: ['tower_turned']},
   'r10-foot': {what: 'The other guilds\' pavilions at the Foot of the Unending, each its own by the guild\'s ways', topics: ['foot_pavilions']},

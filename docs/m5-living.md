@@ -8105,6 +8105,15 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Saves:** nothing new is needed; a watched hunt keeps its scene on its note (eight kept, as before).
 - **Check:** `tools/police/strength454.mjs` and its canary (a roll in either must be caught).
 
+## The great halls' fights come from two sides (28 Dec, on the seven harder dungeons)
+
+- **Why:** a host of forty bunched into one pile where nobody could be told apart.
+- **Coming round:** the ends of the first rank spread out past the party, and each rank called after it goes round by the side the last one did not (`harder.js comeRound`, `wingStep`): blades close, those who reach farther out. A blow, a taunt, a hero near by or its time turns it in; a hall too narrow gives no way round.
+- **Room at the front:** once three blades are on a hero, the next stand off in a loose ring and step in as one falls (`ringPlace`). With the hall as full as it may be, whoever a hero walks up to changes places with one who stands farther off; an archer or caster of a host turns on a hero in its way, and looses where it stands when it has no room to step back.
+- **Difficulty:** as many awake as before (24, 30 at the very most, now held even when a blow wakes one more); nobody hits harder. Measured in six of the seven halls on four seeds: about level in most, a longer fight in two.
+- **Talk:** a sixth fight moment, `hostFlank`, in every voice, and the chronicle says which way a rank came. **Saves:** nothing new. **Pace:** the host's pay is unchanged.
+- **Check:** `tools/police/harder455.mjs` (both sides used, nobody going round for ever) and its canary.
+
 ## The last two harder dungeons (28 Dec, on the next three)
 
 - **Where:** Forty Ropes (Hoarfast, level 99, under rime ice south of Houndsgarth) and The Kindly Light (Skerry Coast, 100, a village of wrecked ships by Whalesend): two last rows of `sim/highdungeons.js` with `wits: 3`, so all seven late areas have theirs and the way to each legendary one can be built.
