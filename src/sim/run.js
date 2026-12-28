@@ -11,7 +11,7 @@ import { MURMURS, talkFault } from './awake.js';      // who is awake, and talk 
 import { loadout, fightSkills, passivesOf, skillOf, rankMul, slotsFor, SKILLS } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { planPatrols, patrolStep, patrolAlerts, PATROL_TALK } from './patrol.js';
-import { isHard, beside, layHost, hostHeld, lineHolds, hostKeeps, sendRunner, runnerStep } from './harder.js';      // the harder dungeons: hosts in ranks, runners for help
+import { isHard, beside, layHost, hostHeld, ringPlace, wingStep, lineHolds, hostKeeps, sendRunner, runnerStep } from './harder.js';      // the harder dungeons: hosts in ranks, runners for help
 import { HARD_TALK } from './hardtalk.js';
 import { generateFloor, T, GRAND, LARGE, NORTH, DEEP, VCHEST } from './dungeon.js';
 import { findPath, passable, los, barred, nearWalk, lineClear, routeClear } from './path.js';
@@ -3213,6 +3213,7 @@ function foeAct(run, f){
     if (f.alt && f.alt.until > run.t && tgt.id === f.alt.not && !(f.taunt > 0)){ if (!f.alt.to){ const o = heroes.filter(q => q.id !== f.alt.not).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id).find(q => dist(f, q) <= (k.range || 1) - .05 || findPath(run.d, f.x, f.y, q.x, q.y, {gateOpen: run.gateOpen})); f.alt.to = o ? o.id : -1; }      /* (one it can walk to: across a chasm or past a shut gate none is; or one already in its reach. Not one merely near: a mender shut in a pocket behind two statues took the paladin a pace and a half off across them, could neither reach nor strike him, and stood with no reason, Quietbells seed 905, 412) */
       const o = heroes.find(q => q.id === f.alt.to); if (o){ tgt = o; f.target = o; } else if (f.alt.to !== -1) f.alt.to = null; else { f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'no way to them'; f.stillT = run.t; return; } } }
   if (f.openT > run.t){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'spotting them'; f.stillT = run.t; return; }      // spotting them, readying, then coming on (iq-m5-327, sim/opening.js)
+  if (f.wing && wingStep(run, f, heroes, (x, y) => moveToward(run, f, x, y, k.speed, {near: .3}))){ f.still = 'coming round by the side'; f.stillT = run.t; return; }      // a host comes on by both sides (sim/harder.js)
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
   if (f.m && f.role === 'healer' && !(f.taunt > 0) && dist(f, tgt) > k.range){ const c = heroes.filter(q => dist(f, q) < CORNER_D).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (c){ tgt = c; f.target = c; } }      /* (a mender with a hero at its side turns on that one, iq-m5-405) */
   if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
@@ -3231,6 +3232,8 @@ function foeAct(run, f){
   else f.backing = null;
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot
   if (f.guardAt && f.guardFor === tgt.id && (dd > kr - .05 || !sees) && Math.hypot(f.guardAt[0] - f.x, f.guardAt[1] - f.y) > .25){ moveToward(run, f, f.guardAt[0], f.guardAt[1], spd, {near: .2}); return; }      // a guard: into the way, between the hero and its master
+  if (dd > kr - .05 && !k.proj && sees && run.host && !f.kit){ const R = ringPlace(run, f, tgt); if (R){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'waiting for room at the front'; f.stillT = run.t;      // (a host's fight never bunches into one pile, sim/harder.js)
+    if (Math.hypot(R.x - f.x, R.y - f.y) > .45) moveToward(run, f, R.x, R.y, spd*.8, {near: .2}); return; } }
   if (dd > kr - .05 || !sees){
     if (!k.proj && !f.kit){ const K = f.flk && f.flk.id === tgt.id && f.flk.until > run.t ? f.flk : (f.flk = {id: tgt.id, p: tacFlank(run, f, tgt, heroes), until: run.t + FLANK_KEEP}), fp = K.p; if (fp && passable(run.d, Math.floor(fp[0]), Math.floor(fp[1]), run.gateOpen) && !solidAt(run, fp[0], fp[1])){ moveToward(run, f, fp[0], fp[1], spd, {near: .5}); pressed(run, f); return; } }      /* (412: held behind its own on the way round as on the way straight in: a grave wolf behind two of its pack in a one-wide way, making for the flank, read as standing with no reason, Gloamfen seed 799824) */      // from Grade III a pack goes round the tank's flank (sim/tactics.js)
     // close in on a free side of the target: a crowd surrounds rather than queues behind its own (and leaves gaps to move through)
@@ -4442,7 +4445,7 @@ function openFight(run, heroes, near){
 function hardMet(run, f, h){
   if (f.hostW != null && run.host && !run.host.said){ run.host.said = true; logLine(run, 'A host stands drawn up in ranks down the hall, and there are more behind it in the dark.', 'warn'); openSay(run, h, 'hostSeen', 'hostReady'); return; }
   const o = sendRunner(run, f); if (o){ logLine(run, `${o.name} breaks away and runs for help.`, 'warn'); openSay(run, h, 'runnerSeen', 'runnerBack'); } }
-function hostCome(run, who){ for (const o of who){ o.aware = true; o.back = false; openBeat(run, o, false); } logLine(run, 'The next rank comes up out of the dark.', 'warn'); const h = leader(run); if (h) openSay(run, h, 'hostMore', 'hostReady'); }
+function hostCome(run, who){ for (const o of who){ o.aware = true; o.back = false; openBeat(run, o, false); } const round = who.some(o => o.wing); logLine(run, round ? 'The next rank comes round by the side.' : 'The next rank comes up out of the dark.', 'warn'); const h = leader(run); if (h) openSay(run, h, round ? 'hostFlank' : 'hostMore', 'hostReady'); }
 function openSay(run, h, kind, back){
   if (!kind || !h || !run.br || h.asleep || run.bubbles.some(b => b.id === h.id) || run.br() > .55) return;
   const B = OPEN_TALK[kind] || PATROL_TALK[kind] || HARD_TALK[kind], t = freshBark(run, inPlace(run, h, B[voiceOf(h)] || B.stoic, kind)); if (!t) return; bubble(run, h, voiceLine(run, h, t), 1.6);
