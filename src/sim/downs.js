@@ -21,16 +21,20 @@ export const DOWNS_NODES = {
   x_bellwether: [-590, 3540],
   x_droveinn: [-130, 2330], x_swallow: [-350, 3640], x_coldharbour: [-1010, 2690], x_deneholes: [-1100, 2900], x_ninemills: [-160, 3520],
   x_fullingmill: [-1190, 3260], x_wethersfold: [-420, 2330], x_whitehanger: [-1600, 2350], x_smugstair: [-1230, 3860], x_longman: [-1000, 3480],
-  x_holloway: [-120, 2110], x_whitepriory: [-60, 3760], x_starfall: [-600, 3830], x_mootkings: [-1560, 2800], x_underdown: [-1130, 3080]
+  x_holloway: [-120, 2110], x_whitepriory: [-60, 3760], x_starfall: [-600, 3830], x_mootkings: [-1560, 2800], x_underdown: [-1130, 3080],
+  x_westturn: [-1280, 3670]      // where the coast path turns inland: no dungeon, only the way round (the sights stand on it, sim/sights.js)
 };
-/* each on a spur of its own off the town, a village or the river gate */
+/* off the town, a village or the river gate */
 export const DOWNS_ROADS = [['x_downs', 'x_dewpond'], ['x_downs', 'x_sarsen'], ['x_gate', 'x_ringditch'], ['x_gate', 'x_limekiln'],
   ['x_downs', 'x_flintmine'], ['x_downs', 'x_longrow'], ['x_downs', 'x_gallop'], ['x_downs', 'x_bourne'],
   ['x_downs2', 'x_beacon'], ['x_downs2', 'x_undercliff'], ['x_dewpond', 'x_twiceditch'], ['x_dewpond', 'x_yewhanger'], ['x_downs2', 'x_giantsbed'],
   ['x_sarsen', 'x_bellwether'], ['x_bellwether', 'x_downs2'],      // (the Bell Road: the land's own round, so nobody need go back the way they came)
   ['x_ringditch', 'x_droveinn'], ['x_droveinn', 'x_holloway'], ['x_flintmine', 'x_wethersfold'], ['x_dewpond', 'x_coldharbour'], ['x_gallop', 'x_deneholes'],
   ['x_sarsen', 'x_ninemills'], ['x_downs2', 'x_fullingmill'], ['x_twiceditch', 'x_whitehanger'], ['x_twiceditch', 'x_mootkings'], ['x_undercliff', 'x_smugstair'],
-  ['x_downs2', 'x_longman'], ['x_downs2', 'x_underdown'], ['x_bellwether', 'x_swallow'], ['x_bellwether', 'x_starfall'], ['x_ninemills', 'x_whitepriory']];
+  ['x_downs2', 'x_longman'], ['x_downs2', 'x_underdown'], ['x_bellwether', 'x_swallow'], ['x_bellwether', 'x_starfall'], ['x_ninemills', 'x_whitepriory'],
+  /* the drove ways: the spurs joined into rounds, so nobody has to go back the way they came, with the sights along them */
+  ['x_yewhanger', 'x_whitehanger'], ['x_limekiln', 'x_bourne'], ['x_giantsbed', 'x_westturn'], ['x_westturn', 'x_smugstair'],
+  ['x_deneholes', 'x_mootkings'], ['x_undercliff', 'x_longman'], ['x_starfall', 'x_whitepriory']];
 
 export const DOWNS_REGION = {land: 'downs', beastsLater: true, name: 'The White Downs', at: [-640, 2880], reach: 900, ground: 'farm', grades: [2, 7],
   blurb: 'Bare chalk hills west of Vellmarch: short turf, great flocks, standing stones and the ditches of old forts, and a white figure cut into the hill that somebody has to keep clean.'};

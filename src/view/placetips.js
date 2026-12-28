@@ -10,6 +10,7 @@ import { ACTIVITIES } from '../sim/life.js';
 import { PLACES, REGIONS, placeById } from '../sim/world.js';
 import { LEGENDS, TEMPLATES, HOW_WORD } from '../sim/legends.js';
 import { PS_TUNE, BEAST_NAME } from '../sim/placescenes.js';
+import { DOWNS_KEEP_HOW } from '../sim/downsights.js';
 
 const actTitle = id => ((ACTIVITIES.find(a => a.id === id) || {}).title || id);
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1];
@@ -202,7 +203,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
 // the south's hamlets and sights (iq-m5-309, sim/hamlets.js, sim/sights.js): Stoneacre's and Kellbridge's own, how each
 // prize and keepsake is got
 { const STAY = w => `Make ${w} the Company's next stop (tap it on the MAP); its heroes take part on their own while it stays.`;
-  const PZ = {pz_masonmark: 'Given now and then by the masons of Stoneacre to a hero who dresses stone with them in their yard.', pz_boundwand: 'Given now and then by the parish of Stoneacre to a hero who walks its bounds at the front.',
+  const PZ = {...DOWNS_KEEP_HOW, pz_masonmark: 'Given now and then by the masons of Stoneacre to a hero who dresses stone with them in their yard.', pz_boundwand: 'Given now and then by the parish of Stoneacre to a hero who walks its bounds at the front.',
     pz_bridgelamp: 'Given now and then by a late carrier at Kellbridge to the hero who kept the bridge lamp that brought him in.', pz_kellpenny: 'Given now and then by the carriers of Kellbridge to a hero who helps their wagons through the ford.',
     sg_maidspebble: 'Found now and then when the Company stops at the Ring of the Nine Maids on the Saltmere road east of Highmoor.', sg_ashlowhead: 'Found now and then when the Company stops at the Battle Field of Ashlow on the Greywater road west of Highmoor.',
     sg_hermitcord: 'Given now and then by the hermit of Kell Wood when the Company stops at his cell on the road south from Thornby.', sg_horsechalk: 'Given now and then by the Ashcombe folk when the Company stops to climb to the White Horse on the Down.',

@@ -72,13 +72,14 @@ const gflag = (c, g, x, y, W, H, wv = 0) => flagAt(c, x - 1, y - 1, heraldryOf(g
 const REALM_WOODS = realmWoods();
 import * as A from './realmart.js';
 import { MASS, massSteps, drawWind } from './realm/mass.js';      // the woods' canopies and the ranges as whole masses, the wind over the crowns (15 Dec)
-import { SIGHTS, sightPos, sightNow } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
+import { SIGHTS, sightPos, sightNow, sightThere } from '../sim/sights.js';      // sights by the roads (iq-m5-309)
 import { dress209, hedgeOdds } from './realmdress209.js';      // the fen's and the Cinder Reach's working country, the Heartland's hedges lighter (iq-m5-209)
 import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
 import { drawWake, drawCrew, paceK, legPace, isDown, WAKE_K } from './wakeart.js';      // boats as fast as they go (iq-m5-335g)      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';
 import * as NA from './northart.js';
 import { NEW_KINDS, NEW_AMP, COVER, newShape, newGround, cloudCol, bankAt, newScenery, landRivers } from './newland.js';      // the wider map's new land (28 Dec)
+import { downSightLive } from './downsightart.js';
 import { LANDS, landOpen, landsKey, LAND_ROADS, MAP_BOUNDS } from '../sim/newlands.js';
 import { scourOf } from '../sim/downsigs.js';      // the white figure over Dewpond
 import { lightHour } from '../sim/northways.js';
@@ -1729,8 +1730,8 @@ export class RealmMap {
       QP[s.id] = [x, y + sp.top - 2]; }
     // the sights by the roads (iq-m5-309, sim/sights.js): each its own small scene (view/realmart.js sightSprite), its name on
     // a flat plate as a place's, tapped for its card (view/groupsheet.js 'sight')
-    for (const SG of SIGHTS){ const [x, y] = S(SG.x, SG.y); if (x < -60 || x > vw + 60 || y < -50 || y > vh + 80) continue;
-      const sp = A.sightSprite(SG.kind, strHash(SG.id) % 7); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
+    for (const SG of SIGHTS){ if (!sightThere(g, SG)) continue; const [x, y] = S(SG.x, SG.y); if (x < -60 || x > vw + 60 || y < -50 || y > vh + 80) continue;
+      const sp = A.sightSprite(SG.kind, strHash(SG.id) % 7); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay); downSightLive(c, SG.kind, x, y, t, night);
       for (const [lx, ly, r, rgb] of sp.lights || []) glow(c, x + lx, y + ly, r, rgb, night || dusk ? .4 : .12);
       this.labels.push({x, y: y + sp.label, text: SG.name, town: true, sight: true});
       const bw = Math.max(34, sp.box[2]), bh = Math.max(30, sp.box[3]); this.hits.push({id: 'unit:sight:' + SG.id, unit: {k: 'sight', id: SG.id}, x: x + sp.box[0] + Math.round((sp.box[2] - bw)/2), y: y + sp.box[1] + sp.box[3] - bh + 8, w: bw, h: bh}); }

@@ -1,0 +1,80 @@
+/* The White Downs' sights (sim/downs.js), data only: rows of sim/sights.js SIGHTS like the others, their pictures in
+   view/downsightart.js, their keepsakes joined to the sights' shelf (sim/curios.js) and the way each is got
+   (view/placetips.js). `land` keeps a sight off the map until its land opens; no road passes one before that.
+   `asks`: why somebody near by would send the guild there, in order, the last coming round again: who, what for, and what
+   it brings that is found nowhere else (gift.way a hidden way into a dungeon, gift.boon a help into the next one).
+   They are read by the part of the game that hands out such asks; until it is here the rows do nothing. */
+const D = (id, name, kind, x, y, road, on, near, act, keep, what, say, asks) => ({id, name, kind, land: 'downs', region: 'downs', x, y, road, on, near, act, keep, what, say, asks});
+export const DOWNS_SIGHTS = [
+  D('pennythorn', 'The Penny Thorn', 'hagtree', -1152, 2302, ['x_yewhanger', 'x_whitehanger'], 'the ridge way over the north of the Downs', 'dewpond', 'look', 'sg_holedflint',
+    'A thorn tree on the north ridge, bent nearly flat by the wind and hung from end to end with flints that have a hole through them. Every shepherd who lost a sheep and found it again has tied one on.',
+    ['The Company stops at the Penny Thorn on the ridge; {hero} finds a flint with a hole through it by the path, looks at the hills through it, and ties it on with the rest.',
+      'On the way to {dest} the Company sits out of the wind behind the Penny Thorn, which is no shelter at all, and {hero} sets the whole tree knocking with one finger.',
+      'The Company climbs to the Penny Thorn and reads the wool tags on its strings; {hero} reads out the names of the sheep, and there are a great many called Nan.'],
+    [{k: 'flock', who: 'A shepherd', short: 'a flock has not come down from the Penny Thorn', went: 'The Company went up to the Penny Thorn after a lost flock.', done: 'The flock was lying up behind the ridge, kept there by something that had denned in the old chalk cut beside it.', gift: {way: 'whitehanger', name: 'the old chalk cut'}},
+      {k: 'strings', who: 'The pond-keeper', short: 'somebody is cutting the flints off the Penny Thorn', went: 'The Company sat up at the Penny Thorn.', done: 'It was a jackdaw. It showed them its whole hoard, and there was good lamp oil in it.', gift: {boon: 'stores'}}]),
+  D('longfish', 'The Long Fish', 'ribs', -352, 3049, ['x_limekiln', 'x_bourne'], 'the quarry way south of Chalkminster', 'chalkminster', 'look', 'sg_fishtooth',
+    'The bones of a beast as long as a street, lying in the face of an old chalk cut a week from any sea. The quarrymen found her tail, followed it, and stopped digging when they came to the head.',
+    ['The Company walks the length of the Long Fish in her chalk; {hero} paces it out, loses count at the ribs and has to go back to the tail.',
+      'On the way to {dest} the Company eats in the old cut under the Long Fish, and {hero} puts a whole arm into the hole where her eye was.',
+      'The Company stops at the Long Fish; {hero} lays a hand against one tooth, and the tooth is the longer of the two.'],
+    [{k: 'diggers', who: 'A quarryman', short: 'the men will not work the cut by the Long Fish', went: 'The Company went down into the cut by the Long Fish.', done: 'There was a hollow behind her ribs, and something living in it. It leads a good deal further than the quarry does.', gift: {way: 'limekilns', name: 'the hollow behind the ribs'}},
+      {k: 'measure', who: 'The clerk of the scales', short: 'two men have a wager on the length of the Long Fish', went: 'The Company measured the Long Fish for a wager.', done: 'Neither man was right. The clerk paid the measurers in lamp oil and a hot dinner.', gift: {boon: 'stores'}}]),
+  D('rollinghut', 'The Rolling Hut', 'wheelhut', -1362, 3600, ['x_giantsbed', 'x_westturn'], 'the drove way west of Ramsfold', 'ramsfold', 'listen', 'sg_hutlatch',
+    'A shepherd\'s hut on four iron wheels, with a stovepipe, a half door and two dogs under it. It is never twice in the same field, and Dorcas Hale, who lives in it, says it is the field that moves.',
+    ['The Company is asked in at the Rolling Hut one at a time, there being room for one; {hero} comes out with a mug of tea and a great deal of advice about sheep.',
+      'On the way to {dest} the Company helps Dorcas Hale roll her hut to fresh grass; {hero} takes the shafts, and the dogs take the credit.',
+      'The Company sits on the steps of the Rolling Hut with Dorcas Hale; {hero} holds a lamb that nobody else has time to hold.'],
+    [{k: 'night', who: 'Dorcas Hale', short: 'something walks round the Rolling Hut at night', went: 'The Company kept a night watch at the Rolling Hut.', done: 'It came up out of the ground at midnight and went back the same way. Now they know the way too.', gift: {way: 'giantsbed', name: 'the shepherd\'s hole'}},
+      {k: 'roll', who: 'Dorcas Hale', short: 'the Rolling Hut has rolled off on its own', went: 'The Company went after the Rolling Hut.', done: 'It was in a pond. Dorcas knows every bad path on the Downs, and told them the ones ahead.', gift: {boon: 'warned'}}]),
+  D('hillboat', 'The Boat on the Hill', 'hullhouse', -1253, 3790, ['x_westturn', 'x_smugstair'], 'the coast way above the Smugglers\' Stair', 'ramsfold', 'rest', 'sg_boatnail',
+    'A fishing boat turned upside down on top of a hill, with a door cut in her side, a chimney through her keel and a family of nine living under her. The sea put her there in one night, and nobody has had the heart to take her back.',
+    ['The Company knocks at the Boat on the Hill and is given soup under her ribs; {hero} bangs a head on the same beam twice, as every visitor does.',
+      'On the way to {dest} the Company helps to tar the Boat on the Hill before the rain; {hero} does the keel, which is also the roof.',
+      'The Company rests in the lee of the Boat on the Hill while nine people of all sizes tell {hero} nine different stories of the night she came.'],
+    [{k: 'lamp', who: 'The boat family', short: 'a lamp is moving on the shore at night', went: 'The Company watched the shore from the Boat on the Hill.', done: 'The lamp went in under the cliff and did not come out. There is a door there, at low water.', gift: {way: 'smugstair', name: 'the low-water door'}},
+      {k: 'tar', who: 'The boat family', short: 'the Boat on the Hill is letting in the rain', went: 'The Company went to mend the Boat on the Hill.', done: 'She is dry again. They were sent off with a lantern off the old boat\'s bow and oil for it.', gift: {boon: 'stores'}}]),
+  D('mizmaze', 'The Mizmaze', 'turfmaze', -1317, 2860, ['x_deneholes', 'x_mootkings'], 'the way from the Deneholes to the Moot', 'dewpond', 'pray', 'sg_mazepeg',
+    'A maze cut in the turf of a hilltop, one path in and the same path out, worn to the chalk by feet. It has no walls and no wrong turns, and people still come out of it somewhere other than where they went in.',
+    ['The Company walks the Mizmaze in single file; {hero} reaches the middle first, stands there a moment, and will not say what for.',
+      'On the way to {dest} the Company rests at the Mizmaze, where {hero} walks in arguing with a friend and walks out agreeing.',
+      'The Company stops at the Mizmaze; {hero} tries to cross it in a straight line, thinks better of it with one foot over the turf, and walks round.'],
+    [{k: 'child', who: 'A mother', short: 'a child walked into the Mizmaze and has not walked out', went: 'The Company walked the Mizmaze after a lost child.', done: 'The child was asleep in a shaft under the middle, quite well, beside a passage that nobody had known was there.', gift: {way: 'deneholes', name: 'the shaft under the maze'}},
+      {k: 'recut', who: 'The scourers', short: 'the Mizmaze is growing over', went: 'The Company helped to cut the Mizmaze again.', done: 'The scourers cut the plan of it into a tile for them. It is not a plan of the maze.', gift: {boon: 'chart'}}]),
+  D('kitedown', 'Kite Down', 'kites', -236, 2901, ['x_gate', 'x_downs'], 'the Chalkminster road from the river', 'chalkminster', 'climb', 'sg_kitetail',
+    'A bare green hill above the Chalkminster road where the wind never drops, and half the town comes up of an evening to fly kites: fish, dragons, a very good likeness of the clerk of the scales.',
+    ['The Company climbs Kite Down and is handed a string; {hero} flies a paper pike over three parishes and gives it back with some reluctance.',
+      'On the way to {dest} the Company lies on its back on Kite Down looking up, and {hero} is told by a child of six exactly what was done wrong.',
+      'The Company stops on Kite Down in a good wind; {hero} holds on when told to let go, and is towed some way down the hill.'],
+    [{k: 'fell', who: 'A kite-maker', short: 'the great dragon came down behind the ring-ditch', went: 'The Company went to look for a lost kite.', done: 'It was hanging down a hole that was not there last week. They brought up the kite, and marked the hole.', gift: {way: 'ringditch', name: 'the dragon\'s hole'}},
+      {k: 'eye', who: 'A kite-maker', short: 'a kite with a basket under it wants a brave passenger', went: 'The Company sent somebody up on a kite.', done: 'From up there you can see every bump in the ground, and which of them are doors. They drew what they saw.', gift: {boon: 'chart'}}]),
+  D('emptycage', 'The Empty Cage', 'gibbet', -909, 3591, ['x_undercliff', 'x_longman'], 'the way from the Undercliff to the Long Man', 'bellwether', 'look', 'sg_cagekey',
+    'An iron cage on a post where two old ways cross, open, and swinging. It was made for a highwayman who was never caught. He is said to have come by once a year to oil the hinge.',
+    ['The Company stops under the Empty Cage; {hero} gives it a push, and it swings without a sound, so somebody still sees to the hinge.',
+      'On the way to {dest} the Company finds a clean pot of oil at the foot of the Empty Cage; {hero} puts it back exactly as it was.',
+      'The Company eats at the crossing by the Empty Cage, and {hero} finds a coin laid on the post, new, with the head side down.'],
+    [{k: 'shut', who: 'A carter', short: 'the Empty Cage is shut, and nobody shut it', went: 'The Company went to see who had shut the Empty Cage.', done: 'There was a boy in it, very sorry, and a map in his pocket that was older than he was.', gift: {way: 'longman', name: 'the highwayman\'s way'}},
+      {k: 'hinge', who: 'Nobody who gave a name', short: 'the Empty Cage wants oiling', went: 'The Company oiled the hinge of the Empty Cage.', done: 'Next morning there was a note on the post, in a good hand, about the road ahead.', gift: {boon: 'warned'}}]),
+  D('singingwall', 'The Singing Wall', 'hives', -335, 3758, ['x_starfall', 'x_whitepriory'], 'the priory way south of Bellwether', 'bellwether', 'listen', 'sg_waxbee',
+    'A long brick wall in the middle of nowhere with forty arched holes in it and a straw hive in each. The garden it kept is gone and so is the house. The bees were not told, and an old lay sister comes to talk to them so that nobody has to break it to them.',
+    ['The Company stands a while at the Singing Wall, which hums; {hero} puts an ear to the brick and finds that every hole has its own note.',
+      'On the way to {dest} the Company helps the old sister carry new straw to the Singing Wall; {hero} is stung once, and is told that it was an introduction.',
+      'The Company stops at the Singing Wall, and the old sister tells the bees who everyone is; {hero} is made to say good morning to forty hives.'],
+    [{k: 'quiet', who: 'The lay sister', short: 'one end of the Singing Wall has gone quiet', went: 'The Company went to see why the Singing Wall had gone quiet.', done: 'The bees had moved down through the footings into a warm dry cellar. The cellar had a second door.', gift: {way: 'whitepriory', name: 'the bees\' door'}},
+      {k: 'swarm', who: 'The lay sister', short: 'a swarm is up from the Singing Wall', went: 'The Company brought a swarm home to the Singing Wall.', done: 'They were thanked in wax candles, which burn longer than any torch, and honey bread.', gift: {boon: 'stores'}}])
+];
+export const DOWNS_KEEPS = [
+  ['sg_holedflint', 'A flint with a hole in it', 'sights', 'dewpond', ['sight'], 'stone', ['#5a5e68', '#e8e4d8'], 'Tied on the Penny Thorn once and blown off by the wind. The rule is that whoever finds one may keep it, and must not go looking.'],
+  ['sg_fishtooth', 'A tooth of the Long Fish', 'sights', 'chalkminster', ['sight'], 'horn', ['#d8c8a0', '#6a5238'], 'As long as a forearm and as heavy as a hammer. It was loose. She has a great many more.'],
+  ['sg_hutlatch', 'The latch of the Rolling Hut', 'sights', 'ramsfold', ['sight'], 'nail', ['#8a8a94', '#7a5a34'], 'The old latch, worn hollow by one thumb. Dorcas Hale has fitted a new one and does not like it.'],
+  ['sg_boatnail', 'A copper nail from the Boat on the Hill', 'sights', 'ramsfold', ['sight'], 'nail', ['#c87a4a', '#4a8a78'], 'Square, green at one end and bright at the other. It has not been needed since she stopped being a boat.'],
+  ['sg_mazepeg', 'A peg from the Mizmaze', 'sights', 'dewpond', ['sight'], 'charm', ['#e8e4d8', '#6a8a4a'], 'A chalk peg, one of a ring that marked out the path before there was a path. Someone knew where it was going.'],
+  ['sg_kitetail', 'The tail of a paper pike', 'sights', 'chalkminster', ['sight'], 'cord', ['#c84a3a', '#e8c84a'], 'Nine bows on a string, red and yellow. The rest of the fish was last seen over the river, going well.'],
+  ['sg_cagekey', 'The key of the Empty Cage', 'sights', 'bellwether', ['sight'], 'ring', ['#4a4a54', '#8a7a5a'], 'It hung on a hook on the post for sixty years, for anyone who might want it. Nobody did.'],
+  ['sg_waxbee', 'A bee made of wax', 'sights', 'bellwether', ['sight'], 'charm', ['#e8b83a', '#5a3a1a'], 'The old sister makes one for each visitor the bees approve of. She will not say how she knows.']
+];
+export const DOWNS_KEEP_HOW = {
+  sg_holedflint: 'Found now and then when the Company stops at the Penny Thorn on the ridge way over the north of the Downs.', sg_fishtooth: 'Found now and then when the Company stops at the Long Fish on the quarry way south of Chalkminster.',
+  sg_hutlatch: 'Given now and then by Dorcas Hale when the Company stops at the Rolling Hut on the drove way west of Ramsfold.', sg_boatnail: 'Given now and then by the family of the Boat on the Hill when the Company stops there on the coast way.',
+  sg_mazepeg: 'Found now and then when the Company walks the Mizmaze on the way from the Deneholes to the Moot.', sg_kitetail: 'Given now and then by the kite-fliers when the Company stops on Kite Down on the Chalkminster road.',
+  sg_cagekey: 'Found now and then when the Company stops at the Empty Cage on the way from the Undercliff to the Long Man.', sg_waxbee: 'Given now and then by the old lay sister when the Company stops at the Singing Wall on the priory way south of Bellwether.'};

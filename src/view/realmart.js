@@ -3,6 +3,7 @@
    baked once into small canvases. The map is isometric like the hall: a map point (x, y) shows at (x - y, (x + y)/2),
    so a building's footprint in map pixels becomes a diamond-sided box on screen. Cosmetic only. */
 
+import { downSightArt } from './downsightart.js';
 import { mapKit } from './travelkit.js';
 import { PixelLru } from '../gfx/lru.js';
 import { REALM_SCALE } from '../world/rules.js';
@@ -1292,6 +1293,7 @@ const SIGHT_ART = {
       light(0, 0, H + GH - 4, 5, '140,200,240', 'glow');
       meta.flag = [0, 0, H + GH + 2]; meta.label = E*.6; }); }
 };
+Object.assign(SIGHT_ART, downSightArt({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, boxQ, bush, tree, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mix: (...a) => mix(...a)}));      // the White Downs'
 /* a sight's picture on the realm map (sim/sights.js SIGHTS[].kind) */
 export function sightSprite(kind, v){ return memo(`SG${kind}|${v}`, () => (SIGHT_ART[kind] || SIGHT_ART.stones)({v})); }
 export const SIGHT_KINDS = Object.keys(SIGHT_ART);
