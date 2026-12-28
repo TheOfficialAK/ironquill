@@ -75,6 +75,8 @@ function temperLate(g, r, q){ const c = sore(g, q), st = q.stand || 0;
 export const lateOnes = (g, site, list) => list.flatMap(q => tripsOf(q).filter(T => T.site === site.id && T.start <= (g.clock || 0) && T.oh != null && T.rc == null && T.finder == null && !T.joint && !T.bring && !T.climb && (rivalAt(g, q, T) || {}).phase === 'out')
   .map(T => ({q, T, due: tripIn(T) - (g.clock || 0)})).filter(I => I.due > 0 && I.due <= PULL.late*HOUR)).sort((a, b) => a.due - b.due || a.q.id - b.q.id);
 const light = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return '#e8d8b0'; const n = parseInt(m[1], 16), mix = v => Math.round(v + (255 - v)*.45); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => mix(v).toString(16).padStart(2, '0')).join(''); };
+/* a party of another guild's told with its guild's ways and how it stands with ours, for the talk alone (sim/deeptalk.js) */
+export const said = (g, A) => { const q = A && A.id != null && (((g.realm || {}).rivals || {}).list || []).find(z => z.id === A.id), st = q && q.stand || 0; return q ? Object.assign({}, A, {say: {s: q.style, w: st >= 20 ? 1 : st <= -10 ? -1 : 0}}) : A; };
 /* the plan for a contract: null, or who works these halls beside the Company */
 /* (o.sure: somebody is there for certain, o.inside: whose party, a floor of the Unending, sim/towerodd.js, iq-m5-450) */
 export function planMeet(g, site, seed, floors, lv, o = {}){
