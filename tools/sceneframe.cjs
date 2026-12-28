@@ -32,7 +32,7 @@
 //   | places | towns:south | towns:north; SLOW=4 SECS=3 MAX_WORK LIGHT=1)
 const { chromium } = require('./police/fixedguild.cjs'); const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.argv[2] || process.env.PORT || '8765', ROOT = path.join(__dirname, '..');
-const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,camp@rain,camp@snow,raid@night,guard';
+const PLACES = 'fwdcamp,hall,hall@night,hall@rain,estate,realm,realm@rain,realm@night,realm@snow,town:town,town:highmoor,town:saltmere,town:cinderhold,town:hrimgard,town:reedmarsh,town:town@rain,town:highmoor@night,town:hrimgard@snow,scene,walk,walk@rain,camp@rain,camp@snow,raid@night,guard';
 const SCENES0 = process.env.SCENES === 'places' ? PLACES : (process.env.SCENES || 'dungeon:cinderfield,dungeon:ravenscar,tower,hall,camp,arena,war,raid');
 const SLOW = +(process.env.SLOW || 4), SECS = +(process.env.SECS || 3), PROFILE = !!process.env.PROFILE, INFO = !!process.env.INFO;
 const RAID_READ = 6;      // (seconds a raid's page test reads on after the page closes, iq-m5-425)
@@ -69,7 +69,7 @@ const COND = (cond, place) => !cond ? '' : `{ const g = q.guild, DAY = 1800, HR 
     if (!day) return null; g.clock = (day - 1)*DAY + Math.round(${+process.env.HOUR || (cond === 'night' ? 22 : 11)}*HR); g.realm.lastHour = Math.floor(g.clock/HR); g.realm.lastDay = Math.floor(g.clock/DAY); }`;
 /* the budget a scene is held to, where its name here is not the game's (view/framebudget.js): the night's camp by the road is
    the Company's camp (bivouac); the forward camp is the guild's camp */
-const BKEY = {camp: 'bivouac', fwdcamp: 'camp', siege: 'raid'};
+const BKEY = {walk: 'road', camp: 'bivouac', fwdcamp: 'camp', siege: 'raid'};
 const COND_WORD = {storm: ' in a storm', rain: ' in the rain', snow: ' in snow', night: ' at night'};
 /* each scene's set-up, run in the page (q is window.__iq, wait(ms) waits): it returns a line about what was set up, or null */
 // BIG=1: the veteran grown to the owner's size (21 Dec, his "Yes to all three"): 55 heroes, rank A, every room and lodging at its top tier,
@@ -182,6 +182,13 @@ const SETUP = {
     const day = Math.floor(g.clock/D.DAY) + 1; g.clock = day*D.DAY + 23.5*D.HOUR; g.realm.lastHour = Math.floor(g.clock/D.HOUR) - 1; g.realm.lastDay = Math.floor(g.clock/D.DAY);
     q.testCamp({loc: 'meadow', n: 6, kit: {shelter: 'tent', fire: 2, banner: true, cart: 'wagon', mules: 2}, wx: '${cond === 'snow' ? 'snow' : cond === 'rain' ? 'rain' : 'clear'}'}); q.setSpeed(1); await wait(2500);
     return q.hud.mode === 'bivouac' ? 'six in tents at night' : null;`,
+  // the Company on the road, seen as it goes (view/roadwalk.js, 28 Dec): from Greywater to Saltmere on foot with a mule, an hour out
+  walk: (a, cond) => `const g = q.guild, D = await import('/src/sim/realm.js'), C = await import('/src/sim/company.js'); q.run = null; q.hud.watchScene = false; q.hud.modal = null;
+    ${cond ? '' : 'g.clock = (Math.floor(g.clock/D.DAY) + 1)*D.DAY + 9*D.HOUR; g.realm.lastHour = Math.floor(g.clock/D.HOUR); g.realm.lastDay = Math.floor(g.clock/D.DAY);'}
+    const path = C.pathBetween('town', 'saltmere', g); path.legs = null; g.realm.stable = 1; g.realm.next = null;
+    g.realm.trip = {phase: 'out', kind: 'move', from: 'town', dest: 'saltmere', party: g.company.members.slice(), carry: [], stand: {}, start: g.clock - D.HOUR, end: g.clock + 11*D.HOUR, events: [], mods: {}, path, legs: null, why: null};
+    q.setSpeed(1); q.hud.companyView(); await wait(4000); const W = q.roadWalk;
+    return q.hud.mode === 'road' && W && W.men.length ? W.men.length + ' on the road' : null;`,
   // the Guild Quarter, its people about
   hall: () => `q.run = null; q.hud.watchScene = false; q.hud.modal = null; q.guild.realm.trip = null; q.setSpeed(1); q.hud.open({k: 'hallmap'}); await wait(10000);
     return q.hud.mode === 'hall' ? 'the Guild Quarter by day' : null;`};
