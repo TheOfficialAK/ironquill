@@ -425,7 +425,7 @@ export function registry(o = {}){
     ['sim', 'the Ashfall War built again a slice at a time, the one-pass replay\'s war (412)', () => AF412.sim()], ['sim', 'the reward split: a deeper floor pays its usual total, the boss on top (wishlist 1)', () => SPLIT416.sim()], ['data', 'the fancy skills on the chip: denser sparks, rings and heat (wishlist 1)', () => FANCY416.data()],
     ['data', 'frame pacing at 60, 90 and 120 Hz: SMOOTH 60, the default 30 (412)', () => FP412.data()],
     ['world', 'the sweep: nobody inside furniture', () => SW7.world({quick})],
-    ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()], ['data', 'the sweep: names over a huddle', () => SW7.names()], ['data', 'the north lit (N9b)', () => SW7.north9b()], ['static', 'the sweep: a scene\'s edge in its country', () => SW7.margin()],
+    ['data', 'the sweep: bosses and mobs in 3D', () => SW7.mobs()], ['data', 'the sweep: names over a huddle', () => SW7.names()], ['data', 'the sweep: tags over outsiders', () => SW7.tags()], ['data', 'the north lit (N9b)', () => SW7.north9b()], ['static', 'the sweep: a scene\'s edge in its country', () => SW7.margin()],
     ['data', 'the war field drawn whole', () => WFX.check()],
     ['data', 'seats: spots and facing', () => SEA.data()], ['live', 'anyone may sit on any seat', () => SEA.live({secs: quick ? 30 : 60})],
     ['live', 'floor loot never left or taken twice', () => H82.live({n: quick ? 1 : 2})], ['live', 'contracts', () => LI.runs({grades: quick ? [1] : [1, 3, 5]})], ['live', 'road scenes', () => LI.scenes()],

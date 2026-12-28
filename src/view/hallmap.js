@@ -67,7 +67,7 @@ import { eatRooms } from './eathall.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
 import { NATURE, SEASON, seasonOf } from '../world/rules.js';
-import { dressEstate } from './estate.js';
+import { dressEstate } from './estate.js'; import { outTags } from './outtags.js';
 import { lightQuarter, lightsTick } from './quarterlights.js';      // the Quarter lit at night (BC1, iq-m5-306)      // the grounds made full (iq-m5-195)
 import { sitesOf, siteWalls, siteDress, siteWork, WORK_AT, workWords, siteSay, siteLine, siteRemark, SITE_MOOD, SITE_TALK, talkKey } from './buildsite.js';
 const SITE_TALK_HEARD = (text, k) => { const B = SITE_TALK[k]; return !!B && (B.any.includes(text) || Object.values(B.v).some(L => L.includes(text))); };      // a room being raised, by stages (iq-m5-198)
@@ -2024,6 +2024,7 @@ export class HallMap {
     const L = this.L, heroes = [...this.walkers.values()].filter(w => !w.upstairs && !this.inside(w)), d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
     const nowS = performance.now()/1000; for (const w of heroes) w.hooded = !!(w.job && w.job.wet);      /* (hood up on the watch in the wet, view/world.js unitOver) */
     for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name) || !!(w.staff && w.nameUntil && nowS < w.nameUntil);      // the Company is named over its heads; someone of the Quarter tapped, for a moment (iq-m5-143)
+    outTags(this, heroes, w => { const k = callerOf(w); if (!k) return null; w.tag = null; return w.nameTag ? null : k === 'visitor' ? {guild: w.rival, cols: w.banner} : k; });      // who is not of the guild (view/outtags.js)
     heroes.push(...squiresFor(this, heroes, this.g));      // each hero's squire a step behind (round 6; view only)
     if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
