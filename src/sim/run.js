@@ -3215,7 +3215,7 @@ function foeAct(run, f){
   if (f.openT > run.t){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'spotting them'; f.stillT = run.t; return; }      // spotting them, readying, then coming on (iq-m5-327, sim/opening.js)
   if (f.wing && wingStep(run, f, heroes, (x, y) => moveToward(run, f, x, y, k.speed, {near: .3}))){ f.still = 'coming round by the side'; f.stillT = run.t; return; }      // a host comes on by both sides (sim/harder.js)
   if (f.kit && bossAct(run, f, k, heroes, tgt)) return;
-  if (f.m && f.role === 'healer' && !(f.taunt > 0) && dist(f, tgt) > k.range){ const c = heroes.filter(q => dist(f, q) < CORNER_D).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (c){ tgt = c; f.target = c; } }      /* (a mender with a hero at its side turns on that one, iq-m5-405) */
+  if (f.m && (f.role === 'healer' || (f.hostW != null && k.proj)) && !(f.taunt > 0) && dist(f, tgt) > k.range){ const c = heroes.filter(q => dist(f, q) < CORNER_D).sort((a, b) => dist(f, a) - dist(f, b) || a.id - b.id)[0]; if (c){ tgt = c; f.target = c; } }      /* (a mender with a hero at its side turns on that one, iq-m5-405; so does one of a host that shoots, 459: with a hero in its way it nosed at them for ever) */
   if (f.m && monsterAct(run, f, k, heroes, tgt)){ f.still = 'its role'; f.stillT = run.t; return; }      // (the reason it may stand, for the stillness watchdog: sim/watchdog.js, iq-m5-232)
   if (foeGround(run, f, k, tgt, heroes, (q, x, y) => moveToward(run, q, x, y, k.speed, {near: .2}))){ f.still = 'in formation'; f.stillT = run.t; return; }      // flight, a held passage's answer, formations (iq-m5-171)
   const fr = f.affixes && f.affixes.includes('frenzied') && f.hp < f.maxHp*.5, spd = k.speed*(fr ? 1.25 : 1);

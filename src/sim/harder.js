@@ -57,7 +57,7 @@ export function lineHolds(run, f, heroes){
   f.still = 'drawn up in line, letting them come'; f.stillT = run.t; return true; }
 
 /* the hall as full as it may be: the one farthest from the fight falls back into line, so whoever a hero walks up to can answer */
-function standDown(run, H){ let far = null, best = HARD.reach + 1; const up = run.heroes.filter(h => !h.downed && !h.dead);
+function standDown(run, H, past = HARD.reach + 1){ let far = null, best = past; const up = run.heroes.filter(h => !h.downed && !h.dead);
   for (const o of run.foes) if (o.alive && o.aware && o.hostW != null && !o.cast && !o.rush && !(o.taunt > 0)){ const q = Math.min(...up.map(h => Math.hypot(h.x - o.x, h.y - o.y))); if (q > best){ best = q; far = o; } }
   if (!far) return false; far.aware = false; far.target = null; far.lost = 0; far.hostW = H.called + 1; H.up--; return true; }
 
@@ -71,7 +71,8 @@ export function hostHeld(run, f, say){
     H.up = up; if (up > HARD.most) standDown(run, H);      /* (one a blow woke on top of the rest: the farthest goes back to its rank) */
     if (!H.on && (up || run.foes.some(o => o.hostW === 0 && !o.alive))){ H.on = true; H.t = run.t; comeRound(run, run.foes.filter(o => o.alive && o.hostW === 0), 0); }
     if (H.on && size && run.t - H.t > 4 && all + size <= HARD.awake){ H.called = next; H.t = run.t; const who = run.foes.filter(o => o.alive && !o.aware && o.hostW === next); comeRound(run, who, next); say(next, who); return false; } }
-  if (H.on && run.heroes.some(h => !h.downed && !h.dead && Math.hypot(h.x - f.x, h.y - f.y) < HARD.reach && los(run.d, f.x, f.y, h.x, h.y)) && (H.up < HARD.most || standDown(run, H))){ H.up++; f.hostW = H.called; return false; }      // (a hero this near is met by whoever stands there, called or not)
+  const near = H.on ? Math.min(...run.heroes.map(h => { const q = h.downed || h.dead ? Infinity : Math.hypot(h.x - f.x, h.y - f.y); return q < HARD.reach && los(run.d, f.x, f.y, h.x, h.y) ? q : Infinity; })) : Infinity;
+  if (near < HARD.reach && (H.up < HARD.most || standDown(run, H, near + .6))){ H.up++; f.hostW = H.called; return false; }      // (a hero this near is met by whoever stands there, called or not; with the hall full it changes places with one who stands farther off)
   f.still = 'held in the host\'s back ranks'; f.stillT = run.t; return true; }
 
 /* the host comes on by both sides (459; the user, 28 Dec: yes to ranks from two sides, as many fighting at once as before):
