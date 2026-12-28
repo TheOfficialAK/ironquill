@@ -1010,6 +1010,7 @@ function finish(g, L, name, a, H){
   if (fx.renown){ const n = Math.max(1, Math.round(fx.renown * Math.max(1, gradeOfLevel(h.lv || 1)/2))); g.realm.renown = (g.realm.renown || 0) + n; L.tally.renown += n; }
   if (fx.rep) addRep(g, houseFor(h, place), fx.rep, 'life');
   if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1)*(fx.regard > 0 ? 1 + collBoon(g, 'standing', placeRegion(place)) + seasonStanding(g) : 1));      // the books' boon (iq-m5-191)
+  if (fx.regardAt) addRegard(placeRec(L, fx.regardAt[0]), fx.regardAt[1]);      // a kindness done to another place's people
   if (fx.regard > 0) noteRegard(g, place, fx.regard, H, id => placeRec(L, id), t => feed(g, t));      // a great deed for a town cools its old rival (sim/wayfare.js, towns that compete, iq-m5-189)      // a bard wins a town's heart a third more (iq-m5-066)
   commAct(g, a.id, step, stepOf(placeRec(L, place).regard));      // a tavern's evening, a standing raised: the board's commissions (sim/commissions.js)
   if (fx.rel && npc){ const N0 = npcRec(L, npc.id); N0.rel[name] = clamp((N0.rel[name] || 0) + fx.rel, -1, 1); N0.met = N0.met || H; N0.last = H;

@@ -21,6 +21,8 @@ export const NORTH_STAGE = {
   stonewatch: {k: 'quiet', out: true, ground: 5, light: ['255,190,110', .55], looks: ['tf_elder', 'tf_man_d']},
   clip: {k: 'work', ground: 1, n: 5, r: 1.9, looks: ['tf_farmer', 'tf_woman_a', 'tf_man_c', 'tf_man_d']},
   foldwatch: {k: 'quiet', out: true, ground: 3, light: ['255,190,110', .6], looks: ['tf_woman_c', 'tf_child_a']},
+  belltune: {k: 'work', ground: 2, n: 4, r: 1.6, hold: 'hammer', looks: ['tf_smith', 'tf_woman_a', 'tf_farmer', 'tf_man_c']},
+  latehome: {k: 'quiet', out: true, ground: 4, light: ['255,190,110', .55], looks: ['tf_elder', 'tf_woman_c']},
   // the new places in the south (src/sim/newplaces.js): the bar wound and its book kept, the snares walked, a hurt beast sat with
   barwind: {k: 'work', prop: ['ropecoil', 0], n: 4, hold: 'stick', looks: ['tf_man_c', 'tf_farmer', 'tf_man_d']},
   breachlay: {k: 'work', prop: ['blockpile', 0], n: 5, hold: 'stick', looks: ['tf_man_c', 'tf_man_d', 'tf_farmer', 'tf_guard_b']},
@@ -71,6 +73,7 @@ const WORDS = {
   runnersnight: ['There, now.', 'Only the wind.', 'Eat your hay.'], scour: ['More chalk!', 'Ram it down.', 'Is this the leg?', 'Mind the tub!'], pondnight: ['Was it up to there?', 'Hush.', 'I blinked.'],
   stonecount: ['Forty-one!', 'We did that one.', 'Start again.', 'I make it thirty-eight.'], stonewatch: ['Did that one move?', 'Hold the lamp up.', 'They are only stones.'],
   clip: ['Next!', 'Mind his ears.', 'All in one piece!', 'Into the wash with her.'], foldwatch: ['Here it comes.', 'Up you get, little one.', 'More straw.'],
+  belltune: ['Again!', 'Flat, that one.', 'Whose is it?', 'Stand clear of the pit!', 'Let it ring out.'], latehome: ['Hush.', 'That is ours.', 'One short.', 'Pass the lantern.'],
   barwind: ['Off the bar!', 'Heave, and hold.', 'She is over the pins.', 'Barge coming down!', 'Let her down easy.'], breachlay: ['Stone up!', 'Bed it, tap it, leave it.', 'Mortar here!', 'Is she level?', 'That is another course.'], wallwatch: ['Who goes there?', 'All quiet on the march.', 'Keep the fire in.'],
   spansalvage: ['Haul away!', 'Carved, this one.', 'Mind the drop.', 'Bronze, by the weight of it.'], spanlamp: ['Trim it low, it burns longer.', 'They can see it from the fen.', 'Shield the flame.'],
   digout: ['Barrow!', 'Prop it there.', 'That is a window.', 'Gently, gently.'], herddown: ['Hup! Down you come.', 'Thirty-one. Thirty-two.', 'Shut the fold.', 'Not on the roof!'],

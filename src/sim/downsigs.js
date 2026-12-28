@@ -1,7 +1,7 @@
 /* What there is to do on the White Downs (Dec 2026; sim/downs.js the land and its places). Two things to a place, one by
    day and one by night, each with a building of its own: the turf races and the runners' stables at Chalkminster, the
    scouring of the white figure and the filling of the pond at Dewpond, the stone count and the stone watch at Sarsen
-   Cross, the clip and the lambing fold at Ramsfold. Rows as sim/newplaces.js NEW_SIGS has them (it spreads these in), so
+   Cross, the clip and the lambing fold at Ramsfold, the tuning of the flock bells and the listening home at Bellwether. Rows as sim/newplaces.js NEW_SIGS has them (it spreads these in), so
    the life engine, the tips, the prizes and the town's set pieces read them with the rest; small rewards only.
 
    A race is never a roll: the field of the day is drawn from eight runners, each always as good as it is on the ground
@@ -11,14 +11,14 @@
 import { hashSeed } from './rng.js';
 import { statsOf, usualAt } from './herostats.js';
 
-export const DOWNS_TUNE = {scour: {full: 24, stages: 6}, race: {field: 4, own: 1.05, close: .03}};
+export const DOWNS_TUNE = {scour: {full: 24, stages: 6}, bells: 16, race: {field: 4, own: 1.05, close: .03}};
 const dayOf = g => Math.floor(((g && g.clock) || 0)/1800) + 1;
 const has = (h, t) => !!h && (h.traits || []).includes(t);
 const pick = (r, a) => a[Math.floor(r()*a.length) % a.length];
 const PU = g => g.realm.pu || (g.realm.pu = {});
 const late = c => c.hr >= 20 || c.hr < 3;
 
-/* the white figure over Dewpond: days scoured, and how much of it shows (the realm map and the hamlet draw it) */
+/* the white figure over Dewpond: days scoured, and how much of it shows (the realm map and the village draw it) */
 export function scourOf(g){ const B = DOWNS_TUNE.scour, n = Math.max(0, Math.min(B.full, ((((g && g.realm) || {}).pu || {}).scour || {}).n | 0)); return {n, full: n >= B.full, stage: Math.floor(n*B.stages/B.full)}; }
 
 /* the runners of the Downs: [name, on firm turf, on soft] */
@@ -47,6 +47,20 @@ const CLIP = {place: 'ramsfold', bld: 'clipbarn', bname: 'the clipping barn',
   bwhat: 'The longest barn on the Downs, its boards polished by four hundred years of wool. The shears hang in order of whose grandfather they were.',
   bfor: 'By day the flocks go through the wash and over the boards here; by night the ewes near their time lie in at one end, and somebody sits up with them.',
   size: [11, 6], vsize: [10, 6], use: {st: [1, 1], tall: 1.05, wide: 1, chim: 1, sign: 'sheep', roofMat: 'thatch', quoins: 1}, hours: [5, 26], role: ['shearer', 'shepherd'], group: 'horse', kit: 'farm'};
+
+const BELL = {place: 'bellwether', bld: 'bellshop', bname: 'the tuning house',
+  bwhat: 'A flint house with a louvred loft, so that a bell hung in it can be heard. Every flock on the Downs has its own note, and one bell of each hangs along the wall with the shepherd\'s name on a tag.',
+  bfor: 'By day the flocks\' bells are filed to their notes in the yard outside; by night somebody stands at the great listening horn and hears the flocks home.',
+  size: [9, 7], vsize: [9, 6], use: {st: [2, 2], tall: 1.15, wide: 1, chim: 2, sign: 'bell', roofMat: 'tilebrown', quoins: 1, banner: 1}, hours: [5, 26], role: ['bell-tuner', 'listener'], group: 'horse', kit: 'craft'};
+
+/* the flocks of the Downs, each with its shepherd, its note and the place it goes home to; the first two both say that
+   the note is theirs, and have said so for eleven years. A new note between the two ends it once enough bells are cast */
+export const FLOCKS = [['Dunnock\'s', 'Hester Dunnock', 'the low note', 'ramsfold'], ['Pell\'s', 'Amos Pell', 'the low note', 'dewpond'], ['the Longbarrow', 'Old Tansy', 'the cracked note', 'sarsencross'], ['the Chantry', 'Brother Wilf', 'the church note', 'chalkminster'],
+  ['Sorrel\'s', 'Kit Sorrel', 'the bright note', 'ramsfold'], ['the Beacon', 'the Marl sisters', 'the double note', 'dewpond'], ['Yarrow\'s', 'Joan Yarrow', 'the soft note', 'bellwether']];
+/* the flock whose bells are on the frame today, and the one that is late home tonight (none on two nights in five) */
+export const flockToday = g => FLOCKS[hashSeed('flock', g.realm.seed, dayOf(g)) % FLOCKS.length];
+export const flockLate = g => { const k = hashSeed('late', g.realm.seed, dayOf(g)); return k % 5 < 2 ? null : FLOCKS[(k >> 4) % FLOCKS.length]; };
+export function bellsOf(g){ const n = Math.max(0, Math.min(DOWNS_TUNE.bells, ((((g && g.realm) || {}).pu || {}).bells || {}).n | 0)); return {n, done: n >= DOWNS_TUNE.bells}; }
 
 export const DOWNS_SIGS = [
   {...WEIGH, sig: 'cm-turf-races', act: 'turfrace', name: 'The turf races', title: 'riding in the turf races',
@@ -77,7 +91,7 @@ export const DOWNS_SIGS = [
         `At {place} {hero} learns that ${q} has a goat for a friend, that the goat has to travel to every race, and that the goat has opinions.`])}; }},
   {...SCOUR, sig: 'dp-scouring', act: 'scour', name: 'The scouring', title: 'scouring the white figure',
     what: 'There is a figure cut into the hill over Dewpond, four hundred feet of it, and the grass has had most of it back since the war. They cut the turf off and ram in clean chalk a yard at a time. What it is a picture of is a matter they would rather you did not raise.',
-    forWhat: 'The figure comes back a little whiter for every day the Company gives it, and stays so: it can be seen from half the realm\'s roads. The hamlet\'s regard, too.',
+    forWhat: 'The figure comes back a little whiter for every day the Company gives it, and stays so: it can be seen from half the realm\'s roads. The village\'s regard, too.',
     perf: ['at', 'pry', 'ramming clean chalk for the figure', 'on the way up to the figure', ['px_chalktubs'], {out: true}],
     when: 'day', h: [2, 4], need: {train: .6, mates: .4}, trait: {loyal: .5, generous: .3, curious: .3, lazy: -.4}, say: ['Is this the ear or the leg?', 'Don\'t ask what it is.', 'More chalk.', 'Stand back. No, further back.'],
     ok: c => c.hr >= 6 && c.hr < 18 && !c.hurt, prize: 'pz_chalkfinger', how: 'By day, once a day for each hero who is not mending a wound.', epi: ['Hill-Whitener', 'of the White Hill'],
@@ -94,7 +108,7 @@ export const DOWNS_SIGS = [
         'From up there it is only a wide white path that goes nowhere. {hero} scours a dozen yards of it over {place} and takes it on trust.'])}; }},
   {...SCOUR, sig: 'dp-pond-night', act: 'pondnight', name: 'The filling of the pond', title: 'watching the pond fill',
     what: 'No stream runs into the pond at Dewpond and it has never been dry. It fills at night. People have sat up to see how for as long as there have been people here, and every one of them says that they only looked away for a moment.',
-    forWhat: 'Strain let out and spirits up; the hamlet\'s regard.',
+    forWhat: 'Strain let out and spirits up; the village\'s regard.',
     perf: ['stand', 'look', 'watching the pond', 'on the way to the pond', ['px_dewpond'], {out: true}],
     when: 'night', h: [2, 3], need: {rest: .8, mates: .2}, trait: {curious: .6, pious: .2, vigilant: .2}, say: ['Did it move?', 'Shh. It\'s listening.', 'I only blinked.', 'It was up to here before.'],
     ok: late, prize: 'pz_pondcup', how: 'Of a night, once a night for each hero, a hurt one too.', epi: ['Pond-Watcher', 'of the Dry Hill'],
@@ -105,7 +119,7 @@ export const DOWNS_SIGS = [
       'The stars are so still in the pond at {place} that {hero} spends an hour throwing nothing in it, in case.'])})},
   {...TALLY, sig: 'sx-stone-count', act: 'stonecount', name: 'The stone count', title: 'counting the standing stones',
     what: 'Nobody has ever counted the stones of Sarsen Cross twice and got the same number. There is a whole cheese for anyone who does it before a witness. It is the same cheese. It is four hundred years old.',
-    forWhat: 'Spirits up and a little strain let out; the hamlet\'s regard. A sharp hero gets closer to the cheese, and never close enough.',
+    forWhat: 'Spirits up and a little strain let out; the village\'s regard. A sharp hero gets closer to the cheese, and never close enough.',
     perf: ['stand', 'point', 'counting the standing stones', 'on the way round the ring', ['px_sarsen'], {out: true}],
     when: 'day', h: [2, 3], need: {mates: .5, rest: .4}, trait: {curious: .6, greedy: .2, superstitious: -.2, lazy: -.1}, say: ['Forty-one. Forty-two?', 'Did we do that one?', 'It was behind you.', 'Start again.'],
     ok: c => c.hr >= 6 && c.hr < 18, prize: 'pz_tallystick', how: 'By day, once a day for each hero.', epi: ['Stone-Counter', 'of the Uncertain Number'],
@@ -119,7 +133,7 @@ export const DOWNS_SIGS = [
         `{hero} counts the stones of {place} with a loaf in small pieces, one to a stone. The birds come. That is how the bishop did it, says the tally-keeper, and shows the bishop's stick.`])}; }},
   {...TALLY, sig: 'sx-stone-watch', act: 'stonewatch', name: 'The stone watch', title: 'standing among the stones',
     what: 'If the count changes, then something moves, and nobody has seen it. So one person stands in the middle of the ring at Sarsen Cross every night with a lantern. The rule is that you may look at any stone you like, but you must not look back at it.',
-    forWhat: 'For some days the roads of the Downs hold fewer surprises: a good deal can be seen from the middle of the ring. The hamlet\'s regard, too.',
+    forWhat: 'For some days the roads of the Downs hold fewer surprises: a good deal can be seen from the middle of the ring. The village\'s regard, too.',
     perf: ['stand', 'look', 'standing watch among the stones', 'on the way into the ring', ['px_sarsen'], {out: true}],
     when: 'night', h: [2, 3], need: {train: .4, rest: .3}, trait: {vigilant: .7, brave: .3, superstitious: -.5}, say: ['That one was nearer.', 'I\'m not looking.', 'Evening.', 'Who breathed?'],
     ok: c => late(c) && !c.hurt, prize: 'pz_ringlantern', how: 'Of a night, once a night for each hero who is not mending a wound; vigilant heroes enjoy it most.', epi: ['Ring-Watcher', 'of the Still Stones'],
@@ -129,7 +143,7 @@ export const DOWNS_SIGS = [
       'A little after two {hero} says good evening, out of politeness, to a tall figure in the ring at {place}. It is a stone. It is not one that {hero} had met.'])}; }},
   {...CLIP, sig: 'rf-clip', act: 'clip', name: 'The wash and the clip', title: 'helping at the clip',
     what: 'Every flock on the Downs comes through Ramsfold to be washed, clipped and counted, and there is always one more on the road. Anybody with two hands is handed a sheep.',
-    forWhat: 'Spirits up, a little hard work and the hamlet\'s regard.',
+    forWhat: 'Spirits up, a little hard work and the village\'s regard.',
     perf: ['at', 'mend', 'clipping on the boards', 'on the way to the clipping boards', ['px_clipboards'], {out: true}],
     when: 'day', h: [2, 3], need: {train: .5, mates: .5}, trait: {generous: .3, brave: .2, loyal: .3, lazy: -.5}, say: ['Hold the other end!', 'Which end is this?', 'Sorry. Sorry. Sorry.', 'Next!'],
     ok: c => c.hr >= 6 && c.hr < 18 && !c.hurt, prize: 'pz_shearcomb', how: 'By day, once a day for each hero who is not mending a wound.', epi: ['Fleece-Hand', 'of the Long Boards'],
@@ -142,14 +156,45 @@ export const DOWNS_SIGS = [
         '{hero} holds the gate at {place} and does the counting, which is done here in very old numbers that nobody can spell. It comes out right. There is some disappointment.'])}; }},
   {...CLIP, sig: 'rf-fold-watch', act: 'foldwatch', name: 'The lambing fold', title: 'sitting up in the lambing fold',
     what: 'The ewes of the Downs drop their lambs when it suits them, which is after midnight and in the wet. Somebody sits up in the fold at Ramsfold with a lantern, a bottle and a dry sack, all the year round.',
-    forWhat: 'Spirits up and strain let out; the hamlet\'s regard, and friends closer.',
+    forWhat: 'Spirits up and strain let out; the village\'s regard, and friends closer.',
     perf: ['sit', 'warm', 'sitting up in the lambing fold', 'on the way to the lambing fold', ['px_lambfold'], {out: true}],
     when: 'night', h: [2, 3], need: {rest: .5, mates: .5}, trait: {generous: .5, loyal: .4, cautious: .1}, say: ['Two! There\'s two!', 'Give me the sack.', 'There. Breathe.', 'Nobody told me about this part.'],
     ok: late, prize: 'pz_lambbottle', how: 'Of a night, once a night for each hero, a hurt one too.', epi: ['Lamb-Warmer', 'of the Night Fold'],
     out: (g, L, name, place, H, r) => ({fx: {mood: .06, stress: .05, regard: 2}, luck: 1, text: pick(r, [
       'The third lamb of the night at {place} does not breathe, and {hero} rubs it with a sack, and goes on rubbing. The shepherd has already looked away when it sneezes.',
       '{hero} spends the small hours in the fold at {place} with a lamb inside each side of a coat. In the morning they will not get out, and it is a long way to breakfast.',
-      'A ewe at {place} will have nothing to do with her second lamb until {hero} has explained the matter to her, at some length, and mostly by standing in the doorway.'])})}
+      'A ewe at {place} will have nothing to do with her second lamb until {hero} has explained the matter to her, at some length, and mostly by standing in the doorway.'])})},
+  {...BELL, sig: 'bw-tuning', act: 'belltune', name: 'The tuning of the bells', title: 'tuning the flock bells',
+    what: 'A shepherd in a mist knows the flock by its bells, so no two flocks may sound alike, and every bell is filed by hand until it agrees with its fellows. Two shepherds claim the same note. It has been eleven years.',
+    forWhat: 'Spirits up, a little hard work and the town\'s regard. Every day given brings the town nearer to a new note, and the two shepherds nearer to speaking.',
+    perf: ['at', 'tap', 'tuning the flock bells', 'on the way to the bell frame', ['px_bellframe'], {out: true}],
+    when: 'day', h: [2, 3], need: {train: .4, mates: .6}, trait: {curious: .5, loyal: .2, generous: .2, lazy: -.2}, say: ['That one\'s flat.', 'Again. Listen.', 'File, not hammer!', 'Is that ours or theirs?'],
+    ok: c => c.hr >= 7 && c.hr < 18, prize: 'pz_flockbell', how: 'By day, once a day for each hero, a hurt one too. A bard has the ear for it, and a quick hand helps.', epi: ['Bell-Filer', 'of the True Note'],
+    out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, F = flockToday(g), P = PU(g).bells || (PU(g).bells = {n: 0}), was = bellsOf(g), ear = h.cls === 'bard' || statsOf(h).dex >= usualAt(h.lv || h.level || 1)*1.1, fx = {mood: .04, regard: 2, drill: 1};
+      if (!was.done){ P.n = was.n + (ear ? 2 : 1); if (bellsOf(g).done) return {fx: {mood: .1, regard: 5, xp: .003}, luck: 1, done: ['Hester Dunnock and Amos Pell of the Downs are speaking again. Bellwether has cast Pell\'s flock a note of its own.'],
+        text: 'The new bell comes out of the sand at {place} and {hero} strikes it once. It is nobody\'s note. Amos Pell listens until it has quite stopped, and then goes across the yard to tell Hester Dunnock that she may keep hers. She says she always meant to.'}; }
+      if (h.cls === 'bard') return {fx, luck: 1, text: `{hero} has ${F[0]} flock's whole string in tune by noon at {place}, and then in a different tune, and is asked to put it back.`};
+      if (ear) return {fx, luck: 1, text: `{hero} takes a hair off the lip of one bell at {place} and all of ${F[0]} flock's string rings with it. ${F[1]} says nothing, and pays for the pie.`};
+      return {fx, luck: 1, text: pick(r, [
+        `{hero} files a bell at {place} until it is ${F[2]}, and then a little more, to be sure. It is now somebody else's. They hang it with the somebody else's.`,
+        `${F[1]} brings ${F[0]} flock's bells to {place} and makes {hero} ring each one with eyes shut. Twenty-three are right. The twenty-fourth is the dinner bell.`,
+        '{hero} tunes bells all morning at {place} and hears them all afternoon. So does the dog.'])}; }},
+  {...BELL, sig: 'bw-late-home', act: 'latehome', name: 'Late home', title: 'listening the flocks home',
+    what: 'At dusk every flock on the Downs is turned for home, and at Bellwether they stand at the great horn and count them in by ear. When a note is missing, somebody takes a lantern and goes.',
+    forWhat: 'The regard of the town, and of the place whose flock was out; strain let out on a night when all are home.',
+    perf: ['stand', 'look', 'listening at the great horn', 'on the way to the listening horn', ['px_earhorn'], {out: true}],
+    when: 'night', h: [2, 3], need: {rest: .5, mates: .5}, trait: {vigilant: .6, loyal: .3, generous: .2, cautious: .1}, say: ['There. That\'s Yarrow\'s.', 'One short.', 'Shh. All of you.', 'Give me the lantern.'],
+    ok: late, prize: 'pz_hornmouth', how: 'Of a night, once a night for each hero. One who is mending a wound listens and does not go out.', epi: ['Late-Finder', 'of the Listening Hill'],
+    out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {}, F = flockLate(g), W = PU(g).lateHome || (PU(g).lateHome = {}), d = dayOf(g);
+      if (!F || W.day === d) return {fx: {mood: .04, stress: .07, regard: 1}, luck: 1, text: pick(r, [
+        '{hero} counts seven notes in at {place}, each a long way off and then not so far, and then doors. Nobody is late. It is a very good sound.',
+        'All the flocks are home at {place} before the first star. {hero} stays at the horn a while longer, listening to nothing at all, which goes on for miles.',
+        '{hero} hears an eighth flock through the horn at {place}, faint and very old. The listener says yes, that one is always out, and to leave the gate.'])};
+      if (h.injuredUntil > (g.clock || 0)) return {fx: {mood: .04, stress: .04, regard: 2}, luck: 1, text: `{hero} hears at {place} that ${F[0]} flock has not come in, and which side of the hill it is on. A shepherd goes with the lantern, and is told left, and left again.`};
+      W.day = d; W.n = (W.n | 0) + 1; return {fx: {mood: .06, regard: 2, xp: .002, regardAt: [F[3], 1]}, luck: 1, done: [`${F[1]} and ${F[0]} flock were late home on the Downs. ${name} went out from Bellwether with a lantern and brought them in.`], text: pick(r, [
+        `There is one note short at {place}. {hero} takes the lantern and finds ${F[1]} three miles off with a cart wheel in one hand, ${F[0]} flock sitting round in a ring as if it were a play.`,
+        `{hero} walks out from {place} towards the only bell still moving and finds ${F[0]} flock in a hollow, all well, and ${F[1]} asleep in the middle of them, warm as a loaf. Nobody will hear of it from {hero}.`,
+        `${F[0]} flock is out in a white mist past {place}. {hero} stands still and rings the right bell, and after a time they come to it one behind another, with ${F[1]} last, holding the last one's tail.`])}; }}
 ];
 
 export const DOWNS_PRIZES = [
@@ -160,16 +205,21 @@ export const DOWNS_PRIZES = [
   ['pz_tallystick', 'A tally stick with one notch too many', 'prizes', 'sarsencross', ['stonecount'], 'cord', ['#a07848', '#e0d0a8'], 'A hazel stick cut with a count of the stones. Count the notches. Now count them again.'],
   ['pz_ringlantern', 'A lantern handle', 'prizes', 'sarsencross', ['stonewatch'], 'ring', ['#6a6a74', '#c89a4a'], 'An iron handle, a good deal chewed. It has been returned by a badger.'],
   ['pz_shearcomb', 'Somebody\'s grandfather\'s shears', 'prizes', 'ramsfold', ['clip'], 'nail', ['#9a9aa4', '#7a5a34'], 'A pair of shears no longer than a hand, ground away by sixty summers. They still cut better than yours.'],
-  ['pz_lambbottle', 'A lamb\'s bottle', 'prizes', 'ramsfold', ['foldwatch'], 'charm', ['#d8d0b8', '#6a4a30'], 'A horn with a leather teat, bitten nearly through by something that is now a very large ram.']];
+  ['pz_lambbottle', 'A lamb\'s bottle', 'prizes', 'ramsfold', ['foldwatch'], 'charm', ['#d8d0b8', '#6a4a30'], 'A horn with a leather teat, bitten nearly through by something that is now a very large ram.'],
+  ['pz_flockbell', 'A bell that belongs to nobody', 'prizes', 'bellwether', ['belltune'], 'bell', ['#c89a4a', '#7a4a24'], 'It was filed a hair too far, and is no flock\'s note now. It has a pleasant sound. Sheep look up at it and then away.'],
+  ['pz_hornmouth', 'The mouthpiece of a listening horn', 'prizes', 'bellwether', ['latehome'], 'charm', ['#8a5a34', '#d8b870'], 'Worn to the shape of a great many ears. Hold it up on a still night and it is mostly grass.']];
 export const DOWNS_PRIZE_HOW = {pz_raceplate: 'Given now and then by the clerk of the scales at Chalkminster to a hero who rides well in the turf races.', pz_bucketseat: 'Given now and then by the grooms of Chalkminster to a hero who sits up with the runners.',
   pz_chalkfinger: 'Given now and then by the scourers of Dewpond to a hero who helps clean the figure on the hill.', pz_pondcup: 'Given now and then by the pond-keeper of Dewpond to a hero who sits up to watch it fill.',
   pz_tallystick: 'Given now and then by the tally-keeper of Sarsen Cross to a hero who counts the stones.', pz_ringlantern: 'Given now and then by the tally-keeper of Sarsen Cross to a hero who stands the stone watch.',
-  pz_shearcomb: 'Given now and then by the shearers of Ramsfold to a hero who helps at the clip.', pz_lambbottle: 'Given now and then by the shepherds of Ramsfold to a hero who sits up in the lambing fold.'};
+  pz_shearcomb: 'Given now and then by the shearers of Ramsfold to a hero who helps at the clip.', pz_lambbottle: 'Given now and then by the shepherds of Ramsfold to a hero who sits up in the lambing fold.',
+  pz_flockbell: 'Given now and then by the bell-tuners of Bellwether to a hero who helps tune the flock bells.', pz_hornmouth: 'Given now and then by the listeners of Bellwether to a hero who listens the flocks home.'};
 
-/* what the four buildings' sheets say besides (sim/newplaces.js newLines) */
+/* what the five buildings' sheets say besides (sim/newplaces.js newLines) */
 export function downsLines(g, svc){ const R = (g.realm && g.realm.pu) || {}, out = [];
   if (svc === 'weighhouse'){ const C = raceCard(g), W = R.racewins || []; out.push({text: `Today the turf is ${C.soft ? 'soft' : 'firm'}. Running: ${C.field.map(q => q.name).slice(0, -1).join(', ')} and ${C.field[C.field.length - 1].name}.`, col: 'faint', tip: 'sig:cm-turf-races'});
     out.push({text: W.length ? `On the wall from the guild: ${W.length > 1 ? W.slice(-8, -1).join(', ') + ' and ' + W[W.length - 1] : W[0]}.` : 'Nobody of the guild is on the wall yet.', col: W.length ? 'gold' : 'faint', tip: 'sig:cm-turf-races'}); }
   if (svc === 'scourhouse'){ const B = scourOf(g); out.push({text: B.full ? 'The figure on the hill is clean from end to end. It is a hare.' : B.n > 1 ? `The figure on the hill is coming back: ${B.n} days given by the Company.` : B.n ? 'The figure on the hill is coming back: one day given by the Company.' : 'The figure on the hill is nearly all under grass.', col: B.n ? 'gold' : 'faint', tip: 'sig:dp-scouring'}); }
   if (svc === 'tallyhouse' && R.stones && R.stones.until >= dayOf(g)) out.push({text: 'The stones are watched: the roads of the Downs hold fewer surprises for now.', col: 'gold', tip: 'sig:sx-stone-watch'});
+  if (svc === 'bellshop'){ const B = bellsOf(g), F = flockToday(g); out.push({text: `On the frame today: ${F[0]} flock, ${F[1]}.`, col: 'faint', tip: 'sig:bw-tuning'});
+    out.push({text: B.done ? 'Hester Dunnock and Amos Pell are speaking. Each flock has its own note.' : B.n ? 'A new note is being made for Amos Pell. He says that he will know it when he hears it.' : 'Hester Dunnock and Amos Pell both say the low note is theirs. They are not speaking.', col: B.n ? 'gold' : 'faint', tip: 'sig:bw-tuning'}); }
   return out; }
