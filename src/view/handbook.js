@@ -278,7 +278,7 @@ export const HANDBOOK = [
     "The MAP (a dungeon's sheet gives its grade and size; a Red Rift once found shows red there); the dungeon card on a run.",
     'tab:map'),
   P('meetings', 'Others met in the dungeons',
-    "Another guild's party or treasure hunters may work the same dungeon end to end, more often in a big one. Guilds may send a squad where the Company is bound.",
+    "Another guild's party or treasure hunters may work the same dungeon end to end, mostly in big ones. Guilds may send a squad where the Company is bound, even hours late.",
     [['meeting', "Watch under COMPANY: friends team up, traders swap, the needy ask for help, cutthroats ambush; nobody dies."],
      ['temperament', "The Charter's temperament decides a race for a chest: Bold races, Careful lets it go, Steady by the dice."],
      ['rivalStanding', "Help raises standing with that guild; a race or a fight lowers it."],

@@ -203,7 +203,7 @@ function planNight(run, A, S, style){
   const r = run.cr, n = run.nightNo, st = A.standing(), dur = (DCAMP.night[0] + r()*(DCAMP.night[1] - DCAMP.night[0]))*HOUR;
   const order = st.slice().sort((a, b) => (A.isScout(b) ? 1 : 0) - (A.isScout(a) ? 1 : 0) || (b.acumen || 0) - (a.acumen || 0)).map(h => h.id);
   const kind = (run.where && run.where.kind) || 'crypt', terr = (run.where && run.where.terrain) || '', wx = run.weather && run.weather.k, fam = run.roster && run.roster.list[0] ? run.roster.list.map(m => m.fam) : ['undead'];
-  const fits = D => { const w = D.when; if (!w) return true; if (w.others) return !!run.meet && !run.meet.done && run.meet.O && run.meet.O.phase !== 'gone';
+  const fits = D => { const w = D.when; if (!w) return true; if (w.others) return !!run.meet && !run.meet.done && run.meet.O && !['gone', 'road'].includes(run.meet.O.phase);
     return (w.fam && w.fam.some(f => fam.includes(f))) || (w.kind && w.kind.includes(kind)) || (w.wx && w.wx.includes(wx)) || (w.terrain && w.terrain.includes(terr)) || (w.style && w.style.includes(style)); };
   const pool = DISTURB.map((D, i) => ({D, i})).filter(q => fits(q.D) && (q.D.k !== 'foe' || run.roster || run.level)), recent = run.nightSeen || [];
   const chance = Math.min(.8, DCAMP.disturb + .02*(run.grade || 1) + (style === 'wild' ? .06 : style === 'hall' ? -.04 : 0));
