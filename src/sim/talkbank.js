@@ -1844,7 +1844,7 @@ const NEWS = {newcomer: ['{new} joined while you were away.', 'You\'ve not met {
   hurt: ['{mate} took a knock while you were away. Mending.', 'Go and see {mate}. They got hurt.'], raid: ['Raiders came at the hall while you were gone.', 'We had raiders at the hall. You missed it.'],
   quiet: ['Not much happened. It was quiet without you.', 'Nothing much. The cook tried a new stew.']};
 export function backNews(g, b, here, r){ const R = r || Math.random, sinceDay = Math.floor((b.since != null ? b.since : b.t - BACK_DAY*2) / DAY) + 1, out = [], pk = a => a[Math.floor(R()*a.length)];
-  const nw = Object.keys(g.heroes || {}).find(n => !b.names.includes(n) && hero(g, n).joined != null && hero(g, n).joined > (b.since || 0) && (members(g).includes(n) || (here || []).includes(n))); if (nw) out.push(pk(NEWS.newcomer).replace('{new}', nw));
+  const nw = Object.keys(g.heroes || {}).find(n => !b.names.includes(n) && hero(g, n).joined != null && hero(g, n).joined > (b.since || 0) && !(hero(g, n).hired < sinceDay) /* (somebody of the guild's already is no news) */ && (members(g).includes(n) || (here || []).includes(n))); if (nw) out.push(pk(NEWS.newcomer).replace('{new}', nw));
   const S = (g.realm && g.realm.sites) || {}, cl = Object.keys(S).find(id => S[id] && S[id].cleared != null && S[id].cleared >= sinceDay && liveSite(id)); if (cl && siteName(cl)) out.push(pk(NEWS.cleared).replace('{site}', siteName(cl)));
   const hm = (here || []).find(n => !b.names.includes(n) && hurtNow(g, n)) || members(g).find(n => !b.names.includes(n) && hurtNow(g, n)); if (hm) out.push(pk(NEWS.hurt).replace('{mate}', hm));
   const RL = raids(g).last; if (RL && RL.day >= sinceDay) out.push(pk(NEWS.raid));
@@ -2147,6 +2147,7 @@ export const FEATURES = {
   'iq-m5-277': {what: 'the great beasts: one roaming near, the hunt, one slain by the guild or a rival, a giant beyond a lair', topics: ['beast_near', 'beast_slain']},
   'world-growth-2': {what: 'the open country\'s own grounds (23 Dec): what the Company camps on, by the country', topics: ['open_ground']},
   'world-growth-4': {what: 'homes by country and by means (23 Dec): the fine houses, the poor huts and each country\'s own', topics: ['homes_here']},
+  'late-squads': {what: 'another guild\'s squad that follows the Company into a dungeon (28 Dec): somebody behind, the ones who only watch, and after they have gone', topics: [], run: ['followed']},
   'world-growth-5': {what: 'the ground of a place nobody built (23 Dec): caves, dens, the ice, the rootdeep, sea caves and ship-howes', topics: [], run: ['bare_ground']},
   'world-growth-6': {what: 'yards and city walls by country (23 Dec): fences, hedges, gates and mended lengths', topics: ['yard_walls']},
   'world-growth-3': {what: 'a dungeon as the party leaves it (23 Dec): the vault\'s chest open and emptied, a trap wedged and made safe', topics: [], run: ['left_behind']},

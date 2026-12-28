@@ -64,7 +64,7 @@ import { mootPitches } from '../sim/moot.js';
 import { FootLife, whoIsHere, companyUp } from './footlife.js';
 import { LiftBridge } from './liftbridge.js';
 import { breachOf, digOf, cultMood } from '../sim/newplaces.js';
-import { squiresFor } from './squireview.js';
+import { squiresFor } from './squireview.js'; import { outTags } from './outtags.js';
 import { turnTo } from './steady.js';
 import { settingsOf, isPhone } from './saver.js';      // TOWN CROWDS: FEWER on a phone (iq-m5-406)
 import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow, choreGoal, passGoal, nearCell } from './perform.js';
@@ -3733,13 +3733,13 @@ export class CityMap {
      seldom at work or on watch, next to never out of doors at night; less in a town just raided */
   talky(w, night){ const k = w.pub ? TALKY.hearth : w.trade && w.trade.mate ? TALKY.free : w.hero ? TALKY.free : w.role && sayFor(w.role) === SAY.guard ? TALKY.guard : w.trade ? TALKY.work : TALKY.street; return k*(night && !w.pub ? TALKY.night : 1)*(this.g && raidedNow(this.g, this.place) ? TALKY.low : 1); }
   /* the talk of people near each other on the streets and at the tables (24 Dec; view/chatter.js, view/lifetalk.js): the
-     Company, and townsfolk among themselves and with it. Out of it: children, whoever is playing, serving or in a town's
-     happening, another guild's people, anyone walking or indoors out of sight */
+     Company, and townsfolk among themselves and with it, and other guilds' people (28 Dec). Out of it: children, whoever is playing, serving or in a town's
+     happening, anyone walking or indoors out of sight */
   lifeChat(g, dt, night){ const T = this.chatter || (this.chatter = new Chatter()), thin = thinOn(g), raided = raidedNow(g, this.place);
-    const can = w => w && !w.animal && !w.cart && !w.away && !w.cast && !w.leave && !w.upstairs, mine = w => can(w) && (w.hero ? !!g.heroes[w.name] : !w.rival && !w.minstrel && !w.busker && !w.barmaid && !w.companion && !/child|urchin|boy|lark|beggar/.test(w.role || '')) && !(thin && thinned(w, this));
+    const can = w => w && !w.animal && !w.cart && !w.away && !w.cast && !w.leave && !w.upstairs, mine = w => can(w) && (w.hero ? !!g.heroes[w.name] : w.rival ? w.gid != null : !w.minstrel && !w.busker && !w.barmaid && !w.companion && !/child|urchin|boy|lark|beggar/.test(w.role || '')) && !(thin && thinned(w, this));
     this.bubbles = T.tick({g, dt, bubbles: this.bubbles, quiet: night || raided, fit: id => { const w = this.walkers.get(id); return can(w) ? w : null; },
       people: () => { const out = []; for (const w of this.walkers.values()) if (mine(w) && !(w.path && w.path.length) && this.inWin(w.x, w.y, -3) && !this.inside(w)){ const h = w.hero ? g.heroes[w.name] : null;
-          out.push({w, k: this.talky(w, night), soft: !!raided || !!h && ((h.injuredUntil || 0) > (g.clock || 0) || (h.mood || 0) < -.45), p: {name: w.name || String(w.id), anon: !w.name, cls: h ? h.cls : w.cls || 'knight', id: w.id, h, folk: !h}}); } return out; },
+          out.push({w, k: this.talky(w, night), soft: !!raided || !!h && ((h.injuredUntil || 0) > (g.clock || 0) || (h.mood || 0) < -.45), p: {name: w.name || String(w.id), anon: !w.name, cls: h ? h.cls : w.cls || 'knight', id: w.id, h, folk: !h && !w.rival, guild: w.rival ? w.gid : null}}); } return out; },
       near: (a, b) => this.inside(a) === this.inside(b) && a.pub === b.pub,
       o: w => { let hero = false; for (const q of this.walkers.values()) if (q.hero && q !== w && Math.abs(q.x - w.x) + Math.abs(q.y - w.y) < 8){ hero = true; break; }
         return {where: 'town', place: this.place, placeName: this.P.name, nearHero: hero, feast: !!(this.event && (this.event.kind === 'fair' || this.event.kind === 'ball')) || !!feastAt((g.realm && g.realm.seed) || 0, this.place, Math.floor((g.clock || 0)/(DAY/24)))}; }}); }
@@ -3950,6 +3950,7 @@ export class CityMap {
     const thin = thinOn(g); THIN.n = 0;      // (TOWN CROWDS: FEWER, iq-m5-406)
     const heroes = []; for (const w of this.walkers.values()) if (!w.away && this.inWin(w.x, w.y, w.cart ? 3 : 1) && !this.inside(w)){ if (thin && thinned(w, this)){ THIN.n++; continue; } heroes.push(w); }
     if (LB){ LB.view(buildings, liftG = [], heroes); if (liftG.length) SV.ground = liftG.concat(SV.ground || []); }      /* the lifting bridge and its barge (view/liftbridge.js) */
+    outTags(this, heroes, w => w.rival && !w.cast ? {guild: w.rival, cols: w.banner} : null);      // other guilds' people (view/outtags.js); those in a happening keep its own tags
     heroes.push(...squiresFor(this, heroes, g));      // each hero's squire a step behind (round 6; view only)
     const tags = []; const placed = [];
     const byId = this.byId || (this.byId = (() => { const m = new Map(); for (const q of this.closed) if (!m.has(q.id)) m.set(q.id, q); return m; })());

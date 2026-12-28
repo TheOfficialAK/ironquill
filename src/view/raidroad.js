@@ -71,7 +71,7 @@ export class Road {
     const own = new Set(this.come.filter(C => R.foes.includes(C.f)).map(C => C.f)), list = [];
     for (const f of R.foes){ if (own.has(f) || this.gone.has(f)) continue; const q = this.lag.get(f.id); if (!q){ list.push(f); continue; }
       // the raid's own ground walked after it, the very way it went, till they are where it has them
-      const s = q.s, W1 = q.way, e = W1[W1.length - 1]; if (Math.hypot(f.x - e[0], f.y - e[1]) > .25) W1.push([f.x, f.y]); else if (W1.length > 1 || dt) W1[W1.length - 1] = [f.x, f.y];
+      const s = q.s, W1 = q.way, e = W1[W1.length - 1] || [s.x, s.y]; if (Math.hypot(f.x - e[0], f.y - e[1]) > .25) W1.push([f.x, f.y]); else if (W1.length > 1 || dt) W1[Math.max(0, W1.length - 1)] = [f.x, f.y];      /* (456: one felled the moment they had caught up has no way left, and the hall's frame failed on it until the raid was over) */
       let left = RAIDROAD.run*dt, x = s.x, y = s.y; while (W1.length){ const [a, b] = W1[0], l = Math.hypot(a - x, b - y); if (l <= left){ x = a; y = b; left -= l; W1.shift(); } else { x += (a - x)/l*left; y += (b - y)/l*left; break; } }
       if (!f.alive){ s.px = s.x; s.py = s.y; s.alive = false; list.push(s); continue; }      // (felled before they had caught up: they fall where they are seen)
       if (!W1.length){ this.lag.delete(f.id); list.push(f); continue; }

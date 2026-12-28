@@ -281,7 +281,7 @@ function buildHero(run, opts, p, gr){
     const gh = opts.guild && opts.guild.heroes && opts.guild.heroes[p.name];
     h.mood = gh && gh.mood != null ? gh.mood : restingMood(h);
     if (gh && gh.settling > 0) h.settling = true;      // a newcomer to the Company, settling in (sim/people.js SETTLE)
-    if (p.join) h.join = p.join;      // a newcomer's place in the Company, for their own talk (sim/newtalk.js joinStage; cosmetic, iq-m5-147)
+    if (p.join){ h.join = p.join; h.ran = p.ran || 0; h.met = p.met || []; }      // a newcomer's place in the Company, for their own talk (sim/newtalk.js joinStage; cosmetic, iq-m5-147)
     if (gh && (gh.injuredUntil || 0) > 0 && opts.guild.woundedIn && opts.guild.woundedIn.includes(p.name)){ h.mood -= .2; h.hpStart = .7; }
     refresh(run, h); h.hp = Math.round(h.maxHp*(h.hpStart || 1));
   return h; }
@@ -347,7 +347,7 @@ export function newRun(opts){
     for (const A of opts.allies.slice(0, PT.most)) (A.heroes || []).forEach((p, i) => { let nm = p.name; while (used.has(nm)) nm += '\u2019'; used.add(nm);
       const h = buildHero(run, opts, Object.assign({}, p, {name: nm}), ar); h.ally = A.id; h.guild = A.name; h.allyCols = A.cols || null; if (p.sq != null){ h.sq = p.sq; h.xk = XP_OUT; }      /* (one of the guild's own squads in a wing, iq-m5-353) */
       if (i === 0){ h.nameTag = true; h.tag = A.name; h.tagCol = tagColOf(A.cols); } run.heroes.push(h); });
-    run.allies = opts.allies.slice(0, PT.most).map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint})); }
+    run.allies = opts.allies.slice(0, PT.most).map(A => ({id: A.id, name: A.name, n: (A.heroes || []).length, joint: !!A.joint, say: A.say})); }
   if (run.planned){ const B = opts.bosses && opts.bosses.final, W = run.where || opts.where, P = packPlan({floors: run.floors, party: run.heroes.map(h => ({cls: h.cls})), heads: run.heroes.length, darkFloors: darkFloorsOf(opts.weather, opts.ladder, run.floors), cross: crossHere(W && W.kind), roster: (opts.monsters && opts.monsters.list) || [], fams: FAMILIES, final: run.finalBoss, finalEl: B && B.el, lts: opts.lts ? Math.min(opts.lts.length, run.floors - 1) : 0});
     Object.assign(run.supplies, P.n); run.plan = Object.assign({}, P.n, {casters: run.heroes.filter(usesMana).length}); run.packWhy = P.why; run.pkSupplied = true; }      /* the Steward's packing list: what this place and this party need, each with its reason (sim/itemuse.js, 15 Dec); it counts every head, so the party's size does not scale it again */
   run.tower = opts.tower || null;      /* (a floor of the Unending: the way and the wardens felled on it, G26) */

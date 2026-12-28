@@ -1,8 +1,8 @@
 /* The tips for the pick of a shop on show, asking a hero to buy, and the people of the Guild Quarter (iq-m5-143): kept in
    a file of their own with no imports, so the glossary (view/tips.js) reads them without pulling in the services */
 export const DISPLAY_TIPS = {
-  hallPeople: {title: 'The people of the Quarter', what: 'Everyone at the Guild Quarter has a name: the Steward, the staff, the household, the gate wardens, a trainer or a visiting guild. They live a day there: work, meals together, their own time, sleep.',
-    forWhat: 'Seeing who keeps the hall going and what they are about.',
+  hallPeople: {title: 'The people of the Quarter', what: 'Everyone at the Guild Quarter has a name: the Steward, the staff, the household, the gate wardens, a trainer or a visiting guild. They live a day there: work, meals together, their own time, sleep. A small tag over someone means they are not of the guild: another guild\'s name in its banner\'s colour, or what a hired hand is (a mason, a trainer).',
+    forWhat: 'Seeing who keeps the hall going, what they are about, and who is only visiting.',
     how: 'Tap someone in the Quarter. When they are doing something worth seeing (at their books or a wounded hero, on an order, at a meal or their own time) a card says who they are and what they are doing; otherwise their name shows.'},
   campGuard: {title: 'The camp\'s guards', what: 'Two guards in the guild\'s livery keep the forward camp: one at the gate by the standard, one walking the fence, a lantern at night. By day they change over now and then; at night they keep watch and never sleep.',
     forWhat: 'Seeing the camp kept, and who comes and goes through its gate.',

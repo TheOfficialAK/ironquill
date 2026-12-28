@@ -31,6 +31,7 @@
 
    Never a count: nothing says how many stages, legs or deeps are left; THE WAY SO FAR lists only what was walked.
    State: g.realm.epics = {on, done, walked, reached, left, ask, said, go, lit, kit}. Deterministic and seeded. */
+import { said } from './meet.js';
 import { noteRecent } from './recent.js';      // RECENT (iq-m5-334z)
 import { noteBack } from './backs.js';
 import { rng, hashSeed } from './rng.js';
@@ -744,7 +745,7 @@ export function epicDeepOpts(g){
     monsters: monsters || undefined, weather: W, bosses: final ? {final, lts: []} : null, daylight: false,
     temperament: (g.charter || {}).temperament || 'Steady', remember: Math.min(3, O.remember[O.si] || 0), survey: false, meet: XO ? XO.meet : null,
     where: {kind: Wh.kind, set, terrain: Wh.terrain, region: Wh.region, band: S.band || undefined, warden: S.band && S.k === 'master' ? true : undefined, way: S.band ? P.way : undefined, n: S.band ? S.n : undefined},      /* (way and n: the tower's floor for the dungeon card, view only) */ pzAvoid: [], ladder: CD ? Object.assign(CD.heat ? applyHeat(planLadder({grade, floors: NF, seed, site: site.id}), CD.heat, NF, seed) : planLadder({grade, floors: NF, seed, site: site.id}), XO ? {odd: XO.odd} : {}, XO && XO.odd === 'hunted' ? {hunted: {floor: 0}} : {}, {hz: CD.hz, mods: Array.from({length: NF}, () => CD.conds && CD.conds.length ? CD.conds.slice() : null)}) : null, heat: CD ? CD.heat : null, quest: null, lantern: O.bud.light >= EPIC_TUNE.low && (P.kit || []).includes('lantern'),      // (the epic's own setting and puzzles, sim/settings.js; lanterns up, the Lightless pull their blows: sim/epicfoes.js)
-    allies: AL ? AL.allies : null, crowd: AL ? Math.min(1, crowdOf(headsOf(O.party.length, AL.allies))) : 0,      /* (a tower floor laid for a modest crowd at most: three wings of the largest crowd's floors wore three parties down by floor 2, R10 U6) */ graid: AL ? AL.graid : null, allyShort: AL ? AL.short : 0, allyLater: AL ? .3 : 1, tower: P.kind === 'climb' ? {way: P.way, felled: ((((g.realm.unending || {}).bands) || {})[P.way] || []).length} : null,      /* (on the tower a third party grows the foes less, so three parties climb at least as far as two: the user's A, R10 U6) */
+    allies: AL ? AL.allies.map(A => said(g, A)) : null, crowd: AL ? Math.min(1, crowdOf(headsOf(O.party.length, AL.allies))) : 0,      /* (a tower floor laid for a modest crowd at most: three wings of the largest crowd's floors wore three parties down by floor 2, R10 U6) */ graid: AL ? AL.graid : null, allyShort: AL ? AL.short : 0, allyLater: AL ? .3 : 1, tower: P.kind === 'climb' ? {way: P.way, felled: ((((g.realm.unending || {}).bands) || {})[P.way] || []).length} : null,      /* (on the tower a third party grows the foes less, so three parties climb at least as far as two: the user's A, R10 U6) */
     epic: {id: O.id, stage: S.id, master: S.k === 'master', light: O.bud.light, kit: kitOf(P, S)}};
 }
 /* a deep has been played and settled (main.js settleRun then sim/trip.js tripBack hands it here) */

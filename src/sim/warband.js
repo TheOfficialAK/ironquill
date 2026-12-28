@@ -337,6 +337,7 @@ export const READ_RIVAL = {seeds: 3, fair: 2};
    The reading itself is played by warPrep */
 function rivalCall(g, q, P, at){
   const T = q.trip, t = g.clock || 0, held0 = q.held; if (!T || T.rc != null || T.end <= at || T.start > at || T.oh == null) return null;
+  const co = g.realm.trip; if (co && co.phase === 'delve' && co.site === T.site) return null;      /* (close behind the Company at its dungeon: it may be planned to follow it in, sim/meet.js lateOnes, so it goes on) */
   const tt = (t - T.start)/HOUR, back = t + (t - T.start); if (tt >= T.oh || back > at) return null;      /* (too late to turn, so nothing to read) */
   const a = legAt(T.lo, tt / Math.max(.01, T.oh)), trip = {rc: tt, rcF: a.l, rcM: a.mode, end: back}, held = at + 2*HOUR;
   q.trip = Object.assign({}, T, trip); q.held = held; try { return {start: T.start, trip, held, inputs: raidInputs(g, q, P, at)}; } finally { q.trip = T; q.held = held0; } }

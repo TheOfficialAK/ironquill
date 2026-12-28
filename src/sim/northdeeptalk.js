@@ -59,7 +59,7 @@ NORTH_RUN.push(
     ex: L(['early|awed|The walls are made of the lights. I can see through my own hand.', 'Don\'t look too long. Keep moving.'], ['early|It\'s warm in here. Why is it warm?', 'The lights don\'t know it\'s winter.'],
       ['late|tense|The colours are going pale. Dawn\'s coming.', 'Then whatever we want from here, we take now.'], ['late|weary|How long have we been in? It feels like days and minutes.', 'Long enough. The light\'s thinning.'])},
   {id: 'north_wound', feat: ['m6-8'], a: 'any', b: 'other',
-    live: run => run.where && run.where.special === 'wound' && !run.inFight ? {k: run.floorIdx >= 6 ? 'deep' : run.meet ? 'others' : 'down'} : null,
+    live: run => run.where && run.where.special === 'wound' && !run.inFight ? {k: run.floorIdx >= 6 ? 'deep' : run.meet && !(run.meet.O && run.meet.O.phase === 'road') ? 'others' : 'down'} : null,
     ex: L(['down|awed|Look down. It just keeps going.', 'So do we.'], ['down|They say nobody\'s seen the bottom and come back to tell it.', 'Then we\'ll be the first.'],
       ['others|Lamps below us. Another guild\'s on the way down.', 'Let them break the trail. We\'ll pass them.'], ['others|wry|Busy for the end of the world down here.', 'Everybody wants a look at the star.'],
       ['deep|tense|The glass here is warm. And it\'s humming.', 'We\'re close to whatever fell.'], ['deep|weary|I\'ve lost count of the floors.', 'Good. Counting doesn\'t help.'])});
