@@ -24,7 +24,7 @@ const LIFE = {hunt: .7, parting: .45, reknit: .9, zeal: .8, pounce: .55, underto
 let SEQ = 1;
 /* an event of a reworked move becomes an fx; false for anything else (the older cleanse, with no skill, falls through) */
 export function reworkIngest(e, fx){
-  const life = LIFE[e.type]; if (!life || (e.type === 'cleanse' && !e.sid)) return false;
+  const life = LIFE[e.type]; if (!life || (e.type === 'cleanse' && !e.sid) || (e.type === 'blink' && e.x0 == null)) return false;      /* (a foe's or the hall's own blink has a place, not a way: view/foefx.js draws it) */
   fx.push({k: 'rwfx', type: e.type, t: 0, life, e, seed: SEQ++}); return true;
 }
 

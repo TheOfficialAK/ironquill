@@ -60,6 +60,7 @@ export const MECH_SHOUT = {
   rite: ['Stop that chant!', 'Break it off, now!', 'Cut it short!'],
   ward: ['Break the ward!', 'Hit the shield, all of you!', 'Get that ward down!'],
   twin: ['Two of them now!', 'Bring both down together!', 'Both at once!'],
+  remake: ['Find the gap!', 'Through there, quick!', 'The floor! Get to the clear side!'],
   last: ['It\'s throwing everything!', 'Its last stand!', 'Hold on, it\'s desperate!']};
 export const MECH_REPLY = {mechCall: 'mechBack', mechDone: 'mechDoneBack', fury: 'furyBack'};
 export const MECH_TALK_GAP = 7;

@@ -8105,6 +8105,17 @@ Well below means what it always did: more than 4 levels under the Company (`sim/
 - **Saves:** nothing new is needed; a watched hunt keeps its scene on its note (eight kept, as before).
 - **Check:** `tools/police/strength454.mjs` and its canary (a roll in either must be caught).
 
+## iq-m5-455: the first two harder dungeons (27 Dec, the sim)
+
+- **Where:** the Levy Gate (Cinder Reach, level 90) and the Petitioners' Stair (Frostspine, 92), rows of `sim/highdungeons.js` with `wits: 3`: large, unsaid until rank S like the other Grade VIII ones, the high dungeons' own pay and rest.
+- **Who:** two families of their own (`stoked`, `petitioner`), front and back, each with its master; extra foes stand by role beside what a slot lacks (`harder.js beside`).
+- **The host:** up to 40 in the great hall in ranks, a rank of blades then a rank that reaches; the next comes up as those before thin out, at most 24 awake. The party hears it and goes there before the way down (`run.js hostGoal`), as soon as a way in is open.
+- **The runner:** one of a patrol that is met breaks away for the next room; stopped by a taunt, a root or its time.
+- **The pair:** two lieutenants of different kinds at every stair down. **The master:** changes its floor twice (`remake`), a clear gap left in each band.
+- **Pay:** the host shares its floor's usual experience, gold and finds; the second lieutenant pays no gold or renown of its own. No strength bonus anywhere.
+- **Talk:** five fight moments in every voice (`hardtalk.js`), two dungeon entries. **Saves:** nothing new; the sites are two more rows, last.
+- **Check:** `tools/police/harder455.mjs` and its canary.
+
 ## A hello once, then friends (456)
 
 The user, 28 Dec, of Brynja greeting a hero as the new one after several dungeons together: "he's no longer new right?", "after a couple of dungeons it shouldnt be so formal right? they should be friends now", and of bonds: "too deep for a game like this". View and talk only.
@@ -8122,3 +8133,12 @@ The user, 28 Dec: "btw for Alastair that now can be downed, he should have a hea
 - **Now (`view/world.js`):** the bar goes with his name as one tag (`l.bar`: width, how full, whose side), laid first by `stackNames` at his head, drawn by `drawLabels` over the fight (`tagBar`, the very bar of the units' pass, `hpBar`); a bubble or a card in the way moves the whole tag. The same rule as the heroes' for when there is one. The Ashfall War draws its own and was right.
 - **In bed:** his card says about how many hours more (`view/hallmap.js personInfo`).
 - **Check:** `tools/police/embar456.mjs` and its canary (his name parted from his bar).
+
+## No bonds between heroes (457)
+
+The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything". The sheet, the words, the tips and every effect are out.
+- **In a fight:** help goes by need and job: a healer steps in for whoever is hurt worst, a tank pulls a foe off the ally hurt worst. "Sworn company" gear (once Sworn friend, same id and strength) counts two or more of the party standing with its wearer.
+- **Squads:** a small sure share of a floor for riding together (`sim/squads.js SQ_SIDE`) in place of what a close one had; picked by job, level and gear.
+- **Talk (`sim/fellows.js`):** how warm two heroes sound comes from dungeons done side by side (`newtalk.js ranWith`) and days in the guild; never kept, never shown, read by talk and jokes alone.
+- **Saves:** an older save drops its bonds as it loads (`guild.js fixGuild`); nothing else goes.
+- **Check:** `tools/police/huntway332.mjs` and its canary.

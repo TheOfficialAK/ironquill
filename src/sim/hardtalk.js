@@ -1,0 +1,19 @@
+/* The harder dungeons' moments in a fight, in each voice (sim/harder.js): a host in ranks first seen and the answer, its
+   next rank coming up, one of a patrol running for help and the answer. Battle banter, kept private: counts and kinds only */
+export const HARD_TALK = {
+  hostSeen: {gruff: ['Hells. Look at them all.', 'That\'s an army.'], dry: ['They\'ve formed ranks. Flattering.', 'Ah. They were expecting us.'], grand: ['A host! Drawn up to meet us!', 'See them. See how they stand!'],
+    warm: ['Oh, loves. That\'s a lot of them.', 'Close together now, all of you.'], eager: ['There\'s hundreds of them!', 'Look at that! Look at that!'], nervous: ['That\'s too many. That\'s far too many.', 'They\'re all looking at us.'],
+    blunt: ['Host. Ahead.', 'Ranks. Lots.'], poetic: ['Row on row, into the dark.', 'They stand like a winter wood.'], devout: ['Saints keep us. So many.', 'Steady hearts, all.'],
+    sly: ['I count more than I like.', 'Let\'s not meet them all at once.'], cheerful: ['Well, nobody\'ll be bored!', 'Full house tonight!'], stoic: ['Many.', 'They hold ranks.'], fierce: ['Good! Enough for everyone!', 'At last, a proper fight!']},
+  hostReady: {gruff: ['One rank at a time.', 'Hold together.'], dry: ['One at a time, please.', 'Shall we?'], grand: ['Then let them come!', 'We stand!'], warm: ['I\'m right here.', 'Together, then.'],
+    eager: ['I\'m ready!', 'Bring them on!'], nervous: ['I\'m here. I\'m here.', 'Don\'t leave me at the back.'], blunt: ['Ready.', 'Hold.'], poetic: ['Then we are the axe.', 'Let the dark empty itself.'],
+    devout: ['We\'ll be kept.', 'Stand fast.'], sly: ['After you.', 'Leave me the slow ones.'], cheerful: ['Right then!', 'Here we go!'], stoic: ['Yes.', 'Ready.'], fierce: ['Mine first!', 'Come on, then!']},
+  hostMore: {gruff: ['More of them!', 'Next lot. Up.'], dry: ['And there\'s the second course.', 'More. Of course there\'s more.'], grand: ['Another rank! Stand!', 'They come again!'], warm: ['More coming, loves!', 'Breathe, then again!'],
+    eager: ['Here come more!', 'Another row!'], nervous: ['There\'s more! There\'s more!', 'How many are there?'], blunt: ['More.', 'Next rank.'], poetic: ['The dark sends another row.', 'Another wave breaks.'],
+    devout: ['Again! Hold fast!', 'More! Keep faith!'], sly: ['Second helping.', 'They\'re not done.'], cheerful: ['Ooh, more friends!', 'Round two!'], stoic: ['More.', 'Again.'], fierce: ['More! Yes!', 'Next!']},
+  runnerSeen: {gruff: ['One\'s running for help!', 'Stop that one!'], dry: ['That one\'s fetching its friends.', 'It\'s gone for help. Wonderful.'], grand: ['It flees to rouse the rest!', 'Stop the runner!'], warm: ['That one\'s off for help!', 'Don\'t let it get away!'],
+    eager: ['It\'s getting away!', 'Catch it, catch it!'], nervous: ['It\'s telling the others!', 'It\'s going to bring more!'], blunt: ['Runner!', 'Stop it.'], poetic: ['One carries word of us.', 'There goes our quiet.'],
+    devout: ['It goes to call the rest!', 'Stop it, quickly!'], sly: ['Tattletale.', 'That one\'s telling on us.'], cheerful: ['Oi! Come back!', 'It\'s off to tell on us!'], stoic: ['A runner.', 'It fetches more.'], fierce: ['Get back here!', 'Coward! Come back!']},
+  runnerBack: {gruff: ['Be quick, then.', 'Finish these.'], dry: ['More company, then.', 'Let\'s tidy up quickly.'], grand: ['Let it bring them!', 'Then we meet them all!'], warm: ['Quickly, then, all of us.', 'We\'ll manage.'],
+    eager: ['Faster!', 'On it!'], nervous: ['Oh no. Hurry!', 'Hurry, hurry!'], blunt: ['Hurry.', 'Quick.'], poetic: ['Then we have a little time.', 'Swiftly, now.'],
+    devout: ['Then be ready.', 'Quickly now.'], sly: ['Then be gone before they come.', 'Saves us the walk.'], cheerful: ['The more the merrier!', 'Better be quick!'], stoic: ['Then be ready.', 'Quickly.'], fierce: ['Let them come!', 'Good. Fewer to look for!']}};
