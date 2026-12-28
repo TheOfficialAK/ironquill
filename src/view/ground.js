@@ -186,6 +186,10 @@ function padded(d, seed){ const P = padOf(d), O = d.outland ? townOut(d, seed, P
       if (m >= 0){ src[i] = j; tiles[i] = m === M_WATER ? TILE.WATER : TILE.FLOOR; fk[i] = m === M_WATER ? M_GRASS : m; } }
     if (O && src[i] < 0 && O.pool(c, r, away)){ tiles[i] = TILE.WATER; fk[i] = M_GRASS; }
     if (LnR){ roadAt(LnR, c + .5, r + .5, seed); if (Math.abs(ROADS) < ROADHW) snow[i] = 2; } }
+  // underground, only floor joined to the map's own runs on past it: a room near the edge left squares of floor alone in the rock (452)
+  if (d.under){ const on = new Uint8Array(N), q = []; for (let r = 0; r < H0; r++) for (let c = 0; c < W0; c++) if (T0[r*d.W + c] === TILE.FLOOR) q.push((r + P)*W + c + P);
+    while (q.length){ const i = q.pop(); if (on[i]) continue; on[i] = 1; const x = i % W; for (const j of [x ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < N && !on[j] && tiles[j] === TILE.FLOOR) q.push(j); }
+    for (let i = 0; i < N; i++) if (tiles[i] === TILE.FLOOR && !on[i]){ tiles[i] = TILE.VOID; fk[i] = base; src[i] = -1; } }
   const pad = (A, fill) => { if (!A) return null; const B = new A.constructor(N).fill(fill); for (let i = 0; i < N; i++) if (src[i] >= 0) B[i] = A[src[i]]; return B; };
   // the trees that shade the ground, and their fellows across the edge as far as the ground is the map's own: the woods' shade gives way as raggedly
   const near = A => { const L = []; for (const o of A || []){ if (!(TREE.test(o.type) || BUSH.test(o.type) || o.type === 'ashvent') || o.x >= W0) continue; const {type, x, y, w, h} = o; L.push({type, x: x + P, y: y + P, w, h});

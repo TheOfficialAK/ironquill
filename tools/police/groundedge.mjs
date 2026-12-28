@@ -31,8 +31,18 @@ export async function world(){ const G = await imp('src/view/ground.js'), { buil
   const read = (name, d, W, mid) => { for (const s of seams(painted(G, d), W, d.H, mid)){ n++; if (s.bad) out.push(F('error', 'world', `${name}: the ground shows its map's edge (${['the back right', 'the back left', 'the front left', 'the front right'][s.side]} side): a step of ${s.here.toFixed(1)} in light along it against ${s.like.toFixed(1)} beside it, ${s.bare} points bare.`, 'src/view/ground.js outTile')); } };
   for (const [map, land, snow] of CASES){ const d = buildArea(7, map, land); if (snow) G.setGroundSnow(d, {lv: snow, slush: 0, key: 9}); read(map, d, d.W); }
   const { buildCity } = await imp('src/view/citymap.js'); for (const [id, snow] of TOWNS){ const { d } = buildCity(id, []); if (snow) G.setGroundSnow(d, {lv: snow, slush: 0, key: 9}); read(id === 'town' ? 'Greywater' : id, d, d.W); }      // (427: a town's land goes on past its edge: its streets, river, shore, fen, snow and the hill behind a cliff)
+  let cells = 0; for (const seed of [77, 11, 42]) for (const [name, d] of await unders(buildArea, seed)){ const A = islands(painted(G, d), d); cells += A.n; if (A.lone.length) out.push(F('error', 'world', `${name}: ${A.lone.length} squares of floor lie alone in the rock past its map's edge, the first at ${A.lone[0]} (seed ${seed}).`, 'src/view/ground.js padded')); }      // (452)
   if (hallGrid) read('the guild grounds', hallGrid, hallGrid.raid.zoneX, 20);
-  if (!out.length) out.push(F('info', 'world', `${n} edges of ${CASES.length + TOWNS.length + 1} maps painted on past with no seam.`, 'src/view/ground.js')); return out; }
+  if (!out.length) out.push(F('info', 'world', `${n} edges of ${CASES.length + TOWNS.length + 1} maps painted on past with no seam; underground, no floor alone in the rock past an edge (${cells} squares run on).`, 'src/view/ground.js')); return out; }
+/* every underground map: the scene as built and each stop of an epic journey laid on one (452) */
+async function unders(buildArea, seed){ const { SCENES } = await imp('src/sim/scene.js'), X = await imp('src/view/epicrest.js'), out = [], land = {region: 'frostspine', terrain: 'peaks', under: true};
+  for (const map of new Set(Object.values(SCENES).map(S => S.map).filter(Boolean))){ let d = null; try { d = buildArea(seed, map, land); } catch { continue; } if (!d || !d.under || !d.fk) continue; out.push([map, d]); for (const id of Object.keys(X.RESTS)) out.push([`${map}, ${id}`, X.restGround(d, id, false).d]); }
+  return out; }
+/* floor painted past the edge that no floor of the map's own leads to; n: how much is painted there in all */
+export function islands(at, d){ const W = d.W, H = d.H, R = 8, rock = new Set(['342d28', '2b2521', '231e1b', '1b1715'].map(h => Math.round(lum(parseInt(h.slice(4) + h.slice(2, 4) + h.slice(0, 2), 16))*100))), on = new Set(), q = [];
+  for (let r = -R; r < H + R; r++) for (let c = -R; c < W + R; c++){ if (c >= 0 && r >= 0 && c < W && r < H){ if (d.tiles[r*W + c] === 1) q.push([c, r]); continue; } const v = at(c + .5, r + .5); if (v >= 0 && !rock.has(Math.round(v*100))) on.add(c + ',' + r); }
+  const n = on.size; while (q.length){ const [c, r] = q.pop(); for (const [x, y] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]) if (on.delete(x + ',' + y)) q.push([x, y]); }
+  return {n, lone: [...on]}; }
 /* the Guild Quarter's ground, whole */
 async function hall(){ const { buildHall } = await imp('src/sim/hallgrid.js'), { newGuild } = await imp('src/sim/guild.js'); const L = buildHall(newGuild()); return {hallGrid: L && L.d}; }
 export async function canary(){ const doc = globalThis.document; delete globalThis.document;      // (read as pixels, whatever another canary left behind)
