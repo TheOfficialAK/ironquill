@@ -5,8 +5,8 @@
    of talk of their own, each line cast to them in their own part (N) and said in their own voice:
      welcome    the first contract or two: the founders take them in, tell them the rules that matter
      settling   the first weeks: finding their feet, the hall's ways, small wins and small blunders
-     friends    bonds growing (sim/people.js bonds; iq-m5-093's settling-in bonds): one founder at a time
-     belong     later, once the bonds hold: "you're one of us now"
+     friends    friends being made (sim/fellows.js): one founder at a time
+     belong     later, once they are friends: "you're one of us now"
    all the way through: the founders' shared history told to them (the ruin with a tent in it, the first winter, Oswin's
    oath), and the newcomer's own past (home, who taught them, why they came), drawn once from their name so a hero always
    tells the same story. Lines tagged n:<calling> or nt:<trait> fit only a newcomer of that calling or trait.
@@ -14,10 +14,11 @@
    Wren, M Odrin, B Brynja); the hall, the towns and the camp (sim/chitchat.js) say the two-line exchanges and the single
    lines below. Ids are a hash of the text, as the written library's. */
 import { FOUNDER_PART } from './classes.js';
+import { warmth } from './fellows.js';
 const DAY = 1800;      // (a day of game time, as sim/realm.js DAY: kept here so talk never imports the realm)
 
 /* when each stage begins and ends: days with the Company (h.joined, set by promote), contracts left settling in
-   (h.settling, from SETTLE.contracts down), and bonds with the founders; how often the newcomer's talk comes up */
+   (h.settling, from SETTLE.contracts down), and how warm they are with the founders; how often the newcomer's talk comes up */
 export const JOIN_TUNE = {welcome: {settling: 5, days: 2}, settling: {settling: 2, days: 8}, belong: {days: 14, warm: .25, warmN: 2}, until: 60,
   dungeon: {welcome: .6, settling: .45, friends: .35, belong: .35}, views: {welcome: .45, settling: .32, friends: .22, belong: .22}};
 const isFounderName = n => !!FOUNDER_PART[n];
@@ -31,7 +32,7 @@ export function joinStage(g, name){
   if (s >= T.settling.settling || (days != null && days < T.settling.days)) return 'settling';
   if (days == null) return s > 0 ? 'friends' : null;
   if (days > T.until) return null;
-  const warm = Object.keys(FOUNDER_PART).filter(f => ((g.bonds || {})[[name, f].sort().join('|')] || 0) >= T.belong.warm).length;
+  const warm = Object.keys(FOUNDER_PART).filter(f => warmth(g, name, f) >= T.belong.warm).length;
   return s === 0 && days >= T.belong.days && warm >= T.belong.warmN ? 'belong' : 'friends';
 }
 /* the stages a conversation of each kind may come up in */
@@ -153,7 +154,7 @@ export const NEW_CONVOS = [
   C('settling', 'R: Your turn to choose the way.', 'N: Me?', 'R: Left or right. Even odds either way.', 'N: ...Left.', 'R: Good. I\'d have said left.'),
   C('settling', 'N: Odrin, what\'s that carving?', 'M: A warning, I believe. Or a shopping list. The old tongue is maddening.', 'N: Which would you bet on?', 'M: The shopping list. They always are.'),
   C('settling', 'B: You\'ve stopped saying sorry every time you bump into me.', 'N: You stopped falling over when I did.', 'B: Ha! Fair.'),
-  // ---------------------------------------------------------------- friends: bonds growing, one founder at a time
+  // ---------------------------------------------------------------- friends: being made, one founder at a time
   C('friends', 'K: You\'re steady at my back. I don\'t say that lightly.', 'N: You don\'t say much lightly.', 'K: No. So remember it.'),
   C('friends', 'N: Can I ask you something, Brann?', 'K: Go on.', 'N: Do you ever tire of standing at the front?', 'K: Every day. Then I look round and see who\'s behind me.'),
   C('friends', 'K: Spar with me when we\'re home. You drop your guard on the left.', 'N: Do I?', 'K: Only a little. Enough to get you killed. We\'ll fix it.'),
@@ -205,7 +206,7 @@ export function fillNew(text, h){ const P = pastOf(h); return text.replace(/\{(N
 
 /* ---------------------------------------------------------------- the hall, the towns and the camp (sim/chitchat.js)
    Two-line exchanges, each [who opens: 'F' a founder or 'N' the newcomer, the opening, the answer]; {new} the newcomer's
-   name, {place} the town. A founder answering or opening is chosen from those there (a friend first, once bonds grow) */
+   name, {place} the town. A founder answering or opening is chosen from those there (a friend first, once they have one) */
 const E = (w, by, a, b) => [by, a, b, w.split(',')];      // (w: where it may be said, hall, town or camp)
 export const NEW_EX = {
   welcome: [

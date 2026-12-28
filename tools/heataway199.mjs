@@ -10,7 +10,7 @@ for (const gr of grades){ const row = [];
     for (let s = 0; s < N; s++){ const sites = gradeSites(gr), site = sites[s % sites.length], o = realOpts(site, 900 + s, 3);
       if (h) o.heat = {n: h, mods: drawMods(heatPool(gr, [], o.floors), h, o.floors, [], 900 + s, site.id)};
       const party = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']].map(([name, cls]) => ({name, cls, lv: site.level}));
-      const gs = {party, heroes: {}, bonds: {}, best: site.level};
+      const gs = {party, heroes: {}, best: site.level};
       if (resolveContract(gs, o, 900 + s, {}).result.won) won++; }
     row.push(`H${h} ${(100*won/N).toFixed(0)}%`); }
   console.log(`grade ${gr}: ${row.join('  ')}`); }

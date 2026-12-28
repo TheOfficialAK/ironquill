@@ -130,7 +130,7 @@ export async function live(){
   for (let pi = 0; pi < parties.length; pi++) for (let round = 0; round < 2; round++){ const site = gradeSites(5)[round % 2], lv = site.level, seed = 2175 + pi*10 + round, r = Rg.rng(seed), heroes = {}, party = [];
     parties[pi].forEach(([c, id], i) => { const name = ['Ash', 'Bree', 'Cole', 'Dara'][i], gear = I.starterKit(r, c, lv); for (let p = 0; p < 4; p++){ const it = I.makeSetPiece(r, lv, 0, id, p); gear[I.slotFor({gear}, it)] = it; }
       heroes[name] = {gear}; party.push({name, cls: c, lv}); });
-    const run = Run.newRun(Object.assign({seed, party, guild: {heroes, bonds: {}}}, realOpts(site, seed, 5), {floors: 3, setDrop: {set: 'way', p: 1, quest: false}})); tries++;
+    const run = Run.newRun(Object.assign({seed, party, guild: {heroes}}, realOpts(site, seed, 5), {floors: 3, setDrop: {set: 'way', p: 1, quest: false}})); tries++;
     while (!run.result && run.t < 9000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'power' && D.SET_POWERS[e.pid]) fired[e.pid] = (fired[e.pid] || 0) + 1; }
     if (run.setGot){ dropped++; if ([...run.items, ...run.haul.map(x => x.it)].some(it => it && it.set && it.set.id === 'way')) carried++; else if (run.result && run.result.won) out.push(F('error', A, 'A set piece beside the master was left on the floor.', 'src/sim/run.js dropLoot')); }
     else if (run.result && run.result.won) out.push(F('error', A, 'A won contract with a set drop planned left no piece beside the master.', 'src/sim/run.js dropLoot')); }

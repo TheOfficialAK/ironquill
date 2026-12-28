@@ -19,7 +19,6 @@ const AREA = 'parties', AT = 'src/sim/parties.js';
 export function resultFaults(run){ const out = [], R = run.result || {}, al = new Set((run.heroes || []).filter(h => h.ally != null).map(h => h.name));
   for (const k of ['grow', 'moods']) for (const n of Object.keys(R[k] || {})) if (al.has(n)) out.push(`an ally (${n}) is carried home in the result's ${k}`);
   for (const k of ['injured', 'fallen', 'grave']) for (const n of R[k] || []) if (al.has(n)) out.push(`an ally (${n}) is in the result's ${k}`);
-  for (const key of Object.keys(R.bonds || {})) if (key.split('|').some(n => al.has(n))) out.push(`a bond with an ally (${key}) goes home`);
   return out; }
 /* master forms with no art of their own: forms [{fam, look, layers}], META the atlas, LOOK the view's great swap */
 export function artFaults(forms, META, LOOK){ const out = [];
@@ -87,7 +86,7 @@ export async function live({secs = 240} = {}){
   return out; }
 
 export async function canary(){
-  const out = [], run = {heroes: [{name: 'Brann'}, {name: 'Ally One', ally: 5}], result: {grow: {Brann: {}, 'Ally One': {}}, moods: {}, injured: [], bonds: {}}};
+  const out = [], run = {heroes: [{name: 'Brann'}, {name: 'Ally One', ally: 5}], result: {grow: {Brann: {}, 'Ally One': {}}, moods: {}, injured: []}};
   if (!resultFaults(run).length) out.push(F('error', 'canary', 'parties together: an ally carried home was not caught.', AT));
   if (!artFaults([{fam: 'x', look: 'y', layers: ['mb_x', 'mh_y', 'mw_z']}], {}, {}).length) out.push(F('error', 'canary', 'parties together: a master form with no art was not caught.', AT));
   const S = Array.from({length: 30}, (_, i) => ({t: i, fight: false, lead: [i, 0], hs: [{name: 'Wren', x: 3, y: 3, down: false}]}));

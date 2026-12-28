@@ -41,7 +41,7 @@ import { openRifts, condWords } from './rifts.js';
 import { huntScene, fightHunt, huntWon, soon } from './huntfight.js';      // squads sent alone fight it as the Company would
 import { partyOf, charterOf, woundOf } from './placescenes.js';
 import { fitted1 } from './callsquads.js';
-import { huntBonds } from './bonds.js';
+import { jokesTogether } from './jokes.js';
 import { changeDest, changeWhy } from './trip.js';      /* (turn now, iq-m5-383) */
 import { waysTo, setWay, huntTripOf, homeFrom, notFreeWhy, suggestSquads } from './squadway.js';      // squads from wherever they are (iq-m5-332)
 
@@ -185,7 +185,7 @@ function squadsHunt(g, H, b){
   if (!names.length){ release(g, H); return; }
   const o = squadScene(g, H, b), res = fightHunt(o), won = huntWon(res);
   for (const n of names){ const h = g.heroes[n], w = woundOf(res, n); if (w) h.injuredUntil = Math.max(h.injuredUntil || 0, t + w*HOUR); h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + (won ? .1 : -.04))); }
-  huntBonds(g, names, won);      // the squads who rode after it together (sim/bonds.js, iq-m5-332)
+  jokesTogether(g, [names], 'hunt');      // the squads who rode after it together (24 Dec)
   noteBoss(g, {k: 'beast', o, won, names, beast: b.kind, tier: b.tier, squads: called.map(s => s.name), where: (placeById(b.near) || {}).name || null});
   release(g, H);
   if (won){ beastShare(g, b, names, HUNT.heads, null, null); feed(g, `${called.map((s, i) => i ? mid(s.name) : s.name).join(' and ')} brought down ${K.name} without the Company.`, {beast: b.id, good: true}); earnIn(g, names, 'beast', K.name); return; }

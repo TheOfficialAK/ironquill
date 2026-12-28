@@ -58,7 +58,7 @@ function muleString(g, L, name, place, H, r, X){
   const T = PU_TUNE.mule, done = [], h = g.heroes[name]; (L.puMule || (L.puMule = {}))[name] = Math.floor(H/24);
   if (r() < T.kick) return {fx: {wound: 1, mood: -.02, regard: 1}, luck: -1, done, text: 'The lead mule of {place}\'s string takes against {hero} at the first bend and kicks; {hero} limps the rest of the way up to the shielings, and the mule goes on as if nothing happened.'};
   if (r() < T.bell) keep(g, 'pz_mulebell', place, name, `Given to ${name} by the muleteers of ${X.P.name}`, done);
-  return {fx: {gold: .5, regard: 2, mood: .05 + (has(h, 'cheerful') ? .02 : 0), bondAll: .01}, luck: 1, done, text: r.pick([
+  return {fx: {gold: .5, regard: 2, mood: .05 + (has(h, 'cheerful') ? .02 : 0)}, luck: 1, done, text: r.pick([
     '{hero} leads the mule string up from {place} to the high shielings with salt, flour and lamp oil, and comes down with cheese and the shepherds\' coin.',
     '{hero} walks at the head of {place}\'s mules up the stony track to the shielings, talking the stubborn one round every bend.'])};
 }

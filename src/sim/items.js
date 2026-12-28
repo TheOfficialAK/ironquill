@@ -87,7 +87,7 @@ export const STATS = {
   skill:   ['Skill-tied', .07, v => `One skill recovers ${pc(v)} faster`],
   shoulder: ['Shoulder to shoulder', .02, v => `Takes ${pc(v)} less while an ally stands beside them`],
   wind:    ['Second wind', .06, v => `Once a fight, below 30% health, heals ${pc(v)} of it over 3 seconds`],
-  sworn:   ['Sworn friend', .045, v => `+${pc(v)} damage while a close friend fights in the party`],
+  sworn:   ['Sworn company', .045, v => `+${pc(v)} damage while two or more of the party stand with them`],
   road:    ['Road-hardened', .06, v => `Their gear wears ${pc(v)} slower`],
   // from onyx gems only (never rolled as affixes): damage against one monster family
   vs_undead:  ['Bane of the dead', .05, v => `+${pc(v)} damage to the undead`],

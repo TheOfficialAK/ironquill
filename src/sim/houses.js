@@ -88,8 +88,6 @@ export function housesHour(g, away){
     // (iq-m5-404) an evening off lets strain out, and Greywater thinks better of a guild that turns out for its square
     for (const n of went) stressEase(g, n, GATHER[kind].stress);
     { const PL = g.life && g.life.places; if (PL){ const rec = PL.town || (PL.town = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); addRegard(rec, GATHER[kind].regard*Math.min(3, went.length)); } }
-    // bonds warm between heroes who went together
-    for (let i = 0; i < went.length; i++) for (let j = i + 1; j < went.length; j++){ const key = [went[i], went[j]].sort().join('|'); g.bonds[key] = Math.min(1, (g.bonds[key] || 0) + .03); }
     if (kind === 'ball'){ addRep(g, E.host, 15 + 3*Math.min(4, went.length), 'ball');
       const lines = [];
       if (rv.length){ const q = r.pick(rv), n = r.pick(went); q.stand = Math.min(100, q.stand + 1); lines.push(`${n} danced with a ${anyCls(r)} of ${q.name}, who think the better of the guild for it`); }

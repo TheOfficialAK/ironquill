@@ -994,26 +994,6 @@ export const TOPICS = [
     ex: L(['marred|Who tore the banners?', 'The raiders, on the way out. They will be mended.'], ['proud|Did you see the new hangings in the great hall?', 'I did. I stood and looked a while.'],
       ['dressed|Why do the wardens wear tabards now?', 'So everyone at the gate knows whose gate it is.']),
     house: L('marred|Needle and thread for the torn banners, and paint for the shields.', 'proud|The tabards are washed and pressed for the wardens.', 'dressed|The gate flag is to be taken in before the storm.', 'marred|The gate\'s flag is torn through. A new one is cut.')},
-  {id: 'bonds_grown', feat: ['iq-m5-332'], where: 'town,hall,camp', w: .7,
-    live: (g, o) => { const N = g.realm && g.realm.bondNote; if (!N || day(g) - (N.day || 0) > 6 || !(g.heroes || {})[N.a] || !(g.heroes || {})[N.b]) return null;
-      const k0 = N.k === 'cold' ? 'cold' : N.k === 'home' ? 'home' : N.k === 'finder' ? 'run' : 'squad', me = o && o.name, f = n => String(n).split(' ')[0];
-      if (me && (me === N.a || me === N.b)) return {k: k0 + 'm', who: f(me === N.a ? N.b : N.a)};
-      return {k: k0, a: f(N.a), b: f(N.b)}; },      /* (the last pair to grow close or cold, said of them, or by one of them: 'squadm', 'homem', 'runm', 'coldm') */
-    say: L('squad|lively|{a} and {b} came back from that contract thick as thieves.', 'squad|wry|{a} and {b} finish each other\'s sentences now. A squad will do that.', 'squad|proud|That squad is a squad now. {a} and {b} would walk into fire for each other.',
-      'squadm|lively|{who} pulled me out of it twice last contract. I owe them.', 'squadm|proud|I\'d take {who} into any dungeon. Any of them.', 'squadm|wry|{who} snores. I\'ve stopped minding.',
-      'home|calm|{a} and {b} have been at the same table every evening this week.', 'home|wry|{a} taught {b} to cheat at cards. Now they cheat together.', 'home|merry|{a} and {b} by the pond again. Neither caught a thing.',
-      'homem|calm|{who} and I have the same watch on the wall. We talk the whole way round.', 'homem|lively|Good company, {who}. The Quarter is less quiet with them.',
-      'run|proud|{a} and {b} went in with another guild and came out friends.', 'runm|lively|{who} and I ran that dungeon for strangers. We came back as friends.',
-      'cold|tense|{a} and {b} won\'t sit at the same table any more.', 'cold|grim|Keep {a} and {b} apart for a while. Trust me.', 'cold|wry|{a} and {b} are being very polite to each other. Bad sign.',
-      'coldm|grim|I\'ve had enough of {who} for one season.', 'coldm|tense|Don\'t put me next to {who}. Not this week.'),
-    ex: L(['squad|Have you seen {a} and {b} lately?', 'Inseparable. That squad is the better for it.'], ['squadm|You and {who} seem close.', 'You fight beside someone long enough, you get close.'],
-      ['home|{a} and {b} again?', 'Days at home will do that. The Quarter makes friends.'], ['homem|You and {who} were up late.', 'We had a lot to talk about. Still do.'],
-      ['run|How did {a} and {b} get so close?', 'A run with strangers. Nothing binds like that.'], ['cold|What is wrong with {a} and {b}?', 'Give it time apart. These things cool, then they mend.'],
-      ['coldm|Still at odds with {who}?', 'A while apart will help. I hope.']),
-    folk: L('squad|Two of the «G» came through here arm in arm, singing.', 'cold|Two of the «G» had words in the square, they say.'),
-    keeper: L('squad|Those two of yours drank to each other all night.', 'cold|Keep those two of yours at different tables, if you would.'),
-    house: L('home|The cook says {a} and {b} help with the dishes together now.', 'cold|The Steward has given {a} and {b} different watches.', 'squad|The Steward wrote {a} and {b} into the same squad again. On purpose.')},
-
   {id: 'fought_together', feat: ['iq-m5-330b'], where: 'town,hall,camp', w: .8,
     live: g => { const T = g.realm && g.realm.lastTogether; if (T && day(g) - T.day <= 6) return {k: T.raid ? (T.won ? 'raidwon' : 'raidlost') : T.won ? 'won' : 'lost', with: String(T.with || 'them').replace(/^The /, 'the ')};
       const W = (((g.realm || {}).together || {}).room || []).find(L => L.host === 'us' && L.k === 'joint'); return W ? {k: 'lobby', with: String(W.pname || 'them').replace(/^The /, 'the ')} : null; },
@@ -2145,7 +2125,6 @@ export const FEATURES = {
   'iq-m5-337e': {what: 'the phoenix: it roaming near, risen from its ash, grown into the Undying Flame, its nest warm, brought down', topics: ['phoenix']},
   'iq-m5-289': {what: 'the ranking at the end of a great beast\'s or a giant\'s fight: the most harm, the best healer and their prizes', topics: ['beast_rank']},
   'iq-m5-333': {what: 'items made to matter: every draught, bandage, loaf, torch, scroll and bomb used and seen, bread at camp, the packs scaled to the dungeon so running low is real', topics: ['packs'], run: ['items']},
-  'iq-m5-332': {what: 'bonds for every member: friends made in a squad, ties grown at home in the Quarter or on a Party Finder run, a pair gone cold', topics: ['bonds_grown']},
   'moving-seat': {what: 'moving the guild\'s seat to a new one between the old lands and the north', topics: ['seat_move']},
   'fewer-defenders': {what: 'The Steward\'s line at the gate, and Alastair mending in his bed', topics: ['emeritus_abed', 'line_chosen']},
   'emeritus-battle': {what: 'Alastair, the Master Emeritus, riding with the guild into its major battles', topics: ['emeritus_rides']},
@@ -2255,7 +2234,6 @@ export const SAMPLES = {
   colours_known: [{k: 'known', who: 'Wren', place: 'Saltmere'}, {k: 'famous', who: 'Wren', place: 'Saltmere'}], colours_new: [{k: 'fresh'}, {k: 'learning'}], colours_home: [{k: 'dressed'}, {k: 'proud'}, {k: 'marred'}],
   joint_raid: [{}], steward_calls: [{}], calls_board: [{}], open_call: [{}], steward_joined: [{}], joint_raid_after: [{k: 'held'}, {k: 'lost'}],      // (iq-m5-337a)
   patrol_watch: [{}], patrol_morning: [{}], patrol_afternoon: [{}], patrol_evening: [{}], patrol_cold: [{}], patrol_night: [{}], patrol_wet: [{}], patrol_raid: [{}], patrol_build: [{}],      // (the guild's guards, iq-m5-336a)
-  bonds_grown: ['squad', 'home', 'run', 'cold'].map(k => ({k, a: 'Wren', b: 'Odrin'})).concat(['squadm', 'homem', 'runm', 'coldm'].map(k => ({k, who: 'Odrin'}))),
   packs: ['hungry', 'draughts', 'low', 'drank'].map(k => ({k})),
   unending_rose: [{k: 'new'}, {k: 'stands'}],
   climbing: [{k: 'on', way: 'the Spire', n: '3'}, {k: 'record', floor: '14'}, {k: 'warden', floor: '20'}],

@@ -61,7 +61,7 @@ import { exprOfMood } from './bustrig.js';
 import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse, powerLine } from '../sim/items.js';
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
-import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
+import { TRAITS, SCARS, DRILL, traitsOf, moodWord, fullName } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, objectiveProgress, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF, forgeFx } from '../sim/hall.js';
 import { wreckLine, lootOf } from '../sim/wreck.js';
 import { billLine, payMasons, lootLine, lowLine, lowDays, lossWords, costWords } from '../sim/lostraid.js';      // a hall raid lost to monsters
@@ -88,7 +88,6 @@ import { housesHead, houseNext } from './guildlists.js';      // NOBLE HOUSES in
 import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
-import { bondsSheet } from './bondsheet.js';
 import { learnWaits, learnAt } from '../sim/learner.js'; import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, learnLine, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
@@ -96,7 +95,7 @@ import { questSetAt } from '../sim/sets.js';
 import { calendarSheet } from './calendarsheet.js';      /* the calendar (M6.4) */      /* guild raids (M6.5) */
 import { raidOf, graidOpen } from '../sim/guildraid.js';
 import { useLines, LOW } from '../sim/itemuse.js';
-import { rideWords } from './companyfile.js';      // items made to matter (iq-m5-333)      /* THE GUILD'S BONDS (iq-m5-292) */
+import { rideWords } from './companyfile.js';      // items made to matter (iq-m5-333)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
@@ -221,7 +220,7 @@ import { effectsOf, drawFx, FX_SIZE, fxListTip, FX_TIPS } from './heroeffects.js
 import { OBJ_TIPS, COMM_TIPS } from './objtips.js';
 addTips(FX_TIPS); addTips(OBJ_TIPS); addTips(COMM_TIPS);      /* every effect on the party panel its tip (fx:<kind>) */
 import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
-import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
+import { readFor, MAIN_WORD, pctWord, bestForAll, levelFor } from '../sim/itemread.js';
 import { gearVerdict, gainWord } from '../sim/verdict.js';
 import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
 import { heroTab, makeTab, rfBlocks, orderBlocks } from './forgehelp.js';      /* the forge from a hero's needs (442) */
@@ -1475,14 +1474,13 @@ export class Hud {
         if (L.length) blocks.push({h: Math.max(18, L.length*10 + 6, have < seats ? this.thumb(0) + 2 : 0), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, have < seats ? CREAM : FAINT)); this.tipHit(x + 8, by, w - 30 - aw, L.length*10 + 2, 'seats');
           if (have < seats){ chip(this, g, x + w - 10 - aw, by + 1, 'ADD', () => this.open({k: 'company', back: 'roster', swap: '+', prev: m})); this.withTip('seats'); this.tallLast(); } }}); } }      /* (a thumb's tap, iq-m5-333) */
     crumb('SQUADS');
-    /* SQUADS: the heading with MUSTER and BONDS on its line (iq-m5-333), then one line a squad (a tap its card, FOLLOW at
+    /* SQUADS: the heading with MUSTER on its line (iq-m5-333), then one line a squad (a tap its card, FOLLOW at
        its right); under READY or HURT the squads' heroes who match are listed under their squad's line */
-    { const sub = sq.length ? `${sq.length}, room for ${squadCap(G)}` : `none yet, room for ${squadCap(G)}`, mw = textWidth('MUSTER') + 12, bw0 = textWidth('BONDS') + 12;
+    { const sub = sq.length ? `${sq.length}, room for ${squadCap(G)}` : `none yet, room for ${squadCap(G)}`, mw = textWidth('MUSTER') + 12;
       blocks.push({h: 22, title: true, draw: by => {
-        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - bw0 - 12){ T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT); this.tipHit(x + 14 + textWidth('SQUADS'), by + 2, textWidth(sub) + 4, 14, 'squadRoom'); }      /* how many squads, and the room the barracks and captains give (iq-m5-334u) */
-        const bx = x + w - 10 - bw0, mx = bx - 6 - mw;
+        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - 6){ T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT); this.tipHit(x + 14 + textWidth('SQUADS'), by + 2, textWidth(sub) + 4, 14, 'squadRoom'); }      /* how many squads, and the room the barracks and captains give (iq-m5-334u) */
+        const mx = x + w - 10 - mw;
         chip(this, g, mx, by + 2, 'MUSTER', () => this.open({k: 'muster', prev: this.modal})); this.withTip('muster'); this.tallLast();
-        chip(this, g, bx, by + 2, 'BONDS', () => this.open({k: 'bonds', prev: this.modal})); this.withTip('bondsSheet'); this.tallLast();      // every bond in the guild (iq-m5-292, view/bondsheet.js)
         g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 19, w - 20, 1); }}); }
     if (!sq.length) blocks.push(this.tb(g, `Heroes beyond the Company form squads of 3 to ${squadSize(G)} and take their own contracts.`, x + 10, w - 20, FAINT, 4));      /* (squads grow with rank, sim/squads.js squadSize) */
     if (sq.length < squadCap(G)){ const nw = newSquadWhy(G); if (nw) blocks.push(this.tb(g, nw, x + 10, w - 20, FAINT, 4, 'squadRoom')); }      /* (room for more squads, and why none forms yet: the owner, 14 Dec) */
@@ -1508,7 +1506,7 @@ export class Hud {
     { const key = 'roster_' + flt; crumb('laying out the pages'); const SB = stickTitles(blocks); crumb('drawing the page'); this.pagedBlocks(g, key, SB, x, ly, w, y + h - 8); crumb('done'); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  /* a hero of the guild: level, job and where they are, traits and what they mean, mood, bonds and gear */
+  /* a hero of the guild: level, job and where they are, traits and what they mean, mood and gear */
   /* a hero as they are now, for their page and their card (iq-m5-405; the card iq-m5-424): the live hero of a contract under
      way (hr), the record merged with it (hv), the plain words of where they are, whether they are ready and their mood
      (segs: text, colour, tip, tap), and their numbers (cells) */
@@ -1676,12 +1674,6 @@ export class Hud {
         B.push({h: L.length*10 + 3, draw: by => { L.forEach((l, i) => { if (i) T(g, l, x + 10, by + i*10, FAINT); else { const nw = T(g, name + ':', x + 10, by, CREAM); T(g, l.slice(name.length + 1), x + 10 + nw, by, FAINT); } });
           if (rt) T(g, rt, x + w - 10, by, left > 0 ? DIM : GREEN, 'right'); this.tipHit(x + 8, by - 2, w - 16, L.length*10 + 2, 'instincts'); }}); } } }
     B.push(...this.skillBlocks(g, hr ? Object.assign({name: n}, hv) : hh, x, w, m, hr ? (hr.skills || []) : null, fitO));
-    { const bonds = Object.entries(hr ? Object.assign({}, G.bonds, run.bonds) : G.bonds || {}).filter(([k]) => k.split('|').includes(n) && G.heroes[k.split('|').find(z => z !== n)]).sort((a, b) => b[1] - a[1]).slice(0, 4), sw = textWidth('SEE ALL') + 12;      // a tap: THE GUILD'S BONDS filtered to this hero (iq-m5-292)
-      const L = wrap(bonds.length ? `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.` : 'Neutral with everyone so far.', w - 34 - sw - textWidth('BONDS') - 6);
-      B.push({h: Math.max(24, L.length*10 + 6), draw: by => { const lw = this.tipT(g, 'BONDS', x + 10, by + 2, DIM, 'left', 'bonds'); L.forEach((l, i) => T(g, l, x + 16 + lw, by + 2 + i*10, FAINT)); this.tipHit(x + 14 + lw, by, w - 34 - sw - lw, L.length*10 + 2, 'bonds');
-        chip(this, g, x + w - 10 - sw, by + 2, 'SEE ALL', () => this.open({k: 'bonds', hero: n, prev: m})); this.withTip('bondsFilter'); this.tallLast(); }}); }      /* (a thumb's tap, iq-m5-290: 38 CSS px) */
-    { const sworn = Object.values(gear).some(it => it && (it.affixes || []).some(a => a.st === 'sworn'));      // a sworn friend affix: who it fights for (iq-m5-170)
-      if (sworn){ const sw = swornOf(G, n); B.push(this.tb(g, sw.length ? `Sworn friend: ${n}'s gear strikes harder beside ${sw.length > 1 ? sw.slice(0, -1).join(', ') + ' or ' + sw[sw.length - 1] : sw[0]}.` : `Sworn friend: ${n} has no close friend yet for the gear to fight beside.`, x + 10, w - 20, FAINT, 4, 'swornWho')); } }
     // more to do in every place, the second batch (iq-m5-047): the hero's local names, friends in the towns, a colt, a ship
     { const E = epithetsOf(hh); if (E.length) B.push(this.tb(g, `Known as ${E.map(e => `${withEpithet(n, e.form)} in ${(placeById(e.place) || {name: 'a place now gone'}).name}`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'epithet')); }
     { const R = recordSeen(G, n); if (R && R.bouts) B.push(this.tb(g, `In the Guild Tourney: ${R.won} of ${R.bouts} bout${R.bouts === 1 ? '' : 's'} won${R.cups ? `, ${R.cups} cup${R.cups === 1 ? '' : 's'}` : ''}.`, x + 10, w - 20, R.cups ? GOLD : CREAM, 4, 'tourney')); }      // the hero's own tourney record (iq-m5-403), as it stood before the day until the day's show is over (15 Dec)
@@ -2145,13 +2137,12 @@ export class Hud {
       const it = this.sel ? hr.gear[this.sel] : null;
       if (it) ey = itemLines(g, it, x + 10, ey, w - 20, null, this, hr);
       else { T(g, 'Tap a slot to see the item.', x + 10, ey, FAINT); ey += 14; }
-      // who they are: traits (tap one to read it), mood and bonds
+      // who they are: traits (tap one to read it), mood
       { let tx = x + 10; this.tipT(g, 'TRAITS', tx, ey, FAINT, 'left', 'traits'); tx += 42;
         for (const t of traitsOf(hr)){ const nm = TRAITS[t][0] + (SCARS[t] && (hr.scarCare || {})[t] ? ' (tended)' : ''), tw = textWidth(nm); T(g, nm, tx, ey, GOLD); this.tipHit(tx - 2, ey - 3, tw + 4, 12, (SCARS[t] ? 'scar:' : 'trait:') + t); tx += tw + 10; }
         ey += 11; this.tipT(g, 'MOOD', x + 10, ey, FAINT, 'left', 'mood'); T(g, moodWord(hr.mood || 0), x + 52, ey, (hr.mood || 0) < -.2 ? '#ffb070' : (hr.mood || 0) > .2 ? GREEN : CREAM); ey += 11;
         if (hr.stress != null){ stressBar(this, g, x + 10, ey - 1, w - 20, hr.stress, hr.shaken ? 'shaken' : hr.virtue ? 'virtue:' + hr.virtue : null); ey += 12; }      // (sim/stress.js, iq-m5-190)
-        const others = run.heroes.filter(o => o !== hr).map(o => [o.name, (run.bonds || {})[pairKey(hr.name, o.name)] || 0]).sort((a, b) => b[1] - a[1]);
-        this.tipT(g, 'BONDS', x + 10, ey, FAINT, 'left', 'bonds'); const bl = wrap(others.map(([n, v]) => `${n} ${bondWord(v).toLowerCase()}`).join(' · '), w - 62); bl.forEach((l, i) => T(g, l, x + 52, ey + i*10, DIM)); ey += 5 + bl.length*10; }
+        ey += 5; }
       // the calling's own moves, then the hero's skills: the four carried in the fight with their cooldowns, the rest as
       // tiles (iq-m5-071, the user, 2 Nov: the skills on the hero page itself, not only on the guild's page)
       const B = [], gh = (this.guild && this.guild.heroes || {})[hr.name], sh = gh ? Object.assign({name: hr.name}, gh) : hr;
@@ -2197,7 +2188,6 @@ export class Hud {
     } else if (m.k === 'stirsquad'){ stirSheet(this, g, x, y, w, h);
     } else if (m.k === 'graid'){ graidSheet(this, g, x, y, w, h);      // a guild raid of three parties (M6.5, view/graidsheet.js)
     } else if (m.k === 'bring'){ bringSheet(this, g, x, y, w, h);      // who goes in beside the Company (438, view/bringsheet.js)
-    } else if (m.k === 'bonds'){ bondsSheet(this, g, x, y, w, h);      // THE GUILD'S BONDS (iq-m5-292, view/bondsheet.js)
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'forge'){

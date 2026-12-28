@@ -39,7 +39,6 @@ import { TYPES } from '../sim/types.js';
 import { POWERS, PWR, powerRange, powerFor, altsOf, setPowerFor, powerText } from '../sim/powers.js';
 import { wouldLearn } from '../sim/forge.js';
 import { loadout, skillOf } from '../sim/skills.js';
-import { swornOf } from '../sim/itemread.js';
 import { baseOf, paceWord, traitOf, TRAIT_WORDS, TRAIT_NAME, BASES } from '../sim/bases.js';
 import { typeWord, typeTip } from '../sim/armourtype.js';
 import { readFor, conditionOf, wearerOf, levelFor, rankWords } from '../sim/itemread.js';
@@ -245,13 +244,13 @@ export function cardRows(hud, g, G, it, o, x, w){
     if ((it.affixes || []).length){
       for (const a of it.affixes){ const R = affixRange(a), top = topRoll(a), rw0 = full && R ? rollWord(rollAt(a)) : null, rw = (rw0 ? textWidth(rw0) + 10 : 0) + (a.greater ? 8 : 0);      // (the star takes room too: the word never runs into the affix, iq-m5-203)
         const sc = a.st === 'skill' && a.sk ? skillCalling(a.sk) : null, tail = sc && (!hh || hh.cls !== sc) ? ` (a ${className(sc).toLowerCase()}'s skill)` : '';
-        const L = wrap(affixText(a) + tail, iw - 12 - rw - 4), sw = full && a.st === 'sworn' && who ? swornOf(G, who) : null;
+        const L = wrap(affixText(a) + tail, iw - 12 - rw - 4);
         rows.push({h: L.length*10 + (full ? 1 : 2), draw: by => { amark(g, X, by + 1, a); L.forEach((l, i) => T(g, l, X + 10, by + i*10, a.greater ? GOLD : CREAM));
           let rx = X + iw;
           if (a.greater){ T(g, '*', rx, by, GOLD, 'right'); rx -= 8; }
           if (rw0){ const tw = T(g, rw0, rx, by, top ? GOLD : FAINT, 'right'); tip(rx - tw - 2, by - 2, tw + 4, 12, top ? 'topRoll' : 'rollWord'); }
           tip(X - 2, by - 2, iw - rw - 4, L.length*10 + 2, a.greater ? 'greaterRoll' : 'stat:' + a.st); }});
-        if (sw) line(sw.length ? `Sworn friends: ${sw.join(', ')}` : 'No close friend yet: the affix waits for one.', sw.length ? DIM : FAINT, 'swornWho', 10); } }
+      } }
     { const S = it.sockets || []; if (S.length){ rule();
         for (const q of S){ const t = q ? `${gemName(q)}: ${gemText(q)}` : 'An empty socket', L = wrap(t, iw - 12);
           rows.push({h: L.length*10, draw: by => { socket(g, X, by, q); L.forEach((l, i) => T(g, l, X + 11, by + i*10, q ? CREAM : FAINT)); tip(X - 2, by - 2, iw + 4, L.length*10 + 2, q ? 'gem:' + q.k : 'socket'); }}); } }

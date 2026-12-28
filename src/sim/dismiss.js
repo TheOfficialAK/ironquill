@@ -14,8 +14,8 @@
    - Out of the Company first (seat 5 or 6); out of their squad (a captain replaced from its members when one can lead
      it by the squads' own rules, else the squad breaks up and its heroes wait for a new one, as squads.js form does);
      off the Party Finder's queue and a waiting request, a trainer's lessons, an open wish, a thread in the rolls room,
-     the towns' people's memory of them, the King's Lists' table; their squire goes home with them; their bonds go,
-     and friends are a little downcast (a small dip, capped: DISMISS.cap).
+     the towns' people's memory of them, the King's Lists' table; their squire goes home with them;
+     those they fought beside are a little downcast (a small dip: DISMISS.dip).
    - Records keep their name: the Hall of Fame, the Annals, the feed, the logs and replays, a piece's maker's line. The
      Annals write the month's page with who was let go (A.cur.letGo); the feed says so; g.realm.letGo keeps the last
      few for the views (the walk out by the gate, view only) and the talk (sim/talkbank.js let_go).
@@ -38,9 +38,9 @@ import { whole } from './numfmt.js';
 import { jokesLeave } from './jokes.js';
 
 /* hold: seconds the button is held (as NEW GAME's, sim/twosaves.js TWO.hold; the policing holds them the same); wage:
-   days of wages as the gift; dip: friends' mood by the bond, at most cap; bond: the least bond that counts as a friend;
+   days of wages as the gift; dip: the mood of those they fought beside;
    talk: days the others talk of it; keep: let-go records kept; walk: game hours a view still walks them out */
-export const DISMISS = {hold: 2, wage: 7, dip: .15, cap: .1, bond: .1, talk: 5, keep: 12, walk: 6};
+export const DISMISS = {hold: 2, wage: 7, dip: .06, talk: 5, keep: 12, walk: 6};
 
 const T_ = g => (g.realm && g.realm.trip) || null;
 const withTrip = (g, n) => { const T = T_(g); return !!(T && [...(T.party || []), ...(T.carry || [])].includes(n)); };
@@ -82,7 +82,7 @@ export function dismissWords(g, n){
   const lines = [`${n} leaves the guild for good. There is no taking it back.`,
     worn ? `What ${f} wears (${worn} ${worn === 1 ? 'piece' : 'pieces'}) goes into ${into}.` : `${f} wears nothing of the guild's to hand back.`,
     gift >= wage ? `A week's wage, ${whole(gift)} gold, goes with them as a parting gift.` : gift > 0 ? `A week's wage would be ${whole(wage)} gold; the coffers hold ${whole(gift)}, and that goes with them as a parting gift.` : `A week's wage would be ${whole(wage)} gold, but the coffers are empty: they go without a parting gift.`,
-    `They walk out ${P ? `of ${P.name} by its way in` : 'through the Quarter\'s gate'}. Friends will be a little downcast for a while.`,
+    `They walk out ${P ? `of ${P.name} by its way in` : 'through the Quarter\'s gate'}. Those they fought beside will be a little downcast for a while.`,
     'Their name stays in the Hall of Fame and the Annals.'];
   const C = fixCompany(g); if (C.members.includes(n)) lines.push(`${f} gives up a seat in the Company first.`);
   const q = ((g.squads && g.squads.list) || []).find(s => s.members.includes(n)); if (q) lines.push(q.leader === n ? `${f} leads ${mid(q.name)}: another of it takes the lead if one can, else the squad breaks up.` : `${f} leaves ${mid(q.name)}.`);
@@ -111,6 +111,8 @@ export function dismissHero(g, n){
   for (const o of Object.values(g.heroes)) for (const it of Object.values(o.gear || {})) free(it);
   // the parting gift
   const gift = giftOf(g, n); if (gift > 0) spend(g, gift, 'wages');
+  // those they fought beside: the Company, or their squad
+  const beside = [...new Set([C.members, ...((g.squads && g.squads.list) || []).map(q => q.members)].filter(M => M.includes(n)).flat())].filter(m => m !== n && g.heroes[m]);
   // the Company: their seat, and anything that waited on them
   { const i = C.members.indexOf(n); if (i >= 0) C.members.splice(i, 1);
     for (const M of [C.left, C.hand, C.stand]) if (M && typeof M === 'object'){ delete M[n]; for (const k of Object.keys(M)) if (M[k] === n) delete M[k]; }
@@ -139,11 +141,8 @@ export function dismissHero(g, n){
     for (const e of (R.recent && R.recent.list) || []) if (e.ref && JSON.stringify(e.ref).includes(n)){ e.ref = {}; if (!e.passed) e.passed = `${n} has left the guild`; }      /* (RECENT keeps what was said, never a way back to them) */
     const Li = g.life; if (Li){ for (const k of ['epi', 'friends', 'fwalk']) if (Li[k]) delete Li[k][n];
       for (const p of Object.values(Li.npcs || {})) if (p && p.rel) delete p.rel[n]; } }
-  // friends a little downcast, then the bonds go
-  const sad = [];
-  for (const k of Object.keys(g.bonds || {})){ const P = k.split('|'); if (!P.includes(n)) continue; const m = P.find(x => x !== n), v = g.bonds[k], o = g.heroes[m];
-    if (o && v > DISMISS.bond){ o.mood = Math.max(-1, (o.mood || 0) - Math.min(DISMISS.cap, DISMISS.dip*v)); sad.push(m); } delete g.bonds[k]; }
-  for (const k of Object.keys(g.bondLog || {})) if (k.split('|').includes(n)) delete g.bondLog[k]; { const N = g.realm && g.realm.bondNote; if (N && (N.a === n || N.b === n)) delete g.realm.bondNote; }      /* (the pair's history goes with the bond, iq-m5-332) */
+  // those they fought beside a little downcast
+  const sad = beside.slice(); for (const m of sad) g.heroes[m].mood = Math.max(-1, (g.heroes[m].mood || 0) - DISMISS.dip);
   // the records: the feed, the Annals' month, the last few let go (for the walk out and the talk)
   const Lg = R.letGo || (R.letGo = []); Lg.push({name: n, cls: h.cls, lv: h.lv || 1, day, at: g.clock || 0, place: at, gift, pieces: pieces.length, sad: sad.slice(0, 6), squire: h.squire ? h.squire.name : null}); if (Lg.length > DISMISS.keep) Lg.splice(0, Lg.length - DISMISS.keep);
   { const A = R.annals && R.annals.cur; if (A){ (A.letGo || (A.letGo = [])).push(n); } }

@@ -255,7 +255,7 @@ export function raidInputs(g, q, P, at){
   return {seed: hashSeed('warraid', q.id, at | 0, g.realm.seed) >>> 0, level: lv, rank: q.rank || 'F', rooms: rivalRooms(q), hall: {}, vt: Math.min(5, t), defenders, wardens: [], raiders, relics: rl, heads: Math.max(1, (q.trophies || []).length), tguards,
     rival: {id: 'us', name: '«G»', cols: guildCols(g).slice(), ours: true}, host: {id: q.id, name: q.name, cols: q.banner.cols.slice(), charge: q.banner.charge, heads: (q.trophies || []).map(t => ({look: t.look, tier: t.tier, name: t.name})), spoils: S0 ? {cols: guildCols(g).slice(), items: (S0.items || []).length, gold: (S0.gold || 0) > 0, head: !!S0.trophy} : null},      /* (heads: the great beasts' heads on their wall, drawn only, view/rivalhall.js, CG1) */ away: true, ours: true,
     scouted: true, folk: HL.rest.slice(0, Math.max(4, 14 - HL.back.length)).map(([name, h]) => ({name, cls: h.cls, lv: h.lv})),      /* (their other members at home, who shelter: drawn only, view/rivallife.js) */
-    potions: 4, charter: {}, temper: (g.charter || {}).temperament, bonds: {}, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)) * (em ? 1 + EMB.foe.coal/Math.max(1, defenders.length) : 1), pct: Math.max(0, Math.min(40, pct))}};
+    potions: 4, charter: {}, temper: (g.charter || {}).temperament, look: hallLook(q, g.realm.seed), home: {mult: Math.max(1, Math.min(1.4, 1 + pct/100)) * (em ? 1 + EMB.foe.coal/Math.max(1, defenders.length) : 1), pct: Math.max(0, Math.min(40, pct))}};
 }
 /* the warband sets out (the player's RIDE, or the Steward's): the Company on the road to the hall's edge, the squads from
    the hall, the raid settled now from its seed (at once, or a slice a frame while the game is played: warPrep), played

@@ -16,8 +16,7 @@ const STASH = `const g = q.guild, I = await import('/src/sim/items.js'), R = awa
   add('helm', 'cloth', 'rar', [{st: 'skill', v: t('skill', 1.05, 3), tier: 3, sk: 'w_drain'}, {st: 'hp', v: t('hp', .95, 3), tier: 3}], 'Gloam Cowl');
   add('ring', 'ring', 'epi', [{st: 'sworn', v: t('sworn', 1.17, 3), tier: 3}, {st: 'crit', v: t('crit', 1.0, 3), tier: 3}, {st: 'leech', v: t('leech', .8, 2), tier: 2}], 'Band of Quiet Bells');
   add('chest', 'plate', 'epi', [{st: 'shoulder', v: t('shoulder', 1.1, 3), tier: 3}, {st: 'wind', v: t('wind', .97, 3), tier: 3}, {st: 'armour', v: t('armour', 1.0, 3), tier: 3}]);
-  add('offhand', 'tome', 'rar', null, 'Ashen Grimoire').base = 'Grimoire';
-  g.bonds = Object.assign(g.bonds || {}, {'Brann|Wren': .55, 'Brann|Odrin': .4});`;
+  add('offhand', 'tome', 'rar', null, 'Ashen Grimoire').base = 'Grimoire';`;
 const FIGHT = `const g = q.guild, I = await import('/src/sim/items.js');
   const Rg = await import('/src/sim/rng.js'), rr = Rg.rng(31); for (const n of Object.keys(g.heroes).slice(0, 4)){ const h = g.heroes[n]; if (!h.gear || !h.gear.weapon) h.gear = Object.assign(I.starterKit(rr, h.cls, Math.max(h.lv || 1, 20)), h.gear || {}); const put = (sl, st, v, sk) => { if (h.gear[sl]) h.gear[sl].affixes = (h.gear[sl].affixes || []).concat([{st, v, tier: 4, sk}]); };
     put('weapon', 'bleed', .3); put('weapon', 'sear', .3); put('amulet', 'chill', .3); put('chest', 'shoulder', .12); put('chest', 'wind', .3); put('weapon', 'finisher', .3); }

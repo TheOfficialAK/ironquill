@@ -114,7 +114,7 @@ export const NEW_SIGS = [
     what: 'The great south road crosses the Sallow at Sallowbar on a bridge that lifts: the king\'s bar goes up for the ore barges and comes down for the carts, and it takes two at the winch.',
     forWhat: 'The hamlet\'s regard, spirits and a breath of experience.',
     perf: ['at', 'crank', 'winding the king\'s bar up at {b}', 'on the way to the winch at {b}', ['hx_gatewinch', 'f_rack', 'f_barrels']],
-    when: 'day', h: [2, 3], need: {train: .7, bond: .3}, trait: {strong: .6, loyal: .3, lazy: -.6}, say: ['Barge below!', 'Round she comes.', 'Hold her there.', 'Mind the carts.'],
+    when: 'day', h: [2, 3], need: {train: .7, mates: .3}, trait: {strong: .6, loyal: .3, lazy: -.6}, say: ['Barge below!', 'Round she comes.', 'Hold her there.', 'Mind the carts.'],
     ok: c => c.hr >= 6 && c.hr < 20, prize: 'pz_barpin', how: 'By day, once a day for each hero; strong heroes enjoy it most.', epi: ['Winch-Arm', 'of the King\'s Bar'],
     out: (g, L, name, place, H, r) => { if (r() < .08) return {fx: {mood: -.01, regard: 1}, luck: 0, text: 'The pawl slips at {place} and the winch handle takes {hero} off both feet; the bar drops a hand\'s breadth, the bargeman swears, and nobody is worse than winded.'};
       const strong = has(g.heroes[name], 'strong'); return {fx: {regard: 2, xp: .002, mood: strong ? .05 : .04}, luck: 1, text: pick(r, [
@@ -148,7 +148,7 @@ export const NEW_SIGS = [
     what: 'The worst of what is brought in to Hartsmend is never left alone at night: somebody sits in the straw with it until the morning.',
     forWhat: 'Spirits up and strain let out, a light wound mended a little faster, and the hamlet\'s regard.',
     perf: ['at', 'bandage', 'sitting up with a hurt beast in {b}', 'on the way to sit up at {b}', ['hx_beastpen', 'f_hay', 'hay']],
-    when: 'night', h: [2, 3], need: {rest: .7, faith: .4, bond: .3}, trait: {pious: .4, loyal: .4, greedy: -.4}, say: ['There, now.', 'Drink a little.', 'Easy. Easy.', 'It took the milk.'],
+    when: 'night', h: [2, 3], need: {rest: .7, faith: .4, mates: .3}, trait: {pious: .4, loyal: .4, greedy: -.4}, say: ['There, now.', 'Drink a little.', 'Easy. Easy.', 'It took the milk.'],
     ok: c => c.hr >= 19 || c.hr < 2, prize: 'pz_mendsplint', how: 'Of a night, once a night for each hero.', epi: ['Straw-Sleeper', 'the Beasts\' Friend'],
     out: (g, L, name, place, H, r) => { if (r() < .12) return {fx: {mood: -.02, stress: .03, regard: 2}, luck: 0, text: '{hero} sits up at {place} with an old owl that was too far gone, and buries it under the hedge before the hamlet is awake. Nobody there says a word about it, and somebody has left breakfast.'};
       return {fx: {mood: .06, stress: .06, mend: .08, regard: 1}, luck: 1, text: pick(r, [
@@ -159,7 +159,7 @@ export const NEW_SIGS = [
     what: 'The wall of the old march fort was broken open in the wars, and the people who live along it have been closing it ever since. Every course that a hero lays there stays laid, and the gap is that much smaller the next time you come.',
     forWhat: 'The breach closes, course by course, for good; the hamlet\'s regard and a breath of experience.',
     perf: ['at', 'mallet', 'laying a course in the breach with the masons', 'on the way to the breach', ['px_breach'], {out: true}],
-    when: 'day', h: [3, 4], need: {train: .6, bond: .5}, trait: {strong: .6, loyal: .4, lazy: -.6}, say: ['Mortar!', 'Down a hair. There.', 'Next stone.', 'Mind your fingers.'],
+    when: 'day', h: [3, 4], need: {train: .6, mates: .5}, trait: {strong: .6, loyal: .4, lazy: -.6}, say: ['Mortar!', 'Down a hair. There.', 'Next stone.', 'Mind your fingers.'],
     ok: c => c.hr >= 6 && c.hr < 19, prize: 'pz_thumbmortar', how: 'By day, once a day for each hero; strong heroes enjoy it most.', epi: ['Stone-Setter', 'of the Breach'],
     out: (g, L, name, place, H, r) => { const T = NEW_TUNE.breach, was = breachOf(g);
       if (r() < T.knock) return {fx: {wound: 1, regard: 1, xp: .001, mood: -.01}, luck: 0, text: 'A block comes off the hoist at {place} a moment early and {hero} finds out how heavy it is with one foot. The masons make a chair of their arms, and it is not the first time today.'};
@@ -207,7 +207,7 @@ export const NEW_SIGS = [
     what: 'One wet spring the hill slipped at Turfstead and took a house with it, whole, with the kettle on. Nobody was at home. They have been digging it out ever since, and every barrow that a hero wheels away stays away.',
     forWhat: 'The house comes back into the light, a little at a time, for good; the hamlet\'s regard and a breath of experience.',
     perf: ['at', 'pry', 'digging out the buried house', 'on the way to the slide', ['px_digout'], {out: true}],
-    when: 'day', h: [3, 4], need: {train: .6, bond: .5}, trait: {strong: .5, curious: .4, lazy: -.6}, say: ['Barrow!', 'That\'s glass. Go gently.', 'Prop it there.', 'I can hear hollow.'],
+    when: 'day', h: [3, 4], need: {train: .6, mates: .5}, trait: {strong: .5, curious: .4, lazy: -.6}, say: ['Barrow!', 'That\'s glass. Go gently.', 'Prop it there.', 'I can hear hollow.'],
     ok: c => c.hr >= 6 && c.hr < 19, prize: 'pz_hearthspoon', how: 'By day, once a day for each hero; strong heroes enjoy it most.', epi: ['Hill-Digger', 'of the Buried House'],
     out: (g, L, name, place, H, r) => { const T = NEW_TUNE.dig, was = digOf(g);
       if (r() < T.slip) return {fx: {wound: 1, regard: 1, xp: .001, mood: -.01}, luck: 0, text: 'A yard of the hill comes down at {place} all at once and {hero} with it, to the waist. It takes four people and a goat to pull a hero out of wet clay, and the goat takes the credit.'};
@@ -234,7 +234,7 @@ export const NEW_SIGS = [
     what: 'There is a feast on the Rise most nights, laid out of doors under strings of lamps, with more silver on the table than most villages will ever see. The merchants like to have somebody at each end of it who looks as if they could do something.',
     forWhat: 'Spirits up, strain let out by way of the kitchen, and the hamlet\'s regard.',
     perf: ['stand', 'look', 'standing guard at the feast', 'on the way to the feast tables', ['px_feasttable'], {out: true}],
-    when: 'night', h: [2, 3], need: {coin: .4, bond: .4, rest: .3}, trait: {vigilant: .6, brave: .2, greedy: .3, lazy: -.2}, say: ['Counted the spoons. All there.', 'Your invitation, sir?', 'Is that a whole swan?', 'Do we get what they don\'t finish?'],
+    when: 'night', h: [2, 3], need: {coin: .4, mates: .4, rest: .3}, trait: {vigilant: .6, brave: .2, greedy: .3, lazy: -.2}, say: ['Counted the spoons. All there.', 'Your invitation, sir?', 'Is that a whole swan?', 'Do we get what they don\'t finish?'],
     ok: c => c.hr >= 18 || c.hr < 1, prize: 'pz_feastring', how: 'Of an evening, once a night for each hero; vigilant heroes enjoy it most.', epi: ['Spoon-Counter', 'of the Long Table'],
     out: (g, L, name, place, H, r) => { if (r() < .12) return {fx: {mood: -.01, regard: 1, xp: .001}, luck: 0, text: '{hero} stops a man in a torn coat at the feast at {place}, quite firmly, and he turns out to be the richest person there. He is delighted, and tells it at every table.'};
       return {fx: {mood: .05, stress: .05, regard: 2, xp: .001}, luck: 1, text: pick(r, [
@@ -305,13 +305,13 @@ export const NEW_SIGS = [
     what: 'There is one fire at the Guildmoot at night, and every guild on the field leaves one hand awake at it. It is the only place in the realm where you can ask another guild how their winter was and be told.',
     forWhat: 'Spirits up, strain let out and friends closer; the field\'s regard.',
     perf: ['stand', 'warm', 'at the moot fire with the other guilds\' watch', 'on the way to the moot fire', ['px_mootfire'], {out: true}],
-    when: 'night', h: [2, 3], need: {bond: .8, rest: .4}, trait: {loyal: .3, curious: .4, brave: .1}, say: ['Whose kettle is this?', 'You were at that one too?', 'Budge up.', 'No blades. I know, I know.'],
+    when: 'night', h: [2, 3], need: {mates: .8, rest: .4}, trait: {loyal: .3, curious: .4, brave: .1}, say: ['Whose kettle is this?', 'You were at that one too?', 'Budge up.', 'No blades. I know, I know.'],
     ok: c => c.hr >= 20 || c.hr < 2, prize: 'pz_mootcup', how: 'Of a night, once a night for each hero.', epi: ['of the Moot Fire', 'Fire-Friend'],
     out: (g, L, name, place, H, r) => { const A = mootTents(g).filter(T => T.look < 2), G = A.length ? A[Math.floor(r()*A.length) % A.length] : null;
       if (!G) return {fx: {mood: .03, stress: .04, regard: 1}, luck: 1, text: '{hero} has the moot fire at {place} nearly alone tonight, and keeps it in for whoever comes tomorrow, which is the rule.'};
       if (G.stand === 'nemesis') return {fx: {mood: .01, stress: .02, regard: 2}, luck: 1, text: `The watch from ${the(G.name)} sits down at the far side of the moot fire at {place}, and so {hero} does not get up. They look at each other across it until dawn. Nobody draws. The marshal says that is the whole point.`};
       if (r() < .1) return {fx: {mood: -.01, regard: 1}, luck: 0, text: `{hero} tells the moot fire at {place} a very good story about a guild that ran from a cave of bats. The watch from ${the(G.name)} lets it finish, and then says which guild it was.`};
-      return {fx: {mood: .05, stress: .05, regard: 1, bondAll: .01}, luck: 1, text: pick(r, [
+      return {fx: {mood: .05, stress: .05, regard: 1}, luck: 1, text: pick(r, [
         `The watch from ${the(G.name)} has a pan and no onions, and {hero} has onions. By midnight there are nine people round the moot fire at {place} and nothing left in the pan.`,
         `{hero} and the watch from ${the(G.name)} find that they were both in the same dungeon the same week, two floors apart, each sure that the other's noise was a monster.`,
         `Somebody at the moot fire at {place} starts a song that every guild knows with different words. {hero} and the watch from ${the(G.name)} sing both at once.`])}; }},

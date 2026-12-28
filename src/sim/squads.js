@@ -26,7 +26,6 @@ import { startOf, settle, stewardEquip } from './guild.js';
 import { contractOpts } from './trip.js';
 import { isRift, squadRift, riftInTime } from './rifts.js';      // Hollow Rifts (M6.5)
 import { resolveContract } from './away.js';
-import { squadBonds, squadBondK } from './bonds.js';
 import { relicPower } from './relics.js';
 import { noteBeyond, snapParty } from './beyond.js';      // a squad's fight, to watch (iq-m5-067)
 import { fixCompany, pathBetween, legHours } from './company.js';
@@ -57,6 +56,7 @@ export function squadCap(g){ const o = oldCap(g), caps = eligible(g).filter(n =>
   return Math.max(o, Math.min(SQUAD_MAX, Math.floor(guildBeds(g)/4), caps)); }
 const REST = {Push: 1.5, Balanced: 3, Protect: 5};
 /* the share of a squad's gold that goes to the guild (tuned so the guild's gold per day matches iq-m5-011's) */
+export const SQ_SIDE = .01;      /* a squad fights as one: a point's edge a floor in the summary model */
 export const SQ_TUNE = {share: .1, renown: .25};      // and a quarter of the renown, so the squads never outpace the Company (28 Oct)
 
 export function fixSquads(g){
@@ -460,7 +460,7 @@ export const squadMonsters = (M0, seed, k) => M0 && M0.champ && M0.champ.named &
 /* a squad's contract, settled by the summary model; the feed says who it was; returns whether it was won */
 function settleSquad(g, q, know, forQuest){
   const T = q.trip, site = siteById(T.site), names = T.party.filter(n => g.heroes[n]); T.settled = true; if (names.length < 2) return false;
-  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null; gs.squad = 1; gs.captK = captainK(g, q); gs.bondK = squadBondK(g, names);      /* (how close the squad is: its odds a little, capped, sim/bonds.js, iq-m5-332) */      // (a captain's small edge in the summary model, iq-m5-324b)      // (a squad never carries the Company's Heat, iq-m5-203)
+  const opts = contractOpts(g, site, T.ent, true), gs = startOf(g, site, names); gs.mods = null; gs.squad = 1; gs.captK = captainK(g, q); gs.sideK = SQ_SIDE;      // (a captain's small edge in the summary model, iq-m5-324b)      // (a squad never carries the Company's Heat, iq-m5-203)
   const k = poolK(g);      // the renown pool (iq-m5-173, the guild growth's E1): every squad earning shares one pooled share
   // a named monster that is due meets a squad only as the pool's share (iq-m5-209): the named are the guild's old scores,
   // and their fall the biggest renown a contract brings; with a dozen squads at work a named one came back in a squad's
@@ -475,7 +475,6 @@ function settleSquad(g, q, know, forQuest){
   const noticeOf = (() => { if (((g.town || {}).urgent || {}).site === site.id) return {notice: 'urgent'}; const P = Object.entries(((g.realm.houses || {}).patron) || {}).find(([, p]) => p && p.site === site.id && p.until > (g.clock || 0));      /* what brought them, read before the settling clears it: for the work watched (view/workreel.js, the owner 15 Dec) */
     return P ? {notice: 'patron', house: (HOUSES[P[0]] || {}).name || null} : {}; })();
   settle(g, res); g.applied = applied;            // the Company's own settled contract keeps its guard
-  squadBonds(g, q, names.filter(n => g.heroes[n]), !!res.result.won);      // squadmates closer for a contract fought together (sim/bonds.js, iq-m5-332)
   if (gs.captK) for (const n of names){ const h = g.heroes[n]; if (!h) continue; if ((h.mood || 0) < 0) h.mood = Math.round(h.mood*(1 - CAPT.calm*4)*100)/100; if (h.stress > 0) h.stress = Math.max(0, Math.round((h.stress - CAPT.calm)*1000)/1000); }      // (a captain steadies them home: spirits and stress settle a little faster, iq-m5-324b)
   for (const e of R.feed.filter(e => !before.has(e))) e.text = /^The (party|Company) /.test(e.text) ? e.text.replace(/^The (party|Company) (\S+)/, (m, w, verb) => says(q.name, verb)) : /^(First clear of|Cleared) /.test(e.text) ? `${q.name}: ${e.text[0].toLowerCase()}${e.text.slice(1)}` : e.text;
   // a squad keeps most of its takings as its own pay and upkeep and hands the guild its share (so the guild's gold grows

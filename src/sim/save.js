@@ -157,7 +157,7 @@ export function adoptGuild(g0){ migrate(g0); return fixGuild(g0); }
 export function newGuildFromZero(id){ const g = fixGuild(null); g.saveVer = SAVE_VER; g.wipe = id; g.wipedAt = Date.now(); return g; }
 
 /* iq-m5-391: a later-joined hero whose first or family name someone earlier in the guild already has is renamed once,
-   everywhere the name is held whole (keys, values, "a|b" bond keys); old text lines keep the old name. Never the
+   everywhere the name is held whole (keys, values, "a|b" pair keys); old text lines keep the old name. Never the
    founders, the Company (seats 5 and 6), a stand-in or anyone in the Company's party on a trip under way. */
 export function renameRepeats(g){
   const H = g && g.heroes; if (!H) return 0;

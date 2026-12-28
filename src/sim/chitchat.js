@@ -31,7 +31,7 @@ import { joinStage, JOIN_TUNE, NEW_EX, NEW_SAY, ABOUT_NEW, CHORUS, sayHere } fro
 import { FOUNDER_PART } from './classes.js';
 import { washouts } from './roadcross.js';      // the bridges the flood took (iq-m5-216)
 import { growNow, GROW_SAY } from './growtalk.js';
-import { canCaptain } from './muster.js';
+import { canCaptain } from './muster.js'; import { warmth } from './fellows.js';
 import { pairEx, groupEx, newbieEx, squadOf, squadSay, squadEx, FRIEND_TUNE } from './talklines/friends.js';      // friends' talk: running jokes, a full Company, a newcomer's questions, a squad and its captain (iq-m5-326)      // the guild growing: new hands, captains, squads, the hall filling (iq-m5-201)
 import { COMM_SAY, HEAT_SAY } from './heattalk.js';      // commissions and the Heat dial in talk (iq-m5-203)
 import { topicChat, topicExchange, otherLine, reunionExchange, TALKBANK_TUNE, friendHurt } from './talkbank.js';      // what is going on, as the builds since natural talk added it (iq-m5-202)
@@ -288,15 +288,14 @@ function exchangeOf(g, name, where, o, rnd){
   const [a, b] = c.lines; return {text: a.text, by: a.h.name, mood: c.mood, fam: c.fam, reply: b ? {name: b.h.name, text: b.text} : null};
 }
 /* a newcomer's two-line exchange (sim/newtalk.js NEW_EX): the newcomer opens to a founder, or a founder to the newcomer,
-   by their stage; once bonds grow, the founder they are closest to answers first. Null when none fits or by chance */
-const bondIn = (g, a, b) => ((g && g.bonds) || {})[[a, b].sort().join('|')] || 0;
+   by their stage; once friends are made, the founder they are closest to answers first. Null when none fits or by chance */
 function newcomerExchange(g, name, mates, where, o, r){
   const fresh = (t, v) => !saidLately(null, fill(t, v));
   const myStage = joinStage(g, name);
   if (myStage){ const fs = mates.filter(m => FOUNDER_PART[m.name]); if (!fs.length || r() >= JOIN_TUNE.views[myStage]) return null;
     const v = {new: name, place: o && o.place && placeById(o.place) ? placeById(o.place).name : null};
     const L = (NEW_EX[myStage] || []).filter(e => e[0] === 'N' && e[3].includes(where) && (v.place || !/\{place\}/.test(e[1] + e[2])) && fresh(e[1], v)); if (!L.length) return null;
-    const e = L[Math.floor(r()*L.length)], f = fs.slice().sort((a, b) => bondIn(g, name, b.name) - bondIn(g, name, a.name))[myStage === 'welcome' ? Math.floor(r()*fs.length) : 0];
+    const e = L[Math.floor(r()*L.length)], f = fs.slice().sort((a, b) => warmth(g, name, b.name) - warmth(g, name, a.name))[myStage === 'welcome' ? Math.floor(r()*fs.length) : 0];
     return {text: fill(e[1], v), by: name, mood: null, fam: 'newcomer', newcomer: myStage, reply: {name: f.name, text: fill(e[2], v)}}; }
   if (!FOUNDER_PART[name]) return null;
   const nm = mates.filter(m => joinStage(g, m.name)); if (!nm.length) return null;
