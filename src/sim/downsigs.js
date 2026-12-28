@@ -68,7 +68,7 @@ export const DOWNS_SIGS = [
     what: 'A runner that frets the night before a race has lost it. So there is always somebody in the boxes at Chalkminster after dark, on an upturned bucket, saying nothing in particular in a low voice.',
     forWhat: 'Strain let out and spirits up; the town\'s regard.',
     perf: ['sit', 'talksit', 'talking to the runners in {b}', 'on the way to the boxes at {b}', ['f_hay', 'f_stool']],
-    when: 'night', h: [2, 3], need: {rest: .8, eat: .2}, trait: {generous: .4, loyal: .3, cautious: .2}, say: ['There now.', 'Nobody\'s cross with you.', 'That was only the wind.', 'You\'ll be all right.'],
+    when: 'night', h: [2, 3], need: {rest: .8, fun: .2}, trait: {generous: .4, loyal: .3, cautious: .2}, say: ['There now.', 'Nobody\'s cross with you.', 'That was only the wind.', 'You\'ll be all right.'],
     ok: late, prize: 'pz_bucketseat', how: 'Of a night, once a night for each hero, a hurt one too.', epi: ['Horse-Quiet', 'of the Long Boxes'],
     out: (g, L, name, place, H, r) => { const C = raceCard(g), q = C.field[hashSeed('fret', g.realm.seed, dayOf(g), name) % C.field.length].name;
       return {fx: {mood: .04, stress: .07, regard: 1}, luck: 1, text: pick(r, [

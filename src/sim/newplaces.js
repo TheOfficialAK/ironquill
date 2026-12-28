@@ -320,7 +320,7 @@ export const NEW_SIGS = [
     what: 'The altar at Barefold was built to burn things on. It turned out to have a very good draught, so the people who walked away from it knocked a door in the side, and it has baked every day since.',
     forWhat: 'Spirits up and a little strain let out; the hamlet\'s regard.',
     perf: ['at', 'stir', 'raking the coals under the altar bread', 'on the way to the altar oven', ['px_altaroven'], {out: true}],
-    when: 'day', h: [2, 3], need: {eat: .6, rest: .3}, trait: {generous: .4, loyal: .3, pious: .2, greedy: .1}, say: ['Mind the ash.', 'Is that one done?', 'Best thing it ever burned.', 'Two for the bench.'],
+    when: 'day', h: [2, 3], need: {fun: .6, rest: .3}, trait: {generous: .4, loyal: .3, pious: .2, greedy: .1}, say: ['Mind the ash.', 'Is that one done?', 'Best thing it ever burned.', 'Two for the bench.'],
     ok: c => c.hr >= 5 && c.hr < 18, prize: 'pz_altarpeel', how: 'By day, once a day for each hero.', epi: ['Bread-Hand', 'of the Kind Fire'],
     out: (g, L, name, place, H, r) => { const h = g.heroes[name] || {};
       if (r() < .1) return {fx: {mood: -.01, regard: 1}, luck: 0, text: '{hero} forgets one tray at the altar at {place}, and it comes out as black as anything the Cult ever put in. The baker hangs the worst loaf on the fence, facing the hills, as a warning.'};
