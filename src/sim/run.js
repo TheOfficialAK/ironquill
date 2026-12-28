@@ -3229,7 +3229,7 @@ function foeAct(run, f){
   // fighting the other: Sexton's Cellar, iq-m5-289)
   if (k.proj && dd < 2.4 && !(f.cornerT > run.t)){ const B = f.backing && (f.backing.id !== tgt.id || dd < f.backing.d + .3) && Math.hypot(f.x - f.backing.x, f.y - f.backing.y) < .5 ? f.backing : (f.backing = {id: tgt.id, d: dd, t: run.t, x: f.x, y: f.y});      /* (no way made from the blade, and hardly a step from where it began to back off: a shuffle to and fro against the wall, not an archer kiting a chaser; a mark that flips between two blades at its elbow each tick keeps the same count, or it backed off for ever in a crowd and never loosed: Ashfen, 12 Dec 2026) */
     if (run.t - B.t < .8){ moveToward(run, f, f.x - (tgt.x - f.x), f.y - (tgt.y - f.y), spd); return; } }
-  else f.backing = null;
+  else if (!(f.hostW != null && f.backing && run.t - f.backing.t < 3 && heroes.some(h => dist(f, h) < 2.4))) f.backing = null;      /* (one of a host's shooters whose mark goes between a far hero and one at its elbow keeps its count, 459) */
   const kr = k.proj ? k.range*WX(run).range : k.range;            // in fog, archers must come closer to see what they shoot
   if (f.guardAt && f.guardFor === tgt.id && (dd > kr - .05 || !sees) && Math.hypot(f.guardAt[0] - f.x, f.guardAt[1] - f.y) > .25){ moveToward(run, f, f.guardAt[0], f.guardAt[1], spd, {near: .2}); return; }      // a guard: into the way, between the hero and its master
   if (dd > kr - .05 && !k.proj && sees && run.host && !f.kit){ const R = ringPlace(run, f, tgt); if (R){ f.facing = (tgt.x - f.x - (tgt.y - f.y)) > 0 ? 1 : -1; f.still = 'waiting for room at the front'; f.stillT = run.t;      // (a host's fight never bunches into one pile, sim/harder.js)
