@@ -7,6 +7,7 @@ import { dateWord } from './calendar.js';
 import { starterKit } from './items.js';
 import { rng, hashSeed } from './rng.js';
 import { TRAITS, hasTrait, GRANTED } from './people.js';
+import { nightHands, NIGHT_HANDS } from './muster.js';
 import { wingOn, WING_TUNE } from './wings.js';      // the hall of heroes and the bathhouse (Treasury II, H1)
 import { MAX_LV, xpNeed, perLevel, gainXp, powerAt, roman, mapReach, GRADES } from './realm.js';
 import { forgeTick } from './forge.js';
@@ -214,7 +215,7 @@ export function refundProject(g){ const p = g.project, q = p.paid || {}; g.proje
 export function buildSpeed(g){
   if (!g.project) return 0; let s = 1 + (g.project.craftsmen ? .7 : 0);
   for (const [, h] of Object.entries(g.heroes)) if (h.duty === 'build' && !injured(g, h)) s += traitHas(h, 'strong') ? .45 : traitHas(h, 'lazy') ? .15 : .3;
-  return s;
+  return s + NIGHT_HANDS.each*nightHands(g, h => !injured(g, h) && h.duty !== 'build');      /* (squads lending their hands for the night: sim/nightorders.js) */
 }
 const traitHas = (h, t) => (h.traits || []).includes(t);
 export const injured = (g, h) => (h.injuredUntil || 0) > (g.clock || 0);

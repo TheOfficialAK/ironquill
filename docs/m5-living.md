@@ -8159,3 +8159,11 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Dragged:** the Steward's next stop was worked out two or three times a frame and the quest marks once, a fifth of the map's work. `view/nextstop.js previewSoon`, `marksSoon` read them four times a second, and at once when the journey, your pick, the pursued quest, the Charter or the Company changes. The map's own traffic and every party finds its place on its road from lengths added up once (`onWay`, the same to the last figure).
 - **Check:** `tools/police/realmholes292.mjs rest` and its canary.
 - **Pace of the three parts together, rank C day** (4100 / 7300 / 5200 / 1234 / 10300 / 6100 / 8400 / 9100): 508 / 546 / 508 / 555 / 515 / 565 / 506 / 565, average 533.5 (454: 520; 6100 and 9100 not there by day 560, both still climbing). Fewer hordes, nothing raised to make up for them.
+
+## Orders for the night (28 Dec)
+- **What it is:** the Guild screen's ORDERS FOR THE NIGHT. One order at a time for three days of the realm (a day away): go deep, clear one dungeon, all hands to the building, rest and drill. Never asked for; with none the guild goes on to the last figure as before.
+- **Who it touches:** squads left to the Steward. One with an order of its own keeps it, the Company, its next stop, the build queue and the hall's defence are never touched, a squad called home for a raid comes home. Dungeons kept back: the story's, a quest's, the proving ones and where the Company is bound.
+- **Weighed, not drawn:** `away.js` with `gs.sure` multiplies what each guardian takes out of the party, by levels, seats, skills, what they know of the masters and the gear they set out in; under `NIGHT.bar` .7 they are turned back. The page reads the same reckoning. Go deep reaches three levels over the squad, so poor gear, no healer or nobody in front is turned back.
+- **The climb:** renown and XP are an ordinary contract's (`payK`). Seed 4100, forty days with each order against none: see the ledger row.
+- **The reel:** `g.realm.night.last` {k, site, at, end, back, runs [{card, squad, name, siteName, grade, won, gold, purse, hurt, grave, finds, best}], met, mended, levels, room}.
+- **Checks:** `sim:orders for the night`, `data:orders for the night drawn`, the canary, the two taken-back checks. UI audit states `night-orders`, `night-one`, `night-on`.

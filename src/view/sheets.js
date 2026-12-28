@@ -91,6 +91,7 @@ export const SHEETS = {
   squad: {name: null, tab: 'heroes', from: ['roster', 'muster', 'company', 'realm']},      // one squad's card: its captain, order, purse and heroes, each MOVE (iq-m5-334r, view/mustersheet.js squadSheet)
   calendar: {name: 'THE CALENDAR', tab: 'guild', from: ['guildgroup']},      // the turning year (M6.4, view/calendarsheet.js)
   setshow: {name: 'THE SET', tab: null, from: ['quest', 'site', 'forge']},      // a set's showpiece: the suit on its stand (24 Dec, view/setshow.js)
+  night: {name: 'ORDERS FOR THE NIGHT', tab: 'guild', from: ['guild', 'muster', 'away']},      // one thing for the guild to go after while he is away (28 Dec, view/nightsheet.js)
   stirsquad: {name: 'A DUNGEON STIRS', tab: null, from: ['realm', 'site', 'hallmap', 'town', 'group']},      // a dungeon gathering its horde: who can clear it (iq-m5-437, view/stirsheet.js)
   bring: {name: 'WHO COMES WITH YOU', tab: null, from: ['site', 'realm']},      // who goes in beside the Company (438, view/bringsheet.js)
   graid: {name: 'A GUILD RAID', tab: null, from: ['site']},      // a guild raid of three parties (M6.5, view/graidsheet.js)
@@ -149,6 +150,7 @@ export const GUILD_TILES = [
   ['household', 'HOUSEHOLD', 'Helpers of the Quarter', 'household'],
   ['couriers', 'COURIERS', 'Order from far towns', 'couriers'],
   ['muster', 'MUSTER', 'Squads, captains, orders', 'muster'],      // the Muster board (iq-m5-173)
+  ['night', 'ORDERS FOR THE NIGHT', 'One thing to go after while you are away', 'nightOrders'],      // (28 Dec, sim/nightorders.js)
   ['buildq', 'BUILD QUEUE', 'Rooms in your own order', 'buildQueue'],      // (iq-m5-334p: one tap from RUNNING THE GUILD too)
   ['quests', 'QUESTS', 'Quests and the story', 'quests'],      // (iq-m5-289, the user, 14 Nov: "quests tab should be more easily seen and found")
   ['calendar', 'CALENDAR', 'The year ahead, feasts, seasons', 'calendarPage'],      // the turning year (M6.4)
@@ -179,6 +181,7 @@ export const GUILD_TOP = ['CHARTER', 'TREASURY', 'NOTICES', 'QUESTS', 'HUNTS', '
    then the look, settings and help in one (THE GUILD'S LOOK was a whole screen for two buttons). The ids 'run' and 'help'
    are kept (the UI audit opens them) */
 export const GUILD_GROUPS = [
+  {id: 'night', name: 'ORDERS FOR THE NIGHT', line: 'Before you go: one thing for the guild to go after until you are back', open: 'ORDERS FOR THE NIGHT'},      // (28 Dec, first: the last thing of a visit)
   {id: 'recent', name: 'TURNED DOWN OR MISSED', line: 'Offers and questions you said no to or closed. One still open can be taken up again', open: 'TURNED DOWN OR MISSED'},      // (iq-m5-334z; RECENT until the menu tree pass)
   {id: 'guilds', name: 'ALLIES, RIVALS AND CALLS', line: 'Answer calls, keep your pacts, every guild ranked and raided, the tourney', tiles: ['WAITING ROOM', 'ALLIES', 'RAIDS AND RANKINGS', 'TOURNEY']},      // (OTHER GUILDS and THE WALL folded into RAIDS and a guild's page, the menu merges of 15 Dec)
   {id: 'run', name: 'SQUADS, HELPERS AND ORDERS', line: 'Squads and their orders, the Quarter\'s helpers, couriers, what to build next', tiles: ['MUSTER', 'HOUSEHOLD', 'COURIERS', 'BUILD QUEUE']},
