@@ -27,5 +27,5 @@ export const HALF_DAY = 'You can take it back until half a day into the work.', 
 /* the tips (view/tips.js) */
 export const BACK_TIPS = {
   takeBack: {title: 'Taking a choice back', what: 'A green button with a tick is a choice you made that has not played out yet. A second tap takes it back; the line under it says what comes back and what does not.',
-    forWhat: 'Changing your mind: a call for help, a squad sent, a hero lent, a courier, a quest taken up, an order at the forge, a work paid for.',
+    forWhat: 'Changing your mind: a call for help, a squad sent, a hero lent, a courier, a quest taken up, an order at the forge, a work paid for, the Company sent to a sight.',
   how: 'Tap the green button again before it happens: before a fight begins, before a hero or squad arrives, or in the first part of the work at the forge, on a room or on a Treasury work. After that it is greyed and says why. The Steward does not make the same choice again by himself.'}};
