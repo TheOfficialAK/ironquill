@@ -14,7 +14,7 @@ const word = (out, area, at, k, s) => { const v = String(s || '');
   if (/\b(football|soccer|offside|striker|goalkeeper|penalty kick|premier league)\b/i.test(v)) out.push(F('error', area, `${k}: football content: "${v.slice(0, 80)}"`, at));
   if (/[^\x20-\x7e]/.test(v.replace(/·|«G»|«g\^?»|«O»/g, 'x'))) out.push(F('error', area, `${k} has a letter the font may lack: "${v.slice(0, 60)}"`, at));
   if (/\bnatural (20|1)\b|\bDC ?\d|\bd20\b/i.test(v)) out.push(F('error', area, `${k} uses dice jargon: "${v.slice(0, 60)}"`, at)); };
-const ACTS = new Set(['pray', 'dance', 'rummage', 'smash', 'pry', 'browse', 'kneel', 'bind', 'give', 'lift', 'bandage', 'wave', 'salute', 'cheer', 'mourn', 'search', 'light', 'sit', 'eatsit', 'warmsit', 'haul']);      // (eatsit, warmsit, haul: drawn by view/rigdata.js, the roadside places' work, iq-m5-459)
+const ACTS = new Set(['pray', 'dance', 'rummage', 'smash', 'pry', 'browse', 'kneel', 'bind', 'give', 'lift', 'bandage', 'wave', 'salute', 'cheer', 'mourn', 'search', 'light', 'sit', 'eatsit', 'warmsit', 'haul', ...Object.keys((await import('../../src/view/rigdata.js')).WORK_POSE)]);      // (and every pose view/rigdata.js gives a doing: what a sight's people and ours are at)
 const BEATS = new Set(['walk', 'say', 'act', 'npc', 'wait', 'fx', 'fight', 'duel', 'flee', 'if', 'go', 'ferry', 'bell', 'fetch', 'npcs', 'rouse', 'takeup', 'bear', 'split', 'busy']);      // (split, busy: the Company in twos and threes, a local at their work, run.js splitBeat, iq-m5-459)      // (npcs, rouse, takeup, bear: a carry-out's beats, iq-m5-289)      // (bell, fetch: the ferry's bell rung and the ferryman fetched over, iq-m5-216)      // (ferry: the Company poled over a river, iq-m5-146)
 
 export async function data(){

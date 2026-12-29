@@ -887,4 +887,4 @@ FORMS.heronkin = ['Still There', 'Twice-Risen', 'Thrice-Risen', 'the Ever-Waitin
 RETURN_LINE.heronkin = 'By the next morning something tall was standing in the same place, on one leg.';
 FAM_KIN.heronkin = 'beast';
 GREAT.heronkin = [{look: 'lampwader', great: 'mg_heronkin_lantern', master: true, gsize: 1, body: 2.3, size: 1, frames: ['warden', 'bulwark']}, ...GREAT.construct];
-FAM_WORDS.heronkin = {adds: 'Call Across the Marsh', feast: 'Swallow Whole', hands: 'Bills from the Mist', sweep: 'Wings Out', charge: 'Low Over the Water', bulwark: 'Not a Feather Moves', slam: 'The Strike', prison: 'Knee-Deep', ward: 'Folded Wings', shell: 'Head Under the Wing', ltmend: 'Preen', ltcall: 'Clap the Bill', lash: 'Spear Jab', ltburst: 'Marsh Damp'};
+FAM_WORDS.heronkin = {adds: 'Call Across the Marsh', feast: 'Swallow Whole', hands: 'Bills from the Mist', sweep: 'Wings Out', charge: 'Low Over the Water', bulwark: 'Not a Feather Moves', slam: 'The Strike', prison: 'Mired Fast', ward: 'Folded Wings', shell: 'Head Under the Wing', ltmend: 'Preen', ltcall: 'Clap the Bill', lash: 'Spear Jab', ltburst: 'Marsh Damp'};

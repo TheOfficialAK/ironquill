@@ -81,7 +81,7 @@ export const SOUND_SET = {
   fortystaithes: S('staithe', 'heronkin', ['heronkin', 'drowned', 'brood'], 'the First Mooring', {given: 'Skrake', near: 'marramstaithe'}),
   panhouses: S('saltern', 'construct', ['construct', 'heronkin', 'fungal'], 'the Night Boiler', {given: 'Tolland', near: 'marramstaithe'}),
   reedminster: S('rootdeep', 'sylvan', ['sylvan', 'heronkin', 'fey'], 'the Verger', {given: 'Fenella', near: 'hawsermouth'}),
-  patience: S('wreck', 'undead', ['undead', 'gloom', 'drowned'], 'the Turnkey', {given: 'Cratchard', near: 'bitternlode'}),
+  patience: S('wreck', 'undead', ['undead', 'gloom', 'drowned'], 'the Turnkey', {given: 'Cratchard'}),
   ninesluices: S('sewer', 'drowned', ['drowned', 'troll', 'construct'], 'the Gatekeeper', {given: 'Wetherby', near: 'hawsermouth'}),
   longwalk: S('mine', 'brood', ['brood', 'cultist', 'construct'], 'the Master Spinner', {given: 'Hempel', near: 'hawsermouth'}),
   oystercrypt: S('crypt', 'lurker', ['lurker', 'undead', 'heronkin'], 'the Pearl of the Family', {kind: 'crypt', pave: 'reliquary', given: 'Perline', near: 'cocklewick'}),
@@ -92,18 +92,18 @@ export const SOUND_SET = {
   breakersyard: S('wreck', 'construct', ['construct', 'troll', 'drowned'], 'the Rebuilt', {given: 'Ballast', near: 'bitternlode'}),
   saltbelfry: S('temple', 'drowned', ['drowned', 'bound', 'lurker'], 'the Ringer', {given: 'Winnow', near: 'cocklewick'}),
   lanternfen: S('staithe', 'fey', ['fey', 'wraith', 'crone'], 'the Lamplighter\'s Daughter', {given: 'Wennet', near: 'bitternlode'}),
-  whitegalleries: S('saltern', 'giant', ['giant', 'gloom', 'undead'], 'the Well-Kept Duke', {given: 'Aubrey', near: 'marramstaithe'}),
+  whitegalleries: S('saltern', 'undead', ['undead', 'construct', 'gloom'], 'the Well-Kept Duke', {given: 'Aubrey', near: 'marramstaithe'}),
   bondstore: S('crypt', 'bound', ['bound', 'demon', 'construct'], 'the Thing in Lot Nine', {kind: 'vault', pave: 'tower', given: 'Ezra', near: 'marramstaithe'}),
   admiraltymound: S('shiphowe', 'barrow', ['barrow', 'wraith', 'drowned'], 'the Admiral of the Grey', {given: 'Godfrid', near: 'curlewsend'}),
   quicksands: S('seacave', 'brood', ['brood', 'lurker', 'troll'], 'the Soft Place', {art: 'sandmaw', given: 'Mirrel', near: 'curlewsend'}),
   moonmill: S('forge', 'fey', ['fey', 'construct', 'drowned'], 'the Miller of the Moon', {given: 'Selwyn', near: 'cocklewick'}),
   inkcaves: S('seacave', 'gloom', ['gloom', 'lurker', 'wraith'], 'the Second Hand', {given: 'Scrivelsby', near: 'bitternlode'}),
   lowwaterabbey: S('temple', 'cultist', ['cultist', 'drowned', 'bound'], 'the Abbot of the Ebb', {given: 'Benedek', near: 'bitternlode'}),
-  harbourchain: S('fort', 'construct', ['construct', 'giant', 'drowned'], 'the Garrison of One', {given: 'Capstan', near: 'hawsermouth'}),
+  harbourchain: S('fort', 'construct', ['construct', 'giant', 'drowned'], 'the Garrison of One', {given: 'Capstan', near: 'cocklewick'}),
   undertow: S('seacave', 'demon', ['demon', 'lurker', 'gloom'], 'the Slack Water', {given: 'Nadir', near: 'marramstaithe'}),
   stormhouse: S('fort', 'bound', ['bound', 'wraith', 'construct'], 'the Twelfth Storm', {art: 'stormhouse', given: 'Everard', near: 'bitternlode'}),
   greygate: S('seacave', 'giant', ['giant', 'drowned', 'demon'], 'the Doorkeeper of the Sea', {art: 'seagate', given: 'Oke', near: 'curlewsend'}),
-  lampstown: S('staithe', 'drowned', ['drowned', 'gloom', 'wraith'], 'the Tide Over the Town', {given: 'Hallam', near: 'bitternlode'})
+  lampstown: S('staithe', 'drowned', ['drowned', 'gloom', 'wraith'], 'the Tide Over the Town', {given: 'Hallam'})
 };
 /* where each picture stands from its waypoint */
 export const SOUND_OFF = {cocklestair: [16, 22], lazaret: [-22, 16], excise: [18, -20], fortystaithes: [18, -18], panhouses: [-10, -24], reedminster: [-22, -14], patience: [18, 20], ninesluices: [16, -22], longwalk: [-20, -16], oystercrypt: [22, 12], undertown: [-24, 8], sunkcauseway: [-14, 20], falselight: [16, 16], heronry: [-14, -24], breakersyard: [20, 18], saltbelfry: [-22, 14], lanternfen: [-10, 24], whitegalleries: [-16, -22], bondstore: [20, 14], admiraltymound: [20, -18], quicksands: [-24, -6], moonmill: [8, -26], inkcaves: [14, 24], lowwaterabbey: [14, -22], harbourchain: [22, 8], undertow: [4, 26], stormhouse: [20, 14], greygate: [-22, 12], lampstown: [14, 22]};

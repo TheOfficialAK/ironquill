@@ -75,7 +75,7 @@ export const SOUND_QUARRELS = [
     done: 'Bittern Lode and Cocklewick have agreed about the marsh gate: open on the ebb, shut on the flood. The two who used to creep out to it are to be married.'}];
 const settling = settlingOf(SOUND_QUARRELS);
 
-const ROPE = {place: 'hawsermouth', bld: 'ropehouse', bname: 'the rope house',
+const ROPE = {place: 'hawsermouth', bld: 'ropehall', bname: 'the rope hall',
   bwhat: 'A tarred hall with a loft over it that runs back further than the street does. A hand\'s length of every rope it ever laid is nailed up inside, thread to cable, and children are brought to it to learn their numbers.',
   bfor: 'By day the two crews set out from here to haul the great hawser over the harbour mouth. Once a month everybody in it runs out on the quay to see the luggers home.',
   size: [11, 7], vsize: [10, 6], use: {st: [2, 2], tall: 1.05, wide: 1, chim: 2, sign: 'rope', banner: 1}, hours: [5, 24], role: ['ropemaker', 'crew caller'], group: 'smith', kit: 'craft'};
@@ -307,7 +307,7 @@ export const SOUND_PRIZE_HOW = Object.fromEntries(PRIZES.map(p => [p.id, p.how])
 /* what the buildings' sheets say besides (sim/newplaces.js newLines) */
 export function soundLines(g, svc){ const R = pu(g), out = [], say = (text, tip, col = 'faint') => out.push({text, col, tip: 'sig:' + tip});
   if (svc === 'longroom'){ say(lowWords(g), 'hm-pilots'); say(`Under the candle tonight: ${lotTonight(g)[0]}.`, 'hm-candle'); }
-  if (svc === 'ropehouse'){ const T = haulToday(g), B = firstHome(g); say(`${T.strong[0].replace(/^the/, 'The')} have the best of it today, and ${T.weak[0]} are looking for arms.`, 'hm-hawser'); out.push({text: `First home on the last Lugger Day: ${B[0]}, ${B[1]}.`, col: 'faint', tip: 'feast:luggerday'}); }
+  if (svc === 'ropehall'){ const T = haulToday(g), B = firstHome(g); say(`${T.strong[0].replace(/^the/, 'The')} have the best of it today, and ${T.weak[0]} are looking for arms.`, 'hm-hawser'); out.push({text: `First home on the last Lugger Day: ${B[0]}, ${B[1]}.`, col: 'faint', tip: 'feast:luggerday'}); }
   if (svc === 'savedhouse'){ const W = wreckToday(g), S = R.saved; say(W && !(S && S.day === dayOf(g)) ? `There is somebody on the bar today: ${W[1]}, off ${W[0]}.` : 'Nobody is on the bar today.', 'ms-lifeboat', W ? 'gold' : 'faint'); if (S && S.n) say(`Last on the roll: ${S.list[S.list.length - 1]}.`, 'ms-lifeboat', 'gold'); }
   if (svc === 'twohalls'){ const D = duneOf(g); say(D.full ? 'The dune has stopped, and the first church is out from under it.' : D.n > 1 ? `The dune is slowing: ${D.n} days of planting given by the Company.` : D.n ? 'The dune is slowing: one day of planting given by the Company.' : 'The dune is still coming. It is four gardens away.', 'ms-marram', D.n ? 'gold' : 'faint'); }
   if (svc === 'cocklehouse' || svc === 'guidehouse') say(lowWords(g), svc === 'guidehouse' ? 'ce-brobs' : 'cw-race');
