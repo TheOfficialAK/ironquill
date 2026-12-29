@@ -14,8 +14,8 @@ export const MERES_MORE = {
   /* Alderstand */
   px_postsound: {g: 'set', foot: [2, 2], turns: 0, cm: [170, 270], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['tap', .5, 'a post knocked on, and listened to', {by: 'sounder', folk: true}]},
   px_floatstall: {g: 'decor', afloat: true, foot: [4, 2], turns: 0, cm: [120, 250], front: [0, 'free'], zones: W, exempt: 'a market stall with a boat under it'},
-  px_postpunt: {g: 'decor', afloat: true, foot: [4, 1], turns: 0, cm: [60, 190], front: [0, 'free'], solo: true, zones: Z, exempt: 'the post punt, its letters in a dry box'},
-  px_churchboat: {g: 'decor', afloat: true, foot: [6, 2], turns: 0, cm: [60, 150], front: [0, 'free'], solo: true, zones: W, exempt: 'a church boat, forty to the oars'},
+  px_postpunt: {g: 'decor', afloat: true, foot: [4, 1], turns: 4, cm: [60, 190], front: [0, 'free'], solo: true, zones: Z, exempt: 'the post punt, its letters in a dry box'},
+  px_churchboat: {g: 'decor', afloat: true, foot: [6, 2], turns: 4, cm: [60, 150], front: [0, 'free'], solo: true, zones: W, exempt: 'a church boat, forty to the oars'},
   px_oarrack: {g: 'set', foot: [3, 1], turns: 4, cm: [240, 390], front: [0, 'free'], solo: true, zones: W, exempt: 'long oars in pairs, each with its rower\'s mark'},
   px_ducks: {g: 'decor', afloat: true, foot: [2, 1], turns: 0, cm: [25, 60], front: [0, 'free'], zones: W, exempt: 'ducks, going somewhere else'},
   px_reedbed: {g: 'nature', afloat: true, foot: [2, 1], turns: 0, cm: [120, 235], front: [0, 'free'], zones: W},
@@ -25,7 +25,7 @@ export const MERES_MORE = {
   px_logheap: {g: 'decor', afloat: true, foot: [4, 2], turns: 0, cm: [45, 185], front: [0, 'free'], zones: W, exempt: 'logs afloat, come up one on another'},
   px_logpile: {g: 'decor', foot: [3, 2], turns: 4, cm: [95, 190], front: [0, 'free'], zones: W, exempt: 'pine trunks stacked and chocked, each end with its owner\'s mark'},
   px_bigsaw: {g: 'set', foot: [5, 2], turns: 0, cm: [300, 435], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 3}, use: ['haul', .5, 'a trunk run up to the great saw', {by: 'sawyer', folk: true}]},
-  px_raftbuild: {g: 'set', foot: [6, 4], turns: 0, cm: [130, 330], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4}, use: ['hammer', .3, 'a raft pinned and lashed for the sea', {by: 'raftsman', folk: true}]},
+  px_raftbuild: {g: 'set', foot: [6, 4], turns: 0, afloat: true, cm: [130, 330], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4}, use: ['hammer', .3, 'a raft pinned and lashed for the sea', {by: 'raftsman', folk: true}]},
   /* Haulover */
   px_haulcradle: {g: 'set', foot: [6, 3], turns: 0, cm: [190, 350], front: [0, 'free'], solo: true, zones: W, life: {use: 'work', n: 2}, use: ['wipe', .5, 'a boat looked over on its cradle', {by: 'cradleman', folk: true}]},
   px_boweyes: {g: 'set', foot: [2, 2], turns: 0, cm: [150, 260], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 1}, use: ['wipe', .6, 'an eye painted on a bow', {by: 'eye painter', folk: true}]},

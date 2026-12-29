@@ -9,24 +9,25 @@ import { art } from './propart.js';
 import { T } from '../sim/dungeon.js';
 
 /* a painted piece laid at (x, y), moving: its still shadow first */
-const pic = (g, type, v, sx, sy, dz = 0) => { const A = art(type, v); if (A.sh) g.drawImage(A.sh.cv, Math.round(sx + A.sh.ox), Math.round(sy + A.sh.oy)); g.drawImage(A.cv, Math.round(sx + A.ox), Math.round(sy + A.oy + dz)); };
+export const pic = (g, type, v, sx, sy, dz = 0) => { const A = art(type, v); if (A.sh) g.drawImage(A.sh.cv, Math.round(sx + A.sh.ox), Math.round(sy + A.sh.oy)); g.drawImage(A.cv, Math.round(sx + A.ox), Math.round(sy + A.oy + dz)); };
 /* a rope from hand to hand, sagging: a dark edge and a pale strand */
-const rope = (x0, y0, z0, x1, y1, z1, sag, w = 1) => { const mx = (x0 + x1)/2, my = (y0 + y1)/2; return {x: mx, y: my, dk: .7, draw: (g, sx, sy) => { const P = (x, y, z) => [sx + ((x - mx) - (y - my))*16, sy + ((x - mx) + (y - my))*8 - z], a = P(x0, y0, z0), b = P(x1, y1, z1), n = Math.max(6, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))/2));
+export const rope = (x0, y0, z0, x1, y1, z1, sag, w = 1) => { const mx = (x0 + x1)/2, my = (y0 + y1)/2; return {x: mx, y: my, dk: .7, draw: (g, sx, sy) => { const P = (x, y, z) => [sx + ((x - mx) - (y - my))*16, sy + ((x - mx) + (y - my))*8 - z], a = P(x0, y0, z0), b = P(x1, y1, z1), n = Math.max(6, Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]))/2));
   for (const [dy, c] of [[1, '#4a3826'], [0, '#c0a070']]){ g.fillStyle = c; for (let i = 0; i <= n; i++){ const t = i/n; g.fillRect(Math.round(a[0] + (b[0] - a[0])*t), Math.round(a[1] + (b[1] - a[1])*t + Math.sin(t*Math.PI)*sag) + dy*w, 2, w); } } }}; };
 /* a horn or a bird, heard: rings of short strokes going out from it */
-const rings = (g, x, y, k, c) => { for (let i = 0; i < 3; i++){ const t = k*1.3 - i*.25; if (t <= 0 || t >= 1) continue; const r = 5 + t*22; g.fillStyle = `rgba(${c},${((1 - t)*.7).toFixed(2)})`; g.beginPath(); for (let j = -3; j <= 3; j++) for (const s of [-1, 1]) g.rect(Math.round(x + s*Math.cos(j*.24)*r), Math.round(y + Math.sin(j*.24)*r*.8), 2, 1); g.fill(); } };      /* (drawlint: three rings, a path each) */
-const steam = (g, x, y, now, n, ph = 0) => { for (let i = 0; i < n; i++){ const t = (now*.14 + i/n + ph) % 1; g.fillStyle = `rgba(236,240,238,${((1 - t)*.34*Math.min(1, t*5)).toFixed(2)})`; g.beginPath(); g.arc(x + Math.sin(now*.7 + i*2.1)*5*t + t*9, y - t*42, 3 + t*7, 0, 7); g.fill(); } };      /* (drawlint: a few puffs, each at its own fade) */
+export const rings = (g, x, y, k, c) => { for (let i = 0; i < 3; i++){ const t = k*1.3 - i*.25; if (t <= 0 || t >= 1) continue; const r = 5 + t*22; g.fillStyle = `rgba(${c},${((1 - t)*.7).toFixed(2)})`; g.beginPath(); for (let j = -3; j <= 3; j++) for (const s of [-1, 1]) g.rect(Math.round(x + s*Math.cos(j*.24)*r), Math.round(y + Math.sin(j*.24)*r*.8), 2, 1); g.fill(); } };      /* (drawlint: three rings, a path each) */
+export const steam = (g, x, y, now, n, ph = 0) => { for (let i = 0; i < n; i++){ const t = (now*.14 + i/n + ph) % 1; g.fillStyle = `rgba(236,240,238,${((1 - t)*.34*Math.min(1, t*5)).toFixed(2)})`; g.beginPath(); g.arc(x + Math.sin(now*.7 + i*2.1)*5*t + t*9, y - t*42, 3 + t*7, 0, 7); g.fill(); } };      /* (drawlint: a few puffs, each at its own fade) */
+
+export const mk = (S, A, look, from, out) => { const w = S.spawn(A, look, from.slice(), {extra: true}); w.exit = (out || from).slice(); return w; };
+/* a figure put exactly where the work has them this moment */
+export const put = (S, w, x, y, work) => { w.path = null; w.goal = null; const dx = x - w.x, dy = y - w.y; if (Math.abs(dx - dy) > .004) w.facing = dx - dy >= 0 ? 1 : -1; w.x = w.px = x; w.y = w.py = y; if (work !== undefined) w.anim.work = work; S.moved.add(w); };
+export const base = (S, A, x, y, k) => { const D = S.c.L.downs, ok = D && D.k === k; A.crowd = []; A.focus = ok ? D.walk[0].slice() : [x, y]; return ok ? D.walk : null; };
+export const wetAt = (S, x, y) => { const d = S.c.L.d, X = Math.floor(x), Y = Math.floor(y); return X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[Y*d.W + X] === T.WATER; };
+export const done = (A, c, talk) => { A.talk = talk; A.centre = c.slice(); A.ready = true; };
 
 export function soundBatch(CROWD, K){
   const { gather, inside, doorOf, pick, holdLantern, holdHammer, holdSack, holdStick, holdFiddle } = K;
-  const mk = (S, A, look, from, out) => { const w = S.spawn(A, look, from.slice(), {extra: true}); w.exit = (out || from).slice(); return w; };
-  /* a figure put exactly where the work has them this moment */
-  const put = (S, w, x, y, work) => { w.path = null; w.goal = null; const dx = x - w.x, dy = y - w.y; if (Math.abs(dx - dy) > .004) w.facing = dx - dy >= 0 ? 1 : -1; w.x = w.px = x; w.y = w.py = y; if (work !== undefined) w.anim.work = work; S.moved.add(w); };
-  const base = (S, A, x, y, k) => { const D = S.c.L.downs, ok = D && D.k === k; A.crowd = []; A.focus = ok ? D.walk[0].slice() : [x, y]; return ok ? D.walk : null; };
   const plain = (S, A, x, y, n) => { A.focus = [x, y]; gather(S, A, n, x, y, 1.8, null); A.centre = [x, y]; A.ready = true; };
-  const wetAt = (S, x, y) => { const d = S.c.L.d, X = Math.floor(x), Y = Math.floor(y); return X >= 0 && Y >= 0 && X < d.W && Y < d.H && d.tiles[Y*d.W + X] === T.WATER; };
   const shoreX = (S, x, y) => { let X = Math.floor(x); while (X < S.c.L.d.W && !wetAt(S, X, y)) X++; return X; };
-  const done = (A, c, talk) => { A.talk = talk; A.centre = c.slice(); A.ready = true; };
   /* of the edges of the staging, the one with the longest open water before it, no house standing in front of it and a
      reed spire not too far off; `c` a few paces in from it, towards the spire */
   const openWater = (S, W) => { let best = null, bs = -1e9; const d = S.c.L.d; for (let y = 3; y < d.H - 3; y += 2) for (let x = 3; x < d.W - 3; x += 2){ if (!S.free(x + .5, y + .5) || !S.outdoor(x + .5, y + .5)) continue; const q = K.nearWater(S, x + .5, y + .5, 2), run = q && K.waterRun(S, x + .5, y + .5, 2); if (!run || run.n < 5) continue; let far = 1e9, spire = W[0]; for (const w of W){ const k = Math.hypot(w[0] - x, w[1] - y); if (k < far){ far = k; spire = w; } }
