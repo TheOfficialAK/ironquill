@@ -30,7 +30,7 @@ async function land(){
 
 export async function data(){
   const out = [], S = await imp(AT), L = await land(), {R, W, RL} = L, TI = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), CU = await imp('src/sim/curios.js');
-  const RU = await imp('src/world/rules.js'), fs = await import('fs'), art = fs.readFileSync(new URL('../../src/view/realmart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/soundart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/downsightart.js', import.meta.url), 'utf8'), NL = await imp('src/sim/newlands.js'), TOWNS = (await imp('src/world/towns.js')).TOWNS, PL = await imp('src/sim/places.js'), LG = await imp('src/sim/legends.js');
+  const RU = await imp('src/world/rules.js'), fs = await import('fs'), art = fs.readFileSync(new URL('../../src/view/realmart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/soundart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/meresart.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../../src/view/downsightart.js', import.meta.url), 'utf8'), NL = await imp('src/sim/newlands.js'), TOWNS = (await imp('src/world/towns.js')).TOWNS, PL = await imp('src/sim/places.js'), LG = await imp('src/sim/legends.js');
   if (!HB.HANDBOOK.some(p => p.id === 'sights')) out.push(F('error', 'handbook', 'The handbook has no page on sights and hamlets.', 'src/view/handbook.js'));
   { const t = TI.tipOf('sights'); if (!t || !t.how || HB.pageFor('sights') !== 'sights') out.push(F('error', 'tips', 'The tip on sights is missing, has no HOW or no handbook page.', AT)); }
   const ids = new Set();
@@ -117,9 +117,11 @@ async function plan(S0){
   const downs = [['yewhanger', 'whitehanger'], ['limekilns', 'bournehead'], ['giantsbed', 'smugstair'], ['smugstair', 'giantsbed'], ['deneholes', 'mootkings'], ['town', 'chalkminster'], ['undercliff', 'longman'], ['starfall', 'whitepriory'], ['whitehanger', 'yewhanger'], ['bournehead', 'limekilns'], ['mootkings', 'deneholes'], ['longman', 'undercliff'], ['whitepriory', 'starfall'], ['chalkminster', 'town']];
   // the Grey Sound's (sim/soundsights.js), its land open
   const sound = [['saltbelfry', 'cocklestair'], ['falselight', 'lazaret'], ['undertown', 'admiraltymound'], ['oystercrypt', 'undertow'], ['curlewsend', 'sunkcauseway'], ['fortystaithes', 'heronry'], ['breakersyard', 'inkcaves'], ['stormhouse', 'inkcaves'], ['excise', 'ninesluices'], ['bondstore', 'lanternfen'], ['lampstown', 'patience'], ['panhouses', 'whitegalleries']];
-  return {S, R, C, TR, G, pairs, downs, sound}; }
+  // the Hundred Meres' (sim/meressights.js), its land open
+  const meres = [['halfsteeple', 'merrinminster'], ['haulover', 'alderstand'], ['tarhallow', 'tarcellars'], ['boomgate', 'timbertoll'], ['alderstand', 'chimneystair'], ['salmonstair', 'potash'], ['alderstand', 'ringedhouse'], ['halfsteeple', 'standingwood'], ['halfsteeple', 'divershouse'], ['tarhallow', 'kingfisher'], ['sevenhermits', 'lowmerrin'], ['alderstand', 'pikeshouse']];
+  return {S, R, C, TR, G, pairs, downs, sound, meres}; }
 export async function sim(){
-  const out = [], {S, R, C, TR, G, pairs, downs, sound} = await plan(), {syncDyn} = await imp('src/sim/changes.js'); let n = 0, stops = 0; const by = {};
+  const out = [], {S, R, C, TR, G, pairs, downs, sound, meres} = await plan(), {syncDyn} = await imp('src/sim/changes.js'); let n = 0, stops = 0; const by = {};
   for (const seed of [4100, 6100, 7300]){ const g = G.newGuild(); g.realm.seed = seed; g.realm.feed = g.realm.feed || [];
     const J = []; for (let k = 0; k < 160; k++){ const [a, b] = pairs[k % pairs.length]; J.push([a, b, {}, (9 + k*29)*R.HOUR + Math.floor(k/pairs.length)*3*R.DAY]); }
     const A = audit(S, R, C, TR, g, J, `seed ${seed}`); out.push(...A.out); n += A.seen.n; stops += A.seen.stops; for (const [k, v] of Object.entries(A.seen.by)) by[k] = (by[k] || 0) + v;
@@ -130,6 +132,8 @@ export async function sim(){
       const E = audit(S, R, C, TR, g1, JD, `seed ${seed}, the Downs`); out.push(...E.out); for (const [k, v] of Object.entries(E.seen.by)) by[k] = (by[k] || 0) + v; }
     { const g1 = G.newGuild(); g1.realm.seed = seed; g1.realm.rank = 'D'; g1.realm.feed = []; syncDyn(g1); const JS = []; for (let k = 0; k < 48; k++){ const [a, b] = sound[k % sound.length]; JS.push([...(k/sound.length & 1 ? [b, a] : [a, b]), {}, (9 + k*29)*R.HOUR + Math.floor(k/sound.length)*3*R.DAY]); }
       const E = audit(S, R, C, TR, g1, JS, `seed ${seed}, the Sound`); out.push(...E.out); for (const [k, v] of Object.entries(E.seen.by)) by[k] = (by[k] || 0) + v; }
+    { const g1 = G.newGuild(); g1.realm.seed = seed; g1.realm.rank = 'C'; g1.realm.feed = []; syncDyn(g1); const JS = []; for (let k = 0; k < 48; k++){ const [a, b] = meres[k % meres.length]; JS.push([...(k/meres.length & 1 ? [b, a] : [a, b]), {}, (9 + k*29)*R.HOUR + Math.floor(k/meres.length)*3*R.DAY]); }
+      const E = audit(S, R, C, TR, g1, JS, `seed ${seed}, the Meres`); out.push(...E.out); for (const [k, v] of Object.entries(E.seen.by)) by[k] = (by[k] || 0) + v; }
     // never: your pick, the healers, the wounded with it, a threatened hall, a gravely wounded member
     const g2 = G.newGuild(); g2.realm.seed = seed; g2.realm.feed = []; const nm = Object.keys(g2.heroes)[0], NO = [];
     for (let k = 0; k < 60; k++){ const [a, b] = pairs[k % pairs.length]; NO.push([a, b, [{pick: true}, {mend: true}, {carry: [nm]}][k % 3], (9 + k*31)*R.HOUR]); }
@@ -158,7 +162,7 @@ export async function asks(bent){
   for (const s of S.SIGHTS.filter(s => s.asks || s.scene)){ const X = SC.SIGHT_SCENES[s.scene]; if (!X || !MP.SIGHT_MAPS[X.map] || !SC.SIGHT_SCENE_TITLES[s.scene]){ bad(`${s.name} has no place of its own to be seen in.`); continue; }
     for (const b of ['look', ...(s.explore ? ['den'] : []), ...(s.asks || []).map(A => A.k)]) if (!X.branches.includes(b) || !X.beats[b]) bad(`${s.name}: nothing is played there for "${b}".`);
     for (const b of X.branches) for (const w of X.npcs ? X.npcs({branch: b, grade: 3, level: 30, seed: 11}) : []) if (!META[w.look]) bad(`${s.name}: ${w.name} is drawn by ${w.look}, which the art has not got, so nobody is seen there.`);
-    if (s.land === 'sound'){ const d = MP.SIGHT_MAPS[X.map](11), W = d.W, flat = (d.fk || []).findIndex((k, i) => k === 2 && d.tiles[i] === 1 && [1, -1, W, -W].some(j => d.tiles[i + j] === 2) && !(d.over && d.over.at(i % W, i/W | 0))); if (flat >= 0) bad(`${s.name}: boards lie flat on the water at ${flat % W},${flat/W | 0}, with no piles under them (view/overwater.js).`); }
+    if (s.land === 'sound' || s.land === 'meres'){ const d = MP.SIGHT_MAPS[X.map](11), W = d.W, flat = (d.fk || []).findIndex((k, i) => k === 2 && d.tiles[i] === 1 && [1, -1, W, -W].some(j => d.tiles[i + j] === 2) && !(d.over && d.over.at(i % W, i/W | 0))); if (flat >= 0) bad(`${s.name}: boards lie flat on the water at ${flat % W},${flat/W | 0}, with no piles under them (view/overwater.js).`); }
     if (!(s.asks || []).some(A => A.again)) bad(`${s.name}: no ask of it comes round again.`);
     for (const A of s.asks || []){ for (const f of ['k', 'who', 'short', 'text', 'say', 'went', 'done']) if (!A[f] || /undefined|TODO/.test(A[f])) bad(`${s.name}: the ask ${A.k} has no ${f}.`); if (!A.by || A.by.length !== 2) bad(`${s.name}: nobody asks (${A.k}).`);
       const g = A.gift || {}, w = g.way && R.siteById(g.way); if (!g.way && !g.boon) bad(`${s.name}: the ask ${A.k} brings nothing.`); if (g.way && (!w || (w.late && !(w.land && w.land === s.land)) || !g.name)) bad(`${s.name}: the way of ${A.k} leads nowhere the guild has heard of.`); if (g.boon && !K.BOONS[g.boon]) bad(`${s.name}: ${A.k} gives a help that is not one (${g.boon}).`); } }

@@ -115,17 +115,17 @@ export const MERES_SIGHTS = [
         say: 'Can you count to four? Then you can row. Sit where I put you, look at the back in front, and do not stop when it hurts. We are going to be first if I have to get out and push.', who: 'The stroke of St Alder\'s boat', short: 'a church boat is short of oars', went: 'The Company rowed St Alder\'s to a christening.', done: 'The baby was called after the one of them who had caught the fewest crabs. The boatmen let them copy the church chart, which has every current in the Meres on it.', gift: {boon: 'chart'}}])
 ];
 export const MERES_KEEPS = [
-  ['mg_slate', 'A slate from the Half Church', 'sights', 'halfsteeple', ['sight'], 'stone', ['#4a5a6a', '#8a9aa0'], 'It came off in the wind, and floated. Slates do not float. It has been told so.'],
+  ['mg_slate', 'A slate from the Half Church', 'sights', 'halfsteeple', ['sight'], 'roofslate', ['#4a5a6a', '#8a9aa0'], 'It came off in the wind, and floated. Slates do not float. It has been told so.'],
   ['mg_boatnail', 'A nail from the Boat That Stopped', 'sights', 'haulover', ['sight'], 'nail', ['#8a6a4a', '#5a6a4a'], 'Copper, and green on the side that faces the sea, such as it is.'],
   ['mg_charcoal', 'A stick of charcoal from the ninth night', 'sights', 'tarhallow', ['sight'], 'clinker', ['#22201e', '#4a4440'], 'It rings if you flick it. You can still see that it was a pine root, and which way it was going.'],
-  ['mg_loghook', 'The point of a log hook', 'sights', 'boomgate', ['sight'], 'nail', ['#9aa0a8', '#6a4a30'], 'Found in the key log at Crook Narrows, where it had been left by somebody who was in a hurry to be elsewhere.'],
-  ['mg_otterlead', 'An otter\'s lead', 'sights', 'alderstand', ['sight'], 'cord', ['#a8703a', '#e0cfa0'], 'Plaited red leather, chewed through very neatly at one end. The other end says "Duchess".'],
+  ['mg_loghook', 'The point of a log hook', 'sights', 'boomgate', ['sight'], 'hookpoint', ['#9aa0a8', '#6a4a30'], 'Found in the key log at Crook Narrows, where it had been left by somebody who was in a hurry to be elsewhere.'],
+  ['mg_otterlead', 'An otter\'s lead', 'sights', 'alderstand', ['sight'], 'plaitlead', ['#a8703a', '#e0cfa0'], 'Plaited red leather, chewed through very neatly at one end. The other end says "Duchess".'],
   ['mg_echoshell', 'A stone from Shouting Rock', 'sights', 'tarhallow', ['sight'], 'stone', ['#7a7e84', '#b8bcc0'], 'Say something to it. Nothing happens. Say it again. It was listening the whole time.'],
-  ['mg_marrowseed', 'Nine marrow seeds in a twist of paper', 'sights', 'alderstand', ['sight'], 'card', ['#e0d4a8', '#5a7a3a'], 'On the paper it says: plant in weed, stake well, do not turn your back.'],
+  ['mg_marrowseed', 'Nine marrow seeds in a twist of paper', 'sights', 'alderstand', ['sight'], 'seedtwist', ['#e0d4a8', '#5a7a3a'], 'On the paper it says: plant in weed, stake well, do not turn your back.'],
   ['mg_pinechip', 'A chip from the Name Pines', 'sights', 'halfsteeple', ['sight'], 'stone', ['#c89a5c', '#7a5230'], 'With part of a letter on it. It was lying at the foot of the tree and it had been a mistake, says the carver, and she had been glad.'],
   ['mg_ospreyquill', 'An osprey\'s quill', 'sights', 'halfsteeple', ['sight'], 'feather', ['#4a3c30', '#e8e0d0'], 'Brown and white and very stiff. It was given. It would be truer to say that it arrived.'],
-  ['mg_birchswitch', 'A bath switch', 'sights', 'tarhallow', ['sight'], 'cord', ['#8a9a5a', '#c8b088'], 'Birch twigs tied with bark, a little tired. It smells of smoke and summer and of having been told off.'],
-  ['mg_mereapple', 'A pip from the Drowned Orchard', 'sights', 'halfsteeple', ['sight'], 'stone', ['#5a3a24', '#a8c0a0'], 'It will not grow in earth. Everybody has tried. It is thought to be homesick.'],
+  ['mg_birchswitch', 'A bath switch', 'sights', 'tarhallow', ['sight'], 'birchrods', ['#8a9a5a', '#c8b088'], 'Birch twigs tied with bark, a little tired. It smells of smoke and summer and of having been told off.'],
+  ['mg_mereapple', 'A pip from the Drowned Orchard', 'sights', 'halfsteeple', ['sight'], 'appleseed', ['#5a3a24', '#a8c0a0'], 'It will not grow in earth. Everybody has tried. It is thought to be homesick.'],
   ['mg_thole', 'A thole pin', 'sights', 'alderstand', ['sight'], 'nail', ['#b8945c', '#6a4e30'], 'The peg an oar leans on. It has a groove in it from about eleven thousand hymns.']
 ];
 export const MERES_KEEP_HOW = {

@@ -6,7 +6,8 @@
 //           two towns, three villages, at least 24 dungeons, eight sights, two things to do in every place
 //   ground  an open land lies clear whatever the realm's seed: none of its places, dungeons, sights or roads under a
 //           neighbour's cloud or in its country, and hardly any of it far from anything (today's land: 28 in a hundred)
-//   sound   the same of the Grey Sound, the second of them, from rank D (landData asks both the same questions)
+//   sound   the same of the Grey Sound, the second of them, from rank D (landData asks them all the same questions)
+//   meres   the same of the Hundred Meres, the third, from rank C
 // Run through tools/police.mjs. Canaries: a land open too soon, a master's name used twice, a guild founded strong; a land half built, a sight under cloud, a bare country.
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../src/' + p, import.meta.url)), AREA = 'the White Downs', WALK = 104.5;      // (map pixels an hour's walk covers)
@@ -35,8 +36,9 @@ export async function ground(){ const { stubCanvas } = await import('./lush191st
   return out; }
 /* what each land is asked about: its data, the rank before and the rank it opens at, how much it must hold */
 const LAND = {downs: {name: 'the Downs', at: 'src/sim/downs.js', before: 'F', rank: 'E', file: 'sim/downs.js', sigs: 'sim/downsigs.js', k: 'DOWNS', feast: 'flockfair', sights: 8, pick: S => [S.QUARRELS, S.DOWNS_SIGS]},
-  sound: {name: 'the Sound', at: 'src/sim/sound.js', before: 'E', rank: 'D', file: 'sim/sound.js', sigs: 'sim/soundsigs.js', k: 'SOUND', feast: 'luggerday', sights: 12, pick: S => [S.SOUND_QUARRELS, S.SOUND_SIGS]}};
-export const data = () => landData('downs'), sound = () => landData('sound');
+  sound: {name: 'the Sound', at: 'src/sim/sound.js', before: 'E', rank: 'D', file: 'sim/sound.js', sigs: 'sim/soundsigs.js', k: 'SOUND', feast: 'luggerday', sights: 12, pick: S => [S.SOUND_QUARRELS, S.SOUND_SIGS]},
+  meres: {name: 'the Meres', at: 'src/sim/meres.js', before: 'D', rank: 'C', file: 'sim/meres.js', sigs: 'sim/meressigs.js', k: 'MERES', feast: 'longrow', sights: 12, pick: S => [S.MERES_QUARRELS, S.MERES_SIGS]}};
+export const data = () => landData('downs'), sound = () => landData('sound'), meres = () => landData('meres');
 async function landData(land){ const K = LAND[land], AREA = LAND[land].name, D0 = await imp(K.file), D = {PLACES: D0[K.k + '_PLACES'], ROWS: D0[K.k + '_ROWS'], SET: D0[K.k + '_SET']}, DS = await imp('sim/downs.js'), G = await imp('sim/guild.js'), C = await imp('sim/changes.js'), W = await imp('sim/world.js'), R = await imp('sim/realm.js'), M = await imp('sim/monsters.js'), LR = await imp('sim/landrivals.js'), RV = await imp('sim/rivals.js');
   const out = [], bad = (t, at) => out.push(F('error', AREA, t, at || K.at)), o = {early: [], missing: [], masters: [], guilds: []}, ids = D.PLACES.map(p => p.id), sites = D.ROWS.map(q => q[0]);
   const at = rank => { const g = G.newGuild(4100); g.realm.rank = rank; if (!(g.realm.rivals && g.realm.rivals.list)) RV.freshRivals(g.realm); C.syncDyn(g); return g; }, up = id => W.PLACES.some(p => p.id === id);

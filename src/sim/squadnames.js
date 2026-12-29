@@ -44,6 +44,7 @@ const RAW = [
   ['glory', 'wanting it all sung about', 'Carve Our Names=|Remember Us=|Statue Pending|Worth a Song|Names in Stone|Write This Down|Crown or Coffin|Trophy Season|Legend Enough|Bigger Monsters|Bards Take Note'],
   ['superstitious', 'never walking under a ladder', 'Knock on Oak|Touch Iron|Salt the Step|Bad Penny|Cracked Mirror|Ill Wind|The Odd Number|Left Boot First|Unlucky for You|Black Cat Crossing|Spit and Turn'],
   /* where they come from */
+  ['mere', 'the lakes they come from', 'Black Water|Rough Bark|Wet Boots|The Long Portage|Pike\'s Supper|Tar and Feathers|Widowmaker Pines|Thin Ice|Ripsaw|Uphill Both Ways|Log Jam|Loon and Thunder'],
   ['sea', 'the coast they come from', 'High Tide|Salt in the Wound|Storm Petrels|Deep Water|Drowned Men Walk|Rope and Tar|Ninth Wave|Barnacle Kings|Against the Tide|Ship\'s Biscuit|Mutiny Weather|Gull and Gallows'],
   ['fen', 'the fens they come from', 'Eel Weather|Mist and Malice|Black Water|Bog Standard|Knee Deep|Marsh Lights|Sunken Bells|Leech Season|Rushes and Ruin|Slow Water Kills|Croak'],
   ['mine', 'the mines and forges they come from', 'Clinker and Coal|Canary First|Deep Shift|Hot Iron|Soot and Sinew|Furnace Kin+|Pick and Shovel|Bellows Choir|Firedamp|Rockfall|Ore Else|Ember Breakfast'],
@@ -92,7 +93,7 @@ export const mid = n => String(n || '').replace(/^The /, 'the ');
 /* ---------------------------------------------------------------- which name */
 const SMALL = new Set('a an the and of or in on at by for to it us you your our no not one is this that we if up out off as so all with from me my be was what who than'.split(' '));
 export const mainWords = n => String(n).toLowerCase().replace(/'s\b/g, '').split(/[^a-z]+/).filter(w => w && !SMALL.has(w)).map(w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w.replace(/s$/, ''));
-const LAND = {Saltmere: 'sea', Gullhaven: 'sea', Fenwick: 'fen', Reedmarsh: 'fen', Cinderhold: 'mine', Millbrook: 'farm', Thornby: 'farm', Ashby: 'farm', Highmoor: 'city', Greywater: 'city'};
+const LAND = {Alderstand: 'mere', Boomgate: 'mere', Haulover: 'mere', Halfsteeple: 'mere', Tarhallow: 'mere', Saltmere: 'sea', Gullhaven: 'sea', Fenwick: 'fen', Reedmarsh: 'fen', Cinderhold: 'mine', Millbrook: 'farm', Thornby: 'farm', Ashby: 'farm', Highmoor: 'city', Greywater: 'city'};
 const homeOf = (h, n) => { const t = pastOf({name: n, cls: h.cls}).home, k = Object.keys(LAND).find(p => t.includes(p)); return k ? LAND[k] : null; };
 /* what is true of a squad: [group, weight] */
 export function fitsOf(g, q){
