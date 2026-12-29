@@ -155,6 +155,119 @@ home: We used to dare each other to run through here. / a: And did you? / home: 
 a: Put the stone back straight. / b: It was crooked before. / a: That's no reason.
 hurt: Was that everybody? / a: That's everybody who was getting up. / hurt: Then I'm lying down.
 cleric: Say their names, if you can read them. / a: This one's just "Wife of". / cleric: Then say that. And say sorry about it.
+# kellwood.empty
+a: His bed's made. / b: Cold? / a: Cold. The cup's washed and put upside down to dry. / b: So he meant to come back.
+ranger: Hens don't wander from a full dish. / a: It's empty. / ranger: Four days empty. They've had the bark off that log.
+Wren: Listen. / a: I can't hear anything. / Wren: The tall grey hen. She keeps going to the spring and coming away. / a: Hens do that. / Wren: Not past water, they don't.
+cleric: There's a pot of something here for a chest. Coltsfoot. / a: He was ill? / cleric: He was looking after it. Look in the bushes. Look low down.
+home: We used to dare each other to touch his door. / a: And did you? / home: Once. He'd left a plate of apples on the step. He knew it was dare day.
+Brann: Amery! / Brann: ... / Brann: Nothing. Spread out again. Watch where you put your feet, the ground's soft.
+# kellwood.pit
+a: Did you hear that? Knocking. / b: It's under us. / a: Get off the soft bit. Get off it, slowly. / b: I'm moving. I am moving very slowly.
+rogue: That edge has been cut. Under the turf, look. It's a proper edge. / a: A well? / rogue: Wells don't have a step.
+Brynja: Old man! Are you broken? / a: Give him time to answer. / Brynja: ... / Brynja: He says only his good trousers.
+paladin: Lie flat and pass me the end of something. / a: Rope? / paladin: Rope. And somebody sit on my legs. / b: How hard? / paladin: As if you meant it.
+mage: He's been knocking in the time of his bell. / a: What? / mage: Nine, a rest, and three. Four days, and he kept to the hours.
+# kellwood.hatch
+n: Four nights I sat on that stair with my back against a door. / a: What was behind it? / n: The people pushing on it. / a: ... / a: I'll put another board on.
+n: There's a road goes down from there. I heard their feet on it, all one way. / b: Which way? / n: From the gallows side. I dug my spring on top of them, poor souls.
+a: How did you eat? / n: I'd an egg in my pocket when I went through. / b: One egg? / n: It did not survive the journey. I had what there was of it.
+warlock: They hanged them at Thornby and carried them this way, where nobody'd see. / a: How do you know? / warlock: The third one still had his number round his neck.
+hurt: Is it always this wet in a wood? / a: That's not the wood. Sit on this and lift your arm. / hurt: Oh. I thought I'd leaned on the spring.
+a: Long planks this way, short ones across. / b: You've done this before. / a: My uncle had a cellar. / b: With dead men in it? / a: With turnips. It's the same hatch.
+# kellwood.ring
+n: Down in the village they'll be looking at the loaves now. / a: Will they hear it that far? / n: When the wind's kind. When it isn't, I ring it for the hens.
+Odrin: Why nine and three? / n: Nine was my wife's age when we met. Three's how long I took to speak to her. / Odrin: Three days? / n: Years.
+a: You could come down to Thornby for the winter. / n: I could. / a: But you won't. / n: There's a woman there would feed me till I died of it.
+bard: What note is that? / n: A cracked one. I bought it cheap. / bard: Don't ever mend it. / n: I'd not know how.
+a: Nell will have heard that. / b: She'll have dropped a tray. / a: I hope so. I'd like to think of it.
+berserker: Can I ring it? / n: Once. Not hard. / berserker: ... / berserker: That was not hard. / n: No. I see that. It'll stop swinging by supper.
+# kellwood.bread
+n: If that's from Nell Garrity I don't want it. / a: It's yesterday's. / n: It's warm. / a: It was a warm day yesterday. / n: ... / n: Put it on the shelf, then.
+n: You've brought an axe. / b: We were passing. / n: With an axe. / b: It's a wood. You'd look odd without one.
+cleric: How long have you had that cough? / n: What cough? / cleric: The one you're holding in. / n: I'm not holding anything. You've got between me and my stool.
+a: We'd like to cut a bit of wood. Where nobody would mind. / n: I'd mind. / a: Where you'd mind least. / n: The ash that's down. Past the hens. Mind the wren's nest.
+Wren: You've a hole in your roof. / n: It lets the smoke out. / Wren: The smoke goes out at the top. / n: It's got a choice, now.
+# kellwood.work
+n: Not like that. Bark side up. / b: Does it matter? / n: Ask it in February.
+a: Has he stopped watching us? / b: No. / a: Then carry one log at a time and look tired. / b: I don't have to look it.
+knight: Hand me up another turf. Green side out? / n: Green side out, till it falls in on itself. Then it's green side in and I sweep. / knight: How often? / n: You're the fourth roof.
+rogue: There's a tin of buttons up here, in the thatch. / a: Put it back. / rogue: I've put it back. They're all off one coat. / a: Then put it back and don't say so.
+home: My mother cuts wood like that. Swearing at every piece. / a: Does it help? / home: The wood's afraid of her. We all are.
+berserker: This one won't split. / n: That's elm. It won't ever. / berserker: ... / n: Well, I'll be hanged. / a: I'd not say that round here.
+# kellwood.supper
+n: There's not much in it. / a: There's an egg in it. / n: There's six eggs in it. The hens have been told you're company.
+a: What's the green? / n: Nettles. / b: I've got mine all down one arm, from fetching your logs. / n: Then you've met.
+Brynja: This is good. What do you call it? / n: Supper. / Brynja: What do you call it when it's better than this? / n: I couldn't tell you.
+n: I've only the four spoons. / a: We've got our own. / n: Good. It was going to be a long evening.
+paladin: Do you say anything, before? / n: I say thank you to the hens. / paladin: ... / paladin: Thank you, then. All of you. / n: The brown one's called Margery.
+# kellwood.story
+a: What did you do before you were a hermit? / n: I was a hangman's boy. / b: ... / n: I held the ladder. I was eleven. I'd have been twelve when I stopped.
+a: How many years have you been here? / n: I came for a week. / b: And? / n: It rained the first week, so I didn't count it.
+n: People come up and tell me things. They think I'll know what to do. / a: And do you? / n: I give them a job. By the time the peas are shelled they've told me the answer.
+mage: Don't you want for books? / n: I've got one. / mage: Which? / n: I couldn't tell you. The front's off it. There's a very good bit about a goat.
+cleric: Who sits with you, when you're ill? / n: Nell comes. She shouts at me from the gate. / cleric: That's not sitting. / n: It is when she does it.
+Brann: You could have a stone hut. We've men who'd build it. / n: What would I do in it? / Brann: Be dry. / n: I'm dry now. You've just seen to that.
+# kellwood.hens
+a: Is it a good time? / n: It's hen time. Stand still and they'll decide.
+a: Do they lay? / n: That one lays. That one thinks about it. The black one's here for the talk.
+ranger: You've a fox about. / n: I know him. He's old. We've an arrangement. / ranger: What does he get? / n: Told off, mostly.
+b: Which one's yours? / n: They'd say I was theirs. / b: ... / b: That white one's on my foot. / n: Then you're not going anywhere for a bit.
+# kellwood.sit
+a: Nobody's said anything for a while. / b: No. / a: It's nice, isn't it? / b: It was.
+n: You've come a long way to sit on a log. / a: It's a good log. / n: It is. I turned it, for you. The other side's wet.
+Odrin: I had a question for you. / n: Go on. / Odrin: It's gone. / n: They do, here. You can have it back at the gate.
+Brynja: At home the old ones went up the hill alone. / n: And did they like it? / Brynja: Nobody asked them. / n: You might ask, next time you're there.
+a: Do you get lonely? / n: At about four o'clock. / b: Every day? / n: It passes. I have my tea.
+# slaggiant.wait
+a: This heap's warm. / n: It's only been tipped a week. Don't lean on the orange bits. / a: I'm lying on the orange bits. / n: Well, now you know.
+n: My mother brought us out here on feast days. To say good day to him. / a: And did you? / n: You had to look up when you said it. She'd check.
+rogue: Somebody's swept that road. / a: It's the wind. / rogue: The wind doesn't go round the puddles.
+Wren: No crows on his left side. / a: There's two on the right. / Wren: Yes. So what's wrong with the left?
+b: My leg's gone to sleep. / a: Good. One of us should.
+Brynja: He looks like my gran's brother. / a: The one with the rake? / Brynja: All of him.
+# slaggiant.eyes
+n: Oh, no. Oh, I don't like that at all. / a: Three long. One short. / n: He's solid. He's solid! / a: Keep your voice down. He's telling somebody something.
+mage: That's not fire. It's too even. There's a shutter on it. / a: So there's a hand. / mage: There's an arm, at least. I'd look for the rest of it lower down.
+rogue: Long, long, long, short. Bring the cart. / a: You can read it? / rogue: I grew up near a harbour. I can read that one.
+a: Did it look at us? / b: It's a lump of slag. / a: That isn't what I asked. / b: ... / b: Yes. A bit.
+paladin: Look at the dust there, by his foot. It's moving. / a: Something's breathing out. / paladin: Something's opening.
+# slaggiant.heel
+n: There's a ladder up inside his leg. There's a ladder! / a: You said he was solid. / n: He is solid. He's got a ladder in him, that's all. / b: ... / n: Don't tell my brothers.
+rogue: Feel that? The air's coming up. / a: Smells like eggs. / rogue: Smells like brimstone. That passage doesn't stop at a cellar.
+a: Who builds a door in a giant's foot? / n: My grandfather. / a: You're sure? / n: That's his hinge. He always hung them backward. My gran's pantry was the same.
+b: There's a bed in here. And a kettle. / a: How long have they been living in him? / b: Long enough to put a shelf up.
+hurt: I'd like it known I was hit with a fire shovel. / a: Is it deep? / hurt: No. But it was a very small man.
+Odrin: So the eyes were windows all along. / n: They were bottles. He put the bottoms of two bottles in. / Odrin: Why? / n: He'd finished them.
+# slaggiant.under
+a: Don't stand there. / b: Why? / a: Look at the ground. / b: It's scorched. Oh. In drips.
+ranger: Four of them, or five. They click before they drop. / a: Click how? / ranger: ... / ranger: Like that.
+n: Nobody's fed that fire in thirty years. Something's got it going again. / a: From what? / n: From him. They eat the clinker. He'll be hollow by spring.
+Wren: They've come a long way for a chimney. / a: You're sorry for them. / Wren: I'm sorry for anything that finds somewhere warm. I'll still shoot.
+Brann: Under the arch, and stay off the line of his chest. / a: And if they all come down at once? / Brann: Then it'll be a warm day. Shields up.
+# slaggiant.coal
+n: Up his leg with it. Not that sack, that's dust. The big stuff. / a: How much does he take? / n: Eleven sacks. I've waited all my life to find that out.
+a: My hands will be black for a week. / n: Mine have been black since I was nine. You stop seeing it. / a: Does it come off? / n: On things. It comes off on things.
+berserker: Give me two. / a: You've got two. / berserker: Give me the other two.
+n: My gran lit him last. She'd come home singing and they'd know it was done. / b: What did she sing? / n: Nothing you could repeat.
+rogue: There's a bird's nest in his elbow. / n: Is it empty? / rogue: It's got half my sleeve in it, now. Yes. It's empty.
+# slaggiant.warm
+n: There. That's his face. That's what he looks like. / a: He looks pleased. / n: He's a kind man. I always said so. It's only that nobody ever kept him warm.
+a: You can see him from here to Ashby like that. / n: That's what he was for. You walked toward him when it blew ash. / b: And now? / n: Now they'll walk toward him again.
+Brynja: My back's warm. / a: ... / Brynja: I have not had a warm back since summer.
+cleric: Give me that hand. You've burnt it. / n: That? That's from the last fire but one. / cleric: And this one? / n: That's a letter K. Don't ask about that.
+a: Somebody's stopping. With the cart, look. / b: He's getting down. / a: He's only going to stand there. / b: Shove up, then. Let him in.
+home: My father carted this road. He'd tell us he was carrying the giant's dinner. / a: Did you believe him? / home: I used to put a crust in with it.
+# slaggiant.feet
+a: He's bigger than they said. / b: They always say bigger. / a: I know. That's what's worrying me.
+Odrin: Note the feet. Somebody understood weight. / a: They're lumps. / Odrin: They're lumps in the right place. You'd be surprised how few people manage it.
+rogue: Would you walk under him in the dark? / a: I'd go round. / rogue: Round's a mile. / a: Then I'd go round quickly.
+ranger: The crows have pulled wool off somebody's cart to line his hat with. / a: Is there a nest? / ranger: Two storeys.
+# slaggiant.hand
+n: You put a bit in his hand. Any bit. / a: What does it do? / n: Nothing. I did it going to my wedding. I did it coming back as well.
+n: The hand came off in a gale. We put it where he could see it. / a: You didn't mend it? / n: Three times. He doesn't want it. / b: ... / n: So now it's the plate.
+a: Who takes the coal away? / n: Whoever's short. / a: And nobody minds? / n: Why do you think we leave it?
+Brann: I've nothing on me but a crust. / n: He'll take a crust. The crows see to it. / Brann: Is that lucky? / n: It is for the crows.
 `;
 /* {sight: {moment: [[[who, words]...]...]}} */
 export const VISIT_TALK = {}; { let L = null;

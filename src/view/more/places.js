@@ -638,6 +638,71 @@ export function placesModels(MODELS, MAT, P){
   /* one pier of the nave arcade, broken off at its own height, the ivy up it and a drum of it gone over */
   MODELS.px_bredepier = (lk, sd) => { const n = 1 + Math.floor(H1(sd, 1, 1)*4), s = [box(.12, .12, 0, .88, .88, 4, 'stone'), box(.18, .18, 4, .82, .82, 6, 'pale', NL)]; let z = 6; for (let k = 0; k < n; k++){ const h = 8 + Math.round(H1(sd, k, 2)*2); s.push(cyl(.5 + (k ? (H1(sd, k, 3) - .5)*.04 : 0), .5, .3, z, z + h - .6, H1(sd, k, 4) > .6 ? 'stone' : 'pale'), cyl(.5, .5, .27, z + h - .6, z + h, 'grey', NL)); z += h; }
     s.push(ell(.42, .52, z, .2, .17, 2.6, 'pale', NL), ell(.62, .44, z - .4, .12, .14, 1.6, 'stone', NL), ell(.76, .66, 6, .14, .16, 2.4, 'moss', NN)); for (let k = 0; k < 3 + n; k++) s.push(ell(.5 + .27*Math.cos(k*1.1 + sd), .5 + .27*Math.abs(Math.sin(k*1.1 + sd)), 7 + k*4.2, .1, .1, 3, k % 2 ? 'leaf' : 'moss', NN)); return {w: 1, h: 1, solids: s}; };
+
+  /* THE HERMIT OF KELL WOOD: his cell, as charcoal burners and hermits built them: a ring of wattle daubed at the foot, a cone
+     of poles laid with turf that has gone on growing, the pole ends crossed over the smoke hole, a door you stoop at (4x4) */
+  MODELS.px_hermitcell = (lk, sd) => { const s = [ell(2, 2, 0, 1.95, 1.95, 2, 'earth', NL), cyl(2, 2, 1.36, 0, 15, 'gnarl')], T6 = Math.PI*2;
+    for (let k = 0; k < 26; k++){ const a = k/26*T6, x = 2 + Math.cos(a)*1.37, y = 2 + Math.sin(a)*1.37; if (Math.abs(a - T6/8) < .32) continue; s.push(rod([x, y, 0], [x, y, 15], .9, 'bark', NL)); for (let z = 2; z < 15; z += 2.6) s.push(ell(2 + Math.cos(a + .12)*1.41, 2 + Math.sin(a + .12)*1.41, z + (k % 2)*1.3, .15, .15, .75, 'wood', NN)); }
+    for (let k = 0; k < 7; k++){ const z = 12 + k*5.2, r0 = 1.92 - k*.255, r1 = r0 - .3; s.push(cone(2, 2, r0, r1, z, z + 6.2, k % 3 === 1 ? 'moss' : 'turf', k ? NL : undefined)); for (let j = 0; j < 14 - k; j++){ const a = j/(14 - k)*T6 + k*.7, h = H1(sd, j, k); if (Math.abs(a % T6 - T6/8) < .3 && k < 2) continue; s.push(ell(2 + Math.cos(a)*(r0 - .02), 2 + Math.sin(a)*(r0 - .02), z + h*1.5, .13 + h*.12, .13 + h*.12, 1.2 + h*1.6, h > .72 ? 'leaf' : h < .2 ? 'earth' : 'turf', NN)); } }
+    for (let k = 0; k < 7; k++){ const a = k/7*T6 + .3; s.push(rod([2 + Math.cos(a)*.26, 2 + Math.sin(a)*.26, 44], [2 - Math.cos(a)*.3, 2 - Math.sin(a)*.3, 58 + H1(sd, k, 5)*6], .95, k % 3 ? 'bark' : 'gnarl', NL)); }
+    const at = (a, f) => [2 + a/32 + f, 2 - a/32 + f], P2 = (a, f, z) => [...at(a, f), z];      // the door, toward whoever is looking, under a brow of its own turf
+    s.push(ell(...at(0, 1.2), 10, .3, .3, 12, 'black', NN), rod(P2(-10.5, 1.4, 0), P2(-8.4, 1.36, 23), 1.7, 'oak'), rod(P2(10.5, 1.4, 0), P2(8.4, 1.36, 23), 1.7, 'oak'), rod(P2(-13, 1.38, 22.4), P2(13, 1.38, 24), 1.9, 'oak'), lean(...at(-13, 1.52), 9, .2, .05, 9, 0, .1, -Math.PI/4, 'wood'));
+    for (let k = -3; k < 4; k++) for (const f of [1.26, 1.06]) s.push(ell(...at(k*4.4, f), 27 - Math.abs(k)*1.4 + (1.26 - f)*22, .19, .19, 3, (k + (f > 1.2 ? 1 : 0)) % 2 ? 'turf' : 'moss', NL)); s.push(ell(...at(0, 1.56), .3, .36, .36, 1.4, 'grey', NL));
+    for (const [a, f, r] of [[-22, .8, .2], [21, .86, .17], [-28, .6, .15], [27, .62, .2]]) s.push(ell(...at(a, f), 1, r, r, 3.4, 'stone', NL)); return {w: 4, h: 4, solids: s}; };
+  // his spring: a square of old stones round it, water in it to the brim, a cup on a peg (2x2; the water moved by view/sightview.js)
+  MODELS.px_hermitspring = (lk, sd) => { const s = [ell(1, 1, 0, 1.02, 1.02, 1.5, 'moss', NL), cyl(1, 1, .56, 0, 3.4, 'px_dark', NL), ell(1, 1, 3.6, .54, .54, .5, 'glassteal', NN)];
+    for (let k = 0; k < 11; k++){ const a = k/11*Math.PI*2, h = H1(sd, k, 3), back = Math.cos(a) + Math.sin(a) < -.7; s.push(ell(1 + Math.cos(a)*.74, 1 + Math.sin(a)*.74, 1.6, .2 + h*.07, .2 + h*.07, back ? 9 + h*5 : 3.4 + h*1.6, h > .55 ? 'stone' : 'grey', NL)); if (h > .4) s.push(ell(1 + Math.cos(a)*.76, 1 + Math.sin(a)*.76, back ? 9 : 4, .13, .13, 1.7, 'moss', NN)); }
+    s.push(rod([.36, .5, 0], [.36, .5, 17], 1.1, 'oak'), rod([.36, .5, 15], [.52, .56, 14], .7, 'oak', NL), cyl(.55, .6, .07, 9.6, 12.6, 'iron', NN)); tufts(s, 2, 2, 7, sd, 6); return {w: 2, h: 2, solids: s}; };
+  // the bell's post: oak, leaning a little, a braced arm and a scrap of shingle over it; the bell itself hangs from the arm and is drawn as it swings (1x1)
+  MODELS.px_bellpost = (lk, sd) => { const s = [rod([.42, .52, 0], [.5, .48, 50], 2.6, 'oak'), rod([.5, .48, 45], [1.02, -.04, 47], 1.7, 'oak'), rod([.47, .5, 31], [.86, .11, 45], 1.2, 'oak', NL), ell(.44, .52, 0, .3, .3, 4, 'stone', NL), ell(.7, .3, 0, .2, .2, 2.6, 'grey', NL)];
+    for (let k = 0; k < 4; k++) s.push(lean(.52 + k*.16, .46 - k*.16, 51, .24, .3, 1.4, 0, .1, 0, k % 2 ? 'wood' : 'bark')); s.push(ell(.4, .5, 26, .1, .1, 2, 'moss', NN)); return {w: 1, h: 1, solids: s}; };
+  // where the wood's floor went through: the torn turf hanging in, roots, broken boards, and a dressed edge of stone that no hermit cut (3x3)
+  MODELS.px_kellpit = (lk, sd) => { const s = [ell(1.5, 1.5, 0, 1.46, 1.46, 1.3, 'earth', NL), ell(1.52, 1.52, 1, 1.02, .98, .7, 'black', NN)], T6 = Math.PI*2;
+    for (let k = 0; k < 20; k++){ const a = k/20*T6, h = H1(sd, k, 1), r = 1.12 + h*.2; s.push(ell(1.5 + Math.cos(a)*r, 1.5 + Math.sin(a)*r, .8, .2 + h*.12, .2 + h*.12, 2 + h*2.4, h > .6 ? 'turf' : h > .25 ? 'moss' : 'earth', NL)); }
+    for (let k = 0; k < 4; k++) s.push(box(.72 + k*.36, .58, 0, 1.05 + k*.36, .8, 2.7 + H1(sd, k, 4), k % 2 ? 'grey' : 'stone', NL)); s.push(lean(1.1, 1.5, 2, .5, .12, 1.6, .5, .3, 0, 'wood'), lean(2.05, 1.9, 2.2, .42, .12, 1.5, -.7, -.2, 0, 'bark'));
+    for (let k = 0; k < 6; k++){ const a = k*1.1 + sd; s.push(rod([1.5 + Math.cos(a)*1.2, 1.5 + Math.sin(a)*1.2, 2], [1.5 + Math.cos(a)*.62, 1.5 + Math.sin(a)*.62, .4], .8, 'gnarl', NN)); } return {w: 3, h: 3, solids: s}; };
+  // the hatch made for it after (drawn over the hole once it is laid)
+  MODELS.px_kellhatch = (lk, sd) => { const s = [box(.36, .5, 2, 2.64, .7, 3.6, 'oak'), box(.36, 2.3, 2, 2.64, 2.5, 3.6, 'oak')]; for (let k = 0; k < 7; k++) s.push(box(.42 + k*.32, .34 + H1(sd, k, 2)*.08, 3.6, .71 + k*.32, 2.6 + H1(sd, k, 3)*.1, 5, k % 3 === 1 ? 'bark' : 'wood')); s.push(ell(1.5, 2.2, 5, .13, .13, 1, 'iron', NN)); return {w: 3, h: 3, solids: s}; };
+
+  /* THE SLAG GIANT: a man of furnace slag, twice a house high, stood astride so that a cart can go between his feet: each leg by
+     itself (1x1 on the ground), and the rest of him over both, drawn by view/sightview.js. Built as the furnace men built him, lump
+     on lump round iron bars: every block cast in a tub, skewed, rusted on one face, glassy where it ran */
+  const GU = [Math.SQRT1_2, -Math.SQRT1_2, 0], GV = [Math.SQRT1_2, Math.SQRT1_2, 0];
+  /* one lump: a px across the front, f cells toward the eye, z its middle; half sizes in px; tw turned, tl leaning */
+  const lump = (s, a, f, z, hw, hd, hz, m, tw = 0, tl = 0, o) => { const c = Math.cos(tw), n = Math.sin(tw), u = GU.map((v, i) => v*c + GV[i]*n), v = GV.map((q, i) => q*c - GU[i]*n), lc = Math.cos(tl), ls = Math.sin(tl), w = [-u[0]*ls, -u[1]*ls, lc], u2 = [u[0]*lc, u[1]*lc, ls]; s.push(obox([.5 + a/32 + f, .5 - a/32 + f, z], u2, v, w, hw, hd, hz, m, o)); };
+  const SLAGS = ['slag', 'slag', 'basalt', 'slagrust', 'slag', 'rbasalt', 'slag'];
+  /* a limb or a trunk of lumps: from [a, f, z] to [a, f, z], half widths w0 to w1, courses n, side by side k */
+  const clinker = (s, p, q, w0, w1, n, side, sd, e = 0) => { const tl = Math.atan2(p[0] - q[0], Math.abs(q[2] - p[2])) * .9, hz = Math.abs(q[2] - p[2])/n/2; for (let i = 0; i < n; i++){ const t = (i + .5)/n, a = p[0] + (q[0] - p[0])*t, f = p[1] + (q[1] - p[1])*t, z = p[2] + (q[2] - p[2])*t, w = w0 + (w1 - w0)*t;
+      for (let j = 0; j < side; j++){ const h = H1(sd, i*7 + j, e + 1), h2 = H1(sd, i*5 + j, e + 2), ww = w/side*(1.02 + h*.2), x = a + (side > 1 ? (j - (side - 1)/2)*2*w/side : 0) + (h2 - .5)*2.4; lump(s, x, f + (h - .5)*.08, z + (h2 - .5)*1.6, ww, w*.62*(.86 + h2*.3), hz*(1.06 + h*.22), SLAGS[Math.floor(H1(sd, i + j*3, e + 3)*7)], (h - .5)*.42, tl + (h2 - .5)*.2, i % 3 ? NL : undefined);
+        if (h2 > .7) s.push(ell(.5 + (x + (h - .5)*ww)/32 + f + w*.02, .5 - (x + (h - .5)*ww)/32 + f + w*.02, z, .1, .1, 1.6 + h*2, h > .5 ? 'glassteal' : 'black', NN)); } } };
+  const giantLeg = side => (lk, sd) => { const s = [];      // (his feet at 48 px either side, his hips at 17)
+    clinker(s, [0, .06, 1], [-side*8, 0, 40], 12.5, 10.5, 6, 2, sd + side, 1); clinker(s, [-side*7, .08, 38], [-side*10, .06, 50], 12, 12, 2, 2, sd, 4); clinker(s, [-side*10, 0, 49], [-side*30, 0, 96], 11.5, 15, 7, 2, sd + 3*side, 6);
+    for (let k = 0; k < 6; k++){ const h = H1(sd, k, 11 + side); lump(s, (k % 3 - 1)*8.4 + side*2, .3 + Math.floor(k/3)*.2, 4 - Math.floor(k/3)*1.6, 4.8, 6, 5 - Math.floor(k/3), SLAGS[k], (h - .5)*.4, 0, NL); }      // the toe caps of his boots
+    for (const z of [14, 30, 66]){ const a = z < 40 ? -side*8*z/40 : -side*(10 + 20*(z - 49)/47); lump(s, a, .02, z, z < 40 ? 13 : 14.5, 9.6, 1.1, 'iron', 0, side*.2, NL); }      // the iron bands that hold him together
+    for (let k = 0; k < 12; k++){ const h = H1(sd, k, 21), a = k*2.4; s.push(ell(.5 + Math.cos(a)*(.6 + h*.3), .5 + Math.sin(a)*(.6 + h*.3), 0, .16 + h*.14, .16 + h*.14, 2 + h*4, k % 3 ? 'slag' : 'ash', NL)); }
+    if (side > 0){ s.push(rod([.5 + 30/32 + .3, .5 - 30/32 + .3, 0], [.5 + 14/32 + .3, .5 - 14/32 + .3, 128], 2.1, 'iron')); }      // the pole of the rake he leans on
+    return {w: 1, h: 1, solids: s}; };
+  MODELS.px_giantlegl = giantLeg(-1); MODELS.px_giantlegr = giantLeg(1);
+  MODELS.px_giantbody = (lk, sd) => { const s = [], P2 = (a, f, z) => [.5 + a/32 + f, .5 - a/32 + f, z];
+    clinker(s, [0, 0, 90], [0, 0, 104], 25, 24, 2, 3, sd, 30); clinker(s, [0, 0, 103], [0, .02, 154], 23, 36, 7, 4, sd, 33); clinker(s, [0, -.02, 152], [0, -.02, 163], 34, 22, 2, 4, sd, 37);      // hips, the trunk widening to the shoulders, the yoke
+    for (let k = 0; k < 9; k++){ const z = 80 + k*7.2, w = k < 3 ? 13 + k*2 : 16.5; for (let j = 0; j < 3; j++) lump(s, (j - 1)*w*.68 + (H1(sd, k, j + 40) - .5)*1.6, .47, z, w*.36, 2.4, 3.9, k % 4 === 3 ? 'iron' : 'rbasalt', 0, (H1(sd, j, k + 41) - .5)*.1, NL); }      // the furnace man's long apron
+    s.push(ell(...P2(0, .56, 134), .22, .22, 8.5, 'black', NN));      // the hollow in his chest
+    for (const q of [-1, 1]){ clinker(s, [q*33, 0, 161], [q*42, 0, 146], 11, 10.5, 2, 2, sd, 50 + q); }      // shoulders
+    clinker(s, [-42, 0, 148], [-52, .1, 118], 10, 8.5, 4, 1, sd, 54); clinker(s, [-52, .12, 120], [-47, .3, 92], 8.6, 6.6, 4, 1, sd, 56); s.push(rod(P2(-47, .3, 94), P2(-45, .36, 80), 1.6, 'iron'), rod(P2(-49, .3, 93), P2(-50, .34, 84), 1.2, 'iron', NL));      // the arm that lost its hand: two bars out of the stump
+    clinker(s, [43, 0, 148], [66, .16, 128], 10, 8.5, 4, 1, sd, 58); clinker(s, [66, .18, 126], [66, .42, 138], 8.4, 7, 2, 1, sd, 60); clinker(s, [67, .3, 134], [64, .5, 148], 7, 6.4, 2, 1, sd, 61);      // the other, up to the rake
+    lump(s, 63, .56, 150, 7, 6, 6, 'iron', .2, .1); for (let k = 0; k < 4; k++) lump(s, 60.6 + k*.6, .78, 145.6 + k*3, 6, 2.2, 1.3, 'iron', .1, .1, NL);
+    s.push(rod(P2(62.3, .6, 126), P2(57.6, .6, 214), 2.1, 'iron'), rod(P2(44, .6, 212), P2(72, .6, 214), 2.6, 'iron')); for (let k = 0; k < 5; k++) s.push(rod(P2(45 + k*6.6, .6, 212.6 + k*.4), P2(44.6 + k*6.6, .66, 222), 1.3, 'iron', NL));
+    clinker(s, [0, 0, 161], [0, .03, 170], 11, 10, 2, 2, sd, 62); clinker(s, [0, .06, 168], [0, .06, 194], 13.5, 13, 4, 2, sd, 64);      // neck, head
+    lump(s, 0, .06, 197, 14.4, 11, 3, 'iron', 0, .04); lump(s, 0, .02, 202, 11, 8.6, 3.4, 'slagrust', .1, .05, NL); lump(s, 0, .42, 188.6, 13.6, 2.8, 2.2, 'rbasalt', 0, .03, NL);      // a flat cap of iron and a brow under it
+    for (const q of [-1, 1]) s.push(ell(...P2(q*5.6, .44, 184), .11, .11, 2.5, 'black', NN), ell(...P2(q*5.6, .5, 184), .075, .075, 1.8, 'glassteal', NN)); lump(s, 0, .5, 180.4, 2.7, 2.6, 5, 'slag', .1, 0, NL); lump(s, 0, .46, 172.6, 7.6, 2, 1.1, 'black', 0, .03, NN); lump(s, 0, .44, 169, 9.4, 3, 2.4, 'slag', 0, 0, NL);      // eyes of blue slag, a nose, a mouth, a jaw
+    return {w: 1, h: 1, solids: s}; };
+  // the hand he lost, on its back on the ground: iron plates riveted, the carters' coal in the palm of it (2x2)
+  MODELS.px_ironhand = (lk, sd) => { const s = [ell(1, 1.02, 0, .74, .7, 5, 'iron'), ell(1, 1, 3.6, .5, .46, 2.6, 'px_dark', NN), rod([.3, 1.72, 4], [.62, 1.4, 4], 4.6, 'iron')];
+    for (let k = 0; k < 4; k++){ const o = k*.27, a = [.96 + o*.95, .5 + o*.9 - .1, 5], b = [1.24 + o*.98, .16 + o*.96, 9.5]; s.push(rod(a, b, 2.4, 'iron'), rod(b, [b[0] - .02, b[1] + .08, 15 + (k % 2)*2], 2.1, k === 2 ? 'slagrust' : 'iron')); } s.push(rod([.5, .74, 5], [.32, .5, 12], 2.4, 'iron'));
+    for (let k = 0; k < 12; k++){ const h = H1(sd, k, 2), a = k*2.4; s.push(ell(1 + Math.cos(a)*.34*h, 1 + Math.sin(a)*.32*h, 5 + (k % 3)*1.4, .1, .1, 1.7, k % 4 ? 'basalt' : 'black', NL)); } for (let k = 0; k < 6; k++) s.push(ell(.3 + H1(sd, k, 7)*1.5, 1.3 + H1(sd, k, 8)*.6, 0, .12, .12, 2, 'slag', NL)); return {w: 2, h: 2, solids: s}; };
+  // the way in at his heel: a plate of iron let into the foot of the tip, and stood open (2x2)
+  MODELS.px_giantheel = (lk, sd) => { const s = [ell(1, .9, 0, 1, .92, 15, 'slag', NL), ell(.7, .6, 6, .6, .5, 13, 'slag', NL)], at = (a, f) => [1 + a/32 + f, 1 - a/32 + f], P2 = (a, f, z) => [...at(a, f), z]; for (let k = 0; k < 16; k++){ const h = H1(sd, k, 3), a = k*2.4; s.push(ell(1 + Math.cos(a)*(.55 + h*.36), .94 + Math.sin(a)*(.5 + h*.36), 3 + h*5, .2, .2, 3 + h*3, k % 3 ? 'slag' : 'rbasalt', NL)); }
+    s.push(ell(...at(0, .56), 7, .24, .24, 10.5, 'black', NN), rod(P2(-8.4, .68, 0), P2(-8, .66, 18), 1.6, 'iron'), rod(P2(8.4, .68, 0), P2(8, .66, 18), 1.6, 'iron'), rod(P2(-9, .68, 18), P2(9, .68, 18.6), 1.8, 'iron')); return {w: 2, h: 2, solids: s}; };
   for (const id of ['px_fawnpen', 'px_foxhutch', 'px_owlpost', 'px_lonepier']) easeLive(id);
   for (const id of ['px_turfhouse', 'px_turfbank', 'px_goatfold', 'px_villa', 'px_longpool', 'px_feasttable', 'px_orrinrest', 'px_bannerline']) easeLive(id, true);
 }

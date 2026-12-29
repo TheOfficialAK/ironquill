@@ -223,5 +223,40 @@ function stbrede(seed){
   s.cover = [[31, 29.6], [33.8, 29.6], [32.4, 30.2], [30.2, 30.4], [34.6, 30.4]];
   return G.done({spots: s, terrain: 'farm', crossing: null, bg: null, sight: {k: 'opennave', cam: uv(33.4, 1.6), gable: gable && [gable.x + 3.5, gable.y + 1.2], altar: altar && [altar.x + 1, altar.y + .5], candles: cand, yard}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede};
+/* THE HERMIT OF KELL WOOD: a clearing no bigger than a farmyard with the wood close all round it, his turf cell with its door to
+   the south, the spring, his bell on its post, his fire. Where the ground went through is by the spring; the view draws the hole, or
+   the hatch that is on it since. Nobody walks over it either way. */
+function kellwood(seed){
+  const G = open(seed, 'kellwood', SFK.grass), {r, fk, block, decals, set, PL, keepAt} = G, w = wave(r, .7, .7, 1.9), edge = wave(r, .7, 2, 5), s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); }, line = (a, b) => { for (let t = 0; t <= 1; t += .03) keepAt([a[0] + (b[0] - a[0])*t, a[1] + (b[1] - a[1])*t], 0); };
+  each(G, (x, y, u, v, i) => { const lane = u > 33 && Math.abs(v - .9 - w(u*.5)*Math.min(1, (u - 33)/8)) < .75, well = Math.abs(v - .8 - (34 - u)*.05) < .6 && u > 32 && u < 35; if (lane || well || Math.hypot(u - 34.6, (v + 1.5)*1.6) < 2 + edge(u + v)*.5) fk[i] = SFK.sand; });
+  spot('start', 46.5, 1.2); spot('end', 46.5, 1.2); spot('west', 35.6, -8.4); spot('north', 22.6, 1.8); spot('east', 31.4, 8.6);
+  spot('mid', 36.6, .4); spot('set', 34.6, -1.4, 0); spot('fireS', 36.7, -1.7); spot('fireE', 34.5, .1); spot('fireW', 34.4, -3.1); spot('fireN', 32.4, -1); spot('door', 31.5, -2.2); spot('wood', 30.6, 1.7); spot('hens', 38.8, -2.4); spot('spring', 33.6, 2.5); spot('bell', 37.9, -3.5);
+  spot('pit', 37.4, 3.2, 0); spot('pitN', 35.3, 2.9); spot('pitS', 39.6, 3); spot('pitW', 37.3, 1.4); spot('pitE', 37.4, 5);
+  s.south = s.mid.slice(); for (const k of ['west', 'north', 'east', 'start']) line(s[k], s.mid); G.keep.clear();
+  const P0 = uv(37.4, 3.2).map(q => Math.round(q - 1.5)); for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++){ const i = G.at(P0[0] + x, P0[1] + y); G.used[i] = 1; block[i] = 1; }
+  for (const k in s) keepAt(s[k], k === 'pit' ? 0 : 1); for (const k of ['west', 'north', 'east', 'start']) line(s[k], s.mid); s.pit = [P0[0] + 1.5, P0[1] + 1.5];
+  const cell = PL.put('px_hermitcell', ...uv(29, -2.1).map(q => Math.round(q - 2)), 0), spring = set('px_hermitspring', 33.4, 4.3, 0, {}, 14), post = set('px_bellpost', 37.4, -4.4, 0, {}, 10);
+  set('firepit', 34.2, -1.5, 0, {}, 8); set('logseat', 33.2, -.1, faced(0, 0), {}, 12); set('logseat', 35.9, -3.3, faced(1, 0), {}, 12); set('stumpseat', 36, .1, 0, {}, 10); set('ox_cordwood', 29.8, 2.6, faced(0, 0), {}, 12); set('fx_logpile', 31.2, 3.2, faced(1, 0), {}, 12); set('fx_hollowoak', 27.4, 4.6, 0, {}, 24); set('ox_hurdles', 40.6, -4.6, faced(1, 0), {}, 16); set('fx_bramblebank', 42.6, 5, 0, {}, 24); set('fx_erratic', 27, 1.4, 0, {}, 12);
+  // the wood: oak and birch close about, thinning a little at the lane, brambles and bracken under them
+  each(G, (x, y, u, v, i) => { const dx = (u - 34.6)/7.6, dy = v/5.5, R = Math.hypot(dx, dy) + edge(Math.atan2(dy, dx)*2)*.09, q = r(); if (R > 2.6) return; if (R > 1){ if (G.clear(i) && q < (R < 1.35 ? .3 : .21)) PL.put(r.pick(['f_oak', 'f_oak', 'f_tree', 'f_birch', 'f_birch', 'f_tree2']), x, y, 0); else if (G.clear(i) && q < .45) PL.put(r.pick(['f_bush', 'f_fern', 'f_bracken', 'f_fern']), x, y, 0); }
+    else if (G.clear(i) && q < .1 + .16*R) PL.put(r.pick(['f_fern', 'f_weeds', 'f_flowers', 'f_fern', 'f_weeds2']), x, y, 0); else if (q > .93) decals.push({c: x, r: y, type: 'd_moss'}); });
+  s.cover = [s.pitN, s.pitS, s.pitW, s.pitE].map(p => [s.pit[0] + (p[0] - s.pit[0])*.95, s.pit[1] + (p[1] - s.pit[1])*.95]);
+  const mid = q => q && [q.x + q.w/2, q.y + q.h/2]; return G.done({spots: s, terrain: 'wood', crossing: null, bg: null, sight: {k: 'hermitwood', cam: uv(33.6, .2), cell: mid(cell), spring: mid(spring), post: mid(post), pit: P0, fire: uv(34.7, -1.5)}}); }
+
+/* THE SLAG GIANT: he stands on the tip above the furnaces with a foot either side of the cart road, so that everything that goes
+   to Cinderhold goes between his boots. Heaps of old slag all about, the iron hand he lost with the carters' coal in it, and in
+   the foot of the tip at his heel a door of iron plate. */
+function slaggiant(seed){
+  const G = open(seed, 'slaggiant', SFK.grass), {r, fk, decals, set, PL, keepAt} = G, w = wave(r, .7, .42, 1.1), s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); };
+  const way = u => w(u)*Math.min(1, Math.abs(u - 31)/6); each(G, (x, y, u, v, i) => { if (Math.abs(v - way(u)) < .62 + .14*Math.sin(u*1.7)) fk[i] = SFK.sand; });
+  spot('start', 47, way(47)); spot('end', 47, way(47)); spot('north', 19, way(19)); spot('set', 31.2, 0); spot('mid', 34.8, 0); spot('back', 27, .2); spot('hideW', 39.4, -5.1); spot('hideE', 40.6, 4.7); spot('hideS', 43.4, .9); spot('heel', 35.6, -3.5); spot('hand', 37.6, 3.1); spot('footL', 33.6, -1.9); spot('footR', 33.6, 1.7); spot('cart', 39.4, 1.1); spot('fireS', 39, -.9); spot('warmW', 36.4, -1.6); spot('warmE', 36.3, 1.2);
+  s.south = s.mid.slice(); for (let u = 18; u < 49; u += .5) keepAt(uv(u, way(u)), 0); G.keep.delete(-1);
+  const leg = (t, v) => { const [x, y] = uv(31, v), o = PL.put(t, Math.floor(x), Math.floor(y), 0); if (o) o.nofade = true; return o; }; leg('px_giantlegl', -1.5); leg('px_giantlegr', 1.5);
+  const heel = set('px_giantheel', 33.7, -4, 0, {}, 16), hand = set('px_ironhand', 35.8, 3.5, 1, {}, 16);
+  for (const [t, u, v, f] of [['slagheap', 37.4, -6], ['fx_cinderhill', 37.9, -4.6], ['slagheap', 38.7, 5.8], ['slagheap', 42, 2.6], ['fx_cinderhill', 41.6, -.6], ['slagheap', 29.4, 4.6], ['slagheap', 28, -4.4], ['slagheap', 24.6, -2.6], ['fx_cinderhill', 25.4, 2.9], ['slagheap', 22, 4.8], ['slagheap', 45, -4.6], ['slagheap', 45.6, 5.6], ['fallenframe', 22.6, -6.2], ['oldadit', 20, 2.6], ['coalbin', 40.2, 3.1], ['fx_wreckcart', 32, 6.4], ['slagheap', 33, -7.6], ['slagheap', 34, 8], ['fx_cinderhill', 43.4, -6.6]]) set(t, u, v, f || 0, {}, 20);
+  each(G, (x, y, u, v, i) => { const q = r(), R = Math.hypot((u - 33)/2, v); if (R > 12 || !G.clear(i)) return; if (q < .035) PL.put(r() < .7 ? 'f_rocks' : 'f_charred', x, y, 0); else if (R > 6.5 && q < .075) PL.put(r() < .3 ? 'slagheap' : 'fx_cinderhill', x, y, 0); else if (q < .11) decals.push({c: x, r: y, type: 'd_crack'}); });
+  s.cover = heel ? [[heel.x + 1.6, heel.y + 2.5], [heel.x + 2.5, heel.y + 1.6], [heel.x + 2.5, heel.y + 2.7], [heel.x + .4, heel.y + 2.6]] : [s.heel.slice()];
+  return G.done({spots: s, terrain: 'hills', region: 'cinder', rock: 'ash', crossing: null, bg: null, sight: {k: 'slagman', cam: uv(29.6, 0), at: uv(31, 0), heel: heel && [heel.x + 1, heel.y + 1], hand: hand && [hand.x + 1, hand.y + 1], heaps: G.objs.filter(q => q.type === 'slagheap').map(q => [q.x + 1, q.y + 1])}}); }
+
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant};
 export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);

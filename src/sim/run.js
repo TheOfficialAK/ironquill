@@ -5290,6 +5290,7 @@ const SCENE_FOE = {
   tunnelrats: {mon: {fam: 'beast', look: 'rats', role: 'skirmisher', el: 'physical'}, hp: 2.4, dmg: .9, name: 'Tunnel rats'},
   delver: {mon: {fam: 'undead', look: 'crawler', role: 'skirmisher', el: 'shadow'}, hp: 3.2, dmg: 1.2, name: 'Drowned delver'},
   emberbeetle: {mon: {fam: 'beast', look: 'beetle', role: 'caster', el: 'fire'}, hp: 3.6, dmg: 1.3, name: 'Ember beetle'},
+  nestbeetle: {mon: {fam: 'beast', look: 'beetle', role: 'brute', el: 'fire'}, hp: 1.8, dmg: .9, name: 'Slag beetle'},      /* (the Slag Giant's nest: they come at whoever wakes them, sim/sightscenes.js) */
   // what lives in Gull Rock's sea cave (iq-m5-189): the water lurkers of the Bestiary, a gulper and its snapping fry
   lurker: {mon: {fam: 'lurker', look: 'lurker', role: 'brute', el: 'physical'}, hp: 3.6, dmg: 1.3, name: 'Gulper'},
   lurkfry: {mon: {fam: 'lurker', look: 'fry', role: 'skirmisher', el: 'physical'}, hp: 2, dmg: .8, name: 'Snapper fry'},
@@ -5403,7 +5404,7 @@ export function newScene(o){
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
   // else happens (RIDE.alight); at the end they climb back in as it comes up behind them (drawn by view/sceneride.js)
   const beats = o.ride === 'coach' ? [['wait', alightTime((o.party || []).length)], ...beats0] : beats0;
-  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, branch: bk, afloat: o.afloat || null, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: S.yields || 0, cap: S.cap || SCENE_CAP, carry: !!S.carry, carryLoss: !!S.carry && (o.luck != null ? o.luck : 1) < 0},      /* (a carry-out, iq-m5-289: the fallen borne off, never strolling) */
+  const run = {seed, ride: o.ride || null, epicKit: o.kit || null, scene: {id: o.id, branch: bk, afloat: o.afloat || null, beats, bi: 0, wait: 0, phase: 'beats', fight: null, duel: null, vars: o.vars || {}, back: (S.turnBack || []).includes(bk), backLost: !!S.backLost, title: o.title || sceneTitle(o.id), sub: o.sub || null, place: o.place || null, land: o.land || null, map: o.map || S.map || 'road', downed: new Set(), endT: 0, yields: (S.yields && typeof S.yields === 'object' ? S.yields[bk] : S.yields) || 0, cap: S.cap || SCENE_CAP, carry: !!S.carry, carryLoss: !!S.carry && (o.luck != null ? o.luck : 1) < 0},      /* (a carry-out, iq-m5-289: the fallen borne off, never strolling) */
     grade: o.grade || 1, floors: 1, floorIdx: 0, dep: 0, t: 0, tick: 0, level: o.level || 1, best: null, xpLog: [], name: 'the road',
     r: rng(hashSeed(seed, 'scene')), br: rng(hashSeed(seed, 'scenetalk')), heroes: [], foes: [], npcs: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: o.potions != null ? o.potions : 2, pot_mp: 0, bandage: 4, bread: 0, torch: 0, scroll: 0, key: 0, bomb: 0},
@@ -5462,7 +5463,7 @@ export function newScene(o){
     if (q.look === 'rival'){ w.cls = OLD_FOUR[i % 4]; w.gear = starterKit(rng(hashSeed(seed, 'npc', i)), w.cls, run.level); w.banner = (o.vars || {}).rivalCols || null; }
     else w.layers = NPC_LOOK[q.look] || [q.look];
     if (q.busy) w.busy = q.busy; if (q.home) w.home = true; if (q.bearer) w.bearer = true; if (q.pair) w.pair = true;      /* (pair: two of them carry a litter between them) */      // one come to carry the fallen out (a rescue's bearers, iq-m5-289)
-    if (q.look === 'bear') w.big = 1.4; if (q.look === 'shade') w.ghost = true; if (q.tint) w.tint = q.tint; if (q.big) w.big = q.big; if (q.ghost) w.ghost = true;
+    if (q.look === 'bear') w.big = 1.4; if (q.look === 'shade') w.ghost = true; if (q.tint) w.tint = q.tint; if (q.big) w.big = q.big; if (q.ghost) w.ghost = true; if (q.hid) w.hid = q.hid;      /* (hid: not seen till that has happened, S.fxDone) */
     run.npcs.push(w); });
   let cv = 0;
   for (const g of o.foes || []){ const F = g.spec || SCENE_FOE[g.kind]; if (!F) continue;      // (g.spec: a giant beyond a dungeon, built from its master, iq-m5-277)
