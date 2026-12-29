@@ -70,7 +70,7 @@ export function narrow(d, what, seed, TR){
 export function gapBlock(gap, dx = 0){ const x = gap.x + dx, y = gap.y, out = [], o = (type, X, Y, v, h) => out.push({type, x: X, y: Y, w: 1, h: h || 1, v, low: false, view: true});
   o('tollchain', x, y, gap.by === 'bar' ? 2 : 0, 4); const [a, b] = {wood: ['fx_deadfall', 'ox_hurdles'], rock: ['fx_logpile', 'ox_hurdles'], bank: ['ox_hurdles', 'ox_hurdles'], mere: ['ox_hurdles', 'barrelstack']}[gap.kind];
   return out.concat([[a, y - 1], [b, y + 4]].map(([type, Y]) => ({type, x, y: Y, w: 1, h: 1, v: type.startsWith('fx_') ? 4 : 0, low: false, view: true}))); }
-/* open or shut (the chain let down, the bar swung up): the block of a scene that is over and settled */
+/* open or shut (the chain let down, the bar swung aside): the block of a scene that is over and settled */
 export function openGap(d){ if (d.gap && !d.gap.open){ d.gap.open = true; for (const o of d.vobjs || []) if (o.type === 'tollchain') o.v |= 1; } }
 /* where a view looks so the whole of it shows with those who come up to it */
 export const gapView = (gap, x, y) => [(x + gap.at[0]*1.15)/2.15, (y + gap.at[1]*1.15)/2.15];
