@@ -22,7 +22,7 @@ import { CLASSES, classOf, isTank, isFront, isHealer, trueHealer, isRanged, isBa
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
-import { capRaid, capTick, capOrders, capCover, guardOwn, prowl, capGo, spare, eachSquad, asSquad, shareOut, keepBig, bigGone } from './captains.js';      /* a raid's squads and captains (29 Dec) */
+import { capRaid, capTick, capOrders, capCover, guardOwn, prowl, capGo, capLeave, eachSquad, asSquad, shareOut, keepBig, bigGone } from './captains.js';      /* a raid's squads and captains (29 Dec) */
 import { inPlace, placeFits } from './fightplace.js';      /* what is said in a fight fits the speaker's place in it (27 Dec) */
 import { note, chooseTalk, cutLine, resumeLine, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
@@ -5071,7 +5071,7 @@ function raiderAct(run, f){
   if (f.phase === 'out' && (R.relicMode || R.retreat || !f.carry && !f.prize) && foe) f.blockT = (f.blockT || 0) + DT;      /* (iq-m5-403: one carrying something fights a blocker a little longer, then barges past; in a raid with no trophies at stake once the band runs: its cleric, a sack on her back, stood in a passage mending herself against two for five minutes, till the clock ended the raid, 447) */
   const tgt = (f.taunt > 0 && f.phase !== 'out' && T0) || (f.phase === 'out' && (f.blockT || 0) > (f.carry || f.prize ? 8 : 5) ? null : foe) || struck;
   /* where their captain sends them: drawn back, round the side, on to one with room, or at the enemy's nearest squad */
-  if (R.cap && f.phase === 'in' && !(f.taunt > 0) && !f.peel && !(f.goal === 'relic' && R.relicMode)){ const go = capGo(run, f, heroes, k.range*.8); if (go && (!tgt || go.back && !(tgt.target === f && dist(tgt, f) < 1.3) || spare(run, f, inSight, heroes))){ if (f.hh && (tgt || go.back)){ if (onSide(run, () => asSquad(run, f, () => heroAct(run, f, [])))) return; } else if (f.hh) f.cd -= DT; travel(run, f, go.x, go.y, sp*go.k, {near: go.near}); return; } }
+  if (R.cap && f.phase === 'in' && !(f.taunt > 0) && !f.peel && !(f.goal === 'relic' && R.relicMode)){ const go = tgt ? capLeave(run, f, inSight, heroes, k.range*.8, () => tgt.target === f && dist(tgt, f) < 1.3) : capGo(run, f, heroes, k.range*.8); if (go){ if (f.hh && (tgt || go.back)){ if (onSide(run, () => asSquad(run, f, () => heroAct(run, f, [])))) return; } else if (f.hh) f.cd -= DT; travel(run, f, go.x, go.y, sp*go.k, {near: go.near}); return; } }
   { const own = R.cap && !f.hh && f.phase === 'in' && guardOwn(run, f, heroes); if (own){ raiderFight(run, f, own, k); return; } }      /* (back for its own priest) */
   if (tgt && f.hh){ const near = f.taunt > 0 && T0 ? [T0] : f.phase === 'out' ? [tgt] : inSight.length ? inSight : [tgt]; if (!onSide(run, () => R.cap ? asSquad(run, f, () => heroAct(run, f, near)) : heroAct(run, f, near))) raiderFight(run, f, tgt, k, true); return; }
   if (tgt){ raiderFight(run, f, tgt, k); return; }
@@ -5193,7 +5193,7 @@ function raidCore(run){
     let near = holding(h) ? holdSees(h) : respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (R.hh && h.taunt > 0){ h.taunt -= DT; if (h.target && h.target.alive && h.target.team === 1) near = [h.target]; }      /* (a rival hero's taunt pulls ours, job 2) */
     if (h.hunt){ const f = raiders.find(q => q.id === h.hunt); if (f){ near = near.filter(q => !q.master || dist(q, h) < 2); if (!near.includes(f) && !near.some(q => dist(q, h) < 2.5)){ travel(run, h, f.x, f.y, CLASSES[h.cls].speed*1.1, {near: classOf(h).range*.8}); continue; } } }      /* (after the ones at a room, monHunters) */
-    if (R.cap && near.length && !holding(h) && !(h.taunt > 0) && ((R.go = capGo(run, h, raiders, classOf(h).range*.8)) && R.go.back && !near.some(f => f.target === h && dist(f, h) < 1.3) || spare(run, h, near, raiders)) && R.go){ if (asSquad(run, h, () => heroAct(run, h, []))) continue; travel(run, h, R.go.x, R.go.y, CLASSES[h.cls].speed*(R.go.back ? 1.1 : 1), {near: R.go.near}); continue; }      /* (drawn back behind their friends, or on to a foe that has room for them) */
+    const go = R.cap && near.length && !holding(h) && !(h.taunt > 0) ? capLeave(run, h, near, raiders, classOf(h).range*.8, () => near.some(f => f.target === h && dist(f, h) < 1.3)) : null; if (go){ if (asSquad(run, h, () => heroAct(run, h, []))) continue; travel(run, h, go.x, go.y, CLASSES[h.cls].speed*(go.back ? 1.1 : 1), {near: go.near}); continue; }      /* (drawn back behind their friends, or on to a foe that has room for them) */
     if (near.length) run.inFight = true;
     if (R.cap ? asSquad(run, h, () => heroAct(run, h, near)) : heroAct(run, h, near)) continue;
     if (R.relicMode && relicHome(run, h)) continue;      // what a raider dropped, carried back (iq-m5-403)

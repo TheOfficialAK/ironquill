@@ -57,7 +57,7 @@ export const squadOf = (run, u) => { const s = sideOf(run, u); return s && u.sq 
 /* the count of who goes for whom, once a tick */
 export function capTick(run, all){
   for (const s of run.raid.cap){ s.on.clear(); for (const u of all) if ((u.team === 1 ? 1 : 0) === s.team && up(u) && u.target && u.target.alive !== false) bump(s, u, u.target, 1); } }
-function bump(s, u, f, n){ const k = f.id + (isBack(u) || (u.k && u.k.proj && !u.cls) ? 's' : 'b'); s.on.set(k, Math.max(0, (s.on.get(k) || 0) + n)); }
+function bump(s, u, f, n){ const k = f.id*2 + (isBack(u) || (u.k && u.k.proj && !u.cls) ? 1 : 0); s.on.set(k, Math.max(0, (s.on.get(k) || 0) + n)); }
 /* the squads' own fight plans, one after another, and the leading squad's to the front for the mark on the screen:
    step(members) is sim/run.js tacStep over what those members see */
 export function eachSquad(run, team, units, step){
@@ -74,8 +74,8 @@ export function asSquad(run, u, fn){
 /* the foes in reach shared out: one that already has its fill of this side is left to those on it, unless it has turned on
    this one close by; when every one has, the least crowded */
 export function shareOut(run, u, pool){
-  const s = sideOf(run, u); if (!s || pool.length < 2) return pool; const shot = isBack(u) || (u.k && u.k.proj && !u.cls), k = shot ? 's' : 'b';
-  const n = f => (s.on.get(f.id + k) || 0) - (u.target === f ? 1 : 0), room = f => f.great ? 99 : f.kit || f.boss || f.lt || f.master || f.emeritus ? CAP.on.great : shot ? CAP.on.shot : CAP.on.blade;
+  const s = sideOf(run, u); if (!s || pool.length < 2) return pool; const shot = isBack(u) || (u.k && u.k.proj && !u.cls), k = shot ? 1 : 0;
+  const n = f => (s.on.get(f.id*2 + k) || 0) - (u.target === f ? 1 : 0), room = f => f.great ? 99 : f.kit || f.boss || f.lt || f.master || f.emeritus ? CAP.on.great : shot ? CAP.on.shot : CAP.on.blade;
   const L = pool.filter(f => n(f) < room(f) || (f.target === u && D(f, u) < CAP.close)); if (L.length) return L;
   const least = Math.min(...pool.map(n)); return pool.filter(f => n(f) === least); }
 
@@ -87,7 +87,7 @@ export function guardOwn(run, u, foes){
   return run.foes.filter(f => f.alive && f.sq === u.sq && !shoots(f)).sort((x, y) => D(x, b.target) - D(y, b.target) || x.id - y.id).slice(0, 2).includes(u) ? b : null; }
 /* a pack hunts round its prey: those with no room at it prowl in a ring just out of reach and come in as one falls out */
 export function prowl(run, u, prey, near){
-  const s = sideOf(run, u); if (!s || !prey || u.taunt > 0 || prey.target === u || D(u, prey) < 1.5 && u.target === prey) return null; const n = f => (s.on.get(f.id + 'b') || 0) - (u.target === f ? 1 : 0);
+  const s = sideOf(run, u); if (!s || !prey || u.taunt > 0 || prey.target === u || D(u, prey) < 1.5 && u.target === prey) return null; const n = f => (s.on.get(f.id*2) || 0) - (u.target === f ? 1 : 0);
   if (near.some(f => n(f) < CAP.on.blade || f.target === u)) return null;
   const a = Math.atan2(u.y - prey.y, u.x - prey.x) + (u.id % 2 ? .55 : -.55), p = [prey.x + Math.cos(a)*CAP.ring, prey.y + Math.sin(a)*CAP.ring]; return open(run, p) ? p : null; }
 
@@ -166,9 +166,14 @@ const send = (q, job, hand = 1) => { q.job = job; q.hand = hand; q.leg = 0; q.go
 export function order(run, side, q, what){ const L = [...run.heroes, ...run.foes].find(u => u.id === q.lead && up(u)); q.order = what; q.orderT = run.t; if (L){ L.anim.order = 1.1; run.events.push({type: 'order', id: L.id, what, side}); run.raid.cap[side].word = {id: L.id, what}; } const s = run.raid.cap[side]; s.orders = (s.orders || 0) + 1; (s.did || (s.did = {}))[what] = 1; }
 
 /* a blade whose foes in reach all have their fill, with one that has room not far off, goes on to that one */
-export function spare(run, u, near, foes){ const s = sideOf(run, u); if (!s || !near.length) return false; const shot = isBack(u), n = f => (s.on.get(f.id + (shot ? 's' : 'b')) || 0) - (u.target === f ? 1 : 0), cap = f => f.great ? 99 : f.kit || f.lt || f.master || f.emeritus ? CAP.on.great : shot ? CAP.on.shot : CAP.on.blade;
+function spare(run, u, near, foes){ const s = sideOf(run, u); if (!s || !near.length) return false; const shot = isBack(u), n = f => (s.on.get(f.id*2 + (shot ? 1 : 0)) || 0) - (u.target === f ? 1 : 0), cap = f => f.great ? 99 : f.kit || f.lt || f.master || f.emeritus ? CAP.on.great : shot ? CAP.on.shot : CAP.on.blade;
   if (near.some(f => n(f) < cap(f) || (f.target === u && D(f, u) < CAP.close))) return false; const z = zone(run, u);
   return foes.some(f => up(f) && zone(run, f) === z && !near.includes(f) && D(f, u) < CAP.see*.8 && n(f) < cap(f)); }
+
+/* called away with foes in reach: drawn back (not from one at their throat, `held`), or on to one that has room; the
+   costly look round only when there may be a reason */
+export function capLeave(run, u, near, foes, reach, held){ const q = squadOf(run, u), s = sideOf(run, u); if (!q) return null; const may = q.backT > run.t || s.line || q.job === 'flank', sp = may ? null : spare(run, u, near, foes); if (sp === false) return null;
+  const go = capGo(run, u, foes, reach); return go && (sp || go.back && !held() || spare(run, u, near, foes)) ? go : null; }
 
 /* where a unit goes when nobody is in reach: {x, y, near, k (pace)}, or null (on with what it came for) */
 export function capCover(run, bands){      /* who stays: the ids; the rest go */
@@ -186,6 +191,6 @@ export function capGo(run, u, foes, reach){
     else { const W = [[gx + q.hand*CAP.flank.side, G.y - 3], [gx + q.hand*CAP.flank.side*.7, G.y - CAP.flank.deep]]; while (q.leg < 2 && (!open(run, W[q.leg]) || Math.hypot(W[q.leg][0] - q.x, W[q.leg][1] - q.y) < 3 || t - (q.goT == null ? q.goT = t : q.goT) > 9*(q.leg + 1))) q.leg++; if (q.leg < 2) return at(W[q.leg][0], W[q.leg][1], 1); } }
   if (q.job === 'vault' && (s.met == null || t - s.met > CAP.run || s.through)) return null;
   const E = q.foe != null ? s === run.raid.cap[0] ? run.raid.cap[1].squads[q.foe] : run.raid.cap[0].squads[q.foe] : null; if (!E) return null;
-  const n = f => Math.max(0, (s.on.get(f.id + (isBack(u) ? 's' : 'b')) || 0) - (u.target === f ? 1 : 0) - CAP.on.blade + 1);
-  let b = null, bs = 1e9; for (const f of foes){ if (!up(f) || f.phase === 'out' || zone(run, f) !== z || f.sq == null) continue; const c = D(f, u) + 4*n(f) + (f.sq === E.i ? 0 : 6) - (q.job === 'flank' && isBack(f) ? 4 : 0); if (c < bs || (c === bs && f.id < b.id)){ bs = c; b = f; } }
+  const kn = isBack(u) ? 1 : 0, n = f => Math.max(0, (s.on.get(f.id*2 + kn) || 0) - (u.target === f ? 1 : 0) - CAP.on.blade + 1);
+  let b = null, bs = 1e9; for (const f of foes){ if (!up(f) || f.phase === 'out' || zone(run, f) !== z || f.sq == null) continue; const d0 = D(f, u); if (d0 - 4 > bs) continue; const c = d0 + 4*n(f) + (f.sq === E.i ? 0 : 6) - (q.job === 'flank' && isBack(f) ? 4 : 0); if (c < bs || (c === bs && f.id < b.id)){ bs = c; b = f; } }
   return b ? at(b.x, b.y, reach) : null; }
