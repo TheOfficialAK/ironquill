@@ -17,6 +17,7 @@ import { findPath } from './path.js';
 import { strengthK } from './herostats.js';
 import { hashSeed } from './rng.js';
 import { isOpenAir } from './settings.js';
+import { isTank, isFront, isHealer, isScout, isRanged, isCaster } from './classes.js';
 
 export const CHASE = {at: 7, tremor: [16, 34], stir: 6, wait: 22, rise: 2.8, pace: 2.2, brisk: 1.42, reach: 1.9, wind: .75, cool: 7, blow: .17, least: .14, fling: 1.3, hold: 3.4, near: 2.4, apart: 10, side: 2.3, gust: 7.5, stop: 12, watch: 26, trail: 1.25, stride: 6, long: .75};
 export const CHASE_FORMS = {sleeper: ['ossuary', 'mountain', 'ash'], idol: ['mountain', 'engine', 'ash'], digging: ['mountain', 'brood', 'engine']};
@@ -107,10 +108,20 @@ function step(run, F, T, last, dt, A, theirs){ const d = run.d, W = d.W; if (!T.
 function flee(run, F, dt, heroes){ const T = F.thing; for (const f of run.foes){ const q = f.cowed; if (!q || !q.film || q.gone || run.t - q.t < .3) continue; f.px = f.x; f.py = f.y; let left = Math.max(1.9, ((f.k && f.k.speed) || 1.4)*1.5)*dt; f.anim.walk = (f.anim.walk || 0) + left;
     while (left > 1e-6 && q.path.length){ const [x, y] = q.path[0], l = Math.hypot(x - f.x, y - f.y); if (l > 1e-6) f.facing = (x - f.x) - (y - f.y) >= 0 ? 1 : -1; if (l <= left){ f.x = x; f.y = y; q.path.shift(); left -= l; } else { f.x += (x - f.x)/l*left; f.y += (y - f.y)/l*left; left = 0; } }
     if (!q.path.length || (run.t - q.t > 3 && Math.hypot(f.x - T.x, f.y - T.y) < 1.4)) q.gone = true; } }
+/* who runs where: the quick ones ahead, those who stand in front of others last of all */
+export const fleeOrder = h => isTank(h) ? 3.4 : isFront(h) ? 2.7 : isHealer(h) ? 2 : isScout(h) ? .6 : isRanged(h) ? 1 : 1.5;
+export const fleeing = run => !!run.flm && run.flm.k === 'chase' && run.flm.ph === 'out';
+export const fleeLead = (run, st) => st.slice().sort((a, b) => fleeOrder(a) - fleeOrder(b) || a.id - b.id)[0];
+/* how they stand once they are there, each by what they are: one with a shield to it, one going back for the last of
+   them, one looking behind, one doubled over, one down on a knee; and where, round the foot of the daylight */
+const STANDS = {guard: [3.2, .1], haul: [1.9, -1.8], look: [1.3, 2.4], spent: [0, -2.9], knee: [-.9, .7]};
+export function standOf(run){ const F = run.flm; if (F.stand) return F.stand; const out = F.stand = {}, left = Object.keys(STANDS), H = chaseOut(run).slice().sort((a, b) => fleeOrder(b) - fleeOrder(a) || a.id - b.id), d = run.d, S = d.start; let to = [F.thing.x - S[0], F.thing.y - S[1]], near = null, i0 = Math.floor(F.thing.y)*d.W + Math.floor(F.thing.x); for (let n = 0; n < 4000 && F.D[i0] > 3; n++){ const j = [i0 - 1, i0 + 1, i0 - d.W, i0 + d.W].find(j => F.D[j] >= 0 && F.D[j] < F.D[i0]); if (j == null) break; i0 = j; if (F.D[j] === 7) to = [(j % d.W) + .5 - S[0], ((j/d.W) | 0) + .5 - S[1]]; if (F.D[j] === 4) near = [(j % d.W) + .5, ((j/d.W) | 0) + .5]; }      /* (which way they came: down the way it follows) */ const l = Math.hypot(to[0], to[1]) || 1, u = [to[0]/l, to[1]/l];
+  for (const h of H){ const like = isTank(h) ? 'guard' : isFront(h) ? 'haul' : isHealer(h) ? 'knee' : isScout(h) || isRanged(h) && !isCaster(h) ? 'look' : 'spent', k = left.includes(like) ? like : left[0]; if (!k){ out[h.id] = {k: ['spent', 'look', 'knee'][h.id % 3]}; continue; } left.splice(left.indexOf(k), 1); const [a, b] = STANDS[k], q = {k}; for (const s of [1, -1, .5]){ const x = S[0] + u[0]*a - u[1]*b*s, y = S[1] + u[1]*a + u[0]*b*s, i = Math.floor(y)*d.W + Math.floor(x); if (ok(d, i) && F.D[i] >= 0 && F.D[i] < 7 && !d.props.some(p => Math.hypot(p.x - x, p.y - y) < .8)){ q.x = x; q.y = y; break; } } if (k === 'guard' && q.x == null && near){ q.x = near[0]; q.y = near[1]; } out[h.id] = q; }
+  return out; }
 /* the leader is back at the way in: over once the rest are there too */
-export function chaseDone(run, A){ const F = run.flm, late = chaseOut(run).some(h => Math.hypot(h.x - run.d.start[0], h.y - run.d.start[1]) > 6); F.lateT = F.lateT || run.t; if (late && run.t - F.lateT < 12) return false;
+export function chaseDone(run, A){ const F = run.flm; standOf(run); const late = chaseOut(run).some(h => Math.hypot(h.x - run.d.start[0], h.y - run.d.start[1]) > 6); F.lateT = F.lateT || run.t; if (late && run.t - F.lateT < 12) return false;
   if (!F.over && run.t - F.lateT < CHASE.watch){ for (const h of chaseOut(run)){ h.still = 'looking back at what follows'; h.stillT = run.t; if (!h.path || !h.path.length) h.facing = (F.thing.x - h.x) - (F.thing.y - h.y) >= 0 ? 1 : -1; } return false; }      /* (at the foot of the daylight they turn round, and see it come) */
-  if (F.over && run.t - F.overT < 2.5) return false; if (!F.over) over(run, F, 'light', A); A.log(F.hits ? 'They come out into the air grey with dust from head to foot, and nobody says anything until they have all been counted.' : 'They come out into the air grey with dust from head to foot, and somebody starts to laugh.', 'gold'); return true; }
+  if (F.over && run.t - F.overT < 6) return false; if (!F.over) over(run, F, 'light', A); A.log(F.hits ? 'They come out into the air grey with dust from head to foot, and nobody says anything until they have all been counted.' : 'They come out into the air grey with dust from head to foot, and somebody starts to laugh.', 'gold'); return true; }
 /* the dungeon's card, once it is happening */
 export function chaseLines(run){ const F = run.flm; if (F.ph === 'wait' || F.ph === 'still') return []; const T = F.thing, H = chaseOut(run), gap = H.length ? Math.min(...H.map(h => Math.hypot(h.x - T.x, h.y - T.y))) : 99;
   const say = F.ph === 'stir' ? 'The ground is still shaking' : F.ph === 'done' ? 'Out, all of them' : F.over ? {light: 'It will not come into the light', lintel: 'It is under the doorway', stuck: 'It is wedged fast behind them'}[F.over] : F.held ? 'Something is in its way, for now' : gap < 4 ? 'It is right behind them' : gap < 11 ? 'It is close behind them' : 'It is coming after them';

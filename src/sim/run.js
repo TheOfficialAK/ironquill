@@ -49,6 +49,7 @@ import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, 
 import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
+import { fleeing, fleeLead, fleeOrder } from './filmchase.js';      /* who runs where with something at their heels */
 import { filmFloor, filmTick, filmPace, filmGoal, filmMaster, filmOut, filmHurry, filmBrisk, filmResult, filmOn } from './films.js';      /* a dungeon with a story of its own (29 Dec) */
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
@@ -890,7 +891,7 @@ function antidoteStep(run, h){ const P = h.poison, A = ROPE_ANTI;
   run.supplies.antidote--; h.antiT = run.t; h.poison = null; tally(run, 'antidote');
   noteUse(run, 'antidote', h, {who: String(h.name).split(' ')[0]}); logLine(run, `${h.name} drinks a remedy; the poison is gone.`); say(run, h, 'antidote'); }
 function roll(run, [a, b]){ return Math.round(a + run.r() * (b - a)); }
-export function leader(run){ const st = standing(run); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } if (run.learnOn){ const W = leadOf(st.filter(h => !h.learner)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
+export function leader(run){ const st = standing(run); if (fleeing(run) && st.length) return fleeLead(run, st); if (run.wingLead != null){ const W = leadOf(st.filter(h => h.ally === run.wingLead)); if (W) return W; } if (run.learnOn){ const W = leadOf(st.filter(h => !h.learner)); if (W) return W; } return leadOf(st); }      /* (a guild raid's outer wing: its own party leads the way, iq-m5-330b) */
 /* the floor's foes grown in heads for the parties beside the Company (iq-m5-330b, sim/parties.js moreOf): a slot's second
    foe of the same kind beside it, on a stream of its own, so a contract with none is exactly what it was */
 function crowdFoes(run, d, idx, scale, more){ const cr = rng(hashSeed(run.seed, 'crowdfoes', idx)), base = run.foes.slice();
@@ -4187,7 +4188,7 @@ function walkStep(run, heroes){
   // the stuck check below brings them on
   const mates = heroes.filter(h => h !== L);
   if (run.tick % 20 === 0) for (const h of mates){ const p = h.act ? null : findPath(d, h.x, h.y, L.x, L.y, {gateOpen: run.gateOpen}); h.fol.pd = h.act ? null : p ? p.length : Infinity; }
-  let lag = 0, lost = false; for (const h of mates){ const dd = dist(h, L), pd = h.fol.pd, fw = h.fol.w, own = h.act || !fw || fw.sb == null || !WALK_TUNE.file ? 0 : Math.min(WALK_TUNE.lagCap + Math.max(0, heroes.length - 6), Math.max(0, fw.sb - WALK_TUNE.lagFree)); if (pd === Infinity) lost = true; lag = Math.max(lag, (h.act ? Math.min(dd, 5.5) + 1.5 : pd != null && pd > 8 ? Math.max(dd, Math.min(pd, 99)) : dd) - own); }      /* (each measured from their own place in the file, not from the leader: the fourth and fifth of a file walk well back as they should, and the leader crawled for them, iq-m5-405; a pace more for each past six: three parties in one file, the leader stood ten seconds at a time for a tail in its own place, the Low Kings seed 911, iq-m5-431) */      // (the way round counts only once it is long: an ordinary file behind walks as before)
+  let lag = 0, lost = false; for (const h of mates){ const dd = dist(h, L), pd = h.fol.pd, fw = h.fol.w, own = h.act || !fw || fw.sb == null || !WALK_TUNE.file ? 0 : Math.min((fleeing(run) ? 12 : WALK_TUNE.lagCap) + Math.max(0, heroes.length - 6), Math.max(0, fw.sb - WALK_TUNE.lagFree)); if (pd === Infinity) lost = true; lag = Math.max(lag, (h.act ? Math.min(dd, 5.5) + 1.5 : pd != null && pd > 8 ? Math.max(dd, Math.min(pd, 99)) : dd) - own); }      /* (each measured from their own place in the file, not from the leader: the fourth and fifth of a file walk well back as they should, and the leader crawled for them, iq-m5-405; a pace more for each past six: three parties in one file, the leader stood ten seconds at a time for a tail in its own place, the Low Kings seed 911, iq-m5-431) */      // (the way round counts only once it is long: an ordinary file behind walks as before)
   let pace = lag > 8 ? 0 : lag > 5.5 ? .35 : lag > 4 ? .7 : 1;
   run.waitT = pace === 0 ? (run.waitT || 0) + DT : 0;
   if (run.waitT > (lost ? 30 : 10)) pace = .35;                     // nobody waits forever
@@ -4236,7 +4237,7 @@ function walkStep(run, heroes){
       const sv = w.tx == null ? 0 : Math.min(4, Math.hypot(nx - w.tx, ny - w.ty)/DT); w.sv += (sv - w.sv)*Math.min(1, DT*4);      // how fast their slot moves (they match it)
       w.tx = nx; w.ty = ny; w.fd = [pt.dx, pt.dy]; }
     if (way && goAhead(run, L, h, f, w, way)) continue; else if (f.ahead) f.ahead = null;      // in the leader's way in a narrow hall: they lead on or stand aside, never round him
-    let tx = w.tx, ty = w.ty;
+    let tx = w.tx, ty = w.ty; const stand = run.flm && run.flm.stand && run.flm.stand[h.id]; if (stand && stand.x != null){ tx = stand.x; ty = stand.y; w.fd = null; }      /* (out of a chase: each to a place of their own round the way in, sim/filmchase.js standOf) */
     // personal room: someone closer than a body and a half pushes where they aim aside (they go round, not through)
     { const reach = Math.max(1, Math.hypot(tx - h.x, ty - h.y));
       for (const o of heroes){ if (o === h) continue; const ox = h.x - o.x, oy = h.y - o.y, od = Math.hypot(ox, oy);
@@ -4275,7 +4276,8 @@ function walkStep(run, heroes){
    current speed (v). The formation: a slot for each by role, set along the leader's trail and kept apart by GAP. */
 export const WALK_TUNE = {settle: .08, gain: 1.3, gap: 1.15, margin: .38, wide: 2.6, room: 1.35, push: .9, turn: 5.5, ease: 3.5, drift: .07, breathe: .22, sway: .16, look: .004, order: .6, pass: 2.5, file: true, onSv: .25, lead: true, leadFar: 8, leadIn: .7, leadOut: 1.1, leadNarrow: 2.3, leadAside: 1.1, leadOn: 1.6, leadWait: 8, lagFree: 2.5, lagCap: 4, give: .25, giveRate: 2.6, stay: true};      // order, pass: taking up the walk, one more than `order` further from the leader than another is not placed ahead of them unless it saves `pass` paces of walking (iq-m5-171)      /* iq-m5-405: file (the switch for all of it; the canary turns it off), onSv (a slot moving faster than this is a walk under way), lead* (the leader's way: in it within leadIn, out past leadOut, narrow under leadNarrow tiles across, aside where one side has leadAside, walking leadOn ahead, aside at most leadWait s), lagFree, lagCap (the leader's pace: each one's lag counted past their place in the file, past lagFree tiles back and by at most lagCap), give, giveRate (how far each one's gap gives and takes under way, in tiles, and how quickly against their breath), stay (one at a search finishes it where they stand when a puzzle or a happening gathers the party) */
 const FAN = {scout: [.55, 1.3], front: [1.3, 1.0], ranged: [2.35, .8], healer: [2.75, .35], other: [2.1, .8]};
-const fanOf = h => isScout(h) ? FAN.scout : isFront(h) ? FAN.front : isHealer(h) ? FAN.healer : isRanged(h) ? FAN.ranged : FAN.other;
+const FLEE = [1, 2.2];
+const fanOf = (h, run) => run && fleeing(run) ? [(fleeOrder(h) - FLEE[0])*4 + FLEE[1], .55] : isScout(h) ? FAN.scout : isFront(h) ? FAN.front : isHealer(h) ? FAN.healer : isRanged(h) ? FAN.ranged : FAN.other;
 function walker(run, h){ const f = h.fol || (h.fol = {phase: 0, rate: .5, side: 1, spd: 1, look: 0, gap: 0});
   if (!f.w){ const r = rng(hashSeed(run.seed, 'walk', h.name || h.id)); f.w = {r, dz: .2 + r()*.22, react: .15 + r()*.75, acc: 1.8 + r()*1.8, rate: .45 + r()*.5, ph: r()*6.28, br: .5 + r()*.45, bph: r()*6.28, sw: .25 + r()*.3, sph: r()*6.28, v: 0, wait: 0, hd: null, tx: null, ty: null, sb: null, sl: 0, sv: 0}; }
   return f.w; }
@@ -4296,7 +4298,7 @@ function trailPt(run, L, b){
 function formation(run, L, mates, regroup){
   const out = new Map(); if (!mates.length) return out;
   const T = WALK_TUNE, s0 = (L.fol && L.fol.side) || 1;
-  const list = mates.map(h => { const [b, l] = fanOf(h); return {h, w: walker(run, h), b: b + (h.fol ? h.fol.gap : 0), l}; }).sort((p, q) => p.b - q.b || p.h.id - q.h.id);
+  const list = mates.map(h => { const [b, l] = fanOf(h, run); return {h, w: walker(run, h), b: b + (h.fol ? h.fol.gap : 0), l}; }).sort((p, q) => p.b - q.b || p.h.id - q.h.id);
   for (const h of run.heroes){ if (h.fol && h.fol.w && !mates.includes(h)) h.fol.w.out = true; }
   // the order along the way and the side each walks on: chosen when the walk begins (or someone rejoins it) as the one
   // with the least walking to everyone's place, so nobody has to cross another to reach it (the shortest way for all
@@ -4304,6 +4306,7 @@ function formation(run, L, mates, regroup){
   // one or two rejoining a walk under way (back from a search, a word, a step aside; iq-m5-405): only they are fitted in,
   // where they stand along the way and on the side they stand, and everyone else keeps their place and side (the whole
   // order taken up afresh each time sent the others crossing to new places, round each other, in a narrow hall)
+  const flee = fleeing(run) && !run.flm.ranks; if (flee) run.flm.ranks = regroup = true;      /* (as they start to run: the quick ahead, the shields last) */
   const back = regroup || !T.file ? [] : list.filter(s => s.w.key == null || s.w.out);
   if (back.length && back.length < list.length){
     const kept = list.filter(s => !back.includes(s)), at = new Map(list.map(s => [s, trailBack(run, L, s.h)]));
@@ -4315,7 +4318,7 @@ function formation(run, L, mates, regroup){
   else if (regroup || list.some(s => s.w.key == null || s.w.out)){
     const bs = list.map(s => s.b).sort((a, b) => a - b), perms = [], flex = list.filter(s => s.l >= .5), dL = new Map(list.map(s => [s, Math.hypot(s.h.x - L.x, s.h.y - L.y)]));
     const permute = (a, k) => { if (k === a.length){ perms.push(a.slice()); return; } for (let i = k; i < a.length; i++){ [a[k], a[i]] = [a[i], a[k]]; permute(a, k + 1); [a[k], a[i]] = [a[i], a[k]]; } };
-    if (list.length > 7){ perms.push(list.slice().sort((a, b) => dL.get(a) - dL.get(b) || a.h.id - b.h.id)); flex.length = Math.min(flex.length, 3); }      /* (parties together, a dozen or more: the order taken as they stand, never every ordering tried, iq-m5-330b) */
+    if (flee) perms.push(list.slice()); else if (list.length > 7){ perms.push(list.slice().sort((a, b) => dL.get(a) - dL.get(b) || a.h.id - b.h.id)); flex.length = Math.min(flex.length, 3); }      /* (parties together, a dozen or more: the order taken as they stand, never every ordering tried, iq-m5-330b) */
     else { permute(list.slice(), 0); if (perms.length > 24) perms.length = 24; }
     let best = null;
     for (const P of perms) for (let m = 0; m < (1 << flex.length); m++){
@@ -4388,9 +4391,9 @@ function trailBack(run, L, h){
 }
 /* the slots set along the trail one by one in order, each kept GAP from those before (in a narrow place that makes
    single file or two abreast) and never ahead of the one before; a slow sway and breathing in each (still: without) */
-const STRUNG = Object.assign({}, WALK_TUNE, {gap: 1.75});      /* (running for it: strung out along the way, never in a knot; sim/filmchase.js) */
+const STRUNG = Object.assign({}, WALK_TUNE, {gap: 2.3});      /* (running for it: strung out along the way, never in a knot; sim/filmchase.js) */
 function place(run, L, rows, still){
-  const T = run.flm && run.flm.k === 'chase' && run.flm.ph === 'out' ? STRUNG : WALK_TUNE, out = new Map(), placed = [{b: 0, l: 0, x: L.x, y: L.y}]; let prev = 0;
+  const T = fleeing(run) ? STRUNG : WALK_TUNE, out = new Map(), placed = [{b: 0, l: 0, x: L.x, y: L.y}]; let prev = 0;
   for (const {s, b: b0, side, l: l0} of rows){ const w = s.w;
     let b = Math.max(b0 + (still ? 0 : T.breathe*Math.sin(run.t*w.br + w.bph)), prev + .1), l = 0, pt = null;
     for (let k = 0; k < 24; k++){ pt = trailPt(run, L, b);

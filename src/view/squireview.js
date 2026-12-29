@@ -26,6 +26,7 @@ export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroe
     // the way the master is heading while it walks (kept while it stands), the squire a step behind and to its side
     const mx = w.x - (w.px != null ? w.px : w.x), my = w.y - (w.py != null ? w.py : w.y), L = Math.hypot(mx, my);
     const away = L < .02 && map.sqTrail && map.sqRun;      /* stood at bay, the squire is kept on the far side of its master */
+    const flee = map.sqTrail && map.sqFlee; s.master = w.name;      /* running for it (view/filmchase.js): each on their own side of the way and well ahead of the master, so nobody runs in a knot; the last of them goes down now and then and is hauled up and along */
     if (away){ const ax = w.x - away.x, ay = w.y - away.y, l = Math.hypot(ax, ay) || 1; s.hx = ax/l; s.hy = ay/l; }
     else if (L > .002){ s.hx = mx/L; s.hy = my/L; }
     let tx = w.x - s.hx*SQUIRE_LOOK.lag - s.hy*SQUIRE_LOOK.side, ty = w.y - s.hy*SQUIRE_LOOK.lag + s.hx*SQUIRE_LOOK.side;
@@ -35,8 +36,10 @@ export function squiresFor(map, shown, g, now, any){      /* any: a camp's heroe
       let need = SQUIRE_LOOK.lag + .3, px = w.x, py = w.y; tx = px; ty = py;
       for (let i = T.length - 1; i >= 0 && need > 0; i--){ const dd = Math.hypot(T[i][0] - px, T[i][1] - py); if (dd >= need){ const k = need/dd; tx = px + (T[i][0] - px)*k; ty = py + (T[i][1] - py)*k; need = 0; } else { need -= dd; px = tx = T[i][0]; py = ty = T[i][1]; } }
       if (map.sqRun){ const ok = (x, y) => { const d = map.sqD; return d && x > 0 && y > 0 && x < d.W && y < d.H && !!d.tiles[Math.floor(y)*d.W + Math.floor(x)]; }; tx = w.x; ty = w.y;      /* run for it: sent on ahead of the master, never left behind */
-        for (const k of [SQUIRE_LOOK.ahead, .5]){ const x = w.x + s.hx*k - s.hy*SQUIRE_LOOK.side*1.6, y = w.y + s.hy*k + s.hx*SQUIRE_LOOK.side*1.6; if (ok(x, y) && ok(w.x + s.hx*k, w.y + s.hy*k)){ tx = x; ty = y; break; } } }
+        const sd = flee ? (flee.side[w.name] || 1)*.75 : SQUIRE_LOOK.side*1.6, pull = flee && flee.pull === w.name && away;
+        if (pull){ const x = w.x - s.hx*1.05, y = w.y - s.hy*1.05; if (ok(x, y)){ tx = x; ty = y; } } else for (const k of flee && !away ? [2.5, 1.6, .8] : [SQUIRE_LOOK.ahead, .5]){ const x = w.x + s.hx*k - s.hy*sd, y = w.y + s.hy*k + s.hx*sd; if (ok(x, y) && ok(w.x + s.hx*k, w.y + s.hy*k)){ tx = x; ty = y; break; } } }
       else if (map.sqHold){ tx = s.x; ty = s.y; } }
+    if (flee && flee.last === w.name && !away){ if (s.trip == null) s.trip = t + 2.5; const a = t - s.trip, gap = (w.x - s.x)*s.hx + (w.y - s.y)*s.hy; s.fell = a > 0 && !s.towed; if (s.fell){ tx = s.x; ty = s.y; if (gap > .1 || a > 1.6){ s.towed = t; } } else if (s.towed){ tx = w.x - s.hx*.95; ty = w.y - s.hy*.95; if (t - s.towed > 1.7){ s.towed = 0; s.trip = t + 5.5; } } } else { s.fell = false; s.towed = 0; }
     s.px = s.x; s.py = s.y;
     // sat with the master (iq-m5-068, "squires where it fits"): a free seat beside the master's, taken while the master
     // sits (map.seats, view/seating.js); up again when the master stands

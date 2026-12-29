@@ -19,7 +19,7 @@ const SNOW = ['#f4f7fa', '#dfe6ee', '#bcc8d6'], MOSS = ['#87a050', '#66803a', '#
 const hh = (a, b, c) => { let h = (a*374761393 + b*668265263 + c*2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0)/4294967296; };
 const CACHE = new Map();
 export const CLIFF_LOOKS = Object.keys(RAMP);
-const edgeOf = look => look === 'sea' ? 5 : 0;
+export const edgeOf = look => look === 'sea' ? 5 : 0;
 export const CLIFF_TOP = 10;      // the canvas reaches this far above the block's top for the crags
 
 /* one crag: look, v (variant), tall (a full wall, else the low stub along the explored edge), WALL (the wall's height) */

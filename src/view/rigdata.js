@@ -310,7 +310,19 @@ Object.assign(CYCLES, FELT_BASE, SITS, {
   fold: [SULK, Object.assign({}, SULK, {hd: [2, 5], lean: 5}), Object.assign({}, SULK, {lb: [-3, -1]}), Object.assign({}, SULK, {lb: [4, -2], peb: [10, -1]}), Object.assign({}, SULK, {peb: [15, -3]}), Object.assign({}, SULK, {hd: [2, 5], lean: 5, up: 1})],
   pat: [{lean: 3, ar: [-1.55, 4, -1], hd: [1, 0]}, {lean: 3, ar: [-1.25, 4, -1], hd: [1, 1]}],
   hug: [{sl: 7, ob: 1, o: [-5, 7], lean: 6, ar: [-1.5, 6, -1], bk: [3, -1], hd: [1, 1]}, {sl: 7, ob: 1, o: [-5, 7], lean: 7, ar: [-1.4, 6, -1], bk: [3, -1], hd: [1, 1], up: 1}],
+  tow: [{stow: 1, ar: [1.15, -2, 0], hb: 1, lean: 7}],      /* (running, somebody pulled along by the hand behind) */
   spring: [{g: [0, -2], hd: [0, -1], ar: [-.3, 0, 0]}, {up: 1}, {}]});
+/* just out of something's reach (view/filmchase.js): doubled over with the hands on the knees; down on one knee, a hand
+   to the floor; braced behind the shield, still turned to it; leaning back to pull somebody in; stood, looking back;
+   down on hands and knees after a stumble */
+export const SPENT_POSES = {
+  doubled: [{stow: 1, lean: 7, g: [-1, 2], hd: [1, 3], ar: [-.35, 2, 3], bk: [2, 2], la: [-2, 0], lb: [2, 0]}, {stow: 1, lean: 6, g: [-1, 1], hd: [1, 2], ar: [-.35, 2, 3], bk: [2, 2], la: [-2, 0], lb: [2, 0]}],
+  dropped: [{stow: 1, kneel: 1, lean: 8, hd: [2, 4], ar: [-.3, 4, 3], bk: [2, 2]}, {stow: 1, kneel: 1, lean: 7, hd: [2, 3], ar: [-.3, 4, 3], bk: [2, 2]}],
+  braced: [{o: [7, -4], g: [-1, 2], hd: [2, 1], lean: 5, la: [-4, 0], lb: [4, 0]}, {o: [7, -5], g: [-1, 1], hd: [2, 0], lean: 4, la: [-4, 0], lb: [4, 0]}],
+  pointing: [{ar: [-1.5, 3, -1], hd: [1, 0], lean: 2, la: [-2, 0], lb: [3, 0]}, {ar: [-1.4, 3, -1], hd: [1, 0], lean: 3, la: [-2, 0], lb: [3, 0]}],
+  hauling: [{stow: 1, lean: -3, g: [-2, 1], hd: [0, 0], ar: [-1.35, 3, 0], bk: [4, 1], la: [-3, 0], lb: [4, 0]}, {stow: 1, lean: -1, g: [-1, 1], hd: [0, 0], ar: [-1.45, 4, 0], bk: [5, 1], la: [-3, 0], lb: [4, 0]}],
+  lookback: [{hb: 1, lean: 4, la: [-1, 0], lb: [2, 0]}, {hb: 1, lean: 3, up: 1, la: [-1, 0], lb: [2, 0]}],
+  fallen: [{stow: 1, kneel: 1, lean: 6, hd: [2, 2], ar: [-1.3, 3, 2], bk: [4, 2]}]};
 export const FELT_POSES = [...Object.keys(FELT_BASE), ...Object.keys(SITS), 'fold', 'pat', 'hug', 'spring'];
 for (const k of FELT_POSES) if (!/^(chuckle|nod|shake|slump|spring)/.test(k)) CYCLES[k] = CYCLES[k].map(f => Object.assign({stow: 1}, f));
 export const ONCE = {yawn: 1, stretch: 1, heed: 1};
@@ -328,9 +340,9 @@ const MIS_POSES = {flap: [{ar: [-2.2, 1, -2], bk: [0, -1], tool: 'cloth'}, {ar: 
   board: [{ar: [-.35, 3, -5], tool: 'board'}], pail: [{ar: [-.2, 1, 1], hd: [1, 1], bk: [1, 1], tool: 'pail'}], scoop: [{ar: [-.9, 1, 0], hd: [1, 1], bk: [1, 1], tool: 'scoop'}], snowball: [{ar: [.7, -1, 0], hd: [1, 1], bk: [1, 1], tool: 'snowball'}],
   tip: [{ar: [-2.5, 2, -3], bk: [-1, -1], up: 1, tool: 'pail'}], lob: [{ar: [-1.2, 4, -1], bk: [3, 1], hd: [2, 1]}]};
 for (const k in MIS_POSES) CYCLES[k] = MIS_POSES[k].map(f => Object.assign({stow: 1}, f));
-export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', board: 'board', pail: 'pail', scoop: 'scoop', snowball: 'snowball'};
+export const WALK_HOLD = {tow: 'tow', serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul', board: 'board', pail: 'pail', scoop: 'scoop', snowball: 'snowball'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
-export const WORK_RATE = {flap: 2.1, laugh: 1.15, laughsit: 1.15, chuckle: 2.6, chucklesit: 2.6, nod: 1.5, nodsit: 1.5, shake: 1.5, shakesit: 1.5, slump: .16, slumpsit: .16, fold: .26, fling: 1.3, flingsit: 1.3, pat: 1.6, hug: .4, spring: 1.6, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
+export const WORK_RATE = {doubled: .9, dropped: .75, braced: .5, hauling: 1.1, lookback: .6, fallen: 1, flap: 2.1, laugh: 1.15, laughsit: 1.15, chuckle: 2.6, chucklesit: 2.6, nod: 1.5, nodsit: 1.5, shake: 1.5, shakesit: 1.5, slump: .16, slumpsit: .16, fold: .26, fling: 1.3, flingsit: 1.3, pat: 1.6, hug: .4, spring: 1.6, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
   preside: .1, brood: .16, invoke: .22, scry: .18, gnaw: .5, wind: .2, abase: .16, offer: .2, attend: .2, heed: 1.3, huddle: 1.1, doze: .16,
   yawn: .36, stretch: .31, shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
@@ -352,7 +364,7 @@ export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry',
   yawn: 'yawn', stretch: 'stretch', shift: 'shift', sway: 'sway', chant: 'chant', mutter: 'mutter', tend: 'tend',
   // 446 (view/lairlife.js): a master in its lair and those about it
   preside: 'preside', brood: 'brood', invoke: 'invoke', scry: 'scry', gnaw: 'gnaw', wind: 'wind', abase: 'abase', offer: 'offer', attend: 'attend', heed: 'heed', huddle: 'huddle'};
-for (const k of FELT_POSES) WORK_POSE[k] = k; for (const k in MIS_POSES) WORK_POSE[k] = k;
+for (const k of FELT_POSES) WORK_POSE[k] = k; for (const k in MIS_POSES) WORK_POSE[k] = k; for (const k in SPENT_POSES){ CYCLES[k] = SPENT_POSES[k]; WORK_POSE[k] = k; }
 /* the frames of everything above, so the policing can count them */
 export const POSES = Object.assign({}, Object.fromEntries(Object.entries(ATTACKS).map(([k, A]) => ['atk:' + k, A.keys.length])), Object.fromEntries(Object.entries(CYCLES).map(([k, c]) => [k, c.length])));
 /* the attack frames a cached animation is cut into (a frame each 1/8 of its time) */

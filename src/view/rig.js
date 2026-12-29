@@ -27,7 +27,7 @@ import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
 import { onRest } from './memtrim.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
-import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, ONCE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
+import { SPENT_POSES, PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, ONCE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
 const WEAP = /^(hw_|mw_)/, OFF = /^ho_/, SLUNG = /^ho_ranger_(?!quiver_hip)/;      // (SLUNG: a quiver on the back, behind the body from the front; one at the hip hangs before it)
@@ -442,8 +442,9 @@ function paint(L, view, flip, P, mode, side){
   if (view !== 'back') put(S.back, g[0] + bk[0], uy - up + bk[1]);
   if (up) put(S.torso, g[0], uy - 1); put(S.torso, g[0], uy);
   if (view === 'back') put(S.back, g[0] + bk[0], uy - up + bk[1]);
-  if (hd[1] < 0) put(S.head, g[0] + hd[0], uy - up + hd[1] + 1);
-  put(S.head, g[0] + hd[0], uy - up + hd[1]);
+  if (P.hb && S.head){ const p = view === 'back' ? L.sets['f' + (flip ? '1' : '0')].head : S.head, m = 2*(L.AX + g[0] + hd[0]) + 1; if (view === 'back') put(p, g[0] + hd[0], uy - up + hd[1]); else { q.save(); q.translate(m, 0); q.scale(-1, 1); put(p, 0, uy - up + hd[1]); q.restore(); ext(m - p.x - p.w, p.y + uy - up + hd[1], p.w, p.h); } }      /* (looking back over the shoulder: the head turned about, the face shown on somebody going away) */
+  else { if (hd[1] < 0) put(S.head, g[0] + hd[0], uy - up + hd[1] + 1);
+    put(S.head, g[0] + hd[0], uy - up + hd[1]); }
   if (view === 'back' || !L.slung && !P.ob) offAt();
   if (view !== 'back') arm();
   if (P.lean && L.F) bendUp(c, q, L, flip ? -P.lean : P.lean, legY + low, bb);
@@ -673,10 +674,10 @@ function strideNow(s, e, L, o, sc, moving, now, back){
 function waveOf(s, L, B, o, sc, moving, now){ const w = s.wave || (s.wave = {d: s.ph, m: 0, t: now}), dt = Math.max(0, Math.min(.2, now - w.t)); w.t = now;
   if (o.wx != null){ const X = (o.wx - o.wy)*16, Y = (o.wx + o.wy)*8; if (w.x != null){ const d = Math.hypot(X - w.x, (Y - w.y)*1.4); if (d < 30) w.d += d/(Math.max(12, (B.box[2] - B.box[0] + 1)*.62)*sc); } w.x = X; w.y = Y; } else if (moving) w.d += dt;
   w.m += ((moving ? 1 : 0) - w.m)*Math.min(1, dt*5); w.d += dt*(B.go === 'trail' ? .45 : .22)*(1 - w.m); const i = ((Math.floor(w.d*8) % 8) + 8) % 8, big = w.m > .4; return [i/8, big ? 1 : .6, 'v' + i + (big ? 'm' : '')]; }
-function strideBody(SD, crowd, lean = 0){
+function strideBody(SD, crowd, lean = 0, back = 0){
   const A = SD.at, run = A.gait === 'run', sw = crowd ? (A.arm >= 0 ? 1 : -1) : A.arm, G = STRIDE[A.gait];
   const P = run ? {g: [A.lean, -A.bob], hd: [1, 0], ar: [.25*sw, -sw, 0], bk: [G.arm*sw, 0]} : {g: [0, -A.bob], ar: [.12*sw, -sw, 0], bk: [sw, 0]};
-  P.nolegs = 1; if (run && lean) P.lean = lean; return [P, 'S' + (run ? 'r' : 'w') + A.bob + sw + (run && lean ? 'n' + lean : '')];      /* (lean: bent into it, running for their lives, view/filmchase.js) */
+  P.nolegs = 1; if (run && lean) P.lean = lean; if (back) P.hb = 1; return [P, 'S' + (run ? 'r' : 'w') + A.bob + sw + (run && lean ? 'n' + lean : '') + (back ? 'b' : '')];      /* (lean: bent into it, running for their lives, view/filmchase.js) */
 }
 
 /* ------------------------------------------------------------------ the unit's own clock */
@@ -735,7 +736,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   // city's hundreds of people want a third as many frames painted (view/rig.js RIG_BUDGET); since iq-m5-195 it is seen
   // from behind too, from its true back, walking up the screen (a look with only the old covered face keeps to the front)
   const crowd = L.fam === 'person' || L.fam === 'child';
-  let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back || crowd && !L.trueBack ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);
+  let P = null, pk = '', sq = null, rot = 0, view = L.gait || !L.back || crowd && !L.trueBack || !moving && SPENT_POSES[A.work || o.work] ? 'front' : viewOf(s, e, o.dx || 0, o.dy || 0, now, moving);      /* (out of breath or braced: seen from the front, whichever way they came) */
   if (e.seatView != null && !moving && SIT_WORK.has(A.work)){ view = e.seatView === 'back' && L.back && !L.gait ? 'back' : 'front'; if (e.seatView === 'back' && view === 'front') e.noBack = true; }      // (a look with no back of its own is told so, and keeps to seats facing the eye, view/seating.js)      // sat facing the way the seat faces (iq-m5-068, view/seating.js)
   const speed = Math.hypot(o.dx || 0, o.dy || 0)/.05, cyc = (name, n, ph) => { const C = (L.gait ? GAIT : CYCLES)[name]; let i = ((Math.floor(ph*C.length) % C.length) + C.length) % C.length;
     if (crowd && (name === 'walk' || name === 'run')) i = [0, 0, 2, 3, 3, 5][i]; else if (crowd && name === 'idle') i = i < 2 ? 0 : 1; pk += name + i; return C[i]; };
@@ -773,7 +774,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     else if (work && !moving) P = (cyc(work, 0, ONCE[work] ? Math.min(.999, (now - s.wk0)*WORK_RATE[work]) : (now*(WORK_RATE[work] || .8) + s.ph) % 1));      // (each work at its own pace, iq-m5-083; a yawn or a stretch once, from its start: iq-m5-431)
     else if (e.dance > 0 && !moving){ const i = Math.floor(now*3.2 + s.ph) % 4; P = CYCLES.dance[i]; pk = 'dance' + i; }      // a country dance, each dancer on their own beat (iq-m5-076)
     if (!P && WALK_HOLD[A.work]){ P = CYCLES[WALK_HOLD[A.work]][0]; pk = A.work; }      // a barmaid's tankard carried walking too; a sack on the shoulder (iq-m5-083)
-    if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd, o.lean); if (A.low && !crowd && SD.at.gait !== 'run'){ P.hd = [1, 1]; pk += 'l'; }      /* (low in spirits: the head down as they go, view/bodytalk.js) */ } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
+    if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd, o.lean, o.back); if (A.low && !crowd && SD.at.gait !== 'run'){ P.hd = [1, 1]; pk += 'l'; }      /* (low in spirits: the head down as they go, view/bodytalk.js) */ } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
     else if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
     if (WV && !(ak >= 0 && ak < 1) && !SD && moving && !work) P = {}, pk = 'go';

@@ -34,7 +34,10 @@ export async function data(o){ o = o || {}; const out = [], err = (t, w) => out.
   const lib = D.library(), n = {}; for (const w of ['sign', 'in', 'wade', 'deep', 'surge', 'who', 'safe', 'gone', 'out', 'drain']){ n[w] = lib.filter(t => t.cond.includes('x.water.' + w)).reduce((a, t) => a + t.lines.length, 0); if (n[w] < 3) err(`Only ${n[w]} conversations for one turn of the water.`, 'src/sim/talklines/deep14.js'); }
   for (const w of ['sign', 'dust', 'stir', 'wake', 'bar', 'struck', 'over']){ const c = lib.filter(t => t.cond.includes('x.chase.' + w)).reduce((a, t) => a + t.lines.length, 0); if (c < 3) err(`Only ${c} conversations for one turn of the chase.`, 'src/sim/talklines/deep14.js'); }
   for (const w of ['w.water', 'w.chase']) if (!L.library().some(t => t.cond.includes(w))) err('Nobody at home ever speaks of it afterwards.', 'src/sim/talklines/life30.js');
-  if (!o.tune) out.push(F('info', AREA, `${turned} of ${all} dungeons turned over 12 roads, waits ${Math.min(...gaps)} to ${Math.max(...gaps)}.`, AT)); return out; }
+  if (!o.tune) out.push(F('info', AREA, `${turned} of ${all} dungeons turned over 12 roads, waits ${Math.min(...gaps)} to ${Math.max(...gaps)}.`, AT)); 
+/* a wall broken in a cave has no built stones to copy, and one not painted yet has none for a moment: drawn all the same, never a fault */
+  { const V = await imp('src/view/filmchase.js'), W = 40, g = {drawImage(){}}, C = {M: {torn: new Map()}, run: {d: {W}}}; try { for (let c = 0; c < 30; c++) for (const up of [true, false]){ C.M.torn.set(3*W + c, c/30); V.tornWall(g, C, c, 3, 0, 0, null, up); } } catch (e) { err('a wall broken with no stone of its own to copy stops the frame: ' + e.message, 'src/view/filmchase.js'); } }
+  return out; }
 
 export async function live(o){ o = o || {}; const out = [], err = t => out.push(F('error', AREA, t, AT)); await imp('src/sim/guild.js'); const X = await imp(AT), {newRun, step} = await imp('src/sim/run.js'), {SITES} = await imp('src/sim/realm.js'), {placeWhere} = await imp('src/sim/puzzles.js'), {realOpts} = await imp('tools/realopts.mjs');
   const g = guild(7), P = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker']], pool = SITES.filter(s => !s.dyn && s.grade >= 2 && s.grade <= 4); g.realm.films.since = 999; let n = 0;
