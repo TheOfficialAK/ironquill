@@ -7,7 +7,7 @@
    view/downsightview.js. */
 const D = (id, name, kind, x, y, road, on, near, act, keep, what, say, asks) => ({id, name, kind, land: 'downs', region: 'downs', x, y, road, on, near, act, keep, scene: 'sight_' + id, what, say, asks});
 export const DOWNS_SIGHTS = [
-  D('pennythorn', 'The Penny Thorn', 'hagtree', -1152, 2302, ['x_yewhanger', 'x_whitehanger'], 'the ridge way over the north of the Downs', 'dewpond', 'look', 'sg_holedflint',
+  D('pennythorn', 'The Penny Thorn', 'hagtree', -1138, 2302, ['x_yewhanger', 'x_whitehanger'], 'the ridge way over the north of the Downs', 'dewpond', 'look', 'sg_holedflint',
     'A thorn tree on the north ridge, bent nearly flat by the wind and hung from end to end with flints that have a hole through them. Every shepherd who lost a sheep and found it again has tied one on.',
     ['The Company stops at the Penny Thorn on the ridge; {hero} finds a flint with a hole through it by the path, looks at the hills through it, and ties it on with the rest.',
       'On the way to {dest} the Company sits out of the wind behind the Penny Thorn, which is no shelter at all, and {hero} sets the whole tree knocking with one finger.',
