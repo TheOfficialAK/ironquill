@@ -240,7 +240,7 @@ function makeBiome(n, NL){
 const STYLE = {
   vellmarch: {wall: 'timber', roofs: ['red', 'brown', 'straw', 'slate']}, heartland: {wall: 'white', roofs: ['red', 'red', 'brown', 'slate']},
   gloamfen: {wall: 'wood', roofs: ['straw', 'green', 'straw']}, cinder: {wall: 'dark', roofs: ['dark', 'slate', 'dark']}, frostspine: {wall: 'stone', roofs: ['turf', 'turf', 'slate']},
-  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw']}
+  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw']}, sound: {wall: 'wood', roofs: ['dark', 'straw', 'brown']}
 };
 /* a town's houses rise to the realism engine's heights (30 Oct: a person on the map stands lower than any house's ridge) */
 const HW = REALM_SCALE.house.wall, HR = REALM_SCALE.house.roof, HCITY = REALM_SCALE.house.city;
@@ -531,7 +531,7 @@ export class World {
     this.northElev = (x, y) => northElev(n, x, y);
     // sites keep their own ground round them, so a marsh crypt sits in a fen and a peak gate in the mountains
     const T2B = {farm: 'farm', wood: 'wood', marsh: 'marsh', hills: 'hills', ash: 'ash', peaks: 'peaks'};
-    const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills', fells: 'hills', rimefields: 'rime', deepweald: 'wood', shatter: 'glass', hoarfast: 'tundra', skerry: 'hills', downs: 'farm'};
+    const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills', fells: 'hills', rimefields: 'rime', deepweald: 'wood', shatter: 'glass', hoarfast: 'tundra', skerry: 'hills', downs: 'farm', sound: 'farm'};
     /* (the art pass of 11 Dec: the site's own ground was a hard disc 46 across, a snow disc lying on ash): it now reaches out
        an uneven way, 30 to 56, feathered over its last eight by a fine noise so it frays into the country round it, and never
        lies on the north's own grounds (ash, rime, the glass, the tundra), which no fen or farm could hold */
