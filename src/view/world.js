@@ -57,6 +57,7 @@ import { foeIngest, drawFoeFx, drawDanger, dangerRim, foeShield, foeOnHero, phoe
 import { waterAt } from '../sim/elements.js';
 import { onIce, heldInIce } from '../sim/ice.js'; import { drawIce, iceUp, drawHeld } from './iceart.js';      /* water frozen over */
 import { currentIngest, drawCurrent, drawCurrentFloor, currentLights, drawWet } from './elementsfx.js';      // lightning through water, and the soaked (sim/elements.js)
+import { fireIngest, drawScorch, addFires, fireLights } from './firefx.js';      /* what burns, and steam (sim/fire.js) */
 import { reworkIngest, drawReworkFx, drawReworkLasting } from './reworkfx.js';      // the reworked skills' own moves (15 Dec)
 import { towerDanger, towerAbove, towerIngest, drawTowerFx, drawAshRise } from './towerfx.js';      // the Unending's band hazards (R10 U4)
 import { affixIngest, drawAffixFx, drawAffixMarks } from './affixfx.js';
@@ -727,7 +728,7 @@ export class WorldView {
       if (Math.hypot(R.x0 + dx*f - x, R.y0 + dy*f - y) > 1.8) return 0; const life = Math.min(1150, 260 + 150*Math.sqrt(L2)), u = f <= 0 ? 0 : f >= 1 ? 1 : (() => { let a = 0, b = 1; for (let i = 0; i < 12; i++){ const m = (a + b)/2; if (m*m*(3 - 2*m) < f) a = m; else b = m; } return (a + b)/2; })();
       return performance.now() + life*u; };      /* (when the drawn charger, eased as the view draws it, passes that point) */
     for (const e of run.events){
-      if (currentIngest(e, this.fx, run)) continue;
+      if (currentIngest(e, this.fx, run) || fireIngest(e, run)) continue;
       if (reworkIngest(e, this.fx)) continue;      // a reworked skill's move: chain, wave, burst, trap (view/reworkfx.js)
       if (foeIngest(e, this.fx, this.nums, run)) continue;
       if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;
@@ -1502,7 +1503,7 @@ export class WorldView {
     if (FILM) drawFilmGround(g, FILM, cells, isFloor);      /* the water over the floor and every shadow lying on it (view/films.js) */
     const SW = FILM && FILM.on ? (x, y) => { const q = S(x, y); return [q[0], q[1] - FILM.px(x, y)]; } : S;      /* (the top of the water) */
     if (run.elm) drawIce(g, run, S, FILM, now);
-    if (run.elm) drawCurrentFloor(g, this.fx, SW, (x, y) => waterAt(run, x, y) > 0);
+    if (run.elm){ drawScorch(g, run, S); drawCurrentFloor(g, this.fx, SW, (x, y) => waterAt(run, x, y) > 0); }
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
     const ell = (cx, cy, r) => { const [x, y] = SW(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
@@ -1578,6 +1579,7 @@ export class WorldView {
       add(c + r - .45, () => { spr(g, `${fp(c, r)}_${c % 4}_${r % 4}`, x, y - EL); drawDaisFaces(g, x, y, !d.elev[i + d.W], !d.elev[i + 1]); }); }
     if (FILM){ filmPieces(FILM, cells, isFloor, S, add, g, (c, r) => exp[r*d.W + c]); if (run.flm) drownedLights(FILM, S, (k, fn) => add(k, () => fn(g)), (x, y, ph, age) => this.wisp(g, x, y, ph, now, age)); } if (run.filmMark) markPieces(run, cells, isFloor, add, g);
     const liftAt = (px, py) => d.elev && d.elev[Math.floor(py)*d.W + Math.floor(px)] ? EL : 0, flames = [], add0 = add;
+    if (run.elm) addFires(run, SW, now, add0, g);
     for (const p of propsOf(d, run)){ const add = FILM ? pieceIn(FILM, p, S, add0, g) : add0; const ci = Math.floor(p.y)*d.W + Math.floor(p.x); if (!exp[ci] || hid && hid[ci] || p.r3 || p === run.chestTook || RING && offGap(RING, p.type, p.x, p.y)) continue;      // (with the dungeon's view-only dressing, iq-m5-195: view/dundress.js)
       { const u = (p.x - p.y)*TW + ox, v = (p.x + p.y)*TH + oy; if (u < -PROP_CULL || u > W + PROP_CULL || v < -PROP_CULL/2 || v > H + PROP_CULL*2) continue; }      /* (a piece off the screen is not drawn, nor its shadow: the Guild Quarter's grounds drew some 1,300 a frame, iq-m5-287) */
       if (p.type.startsWith('pz_')){ const [x, y0] = S(p.x, p.y), y = y0 - liftAt(p.x, p.y);
@@ -1875,6 +1877,7 @@ export class WorldView {
     for (const f of this.fx.filter(q => q.k === 'burst').slice(-4)){ const [x, y] = S(f.x, f.y), r = 60 * (1 - f.t/f.life) + 10; if (soft) light(f.x, f.y, x, y - 14, r*1.3, r*1.3, '255,140,50', 1, null, .3); else plainLight(x, y - 14, r, '255,140,50', 1); }
     for (const [ex, ey, col, k, up, rr] of towerLights(run)){ if (!exp[Math.floor(ey)*d.W + Math.floor(ex)]) continue; const [x, y] = S(ex, ey); if (soft) light(ex, ey, x, y - up, rr, rr, col, k, null, .3); else plainLight(x, y - up, rr*.7, col, k); }      // the day through a tower's gaps (448)
     const LAIRLIT = lairLights(run, now, waitAlpha, waiting); for (const [f, col, k] of LAIRLIT){ const ex = lerp(f, 'x'), ey = lerp(f, 'y'), [x, y] = S(ex, ey); if (soft) light(ex, ey, x, y - 6, 118, 118, col, .72*k, null, .22, f.id); else plainLight(x, y - 6, 74, col, .7*k); }      // the light a master sits in, out with it (view/lairlife.js, 446)
+    if (run.elm) for (const [lx, ly, r, a] of fireLights(run, now)){ const [x, y] = S(lx, ly); if (soft) light(lx, ly, x, y - 6, r, r, '255,150,70', a, null, .1); else plainLight(x, y - 6, r*.7, '255,150,70', a*.8); }
     for (const f of this.fx) if (f.k === 'current') for (const [lx, ly, r, a] of currentLights(f)){ const [x, y] = S(lx, ly); if (soft) light(lx, ly, x, y - 3, r, r, '150,180,255', a, null, .1); else plainLight(x, y - 3, r*.7, '150,180,255', a*.8); }
     { const LP = e => [lerp(e, 'x'), lerp(e, 'y')], SL = []; for (const f of this.fx) if (f.k === 'skillfx') SL.push(...spellLights(f, run, LP).filter(l => l.kind === 'impact' || !(this.heldPrev && this.heldPrev.get(f.id)))); SL.sort((p, q) => q.a - p.a); for (const l of SL.slice(0, 4)){ const [x, y] = S(l.x, l.y); if (soft) light(l.x, l.y, x, y - l.z, l.r, l.r, l.c, l.a, null, .12); else plainLight(x, y - l.z, l.r*.6, l.c, l.a); } }      // (the four brightest a frame)      // a cast lights the scene: the hand, the impact (iq-m5-098)
     if (soft) for (const f of this.fx) if (f.k === 'skillfx' && SKILL_ANIM[f.sid]){ const e = run.heroes.find(h => h.id === f.id); if (!e || !(e.cls === 'mage' || e.cls === 'cleric' || e.cls === 'paladin' || e.cls === 'warlock' || e.cls === 'bard') || !e.alive) continue;

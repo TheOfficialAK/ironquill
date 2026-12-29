@@ -7,6 +7,7 @@
 import { T } from './dungeon.js';
 import { depthAt } from './films.js';
 import { freeze, iceTick, FROST_SK } from './ice.js';
+import { fireAt, fireTick } from './fire.js';
 
 export const EL = {
   reach: 6,          // how far the current runs through water, in tiles
@@ -56,9 +57,15 @@ export function caught(run, src, at){
 /* what a blow is made of */
 const isStorm = (run, src, kind) => run.elm.now === 'storm' || kind === 'storm' || (kind !== 'rot' && kind !== 'thorns' && kind !== 'fire' && stormBorn(src));
 
+const isFire = (run, src, kind) => run.elm.now !== 'storm' && run.elm.now !== 'frost' && (kind === 'fire' || kind !== 'rot' && kind !== 'thorns' && kind !== 'mech' && !!(src && src.k && src.k.el === 'fire'));
+const waterOrIce = run => (x, y) => waterUnder(run, x, y) > 0;
+function flameAt(run, src, x, y, great){ const E = run.elm, got = fireAt(run, src ? src.id : 0, x, y, great, waterOrIce(run)), no = got + (run.fightNo || 0); if (!got || E.said.has(no)) return; E.said.add(no);
+  E.A.log(run, got === 'steam' ? 'The flame hits the water and the steam hides everyone in it.' : 'The fire takes hold of what lies about, and spreads.', ''); }
+
 /* a blow has landed (sim/run.js hurt): amount as it left the hand, before anybody's armour */
 export function elementHit(run, src, tgt, amount, kind){
-  const E = run.elm; if (E.busy || !isStorm(run, src, kind)) return;
+  const E = run.elm; if (E.busy) return; if (isFire(run, src, kind)){ if (tgt.web && tgt.kind === 'cage') tgt.hp = 0; flameAt(run, src, tgt.x, tgt.y, E.now === 'cast'); return; }      // (a web that holds somebody burns off them)
+  if (!isStorm(run, src, kind)) return;
   const id = src ? src.id : 0; if (run.t - (E.last.get(id) ?? -99) < EL.rest) return;
   const L = caught(run, src, tgt); if (!L.length && !inWater(run, tgt)) return;
   E.last.set(id, run.t); runThrough(run, src, tgt, L, amount, kind === 'fire' ? 'storm' : kind, tgt);
@@ -66,6 +73,7 @@ export function elementHit(run, src, tgt, amount, kind){
 /* marked ground of lightning landing in water (a storm spirit's cast, the Thunder Elk's call): a share of their health, as such ground is */
 export function elementZone(run, z){
   const E = run.elm; if (z.el === 'frost'){ const by = run.foes.find(f => f.id === z.by) || null; frostOn(run, by, z.x, z.y, z.shape === 'line' ? Math.max(.8, z.w || .8) : (z.r || 1.4) + .3, z.shape === 'line' ? z.len : 0, z.dx, z.dy); return; }
+  if (z.el === 'fire' || z.fx === 'firebreath'){ const src = run.foes.find(f => f.id === z.by) || null, n = z.shape === 'line' ? Math.max(1, Math.round(z.len/2)) : 0, L = Math.hypot(z.dx || 0, z.dy || 0) || 1; for (let i = 0; i <= n; i++) flameAt(run, src, z.x + (n ? z.dx/L*z.len*i/n : 0), z.y + (n ? z.dy/L*z.len*i/n : 0), true); return; }
   if (z.el !== 'storm' && z.fx !== 'bolt' || !waterAt(run, z.x, z.y)) return;
   const at = {x: z.x, y: z.y, id: 0}, src = run.foes.find(f => f.id === z.by) || null, inIt = e => Math.hypot(e.x - z.x, e.y - z.y) <= (z.r || 1);
   runThrough(run, src, at, caught(run, src, at).filter(([e]) => !(e.team === 0 && inIt(e))), null, 'mech', null, z.pct);
@@ -94,7 +102,8 @@ export function frostCast(run, h, q, X){ const F = FROST_SK[q.id]; if (!F) retur
 export function frostMind(run, h, q, X){ const F = FROST_SK[q.id], at = F[1] === 'me' ? h : X.tgt; if (!at || F[1] === 'line') return true; let n = 0; for (const e of bodies(run)) if (e !== h && Math.hypot(e.x - at.x, e.y - at.y) < F[0] && inWater(run, e)) n += e.team === h.team ? -1 : 1; return n >= 0; }
 
 /* twice a second: who is standing in water, and so soaked for a while after */
-export function elementTick(run){ if (run.elm.ice) iceTick(run, bodies(run)); if (run.tick % 10) return; for (const e of bodies(run)) if (run.elm.rain || inWater(run, e)) e.wetT = run.t + EL.soak; }
+export function elementTick(run){ const E = run.elm; if (E.ice) iceTick(run, bodies(run)); if (E.fires || run.d.steam) fireTick(run, bodies(run), waterOrIce(run), E.A.hurt); if (run.tick % 10) return;
+  for (const e of bodies(run)){ const deep = inWater(run, e); if (E.rain || deep) e.wetT = run.t + EL.soak; if (deep){ e.burn = null; if (e.dots && e.dots.some(q => q.sear)) e.dots = e.dots.filter(q => !q.sear); } } }      // (wading puts out whoever is alight)
 
 /* ---- the wits, for heroes and for foes sharp enough to plan (sim/tactics.js skillGate; captains may ask too) ---- */
 /* what a bolt at f would do: foes caught, friends caught, and the worst harm to a friend as a share of the health left */

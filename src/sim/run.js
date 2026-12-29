@@ -2849,7 +2849,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
     const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide || h.pwK.wetHeal || h.pwK.rooted || h.pwK.highWater || h.pwK.starShard) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
-    if (run.elm && STORM_SK.has(q.id)) run.elm.now = 'storm'; const used = castOne(run, h, qq, X); if (run.elm){ run.elm.now = null; if (used && FROST_SK[q.id]) frostCast(run, h, qq, X); }
+    if (run.elm) run.elm.now = STORM_SK.has(q.id) ? 'storm' : FROST_SK[q.id] ? 'frost' : 'cast'; const used = castOne(run, h, qq, X); if (run.elm){ run.elm.now = null; if (used && FROST_SK[q.id]) frostCast(run, h, qq, X); }
     if (used && pre) pwPost(run, h, q, qq, X, pre, snap);
     if (used && armS) armCast(run, h, q, armS, armA(run));
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
