@@ -739,7 +739,7 @@ export class Hud {
     if (this.mode === 'scene' && this.sceneRun){ this.sceneHud(g, this.sceneRun, W, H, top); this.sceneFadeOver(g, W, H, this.sceneRun); return; }
     // a sheet over a map (the town, the realm, the hall, the forward camp): the map stays behind it, the strip on top
     const sheetOver = (place) => { const navY = H - 40 - (this.bottom || 0); this.drawNav(g, W, H, navY); this.drawModal(g, run, W, H, top + 4 + (this.stripH || STRIP_H), navY); this.hits.push(...this.navHits);
-      statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? (this.campWar ? 'warGround' : 'forwardCamp') : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'road' ? 'companyRoad' : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
+      statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? (this.campWar ? 'warGround' : 'forwardCamp') : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'road' ? (this.afloat() ? 'companyAfloat' : 'companyRoad') : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
     if (this.mode === 'town'){
       if (this.modal.k === 'town') return this.townHud(g, W, H, top, cloud);
       return sheetOver((placeById(this.townPlace) || placeById('town')).name);
@@ -947,10 +947,12 @@ export class Hud {
     const P = G ? companyPlace(G) : null;
     if (P && P !== 'hall' && isSettlement(P)){ this.open({k: 'town', place: P}); this.onCompanyTown && this.onCompanyTown(P); return; }      // (iq-m5-275) the camera brought to the Company in its town
     if (P && String(P).startsWith('camp:') && theCamp(G)) return this.open({k: 'camp'});
-    if (this.onRoad()) return this.open({k: 'road'});      // (on the road on foot or by coach: with them, 28 Dec; by night their camp)
+    if (this.onRoad()) return this.open({k: 'road'});      // (on the road or the water: with them, 28 Dec; by night on the road, their camp)
     if (G && campWatch(G)) return this.open({k: 'bivouac'});
     this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }
-  onRoad(){ const G = this.guild, T = G && G.realm && G.realm.trip, A = T && (T.phase === 'out' || T.phase === 'back') ? partyAt(G) : null; return !!A && (A.mode === 'foot' || A.mode === 'coach'); }
+  onRoad(){ const G = this.guild, T = G && G.realm && G.realm.trip, A = T && (T.phase === 'out' || T.phase === 'back') ? partyAt(G) : null; return !!A && ['foot', 'coach', 'boat', 'ship'].includes(A.mode); }
+  /* on the water, and on which: 'boat', 'ship' or null (view/deckwalk.js) */
+  afloat(){ const G = this.guild, A = this.onRoad() ? partyAt(G) : null; return A && (A.mode === 'boat' || A.mode === 'ship') ? A.mode : null; }
   /* the hall view: the map fills the screen; a slim card on top, room plates to tap, the tabs below */
   hallHud(g, run, W, H, top, cloud){
     const G = this.guild, P = G.project, navY = H - 40 - (this.bottom || 0), w = W - 96;      /* (the card narrowed for the speed box at its right, as the realm's: iq-m5-290, the user, 14 Nov) */
@@ -2641,13 +2643,13 @@ export class Hud {
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
   /* with the Company on the road (view/roadwalk.js draws it): the strip, where they are bound and what is going on, the speed */
-  roadTitle(){ const T = this.guild && this.guild.realm.trip; return T && T.phase === 'back' ? 'On the road home' : 'On the road'; }
+  roadTitle(){ const T = this.guild && this.guild.realm.trip, W = this.afloat(); if (W) return W === 'ship' ? 'At sea' : 'On the river'; return T && T.phase === 'back' ? 'On the road home' : 'On the road'; }
   roadHud(g, W, H, top, cloud){
-    const navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88, y0 = statusStrip(this, g, W, top, {place: this.roadTitle(), cloud, tip: 'companyRoad'}) + 3, rows = [], add = (t, col) => { for (const l of wrap(t, cw - 16)) rows.push([l, col]); };
+    const navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88, y0 = statusStrip(this, g, W, top, {place: this.roadTitle(), cloud, tip: this.afloat() ? 'companyAfloat' : 'companyRoad'}) + 3, rows = [], add = (t, col) => { for (const l of wrap(t, cw - 16)) rows.push([l, col]); };
     if (this.roadNow) add(this.roadNow.scene.o.title || sceneTitle(this.roadNow.scene.o.id), GOLD); const [line, prog] = this.partyLine(); add(line.replace(/^The Company is on the road to (the )?/, (m, t) => 'To ' + (t || '')), CREAM);
     const ph = 8 + rows.length*10 + 2 + (prog != null ? 5 : 0); panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (prog != null){ g.fillStyle = '#0a0b0e'; g.fillRect(12, y0 + ph - 7, cw - 16, 3); g.fillStyle = GOLD; g.fillRect(12, y0 + ph - 7, Math.round((cw - 16)*Math.max(0, Math.min(1, prog))), 3); }
-    this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyRoad'); this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = navY - 26;
+    this.tipHit(8, y0 + 4, cw - 8, rows.length*10, this.afloat() ? 'companyAfloat' : 'companyRoad'); this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = navY - 26;
     nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => { this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }});
     this.questsPlate(g, navY, 'road'); this.drawNav(g, W, H, navY); this.hits.push(...this.navHits); this.drawNote(g, W, navY - 26); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }

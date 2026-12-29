@@ -1,0 +1,56 @@
+/* What is out on the water beside the vessel while something happens on deck (view/deckwalk.js; view only): the river men's
+   boats that come up out of the reeds and think better of it, the back of something large that rolls beside the ship, and
+   whoever went over the side, and a squall's seas. All of it by how long before or after its moment it is now, so nothing is kept, and nothing
+   that happens on board reads it. */
+import { box, ell, rod, sph, paintModelSteps, hexMat, art } from './propart.js';
+import { unit } from './roadwalk.js';
+
+export const ASIDE = {rise: 15, budget: 4, lead: 44}, NEAR = .36;      /* (NEAR: how far into it the thing in the sea comes up on the near side) */
+const ease = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a)/(b - a))); return k*k*(3 - 2*k); };
+const SEA = box(-30, -30, -140, 30, 30, 0, 'stone'), KEPT = new Map(); let JOB = null;
+/* a length of its back, z px of it out of the water: broad, ridged, paler low on its side */
+const back = z => { const S = [], m = hexMat('#3d5f66'), lo = hexMat('#345259'), fin = hexMat('#27434c'), c = {cut: [SEA]}, top = a => z - 34 + 34*Math.sqrt(Math.max(0, 1 - (a/1.75)**2)); S.push(ell(3, 1.5, z - 34, 1.75, .62, 34, m, c));
+  for (let k = -9; k <= 7; k++){ const a = k*.15, t = top(a), h = 7*Math.sqrt(Math.max(0, 1 - ((k + 1)/9)**2))*(k % 3 ? .72 : 1); if (t > 2 && h > 1) S.push(rod([3 + a, 1.48, t - 3], [3 + a - .2, 1.48, t + h], 1.25, fin, {noLine: true})); }
+  for (let k = 0; k < 12; k++){ const a = -1.3 + k*.23, v = .2 + (k*7 % 5)*.07, t = z - 34 + 34*Math.sqrt(Math.max(0, 1 - (a/1.75)**2 - (v/.62)**2)); if (t > 3) S.push(ell(3 + a, 1.5 + v, t - .6, .13, .1, 1.3, lo, {noLine: true})); } return {w: 6, h: 3, solids: S, seed: 5}; };
+/* its head, a long broad jaw on a thick neck, one pale eye this side */
+const head = z => { const S = [], m = hexMat('#3d5f66'), lo = hexMat('#8ea596'), fin = hexMat('#27434c'), c = {cut: [SEA]}, u = z - 30; S.push(ell(1.6, 1.5, u - 6, .85, .56, 26, m, c), ell(2.3, 1.5, u + 13, .95, .52, 12, m, c), ell(3.25, 1.5, u + 9, .95, .4, 7.5, m, c), ell(3.1, 1.53, u + 4.5, 1, .38, 6, lo, c), ell(2.45, 1.72, u + 20, .42, .3, 4.5, fin, c));
+  for (let k = 0; k < 6; k++){ const x = 1.9 - k*.2, t = u + 21 - k*k*.9; if (t > 0) S.push(rod([x, 1.48, t - 3], [x - .34, 1.48, t + 8 - k*.6], 1.3, fin, {noLine: true})); }
+  if (u + 15 > 2) S.push(sph(2.62, 1.93, u + 15.5, 2.5, hexMat('#e6d79a'), {noLine: true}), sph(2.7, 2.02, u + 15.3, 1.1, hexMat('#191a16'), {noLine: true})); if (u + 9 > 2) S.push(sph(4.02, 1.72, u + 10, .9, fin, {noLine: true})); return {w: 6, h: 3, solids: S, seed: 6}; };
+/* somebody in the water, an arm up and then the other */
+const swimmer = z => { const S = [], skin = hexMat('#d3a17c'), hair = hexMat('#4a3524'), shirt = hexMat('#7a6c58'), c = {cut: [SEA]}, up = z % 2, b = z > 1 ? 2 : 0; S.push(ell(.5, .5, 1 - b, .26, .2, 5, shirt, c), sph(.5, .5, 9 - b, 4, skin, c), ell(.42, .42, 10.6 - b, .26, .26, 3.8, hair, c)); for (const [v, on] of [[.24, up], [.78, !up]]) S.push(rod([.5, v, 3 - b], on ? [.66, v - .05, 15 - b] : [.95, v, 3.2 - b], 1.5, shirt, c), sph(on ? .67 : .98, v, on ? 16.5 - b : 3.6 - b, 1.7, skin, c)); return {w: 1, h: 1, solids: S, seed: 7}; };
+const MAKE = {back, head, swimmer};
+export const pieceModel = (k, z) => MAKE[k](z);
+/* a piece as near to the wanted height as is painted yet; the rest painted a little a frame */
+function piece(k, n){ const id = k + n, A = KEPT.get(id); if (A) return A; if (!JOB) JOB = {id, g: paintModelSteps(MAKE[k](k === 'swimmer' ? n : n*2))}; if (JOB.id){ const end = performance.now() + ASIDE.budget; let r; do r = JOB.g.next(); while (!r.done && performance.now() < end); if (r.done){ KEPT.set(JOB.id, r.value); JOB = null; } } for (let d = 1; d < 6; d++) for (const m of [n - d, n + d]) if (KEPT.has(k + m)) return KEPT.get(k + m); return null; }
+
+const RND = k => { const v = Math.sin(k*127.1 + 3.7)*43758.5453; return v - Math.floor(v); };
+const FOAM = '#dbe9ea', px = (g, x, y, w, a) => { g.globalAlpha = a; g.fillRect(Math.round(x), Math.round(y), w, 1); };
+/* the white water round something in the sea: broken, turning, thinning outwards */
+function foam(g, H, x, y, r, a, now){ const S = H.S; g.fillStyle = FOAM; for (let k = 0; k < 54; k++){ const t = k/54*Math.PI*2 + Math.sin(k*7.1)*.1, q = (now*.4 + (k*.37 % 1)) % 1, [u, v] = S(x + Math.cos(t)*(r + q*.55), y + Math.sin(t)*(.55 + q*.5)); px(g, u, v, 2 + k % 3, a*(1 - q*.8)); } g.globalAlpha = 1; }
+/* a dark length under the surface */
+function deep(g, H, x, y, L, a){ g.fillStyle = '#0c2430'; for (let i = -6; i <= 6; i++){ const [u, v] = H.S(x + i/6*L, y), w = Math.sqrt(1 - (i/6.6)**2); g.globalAlpha = a*.5*w; g.fillRect(Math.round(u - 10), Math.round(v - 5*w), 21, Math.round(10*w)); g.fillRect(Math.round(u - 14), Math.round(v - 3*w), 29, Math.round(6*w)); } g.globalAlpha = 1; }
+
+const SHOW = {
+  pirates(o, t, T, D, out){ const N = [[2.4, -1, 5], [4.9, -4.2, 7]]; N.forEach(([off, lag, k], i) => { const come = ease(-ASIDE.lead + 6 + i*3, -4 + i*2, t), on = ease(-6, T*.5, t), go = ease(T*.62 + i*1.5, T*.62 + 26 + i*3, t); if (come <= 0 || go >= 1) return; const x = D[0] - 15 + come*17 - lag + on*3 - go*20 + Math.sin(t*.5 + i*2)*.12, y = D[3] + off + (1 - come)*1.2 + go*.5, pull = come < 1 && t < 0 || on > 0 && on < 1, a = Math.min(1, ease(-ASIDE.lead + 6 + i*3, -ASIDE.lead + 11 + i*3, t), 1 - ease(T*.62 + 20, T*.62 + 26, t));
+      const A = art('skiff', i ? 0 : 3), bob = n => Math.round(Math.sin(n*1.7 + i*2)*.8); out.stage.push({x, y, dk: .9, draw: (g, sx, sy, now) => { g.globalAlpha = a; g.drawImage(A.cv, Math.round(sx + A.ox), Math.round(sy + A.oy) + bob(now)); g.globalAlpha = 1; }}); out.ground.push((g, now, H) => { if (A.sh){ const [u, v] = H.S(x, y); g.globalAlpha = a; g.drawImage(A.sh.cv, Math.round(u + A.sh.ox), Math.round(v + A.sh.oy)); } if (pull) foam(g, H, x + .6, y + .5, 1, a*.7, now); g.globalAlpha = 1; });
+      for (const [j, u] of [[0, .55], [1, 1.3]]){ const id = 'al_' + i + j, w = crewOf(id, k + j); w.px = w.x = x + u; w.py = w.y = y + .5; w.lift = 3; w.dk = 1; w.facing = 1; w.sits = true; w.anim.work = j === 1 && !pull && go <= 0 ? 'look' : pull ? 'row' : 'sit'; w.alpha = a; if (a > .5) out.folk.push(w); } }); },
+  seabeast(o, t, T, D, out){ const far = D[1] - 3.1, near = D[3] + 4.4, mid = (D[0] + D[2])/2, len = 3.1, run = [[-ASIDE.lead, T*.4, far, mid - 5, .1, -14, T*.18], [T*.24, T + 26, near, mid + .6 - T*.05, .13, T*NEAR, T + 12]];
+    for (const [a, b, y, x0, v, up, down] of run){ if (t < a || t > b) continue; const x = x0 + (t - a)*v + 0, top = ease(up, up + 7, t)*(1 - ease(down, down + 8, t)), under = ease(a, a + 8, t)*(1 - ease(b - 8, b, t)); out.ground.push((g, now, H) => { for (let k = 0; k < 4; k++) deep(g, H, x + 4 - k*len, y + Math.sin(t*.5 + k)*.15, 1.7, under*.8); });
+      for (let k = 0; k < 4; k++){ const hd = k === 0 && y === near, z = Math.max(0, Math.min(ASIDE.rise, Math.round(top*(hd ? 15 : 10.5 - k*1.4 + Math.sin(t*.75 - k*1.35)*2.6)))); if (z < 2 || !hd && k === 0) continue; const A = piece(hd ? 'head' : 'back', z), px0 = x + 4 - k*len - 3, py0 = y - 1.5; if (!A) continue; out.stage.push({x: px0, y: py0, dk: 4.4, draw: (g, sx, sy) => g.drawImage(A.cv, Math.round(sx + A.ox), Math.round(sy + A.oy))}); out.ground.push((g, now, H) => foam(g, H, px0 + (hd ? 1.7 : 3), y, (hd ? .9 : 1.5)*Math.min(1, z/8), .9, now)); } } },
+  overboard(o, t, T, D, out, bi){ if (t < 0 || bi < 1 || bi > out.lifted) return; const x = (D[0] + D[2])/2 + 1.9 - Math.min(1.2, t*.06), y = D[3] + 1.35 + Math.sin(t*.4)*.2, A = piece('swimmer', Math.floor(t*1.6) % 4); out.ground.push((g, now, H) => foam(g, H, x, y, .3, .9, now)); if (A) out.stage.push({x: x - .5, y: y - .5, dk: .6, draw: (g, sx, sy) => g.drawImage(A.cv, Math.round(sx + A.ox), Math.round(sy + A.oy))}); },
+  /* a squall: the seas get up and break white, and every few seconds one comes over the near rail in a sheet of spray */
+  squall(o, t, T, D, out){ const a = ease(-16, 2, t)*(1 - ease(T - 2, T + 22, t)); if (a < .03) return; out.ground.push((g, now, H) => { g.fillStyle = FOAM; const M = (D[1] + D[3])/2; for (let k = 0; k < 84; k++){ const L = 5 + k % 4, q = (t/L + k*.618) % 1, n = Math.floor(t/L + k*.618), u = ((k*13 + n*7) % 47)/47, side = k & 1 ? 1 : -1, x = D[0] - 9 + u*(D[2] - D[0] + 18) - q*1.6, y = side > 0 ? D[3] + 1.6 + ((k*5 + n*3) % 23)/23*15 : D[1] - 1.6 - ((k*5 + n*3) % 23)/23*11, w = Math.sqrt(Math.sin(q*Math.PI))*a, [X, Y] = H.S(x, y), R = 11 + k % 9;
+      if (Math.abs(y - M) < 2) continue; for (let i = -R; i <= R; i++){ const z = 1 - Math.abs(i)/R, b = Math.sin(i*1.9 + k + t*2.2); if (b < -.8) continue; const Z = Y - z*5*w + i*.16; px(g, X + i, Z, 1, w*(.5 + z*.5)); if (z > .25) px(g, X + i, Z + 1, 1, w*z*.95); if (z > .3 && b > -.2) px(g, X + i - 2, Z + 2, 2, w*z*.6); if (z > .4 && b > .3) px(g, X + i - 4, Z + 4, 2, w*z*.42); } } g.globalAlpha = 1; });
+    /* the rain it drives before it, in gusts: long streaks low across the whole picture */
+    out.stage.push({x: D[2], y: D[3], dk: 60, draw: g => { const W = g.canvas.width, H = g.canvas.height, n = Math.min(420, Math.round(W*H/900)), gust = .75 + .25*Math.sin(t*.9)*Math.sin(t*.37 + 1); g.fillStyle = '#c3d4ea'; for (let k = 0; k < n; k++){ const v = 250 + RND(k)*120, q = (t/1.5*v/(H + 60) + RND(k + 900)) % 1, Y = q*(H + 60) - 30, X = ((RND(k + 1800)*W + Y*.62) % (W + 20)) - 10, L = 3 + k % 3; g.globalAlpha = a*gust*(.22 + RND(k + 2700)*.4); for (let j = 0; j < L; j++) g.fillRect(Math.round(X - j*1.2), Math.round(Y - j*2), 1, 2); } g.globalAlpha = 1; }});
+    for (let m = 0; m < 3; m++){ const P = 7.4, h = t/P + m/3, n = Math.floor(h), q = (h - n)*P/2.3; if (q > 1) continue; const x = D[0] + 1.5 + ((n*5 + m*3) % 11)/11*(D[2] - D[0] - 4), y = D[3] + .1, big = .7 + ((n*3 + m) % 4)*.16;
+      out.stage.push({x, y, dk: 1.2, draw: (g, sx, sy) => { g.fillStyle = FOAM; for (let k = 0; k < 460; k++){ const e = k % 5, f = (RND(k) + RND(k + 400))/2*.55 + (e*.2 + .02 + RND(e + n*7)*.1)*.45, v = RND(k + 800)**1.7, mid = 1 - Math.abs(f - .5)*1.7, d0 = RND(k + 1200)*.26, r = (q - d0)/(1 - d0); if (r <= 0 || r >= 1) continue;
+        const X = sx + (f - .5)*66*big + (f - .5)*22*r - r*(5 + v*9), Y = sy + (f - .5)*33 - (8 + (.25 + v)*52*mid)*big*4*r*(1 - r) - r*(3 + v*8), A = a*Math.min(1, 1.3*(1 - r*r*r))*(1 - v*.25), W = v < .22 && r < .6 ? 3 : v < .6 && r < .75 ? 2 : 1; px(g, X, Y, W, A); if (W > 1) px(g, X, Y + 1, W - 1 + (k & 1), A*.8); } g.globalAlpha = 1; }}); } }
+};
+const CREWS = new Map(), LOOKS = ['tf_man_d', 'tf_docker', 'tf_man_b', 'tf_man_c'];
+const crewOf = (id, k) => { let w = CREWS.get(id); if (!w) CREWS.set(id, w = unit(id, LOOKS[k % LOOKS.length])); return w; };
+export const SHOWN = Object.keys(SHOW);
+
+/* e the happening, t the clock seconds since its moment (before it, less than none), T how long it lasts, D the deck, bi the
+   beat it is at and lifted the one that has them out of the water */
+export function alongside(e, t, T, D, bi, lifted){ const out = {stage: [], ground: [], folk: [], lifted}, f = SHOW[e.id]; if (f && !(e.id === 'seabeast' && e.scene.o.branch === 1) && t > -ASIDE.lead && t < T + 40) f(e.scene.o, t, T, D, out, bi); return out; }

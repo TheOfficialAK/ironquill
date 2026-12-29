@@ -1462,7 +1462,7 @@ export class WorldView {
       if (B.scar){ const sc = B.scar, X = Math.round(tx + sc.ox), Y = Math.round(ty + sc.oy); add(X, Y, X + sc.cv.width, Y + sc.cv.height); }
       const SB = SHADE.on ? shadeOf(B) : null; if (SB){ const X = tx + SB.ox, Y = ty + SB.oy; add(Math.floor(X) - 1, Math.floor(Y) - 1, Math.ceil(X + SB.cv.width*SB.k) + 1, Math.ceil(Y + SB.cv.height*SB.k) + 1); return r; }
       const s = Math.min(2.4, B.hz/24); for (const [u, v] of [[0, 0], [B.w + s, 0], [0, B.h + s*.3], [B.w + s, B.h + s*.3]]){ const [x, y] = S(b.x + u, b.y + v); add(Math.floor(x) - 1, Math.floor(y) - 1, Math.ceil(x) + 1, Math.ceil(y) + 1); } return r; };
-    const still = b => !b.heave && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin;
+    const still = b => !b.heave && !b.adrift && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin;
     if (BL){ const SLon = SHADOW_LAYER.on && g.globalAlpha === 1 && (W + 2*SM)*(H + 2*SM) <= 2.5e6 && typeof document !== 'undefined';
       let L = this._shL, dx = 0, dy = 0;
       if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), sig = b => { const B = b.B; return b.x + ',' + b.y + ',' + idOfB(B) + ',' + idOfB(B.sh) + ',' + idOfB(B.scar) + ',' + idOfB(B.obj ? null : SHADE.on ? shadeOf(B) : null) + (b.baked ? 'b' : ''); };

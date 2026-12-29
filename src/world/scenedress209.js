@@ -63,14 +63,16 @@ const FIELD_SKIP = new Set(['gallery', 'lists', 'oval', 'gullrock', 'bivouac', '
 export function sceneCountry(d){ if (!d || d.under || d.sea) return null; const n = NORTH[d.region]; if (n) return n;
   return d.rock === 'snow' ? 'snow' : d.rock === 'ash' ? 'ash' : d.region === 'gloamfen' || d.map === 'fen' ? 'fen' : d.map === 'pass' ? 'hills' : d.region === 'heartland' ? 'field' : 'wood'; }
 export const isHunt = d => d.map === 'hunt' || !!d.field;
+/* the field's pieces that belong in a country: on a coast the shore's too, on hot ground the vents, by a stream the crossings */
+export const fieldPool = (kind, {coast, hot, wet} = {}) => Object.keys(FIELD).filter(id => (FIELD[id].biomes || []).includes(kind) && (!COAST.has(id) || coast) && (!HOT.has(id) || hot) && (!FORDS.has(id) || wet));
+export const lowPiece = id => FIELD[id].cm[1] <= FRONT_CM, shorePiece = id => COAST.has(id);
 export function fieldDress(d, taken){
   if (!FIELDDRESS.on || !d || d.kind !== 'scene' || FIELD_SKIP.has(d.map)) return [];
   const kind = sceneCountry(d); if (!kind) return [];
   taken = taken || new Set();
   const W = d.W, H = d.H, map = d.map || '', sd = (W*31 + H*7 + map.length*13 + (d.region || '').length) | 0, out = [], [R0, R1] = FIELDDRESS.ring, hunt = isHunt(d);
   const coast = d.region === 'skerry' || map === 'bf_fjord', hot = d.region === 'cinder' || map === 'bf_vents' || map === 'bf_crater', wet = !!d.stream || /^(ford|bridge|bridgemend|newbridge|ferry|bf_ford)$/.test(map);
-  const ok = id => { const e = FIELD[id]; return (e.biomes || []).includes(kind) && (!COAST.has(id) || coast) && (!HOT.has(id) || hot) && (!FORDS.has(id) || wet); };
-  const pool = Object.keys(FIELD).filter(id => ok(id) && !HUNTGEAR.has(id)), gear = Object.keys(FIELD).filter(id => ok(id) && HUNTGEAR.has(id));
+  const all = fieldPool(kind, {coast, hot, wet}), pool = all.filter(id => !HUNTGEAR.has(id)), gear = all.filter(id => HUNTGEAR.has(id));
   if (!pool.length && !gear.length) return out;
   const inMap = (c, r) => c >= 0 && r >= 0 && c < W && r < H;
   const onWay = (c, r) => (c < 0 || c >= W) && Math.abs(r - H/2) < 6 || (r < 0 || r >= H) && Math.abs(c - W/2) < 7;

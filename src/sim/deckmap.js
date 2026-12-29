@@ -42,11 +42,11 @@ export function buildDeck(seed, map, land){
     if (kind === 'riverboat'){
       obj('deckhouse', x0 + (quay ? 3 : 0), y0 + 1, 0); obj('mast', x0 + 6, y0 + 1, 0);      // (moored stern to the quay: the cabin forward of the gangway)
       obj('barrelstack', x0 + 9, y0, r.int(0, 2)); obj('cratestack', x0 + 10, y0 + 3, r.int(0, 2));
-      for (const [x, y] of [[x0 + 3, y0 + 3], [x0 + 8, y0 + 2], [x0 + 11, y0 + 1]]) decal(r.pick(['d_straw', 'd_stain', 'd_dirt']), x, y);
+      for (const [x, y] of [[x0 + 3, y0 + 3], [x0 + 8, y0 + 2], [x0 + 11, y0 + 1]]) decal(r.pick(['d_straw', 'd_dirt', 'd_dirt']), x, y);
     } else {
       obj('deckhouse', x0 + (quay ? 2 : 0), y0 + 1, 1); obj('mast', x0 + 7, y0 + 2, 1); obj('mast', x0 + 13, y0 + 2, 2);
       obj('cratestack', x0 + 10, y0 + 1, r.int(0, 2)); obj('barrelstack', x0 + 10, y0 + 3, r.int(0, 2)); obj('skiff', x0 + 4, y0, 1);
-      for (const [x, y] of [[x0 + 5, y0 + 3], [x0 + 9, y0 + 2], [x0 + 12, y0 + 4], [x0 + 15, y0 + 2]]) decal(r.pick(['d_straw', 'd_stain', 'd_dirt']), x, y);
+      for (const [x, y] of [[x0 + 5, y0 + 3], [x0 + 9, y0 + 2], [x0 + 12, y0 + 4], [x0 + 15, y0 + 2]]) decal(r.pick(['d_straw', 'd_dirt', 'd_dirt']), x, y);
     } });
   // ---- the quay: dressed stone to its edge, a gangway down to the deck, the customs table and the harbour office
   if (quay){

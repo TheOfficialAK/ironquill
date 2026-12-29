@@ -44,14 +44,14 @@ const FOLK = {
 /* at work beside the road by day, by the stretch */
 const FIELD = {farm: [['farmer', 'scatter'], ['farmer', 'chop']], woods: [['porter', 'chop']], fen: [['fisher', 'fish']]};
 const smooth = (a, b, k) => a + (b - a)*Math.min(1, k);
-const unit = (id, look, extra) => Object.assign({id, name: '', extra: true, person: true, layers: [look], cls: 'knight', gear: {}, x: 0, y: 0, px: 0, py: 0, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}}, extra);
+export const unit = (id, look, extra) => Object.assign({id, name: '', extra: true, person: true, layers: [look], cls: 'knight', gear: {}, x: 0, y: 0, px: 0, py: 0, alive: true, downed: false, hp: 1, maxHp: 1, facing: 1, anim: {walk: 0, work: null, atk: 0, hit: 0, cast: 0}}, extra);
 /* a scene's people as they are drawn: nobody still to come, and a cart as the carts of the road are */
 const shown = sr => sr.npcs.filter(w => !w.hidden).map(w => { if (w.cartV == null) return w; const c = w.cv || (w.cv = {id: w.id + '_c', name: '', cart: true, alive: true, extra: true, odo: 0, anim: {walk: 0}, _dir: 0, art: (dr, fr) => cartArt(w.cartV, dr, fr)});
   const dx = w.x - w.px; if (c.at) c.odo += Math.hypot(w.x - c.at[0], w.y - c.at[1]); c.at = [w.x, w.y]; if (Math.abs(dx) > .002) c._dir = dx < 0 ? 2 : 0; c.x = w.x; c.y = w.y; c.px = w.px; c.py = w.py; return c; });
 /* where the Company stands at a meeting: side by side as the screen has it (x - y across, x + y down), one a little nearer
    than the next, a body and a name's width apart, so nobody hides another and no name lies on a face or another name */
 export const SPREAD = [[16, 5], [-16, -6], [48, -6], [-48, 5], [0, 42], [-32, 42]].map(([sx, sy]) => [(sx/16 + sy/8)/2, (sy/8 - sx/16)/2]);
-const lookFor = (id, role, north) => { const p = {id, role, name: ''}, L = folkLook(p); return north ? northLook(p, L) : L; };
+export const lookFor = (id, role, north) => { const p = {id, role, name: ''}, L = folkLook(p); return north ? northLook(p, L) : L; };
 const dirOf = (dx, dy) => Math.abs(dx) >= Math.abs(dy) ? dx >= 0 ? 0 : 2 : dy >= 0 ? 1 : 3;
 
 export class RoadWalk {

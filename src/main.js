@@ -141,6 +141,7 @@ import { WarCamp, warSite } from './view/warcamp.js';      // the ground outside
 import { CampMap } from './view/campmap.js';
 import { leaveWords, settingOut } from './view/leave.js';      // (settingOut: the hall's count of those setting out, iq-m5-410)
 import { RoadWalk } from './view/roadwalk.js';
+import { DeckWalk } from './view/deckwalk.js';
 import { CampWatch } from './view/campwatch.js';
 import { visibleOf } from './view/campframe.js';      // the camp framed whole and held still (iq-m5-285)
 import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
@@ -215,7 +216,7 @@ function warFrame(dt, hid){ const X = warWatch, war = X.live ? guild.realm.ashfa
 const ui = document.createElement('canvas'), ug = ui.getContext('2d');
 guardWrap();      // the frame guard counts every drawing call and canvas from the first frame (view/frameguard.js, iq-m5-405)
 presentInit(world, ui, canvas);      // the world and the interface on the page under the screen canvas (iq-m5-406, view/present.js)
-const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), roadView = new WorldView(), roadWalk = new RoadWalk(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)
+const view = new WorldView(), sceneWV = new WorldView(), hud = new Hud(), hall = new HallMap(), hallView = new WorldView(), realm = new RealmMap(), townView = new WorldView(), campView = new WorldView(), bivView = new WorldView(), roadView = new WorldView(), roadWalk = new RoadWalk(), deckWalk = new DeckWalk(), bivouac = new CampWatch();      // the Company's own camp, watched (view/campwatch.js, iq-m5-100)
 let warMap = null;      // the ground outside Highmoor before and after the Ashfall War (view/warcamp.js)
 let campMap = null;                                           // the forward camp's scene (view/campmap.js), built when it is first shown
 /* every city, town and village is its own scene (view/citymap.js), built the first time it is shown; Greywater is 'town' */
@@ -1173,7 +1174,7 @@ function frameBody(now){
   onScreen = hud.war || warming ? null : mode;
   hud.mode = mode; realm.zoom = 1; let grew = false;
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
-  { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : mode === 'camp' && hud.campWar ? placeOf('highmoor') : mode === 'camp' && theCamp(guild) ? placeOf(theCamp(guild).place) : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : mode === 'road' && roadWalk.R ? roadWalk.R.d.region : P ? P.region : 'vellmarch';
+  { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : mode === 'camp' && hud.campWar ? placeOf('highmoor') : mode === 'camp' && theCamp(guild) ? placeOf(theCamp(guild).place) : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : mode === 'road' && way.R ? way.R.d.region : P ? P.region : 'vellmarch';
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
   const s = sceneScale(mode, dt), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s;
   if (mode !== 'hall' && raidAgain && !SV.on){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136); the screensaver only covers it
@@ -1257,17 +1258,17 @@ function frameBody(now){
   } else if (mode === 'bivouac'){                            // the Company's own camp by the road or at a dungeon (view/campwatch.js)
     bivouac.seenT = performance.now(); const sr = bivouac.sync(guild);
     hud.campStrike = bivouac.run && bivouac.tail ? (bivouac.pack && !bivouac.pack.done ? 'pack' : 'go') : null;      /* (the card says what is seen as the camp is struck, iq-m5-290) */
-    if (!bivouac.tail) bivGo = null; else if (bivGo == null) bivGo = guild.clock; else if (guild.clock - bivGo > 40 && hud.modal && hud.modal.k === 'bivouac' && roadWalk.sync(guild)){ bivGo = null; viewNext = () => hud.open({k: 'road'}); }      /* (the camp struck, then on the road with them) */
+    if (!bivouac.tail) bivGo = null; else if (bivGo == null) bivGo = guild.clock; else if (guild.clock - bivGo > 40 && hud.modal && hud.modal.k === 'bivouac' && onWay()){ bivGo = null; viewNext = () => hud.open({k: 'road'}); }      /* (the camp struck, then on the road with them) */
     if (sr){ bivouac.tick(guild, vdt, fightK(FIGHT)); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(guild, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
       { const F = bivouac.cc.step(bivouac.key, sr.d, bivouac.buildings, v.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.bivouac, performance.now()); v.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.bivouac) > 1e-3 && !pinch){ zoomT.bivouac = zoomC.bivouac = F.z; } }      // the camp framed whole and held still (view/campframe.js, iq-m5-285)
       if (!hid) bivView.draw(wg, v, 1, vt); bivView.minLabelY = (hud.headerB || safeTop + 60) + 4; bivView.maxLabelY = hud.footerT || 0; bivView.avoid = hud.reserve || null; if (!hid) bivView.drawLabels(ug, k, ui.width); }
-    else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac' && roadWalk.sync(guild)) viewNext = () => hud.open({k: 'road'}); else if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
+    else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac' && onWay()) viewNext = () => hud.open({k: 'road'}); else if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
     hud.tagHits = [];
   } else if (mode === 'road'){                               // on the road with the Company (view/roadwalk.js, 28 Dec)
-    if (roadWalk.sync(guild)){ roadWalk.tick(guild, vdt); roadView.tick(vdt); const n = roadWalk.laid, pp = realm.partyPt(guild), sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null); if (roadView.laidN !== n){ roadView.laidN = n; roadView.forget(); }
-      hud.roadNow = roadWalk.playing ? roadWalk.playing.e : null; const v = roadWalk.view(guild, {sky, ambient: daylight(hourF(), sky), vclock, real: performance.now()/1000, coach: Math.max(0, ['red', 'blue', 'green', 'black'].indexOf(coachBody())), wagon: 0, lap: withSceneLap});
+    if (onWay()){ way.tick(guild, vdt); roadView.tick(vdt); const n = (way === deckWalk ? 'd' : 'r') + way.laid, pp = realm.partyPt(guild), sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null); if (roadView.laidN !== n){ roadView.laidN = n; roadView.forget(); }
+      hud.roadNow = way.playing ? way.playing.e : null; const v = way.view(guild, {sky, ambient: daylight(hourF(), sky), dayUnder: s => daylight(hourF(), s), vclock, real: performance.now()/1000, coach: Math.max(0, ['red', 'blue', 'green', 'black'].indexOf(coachBody())), wagon: 0, lap: withSceneLap});
       if (!hid) roadView.draw(wg, v, 1, vt); roadView.minLabelY = (hud.headerB || safeTop + 60) + 4; roadView.maxLabelY = hud.footerT || 0; roadView.avoid = hud.reserve || null; if (!hid) roadView.drawLabels(ug, k, ui.width);
-      if (roadWalk.dip > 0){ wg.globalAlpha = Math.min(1, roadWalk.dip); wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); wg.globalAlpha = 1; } }
+      if (way.dip > 0){ wg.globalAlpha = Math.min(1, way.dip); wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); wg.globalAlpha = 1; } }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'road') viewNext = () => hud.companyView(); }      /* (night: their camp; there at last: the place, the dungeon or the boat on the map) */
     hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
@@ -1473,7 +1474,9 @@ const draggable = () => hud.modal && (hud.modal.k === 'hallmap' || hud.modal.k =
 const zoomable = () => draggable() || (!hud.modal && (hud.mode === 'run' || hud.mode === 'scene'));        // the maps, and the dungeon when no sheet is open
 /* pan the map of this mode by world pixels (the dungeon's camera follows the party, so it has none) */
 const campOn = () => hud.campWar ? warMap : campMap;      // (the ground outside Highmoor is a camp like the guild's own, iq-m5-450)
-function panMode(mode, wx, wy){ if (mode === 'hall') (raidRun ? panRaid : hall.pan.bind(hall))(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); else if (mode === 'camp' && campOn()) campOn().pan(wx, wy); else if (mode === 'bivouac') bivouac.pan(wx, wy); else if (mode === 'road') roadWalk.pan(wx, wy); }
+/* the journey as it is seen: the road walked with them, or the boat (view/roadwalk.js, view/deckwalk.js) */
+let way = roadWalk; function onWay(){ return roadWalk.sync(guild) ? way = roadWalk : deckWalk.sync(guild) ? way = deckWalk : null; }
+function panMode(mode, wx, wy){ if (mode === 'hall') (raidRun ? panRaid : hall.pan.bind(hall))(wx, wy); else if (mode === 'realm') realm.pan(wx, wy); else if (mode === 'town') curTown().pan(wx, wy); else if (mode === 'camp' && campOn()) campOn().pan(wx, wy); else if (mode === 'bivouac') bivouac.pan(wx, wy); else if (mode === 'road') way.pan(wx, wy); }
 /* change a map's zoom and keep the world point under the focus (device pixels) where it is on screen */
 function zoomAbout(mode, z, fx, fy){
   const s0 = dev.ws * zoomC[mode], s1 = dev.ws * z, ox = fx - dev.W/2, oy = fy - dev.H/2;
@@ -1506,7 +1509,7 @@ function move(ev){
   if (pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0])/2, my = (a[1] + b[1])/2, md = pinch.mode, sc0 = dev.ws * zoomC[md];
     // the map follows the fingers: their centre moves it, their spread zooms about it
     if (md !== 'run' && md !== 'scene') panMode(md, (mx - pinch.mx) * dev.dpr / sc0, (my - pinch.my) * dev.dpr / sc0);
-    pinch.mx = mx; pinch.my = my; focus[md] = [mx * dev.dpr, my * dev.dpr]; if (md === 'road') roadWalk.hold(); else if (md === 'bivouac') bivouac.cc.pinch(); else if (md === 'camp' && campOn()) campOn().cc.pinch();      // (the player's own zoom kept in a camp, iq-m5-285)
+    pinch.mx = mx; pinch.my = my; focus[md] = [mx * dev.dpr, my * dev.dpr]; if (md === 'road') way.hold(); else if (md === 'bivouac') bivouac.cc.pinch(); else if (md === 'camp' && campOn()) campOn().cc.pinch();      // (the player's own zoom kept in a camp, iq-m5-285)
     const z = clampZ(md, pinch.z * d / pinch.d); zoomAbout(md, z, mx * dev.dpr, my * dev.dpr); zoomT[md] = z;
     if (drag) drag.moved = 99; return; }
   if (pts.size > 1) return;
@@ -1518,7 +1521,7 @@ function move(ev){
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'town') curTown().pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'camp' && campOn()) campOn().pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.modal && hud.modal.k === 'bivouac') bivouac.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
-  if (drag.moved > 6 && hud.modal && hud.modal.k === 'road') roadWalk.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
+  if (drag.moved > 6 && hud.modal && hud.modal.k === 'road') way.pan(dx * dev.dpr / sc, dy * dev.dpr / sc);
   if (drag.moved > 6 && hud.war && !hud.modal){ const X = hud.war, sx = dx*dev.dpr/(dev.ws*X.z), sy = dy*dev.dpr/(dev.ws*X.z); X.follow = null; X.cam = [Math.max(0, Math.min(X.W.F.W, X.cam[0] - (sx/16 + sy/8)/2)), Math.max(-20, Math.min(X.W.F.H, X.cam[1] - (sy/8 - sx/16)/2))]; return; }      /* the war's field: look round (AW4) */
   if (drag.moved > 6 && !hud.modal && hud.mode === 'scene') panScene(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a road scene: look round (12 Nov)
   if (drag.moved > 6 && !drag.onHud && !hud.modal && hud.mode === 'run' && run && run.d && !run.cam) view.lookBy(dx * dev.dpr / sc, dy * dev.dpr / sc);      // a dungeon: look round, and it glides back to the party once let go (iq-m5-338c)
@@ -1766,7 +1769,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     // test harness: put the party straight into a contract of your choosing (uiaudit, screenshots)
     testRun: o => { const T = trip() || {}; const site = siteById(o.site || 'palewatch'); const opts = Object.assign(contractOpts(guild, site), o); const gs = startOf(guild, site, T.party && T.party.length ? T.party : Object.keys(guild.heroes).slice(0, 4));
       run = keepChron(newRun(Object.assign({seed: o.seed || 99, heard, know, growth, guild: gs}, opts))); run.ropts = opts; run.site = site.id; run.guildStart = gs;
-      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, pause: p => { paused = p; acc = 0; last = performance.now(); }, get safeTop(){ return safeTop; }, get warMap(){ return warMap; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, get roadWalk(){ return roadWalk; }, campWatch: () => campWatch(guild), strikeCamp: () => { if (!bivouac.run) return false; bivouac.forceStrike = true; return true; }, packCamp: () => { if (!campMap) return false; guild.realm.camp = null; return true; }, testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
+      guild.realm.trip = Object.assign(T, {phase: 'delve', seed: run.seed, site: site.id, party: gs.party.map(p => p.name)}); hud.modal = null; return run; }, setSpeed: v => speed = v, pause: p => { paused = p; acc = 0; last = performance.now(); }, get safeTop(){ return safeTop; }, get warMap(){ return warMap; }, get campMap(){ return campMap; }, get bivouac(){ return bivouac; }, get roadWalk(){ return roadWalk; }, get deckWalk(){ return deckWalk; }, campWatch: () => campWatch(guild), strikeCamp: () => { if (!bivouac.run) return false; bivouac.forceStrike = true; return true; }, packCamp: () => { if (!campMap) return false; guild.realm.camp = null; return true; }, testCamp: o => { if (!o){ CN_TEST.rec = null; return null; } const r = testRecord(guild, o); bivouac.key = null; bivView.cam = null; hud.open({k: 'bivouac'}); return r; }, season: k => { SEASON.now = k || null; towns.clear(); return SEASON.now; }, cloud, hud,
     // test harness (the UI audit, tools/startshots.cjs): the start page now, with this backdrop, these steps done and this account state; null closes it
     startTest: o => { if (!o){ START.on = false; START.test = false; START.bare = false; START.sc = null; START.pend = null; return null; }
       const info = Object.assign(startSummary(guild), o.info || {}); openStart(o.reason || 'cold', info); START.test = true; START.sc = null; START.pend = null; startInfo(info);

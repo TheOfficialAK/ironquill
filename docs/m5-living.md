@@ -8206,9 +8206,19 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **On it:** each hero at a pace of their own, stopping to look and catching up; the pack horse, the wagon or the coach the guild has, the hurt aboard, squires behind; carters, farm folk, pedlars, pilgrims and the watch by the hour and the country; talk only when somebody is beside them (`heroExchange`, `lifeTalk`, `isTrue`).
 - **Met on the way:** an event with no fight is its own scene (settled at departure, `events.js stageScenes`) played where it stands by `newScene` with `o.area`, in step with the clock, and ends as settled. A fight takes over as before and comes back to the road. The 16 Nov rule is amended for it.
 - **Hand-overs:** dusk to the camp (`viewNext`: between two frames, never within one), the struck camp back to the road, the end to the town, the hall or the dungeon.
-- **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
+- **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat: Journeys by water, above.
 - **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
 - **Check:** `tools/police/roadwalk.mjs` and its canary.
+
+## Journeys by water, watched from the deck (29 Dec 2026, a build after 462)
+
+- **What:** by riverboat or ship COMPANY used to show the map, and what happened on the water was only a line in the feed. Now it opens on the deck (`view/deckwalk.js`): the quay and the gangway, the open water with the banks or the coast going by (`view/shorepast.js`), and the landing. SAIL WITH THEM on the Company's map card does the same.
+- **The hours aboard:** each at something of their own by calling, hour and weather (the rail, a seat, a meal, a hand with the ropes, asleep by night with one awake); the master, the hands and a fare or two at theirs.
+- **The ten happenings:** each has its first signs, at least two ways, then the scene as it was settled, then what it leaves behind on deck; what is out on the water is seen there (`view/alongside.js`: the pirates' boats, the thing in the sea, a man overboard). Heroes walk to it from what they were at and stand where they hide nobody.
+- **Never a fight added:** what the feed settled with no fight stays so; one that came to a fight takes over as before.
+- **Untouched:** results, hours, pay, the journey and the save (`tools/police/deckwalk.mjs` holds the save the same while watched). The Steward chooses roads and boats as he did: nothing here gives him anything to weigh. Words in `sim/talklines/deck1.js` (private).
+- **Looks:** the deck is lit by the sky it is under, a squall's own too, with whitecaps, driven rain and spray over the rail (`view/alongside.js`); the decks no longer carry the blood-like stain (`sim/deckmap.js`, decoration only).
+- **Check:** `tools/police/deckwalk.mjs` and its canary.
 
 ## Quiet moments on the road, and room on the tourney field (29 Dec 2026, a build after 462)
 
