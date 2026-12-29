@@ -155,11 +155,16 @@ export function prowl(run, A){ const S = run.scene, V = S.open; if (!V || S.figh
 
 /* how they go on: null where the scene's own way stands (turned back, beaten, carrying somebody) */
 export function outStep(run, out, A){ const S = run.scene, H = run.heroes.filter(h => !h.downed);
-  if (!S.outP){ const sp = run.d.spots, a = sp.start, b = sp.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0])/L, (b[1] - a[1])/L], n = [-u[1], u[0]], M = sp.mid, side = hashSeed('outside', run.seed) & 1 ? 1 : -1, took = [], P = S.outP = {};
+  if (!S.outP){ const sp = run.d.spots, a = sp.start, b = sp.end, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0])/L, (b[1] - a[1])/L], n = [-u[1], u[0]], M = sp.mid, side = hashSeed('outside', run.seed) & 1 ? 1 : -1, P = S.outP = {};
     const F = {d: run.d, seen: flood(run.d, sp.mid)}, at = (f, s) => [M[0] + u[0]*f + n[0]*s, M[1] + u[1]*f + n[1]*s];
-    H.forEach((h, i) => { const pose = BREATH[(i + run.seed) % 6], to = out === 'file' ? [b[0] - u[0]*i*1.4, b[1] - u[1]*i*1.4] : out === 'off' ? at(7 - i*.8, side*(12 + i*.7)) : at(12 + (i % 2)*1.5, (i - (H.length - 1)/2)*4.4);
-      P[h.id] = {i: 0, w: 0, t: i*.15, v: 1, pts: [[h.x, h.y, pose, 1.6 + (out === 'file' ? i*.8 : (i*7 % 3)*.35)], [...free(F, to, took, 1.1), 0, 0]]}; }); S.outT = 0; }
-  S.outT += A.DT; return !plansStep(run, S.outP, S.outT, H, A) || S.outT > 18; }
+    /* off the road on the side with room for all of them, else spread out along it: nobody stops in a gap the rest must pass */
+    const want = {file: i => [b[0] - u[0]*i*1.4, b[1] - u[1]*i*1.4], spread: i => at(12 + (i % 2)*1.5, (i - (H.length - 1)/2)*4.4), off: i => at(7 - i*.8, side*(12 + i*.7)), over: i => at(7 - i*.8, -side*(12 + i*.7))};
+    const wet = q => { for (let f = .1; f < 1; f += .05) if (run.d.tiles[Math.floor(M[1] + (q[1] - M[1])*f)*run.d.W + Math.floor(M[0] + (q[0] - M[0])*f)] !== 1) return true; return false; };      /* (a pool or rocks to go round) */
+    const go = k => { const t = []; let far = 0; const L = H.map((h, i) => { const w = want[k](i), q = free(F, w, t, 1.7); far = Math.max(far, wet(q) ? 9 : Math.hypot(q[0] - w[0], q[1] - w[1])); return q; }); return {L, far}; };
+    const L0 = (out === 'off' ? ['off', 'over', 'spread'] : [out === 'file' ? 'file' : 'spread']).map(go), G = (L0.find(q => q.far < 4) || L0[L0.length - 1]).L;
+    H.forEach((h, i) => { P[h.id] = {i: 0, w: 0, t: i*.15, v: 1, pts: [[h.x, h.y, BREATH[(i + run.seed) % 6], 1.6 + (out === 'file' ? i*.8 : (i*7 % 3)*.35)], [...G[i], 0, 0]]}; }); S.outT = 0; }
+  S.outT += A.DT; const left = plansStep(run, S.outP, S.outT, H, A), pressed = H.some((h, i) => H.some((o, j) => j > i && Math.hypot(h.x - o.x, h.y - o.y) < .5));
+  return left <= H.length/4 && !pressed || S.outT > 18; }      /* (the last one still on the way as it fades: nobody stands about waiting, nor squeezed against a friend) */
 /* where a scene's people spend their time, noted as it is played ahead: patches of four cells by four, the busiest first, so
    the trees stand back from there too when it is watched (view/standclear.js). Fourteen numbers at most, kept with the staging */
 export const trodden = () => { const N = new Map(); let n = 0; return {

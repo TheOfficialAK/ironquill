@@ -12,8 +12,8 @@ const countryOf = d => d.region === 'frostspine' || d.terrain === 'peaks' ? 'sno
 /* does a tree stood in that cell lie over somebody stood at (x, y)? */
 export function hides(t, x, y){ const m = META[t.type], w = (m ? m[2] : MODEL.w)*.4, h = m ? m[5] : MODEL.h, tx = Math.floor(t.x) + .5, ty = Math.floor(t.y) + .5, dy = ((x + y) - (tx + ty))*8;
   return dy < 0 && dy - STAND.head > -h && Math.abs(((x - y) - (tx - ty))*16) < w; }
-/* a great beast ranges over all the open ground of a field with a wood round it (a few lone trees stay): a cell with nothing on it nor beside it */
-const glade = (d, c, r) => { if (c < 1 || r < 1 || c > d.W - 2 || r > d.H - 2) return false; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++){ const i = (r + y)*d.W + c + x; if (d.block[i] || d.tiles[i] !== 1) return false; } return true; };
+/* a great beast ranges over all the open ground of a field with a wood round it (a few lone trees stay): a cell with little on it or beside it */
+const glade = (d, c, r) => { if (c < 1 || r < 1 || c > d.W - 2 || r > d.H - 2 || d.block[r*d.W + c]) return false; let n = 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++){ const i = (r + y)*d.W + c + x; if (d.block[i] || d.tiles[i] !== 1) n++; } return n < 4; };
 /* the ground the scene is played on, a cell each, and where its people spend their time when it was played ahead (sim/staging.js trodden) */
 export function ground(d, trod){ const s = d.spots, out = [], way = [s.start, s.mid, s.set, s.end].filter(Boolean), M = s.mid || s.set; if (!M) return out; const S = s.set || M, wood = d.field && [...d.props, ...d.objs].filter(p => isTall(p.type)).length > STAND.wood;
   const seg = (x, y) => { let b = 1e9; for (let i = 1; i < way.length; i++){ const [ax, ay] = way[i - 1], [bx, by] = way[i], dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((x - ax)*dx + (y - ay)*dy)/(dx*dx + dy*dy || 1))); b = Math.min(b, Math.hypot(x - ax - dx*k, y - ay - dy*k)); } return b; };
