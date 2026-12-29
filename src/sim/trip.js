@@ -14,6 +14,7 @@ import { setOut, fareWithWrits } from './pastimes.js';
 import { arcSites, storyTagAt } from './arcs.js';
 import { wordDone } from './roadword.js';      // his word on the road, and what the road remembers
 import { roadEvents, folkOnWay, fireRoad, fitScenes, pinRides } from './events.js';
+import { planOnWay, onWayTick } from './onway.js';
 import { gainBook } from './skills.js';
 import { rng, hashSeed } from './rng.js';
 import { speak } from './voices.js';
@@ -452,6 +453,7 @@ export const NEAR_JOIN = 8;
 /* advance the journey to the hall clock; returns 'delve' when a party reaches its dungeon (the caller starts the run) */
 export function tripStep(g){
   const R = g.realm; let T = R.trip;
+  if (R.onway) onWayTick(g);      // what the Company carries for somebody, or who walks along (sim/onway.js)
   if (T && T.phase === 'epic') return epicStep(g);      // on an epic journey: its own stages (sim/epic.js, iq-m5-187)
   if (!T || T.phase === 'home'){
     // a great beast's hunt or a giant beyond the lair (sim/beasts.js, iq-m5-277): while it plays, nothing else; at its end,
@@ -572,6 +574,7 @@ export function tripStep(g){
     for (const t of setOut(g, F.names)) R.feed.push({day: dayNo(g), text: t, good: true});      // the saga board's heart, a wake's blessing (sim/pastimes.js)
     note(g, `The Company sets out for ${site.name}.`);
     R.feed.push({day: dayNo(g), text: `${listNames(F.names)} set out for ${site.name} (Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][site.grade]})${path.door ? `, going down by ${ent.name.replace(/^The /, 'the ')}` : howGo(path)}${pick && dest ? ', as you asked' : sWhy ? `: the Steward's choice, ${sWhy}` : ''}${carry.length ? `; ${listNames(carry)} ${carry.length > 1 ? 'come' : 'comes'} along to mend at the camp` : ''}.`});
+    planOnWay(g);
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
@@ -672,6 +675,7 @@ function moveTo(g, place, dest, party, carry, stand, why, asked, mend, noSight, 
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why: why || (asked ? 'your pick' : null)};
   if (sight) R.trip.sight = sight;
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
+  if (!noSight) planOnWay(g);      // something to see to on the way (sim/onway.js)
   payFare(g, path);
   R.feed.push({day: dayNo(g), text: `The Company sets out for ${goName(dest, sight)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
 }

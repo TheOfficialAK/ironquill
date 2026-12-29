@@ -120,7 +120,7 @@ export const PEOPLE = {
     {b: ['wheel', 'ahead'], cart: 5, m: ['lift', 'talk'], e: ['hurry', 'back'], n: ['I bought a plough at market. I didn\'t think about getting it home.', 'If two of you took that end it wouldn\'t lean so.', 'My wife said measure it. I said I had measured it.'], h: ['That\'s a lot of plough.', 'And had you measured it?'], feed: '{name} the farmer has bought a plough rather bigger than his cart.'},
     {b: ['behind', 'verge'], m: ['gift', 'sit'], e: ['back', 'stay'], n: ['My lad has the farm now. He does it all wrong and it grows anyway.', 'So we\'ve taken a little place in {town}, with a bench. Here, first of the pears.', 'If it storms, you knock. Same as before.'], h: ['You\'ll be back there telling him how.', 'We know the way.'], feed: '{name} has left the farm to his lad and taken a little place in {town} with a bench. They are to knock if it storms.'}]}),
 };
-const NAMES = {m: ['Osgar', 'Bertram', 'Wilf', 'Tobin', 'Hob', 'Jorrick', 'Dunstan', 'Piers', 'Ansel', 'Rafe', 'Colm', 'Edric', 'Harbin', 'Ludo', 'Merrit', 'Noll', 'Orrin', 'Perkin', 'Roland', 'Seth', 'Tam', 'Ulric', 'Walt', 'Giles'],
+export const NAMES = {m: ['Osgar', 'Bertram', 'Wilf', 'Tobin', 'Hob', 'Jorrick', 'Dunstan', 'Piers', 'Ansel', 'Rafe', 'Colm', 'Edric', 'Harbin', 'Ludo', 'Merrit', 'Noll', 'Orrin', 'Perkin', 'Roland', 'Seth', 'Tam', 'Ulric', 'Walt', 'Giles'],
   f: ['Annis', 'Beatrix', 'Cicely', 'Dorrit', 'Elspet', 'Freda', 'Hilda', 'Isolde', 'Joan', 'Mabel', 'Nan', 'Olive', 'Petra', 'Rosamund', 'Sybil', 'Tess', 'Winifred', 'Agnes']};
 const KIND_OF = {}; for (const [k, q] of Object.entries(PEOPLE)) for (const id of q.from) KIND_OF[id] = k;
 export const folkKind = id => KIND_OF[id] || null;
