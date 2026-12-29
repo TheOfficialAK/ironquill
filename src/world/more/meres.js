@@ -16,6 +16,7 @@ export const MERES_MORE = {
   px_floatstall: {g: 'decor', afloat: true, wet: true, foot: [4, 2], turns: 4, cm: [108, 250], front: [0, 'free'], zones: W, exempt: 'a market stall with a boat under it'},
   px_churchboat: {g: 'decor', afloat: true, wet: true, foot: [6, 2], turns: 4, cm: [60, 150], front: [0, 'free'], solo: true, zones: W, exempt: 'a church boat, forty to the oars'},
   px_oarrack: {g: 'set', foot: [3, 1], turns: 4, cm: [240, 390], front: [0, 'free'], solo: true, zones: W, exempt: 'long oars in pairs, each with its rower\'s mark'},
+  px_lilymat: {g: 'nature', afloat: true, wet: true, low: true, foot: [3, 2], turns: 0, cm: [4, 40], front: [0, 'free'], zones: W},
   px_ducks: {g: 'decor', afloat: true, wet: true, foot: [2, 1], turns: 0, cm: [25, 60], front: [0, 'free'], zones: W, exempt: 'ducks, going somewhere else'},
   px_reedbed: {g: 'nature', afloat: true, wet: true, foot: [2, 1], turns: 0, cm: [120, 240], front: [0, 'free'], zones: W},
   px_mooring: {g: 'decor', afloat: true, wet: true, foot: [1, 1], turns: 0, cm: [110, 200], front: [0, 'free'], zones: W, exempt: 'a mooring post, leaning the way the boats pull it'},
