@@ -9,13 +9,12 @@ import { near, together, calm, frac, specks, smooth } from './filmset.js';
 import { DOORED, doorsOf } from './dundoors.js';
 import { isOpenAir } from '../sim/settings.js';
 import { dressKind } from './dundress.js';
-import { findPath, passable } from '../sim/path.js';
+import { passable } from '../sim/path.js';
 import { art } from './propart.js';
 
 
 const up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep), roomAt = (run, u) => run.d.roomOf[Math.floor(u.y)*run.d.W + Math.floor(u.x)];
 const known = (run, x, y) => !!run.explored[Math.floor(y)*run.d.W + Math.floor(x)];
-const model = (F, type, v, x, y, dk) => { const A = art(type, v); return F.piece({x, y, dk, draw: (g, X, Y) => g.drawImage(A.cv, Math.round(X + A.ox), Math.round(Y + A.oy))}); };
 /* the corner of a clear stretch of floor w by h in the room somebody stands in, the nearest one to them */
 function clearing(run, u, w, h){ const d = run.d, r = roomAt(run, u), q = d.rooms[r]; if (!q) return null; let best = null, b = 1e9;
   for (let y = q.y; y <= q.y + q.h - h; y++) for (let x = q.x; x <= q.x + q.w - w; x++){ const l = near(u, x + w/2, y + h/2); if (l >= b) continue; let ok = true; for (let j = 0; ok && j < h; j++) for (let i = 0; ok && i < w; i++) ok = d.tiles[(y + j)*d.W + x + i] === 1 && passable(d, x + i, y + j) && d.roomOf[(y + j)*d.W + x + i] === r && known(run, x + i, y + j);
