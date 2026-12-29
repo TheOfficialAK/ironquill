@@ -23,7 +23,9 @@ export const SKIN = {
   forge:   {big: {sarcophagus: 'quenchtrough', altar2: 'quenchtrough', bier: 'quenchtrough'}, flat: {f_coffin: ['coalbin', 0], f_bookcase_l: ['toolrack', 0], f_bookcase_r: ['toolrack', 0]}},
   feyhall: {big: {sarcophagus: 'bier', altar2: 'bier'}, column: ['rootpillar', 0], flat: {f_coffin: ['rooturn', 0], f_bookcase_l: ['rooturn', 0], f_bookcase_r: ['rooturn', 0], f_rack: ['rooturn', 0]}},
   frost:   {column: ['column', 3], flat: {}},
-  rimeice: {column: ['column', 3], flat: {}}};
+  rimeice: {column: ['column', 3], flat: {}},
+  // nothing dressed in stone in a log works, a ship's grave or a hole among roots (the Hundred Meres)
+  logworks: {column: ['pitprop', 0], flat: {}}, shiphowe: {column: ['pitprop', 0], flat: {}}, rootdeep: {column: ['rootpillar', 0], flat: {}}};
 const SKIP = new Set(['gone']);
 /* the turn that puts a model's back to a wall beside (x, y) (the two walls the eye sees first), else faces the room's middle */
 function faceFor(m, d, x, y, isFloor){ const e = entry(m); if (!e || e.front == null) return 0;
