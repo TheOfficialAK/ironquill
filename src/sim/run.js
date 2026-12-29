@@ -5304,6 +5304,7 @@ const SCENE_FOE = {
   strawbutt: {butt: true, hp: 1, dmg: 0, name: 'The straw butt'},
   // the Guild Tourney's beast round (iq-m5-404): a great beast on the sand, its strength fixed by the lists' level and the same
   // for every guild (sim/tourney.js beastOf gives it whole, g.fix), driven back to its pen when beaten, never killing anyone
+  poolsitter: {mon: {fam: 'drowned', look: 'drowned', role: 'brute', el: 'frost'}, hp: 2.1, dmg: 1.2, name: 'Drowned bather'},
   falltroll: {mon: {fam: 'troll', look: 'troll', role: 'brute', el: 'physical'}, hp: 8, dmg: 5.5, name: 'The troll behind the water', big: 1.5},
   arenatroll: {mon: {fam: 'troll', look: 'troll', role: 'brute', el: 'physical'}, hp: 30, dmg: 6, name: 'The cave troll', big: 2.3},
   arenawyrm: {mon: {fam: 'crag', look: 'drake', role: 'brute', el: 'fire'}, hp: 30, dmg: 6, name: 'The ash wyrm', big: 2.3},

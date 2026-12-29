@@ -331,6 +331,164 @@ a: I've water in my ear. / cleric: Hop. / a: Hop? / cleric: The other foot.
 Odrin: The book is dry. / a: Good. / Odrin: I am not. / a: I can see that. / Odrin: I just want somebody to know the order I did it in.
 hurt: That did my shoulder good. / a: Being hit by a river? / hurt: A bit of it. The left bit.
 rogue: Three pennies. In the pool. / a: They're wishes. / rogue: They were wishes. / a: Put them back.
+# whitepools.fire
+n: Sit, sit. Mind the tail, that's not a rug. / a: ... / a: So it isn't. / n: Now. Look past my shoulder and count.
+a: There's people in there. / n: How many do you make it? / a: Three? / n: It was two when I put the pot on.
+Wren: Your herd's up on the snow. All facing this way. / n: Three days they've stood there. / Wren: They're not grazing. They're waiting. / n: That's what I said, and my own brother laughed.
+n: Merefrost folk bathe on washday, and they sing. You hear us for miles. / b: And those? / n: You tell me what you hear.
+cleric: Has anybody spoken to them? / n: I said good evening. / cleric: And? / n: One looked at me. The rest of it didn't move, only the head.
+home: That's nobody I know. / a: You can't see their faces from here. / home: No. But I know how my town sits.
+b: Could they just be cold? / a: Anybody could be cold. / b: I'm cold. I'd sit in that. / a: Then we'll go and sit in it, and be polite.
+# whitepools.strangers
+a: Evening. / ... / b: Is it always this hot? / ... / a: They're not talkers.
+b: Mine's got no steam coming off him. / a: What? / b: Look at yours. Everybody's breath shows. Everybody's.
+Brann: We don't mean to crowd you. / ... / Brann: There's a herder over there would like her pool back. / a: Brann. The hands. Look at the hands.
+rogue: Nice night. / ... / rogue: That's a good ring. They stopped striking those before my gran was born. / a: How long have they been in here?
+warlock: Do you know where you are? / ... / warlock: It heard me. It's trying to remember how to answer. / a: I don't want to be here when it does.
+hurt: It's lovely on the shoulder, this. / a: Move away from that one. / hurt: Why? / a: Slowly. Bring your boots.
+Brynja: Budge up. / ... / Brynja: I said budge up. / a: It's budging. Oh, it's all budging.
+# whitepools.drain
+a: The water's going. / b: Going where? / a: There's steps. There's steps in it! / b: Who puts a stair in a pool?
+rogue: That's not a drain. That's a front door. / a: Somebody lived down there? / rogue: Somebody carried barrels down there. See the groove?
+home: The old town. Before the ice took it. / a: Under the pool? / home: Under everything. My nan said the cellars were always warm. Nobody asked her why.
+mage: Warm air. They followed it up. / b: They were only cold? / mage: For a hundred years or so. / b: ... / b: I'd have come up too.
+cleric: Give me a moment with them. / a: Take it. / cleric: They folded their clothes, look. On the top step. All of them.
+Odrin: Do not go down it. / a: I wasn't. / Odrin: You had a foot on it. / a: I was seeing if it was wet.
+# whitepools.herd
+n: Hush. Hush now. Stand still, all of you. / a: Why? / n: Because here they come.
+n: That's Butter in front. She'd not have come for anybody but me. / b: She's coming to me. / n: You've a crust in your pocket. She's not a fool.
+b: It's breathing on my neck. / a: Let it. / b: It's nice, actually. / a: It's eating your hood.
+Wren: Listen to their feet. / a: They click. / Wren: That's so they can find each other when it's snowing. / a: That's the best thing anybody's told me all year.
+cleric: Will you sleep now? / n: I'll sleep on that one there, the wide one. / cleric: Does it mind? / n: She snores louder than I do.
+Brynja: I want one. / a: No. / Brynja: A small one. / a: They don't stay small. / Brynja: Neither did I.
+# whitepools.cold
+n: Three hundred years, that's never had ice on it. / a: What do you do with it? / n: Blankets, babies, bad backs. In that order.
+b: Where's the hot water now? / n: Up behind that slab, getting angry. / b: How angry? / n: Put your palm on the stone. Not long.
+a: That came down on its own? / n: It grew there. My father said it would come down. Every winter, for thirty winters. / a: He was right, then. / n: He'd have been unbearable.
+knight: Two on the low side, two on the high. / a: And if it slides? / knight: Then the two on the low side aren't there. / a: Good. I'm high side.
+Odrin: It is hollow behind. / n: You can tell that from knocking? / Odrin: You can tell most things from knocking. / a: He does it to melons.
+hurt: I can hold the bucket. / n: You can hold my coat. It's got my dinner in it. / hurt: Is it hot? / n: It was a pie. Now it's a coat.
+# whitepools.warming
+a: Stand back, stand back! / b: It smells of eggs. / n: That's the smell of a clean blanket, that is.
+b: Look at the ice go. / a: It sings. / n: We used to bring the little ones to hear a puddle go. Never a whole pool.
+Brynja: I felt that go! / a: So did my back. / Brynja: That was the stone. / a: It was not the stone.
+n: Not yet, not yet. Count sixty. / a: Why sixty? / n: The first of it would take your skin off. / a: ... / a: I'll count a hundred.
+rogue: What's it turning that colour for? / n: Heat. Blue where it's deep, green where you'd like it, orange where you wouldn't. / rogue: Which one's this? / n: Take your foot out.
+home: My mother'll hear of this before we're back at the gate. / a: How? / home: She'll see the steam. Everybody will. They'll be stripping beds.
+# whitepools.feet
+n: Boots off. That's the price. / a: We're the ones who did the work. / n: And that's the wage.
+a: Oh. / b: What? / a: Nothing. Oh. / b: ... / b: Oh.
+b: You've got a hole in that sock. / a: I've a sock on that hole. / n: Hang it on the slab. It'll be dry before you are.
+Wren: I haven't seen my own feet since the pass. / a: How are they? / Wren: Older.
+cleric: Whose are the ones with the blue toes? / hurt: Mine. / cleric: And you said nothing for how many miles? / hurt: I didn't know. That's the trouble with them being blue.
+Brann: My father had a saying about hot water. / a: What was it? / Brann: I can't remember. I've just been sitting here not remembering it. / a: Is it nice? / Brann: It's very nice.
+bard: Nobody ever writes a song about this bit. / a: Nothing happens in it. / bard: No. That's what I'd call it.
+# whitepools.late
+n: They only come when it's quiet. / a: Should we go? / n: You're not noise. You were noise earlier.
+a: I had a bath every week once. / b: When was that? / a: When somebody else carried the water. / b: Your mam? / a: My sister. I should write to her.
+n: I thought I'd be off to the coast, at your age. / b: What stopped you? / n: Nothing stopped me. I sat down here one night to think about it.
+c: Do we have to go tomorrow? / a: Yes. / c: Early? / a: No.
+ranger: That old one's blind in one eye. See how it walks? / n: Twenty-two winters. The calves go round on her good side so she can see them. / ranger: Who taught them that? / n: Nobody. That's what I like about it.
+warlock: It is odd to be warm and not on fire. / a: Is it usually one or the other? / warlock: Usually.
+# whitepools.boots
+n: You'll want the green. Not the blue. / a: What's wrong with the blue? / n: Nothing's wrong with it. You could do an egg.
+a: You're here every day? / n: Every day but one. / a: What happened that day? / n: I got married. Then I brought her here.
+b: Is it doing your knees any good? / n: Forty years, and they're no better. / b: Then why come? / n: Who said it was for the knees?
+knight: I'll keep watch. / a: From in the water? / knight: From in the water.
+rogue: What do people drop in here? / n: Rings, mostly. It makes your fingers small. / rogue: Do they get them back? / n: They get told where I put them. And who was asking.
+home: You taught me to swim in this. / n: I threw you in this. You did the rest. / home: You said you'd catch me! / n: I'd a towel. I was ready with the towel.
+# whitepools.deer
+a: Don't move. / b: I wasn't going to. / a: It's putting its chin on you. / b: I know where its chin is.
+n: They like the warm ground. The calves lie on the pipe. / a: There's a pipe? / n: There's a warm line in the snow that nobody's ever dug up. We call it the pipe.
+Wren: The one at the back's asleep standing up. / a: I can do that. / Wren: You can do it on watch. We've noticed.
+hurt: I could be a reindeer. / a: Could you? / hurt: Sleep, eat moss, stand in a hot bath. / a: You'd miss us. / hurt: I'd see you in passing.
+Brynja: Is it true the milk's like cream? / n: Thicker. You need to know somebody. / Brynja: Do I know somebody? / n: You're sat next to them.
+# whalestrand.sight
+n: Don't stand there admiring it! Take a bucket! / a: Which end? / n: Any end that's dry!
+a: It's looking at me. / n: It's looked at all of us. Keep low, and keep your voice down. / a: Does that help? / n: It helps me.
+b: I thought it was a hill. / a: From up there? / b: I was going to say what a nice hill.
+Brann: How long has it been like this? / n: Since first light. My girl's boy found it. He tried to push it back. / Brann: On his own? / n: He's seven. He was very put out.
+home: We used to cut them up on this beach. / n: We did. / home: My gran had a corset out of one. / n: Everybody's gran had. Fill that.
+ranger: It's breathing too fast. / n: How can you tell? / ranger: ... / ranger: Same as anybody.
+# whalestrand.buckets
+n: Not there! Never over the hole on top. / a: Why not? / n: How would you like a bucket up your nose?
+a: Is it doing any good? / n: See where it's gone dull? That's where nobody's been. / a: Right. Right, coming.
+Brynja: I could drag it. / a: It weighs more than the hall. / Brynja: The old hall or the new one?
+b: Leave the fins clear of the sand. Dig under. / a: How do you know that? / b: I once lay on my own arm all night.
+c: My back's gone. / n: Swap with the boy. / c: What does the boy do? / n: He tells it stories. / c: ... / c: I'll keep the bucket.
+Odrin: It is the weight that harms it. In the water it weighs nothing at all. / a: So it's never been heavy before today. / Odrin: No. / a: Poor thing.
+hurt: I can hold the sailcloth on. / n: You can sit, is what you can do. / hurt: I'll sit on the sailcloth.
+# whalestrand.eye
+a: Hello. / ... / a: It blinked. / b: It's got sand in it. / a: It blinked at me.
+Wren: Don't look straight at it. Look past. / a: Is that manners? / Wren: It is for deer. It's all I've got.
+cleric: I've sat with a good many. / n: And what do you say to them? / cleric: Mostly I hold the hand. / n: Well, there's the fin.
+n: I've mended nets for forty years. Nobody ever told me they had eyelashes. / a: Have they? / n: No. But it looks as if they should.
+rogue: What's it thinking? / a: Water. / rogue: That's what I'd be thinking.
+Brynja: You're all right. You're all right, big one. / b: I've never heard you talk like that. / Brynja: I wasn't talking to you.
+bard: It's humming. Put your hand flat. / a: Oh. / bard: Lower than I could ever write down. / a: It's in my teeth.
+# whalestrand.turning
+n: There! That's the tide on the turn. Get your boots off or lose them! / a: How long? / n: Not long, and then all at once.
+a: It felt that. It felt the water. / b: The tail's going. Mind the tail! / a: I'm minding the tail!
+n: Shoulders low. Not on the fin, never on the fin. / knight: On your word, then. / n: Mine? / knight: It's your whale.
+b: It's cold! / a: It's the sea! / b: I know it's the sea!
+Brann: Nobody goes behind it. Nobody goes under it. / c: Where do we go, then? / Brann: Beside it. We go as far as it goes.
+n: Pim! Up on the sand with you! / home: He'll only come back down. / n: I know he will. I still have to say it.
+# whalestrand.gone
+a: Is that it? Is it off? / ... / n: Give it a moment. They stop to think. / a: There! / n: There she goes.
+b: It never looked back. / a: Would you? / b: I'd have waved.
+n: Well. That's never happened here before. / a: A whale? / n: One leaving.
+Brynja: I've sand in my eye. / a: Both eyes? / Brynja: It's a sandy beach.
+cleric: Look at everybody. / a: What about them? / cleric: Soaked to the neck, and nobody's gone home.
+home: My gran would have had something to say. / n: Yours would have had a kettle on. She only talked hard. / home: ... / home: That's true, that.
+c: What do we do now? / n: Now you're cold. Before, you were busy. Come up out of the wind.
+# whalestrand.slip
+a: We didn't dig that. / b: The tide did. We only started it. / a: That's an arch. That's a proper arch.
+n: The old slip! My grandfather said it was here. We all thought it was the drink. / a: Where does it go? / n: Back in, under the dune. They kept the oil cool there.
+rogue: Rollers. They ran them straight up the beach and in. / a: Ran what? / rogue: ... / a: Oh.
+Odrin: The mortar is sound. They built this better than they built the town. / n: They'd more money than sense, and more whales than either.
+knight: One at a time, and mind the timbers. / a: Not today, surely. / knight: No. Not today. I'm only saying it for when we do.
+home: They told us it had fallen in. / n: They told us that so we'd stop looking for it. / home: I looked for it for years! / n: We know. We watched you.
+# whalestrand.pod
+n: Mind where you tread. There's a drop. / a: Are those whales? / n: Listen. That's five of them, breathing.
+a: What's that thumping? / n: That's what we sent for you about.
+Wren: They're going round and round. They can't tell where out is. / n: That's what the drum's for. It fills up the dark.
+b: I can feel it in my feet. / n: They can feel it in everything.
+home: I thought we'd stopped all this. / n: We did stop. Others didn't.
+warlock: It is a cruel sort of noise. / a: You'd know. / warlock: I would, yes. That is what I mean.
+# whalestrand.line
+n: Arms up. Higher. They want to see a shore where there wasn't one. / a: So we're a shore? / n: You're a very good shore.
+b: How deep does it get? / n: Where you are? No deeper. Where you're about to step? I've never found out.
+a: One went right by my knees. / b: And? / a: It went round. It was careful.
+cleric: Are they afraid of the light? / n: Of the drum. The light only says somebody's home.
+Brynja: My arm's tired. / a: Use the other. / Brynja: That's the axe arm. / a: Then you'll want it in a minute.
+hurt: I can hold a lantern. / n: Two hands. If you go over, throw it up the beach first. / hurt: The lantern? / n: Lanterns are dear.
+# whalestrand.drum
+a: You with the drum! Put it down! / ... / b: They've put it down. / a: They've picked something else up.
+Brann: There's a town standing in that water. You'll have seen the lights. / ... / Brann: Then you know what you're doing, and I've no more to say to you.
+rogue: How much do you get for a barrel? / ... / rogue: I only ask because it's five whales and there's hardly any of you. / a: They hadn't thought of that.
+ranger: Bows on the rocks to the left. / a: I see them. / ranger: Then stop standing in front of the lantern.
+Odrin: That drum is made from the skin of one. / a: Say that again? / Odrin: I would rather not.
+bard: You're a hair behind the beat. / ... / bard: It's been driving me mad since the top of the dune.
+# whalestrand.turned
+n: Hush! Everybody hush. / ... / a: I can't hear anything. / n: No. Isn't it lovely?
+a: They're going. Count them. / b: Three. Four. / a: There's a little one. / b: Then five and a bit.
+n: Tam's crying. Nobody look. / home: Tam Rusk? / n: I said nobody look.
+Wren: The big one's waiting for the last. / a: How do you know? / Wren: Because I would.
+c: Can we put our arms down? / n: You could have put them down a while ago. / c: Why didn't you say? / n: You looked so fine.
+Brynja: That's the best fight we've had in weeks. / a: It wasn't much of a fight. / Brynja: No. I mean the standing there.
+# whalestrand.empty
+n: Nothing today. / a: Are you waiting for something? / n: At my age you don't call it waiting.
+a: Did you hunt them? / n: Thirty-one years. / a: And now you come and look at them. / n: Somebody ought to.
+b: Whose are the ribs? / n: Hers? She was here before the town was. They named the town off her. / b: Where's the rest? / n: You've walked through half the doorways.
+hurt: Is there anywhere to sit? / n: That's a backbone. It's better than it sounds. / hurt: ... / hurt: It is, actually.
+rogue: What's the most you ever made in a season? / n: Enough for a house. / rogue: Which house? / n: I drank it. It was a lovely house.
+home: You used to chase us off here. / n: You used to light fires in the skull. / home: It was a good skull for it. / n: It was.
+# whalestrand.spout
+a: There! / n: Where? / a: There, past the... oh, it's gone. / n: That's how you know it was one.
+n: That's a young one. / b: How can you tell? / n: Blows too often. Thinks it'll run out.
+Wren: It's keeping level with us. / a: Is it? / Wren: It was off the point when we sat down. / n: They like company. They won't tell you so.
+mage: Where do they go? / n: Somewhere warm. Then they come back. / mage: Why come back? / n: I used to think it was for the fish.
+c: I've never seen one before. / a: Never? / c: I'm from inland. I thought people were exaggerating. / n: People do. Not about that.
 `;
 /* {sight: {moment: [[[who, words]...]...]}} */
 export const VISIT_TALK = {}; { let L = null;

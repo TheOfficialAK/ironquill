@@ -280,7 +280,39 @@ export const SIGHTS = [
     what: 'A beck that comes off the fell in one leap by the road to Slatebridge, over a cliff so undercut that you can walk behind the water and come out on the other side.',
     say: ['The Company goes behind Eyre Force, in at one side and out at the other; {hero} stops in the middle and has to be fetched.',
       'On the way to {dest} the Company stops at the foot of Eyre Force to fill the water skins, and {hero} fills a boot as well.',
-      'There is a bow in the spray of Eyre Force when the Company comes by; {hero} walks round it to see whether it moves. It does.']}
+      'There is a bow in the spray of Eyre Force when the Company comes by; {hero} walks round it to see whether it moves. It does.']},
+  {id: 'whitepools', name: 'The Whitecrown Pools', kind: 'terraces', x: 824, y: -644, region: 'rimefields', road: ['r_saddle', 'v_merefrost'], on: 'the road from Whitecrown Saddle to Merefrost', near: 'merefrost', act: 'look', keep: 'sg_poolrim', scene: 'sight_whitepools',
+    asks: [
+      {k: 'bathers', by: ['Una Carrick', 'herder'], who: 'A herder', short: 'the herd will not come down to the Whitecrown Pools, and there are strangers in the water',
+        text: 'The Merefrost herds come down to the warm ground at the Whitecrown Pools when the nights turn. This year they stand up on the snow and will not come. Una Carrick has been camped there three nights and says there are people sitting in the big pool in the steam, who were not there at supper and are gone by breakfast.',
+        say: 'They sit very well. That is what I noticed. Nobody splashes, nobody scratches. I said good evening, and one of them turned its head the whole way round to hear me.',
+        went: 'The Company comes to the fire by the Whitecrown Pools at the thick of the steam; {hero} counts the heads in the water, and then counts the Company.',
+        done: 'The people in the pool were the drowned of old Merefrost, come up the warm drain to sit out the cold. They have been put back to rest. With the big pool let down there is a stair in it, and the drain goes all the way to the Mere Cellars. The herd was down on the warm ground by morning.', gift: {way: 'merefrostcellars', name: 'The Warm Drain'}},
+      {k: 'soak', again: true, by: ['Jonas Birk', 'pool-keeper'], who: 'The keeper of the pools', short: 'a slab has come down over the sluice, and the big pool at Whitecrown is freezing',
+        text: 'A slab of the white stone has slid down over the sluice at the Whitecrown Pools and the hot water has nowhere to go. The big pool has ice on it for the first time anybody can remember, and Merefrost has washed its blankets there for three hundred years.',
+        say: 'I can shift a bucket. I can shift a drunk. That I cannot shift. Bring six, and bring them with their boots easy to get off, because I pay in hot water.',
+        went: 'The Company comes down beside the white terraces to a pool with ice on it; {hero} knocks on the ice and somebody knocks back, but it is only Jonas Birk with a chisel.',
+        done: 'The slab is off, the sluice is running, and the big pool at Whitecrown is hot from edge to edge. The Company sat in it to the knees until it was dark, on the orders of the keeper, and was sent off with a hot supper in a pail.', gift: {boon: 'stores'}}],
+    what: 'Hot springs that have built themselves a white hill on the road to Merefrost, basin over basin, and spill down it into blue pools that never freeze.',
+    say: ['The Company sits round the big pool at Whitecrown with its boots off; it is some time before {hero} can be got to put them on again.',
+      'On the way to {dest} the Company stops at the Whitecrown Pools, and {hero} washes a shirt, which freezes on the way back to the road.',
+      'Reindeer are lying all over the warm ground at the Whitecrown Pools when the Company comes by; {hero} walks round every one of them.']},
+  {id: 'whalestrand', name: 'The Whale Strand', kind: 'strandwhale', x: 4140, y: -1328, region: 'skerry', road: ['p_whalesend', 'n_kindlylight'], on: 'the coast road east of Whalesend', near: 'whalesend', act: 'look', keep: 'sg_baleencomb', legend: 'we-whale', scene: 'sight_whalestrand',
+    asks: [
+      {k: 'tide', by: ['Sidsel Corrin', 'net-mender'], who: 'A net-mender', short: 'a whale has come ashore alive on the Whale Strand, and the tide is hours off',
+        text: 'A whale has come ashore on the strand east of Whalesend, and it is alive. The tide left it there at first light and will not be back until evening. Sidsel Corrin and a handful of others are keeping it wet with buckets, and want backs, hands and anything that will hold water.',
+        say: 'My grandfather would have rung the bell and fetched the knives. I have fetched a bucket. There are five of us and one is seven years old, so I would be glad of you.',
+        went: 'The Company comes over the dune and sees what is lying on the sand; {hero} is halfway down to it before anybody has said a word.',
+        done: 'They kept it wet, dug it a pool to lie in, and when the water came back everybody put a shoulder to it. It went. The digging had opened the sand as well: under the strand is the old whalers\' slip, and an arch that goes back into the Old Whaling Hold.', gift: {way: 'whalesendhold', name: 'The Whalers\' Slip'}},
+      {k: 'night', again: true, by: ['Tam Rusk', 'old whaler'], who: 'An old whaler', short: 'somebody is drumming whales ashore by night on the Whale Strand',
+        text: 'Three nights running there has been drumming under the water off the Whale Strand, and each night the pod is closer in. Somebody means to have it aground by morning and be away with the oil before Whalesend is up. The town will stand in the surf with lanterns and turn the whales, if somebody will see to the drummers.',
+        say: 'I know that drum. I beat it myself for eleven years. You put it under the water and it frightens them the one way you have left open. I would like to hear it stop.',
+        went: 'The Company comes along the edge of the surf in the dark, towards a row of lanterns and a sound that {hero} can feel through both boots.',
+        done: 'The drum is at the bottom of the sound and the whales are back in deep water. The drummers left their chart behind, with every inlet and back way on this coast pricked out on it, and Tam Rusk says the Company may as well have the good of it.', gift: {boon: 'chart'}}],
+    what: 'A long pale beach east of Whalesend where the whales have always come in, some to feed and some by mistake. Old ribs stand in the sand at one end.',
+    say: ['The Company walks the length of the Whale Strand and back; {hero} stands inside a rib and is not as tall as it is.',
+      'On the way to {dest} the Company sits a while above the Whale Strand, and {hero} is the only one looking the right way when something breathes out there.',
+      'The tide is a long way out at the Whale Strand; {hero} writes a name in the sand, very large, and will not say whose.']}
 ];
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

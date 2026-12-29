@@ -1,7 +1,7 @@
 /* What the sights' own places look like while they are watched (457+; sim/sightmap.js lays them, sim/sightscenes.js plays
    them): one painter a kind of place (d.sight.k), given the scene's frame to dress. View only: nothing here is read by the
    sim, and what moves is drawn by the clock, so it stands still when the game does. A new sight's place adds a row to PLACE. */
-import { force } from './sightnorth.js';
+import { force, whitepools, whalestrand } from './sightnorth.js';
 import { withSceneLap } from './waterlap.js';
 import { overGround, proudPile } from './overwater.js';
 import { gull } from './citymap.js';
@@ -442,7 +442,7 @@ function slagman(F, sr, d, h, sky, now){ const C = KEPT.get(d) || (KEPT.set(d, {
   F.overlay = (g, S) => { const [X, Y] = S(ax, ay); for (let i = 0; i < 34; i++){ const a = hh(i, 1), p = (now*(.05 + .05*a) + hh(i, 5)) % 1, x = X - 190 + 380*p + Math.sin(now*.8 + i)*5, y = Y - 270 + 520*hh(i, 9) + 50*p; g.fillStyle = i % 7 === 0 && (lit > .3 || nest) ? `rgba(255,150,70,${(.8*Math.sin(p*Math.PI)).toFixed(3)})` : `rgba(${k > .4 ? '92,86,92' : '142,136,146'},${(.6*Math.sin(p*Math.PI)).toFixed(3)})`; g.fillRect(Math.round(x), Math.round(y), i % 4 ? 1 : 2, 1); } };
   return F; }
 
-const PLACE = {force, seacave, stonering, strand: blackstrand, roofless, gravefield, chalkhorse, beaconcrown, drownedpool, searock, opennave, hermitwood, slagman};
+const PLACE = {force, whitepools, whalestrand, seacave, stonering, strand: blackstrand, roofless, gravefield, chalkhorse, beaconcrown, drownedpool, searock, opennave, hermitwood, slagman};
 export { hh, TAU, mix, speck, since, did, puff, KEPT, WETTING, gull, sheep, art, faced, dayK, groundSnowKey };
 /* day: the light of the hour, for a place with no roof on it (d.sight.where is only a roofed place's) */
 export function sightFrame(sr, d, foes, cam, buildings, h, sky, now, day){
