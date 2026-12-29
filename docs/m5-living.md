@@ -8208,3 +8208,13 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Settled:** nothing in the save; time away as before; the hall's warnings lie over the road as on the map; the Company called home turns on a new leg and the road is laid for it; BACK TO MAP, the MAP tab and tapping the Company's card go to the map as before. By boat the map stays.
 - **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
 - **Check:** `tools/police/roadwalk.mjs` and its canary.
+
+## People met on the road, each their own way (29 Dec 2026, the build after 460)
+
+He said that scenes begin with people walking "from left to right to start the event, always the same movements in a different skin". The meetings with no fight are seen only on the road walked with the Company, where the people stood waiting at the spot and were gone as it ended.
+
+- **They come as they would** (`src/view/roadmeet.js`): along the road the other way, overtaken, running up from behind, over the fields, sat resting, at their work, or running to fetch somebody. Twenty-one kinds of meeting have three to five ways each; a kind never begins the way it last did.
+- **They go on after it:** along the road, the way the Company goes, back to what they were at, or stay; the dog comes along at heel.
+- **The picture leans towards them** as they come (`roadwalk.js closeBy`, `frameCam`), and no tall tree stands over somebody off the road (`standclear.js standBack`).
+- **Untouched:** what a scene settled, its words, its time, the journey and the save.
+- Left out on purpose: people met again (their own beginnings in `sim/roadfolk.js`) and the gallows. Check: `tools/police/roadmeet.mjs` and its canary.

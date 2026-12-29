@@ -8,7 +8,7 @@ export const STAND = {on: true, round: 8, verge: 4.5, far: 15, head: 13, wood: 6
 const LOW = {snow: ['f_deadbush', 'f_rock_snow', 'f_deadbush', 'f_stump'], ash: ['f_deadbush', 'f_rocks', 'f_stump'], fen: ['f_tallgrass', 'f_bush', 'f_reeds', 'f_stump'], green: ['f_bush', 'f_bracken', 'f_bush_berry', 'f_stump', 'f_rock_moss', 'f_bracken']};
 const TALL = /^(f_(pine|pine_snow|spruce|oak|tree|tree2|birch|birch_snow|willow|autumn2?|deadtree|charred|poplar)|fir|oak|larch)$/, MODEL = {w: 56, h: 64};
 export const isTall = t => TALL.test(t);
-const countryOf = d => d.region === 'frostspine' || d.terrain === 'peaks' ? 'snow' : d.region === 'cinder' || d.terrain === 'ash' ? 'ash' : d.region === 'gloamfen' || d.terrain === 'marsh' ? 'fen' : 'green';
+export const countryOf = d => d.region === 'frostspine' || d.terrain === 'peaks' ? 'snow' : d.region === 'cinder' || d.terrain === 'ash' ? 'ash' : d.region === 'gloamfen' || d.terrain === 'marsh' ? 'fen' : 'green';
 /* does a tree stood in that cell lie over somebody stood at (x, y)? */
 export function hides(t, x, y){ const m = META[t.type], w = (m ? m[2] : MODEL.w)*.4, h = m ? m[5] : MODEL.h, tx = Math.floor(t.x) + .5, ty = Math.floor(t.y) + .5, dy = ((x + y) - (tx + ty))*8;
   return dy < 0 && dy - STAND.head > -h && Math.abs(((x - y) - (tx - ty))*16) < w; }
@@ -20,6 +20,8 @@ export function ground(d, trod){ const s = d.spots, out = [], way = [s.start, s.
   for (let r = 0; r < d.H; r++) for (let c = 0; c < d.W; c++){ const x = c + .5, y = r + .5, m = Math.min(Math.hypot(x - M[0], y - M[1]), Math.hypot(x - S[0], y - S[1])); if (m < STAND.round || m < STAND.far && seg(x, y) < STAND.verge || trod && trod.has((r >> 2)*32 + (c >> 2)) || wood && glade(d, c, r)) out.push([x, y]); }
   return out; }
 /* the trees that stand back: once a scene, as it opens */
-export function standClear(d, trod){ if (!STAND.on || !d || d._clear || d.under || !d.spots) return d; d._clear = true; const G = ground(d, trod && new Set(trod)), L = LOW[countryOf(d)];
+export function standClear(d, trod){ if (!STAND.on || !d || d._clear || d.under || !d.spots) return d; d._clear = true; return standBack(d, ground(d, trod && new Set(trod))); }
+/* no tall tree over any of these spots */
+export function standBack(d, G, k = countryOf(d)){ const L = LOW[k];
   for (const p of [...d.props, ...d.objs]) if (isTall(p.type) && G.some(([x, y]) => hides(p, x, y))){ p.was = p.type; p.type = L[(Math.floor(p.x)*7 + Math.floor(p.y)*13) % L.length]; }
   return d; }
