@@ -87,10 +87,10 @@ export function fieldModels(MODELS, MAT, P){
   // a fallen pine (4x1): a long trunk, its stubs of branches, the crown still green and spread at its far end
   MODELS.fx_fallenpine = (v, sd) => { const s = [];
     log(s, [.15, .5, 3.6], [3.3, .5, 2.6], 3.2, 'bark');
-    for (let k = 0; k < 6; k++){ const x = 1.1 + k*.36, up = hh(k, 1, sd) < .5; s.push(rod([x, .5, 4], [x + .1, up ? .5 : (k % 2 ? .1 : .9), up ? 9 : 2], .6, 'bark', NL)); }
+    for (let k = 0; k < 6; k++){ const x = 1.1 + k*.36, up = hh(k, 1, sd) < .5; s.push(rod([x, .5, 4], [x + .1, up ? .5 : (k % 2 ? .1 : .9), up ? 10.7 : 2], .6, 'bark', NL)); }
     for (let k = 0; k < 11; k++){ const f = k/10, x = 1.5 + f*2.2, w = .44*(1 - f*.8);      // its boughs, whorl by whorl, long by the trunk's middle and short at the tip, those under it crushed flat
       for (const q of [-1, 1]){ const j = hh(k, q + 5, sd); s.push(rod([x, .5, 3.4], [x + .3 + j*.12, .5 + q*w, 2.4 + j*2], .5, 'bark', NL), ell(x + .2 + j*.1, .5 + q*w*.62, 3 + j*1.6, .17, w*.48, 1.5 + j*.7, 'pine', NL)); }
-      if (k % 2) s.push(ell(x + .16, .5 + (hh(k, 3, sd) - .5)*.1, 5.6 + hh(k, 4, sd)*(3.4 - f*2.4), .16, .1, 2.2*(1 - f*.5), 'pine', NL)); }
+      if (k % 2) s.push(ell(x + .16, .5 + (hh(k, 3, sd) - .5)*.1, 6.2 + hh(k, 4, sd)*(3.8 - f*2.6), .16, .1, 2.5*(1 - f*.5), 'pine', NL)); }
     s.push(cone(3.72, .5, .1, .01, 2, 5, 'pine', NL), ell(.2, .5, .4, .2, .3, 1.2, 'earth', NLS));
     return {w: 4, h: 1, solids: s}; };
   // a mossy log (2x1): an old trunk rotting into the ground, moss down its back, bracket fungus and toadstools on it
