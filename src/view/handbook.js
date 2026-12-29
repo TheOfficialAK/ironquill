@@ -101,7 +101,7 @@ export const HANDBOOK = [
     'settings'),
   P('rank', 'Rank, renown and grades',
     "Renown is the guild's fame; rank, F to S, comes from renown and a proving clear, and each rank opens the next grade.",
-    [['provingClear', "Send the Company to the proving site the next rank asks for: the Guild screen names it."],
+    [['provingClear', "Win at the proving site the next rank asks for: the Guild screen names it. With the renown there, the Steward goes himself once the Company is strong enough."],
      ['lossRenown', "Contracts and deeds earn renown, first clears most, squads a quarter share; a lost dungeon costs a fifth of a win there, half if all are beaten down, never a rank."],
      ['mapRoom', "The Map Room charts the grades the rank opens."],
      ['rank', "Rank S needs 600,000 renown and every proving clear; each rank also restores more of the hall's grounds."]],

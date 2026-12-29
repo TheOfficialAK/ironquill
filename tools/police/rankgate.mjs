@@ -1,0 +1,32 @@
+// The dungeon the next rank asks a win of (29 Dec, 461; src/sim/company.js rankSite, rankWaits): a guild with the renown for its
+// next rank never stands at the gate for good because nobody thinks to go. For every rank F to A: with the renown there and the
+// win not had, the Steward's next stop is that dungeon and he says why; the Company too weak or poorly kitted for it, he waits and
+// says what is missing; renown short of the rank, or the win had, and nothing changes; your own pick comes first; a
+// save already standing at the gate goes too, told once in the feed; the guild's own page names the dungeon.
+// Its canary: a Steward who does not know of the gate.
+import { F, ROOT } from './lib.mjs';
+import { player } from './sim.mjs';
+const A = 'the dungeon the next rank asks for', at = 'src/sim/company.js', imp = f => import(ROOT + '/src/' + f), copy = o => JSON.parse(JSON.stringify(o)), BAD = /undefined|NaN|null|Infinity|\[object/;
+export async function sim(bent = {}){ const out = [], say = (m, f = at) => out.push(F('error', A, m, f)); if (typeof globalThis.Image === 'undefined') globalThis.Image = class {}; const {g, M} = await player(4100), {Re, Co, Tr} = M, {RANKS, SITES, siteLevel, provingSite, HOUR, DAY} = Re, IT = await imp('sim/items.js'), {rng} = await imp('sim/rng.js'), SV = await imp('sim/save.js'), RD = await imp('view/raidsheet.js');
+  g.clock = 60*DAY + 9*HOUR; Co.fixCompany(g); g.rooms.maproom = 3; let gone = 0;
+  const stand = (i, lv, G = copy(g)) => { const R = G.realm; R.rank = RANKS[i - 1][0]; R.renown = RANKS[i][1]; R.trip = null; R.next = null; for (const s of SITES) if (!s.dyn && s.grade <= i) R.sites[s.id] = {state: 'charted', visits: 1, co: true, clears: 1, last: null, quietUntil: 0, grown: 0}; R.sites[provingSite(i).id].clears = 0;
+    for (const n of Co.fixCompany(G).members){ const h = G.heroes[n]; h.lv = lv; h.gear = IT.starterKit(rng(5), h.cls, lv); } if (G.arcs) G.arcs.on = {}; if (bent.blind) R.sites[provingSite(i).id].clears = 1; return G; };
+  for (let i = 1; i < RANKS.length; i++){ const p = provingSite(i), r = RANKS[i][0], L = siteLevel(g, p); if (!p){ say(`Rank ${r} asks for no dungeon.`); continue; }
+    { const G = stand(i, L + 6), s = Co.rankSite(G, L + 6), W = Co.rankWaits(G); if (!s || s.id !== p.id) say(`With the renown for rank ${r} the Steward does not go to ${p.name}.`); if (!W || !W.text.includes(p.name) || !W.text.includes('takes the Company there') || BAD.test(W.text)) say(`Rank ${r}: he does not say so: ${W && W.text}`);
+      const q = Co.questSite(G, L + 6); if (!q || q.id !== p.id) say(`Rank ${r}: his own choice of contract is ${q ? q.name : 'nothing'}, not ${p.name}.`); if (s && !Co.rankWhy(G).includes('rank ' + r)) say(`Rank ${r}: his reason names another rank.`);
+      const blocks = RD.ownGuildBlocks({guild: G, tb: (c, t) => (G._said = (G._said || '') + t, {h: 0, draw(){}}), thumb: () => 40}, new Proxy({}, {get: () => () => ({width: 0})}), 0, 200); if (!blocks.length || !G._said.includes(p.name)) say(`The guild's own page does not name ${p.name} for rank ${r}.`, 'src/view/raidsheet.js');
+      // the very next contract he picks himself, setting out from the hall
+      const S = stand(i, L + 6); S.realm.trip = null; let T = null; for (let k = 0; k < 80 && !(T && T.kind === 'contract'); k++){ S.clock += HOUR; Tr.tripStep(S); T = S.realm.trip; if (T && T.phase === 'out' && T.kind === 'move'){ S.clock = T.end + 1; } } if (T && T.kind === 'contract' && T.site === p.id){ gone++; if (!/makes the guild rank/.test(T.why || '')) say(`He sets out for ${p.name} saying "${T.why}".`, 'src/sim/trip.js'); } }
+    { const G = stand(i, Math.max(1, L - 6)); if (Co.rankSite(G, Math.max(1, L - 6))) say(`Rank ${r}: he takes a Company six levels under ${p.name} there.`); const W = Co.rankWaits(G); if (!W || !/until the Company is about level \d+/.test(W.text)) say(`Rank ${r}: too weak to go, he does not say what is missing: ${W && W.text}`); }
+    { const G = stand(i, L + 6); G.realm.renown -= 1; if (Co.rankSite(G, L + 6) || Co.rankWaits(G)) say(`Rank ${r}: he goes before the guild has the renown.`); G.realm.renown += 1; G.realm.sites[p.id].clears = 1; if (Co.rankSite(G, L + 6) || Co.rankWaits(G)) say(`Rank ${r}: he goes again after the win.`); }
+    { const G = stand(i, L + 6); G.realm.sites[p.id].state = 'rumour'; const W = Co.rankWaits(G); if (Co.rankSite(G, L + 6) || !W || !W.text.includes('Map Room')) say(`Rank ${r}: ${p.name} is not charted and he does not say so: ${W && W.text}`); }
+    // your own pick first
+    { const G = stand(i, L + 6), o = SITES.find(s => s.grade === i && s.id !== p.id && !s.dyn && !s.north && !s.late); if (o){ Co.setNext(G, o.id); let T = null; for (let k = 0; k < 80 && !(T && T.phase === 'out'); k++){ G.clock += HOUR; Tr.tripStep(G); T = G.realm.trip; } if (!T || T.site !== o.id) say(`Rank ${r}: ${o.name} is your pick and he goes to ${T && (T.site || T.dest)}.`); } } }
+  if (gone < 4) say(`He sets out for the rank's dungeon by himself at ${gone} ranks only.`, 'src/sim/trip.js');
+  // a save from before, long past the renown: the same through loading, and told once
+  { const G0 = stand(3, 40); G0.realm.renown = 21009; const G = SV.loadGuild(JSON.stringify(G0)).guild; G.realm.trip = null; const s = Co.rankSite(G, 40); if (!s || s.id !== provingSite(3).id) say('A save already standing at the gate still stands there.');
+    const GU = await imp('sim/guild.js'), T0 = Re.siteById('hollowoak') || SITES[0], n0 = () => G.realm.feed.filter(f => /has the renown for rank/.test(f.text)).length;
+    for (let k = 0; k < 2; k++){ const AW = await imp('sim/away.js'), names = Co.companyParty(G).names, gs = GU.startOf(G, T0, names), o = Tr.contractOpts(G, T0); GU.settle(G, AW.resolveContract(gs, o, 77 + k, {})); } if (n0() !== 1 && Co.rankWaits(G)) say(`The feed tells of the gate ${n0()} times.`, 'src/sim/guild.js'); }
+  out.push(F('info', A, `${RANKS.slice(1).map((r, i) => r[0] + ' ' + provingSite(i + 1).name).join(', ')}; sets out by himself at ${gone} of ${RANKS.length - 1}.`, at)); return out; }
+export async function canary(){ return (await sim({blind: 1})).some(f => f.sev === 'error' && /does not go to/.test(f.text)) ? null : 'a Steward who does not know of the dungeon the next rank asks for was not caught'; }
+if (process.argv[1] && process.argv[1].endsWith('rankgate.mjs')){ for (const f of await sim()) console.log(f.sev, f.text); console.log('canary', await canary()); }

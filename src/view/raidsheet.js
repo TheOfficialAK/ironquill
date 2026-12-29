@@ -33,6 +33,7 @@ import { PERF, perfOf, perfFor, perfFrom, perfDays, ranked } from '../sim/guildp
 import { boards } from '../sim/rivals.js';      // the guilds ranked (GUILDS, the menu merges of 15 Dec)
 import { RANKS, rankIndex, provingSite, roman } from '../sim/realm.js';
 import { fixEnd } from '../sim/endgame.js';
+import { rankWaits } from '../sim/company.js';      // the win the next rank waits on (461)
 import { DEFAULT_NAME } from '../sim/guildname.js';
 import { standOfRow } from './guildlists.js';
 import { stickTitles } from './mustersheet.js';
@@ -88,6 +89,7 @@ export function ownGuildBlocks(h, g, x, w){
   B.push(h.tb(g, `${G.name || DEFAULT_NAME} stands ${ordinal(me + 1)} of ${rows.length} guilds by renown.`, x + 10, w - 20, GOLD, 3, 'leaderboard'));
   const ri = rankIndex(R.rank), nx = RANKS[ri + 1], ps = nx && provingSite(ri + 1), done = ps && R.sites[ps.id] && R.sites[ps.id].clears;
   B.push(h.tb(g, nx ? `Rank ${R.rank}, ${whole(R.renown)} renown. Rank ${nx[0]} needs ${whole(nx[1])} (${whole(Math.max(0, nx[1] - R.renown))} to go) and a clear of ${ps.name}${done ? ' (done)' : ''}. Tap a rank for what it opens.` : `Rank ${R.rank}, the highest, with ${whole(R.renown)} renown.`, x + 10, w - 20, DIM, 4, 'rank:' + R.rank));
+  { const W = rankWaits(G); if (W) B.push(h.tb(g, W.text, x + 10, w - 20, CREAM, 4, 'provingClear')); }
   /* (412, the user 19 Dec: "can the rank chart have tappable info?") the ranks F to S in a row, each with the renown it
      needs: the guild's own in gold, those behind it in cream, those ahead faint. A tap on one opens its tip: what the
      rank opens (view/tips.js rankGives, from the sim's own numbers) and the renown to the next. A thumb's height each */

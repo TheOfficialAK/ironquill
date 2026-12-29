@@ -58,7 +58,7 @@ import { fixCult, cultAfterContract } from './cult.js';
 import { nameRivals, namesInUse, founderFamily } from './names.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES } from './world.js';
-import { placePt } from './company.js';
+import { placePt, rankWaits } from './company.js';
 import { stewardSettle, matNeed } from './steward.js';
 import { wearAfter } from './wear.js';
 import { earn, spend } from './ledger.js';
@@ -448,6 +448,7 @@ function settleSite(g, run){
   if (R.won && !run.squadName && !s.deep && s.grade >= 7) openDeep(g, s, run.seed, LAD.deep[s.grade] || 0);
   if (!run.squadName){ const N = ladderNotes(g, topGradeOf(RL.rank, GRADES, rankIndex)); if (N) RL.feed.push({day: dayNo(g), text: `The guild may now take Grade ${['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'][N.grade]} contracts. Deeper dungeons hold new things: ${N.items.map(q => q.name.toLowerCase()).join(', ')}.`, good: true}); }
   const rk0 = RL.rank; rankUp(g); if (RL.rank !== rk0) syncDyn(g); chart(g);      /* (a new land's places open with the rank, sim/newlands.js) */
+  { const W = rankWaits(g); if (W && RL.gateTold !== W.id){ RL.gateTold = W.id; RL.feed.push({day: dayNo(g), text: W.text, good: true}); } }      /* (said once, sim/company.js) */
   if (RL.rank !== rk0 && HALL_GROWTH[rankIndex(RL.rank)]) RL.feed.push({day: dayNo(g), text: `Rank ${RL.rank}. ${HALL_GROWTH[rankIndex(RL.rank)]}`, good: true});
 }
 /* a champion's fall in renown by the contract's grade: mult its worth (a named monster's sim/monsters.js namedPay), share a squad's */
