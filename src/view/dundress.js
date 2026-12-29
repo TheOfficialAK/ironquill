@@ -36,6 +36,7 @@ import { floorPlacer } from '../world/place.js';      // the placer over a finis
 import { GIANT_SCALE } from '../world/rules.js';
 import { art, artReady, artSteps } from './propart.js';
 import { campLay, swept, scrubbed } from './campset.js';      /* a night's camp: its small pieces' cells, the litter cleared */
+import { scarPlan } from './roomscars.js';
 const T = {VOID: 0, FLOOR: 1};
 /* groups: false brings back iq-m5-195's one or two standing pieces a room (the shots' before); empty: the share of rooms
    left bare; perRoom: groups by the room's floor area [cells, groups]...; budget: ms a frame to paint new 3D pieces */
@@ -518,7 +519,8 @@ export function giveWay(run){ const d = run.d, N = run.busy && run.busy.kind ===
   WAY.set(run, {key, cells}); return cells; }
 const way = (p, cells, W) => { if (!cells) return false; const x = Math.floor(p.x), y = Math.floor(p.y); for (let j = 0; j < (p.w || 1)*(p.h || 1); j++){ const cx = x + (p.w > 1 ? j : 0), cy = y + (p.h > 1 ? j : 0); if (cells.has(cy*W + cx)){ if (globalThis.__IQ_DRESS) globalThis.__IQ_DRESS.gave = (globalThis.__IQ_DRESS.gave || 0) + 1; return true; } } return false; };
 /* what the view draws on a floor: its own decals and props with the dressing beside them (the same arrays when not a dungeon) */
-export function decalsOf(d, run){ if (!isDungeon(d, run)) return d.decals || []; const D = dungeonDress(d, run.where); if (!D.decals.length) return scrubbed(d, d.decals || []);
+export function decalsOf(d, run){ const L = floorsOwn(d, run), S = scarPlan(run).decals; return S.length && run.d === d ? L.concat(S) : L; }      /* (and what fights left on it, view/roomscars.js) */
+function floorsOwn(d, run){ if (!isDungeon(d, run)) return d.decals || []; const D = dungeonDress(d, run.where); if (!D.decals.length) return scrubbed(d, d.decals || []);
   if (D.base !== d.decals || D.baseN !== (d.decals || []).length){ D.base = d.decals; D.baseN = (d.decals || []).length; D.allDecals = (d.decals || []).concat(D.decals); } return scrubbed(d, D.allDecals); }
 export function propsOf(d, run){ if (!isDungeon(d, run)) return d.props; const D = dungeonDress(d, run.where), nw = q => q.some(p => swept(run, p)) ? q.filter(p => !swept(run, p)) : q; if (!D.props.length) return nw(d.props);
   if (D.pbase !== d.props || D.pbaseN !== d.props.length){ D.pbase = d.props; D.pbaseN = d.props.length; D.allProps = d.props.concat(D.props); }

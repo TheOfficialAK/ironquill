@@ -469,9 +469,12 @@ function road(I, wc, wr, X, Y){
   if (a < .14){ const g = vn(wc*1.6, wr*1.6, s + 77); if (g > .64 && h2(X, Y, s + 78) < (g - .64)*2) return -1; }
   return dirt(I, wc, wr, X, Y, (I.ground === M_SAND ? .04 : .1) - Math.max(0, .3 - edge)*.2 - (go === 'mud' ? .2 + vn(wc*1.1, wr*1.1, s + 72)*.16 : 0), go === 'mud' ? rut*2.1 : rut);
 }
+/* which stone the last pixel painted lies in (a, b), or whether it is the joint between two (j): so a mark left on the floor
+   can go by the stones it fell on (view/blowmarks.js) */
+export const AT = {j: 0, a: 0, b: 0};
 function stone(I, wc, wr, X, Y){
   // the dungeon's cobbles: about three stones a cell (iso_sprites.py cobble), each with its own tone
-  const s = I.seed; vor(wc*3, wr*3, s + 31); const edge = V2 - V1, sx = VX, sy = VY;
+  const s = I.seed; vor(wc*3, wr*3, s + 31); const edge = V2 - V1, sx = VX, sy = VY; AT.a = sx; AT.b = sy; AT.j = edge < .09 ? 1 : 0;
   const near = L(F_NEAR), moss = near*.55 + L(F_CORN)*.9 + (L(F_MOSS) - .5)*.7;
   if (edge < .09){ const hm = h2(X, Y, s + 34); return moss > .62 && hm < (moss - .62)*2.4 ? MOSS[hm < .3 ? 1 : 2] : moss > .45 && hm < .2 ? MOSS[0] : GROUT; }
   const T = COB[Math.floor(h2(sx, sy, s + 35)*4)], k = (-VOX - VOY)/(Math.sqrt(VOX*VOX + VOY*VOY) + 1e-6);
@@ -527,10 +530,10 @@ function flag(I, wc, wr, X, Y){
   // the hall's flags (hallart.py flag): courses of slabs, each course set off by its own amount, some slabs halved
   const s = I.seed, row = Math.floor(wr*1.5), fv = wr*1.5 - row, gu = wc + h2(row, 7, s + 41), col = Math.floor(gu); let fu = gu - col;
   let id = col*2; const half = h2(col, row, s + 42) < .22; FLAGJ = true;
-  if (half){ if (Math.abs(fu - .5) < .025) return MORTAR; if (fu >= .5){ id++; fu = (fu - .5)*2; } else fu *= 2; }
+  AT.a = id; AT.b = row; AT.j = 1; if (half){ if (Math.abs(fu - .5) < .025) return MORTAR; if (fu >= .5){ id++; fu = (fu - .5)*2; AT.a = id; } else fu *= 2; }
   const near = L(F_NEAR), lu = half ? .2 : .1, ru = half ? .9 : .95;
   if (fu < .05 || fv < .07) return near > .5 && h2(X, Y, s + 43) < .4 ? MORTAR_D : MORTAR;
-  FLAGJ = false;
+  FLAGJ = false; AT.j = 0;
   const T = FLAG[Math.floor(h2(id, row, s + 44)*4)];
   let c = fv < .16 || fu < lu ? T[0] : fv > .9 || fu > ru ? T[2] : T[1];
   if (h2(X, Y, s + 45) < .03) c = T[2];                                     // wear and specks
@@ -542,7 +545,7 @@ function flag(I, wc, wr, X, Y){
 }
 function plank(I, wc, wr, X, Y){
   const s = I.seed, board = Math.floor(wr*3), fv = wr*3 - board, gu = wc*.75 + h2(board, 3, s + 51)*4, joint = Math.floor(gu), fu = gu - joint;
-  if (fv < .1) return GAP; if (fu < .03) return JOINT;
+  AT.a = board; AT.b = joint; AT.j = fv < .1 || fu < .03 ? 1 : 0; if (fv < .1) return GAP; if (fu < .03) return JOINT;
   const T = PLANK[Math.floor(h2(board, joint, s + 52)*3)];
   const g = Math.sin(wc*31 + board*2.3 + h2(board, joint, s + 53)*5 + Math.sin(wc*2.1 + board)*1.5)*.5 + .5;
   let c = fv < .22 ? T[0] : fv > .86 ? T[2] : g > .93 ? T[2] : T[1];
@@ -552,7 +555,7 @@ function plank(I, wc, wr, X, Y){
 }
 function cobble(I, wc, wr, X, Y){
   // the courtyard's rounder cobbles (hallart.py cob2), grass and moss in the joints
-  const s = I.seed; vor(wc*2.1, wr*2.1, s + 81); const edge = V2 - V1, sx = VX, sy = VY;
+  const s = I.seed; vor(wc*2.1, wr*2.1, s + 81); const edge = V2 - V1, sx = VX, sy = VY; AT.a = sx; AT.b = sy; AT.j = edge < .1 ? 1 : 0;
   if (edge < .1){ const h = h2(X, Y, s + 82), m = L(F_JNT); return CJ[h < m*.7 ? (h < m*.3 ? 1 : 0) : h < .8 ? 2 : 3]; }
   const T = CC[Math.floor(h2(sx, sy, s + 84)*4)], k = (-VOX - VOY)/(Math.sqrt(VOX*VOX + VOY*VOY) + 1e-6);
   const c = edge < .24 && k > .35 ? T[0] : edge < .24 && k < -.35 ? T[2] : T[1];
@@ -562,7 +565,7 @@ function cobble(I, wc, wr, X, Y){
 /* the Cinder Reach's setts (iq-m5-085): basalt and dark stone of a few quarries, black grit and ash in the joints,
    two tracks worn smooth and dark along a street by the ore carts */
 function cinderCobble(I, wc, wr, X, Y){
-  const s = I.seed; vor(wc*2.1, wr*2.1, s + 81); const edge = V2 - V1, sx = VX, sy = VY;
+  const s = I.seed; vor(wc*2.1, wr*2.1, s + 81); const edge = V2 - V1, sx = VX, sy = VY; AT.a = sx; AT.b = sy; AT.j = edge < .1 ? 1 : 0;
   if (edge < .1){ const h = h2(X, Y, s + 82); return h < .16 ? CJI[3] : h < .55 ? CJI[1] : h < .8 ? CJI[0] : CJI[2]; }
   const T = CCI[Math.floor(h2(sx, sy, s + 84)*4)], k = (-VOX - VOY)/(Math.sqrt(VOX*VOX + VOY*VOY) + 1e-6);
   let rut = 0; const ci = Math.max(0, at(I, Math.floor(wc), Math.floor(wr))), ax = I.axis ? I.axis[ci] : 0;
@@ -905,6 +908,7 @@ const IDS = new WeakMap(); let NEXT = 1; const idOf = d => { let k = IDS.get(d);
 function under(I, c, r){ for (const [x, y] of RING1){ const j = at(I, c + x, r + y); if (j < 0) continue; const m = matOf(I, j); if (m === M_GRASS || m === M_SAND) return m; } return I.ground === M_SAND ? M_SAND : M_GRASS; }
 const RING1 = [[0, 0], [-1, 0], [0, -1], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1], [-2, 0], [0, -2], [2, 0], [0, 2]];
 /* one cell's pixels into buf (w wide), (bx, by) the top left of its 32x16 box in buf, (X0, Y0) the same on the iso plane */
+let PROBE = null;
 function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   const W = I.W, H = I.H, i = at(I, c, r), own = matOf(I, i); if (own < 0) return;
   // soft ground with other soft ground within reach of the warp: each pixel votes; else the cell is all its own
@@ -936,7 +940,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   if (edge || nearRoad || nearWalk || I.land && own === M_STONE){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
-    let m = own, wear = 0;
+    let m = own, wear = 0; if (PROBE) AT.j = AT.a = AT.b = 0;
     if (edge){ m = softMat(I, own, wc, wr, wet); if (m === M_GRASS) wear = Math.min(1, WEAR*1.3);
       if (stones){ const q = stoneKept(I, wc, wr); if (q === 2 || q && m === M_COBBLE) m = M_COBBLE; else { if (m === M_COBBLE) m = under(I, c, r); if (m === M_GRASS) wear = Math.max(wear, Math.min(.75, NEARC*1.6)); } } }
     let bank = 0, bankE = 0, bankS = 0;      // (iq-m5-146: the cut bank, the lip, the bank's shadow on the water)
@@ -990,8 +994,11 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
     if (RELIEF.on && (m === M_GRASS || m === M_SAND) && !slabbed && col) col = scale(col, 1 + L(F_RL));
     if (I.d.wear && col && m !== M_WATER && m !== M_FORD) col = battleWorn(I, col, wc, wr, X, Y);      // a battlefield's trampled and burned ground, after the relief (its shading steps cell to cell, hidden on grass, plain on a smooth wash) (view/warfx.js wornOf)
     if (I.tint && col && m !== M_GRASS) col = mix(col, I.tintC, I.tint);      // the setting's own stone (iq-m5-067)
-    buf[y*w + x] = col; }
+    buf[y*w + x] = col; if (PROBE){ const o = y*w + x; PROBE.m[o] = m + 1; PROBE.id[o] = AT.j ? 1 : AT.a || AT.b ? (h2(AT.a, AT.b, 77)*4294967290 | 2) >>> 0 : 0; } }
 }
+/* one cell of the ground again, by the same painter, into P's own small picture {px, m the ground under each pixel (one more
+   than its number), id its stone (1 a joint, 0 no stones here), w, h, u0, v0} (view/blowmarks.js) */
+export function probeCell(d, c, r, P){ const I0 = info(d), I = c < I0.cut ? I0 : info(d, true); I.cur = I === I0 && groundSnowKey(d) ? curSnow(I) : null; const X0 = (c - r)*16 - 16, Y0 = (c + r)*8; P.snow = !!I.cur; PROBE = P; paintCell(I, c, r, P.px, P.w, P.h, X0 - P.u0, Y0 - P.v0, X0, Y0); PROBE = null; }
 /* a battlefield's wear (the war's field, view/warfx.js wornOf: d.wear trampled 0 to 1, d.burn burned 0 to 1): grass
    flattened and yellowed, then torn to mud with wet ruts where the companies stood and the host came on; burned ground grey
    with ash at its edge and black at its heart; broken up by the ground's own noise and dithered, never a flat wash */

@@ -24,6 +24,7 @@ import { precipFalls } from '../world/rules.js';
 import { dateOf } from './calendar.js';
 import { siteKindOf } from './puzzles.js';
 import { partyAt } from './trip.js';
+import { noteWild } from './treescars.js';
 import { questLog } from './questlog.js';
 import { isHealer } from './classes.js';
 import { cultThreat } from './cult.js';
@@ -199,7 +200,7 @@ function settle(g, rec, s){
   if (q.chain){ M.chain[q.chain.k] = {stage: q.chain.set, day: dayNo(g)}; }
   const F = CAMP_FX[q.fx] || CAMP_FX.none, cast0 = [s.cast.a, s.cast.b].filter((n, i, a) => n && a.indexOf(n) === i && rec.party.includes(n)), all = rec.party.filter(n => g.heroes[n]);
   let won = null;
-  if (q.fx === 'fight'){ const run = resolveScene(o), Rr = run.result; s.time = Rr.time; won = !Rr.lost; s.won = won;
+  if (q.fx === 'fight'){ const run = resolveScene(o), Rr = run.result; s.time = Rr.time; won = !Rr.lost; s.won = won; if (Rr.wild){ s.wild = Rr.wild; noteWild(g, rec.pt, Rr.wild, dayNo(g)); }      /* (trees burnt or down round the camp: sim/treescars.js) */
     addMood(g, rec, all, won ? F.won : F.lost);
     if (!won){ const site = rec.site ? siteById(rec.site) : null, U = Math.max(4, Math.round(10*(1 + (site ? site.grade : (rec.ctx.danger || 1))))), take = Math.min(CAMP_CAP.gold*U - rec.fx.gold, Math.round(-F.gold*U), g.gold || 0);
       if (take > 0){ move(g, -take, 'quests', 'other'); rec.fx.gold += take; s.gold = take; } }

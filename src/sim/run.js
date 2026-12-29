@@ -73,6 +73,8 @@ import { mechLine, mechKind, MECH_REPLY, MECH_TALK_GAP } from './mechtalk.js';
 import { isGrand, isForm, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';      /* a grand skill remarked on (iq-m5-308) */
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
 import { progressTick, studyStep, endOut } from './progress.js';
+import { scarStep } from './scars.js';
+import { treeStep, wildOf } from './treescars.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { RED } from './redrift.js';      // Red Rifts (15 Dec)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
@@ -295,7 +297,7 @@ export function newRun(opts){
   const run = {
     seed, epic: opts.epic || null, epicKit: (opts.epic && opts.epic.kit) || null, grade: opts.grade || 8, gen: opts.gen || 1, floors: opts.floors || 3, floorIdx: 0, t: 0, tick: 0, big: opts.big || 0, grand: opts.grand || 0,
     level: opts.level || 90, site: opts.site || null, finalBoss: opts.finalBoss || 'boss', lts: opts.lts || null, deathmarkOn: opts.deathmark !== false,
-    best: opts.best || null, arena: false, xpLog: [], remember: opts.remember || 0, metMaster: !!opts.metMaster, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, region: opts.region || null, named: opts.named || null, namedGot: false, mwHeld: (opts.mwHeld || []).slice(), setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
+    best: opts.best || null, scars: opts.scars || null, arena: false, xpLog: [], remember: opts.remember || 0, metMaster: !!opts.metMaster, doorPick: opts.door || null, doorAt: opts.doorAt != null ? opts.doorAt : null, tale: opts.tale || null, tenants: opts.tenants || null, story: opts.story || null, setDrop: opts.setDrop || null, region: opts.region || null, named: opts.named || null, namedGot: false, mwHeld: (opts.mwHeld || []).slice(), setNeed: opts.setNeed ? JSON.parse(JSON.stringify(opts.setNeed)) : null, setQuest: opts.setQuest || null, setGot: null,
     name: opts.name || 'Crypt of Ash', r: rng(hashSeed(seed, 'run')), br: rng(hashSeed(seed, 'banter')),
     heroes: [], foes: [], shots: [], drops: [], events: [], log: [], bubbles: [],
     supplies: {pot_hp: 10, pot_mp: 6, bandage: 8, bread: 12, torch: 4, scroll: 1, key: 0, bomb: 3, rope: 0, antidote: 0},      /* (rope and antidotes on real contracts only, sim/itemuse.js packFor, iq-m5-334t: test runs keep the M1 packs) */
@@ -2909,7 +2911,7 @@ function rareCast(run, h, q, X, P, inReach){
       return castOne(run, h, Object.assign({}, L.q, {rm: q.rm}), X); }
     case 'tomb': if (!inReach || great(tgt) || tgt.tomb) return false; tgt.stunT = t + 4; tgt.tomb = {at: t + 4, dm: blow()*P, src: h.id}; return true;
     case 'meteors': { if (near.length < 3) return false; const picks = near.slice().sort((a, b) => crowd(b.x, b.y, 1.8).length - crowd(a.x, a.y, 1.8).length).slice(0, q.n || 3);
-      picks.forEach((f, i) => (run.falls = run.falls || []).push({at: t + .8 + i, x: f.x, y: f.y, r: 1.8, dm: blow()*P, src: h.id})); return true; }
+      picks.forEach((f, i) => (run.falls = run.falls || []).push({at: t + .8 + i, x: f.x, y: f.y, r: 1.8, dm: blow()*P, src: h.id, sid: q.id})); return true; }
     case 'unmake': if (!inReach) return false; if (great(tgt)){ hurt(run, h, tgt, tgt.maxHp*q.power, 'mech'); return true; } if (tgt.hp < tgt.maxHp*.5){ hurt(run, h, tgt, tgt.hp + 1, 'mech'); return true; } return false;
     case 'raise': { if (h.raised) return false; const d = run.heroes.find(a => a.downed && !a.dead && dist(h, a) < prayR(h, 7)); if (!d) return false; X.at = d;
       d.downed = false; d.hp = Math.round(d.maxHp*q.power); h.raised = true; if (q.ward){ d.ward = Math.round((d.ward || 0) + d.maxHp*q.ward); d.wardT = 6; run.events.push({type: 'ward', id: d.id}); } if (q.burn) for (const f of near) if (dist(f, d) < (q.r || 2.5)) hurt(run, h, f, blow()*q.burn, 'holy'); run.events.push({type: 'heal', x: d.x, y: d.y, n: d.hp, id: d.id, src: h.id}); logLine(run, `${h.name} speaks the old words and ${d.name} rises!`, 'gold'); return true; }
@@ -3097,7 +3099,7 @@ function rareFx(run){
       if (z.hp) for (const a of run.heroes) if (a.alive && !a.downed && Math.hypot(a.x - z.x, a.y - z.y) < z.r){ const n = Math.round(z.hp); a.hp = Math.min(a.maxHp, a.hp + n); } } }
   for (const f of foesAlive) if (f.tomb && t >= f.tomb.at){ const T0 = f.tomb, src = run.heroes.find(q => q.id === T0.src); f.tomb = null; run.events.push({type: 'shatter', x: f.x, y: f.y});
     for (const o of foesAlive) if (o.alive && Math.hypot(o.x - f.x, o.y - f.y) < 1.8) hurt(run, src, o, T0.dm, 'fire'); }
-  if (run.falls && run.falls.length){ for (const m of run.falls) if (t >= m.at){ m.done = true; const src = run.heroes.find(q => q.id === m.src); run.events.push({type: 'impact', x: m.x, y: m.y, r: m.r});
+  if (run.falls && run.falls.length){ for (const m of run.falls) if (t >= m.at){ m.done = true; const src = run.heroes.find(q => q.id === m.src); run.events.push({type: 'impact', x: m.x, y: m.y, r: m.r, sid: m.sid});
       for (const f of run.foes) if (f.alive && f.kind !== 'cage' && Math.hypot(f.x - m.x, f.y - m.y) < m.r) hurt(run, src, f, m.dm, 'fire'); }
     run.falls = run.falls.filter(m => !m.done); }
 }
@@ -3959,7 +3961,7 @@ function speak(run){
 /* ------------------------------------------------------------------ the tick */
 export function step(run){ if (run.where && run.where.unique) uniqueTick(run, uqApi(run));      // the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c)
   if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
-  mendMark(run); stepCore(run); mendCut(run); if (run.through) throughTick(run); rallyTick(run, DT); if (run.emOn) emTick(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+  mendMark(run); stepCore(run); mendCut(run); if (run.through) throughTick(run); rallyTick(run, DT); if (run.emOn) emTick(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); scarStep(run); }      /* (last, and read only: what the step's blows broke, sim/scars.js) */
 /* what the north's uniques may do (sim/northunique.js) */
 const UQA = new WeakMap();
 function uqApi(run){ let A = UQA.get(run); if (A) return A;
@@ -5931,7 +5933,7 @@ function sceneSpawn(run, kind, x, y){ const F = SCENE_FOE[kind]; if (!F || !F.mo
 /* who healed most in a great beast's fight: every heal a hero gave another (or themselves) in the tick just played, read only */
 function beastHeals(run){ const B = run.bt; if (!run.events.length) return; const ids = new Set(run.heroes.map(h => h.id));
   for (const e of run.events) if (e.type === 'heal' && e.src != null && e.n > 0 && ids.has(e.src) && ids.has(e.id)){ const H = B.healed || (B.healed = {}); H[e.src] = (H[e.src] || 0) + e.n; } }
-export function sceneStep(run){ mendMark(run); sceneCore(run); mendCut(run); if (run.emOn) emTick(run); if (WD.on) watchTick(run); }
+export function sceneStep(run){ mendMark(run); sceneCore(run); mendCut(run); if (run.emOn) emTick(run); if (WD.on) watchTick(run); treeStep(run); }      /* (last, and read only: the trees it broke, sim/treescars.js) */
 function sceneCore(run){
   if (run.bt) beastHeals(run);      /* (the last tick's healing, read before its events are cleared: the fight's ranking, iq-m5-289) */
   talHeals(run);      /* (and the fight's meter's, sim/meter.js) */
@@ -6011,7 +6013,7 @@ function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }
   run.result = {meter: meterOut(run), id: S.id, hp, min, ...(run.emOut ? {emOut: true} : {}), downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10, ...(S.pt && S.pt.said.length ? {said: S.pt.said} : {}),
-    beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack,
+    beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack, ...(run.wild ? {wild: wildOf(run)} : {}),
     ...(S.buttT != null || S.straw != null ? {butt: S.buttT != null && S.fight ? Math.round((S.buttT - S.fight.start)*100)/100 : null, straw: S.buttT != null ? 0 : S.straw} : {})};      /* (the archery, 15 Dec: seconds from the herald's word to the butt down, and the straw left when it stood) */      // for the Bestiary (the places' own scenes); a great beast's hunt (iq-m5-277)
   run.events.push({type: 'end', result: run.result});
 }

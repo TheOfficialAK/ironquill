@@ -28,6 +28,7 @@ import { runsN, runsSince } from './sim/runcards.js';      // the run cards writ
 import { crossStage } from './view/crossart.js';
 import { withSceneLap } from './view/waterlap.js';      // the lap at a road scene's soft banks (iq-m5-209)
 import { rideFrame } from './view/sceneride.js';      // the Company's coach in a road scene (iq-m5-196)
+import { wildFrame } from './view/wildscars.js';
 import { GUILD_NAME, setGuildName, renameGuild, DEFAULT_NAME, FOUNDER, setFounderName } from './sim/guildname.js';      // the guild's name everywhere (iq-m5-066e)
 import { tally, since, reconcile } from './sim/ledger.js';
 import { loadGuild, replayBegin, replayAll, spentRun, adoptGuild, newGuildFromZero } from './sim/save.js';      // loading any earlier build's save (iq-m5-131)
@@ -38,6 +39,7 @@ import { trimSave } from './sim/trim.js';      // what grows without end, kept t
 import { awayLived, AWAY_MAX, settleAway, fitsAway } from './sim/awaytime.js';      // how much of the realm's life time away is worth (iq-m5-072)
 import { as3d, dungeon3d, inside3d, dungeonPieces, lairBedding } from './world/catalogue.js';
 import { reskin } from './view/dunskin.js';      // a dungeon's pieces in its setting's shape (the art pass of 11 Dec)
+import { scarBuildings } from './view/roomscars.js';
 import { doorBuildings, barBuildings } from './view/dundoors.js';
 import { gateBuildings, trapBuildings } from './view/dungates.js';      /* (R1-C, R1-D) */
 import { SEASON, viewSeason, GIANT_SCALE } from './world/rules.js';
@@ -764,6 +766,7 @@ function sceneFrame(sr){
   if (d.under) return rest(Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'}));
   const XS = crossStage(sr, sky, vclock) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
   if (XS.heaveAt) for (const b of buildings) b.heave = XS.heaveAt(b.x + .5, b.y + .5);      // a deck riding the water: what stands on it rides with it (view/deckart.js, iq-m5-264)
+  if (sr.wild) buildings.push(...wildFrame(sr));      // trees the fight burnt or brought down (view/wildscars.js)
   const RD = rideFrame(sr, performance.now()/1000);      // met by coach: the coach, and who is down from it (view/sceneride.js, iq-m5-196)
   if (RD){ const P = RD.alighting ? [...sr.heroes, RD.coach] : [...RD.heroes.filter(h => !h.downed), ...foes.filter(f => f.alive), ...sr.npcs, RD.coach, RD.coach], cam2 = RD.aboard ? [RD.coach.x, RD.coach.y] : [P.reduce((a, e) => a + e.x, 0)/P.length, P.reduce((a, e) => a + e.y, 0)/P.length];      // (the coach in view: the party and the coach while they climb down, then weighed twice, and followed once all are aboard)
     return Object.assign(Object.create(sr), {heroes: [...RD.heroes, RD.coach, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)}); }
@@ -1334,6 +1337,7 @@ function frameBody(now){
     towerSight(run, guild, hourF());      /* the tower's floors: the hour outside, whose pennants hang there, before the floor is dressed (view/towerlife.js, 448) */
     if (run && run.d){ const d = run.d; if (!d._d3 && !run.home && !run.raid) lairBedding(d.props, run.where && run.where.set); if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)}); if (!(floorLook(run, d) || {}).open && !run.home && !run.raid){ const fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1; d._d3 = d._d3.concat(reskin(d, run.where && run.where.set, propsOf(d, run), d._d3, fl)); }      /* the setting's own pieces and the rooms' furniture in 3D facing out from its wall (view/dunskin.js, the art pass of 11 Dec) */      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
       run.buildings = d._d3.length ? d._d3.filter(q => seenCells(run)[q.y*d.W + q.x] && !sweptAt(run, q)).map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})) : null; }
+    if (run && run.d && !run.home && !run.raid) run.buildings = scarBuildings(run, run.buildings, view.fx);      /* what fights broke here, as it lies or as it was mended (view/roomscars.js) */
     if (run && run.d){ const CB = campBuildings(run); if (CB.length) run.buildings = (run.buildings || []).concat(CB); }
     if (run && run.d){ const DB = dressBuildings(run); if (DB && DB.length) run.buildings = (run.buildings || []).concat(DB); }
     if (run && run.d && run.d.rooms){ const G = gateBuildings(run, vt, view.fx), TB = trapBuildings(run); run.gatesTook = G.took; if (G.out.length || TB.length) run.buildings = (run.buildings || []).concat(G.out, TB);

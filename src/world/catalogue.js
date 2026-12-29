@@ -380,7 +380,7 @@ set('irack', {unused: 'the old wall rack, drawn as rack; the freestanding f_rack
 
 /* ------------------------------------------------------------------ decals (flat on the floor) and ground art */
 def('decal', 'decal', 'd_stain d_moss d_puddle d_ash d_crack d_rubble d_bones d_straw d_papers d_rug d_circle d_coins d_runner d_weeds d_spatile d_spawet d_snow0 d_snow1 d_snow2 d_mud d_leaves d_dirt d_runner_u d_rails_u d_rails_v', {b: 'walk', low: true});      // (d_runner_u, the rails: a grand dungeon's, iq-m5-126)
-def('ground', 'ground', 'g_veg g_crop g_green g_plough g_gravel g_flowers g_mound g_path', {b: 'walk', low: true});
+def('ground', 'ground', 'g_scar g_veg g_crop g_green g_plough g_gravel g_flowers g_mound g_path', {b: 'walk', low: true});
 set('g_mound', {unused: 'a grassy mound; waits for barrows and graves on the road (the realm map draws its own)'});
 set('g_path', {unused: 'a trodden path tile; roads and walks are painted by view/ground.js instead'});
 

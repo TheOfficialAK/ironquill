@@ -74,6 +74,8 @@ import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } 
 import { fxFrame, fxGovern, takeGlow, crowdOpen, crowdNext, crowdClose, flashK } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
 import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
+import { drawWild } from './wildscars.js';
+import { scarFx, scarBare, scarFaults, scarKey, drawTopple, drawSettle } from './roomscars.js'; import { drawMoment, drawLight, lightMarks, drawTouched } from './scarmarks.js';      // what a fight broke
 import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weight.js';      // fights with weight (iq-m5-342)      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
@@ -92,6 +94,7 @@ import { ringOf, ringSectors } from './towerring.js';
 import { towerWall, towerLights, towerAir, offGap } from './towerlife.js';
 // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
 import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
+import { spillsOn } from './bloodart.js';      /* the old blood, each spill its own */
 import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythicFx, drawMythic } from './mythicart.js';
@@ -720,7 +723,7 @@ export class WorldView {
       if (kill && (u.boss || u.lt || u.kind === 'boss' || u.bspec) && (!run.home || run.siege)) kickShake(now + (d || 0), WEIGHT.shake.px, WEIGHT.shake.life); }      /* (a master or lieutenant falling: the world's small shake, through the one budget) */
     if (d > 0){ (this.waitHits || (this.waitHits = [])).push({e, sk, kill, at: now + d}); return; }
     dmgNum(this.nums, e, run, sk, kill); if (!e.immune && !e.image) hitFx(this.fx, e); }
-  ingest(run){
+  ingest(run){ lightMarks(run);
     if (this.heldHits && this.heldHits.length){ const nowH = performance.now(); this.heldHits = this.heldHits.filter(q => { if (q.at > nowH) return true; this.landBlow(q.e, run, q.sk, q.kill); return false; }); }      /* (a charge's blow, shown as the charger reaches the foe) */
     if (this.waitHits && this.waitHits.length){ const nowW = this.wNow || 0; this.waitHits = this.waitHits.filter(q => { if (q.at > nowW) return true; dmgNum(this.nums, q.e, run, q.sk, q.kill); if (!q.e.immune && !q.e.image) hitFx(this.fx, q.e); return false; }); }      /* (a blow whose drawn swing waited its turn, iq-m5-342) */
     // fights with weight (iq-m5-342): who swung this step and at whom (each swing's drawn wait, view/weight.js), and who
@@ -765,6 +768,7 @@ export class WorldView {
       else if (e.type === 'die') this.dead.set(e.id, 0);
       else if (e.type === 'wreckhit' || e.type === 'wrecked'){ const big = e.type === 'wrecked', parts = [], dust = []; for (let i = 0; i < (big ? 34 : 7); i++) parts.push([(Math.random() - .5)*(big ? 5 : 2.4), -1.2 - Math.random()*(big ? 3 : 1.6), Math.random()]); for (let i = 0; i < (big ? 12 : 3); i++) dust.push([(Math.random() - .5)*(big ? 5 : 2), Math.random() - .5, Math.random()]);      // monsters at a room's furniture: planks and dust, and the whole of it down at last
         this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: big ? .9 : .6, parts, kind: 'crate'}, {k: 'dust', x: e.x, y: e.y, t: 0, life: big ? 1.6 : .8, parts: dust}); if (big) kickShake(this.wNow || 0, WEIGHT.shake.px, WEIGHT.shake.life); }
+      else if (e.type === 'scar'){ if (scarFx(e, this.fx)) kickShake(this.wNow || 0, WEIGHT.shake.px, WEIGHT.shake.life); }
       else if (e.type === 'barhit'){ const parts = []; for (let i = 0; i < (e.last ? 30 : 8); i++) parts.push([(Math.random() - .5)*(e.last ? 4.6 : 2.4), -1.2 - Math.random()*(e.last ? 2.6 : 1.5), Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: -.12, life: e.last ? .9 : .6, parts, kind: 'crate'}); if (e.last) kickShake(this.wNow || 0, WEIGHT.shake.px, WEIGHT.shake.life); }      /* (at a heaped doorway: sim/cowed.js) */
       else if (e.type === 'smash'){ const parts = []; for (let i = 0; i < 9; i++) parts.push([(Math.random() - .5)*2.4, -1.2 - Math.random()*1.6, Math.random()]); this.fx.push({k: 'smash', x: e.x, y: e.y, t: 0, life: .6, parts, kind: e.kind}); }
       else if (e.type === 'dust' || e.type === 'rise'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: e.type, x: e.x, y: e.y, t: 0, life: e.type === 'rise' ? .9 : .8, parts}); }
@@ -1198,7 +1202,7 @@ export class WorldView {
     const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && (run.hosted || run.raid && run.raid.away) && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !d.cliff && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? d.cliff || caveRock(run.where) : null;      /* (d.cliff: a sight's own rock, sim/sightmap.js) */
     WALLART.left = WALLART.budget; if (WST) wallFloor(d);
     const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
-    const FLT = WST && !RIV && !NWL && (paveOf(d) || {}).faults;      // (where the wall has given way, view/paving.js)
+    const FLT = WST && !RIV && !NWL && scarFaults(run, (paveOf(d) || {}).faults);      // (where the wall has given way, view/paving.js)
     const wallPic = (c, r, tall) => wallBlock(WST, c, r, tall, isFloor(c, r + 1), isFloor(c + 1, r), fixAt, FLT && tall ? FLT.get(r*d.W + c) : 0), wallAt = (c, r, x, y, tall) => { const cv = wallPic(c, r, tall); if (!cv) return false; g.drawImage(cv, Math.round(x - 16), Math.round(y)); return true; };      // (a dungeon under the open sky stands in its country, iq-m5-067)
     /* a walled city's own walls (view/bounds.js planRampart, world growth 6): in their own stone, a merlon on every other
        block of the standing rows */
@@ -1310,7 +1314,7 @@ export class WorldView {
         if (!bare(c, r - 1) && !pitAt(c, r - 1)) g.drawImage(CS[0], x, y);
         if (!bare(c - 1, r) && !pitAt(c - 1, r)) g.drawImage(CS[1], x - 16, y); }
       else contactShadeAt(g, list, SHADE.on, bare, pitAt);
-      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
+      for (const dc of decals){ const [x, y] = Sx(dc.c, dc.r); if (dc.type.charCodeAt(1) === 95 && dc.type[0] === 'g'){ if (dc.P){ g.drawImage(dc.P, dc.s % 16*32, (dc.s >> 4)*16, 32, 16, x - 16, y, 32, 16); continue; } const cv = groundArt(dc.type, dc.v); if (cv) g.drawImage(cv, x - 16, y); } else if (dc.type === 'd_ash') ashPatch(g, x, y, dc.c*7 + dc.r*13); else if (!softPatch(g, dc.type, x, y, dc.c*7 + dc.r*13)) spr(g, dc.type, x, y); } };      // (snow, earth, blood, puddles and mud as organic patches, never their cell's diamond: view/softpatch.js, the art pass of 11 Dec)      // (d_ash: a soft soot patch, not the old black splat that read as a spider, iq-m5-116)      // g_*: ground painted by view/propart.js
     // the floor is baked once into chunks and stamped each frame (a big city redraws only what moved): in the hall, the
     // towns and the cities with their low things on the ground; in dungeons and scenes too now the ground is painted
     // (view/ground.js): a chunk is baked again from its kept painted ground only as more of it is explored
@@ -1383,24 +1387,25 @@ export class WorldView {
         let seen = 0, all = 0, sig = 0; for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++){ const i = r*d.W + c; all++; if (ex(i)) seen++; sig = (Math.imul(sig, 31) + d.tiles[i]) | 0; }
         if (!seen) continue;
         const key = c0 + ',' + r0; let ck = cache.get(key);
+        const swC = swn + (d.kind === 'scene' || homeB ? 0 : scarKey(run, c0, r0, CH)*4096);      /* (and a thing broken here) */
         if (ck && ck.cv.width === 0) ck = null;                              // let go to save memory (view/ground.js CANVAS)
         if (ck && ck.cv.__glLayer && !(g.__gpu && ck.cv.chip === g.chip)) ck = null;      /* (412: a piece laid on a graphics chip since lost, or on another: painted again here; Classic was handed the chip's layer, which a 2D canvas cannot draw, and the frame failed at the first piece, so the raid on the Quarter drew no scene once the chip was lost: tools/sceneframe.cjs) */
-        if (!ck || ck.seen !== seen || ck.sig !== sig || ck.sk !== snk || ck.sw !== swn){ const was = ck && ck.cv.width && ck.seen === seen && ck.sig === sig ? ck : null;      // (only the snow has changed: the old ground stays up meanwhile)
+        if (!ck || ck.seen !== seen || ck.sig !== sig || ck.sk !== snk || ck.sw !== swC){ const was = ck && ck.cv.width && ck.seen === seen && ck.sig === sig ? ck : null;      // (only the snow has changed: the old ground stays up meanwhile)
           if (performance.now() > bakeBy){ if (was){ CANVAS.get(cache.id + key); if (was.sk === -1) this.pending = true; g.drawImage(was.cv, u0 + ox, v0 + oy); continue; } this.pending = true; continue; }
           const Sx = (c, r) => [(c - r)*TW - u0, (c + r)*TH - v0], list = [];
           for (let r = r0; r < Math.min(d.H, r0 + CH); r++) for (let c = c0; c < Math.min(d.W, c0 + CH); c++) if (ex(r*d.W + c)){ const [x, y] = Sx(c, r); list.push([c, r, x, y]); }
-          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type) && !(underSnow && underSnow(dc)) && !circleCovered(paveOf(d), d, dc));
+          const allDc = decalsOf(d, run), decals = allDc.filter(dc => dc.c >= c0 && dc.c < c0 + CH && dc.r >= r0 && dc.r < r0 + CH && ex(dc.r*d.W + dc.c) && !isCarpetDecal(dc.type) && !(underSnow && underSnow(dc)) && (dc.type === 'g_scar' || !circleCovered(paveOf(d), d, dc)));
           // the carpets: woven pieces painted into the floor as it is, any length either way, joined where they meet (view/carpet.js, iq-m5-320)
           const carpets = CARPET.on ? carpetsOf(d, allDc) : null, under = carpets && carpets.length ? (q0) => paintCarpets(q0, d, carpets, c0, r0, CH, u0, v0, cex ? ex : null) : null;
           // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is
           // done each cell is a plain tone of its floor (iq-m5-192: the old tiles cell by cell flashed a checkerboard in the
           // Guild Quarter under a heavy load; plainFloor)
-          const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
+          const cw = u1 - u0, chh = v1 - v0, G0 = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null, spilt = G0 ? spillsOn(d, allDc, c0, r0, CH, deadline, homeB) : null, G = spilt && G0;      /* (its old blood with it, view/bloodart.js) */
           if (GROUND.on && !G && was){ CANVAS.get(cache.id + key); if (was.sk === -1){ GROUND_FALLBACK.n++; this.pending = true; } g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP: its ground is still to come, so a cover waits on it; before 425 the second frame took it for the ground itself)
           if (GROUND.on && !G && run.warming){ this.pending = true; continue; }      // (nothing of it is seen behind the cover: no stand-in laid)
           if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
             if (GROUND_412.soft) softFloor(q, list, Sx, c0, r0, cw, chh); else plainFloor(q, list); lowThings(q, Sx, c0, r0);
-            if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; ck.sw = swn; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
+            if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = -1; } else ck = {cv, seen, sig, sk: -1}; ck.sw = swC; cache.set(key, ck); CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK);
             g.drawImage(cv, u0 + ox, v0 + oy); continue; }
           if (GROUND.on && !G){ this.pending = true; plainFloor(g, list.map(([c, r, x, y]) => [c, r, x + u0 + ox, y + v0 + oy])); lowThings(g, (c, r) => { const [x, y] = Sx(c, r); return [x + u0 + ox, y + v0 + oy]; }, c0, r0); continue; }
           const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
@@ -1408,12 +1413,12 @@ export class WorldView {
           // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them
           if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true;
             if (GROUND_412.free && homeB && q.__gpu && q.chip && !run.warming && typeof G.getContext === 'function'){ q.chip.forget(G); releaseGround(d, c0, r0); } }      // (laid on the chip: its canvas and the chip's copy of it let go, GROUND_412.free)
-          paintFloor(q, list, Sx, decals, painted, under);
+          paintFloor(q, list, Sx, spilt ? decals.filter(dc => dc.type !== 'd_stain').concat(spilt.filter(p => ex(p.r*d.W + p.c))) : decals, painted, under);
           if (LK && LK.channel) sewerChannel(q, Sx, list);      // a sewer's water down its passages (iq-m5-116)
           wallShade(q, Sx, c0, r0, cw, chh);
           lowThings(q, Sx, c0, r0);
           // the same entry when its canvas is reused: a new entry made the cache let go of the old one, blanking this very canvas
-          if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; ck.sw = swn; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK); }
+          if (ck){ ck.seen = seen; ck.sig = sig; ck.sk = snk; } else ck = {cv, seen, sig, sk: snk}; ck.sw = swC; cache.set(key, ck); if (GROUND.on) CANVAS.set(cache.id + key, ck, cw*chh, DROP_CHUNK); }
         else if (GROUND.on) CANVAS.get(cache.id + key);
         g.drawImage(ck.cv, u0 + ox, v0 + oy); }
       if (outDue.length){ const by = first ? performance.now() + GROUND.first : Math.min(deadline, bakeBy), S0 = OUT.S; outDue.sort((a, b) => a[0] - b[0]);
@@ -1509,7 +1514,7 @@ export class WorldView {
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
-    drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
+    drawLight(g, run, S, this.fx); drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
     for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
@@ -1556,7 +1561,7 @@ export class WorldView {
       const GK = giantOf(run);      // (a giant's gate stands a giant's height, iq-m5-192)
       add(c + r + .9, () => { if (GK > 1){ g.save(); g.translate(0, y + 10); g.scale(1, GK); g.translate(0, -(y + 10)); } g.fillStyle = '#2a2d36'; for (let i = -12; i <= 12; i += 4){ g.fillRect(x + i, y - 18 + Math.abs(i)*0 + 8, 2, 20); } g.fillStyle = '#6a7180'; for (let i = -12; i <= 12; i += 4) g.fillRect(x + i, y - 10, 1, 20); g.fillStyle = '#4a4f5c'; g.fillRect(x - 13, y - 8, 27, 2); if (GK > 1) g.restore(); }, null, {ob: [x - 14, y + 10 - 22*GK, x + 14, y + 12]}); }
     // wall dressing on back walls only
-    for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;
+    for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c] || scarBare(run, c, r) || RSEC && RING.skip[r*d.W + c]) continue;
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), bk = d.back && d.back[r*d.W + c];
       if (!bk && (!front || behind)) continue;
       dc.cut = !bk && !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));
@@ -1599,7 +1604,7 @@ export class WorldView {
       if (p.type === 'f_rubble' && run.home){ const hv = (Math.floor(p.x)*73856093 ^ Math.floor(p.y)*19349663) >>> 0, sn = ['f_rubble', 'f_rocks', 'f_rubble', 'f_rock_moss', 'd_rubble'][hv % 5], fl = !!(hv & 8);      // (the ruin's fallen stones of more than one shape and either way about, iq-m5-116)
         add(p.x + p.y - .6, () => spr(g, sn, x, y, fl)); continue; }
       if (p.type === 'f_bunk' && run.where && !run.home){ const B = bunkAs(run.where); if (B){ const sn = B[(Math.floor(p.x) + Math.floor(p.y)) % B.length], k = giantK(run, sn); add(p.x + p.y, () => spr(g, sn, x, y, p.flip, k), boxOf(sn, x, y, k)); continue; } }      // (iq-m5-116; the audit: "neat bunks in tombs")
-      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type), tn = treeName(sn, d, p.x, p.y);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ const ov = TREES.test(tn) ? gustAt(p.x, p.y, now, WIND) : -1; add(p.x + p.y - (flat ? .6 : 0) + (p.dk || 0), () => { if (ov < 0) spr(g, tn, x, y, p.flip, k); else drawTree(g, tn, x, y, p.flip, k, ov, now, p.x, p.y);      /* (a tree in the day's wind, the firs in looks of their own, view/treesway.js) */ if (lit) lit(); if (FLm) FLm(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
+      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type), tn = treeName(sn, d, p.x, p.y);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ const ov = TREES.test(tn) ? gustAt(p.x, p.y, now, WIND) : -1; add(p.x + p.y - (flat ? .6 : 0) + (p.dk || 0), () => { if (p.wild) return drawWild(g, p, tn, x, y, now, (sx, sy, ph, age) => this.wisp(g, sx, sy, ph, now, age), n => treeName(n, d, p.x, p.y));      /* (a tree a fight burnt or felled: view/wildscars.js) */ if (ov < 0) spr(g, tn, x, y, p.flip, k); else drawTree(g, tn, x, y, p.flip, k, ov, now, p.x, p.y);      /* (a tree in the day's wind, the firs in looks of their own, view/treesway.js) */ if (p.touched) drawTouched(g, p, tn, x, y, run.t); if (lit) lit(); if (FLm) FLm(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type, k = giantK(run, p.type);
       const SMk = FLm && p.type === 'campfire';      /* (a lit campfire's thin smoke climbing from the flames, the user, 12 Dec: "things that should be animated, should be") */
       add(p.x + p.y + (p.dk || 0), () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); if (SMk) this.wisp(g, x + 1, y0 - FLc.lift - 12, (p.x*.37 + p.y*.11) % 1, now, 12); }, boxOf(name, x, y + 6, k));
@@ -2110,7 +2115,8 @@ export class WorldView {
       const k = f.t / f.life;
       if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); drawBurst(g, f, x, y); }
       else if (f.k === 'chain' || f.k === 'pull' || f.k === 'shrinefx' || f.k === 'auramend' || f.k === 'vaultfx') drawLadderFx(g, f, S);
-      else if (f.k === 'smash'){ const [x, y] = S(f.x, f.y); const col = f.kind === 'urn' ? ['#a8643a', '#d08a5a'] : ['#9c6a3e', '#c68e5a'];
+      else if (f.k === 'topple') drawTopple(g, f, S, this.wNow || 0); else if (f.k === 'settle') drawSettle(g, f, S); else if (f.k === 'markfx') drawMoment(g, f, S);
+      else if (f.k === 'smash'){ const [x, y] = S(f.x, f.y); const col = f.cols || (f.kind === 'stone' ? ['#7e787e', '#a8a2a4'] : f.kind === 'urn' ? ['#a8643a', '#d08a5a'] : ['#9c6a3e', '#c68e5a']);
         for (const [vx, vy, c] of f.parts){ const tt = f.t; const px = x + vx*tt*28, py = y - 8 + (vy*tt + 3.2*tt*tt)*22; g.globalAlpha = 1 - k*.8; g.fillStyle = c < .5 ? col[0] : col[1]; g.fillRect(Math.round(px), Math.round(py), 2, 1); } g.globalAlpha = 1; }
       else if (f.k === 'dust' || f.k === 'rise'){ const [x, y] = S(f.x, f.y);
         for (const [vx, vy, c] of f.parts){ const r0 = 3 + k*6 + c*3; g.globalAlpha = (1 - k)*.45; g.fillStyle = f.k === 'rise' ? '#d8d0bc' : '#a8a2ae'; g.beginPath(); g.ellipse(x + vx*k*14, y - 4 + vy*k*10 - k*6, r0, r0*.6, 0, 0, 7); g.fill(); }

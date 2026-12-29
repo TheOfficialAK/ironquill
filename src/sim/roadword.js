@@ -74,7 +74,7 @@ export function giveWord(g, k){ const A = wordAhead(g); if (!A) return 'It has a
   restage(g, T, e, res, own); const F = e.res.fx, M = own.res.fx || {}; delete F.detour; e.detour = 0;      // (the hours of the journey are as they were planned: only the time it takes to play it out moves)
   for (const f of ['renown', 'gold']) if ((F[f] || 0) > 0) F[f] = Math.min(F[f], Math.max(0, M[f] || 0));
   e.own = Object.assign(own, {end: T.end, at: T.events.map(q => q.at)}); shift(T, e, (e.halt || 0) - (own.halt || 0)); return null; }
-const KEPT = ['res', 'scene', 'halt', 'won', 'turnBack', 'vars', 'houseKey', 'rivalId', 'detour', 'spec', 'npcs'];
+const KEPT = ['res', 'scene', 'halt', 'won', 'turnBack', 'vars', 'houseKey', 'rivalId', 'detour', 'spec', 'npcs', 'wild'];
 /* it takes a little longer, or less, to play out: everything after it moves by as much, and nothing before */
 function shift(T, e, d){ if (!d) return; const span = T.end - T.start, at = e.at; for (const q of T.events) q.at = (q.at*span + (q !== e && q.at > at ? d : 0))/(span + d); T.end += d; }
 

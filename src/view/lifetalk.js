@@ -11,15 +11,15 @@
    of them; a fact they have not got leaves the line out. To add lines: another file in FILES; to add something to speak
    about: a row in WORLD, ONE or SLOT. View only: reads the guild, writes nothing, never draws from the sim's streams */
 import l1 from '../sim/talklines/life1.js'; import l2 from '../sim/talklines/life2.js'; import l3 from '../sim/talklines/life3.js'; import l4 from '../sim/talklines/life4.js';
-import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js'; import l9 from '../sim/talklines/life9.js'; import l10 from '../sim/talklines/life10.js'; import l11 from '../sim/talklines/life11.js'; import l12 from '../sim/talklines/life12.js';
+import w1 from '../sim/talklines/wild1.js'; import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js'; import l9 from '../sim/talklines/life9.js'; import l10 from '../sim/talklines/life10.js'; import l11 from '../sim/talklines/life11.js'; import l12 from '../sim/talklines/life12.js';
 import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { runsOfHero } from '../sim/runcards.js';
 import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
 import { jokeLibrary, JOKE } from '../sim/jokes.js'; import { warmth, mateOf as mateIn } from '../sim/fellows.js';
 import { placeCond, breaths } from '../sim/placetalk.js'; import p1 from '../sim/talklines/places1.js'; import p2 from '../sim/talklines/places2.js'; import p3 from '../sim/talklines/places3.js';
 import { mid } from '../sim/squadnames.js'; import { ranWith } from '../sim/newtalk.js'; import { GT } from '../sim/guildname.js';
 export { factsOf };
-const FILES = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, p1, p2, p3], DAY = 1800, HOUR = 75;
-export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1, saw: 7, at: 12}};
+const FILES = [w1, l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, p1, p2, p3], DAY = 1800, HOUR = 75;
+export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1, saw: 7, at: 12, wild: 60}};
 /* ---------------------------------------------------------------- the conditions */
 const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, warmOf = (g, a, b) => warmth(g, a.name, b.name);
 const lead = p => !!FOUNDER_PART[p.name], hurt = (g, p) => !!H(p) && (H(p).injuredUntil || 0) > (g.clock || 0), squadOf = (g, p) => H(p) ? ((g.squads && g.squads.list) || []).find(q => (q.members || []).includes(p.name) || q.leader === p.name) || null : null;
@@ -35,7 +35,7 @@ const WORLD = {any: () => true, 'mis.burnt': misHere('burnt'), 'mis.prank': misH
   build: X => !!X.g.project, newroom: ({g}) => { const N = g.hallNews; return !!N && dayOf(g) - (N.day || 0) <= 3; }, coaway: ({g}) => !companyHome(g), cohome: ({g}) => companyHome(g), squadsout: ({g}) => squadsOut(g),
   won: C('won'), lost: C('lost'), grave: X => X.grave, raidsoon: ({g}) => { const R = (g.realm || {}).raids || {}; return !!R.plan && !R.live; }, raidwon: ({g}) => raidLast(g, true), raidlost: ({g}) => raidLast(g, false), big: ({g}) => Object.keys(g.heroes || {}).length >= 24,
   huntsoon: ({g}) => !!((g.realm || {}).beasts || {}).hunt, huntwon: ({g}) => { const L = ((g.realm || {}).trip || {}).lastHunt; return !!L && !!L.won && dayOf(g) - (L.day || 0) <= 2; }, poor: C('poor'), rich: C('rich'), cult: C('cult'),
-  feast: X => !!X.feast, rival: X => !!rivalOf(X), payday: ({g}) => dayOf(g) % 7 === 1, dog: X => !!X.dog, coop: X => !!X.coop, horses: X => !!X.horses, nell: X => !!X.nell, cookhere: X => !!X.nell, three: X => !!X.c,
+  feast: X => !!X.feast, rival: X => !!rivalOf(X), payday: ({g}) => dayOf(g) % 7 === 1, dog: X => !!X.dog, coop: X => !!X.coop, horses: X => !!X.horses, nell: X => !!X.nell, cookhere: X => !!X.nell, three: X => !!X.c, 'trees.new': X => !!X.trees && X.trees.age < 3, 'trees.cut': X => !!X.trees && X.trees.age >= 3 && X.trees.age < 20 && X.trees.down > 0, 'trees.old': X => !!X.trees && X.trees.age >= 3 && X.trees.age < 30, 'trees.green': X => !!X.trees && X.trees.age >= 32, 'trees.split': X => !!X.trees && X.trees.split > 0, 'trees.burnt': X => !!X.trees && X.trees.burnt > 0,
   'r.trophy': room('trophy'), 'r.chapel': room('chapel'), 'r.forge': room('forge'), 'r.archive': room('archive'), 'r.infirmary': room('infirmary'), 'near.hero': X => !!X.nearHero, cleared: X => !!siteOf(X), room: X => !!SLOT.room(X)};
 const guestStand = X => { const id = X.a.guild != null ? X.a.guild : X.b.guild, q = id != null && (((X.g.realm || {}).rivals || {}).list || []).find(r => r.id === id); return q && q.stand || 0; };
 const PAIR = {own: X => !lead(X.a) && !lead(X.b) && !(X.c && lead(X.c)), friend: X => warmOf(X.g, X.a, X.b) >= .25, close: X => warmOf(X.g, X.a, X.b) >= .6, odds: X => warmOf(X.g, X.a, X.b) <= -.25,
@@ -81,7 +81,7 @@ function fill(s, X, used){ let miss = false; const out = s.replace(/\{([\w.]+)\}
 let LIB = null;
 export function library(){ if (!LIB){ LIB = parseTalk(FILES); for (const T of LIB) T.w = weigh(T); } return LIB; }
 const NOWS = /^(now|guild|mood|kin|founders|f|pair|staff|hero|osric|nell|hadrik|ysa|nurses|aldo|mira|pell|dunmore|tobiah|gate|guards|household|grooms|courier|apprentice|scout|three|lately|same)\./, SKY = /^(weather|season|stars)\./, HERE = /^(town|camp|road|meal|dog|hens|horses|breakfast|supper)\b/;
-function weigh(T){ const L = LIFE.w; return /^saw\./.test(T.id) ? L.saw : /^at\./.test(T.id) ? L.at : /^(now|guild|lately|callers|hired)\./.test(T.id) ? L.now : NOWS.test(T.id) ? 1.5 : SKY.test(T.id) ? L.sky : HERE.test(T.id) ? L.place : L.plain; }
+function weigh(T){ const L = LIFE.w; return /^wild\./.test(T.id) ? L.wild : /^saw\./.test(T.id) ? L.saw : /^at\./.test(T.id) ? L.at : /^(now|guild|lately|callers|hired)\./.test(T.id) ? L.now : NOWS.test(T.id) ? 1.5 : SKY.test(T.id) ? L.sky : HERE.test(T.id) ? L.place : L.plain; }
 export const lifeCounts = () => { const L = library(); return {topics: L.length, conversations: L.reduce((n, T) => n + T.lines.length, 0)}; };
 
 /* what these people have talked of, in memory only: a conversation comes once a day, a topic once a day to a pair */

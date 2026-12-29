@@ -13,8 +13,9 @@ import { REGIONS } from '../sim/world.js';
 import { regionAt } from '../sim/changes.js';
 import { WORDS, markNear } from '../sim/roadword.js';
 import { gapBlock } from '../sim/narrows.js';
-import { DAY } from '../sim/realm.js';
+import { DAY, dayNo } from '../sim/realm.js';
 import { SETS, changeOf, realmNow } from './roadchange.js';
+import { wildDress, wildOn } from './wildscars.js';
 
 /* cells a second of the realm's clock, on foot and by coach; the stretches laid at once; the cells a told scene walks */
 export const ROADSTRIP = {sec: 46, n: 9, pace: {foot: 1, coach: 1.55}, span: 31, in: 7.5};
@@ -88,6 +89,7 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     for (const q of A.props){ q.x += dx; d.props.push(q); }
     if (S.mark) S.set = Object.assign({k: S.mark.k, id: 'rm' + S.mark.day, seed: hashSeed('mark', S.mark.x*10, S.mark.y*10)}, MARKS[S.mark.k]); else if (S.change) S.set = Object.assign({k: S.change, id: 'rc' + S.n, seed: hashSeed('change', S.seed), change: true}, SETS[S.change]);
     if (S.set) laid(A, S); if (!S.e && !S.seen && !S.mark) byTheWay(A, S);
+    if (!S.e){ const w = (g.realm.wild || []).length && S.pt && wildOn(g, dayNo(g), S.pt, stretchOf(g, T, G, S.n - 1).pt, stretchOf(g, T, G, S.n + 1).pt); if (w) S.wild = wildHere(A, S, w); }      /* (trees a hard fight here broke: view/wildscars.js) */
     for (const q of fieldDressOf(A)) if (q.x >= 0 && q.x < SEC) d.dress.push(Object.assign({}, q, {x: q.x + dx}));
     for (const q of A.objs){ q.x += dx; d.objs.push(q); }
     for (const q of A.olights || []) d.olights.push(Object.assign({}, q, {x: q.x + dx}));
@@ -129,6 +131,8 @@ function laid(A, S){ const M = S.set, W = A.W, r = rng(M.seed), P = M.objs.filte
     if (A.block.subarray((yb + 1)*W + x, (yb + 1)*W + x + need).some(v => v)) continue;      // (room to work at it)
     let cx = x; for (const q of P){ const [w, h] = q.f, y = yb - h + 1 - (r() < .4 && h < deep ? 1 : 0); for (let yy = y; yy < y + h; yy++) for (let xx = cx; xx < cx + w; xx++) A.block[yy*W + xx] = 1; A.objs.push({type: q.t, x: cx, y, w, h, v: q.v, front: 's', guild: q.t === 'bannerpole'}); cx += w + 1; }
     S.seen = {x: x + need/2, y: yb + 1.2, w: need}; return; } }
+const onRoad = A => { const ys = []; for (let x = 0; x < A.W; x++){ let a = -1, b = -1; for (let y = 0; y < H; y++) if (A.road[y*A.W + x]){ if (a < 0) a = y; b = y; } ys.push([a, b]); } return (x, y) => { const q = ys[Math.max(0, Math.min(A.W - 1, Math.floor(x)))]; return q[0] < 0 ? null : y < q[0] ? q[0] - y : y > q[1] ? y - q[1] : 0; }; };
+function wildHere(A, S, w){ const taken = (x, y) => A.objs.some(o => x >= o.x && y >= o.y && x < o.x + (o.w || 1) && y < o.y + (o.h || 1)), R = wildDress(A.props.filter(p => p.x > 3 && p.x < A.W - 3), w, S.seed, onRoad(A), (x, y) => { const i = y*A.W + x; return x > 0 && y > 0 && x < A.W && y < H && A.tiles[i] === 1 && !A.road[i] && !taken(x, y) && !A.props.some(p => p.solid && !p.wild && Math.floor(p.x) === x && Math.floor(p.y) === y); }); A.objs.push(...R.out); const Q = A.props.filter(p => p.wild); return Object.assign(R, {age: w.age, burnt: w.burnt, down: w.down, x: Q.length ? Q.reduce((n, p) => n + p.x, 0)/Q.length : null}); }
 /* something standing by the way on a plain stretch, on ground nothing else has */
 function byTheWay(A, S){ const L = BY[groundOf(S.region)] || BY.farm, r = rng(hashSeed('bytheway', S.seed)); if (r() > .7) return; const type = L[Math.floor(r()*L.length)], v = Math.floor(r()*256), [w, h] = footOf(type, v), W = A.W;
   for (let k = 0; k < 24; k++){ const x = 6 + Math.floor(r()*(W - 12 - w)); let y0 = -1; for (let y = 0; y < H; y++) if (A.road[y*W + x]){ y0 = y; break; } if (y0 < 0) continue;

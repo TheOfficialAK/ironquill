@@ -3,6 +3,7 @@
    its events (a WeakSet remembers the shots already heard), so the sim plays the same with sound on or off.
    A cue is {k: an effect of audio/voices.js FX, o: what it needs, x, y: where in the world, or id: whose}. Pure: Node
    checks read the cues without any AudioContext. */
+import { MARK, kindOf } from '../sim/scarkinds.js';
 import { heroStyle } from '../view/rigdata.js';
 import { SPELLS } from '../view/spellbook.js';
 import { skillStature } from '../view/stature.js';
@@ -15,7 +16,7 @@ export const EVENT_SOUND = {
   skill: e => ({k: 'spell', o: {el: (SPELLS[e.sid] || [])[0] || 'arcane', big: skillStature(e.sid)}}),      /* (a Legendary or Ascended cast lands with a boom, view/grandfx.js) */ heal: e => ({k: 'heal'}), auramend: e => ({k: 'heal'}),
   levelup: e => ({k: 'levelup'}), equip: e => e.rar && /rar|epi|exa|leg|anc/.test(e.rar) ? {k: 'loot', o: {rar: e.rar}} : {k: 'page'}, loot: e => e.drop && /rar|epi|exa|leg|anc/.test(e.drop.rar) ? {k: 'loot', o: {rar: e.drop.rar}} : null,
   coins: e => ({k: 'coins'}), gold: e => ({k: 'coins'}), vaultopen: e => ({k: 'coins'}), give: e => ({k: 'page'}), supply: e => ({k: 'page'}), use: e => ({k: 'page'}), hungry: () => null /* (a rest short of bread: its loaf icon only, iq-m5-333) */,
-  die: e => ({k: 'thud'}), wreckhit: e => ({k: 'thud'}), barhit: e => e.last ? {k: 'spell', o: {el: 'earth'}} : {k: 'thud'} /* (a heaped doorway: sim/cowed.js) */, wrecked: e => ({k: 'spell', o: {el: 'earth'}}) /* (monsters at a room's furniture; the room coming down) */, trap: e => ({k: 'trap'}), slam: e => ({k: 'spell', o: {el: 'earth'}}), smash: e => ({k: 'spell', o: {el: 'earth'}}), land: e => ({k: 'spell', o: {el: 'earth'}}),
+  die: e => ({k: 'thud'}), wreckhit: e => ({k: 'thud'}), scar: e => e.k === 'burn' ? null : e.k === 'blaze' ? {k: 'spell', o: {el: e.m === 3 ? 'storm' : 'fire'}} : e.k === 'smash' ? {k: 'thud'} : {k: 'spell', o: {el: e.k === 'crack' && e.m ? MARK[kindOf(e.m)] : 'earth'}} /* (a column, a wall or the floor giving way: sim/scars.js) */, barhit: e => e.last ? {k: 'spell', o: {el: 'earth'}} : {k: 'thud'} /* (a heaped doorway: sim/cowed.js) */, wrecked: e => ({k: 'spell', o: {el: 'earth'}}) /* (monsters at a room's furniture; the room coming down) */, trap: e => ({k: 'trap'}), slam: e => ({k: 'spell', o: {el: 'earth'}}), smash: e => ({k: 'spell', o: {el: 'earth'}}), land: e => ({k: 'spell', o: {el: 'earth'}}),
   burst: e => ({k: 'spell', o: {el: 'fire'}}), emberlance: e => ({k: 'spell', o: {el: 'fire'}}), bolt: e => ({k: 'spell', o: {el: 'storm'}}), chain: e => ({k: 'spell', o: {el: 'storm'}}),
   pull: e => ({k: 'spell', o: {el: 'void'}}), leap: e => ({k: 'spell', o: {el: 'wind'}}), stealth: e => ({k: 'spell', o: {el: 'shadow'}}), fiend: e => ({k: 'spell', o: {el: 'shadow'}}),
   song: e => ({k: 'spell', o: {el: 'song'}}), holylight: e => ({k: 'spell', o: {el: 'holy'}}), leech: e => ({k: 'spell', o: {el: 'blood'}}), pray: e => ({k: 'spell', o: {el: 'holy'}}),

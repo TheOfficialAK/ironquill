@@ -4725,7 +4725,7 @@ const GD = new Map();
 export function groundArt(type, v){ const k = type + ':' + (v | 0); let C = GD.get(k); if (C) return C;
   const fn = GROUND[type.slice(2)]; if (!fn) return null; const cv = document.createElement('canvas'); cv.width = 32; cv.height = 16; const q = cv.getContext('2d'), im = q.createImageData(32, 16), u = new Uint32Array(im.data.buffer);
   for (let py = 0; py < 16; py++) for (let px = 0; px < 32; px++){ const sx = px - 16 + .5, sy = py + .5, x = (sy/8 + sx/16)/2, y = (sy/8 - sx/16)/2; if (x < 0 || y < 0 || x >= 1 || y >= 1) continue;
-    const c = fn(x, y, v | 0); if (c){ const [r, g, b] = hexRGB(c); u[py*32 + px] = pack(r, g, b); } }
+    const c = fn(x, y, v | 0); if (c){ const [r, g, b] = hexRGB(c.slice(0, 7)); u[py*32 + px] = c.length > 7 ? (pack(r, g, b) & 0xffffff | parseInt(c.slice(7), 16) << 24) >>> 0 : pack(r, g, b); } }      /* (#rrggbbaa: a shade over the ground) */
   q.putImageData(im, 0, 0); GD.set(k, cv); return cv; }
 const artKey = (type, v) => { const r = rotOf(type, v); return type + ':' + lookOf(v) + (r ? '@' + r : ''); };
 export const artReady = (type, v, cond, season, pose) => { const off = unlitOf(season); if (off) season = season.replace(UNLIT, '') || null;

@@ -118,4 +118,9 @@ export const DUN = {
   dx_netdrape: D('decor', 2, [159, 181], {use: 'tend', n: 2}),      // a net drape (2x1): fishing nets hung on pegs in the wall to dry, floats, a broken creel below
   dx_frozencrates: D('decor', 1, [73, 83]),      // frozen crates (1x1): stores left in the ice-city, rimed over, an icicle fringe at their lids
   dx_eyriebones: D('nature', 1, [36, 48]),      // an eyrie's leavings (1x1): sticks, feathers and a lamb's bones on a ledge stone
+  /* what a fight broke, and how it was put right (view/roomscars.js lays them; the look v: material + 5 x (0 as it fell, 1 dragged up, 2 on the holders' manner)) */
+  dx_stump: Object.assign(D('decor', 1, [40, 380]), {turns: 0}),      // a column brought down (1x1): its stump and the drums it fell in; the drums rolled up against it; mended by whoever lives there
+  dx_smashed: D('furniture', 1, [15, 80]),      // furniture broken in a fight (1x1): a table with its top split and its legs in the air, a shelf come down over its books, a cage or a rack of iron bent flat
+  dx_drum: D('decor', 1, [15, 80]),      // a fallen column's drums across a floor (1x1): a length of the shaft, two drums rolled askew, its head
+  dx_shore: D('decor', 1, [20, 330]),      // a cracked wall's foot (1x1): the stone shaken out of it pushed up against it, and later what holds it
 };

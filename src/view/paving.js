@@ -10,7 +10,7 @@
    A secret room, its door and a hidden way keep plain paving and no path, so the floor never gives them away.
    View only, from the floor's own data and hashes (no random stream): painted once into the floor's chunks by
    view/ground.js, so a frame draws exactly what it drew before. */
-import { h2, vn, vor, V1, V2, VX, VY, VOX, VOY, B4, P, ramp, scale, mix, L, field, F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE } from './ground.js';
+import { h2, vn, vor, V1, V2, VX, VY, VOX, VOY, B4, P, ramp, scale, mix, L, field, AT, F_NEAR, F_CORN, F_MOSS, F_STAIN, F_TONE } from './ground.js';
 import { T as TILE } from '../sim/dungeon.js';
 import { CAVES, cavePaint, caveLip } from './cavefloor.js';      // (the natural floors, world growth 5)
 
@@ -110,9 +110,9 @@ export const circleCovered = (pv, d, q) => !!pv && q.type === 'd_circle' && pv.m
 /* ------------------------------------------------------------------ the paint */
 let G = null;
 /* one stone's colour by which edge the pixel is near (k: 0 lit, 1 face, 2 shade), its own tone, the room's drift */
-function face(I, k, id1, id2){ const s = I.seed, S = G.F.s[Math.floor(h2(id1, id2, s + 501)*3)];
+function face(I, k, id1, id2){ AT.j = 0; AT.a = id1; AT.b = id2; const s = I.seed, S = G.F.s[Math.floor(h2(id1, id2, s + 501)*3)];
   const f = 1 + (L(F_TONE) - .5)*.26 + (h2(id1, id2, s + 502) - .5)*.2 - L(F_NEAR)*.14; return scale(S[k], Math.round(f/.05)*.05); }
-function joint(I, wc, wr, X, Y){ const F = G.F, s = I.seed, grow = L(F_NEAR)*.5 + L(F_CORN)*.7 + (L(F_MOSS) - .5)*.9, h = h2(X, Y, s + 503);
+function joint(I, wc, wr, X, Y){ AT.j = 1; const F = G.F, s = I.seed, grow = L(F_NEAR)*.5 + L(F_CORN)*.7 + (L(F_MOSS) - .5)*.9, h = h2(X, Y, s + 503);
   if (F.rime) return grow > .35 && h < grow ? RIME[0] : F.j;
   if (F.glint && L(F_MOSS) > .6 && h < .05) return F.glint;
   return F.moss && grow > .75 - F.moss*.4 && h < grow*.9 ? MOSSY[h < .25 ? 1 : 0] : F.j; }
