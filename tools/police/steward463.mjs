@@ -106,10 +106,16 @@ export function choices(files){ const out = acts(files);
     if (new RegExp('\\b' + (l || n) + '\\(').test(s) && (sim(m[2]) === null || new RegExp(`(function ${n}\\(|const ${n} = \\(?)g\\b`).test(sim(m[2])))) out.set(n, f); }
   for (const n of ['buyFor', 'startsFor', 'callSquadBack', 'takeUp']) out.delete(n);      /* reads, and a way back */
   return out; }
+/* what to write, said whole: whoever adds a button meets this first */
+const HOW = n => `${n} is a choice on a page, and nothing says what the Steward does about it. Add ONE of these rows to STEWARD in ${at}, under its heading:
+     ['his', '${n}', 'file#function', 'what he does by himself, and by which Charter switch']      he makes the choice when the player leaves it
+     ['asks', '${n}', 'file#function', 'what he suggests, and where it shows']      he only says it: a card, a mark or a line
+     ['yours', '${n}', '', 'why he leaves it alone']      only the player; always so for a lasting choice
+  file#function is his code in src/sim ('bring#suggestBring' is suggestBring in src/sim/bring.js) and must exist. If ${n} only reads and changes nothing in the guild, add its name to READS in the same file. The rule: CLAUDE.md, "The Steward and every new feature".`;
 export async function data(extra = [], rows = STEWARD){ const out = [], say = (m, f = at) => out.push(F('error', A, m, f)), files = views().concat(extra), C = choices(files), mine = new Map();
   for (const [who, names, ref, words] of rows) for (const n of names.split(' ')){ if (mine.has(n)) say(`${n} has two rows.`); mine.set(n, who); if (!['his', 'asks', 'yours'].includes(who) || !words) say(`${n}'s row does not say whose it is and why.`);
-    if (!C.has(n)) continue; if (who === 'yours') continue; const [f, fn] = ref.split('#'); if (!defines(sim(f + '.js'), fn)) say(`${n}: the Steward's part, ${fn} in src/sim/${f}.js, does not exist.`); }
-  for (const [n, f] of C) if (!mine.has(n)) say(`${n} is a choice on a page, and nothing says what the Steward does about it: give it a row in ${at} (his, asks or yours).`, f);
+    if (!C.has(n)) continue; if (who === 'yours') continue; const [f, fn] = ref.split('#'); if (!defines(sim(f + '.js'), fn)) say(`${n}: the Steward's part, ${fn} in src/sim/${f}.js, does not exist. Write it, name the code that does it, or make the row 'yours' with the reason.`); }
+  for (const [n, f] of C) if (!mine.has(n)) say(HOW(n), f);
   if (mine.size < 100) say(`Only ${mine.size} acts read: the check reads nothing.`);
   const HB = await import(ROOT + '/src/view/handbook.js'), p = HB.HANDBOOK.find(q => q.id === 'whosecall'); if (!p) say('The handbook has no page on what is his call and what is yours.', 'src/view/handbook.js');
   /* his word on the new seat: once, and only when it could truly be begun */
@@ -119,4 +125,4 @@ export async function data(extra = [], rows = STEWARD){ const out = [], say = (m
     g.gold = 5e6; N.seatWord(g); N.seatWord(g); if (said() !== 1) say(`He speaks of the new seat ${said()} times, not once.`, 'src/sim/newseat.js'); if (g.realm.seat.site) say('He began the move himself.', 'src/sim/newseat.js'); }
   return out; }
 export async function canary(){ const probe = [['src/view/probe.js', "import { chooseProbe } from '../sim/probe.js'; chooseProbe(g);"]], a = await data(probe), miss = await data([], STEWARD.map(r => r[1].startsWith('setNext') ? [r[0], r[1], 'company#noSuchPlan', r[3]] : r));
-  return !a.some(f => /chooseProbe/.test(f.text)) ? 'a choice nobody gave the Steward a word on was not caught' : !miss.some(f => /noSuchPlan/.test(f.text)) ? 'a row whose code is gone was not caught' : ''; }
+  return !a.some(f => /chooseProbe/.test(f.text) && /\['yours', 'chooseProbe'/.test(f.text)) ? 'a choice nobody gave the Steward a word on was not caught' : !miss.some(f => /noSuchPlan/.test(f.text)) ? 'a row whose code is gone was not caught' : ''; }
