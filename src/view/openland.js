@@ -26,7 +26,7 @@ export function landOf(d){ if (!OPENLAND.on || !d || d.kind !== 'scene' || d.und
   if (d.rock === 'ash') return r === 'shatter' || m === 'bf_crater' ? 'shatter' : r === 'cinder' || t === 'ash' || m === 'bf_vents' ? 'ash' : 'burnt';      // (burnt: a village or a perch fired in green country)
   if (d.rock === 'snow') return 'frost';
   if (d.coast || m === 'gullrock') return 'coast'; if (r === 'gloamfen' || t === 'marsh' || m === 'fen' || m === 'bf_mere') return 'fen';
-  if (r === 'sound') return t === 'marsh' ? 'fen' : 'coast'; if (r === 'deepweald') return 'weald'; if (t === 'wood' || m === 'woods' || m === 'bf_clearing') return 'wood';
+  if (r === 'meres') return t === 'marsh' ? 'fen' : 'wood'; if (r === 'sound') return t === 'marsh' ? 'fen' : 'coast'; if (r === 'deepweald') return 'weald'; if (t === 'wood' || m === 'woods' || m === 'bf_clearing') return 'wood';
   if (t === 'hills' || m === 'pass' || /^bf_(ravine|cliff|eyrie|fort|arena)/.test(m)) return 'hills'; return 'farm'; }
 
 const LITTER = {wood: [['#96623a', '#6e4429'], ['#ab7f45', '#7d5730'], ['#7c5232', '#573823'], ['#97843f', '#6c5c2e']], weald: [['#80603a', '#59402a'], ['#8f7a3e', '#64542c'], ['#684b31', '#463122'], ['#74753a', '#4f5128']]};

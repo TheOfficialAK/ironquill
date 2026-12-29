@@ -26,17 +26,17 @@ export const MERES_REGION = {land: 'meres', beastsLater: true, name: 'The Hundre
 
 const P = o => Object.assign({land: 'meres', hid: 'meres', late: true, region: 'meres', style: 'meres', districts: ['green']}, o);
 export const MERES_PLACES = [
-  P({id: 'alderstand', name: 'Alderstand', kind: 'town', node: 'x_mere', size: 3, pop: 88, lay: 'stilt', districts: ['square', 'lanes', 'harbour', 'green'],
+  P({id: 'alderstand', name: 'Alderstand', kind: 'town', node: 'x_mere', size: 3, pop: 88, lay: 'stilt', canals: true, districts: ['square', 'lanes', 'harbour', 'green'],
     services: ['inn', 'tavern', 'market', 'temple', 'smithy', 'armourer', 'stables', 'apothecary', 'bakery', 'tailor', 'jeweller', 'library', 'post', 'fishmarket', 'board'],
     blurb: 'A town on four thousand alder posts, a good way out from the shore. Every family owns its own posts and is taxed by the post, so there are houses here that lean on their neighbours in more ways than one.'}),
-  P({id: 'boomgate', name: 'Boomgate', kind: 'town', node: 'x_mere2', size: 2, pop: 44, lay: 'boom', districts: ['square', 'harbour', 'green'],
+  P({id: 'boomgate', name: 'Boomgate', kind: 'town', node: 'x_mere2', size: 2, pop: 44, mere: 'boom', districts: ['square', 'harbour', 'green'],
     services: ['inn', 'tavern', 'market', 'shrine', 'smithy', 'stables', 'bakery', 'board'],
     blurb: 'Every log cut in the Meres comes down to Boomgate and lies against a chain of other logs until it is wanted. The town smells of new bread and is mostly sawdust. Nobody here has ever been seen to walk round something they could walk across.'}),
-  P({id: 'haulover', name: 'Haulover', kind: 'village', node: 'x_haul', size: 1, pop: 22, lay: 'haul', services: ['inn', 'stables', 'smithy', 'board'],
+  P({id: 'haulover', name: 'Haulover', kind: 'village', node: 'x_haul', size: 1, pop: 22, mere: 'haul', services: ['inn', 'stables', 'smithy', 'board'],
     blurb: 'There is a hill between two meres and boats go over it, on rails, across the grass, pulled by a water wheel. Haulover lives by that wheel. Cows look up as you sail past the church.'}),
-  P({id: 'halfsteeple', name: 'Halfsteeple', kind: 'village', node: 'x_half', size: 1, pop: 21, lay: 'halfsteeple', services: ['inn', 'shrine', 'apothecary', 'market', 'board'],
+  P({id: 'halfsteeple', name: 'Halfsteeple', kind: 'village', node: 'x_half', size: 1, pop: 21, mere: 'steeple', services: ['inn', 'shrine', 'apothecary', 'market', 'board'],
     blurb: 'The village is on the hill now. The old one is under the mere, all but the top half of the church, and people here still give directions by it: left at the smithy, and mind your head, you would be in the smithy.'}),
-  P({id: 'tarhallow', name: 'Tarhallow', kind: 'village', node: 'x_tar', size: 1, pop: 20, lay: 'tar', services: ['inn', 'stables', 'shrine', 'bakery', 'board'],
+  P({id: 'tarhallow', name: 'Tarhallow', kind: 'village', node: 'x_tar', size: 1, pop: 20, mere: 'tar', services: ['inn', 'stables', 'shrine', 'bakery', 'board'],
     blurb: 'Tar burners, all of them black to the elbow and very particular about their curtains. Every boat in the Meres floats because of Tarhallow, and Tarhallow will mention it.'})
 ];
 

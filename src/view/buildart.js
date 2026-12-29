@@ -78,7 +78,9 @@ const MAT = {
   // the White Downs (Dec 2026): flints knapped flat and set in white lime, some grey as smoke, some near black
   flint: ['#dcd8cc', '#a4a6a8', '#7e828a', '#5a5e68', '#3a3d46'],
   // the Grey Sound (Dec 2026): boards laid lengthways, tarred, and silvered by the salt where the tar has worn
-  tideboard: ['#7c8280', '#565c5c', '#40464a', '#2e3338', '#1a1d22']};
+  tideboard: ['#7c8280', '#565c5c', '#40464a', '#2e3338', '#1a1d22'],
+  // the Hundred Meres (Dec 2026): upright boards and battens in the mine's red ochre, gone brown and pink where the sun has had it
+  redboard: ['#c87058', '#a8503e', '#8c3e32', '#6e2e28', '#3e1a1a']};
 /* the north's (M6.7): ramps its patterns borrow (the fieldstones on a turf roof, a whale's rib in a turf wall, canvas) */
 const MAT_RAMP_FS = ramp(MAT.fellstone, 1), MAT_RAMP_WB = ramp(MAT.whalebone, 1), MAT_RAMP_CV = ramp(MAT.canvas, 1), MAT_RAMP_BR = ramp(MAT.brick, 1);
 const SHUTTER = ['#4a7a5a', '#4a6a9a', '#9a4a3a', '#6a5a3a', '#3a6a6a', '#7a5a8a'];
@@ -95,7 +97,7 @@ const STYLE_KEY = new Map(Object.entries(STYLE).map(([k, v]) => [v, k]));
    colour, how high it climbs, how strong), the streaks run down from the eaves (streak, streakK), broad stains (stain),
    and how often a patch of plaster has fallen to show the wattle or the stone under it (fall) */
 export const TRIM_OF = {plaster: 'timber', wattle: 'timber', logs: 'timber', planks: 'timber', whitewash: 'stone', stone: 'stone', brick: 'stone', darkstone: 'cindertrim', livewood: 'carved', carved: 'carved',
-  fellstone: 'stone', slatewall: 'slate', felt: 'timber', bark: 'timber', clapboard: 'timber', rawplank: 'planks', redstone: 'stone', sod: 'whalebone', tarred: 'tarred', flint: 'stone', tideboard: 'whitewash'};
+  fellstone: 'stone', slatewall: 'slate', felt: 'timber', bark: 'timber', clapboard: 'timber', rawplank: 'planks', redstone: 'stone', sod: 'whalebone', tarred: 'tarred', flint: 'stone', tideboard: 'whitewash', redboard: 'whitewash'};
 const CHINK = [pack(166, 152, 124), pack(112, 120, 84)];      // (the logs' chinking: clay, and moss in it)
 export const WEATHERING = {
   town: {foot: [92, 96, 62], footH: 10, footK: .42, streak: [58, 56, 60], streakK: .5, stain: .26, fall: .6},
@@ -103,7 +105,9 @@ export const WEATHERING = {
   port: {foot: [66, 102, 90], footH: 11, footK: .44, salt: [236, 234, 222], streak: [92, 100, 96], streakK: .45, stain: .2, fall: .55},
   hold: {foot: [226, 232, 244], footH: 7, footK: .5, streak: [62, 52, 46], streakK: .4, stain: .3, fall: 0},
   stilt: {foot: [56, 88, 50], footH: 16, footK: .56, streak: [52, 60, 48], streakK: .5, stain: .42, fall: 0},
-  sound: {foot: [70, 92, 78], footH: 12, footK: .42, salt: [214, 216, 208], streak: [126, 132, 128], streakK: .3, stain: .16, fall: 0},      /* (weed-green where the big tides reach, salt above it) */
+  sound: {foot: [70, 92, 78], footH: 12, footK: .42, salt: [214, 216, 208], streak: [126, 132, 128], streakK: .3, stain: .16, fall: 0},
+  meres: {foot: [58, 70, 52], footH: 9, footK: .44, streak: [70, 40, 36], streakK: .34, stain: .2, fall: 0},      /* (the ochre run down and gone green by the water) */
+  /* (the Sound: weed-green where the big tides reach, salt above it) */
   downs: {foot: [212, 208, 190], footH: 7, footK: .34, streak: [84, 88, 78], streakK: .34, stain: .18, fall: 0},      /* (chalk splashed up from the lanes) */
   village: {foot: [116, 92, 62], footH: 9, footK: .4, streak: [66, 62, 54], streakK: .4, stain: .28, fall: .8},
   // Merchants' Rise (world-growth/new-places.md): limewash kept up by its owners: garden damp at the foot, a little of the tile's red run down
@@ -798,6 +802,11 @@ export function paint(sp){
         const bz = 4, row = Math.floor(z/bz), pz = z - row*bz; if (pz < .9) return R[4]; if (Math.floor(u + hh(row, 41, sd)*23) % 23 === 0) return R[3];
         const k = hh(Math.floor((u + row*5)/9), row, sd + 320); if (pz > 1.6 && pz < 2.6 && hh(Math.floor(u), row, sd + 321) < .025) return tintc(R[2], 150, 84, 52, .6);
         return R[pz > 3 ? (k < .3 ? 0 : 1) : k < .16 ? 0 : k < .42 ? 1 : 2]; }
+      case 'redboard': { /* the Meres' boards: set upright, a narrow batten nailed over every joint and throwing its line of shade, the red
+           ochre chalked paler on some boards, a grey one where it has worn off, a new one not yet faded */
+        const bw = 7, bi = Math.floor(u/bw), pu = u - bi*bw, t = hh(bi, 3, sd + 330); if (pu < 1) return R[0]; if (pu < 1.9) return R[1]; if (pu < 2.7) return R[4];
+        const g = hh(u | 0, Math.floor(z/8), sd + 331); let c = R[g < .1 ? 3 : t < .3 ? 1 : 2];
+        if (t > .94) c = tintc(c, 142, 134, 124, .5); else if (hh(bi, Math.floor(z/5), sd + 332) < .05) c = tintc(c, 208, 160, 144, .3); return c; }
       case 'rawplank': { /* fresh-sawn planks nailed upright, pale and raw, a knot, the odd gap and a resin run */
         const bw = 6, bi = Math.floor(u/bw), pu = u - bi*bw, t2 = hh(bi, 5, sd + 306); if (pu < .9) return R[t2 < .2 ? 4 : 3];
         if (hh(bi, Math.floor(z/11), sd + 307) < .05 && pu > 2 && pu < 4) return R[4]; return R[pu < 2 ? 0 : t2 < .5 ? 1 : 2]; }

@@ -652,5 +652,7 @@ export function dungeonPieces(props, isFloor, o){ o = o || {}; let out = dungeon
 export const flatWhy = (id, why) => (C[id] && C[id].flat && C[id].flat.includes(why)) ? why : null;
 /* the dungeon's furniture table (sim/dungeon.js): what blocks, what is searched and its look after, what gives light */
 export function furn(id){ const e = C[id]; if (!e) return {}; const o = {}; if (e.b === 'solid') o.solid = 1; if (e.search){ o.search = e.search; o.after = e.after; } const L = lightOf(id); if (L) o.light = L; return o; }
+/* the Hundred Meres grow what the woods grow (world/rules.js NATURE.mere) */
+for (const e of Object.values(C)) if (e.biomes && e.biomes.includes('wood') && !e.biomes.includes('mere')) e.biomes = e.biomes.concat('mere');
 /* every id of a kind ('sprite', 'model', 'wall', 'decal', 'ground', 'building'...) */
 export const idsOf = k => Object.keys(C).filter(id => C[id].k === k);

@@ -54,6 +54,7 @@ const MAT = {
   leaf: {r: R5('#9cd070', '#74b04e', '#56903a', '#3e722c', '#284e1e'), tex: 'leaf'}, yew: {r: R5('#5e9a5a', '#447e46', '#326436', '#244c2a', '#16341c'), tex: 'leaf'},
   hedge: {r: R5('#86c064', '#64a048', '#4c8238', '#38662a', '#244a1c'), tex: 'leaf'}, blossom: {r: R5('#ffffff', '#fbe4ee', '#f2c4d8', '#d89ab4', '#a86a88'), tex: 'leaf'},
   sootthatch: {r: R5('#a8957a', '#8d7a62', '#72624e', '#584a3c', '#3a3028'), tex: 'bands'},      // (thatch under years of the soot town's smoke, world growth 4)
+  mossturf: {r: R5('#97a066', '#7d8850', '#647040', '#4c5832', '#353e24'), tex: 'leaf'},      // (a turf roof that has seen some summers: the Hundred Meres)
   turf: {r: R5('#7aa85a', '#62904a', '#4e783c', '#3e602e', '#2c4420'), tex: 'leaf'}, earth: {r: R5('#a88a64', '#8e704e', '#76593c', '#5c442c', '#3e2c1c'), tex: 'soil'}, grass: {r: R5('#a8d47c', '#86b85c', '#6a9a46', '#527a36', '#3a5626')},
   brick: {r: R5('#dc9878', '#c47a5c', '#a86248', '#8a4e3a', '#5e3226'), tex: 'brick'}, plaster: {r: R5('#f6eedc', '#eadfc6', '#d8caa8', '#bcae8a', '#92866a')},
   rope: {r: R5('#e2cc9a', '#c8ae78', '#a68c5a', '#846c42', '#5a4a2c')}, leather: {r: R5('#a06a44', '#844f30', '#683c22', '#4e2c18', '#321a0e')},
@@ -118,6 +119,8 @@ const MAT = {
   knapped: {r: R5('#dcd8cc', '#a4a6a8', '#7e828a', '#5a5e68', '#3a3d46'), tex: 'knapped', lace: R5('#dc9878', '#c47a5c', '#a86248', '#8a4e3a', '#5e3226')},
   // the Grey Sound's walls (Dec 2026), as its buildings' (view/buildart.js tideboard): tarred boards laid lengthways, silvered by salt
   tideboard: {r: R5('#7c8280', '#565c5c', '#40464a', '#2e3338', '#1a1d22'), tex: 'lapped'},
+  // the Hundred Meres' walls, as its buildings' (redboard): upright boards and battens in red ochre
+  redboard: {r: R5('#c87058', '#a8503e', '#8c3e32', '#6e2e28', '#3e1a1a'), tex: 'batten'},
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'},
   ice: {r: R5('#f4fcff', '#d2ecfa', '#a8d2ee', '#7aaed6', '#5282b0')},
@@ -247,6 +250,7 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'block': { if (Math.abs(n[2]) > .7){ const u = x*16, v = y*16; return ((u | 0) % 7 === 0 || (v | 0) % 7 === 0) ? i + 1 : hh(u/7 | 0, v/7 | 0, sd) < .25 ? i + (i < 2 ? 1 : 0) : i; }
       const u = (x + y)*16, c = Math.floor(z/5), off = (c & 1)*4; if (z % 5 < .9 || (u + off) % 8 < .9) return i + 1; return hh((u + off)/8 | 0, c, sd) < .2 ? Math.max(0, i - 1) : i; }
     case 'logs': { const f = z % 4.5; return f < 1 ? i + 1 : f > 3.6 ? Math.max(0, i - 1) : hh(Math.floor((x - y)*16/9), Math.floor(z/4.5), sd + 2) < .12 ? i + 1 : i; }      // round logs laid course on course: the seam under each, its lit crown (R10b's north)
+    case 'batten': { if (Math.abs(n[2]) > .7) return i; const g = ((Math.abs(n[0]) > .7 ? y : x)*16 % 6 + 6) % 6; return g < 1 ? Math.max(0, i - 1) : g < 1.9 ? Math.min(4, i + 2) : i; }      // a batten over every joint
     case 'lapped': { if (Math.abs(n[2]) > .7) return i; const w = Math.floor(z/4), pz = z - w*4, u = (x + y)*16; if (pz < .9) return Math.min(4, i + 2); const k = hh(Math.floor((u + w*5)/9), w, sd + 13); return pz > 3 || k < .3 ? Math.max(0, i - 1) : i; }      // boards lapped lengthways, a line of shade under each
     case 'grain': { const u = Math.abs(n[2]) > .7 ? x*16 + y*3 : (x + y)*3 + z*.15; return hh(Math.floor(u), Math.floor(z/3) + (n[2] > .7 ? Math.floor(y*16/3) : 0), sd) < .16 ? i + 1 : i; }
     case 'straw': { const k = hh(Math.floor((x - y)*16/2), Math.floor(z/2 + (x + y)*4), sd); return k < .22 ? i + 1 : k > .9 ? Math.max(0, i - 1) : i; }
