@@ -14,6 +14,7 @@
 import { boundProps } from './bounds.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
+import { playModels } from './playmodels.js';
 import { moreProps } from './more/index.js';      /* (twice the art, 15 Dec) */
 import { longProps } from './longprops.js';
 import { gateProps } from './gateart.js';
@@ -4668,6 +4669,15 @@ export function coachArt(v, dir, frame){ const k = 'coach:' + v + ':' + dir + ':
   const P = paintModel({w: dir % 2 ? 1 : 4, h: dir % 2 ? 4 : 1, solids: S, seed: 9, noShadow: false});
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
   GO.set(k, A); return A; }
+/* the travelling players' things (view/playmodels.js), any way they face, each look painted once: +x, +y, -x, -y */
+export function playArt(type, v, dir){ const g = playSteps(type, v, dir); let r; while (!(r = g.next()).done); return r.value; }
+export const playReady = (type, v, dir) => GO.has(type + ':' + v + ':' + dir);
+/* the same a slice at a time, while the wagon stands in the yard before it is wanted */
+export function* playSteps(type, v, dir){ const k = type + ':' + v + ':' + dir; let A = GO.get(k); if (A) return A;
+  const md = MODELS[type](v), mid = md.mid || md.w/2; let S = md.solids; if (dir & 1) S = S.map(swapXY); if (dir > 1) S = S.map(s => mirror(s, dir & 1, mid*2));
+  const P = yield* paintModelSteps({w: dir & 1 ? md.h : md.w, h: dir & 1 ? md.w : md.h, solids: S, seed: 11, noShadow: false}), my = md.h/2;
+  const cx = dir & 1 ? my : mid, cy = dir & 1 ? mid : my; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
+  GO.set(k, A); return A; }
 function mirror(s, ax, L){ const t = Object.assign({}, s), m = L*K;            // reflect x (ax 0) or y (ax 1) about L/2
   const b = s.bb.slice(); if (ax === 0){ b[0] = L - s.bb[3]; b[3] = L - s.bb[0]; } else { b[1] = L - s.bb[4]; b[4] = L - s.bb[1]; } t.bb = b;
   if (s.k === 'poly') t.pl = s.pl.map(p => ax === 0 ? [-p[0], p[1], p[2], p[3] - p[0]*m] : [p[0], -p[1], p[2], p[3] - p[1]*m]);
@@ -4742,6 +4752,7 @@ export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, K, hex
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});
 /* twice the art (15 Dec): every zone's new pieces, src/view/more/ */
 export const MORE_BUILD = moreProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, gore, R5, hh, K, easeNext, easeLive});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */
+playModels(MODELS, MAT, {box, cyl, cone, ell, rod, sph, horse});
 /* The Unending's centrepieces (R10, the main session: "the band's centrepiece ... each its own large 3D piece"): one great
    piece in the middle of each band's round hall, five cells by five, three or four people tall over the people round it, each made as the
    band's own thing (a bell pit, an orrery, a pool, a forge, a heart ...): tc_<band>, placed solid by sim/dungeon.js at the

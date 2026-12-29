@@ -697,6 +697,7 @@ function stateOf(e, now){
 function viewOf(s, e, dx, dy, now, moving){
   let want = s.view;
   if (moving){ const sy = dx + dy, sx = Math.abs(dx - dy); want = sy < -.18*sx - 1e-4 ? 'back' : sy > .05*sx ? 'front' : s.view; s.still = now; }
+  else if (e.seeBack) want = 'back';      /* (watching something up the screen: a play, view/players.js) */
   else if (now - (s.still || now) > 1.4) want = 'front';
   if (want !== s.view){ if (s.pend !== want){ s.pend = want; s.viewT = now; } else if (now - s.viewT > .2){ s.view = want; s.pend = null; } } else s.pend = null;
   /* a shield side-on (the user, 24 Dec): walking within some forty degrees of straight across the screen it is seen nearly
