@@ -809,7 +809,7 @@ export function townbModels(MODELS, MAT, P){
     ox_cob: {r: R5('#e8cca0', '#d4b484', '#b8966a', '#94764e', '#6a5236'), tex: 'rough'}, ox_sulphur: {r: R5('#fffbb0', '#f6e86a', '#dcc63c', '#b09a26', '#766614'), tex: 'rough'},
     ox_weed: {r: R5('#9c9a5a', '#7a7a3e', '#5c5c2c', '#42421e', '#2a2a12'), tex: 'leaf'}, ox_cow: {r: R5('#f4ecdc', '#e0d4bc', '#c4b498', '#9c8c72', '#6c604c')},
     ox_cowred: {r: R5('#d89a6a', '#bc7a4c', '#9a5c36', '#764226', '#4e2a18')}, ox_nettle: {r: R5('#9cc070', '#7aa452', '#5c863c', '#42662a', '#2a461a'), tex: 'leaf'},
-    ox_rhubarb: {r: R5('#ffb0b8', '#f08490', '#d0586a', '#a03c4c', '#6c2432')}, ox_mud: {r: R5('#9e8462', '#80684a', '#644e36', '#4a3826', '#30241a'), tex: 'soil'}});
+    ox_rhubarb: {r: R5('#ffb0b8', '#f08490', '#d0586a', '#a03c4c', '#6c2432')}, ox_mud: {r: R5('#9e8462', '#80684a', '#644e36', '#4a3826', '#30241a'), tex: 'soil'}, ox_pool: {r: R5('#9aa8a6', '#748482', '#5a6a68', '#46524e', '#343c38'), tex: 'water'}});
   // a horse at its ease (as view/propart.js horse): grazing (k), a look about (look), a swish of the tail (tail), a fore
   // hoof lifted to stamp (stamp), a hind hoof rested on its toe (cock), its ears back (ear); the feet that bear it never move
   const horse = (s, x, y, a, m, sz) => { sz = sz || 1; const ca = Math.cos(a), sa = Math.sin(a), L = .26*sz, Wd = .07*sz, hz = 11*sz, p = E(), k = p.k || 0, lk = (p.look || 0)*.07*sz, tl = (p.tail || 0)*.08*sz;
@@ -1251,10 +1251,12 @@ export function townbModels(MODELS, MAT, P){
       s.push(box(.82, .36, 11, 1.18, .64, 12.4, ST[(v + 2) % 3]));
       for (let k = 0; k < 6; k++) s.push(ell(1 + (hh(sd, k, 1) - .5)*.2, k < 3 ? .1 + k*.06 : .74 + (k - 3)*.08, 0, .12, .06, .3, 'earth', {noLine: true, noShadow: true}));
       return {w: 2, h: 1, solids: s}; },
-    // a goose green: a little boarded goose house with its sloped lid, a shallow pan of water sunk in the grass, ragged mud
+    // a goose green: a little boarded goose house with its sloped lid, a shallow pool sunk in the grass, ragged mud
     // round it, the geese about, one with its neck up
     ox_goosegreen: (v, sd) => { const s = []; s.push(box(.15, .2, 0, .75, .7, 7, 'newwood', {cut: [box(.38, .69, 0, .52, .75, 4, 'newwood')]}), pent(.1, .15, .8, .75, 10, 7, 'y', v & 1 ? 'shingle' : 'thatch'));
-      s.push(ell(1.35, 1.25, 0, .4, .3, .5, 'water', {noLine: true, noShadow: true})); lumpRing(s, 1.35, 1.25, .44, .34, 12, 1, ['ox_mud', 'turf', 'grass'], sd, 0);
+      for (let k = 0; k < 9; k++){ const a = k*.7 + hh(sd, k, 6), q = .2 + .26*hh(sd, k, 7); s.push(ell(1.35 + Math.cos(a)*q*1.1, 1.25 + Math.sin(a)*q*.8, 0, .16 + .12*hh(sd, k, 8), .1 + .1*hh(sd, k, 9), .3, k % 3 ? 'ox_mud' : 'earth', {noLine: true, noShadow: true})); }
+      for (const [x, y, rx, ry] of [[1.27, 1.29, .22, .15], [1.47, 1.17, .17, .11], [1.38, 1.42, .1, .08]]) s.push(ell(x + (hh(sd, 1, x*9) - .5)*.08, y, .1, rx, ry, .35, 'ox_pool', {noLine: true, noShadow: true}));      // (a muddy pool the geese have trodden, not a blue pan)
+      lumpRing(s, 1.35, 1.25, .5, .38, 9, 1.4, ['turf', 'grass', 'ox_mud'], sd, 0);
       for (const [x, y, a0, up0] of [[1.0, .55, .3, 1], [1.3, .7, 2.4, 0], [.6, 1.2, 1.2, 0], [1.75, .75, 3.4, 1], [.9, 1.55, 5, 0]]){ const p = E(), a = a0 + (p.look || 0)*.5, up = p.k ? 0 : p.ear || p.cock ? 1 : up0, ca = Math.cos(a), sa = Math.sin(a);      // (each goose at its ease: grazing, its head up, turned)
         s.push(rod([x, y, 0], [x, y, 2], .2, 'ochre', {noLine: true}), ell(x, y, 3.4, .08 + Math.abs(ca)*.04, .08 + Math.abs(sa)*.04, 1.8, 'pale'), ell(x - ca*.1, y - sa*.1, 3.6, .04, .04, 1.2, 'grey', {noLine: true}));
         const hx = x + ca*.16, hy = y + sa*.16; s.push(rod([x + ca*.08, y + sa*.08, 4], [hx, hy, up ? 9 : 5], .5, 'pale', {noLine: true}), sph(hx, hy, up ? 9.4 : 5.4, .8, 'pale', {noLine: true}), rod([hx, hy, up ? 9.2 : 5.2], [hx + ca*.06, hy + sa*.06, up ? 9 : 5], .3, 'pumpkin', {noLine: true})); }

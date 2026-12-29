@@ -15,6 +15,7 @@
    the map's edge by the same brush), so a frame draws what it drew before. Towns, dungeons, the guild's grounds and the
    war's field are not open country and stay as they were. */
 import { h2, vn, vor, V1, V2, VX, VY, VOX, VOY, B4, P, ramp, scale, mix, field, setOpenLand } from './ground.js';
+import { leafOn } from './marks.js';
 import { T as TILE } from '../sim/dungeon.js';
 
 export const OPENLAND = {on: true};
@@ -96,8 +97,8 @@ const treeFloor = (I, G, col, wc, wr, X, Y, s) => { const land = G.land, lf = ne
   const k = lf*(land === 'farm' ? .5 : .8) + n*.7, i = Math.floor(wr + I.P)*I.W + Math.floor(wc + I.P), t = G.trunk[i];
   if (t >= 0){ const [tx, ty] = G.trunks[t], dx = wc + I.P - tx, dy = wr + I.P - ty, q = Math.hypot(dx, dy); if (q < 1.3){ const u = (Math.atan2(dy, dx) + (vn(wc*1.5, wr*1.5, s + 306) - .5)*1.3)*1.115 + t, v = Math.abs(u - Math.round(u)), w = .2*(1 - q/1.3);      // roots: thick at the trunk, wandering out
       if (v < w) return ROOT[u < Math.round(u) ? 0 : 1]; if (v < w + .07 && q < 1.1) return ROOT[2]; } }
-  if (k < .22) return col; const L4 = LITTER[G.land === 'weald' ? 'weald' : 'wood']; vor(wc*4.6, wr*4.6, s + 307); const h = h2(VX, VY, s + 308);
-  if (h > k*1.1) return k > .6 && h2(X, Y, s + 309) < .7 ? LOAM[3] : col; if (V2 - V1 < .13) return k > .42 ? LOAM[3] : scale(col, .8); const R = L4[Math.floor(h2(VX, VY, s + 310)*4)]; return R[VOX + VOY*.3 < .06 ? 0 : 1]; };
+  if (k < .1) return col; const m = Math.min(.6, (k - .34)*1.3) + B4[(Y & 3)*4 + (X & 3)]*.16;      // fallen leaves, each its own, thick by the trunk over their own mould and thinning out into the grass (view/marks.js)
+  return leafOn(m > .06 ? mix(col, LOAM[3], m) : col, X, Y, Math.min(.8, k*.95), s + 307, LITTER[land === 'weald' ? 'weald' : 'wood']); };
 
 /* the sheet of ice on a lake or a fjord, or the crater's star-glass: 1 when this point lies in it */
 export function onSlab(I, wc, wr){ const G = I.land; if (!G || !G.slab) return 0; cell(I, wc, wr); const f = near(5, I, G.slab, wc, wr); return f < .1 ? 0 : f > .9 ? 1 : f + (vn(wc*.9, wr*.9, I.seed + 321) - .5)*.5 + (vn(wc*3, wr*3, I.seed + 322) - .5)*.22 > .5 ? 1 : 0; }

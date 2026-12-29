@@ -42,6 +42,8 @@ function recorder(){ const R = {fills: [], images: [], ells: []}; let style = ''
     return k in o ? o[k] : () => {}; },
     set: (o, k, v) => { if (k === 'fillStyle') style = typeof v === 'string' ? v : 'grad'; else if (k === 'globalAlpha') alpha = v; o[k] = v; return true; }});
   R.ctx = ctx; R.clear = () => { R.fills.length = 0; R.images.length = 0; R.ells.length = 0; R.grad = null; }; return R; }
+/* the rain's puddles as drawn: each a stamp from their one sheet (view/weather.js puddleStill), its middle and its strength (water at .55 at most) */
+const wetOf = R => R.images.filter(q => q.img.puddles).map(q => ({x: q.a[4] + q.a[6]/2, y: q.a[5] + q.a[7]/2, a: q.alpha*.55}));
 /* a stand-in document for the textures the weather paints once (canvases that hold their size) */
 function stubDocument(){ if (globalThis.document) return () => {}; const mk = () => { const c = {width: 1, height: 1, getContext: () => ({createImageData: (w, h) => ({data: new Uint8ClampedArray(w*h*4)}), putImageData(){}, drawImage(){}, fillRect(){}, getImageData: (x, y, w, h) => ({data: new Uint8ClampedArray(w*h*4)})})}; return c; };
   globalThis.document = {createElement: mk}; return () => { delete globalThis.document; }; }
@@ -71,12 +73,12 @@ export async function data(){
         const W0 = Object.assign(X.asMix({k, sev}), {wet: k === 'rain' ? .9 : 0, wind: .2 + .8*f/150});      // (the wind rising all the while: the layers speed up, never leap)
         WX.drawSky(R.ctx, run, W0, cells, () => true, S, now, 400, 400, () => false); WX.drawWetGround(R.ctx, run, W0, cells, () => true, S, now);
         const [x0, y0] = S(0, 0), imgs = {};
-        for (const q of R.images){ const T = q.img, tw = q.a[6], key = T.width === 98 ? 'shadow' : 'fog'; if (key === 'fog'){ (imgs.banks || (imgs.banks = [])).push({img: T, x: q.a[0] - x0, y: q.a[1] - y0, a: q.alpha, in: q.a[0] > 12 && q.a[1] > 12 && q.a[0] + T.width < 388 && q.a[1] + T.height < 388}); continue; } if (!imgs[key]) imgs[key] = {x: circ(q.a[4] - x0, tw), y: circ(q.a[5] - y0, q.a[7]), a: q.alpha, tw}; }
+        for (const q of R.images){ if (q.img.puddles) continue; const T = q.img, tw = q.a[6], key = T.width === 98 ? 'shadow' : 'fog'; if (key === 'fog'){ (imgs.banks || (imgs.banks = [])).push({img: T, x: q.a[0] - x0, y: q.a[1] - y0, a: q.alpha, in: q.a[0] > 12 && q.a[1] > 12 && q.a[0] + T.width < 388 && q.a[1] + T.height < 388}); continue; } if (!imgs[key]) imgs[key] = {x: circ(q.a[4] - x0, tw), y: circ(q.a[5] - y0, q.a[7]), a: q.alpha, tw}; }
         if (lastImg && lastImg.banks) for (const b of imgs.banks || []){ if (!b.in) continue; let e = 9, m = null; for (const p of lastImg.banks) if (p.img === b.img){ const d = Math.hypot(p.x - b.x, p.y - b.y); if (d < e){ e = d; m = p; } } slide.fog = Math.max(slide.fog, m ? e : 0); alphaJ.fog = Math.max(alphaJ.fog, m ? Math.abs(b.a - m.a) : b.a); }      // (the fog's banks, each followed on the land: iq-m5-424)
         if (lastImg) for (const key of ['shadow']) if (imgs[key] && lastImg[key]){ slide[key] = Math.max(slide[key], Math.abs(circ(imgs[key].x - lastImg[key].x, imgs[key].tw))); alphaJ[key] = Math.max(alphaJ[key], Math.abs(imgs[key].a - lastImg[key].a)); }
         lastImg = imgs;
         const ov = R.fills.find(q => /^rgba\(20,28,48,/.test(q.style)); if (ov && lastOv != null) alphaJ.overcast = Math.max(alphaJ.overcast, Math.abs(alphaOf(ov.style) - lastOv)); lastOv = ov ? alphaOf(ov.style) : null;
-        const P = new Map(); for (const e of R.ells) if (/^rgba\(34,44,64,/.test(e.style)) P.set(Math.round(e.x - x0) + ',' + Math.round(e.y - y0), alphaOf(e.style));
+        const P = new Map(); for (const e of wetOf(R)) P.set(Math.round(e.x - x0) + ',' + Math.round(e.y - y0), e.a);
         if (lastP && P.size){ let same = 0; for (const [key, a] of P) if (lastP.has(key)){ same++; alphaJ.puddle = Math.max(alphaJ.puddle, Math.abs(a - lastP.get(key))); } if (same < P.size*.8) slide.puddle = Math.max(slide.puddle, 9); }
         lastP = P; drawn += R.fills.length; } }
     for (const [key, v] of Object.entries(slide)) if (v > LIMIT.slide) err(`The ${key === 'puddle' ? 'puddles' : key === 'shadow' ? 'cloud shadows' : 'fog banks'} slide over the land by ${v.toFixed(2)} px a frame as the view pans: ${key === 'puddle' ? 'they must lie where they are' : 'a layer must lie on the world and drift with the wind only'}.`);
@@ -108,7 +110,7 @@ export async function data(){
             WX.drawSky(R.ctx, {ambient: 'rgb(196,184,164)'}, W0, cells, open, S, now, 400, 600, (px, py) => WX.skyIndoor(px, py, ox, oy, (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && isFloor(d, c, r) && !open(c, r)));      // (as view/world.js: its inside of open buildings)
             for (const q of R.fills) if (q.w <= 2 && q.h <= 1 && /^rgba\((180,200,236|238,242,250|196,214,240),/.test(q.style)){ drops++; for (let dx = 0; dx < q.w; dx++) if (inIndep(q.x + dx + .5, q.y + .5)){ bad++; where.add(label); break; } }
             R.clear(); WX.drawWetGround(R.ctx, {}, W0, cells, open, S, now);
-            for (const e of R.ells) if (/^rgba\(34,44,64,/.test(e.style)){ puddles++; const u = (e.x - ox)/16, v = (e.y - 8 - oy)/8, c = Math.floor((u + v)/2 + .5), r = Math.floor((v - u)/2 + .5); if (insideCell(c, r)) badP++; } } }
+            for (const e of wetOf(R)){ puddles++; const u = (e.x - ox)/16, v = (e.y - 8 - oy)/8, c = Math.floor((u + v)/2 + .5), r = Math.floor((v - u)/2 + .5); if (insideCell(c, r)) badP++; } } }
         rooms++; };
       for (const id of ['town', 'saltmere', 'hrimgard']){ const L = CM.buildCity(id), d = L.d; const insideCell = (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === T.FLOOR && !d.sky[r*d.W + c];
         for (const b of L.bld.filter(q => q.pub).slice(0, 2)) test(d, insideCell, (c, r) => isFloor(d, c, r) && !!d.sky[r*d.W + c], b, id); }

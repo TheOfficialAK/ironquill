@@ -31,6 +31,7 @@ import { isTree, isBush } from '../world/catalogue.js';
 import { flatK } from '../world/streams.js';
 import { LRU_CLOCK, lruFresh } from '../gfx/lru.js';
 import { snowLay } from './snowlie.js';
+import { planMarks, markOn } from './marks.js';
 
 /* on: painted ground (off: the old tiles); budget: milliseconds a frame for painting ground, first: the first frame a
    place is seen; bufPx, cvPx: the pixels kept painted (ground) and stamped (world.js chunks) before the oldest go;
@@ -235,6 +236,8 @@ const LOOKS = new WeakMap();
 /* open country's own ground (view/openland.js, which hands itself in here as it loads: it paints with this file's brushes) */
 let LAND = null; export const setOpenLand = api => { LAND = api; };
 export function setGroundLook(d, look){ if (!d || LOOKS.has(d)) return; LOOKS.set(d, look || null); INFO.delete(d); DEEPI.delete(d); OUTI.delete(d); }
+/* is this decal of map d painted into its ground (view/marks.js), so nothing is stamped for it? */
+export const isMarked = (d, dc) => { const M = d.fk ? info(d).marks : null; return !!M && M.own.has(dc); };
 export const paveOf = d => (LOOKS.get(d) || {}).pave || null;      // (a built dungeon's laid floor, view/paving.js)
 /* deep: a guild's vault level, laid beside its grounds, read as it is */
 function info(d0, deep){
@@ -300,6 +303,7 @@ function info(d0, deep){
   if (P && mid) for (let i = 0; i < N; i++) mid[i] -= P;
   const SO = d0.snow || (LK && LK.snow) || null;
   I = {pave: LK && LK.pave || null, land: LAND && d0.kind === 'scene' && !deep ? LAND.planLand(d0, d, isTree) : null, ws, softN, wdist, dryOf, d: d0, V: d, P, cut: P ? landW(d0) : 1e9, W, H, tiles, sky: d.sky || null, cobF: cobField(d, flo), fk: d.fk || (LK && LK.fk) || null, cinder: !!d.cinder, north: d.north || null, ashF, snowOwn: SO, axis, mid, half, tint: LK && LK.tint ? LK.tint[3] : 0, tintC: LK && LK.tint ? pack(LK.tint[0], LK.tint[1], LK.tint[2]) : 0, stream: d.stream || null, wd, wn, sh, ford, road: d.road || null, line: deep ? null : d.line || null, plaza: d0.plaza || null, ground: d.line ? d.line.ground : M_GRASS, seed, dungeon: !d0.fk, scene: d0.kind === 'scene', ragged: !!(d0.raid && d0.fk), walks: walksOf(d)};
+  I.marks = deep ? null : planMarks(I, d0);
   store.set(d0, I); return I;
 }
 /* the material of cell i (-1: no floor) */
@@ -354,8 +358,8 @@ function flagEdge(I, wc, wr, X, Y){
 
 /* ------------------------------------------------------------------ the scene's road */
 /* signed distance (cells) across the nearest road from its centreline, and the band's half width there; ROADN: along */
-let ROADS = 0, ROADHW = 0;
-function roadAt(L, wc, wr, s){
+export let ROADS = 0, ROADHW = 0;
+export function roadAt(L, wc, wr, s){
   if (L.lane){ if (wr < L.y - 2){ ROADS = 9; ROADHW = 0; return; } ROADS = wc - wayX(L, wr); ROADHW = L.hw*Math.min(1, (wr - L.y + 2)/2) + (vn(wr*.55, 3.7, s + 71) - .5)*.5 + (vn(wr*2.3, 9.1, s + 72) - .5)*.18; return; }      // (the lane out of a guild's gate: wayOut)
   const a = (wc - .5)*L.f + L.ph, k = flatK(L, wc), cy = L.y0 + Math.sin(a)*L.amp*k, slope = Math.cos(a)*L.amp*L.f*k;      // (straight and square to a river near its crossing, iq-m5-146)
   let sd = (wr - cy)/Math.sqrt(1 + slope*slope), along = wc;
@@ -923,6 +927,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
   let built = false; if (I.ws){ if (deckKind(own) >= 0) built = true; else if (own === M_WATER) for (let dy = -1; dy <= 1 && !built; dy++) for (let dx = -1; dx <= 1; dx++){ const j = at(I, c + dx, r + dy); if ((dx || dy) && j >= 0 && (edgeKind(I, j) >= 0 || I.ws.span && I.ws.span[j])){ built = true; break; } } }
   NEED.fill(0); corners(I, c, r, NEEDS[own]); if (I.cinder){ corners(I, c, r, STONE_F); corners(I, c, r, DIRT_F); } if (rag){ corners(I, c, r, STONE_F); corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); }
   if (edge || nearRoad || nearWalk || I.land && own === M_STONE){ corners(I, c, r, GRASS_F); corners(I, c, r, DIRT_F); corners(I, c, r, WAT_F); corners(I, c, r, COB_F); }
+  const MK = I.marks ? I.marks.by.get(i) : null;
   for (let n = 0; n < TINA.length; n++){ const k = TINA[n], px = k & 31, py = k >> 5, x = bx + px, y = by + py; if (x < 0 || y < 0 || x >= w || y >= h) continue;
     const wc = c + TU[k], wr = r + TV[k], X = X0 + px, Y = Y0 + py; Q0 = QA[k]; Q1 = QB[k]; Q2 = QC[k]; Q3 = QD[k];
     let m = own, wear = 0;
@@ -964,6 +969,7 @@ function paintCell(I, c, r, buf, w, h, bx, by, X0, Y0){
       case M_FORD: col = water(I, wc, wr, X, Y, true); break;
       default: col = 0; }
     if (I.land && col && !slabbed && !laid){ if (m === M_GRASS || m === M_SAND) col = LAND.over(I, i, m, col, wc, wr, X, Y); else if (m === M_WATER) col = LAND.weedOn(I, col, wc, wr, X, Y); }
+    if (MK && col && !slabbed && m > M_PLANK && m !== M_WATER && m !== M_FORD) col = markOn(MK, col, laid || m !== M_GRASS, wc, wr, X, Y);      // (puddles, trodden earth, fallen leaves)
     if ((deckW >= 0 || deckN >= 0) && m === M_WATER && col) col = deckFace(I, c, r, TU[k], TV[k], deckW, deckN, col);
     if (I.ws && col){ const fu = TU[k], fv = TV[k];
       if (own === M_WATER && m === M_WATER){
