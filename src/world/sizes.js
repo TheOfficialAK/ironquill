@@ -28,7 +28,7 @@ const S = {
   // beds: a mattress at the knee, a headboard to the chest, a four-poster's canopy at 2.2 m
   bed: [120, 155], lairbed: [8, 66], cot: [110, 140], childbed: [90, 115], bunkbed: [195, 230], kingbed: [220, 250],
   // presses, chests and shelves: a wardrobe or a cabinet a head over a man, a chest to the knee
-  wardrobe: [180, 215], dresser: [170, 205], locker: [180, 215], gearchest: [70, 100], toychest: [100, 130], trophychest: [110, 140], strongbox: [70, 95], chestpile: [55, 105],
+  wardrobe: [180, 215], dresser: [170, 205], locker: [180, 215], gearchest: [70, 100], toychest: [100, 130], trophychest: [110, 140], strongbox: [70, 95], homechest: [55, 125], chestpile: [55, 105],
   reservecoffer: [55, 120], curio_cabinet: [190, 225], coalbin: [100, 130], showcase: [125, 150], trophycase: [160, 190], shardcase: [160, 190], jewelcase: [130, 160],
   bookcase: [190, 230], longshelf: [190, 220], goodsshelf: [190, 225], potionshelf: [180, 210], breadrack: [170, 200], boneshelf: [200, 265], helmshelf: [190, 225],
   toolrack: [190, 235], boltrack: [180, 215], garmentrail: [190, 230], shieldrack: [140, 165], vaultrack: [180, 210], goldrack: [175, 200], lockcage: [190, 215],

@@ -944,7 +944,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
   // indoors, beds, cots, bedrolls and couches two cells long at a person's size, anvils on their stumps (iq-m5-055,
   // src/world/catalogue.js inside3d), each shown only while its building is open
   for (const o of inside3d(props, (x, y) => { const i = at(x, y); return i >= 0 && tiles[i] === T.FLOOR && (!sky[i] || camp); },      // (a caravan's or a fair's bedrolls by its fires too, iq-m5-216)
-       {blocked: (x, y) => { const i = at(x, y); return !!(block[i] || used[i]); }, block: (x, y) => { const i = at(x, y); block[i] = 1; used[i] = 1; }})){
+       {homes: true, blocked: (x, y) => { const i = at(x, y); return !!(block[i] || used[i]); }, block: (x, y) => { const i = at(x, y); block[i] = 1; used[i] = 1; }})){
     o.in = bld.find(b => !b.open && o.x >= b.x && o.x < b.x + b.w && o.y >= b.y && o.y < b.y + b.h) || null; r3.push(o); }
   yield 'trees';
   // where people stand: the floor cells of each building, the streets, the squares; how each closed building looks
