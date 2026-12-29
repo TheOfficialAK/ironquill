@@ -41,7 +41,7 @@ import { DAY, HOUR, dayNo, powerAt, rankIndex, gradeOfLevel, renownFor, capRarit
 import { northWait } from './northrivals.js';
 import { avgLv, touchRival, standWord, rivalChat, rivalDeed, tripsOf, homeHands } from './rivals.js';
 import { resolveRaid, newRaid, raidStep } from './run.js';
-import { RAID_RENOWN_WINS, fixVault } from './vault.js';
+import { RAID_RENOWN_WINS, fixVault, bandOf } from './vault.js';
 import { guildLevel, injured, ROOMS } from './hall.js';
 import { pickLine, fitted, raidNeed, most, kitOf, worth, LINE } from './defence.js';      // who holds their gate, judged as ours is
 import { makeItem, starterKit } from './items.js';
@@ -236,7 +236,7 @@ export function readOdds(g, q, P, S){
 export const oddsWord = k => k >= 1.5 ? 'good odds' : k >= 1.1 ? 'fair odds' : k >= .8 ? 'an even fight' : 'long odds';
 /* our heroes as raiders, as they are (iq-m5-363) */
 function raiderOf(g, n){ const h = g.heroes[n], G = h.gear || {};
-  return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(G)), k: RAID6.tune, ours: true, sub: h.sub || null, ...JSON.parse(JSON.stringify({loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare}))}; }      /* (path and skills: hero against hero, job 4) */
+  return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(G)), k: RAID6.tune, ours: true, sub: h.sub || null, ...JSON.parse(JSON.stringify({band: bandOf(g, n), loadout, books: h.books, lessons: h.lessons, rare: h.rare}))}; }      /* (path and skills: hero against hero, job 4) */
 /* the raid's inputs at the hour it comes: their hall, their heroes at home, our warband (sim/run.js newRaid) */
 export function raidInputs(g, q, P, at){
   const hr = Math.floor((at % DAY)/HOUR), night = hr < 6 || hr >= 22, t = hallTier(q), lv = Math.max(1, Math.round(avgLv(q)));

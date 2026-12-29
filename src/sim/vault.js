@@ -339,6 +339,8 @@ export function trophyGuardsAt(g, hour){ if (!((g.rooms || {}).trophy > 0)) retu
 /* `foe`: what the line must be worth to meet what comes (sim/defence.js raidNeed, sim/monraid.js monNeed), less the guests and
    allies who stand with it: the best fitted stand, the others (`res`, their place in the order) see everyone into the shelter
    and keep its door; without it everyone fit at home stands */
+/* whose band a hero of ours fights in (sim/captains.js): their squad's, or the Company's */
+export const bandOf = (g, n) => { const q = ((g.squads && g.squads.list) || []).find(q => (q.members || []).includes(n)); return q ? 'squad' + q.id : ((g.company && g.company.members) || []).includes(n) ? 'company' : undefined; };
 export function raidDefenders(g, hour, away, foe, help){
   const out = new Set(away || []), sh = guardShift(g, hour, away), night = hour < 6 || hour >= 22, P = g.project, rooms = g.rooms || {};
   const built = id => (rooms[id] || 0) > 0;
@@ -348,7 +350,7 @@ export function raidDefenders(g, hour, away, foe, help){
   return home.map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
     const room = post === 'sleep' ? (built('barracks') ? 'barracks' : 'great') : h.duty === 'train' && built('yard') ? 'yard' : h.duty === 'build' && P ? P.room : h.duty === 'rest' && built('tavern') ? 'tavern' : 'great';
-    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: (h.traits || []).slice(), mood: h.mood || 0, gear: clone(h.gear || {}), post, room, sub: h.sub || null, ...(turn.has(n) ? {res: turn.get(n)} : {}), ...clone({loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})};      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
+    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: (h.traits || []).slice(), mood: h.mood || 0, gear: clone(h.gear || {}), post, room, sub: h.sub || null, ...(turn.has(n) ? {res: turn.get(n)} : {}), ...clone({band: bandOf(g, n), loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})};      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
   });
 }
 /* the Treasury's buildings in the Guild Quarter as the raid finds them (round 6, the user: "raids show the wings and

@@ -46,7 +46,9 @@ const leads = L => L.slice().sort((a, b) => (b.lv + 8*wit(b) + (isTank(b) ? 3 : 
 
 /* squads and captains for both sides as the raid is laid out (sim/run.js newRaid) */
 export function capRaid(run, o){
-  (o.defenders || []).forEach((p, i) => { if (p.band != null && run.heroes[i]) run.heroes[i].band = p.band; }); (o.raiders || []).forEach((p, i) => { if (p.band != null && run.foes[i]) run.foes[i].band = p.band; });
+  // who came as a band: a squad of the guild's, each guild of a raid in force, an ally's riders, hired blades; fewer than three fight in the mixed squads
+  const bands = (L, U) => { const b = L.map(p => p.band || p.guild || p.ally || (p.sell ? 'sell' : undefined)); L.forEach((p, i) => { if (b[i] != null && U[i] && b.filter(x => x === b[i]).length > 2) U[i].band = b[i]; }); };
+  bands(o.defenders || [], run.heroes); bands(o.raiders || [], run.foes);
   const side = (team, units) => { const s = {team, squads: [...new Set(units.map(u => u.band))].flatMap(b => deal(units.filter(u => u.band === b))).map((L, i) => ({i, ids: L.map(u => u.id), lead: leads(L).id, tac: null, bigT: -9})), big: {}, on: new Map(), t: -1}; s.squads.forEach(q => q.ids.forEach(id => { const u = units.find(z => z.id === id); u.sq = q.i; })); return s; };
   run.raid.cap = [side(0, run.heroes.filter(h => !h.tguard && !h.tdef)), side(1, run.foes)]; }
 const sideOf = (run, u) => run.raid && run.raid.cap && run.raid.cap[u.team === 1 ? 1 : 0];
