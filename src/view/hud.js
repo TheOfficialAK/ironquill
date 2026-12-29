@@ -822,8 +822,8 @@ export class Hud {
        smallest the interface draws (view/uiengine.js TEXT_MIN: 7.5 CSS px capitals on the iPhone 16 Pro) */
     if (meterOn){ const mx = W - 107, my = y0 + 32 + 82 + 2, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
       this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true, w: 103}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
-    if (TRIAL.on && TRIAL.over){ const w = Math.min(W - 24, 250), x = Math.round((W - w)/2), L = wrap(TRIAL_WORDS[TRIAL.over], w - 20).concat('', wrap(TRIAL_WORDS.kept, w - 20)), TB = this.thumb(0), bw = Math.floor((w - 30)/2), h = L.length*10 + TB + 30, y = Math.round(H*.36);      /* the great hall tried and done (view/trial.js) */
-      panel(g, x, y, w, h, 'THE GREAT HALL'); L.forEach((l, i) => T(g, l, x + 10, y + 14 + i*10, i < 3 ? CREAM : DIM));
+    if (TRIAL.on && TRIAL.over){ const w = Math.min(W - 24, 250), x = Math.round((W - w)/2), A = wrap(TRIAL_WORDS[TRIAL.over], w - 20), K = wrap(TRIAL_WORDS.kept, w - 20), TB = this.thumb(0), bw = Math.floor((w - 30)/2), h = (A.length + 1 + K.length)*10 + TB + 30, y = Math.round(H*.36);      /* the great hall tried and done (view/trial.js) */
+      panel(g, x, y, w, h, 'THE GREAT HALL'); A.forEach((l, i) => T(g, l, x + 10, y + 14 + i*10, CREAM)); K.forEach((l, i) => T(g, l, x + 10, y + 24 + (A.length + i)*10, DIM));
       [['GO ROUND AGAIN', 'again'], ['BACK TO YOUR GUILD', 'leave']].forEach(([t, k], i) => { const bx = x + 10 + i*(bw + 10), by = y + h - TB - 8;
         g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, TB); g.fillStyle = '#4a4460'; g.fillRect(bx, by, bw, 1); T(g, t, bx + bw/2, by + Math.round((TB - 8)/2), i ? GOLD : CREAM, 'center'); this.hits.unshift({x: bx, y: by, w: bw, h: TB, fn: () => this.onTrial && this.onTrial(k)}); }); }
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,

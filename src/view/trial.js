@@ -7,7 +7,7 @@
 const TRY = 'ironquill.try', NOTES = /^ironquill\.(glfail|glonce|lasterr|alive|hang|crashes|boot)/;
 export const TRIAL = {on: false, begun: false, over: null, site: 'longpetition', from: 4, n: 0, level: 100};
 try { TRIAL.on = sessionStorage.getItem(TRY) === '1'; sessionStorage.removeItem(TRY); } catch (e) {}
-if (TRIAL.on){ const P = Storage.prototype, set = P.setItem, del = P.removeItem, clr = P.clear;
+if (TRIAL.on){ const P = Object.getPrototypeOf(localStorage), set = P.setItem, del = P.removeItem, clr = P.clear;
   P.setItem = function(k, v){ if (this !== localStorage || NOTES.test(k)) return set.call(this, k, v); };
   P.removeItem = function(k){ if (this !== localStorage || NOTES.test(k)) return del.call(this, k); };
   P.clear = function(){ if (this !== localStorage) return clr.call(this); }; }
