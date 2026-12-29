@@ -78,6 +78,9 @@ export const STYLES = {
   // grass hanging over a white face of rammed chalk held in here and there by old posts
   chalk:    {ramp: ['#f6f2e4', '#e2dccb', '#c4bdac', '#9a9488', '#6a665f'], chalk: true, cracks: .3, damp: .15, fx: {niche: 3}, fp: .16},
   banks:    {ramp: ['#ece6d2', '#cfc7b0', '#aba38c', '#7f7866', '#524d42'], chalk: true, turf: true, fx: {}},
+  // the Grey Sound's two (sim/sound.js): a landing's piles and boards, green to the tide mark; salt cut in beds, white to rose
+  staithe:  {ramp: ['#a29888', '#7f7566', '#5e564c', '#443e3a', '#2c2a2c'], planks: true, piles: true, damp: .4, moss: .35, fx: {ring: 4}, fp: .22},
+  saltern:  {ramp: ['#fbf4f0', '#e6dad8', '#c8babe', '#a0949e', '#6e6472'], strata: true, cracks: .2, fx: {niche: 3, sconce: 4}, fp: .18},
   seacave:  {ramp: ['#8a9aa0', '#6a7a82', '#4e5c66', '#36424c', '#222c34'], rock: true, moss: .65, tide: true, damp: .6, fx: {shell: 2}, fp: .14},
   lightsring: {ramp: ['#d8dcd6', '#b0b6b2', '#8a908e', '#666c6e', '#44484e'], ch: 14, bl: [12, 18], lichen: .7, rime: true, cracks: .55, chips: .35, seams: .4, seamCol: [[220, 255, 220], [110, 230, 170], 'rgba(120,240,190,.28)'], fx: {carve: 2}},
 };
@@ -90,7 +93,7 @@ const EPIC_WALL = {karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fel
 /* which look a dungeon's walls take: the setting's walls, or a crypt-set site's by its kind and country; caves, dens and
    digs keep their rock (null here: view/cliffart.js); a barrow keeps its dry-stone (null) */
 const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant',
-  crater: 'crater', rootdeep: 'rootdeep', canopy: 'canopy', eyrie: 'eyrie', icecity: 'icecity', shiphowe: 'shiphowe', seacave: 'seacave', lightsring: 'lightsring', chalk: 'chalk', banks: 'banks'};      /* (the north's eight, M6.8) */
+  crater: 'crater', rootdeep: 'rootdeep', canopy: 'canopy', eyrie: 'eyrie', icecity: 'icecity', shiphowe: 'shiphowe', seacave: 'seacave', lightsring: 'lightsring', chalk: 'chalk', banks: 'banks', staithe: 'staithe', saltern: 'saltern'};      /* (the north's eight, M6.8) */
 /* a setting whose walls are only ever built here (the policing reads it in place of the old wall sprites) */
 export const builtWalls = (set, walls) => !!(BY_WALLS[walls] || EPIC_WALL[set]);
 export function wallStyle(where, setWalls){
@@ -212,6 +215,7 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
       const course = Math.floor(F.v / 4), hv = F.v % 4, off = course % 2 ? 5 : 0, seg = Math.floor((F.u + off)/13), t = hh(course, seg, 57, F.f === 'L' ? 1 : 2);
       let i0 = base + (t < .3 ? -1 : t > .75 ? 1 : 0) + (hv < 1.2 ? 1 : 0); if (hv < .9) i0 = 4; else if (mod(F.u + off, 13) === 0) i0 = 3; else if (hv > 3 && F.f === 'L') i0 -= 1;
       if (mod(F.u + off, 13) === 2 && Math.floor(hv) === 2) i0 = 4;      // a nail
+      if (S.piles){ const pile = mod(F.u, 20); if (pile < 5) i0 = pile < 1 ? 0 : pile > 3 ? 3 : base; }      // a pile every pace or so, standing proud of the boards
       if ((nz(F.u, Math.floor(F.v)*2, 59) > .72)) i0 += 1;      // the grain darker in streaks
       col = tone(i0);
     } else if (S.ossuary && F.v >= 7 && F.v < h - 3){      // an ossuary (the Bone Orchards, R10): long bones stacked end-on in staggered rows, a row of

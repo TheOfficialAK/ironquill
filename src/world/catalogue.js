@@ -592,7 +592,7 @@ export const BED_DK = -.02;
    heap: 0 soiled straw with a hide, 1 pelts, 2 a nest of kelp and rags, 3 roots and moss, 4 a filthy pallet, 5 a rotted
    pallet under a grave-cloth. Not in the guild's own hall nor a raided hall, where people sleep in beds */
 export const LAIR_BEDS = {crypt: [5, 4], sewer: [2, 4, 0], mine: [1, 0, 5], feyhall: [3], forge: [4], frost: [1, 5], fort: [4, 5, 1], quarry: [1, 0], temple: [3, 0], wreck: [2, 5], giant: [1, 0],
-  karrow: [5, 2], rimeice: [1], weald: [3], fells: [1], crater: [5, 1], rootdeep: [3, 0], canopy: [3], eyrie: [0, 1], icecity: [1, 5], shiphowe: [5, 2], seacave: [2], lightsring: [1, 3], chalk: [0, 1], banks: [1, 5]};
+  karrow: [5, 2], rimeice: [1], weald: [3], fells: [1], crater: [5, 1], rootdeep: [3, 0], canopy: [3], eyrie: [0, 1], icecity: [1, 5], shiphowe: [5, 2], seacave: [2], lightsring: [1, 3], chalk: [0, 1], banks: [1, 5], staithe: [2], saltern: [0, 1]};
 export function lairBedding(props, set){ const L = LAIR_BEDS[set] || [0, 1];
   for (const p of props){ if (p.type !== 'f_bunk' || p.m3 || p.r3) continue; const h = ((Math.floor(p.x)*73856093) ^ (Math.floor(p.y)*19349663)) >>> 0; p.m3 = 'lairbed'; p.m3v = L[h % L.length] + 6*((h >> 4) % 4); }
   return props; }

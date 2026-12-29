@@ -38,7 +38,10 @@ export const CAVES = {
   heath: {f: heath, r: ['#8b8169', '#756b57', '#605648', '#4c443b', '#3a3430'], s: [['#d6dadb', '#a2a8ac', '#626872'], ['#c4c6bc', '#90948e', '#565a5e'], ['#b8c0cc', '#848c9c', '#4c5264']], d: '#9a8e78', w: '#46607c', over: lights},
   chalk: {f: chalk, r: ['#e6e0cf', '#d2cbb8', '#bbb4a1', '#9f9988', '#7f7a6d'], s: [['#f2eddf', '#cfc8b6', '#8f897b'], ['#8f8d98', '#4c4a56', '#2c2a34'], ['#ddd6c4', '#b4ad9b', '#7c7669']], d: '#efe9da', w: '#6c7a80'},
   banks: {f: downturf, r: ['#8fa552', '#7b9345', '#69813b', '#576d33', '#46592b'], s: [['#efe9d8', '#c9c2ae', '#8a8472'], ['#7c7a84', '#4a4852', '#2e2c36']], d: '#d6cdb0', w: '#5a7078'},
-  howe:  {f: howe, r: ['#85705a', '#6f5c49', '#5a4a3b', '#46392f', '#342b25'], s: [['#a0988e', '#787068', '#4c4642'], ['#8e8274', '#695f54', '#443c36']], d: '#7a6650', w: '#38342f'}};
+  howe:  {f: howe, r: ['#85705a', '#6f5c49', '#5a4a3b', '#46392f', '#342b25'], s: [['#a0988e', '#787068', '#4c4642'], ['#8e8274', '#695f54', '#443c36']], d: '#7a6650', w: '#38342f'},
+  /* the Grey Sound's two (sim/sound.js) */
+  staithe: {f: boards, r: ['#a39a88', '#8a8272', '#70695c', '#565048', '#3e3a38'], s: [['#9aa4a2', '#6c7674', '#444c4e'], ['#a89c84', '#7a705e', '#4c463e']], d: '#7c7264', w: '#28363a'},
+  saltern: {f: salt, r: ['#f0eae6', '#dcd4d2', '#c2b8ba', '#a2989e', '#7e747e'], s: [['#ffffff', '#e2dade', '#a89ea8'], ['#f0dcd6', '#cfb0ac', '#8e7478'], ['#b48c6c', '#84604c', '#523a34']], d: '#e8e0de', w: '#9ab0ae'}};
 for (const F of Object.values(CAVES)){ F.r = R(F.r); F.s = G3(F.s); for (const k of ['d', 'w', 'lime']) if (F[k]) F[k] = P(F[k]); F.raw = true; }
 const MOSSY = R(['#8a9c44', '#6a8236', '#4e6a2e', '#384f28']), STRAW = R(['#dcc27a', '#b8984e', '#8a6c38']), BONE = R(['#efe6cc', '#cbbd9c', '#8e8068']), SNOWY = R(['#f6fafe', '#dde8f4', '#bccfe2']);
 const ROOT = R(['#b08a5c', '#8a6843', '#634a31', '#3c2c20']), LEAF = R(['#a8743c', '#82552e', '#8a7a38', '#5e3e26']), AMBER = R(['#ffe08a', '#e89a34']), CAP = R(['#efe2c4', '#c8a47c']);
@@ -46,7 +49,7 @@ const PLATE = G3([['#a79edc', '#4a4578', '#2c2850', '#1c1936'], ['#8ab6d4', '#3d
 const WEED = R(['#7c9048', '#566e36', '#3a4e2c']), SHELL = R(['#f4ead8', '#d8b8a0']), BOARD = [['#a88a64', '#866a4a', '#5a4430'], ['#9a7e60', '#785e46', '#503c2c'], ['#b0946e', '#8e7252', '#604a34']].map(ramp), PITCH = P('#2a211c');
 
 /* which ground an unbuilt place has (null: built, under the sky, or its own already) */
-export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set === 'crater' && w.land === 'downs') return 'starbowl'; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'crater', eyrie: 'ledge', lightsring: 'heath', chalk: 'chalk', banks: 'banks'}[w.set] || null;
+export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set === 'crater' && w.land === 'downs') return 'starbowl'; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'crater', eyrie: 'ledge', lightsring: 'heath', chalk: 'chalk', banks: 'banks', staithe: 'staithe', saltern: 'saltern'}[w.set] || null;
   return k === 'den' ? 'den' : k !== 'cave' ? null : t === 'ash' ? 'slag' : t === 'peaks' ? 'hoar' : t === 'wood' || t === 'marsh' || t === 'fen' ? 'glade' : 'cave'; }
 
 const di = (X, Y) => B4[(Y & 3)*4 + (X & 3)], tone = (F, v) => F.r[Math.max(0, Math.min(F.r.length - 1, Math.floor(v)))];
@@ -131,6 +134,23 @@ function lights(I, col, wc, wr, X, Y){ if (((col >>> 8) & 255) < 176) return col
 
 /* chalk trodden to a paste and dried again: scuffed white, grey where it is wet, flint lying as it fell, black or broken
    open, and the chips where somebody sat and worked it */
+/* the staithes: boards laid across the way over black water, silvered in the middle where feet go, green and gapped toward the
+   edge; a board new, a board gone, the nails in pairs, a rope's end or a scatter of scales */
+const TARN = R(['#3a4c50', '#26363c', '#1a262e']), SLIME = R(['#7e9058', '#5c6e46', '#43523a']);
+function boards(I, F, wc, wr, X, Y, i){ const s = I.seed, Q = I.pave, run = Q.run[i], a = run ? wr : wc, o = run ? wc : wr, near = L(F_NEAR), g = a*3.1, n = Math.floor(g), f = g - n, lap = Math.floor(o*.31 + h2(n, 2, s + 911)*3), h = h2(n, lap + run*7, s + 912);
+  if (h < .035 + near*.12 || f < .09){ const w = vn(wc*2.2, wr*3.4, s + 913); return w > .66 ? TARN[0] : w > .36 ? TARN[1] : TARN[2]; }      // the water, through a gap or where one is gone
+  const end = Math.abs((o*.31 + h2(n, 2, s + 911)*3) % 1 - .02) < .02; if (end) return F.r[4];
+  let col = tone(F, 1.3 + (h - .5)*2.2 + near*1.1 + (f < .22 ? -.9 : f > .88 ? 1.3 : 0) + (h2(Math.floor(o*2.2), Math.floor(g*5), s + 914) < .2 ? .8 : 0) + (L(F_STAIN) - .5)*1.4 + di(X, Y)*.4);
+  if (h > .95) col = mix(col, P('#c69a64'), .45);      // (mended with what was to hand)
+  const ne = Math.abs((o % 1 + 1) % 1 - .5); if (ne < .03 && (Math.abs(f - .35) < .06 || Math.abs(f - .7) < .06)) return F.r[4];
+  const gr = near*.7 + vn(wc*1.3, wr*1.3, s + 915)*.6; if (gr > .82) col = mix(col, SLIME[gr > .98 ? 2 : h2(X, Y, s + 916) < .3 ? 0 : 1], .62);
+  return col; }
+/* the salt halls: a crust in plates that lift at the edge, crystals where nobody walks, brown brine dried in rings */
+function salt(I, F, wc, wr, X, Y){ const s = I.seed, n2 = vn(wc*1.8, wr*1.8, s + 921), near = L(F_NEAR); let col = tone(F, swell(I, wc, wr, X, Y, .8, 5) - .1 + near*.4);
+  vor(wc*1.15 + (n2 - .5)*.3, wr*1.15, s + 922); const e = V2 - V1; if (e < .05 && n2 > .34) return VOX > 0 ? F.r[3] : F.r[2]; if (e < .1 && VOX < 0 && n2 > .34) col = F.r[0];      // a plate's lifted edge, lit on its near side
+  const br = vn(wc*.42, wr*.42, s + 923); if (br > .66) col = mix(col, F.s[2][br > .7 && br < .715 ? 1 : 0], br > .7 && br < .715 ? .55 : .24);      // a ring of brine
+  if (near > .6){ vor(wc*4.4, wr*4.4, s + 924); const h = h2(VX, VY, s + 925); if (h < (near - .5)*.9 && V1 < .26) return F.s[h < .06 ? 1 : 0][VOX + VOY*.5 < -.05 ? 0 : VOX > .08 ? 2 : 1]; }      // crystals grown along the walls
+  return h2(X, Y, s + 926) < .006 ? P('#ffffff') : col; }
 function chalk(I, F, wc, wr, X, Y){ const s = I.seed; let col = tone(F, swell(I, wc, wr, X, Y, .7, 5) + .1); const n = vn(wc*1.5, wr*1.5, s + 881);
   { const z = (wc + wr)*.9 + n*1.3, q = z - Math.floor(z); if (vn(wc*.6, wr*.6, s + 882) > .6 && q < .14) col = scale(col, .92); }      // (a sledge's drag marks)
   const knap = vn(wc*.5, wr*.5, s + 883) + L(F_NEAR)*.22; if (knap > .66){ vor(wc*5.2, wr*5.2, s + 884); const h = h2(VX, VY, s + 885); if (h < (knap - .6)*2.4 && V1 < .3) return F.s[1][VOX + VOY*.4 < -.06 ? 0 : VOX > .1 ? 2 : 1]; }      // a knapper's litter

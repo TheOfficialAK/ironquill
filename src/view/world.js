@@ -260,7 +260,7 @@ let curD = null;
    sites but its watchtowers, a giant's barrow) the dead's own coffins and sarcophagi; in a roofless ruin under the sky
    (a fort, a quarry, a temple court, a wreck) no beds out in the rain, racks and barrels; drawn so, the sim's furniture
    (its cells, its search) unchanged */
-const bunkAs = w => w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kind !== 'tower' ? ['f_coffin', 'f_sarc'] : ['fort', 'quarry', 'temple', 'wreck', 'chalk', 'banks'].includes(w.set) ? ['f_rack', 'f_barrels'] : null;
+const bunkAs = w => w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kind !== 'tower' ? ['f_coffin', 'f_sarc'] : ['fort', 'quarry', 'temple', 'wreck', 'chalk', 'banks', 'staithe', 'saltern'].includes(w.set) ? ['f_rack', 'f_barrels'] : null;
 /* a hood pulled up against the rain (unitOver): a cowl over the crown and the back of the head, open at the face (which
    way fc says), its cloth one of a few muted ones, lit from the upper left with a darker fold; (x, y) the head's top */
 const HOODS = [['#6a5a46', '#4e4232', '#382e24'], ['#5a6650', '#434c3b', '#2f362a'], ['#4e5668', '#3a404e', '#282c38'], ['#7a5a48', '#5a4234', '#3e2e24'], ['#6a6670', '#4e4b54', '#36343c']];

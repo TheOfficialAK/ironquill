@@ -69,6 +69,9 @@ const KINDS = {
   seacave: {wall: [['d_puddle', 4], ['d_weeds', 3], ['f_rocks', 2], ['d_moss', 2]], open: [['d_puddle', 3], ['d_weeds', 1]], stand: [['m:creelheap', 2], ['f_rocks', 1]]},
   // the White Downs' two: chips and flints in the galleries; the banks' own turf, a molehill, what the sheep left
   chalk:  {wall: [['f_rubble', 3], ['d_rubble', 3], ['f_rocks', 2], ['d_crack', 2], ['f_bucket', 1]], open: [['d_rubble', 2], ['d_crack', 2]], stand: [['m:px_flintstack', 2], ['m:px_chalkheap', 2]]},
+  // the Grey Sound's two: pools and weed under the boards, piles and creels; salt fallen in lumps, loaves as they were left
+  staithe: {wall: [['d_puddle', 3], ['d_weeds', 3], ['d_moss', 2], ['f_rubble', 1]], open: [['d_puddle', 2], ['d_weeds', 1]], stand: [['m:px_tidepile', 3], ['m:creelheap', 1], ['f_barrels', 1]]},
+  saltern: {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_crack', 3], ['f_bucket', 1]], open: [['d_crack', 2], ['d_rubble', 1]], stand: [['m:px_saltloaves', 3], ['m:px_saltpillar', 1]]},
   banks:  {wall: [['d_weeds', 3], ['f_rocks', 2], ['d_dirt', 2], ['d_bones', 1]], open: [['d_weeds', 2], ['d_dirt', 1]], stand: [['m:px_bankpost', 2], ['f_rocks', 1]]},
   lightsring: {wall: [['d_snow1', 3], ['d_snow0', 2], ['f_rocks', 2], ['d_crack', 1]], open: [['d_snow0', 3]], stand: [['m:lightstone', 2], ['f_rocks', 1]]},
   karrow: {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_dirt', 2], ['d_crack', 2]], open: [['d_rubble', 2], ['d_crack', 1]], stand: [['f_orepile', 1], ['m:pitprop', 1]]},
@@ -276,6 +279,16 @@ export const GROUPS = [
   G('banks', 'any', 3, ['m:px_bankpost', 'm:stonepile', 'm:px_bankpost@1']),
   G('banks', 'hall ante throne', 2, ['m:px_turfbeast']),
   G('chalk banks', 'boss', 1, ['f_bonepile', 'f_skulls']),
+  // the Grey Sound's (sim/sound.js): a landing's piles and hoists, the boats that sank at their moorings; the salt works
+  G('staithe', 'any', 3, ['m:px_tidepile', 'm:creelheap', 'm:px_tidepile@3']),
+  G('staithe', 'any', 2, ['m:px_creelhoist', 'm:dx_rotcrates']),
+  G('staithe', 'hall store gallery', 2, ['m:px_sunkbarge']),
+  G('staithe', 'hall store gallery', 1, ['m:dx_netdrape', 'm:px_tidepile@2']),
+  G('saltern', 'any', 3, ['m:px_saltloaves', 'm:px_saltpillar', 'm:px_saltloaves@2']),
+  G('saltern', 'any', 2, ['m:px_brinevat', 'm:px_saltloaves@1']),
+  G('saltern', 'hall store gallery', 1, ['m:px_brinevat@2', 'm:px_saltpillar@1']),
+  G('seacave wreck', 'any', 1, ['m:px_tidepile@2']),
+  G('staithe saltern', 'boss', 1, ['f_bonepile', 'f_skulls']),
   G('crater rootdeep canopy eyrie icecity shiphowe seacave lightsring karrow rimeice weald fells', 'boss', 1, ['f_bonepile', 'f_skulls']),
   // the lair: what the master keeps (one group at most, never in the arena's middle)
   G('crypt cult fort temple frost forge sewer quarry mine fey wreck', 'boss', 1, ['f_bonepile', 'f_cage']),

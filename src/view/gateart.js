@@ -22,7 +22,7 @@ export const gateLook = (look, style) => Math.max(0, GATE_LOOKS.indexOf(look)) +
 export function gateStyle(where){ const w = where || {}, s = w.set || '', k = w.kind || '', t = w.terrain || '';
   if (s === 'feyhall' || s === 'rootdeep' || s === 'canopy') return 'fey'; if (s === 'frost' || s === 'icecity' || t === 'snow') return 'frost';
   if (s === 'forge' || s === 'crater') return 'forge'; if (s === 'temple' || k === 'abbey' || s === 'lightsring') return 'temple';
-  if (s === 'cult' || t === 'ash') return 'cult'; if (s === 'sewer') return 'sewer'; if (/^(fort|banks|chalk|mine|wreck|quarry|shiphowe|seacave|eyrie)$/.test(s) || /^(tower|mine)$/.test(k)) return 'timber';
+  if (s === 'cult' || t === 'ash') return 'cult'; if (s === 'sewer') return 'sewer'; if (/^(fort|banks|chalk|staithe|saltern|mine|wreck|quarry|shiphowe|seacave|eyrie)$/.test(s) || /^(tower|mine)$/.test(k)) return 'timber';
   return 'crypt'; }
 export function gateProps(MODELS, P){ const {box, cyl, cone, rod, sph, MAT, R5} = P;
   const G = (k, a, b, c, d, e) => { if (!MAT[k]) MAT[k] = {r: R5(a, b, c, d, e), glow: 1}; };

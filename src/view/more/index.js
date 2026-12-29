@@ -10,5 +10,6 @@ import { towerModels } from './tower.js';
 import { placesModels } from './places.js';
 import { boardModels } from './board.js';
 import { downsModels } from './downs.js';
+import { soundModels } from './sound.js';
 import { downSightModels } from './downsights.js';
-export function moreProps(MODELS, MAT, P){ for (const f of [hallModels, townModels, townbModels, campModels, dunModels, towerModels, fieldModels, placesModels, boardModels, downsModels, downSightModels]) f(MODELS, MAT, P); return true; }
+export function moreProps(MODELS, MAT, P){ for (const f of [hallModels, townModels, townbModels, campModels, dunModels, towerModels, fieldModels, placesModels, boardModels, downsModels, downSightModels, soundModels]) f(MODELS, MAT, P); return true; }
