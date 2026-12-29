@@ -48,10 +48,12 @@ import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js'
 import { ready, painted, META } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
-import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene } from './sim/run.js';
+import { enter, stepShown, lookOf } from './view/entrance.js';
+import { standClear } from './view/standclear.js';
+import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene, sceneSteps } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
-import { beyondScene } from './view/beyondscene.js';
+import { beyondScene, beyondAhead } from './view/beyondscene.js';
 import { newPace, paceTick, fightK } from './view/fightpace.js';      // watched fights at their natural pace (24 Dec)
 import { bossScene } from './view/bossreplay.js';      // a boss fight watched again (iq-m5-330)
 import { watchable, beyondList } from './sim/beyond.js'; import { workReel, reelable, autoReel } from './view/workreel.js'; import { frameCtl } from './view/watchframe.js'; import { GONE, GoneReel, goneMark } from './view/gonereel.js';      // the work watched as a reel, and the one watch frame (2x, SKIP), the owner 15 Dec      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
@@ -146,7 +148,7 @@ import { campWatch, testRecord, CN_TEST } from './sim/campnight.js';
 import { regionAt } from './sim/services.js';
 import { lifeNow, personById, placeSceneNow } from './sim/life.js';
 import { gamesSceneNow } from './sim/games.js';
-import { tourneySceneNow, tourneyTell, boutById, boutLive, tourneySkip } from './sim/tourney.js'; import { tourneyPrep } from './sim/tourneyprep.js'; import { huntAhead } from './sim/huntfight.js'; import { groundFrame, THUMB as GROUND_THUMB } from './view/tourneyground.js'; import { boutReel, viewOf as tourneyViewOf, groundIdle, liveClipOf } from './view/tourneyclips.js';      // the Guild Tourney watched on its own ground, an iso instance like a camp (the owner, 15 Dec)      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
+import { tourneySceneNow, tourneyTell, boutById, boutLive, tourneySkip } from './sim/tourney.js'; import { tourneyPrep } from './sim/tourneyprep.js'; import { huntAhead } from './sim/huntfight.js'; import { stageAhead } from './sim/events.js'; import { groundFrame, THUMB as GROUND_THUMB } from './view/tourneyground.js'; import { boutReel, viewOf as tourneyViewOf, groundIdle, liveClipOf } from './view/tourneyclips.js';      // the Guild Tourney watched on its own ground, an iso instance like a camp (the owner, 15 Dec)      // the Guild Tourney's bouts fought before the crowd (iq-m5-349)      // the Games' tourney final, fought in the tiltyard (round 6)
 import { beastSceneNow } from './sim/beasts.js';      // a great beast's hunt or a giant beyond the lair, watched in step with the clock (iq-m5-277)
 import { checkUpdate } from './view/update.js';      // the version as a button (iq-m5-241)
 import { START, START_TUNE, STEPS, openStart, startInfo, startStep, startDone, drawStart, startReady, startContinue, startFadeIn, uiScaleOf, holdDown, holdUp } from './view/startpage.js';      // the start page (iq-m5-088)
@@ -611,13 +613,13 @@ function sceneView(){
   const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || roadFight() || placeSceneNow(guild) || gamesSceneNow(guild) || tourneySceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o.id === 'joust' ? tourneyViewOf(N.e.scene.o, guild) : N.e.scene.o; hud.scenePlace = N.place || null;      /* (a joust joined live: ridden down the tilt on the tourney ground, view/tourneyclips.js; the sim's own bout decided it) */
   const sceneKey = sceneKeyOf(o);
-  if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.forget(); sceneWV.cam = null; sceneWV.dead = new Map();
+  if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = enter(newScene(o), o); sceneRun.key = sceneKey; sceneWV.forget(); standClear(sceneRun.d, o.stage && o.stage.trod); sceneWV.cam = null; sceneWV.dead = new Map();
     if (N.epic){ sceneSeen = o.seed; if (epicWatched || !hud.modal){ hud.modal = null; hud.watchScene = true; sceneAuto = false; hud.sceneBack = {k: 'realm', co: true}; } }      // an epic's next scene follows on where the player watches it
     else if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
       if (m && (((m.k === 'realm' || m.k === 'road') && !m.prev && !N.chip) || inTown)){      /* (the Guild Tourney's bouts only by the WATCH chip unless you are in Highmoor, iq-m5-349) */ hud.sceneBack = inTown ? {k: 'town', place: N.place} : m.k === 'road' ? {k: 'road'} : {k: 'realm', co: !!m.co}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
   const want = Math.floor(N.at / DT); sceneRun.part = N.at / DT - want;
   sceneWV.jump(sceneRun, want);
-  for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (sceneRun.tick > (sceneRun.unseen || 0)){ sceneWV.ingest(sceneRun); bigStep('scene', sceneRun); soundHear(sceneRun); } }
+  for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ stepShown(sceneRun); if (sceneRun.tick > (sceneRun.unseen || 0)){ sceneWV.ingest(sceneRun); bigStep('scene', sceneRun); soundHear(sceneRun); } }
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
   markTravel(sceneRun, !N.place && !(forcedScene && forcedScene.beyond));      // the Company's own road: packs and bedrolls on (a place's own scene and one beyond the dungeon not; view/travelkit.js, iq-m5-209)
   if (!N.place && !N.epic && !(forcedScene && forcedScene.frame)) sceneLast = {run: sceneRun, e: N.e};      // (a watch frame's scene closes with its own card, view/watchframe.js)      // a road scene (not a place's own): its closing card when it ends
@@ -714,11 +716,13 @@ function panScene(sx, sy){ const c = sceneCam.c, d = sceneCam.key; if (!c || !d)
 function sceneFrameAt(sr, d, all){
   const co = sr.heroes.filter(h => !h.downed && h.x != null), P = co.length ? co : all;
   if (!P.length) return d.spots && d.spots.mid ? d.spots.mid.slice() : [d.W/2, d.H/2];
-  const px = P.reduce((a, e) => a + e.x, 0)/P.length, py = P.reduce((a, e) => a + e.y, 0)/P.length, m = d.spots && d.spots.mid;
+  const px = P.reduce((a, e) => a + e.x, 0)/P.length, py = P.reduce((a, e) => a + e.y, 0)/P.length, L = lookOf(sr), V = L ? {look: L} : sr.scene && sr.scene.open, m = V ? V.look : d.spots && d.spots.mid;
   if (!m) return [px, py];
   // halfway between the Company and the meeting spot, as far as keeps the Company inside the box the camera allows
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, lx = sw*SCENE_CAM.x*.8, ly = sh*SCENE_CAM.y*.8;
   let X = ((m[0] - m[1]) - (px - py))*16/2, Y = ((m[0] + m[1]) - (px + py))*8/2;
+  if (V){ const near = (q, w, b) => Math.abs(q*2) <= w*.4 ? q : Math.max(-w*b, Math.min(w*b, q*2 - Math.sign(q)*w*.2)); X = near(X, sw, .44) + (px - py)*16; Y = near(Y, sh, .4) + (px + py)*8;      /* (a staged start, sim/staging.js: whoever is waiting there well in sight from the first, the Company coming up from the edge) */
+    return [Math.max(2, Math.min(d.W - 2, (X/16 + Y/8)/2)), Math.max(2, Math.min(d.H - 2, (Y/8 - X/16)/2))]; }
   X = Math.max(-lx, Math.min(lx, X)) + (px - py)*16; Y = Math.max(-ly, Math.min(ly, Y)) + (px + py)*8;
   return [Math.max(2, Math.min(d.W - 2, (X/16 + Y/8)/2)), Math.max(2, Math.min(d.H - 2, (Y/8 - X/16)/2))]; }
 /* the Company inside the box the scene's camera keeps them in, framed at c (410: the Tourney ground's own frames) */
@@ -726,7 +730,7 @@ function companyIn(sr, c){ const co = sr.heroes.filter(h => !h.downed && h.x != 
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;
   return Math.abs((mx - my - c[0] + c[1])*16) <= sw*SCENE_CAM.x && Math.abs((mx + my - c[0] - c[1])*8) <= sh*SCENE_CAM.y; }
 function sceneCamAt(sr, d, all){
-  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; sceneCam.met = false; return sceneCam.c; }
+  if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; sceneCam.met = false; sceneCam.at = sr.scene && sr.scene.open || lookOf(sr) ? performance.now() : 0; return sceneCam.c; }
   if (performance.now() < sceneCam.hand || restHeld(sr)) return sceneCam.c;
   if (d.sight && !sceneCam.met){ if (companyIn(sr, sceneCam.c)) sceneCam.met = true; else if (sr.t < SCENE_CAM.seen) return sceneCam.c; }      // (a sight is looked at first, as it is, and the Company comes into it from wherever it comes)
   if (forcedScene && forcedScene.frame && forcedScene.frame.kind === 'gone') return goneCam(sr, d, forcedScene.frame);
@@ -1157,7 +1161,7 @@ function frameBody(now){
   if (((guild.realm || {}).raids || {}).live && !fightSeen()) monPrep(guild, 5, true);      /* (a raid on the hall worked out ahead, 5 ms a frame: sim/monraid.js; watched, only as far as it is seen, so the frames are the fight's) */
   if (warEdge(guild) < Infinity) warPrep(guild, PREP_MS(dt, warEdge(guild) - (guild.clock || 0) < 5));      /* (the warband's raid worked out as it rides, a share of each frame) */
   else if (!held && readEdge(guild) < Infinity) readAhead(guild, PREP_MS(dt, readEdge(guild) - (guild.clock || 0) < 5), readEve);      /* (the Steward's readings of a raid just scouted, through the hour before he weighs it) */
-  huntAhead(guild, dt); tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
+  huntAhead(guild, dt); stageAhead(guild, dt); beyondAhead(guild, dt); tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
   // Only the interface (sheets, notes, the camera) keeps moving. vdt and vt are the views' own time step and clock
@@ -1785,7 +1789,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       warWatch = {W, view: new WarView(), cam: o.cam || [W.F.W/2, 70], z: o.z || 1, acc: 0, follow: o.follow || null, hold: !!o.hold}; hud.warShown = true; return true; },
     get war(){ return warWatch; }, endWar: () => { warWatch = null; },
     testOpts: (o, time) => { forcedScene = {e: {scene: {o, time}}, start: guild.clock}; sceneSeen = null; hud.modal = null; hud.watchScene = true; hud.open({k: 'realm'}); return time; },      // (any scene by its own options: a tower's landing, iq-m5-450)
-    testScene: async (id, luck, branch, card, land, ride) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
+    testScene: async (id, luck, branch, card, land, ride, more) => { const {SCENES} = await import('./sim/scene.js'), S = SCENES[id]; if (!S) return null;
       const names = trip() && trip().party && trip().party.length ? trip().party : Object.keys(guild.heroes).slice(0, 4);
       const party = names.map(n => { const h = guild.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, gear: JSON.parse(JSON.stringify(h.gear || {})), traits: h.traits || [], loadout: (h.loadout || []).slice(), books: Object.assign({}, h.books || {}), mood: h.mood}; });
       const level = Math.max(1, Math.round(party.reduce((a, p) => a + p.lv, 0)/party.length)), sc = {luck: luck ?? 1, branch: branch ?? null, grade: 2};
@@ -1793,7 +1797,9 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
       const o = {seed: 1000 + id.length*77 + (luck ?? 1), id, map: wmap || S.map, land: L0, ...(L0.water ? {afloat: L0.water} : {}), level, party, luck: sc.luck, branch: sc.branch, grade: 2, foes: S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [],
         vars: {hero: names[1] || names[0], dest: 'Greywater', house: 'House Varrow', rival: 'The Gilded Horn', rivalCols: ['#c43a3a', '#f2c55e']}};
       if (ride) o.ride = ride;      // met by coach (iq-m5-196)
-      forcedScene = {e: {scene: {o, time: resolveScene(o).result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
+      if (more) Object.assign(o, more);      // (a seed or a staging of its own, sim/staging.js)
+      const {trodden} = await import('./sim/staging.js'), tr = trodden(), Q = sceneSteps(o, tr.each); Q.step(Infinity); if (o.stage && !o.stage.trod) o.stage.trod = tr.list();
+      forcedScene = {e: {scene: {o, time: Q.run.result.time}, card: card || null}, start: guild.clock}; sceneSeen = null; hud.open({k: 'realm'}); return forcedScene.e.scene.time; },
     /* test harness: a great beast's hunt on a battlefield (iq-m5-277): __iq.testBeast('dragon', 'bf_cliff', 'cinder', 6) */
     testBeast: async (kind, map, region, n, wx, seed, shift) => { const {KINDS, TIERS} = await import('./sim/beastdata.js'), K = KINDS[kind]; if (!K) return null; const names = Object.keys(guild.heroes), lv = Math.max(1, TIERS[K.tier].lv + (shift || 0));      /* (shift: a stronger or weaker party, for the endings' shots, iq-m5-330c) */
       const party = Array.from({length: Math.max(1, n || 4)}, (_, i) => { const nm = names[i % names.length], h = guild.heroes[nm]; return {name: i < names.length ? nm : nm + ' ' + (i + 1), cls: h.cls, lv, gear: {}}; });

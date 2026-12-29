@@ -64,7 +64,8 @@ import { mootPitches } from '../sim/moot.js';
 import { FootLife, whoIsHere, companyUp } from './footlife.js';
 import { LiftBridge } from './liftbridge.js';
 import { breachOf, digOf, cultMood } from '../sim/newplaces.js';
-import { squiresFor } from './squireview.js'; import { outTags } from './outtags.js';
+import { squiresFor } from './squireview.js'; import { folkIn } from '../sim/roadfolk.js';
+import { OUT, outTags } from './outtags.js';
 import { turnTo } from './steady.js';
 import { settingsOf, isPhone } from './saver.js';      // TOWN CROWDS: FEWER on a phone (iq-m5-406)
 import { perfStep, beginPerf, endPerf, attendArrive, tradeGoal, tradeArrive, perfWords, nameOf, keeperStep, staffGoal, lightsHour, isOpen, hoursOf, settleStaff, shutNow, choreGoal, passGoal, nearCell } from './perform.js';
@@ -3371,6 +3372,10 @@ export class CityMap {
     { const by = new Map(); for (const [k, w] of this.walkers) if (k.startsWith('r_') && !want.has(k) && !w.leave){ if (w.away || w.outOfTown){ this.walkers.delete(k); continue; } const q = by.get(w.rival) || []; q.push(w); by.set(w.rival, q); }
       for (const [rv, ws] of by) if (!beginLeave(this, F && ws.some(w => H.get(w.gid + ':' + w.name) === 'up') ? F.way() : this.leaveA(), ws, {id: 'r:' + rv + ':' + ((g.clock || 0) | 0), who: rv})) for (const w of ws) this.walkers.delete(w.id);
       for (const k of want){ const w = this.walkers.get(k); if (w && w.leave && w.leave.grp.kind === 'leave') cancelLeave(this, w); } }
+    // people met on the road (sim/roadfolk.js): about in the town they were bound for, or have settled in; in and out by the gate while it is looked at
+    { const F0 = folkIn(g, this.place), ids = new Set(F0.map(p => 'f_' + p.id)), x = this.L.gate[0], y = this.L.gate[1];
+      for (const p of F0) if (!this.walkers.has('f_' + p.id)){ const w = this.walker('f_' + p.id, p.name, [p.look], x, y, {crowd: true, met: true, role: 'common', nameTag: true, tag: p.name, tagCol: OUT.hired, wait: 0}); if (!this._synced) w.snapIn = true; this.walkers.set(w.id, w); }
+      for (const [k, w] of this.walkers) if (w.met && !ids.has(k) && !w.leave && (w.away || w.outOfTown || !beginLeave(this, this.leaveA(), [w], {id: k + ':' + ((g.clock || 0) | 0), who: w.name}))) this.walkers.delete(k); }
     // the guild's own: in Greywater, heroes resting at home; anywhere, the Company when it is staying here (its wounded too, resting)
     // the marks over heads (iq-m5-111, sim/keepers.js): a gold ! over a keeper with work, a silver ? over someone a quest
     // wants; only while the Company is here (refreshed now and then: reading the marks walks the quests)
