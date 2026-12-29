@@ -2058,22 +2058,25 @@ export const MODELS = {
      its coat by (v >> 3) & 3. Never placed */
   courser: (v) => { const s = [], walk = !!(v & 32), fr = walk ? v & 3 : Math.min(6, v & 7), still = walk || fr === 6, coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) & 3], hair = coat === 'dapple' ? 'cream' : 'mane', D = Math.PI/180;
     const W = k => [[20, 12], [0, -2], [-20, -27], [10, -44]][(fr + k) & 3], F = walk ? {p: 0, l: fr & 1 ? .6 : 0, n: -.35 + (fr & 1)*.15, g: [W(0), W(2), W(1), W(3)]} : [      /* the body's pitch and lift, the neck's reach; then near hind, far hind, near fore, far fore: [upper, cannon] in degrees off straight down, forward + */
-      {p: 1, l: 3, n: 1, g: [[-48, -58], [-34, -66], [62, 62], [46, 74]]},
-      {p: -5, l: 1, n: .8, g: [[-30, -92], [-12, -84], [30, 22], [6, 2]]},
-      {p: -5, l: 0, n: .5, g: [[14, -64], [30, -34], [-14, -26], [-32, -72]]},
-      {p: 0, l: 4, n: 0, g: [[48, 6], [60, 26], [26, -84], [8, -96]]},
-      {p: 6, l: 1.5, n: .2, g: [[34, 18], [14, -4], [58, -32], [40, -62]]},
-      {p: 5, l: .5, n: .7, g: [[-14, -16], [-32, -34], [66, 34], [58, 6]]},
-      {p: 0, l: 0, n: -.8, g: [[-8, 6], [6, -2], [2, 0], [-3, 0]]}][fr];
+      {p: 2, l: 3.5, n: .55, g: [[-42, -66], [-26, -74], [54, 38], [34, 60]]},
+      {p: -5, l: 1, n: .45, g: [[-26, -88], [-8, -80], [26, 14], [4, -2]]},
+      {p: -5, l: 0, n: .3, g: [[14, -64], [30, -34], [-14, -26], [-32, -72]]},
+      {p: 0, l: 4, n: -.1, g: [[38, -4], [50, 12], [26, -84], [8, -96]]},
+      {p: 6, l: 1.5, n: .05, g: [[34, 14], [14, -4], [58, -32], [40, -62]]},
+      {p: 5, l: .5, n: .4, g: [[-12, -20], [-28, -38], [58, 14], [44, -18]]},
+      {p: 0, l: 0, n: -.35, g: [[-8, 6], [6, -2], [2, 0], [-3, 0]]}][fr];
     const c = Math.cos(F.p*D), q = Math.sin(F.p*D), P = (u, z, y = 0) => { const Z = z - 20; return [1.5 + (u*c - Z*q)/K, .5 + y/K, 20 + F.l + Z*c + u*q]; }, L = (a, b, r, m, o) => s.push(rod(a, b, r, m, o)), E = (u, z, y, ru, ry, rz, m, o) => { const [X, Y, Zz] = P(u, z, y); s.push(ell(X, Y, Zz, ru/K, ry/K, rz, m, o)); };
     const leg = (u, z, y, g, hind) => { const a = P(u, z, y), n = hind ? 9.4 : 8.6, S = (p, d, l) => [p[0] + Math.sin(d*D)*l/K, p[1], Math.max(1, p[2] - Math.cos(d*D)*l)], k = S(a, g[0], n), f = S(k, g[1], 7.6), h = S(f, g[1] + 12, 2);
       L(a, S(a, g[0], n*.55), hind ? 3.8 : 3.1, coat); L(S(a, g[0], n*.4), k, hind ? 2.5 : 2.2, coat); L(k, f, 1.6, coat); s.push(ell(f[0], f[1], f[2], 1.7/K, 1.7/K, 1.5, coat === 'dapple' || (v >> 3 & 3) === 0 ? 'cream' : coat, {noLine: true})); L(f, h, 1.7, 'black'); };
     leg(-11, 18, -3, F.g[1], true); leg(9, 17, -2.8, F.g[3], false); leg(-11, 18, 3, F.g[0], true); leg(9, 17, 2.8, F.g[2], false);
     E(-10.5, 21.5, 0, 7.6, 5.6, 7, coat); E(0, 20.5, 0, 12, 5.4, 6.2, coat); E(9.5, 20.5, 0, 6.6, 5.2, 7.4, coat);      // quarters, ribs, chest
-    const nu = 19 + F.n*3.4, nz = 33.5 - F.n*4.2, hu = nu + 8.4 + F.n*1.2, hz = nz - 5.4 + F.n*1.8;
-    L(P(9, 23), P(15 + F.n, 29.4 - F.n*1.6), 4.8, coat); L(P(13, 27.4 - F.n), P(nu, nz), 3.7, coat); L(P(nu - .6, nz), P(nu + 3.6, nz - 2.2 + F.n), 3.1, coat); L(P(nu + 2, nz - 1), P(hu, hz), 2.1, coat); E(hu, hz, 0, 2, 1.7, 1.9, coat === 'dapple' ? 'black' : coat);      // neck, cheek, face, nose
-    for (const y of [-1.4, 1.4]) L(P(nu - .4, nz + 2.4, y), P(nu - 1.8 - F.n, nz + 5.6 - F.n*.8, y), .9, coat);
-    L(P(nu + 4.6, nz - 4.4 + F.n, 0), P(nu + 6.2, nz - .6 + F.n*.6, 0), 2.45, 'leather', {noLine: true, noShadow: true});      // the bridle's noseband
+    const nu = 19 + F.n*3.2, nz = 33 - F.n*3.4, hu = nu + 8.8 + F.n*1.2, hz = nz - 6.2 + F.n*1.8;
+    L(P(9, 23), P(13.4 + F.n, 29.6 - F.n*1.6), 5, coat); L(P(12.4, 27.2 - F.n), P(nu - 1.4, nz - .6), 4.1, coat); E(nu + 1.4, nz - 1.8, 0, 3.7, 2.9, 3.5, coat); L(P(nu + 2, nz - 1.4), P(hu - 1, hz + .6), 2.5, coat); E(hu, hz, 0, 2.5, 2.1, 2.2, coat === 'dapple' ? 'black' : coat);
+    if (coat !== 'dapple') L(P(nu + 3.4, nz + 1.1 + F.n*.6), P(hu - .4, hz + 2.3), .9, 'cream', {noLine: true, noShadow: true});      // (a blaze down the face)
+    for (const y of [-2.5, 2.5]) E(nu + 2.6, nz - .4, y, .8, .7, .9, 'black', {noLine: true, noShadow: true});      // (the eyes)
+    // neck, cheek, face, nose
+    for (const y of [-1.4, 1.4]) L(P(nu - .4, nz + 2.4, y), P(nu - 1.6 - F.n, nz + 4.8 - F.n*.8, y), 1.1, coat);
+    L(P(nu + 4.6, nz - 4.4 + F.n, 0), P(nu + 6.2, nz - .9 + F.n*.6, 0), 2.6, 'leather', {noLine: true, noShadow: true});      // the bridle's noseband
     const blow = still ? 0 : 1; for (let i = 0; i < 5; i++){ const t = i/4, u = 11 + (nu - 11)*t, z = 27 + (nz + 3 - 27)*t; L(P(u, z), P(u - (3 + blow*3.6), z - (still ? 4 : 0) + Math.sin(i*2 + fr)*blow), 1.7, hair, {noLine: i % 2 === 1}); }      // the mane
     const w = still ? [[-17, 25], [-20, 20], [-20.5, 13], [-20, 7]] : [[-16.5, 25], [-21.5, 26.4 + Math.sin(fr*1.05)*1.2], [-26.5, 24.6 + Math.sin(fr*1.05 - .9)*1.8], [-31, 21.6 + Math.sin(fr*1.05 - 1.8)*2.4]]; for (let i = 0; i < 3; i++) L(P(...w[i]), P(...w[i + 1]), [1.9, 2.5, 1.5][i], hair);      // the tail
     /* the cloth: over the quarters from the saddle back, and across the chest; its hem gold and blown back with the stride */
