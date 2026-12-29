@@ -8314,7 +8314,7 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **Nobody lost from the walk** (a fault live in 459): the Company could be gone from the road after a good while on another screen; the road under them is laid again whenever they are not on it (`src/view/roadwalk.js lay`). The check of the road now looks away and comes back (`tools/police/roadwalk.mjs back`).
 - **No guild stands at a rank's gate for good**: with the renown for the next rank and its proving site not yet won, the Steward takes the Company there when its level and gear are up to it, after your pick, the story and an open quest, and says why; till then the feed (once), the Guild screen and the guild's own page say what is missing (`src/sim/company.js` `rankSite`, `rankWaits`). One of eight long games on 461 had stood at rank D from day 790 to 1,000 with the renown for rank C. Check: `tools/police/rankgate.mjs` and its canary.
 
-## Quiet moments on the road, and room on the tourney field (29 Dec 2026, a build after 462)
+## Quiet moments on the road, and room on the tourney field (29 Dec 2026, build 463)
 
 - **Where nobody is met** (`src/view/quietroad.js`): at a shrine, in a fog, by a ford the whole file only walked up and stood. Twenty-three kinds now have three or four ways each out of eight: held still for a breath, close together, sat down first, in file along the edge, one gone on ahead, one behind with a boot, one off in the grass, or by it already when somebody turns round. Never the way that kind last began.
 - **From where they are:** they start from the very places the road has them in, so the small jump there used to be as such a moment began is gone.
@@ -8345,7 +8345,7 @@ He said that scenes begin with people walking "from left to right to start the e
 - Where trees stand, what they block and who is hidden by them: as before. The needle litter under evergreens no longer reads as brick (`src/view/openland.js`).
 - Check `tools/police/trees462.mjs` (world) and its canary, a flat triangle on a post.
 
-## The last scenes on foot: the archery and the day at Gull Rock (29 Dec 2026, a build after 462)
+## The last scenes on foot: the archery and the day at Gull Rock (29 Dec 2026, build 463)
 
 View only, through `src/view/arrive.js` like the bouts and the ruins; nothing about either scene's result, time or pay is touched.
 
@@ -8355,3 +8355,11 @@ View only, through `src/view/arrive.js` like the bouts and the ruins; nothing ab
 - **Talk by the water:** a bank of its own, 30 conversations, for Gull Rock's quay and the customs on the quay, which had the talk of the ruins (`# quay` in `src/sim/talklines/enter1.js`; private).
 - **Left as they are on purpose:** happenings afloat with no fight (told in the feed, never shown), and the quay's and boats' own drawing (another thread's).
 - **Check:** `tools/police/entrance459.mjs` lays every beginning of both, watches one to its end and holds the new talk; its canary as before.
+
+## Release 463 (29 Dec)
+- 462 with six parts: the player's word on the road and a road that changes with the season, the war and the guild's own works; scenes that begin their own way, batches 5 and 6; recruits watched in the yard before they are hired; roadside places, batch 3; every skill's own mark, wrecked rooms and burnt or felled trees; going back for the fallen.
+- **Marks on the redrawn trees**: a burnt or felled tree wears the new drawings, never turned over (their light comes from the left); a charred one is the living picture blackened, its embers out once cold (`src/view/wildscars.js`, `src/view/scarmarks.js`).
+- **A word on the road and a tree's fate**: a fight the player's word changes no longer keeps the trees the first one felled, and a word taken back gives them back (`src/sim/events.js restage`, `src/sim/roadword.js KEPT`).
+- **HIDE and DIRECTOR**: they stand off the card at the close of a recruit's bout, and that card and a question on the road show over a clean screen (`src/view/hud.js worldOnly`, `cleanDraw`; `src/view/roadword.js wordWaits`; held by `tools/police/director457.mjs`). The director leaves the question to the Steward.
+- **The Steward**: what the Company does about each thing on the road is his as it sets out, and the player's to change until they are almost there (`tools/police/steward463.mjs`, the handbook's page `whosecall`).
+- **Going back for the fallen** (`src/sim/run.js FETCH`): past 12 paces those on their feet go back first, 90 seconds at most, and no night's camp begins meanwhile.

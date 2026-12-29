@@ -29,6 +29,7 @@ export const STEWARD = [      /* [whose, the acts, his code ('' for yours), what
   ['yours', 'setHeat barMod', '', 'how hard the Company\'s contracts are is the player\'s dial; he applies it'],
   ['yours', 'hostClimb setTowerLook', '', 'the Company climbs only when the player says so; squads by the Charter\'s THE UNENDING'],
   ['his', 'answerAsh', 'ashfall#ashfallDay', 'marches after a day when the war\'s card is left'], ['his', 'setAshMuster', 'ashfall#ashChoices', 'picks who rides to the war unless the player has'],
+  ['his', 'giveWord', 'events#roadEvents', 'settles what the Company does about each thing on the road as it sets out; the player may say otherwise while they walk, and take it back'],
   /* the hall's defence */
   ['asks', 'callForHorde', 'monraid#hordeAsk', 'warns days ahead whether the hall will hold; the Company comes home only on the player\'s word'],
   ['asks', 'answerGate', 'gatebeast#gateAsk', 'asks before the Company is called to a beast at the gate'],
@@ -96,7 +97,7 @@ export const STEWARD = [      /* [whose, the acts, his code ('' for yours), what
 /* acts by name that takeback439 does not hold (it reads another set of verbs), read only where they change the guild */
 const MORE = /^(give|choose|set|take|toggle|end|pay|fill|empty|promote|dismiss|rename|hold|do|found|endow|grant|seal|renew|refit|craft|sell|salvage|equip|wear|keep|allow|pin|bar|haggle|decline|let|unset|rf|apply|cancel|stop|change|move|save|back|adopt|pick|begin|spend|train|teach|name|pledge|swear|open|raise)(?=[A-Z])|^(sell|salvage|equip|dismiss|promote|haggle)$/;
 /* reads, and what the pages do for themselves */
-const READS = /(Why|Words?|Line|Cost|Price|Gold|For|On|Offers?|Choices)$|^(setState|setsWorn|setKnown|setTips|setQuestAt|setTurn|endMarks|pickWait|pickWhen|takeUp|rfWaiting|giveUpCost|dropNote|moveOpen|saveSummary|keepTrue|keeper\w*|openBooks|openRifts|openWishes|openQuest|nameRivals|openStalls|openTale)$/;
+const READS = /(Why|Words|(?<!^give)Word|Line|Cost|Price|Gold|For|On|Offers?|Choices)$|^(setState|setsWorn|setKnown|setTips|setQuestAt|setTurn|endMarks|pickWait|pickWhen|takeUp|rfWaiting|giveUpCost|dropNote|moveOpen|saveSummary|keepTrue|keeper\w*|openBooks|openRifts|openWishes|openQuest|nameRivals|openStalls|openTale|recallSay)$/;
 const views = () => fs.readdirSync(ROOT + '/src/view').filter(f => f.endsWith('.js')).map(f => ['src/view/' + f, fs.readFileSync(ROOT + '/src/view/' + f, 'utf8')]).concat([['src/main.js', fs.readFileSync(ROOT + '/src/main.js', 'utf8')]]);
 const SRC = new Map(), sim = f => { if (!SRC.has(f)){ const p = `${ROOT}/src/sim/${f}`; SRC.set(f, fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null); } return SRC.get(f); };
 const defines = (s, n) => new RegExp(`(function|const|let) ${n}\\b`).test(s || '');
@@ -104,7 +105,7 @@ const defines = (s, n) => new RegExp(`(function|const|let) ${n}\\b`).test(s || '
 export function choices(files){ const out = acts(files);
   for (const [f, s] of files) for (const m of s.matchAll(/import\s*\{([^}]*)\}\s*from\s*'[^']*sim\/([^']*)'/g)) for (const n0 of m[1].split(',')){ const [n, l] = n0.trim().split(/\s+as\s+/); if (!n || out.has(n) || !MORE.test(n) || READS.test(n)) continue;
     if (new RegExp('\\b' + (l || n) + '\\(').test(s) && (sim(m[2]) === null || new RegExp(`(function ${n}\\(|const ${n} = \\(?)g\\b`).test(sim(m[2])))) out.set(n, f); }
-  for (const n of ['buyFor', 'startsFor', 'callSquadBack', 'takeUp']) out.delete(n);      /* reads, and a way back */
+  for (const n of ['buyFor', 'startsFor', 'callSquadBack', 'takeUp', 'recallSay']) out.delete(n);      /* reads, and a way back */
   return out; }
 /* what to write, said whole: whoever adds a button meets this first */
 const HOW = n => `${n} is a choice on a page, and nothing says what the Steward does about it. Add ONE of these rows to STEWARD in ${at}, under its heading:

@@ -78,7 +78,7 @@ export const HANDBOOK = [
     'charter'),
   P('whosecall', 'The Steward\'s call and yours',
     "What the Steward does when you leave it, what he only suggests, and what he never touches.",
-    [['steward', "He does it himself: the next stop, the squads' orders, building, hiring, gear, the forge, buying, and most cards you leave, by the Charter."],
+    [['steward', "He does it himself: the next stop, the squads' orders, building, hiring, gear, the forge, buying, what's met on the road, and most cards you leave, by the Charter."],
      ['charter', "He only suggests: a long journey, guilds to bring, a guild raid, calling the Company home, a hero for the Company, moving the hall."],
      ['heat', "He leaves to you: Heat, a pact, sending a hero away, one-of-a-kind pieces, the guild's name and colours."],
      ['takeBack', "Your own pick always comes before his, and a choice that plays out later can be taken back until it does."]],
