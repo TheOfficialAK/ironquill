@@ -1406,6 +1406,13 @@ export const TOPICS = [
       ['done|How did it go?', 'As it was meant to, for once.'], ['missed|weary|What went wrong?', 'We weren\'t enough for it. Yet.']),
     folk: L('deep|Your people are off to the bad places again, I hear.', 'one|Is it true the whole guild is after {site}? Good.', 'build|Heroes carrying bricks! My children won\'t believe it.', 'rest|Quiet at the guild today. You can hear them snoring from the road.'),
     house: L('deep|Bread for the road, on the end of the table. Take two.', 'one|I\'ll keep supper back until they\'re home from {site}.', 'build|Boots off at the door. There\'s mortar all down the hall.', 'rest|Nobody touches the big pot. It\'s for everyone.', 'done|There\'s cake. Don\'t ask how much.')},
+  /* a recruit tried in the yard before the fee was paid (29 Dec, sim/tryout.js) */
+  {id: 'tryout', feat: ['tryout'], where: 'hall', w: 1.1,
+    live: g => { const T = (g.realm || {}).tryout; if (!T || (g.clock || 0) - T.at > 1800 || (g.clock || 0) < T.at) return null; const f = n => String(n).split(' ')[0]; return {k: T.k, new: f(T.name), old: f(T.who)}; },
+    say: L('Did you see the bout? I got there for the end.', 'won|{new} put {old} on a knee. I spilled my drink.', 'won|wry|Nobody mention the yard to {old} today.', 'lost|calm|{new} kept getting up. I liked that.', 'lost|{old} went easy on nobody. Fair enough.', 'even|They\'d still be at it if nobody had called time.', 'even|wry|{new} and {old} both say they won.', 'I was twice as bad when I tried out.', 'wry|Mine was in the rain. Nobody clapped.'),
+    ex: L(['What did you make of {new}?', 'Quick feet. Bad boots.'], ['won|Is {old} all right?', 'Fine. Quiet, but fine.'], ['lost|Would you have {new} next to you?', 'After a month of drill? Yes.'], ['even|Who had the better of it?', 'The one who sat down second.'], ['How was yours, when you came?', 'I fell over the rail getting in.']),
+    folk: L('I heard the clatter from the road. Trying somebody out, were you?'),
+    house: L('Somebody rake that sand before it\'s all over my floor.', 'There\'s bread for the two who fought. Only the two.')},
   /* monsters at the hall (sim/monraid.js): a dungeon stirring, the horde on its way, and the days after it */
   {id: 'mon_stir', feat: ['iq-m5-432', 'iq-m5-434', 'iq-m5-437'], where: 'hall,town,camp', w: 1.4,
     live: g => { const M = ((g.realm || {}).raids || {}).mon, S = M && M.stir; const P = ((g.realm || {}).raids || {}).plan; if (P && P.mon) return {k: P.co ? 'come' : P.horde.more && day(g) % 2 ? 'many' : 'march', site: P.name.replace(/^The horde from /, '')}; return S ? {k: S.co ? 'come' : (stirNow(g) || {}).squad ? 'sent' : hordeAsk(g) ? 'short' : 'stir', site: S.name || 'that dungeon'} : null; },
@@ -2158,6 +2165,7 @@ const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 
 export const FEATURES = {
   'iq-m5-460': {what: 'somebody in a town near by asks for the guild at a sight: waiting, helped, or beaten back and to try again', topics: ['sight_ask']},
   'iq-m5-463': {what: 'the way in to a quiet moment on the road, and the talk by the water at Gull Rock and the harbour (sim/talklines/enter2.js, enter1.js); and what the Company did about something it met on the road, and what came of it', topics: ['road_word']},
+  tryout: {what: 'a recruit tried in the training yard before the fee is paid: the day after, by who knelt or nobody', topics: ['tryout']},
   'night-orders': {what: 'orders for the night: the squads sent deep, at one dungeon, at the building or kept home to rest and drill, and the days after it went well or badly', topics: ['night_orders']},
   'iq-m5-462': {what: 'how a road scene begins: something heard at a halt, a scout back with word, a chase, going to ground, parting to come from two sides (sim/staging.js SAY); and the way in to a great beast, its trail, the wait, the runner it is after (sim/talklines/enter1.js)', topics: []},
   'iq-m5-454': {what: 'another guild, or squads of ours sent alone, driven off by a great beast', topics: ['beast_held']},
@@ -2352,6 +2360,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
+  tryout: ['won', 'lost', 'even'].map(k => ({k, new: 'Ivo', old: 'Hale'})),
   night_orders: ['deep', 'one', 'build', 'rest', 'done', 'missed'].map(k => ({k, site: 'the Tidewall Forts'})),
   road_word: [{k: 'toll'}, {k: 'poachers'}, {k: 'deserters'}, {k: 'mud'}, {k: 'rivalblock'}],
   beast_held: [{k: 'theirs', beast: 'the Thornback', by: 'The Iron Wolves'}, {k: 'ours', beast: 'Greymaw', by: ''}],

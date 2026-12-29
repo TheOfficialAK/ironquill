@@ -1512,6 +1512,7 @@ export class HallMap {
     for (const [k, w] of this.walkers){ const h = w.staff || w.animal ? null : g.heroes[k]; if (!w.staff && !w.animal && !h) continue;
       w.px = w.x; w.py = w.y; for (const a of ['atk', 'hit', 'cast']) w.anim[a] = Math.max(0, w.anim[a] - dt);
       if ((this.sg || w.barred != null) && siegeWalk(this, w, g, dt)) continue;
+      if (w.yb) continue;      // in a recruit's bout or watching it (view/yardbout.js moves them)
       if (w.glide){ seatStep(w, dt, this.seats); continue; }      // settling onto a seat or getting up (view/seating.js, iq-m5-068)
       if (w.leave) continue;      // setting out together, or just come in (view/leave.js moves them)
       if (w.loftMove && loftStep(w, dt)) continue;      // on the loft's ladder or along its boards (iq-m5-336a)
@@ -2036,6 +2037,7 @@ export class HallMap {
     const nowS = performance.now()/1000; for (const w of heroes) w.hooded = !!(w.job && w.job.wet);      /* (hood up on the watch in the wet, view/world.js unitOver) */
     for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name) || !!(w.staff && w.nameUntil && nowS < w.nameUntil);      // the Company is named over its heads; someone of the Quarter tapped, for a moment (iq-m5-143)
     outTags(this, heroes, w => { const k = callerOf(w); if (!k) return null; w.tag = null; return w.nameTag ? null : k === 'visitor' ? {guild: w.rival, cols: w.banner} : k; });      // who is not of the guild (view/outtags.js)
+    if (this.goer) heroes.push(this.goer.w);      /* (a recruit walking back from the yard, view/yardbout.js) */
     heroes.push(...squiresFor(this, heroes, this.g));      // each hero's squire a step behind (round 6; view only)
     if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }

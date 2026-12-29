@@ -266,7 +266,7 @@ export function tickHall(g, secs, contractHeroes){
   }
   // the tavern brings new faces
   if (roomT(g, 'tavern') > 0){ const every = tavernFx(g.rooms.tavern).every * DAY * (1 - touchK(g, 'recruitSoon'));      // (the tavern's wall of casks)
-    if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = [...(g.recruits || []).filter(p => p.novice), ...freshRecruits(g)]; } }      // a novice of the household who asked to train stays on the list
+    if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = [...(g.recruits || []).filter(p => p.novice || p.wait && (p.wait = false, true)), ...freshRecruits(g)]; } }      // a novice of the household who asked to train stays on the list, and one he had out in the yard waits a round more for his answer (sim/tryout.js)
 }
 
 /* ---------------------------------------------------------------- recruits */
@@ -300,13 +300,15 @@ export function coreRoster(g){ const H = g.heroes || {}, past = pastOldBeds(g), 
   return [...C, ...names.filter(n => !C.has(n)).slice(0, room)]; }
 export function guildLevel(g){ const H = g.heroes || {}; return midLv(coreRoster(g).map(n => H[n])); }
 export const recruitFee = (acumen, lv) => Math.round((150 + acumen*500) * (.3 + .7*powerAt(lv)/720) + lv*4);
+/* what a recruit owns: seeded by who they are, so the kit seen in the yard (sim/tryout.js) is the kit they join in */
+export const recruitKit = (g, p) => starterKit(rng(hashSeed('recruitkit', (g.realm && g.realm.seed) || 0, p.name, p.cls, p.lv || 1)), p.cls, p.lv || 1);
 export function hire(g, i){
   const p = (g.recruits || [])[i]; if (!p) return 'none';
   if (Object.keys(g.heroes).length >= guildBeds(g)) return 'full';
   if (g.gold < p.fee) return 'cost';
   spend(g, p.fee, 'hiring'); g.recruits.splice(i, 1);
   const extra = joinsExtra(g);
-  g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came: {by: 'tavern', at: g.clock || 0}}; if (extra) g.heroes[p.name].extra = true;      // came: how they reached the hall (sim/continuity.js)
+  g.heroes[p.name] = {cls: p.cls, traits: p.traits, acumen: p.acumen, lv: p.lv, xp: 0, perks: [], gear: p.seen ? recruitKit(g, p) : starterKit(rng(hashSeed(g.clock | 0, p.name)), p.cls, p.lv), mood: .1, duty: 'party', hired: dayOf(g), came: {by: 'tavern', at: g.clock || 0}}; if (extra) g.heroes[p.name].extra = true;      // came: how they reached the hall (sim/continuity.js)
   note(g, `${p.name} the ${p.cls} joins the guild.`); return 'ok';
 }
 /* every party needs someone at the front and someone who heals (iq-m5-066: a knight, paladin or berserker; a cleric or

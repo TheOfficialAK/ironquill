@@ -8261,6 +8261,13 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **It never takes the view from him:** it begins only at his tap; any touch ends it where it stands and does nothing else (`press`). Paused it waits; under the screensaver, a watched replay or a party riding out (`ridenote.js rideOn`) it stands aside.
 - **Check:** `tools/police/director457.mjs` and its canary (a director that never holds a view).
 
+## A recruit tried in the yard (29 Dec)
+- **What it is:** WATCH A BOUT by every recruit at the hall. They fight one of ours near their level in the training yard, with the kit and skills they would bring; a healer or a bard stands beside one of ours against two. Practice blades (both sides alike) make it 16 to 40 seconds. Watched, stopped, or skipped to the end; the close says what was seen (standing, struck, took, mended, skills), whose seat they fill, HIRE, MEET another of ours, BACK.
+- **Touches:** nobody's health, gear, XP, mood or gold; the recruit joins in the kit that was seen; a hire nobody watched is as before; the tavern keeps a recruit who is in the yard one round more; a hero in the bout is not called out of the gate till it is over; no bout during a raid or with nobody fit at home, and it says so. The hall's day goes on round it. Recruits in towns cannot be tried (there is no yard there).
+- **Never the same start:** each side one of four beginnings from the seed (in the ring, on the rail, sat on the grass, walking over from the tavern or from what they were at), four greetings, four partings by how it went; marks on any axis of the yard.
+- **Talk:** the two of them, and the hall for a day after (`tryout`, private).
+- **Checks:** `sim:a recruit tried in the yard`, `live:a bout in the living yard`, the canary.
+
 ## Orders for the night (28 Dec)
 - **What it is:** the Guild screen's ORDERS FOR THE NIGHT. One order at a time for three days of the realm (a day away): go deep, clear one dungeon, all hands to the building, rest and drill. Never asked for; with none the guild goes on to the last figure as before.
 - **Who it touches:** squads left to the Steward. One with an order of its own keeps it, the Company, its next stop, the build queue and the hall's defence are never touched, a squad called home for a raid comes home. Dungeons kept back: the story's, a quest's, the proving ones and where the Company is bound.

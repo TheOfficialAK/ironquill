@@ -54,6 +54,7 @@ const OUTCROP = {
   snow: {great: ['fx_tor', 'fx_erratic', 'fx_boulderfield'], mid: ['fx_snowrock', 'fx_boulders', 'fx_snowrock'], small: ['f_rock_snow', 'f_rock_snow', 'fx_snowrock', 'f_rocks'], floor: ['d_snow0', 'd_snow1', 'd_rubble']},
   ash: {great: ['fx_basalt'], mid: ['fx_basalt'], small: ['f_rocks', 'f_rubble', 'f_deadbush'], floor: ['d_ash', 'd_rubble']}};
 export function buildArea(seed, map, land, lay){
+  if (land && land.own) return land.own;      // a bout on the hall's own yard (sim/tryout.js): the ground is there already
   if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
   if (map === 'gullrock') return buildIsle(seed, land);

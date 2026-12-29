@@ -29,7 +29,7 @@ export function talHeals(run){ if (!METER.on || !run.events.length) return; let 
   for (const e of run.events){ if (e.type !== 'heal' || e.src == null || !(e.n > 0)) continue;
     const by = unitOf(run, e.src); if (!heroish(by)) continue; const to = e.id === e.src ? by : unitOf(run, e.id); if (!heroish(to) || to.team !== by.team) continue;
     T = T || run.tal || (run.tal = fresh()); T.h[by.id] = (T.h[by.id] || 0) + e.n; } }
-const unitOf = (run, id) => { for (const h of run.heroes) if (h.id === id) return h; if (run.raid) for (const f of run.foes) if (f.id === id) return f; return null; };
+const unitOf = (run, id) => { for (const h of run.heroes) if (h.id === id) return h; if (run.raid || (run.scene && run.scene.id === 'tryout')) for (const f of run.foes) if (f.id === id) return f; return null; };
 /* a fight begins: the tally as it stood, so the meter reads this fight alone */
 export function talFight(run){ if (!METER.on) return; const T = talOf(run); run.talAt = {d: Object.assign({}, T.d), h: Object.assign({}, T.h), t: Object.assign({}, T.t), s: Object.assign({}, T.s)}; run.talEnd = null; }
 export function talFightEnd(run){ if (METER.on) run.talEnd = run.t; }
