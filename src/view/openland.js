@@ -161,7 +161,7 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
     if (e < .55 + slow(11, wc, wr, .5, s + 380)*.5){ const t = 2.1 - e*1.7 + (vn(wc*2.2, wr*2.2, s + 384) - .5)*1.4 + B*.5; if (h2(X, Y >> 1, s + 385) < .025) return SILT[0]; return SILT[Math.max(0, Math.min(3, Math.floor(t + .6)))]; }
     const D = G.dry, pool = patch(2, wc, wr, .33, s + 386, 17, 9) - (D ? Math.max(0, Math.min(1, (D[2] - Math.hypot(wc - D[0], (wr - D[1])*1.3))/2.5))*.6 : 0);      /* (dry: where a camp was pitched on purpose) */
     if (pool > .715 && e > 2 && !G.calm){ const k = pool - .715; return k < .01 ? PEAT[2] : h2(X >> 2, Y, s + 387) < .05 ? POOL[0] : POOL[k < .045 ? 1 : 2]; }
-    const a0 = G.calm ? .63 : .56; if (a > a0){ const k = (a - a0)*7;      /* (by the meres no black pools and less bare peat: the water is beside it) */ const p = cushion(wc, wr, k, PEAT, X, Y, s + 388, 1.5); if (p >= 0) return h2(X, Y >> 1, s + 390) < .06 ? RUFF[Y & 1 ? 2 : 1] : p; }
+    const a0 = G.calm ? .8 : .56; if (a > a0){ const k = (a - a0)*7;      /* (by the meres no black pools and less bare peat: the water is beside it) */ const p = cushion(wc, wr, k, PEAT, X, Y, s + 388, 1.5); if (p >= 0) return h2(X, Y >> 1, s + 390) < .06 ? RUFF[Y & 1 ? 2 : 1] : p; }
     else if (m === M_SAND) c = mix(col, SILT[2], .7);
     c = moss(c, wc, wr, (patch(4, wc, wr, .24, s + 391, 0, 33) - .52)*3.4, X, Y, s + 392); if (c !== col && m === M_GRASS) return c; }
   if (m === M_SAND) return c;
