@@ -74,5 +74,20 @@ export const PLACES_MORE = {
     use: ['mend', .45, 'the herbs in the iron masks picked over', {folk: true}]},
   px_coldlamp: {g: 'set', foot: [1, 1], turns: 0, cm: [150, 200], front: [0, 'free'], light: {k: 'fire', z: 17, sched: 'dusk'}, zones: Z, exempt: 'the watch\'s lamp by the old fence, stood beside'},
   px_shoeshelf: {g: 'set', foot: [2, 1], turns: 4, cm: [240, 300], front: [0, 'free'], zones: Z, life: {use: 'work', n: 1},
-    use: ['sort', .7, 'a pair found and its tag tied on', {by: 'shoemaker', folk: true}]}
+    use: ['sort', .7, 'a pair found and its tag tied on', {by: 'shoemaker', folk: true}]},
+  /* the sights by the roads (28 Dec): each laid once, in its own place (sim/sightmap.js) */
+  px_maid: {g: 'set', foot: [2, 2], turns: 0, cm: [280, 480], front: [0, 'free'], zones: Z, exempt: 'one of the Nine Maids, stood beside and counted'},
+  px_maidfallen: {g: 'set', foot: [4, 2], turns: 0, cm: [60, 130], front: [0, 'free'], zones: Z, exempt: 'the fallen tenth stone, looked at'},
+  px_maidhollow: {g: 'set', foot: [2, 2], turns: 0, cm: [20, 60], front: [0, 'free'], zones: Z, exempt: 'the way down under the fallen stone, looked into'},
+  px_blackribs: {g: 'set', foot: [8, 4], turns: 0, cm: [360, 520], front: [0, 'free'], zones: Z, exempt: 'the black ship\'s ribs, walked round'},
+  px_blackbow: {g: 'set', foot: [4, 4], turns: 0, cm: [600, 760], front: [0, 'free'], zones: Z, exempt: 'the black ship\'s bow, looked up at'},
+  px_blackhold: {g: 'set', foot: [4, 4], turns: 0, cm: [340, 470], front: [0, 'free'], zones: Z, exempt: 'the black ship\'s hold, looked into'},
+  px_wykestack: {g: 'set', foot: [3, 2], turns: 0, cm: [820, 940], front: [0, 'free'], zones: Z, exempt: 'Wyke Hall\'s chimney stack, a cold hearth looked up'},
+  px_wykestair: {g: 'set', foot: [3, 4], turns: 0, cm: [250, 330], front: [0, 'free'], zones: Z, exempt: 'Wyke Hall\'s stair to nowhere, looked up'},
+  px_wykecellar: {g: 'set', foot: [3, 2], turns: 0, cm: [80, 150], front: [0, 'free'], zones: Z, exempt: 'Wyke Hall\'s cellar doors, looked into'},
+  px_ashmound: {g: 'set', foot: [5, 3], turns: 2, cm: [90, 190], front: [1, 0], zones: Z, exempt: 'one of Ashlow\'s grave mounds, its marker stone read'},
+  px_ashstandard: {g: 'set', foot: [2, 2], turns: 0, cm: [330, 470], front: [0, 'free'], zones: Z, exempt: 'the broken standard on Ashlow field, looked up at'},
+  px_chalkdrop: {g: 'set', foot: [3, 2], turns: 0, cm: [15, 80], front: [0, 'free'], zones: Z, exempt: 'the turf fallen in at the White Horse\'s hoof, looked into'},
+  px_beaconhearth: {g: 'set', foot: [4, 4], turns: 0, cm: [90, 230], front: [0, 'free'], zones: Z, exempt: 'the march\'s old beacon hearth, a signal fire stood back from'},
+  px_beacontrap: {g: 'set', foot: [2, 2], turns: 0, cm: [15, 80], front: [0, 'free'], zones: Z, exempt: 'the beacon\'s cellar steps, looked into'}
 };

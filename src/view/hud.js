@@ -4,7 +4,7 @@ import { ON_BRASS } from '../gfx/iron.js';      // light letters on a brass butt
 import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROES stopped, if it ever does (iq-m5-335c)
 import { wholeSetOf } from './setfx.js';
 import { trophyChestTip } from './trophyplace.js';      // the chest of trophies with no place yet (iq-m5-337b)
-import { sightNow } from '../sim/sights.js';      // a sight on the way (iq-m5-309)
+import { sightNow, sightAhead } from '../sim/sights.js';      // a sight on the way (iq-m5-309)
 import { TAP, swallow } from './tapslop.js';
 import { whole } from '../sim/numfmt.js';
 import { versionPlate } from './update.js';      // the version as a button (iq-m5-241)
@@ -61,7 +61,7 @@ import { exprOfMood } from './bustrig.js';
 import { affixText, UNIQUE, score, sellPrice, salvageYield, MATERIALS, canUse, powerLine } from '../sim/items.js';
 import { sell, salvage, toggleLock, equip as equipFrom, bestFor } from '../sim/guild.js';
 import { figureStill } from './rig.js';      // (the hero page's figure as the world draws it, iq-m5-137)
-import { TRAITS, SCARS, DRILL, traitsOf, moodWord, bondWord, pairKey, fullName } from '../sim/people.js';
+import { TRAITS, SCARS, DRILL, traitsOf, moodWord, fullName } from '../sim/people.js';
 import { ROOMS, ROOM_ORDER, OBJECTIVES, PERKS, objectiveProgress, projectCost, canAfford, startProject, buildSpeed, clockText, dayOf, rosterCap, guildBeds, LODGINGS, BEDS, tierOpen, tierRank, stashCap, hire, injured, DAY, maxTier, VAULT_LV, VAULT_DEF, forgeFx } from '../sim/hall.js';
 import { wreckLine, lootOf } from '../sim/wreck.js';
 import { billLine, payMasons, lootLine, lowLine, lowDays, lossWords, costWords } from '../sim/lostraid.js';      // a hall raid lost to monsters
@@ -73,7 +73,7 @@ import { fixSteward, stewardPlan, weekBooks, onRetainer, MAT_PRICE, matPrice, bu
 import { buildQueueSheet, queuePlate } from './buildqsheet.js';
 import { buildGroups, buildHead } from './buildlists.js';      // BUILD made clear (iq-m5-334w)      // the player's build queue (iq-m5-144, point 15)
 import { beyondSheet, feedWatchRow } from './beyondsheet.js';
-import { nextStopTab } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
+import { nextStopTab, previewSoon } from './nextstop.js';      // NEXT STOP in the list sheets' shared pattern (iq-m5-334n)
 import { huntsSheet, huntsChip } from './huntsheet.js'; import { bossFights } from '../sim/hunts.js';      // the HUNTS board and the fights to watch again (iq-m5-330)      // WATCH AGAIN, the older happenings beyond the dungeon (iq-m5-192)
 import { beastAskCard, beastAskGeom } from './beastcard.js';
 import { warHud, marchCard } from './warhud.js';
@@ -88,7 +88,6 @@ import { housesHead, houseNext } from './guildlists.js';      // NOBLE HOUSES in
 import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
-import { bondsSheet } from './bondsheet.js';
 import { learnWaits, learnAt } from '../sim/learner.js'; import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, learnLine, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
@@ -96,11 +95,12 @@ import { questSetAt } from '../sim/sets.js';
 import { calendarSheet } from './calendarsheet.js';      /* the calendar (M6.4) */      /* guild raids (M6.5) */
 import { raidOf, graidOpen } from '../sim/guildraid.js';
 import { useLines, LOW } from '../sim/itemuse.js';
-import { rideWords } from './companyfile.js';      // items made to matter (iq-m5-333)      /* THE GUILD'S BONDS (iq-m5-292) */
+import { rideWords } from './companyfile.js';      // items made to matter (iq-m5-333)
 import { householdTab, householdPop, packBlocks, packPop } from './householdsheet.js';
 import { rejoinOf, rejoinLine, rejoinPt } from '../sim/rejoin.js';
 import { loanOf, loanAt, loanLine } from '../sim/loans.js';
 import { canCaptain, ledBy } from '../sim/muster.js';
+import { sceneTitle } from '../sim/scene.js';
 import { partyAt } from '../sim/trip.js';      // the Company's leg, for the mount's words (iq-m5-324a)      // a squad's captain marked (iq-m5-324a)
 import { settingsOf, setSetting, SAVER_AFTER, PHONE_LOCK, SMOOTH, QUALITY_SET, METER_SET, TOWN_VIEW, TOWN_CROWD, isPhone, SOUND_SWITCH } from './saver.js';
 import { VOLUME } from '../audio/engine.js';      // a volume's three steps (iq-m5-283)
@@ -132,7 +132,7 @@ import { SETS, SET_IDS } from '../sim/setdata.js';      // item sets (iq-m5-217)
 import { FAMILIES, ROLES, familyProgress, fixMonsters, monName, BEST_CHAMPS, BEST_DONE, namedPower, namedPay, AGAIN, bossSpec, FRAME_MOVES, KIND_FRAME, SIGS, LT_MOVES } from '../sim/monsters.js';
 import { fixRelics, RELICS, podiums, holders, toggleShown } from '../sim/relics.js';
 import { drawRelic } from './relicart.js';
-import { WEATHER_NAME, pickWait, pickWhen, readyFor, changeDest, changeWhy, pickNow } from '../sim/trip.js';
+import { WEATHER_NAME, pickWait, pickWhen, readyFor, changeDest, changeWhy, pickNow, goName } from '../sim/trip.js';
 import { questsSheet, questCard } from './questsheet.js';
 import { questTitle, questAsk, chooseFork } from '../sim/questlog.js';
 import { questsMode, lifeNow, companyHere } from '../sim/life.js';
@@ -213,7 +213,7 @@ import { bannerSheet } from './bannersheet.js';      // the guild's banner desig
 import { flagAt } from './bannerart.js';
 import { guildCols, heraldryOf, finishOf, FINISH_ORDER, FINISH_ROOMS, finishOn, whyNotFinish, buyFinish, finishCost, lowerA } from '../sim/livery.js';
 import { standingAt, feastAt, feastNext, feastName, feastFor, BUILDINGS } from '../sim/places.js';
-import { upAgain, stewardFeast, stewardPreview, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
+import { upAgain, stewardFeast, isStop, placePt, easyRun, saveForCompany } from '../sim/company.js';
 import { wornLine, gearHold, readyWord, heldByGear } from '../sim/wear.js';      // worn gear being mended (iq-m5-067j)
 import { heardLegends, legendLine } from '../sim/legends.js';
 import { drawTipCard } from './tipcard.js';
@@ -221,7 +221,7 @@ import { effectsOf, drawFx, FX_SIZE, fxListTip, FX_TIPS } from './heroeffects.js
 import { OBJ_TIPS, COMM_TIPS } from './objtips.js';
 addTips(FX_TIPS); addTips(OBJ_TIPS); addTips(COMM_TIPS);      /* every effect on the party panel its tip (fx:<kind>) */
 import { drawCardOpen, cardRows, RAMP, drawFrame } from './itemcard.js';
-import { readFor, MAIN_WORD, pctWord, swornOf, bestForAll, levelFor } from '../sim/itemread.js';
+import { readFor, MAIN_WORD, pctWord, bestForAll, levelFor } from '../sim/itemread.js';
 import { gearVerdict, gainWord } from '../sim/verdict.js';
 import { shopRow, rowVerdict } from './shoprow.js';      // one row a piece in a shop, with its verdict (14 Dec)      // one verdict for a piece (the owner, 14 Dec)
 import { heroTab, makeTab, rfBlocks, orderBlocks } from './forgehelp.js';      /* the forge from a hero's needs (442) */
@@ -337,7 +337,7 @@ const INSTINCTS = {      // the calling's own moves, always used, never chosen (
 };
 const mmss = t => { const m = Math.floor(t / 60), s = Math.floor(t % 60); return `${m}:${String(s).padStart(2, '0')}`; };
 
-const MAPS = new Set(['realm', 'hallmap', 'town', 'camp', 'bivouac']);
+const MAPS = new Set(['realm', 'hallmap', 'town', 'camp', 'bivouac', 'road']);
 const isSheet = m => !!m && !MAPS.has(m.k);
 /* pieces joined with dots, a new line only between pieces (never a dot left dangling at a line's end) */
 const packLine = (parts, w) => { const out = []; let cur = ''; for (const p of parts.filter(Boolean)){ const t = cur ? cur + '  ·  ' + p : p; if (!cur || textWidth(t) <= w) cur = t; else { out.push(cur); cur = p; } } if (cur) out.push(cur); return out.flatMap(l => wrap(l, w)); };
@@ -363,7 +363,7 @@ function raiseNow(G){ if (G.project) return null; const opt = {materials: G.char
    rival's request still open, the rival guild it names, a dungeon, a town, one of the guild's heroes, else the quest book
    for a quest or a tale, NOTICES for an urgent notice. null when it names nothing that has a sheet. View only */
 const FEED_SUBJ = new WeakMap();
-function feedSubject(G, f){ if (!f || f.replay != null || f.war != null || f.bout != null) return null; if (f.raids) return {k: 'raids', tip: 'warRaids'}; if (f.room != null) return {k: 'waitroom', pop: {k: 'call', key: 'room:' + f.room}, tip: 'waitingRoom'}; if (f.call) return {k: 'waitroom', tip: 'waitingRoom'};      /* (straight to the listing it names: no dead end, the owner, 14 Dec) */      /* (other guilds' calls in one place, iq-m5-337a) */ if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
+function feedSubject(G, f){ if (!f || f.replay != null || f.war != null || f.bout != null) return null; if (f.sight) return {k: 'group', unit: {k: 'sight', id: f.sight}, back: 'realm', tip: 'sights'}; if (f.raids) return {k: 'raids', tip: 'warRaids'}; if (f.room != null) return {k: 'waitroom', pop: {k: 'call', key: 'room:' + f.room}, tip: 'waitingRoom'}; if (f.call) return {k: 'waitroom', tip: 'waitingRoom'};      /* (straight to the listing it names: no dead end, the owner, 14 Dec) */      /* (other guilds' calls in one place, iq-m5-337a) */ if (FEED_SUBJ.has(f)) return FEED_SUBJ.get(f);
   if (f.card != null){ const c = {k: 'runcard', id: f.card, tip: 'runCard'}; FEED_SUBJ.set(f, c); return c; }      // a squad's, a lent hero's or a Party Finder run's card (iq-m5-290)
   const t = String(f.text || ''), R = G.realm, has = n => n && n.length > 3 && t.includes(String(n).replace(/^The /, '')); let s = null;
   if (R.request && /asks a favour|request/i.test(t) && has(R.request.name)) s = {k: 'request', tip: 'request'};
@@ -380,7 +380,7 @@ const FEED_LIVE = (G, s) => s && (s.k === 'runcard' ? !!runById(G, s.id) : s.k =
 export function coWhere(G){ const T = G.realm && G.realm.trip; if (!T || (T.phase === 'home' && (T.place || 'hall') === 'hall')) return 'at the hall';
   if (T.phase === 'out' || T.phase === 'back'){ const SN = sightNow(G); if (SN) return `stopped at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`; }      // (a sight on the way, iq-m5-309)
   if (T.waits) return `at camp by the mouth of ${(siteById(T.site) || {}).name || 'a dungeon'}`;
-  if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? placeName(T.dest) : (siteById(T.site) || {}).name || 'a dungeon'}`;
+  if (T.phase === 'out' || T.phase === 'back') return `on the road to ${T.kind === 'move' ? goName(T.dest, sightAhead(T)) : (siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'delve') return `in ${(siteById(T.site) || {}).name || 'a dungeon'}`;
   if (T.phase === 'epic') return `on ${(EPICS[T.epic] || {}).name || 'an epic journey'}`;      // (iq-m5-187)
   return placeById(T.place) ? `in ${placeName(T.place)}` : String(T.place).startsWith('camp:') ? `at ${placeName(T.place)}` : `at camp by ${(siteById(T.place) || {}).name || 'a dungeon'}`; }
@@ -528,7 +528,7 @@ export class Hud {
   goWait(w){ if (WAIT_KINDS[w.id].seen) markSeen(w.keys || [w.key]); this._w = null;
     if (w.act === 'haul'){ this.modal = null; return; }
     if (w.act === 'beyond'){ if (!(this.onWatchBeyond && this.onWatchBeyond(w.be))) (this.beyondSeen || (this.beyondSeen = new Set())).add(w.be.id); return; }
-    const back = this.sceneKey(), cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac'].includes(cur.k) ? cur : null;
+    const back = this.sceneKey(), cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac', 'road'].includes(cur.k) ? cur : null;
     this.open(Object.assign({}, w.open, sheet ? {prev: sheet} : !w.open.back && back ? {back} : {})); }
   /* the line a tab's card leads with: a gold strip with what waits, in full, and its button at the right. Returns its
      height (0 when nothing waits); measure: false to draw. The button's hit carries go: the sheet it opens */
@@ -546,7 +546,7 @@ export class Hud {
     const m = id === 'vault' ? {k: 'vault'} : id === 'forge' && (G.rooms.forge || 0) ? {k: 'forge'} : ROOMS[id] ? {k: 'room', id} : id === 'great' ? {k: 'build'} : id === 'lodge' ? {k: 'household'} : id === 'gatelodge' ? {k: 'gate'} : null;
     if (!m) return false; this.open(Object.assign(m, {back: 'hallmap'})); return true; }
   /* the gold in the strip, on every screen: the ledger, over whatever sheet is open (F1) */
-  openLedger(){ const cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac'].includes(cur.k) ? cur : null;
+  openLedger(){ const cur = this.modal, sheet = cur && !['hallmap', 'realm', 'town', 'camp', 'bivouac', 'road'].includes(cur.k) ? cur : null;
     if (sheet && sheet.k === 'ledger') return; const back = this.sceneKey(); this.open(Object.assign({k: 'ledger'}, sheet ? {prev: sheet} : back ? {back} : {})); }
   /* where a sheet goes back to when it closes without a sheet under it: the scene it was opened from. A sheet opened in a
      town goes back to that town (iq-m5-136, the user's point 23: closing a place's sheet in another town sent the view to
@@ -564,6 +564,7 @@ export class Hud {
   get inCamp(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp' || m.back === 'camp') return true; return false; }
   /* that camp is the ground outside Highmoor, before or after the Ashfall War (view/warcamp.js, iq-m5-450) */
   get campWar(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'camp'){ this._campWar = !!m.war; break; } return !!this._campWar && this.inCamp; }
+  get inRoad(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'road' || m.back === 'road') return true; return false; }      // on the road with the Company (view/roadwalk.js)
   get inBivouac(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'bivouac' || m.back === 'bivouac') return true; return false; }      // the Company's camp, watched (view/campwatch.js)
   /* true while the realm map, or a sheet opened from it, is showing */
   get inRealm(){ for (let m = this.modal; m; m = m.prev) if (m.k === 'realm' || m.back === 'realm') return true; return false; }
@@ -655,7 +656,7 @@ export class Hud {
      bubble, tag or plate of the world is drawn into one (view/world.js drawLabels reads them as its avoid the next frame;
      tools/uiaudit.cjs fails one that is). Nothing while a sheet covers the scene */
   reserveOf(W, H, top){
-    const m = this.modal; if (this.catchUp || (m && !['realm', 'hallmap', 'town', 'camp', 'bivouac'].includes(m.k) && this.mode !== 'run' && this.mode !== 'scene')) return null;
+    const m = this.modal; if (this.catchUp || (m && !['realm', 'hallmap', 'town', 'camp', 'bivouac', 'road'].includes(m.k) && this.mode !== 'run' && this.mode !== 'scene')) return null;
     if (this.mode === 'run' && m) return null;
     const R = [{n: 'the status strip', x: 0, y: 0, w: W, h: (top || 0) + (this.stripH || STRIP_H)}];
     if (this._navOn && this.navY != null) R.push({n: 'the tab bar', x: 0, y: this.navY, w: W, h: H - this.navY});
@@ -693,11 +694,11 @@ export class Hud {
   /* where the Company is bound now; next: the stop after it (the next-stop line glides there, iq-m5-383) */
   companyDest(next){ const G = this.guild, T = G && G.realm && G.realm.trip; if (!T) return null;
     if (!next || T.phase === 'home' || T.phase === 'delve' || T.phase === 'epic'){ if (T.phase === 'out') return T.kind === 'move' ? T.dest : T.site; if (T.phase === 'back') return T.dest || T.place || 'hall'; }
-    const N = nextStop(G); if (N && N.place) return N.place; try { const P = stewardPreview(G); return P && !P.stay ? P.place : null; } catch (e) { return null; } }
+    const N = nextStop(G); if (N && N.place) return N.place; try { const P = previewSoon(G); return P && !P.stay ? P.place : null; } catch (e) { return null; } }
   /* (iq-m5-296, the user, 16 Nov: "if quests need me to go a place... i should be able to tap to bring me there so i can ask my guys
      to go there. not pan and hunt the entire map myself") the map glides to a place or a dungeon and its sheet opens, with
      COMPANY: GO HERE NEXT on it */
-  showPlace(id){ if (!id || id === 'hall'){ this.open({k: 'hallmap'}); return; } const p = placePt(id); if (!p) return;
+  showPlace(id){ if (Array.isArray(id)){ this.glideTo(id); return; } if (!id || id === 'hall'){ this.open({k: 'hallmap'}); return; } const p = placePt(id); if (!p) return;
     this.follow = null; this.followSquad = null; this.open({k: 'realm'}); if (this.onRealmPoint) this.onRealmPoint(p);
     this.open(placeById(id) ? {k: 'place', id, back: 'realm'} : {k: 'site', id, back: 'realm'}); }
   /* a SHOW ON MAP button as a block of a paged sheet */
@@ -738,11 +739,14 @@ export class Hud {
     if (this.mode === 'scene' && this.sceneRun){ this.sceneHud(g, this.sceneRun, W, H, top); this.sceneFadeOver(g, W, H, this.sceneRun); return; }
     // a sheet over a map (the town, the realm, the hall, the forward camp): the map stays behind it, the strip on top
     const sheetOver = (place) => { const navY = H - 40 - (this.bottom || 0); this.drawNav(g, W, H, navY); this.drawModal(g, run, W, H, top + 4 + (this.stripH || STRIP_H), navY); this.hits.push(...this.navHits);
-      statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? (this.campWar ? 'warGround' : 'forwardCamp') : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
+      statusStrip(this, g, W, top, {place, cloud, tip: this.mode === 'town' ? 'place:' + this.townPlace : this.mode === 'camp' ? (this.campWar ? 'warGround' : 'forwardCamp') : this.mode === 'bivouac' ? 'companyCamp' : this.mode === 'road' ? 'companyRoad' : this.mode === 'realm' ? 'region:' + (this.realmPlace || 'vellmarch') : 'hall'}); this.drawNote(g, W, navY); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H); };
     if (this.mode === 'town'){
       if (this.modal.k === 'town') return this.townHud(g, W, H, top, cloud);
       return sheetOver((placeById(this.townPlace) || placeById('town')).name);
     }
+    if (this.mode === 'road'){ if (!this.modal) return;
+      if (this.modal.k === 'road') return this.roadHud(g, W, H, top, cloud);
+      return sheetOver(this.roadTitle()); }
     if (this.mode === 'bivouac'){
       if (this.modal.k === 'bivouac') return this.bivouacHud(g, W, H, top, cloud);
       return sheetOver(this.bivouacTitle());
@@ -933,7 +937,7 @@ export class Hud {
     this.open(Object.assign(n === 'guild' ? {k: 'guild'} : {k: 'roster'}, back ? {back} : {}));
   }
   /* the scene on screen behind any sheet: 'hallmap', 'realm', 'town', 'camp', 'bivouac', or null in the dungeon */
-  sceneKey(){ return {hall: 'hallmap', realm: 'realm', town: 'town', camp: 'camp', bivouac: 'bivouac'}[this.mode] || null; }
+  sceneKey(){ return {hall: 'hallmap', realm: 'realm', town: 'town', camp: 'camp', bivouac: 'bivouac', road: 'road'}[this.mode] || null; }
   /* COMPANY (iq-m5-172, A1: it replaces ADVENTURE and FIND THE COMPANY): the Company where it is. The dungeon while a
      contract plays; its town or forward camp while it stays in one; else the realm map, easing back to its usual zoom and
      gliding to the Company (following it on the road), with the Company's card */
@@ -943,7 +947,10 @@ export class Hud {
     const P = G ? companyPlace(G) : null;
     if (P && P !== 'hall' && isSettlement(P)){ this.open({k: 'town', place: P}); this.onCompanyTown && this.onCompanyTown(P); return; }      // (iq-m5-275) the camera brought to the Company in its town
     if (P && String(P).startsWith('camp:') && theCamp(G)) return this.open({k: 'camp'});
+    if (this.onRoad()) return this.open({k: 'road'});      // (on the road on foot or by coach: with them, 28 Dec; by night their camp)
+    if (G && campWatch(G)) return this.open({k: 'bivouac'});
     this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }
+  onRoad(){ const G = this.guild, T = G && G.realm && G.realm.trip, A = T && (T.phase === 'out' || T.phase === 'back') ? partyAt(G) : null; return !!A && (A.mode === 'foot' || A.mode === 'coach'); }
   /* the hall view: the map fills the screen; a slim card on top, room plates to tap, the tabs below */
   hallHud(g, run, W, H, top, cloud){
     const G = this.guild, P = G.project, navY = H - 40 - (this.bottom || 0), w = W - 96;      /* (the card narrowed for the speed box at its right, as the realm's: iq-m5-290, the user, 14 Nov) */
@@ -1475,14 +1482,13 @@ export class Hud {
         if (L.length) blocks.push({h: Math.max(18, L.length*10 + 6, have < seats ? this.thumb(0) + 2 : 0), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 2 + i*10, have < seats ? CREAM : FAINT)); this.tipHit(x + 8, by, w - 30 - aw, L.length*10 + 2, 'seats');
           if (have < seats){ chip(this, g, x + w - 10 - aw, by + 1, 'ADD', () => this.open({k: 'company', back: 'roster', swap: '+', prev: m})); this.withTip('seats'); this.tallLast(); } }}); } }      /* (a thumb's tap, iq-m5-333) */
     crumb('SQUADS');
-    /* SQUADS: the heading with MUSTER and BONDS on its line (iq-m5-333), then one line a squad (a tap its card, FOLLOW at
+    /* SQUADS: the heading with MUSTER on its line (iq-m5-333), then one line a squad (a tap its card, FOLLOW at
        its right); under READY or HURT the squads' heroes who match are listed under their squad's line */
-    { const sub = sq.length ? `${sq.length}, room for ${squadCap(G)}` : `none yet, room for ${squadCap(G)}`, mw = textWidth('MUSTER') + 12, bw0 = textWidth('BONDS') + 12;
+    { const sub = sq.length ? `${sq.length}, room for ${squadCap(G)}` : `none yet, room for ${squadCap(G)}`, mw = textWidth('MUSTER') + 12;
       blocks.push({h: 22, title: true, draw: by => {
-        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - bw0 - 12){ T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT); this.tipHit(x + 14 + textWidth('SQUADS'), by + 2, textWidth(sub) + 4, 14, 'squadRoom'); }      /* how many squads, and the room the barracks and captains give (iq-m5-334u) */
-        const bx = x + w - 10 - bw0, mx = bx - 6 - mw;
+        this.tipT(g, 'SQUADS', x + 10, by + 6, GOLD, 'left', 'squads'); if (textWidth('SQUADS') + 6 + textWidth(sub) <= w - 20 - mw - 6){ T(g, sub, x + 16 + textWidth('SQUADS'), by + 6, FAINT); this.tipHit(x + 14 + textWidth('SQUADS'), by + 2, textWidth(sub) + 4, 14, 'squadRoom'); }      /* how many squads, and the room the barracks and captains give (iq-m5-334u) */
+        const mx = x + w - 10 - mw;
         chip(this, g, mx, by + 2, 'MUSTER', () => this.open({k: 'muster', prev: this.modal})); this.withTip('muster'); this.tallLast();
-        chip(this, g, bx, by + 2, 'BONDS', () => this.open({k: 'bonds', prev: this.modal})); this.withTip('bondsSheet'); this.tallLast();      // every bond in the guild (iq-m5-292, view/bondsheet.js)
         g.fillStyle = '#3a404c'; g.fillRect(x + 10, by + 19, w - 20, 1); }}); }
     if (!sq.length) blocks.push(this.tb(g, `Heroes beyond the Company form squads of 3 to ${squadSize(G)} and take their own contracts.`, x + 10, w - 20, FAINT, 4));      /* (squads grow with rank, sim/squads.js squadSize) */
     if (sq.length < squadCap(G)){ const nw = newSquadWhy(G); if (nw) blocks.push(this.tb(g, nw, x + 10, w - 20, FAINT, 4, 'squadRoom')); }      /* (room for more squads, and why none forms yet: the owner, 14 Dec) */
@@ -1508,7 +1514,7 @@ export class Hud {
     { const key = 'roster_' + flt; crumb('laying out the pages'); const SB = stickTitles(blocks); crumb('drawing the page'); this.pagedBlocks(g, key, SB, x, ly, w, y + h - 8); crumb('done'); }
     this.hits.push({x, y, w, h, fn: () => {}});
   }
-  /* a hero of the guild: level, job and where they are, traits and what they mean, mood, bonds and gear */
+  /* a hero of the guild: level, job and where they are, traits and what they mean, mood and gear */
   /* a hero as they are now, for their page and their card (iq-m5-405; the card iq-m5-424): the live hero of a contract under
      way (hr), the record merged with it (hv), the plain words of where they are, whether they are ready and their mood
      (segs: text, colour, tip, tap), and their numbers (cells) */
@@ -1676,12 +1682,6 @@ export class Hud {
         B.push({h: L.length*10 + 3, draw: by => { L.forEach((l, i) => { if (i) T(g, l, x + 10, by + i*10, FAINT); else { const nw = T(g, name + ':', x + 10, by, CREAM); T(g, l.slice(name.length + 1), x + 10 + nw, by, FAINT); } });
           if (rt) T(g, rt, x + w - 10, by, left > 0 ? DIM : GREEN, 'right'); this.tipHit(x + 8, by - 2, w - 16, L.length*10 + 2, 'instincts'); }}); } } }
     B.push(...this.skillBlocks(g, hr ? Object.assign({name: n}, hv) : hh, x, w, m, hr ? (hr.skills || []) : null, fitO));
-    { const bonds = Object.entries(hr ? Object.assign({}, G.bonds, run.bonds) : G.bonds || {}).filter(([k]) => k.split('|').includes(n) && G.heroes[k.split('|').find(z => z !== n)]).sort((a, b) => b[1] - a[1]).slice(0, 4), sw = textWidth('SEE ALL') + 12;      // a tap: THE GUILD'S BONDS filtered to this hero (iq-m5-292)
-      const L = wrap(bonds.length ? `Close to: ${bonds.map(([k, v]) => `${k.split('|').find(z => z !== n)} (${bondWord(v).toLowerCase()})`).join(', ')}.` : 'Neutral with everyone so far.', w - 34 - sw - textWidth('BONDS') - 6);
-      B.push({h: Math.max(24, L.length*10 + 6), draw: by => { const lw = this.tipT(g, 'BONDS', x + 10, by + 2, DIM, 'left', 'bonds'); L.forEach((l, i) => T(g, l, x + 16 + lw, by + 2 + i*10, FAINT)); this.tipHit(x + 14 + lw, by, w - 34 - sw - lw, L.length*10 + 2, 'bonds');
-        chip(this, g, x + w - 10 - sw, by + 2, 'SEE ALL', () => this.open({k: 'bonds', hero: n, prev: m})); this.withTip('bondsFilter'); this.tallLast(); }}); }      /* (a thumb's tap, iq-m5-290: 38 CSS px) */
-    { const sworn = Object.values(gear).some(it => it && (it.affixes || []).some(a => a.st === 'sworn'));      // a sworn friend affix: who it fights for (iq-m5-170)
-      if (sworn){ const sw = swornOf(G, n); B.push(this.tb(g, sw.length ? `Sworn friend: ${n}'s gear strikes harder beside ${sw.length > 1 ? sw.slice(0, -1).join(', ') + ' or ' + sw[sw.length - 1] : sw[0]}.` : `Sworn friend: ${n} has no close friend yet for the gear to fight beside.`, x + 10, w - 20, FAINT, 4, 'swornWho')); } }
     // more to do in every place, the second batch (iq-m5-047): the hero's local names, friends in the towns, a colt, a ship
     { const E = epithetsOf(hh); if (E.length) B.push(this.tb(g, `Known as ${E.map(e => `${withEpithet(n, e.form)} in ${(placeById(e.place) || {name: 'a place now gone'}).name}`).join('; ')}.`, x + 10, w - 20, GOLD, 4, 'epithet')); }
     { const R = recordSeen(G, n); if (R && R.bouts) B.push(this.tb(g, `In the Guild Tourney: ${R.won} of ${R.bouts} bout${R.bouts === 1 ? '' : 's'} won${R.cups ? `, ${R.cups} cup${R.cups === 1 ? '' : 's'}` : ''}.`, x + 10, w - 20, R.cups ? GOLD : CREAM, 4, 'tourney')); }      // the hero's own tourney record (iq-m5-403), as it stood before the day until the day's show is over (15 Dec)
@@ -2145,13 +2145,12 @@ export class Hud {
       const it = this.sel ? hr.gear[this.sel] : null;
       if (it) ey = itemLines(g, it, x + 10, ey, w - 20, null, this, hr);
       else { T(g, 'Tap a slot to see the item.', x + 10, ey, FAINT); ey += 14; }
-      // who they are: traits (tap one to read it), mood and bonds
+      // who they are: traits (tap one to read it), mood
       { let tx = x + 10; this.tipT(g, 'TRAITS', tx, ey, FAINT, 'left', 'traits'); tx += 42;
         for (const t of traitsOf(hr)){ const nm = TRAITS[t][0] + (SCARS[t] && (hr.scarCare || {})[t] ? ' (tended)' : ''), tw = textWidth(nm); T(g, nm, tx, ey, GOLD); this.tipHit(tx - 2, ey - 3, tw + 4, 12, (SCARS[t] ? 'scar:' : 'trait:') + t); tx += tw + 10; }
         ey += 11; this.tipT(g, 'MOOD', x + 10, ey, FAINT, 'left', 'mood'); T(g, moodWord(hr.mood || 0), x + 52, ey, (hr.mood || 0) < -.2 ? '#ffb070' : (hr.mood || 0) > .2 ? GREEN : CREAM); ey += 11;
         if (hr.stress != null){ stressBar(this, g, x + 10, ey - 1, w - 20, hr.stress, hr.shaken ? 'shaken' : hr.virtue ? 'virtue:' + hr.virtue : null); ey += 12; }      // (sim/stress.js, iq-m5-190)
-        const others = run.heroes.filter(o => o !== hr).map(o => [o.name, (run.bonds || {})[pairKey(hr.name, o.name)] || 0]).sort((a, b) => b[1] - a[1]);
-        this.tipT(g, 'BONDS', x + 10, ey, FAINT, 'left', 'bonds'); const bl = wrap(others.map(([n, v]) => `${n} ${bondWord(v).toLowerCase()}`).join(' · '), w - 62); bl.forEach((l, i) => T(g, l, x + 52, ey + i*10, DIM)); ey += 5 + bl.length*10; }
+        ey += 5; }
       // the calling's own moves, then the hero's skills: the four carried in the fight with their cooldowns, the rest as
       // tiles (iq-m5-071, the user, 2 Nov: the skills on the hero page itself, not only on the guild's page)
       const B = [], gh = (this.guild && this.guild.heroes || {})[hr.name], sh = gh ? Object.assign({name: hr.name}, gh) : hr;
@@ -2197,7 +2196,6 @@ export class Hud {
     } else if (m.k === 'stirsquad'){ stirSheet(this, g, x, y, w, h);
     } else if (m.k === 'graid'){ graidSheet(this, g, x, y, w, h);      // a guild raid of three parties (M6.5, view/graidsheet.js)
     } else if (m.k === 'bring'){ bringSheet(this, g, x, y, w, h);      // who goes in beside the Company (438, view/bringsheet.js)
-    } else if (m.k === 'bonds'){ bondsSheet(this, g, x, y, w, h);      // THE GUILD'S BONDS (iq-m5-292, view/bondsheet.js)
     } else if (m.k === 'vault'){
       this.vaultSheet(g, x, y, w, h, closeBtn, para);
     } else if (m.k === 'forge'){
@@ -2642,6 +2640,17 @@ export class Hud {
     this.drawNote(g, W, navY - 26);
     if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
   }
+  /* with the Company on the road (view/roadwalk.js draws it): the strip, where they are bound and what is going on, the speed */
+  roadTitle(){ const T = this.guild && this.guild.realm.trip; return T && T.phase === 'back' ? 'On the road home' : 'On the road'; }
+  roadHud(g, W, H, top, cloud){
+    const navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88, y0 = statusStrip(this, g, W, top, {place: this.roadTitle(), cloud, tip: 'companyRoad'}) + 3, rows = [], add = (t, col) => { for (const l of wrap(t, cw - 16)) rows.push([l, col]); };
+    if (this.roadNow) add(sceneTitle(this.roadNow.scene.o.id), GOLD); const [line, prog] = this.partyLine(); add(line.replace(/^The Company is on the road to (the )?/, (m, t) => 'To ' + (t || '')), CREAM);
+    const ph = 8 + rows.length*10 + 2 + (prog != null ? 5 : 0); panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
+    if (prog != null){ g.fillStyle = '#0a0b0e'; g.fillRect(12, y0 + ph - 7, cw - 16, 3); g.fillStyle = GOLD; g.fillRect(12, y0 + ph - 7, Math.round((cw - 16)*Math.max(0, Math.min(1, prog))), 3); }
+    this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyRoad'); this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = navY - 26;
+    nine(g, 'plate', 12, navY - 22, 88, 16, 4); T(g, 'BACK TO MAP', 56, navY - 17, GOLD, 'center'); this.hits.push({x: 8, y: navY - 28, w: 96, h: 26, fn: () => { this.open({k: 'realm', co: true}); this.onCompanyMap && this.onCompanyMap(); }});
+    this.questsPlate(g, navY, 'road'); this.drawNav(g, W, H, navY); this.hits.push(...this.navHits); this.drawNote(g, W, navY - 26); if (cloud && cloud.overlay) this.cloudOverlay(g, cloud.overlay, W, H);
+  }
   /* the forward camp's name for the strip */
   campTitle(){ if (this.campWar) return 'Outside Highmoor'; const C = theCamp(this.guild); return C ? `Camp at ${placeName(C.place)}` : 'The forward camp'; }
   warCampHud(g, W, H, top, cloud){
@@ -3002,8 +3011,8 @@ export class Hud {
     const h0 = this.hits.length; chip(this, g, bw - 4 - cw, top + 7, 'CANCEL', () => { this.choosing = null; C.m.tab = 'next'; this.open(C.m); }); this.withTip('pickOnMap'); this.tallLast();
     const z = this.hits.splice(h0); this.hits.unshift(...z, {x: 4, y: top, w: bw, h: bot - top, fn: () => {}, bg: true}); }
   nextStopText(){
-    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.${easyRun(G, N.place) ? ' An easy run for them: little to learn there.' : ''}`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
-    const P = stewardPreview(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
+    const G = this.guild, N = nextStop(G); if (N){ const w = pickWhen(G), qt = questTitle(G, N.quest); return {text: `Next stop: ${N.sight ? goName(N.place, N.sight).replace(/^the /, 'The ') : placeName(N.place)}${qt ? ` for "${qt}"` : ''} (your pick)${w ? `, ${w}` : ''}.${easyRun(G, N.place) ? ' An easy run for them: little to learn there.' : ''}`, mine: true, tip: qt ? 'quests' : null}; }      // when it goes, said where the player looks (iq-m5-062); the quest it goes for (iq-m5-064)
+    const P = previewSoon(G); if (!P) return {text: 'Next stop: the Steward will choose once a contract fits.', mine: false};
     { const T1 = G.realm.trip; if (T1 && T1.phase === 'delve' && P.place === T1.site) return {text: 'Next stop: the Steward chooses when this contract ends.', mine: false, tip: 'nextStop'}; }      // (iq-m5-286: never the dungeon the Company is already in)
     const tip = P.full && P.full !== P.why ? Object.assign({}, tipOf('nextStop'), {more: `The Steward's reason: the Company ${P.full.replace(/^for /, 'goes for ')}.`}) : 'nextStop';
     if (P.stay) return {text: `Next: the Company ${P.why}. The Steward's choice.`, mine: false, tip};
@@ -3018,9 +3027,9 @@ export class Hud {
   partyLine(){      /* (mountWords: the guild's own mount on a stretch it walks, and the time it saves, iq-m5-324a) */
     const G = this.guild, T = G.realm.trip, s = T && T.site && siteById(T.site), left = T && T.end ? Math.max(0, (T.end - G.clock) / HOUR) : 0;
     if (!T) return ['The Company is choosing its next stop.', null];
-    if (T.phase === 'out'){ const SN = sightNow(G); if (SN) return [`The Company stops at ${SN.S.name.replace(/^The /, 'the ')} on the way to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)]; }      // (a sight on the way: an hour or two there, sim/sights.js)
+    if (T.phase === 'out'){ const SN = sightNow(G); if (SN) return [`The Company is at ${SN.S.name.replace(/^The /, 'the ')}, on the way to ${T.kind === 'move' ? placeName(T.dest) : s.name}  ·  ${left.toFixed(1)} h`, movedFrac(T, G.clock)]; }      // (a sight on the way: an hour or two there, sim/sights.js)
     if (T.waits && s){ const W = bringWaits(G, T) || learnWaits(G, T), n = W ? Math.max(1, Math.round(W.hours)) : 0; return [`The Company is camped at the mouth of ${s.name}${W ? `, waiting for ${W.names}  ·  about ${n} hour${n > 1 ? 's' : ''}` : ''}`, null]; }      // (447: the parties asked along, sim/bring.js)
-    if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h${mountWords(G)}` : `The Company is on the road to ${T.kind === 'move' ? placeName(T.dest) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
+    if (T.phase === 'out') return [T.smith && T.why ? `The Company is on the road ${T.why}  ·  ${left.toFixed(1)} h${mountWords(G)}` : `The Company is on the road to ${T.kind === 'move' ? goName(T.dest, sightAhead(T)) : s.name}${T.kind !== 'move' && T.heat && T.heat.n ? `  ·  ${heatWords(T.heat)}` : ''}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];      // (a detour to a smith says why: sim/wear.js smithDetour)
     if (T.phase === 'back') return [`The Company is walking home from ${s.name}  ·  ${left.toFixed(1)} h${mountWords(G)}`, movedFrac(T, G.clock)];
     if (T.phase === 'delve') return [`The Company is in ${s.name}  ·  Grade ${roman(s.grade)}, level ${siteLevel(G, s)}`, null];
     if (T.phase === 'epic'){ const S0 = stageNow(G); return [`The Company is on ${(EPICS[T.epic] || {}).name || 'an epic journey'}${S0 ? `: ${S0.name}` : ''}`, null]; }      // (iq-m5-187)
@@ -3242,7 +3251,7 @@ export class Hud {
       const tk = R.meter && (R.meter.took || [])[0]; if (tk && (R.bt.rank || {}).dealt && R.bt.rank.dealt.length) lines.push([`Took the most blows: ${tk[0]}${tk[2] ? ` (${tk[2]})` : ''}.`, '#ffb070']);      // (and who stood in front, the fight's meter, sim/meter.js)
       return lines; }
     const said = K ? K.text : R.lost ? 'The Company went down, and their attackers took what they could and left.' : R.fought ? (R.fled ? 'The fight is won; the rest ran.' : 'The fight is won.') : `${S.title.charAt(0) + S.title.slice(1).toLowerCase()}, and the Company ${S.afloat ? 'sails' : run.ride === 'coach' ? 'rides' : 'walks'} on.`;
-    lines.push([said, CREAM]);
+    lines.push([said, CREAM]); const found = K && C.e.sight && K.extra || []; for (const t of found) lines.push([t, K.lost ? '#ffb070' : GREEN]);      /* (what a sight gave them: the way in, the help for the next dungeon) */
     // what came of it, in plain words (the user, 2 Nov: "Gained or lost" read oddly): what was earned, what it cost, how spirits went
     const n = v => whole(Math.abs(v)), and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || '';
     const gain = [], cost = []; if (K){ if (K.gold) (K.gold > 0 ? gain : cost).push(`${n(K.gold)} gold`); if (K.renown) (K.renown > 0 ? gain : cost).push(`${n(K.renown)} renown`);
@@ -3253,12 +3262,13 @@ export class Hud {
     const hurt = K ? K.hurt : Object.entries(R.hp || {}).filter(([, f]) => f < .75).map(([n]) => n);
     if (hurt.length) lines.push([`Hurt: ${and(hurt)}, ${S.afloat ? 'bandaged aboard; they mend as they sail' : `bandaged on the road; they mend as they ${run.ride === 'coach' ? 'ride' : 'walk'}`}.`, '#ffb070']);
     const M = S.afloat ? Object.assign({}, SCENE_MEANS, SCENE_MEANS.water) : SCENE_MEANS, luck = K ? K.luck : R.lost ? -1 : R.fought ? 1 : 0, lost = K ? K.lost : R.lost;
-    lines.push([`${lost ? M.lost : luck > 0 ? M.good : luck < 0 ? M.bad : M.none}${K && K.detour >= .5 ? ' ' + M.detour(Math.round(K.detour)) : ''}`, DIM]);
+    if (!found.length) lines.push([`${lost ? M.lost : luck > 0 ? M.good : luck < 0 ? M.bad : M.none}${K && K.detour >= .5 ? ' ' + M.detour(Math.round(K.detour)) : ''}`, DIM]);
     return run.ride === 'coach' ? lines.map(([t, c]) => [byCoach(t), c]) : lines; }
   /* the small card itself: just above the tab bar of the screen the scene gave way to, closed by a tap on it or after
      SCENE_TOAST.ms; it takes only the taps on itself */
   sceneToastDraw(g, W, H){
     const C = this.sceneToast, age = performance.now() - C.t0; if (age > SCENE_TOAST.ms || !C.run){ this.sceneToast = null; return; }
+    if (C.e && C.e.sight && !C.e.card) return;      /* (a sight's card waits a moment for what came of it) */
     if (!C.noted && this.guild){ C.noted = true; try { notePassing(this.guild, 'scene', 'scene:' + Math.round(this.guild.clock || 0) + ':' + C.run.scene.title, `How it ended: ${C.run.scene.title}`, this.sceneLines(C).map(([t]) => t).join(' ')); } catch (e) {} }      /* RECENT keeps it to read again (iq-m5-334z) */
     const w = W - 16, S = C.run.scene, L = this.sceneLines(C).map(([t, c]) => [wrap(t, w - 16), c]), ch = 14 + L.reduce((a, [l]) => a + l.length*10 + 2, 0) + 4;
     const y = H - 40 - (this.bottom || 0) - ch - 8, a = Math.min(1, age/220, (SCENE_TOAST.ms - age)/400), lift = Math.round((1 - Math.min(1, age/220))*8);

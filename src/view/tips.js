@@ -122,6 +122,7 @@ import { ROADTALE_TIPS } from '../sim/roadtales.js';      // tales of the roads 
 import { WEAR_TIPS } from '../sim/wear.js';
 import { READ_TIPS } from '../sim/itemread.js';
 import { VERDICT_TIPS } from '../sim/verdict.js';      // the item card's one verdict (14 Dec)
+import { ROAD_TIPS } from './roadstrip.js';
 import { CAMP_TIPS } from '../sim/campnight.js';
 import { DCAMP_TIPS } from '../sim/dungeoncamp.js';
 import { DCARD_TIPS } from './dungeoncard.js';      // the dungeon's card, line by line (iq-m5-330c)
@@ -132,7 +133,6 @@ import { SEAT_TIPS } from '../sim/newseat.js';      // Moving the Seat
 import { FINDER_TIPS } from '../sim/finder.js';
 import { RUN_TIPS } from '../sim/runcards.js';      // a run's card (iq-m5-290)
 import { DISMISS_TIPS } from '../sim/dismiss.js';      // letting a hero go (iq-m5-280)
-import { BOND_TIPS } from '../sim/bondread.js';      /* THE GUILD'S BONDS (iq-m5-292) */
 import { PRESET_TIPS } from '../sim/presets.js'; import { ANNALS_TIPS } from '../sim/annals.js';      // Charter presets and the Annals (iq-m5-266)      // the Party Finder (iq-m5-211)
 import { placeTips } from './placetips.js';
 import { RIDE_TIPS } from './ridetips.js';      // heroes riding out on social work, told and watched (15 Dec)
@@ -161,7 +161,6 @@ export const TIPS = {
   xp: {title: 'Experience', what: 'Progress towards a hero\'s next level.', forWhat: 'Fills from contracts, fights, events and the Training yard. Each level needs a little more.'},
   acumen: {title: 'Acumen', what: 'How well a hero reads a fight: when to dodge, interrupt, rest and drink.', forWhat: 'Grows with experience, the Training yard and the Archive. Gear never raises it.'},
   mood: {title: 'Mood', what: 'How a hero feels, from miserable to elated.', forWhat: 'Good spirits fight and defend a little better; a low mood can make the Steward bring the Company home to rest. The Chapel and Trophy hall lift it.'},
-  bonds: {title: 'Bonds', what: 'How close two heroes have grown from time spent together.', forWhat: 'Close friends look out for each other in a fight: a healer prays for them sooner, a tank pulls foes off them first, a sworn friend affix strikes harder beside them. Friends are downcast when one is let go.'},
   traits: {title: 'Traits', what: 'A hero\'s nature: two traits each, like Brave, Greedy or Pious.', forWhat: 'Each trait changes how they fight, rest, guard or build, a little for the better and sometimes for the worse.'},
   scars: {title: 'Scars', what: 'A lasting mark from a fall in a Deathmark battle.', forWhat: 'Each scar has an upside and a downside, for good. Nobody is ever lost for good in a fight.'},
   gearPower: {title: 'Gear', what: 'The average power of the ten pieces a hero wears.', forWhat: 'A quick measure of how well kitted out a hero is. Higher is stronger.'},
@@ -253,7 +252,7 @@ export const TIPS = {
   urgentSquad: {title: 'A squad for the urgent notice', what: 'An urgent notice may be taken by one of the guild\'s squads instead of the Company: the Steward suggests the squad nearest the site\'s level that can be through it before the notice comes down.', forWhat: 'Half again the gold and renown for the squad, and the Company kept for work at its own level.', how: 'On the notice: SEND beside each squad that can take it, the Steward\'s pick first; tap one to send it. Those that cannot say why. You may still send the Company yourself (OPEN SITE, GO HERE NEXT), and a squad taking contracts may take it up of its own accord.'},      // (412, the user 19 Dec)
   houses: {title: 'Noble houses', what: 'Three noble houses of the realm, each with its own band of grades.', forWhat: 'Clearing their sites wins their favour: patron contracts from Acquainted, and a lasting perk at Trusted.'},
   patron: {title: 'Patron contracts', what: 'A house asks the guild to clear one of its sites within a few days.', forWhat: 'Done in time: half again the gold, and more of the house\'s favour.'},
-  ball: {title: 'The Guild Ball', what: 'A noble house\'s ball in Greywater\'s square, with rival guilds as guests.', forWhat: 'Heroes at home go along: the host house\'s favour, a lift in spirits, a little strain let out, closer bonds, and Greywater thinks better of the guild.'},
+  ball: {title: 'The Guild Ball', what: 'A noble house\'s ball in Greywater\'s square, with rival guilds as guests.', forWhat: 'Heroes at home go along: the host house\'s favour, a lift in spirits, a little strain let out, and Greywater thinks better of the guild.'},
   fair: {title: 'The Harvest Fair', what: 'A fair that fills Greywater\'s square, with other guilds about.', forWhat: 'Heroes at home go along: contest prizes in gold, a lift in spirits, a little strain let out, and Greywater\'s regard. While it is on, materials bought for the guild cost a fifth less at its stalls.'},
   rivals: {title: 'Rival guilds', what: 'Other guilds of the realm: builders, traders, glory hounds and raiders. Each sends out as many parties as it can crew, and rises or falls by how they fare.', forWhat: 'They race the guild to sites, post on the wall, ask for favours, and some raid halls.'},
   group: {title: 'Groups on the roads', what: 'Everyone travelling the realm map: other guilds\' parties, the guild\'s squads, couriers and helpers, the Company, merchants, pilgrims, patrols and ships.', forWhat: 'Tap one for a card saying who they are, how many, and where they are going.',
@@ -275,7 +274,7 @@ export const TIPS = {
   // the journey and the Company
   company: {title: 'The Company', what: 'The guild\'s own party: the four founders, who ride with it for good, and up to two more seats the guild\'s rank opens.', forWhat: 'You choose where they go next; at each place they act on their own. They come and go together.'},
   seats: {title: 'The Company\'s seats', what: 'Room in the Company beside the four founders: a fifth seat at rank C, a sixth at rank A.', forWhat: 'One more hero in every fight, every conversation and every stay; the dungeons grow to match, and some grow larger and deeper.'},
-  founder: {title: 'A founder', what: 'One of the four who founded the guild. They ride with the Company for good and cannot be swapped out.', forWhat: 'The Company\'s heart: their voices, their tales, their bonds.'},
+  founder: {title: 'A founder', what: 'One of the four who founded the guild. They ride with the Company for good and cannot be swapped out.', forWhat: 'The Company\'s heart: their voices and their tales.'},
   standIn: {title: 'Stand-ins', what: 'A hero who fills an empty seat in the Company.', forWhat: 'Only fills empty seats: the Company waits for its own wounded rather than replace them.'},
   squadRoom: {title: 'Room for squads', what: 'How many squads the guild has, and how many it has room for. The Company is not one of them: it stands apart.', forWhat: 'The room comes from the Barracks (one squad, and one more for each of its first three tiers) and one more for each captain past those. A squad forms when three free heroes on the Squads job are at home.'},
   lastProblem: {title: 'Last problem', what: 'The last thing that went wrong on this phone: a frame that could not be drawn, or a sheet the game stopped on.', forWhat: 'A screenshot of it tells the guild\'s makers exactly where to look. It is kept only on this phone.'},
@@ -377,7 +376,7 @@ export const TIPS = {
   sinceYouLeft: {title: 'Since you left', what: 'What happened while you were away: contracts, gold, renown, levels and building.', forWhat: 'Time away slows after the first half hour: a day away is worth about an hour of play (about three days in the realm), each further day about an hour more, up to four days. It is settled at once when you come back, never replayed.'},
   feed: {title: 'The realm feed', what: 'News of the realm, day by day.', forWhat: 'The guild\'s deeds, rival guilds, the Cult and the roads.'},
   // the Guild screen's groups (iq-m5-334p): each row opens a small sheet of its tiles
-  'ggroup:run': {title: 'Squads, helpers and orders', what: 'The Muster board, the guild\'s bonds, the household, couriers and your build queue.', forWhat: 'The guild\'s people and its orders: who rides in which squad, who gets on, who keeps the Quarter, what is sent for and what is built next.'},
+  'ggroup:run': {title: 'Squads, helpers and orders', what: 'The Muster board, the household, couriers and your build queue.', forWhat: 'The guild\'s people and its orders: who rides in which squad, who keeps the Quarter, what is sent for and what is built next.'},
   'ggroup:world': {title: 'The realm and the year', what: 'The calendar, the noble houses and the Unending.', forWhat: 'What the year brings, the houses\' favour and the crusade fund, and the tower\'s climbs.'},
   'ggroup:guilds': {title: 'Allies, rivals and calls', what: 'Other guilds\' calls to answer, your pacts, raids on rival halls, the Guild Tourney, the rankings and the guilds\' wall.', forWhat: 'Everything «G» does with the other guilds, with what waits for an answer first.'},
   'ggroup:help': {title: 'Look, settings and help', what: 'The guild\'s name and banner, the livery, the settings, the Guild\'s Handbook and what each update brought.', forWhat: 'How «G» shows itself, how the screen behaves, how to play and what is new.'},
@@ -677,7 +676,6 @@ const HOW = {
   xp: 'Earned on contracts, on the road, in quests and on the Training job with a Training yard. It fills by itself.',
   acumen: 'It grows by itself with experience; the Training job (with a Training yard) and the Archive help it along.',
   mood: 'Rest at the hall lifts it; a Chapel, a Tavern, trophies in a Trophy hall, feasts and the household\'s cooks lift it faster. Wounds and unpaid wages lower it.',
-  bonds: 'They grow as heroes fight and live side by side (contracts, stays in town, nights at camp) and ease back towards Neutral after every contract. Every bond is on THE GUILD\'S BONDS (HEROES, or BONDS on the Guild screen).',
   traits: 'Every hero has two from the start, and they never change; a fall in a Deathmark battle may add a scar. Read them on the hero\'s page.',
   scars: 'Only from a fall in a Deathmark battle. A scar stays for good.',
   gearPower: 'Better pieces raise it: drops from harder grades, the shops, and tempering at the forge.',
@@ -1001,11 +999,11 @@ addTips(EPIC_TIPS);
 addTips(MAKER_TIPS);      // Larkspire's makers (iq-m5-219)
 addTips(WAR_TIPS); addTips(PERF_TIPS);      // raids on rival halls and the war chest (iq-m5-276)
 addTips(BANNER_TIPS);      // the guild's banner designer (iq-m5-066e)
-addTips(EM_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(KEEP_TIPS); addTips(READ_TIPS); addTips(VERDICT_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(EVENT_TIPS); addTips(TITLE_TIPS); addTips(SAY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
+addTips(EM_TIPS); addTips(ROAD_TIPS); addTips(STAFF_TIPS); addTips(TROPHY_TIPS); addTips(TROPHY_PLACE_TIPS); addTips(ROADTALE_TIPS); addTips(GEAR_TIPS); addTips(KEEP_TIPS); addTips(READ_TIPS); addTips(VERDICT_TIPS); addTips(CARE_TIPS); addTips(DISPLAY_TIPS); addTips(PILGRIM_TIPS); addTips(WEAR_TIPS); addTips(CAMP_TIPS); addTips(DCAMP_TIPS); addTips(KEEPER_TIPS); addTips(REFILL_TIPS); addTips(TALE_TIPS); addTips(deedTips()); addTips(FAME_TIPS); addTips(COLL_TIPS); addTips(CALL_TIPS); addTips(BELL_TIPS); addTips(ASK_TIPS); addTips(TOURNEY_TIPS); addTips(EVENT_TIPS); addTips(TITLE_TIPS); addTips(SAY_TIPS); addTips(FORCE_TIPS);      // the Company's camp (iq-m5-100)
 addTips({'use:g_emeritus': EM_TIPS.emHouse, 'use:g_chapter': {title: 'The guild\'s chapter house', what: 'The guild\'s own house in a city, in the Quarter\'s grey stone: a hall and high table, bunks, a strongroom, the steward\'s desk and a stable yard.', forWhat: 'The Company rests and mends there as at the hall; it grows a storey and a chapel at rank B and its lantern at rank A.', how: 'Buy one from a city\'s WORKS; the masons raise each stage for free as the guild\'s rank grows.'}}); addTips(EMB_TIPS);      /* Alastair in battle (1 Dec) */      /* (the house as the Quarter's building, iq-m5-321) */
       // (worn gear, iq-m5-067j)      // gear in the player's hands and care for the hurt (iq-m5-063)
 addTips(TOME_TIPS);      // TOMES AND DEEDS under COLLECTIONS (iq-m5-312)
-addTips(BOND_TIPS); addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
+addTips(FINDER_TIPS); addTips(RUN_TIPS); addTips(DISMISS_TIPS); addTips(PRESET_TIPS); addTips(ANNALS_TIPS);      // the Party Finder (iq-m5-211)
 addTips(TYPE_TIPS);      // armour by type (iq-m5-242)
 addTips(ITEM_TIPS);      // items made to matter, someone in a group (iq-m5-333)
 addTips(STRESS_TIPS);      // stress and earned traits (iq-m5-190)

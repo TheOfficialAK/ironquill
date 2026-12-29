@@ -116,6 +116,10 @@ export function loadGuild(raw, snapRaw){
    problem, stuck, cancelled}: run null unless the contract was picked up whole */
 export const RESTORE = {slice: 60};
 const REPLAY_PROBLEM = m => `the contract could not be picked up where it was (${m}); it begins again at the dungeon's door`;
+/* a saved contract that is over (458): the Company is no longer in the dungeon it was fought in, or has gone into another
+   since. A finished contract stays in the save till the next one begins, and the launch played the whole of it again unseen,
+   minutes of it after a long one, only to let it go: it is let go at once. (An epic's deep is left to the launch, as before) */
+export function spentRun(g, s){ const T = g && g.realm && g.realm.trip; return !!(s && s.ropts && T && (T.phase === 'delve' ? T.seed !== s.seed : !(T.phase === 'epic' && T.epicDeep))); }
 export function replayBegin(s, ctx, newRun){
   if (!s || s.seed == null || !s.ropts) return {run: null, target: 0, done: true, problem: null, none: true};
   try {
@@ -157,7 +161,7 @@ export function adoptGuild(g0){ migrate(g0); return fixGuild(g0); }
 export function newGuildFromZero(id){ const g = fixGuild(null); g.saveVer = SAVE_VER; g.wipe = id; g.wipedAt = Date.now(); return g; }
 
 /* iq-m5-391: a later-joined hero whose first or family name someone earlier in the guild already has is renamed once,
-   everywhere the name is held whole (keys, values, "a|b" bond keys); old text lines keep the old name. Never the
+   everywhere the name is held whole (keys, values, "a|b" pair keys); old text lines keep the old name. Never the
    founders, the Company (seats 5 and 6), a stand-in or anyone in the Company's party on a trip under way. */
 export function renameRepeats(g){
   const H = g && g.heroes; if (!H) return 0;

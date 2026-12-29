@@ -47,12 +47,18 @@ const FIT = {undead: {servants: 1.4, twin: 1.3}, barrow: {servants: 1.3, ground:
   beast: {servants: 1.3, rite: 1.2, ward: .7}, construct: {ward: 1.6, servants: 1.2, rite: .7}, fungal: {ground: 1.5, twin: 1.2}, drowned: {ground: 1.4, rite: 1.1},
   fey: {twin: 1.6, ward: 1.1}, demon: {ground: 1.4, rite: 1.3}, sylvan: {ground: 1.3, servants: 1.2}, bound: {ward: 1.5, rite: 1.2}, troll: {ward: .8, servants: 1.2, ground: 1.1},
   giant: {ground: 1.5, rite: .9}, gloom: {servants: 1.4, ground: 1.2}, crone: {rite: 1.5, twin: 1.2}, brood: {servants: 1.5, ground: 1.1}, lurker: {ground: 1.4, twin: 1.2},
-  crag: {ground: 1.4, ward: 1.2}, lightless: {ground: 1.3, twin: 1.2}, blight: {ground: 1.4, servants: 1.2}, rimeborn: {ground: 1.3, ward: 1.3}, stoked: {ground: 1.4, servants: 1.2}, petitioner: {servants: 1.4, rite: 1.2}};
+  crag: {ground: 1.4, ward: 1.2}, lightless: {ground: 1.3, twin: 1.2}, blight: {ground: 1.4, servants: 1.2}, rimeborn: {ground: 1.3, ward: 1.3}, stoked: {ground: 1.4, servants: 1.2}, petitioner: {servants: 1.4, rite: 1.2},
+  folded: {servants: 1.5, ward: 1.1}, wicker: {ground: 1.3, twin: 1.3}, donor: {ward: 1.5, ground: 1.2}, hauler: {servants: 1.4, ward: 1.3}, wrecker: {rite: 1.4, ground: 1.3}};
 /* each family's own version (the mender, the shield-bearer, the rite's name, the ward, the twin); a default for the rest */
 const W0 = {mend: 'mender', guard: 'shield-bearer', rite: 'the Great Rite', ward: 'ward', twin: 'twin', split: 'rises beside it'};
 const FW = {
   stoked: {mend: 'coal-tender', guard: 'furnace-door bearer', rite: 'the Long Shift', ward: 'slag crust', twin: 'relief', split: 'calls its relief up from the pit'},
   petitioner: {mend: 'candle-warden', guard: 'door-keeper', rite: 'the Reading of the Names', ward: 'hoarfrost', twin: 'second in line', split: 'calls the next in line'},
+  folded: {mend: 'fold-tender', guard: 'hurdle-bearer', rite: 'the Night Count', ward: 'frozen fleece', twin: 'bellwether', split: 'whistles up its bellwether'},
+  wicker: {mend: 'weaver', guard: 'basket-shield', rite: 'the Cradle Song', ward: 'willow weave', twin: 'changeling', split: 'weaves a changeling of itself'},
+  donor: {mend: 'glazier', guard: 'pane-bearer', rite: 'the Reading of the Gifts', ward: 'lead and glass', twin: 'reflection', split: 'steps out of its own reflection'},
+  hauler: {mend: 'rope-splicer', guard: 'sledge-brake', rite: 'the Long Pull', ward: 'old ice', twin: 'second shadow', split: 'lets its own shadow off the rope'},
+  wrecker: {mend: 'oil-bringer', guard: 'plank-bearer', rite: 'the Lighting of the Lamp', ward: 'salt glass', twin: 'drowned mate', split: 'calls its drowned mate up the shingle'},
   undead: {mend: 'bone-priest', guard: 'shield of bones', rite: 'the Rite of Unmaking', ward: 'grave-ward', twin: 'shade', split: 'casts off its shade'},
   barrow: {mend: 'barrow-keeper', guard: 'cairn-guard', rite: 'the Long Cold', ward: 'rime-ward', twin: 'barrow-twin', split: 'calls up its barrow-twin'},
   wraith: {mend: 'mourner', guard: 'veil-bearer', rite: 'the Keening', ward: 'veil', twin: 'echo', split: 'splits into itself and its echo'},
@@ -86,7 +92,7 @@ export const GROUND = {
   spore: {fx: 'rotpatch', el: 'poison', what: 'Spore clouds burst from the floor!', linger: 4},
   fire:  {fx: 'elburst', el: 'fire', what: 'The ground splits and burns!', linger: 5}};
 const BY_SET = {crypt: 'rock', mine: 'rock', fort: 'rock', quarry: 'rock', giant: 'rock', temple: 'rock', sewer: 'spore', forge: 'steam', frost: 'ice', wreck: 'water', feyhall: 'thorn'};
-const BY_FAM = {stoked: 'fire', petitioner: 'ice', demon: 'fire', fungal: 'spore', blight: 'spore', drowned: 'water', lurker: 'water', fey: 'thorn', sylvan: 'thorn', rimeborn: 'ice', cultist: 'fire'};
+const BY_FAM = {stoked: 'fire', petitioner: 'ice', folded: 'ice', wicker: 'thorn', donor: 'fire', hauler: 'ice', wrecker: 'water', demon: 'fire', fungal: 'spore', blight: 'spore', drowned: 'water', lurker: 'water', fey: 'thorn', sylvan: 'thorn', rimeborn: 'ice', cultist: 'fire'};
 export const groundOf = (fam, set) => BY_FAM[fam] || BY_SET[set] || 'rock';
 /* element shifts at the ward (VI): what it turns to from what it was */
 const SHIFT = {physical: 'shadow', fire: 'frost', frost: 'fire', poison: 'shadow', shadow: 'fire'};
@@ -150,7 +156,8 @@ export function mechHold(run, f, heroes, A){
 function remake(run, f, e, A){
   const M = f.mech, G = GROUND[M.ground] || GROUND.rock, rm = run.d.rooms[f.room]; if (!rm) return;
   const wide = (rm.w >= rm.h) === (M.remade === 1), len = wide ? rm.w : rm.h, across = wide ? rm.h : rm.w, n = Math.max(4, Math.round((across - 1)/3)), gaps = A.shuffle(Array.from({length: n}, (_, i) => i));
-  [1/3, 2/3].forEach((p, b) => { for (let i = 0; i < n; i++){ if (i === gaps[b % n]) continue; const u = len*p, v = (i + .5)*across/n, x = rm.x + (wide ? u : v), y = rm.y + (wide ? v : u);
+  const taken = (p, i) => { const u = len*p, v = (i + .5)*across/n, x = rm.x + (wide ? u : v), y = rm.y + (wide ? v : u); return run.zones.some(z => Math.hypot(z.x - x, z.y - y) < (z.r || 0) + 1); };      // (the way through is never where the ground already hurts)
+  [1/3, 2/3].forEach((p, b) => { const own = gaps.slice(b).concat(gaps.slice(0, b)), gap = own.find(i => !taken(p, i)) ?? own[0]; for (let i = 0; i < n; i++){ if (i === gap) continue; const u = len*p, v = (i + .5)*across/n, x = rm.x + (wide ? u : v), y = rm.y + (wide ? v : u);
     A.zone({shape: 'circle', x, y, r: 1.9, t: 2.2, pct: MECH.ground.pct*e, kit: f.kit, big: false, kind: 'ground', fx: [G.fx], el: G.el, ash: 14, ashPct: .04}); } });
   run.events.push({type: 'shout', x: f.x, y: f.y, el: M.el}); A.log(`${f.name} breaks up the floor of its own hall. There is one way through on either side.`, 'warn'); seen(run, f, 'remake', A); }
 export function mechStep(run, f, heroes, tgt, e, A){

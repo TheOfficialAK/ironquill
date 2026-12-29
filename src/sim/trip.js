@@ -74,7 +74,8 @@ import { planNamed, heldRenowned } from './renownplay.js';      /* named epics a
 import { siteRegion } from './curios.js';
 import { jointDepart, jointDone } from './waitroom.js';
 import { cultDue } from './changes.js';
-import { sightOnWay, addSight, sightFire } from './sights.js';      // a sight on the way, now and then (iq-m5-309, the south filled)      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
+import { sightOnWay, addSight, sightMet, sightsDue, sightNow, sightById } from './sights.js';
+import { sightPath, sightWay, boonFor, askNow } from './sightasks.js';      // a sight somebody asks for the guild at, or you send it to      // a sight on the way, now and then (iq-m5-309, the south filled)      // a joint run: the partner's party planned to be inside when the Company arrives (iq-m5-291)
 
 /* how long the party rests at the hall between contracts, by the Charter's Care dial (in-game hours) */
 export const REST = {Push: 1, Balanced: 2.5, Protect: 5};
@@ -180,7 +181,7 @@ export function fieldable(g, place){
   const H = n => g.heroes[n], T = g.realm.trip;
   if (place && place !== 'hall' && T){
     // away from the hall the Company can only set out with who is there: nobody walks in from the hall to stand in
-    const present = [...(T.party || []), ...(T.carry || [])].filter(n => H(n)), names = present.filter(n => !injured(g, H(n))), hurt = present.filter(n => injured(g, H(n)));
+    const present = [...new Set([...(T.party || []), ...(T.carry || [])])].filter(n => H(n)), names = present.filter(n => !injured(g, H(n))), hurt = present.filter(n => injured(g, H(n)));
     const stand = Object.fromEntries(Object.entries(T.stand || {}).filter(([, s]) => present.includes(s)));
     const lack = lacking(names.map(n => H(n).cls));
     if (lack.length || names.length < 3) return {names: null, hurt, present, why: hurt.length ? `waits for ${listNames(hurt)} to mend` : runWait(g) || 'is short of hands'};
@@ -328,14 +329,14 @@ export function pickNow(g, place){ if (!setNext(g, place)) return false; const T
    place from that very point, never walking on to the old one first (CHANGE NEXT STOP is the stop after this). On a hired
    coach, riverboat or ship it gets off at the vehicle's next stop and goes on from there. Inside a dungeon it cannot. The
    Steward's own reasons still stand: home for a raid, to the healers with the wounded, the warband's ride, an epic */
-export function changeWhy(g, place){ const T = g.realm && g.realm.trip; if (!T) return null;
+export function changeWhy(g, place, sight){ const T = g.realm && g.realm.trip; if (!T) return null;
   if (T.phase === 'delve') return 'The Company is inside the dungeon: it can change where it goes once it is out.';
   if (T.phase === 'epic') return 'The Company is on an epic journey: it goes on by its own way until it comes back.';
   if (T.raid != null) return 'The Company rides with the warband to the rival\'s hall.';
   if (T.mend) return 'The Steward takes the wounded to the healers first.';
   if (coCalled(g) && /defend/.test(T.why || '')) return 'You called the Company home to defend the hall.';
-  if (sceneNow(g)) return 'Something is happening on the road: it changes its way once that is over.';
-  if (place && (T.phase === 'out' || T.phase === 'back') && (T.phase === 'back' ? 'hall' : T.dest || T.site) === place) return 'It is on its way there already.';
+  if (sceneNow(g) || sightNow(g)) return 'Something is happening on the road: it changes its way once that is over.';
+  if (place && !sight && (T.phase === 'out' || T.phase === 'back') && (T.phase === 'back' ? 'hall' : T.dest || T.site) === place) return 'It is on its way there already.';
   return null; }
 /* your yes to a call for the Company to come home and defend the hall, by the hour `until` (24 Dec): the one place it is
    called from. At rest it sets out as soon as it is ready, on the road it turns, in a dungeon it comes when it is out; too far to be
@@ -348,33 +349,38 @@ export function callCompanyHome(g, until){ const T = g.realm && g.realm.trip, c0
   if ((T.phase === 'out' || T.phase === 'back') && changeDest(g, 'hall') === 'ok') g.realm.trip.why = CO_HOME;
   return true; }
 export const CO_HOME = 'you called it home to defend the hall';
-export function changeDest(g, place){ const T = g.realm && g.realm.trip; if (!T || !place) return 'Nowhere to go.';
-  const why = changeWhy(g, place); if (why) return why;
-  if (T.phase === 'home'){ setNext(g, place); return 'next'; }      // (at rest, where it goes is its next stop)
+export function changeDest(g, place, sight){      /* (sight: by way of a sight, sim/sightasks.js) */ const T = g.realm && g.realm.trip; if (!T || !place) return 'Nowhere to go.';
+  const why = changeWhy(g, place, sight); if (why) return why;
+  if (T.phase === 'home'){ if (setNext(g, place) && sight) g.realm.next.sight = sight; return 'next'; }      // (at rest, where it goes is its next stop)
   const legs = T.legs || [], f = movedFrac(T, g.clock), L = legAt(legs, f);
   if (L.mode && L.mode !== 'foot' && L.mode !== 'camp'){ const leg = legs.find(q => q.mode === L.mode && f >= q.t0 - 1e-9 && f <= q.t1 + 1e-9);
-    const at = leg ? T.start + leg.t1*(T.end - T.start) : g.clock; T.change = {place, at}; R_feed(g, `The Company will get off the ${modeName(L.mode)} at its next stop and make for ${placeName(place)}, as you asked.`); return 'later'; }
-  return turnFor(g, T, place) ? 'ok' : 'There is no way from here.'; }
+    const at = leg ? T.start + leg.t1*(T.end - T.start) : g.clock; T.change = sight ? {place, at, sight} : {place, at}; R_feed(g, `The Company will get off the ${modeName(L.mode)} at its next stop and make for ${goName(place, sight)}, as you asked.`); return 'later'; }
+  return turnFor(g, T, place, sight) ? 'ok' : 'There is no way from here.'; }
+export const goName = (place, sight) => { const S = sight && sightById(sight); return S ? S.name.replace(/^The /, 'the ') : placeName(place); };
 const R_feed = (g, text) => g.realm.feed.push({day: dayNo(g), text});
 /* the point on a path at a share l of its length */
 function pointOn(P, l){ const seg = []; let tot = 0; for (let i = 1; i < P.length; i++){ const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push(d); tot += d; }
   let acc = 0; for (let i = 0; i < seg.length; i++){ if (acc + seg[i] >= l*tot){ const k = seg[i] ? (l*tot - acc)/seg[i] : 0; return [P[i][0] + (P[i + 1][0] - P[i][0])*k, P[i][1] + (P[i + 1][1] - P[i][1])*k]; } acc += seg[i]; }
   return P[P.length - 1].slice(); }
+/* the halts of a journey's events, their scenes fitted into it */
+function sightHalt(g, N, path){ let h = 0; for (const e of N.events) h += (e.detour || 0)*HOUR + (e.halt || 0); const span = N.end - g.clock + h; pinRides(fitScenes(N.events, span), span, path.legs); return h; }
 /* turn where it stands for the place: the road under its feet, from either end of the stretch, whichever is quicker */
-function turnFor(g, T, place){
+export function turnFor(g, T, place, sight){
   const P = T.path; if (!P || P.length < 2) return false; const l = legAt(T.legs || [], movedFrac(T, g.clock)).l, here = pointOn(P, Math.max(0, Math.min(1, l)));
   let best = null; for (const road of ROADS) for (let k = 0; k + 1 < road.length; k++){ const a = NODES[road[k]], b = NODES[road[k + 1]]; if (!a || !b) continue; const d = segDist(here, a, b); if (!best || d < best.d) best = {u: road[k], v: road[k + 1], d}; }
   if (!best) return false; const to = placeNode(place), end = placePt(place);
   let plan = null; { const EB = placeEnds(place, end); plan = journeyPlan(g, best.u, to, priceScale(g), here, end, {a: [best.v], b: EB.slice(1)}); }      /* (from either end of the stretch and into a roadside dungeon by either end of its road, in one search: iq-m5-407) */
+  const S = sight && sightById(sight), way = S && sightWay(g, here, [best.u, best.v], S, place); if (S && !way) return false;
   if (!plan || plan.pts.length < 2) return false;
-  const raw = Object.assign(plan.pts.map(q => q.slice()), {hours: Math.max(.3, plan.hours), legs: plan.legs, fare: plan.fare}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path), site = siteById(place), N0 = nextStop(g), q0 = N0 && N0.place === place ? N0.quest || null : null;
+  const raw = way || Object.assign(plan.pts.map(q => q.slice()), {hours: Math.max(.3, plan.hours), legs: plan.legs, fare: plan.fare}), path = withNights(raw, hourOfDay(g)), hours = legHours(g, path), site = siteById(place), N0 = nextStop(g), q0 = N0 && N0.place === place ? N0.quest || null : null;
   const base = {phase: 'out', from: T.phase === 'back' ? 'hall' : T.dest || T.site || T.from, party: T.party, carry: T.carry || [], stand: T.stand || {}, start: g.clock, end: g.clock + hours*HOUR, events: [], mods: T.mods || {}, path, legs: path.legs || null, changed: true};
   if (site && !isStop(place)){ const ent = pickEntrance(g, site);
     g.realm.trip = Object.assign(base, {kind: 'contract', site: site.id, ent: ent.k, entName: ent.name, seed: visitSeed(g, site, ent.k), weather: weatherAt(g).k, why: 'your pick', picked: true}, q0 ? {quest: q0} : {}); }
   else g.realm.trip = Object.assign(base, {kind: 'move', dest: place, why: 'your pick'});
+  if (S){ const N = g.realm.trip; N.sight = sight; N.was = T.sight ? T.was || null : T.phase === 'out' ? T.dest || T.site || null : null; addSight(N.events, sightOnWay(g, path, N.party, {send: sight, to: placeName(place)})); N.end += sightHalt(g, N, path); }
   payFare(g, path); if (nextStop(g) && nextStop(g).place === place) g.realm.next = null;
   if (g.realm.trip.kind === 'contract') { bringDepart(g, g.realm.trip.site, g.realm.trip.end); learnDepart(g, g.realm.trip.site); } else { clearBring(g); clearLearner(g); }      // whoever was coming turns back, or comes along to the new place (sim/bring.js)
-  R_feed(g, `The Company turns where it stands and makes for ${placeName(place)}, as you asked${howGo(path)}.`);
+  R_feed(g, `The Company turns where it stands and makes for ${goName(place, sight)}, as you asked${howGo(path)}.`);
   return true; }
 /* the toll the Company would not pay, or the toll men who beat it (iq-m5-136, the user's point 12, 7 Nov: "it should
    realistically turn back or go round", never walk on past them): it turns back the way it came to the last crossroads
@@ -507,7 +513,8 @@ export function tripStep(g){
     if (dest && isCamp(dest) && !campStands(g, dest)){ R.next = null; dest = null; }      // a forward camp since packed up
     if (!dest){ const sn = stewardNext(g, place); sn0 = sn; if (sn.feast && !sn.wait) g.realm.feastSteer = Math.floor((g.realm.lastHour != null ? g.realm.lastHour : 0)/24); if (sn.wait){ if (g.life && g.life.acts) for (const n of Object.keys(g.life.acts)) if (!F.names.includes(n)) delete g.life.acts[n];      // only those staying go on with the life of the place
       R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: sn.why}, sn.purpose ? {purpose: sn.purpose} : {}); return null; } dest = sn.place; why = sn.why; }
-    if (dest === place && isStop(dest)){ R.next = null; dest = null; why = null; }
+    const sight = pick ? pick.sight : sn0 && sn0.sight;      // by way of a sight, a stop of its own even for the town it stands in (sim/sightasks.js)
+    if (dest === place && isStop(dest) && !sight){ R.next = null; dest = null; why = null; }
     // a contract waits for the Company's gear to be mended after a hard fight (sim/wear.js, the user, 1 Nov): it runs
     // alongside the rest, so this holds only after a hard one; a walk somewhere never waits, and the hall is defended.
     // Only gear worn past fit to fight holds it, and only until it is fit (WEAR.fit; the user, 3 Nov: no sitting around
@@ -518,7 +525,9 @@ export function tripStep(g){
     R.next = null;
     if (isStop(dest)){
       // a move: walk to the hall, Greywater or a city, and stay there a while
-      moveTo(g, place, dest, F.names, carry, F.stand, pick ? null : why, !!pick, false, !!(sn0 && (sn0.smith || sn0.purpose && (sn0.purpose.k === 'defend' || sn0.purpose.k === 'mend'))));      // (no sight on the way to a smith, to defend the hall or to mend)
+      moveTo(g, place, dest, F.names, carry, F.stand, pick ? null : why, !!pick, false, !!(!sight && sn0 && (sn0.smith || sn0.purpose && (sn0.purpose.k === 'defend' || sn0.purpose.k === 'mend'))), sight);
+      { const NA = !pick && sight && askNow(g); if (NA) NA.q.went = true; }      // (the Steward goes on purpose once an ask)
+      // (no sight on the way to a smith, to defend the hall or to mend)
       R.trip.purpose = purposeFor(g, pick, sn0, F, dest);      // what the Company goes there for, carried into its stay (sim/life.js PURPOSE, iq-m5-064)
       if (!pick && sn0 && sn0.smith){ R.trip.smith = sn0.smith.rest ? 'rest' : 'mend'; if (globalThis.__IQ_SMITH) globalThis.__IQ_SMITH.push({day: dayNo(g), from: place, to: dest, saves: sn0.smith.saves, h: sn0.smith.hours}); }      // (__IQ_SMITH: tools count the detours)      // to a smith to mend its gear: it stays only for the mending (sim/wear.js smithDetour, iq-m5-069)
       return 'out';
@@ -552,6 +561,7 @@ export function tripStep(g){
     { const st = R.sites[site.id] || {}, q = !!(qsite || R.trip.quest || questOpts(g, site) || arcSites(g).includes(site.id)), Hh = isRift(site) ? {n: 0, why: null} : heatFor(g, site, R.trip.seed, floorsOf(site), {quest: q, first: !st.clears});      // the Heat dial (sim/heat.js, iq-m5-203): the Steward applies it to ordinary contracts
       if (Hh.n || Hh.why) R.trip.heat = Hh; }
     if (surveyOn(g, site.id)) R.trip.mods.survey = true;      // the first traps of each floor known, the lair read surer (sim/scholars.js, sim/run.js)
+    { const b = boonFor(g, R.trip); if (b) R.feed.push({day: dayNo(g), text: b, good: true}); }      // a help found at a sight (sim/sightasks.js)
     for (const t of placesDepart(g, site, R.trip, visitWeather(g, site, R.trip.seed))) R.feed.push({day: dayNo(g), text: t, good: true});      // a thread's lead, a knot-cord reading, a fen tonic, a pilgrim's blessing (sim/puhooks.js, iq-m5-189)
     // a fortune told at a fair (sim/life.js, fair-fortune) goes with the hero it was told to: a true warning of a trap is a
     // trap known before it is walked into (sim/run.js)
@@ -563,7 +573,7 @@ export function tripStep(g){
     return 'out';
   }
   if (T.phase === 'out' || T.phase === 'back'){
-    if (T.change && g.clock >= T.change.at){ const to = T.change.place; delete T.change; if (turnFor(g, T, to)) return null; }      // CHANGE DESTINATION, off the coach or boat at its stop (iq-m5-324b)
+    if (T.change && g.clock >= T.change.at){ const to = T.change.place, sg = T.change.sight; delete T.change; if (turnFor(g, T, to, sg)) return null; }      // CHANGE DESTINATION, off the coach or boat at its stop (iq-m5-324b)
     if (T.phase === 'out' && T.kind === 'contract'){ const s0 = siteById(T.site); if (!s0 || s0.gone){ const to = T.from && isStop(T.from) && !siteById(T.from) ? T.from : 'hall', gone = s0 ? s0.name : 'the dungeon';      /* (the dungeon closed on the way: a Rift a squad cleared first; the Company turns for somewhere it can rest, iq-m5-328) */
       if (turnFor(g, T, to)){ const F = g.realm.feed, L = F[F.length - 1]; if (L) L.text = `${gone} has closed before the Company got there; it turns for ${placeName(to)} instead.`; g.realm.trip.why = `${gone} closed`; return null; }
       if (to === T.from && legAt(T.legs || [], movedFrac(T, g.clock)).l < .001){      /* (closed while it still slept where it set out from: there is no road to turn on, so it stays, 26 Dec) */
@@ -571,6 +581,8 @@ export function tripStep(g){
     if (reroute(g, T)) return null;
     const f = (g.clock - T.start) / Math.max(1, T.end - T.start);
     for (const e of T.events) if (!e.done && f >= e.at){ e.done = true; roadEvent(g, T, e); if (T.phase === 'out' && (e.turnBack || (e.res && e.res.branch === 'round')) && tollRound(g, T, e)) break; }      // a toll it will not pay: back and round by another way (iq-m5-136)
+    sightsDue(g, T, g.clock >= T.end);      // what came of a sight, once it has been seen
+    if (T.kind === 'contract' && T.phase === 'out'){ const b = boonFor(g, T); if (b) R_feed(g, b); }      // a help found on the way to the dungeon itself
     if (g.clock < T.end) return null;
     if (T.path) roadTalesWalked(g, T.path);      // the road travelled: its tales settled (sim/roadtales.js, iq-m5-265)
     if (T.phase === 'out' && T.kind !== 'move' && isAurora(siteById(T.site)) && !auroraUp(g)){ const to = T.from && isStop(T.from) && !siteById(T.from) ? T.from : 'hall', nm = siteById(T.site).name;      /* the Aurora Vault gone with the dawn before the Company reached it (sim/northspecial.js, M6.11b) */
@@ -648,16 +660,17 @@ export function tripBack(g){
     if (sn && sn.smith){ T.smithGo = Object.assign({from: T.place, at: g.clock}, sn.smith); T.readyAt = g.clock; T.why = `breaks camp at ${site.name.replace(/^The /, 'the ')} for ${sn.smith.by}`; } }
 }
 /* set the Company on the road to a stop: party walks, carry are the wounded travelling with it */
-function moveTo(g, place, dest, party, carry, stand, why, asked, mend, noSight){
-  const R = g.realm, path = withNights(groomed(g, place, pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
-  if (!noSight) addSight(events, sightOnWay(g, path, party, {pick: asked, mend, carry, to: placeName(dest)}));      // a sight on the way (sim/sights.js): never on your pick's way, to the healers or a smith
+function moveTo(g, place, dest, party, carry, stand, why, asked, mend, noSight, sight){
+  const R = g.realm, path = withNights(groomed(g, place, sight ? sightPath(g, place, sight, dest) : pathBetween(place, dest, g)), hourOfDay(g)), hours = legHours(g, path), events = roadEvents(g, {id: dest, name: placeName(dest)}, 'out', party, path);
+  if (!noSight) addSight(events, sightOnWay(g, path, party, {pick: asked, mend, carry, to: placeName(dest), send: sight || null}));      // a sight on the way (sim/sights.js): never on your pick's way, to the healers or a smith
   let end = g.clock + hours*HOUR; for (const e of events) end += (e.detour || 0)*HOUR + (e.halt || 0);
   pinRides(fitScenes(events, end - g.clock), end - g.clock, path.legs);
   if (place === 'hall') noteLeft(g);
   R.trip = {phase: 'out', kind: 'move', from: place, dest, party, carry: carry || [], stand: stand || {}, start: g.clock, end, events, mods: {}, path, legs: path.legs || null, why: why || (asked ? 'your pick' : null)};
+  if (sight) R.trip.sight = sight;
   if (mend) R.trip.mend = true;      // to the healers: the stay there is the rest and the mending, no more
   payFare(g, path);
-  R.feed.push({day: dayNo(g), text: `The Company sets out for ${placeName(dest)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
+  R.feed.push({day: dayNo(g), text: `The Company sets out for ${goName(dest, sight)}${howGo(path)}${why ? `: ${why}` : asked ? ', as you asked' : ''}.`});
 }
 /* the warband's ride on a rival's hall (iq-m5-276, sim/warband.js launchRaid): the Company on the road to the hall's edge
    with nothing befalling it on the way (it keeps off the roads' business), then camped there until the raid is over and
@@ -685,7 +698,7 @@ export function mendTrip(g, place, hurt){
 }
 /* what happens on the road */
 /* a road event happening part way along: the Events and Quest Engine settles it (sim/events.js) */
-function roadEvent(g, T, e){ if (e.sight) return sightFire(g, T, e); fireRoad(g, T, e); }      // (a sight on the way: sim/sights.js)
+function roadEvent(g, T, e){ if (e.sight) return sightMet(g, T, e); fireRoad(g, T, e); }      // (a sight on the way: sim/sights.js)
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 
@@ -700,7 +713,7 @@ export { movedFrac };
 /* the scene playing out on the Company's road right now, if any: {e, at} (at: clock seconds into it) */
 export function sceneNow(g){      /* (a great beast's hunt is sim/beasts.js beastSceneNow) */
  const T = g.realm && g.realm.trip; if (!T || (T.phase !== 'out' && T.phase !== 'back')) return null;
-  for (const e of T.events || []) if (e.scene && e.firedAt != null && g.clock - e.firedAt < e.scene.time + 2) return {e, at: g.clock - e.firedAt}; return null; }
+  for (const e of T.events || []) if (e.scene && e.firedAt != null && g.clock - e.firedAt < (e.walk || 0) + e.scene.time + 2 && g.clock - e.firedAt >= (e.walk || 0)) return {e, at: g.clock - e.firedAt - (e.walk || 0)}; return null; }      /* (a sight's scene begins once they have walked over to it) */
 
 /* the fare for coaches, boats and ships on a planned path, paid on setting out */
 function payFare(g, path){ const f = fareWithWrits(g, path); if (f > 0 && g.gold >= f){ spend(g, f, 'other'); } }      // a royal writ or a captain's passage waives its legs' fares (sim/pastimes.js)

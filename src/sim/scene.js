@@ -13,6 +13,8 @@
    it changes nothing: the view replays it in step with the hall clock while the Company stands on the road. The
    fight's hurts are what the party carries on (T.mods.hp); nobody dies in a scene (the downed are got up after).
    Seeded, deterministic; the area is sim data (the paths and the fight use it), its look is drawn by view/world.js. */
+import { SIGHT_MAPS, sightMap } from './sightmap.js';
+import { SIGHT_SCENES, SIGHT_SCENE_TITLES } from './sightscenes.js';
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
 import { isSolid, lightSpec, lightOf, faced, isFaced, rotOf, CATALOGUE } from '../world/catalogue.js';
@@ -53,6 +55,7 @@ export function buildArea(seed, map, land, lay){
   if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
   if (map === 'gullrock') return buildIsle(seed, land);
+  if (SIGHT_MAPS[map]) return sightMap(seed, map);      // a sight's own place (sim/sightmap.js)
   if (map === 'landing') return buildLanding(seed, land);      // the tower's (iq-m5-450, sim/landingmap.js)
   if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-256, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
   const W = map === 'bivouac' || map === 'base' ? 56 : SW, H = map === 'bivouac' || map === 'base' ? 44 : lay && lay.H || SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
@@ -62,7 +65,7 @@ export function buildArea(seed, map, land, lay){
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen';
   const ground = snowy || ashy ? SFK.sand : SFK.grass; fk.fill(ground);
   // the road: two cells wide, wandering a little, from the left edge (where the Company comes in) to the right
-  const s0 = r.range(0, 6), mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = Object.assign({y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, lay ? {amp: lay.amp, f: lay.f, m: lay.m || 0, x0: mid + .5} : null), ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
+  const s00 = r.range(0, 6), s0 = land && land.ph != null ? land.ph : s00, mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = Object.assign({y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, lay ? {amp: lay.amp, f: lay.f, m: lay.m || 0, x0: mid + .5} : null), ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
   const road = new Uint8Array(W*H);
   for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0 && !(lay && (lay.glade || lay.x1 != null && x >= lay.x1 - 2))){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
   if (map === 'crossroads') for (let y = 0; y < H; y++) for (const xx of [mid, mid + 1]){ const i = at(xx, y); road[i] = 1; fk[i] = SFK.sand; }
@@ -755,6 +758,7 @@ Object.assign(SCENES, {
 Object.assign(SCENE_TITLE_MORE, {explore_manor: 'THE RUIN OF WYKE HALL', explore_seacave: 'INTO GULL HOLE', explore_chapel: 'ST BREDE\'S CHAPEL'});
 Object.assign(SCENE_TITLE_MORE, {beyond_squad: 'A SQUAD AT THE DUNGEON\'S MOUTH', beyond_lend: 'A HERO LENT TO ANOTHER GUILD', beyond_rescue: 'CARRIED OUT', beyond_cultraid: 'THE CULT FALLS ON A TOWN'});
 Object.assign(SCENE_TITLE_MORE, {tourneybeast: 'THE BEAST ROUND', joust: 'THE JOUST', tourneybutts: 'THE ARCHERY', tourneymelee: 'THE MELEE', gullrock: 'A DAY\'S SAIL TO GULL ROCK', seam: 'THE DEEP SEAM', longhunt: 'THE LONG HUNT', lists: 'THE KING\'S LISTS', legend: 'A LOCAL LEGEND', gamesfinal: 'THE TOURNEY FINAL', tourney: 'THE GUILD TOURNEY'});
+Object.assign(SCENES, SIGHT_SCENES); Object.assign(SCENE_TITLE_MORE, SIGHT_SCENE_TITLES);      // the sights with a place of their own (sim/sightscenes.js)
 /* weather lines, trivial finds and passing moments stay text (the user's "unless it's like finding gold") */
 /* ------------------------------------------------------------------ the closings (iq-m5-064, the user's point 4: "every
    road event has a definite ending and fitting animation, a meaningful conclusion"). Each scene ends on what it came to:

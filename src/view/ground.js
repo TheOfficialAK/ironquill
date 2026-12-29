@@ -1040,6 +1040,7 @@ export function outTile(d, tx, ty, deadline){
         paintCell(m ? F : I, c, r, e.px, S, S, k*16 - 16 - X0, q*8 - Y0, k*16 - 16, q*8); }
       if (deadline != null && performance.now() > deadline) break; }
     if (e.row <= s1) return null; }
+  if (d.map === 'skyland' && I.land){ if (!e.lie) e.lie = LAND.lie(I, e.px, S, X0, Y0); while (!e.lie.next().done) if (deadline != null && performance.now() > deadline) return null; e.lie = null; }      // (round a dungeon under the open sky the country has its ledges and slopes, 456)
   e.done = true; STATS.bakes++; STATS.px += S*S;
   if (typeof document !== 'undefined'){ const cv = document.createElement('canvas'); cv.width = cv.height = S; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(e.px.buffer), S, S), 0, 0); e.cv = cv; e.px = null; return cv; }      // (drawlint: once a piece as its painting ends, copied into the kept piece and let go)
   return e.px; }

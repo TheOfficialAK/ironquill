@@ -108,9 +108,9 @@ function court(g, L, name, place, H, r, X){
 /* ------------------------------------------------------------------ launch day (sm-launch-day) */
 function launch(g, L, name, place, H, r, X){
   const day = Math.floor(H/24), T = PT_TUNE.launch, S = shared(L, 'launch:' + day, day, () => ({first: null, named: null, clean: true}));
-  if (S.first && S.first !== name) return {fx: {mood: .08, bondAll: .02, regard: 1}, luck: 0, done: [], text: `{hero} cheers the new ship into the bay at {place} with half the port${S.named ? `; she is ${S.named}` : ''}.`};
+  if (S.first && S.first !== name) return {fx: {mood: .08, regard: 1}, luck: 0, done: [], text: `{hero} cheers the new ship into the bay at {place} with half the port${S.named ? `; she is ${S.named}` : ''}.`};
   if (S.first === name) return {fx: {mood: .03}, luck: 0, done: [], text: '{hero} drinks to the new ship with the shipwrights of {place}.'};
-  S.first = name; S.clean = r() < T.clean; const fx = {mood: .1, bondAll: .02, regard: 2}, done = [], R = g.realm, ships = R.ships || (R.ships = []);
+  S.first = name; S.clean = r() < T.clean; const fx = {mood: .1, regard: 2}, done = [], R = g.realm, ships = R.ships || (R.ships = []);
   if (X.step >= T.step && ships.length < T.ships){ const ship = `the ${name}`; ships.push({ship, hero: name, day: dayNo(g), place}); S.named = ship; fx.renown = 1;
     X.feed(`The shipwrights of ${X.P.name} ask the guild to name their new ship: she is ${ship}, after ${name} of the Company, and she will sail the sea lanes for good.`, true);
     done.push(`She is ${ship}, after ${name}, and she will sail the sea lanes for good.`); keep(g, 'pz_chock', place, name, `Knocked out from under ${ship}'s keel by ${name} in ${X.P.name}`, done); }
@@ -151,10 +151,10 @@ export const sagaDeeds = g => { const S = sagaOf(g); return (g.trophies || []).f
 function saga(g, L, name, place, H, r, X){
   const S = sagaOf(g), T = PT_TUNE.saga, fresh = sagaDeeds(g), nt = night(H);
   if (L.sagaStay === L.since || !fresh.length){ const last = S.verses[S.verses.length - 1];
-    return {fx: {mood: .06, bondAll: .02}, luck: 0, done: [], text: `{hero} sits at the benches of the saga-house in {place} and hears the skald sing the guild's verses${last ? `, the last of them for ${last}` : ''}.`}; }
+    return {fx: {mood: .06}, luck: 0, done: [], text: `{hero} sits at the benches of the saga-house in {place} and hears the skald sing the guild's verses${last ? `, the last of them for ${last}` : ''}.`}; }
   L.sagaStay = L.since; S.night = nt; const take = fresh.slice(-T.perVisit).map(t => t.name.replace(/^The /, 'the '));
   for (const t of fresh) S.sung.push(t.site); if (S.sung.length > 200) S.sung.splice(0, S.sung.length - 200);
-  S.verses.push(...take); const fx = {mood: .1, bondAll: .03}, done = [];
+  S.verses.push(...take); const fx = {mood: .1}, done = [];
   if (S.verses.length >= T.verses){ S.verses = S.verses.slice(T.verses); S.boards++; S.heart = T.heart; fx.renown = T.renown;
     const c = keep(g, 'pz_saga', place, name, `Carved for the guild by the skald of ${X.P.name}`, done);
     X.feed(`The skald of ${X.P.name} makes the guild's saga whole: five verses of its deeds, carved on a board${c ? ' for the great hall' : ''}. The Company will set out with heart for its next fights.`, true);
@@ -172,7 +172,7 @@ function regatta(g, L, name, place, H, r, X){
     if (q) q.stand = clamp((q.stand || 0) + (S.res === 1 ? -1 : 1), -100, 100);      // they take a beating to heart, and are pleased to beat the guild
     if (S.res === 1){ S.pennant = true; X.feed(`The Grey regatta at ${X.P.name}: the guild's boat wins on the Grey, ahead of the millers, the bargemen${q ? ` and ${q.name}` : ''}.`, true); } }
   const done = []; if (S.pennant && S.first === name) keep(g, 'pz_pennant', place, name, `Won by the Company's crew at the Grey regatta in ${X.P.name}`, done); if (S.pennant && S.first === name && awardNamed(g, 'regatta', name)) done.push('The regatta\'s oar-staff goes with the pennant: RENOWNED!');
-  const fx = S.res === 1 ? {mood: .12, bondAll: .04, regard: 3} : S.res === 2 || S.res === 3 ? {mood: .06, bondAll: .03, regard: 2} : S.res === 4 ? {mood: .02, bondAll: .02, regard: 1} : {mood: -.03, bondAll: .02, regard: 1};
+  const fx = S.res === 1 ? {mood: .12, regard: 3} : S.res === 2 || S.res === 3 ? {mood: .06, regard: 2} : S.res === 4 ? {mood: .02, regard: 1} : {mood: -.03, regard: 1};
   const rival = S.rival ? ` and ${S.rival}` : '';
   return {fx, done, luck: S.res === 1 ? 1 : S.res === 0 ? -1 : 0, text: S.res === 0 ? `The guild's boat capsizes at the first bend of the Grey regatta at {place}; {hero} comes up soaked to a cheer from the bank, and the bargemen never let the Company forget it.`
     : `{hero} pulls an oar in the guild's boat at the Grey regatta at {place}, against the millers, the bargemen${rival}: the guild comes in ${RACE_WORD[S.res]}${S.res === 1 ? ', and the winners\' pennant goes to the Company' : ''}.`};
@@ -265,7 +265,7 @@ function wake(g, L, name, place, H, r, X){
   const rival = (nextVillage(P) || {name: 'the next village'}).name;
   if (S.won == null){ const strong = X.party.filter(n => has(g.heroes[n], 'strong')).length; S.won = r() < T.base + strong*T.strong; }
   const done = []; g.realm.blessing = {saint, place, day: dayNo(g)}; keep(g, 'pz_badge_' + place, place, name, `Given to ${name} at ${saint}'s wake in ${P.name}`, done);
-  return {fx: {mood: .1, regard: 3, bondAll: .02}, done, luck: S.won ? 1 : 0, text: `{hero} walks in ${saint}'s procession to the shrine of {place}, eats at the fair on the green and pulls on the rope against ${rival}: ${S.won ? '{place} wins the tug of war, and the ale flows' : `${rival} wins the tug of war, and {place} vows revenge next year`}.`};
+  return {fx: {mood: .1, regard: 3}, done, luck: S.won ? 1 : 0, text: `{hero} walks in ${saint}'s procession to the shrine of {place}, eats at the fair on the green and pulls on the rope against ${rival}: ${S.won ? '{place} wins the tug of war, and the ale flows' : `${rival} wins the tug of war, and {place} vows revenge next year`}.`};
 }
 
 /* ------------------------------------------------------------------ the prize ring (fair-prize-ring) */

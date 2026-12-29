@@ -9,7 +9,7 @@
    guild has (campKit: rank, the pack, the household's mules, the guild's banner, a colt, the carried wounded), and its
    hours planned from its own seed when it is first seen (planCamp): the evening round the fire, the dark hours with
    someone always on watch, first light, or a camp by day; a few happenings from the library (sim/campscenes.js) set in
-   them by their weights against the place, the weather, the season, danger, the Cult, the Company's mood, bonds and
+   them by their weights against the place, the weather, the season, danger, the Cult, the Company's mood and
    hurts, never one the guild met within CAMP_TUNE.span (a no-repeat memory, like the puzzles' span), and now and then a
    second step of something met before (a chain). Each happening is settled at its hour (campNightHour, from
    sim/camps.js basesHour, the same hourly clock live and away): its scene's options are stored (a fight is played out on
@@ -26,7 +26,6 @@ import { siteKindOf } from './puzzles.js';
 import { partyAt } from './trip.js';
 import { questLog } from './questlog.js';
 import { isHealer } from './classes.js';
-import { pairKey } from './people.js';
 import { cultThreat } from './cult.js';
 import { touchRival } from './rivals.js';
 import { addRegard } from './places.js';
@@ -38,21 +37,21 @@ import { upAgain } from './company.js';
 import { HAPPEN, HAPPEN_BY, GARNISH } from './campscenes.js';
 
 /* the one table of what a happening moves (the user's sign-off; the open choices in docs/m5-living.md): by its fx key.
-   mood: added to each of the cast (all: the whole Company); bond: between the cast's two; food: a meal the larder keeps
+   mood: added to each of the cast (all: the whole Company); food: a meal the larder keeps
    for the next contract (a loaf in the packs, sim/run.js supplies.bread), or one taken; restless: the night counts as
    disturbed; legend: a local legend of the nearest place heard; regard: standing in the nearest town; stand: a rival's;
    fight: settled on the combat engine (won: mood to all; lost: mood and a little gold, booked in the ledger) */
 export const CAMP_FX = {
-  none: {}, calm: {mood: .015}, chat: {mood: .01, bond: .03}, merry: {mood: .025, all: true, bond: .01}, kind: {mood: .02, all: true},
+  none: {}, calm: {mood: .015}, chat: {mood: .01}, merry: {mood: .025, all: true}, kind: {mood: .02, all: true},
   share: {mood: .015, all: true, food: 1}, rumour: {mood: .01, legend: 1}, regard: {mood: .01, all: true, regard: 2}, debt: {mood: .02, all: true, food: 1, regard: 2},
-  awe: {mood: .03, all: true}, uneasy: {mood: -.015, all: true, restless: 1}, gloom: {mood: -.03, restless: 1}, quarrel: {bond: -.015, mood: -.005},
+  awe: {mood: .03, all: true}, uneasy: {mood: -.015, all: true, restless: 1}, gloom: {mood: -.03, restless: 1}, quarrel: {mood: -.005},
   thief: {mood: -.01, all: true, food: -1, restless: 1}, driven: {mood: .005, all: true, restless: 1}, wet: {mood: -.02, all: true, restless: 1}, cold: {mood: -.015, all: true, restless: 1},
   rival: {stand: 2}, fight: {won: .025, lost: -.035, gold: -.6, restless: 1}};
-/* the caps, a camp at a time: each hero's mood, each pair's bond, the larder, a town's regard, a rival's standing, the
+/* the caps, a camp at a time: each hero's mood, the larder, a town's regard, a rival's standing, the
    gold a lost fight takes (in units of the road's U), a wound's mending after a quiet night (quiet: a share of what is
    left, quietCap hours at most) or a disturbed one (slow: a share added, slowCap hours at most, never past slowMax hours
    left), a light wound from a night's fight at a dungeon's camp (never past the Company's ready time) */
-export const CAMP_CAP = {mood: .06, bond: .06, food: 2, regard: 3, stand: 3, gold: 1, quiet: .1, quietCap: 1, slow: 0, slowCap: 0,      // a disturbed night never slows mending (the user, 3 Nov)
+export const CAMP_CAP = {mood: .06, food: 2, regard: 3, stand: 3, gold: 1, quiet: .1, quietCap: 1, slow: 0, slowCap: 0,      // a disturbed night never slows mending (the user, 3 Nov)
    slowMax: 18, wound: 1.5};
 /* the camp's pace: happenings in an evening, a night, a dawn, a day's camp; the chance of something in the dark by danger;
    the no-repeat span (the last so many happenings met are not set again); a chain's next step waits at least its days */
@@ -113,13 +112,12 @@ const phaseOf = h => h >= 22 || h < 5 ? 'night' : h < 8 ? 'dawn' : h >= 17 ? 'ev
 function ctxOf(g, rec){
   const L = rec.land, C = L.camp, names = rec.party, H = names.map(n => g.heroes[n]).filter(Boolean), site = rec.site ? siteById(rec.site) : null;
   const R = REGIONS[L.region] || REGIONS.vellmarch, danger = site ? site.grade : Math.round(((R.grades || [1, 3])[0] + (R.grades || [1, 3])[1])/2);
-  let low = 0; for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) low = Math.min(low, (g.bonds || {})[pairKey(names[i], names[j])] || 0);
   const riv = ((g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && !q.cult), rv = riv.length ? riv[hashSeed('camprival', rec.key) % riv.length] : null;
   const mood = H.length ? H.reduce((a, h) => a + (h.mood || 0), 0)/H.length : 0, hurt = rec.carry.length + H.filter(h => (h.injuredUntil || 0) > (g.clock || 0)).length;
   let quest = null; try { const QL = questLog(g), q = QL.find(z => z.tracked) || QL.find(z => z.state === 'inhand' || z.state === 'accepted'); quest = q ? q.title : null; } catch (e) { quest = null; }
   const from = rec.from ? siteById(rec.from) : null, fam = site && site.family ? site.family : site ? (['undead', 'beast', 'cultist'][hashSeed(site.id) % 3]) : null;
   return {loc: C.loc, region: L.region, season: C.season, month: C.month, wx: L.wx, sev: L.sev, snowing: C.snowing, snowLying: C.snow, water: C.water, coast: C.loc === 'coast', site: C.site >= 0 ? C.site : null, fam,
-    danger, cult: cultThreat(g), mood, lowBond: low < -.15, hurt, hard: hurt > 0 || mood < -.2, worn: H.some(h => h.worn && h.worn.left > .05), colt: !!C.kit.colt, mules: C.kit.mules || 0, banner: !!C.kit.banner,
+    danger, cult: cultThreat(g), mood, hurt, hard: hurt > 0 || mood < -.2, worn: H.some(h => h.worn && h.worn.left > .05), colt: !!C.kit.colt, mules: C.kit.mules || 0, banner: !!C.kit.banner,
     rival: rv, healer: H.find(h => isHealer(h.cls)) ? 1 : 0, quest, lastSite: from ? from.name : null, n: names.length, rank: rankIndex(g.realm.rank || 'F'), phase: 'eve'}; }
 
 /* ------------------------------------------------------------------ the plan */
@@ -187,7 +185,7 @@ export function campNightHour(g){
     base.land = campLand(g, Object.assign({}, base, {kit})); base.land.camp.kit = kit;
     base.destName = C.dest ? ((siteById(C.dest) || placeById(C.dest) || {}).name || (C.dest === 'hall' ? 'the hall' : 'the next stop')) : 'the next stop';
     const c = ctxOf(g, base); base.ctx = {danger: c.danger, lastSite: c.lastSite, quest: c.quest, rivalId: c.rival ? c.rival.id : null, loc: c.loc};
-    base.slots = planCamp(g, base); base.fx = {mood: {}, bond: {}, food: 0, regard: 0, stand: 0, gold: 0}; base.restless = false; base.done = [];
+    base.slots = planCamp(g, base); base.fx = {mood: {}, food: 0, regard: 0, stand: 0, gold: 0}; base.restless = false; base.done = [];
     R.cn = base; }
   const cur = R.cn, h = Math.floor(now/HOUR);
   // who arrives or leaves while it stands (a member back from the healers, sim/rejoin.js) joins round the fire
@@ -211,7 +209,6 @@ function settle(g, rec, s){
     else if (T){ for (const [n, f] of Object.entries(Rr.hp)){ const hh = g.heroes[n]; if (!hh || f >= .3 || !rec.party.includes(n)) continue; const until = Math.min((g.clock || 0) + CAMP_CAP.wound*HOUR, T.readyAt || 0); if (until > (hh.injuredUntil || 0) && until > (g.clock || 0)){ hh.injuredUntil = until; s.hurt = (s.hurt || []).concat(n); } } }
     rec.restless = true; }
   else { addMood(g, rec, F.all ? all : cast0, F.mood || 0);
-    if (F.bond && cast0.length === 2) addBond(g, rec, cast0[0], cast0[1], F.bond);
     if (F.restless) rec.restless = true;
     if (F.food){ const L = fixLarder(g), d = Math.max(-L.n, Math.min(F.food, CAMP_CAP.food - L.n)); L.n += d; rec.fx.food += d; s.food = d; }
     if (F.legend) s.legend = hearAtCamp(g, rec);
@@ -226,8 +223,6 @@ function settle(g, rec, s){
 }
 function addMood(g, rec, names, d){ if (!d) return; for (const n of names){ const h = g.heroes[n]; if (!h) continue; const was = rec.fx.mood[n] || 0, k = d > 0 ? Math.min(d, CAMP_CAP.mood - was) : Math.max(d, -CAMP_CAP.mood - was); if (!k) continue;
   h.mood = Math.max(-1, Math.min(1, (h.mood || 0) + k)); rec.fx.mood[n] = was + k; } }
-function addBond(g, rec, a, b, d){ const key = pairKey(a, b), was = rec.fx.bond[key] || 0, k = d > 0 ? Math.min(d, CAMP_CAP.bond - was) : Math.max(d, -CAMP_CAP.bond - was); if (!k) return;
-  g.bonds = g.bonds || {}; g.bonds[key] = Math.max(-1, Math.min(1, (g.bonds[key] || 0) + k)); rec.fx.bond[key] = was + k; }
 /* the larder: a meal or two the Company carries from its camps into its next contract (a loaf in the packs) */
 export function fixLarder(g){ const C = g.company || (g.company = {}); C.larder = C.larder || {n: 0}; return C.larder; }
 export function takeLarder(g){ const L = fixLarder(g), n = Math.max(0, L.n | 0); L.n = 0; return n; }
@@ -257,7 +252,7 @@ export function testRecord(g, o){ o = o || {}; const T = trip(g) || {}, names = 
   const rec = {key, kind: o.site ? 'site' : 'road', at: g.clock || 0, until: (g.clock || 0) + 6*HOUR, pt, site: o.site || null, from: o.site || null, party: names, carry, kit, beds: names.length, destName: 'Greywater'};
   rec.land = campLand(g, rec); rec.land.camp.kit = kit; if (o.loc){ rec.land.camp.loc = o.loc; rec.land.camp.country = {meadow: 'field', forest: 'wood', fen: 'fen', coast: 'field', mountain: 'hills', snow: 'snow', cinder: 'ash'}[o.loc]; rec.land.camp.dens = {meadow: .07, forest: .2, fen: .05, coast: .03, mountain: .06, snow: .07, cinder: .05}[o.loc]; rec.land.region = {snow: 'frostspine', cinder: 'cinder', fen: 'gloamfen'}[o.loc] || rec.land.region; }
   if (o.wx){ rec.land.wx = o.wx; rec.land.sev = o.sev || 2; } if (o.snow != null) rec.land.camp.snow = o.snow; if (o.water != null) rec.land.camp.water = o.water; if (o.siteKind != null) rec.land.camp.site = o.siteKind; if (o.month != null) rec.land.camp.month = o.month;
-  const c = ctxOf(g, rec); rec.ctx = {danger: c.danger, lastSite: c.lastSite || 'the Old Barrow', quest: c.quest, rivalId: c.rival ? c.rival.id : null, loc: rec.land.camp.loc}; rec.fx = {mood: {}, bond: {}, food: 0, regard: 0, stand: 0, gold: 0}; rec.done = [];
+  const c = ctxOf(g, rec); rec.ctx = {danger: c.danger, lastSite: c.lastSite || 'the Old Barrow', quest: c.quest, rivalId: c.rival ? c.rival.id : null, loc: rec.land.camp.loc}; rec.fx = {mood: {}, food: 0, regard: 0, stand: 0, gold: 0}; rec.done = [];
   const h = Math.floor((g.clock || 0)/HOUR), q = o.id ? HAPPEN_BY[o.id] : null; rec.slots = [];
   if (q){ const sl = {h, id: q.id, v: (o.v || 0) % q.vs.length, cast: {a: names[0], b: names[1] || names[0], c: names[2] || names[0]}, dur: 3, done: true}; sl.o = sceneOpts(g, rec, sl, q); rec.slots.push(sl); }
   CN_TEST.rec = rec; return rec; }
@@ -281,7 +276,6 @@ export function campFaults(g){ const out = [], rec = g.realm && g.realm.cn; if (
   for (const n of rec.party) if (!(T.party || []).includes(n)) out.push(`${n} is at the camp but not with the Company.`);
   for (const n of T.carry || []) if (g.heroes[n] && !rec.carry.includes(n)) out.push(`${n}, carried by the Company, is not at the camp.`);
   for (const [n, v] of Object.entries(rec.fx.mood)) if (Math.abs(v) > CAMP_CAP.mood + 1e-9) out.push(`${n}'s mood moved ${v.toFixed(3)} at one camp (cap ${CAMP_CAP.mood}).`);
-  for (const [k, v] of Object.entries(rec.fx.bond)) if (Math.abs(v) > CAMP_CAP.bond + 1e-9) out.push(`A bond moved ${v.toFixed(3)} at one camp (cap ${CAMP_CAP.bond}).`);
   if (fixLarder(g).n > CAMP_CAP.food || fixLarder(g).n < 0) out.push(`The larder holds ${fixLarder(g).n} (0 to ${CAMP_CAP.food}).`);
   if (rec.fx.regard > CAMP_CAP.regard + 1e-9 || rec.fx.stand > CAMP_CAP.stand || rec.fx.gold > CAMP_CAP.gold*Math.max(4, Math.round(10*9))) out.push('A camp moved regard, standing or gold past its cap.');
   return out; }

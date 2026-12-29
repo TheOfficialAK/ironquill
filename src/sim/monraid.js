@@ -1,6 +1,7 @@
 /* Monsters at the hall (the user, 24 Dec: "can we sneak in monster raids on the hall?" ... "let's build 1 and 2", "only for
    2 should the company be asked", "and yes wreck rooms and then handicap is given for days or renown is lost if everyone
-   is wiped"). 1, the spill-over: a dungeon near the hall left uncleared for weeks stirs, its monsters gather, then they
+   is wiped"). 1, the spill-over: a dungeon near the hall that the guild has fought in
+   and then left alone for weeks stirs, its monsters gather, then they
    march down the road to the hall with their master last. Clearing it before they set out ends it. The guild's squads,
    guards and whoever is at home hold the hall; the Company is never called. The vault is left alone.
    It shares the guild raids' one plan (sim/vault.js raids.plan, live, protectUntil), so raids never pile up, and the fight
@@ -22,9 +23,10 @@ import { orderByYou } from './muster.js';
 import { callCompanyHome } from './trip.js';
 import { takeLoss, winBack, masonsHour, lootHour, stillMending, LOST } from './lostraid.js';
 import { the, The } from './words.js';
+import { seatDone } from './newseat.js';
 
 export const SPILL = {rank: 'E', from: 30,      // from rank E and this many days into the realm
-  quiet: 21, hours: 14,                         // days a dungeon stands uncleared before it may stir, how far by road
+  quiet: 21, hours: 14,                         // days a dungeon the guild has fought in is left alone before it may stir, how far by road
   gather: 4, march: 2.2,                        // days it gathers (time to go and clear it), days from the first of them out to the gate
   gap: [40, 75], many: 4, sooner: 'C',                       /* (low dungeons, 27 Dec; Alastair, of the fixed 75 days: "is that 75 too long? just wondering for realism") days after one is over before the next stirs: the longest while one dungeon near the hall at most stands neglected, the shortest while `many` or more do, and always the longest before rank `sooner` (gapNow) */
   home: [.5, .36],                              // the horde is a match for this share of the guild's heroes outside the Company, from a young guild to a full one: made for the line that will meet it (sim/defence.js), never for everyone at home (437: half of them, and up to more than all)
@@ -40,18 +42,23 @@ export function fixMon(g){ const R = fixVault(g); if (!R) return null; const M =
 const roadOf = s => { const p = route(s.node, 'hall'); let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return l/95; };
 /* the guild's heroes outside the Company fit to stand at the hall: with fewer than this nothing stirs at all, so a new guild is never flattened */
 export const spare = g => { const C = new Set(((g.company || {}).members || [])); return Object.entries(g.heroes || {}).filter(([n, h]) => !C.has(n) && !injured(g, h)).length; };
-/* the dungeons that could stir today: lasting, on the map and open to the guild (it can always be stopped), near the hall by
-   road, about the guild's own level, and quiet for weeks; the one left alone longest first, no dice (26 Dec, the user:
+/* only a dungeon the guild has fought in marches on it (the user, 28 Dec: "dungeons should only mark for the hall if left
+   alone, BUT we have attacked it before"): a contract inside by the Company, alone or beside a friendly guild, or by a squad,
+   won or lost. guild.js settleSite counts every one in st.visits, and always has, so an old save knows too. Another guild's
+   visit, a chart or a rumour leaves nothing there, nor does a horde beaten at the gate, which sets st.cleared alone */
+export const foughtIn = (g, s) => { const st = ((g.realm || {}).sites || {})[s.id]; return !!st && ((st.visits || 0) > 0 || (st.clears || 0) > 0); };
+/* the day it was last disturbed: the guild's last contract there, or its last clear (a horde beaten); no day kept: today */
+const lastIn = (g, st) => st.last == null && st.cleared == null ? dayNo(g) : Math.max(st.last || 0, st.cleared || 0);
+/* the dungeons that could stir today: fought in by the guild and left alone for weeks since, lasting, on the map and open to the guild (it can always be stopped), near the hall by
+   road, about the guild's own level (the north's too, once the seat has moved up there); the one left alone longest first, no dice (26 Dec, the user:
    "Yes, all three"), two alike in their order on the map; the one the last horde came from only when no other may, so
    it is never the same dungeon over and over */
 export function mayStir(g){ const day = dayNo(g), gl = guildLevel(g), out = s => ((g.realm.sites || {})[s.id] || {}).out || 0, last = Math.max(1, ...SITES.map(out));
-  return SITES.filter(s => { if (s.dyn || s.gone || s.north || !s.node) return false; const st = (g.realm.sites || {})[s.id]; if (!st || st.state !== 'charted' || day - (st.cleared != null ? st.cleared : st.last || 0) < SPILL.quiet) return false;
+  return SITES.filter(s => { if (s.dyn || s.gone || s.north && !seatDone(g) || !s.node || !foughtIn(g, s)) return false; const st = (g.realm.sites || {})[s.id]; if (st.state !== 'charted' || day - lastIn(g, st) < SPILL.quiet) return false;
     if (s.level < gl*.7 - 4 || s.level > gl + 6 || blocked(g, s)) return false; const h = roadOf(s); return h > 0 && h <= SPILL.hours && !!bossSpec(s); }).sort((a, b) => (out(a) === last) - (out(b) === last) || leftFor(g, b, day) - leftFor(g, a, day)); }
-/* the day each dungeon first opened to the guild (its rank and the Map Room's reach), kept beside its clears: once a day */
-const noteOpen = g => { for (const s of SITES){ const st = (g.realm.sites || {})[s.id]; if (st && st.open == null && st.cleared == null && st.state === 'charted' && !blocked(g, s)) st.open = dayNo(g); } };
-/* how long a dungeon has been left alone: since it was last cleared, since its last horde walked out of it, or, never yet
-   cleared, since the guild could first go in: nobody neglects a dungeon they could not enter */
-export const leftFor = (g, s, day) => { const st = (g.realm.sites || {})[s.id] || {}, d = day == null ? dayNo(g) : day; return Math.max(0, d - Math.max(st.cleared != null ? st.cleared : st.open != null ? st.open : dayNo(g), st.out || 0)); };
+/* how long a dungeon has been left alone: since the guild was last inside, since it was last cleared, or since its last horde
+   walked out of it. While it stirs, a squad beaten in there does not start the count again (S.last: the day as it began) */
+export const leftFor = (g, s, day) => { const st = (g.realm.sites || {})[s.id] || {}, d = day == null ? dayNo(g) : day, S = ((g.realm.raids || {}).mon || {}).stir; return Math.max(0, d - Math.max(S && S.site === s.id && S.last != null ? S.last : lastIn(g, st), st.out || 0)); };
 /* the days between two hordes as the country stands today, no dice: every dungeon near the hall that stands neglected beyond
    the first brings the next one sooner, and clearing them puts it off again, up to the very day. A young guild, before
    rank C, is given the longest whatever it leaves, and a small one the longer: it cannot be everywhere */
@@ -73,7 +80,7 @@ export function stirLine(g, s){ const R = (g.realm || {}).raids || {}, S = (R.mo
 /* the Steward's plain word on it, days ahead: enough at home, or not, and what can still be done */
 /* fights played out both ways (25 Dec): a hundred in a hundred is a comfortable win, about sixty the toss of a coin */
 export const SHORT = 65, SLIM = 50;      // under these many in a hundred the hall may not hold, and would very likely fall
-export function reckon(g){ const Q = stirRead(g); if (!Q) return ''; const S = g.realm.raids.mon.stir, H = Q.H, old = H.days < SPILL.quiet ? 'Its horde is no bigger than most.' : `It has been left alone for ${H.days} days${H.more ? `, so they are more and tougher than most, with ${H.lts > 1 ? H.lts + ' lieutenants' : 'a lieutenant'} beside ${H.master}` : ''}.`;
+export function reckon(g){ const Q = stirRead(g); if (!Q) return ''; const S = g.realm.raids.mon.stir, H = Q.H, old = H.days < SPILL.quiet ? 'Its horde is no bigger than most.' : `It has been left alone for ${H.days} days since «G» last fought in it${H.more ? `, so they are more and tougher than most, with ${H.lts > 1 ? H.lts + ' lieutenants' : 'a lieutenant'} beside ${H.master}` : ''}.`;
   return `${old} ${Q.now >= SHORT ? S.co ? 'With the Company home the Steward can hold the hall.' : 'The Steward can gather enough heroes to hold the hall without the Company.' : `The Steward warns that ${S.co ? 'even with the Company home' : 'everyone he can gather'} ${Q.now < SLIM ? 'will not' : 'may not'} be enough. Clear it in time${S.co ? '' : ', or call the Company home'}.`}`; }
 /* the Company called home for a horde: only by your own hand, while it can still be there in time (null: nothing to
    offer). Offered when the Steward finds the hall short; never a card, never answered for you */
@@ -85,12 +92,13 @@ export function callForHorde(g){ const Q = hordeAsk(g); if (!Q) return false; Q.
 /* every hour (from sim/vault.js raidHour, before the guild raids' own dice): the masons, a stirring dungeon, the next one */
 export function monHour(g, hr){
   const R = fixVault(g), M = fixMon(g), t = g.clock || 0;
-  if (hr % 24 === 7) noteOpen(g);
   masonsHour(g); lootHour(g);      /* (a lost raid's bills, sim/lostraid.js) */
   for (const [id, w] of Object.entries(M.wreck)) if (t >= w.until){ delete M.wreck[id]; feed(g, `The masons have finished: the ${ROOMS[id].name} is whole again.`, {good: true}); }
   const S = M.stir;
   if (S){ const s = siteById(S.site);
     if (!s || s.gone){ M.stir = null; return; }
+    if (!foughtIn(g, s)){ if (S.co) delete g.realm.coCall; for (const q of ((g.squads || {}).list || [])) if (q.trip && q.trip.stir != null && q.trip.site === s.id) delete q.trip.stir;      /* (an older save's: it gathered before a dungeon had to be fought in. A squad on its way there goes on to an ordinary contract) */
+      M.stir = null; M.next = t + SPILL.gap[1]*DAY; feed(g, `${The(s.name)} has gone quiet again. «G» has never fought in there, so its monsters have no score to settle and will not march on the hall.`, {good: true, site: s.id}); return; }
     if (clearedSince(g, S)){ if (S.co) delete g.realm.coCall; M.stir = null; M.next = t + SPILL.gap[1]*DAY; feed(g, `${The(s.name)} is cleared, and what was gathering there is scattered. Nothing will march on the hall from it.`, {good: true, site: s.id}); return; }
     if (t < S.at) return;
     if (R.plan || R.live || t < (R.protectUntil || 0)){ if (t > S.at + SPILL.wait*DAY){ M.stir = null; M.next = t + SPILL.gap[1]*DAY; feed(g, `${The(s.name)} has gone quiet again: what was gathering there went back down into the dark.`, {site: s.id}); } return; }
@@ -99,8 +107,8 @@ export function monHour(g, hr){
   if (hr % 24 === 9 && !R.plan && !R.live && t >= (R.protectUntil || 0) && gateDay(g)) return;      // a great beast turning on the hall (sim/gatebeast.js)
   if (hr % 24 !== 7 || t < (M.hold || 0) || t < M.next - (SPILL.gap[1] - gapNow(g))*DAY || rankIndex(g.realm.rank || 'F') < rankIndex(SPILL.rank) || dayNo(g) < SPILL.from || R.plan || R.live || spare(g) < SPILL.least) return;
   const s = mayStir(g)[0]; if (!s) return; const r = rng(hashSeed('spill', dayNo(g), g.realm.seed));
-  M.stir = {site: s.id, name: the(s.name), day: dayNo(g), from: t, at: t + SPILL.gather*DAY + r.int(0, 12)*HOUR};
-  feed(g, `${The(s.name)} is stirring. Nobody has cleared it for weeks and its monsters are gathering at the mouth. Clear it in the next ${SPILL.gather} days or they will march on «G»'s hall. ${reckon(g)}`, {bad: true, site: s.id}); }
+  M.stir = {site: s.id, name: the(s.name), day: dayNo(g), last: lastIn(g, g.realm.sites[s.id]), from: t, at: t + SPILL.gather*DAY + r.int(0, 12)*HOUR};
+  feed(g, `${The(s.name)} is stirring. «G» has fought in there before and left it alone for weeks since, and its monsters are gathering at the mouth. Clear it in the next ${SPILL.gather} days or they will march on «G»'s hall. ${reckon(g)}`, {bad: true, site: s.id}); }
 /* they set out: the raid's plan, down the real road from the dungeon to the gate */
 export function monMarch(g, s){
   const R = fixVault(g), M = fixMon(g), t = g.clock || 0, H = hordeOf(g, s), co = M.stir && M.stir.co, st = g.realm.sites[s.id];
@@ -164,9 +172,9 @@ export function settleMon(g, L, out){
 export const MON_TIPS = {
   hordeCall: {title: 'Calling the Company home', what: 'The Steward finds that the heroes he can gather may not hold the hall against this horde.', forWhat: 'With the Company beside them the defence is far stronger. It drops what it was bound for and stays until the raid is over.',
     how: 'Press it while the Company can still be home in time. Nobody presses it for you: leave it, and the Company carries on. Clearing the dungeon before they set out ends it too.', page: 'monsterraids'},
-  monStir: {title: 'A dungeon stirring', what: 'A dungeon near the hall left uncleared for weeks: its monsters are gathering to march on the hall.', forWhat: 'A warning, days ahead. Clear it before they set out and nothing comes. The longer it was left alone, the more they are, the tougher, and the more lieutenants walk with their master.',
-    how: 'From rank E, a charted dungeon within a day\'s road that stands uncleared for three weeks may stir, and the one left alone longest is always the first. At eight weeks its horde is as big as it gets. The warning stays on every screen until it is seen to: tap it to send a squad, or send the Company, or keep the near ones cleared: one horde comes at a time, with ten or eleven weeks between them while the country round the hall is kept clear, and under six when a big guild leaves several dungeons to themselves. Its sheet says whether the Steward can gather enough to hold the hall.', page: 'monsterraids'},
-  horde: {title: 'A horde on the march', what: 'The monsters of a neglected dungeon on the road to the hall, their master and lieutenants among them, with every move they have in their own dungeon.', forWhat: 'They come to wreck rooms, never for the gold. Beat them for trophies, materials and a little renown; the dungeon then stands cleared. Lose, and they drag loose pieces from the stash home with them.',
+  monStir: {title: 'A dungeon stirring', what: 'A dungeon near the hall that your guild has fought in and then left alone for weeks: its monsters are gathering to march on the hall.', forWhat: 'A warning, days ahead. Clear it before they set out and nothing comes. The longer it was left alone, the more they are, the tougher, and the more lieutenants walk with their master.',
+    how: 'Only a dungeon your Company or a squad has fought in, won or lost, ever stirs; one you have never entered leaves the hall alone. From rank E, one within a day\'s road that nobody of yours has been back to for three weeks may stir, the one left longest first. At eight weeks its horde is as big as it gets. The warning stays on every screen until it is seen to: tap it to send a squad, or send the Company, or keep the near ones cleared: one horde comes at a time, with ten or eleven weeks between them while you keep up with them, and under six when a big guild leaves several to themselves. Its sheet says whether the Steward can gather enough to hold the hall.', page: 'monsterraids'},
+  horde: {title: 'A horde on the march', what: 'The monsters of a dungeon you fought in and left alone, on the road to the hall, their master and lieutenants among them, with every move they have in their own dungeon.', forWhat: 'They come to wreck rooms, never for the gold. Beat them for trophies, materials and a little renown; the dungeon then stands cleared. Lose, and they drag loose pieces from the stash home with them.',
     how: 'Tap them on the realm map to see where they are. The Steward calls home just enough squads; heroes at home and the guards turn out by themselves. When that may not be enough he says so, and the horde\'s card lets you call the Company home. Nobody calls it for you.', page: 'monsterraids'},
   wrecked: {title: 'A wrecked room', what: 'A room of the hall torn up by monsters. It gives nothing until the masons have it whole again.', forWhat: 'Its tier, its work and its people are safe. Work under way there waits and then goes on.',
     how: 'The masons mend wrecked rooms one after another by themselves, a higher tier taking longer. After a raid the hall lost they take twice as long and ask to be paid. The room\'s sheet says how many days are left.', page: 'monsterraids'}};

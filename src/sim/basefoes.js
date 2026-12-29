@@ -52,10 +52,10 @@ export function baseTrait(run, f, k, heroes, tgt, A){
     run.events.push({type: 'pounce', id: f.id, to: tgt.id, x0, y0, x1: nx, y1: ny}); A.log(run, `${f.name} leaps on ${tgt.name} while the pack holds them.`, 'warn'); return true; }
   if (T === 'vent' && d < BF.vent.r){ const [dx, dy] = unit(f, tgt); f.famCD = BF.vent.cd; f.anim.cast = BF.vent.t;
     A.addZone(run, {kind: 'blast', fx: 'steam', shape: 'line', x: f.x, y: f.y, dx, dy, len: BF.vent.len, w: BF.vent.w, t: BF.vent.t, pct: BF.vent.pct, el: 'fire'});
-    A.log(run, `${f.name}'s vents hiss: steam is coming. Get out of its line!`, 'warn'); return true; }
+    A.log(run, `Steam is coming from the ${f.name}. Get out of its line!`, 'warn'); return true; }
   if (T === 'undertow' && d >= BF.undertow.min && d <= BF.undertow.max && los(run.d, f.x, f.y, tgt.x, tgt.y)){ const [ux, uy] = unit(tgt, f), x0 = tgt.x, y0 = tgt.y, [nx, ny] = slide(run, A, tgt.x, tgt.y, ux, uy, BF.undertow.pull);
     if (Math.hypot(nx - x0, ny - y0) < .3){ f.famCD = 2; return false; } f.famCD = BF.undertow.cd; f.anim.cast = .6; tgt.x = tgt.px = nx; tgt.y = tgt.py = ny; tgt.path = null; tgt.chill = Math.max(tgt.chill || 0, BF.undertow.chill);
-    A.hurt(run, f, tgt, tgt.maxHp*BF.undertow.pct, 'mech'); run.events.push({type: 'undertow', id: f.id, to: tgt.id, x0, y0, x1: nx, y1: ny}); A.log(run, `Black water rises round ${tgt.name} and drags them to ${f.name}.`, 'warn'); return true; }
+    A.hurt(run, f, tgt, tgt.maxHp*BF.undertow.pct, 'mech'); run.events.push({type: 'undertow', rope: f.k.fam === 'hauler', id: f.id, to: tgt.id, x0, y0, x1: nx, y1: ny}); A.log(run, f.k.fam === 'hauler' ? `${f.name} throws a rope over ${tgt.name} and hauls them in.` : `Black water rises round ${tgt.name} and drags them to ${f.name}.`, 'warn'); return true; }
   if (T === 'glamour' && d < BF.glamour.r && f.hp < f.maxHp){ const [ux, uy] = unit(tgt, f), [nx, ny] = slide(run, A, f.x, f.y, ux, uy, BF.glamour.away); if (Math.hypot(nx - f.x, ny - f.y) < 1){ f.famCD = 2; return false; }
     f.famCD = BF.glamour.cd; const x0 = f.x, y0 = f.y; f.x = f.px = nx; f.y = f.py = ny; f.path = null; tgt.stunT = Math.max(tgt.stunT || 0, t + BF.glamour.daze);
     run.events.push({type: 'blink', id: f.id, x0, y0, x1: nx, y1: ny}); A.log(run, `${f.name} flashes like a mirror and is somewhere else; ${tgt.name} blinks, dazzled.`, 'warn'); return true; }

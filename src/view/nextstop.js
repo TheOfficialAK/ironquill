@@ -17,7 +17,7 @@ import { PLACES, REGIONS, placeById } from '../sim/world.js';
 import { nextStop, companyPlace, legHours, pathBetween, placeName, stewardPreview, companyParty } from '../sim/company.js';
 import { pickWait, grandOf, changeWhy } from '../sim/trip.js'; import { sizeWord } from './bringsheet.js';
 import { regionAt } from '../sim/puhooks.js';
-import { questLog, isLive } from '../sim/questlog.js';
+import { questLog, isLive, questMarks } from '../sim/questlog.js';
 import { qdSheet } from '../sim/questdungeons.js';
 import { liveBeasts, beastName, beastPt, onJourney, rivalsMay, fixBeasts, BEAST } from '../sim/beasts.js';
 import { TIERS } from '../sim/beastdata.js';
@@ -125,6 +125,14 @@ export function huntGroups(G){
   const near = (a, b) => (a.hours == null ? 1e9 : a.hours) - (b.hours == null ? 1e9 : b.hours);
   return [['beasts', 'GREAT BEASTS', 'greatBeast', beasts.sort(near)], ['giants', 'GIANTS', 'giantBeyond', giants], ['others', 'HUNTED BY OTHERS', 'waitingRoom', others.sort(near)]].filter(q => q[3].length); }
 
+/* the Steward's next stop and the quests' marks as the realm map draws them: read again four times a second and at once when
+   the journey, your pick, the pursued quest or the Charter changes, no longer two and three times a frame (28 Dec: together
+   they were a fifth of the map's work while it is dragged). The words and marks are the same; reads only */
+const SOON = 250;
+function soon(read){ const KEPT = new WeakMap(); return G => { const R = G.realm || {}, T0 = R.trip || {}, t = performance.now(), c = KEPT.get(G), clk = G.clock || 0,
+    k = [T0.phase, T0.kind, T0.place, T0.site, T0.dest, T0.party && T0.party.length, JSON.stringify(R.next || 0), (G.qlog || {}).track, JSON.stringify(G.charter || 0), (((G.company || {}).members) || []).join()].join('|');
+  if (c && c.k === k && t - c.t < SOON && Math.abs(clk - c.clk) < HOUR/4) return c.v; const v = read(G); KEPT.set(G, {k, t, clk, v}); return v; }; }
+export const previewSoon = soon(stewardPreview), marksSoon = soon(questMarks);
 function safePreview(G){ try { return stewardPreview(G); } catch (e) { return null; } }
 function coLevel(G){ try { const n = companyParty(G).names; return n.length ? Math.round(n.reduce((a, k) => a + (G.heroes[k].lv || 1), 0)/n.length) : 0; } catch (e) { return 0; } }
 /* the counts on the tabs: the places quests in hand need, the beasts and giants */

@@ -14,13 +14,13 @@ import l1 from '../sim/talklines/life1.js'; import l2 from '../sim/talklines/lif
 import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/life6.js'; import l7 from '../sim/talklines/life7.js'; import l8 from '../sim/talklines/life8.js'; import l9 from '../sim/talklines/life9.js'; import l10 from '../sim/talklines/life10.js'; import l11 from '../sim/talklines/life11.js';
 import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { runsOfHero } from '../sim/runcards.js';
 import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
-import { jokeLibrary, JOKE } from '../sim/jokes.js';
+import { jokeLibrary, JOKE } from '../sim/jokes.js'; import { warmth, mateOf as mateIn } from '../sim/fellows.js';
 import { mid } from '../sim/squadnames.js'; import { ranWith } from '../sim/newtalk.js'; import { GT } from '../sim/guildname.js';
 export { factsOf };
 const FILES = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11], DAY = 1800, HOUR = 75;
 export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1}};
 /* ---------------------------------------------------------------- the conditions */
-const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, bondOf = (g, a, b) => (g.bonds || {})[[a.name, b.name].sort().join('|')] || 0;
+const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, warmOf = (g, a, b) => warmth(g, a.name, b.name);
 const lead = p => !!FOUNDER_PART[p.name], hurt = (g, p) => !!H(p) && (H(p).injuredUntil || 0) > (g.clock || 0), squadOf = (g, p) => H(p) ? ((g.squads && g.squads.list) || []).find(q => (q.members || []).includes(p.name) || q.leader === p.name) || null : null;
 const daysIn = (g, p) => H(p) && !lead(p) && H(p).hired != null ? dayOf(g) - H(p).hired : null, room = id => ({g}) => ((g.rooms || {})[id] || 0) > 0 && !(g.project && g.project.room === id), C = k => X => X.C.has(k), hr = (a, b) => ({hour}) => a < b ? hour >= a && hour < b : hour >= a || hour < b;
 const raidLast = (g, won) => { const L = ((g.realm || {}).raids || {}).last; return !!L && !!L.won === won && dayOf(g) - (L.day || 0) <= 2; }, LV = new Map();
@@ -35,7 +35,7 @@ const WORLD = {any: () => true, plain: () => true, ours: X => !X.guest, '@hall':
   feast: X => !!X.feast, rival: X => !!rivalOf(X), payday: ({g}) => dayOf(g) % 7 === 1, dog: X => !!X.dog, coop: X => !!X.coop, horses: X => !!X.horses, nell: X => !!X.nell, cookhere: X => !!X.nell, three: X => !!X.c,
   'r.trophy': room('trophy'), 'r.chapel': room('chapel'), 'r.forge': room('forge'), 'r.archive': room('archive'), 'r.infirmary': room('infirmary'), 'near.hero': X => !!X.nearHero, cleared: X => !!siteOf(X), room: X => !!SLOT.room(X)};
 const guestStand = X => { const id = X.a.guild != null ? X.a.guild : X.b.guild, q = id != null && (((X.g.realm || {}).rivals || {}).list || []).find(r => r.id === id); return q && q.stand || 0; };
-const PAIR = {own: X => !lead(X.a) && !lead(X.b) && !(X.c && lead(X.c)), friend: X => bondOf(X.g, X.a, X.b) >= .25, close: X => bondOf(X.g, X.a, X.b) >= .6, odds: X => bondOf(X.g, X.a, X.b) <= -.25,
+const PAIR = {own: X => !lead(X.a) && !lead(X.b) && !(X.c && lead(X.c)), friend: X => warmOf(X.g, X.a, X.b) >= .25, close: X => warmOf(X.g, X.a, X.b) >= .6, odds: X => warmOf(X.g, X.a, X.b) <= -.25,
   strangers: X => !!H(X.a) && !!H(X.b) && !(lead(X.a) && lead(X.b)) && [X.a, X.b].some(p => (daysIn(X.g, p) != null ? daysIn(X.g, p) : 99) <= 14) && Math.min(ranWith(X.g, X.a.name), ranWith(X.g, X.b.name)) < 1 && !PAIR.samesquad(X),
   samehome: X => !!X.F.a.home && X.F.a.home === X.F.b.home, samesquad: X => { const q = squadOf(X.g, X.a); return !!q && q === squadOf(X.g, X.b); }, samecall: X => X.a.cls === X.b.cls, gwarm: X => guestStand(X) >= 20, gcold: X => guestStand(X) <= -20, samecls: X => !!H(X.a) && !!H(X.b) && H(X.a).cls === H(X.b).cls,
   coback: X => companyHome(X.g) && (X.C.has('won') || X.C.has('lost')) && [X.a, X.b].some(p => ((X.g.company || {}).members || []).includes(p.name))};
@@ -64,7 +64,7 @@ const pickOne = L => L.length ? L[Math.floor(Math.random()*L.length)] : null;
 function rivalOf(X){ if (X._riv === undefined){ const L = (((X.g.realm || {}).rivals || {}).list || []).filter(r => r && r.name && !r.gone).slice(0, 8); X._riv = L.length ? L[(dayOf(X.g)*7) % L.length].name : null; } return X._riv; }
 /* the last place the Company cleared, by the guild's own memory: one it has been to, never one still unseen */
 function siteOf(X){ if (X._site === undefined){ let s = null; for (const m of X.g.memory || []){ const q = /^when we cleared (.+)$/.exec(m.text || ''); if (q) s = q[1]; } X._site = s ? s.replace(/^The /, 'the ') : null; } return X._site; }
-const mateOf = (X, p, up) => { const o = p === X.a ? X.b : X.a; let best = null, v = up ? .25 : -.2; for (const [k, b] of Object.entries(X.g.bonds || {})){ const [m, n] = k.split('|'); if (m !== p.name && n !== p.name) continue; const q = m === p.name ? n : m; if (q === o.name || X.c && q === X.c.name || !X.g.heroes[q]) continue; if (up ? b > v : b < v){ v = b; best = q; } } return best && first(best); };
+const mateOf = (X, p, up) => { const o = p === X.a ? X.b : X.a, best = mateIn(X.g, p.name, up, [o.name, X.c && X.c.name]); return best && first(best); };
 const SLOT = {guild: () => GT, owner: X => X.owner ? first(X.owner) : null, rival: rivalOf, site: siteOf, room: X => ({tavern: 'tavern', infirmary: 'infirmary', yard: 'training yard', archive: 'archive', forge: 'forge', armoury: 'armoury', chapel: 'chapel', trophy: 'trophy hall', barracks: 'barracks', maproom: 'Map Room'})[(X.g.project || {}).room] || null};
 const OWN = {friend: (X, p) => H(p) ? mateOf(X, p, true) : null, cold: (X, p) => H(p) ? mateOf(X, p, false) : null, squad: (X, p) => mid((squadOf(X.g, p) || {}).name) || null, chief: (X, p) => { const q = squadOf(X.g, p); return q && q.leader !== p.name ? first(q.leader) : null; },
   went: (X, p) => { const r = runsOfHero(X.g, p.name)[0]; return r && r.site && dayOf(X.g) - (r.day || 0) <= 6 ? String(r.site).replace(/^The /, 'the ') : null; }, weapon: (X, p) => { const w = H(p) && H(p).gear && H(p).gear.weapon; return w && /^(axe|sword|bow|mace|staff|dagger|hammer|spear|lute|wand)$/.test(w.kind || '') ? w.kind : null; }, name: (X, p) => p.anon ? null : first(p.name)};      /* (one of the crowd has no name to be called by: the line is left for others, iq-m5-428) */
