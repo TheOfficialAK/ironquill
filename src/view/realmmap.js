@@ -82,6 +82,7 @@ import * as NA from './northart.js';
 import { NEW_KINDS, NEW_AMP, COVER, newShape, newGround, cloudCol, bankAt, newScenery, landRivers } from './newland.js';      // the wider map's new land (28 Dec)
 import { downSightLive } from './downsightart.js';
 import { soundSightLive } from './soundart.js';
+import { meresSightLive } from './meresart.js';
 import { LANDS, landOpen, landsKey, LAND_ROADS, MAP_BOUNDS } from '../sim/newlands.js';
 import { scourOf } from '../sim/downsigs.js';      // the white figure over Dewpond
 import { lightHour } from '../sim/northways.js';
@@ -240,7 +241,7 @@ function makeBiome(n, NL){
 const STYLE = {
   vellmarch: {wall: 'timber', roofs: ['red', 'brown', 'straw', 'slate']}, heartland: {wall: 'white', roofs: ['red', 'red', 'brown', 'slate']},
   gloamfen: {wall: 'wood', roofs: ['straw', 'green', 'straw']}, cinder: {wall: 'dark', roofs: ['dark', 'slate', 'dark']}, frostspine: {wall: 'stone', roofs: ['turf', 'turf', 'slate']},
-  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw']}, sound: {wall: 'wood', roofs: ['dark', 'straw', 'brown']}
+  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw']}, sound: {wall: 'wood', roofs: ['dark', 'straw', 'brown']}, meres: {wall: 'oxblood', roofs: ['turf', 'shingle', 'turf']}
 };
 /* a town's houses rise to the realism engine's heights (30 Oct: a person on the map stands lower than any house's ridge) */
 const HW = REALM_SCALE.house.wall, HR = REALM_SCALE.house.roof, HCITY = REALM_SCALE.house.city;
@@ -531,7 +532,7 @@ export class World {
     this.northElev = (x, y) => northElev(n, x, y);
     // sites keep their own ground round them, so a marsh crypt sits in a fen and a peak gate in the mountains
     const T2B = {farm: 'farm', wood: 'wood', marsh: 'marsh', hills: 'hills', ash: 'ash', peaks: 'peaks'};
-    const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills', fells: 'hills', rimefields: 'rime', deepweald: 'wood', shatter: 'glass', hoarfast: 'tundra', skerry: 'hills', downs: 'farm', sound: 'farm'};
+    const DRY = {vellmarch: 'farm', heartland: 'farm', gloamfen: 'farm', cinder: 'ash', frostspine: 'hills', fells: 'hills', rimefields: 'rime', deepweald: 'wood', shatter: 'glass', hoarfast: 'tundra', skerry: 'hills', downs: 'farm', sound: 'farm', meres: 'wood'};
     /* (the art pass of 11 Dec: the site's own ground was a hard disc 46 across, a snow disc lying on ash): it now reaches out
        an uneven way, 30 to 56, feathered over its last eight by a fine noise so it frays into the country round it, and never
        lies on the north's own grounds (ash, rime, the glass, the tundra), which no fen or farm could hold */
@@ -1733,7 +1734,7 @@ export class RealmMap {
     // the sights by the roads (iq-m5-309, sim/sights.js): each its own small scene (view/realmart.js sightSprite), its name on
     // a flat plate as a place's, tapped for its card (view/groupsheet.js 'sight')
     for (const SG of SIGHTS){ if (!sightThere(g, SG)) continue; const [x, y] = S(SG.x, SG.y); if (x < -60 || x > vw + 60 || y < -50 || y > vh + 80) continue;
-      const sp = A.sightSprite(SG.kind, strHash(SG.id) % 7); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay); downSightLive(c, SG.kind, x, y, t, night); soundSightLive(c, SG.kind, x, y, t, night);
+      const sp = A.sightSprite(SG.kind, strHash(SG.id) % 7); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay); downSightLive(c, SG.kind, x, y, t, night); soundSightLive(c, SG.kind, x, y, t, night); meresSightLive(c, SG.kind, x, y, t, night);
       for (const [lx, ly, r, rgb] of sp.lights || []) glow(c, x + lx, y + ly, r, rgb, night || dusk ? .4 : .12);
       if (sightAsk(g, SG)) QP['sight:' + SG.id] = [x, y + sp.box[1] - 2];      // somebody asks for the guild here: its mark over it (sim/sightasks.js)
       this.labels.push({x, y: y + sp.label, text: SG.name, town: true, sight: true});

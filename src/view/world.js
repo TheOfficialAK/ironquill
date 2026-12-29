@@ -174,7 +174,7 @@ const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      //
 const WICKS = {f_candelabra: [[3, 6, 2], [9, 6, 2], [16, 6, 2]], f_candles: [[6, 7, 1], [12, 7, 1], [19, 7, 1]], candles: [[2, 5, 2], [6, 2, 2], [10, 6, 2]], f_spa_candles: []};
 /* the great beasts' and the giants' art (tools/art/beasts333b.py): drawn far taller than a person, so the bar over them
    follows the drawing (the canvas's height above the feet, about this share of it filled) */
-const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher|mg_chalkborn_poles|mg_heronkin_lantern)/, GB_TOP = .9;
+const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher|mg_chalkborn_poles|mg_heronkin_lantern|mg_nixen_bride)/, GB_TOP = .9;
 const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m || !L) return []; const [, , w, , ax, ay] = m, X = flip ? Math.round(x - (w - 1 - ax)) : Math.round(x - ax), Y = Math.round(y - ay);
   return L.map(([c, r, ww]) => [flip ? X + w - c - ww : X + c, Y + r, ww]); };
 /* a candle's flame standing on its wick (sx, sy: the wick's top) */
@@ -260,7 +260,7 @@ let curD = null;
    sites but its watchtowers, a giant's barrow) the dead's own coffins and sarcophagi; in a roofless ruin under the sky
    (a fort, a quarry, a temple court, a wreck) no beds out in the rain, racks and barrels; drawn so, the sim's furniture
    (its cells, its search) unchanged */
-const bunkAs = w => w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kind !== 'tower' ? ['f_coffin', 'f_sarc'] : ['fort', 'quarry', 'temple', 'wreck', 'chalk', 'banks', 'staithe', 'saltern'].includes(w.set) ? ['f_rack', 'f_barrels'] : null;
+const bunkAs = w => w.set === 'giant' || (w.set || 'crypt') === 'crypt' && w.kind !== 'tower' ? ['f_coffin', 'f_sarc'] : ['fort', 'quarry', 'temple', 'wreck', 'chalk', 'banks', 'staithe', 'saltern', 'logworks'].includes(w.set) ? ['f_rack', 'f_barrels'] : null;
 /* a hood pulled up against the rain (unitOver): a cowl over the crown and the back of the head, open at the face (which
    way fc says), its cloth one of a few muted ones, lit from the upper left with a darker fold; (x, y) the head's top */
 const HOODS = [['#6a5a46', '#4e4232', '#382e24'], ['#5a6650', '#434c3b', '#2f362a'], ['#4e5668', '#3a404e', '#282c38'], ['#7a5a48', '#5a4234', '#3e2e24'], ['#6a6670', '#4e4b54', '#36343c']];

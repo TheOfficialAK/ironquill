@@ -3,7 +3,7 @@
    (sim/soundsights.js), each its own small scene built with view/realmart.js's tools (handed in, so nothing is imported
    back); and what moves at the sights (soundSightLive, drawn each frame by view/realmmap.js over the kept picture).
    View only. */
-const kit = K => { const {cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, sprinkle, pathTo, ellipseQ, GRASS, mix} = K;
+export const kit = K => { const {cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, sprinkle, pathTo, ellipseQ, GRASS, mix} = K;
   const MUD = ['#5c564e', '#7c756a', '#9a9284', '#b8b0a0'].map(rgbOf), ROCK = ['#4a4e54', '#6c7278', '#8e9498', '#b0b6b6'].map(rgbOf), SALT = ['#a48e98', '#cdb8bc', '#ece0de', '#fffaf6'].map(rgbOf), TAR = ['#1c1a20', '#2c2a32', '#403e48', '#5a5864'], OAK = ['#33241a', '#4e3826', '#6e5236', '#94744c'], STONE = ['#5a5852', '#7c7a70', '#9c998c', '#bcb9aa'];
   /* a piece drawn on its own small isometric ground, r out each way and up tall, outlined as one thing */
   const iso = (r, up, f) => { const w = r*4 + 6, h = r*2 + up + 8, ox = r*2 + 3, oy = r + up + 3, c = cv(w, h), g = c.getContext('2d'); f(g, (x, y, z = 0) => [ox + x - y, oy + (x + y)/2 - z]); outline(c, OUT); return S(c, ox, oy); };

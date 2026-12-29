@@ -5,6 +5,7 @@
 
 import { downSightArt } from './downsightart.js';
 import { soundSiteArt, soundSightArt } from './soundart.js';
+import { meresSiteArt, meresSightArt } from './meresart.js';
 import { mapKit } from './travelkit.js';
 import { PixelLru } from '../gfx/lru.js';
 import { REALM_SCALE } from '../world/rules.js';
@@ -608,7 +609,7 @@ export function tent(v){ return memo(`N${v}`, () => { const c = cv(14, 11), g = 
    great timber barn beside it, a rick in the yard; win and smoke as a house's */
 const FARM = {heartland: {wall: 'white', roofs: ['red', 'red', 'brown'], barn: 'brown'}, vellmarch: {wall: 'timber', roofs: ['straw', 'brown', 'red'], barn: 'straw'},
   gloamfen: {wall: 'wood', roofs: ['straw', 'green'], barn: 'straw'}, frostspine: {wall: 'stone', roofs: ['turf', 'slate'], barn: 'turf'}, cinder: {wall: 'dark', roofs: ['dark', 'slate'], barn: 'dark'},
-  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw'], barn: 'straw'}, sound: {wall: 'tar', roofs: ['red', 'slate', 'red'], barn: 'red'}};
+  downs: {wall: 'flint', roofs: ['straw', 'brown', 'straw'], barn: 'straw'}, sound: {wall: 'tar', roofs: ['red', 'slate', 'red'], barn: 'red'}, meres: {wall: 'oxblood', roofs: ['turf', 'shingle', 'turf'], barn: 'shingle'}};
 export function farmstead(v, region, snow, rick){
   return memo(`FS${v}|${region}|${snow === true ? 1 : snow || 0}|${rick ? 1 : 0}`, () => { const F = FARM[region] || FARM.heartland, r = rnd(v*991 + 3), roof = F.roofs[Math.floor(r()*F.roofs.length)];
     const home = house(10, 8, 7, 5, {wall: F.wall, roof, chimney: true, timber: F.wall === 'timber', snow, hip: r() < .35, tone: Math.floor(r()*3)}, v);
@@ -1295,7 +1296,7 @@ const SIGHT_ART = {
       meta.flag = [0, 0, H + GH + 2]; meta.label = E*.6; }); }
 };
 Object.assign(SIGHT_ART, downSightArt({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, boxQ, bush, tree, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mix: (...a) => mix(...a)}));      // the White Downs'
-Object.assign(SIGHT_ART, soundSightArt({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mix: (...a) => mix(...a)}));      // the Grey Sound's
+for (const f of [soundSightArt, meresSightArt]) Object.assign(SIGHT_ART, f({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mix: (...a) => mix(...a)}));      // the Grey Sound's, the Hundred Meres'
 /* a sight's picture on the realm map (sim/sights.js SIGHTS[].kind) */
 export function sightSprite(kind, v){ return memo(`SG${kind}|${v}`, () => (SIGHT_ART[kind] || SIGHT_ART.stones)({v})); }
 export const SIGHT_KINDS = Object.keys(SIGHT_ART);
@@ -2376,7 +2377,7 @@ const radRoots = (key, R, n, H, v, ramp) => relief(key, R, R*.85, H, (x, y) => {
     best = Math.max(best, H*Math.sin((t - .15)/.85*Math.PI)*(.6 + .4*(1 - t))*Math.sqrt(1 - (w/wid)**2)); }
   return best; }, (x, y, z, lt) => toneOf(ramp, lt, x, y, .12));
 const plate = (h, v) => relief(`nplt${h}|${v}`, 2.6, 1.6, h, (x, y) => { if (Math.abs(x) > 2.4 || Math.abs(y) > 1.4) return 0; return h*(1 - Math.abs(x)/2.6)*(.8 + hh(v, Math.round(x))*.3) - (y > 0 ? y*2 : 0); }, (x, y, z, lt) => toneOf(RED.slice(1), lt, x, y, .1));
-Object.assign(SITE_ART, soundSiteArt({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mist, mix: (...a) => mix(...a)}));
+for (const f of [soundSiteArt, meresSiteArt]) Object.assign(SITE_ART, f({cv, S, hh, relief, toneOf, rgbOf, outline, OUT, poly, sprinkle, pathTo, ellipseQ, siteScene, GRASS, mist, mix: (...a) => mix(...a)}));
 Object.assign(SITE_ART, {
   crater({sz, tier, dread, calm, v}){ const R = Math.round(15*sz) + tier*2, E = R + 8;
     return siteScene(E, ({put, ground, over, light, meta}) => {
