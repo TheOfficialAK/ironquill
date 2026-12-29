@@ -43,6 +43,7 @@ import { HEAT_LOG, HEAT_T } from './heattalk.js';      // the chronicle's Heat l
 import { POWERS, PWR, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
 import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
+import { layOf, setOpen, openStep, prowl, outStep } from './staging.js';      // how a road scene begins, moves and ends
 import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
 import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
@@ -5369,7 +5370,7 @@ function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
 export const RIDE = {first: .45, step: .38, settle: .35};
 export const alightTime = n => RIDE.first + RIDE.step*Math.max(0, n - 1) + RIDE.settle;
 export function newScene(o){
-  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
+  const seed = o.seed >>> 0, S = o.spec || sceneSpec(o.id) || {beats: {any: []}}, d = buildArea(o.areaSeed != null ? o.areaSeed >>> 0 : seed, o.map || S.map || 'road', o.land, o.stage && o.stage.lay ? Object.assign(layOf(o.stage.lay, seed), {turn: o.stage.turn || 0}) : null); d.vobjs = sceneDress(o.id, d);      // (what the scene brings for the eye: a toll's chain, a wedding's arch; view only, iq-m5-116)
   const bk = o.branch != null && S.beats[o.branch] ? o.branch : S.beats[o.luck > 0 ? 'ok' : 'bad'] ? (o.luck > 0 ? 'ok' : 'bad') : 'any';
   const beats0 = closeBeats(S, bk, (o.branch != null && S.beats[o.branch]) || S.beats[o.luck > 0 ? 'ok' : 'bad'] || S.beats.any || []);      // every scene ends properly (iq-m5-064): its closing beats
   // met by coach (iq-m5-196, the user's point 4): the coach pulls up and the Company climbs down one by one before anything
@@ -5464,6 +5465,7 @@ export function newScene(o){
     f.maxHp = f.hp = Math.round(f.hp*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1));      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
+  if (o.stage){ run.scene.out = o.stage.out || null; setOpen(run, o.stage, stageApi(run)); if (run.scene.out && !run.scene.back){ const B = run.scene.beats, z = B[B.length - 1]; if (z && z[0] === 'walk' && z[1] === 'end') run.scene.beats = B.slice(0, -1); } }      // how it is staged (sim/staging.js); a scene without it plays as it always did
   run.scene.total = run.foes.length;
   logLine(run, o.logTitle || run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase() + '.');      // (o.logTitle: a title with a name in it, kept as written: iq-m5-189)
   return run;
@@ -5524,6 +5526,8 @@ function campBeat(run, S, b){ const [k, w, sp] = b; if (!['wake', 'sleep', 'home
   return true; }
 const covered = b => b.type === 'tent' || b.shelter === 'leanto';      // (asleep under canvas: out of sight, view/campwatch.js)
 const bedPt = (run, h) => { const b = (run.d.spots.beds || [])[h.bedI != null ? h.bedI : -1]; return !b ? null : b.type === 'tent' ? b.door : b.cell ? [b.cell[0] + .5, b.cell[1] + .5] : [b.cx, b.cy]; };
+/* what sim/staging.js needs of a scene */
+const stageApi = run => ({DT, spot: k => sceneSpot(run, k), who: w => sceneWho(run, w), scout: h => isScout(h), move: (e, x, y, v) => moveToward(run, e, x, y, (e.team === 0 ? CLASSES[e.cls].speed*WALK : e.npc ? 1.3 : ((e.k && e.k.speed) || 2)*.75)*(v || 1), {near: .2})});
 function beatStep(run){
   const S = run.scene, b = S.beats[S.bi];
   if (!b){ if (run.camp){ S.endT = 1; return; } S.phase = 'leave'; return; }
@@ -5538,6 +5542,7 @@ function beatStep(run){
     a.facing = t.x > a.x ? 1 : -1; S.goT = 0; S.bi++; return; }
   const [k, a1, a2, a3] = b;
   if (run.camp && campBeat(run, S, b)) return;
+  if (k === 'open'){ if (openStep(run, stageApi(run))){ S.bi++; untangle(run); } return; }
   if (k === 'walk'){ S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1)) || S.walkT > 14){ S.walkT = 0; S.bi++; untangle(run); } return; }
   if (k === 'say'){ S.wait = sceneSay(run, sceneWho(run, a1), a2) || .1; return; }
   if (k === 'act'){ const who = a1 === 'all' ? standing(run) : [sceneWho(run, a1)]; for (const h of who){ if (!h) continue; if (a2 === 'pray'){ h.anim.cast = a3; run.events.push({type: 'pray', id: h.id}); } else if (a2 === 'dance') h.dance = a3; else { h.anim.work = a2; h.workT = a3; }
@@ -5859,7 +5864,7 @@ function sceneCore(run){
   if (S.endT > 0){ S.endT -= DT; if (S.endT <= 0) finishScene(run); return; }
   for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act') h.anim.work = 0; }
   for (const e of [...run.npcs, ...run.foes]) if (e.anim.work && !e.yielded && S.wait <= 0 && S.phase === 'beats' && !(S.beats[S.bi] && S.beats[S.bi][0] === 'act')) e.anim.work = 0;      // (the people of the scene stop waving once the beat is over)
-  if (S.phase === 'beats'){ beatStep(run); if (!(S.beats[S.bi] && ['walk', 'ferry', 'bell', 'fetch'].includes(S.beats[S.bi][0]))) nudgeStep(run); }
+  if (S.phase === 'beats'){ beatStep(run); if (S.open) prowl(run, stageApi(run)); if (!(S.beats[S.bi] && ['walk', 'open', 'ferry', 'bell', 'fetch'].includes(S.beats[S.bi][0]))) nudgeStep(run); }
   else if (S.phase === 'fight' || S.phase === 'duel'){
     const D = S.duel, live = run.foes.filter(f => f.alive && !f.fleeing && !f.yielded && !(f.hh && f.downed)), H = standing(run);
     run.inFight = live.length > 0;
@@ -5910,7 +5915,7 @@ function sceneCore(run){
     skillFx(run);
   }
   else if (S.phase === 'after') afterStep(run);      // the fight's ending: the foe gone, the fallen helped up (iq-m5-330c)
-  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.carrying) carryLeave(run, S); if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > (S.carrying ? 32 : 16)){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
+  else if (S.phase === 'leave'){ S.leaveT = (S.leaveT || 0) + DT; if (S.carrying) carryLeave(run, S); if (S.line && !(S.back || (S.lost && S.backLost))) S.line = null; if (S.out && !S.back && !S.lost && !S.carrying ? outStep(run, S.out, stageApi(run)) : sceneWalk(run, sceneSpot(run, S.back || (S.lost && S.backLost) ? 'start' : 'end')) || S.leaveT > (S.carrying ? 32 : 16)){ S.endT = 1; } }      // a Company that will not or cannot pass (a toll it will not pay, or the toll men's beating) turns back the way it came (iq-m5-136, the user's point 12)
   for (const f of run.foes) if (f.fleeing && f.alive && S.phase !== 'fight') sceneFoe(run, f);
   run.foes = run.foes.filter(f => f.alive || !f.fled);
   npcStep(run);

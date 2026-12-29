@@ -28,4 +28,4 @@ export function streamS(St, wx, wy){ const a = (wy - .5)*St.f + St.ph, sl = Math
 /* how much of the road's wander is left at world column wx (1 away from a crossing, 0 at it), smooth */
 export function flatK(L, wx){ if (!L || !L.flat) return 1; const t = Math.min(1, Math.abs(wx - L.flat.x)/L.flat.r); return t*t*(3 - 2*t); }
 /* the road's middle at world column wx (view/ground.js d.line, and the cells sim/scene.js lays) */
-export const roadY = (L, wx) => L.y0 + Math.sin((wx - .5)*L.f + L.ph)*L.amp*flatK(L, wx);
+export const roadY = (L, wx) => L.y0 + Math.sin((wx - .5)*L.f + L.ph)*L.amp*flatK(L, wx) + (L.m ? L.m*(wx - L.x0) : 0);      // (m, x0: a road that slants across the scene, sim/staging.js)

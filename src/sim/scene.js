@@ -15,7 +15,7 @@
    Seeded, deterministic; the area is sim data (the paths and the fight use it), its look is drawn by view/world.js. */
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
-import { isSolid, lightSpec, lightOf, faced } from '../world/catalogue.js';
+import { isSolid, lightSpec, lightOf, faced, isFaced, rotOf, CATALOGUE } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 import { sceneFlora, campFlora } from '../world/rules.js';
 import { streamOf, streamS, streamX, roadY, ferryHw } from '../world/streams.js';
@@ -43,22 +43,22 @@ export const CAMP_LAY = {on: true};
 /* (place6) the road scenes (every other map here) read the same way, soft */
 export const ROAD_LAY = {on: true};
 const RULE_WHY = new Set(['anchor', 'clearance', 'away', 'seat', 'doorway', 'split']);
-export function buildArea(seed, map, land){
+export function buildArea(seed, map, land, lay){
   if (OVAL_MAPS.has(map)) return buildArena(seed, map, land);      // the Guild Tourney's oval arena at Highmoor (iq-m5-404, sim/arenamap.js)
   if (FIELD_MAPS.has(map)) return buildField(seed, map, land);      // a great beast's battlefield (iq-m5-277, sim/battlefield.js)
   if (map === 'gullrock') return buildIsle(seed, land);
   if (map === 'landing') return buildLanding(seed, land);      // the tower's (iq-m5-450, sim/landingmap.js)
   if (DECK_MAPS.has(map)) return buildDeck(seed, map, land);      // the water's own scenes (iq-m5-256, sim/deckmap.js)      // Gull Rock: the sea and the island (iq-m5-189, sim/gullmap.js)
-  const W = map === 'bivouac' || map === 'base' ? 56 : SW, H = map === 'bivouac' || map === 'base' ? 44 : SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
+  const W = map === 'bivouac' || map === 'base' ? 56 : SW, H = map === 'bivouac' || map === 'base' ? 44 : lay && lay.H || SH, r = rng(hashSeed('area', seed, map));      // (the Company's camp a little bigger, so its country runs off past the screen's edge)
   const tiles = new Uint8Array(W*H).fill(T.FLOOR), fk = new Uint8Array(W*H), wk = new Uint8Array(W*H).fill(2), sky = new Uint8Array(W*H).fill(1), block = new Uint8Array(W*H), used = new Uint8Array(W*H);
   const props = [], decals = [], objs = [], at = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? -1 : y*W + x;
   const terrain = (land && land.terrain) || 'farm', region = (land && land.region) || 'vellmarch';
   const snowy = region === 'frostspine' || terrain === 'peaks', ashy = region === 'cinder' || terrain === 'ash', fen = region === 'gloamfen' || terrain === 'marsh' || map === 'fen';
   const ground = snowy || ashy ? SFK.sand : SFK.grass; fk.fill(ground);
   // the road: two cells wide, wandering a little, from the left edge (where the Company comes in) to the right
-  const s0 = r.range(0, 6), mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = {y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
+  const s0 = r.range(0, 6), mid = Math.floor(W/2), LF = map === 'ferry' && land && land.ferry, St = streamOf(map, mid, s0, LF ? ferryHw(LF.w) : 0), RL = Object.assign({y0: H/2, amp: 1.3, f: .21, ph: s0, flat: St ? {x: mid + .5, r: St.flat} : null}, lay ? {amp: lay.amp, f: lay.f, m: lay.m || 0, x0: mid + .5} : null), ry = x => Math.round(roadY(RL, x + .5) - 1);      // (a river's crossing: the road runs straight and square to the water near it, iq-m5-146)
   const road = new Uint8Array(W*H);
-  for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
+  for (let x = 0; x < W; x++){ const y = ry(x); for (const yy of [y, y + 1]){ const i = at(x, yy); if (i >= 0 && !(lay && (lay.glade || lay.x1 != null && x >= lay.x1 - 2))){ road[i] = 1; fk[i] = map === 'pass' || snowy ? SFK.sand : SFK.sand; } } }
   if (map === 'crossroads') for (let y = 0; y < H; y++) for (const xx of [mid, mid + 1]){ const i = at(xx, y); road[i] = 1; fk[i] = SFK.sand; }
   const onRoad = (x, y) => { const i = at(x, y); return i >= 0 && road[i]; };
   const roadD = (x, y) => { let d = 99; for (let k = -4; k <= 4; k++){ const xx = x + k; if (xx < 0 || xx >= W) continue; const yy = ry(xx); d = Math.min(d, Math.hypot(k, Math.max(0, yy - y, y - yy - 1))); }
@@ -141,6 +141,10 @@ export function buildArea(seed, map, land){
         for (const [x, y] of [[x0 - 4, yc - 3], [x0 - 5, yc - 3], [x0 - 4, yc + 2], [x0 - 5, yc + 2], [x0 - 3, yc + 2]]){ const i = at(x, y), j = at(x + 1, y); if (i < 0 || j < 0 || bank[i] < .9 || bank[j] < .9) continue; if (obj('banktimber', x, y, 0, {})) break; }
         spots.work = [x0 - .2, yc - 2.2]; spots.work2 = [x1 + 2.6, yc - 2.2]; } }
   }
+  // a layout of its own (sim/staging.js): a rock face along one side of the road for a stretch, its foot in and out, or a
+  // pool there; both off the road and its verge
+  const bankIn = (what, k) => { const c0 = mid + r.int(-5, 5), L = r.range(9, 13); for (let x = Math.max(0, Math.floor(c0 - L - 3)); x < Math.min(W, c0 + L + 3); x++){ const e = Math.max(0, 1 - Math.abs(x + .5 - c0)/L), y = ry(x), off = 6 + Math.sin(x*.8 + s0)*.9 + Math.sin(x*.31 + s0*2)*1.1 + (1 - Math.min(1, e*2.4))*5, deep = what === 'rock' ? 99 : 1.5 + e*4.2;
+      for (let yy = 0; yy < H; yy++){ const q = k < 0 ? y - yy : yy - y - 1; if (q > off && q < off + deep && Math.abs(x + .5 - c0) < L + (what === 'rock' ? Math.sin(yy*1.1 + s0*3)*1.4 + Math.sin(yy*.43 + s0)*1.6 : 0)) (what === 'rock' ? wall : water)(x, yy); } } };      // (its ends broken row by row, never one straight cut)
   // the set piece's ground is kept for it (iq-m5-034): no tree grows in a camp's clearing, a ruined chapel or a shrine's
   // little green, and nothing stands where the scene is staged
   const keepFor = (x0, y0, x1, y1) => { const cells = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push([x, y]); PL.reserve(cells, 'set'); };
@@ -275,6 +279,7 @@ export function buildArea(seed, map, land){
       if (q < .35) decal('d_bones', x, y); else if (q < .55) put('f_rubble', x, y); else if (q < .7) put('f_dead_looted', x, y); else if (q < .78) put('f_standard', x, y); else decal('d_weeds', x, y); }
     spots.set = [mid + .5, sideY(mid, -2)]; }
   if (map === 'woods') spots.set = [mid + .5, ry(mid) + 1];
+  if (lay && lay.bank) bankIn(lay.bank, lay.side);
   // ---- the places' own scenes (iq-m5-043): the deep seam's gallery, the Long Hunt's valley, the King's tiltyard
   // the deep seam: a gallery cut through the rock under Cinderhold, timbered every few paces, lamps on the props, an ore
   // tub on its rails by the shaft foot; the working face at the far end, and beyond it (land.open: a breakthrough) the old
@@ -333,7 +338,7 @@ export function buildArea(seed, map, land){
   const lush = country === 'wood' || country === 'fen' || country === 'field' ? .05 : .03;
   const wild = !isGal && map !== 'lists';      // no country underground or in the tiltyard
   for (let y = 0; y < H && wild; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (used[i] || tiles[i] !== T.FLOOR || road[i]) continue; const d0 = roadD(x, y);
-    if (d0 < (map === 'woods' ? 2 : 3)) { if (r() < .05) decal(r.pick(['d_weeds', 'd_leaves', 'd_mud']), x, y); continue; }
+    if (d0 < (map === 'woods' ? 2 : 3) || lay && lay.glade && Math.hypot((x - mid)*.8, y - ry(mid)) < 7.5 + Math.sin(x*.9 + y*.6 + s0)) { if (r() < .05) decal(r.pick(['d_weeds', 'd_leaves', 'd_mud']), x, y); continue; }
     // where the scene plays out (the middle of the road and a few cells either side) the trees stand back, so nothing in
     // it is hidden behind a trunk; further off the country is as thick as it is
     const open = Math.abs(x - mid) < 10 && d0 < 6 ? .25 : 1;
@@ -357,7 +362,7 @@ export function buildArea(seed, map, land){
     rooms: [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}], roomOf: new Int16Array(W*H), start: spots.start, stairs: null, exit: -1, spots, road,
     // how the road looks (cosmetic, view/ground.js): ry's wander unrounded, so it is drawn as a smooth band at any angle
     // while the sim walks the rounded cells; a crossroads' second road runs down the middle
-    line: isGal || map === 'lists' ? null : {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground, flat: RL.flat}, ford,
+    line: isGal || map === 'lists' || lay && lay.glade ? null : lay ? Object.assign({}, RL, {hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground}, lay.x1 != null ? {x1: lay.x1} : null) : {y0: H/2, amp: 1.3, f: .21, ph: s0, hw: 1.05, cross: map === 'crossroads' ? mid + 1 : null, ground, flat: RL.flat}, ford,
     stream: St};
   // snow lying on a snowbound scene, soft over the ground (view/ground.js d.snow: 1 lying, 2 trodden on the road and the
   // camp), in place of the old flat drifts stamped as diamonds (iq-m5-116; the audit: "the Long Hunt ... flat snow")
@@ -369,13 +374,35 @@ export function buildArea(seed, map, land){
   // the 3D things that give light (a lantern on a pit prop): lit, like a town's (view/world.js d.olights)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (ls) d.olights.push({type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z}); }
   keepLedger('scene', seed + '/' + map, PL, d);
-  return d;
+  return lay && lay.turn ? turnArea(d, lay.turn) : d;
 }
+
+/* a scene's ground turned by quarter turns (k 1 to 3), as view/propart.js turnModel turns a model: every cell, piece, spot
+   and the road's line with it, so its way in can be any corner of the screen. A new ground; the one laid is kept beside it
+   for what the view dresses it with */
+const ROT = [null, (x, y, W) => [y, W - x], (x, y, W, H) => [W - x, H - y], (x, y, W, H) => [H - y, x]];
+function turnObjs(L, k, W, H, seen){ return L.map(o => { const [ax, ay] = ROT[k](o.x, o.y, W, H), [bx, by] = ROT[k](o.x + o.w, o.y + o.h, W, H), base = rotOf(o.type, o.v), q = Object.assign({}, o, {x: Math.min(ax, bx), y: Math.min(ay, by), w: k & 1 ? o.h : o.w, h: k & 1 ? o.w : o.h, v: faced(base && !isFaced(o.v) ? o.v - (CATALOGUE[o.type] || {}).turn : o.v, base + k & 3)}); if (seen) seen.set(o, q); return q; }); }
+export function turnArea(d, k){
+  k &= 3; if (!k) return d; const W = d.W, H = d.H, W2 = k & 1 ? H : W, H2 = k & 1 ? W : H, n = W*H, to = new Int32Array(n), P = p => ROT[k](p[0], p[1], W, H), seen = new Map();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const [a, b] = ROT[k](x + .5, y + .5, W, H); to[y*W + x] = Math.floor(b)*W2 + Math.floor(a); }
+  const grid = G => { const q = new G.constructor(n); for (let i = 0; i < n; i++) q[to[i]] = G[i]; return q; };
+  const spot = v => Array.isArray(v) ? (typeof v[0] === 'number' ? P(v) : v.map(spot)) : v;
+  const out = Object.assign({}, d, {W: W2, H: H2});
+  for (const key in d) if (ArrayBuffer.isView(d[key]) && d[key].length === n) out[key] = grid(d[key]);
+  out.decals = d.decals.map(q => { const i = to[q.r*W + q.c]; return i == null ? q : Object.assign({}, q, {c: i % W2, r: Math.floor(i/W2)}); });
+  out.props = d.props.map(q => { const [x, y] = P([q.x, q.y]); return Object.assign({}, q, {x, y}); });
+  out.objs = turnObjs(d.objs, k, W, H, seen); out.low = d.low.map(o => seen.get(o) || o);
+  out.olights = (d.olights || []).map(q => { const [x, y] = P([q.x, q.y]); return Object.assign({}, q, {x, y}); });
+  out.spots = {}; for (const s in d.spots) out.spots[s] = spot(d.spots[s]); out.start = out.spots.start;
+  out.ford = (d.ford || []).map(i => to[i]); out.rooms = [{id: 0, x: 0, y: 0, w: W2, h: H2, cx: W2/2, cy: H2/2}];
+  if (d.line) out.line = Object.assign({}, d.line, {turn: k, W0: W, H0: H});
+  out.turned = {k, d}; return out; }
 
 /* what a scene brings to its piece of road for the eye (iq-m5-116; the audit: "the toll without a chain, the wedding without
    wedding things"): 3D things laid by the view only (d.vobjs, drawn with the scene's own; nothing in the sim's way: no cell
    is blocked, the beats walk where they always walked) */
 export function sceneDress(id, d){
+  if (d.turned) return turnObjs(sceneDress(id, d.turned.d), d.turned.k, d.turned.d.W, d.turned.d.H);      // (dressed as it was laid, then turned with it)
   const S = d.spots || {}, out = [], mid = Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
   if (id === 'toll'){ o('tollchain', mid + 2, lane - 2, 0); o('barrelstack', mid + 3, lane - 3, 1); o('signpost', mid + 1, lane + 2, 0); }
   if (id === 'wedding'){ const y = lane + 3; o('weddingarch', mid + 4, lane - 1, 0); o('longtable', mid - 3, y + 1, 1); o('longtable', mid - 3, y + 3, 1); o('barrelstack', mid, y + 1, 1); o('flowerbed', mid + 2, y, 0); o('flowerbed', mid + 6, y, 0); o('bannerpole', mid - 5, y - 1, 2); o('bannerpole', mid + 1, y + 4, 1); }
