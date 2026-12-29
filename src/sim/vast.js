@@ -6,7 +6,16 @@
    both sides, each held by a company of its own.
    What a vast floor changes, and only there (d.vast): the hall is seen as the party's light reaches it, never whole at a
    step inside (run.js reveal); nobody walks into its every corner (handTask); its host stands in longer ranks (harder.js). */
-export const VAST = {gen: 8, see: 14, file: 20, host: 60, rows: 7, margin: 4, tread: 3,
+/* foes on a vast floor wake a troop at a time, the nearest first, and more come up only as those before them fall; one a
+   hero walks right up to always answers. A hall's host keeps its own count (sim/harder.js) */
+export function troopWaits(run, f, near){
+  if (!run.d.vast || f.hostW != null || near === 99 && f.boss) return false;
+  if (run.vastT !== run.tick){ run.vastT = run.tick; run.vastUp = 0; for (const o of run.foes) if (o.alive && o.aware) run.vastUp++; }
+  if (run.vastUp >= VAST.up + (near < VAST.reach ? VAST.press : 0)){ f.still = 'at its post, the troop before it still fighting'; f.stillT = run.t; return true; }
+  run.vastUp++; return false; }
+/* how many are up who are not of the host: its first rank lets the party finish with them before it comes on */
+export const strays = run => { let n = 0; for (const o of run.foes) if (o.alive && o.aware && o.hostW == null) n++; return n; };
+export const VAST = {up: 12, reach: 3.2, press: 5, line: 3, most: 24, gen: 8, see: 14, file: 16, host: 56, rows: 7, margin: 4, tread: 3,
   hall: {step: 8, col: 3, aisle: [7, 30]},      // (see: cells of the hall known round a hero) the columns: how far apart down the hall, how thick, and how far in from each long side
   stairW: 10, bridge: 3};
 /* which floor of a contract is laid vast: the middle one, once, of a dungeon marked for it */

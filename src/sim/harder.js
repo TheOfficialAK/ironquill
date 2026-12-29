@@ -8,7 +8,7 @@
      the pair     two lieutenants of different kinds hold each stair down (sim/dungeon.js);
      the floor    the master twice changes the ground it is fought on (sim/bossmech.js 'remake').
    Deterministic: its own streams, nothing saved. */
-import {VAST} from './vast.js';
+import {VAST, strays} from './vast.js';
 import { rng, hashSeed } from './rng.js';
 import { passable, los } from './path.js';
 
@@ -56,7 +56,7 @@ export const hostKeeps = (run, heroes) => !!(run.host && run.host.on && heroes.s
 
 /* the first ranks hold their line until the party has come out to them over the open floor, or one of them is struck */
 export function lineHolds(run, f, heroes){
-  const H = run.host; if (!H || H.on || f.hp < f.maxHp || heroes.some(h => Math.hypot(h.x - f.x, h.y - f.y) < HARD.wake)) return false;
+  const H = run.host; if (!H || H.on || f.hp < f.maxHp || heroes.some(h => Math.hypot(h.x - f.x, h.y - f.y) < HARD.wake) && !(run.d.vast && strays(run) > VAST.line && !heroes.some(h => Math.hypot(h.x - f.x, h.y - f.y) < HARD.reach))) return false;
   f.still = 'drawn up in line, letting them come'; f.stillT = run.t; return true; }
 
 /* the hall as full as it may be: the one farthest from the fight falls back into line, so whoever a hero walks up to can answer */
@@ -71,11 +71,11 @@ export function hostHeld(run, f, say){
     let up = 0, all = 0, next = 9, size = 0; for (const o of run.foes) if (o.alive && o.aware) all++;
     for (const o of run.foes) if (o.alive && o.hostW != null){ if (o.aware) up++; else if (o.hostW > H.called) next = Math.min(next, o.hostW); }
     for (const o of run.foes) if (o.alive && !o.aware && o.hostW === next) size++;
-    H.up = up; if (up > HARD.most) standDown(run, H);      /* (one a blow woke on top of the rest: the farthest goes back to its rank) */
+    const most = run.d.vast ? VAST.most : HARD.most; H.up = up; if (up > most) standDown(run, H);      /* (one a blow woke on top of the rest: the farthest goes back to its rank) */
     if (!H.on && (up || run.foes.some(o => o.hostW === 0 && !o.alive))){ H.on = true; H.t = run.t; comeRound(run, run.foes.filter(o => o.alive && o.hostW === 0), 0); }
     if (H.on && size && run.t - H.t > 4 && all + size <= HARD.awake){ H.called = next; H.t = run.t; const who = run.foes.filter(o => o.alive && !o.aware && o.hostW === next); comeRound(run, who, next); say(next, who); return false; } }
   const near = H.on ? Math.min(...run.heroes.map(h => { const q = h.downed || h.dead ? Infinity : Math.hypot(h.x - f.x, h.y - f.y); return q < HARD.reach && los(run.d, f.x, f.y, h.x, h.y) ? q : Infinity; })) : Infinity;
-  if (near < HARD.reach && (H.up < HARD.most || standDown(run, H, near + .6))){ H.up++; f.hostW = H.called; return false; }      // (a hero this near is met by whoever stands there, called or not; with the hall full it changes places with one who stands farther off)
+  if (near < HARD.reach && (H.up < (run.d.vast ? VAST.most : HARD.most) || standDown(run, H, near + .6))){ H.up++; f.hostW = H.called; return false; }      // (a hero this near is met by whoever stands there, called or not; with the hall full it changes places with one who stands farther off)
   f.still = 'held in the host\'s back ranks'; f.stillT = run.t; return true; }
 
 /* the host comes on by both sides (459; the user, 28 Dec: yes to ranks from two sides, as many fighting at once as before):

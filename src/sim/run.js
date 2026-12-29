@@ -2,7 +2,7 @@
    The party runs itself. The leader commits to a direction and explores the frontier, deciding along the way when
    it has seen enough to go down. The others walk their own line behind, stop to look at things, break off to search
    what interests them, put on anything better they find, and talk. Nothing here waits for the player. */
-import {VAST} from './vast.js';
+import {VAST, troopWaits} from './vast.js';
 import { stewardSub } from './subclasses.js';
 import { STORY_LOG } from './talkrun.js';
 import * as NF from './numfmt.js';
@@ -3179,8 +3179,9 @@ function foeAct(run, f){
     const seeR = sightReach(run, f);
     if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
     for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear*uniqueHear(run) && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk*uniqueHear(run)))){
+      if (run.d.vast && troopWaits(run, f, dd)) break;      // (sim/vast.js)
       const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
-      f.aware = true; f.back = false; openBeat(run, f, caught); const G = [f]; for (const o of run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && !(run.host && o.hostW > run.host.called) && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); G.push(o); } }
+      f.aware = true; f.back = false; openBeat(run, f, caught); const G = [f]; for (const o of run.d.vast ? run.foes.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id) : run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && !(run.d.vast && (pa != null ? pa : o.room === f.room) && troopWaits(run, o, 99)) && !(run.host && o.hostW > run.host.called) && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); G.push(o); } }
       if (isHard(run.where)) hardMet(run, f, h);
       if (run.cow && cowMeet(run, f, G, cwApi(run))) return; break; } }
     if (!f.aware){ if (f.vsO != null && run.meet) meetFoe(run, f, mApi(run)); else if (f.back) backToPost(run, f, k); else if (f.patrol) patrolStep(run, f, k, (x, y, sp) => moveToward(run, f, x, y, sp, {near: .3}), DT); return; }      // (a foe another party is fighting turns on them, sim/others.js)
