@@ -558,7 +558,7 @@ function raidHold(t, dt, zx, now, close, cut, with_){ if (now) raidCam.glide = t
   if (!raidCam.glide && (Math.abs(sx) > RAID_HOLD.mx*(close ? .4 : 1) || Math.abs(sy) > RAID_HOLD.my*(close ? .5 : 1))) raidCam.glide = true;
   if (raidCam.glide || with_){ const k = 1 - Math.exp(-Math.max(0, dt)*(with_ ? RAID_HOLD.ride : RAID_HOLD.ease)); c[0] += dc*k; c[1] += dr*k; if (Math.hypot(sx, sy)*(1 - k) < RAID_HOLD.near) raidCam.glide = false; }
   return c.slice(); }
-function panRaid(sx, sy){ if (!raidRun) return; const d = raidRun.d, c = raidCam.free || (raidRun.cam || [d.W/2, d.H/2]).slice(), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
+function panRaid(sx, sy){ if (!raidRun || !sx && !sy) return;      /* (a zoom about the middle moves nothing: the view is not let go for it) */ const d = raidRun.d, c = raidCam.free || (raidRun.cam || [d.W/2, d.H/2]).slice(), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
   raidCam.follow = null; raidCam.free = [Math.max(2, Math.min(d.W - 2, c[0] - dX)), Math.max(2, Math.min(d.H - 2, c[1] - dY))]; if (raidRun) raidRun.cam = raidCam.free.slice(); }
 function raidOver(){ const B = raidAgain && raidAgain.back; raidAgain = null; hud.raidAgain = null; raidRun = null; if (B) hud.open(B); else hud.note = {text: 'The replay is over.', t: 0}; }      /* (back to SINCE YOU LEFT when it was opened from there) */
 function watchRaid(at, back){ const E = raidReplay(guild, at); if (!E) return false;      // (iq-m5-197: a past raid can be watched while another is on; the live one again from its chip, watchLive)

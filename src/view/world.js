@@ -1503,7 +1503,7 @@ export class WorldView {
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
-    for (const f of this.fx) if (f.k === 'order' && f.marks) drawOrder(g, run, f, S);
+    for (const f of this.fx) if (f.k === 'order' && f.marks) drawOrder(g, run, f, S, 1 - (this.hush || 0));
     for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
@@ -2155,7 +2155,7 @@ export class WorldView {
           g.globalAlpha = A0*Math.min(1, 2.4*(1 - k)); const ay = Math.round(y - 74 - f.dir*k*5); for (let i = 0; i < 3; i++){ const yy = ay + i*4*f.dir; for (let j = 0; j < 4; j++){ g.fillRect(Math.round(x) - j - 1, yy + j*f.dir, 1, 1); g.fillRect(Math.round(x) + j, yy + j*f.dir, 1, 1); } } g.globalAlpha = A0; }      /* (chevrons over the captain: up for on, down for back) */
         else if (f.k === 'taunt'){ g.strokeStyle = `rgba(255,214,120,${.8*(1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 8 + k*30, (8 + k*30)*.5, 0, 0, 7); g.stroke(); } }
     }
-    for (const f of this.fx) if (f.k === 'order' && f.marks) drawOrder(g, run, f, S, SIGN.thru);
+    for (const f of this.fx) if (f.k === 'order' && f.marks) drawOrder(g, run, f, S, SIGN.thru*(1 - (this.hush || 0)));
     if (CRW){ this.overNow = true; try { overHeap(g, run, this.fx, D, (q, f) => again(q, f), hidden); } finally { this.overNow = false; } crowdClose(); }
     drawGrandGlow(g, S, now, !!run.inFight);      // embers, glowing cracks and glints on the great casts' marks
     if (run.heroes && run.foes){ drawLasting(g, run.fight || run, S, now); drawReworkLasting(g, run.fight || run, S, now); }      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js, view/reworkfx.js)
