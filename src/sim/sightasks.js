@@ -20,6 +20,7 @@ import { journeyPlan } from './travel.js';
 import { priceScale } from './town.js';
 import { rng, hashSeed } from './rng.js';
 import { onDay } from './calendar.js';
+import { sightOpen, sightShut } from './northways.js';
 
 export const ASK = {first: 2, gap: [4, 7], open: 14, again: 28, reach: 900, near: 6, detour: 1.2, more: 5};
 /* the helps carried into the next dungeon (g.realm.sights.boon, spent by sim/trip.js boonFor): what the run is given, and
@@ -51,7 +52,7 @@ export function asksDay(g){ const S0 = sightState(g), today = dayNo(g), N = askN
   if (S0.ask && (!N || (today >= S0.ask.until && !bound(g, N.S)))){ if (N) feed(g, `Nobody could go to ${lower(N.S)} in time; ${placeName(N.S.near)} managed as best it could.`); S0.ask = null; S0.nextAsk = today + ASK.gap[0]; }
   if (S0.ask) return; if (S0.nextAsk == null) S0.nextAsk = today + ASK.first; if (today < S0.nextAsk) return;
   const known = new Set(knownPlaces(g)), P = companyPt(g), asked = S0.asked || (S0.asked = {});
-  const L = SIGHTS.filter(S => S.asks && known.has(S.near) && !(asked[S.id] != null && today - asked[S.id] < ASK.again) && Math.hypot(S.x - P[0], S.y - P[1]) <= ASK.reach);
+  const L = SIGHTS.filter(S => S.asks && known.has(S.near) && sightOpen(g, S) && !sightShut(g, S) && !(asked[S.id] != null && today - asked[S.id] < ASK.again) && Math.hypot(S.x - P[0], S.y - P[1]) <= ASK.reach);
   if (!L.length) return; const far = S => Math.hypot(S.x - P[0], S.y - P[1]);
   L.sort((a, b) => (asked[a.id] ?? -1) - (asked[b.id] ?? -1) || far(a) - far(b));      // the one longest unasked, the nearer first
   const S = L[0], k = Math.min((S0.met || {})[S.id] || 0, S.asks.length - 1); asked[S.id] = today; S0.ask = {id: S.id, k, day: today, until: today + ASK.open};
@@ -93,7 +94,8 @@ export function bound(g, S){ const N = nextStop(g), T = g.realm.trip, at = sight
   return T && T.change && T.change.sight === S.id ? 'change' : N && N.sight === S.id ? 'next' : null; }
 /* why the Company cannot be sent now, in plain words, or null */
 export function sendWhy(g, S){ const R = g.realm, T = R.trip; if (!T) return 'The Company has not set out yet.';
-  if (!placeById(S.near)) return 'There is no road there yet.';
+  if (!placeById(S.near) || !sightOpen(g, S)) return 'There is no road there yet.';
+  if (sightShut(g, S)) return 'The snow has shut the road there until the thaw.';
   if (T.phase === 'epic') return 'The Company is on an epic journey.';
   if (T.raid != null) return 'The Company rides with the warband.';
   if (T.mend || (T.carry || []).length) return 'The Company is seeing to its wounded first.';

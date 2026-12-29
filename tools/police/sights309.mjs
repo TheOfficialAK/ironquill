@@ -36,18 +36,18 @@ export async function data(){
   const ids = new Set();
   for (const s of S.SIGHTS){ const at = `${AT} (${s.id})`; if (ids.has(s.id)) out.push(F('error', 'sights', `Two sights are called ${s.id}.`, at)); ids.add(s.id);
     // the road it overlooks: real, joined to the hall, and the sight a short walk off its line
-    if (!s.road.every(n => R.NODES[n]) || !R.ROADS.some(r => r.includes(s.road[0]) && r.includes(s.road[1]))) { out.push(F('error', 'sights', `${s.name}: its road ${s.road.join(' to ')} is not a road.`, at)); continue; }
+    if (!s.road.every(n => R.NODES[n]) || !R.MAP_ROADS.some(r => r.includes(s.road[0]) && r.includes(s.road[1]))) { out.push(F('error', 'sights', `${s.name}: its road ${s.road.join(' to ')} is not a road.`, at)); continue; }
     if (!R.routeNodes('hall', s.road[0]).length) out.push(F('error', 'sights', `${s.name} cannot be reached by road from the hall.`, at));
     const line = RL.roadLine(s.road[0], s.road[1]); let d = Infinity; for (let i = 1; i < line.length; i++) d = Math.min(d, segD(s.x, s.y, ...line[i - 1], ...line[i]));
     if (2*d/W.WALK_PX > S.SIGHT.detour) out.push(F('error', 'sights', `${s.name} stands ${d.toFixed(0)} map pixels off its road: the walk there and back is more than ${S.SIGHT.detour} hours.`, at));
     if (RL.roadDist(s.x, s.y) < 8) out.push(F('error', 'world', `${s.name} stands on a road.`, at));
     if (L.lake(s.x, s.y) || L.river(s.x, s.y) < 25 || L.sea(s.x, s.y)) out.push(F('error', 'world', `${s.name} is not on dry ground (a lake, a river or the sea).`, at));
-    for (const P of W.PLACES) if (!P.dyn && R.NODES[P.node] && Math.hypot(R.NODES[P.node][0] - s.x, R.NODES[P.node][1] - s.y) < RU.townR(P, TOWNS[P.id] || {}) + 40) out.push(F('error', 'world', `${s.name} stands in ${P.name} or among its houses on the map.`, at));
+    for (const P of [...W.PLACES, ...W.NORTH_PLACES.filter(p => !W.PLACES.includes(p) && !p.moving)]) if (!P.dyn && R.NODES[P.node] && Math.hypot(R.NODES[P.node][0] - s.x, R.NODES[P.node][1] - s.y) < RU.townR(P, TOWNS[P.id] || {}) + 40) out.push(F('error', 'world', `${s.name} stands in ${P.name} or among its houses on the map.`, at));
     for (const q of R.SITES) if (!q.dyn && Math.hypot(q.x - s.x, q.y - s.y) < 50) out.push(F('error', 'world', `${s.name} stands on top of ${q.name}.`, at));
     for (const o of S.SIGHTS) if (o !== s && Math.hypot(o.x - s.x, o.y - s.y) < 60) out.push(F('error', 'world', `${s.name} stands on top of ${o.name}.`, at));
     if (!new RegExp(`\\n  ${s.kind}\\(\\{`).test(art)) out.push(F('error', 'world', `${s.name}'s kind (${s.kind}) has no picture on the realm map.`, 'src/view/realmart.js SIGHT_ART'));
     const t = TI.tipOf('sight:' + s.id); if (!t || !t.how || HB.pageFor('sight:' + s.id) !== 'sights') out.push(F('error', 'tips', `${s.name} has no tip, no HOW or no handbook page.`, AT));
-    if (!W.placeById(s.near)) out.push(F('error', 'sights', `${s.name} is reckoned to a place that is not one (${s.near}).`, at));
+    if (!W.placeById(s.near) && !W.NORTH_PLACES.some(p => p.id === s.near)) out.push(F('error', 'sights', `${s.name} is reckoned to a place that is not one (${s.near}).`, at));
     if (s.keep && !CU.CURIOS[s.keep]) out.push(F('error', 'curios', `${s.name}'s keepsake ${s.keep} is not a curio.`, at));
     if (s.keep && !(TI.tipOf('curio:' + s.keep) || {}).how) out.push(F('error', 'tips', `${s.name}'s keepsake has no tip saying how it is got.`, 'src/view/placetips.js'));
     if (s.legend && !LG.LEGENDS[s.legend]) out.push(F('error', 'legends', `${s.name}'s legend ${s.legend} is not a legend.`, at));

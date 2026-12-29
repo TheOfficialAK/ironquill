@@ -37,6 +37,9 @@ export const northEdge = (a, b) => a == null || b == null ? null : EDGE.get(key(
 export const isNorthEdge = (a, b) => !!northEdge(a, b);
 /* a node of the north's new country (its places, grounds and the bends of its new ways) */
 export const isNorthNode = n => !!n && Object.prototype.hasOwnProperty.call(NORTH7_NODES, n);
+/* a sight by one of the north's roads (sim/sights.js): on the map and asked of only once the north is open, and out of reach while its road is shut */
+export const sightOpen = (g, S) => !S.road.some(isNorthNode) || northOpen(g);
+export const sightShut = (g, S) => !northWalk(g, S.road[0], S.road[1]);
 export const passShut = g => NORTH.passMonths.includes(monthOf(g));
 export const riverFrozen = g => NORTH.frozenMonths.includes(monthOf(g));
 export const iceOpen = g => { const m = monthOf(g), N = (g && g.realm && g.realm.north) || {}; return m === NORTH.iceMonth || (N.iceMarked === dateOf(day(g)).year && NORTH.passMonths.includes(m)); };

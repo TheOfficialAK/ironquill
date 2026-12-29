@@ -80,7 +80,7 @@ import { RLAP, drawRealmLap, drawLandingBoats } from './realmlap.js';
 import { drawWake, drawCrew, paceK, legPace, isDown, WAKE_K } from './wakeart.js';      // boats as fast as they go (iq-m5-335g)      // the water lapping at the banks, the moored boats bobbing (iq-m5-209)
 import { STEP_C } from './rigdata.js';
 import * as NA from './northart.js';
-import { lightHour } from '../sim/northways.js';
+import { lightHour, sightOpen } from '../sim/northways.js';
 import { blightK } from '../sim/northplaces.js';      // daylight by latitude (M6.7): the map's light by where it looks      // the north's own art (M6.7, iq-m5-352)      // feet that never slide on the map too (iq-m5-154)
 import { ledBy } from '../sim/muster.js';
 
@@ -1703,7 +1703,7 @@ export class RealmMap {
       QP[s.id] = [x, y + sp.top - 2]; }
     // the sights by the roads (iq-m5-309, sim/sights.js): each its own small scene (view/realmart.js sightSprite), its name on
     // a flat plate as a place's, tapped for its card (view/groupsheet.js 'sight')
-    for (const SG of SIGHTS){ const [x, y] = S(SG.x, SG.y); if (x < -60 || x > vw + 60 || y < -50 || y > vh + 80) continue;
+    for (const SG of SIGHTS){ if (!sightOpen(g, SG)) continue; const [x, y] = S(SG.x, SG.y); if (x < -60 || x > vw + 60 || y < -50 || y > vh + 80) continue;
       const sp = A.sightSprite(SG.kind, strHash(SG.id) % 7); c.drawImage(litOf(sp).c, x - sp.ax, y - sp.ay);
       for (const [lx, ly, r, rgb] of sp.lights || []) glow(c, x + lx, y + ly, r, rgb, night || dusk ? .4 : .12);
       if (sightAsk(g, SG)) QP['sight:' + SG.id] = [x, y + sp.box[1] - 2];      // somebody asks for the guild here: its mark over it (sim/sightasks.js)

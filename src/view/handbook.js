@@ -1012,7 +1012,7 @@ const KEY_PAGE = {misfit: 'lowdungeons', takeBack: 'play', wearLater: 'gear', we
   'sig:sc-salt-pans': 'sights', 'sig:sc-first-salt': 'sights', 'sig:hc-cross-market': 'sights', 'sig:hc-mere-punt': 'sights', 'sig:we-shearing': 'sights', 'sig:we-sheep-wash': 'sights', 'sig:wh-withy-cut': 'sights', 'sig:wh-basket-house': 'sights',
   'svc:boilinghouse': 'sights', 'svc:crosshouse': 'sights', 'svc:shearbarn': 'sights', 'svc:baskethouse': 'sights', 'bld:boilinghouse': 'sights', 'bld:crosshouse': 'sights', 'bld:shearbarn': 'sights', 'bld:baskethouse': 'sights',
   'curio:pz_saltcake': 'sights', 'curio:pz_saltbox': 'sights', 'curio:pz_crossbadge': 'sights', 'curio:pz_ferrywhistle': 'sights', 'curio:pz_fleece': 'sights', 'curio:pz_crook': 'sights', 'curio:pz_withybundle': 'sights', 'curio:pz_creel': 'sights',
-  'curio:sg_lampglass': 'sights', 'curio:sg_blacknail': 'sights', 'curio:sg_beaconcoal': 'sights', 'curio:sg_towerglass': 'sights', 'curio:sg_slagbead': 'sights',
+  'curio:sg_lampglass': 'sights', 'curio:sg_blacknail': 'sights', 'curio:sg_beaconcoal': 'sights', 'curio:sg_towerglass': 'sights', 'curio:sg_slagbead': 'sights', 'curio:sg_forceslate': 'sights',
   'place:saltcote': 'sights', 'place:hythecross': 'sights', 'place:westmarch': 'sights', 'place:withyholme': 'sights'};
 /* the north (M6.7, iq-m5-352): its places' own things, buildings and ways */
 for (const S of NORTH_SIGS){ KEY_PAGE['sig:' + S.sig] = 'north'; KEY_PAGE['svc:' + S.bld] = 'north'; KEY_PAGE['bld:' + S.bld] = 'north'; }

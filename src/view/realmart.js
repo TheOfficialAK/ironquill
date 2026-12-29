@@ -1273,6 +1273,15 @@ const SIGHT_ART = {
       for (const [x, y] of [[-9, -2], [-9, 3], [9, 1], [8, 6], [-7, 8]]) put(grave(v + x*3 + y), x, y, {d: x + y});
       put(tree(0, 2, v + 2), E - 5, -7, {d: E});      // a yew in the corner of the yard
       meta.flag = [0, -CL, CH + 9]; meta.label = E*.6; }); },
+  /* Eyre Force: the fell broken off in a half ring, and one white fall down the middle of it into its pool */
+  waterfall({v}){ const E = 20;
+    return siteScene(E, ({put, ground, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4e6a3c', .9); sprinkle(g, Q, 5, E - 1, 70, ['#3a5430', '#6a8650', '#7e8a86'], v); ellipseQ(g, Q, 4, 4, 5.4, '#33586a', 1); ellipseQ(g, Q, 3.2, 3.2, 3, '#7fb0c0', .9); pathTo(g, Q, 6, 6, E - 1, E - 5, 1.6, '#4a7c90'); });
+      const P = [[34, 42, 52], [66, 78, 88], [104, 118, 124], [150, 162, 162]], G = [[44, 60, 36], [70, 92, 50], [96, 118, 64], [126, 146, 90]];
+      const rock = relief(`sgw${v}`, 13, 13, 20, (x, y) => { const m = (x + y)/2, s = (x - y)/2; return m < -1.4 + .1*s*s - .25*Math.sin(s*2.3) ? Math.max(0, 19 - .1*s*s - 1.2*Math.abs(Math.sin(s*1.7 + v))) : 0; }, (x, y, z, lt) => { const s = Math.abs(x - y)/2; return z > 16 - .1*s*s ? toneOf(G, lt, x, y, .3) : toneOf(P, lt*(s < 2.6 ? .8 : 1), x, Math.round(z/2)*2 + y*.1, .34); });
+      put(rock, -3, -3, {d: -8});
+      const fall = cv(7, 24), fg = fall.getContext('2d'); for (let y = 0; y < 24; y++) for (let x = 0; x < 7; x++){ const e = Math.abs(x - 3) - 1.4 - y*.07; if (e > .9) continue; fg.fillStyle = hh(x + v, Math.floor(y/3)) > .62 ? '#b4d2dc' : '#f0f7f8'; fg.fillRect(x, y, 1, 1); } put(fall, 1.2, 1.2, {d: 3, sh: false});
+      put(tree(9, 0, v + 3), -8, 9, {d: 1}); put(tree(8, 0, v + 5), 10, -7, {d: 3}); light(2, 2, 4, 5, '200,226,236', 'glow'); meta.flag = [-4, -4, 20]; }); },
   slaggiant({v}){ const R = 15, E = R + 6, H = 7, GH = 20;
     return siteScene(E, ({put, ground, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4a4642', .85); sprinkle(g, Q, R - 2, E - 1, 60, ['#2e2a28', '#5e5750', '#3a4a5a'], v); pathTo(g, Q, R*.4, R*.5, E - 2, E - 2, 1.6, '#5a5048'); });

@@ -263,7 +263,24 @@ export const SIGHTS = [
     what: 'A little chapel fallen in on the Brede road, its east gable still standing with an empty window, its yard full of leaning stones. Not everyone in the yard lies still.',
     say: ['The Company steps over the fallen nave of St Brede\'s and stands at the old altar; {hero} lays a hand on the stone and says the saint\'s name.',
       'On the way to {dest} the Company walks the yard of St Brede\'s; {hero} rights a fallen headstone and reads the name on it aloud.',
-      'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']}
+      'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']},
+  /* the north's own (460s on): on the map and asked of once the road north is open (sim/northways.js sightOpen) */
+  {id: 'eyreforce', name: 'Eyre Force', kind: 'waterfall', x: 1576, y: -618, region: 'fells', road: ['v_hornhaugh', 'v_slatebridge'], on: 'the road from Hornhaugh to Slatebridge', near: 'slatebridge', act: 'look', keep: 'sg_forceslate', scene: 'sight_eyreforce',
+    asks: [
+      {k: 'behind', by: ['Hob Lorimer', 'slate-cutter'], who: 'A slate-cutter', short: 'Eyre Force ran dry for an hour, and there was a door behind it',
+        text: 'One morning last week the great fall above Slatebridge stopped. It stopped for an hour, and the slate-cutters going up to work saw a door in the rock where the water had been. Then it came back. One of the lads went to have a look, and he has not come home.',
+        say: 'I have walked past that water forty years. Forty years, and there is a door in it. And now the lad is behind it, and I cannot make him hear me.',
+        went: 'The Company comes up the beck to Eyre Force and cannot hear itself speak; {hero} finds that the ledge goes in behind the water.',
+        done: 'Something had made its bed behind the water and would not let the lad past. He is home and has been shouted at. The door is the old way in to Slate Hollow, and the water stops whenever the workings below it fill.', gift: {way: 'slatehollow', name: 'The Way Behind the Water'}},
+      {k: 'rope', again: true, by: ['Marnie Croft', 'slate-cutter'], who: 'A slate-cutter', short: 'the hand-rope behind Eyre Force has gone, and the cutters go that way to work',
+        text: 'The cutters go to work by the ledge behind Eyre Force, with a hand on a rope the whole way, and the winter has had the rope. A new one wants stringing from both sides at once, and they are short of hands that do not mind getting wet.',
+        say: 'You pull from your side, we pull from ours, and we meet in the middle. If you cannot see the person you are pulling to, do not worry. Nobody ever has.',
+        went: 'The Company splits at Eyre Force to take the new rope in from both sides of the water; {hero} goes first along the ledge with the end round one wrist.',
+        done: 'There is a new rope behind Eyre Force and forty people will get to work dry on one side at least. The cutters told them everything they know about falling stone, which is a good deal.', gift: {boon: 'warned'}}],
+    what: 'A beck that comes off the fell in one leap by the road to Slatebridge, over a cliff so undercut that you can walk behind the water and come out on the other side.',
+    say: ['The Company goes behind Eyre Force, in at one side and out at the other; {hero} stops in the middle and has to be fetched.',
+      'On the way to {dest} the Company stops at the foot of Eyre Force to fill the water skins, and {hero} fills a boot as well.',
+      'There is a bow in the spray of Eyre Force when the Company comes by; {hero} walks round it to see whether it moves. It does.']}
 ];
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

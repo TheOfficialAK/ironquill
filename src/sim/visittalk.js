@@ -268,6 +268,69 @@ n: You put a bit in his hand. Any bit. / a: What does it do? / n: Nothing. I did
 n: The hand came off in a gale. We put it where he could see it. / a: You didn't mend it? / n: Three times. He doesn't want it. / b: ... / n: So now it's the plate.
 a: Who takes the coal away? / n: Whoever's short. / a: And nobody minds? / n: Why do you think we leave it?
 Brann: I've nothing on me but a crust. / n: He'll take a crust. The crows see to it. / Brann: Is that lucky? / n: It is for the crows.
+# eyreforce.roar
+n: He's in there! / a: What? / n: IN THERE! / a: Behind it? / n: What?
+n: You go in on this side! / a: Which side? / n: This one! / b: Which side, we said! / n: I'm POINTING at it!
+a: HOW DEEP IS IT? / n: SHEEP? / a: NO, HOW- / b: Leave it. Just point.
+Brynja: I LIKE THIS! / a: WHAT? / Brynja: THIS! ALL OF IT! / a: YOU'RE STANDING IN IT!
+cleric: Do we know his name? / n: Eh? / cleric: HIS NAME! / n: Kit! Kit Arden! He's eleven!
+home: My uncle proposed behind there. / a: What did she say? / home: She said WHAT.
+Odrin: The hand means stop. Two fingers, go on. / a: What's a fist? / Odrin: I haven't decided what a fist is.
+# eyreforce.inside
+a: Oh. It goes quiet. / b: It's like being behind a curtain. / a: It's like being in the wall of a house. / c: Shh.
+ranger: Bones. Sheep, mostly. / a: Mostly? / ranger: I'm still looking. / a: Look quicker.
+b: You can see everything from in here. / a: And nobody can see you. / b: That's what I don't like about it.
+Wren: Smell that? / a: Wet dog. / Wren: Bigger than a dog. / a: Wet cow, then. / Wren: Cows don't go behind waterfalls.
+rogue: That's a cut edge. That's a door post. / a: He was right, then. / rogue: He was right. Where's the boy?
+hurt: Can I sit a moment? / a: Not there. Somebody's been sleeping there. / hurt: Somebody large.
+# eyreforce.lad
+a: Are you hurt? / b: He's shaking. / a: So are you. / b: I'm wet. / a: So's he. Give him your cloak.
+cleric: Look at me. How many fingers? / a: He says three. / cleric: It was two. But he's a cheerful boy.
+rogue: What did you eat in there? / a: He says he didn't. / rogue: Four days? / a: He says he had an onion.
+Brann: You went in alone, in the dark, with an onion. / a: Don't, Brann. / Brann: I'm not scolding. I'm impressed.
+b: His dad's going to kill him. / a: His dad's going to cry on him. Then kill him. / b: That's how mine did it.
+# eyreforce.thin
+a: Listen. / b: I can't hear anything. / a: That's what I mean. / b: It's stopped. It's actually stopped.
+b: There's your door. / a: It looks smaller from out here. / b: Everything we've nearly died in does.
+n: There! There! You see it? / a: We've just come out of it. / n: Forty years I've been telling my wife there's nothing back there.
+warlock: Where's the water going? / a: Down. / warlock: Down into what? / a: You always ask the one after the one I wanted.
+Wren: The dippers have stopped singing. / a: They think they've gone deaf. / Wren: So did I, for a second.
+mage: It fills a hollow underneath, and when that's full it comes back. / a: When? / mage: I'd step off that rock.
+# eyreforce.across
+a: CAN YOU SEE THEM? / b: I can see a hand! / a: WHOSE? / b: IT'S WAVING!
+n: They're ready over there! / a: How do you know? / n: She threw a stone at me.
+Brynja: Which end's ours? / a: The one you're holding. / Brynja: And if I let go? / a: Then we've had this conversation for nothing.
+knight: Shorten your step in there. / a: How short? / knight: Like you're carrying soup.
+home: I did this walk every day the year I was twelve. / a: Weren't you scared? / home: I was late. You can't be both.
+# eyreforce.meet
+a: Hello. / b: Hello! Have you come far? / a: About twelve feet. / b: You must be exhausted.
+a: You're soaked. / b: You're soaked. / a: I went round the outside of the drip. / b: There's no outside of the drip.
+Odrin: Bowline. / a: I was going to do the other one. / Odrin: The other one comes undone. / a: That's how I knew it was the other one.
+rogue: Shake on it? / a: My hands won't close. / rogue: Nod on it, then.
+b: Is that the middle? / a: It's where we met. / b: So it's the middle. / a: It's a bit nearer your side. I'll say no more.
+# eyreforce.tied
+a: Lean on it. / b: You lean on it. / a: Together, then. / b: ... / a: There. It's a good rope.
+n: My mother had hold of the last one. Same ring. / a: How long did it last? / n: Thirty winters. She lasted longer.
+Brann: Who goes first tomorrow? / n: Whoever's latest. / Brann: That's a fair way to do it.
+cleric: You all come this way in the dark? / n: You don't need a light. You need a hand. / cleric: I'll remember that one.
+bard: It hums, if you pull it. / a: Don't pull it. / bard: Just the once. / a: You're going to pull it.
+# eyreforce.lunch
+n: Cheese? / a: Is it wet? / n: Everything I own is wet. The cheese doesn't mind.
+n: You listen for the little stones. / a: And then? / n: And then you've already moved. That's the whole trade, that.
+n: Slate wants to be flat. It's all it's ever wanted. / a: What do you want? / n: Dry socks. And a girl, this time. We've four boys.
+b: What do you do when it's frozen? / n: We go behind it. It's blue in there. / b: Blue? / n: You'd not want to come out.
+a: Is it true there's a door back there? / n: There's a door. / a: And? / n: And we've a roof to cut for the chapel by Candlemark.
+# eyreforce.under
+a: You can see the road through it. / b: It's all bent. / a: There's a cart going past. It's got nine wheels.
+ranger: There's a wagtail's nest by my ear. / a: In here? / ranger: Who's going to bother her in here? / a: Us. / ranger: Quietly, then.
+Brynja: Put your hand in it. / a: Why? / Brynja: It pushes back. / a: ... / a: It does push back.
+b: I could stay here. / a: You'd be bored by supper. / b: I'd have supper. Then I'd be bored.
+# eyreforce.wet
+a: Who's got a dry shirt? / b: I had. I lent it to you before we went in. / a: So you did.
+a: I've water in my ear. / cleric: Hop. / a: Hop? / cleric: The other foot.
+Odrin: The book is dry. / a: Good. / Odrin: I am not. / a: I can see that. / Odrin: I just want somebody to know the order I did it in.
+hurt: That did my shoulder good. / a: Being hit by a river? / hurt: A bit of it. The left bit.
+rogue: Three pennies. In the pool. / a: They're wishes. / rogue: They were wishes. / a: Put them back.
 `;
 /* {sight: {moment: [[[who, words]...]...]}} */
 export const VISIT_TALK = {}; { let L = null;

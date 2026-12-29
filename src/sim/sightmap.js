@@ -258,5 +258,27 @@ function slaggiant(seed){
   s.cover = heel ? [[heel.x + 1.6, heel.y + 2.5], [heel.x + 2.5, heel.y + 1.6], [heel.x + 2.5, heel.y + 2.7], [heel.x + .4, heel.y + 2.6]] : [s.heel.slice()];
   return G.done({spots: s, terrain: 'hills', region: 'cinder', rock: 'ash', crossing: null, bg: null, sight: {k: 'slagman', cam: uv(29.6, 0), at: uv(31, 0), heel: heel && [heel.x + 1, heel.y + 1], hand: hand && [hand.x + 1, hand.y + 1], heaps: G.objs.filter(q => q.type === 'slagheap').map(q => [q.x + 1, q.y + 1])}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant};
+/* EYRE FORCE: a beck coming off the fell over a great slate cliff, clear of the rock, into a round pool. The cliff stands round it
+   in a half ring and is worn back behind the water, so there is a wet ledge right through from one bank to the other, a
+   hollow with room for a few people, and at the back of it a doorway somebody cut. Banks and a path either side below. */
+const FORCE = {foot: v => Math.abs(v) < 3.3 ? 29.6 + 1.92*Math.pow(Math.abs(v)/3.3, 3) : 30.1 + .13*v*v, pool: [36.9, 0], lip: 144};
+export { FORCE };
+function eyreforce(seed){
+  const G = open(seed, 'eyreforce', SFK.grass), {r, tiles, fk, used, block, decals, set, PL, keepAt} = G, w = wave(r, .7, .5, 1.3), bw = wave(r, .7, .34, .9), s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); };
+  const beck = u => bw(u)*Math.min(1, Math.max(0, (u - 39)/5)), side = (u, k) => u < 41 ? k*(5.2 - Math.max(0, u - 38)*.35) + (k > 0 ? .3 : -.2)*Math.sin(u) : beck(u) + k*(3.4 + .5*w(u));
+  const ph = r()*6;
+  each(G, (x, y, u, v, i) => { const R = Math.hypot((u - FORCE.pool[0])/3, v/3.9) + .07*Math.sin(3*Math.atan2(v, u - FORCE.pool[0]) + ph) + .04*Math.sin(7*Math.atan2(v, u - FORCE.pool[0]));
+    if (u < FORCE.foot(v)){ used[i] = 1; block[i] = 1; fk[i] = SFK.stone; return; }
+    if (R < 1 || u > 38.6 && Math.abs(v - beck(u)) < 1.02 + .24*Math.sin(u*1.3 + ph)){ tiles[i] = T.WATER; used[i] = 1; return; }
+    if (u < 32.7 - .06*v*v + .3*Math.sin(v*2.3 + ph)) fk[i] = SFK.stone; else if (u < 34.4 && Math.abs(v) < 5.8 || R < 1.17 + .1*Math.sin(5*Math.atan2(v, u - FORCE.pool[0]) + ph) || u > 33 && Math.min(Math.abs(v - side(u, -1)), Math.abs(v - side(u, 1))) < .62) fk[i] = SFK.sand; });
+  spot('start', 47, side(47, 1)); spot('end', 47, side(47, -1)); spot('south', 46.5, side(46.5, 1)); spot('up', 47, side(47, -1));
+  spot('bank', 40.4, 4.9); spot('bankS', 42, 3.7); spot('lip', 36.6, 5.1); spot('ledgeE', 33, 4.7); spot('hollowE', 31.9, 2.1); spot('hollow', 31.6, .2); spot('door', 30.5, 0); spot('hollowW', 31.8, -1.9); spot('ledgeW', 33, -4.6); spot('lipW', 36.6, -5.1); spot('west', 40.2, -4.9); spot('westS', 42.2, -3.6); spot('sitE', 38.6, 5.4); spot('sitW', 38.4, -5.5);
+  s.set = s.hollow.slice(); s.mid = s.bank.slice(); s.north = s.ledgeE.slice(); s.east = s.bank.slice(); for (let u = 29; u < 34.4; u += .5) for (let v = -5; v <= 5; v += .5) keepAt(uv(u, v), 0);
+  for (let u = 34; u < 49; u += .5) for (const k of [-1, 1]) keepAt(uv(u, side(u, k)), 0); G.keep.delete(-1);
+  for (const [t, u, v, f] of [['slatestack', 43.4, 6.2], ['slatestack', 42.2, 6.8, 1], ['sledge', 45, 6.4, 1], ['f_bucket', 40, 6.2], ['fx_boulders', 35.2, -6.7], ['fx_outcrop', 35.6, 7.2], ['fx_boulders', 39.4, -7.2], ['fx_waycairn', 44.6, -5.6], ['fx_outcrop', 42.6, -7], ['f_rock_moss', 45.6, 1.6], ['f_rocks', 43.4, -1.9], ['fx_boulders', 34.7, 3.3], ['f_rocks', 34.5, -3.4], ['f_rock_moss', 34.9, -4.3]]) set(t, u, v, f || 0, {}, 18);
+  each(G, (x, y, u, v, i) => { const q = r(), R = Math.hypot((u - 38)/2, v); if (R > 13 || !G.clear(i)) return; const near = Math.hypot((u - 36.9)/3, v/3.9) < 1.7; if (near && q < .16) PL.put(r.pick(['f_fern', 'f_rocks', 'f_fern']), x, y, 0); else if (R > 6 && q < .05) PL.put(r.pick(['f_rock_moss', 'f_birch', 'f_rock_moss', 'fx_outcrop']), x, y, 0); else if (q < .2) PL.put(r() < .6 ? 'f_tallgrass' : 'f_bracken', x, y, 0); else if (near && q > .7) decals.push({c: x, r: y, type: 'd_moss'}); });
+  s.cover = [s.bank.slice(), s.west.slice(), s.lip.slice(), s.lipW.slice()];
+  return G.done({spots: s, terrain: 'hills', region: 'fells', crossing: null, bg: null, sight: {k: 'force', cam: uv(31.4, 0)}}); }
+
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce};
 export const sightMap = (seed, map) => SIGHT_MAPS[map](seed);
