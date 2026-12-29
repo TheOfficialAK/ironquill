@@ -1488,7 +1488,7 @@ export class RealmMap {
   setZoom(z){ this.zoom = Math.max(1, Math.min(2, z)); this.clamp(); }
   /* what the wild things know of the land, the day and who is about (view/wildlife.js): the ground, open dry places clear of
      towns and roads (m: how much room), the season, everybody on the roads and the great beasts */
-  wildWorld(g, Wd, cam, hour){ const W = this._ww || (this._ww = {wet: (x, y) => { const w = this.world, k = w.kindAt(x, y); return k === 'sea' || w.lakeAt(x, y) < 1.15 || w.onRiver(x, y, 5); },
+  wildWorld(g, Wd, cam, hour){ const W = this._ww || (this._ww = {wet: (x, y) => { const w = this.world, k = w.kindAt(x, y); return k === 'sea' || (k === 'marsh' && w.n2(x/22, y/22, 2) > .545) || w.lakeAt(x, y) < 1.15 || w.onRiver(x, y, 5); },
       free: (x, y, m) => { const w = this.world; if (W.wet(x, y)) return false; for (const z of w.places.zones) if (Math.hypot(x - z.x, y - z.y) < z.r + 22 + m) return false; for (const [x1, y1, x2, y2] of w.roads) if (segDist(x, y, x1, y1, x2, y2) < 15 + m) return false; for (const q of SITES) if (Math.abs(x - q.x) < 24 + m && Math.abs(y - q.y) < 24 + m) return false; return true; },
       kind: (x, y) => this.world.kindAt(x, y), reg: (x, y) => this.world.regionAt(x, y), sea: (x, y) => [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]].some(([a, b]) => this.world.kindAt(x + a, y + b) === 'sea'), snow: (x, y) => this.world.snowCover(x, y), shy: shyOf,
       inView: (x, y) => { const a = IX(x, y), b = IY(x, y), [a0, b0, a1, b1] = this.viewBox; return a > a0 - 24 && a < a1 + 24 && b > b0 - 24 && b < b1 + 24; }});
