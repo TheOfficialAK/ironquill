@@ -78,7 +78,8 @@ export async function gate(bent){ const out = [], err = (t, w) => out.push(F('er
   { const {q, lv} = big; g.heroes = Object.fromEntries(Object.entries(g.heroes).map(([n, h]) => [n, Object.assign(h, {lv, gear: {}})])); const names = Object.keys(g.heroes), I = Wb.raidInputs(g, q, {names}, at), R = Run.newRaid(I);
     const E = R.d.raid.entry, far = h => Math.hypot(h.x - E[0], h.y - E[1]), stood = I.defenders.map((p, i) => [p, R.heroes[i]]).filter(([p]) => p.post !== 'guard');
     if (!I.scouted) err(`${q.name} do not see the warband on the road.`); const line = stood.filter(([p]) => !p.res), door = stood.filter(([p]) => p.res);
-    if (line.filter(([, h]) => far(h) < 16).length*2 < line.length) err(`${q.name}: fewer than half the line stand at the gate as the raid opens, the rest behind them in the hall.`, 'src/sim/run.js'); if (door.some(([, h]) => far(h) < 12)) err(`${q.name}: those kept behind stand at the gate.`, 'src/sim/run.js');
+    /* (squads are drawn up in the yard, fronts.js FRONT.deep inside the gate and their ranks behind; the hall's court is 40 and more from the way in) */ const Fr = (await imp('src/sim/fronts.js')).FRONT, yard = R.raid.cap ? E[1] - R.d.raid.gate.y + Fr.deep + Fr.row[3] : 16;
+    if (line.filter(([, h]) => far(h) < yard).length*2 < line.length) err(`${q.name}: fewer than half the line stand at the gate as the raid opens, the rest behind them in the hall.`, 'src/sim/run.js'); if (door.some(([, h]) => far(h) < 12)) err(`${q.name}: those kept behind stand at the gate.`, 'src/sim/run.js');
     const S = n => Wb.readOdds(g, q, {names, squads: [], at}, {ready: true, said: {home: n}}); if (typeof S(8) === 'number' && !(S(8) > S(24))) err('The reading of a raid does not fall as more are at home.'); }
   return out; }
 export async function canaryGate(){ return (await gate(true)).some(f => /kept behind/.test(f.text || f.msg || '')) ? null : 'a hall that sends everybody out was not caught'; }
