@@ -27,17 +27,17 @@ export const SOUND_REGION = {land: 'sound', beastsLater: true, name: 'The Grey S
 
 const P = o => Object.assign({land: 'sound', hid: 'sound', late: true, region: 'sound', style: 'sound', districts: ['green']}, o);
 export const SOUND_PLACES = [
-  P({id: 'hawsermouth', name: 'Hawsermouth', kind: 'town', node: 'x_port', size: 3, pop: 96, districts: ['square', 'lanes', 'harbour', 'green'],
-    services: ['inn', 'tavern', 'market', 'temple', 'smithy', 'armourer', 'stables', 'apothecary', 'bakery', 'tailor', 'jeweller', 'library', 'post', 'board'],
+  P({id: 'hawsermouth', name: 'Hawsermouth', kind: 'port', node: 'x_port', size: 3, pop: 96, districts: ['square', 'lanes', 'harbour', 'green'],
+    services: ['inn', 'tavern', 'market', 'temple', 'smithy', 'armourer', 'stables', 'apothecary', 'bakery', 'tailor', 'jeweller', 'library', 'post', 'docks', 'fishmarket', 'board'],
     blurb: 'The port at the mouth of the Grey, tarred black to the eaves and loud at all hours. Ships come in on the flood and go out on the ebb, so dinner is whenever the tide says it is, and half the town is always just getting up.'}),
   P({id: 'marramstaithe', name: 'Marram Staithe', kind: 'town', node: 'x_salt', size: 2, pop: 44, districts: ['square', 'harbour', 'green'],
     services: ['inn', 'tavern', 'market', 'shrine', 'smithy', 'stables', 'bakery', 'board'],
     blurb: 'Salt and barges. The town was built beside the creek, the creek moved, and the town went after it, so its streets are a good deal longer than they are wide. It has two mayors, one for each end.'}),
-  P({id: 'cocklewick', name: 'Cocklewick', kind: 'village', node: 'x_cockle', size: 1, pop: 22, services: ['inn', 'shrine', 'bakery', 'market', 'board'],
+  P({id: 'cocklewick', name: 'Cocklewick', kind: 'village', node: 'x_cockle', size: 1, pop: 22, strand: 'cockle', services: ['inn', 'shrine', 'bakery', 'market', 'board'],
     blurb: 'A village of cockle women who go four miles out on the sand with sledges and race the sea home. They have never lost, and they talk about it as if the sea ought to be ashamed.'}),
-  P({id: 'curlewsend', name: 'Curlew\'s End', kind: 'village', node: 'x_curlew', size: 1, pop: 20, services: ['inn', 'stables', 'shrine', 'apothecary', 'board'],
+  P({id: 'curlewsend', name: 'Curlew\'s End', kind: 'village', node: 'x_curlew', size: 1, pop: 20, strand: 'sands', services: ['inn', 'stables', 'shrine', 'apothecary', 'board'],
     blurb: 'The last houses on the west shore, where the sands guides live. They will walk anyone across at low water for a penny, and they charge tuppence for the ones who say they know the way.'}),
-  P({id: 'bitternlode', name: 'Bittern Lode', kind: 'village', node: 'x_ne', size: 1, pop: 24, services: ['inn', 'stables', 'smithy', 'market', 'board'],
+  P({id: 'bitternlode', name: 'Bittern Lode', kind: 'village', node: 'x_ne', size: 1, pop: 24, lay: 'stilt', services: ['inn', 'stables', 'smithy', 'market', 'board'],
     blurb: 'A reed cutters\' village on stilts along a marsh channel, all boardwalks and punts. The children learn to pole before they walk, and the cats have learned not to be proud about it.'})
 ];
 

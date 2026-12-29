@@ -392,8 +392,8 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
    elsewhere a gable and its counter (B); a temple its spire (A), a shrine its apse (B); a guildhall on its arcade (A), a
    lawhouse or militia hall stepped and turreted (B). Null: the old painting (burned and ruined buildings, poor huts, a
    great city's landmarks, the north's own styles, camps and fairs, the Guild Quarter) */
-const LAND = {village: 'heart', town: 'heart', capital: 'heart', port: 'coast', stilt: 'fen', hold: 'north', mining: 'cinder', fells: 'north', wealdedge: 'heart', downs: 'heart'};      /* (the north's log halls, M6.7, and the Cinder Reach's sooted stone and furnaces, iq-m5-085, keep their own) */
-const WALL = {plaster: 'plaster', whitewash: 'whitewash', wattle: 'plaster', stone: 'stone', darkstone: 'basalt', logs: 'logs', planks: 'wood', brick: 'brick', flint: 'knapped'};
+const LAND = {village: 'heart', town: 'heart', capital: 'heart', port: 'coast', stilt: 'fen', hold: 'north', mining: 'cinder', fells: 'north', wealdedge: 'heart', downs: 'heart', sound: 'coast'};      /* (the north's log halls, M6.7, and the Cinder Reach's sooted stone and furnaces, iq-m5-085, keep their own) */
+const WALL = {plaster: 'plaster', whitewash: 'whitewash', wattle: 'plaster', stone: 'stone', darkstone: 'basalt', logs: 'logs', planks: 'wood', brick: 'brick', flint: 'knapped', tideboard: 'tideboard'};
 const ROOF = {tile: 'tile', tilebrown: 'browntile', slate: 'slate', darkslate: 'darktile', blue: 'bluetile', thatch: 'thatch'};
 /* the materials of a building's own spec (src/world/rules.js PLACE_STYLE) in the props' names */
 export const rangeMats = sp => ({wall: WALL[sp.wall], base: WALL[sp.base], roof: ROOF[sp.roofMat]});

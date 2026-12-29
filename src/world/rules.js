@@ -132,7 +132,7 @@ const LAND = {fells: 'alpine', alpine: 'alpine', snow: 'glacier', glacier: 'glac
 /* the trees along water, any country but the frozen and the burnt (the realm map) */
 export const WET = [['willow', 4], ['alder', 2], ['birch', 1]];
 /* the region's country, for the realm map's woods (the Vellmarch is wooded, the heartland open farmland) */
-export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash', fells: 'alpine', rimefields: 'glacier', deepweald: 'weald', shatter: 'ash', hoarfast: 'glacier', skerry: 'snow', downs: 'field'};
+export const REGION_COUNTRY = {vellmarch: 'wood', heartland: 'field', gloamfen: 'fen', frostspine: 'snow', cinder: 'ash', fells: 'alpine', rimefields: 'glacier', deepweald: 'weald', shatter: 'ash', hoarfast: 'glacier', skerry: 'snow', downs: 'field', sound: 'fen'};
 /* a road scene's trees and undergrowth (sprites, or for the new country its 3D models).
    sceneFlora(c, o): c a country (snow, ash, fen, hills, field, wood, alpine, glacier, weald, under), or with o.land a trek
    map's land word (fells, snow, weald, under: iq-m5-187), so 'snow' asked as a land is the high snow (glacier) and a
@@ -257,7 +257,9 @@ export const PLACE_STYLE = {
   // the Skerry Coast: tarred timber stave halls under shingle
   stave: {wall: 'tarred', base: 'stone', roofs: ['shingle', 'shingle', 'turf'], imp: {wall: 'tarred', roof: 'shingle'}, poor: {wall: 'tarred', roof: 'turf'}, steep: 1.45},
   // the White Downs (Dec 2026): knapped flint between courses of red brick, thatch and brown tile, brick corners
-  downs: {wall: 'flint', base: 'brick', roofs: ['thatch', 'tilebrown', 'thatch'], imp: {wall: 'flint', roof: 'tilebrown'}, poor: {wall: 'flint', roof: 'thatch'}, steep: 1.1}};
+  downs: {wall: 'flint', base: 'brick', roofs: ['thatch', 'tilebrown', 'thatch'], imp: {wall: 'flint', roof: 'tilebrown'}, poor: {wall: 'flint', roof: 'thatch'}, steep: 1.1},
+  // the Grey Sound (Dec 2026): boards laid lengthways and tarred against the tide, silvered by salt, red pantiles and reed, brick feet
+  sound: {wall: 'tideboard', base: 'brick', roofs: ['tile', 'thatch', 'tile'], imp: {wall: 'tideboard', roof: 'tile'}, poor: {wall: 'tideboard', roof: 'thatch'}, steep: 1.2}};
 /* a place's style: its kind, but villages, camps and fairs take after their region (snow and logs in the Frostspine,
    dark stone in the Cinder Reach, planks and thatch on the fen) */
 export function styleOf(P){
@@ -269,7 +271,7 @@ export function styleOf(P){
 export const REALM_ROOF = {tile: 'red', tilebrown: 'brown', thatch: 'straw', slate: 'slate', blue: 'blue', darkslate: 'dark', snow: 'turf', canvas: 'straw', guildslate: 'slate', leafshingle: 'turf', turf: 'turf',
   stoneturf: 'turf', felt: 'felt', shingle: 'shingle', barkroof: 'brown', tarpaper: 'dark'};
 export const REALM_WALL = {plaster: 'timber', whitewash: 'white', darkstone: 'dark', logs: 'wood', planks: 'wood', wattle: 'timber', stone: 'stone', canvas: 'white', greystone: 'stone', livewood: 'wood', carved: 'white',
-  fellstone: 'fell', slatewall: 'stone', felt: 'felt', bark: 'wood', clapboard: 'oxblood', rawplank: 'raw', redstone: 'redst', sod: 'sod', tarred: 'tar', flint: 'flint'};
+  fellstone: 'fell', slatewall: 'stone', felt: 'felt', bark: 'wood', clapboard: 'oxblood', rawplank: 'raw', redstone: 'redst', sod: 'sod', tarred: 'tar', flint: 'flint', tideboard: 'tar'};
 
 /* ------------------------------------------------------------------ a town in brief (phase 3) */
 /* What a town's layout holds, for the realm map to draw the same place in little: how many buildings and homes, its

@@ -116,6 +116,8 @@ const MAT = {
   // the White Downs' walls (Dec 2026), as its buildings' (view/buildart.js flint): knapped flint in lime, laced with brick
   sarsen: {r: R5('#c4c4b8', '#9c9c94', '#77787a', '#55575e', '#383a44'), tex: 'rough'},
   knapped: {r: R5('#dcd8cc', '#a4a6a8', '#7e828a', '#5a5e68', '#3a3d46'), tex: 'knapped', lace: R5('#dc9878', '#c47a5c', '#a86248', '#8a4e3a', '#5e3226')},
+  // the Grey Sound's walls (Dec 2026), as its buildings' (view/buildart.js tideboard): tarred boards laid lengthways, silvered by salt
+  tideboard: {r: R5('#7c8280', '#565c5c', '#40464a', '#2e3338', '#1a1d22'), tex: 'lapped'},
   flint: {r: R5('#dcdcdc', '#9a9aa8', '#6c6c7c', '#46465a', '#2c2c3a'), tex: 'rough'},
   gnarl: {r: R5('#8a7262', '#6e5a4a', '#584638', '#42342a', '#2a201a'), tex: 'grain'},
   ice: {r: R5('#f4fcff', '#d2ecfa', '#a8d2ee', '#7aaed6', '#5282b0')},
@@ -245,6 +247,7 @@ function texIdx(m, x, y, z, n, i, sd){
     case 'block': { if (Math.abs(n[2]) > .7){ const u = x*16, v = y*16; return ((u | 0) % 7 === 0 || (v | 0) % 7 === 0) ? i + 1 : hh(u/7 | 0, v/7 | 0, sd) < .25 ? i + (i < 2 ? 1 : 0) : i; }
       const u = (x + y)*16, c = Math.floor(z/5), off = (c & 1)*4; if (z % 5 < .9 || (u + off) % 8 < .9) return i + 1; return hh((u + off)/8 | 0, c, sd) < .2 ? Math.max(0, i - 1) : i; }
     case 'logs': { const f = z % 4.5; return f < 1 ? i + 1 : f > 3.6 ? Math.max(0, i - 1) : hh(Math.floor((x - y)*16/9), Math.floor(z/4.5), sd + 2) < .12 ? i + 1 : i; }      // round logs laid course on course: the seam under each, its lit crown (R10b's north)
+    case 'lapped': { if (Math.abs(n[2]) > .7) return i; const w = Math.floor(z/4), pz = z - w*4, u = (x + y)*16; if (pz < .9) return Math.min(4, i + 2); const k = hh(Math.floor((u + w*5)/9), w, sd + 13); return pz > 3 || k < .3 ? Math.max(0, i - 1) : i; }      // boards lapped lengthways, a line of shade under each
     case 'grain': { const u = Math.abs(n[2]) > .7 ? x*16 + y*3 : (x + y)*3 + z*.15; return hh(Math.floor(u), Math.floor(z/3) + (n[2] > .7 ? Math.floor(y*16/3) : 0), sd) < .16 ? i + 1 : i; }
     case 'straw': { const k = hh(Math.floor((x - y)*16/2), Math.floor(z/2 + (x + y)*4), sd); return k < .22 ? i + 1 : k > .9 ? Math.max(0, i - 1) : i; }
     case 'weave': { const top = Math.abs(n[2]) > .7, u = top ? x*16 : (x + y)*16, w = top ? y*16 : z, a = Math.floor(u/1.3), b = Math.floor(w/1.3); return ((a + b) & 1) ? (hh(a, b, sd) < .7 ? Math.min(4, i + 1) : i) : hh(a >> 2, b >> 2, sd + 9) < .1 ? Math.max(0, i - 1) : i; }      // coarse sacking: warp and weft in a fine check, a lighter slub here and there (R8)
