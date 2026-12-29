@@ -15,10 +15,10 @@ import l5 from '../sim/talklines/life5.js'; import l6 from '../sim/talklines/lif
 import { FOUNDER_PART } from '../sim/classes.js'; import { voiceFor } from '../sim/voices.js'; import { runsOfHero } from '../sim/runcards.js';
 import { ctxOf } from '../sim/everyday.js'; import { weatherAt } from '../sim/realm.js'; import { companyHome, squadsOut, falseClaim } from '../sim/talktruth.js'; import { factsOf, parseTalk, first, CRITTER, NEVER_WED } from '../sim/lifefacts.js';
 import { jokeLibrary, JOKE } from '../sim/jokes.js'; import { warmth, mateOf as mateIn } from '../sim/fellows.js';
-import { placeCond, breaths } from '../sim/placetalk.js'; import p1 from '../sim/talklines/places1.js';
+import { placeCond, breaths } from '../sim/placetalk.js'; import p1 from '../sim/talklines/places1.js'; import q1 from '../sim/talklines/soundplaces1.js';
 import { mid } from '../sim/squadnames.js'; import { ranWith } from '../sim/newtalk.js'; import { GT } from '../sim/guildname.js';
 export { factsOf };
-const FILES = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, p1], DAY = 1800, HOUR = 75;
+const FILES = [l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, p1, q1], DAY = 1800, HOUR = 75;
 export const LIFE = {max: 84, tries: 14, lately: 2, joke: .06, w: {now: 3, sky: 1.2, place: 1.6, plain: 1, saw: 7, at: 12}};
 /* ---------------------------------------------------------------- the conditions */
 const hourOf = g => ((g.clock || 0) % DAY)/HOUR, dayOf = g => Math.floor((g.clock || 0)/DAY) + 1, H = p => p.h || null, warmOf = (g, a, b) => warmth(g, a.name, b.name);
