@@ -299,6 +299,7 @@ import * as RGROW from './rivalsgrow.mjs';      // the other guilds grow by what
 import * as RL434 from './raidloss434.mjs';      // a hall raid lost to monsters costs more (25 Dec)
 import * as RL437 from './raidline437.mjs';      // raiders run only when losing, the half circle at the gate, the longest left stirs (26 Dec)
 import * as TB439 from './takeback439.mjs';      // choices taken back until they happen (439)
+import * as ST463 from './steward463.mjs';
 import * as RA434 from './raiders434.mjs';      // another guild's raiders by the heroes' whole rules (25 Dec)
 import * as DP438 from './dunpage438.mjs';      // a dungeon's page with every button on it (27 Dec)
 import * as SL437 from './stirline437.mjs';      // the stirring or raid line under a town's or camp's card, clear of what is round it (26 Dec)
@@ -559,6 +560,7 @@ export function registry(o = {}){
     ['live', 'a toll not paid goes round', () => A136.tollRound({guilds: quick ? 2 : 3, trips: quick ? 5 : 8})], ['data', 'the Cult\'s last chapter said plainly', () => A136.cultWords()],
     ['static', 'two saves: the start page\'s buttons and the hold', () => TWO223.statics()], ['sim', 'two saves: exactly two, never one lost, never without the hold', () => TWO223.sim()],
     ['data', 'choices taken back: every choice button has its way back, or says why not (439)', () => TB439.data()], ['sim', 'choices taken back: whole, nothing gained, never chosen again by the Steward (439)', () => TB439.sim()],
+  ['data', 'the Steward and every choice: his, asked or yours, never left out (463)', () => ST463.data()],
     ['data', 'asking first: the card, every change that asks, nothing the game does itself', () => AF406.data()],
     ['data', 'the pack at a glance: real place names, never raw ids; better for someone, else scrap, else sell (iq-m5-408)', () => ID408.data()],
     ['data', 'stolen pieces won back: a lead for each, the fence, the guild that holds it, never two copies, the save (413)', () => TH413.data()],
