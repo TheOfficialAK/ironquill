@@ -84,9 +84,13 @@ import * as CU346 from './cult346.mjs';
 import * as HR327 from './hourly327.mjs';      // fights start as fights do (iq-m5-327)
 import * as DP428 from './deeptalk.mjs';      // friends talking inside dungeons (24 Dec)
 import * as CF434 from './crowdfx434.mjs';
+import * as GR457 from './gonereel457.mjs';      // while you were gone (28 Dec)
+import * as BM457 from './bigmoment457.mjs';      // big moments (28 Dec)
+import * as DR457 from './director457.mjs';      // the director (28 Dec)
 import * as EB456 from './embar456.mjs';      // Alastair's health over his head (28 Dec)
 import * as WL456 from './welcome456.mjs';      // a hello once, then friends (28 Dec)
 import * as FP441 from './fightplace441.mjs';      // the speaker's place in a fight (27 Dec)
+import * as BT460 from './bodytalk460.mjs'; import * as MS461 from './mishaps461.mjs';
 import * as LS431 from './listener431.mjs';      // talk is between people (25 Dec)
 import * as TT428 from './talktruth.mjs';      // talk that is true (24 Dec)
 import * as T326 from './talk326.mjs';      // memories rare and earned (iq-m5-326)
@@ -273,9 +277,14 @@ export const CANARIES = [
   {name: 'fights start realistically', guards: 'live:fights start realistically: the beat, ambushers, nobody still (iq-m5-327)', fn: async () => FT327.canary() ? [] : fail('fights start realistically', 'a record with no beat, a charger readying, a blow struck while readying, no hero readying or a foe still with no reason was not caught (or a clean one was).', 'tools/police/fight327.mjs')},
   {name: 'talk that is true', guards: 'live:the hall talks, and says what is so', fn: async () => (await TT428.canary()) ? [] : fail('talk that is true', 'the Company said to be back while in a dungeon, a line no claim tests, or a bubble on a long slanting pointer, was not caught.', 'tools/police/talktruth.mjs')},
   {name: 'a crowded fight', guards: 'data:a crowded fight never adds up to white (iq-m5-434)', fn: async () => CF434.canary() ? [] : fail('a crowded fight', 'two dozen effects laid whole on one spot were not caught.', 'tools/police/crowdfx434.mjs')},
+  {name: 'a reel that forgets when he left', guards: 'data:while you were gone (457)', fn: async () => { const w = await GR457.canary(); return w ? fail('a reel that forgets when he left', w, 'tools/police/gonereel457.mjs') : []; }},
+  {name: 'a big moment that keeps the view from a finger', guards: 'data:big moments (457)', fn: async () => { const w = await BM457.canary(); return w ? fail('a big moment that keeps the view from a finger', w, 'tools/police/bigmoment457.mjs') : []; }},
+  {name: 'a director that never holds a view', guards: 'data:the director and the clean screen (457)', fn: async () => { const w = await DR457.canary(); return w ? fail('a director that never holds a view', w, 'tools/police/director457.mjs') : []; }},
   {name: 'Alastair\'s bar lost in the crowd', guards: 'data:Alastair\'s health over his head in every fight (456)', fn: async () => { const w = await EB456.canary(); return w ? fail('Alastair\'s bar lost in the crowd', w, 'tools/police/embar456.mjs') : []; }},
   {name: 'a friend greeted as new', guards: 'data:a hello once, then friends (456)', fn: async () => { const w = await WL456.canary(); return w ? fail('a friend greeted as new', w, 'tools/police/welcome456.mjs') : []; }},
   {name: 'a cleric calling the party in', guards: 'data:words that fit the speaker\'s place in a fight (441)', fn: async () => { const w = await FP441.canary(); return w ? fail('a cleric calling the party in', w, 'tools/police/fightplace441.mjs') : []; }},
+  {name: 'mishaps', guards: 'data:mishaps: burnt dinners, pranks, lost bets', fn: async () => await MS461.canary() ? [] : fail('mishaps', 'everybody taking a prank alike, and cards won by nobody in particular')},
+  {name: 'body language', guards: 'data:body language: laughing, sulking, hugging', fn: async () => await BT460.canary() ? [] : fail('body language', 'people who hear a joke, and friends who meet, and show nothing')},
   {name: 'talk between people', guards: 'live:nobody talks to nobody, and talk comes and goes as in life', fn: async () => await LS431.canary() ? [] : fail('talk between people', 'a guard talking alone on the grounds, or a hall that chatters all night, was not caught (or two by the fire were).', 'tools/police/listener431.mjs')},
   {name: 'other guilds\' people handed our own talk', guards: 'live:other guilds\' people talk too, inside dungeons', fn: async () => (await DP428.strangersCanary()) ? [] : fail('talk inside dungeons', 'people of another guild saying what is only ours to say was not caught.', 'tools/police/deeptalk.mjs')},
   {name: 'talk inside dungeons', guards: 'live:talk inside dungeons: quiet in danger, never twice', fn: async () => (await DP428.canary()) ? [] : fail('talk inside dungeons', 'small talk with a foe close at hand was not caught.', 'tools/police/deeptalk.mjs')},
@@ -401,6 +410,7 @@ export const CANARIES = [
   {name: 'the lasting line clear of cards', guards: 'data:the lasting line clear of cards and buttons (437)', fn: async () => (await import('./stirline437.mjs')).canary()},
   {name: 'a clear missing from the rankings', guards: 'sim:every guild\'s figures counted the same way', fn: async () => { const why = await (await import('./guildperf.mjs')).canary(); return why ? fail('a clear missing from the rankings', why, 'tools/police/guildperf.mjs') : []; }},
   {name: 'a rival hero on two parties', guards: 'sim:the other guilds grow by what they do', fn: async () => { const why = await (await import('./rivalsgrow.mjs')).canary(); return why ? fail('a rival hero on two parties', why, 'tools/police/rivalsgrow.mjs') : []; }},
+  {name: 'orders for the night', guards: 'sim:orders for the night', fn: async () => { const why = await (await import('./nightorders.mjs')).canary(); return why ? fail('orders for the night', why, 'tools/police/nightorders.mjs') : []; }},
   {name: 'a stirring dungeon dealt with', guards: 'sim:a stirring dungeon dealt with', fn: async () => { const why = await (await import('./stir437.mjs')).canary(); return why ? fail('a stirring dungeon dealt with', why, 'tools/police/stir437.mjs') : []; }},
   {name: 'a replay left hanging over the hall', guards: 'data:watched fights left and come back to', fn: async () => { const why = await (await import('./awayfight.mjs')).canary(); return why ? fail('a replay left hanging over the hall', why + '.', 'tools/police/awayfight.mjs') : []; }},
   {name: 'a hall raid lost to monsters', guards: 'sim:a hall raid lost to monsters', fn: async () => { const why = await (await import('./raidloss434.mjs')).canary(); return why ? fail('a hall raid lost to monsters', why, 'tools/police/raidloss434.mjs') : []; }},

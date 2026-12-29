@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { drawMis, misParts, MIS_LIFE } from './mishaps.js';
 import { gmark, SHED, COUNT } from './frameguard.js';      // the frame guard's layers and what it sheds (iq-m5-405)
 import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
 import { USE_POSE } from '../sim/itemuse.js';      // the pose of a thing used (iq-m5-333)
@@ -100,6 +101,7 @@ import { drawCanvasWall, drawGuyRope, CANVAS_WK } from './canvaswall.js';      /
 import { stillBegin, stillEnd, stillDrop, instrumentBrowser, piece, keyOfPiece, piecesSweep, PIECES, STILL } from './stillframe.js';      // the still frame (iq-m5-401): painted once, and again only where it changed
 import { waitFrame, waitAlpha, waiting, waitPose, waitFacing, cowPose, WAIT } from './waitfoes.js';      // waiting monsters: drawn by the party's own sight, idle at their posts (iq-m5-281)      // a town's boats afloat ride the water (iq-m5-209)
 import { lairAir, lairLights, wonPose, seenCells } from './lairlife.js';
+import { inside as feltInside } from './bodytalk.js';      // how the party takes what is said (28 Dec)
 /* a floor piece's canvas: with GPU drawing a layer on the screen's own chip, painted there and drawn from there, so a piece
    painted again as cells are explored is not sent up to the chip whole (iq-m5-410+); a 2D canvas otherwise. One of the other
    kind, or of a chip since lost, is not reused */
@@ -779,6 +781,7 @@ export class WorldView {
       else if (e.type === 'zone_hit') this.fx.push({k: 'zonehit', x: e.x, y: e.y, t: 0, life: .35});
       else if (e.type === 'ltsig') this.fx.push({k: 'ltsig', key: e.key, fx: e.fx, id: e.id, el: e.el, x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0, life: e.key === 'mend' ? 1.1 : PHX_LIFE.has([].concat(e.fx || [])[0]) ? FOE_FX[[].concat(e.fx)[0]].life : .7, seed: Math.random()*6});      // a lieutenant's own move (iq-m5-056)
       else if (e.type === 'puff'){ const parts = []; for (let i = 0; i < 3; i++) parts.push([(Math.random() - .3)*.8, Math.random()*.4, Math.random()]); this.fx.push({k: 'puff', x: e.x, y: e.y, z: e.z || 20, dx: e.dx || 0, t: 0, life: 1.6, parts}); }      // a pipe's smoke (iq-m5-168, view/hallmap.js)
+      else if (e.type === 'mis') this.fx.push(Object.assign({}, e, {k: 'mis', d: e.k, t: 0, life: MIS_LIFE[e.kind], parts: misParts(e.kind)}));      /* small mishaps at the hall (28 Dec, view/mishaps.js) */
       else if (e.type === 'blink' || e.type === 'summon'){ const parts = []; for (let i = 0; i < 7; i++) parts.push([(Math.random() - .5)*2, -Math.random()*.6, Math.random()]); this.fx.push({k: 'rise', x: e.x, y: e.y, t: 0, life: .8, parts}); }
       else if (e.type === 'roll' && (e.kind === 'save' || e.ok || e.word)){
         // the d20 shows above the hero: the roll, then what came of it
@@ -818,6 +821,7 @@ export class WorldView {
   /* text that rides on the world (damage numbers, cast names, speech) drawn on the sharper UI grid; k = world px to UI px */
   drawLabels(g, k, W){
     gmark('labels');
+    if (this.bare) this.labels = this.labels.filter(l => l.kind !== 'tag');      // the clean screen (view/director.js)
     this.tagHits = [];      // the room plates and the Company's name tags, as tap targets
     // every bubble, tag and plate inside the screen and clear of the HUD's own rectangles (iq-m5-215: hud.reserve, the
     // status strip, the tab bar, the scene's cards, the dungeon's map and party panel), else unsaid for now; each one
@@ -1164,12 +1168,13 @@ export class WorldView {
     const st0 = run.heroes.filter(h => h.alive && !h.downed), stW = this.wing != null ? st0.filter(h => h.ally === this.wing) : [], st = stW.length ? stW : st0; const pool = st.length ? st : run.heroes;      /* (a party beside the Company followed, iq-m5-353) */
     let cx = 0, cy = 0; for (const h of pool){ cx += lerp(h, 'x'); cy += lerp(h, 'y'); } cx /= pool.length; cy /= pool.length;
     if (run.cam){ cx = run.cam[0]; cy = run.cam[1]; }                         // the hall: a camera you move yourself
+    else if (this.aim){ cx = this.aim[0]; cy = this.aim[1]; }      // the director: the middle of the fight (view/director.js fitFight)
     const [tx, ty] = this.iso(cx, cy);
     { const now = performance.now(), fr = this._camT ? Math.max(1, Math.min(6, (now - this._camT)/16.7)) : 1, k = 1 - Math.pow(.92, fr); this._camT = now;      /* (iq-m5-275) eased by the time gone, not the frame: a slow phone's camera keeps up as a quick one's does */
       if (!this.cam) this.cam = [tx, ty]; else { this.cam[0] += (tx - this.cam[0]) * k; this.cam[1] += (ty - this.cam[1]) * k; } }
     const LKO = this.lookStep(run, W, H);      /* a dungeon looked round by a drag, gliding back to the party once let go (iq-m5-338c) */
     const LITDBG = globalThis.__IQ_LIT;      // tools (tools/unitlight113.cjs): skip, a person left out; nounits, everyone; nomul, the light's multiply; nounit, people lit as before iq-m5-113; nopost, nothing drawn after the light; nobars, no health bars over heads; nofade, nothing in front of a person drawn faint (iq-m5-129: so the check finds the body's own pixels, not the bars or what is seen through)
-    const SK = run.inFight ? shakeNow(now) : [0, 0], ox = Math.round(W/2 - this.cam[0] + LKO[0]) + SK[0], oy = Math.round(H*.47 - this.cam[1] + LKO[1]) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
+    const SK = run.inFight ? shakeNow(now) : [0, 0], LN = this.lean, LU = LN ? LN.u : 0, LP = LN ? this.iso(LN.x, LN.y) : [0, 0]      /* (a big moment: the view drawn to it, view/bigmoment.js) */, ox = Math.round(W/2 - this.cam[0]*(1 - LU) - LP[0]*LU + LKO[0]*(1 - LU)) + SK[0], oy = Math.round(H*.47 - this.cam[1]*(1 - LU) - (LP[1] - 14)*LU + LKO[1]*(1 - LU)) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
     const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
     // the still frame (iq-m5-401, view/stillframe.js): the scene under the light recorded, and painted again only where it changed while the camera stands;
     // the guild hall only: a dungeon's camera follows the party (it barely stands) and the Unending's camp keeps too much moving, so both draw as before (measured 11 Dec)
@@ -1728,6 +1733,7 @@ export class WorldView {
       const QP = cowed ? cowPose(run, e, now, GAITS.includes(familyOf(!e.gear && !e.layers ? OLD_LOOK[e.sprite] || [e.sprite] : heroLayers(e)))) : null; if (QP && QP.face) fc = waitFacing(e, QP.face, now);      /* (one who will not fight: sim/cowed.js) */
       const WN = !WP && !CP && !foe && run.state === 'won' ? wonPose(run, e) : null; if (WN && WN.face) fc = WN.face;      /* (what each does once the master is down: view/lairlife.js, 446) */
       if ((CP || WP) && (CP || WP).face) fc = waitFacing(e, (CP || WP).face, now);
+      const IFE = !foe && !WN ? feltInside(run, e, CP && CP.work) : null; if (IFE && IFE.face && Math.hypot(e.x - e.px, e.y - e.py) < .004) fc = IFE.face;      /* (a laugh, a nod, a hand on a shoulder: view/bodytalk.js) */
       const key0 = kx + ky + (inBed ? (inBed.after != null ? inBed.after : BED_LAY.after) : e.dk || 0), key = inBed || onSeat ? key0 + ((e.id != null ? String(e.id).length : 0) % 7)*1e-4 : HM && !e.art ? useKey(e, kx, ky, depthOf(e, key0)) : e.art ? key0 : depthOf(e, key0);      /* (in a bed or on a seat: exactly its order against the bed or the seat, never the walker's slack: the bed's base, the sleeper, then the blanket drawn with them; the seat, then whoever sits on it, iq-m5-285) */      /* (a dungeon's people kept steady in the order too, as a town's: the anti-flicker probe, iq-m5-215) */      // (at a piece of furniture: never behind what they stand in front of, view/steady.js useKey, iq-m5-161)      // (a figure's depth followed with a little slack, a tie by who it is: view/steady.js)
       const su = (e.bspec ? e.big : e.kind === 'boss' ? 2 : e.rank === 'champion' ? 1.5 : e.big || 1)*(e.bspec && !e.mythArt && e.layers && GREAT_LOOK[e.layers.join('|')] ? GREAT_K : 1), up = (e.lift || 0) + (e.leapZ ? e.leapZ*22 : 0) + 6;
       const um = {u: e, laid: !!(inBed || onSeat), x, y, box: [x - 30*su - 6, y - 60*su - up, x + 30*su + 6, y + 10*su]};      // where they stand on the screen, their weapon's reach and their bar above (view/unitlight.js)
@@ -1759,7 +1765,7 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
-          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
@@ -2095,6 +2101,7 @@ export class WorldView {
       else if (f.k === 'dust' || f.k === 'rise'){ const [x, y] = S(f.x, f.y);
         for (const [vx, vy, c] of f.parts){ const r0 = 3 + k*6 + c*3; g.globalAlpha = (1 - k)*.45; g.fillStyle = f.k === 'rise' ? '#d8d0bc' : '#a8a2ae'; g.beginPath(); g.ellipse(x + vx*k*14, y - 4 + vy*k*10 - k*6, r0, r0*.6, 0, 0, 7); g.fill(); }
         g.globalAlpha = 1; }
+      else if (f.k === 'mis') drawMis(g, f, S);
       else if (f.k === 'puff'){ const [x, y] = S(f.x, f.y);      // a pipe's smoke: three small wisps rising from the bowl, growing and fading, drifting with the air
         for (const [vx, vy, c] of f.parts){ const tt = Math.max(0, k - c*.25); if (tt <= 0) continue; const r0 = .8 + tt*1.8; g.globalAlpha = (1 - tt)*.5; g.fillStyle = c < .5 ? '#cfc8ba' : '#b8b2a8';
           g.fillRect(Math.round(x + f.dx + vx*tt*7 + Math.sin(tt*5 + c*6)*1.2 - r0/2), Math.round(y - f.z - tt*11 - vy*3 - r0/2), Math.max(1, Math.round(r0)), Math.max(1, Math.round(r0*.8))); }

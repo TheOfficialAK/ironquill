@@ -17,6 +17,8 @@ function optsOf(e, k){
     foes: [{kind: 'wb_' + e.beast, n: 1, at: 'set'}]});
 }
 /* the scene for a note, ending as it ended ({o, time}, or null when it cannot be built) */
-export function bossScene(e){ if (!e || !(e.party || []).length) return null; const L = e.won ? BEYOND.ladder.win : BEYOND.ladder.lose; let best = null;
-  for (const k of L){ const o = optsOf(e, k); if (!o) return null; const R = resolveScene(o).result, won = !!(R.bt && R.bt.hpF <= 0); best = {o, time: R.time}; if (won === !!e.won) break; }
+export function bossScene(e){ const Q = bossTries(e); if (!Q) return null; let best = null;
+  for (const k of Q.L){ const o = Q.o(k); if (!o) return null; const R = resolveScene(o).result; best = {o, time: R.time}; if (Q.ok(R)) break; }
   return best; }
+/* the same try by try, for whoever plays them out a slice at a time (view/gonereel.js) */
+export const bossTries = e => !e || !(e.party || []).length ? null : {L: e.won ? BEYOND.ladder.win : BEYOND.ladder.lose, o: k => optsOf(e, k), ok: R => !!(R.bt && R.bt.hpF <= 0) === !!e.won};

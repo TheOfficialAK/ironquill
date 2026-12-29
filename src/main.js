@@ -54,10 +54,11 @@ import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dre
 import { beyondScene } from './view/beyondscene.js';
 import { newPace, paceTick, fightK } from './view/fightpace.js';      // watched fights at their natural pace (24 Dec)
 import { bossScene } from './view/bossreplay.js';      // a boss fight watched again (iq-m5-330)
-import { watchable, beyondList } from './sim/beyond.js'; import { workReel, reelable, autoReel } from './view/workreel.js'; import { frameCtl } from './view/watchframe.js';      // the work watched as a reel, and the one watch frame (2x, SKIP), the owner 15 Dec      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
+import { watchable, beyondList } from './sim/beyond.js'; import { workReel, reelable, autoReel } from './view/workreel.js'; import { frameCtl } from './view/watchframe.js'; import { GONE, GoneReel, goneMark } from './view/gonereel.js';      // the work watched as a reel, and the one watch frame (2x, SKIP), the owner 15 Dec      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { keepChron } from './view/chronsheet.js';      // the chronicle keeps 200 lines, each with its floor (iq-m5-405)
+import { newBig, bigSee, bigTick, bigK, bigZ, bigLean } from './view/bigmoment.js';      // the fight slowed and leant in on at its best (28 Dec)
 import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf, isPhone } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
 import { meterStart, meterEnd, METER_ROW, tframeStart, tlap, tframeEnd, tscene, tnote } from './view/framemeter.js';      // the frame meter (iq-m5-401)
 import { guardWrap, guardFrame, gmark } from './view/frameguard.js';      // the frame guard (iq-m5-405): every scene held to its budget while played
@@ -113,7 +114,7 @@ import { monPrep, monBehind } from './sim/monraid.js';
 import { RAIDROAD, Road, inPicture, lookAhead } from './view/raidroad.js';      // raiders seen the whole way up the road and off down it (28 Dec)
 import { roadOf } from './view/hallsiege.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidReplays, raidRoad, raidDue } from './sim/vault.js';
-import { warReplay, poss, warPrep, warEdge, WARPREP } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
+import { warLive, warReplay, poss, warPrep, warEdge, WARPREP } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
 import { ridePaint, takeRide, RIDE } from './view/ridepaint.js';      // that hall painted while the warband rides there (iq-m5-425)
 import { dressRival } from './view/rivalhall.js';
 import { HostLife, HOSTLIFE } from './view/rivallife.js';      // every guild's hall its own (iq-m5-276)
@@ -291,7 +292,8 @@ const arriving = () => { const id = hud.townPlace || 'town', c = towns.get(id);
     if ((!townView.pending && !DEPTH.skipped && !c.skipped) || performance.now() - (c._pt = c._pt || tb0) > RAID_WARM.max*1000) c.prebaked = true; return true; }      // (never behind the cover longer than a raid may be)
   return false; };
 import { FINDER_HOOKS } from './sim/finder.js';
-import { rideCam, autoPlays, REEL_SET } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec); what plays by itself (only the player's own sends, by kind)
+import { DIRECT, fitFight, pickPlace, goTo, rate, pickShot, shotOver } from './view/director.js'; import { hordePt } from './view/beastmap.js';      // HIDE and DIRECTOR (the user, 28 Dec)
+import { rideCam, autoPlays, rideOn, REEL_SET } from './view/ridenote.js';      // heroes riding out on social work watched (15 Dec); what plays by itself (only the player's own sends, by kind)
 import { asYou, asClock } from './sim/sentby.js';      // whose send: the player's own tap, or the hall clock and the Steward (15 Dec)
 let bivGo = null, viewNext = null, run = null, speed = 1, acc = 0, last = performance.now(), vclock = performance.now()/1000, dev = {}, safeTop = 0, startTop = 0, paused = false, base = {v: 0, seed: null};
 FINDER_HOOKS.join = joinLive;      // (the Party Finder's member joining a contract under way, iq-m5-211)
@@ -304,12 +306,13 @@ let pendingCo = null;      // (iq-m5-275, the user: COMPANY in a town brings the
 const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
 /* the standard game speed: "1x" on the speed bar runs the simulation at 1.5 times its base rate */
 const PACE = 1.5;
-/* a master's last moment (the user's yes, 11 Dec 2026): when a floor's boss or a lieutenant falls the fight slows to a
-   third for a breath, then eases back to the game's speed (only what is drawn; the simulation is the same) */
-const BOSS_SLOW = {t: 1.6, k: .3, ease: .5};
-let bossSlow = 0;
-const bossSlowK = () => { if (!(bossSlow > 0)) return 1; const S = BOSS_SLOW; return bossSlow > S.ease ? S.k : S.k + (1 - S.k)*(1 - bossSlow/S.ease); };
-function bossFell(r){ for (const e of r.events) if (e.type === 'die'){ const f = r.foes.find(q => q.id === e.id); if (f && (f.kit || f.boss || f.lt)) bossSlow = BOSS_SLOW.t; } }
+/* big moments (view/bigmoment.js; at first a master's last moment alone, the user's yes, 11 Dec): only in the fight on the screen */
+const MOMENT = newBig(), bigOn = () => !(hud.modal && !['realm', 'hallmap', 'bivouac'].includes(hud.modal.k)) && !hud.deciding && !START.on && !SV.on && !!settingsOf(guild).big;
+const bigIn = {run: () => onScreen === 'run' && bigOn(), scene: () => onScreen === 'scene' && bigOn(), hall: () => onScreen === 'hall' && !!hud.raidRun && bigOn()};
+const bigStep = (m, r) => { if (bigIn[m]() && bigSee(MOMENT, r)) MOMENT.in = m; };
+/* slowed, a scene's and a raid's people are drawn between two of the sim's steps, as a dungeon's always are; whoever is
+   not in the fight (the hall's own people, in its list hv) stands where they are */
+const bigGlide = (r, hv) => { if (!MOMENT.on || r.part == null || r.result) return 1; if (hv){ const I = new Set(r.heroes.concat(r.foes)); for (const u of hv.heroes.concat(hv.foes || [])) if (!I.has(u)){ u.px = u.x; u.py = u.y; } } return Math.min(1, r.part); };
 /* conversations this player has already heard, so the party rarely repeats itself (newest last) */
 let heard = []; try { heard = JSON.parse(localStorage.getItem(HEARD) || '[]'); } catch (e) {}
 /* what the guild has learned about each boss: every attempt makes the next one a little sharper */
@@ -479,7 +482,7 @@ function summaryRun(){
   run = null; settle(guild, S); tripBack(guild);
   if (catchUp) catchUp.log.push(entryOf(S));
 }
-const entryOf = r => ({day: dayNo(guild), site: r.site, name: r.name || (siteById(r.site) || {}).name, won: r.result.won, floors: r.result.floors, gold: r.result.gold, items: r.result.items.length,
+const entryOf = r => ({day: dayNo(guild), at: guild.clock || 0, who: r.heroes.map(h => h.name).filter(n => guild.heroes[n]), site: r.site, name: r.name || (siteById(r.site) || {}).name, won: r.result.won, floors: r.result.floors, gold: r.result.gold, items: r.result.items.length,
   best: r.result.items.slice().sort((a, b) => b.power - a.power)[0] || null, haul: (r.result.haul || []).slice(0, HAUL.away), hauln: (r.result.haul || []).length, fallen: r.result.fallen, grave: r.result.grave || [], injured: r.result.injured, renown: r.result.renown || 0, summary: !!r.summary});
 
 /* the guild's answer to a rival's request: an item for a bought chest goes to the stash */
@@ -539,8 +542,9 @@ function raidHold(t, dt, zx){ const c = raidCam.at;
   return c.slice(); }
 function panRaid(sx, sy){ if (!raidRun) return; const d = raidRun.d, c = raidCam.free || (raidRun.cam || [d.W/2, d.H/2]).slice(), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
   raidCam.follow = null; raidCam.free = [Math.max(2, Math.min(d.W - 2, c[0] - dX)), Math.max(2, Math.min(d.H - 2, c[1] - dY))]; if (raidRun) raidRun.cam = raidCam.free.slice(); }
-function watchRaid(at){ const E = raidReplay(guild, at); if (!E) return false;      // (iq-m5-197: a past raid can be watched while another is on; the live one again from its chip, watchLive)
-  raidAgain = {E, t: -RAIDROAD.prelude, over: 0, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'}); hud.banner = {text: 'THE RAID AGAIN', sub: `${E.name} at the gate, ${onDay(E.day, guild)}`, t: 0}; return true; }
+function raidOver(){ const B = raidAgain && raidAgain.back; raidAgain = null; hud.raidAgain = null; raidRun = null; if (B) hud.open(B); else hud.note = {text: 'The replay is over.', t: 0}; }      /* (back to SINCE YOU LEFT when it was opened from there) */
+function watchRaid(at, back){ const E = raidReplay(guild, at); if (!E) return false;      // (iq-m5-197: a past raid can be watched while another is on; the live one again from its chip, watchLive)
+  raidAgain = {E, t: -RAIDROAD.prelude, over: 0, back, live: ((guild.realm.raids || {}).live || {}).start ?? null}; raidRun = null; hud.open({k: 'hallmap'}); hud.banner = {text: 'THE RAID AGAIN', sub: `${E.name} at the gate, ${onDay(E.day, guild)}`, t: 0}; return true; }
 /* our warband's raid on a rival's hall (iq-m5-276, sim/warband.js): watched live from the moment it is at (its kept inputs
    replayed from the start, brought to now) or again as a replay; played on the rival's own hall, built from the inputs */
 function watchWar(at, live){ const B = (guild.realm.war || {}).band, E0 = live && B && B.at === at && (guild.clock || 0) >= B.at ? B : warReplay(guild, at); if (!E0) return false;
@@ -567,19 +571,19 @@ function replayBack(){ let N = null; try { N = JSON.parse(localStorage.getItem('
   if (!N || !(N.war ? watchWar(N.at) : watchRaid(N.at))) return; raidAgain.t = N.t || 0; speed = N.speed ?? 1; hud.banner = null; }
 function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
-  const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null;
+  const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null; hud.raidBack = raidAgain && raidAgain.back ? raidOver : null;
   if (!src){ raidRun = null; hud.raidLook = null; hallView.on(null); return null; }
   if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = raidAgain && takeRide(src.seed >>> 0) || newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ if (!livingRaid(raidRun)) hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
   hallView.on(raidAgain ? raidRun : null);      /* (a replay's numbers and effects go with it, by whatever way it is left; view/world.js) */
-  if (raidAgain){ if (raidAgain.t >= 0 || raidRun.prebaked) raidAgain.t += dt * (speed || 0) * PACE * fightK(FIGHT); if (raidRun.result && (raidAgain.over += dt) > (host && host.run === raidRun ? host.hold() : 4)){ raidAgain = null; hud.raidAgain = null; raidRun = null; hud.note = {text: 'The replay is over.', t: 0}; return null; } }
-  const want = Math.floor(Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT);
+  if (raidAgain){ if (raidAgain.t >= 0 || raidRun.prebaked) raidAgain.t += dt * (speed || 0) * PACE * fightK(FIGHT); if (raidRun.result && (raidAgain.over += dt) > (host && host.run === raidRun ? host.hold() : 4)){ raidOver(); return null; } }
+  const at = Math.max(0, raidAgain ? raidAgain.t : (guild.clock || 0) - L.start) / DT, want = Math.floor(at); raidRun.part = at - want;
   // a raid far ahead of what was last seen (opened under way, or the hall come back to) caught up behind the dark cover a
   // slice a frame, RAID_CATCH.ms each, never all at once (some 3 ms a step on a phone: a raid a minute in was a freeze of
   // seconds); after RAID_WARM.max seconds the rest at once as before. The raid's own steps unchanged, so nothing comes out otherwise
   const now0 = performance.now(); if (!raidRun.catching && want - raidRun.tick > RAID_CATCH.gap && !raidRun.result) raidRun.catching = {t0: now0};
   const C = raidRun.catching, lim = C && (now0 - C.t0)/1000 < RAID_WARM.max ? now0 + RAID_CATCH.ms : Infinity;
   hallView.jump(raidRun, want);
-  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ if (n && performance.now() > lim) break; raidStep(raidRun); if (raidRun.tick > (raidRun.unseen || 0)){ hallView.ingest(raidRun); soundHear(raidRun); } }
+  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ if (n && performance.now() > lim) break; raidStep(raidRun); if (raidRun.tick > (raidRun.unseen || 0)){ hallView.ingest(raidRun); bigStep('hall', raidRun); soundHear(raidRun); } }
   if (C && (want - raidRun.tick < 40 || raidRun.result || lim === Infinity)) raidRun.catching = null;
   for (const f of raidRun.foes) if (!f.alive && !hallView.dead.has(f.id)) hallView.dead.set(f.id, 2);          // fell while nobody was watching
   // the camera follows the raiders, or the defenders once the raiders are gone
@@ -597,6 +601,7 @@ function raidView(dt = 0){
    watching changes nothing. A new one brings you to it when you are looking at the realm map; elsewhere a chip offers it */
 const SCENE_FADE = {ms: 1400, wait: 5.5};      // a road scene's fade at its end, and how long it waits at most for the Company to climb back into its coach (iq-m5-196)
 let sceneRun = null, sceneSeen = null, sceneAuto = false, forcedScene = null, sceneLast = null;      // forcedScene: a test scene (__iq.testScene); sceneLast: the scene watched last, kept for its closing card (iq-m5-064)
+const sceneKeyOf = o => (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
 function sceneView(){
   if (forcedScene){ const now = guild.clock || 0; if (sinceUp()) forcedScene.start += Math.max(0, now - (forcedScene.seen ?? now)); forcedScene.seen = now; }      /* (what is watched waits under SINCE YOU LEFT) */
   if (forcedScene && forcedScene.frame) frameStep();
@@ -605,14 +610,14 @@ function sceneView(){
   // country), played while the Company stays in a place: from the realm map or that town you are brought to it
   const N = catchUp ? null : forcedScene ? {e: forcedScene.e, at: guild.clock - forcedScene.start, place: forcedScene.place} : epicSceneNow(guild) || roadFight() || placeSceneNow(guild) || gamesSceneNow(guild) || tourneySceneNow(guild) || beastSceneNow(guild); if (!N){ sceneRun = null; hud.scenePlace = null; return null; }
   const o = N.e.scene.o.id === 'joust' ? tourneyViewOf(N.e.scene.o, guild) : N.e.scene.o; hud.scenePlace = N.place || null;      /* (a joust joined live: ridden down the tilt on the tourney ground, view/tourneyclips.js; the sim's own bout decided it) */
-  const sceneKey = (o.seed >>> 0) + '|' + o.id + '|' + (o.map || '') + '|' + (o.land ? o.land.terrain + '/' + o.land.region : '');      // (two test scenes may share a seed: iq-m5-146)
+  const sceneKey = sceneKeyOf(o);
   if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = newScene(o); sceneRun.key = sceneKey; sceneWV.forget(); sceneWV.cam = null; sceneWV.dead = new Map();
     if (N.epic){ sceneSeen = o.seed; if (epicWatched || !hud.modal){ hud.modal = null; hud.watchScene = true; sceneAuto = false; hud.sceneBack = {k: 'realm', co: true}; } }      // an epic's next scene follows on where the player watches it
     else if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
       if (m && (((m.k === 'realm' || m.k === 'road') && !m.prev && !N.chip) || inTown)){      /* (the Guild Tourney's bouts only by the WATCH chip unless you are in Highmoor, iq-m5-349) */ hud.sceneBack = inTown ? {k: 'town', place: N.place} : m.k === 'road' ? {k: 'road'} : {k: 'realm', co: !!m.co}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
-  const want = Math.floor(N.at / DT);
+  const want = Math.floor(N.at / DT); sceneRun.part = N.at / DT - want;
   sceneWV.jump(sceneRun, want);
-  for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (sceneRun.tick > (sceneRun.unseen || 0)){ sceneWV.ingest(sceneRun); soundHear(sceneRun); } }
+  for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ sceneStep(sceneRun); if (sceneRun.tick > (sceneRun.unseen || 0)){ sceneWV.ingest(sceneRun); bigStep('scene', sceneRun); soundHear(sceneRun); } }
   for (const f of sceneRun.foes) if (!f.alive && !sceneWV.dead.has(f.id)) sceneWV.dead.set(f.id, 2);          // fell while nobody was watching
   markTravel(sceneRun, !N.place && !(forcedScene && forcedScene.beyond));      // the Company's own road: packs and bedrolls on (a place's own scene and one beyond the dungeon not; view/travelkit.js, iq-m5-209)
   if (!N.place && !N.epic && !(forcedScene && forcedScene.frame)) sceneLast = {run: sceneRun, e: N.e};      // (a watch frame's scene closes with its own card, view/watchframe.js)      // a road scene (not a place's own): its closing card when it ends
@@ -647,13 +652,32 @@ let frameClock = null;
 const aheadOf = (F, now) => !!(F && F.b && now < F.b.start + F.b.time);      /* (a bout still being fought before the crowd: never run ahead of it, so nothing is seen before it has played, 15 Dec) */
 function frameStep(){ const F = forcedScene.frame, now = guild.clock || 0, d = frameClock == null ? 0 : Math.max(0, Math.min(1, now - frameClock)); frameClock = now;
   if (F.rate > 1 && !aheadOf(F, now)) forcedScene.start -= d*(F.rate - 1);
+  if (F.kind === 'gone'){ goneStep(F, now); return; }
   if (F.R && F.R.more && F.i === F.R.clips.length - 1 && sceneRun && sceneRun.result && now - forcedScene.start >= forcedScene.e.scene.time){ F.R.clips.push(F.R.more); F.R.more = null; }      /* (a live final won: crowned once it has been fought, 15 Dec) */
   if (F.R && F.i < F.R.clips.length - 1 && sceneRun && sceneRun.result && now - forcedScene.start >= forcedScene.e.scene.time){ F.i++; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; forcedScene.start = now; hud.sceneFade = null; } }
 function frameSkip(){ const F = forcedScene && forcedScene.frame; if (!F) return; const now = guild.clock || 0; if (aheadOf(F, now)) return;
+  if (F.kind === 'gone'){ F.skip = true; return; }      // (on to the next of them)
   if (F.b) tourneySkip(guild, F.b.id);      /* (what the bout brings is in the purse by the skip, the build after 409) */
   if (F.R && F.i < F.R.clips.length - 1){ F.i = F.R.clips.length - 1; const c = F.R.clips[F.i]; forcedScene.e = {scene: {o: c.o, time: c.time}}; }
   forcedScene.start = Math.min(forcedScene.start, now - Math.max(0, forcedScene.e.scene.time - 6)); hud.sceneFade = null; }
-function frameClose(){ forcedScene = null; frameClock = null; hud.watchScene = false; const b = hud.sceneBack; hud.sceneBack = null; hud.open(b || {k: 'realm'}); }
+function frameClose(){ const z0 = forcedScene && forcedScene.frame && forcedScene.frame.zoom0; if (z0 != null) zoomT.scene = z0; forcedScene = null; frameClock = null; hud.watchScene = false; const b = hud.sceneBack; hud.sceneBack = null; hud.open(b || {k: 'realm'}); }
+/* WHILE YOU WERE GONE (view/gonereel.js; the user, 28 Dec): the best of what happened while the game was away, about a
+   minute, from the first line of SINCE YOU LEFT and back to it. The first moment is made ready while he reads that page, each
+   next one while the one before it plays, so nothing waits */
+let gone = null;
+function goneReady(){ const m = hud.modal, r = guild && guild.realm && guild.realm.report; if (!m || m.k !== 'away' || !r || !r.mark || forcedScene || catchUp){ if (gone && !forcedScene) gone = null; return; }
+  if (!gone || gone.r !== r || gone.shown) gone = new GoneReel(guild, r); hud.gone = gone; if (gone.work(gone.want ? GONE.wait : GONE.ms) && gone.want) goneNext({kind: 'gone', reel: gone, n: 0, hold: 1e9, rate: 1}); }
+function goneNext(F){ const c = F.reel.take(); if (!c) return false; const now = guild.clock || 0; F.clip = c; F.n++; F.skip = false; frameClock = null;
+  forcedScene = {e: {scene: {o: c.o, time: c.time}}, start: now - c.from, seen: now, place: null, beyond: true, frame: F}; sceneRun = c.run; sceneRun.key = sceneKeyOf(c.o); sceneRun.unseen = sceneRun.tick; sceneSeen = c.o.seed;
+  sceneWV.forget(); sceneWV.cam = null; sceneWV.dead = new Map(); hud.sceneFade = null; hud.sceneBack = {k: 'away'}; hud.modal = null; hud.watchScene = true; hud.anim.mode = 0; return true; }
+/* its camera: near, on those in the fight, as the director's in a dungeon (view/director.js fitFight), gliding with them; his own zoom put back after */
+function goneCam(sr, d, F){ const t = performance.now()/1000, c = sceneCam.c, A = fitFight({inFight: true, heroes: sr.heroes.filter(h => h.x != null), foes: sr.foes.filter(f => f.alive && !f.hidden).map(f => ({alive: true, aware: true, x: f.x, y: f.y}))}, dev.W/dev.ws, dev.H/dev.ws), L = d.map === 'delve' && A.x == null ? sr.heroes.filter(h => h.alive && h.x != null) : [];
+  if (L.length){ A.x = L.reduce((k, h) => k + h.x, 0)/L.length; A.y = L.reduce((k, h) => k + h.y, 0)/L.length; A.z = Math.max(1.5, A.z); }      /* (inside a hall, before the fight and after it, near enough to see them and not the dark round the room) */
+  if (F.zoom0 == null) F.zoom0 = zoomT.scene; const cut = F.camOf !== sr, dt = cut ? 0 : Math.min(.1, t - F.camT); F.camT = t;
+  if (F.z == null || Math.abs(zoomT.scene - F.z) < .01){ if (cut || t - F.zT > DIRECT.refit){ F.zT = t; F.z = zoomT.scene = quarterZ('scene', Math.floor(Math.max(1, A.z)*4)/4); focus.scene = null; if (cut) zoomC.scene = F.z; } }      /* (a zoom of his own stands) */
+  F.camOf = sr; if (A.x == null) return c; const k = cut ? 1 : Math.min(1, dt*1.6); c[0] += (A.x - c[0])*k; c[1] += (A.y - c[1])*k; return c; }
+function goneStep(F, now){ const R = F.reel, over = F.skip || now - forcedScene.start >= forcedScene.e.scene.time; if (R.work(F.skip ? GONE.wait : GONE.ms) && over){ goneNext(F); return; }
+  if (over && !R.left){ guild.realm.report.seen = true; frameClose(); } }
 /* played by itself (the owner, 15 Dec: "defaults to watching"; then, that day: only what he sends himself): our bout as it
    begins, or the work of a call or a notice as it comes in, when the player sent them himself (sim/sentby.js), their kind is
    on WATCH under RIDING OUT, and the player is looking at the map or the Quarter with nothing else open; each once. The
@@ -705,6 +729,7 @@ function sceneCamAt(sr, d, all){
   if (sceneCam.key !== d){ sceneCam.key = d; sceneCam.c = d.sight && d.sight.cam ? d.sight.cam.slice() : sceneFrameAt(sr, d, all); sceneCam.hand = 0; sceneCam.n = 0; sceneCam.hall = false; sceneCam.met = false; return sceneCam.c; }
   if (performance.now() < sceneCam.hand || restHeld(sr)) return sceneCam.c;
   if (d.sight && !sceneCam.met){ if (companyIn(sr, sceneCam.c)) sceneCam.met = true; else if (sr.t < SCENE_CAM.seen) return sceneCam.c; }      // (a sight is looked at first, as it is, and the Company comes into it from wherever it comes)
+  if (forcedScene && forcedScene.frame && forcedScene.frame.kind === 'gone') return goneCam(sr, d, forcedScene.frame);
   const co = sr.heroes.filter(h => !h.downed && h.x != null); if (!co.length) return sceneCam.c;
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
   const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)
@@ -725,6 +750,7 @@ function sceneFrame(sr){
   // underground (the deep seam's gallery): no sky, a dark ambient and the lamps on the props, the party's own light
   if (d.sight) return sightFrame(sr, d, foes, cam, buildings, hourF(), sky, vclock, daylight(hourF(), sky));      // a sight's own place (view/sightview.js)
   if (d.landing) return landingFrame(sr, d, foes, cam, buildings, guild, hourF(), vclock);      // the tower's stair (iq-m5-450, view/landing.js)
+  if (d.map === 'delve') return delveFrame(sr, d, foes, cam);      // a dungeon's own room, for a contract shown again (457, sim/delvemap.js)
   const RF = F => restFrame(sr, guild, F, cam, performance.now() < sceneCam.hand, vclock) || F, rest = F => { const Q = RF(F); if (Q !== F && Q.cam !== cam && Q.cam) sceneCam.c = Q.cam; return Q; };      // a rest on an epic journey: its own ground, people and hours (iq-m5-452, view/epicrest.js)
   if (d.under) return rest(Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam, buildings, sky: {k: 'clear', sev: 0}, ambient: 'rgb(70,62,82)'}));
   const XS = crossStage(sr, sky, vclock) || {};      // a river's ferry, its rope and the ferryman's pole (view/crossart.js, iq-m5-146)
@@ -736,6 +762,11 @@ function sceneFrame(sr){
   const FR = Object.assign(Object.create(sr), {heroes: [...sr.heroes, ...sr.npcs], foes, home: true, bars: true, cam, buildings, sky, ambient: daylight(hourF(), sky), stage: XS.stage || null, stageGround: withSceneLap(d, XS.stageGround)});
   if (d.ground){ const cam0 = FR.cam; groundFrame(FR, sr, guild, performance.now()/1000); if (performance.now() < sceneCam.hand || (FR.cam !== cam0 && !companyIn(sr, FR.cam))) FR.cam = cam0; else if (FR.cam !== cam0) sceneCam.c = FR.cam.slice(); }      /* (410: the ground's own frame only while the Company is in it; else the scene's camera keeps them in view, the archery on a narrow phone) */      // the Guild Tourney's ground: its crowd, banners, barrier, walkers, horses and the joust (view/tourneyground.js); the camera on the riders or the butts unless dragged
   return rest(FR); }
+/* a room of a dungeon as a scene's ground: its walls, floor, furniture, doors and light by the place, as a contract there has them */
+function delveFrame(sr, d, foes, cam){ const st = siteById(d.where.id), R = Object.assign(Object.create(sr), {where: d.where, site: d.where.id, heroes: [...sr.heroes, ...sr.npcs], foes, home: false, bars: true, cam}), LK = floorLook(R, d), open = !!(LK && LK.open), sk = open ? skyAt(null, st ? [st.x, st.y, regionAt(st.x, st.y)] : null) : null, fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1;
+  if (!d._d3){ lairBedding(d.props, d.where.set); const P = propsOf(d, R); d._d3 = dungeonPieces(d.props, fl, {lie: giantOf(R) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open, dress: P}); if (!open) d._d3 = d._d3.concat(reskin(d, d.where.set, P, d._d3, fl)); }
+  const DR = doorBuildings(R, vclock); R.chestTook = DR.chest; R.buildings = d._d3.map(q => ({x: q.x, y: q.y, B: art(q.type, q.v, q.cond), a: 1, birds: 0})).concat(dressBuildings(R) || [], DR.out);
+  R.ambient = open ? daylight(hourF(), sk).replace(/\d+/g, v => Math.round(+v*.74)) : LK && LK.air || undefined; R.sky = sk || {k: 'clear', sev: 0}; return R; }
 /* THE GUILD TOURNEY's picture (the owner, 15 Dec: "no 2D ... all in the same instance design as a map or camp would"): the
    tourney ground itself, drawn by a world view of its own into a kept canvas at twice the sheet's size (shown at half, so
    the ring, the King's stand and the lists all fit). While a bout of ours is on, it plays live as fought (the joust ridden
@@ -818,7 +849,7 @@ const watchingScene = () => !!forcedScene || !!(sceneRun && (hud.mode === 'scene
 /* a watched fight's natural pace (view/fightpace.js) over whatever the clock runs at: a raid on our hall, one of ours or
    either again; a contract's fight, a scene's (the road, a great beast, a squad's work) and the camp's while it is on.
    onScreen: what the last frame showed, so nothing in the background is slowed */
-const FIGHT = newPace(); let onScreen = null;
+const FIGHT = newPace(); FIGHT.big = 1; let onScreen = null;
 const fightSeen = () => onScreen === 'hall' ? !!((guild.realm.raids || {}).live || raidAgain) : onScreen === 'scene' ? !!(sceneRun && sceneRun.inFight && !sceneRun.result)
   : onScreen === 'bivouac' ? !!(bivouac.run && bivouac.run.inFight) : onScreen === 'run' && !!(live() && run.inFight);
 function campPace(){ const k = clockPace(), f = fightK(FIGHT); return f < 1 ? Math.min(k, 1)*f : k; }
@@ -897,7 +928,7 @@ function beginAway(secs){
   secs = Math.min(AWAY_MAX, secs); if (secs < 30) return; const real = secs, lived = awayLived(secs); reconcile(guild);      // the books squared before the tally
   const from = guild.clock || 0, total = lived*PACE;
   catchUp = {left: total, total, real, from, end: from + total, day0: dayNo(guild), log: [], lv0: Object.fromEntries(Object.entries(guild.heroes).map(([n, h]) => [n, h.lv])),
-    gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes), runs0: runsN(guild), raid0: Math.max(0, ...raidReplays(guild).map(e => e.at))};      /* (the run cards written while away, iq-m5-290) */
+    gold0: guild.gold, books0: tally(guild), renown0: guild.realm.renown, rank0: guild.realm.rank, feed0: guild.realm.feed.length, rooms0: JSON.stringify(guild.rooms), heroes0: Object.keys(guild.heroes), runs0: runsN(guild), mark: goneMark(guild), raid0: Math.max(0, ...raidReplays(guild).map(e => e.at))};      /* (the run cards written while away, iq-m5-290) */
   climbAwayStart(guild);      // away mid-climb: the Company rides the lift down at the next landing and gets on with its life (R10, the user's word of 1 Dec)
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.begin = {real, lived, from, end: catchUp.end, t: performance.now()};      // the policing (tools/police/away.mjs)
 }
@@ -921,8 +952,8 @@ function finishAway(){
   const lv = Object.entries(guild.heroes).filter(([n, h]) => C.lv0[n] != null && h.lv > C.lv0[n]).map(([n, h]) => [n, C.lv0[n], h.lv]);
   const gone = C.heroes0.filter(n => !guild.heroes[n]), livedS = ((guild.clock || 0) - C.from)/PACE;
   guild.realm.report = {hours: (C.real || C.total/PACE)/3600, lived: livedS/3600, days: dayNo(guild) - C.day0, log: C.log, levels: lv, gold: guild.gold - C.gold0, books: since(guild, C.books0), renown: guild.realm.renown - C.renown0,
-    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(live() && (C.frozen || C.end - guild.clock < DT)), door: !!(C.door && trip() && trip().phase === 'delve'), runs: runsSince(guild, C.runs0).map(r => r.id),
-    raids: raidReplays(guild).filter(e => e.at > C.raid0).flatMap(e => guild.realm.feed.filter(f => f.replay === e.at && !/at the gate!$/.test(f.text)).map(f => [f.text, !!f.good]))};      /* (a raid on the hall that ended meanwhile, in the feed's own words) */
+    rank: guild.realm.rank !== C.rank0 ? guild.realm.rank : null, rooms: C.rooms0 !== JSON.stringify(guild.rooms), feed: guild.realm.feed.slice(C.feed0), gone, at: Date.now(), inside: !!(live() && (C.frozen || C.end - guild.clock < DT)), night: ((guild.realm.night || {}).last || {}).end > C.from ? guild.realm.night.last.id : null, door: !!(C.door && trip() && trip().phase === 'delve'), runs: runsSince(guild, C.runs0).map(r => r.id), mark: C.mark,
+    raids: raidReplays(guild).filter(e => e.at > C.raid0).flatMap(e => guild.realm.feed.filter(f => f.replay === e.at && !/at the gate!$/.test(f.text)).map(f => [f.text, !!f.good, e.at]))};      /* (a raid on the hall that ended meanwhile, in the feed's own words) */
   if (globalThis.__IQ_AWAY) globalThis.__IQ_AWAY.end = {clock: guild.clock, lived: livedS, t: performance.now()};
   // the scenes start at the present, never fast-forwarding where you can see it: a contract waiting at its door begins
   // now; the dungeon's camera finds the party; a road scene or a raid under way is brought to this moment unseen
@@ -1133,14 +1164,14 @@ function frameBody(now){
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
   const L = live();
-  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace() * bossSlowK();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0; const NCAP = Math.ceil(40*Math.max(1, dt*60));      // (the steps a frame may take grow with the time since the last drawn one: at 30 or 5 frames a second the sim keeps real time, iq-m5-281)
-  if (L) while (acc >= DT && n < NCAP){ step(run); bossFell(run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
+  if (L) while (acc >= DT && n < NCAP){ step(run); bigStep('run', run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
   if (run && run.result && guild.applied !== run.seed) settleRun();
   if (n >= NCAP) acc = 0;
   tlap('sim');
-  view.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT) * bossSlowK()); hud.tick(dt); if (bossSlow > 0) bossSlow = Math.max(0, bossSlow - dt);
+  view.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT)); hud.tick(dt); bigTick(MOMENT, vdt, !!MOMENT.in && bigIn[MOMENT.in](), pts.size > 0); FIGHT.big = bigK(MOMENT);
   const alpha = speed ? acc / DT : 1;
   ug.clearRect(0, 0, ui.width, ui.height);
   lookTick();      // what the looks of gear read (the guild's colours, the Company, gear waiting to be mended; view/namelook.js, iq-m5-304)
@@ -1151,8 +1182,10 @@ function frameBody(now){
     hud.companyHappen = q && !(hud.inTown && (hud.townPlace || 'town') === cp) ? {place: cp, key: happenKey(q), title: happenTitle(q), attend: q.at === 'town' ? attendWord(guild, happenKey(q), cp) : null} : null; }
   { const CN = guild.realm.campNote; if (CN && hud.campNoteAt !== CN.at && !catchUp){ hud.campNoteAt = CN.at; if (guild.clock - CN.at < DAY/4) hud.note = {text: CN.text, t: 0}; } }      // the Steward's forward camp, told when it goes up (sim/camps.js)
   { const TN = guild.realm.treNote; if (TN && hud.treNoteAt !== TN.at && !catchUp){ hud.treNoteAt = TN.at; if (guild.clock - TN.at < DAY/4) hud.note = {text: TN.text, t: 0}; } }      // a commission handed over at the forge: the hall's moment (sim/forge.js)
-  let sv = null; try { autoWatch(); sv = sceneView(); } catch (e){ frameFault(e); forcedScene = null; }      /* (a scene that cannot be built or stepped is left for the map, below) */
+  let sv = null; try { autoWatch(); goneReady(); sv = sceneView(); } catch (e){ frameFault(e); forcedScene = null; }      /* (a scene that cannot be built or stepped is left for the map, below) */
   sceneWV.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT));      /* (every frame, as the dungeon's: with a page over a watched fight its numbers only piled up) */
+  directTick(sv, vdt);
+  { const bare = !!hud.clean && !hud.waits4; for (const v of [hallView, townView, campView, bivView, sceneWV, view]) if (v) v.bare = bare; }      // (the signs over rooms are buttons too)
   hud.watchCtl = forcedScene && forcedScene.frame ? frameCtl(forcedScene, guild, {skip: frameSkip, close: frameClose}) : null;
   // how it ended (iq-m5-196, the user's point 4, after iq-m5-064's card): a road scene that has played out, the Company
   // gone on towards the map's edge (by coach, everyone back aboard), fades away by itself and the map comes back with a
@@ -1171,7 +1204,7 @@ function frameBody(now){
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
   { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : mode === 'camp' && hud.campWar ? placeOf('highmoor') : mode === 'camp' && theCamp(guild) ? placeOf(theCamp(guild).place) : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : mode === 'road' && roadWalk.R ? roadWalk.R.d.region : P ? P.region : 'vellmarch';
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
-  const s = sceneScale(mode, dt), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s;
+  const BM = MOMENT.in === mode, s = sceneScale(mode, dt) * (BM ? bigZ(MOMENT, zoomC[mode]) : 1), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s; view.lean = sceneWV.lean = hallView.lean = null; if (BM) ({run: view, scene: sceneWV, hall: hallView})[mode].lean = bigLean(MOMENT);
   if (mode !== 'hall' && raidAgain && !SV.on){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136); the screensaver only covers it
   if (mode !== 'hall' && !raidAgain && hallView.nums.length + hallView.fx.length) hallView.forget();
   warOnward(WAR_SLICE);      // the war under way built again a slice a frame (412)
@@ -1196,7 +1229,7 @@ function frameBody(now){
   else if (mode === 'hall'){                                       // the hall: the heroes at home, in the rooms you have built
     if (host && !(raidAgain && raidAgain.E === host.E)) host = null; hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.vnow = vt*1000;
     if (!host){ hall.seenT = performance.now(); hall.sync(guild, new Set(outNames())); hall.tick(guild, vdt); }      // (while another guild's hall is on the screen ours lives on as behind any other: bgLife)
-    hud.gateN = settingOut(hall);      /* (those still on the grounds on their way out, iq-m5-410) */ hallView.tick(vdt);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
+    hud.gateN = settingOut(hall);      /* (those still on the grounds on their way out, iq-m5-410) */ hallView.tick(vdt * FIGHT.big);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
     const rv = raidView(raidAgain && sinceUp() ? 0 : vdt); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     // a raid's pieces painted before it is shown (view/hallmap.js raidWarm, iq-m5-406): a dark cover meanwhile, 20 ms a frame
@@ -1222,7 +1255,7 @@ function frameBody(now){
     if (!rv) rideCam(hud, guild, 'hall', hall, dt);      // a party riding out watched: the camera after it to the gate (view/ridenote.js)
     if (cold){ wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hallView.tagHits = []; }
     else if (!hid){ const own = hv === rv && rv ? rv.foes : null; if (own) rv.foes = againFoes(rv);      /* (a raid on our hall watched again: its raiders on the road, for the drawing only) */
-      try { hallView.draw(wg, hv, 1, vt); } finally { if (own) rv.foes = own; } hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footAhead(ui.width, ui.height); hallView.avoid = hud.reserve || null; hallView.drawLabels(ug, k, ui.width); } hud.tagHits = hallView.tagHits;
+      try { hallView.draw(wg, hv, rv ? bigGlide(rv, hv) : 1, vt); } finally { if (own) rv.foes = own; } hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footAhead(ui.width, ui.height); hallView.avoid = hud.reserve || null; hallView.drawLabels(ug, k, ui.width); } hud.tagHits = hallView.tagHits;
   } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];
   } else if (mode === 'town'){                                // Greywater: the square, its people, and the guild's heroes in town
@@ -1284,7 +1317,7 @@ function frameBody(now){
     { const T = trip(), pt = realm.partyWorld || placePt(!T ? 'hall' : T.phase === 'home' ? (T.place || 'hall') : T.site || T.dest || 'hall'); hud.realmPlace = pt ? regionAt(pt[0], pt[1]) : 'vellmarch'; }
     hud.realmMap = realm; hud.realmK = k;
   } else if (mode === 'scene'){                               // an event on the road, played out where it happens
-    sceneWV.draw(wg, sceneFrame(sv), 1, vt); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.avoid = hud.reserve || null; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
+    sceneWV.draw(wg, sceneFrame(sv), bigGlide(sv), vt); sceneWV.minLabelY = (hud.headerB || safeTop + 30) + 4; sceneWV.avoid = hud.reserve || null; sceneWV.drawLabels(ug, k, ui.width); hud.tagHits = [];
   } else {
     towerSight(run, guild, hourF());      /* the tower's floors: the hour outside, whose pennants hang there, before the floor is dressed (view/towerlife.js, 448) */
     if (run && run.d){ const d = run.d; if (!d._d3 && !run.home && !run.raid) lairBedding(d.props, run.where && run.where.set); if (!d._d3) d._d3 = dungeonPieces(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {lie: giantOf(run) > 1 ? d.props.filter(p => !GIANT_SCALE.beds.includes(p.type)) : d.props, open: !!(floorLook(run, d) || {}).open, dress: propsOf(d, run)}); if (!(floorLook(run, d) || {}).open && !run.home && !run.raid){ const fl = (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1; d._d3 = d._d3.concat(reskin(d, run.where && run.where.set, propsOf(d, run), d._d3, fl)); }      /* the setting's own pieces and the rooms' furniture in 3D facing out from its wall (view/dunskin.js, the art pass of 11 Dec) */      // the dungeon's 3D pieces, as they are seen (src/world/catalogue.js; under the open sky its yard's things too, iq-m5-216)
@@ -1462,6 +1495,45 @@ function hallDoing(w){ if (w.leave) return leaveWords(w) + '.'; const J = w.job,
   if (J && (J.words || J.phase)) return hall.doingOf(w);      // the Quarter's day (iq-m5-168): a meal, their own time, asleep, at work, as it is seen
   return (J && HALL_ACT[J.act]) || (w.path && w.path.length ? 'Crossing the hall.' : 'At the hall.'); }
 
+/* the director (view/director.js; the user, 28 Dec): once a frame while it is on, what can be shown now and how much there
+   is to see in it, the view taken there through the doors the tabs and the WATCH chips use, then the camera on somebody */
+function directPlaces(sv){ const G = guild, R = G.realm || {}, L = [], P = companyPlace(G), h = hourF(), night = h < 5.5 || h >= 22, meal = [7.5, 12.5, 19].some(m => Math.abs(h - m) < .8);
+  if ((R.raids || {}).live) L.push({k: 'hall', s: 100, go: hud.onWatchLive});
+  else L.push({k: 'hall', s: 30 + (meal ? 8 : 0) - (night ? 14 : 0) + (P === 'hall' ? 5 : 0), go: () => hud.open({k: 'hallmap'})});
+  const B = warLive(G); if (B) L.push({k: 'band', s: 96, go: () => watchWar(B.at, true)});
+  if (sv && !sv.result && hud.sceneLive) L.push({k: 'scene', s: 75, go: () => { hud.sceneBack = hud.scenePlace ? {k: 'town', place: hud.scenePlace} : hud.onRoad() ? {k: 'road'} : {k: 'realm', co: true}; hud.modal = null; hud.watchScene = true; }});
+  if (live()) L.push({k: 'co', s: run.inFight ? run.foes.some(f => f.alive && (f.kit || f.boss) && f.aware && f.hp < f.maxHp) ? 95 : 80 : nightPace(run) > 1 ? 14 : 42, go: () => hud.companyView()});
+  else if (P && P !== 'hall'){ const T = towns.get(P), town = !!placeOf(P); if (!town || (T && T.ready)) L.push({k: 'co', s: town ? 34 + (happenNow(G, P).length ? 22 : 0) - (night ? 10 : 0) : 34, go: () => hud.companyView()}); }
+  else if (!P) L.push({k: 'co', s: !hud.onRoad() ? 35 : (R.trip.events || []).some(e => e.scene && !e.scene.fought && e.firedAt != null && G.clock >= e.firedAt && G.clock < e.firedAt + e.scene.time) ? 75 : 40, go: () => hud.companyView()});      // (on the road with them, view/roadwalk.js: whoever they meet there is a scene to be seen to its end)
+  const H = hordePt(G); if (H) L.push({k: 'horde', s: 46, go: () => { hud.open({k: 'realm'}); realm.focus(H[0], H[1]); }, pt: H});
+  return L; }
+const directKey = () => { const m = hud.modal; return hud.watchScene ? 'scene' : !m ? live() ? 'co' : null : m.k === 'hallmap' ? 'hall' : m.k === 'realm' ? m.co ? 'co' : null : ['town', 'camp', 'bivouac', 'road'].includes(m.k) ? 'co' : null; };
+function directTick(sv, dt){ const D = hud.direct; if (!D || hud.modal || hud.watchScene || !live()) view.aim = null; if (!D) return;
+  if (START.on || FV.on || catchUp){ hud.setClean(false); return; }
+  if (!dt || SV.on || hud.waits4 || hud.arriving || hud.war || forcedScene || raidAgain || hud.sceneFade || rideOn()) return;      // paused, or something is being watched already
+  if (run && run.result && !hud.modal && !hud.watchScene){ D.over = (D.over || 0) + dt; if (D.over < DIRECT.won) return; } else D.over = 0;      // a contract just done: a moment with them first, its summary kept for him
+  D.t += dt; if (D.key == null || D.key !== 'horde' && D.key !== 'band' && directKey() !== D.key){ D.key = directKey(); D.at = D.t; D.shot = null; D.fresh = true; }      /* (a scene done, or the Company moved on: the view is where the game put it) */
+  if (!(D.t - (D.look || -9) < 1) || D.fresh){ D.look = D.t; const L = directPlaces(sv), p = pickPlace(D, L);
+    if (p){ directZoom(D); goTo(D, p); D.fresh = false; p.go(); hud.anim.mode = 0; directSay(D, sv); return; }
+    if (D.fresh){ D.fresh = false; directSay(D, sv); }
+    if (D.key === 'horde'){ const p = L.find(q => q.k === 'horde'); if (p) realm.focus(p.pt[0], p.pt[1]); } }
+  const lean = (k, z) => { if (D.zoom0[k] == null) D.zoom0[k] = zoomT[k]; zoomT[k] = quarterZ(k, z); focus[k] = null; };
+  if (!hud.modal && !hud.watchScene && live()){ const A = fitFight(run, dev.W/dev.ws, dev.H/dev.ws); view.aim = A.x == null ? null : [A.x, A.y];
+    if (!(D.t - (D.leanAt || -9) < DIRECT.refit) || D.fit !== !!view.aim){ D.leanAt = D.t; D.fit = !!view.aim; lean('run', Math.floor(A.z*4)/4); } return; }      /* (down to the quarter: never nearer than it fits) */
+  const m = hud.modal, md = m && m.k === 'hallmap' && !raidRun ? 'hall' : m && m.k === 'town' ? 'town' : null; if (!md) return;
+  const M = md === 'hall' ? hall : curTown(); if (!M || !M.cam || !M.walkers) return;
+  if (md === 'town'){ const q = happenNow(guild, M.place)[0], key = q && happenKey(q); if (key && M.stage.acts.has(key)){ if (D.ev !== key){ D.ev = key; pendingWatch = {key, place: M.place, n: 0}; D.shot = null; D.cap = {text: happenTitle(q), sub: placeOf(M.place).name, t: D.t}; } return; } D.ev = null; }
+  const talk = new Set(((M.chatter || {}).live || []).flatMap(c => c.ids));
+  if (shotOver(D, talk.has((M.walkers.get(D.shot) || {}).id))){ const Z = Math.max(zoomT[md], DIRECT.zoom), P = [...M.walkers].filter(([, w]) => md === 'hall' || w.hero || talk.has(w.id)).map(([id, w]) => ({id, w, r: rate(w, {talking: talk.has(w.id) || !!(w.job || {}).mis, act: md === 'hall' ? (w.job || {}).act : w.pf ? w.pf.state === 'do' ? 'use' : null : null, moving: !!(w.path && w.path.length)})})), b = pickShot(D, P);
+    if (b){ lean(md, Z);
+      if (Math.hypot(b.w.x - M.cam[0], b.w.y - M.cam[1]) > DIRECT.far){ M.cam = [b.w.x, b.w.y]; hud.anim.mode = 0; }
+      const n = b.w.name, doing = md === 'hall' ? hallDoing(b.w) : b.w.hero ? townDoing(M, b.w) : ''; if (n && !b.w.animal) D.cap = {text: n, sub: talk.has(b.w.id) ? null : doing, t: D.t}; } }
+  const w = D.shot != null && M.walkers.get(D.shot); if (!w || w.upstairs || w.away){ D.shot = null; return; }
+  const k = Math.min(1, dt*2.2); M.cam[0] += (w.x - M.cam[0])*k; M.cam[1] += (w.y - M.cam[1])*k; }
+/* his own zoom back, as the director leaves a place or is stopped */
+function directZoom(D){ for (const k in D.zoom0) zoomT[k] = D.zoom0[k]; D.zoom0 = {}; }
+function directSay(D, sv){ const m = hud.modal, s = D.key === 'co' && !m && live() && (siteById(run.site) || {}).name; D.cap = {t: D.t, text: D.key === 'hall' ? ((guild.realm.raids || {}).live ? 'The hall is raided' : 'The guild hall') : D.key === 'scene' && sv ? sv.scene.title : m && m.k === 'town' ? placeOf(m.place || 'town').name : D.key === 'horde' ? 'On the march' : D.key === 'band' ? null : s || 'The Company'}; if (!D.cap.text) D.cap = null; }
+
 /* on the hall and the realm maps, a drag looks around; a drag never counts as a tap */
 let drag = null, lastTap = 0, figT = 0;
 const pts = new Map(); let pinch = null;
@@ -1484,6 +1556,7 @@ function press(ev){
   if (FV.on){ finaleDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us); try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; }      // the finale's SKIP (R10)
   if (START.on){ const hx = ev.clientX * dev.dpr / dev.us, hy = ev.clientY * dev.dpr / dev.us; if (holdDown(hx, hy)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault(); return; } }      // (iq-m5-223) the hold that confirms a new game or a switch
   if (!START.on && (touched(performance.now()) || SV.swallow)){ ev.preventDefault(); return; }      // a touch on the screensaver wakes the screen and does nothing else (iq-m5-203)
+  if (!START.on && hud.direct && !hud.waits4){ directZoom(hud.direct); hud.setClean(false); SV.swallow = true; ev.preventDefault(); return; }      // a touch hands the view back where it stands, and does nothing else
   if (!START.on && hud.holdDown(ev.clientX * dev.dpr / dev.us, ev.clientY * dev.dpr / dev.us)){ try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} pts.delete(ev.pointerId); drag = null; ev.preventDefault(); return; }      /* (iq-m5-280) a button held to confirm: DISMISS on a hero's page */
   if (ev.isPrimary) pts.clear();          // a fresh touch: forget any finger the browser never told us had lifted
   pts.set(ev.pointerId, [ev.clientX, ev.clientY]); drag = {x: ev.clientX, y: ev.clientY, moved: 0, t: performance.now()};
@@ -1540,6 +1613,7 @@ function tap(ev){ feelUp();
   if (drag && drag.scroll){ const flung = drag.moved > 6; if (performance.now() - drag.t > 80 && hud.scrollZone) hud.scrollZone.S.vel = 0;      // held still before letting go: no glide
     hud.scrollFling(); if (flung){ drag = null; ev.preventDefault(); return; } }      // a scroll is never a tap
   const dragged = drag && drag.moved > 6 && (draggable() || (!hud.modal && hud.mode === 'run')); drag = null; if (dragged) return;      /* (a look round a dungeon is never a tap, iq-m5-338c) */
+  if (hud.clean && !hud.waits4){ hud.setClean(false); ev.preventDefault(); return; }      // the buttons back
   // a double tap on a map goes between its usual view and twice as close
   if (draggable()){ const nowT = performance.now(), md = hud.mode; if (nowT - lastTap < 300 && ZOOM[md]){ const d0 = zDef(md); zoomT[md] = Math.abs(zoomT[md] - d0) > .05 ? d0 : quarterZ(md, d0*2); focus[md] = [ev.clientX * dev.dpr, ev.clientY * dev.dpr]; lastTap = 0; return; } lastTap = nowT; }
   const t = ev.changedTouches ? ev.changedTouches[0] : ev;
@@ -1621,7 +1695,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     const I = hall.personInfo(id, guild), w = hall.walkers.get(id); if (!I || !w) return; hud.follow = null; hud.peek = null; hud.followInfo = null;
     if (I.worth){ hud.npc = {id}; if (next) hall.cam = [w.x, w.y]; } else { hud.npc = null; w.nameUntil = now + 3.5; } };
   hud.onWatchBeyond = e => watchBeyond(e); hud.onWatchReel = e => !!e && watchReel(e);      // a contract played again from its line in the feed (view/workreel.js)
-  hud.onWatchBoss = e => watchBoss(e);
+  hud.onWatchBoss = e => watchBoss(e); hud.onWatchGone = () => { if (gone) gone.want = true; };
   hud.onFinale = () => startFinale(true);
   hud.onWarAgain = () => { const L = ((guild.realm.ashfall || {}).last) || {}, C = L.climax; if (!C || !C.snap || warOn(guild)) return false;      // WATCH THE WAR AGAIN: the climax only, from Ashgrave's unbinding to his fall, a minute or two (R10)
     const W = warFromSnap(C.snap, {}); W.replay = (C.cards || []).slice(); const secs = (C.n || 0)*WAR.dt;
@@ -1629,7 +1703,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onTower = () => { const listed = placeOf(FOOT_ID), ok = listed && setNext(guild, FOOT_ID); hud.glideTo(listed ? FOOT_ID : 'ashgate');      // GO TO THE TOWER: the Foot the Company's next stop (R10, FN-U2)
     hud.note = {text: ok ? 'The Company makes for the Foot of the Unending once it has rested.' : 'The Keepers are still pitching their lodge at the tower\'s foot; the Foot opens tomorrow.', t: 0}; };
   hud.onWatchBout = id => watchBout(id); hud.onWatchEvent = k => watchEvent(k); hud.groundPic = (w, h, live, names) => groundPic(w, h, live, names);      /* (the archery and the melee watched on the tourney ground, 15 Dec) */      // a bout of the Guild Tourney from its feed line: live while fought, else again (iq-m5-349)      // a boss fight watched again from the HUNTS board (iq-m5-330)
-  hud.onWatchRaid = at => watchRaid(at);
+  hud.onWatchRaid = (at, back) => watchRaid(at, back);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
   // is settling or the two saves are being swapped
   hud.onVersion = START.onVersion = () => checkUpdate({busy: () => catchUp ? 'time away is still being settled' : swapping ? 'the saves are being swapped' : null,
@@ -1684,7 +1758,7 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
     document.body.appendChild(inp); inp.focus(); };
   window.__iq = {get view(){ return view; }, get guild(){ return guild; }, get saver(){ return SV; }, get dev(){ return dev; }, get raidCam(){ return raidCam; }, get realmMap(){ return realm; }, get run(){ return run; }, step: n => { for (let i = 0; i < n; i++){ if (!run || run.result) break; step(run); view.ingest(run); hud.ingest(run); } if (run && run.result) settleRun(); },
     advance: secs => advance(secs), away: secs => beginAway(secs), townReady: id => { const c = towns.get(id); return !!(c && c.ready && c.prebaked); },      // (the first-open timing, tools/firstrun132.cjs)
-    get catching(){ return catchUp; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get campPace(){ return campPace(); },      /* (the clock's pace now: 1 while a scene is watched, iq-m5-289) */ get sceneShown(){ return sceneView(); }, get sceneCam(){ return sceneCam; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
+    get catching(){ return catchUp; }, get moment(){ return MOMENT; }, get clock(){ return CLOCK; }, get sceneRun(){ return sceneRun; }, get campPace(){ return campPace(); },      /* (the clock's pace now: 1 while a scene is watched, iq-m5-289) */ get sceneShown(){ return sceneView(); }, get sceneCam(){ return sceneCam; }, get raidRun(){ return raidRun; },      // (time away being settled, a road scene and a raid under way: tools/awaycheck.cjs, savecompat, firstrun132, startperf; iq-m5-132 had put them inside the comment above, so they were gone)
     // the light (view/lightcast.js): on = stopped by walls, soft = the soft light (off: the old banded pools)
     lightcast: async (on, soft, mild) => { const {LIGHTCAST} = await import('./view/lightcast.js'); if (on != null) LIGHTCAST.on = !!on; if (soft != null) LIGHTCAST.soft = !!soft; if (mild != null) LIGHTCAST.mild = !!mild; return Object.assign({}, LIGHTCAST); },
     zoom: (z, mode, free) => { const m = mode || hud.mode; if (z != null){ zoomFree[m] = !!free; zoomT[m] = free ? z : clampZ(m, z); } return zoomC[m]; },      /* (free: past the scene's limits, for the tools' shots) */
