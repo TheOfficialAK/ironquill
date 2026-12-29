@@ -29,9 +29,9 @@ export async function data(o){ o = o || {}; const out = [], err = (t, w) => out.
   if (X.filmAfter(guild(1), {site: 'x', result: {summary: true, film: {k: 'water', met: true}}})) err('The summary (time away) tells of a dungeon that turned: what cannot be seen does not happen.');
   const TIP = await imp('src/view/tips.js'), HB = await imp('src/view/handbook.js'), D = await imp('src/sim/deeptalk.js'), L = await imp('src/view/lifetalk.js'), SW = fs.readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
   for (const k of ['filmDungeon', 'filmWater', 'filmTrapped']){ const T = TIP.tipOf(k); if (!T || !T.how || !T.forWhat) err(`The tip ${k} has no HOW or no FOR WHAT.`, 'src/view/tips.js'); } if (!HB.HANDBOOK.some(p => p.id === 'turning')) err('No guide page for dungeons that turn.', 'src/view/handbook.js');
-  for (const f of [AT, 'src/view/films.js', 'src/sim/talklines/deep14.js', 'src/sim/talklines/turned1.js']) if (!SW.includes(`'${f}'`)) err(`${f} is not in the offline shell.`, 'sw.js');
+  for (const f of [AT, 'src/view/films.js', 'src/sim/talklines/deep14.js', 'src/sim/talklines/life30.js']) if (!SW.includes(`'${f}'`)) err(`${f} is not in the offline shell.`, 'sw.js');
   const lib = D.library(), n = {}; for (const w of ['sign', 'in', 'wade', 'deep', 'surge', 'who', 'safe', 'gone', 'out', 'drain']){ n[w] = lib.filter(t => t.cond.includes('x.water.' + w)).reduce((a, t) => a + t.lines.length, 0); if (n[w] < 3) err(`Only ${n[w]} conversations for one turn of the water.`, 'src/sim/talklines/deep14.js'); }
-  if (!L.library().some(t => t.cond.includes('w.water'))) err('Nobody at home ever speaks of it afterwards.', 'src/sim/talklines/turned1.js');
+  if (!L.library().some(t => t.cond.includes('w.water'))) err('Nobody at home ever speaks of it afterwards.', 'src/sim/talklines/life30.js');
   if (!o.tune) out.push(F('info', AREA, `${turned} of ${all} dungeons turned over 12 roads, waits ${Math.min(...gaps)} to ${Math.max(...gaps)}.`, AT)); return out; }
 
 export async function live(o){ o = o || {}; const out = [], err = t => out.push(F('error', AREA, t, AT)); await imp('src/sim/guild.js'); const X = await imp(AT), {newRun, step} = await imp('src/sim/run.js'), {SITES} = await imp('src/sim/realm.js'), {placeWhere} = await imp('src/sim/puzzles.js'), {realOpts} = await imp('tools/realopts.mjs');

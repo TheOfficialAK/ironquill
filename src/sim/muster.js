@@ -62,7 +62,10 @@ export const ORDERS = {
 export const ORDER_KEYS = Object.keys(ORDERS);
 /* a squad's order as it stands: guarding the hall while the Steward has called it home for a raid (q.raidCall, sim/
    raidcall.js, iq-m5-197), the player's when set, else the Steward's, else contracts */
-export const orderOf = q => (q && q.raidCall ? 'guard' : q && ORDERS[q.order] ? q.order : q && ORDERS[q.steward] ? q.steward : 'contracts');
+export const NIGHT_AS = {deep: 'contracts', one: 'contracts', build: 'train', rest: 'train'};      /* (an order for the night, sim/nightorders.js, for the squads left to the Steward: q.night) */
+export const NIGHT_HANDS = {squads: 3, most: 12, each: .15};      /* the squads that lend their hands to the building, how many hands it can use, and what each adds (hall.js buildSpeed) */
+export const nightHands = (g, can) => Math.min(NIGHT_HANDS.most, ((g.squads && g.squads.list) || []).filter(q => q.night === 'build' && !q.trip && !q.raidCall && !q.order).flatMap(q => q.members).filter(n => g.heroes[n] && can(g.heroes[n])).length);
+export const orderOf = q => (q && q.raidCall ? 'guard' : q && ORDERS[q.order] ? q.order : q && NIGHT_AS[q.night] ? NIGHT_AS[q.night] : q && ORDERS[q.steward] ? q.steward : 'contracts');
 export const orderByYou = q => !!(q && ORDERS[q.order]);
 /* the player sets an order, or leaves it to the Steward (null) */
 export function setOrder(g, id, order){ const q = ((g.squads && g.squads.list) || []).find(z => z.id === id); if (!q) return false;
@@ -72,7 +75,7 @@ export function setOrder(g, id, order){ const q = ((g.squads && g.squads.list) |
 /* the squads' renown and Bestiary kills in one pooled share: all the squads earning together bring what `squads` squads'
    quarter shares would */
 export const POOL = {squads: 1};
-export const earners = g => ((g && g.squads && g.squads.list) || []).filter(q => ORDERS[orderOf(q)].earns).length + .25*((g && g.realm && g.realm.loans) || []).filter(L => L.kind === 'finder').length;      // (a hero out on a Party Finder run earns into the pool as a quarter of a squad: iq-m5-211, E1)
+export const earners = g => ((g && g.squads && g.squads.list) || []).filter(q => ORDERS[orderOf(q)].earns || q.night && !q.order).length + .25*((g && g.realm && g.realm.loans) || []).filter(L => L.kind === 'finder').length;      // (a hero out on a Party Finder run earns into the pool as a quarter of a squad: iq-m5-211, E1)
 export const poolK = g => Math.min(1, POOL.squads / Math.max(1, earners(g)));
 /* what the pool has brought in (the Muster board): the renown of the last 28 days, by day */
 export function notePool(g, renown){ const R = g && g.realm; if (!R || !renown) return; const P = R.sqPool || (R.sqPool = {days: []}), d = Math.floor((g.clock || 0) / 1800) + 1;

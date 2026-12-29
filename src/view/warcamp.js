@@ -180,7 +180,7 @@ export class WarCamp {
       if ((w.wait -= dt) <= 0) this.start(w); }
     if (this._leave && this._leave.length) leaveTick(this, this.leaveA(), dt);
     crowdStep(this.d, [...this.walkers.values()].filter(w => !w.lying && !w.inTent), dt, this._crowd || (this._crowd = {}));
-    const up = w => !w.lying && !w.inTent && !w.leave, clear = w => up(w) && !this.bubbles.some(b => b.id === w.id); idleLife(this, dt, this.walkers.values(), this.night, clear);
+    const up = w => !w.lying && !w.inTent && !w.leave, clear = w => up(w) && !this.bubbles.some(b => b.id === w.id); idleLife(this, dt, this.walkers.values(), this.night, clear, g);
     for (const b of this.bubbles) b.t += dt; this.bubbles = stillHeard(this.bubbles.filter((b, i, B) => bubbleOn(b, 4.2, B)), this.walkers);
     const R = remark(this, dt, () => [...this.walkers.values()].filter(clear).map(w => ({w, k: this.talky(w)}))); if (R && R.to){ const old = this.said || (this.said = []), L = this.talk(g, R, t => old.includes(t));
       if (L){ old.push(L.text); if (old.length > 24) old.shift(); this.bubbles.push({id: R.w.id, text: L.text, t: 0}); if (L.reply) this.bubbles.push({id: R.to.id, text: L.reply, t: -2.6 - Math.random()*.8}); } } }
