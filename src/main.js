@@ -2,6 +2,7 @@
    The guild lives on the hall clock: parties walk out to a site, run it, walk home and rest, and the Steward picks the
    next contract. A live contract is a seeded run that replays exactly; time away is caught up on return (the contract
    under way in full detail, later ones by the summary model) and reported in "Since you left". */
+import { TRIAL, askTrial, trialParty, trialOver } from './view/trial.js';
 import { towerSight } from './view/towerlife.js';
 import { landingFrame } from './view/landing.js';
 import { seenCells } from './view/lairlife.js';
@@ -57,7 +58,7 @@ import { watchable, beyondList } from './sim/beyond.js'; import { workReel, reel
 import { WorldView, giantOf } from './view/world.js';
 import { Hud, coWhere } from './view/hud.js';
 import { keepChron } from './view/chronsheet.js';      // the chronicle keeps 200 lines, each with its floor (iq-m5-405)
-import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf, isPhone } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
+import { SV, initSaver, touched, keepAwake, applySettings, saverTick, saverShift, saverUi, drawSaver, settingsOf, setSetting, isPhone } from './view/saver.js';      // the screen kept awake, and the screensaver (iq-m5-203)
 import { meterStart, meterEnd, METER_ROW, tframeStart, tlap, tframeEnd, tscene, tnote } from './view/framemeter.js';      // the frame meter (iq-m5-401)
 import { guardWrap, guardFrame, gmark } from './view/frameguard.js';      // the frame guard (iq-m5-405): every scene held to its budget while played
 import { lowRes } from './view/quality.js';      /* (the battery saver draws at 2x on a 3x screen, iq-m5-287) */
@@ -82,7 +83,7 @@ import { Cloud } from './net/cloud.js';
 import { readServerClock, awayFrom, stampS, stampOf, CLOCK, serverNow } from './net/servertime.js';
 import { themesTick } from './sim/themes.js';      // themed seasons by the real calendar (M6.4)
 let themeAt0 = 0;      // time away by the server's clock (iq-m5-216)
-import { fixGuild, startOf, settle, stewardEquip } from './sim/guild.js';
+import { fixGuild, startOf, settle, stewardEquip, partyEntry } from './sim/guild.js';
 /* one of the Company back from a Party Finder run joins the contract being played (iq-m5-211): the join is kept in the
    run's options, so the replay takes them in on the same tick (sim/run.js joinRun) */
 const joinLive = (g, name) => { const T = g.realm && g.realm.trip; if (!run || run.result || !run.ropts || !T || T.phase !== 'delve' || run.site !== T.site || !g.heroes[name]) return false;
@@ -350,7 +351,7 @@ function saveGuild(){ if (swapping) return; storeLocal(false); }
    (src/sim/localpair.js): a write refused is said on the save light (saveErr, its red line) and is no save (savedAt
    stays); nothing is written while a contract is being picked up (restoring: the pair on the device is the one it was
    picked up from until it is whole). Returns true when written */
-function storeLocal(pair){ if (restoring) return false;
+function storeLocal(pair){ if (restoring) return false; if (TRIAL.on) return true;      /* (the great hall being tried: nothing is kept, view/trial.js) */
   let r; try { trimSave(guild); guild.atS = stampS(); r = pair ? writePair(localStorage, guild, snapshot(true)) : writeGuild(localStorage, guild); } catch (e){ r = {ok: false, err: e}; }
   if (!r.ok){ hud.saveErr = 'Could not save on this device: its storage is full.'; return false; }
   hud.saveErr = null; hud.savedAt = performance.now()/1000;
@@ -790,7 +791,13 @@ function epicFrame(){
 /* a raid on the hall loaded half way: brought up to now a slice a frame, as raidView brings up the one on screen, before the clock moves on (sim/monraid.js monBehind) */
 const raidBehind = () => monBehind(guild) && !monPrep(guild, RAID_CATCH.ms, true) && monBehind(guild);
 const PREP_MS = (dt, fast) => Math.min(WARPREP.max, Math.max(WARPREP.ms, dt*1000*(fast ? WARPREP.fast : WARPREP.share)));      /* (what such work may take of a frame) */
+/* THE GREAT HALL tried (view/trial.js): this page's own copy of the guild sends the Company into it, and the end is seen */
+function beginTrial(){ const site = siteById(TRIAL.site), party = trialParty(guild, partyEntry), opts = Object.assign(contractOpts(guild, site), {from: TRIAL.from, party, quest: null, allies: null, clock0: DAY*6.5/24}); delete opts.guild;
+  run = keepChron(newRun(Object.assign({seed: 7927 + 7919*(TRIAL.n++ % 5), heard: [], know: {}, growth: {}}, opts))); run.ropts = opts; run.site = site.id; TRIAL.over = null; TRIAL.begun = true; setSetting(guild, 'meter', 1);
+  guild.realm.trip = {phase: 'delve', seed: run.seed, site: site.id, party: party.map(p => p.name)}; hud.modal = null; hud.showResult = null; speed = 1; acc = 0; }
+function trialTick(){ if (catchUp) catchUp = null; if (START.on || restoring) return; if (!TRIAL.begun) beginTrial(); else if (!TRIAL.over) TRIAL.over = trialOver(run); }
 function hallTime(){
+  if (TRIAL.on){ guild.at = Date.now(); return; }      /* (the realm waits while the great hall is tried) */
   const now = Date.now(); let d = Math.min(60, Math.max(0, (now - (guild.at || now)) / 1000)); guild.at = now;
   epicFrame();
   if (paused || restoring || cloud.gate || !d || catchUp || hud.deciding) return;      // a decision card open: time waits for the answer
@@ -1131,12 +1138,13 @@ function frameBody(now){
   // Only the interface (sheets, notes, the camera) keeps moving. vdt and vt are the views' own time step and clock
   const still = speed === 0, vdt = still ? 0 : dt; if (!still) vclock += dt; const vt = vclock;
   SKY = skyNow(guild, vdt);      // the sky, eased once a frame for every view (view/wxmix.js)
+  if (TRIAL.on) trialTick();
   const L = live();
-  if (L && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace() * bossSlowK();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
+  if (L && !TRIAL.over && !(run.epic && !epicWatched) && !paused && !catchUp && !hud.deciding && !cloud.gate) acc += dt * speed * PACE * campPace() * bossSlowK();      /* (the one pace hallTime gives the realm's clock: asleep in the dungeon both run DCAMP.pace faster together, and while a scene is watched both keep the game's own pace; the dungeon had run four times faster alone then, iq-m5-324b) */      // (an epic's deep waits while the player looks elsewhere, iq-m5-187)      // (asleep in a camp inside the dungeon: four times faster, as the realm's clock in hallTime, iq-m5-130)      // a decision card open: the fight waits for the answer
   let n = 0; const NCAP = Math.ceil(40*Math.max(1, dt*60));      // (the steps a frame may take grow with the time since the last drawn one: at 30 or 5 frames a second the sim keeps real time, iq-m5-281)
-  if (L) while (acc >= DT && n < NCAP){ step(run); bossFell(run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
+  if (L && !TRIAL.over) while (acc >= DT && n < NCAP){ step(run); bossFell(run); noteHeard(run); view.ingest(run); soundHear(run); hud.ingest(run); acc -= DT; n++; if (run.result) break; }
   else acc = 0;
-  if (run && run.result && guild.applied !== run.seed) settleRun();
+  if (run && run.result && guild.applied !== run.seed && !TRIAL.on) settleRun();
   if (n >= NCAP) acc = 0;
   tlap('sim');
   view.tick(vdt * Math.max(speed, 1) * PACE * fightK(FIGHT) * bossSlowK()); hud.tick(dt); if (bossSlow > 0) bossSlow = Math.max(0, bossSlow - dt);
@@ -1621,6 +1629,8 @@ ready.then(() => document.fonts.load('20px Jersey')).then(async () => {
   hud.onWatchRaid = at => watchRaid(at);
   // the version as a button (iq-m5-241, view/update.js): a newer build saved into, then reloaded; never while time away
   // is settling or the two saves are being swapped
+  hud.onTrial = async what => { if (what === 'again') return beginTrial(); if (what === 'leave'){ location.reload(); return; }      /* the great hall (view/trial.js): in, round again, and home; the game is saved first and the cloud's copy sent */
+    if (swapping || restoring || catchUp || !storeLocal(true)) return; guild.leftAt = null; saveHeard(); try { cloud.push(true); await Promise.race([cloud.flush(), new Promise(q => setTimeout(q, 2000))]); } catch (e) {} if (askTrial()) location.reload(); };
   hud.onVersion = START.onVersion = () => checkUpdate({busy: () => catchUp ? 'time away is still being settled' : swapping ? 'the saves are being swapped' : null,
     save: () => { if (!swapping) storeLocal(true); saveHeard(); cloud.push(); }, flush: () => cloud.flush()});
   hud.onWatchWar = (at, live) => watchWar(at, live);      // our warband's raid, live or again (iq-m5-276)

@@ -1,4 +1,5 @@
 /* Slate panels over the live run, drawn on the UI pixel grid. Returns tap targets. */
+import { TRIAL, TRIAL_WORDS } from './trial.js';
 import { sheetHead, HEAD_H } from './ironhead.js';
 import { ON_BRASS } from '../gfx/iron.js';      // light letters on a brass button (412, the user 19 Dec: "black on yellow is weird")
 import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROES stopped, if it ever does (iq-m5-335c)
@@ -817,6 +818,10 @@ export class Hud {
        smallest the interface draws (view/uiengine.js TEXT_MIN: 7.5 CSS px capitals on the iPhone 16 Pro) */
     if (meterOn){ const mx = W - 107, my = y0 + 32 + 82 + 2, foot = H - 40 - (this.bottom || 0) - 34 - 74 - 72;
       this.meterBox = this._meterDock = drawMeter(this, g, run, mx, my, foot - my, {whole: true, w: 103}); }      /* (_meterDock: last frame's, for the banner drawn before it) */
+    if (TRIAL.on && TRIAL.over){ const w = Math.min(W - 24, 250), x = Math.round((W - w)/2), L = wrap(TRIAL_WORDS[TRIAL.over], w - 20).concat('', wrap(TRIAL_WORDS.kept, w - 20)), TB = this.thumb(0), bw = Math.floor((w - 30)/2), h = L.length*10 + TB + 30, y = Math.round(H*.36);      /* the great hall tried and done (view/trial.js) */
+      panel(g, x, y, w, h, 'THE GREAT HALL'); L.forEach((l, i) => T(g, l, x + 10, y + 14 + i*10, i < 3 ? CREAM : DIM));
+      [['GO ROUND AGAIN', 'again'], ['BACK TO YOUR GUILD', 'leave']].forEach(([t, k], i) => { const bx = x + 10 + i*(bw + 10), by = y + h - TB - 8;
+        g.fillStyle = '#2a2638'; g.fillRect(bx, by, bw, TB); g.fillStyle = '#4a4460'; g.fillRect(bx, by, bw, 1); T(g, t, bx + bw/2, by + Math.round((TB - 8)/2), i ? GOLD : CREAM, 'center'); this.hits.unshift({x: bx, y: by, w: bw, h: TB, fn: () => this.onTrial && this.onTrial(k)}); }); }
     // the lair door of a Deathmark battle (sim/run.js startDoor; iq-m5-330c, the user): the Steward's call said in words,
     // neither button lit; what each does under it; the bar's countdown said; left alone, the Steward's call goes ahead when it
     // runs out; a press asks first (CONFIRM / NOT YET), time standing still while it asks; CONFIRM acts at once (main.js onDoor)
@@ -908,6 +913,8 @@ export class Hud {
      build, the user's A1): COMPANY · HEROES · MAP · HALL · GUILD */
   drawNav(g, W, H, navY){
     nine(g, 'slate', 0, navY, W, H - navY + 6, 5, 'nav'); this.navY = navY; this._navOn = true;
+    if (TRIAL.on){ this.navLit = 'company'; this.navDots = [];      /* the great hall being tried: one way out in place of the tabs (view/trial.js) */
+      nine(g, 'plate', 10, navY + 4, W - 20, 30, 4, 'tabOn'); T(g, 'LEAVE THE HALL', W/2, navY + 14, GOLD, 'center'); this.navHits = [{x: 0, y: navY, w: W, h: H - navY, fn: () => this.onTrial && this.onTrial('leave'), tip: 'greatHall'}]; return; }
     // the tab that owns what is on screen, from the table of sheets (view/sheets.js, iq-m5-162): the sheet's own, else
     // what opened it, else the screen behind
     const act = TABS.indexOf(tabOf(this.modal, this.mode)); this.navLit = TABS[act];
@@ -3413,6 +3420,12 @@ export class Hud {
     ly += 6; this.tipT(g, 'FRAME METER (FOR TESTING)', x + 10, ly, GOLD, 'left', 'frameMeter'); ly += 12;
     this.tabs(g, x + 10, ly, w - 20, METER_SET.map(([v, nm]) => [String(v), nm, 'frameMeter']), String(S.meter), k => { setSetting(G, 'meter', +k); save(); }); ly += 22;
     para(S.meter ? 'Shown at the top left: frames drawn in the last second, the time the game spent on each and where it went, and drawing calls per frame. Turn it OFF for play.' : 'Off. Turn it ON to see what each frame asks of the phone, place by place.', DIM);
+    });
+    sec(g => {
+    // one vast hall to try on this phone, nothing kept (view/trial.js)
+    ly += 6; this.tipT(g, 'THE GREAT HALL (TO TRY)', x + 10, ly, GOLD, 'left', 'greatHall'); ly += 12;
+    { const TB = this.thumb(0), lbl = 'TRY THE GREAT HALL'; const at = ly + Math.floor((TB - 20)/2); chip(this, g, x + 10, at, lbl, () => this.onTrial && this.onTrial('go'), GOLD, 20); this.hits[this.hits.length - 1].tip = 'greatHall'; this.tallLast(); ly = at + 20 + Math.ceil((TB - 20)/2); }
+    para('A hall far larger than any yet, walked by your Company at level 100. The game starts again in it, and nothing there is kept.', DIM);
     });
     sec(g => {
     // how the world is drawn (WebGL stage 1, gfx/glbatch.js): CLASSIC (Canvas 2D) or the graphics chip, on this device, from the game's next start

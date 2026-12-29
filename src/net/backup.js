@@ -8,9 +8,11 @@
      copy a save that cannot be read is picked up from (src/main.js restore: the guild, then this, then 'prev', then
      the cloud);
    - 'damaged': a save that could not be read, kept aside as it was (so it never takes 'prev''s place) */
+import { TRIAL } from '../view/trial.js';
 const DB = 'iq-backup', STORE = 'backup', KEY = 'prev';
 function open(){
   return new Promise((res, rej) => {
+    if (TRIAL.on) return rej(new Error('nothing is kept while the great hall is tried (view/trial.js)'));
     if (typeof indexedDB === 'undefined') return rej(new Error('no IndexedDB'));
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };

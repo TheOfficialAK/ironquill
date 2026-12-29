@@ -11,6 +11,7 @@
    wrapped the way a typesetter would and never cut short; the title and every word below the iOS top fade; the
    frame rate capped at 30 a second; reduce motion (the system setting) shows one still frame and only redraws when the
    bar moves. Cosmetic: nothing here reads the random streams or changes the guild. */
+import { TRIAL } from './trial.js';
 import { topFade, TOP_FADE } from './topfade.js';      // the gentle fade at the top (iq-m5-136)
 import { MAKERS, BUILDERS, SCENE_KINDS, sceneOf, SW, SH } from './startscenes.js';
 import { TITLE, titleImage, canvasOf, nightSky, hex, mix, css, R } from './startkit.js';
@@ -213,7 +214,7 @@ export function drawStart(ctx, ug, dev, safeTop, bottom, dt, now){
   S.cost = S.cost == null ? performance.now() - c0 : S.cost*.8 + (performance.now() - c0)*.2;
   if (!S.shown){ S.shown = now; START.marks.first = START.marks.first || performance.now(); }
   if (ready && START.marks.ready == null){ START.marks.ready = performance.now(); if (globalThis.__IQ_BOOT && globalThis.__IQ_BOOT.ready == null) globalThis.__IQ_BOOT.ready = START.marks.ready; }      // (tools/startperf.cjs reads these)
-  if (ready && auto() && !S.test) startContinue();
+  if (ready && (auto() || TRIAL.on) && !S.test) startContinue();
   return true;
 }
 /* a line of the card, on the scene itself but for a soft shade: small letters with a dark edge all round (441), read on a bright court or on snow */
