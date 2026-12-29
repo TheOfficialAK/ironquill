@@ -1,2 +1,2 @@
-// temporary (462: the whole UI audit on one phone). Taken out before the freeze
-const r = require('child_process').spawnSync('node', ['tools/uiaudit.cjs', '/tmp/ua'], {stdio: 'inherit', env: Object.assign({}, process.env, {PHONE: 'iPhone 16 Pro'}), timeout: 27*60000}); console.log('AUDIT EXIT', r.status, 'iPhone 16 Pro');
+// temporary (462: a set's two moments on an iPhone 16 Pro, three times over). Taken out before the freeze
+const cp = require('child_process'); for (let i = 0; i < 3; i++){ const r = cp.spawnSync('node', ['tools/uiaudit.cjs', '/tmp/ua'], {stdio: 'inherit', env: Object.assign({}, process.env, {PHONE: 'iPhone 16 Pro', ONLY: 'set-moment,set-moment-whole'}), timeout: 8*60000}); console.log('AUDIT EXIT', r.status, 'round', i); }
