@@ -149,7 +149,7 @@ export const townRiver = P => !P || P.dyn ? null : TOWN_RIVER[P.id] || (metroOf(
    beside them, never squeezed */
 /* the main streets wander between the square and their gates (iq-m5-403); off: laid out straight, as before */
 export const STREET_BEND = {on: true, hold: 14, keep: .9, big: true, guard: false, flat: ['cragfoot', 'gullhaven', 'hrimgard', 'coldwater', 'halfspan', 'orrinsrest', 'sarsencross'],
-  amp: {chalkminster: 3, bellwether: 2.4, dewpond: 2.3, ramsfold: 1.2, ambermouth: 2, cinderhold: 2, bellherm: 1, fenwick: 1, kingsneck: 1, merefrost: 1, guildmoot: 1, merchantsrise: 1, sallowbar: 1, stoneacre: 1, turfstead: 1, wolfskin: 1, woodwards: 1, lightswatch: 2, hawsermouth: 5, marramstaithe: 2.6, cocklewick: .8, curlewsend: 2.2, boomgate: .9, haulover: .8, halfsteeple: 1.6, tarhallow: 1.8}};
+  amp: {chalkminster: 3, bellwether: 2.4, dewpond: 2.3, ramsfold: 1.2, ambermouth: 2, cinderhold: 2, bellherm: 1, fenwick: 1, kingsneck: 1, merefrost: 1, guildmoot: 1, merchantsrise: 1, sallowbar: 1, stoneacre: 1, turfstead: 1, wolfskin: 1, woodwards: 1, lightswatch: 2, hawsermouth: 5, marramstaithe: 2.6, cocklewick: .8, curlewsend: 2.2, boomgate: .7, haulover: .8, halfsteeple: 1.6, tarhallow: 1.8}};
 /* (iq-m5-404: the great cities wander too, and a town is laid out once, not twice: guard off, the second straight layout
    kept only for a town whose wandering streets would leave out one of its services (bendMiss). The few places where a
    wandering street cost more than a tenth of the homes sway a cell (amp) or keep straight (flat); tools/police/towns403.mjs
@@ -922,6 +922,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
      ash that lay about it as black blots (d_ash, d_dirt decals under the sky) laid into the ground as drifts instead
      (view/ground.js ash); its air carries ash (view/weather.js ashAir). View only: the layout is unchanged */
   if (NT) d.wallLook = NORTH_WALL[P.style] || 'fellwall';      /* (its inner walls its own, view/wallart.js) */
+  else if (P.style === 'meres') d.wallLook = 'logwall';
   if (NT) d.north = {coast: 'skerry', alpine: 'fells', weald: 'weald', shatter: 'shatter', glacier: 'frost', tundra: 'frost'}[NT.country] || 'fells';      /* (the north's own ground, iq-m5-352: view/ground.js) */
   /* the Skerry Coast's shore (the coordinator, 29 Nov): the open ground within a few paces of the sea laid as beach (its
      wet sand, wrack line and shingle painted by view/ground.js northShore); the flensing decks, the slipway's spot beside
@@ -2030,7 +2031,8 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0; ZN[i] = 3; if (stilt) continue; open(x, y, ground, true); }
       if (stilt){ for (const i of c.cells){ const h0 = hashSeed('st', i) % 12, x = i % W, y = (i / W) | 0; if (P.style === 'meres' ? Math.sin(x*.42 + Math.sin(y*.31)*2) + Math.sin(y*.37 + Math.sin(x*.27)*2) > 1.15 : h0 < 4){ if (P.style !== 'meres') PL.put('f_reeds', x, y, 0, {water: true}); else if (allWet('px_reedbed', x, y, faced(0, (x + y) >> 2 & 1))) PL.put('px_reedbed', x, y, faced(0, (x + y) >> 2 & 1), {water: true}); } else if (h0 === 4 && hashSeed('st4', i) % 2 && allWet('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1))) PL.put('punt', x, y, faced(hashSeed('st2', i) % 2, (i >> 2) & 1), {water: true}); else if (h0 === 5 && c.n >= 20 && (PL.wn || 0) < 6 && hashSeed('st3', i) % 3 === 0 && PL.put('weir', x, y, (i & 1) ? 0 : 4, {water: true})) PL.wn = (PL.wn || 0) + 1; } continue; }      // (iq-m5-143: the open water between the houses: reed beds, a punt, now and then a weir across a channel)
       for (const i of c.cells){ const x = i % W, y = (i / W) | 0, h0 = hashSeed('lo', P.id, x, y) % 100;
-        if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, h0 % 8); else if (h0 < 12) decal('d_leaves', x, y); }
+        if (kindL === 'orchard' && P.style === 'meres'){ if (h0 < 13) tree(x, y, 'wild', h0 >> 1); else if (h0 < 21) PL.put('f_bracken', x, y, 0); }      /* (nobody plants rows here: the wood comes in between the houses) */
+        else if (kindL === 'orchard'){ if ((x + y*2) % 3 === 0 && y % 2 === 0) obj('fruittree', x, y, h0 % 8); else if (h0 < 12) decal('d_leaves', x, y); }
         else if (kindL === 'allot'){ if (h0 < 55) decal('g_veg', x, y, h0); else if (h0 < 60) obj('shed', x, y, h0 % 8); else if (h0 < 64) put('f_bucket', x, y); }
         else if (kindL === 'snow'){ if (h0 < 6) tree(x, y, 'green', h0) || put('f_pine_snow', x, y); else if (h0 < 14) put('f_pine_snow', x, y); else if (h0 < 22) obj('woodstack', x, y, h0 % 8) || put('f_woodpile', x, y); else decal(h0 % 2 ? 'd_snow0' : 'd_snow1', x, y); }
         else if (kindL === 'ash'){ if (h0 < 12) put(r.pick(['f_rubble', 'f_stump', 'f_woodpile']), x, y); else if (h0 < 40) decal(h0 % 2 ? 'd_ash' : 'd_dirt', x, y); }
@@ -2135,8 +2137,9 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
         case 'temple': case 'shrine': case 'churchhouse': case 'library': case 'guild': case 'courthall': case 'sagahouse': if (r() < .5) r();      // (the town's stream drawn as before, so the rest of it is laid out the same)
           if (/^(temple|shrine|churchhouse)$/.test(b.svc)){ obj('stonebench', ax, ay, ly ? 4 : 0); obj('planter', bx2, by2, hk % 4) || put('f_planter', bx2, by2); } else { obj('bench', ax, ay, ly ? 4 : 0); obj('planter', bx2, by2, hk % 4); } break;
         default: if (r() < .5) put(r.pick(['f_planter', 'f_barrels', 'f_bench']), ax, ay); else if (hk % 3 === 0) obj('rainbarrel', ax, ay, hk % 2); } }
-    // signposts where a street meets a main street
-    for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (street[i] !== 3 || used[i]) continue; const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => street[at(x + dx, y + dy)] === 2 || street[at(x + dx, y + dy)] === 1).length; if (side && hashSeed('sp', x, y) % 6 === 0 && !stilt) obj('signpost', x, y, hashSeed('spv', x, y) % 3) || put('f_sign', x, y); }
+    // signposts where a street meets a main street (in the Hundred Meres one a junction, not a row of them)
+    const signs = [];
+    for (let y = cy0; y < y1; y++) for (let x = x0; x < x1; x++){ const i = at(x, y); if (street[i] !== 3 || used[i]) continue; const side = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => street[at(x + dx, y + dy)] === 2 || street[at(x + dx, y + dy)] === 1).length; if (side && hashSeed('sp', x, y) % 6 === 0 && !stilt && (P.style !== 'meres' || farFrom(signs, x, y, 16))) { signs.push([x, y]); obj('signpost', x, y, hashSeed('spv', x, y) % 3) || put('f_sign', x, y); } }
     yield 'dressing';
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = at(x, y); if (!street[i] || street[i] === 4 || tiles[i] !== T.FLOOR) continue; const h0 = hashSeed('wr', P.id, x, y) % 1000;
       if (snowy){ decal(h0 < 450 ? 'd_snow2' : 'd_snow1', x, y); continue; } if (ashy && h0 < 160){ decal(h0 < 80 ? 'd_ash' : 'd_dirt', x, y); continue; }
@@ -2157,6 +2160,7 @@ function* cityOnce(placeId, works, bendOn){ let bendMiss = false, bent = false;
         const crop = NT ? (hashSeed('hf', P.id, fx, fy) % 3 ? 'hayfield' : 'pasture') : farm ? r.pick(['g_crop', 'g_crop', 'g_green', 'g_plough', 'pasture', 'orchard']) : snowy ? 'snowfield' : ashy ? 'ashfield' : 'fenfield';      /* (the north's: hay meadows with their drying fences, iq-m5-352) */
         for (let y = fy + 1; y < fy + fh - 1; y++) for (let x = fx + 1; x < fx + fw - 1; x++){ used[at(x, y)] = 0;
           if (crop.startsWith('g_')) { decal(crop, x, y, (x + y) & 3); used[at(x, y)] = 1; }
+          else if (crop === 'orchard' && P.style === 'meres'){ { const q = hashSeed('mw', P.id, x, y) % 60; if (q < 11 + Math.sin(x*.6)*5 + Math.sin(y*.5 + 1)*5) tree(x, y, 'wild', q); } }
           else if (crop === 'orchard'){ if ((x - fx) % 2 === 1 && (y - fy) % 2 === 1) obj('fruittree', x, y, (x*3 + y) % 8); }
           else if (crop === 'pasture'){ if (hashSeed('pa', x, y) % 23 === 0) obj('haystack', x, y, 0); }
           else if (crop === 'hayfield'){ if ((y - fy) % 3 === 1 && (x - fx) % 3 === 1) obj('hesje', x, y, 0); else if (hashSeed('hy', x, y) % 7 === 0) decal('d_straw', x, y); }

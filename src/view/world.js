@@ -415,12 +415,20 @@ function winFill(L, R, kb, X, Y, part){ for (const [x, y, w, h, st] of R){
 /* (kept in a cache of their own, the least recently lit let go past its budget, iq-m5-406: kept on each building's
    painting they stayed with every painting kept, some three million pixels over a long watch) */
 const WINGLOW = new PixelLru('lit windows', 2e6, G => G ? G.glass.width*G.glass.height*2 : 1);
-function winGlow(B){ if (B._wg === null) return null; const id = idOfB(B); let G = WINGLOW.get(id); if (G !== undefined) return G; const R = B.winRects; if (!R || !R.length || typeof document === 'undefined') return (B._wg = null);
-  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++){ const a = R[i], b = R[j]; if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]){ WINKEEP.mixed++; return (B._wg = null); } }      // (two panes over each other would add past full strength in one picture: those few filled as before)
+function winGlow(B, own){ if (!own && B._wg === null) return null; const id = own ? idOfB(own) : idOfB(B); let G = WINGLOW.get(id); if (G !== undefined) return G; const R = own || B.winRects; if (!R || !R.length || typeof document === 'undefined') return (B._wg = null);
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++){ const a = R[i], b = R[j]; if (a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]){ WINKEEP.mixed++; return own ? null : (B._wg = null); } }      // (two panes over each other would add past full strength in one picture: those few filled as before)
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y, w, h] of R){ x0 = Math.min(x0, x - 3); y0 = Math.min(y0, y - 2); x1 = Math.max(x1, x + w + 3); y1 = Math.max(y1, y + h + 3); }
   const mk = part => { const cv = document.createElement('canvas');      /* (drawlint: once a building, kept in WINGLOW) */ cv.width = x1 - x0; cv.height = y1 - y0; const q = cv.getContext('2d'); q.globalCompositeOperation = 'lighter'; winFill(q, R, 1, -x0, -y0, part); return cv; };
   WINKEEP.made++; G = {glass: mk(1), spill: mk(2), x0, y0}; WINGLOW.set(id, G); return G; }
-function winLay(L, B, kb, X, Y){ const G = WINKEEP.on ? winGlow(B) : null; if (!G){ winFill(L, B.winRects, kb, X, Y, 0); return; }
+/* a window hidden by a nearer house gives no light of its own on that house's roof: the panes of b still seen past the
+   houses in front of it (each house's strips know how high they stand and how near), worked out once for each set of them */
+const SEENWIN = new WeakMap(), NOWIN = [];
+function winSeen(b, BL){ const B = b.B, fr = []; let key = 1; if (!B.strips) return B.winRects; const D = b.x + b.y, du = (b.x - b.y)*TW + B.ox, dv = D*TH + B.oy;
+  for (const f of BL){ const F = f.B; if (f === b || !F.strips || f.x + F.w <= b.x + .01 || f.y + F.h <= b.y + .01 || f.x + f.y + F.w + F.h <= D || (f.a == null ? 1 : f.a) < .9) continue; const x = (f.x - f.y)*TW + F.ox - du, y = (f.x + f.y)*TH + F.oy - dv; if (x > B.cw || x + F.cw < 0 || y > B.ch || y + F.ch < 0) continue; fr.push([F, x, y, f.x + f.y - D]); key = (key*31 + idOfB(F)*7 + f.x*13 + f.y*101) % 1e9; }
+  if (!fr.length) return B.winRects; let M = SEENWIN.get(B); if (!M) SEENWIN.set(B, M = new Map()); const at = D*1000 + b.x + ':' + key; let R = M.get(at); if (R) return R;
+  R = B.winRects.filter(([x, y, w, h]) => { const cx = x + w/2, cy = y + h/2, st = B.strips.find(q => cx >= q.x && cx < q.x + TW), k = st ? st.k : 0; return !fr.some(([F, ox, oy, dd]) => F.strips.some(q => cx - ox >= q.x && cx - ox < q.x + TW && cy - oy > q.y0 + 5 && cy - oy < q.y1 && dd + q.k > k + .01)); });
+  if (R.length === B.winRects.length) R = B.winRects; else if (!R.length) R = NOWIN; M.set(at, R); return R; }
+function winLay(L, B, kb, X, Y, R = B.winRects){ if (!R.length) return; const G = WINKEEP.on ? winGlow(B, R === B.winRects ? null : R) : null; if (!G){ winFill(L, R, kb, X, Y, 0); return; }
   const a0 = L.globalAlpha; L.globalAlpha = kb; L.drawImage(G.glass, X + G.x0, Y + G.y0); L.drawImage(G.spill, X + G.x0, Y + G.y0); L.globalAlpha = a0; WINKEEP.laid++; }
 globalThis.__IQ_WINCMP = () => { if (typeof document === 'undefined') return {n: -1, bad: 0};
   const BS = [{winRects: [[4, 6, 5, 7, 0], [12, 6, 5, 7, 0], [8, 20, 10, 3, 1], [30, 9, 4, 9, 0], [36, 22, 6, 2, 1]]}, {winRects: [[4, 6, 5, 7, 0], [6, 5, 3, 3, 0], [12, 6, 5, 7, 0]]}], W = 64, H = 48, out = {n: 0, bad: 0, worst: 0, lit: 0};
@@ -1189,7 +1197,7 @@ export class WorldView {
     const LK = floorLook(run, d), OPEN = !!(LK && LK.open), SKYL = OPEN && GROUND.on && LK.land || null; curD = d;      // (SKYL: the open country a dungeon under the sky stands in, view/settinglook.js skyLand, 447)
     // a dungeon's walls built stone by stone (view/wallart.js, iq-m5-142): its look by the setting or the site's kind and
     // country; a cave or a den's raw rock (view/cliffart.js); a barrow keeps its dry-stone
-    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && (run.hosted || run.raid && run.raid.away) && d.wallLook, NWL = WALLART.on && d.north && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !d.cliff && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? d.cliff || caveRock(run.where) : null;      /* (d.cliff: a sight's own rock, sim/sightmap.js) */
+    const DUN = WALLART.on && !run.home && !run.raid && !d.bg, RIV = WALLART.on && (run.hosted || run.raid && run.raid.away) && d.wallLook, NWL = WALLART.on && d.wallLook, WST = RIV ? d.wallLook : NWL ? NWL : DUN && !d.cliff && !(LK && LK.rock) ? wallStyle(LK && LK.set && LK.set !== run.where.set ? Object.assign({}, run.where, {set: LK.set}) : run.where, LK && LK.tall && /^dw_(\w+)_$/.test(LK.tall) ? LK.tall.slice(3, -1) : null) : null, CAVE = DUN && !WST && !(LK && LK.rock) ? d.cliff || caveRock(run.where) : null;      /* (d.cliff: a sight's own rock, sim/sightmap.js) */
     WALLART.left = WALLART.budget; if (WST) wallFloor(d);
     const DECO = WST ? decoCells(d) : null, fixAt = DECO ? (c, r) => DECO.has(r*d.W + c) : null;
     const FLT = WST && !RIV && !NWL && (paveOf(d) || {}).faults;      // (where the wall has given way, view/paving.js)
@@ -1665,7 +1673,7 @@ export class WorldView {
     let easeLeft = 1;      // (an animal's new pose painted at most one a frame: the rest keep the pose they had a moment)
     if (BL) for (const b of BL){ const B = easeOf(b, now, () => easeLeft-- > 0), [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy) + (b.bob ? boatBob(b.bob, now) : 0) - (b.heave || 0);      // (a boat afloat rides a pixel up and down, view/waterlap.js, iq-m5-209)
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
-      const a = b.a == null ? 1 : b.a, fa = b.fa == null || b.fa > .999 ? 1 : b.fa, nv = night && (B.glass.length || B.hot && B.hot.length) && !b.dark ? cachedNight(B) : null, base = b.x + b.y;
+      const a = b.a == null ? 1 : b.a, fa = b.fa == null || b.fa > .999 ? 1 : b.fa, nv = night && (B.glass.length || B.hot && B.hot.length && !b.dark) ? cachedNight(B, !!b.dark) : null, base = b.x + b.y;
       // a house burned out in a raid: its embers glow in the ashes for the first hours (view/buildart.js burnWalls)
       const ea = B.burn && B.burn.emb && run.burnAge != null && run.burnAge < EMBER_H ? Math.min(1, (1 - run.burnAge/EMBER_H)*(.8 + .35*nightK))*(.72 + .28*Math.sin(now*1.6 + B.burn.ph*5)) : 0, em = ea > .02 ? cachedEmber(B) : null;
       // a furnace among the pieces (view/propart.js smithforge): its flames lick up out of the coals in its
@@ -1959,7 +1967,7 @@ export class WorldView {
     if (night) for (const b of BL){ const B = b.B; if ((b.a == null ? 1 : b.a) < .5) continue; const [tx, ty] = S(b.x, b.y), X = Math.round(tx + B.ox), Y = Math.round(ty + B.oy);
       if (X > W || X + B.cw < 0 || Y > H || Y + B.ch < 0) continue;
       const kb = winK(b); if (kb <= 0) continue;
-      if (B.winRects && B.winRects.length) winLay(L, B, kb, X, Y); }      // (kept as two pictures a building, WINKEEP, iq-m5-406)
+      if (B.winRects && B.winRects.length && !b.dark) winLay(L, B, kb, X, Y, winSeen(b, BL)); }      // (kept as two pictures a building, WINKEEP, iq-m5-406)
     let tLb = performance.now() - tL0;      // (the light's time: its building here, and its laying on after the scene, below)
     gmark('pieces');      // (everyone and everything in depth order)
     D.sort((a, b) => a[0] - b[0]);

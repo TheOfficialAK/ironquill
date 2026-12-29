@@ -2220,11 +2220,11 @@ function snowLying(buf, tb, zb, CW, CH, W, sd, warm, tent){
   buf.set(out); }
 
 /* the night layer: the lit windows' glass, warm */
-export function nightLayer(B){
+export function nightLayer(B, shut){
   const cv = document.createElement('canvas'); cv.width = B.cw; cv.height = B.ch; const q = cv.getContext('2d'), im = q.createImageData(B.cw, B.ch), u = new Uint32Array(im.data.buffer);
-  const C = [pack(255, 214, 130), pack(255, 196, 104), pack(255, 228, 160)];
-  for (const i of B.glass){ const x = i % B.cw, y = (i / B.cw) | 0; u[i] = C[(x + y*3) % 7 === 0 ? 2 : (y & 1)]; }
-  if (B.hot) for (let j = 0; j < B.hot.length; j += 2){ const c = B.hot[j + 1]; u[B.hot[j]] = pack((c & 255)*1.1 + 12, ((c >> 8) & 255)*1.08 + 8, ((c >> 16) & 255)*1.05); }      // a furnace mouth blazing in the dark (iq-m5-085)
+  const C = shut ? [pack(27, 34, 50), pack(22, 28, 43), pack(33, 42, 60)] : [pack(255, 214, 130), pack(255, 196, 104), pack(255, 228, 160)];      // (a house shut up for the night: dark panes with a little sky in them, never the day's pale glass)
+  for (const i of B.glass){ const x = i % B.cw, y = (i / B.cw) | 0; u[i] = C[shut ? ((x + y) >> 2) % 5 === 0 ? 2 : (x + y >> 1) & 1 : (x + y*3) % 7 === 0 ? 2 : (y & 1)]; }
+  if (B.hot && !shut) for (let j = 0; j < B.hot.length; j += 2){ const c = B.hot[j + 1]; u[B.hot[j]] = pack((c & 255)*1.1 + 12, ((c >> 8) & 255)*1.08 + 8, ((c >> 16) & 255)*1.05); }      // a furnace mouth blazing in the dark (iq-m5-085)
   q.putImageData(im, 0, 0); return cv;
 }
 
@@ -2237,16 +2237,16 @@ const CACHE = new Map(); let PX = 0; const BUDGET = 8e6;      // (433: six held 
 const DYING = []; export const LETGO = globalThis.__IQ_BLETGO = {on: true, after: 3, n: 0};
 const empty = c => { if (c && c.width && !c.close) { c.width = 0; c.height = 0; } };      // (a picture with no context, gfx/picture.js, is let go as it is: its pixels go with it, and a list still holding it can still draw it)
 function letGo(B){ if (LETGO.on) DYING.push([B, LRU_CLOCK.t]); }
-function sweepGone(){ const t = LRU_CLOCK.t; while (DYING.length && t - DYING[0][1] >= LETGO.after){ const [B] = DYING.shift(); empty(B.cv); empty(B.night); empty(B.ember); if (B.sh) empty(B.sh.cv); if (B._shade) empty(B._shade.cv); LETGO.n++; } }
+function sweepGone(){ const t = LRU_CLOCK.t; while (DYING.length && t - DYING[0][1] >= LETGO.after){ const [B] = DYING.shift(); empty(B.cv); empty(B.night); empty(B.shut); empty(B.ember); if (B.sh) empty(B.sh.cv); if (B._shade) empty(B._shade.cv); LETGO.n++; } }
 export function painted(key, sp){
   let B = CACHE.get(key);
   if (B){ CACHE.delete(key); CACHE.set(key, B); B._t = LRU_CLOCK.t; return B; }
   const t0 = PAINT_COST.on ? performance.now() : 0; B = paint(sp); if (PAINT_COST.on){ const d = performance.now() - t0; PAINT_COST.ms += d; if (d > PAINT_COST.big[1]) PAINT_COST.big = [key, d]; } return keep(key, B); }
 export function keep(key, B){ B._t = LRU_CLOCK.t; CACHE.set(key, B); PX += B.px;
-  for (const [k, v] of CACHE){ if (PX <= BUDGET || lruFresh(v._t)) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.ember ? v.px : 0); letGo(v); }
+  for (const [k, v] of CACHE){ if (PX <= BUDGET || lruFresh(v._t)) break; if (k === key) continue; CACHE.delete(k); PX -= v.px + (v.night ? v.px : 0) + (v.shut ? v.px : 0) + (v.ember ? v.px : 0); letGo(v); }
   sweepGone(); return B;
 }
-export function cachedNight(B){ if (!B.night){ B.night = nightLayer(B); PX += B.px; } return B.night; }
+export function cachedNight(B, shut){ const k = shut ? 'shut' : 'night'; if (!B[k]){ B[k] = nightLayer(B, shut); PX += B.px; } return B[k]; }
 export const isPainted = key => CACHE.has(key);
 /* a building in ranges (R10b) painted a slice at a time (the user, 1 Dec: no frame over budget when a town opens or
    pans): paintStep goes on with its painting until the clock passes `until` and says true once it is in the cache;

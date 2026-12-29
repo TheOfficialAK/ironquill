@@ -13,7 +13,7 @@ export const MERES_MORE = {
   px_bladerack: {g: 'decor', foot: [2, 1], turns: 4, cm: [160, 250], front: [0, 'wall'], solo: true, zones: D, exempt: 'long saws hung by their handles'},
   /* Alderstand */
   px_postsound: {g: 'set', foot: [2, 2], turns: 0, cm: [170, 270], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['tap', .5, 'a post knocked on, and listened to', {by: 'sounder', folk: true}]},
-  px_floatstall: {g: 'decor', afloat: true, wet: true, foot: [4, 2], turns: 4, cm: [120, 250], front: [0, 'free'], zones: W, exempt: 'a market stall with a boat under it'},
+  px_floatstall: {g: 'decor', afloat: true, wet: true, foot: [4, 2], turns: 4, cm: [108, 250], front: [0, 'free'], zones: W, exempt: 'a market stall with a boat under it'},
   px_churchboat: {g: 'decor', afloat: true, wet: true, foot: [6, 2], turns: 4, cm: [60, 150], front: [0, 'free'], solo: true, zones: W, exempt: 'a church boat, forty to the oars'},
   px_oarrack: {g: 'set', foot: [3, 1], turns: 4, cm: [240, 390], front: [0, 'free'], solo: true, zones: W, exempt: 'long oars in pairs, each with its rower\'s mark'},
   px_ducks: {g: 'decor', afloat: true, wet: true, foot: [2, 1], turns: 0, cm: [25, 60], front: [0, 'free'], zones: W, exempt: 'ducks, going somewhere else'},
@@ -32,6 +32,9 @@ export const MERES_MORE = {
   /* Halfsteeple */
   px_upfetch: {g: 'set', foot: [3, 2], turns: 0, cm: [90, 230], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['wipe', .4, 'what came up out of the old village, set to dry', {by: 'fetcher', folk: true}]},
   px_steeplelamp: {g: 'decor', afloat: true, wet: true, foot: [1, 1], turns: 0, cm: [90, 175], front: [0, 'free'], light: {k: 'lamp', z: 17, sched: 'dusk'}, zones: W, exempt: 'a lamp on a float, over the house it is for'},
+  px_drownroof: {g: 'decor', afloat: true, wet: true, foot: [4, 2], turns: 2, cm: [70, 170], front: [0, 'free'], zones: W, exempt: 'the ridge of a roof, with its house still under it'},
+  px_oargrave: {g: 'decor', foot: [1, 1], turns: 0, cm: [110, 250], front: [0, 'free'], zones: W, exempt: 'an oar set up over a rower'},
+  px_bedgreens: {g: 'decor', low: true, foot: [2, 1], turns: 2, cm: [8, 70], front: [0, 'free'], zones: W, exempt: 'onions and cabbages in a floating bed'},
   px_chimneyout: {g: 'decor', afloat: true, wet: true, foot: [1, 1], turns: 0, cm: [110, 215], front: [0, 'free'], zones: W, exempt: 'a chimney, with the house still under it'},
   /* Tarhallow */
   px_tarpit: {g: 'set', foot: [4, 4], turns: 0, cm: [190, 340], front: [0, 'free'], light: {k: 'fire', z: 6, dx: 1.6, dy: 1.2}, solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['stir', .4, 'the turf of a tar pit beaten shut', {by: 'tar burner', folk: true}]},
@@ -39,7 +42,7 @@ export const MERES_MORE = {
   px_barkbundle: {g: 'decor', foot: [1, 1], turns: 0, cm: [60, 125], front: [0, 'free'], zones: W, exempt: 'birch bark rolled and tied'},
   px_tartrough: {g: 'decor', foot: [3, 1], turns: 4, cm: [40, 90], front: [0, 'free'], light: {k: 'fire', z: 3}, zones: W, exempt: 'the trough where the tar runs out'},
   px_merecottage: {g: 'home', foot: [4, 4], turns: 2, cm: [330, 520], front: [0, 'free'], solo: true, zones: S, exempt: 'a mere cottage, its boat nearer than its door'},
-  px_merepine: {g: 'nature', foot: [2, 2], turns: 0, cm: [820, 1150], front: [0, 'free'], zones: W},
+  px_merepine: {g: 'nature', foot: [2, 2], turns: 0, cm: [500, 1180], front: [0, 'free'], zones: W},
   /* the sights' own (sim/meressightmaps.js): never in a town nor a dungeon */
   px_halfchurch: {g: 'decor', afloat: true, wet: true, foot: [4, 4], turns: 0, cm: [560, 890], front: [0, 'free'], solo: true, zones: S, exempt: 'the top half of a church tower, standing in a mere'},
   px_highboat: {g: 'decor', foot: [8, 3], turns: 0, cm: [420, 640], front: [0, 'free'], solo: true, light: {k: 'lamp', z: 22, sched: 'dusk', dx: -1, dy: 1.3}, zones: S, exempt: 'a boat halfway up a hill, with beans up her mast'},
@@ -53,7 +56,7 @@ export const MERES_MORE = {
   px_gardenpole: {g: 'decor', afloat: true, wet: true, foot: [1, 1], turns: 0, cm: [180, 285], front: [0, 'free'], zones: S, exempt: 'the pole that holds a garden still'},
   px_gardenshed: {g: 'home', foot: [3, 2], turns: 2, cm: [240, 375], front: [0, 'free'], solo: true, zones: S, exempt: 'a shed on a garden on a mere'},
   px_namepine: {g: 'nature', foot: [2, 2], turns: 0, cm: [820, 1180], front: [0, 'free'], zones: S},
-  px_ospreypost: {g: 'decor', afloat: true, wet: true, foot: [2, 2], turns: 0, cm: [520, 780], front: [0, 'free'], solo: true, zones: S, exempt: 'an old mast with a nest on it, and something in the nest looking back'},
+  px_ospreypost: {g: 'decor', afloat: true, wet: true, foot: [2, 2], turns: 0, cm: [520, 800], front: [0, 'free'], solo: true, zones: S, exempt: 'an old mast with a nest on it, and something in the nest looking back'},
   px_birdhide: {g: 'home', foot: [3, 2], turns: 2, cm: [180, 310], front: [0, 'free'], solo: true, zones: S, exempt: 'a hide of reed with one long window'},
   px_airpipe: {g: 'decor', afloat: true, wet: true, foot: [1, 1], turns: 0, cm: [90, 185], front: [0, 'free'], zones: S, exempt: 'a pipe that comes up out of the water, and breathes'},
   px_smokebath: {g: 'home', foot: [5, 4], turns: 0, cm: [360, 560], front: [0, 'free'], solo: true, light: {k: 'fire', z: 10, dx: 0, dy: 1.6}, zones: S, exempt: 'a log bath house, black from the inside out'},

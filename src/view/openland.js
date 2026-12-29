@@ -64,7 +64,7 @@ export function planLand(d, V, isTree){ const land = landOf(d); if (!land) retur
   const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
   for (let y = P1; y < P1 + d.H; y++) for (let x = P1; x < P1 + d.W; x++){ if (face(x, y)) continue; let q = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (face(x + a, y + b)) q = Math.min(q, Math.hypot(a, b));
     if (q < 3.5) foot[y*W + x] = Math.max(0, 1.3 - q*.38)*Math.min(1, Math.min(x - P1, y - P1, P1 + d.W - 1 - x, P1 + d.H - 1 - y)/4); }
-  return {land, chalk: !!d.chalk, dry: d.dry || null, black: !!(d.sight && d.sight.black), foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
+  return {land, calm: d.region === 'meres', chalk: !!d.chalk, dry: d.dry || null, black: !!(d.sight && d.sight.black), foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
 
 /* a piece lying on the ground (a stone, a leaf, a plate) about the last point vor() found: lit on its upper left, dark
    at its lower right, a gap of shade round it */
@@ -179,7 +179,7 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
     else if (a > .6){ const p = cushion(wc, wr, (a - .6)*7, HEATH, X, Y, s + 423, 2.3); if (p >= 0) return h < .1 ? BLOOM : p; }      // heather in cushions
     else if (a < .34){ const n = vn(wc*1.9, wr*1.9, s + 425); if (n > .45 && h < .55) c = RUFF[(Y & 1) + (h < .2 ? 0 : 1)]; }
     const ch = patch(2, wc, wr, .2, s + 427, 21, 50); c = stones(c, wc, wr, 2.7, Math.max(0, ch - (G.chalk ? .68 : .62))*(G.chalk ? 3.4 : 5), CHALK, s + 428); c = stones(c, wc, wr, 3.3, foot*.6, G.chalk ? CHALK : SCREE, s + 430); }
-  if (land === 'wood' || land === 'weald'){ const a = patch(0, wc, wr, .18, s + 441), k = land === 'weald' ? .06 : 0;
+  if (land === 'wood' || land === 'weald'){ const a = patch(0, wc, wr, .18, s + 441), k = land === 'weald' ? .06 : G.calm ? -.13 : 0;      // (calm: the lake country's floor, mostly one green, its bare earth and moss here and there)
     if (a > .62 - k){ const q = (a - .62 + k)*9 + (vn(wc*2.8, wr*2.8, s + 443) - .5)*.8, h = h2(X, Y, s + 444); if (q > .4) c = h < .03 ? LITTER.wood[1][0] : LOAM[Math.max(0, Math.min(3, Math.floor(vn(wc*1.6, wr*1.6, s + 445)*3.2 + (h - .5)*.9 + .3)))]; else if (q > .1 && h < q*1.6) c = LOAM[2]; }
     c = moss(c, wc, wr, (patch(2, wc, wr, .21, s + 446, 11) - .56 + k)*3 + foot*.75, X, Y, s + 447); }
   else if (foot > 0 && land !== 'hills') c = moss(stones(c, wc, wr, 3.3, foot*.5, SCREE, s + 430), wc, wr, foot*.3, X, Y, s + 447);
