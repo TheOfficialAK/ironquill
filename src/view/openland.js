@@ -64,7 +64,7 @@ export function planLand(d, V, isTree){ const land = landOf(d); if (!land) retur
   const foot = new Float32Array(N), P1 = V.P || 0, face = (x, y) => x >= P1 && y >= P1 && x < P1 + d.W && y < P1 + d.H && T[y*W + x] === TILE.VOID;
   for (let y = P1; y < P1 + d.H; y++) for (let x = P1; x < P1 + d.W; x++){ if (face(x, y)) continue; let q = 9; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (face(x + a, y + b)) q = Math.min(q, Math.hypot(a, b));
     if (q < 3.5) foot[y*W + x] = Math.max(0, 1.3 - q*.38)*Math.min(1, Math.min(x - P1, y - P1, P1 + d.W - 1 - x, P1 + d.H - 1 - y)/4); }
-  return {land, chalk: !!d.chalk, dry: d.dry || null, foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
+  return {land, chalk: !!d.chalk, dry: d.dry || null, black: !!(d.sight && d.sight.black), foot: blur(foot, W, H, 1), leaf: blur(leaf, W, H, 1), pine: blur(pine, W, H, 1), vent: blur(vent, W, H, 1), trunk, trunks, slab, clear, green: land === 'wood' || land === 'weald' || land === 'farm' || land === 'hills' || land === 'coast' || land === 'fen'}; }
 
 /* a piece lying on the ground (a stone, a leaf, a plate) about the last point vor() found: lit on its upper left, dark
    at its lower right, a gap of shade round it */
@@ -124,6 +124,14 @@ export function frost(I, col, wc, wr, X, Y){ cell(I, wc, wr); const s = I.seed, 
   return col; }
 const SHADE = P('#9fb4d6');
 
+/* the strand north of Saltmere (d.sight.black): black sand ribbed by the tide, wet and shining at its edge, glints of iron */
+const STRAND = ['#2a2632', '#36313f', '#443e4e', '#544d5d', '#686071'].map(P), STRANDWET = ['#1a1a26', '#22222f', '#2c2d3b'].map(P), IRONGLINT = P('#a9a4b8');
+function blackStrand(I, col, wc, wr, X, Y){ const s = I.seed, e = I.wdist ? near(6, I, I.wdist, wc, wr) + (vn(wc*1.1, wr*1.1, s + 371) - .5)*.7 : 9, B = B4[(Y & 3)*4 + (X & 3)], n = vn(wc*1.3, wr*1.3, s + 415), h = h2(X, Y, s + 416);
+  if (e < 1){ if (h2(X >> 1, Y, s + 372) < .05) return SHALLOWGLINT; return STRANDWET[Math.max(0, Math.min(2, Math.floor(e*2.2 + n*1.3 + B*.4 - .3)))]; }
+  if (e < 1.4 && vn(wc*2.6, wr*2.6, s + 374) > .38 && h < .66) return WRACK[Math.floor(h*5.5)];
+  const q = (wc + wr)*1.55 + (vn(wc*.7, wr*.7, s + 417) - .5)*3.2, z = q - Math.floor(q), rib = z < .3 ? 1 : z < .55 ? .4 : z > .86 ? -.7 : 0;
+  if (h < .006) return IRONGLINT; if (h > .994) return SHELL[1];
+  const c = STRAND[Math.max(0, Math.min(4, Math.floor(1.35 + rib + (n - .5)*2 + B*.8)))]; return stones(c, wc, wr, 3.4, Math.max(0, patch(4, wc, wr, .2, s + 418, 0, 60) - .62)*2.2, SHINGLE, s + 419); }
 /* a point of open country: col the grass or sand painted there, what its country lays over it */
 export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.land, s = I.seed, land = G.land, foot = near(0, I, I.land.foot, wc, wr);      // (foot: 1 at a rock face's foot, gone two cells off)
   if (land === 'ash' || land === 'shatter'){ const glassy = land === 'shatter', R = glassy ? GRIT : ASHEN, a = patch(0, wc, wr, .16, s + 341), b = vn(wc*.6, wr*.6, s + 343), h = h2(X, Y, s + 344), B = B4[(Y & 3)*4 + (X & 3)];
@@ -142,6 +150,7 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
     return stones(BURNT[Math.max(0, Math.min(3, Math.floor((1 - g)*4 + (n - .5)*1.4 + B*.6 + .3)))], wc, wr, 3.3, foot*.6 + Math.max(0, g - .6)*.5, CHIP, s + 356); }
   if (land === 'frost'){      // under the snow: frozen soil and gravel (the snow is laid over this)
     const c = mix(col, P('#6d6a70'), .62); return stones(c, wc, wr, 4, .3 + foot*.4, RIMED, s + 361); }
+  if (m === M_SAND && land === 'coast' && G.black) return blackStrand(I, col, wc, wr, X, Y);
   if (m === M_SAND && land === 'coast' && I.wdist){ const e = near(6, I, I.wdist, wc, wr) + (vn(wc*1.1, wr*1.1, s + 371) - .5)*.7;
     if (e < .75) return h2(X, Y >> 1, s + 372) < .035 ? SHALLOWGLINT : WETS[Math.min(2, Math.floor(e*2.6 + vn(wc*3, wr*3, s + 373)*1.2))];
     if (e < 1.15 && vn(wc*2.6, wr*2.6, s + 374) > .34){ const h = h2(X >> 1, Y, s + 375); if (h < .72) return WRACK[Math.floor(h*5.5)]; if (h > .985) return SHELL[0]; }
