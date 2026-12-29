@@ -309,7 +309,7 @@ const adjOf = () => { const a = {}; for (const road of [...ROADS, ...NORTH_WAYS]
   (a[p] = a[p] || []).push(q); (a[q] = a[q] || []).push(p); } return a; };
 let ADJ = adjOf();
 /* the roads changed (the seat moved, sim/newseat.js applySeat): the graph laid again and every cache of a way let go
-   (sim/travel.js and sim/roadline.js register theirs in ROAD_RESET) */
+   (sim/travel.js, sim/roads.js and sim/roadline.js register theirs in ROAD_RESET) */
 export const ROAD_RESET = globalThis.__IQ_ROAD_RESET || (globalThis.__IQ_ROAD_RESET = []);      /* (on globalThis: the modules load in a ring, and travel.js and roadline.js may register before this one runs) */
 export function resetRoads(){ ADJ = adjOf(); WAYS.clear(); for (const f of ROAD_RESET) f(); }
 const nd = id => NODES[id];

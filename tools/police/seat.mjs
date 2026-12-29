@@ -45,6 +45,7 @@ export async function sim(){
   const g = G.newGuild(), was = [R.HALL.x, R.HALL.y], h0 = C.legHours(g, C.pathBetween('hall', 'town', g)); g.realm.rank = 'A'; g.gold = 5e6; Object.assign(g.rooms, {barracks: 3, forge: 2, tavern: 2, vault: 2});
   if (N.moveWhy(g)) bad(`MOVE THE SEAT shut at rank A with the Company never in the north: ${N.moveWhy(g)}`);
   (await imp('src/sim/changes.js')).syncDyn(g); g.realm.trip = {phase: 'home', place: 'hall'};
+  (await imp('src/sim/roads.js')).stretches();      /* (read before the move, as in a game going on) */
   const gold0 = g.gold, why = N.beginMove(g); if (why){ bad(`the move would not begin: ${why}`); return out; }
   const S = g.realm.seat; if (Math.abs((gold0 - g.gold) - Math.round(S.cost*N.SEAT.upfront)) > 1) bad('a fifth was not paid up front.');
   g.gold = 0; for (let d = 0; d < 40; d++){ g.clock += R.DAY; N.moveDay(g); } if (!S.paused) bad('the work went on with the month unpaid.'); const w = S.work;
@@ -56,6 +57,7 @@ export async function sim(){
   if (R.HALL.x !== N.SEAT_SITES[N.NEW_SEAT].pt[0]) bad('the hall did not move to the new site.');
   const h1 = C.legHours(g, C.pathBetween('hall', 'town', g)); if (!(h1 > h0 + 5)) bad(`the way to Greywater not measured from the new seat (${h0} h before, ${h1} h after).`);
   if (!CH.chapterOpen(g, 'oldseat')) bad('the old seat is not a chapter house.');
+  { const RD = await imp('src/sim/roads.js'), L = [...RD.stretches().values()], lost = L.filter(q => !R.NODES[q.a] || !R.NODES[q.b]); if (lost.length || !L.some(q => q.a === 'hall' || q.b === 'hall') || !N.SEAT_SITES[N.NEW_SEAT].links.every(l => RD.stretchById(['hall', l].sort().join('|')))) bad(`the roads the Treasury paves are still those of the old seat (${lost.length} lead nowhere).`); }      /* (461: read again as the seat moves) */
   if (!N.moveWhy(g)) bad('a second move offered (once only).');
   out.push(...await convoyFaults());
   // a save already on its way to one of the old three sites gets there; none of them is offered any more

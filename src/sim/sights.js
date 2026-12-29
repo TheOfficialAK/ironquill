@@ -33,6 +33,7 @@ import { addRegard } from './places.js';
 import { findCurioId, owned } from './curios.js';
 import { legendById } from './legends.js';
 import { fixLife, hearLegendFrom } from './life.js';
+import { noteHeard } from './placetalk.js';
 import { stageSight } from './events.js';      // an explorable sight's beasts (SF5, iq-m5-353)
 import { earn } from './ledger.js';
 import { landOpen } from './newlands.js';
@@ -258,7 +259,7 @@ export function sightOnWay(g, path, party, o = {}){
   const e = {id: 'sight', sight: c.S.id, at: c.at.t, mf: c.at.t, mode: c.at.mode, detour: 0, halt: Math.round(stay*HOUR) + walk*2, walk, stay: Math.round(stay*HOUR), to: o.to || null, res: {luck: 1}};
   const den = !!(c.S.explore && r() < c.S.explore.p), A = sightAsk(g, c.S), branch = A ? A.A.k : den ? 'den' : 'look';      // what is met there: the ask's own, beasts denning (SF5, iq-m5-353), or nobody
   if (c.S.scene || den){ const X = stageSight(g, c.S, party, hashSeed('sightx', g.realm.seed, (g.clock || 0) | 0, c.S.id), branch);      // a place with a scene of its own is always seen, fight or no fight
-    if (X){ e.branch = branch; e.scene = X.scene; e.vars = X.vars; e.won = X.won; if (X.hpOf) e.hpOf = X.hpOf; e.halt = Math.max(e.halt, Math.round(X.scene.time) + walk*2 + 4); } }
+    if (X){ e.branch = branch; e.scene = X.scene; if (X.said && X.said.length) e.said = X.said; e.vars = X.vars; e.won = X.won; if (X.hpOf) e.hpOf = X.hpOf; e.halt = Math.max(e.halt, Math.round(X.scene.time) + walk*2 + 4); } }
   return e;
 }
 /* the stop's own place in the journey's events (sim/trip.js): put it in order by where it falls on the way */
@@ -272,7 +273,7 @@ export function sightMet(g, T, e){ e.firedAt = g.clock; const S = sightById(e.si
 export function sightsDue(g, T, all){ for (const e of T.events || []) if (e.sight && e.scene && e.firedAt != null && !e.told && !e.card && (all || g.clock >= e.firedAt + (e.walk || 0) + e.scene.time)) sightFire(g, T, e); }
 /* what came of the stop: the set piece, the lift, now and then one thing more, or what was asked for there (sim/sightasks.js) */
 export function sightFire(g, T, e){
-  if (e.firedAt == null) e.firedAt = g.clock; e.told = true; const S = sightById(e.sight); if (!S) return null;
+  if (e.firedAt == null) e.firedAt = g.clock; e.told = true; noteHeard(g, e.said); const S = sightById(e.sight); if (!S) return null;
   const R = g.realm, S0 = fixSights(g), party = (T.party || []).filter(n => g.heroes[n]), r = rng(hashSeed('sightfire', R.seed, (T.start || 0) | 0, S.id));
   const hero = party.length ? pick(r, party) : null, dest = T.kind === 'move' ? ((placeById(T.dest) || {}).name || 'the hall') : 'the contract';
   const NA = sightAsk(g, S), asked = !!(NA && e.branch === NA.A.k), lost = e.won === false;

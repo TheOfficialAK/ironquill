@@ -539,12 +539,12 @@ export function pinRides(events, span, legs){
    a road event's is, from its own stream; returns {scene, won, vars} or null */
 export function stageSight(g, S, party, seed, branch){      /* (branch: who is met there, sim/sightasks.js; the place's own scene when it has one, S.scene) */
   const P = placeById(S.near), c = ctxOf(g, 'road', {terrain: null, region: S.region || (P && P.region) || null, party: (party || []).filter(n => g.heroes[n])}); if (!c.party.length) return null;
-  const r = rng(hashSeed('sightscene', seed >>> 0, S.id)), e = {id: S.scene || S.explore.scene, at: 0, res: {luck: r() < .3 ? -1 : r() < .5 ? 1 : 0, hero: null, fx: {}, text: ''}};
+  const r = rng(hashSeed('sightscene', seed >>> 0, S.id)), e = {id: S.scene || S.explore.scene, at: 0, later: true, res: {luck: r() < .3 ? -1 : r() < .5 ? 1 : 0, hero: null, fx: {}, text: ''}};
   if (S.scene){ e.res.branch = branch || 'look'; if (branch !== 'den') e.res.luck = 0; }
   stageScenes(g, [e], c, {id: S.near, name: S.name}, r);
   if (e.scene && S.scene){ const A = (S.asks || []).find(q => q.k === branch); e.scene.o.sub = A ? `Asked there by ${A.by[0]} of ${P.name}` : `Just off ${S.on}, near ${P.name}`; }
   if (e.scene) e.scene.o.logTitle = `${S.name.replace(/^the /, 'The ')}.`;      /* (the sight's own name kept as written in the log, never lowered) */
-  return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, turnBack: false, hpOf: S.scene ? e.res.hpOf || null : null} : null; }
+  return e.scene ? {scene: e.scene, said: e.said, won: e.won !== false, vars: e.vars, turnBack: false, hpOf: S.scene ? e.res.hpOf || null : null} : null; }
 /* an ally's call answered by a squad of the guild (the owner, 16 Dec: "calls like this shouldn't be limited to the company.
    the guild is huge", sim/callsquads.js): the same joint scene the Company fights on its road ('jointfirebreak',
    'jointcaravan', 'jointsledge'), staged and settled the same way with the squad's own heroes, their real gear, skills and
@@ -578,7 +578,7 @@ function stageScenes(g, out, c, dest, r){
       foes: id === 'waylay' && rv ? ambushParty(g, rv, level).heroes.map(h => Object.assign({kind: 'rival', n: 1, cls: h.cls, at: 'end'}, h.stolen ? {name: h.name, k: stolenK(h)} : {})) : S.foes ? S.foes(sc) : [], npcs: S.npcs ? S.npcs(sc) : [], vars: Object.assign({rivalCols: rv && rv.banner ? rv.banner.cols : null}, e.vars)};      // (an ambush: the hero who holds a stolen piece by name, as strong as it makes them, sim/theft.js, 413)
     if (res.foeK) o.foeK = res.foeK;      // an ambushed guild's heroes fight at their own level against the Company's
     const pt = placePast(g, id, c.party, dayNo(g), c.wx); if (pt) Object.assign(o, pt);      /* (the talk round the scene: who was there before, what was said, sim/placetalk.js) */
-    const R = resolveScene(o).result; noteHeard(g, R.said);
+    const R = resolveScene(o).result; if (e.later) e.said = R.said || []; else noteHeard(g, R.said);      /* (a sight's stop is only planned here: heard once the Company has been there, sim/sights.js sightFire) */
     e.scene = {o, time: R.time, fought: !!R.fought}; e.halt = R.time; if (e.call) e.hp = R.hp;      /* (a squad's answer to a call keeps who went down, sim/callsquads.js) */      /* (fought: iq-m5-296, only a fight is shown as a scene) */
     if (R.fought){ res.fx = Object.assign({}, res.fx); delete res.fx.hp; res.hpOf = {};
       for (const [n, f] of Object.entries(R.hp)) res.hpOf[n] = Math.round((1 - (1 - f)*.6)*100)/100;      // bandaged and walked off a little before the next stop

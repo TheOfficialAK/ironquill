@@ -8287,3 +8287,5 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - 460 with the White Downs and the wider map's groundwork, one still shadow under everything that stands, and talk that belongs to the new places (all four batches).
 - **Requests at the Downs' sights** count days, never name a weekday: this world has none.
 - **The hall's talk, measured truly** (`tools/police/talktruth.mjs`): a hall is full by those who can hold a talk, never by Alastair's family and the yard's hands, who have words of their own; how much is said is the average of eight minutes, with a full supper added to the noons. The limits are as they were.
+- **A long turn at a place, measured bubble by bubble** (`tools/police/talktruth.mjs`), as the game says it.
+- **Two faults mended**: talk at a sight counts as heard once the Company has been there, never when the stop is only planned (`src/sim/sights.js sightFire`); the roads the Treasury paves and names are read again when the seat moves in a game going on (`src/sim/roads.js`).
