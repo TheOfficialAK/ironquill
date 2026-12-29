@@ -4717,7 +4717,7 @@ function snowCapped(type, season, c){ return !!season && /(^|\s)winter(\s|$)/.te
 const UNLIT = /\s?unlit$/;
 const unlitOf = season => typeof season === 'string' && UNLIT.test(season);
 export const unlitLook = unlitOf;      // (the policing checks the lamps have it: tools/police/towns86.mjs)
-function unlit(S, type){ const to = /lamp|lantern/.test(type) ? 'lampglass' : 'soot'; return S.map(q => q.m === 'fire' ? Object.assign({}, q, {m: to}) : q); }
+function unlit(S, type){ const to = /lamp|lantern/.test(type) ? 'lampglass' : 'soot'; return S.map(q => q.m === 'fire' || q.m === 'ember' && /^dx_/.test(type) ? Object.assign({}, q, {m: to}) : q); }
 /* the Cinder Reach's look on a town's things (iq-m5-085, Cinderhold: "dark stone, slate and iron"): its stone the dark
    stone its houses are built of, its limestone the paler dressed stone of their quoins, mortar and rubble grey with ash,
    a tiled roof slated; the same model otherwise (the state is a material swap, never a redrawing) */

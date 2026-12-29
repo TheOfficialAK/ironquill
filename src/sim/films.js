@@ -143,13 +143,14 @@ export function filmTick(run, heroes, fighting, A){
     if (at > WATER.sweep && !(run.busy && run.busy.kind === 'quest' && run.busy.ph !== 'gather')){ F.under = (F.under || 0) + 10*A.DT; if (F.under > WATER.hold){ o.state = 'missed'; run.qd.missed = true; F.swept = true; F.sweptT = run.t; if (o.blocked){ run.d.block[Math.floor(o.y)*run.d.W + Math.floor(o.x)] = 0; o.blocked = false; } run.qnpc = null; run.goal = null;
       A.log(`The water lifts what held ${C.name}, and takes them away down the old drain before anyone can get there.`, 'bad'); run.events.push({type: 'film', k: 'water', ph: 'swept', x: o.x, y: o.y}); A.told('swept'); } } }
 }
-/* the lamps the water reaches, one after another: a brazier at its bowl, candles at their foot, a wall's torch by the spray
-   once the room is waist deep, each at a moment of its own */
-const LAMP = {candle: .2, lamp: .3, torch: .34};
-function douse(run, F){ const d = run.d, out = F.doused || (F.doused = []), hit = (x, y, need, id) => depthAt(run, x, y) > need + (hashSeed(run.seed, id, 'lamp') % 100)/100*.3;
-  const put = (x, y, z) => { out.push({x, y, z, t: run.t}); if (out.length > 24) out.shift(); run.events.push({type: 'film', k: 'water', ph: 'douse', x, y}); };
-  for (const p of d.props) if (p.light && !p.off && p.light !== 'day' && hit(p.x, p.y, LAMP[p.light] || .5, 'p' + p.id)){ p.off = true; put(p.x, p.y, 14); }
-  for (const c of d.deco) if (c.type === 'itorch' && !c.off){ const x = c.c + (c.face === 'L' ? .5 : 1.4), y = c.r + (c.face === 'L' ? 1.4 : .5); if (hit(x, y, LAMP.torch, 'w' + c.c + ',' + c.r)){ c.off = true; put(x, y, 30); } } }
+/* the lamps the water reaches, one after another: a fire as the water comes to its coals (FIRE: how deep that is, by what it
+   burns in), candles at their foot, a wall's torch by the spray once the room is waist deep, each at a moment of its own */
+const LAMP = {candle: .2, lamp: .3, torch: .34, hearth: .2};
+const FIRE = {brazier: .42, f_brazier_stone: .46, campfire: .08, f_cookfire: .1, f_candles: .08, f_spa_candles: .12, shrine: .14, candles: .16};
+function douse(run, F){ const d = run.d, out = F.doused || (F.doused = []), hit = (x, y, need, id, own) => depthAt(run, x, y) > need + (hashSeed(run.seed, id, 'lamp') % 100)/100*own;
+  const put = (x, y, z, fire) => { out.push(fire ? {x, y, z, t: run.t, fire} : {x, y, z, t: run.t}); if (out.length > 24) out.shift(); run.events.push({type: 'film', k: 'water', ph: 'douse', x, y}); };
+  for (const p of d.props) if (p.light && !p.off && p.light !== 'day' && hit(p.x, p.y, FIRE[p.type] || LAMP[p.light] || .2, 'p' + p.id, FIRE[p.type] || p.light === 1 || p.light === 'hearth' ? .04 : .3)){ p.off = true; const fire = p.light === 1 || p.light === 'hearth'; put(p.x, p.y, fire ? Math.round((FIRE[p.type] || .2)*21) : 14, fire); }
+  for (const c of d.deco) if (c.type === 'itorch' && !c.off){ const x = c.c + (c.face === 'L' ? .5 : 1.4), y = c.r + (c.face === 'L' ? 1.4 : .5); if (hit(x, y, LAMP.torch, 'w' + c.c + ',' + c.r, .3)){ c.off = true; put(x, y, 30); } } }
 /* back at the way in, with whoever they have: it is over */
 export function filmOut(run, A){ const F = run.flm; F.ph = 'done'; const C = run.qnpc; A.log(C && C.downed ? `They come up the last steps streaming, with ${C.name} over a shoulder.` : C ? `They come up the last steps streaming, all of them, and ${C.name} with them.` : 'They come up the last steps streaming, all of them.', 'gold'); A.won(); }
 export function filmResult(run){ const f = run.film; if (!f) return undefined; const F = run.flm, C = run.qnpc, Q = run.quest && run.quest.film ? run.quest : null;

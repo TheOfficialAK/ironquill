@@ -26,6 +26,7 @@
    and seals, traps, puzzles and their devices, chasms and bridges, a dais, keys, chests and a puzzle's devices with a
    cell round them, loot, and every prop's own cell. */
 import { seenCells } from './lairlife.js';
+import { coldIn } from './films.js';      /* what burns, put out by the water */
 import { TOWER_BANDS, bandKey } from './towerdress.js';
 import { ringOf } from './towerring.js';
 import { leftOn } from './towerlife.js';
@@ -519,7 +520,8 @@ const PAINTING = new Map();
 export function dressBuildings(run){ const d = run && run.d; if (!isDungeon(d, run)) return null; const D = dungeonDress(d, run.where); if (!D.models.length) return null;
   const out = [], gw = giveWay(run), t0 = performance.now(), ex = seenCells(run);
   for (const q of D.models){ if (ex && !ex[q.y*d.W + q.x] || d.hide && d.hide[q.y*d.W + q.x] || gw && way(q, gw, d.W)) continue;
-    if (!artReady(q.type, q.v)){ const k = q.type + ':' + q.v; let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(q.type, q.v));
-      while (performance.now() - t0 < DUNDRESS.budget){ if (it.next().done){ PAINTING.delete(k); break; } } if (!artReady(q.type, q.v)) continue; }
-    out.push({x: q.x, y: q.y, B: art(q.type, q.v), a: 1, birds: 0, heave: d.elev && d.elev[q.y*d.W + q.x] ? EL : 0}); }      // (up on a ledge or a dais: lifted with it)
+    const look = run.flm && coldIn(run, q) ? 'unlit' : undefined;
+    if (!artReady(q.type, q.v, undefined, look)){ const k = q.type + ':' + q.v + (look || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(q.type, q.v, undefined, look));
+      while (performance.now() - t0 < DUNDRESS.budget){ if (it.next().done){ PAINTING.delete(k); break; } } if (!artReady(q.type, q.v, undefined, look)) continue; }
+    out.push({x: q.x, y: q.y, B: art(q.type, q.v, undefined, look), a: 1, birds: 0, heave: d.elev && d.elev[q.y*d.W + q.x] ? EL : 0}); }      // (up on a ledge or a dais: lifted with it)
   return out; }

@@ -7,6 +7,7 @@
 import { hashSeed } from '../sim/rng.js';
 import { waterLevel } from '../sim/films.js';
 import { EL } from './puzzleart.js';
+import { lit } from '../gfx/depth.js';
 
 export const WET = {px: 21, sub: 3, step: 150, amp: .034, bands: [[0, .36, 0], [.13, .36, 0], [.3, .46, 0], [.5, .5, 1], [.74, .5, 1]], under: .4, stain: 5, per: 6, frames: 12, fps: 6};
 /* each water's own colours: its body, its edge of light, the dirt it leaves, and the dark of it where it is deep */
@@ -194,8 +195,29 @@ export function solidIn(W0, b, B, Y, S, add, g){
   if (!W0 || !W0.on) return add; const w = B.w || 1, d = B.h || 1, mx = b.x + w/2, my = b.y + d/2, h = W0.px(mx, my); if (h < 1.2) return add; const [x, y] = S(mx, my), now = W0.now, ph = (b.x*5 + b.y*11) % 6.28, low = y - Y - 4*(w + d) <= h, one = w + d <= 3;
   return (k, fn, box, m) => add(k, () => { const c = one ? y + 3 : S(k/2, k/2)[1]; sunk(g, low ? Y - 1 : c - h, Math.round(Math.sin(now*1.8 + ph)*.8), 0, fn, h/WET.px, one && !low ? Math.min(24, h*3) : 0, now); if (one && !low) collar(g, x, c - h + 1, 4*(w + d) + 1, now, ph, W0.hue[1], null); }, box, m); }
 
-/* smoke off a lamp the water has just put out */
-export function drownedLights(W0, S, add, wisp){ const run = W0.run; for (const q of run.flm.doused || []){ const a = run.t - q.t; if (a < 0 || a > 7) continue; const [x, y] = S(q.x, q.y); add(q.x + q.y + .3, () => wisp(x, y - q.z, h01(Math.floor(q.x), Math.floor(q.y), 3), a*1.1)); } }
+/* a brazier or a campfire put out: its own picture with the glow gone from its coals, made once a kind */
+const DEAD = new Map();
+export function deadFire(g, n, x, y, flip, k){ const key = n + (flip ? '|f' : ''); let c = DEAD.get(key); if (c === undefined){ const L = lit(n, !!flip); if (!L) return false; if (DEAD.size > 12) DEAD.clear();
+    if (!c) c = document.createElement('canvas'); c.width = L.c.width; c.height = L.c.height; const q = c.getContext('2d'); q.drawImage(L.c, 0, 0); const I = q.getImageData(0, 0, c.width, c.height), P = I.data;
+    for (let i = 0; i < P.length; i += 4) if (P[i + 3] && P[i] > 96 && P[i] > P[i + 2]*2.1){ const v = 20 + P[i]*.07; P[i] = v; P[i + 1] = v; P[i + 2] = v + 3; } q.putImageData(I, 0, 0); DEAD.set(key, c = {c, ax: L.ax, ay: L.ay}); }
+  k = k || 1; g.drawImage(c.c, Math.round(x - c.ax*k), Math.round(y - c.ay*k), c.c.width*k, c.c.height*k); return true; }
+
+/* the rooms' dressing that burns (view/dundress.js), by how deep the water stands when it comes to the flame */
+const COLD = {dx_ritualarc: .07, dx_gravecandles: .1, dx_slagheap: .06, dx_firebowl: .17, dx_ingotmoulds: .22, dx_crucible: .38, dx_candletree: .4, dx_brazier: .52, dx_pitlamp: .58, dx_timbershaft: .6, dx_sarcrow: .7, dx_torchstand: .98};
+export function coldIn(run, q){ const at = COLD[q.type]; if (!at) return false; const F = run.flm; if (!F || F.k !== 'water' || F.floor !== run.floorIdx || F.t0 == null) return false;
+  const M = tableOf(run), k = q.y*M.W + q.x, C = M.cold || (M.cold = new Map()); if (C.has(k)) return true; const dp = waterLevel(run) - M.Z[k]; if (!(M.Z[k] >= 0) || dp < at) return false;
+  C.set(k, {x: q.x + .5, y: q.y + .5, z: Math.round(at*WET.px), t: dp < at + .06 ? run.t : -99, fire: /brazier|firebowl|slag|ingot|crucible/.test(q.type)}); return true; }
+
+/* a lamp or a fire the water has just put out: a burst of steam off a fire, the water seething round it and its dead coals carried off, then the thin smoke of either */
+const STEAM = ['#e2e8ea', '#d6dcde', '#cad0d2'];
+export function drownedLights(W0, S, add, wisp){ const {run, now} = W0, out = run.flm.doused || [], cold = W0.M.cold;
+  for (const q of cold ? out.concat([...cold.values()]) : out){ const a = run.t - q.t; if (a < 0 || a > 7) continue; const [x, y] = S(q.x, q.y), ph = h01(Math.floor(q.x), Math.floor(q.y), 3), top = y - Math.max(q.z, W0.px(q.x, q.y));
+    add(q.x + q.y + .3, g => { if (!q.fire || a > 2.5) wisp(x, y - q.z, ph, a*1.1); if (!q.fire) return; const s = Math.max(0, 1 - a/4.5);
+      if (s > 0) for (let i = 0; i < 9; i++){ const t = (now*.62 + i/9 + ph) % 1, k = s*Math.sin(Math.min(1, t*1.25 + .12)*3.14)*.5; g.globalAlpha = Math.max(0, k); g.fillStyle = STEAM[i % 3]; g.beginPath(); g.ellipse(x + Math.sin(i*2.4 + ph*9)*(3 + t*9) + Math.sin(now*1.1 + i)*t*3, top - t*34*(.7 + .3*h01(i, 1, 5)), 2 + t*7, 1.6 + t*5, 0, 0, 7); g.fill(); }
+      g.globalAlpha = 1;
+      for (let i = 0; i < 10; i++){ const t = (now*(1.6 + (i % 3)*.3) + i*.37) % 1, w = i*2.4 + ph*6, r = 3 + (i % 4)*2; if (s > .25) dot(ink('236,246,248', .8*s*(1 - t)), Math.round(x + Math.cos(w)*r), Math.round(top + 2 + Math.sin(w)*r*.5 - t*2), t < .5 ? 2 : 1, 1); }
+      for (let i = 0; i < 5; i++){ const w = i*1.3 + ph*6, r = 4 + a*(1.4 + i*.3); dot(ink('22,18,18', .85*Math.min(1, 7 - a)), Math.round(x + Math.cos(w)*r), Math.round(top + 3 + Math.sin(w)*r*.5 + Math.sin(now*2 + i)*.6), 3 - (i & 1), 1 + (i & 1)); }
+      dots(g); }); } }
 
 /* a place where it happened before (sim/films.js filmMark): the line it reached along the walls, puddles while they last */
 export function drawFilmMark(g, run, cells, isFloor){ const k = run.filmMark; if (!k || k.k !== 'water' || run.flm && run.flm.t0 != null) return; const q = (run.d.W*31 + run.floorIdx) & 1023, hi = Math.min(1, k.top || .6)*WET.px*.8;
