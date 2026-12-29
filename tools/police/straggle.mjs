@@ -7,11 +7,16 @@
 import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 export const FAR = 12, LONG = 20;
+/* (after 459: a mage lifted from fifty paces off walked back alone) who got up this step with every friend more than FAR
+   paces away, though a friend could have walked there: was, who lay fallen before the step */
+export function liftedFar(run, was, path){ const st = run.heroes.filter(h => h.alive && !h.downed && !h.caged);
+  return st.filter(h => was.has(h.id) && st.length > 1 && st.every(q => q === h || was.has(q.id) || Math.hypot(q.x - h.x, q.y - h.y) > FAR + 1) && st.some(q => !was.has(q.id) && path(q, h))); }
 
 /* one contract played to its end; what it saw: the longest a hero was left behind, and each time it went past LONG */
 export async function watch(run){
-  const R = await imp('src/sim/run.js'), P = await imp('src/sim/path.js'), far = new Map(), worst = {s: 0}, bad = [], cell = new Map(), jumps = [];
-  while (!run.result && run.t < 9000){ R.step(run);
+  const R = await imp('src/sim/run.js'), P = await imp('src/sim/path.js'), far = new Map(), worst = {s: 0}, bad = [], lifts = [], cell = new Map(), jumps = [];
+  while (!run.result && run.t < 9000){ const was = new Set(run.heroes.filter(h => h.downed).map(h => h.id)), fl = run.floorIdx, f0 = run.fetch || 0; R.step(run);
+    if (was.size && fl === run.floorIdx && !run.arena && !run.busy && !run.inFight && run.t - run.fightEnd < .2 && !(f0 && run.t - f0 > 85)) for (const h of liftedFar(run, was, (q, h) => P.findPath(run.d, q.x, q.y, h.x, h.y, {gateOpen: run.gateOpen}))) if (lifts.length < 3) lifts.push({who: h.name, cls: h.cls, floor: fl + 1, at: Math.round(run.t)});
     // (iq-m5-116) no sudden move (a charge, a leap) puts a hero where the others cannot walk: each step from cell to cell is
     // one a hero could walk about as directly (the Shield Charge once crossed a chasm through a corner's gap)
     for (const h of run.heroes){ if (!h.alive) continue; const c = [Math.floor(h.x), Math.floor(h.y), run.floorIdx], o = cell.get(h.id); cell.set(h.id, c);
@@ -27,7 +32,7 @@ export async function watch(run){
       const t = n > FAR ? (far.get(h.id) || 0) + 1 : 0; far.set(h.id, t);
       if (t > worst.s) Object.assign(worst, {s: t, who: h.name, cls: h.cls, floor: run.floorIdx + 1, n});
       if (t === LONG + 1) bad.push({who: h.name, cls: h.cls, floor: run.floorIdx + 1, n, at: Math.round(run.t), x: +h.x.toFixed(1), y: +h.y.toFixed(1), lx: +L.x.toFixed(1), ly: +L.y.toFixed(1)}); } }
-  return {bad, worst, jumps, regroup: (run.stats && run.stats.regroup) || 0, done: !!run.result};
+  return {bad, lifts, worst, jumps, regroup: (run.stats && run.stats.regroup) || 0, done: !!run.result};
 }
 
 export async function live(o){
@@ -35,6 +40,7 @@ export async function live(o){
   const n = (o && o.n) || 3; let runs = 0, left = 0, regroup = 0, worst = 0;
   const judge = async (run, what) => { const W = await watch(run); runs++; regroup += W.regroup; worst = Math.max(worst, W.worst.s);
     for (const j of W.jumps) out.push(F('error', 'straggle', `${what}: ${j.who} (${j.cls}) moved in one step from ${j.from} to ${j.to} on floor ${j.floor}, a place the others ${j.n === Infinity ? 'cannot walk to' : `reach only by ${j.n} cells`}.`, at, `at ${j.at} s: a charge or leap must land where a hero could walk (run.js walkTo)`));
+    for (const b of W.lifts) out.push(F('error', 'straggle', `${what}: ${b.who} (${b.cls}) was lifted from more than ${FAR} paces away on floor ${b.floor}, and the others never went back.`, at, `at ${b.at} s: run.js leftBehind, fetchGoal`));
     for (const b of W.bad){ left++; out.push(F('error', 'straggle', `${what}: ${b.who} (${b.cls}) was left ${b.n === Infinity ? 'with no way to the others' : `${b.n} tiles behind`} for over ${LONG} seconds on floor ${b.floor}.`, at, `at ${b.at} s, ${b.x},${b.y}; the leader at ${b.lx},${b.ly}`)); } };
   // real contracts as the game builds them (the encounter director's monsters, the dungeon's weather, the site's puzzles)
   const GU = await imp('src/sim/guild.js'), TR = await imp('src/sim/trip.js'), now0 = Date.now; Date.now = () => 1.7e12; const g = GU.newGuild(); Date.now = now0;      // (iq-m5-116: the realm's seed fixed, so a failure plays again the same)

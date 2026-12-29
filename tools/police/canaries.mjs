@@ -113,7 +113,10 @@ function pin(h){ const x = h.x, y = h.y; for (const [k, v] of [['x', x], ['y', y
 
 /* nobody left behind (tools/police/straggle.mjs watch): a hero pinned at the way in while the others explore must be
    reported left behind, and nobody else */
-async function straggleCanary(S){ S = S || await import('./straggle.mjs'); const {run} = await contract(1, 1063), h = run.heroes.find(q => q.name === 'Wren');
+async function straggleCanary(S){ S = S || await import('./straggle.mjs');
+  { const hs = [[2, 2, 0], [3, 2, 1], [42, 2, 2]].map(([x, y, id]) => ({x, y, id, alive: true})), near = Object.assign({}, hs[2], {x: 6}), P = () => [1];      /* (one lifted from forty paces off is told, one from four is not) */
+    if (S.liftedFar({heroes: hs}, new Set([2]), P).length !== 1 || S.liftedFar({heroes: [hs[0], hs[1], near]}, new Set([2]), P).length) return fail('nobody left behind', 'a hero lifted from forty paces away was not told from one lifted beside a friend.', 'tools/police/straggle.mjs'); }
+  const {run} = await contract(1, 1063), h = run.heroes.find(q => q.name === 'Wren');
   pin(h); cutAt(run, 240); const W = await S.watch(run), other = W.bad.filter(b => b.who !== 'Wren');
   return W.bad.length && !other.length ? [] : fail('nobody left behind', W.bad.length ? `it reported ${other.map(b => b.who).join(', ')}, who walked with the leader.` : 'a hero pinned at the way in for 240 s while the others explored was not reported left behind.', 'tools/police/straggle.mjs'); }
 /* bodies take up space (tools/police/collide.mjs watchSim): two heroes held in one place must be reported as an

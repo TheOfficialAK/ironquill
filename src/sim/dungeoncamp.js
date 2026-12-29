@@ -93,7 +93,7 @@ export function worn(run, A){ const st = A.standing(); if (!st.length) return fa
   return hp < .5 || S.pot_hp + S.bandage <= 2 || mood < -.35 || run.heroes.some(h => h.downed && !h.dead && !h.grave); }
 /* does the party want to make camp now (and can it) */
 export function nightWant(run, A){
-  if (!campsHere(run) || run.busy || run.door || run.arena || run.fade > 0 || run.state !== 'run' || run.inFight) return false;
+  if (!campsHere(run) || run.busy || run.door || run.arena || run.fade > 0 || run.state !== 'run' || run.inFight || run.fetch) return false;      // (nor while they go back for their fallen)
   const h = awakeH(run), w = h >= DCAMP.worn && worn(run, A), hr = realmHour(run);
   if (hr == null){ if (h < DCAMP.wake && !w) return false; }
   else if (!w && h < DCAMP.most && !((hr >= DCAMP.dusk || hr < DCAMP.dawn - 1) && h >= DCAMP.least)) return false;      // (by the realm's clock: at nightfall, or worn, or up far too long)
