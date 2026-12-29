@@ -66,7 +66,8 @@ export function gaitOf(e, now, raw){
   if (s.t == null || now - s.t > .5){ s.t = now; s.x = e.x; s.y = e.y; s.v = raw ? 1 : 0; s.walk = !!raw; return s.walk; }
   const dt = now - s.t; if (dt > 1e-4){ const v = Math.hypot(e.x - s.x, e.y - s.y)/dt, k = Math.min(1, dt/STEADY.tau); s.v += (v - s.v)*k; s.t = now; s.x = e.x; s.y = e.y; }
   if (e.seated || e.task || e.perfAt) return (s.walk = false);
-  const wants = (e.path && e.path.length > 0) || e._shuf > 0;
+  if (s.v >= STEADY.stop || s.mv == null) s.mv = now;
+  const wants = ((e.path && e.path.length > 0) || e._shuf > 0) && !(e.team != null && now - s.mv > .5);      // (one of a road scene's people who has arrived keeps the last step of the way in the sim: stood there, not walking on the spot)
   if (s.walk){ if (s.v < STEADY.stop && !wants) s.walk = false; }
   else if (s.v > STEADY.go || (wants && s.v > STEADY.stop)) s.walk = true;
   return s.walk;

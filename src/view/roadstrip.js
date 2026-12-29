@@ -7,7 +7,7 @@
 import { buildArea } from '../sim/scene.js';
 import { hashSeed, rng } from '../sim/rng.js';
 import { STREAMS } from '../world/streams.js';
-import { footOf } from '../world/catalogue.js';
+import { footOf, isTree, isBush } from '../world/catalogue.js';
 import { fieldDressOf } from '../world/scenedress209.js';
 import { REGIONS } from '../sim/world.js';
 import { regionAt } from '../sim/changes.js';
@@ -67,6 +67,7 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     if (S.map === 'pass') openEnds(A);
     if (!i){ Object.assign(d, {region: A.region, terrain: A.terrain, coast: A.coast, rock: A.rock, bg: A.bg, line: Object.assign({}, A.line, {flat: null, cross: null})}); }
     for (const k of ['tiles', 'block', 'fk', 'wk', 'road']) for (let y = 0; y < H; y++) d[k].set(A[k].subarray(y*SEC, (y + 1)*SEC), y*W + dx);
+    if (S.e){ openView(A); const m = A.spots.mid; (d.glade = d.glade || []).push([m[0] + dx, m[1] - 1.5, 9]); }
     if (A.snow){ snow = snow || new Uint8Array(N); for (let y = 0; y < H; y++) snow.set(A.snow.subarray(y*SEC, (y + 1)*SEC), y*W + dx); }
     if (A.stream){ d.stream = Object.assign({}, A.stream, {x0: A.stream.x0 + dx}); d.line.flat = A.line.flat && {x: A.line.flat.x + dx, r: A.line.flat.r}; d.crossing = A.crossing; if (A.ferry) d.ferry = along(A.ferry, dx);
       if (A.bank){ d.bank = new Float32Array(N); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) d.bank[y*W + x] = x < dx ? -99 : x >= dx + SEC ? 99 : A.bank[y*SEC + x - dx]; } }
@@ -81,6 +82,9 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     S.x0 = dx; S.spots = along(A.spots, dx); });
   if (snow) d.snow = snow; d.low = d.objs.slice(); d.rooms = [{id: 0, x: 0, y: 0, w: W, h: H, cx: W/2, cy: H/2}]; d.spots = secs[0].spots; d.start = d.spots.start;
   return {d, n0, n: K, secs, W}; }
+/* where somebody is met, no tree stands between them and the eye: those whose crown would lie over the ground they stand on
+   are left out of that stretch, and the bushes in their midst (what grows low stays, and the wood behind them) */
+function openView(A){ const [mx, my] = A.spots.mid; A.props = A.props.filter(p => { const tree = isTree(p.type); if (!tree && !isBush(p.type)) return true; const x = p.x - mx, y = p.y - my; for (let hx = -6; hx <= 6; hx++) for (let hy = -7; hy <= 6; hy++){ const s = x + y - hx - hy; if (s > -.6 && s < (tree ? 6 : 1.8) && Math.abs(x - y - hx + hy) < (tree ? 2.6 : 1.4)){ A.block[Math.floor(p.y)*A.W + Math.floor(p.x)] = 0; return false; } } return true; }); }
 /* the rock of a pass falls away towards either end of its stretch, never cut off straight */
 function openEnds(A){ const W = A.W; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (A.tiles[i] === 1) continue; const e = Math.min(x, W - 1 - x); if (e > 12) continue; let r = 99; for (let yy = 0; yy < H; yy++) if (A.road[yy*W + x]) r = Math.min(r, Math.abs(yy - y));
   if (r < 3 + (12 - e)*1.5 + (hashSeed('open', x >> 1, y >> 1) % 5)){ A.tiles[i] = 1; A.block[i] = 0; } } }

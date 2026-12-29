@@ -27,6 +27,7 @@ import { PixelLru, LRU_CLOCK } from '../gfx/lru.js';
 import { onRest } from './memtrim.js';
 import { BUILDS } from './herolook.js';
 import { takeSwingDelay, blowLook } from './weight.js';      /* fights with weight: the blow's recoil, stagger and slide, trading blows in turn (iq-m5-342) */
+import { sitsOnPack } from './travelkit.js';
 import { PROP, squatY, FAMILY, familyOf, BRUTE, NATIVE, GAITS, ATTACKS, WINDUP, CYCLES, WORK_POSE, ATK_FRAMES, GAIT, heroStyle, heroCast, MON_STYLE, PAIRED, SIT_WORK, WALK_HOLD, WORK_RATE, ONCE, STRIDE, strideStep, strideLegs, FIGHT_SLOW, AT_EASE, BEAST_ATK, GUARD, LOOKS_LEFT } from './rigdata.js';
 
 export const ANIM = {on: true, built: 0, looks: 0, drawn: 0, sets: 0, setMs: 0, buildMs: 0};
@@ -385,7 +386,7 @@ function paint(L, view, flip, P, mode, side){
     const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), sh = sheetFor(L, view + (flip ? 'f' : ''), w), sx = sh.x; sh.x += w + 1;
     if (x1 > x0 && y1 > y0){ const v0 = sh.c.__v; sh.c.getContext('2d').drawImage(c, x0, y0, w, h, sx, y0, w, h); markPainted(sh.c, v0, sx, y0, w, h); } sh.c.__cols.x = sh.x;      // (the chip sends the new frame alone, not its sheet)
     const F = {c: sh.c, sx, sy: y0, w, h, x: x0, y: y0}; sh.frames.push(F); return F; };
-  const legY = L.F ? L.AY + L.F.legs : 0, sd = L.F && L.F.sitDrop || 0, kd = L.F && L.F.kneel || 3, low = P.kneel ? kd : P.sit ? sd - 1 : P.low || 0, uy = g[1] + low;
+  const legY = L.F ? L.AY + L.F.legs : 0, sd = L.F && L.F.sitDrop || 0, kd = L.F && L.F.kneel || 3, low = P.kneel ? kd : P.sit ? sitLow(P, L.F) : P.low || 0, uy = g[1] + low;
   // the near arm and the weapon about the shoulder (behind the body when seen from behind)
   const arm = () => { if (L.gait) return; const ar = P.ar || [0, 0, 0], F = L.F, px = L.AX + F.pivot[0] + g[0], py = L.AY + F.pivot[1] + uy - up;
     if (P.tool === 'lute' && weapon){ const lx = Math.round(px - 2), ly = Math.round(py + 6); ext(lx - 9, ly - 8, 15, 14);      // a lute held across the body, its neck up to the far shoulder (iq-m5-076)
@@ -408,8 +409,10 @@ function paint(L, view, flip, P, mode, side){
     q.restore(); Mt = BASE; };
   if (L.one) { if (view === 'back') arm();
     if (body) onePaint(L, S, P, flip, q, bb); put(S.off, g[0] + bk[0] + o[0], uy - up + bk[1] + o[1]); if (view !== 'back') arm(); return cut(); }
-  if (view === 'back') arm(); else if (L.slung) offAt();      // (a quiver on the back: the farthest thing there is from the front)
-  if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
+  if (view === 'back') arm(); else if (L.slung && !P.ground) offAt();      // (a quiver on the back: the farthest thing there is from the front)
+  if (P.ground && L.F){ if (view !== 'back') put(OFFP, g[0] - 4, 4);      // sat by the road: what they carry is put down, the shield against the pack, the weapon on the grass
+    if (L.weap){ const F = L.F; q.save(); q.translate(L.AX + 1, L.AY - 3); q.rotate(-Math.PI/2 + .12); q.translate(-L.AX - (F.hand ? F.hand[0] : F.pivot[0]), -L.AY - (F.hand ? F.hand[1] : F.pivot[1])); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; } }
+  else if (P.stow && L.weap && L.F){ const F = L.F, px = L.AX + F.pivot[0], py = L.AY + F.pivot[1]; q.save(); q.translate(-4 + g[0], uy - 3); q.translate(px, py); q.rotate(-.75); q.translate(-px, -py); Mt = q.getTransform(); put(L.weap, 0, 0); q.restore(); Mt = BASE; }      // slung across the back
   // a stool under one sat at their work (iq-m5-155: a loom, a spinning wheel): three legs and a round seat at the hip's
   // height, drawn before the legs so the thighs lie over it
   if (P.stool && body && L.F){ const sx = L.AX + g[0] - 3, sy = legY + sd + 1, fy = L.AY; ext(sx - 1, sy - 1, 9, fy - sy + 2);
@@ -419,6 +422,7 @@ function paint(L, view, flip, P, mode, side){
   const la = R(P.la), lb = R(P.lb), air = P.air ? g[1] : 0;
   if (P.kneel && L.F && L.F.kneel){ put(S.la, g[0] - 3, 0, legY + 8, L.CH); put(S.la, g[0], kd, legY, legY + 4); put(S.lb, g[0] + 4, 0, legY + 5, L.CH); for (let k = 0; k <= 3; k++) put(S.lb, g[0] + k, kd, legY, legY + 2); }      // on one knee (iq-m5-082): the far knee down, its shin back along the ground; the near thigh forward, its shin upright
   else if (P.kneel){ put(S.la, g[0] - 2, 0, L.CH - 5 + 0, L.CH); put(S.la, g[0] - 2, 0, legY + 5, L.CH); put(S.lb, g[0] + 1, 0, legY + 2, L.CH); }
+  else if (P.sit && P.ground){ for (const [p, x, y] of [[S.lb, 4, -4], [S.la, 3, -2]]) for (const k of [0, 2]){ q.save(); q.translate(L.AX + g[0] + x + k, L.AY + y); q.rotate(-Math.PI/2); q.translate(-L.AX, -legY); Mt = q.getTransform(); put(p, 0, 0, legY, L.CH); q.restore(); Mt = BASE; } }      // sat on the ground against a pack (view/travelkit.js): the legs out before them, the toes up
   else if (P.sit){ const n = 3 + Math.round(sd*.7); put(S.la, g[0] + n, 0, legY + 3 + sd, L.CH); put(S.lb, g[0] + n + 1, 0, legY + 3 + sd, L.CH); for (let k = 0; k <= n; k++){ put(S.la, g[0] + k, sd - 1, legY, legY + 2); put(S.lb, g[0] + k + 1, sd - 1, legY, legY + 2); } }      // sat at the hip's height (a bench's seat, src/world/rules.js BODY): thighs forward, shins down to the ground
   else if (low > 0){ put(S.la, g[0] + la[0], la[1], legY + low, L.CH); put(S.lb, g[0] + lb[0], lb[1], legY + low, L.CH); }
   else if (!P.nolegs) for (const [p, l] of [[S.la, la], [S.lb, lb]]){ const top = Math.min(0, g[1]) + air; for (let k = top; k <= 0; k++) put(p, g[0] + l[0], l[1] + (k === 0 ? air : k)); }      // (striding: the legs are drawn apart, view/rig.js legOf)
@@ -428,10 +432,12 @@ function paint(L, view, flip, P, mode, side){
   if (view === 'back') put(S.back, g[0] + bk[0], uy - up + bk[1]);
   if (hd[1] < 0) put(S.head, g[0] + hd[0], uy - up + hd[1] + 1);
   put(S.head, g[0] + hd[0], uy - up + hd[1]);
-  if (view === 'back' || !L.slung) offAt();
+  if (!P.ground && (view === 'back' || !L.slung)) offAt();
   if (view !== 'back') arm();
   return cut();
 }
+/* how far the body comes down sat: to a seat's height, or low onto a pack on the ground */
+const sitLow = (P, F) => P.ground ? 5 : (F && F.sitDrop || 0) - 1;
 /* a monster's body for a pose, bent whole (view/onebody.js) and laid on the frame being painted */
 const ONE = {im: null, px: null, c: null};
 function onePaint(L, S, P, flip, q, bb){ const W = L.CW, H = L.CH; if (!ONE.im || ONE.im.width !== W || ONE.im.height !== H){ ONE.im = new ImageData(W, H); ONE.px = new Uint32Array(ONE.im.data.buffer); } else ONE.px.fill(0);
@@ -757,6 +763,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     if (!P && WALK_HOLD[A.work]){ P = CYCLES[WALK_HOLD[A.work]][0]; pk = A.work; }      // a barmaid's tankard carried walking too; a sack on the shoulder (iq-m5-083)
     if (SD && !(P && (P.kneel || P.sit || P.low || P.air))){ if (!P){ [P, pk] = strideBody(SD, crowd); } else { P = Object.assign({}, P, {nolegs: 1}); if (!P.g) P.g = [0, -SD.at.bob]; pk += '~' + SD.at.bob; } }      // striding: the body as posed, its legs drawn apart by the ground covered (iq-m5-154)
     else if (moving){ const W = cyc(speed > 3.2 && !crowd ? 'run' : 'walk', 6, walkPh); if (!P) P = W; else { P = Object.assign({}, P, {la: W.la, lb: W.lb}); if (!P.g) P.g = W.g; } }
+    if (P && P.sit && L.F && sitsOnPack(e)){ P = Object.assign({}, P, {ground: 1, stow: 1}); pk += 'G'; }
     if (!P) P = cyc('idle', 4, (now*.42 + s.ph/6.3) % 1);
     if (WV && !(ak >= 0 && ak < 1) && !SD && moving && !work) P = {}, pk = 'go';
     if (L.nk && P) P = bigPose(P, L.nk);
@@ -816,7 +823,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
   let one = null; if (FIGSH){ const W = ONE_FIG.why; if (LG) W.walking = (W.walking || 0) + 1; else if (!plainAt(g)) W.scaled = (W.scaled || 0) + 1; else one = onePicture(FIGSH, f, L, ox, oy, sc, g.imageSmoothingEnabled);
     if (one){ g.drawImage(one.c, ox + one.x, oy + one.y); ONE_FIG.laid++; } else g.drawImage(FIGSH[0], FIGSH[1], FIGSH[2]); }
   if (!one) place(g, null); ANIM.drawn++;
-  const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? (F && F.sitDrop || 0) - 1 : P.low || 0;
+  const ar = P.ar || [0, 0, 0], F = L.F, gg = R(P.g), low = P.kneel ? (F && F.kneel || 3) : P.sit ? sitLow(P, F) : P.low || 0;
   return {hold: F && !e.downed ? holdOf(L, P, flip, ox, oy, sc) : null, tint: (q, col) => { const t = tinted(f, L.id + view + flip + (side ? 's' : '') + pk, col, now); if (t) place(q, t, col); }, arm: F ? {rot: ar[0]*fc, dx: (Math.round(ar[1] || 0) + gg[0])*fc*sc, dy: (Math.round(ar[2] || 0) + gg[1] + low - (P.up ? 1 : 0))*sc, px: ox + F.pivot[0]*fc*sc, py: oy + F.pivot[1]*sc} : null,
     gear: gearAt(L, f0 ? P : s.fP || P, f0 ? view : s.fView || view, fc, sc, ox, oy, rot, sq, place, s.fSide),
     pose: pk, view, x: ox, y: oy, rot, body: [gg[0]*fc*sc, (gg[1] + low - (P.up ? 1 : 0))*sc]};      // (body: the torso's offset this frame, its bob in the stride, for what is worn on it: view/travelkit.js, iq-m5-209)
@@ -833,7 +840,7 @@ const groundY = (L, B, sc) => { const G = B.line; return G && G.b ? Math.round((
    shield's back from behind). The weapon arm's turn (arm) was used for every piece before: a shield's glow swung with the
    weapon, and every glow sat above its piece by the sturdier cut's rows */
 function gearAt(L, P, view, fc, sc, ox, oy, rot, sq, place, side){ if (!L.gsh || L.gait || !L.F || !P) return null;
-  const G = L.gsh, F = L.F, g = R(P.g), low = P.kneel ? (F.kneel || 3) : P.sit ? (F.sitDrop || 0) - 1 : P.low || 0, uy = g[1] + low, up = P.up ? 1 : 0, back = view === 'back';
+  const G = L.gsh, F = L.F, g = R(P.g), low = P.kneel ? (F.kneel || 3) : P.sit ? sitLow(P, F) : P.low || 0, uy = g[1] + low, up = P.up ? 1 : 0, back = view === 'back';
   /* behind: the weapon drawn behind the body (seen from behind, or slung across the back): what glows off it is hidden where
      the figure covers it (cover: the frame shown, legs and all, laid as it was, to cut it out of a picture of the glow) */
   return {view, behind: back || !!P.stow, offBehind: L.slung && !back, off: n => side && G.offS && G.offS[n] || back && G.offB && G.offB[n] || n, cover(q){ const op = q.globalCompositeOperation; q.globalCompositeOperation = 'destination-out'; place(q); q.globalCompositeOperation = op; }, at(q, kind){
@@ -897,7 +904,7 @@ function shadowOf(L, flip, layers, now){
    light that comes from a hero comes from what it holds): the far hand (the far arm swings with the pose), the near hand
    and the weapon's tip through the arm's turn, and the middle of the weapon between them */
 function holdOf(L, P, flip, ox, oy, sc){
-  const F = L.F, g = R(P.g), bk = R(P.bk), up = P.up ? 1 : 0, low = P.kneel ? (F.kneel || 3) : P.sit ? (F.sitDrop || 0) - 1 : P.low || 0, uy = g[1] + low;
+  const F = L.F, g = R(P.g), bk = R(P.bk), up = P.up ? 1 : 0, low = P.kneel ? (F.kneel || 3) : P.sit ? sitLow(P, F) : P.low || 0, uy = g[1] + low;
   const scr = (X, Y) => [ox + ((flip ? L.CW - 1 - X : X) - L.AX + .5)*sc, oy + (Y - L.AY)*sc];
   const fh = F.far || [-4.3, -11.4], nh = F.near || [F.pivot[0] + 3, F.pivot[1] + 6];
   const far = scr(L.AX + fh[0] + g[0] + bk[0], L.AY + fh[1] + uy - up + bk[1]);

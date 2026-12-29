@@ -34,6 +34,7 @@ export async function play(o = {}){ const out = [], bad = m => { if (out.length 
     if (JSON.stringify(JSON.parse(JSON.stringify(g.realm.folk))) !== JSON.stringify(g.realm.folk)) bad('what is remembered does not go into a save and back.'); }
   { const g = await guild('veteran'), day = Math.floor(g.clock/1800); delete g.realm.folk; g.ev.log = [{at: 'road', id: 'mud', text: `${g.company.members[0]} helps.`, day: day - 9}]; const c = {party: g.company.members.slice(0, 4), hours: 8, dest: 'town'}; RF.folkOn(g, c); const S = g.realm.folk; if (!S || S.list.length !== 1 || S.list[0].hero !== g.company.members[0]) bad('an older save\'s road log is not read back.'); g.realm.folk.list = []; RF.folkOn(g, c); if (g.realm.folk.list.length) bad('an older save\'s road log is read back twice.'); }
   if (N.again > N.met*.2) bad(`${N.again} of ${N.met} meetings begin as one of the last ${RF.FOLK.keep} did.`);
+  { const { gaitOf } = await imp('view/steady.js'), h = {id: 'h', x: 0, y: 0, team: 0, path: [[1, 1]]}; let w = true; for (let t = 0; t < 40; t++){ if (t < 10) h.x += .05; w = gaitOf(h, t*.05, t < 10); if (t === 9 && !w) bad('a hero walking up is drawn stood still.'); } if (w) bad('a hero who has arrived is drawn walking on the spot, so never sits.'); }
   if (!out.length) out.push(F('info', A, `${N.met} meetings played, the longest ${N.long.toFixed(0)} s.`, AT)); return {out, N}; }
 export const sim = async () => (await play()).out;
 export const canary = async () => (await play({forget: true, quick: true})).out.some(f => /begins as one/.test(f.text));

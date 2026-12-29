@@ -24,9 +24,9 @@ const BEGIN = {
   field: {late: true, go: L => [['spread', 'ahead'], ['come', 0, [3, -11], [1.2, -2.6], 1.9], ...L.with(i => ['come', i, [4.6, -12], [2.6, -3], 1.9]), ['walk', 'mid'], ['turn', 'all', 'npc0'], ['say', 'npc0', L.call], ['there'], ['act', 'npc0', 'wave', 1]]},
   below: {late: true, go: L => [['walk', 'mid'], ['come', 0, [-4, 11], [-.4, 3.2], 1.9], ...L.with(i => ['come', i, [-5.5, 11.5], [1.2, 3.6], 1.8]), ['say', 'npc0', L.call], ['turn', 'all', 'npc0'], ['there']]},
   trees: {late: true, go: L => [['spread', 'ahead'], ['walk', 'mid'], ['come', 0, 'cover', [1.8, -2.2], 1.2], ['wait', .6], ['say', 'other', L.who], ['there'], ...L.with(i => ['come', i, 'cover', [3, -2.6], 1.4]), ['say', 'npc0', L.hail], ['there']]},
-  fire: {props: [['campfire', [1.6, -3.4]]], at: [-1.6, -1.6, 'fire'], pose: 'warmsit', go: L => [['spread', 'round'], ['walk', [0, 0, 'fire']], ['say', 'npc0', L.hail], ['turn', 'all', 'npc0']]},
+  fire: {props: [['campfire', [1.6, -4.8]]], at: [-1.6, -1.6, 'fire'], pose: 'warmsit', go: L => [['spread', 'round'], ['walk', [0, 0, 'fire']], ['say', 'npc0', L.hail], ['turn', 'all', 'npc0']]},
   verge: {at: [2.2, -3], pose: 'eatsit', go: L => [['spread', 'loose'], ['walk', 'mid'], ['say', 'hero', L.seen], ['pose', 0, null], ['go', 'npc0', 'hero']]},
-  resting: {late: true, foot: true, go: L => [['spread', 'loose'], ['walk', [-1, 2.4]], ['pose', 'all', 'sit'], ['wait', 1.6], ['come', 0, L.odd ? [11, 0] : [-11, 0], [.8, .2], 1.4], ...L.with(i => ['come', i, L.odd ? [12.4, 0] : [-12.4, 0], [2.2, .2], 1.4]), ['say', 'other', L.who], ['there'], ['say', 'npc0', L.hail]]},
+  resting: {late: true, foot: true, go: L => [['spread', 'loose'], ['walk', [-1, 3.7]], ['pose', 'all', 'sit'], ['wait', 1.6], ['come', 0, L.odd ? [11, 0] : [-11, 0], [.8, .2], 1.4], ...L.with(i => ['come', i, L.odd ? [12.4, 0] : [-12.4, 0], [2.2, .2], 1.4]), ['say', 'other', L.who], ['there'], ['say', 'npc0', L.hail]]},
   wheel: {cart: true, at: [2.4, -2.8], pose: 'mend', go: L => [['walk', 'mid'], ['say', 'npc0', L.hail], ['pose', 0, null], ['turn', 'npc0', 'hero']]},
   drive: {cart: true, late: true, foot: true, go: L => [['walk', 'mid'], ['come', L.cartI, [-13, -1.2], [-1.6, -2], 1.9], ['come', 0, [-11.6, -1.4], [.4, -2.2], 1.9], ['say', 'npc0', L.call], ['turn', 'all', 'npc0'], ['there']]},
 };
