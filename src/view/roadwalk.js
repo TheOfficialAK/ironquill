@@ -121,8 +121,8 @@ export class RoadWalk {
           for (const m of men){ m.x = m.px = x - dir*m.off; m.y = m.py = this.road(m.x) + (dir < 0 ? 1.15 : -.9) + m.side; m.facing = dir; } this.folk.push({men, dir, sp, k, x}); } } }
     const P = this.playing, M = P && P.sr.scene.phase !== 'leave' && P.S.spots.mid ? P.S.spots.mid[0] : null;      /* (where the meeting is) */
     const HX = this.playing ? this.playing.sr.heroes : this.men;
-    this.folk = this.folk.filter(u => { const hold = M != null && Math.abs(u.x - M) < 9 && (u.x - M)*u.dir < 0; if (!hold) u.x += u.dir*u.sp*PACE*.95*s;      /* (they wait while something is going on in the road ahead of them) */
-      for (const m of u.men){ m.px = m.x; m.py = m.y; const tx = u.x - u.dir*m.off, ty = this.road(tx) + (u.dir < 0 ? 1.15 : -.9) + m.side, dx = tx - m.x, L = Math.abs(dx); m.x = tx; m.y = smooth(m.y, ty, s*3); if (m.cart) m.odo += L; else m.anim.walk += L*1.6; if (L > .002) m.facing = dx >= 0 ? 1 : -1;
+    this.folk = this.folk.filter(u => { const by = M != null && Math.abs(u.x - M) < 5.5, hold = M != null && !by && Math.abs(u.x - M) < 9 && (u.x - M)*u.dir < 0; if (!hold) u.x += u.dir*u.sp*PACE*.95*s;      /* (they wait while something is going on in the road ahead of them; one already come up to it goes round by the verge) */
+      for (const m of u.men){ m.px = m.x; m.py = m.y; const tx = u.x - u.dir*m.off, ty = this.road(tx) + (u.dir < 0 ? 1.15 : -.9)*(by ? 4 : 1) + m.side, dx = tx - m.x, L = Math.abs(dx); m.x = tx; m.y += Math.max(-s*2, Math.min(s*2, (ty - m.y)*Math.min(1, s*3))); if (m.cart) m.odo += L; else m.anim.walk += L*1.6; if (L > .002) m.facing = dx >= 0 ? 1 : -1;
         if (!m.cart && !m.animal && !m.greeted && !hold){ const h = HX.find(q => q.x != null && Math.hypot(q.x - m.x, q.y - m.y) < 2.6); if (h){ m.greeted = true; if (hashSeed(m.id, h.name) % 5 < 2 && !h.act){ m.waveT = 1.1; } } }
         if (m.waveT > 0){ m.waveT -= s; m.anim.work = m.waveT > 0 ? 'wave' : m.work0 || null; } }
       return u.x > X - 26 && u.x < X + 30 && u.x > -4 && u.x < this.R.W + 4; });
