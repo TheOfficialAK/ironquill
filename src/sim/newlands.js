@@ -19,11 +19,12 @@ import { SOUND_NODES, SOUND_ROADS } from './sound.js';
 import { MERES_NODES, MERES_ROADS } from './meres.js';
 
 /* the six, in the order they open. at, r: its heart and reach on the map, more than one where it is long; ground: what the
-   view paints (view/newland.js); go: its going, the same scale as sim/travel.js GOING */
+   view paints (view/newland.js); go: its going, the same scale as sim/travel.js GOING; look: its ways in, to the nearer of
+   which the Steward takes the Company once, unasked, for a first look (sim/company.js landLook) */
 export const LANDS = {
   downs: {name: 'The White Downs', rank: 'E', built: true, at: [[-640, 2880, 900]], go: 1},
   sound: {name: 'The Grey Sound', rank: 'D', built: true, at: [[820, 3780, 1050], [2550, 3560, 900]], go: 1.1},
-  meres: {name: 'The Hundred Meres', rank: 'C', built: true, at: [[-780, 1640, 880]], go: 1.1},
+  meres: {name: 'The Hundred Meres', rank: 'C', built: true, at: [[-780, 1640, 880]], go: 1.1, look: ['boomgate', 'haulover']},
   gorges: {name: 'The Red Gorges', rank: 'B', built: false, at: [[-2230, 2560, 1000]], go: 1.15},
   isles: {name: 'The Sunward Isles', rank: 'A', built: false, at: [[1880, 5180, 900]], go: 1.1},
   steps: {name: 'The Cloudsteps', rank: 'S', built: false, at: [[-1960, 780, 1050]], go: 1.35}

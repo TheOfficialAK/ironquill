@@ -15,7 +15,8 @@ import { FOUNDERS, SETTLE } from './people.js';
 import { keepRan } from './newtalk.js';      // dungeons side by side, for how they talk (456)
 import { injured, postBound } from './hall.js';
 import { gearFor } from './items.js';
-import { powerAt, GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
+import { dayNo, powerAt, GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
+import { LANDS, landOpen } from './newlands.js';
 import { arcSites, mainSites } from './arcs.js';
 import { qdReadyWithCompany as qdWithCompanyReady } from './questdungeons.js';
 import { questSites } from './life.js';
@@ -299,7 +300,7 @@ export const questReach = (g, siteOrId, lv) => { const s = typeof siteOrId === '
   if (lv == null){ const names = companyParty(g).names; if (!names.length) return false; lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length); }
   return siteLevel(g, s) - lv <= 6; };
 const storySite = (g, lv) => qdWithCompanyReady(g).map(q => siteById(q.site)).find(s => questReach(g, s, lv)) || arcSites(g).map(siteById).find(s => questReach(g, s, lv)) || questSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an escort with the Company first)
-export const questSite = (g, lv) => storySite(g, lv) || lootForCompany(g, lv) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
+export const questSite = (g, lv) => lookWork(g) ? null : storySite(g, lv) || lootForCompany(g, lv) || setSites(g).map(siteById).find(s => s && !blocked(g, s) && Math.abs(siteLevel(g, s) - lv) <= 6) || null;      // (an item set's quest last, now and then: sim/sets.js, iq-m5-217)
 /* before going back to an item set's dungeon (Alastair, 24 Dec: "yes try new dungeons"): one near by the Company has never
    been in, at its level and a fair fight, or null. One between two goes at the set (C.setOwed, sim/trip.js), so the hunt for
    it goes on; never ahead of a story, a town quest or an escort (storySite), nor with one of the Company hurt, away or
@@ -385,10 +386,28 @@ function nextFor(g, place, peek, far){
   // a very hard fight wore the Company's gear: a smith close by has it mended sooner than the camp (sim/wear.js smithDetour,
   // iq-m5-069; the user, 2 Nov: "yes"), then on to a contract from there. Decided once, as the contract ends (T.smithGo)
   { const SD = smithNext(g, place); if (SD) return SD; }
+  { const LL = landLook(g, place, peek); if (LL) return LL; }      // a new land nobody of ours has seen
   // else the next contract: a dungeon an open quest wants cleared, work near a forward camp, or one to suit the Company's
   // level near where it is (sim/trip.js says which when it sets out)
   return {place: null, why: 'the next contract to suit its level, near where it is'};
 }
+/* a first look at a new land (sim/newlands.js look): a few days after it opens, with nothing else in hand, the Steward
+   takes the Company to its nearer way in, once, and says why; from there he works it like any other country. Never while
+   it is under the level of the land's work, nor if it has been there by your word already */
+export const LOOK = {after: 3, reach: 48, below: 2};
+/* there on that look with no contract done yet: the next is one there, before a quest calls it back across the map */
+const lookWork = g => { const R = g.realm, W = R.landsLooked, P = W && R.trip && placeById(R.trip.place), id = P && P.land; return id && W[id] && !escortWaiting(g) && !SITES.some(s => s.land === id && beenIn(g, s.id)) ? id : null; };
+/* an ordinary contract near where the Company is, on that look one of the land's own */
+export const pickNear = (g, lv, at, salt, ease) => { const id = lookWork(g); return id && pickContract(g, lv, null, at, salt, s => s.land === id, ease) || pickContract(g, lv, null, at, salt, null, ease); };
+function landLook(g, place, peek){
+  const R = g.realm, been = (g.life || {}).places || {}, N = fixCompany(g).members.filter(n => g.heroes[n]), lv = Math.round(N.reduce((a, n) => a + (g.heroes[n].lv || 1), 0)/Math.max(1, N.length));
+  for (const id in LANDS){ const L = LANDS[id]; if (!L.look || !landOpen(g, id) || (R.landsLooked || {})[id] || dayNo(g) - ((R.landsTold || {})[id] ?? 1e9) < LOOK.after) continue;
+    if (L.look.some(p => (been[p] || {}).visits)) continue;
+    const work = SITES.filter(s => s.land === id && R.sites[s.id] && R.sites[s.id].state === 'charted'); if (!work.length || work.some(s => beenIn(g, s.id)) || lv < Math.min(...work.map(s => s.level)) - LOOK.below) continue;
+    const to = L.look.map(p => [p, legHours(g, pathBetween(place || 'hall', p, g))]).sort((a, b) => a[1] - b[1])[0]; if (!(to[1] <= LOOK.reach)) continue;
+    if (!peek) (R.landsLooked || (R.landsLooked = {}))[id] = 1;
+    return {place: to[0], why: `for a first look at ${L.name.replace(/^The /, 'the ')}: the cloud is off it, and there is work there at the Company's level`, purpose: {k: 'restock'}}; }
+  return null; }
 /* the Steward's detour to a smith from where the Company camps (sim/wear.js smithDetour): the one decided as the
    contract ended (sim/trip.js tripBack: T.smithGo), else one for gear still being mended as it sets out; or null */
 function smithNext(g, place){
@@ -396,7 +415,7 @@ function smithNext(g, place){
   const pick = D => ({place: D.place, why: D.why, smith: D, purpose: {k: 'smith'}});
   if (T.smithGo && T.smithGo.from === place && T.smithGo.at === T.campAt) return pick(T.smithGo);
   const names = (T.party || []).filter(n => g.heroes[n]); if (!names.length || !wornEnough(g, names, g.clock)) return null;      // (cheap first)
-  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = questWait(g, lv, q0) || freshFirst(g, lv, q0, place, pickSalt(T)) || q0 || campWork(g, lv) || pickContract(g, lv, null, placePt(place), pickSalt(T), null, gearEase(g, names));
+  const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length), q0 = questSite(g, lv), s = questWait(g, lv, q0) || freshFirst(g, lv, q0, place, pickSalt(T)) || q0 || campWork(g, lv) || pickNear(g, lv, placePt(place), pickSalt(T), gearEase(g, names));
   const D = smithDetour(g, place, names, s ? s.id : null, {until: T.readyAt, rest: REST_H[(g.charter || {}).care || 'Balanced']*(1 - relicPower(g, 'rest'))});
   return D ? pick(D) : null;
 }
@@ -440,7 +459,7 @@ export function stewardPreview(g){
   const nw = freshFirst(g, lv, q, from, pickSalt(T)); if (nw) return {place: nw.id, name: nw.name, why: `new to the Company, before ${the(q.name)} again`};
   if (q) return {place: q.id, name: q.name, why: 'an open quest needs it cleared'};
   const cw = campWork(g, lv); if (cw) return {place: cw.id, name: cw.name, why: 'work near the forward camp'};
-  const ease = gearEase(g, names), s = pickContract(g, lv, null, placePt(from), pickSalt(T), null, ease); if (!s) return null;
+  const ease = gearEase(g, names), s = pickNear(g, lv, placePt(from), pickSalt(T), ease); if (!s) return null;
   const st = R.sites[s.id] || {}, urgent = g.town && g.town.urgent && g.town.urgent.site === s.id;
   const cl = commLean(g, s), cw2 = cl.c ? ', ' + leanWords(cl.c) : '';      // says so when a commission swayed him (sim/commissions.js)
   return {place: s.id, name: s.name, why: (urgent ? 'the urgent notice on the notice board' : ease && siteLevel(g, s) < lv ? `${EASE_WHY}, at level ${siteLevel(g, s)}` : !st.clears ? `a first clear near the party's level, at level ${siteLevel(g, s)}` : `a good fit for the party's level, at level ${siteLevel(g, s)}`) + cw2};

@@ -66,7 +66,7 @@ It goes quiet when we do. / Tar's always quiet. / No. It stops.
 There's a leaf in this one. Green. / From when? / It doesn't know. It thinks it's summer.
 My teeth won't stop. / Bite on something. / I'm biting on the other teeth.
 You could keep a cake down here. / For how long? / For ever. / You couldn't. I know you. You couldn't keep it till the door.
-They're getting older, going back. / The blocks? / The ones at the front were square. These have been cut by somebody in more of a hurry.
+They're getting older, going back. / The blocks? / The front ones were square. These were cut by somebody in more of a hurry.
 # pl.meres.upturned in.upturned
 You knock first. / On a boat? / That's what they said. / ...Come in. / DON'T answer it!
 It's quite a good roof, a boat. / It's kept them dry. / They were ferry folk. I expect that they missed it.
@@ -74,7 +74,7 @@ This one's been patched. After. / After what? / After he was under it.
 What do you think it's like? Lying there, with the seat over you. / Like being a good way out, and the weather getting up. / That's not so bad. / No. I didn't think so either.
 # pl.meres.elevenlocks in.elevenlocks
 What number's this? / I've not been counting. / It's painted on the gate. / Then why are you asking me?
-Eleven keepers, and one kettle. / How do you know that? / There's a hook for it in every room. Same hook. The same size of ring worn in the wall.
+Eleven keepers, and one kettle. / How do you know that? / There's a hook for it in every room. The same size of ring worn in the wall.
 It's filling. / Who opened it? / It's just gone dawn, that's all. It doesn't need anybody.
 They never saw a boat? / Not one. / All that brass. Look at it. Somebody's polished it, every day, in case.
 # pl.meres.sevenhermits in.sevenhermits
@@ -110,7 +110,7 @@ Grit in my teeth. / It's a whetstone. / I'll have a very sharp tongue. / I'll le
 # pl.meres.standingwood in.standingwood
 That's a nest. / Down here? / It's still got the eggs in it. They're quite all right. They're just waiting.
 There's a path. / For who? / Deer, it looks like. / ...How long has this been under? / Longer than deer.
-The needles fall up. / They don't. / They come off and they go up. I've been watching. It's the prettiest thing, and I'd like to go home.
+The needles fall up. / They don't. / They come off and they go up. It's the prettiest thing, and I'd like to go home.
 You forget it's not air. / I never forget. / I did just then. For a moment there was only the wood.
 # pl.meres.oldraft in.oldraft
 It's moving. / Everything's moving. We're on a raft. / It's moving on purpose.
@@ -131,7 +131,7 @@ It's beautiful work. / It is. / I'd have it in the house. / You'd have it in the
 Those boots weigh more than me. / That's the idea. / You'd have to be very sure. / You'd have to have children, more like.
 There's a bell for "more air". / And that one? / "Pull me up." / And that? / That's not got a label on. The rope's worn right through.
 They hung their coats up. Six hooks. / How many coats? / Oh, don't. Let's just say that they hung their coats up.
-They built it to save the walk. / Up and down? / I've done that with a chair. You put it half way, to be sensible, and that's your evening.
+They built it to save the walk. / Up and down? / I've done that with a chair. You put it half way, and that's your evening.
 # pl.meres.pikeshouse in.pikeshouse
 Is it stealing, if it's a fish's? / He's got the papers. / Has he? / Framed. In the hall. With a seal on it.
 He's had the place done up. / It's nicer than mine. / He's had it eighty years, and he's never had anybody to stay.
@@ -191,5 +191,5 @@ Nobody ever counted a hundred. / Perhaps they did. / And? / And they thought abo
 That's a drum. / It's my heart. / It's not yours. I've got it as well, and we're not that close.
 Every man at his oar. / They were let in. / And then the water was let out behind them. / Somebody stood on the bank and thought of that. Somebody's gran, I bet.
 Don't get in step. / With what? / With THAT. You were walking in time to it.
-Forty ships, and they never got to turn round. / Would you be angry? / I'd be tired. I think that I'd be so tired, and somebody would keep beating the time.
+Forty ships, and they never got to turn round. / Would you be angry? / I'd be so tired, and somebody would keep beating the time.
 `;
