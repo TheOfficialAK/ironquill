@@ -6,7 +6,7 @@
      who comes   chosen as the raid begins and laid into its inputs (inputs.riders), so what is watched, what is replayed and
                  what is settled away from the screen are one fight; a raid whose inputs hold none plays as it always did.
                  Only for a large raid, only those the news reached in time, three parties and a dozen people at most
-     when        nothing here: the fight itself (sim/run.js dawnTick) lights the fire on the gate tower when the line is
+     when        nothing here: the fight itself (sim/run.js dawnTick) lights the fire at the gate when the line is
                  failing, and they ride in from the last inn on the road, the real way at a real pace
    They fight by the rules everybody fights by; no foe is made stronger for them; the Steward never counts on them. */
 import { HOUR, dayNo } from './realm.js';
@@ -86,9 +86,9 @@ export function ridersAfter(g, L, res){ const Z = res.riders; if (!Z) return nul
         rivalSays(g, q, dead.length ? 'rode_dead' : 'rode_hall', {who: dead[0]}, rng(hashSeed('rode', g.realm.seed, q.id, day))); } }
     else { const LF = g.life || {}, rec = (LF.places || {})[p.id]; if (rec) addRegard(rec, RIDERS.thanks.regard); }
     const told = p.kind === 'guild' ? the(p.name) : p.kind === 'town' ? `${n} from ${p.name}` : p.name, T = told[0].toUpperCase() + told.slice(1);
-    feed(g, `${T} saw the fire on the gate tower and rode for the «G».${dead.length ? ` ${dead.join(' and ')} ${dead.length > 1 ? 'are' : 'is'} laid out in the great hall, and the «G» will not forget it.` : ''}`, {good: !dead.length, rival: p.kind === 'guild' ? p.id : undefined, col: p.cols ? p.cols[0] : undefined, riders: true}); }
+    feed(g, `${T} saw the fire at the gate and rode for the «G».${dead.length ? ` ${dead.join(' and ')} ${dead.length > 1 ? 'are' : 'is'} laid out in the great hall, and the «G» will not forget it.` : ''}`, {good: !dead.length, rival: p.kind === 'guild' ? p.id : undefined, col: p.cols ? p.cols[0] : undefined, riders: true}); }
   S.rode = S.rode.slice(-RIDERS.log);
-  if (!out.came.length) feed(g, P.length ? 'The fire was lit on the gate tower, but it was over before anybody could ride.' : 'The fire was lit on the gate tower. Nobody came: the «G» has no friend within a ride of the hall who owes it that much.', {bad: !res.won, riders: true});
+  if (!out.came.length) feed(g, P.length ? 'The fire was lit at the gate, but it was over before anybody could ride.' : 'The fire was lit at the gate. Nobody came: the «G» has no friend within a ride of the hall who owes it that much.', {bad: !res.won, riders: true});
   return out; }
 /* everyone who has ridden for the hall, newest first, for the wall of the great hall and the talk */
 export const rode = g => ((g.realm.riders || {}).rode || []).slice().reverse();

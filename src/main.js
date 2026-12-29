@@ -111,6 +111,7 @@ import { worldDay, postHour } from './sim/changes.js';
 import { roomT } from './sim/wreck.js';
 import { monPrep, monBehind } from './sim/monraid.js';
 import { RAIDROAD, Road, inPicture, lookAhead } from './view/raidroad.js';      // raiders seen the whole way up the road and off down it (28 Dec)
+import { ridersOn, roadLook } from './view/riderroad.js';      // those the guild once helped, riding to a hall about to fall
 import { roadOf } from './view/hallsiege.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidReplays, raidRoad, raidDue } from './sim/vault.js';
 import { warReplay, poss, warPrep, warEdge, WARPREP } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
@@ -586,7 +587,8 @@ function raidView(dt = 0){
   // the camera follows the raiders on whichever level holds most of them (the hall above or the vault level below)
   const zx = raidRun.d.raid.zoneX, all = raidRun.foes.filter(f => f.alive).length ? raidRun.foes.filter(f => f.alive) : raidRun.heroes.filter(h => !h.downed).length ? raidRun.heroes.filter(h => !h.downed) : raidRun.heroes;
   const below = all.filter(e => e.x >= zx), pool = below.length * 2 >= all.length && below.length ? below : all.filter(e => e.x < zx);
-  raidRun.cam = raidHold(pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice(), dt, zx);
+  const RL = !raidRun.raid.away && roadLook(raidRun, raidRun.t);      // (the first of those riding to the hall coming up the road, view/riderroad.js)
+  raidRun.cam = raidHold(RL || (pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice()), dt, zx);
   // never locked to anyone (the user, 11 Nov): a drag looks around freely, a tap on someone follows them (iq-m5-203)
   if (raidCam.follow != null){ const u = raidRun.heroes.concat(raidRun.foes).find(e => e.id === raidCam.follow); if (u && (u.alive !== false || u.hero)) raidCam.free = [u.x, u.y]; else raidCam.follow = null; }
   if (raidCam.free) raidRun.cam = raidCam.free.slice();
@@ -1221,7 +1223,7 @@ function frameBody(now){
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
     if (!rv) rideCam(hud, guild, 'hall', hall, dt);      // a party riding out watched: the camera after it to the gate (view/ridenote.js)
     if (cold){ wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hallView.tagHits = []; }
-    else if (!hid){ const own = hv === rv && rv ? rv.foes : null; if (own) rv.foes = againFoes(rv);      /* (a raid on our hall watched again: its raiders on the road, for the drawing only) */
+    else if (!hid){ const own = hv === rv && rv ? rv.foes : null; if (rv && !rv.raid.away) ridersOn(hv, rv, raidAgain ? raidAgain.E.at + rv.t : guild.clock || 0, inPicture(rv.cam, world.width, world.height));      /* (those who ride to a hall about to fall) */ if (own) rv.foes = againFoes(rv);      /* (a raid on our hall watched again: its raiders on the road, for the drawing only) */
       try { hallView.draw(wg, hv, 1, vt); } finally { if (own) rv.foes = own; } hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footAhead(ui.width, ui.height); hallView.avoid = hud.reserve || null; hallView.drawLabels(ug, k, ui.width); } hud.tagHits = hallView.tagHits;
   } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];

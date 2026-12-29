@@ -1126,7 +1126,8 @@ export class WorldView {
      the screen, or weaves round a pillar, flips that sign from step to step. The view keeps the facing it shows until the
      new one has held for a fifth of a second, or at once for a blow, a fall or a unit seen for the first time; cosmetic
      only (the sim's facing is untouched) */
-  faceOf(e, now){ const M = this._face || (this._face = new WeakMap()); let s = M.get(e);
+  faceOf(e, now){ const HD = this.heads; if (HD && !e.downed && e.x != null && !(e.anim && e.anim.atk > .2)) return HD[0] - e.x - (HD[1] - e.y) >= 0 ? 1 : -1;      /* (a horn on the road: heads turn to it, view/riderroad.js) */
+    const M = this._face || (this._face = new WeakMap()); let s = M.get(e);
     if (!s || now - s.seen > 1 || e.downed || e.anim && e.anim.atk > 0){ s = s || {}; s.f = e.facing || 1; s.pend = null; s.seen = now; M.set(e, s); return s.f; }
     s.seen = now; if (e.facing === s.f){ s.pend = null; return s.f; }
     if (s.pend !== e.facing){ s.pend = e.facing; s.t = now; } else if (now - s.t >= .2){ s.f = e.facing; s.pend = null; }
@@ -1438,6 +1439,7 @@ export class WorldView {
       if (!(d.bridge && d.bridge[i]) && at(c, r) === TILE.SEAL){ const p = PZA.get(i); if (p && p.look === 'water'){ const wetAt = (cc, rr) => cc >= 0 && rr >= 0 && cc < d.W && rr < d.H && !(d.bridge && d.bridge[rr*d.W + cc]) && at(cc, rr) === TILE.SEAL && (PZA.get(rr*d.W + cc) || {}).look === 'water';
         drawDeepWater(g, x, y, now, (c*5 + r*3) % 7, [wetAt(c, r - 1), wetAt(c + 1, r), wetAt(c, r + 1), wetAt(c - 1, r)]); } } }      /* (one body of water: no rim between two cells of it, iq-m5-321) */
     const HELP = {spr, glow, blit, V: this, S};      // what a town's set piece draws with (view/townstage.js)
+    this.heads = run.heads || null;
     if (run.stageGround) for (const f of run.stageGround) f(g, now, HELP);      // a town's happening on the ground: flood water, soot, spilt slates
     // cities: the buildings stand closed (view/buildart.js); each throws a soft shadow to the lower right, away from the light
     const BL = run.buildings || null, hid = d.hide || null;

@@ -4671,7 +4671,7 @@ export function newRaid(o){
    that door, do they come out, one party at a time, the best fitted first (raidDefenders), so a hall is never lost with
    half the guild behind a door, and never crowded round one small wave */
 export const RESERVE = {thin: .5, party: 5, near: 7, run: 1.7};      // the share of the line's health that sends the next party out; how many go; how near a foe comes to the door; their pace on the way
-/* riders at dawn (29 Dec, sim/riders.js): when the line is failing the Steward lights the fire on the gate tower. It is read
+/* riders at dawn (29 Dec, sim/riders.js): when the line is failing the Steward lights the fire at the gate. It is read
    from the fight as anyone on the wall would read it: nobody left at the shelter's door, the line's health down to about a third,
    and those still standing clearly outweighed, health times harm, both sides alike; or everyone down. Whoever is waiting at
    the last inn sees it, sounds a horn and rides, and is at the end of the road when the road has been ridden (p.ride), each
@@ -4682,18 +4682,21 @@ function dawnTick(run, heroes, raiders){ const R = run.raid, W = R.dawn, sum = L
   if (!W.t){ if (run.t < DAWN.from || R.retreat || R.goneT || R.masterDown || !raiders.length || run.heroes.some(h => h.res)) return;
     const own = heroes.filter(h => !h.warden), line = lineOf(run).reduce((a, h) => a + h.maxHp, 0);
     if (own.length && (sum(heroes) > DAWN.thin*line || sideWeight(heroes) > DAWN.weight*sideWeight(raiders))) return;
-    W.t = run.t; run.events.push({type: 'beacon', x: run.d.raid.gate ? run.d.raid.gate.x : run.d.raid.entry[0], y: run.d.raid.gate ? run.d.raid.gate.y : run.d.raid.entry[1]}); logLine(run, 'The hall is failing. The Steward lights the fire on the gate tower and looks down the road.', 'bad');
+    W.t = run.t; run.events.push({type: 'beacon', x: run.d.raid.gate ? run.d.raid.gate.x : run.d.raid.entry[0], y: run.d.raid.gate ? run.d.raid.gate.y : run.d.raid.entry[1]}); logLine(run, 'The hall is failing. The Steward lights the fire at the gate and looks down the road.', 'bad');
     for (const q of W.parties) q.at = W.t + q.p.ride; return; }
-  if (!W.parties.length){ if (!W.said && run.t > W.t + DAWN.empty){ W.said = true; logLine(run, 'The fire burns on the tower. Nobody is coming up the road.', 'bad'); } return; }
+  if (!W.parties.length){ if (!W.said && run.t > W.t + DAWN.empty){ W.said = true; logLine(run, 'The fire burns at the gate. Nobody is coming up the road.', 'bad'); } return; }
   if (!W.on && run.t > W.t + DAWN.horn){ W.on = run.t; run.events.push({type: 'horn', x: run.d.raid.entry[0], y: run.d.raid.entry[1]}); logLine(run, 'A horn, far down the road.', 'gold'); }
   for (const q of W.parties) if (!q.in && run.t >= q.at && !R.goneT) dawnIn(run, q);
   for (const h of run.heroes) if (h.rider){ if (h.downed){ h.downT = h.downT || run.t; } else h.downT = 0; } }
 /* a party is at the end of the road: from here they are in the fight like anybody */
-function dawnIn(run, q){ const R = run.raid, d = run.d, [ex, ey] = d.raid.entry, free = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === T.FLOOR && !d.block[r*d.W + c]; }; q.in = run.t;
+function dawnIn(run, q, look){ const R = run.raid, d = run.d, [ex, ey] = d.raid.entry, free = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === T.FLOOR && !d.block[r*d.W + c]; }; q.in = run.t;
   q.p.heroes.forEach((p, i) => { const h = defenderOf(run, R.dawn.o, p); let x = ex + .5 + (i % 2 ? .9 : -.4), y = ey + .5 - Math.floor(i/2)*1.3; if (!free(x, y)){ x = ex + .5 + (i % 2)*.5; y = ey + .5; } if (!free(x, y)) y = ey - .5;
-    h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.post = 'home'; h.resp = run.t; h.ambush = true; h.fresh = true; h.rider = q.p.key; h.riding = !!q.p.mounted; h.inT = run.t; if (R.hh || R.mon) raidSkills(run, h); if (h.fk) run.formOn = true; run.heroes.push(h); });
-  if (R.alarm == null) R.alarm = run.t; const n = q.p.heroes.length, who = q.p.kind === 'guild' ? `${The(q.p.name)}, ${n} strong` : q.p.kind === 'town' ? `${n} from ${q.p.name}` : q.p.name;
+    h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.post = 'home'; h.resp = run.t; h.ambush = true; h.fresh = true; h.rider = q.p.key; h.riding = !!q.p.mounted; h.inT = run.t; if (R.hh || R.mon) raidSkills(run, h); if (h.fk && !look) run.formOn = true; run.heroes.push(h); });
+  if (look) return; if (R.alarm == null) R.alarm = run.t; const n = q.p.heroes.length, who = q.p.kind === 'guild' ? `${The(q.p.name)}, ${n} strong,` : q.p.kind === 'town' ? `${n} from ${q.p.name}` : q.p.name;
   run.events.push({type: 'ridein', key: q.p.key, x: ex, y: ey}); logLine(run, `${who} ${n > 1 ? 'come' : 'comes'} up the road ${q.p.mounted ? 'at a gallop' : 'at a run'}: ${DAWN_WHY[q.p.why] || DAWN_WHY.held}`, 'gold'); }
+/* how a party looks, for the view to draw it on the road before the raid has it (view/riderroad.js): its people made exactly as
+   dawnIn will make them, on a sheet of their own, so nothing of the raid is touched */
+export function dawnLooks(run, q){ const S = Object.assign(Object.create(run), {nextId: 9e5, events: [], log: [], heroes: [], foes: []}); dawnIn(S, {p: q.p, in: 0}, true); return S.heroes; }
 const DAWN_WHY = {brought: 'the guild brought theirs home once.', held: 'the guild stood with them against the Cult.', lent: 'the guild lent them its own when they asked.', caravan: 'the guild rode their road with them.', fire: 'the guild stood on their firebreak.', boss: 'the guild stood beside them when it was worst.', hunt: 'the guild hunted beside them.', joint: 'the guild went down into the dark with them.', rebuilt: 'the guild raised their homes again.', quest: 'the guild mended what troubled them.', rescued: 'the guild came down into the dark for them.'};
 /* who rode, when, and who did not get up again. Of a guild's own, whoever lay longest with nobody able to reach them, DAWN.dead
    seconds or more, one of theirs in DAWN.lost at the most; a town's people and the one brought out of the dark are carried home hurt */
