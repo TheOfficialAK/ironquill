@@ -356,6 +356,9 @@ export function* modelPix(md){
   if (md.front) for (let i = CW; i < N - 1; i++){ if ((i & 4095) === 4095) yield; const a = id[i]; if (a < 0) continue; const A = S[a];
     if (A.roof){ for (const j of [i + 1, i + CW]){ const b = id[j]; if (b >= 0 && b !== a && S[b].roof && Math.abs(T[j] - T[i]) < .12){ out[i] = pack(112, 118, 132); break; } } continue; }
     for (const j of [i - CW, i - 2*CW]) if (j >= 0 && id[j] >= 0 && S[id[j]].roof && T[j] >= T[i] - .3){ const c = out[i]; out[i] = pack((c & 255)*.72, ((c >> 8) & 255)*.72, ((c >> 16) & 255)*.78); break; } }
+  /* a shaft whose head is lost in the dark (a vast hall's columns): it thins away in steps up its height, never cut across */
+  if (md.lost){ const [a, b] = md.lost; for (let i = 0; i < N; i++){ if ((i & 4095) === 4095) yield; if (id[i] < 0) continue; const z = -((i/CW | 0) + .5 + OY) + T[i]*D[2], k = 1 - (z - a)/(b - a) + (hh(i % CW >> 1, (i/CW | 0) >> 1, 41) - .5)*.09; if (k >= 1) continue;
+    const q = Math.max(0, Math.ceil(k*9)/9), c = out[i], g = .45 + .55*q; out[i] = q <= 0 ? 0 : (pack((c & 255)*g, (c >> 8 & 255)*g, (c >> 16 & 255)*g) & 0xffffff | Math.round(255*q) << 24) >>> 0; } }
   yield;
   // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
   yield; const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if ((i & 32767) === 32767) yield; if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);

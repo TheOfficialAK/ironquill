@@ -86,7 +86,7 @@ export function planPaving(d, fam){ const F = FAM[fam] || CAVES[fam]; if (!PAVE.
   // where flags meet another paving the stones are toothed (paint looks up whose stone a pixel is on)
   const tooth = new Uint8Array(N); for (let i = W + 1; i < N - W - 1; i++) if (kind[i]) for (const j of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1, i + W - 1, i + W + 1]) if (kind[j] && kind[j] !== kind[i] && (kind[j] === FLAG || kind[i] === FLAG)){ tooth[i] = 1; break; }
   const fl = F.raw || ROUGH_WALL.has(fam) ? null : planFaults(d, floor, i => hid(i) || secret.has(d.roomOf[i]), busy);
-  return {fam, F, W, faults: fl && fl.at, rub: fl && fl.rub, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
+  return {fam, F, W, faults: fl && fl.at, rub: fl && fl.rub, tone: `rgb(${[0, 8, 16].map(b => Math.round((((F.raw ? F.r[2] : F.s[0][1]) >>> b) & 255)*.96)).join()})`, kind, run, wear, bd, moz, mozs, tooth, tread: d.tread && d.vast && {t: d.tread, up: d.vast.up}, paint: F.raw ? cavePaint : paint, lip: F.raw ? caveLip : lip}; }
 
 /* where a built floor's walls have given way (world growth 5; the atlas: a breach whose stones still stand in the way, cracked
    masonry beside it, a floor strewn under it): two blocks of a long wall broken, a cracked one either side, by a chasm where
@@ -152,10 +152,20 @@ export function paint(I, i, wc, wr, X, Y){ G = I.pave; const F = G.F, s = I.seed
   // worn pale down the middle of the walk: dust in the joints, the stones rubbed towards one tone
   const w = field(I, G.wear, wc, wr) + (vn(wc*1.7, wr*1.7, s + 518) - .5)*.7; if (w > .35 && !inlaid) col = mix(col, F.dust, w + di*.3 > .7 ? .34 : .17);
   const st = L(F_STAIN) + di*.08; if (st > .76) col = scale(col, st > .82 ? .82 : .9);
+  if (G.tread && G.tread.t[i]) col = step(G.tread, col, i, wc, wr, X, Y, s);
   if (G.rub){ const r = field(I, G.rub, wc, wr); if (r > .06) col = rubble(I, col, r, wc, wr); }
   const e = I.wdist ? field(I, I.wdist, wc, wr) + (vn(wc*2.3, wr*2.3, s + 519) - .5)*.6 : 9; if (e < 1.15){ const k = Math.min(1, Math.round((1.15 - e + di*.25)*5)/5); if (k > 0) col = mix(scale(col, 1 - k*.2), F.wet, k*.42); }      // the wet edge of a pool, drying outward
   if (F.rime){ const g = L(F_NEAR)*.62 + L(F_CORN)*.5 + (vn(wc*1.3, wr*1.3, s + 520) - .5)*.8 + di*.3; if (g > .72) col = mix(col, RIME[g > .9 ? 1 : 0], g > .9 ? .8 : .5); }      // frost creeping in from the walls
   return col; }
+
+/* a long stair (sim/vast.js): a step to every pace. The nosing of the step above catches the light, its riser stands dark
+   under it and throws a little shade on the tread below; the middle is worn hollow by those who climbed it */
+function step(S, col, i, wc, wr, X, Y, s){ const [ux, uy] = S.up, hx = S.t[i], along = ux ? wc : wr, a = along - Math.floor(along), t = (ux || uy) > 0 ? a : 1 - a, side = ux ? wr : wc;
+  if (hx === 3) return scale(col, 1.05);
+  const w = t + (vn(side*2.3, Math.floor(along)*7.7, s + 531) - .5)*.07, n = h2(Math.floor(side*1.6 + Math.floor(along)*.37), Math.floor(along), s + 532);
+  if (w < .1) return scale(col, 1.34 - n*.16);
+  if (w > .74) return scale(col, w > .8 ? .4 + n*.06 : .56);
+  return scale(col, (w > .6 ? .86 : 1.06) + (n - .5)*.1); }
 
 /* the cut face of a pool in a laid floor: its kerb stones, lit at the top, joints down them, dark at the water */
 export function lip(I, t, wc, wr, X, Y){ const S = I.pave.F.s, n = Math.floor((wc - wr)*2.2 + 100), q = (wc - wr)*2.2 + 100 - n, T = S[Math.floor(h2(n, 9, I.seed + 524)*3)];

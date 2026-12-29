@@ -1,0 +1,39 @@
+/* The dark of a vast hall (sim/vast.js; the user, 26 Dec: "think… the mines of moria type of vibe"). The party's light
+   goes only so far: past it the hall is there and unseen. On a vast floor open ground nobody has lit yet is plain dark
+   (view/rockart.js lays its rock only where there is rock), and the lit floor sinks into it over a few paces, so no edge
+   of what has been seen is ever cut along the cells. View only. */
+const TW = 16, TH = 8;
+export const VDARK = {reach: 5.5, rgb: [7, 6, 10]};      // (over how many cells the lit floor sinks into the dark)
+/* open ground of a vast floor the party has not lit */
+export const openDark = (d, exp, i) => !exp[i] && d.tiles[i] !== 0;
+const vn = (x, y) => { const h = (a, b) => { let k = Math.imul(a, 374761393) ^ Math.imul(b, 668265263); k = Math.imul(k ^ k >>> 13, 1274126177); return ((k ^ k >>> 16) >>> 0)/4294967296; }, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; return (h(i, j)*(1 - u) + h(i + 1, j)*u)*(1 - v) + (h(i, j + 1)*(1 - u) + h(i + 1, j + 1)*u)*v; };
+const KEPT = new WeakMap();
+/* how dark each lit cell lies, a texel a cell: made again only as more is lit */
+export function darkMask(d, exp){
+  let n = 0; for (let i = 0; i < exp.length; i++) n += exp[i] ? 1 : 0;
+  let K = KEPT.get(d); if (K && K.n === n) return K.cv;
+  const W = d.W, H = d.H, N = W*H, D = new Float32Array(N).fill(99); let any = false;
+  for (let i = 0; i < N; i++) if (openDark(d, exp, i)){ D[i] = 0; any = true; }
+  if (any) for (const s of [1, -1]) for (let q = 0; q < N; q++){ const i = s > 0 ? q : N - 1 - q, x = i % W, y = (i/W) | 0; let v = D[i]; if (!v) continue;
+    const a = x - s >= 0 && x - s < W, b = y - s >= 0 && y - s < H; if (a) v = Math.min(v, D[i - s] + 1); if (b){ v = Math.min(v, D[i - s*W] + 1); if (a) v = Math.min(v, D[i - s*W - s] + 1.41); if (x + s >= 0 && x + s < W) v = Math.min(v, D[i - s*W + s] + 1.41); } D[i] = v; }
+  const px = K && K.px || new Uint8ClampedArray(N*4), cv = K && K.cv || document.createElement('canvas'); if (!K){ cv.width = W; cv.height = H; }
+  for (let i = 0; i < N; i++){ const q = Math.max(0, Math.min(1, 1 - (D[i] - .5)/(VDARK.reach*(.75 + .5*vn(i % W/3.1, Math.floor(i/W)/3.1))))); px[i*4] = VDARK.rgb[0]; px[i*4 + 1] = VDARK.rgb[1]; px[i*4 + 2] = VDARK.rgb[2]; px[i*4 + 3] = any ? Math.round(255*q*q*(3 - 2*q)) : 0; }
+  cv.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0); KEPT.set(d, {n, cv, px, any}); return cv; }
+/* laid over the lit floor: (ox, oy) is cell (0, 0)'s top corner on the screen */
+export function drawVastDark(g, d, exp, ox, oy){ if (!d.vast) return; const cv = darkMask(d, exp); if (!KEPT.get(d).any) return;
+  g.save(); g.transform(TW, TH, -TW, TH, ox, oy); g.imageSmoothingEnabled = true; g.drawImage(cv, 0, 0); g.restore(); }
+/* the hall's far fires (its braziers nobody has come to yet) seen through the dark as points of light, each with a faint
+   pool on the floor and the columns by it touched down one side: the only sign of how far the hall goes. Shown once the
+   party has set foot in that room */
+export function drawFarFires(g, d, exp, ox, oy, now, W, H){ if (!d.vast) return; darkMask(d, exp); const K = KEPT.get(d);
+  if (K.firesAt !== K.n){ K.firesAt = K.n; const seen = new Set(); for (let i = 0; i < exp.length; i++) if (exp[i] && d.roomOf[i] >= 0) seen.add(d.roomOf[i]);
+    K.fires = d.props.filter(p => p.type === 'f_brazier_stone' && !exp[(p.y | 0)*d.W + (p.x | 0)] && seen.has(d.roomOf[(p.y | 0)*d.W + (p.x | 0)])).map(p => ({c: p.x, r: p.y, near: d.vast.cols.filter(q => Math.hypot(q[0] + 1.5 - p.x, q[1] + 1.5 - p.y) < 9).map(q => [q[0] + 1.5, q[1] + 1.5])})); }
+  const at = (c, r) => [ox + (c - r)*TW, oy + (c + r)*TH];
+  g.save(); for (const f of K.fires){ const [x, y] = at(f.c, f.r); if (x < -160 || y < -140 || x > W + 160 || y > H + 90) continue;
+    const fl = .82 + .18*Math.sin(now*7.3 + f.c*2.1)*Math.sin(now*4.1 + f.r);
+    g.globalCompositeOperation = 'lighter';
+    g.save(); g.translate(x, y); g.scale(1, .5); let gr = g.createRadialGradient(0, 0, 0, 0, 0, 74); gr.addColorStop(0, `rgba(150,84,34,${.26*fl})`); gr.addColorStop(.4, `rgba(96,52,26,${.12*fl})`); gr.addColorStop(1, 'rgba(60,30,18,0)'); g.fillStyle = gr; g.fillRect(-74, -74, 148, 148); g.restore();
+    for (const [c, r] of f.near){ const [cx, cy] = at(c, r), side = x < cx ? -1 : 1, k = 1 - Math.hypot(c - f.c, r - f.r)/9; gr = g.createLinearGradient(0, cy - 74, 0, cy); gr.addColorStop(0, 'rgba(110,64,34,0)'); gr.addColorStop(.78, `rgba(120,70,36,${.3*k*fl})`); gr.addColorStop(1, 'rgba(90,50,30,0)'); g.fillStyle = gr; g.fillRect(Math.round(cx + side*9 - 4), Math.round(cy - 74), 8, 74); g.fillRect(Math.round(cx + side*12 - 1), Math.round(cy - 74), 2, 74); }
+    g.globalCompositeOperation = 'source-over';
+    const h = 5 + Math.round(fl*3), X = Math.round(x), Y = Math.round(y) - 13; for (const [w, q, col] of [[2, 1.5, '#a8481e'], [6, .8, '#a8481e'], [4, .9, '#e07a2c'], [2, .7, '#ffd98a']]) g.fillStyle = col, g.fillRect(X - w/2, Y - Math.round(h*q), w, Math.round(h*q)); g.fillStyle = '#2b2430'; g.fillRect(X - 4, Y, 8, 3); }
+  g.restore(); }

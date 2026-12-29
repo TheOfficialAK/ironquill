@@ -541,9 +541,9 @@ function buildFloor(seed, floor, opts, attempt){
     const cx = Math.floor(rm.cx), cy = Math.floor(rm.cy), N = rm.y, Wc = rm.x, E = rm.x + rm.w - 1, S2 = rm.y + rm.h - 1, corners = [[Wc, N], [E, N], [Wc, S2], [E, S2]];
     switch (rm.set){
       case 'court': {      // the great hall of a truly large floor: two rows of tall columns down its length, its far side raised above a long flight of steps, fires far apart between the columns, what fell from the roof in its corners
-        const along = rm.w >= rm.h; if (VP) for (const c of VP.cols){ let ok = true; for (let dy = 0; dy < c.h; dy++) for (let dx = 0; dx < c.w; dx++) if (at(c.x + dx, c.y + dy) !== T.FLOOR) ok = false; if (ok) bigPut(rm, doors, 'ipillar', c.x, c.y, 'dx_vastcolumn', 0, 0); } else colonnade(rm, doors, 4);
+        const along = rm.w >= rm.h; if (VP) for (const c of VP.cols){ let ok = true; for (let dy = 0; dy < c.h; dy++) for (let dx = 0; dx < c.w; dx++) if (at(c.x + dx, c.y + dy) !== T.FLOOR) ok = false; if (ok) bigPut(rm, doors, 'ipillar', c.x, c.y, 'dx_vastcolumn', 0, 0); VP.cols.forEach((c, i) => { if ((i >> 1) % 2 === i % 2) return; const mx = Math.sign(cx - c.x - 1), my = Math.sign(cy - c.y - 1); tryPut(rm, doors, 'f_brazier_stone', along ? c.x + 1 : c.x + 1 + mx*2, along ? c.y + 1 + my*2 : c.y + 1); }); } else colonnade(rm, doors, 4);
         if (elev) for (let y = N; y < N + Math.max(3, Math.floor(rm.h/4)); y++) for (let x = Wc; x <= E; x++) if (at(x, y) === T.FLOOR && ownCell(rm, x, y)) elev[y*W + x] = 1;
-        for (const off of [2, (along ? rm.h : rm.w) - 3]) for (let a = 4; a <= (along ? rm.w : rm.h) - 5; a += 8) tryPut(rm, doors, 'f_brazier_stone', along ? Wc + a : Wc + off, along ? N + off : N + a);
+        for (const off of [2, (along ? rm.h : rm.w) - 3]) for (let a = 4; a <= (along ? rm.w : rm.h) - 5; a += VP ? 16 : 8) tryPut(rm, doors, 'f_brazier_stone', along ? Wc + a : Wc + off, along ? N + off : N + a);
         for (const [x, y] of corners) if (r.chance(.5)) tryPut(rm, doors, r.chance(.5) ? 'f_rubble_heap' : 'f_pillar_broken', x, y);
         hang(rm, [['ibanner', 3], ['itapestry', 2], ['itorch', 1], ['chains', 1]], .35);
         scatter(rm, [['d_crack', 3], ['d_rubble', 2], ['d_bones', 1]], .06); break; }
@@ -756,7 +756,7 @@ function buildFloor(seed, floor, opts, attempt){
   /* (DUNGEON_GEN 2, the user: "likewise for any floor traps": a trap is laid right across its passage, one plate a cell over
      its width (three at most), so it fills the way and is not a single tile beside an open one; the plates are one trap,
      sim/run.js; the art pass of 11 Dec) */
-  const corr = (x, y) => at(x, y) === T.FLOOR && roomOf[y*W + x] < 0, trapped = new Set();
+  const corr = (x, y) => at(x, y) === T.FLOOR && roomOf[y*W + x] < 0 && !(VP && x >= VP.span.x - 1 && x <= VP.span.x + VP.span.w && y >= VP.span.y - 1 && y <= VP.span.y + VP.span.h), trapped = new Set();
   if ((opts.gen || 1) >= TRAPS.gen) layTraps();
   else for (let k = 0; k < Math.min(corridor.length, 2 + floor); k++){ const [x, y] = corridor[k];
     if (SD < 2){ traps.push({type: 'spikes', x: x + .5, y: y + .5, seen: false, sprung: 0}); continue; }
@@ -784,7 +784,7 @@ function buildFloor(seed, floor, opts, attempt){
     const put = (cells, extra) => { const g0 = grp++; cells.forEach(([cx, cy], j) => { trapped.add(key(cx, cy));
       traps.push(Object.assign({type: 'spikes', x: cx + .5, y: cy + .5, seen: false, sprung: 0}, cells.length > 1 ? {grp: g0, lead: j === 0, gx: cells[0][0], gy: cells[0][1]} : {}, extra || {})); }); laid++; };
     // the halls: a field across the walking line
-    const halls = tr.shuffle(rooms.filter(rm => !rm.set && TRAPS.kinds.includes(rm.type) && Math.min(rm.w, rm.h) >= TRAPS.room.min && rm.w*rm.h >= TRAPS.room.area));
+    const halls = tr.shuffle(rooms.filter(rm => !rm.set && !VP && TRAPS.kinds.includes(rm.type) && Math.min(rm.w, rm.h) >= TRAPS.room.min && rm.w*rm.h >= TRAPS.room.area));
     for (const rm of halls){ if (laid >= Math.floor(N*TRAPS.rooms)) break; if (!tr.chance(TRAPS.roomP)) continue; const F = hallField(rm); if (F) put(F, {field: true}); }
     // the passages: across a choke, wall to wall
     for (const [x, y] of corridor){ if (laid >= N) break; if (trapped.has(key(x, y))) continue; const C = chokeRow(x, y); if (C) put(C); }

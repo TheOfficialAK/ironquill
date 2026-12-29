@@ -82,10 +82,11 @@ function maskFor(d, exp){
     for (let y = MH - 2; y > 0; y--) for (let x = MW - 2; x > 0; x--){ const i = y*MW + x; let v = dist[i]; v = Math.min(v, dist[i + 1] + 1, dist[i + MW] + 1, dist[i + MW + 1] + 1.41, dist[i + MW - 1] + 1.41); dist[i] = v; } }
   const sd = (d.W*31 + d.H*17) | 0, slowA = m && m.slow || Float32Array.from({length: N}, (_, i) => .82 + .18*vn((i % MW)/4, Math.floor(i/MW)/4, sd & 1023, 1)), px = m && m.px || new Uint8ClampedArray(N*4);      // a slow unevenness over the rock (once a floor)
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++){ const i = y*MW + x, dd = dist[i];
-    let a = dd <= 1.5 ? 1 : Math.max(0, 1 - (dd - 1.5)/5.5); a = a*a*(3 - 2*a);
+    let a = dd <= 1.5 ? 1 : Math.max(0, 1 - (dd - 1.5)/(d.vast ? 2.2 : 5.5)); a = a*a*(3 - 2*a);
     const slow = slowA[i];
     let near = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const j = i + dy*MW + dx; if (j >= 0 && j < N && wall[j]) near = Math.max(near, dx || dy ? .5 : 1); }
-    const lit = a*slow*(1 - .42*near);      // a soft shadow where the rock meets the walls
+    const c0 = x - M, r0 = y - M, black = d.vast && c0 >= 0 && r0 >= 0 && c0 < W && r0 < H && !exp[r0*W + c0] && fl(r0*W + c0);      // (a vast hall's floor not lit yet is dark, never rock: view/vastdark.js)
+    const lit = black ? 0 : a*slow*(1 - .42*near);      // a soft shadow where the rock meets the walls
     px[i*4] = 7; px[i*4 + 1] = 6; px[i*4 + 2] = 10; px[i*4 + 3] = Math.round(255*(1 - lit)); }
   let cv = m && m.cv; if (!cv || cv.width !== MW || cv.height !== MH){ cv = document.createElement('canvas'); cv.width = MW; cv.height = MH; }
   cv.getContext('2d').putImageData(new ImageData(px, MW, MH), 0, 0); MASKS.set(d, {n, cv, slow: slowA, px}); const T = globalThis.__IQ_ROCK; if (T){ T.masks = (T.masks || 0) + 1; T.maskMs = (T.maskMs || 0) + performance.now() - t0; } return cv;

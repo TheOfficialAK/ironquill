@@ -34,6 +34,7 @@ export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept
 import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
+import { drawVastDark, drawFarFires } from './vastdark.js';
 import { drawUnseen } from './unseen.js';      // the floor out of the party's sight, softly dimmer (iq-m5-424)
 import { lightShape, lightShapes, tracePath, LIGHTCAST, evenOut, softPool, softShaped, movingLight, blurLight, falloff, shadowBlob, sees } from './lightcast.js';
 import { gearLayers, drawGearFx, itemIcon } from './gearart.js';
@@ -1407,7 +1408,7 @@ export class WorldView {
     if (d.chasms && d.chasms.length){ const look = pitLook(run.where, run.weather);
       for (const ch of d.chasms){ if (!ch.band.concat(ch.bridge).some(i => exp[i])) continue;
         drawChasm(g, d, ch, S, now, look);
-        const p = PZA && PZA.get(ch.bridge[0]), variant = p ? p.variant : 'planks', fallen = ch.bridge.every(i => !d.bridge[i]), unsafe = ch.bridge.some(i => d.tiles[i] === TILE.SEAL);
+        const p = PZA && PZA.get(ch.bridge[0]), variant = p ? p.variant : d.vast ? 'stone' : 'planks', fallen = ch.bridge.every(i => !d.bridge[i]), unsafe = ch.bridge.some(i => d.tiles[i] === TILE.SEAL);
         drawBridgeSpan(g, d, ch, S, 'far', variant, unsafe, fallen, now);
         const k = ch.bridge.reduce((a, i) => Math.max(a, i % d.W + ((i/d.W) | 0)), 0) + 1.15;      // the near rail: before whoever stands beyond it
         nearBridge.push([k, () => drawBridgeSpan(g, d, ch, S, 'near', variant, unsafe, fallen, now)]); } }
@@ -2000,6 +2001,8 @@ export class WorldView {
     if (open && d.cinder) ashAir(g, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(occ && occ[r*d.W + c]), S, now, W, H, (px, py) => skyIndoor(px, py, ox, oy, inside));      // the Cinder Reach's ash on the air (iq-m5-085)
     gmark('glows');
     if (!misty) unseen();
+    drawVastDark(g, d, exp, ox, oy);
+    drawFarFires(g, d, exp, ox, oy, now, W, H);
     drawRedRift(g, run, d, vis, isFloor, S, now, W, H);      // a Red Rift: the red air, the floor's fissures and the swollen foes' haze, after the light (view/redrift.js)
 
     // ---------------- emissive on top

@@ -10,12 +10,14 @@
    hero walks right up to always answers. A hall's host keeps its own count (sim/harder.js) */
 export function troopWaits(run, f, near){
   if (!run.d.vast || f.hostW != null || near === 99 && f.boss) return false;
-  if (run.vastT !== run.tick){ run.vastT = run.tick; run.vastUp = 0; for (const o of run.foes) if (o.alive && o.aware) run.vastUp++; }
-  if (run.vastUp >= VAST.up + (near < VAST.reach ? VAST.press : 0)){ f.still = 'at its post, the troop before it still fighting'; f.stillT = run.t; return true; }
+  if (run.vastT !== run.tick){ run.vastT = run.tick; run.vastUp = 0; for (const o of run.foes) if (o.alive && o.aware) run.vastUp++;
+    /* a fight once full stays the one fight till it thins, and those left standing get a moment before the next */
+    if (run.vastUp >= VAST.up) run.vastFull = true; else if (run.vastFull && run.vastUp <= VAST.line){ run.vastFull = false; run.vastCalm = run.t + VAST.calm; } }
+  if (near < VAST.reach ? run.vastUp >= VAST.up + VAST.press : run.vastFull || run.vastUp >= VAST.up || run.t < (run.vastCalm || 0)){ f.still = 'at its post, the troop before it still fighting'; f.stillT = run.t; return true; }
   run.vastUp++; return false; }
 /* how many are up who are not of the host: its first rank lets the party finish with them before it comes on */
 export const strays = run => { let n = 0; for (const o of run.foes) if (o.alive && o.aware && o.hostW == null) n++; return n; };
-export const VAST = {up: 12, reach: 3.2, press: 5, line: 3, most: 24, gen: 8, see: 14, file: 16, host: 56, rows: 7, margin: 4, tread: 3,
+export const VAST = {up: 12, reach: 3.2, press: 5, line: 3, calm: 10, gap: 7, most: 20, gen: 8, see: 14, file: 14, host: 56, rows: 7, margin: 4, tread: 3,
   hall: {step: 8, col: 3, aisle: [7, 30]},      // (see: cells of the hall known round a hero) the columns: how far apart down the hall, how thick, and how far in from each long side
   stairW: 10, bridge: 3};
 /* which floor of a contract is laid vast: the middle one, once, of a dungeon marked for it */
