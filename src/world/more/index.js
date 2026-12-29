@@ -29,7 +29,8 @@ import { TOWNB } from './townb.js';
 import { TOWER } from './tower.js';
 import { PLACES_MORE } from './places.js';
 import { BOARD } from './board.js';
+import { KARN } from './karn.js';
 
 export const MORE = {};
-for (const T of [HALL, TOWN, TOWNB, CAMP, DUN, TOWER, FIELD, PLACES_MORE, BOARD]) for (const [id, e] of Object.entries(T)){ if (MORE[id]) throw new Error('more: ' + id + ' twice'); MORE[id] = e; }
+for (const T of [HALL, TOWN, TOWNB, CAMP, DUN, TOWER, FIELD, PLACES_MORE, BOARD, KARN]) for (const [id, e] of Object.entries(T)){ if (MORE[id]) throw new Error('more: ' + id + ' twice'); MORE[id] = e; }
 export const MORE_IDS = Object.keys(MORE);

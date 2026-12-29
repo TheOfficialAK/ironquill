@@ -9,4 +9,5 @@ import { townbModels } from './townb.js';
 import { towerModels } from './tower.js';
 import { placesModels } from './places.js';
 import { boardModels } from './board.js';
-export function moreProps(MODELS, MAT, P){ for (const f of [hallModels, townModels, townbModels, campModels, dunModels, towerModels, fieldModels, placesModels, boardModels]) f(MODELS, MAT, P); return true; }
+import { karnModels } from './karn.js';
+export function moreProps(MODELS, MAT, P){ for (const f of [hallModels, townModels, townbModels, campModels, dunModels, towerModels, fieldModels, placesModels, boardModels, karnModels]) f(MODELS, MAT, P); return true; }
