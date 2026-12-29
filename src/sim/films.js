@@ -30,7 +30,7 @@ import { addRegard } from './places.js';
 import { nearestPlace } from './beasts.js';
 
 export const FILM = {wait: [3, 26], bend: 1.7, first: [4, 14], place: 60, again: 24, keep: 24, p: .62, minGrade: 2};
-export const WATER = {dais: .5, deep: 1, slope: .72, start: .02, top: 1.3, still: .62, pace: .56, floor: .46, swim: .74, hurry: .34, brisk: 1.18, flee: .5, sweep: .86, hold: 16, surge: .12, surgeT: 5, drain: 46, base: 95, walk: 2.6, each: 3.4, out: .3};
+export const WATER = {dais: .28, deep: 1, slope: .54, start: .02, top: 1.3, still: .62, pace: .56, floor: .46, swim: .74, hurry: .34, brisk: 1.18, flee: .5, sweep: .86, hold: 16, surge: .12, surgeT: 5, drain: 46, base: 95, walk: 2.6, each: 3.4, out: .3};
 /* what the place keeps afterwards, in days: pools standing, the wet line and silt, then nothing */
 export const MARK = {pools: 5, silt: 24, gone: 48};
 const dayOf = g => Math.floor((g.clock || 0)/1800) + 1;
@@ -145,7 +145,7 @@ export function filmTick(run, heroes, fighting, A){
 }
 /* the lamps the water reaches, one after another: a brazier at its bowl, candles at their foot, a wall's torch by the spray
    once the room is waist deep, each at a moment of its own */
-const LAMP = {candle: .2, lamp: .3, torch: .56};
+const LAMP = {candle: .2, lamp: .3, torch: .34};
 function douse(run, F){ const d = run.d, out = F.doused || (F.doused = []), hit = (x, y, need, id) => depthAt(run, x, y) > need + (hashSeed(run.seed, id, 'lamp') % 100)/100*.3;
   const put = (x, y, z) => { out.push({x, y, z, t: run.t}); if (out.length > 24) out.shift(); run.events.push({type: 'film', k: 'water', ph: 'douse', x, y}); };
   for (const p of d.props) if (p.light && !p.off && p.light !== 'day' && hit(p.x, p.y, LAMP[p.light] || .5, 'p' + p.id)){ p.off = true; put(p.x, p.y, 14); }
@@ -168,8 +168,8 @@ export const filmSaid = (g, k, how) => { const L = ((g.realm && g.realm.films) |
 
 /* the dungeon's card (view/dungeoncard.js), only once it is happening: never a word before */
 export function filmLines(run){ const F = run.flm; if (!F || F.k !== 'water' || F.floor !== run.floorIdx || F.t0 == null) return []; const L = waterLevel(run), out = [], q = run.quest && run.quest.film ? run.quest : null;
-  const deep = L > .92 ? 'chest deep' : L > .55 ? 'waist deep' : L > .25 ? 'over their boots' : 'at the floor';
-  out.push({text: F.ph === 'done' ? 'Out of the water' : F.fall != null ? `The water is going down: ${deep} in the low rooms` : F.end === 'still' && run.t - F.t0 >= F.rise ? `The water has stopped: ${deep} in the low rooms` : `The water is rising: ${deep} in the low rooms`, col: F.fall != null || F.ph === 'done' ? 'dim' : 'red', tip: 'filmWater'});
+  const at = Math.max(0, ...(run.heroes || []).filter(h => h.alive !== false).map(h => depthAt(run, h.x, h.y))), deep = at > .74 ? 'chest deep where they stand' : at > .48 ? 'waist deep where they stand' : at > .22 ? 'knee deep where they stand' : at > .05 ? 'over their boots' : L > .3 ? 'the low rooms are under it' : 'not up to them yet';      /* (what the picture shows: the depth round them, never a room off the screen) */
+  out.push({text: F.ph === 'done' ? 'Out of the water' : F.fall != null ? `The water is going down: ${deep}` : F.end === 'still' && run.t - F.t0 >= F.rise ? `The water has stopped: ${deep}` : `The water is rising: ${deep}`, col: F.fall != null || F.ph === 'done' ? 'dim' : 'red', tip: 'filmWater'});
   if (F.ph === 'out' && F.fall == null) out.push({text: 'The master is down: now to get out', col: 'gold', tip: 'filmWater'});
   if (q) out.push({text: `${q.npc.name}, ${q.npc.role}: ${F.swept ? 'swept away' : run.qd && run.qd.freed ? 'with them' : run.qd && run.qd.missed ? 'not reached' : 'trapped down here'}`, col: F.swept ? 'red' : 'gold', tip: 'filmTrapped'});
   return out; }
