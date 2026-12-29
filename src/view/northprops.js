@@ -172,7 +172,8 @@ export function northProps(MODELS, MAT, P){
       s.push(cone(1, 1, .92, .1, 0, 42, m, {cut: [box(.82, 1.6, 0, 1.18, 2.2, 15, m)]}));      // the cover with its door flap open on the front
       s.push(box(.84, 1.5, 0, 1.16, 1.84, 14, 'soot', {noLine: true}));
       for (let k = 0; k < 6; k++){ const a = k/6*Math.PI*2 + .3; s.push(rod([1 + Math.cos(a)*.1, 1 + Math.sin(a)*.1, 38], [1 + Math.cos(a)*.24, 1 + Math.sin(a)*.24, 52], .6, 'wood', {noLine: true})); }
-      for (let k = 0; k < 3; k++){ const z = 8 + k*11; s.push(cone(1, 1, .92 - z/46*.82 + .01, .92 - (z + 1)/46*.82 + .01, z, z + 1, 'tarwood', {noLine: true})); }      // the lacings round it
+      for (let k = 0; k < 9; k++){ const a = k/9*Math.PI*2 + .5 + (k % 3)*.09, h = 41, p = z => { const r = .93 - z/42*.82; return [1 + Math.cos(a)*r, 1 + Math.sin(a)*r, z]; }; s.push(rod(p(0), p(h), .55, k % 3 ? 'tarwood' : 'wood', {noLine: true})); }      // the poles laid over the hides to hold them down
+      for (const [a, z, l] of [[.2, 9, .5], [1.35, 20, .42], [2.1, 12, .4], [5.9, 24, .4], [.75, 30, .3]]){ const p = (q, y) => { const r = .935 - y/42*.82; return [1 + Math.cos(q)*r, 1 + Math.sin(q)*r, y]; }; s.push(rod(p(a, z), p(a + l, z + 1.5), .4, 'soot', {noLine: true})); }      // where one hide is stitched to the next
       return {w: 2, h: 2, solids: s, chim: [[1, 1, 46, 1]]}; },
     snowwall: (v) => { const s = [];
       for (let c = 0; c < 3; c++) for (let i = 0; i < 5 - c; i++){ const x = .25 + i*.38 + c*.19, y = .55 - Math.sin((x/2)*Math.PI)*.25; s.push(box(x - .18, y - .14, c*6, x + .18, y + .14, c*6 + 5.6, 'rimesnow')); }

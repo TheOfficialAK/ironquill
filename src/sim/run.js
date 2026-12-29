@@ -5387,12 +5387,13 @@ function closeBeats(S, bk, beats){
 const pickWay = (W, bk) => W && (W[bk] || W.any), groupsOf = (H, n) => Array.from({length: n}, (_, k) => H.filter((h, i) => i % n === k));
 /* the Company splits up (['split', [spot, pose], [spot, pose], ..., seconds]): each group to its own place and to work there
    as it comes, whoever is there first; over when the last has had its seconds (a sight's own scene, sim/sightscenes.js) */
+const KEPT_ON = new Set(['talk', 'line', 'say', 'fx', 'npc', 'busy', 'wait']);      // (beats that leave a kept pose alone)
 function splitBeat(run, S, b){ const P = b.filter(Array.isArray), secs = b.find(q => typeof q === 'number') || 2.4; S.walkT = (S.walkT || 0) + DT; let all = true;
   for (const [k, H] of groupsOf(standing(run), P.length).entries()){ const [spot, pose] = P[k], p = sceneSpot(run, spot), pts = S.splitPts && S.splitPts[k] || ((S.splitPts || (S.splitPts = []))[k] = H.map((h, i) => standAt(run, p, i + 1, S.splitTaken || (S.splitTaken = run.npcs.filter(w => w.alive).map(w => w.goal || [w.x, w.y])))));
     H.forEach((h, i) => { const q = pts[i] || p; if (Math.hypot(q[0] - h.x, q[1] - h.y) > .3 && !(h.anim.work && h.splitAt === S.bi) && S.walkT < 14){ all = false; h.anim.work = 0; moveToward(run, h, q[0], q[1], CLASSES[h.cls].speed*WALK*carryK(h), {near: .2}); return; }
       if (h.splitAt !== S.bi){ h.splitAt = S.bi; const dx = p[0] - h.x - (p[1] - h.y); if (Math.abs(dx) > .1) h.facing = dx > 0 ? 1 : -1; } h.anim.work = pose || 0; }); }
   if (!all) return false; S.splitT = (S.splitT || 0) + DT; if (S.splitT < secs) return false;
-  S.splitT = S.walkT = 0; S.splitPts = S.splitTaken = null; for (const h of run.heroes) h.anim.work = 0; return true; }
+  S.splitT = S.walkT = 0; S.splitPts = S.splitTaken = null; S.keep = b.includes('keep'); if (!S.keep) for (const h of run.heroes) h.anim.work = 0; return true; }      // ('keep': they stay as they are through the talk that follows)
 /* a foe who knelt gets up again (the Company went down after all) */
 function z_up(f){ f.yielded = false; f.bound = false; f.anim.work = 0; }
 /* how the Company comes to a road scene by coach (iq-m5-196): the coach stands where the road comes in; each climbs down
@@ -5900,7 +5901,7 @@ function sceneCore(run){
   for (const b of run.bubbles) b.t -= DT; run.bubbles = run.bubbles.filter(b => b.t > 0);
   const S = run.scene; if (run.result) return;
   if (S.endT > 0){ S.endT -= DT; if (S.endT <= 0) finishScene(run); return; }
-  for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act' && S.beats[S.bi][0] !== 'split') h.anim.work = 0; }
+  for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act' && S.beats[S.bi][0] !== 'split' && !(S.keep && KEPT_ON.has(S.beats[S.bi][0]))) h.anim.work = 0; }
   for (const e of [...run.npcs, ...run.foes]) if (e.anim.work && !e.yielded && S.wait <= 0 && S.phase === 'beats' && !(S.beats[S.bi] && S.beats[S.bi][0] === 'act')) e.anim.work = 0;      // (the people of the scene stop waving once the beat is over)
   for (const e of [...run.npcs, ...run.foes]) if (e.busy) e.anim.work = e.alive && !e.downed && !e.goal && !e.aware && S.phase !== 'fight' ? e.busy : 0;      // (and those with something to do go on doing it, whoever is looking)
   if (S.phase === 'beats'){ beatStep(run); if (!(S.beats[S.bi] && ['walk', 'ferry', 'bell', 'fetch'].includes(S.beats[S.bi][0]))) nudgeStep(run); }

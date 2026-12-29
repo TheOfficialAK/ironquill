@@ -1290,6 +1290,15 @@ const SIGHT_ART = {
       const ribs = art(26, 18, g => { for (let i = 0; i < 5; i++){ const x = 3 + i*4.4, h = 12 - Math.abs(i - 1.6)*2; g.strokeStyle = '#8d8672'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 1, 17); g.quadraticCurveTo(x - 2, 17 - h*.6, x + 3, 17 - h); g.stroke(); g.strokeStyle = '#ece4cc'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, 17); g.quadraticCurveTo(x - 3, 17 - h*.6, x + 2, 17 - h); g.stroke(); } });
       const tail = art(22, 16, g => { g.fillStyle = '#222c38'; g.beginPath(); g.moveTo(9, 15); g.quadraticCurveTo(10, 9, 1, 3); g.quadraticCurveTo(7, 2, 11, 6); g.quadraticCurveTo(15, 2, 21, 3); g.quadraticCurveTo(12, 9, 13, 15); g.fill(); g.fillStyle = '#6f8494'; g.fillRect(3, 3, 5, 1); g.fillRect(14, 3, 4, 1); g.fillStyle = '#e6f1f2'; g.fillRect(6, 14, 10, 1); g.fillRect(4, 15, 13, 1); });
       put(ribs, -3, 7, {d: 1}); put(tail, 11, 0, {d: 3}); put(tree(1, 0, v + 3), -13, -4, {d: -4}); meta.flag = [-3, 7, 14]; }); },
+  /* the Whitecrown Pools: a white hillside in broad steps with the blue lying flat in each, and the pools at its foot */
+  terraces({v}){ const E = 20;
+    return siteScene(E, ({put, ground, light, meta}) => {
+      ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#8a948e', .9); sprinkle(g, Q, 5, E - 1, 80, ['#dfe6e8', '#b8c2c0', '#6f7c70'], v); ellipseQ(g, Q, 1, 1, 13, '#dfe2de', .95); sprinkle(g, Q, 3, 14, 40, ['#f4f4ee', '#c4c8c6', '#d8b984'], v + 2);
+        for (const [x, y, R] of [[12, 8, 2.8], [6, 14, 2]]){ ellipseQ(g, Q, x, y, R, '#d6d6c4', 1); ellipseQ(g, Q, x, y, R*.8, '#8fc4b8', 1); ellipseQ(g, Q, x, y, R*.62, '#3f9cb4', 1); ellipseQ(g, Q, x, y, R*.34, '#23608e', 1); } });
+      /* broad white steps down a hillside, the blue lying flat in each and a warm streak under a lip here and there */
+      const W = [[128, 138, 152], [178, 184, 192], [222, 222, 214], [250, 248, 240]], O = [[134, 100, 66], [180, 140, 92], [218, 186, 132], [240, 222, 184]], edge = (x, y) => (x + y)*.5 + 2.2*Math.sin((x - y)*.34 + v) + 1.1*Math.sin((x - y)*.83 + v*2);
+      const hill = relief(`sgp${v}`, 15, 15, 17, (x, y) => { const w = Math.abs(x - y) + Math.max(0, x + y - 16)*.8 + 1.6*Math.sin((x + y)*.5 + v), t = 10 - edge(x, y); if (w > 21 || t <= 0) return 0; return Math.min(15, Math.ceil(t/4.2)*3.2); }, (x, y, z, lt) => { const t = (10 - edge(x, y))/4.2, f = t - Math.floor(t), side = Math.abs(x - y); return f > .16 && f < .86 && side < 17 && lt > .5 && Math.sin((x - y)*.42 + Math.floor(t)*2.4 + v) > -.62 ? (f > .62 ? [64, 150, 184] : f > .3 ? [104, 188, 204] : [186, 226, 226]) : toneOf(hh(Math.round(x - y), v + Math.floor(t)) > .8 ? O : W, lt, x, y, .2); });
+      put(hill, -3, -3, {d: -5}); put(tree(1, 0, v + 3), -14, 11, {d: 1}); light(5, 4, 5, 7, '190,232,236', 'glow'); meta.flag = [-5, -5, 18]; }); },
   slaggiant({v}){ const R = 15, E = R + 6, H = 7, GH = 20;
     return siteScene(E, ({put, ground, light, meta}) => {
       ground((g, Q) => { ellipseQ(g, Q, 0, 0, E - 1, '#4a4642', .85); sprinkle(g, Q, R - 2, E - 1, 60, ['#2e2a28', '#5e5750', '#3a4a5a'], v); pathTo(g, Q, R*.4, R*.5, E - 2, E - 2, 1.6, '#5a5048'); });

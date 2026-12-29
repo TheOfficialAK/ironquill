@@ -235,7 +235,7 @@ export function drawLasting(g, run, S, now){
   g.save(); g.globalCompositeOperation = 'lighter';
   // the new callings' standing marks (iq-m5-066): a paladin's aura in a fight (a soft gold ring round him, as far as it
   // reaches), a berserker's rage (embers rising off her and a red glow, both growing with it), a berserker in the air
-  for (const h of run.heroes){ if (!h.alive || h.downed) continue; const [x, y] = S(h.x, h.y);
+  for (const h of run.heroes){ if (!h.alive || h.downed) continue; const [x, y0] = S(h.x, h.y), y = y0 - (h.heave || 0);
     if (h.cls === 'paladin' && run.inFight){ const r = 3.5*32*.5, p = .5 + .5*Math.sin(now*2 + h.id); g.strokeStyle = rgba('255,226,140', .22 + .1*p); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.stroke();
       for (let i = 0; i < 6; i++){ const a = now*.6 + i/6*TAU; g.fillStyle = rgba('255,240,190', .35 + .25*p); g.fillRect(Math.round(x + Math.cos(a)*r), Math.round(y + Math.sin(a)*r*.5) - 1, 1, 2); } }
     if (h.rage > .5){ const q = Math.min(1, h.rage/10); glowAt(g, x, y - 16, 10 + 12*q, '214,58,40', .18 + .3*q);
@@ -273,7 +273,7 @@ export function drawLasting(g, run, S, now){
     if (f.tomb){ const k = Math.max(0, Math.min(1, (f.tomb.at - run.t)/4)); g.fillStyle = `rgba(168,224,255,${(.22 + .2*k).toFixed(2)})`; g.beginPath(); g.moveTo(x - 11, y + 1); g.lineTo(x - 12, y - 30); g.lineTo(x - 3, y - 38); g.lineTo(x + 10, y - 33); g.lineTo(x + 12, y + 1); g.closePath(); g.fill();
       g.strokeStyle = 'rgba(220,240,255,.85)'; g.lineWidth = 1; g.stroke(); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(Math.round(x - 9), Math.round(y - 30), 2, 22); if ((now*2) % 3 < .2){ g.fillStyle = '#fff'; g.fillRect(Math.round(x + 6), Math.round(y - 30), 1, 3); g.fillRect(Math.round(x + 5), Math.round(y - 29), 3, 1); } }
     else if (f.stunT > run.t && run.t - (f.stunFxT || 0) > 0){ for (let i = 0; i < 3; i++){ const a = now*5 + i/3*TAU; g.fillStyle = 'rgba(255,240,170,.9)'; g.fillRect(Math.round(x + Math.cos(a)*7), Math.round(y - 40 + Math.sin(a)*2), 2, 2); } } }
-  for (const h of run.heroes){ if (!h.alive || h.downed) continue; const [x, y] = S(h.x, h.y), F = fight && h.form && h.form.until > run.t ? h.form : null;
+  for (const h of run.heroes){ if (!h.alive || h.downed) continue; const [x, y0] = S(h.x, h.y), y = y0 - (h.heave || 0), F = fight && h.form && h.form.until > run.t ? h.form : null;
     if (F){ const A = SKILL_ANIM[F.id] || ['', '255,220,140', '255,255,255'];
       if (F.pulse === 'slam'){ glowAt(g, x, y - 22, 34, A[1], .35); const k = (now*1.0) % 1; g.strokeStyle = rgba(A[1], (1 - k)*.6); g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 10 + k*50, (10 + k*50)*.5, 0, 0, TAU); g.stroke();
         for (let i = 0; i < 4; i++){ const q = (now*.8 + i/4) % 1; g.fillStyle = rgba(A[2], 1 - q); g.fillRect(Math.round(x - 12 + i*8), Math.round(y - 6 - q*40), 1, 2); } }

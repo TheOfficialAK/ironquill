@@ -7,6 +7,7 @@
    view only draws it. d.sight is what the view plays there (view/sightview.js): never read by the sim. */
 import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
+import { hillAt, waterAt, DEEPS, beckAt, vn } from './whitehill.js';
 import { lightSpec, lightOf, faced } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
 
@@ -280,6 +281,20 @@ function eyreforce(seed){
   s.cover = [s.bank.slice(), s.west.slice(), s.lip.slice(), s.lipW.slice()];
   return G.done({spots: s, terrain: 'hills', region: 'fells', crossing: null, bg: null, sight: {k: 'force', cam: uv(31.4, 0)}}); }
 
+/* THE WHITECROWN POOLS: the place is the hillside. White steps come down across the whole of it, each brimming into the
+   next (whitehill.js has its shape); the lowest big pool is the one people bathe in, and the herders camp below on the warm soil. */
+function whitepools(seed){
+  const G = open(seed, 'whitepools', SFK.grass), {r, tiles, fk, used, block, set, PL, keepAt} = G, s = {}, spot = (k, u, v, R) => { s[k] = uv(u, v); keepAt(s[k], R); };
+  each(G, (x, y, u, v, i) => { const h = hillAt(u, v), w = waterAt(u, v), white = Math.abs(v) < 8 && u < 41; if (white && (u < 36.2 - .16*Math.max(0, Math.abs(v) - 4) && Math.abs(v) < 6.8 || w > DEEPS && h.P)){ used[i] = 1; block[i] = 1; } else if (!h.P && w > .12){ tiles[i] = T.WATER; used[i] = 1; } });
+  spot('rimS', 39.85, 2.2); spot('rimN', 37.25, 2.15); spot('camp', 47.4, 2.6); spot('campW', 47.6, 1); spot('n', 37.9, 2); spot('nw', 37.4, 1.3); spot('ne', 37.1, 4.7); spot('w', 39.1, .05); spot('e', 37.7, 5.4); spot('sw', 39, 1.3); spot('se', 39.2, 3); spot('s', 38.9, 2.4); spot('in5', 38, .4); spot('in6', 38.8, 2.45); spot('drain', 38.6, 2.6, 0); spot('sluice', 37.7, -.3, 0); spot('slabE', 37.9, .35); spot('slabW', 38.2, -1.4);
+  spot('trail', 36.6, 8.4); spot('trailW', 37, -8); spot('look', 41.2, -6); spot('fire', 46.4, 1.9, 0); spot('lie', 46.6, 3.4); s.start = s.camp.slice(); s.end = s.trailW.slice(); spot('south', 49, -.6); s.north = s.trail.slice(); s.west = s.look.slice(); s.east = s.trail.slice(); s.mid = s.s.slice(); s.set = s.n.slice();
+  for (let u = 39.4; u < 50; u += .4) for (const v of [2.4, 3.2]) keepAt(uv(u, v), 0); for (let q = 0; q <= 1; q += .06){ keepAt(uv(36.6 + 1.8*q, 8.4 - 2.7*q), 0); keepAt(uv(37 + 3*q, -8 + 9.2*q), 0); }
+  for (const [t, u, v, f] of [['firepit', 46.4, 1.9], ['lavvu', 48.2, 5], ['sledge', 48.9, 3.3, 1], ['logseat', 47.9, 1.2], ['fx_boulders', 40.8, 9.2], ['fx_outcrop', 33.6, -10.2], ['fx_boulders', 46.6, -6.6], ['f_rock_moss', 42.4, 8.2], ['f_birch', 38, 10], ['f_birch', 45, -8.8], ['f_birch', 31, -10.4]]) set(t, u, v, f || 0, {}, 18);
+  for (let u = 43.4; u < 55; u += .4){ const [v, w] = beckAt(u); for (const e of [-w - .4, 0, w + .4]) keepAt(uv(u, v + e), 0); }
+  each(G, (x, y, u, v, i) => { const q = r(), R = Math.hypot((u - 39.5)/1.2, v); if (R > 15 || !G.clear(i) || q >= .045 && vn(v*.55 + 3, u*.6 + 11) < .46 || u < 47 && Math.abs(v) < 6.6 || u < 32 && Math.abs(v) < 9) return; if (q < .045) PL.put(r.pick(['f_rock_moss', 'f_rocks', 'f_rock_moss']), x, y, 0); else if (q < .24) PL.put(r.pick(['f_tallgrass', 'f_bracken', 'f_tallgrass']), x, y, 0); });
+  s.cover = [s.w.slice(), s.e.slice(), s.sw.slice(), s.se.slice()];
+  return G.done({spots: s, terrain: 'peaks', region: 'rimefields', crossing: null, bg: null, sight: {k: 'whitepools', moor: true, cam: uv(37, 1)}}); }
+
 /* THE WHALE STRAND: dunes above, the sea below, and at the tide's edge a whale the tide has left. The old whalers' slip runs
    down to the same place under the sand, because whales have always come in here. */
 export const STRAND = {sea: v => 42.6 + .9*Math.sin(v*.42 + .6) + .4*Math.sin(v*1.1), whale: [40.2, 0], half: 3.5};
@@ -295,7 +310,7 @@ function whalestrand(seed){
   s.cover = [s.high.slice(), s.highW.slice(), s.trench.slice(), s.head.slice()];
   return G.done({spots: s, terrain: 'coast', region: 'skerry', crossing: null, bg: null, sight: {k: 'whalestrand', cam: uv(38.6, 0)}}); }
 
-export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whalestrand: whalestrand};
+export const SIGHT_MAPS = {st_gullhole: gullhole, st_ninemaids: ninemaids, st_blacksands: blacksands, st_wykehall: wykehall, st_ashlow: ashlow, st_whitehorse: whitehorse, st_beaconhill: beaconhill, st_drownedtower: drownedtower, st_gulllighthouse: gulllighthouse, st_stbrede: stbrede, st_kellwood: kellwood, st_slaggiant: slaggiant, st_eyreforce: eyreforce, st_whitepools: whitepools, st_whalestrand: whalestrand};
 /* what grows wild there is kept apart from the props: each is drawn on its own (view/wildplants.js), and nothing stands in anybody's way */
 const WILD_PROP = /^f_(tallgrass|weeds2?|fern|bracken|bush|reeds|flowers|rocks|rock_moss|rock_snow)$/;
 export const sightMap = (seed, map) => { const d = SIGHT_MAPS[map](seed); d.wild = d.props.filter(p => WILD_PROP.test(p.type)); d.props = d.props.filter(p => !WILD_PROP.test(p.type)); return d; };

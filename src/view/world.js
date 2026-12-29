@@ -217,6 +217,7 @@ function mirrorEyes(g, RG, bx, by, sc, fc, now){ const hy = Math.round(by - 21*s
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
   if (h.emeritus) return emLayers(h, gearLayers);      // Alastair: his kit, Truehold drawn where it rests, never in his hand at home (iq-m5-321)
+  if (h.soaking) return undressed(h, gearLayers(h));      /* in a hot pool: in the shirt, armour and arms left on the bank (view/whitehill.js) */
   const L = h.raidKit ? raidLayers(h) : gearLayers(h);
   if (!h.armsOff) return L;      /* (a Quarter's guard with a halberd on the shoulder holds no blade or shield too: 11 Dec, the user, view/hallmap.js drawGuardKit) */
   if (h._aoOf !== L){ h._aoOf = L; h._ao = Array.from(L).filter(l => !/^h[wo]_/.test(l)); } return h._ao;
@@ -572,10 +573,10 @@ function blanketOn(g, shape, c, lay){ const R = shape.map(Q => Q.map(([x, y]) =>
   const X = R.flat().map(p => p[0]), Y = R.flat().map(p => p[1]), x0 = Math.min(...X) - 1, y0 = Math.min(...Y) - 1, L = R.map(Q => Q.map(([x, y]) => [x - x0, y - y0]));
   g.drawImage(BLANKETS.take(c + '|' + L.flat().join(), () => { const cv = document.createElement('canvas'); /* (drawlint: made once a shape and colour, kept in BLANKETS) */ cv.width = Math.max(...X) - x0 + 1; cv.height = Math.max(...Y) - y0 + 1; lay(cv.getContext('2d'), L); return cv; }), x0, y0); }
 
-/* what is worn to sleep in: the shirt under the armour, bareheaded; helm, plate, cape and weapon lie by the bed */
+/* what is worn to sleep in: the shirt under the armour, bareheaded; helm, plate, pelt, cape and weapon lie by the bed */
 const SLEEPWEAR = new WeakMap();
 function undressed(e, layers){ if (!e.gear || e.layers) return layers; let L = SLEEPWEAR.get(e); if (!L){ const A = gearLayers(Object.assign({}, e, {gear: {}, sub: null, _lk: null, _layers: null}));
-    L = A.filter(n => !/^h[cow]_/.test(n)); L.build = A.build; L.brute = A.brute; SLEEPWEAR.set(e, L); } return L; }
+    L = A.filter(n => !/^(h[cow]|hpelt)_/.test(n)); L.build = A.build; L.brute = false; SLEEPWEAR.set(e, L); } return L; }
 
 /* asleep in a bed (iq-m5-285, the user: "they are clipping into it and not really 'in the bed'"): the bed a person lies in,
    or null. The figure is drawn along it from the pillow to the foot whatever cell the sleeper's own body stands on, and

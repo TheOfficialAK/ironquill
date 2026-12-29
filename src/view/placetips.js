@@ -215,6 +215,7 @@ T.fortune = {title: 'A fortune told', what: 'The fortune-teller\'s warning for t
     sg_beaconcoal: 'Found now and then when the Company stops at the Old Beacon Hill above the Highmoor road out of Millbrook. SEND THE COMPANY from its card on the MAP.', sg_towerglass: 'Found now and then when the Company stops at the Drowned Church Tower by the Millbrook road into Reedmarsh. SEND THE COMPANY from its card on the MAP.',
     sg_forceslate: 'Found now and then when the Company stops at Eyre Force on the road from Hornhaugh to Slatebridge. SEND THE COMPANY from its card on the MAP.',
     sg_baleencomb: 'Found now and then when the Company stops at the Whale Strand on the coast road south of Whalesend. SEND THE COMPANY from its card on the MAP.',
+    sg_poolrim: 'Found now and then when the Company stops at the Whitecrown Pools on the road from Whitecrown Saddle to Merefrost. SEND THE COMPANY from its card on the MAP.',
     sg_slagbead: 'Found now and then when the Company stops at the Slag Giant on the road from Ashby to Cinderhold. SEND THE COMPANY from its card on the MAP.',
     sg_manorkey: 'Found now and then when the Company walks through the Ruin of Wyke Hall on the Thornby road, if it is not driven out by what dens there. SEND THE COMPANY from its card on the MAP.',
     sg_cavecoin: 'Found now and then when the Company walks through Gull Hole, the sea cave below the lighthouse road, if the drowned do not drive it out. SEND THE COMPANY from its card on the MAP.',
