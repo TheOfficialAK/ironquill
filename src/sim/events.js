@@ -49,6 +49,7 @@ import { colourRoadK } from './colours.js';      /* bandits and rivals read the 
 import { folkOn, noteFolk, metAgain } from './roadfolk.js';      /* people met again on the road */
 import { mayStop } from './sights.js';
 import { roadTaleDanger } from './roadtales.js';      // true bandits on the way (iq-m5-265)      // the guild's waystations (Treasury II, W4)
+import { gapFor } from './narrows.js';
 import { wingOn } from './wings.js';      // the observatory's forecasts (Treasury II, H1)
 import { titleOn } from './houses.js';      // the Warden of the Ashcombe Roads (Treasury II, P1)
 
@@ -117,7 +118,7 @@ ev({id: 'toll', at: 'road', w: 6, cool: 3, region: ['heartland', 'vellmarch'], s
     const tot = roll === 20 ? 99 : roll === 1 ? 0 : roll + bonus, TF = TOLL_FIGHT[(c.g.charter || {}).temperament] || TOLL_FIGHT.Steady;
     const b = tot >= 18 ? 'free' : tot >= 14 ? 'bargain' : tot >= 11 && rep >= 100 ? 'deal' : r() < TF.p ? TF.branch : (c.g.gold || 0) < TOLL_ROUND.thin || r() < (TOLL_ROUND[(c.g.charter || {}).temperament] ?? TOLL_ROUND.Steady) ? 'round' : 'pay';
     return Object.assign({hero, branch: b}, TOLL[b]); }});
-const TOLL = {
+export const TOLL = {
   free: {text: 'TALKED THEM DOWN! A lordling\'s men have chained the road to {dest} for a toll. {hero} names the guild and the lordling\'s own debts to it, and the chain comes down for nothing.', fx: {mood: .04, renown: 1}, luck: 1},
   bargain: {text: 'A BARGAIN! A lordling\'s men have chained the road to {dest}. {hero} haggles the toll down to half, and the Company walks on grumbling but richer than it might be.', fx: {gold: -.25, mood: .01}, luck: 1},
   deal: {text: 'A DEAL! The lordling at the toll chain on the road to {dest} knows {house}\'s regard for the guild. He waives the toll if the Company carries his sealed writ on, and pays for the trouble.', fx: {gold: .4, rep: 5}, luck: 1},
@@ -217,7 +218,7 @@ ev({id: 'bear', at: 'road', w: 5, cool: 4, danger: true, terrain: ['peaks', 'far
 ev({id: 'waystone', at: 'road', w: 5, cool: 3, need: c => CULT(c.g) >= 30, say: 'Cult marks. Scrub them off.',
   out: {text: 'Cult sigils in ash and blood on a waystone. The Company scrubs it clean and follows the marks a mile to a cold camp.', fx: {cult: -1, rumour: 1}}});
 ev({id: 'rivalblock', at: 'road', w: 4, cool: 4, danger: true, need: c => RIV(c.g, q => (q.stand || 0) < -15 || q.style === 'raider').length > 0, say: 'Out of our way.',
-  out: [[2, {text: 'Heroes of {rival} stand across the road and make the Company go round. Hands on hilts, nothing drawn.', fx: {stand: -4, mood: -.03, detour: .5}}],
+  out: [[2, {text: 'Heroes of {rival} stand across the road and make the Company wait while they come through first. Hands on hilts, nothing drawn.', fx: {stand: -4, mood: -.03, detour: .5}}],
         [1, {text: 'Heroes of {rival} block the road; words become shoves, shoves become blows. Both sides walk away bloodied.', fx: {stand: -6, hp: .92}}]]});
 ev({id: 'rivalcamp', at: 'road', w: 5, cool: 3, need: c => RIV(c.g, q => (q.stand || 0) > 10 || q.style === 'trader').length > 0, say: 'Room at your fire?',
   out: {text: 'The Company shares a camp with heroes of {rival}; maps are traded, and a rumour with them.', fx: {stand: 3, rumour: 1, mood: .04}}});
@@ -250,7 +251,7 @@ ev({id: 'banditcamp', at: 'road', w: 4, cool: 4, danger: true, tod: 'night', nee
 ev({id: 'poachers', at: 'road', w: 5, cool: 5, tod: 'day', terrain: ['farm', 'wood', 'hills'], say: 'Stop. Leave them be.', fight: true,
   pick: (c, r) => { const t = (c.g.charter || {}).temperament || 'Steady', b = t === 'Careful' ? 'hand' : t === 'Bold' ? (r() < .6 ? 'fight' : 'shelter') : (r() < .7 ? 'shelter' : 'fight');
     return Object.assign({hero: bestFor(c, {who: ['knight', 'cleric'], trait: ['pious', 'brave', 'cheerful']}, r), branch: b}, POACH[b]); }});
-const POACH = {
+export const POACH = {
   hand: {text: 'A poacher\'s family runs across the road to {dest} with a lord\'s gamekeepers behind them. The Charter is Careful: the Company stands aside and the keepers take them. {house} thanks the guild; the Company is quiet for a while.', fx: {rep: 4, mood: -.04}, luck: 0},
   shelter: {text: 'A poacher\'s family runs across the road to {dest} with gamekeepers behind them. {hero} stands in the road and talks the keepers round: a hare is not worth a hanging. The family goes free.', fx: {mood: .06, renown: 1, rep: -2}, luck: 1},
   fight: {text: 'A poacher\'s family runs across the road to {dest} with gamekeepers behind them. {hero} stands in the road; the keepers will not be talked round and come on with cudgels.', fx: {rep: -4}, luck: 0, fightWon: {text: ' The keepers are sent off nursing their heads, and the family slips away into the woods. The villages will sing of it; the lord will not.', fx: {renown: 2, mood: .06}}}};
@@ -561,7 +562,7 @@ export function stageCall(g, id, names, A, dest, seed){
   const e = {id, at: 0, res, detour: 0, allies: A, rivalId: A.id, call: true}; stageScenes(g, [e], c, dest, r);
   return e.scene ? {scene: e.scene, won: e.won !== false, vars: e.vars, res: e.res, hp: e.hp || null} : null; }
 function stageScenes(g, out, c, dest, r){
-  if (!c.party.length) return; const site = siteById(dest.id); let hpStart = {};
+  if (!c.party.length) return; const site = siteById(dest.id); let hpStart = (out[0] && out[0].again && out[0].again.hp) || {};
   out.forEach((e, idx) => {
     const id = e.id, S = e.spec || sceneSpec(id); if (!S || !e.spec && TEXT_ONLY.has(id)) return;
     const E = id.startsWith('arc:') ? null : eventById(id), res = e.res, hero = res.hero && c.party.includes(res.hero) ? res.hero : c.party[0];
@@ -577,8 +578,9 @@ function stageScenes(g, out, c, dest, r){
     if (e.ferry) Object.assign(e.vars, {ferry: e.ferry.name, river: e.ferry.river});      // the map's own ferry (iq-m5-216)
     if (e.folk) Object.assign(e.vars, e.folk.vars);
     if (e.near) e.vars.near = e.near;      // the bridge being mended, or mended (iq-m5-216)
-    const o = {seed: hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), id, map: e.water ? (e.quay ? 'quay' : e.water === 'sea' ? 'shipdeck' : 'riverdeck') : S.map, land: Object.assign({terrain: c.terrain, region: c.region}, e.ferry ? {ferry: e.ferry} : null, e.water ? {water: e.water} : null), level, ...(e.water ? {afloat: e.water} : {}), party, hpStart: Object.assign({}, hpStart),
-      ...(e.spec ? {spec: e.spec, title: e.folk.title} : {}),
+    const sd = e.again ? e.again.seed : hashSeed('scene', g.realm.seed, g.clock | 0, id, idx), gap = S.bars && !e.water ? e.again ? e.again.gap : gapFor(sd, c.terrain) : null;      // (a road somebody bars, where the land closes it in: sim/narrows.js)
+    const o = {seed: sd, id, map: e.water ? (e.quay ? 'quay' : e.water === 'sea' ? 'shipdeck' : 'riverdeck') : S.map, land: Object.assign({terrain: c.terrain, region: c.region}, gap ? {gap} : null, e.ferry ? {ferry: e.ferry} : null, e.water ? {water: e.water} : null), level, ...(e.water ? {afloat: e.water} : {}), party, hpStart: Object.assign({}, hpStart),
+      ...(e.spec ? {spec: e.spec, ...(e.folk ? {title: e.folk.title} : {})} : {}),
       ...(e.ferry ? {sub: `At ${e.ferry.name}, over ${e.ferry.river}, on the road to ${dest.name}`} : {}),
       luck: sc.luck, branch: sc.branch, grade: sc.grade, night: !!S.night || c.night, charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
       ...(e.mode === 'coach' && !S.place ? {ride: 'coach'} : {}),      // met by coach: the coach in the scene (sim/run.js newScene, view/sceneride.js)
@@ -609,6 +611,11 @@ function stageScenes(g, out, c, dest, r){
     if (R.fought && !R.lost && res.fightWon){ res.text = res.text.replace(/\s*$/, '') + res.fightWon.text; res.fx = Object.assign({}, res.fx); for (const [k, v] of Object.entries(res.fightWon.fx || {})) res.fx[k] = (res.fx[k] || 0) + v; res.luck = 1; }
     e.won = !R.lost; });
 }
+/* the same thing on the road settled another way, by the player's word (sim/roadword.js): on the same ground, with the same
+   house and guild, from the hurts they had then; own is what it was settled as when they set out */
+export function restage(g, T, e, res, own){ const site = T.kind === 'move' ? null : siteById(T.site), P = T.kind === 'move' ? placeById(T.dest) : null, o = own.scene.o;
+  const c = ctxOf(g, 'road', {party: T.party.filter(n => g.heroes[n]), terrain: site ? site.terrain : null, region: P ? P.region : site ? regionNear(site) : null}); c.houseKey0 = own.houseKey; c.rival = RIV(g).find(q => q.id === own.rivalId) || null;
+  e.res = res; e.again = {seed: o.seed, hp: o.hpStart, gap: o.land && o.land.gap}; stageScenes(g, [e], c, {id: site ? site.id : P ? P.id : 'hall', name: site ? site.name : P ? P.name : 'the hall'}, rng(hashSeed('word', o.seed, String(res.branch)))); delete e.again; }
 /* how the next fight on the road is staged (sim/staging.js), worked out a few milliseconds a live frame while the Company
    is still on its way there (main.js), so setting out holds no frame for it. What a fight settles was settled as they set
    out, by the plain scene; a staging is used only where it comes to the same end in much the same time, and is the

@@ -19,6 +19,7 @@ import { T } from './dungeon.js';
 import { rng, hashSeed } from './rng.js';
 import { isSolid, lightSpec, lightOf, faced, isFaced, rotOf, CATALOGUE } from '../world/catalogue.js';
 import { placer, keepLedger } from '../world/place.js';
+import { narrow, gapBlock } from './narrows.js';
 import { sceneFlora, campFlora } from '../world/rules.js';
 import { streamOf, streamS, streamX, roadY, ferryHw } from '../world/streams.js';
 import { seatsOf } from '../world/seats.js';
@@ -394,6 +395,7 @@ export function buildArea(seed, map, land, lay){
   // the 3D things that give light (a lantern on a pit prop): lit, like a town's (view/world.js d.olights)
   d.olights = []; for (const o of objs){ const ls = lightSpec(o.type); if (ls) d.olights.push({type: o.type, x: o.x + o.w/2, y: o.y + o.h/2, light: lightOf(o.type) || ls.k, z: ls.z}); }
   keepLedger('scene', seed + '/' + map, PL, d);
+  if (land && land.gap) narrow(d, land.gap, seed, TR);      // (a road somebody bars: sim/narrows.js)
   return lay && lay.turn ? turnArea(d, lay.turn) : d;
 }
 
@@ -416,6 +418,7 @@ export function turnArea(d, k){
   out.spots = {}; for (const s in d.spots) out.spots[s] = spot(d.spots[s]); out.start = out.spots.start;
   out.ford = (d.ford || []).map(i => to[i]); out.rooms = [{id: 0, x: 0, y: 0, w: W2, h: H2, cx: W2/2, cy: H2/2}];
   if (d.line) out.line = Object.assign({}, d.line, {turn: k, W0: W, H0: H});
+  if (d.gap) out.gap = Object.assign({}, d.gap, {at: P(d.gap.at)});
   out.turned = {k, d}; return out; }
 
 /* what a scene brings to its piece of road for the eye (iq-m5-116; the audit: "the toll without a chain, the wedding without
@@ -424,7 +427,9 @@ export function turnArea(d, k){
 export function sceneDress(id, d){
   if (d.turned) return turnObjs(sceneDress(id, d.turned.d), d.turned.k, d.turned.d.W, d.turned.d.H);      // (dressed as it was laid, then turned with it)
   const S = d.spots || {}, out = [], mid = d.x0 != null ? d.x0 + (SW >> 1) : Math.floor(d.W/2), lane = S.mid ? Math.floor(S.mid[1]) : Math.floor(d.H/2), o = (type, x, y, v) => out.push({type, x: Math.floor(x), y: Math.floor(y), w: 1, h: 1, v: v || 0, low: false, view: true});
-  if (id === 'toll'){ o('tollchain', mid + 2, lane - 2, 0); o('barrelstack', mid + 3, lane - 3, 1); o('signpost', mid + 1, lane + 2, 0); }
+  if (d.gap){ if (id === 'toll') out.push(...gapBlock(d.gap)); }
+  else if (id === 'toll'){ o('tollchain', mid + 2, lane - 2, 0); o('barrelstack', mid + 3, lane - 3, 1); o('signpost', mid + 1, lane + 2, 0); }
+  if (id === 'harbourtoll' && S.gang){ const x = Math.floor(S.gang[0]) - 1, y = Math.floor(S.gang[1]) - 2; d.gap = {kind: 'quay', by: 'bar', x, y, end: y + 3, at: [x + .5, y + 2]}; out.push({type: 'tollchain', x, y, w: 1, h: 4, v: 2, low: false, view: true}); }      // (the customs men's bar over the foot of the gangway, the only way aboard)
   if (id === 'wedding'){ const y = lane + 3; o('weddingarch', mid + 4, lane - 1, 0); o('longtable', mid - 3, y + 1, 1); o('longtable', mid - 3, y + 3, 1); o('barrelstack', mid, y + 1, 1); o('flowerbed', mid + 2, y, 0); o('flowerbed', mid + 6, y, 0); o('bannerpole', mid - 5, y - 1, 2); o('bannerpole', mid + 1, y + 4, 1); }
   if (d.x0 == null) for (const o of countryDress(d)) out.push(o);      // the fen's peat and withies, the Reach's old workings, out on the margin past the scene's edge (iq-m5-209); a scene on a stretch of the long road (view/roadstrip.js areaOf) has x0, where its stretch begins, and no margin of its own
   return out; }
@@ -473,8 +478,8 @@ export const SCENES = {
   banditcamp: {map: 'camp', night: true, foes: c => c.luck > 0 ? [{kind: 'bandit', n: 3, at: 'camp', asleep: true}] : [], npcs: c => c.luck > 0 ? [] : [{look: 'tf_man_b', at: 'camp'}, {look: 'tf_man_c', at: 'camp'}],
     beats: {ok: [B('walk', 'north'), B('say', 'hero', 'Campfires. Quiet now.'), B('say', 'lead', 'On my word. Now!'), B('fight'), B('act', 'hero', 'rummage', 3), B('say', 'hero', 'A merchant\'s strongbox. Still locked.')],
       bad: [B('walk', 'north'), B('say', 'hero', 'Campfires. Quiet now.'), B('say', 'lead', 'Too many of them. Round, slowly.'), B('walk', 'end')]}},
-  rivalblock: {map: 'road', foes: c => c.branch === 1 ? [{kind: 'rival', n: 3, at: 'set'}] : [], npcs: c => c.branch === 1 ? [] : [{look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}, {look: 'rival', at: 'set'}],
-    beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Road\'s closed. Go round.'), B('say', 'lead', 'Out of our way.'), B('say', 'npc1', 'Make us.'), B('say', 'lead', 'Not worth it. Round we go.'), B('walk', 'end')],
+  rivalblock: {map: 'road', foes: c => c.branch === 1 ? [{kind: 'rival', n: 3, at: 'set'}] : [], npcs: c => c.branch === 1 ? [] : [0, 1, 2].map(i => ({look: 'rival', at: 'bar' + i, exact: 1})),
+    beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Road\'s closed. You can wait.'), B('say', 'lead', 'Out of our way.'), B('say', 'npc1', 'Make us.'), B('say', 'lead', 'Not worth it. After you, then.'), B('npc', 2, [-1, 2.4]), B('wait', .7), B('npc', 1, [-1, 2.4]), B('wait', .7), B('npc', 0, [-1, 2.4]), B('wait', 1.8), B('npc', 2, 'start'), B('wait', .7), B('npc', 1, 'start'), B('wait', .7), B('npc', 0, 'start'), B('wait', 2.5), B('walk', 'end')],
       1: [B('walk', 'mid'), B('say', 'foe0', 'Road\'s closed, «G».'), B('say', 'lead', 'Out of our way.'), B('fight', {fists: true, flee: .5}), B('say', 'other', 'Their guild will hear of this.')]}},
   deserters: {map: 'road', foes: c => c.branch === 1 ? [{kind: 'deserter', n: 3, at: 'set'}] : [], npcs: c => c.branch === 1 ? [] : [{look: 'tf_beggar', at: 'set'}, {look: 'tf_man_d', at: 'set'}, {look: 'tf_man_a', at: 'set'}],
     beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Bread? Anything? We have not eaten in days.'), B('say', 'hero', 'Here. Eat something.'), B('act', 'hero', 'rummage', 2), B('say', 'npc1', 'Bless you. Bless your guild.'), B('npc', 0, 'south')],
@@ -783,7 +788,7 @@ const CLOSE = {
   highwayman: {any: [B('if', 'won', B('fx', 'coins', 'mid')), B('if', 'won', B('act', 'hero', 'search', 2)), B('if', 'won', B('say', 'other', 'He threw his purse down. An honest thief.')), B('if', 'lost', B('act', 'hero', 'give', 2)), B('if', 'lost', B('say', 'hero', 'Worth every coin, that lesson.')), B('act', 'hero', 'salute', 1.5)]},
   banditcamp: {ok: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'other', 'search', 3), B('fx', 'coins', 'camp'), B('say', 'lead', 'Their loot goes to the road wardens. Most of it.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Too many. Back to the road.')]},
     bad: [B('act', 'all', 'kneel', 2), B('say', 'other', 'Not a twig snapped. Well done, all.')]},
-  rivalblock: {0: [B('act', 'npc0', 'wave', 2), B('say', 'other', 'Next time they will not be smiling.')], 1: {held: [B('act', 'other', 'cheer', 2), B('say', 'lead', 'Leave them their pride. Barely.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Their guild will crow about this.')]}},
+  rivalblock: {0: [B('say', 'other', 'Next time they will not be smiling.')], 1: {held: [B('act', 'other', 'cheer', 2), B('say', 'lead', 'Leave them their pride. Barely.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Their guild will crow about this.')]}},
   deserters: {0: [B('act', 'npc0', 'kneel', 2), B('say', 'npc0', 'We will go home. We swear it.'), B('npc', 1, 'end'), B('npc', 2, 'end')],
     1: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2)), B('if', 'yield', B('say', 'yield', 'We were soldiers once.')), B('say', 'lead', 'Then be soldiers again, and walk.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'Robbed by deserters. Do not tell the hall.')]}},
   wreck: {any: {held: [B('act', 'all', 'lift', 3), B('fx', 'dust', 'set'), B('say', 'npc0', 'She rolls! Off we go before they come back.'), B('npc', 0, 'end')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'You tried. That is more than most.')]}},
@@ -809,7 +814,7 @@ const CLOSE = {
     pay: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'mid'), B('act', 'npc1', 'lift', 2.5), B('say', 'other', 'Highway robbery, with a uniform.')],
     fight: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'other', 'lift', 2.5), B('say', 'lead', 'The chain stays down, for everyone.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'We pay next time, then.'), B('say', 'lead', 'Back the way we came. We go round.')]},
     refused: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'other', 'lift', 2.5), B('say', 'lead', 'Bar up. Nobody pays here today.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'Should have paid the half.'), B('say', 'lead', 'Back the way we came. We go round.')]},
-    greed: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'lead', 'search', 2), B('fx', 'coins', 'set'), B('say', 'lead', 'Our toll, back where it belongs.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'They took the lot.'), B('say', 'lead', 'Back the way we came. We go round.')]},
+    greed: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('act', 'lead', 'search', 2), B('fx', 'coins', 'set'), B('act', 'other', 'lift', 2.5), B('say', 'lead', 'Our toll, back where it belongs.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'They took the lot.'), B('say', 'lead', 'Back the way we came. We go round.')]},
     round: [B('act', 'npc1', 'salute', 2), B('say', 'other', 'The long way, then. At least it is free.')]},
   escort: {0: [B('act', 'npc0', 'give', 2), B('fx', 'coins', 'end'), B('act', 'npc0', 'wave', 2)], 1: {held: [B('act', 'other', 'search', 2), B('act', 'npc0', 'give', 2), B('fx', 'coins', 'mid'), B('act', 'npc0', 'cheer', 2)], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'npc0', 'The wagons are safe. That is what matters.')]}},
   pilgrims: {any: [B('act', 'all', 'kneel', 2), B('act', 'npc0', 'wave', 2), B('say', 'npc0', 'Light keep your road.')]},
@@ -833,6 +838,7 @@ const CLOSE = {
   ferryman: {0: [B('act', 'lead', 'give', 1.5), B('fx', 'coins', 'land'), B('act', 'npc0', 'wave', 2)], 1: [B('act', 'lead', 'give', 2), B('fx', 'coins', 'land'), B('say', 'npc0', 'Pleasure doing business.')]}};
 for (const [id, c] of Object.entries(CLOSE)) if (SCENES[id]) SCENES[id].close = c;
 // the foes who kneel when the fight turns, instead of running (a bandit, a deserter, a toll man)
+for (const id of ['toll', 'rivalblock']) SCENES[id].bars = 1;      // (stood where the land closes the road in, sim/narrows.js)
 for (const id of ['ambush', 'banditcamp', 'deserters', 'toll']) SCENES[id].yields = 1;
 // the story's road steps: the Company gathers itself and goes on
 for (const id of Object.keys(SCENES)) if (id.startsWith('arc:') && !SCENES[id].close) SCENES[id].close = {any: [B('act', 'lead', 'wave', 1.5), B('say', 'other', 'On, then. The tale goes on.')]};
@@ -904,11 +910,11 @@ Object.assign(SCENES, {
       fight: [B('walk', 'mid'), B('say', 'foe0', 'Customs. A silver a pack.'), B('say', 'hero', 'No. Not a bribe with a stamp on it.'), B('fight', {fists: true, flee: .5})],
       refused: [B('walk', 'mid'), B('say', 'foe0', 'Customs. A silver a pack.'), B('say', 'hero', 'Half, or nothing.'), B('say', 'foe1', 'Take the packs, lads!'), B('fight', {fists: true, flee: .5})],
       greed: [B('walk', 'mid'), B('say', 'foe0', 'Customs. A silver a pack.'), B('act', 'lead', 'give', 2), B('say', 'foe1', 'That purse looks heavy. The lot.'), B('say', 'hero', 'You will not.'), B('fight', {fists: true, flee: .5})]},
-    close: {free: [B('act', 'npc2', 'wave', 2), B('say', 'other', 'Aboard, then. Mind the gangway.')], bargain: [B('fx', 'coins', 'set'), B('say', 'other', 'Half a robbery is still a robbery.')], deal: [B('act', 'npc2', 'give', 2), B('say', 'hero', 'Letter in hand. Aboard.')],
-      pay: [B('fx', 'coins', 'set'), B('say', 'other', 'Robbery, with a stamp.')],
-      fight: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('say', 'lead', 'Aboard. Before the watch comes.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Aboard, at least. What is left of us.')]},
-      refused: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('say', 'lead', 'They started it. Aboard.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'Should have paid the half.')]},
-      greed: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('act', 'lead', 'search', 2), B('fx', 'coins', 'set'), B('say', 'lead', 'Our duty, back where it belongs.')], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'They took the lot.')]}}},
+    close: {free: [B('act', 'npc2', 'wave', 2), B('act', 'npc0', 'lift', 1.2), B('say', 'other', 'Aboard, then. Mind the gangway.')], bargain: [B('fx', 'coins', 'set'), B('act', 'npc0', 'lift', 1.2), B('say', 'other', 'Half a robbery is still a robbery.')], deal: [B('act', 'npc2', 'give', 2), B('act', 'npc0', 'lift', 1.2), B('say', 'hero', 'Letter in hand. Aboard.')],
+      pay: [B('fx', 'coins', 'set'), B('act', 'npc0', 'lift', 1.2), B('say', 'other', 'Robbery, with a stamp.')],
+      fight: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('say', 'lead', 'Aboard. Before the watch comes.'), B('act', 'other', 'lift', 1.2)], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'lead', 'Aboard, at least. What is left of us.'), B('act', 'other', 'lift', 1.2)]},
+      refused: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('if', 'yield', B('act', 'hero', 'bind', 2.5)), B('say', 'lead', 'They started it. Aboard.'), B('act', 'other', 'lift', 1.2)], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'Should have paid the half.'), B('act', 'other', 'lift', 1.2)]},
+      greed: {held: [B('if', 'yield', B('go', 'hero', 'yield')), B('act', 'lead', 'search', 2), B('fx', 'coins', 'set'), B('say', 'lead', 'Our duty, back where it belongs.'), B('act', 'other', 'lift', 1.2)], fell: [B('act', 'cleric', 'bandage', 3), B('say', 'other', 'They took the lot.'), B('act', 'other', 'lift', 1.2)]}}},
   stranded: {map: 'quay', npcs: c => [c.branch === 1 ? {look: 'tf_guard_b', at: 'mid', name: 'Rider'} : {look: 'tf_woman_b', at: 'mid', name: 'Traveller'}],
     beats: {0: [B('walk', 'mid'), B('say', 'npc0', 'Please, is there room aboard?'), B('say', 'lead', 'We have room. Come on.'), B('act', 'lead', 'give', 2), B('npc', 0, 'end'), B('walk', 'end')],
       1: [B('walk', 'mid'), B('say', 'npc0', 'Please, is there room aboard? My house will pay.'), B('say', 'lead', 'Room for one more. Come aboard.'), B('npc', 0, 'end'), B('walk', 'end')]},

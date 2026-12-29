@@ -17,7 +17,7 @@ import { T } from './dungeon.js';
 export const STAGE = {on: true, tries: 5, keep: 3, cap: 15, run: 1.5, over: 20};      // tries: stagings tried before the plain one stands; keep: the last few beginnings and grounds not used again; cap: a beginning's longest (s); run: a run against a walk; over: the longest a staged scene may outlast the plain one (s; the road leaves thirty between scenes)
 /* what happened, by scene: which beginnings make sense of it */
 const FELL = ['rest', 'water', 'strung', 'scout', 'offroad', 'chased'], STAND = ['parley', 'scout', 'offroad', 'theycome', 'strung'], LAIR = ['creep', 'ringin', 'pincer', 'scout'], CRY = ['runin', 'pincer', 'offroad', 'burst'];
-export const CAUSE = {ambush: FELL, wolves: ['fireside', 'rest', 'chased', 'strung', 'water'], bear: ['rest', 'water', 'offroad', 'strung'], highwayman: STAND, rivalblock: STAND, deserters: STAND,
+export const CAUSE = {ambush: FELL, wolves: ['fireside', 'rest', 'chased', 'strung', 'water'], bear: ['rest', 'water', 'offroad', 'strung'], highwayman: STAND, rivalblock: ['parley', 'offroad', 'theycome', 'strung'], deserters: STAND,
   toll: ['parley', 'offroad', 'strung'], banditcamp: LAIR, wreck: CRY, hurtknight: ['runin', 'offroad', 'scout', 'pincer'], poachers: ['scout', 'offroad', 'creep', 'burst'], waylay: ['hide'],
   escort: ['column', 'vanguard'], jointsledge: ['column', 'vanguard'], jointfirebreak: ['column', 'pincer'], jointcaravan: ['column', 'vanguard'],
   beyond_cultraid: ['runin', 'pincer', 'scout', 'hide', 'fireside', 'rest'], beyond_rescue: [''], legend: ['search', 'led', 'fanned', 'strung', 'offroad']};      // (watched beyond the road, view/beyondscene.js: a town's night against the Cult; whoever carries a fallen Company out, by its ground alone)
@@ -26,6 +26,7 @@ const FROM = {rest: ['flank', 'both', 'round', 'ahead'], water: ['behind', 'roun
 const OPEN = ['woods', 'camp', 'road', 'fen', 'ruin', 'shrine', 'battle'];
 export const LAYS = {slant: ['farm', 'pass', 'crossroads', ...OPEN], bend: ['farm', 'pass', ...OPEN], tail: OPEN, glade: ['woods', 'camp', 'fen', 'battle'], rock: OPEN, pool: ['woods', 'camp', 'road', 'fen', 'ruin'], shore: ['camp', 'road', 'ruin', 'shrine', 'battle', 'woods']};      // (shore: only where the road runs by the sea)
 const NEEDS_ROAD = new Set(['toll', 'escort', 'jointsledge', 'jointcaravan', 'highwayman', 'wreck', 'rivalblock']);      // (a chain, wagons or somebody across the road: a road to be across)
+const BARRED = new Set(['toll', 'rivalblock']);      // (a narrow place with one way through it, sim/narrows.js: they go on by it, in file)
 /* a ground by its name, its numbers from the scene's seed */
 export function layOf(key, seed){ const h = k => (hashSeed('lay', seed, k) % 1000)/1000, s = h(1) < .5 ? -1 : 1, L = {key, amp: 1.3, f: .21, m: s*(.1 + h(2)*.14), H: 44, side: h(3) < .5 ? -1 : 1};
   if (key === 'slant') L.m = s*(.3 + h(4)*.22);
@@ -46,7 +47,7 @@ export function stagesFor(o, map, recent, sea){
   const turns = order([0, 1, 2, 3], 'turn', 'turn');
   for (let i = 0; i < STAGE.tries; i++){ const open = opens[i % opens.length], lay = open === 'water' ? 'pool' : lays[i % lays.length]; if ((open === 'water' && !lays.includes('pool')) || (i && open === was.open && opens.length > 1)) continue;      // (never the last one again, even if nothing else fits)
     const F = FROM[open] || (o.id === 'beyond_cultraid' && open !== 'hide' ? ['ahead', 'both', 'round'] : null), from = F ? F[hashSeed('from', S, i) % F.length] : null, going = ['file', 'off', 'spread'];
-    out.push({open, lay, turn: turns[i % turns.length], from, out: coach || open === 'column' || open === 'vanguard' || !open ? null : going[hashSeed('out', S, i) % 3]}); }
+    out.push({open, lay, turn: turns[i % turns.length], from, out: BARRED.has(o.id) ? 'file' : coach || open === 'column' || open === 'vanguard' || !open ? null : going[hashSeed('out', S, i) % 3]}); }
   return out; }
 /* the same end, as anybody watching would tell it: won or lost alike, the duel alike, about as many knocked down */
 export const sameEnd = (a, b) => !!a && !!b && !!b.fought && !!a.lost === !!b.lost && a.duelWon === b.duelWon && Math.abs(a.downed.length - b.downed.length) <= 1;

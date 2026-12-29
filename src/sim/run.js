@@ -44,6 +44,7 @@ import { HEAT_LOG, HEAT_T } from './heattalk.js';      // the chronicle's Heat l
 import { POWERS, PWR, powerFit, ROLL_PAGE, rollPages } from './powers.js';      // legendary and ancestral powers (iq-m5-199)
 import { ladderInit, ladderPre, ladderFloor, ladderTick, ladderBusy, eliteAura, hitK, thornsBack, ladderMark, ladderHeal, ladderDown, ladderLtDown, twistBegin, twistDone, ladderResult } from './delve.js';      // the unlock ladder in the dungeon (iq-m5-077)
 import { buildArea, sceneSpec, sceneTitle, sceneDress } from './scene.js';
+import { openGap } from './narrows.js';
 import { layOf, setOpen, openStep, prowl, outStep } from './staging.js';      // how a road scene begins, moves and ends
 import { the, The } from './words.js';
 import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from './away.js';
@@ -5621,7 +5622,8 @@ function beatStep(run){
       // the closing's actions (iq-m5-064): a foe bound where they knelt, a bandaged traveller on their feet, a purse handed over
       if (a2 === 'bind'){ const f = sceneWho(run, 'yield'); if (f){ f.bound = true; h.facing = f.x > h.x ? 1 : -1; } }
       if (a2 === 'bandage'){ const w = run.npcs.find(q => q.downed); if (w && Math.hypot(w.x - h.x, w.y - h.y) < 2.6){ w.bandaged = true; w.downed = false; } run.events.push({type: 'heal', x: h.x + (h.facing || 1)*.6, y: h.y, n: 0, id: h.id}); }
-      if (a2 === 'give') run.events.push({type: 'give', id: h.id, x: h.x, y: h.y}); }
+      if (a2 === 'give') run.events.push({type: 'give', id: h.id, x: h.x, y: h.y});
+      if (a2 === 'lift') openGap(run.d); }      /* (the chain let down, sim/narrows.js) */
     S.wait = a3; S.acting = who; return; }
   if (k === 'ferry'){ if (ferryBeat(run, S, a1 === 'back' ? -1 : 1)) S.bi++; return; }      // ['ferry', 'back']: the crossing home, far landing to near (Gull Rock's evening tide, iq-m5-216)
   if (k === 'bell'){ if (bellBeat(run, S, a1)) S.bi++; return; }      // the ferry's bell rung, the ferryman fetched (iq-m5-216)

@@ -48,6 +48,7 @@ import { placeById as placeOf, PLACES, WORLD_NODES as WN } from './sim/world.js'
 import { ready, painted, META } from './gfx/draw.js';
 import { DEPTH } from './gfx/depth.js';
 import { epicOn, epicHolds, climbAwayStart, climbAwayEnd, epicDeepOpts, epicAfterDeep, epicShift, epicSceneNow, epicCard, answerCard, fixEpics, EPIC_TUNE } from './sim/epic.js';      // epic journeys (iq-m5-187)
+import { gapView } from './sim/narrows.js';
 import { enter, stepShown, lookOf } from './view/entrance.js';
 import { standClear } from './view/standclear.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene, sceneSteps } from './sim/run.js';
@@ -738,8 +739,9 @@ function sceneCamAt(sr, d, all){
   const k = (dev.ws || 1)*(zoomC.scene || 1), sw = (dev.W || 400)/k, sh = (dev.H || 800)/k, c = sceneCam.c;
   const mx = co.reduce((a, h) => a + h.x, 0)/co.length, my = co.reduce((a, h) => a + h.y, 0)/co.length;      // (the Company's middle: one hero wandering off alone never moves it)
   if (d.landing && !sceneCam.hall && Math.hypot(mx - d.rooms[0].cx, my - d.rooms[0].cy) < d.rooms[0].round - 1){ sceneCam.hall = true; sceneCam.n++; sceneCam.at = performance.now(); return sceneCam.c = [d.rooms[0].cx + .4, d.rooms[0].cy + .4]; }      // (in from the tower's stair: the whole hall framed once, iq-m5-450)
+  if (d.gap && !sceneCam.hall && Math.hypot(mx - d.gap.at[0], my - d.gap.at[1]) < 9){ sceneCam.hall = true; sceneCam.n++; sceneCam.at = performance.now(); return sceneCam.c = gapView(d.gap, mx, my); }      // (a road somebody bars: them and all of what bars it, framed once as they come up to it)
   const ox = Math.abs((mx - my - c[0] + c[1])*16), oy = Math.abs((mx + my - c[0] - c[1])*8), now = performance.now();
-  const out = (ox > sw*SCENE_CAM.x || oy > sh*SCENE_CAM.y) && (now - (sceneCam.at || 0) > SCENE_CAM.hold*1000 || ox > sw*.47 || oy > sh*.45);      /* a re-frame holds a moment before the next, unless they would be off the screen */
+  const out = (ox > sw*(d.gap ? .42 : SCENE_CAM.x) || oy > sh*SCENE_CAM.y) && (now - (sceneCam.at || 0) > SCENE_CAM.hold*1000 || ox > sw*.47 || oy > sh*.45);      /* a re-frame holds a moment before the next, unless they would be off the screen */
   if (out){      // re-framed once, a little ahead of where they are going (they walk across the frame again before the next), then held
     let LX = (mx - my - c[0] + c[1])*16, LY = (mx + my - c[0] - c[1])*8; const n = Math.hypot(LX/(sw*SCENE_CAM.x), LY/(sh*SCENE_CAM.y)) || 1;      // the way they were heading, in screen pixels
     LX = LX/n*.5; LY = LY/n*.5;      // put them half the box behind the middle: never a re-frame that sets off another
@@ -1298,6 +1300,7 @@ function frameBody(now){
     hud.tagHits = [];
   } else if (mode === 'road'){                               // on the road with the Company (view/roadwalk.js, 28 Dec)
     if (roadWalk.sync(guild)){ roadWalk.tick(guild, vdt); roadView.tick(vdt); const n = roadWalk.laid, pp = realm.partyPt(guild), sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null); if (roadView.laidN !== n){ roadView.laidN = n; roadView.forget(); }
+      { const P = roadWalk.playing, nar = !!(P && !P.over && P.S.gap); if (nar !== roadWalk.wide){ if (zoomT.road === (nar ? ZOOM.road[2] : 1.25)){ focus.road = null; zoomT.road = nar ? 1.25 : ZOOM.road[2]; } roadWalk.wide = nar; } }      /* (a narrow place is seen whole, from side to side; his own zoom is left alone) */
       hud.roadNow = roadWalk.playing ? roadWalk.playing.e : null; const v = roadWalk.view(guild, {sky, ambient: daylight(hourF(), sky), vclock, real: performance.now()/1000, coach: Math.max(0, ['red', 'blue', 'green', 'black'].indexOf(coachBody())), wagon: 0, lap: withSceneLap});
       if (!hid) roadView.draw(wg, v, 1, vt); roadView.minLabelY = (hud.headerB || safeTop + 60) + 4; roadView.maxLabelY = hud.footerT || 0; roadView.avoid = hud.reserve || null; if (!hid) roadView.drawLabels(ug, k, ui.width);
       if (roadWalk.dip > 0){ wg.globalAlpha = Math.min(1, roadWalk.dip); wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); wg.globalAlpha = 1; } }

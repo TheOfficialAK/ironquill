@@ -554,6 +554,16 @@ export const TOPICS = [
     folk: L('theirs|{by} limped through at dawn. The beast is still out there.', 'theirs|tense|Bolt the byre. {by} could not shift it.', 'ours|The «G» sent people after {beast}. They came back in a cart.'),
     keeper: L('theirs|{by} paid for six beds and a bonesetter.', 'ours|Your lot from the hunt want soup, and nobody to ask about it.'),
     house: L('theirs|The Steward has marked where {by} were turned back.', 'ours|The infirmary is boiling every cloth we own.')},
+  {id: 'road_word', feat: ['iq-m5-462'], where: 'town,hall,camp', w: .7,      /* what the Company did about something it met on the road these last days, and what came of it (sim/roadword.js roadmarks) */
+    live: g => { const M = ((g.realm && g.realm.roadmarks) || []).filter(m => day(g) - m.day <= 6).pop(); return M ? {k: M.id} : null; },
+    say: L('toll|wry|Toll men have better boots than we do. I noticed.', 'toll|Whose road is it, anyway? I have never once met the king.', 'poachers|tense|I keep thinking about the size of those rabbits.', 'poachers|You can tell who is hungry by how they stand.',
+      'deserters|grim|They had the look of men who sleep in turns.', 'deserters|I wonder if the one with the cough got home.', 'mud|merry|I found more of that road in my ear this morning.', 'mud|wry|The carter called me a fine strong lad. I am having that written down.',
+      'rivalblock|tense|Next time they stop, they can stop somewhere wider.', 'rivalblock|wry|Two guilds and one road. You would think we could count to one.'),
+    ex: L(['toll|Would you take tolls, if you had a chain?', 'If I had a chain I would sell the chain.'], ['poachers|Did you ever take a rabbit that was not yours?', 'The rabbit never said whose it was.'], ['deserters|Would you have run?', 'Ask me on a day I have not eaten.'],
+      ['mud|Is that mud, or is that your leg?', 'It has been a long week. I have stopped asking.'], ['rivalblock|What was it about, in the end?', 'Nobody wanted to be the one to step in the ditch.']),
+    folk: L('toll|They say you met the toll men. Everybody meets them once.', 'poachers|That wood has fed half this parish. Do not write that down.', 'deserters|There are more on the roads since the spring. Some of them are ours.', 'mud|The carter is telling it in the taproom. It has grown.', 'rivalblock|Two guilds nose to nose on the high road. My cousin saw it all.'),
+    keeper: L('toll|Tolls, is it? Then I will not ask how the road was.', 'poachers|No rabbit tonight. I could not say why.', 'deserters|I leave the heel of the loaf out. It is always gone by morning.', 'mud|Boots off at the door. All of them.', 'rivalblock|They were in here too, saying it was you.'),
+    house: L('toll|The clerk has a column for tolls. He sighs when he opens it.', 'poachers|Cook says rabbit is off, and to stop looking at her like that.', 'deserters|Two of the porters carried spears once. They do not talk of it.', 'mud|Whoever wore those boots on the stairs, there is a brush by the pump.', 'rivalblock|The Steward asked who shoved first. Nobody has remembered yet.')},
   {id: 'beast_slain', feat: ['iq-m5-277'], where: 'town,hall,camp', w: 1.1,
     live: g => { const S = ((g.realm && g.realm.beasts && g.realm.beasts.slain) || []).filter(s => day(g) - s.day <= 8); const s = S[S.length - 1]; if (!s) return null;
       return {k: s.by === 'you' ? (s.kind === 'giant' ? 'giant' : 'ours') : 'theirs', beast: s.name.replace(/^The /, 'the '), by: s.by === 'you' ? '' : s.by}; },
@@ -2147,7 +2157,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
   'iq-m5-460': {what: 'somebody in a town near by asks for the guild at a sight: waiting, helped, or beaten back and to try again', topics: ['sight_ask']},
-  'iq-m5-463': {what: 'the way in to a quiet moment on the road, and the talk by the water at Gull Rock and the harbour (sim/talklines/enter2.js, enter1.js)', topics: []},
+  'iq-m5-463': {what: 'the way in to a quiet moment on the road, and the talk by the water at Gull Rock and the harbour (sim/talklines/enter2.js, enter1.js); and what the Company did about something it met on the road, and what came of it', topics: ['road_word']},
   'night-orders': {what: 'orders for the night: the squads sent deep, at one dungeon, at the building or kept home to rest and drill, and the days after it went well or badly', topics: ['night_orders']},
   'iq-m5-462': {what: 'how a road scene begins: something heard at a halt, a scout back with word, a chase, going to ground, parting to come from two sides (sim/staging.js SAY); and the way in to a great beast, its trail, the wait, the runner it is after (sim/talklines/enter1.js)', topics: []},
   'iq-m5-454': {what: 'another guild, or squads of ours sent alone, driven off by a great beast', topics: ['beast_held']},
@@ -2343,6 +2353,7 @@ TOPICS.push(
 
 export const SAMPLES = {
   night_orders: ['deep', 'one', 'build', 'rest', 'done', 'missed'].map(k => ({k, site: 'the Tidewall Forts'})),
+  road_word: [{k: 'toll'}, {k: 'poachers'}, {k: 'deserters'}, {k: 'mud'}, {k: 'rivalblock'}],
   beast_held: [{k: 'theirs', beast: 'the Thornback', by: 'The Iron Wolves'}, {k: 'ours', beast: 'Greymaw', by: ''}],
   squad_name: [{squad: 'No Quarter', chief: 'Halvard'}], squad_renamed: [{squad: 'Grave Tidings', was: 'No Quarter'}], old_doors: [{site: 'the Siege Cistern'}], far_door: [{site: 'the Refectory of Saint Oll', tale: 'there are still forty candles burning down that old lead mine'}], far_won: [{site: 'the Refectory of Saint Oll'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
