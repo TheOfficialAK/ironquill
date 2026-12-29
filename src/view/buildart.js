@@ -2256,7 +2256,7 @@ function byWorker(key, sp){ if (JOBS.has(key) || WFAIL.has(key)) return null; le
   if (!w){ const W = workerOf(); if (!W) return null; if (inFlight() >= PAINT_WORKER.max) return false;
     let md; try { md = rangedModel(sp); } catch (e){ WFAIL.add(key); return null; }
     const id = ++PWN; notePaint();
-    try { W.postMessage({id, md, shade: {on: SHADE.on, sun: SHADE.sun, ao: SHADE.ao, rgb: SHADE.rgb}}); } catch (e){ WFAIL.add(key); return null; }      // (a model that cannot be sent: painted here)
+    try { W.postMessage({id, md, shade: {on: SHADE.on, sun: SHADE.sun, ao: SHADE.ao, foot: SHADE.foot, rgb: SHADE.rgb}}); } catch (e){ WFAIL.add(key); return null; }      // (a model that cannot be sent: painted here)
     WJ.set(key, {id, state: 'sent', t: performance.now()}); WBYID.set(id, key); PAINT_WORKER.sent++; return false; }
   if (w.state === 'sent') return false;
   WJ.delete(key); if (w.state === 'err'){ WFAIL.add(key); if (WFAIL.size > 512) WFAIL.clear(); return null; }
@@ -2305,4 +2305,4 @@ export function shadeOf(B){ if (B._shade !== undefined) return B._shade; B._shad
   for (const H of hulls) fillPoly(sun, fw, fh, at(H), 1);
   fillPoly(ao, fw, fh, at(foot), 1);
   blurA(sun, fw, fh, 2, 2); blurA(ao, fw, fh, 2, 2);
-  const im = shadeImage(sun, ao, fw, fh, .36, .58), cv = im && picture(im); B._shade = cv ? {cv, ox: X0, oy: Y0, k, id: ++SID} : null; return B._shade; }
+  const im = shadeImage(sun, ao, fw, fh, .48, .58), cv = im && picture(im); B._shade = cv ? {cv, ox: X0, oy: Y0, k, id: ++SID} : null; return B._shade; }

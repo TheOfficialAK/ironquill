@@ -431,7 +431,18 @@ globalThis.__IQ_WINCMP = () => { if (typeof document === 'undefined') return {n:
 const shadeReach = sh => { if (sh._reach != null) return sh._reach; let m = 0;
   for (const px of [sh.ox, sh.ox + sh.cv.width]) for (const py of [sh.oy, sh.oy + sh.cv.height]){ const a = px/TW, b = py/TH; m = Math.max(m, Math.abs((a + b)/2), Math.abs((b - a)/2)); }
   return (sh._reach = m); };      // (cells from the thing to its shadow's farthest corner)
+/* a 3D piece brings its own shadow (B.sh); a building does not, however it is painted: its shade is made of its walls and
+   roofs (B.sv, view/buildart.js shadeOf). The houses built in ranges and the round tents are painted as pieces are, so
+   until 458 theirs was worked out and never drawn, and they stood on the bare ground */
+export const ownShade = B => !!B.obj && !B.sv;
 const bakedShade = (o, B) => !!B.sh && shadeReach(B.sh) <= SHADE_M - 1;
+/* the things whose short shadows the ground's chunks really hold (lowThings, raidLow): by where they stand, kept with the
+   list. A piece a view adds beside its map's own list, or any piece on a map drawn as no home of ours (a sight by the road),
+   is in no chunk, so its shadow is laid with the standing ones (458, the user: "they look shadowless for some") */
+const LAID = new WeakMap(), spotKey = o => Math.round(o.x*16)*1048576 + Math.round(o.y*16);
+export function laidIn(run, d){ const L = run.raid ? d.raidLow : run.home ? d.low : null; if (!L || !L.length) return null;
+  let q = LAID.get(L); if (!q || q.n !== L.length){ q = {n: L.length, S: new Set(L.map(spotKey))}; LAID.set(L, q); } return q.S; }
+export const shadeLaid = (b, S) => !!(b.baked && S && S.has(spotKey(b)) && bakedShade(b, b.B));
 /* the closing actions of a road scene (iq-m5-064, the user's point 4), drawn on the figure: crouched (kneel, bind,
    bandage, search, light, mourn), sat by the fire, or with arms up (wave, salute, cheer, lift, give) */
 const POSE = {kneel: 'kneel', bind: 'kneel', bandage: 'kneel', light: 'kneel', mourn: 'low', sit: 'sit'};
@@ -1447,7 +1458,8 @@ export class WorldView {
        only drawn shifted when it moves a little, and made again when it moves past the margin, or a building near the screen
        comes, goes or changes; a building that bobs on the water or fades as it opens drawn each frame over it */
     let CX0 = 0, CY0 = 0, CX1 = W, CY1 = H;      // (where a shadow is worth drawing: the screen, or the kept picture's wider frame)
-    const shadeB = (g, b) => { if (b.B.obj){ const sh = b.B.sh; if (sh && !(b.baked && bakedShade(b, b.B))){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < CX1 && Y < CY1 && X + sh.cv.width > CX0 && Y + sh.cv.height > CY0) g.drawImage(sh.cv, X, Y); } return; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
+    const LD = laidIn(run, d);
+    const shadeB = (g, b) => { if (ownShade(b.B)){ const sh = b.B.sh; if (sh && !shadeLaid(b, LD)){ const [tx, ty] = S(b.x, b.y), X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); if (X < CX1 && Y < CY1 && X + sh.cv.width > CX0 && Y + sh.cv.height > CY0) g.drawImage(sh.cv, X, Y); } return; }      // a thing drawn in 3D brings its own shadow (only one on the screen is drawn, iq-m5-287)
         if (b.B.scar){ const [tx, ty] = S(b.x, b.y), sc = b.B.scar; g.drawImage(sc.cv, Math.round(tx + sc.ox), Math.round(ty + sc.oy)); }      // a burned house: scorched ground, ash, fallen timbers, puddles
         // its soft shadow along the sun and the contact shadow at its foot (view/buildart.js shadeOf; depth everywhere,
         // 30 Oct), fading with the building when it opens
@@ -1457,7 +1469,7 @@ export class WorldView {
         const s = Math.min(2.4, b.B.hz/24), w = b.B.w, h = b.B.h, pts = [[w, 0], [w + s, s*.3], [w + s, h + s*.3], [s*.45, h + s*.3], [0, h]].map(([u, v]) => S(b.x + u, b.y + v));
         g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
     // where a building's shadow falls on the screen (as shadeB draws it), or null where it draws none
-    const shadeBox = b => { const B = b.B, [tx, ty] = S(b.x, b.y); if (B.obj){ const sh = B.sh; if (!sh || b.baked && bakedShade(b, B)) return null; const X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); return [X, Y, X + sh.cv.width, Y + sh.cv.height]; }
+    const shadeBox = b => { const B = b.B, [tx, ty] = S(b.x, b.y); if (ownShade(B)){ const sh = B.sh; if (!sh || shadeLaid(b, LD)) return null; const X = Math.round(tx + sh.ox), Y = Math.round(ty + sh.oy) - (b.heave || 0); return [X, Y, X + sh.cv.width, Y + sh.cv.height]; }
       let r = null; const add = (x0, y0, x1, y1) => { r = r ? [Math.min(r[0], x0), Math.min(r[1], y0), Math.max(r[2], x1), Math.max(r[3], y1)] : [x0, y0, x1, y1]; };
       if (B.scar){ const sc = B.scar, X = Math.round(tx + sc.ox), Y = Math.round(ty + sc.oy); add(X, Y, X + sc.cv.width, Y + sc.cv.height); }
       const SB = SHADE.on ? shadeOf(B) : null; if (SB){ const X = tx + SB.ox, Y = ty + SB.oy; add(Math.floor(X) - 1, Math.floor(Y) - 1, Math.ceil(X + SB.cv.width*SB.k) + 1, Math.ceil(Y + SB.cv.height*SB.k) + 1); return r; }
@@ -1465,7 +1477,7 @@ export class WorldView {
     const still = b => !b.heave && (b.a == null || b.a >= 1), SM = SHADOW_LAYER.margin;
     if (BL){ const SLon = SHADOW_LAYER.on && g.globalAlpha === 1 && (W + 2*SM)*(H + 2*SM) <= 2.5e6 && typeof document !== 'undefined';
       let L = this._shL, dx = 0, dy = 0;
-      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), sig = b => { const B = b.B; return b.x + ',' + b.y + ',' + idOfB(B) + ',' + idOfB(B.sh) + ',' + idOfB(B.scar) + ',' + idOfB(B.obj ? null : SHADE.on ? shadeOf(B) : null) + (b.baked ? 'b' : ''); };
+      if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), sig = b => { const B = b.B; return b.x + ',' + b.y + ',' + idOfB(B) + ',' + idOfB(B.sh) + ',' + idOfB(B.scar) + ',' + idOfB(ownShade(B) ? null : SHADE.on ? shadeOf(B) : null) + (b.baked ? 'b' : ''); };
         const key = (o1[0] - o0[0]) + ',' + (o1[1] - o0[1]) + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0);
         if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0], items: new Map()}; }
         dx = o0[0] - L.o[0]; dy = o0[1] - L.o[1];

@@ -386,7 +386,7 @@ export function* modelPix(md){
     /* depth everywhere (30 Oct): the sun's shadow from every part, soft at its edges, and the contact shadow (ambient
        occlusion) where the thing meets the ground, darkest under what stands on it or hangs low over it */
     /* (far: a tower's shade falls from high up, so its edge is wide and soft, never ruled across the grass, 447) */
-    const far = hz > 120 ? Math.min(12, Math.round(hz/30)) : 1, reach = hz/24 + .2, pad = .32 + (far - 1)/10, gx0 = -pad, gy0 = -pad, gx1 = fw + reach + pad + .2, gy1 = fh + reach*.3 + pad + .2;
+    const far = hz > 120 ? Math.min(12, Math.round(hz/30)) : 1, reach = hz/24 + .2, skirt = fw + fh >= 3 ? 4 : 0, pad = .32 + (far - 1)/10 + skirt*.05, gx0 = -pad, gy0 = -pad, gx1 = fw + reach + pad + .2, gy1 = fh + reach*.3 + pad + .2;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
     const sw = SX1 - SX0, shh = SY1 - SY0, SUNF = new Float32Array(sw*shh), AO = new Float32Array(sw*shh), UP = [0, 0, 1]; let any = false;
@@ -397,7 +397,9 @@ export function* modelPix(md){
       // how low the nearest thing overhead is: right on the ground darkest, fading out by 14 px up
       let o = 0; for (const s2 of low){ if (x < s2.bb[0] - .02 || x > s2.bb[3] + .02 || y < s2.bb[1] - .02 || y > s2.bb[4] + .02) continue; const H = hit(s2, G, UP); if (H && H[1] > 0){ const z = Math.max(0, H[0] + .5); o = Math.max(o, 1 - z/14); if (o >= 1) break; } }
       if (o > 0){ AO[i] = o; any = true; } } }
-    if (any){ blurA(SUNF, sw, shh, far, 2); blurA(AO, sw, shh, 2, 2); sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
+    if (any){ blurA(SUNF, sw, shh, far, 2); const W2 = skirt && blurA(AO.slice(), sw, shh, skirt, 2); blurA(AO, sw, shh, 2, 2);
+      if (W2) for (let i = 0; i < AO.length; i++) AO[i] = Math.max(AO[i], Math.min(1, W2[i]*1.1));      /* (a wide thing's shade on the grass all round it, soft, so a long low one is never seen without: a hull turned over for a house, a wagon, 458) */
+      sh = {sun: SUNF, ao: AO, w: sw, h: shh, ox: SX0, oy: SY0}; } }
   else if (!md.noShadow){ const reach = hz/24 + .2, gx0 = -.1, gy0 = -.1, gx1 = fw + reach + .3, gy1 = fh + reach*.3 + .3;
     const corners = [[gx0, gy0], [gx1, gy0], [gx0, gy1], [gx1, gy1]].map(([x, y]) => proj(x, y, 0));
     const SX0 = Math.floor(Math.min(...corners.map(c => c[0]))), SX1 = Math.ceil(Math.max(...corners.map(c => c[0]))), SY0 = Math.floor(Math.min(...corners.map(c => c[1]))), SY1 = Math.ceil(Math.max(...corners.map(c => c[1])));
@@ -414,7 +416,7 @@ export function* modelPix(md){
 export function modelFinish(P){ const cv = pixPicture(P.out, P.cw, P.ch);      // (a picture with no context of its own: gfx/picture.js, iq-m5-409 memory)
   let sh = null; const S = P.sh;
   if (S && S.px){ sh = {cv: pixPicture(S.px, S.w, S.h), ox: S.ox, oy: S.oy}; }
-  else if (S){ const im = shadeImage(S.sun, S.ao, S.w, S.h, .4, .62); if (im) sh = {cv: picture(im), ox: S.ox, oy: S.oy}; }
+  else if (S){ const im = shadeImage(S.sun, S.ao, S.w, S.h, null, .62); if (im) sh = {cv: picture(im), ox: S.ox, oy: S.oy}; }
   const segs = P.segs ? P.segs.map(q => ({fx: q.fx, fy: q.fy, fw: q.fw, fh: q.fh, ox: q.ox, oy: q.oy, cw: q.cw, ch: q.ch, cv: pixPicture(q.px, q.cw, q.ch)})) : null;      // (a long board's sections, each its own picture: 412)
   const B = Object.assign({}, P, {cv, sh, segs}); delete B.out; return B; }
 
