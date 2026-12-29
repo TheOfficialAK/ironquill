@@ -8210,6 +8210,14 @@ The user, 28 Dec: "remove bonds entirely its a pointless stat to effect anything
 - **Sim touched only to be read:** `scene.js buildArea` takes the road's phase, `run.js newScene` an area already laid; without them every scene is as it was (determinism the same).
 - **Check:** `tools/police/roadwalk.mjs` and its canary.
 
+## Quiet moments on the road, and room on the tourney field (29 Dec 2026, a build after 462)
+
+- **Where nobody is met** (`src/view/quietroad.js`): at a shrine, in a fog, by a ford the whole file only walked up and stood. Twenty-three kinds now have three or four ways each out of eight: held still for a breath, close together, sat down first, in file along the edge, one gone on ahead, one behind with a boot, one off in the grass, or by it already when somebody turns round. Never the way that kind last began.
+- **From where they are:** they start from the very places the road has them in, so the small jump there used to be as such a moment began is gone.
+- **Words** in `sim/talklines/enter2.js` (private); a hush has none, nor the places where a joke would be wrong.
+- **Two sides at a bout** stand in a rank of three and one behind it, a name's width apart, till it begins, then close as they go in (`view/arrive.js drawUp`, `view/entrance.js drawnUp`).
+- **Untouched:** what a scene settled, its words, its time, the journey, the bout and the save. Travellers on foot only: by coach a moment begins as before. Check: `tools/police/quietroad.mjs`, `tools/police/entrance459.mjs` and their canaries.
+
 ## People met on the road, each their own way (29 Dec 2026, the build after 460)
 
 He said that scenes begin with people walking "from left to right to start the event, always the same movements in a different skin". The meetings with no fight are seen only on the road walked with the Company, where the people stood waiting at the spot and were gone as it ended.

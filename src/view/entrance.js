@@ -17,9 +17,9 @@ import { newScene, sceneStep } from '../sim/run.js';
 import { findPath, lineCells, passable } from '../sim/path.js';
 import { hashSeed } from '../sim/rng.js';
 import { T } from '../sim/dungeon.js';
-import { parseTalk, hash } from '../sim/lifefacts.js'; import { voiceFor } from '../sim/voices.js'; import { fits } from '../sim/wordfit.js'; import ENTER_TALK from '../sim/talklines/enter1.js';
+import { parseTalk, hash } from '../sim/lifefacts.js'; import { voiceFor } from '../sim/voices.js'; import { fits } from '../sim/wordfit.js'; import ENTER_TALK from '../sim/talklines/enter1.js'; import QUIET_TALK from '../sim/talklines/enter2.js';
 
-export const ENTER = {on: true, far: 17, run: 1.9, beast: 13, gap: .8, room: .7, late: 1.6};      // far: how far off they are first seen, run: a run against their walk; beast: how far off it comes from; gap: nobody nearer another than this on the way in; room: what two passing make for one another; late: the last of them in this long before the scene goes on (s)
+export const ENTER = {on: true, far: 17, run: 1.9, beast: 13, gap: .8, room: .7, late: 1.6, close: 1.1};      // far: how far off they are first seen, run: a run against their walk; beast: how far off it comes from; gap: nobody nearer another than this on the way in; room: what two passing make for one another; late: the last of them in this long before the scene goes on (s); close: how long two sides take to close up from where they were drawn up (s)
 const HUNT = ['tracks', 'parted', 'cover', 'ring', 'bait', 'laid'];
 export const BEGINNINGS = Object.assign({beasthunt: HUNT, beyond_beasthunt: HUNT, longhunt: HUNT, legend: HUNT, giantboss: ['parted', 'cover', 'laid', 'ring', 'tracks'], beyond_beast: ['parted', 'laid', 'bait', 'ring']}, ARRIVE);      // (a bout, a deck, a place come to: view/arrive.js)
 const LAST = [], MADE = new Map(), ENT = new WeakMap();      // the last few beginnings shown, and which each scene had, so one watched again begins as it did
@@ -41,9 +41,10 @@ function along(R, L, s){ if (s <= 0) return R[0]; for (let i = 1; i < R.length; 
 function plan(d, stops, v, end, late, first){
   const legs = []; for (let i = 1; i < stops.length; i++){ const R = wayTo(d, stops[i - 1].at, stops[i].at); if (!R) return null; legs.push({R, L: lens(R)}); }
   const len = legs.reduce((a, g) => a + g.L[g.L.length - 1], 0), stood = stops.slice(1).reduce((a, s) => a + (s.wait || 0), 0), pace = i => v*(stops[i + 1].v || 1), need = legs.reduce((a, g, i) => a + g.L[g.L.length - 1]/pace(i), 0) + stood; let slack = end - late - need, wk = 1; if (slack < 0 && stood){ wk = Math.max(0, 1 + slack/stood); slack += stood*(1 - wk); if (wk < .25){ slack += stood*wk; wk = 0; } }      // (short of time: less standing about first)
-  if (slack < 0){ let cut = -slack; for (let i = 0; i < legs.length && cut > 0; i++){ const g = legs[i], G = g.L[g.L.length - 1], q = Math.min(G, cut*pace(i)); g.from = q; cut -= q/pace(i); } slack = 0; }      // (too far for the time there is: seen first that much nearer)
-  const S = []; let t = 0; if (slack > 0 || first){ S.push({t0: 0, t1: slack, at: along(legs[0].R, legs[0].L, legs[0].from || 0), pose: stops[0].pose || 0, face: stops[0].face}); t = slack; }
-  legs.forEach((g, i) => { const s0 = g.from || 0, dt = (g.L[g.L.length - 1] - s0)/pace(i); S.push({t0: t, t1: t + dt, R: g.R, L: g.L, s0, v: pace(i)}); t += dt; const w = (stops[i + 1].wait || 0)*wk; if (w){ S.push({t0: t, t1: t + w, at: stops[i + 1].at, pose: stops[i + 1].pose, face: stops[i + 1].face}); t += w; } });
+  const spare = stops.findIndex((s, i) => i && s.slack), more = spare > 0 && slack > 0 ? slack : 0; if (more) slack = 0;      // (time to spare is stood at the stop that asks for it, view/quietroad.js, not before they set out)
+  const S = []; if (slack < 0){ let cut = -slack; S.cut = true; for (let i = 0; i < legs.length && cut > 0; i++){ const g = legs[i], G = g.L[g.L.length - 1], q = Math.min(G, cut*pace(i)); g.from = q; cut -= q/pace(i); } slack = 0; }      // (too far for the time there is: seen first that much nearer)
+  let t = 0; if (slack > 0 || first){ S.push({t0: 0, t1: slack, at: along(legs[0].R, legs[0].L, legs[0].from || 0), pose: stops[0].pose || 0, face: stops[0].face}); t = slack; }
+  legs.forEach((g, i) => { const s0 = g.from || 0, dt = (g.L[g.L.length - 1] - s0)/pace(i); S.push({t0: t, t1: t + dt, R: g.R, L: g.L, s0, v: pace(i)}); t += dt; const w = (stops[i + 1].wait || 0)*wk + (i + 1 === spare ? more : 0); if (w){ S.push({t0: t, t1: t + w, at: stops[i + 1].at, pose: stops[i + 1].pose, face: stops[i + 1].face}); t += w; } });
   S.end = t; S.last = stops[stops.length - 1].at; return S; }
 export function whereAt(S, t){ for (const q of S) if (t < q.t1){ if (q.at) return {p: q.at, pose: q.pose, face: q.face}; return {p: along(q.R, q.L, q.s0 + (t - q.t0)*q.v), pose: 0}; } return {p: S.last, pose: t - S.end > .5 ? 'ready' : 0}; }
 
@@ -75,41 +76,46 @@ export function planEntrance(o, kind, other){
     if (kind === 'bait') beast(back + turn, ENTER.beast + 6, v*ENTER.run*.96, .3, 0, () => mid(4), end*.5 - 2.5); else beast(back + turn, ENTER.beast, v*1.05, .5, 0, () => mid(4.5), 9); eye = from(back, 4.5, G); }
   const P = finish(Y, W, F, kind, eye); if (P && kind === 'bait') P.run = Number(Object.keys(W).find(id => W[id].v)) || order.find(h => W[h.id].stops[1] && W[h.id].stops[1].v).id; return P; }
 /* everyone's stops made into ways that all end as the scene goes on; null where the ground will not have it */
-function finish(Y, W, F, kind, eye){ const {q, d, end, C, G, v} = Y;
-  const P = {end, kind, look: eye ? [(C[0] + eye[0])/2, (C[1] + eye[1])/2] : [C[0] + (G[0] - C[0])*.5, C[1] + (G[1] - C[1])*.5], at: {}}, V = L => { for (const [id, w] of Object.entries(L)){ if (w.stops.some(s => !s.at)) return false; const p = plan(d, w.stops, w.v || v, end, w.late ?? ENTER.late*(.2 + .8*(Number(id) % 5)/4), true); if (!p) return false; P.at[id] = p; } return true; };
+export function finish(Y, W, F, kind, eye){ const {q, d, end, C, G, v} = Y;
+  const P = {end, kind, look: eye ? [(C[0] + eye[0])/2, (C[1] + eye[1])/2] : [C[0] + (G[0] - C[0])*.5, C[1] + (G[1] - C[1])*.5], at: {}}, V = L => { for (const [id, w] of Object.entries(L)){ if (w.stops.some(s => !s.at)) return false; const p = plan(d, w.stops, w.v || v, end, w.late ?? ENTER.late*(.2 + .8*(Number(id) % 5)/4), true); if (!p || Y.whole && p.cut) return false; P.at[id] = p; } return true; };
   if (!V(W) || !V(F)) return null;
   // nobody through anybody: whoever comes too near another on the way goes a little later, then a little earlier
   const ids = Object.keys(W), hits = (id, S) => { let k = 0; for (const j of ids) if (j !== id && P.at[j]) for (let t = 0; t < end; t += .25){ const a = whereAt(S, t).p, b = whereAt(P.at[j], t).p; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < ENTER.gap) k++; } return k; };
-  for (const id of ids){ let k = hits(id, P.at[id]); for (const late of [2.4, 1.2, .3, 3.2, .8]){ if (!k) break; const S = plan(d, W[id].stops, W[id].v || v, end, W[id].late ? Math.max(.3, W[id].late + late - 1.6) : late, true), m = S ? hits(id, S) : 1e9; if (m < k){ k = m; P.at[id] = S; } } }
+  for (const id of ids){ let k = hits(id, P.at[id]); for (const late of [2.4, 1.2, .3, 3.2, .8]){ if (!k) break; const S = plan(d, W[id].stops, W[id].v || v, end, W[id].late ? Math.max(.3, W[id].late + late - 1.6) : late, true), m = S && !(Y.whole && S.cut) ? hits(id, S) : 1e9; if (m < k){ k = m; P.at[id] = S; } } }
   return P; }
 
 /* what they say on the way in (sim/talklines/enter1.js has the format): one conversation a beginning at most, between
    those near one another, never one heard lately; hung over their heads by the view alone, broken off as the scene goes on */
 let LIB = null; const HEARD = [];
-export const library = () => LIB || (LIB = parseTalk([ENTER_TALK]));
+export const library = () => LIB || (LIB = parseTalk([ENTER_TALK, QUIET_TALK]));
 const UNDER = m => m === 'gallery', FROST = new Set(['frostspine', 'rimefields', 'hoarfast', 'fells']), LAND = {snow: (L, m) => !UNDER(m) && L.flora !== 'alpine' && (FROST.has(L.region) || L.terrain === 'peaks' || /lake|icefall/.test(m)), ash: (L, m) => L.region === 'cinder' || m === 'bf_vents', fen: (L, m) => m === 'bf_mere' || m === 'fen', wood: (L, m) => m === 'bf_clearing' || m === 'woods', rain: (L, m) => !UNDER(m) && /rain|drizzle|storm/.test(L.wx || '')};      // (by the ground they stand on: a burnt village in the fen is no fen)
 export const TALK_WORDS = [...Object.keys(LAND), 'night', 'many', 'giant'];
 export function holds(tok, W, o){ const not = tok[0] === '!', k = not ? tok.slice(1) : tok, m = /^([a-d])\.([ncv])\.(.+)$/.exec(k); let r; if (m){ const h = W[m[1]]; r = !!h && (m[2] === 'n' ? h.name : m[2] === 'c' ? h.cls : voiceFor(h)) === m[3]; } else r = k === 'many' ? o.party.length > 6 : k === 'giant' ? o.id === 'giantboss' : k === 'night' ? !!o.night : o.id !== 'giantboss' && !!(LAND[k] && LAND[k](o.land || {}, o.map)); return r !== not; }
-export function pickTalk(run, o, P){ if (P.say === null) return null; const L = library().find(q => q.id === (P.say || P.kind)); if (!L) return null; const at = id => whereAt(P.at[id], 2.5).p, H = run.heroes.filter(h => h.alive && P.at[h.id]), D = P.run && H.find(h => h.id === P.run), S = H.filter(h => h !== D), R = [];
+export function pickTalk(run, o, P){ if (P.say === null) return null; const L = library().find(q => q.id === (P.say || P.kind)); if (!L) return null; const at = id => whereAt(P.at[id], (P.sayAt || 1.2) + 1.3).p, H = run.heroes.filter(h => h.alive && P.at[h.id]), D = P.run && H.find(h => h.id === P.run), S = H.filter(h => h !== D), R = [];
   for (const a of S) for (const b of S){ if (a === b) continue; const p = at(a.id), q = at(b.id); if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 6) continue; const W = {a, b, d: D};
     for (const l of L.lines){ const key = hash(l.turns.map(t => t[1]).join('/')); if (!HEARD.includes(key) && l.cond.every(c => holds(c, W, o)) && l.turns.every(t => t[1] === '...' || fits(t[1], W[t[0]]))) R.push([hashSeed('entersay', run.seed, key, a.id, b.id) % 1000 - l.cond.length*110, l, W, key]); } }
   if (!R.length) return null; R.sort((x, y) => x[0] - y[0]); const [, l, W, key] = R[0]; HEARD.push(key); if (HEARD.length > 60) HEARD.shift();
-  let t = 1.2; return l.turns.map(q => { const s = q[1] === '...' ? 1.3 : 1.1 + q[1].length*.045, u = {t, s, id: W[q[0]].id, text: q[1]}; t += s; return u; }); }
+  let t = P.sayAt || 1.2; return l.turns.map(q => { const s = q[1] === '...' ? 1.3 : 1.1 + q[1].length*.045, u = {t, s, id: W[q[0]].id, text: q[1]}; t += s; return u; }); }
 function speak(run, E){ const q = E.say && E.say[0]; if (!q || run.t < q.t) return; E.say.shift(); if (run.t + q.s*.7 > E.P.end){ E.say = null; return; } if (run.bubbles.some(b => b.id === q.id)){ E.say = null; return; } run.bubbles.push({id: q.id, text: q.text, t: q.s + .3}); }
 
 /* a scene just begun: its beginning laid over it, if it has one. Before each step of the scene everyone is put back where
    the scene has them (unmask), and after it drawn where the beginning does (mask) */
 export function enter(run, o){ if (!ENTER.on || !run || !run.scene || o.stage) return run; let P = null; try { P = choose(o); } catch (e){ try { console.error('entrance', e); } catch (_) {} }      /* (it is only how the scene looks: on a fault it begins as it always did) */
-  if (P){ const E = {P, real: null, shown: {}, off: {}, say: null}; ENT.set(run, E); try { E.say = pickTalk(run, o, P); } catch (e){ try { console.error('entrance talk', e); } catch (_) {} } mask(run); } return run; }
+  if (P) layOver(run, o, P); return run; }
+/* a beginning laid over a scene that is about to start (also for the quiet moments of the road, view/quietroad.js) */
+export function layOver(run, o, P){ const E = {P, real: null, shown: {}, off: {}, say: null}; ENT.set(run, E); try { E.say = pickTalk(run, o, P); } catch (e){ try { console.error('entrance talk', e); } catch (_) {} } mask(run); }
 export const entering = run => { const E = ENT.get(run); return E ? E.P.kind : null; };
 /* where to look while they come in */
-export const lookOf = run => { const E = ENT.get(run); return E ? E.P.look : null; };
+export const lookOf = run => { const E = ENT.get(run); return E && run.t < E.P.end ? E.P.look : null; };
 export function unmask(run){ const E = ENT.get(run); if (!E || !E.real) return; for (const [e, r] of E.real){ for (const k of KEPT) e[k] = r[k]; if (e.anim) e.anim.work = r.work; } E.real = null; }
-export function mask(run){ const E = ENT.get(run); if (!E) return; if (run.t >= E.P.end || run.result){ ENT.delete(run); return; } E.real = []; const all = [...run.heroes, ...run.foes].filter(e => E.P.at[e.id] && e.alive), ease = Math.min(1, (E.P.end - run.t)/.8), O = E.off;
+export function mask(run){ const E = ENT.get(run); if (!E) return; if (run.result || run.t >= E.P.end && !E.P.room){ ENT.delete(run); return; } if (run.t >= E.P.end) return drawnUp(run, E); E.real = []; const all = [...run.heroes, ...run.foes].filter(e => E.P.at[e.id] && e.alive), ease = Math.min(1, (E.P.end - run.t)/.8), O = E.off;
   const at = all.map(e => whereAt(E.P.at[e.id], run.t)); all.forEach((e, i) => { const o = O[e.id] || (O[e.id] = [0, 0]); o[0] *= .94; o[1] *= .94; for (let j = 0; j < i; j++){ const q = O[all[j].id], dx = at[i].p[0] + o[0] - at[j].p[0] - q[0], dy = at[i].p[1] + o[1] - at[j].p[1] - q[1], g = Math.hypot(dx, dy); if (g < ENTER.room){ const k = Math.min(.05, (ENTER.room - g)/2), ux = g > .01 ? dx/g : 1, uy = g > .01 ? dy/g : 0; o[0] += ux*k; o[1] += uy*k; q[0] -= ux*k; q[1] -= uy*k; } } });      // (room made for one another as they pass)
   for (let n = 0; n < all.length; n++){ const e = all[n], w = at[n], r = {work: e.anim && e.anim.work}; for (const k of KEPT) r[k] = e[k]; E.real.push([e, r]);
     const o = O[e.id], p = [w.p[0] + o[0]*ease, w.p[1] + o[1]*ease], at1 = passable(run.d, Math.floor(p[0]), Math.floor(p[1])) ? p : w.p, z = E.shown[e.id] || at1, dx = at1[0] - z[0], dy = at1[1] - z[1]; e.px = z[0]; e.py = z[1]; e.x = at1[0]; e.y = at1[1]; E.shown[e.id] = at1;
     if (Math.abs(dx - dy) > .004) e.facing = dx - dy > 0 ? 1 : -1; else if (w.face) e.facing = w.face[0] - e.x - (w.face[1] - e.y) >= 0 ? 1 : -1; else if (E.f && E.f[e.id]) e.facing = E.f[e.id]; (E.f || (E.f = {}))[e.id] = e.facing;
     if (e.anim) e.anim.work = w.pose === 'ready' ? 0 : w.pose || 0; } }
+/* two sides drawn up for a bout stand a name's width apart until it begins, then close to where the scene has them as they go in */
+function drawnUp(run, E){ const b = run.scene.beats[run.scene.bi]; if (E.go == null && !(b && /^(say|npc|wait)$/.test(b[0]))) E.go = run.t; const k = E.go == null ? 1 : 1 - (run.t - E.go)/ENTER.close; if (k <= 0){ ENT.delete(run); return; } E.real = [];
+  for (const e of [...run.heroes, ...run.foes]){ const q = E.P.room[e.id]; if (!q || !e.alive) continue; const r = {work: e.anim && e.anim.work}, z = E.shown[e.id] || [e.x, e.y], p = [e.x + q[0]*k, e.y + q[1]*k], at = passable(run.d, Math.floor(p[0]), Math.floor(p[1])) ? p : [e.x, e.y]; for (const j of KEPT) r[j] = e[j]; E.real.push([e, r]); e.px = z[0]; e.py = z[1]; e.x = at[0]; e.y = at[1]; E.shown[e.id] = at; } }
 /* one step of a watched scene */
 export function stepShown(run){ if (!ENT.has(run)) return sceneStep(run); unmask(run); sceneStep(run); mask(run); const E = ENT.get(run); if (E) speak(run, E); }
