@@ -23,6 +23,7 @@ import { buildHall, LANES, EAST_LANES, memorialPlot as plot0, WARD_GATE, MUSTER,
 import { squiresFor } from './squireview.js';
 import { turnTo } from './steady.js';
 import { crowdStep } from './crowd.js';
+import { gateShut } from '../sim/gateshut.js';
 import { beginLeave, arriveGroups, beginArrive, cancelLeave, leaveTick, leaveWords, looking, LEAVE } from './leave.js';
 import { laneMid } from './ground.js';
 import { RAIDROAD } from './raidroad.js';
@@ -1238,7 +1239,7 @@ export class HallMap {
     if (k === 4){ const sj = this.seatJob(w, 'ward', 15); if (sj) return Object.assign(sj, {phase: 'free', words: 'Resting on a bench, off watch.'}); }
     return {room: 'ward', act: 'pipe', pose: 'pipe', dur: 10, phase: 'free', words: 'A pipe in the ward, between watches.'}; }
   patrolJob(g, w, hr){ const st = w.staff, R = this.L.rooms, RD = (g.realm || {}).raids || {}, day = hr >= 6 && hr < 18, on = st.shift === 'night' ? !day : day;
-    if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)) return {room: 'gate', act: 'stand', pose: 'look', dur: 20, phase: 'work', words: 'Holding the gate with the wardens while raiders are about.'};
+    if (RD.live || (RD.plan && (RD.plan.at - (g.clock || 0)) < DAY/8)) return st.ward != null && R.mess && R.mess.tier > 0 ? {room: 'mess', act: 'stand', pose: 'look', dur: 20, phase: 'work', words: 'Holding the ward while raiders are about.'}      /* (their own ground: never sent running past raiders to it) */ : {room: 'gate', act: 'stand', pose: 'look', dur: 20, phase: 'work', words: 'Holding the gate with the wardens while raiders are about.'};
     if (st.trophy != null && on){ const TR = this.trophyRound(); if (TR){      /* (11 Dec) a round of the trophy hall's front; in a raid or the rain, the door held with the two on it */
       if (RD.live || (this.sky && this.sky.shelter)) return {spot: {at: TR[0].slice(), face: {x: TR[0][0], y: TR[0][1] + 2}}, act: 'stand', pose: 'look', dur: 20, phase: 'work', wet: !RD.live, words: RD.live ? 'Holding the trophy hall\'s door while raiders are about.' : 'On watch before the trophy hall\'s door through the rain.'};
       const pts = this.onWays(TR.slice(1).concat([TR[0]])).map(q => q.slice()); return {spot: {at: pts.shift()}, chain: pts, act: 'stand', pose: 'look', dur: 1.2 + Math.random()*2, phase: 'work', patrol: true, words: 'On a round of the trophy hall, in full plate, a halberd on the shoulder.'}; } }
@@ -1395,7 +1396,7 @@ export class HallMap {
     const gate = () => { const [x, y] = this.spot('gate'); return [x, y]; };
     const come = this.settled, waved = [];      // (come: whoever is new to the Quarter walks in up the whole road, comeIn; not at a first look at it)
     const seen = (x, y) => looking(this) && !!this.cam && !!this.vw && this.onScreen(x, y);      /* (somebody watching would see it) */
-    const fresh = []; for (const [n, h] of home) if (!this.walkers.has(n)){ const [x, y] = gate(); const w = this.walker('h_' + n, n, h.cls, h.gear, x, y); this.walkers.set(n, w); fresh.push(w); }
+    const fresh = []; for (const [n, h] of home) if (!this.walkers.has(n)){ if (come && raidOn(g)) continue;      /* (home in the middle of a raid: the fight has them, or they wait down the road; sim/run.js lateTick) */ const at = this.lateAt && this.lateAt.get(n), [x, y] = at || gate(); const w = this.walker('h_' + n, n, h.cls, h.gear, x, y); this.walkers.set(n, w); if (!at) fresh.push(w); }
     for (const st0 of STAFF){ const st = this.staffOf(st0); if (!st) continue; const here = st.ward != null ? !!R.ward && ['bunkhouse', 'captains', 'longbarracks', 'keep'].filter(id => R[id] && R[id].tier > 0).length >= st.ward : st.stage ? (this.L.stage || 0) >= st.stage : st.always || st.room === 'gate' || st.room === 'garden' || (R[st.room] && R[st.room].tier >= (st.tier || 1));
       { const w = this.walkers.get(st.id); if (w && here && going(w)) this.bringBack([w]); }
       if (here && !this.walkers.has(st.id)){ const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, st.gear || {}, x, y); w.staff = st; if (st.layers) w.layers = st.layers; if (st.act === 'patrol' || st.act === 'doorguard'){ w.speed = .8; w.carryDraw = drawGuardKit; w.armsOff = true; }      /* (a halberd on the shoulder and never a sword in the hand too, 11 Dec, the user: "guards ... that has [pikes] should not also have swords in hand"; view/world.js heroLayers) */ if (st.act === 'doorguard'){ const P = this.postOf(st), h = this.hourF || 0, on = st.shift === 'night' ? (h >= 18 || h < 6) : (h >= 6 && h < 18); if (P && on){ w.x = w.px = P[0]; w.y = w.py = P[1]; } } this.walkers.set(st.id, w); this.comeIn([w], IN_WORDS); }
@@ -1410,7 +1411,7 @@ export class HallMap {
         const [x, y] = this.spot(st.room); const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; this.walkers.set(st.id, w); this.comeIn([w], 'Coming up the road for the week\'s lessons'); } }
     // the hired masons and their labourer at a room being raised, when the project has craftsmen (sim/hall.js startProject's
     // craftsmen: the work goes quicker), in through the gate for their working day and gone at its end (iq-m5-198)
-    { const on = !!(((g.project && g.project.craftsmen) || sitesOf(g, null).some(q => q.wing || q.memorial) || this.after || wreckedNow(g).length) && hr >= 7 && hr < 18);      // (and to mend what raiders broke, iq-m5-276)      // (with a project's craftsmen, and always for the Treasury's wings and the memorial, which pay for masons)
+    { const on = !!(((g.project && g.project.craftsmen) || sitesOf(g, null).some(q => q.wing || q.memorial) || this.after || wreckedNow(g).length) && hr >= 7 && hr < 18 && !gateShut(g));      // (and to mend what raiders broke, iq-m5-276)      // (with a project's craftsmen, and always for the Treasury's wings and the memorial, which pay for masons)
       /* up the road from outside and back down it at the day's end (iq-m5-435: they stood at the gate from one moment to the
          next and were gone the same way); at work already when the Quarter is first looked at */
       const crew = MASONS.map(q => this.walkers.get(q[0])).filter(Boolean); if (!on) this.sendOff(crew, 'Off home, the day\'s work done'); else this.bringBack(crew.filter(going));
@@ -1431,7 +1432,7 @@ export class HallMap {
     // another guild's people calling at the Quarter (iq-m5-143): now and then, by day, one or two of a guild that is at home
     // walk in at the gate, see the Steward, look round the square and leave the way they came (view only, from the day)
     { const day = Math.floor((g.clock || 0)/DAY), RV = ((g.realm && g.realm.rivals && g.realm.rivals.list) || []).filter(q => q.alive && !q.trip && (q.heroes || []).some(x => x.name));
-      const q = RV.length && hsh(day, 7) % 100 < VISIT.p ? RV[hsh(day, 11) % RV.length] : null, on = q && hr >= VISIT.from && hr < VISIT.to && !raidOn(g), want = new Set();
+      const q = RV.length && hsh(day, 7) % 100 < VISIT.p ? RV[hsh(day, 11) % RV.length] : null, on = q && hr >= VISIT.from && hr < VISIT.to && !gateShut(g), want = new Set();
       if (q) for (const x of q.heroes.filter(x => x.name).slice(0, 1 + hsh(day, 13) % 2)){ const id = 'v_' + x.name; if (!on){ continue; } want.add(id); { const w = this.walkers.get(id); if (w && going(w)){ w.leaving = false; this.bringBack([w]); } }
         if (!this.walkers.has(id)){ const [gx, gy] = gate(), st = {id, name: x.name, cls: x.cls || 'knight', room: 'great', act: 'visit', say: VISIT.say, visitor: q.name, why: VISIT.why[hsh(day, q.id || 1) % VISIT.why.length], on: VISIT.on[hsh(day, q.id || 1) % VISIT.why.length]};
           const w = this.walker(id, x.name, st.cls, {}, gx, gy); w.staff = st; w.gid = q.id; w.rival = q.name; w.banner = q.banner && q.banner.cols; w.wait = 0; this.walkers.set(id, w); waved.push(w); } }
@@ -1449,7 +1450,7 @@ export class HallMap {
       for (const m of home){ const st = hhStaff(m), w0 = this.walkers.get(st.id); if (w0){ if (going(w0)) this.bringBack([w0]); continue; } if (n >= HH_SEEN) continue;
         const work = st.rooms.find(id => R[id] && (R[id].tier > 0 || (!R[id].max && !R[id].grounds))) || 'great', [x, y] = this.spot(night(hr) && R.lodge && R.lodge.tier > 0 ? 'lodge' : work), back = was && !was.has(st.id); if (come && !back && seen(x, y)) continue;      // found at their work by day, in the lodge by night
         const w = this.walker(st.id, st.name, st.cls, {}, x, y); w.staff = st; w.layers = st.layers; w.wait = Math.random()*4; this.walkers.set(st.id, w); n++; if (back) inn.push(w); }
-      this.comeIn(inn, 'Coming up the road, the errand done'); }
+      if (raidOn(g)){ for (const w of inn) this.drop([w]); } else this.comeIn(inn, 'Coming up the road, the errand done'); }
     // heroes setting out (the Company, a squad, one going to mend or to the Company; iq-m5-194, the user: "when heroes leave
     // locations they should gather then walk out the entrance not just disappear suddenly from the map"): gathered by the
     // gate and out through it together while the Quarter is looked at; dropped at once only when it is not
@@ -1457,14 +1458,15 @@ export class HallMap {
       const back = [], of = w => w.rider || w.name;      /* (a colt goes with its rider) */
       for (const [k, w] of this.walkers){ if (w.staff || w.animal && !w.rider) continue; if (homeN.has(w.rider || k)){ if (going(w)) back.push(w); continue; } if (!going(w)) go.push(w); }
       this.bringBack(back);
-      if (go.length){ const T = g.realm && g.realm.trip, co = new Set((T && [...(T.party || []), ...(T.carry || [])]) || []), LG = go.filter(w => lettingGo(g, of(w))), A = go.filter(w => co.has(of(w)) && !LG.includes(w)), B = go.filter(w => !co.has(of(w)) && !LG.includes(w)), ck = (g.clock || 0) | 0;
+      if (go.length && !raidOn(g)){ const T = g.realm && g.realm.trip, co = new Set((T && [...(T.party || []), ...(T.carry || [])]) || []), LG = go.filter(w => lettingGo(g, of(w))), A = go.filter(w => co.has(of(w)) && !LG.includes(w)), B = go.filter(w => !co.has(of(w)) && !LG.includes(w)), ck = (g.clock || 0) | 0;
         // the rest by their squads (15 Dec, the owner: "everyone crowding then slowly moving off"): each squad gathers in its own places and files out by itself
         const BY = new Map(); for (const w of B){ const q = squadOf(g, of(w)), k = q ? 'sq' + q.id : 'guild'; if (!BY.has(k)) BY.set(k, []); BY.get(k).push(w); }
         [[A, 'company'], ...[...BY].map(([k, ws]) => [ws, k]), [LG, 'letgo']].filter(([ws]) => ws.length).forEach(([ws, id], i) => { if (!beginLeave(this, this.leaveA(), ws, {id: id + ':' + ck, who: id === 'company' || id === 'letgo' ? id : 'guild', delay: Math.min(i*LEAVE.groupGap, LEAVE.groupGapMax)})) this.drop(ws); }); }
       if (fresh.length && this.settled){ for (const w of fresh){ w.backAt = g.clock || 0; w.hailed = false; }      /* (just home: talkative a while, view/chatter.js) */
             /* (one alone too: up the road from outside, never popped in at the gate, 15 Dec) */ const co = new Set(((g.company || {}).members) || []);      // coming home: the Company and each squad in by the gate one after another, each to its own places (15 Dec)
         arriveGroups(this, this.leaveA(), fresh, w => co.has(of(w)) ? 'company' : (q => q ? 'sq' + q.id : 'guild')(squadOf(g, of(w))), {id: 'in:' + ((g.clock || 0) | 0), who: 'guild'}); } }
-    for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
+    for (const [n, h] of home){ const w = this.walkers.get(n); if (!w) continue; w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
+    if (this.lateAt && !raidOn(g)) this.lateAt = null;
     riderHall(this, g);      // those who rode for the hall: at its tables, by their dead, then home down the road (view/riderhall.js)
     rideHall(this, g, fresh);      // rides seen (15 Dec): the standard out through the gate, the homecoming worn, allies come to hold the hall (view/ridehall.js)
     // the first look at the Quarter (iq-m5-168): everyone found where their day has them now, asleep in their beds or up in
@@ -1481,7 +1483,7 @@ export class HallMap {
   /* anyone not of the guild (a caller, a mason, an errand done; Alastair, 27 Dec: "walk all the way from the end"): in up the
      whole road, and off down it, each as view/leave.js has the heroes; simply here, or gone, when nobody is looking */
   comeIn(ws, words){ if (this.settled && !this.placing && ws.length) beginArrive(this, this.leaveA(), ws, {who: 'staff', words}); }
-  sendOff(ws, words){ if (this.sg) return false; ws = ws.filter(w => !going(w));      /* (nobody sets out through a raid) */
+  sendOff(ws, words){ if (this.sg || raidOn(this.g)) return false; ws = ws.filter(w => !going(w));      /* (nobody sets out through a raid) */
     if (ws.length && !beginLeave(this, this.leaveA(), ws, {who: 'staff', words: words || 'Off down the road'})) this.drop(ws); return true; }
   drop(ws){ const A = this.leaveA(); for (const w of ws) A.remove(w); }
   /* wanted after all, on their way out: about their day again, up the road from where they are if they are out on it */

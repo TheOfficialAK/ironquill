@@ -39,6 +39,7 @@ import { awayNames } from './company.js';
 import { touchRival } from './rivals.js';
 import { allyReport, raidingOpen } from './warband.js';
 import { fixTogether, pactOf, allies, shareWith, TOG } from './together.js';
+import { gateShut } from './gateshut.js';
 
 export const ASK_TUNE = {
   tier: {friendly: 0, warm: 60, sworn: 85},       // warmth each step needs (friendly: any pact not souring, TOG.warm.cool and up)
@@ -114,7 +115,7 @@ export function whyNot(g, q, k, theirs){ const A = ASKS[k], P = q && pactOf(g, q
 /* what an ask does, once agreed: a line for the feed, or why it could not */
 function doAsk(g, q, k, by){ const T = T_(g), t = now(g), lv = Math.max(1, Math.round(avgLv(q))), gs = powerAt(lv)/720;
   if (k === 'lend'){ const s = SITES.filter(z => !z.gone && g.realm.sites[z.id] && g.realm.sites[z.id].state === 'charted'), site = s.length ? s[(hashSeed('asklend', q.id, dayNo(g)) >>> 0) % s.length] : null;
-    if (!site) return {why: 'There is no charted dungeon to go to.'};
+    if (!site) return {why: 'There is no charted dungeon to go to.'}; if (gateShut(g)) return {why: 'Nobody sets out while raiders are at the gate. Ask again once they are gone.'};
     const L = startLoan(g, {kind: 'rival', from: q.id, guild: q.name, col: col(q), site: site.id, gold: Math.round(ASK_TUNE.lend.pay*gs)});
     return L ? {line: `${L.name} rides to fight a day beside ${q.name}, an ally.`} : {why: 'No hero is free to lend.'}; }
   if (k === 'borrow'){ const H = (q.heroes || []).slice().sort((a, b) => (b.lv || 1) - (a.lv || 1) || 0)[1] || q.heroes[0]; if (!H) return {why: 'They have nobody to send.'};

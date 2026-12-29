@@ -538,7 +538,7 @@ const RAID_HOLD = {mx: 72, my: 48, ease: 2.6, near: 4, ride: 9};      // the mar
 /* a captain gives an order (sim/captains.js): the raid's own camera goes over to that squad for a moment, to see them move
    as one, then back; never from under his hand, and with BIG MOMENTS off it stays where it was. secs, gap: of the raid's
    clock, how long it looks and how long before the next; far: no further than this from where the fight is */
-const RAID_LOOK = {secs: 3.4, gap: 6, far: 26, near: 7, shift: 4, zoom: 1.25, two: [6, 15], for: {flank: 3, up: 3, back: 2, again: 2, line: 3, on: 1, loose: 1}}, raidLook = {run: null, q: null, w: 0, to: 0, next: 0};
+const RAID_LOOK = {secs: 3.4, gap: 6, far: 26, near: 7, shift: 4, zoom: 1.25, two: [6, 15], for: {flank: 3, up: 3, back: 2, again: 2, line: 3, sally: 3, on: 1, loose: 1}}, raidLook = {run: null, q: null, w: 0, to: 0, next: 0};
 function raidSee(r){ const L = raidLook; if (L.run !== r){ L.run = r; L.q = null; L.to = L.next = 0; } if (!r.raid.cap || !bigIn.hall()) return;
   for (const e of r.events) if (e.type === 'order'){ const w = RAID_LOOK.for[e.what] || 0, q = r.raid.cap[e.side].squads.find(z => z.lead === e.id); if (w && q && (r.t >= L.next || w > L.w && r.t > L.to - RAID_LOOK.secs + 1)){ L.q = q; L.w = w; L.to = r.t + RAID_LOOK.secs; L.next = r.t + RAID_LOOK.gap; } } }
 const raidLooks = (r, at, zx) => { const q = raidLook.run === r && r.t < raidLook.to && raidLook.q; return q && q.n && (q.x >= zx) === (at[0] >= zx) && Math.hypot(q.x - at[0], q.y - at[1]) < RAID_LOOK.far ? [q.x, q.y] : null; };

@@ -2072,6 +2072,7 @@ export const ORDER_SAY = {
   loose: L('Steady on the strings. Now, together!', 'Wait for it. Wait. Loose!', 'Pick someone in front and let go!', 'Over their shields! Loose!', 'First one\'s free. Send it!'),
   up: L('Our turn! Step in, let them step out!', 'They\'ve done enough. Take their places!', 'Through the gaps! Fresh arms to the front!', 'Change over! Shields first!', 'You lot, breathe. We have this!'),
   on: L('Nobody left here. On to the next!', 'That\'s ours. Forward together!', 'Keep the line and walk on!', 'Come on, the others could use us!', 'Done here. Close on the rest!'),
+  sally: L('That\'s all they have left. Out and finish it!', 'They won\'t come in, so we go out. Blades first!', 'Enough waiting. Through the gate, together!', 'No more target practice for them. After me!', 'Out we go. Not past the bend!'),
   back: L('We\'re hurt. Out of the line!', 'Give them our place, we need a breath!', 'Back a little! Stay together!', 'Walk, don\'t run! Shields last!', 'Pull the hurt ones out!', 'Swap out! Let the others through!'),
   again: L('Breath\'s back. In we go!', 'Up again, all of you!', 'Our turn. Close the gap!', 'They missed us. Go!', 'Patched up? Good. Forward!'),
   flank: L('Round the side, quietly!', 'Leave the front to them. Follow the wall!', 'They\'re all looking that way. Go round!', 'Wide and quick! Hit them from the side!', 'Not through them. Past them!'),

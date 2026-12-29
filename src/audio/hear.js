@@ -10,7 +10,7 @@ import { skillStature } from '../view/stature.js';
 /* every event the view draws, and how it sounds (null: silent on purpose, the reason beside it). The policing holds
    that every type view/world.js ingests has an entry here */
 export const EVENT_SOUND = {
-  order: e => ({k: e.what === 'line' || e.what === 'cover' || e.what === 'flank' ? 'horn' : 'voice', o: {side: e.side}}),      /* a captain's order in a raid: a horn when the whole side turns on it, else a shout */
+  order: e => ({k: e.what === 'line' || e.what === 'sally' || e.what === 'cover' || e.what === 'flank' ? 'horn' : 'voice', o: {side: e.side}}),      /* a captain's order in a raid: a horn when the whole side turns on it, else a shout */
   swing: e => ({k: 'blow'}), bash: e => ({k: 'blow', o: {style: 'bash'}}), backstab: e => ({k: 'blow', o: {style: 'stab', hit: true}}),
   dmg: e => (e.crit || e.blocked || e.immune) && !e.immune ? {k: 'hit', o: {crit: !!e.crit, blocked: !!e.blocked}} : null,      /* (an ordinary hit is the blow already heard) */
   skill: e => ({k: 'spell', o: {el: (SPELLS[e.sid] || [])[0] || 'arcane', big: skillStature(e.sid)}}),      /* (a Legendary or Ascended cast lands with a boom, view/grandfx.js) */ heal: e => ({k: 'heal'}), auramend: e => ({k: 'heal'}),

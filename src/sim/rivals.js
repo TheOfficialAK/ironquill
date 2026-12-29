@@ -28,6 +28,7 @@ import { postAsk, answerFinder, charterFinder, FINDER } from './finder.js';     
 import { arcById } from './arcs.js';
 import { feastsAhead } from './places.js';
 import { tripEnds, baseNode, haulHome, rivalCarriersHour, rivalCampsDay } from './rivalcamps.js';      // their forward camps and carriers, by the guild's own rules (14 Dec)
+import { gateShut } from './gateshut.js';
 
 const A = ['Black', 'Sable', 'Iron', 'Crimson', 'Grey', 'Silver', 'Ash', 'Oak', 'Storm', 'Raven', 'Gilded', 'Hollow', 'Ember', 'Frost', 'Bone', 'Thorn', 'Wild', 'Pale', 'Red', 'Golden', 'Night', 'Salt', 'Copper', 'Willow'];
 const B = ['horn', ' Lantern', ' Wolves', ' Oath', ' Company', 'shield', ' Banner', ' Blades', 'hand', ' Crows', ' Lions', ' Spears', ' Watch', ' Pact', ' Hounds', ' Keys', ' Torches', ' Wardens', ' Knives', 'mere', 'wood', ' Stag', ' Rose', ' Anvil'];
@@ -421,7 +422,9 @@ export function wallHour(g){
 }
 /* answer the open request (or let the Charter answer it when the timer runs out) */
 export function answerRequest(g, yes, intoStash, makeChest){
-  const R = g.realm, Q = R.request; if (!Q) return;
+  const R = g.realm, Q = R.request; if (!Q) return; if (Q.yes && (g.clock || 0) > (Q.until || 0)) yes = true;
+  /* a yes that sends somebody out waits for raiders to be gone, and stands (sim/gateshut.js) */
+  if (yes && (Q.kind === 'lend' || Q.kind === 'finder') && gateShut(g)){ if (!Q.yes) R.feed.push({day: dayNo(g), text: `The guild says yes to ${Q.name}. Nobody sets out while raiders are at the gate, so it goes once they are gone.`, col: Q.col}); Q.yes = true; Q.until = Math.max(Q.until || 0, (g.clock || 0) + HOUR); return; }
   /* RECENT (iq-m5-334z): the request as it was, what was answered and by whom (the Charter when its time ran out); a no may
      be taken up again while they still ask (sim/recentstate.js). Written after the answer, read by nothing in the sim */
   const q = R.rivals && R.rivals.list.find(z => z.id === Q.from), by = (g.clock || 0) > (Q.until || 0) ? 'charter' : 'you', st0 = q ? (q.stand || 0) : 0, pf0 = q ? q.pfAsk || 0 : 0, hl0 = q && q.hist ? q.hist.length : 0;

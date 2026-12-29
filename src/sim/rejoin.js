@@ -23,6 +23,7 @@ import { injured } from './hall.js';
 import { fixCompany, pathBetween, legHours, placeName, placePt, keptWith, isStop } from './company.js';
 import { withNights, hourOfClock, legAt } from './travel.js';
 import { FINDER_HOOKS } from './finder.js';
+import { gateShut } from './gateshut.js';
 /* a journey of their own, from a to b: by the roads, coaches and boats, with nights camped by the road like everyone else
    on the road (sim/travel.js withNights; the user, 3 Nov). {path (with .legs, the night halts in them), h: hours} */
 export function trek(g, a, b){ const raw = pathBetween(a, b, g, {roads: true}); return nightsOf(g, raw); }      /* (to the Company where it rests, never down a city's own way into the dungeon: iq-m5-316) */
@@ -62,7 +63,7 @@ export function sendToMend(g, n, from, home){
 }
 /* a member who is not with the Company while it is out (an old save, or a member left behind): they go to find it */
 export function sendToCompany(g, n, from){
-  const L = fixRejoin(g); if (L.some(q => q.name === n)) return null;
+  const L = fixRejoin(g); if (L.some(q => q.name === n) || from === 'hall' && gateShut(g)) return null;      /* (raiders at the gate: asked again next hour) */
   const to = companyGoal(g), {path, h} = trek(g, from, to);
   const q = {name: n, phase: 'road', from, to, start: g.clock, end: g.clock + h*HOUR, path}; L.push(q);
   feed(g, `${n} sets out from ${where(from)} to rejoin the Company at ${where(to)} (${Math.max(1, Math.round(h))} hours).`);

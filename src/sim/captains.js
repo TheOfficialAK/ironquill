@@ -30,6 +30,7 @@ export const CAP = {
   line: {over: 1.8, off: 3, near: 3.5, reach: 6},      // outweighed by so much, the defence goes back to the treasure room's door; how near its place each holds, and how far off they meet the enemy from it
   own: 8, ring: 3.2,          // how near a blade turns back for its own priest; how wide a pack circles
   cover: 7,                   // seconds a rear guard stands when the band turns back
+  sally: {over: 4, back: 1.6, far: 17, flee: 9, wait: 3},      // the last few hang about outside the gate: the captain sends squads out at them once the line outweighs them by so much (sideWeight, health by harm: wounds count), home again once those sent no longer do by the second, or nobody is this near the gate; how long they are watched first
   finish: .22,                // a foe under this share of its health needs no big skill
 };
 const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), byId = (a, b) => a.id - b.id, up = u => u.alive && !u.downed && !u.safe;
@@ -169,9 +170,25 @@ export function capOrders(run, side, mine, theirs, weigh){
   if (side === 0 && !R.mon && !s.line && R.pushed && !R.retreat && P.vaultRoom && live.length && weigh && weigh(mine)*CAP.line.over < weigh(theirs)){ const V = P.vaultRoom, p = [V.x + V.w/2, V.y + V.h + CAP.line.off]; s.line = open(run, p) ? p : null; s.lineT = t; if (s.line) order(run, side, live.slice().sort((a, b) => b.n - a.n || a.i - b.i)[0], 'line'); else s.line = [0]; }
   // the band turns back: its freshest squad with shields in it stays a few seconds between the rest and the enemy
   if (side === 1 && s.cover && t > s.cover){ s.cover = 0; for (const f of mine) if (f.phase === 'in') f.phase = 'out'; }
-  if (!R.mon && !(s.line && s.line.length === 2)) fronts(run, side, s, o, live, foes, mine, theirs, order); else for (const q of live){ q.at = null; if (q.metT == null && mine.some(u => u.sq === q.i && theirs.some(f => D(u, f) < 2.5))) q.metT = t; }
+  if (side === 0 && !R.mon) sally(run, s, live, mine, theirs, weigh);
+  if (!R.mon && !(s.line && s.line.length === 2)) fronts(run, side, s, o, live.filter(q => !q.sally), foes, mine, theirs, order); else for (const q of live){ q.at = null; if (q.metT == null && mine.some(u => u.sq === q.i && theirs.some(f => D(u, f) < 2.5))) q.metT = t; }
   if (side === 1 && !run.raid.face && left < CAP.broken && !s.through && s.met != null){ s.through = true; const L = live.slice().sort((a, b) => b.hp - a.hp || a.i - b.i); L.forEach((q, i) => { if (i || L.length === 1) q.job = 'vault'; }); if (L[0]) order(run, side, L[0], 'vault'); }
 }
+/* the last few raiders outside the gate, few, hurt or only shooting in (the user, 29 Dec: "heroes (melee) purposely standing
+   behind the gates?"): holding it is for a band that matches them; once these are clearly outweighed the captain gives the
+   word and the nearest squads go out at them, enough to be sure of it and no more, the rest keeping the gate; not far, and
+   home to their places after. Whoever holds a gate, ours or a rival's, by this same rule */
+const outside = (run, f, far) => { const G = run.d.raid.gate; return f.y > G.y - 1.5 && f.x < run.d.raid.zoneX && Math.hypot(f.x - G.x - G.w/2, f.y - G.y) < (f.phase === 'out' ? CAP.sally.flee : far); };      /* (those running are let run, but not to stand about under the arch) */
+function sally(run, s, live, mine, theirs, weigh){
+  const C = CAP.sally, t = run.t, F = theirs.filter(f => outside(run, f, C.far)), sent = live.filter(q => q.sally), of = q => mine.filter(u => u.sq === q.i && !u.own), in_ = theirs.filter(f => f.phase !== 'out' && !F.includes(f)), w = weigh([...F, ...in_]);
+  if (sent.length){ if (!F.length || weigh(sent.flatMap(of)) < w*C.back){ for (const q of sent){ q.sally = false; if (q.post) face0(q); } if (F.length) order(run, 0, sent[0], 'back'); s.sallyT = null; } return; }
+  if (!F.length || in_.length || weigh(mine.filter(u => !u.own)) < w*C.over){ s.sallyT = null; return; }
+  if (s.sallyT == null) s.sallyT = t; if (t - s.sallyT < C.wait) return; const G = run.d.raid.gate, out = [], g = {x: G.x + G.w/2, y: G.y};
+  for (const q of live.filter(q => !q.help && q.z === 0 && !(q.backT > t) && of(q).some(isFront)).sort((a, b) => D(a, g) - D(b, g) || a.i - b.i)){ out.push(q); if (weigh(out.flatMap(of)) >= w*C.over) break; }
+  if (!out.length) return; for (const q of out){ q.sally = true; q.at = null; q.wait = false; } order(run, 0, out[0], 'sally'); }
+const face0 = q => { q.at = q.post; q.dir = [0, 1]; };
+/* is this one going out at them: their squad, or the blades who keep the gate itself */
+export const capOut = (run, u) => { const s = sideOf(run, u), q = squadOf(run, u); return !!(s && s.team === 0 && (q && q.sally && !u.own || u.warden && u.stand === 'gate' && isFront(u) && s.squads.some(z => z.sally))); };
 const open = (run, p) => { const d = run.d, i = Math.floor(p[1])*d.W + Math.floor(p[0]); return d.tiles[i] === 1 && !d.block[i]; };
 /* who does what, by whose band it is and how many squads it has (o.rival.style; ours by the Charter's temperament): how
    many squads go round the side, how many slip past for the vault, and whether they ever give ground. A new kind of
@@ -213,6 +230,7 @@ export function capGo(run, u, foes, reach){
   if (q.job === 'flank' && q.leg < 2 && G && z === 0){ const gx = G.x + G.w/2;
     if (s.met == null || (!s.stuck && t - s.met < CAP.flank.wait)){ if (u.y > G.y + 1.5 && Math.hypot(u.x - gx, u.y - G.y) < 11) return at(gx + q.side*6.5 + (u.id % 3 - 1)*1.1, G.y + 4 + (u.id >> 2) % 3*1.1, .4); }
     else { const W = [[gx + q.side*CAP.flank.side, G.y - 3], [gx + q.side*CAP.flank.side*.7, G.y - CAP.flank.deep]]; while (q.leg < 2 && (!open(run, W[q.leg]) || Math.hypot(W[q.leg][0] - q.x, W[q.leg][1] - q.y) < 3 || t - (q.goT == null ? q.goT = t : q.goT) > 9*(q.leg + 1))) q.leg++; if (q.leg < 2) return at(W[q.leg][0], W[q.leg][1], 1); } }
+  if (q.sally || u.team !== 1 && capOut(run, u)){ const F = foes.filter(f => up(f) && outside(run, f, CAP.sally.far)).sort((a, b) => D(a, u) - D(b, u) || a.id - b.id)[0]; return F ? Object.assign(at(F.x, F.y, reach), isFront(u) ? {} : {k: .8}) : null; }      /* (the blades first, the ranged and the healer behind them) */
   if (q.job === 'vault' && (s.met == null || t - s.met > CAP.run || s.through)) return null;
   const E = q.foe != null ? s === run.raid.cap[0] ? run.raid.cap[1].squads[q.foe] : run.raid.cap[0].squads[q.foe] : null; if (!E) return null;
   const kn = isBack(u) ? 1 : 0, n = f => Math.max(0, (s.on.get(f.id*2 + kn) || 0) - (u.target === f ? 1 : 0) - CAP.on.blade + 1);

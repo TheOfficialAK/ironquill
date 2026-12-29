@@ -46,6 +46,7 @@ import { wayBack } from './squadway.js';      // a called-back squad's true way 
 import { markOwn } from './sentby.js';      // a squad the player sends himself (412)
 import { nameSquad, freshNames, earnName, says, its, itOf, itIs, mid } from './squadnames.js';      // the squads' own names, and the words round them (the user, 25 Dec)
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec)
+import { gateShut, shutWhy } from './gateshut.js';
 
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
 /* how many squads the guild runs (iq-m5-173, the guild growth's G2): as many as the old barracks gave (one, and one for
@@ -327,6 +328,7 @@ export function urgentSquads(g){
     if (taken) row.why = taken === q ? 'on its way to it now' : `${says(taken.name, 'has')} it`;
     else if (company) row.why = 'the Company is bound there';
     else if (q.trip) row.why = q.trip.hold ? 'holding a town against the Cult' : q.trip.call != null ? 'answering a call' : q.trip.site ? `out on a contract at ${(siteById(q.trip.site) || {}).name || 'a dungeon'}` : 'out on the road';
+    else if (gateShut(g)) row.why = shutWhy(g);
     else if (q.resting) row.why = 'resting at the hall: its purse is near empty';
     else if (q.raidCall) row.why = 'kept home to guard the hall against raiders';
     else if ((q.readyAt || 0) > t) row.why = `resting at the hall, ready in ${Math.max(1, Math.round((q.readyAt - t)/HOUR))} h`;
@@ -410,6 +412,7 @@ export function squadsHour(g, know){
     const order = orderOf(q);
     if (!ORDERS[order].out){ atHome(g, q, order); continue; }      // guarding the hall or training: they stay at home (iq-m5-173)
     if (promised(g, 'sq' + q.id)) continue;      // asked along by you: it waits for the Company to set out (sim/bring.js, 438)
+    if (gateShut(g)) continue;      // raiders at the gate: it sets out when they are gone (sim/gateshut.js)
     if ((g.clock || 0) < (q.readyAt || 0)) continue;      /* (iq-m5-407, the user, 14 Dec: "neither the steward or the heroes should not automatically return just because": squads keep taking jobs while scouts watch; the Steward's call alone holds squads home, sim/raidcall.js) */
     let mark = null; if (order === 'follow'){ mark = companyMark(g); if (!mark || (g.clock || 0) < mark.since + DAY) continue; }      // a day behind the Company, and never while it is at the hall
     const wc = withCompany(g); let fit = q.members.filter(n => !injured(g, g.heroes[n]) && !wc.has(n));

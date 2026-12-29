@@ -21,6 +21,7 @@ import { nightFight, callAnswerers } from './callsquads.js';      // every night
 import { markOwn } from './sentby.js';
 import { coldWord } from './puhooks.js';
 import { cellNear, heraldWord } from './ashcult.js';
+import { gateShut } from './gateshut.js';
 
 export const CULT_WARN = {at: 60, odds: .15, here: .35, night: 2, margin: 2};
 const feed = (g, text, o) => { const R = g.realm; R.feed.push(Object.assign({day: dayNo(g), text}, o || {})); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80); };
@@ -55,7 +56,7 @@ export function cultSteer(g, from){
   return {place: W.place, why: `to stand with ${P.name}: Cult fires were seen in the hills near it`}; }
 /* a squad rides out to hold the town (on guard or taking contracts, at home, fit, there before the night) */
 function sendSquad(g, W, P){
-  const S = g.squads && g.squads.list; if (!S) return; const H = (g.clock || 0)/HOUR, at = raidHourOf(W);
+  const S = g.squads && g.squads.list; if (!S || gateShut(g)) return; const H = (g.clock || 0)/HOUR, at = raidHourOf(W);
   const ok = S.filter(q => !q.trip && !q.resting && ['guard', 'contracts'].includes(orderOf(q)) && (g.clock || 0) >= (q.readyAt || 0) && q.members.filter(n => g.heroes[n] && !injured(g, g.heroes[n])).length >= 3 && !(q.raidCall));
   let best = null; for (const q of ok){ const raw = pathBetween('hall', P.id, g), path = withNights(raw, hourOfClock(g.clock || 0)), hrs = legHours(g, path); if (H + hrs + CULT_WARN.margin > at) continue;
     if (!best || hrs < best.hrs) best = {q, hrs, path}; }

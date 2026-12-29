@@ -8,17 +8,20 @@
    - siegeView: the hall's view with the fight laid on it (run.siege, read by view/world.js fightOf).
    - siegeEnd: the fighters carry on from where they stand, and the shelter empties a few at a time. */
 import { shelterOf } from '../sim/household.js';
+import { cancelLeave } from './leave.js';
 import { breakRoom } from './wreckart.js';
 import { Road, inPicture } from './raidroad.js';
 
-export const SIEGE = {run: 5.2, flee: 4.2, near: .7, late: 14, out: 9};      // tiles a second to a post and to the shelter; how near is there; the longest anyone takes to join (s); how long the shelter takes to empty (s)
+export const SIEGE = {run: 5.2, flee: 4.2, near: .7, late: 14, out: 9, cold: 3};      // tiles a second to a post and to the shelter; how near is there; the longest anyone takes to join (s); how long the shelter takes to empty (s)
 const roomFor = (map, g, w) => { const R = map.L.rooms, sh = shelterOf(g); if (w.staff && w.staff.room === 'ward' && R.mess && R.mess.tier > 0) return 'mess';      // (the ward's own guards hold their mess hall's door: the shelter is the far side of the grounds)
   return R[sh] && R[sh].tier > 0 ? sh : R.lodge && R.lodge.tier > 0 ? 'lodge' : 'great'; };
 /* still (view/rivallife.js, a hall that does not know yet that it is raided): whoever it says true of goes on with their day */
 export function siegeStart(map, run, still){
-  map.sg = {run, of: new Map(run.heroes.map(h => [h.name, h])), in: new Set(), t: 0, still}; map.sgOut = null; map.bubbles = [];
+  map.sg = {run, of: new Map(run.heroes.map(h => [h.name, h])), in: new Set(), t: 0, still, cold: !still && run.t > SIEGE.cold};      /* (cold: the hall opened with the fight well under way, everyone found where they already are, nobody seen running past raiders to it) */
+  map.sgOut = null; map.bubbles = [];
+  if (!still) for (const w of map.walkers.values()) if (w.leave && (w.staff || map.sg.of.has(w.name))) cancelLeave(map, w);      /* (whoever was still on the drive turns back in: to the line, or the shelter) */
   if (!still) for (const w of map.walkers.values()) if (!w.animal && !w.leave && map.sg.of.has(w.name) && !w.upstairs) map.leavePrep(w); }
-export function siegeEnd(map){ const S = map.sg; map.sg = null; if (!S) return; map.riderAt = new Map(S.run.heroes.filter(h => h.rider).map(h => [h.name, [h.x, h.y]]));      /* (those who rode in carry on from where they stand, view/riderhall.js) */
+export function siegeEnd(map){ const S = map.sg; map.sg = null; if (!S) return; map.riderAt = new Map(S.run.heroes.filter(h => h.rider).map(h => [h.name, [h.x, h.y]])); map.lateAt = new Map(S.run.heroes.filter(h => h.late && !h.gone).map(h => [h.name, [h.x, h.y]]));      /* (those who rode in carry on from where they stand, view/riderhall.js) */
   for (const w of map.walkers.values()){ if (w.siegeGo){ w.siegeGo = null; w.path = null; } if (S.in.has(w.name)){ w.job = null; w.t = 0; w.path = null; }
     if (w.barred) w.barred = map.clock + .5 + Math.random()*SIEGE.out; }
   map.sgOut = map.clock + SIEGE.out + 1; }
@@ -35,14 +38,14 @@ export function siegeWalk(map, w, g, dt){ const S = map.sg;
   if (w.leave || w.animal && w.animal.kind === 'horse') return false; if (!w.animal && (S.of.get(w.name) || {}).gone){ S.of.delete(w.name); S.in.delete(w.name); map.abed = true; w.job = null; w.path = null; w.t = 0; }      /* (Alastair, badly hurt, at his own door: to bed from here, hallmap.js famJob) */
   const u = w.animal ? null : S.of.get(w.name);      // (the horses stay in their paddock, off the way in)
   if (S.still && !S.in.has(w.name)){ if (S.still(w, u)) return false; if (u && !w.siegeGo && !w.upstairs) map.leavePrep(w); }
-  if (u){ if (!S.in.has(w.name)){ if (w.upstairs || S.t > SIEGE.late || Math.hypot(u.x - w.x, u.y - w.y) < SIEGE.near) S.in.add(w.name);      // on their feet and at it
+  if (u){ if (!S.in.has(w.name)){ if (w.upstairs || S.cold || S.t > SIEGE.late || Math.hypot(u.x - w.x, u.y - w.y) < SIEGE.near) S.in.add(w.name);      // on their feet and at it
       else { if (!w.siegeGo || Math.hypot(w.siegeGo[0] - u.x, w.siegeGo[1] - u.y) > 2 && (S.t - w.siegeAt > 2 || !(w.path || []).length)){ w.siegeGo = [u.x, u.y]; w.siegeAt = S.t; w.path = map.route(w, u.x, u.y); }      /* (their post on the move, the way sought again every two seconds at most, not each frame) */
         if (run1(map, w, SIEGE.run, dt)) S.in.add(w.name); return true; } }
     w.upstairs = false; w.barred = null; w.x = w.px = u.x; w.y = w.py = u.y; w.path = null; return true; }
   if (w.staff && w.staff.fam) return false;      // the family keep to their own house (hallmap.js famJob)
   if (w.barred != null || w.upstairs) return true; if (!w.staff && !w.animal && !S.still) return false;      // the wounded in their beds
   if (!w.siegeGo){ if (!w.animal) map.leavePrep(w); const hen = w.animal && w.animal.kind === 'chicken', to = roomFor(map, g, w), at = hen && map.coopAt ? [map.coopAt[0] + .5, map.coopAt[1] + 1.5] : map.spot(to);      // the hens to their coop, the dog in with the household
-    w.siegeGo = at; w.path = map.route(w, at[0], at[1]); w.job = {room: to, act: 'shelter', dur: 1e9, words: to === 'mess' ? 'Holding the mess hall\'s door until the fighting is over.' : 'Barred in until the fighting is over.'}; }
+    w.siegeGo = at; if (S.cold){ w.x = w.px = at[0]; w.y = w.py = at[1]; } w.path = S.cold ? [] : map.route(w, at[0], at[1]); w.job = {room: to, act: 'shelter', dur: 1e9, words: to === 'mess' ? 'Holding the mess hall\'s door until the fighting is over.' : 'Barred in until the fighting is over.'}; }
   if (S.t > SIEGE.late) w._thru = .2;      // (still held up behind someone: they squeeze by, view/crowd.js)
   if (run1(map, w, SIEGE.flee, dt)){ w.siegeGo = null; w.barred = Infinity; w.upstairs = true; w.upAt = [w.x, w.y]; }
   return true; }

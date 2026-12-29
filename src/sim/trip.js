@@ -23,6 +23,7 @@ import { isRift, riftHeat, stewardRift } from './rifts.js';
 import { misfitFor } from './misfit.js';
 import { RED, redFor, redOpts } from './redrift.js';      // Red Rifts inside the Company's dungeons (15 Dec)      // Hollow Rifts (M6.5)
 import { graidOpts } from './guildraid.js';
+import { gateShut } from './gateshut.js';
 import { climbWaiting } from './waitroom.js';      // a climb of several guilds (R10 U6)      // guild raids of three parties (M6.5)
 import { adaptWord } from './adapt.js';      // enemies that adapt (M6.5)
 import { famsOf } from './settings.js';
@@ -502,6 +503,8 @@ export function tripStep(g){
     if (place !== 'hall' && !coCalled(g)){ const C2 = fixCompany(g), near = (R.rejoin || []).filter(q => C2.members.includes(q.name) && !q.home && q.to === place && ((q.phase === 'road' && q.end - g.clock <= NEAR_JOIN*HOUR) || q.phase === 'wait'));      // (arrived and joining within the hour, or on the road and near)
       if (near.length){ const until = Math.max(g.clock, ...near.map(q => q.end)); R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: Math.min(until, g.clock + NEAR_JOIN*HOUR) + HOUR, restUntil: null, why: `waits for ${listNames(near.map(q => q.name))} to join it (${Math.max(1, Math.round((until - g.clock)/HOUR))} h away)`});
         noteWait(g, R.trip.why); return null; } }
+    // raiders at the hall's gate, or nearly: the Company sets out when they are gone, its next stop kept (sim/gateshut.js)
+    if (place === 'hall' && gateShut(g)){ R.trip = Object.assign({}, T || {}, {phase: 'home', place, party: F.names, carry, readyAt: g.clock + HOUR, restUntil: null, why: 'waits inside until the raid is over'}); noteWait(g, R.trip.why); return null; }
     // a great beast to hunt (sim/beasts.js, iq-m5-277; the card's answer, yours or the Steward's): to the village nearest it,
     // the squads called riding out from the hall to be there in time; never while the hall is threatened
     { const HD = huntDest(g), Bh = HD && R.beasts.hunt, AF0 = R.ashfall; if (HD && !Bh.dest && !coCalled(g) && !(AF0 && AF0.ask && AF0.ask.yes && !AF0.war)){      /* (never while the Company marches on Highmoor for the Ashfall War, sim/ashfall.js) */

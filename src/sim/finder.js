@@ -52,6 +52,7 @@ import { guildCols } from './heraldry.js';
 import { noteBack } from './backs.js';
 import { whole } from './numfmt.js';
 import { noteFinderRun, heroBefore, tagFeed } from './runcards.js';      // the run's summary card (iq-m5-290)
+import { gateShut } from './gateshut.js';
 const guildColOf = g => guildCols(g)[0];
 
 /* the live contract's door, set by main.js: (g, name) => true when one of the Company has joined the contract being
@@ -218,7 +219,7 @@ function touchFinder(g, q, d, text){ const F = fixFinder(g), season = Math.floor
    they get there (G1: within FINDER.hold hours of the party) */
 export function startRun(g, n, q, siteId, o){
   o = o || {}; const L = fixLoans(g), s = siteById(siteId); if (!s) return null;
-  const C = companyOf(g), comp = C.has(n), from = comp ? (companyStay(g) || 'hall') : 'hall';
+  const C = companyOf(g), comp = C.has(n), from = comp ? (companyStay(g) || 'hall') : 'hall'; if (from === 'hall' && gateShut(g)) return null;
   const {path, h} = trek(g, from, siteId), arrive = g.clock + h*HOUR;
   const them = routeLen(q, s); if (h - them > FINDER.hold + 30) return null;      // (far beyond what a party would wait for, even camped by the road)
   const id = (R_(g).loanN = (R_(g).loanN || 0) + 1), T = planHeldTrip(g, q, siteId, arrive, id); if (!T) return null;

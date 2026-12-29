@@ -43,6 +43,7 @@ import { rng } from './rng.js';
 import { SCENES } from './scene.js';
 import { rareFor } from './skills.js';
 import { squadBlow, foesK } from './cult.js';
+import { gateShut, shutWhy } from './gateshut.js';
 
 export const CALLSQ = {least: 3, margin: 2, show: 4, mend: 1800, holdXp: .04, wait: 2};      // fit heroes a squad needs; hours to spare before the work; squads shown on the card before "and N more"; a hero downed mends a day; a held night's XP (as the Company's); hours the squad stays after the Cult's night
 const rivals = g => ((g.realm.rivals || {}).list || []);
@@ -76,7 +77,7 @@ const bare = new Map(), asOne = h => ({heroes: {a: h}}), USUAL = 2.33;      /* (
 export function fitted1(h){ const cls = h.cls || 'knight', lv = h.lv || 1, k = cls + lv; let b = bare.get(k); if (!b){ b = strength(asOne({cls, lv}), ['a']); bare.set(k, b); } return strength(asOne(Object.assign({}, h, {cls, lv})), ['a'])/b/USUAL; }
 /* why a squad cannot answer now (null: it can, from where it is) */
 export function busyWhy(g, q){ const T = q.trip, t = g.clock || 0;
-  if (!T) return q.resting ? 'resting at the hall: its purse is near empty' : q.raidCall ? 'kept home to guard the hall against raiders' : null;
+  if (!T) return gateShut(g) ? shutWhy(g) : q.resting ? 'resting at the hall: its purse is near empty' : q.raidCall ? 'kept home to guard the hall against raiders' : null;
   if (T.call) return 'already answering a call';
   if (T.hunt) return T.climb ? 'climbing the Unending with the Company' : T.bring ? 'going into a dungeon with the Company' : 'on a beast hunt';
   if (T.raid != null || T.warband) return 'riding with the warband';

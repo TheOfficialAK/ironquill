@@ -28,6 +28,7 @@ import { runHour, runLine } from './finder.js';      // the Party Finder's runs 
 import { roomLoanHour, roomLoanLine } from './waitroom.js';      // heroes sent to another guild's hunt from the waiting room (iq-m5-291, 8c)
 import { placePt } from './company.js';      // the Party Finder's runs ride on the loans' journey (iq-m5-211, D1)
 import { markOwn } from './sentby.js';      // whose send: the player's own tap, or the Steward's (the owner, 15 Dec)
+import { gateShut } from './gateshut.js';
 
 export const LOAN_TUNE = {job: [8, 13], win: .84, pay: {won: 1, lost: .6}, favour: {won: 8, lost: 4, asked: 2}, xp: {won: .08, lost: .04}, hurt: {lost: [6, 14], won: [2, 6], wonOdds: .25}, keep: 6};
 export const fixLoans = g => { const R = g && g.realm; if (!R) return []; if (!Array.isArray(R.loans)) R.loans = []; R.loans = R.loans.filter(L => g.heroes && g.heroes[L.name]); return R.loans; };
@@ -52,7 +53,7 @@ function awayOf(g){ const out = new Set(), T = g.realm && g.realm.trip;
 
 /* a hero sets out to another guild: {from (rival id), guild (its name), col, site, gold, kind}. Returns the loan or null */
 export function startLoan(g, o){
-  const L = fixLoans(g), n = lendable(g)[0]; if (!n) return null;
+  const L = fixLoans(g), n = lendable(g)[0]; if (!n || gateShut(g)) return null;
   const site = siteById(o.site) ? o.site : null; if (!site) return null;
   const {path, h} = trek(g, 'hall', site), id = (g.realm.loanN = (g.realm.loanN || 0) + 1);
   const q = markOwn({id, name: n, kind: o.kind || 'rival', from: o.from, guild: o.guild, col: o.col, site, gold: o.gold | 0, phase: 'out', start: g.clock, end: g.clock + h*HOUR, path, seed: hashSeed('loan', id, o.from | 0, g.realm.seed | 0) >>> 0});      /* (own: 1 when the player said yes himself, sim/sentby.js) */

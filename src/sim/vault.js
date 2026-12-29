@@ -342,6 +342,16 @@ export function trophyGuardsAt(g, hour){ if (!((g.rooms || {}).trophy > 0)) retu
    and keep its door; without it everyone fit at home stands */
 /* whose band a hero of ours fights in (sim/captains.js): their squad's, or the Company's */
 export const bandOf = (g, n) => { const q = ((g.squads && g.squads.list) || []).find(q => (q.members || []).includes(n)); return q ? 'squad' + q.id : ((g.company && g.company.members) || []).includes(n) ? 'company' : undefined; };
+const fighterOf = (g, n) => { const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: (h.traits || []).slice(), mood: h.mood || 0, gear: clone(h.gear || {}), sub: h.sub || null, ...clone({band: bandOf(g, n), loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})}; };
+/* whoever is on the last of the road home when a raid begins comes up it behind the raiders (29 Dec, Alastair: "heroes
+   walking past raiders"): squads, the Company if it was coming home anyway, a hero back from a loan or a run. Nobody is called
+   for this and nobody turns round; the sound ones only, each party at its own hour (sim/run.js lateTick). at: seconds in */
+export const LATE = {hours: 4};
+export function lateHome(g){ const t = g.clock || 0, T = g.realm.trip, out = [], add = (name, names, end) => { const L = [...new Set(names || [])].filter(n => g.heroes[n] && !injured(g, g.heroes[n])); if (L.length && end > t && end - t < LATE.hours*HOUR) out.push({name, at: Math.round(end - t), heroes: L.map(n => fighterOf(g, n))}); };
+  if (T && T.phase === 'out' && T.dest === 'hall') add('The Company', T.party, T.end);
+  for (const q of (g.squads && g.squads.list) || []) if (q.trip && !q.huntNext && (q.trip.recalled || q.trip.done && t >= q.trip.done)) add(q.name, q.trip.party || q.members, q.trip.end);
+  for (const L of g.realm.loans || []) if (L.phase === 'back' && (!L.to || L.to === 'hall')) add(L.name, [L.name], L.end);
+  return out.length ? out.sort((a, b) => a.at - b.at) : undefined; }
 export function raidDefenders(g, hour, away, foe, help){
   const out = new Set(away || []), sh = guardShift(g, hour, away), night = hour < 6 || hour >= 22, P = g.project, rooms = g.rooms || {};
   const built = id => (rooms[id] || 0) > 0;
@@ -351,7 +361,7 @@ export function raidDefenders(g, hour, away, foe, help){
   return home.map(([n, h]) => {
     const post = sh.post.includes(n) ? 'guard' : sh.sleep.includes(n) || night ? 'sleep' : 'home';
     const room = post === 'sleep' ? (built('barracks') ? 'barracks' : 'great') : h.duty === 'train' && built('yard') ? 'yard' : h.duty === 'build' && P ? P.room : h.duty === 'rest' && built('tavern') ? 'tavern' : 'great';
-    return {name: n, cls: h.cls, lv: h.lv || 1, xp: h.xp || 0, perks: (h.perks || []).slice(), acumen: h.acumen, traits: (h.traits || []).slice(), mood: h.mood || 0, gear: clone(h.gear || {}), post, room, sub: h.sub || null, ...(turn.has(n) ? {res: turn.get(n)} : {}), ...clone({band: bandOf(g, n), loadout: h.loadout, books: h.books, lessons: h.lessons, rare: h.rare})};      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
+    return Object.assign(fighterOf(g, n), {post, room}, turn.has(n) ? {res: turn.get(n)} : {});      /* (their path and skills, as the raiders carry theirs: hero against hero, job 3) */
   });
 }
 /* the Treasury's buildings in the Guild Quarter as the raid finds them (round 6, the user: "raids show the wings and
@@ -384,6 +394,7 @@ function startRaid(g, hr, away){
   Object.assign(inputs, {relics: fixRelics(g).shown.slice(), heads: (g.trophies || []).length, tguards: trophyGuardsAt(g, hr % 24)});      // the trophy hall: what stands in it and who holds its door (iq-m5-403)
   /* who would ride for this hall if it came to that (29 Dec, sim/riders.js): never the raiders or those already here */
   { const RD = ridersFor(g, {large: largeRaid({raiders: raiders.length, last: P.last}), seen: P.seen, not: [q.id, ...(P.joint || []).map(x => x.id), ...(P.allies || []).map(A => A.id), ...help.map(h => h.ally)], names: help.concat(raiders).map(h => h.name)}); if (RD) inputs.riders = RD; }
+  inputs.late = lateHome(g);
   if (em) inputs.defenders.push(emParty(g));      /* Alastair, holding the great hall (sim/run.js turnOut, iq-m5-418; iq-m5-364: no counterweight) */
   inputs.home = stretched(inputs.home, inputs.defenders.length + inputs.wardens.length, raiders.length, P.joint ? 1 + P.joint.length : 1);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   R.live = {last: !!P.last, pend: true, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
@@ -405,6 +416,7 @@ function startMon(g, hr, away){
     rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, wits: 1, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
   inputs.wardens = wardensAt(g, hr % 24, !inputs.defenders.length); if (emJoins(g, 'raid')) inputs.defenders.push(emParty(g));
   { const help = guestDefenders(g), RD = ridersFor(g, {large: largeRaid({beast: P.beast, horde: P.horde && P.horde.match}), seen: P.seen, not: help.map(h => h.ally), names: help.map(h => h.name)}); if (RD) inputs.riders = RD; }      /* (sim/riders.js) */
+  inputs.late = lateHome(g);
   R.live = {mon: true, harsh: !!P.harsh, pend: true, site: P.site, beast: P.beast || null, kind: P.kind || null, horde: P.horde, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: 'mon', name: P.name, cols: P.cols, read: P.read || null, seen: P.seen, bells: null, allies: null, joint: null, leadN: null, last: false};
   feed(g, `${P.name} is at the gate!`, {bad: true, col: P.cols[0], replay: g.clock, site: P.site});
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, runs for the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} and bars the door until it is over.`); }
@@ -447,13 +459,14 @@ export function settleRaid(g){
   if (L.allies) defenceDone(g, L, !!(L.result && L.result.won));      // allies who stood with the hall thanked (iq-m5-291)
   const res = L.result, RL = g.realm, q = RL.rivals.list.find(z => z.id === L.by), gl = guildLevel(g), gr = gradeOfLevel(gl), r = rng(hashSeed('raidend', L.start | 0, g.realm.seed));
   // the defenders: what they learned, how they feel, and the wounded out for days
-  for (const d of L.inputs.defenders){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];
+  const fought = L.inputs.defenders.concat((L.inputs.late || []).filter(q => (res.late || []).includes(q.name)).flatMap(q => q.heroes));      /* (and those who came home in the middle of it) */
+  for (const d of fought){ const h = g.heroes[d.name]; if (!h) continue; const grow = res.grow[d.name];
     if (grow){ const dx = xpBetween(d, grow); if (dx > 0) gainXp(h, d.name, dx, g); }
     if (res.moods[d.name] != null) h.mood = res.moods[d.name];
     if (res.downed.includes(d.name)) h.injuredUntil = Math.max(h.injuredUntil || 0, g.clock + (.5 + r()*.5) * DAY * [1, .8, .65, .5, .45, .4][roomT(g, 'infirmary')] * (1 - touchK(g, 'raidMend'))); }      // (the infirmary's surgeon's cabinet)      // within a day (the user's rule, 28 Oct)
   if (res.emOut) emToBed(g, 'hall');      // Alastair, badly hurt, to his own bed (sim/emrest.js)
   const out = {day: dayNo(g), at: L.start, by: L.name, col: L.cols[0], won: res.won, ...(res.calls ? {calls: res.calls} : {}), raiders: res.raiders, fallen: res.fallen.length + (res.sealed || []).length, downed: res.downed.filter(n => g.heroes[n]),      /* (Alastair is never a hero on the books, sim/emeritus.js) */ gold: 0, items: [], trophy: null, renown: 0, gear: []};
-  const stood = () => earnIn(g, L.inputs.defenders.map(d => d.name).filter(n => !out.downed.includes(n)), 'hall');      /* (a squad that held it may earn a new name) */
+  const stood = () => earnIn(g, fought.map(d => d.name).filter(n => !out.downed.includes(n)), 'hall');      /* (a squad that held it may earn a new name) */
   if (L.mon){ (L.beast ? settleGate : settleMon)(g, L, out); if (res.won) stood(); }
   else if (res.won){
     out.renown = Math.round(3*gr*gr*(1 + .3*out.fallen)); RL.renown += out.renown;

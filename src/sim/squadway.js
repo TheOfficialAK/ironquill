@@ -19,6 +19,7 @@ import { withNights, reversePath, hourOfClock, legAt } from './travel.js';
 import { fixSquads, squadAt } from './squads.js';
 import { injured } from './hall.js';
 import { heldByGear } from './wear.js';
+import { gateShut } from './gateshut.js';
 
 export const WAY = {near: 4};      /* hours: a squad this near the Company travels with it */
 
@@ -36,7 +37,7 @@ const fitOf = (g, names) => (names || []).filter(n => g.heroes[n] && !injured(g,
    starts walking), word, kind}; null when it cannot come */
 export function startOf(g, q){
   const t = g.clock || 0, T = q.trip;
-  if (!T){ if (q.resting || t < (q.readyAt || 0)) return null; return {pts: [placePt('hall')], hours: 0, node: 'hall', at: t, word: 'from the hall', kind: 'hall'}; }
+  if (!T){ if (gateShut(g) || q.resting || t < (q.readyAt || 0)) return null; return {pts: [placePt('hall')], hours: 0, node: 'hall', at: t, word: 'from the hall', kind: 'hall'}; }
   if (T.hunt || T.raid != null || T.recalled || T.callHome || T.hold || T.urgent || T.warband || T.call != null) return null;      /* (answering an ally's call: never turned off it, sim/callsquads.js) */
   const A = squadAt(g, q); if (!A) return null;
   if (A.phase === 'delve'){ const node = T.dest || T.site; if (!node) return null;
