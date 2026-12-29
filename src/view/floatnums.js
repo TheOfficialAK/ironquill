@@ -18,7 +18,7 @@
    and summed (m.quiet): a flurry of small blows that adds up to a big hit, or ends in a kill, is drawn then. */
 export const NUMS = {merge: .45, span: 1.1, small: .05, big: .15, cap: 8, word: .7, life: {small: .55, normal: .85, big: 1.2}, jitter: 12, skillNear: 2.5, skillFor: .6,
   /* a raid of squads: whatever lands on one person within a moment is one number, small or large by what it adds up to */
-  raid: {merge: 1, span: 2.4, word: 3, cap: 5}};
+  raid: {merge: 1, span: 2.4, word: 3, cap: 3}};
 export const squadRaid = run => !!(run && (run.siege || run).raid && (run.siege || run).raid.cap);
 const N_ = run => squadRaid(run) ? NUMS.raid : NUMS;
 

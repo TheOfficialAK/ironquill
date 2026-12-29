@@ -133,10 +133,10 @@ export function spellLife(sid){ const L = SPELLS[sid]; if (!L) return .9; let b 
    reaches (its target, the friends a heal or a ward or a song reaches, the foes an area strikes) so each part follows the
    one it is on; the cast's name in gold when it does good to the Company, and a short word over each other friend. */
 /* in a raid fought by squads a cast's name is said only where it tells something: a big one of a captain's or of our own
-   people, and whatever turns a fight; never two rising near each other. Its look is as bright as ever */
+   people, and whatever turns a fight; never two at once. Its look is as bright as ever */
 const TURNS = /^(revive|raise|miracle|deathless|intercept|timestop|form)$/;
 export function named(nums, run, u, q){ if (!squadRaid(run)) return true; const sq = u && squadOf(run, u), ours = u && (run.raid.away ? u.team === 1 : u.team !== 1); if (!u || !(TURNS.test(q.kind) || (bigSkill(q) || u.lt || u.kit) && (ours || sq && sq.lead === u.id || u.lt || u.kit))) return false;
-  const N = nums.filter(m => (m.skill || m.pw) && !m.dmg && m.t < 1); return N.length < 2 && !N.some(m => Math.hypot((m.cx || 0) - u.x, (m.cy || 0) - u.y) < 5); }
+  const N = nums.filter(m => (m.skill || m.pw) && !m.dmg && m.t < 1); return !N.length; }
 export const WORD_DY = -54, WORD_LIFE = .9, WORD_ROOM = 1.8;      // a friend's word: starts a little below the feet (world.js draws a label 44 px over its point, less dy), rises for .9 s
 const REACH = {heal: 5, wardall: 6, buff: 7, choir: 99, martyr: 99, mercy: 99, rampart: 4, avenge: 7, miracle: 99, zone: 2.5};
 export function spellIngest(e, fx, nums, run){
