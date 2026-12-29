@@ -5087,7 +5087,7 @@ function raiderAct(run, f){
     if (f.goal === 'relic' && R.relicMode && (f.peel || (R.alarm != null && run.t - R.alarm > RELIC_RAID.peel) || run.gateOpen || (R.door && R.door.hp <= 0))){ f.peel = true; relicGo(run, f, k, sp); return; }
     if (R.door && !run.gateOpen){
       const [dx, dy] = P.door, tx = dx - .5, ty = dy + .5;
-      if (zoneOf(run, f) === 0 || hyp(tx - f.x, ty - f.y) > 1.2){ travel(run, f, tx, ty, sp, {near: 1}); return; }
+      if (zoneOf(run, f) === 0 || hyp(tx - f.x, ty - f.y) > (!R.cap ? 1.2 : k.proj ? 5 : 2.2) || (R.cap && !los(run.d, f.x, f.y, tx, ty))){ travel(run, f, tx, ty, sp, {near: 1}); return; }
       // at the door: everyone hacks at it; the noise carries up the stairs
       if (R.alarm == null) raiseAlarm(run, 'Steel rings on the vault door below. The hall wakes!');
       if (R.ours && !R.saidDoor){ R.saidDoor = true; warSay(run, f, 'door'); }
