@@ -31,7 +31,7 @@ const holds = () => { if (held) return held; held = new Map();
     const k = (j + 512)*4096 + i + 512, v = held.get(k); if (!v || f > v[1]) held.set(k, [id, f]); } };
   for (const s of [...SITES, ...SIGHTS]) if (s.land && LANDS[s.land] && !s.gone) at(s.land, s.x, s.y);
   for (const P of LAND_PLACES) at(P.land, ...NODES[P.node]);
-  for (const [way, lands] of LAND_ROADS) if (LANDS[lands[0]].built) for (let i = 0; i + 1 < way.length; i++){ let q = null; for (const p of roadLine(way[i], way[i + 1])) if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 48) at(lands[0], (q = p)[0], p[1]); }
+  for (const [way, lands] of LAND_ROADS) if (lands.every(k => LANDS[k].built)) for (let i = 0; i + 1 < way.length; i++){ let q = null; const L = roadLine(way[i], way[i + 1]); L.forEach((p, j) => { if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 48) at(lands[j*3 < L.length*2 ? 0 : lands.length - 1], (q = p)[0], p[1]); }); }
   return held; };
 /* the shape for one realm's noise `n` (view/realmmap.js World) */
 export function newShape(n){

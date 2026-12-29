@@ -9,7 +9,7 @@ export const MERES_MORE = {
   px_drownclock: {g: 'decor', foot: [1, 1], turns: 4, cm: [190, 280], front: [0, 'wall'], solo: true, zones: D, exempt: 'a tall clock, still going, with fish in its case'},
   px_sunkdresser: {g: 'decor', foot: [2, 1], turns: 4, cm: [170, 260], front: [0, 'wall'], solo: true, zones: D, exempt: 'a dresser of good plates, gone green'},
   px_logcrib: {g: 'decor', foot: [1, 1], turns: 0, cm: [240, 350], front: [0, 'free'], zones: D, exempt: 'a crib of notched logs, holding up the roof'},
-  px_sawstack: {g: 'decor', foot: [2, 1], turns: 4, cm: [90, 170], front: [0, 'wall'], zones: D, exempt: 'sawn boards stuck out to season and forgotten'},
+  px_sawstack: {g: 'decor', foot: [2, 1], turns: 4, cm: [90, 205], front: [0, 'wall'], zones: D, exempt: 'sawn boards stuck out to season and forgotten'},
   px_bladerack: {g: 'decor', foot: [2, 1], turns: 4, cm: [160, 250], front: [0, 'wall'], solo: true, zones: D, exempt: 'long saws hung by their handles'},
   /* Alderstand */
   px_postsound: {g: 'set', foot: [2, 2], turns: 0, cm: [170, 270], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['tap', .5, 'a post knocked on, and listened to', {by: 'sounder', folk: true}]},
@@ -18,14 +18,14 @@ export const MERES_MORE = {
   px_churchboat: {g: 'decor', afloat: true, foot: [6, 2], turns: 4, cm: [60, 150], front: [0, 'free'], solo: true, zones: W, exempt: 'a church boat, forty to the oars'},
   px_oarrack: {g: 'set', foot: [3, 1], turns: 4, cm: [240, 390], front: [0, 'free'], solo: true, zones: W, exempt: 'long oars in pairs, each with its rower\'s mark'},
   px_ducks: {g: 'decor', afloat: true, foot: [2, 1], turns: 0, cm: [25, 60], front: [0, 'free'], zones: W, exempt: 'ducks, going somewhere else'},
-  px_reedbed: {g: 'nature', afloat: true, foot: [2, 1], turns: 0, cm: [120, 235], front: [0, 'free'], zones: W},
+  px_reedbed: {g: 'nature', afloat: true, foot: [2, 1], turns: 0, cm: [120, 240], front: [0, 'free'], zones: W},
   px_mooring: {g: 'decor', afloat: true, foot: [1, 1], turns: 0, cm: [110, 200], front: [0, 'free'], zones: W, exempt: 'a mooring post, leaning the way the boats pull it'},
   /* Boomgate */
   px_logroll: {g: 'set', afloat: true, foot: [4, 2], turns: 0, cm: [45, 110], front: [0, 'free'], solo: true, zones: Z, exempt: 'a log boomed off for walking on'},
-  px_logheap: {g: 'decor', afloat: true, foot: [4, 2], turns: 0, cm: [45, 185], front: [0, 'free'], zones: W, exempt: 'logs afloat, come up one on another'},
+  px_logheap: {g: 'decor', afloat: true, foot: [4, 2], turns: 0, cm: [45, 190], front: [0, 'free'], zones: W, exempt: 'logs afloat, come up one on another'},
   px_logpile: {g: 'decor', foot: [3, 2], turns: 4, cm: [95, 190], front: [0, 'free'], zones: W, exempt: 'pine trunks stacked and chocked, each end with its owner\'s mark'},
   px_bigsaw: {g: 'set', foot: [5, 2], turns: 0, cm: [300, 435], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 3}, use: ['haul', .5, 'a trunk run up to the great saw', {by: 'sawyer', folk: true}]},
-  px_raftbuild: {g: 'set', foot: [6, 4], turns: 0, afloat: true, cm: [130, 330], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4}, use: ['hammer', .3, 'a raft pinned and lashed for the sea', {by: 'raftsman', folk: true}]},
+  px_raftbuild: {g: 'set', foot: [6, 4], turns: 0, afloat: true, cm: [80, 330], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 4}, use: ['hammer', .3, 'a raft pinned and lashed for the sea', {by: 'raftsman', folk: true}]},
   /* Haulover */
   px_haulcradle: {g: 'set', foot: [6, 3], turns: 0, cm: [190, 350], front: [0, 'free'], solo: true, zones: W, life: {use: 'work', n: 2}, use: ['wipe', .5, 'a boat looked over on its cradle', {by: 'cradleman', folk: true}]},
   px_boweyes: {g: 'set', foot: [2, 2], turns: 0, cm: [150, 260], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 1}, use: ['wipe', .6, 'an eye painted on a bow', {by: 'eye painter', folk: true}]},
@@ -36,13 +36,13 @@ export const MERES_MORE = {
   px_chimneyout: {g: 'decor', afloat: true, foot: [1, 1], turns: 0, cm: [110, 215], front: [0, 'free'], zones: W, exempt: 'a chimney, with the house still under it'},
   /* Tarhallow */
   px_tarpit: {g: 'set', foot: [4, 4], turns: 0, cm: [190, 340], front: [0, 'free'], light: {k: 'fire', z: 6, dx: 1.6, dy: 1.2}, solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['stir', .4, 'the turf of a tar pit beaten shut', {by: 'tar burner', folk: true}]},
-  px_barkplait: {g: 'set', foot: [2, 1], turns: 4, cm: [90, 180], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['mend', .4, 'a shoe plaited out of birch bark', {by: 'bark plaiter', folk: true}]},
+  px_barkplait: {g: 'set', foot: [2, 1], turns: 4, cm: [90, 185], front: [0, 'free'], solo: true, zones: Z, life: {use: 'work', n: 2}, use: ['mend', .4, 'a shoe plaited out of birch bark', {by: 'bark plaiter', folk: true}]},
   px_barkbundle: {g: 'decor', foot: [1, 1], turns: 0, cm: [60, 125], front: [0, 'free'], zones: W, exempt: 'birch bark rolled and tied'},
   px_tartrough: {g: 'decor', foot: [3, 1], turns: 4, cm: [40, 90], front: [0, 'free'], light: {k: 'fire', z: 3}, zones: W, exempt: 'the trough where the tar runs out'},
   px_merecottage: {g: 'home', foot: [4, 4], turns: 2, cm: [330, 520], front: [0, 'free'], solo: true, zones: S, exempt: 'a mere cottage, its boat nearer than its door'},
   px_merepine: {g: 'nature', foot: [2, 2], turns: 0, cm: [820, 1150], front: [0, 'free'], zones: W},
   /* the sights' own (sim/meressightmaps.js): never in a town nor a dungeon */
-  px_halfchurch: {g: 'decor', afloat: true, foot: [4, 4], turns: 0, cm: [560, 840], front: [0, 'free'], solo: true, zones: S, exempt: 'the top half of a church tower, standing in a mere'},
+  px_halfchurch: {g: 'decor', afloat: true, foot: [4, 4], turns: 0, cm: [560, 890], front: [0, 'free'], solo: true, zones: S, exempt: 'the top half of a church tower, standing in a mere'},
   px_highboat: {g: 'decor', foot: [8, 3], turns: 0, cm: [420, 640], front: [0, 'free'], solo: true, light: {k: 'lamp', z: 22, sched: 'dusk', dx: -1, dy: 1.3}, zones: S, exempt: 'a boat halfway up a hill, with beans up her mast'},
   px_boatgate: {g: 'decor', foot: [2, 1], turns: 0, cm: [130, 235], front: [0, 'free'], zones: S, exempt: 'a front gate, for a boat'},
   px_tarmound: {g: 'decor', foot: [7, 7], turns: 0, cm: [370, 560], front: [0, 'free'], solo: true, light: {k: 'fire', z: 9, dx: 2.6, dy: 2}, zones: S, exempt: 'a tar pit nine nights in the burning'},

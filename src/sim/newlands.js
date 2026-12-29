@@ -55,11 +55,12 @@ export const LAND_NODES = {
   x_step: [-1880, 900], x_step2: [-2330, 480],
   ...DOWNS_NODES, ...SOUND_NODES, ...MERES_NODES
 };
-/* [the waypoints, every land that must be open to walk it] */
+/* [the waypoints, every land that must be open to walk it; a road from one land to the next is a row of its own, its first two thirds
+   the first land's ground and the rest the second's (view/newland.js holds)] */
 export const LAND_ROADS = [
   [['town', 'x_gate', 'x_downs', 'x_downs2'], ['downs']],
   [['town', 'x_ford', 'x_port', 'x_salt'], ['sound']], [['c_reedmarsh', 'x_ne', 'x_salt'], ['sound']],
-  [['x_downs', 'x_mere2', 'x_mere'], ['downs', 'meres']], [['c_hrimgard', 'x_west', 'x_west2', 'x_haul', 'x_mere'], ['meres']],
+  [['x_downs', 'x_mere2'], ['downs', 'meres']], [['x_mere2', 'x_mere'], ['meres']], [['c_hrimgard', 'x_west', 'x_west2', 'x_haul', 'x_mere'], ['meres']],
   [['x_downs2', 'x_red', 'x_red2'], ['downs', 'gorges']],
   [['x_isle', 'x_isle2'], ['isles']],
   [['x_mere2', 'x_step', 'x_step2'], ['meres', 'steps']], [['x_red', 'x_step'], ['gorges', 'steps']],
