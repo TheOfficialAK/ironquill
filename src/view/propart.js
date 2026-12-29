@@ -908,6 +908,14 @@ function hoardOf(v, w, d){ const n = Math.max(1, Math.min(15, v & 15)), grand = 
   return {w, h: d, solids: s}; }
 /* a sleeping bag's four cloths: bottle green, madder, ochre and woad, dyed at home and worn (bedroll, bedcover) */
 const BAG = ['cgreen', 'cred', 'cochre', 'cblue'];
+/* a length of hedge as it grows (29 Dec, the owner on the trees: "sticker"): a dark heart, stems at the foot, and leaf in
+   small tufts all over it, light on the top and thinning at the sides, running on from cell to cell */
+const hedgeRun = (k, H, D) => { const s = [box(.13, .5 - D*.7, 1.5, .87, .5 + D*.7, H - 2, 'yew', {noLine: true})], NL = {noLine: true}, n = H > 12 ? 84 : 62;
+  for (let i = 0; i < 4; i++) s.push(rod([.14 + i*.24, .5 + D*.5, 0], [.16 + i*.24, .5 + D*.4, 4], .6, 'bark', NL));
+  for (let i = 0; i < n; i++){ const x = .05 + ((i*.618034 + k*.21) % 1)*.9, a = Math.PI*(hh(i, k, 62)*1.16 - .08), top = Math.max(0, Math.sin(a)), hump = Math.sin(x*6.28 + k*1.7)*.7 + hh(i, k, 63)*1.5;
+    s.push(ell(x, .5 + Math.cos(a)*D*(1 - top*.15), 2.2 + hh(i, k, 64)*(H - 5)*(1 - top) + top*(H - 2.2 + hump), .08 + hh(i, k, 65)*.05, .08 + hh(i, k, 66)*.04, 1.5 + hh(i, k, 67)*.9, i % 6 === 1 ? 'yew' : 'hedge', NL)); }
+  for (let i = 0; i < 14; i++) s.push(ell(i % 2 ? .1 : .9, .5 + (hh(i, k, 71) - .5)*D*1.7, 2.4 + (i >> 1)/6*(H - 5), .09, .09, 1.9, i % 5 ? 'hedge' : 'yew', NL));      // (its ends closed in leaf too, where the row stops)
+  return s; };
 export const MODELS = {
   // the trophies modelled in the room's own angle (iq-m5-337b, view/trophy3d.js)
   trophyboard: v => TROPHY_MODELS.trophyboard(v), trophyroundel: v => TROPHY_MODELS.trophyroundel(v), trophyplaque: v => TROPHY_MODELS.trophyplaque(v), trophygreat: v => TROPHY_MODELS.trophygreat(v), trophycase: v => TROPHY_MODELS.trophycase(v), trophystand: v => TROPHY_MODELS.trophystand(v), shardcase: v => TROPHY_MODELS.shardcase(v), trophyplinth: v => TROPHY_MODELS.trophyplinth(v), trophyrack: v => TROPHY_MODELS.trophyrack(v), trophychest: v => TROPHY_MODELS.trophychest(v),
@@ -1340,10 +1348,8 @@ export const MODELS = {
   // hedges and walls, a tile at a time, along u (x) or v (y)
   // (12 Dec: a run of one-cell hedges read as the same block over and over, like bales of hay: three clumps of their own
   // height and lean by v's low bits, one of them darker yew; the lanes' hedges take a look by their cell, view/estate.js)
-  hedge: (v) => { const r = v >= 4, k = v & 3, s = [box(.05, .28, 0, .95, .72, 6, 'hedge')];
-    for (let i = 0; i < 3; i++) s.push(ell(.2 + i*.3 + (hh(i, k, 61) - .5)*.08, .5 + (hh(i, k, 64) - .5)*.06, 7 + hh(i, k, 62)*1.6, .21, .27, 5.6 + hh(i, k, 63)*1.8, i === k % 3 ? 'yew' : 'hedge'));
-    return {w: 1, h: 1, solids: turn(s, r)}; },
-  hedgetall: (v) => { const s = [], r = v >= 4; s.push(box(.02, .22, 0, .98, .78, 16, 'hedge'), ell(.5, .5, 16, .5, .28, 4, 'hedge')); return {w: 1, h: 1, solids: turn(s, r)}; },
+  hedge: (v) => ({w: 1, h: 1, solids: turn(hedgeRun(v & 3, 11, .23), v >= 4)}),
+  hedgetall: (v) => ({w: 1, h: 1, solids: turn(hedgeRun(v & 3, 18, .25), v >= 4)}),
   wall_lo: (v) => ({w: 1, h: 1, solids: lowWall(v, [])}),          // whole or broken by its look (lowWall); its turn from the variant (art)
   // the Quarter's walls raised (iq-m5-276, the war chest's R1): coursed stone to a man's height, a coping and merlons
   // the Quarter's raised wall (iq-m5-276), laid as a run (12 Dec): look & 3 is the cell's place in it, 0 a buttressed pier

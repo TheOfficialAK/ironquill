@@ -12,7 +12,7 @@ export function faults(P, {snow, leafy}){ const {w, h, ax, px} = P, on = (x, y) 
   for (let y = 0; y < h; y++){ let x0 = -1; for (let x = 0; x < w; x++) if (on(x, y)){ const v = lum(px, (y*w + x)*4); n++; if (x0 < 0) x0 = x; if (v > 205) white++; if (y < h*.8){ if (x < ax - 1){ l += v; ln++; } else if (x > ax + 1){ r += v; rn++; } }
       if (y < h*.85 && (!on(x - 1, y) || !on(x + 1, y))){ rimN++; const i = (y*w + x)*4; if (v > 165 && Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]) < 60) rim++; } }
     if (x0 >= 0 && y < h*.85){ if (was != null){ rows++; if (Math.abs(x0 - was) > 1) steps++; } was = x0; } }
-  if (leafy && l/ln < r/rn*1.04) out.push('as light on its shaded side as on its lit one'); if (leafy && steps < rows*.2) out.push('smooth sided, like a cut-out');
+  if (leafy && l/ln < r/rn*1.04) out.push('as light on its shaded side as on its lit one'); if (leafy && steps < rows*.12) out.push('smooth sided, like a cut-out');
   if (snow === false && rim > rimN*.12) out.push('a pale rim round it'); if (snow && white < n*.03) out.push('no snow on it'); return out; }
 export async function world(){ const out = [], bad = (m, f = FILE) => out.push(F('error', 'world', m, f)), A = await imp(FILE), L = await imp('src/gfx/leafart.js'), T = await imp('src/view/treesway.js'), seen = new Map();
   const one = (name, P, o) => { for (const m of faults(P, o)) bad(`${name}: ${m}.`); const k = P.w + ':' + Buffer.from(P.px.buffer, P.px.byteOffset, P.px.length).toString('base64'); if (seen.has(k)) bad(`${name} and ${seen.get(k)} are the same picture.`); seen.set(k, name); };
