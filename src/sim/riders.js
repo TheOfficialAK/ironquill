@@ -66,8 +66,8 @@ function people(g, D){
    that raid or already stand here. Never writes to the guild. [] when it is a raid to be feared and nobody owes the guild
    anything or can be there; null when no such help belongs to it at all (a small raid, the Cult's last) */
 export function ridersFor(g, o){
-  if (!o.large) return null; const t = g.clock || 0, news = Math.max(0, (t - (o.seen != null ? o.seen : t))/HOUR), inn = lastInn(g), out = [], not = new Set((o.not || []).map(String)), names = new Set(Object.keys(g.heroes || {}).concat(o.names || [])); let n = 0; const kinds = {guild: 0, town: 0, person: 0}, most = {guild: 2, town: 2, person: 1};
-  for (const D of owing(g)){ if (out.length >= RIDERS.parties || n >= RIDERS.people) break; if (kinds[D.kind] >= most[D.kind] || (D.kind === 'guild' && not.has(String(D.id)))) continue;
+  if (!o.large) return null; const t = g.clock || 0, news = Math.max(0, (t - (o.seen != null ? o.seen : t))/HOUR), owed = owing(g), inn = owed.length ? lastInn(g) : 0, out = [], not = new Set((o.not || []).map(String)), names = new Set(Object.keys(g.heroes || {}).concat(o.names || [])); let n = 0; const kinds = {guild: 0, town: 0, person: 0}, most = {guild: 2, town: 2, person: 1};
+  for (const D of owed){ if (out.length >= RIDERS.parties || n >= RIDERS.people) break; if (kinds[D.kind] >= most[D.kind] || (D.kind === 'guild' && not.has(String(D.id)))) continue;
     const mounted = D.kind !== 'town' || (placeById(D.home) || {}).kind === 'capital', k = mounted ? RIDERS.ride : RIDERS.foot, road = walk(g, D.home), left = Math.max(inn*k, Math.min(road, inn)*k, road*k - Math.max(0, news - 2)); if (left > inn*k + RIDERS.late) continue;      /* (two hours for the news to reach them and the horses to be saddled) */
     const who = people(g, D).filter(p => !names.has(p.name)).slice(0, RIDERS.people - n); if (!who.length || (D.kind === 'guild' && who.length < RIDERS.min)) continue;
     const q = D.kind === 'guild' ? g.realm.rivals.list.find(z => z.id === D.id) : null; for (const p of who) names.add(p.name); n += who.length; kinds[D.kind]++;
