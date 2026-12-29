@@ -93,6 +93,7 @@ import { ringOf, ringSectors } from './towerring.js';
 import { towerWall, towerLights, towerAir, offGap } from './towerlife.js';
 // the Unending's round hall walled round (R10)      // dungeon walls built, not painted (iq-m5-142)
 import { decalsOf, propsOf, DUNDRESS } from './dundress.js';
+import { spillsOn } from './bloodart.js';      /* the old blood, each spill its own */
 import { softPatch } from './softpatch.js';      // ground overlays never cut to their cell (the art pass of 11 Dec)
 import { CARPET, carpetsOf, paintCarpets, isCarpetDecal } from './carpet.js';      // carpets painted into the floor (iq-m5-320)      // a dungeon's rooms dressed by its kind, view only (iq-m5-195)      // dungeon walls built, not painted (iq-m5-142)
 import { drawMythicFx, drawMythic } from './mythicart.js';
@@ -1387,7 +1388,7 @@ export class WorldView {
           // the ground is painted a few milliseconds a frame (more the first time a place is seen): till this chunk's is
           // done each cell is a plain tone of its floor (iq-m5-192: the old tiles cell by cell flashed a checkerboard in the
           // Guild Quarter under a heavy load; plainFloor)
-          const cw = u1 - u0, chh = v1 - v0, G = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null;
+          const cw = u1 - u0, chh = v1 - v0, G0 = GROUND.on && (groundReady(d, c0, r0, sig) || performance.now() < deadline) ? groundChunk(d, c0, r0, CH, u0, v0, cw, chh, sig, deadline) : null, spilt = G0 ? spillsOn(d, allDc, c0, r0, CH, deadline, homeB) : null, G = spilt && G0;      /* (its old blood with it, view/bloodart.js) */
           if (GROUND.on && !G && was){ CANVAS.get(cache.id + key); if (was.sk === -1){ GROUND_FALLBACK.n++; this.pending = true; } g.drawImage(was.cv, u0 + ox, v0 + oy); continue; }      // (sk -1: the stand-in kept, PLAINKEEP: its ground is still to come, so a cover waits on it; before 425 the second frame took it for the ground itself)
           if (GROUND.on && !G && run.warming){ this.pending = true; continue; }      // (nothing of it is seen behind the cover: no stand-in laid)
           if (GROUND.on && !G && PLAINKEEP.on){ this.pending = true; const cv = pieceCanvas(g, ck && ck.cv); cv.width = cw; cv.height = chh; const q = freshPiece(cv, cw, chh);
@@ -1400,7 +1401,7 @@ export class WorldView {
           // the painted ground under the explored cells: their diamonds stamped, then the ground drawn into them
           if (G){ if (seen < all){ const D = diamond(); for (const [, , x, y] of list) q.drawImage(D, x - 16, y); q.globalCompositeOperation = 'source-in'; } q.drawImage(G, 0, 0); q.globalCompositeOperation = 'source-over'; painted = true;
             if (GROUND_412.free && homeB && q.__gpu && q.chip && !run.warming && typeof G.getContext === 'function'){ q.chip.forget(G); releaseGround(d, c0, r0); } }      // (laid on the chip: its canvas and the chip's copy of it let go, GROUND_412.free)
-          paintFloor(q, list, Sx, decals, painted, under);
+          paintFloor(q, list, Sx, spilt ? decals.filter(dc => dc.type !== 'd_stain').concat(spilt.filter(p => ex(p.r*d.W + p.c))) : decals, painted, under);
           if (LK && LK.channel) sewerChannel(q, Sx, list);      // a sewer's water down its passages (iq-m5-116)
           wallShade(q, Sx, c0, r0, cw, chh);
           lowThings(q, Sx, c0, r0);
