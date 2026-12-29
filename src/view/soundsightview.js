@@ -5,6 +5,7 @@
    moved by the clock; what has happened so far is read from the scene's own beats. */
 import { art } from './propart.js';
 import { withSceneLap } from './waterlap.js';
+import { overGround } from './overwater.js';
 import { daylight } from './hallmap.js';
 
 const TAU = Math.PI*2, sm = k => k <= 0 ? 0 : k >= 1 ? 1 : k*k*(3 - 2*k), lerp = (a, b, k) => a + (b - a)*k, uv = (u, v) => [u + v, u - v];
@@ -128,5 +129,5 @@ export const soundPainters = ({hh, gull, dayK, speck, KEPT}) => {
     OWN[own](F, sr, d, k, now, C, o); F.stageLights = light;
     // the wind over the marram and the turf
     if (!cave && sky.k !== 'snow'){ const cx = d.sight.cam; ground.push((g, _, H) => { const a0 = g.globalAlpha; g.fillStyle = '#e4e8c8'; for (let i = 0; i < 3; i++){ const p = (now*.1 + i/3 + hh(i, 3)) % 1, u = -13 + p*28; for (let j = 0; j < 24; j++){ const v = (j - 12)*.8, x = cx[0] + u + v*.3, y = cx[1] - v + u*.2, c = Math.floor(y)*d.W + Math.floor(x); if (hh(j, i + Math.floor(now*.1 + i/3)) < .5 || d.tiles[c] !== 1 || !d.fk || d.fk[c] !== 4) continue; const [X, Y] = H.S(x, y); g.globalAlpha = a0*.28*Math.sin(p*Math.PI)*(.35 + .65*k); g.fillRect(Math.round(X), Math.round(Y - 2), 5, 1); g.fillRect(Math.round(X + 3), Math.round(Y - 1), 5, 1); } } g.globalAlpha = a0; }); }
-    F.stageGround = withSceneLap(d, ground); return F; }
+    F.stageGround = withSceneLap(d, d.over ? [overGround(d), ...ground] : ground); return F; }
   return {estuary}; };
