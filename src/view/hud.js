@@ -2644,7 +2644,7 @@ export class Hud {
   roadTitle(){ const T = this.guild && this.guild.realm.trip; return T && T.phase === 'back' ? 'On the road home' : 'On the road'; }
   roadHud(g, W, H, top, cloud){
     const navY = H - 40 - (this.bottom || 0), w = W - 8, cw = w - 88, y0 = statusStrip(this, g, W, top, {place: this.roadTitle(), cloud, tip: 'companyRoad'}) + 3, rows = [], add = (t, col) => { for (const l of wrap(t, cw - 16)) rows.push([l, col]); };
-    if (this.roadNow) add(sceneTitle(this.roadNow.scene.o.id), GOLD); const [line, prog] = this.partyLine(); add(line.replace(/^The Company is on the road to (the )?/, (m, t) => 'To ' + (t || '')), CREAM);
+    if (this.roadNow) add(this.roadNow.scene.o.title || sceneTitle(this.roadNow.scene.o.id), GOLD); const [line, prog] = this.partyLine(); add(line.replace(/^The Company is on the road to (the )?/, (m, t) => 'To ' + (t || '')), CREAM);
     const ph = 8 + rows.length*10 + 2 + (prog != null ? 5 : 0); panel(g, 4, y0, cw, ph); rows.forEach(([l, c], i) => T(g, l, 12, y0 + 6 + i*10, c)); speedBox(this, g, 4 + cw + 4, y0, w - cw - 4);
     if (prog != null){ g.fillStyle = '#0a0b0e'; g.fillRect(12, y0 + ph - 7, cw - 16, 3); g.fillStyle = GOLD; g.fillRect(12, y0 + ph - 7, Math.round((cw - 16)*Math.max(0, Math.min(1, prog))), 3); }
     this.tipHit(8, y0 + 4, cw - 8, rows.length*10, 'companyRoad'); this.headerB = y0 + Math.max(ph, 18); this.barUnder(g, W); this.footerT = navY - 26;

@@ -9,7 +9,7 @@ import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      /
 import { squiresFor } from './squireview.js';
 import { grandHere, campFollowers, followerSays } from './grandcamp.js';
 import { drawKit } from './epickit.js';
-import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver } from './travelkit.js';
+import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver, sitsOnPack, packSeat } from './travelkit.js';
 import { liveryOver } from './guildlivery.js';
 import { speechBubble, TAIL_HALF } from '../gfx/draw.js'; import { OUT as TAGS, liftCol } from './outtags.js';
 /* (412) the room two floating words keep between them (UI px): side by side, a word's space; one over another, a pixel */
@@ -1756,7 +1756,7 @@ export class WorldView {
           if (e.sub && !foe && !e.downed && !META['hc_' + e.sub]){ flushB(); subCape(g, e, bx, by, fc); }      // (a path's cape is drawn as a layer now, iq-m5-082)
           const stoop = !foe && stooping(this.fx, e.id);      // stooping for a piece on the floor (view/floorloot.js)
           { const FL = globalThis.__IQ_STEADY; if (FL && FL.on) FL.u.push([e.id, fc ? 1 : 0, [x - 7*su, y - 28*su - up + 6, x + 7*su, y + 2].map(Math.round), Math.round(key*1000)/1000]); }      /* (the anti-flicker probe: facing and draw order, iq-m5-215) */
-          const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
+          const kit = TRV && !foe && wearsKit(e, TRV, run); if (sitsOnPack(e)){ flushB(); packSeat(g, e, bx, by, fc, sc); } if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
           const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});

@@ -5329,7 +5329,9 @@ const NPC_NAME = {tf_merchant: 'Pedlar', tf_priest: 'Priest', tf_nun: 'Sister', 
   tf_smith: 'Craftsman', tf_beggar: 'Deserter', tf_man_a: 'Traveller', tf_man_b: 'Traveller', tf_man_c: 'Traveller', tf_man_d: 'Traveller', tf_woman_a: 'Farmwife', tf_woman_b: 'Traveller', tf_woman_c: 'Traveller',
   tf_woman_d: 'Bride', tf_child_a: 'Child', tf_child_b: 'Child', tf_sailor: 'Ferryman', tf_porter: 'Porter', hurt: 'Wounded knight', shade: 'The shade', fox: 'Fox', deer: 'Hind', hare: 'Hare', cat: 'Cat', boar: 'Boar', wolf: 'Wolf', bats: 'Bats', bear: 'She-bear', dog: 'Stray dog', horse: 'Horse'};
 const NPC_LOOK = {fox: ['a_dog'], deer: ['mq_fey_stag'], hare: ['a_cat'], cat: ['a_cat'], boar: ['mq_beast_boar'], wolf: ['mq_beast_wolf'], bats: ['ms_beast_bats'], bear: ['mq_beast_bear'], dog: ['a_dog'], horse: ['a_horse'], shade: ['mb_undead_ghoul', 'mh_undead_ghoul'], hurt: ['tf_guard_b']};
-function sceneSpot(run, name, i){ const S = run.d.spots; if (name === 'cover') return S.cover[(i || 0) % Math.max(1, S.cover.length)] || S.mid; return S[name] || S.mid; }
+const fireAt = d => d.props.filter(q => q.type === 'campfire').map(q => [q.x, q.y]).sort((a, b) => Math.hypot(a[0] - d.spots.mid[0], a[1] - d.spots.mid[1]) - Math.hypot(b[0] - d.spots.mid[0], b[1] - d.spots.mid[1]))[0] || d.spots.mid;
+function sceneSpot(run, name, i){ const S = run.d.spots; if (Array.isArray(name)){ const m = name[2] === 'fire' ? fireAt(run.d) : S.mid; return [Math.max(.6, Math.min(run.d.W - .6, m[0] + name[0])), Math.max(.6, Math.min(run.d.H - .6, m[1] + name[1]))]; }      /* ([dx, dy]: so far from the middle; [dx, dy, 'fire']: from the fire that burns there) */
+  if (name === 'cover') return S.cover[(i || 0) % Math.max(1, S.cover.length)] || S.mid; return S[name] || S.mid; }
 const around = (p, i) => i ? [p[0] + Math.cos(i*2.4)*1.15, p[1] + Math.sin(i*2.4)*1.15] : [p[0], p[1]];
 /* people stand at sensible distances (the user, 31 Oct: "people stand at sensible distances", no huddles): where one of a
    group stands round a spot, the first on it and the rest about a pace and a half from anyone else, on open ground; taken
@@ -5438,6 +5440,7 @@ export function newScene(o){
       anim: {atk: 0, hit: 0, cast: 0, walk: 0, work: 0}, path: null, pathT: 0, goal: null};
     if (q.look === 'rival'){ w.cls = OLD_FOUR[i % 4]; w.gear = starterKit(rng(hashSeed(seed, 'npc', i)), w.cls, run.level); w.banner = (o.vars || {}).rivalCols || null; }
     else w.layers = NPC_LOOK[q.look] || [q.look];
+    if (q.hidden){ w.hidden = true; w.x = w.px = w.y = w.py = .6; } if (q.cart != null) w.cartV = q.cart; if (q.pose){ w.pose = q.pose; run.scene.poses = true; }      /* (kept out of sight until they come; a cart; already sat there) */
     if (q.bearer) w.bearer = true; if (q.pair) w.pair = true;      /* (pair: two of them carry a litter between them) */      // one come to carry the fallen out (a rescue's bearers, iq-m5-289)
     if (q.look === 'bear') w.big = 1.4; if (q.look === 'shade') w.ghost = true; if (q.tint) w.tint = q.tint; if (q.big) w.big = q.big; if (q.ghost) w.ghost = true;
     run.npcs.push(w); });
@@ -5503,7 +5506,7 @@ function sceneSay(run, e, text){ if (!e) return 0; if (Array.isArray(text)) text
 /* walk the Company (in a loose knot) toward a spot; true when they are there. Where people already stand at the spot,
    the Company stops a couple of paces short, facing them, instead of walking into them */
 function sceneWalk(run, p, speed){ let there = true;
-  { const H = standing(run), cx = H.reduce((a, h) => a + h.x, 0)/Math.max(1, H.length), cy = H.reduce((a, h) => a + h.y, 0)/Math.max(1, H.length);
+  if (!run.knotIn){ const H = standing(run), cx = H.reduce((a, h) => a + h.x, 0)/Math.max(1, H.length), cy = H.reduce((a, h) => a + h.y, 0)/Math.max(1, H.length);
     const busy = [...run.npcs.filter(w => w.alive && !w.leaving).map(w => w.goal || [w.x, w.y]), ...run.foes.filter(f => f.alive && !f.hidden && !f.fleeing).map(f => [f.x, f.y])].filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.4);
     const dd = Math.hypot(cx - p[0], cy - p[1]); if (busy.length && dd > .5){ const k = Math.min(2.9, dd)/dd; p = [p[0] + (cx - p[0])*k, p[1] + (cy - p[1])*k]; } }
   const H0 = standing(run).filter(h => !h.sleep && !(run.camp && run.camp.stay && run.camp.stay.includes(h.name))), pts = knotPts(run, p, H0);
@@ -5517,7 +5520,7 @@ function untangle(run){ const H = standing(run);
     if (others.some(q => Math.hypot(q[0] - h.x, q[1] - h.y) < 1)) h.nudge = standAt(run, [h.x, h.y], 1, others); } }
 function nudgeStep(run, after){ for (const h of run.heroes){ if (!h.nudge || h.downed || (after && h.helping)) continue; if (Math.hypot(h.nudge[0] - h.x, h.nudge[1] - h.y) < .25 || (run.scene.phase !== 'beats' && run.scene.phase !== 'after')){ h.nudge = null; continue; } moveToward(run, h, h.nudge[0], h.nudge[1], CLASSES[h.cls].speed*WALK, {near: .15}); } }
 function npcStep(run){ for (const w of run.npcs){ if (!w.goal || w.downed) continue; const [tx, ty] = w.goal;
-  if (Math.hypot(tx - w.x, ty - w.y) > .35){ moveToward(run, w, tx, ty, (w.big ? 1.6 : 1.3)*carryK(w), {near: .3}); w.facing = tx - w.x - (ty - w.y) > 0 ? 1 : -1; }
+  if (Math.hypot(tx - w.x, ty - w.y) > .35){ moveToward(run, w, tx, ty, (w.pace || (w.big ? 1.6 : 1.3))*carryK(w), {near: .3}); w.facing = tx - w.x - (ty - w.y) > 0 ? 1 : -1; }
   else { w.goal = null; if (w.leaving) w.alive = false; } }
   run.npcs = run.npcs.filter(w => w.alive); }
 /* the camp's own beats (iq-m5-100, sim/campnight.js): ['wake', who] someone stirs and gets up beside their bed; ['sleep',
@@ -5536,6 +5539,31 @@ function campBeat(run, S, b){ const [k, w, sp] = b; if (!['wake', 'sleep', 'home
   return true; }
 const covered = b => b.type === 'tent' || b.shelter === 'leanto';      // (asleep under canvas: out of sight, view/campwatch.js)
 const bedPt = (run, h) => { const b = (run.d.spots.beds || [])[h.bedI != null ? h.bedI : -1]; return !b ? null : b.type === 'tent' ? b.door : b.cell ? [b.cell[0] + .5, b.cell[1] + .5] : [b.cx, b.cy]; };
+/* Beats any scene may use to begin, move and end in a way of its own (the user, 28 Dec: "people walk from left to right to
+   start the event, always the same movements in a different skin"). A spot may be a name or [dx, dy] from the middle.
+     ['come', i, from, to, pace]  someone kept out of sight (hidden in the scene's npcs) comes on from there; goes on at once
+     ['there']                    waits until everyone who is on their way has arrived (9 s at most)
+     ['pose', who, action|null]   sits, plays, smokes or mends until told otherwise or they walk; who: 'all', 'folk' or one
+     ['turn', who, whom]          turns to someone
+     ['off', i, to, pace]         leaves by that way and is gone once there
+     ['walk', spot, pace, [who, line]]  the Company walks, a line said as they go
+     ['spread', shape]            how the Company stands from here on: SHAPES, or null for the way it came */
+const PX = L => L.map(([sx, sy]) => [(sx/16 + sy/8)/2, (sy/8 - sx/16)/2]);      /* (across and down on the screen, in the ground's cells: far enough apart that no name lies over another) */
+export const SHAPES = {round: PX([[-52, 0], [52, 8], [-24, 30], [24, 34], [-66, -28], [72, -22]]), file: PX([[30, 12], [-14, -16], [-58, -26], [-104, -58], [-144, -66], [70, 40]]), loose: PX([[-28, -14], [30, -24], [0, 22], [58, 12], [-64, 18], [22, 50]]), ahead: PX([[8, -8], [-42, 10], [44, 24], [0, 40], [-84, -12], [-46, 50]])};
+const castOf = run => run.scene.cast || (run.scene.cast = run.npcs.slice());      /* (by the number they had at the start: those who have left are taken off run.npcs) */
+const whoAll = (run, w) => w === 'all' ? standing(run) : w === 'folk' ? run.npcs.filter(q => q.alive && !q.hidden) : typeof w === 'number' ? [castOf(run)[w]].filter(Boolean) : [sceneWho(run, w)].filter(Boolean);
+function wayBeat(run, S, b){ const [k, a, c, e, pace] = b, near = p => { const x = Math.floor(p[0]), y = Math.floor(p[1]); return passable(run.d, x, y) && !solidAt(run, p[0], p[1]); };
+  if (k === 'come'){ const w = castOf(run)[a]; if (w){ const to = standAt(run, sceneSpot(run, e, a), a + 1, othersAt(run, w)); let at = sceneSpot(run, c, a);
+      if (!near(at) || !findPath(run.d, Math.floor(at[0]), Math.floor(at[1]), Math.floor(to[0]), Math.floor(to[1]))) at = sceneSpot(run, [at[0] < run.d.spots.mid[0] ? -11 : 11, .2 + a*.5]);      /* (no way across from there: along the road instead) */
+      w.x = w.px = at[0]; w.y = w.py = at[1]; w.hidden = false; w.goal = to; w.pace = pace || 0; w.facing = to[0] - at[0] - (to[1] - at[1]) > 0 ? 1 : -1; } return true; }
+  if (k === 'there'){ S.thereT = (S.thereT || 0) + DT; if (S.thereT < 9 && run.npcs.some(w => w.goal && !w.leaving && !w.hidden)) return false; S.thereT = 0; for (const w of run.npcs) if (!w.leaving) w.goal = null; return true; }
+  if (k === 'pose'){ S.poses = true; for (const w of whoAll(run, a)) w.pose = c || null; return true; }
+  if (k === 'turn'){ const t = sceneWho(run, c); for (const w of whoAll(run, a)) if (w !== t) w.facing = t.x - t.y > w.x - w.y ? 1 : -1; return true; }
+  if (k === 'spread'){ if (run.knot0 === undefined) run.knot0 = run.knot || null; const K = SHAPES[a]; run.knot = K ? K.slice(0, run.heroes.length).sort((p, q) => (q[0] - q[1]) - (p[0] - p[1])) : run.knot0 || undefined; run.knotIn = a === 'round'; return true; }
+  if (k === 'off'){ const w = castOf(run)[a]; if (w){ w.pose = null; w.goal = sceneSpot(run, c, a); w.pace = e || 0; w.leaving = true; } return true; }
+  return null; }
+/* a pose kept while they stay where they are; dropped as they walk */
+function keepPoses(run, S){ for (const w of [...run.heroes, ...run.npcs]) if (w.pose){ if (w.goal || S.phase === 'leave' || S.beats[S.bi] && S.beats[S.bi][0] === 'walk' && w.team === 0){ w.pose = null; w.anim.work = 0; } else if (!w.anim.work) w.anim.work = w.pose; } }
 function beatStep(run){
   const S = run.scene, b = S.beats[S.bi];
   if (!b){ if (run.camp){ S.endT = 1; return; } S.phase = 'leave'; return; }
@@ -5550,7 +5578,8 @@ function beatStep(run){
     a.facing = t.x > a.x ? 1 : -1; S.goT = 0; S.bi++; return; }
   const [k, a1, a2, a3] = b;
   if (run.camp && campBeat(run, S, b)) return;
-  if (k === 'walk'){ S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1)) || S.walkT > 14){ S.walkT = 0; S.bi++; untangle(run); } return; }
+  { const w = wayBeat(run, S, b); if (w != null){ if (w) S.bi++; return; } }
+  if (k === 'walk'){ if (a3 && !S.walkT) sceneSay(run, sceneWho(run, a3[0]), a3[1]); S.walkT = (S.walkT || 0) + DT; if (sceneWalk(run, sceneSpot(run, a1), a2) || S.walkT > (run.knotIn ? 22 : 14)){ S.walkT = 0; S.bi++; untangle(run); } return; }
   if (k === 'say'){ S.wait = sceneSay(run, sceneWho(run, a1), a2) || .1; return; }
   if (k === 'act'){ const who = a1 === 'all' ? standing(run) : [sceneWho(run, a1)]; for (const h of who){ if (!h) continue; if (a2 === 'pray'){ h.anim.cast = a3; run.events.push({type: 'pray', id: h.id}); } else if (a2 === 'dance') h.dance = a3; else { h.anim.work = a2; h.workT = a3; }
       // the closing's actions (iq-m5-064): a foe bound where they knelt, a bandaged traveller on their feet, a purse handed over
@@ -5561,7 +5590,7 @@ function beatStep(run){
   if (k === 'ferry'){ if (ferryBeat(run, S, a1 === 'back' ? -1 : 1)) S.bi++; return; }      // ['ferry', 'back']: the crossing home, far landing to near (Gull Rock's evening tide, iq-m5-216)
   if (k === 'bell'){ if (bellBeat(run, S, a1)) S.bi++; return; }      // the ferry's bell rung, the ferryman fetched (iq-m5-216)
   if (k === 'fetch'){ if (fetchBeat(run, S)) S.bi++; return; }
-  if (k === 'npc'){ const w = run.npcs[a1]; if (w) w.goal = standAt(run, sceneSpot(run, a2, a1), a1 + 1, othersAt(run, w)); S.bi++; return; }
+  if (k === 'npc'){ const w = run.npcs[a1]; if (w && a3) w.pace = a3; if (w) w.goal = standAt(run, sceneSpot(run, a2, a1), a1 + 1, othersAt(run, w)); S.bi++; return; }
   if (k === 'npcs' || k === 'rouse' || k === 'takeup' || k === 'bear'){ if (carryBeat(run, S, b)) S.bi++; return; }      // a carry-out's beats (iq-m5-289)
   if (k === 'flee'){ const w = run.npcs[a1]; if (w){ w.goal = [run.d.W - 1, 1]; w.leaving = true; } S.bi++; return; }
   if (k === 'wait'){ S.wait = a1; return; }
@@ -5871,6 +5900,7 @@ function sceneCore(run){
   if (S.endT > 0){ S.endT -= DT; if (S.endT <= 0) finishScene(run); return; }
   for (const h of run.heroes){ if (h.dance > 0){ h.dance -= DT; if (run.tick % 8 === 0) h.facing = -h.facing; } if (S.wait <= 0 && h.anim.work && S.phase === 'beats' && S.beats[S.bi] && S.beats[S.bi][0] !== 'act') h.anim.work = 0; }
   for (const e of [...run.npcs, ...run.foes]) if (e.anim.work && !e.yielded && S.wait <= 0 && S.phase === 'beats' && !(S.beats[S.bi] && S.beats[S.bi][0] === 'act')) e.anim.work = 0;      // (the people of the scene stop waving once the beat is over)
+  if (S.poses) keepPoses(run, S);
   if (S.phase === 'beats'){ beatStep(run); if (!(S.beats[S.bi] && ['walk', 'ferry', 'bell', 'fetch'].includes(S.beats[S.bi][0]))) nudgeStep(run); }
   else if (S.phase === 'fight' || S.phase === 'duel'){
     const D = S.duel, live = run.foes.filter(f => f.alive && !f.fleeing && !f.yielded && !(f.hh && f.downed)), H = standing(run);
