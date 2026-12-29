@@ -1433,7 +1433,7 @@ export class WorldView {
     const inside = (c, r) => c >= 0 && r >= 0 && c < d.W && r < d.H && isFloor(c, r) && !outside(c, r) && !(d.hide && d.hide[r*d.W + c]) && exp[r*d.W + c];
     // (iq-m5-405: the rings on the puddles stepped eight times a second while the still frame keeps the picture: moved every
     //  frame they changed the whole view, so the Quarter in the rain was laid whole, some 1,400 calls a frame, for ever)
-    if (skyOpen && run.sky) drawWetGround(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && !(d.fk && (d.fk[r*d.W + c] === 4 || d.fk[r*d.W + c] === 2)), S, REC ? Math.floor(now*8)/8 : now, (c, r) => isFloor(c, r) && outside(c, r));      /* (snow lies on the grass too, iq-m5-116) */      // (water stands on paths, yards and paving, not on grass or a deck's planks)
+    if (skyOpen && run.sky) drawWetGround(g, run, run.sky, cells, (c, r) => isFloor(c, r) && outside(c, r) && at(c, r) !== TILE.WATER && !(d.fk && (d.fk[r*d.W + c] === 4 || d.fk[r*d.W + c] === 2)), S, REC ? Math.floor(now*8)/8 : now, (c, r) => isFloor(c, r) && outside(c, r));      /* (snow lies on the grass too, iq-m5-116) */      // (water stands on paths, yards and paving, not on grass or a deck's planks)
     // the sprawl's flat things (iq-m5-057): a chasm as a real hole (view/pitart.js, iq-m5-059: its inner faces, lip and
     // depths baked once per shape) and its bridge (deck and far rail here, under everyone; the near rail in the depth
     // order below), a passage flooded to the roof

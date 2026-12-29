@@ -166,6 +166,8 @@ export const CYCLES = {
   kneel: [{kneel: 1, ar: [.9, 1, 0]}, {kneel: 1, ar: [1.1, 2, 0]}],
   bandage: [{kneel: 1, ar: [1, 2, 0], bk: [1, 0]}, {kneel: 1, ar: [1.3, 2, 1], bk: [2, 0]}],
   sit: [{sit: 1}, {sit: 1, up: 1}],
+  // at the oars: reaching forward, the pull, leaning back on it, the blades out and forward again (view/fleet.js)
+  row: [{sit: 1, stow: 1, ar: [-1.3, 2, 0], bk: [2, 0], hd: [1, 1], g: [1, 0]}, {sit: 1, stow: 1, ar: [-1.2, 1, 0], bk: [1, 0]}, {sit: 1, stow: 1, ar: [-.9, -1, 0], bk: [-1, 0], hd: [-1, 0], g: [-1, 0]}, {sit: 1, stow: 1, ar: [-1.1, 0, 1], bk: [0, 0]}],
   pray: [{kneel: 1, hd: [0, 1], ar: [-.7, -1, 0], bk: [2, -1]}, {kneel: 1, hd: [0, 1], ar: [-.75, -1, 0], bk: [2, -1], up: 1}],
   mourn: [{kneel: 1, hd: [1, 2], ar: [.3, 0, 1]}],
   // arms up: a wave, a salute, a cheer (a hop), lifting or carrying overhead, a hand held out
@@ -304,7 +306,7 @@ export const SIT_WORK = new Set(['sit', 'sipsit', 'eatsit', 'readsit', 'writesit
 /* the poses that are also carried while walking (the legs walk, the arms keep it): a barmaid's tankard, a sack */
 export const WALK_HOLD = {serve: 'serve', bowl: 'bowl', sack: 'sack', pipe: 'pipe', haul: 'haul'};
 /* how fast a work's frames loop, cycles a second (the rest at .8) */
-export const WORK_RATE = {bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
+export const WORK_RATE = {row: .42, bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1.5, wave: 1.5, sipsit: .32, sip: .32, eatsit: .55, eat: .55, readsit: .25, read: .25, writesit: 1.1, dicesit: .7, talksit: .5, warmsit: .2, talk: .55, point: .45,
   hold: .3, warm: .35, stir: .9, look: .22, bow: .25, hang: .45, brush: 1.2, beg: .3, soaksit: .3,
   preside: .1, brood: .16, invoke: .22, scry: .18, gnaw: .5, wind: .2, abase: .16, offer: .2, attend: .2, heed: 1.3, huddle: 1.1, doze: .16,
   yawn: .36, stretch: .31, shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
@@ -312,7 +314,7 @@ export const WORK_RATE = {bowl: .3, juggle: 1.6, pry: 1.7, browse: .35, cheer: 1
 /* life engine activities and closing beats (anim.work) to their pose */
 export const WORK_POSE = {crouch: 'crouch', pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
-  cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', juggle: 'juggle', serve: 'serve', toast: 'toast',
+  row: 'row', cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', juggle: 'juggle', serve: 'serve', toast: 'toast',
   // iq-m5-083 (view/perform.js): doing what they say
   sipsit: 'sipsit', sip: 'sip', eatsit: 'eatsit', eat: 'eat', readsit: 'readsit', read: 'read', writesit: 'writesit', dicesit: 'dicesit', talksit: 'talksit', warmsit: 'warmsit', soaksit: 'soaksit',
   talk: 'talk', bowl: 'bowl', point: 'point', hold: 'hold', warm: 'warm', stir: 'stir', sack: 'sack', look: 'look', bow: 'bow', hang: 'hang', brush: 'brush', beg: 'beg', dance: 'dance',

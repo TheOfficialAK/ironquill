@@ -290,7 +290,7 @@ set('f_birch_snow', {season3d: 'winter'});
 // '3d' check of tools/police/flat216.mjs): indoors a room keeps its sprites; a road scene's and a camp's woods stay
 // sprites; what a dungeon searches and changes keeps its sprite; a namesake of another size is not its 3D form
 for (const e of Object.values(C)) if (e.k === 'sprite' && e.as3d) e.flat = e.tree3d ? ['woods'] : ['indoors'].concat(e.after ? ['searched'] : []);
-set('f_quench', {flat: ['indoors']}); set('f_fountain', {flat: ['scale']}); set('f_boat', {flat: ['scale']});
+set('f_quench', {flat: ['indoors']}); set('f_fountain', {flat: ['scale']}); set('f_boat', {d3: ['skiff', 0, 'afloat']});
 // (the beds' in3d is set further on, with their models: their reason with it)
 // the dungeon's first 3D pieces (iq-m5-034): a crypt's pillars stand as dark stone columns (a broken one fallen in), its
 // anvils in 3D; the floor plan, what blocks and every fight are exactly as before (drawn so, not placed so)
@@ -638,7 +638,7 @@ export function dungeon3d(props){ const out = []; for (const p of props){
     if (p.big){ p.r3 = true; out.push({type: p.big, v: p.big === 'sarcophagus' && p.searched ? (p.bv | 8) : p.bv, x: Math.floor(p.x), y: Math.floor(p.y), w: p.bw, h: p.bh, from: p}); continue; }
     if (p.plinth && p.type === 'statue'){ p.r3 = true; out.push({type: 'statueplinth', v: faced(0, p.prot | 0), x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); continue; }
     const e = C[p.type]; if (!e || !e.d3) continue; p.r3 = true;
-  out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x), y: Math.floor(p.y), w: 1, h: 1, from: p}); } return out; }
+  const [w, h] = e.water ? footOf(e.d3[0], e.d3[1]) : [1, 1]; out.push({type: e.d3[0], v: e.d3[1], cond: e.d3[2] || null, x: Math.floor(p.x) - (w - 1)/2, y: Math.floor(p.y), w, h, from: p}); } return out; }
 /* a dungeon floor's things drawn in 3D as the view draws them (src/main.js; read the same by tools/police/flat216.mjs):
    its crypt pieces (d3), what a person lies on (inside3d, from lie: a giant's floor leaves its graves as they are), and,
    under the open sky (a ruined fort, a quarry, a temple court, a wreck, a giant's barrow: sim/settings.js open, iq-m5-216),

@@ -1655,8 +1655,6 @@ export function vessel(kind, v, head, furl){      /* furl: the sails brailed up 
       poly(g, pts.map(([u, s]) => Q(u, s, z1)), top); };
     const box = (u0, u1, s0, s1, z0, z1, P, top) => solid([[u0, s0], [u1, s0], [u1, s1], [u0, s1]].reverse(), z0, z1, P, top);
     const hull = K.flat ? [[-L/2, -B/2], [L/2, -B/2], [L/2, B/2], [-L/2, B/2]].reverse() : [[-L/2, B*.42], [-L/2, -B*.42], [L*.18, -B/2], [L/2, 0], [L*.18, B/2]].reverse();
-    // the wake's soft shadow on the water under it
-    g.fillStyle = 'rgba(8,20,32,.3)'; poly(g, hull.map(([u, s]) => Q(u*1.04, s*1.15, -.4)), 'rgba(8,20,32,.3)');
     solid(hull, 0, K.fb, ['#2a1a10', wood[0], wood[1]], wood[2], K.flat ? 1 : .82);
     // the planking along the deck
     for (let s = -B/2 + 1; s < B/2 - .5; s += 1.2){ const [a1, b1] = Q(-L/2 + .6, s, K.fb), [a2, b2] = Q(L*.3, s, K.fb), N = Math.max(1, Math.round(Math.hypot(a2 - a1, b2 - b1))); g.fillStyle = wood[1]; for (let k = 0; k <= N; k += 2) g.fillRect(Math.round(a1 + (a2 - a1)*k/N), Math.round(b1 + (b2 - b1)*k/N), 1, 1); }
@@ -1675,6 +1673,12 @@ export function vessel(kind, v, head, furl){      /* furl: the sails brailed up 
     if (K.fore){ const [u0, u1, hz] = K.fore; box(L*u0, L*u1*.8, -B*.3, B*.3, K.fb, K.fb + hz, P2, wood[3]); }
     if (kind === 'riverboat'){ for (const [u, s] of [[.12, -.25], [.22, .2], [.3, -.1]]){ const [ba, bb] = Q(L*u, B*s, K.fb + 1); g.fillStyle = ['#c8b48a', '#a89a6a', '#b0a080'][(v + Math.round(u*10)) % 3]; g.fillRect(Math.round(ba) - 1, Math.round(bb) - 1, 3, 2); } }
     outline(c, OUT);
+    /* in the water, not on it: no hard line along her foot but the wet of the planks, her sides broken up in the water under
+       her, and one still shadow on it away from the light, as the houses cast theirs */
+    { const I = g.getImageData(0, 0, w, h), D0 = I.data, foot = []; for (let x = 0; x < w; x++){ let y = h - 1; while (y >= 0 && D0[(y*w + x)*4 + 3] < 128) y--; foot.push(y); if (y < 0) continue; const k = (y*w + x)*4; D0[k] = 20; D0[k + 1] = 38; D0[k + 2] = 52; D0[k + 3] = 150; } g.putImageData(I, 0, 0); g.globalCompositeOperation = 'destination-over';
+      for (let x = 0; x < w; x++) if (foot[x] >= 0) for (let q = 1; q <= Math.round(K.fb); q++) if ((x + q*2) % 5 > q - 1){ g.fillStyle = `rgba(58,40,30,${(.42 - q*.09).toFixed(2)})`; g.fillRect(x, foot[x] + q, 1, 1); }      /* (drawlint: painted once into the vessel's kept picture) */
+      const cast = (P, z) => { const X = z*.9, Y = z*.27; for (const f of [1, .5]) poly(g, P.map(([u, s]) => { const [a0, b0] = Q(u, s, 0); return [a0 + (X - Y)*f, b0 + (X + Y)*f/2]; }), 'rgba(8,20,32,.26)'); };
+      cast(hull, K.fb + 1); if (K.house){ const [u0, u1, hz] = K.house; cast([[L*u0, -B*.42], [L*u1, -B*.42], [L*u1, B*.42], [L*u0, B*.42]].reverse(), K.fb + hz); } g.globalCompositeOperation = 'source-over'; }
     // masts, yards and square sails across the ship (drawn after the outline, so the rigging stays one pixel)
     const SAIL = v % 2 ? ['#f0e8d0', '#d0c4a4'] : ['#e8dcc0', '#c4b48c'], facing = ca + sa > 0;
     for (const mu of K.masts){ const u = L*mu, top = K.fb + mast*(mu === K.masts[0] ? 1 : .8), [m1, n1] = Q(u, 0, K.fb), [m2, n2] = Q(u, 0, top);
