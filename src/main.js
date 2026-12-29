@@ -13,7 +13,7 @@ crumbBoot();
 /* (411) the page put away or left as it should be: no crash note (view/crumb.js lifeBeat) */
 try { window.addEventListener('pagehide', lifeClean); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') lifeClean(); }); } catch (_) {}
 import { captainsOf } from './sim/muster.js';      // the captains marked (iq-m5-324a)
-import { SETFX, wholeSetOf } from './view/setfx.js'; import { showWatch, showTick } from './view/setshow.js';
+import { SETFX, wholeSetOf } from './view/setfx.js'; import { showWatch, showTick, momentOn } from './view/setshow.js';
 import { SET_IDS as SET_IDS_MAIN } from './sim/setdata.js';
 import { missingOf as setMissing } from './sim/sets.js';
 import { NAMELOOK } from './view/namelook.js';
@@ -313,7 +313,7 @@ const bigIn = {run: () => onScreen === 'run' && bigOn(), scene: () => onScreen =
 const bigStep = (m, r) => { if (bigIn[m]() && bigSee(MOMENT, r)) MOMENT.in = m; };
 /* a film moment (view/film.js): begun only on the dungeon as it is being watched, with nothing asked, open, held or fought;
    played with time standing still; ended at once if the game is taken elsewhere */
-const filmMay = () => onScreen === 'run' && live() && !run.epic && !hud.modal && !hud.watchScene && !hud.deciding && !hud.arriving && !hud.war && !hud.peek && !hud.tipOpen && !hud.cardOpen && !(run.door && run.door.t < DOOR_T - 1.5) && !paused && speed > 0 && !catchUp && !cloud.gate && !warming && !START.on && !FV.on && !SV.on && !pts.size && !((guild.realm.raids || {}).live) && !!settingsOf(guild).film;
+const filmMay = () => onScreen === 'run' && live() && !run.epic && !hud.modal && !hud.watchScene && !hud.deciding && !hud.arriving && !hud.war && !hud.peek && !hud.tipOpen && !hud.cardOpen && !hud.sceneToast && !momentOn() && !(run.door && run.door.t < DOOR_T - 1.5) && !paused && speed > 0 && !catchUp && !cloud.gate && !warming && !START.on && !FV.on && !SV.on && !pts.size && !((guild.realm.raids || {}).live) && !!settingsOf(guild).film;
 /* one seen before, watched again: its floor laid off to the side (view/filmagain.js) and played there, the contract in hand
    and the realm waiting as for any film; then back to the page it was opened from */
 function filmAgain(K, back){ if (FM.on || (guild.realm.raids || {}).live) return 'Not while the hall is under attack.'; if (hud.war || hud.watchScene) return 'Not while a scene is playing.';
@@ -1878,4 +1878,4 @@ function lookTick(){ const now = performance.now(); if (now - lookAt < 1000 || !
   { let seen; try { seen = new Set(JSON.parse(localStorage.getItem('ironquill.whole') || '[]')); } catch (e) { seen = null; }      /* the set is whole: once a set and hero on this device (iq-m5-305) */
     if (seen){ let grew = false; for (const [n, h] of Object.entries(guild.heroes || {})){ const id = wholeSetOf(Object.assign({name: n}, h)); if (!id || seen.has(n + ':' + id)) continue; seen.add(n + ':' + id); grew = true; SETFX.moment[n] = {sid: id, t0: null}; }
       if (grew) try { localStorage.setItem('ironquill.whole', JSON.stringify([...seen])); } catch (e) { /* (private window) */ } } }
-  showTick(); showWatch(hud, guild, START.on || hud.mode === 'run' || !!raidRun || !!raidAgain || !!forcedScene || document.hidden); }      /* a set's piece found or a set worn whole has its moment, never over a fight (view/setshow.js, 24 Dec) */
+  showTick(); showWatch(hud, guild, START.on || FM.on || hud.mode === 'run' || !!raidRun || !!raidAgain || !!forcedScene || document.hidden); }      /* a set's piece found or a set worn whole has its moment, never over a fight (view/setshow.js, 24 Dec) */
