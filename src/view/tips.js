@@ -751,7 +751,7 @@ const HOW = {
   safeGold: 'Raise the treasure room: each level keeps more gold safe.',
   guards: 'Put heroes on the Guard job on the HEROES list, or use SET GUARDS on the treasure room\'s sheet.',
   raids: 'Raise the treasure room, set guards and lock your best pieces; when scouts are seen the Steward calls home the squads the hall needs. The Company fights only if it is at the hall. The fight plays out by itself.',
-  scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards; the Steward reads the defence and calls home just enough squads. Their raiders ride from their home: tap them on the realm map.',
+  scouts: 'Nothing stops them; household scouts see them a day sooner. Set guards; the Steward reads the defence and calls home just enough squads. Their raiders ride from their home: tap them on the realm map. In the fight every squad has a captain who gives the orders; nothing is asked of you.',
   gateLodge: 'Tap the gate lodge in the Guild Quarter. WATCH AGAIN plays a raid whose replay is still kept.',
   raidReplay: 'Tap WATCH REPLAY beside the raid\'s line in the realm feed, or on the treasure room\'s sheet (TREASURE ROOM on the HALL card). The last three raids are kept, and can be watched even while another raid is on; leaving the hall ends the replay.',
   protection: 'Comes by itself after every raid.',

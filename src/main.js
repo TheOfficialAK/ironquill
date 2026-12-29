@@ -534,10 +534,27 @@ const raidCam = {free: null, follow: null, at: null, glide: false};
    a cut. View only: the raid itself (sim) never reads it */
 const RAID_CATCH = {gap: 100, ms: 24};      // a raid more than gap steps behind caught up ms a frame behind the cover (raidView)
 const RAID_HOLD = {mx: 72, my: 48, ease: 2.6, near: 4};      // the margin in world pixels across and down, the glide's pace a second, where it stops
-function raidHold(t, dt, zx){ const c = raidCam.at;
+/* a captain gives an order (sim/captains.js): the raid's own camera goes over to that squad for a moment, to see them move
+   as one, then back; never from under his hand, and with BIG MOMENTS off it stays where it was. secs, gap: of the raid's
+   clock, how long it looks and how long before the next; far: no further than this from where the fight is */
+const RAID_LOOK = {secs: 3.4, gap: 6, far: 26, near: 7, shift: 4, zoom: 1.25, two: [6, 15], for: {flank: 3, up: 3, back: 2, again: 2, line: 3, on: 1, loose: 1}}, raidLook = {run: null, q: null, w: 0, to: 0, next: 0};
+function raidSee(r){ const L = raidLook; if (L.run !== r){ L.run = r; L.q = null; L.to = L.next = 0; } if (!r.raid.cap || !bigIn.hall()) return;
+  for (const e of r.events) if (e.type === 'order'){ const w = RAID_LOOK.for[e.what] || 0, q = r.raid.cap[e.side].squads.find(z => z.lead === e.id); if (w && q && (r.t >= L.next || w > L.w && r.t > L.to - RAID_LOOK.secs + 1)){ L.q = q; L.w = w; L.to = r.t + RAID_LOOK.secs; L.next = r.t + RAID_LOOK.gap; } } }
+const raidLooks = (r, at, zx) => { const q = raidLook.run === r && r.t < raidLook.to && raidLook.q; return q && q.n && (q.x >= zx) === (at[0] >= zx) && Math.hypot(q.x - at[0], q.y - at[1]) < RAID_LOOK.far ? [q.x, q.y] : null; };
+/* where squads are at it (a raid of squads): the thickest of the two or three places, kept until another has been thicker
+   by RAID_LOOK.shift people; null while nobody has met */
+function raidFight(r, zx){ if (!r.raid.cap) return null; const up = u => u.alive !== false && !u.downed && u.phase !== 'out', F = r.foes.filter(up), H = r.heroes.filter(h => up(h) && !h.res), N = RAID_LOOK.near, d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), L = raidLook; let best = null;
+  for (const f of F){ let n = 0, x = 0, y = 0, a = 0; for (const u of H) if (d(u, f) < N){ n++; a++; x += u.x; y += u.y; } if (!a) continue; for (const u of F) if (d(u, f) < N){ n++; x += u.x; y += u.y; } const s = n + (L.at && Math.hypot(x/n - L.at[0], y/n - L.at[1]) < 6 ? RAID_LOOK.shift : 0); if (!best || s > best.s) best = {s, at: [x/n, y/n]}; }
+  L.at = best && best.at; if (!best) return null;      // (and the next place, where one is near enough for both to be on the screen: the camera stands between them, nearer the thickest)
+  let other = null; for (const f of F){ let n = 0, x = 0, y = 0; if (!H.some(u => d(u, f) < N)) continue; for (const u of H.concat(F)) if (d(u, f) < N){ n++; x += u.x; y += u.y; } const at = [x/n, y/n], l = Math.hypot(at[0] - best.at[0], at[1] - best.at[1]); if (l > RAID_LOOK.two[0] && l < RAID_LOOK.two[1] && (!other || n > other.n)) other = {n, at}; }
+  return other ? [0, 1].map(i => best.at[i]*.6 + other.at[i]*.4) : best.at; }
+/* a raid of squads is watched from nearer, so its people can be told apart: from the hall's usual zoom only (a zoom he chose
+   himself stays), and back to it once the raid is over */
+let raidNear = false; function raidZoom(on){ if (on === raidNear) return; const d0 = ZOOM.hall[2]; if (on ? zoomT.hall === d0 : zoomT.hall === RAID_LOOK.zoom){ zoomT.hall = on ? RAID_LOOK.zoom : d0; focus.hall = [dev.W/2, dev.H/2]; } raidNear = on; }
+function raidHold(t, dt, zx, now, close){ if (now) raidCam.glide = true; const c = raidCam.at;
   if (!c || (c[0] >= zx) !== (t[0] >= zx)){ raidCam.at = t.slice(); raidCam.glide = false; return t.slice(); }
   const dc = t[0] - c[0], dr = t[1] - c[1], sx = (dc - dr)*16, sy = (dc + dr)*8;      // (the iso step: a cell is 32 across and 16 down, as panRaid)
-  if (!raidCam.glide && (Math.abs(sx) > RAID_HOLD.mx || Math.abs(sy) > RAID_HOLD.my)) raidCam.glide = true;
+  if (!raidCam.glide && (Math.abs(sx) > RAID_HOLD.mx*(close ? .4 : 1) || Math.abs(sy) > RAID_HOLD.my*(close ? .5 : 1))) raidCam.glide = true;
   if (raidCam.glide){ const k = 1 - Math.exp(-Math.max(0, dt)*RAID_HOLD.ease); c[0] += dc*k; c[1] += dr*k; if (Math.hypot(sx, sy)*(1 - k) < RAID_HOLD.near) raidCam.glide = false; }
   return c.slice(); }
 function panRaid(sx, sy){ if (!raidRun) return; const d = raidRun.d, c = raidCam.free || (raidRun.cam || [d.W/2, d.H/2]).slice(), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
@@ -583,14 +600,14 @@ function raidView(dt = 0){
   const now0 = performance.now(); if (!raidRun.catching && want - raidRun.tick > RAID_CATCH.gap && !raidRun.result) raidRun.catching = {t0: now0};
   const C = raidRun.catching, lim = C && (now0 - C.t0)/1000 < RAID_WARM.max ? now0 + RAID_CATCH.ms : Infinity;
   hallView.jump(raidRun, want);
-  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ if (n && performance.now() > lim) break; raidStep(raidRun); if (raidRun.tick > (raidRun.unseen || 0)){ hallView.ingest(raidRun); bigStep('hall', raidRun); soundHear(raidRun); } }
+  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ if (n && performance.now() > lim) break; raidStep(raidRun); if (raidRun.tick > (raidRun.unseen || 0)){ hallView.ingest(raidRun); bigStep('hall', raidRun); raidSee(raidRun); soundHear(raidRun); } }
   if (C && (want - raidRun.tick < 40 || raidRun.result || lim === Infinity)) raidRun.catching = null;
   for (const f of raidRun.foes) if (!f.alive && !hallView.dead.has(f.id)) hallView.dead.set(f.id, 2);          // fell while nobody was watching
   // the camera follows the raiders, or the defenders once the raiders are gone
   // the camera follows the raiders on whichever level holds most of them (the hall above or the vault level below)
   const zx = raidRun.d.raid.zoneX, all = raidRun.foes.filter(f => f.alive).length ? raidRun.foes.filter(f => f.alive) : raidRun.heroes.filter(h => !h.downed).length ? raidRun.heroes.filter(h => !h.downed) : raidRun.heroes;
   const below = all.filter(e => e.x >= zx), pool = below.length * 2 >= all.length && below.length ? below : all.filter(e => e.x < zx);
-  raidRun.cam = raidHold(pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice(), dt, zx);
+  const mid = pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice(), thick = raidFight(raidRun, zx), look = raidLooks(raidRun, mid, zx); raidRun.cam = raidHold(look || thick || mid, dt, zx, look, thick);
   // never locked to anyone (the user, 11 Nov): a drag looks around freely, a tap on someone follows them (iq-m5-203)
   if (raidCam.follow != null){ const u = raidRun.heroes.concat(raidRun.foes).find(e => e.id === raidCam.follow); if (u && (u.alive !== false || u.hero)) raidCam.free = [u.x, u.y]; else raidCam.follow = null; }
   if (raidCam.free) raidRun.cam = raidCam.free.slice();
@@ -1230,7 +1247,7 @@ function frameBody(now){
     if (host && !(raidAgain && raidAgain.E === host.E)) host = null; hall.zoom = zoomC.hall; hall.vw = world.width; hall.vh = world.height; hall.vnow = vt*1000;
     if (!host){ hall.seenT = performance.now(); hall.sync(guild, new Set(outNames())); hall.tick(guild, vdt); }      // (while another guild's hall is on the screen ours lives on as behind any other: bgLife)
     hud.gateN = settingOut(hall);      /* (those still on the grounds on their way out, iq-m5-410) */ hallView.tick(vdt * FIGHT.big);      // (hall.zoom: zoomed out past WHOLE_Z the buildings stand whole, view/hallmap.js)
-    const rv = raidView(raidAgain && sinceUp() ? 0 : vdt); hud.raidRun = rv; hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
+    const rv = raidView(raidAgain && sinceUp() ? 0 : vdt); hud.raidRun = rv; raidZoom(!!(rv && rv.raid.cap && !rv.result)); hud.hallBelow = rv ? rv.cam[0] >= rv.d.raid.zoneX : hall.below;
     hall.peekId = hud.modal && hud.modal.k === 'room' ? hud.modal.id : null;      // a room's sheet open: its building stands open
     // a raid's pieces painted before it is shown (view/hallmap.js raidWarm, iq-m5-406): a dark cover meanwhile, 20 ms a frame
     // (the Quarter shown instead painted its own pieces in its own looks at once, no quicker), the raid's banner over it

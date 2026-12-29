@@ -758,7 +758,7 @@ function rigDraw0(g, e, layers, x, y, fc, sc, now, o){
     const style = o.style || styleFor(e, L), cstyle = o.castStyle || castFor(e, L);
     const tempo = e.bt && e.bt.pace && e.team !== 1 ? blowTempo(e.bt.pace) : 1;      // a blow's timing by its weapon's base: a dirk flickers, a war axe falls slow and heavy (iq-m5-158, sim/bases.js)
     const ak = (now - s.atk)/((ATTACKS[s.bashNow ? 'bash' : style] || ATTACKS.slash).dur*(s.bashNow ? 1 : tempo)), ck = (now - s.cast)/((ATTACKS[cstyle] || ATTACKS.cast).dur*Math.max(1, (s.castDur || .5)/.6));
-    const work = WORK_POSE[!o.work && A.felt ? A.felt : !o.work && A.lone && (!A.work || A.work === 'look') ? A.lone : o.work || A.work] || (e.bound ? 'kneel' : null); if (s.wk !== work){ s.wk = work; s.wk0 = now; }
+    const work = WORK_POSE[A.order > 0 ? 'raise' : !o.work && A.felt ? A.felt : !o.work && A.lone && (!A.work || A.work === 'look') ? A.lone : o.work || A.work] || (e.bound ? 'kneel' : null); if (s.wk !== work){ s.wk = work; s.wk0 = now; }
     if (e.leapZ > 0){ P = Object.assign({}, CYCLES[s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'][0]); pk = s.zUp && e.leapZ < .3 ? 'crouch' : 'tuck'; if (pk === 'tuck') P.air = 1; }
     else if (ak >= 0 && ak < 1){ const st = s.bashNow ? 'bash' : e.gear && e.gear.offhand && PAIRED[e.gear.offhand.kind] && s.n % 2 === 0 ? 'dual' : style, i = Math.min(ATK_FRAMES - 1, Math.floor(ak*ATK_FRAMES));
       P = atPose(ATTACKS[st] || ATTACKS.slash, (i + .5)/ATK_FRAMES); pk = 'a' + st + i; if (P.sq){ sq = P.sq; } }

@@ -22,6 +22,7 @@ import { CLASSES, classOf, isTank, isFront, isHealer, trueHealer, isRanged, isBa
 import { hasTrait, restingMood, moodEvent as moodOnly, moodDrift, SCARS, drillStats } from './people.js';
 import { stressInit, stressEvent, stressCamp, stressDmg, stressTaken, stressAct, stressMaster, stressDown, stressResult, STRESS, rallyTick } from './stress.js';
 import { deepHolds, library as deepReady } from './deeptalk.js'; import { jokeSaid } from './jokes.js';      /* friends talking inside (24 Dec) */
+import { capRaid, capTick, capOrders, capCover, guardOwn, prowl, capGo, capLeave, capNear, capHolds, eachSquad, asSquad, shareOut, keepBig, bigGone } from './captains.js';      /* a raid's squads and captains (29 Dec) */
 import { inPlace, placeFits } from './fightplace.js';      /* what is said in a fight fits the speaker's place in it (27 Dec) */
 import { note, chooseTalk, cutLine, resumeLine, voiceLine, freshLine, battleTalk, freshBark, puzzleLine, voiceOf, TALK_FIT, answerCall, raidTalk, fightWay, friendLine, talkRest } from './talk.js';
 import { hookNote } from './talknote.js';      // the dungeon's moments told to the talk hook (TK3, iq-m5-307; talk only)
@@ -33,7 +34,7 @@ import { MARKS, marksOf } from './ascension.js';
 /* level perks and Ascension's marks (half perks, R9), read alike */
 const perkList = h => (h.perks || []).map(k => [k, LV_PERKS]).concat((h.marks || marksOf(h)).map(k => [k, MARKS]));
 import { buildHall } from './hallgrid.js';
-import { WARD_SAY, WAR_SAY, MON_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
+import { WARD_SAY, WAR_SAY, MON_SAY, ORDER_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
 import { ROLEBODY, statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
@@ -2589,6 +2590,7 @@ function heroAct(run, h, foesNear){
   const holding = pool.filter(f => !(f.mode === 'bulwark' && noticed(run, h, f.bulwark, 'bulwark')));
   if (holding.length) pool = holding;
   else if (c.role !== 'healer'){ holdOff(run, h, pool[0]); return true; }      // (stepping back out of its reach and circling, ready: never a freeze, iq-m5-225, the user's point 15)
+  if (run.raid && run.raid.cap && !cage) pool = shareOut(run, h, pool);      // a raid's squads share the foes out (sim/captains.js)
   let tgt;
   if (cage) tgt = cage;
   else {
@@ -2832,7 +2834,7 @@ function skillStep(run, h, tgt, foesNear, allies){
   if (h.skG > 0) return false; const X0 = skillCtx(run, h, tgt, foesNear, allies), T = X0.T, c = X0.c;
   for (const q of skillOrder(run, h, h.skills)){      // a hard fight's opening: marks and rallying cries first (iq-m5-175)
     if (q.kind === 'passive' || q.kind === 'intercept' || q.kind === 'miracle' && !(standing(run).length <= run.heroes.length - 2) || q.cdT > 0) continue;
-    const X = skillGate(run, h, q, X0); if (!X) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
+    const X = skillGate(run, h, q, X0); if (!X || (run.raid && run.raid.cap && keepBig(run, h, q, X))) continue;      // kept back for a reason: the master ahead, a stun for danger, a blow waiting for its mark (sim/tactics.js)
     const pre = h.pwSk && h.pwSk[q.id], qq = pre ? pwPre(h, q, pre) : q, snap = pre ? pwSnap(run, h, X) : null;      // a power tied to the skill (iq-m5-199)
     const armS = h.pwK && (h.pwK.castCd || h.pwK.lowHeal || h.pwK.condHeal || h.pwK.star || h.pwK.overWard || h.pwK.tide || h.pwK.wetHeal || h.pwK.rooted || h.pwK.highWater || h.pwK.starShard) ? armSnap(run) : null;      // (the new set powers read the allies' health round a cast, iq-m5-353)
     const used = castOne(run, h, qq, X);
@@ -2840,7 +2842,7 @@ function skillStep(run, h, tgt, foesNear, allies){
     if (used && armS) armCast(run, h, q, armS, armA(run));
     if (used && (h.skT || {})[q.id]) cue(run, h, 'skill', {sid: q.id});      // a skill-tied affix at work (iq-m5-170)
     if (used && h.sub && SKILLS[h.cls] && SKILLS[h.cls][q.id]) subRide(run, h, q, X.at || X.tgt, {dist, hurt, blow: X.blow, heal: X.heal, foes: run.foes, allies: X.allies || []});      // the path's mark (sim/subriders.js)
-    if (used){ skillDone(run, h, q, X); if (X.combo || X.why === 'danger') tacSay(run, h, X.combo ? 'combo' : 'stun'); q.cdT = q.cd*T.cd*cdMul(h)*(1 - Math.min(.4, (h.skT || {})[q.id] || 0))*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
+    if (used){ skillDone(run, h, q, X); if (run.raid && run.raid.cap) bigGone(run, h, q, X); if (X.combo || X.why === 'danger') tacSay(run, h, X.combo ? 'combo' : 'stun'); q.cdT = q.cd*T.cd*cdMul(h)*(1 - Math.min(.4, (h.skT || {})[q.id] || 0))*(q.kind !== 'form' && h.form && h.form.pulse === 'archon' && h.form.until > run.t ? 0 : 1); h.skG = 1.2; h.anim.cast = .4;
       { const at = X.at || X.tgt; run.events.push({type: 'skill', id: h.id, name: q.name, sid: q.id, x: h.x, y: h.y, tx: at ? at.x : h.x, ty: at ? at.y : h.y}); if (h.cls === 'berserker'){ const bk = {b_cleave: 'slam', b_quake: 'slam', b_whirl: 'storm', b_roar: 'storm'}[q.id]; if (bk) say(run, h, bk); } }      // (a revive's mark is on the one it raised)
       if (isGrand(q.id)) grandSay(run, h, q.id);      // a friend struck by a grand skill (sim/grandtalk.js, GR; the banter stream)
       if (q.kind !== 'echo' && q.kind !== 'form') run.lastCast = {q, hid: h.id, t: run.t};
@@ -4649,6 +4651,7 @@ export function newRaid(o){
   else if (o.scouted && P.gate) turnOut(run);      // scouted the day before: the guild is out at the gate before they come (14 Nov)
   else if (vt >= 3){ run.raid.alarm = 0; logLine(run, 'The ward on the treasure room flares: raiders at the gate!', 'warn'); }
   else logLine(run, o.ours ? `The warband slips in at the gate of ${(o.host && o.host.name) || 'the rival hall'}.` : `Raiders under ${(o.rival && o.rival.name) || 'a rival banner'} slip in at the gate.`, 'warn');
+  if (o.wits) capRaid(run, o);
   if (o.relics) relicSetup(run, o, L);      // the trophy hall, its door, its guards and its relics (iq-m5-403)
   return run;
 }
@@ -4857,10 +4860,12 @@ function monRaider(run, f){
   if (f.phase === 'out'){ const [ex, ey] = run.d.raid.entry, by = H.filter(h => dist(h, f) < 1.4)[0]; if (by && f.cd <= 0 && !k.proj && (f.blockT = (f.blockT || 0) + 1) < 4){ raiderFight(run, f, by, k); return; }
     if (Math.hypot(ex + .5 - f.x, ey + .5 - f.y) < 1.3){ R.escaped.push(f); run.foes = run.foes.filter(q => q !== f); return; } travel(run, f, ex + .5, ey + .5, sp*1.15, {near: .9}); return; }
   const way = f.master ? 'brute' : MON_WAY[f.fam || (f.m && f.m.fam)] || 'cunning', near = H.filter(h => dist(h, f) < MONRAID.reach*(f.master ? 1.4 : WAY_REACH[way] || 1) && see(f, h)), T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && dist(f.target, f) < 9 && see(f, f.target) ? f.target : null;
-  const tgt = f.taunt > 0 && T0 || (near.length ? foeTarget(run, f, near, {los: see}) || near.slice().sort((a, b) => dist(a, f) - dist(b, f))[0] : T0);
+  const tgt = f.taunt > 0 && T0 || (near.length ? foeTarget(run, f, R.cap && way !== 'dead' ? shareOut(run, f, near) : near, {los: see}) || near.slice().sort((a, b) => dist(a, f) - dist(b, f))[0] : T0);
   /* a great beast that nobody will stand up to stops chasing and tears into the hall, till someone comes within its reach */
   if (f.great){ f.loneT = near.some(h => dist(h, f) < 3) ? 0 : (f.loneT || 0) + DT; if (f.loneT > MONRAID.bored) f.roomT = run.t + 20; if (!f.loneT) f.roomT = 0; }
-  if (tgt && !(f.roomT > run.t)){ run.inFight = true; f.anim.work = 0; f.target = tgt; const HN = near.length ? near : [tgt];
+  if (tgt && !(f.roomT > run.t)){ run.inFight = true; f.anim.work = 0; const HN = near.length ? near : [tgt];
+    if (R.cap && !f.great && !f.kit && !f.lt){ const own = guardOwn(run, f, H), P = !own && way === 'pack' && !k.proj ? prowl(run, f, tgt, HN) : null; if (own && see(f, own)){ f.target = own; raiderFight(run, f, own, k); return; } if (P){ f.facing = tgt.x - f.x - (tgt.y - f.y) > 0 ? 1 : -1; travel(run, f, P[0], P[1], sp*.8, {near: .3}); return; } }
+    f.target = tgt;
     if (f.great && beastAct(run, f, HN, tgt, beApi(run))) return;
     if (f.kit){ if (bossAct(run, f, k, HN, tgt)) return; }      /* (its whole self, as in its own dungeon) */
     else if (f.ltMove && ltSigStep(run, f, HN, tgt, 1)) return;
@@ -4868,7 +4873,7 @@ function monRaider(run, f){
     raiderFight(run, f, tgt, k); return; }
   if (f.kit && f.cast){ f.cast.t -= DT; if (f.cast.t <= 0){ const c = f.cast; f.cast = null; c.done(); } return; }
   // a pack hunts: whoever stands farthest from their friends, before any room
-  if (way === 'pack' && H.length){ if (!f.preyT || run.t > f.preyT || !f.prey || f.prey.downed || !f.prey.alive){ f.preyT = run.t + 3; const lone = h => H.filter(o => o !== h && dist(o, h) < 4).length; f.prey = H.slice().sort((a, b) => dist(a, f) + lone(a)*5 - dist(b, f) - lone(b)*5 || a.id - b.id)[0]; }
+  if (way === 'pack' && H.length){ if (!f.preyT || run.t > f.preyT || !f.prey || f.prey.downed || !f.prey.alive){ f.preyT = run.t + 3; const lone = h => H.filter(o => o !== h && dist(o, h) < 4).length + (R.cap ? run.foes.filter(q => q !== f && q.alive && q.prey === h).length/3 : 0); f.prey = H.slice().sort((a, b) => dist(a, f) + lone(a)*5 - dist(b, f) - lone(b)*5 || a.id - b.id)[0]; }
     travel(run, f, f.prey.x, f.prey.y, sp*1.1, {near: 1}); return; }
   // nobody near: a whole room to tear up, by its kind's way of choosing
   const far = way === 'nest' ? w => -Math.min(30, ...H.map(h => Math.hypot(w.x - h.x, w.y - h.y))) : null, from = way === 'dead' ? {x: run.d.raid.entry[0], y: run.d.raid.entry[1]} : f;
@@ -4911,6 +4916,8 @@ function respond(run, h){
   return run.t >= h.resp;
 }
 /* our warband's words inside a rival's hall (iq-m5-276; sim/talkbank.js WAR_SAY, the lines private): the banter stream only */
+/* a captain's order, called out as the arm goes up (sim/captains.js; the lines private): the banter stream only */
+function orderSay(run, w){ const u = [...run.heroes, ...run.foes].find(q => q.id === w.id && q.alive && !q.downed), L = ORDER_SAY[w.what]; if (run.noTalk || !run.br || !u || !L) return; bubble(run, u, run.br.pick(inPlace(run, u, L, 'call')), 2.2); }
 function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubbles.some(b => b.id === f.id)) return; bubble(run, f, run.br.pick(inPlace(run, f, WAR_SAY[k], 'war')), 2.2); }
 /* ---------------------------------------------------------------- the trophy hall in a raid (iq-m5-403; the user, 12 Dec:
    "since relics can be stolen shouldn't the raiders also attempt to break into the relic/trophy hall?", "it's not about
@@ -5057,13 +5064,16 @@ function raiderAct(run, f){
     if (mate){ const n = Math.round(roll(run, k.heal)*f.scale); mate.hp = Math.min(mate.maxHp, mate.hp + n); f.cd2 = k.healRate; f.anim.cast = .5; run.events.push({type: 'heal', x: mate.x, y: mate.y, n, id: mate.id}); } }
   // a defender close by and in sight: fight (a raider running for the gate only fights what blocks the way)
   const aim = f.goal === 'relic' && f.peel && R.relicMode && f.phase === 'in' ? relicAim(run) : null, onWay = h => !aim || dist(h, f) < 1.6 || hyp(h.x - aim[0], h.y - aim[1]) < RELIC_RAID.leash;      /* (the trophy party fights the door's guards and what blocks its way, never a defender it would chase across the yard) */
-  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = heroes.filter(h => within(h, f, f.phase === 'out' ? 1.6 : f.hh && isBack(f) && !isFront(f) ? Math.max(4.5, k.range + .5) : 4.5) && sees(h) && onWay(h)), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
-  const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) && onWay(f.target) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
+  const sees = h => los(d, f.x, f.y, h.x, h.y), inSight = (R.cap && f.phase === 'in' ? L => capNear(run, f, L) : L => L)(heroes.filter(h => within(h, f, f.phase === 'out' ? 1.6 : f.hh && isBack(f) && !isFront(f) ? Math.max(4.5, k.range + .5) : 4.5) && sees(h) && onWay(h))), foe = ((k.proj || TAC.use.raid) && f.phase !== 'out' && inSight.length ? foeTarget(run, f, R.cap && !f.hh ? shareOut(run, f, inSight) : inSight, {los: (a, b) => sees(b)}) : null) || inSight.sort((a, b) => dist(a, f) - dist(b, f))[0];      // (a raider's archer or mage aims at the softest in sight, iq-m5-167; its blades by role too, iq-m5-175)
+  const T0 = f.target && f.target.team === 0 && f.target.alive && !f.target.downed && !f.target.safe && sees(f.target) && onWay(f.target) && !(R.cap && f.phase === 'in' && !(f.taunt > 0) && capHolds(run, f) && !inSight.includes(f.target)) ? f.target : null;      // (never a warden who has fallen back: a blow cannot reach them, iq-m5-235)
   const struck = T0 && dist(T0, f) < 7 && f.phase !== 'out' ? T0 : null;
   // an empty-handed raider running for it fights what blocks the way only for a few seconds, then shoves past
   if (f.phase === 'out' && (R.relicMode || R.retreat || !f.carry && !f.prize) && foe) f.blockT = (f.blockT || 0) + DT;      /* (iq-m5-403: one carrying something fights a blocker a little longer, then barges past; in a raid with no trophies at stake once the band runs: its cleric, a sack on her back, stood in a passage mending herself against two for five minutes, till the clock ended the raid, 447) */
   const tgt = (f.taunt > 0 && f.phase !== 'out' && T0) || (f.phase === 'out' && (f.blockT || 0) > (f.carry || f.prize ? 8 : 5) ? null : foe) || struck;
-  if (tgt && f.hh){ const near = f.taunt > 0 && T0 ? [T0] : f.phase === 'out' ? [tgt] : inSight.length ? inSight : [tgt]; if (!onSide(run, () => heroAct(run, f, near))) raiderFight(run, f, tgt, k, true); return; }
+  /* where their captain sends them: drawn back, round the side, on to one with room, or at the enemy's nearest squad */
+  if (R.cap && f.phase === 'in' && !(f.taunt > 0) && !f.peel && !(f.goal === 'relic' && R.relicMode)){ const go = tgt ? capLeave(run, f, inSight, heroes, k.range*.8, () => tgt.target === f && dist(tgt, f) < 1.3) : capGo(run, f, heroes, k.range*.8); if (go){ if (f.hh && (tgt || go.back)){ if (onSide(run, () => asSquad(run, f, () => heroAct(run, f, [])))) return; } else if (f.hh) f.cd -= DT; if (go.stand) shuffle(run, f, f.slot, go.face); else travel(run, f, go.x, go.y, sp*go.k, {near: go.near}); return; } }
+  { const own = R.cap && !f.hh && f.phase === 'in' && guardOwn(run, f, heroes); if (own){ raiderFight(run, f, own, k); return; } }      /* (back for its own priest) */
+  if (tgt && f.hh){ const near = f.taunt > 0 && T0 ? [T0] : f.phase === 'out' ? [tgt] : inSight.length ? inSight : [tgt]; if (!onSide(run, () => R.cap ? asSquad(run, f, () => heroAct(run, f, near)) : heroAct(run, f, near))) raiderFight(run, f, tgt, k, true); return; }
   if (tgt){ raiderFight(run, f, tgt, k); return; }
   if (f.hh) f.cd -= DT;      /* (out of a fight: heroAct keeps its clock otherwise; the door wants it) */
   // the labyrinth: a raider loses the others in the turns and wanders a while
@@ -5077,7 +5087,7 @@ function raiderAct(run, f){
     if (f.goal === 'relic' && R.relicMode && (f.peel || (R.alarm != null && run.t - R.alarm > RELIC_RAID.peel) || run.gateOpen || (R.door && R.door.hp <= 0))){ f.peel = true; relicGo(run, f, k, sp); return; }
     if (R.door && !run.gateOpen){
       const [dx, dy] = P.door, tx = dx - .5, ty = dy + .5;
-      if (zoneOf(run, f) === 0 || hyp(tx - f.x, ty - f.y) > 1.2){ travel(run, f, tx, ty, sp, {near: 1}); return; }
+      if (zoneOf(run, f) === 0 || hyp(tx - f.x, ty - f.y) > (!R.cap ? 1.2 : k.proj ? 5 : 2.2) || (R.cap && !los(run.d, f.x, f.y, tx, ty))){ travel(run, f, tx, ty, sp, {near: 1}); return; }
       // at the door: everyone hacks at it; the noise carries up the stairs
       if (R.alarm == null) raiseAlarm(run, 'Steel rings on the vault door below. The hall wakes!');
       if (R.ours && !R.saidDoor){ R.saidDoor = true; warSay(run, f, 'door'); }
@@ -5129,6 +5139,9 @@ function raidLosing(run, heroes, raiders){
   if (left(heroes) <= BACKOUT.won*whole(lineOf(run))) return false;
   const w = sideWeight(heroes)/Math.max(1, sideWeight(raiders)); if (run.t > RAIDOUT.bells*(R.away ? BLOW.awayClock : 1) && w >= 1) return true;
   return R.total - raiders.length >= share*R.total && left(raiders) <= BACKOUT.hp*(1 - share)*whole(run.foes) && w >= BACKOUT.weight[T0]; }
+/* every squad's own plan, the leading one's shown over its foe; how the foes answer is read for the side as a whole */
+function bySquads(run, team, L, step, foes){ const base = run.tac || (run.tac = {plan: null, foes: {}, mark: null, calls: 0, foeCalls: 0, lastKind: null}), q = eachSquad(run, team, L, step); run.tac = base;
+  base.plan = q ? q.tac.plan : null; base.mark = q ? q.tac.mark : null; if (foes.length && L.length) foePlans(run, L); }
 function raidCore(run){
   if (run.bt) beastHeals(run);
   talHeals(run); run.tick++; run.t += DT; run.events.length = 0; if (run.emOn) emTick(run); if (run.mq && run.mq.length) mechQueue(run);      /* (a friend's answer to Alastair, iq-m5-418) */
@@ -5140,7 +5153,7 @@ function raidCore(run){
   if (R.mon) monTick(run);
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive && !f.safe);      /* (not Alastair, once he has left the fight) */
   if (R.mon && !run.bt && run.tick % 20 === 0) monHunters(run, heroes);
-  R.stepT = run.t;
+  R.stepT = run.t; if (R.cap){ capTick(run, [...heroes, ...raiders]); if (run.tick % 10 === 1){ capOrders(run, 0, heroes, raiders, sideWeight); if (!R.mon) capOrders(run, 1, raiders, heroes, sideWeight); for (const s of R.cap) if (s && s.word){ if (run.t - (s.saidT || -9) > 4){ s.saidT = run.t; orderSay(run, s.word); } s.word = null; } } }
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
   if (R.ours && !R.saidLook && run.t > 8 && raiders.length > 1 && run.d.look){ R.saidLook = true; warSay(run, raiders[1], 'look_' + run.d.look.ways); }      // (their hall's own kind, iq-m5-276)
   if (raiders.length && run.br && !run.noTalk && !R.mon) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)
@@ -5156,14 +5169,15 @@ function raidCore(run){
   // the defenders
   const seenBy = h => raiders.filter(f => within(f, h, 9) && (within(f, h, 2.5) || los(d, h.x, h.y, f.x, f.y)));
   run.inFight = false;
-  { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'); tacStep(run, up, raiders.filter(f => up.some(h => within(f, h, 9) && (within(f, h, 2.5) || los(d, h.x, h.y, f.x, f.y))))); }      // the defenders' plan (iq-m5-167)
+  { const up = heroes.filter(h => respond(run, h) || h.post === 'guard'), step = L => tacStep(run, L, raiders.filter(f => L.some(h => within(f, h, 9) && (within(f, h, 2.5) || los(d, h.x, h.y, f.x, f.y)))));
+    if (R.cap) bySquads(run, 0, up, step, raiders); else step(up); }      // the defenders' plan (iq-m5-167)
   // a scouted raid (14 Nov): the line at the gate holds; the blades take the raiders as they come through it, the ranged
   // shoot from the wall at what they can reach; once a raider is past the line it gives ground back towards the vault
   const G = R.scouted && d.raid.gate, gx = G ? G.x + G.w/2 : 0, gy = G ? G.y : 0;
   const holdSees = h => raiders.filter(f => (dist(f, h) < TURN.close || (h.stand && h.stand !== 'gate' ? hyp(f.x - h.home[0], f.y - h.home[1]) < STAND.reach : (f.y < gy ? hyp(f.x - gx, f.y - gy) < TURN.engage : 0)) || isBack(h) && !isFront(h) && dist(f, h) < classOf(h).range + .5) && (dist(f, h) < 2.5 || los(d, h.x, h.y, f.x, f.y)));
-  const holding = h => h.turn && (h.stand && h.stand !== 'gate' ? !h.loosed : !R.pushed);      /* (RAID-HALL: each holds their stand till raiders reach it; the gate's line till it is pushed) */
+  const holding = h => h.turn && !(R.cap && capHolds(run, h)) && (h.stand && h.stand !== 'gate' ? !h.loosed : !R.pushed);      /* (RAID-HALL: each holds their stand till raiders reach it; the gate's line till it is pushed) */
   if (G) for (const h of heroes) if (h.turn && h.stand && h.stand !== 'gate' && !h.loosed && holdSees(h).some(f => dist(f, h) < STAND.reach)) h.loosed = true;
-  if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - TURN.through)){ R.pushed = true; if (R.mon) monPushed(run, heroes); else { const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(inPlace(run, sp, WARD_SAY.back, 'ward')), 2.2); for (const h of heroes) if (h.stand === 'gate' && !h.warden && h.back){ h.home = h.back; h.stand = 'hall'; h.loosed = false; } } }      /* (the gate's line falls back into the great hall, RAID-HALL) */
+  if (G && !R.pushed && raiders.some(f => zoneOf(run, f) === 1 || f.y < gy - (R.cap && !R.mon ? 18 : TURN.through))){ R.pushed = true; if (R.mon) monPushed(run, heroes); else { const sp = heroes.filter(h => h.turn)[0]; if (sp) bubble(run, sp, run.br.pick(inPlace(run, sp, WARD_SAY.back, 'ward')), 2.2); for (const h of heroes) if (h.stand === 'gate' && !h.warden && h.back){ h.home = h.back; h.stand = 'hall'; h.loosed = false; } } }      /* (the gate's line falls back into the great hall, RAID-HALL) */
   if (G && !R.mon && !R.holdSaid && raiders.some(f => hyp(f.x - gx, f.y - gy) < TURN.engage + 2)){ R.holdSaid = true; const sp = heroes.filter(h => h.turn && !h.warden).slice(-1)[0]; if (sp) bubble(run, sp, run.br.pick(inPlace(run, sp, WARD_SAY.hold, 'ward')), 2.2); }
   { const GR = d.rooms.find(q => q.id === 'great'), V = d.raid.vaultRoom, inG = f => GR && f.x >= GR.x && f.x < GR.x + GR.w && f.y >= GR.y && f.y < GR.y + GR.h, say = (k, pick) => { const sp = pick(); if (sp) bubble(run, sp, run.br.pick(inPlace(run, sp, WARD_SAY[k], 'ward')), 2.2); };
     if (!R.mon && !R.hallIn && raiders.some(inG)){ R.hallIn = true; logLine(run, 'The raiders are into the great hall.', 'warn'); say('hallin', () => heroes.find(h => h.stand === 'hall' && h.alive && !h.downed)); }      /* (RAID-HALL's beats) */
@@ -5178,9 +5192,11 @@ function raidCore(run){
     if (h.warden && h.post === 'gate' && !h.called && raiders.some(f => dist(f, h) < 6)){ h.called = true; bubble(run, h, run.br.pick(inPlace(run, h, WARD_SAY.gate, 'ward')), 2.2); }
     let near = holding(h) ? holdSees(h) : respond(run, h) || h.post === 'guard' ? seenBy(h) : raiders.filter(f => dist(f, h) < 2);
     if (R.hh && h.taunt > 0){ h.taunt -= DT; if (h.target && h.target.alive && h.target.team === 1) near = [h.target]; }      /* (a rival hero's taunt pulls ours, job 2) */
+    if (R.cap && !R.mon && !(h.taunt > 0)) near = capNear(run, h, near);      /* (each squad answers whoever is at its own place) */
     if (h.hunt){ const f = raiders.find(q => q.id === h.hunt); if (f){ near = near.filter(q => !q.master || dist(q, h) < 2); if (!near.includes(f) && !near.some(q => dist(q, h) < 2.5)){ travel(run, h, f.x, f.y, CLASSES[h.cls].speed*1.1, {near: classOf(h).range*.8}); continue; } } }      /* (after the ones at a room, monHunters) */
+    const go = R.cap && near.length && !holding(h) && !(h.taunt > 0) ? capLeave(run, h, near, raiders, classOf(h).range*.8, () => near.some(f => f.target === h && dist(f, h) < 1.3)) : null; if (go){ if (asSquad(run, h, () => heroAct(run, h, []))) continue; travel(run, h, go.x, go.y, CLASSES[h.cls].speed*(go.back ? 1.1 : 1), {near: go.near}); continue; }      /* (drawn back behind their friends, or on to a foe that has room for them) */
     if (near.length) run.inFight = true;
-    if (heroAct(run, h, near)) continue;
+    if (R.cap ? asSquad(run, h, () => heroAct(run, h, near)) : heroAct(run, h, near)) continue;
     if (R.relicMode && relicHome(run, h)) continue;      // what a raider dropped, carried back (iq-m5-403)
     if (!respond(run, h)) continue;
     // guards hold the approach until the door is down, then follow the raiders in; everyone else goes for the nearest raider
@@ -5189,15 +5205,16 @@ function raidCore(run){
       else if (hyp(h.home[0] - h.x, h.home[1] - h.y) > .4) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed*.8, {near: .3});
       continue; }
     if (holding(h)){ if (hyp(h.home[0] - h.x, h.home[1] - h.y) > TURN.back) travel(run, h, h.home[0], h.home[1], CLASSES[h.cls].speed, {near: .3}); else if (G) shuffle(run, h, h.home, {x: gx, y: gy}); continue; }      // holding the gate: back to their place in the line (a scouted raid, 14 Nov)
+    if (R.cap && !raiders.some(f => (f.prize || f.carry) && dist(f, h) < 18)){ const go = capGo(run, h, raiders, classOf(h).range*.8); if (go && go.stand){ shuffle(run, h, h.slot, go.face); continue; } if (go){ travel(run, h, go.x, go.y, CLASSES[h.cls].speed*1.1*go.k, {near: go.near}); continue; } }      /* (where their captain sends them) */
     const hot = f => R.relicMode && (f.prize || f.carry) && dist(f, h) < RELIC_RAID.fetch ? 0 : 1;      /* (a raider running with the relic, a head or a sack is chased first, iq-m5-403) */
     const hz = zoneOf(run, h); let tgt = null, th = 0, tz = false, td = 0;      /* (the first of them by those three, looked for once through: the whole line of them was sorted for it, every defender, every step) */
     for (const f of raiders){ const o = hot(f); if (tgt && o > th) continue; const z = zoneOf(run, f) !== hz; if (tgt && o === th && z && !tz) continue; const q = dist(f, h); if (!tgt || o < th || z < tz || q < td){ tgt = f; th = o; tz = z; td = q; } }
     if (tgt) travel(run, h, tgt.x, tgt.y, CLASSES[h.cls].speed*(h.fresh && td > 14 ? RESERVE.run : 1.1), {near: classOf(h).range*.8});
   }
-  if (!R.mon && !R.retreat && run.tick % 10 === 0 && raidLosing(run, heroes, raiders)){ R.retreat = true; if (R.ours){ const f0 = raiders[0]; if (f0) warSay(run, f0, 'out'); } for (const f of raiders) if (f.phase === 'in'){ f.phase = 'out'; f.maze = 0; }
+  if (!R.mon && !R.retreat && run.tick % 10 === 0 && raidLosing(run, heroes, raiders)){ R.retreat = true; if (R.ours){ const f0 = raiders[0]; if (f0) warSay(run, f0, 'out'); } const stay = R.cap ? capCover(run, raiders) : null; for (const f of raiders) if (f.phase === 'in' && !(stay && stay.has(f.id))){ f.phase = 'out'; f.maze = 0; }
     if (raiders.length) logLine(run, R.ours ? 'The warband is beaten and falls back to the gate!' : 'The raiders see they are beaten and run for the gate!', R.ours ? 'warn' : 'gold'); }
-  if (R.hh){ const hr = raiders.filter(f => f.hh); if (hr.length) onSide(run, () => tacStep(run, hr, heroes.filter(h => hr.some(f => within(f, h, 9) && los(d, f.x, f.y, h.x, h.y))))); }      /* (their own kill order, job 2) */
-  for (const f of run.foes) if (f.alive) (R.mon ? monRaider : raiderAct)(run, f);
+  if (R.hh){ const hr = raiders.filter(f => f.hh); const step = L => tacStep(run, L, heroes.filter(h => L.some(f => within(f, h, 9) && los(d, f.x, f.y, h.x, h.y)))); if (hr.length) onSide(run, () => R.cap ? bySquads(run, 1, hr, step, run.foes) : step(hr)); }      /* (their own kill order, job 2) */
+  const foeAct1 = R.mon ? monRaider : raiderAct; for (const f of run.foes) if (f.alive){ if (R.cap && !f.hh) asSquad(run, f, () => foeAct1(run, f)); else foeAct1(run, f); }
   if (R.resN) for (const h of run.heroes) if (h.res && (run.tick + h.id*7) % 160 < 24) shuffle(run, h, h.home, {x: h.home[0] + .5, y: h.home[1] + 1});      /* (at the shelter's door, never like statues) */
   if (R.mon){ if (run.bt) beastTick(run, heroes, beApi(run)); else zoneStep(run); }
   if (R.mon || R.hh) skillFx(run);
@@ -5229,7 +5246,7 @@ function finishRaid(run){
   if (R.mon) logLine(run, R.monBeast ? (won ? `${R.mon.master.replace(/^./, c => c.toUpperCase())} is dead before the gate. The hall stands.` : R.wiped ? 'Nobody is left standing. It has its fill of the place, and goes home.' : 'It has had enough, and goes home the way it came.') : won ? `${R.mon.master} is dead and the rest are gone. The hall stands.` : R.wiped ? 'Nobody is left standing. The monsters have had their fill of the place and go.' : 'The monsters drift back the way they came, and leave a ruin behind them.', won ? 'gold' : 'bad'); else
   if (!won && !carried) logLine(run, R.ours ? `The warband gets away with ${relic ? 'the relic' : 'a trophy'} and nothing more.` : `The raiders get away with ${relic ? 'a relic' : 'a trophy'} from the hall.`, R.ours ? 'gold' : 'bad'); else
   logLine(run, R.ours ? (won ? 'The warband is beaten off.' : `The warband gets away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of their things.`) : won ? 'The raid is beaten off.' : `The raiders get away with ${carried > 1 ? carried + ' sacks' : 'a sack'} of the guild's things.`, (won !== !!R.ours) ? 'gold' : 'bad');
-  run.result = {meter: meterOut(run), won, ...(run.emOut ? {emOut: true} : {}), raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
+  run.result = {meter: meterOut(run), won, ...(run.emOut ? {emOut: true} : {}), ...(R.cap ? {calls: R.cap.map(s => Object.keys(s.did || {}))} : {}), raiders, carried, share: raiders ? carried / raiders : 0, fallen: fell.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), sealed: R.sealed.map(f => ({cls: f.cls, lv: f.lv, name: f.name})), time: run.t,
     downed: run.heroes.filter(h => h.downed).map(h => h.name), alarm: R.alarm, door: R.door ? R.door.hp <= 0 : null,
     grow: Object.fromEntries(run.heroes.map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), moods: Object.fromEntries(run.heroes.map(h => [h.name, Math.round(h.mood*100)/100])),
     ...(R.mon ? {wrecked: Object.keys(R.wreck).filter(id => R.wreck[id].done), wiped: !!R.wiped, slain: run.mon.slain.slice(), ...(run.bt ? {bt: beastOut(run)} : {})} : {}),

@@ -79,7 +79,7 @@ export function readDefence(g, P, home, guard, cur){
   if (!defenders.length) return {p: 0, n: READ.fair, defenders};
   if (em) defenders = defenders.concat(emParty(g));      /* the raid as it will come: Alastair at the gate, the raiders' retinue (job 3, as vault.js startRaid) */
   if (cur && sig(defenders) === sig(cur.defenders)) return {p: cur.p, held: cur.held, n: cur.n, defenders, most};
-  const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true,
+  const base = {level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders, wardens: wardensAt(g, hr), scouted: true, wits: 1,
     rival: {id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult}, potions: 4, charter: clone(g.charter || {}), home: stretched(homeAdvantage(g, q, hr), defenders.length + wardensAt(g, hr).length, most, J ? 1 + (P.joint || []).length : 1)};
   let held = 0, played = 0;
   /* (two that went the same way settle it, held or lost: the third could not change what he does, so he plays it only when they differ) */

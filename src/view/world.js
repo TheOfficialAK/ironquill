@@ -10,6 +10,8 @@ import { grandFrame, drawGrandFloor, drawGrandGlow } from './grandfx.js';      /
 import { squiresFor } from './squireview.js';
 import { grandHere, campFollowers, followerSays } from './grandcamp.js';
 import { drawKit } from './epickit.js';
+import { SIGN, leads, standardOver, orderMarks, drawOrder, overHeap } from './squadsign.js';      // a raid of squads read at a glance: captains' standards, orders on the ground, the fighters over a heap of light
+import { NAMELOOK } from './namelook.js';
 import { travellers, wearsKit, packUnder, packOver, isCaptain, captainOver } from './travelkit.js';
 import { liveryOver } from './guildlivery.js';
 import { speechBubble, TAIL_HALF } from '../gfx/draw.js'; import { OUT as TAGS, liftCol } from './outtags.js';
@@ -72,7 +74,7 @@ import { drawCliff } from './cliffart.js';
 import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } from './margin.js';
 import { fxFrame, fxGovern, takeGlow, crowdOpen, crowdNext, crowdClose, flashK } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
-import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
+import { squadRaid, NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
 import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weight.js';      // fights with weight (iq-m5-342)      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
@@ -582,6 +584,7 @@ function undressed(e, layers){ if (!e.gear || e.layers) return layers; let L = S
    in the order bed, sleeper, blanket (sleeper below) */
 export const bedOf = e => (e.downed || e.asleep) && e.bed && e.bed.cx != null && e.bed.dx != null ? bedDrawn(e.bed) : null;
 /* sat on a seat (src/world/seats.js): the seat's sitting spot, or null while walking there or gliding on or off it */
+const ORDER_DIR = {back: -1, line: -1, cover: -1};      /* (a captain's orders that go back; the rest go on) */
 export const satOn = e => { const s = e.seated; return s && s.sx != null && !e.glide && e.anim && SIT_WORK.has(e.anim.work) ? s : null; };
 /* a point a distance along a way of points (a hop, a drag: drawn along the sim's own way, never across a wall, 14 Nov) */
 function alongWay(pts, at){ for (let i = 1; i < pts.length; i++){ const [ax, ay] = pts[i - 1], [bx, by] = pts[i], l = Math.hypot(bx - ax, by - ay); if (at <= l || i === pts.length - 1){ const q = l ? Math.min(1, at/l) : 1; return [ax + (bx - ax)*q, ay + (by - ay)*q]; } at -= l; } return pts[pts.length - 1]; }
@@ -728,7 +731,7 @@ export class WorldView {
       if (founderIngest(e, this.fx, this.nums, this.wNow)) continue;
       if (emIngest(e, this.fx, this.nums, this.wNow)) continue;      // Alastair's casts (view/emeritusfx.js)      // a founder's moment (view/founderfx.js)
       if (towerIngest(e, this.fx)) continue;
-      if (powerIngest(e, this.fx, this.nums)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
+      if (powerIngest(e, this.fx, this.nums, run)) continue;      // a legendary power firing (iq-m5-199, view/powerfx.js)
       if (affixIngest(e, this.fx)) continue;      // a fight affix acting (iq-m5-170, view/affixfx.js)      // a foe's move: danger to the Company, or theirs (iq-m5-098, view/foefx.js)
       if (e.type === 'dmg'){ const CA = this.casts || (this.casts = []), sk = CA.some(c => run.t - c.t < NUMS.skillFor && Math.abs(c.x - e.x) + Math.abs(c.y - e.y) < NUMS.skillNear), HD = this.dashHold;
         // (13 Nov, the user: "the number should only show when he lands the hit physically"): a charge's blow is seen when the
@@ -748,6 +751,7 @@ export class WorldView {
       else if (e.type === 'vaultopen') this.fx.push({k: 'vaultfx', x: e.x, y: e.y, t: 0, life: 1.2});
       else if (e.type === 'swing') this.fx.push({k: 'slash', id: e.id, t: -(SWD.get(e.id) || 0), life: .3});      /* (its arc a beat later when the swing waits its turn, iq-m5-342) */
       else if (e.type === 'trap') this.fx.push({k: 'trap', x: e.x, y: e.y, t: 0, life: .6});
+      else if (e.type === 'order') this.fx.push({k: 'order', id: e.id, t: 0, life: SIGN.life, side: e.side, dir: ORDER_DIR[e.what] || 1, marks: orderMarks(run, e)});      /* a captain's order in a raid (sim/captains.js): the arm goes up (view/rig.js), the call runs out over their people */
       else if (e.type === 'taunt') this.fx.push({k: 'taunt', id: e.id, t: 0, life: .7});
       else if (e.type === 'slam') this.fx.push({k: 'slam', x: e.x, y: e.y, t: 0, life: .7});
       else if (e.type === 'die') this.dead.set(e.id, 0);
@@ -1045,11 +1049,11 @@ export class WorldView {
     if (e.gear) drawGearFx(g, e, layers, RG.x, RG.y, fc < 0, sc, now, RG.gear);      // each glow where the rig drew its piece (view/rig.js gearAt, iq-m5-408)
     if (!foe && e.team === 0 && e.gear && !dead) drawSetFx(g, e, bx, by, sc, now);      // a set's motes, ring and idle air (view/setfx.js, iq-m5-305)
     { const hf = hitFlash(e, now), ha = hf != null ? hf : e.anim.hit > 0 ? Math.min(1, e.anim.hit * 5) : 0;      /* (the flash in step with the blow's drawn landing, view/weight.js, iq-m5-342) */
-      if (ha > 0){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great || e.mythArt || e.bspec || e.rank === 'champion' ? .3 : 1) * flashK(run, e, now); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
+      if (ha > 0 && !this.overNow){ g.globalAlpha = (dead ? .5 : 1) * ha * (e.great || e.mythArt || e.bspec || e.rank === 'champion' ? .3 : 1) * flashK(run, e, now); RG.tint(g, '#ffffff'); g.globalAlpha = dead ? Math.max(0, 1 - this.fadeOf(e)/1.2) : 1; } }
     if (e.m || e.bspec) this.monOverlay(g, e, bx, by, sc, now, dead, layers, fc, RG);
     if (e.kit && !dead) this.bossOverlay(g, e, x, y, sc, now);
     if (!foe && !dead && !e.follower) this.heroOverlay(g, run, e, x, y, now);
-    if (e.banner && !dead){ const px = Math.round(bx) + 7, py = Math.round(by) - 30, BN = bannerCv(e.banner[0], e.banner[1]); if (BN) g.drawImage(BN, px, py); else { g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); } }      /* (the small banner one kept picture: none of its rects overlap, so the same under any alpha, iq-m5-407) */
+    if (!dead && RG && standardOver(g, run, e, foe, RG, fc, sc, now)); else if (e.banner && !dead && !squadRaid(fightOf(run, e, foe))){ const px = Math.round(bx) + 7, py = Math.round(by) - 30, BN = bannerCv(e.banner[0], e.banner[1]); if (BN) g.drawImage(BN, px, py); else { g.fillStyle = '#3a2a1a'; g.fillRect(px, py, 1, 12); g.fillStyle = e.banner[0]; g.fillRect(px + 1, py, 4, 3); g.fillStyle = e.banner[1]; g.fillRect(px + 1, py + 3, 3, 1); } }      /* (the small banner one kept picture: none of its rects overlap, so the same under any alpha, iq-m5-407) */
     if ((e.carry || e.prize || e.bear) && !dead) drawLoad(g, e, bx, by, now);      // a sack, a relic held up in its light, a head under an arm (view/raidload.js, iq-m5-403)
     g.restore();
     if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
@@ -1085,7 +1089,7 @@ export class WorldView {
       else if (!e.emeritus && e.sq == null && (tg = this.tagFade(e, now))) this.labels.push({kind: 'name', out: true, id: e.id, x, y: top - TAGS.up, above: true, text: tg.text, col: tg.col, alpha: tg.a, who: null, bw: run.home || e.npc ? 0 : w});      /* (not of the guild: their tag floats over their head, view/outtags.js) */
       else if (e.nameTag) this.labels.push(run.scene && !e.tag ? {kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: e.tagCol || (ownRing(run, e, foe) ? OWN_GOLD : '#f2dca0'), who: e.stranger || e.staff ? null : e.name, bw: hasBar ? w : 0} : {kind: 'name', x, y: top + 4, text: e.tag || e.name, col: e.tagCol || '#f2dca0', who: e.stranger || e.staff ? null : e.name});      /* (in a scene, the first name over the bar, iq-m5-334f: whole names stacked into a heap over a hunt) */      // (another party: one tag, its guild's name in its colour, iq-m5-110)
       if (!foe && !e.nameTag && !e.emeritus && e.cls && e.team === 0 && e.ally == null && !run.home && !run.scene && !run.raid && !run.camp && e.name) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: '#f2dca0', who: e.name, alpha: this.nums.some(n => n.skill && n.id === e.id && n.t < (n.life || 1)) ? 0 : this.dunNameA(run, now)*this.speakA(run, e, now), bw: w});      /* (hidden while its cast's name rises over it) */      /* (over the health bar, not under it: the user, 24 Nov) */      /* the Company's first names over their heads in a dungeon, faded to a third while a fight is on (iq-m5-333) */
-      if (run.raid && !run.home && !e.nameTag && !e.emeritus && e.name && ownRing(run, e, foe)) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
+      if (run.raid && !run.home && !e.nameTag && !e.emeritus && e.name && ownRing(run, e, foe) && (!run.raid.cap || leads(run, e, foe) || NAMELOOK.company.has(e.name))) this.labels.push({kind: 'name', x, y: top, above: true, text: String(e.name).split(' ')[0], col: OWN_GOLD, who: e.name, alpha: this.speakA(run, e, now), bw: w});      /* (417, the user 21 Dec: in a raid on the hall the guild's own heroes showed only their bars; their first names in gold over them) */
       if (e.mark && e.person && !e.hidden) this.labels.push({kind: 'mark', x, y: top - 2, mark: e.mark, pid: e.person.id});      // a keeper with work (!) or someone a quest wants (?), iq-m5-111
       if (run.raid && !run.home && e.id != null) this.labels.push({kind: 'hit', x, y, unit: e.id});      // a raid: anyone in it tapped to follow (the user, 11 Nov; iq-m5-203)
       else if (run.home && !run.hosted && e.name && (e.hero || (typeof e.id === 'string' && e.id.startsWith('h_')))) this.labels.push({kind: 'hit', x, y, who: e.name});      // tap a hero anywhere on them to follow (the user, 29 Oct)
@@ -1497,6 +1501,7 @@ export class WorldView {
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
     drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
+    for (const f of this.fx) if (f.k === 'order' && f.marks) drawOrder(g, run, f, S);
     for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
@@ -2140,9 +2145,13 @@ export class WorldView {
         else if (f.k === 'feast'){ g.globalAlpha = 1 - k; g.strokeStyle = '#b88aff'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 10 + k*24, (10 + k*24)*.5, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
         else if (f.k === 'cleanse'){ g.globalAlpha = 1 - k; for (let i = 0; i < 5; i++) spr(g, 'mote', x - 8 + i*4, y - 10 - k*20 - (i % 2)*6); g.globalAlpha = 1; }
         else if (f.k === 'ward'){ g.globalAlpha = 1 - k; g.strokeStyle = '#ffe08a'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y - 12, 12 + k*6, 18 + k*6, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+        else if (f.k === 'order' && f.marks){ /* (its arrow is on the ground, under everyone: view/squadsign.js) */ }
+        else if (f.k === 'order'){ const A0 = g.globalAlpha; g.strokeStyle = g.fillStyle = f.side ? '#ff966e' : '#ffe296'; g.lineWidth = 1; for (const o of [0, .22]){ const q = (k - o)/(1 - o); if (q <= 0) continue; g.globalAlpha = A0*.7*(1 - q); g.beginPath(); g.ellipse(x, y, 8 + q*46, (8 + q*46)*.5, 0, 0, 7); g.stroke(); }
+          g.globalAlpha = A0*Math.min(1, 2.4*(1 - k)); const ay = Math.round(y - 74 - f.dir*k*5); for (let i = 0; i < 3; i++){ const yy = ay + i*4*f.dir; for (let j = 0; j < 4; j++){ g.fillRect(Math.round(x) - j - 1, yy + j*f.dir, 1, 1); g.fillRect(Math.round(x) + j, yy + j*f.dir, 1, 1); } } g.globalAlpha = A0; }      /* (chevrons over the captain: up for on, down for back) */
         else if (f.k === 'taunt'){ g.strokeStyle = `rgba(255,214,120,${.8*(1 - k)})`; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, 8 + k*30, (8 + k*30)*.5, 0, 0, 7); g.stroke(); } }
     }
-    if (CRW) crowdClose();
+    for (const f of this.fx) if (f.k === 'order' && f.marks) drawOrder(g, run, f, S, SIGN.thru);
+    if (CRW){ this.overNow = true; try { overHeap(g, run, this.fx, D, (q, f) => again(q, f), hidden); } finally { this.overNow = false; } crowdClose(); }
     drawGrandGlow(g, S, now, !!run.inFight);      // embers, glowing cracks and glints on the great casts' marks
     if (run.heroes && run.foes){ drawLasting(g, run.fight || run, S, now); drawReworkLasting(g, run.fight || run, S, now); }      // zones, forms, spirit beasts, ice tombs and the like (view/skillfx.js, view/reworkfx.js)
     for (const z of run.zones || []) dangerRim(g, z, S, now, run);      // the warnings' rims again over every cast: a warning never under a skill (view/foefx.js, GR1)
