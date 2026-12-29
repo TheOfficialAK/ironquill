@@ -5,12 +5,15 @@
    View only: a clock's pace and where the picture is taken from. The same seed gives the same fight. */
 export const BIG = {k: .3, ease: .6, in: .45, out: .8, hand: .2, most: 3.4, low: .12, up: .2,
   kinds: {master: {t: 2.3, z: 1.4, near: 1.7, gap: 0}, last: {t: 1.9, z: 1.35, near: 1.6, gap: 0}, saved: {t: 1.7, z: 1.3, near: 1.5, gap: 45}, lt: {t: 1.5, z: 1.2, near: 1.25, gap: 10},
-    horn: {t: 2.4, z: 1.34, near: 1.6, gap: 20, k: .5}, ride: {t: 5.2, z: 1.38, near: 1.6, gap: 8, k: .7}, charge: {t: 2.6, z: 1.39, near: 1.75, gap: 0}}};
+    horn: {t: 3.2, z: 1.4, near: 1.8, gap: 20, k: .5}, ride: {t: 5.4, z: 1.55, near: 2, gap: 8, k: .7}, charge: {t: 4.8, z: 1.61, near: 2.1, gap: 0}}};
 /* k: the share of the game's speed; ease: seconds back to it; in, out, hand: seconds to lean in, to lean back, to lean
    back from under a finger; most: never nearer than this in all; low, up: a hero with less health than low who is given up
    or more with a foe on them is saved; t: seconds; z: how much nearer than his own zoom, near: and at the least so near, from far out; gap: seconds since the last moment before one of that kind;
    k: its own share of the game's speed, where it is not the usual */
 export const newBig = () => ({on: null, t: 0, u: 0, since: 1e3, z: 1, near: 1, at: null, run: null, was: new Map()});
+
+/* how far off his three nearest are: the one in the thick of them is looked at */
+const near3 = (T, p) => T.map(q => Math.hypot(q.x - p.x, q.y - p.y)).sort((a, b) => a - b).slice(0, 4).reduce((a, v) => a + v, 0);
 
 /* a step of the fight on the screen just played: the moment in it, if any */
 export function bigSee(S, run){
@@ -21,8 +24,8 @@ export function bigSee(S, run){
     if (e.type === 'die' && !away){ const f = run.foes.find(q => q.id === e.id); if (!f) continue;
       if (f.kit || f.boss || f.master || f.wb) see('master', f); else if (f.lt) see('lt', f);
       else if (!foes.length && (up.length === 1 && H.length > 2 || run.raid && run.foes.length > 5 && !(run.raid.waves || []).length)) see('last', f); }
-    else if (e.type === 'horn' && !away){ const f = foes.find(q => q.face) || foes[0]; if (f) see('horn', f); }      /* (riders to a hall about to fall, sim/run.js dawnTick: the horn, the first up the road, and as they go through the raiders) */
-    else if (e.type === 'ridein' && !away){ const h = H.find(q => q.rider === e.key && q.saddle); if (h) see('ride', h); }
+    else if (e.type === 'horn' && !away){ const T = foes.filter(q => q.face), f = T.sort((p, q) => near3(T, p) - near3(T, q))[0] || foes[0]; if (f) see('horn', f); }      /* (riders to a hall about to fall, sim/run.js dawnTick: the horn, the first up the road, and as they go through the raiders) */
+    else if (e.type === 'ridein' && !away){ const h = H.find(q => q.rider === e.key && q.saddle); if (h) see('ride', {get x(){ return h.x + 1; }, get y(){ return h.y - 3.5; }}); }
     else if (e.type === 'charge' && !away && !S.rode){ const h = H.find(q => q.id === e.id); if (h){ S.rode = true; see('charge', {x: e.x - 1.6, y: e.y - 5.6}); } }
     else if (e.type === 'down' && away && !up.length){ const h = H.find(q => q.id === e.id); if (h) see('last', h); } }
   for (const h of H){ const p = S.was.get(h.id), s = h.maxHp ? h.hp/h.maxHp : 1;

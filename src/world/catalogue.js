@@ -76,7 +76,7 @@ def('walker', 'animal', 'a_hen a_chicken a_dog a_cat a_horse a_horse_b a_horse_c
 /* ------------------------------------------------------------------ 3D models (src/view/propart.js) */
 const M = (g, list, base) => def('model', g, list, base);
 M('street', 'fountain_grand fountain fountain_small buttercross cross pillory gallows monument statue_small well pump trough noticeboard signpost milestone innsign shrine stonebench lamp lamppost doorlantern bench settle stall booth marketcart');
-M('vehicle', 'handcart haywain wagon cartgo coachgo destrier');
+M('vehicle', 'handcart haywain wagon cartgo coachgo destrier courser');
 M('street', 'crane cargo barrelstack cratestack rainbarrel planter pot barrow firewood woodstack haystack sacks crate washline bollard orecart baskets');
 M('street', 'slagheap chainwinch'); set('chainwinch', {turn: 4}); set('slagheap', {foot: [2, 2]});
 // the fen's and the Cinder Reach's working country round their towns and in their road scenes (iq-m5-209: view/outskirts209.js,
@@ -356,7 +356,7 @@ set('f_bunk', {in3d: ['bed', 2]}); set('f_cot', {in3d: ['cot', 2]}); set('f_bedr
 M('furniture', 'smithforge'); set('smithforge', {turn: 4, aff: ['forge', 'smithy']}); set('iforge', {d3: ['smithforge', 0], in3d: ['smithforge', 1]});      /* (the smith's furnace, turned to the room it stands in: 24 Dec, the user: "forge furnace looks weird") */
 for (const id of ['f_bunk', 'f_cot', 'f_bedroll', 'f_massage']) set(id, {flat: (C[id].flat || []).concat(['cramped'])});      // (no free second cell for it: REASONS.cramped, iq-m5-216)
 // made, and kept back on purpose
-set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'}); set('destrier', {foot: [3, 1], unused: 'drawn only as a jousting horse on the move at the Guild Tourney (view/propart.js destrierArt, view/tourneyground.js), never placed'});
+set('cartgo', {unused: 'drawn only as a moving cart (view/propart.js cartArt), never placed'}); set('destrier', {foot: [3, 1], unused: 'drawn only as a jousting horse on the move at the Guild Tourney (view/propart.js destrierArt, view/tourneyground.js), never placed'}); set('courser', {foot: [3, 1], unused: 'drawn only as the horses of those who ride to a hall about to fall (view/propart.js courserArt, view/riderroad.js), never placed'});
 set('coachgo', {unused: 'drawn as the Company\'s coach in a road scene (view/propart.js coachArt, view/sceneride.js), and drawn up in the Guild Quarter as the guild\'s own coach while the Company is home (view/hallmap.js, iq-m5-324a); never placed in a town'});
 
 // what stops light (view/lightcast.js): tall solid stone that throws a shadow behind it

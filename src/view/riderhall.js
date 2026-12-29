@@ -11,7 +11,7 @@ import { riderKit } from '../sim/run.js';
 import { looking } from './leave.js';
 import { the } from '../sim/words.js';
 import { RIDER_SAY } from '../sim/ridertalk.js';
-import { RIDEIN, askHorses, figureOf, hash, horse, onRoad, standard, stepOf, vergeAt, waitDir, warmHorses } from './riderroad.js';
+import { RIDEIN, WALKS, askHorses, figureOf, hash, horse, onRoad, standard, stepOf, vergeAt, waitDir, warmHorses } from './riderroad.js';
 import { markOver } from './rideart.js';
 
 export const RIDERHALL = {stay: 5, day: [8, 17], next: 8.5, gap: .12, tended: 2,      // hours they stay; between which hours they set out, else at 'next' in the morning; between one party and the next; hours before anyone sleeps
@@ -49,7 +49,7 @@ export function riderHall(map, g){ const S = state(map, g), c = g.clock || 0;
     if (!ws.length && !P.off){ P.gone = true; continue; }
     if (!P.off){ if (!looking(map)){ map.drop(ws); P.gone = true; continue; } P.off = map.clock || 0;
       if (!C.mounted){ map.sendOff(ws, 'Setting off home'); P.gone = true; continue; }
-      askHorses(P.men.flatMap(M => [0, 1, 2, 3].map(f => [f | M.coat << 3, 1])));
+      askHorses(P.men.flatMap(M => WALKS.map(f => [f | M.coat << 3, 1])));
       for (const w of ws){ map.leavePrep(w); toHorse(map, w); } } } }
 /* out through the gate to where their own horse stands */
 function toHorse(map, w){ const M = w.rider, [x, y, side] = M.wait, A = map.leaveA(), out = [x - side*.9, y + .3], p = map.route(w, A.gate[0], A.gate[1]) || []; w.job = {act: 'stand', spot: {at: out}, dur: 1e4, saddling: true, noted: true, words: 'On the way out to the horses.'}; w.t = 0; w.path = [...p, A.gate.slice(), out]; }
@@ -79,7 +79,7 @@ export function riderStage(map, g){ const S = map._rd, out = []; if (!S || map.s
       if (M.t0 == null){ if (P.ride && (M.dead || atHorse(map, M) || !w)){ M.t0 = Math.max(P.ride + M.rank*.55 + (M.dead ? .4 : 0), now0); if (w){ M.fig = figureOf(w, M); map.drop([w]); } } }
       if (M.t0 == null || now0 < M.t0){ if (look(x0, y0)) out.push({x: x0, y: y0, dk: -.01, draw: (c, X, Y, now) => horse(c, X, Y, M, waitDir(side), {still: true, breath: (now*.001 + M.sway) % 3.4 < 1.5 ? 1 : 0, now: true, rider: M.t0 != null && !M.dead})}); continue; }
       const s = (now0 - M.t0)*RIDERHALL.home*Math.min(1, .35 + (now0 - M.t0)*.3), y = y0 + s; if (y > RIDEIN.far){ M.home = true; continue; } const [xr] = onRoad(d, M.lane || (M.lane = {x: x0, y: y0 - 7, back: 0, side: M.side, sway: M.sway}), 7 + s), x = x0 + (xr - x0)*Math.min(1, s/6);
-      if (!look(x, y)) continue; out.push({x, y, draw: (c, X, Y, now, H) => { horse(c, X, Y, M, 1, {frame: stepOf(M, s), rider: !M.dead, now: true}); if (P.C.kind === 'guild' && M.i === 0) standard(c, X, Y, P.C, now, false); }}); }
+      if (!look(x, y)) continue; out.push({x, y, draw: (c, X, Y, now, H) => { horse(c, X, Y, M, 1, {frame: stepOf(M, s, true), rider: !M.dead, now: true}); if (P.C.kind === 'guild' && M.i === 0) standard(c, X, Y, P.C, now, false); }}); }
     if (!left) P.gone = true; }
   return out; }
 const atHorse = (map, M) => { const w = map.walkers.get(idOf(M)); return !!w && !(w.path && w.path.length) && w.job && w.job.saddling && Math.hypot(w.x - M.wait[0], w.y - M.wait[1]) < 1.8; };

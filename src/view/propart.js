@@ -2051,6 +2051,39 @@ export const MODELS = {
     s.push(box(x0 + L*.44, y - .22, z + 8, x0 + L*.62, y + .22, z + 10, 'leather'), box(x0 + L*.4, y - .15, z + 9, x0 + L*.45, y + .15, z + 15, 'leather'), box(x0 + L*.61, y - .13, z + 9, x0 + L*.66, y + .13, z + 12, 'leather'));      // the war saddle: seat, high cantle, pommel
     for (const sd of [-1, 1]) s.push(rod([x0 + L*.53, y + sd*.34, z + 8], [x0 + L*.53, y + sd*.36, z - 3], .5, 'leather', {noLine: true}), box(x0 + L*.5, y + sd*.36 - .03, z - 4, x0 + L*.56, y + sd*.36 + .03, z - 3, 'steel', {noLine: true}));      // stirrups
     return {w: 3, h: 1, solids: s}; },
+  /* a war horse at the gallop (29 Dec; view/riderroad.js, riders at dawn), lighter than the lists' destrier and built from the
+     bone out: chest, ribs and quarters, the neck stretched and pumping, legs of two lengths that reach, take the weight and
+     fold, mane and tail streaming; a cloth over its quarters and its chest in the rider's livery (red and gold here), its hem
+     blown back. v & 7: six beats of the gallop (0 stretched, 3 gathered), 6 standing; v & 32 the four beats of a walk;
+     its coat by (v >> 3) & 3. Never placed */
+  courser: (v) => { const s = [], walk = !!(v & 32), fr = walk ? v & 3 : Math.min(6, v & 7), still = walk || fr === 6, coat = ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) & 3], hair = coat === 'dapple' ? 'cream' : 'mane', D = Math.PI/180;
+    const W = k => [[20, 12], [0, -2], [-20, -27], [10, -44]][(fr + k) & 3], F = walk ? {p: 0, l: fr & 1 ? .6 : 0, n: -.35 + (fr & 1)*.15, g: [W(0), W(2), W(1), W(3)]} : [      /* the body's pitch and lift, the neck's reach; then near hind, far hind, near fore, far fore: [upper, cannon] in degrees off straight down, forward + */
+      {p: 1, l: 3, n: 1, g: [[-48, -58], [-34, -66], [62, 62], [46, 74]]},
+      {p: -5, l: 1, n: .8, g: [[-30, -92], [-12, -84], [30, 22], [6, 2]]},
+      {p: -5, l: 0, n: .5, g: [[14, -64], [30, -34], [-14, -26], [-32, -72]]},
+      {p: 0, l: 4, n: 0, g: [[48, 6], [60, 26], [26, -84], [8, -96]]},
+      {p: 6, l: 1.5, n: .2, g: [[34, 18], [14, -4], [58, -32], [40, -62]]},
+      {p: 5, l: .5, n: .7, g: [[-14, -16], [-32, -34], [66, 34], [58, 6]]},
+      {p: 0, l: 0, n: -.8, g: [[-8, 6], [6, -2], [2, 0], [-3, 0]]}][fr];
+    const c = Math.cos(F.p*D), q = Math.sin(F.p*D), P = (u, z, y = 0) => { const Z = z - 20; return [1.5 + (u*c - Z*q)/K, .5 + y/K, 20 + F.l + Z*c + u*q]; }, L = (a, b, r, m, o) => s.push(rod(a, b, r, m, o)), E = (u, z, y, ru, ry, rz, m, o) => { const [X, Y, Zz] = P(u, z, y); s.push(ell(X, Y, Zz, ru/K, ry/K, rz, m, o)); };
+    const leg = (u, z, y, g, hind) => { const a = P(u, z, y), n = hind ? 9.4 : 8.6, S = (p, d, l) => [p[0] + Math.sin(d*D)*l/K, p[1], Math.max(1, p[2] - Math.cos(d*D)*l)], k = S(a, g[0], n), f = S(k, g[1], 7.6), h = S(f, g[1] + 12, 2);
+      L(a, S(a, g[0], n*.55), hind ? 3.8 : 3.1, coat); L(S(a, g[0], n*.4), k, hind ? 2.5 : 2.2, coat); L(k, f, 1.6, coat); s.push(ell(f[0], f[1], f[2], 1.7/K, 1.7/K, 1.5, coat === 'dapple' || (v >> 3 & 3) === 0 ? 'cream' : coat, {noLine: true})); L(f, h, 1.7, 'black'); };
+    leg(-11, 18, -3, F.g[1], true); leg(9, 17, -2.8, F.g[3], false); leg(-11, 18, 3, F.g[0], true); leg(9, 17, 2.8, F.g[2], false);
+    E(-10.5, 21.5, 0, 7.6, 5.6, 7, coat); E(0, 20.5, 0, 12, 5.4, 6.2, coat); E(9.5, 20.5, 0, 6.6, 5.2, 7.4, coat);      // quarters, ribs, chest
+    const nu = 19 + F.n*3.4, nz = 33.5 - F.n*4.2, hu = nu + 8.4 + F.n*1.2, hz = nz - 5.4 + F.n*1.8;
+    L(P(9, 23), P(15 + F.n, 29.4 - F.n*1.6), 4.8, coat); L(P(13, 27.4 - F.n), P(nu, nz), 3.7, coat); L(P(nu - .6, nz), P(nu + 3.6, nz - 2.2 + F.n), 3.1, coat); L(P(nu + 2, nz - 1), P(hu, hz), 2.1, coat); E(hu, hz, 0, 2, 1.7, 1.9, coat === 'dapple' ? 'black' : coat);      // neck, cheek, face, nose
+    for (const y of [-1.4, 1.4]) L(P(nu - .4, nz + 2.4, y), P(nu - 1.8 - F.n, nz + 5.6 - F.n*.8, y), .9, coat);
+    L(P(nu + 4.6, nz - 4.4 + F.n, 0), P(nu + 6.2, nz - .6 + F.n*.6, 0), 2.45, 'leather', {noLine: true, noShadow: true});      // the bridle's noseband
+    const blow = still ? 0 : 1; for (let i = 0; i < 5; i++){ const t = i/4, u = 11 + (nu - 11)*t, z = 27 + (nz + 3 - 27)*t; L(P(u, z), P(u - (3 + blow*3.6), z - (still ? 4 : 0) + Math.sin(i*2 + fr)*blow), 1.7, hair, {noLine: i % 2 === 1}); }      // the mane
+    const w = still ? [[-17, 25], [-20, 20], [-20.5, 13], [-20, 7]] : [[-16.5, 25], [-21.5, 26.4 + Math.sin(fr*1.05)*1.2], [-26.5, 24.6 + Math.sin(fr*1.05 - .9)*1.8], [-31, 21.6 + Math.sin(fr*1.05 - 1.8)*2.4]]; for (let i = 0; i < 3; i++) L(P(...w[i]), P(...w[i + 1]), [1.9, 2.5, 1.5][i], hair);      // the tail
+    /* the cloth: over the quarters from the saddle back, and across the chest; its hem gold and blown back with the stride */
+    const cloth = (u, z, ru, ry, rz, lo, x0, x1, back) => { const [X, Y, Z] = P(u, z), far = 9, cut = [box(X - far, Y - far, -40, X + far, Y + far, lo, 'red'), box(X - far, Y - far, -40, 1.5 + x0/K, Y + far, 90, 'red'), box(1.5 + x1/K, Y - far, -40, X + far, Y + far, 90, 'red')];
+      s.push(ell(X, Y, Z, ru/K, ry/K, rz, 'red', {cut})); s.push(ell(X, Y, Z, (ru + .5)/K, (ry + .5)/K, rz + .3, 'gold', {noLine: true, cut: cut.concat([box(X - far, Y - far, lo + 2.3, X + far, Y + far, 90, 'red')])})); };
+    const lo = 13.5 + F.l + F.p*-.2; cloth(-9.8, 15.5, 11, 6.7, 14.2, lo + .8, -30, -2.4); cloth(9, 16.5, 7.4, 6.2, 11.6, lo + 1.4 + F.p*.3, 5, 30);
+    if (!still) for (const y of [-5, 0, 5]) L(P(-17.6, 17, y*.8), P(-22.4 + Math.abs(y)*.3, 15.4 + Math.sin(fr*1.05 + y)*1.4, y), 1.7, 'red');      // its skirts flying behind
+    s.push(ell(...P(1.6, 26.6), 5/K, 4.6/K, 1.8, 'leather')); L(P(-3, 26.4, -2.6), P(-3, 26.4, 2.6), 1.9, 'leather'); L(P(-3.4, 28.6, -2), P(-3.4, 28.6, 2), 1.5, 'leather', {noLine: true}); L(P(6, 27.6, -1.6), P(6, 27.6, 1.6), 1.3, 'leather');      // the saddle: seat, cantle, pommel
+    for (const y of [-5.7, 5.7]) L(P(1.6, 25, y*.86), P(1.4, 15, y), .8, 'leather', {noLine: true});      // girth
+    return {w: 3, h: 1, solids: s}; },
   /* the herald's box at the top of the ring's far arc: a booth raised on four posts with a ladder up its side, a half-wall
      at its front hung with blue cloth and a gold trumpet-banner, a shingled peaked roof, a pennant on its gable. Front +y (3x2) */
   heraldbox: (v) => { const s = [];
@@ -4653,13 +4686,16 @@ export function* cartSteps(v, dir, frame){ const k = v + ':' + dir + ':' + frame
    2 -x, 3 -y; the reverse ways mirrored about the middle, as cartArt), painted once and kept; anchor (ax, ay) the horse's
    middle on the ground, its shadow apart. destrierSteps paints it a slice at a time */
 export function destrierArt(look, dir){ const g = destrierSteps(look, dir); let r; while (!(r = g.next()).done); return r.value; }
-export function* destrierSteps(look, dir){ const k = 'ds' + look + ':' + dir; let A = GO.get(k); if (A) return A;
-  const md = MODELS.destrier(look & 255), mid = 1.5; let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
+export function* destrierSteps(look, dir, model = 'destrier'){ const k = (model === 'courser' ? 'cs' : 'ds') + look + ':' + dir; let A = GO.get(k); if (A) return A;
+  const md = MODELS[model](look & 255), mid = 1.5; let S = md.solids; if (dir === 1 || dir === 3) S = S.map(swapXY);
   if (dir === 2 || dir === 3){ const ax = dir === 2 ? 0 : 1; S = S.map(q => mirror(q, ax, mid*2)); }
-  PAINTED.k = 'destrier ' + k; const P = yield* paintModelSteps({w: dir % 2 ? 1 : 3, h: dir % 2 ? 3 : 1, solids: S, seed: 11, noShadow: false}); { const B = GO.get(k); if (B) return B; }
+  PAINTED.k = model + ' ' + k; const P = yield* paintModelSteps({w: dir % 2 ? 1 : 3, h: dir % 2 ? 3 : 1, solids: S, seed: 11, noShadow: false}); { const B = GO.get(k); if (B) return B; }
   const cx = dir % 2 ? .5 : mid, cy = dir % 2 ? mid : .5; A = {cv: P.cv, ax: (cx - cy)*TW - P.ox, ay: (cx + cy)*TH - P.oy, sh: P.sh, shx: P.sh ? (cx - cy)*TW - P.sh.ox : 0, shy: P.sh ? (cx + cy)*TH - P.sh.oy : 0};
   GO.set(k, A); return A; }
 export const destrierReady = (look, dir) => GO.has('ds' + look + ':' + dir);
+/* the war horse that gallops (MODELS.courser), the same way */
+export const courserSteps = (look, dir) => destrierSteps(look, dir, 'courser'), courserReady = (look, dir) => GO.has('cs' + look + ':' + dir);
+export function courserArt(look, dir){ const g = courserSteps(look, dir); let r; while (!(r = g.next()).done); return r.value; }
 /* a coach on the move (iq-m5-196): the four ways it can face, two strides each, as cartArt */
 export function coachArt(v, dir, frame){ const k = 'coach:' + v + ':' + dir + ':' + frame; let A = GO.get(k); if (A) return A;
   const md = MODELS.coachgo((v << 1 | frame) & 255, 7), mid = 1.6;

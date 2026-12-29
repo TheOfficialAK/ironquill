@@ -928,13 +928,13 @@ export class WorldView {
       if (l.busy){ g.fillStyle = '#f2c55e'; g.fillRect(bx, by + th - 1, tw, 1); }
       this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th, tip: l.tip}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2}); }
     // the numbers and words of a fight in front of the plates (434, the user's photo: GATE LODGE over a healing number), as laid above
-    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = (l.alpha == null ? 1 : l.alpha)*(l.fade ? .2 : 1); const lx = l.drawX != null ? Math.round(l.drawX) : Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? doubled(g, l.text, lx, ly - (l.sc - 1)*8, l.col, 'center', {s: l.sc, shadow: '#1a0e08'}) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
+    for (const l of this.labels) if (l.kind === 'text' && !l.skip){ g.globalAlpha = (l.alpha == null ? 1 : l.alpha)*(l.fade ? .2 : 1)*(1 - (this.hush || 0)); const lx = l.drawX != null ? Math.round(l.drawX) : Math.round(l.x*k), ly = l.drawY != null ? l.drawY : Math.round(l.y*k) - (l.up || 0), lw = l.sc > 1 ? doubled(g, l.text, lx, ly - (l.sc - 1)*8, l.col, 'center', {s: l.sc, shadow: '#1a0e08'}) : T(g, l.text, lx, ly, l.col, 'center', '#1a0e08');      // (a big hit twice the size, iq-m5-287)
       if (l.hold) keep.push({x: lx - lw/2 - 2, y: ly - 2, w: lw + 4, h: 11}); }      // a level-up stays clear of speech
     g.globalAlpha = 1;
     /* the speech, drawn last over everything it was laid clear of (laySpeech, 412): each bubble tight over its speaker, a
        longer tail down to the head where it stands a little higher, coming in on its turn */
     for (const sp of SP){ const {b, lines, tw, th, bx, tx, hx} = sp, by = sp.by + sp.rise, tipY = sp.tipY + sp.rise;
-      g.globalAlpha = sp.a; speechBubble(g, bx, by, tw, th, tx, null, null, hx, 4 + sp.lift);
+      g.globalAlpha = sp.a*(1 - (this.hush || 0)); speechBubble(g, bx, by, tw, th, tx, null, null, hx, 4 + sp.lift);
       rec('bubble', bx, by, tw, th + 4, lines.join(' ')); tbox('bubble', bx, by, tw, th, lines.join(' '));
       const tl = sp.boxes.slice(2).map(q => ({x: q.x, y: q.y + sp.rise, w: q.w, h: q.h})); for (const q of tl) rec('bubble', q.x, q.y, q.w, q.h, '');      // (its longer tail, a piece at a time: each kept clear of the HUD)
       if (AU) AU.speech.push({x: bx, y: by, w: tw, h: th, tip: sp.tail ? {x: hx, y: tipY} : {x: tx, y: by + th + 4}, head: {x: sp.hx, y: sp.hy}, text: b.text});
@@ -1474,7 +1474,7 @@ export class WorldView {
       let L = this._shL, dx = 0, dy = 0;
       if (SLon){ const o0 = S(0, 0), o1 = S(1, 0), sig = b => { const B = b.B; return b.x + ',' + b.y + ',' + idOfB(B) + ',' + idOfB(B.sh) + ',' + idOfB(B.scar) + ',' + idOfB(B.obj ? null : SHADE.on ? shadeOf(B) : null) + (b.baked ? 'b' : ''); };
         const key = (o1[0] - o0[0]) + ',' + (o1[1] - o0[1]) + '|' + W + 'x' + H + '|' + Math.round(sunK*64) + '|' + (SHADE.on ? 1 : 0);
-        if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0], items: new Map()}; }
+        if (!L || L.c.width !== W + 2*SM || L.c.height !== H + 2*SM){ const c = L ? L.c : document.createElement('canvas'); c.width = W + 2*SM; c.height = H + 2*SM; L = this._shL = {c, key: null, o: [0, 0], items: new Map()}; }
         dx = o0[0] - L.o[0]; dy = o0[1] - L.o[1];
         let why = !L.key ? 'first' : L.key !== key ? 'view' : Math.abs(dx) > SM || Math.abs(dy) > SM || dx !== Math.round(dx) || dy !== Math.round(dy) ? 'moved' : null;
         // the kept picture still holds every shadow that falls on the screen, unchanged, and nothing that has gone (each kept

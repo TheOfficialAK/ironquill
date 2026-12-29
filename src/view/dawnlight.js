@@ -11,9 +11,9 @@ export const FIRSTLIGHT = {ahead: 3.4, over: 5.6, from: 27, past: 5, creep: 1.6,
 const ease = x => { x = Math.max(0, Math.min(1, x)); return x*x*(3 - 2*x); }, bell = (h, a, b, c, d) => h <= a || h >= d ? 0 : h < b ? ease((h - a)/(b - a)) : h > c ? 1 - ease((h - c)/(d - c)) : 1;
 /* the light of an hour (0 to 24) and a sky: its colour, how strong, how deep the shade before it, and whether it is torn */
 export function hourLight(h, sky){ const rain = sky ? Math.max(sky.rain || 0, sky.storm || 0, /rain|storm|snow|drizzle/.test(sky.k || '') ? .5 : 0) : 0, fog = sky ? Math.max(sky.fog || 0, /fog|mist/.test(sky.k || '') ? .6 : 0) : 0, cloud = sky ? Math.max(sky.cloud || 0, sky.k === 'cloud' ? .6 : 0) : 0;
-  const dawn = bell(h, 4.2, 5.4, 7.6, 9), dusk = bell(h, 16.4, 17.6, 19.4, 20.6), noon = bell(h, 7.6, 9, 16.4, 17.6), K = [[dawn, [255, 158, 52], .96, 1], [dusk, [255, 118, 52], .92, .8], [noon, [255, 236, 190], .34, .26], [Math.max(0, 1 - dawn - dusk - noon), [128, 158, 224], .2, .3]];
+  const dawn = bell(h, 4.2, 5.4, 7.6, 9), dusk = bell(h, 16.4, 17.6, 19.4, 20.6), noon = bell(h, 7.6, 9, 16.4, 17.6), K = [[dawn, [255, 134, 34], .9, 1], [dusk, [255, 104, 44], .88, .85], [noon, [255, 236, 190], .34, .26], [Math.max(0, 1 - dawn - dusk - noon), [128, 158, 224], .2, .3]];
   let w = 0, c = [0, 0, 0], a = 0, shade = 0; for (const [k, C, A, S] of K){ w += k; for (let i = 0; i < 3; i++) c[i] += C[i]*k; a += A*k; shade += S*k; }
-  const wet = Math.min(1, rain*1.6), dull = Math.max(wet*.24, fog*.3, cloud*.16); c = c.map((v, i) => Math.round(v/w + ([232, 190, 132][i] - v/w)*dull*.8));
+  const wet = Math.min(1, rain*1.6), dull = Math.max(wet*.24, fog*.3, cloud*.16); c = c.map((v, i) => Math.round(v/w + ([226, 156, 92][i] - v/w)*dull*.8));
   return {c, a: a/w*(1 - dull*.4), shade: shade/w, low: Math.max(dawn, dusk), torn: rain > .15, night: dawn + dusk + noon < .3, mist: Math.min(1, .55 + fog*.6 + wet*.3)*Math.max(dawn, dusk*.7, .12)}; }
 
 /* where the light has come to, t seconds into a raid whose first riders come at `at` (null: nobody comes, only the shade).
@@ -22,7 +22,7 @@ export function lightAt(t, fire, at, ey, dy, H){ const F = FIRSTLIGHT, end = at 
   let front = 1e4, a = 0; if (at != null && t > at - F.ahead){ const u = (t - at + F.ahead)/(F.ahead + F.over), top = dy - F.past; front = u < 1 ? ey + F.from + (top - ey - F.from)*(u*.72 + ease(u)*.28) : top - (t - at - F.over)*F.creep; a = H.a*k*ease((t - at + F.ahead)/1.2); }
   return {shade: shade*H.shade, a, front, k, H}; }
 /* the hour's own light with the shade laid on it: bluer and lower, for as long as the sun has not come */
-export const shaded = (ambient, L) => { const m = String(ambient || '').match(/[\d.]+/g); if (!m) return ambient; const s = L.shade; return `rgb(${Math.round(m[0]*(1 - .66*s))},${Math.round(m[1]*(1 - .56*s))},${Math.round(m[2]*(1 - .3*s))})`; };
+export const shaded = (ambient, L) => { const m = String(ambient || '').match(/[\d.]+/g); if (!m) return ambient; const s = L.shade; return `rgb(${Math.round(m[0]*(1 - .74*s))},${Math.round(m[1]*(1 - .64*s))},${Math.round(m[2]*(1 - .36*s))})`; };
 export const litAt = (L, y) => L && L.a > 0 ? ease((y - L.front)/FIRSTLIGHT.soft) : 0;
 
 /* the light laid over the ground as one sheet, painted once a colour: its edge ragged and soft, never a line; torn, it is
