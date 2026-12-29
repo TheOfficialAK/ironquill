@@ -235,7 +235,7 @@ export function drawLasting(g, run, S, now){
   g.save(); g.globalCompositeOperation = 'lighter';
   // the new callings' standing marks (iq-m5-066): a paladin's aura in a fight (a soft gold ring round him, as far as it
   // reaches), a berserker's rage (embers rising off her and a red glow, both growing with it), a berserker in the air
-  for (const h of run.heroes){ if (!h.alive || h.downed) continue; const [x, y] = S(h.x, h.y);
+  for (const h of run.heroes){ if (!h.alive || h.downed || h.saddle) continue; const [x, y] = S(h.x, h.y);
     if (h.cls === 'paladin' && run.inFight){ const r = 3.5*32*.5, p = .5 + .5*Math.sin(now*2 + h.id); g.strokeStyle = rgba('255,226,140', .22 + .1*p); g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r, r*.5, 0, 0, TAU); g.stroke();
       for (let i = 0; i < 6; i++){ const a = now*.6 + i/6*TAU; g.fillStyle = rgba('255,240,190', .35 + .25*p); g.fillRect(Math.round(x + Math.cos(a)*r), Math.round(y + Math.sin(a)*r*.5) - 1, 1, 2); } }
     if (h.rage > .5){ const q = Math.min(1, h.rage/10); glowAt(g, x, y - 16, 10 + 12*q, '214,58,40', .18 + .3*q);

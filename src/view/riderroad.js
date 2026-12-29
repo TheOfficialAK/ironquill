@@ -4,8 +4,10 @@
      a guild     two abreast at a gallop, its standard at the head, its horses in its colours, dust behind them
      a town      on foot and out of breath, in a crowd and not in ranks, with torches when it is dark
      one alone   the one brought out of the dungeon, low over a plain horse, ahead of their own dust
-   They swing down where the road meets the fight, and their horses go to the verge and wait there, never still. Who comes,
-   when and where they stand is the raid's; everything here is worked out from its time, so a raid watched, watched again or
+   The first light comes up the road with them (view/dawnlight.js). They cross the grounds in the saddle, lances coming down,
+   and go through the raiders' flank: those in the way are thrown and get up again (drawn only: a blow is the raid's), the
+   riders jump down among them, and the horses run on loose, round and out by the gate to the verge, where they wait, never
+   still. Who comes, when and where they stand is the raid's; everything here is worked out from its time, so a raid watched, watched again or
    opened half way shows the same. View only. */
 import { destrierSteps, destrierReady, destrierArt } from './propart.js';
 import { liveryCloth, flagAt } from './bannerart.js';
@@ -15,12 +17,18 @@ import { heroLayers } from './world.js';
 import { laneMid } from './ground.js';
 import { contactBlob } from '../gfx/shade.js';
 import { dawnLooks, wayIn } from '../sim/run.js';
+import { isFront } from '../sim/classes.js';
+import { findPath } from '../sim/path.js';
+import { hourLight, lightAt, shaded, layFirst, longShadow, mistOver, breathOut } from './dawnlight.js';
 
 export const RIDEIN = {nobody: 29.6, next: [2, 2.6],      // how long after the fire the empty road is looked at
   horse: 8.6, foot: 4.7,      // tiles a second up the road, in the saddle and on foot (a run)
   far: 236, rank: 2.3, lane: .8, stride: .62,      // past any picture of the hall; between ranks; from the road's middle; tiles a beat of the gallop
-  down: .5, verge: 4.2, lead: 2.6,                 // swinging down (s); how far off the road the horses wait; the walk there (tiles a second)
-  heads: 2.6, fire: 5, look: 3.4, hold: 1.6, along: 9, ms: 1.2,       // heads turned to the horn (s); the camera on the fire so long, on the road before the first arrive and after, and along with them; painting ahead, a frame
+  down: .5, verge: 4.2, stroll: 2.6,               // jumping down (s); how far off the road the horses wait; the walk there (tiles a second)
+  loose: [8.6, 1.1, 6.2], walk: 3.2,               // a horse with nobody on it: at the gallop so long, then a canter, the last of the way at a walk (tiles a second, s, tiles)
+  throw: {n: 3, ahead: 4.6, wide: 1.7, by: 2.1, hop: .8, fly: .46, lie: 1.3, up: .9},      // of the raiders in a horse's way: how many, how far on and across, thrown how far and high (tiles), in the air, down and getting up (s)
+  lance: [15, 8],                                  // the lances come down between so far from a raider and so near
+  heads: 2.6, fire: 2.5, look: 3.4, lead: 2.4, along: 16, clash: 3.6, ms: 1.2,       // heads turned to the horn (s); the camera on the fire so long, on the road before the first arrive, so far ahead of them (tiles), along with them at the most, and on the clash after it; painting ahead, a frame
   dark: [19.2, 6.4], plain: [['#6e5a42', '#8c7654'], ['#4e5648', '#6c7460'], ['#5c4a50', '#7c666a']]};
 export const hash = (s, k = 0) => { let h = 2166136261 ^ k; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h ^ h >>> 13) >>> 0; };
 const dark = g => { const h = ((g % 1800 + 1800) % 1800)/75; return h > RIDEIN.dark[0] || h < RIDEIN.dark[1]; };
@@ -28,7 +36,7 @@ const dark = g => { const h = ((g % 1800 + 1800) % 1800)/75; return h > RIDEIN.d
 /* the riders of one raid: how they look, their horses' coats and cloths, the way each comes. Made when the fire is lit */
 class Party { constructor(R, q, no){ const d = R.d, [ex, ey] = wayIn(d, q.p), L = dawnLooks(R, q), n = L.length, last = Math.floor((n - 1)/2); this.q = q; this.p = q.p; this.no = no;
     this.men = L.map((h, i) => { const rank = Math.floor(i/2), s = hash(h.name, 5), cols = q.p.kind === 'guild' ? q.p.cols : RIDEIN.plain[s % 3];
-      return {h, i, rank, back: last - rank, side: n === 1 ? 0 : i % 2 ? 1 : -1, x: h.x, y: h.y, coat: s >> 3 & 3, cols, sway: s % 628/100, fig: null, layers: null, wait: vergeAt(d, ex, ey, no, i), torch: q.p.kind === 'town' && i % 2 === 1}; }); } }
+      return {h, i, mounted: !!q.p.mounted, rank, back: last - rank, side: n === 1 ? 0 : i % 2 ? 1 : -1, x: h.x, y: h.y, coat: s >> 3 & 3, cols, sway: s % 628/100, fig: null, layers: null, wait: vergeAt(d, ex, ey, no, i), torch: q.p.kind === 'town' && i % 2 === 1}; }); } }
 /* a place on the grass for this horse to wait: off the road, clear of walls and trees, each its own */
 export function vergeAt(d, ex, ey, no, i){ const side = (i + no) % 2 ? 1 : -1; for (let k = 0; k < 14; k++){ const y = ey + 2.4 + Math.floor(i/2)*2.6 + no*5.4 + k*.4, x = laneMid(d, y) + side*(RIDEIN.verge + (i*7 % 3)*.7 + k*.5), c = Math.floor(y)*d.W + Math.floor(x);
       if (x > 2 && x < d.W - 2 && (y >= d.H - 1 || !d.block[c] && !d.block[c - 1] && !d.block[c + 1])) return [x, y, side]; } return [laneMid(d, ey + 6) + side*3, ey + 6 + i, side]; }
@@ -44,7 +52,7 @@ function warm(A){ const end = performance.now() + RIDEIN.ms; if (!want) want = [
     const next = want.find(([k, dir]) => !destrierReady(k, dir)); if (!next) return; brush = destrierSteps(...next); } }
 
 /* where one of them is D tiles short of where the raid has them, the ranks closing up as they come */
-export function onRoad(d, M, D){ const k = Math.min(1, D/7), y = M.y + D + M.back*(RIDEIN.rank - 1.3)*k, m = laneMid(d, y); if (m == null) return [M.x, y];
+export function onRoad(d, M, D){ const k = Math.min(1, D/7), y = M.y + D + M.back*(RIDEIN.rank - (M.mounted ? RIDEIN.rank : 1.3))*k, m = laneMid(d, y); if (m == null) return [M.x, y];
   return [M.x + (m + M.side*RIDEIN.lane + Math.sin(M.sway + D*.13)*.16 - M.x)*k, y]; }
 export const stepOf = (M, D) => Math.floor(D/RIDEIN.stride + M.i*1.7 + 4000) & 3;
 
@@ -65,9 +73,18 @@ const ARM = /^h[wo]_/;      /* (what is in their hands has no back of its own: s
 /* the standard at the head of a guild, streaming back from a tall pole */
 export function standard(g, X, Y, p, now, right){ const px = Math.round(X) + (right ? 5 : -5), top = Math.round(Y) - 82; g.fillStyle = '#3a2a1a'; g.fillRect(px, top, 1, 46); g.fillStyle = '#d8b860'; g.fillRect(px - 1, top - 2, 3, 2);
   flagAt(g, right ? px - 23 : px + 1, top + 1, {div: 'pale', em: 'none', marks: [], charge: p.charge}, p.cols, 22, 14, Math.floor(now/130), 'flag', right); }
-/* dust off the road behind hooves and feet: small soft puffs, each its own age, laid where it was raised */
-export function dust(g, S, d, M, D, v, now, run){ for (let j = 1; j <= 5; j++){ const D1 = D + j*.95 - (now*.001*v % .95 + .95) % .95 + .5, a = 1 - j/6, [x, y] = onRoad(d, M, D1), [X, Y] = S(x, y), r = 1.5 + j*.9; g.globalAlpha = a*.3; g.fillStyle = j & 1 ? '#c8b894' : '#b0a080';
-    g.beginPath(); g.ellipse(Math.round(X + Math.sin(M.sway + j*2.1)*3), Math.round(Y - 2 - j*1.1), r*1.5, r, 0, 0, 6.3); g.fill(); } g.globalAlpha = 1; }
+/* what hooves and feet throw up behind them: soft puffs of dust off a dry road, spray and mud off a wet one, each its own age,
+   laid where it was raised. at(j): the place j tiles back */
+function dust(g, S, at, M, v, now, wet){ const ph = (now*.001*v % .95 + .95) % .95; for (let j = 1; j <= 5; j++){ const back = j*.95 + .5 - ph, a = 1 - j/6, [x, y] = at(back), [X, Y] = S(x, y), r = (wet ? 1.1 : 1.6) + j*(wet ? .6 : 1); g.globalAlpha = a*(wet ? .26 : .34); g.fillStyle = wet ? j & 1 ? '#c4d0da' : '#9aa8b4' : j & 1 ? '#d2c09a' : '#b0a080';
+    g.beginPath(); g.ellipse(Math.round(X + Math.sin(M.sway + j*2.1)*3), Math.round(Y - 2 - j*(wet ? .5 : 1.2)), r*1.5, r, 0, 0, 6.3); g.fill(); }
+  const [X, Y] = S(...at(.55)); for (let k = 0; k < 7; k++){ const u = (now*.0021 + k*.143 + M.sway) % 1; g.globalAlpha = .85*(1 - u); g.fillStyle = wet ? '#dfe8ee' : '#6a5638'; g.fillRect(Math.round(X + Math.sin(k*2.6 + M.i)*(4 + u*9)), Math.round(Y - (u*17 - u*u*18) - 1), k % 3 ? 1 : 2, 1); } g.globalAlpha = 1; }
+/* a lance with its pennon: held up on the road, coming down as they near the raiders (k 0 to 1), pointing where they ride */
+function lance(g, X, Y, right, k, hx, hy, cols, now, n){ const x0 = Math.round(X) + (right ? 6 : -6), y0 = Math.round(Y) - 38, up = [.1*(right ? 1 : -1), -1], l = Math.hypot(hx, hy) || 1, e = k*k*(3 - 2*k), dx = up[0] + (hx/l*1.02 - up[0])*e, dy = up[1] + (hy/l*.98 - .04 - up[1])*e, m = Math.hypot(dx, dy) || 1, ux = dx/m, uy = dy/m;
+  for (let j = -12; j <= 34; j++){ g.fillStyle = j > 31 ? '#e8eef4' : j > 29 ? '#9aa4b0' : j & 4 ? '#8a6a44' : '#7a5c3a'; g.fillRect(Math.round(x0 + ux*j), Math.round(y0 + uy*j), j < 31 && Math.abs(uy) < .7 ? 1 : j < 31 ? 2 : 1, j < 31 && Math.abs(uy) < .7 ? 2 : 1); }
+  const px = x0 + ux*28, py = y0 + uy*28, bx = -hx/l || -1; for (let j = 0; j < 11; j++){ const w = Math.sin(now*.016 + n + j*.6)*(.4 + j*.16), h = j > 6 ? 5 - Math.ceil((j - 6)*.9) : 5; if (h <= 0) break; g.fillStyle = cols[j < 4 ? 1 : 0]; g.fillRect(Math.round(px + bx*(j + 1)), Math.round(py - hy/l*j*.4 + w), 1, h); } }
+/* where a horse goes through: the turf and mud it throws, for a second (u since) */
+function burst(g, X, Y, u, wet, seed, c){ const k = u/1.1; for (let j = 0; j < 9; j++){ const a = j*.7 + seed, r = 4 + 20*Math.sqrt(k), R = (3.4 + j % 3)*(1 + k*1.5); g.globalAlpha = .42*(1 - k); g.fillStyle = wet ? j & 1 ? '#b8c2ca' : '#8c8e88' : j & 1 ? c : '#b09a72'; g.beginPath(); g.ellipse(Math.round(X + Math.cos(a)*r*1.5), Math.round(Y + Math.sin(a)*r*.6 - 5 - k*9), R*1.5, R, 0, 0, 6.3); g.fill(); }
+  if (u < .8) for (let j = 0; j < 16; j++){ const a = j*2.399 + seed, v = 26 + j*13 % 34, h = 58 + j*29 % 46; g.globalAlpha = 1; g.fillStyle = ['#4c3a26', '#6a5236', '#4e6236', wet ? '#dfe8ee' : '#8a7650'][j & 3]; const y = Y - 4 + Math.sin(a)*v*u*.5 - h*u + 118*u*u; if (y < Y + 12) g.fillRect(Math.round(X + Math.cos(a)*v*u*1.4), Math.round(y), 1 + (j % 3 > 0), 1 + (j % 4 === 0)); } g.globalAlpha = 1; }
 /* a flame: three tongues of it, none ever twice alike */
 function flame(g, X, Y, s, now, seed){ const C = ['#c8401c', '#f08a2c', '#ffd070', '#fff2c0']; for (let k = 0; k < 4; k++){ const w = Math.max(1, Math.round(s*(1 - k*.24))), h = s*(1.7 - k*.36)*(1 + .22*Math.sin(now*.013 + seed + k*2)); g.fillStyle = C[k];
     for (let y = 0; y < h; y++){ const q = 1 - y/h, l = Math.round(w*q*(.8 + .2*Math.sin(now*.02 + y*.8 + seed))), o = Math.round(Math.sin(now*.009 + y*.35 + seed)*y*.13); g.fillRect(Math.round(X - l/2 + o), Math.round(Y - y), Math.max(1, l), 1); } } }
@@ -82,35 +99,71 @@ function basket(g, X, Y, now, k){ X = Math.round(X); Y = Math.round(Y); const c 
   if (k > 0){ smoke(g, X, Y - 66, now, k); flame(g, X, Y - 46, 6 + 9*k, now, 1.3); for (let j = 0; j < 6; j++){ const a = (now*.0006 + j*.171) % 1; g.fillStyle = a < .5 ? '#ffd070' : '#f08a2c'; if (a < k) g.fillRect(Math.round(X + Math.sin(j*4 + a*5)*8), Math.round(Y - 54 - a*42), 1, 1); } }
   g.fillStyle = '#1e1c22'; for (const o of [-8, -4, 0, 4, 8]) g.fillRect(X + o - (o > 0 ? 1 : 0), Y - 49 + Math.abs(o)/2 | 0, 1, 10 - Math.abs(o)/2 | 0); g.fillStyle = '#48464e'; g.fillRect(X - 8, Y - 46, 17, 1); g.fillRect(X - 6, Y - 40, 13, 1); }
 
+/* the way a loose horse takes from where its rider jumped down: on through them, round in a wide curve, and out by the way it
+   came to its place on the verge. Worked out once a horse */
+function looseWay(R, M){ if (M.way) return M.way; const d = R.d, h = M.run, [x, y, a] = h.off, free = (X, Y) => { const c = Math.floor(Y)*d.W + Math.floor(X); return X > 1 && Y > 1 && X < d.W - 1 && Y < d.H && d.tiles[c] === 1 && !d.block[c]; };
+  const side = M.side || 1, px = -Math.sin(a)*side, py = Math.cos(a)*side, P = [[x, y]]; let on = 0; while (on < 4.2 && free(x + Math.cos(a)*(on + .6), y + Math.sin(a)*(on + .6))) on += .6; let f = [x + Math.cos(a)*on, y + Math.sin(a)*on]; P.push(f);
+  for (let k = 5; k > 1; k--){ const q = [f[0] + px*k - Math.cos(a)*k*.5, f[1] + py*k - Math.sin(a)*k*.5]; if (free(q[0], q[1])){ P.push(q); f = q; break; } }
+  const E = wayIn(d, M.p), W = findPath(d, f[0], f[1], E[0] + .5, E[1] + .5, {cap: d.W*d.H, gateOpen: true}) || []; for (let i = 5; i < W.length - 3; i += 5) P.push(W[i]); P.push([E[0] + .5, E[1] + .5], [E[0] + .5 + (M.wait[0] - E[0])*.35, (E[1] + M.wait[1])/2 + .5], [M.wait[0], M.wait[1]]);
+  let Q = P; for (let n = 0; n < 2; n++){ const N = [Q[0]]; for (let i = 0; i < Q.length - 1; i++){ const [ax, ay] = Q[i], [bx, by] = Q[i + 1]; N.push([ax*.75 + bx*.25, ay*.75 + by*.25], [ax*.25 + bx*.75, ay*.25 + by*.75]); } N.push(Q[Q.length - 1]); Q = N; }
+  const L = [0]; for (let i = 1; i < Q.length; i++) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); return M.way = {Q, L, len: L[L.length - 1]}; }
+/* where on it, u seconds on: [x, y, heading x, y, how far gone, how fast; 0 there] */
+export function looseAt(W, u){ const [v, t1, c] = RIDEIN.loose, w = RIDEIN.stroll, end = Math.max(0, W.len - RIDEIN.walk), gone = u < t1 ? u*v : t1*v + (u - t1)*c; let s = gone, sp = u < t1 ? v : c;
+  if (gone > end){ const tEnd = end < t1*v ? end/v : t1 + (end - t1*v)/c; s = end + (u - tEnd)*w; sp = w; if (s >= W.len) sp = 0; } s = Math.min(s, W.len); let i = 1; while (i < W.L.length - 1 && W.L[i] < s) i++; const [ax, ay] = W.Q[i - 1], [bx, by] = W.Q[i], l = W.L[i] - W.L[i - 1] || 1, k = Math.min(1, (s - W.L[i - 1])/l); return [ax + (bx - ax)*k, ay + (by - ay)*k, (bx - ax)/l, (by - ay)/l, s, sp]; }
+/* the way a horse faces for a heading over the ground, held a little so it never flickers between two */
+const dirOf = (hx, hy, was) => { const ax = Math.abs(hx), ay = Math.abs(hy); if (was != null && Math.abs(ax - ay) < .18) return was; return ax > ay ? hx > 0 ? 0 : 2 : hy > 0 ? 1 : 3; };
+
+/* those of the raiders who stand in a horse's way as its rider comes among them: thrown aside, down, and up again to where the
+   raid has them all along. Drawn only; the great and their captains keep their feet */
+const FLUNG = new WeakMap();
+function throwBy(R, M){ const T = RIDEIN.throw, h = M.run, [x, y, a] = h.off, d = R.d, c = Math.cos(a), s = Math.sin(a), F = FLUNG.get(R) || new Map(); FLUNG.set(R, F); const L = [];
+  for (const f of R.foes) if (f.alive && !F.has(f) && (f.big || 1) < 1.3 && !f.wb && !f.boss && !f.lt && !f.master && !f.great){ const dx = f.x - x, dy = f.y - y, on = dx*c + dy*s, ac = -dx*s + dy*c; if (on > -.9 && on < T.ahead && Math.abs(ac) < T.wide) L.push([on, ac, f]); }
+  L.sort((p, q) => p[0] - q[0]); for (const [on, ac, f] of L.slice(0, T.n)){ const sd = Math.abs(ac) > .6 ? ac : F.size & 1 ? 1 : -1, by = T.by*(1.15 - Math.max(0, on)*.09); let k = 1, X = (c*.3 - s*.95*Math.sign(sd))*by, Y = (s*.3 + c*.95*Math.sign(sd))*by; const op = (x, y) => { const i = Math.floor(y)*d.W + Math.floor(x); return d.tiles[i] === 1 && !d.block[i]; }, ok = q => { const x = f.x + X*q, y = f.y + Y*q; return op(f.x + X*q*.5, f.y + Y*q*.5) && op(x - .8, y) && op(x + .8, y) && op(x, y - .8) && op(x, y + .8); };      /* (never onto a wall or into a hedge) */ if (!ok(1)){ if (ok(-1)) k = -1; else k = ok(.6) ? .6 : ok(-.6) ? -.6 : ok(.3) ? .3 : 0; } F.set(f, {t: h.offT + Math.max(0, on)/RIDEIN.horse, x: X*k, y: Y*k}); } }
+function flungNow(R, t){ const F = FLUNG.get(R), T = RIDEIN.throw; if (F) for (const [f, q] of F){ const u = t - q.t, end = T.fly + T.lie + T.up; f.flung = null; if (u < 0 || u > end || !f.alive) continue; const k = u < T.fly ? 1 - (1 - u/T.fly)**2 : u < T.fly + T.lie ? 1 : 1 - soft((u - T.fly - T.lie)/T.up), z = u < T.fly ? Math.sin(Math.PI*u/T.fly)*T.hop : 0; f.flung = {x: q.x*k - z, y: q.y*k - z, down: u > .1 && u < T.fly + T.lie}; } }
+const soft = u => { u = Math.max(0, Math.min(1, u)); return u*u*(3 - 2*u); };
+
 /* what of them is to be drawn now: things on the ground in their place among everybody (run.stage), and their light. clock:
-   the realm's, for the dark */
-export function ridersSeen(R, t, clock, look){ const W = R.raid && R.raid.dawn; if (!W || !W.t || !look) return null; const d = R.d, A = partiesOf(R), stage = [], lights = [], night = dark(clock), [bx, by] = beaconAt(d), k = Math.min(1, (t - W.t)/2.2);
+   the realm's, for the dark; L the light that comes with them; wet: rain or snow underfoot */
+export function ridersSeen(R, t, clock, look, L, wet){ const W = R.raid && R.raid.dawn; if (!W || !W.t || !look) return null; const d = R.d, A = partiesOf(R), stage = [], lights = [], long = [], night = dark(clock), [bx, by] = beaconAt(d), k = Math.min(1, (t - W.t)/2.2), al = R.part || 0;
   stage.push({x: bx, y: by, draw: (g, X, Y, now) => basket(g, X, Y, now, k)}); lights.push({x: bx, y: by, z: 46, r: 120*k, c: '255,150,70', a: night ? .8 : .35, flick: 2});
   for (const P of A){ const {q, p} = P; if (!q.at) continue; const v = p.mounted ? RIDEIN.horse : RIDEIN.foot, D = (q.at - t)*v; if (D > RIDEIN.far) continue;
-    if (!P.asked && p.mounted){ P.asked = true; want = (want || []).slice(-40); for (const M of P.men) for (const f of [0, 1, 2, 3, 4]) want.push([f | M.coat << 3, 3]); for (const M of P.men) want.push([4 | M.coat << 3, waitDir(M.wait[2])]); }
-    for (const M of P.men){
-      if (D > 0){ const [x, y] = onRoad(d, M, D); if (!look(x, y)) continue; const fr = stepOf(M, D);
-        stage.push({x, y, draw: (g, X, Y, now, H) => { dust(g, H.S, d, M, D, v, now); if (p.mounted){ horse(g, X, Y, M, 3, {frame: fr, rider: true, low: p.kind === 'person', now: D < 14}); if (p.kind === 'guild' && M.i === 0) standard(g, X, Y, p, now, true); } else runner(g, X, Y, M, D, now, night); }});
+    if (!P.asked && p.mounted){ P.asked = true; want = (want || []).slice(-40); for (const dir of [3, 0, 1, 2]) for (const M of P.men) for (const f of dir === 3 ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]) want.push([f | M.coat << 3, dir]); for (const M of P.men) want.push([4 | M.coat << 3, waitDir(M.wait[2])]); }
+    for (const M of P.men){ const h = M.run || (M.run = R.heroes.find(q => q.rider === p.key && q.name === M.h.name) || null);
+      if (D > 0 && !(h && h.saddle)){ const [x, y] = onRoad(d, M, D); if (!look(x, y)) continue; const fr = stepOf(M, D), at = b => onRoad(d, M, D + b); if (p.mounted) long.push([x, y, 'horse']); else long.push([x, y]);
+        stage.push({x, y, draw: (g, X, Y, now, H) => { if (p.mounted || M.i % 3 === 0) dust(g, H.S, at, M, v, now, wet); if (p.mounted){ horse(g, X, Y, M, 3, {frame: fr, rider: true, low: p.kind === 'person', now: D < 14}); breathOut(g, X + 25, Y - 36, true, now*.001, M.sway, L); if (p.kind === 'guild') M.i === 0 ? standard(g, X, Y, p, now, true) : isFront(M.h) && lance(g, X, Y, true, 0, 16, -8, p.cols, now, M.i); } else runner(g, X, Y, M, D, now, night); }});
         if (night && (M.torch || p.kind === 'person')) lights.push({x, y, z: 24, r: 62, c: '255,170,90', a: .6, flick: 1}); continue; }
-      const u = -D/v;      // seconds since they came
-      if (p.mounted){ const [hx, hy, side] = M.wait, l = Math.hypot(hx - M.x, hy - M.y), w = Math.max(0, u - RIDEIN.down)*RIDEIN.lead, s = Math.min(1, w/l), x = M.x + (hx - M.x)*s, y = M.y + (hy - M.y)*s; if (!look(x, y)) continue; const going = s > 0 && s < 1;
-        stage.push({x, y, dk: -.01, draw: (g, X, Y, now) => horse(g, X, Y, M, going ? side > 0 ? 0 : 2 : waitDir(side), {still: !going, frame: Math.floor(w/.5) & 3, breath: (now*.001 + M.sway) % 3.4 < 1.5 ? 1 : 0, now: true})}); }
+      if (!h) continue;
+      if (p.mounted && h.saddle && !h.downed){ const x = h.px + (h.x - h.px)*al, y = h.py + (h.y - h.py)*al, a = h.hd ?? -Math.PI/2, c = Math.cos(a), s = Math.sin(a); if (!look(x, y)) continue; const dir = M.dir = dirOf(c, s, M.dir), gone = (t - h.inT)*v, fr = stepOf(M, 400 - gone), right = dir === 0 || dir === 3; let near = 1e9; for (const f of R.foes) if (f.alive) near = Math.min(near, Math.hypot(f.x - x, f.y - y)); const low = Math.max(0, Math.min(1, (RIDEIN.lance[0] - near)/(RIDEIN.lance[0] - RIDEIN.lance[1]))); long.push([x, y, 'horse']);
+        stage.push({x, y, draw: (g, X, Y, now, H) => { dust(g, H.S, b => [x - c*b, y - s*b], M, v, now, wet); horse(g, X, Y, M, dir, {frame: fr, rider: true, low: low > .5 || p.kind === 'person', now: true}); breathOut(g, X + (right ? 25 : -25), Y - 36, right, now*.001, M.sway, L); if (p.kind === 'guild') M.i === 0 ? standard(g, X, Y, p, now, right) : isFront(M.h) && lance(g, X, Y, right, low, (c - s)*16, (c + s)*8, p.cols, now, M.i); }}); continue; }
+      const u = t - (h.offT != null ? h.offT : q.at);
+      if (p.mounted && h.off){ if (!M.hit && u < .5){ M.hit = true; throwBy(R, M); } if (u < 1.1 && look(h.off[0], h.off[1])) stage.push({x: h.off[0], y: h.off[1], dk: .6, draw: (g, X, Y) => burst(g, X, Y, u, wet, M.sway, L && L.a ? '#e0c49a' : '#c8b48c')});
+        const [x, y, hx, hy, s, sp] = looseAt(looseWay(R, M), u); if (!look(x, y)) continue; const go = sp > 0, dir = go ? M.dir = dirOf(hx, hy, M.dir) : waitDir(M.wait[2]), right = dir === 0 || dir === 3; long.push([x, y, 'horse']);
+        stage.push({x, y, dk: -.01, draw: (g, X, Y, now, H) => { if (sp > 4) dust(g, H.S, b => [x - hx*b, y - hy*b], M, sp, now, wet); horse(g, X, Y, M, dir, {still: !go, frame: sp > 4 ? Math.floor(s/RIDEIN.stride + M.i) & 3 : Math.floor(s/.5) & 3, breath: (now*.001 + M.sway) % 3.4 < 1.5 ? 1 : 0, now: true}); if (u < 90) breathOut(g, X + (right ? 25 : -25), Y - 36, right, now*.0006, M.sway, L); }}); }
       else if (M.torch && night){ const x = M.x + M.side*2.2, y = M.y + 1.6 + M.back; if (!look(x, y)) continue; const f = Math.max(.35, 1 - u/150); stage.push({x, y, draw: (g, X, Y, now) => { g.fillStyle = '#4a3220'; g.fillRect(Math.round(X) - 1, Math.round(Y) - 2, 9, 2); flame(g, X, Y - 2, 5*f, now, M.sway); }}); lights.push({x, y, z: 4, r: 48*f, c: '255,150,70', a: .5, flick: 1}); } } }      /* (their torches thrown down by the road as they reach the fight, still burning) */
-  warm(); return {stage, lights}; }
+  flungNow(R, t); warm(); return {stage, lights, long}; }
 /* one of a town's people at a run: the game's own figure, its feet by the ground covered */
 function runner(g, X, Y, M, D, now, night){ const h = M.h, L = M.layers || (M.layers = heroLayers(h)); h.px = h.x; h.py = h.y; h.anim.walk = (400 - D)*.85; const c = contactBlob(7, 3, .55); if (c && c.cv) g.drawImage(c.cv, Math.round(X) - (c.cv.width >> 1), Math.round(Y) - (c.cv.height >> 1));
   rigDraw(g, h, L, Math.round(X), Math.round(Y), 1, 1, now, {moving: true, back: true, wx: M.x, wy: 400 - D, run: true}); if (night && M.torch){ g.fillStyle = '#4a3220'; g.fillRect(Math.round(X) + 7, Math.round(Y) - 27, 1, 9); flame(g, X + 7, Y - 27, 5, now, M.sway); } }
 
-/* swinging down: for a moment after they come they are still on their way to the ground (drawn only: nothing in the sim reads lift) */
-export function dismount(R, t){ for (const h of R.heroes || []) if (h.riding && h.inT != null){ const u = t - h.inT; if (u < RIDEIN.down) h.lift = Math.round(20*(1 - u/RIDEIN.down)**2); else if (h.lift) h.lift = 0; } }
+/* jumping down: for a moment after they leave the saddle they are still on their way to the ground (drawn only: nothing in the sim reads lift) */
+export function dismount(R, t){ for (const h of R.heroes || []) if (h.riding && h.offT != null){ const u = t - h.offT; if (u < RIDEIN.down) h.lift = Math.round(24*(1 - (u/RIDEIN.down)**2)); else if (h.lift) h.lift = 0; } }
 /* where everybody looks just after the horn, or null */
 export const headsTo = (R, t) => { const W = R.raid && R.raid.dawn; return W && W.on && t - W.on < RIDEIN.heads && !R.result ? R.d.raid.entry : null; };
-/* where the camera would go, or null: the fire catching and heads turning to the horn, the road as the first of them come up
-   it, then along with them as they run in, till the fight has them. Only when nobody is looking about by hand */
-export function roadLook(R, t){ const W = R.raid && R.raid.dawn; if (!W || !W.t || R.result) return null; const [ex, ey] = R.d.raid.entry; if (t < W.t + RIDEIN.fire) return [ex, ey - 3]; if (!W.parties.length) return W.said && t < W.t + RIDEIN.nobody ? [ex, ey + 2.5] : null; for (let i = W.parties.length - 1; i > 0; i--){ const a = W.parties[i].at; if (a && t > a - RIDEIN.next[0]){ if (t < a + RIDEIN.next[1]) { const E = wayIn(R.d, W.parties[i].p); return [E[0], E[1] + 2.5]; } break; } }      /* (each party after the first gets a look of its own as it comes) */
-  const q = W.parties[0]; if (!q || !q.at || t < q.at - RIDEIN.look) return null; if (t < q.at + RIDEIN.hold) return [ex, ey + 2.5];
-  if (t > q.at + RIDEIN.along) return null; const P = R.heroes.filter(h => h.riding && !h.downed && h.inT != null && Math.abs(h.inT - q.at) < 2); if (!P.length) return null; const x = P.reduce((a, h) => a + h.x, 0)/P.length, y = P.reduce((a, h) => a + h.y, 0)/P.length;
-  return R.foes.some(f => f.alive && Math.hypot(f.x - x, f.y - y) < 6) ? null : [x, y]; }
+/* where the camera would go, or null: the fire catching; the fight as the horn sounds and heads turn; the road as the first of
+   them come up it with the light, then along with them over the grounds, and on the clash. Each party after the first gets a
+   look of its own as it comes. Only when nobody is looking about by hand */
+export function roadLook(R, t){ const W = R.raid && R.raid.dawn, C = RIDEIN; if (!W || !W.t || R.result) return null; const [ex, ey] = R.d.raid.entry; if (t < W.t + C.fire) return [ex, ey - 3]; if (!W.parties.length) return W.said && t < W.t + C.nobody ? [ex, ey + 2.5] : null;
+  for (let i = W.parties.length - 1; i >= 0; i--){ const q = W.parties[i], E = wayIn(R.d, q.p); if (!q.at || t < q.at - (i ? C.next[0] : C.look)) continue; if (t < q.at) return [E[0] + .5, E[1] + 6 - Math.max(0, t - q.at + 1)*3]; const H = R.heroes.filter(h => h.rider === q.p.key), on = H.filter(h => h.saddle && !h.downed), off = H.filter(h => h.off);
+    if (i && t > q.at + C.next[1]) return null; if (t > q.at + C.along) return null; const first = off.length ? Math.min(...off.map(h => h.offT)) : null; if (first != null){ if (t > first + C.clash) return null; const O = off.find(h => h.offT === first); return [O.off[0] - 1.6, O.off[1] - 6]; }      /* (looking a little past them, so the clash is clear of the fight's table) */
+    if (!on.length) return t < q.at + C.next[1] ? [E[0] + .5, E[1] + 2.5] : null; const x = on.reduce((a, h) => a + h.x + Math.cos(h.hd ?? -1.57)*C.lead, 0)/on.length, y = on.reduce((a, h) => a + h.y + Math.sin(h.hd ?? -1.57)*C.lead, 0)/on.length; return [x, y]; }
+  return null; }
 /* laid on whatever the raid is drawn as: the living hall's view, or a raid watched again (src/main.js). hv the view, R its run */
-export function ridersOn(hv, R, clock, look){ const W = R && R.raid && R.raid.dawn; hv.heads = null; if (!W || !W.t){ if (hv === R && R.stage) R.stage = R.stageLights = null; return hv; }
-  const Q = ridersSeen(R, R.t, clock, look); hv.stage = Q ? Q.stage : null; hv.stageLights = Q ? Q.lights : null; hv.heads = headsTo(R, R.t); dismount(R, R.t); return hv; }
+export function ridersOn(hv, R, clock, look){ const W = R && R.raid && R.raid.dawn; hv.heads = null; if (!W || !W.t){ if (hv === R && R.stage) R.stage = R.stageLights = R.stageGround = R.overlay = R.firstLight = null; return hv; }
+  const d = R.d, sky = hv.sky || {}, H = hourLight(((clock % 1800 + 1800) % 1800)/75, sky), came = W.parties.map(q => q.at).filter(Boolean), at = came.length ? Math.min(...came) : null, up = (R.cam || [0])[0] < d.raid.zoneX, door = W.door ?? (W.door = d.raid.stairsUp[1]), L = up ? lightAt(R.t, W.t, at, d.raid.entry[1], door, H) : null, wet = (sky.rain || 0) > .12 || (sky.storm || 0) > .12 || sky.precip === 'snow';
+  const Q = ridersSeen(R, R.t, clock, look, L, wet); hv.stage = Q ? Q.stage : null; hv.stageLights = Q ? Q.lights : null; hv.heads = headsTo(R, R.t); dismount(R, R.t); hv.stageGround = hv.overlay = hv.firstLight = null;
+  if (L && Q){ hv.ambient = shaded(hv.ambient, L); if (L.a > 0){ hv.firstLight = (g, S, w, h, now, cx) => layFirst(g, S, L, d.raid.entry[0], now);
+      hv.stageGround = [(g, now, HP) => { for (const [x, y, k] of Q.long) longShadow(g, HP.S, L, x, y, k); const al = R.part || 0; for (const e of hv.heroes.concat(hv.foes)) if (!e.saddle && !e.downed && !e.asleep && !e.hidden && !e.away && !e.seated && !e.animal && e.alive !== false && e.x != null){ const x = e.px != null ? e.px + (e.x - e.px)*al : e.x, y = e.py != null ? e.py + (e.y - e.py)*al : e.y; if (look(x, y) && openAt(d, x, y)) longShadow(g, HP.S, L, x, y); } }];
+      hv.overlay = (g, S, now, w, h) => mistOver(g, S, L, y => laneMid(d, y), d.raid.entry[1], door, now, w, h); } }
+  return hv; }
+/* out under the sky, not in a room */
+const openAt = (d, x, y) => { const c = Math.floor(x), r = Math.floor(y); if (!d._in){ d._in = new Uint8Array(d.W*d.H); for (const b of d.rooms || []) if (b.w && b.h && b.id !== 'gate') for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) d._in[j*d.W + i] = 1; } return !d._in[r*d.W + c]; };

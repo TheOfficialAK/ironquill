@@ -1716,6 +1716,7 @@ export class WorldView {
       let x0 = lerp(e, 'x'), y0 = lerp(e, 'y'), kx, ky; const inBed = bedOf(e), onSeat = !inBed && satOn(e);
       const VB = !foe && e.downed ? borneOf(run, e) : null; if (VB && VB.view){ x0 = lerp(VB.by, 'x') + .05; y0 = lerp(VB.by, 'y') + .05; }      // (carried out: over a friend's shoulders, iq-m5-289)
       { const DS = this.dashes && this.dashes[e.id]; if (DS){ const u = (performance.now() - DS.t0)/DS.life; if (u >= 1 || !(e.alive || e.hp > 0)) delete this.dashes[e.id]; else { const [ax, ay] = alongWay(DS.pts, DS.len*u*u*(3 - 2*u)); x0 += ax - DS.ex; y0 += ay - DS.ey; if (DS.hop){ const lift = Math.sin(Math.PI*u)*.35; x0 -= lift; y0 -= lift; } } } }      /* (a hop back rises off the ground and lands) */      /* (a charge: drawn behind where the sim put them, catching up at a sprint) */ if (HM && !e.art){ [x0, y0] = posOf(e, x0, y0); kx = x0; ky = y0; if (!e.animal){ const ln = leanOf(e, now); x0 += ln[0]; y0 += ln[1]; } } else { kx = x0; ky = y0; }      // (kx, ky: where they stand, for their depth; the lean is drawn only, iq-m5-161)      // (leant in to the furniture they use, iq-m5-155)      // (in a town, the hall or camp: a hair's nudge never shows, view/steady.js)
+      if (e.flung){ x0 += e.flung.x; y0 += e.flung.y; }      /* (thrown by a horse going through them: view/riderroad.js) */
       if (foe && (e.wb === 'phoenix' || e.wb === 'flame')){ const lf = phxLift(e); if (lf){ x0 -= lf; y0 -= lf; } }      // the phoenix climbing into the sky for its dive, then falling on its mark (iq-m5-353)
       if (inBed){ x0 = kx = inBed.cx; y0 = ky = inBed.cy; }      // (asleep in a bed: where the bed is, whatever spot the sleeper's own body stands on, iq-m5-285)
       else if (onSeat){ x0 = kx = onSeat.sx; y0 = ky = onSeat.sy; }      // (sat: on the seat's own sitting spot, never a step off it, iq-m5-285)
@@ -1767,7 +1768,9 @@ export class WorldView {
           const kit = TRV && !foe && wearsKit(e, TRV, run); if (kit){ flushB(); packUnder(g, e, bx, by, fc, sc); }      // (from the front, the pack behind the body)
           const UZ = !foe && !moving && this.usesBy && this.usesBy.get(e.id), UP = UZ && run.t - UZ.t >= 0 && run.t - UZ.t < USE_FX.pose ? USE_POSE[UZ.k] : null;      /* (the pose of a thing just used, iq-m5-333) */
           if (e.mirror) flushB(); if (e.mirror && !dead) g.globalAlpha *= .88 + Math.sin(now*3 + e.id)*.08;      /* (the Other Company, R10: shimmering) */
+          const FD = e.flung && e.flung.down && !e.downed; if (FD) e.downed = true;
           const RG = rigDraw(g, e, layers, bx, by, fc, e.mirror ? 1.1 : sp, moving ? now : poseNow(e, now), {blob: BLOB, moving: moving && !stoop, work: stoop ? 'rummage' : UP || (WP && WP.work) || (QP && QP.work) || (IFE && !moving && IFE.work) || (CP && !moving && CP.work) || (WN && !moving && WN.work) || undefined, dx: e.x - e.px, dy: e.y - e.py, wx: x0, wy: y0, fight: !!run.inFight, carrying: (run.qd && run.qd.carrier === e.id && run.qnpc && run.qnpc.downed) || (!foe && bearsNow(run, e))});
+          if (FD) e.downed = false;
           if (!RG) flushB();      // (not rigged after all: its contact shadow before the figure drawn the old way)
           if (kit && RG) packOver(g, e, bx, by, fc, sc, RG);
           if (RG && !foe && isCaptain(e)) captainOver(g, e, RG, fc, sc);      // a squad's captain: the sash and the plume (iq-m5-324a)
@@ -1810,7 +1813,7 @@ export class WorldView {
         if (!e.follower) this.unitTop(run, e, foe, dead, x, y, g, now);      /* (a camp follower never fights: no bar, view/grandcamp.js) */
       }, null, um);
     };
-    for (const h of run.heroes) if (!h.gone) unit(h, false);      /* (gone: Alastair, home to his bed, sim/run.js emGoing) */
+    for (const h of run.heroes) if (!h.gone && !h.saddle) unit(h, false);      /* (gone: Alastair, home to his bed, sim/run.js emGoing) */
     /* each hero's squire a step behind inside the dungeon too (iq-m5-298; view only: main.js sets run.squireOf) */
     if (grandHere(run)){ for (const f of campFollowers(run)) unit(f, false); }      /* a grand dungeon's camp followers, at the way in by day and the camp by night (view/grandcamp.js, the user, 1 Dec) */
     else if (run.d && run.squireOf && !run.raid && !run.home){ this.sqTrail = true; this.sqD = run.d; this.sqHold = !!run.inFight;
@@ -1908,7 +1911,7 @@ export class WorldView {
     // the soft light is laid in a smaller buffer (about 260 px across) and scaled up smoothly; the old light, full size
     const QQ = Q(), lq = soft ? Math.max(1, Math.round(W/260)) + QQ.lightStep : 1; let LL = L, lo = null;      /* (the battery saver a step coarser, view/quality.js, iq-m5-287) */
     if (lq > 1){ lo = L.__gpu ? (this.lightLoGL && this.lightLoGL.chip === L.chip ? this.lightLoGL : (this.lightLoGL = L.layer())) : this.lightLo || (this.lightLo = document.createElement('canvas'));      /* (GPU mode, WebGL stage 3: the small light buffer kept on the chip, so it is not sent there each frame) */ const lw = Math.ceil(W/lq), lh = Math.ceil(H/lq); if (lo.width !== lw || lo.height !== lh){ lo.width = lw; lo.height = lh; } LL = lo.getContext('2d'); LL.setTransform(1/lq, 0, 0, 1/lq, 0, 0); }
-    LL.globalCompositeOperation = 'source-over'; LL.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); LL.fillRect(0, 0, W, H);
+    LL.globalCompositeOperation = 'source-over'; LL.fillStyle = lift(run.ambient || 'rgb(74,68,88)'); LL.fillRect(0, 0, W, H); if (run.firstLight) run.firstLight(LL, S, W, H, now);      /* (the light that comes up the road with those who ride to a hall: view/dawnlight.js) */
     /* (under the open sky by day the light already stands near full: a lamp added to it filled red, then green, then blue, and a rainbow stood round every torch on snow; 'screen' fills only the room left in each, 456) */
     const SKYLIT = OPEN && !run.raid; LL.globalCompositeOperation = SKYLIT ? 'screen' : 'lighter';
     // the old light (LIGHTCAST.soft off): pools in warm bands; a flame's pool breathes with it

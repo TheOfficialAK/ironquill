@@ -28,7 +28,7 @@ export const EVENT_SOUND = {
   gleam: () => null,      /* (a bolt of light on the yard's dummy: heard as it was loosed) */
   mis: e => null,      /* (a mishap at the hall: a pot catching, a pail let go: seen, not heard) */
   puff: e => null,      /* (a pipe's smoke in the Quarter: too small to hear) */
-  beacon: e => ({k: 'spell', o: {el: 'fire', big: true}}), horn: e => ({k: 'horn'}), ridein: e => ({k: 'horn', o: {near: true}}),      /* (the hall's fire lit; a horn far down the road; their own as they come up it: sim/run.js dawnTick) */
+  beacon: e => ({k: 'spell', o: {el: 'fire', big: true}}), horn: e => ({k: 'horn'}), ridein: e => ({k: 'horn', o: {near: true}}), charge: e => ({k: 'thud', o: {big: true}}),      /* (the hall's fire lit; a horn far down the road; their own as they come up it, and as they go through the raiders: sim/run.js dawnTick) */
   floor: e => ({k: 'door'}),
   dash: e => e.sk === 'g_step' ? {k: 'spell', o: {el: 'shadow'}} : e.sk === 'drag' ? {k: 'step', o: {ground: 'dirt'}} : {k: 'step', o: {ground: 'stone'}},      /* (a charge, a hop or a drag: feet on the floor; the shadowstep a breath of shadow, iq-m5-288) */
 };

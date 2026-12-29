@@ -4678,7 +4678,7 @@ export const RESERVE = {thin: .5, party: 5, near: 7, run: 1.7};      // the shar
    party at its own time. They are never part of the line (lineOf), so nothing is ever made stronger because they came, and
    until they are here they are nowhere in the fight. Nobody owes the hall anything: the fire burns, and the road stays empty */
 export const DAWN = {thin: .35, weight: .7, from: 20, horn: 2.5, empty: 24, dead: 45, lost: 4,
-  gallop: 8, reach: 1.9, indoor: 2.6,      // across the hall's open ground in the saddle (tiles a second); how near a foe swings them down; how near a doorway does
+  gallop: 8, reach: 1.9, file: 2.3, indoor: 2.6,      // across the hall's open ground in the saddle (tiles a second); how near a foe swings them down; how near a doorway does
   stand: .7, out: 5, gap: 1.35, keep: 14};      // the share of a band that goes up to face a horn on its road, how far before the great hall's doors they stand and how close, and how long they wait past the last of the riders
 function dawnTick(run, heroes, raiders){ const R = run.raid, W = R.dawn, sum = L => L.reduce((a, h) => a + Math.max(0, h.hp), 0);
   if (!W.t){ if (run.t < DAWN.from || R.retreat || R.goneT || R.masterDown || !raiders.length || run.heroes.some(h => h.res)) return;
@@ -4690,7 +4690,7 @@ function dawnTick(run, heroes, raiders){ const R = run.raid, W = R.dawn, sum = L
   if (W.on && R.face && run.t > R.face.until && !run.heroes.some(h => h.rider && !h.downed && zoneOf(run, h) === 0)) faceDone(run);
   if (!W.on && run.t > W.t + DAWN.horn){ W.on = run.t; if (!R.mon) faceHorn(run, raiders); run.events.push({type: 'horn', x: run.d.raid.entry[0], y: run.d.raid.entry[1]}); logLine(run, 'A horn, far down the road.', 'gold'); }
   for (const q of W.parties) if (!q.in && run.t >= q.at && !R.goneT) dawnIn(run, q);
-  for (const h of run.heroes) if (h.rider){ if (h.downed){ h.downT = h.downT || run.t; } else h.downT = 0; } }
+  for (const h of run.heroes) if (h.rider){ if (h.downed){ h.downT = h.downT || run.t; if (h.saddle){ h.saddle = false; h.offT = run.t; h.off = [h.x, h.y, h.hd ?? -Math.PI/2]; } } else h.downT = 0; } }
 /* the raiders hear the horn too, and know what it means: whoever holds the great hall's doors holds their only way home. Most of
    the band goes up and stands across the open ground before them, its blades in front, facing the road; the rest stay at what
    they came for. Any band would (the same whoever raids); a horde has no way home on its mind. In the open they are met as
@@ -4711,15 +4711,16 @@ function doorsAt(d){ if (d._doors !== undefined) return d._doors; const P = d.ra
    a raider, at a doorway or nobody is left up here to ride at; then they are down and fight on foot like anybody. True while riding */
 function rideOn(run, h, raiders){ const R = run.raid, up = raiders.filter(f => zoneOf(run, f) === 0), G = CLASSES[h.cls], arm = classOf(h).range > 2.5 ? classOf(h).range*.8 : DAWN.reach; let tgt = null, td = 1e9; for (const f of up){ const q = dist(f, h); if (q < td){ td = q; tgt = f; } }
   const D = doorsAt(run.d), out = D ? (h.x - D[0])*D[2] + (h.y - D[1])*D[3] : hyp(h.x - run.d.raid.stairsUp[0], h.y - run.d.raid.stairsUp[1]);
-  if (out < DAWN.indoor || tgt && td < arm && los(run.d, h.x, h.y, tgt.x, tgt.y)){ h.saddle = false; h.offT = run.t; run.events.push({type: 'charge', id: h.id, foe: tgt && td < arm ? tgt.id : null, x: h.x, y: h.y}); return false; }
+  if (out < DAWN.indoor || tgt && td < arm && los(run.d, h.x, h.y, tgt.x, tgt.y)){ h.saddle = false; h.offT = run.t; h.off = [h.x, h.y, h.hd ?? -Math.PI/2]; run.events.push({type: 'charge', id: h.id, foe: tgt && td < arm ? tgt.id : null, x: h.x, y: h.y}); return false; }
   const at = tgt && (!D || (tgt.x - D[0])*D[2] + (tgt.y - D[1])*D[3] > 0) ? tgt : D ? {x: D[0] + D[2], y: D[1] + D[3]} : {x: run.d.raid.stairsUp[0] + .5, y: run.d.raid.stairsUp[1] + .5};
-  h.hd = Math.atan2(at.y - h.y, at.x - h.x); travel(run, h, at.x, at.y, DAWN.gallop, {near: .6}); return true; }
+  h.hd = Math.atan2(at.y - h.y, at.x - h.x); const s = tgt && td > 7 ? (h.file || 0)*.9 : 0;      // (knee to knee and not one behind the other, till they are nearly on them)
+  travel(run, h, at.x - Math.sin(h.hd)*s, at.y + Math.cos(h.hd)*s, DAWN.gallop, {near: .6}); return true; }
 /* a party is at the end of the road: from here they are in the fight like anybody */
 /* where a party comes onto the grounds: the hall's one road, or the way in it names (p.from) on a hall that has more (d.raid.ways) */
 export const wayIn = (d, p) => (p && p.from && d.raid.ways && d.raid.ways[p.from]) || d.raid.entry;
 function dawnIn(run, q, look){ const R = run.raid, d = run.d, [ex, ey] = wayIn(d, q.p), free = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c >= 0 && r >= 0 && c < d.W && r < d.H && d.tiles[r*d.W + c] === T.FLOOR && !d.block[r*d.W + c]; }; q.in = run.t;
-  q.p.heroes.forEach((p, i) => { const h = defenderOf(run, R.dawn.o, p); let x = ex + .5 + (i % 2 ? .9 : -.4), y = ey + .5 - Math.floor(i/2)*1.3; if (!free(x, y)){ x = ex + .5 + (i % 2)*.5; y = ey + .5; } if (!free(x, y)) y = ey - .5;
-    h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.post = 'home'; h.resp = run.t; h.ambush = true; h.fresh = true; h.rider = q.p.key; h.riding = h.saddle = !!q.p.mounted; h.inT = run.t; if (R.hh || R.mon) raidSkills(run, h); if (h.fk && !look) run.formOn = true; run.heroes.push(h); });
+  q.p.heroes.forEach((p, i) => { const h = defenderOf(run, R.dawn.o, p); let x = ex + .5 + (i % 2 ? 1 : -.6), y = ey + .5 - Math.floor(i/2)*(q.p.mounted ? DAWN.file : 1.3); if (!free(x, y)){ x = ex + .5 + (i % 2)*.5; y = ey + .5; } if (!free(x, y)) y = ey - .5;
+    h.x = h.px = x; h.y = h.py = y; h.home = [x, y]; h.post = 'home'; h.resp = run.t; h.ambush = true; h.fresh = true; h.rider = q.p.key; h.riding = h.saddle = !!q.p.mounted; h.file = q.p.heroes.length > 1 ? i % 2 ? 1 : -1 : 0; h.inT = run.t; if (R.hh || R.mon) raidSkills(run, h); if (h.fk && !look) run.formOn = true; run.heroes.push(h); });
   if (look) return; if (R.alarm == null) R.alarm = run.t; const n = q.p.heroes.length, who = q.p.kind === 'guild' ? `${The(q.p.name)}, ${n} strong${q.p.captain ? ` under ${q.p.captain}` : ''},` : q.p.kind === 'town' ? `${n} from ${q.p.name}` : q.p.name;
   run.events.push({type: 'ridein', key: q.p.key, x: ex, y: ey}); logLine(run, `${who} ${n > 1 ? 'come' : 'comes'} up the road ${q.p.mounted ? 'at a gallop' : 'at a run'}: ${DAWN_WHY[q.p.why] || DAWN_WHY.held}`, 'gold'); }
 /* how a party looks, for the view to draw it on the road before the raid has it (view/riderroad.js): its people made exactly as

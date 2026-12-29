@@ -534,12 +534,12 @@ const raidCam = {free: null, follow: null, at: null, glide: false};
    once it passes, glides to them, eased, and holds again when there. A move between the hall and the vault level below is
    a cut. View only: the raid itself (sim) never reads it */
 const RAID_CATCH = {gap: 100, ms: 24};      // a raid more than gap steps behind caught up ms a frame behind the cover (raidView)
-const RAID_HOLD = {mx: 72, my: 48, ease: 2.6, near: 4};      // the margin in world pixels across and down, the glide's pace a second, where it stops
-function raidHold(t, dt, zx, cut){ const c = raidCam.at;
-  if (!c || (c[0] >= zx) !== (t[0] >= zx)){ if (cut) hallView.cam = null; raidCam.at = t.slice(); raidCam.glide = false; return t.slice(); }
+const RAID_HOLD = {mx: 72, my: 48, ease: 2.6, near: 4, ride: 9};      // the margin in world pixels across and down, the glide's pace a second, where it stops, its pace beside riders at the gallop
+function raidHold(t, dt, zx, cut, with_){ const c = raidCam.at;
+  if (!c || (c[0] >= zx) !== (t[0] >= zx) || cut && Math.hypot(c[0] - t[0], c[1] - t[1]) > 14){ if (cut) hallView.cam = null; raidCam.at = t.slice(); raidCam.glide = false; return t.slice(); }
   const dc = t[0] - c[0], dr = t[1] - c[1], sx = (dc - dr)*16, sy = (dc + dr)*8;      // (the iso step: a cell is 32 across and 16 down, as panRaid)
   if (!raidCam.glide && (Math.abs(sx) > RAID_HOLD.mx || Math.abs(sy) > RAID_HOLD.my)) raidCam.glide = true;
-  if (raidCam.glide){ const k = 1 - Math.exp(-Math.max(0, dt)*RAID_HOLD.ease); c[0] += dc*k; c[1] += dr*k; if (Math.hypot(sx, sy)*(1 - k) < RAID_HOLD.near) raidCam.glide = false; }
+  if (raidCam.glide || with_){ const k = 1 - Math.exp(-Math.max(0, dt)*(with_ ? RAID_HOLD.ride : RAID_HOLD.ease)); c[0] += dc*k; c[1] += dr*k; if (Math.hypot(sx, sy)*(1 - k) < RAID_HOLD.near) raidCam.glide = false; }
   return c.slice(); }
 function panRaid(sx, sy){ if (!raidRun) return; const d = raidRun.d, c = raidCam.free || (raidRun.cam || [d.W/2, d.H/2]).slice(), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
   raidCam.follow = null; raidCam.free = [Math.max(2, Math.min(d.W - 2, c[0] - dX)), Math.max(2, Math.min(d.H - 2, c[1] - dY))]; if (raidRun) raidRun.cam = raidCam.free.slice(); }
@@ -592,7 +592,7 @@ function raidView(dt = 0){
   const zx = raidRun.d.raid.zoneX, all = raidRun.foes.filter(f => f.alive).length ? raidRun.foes.filter(f => f.alive) : raidRun.heroes.filter(h => !h.downed).length ? raidRun.heroes.filter(h => !h.downed) : raidRun.heroes;
   const below = all.filter(e => e.x >= zx), pool = below.length * 2 >= all.length && below.length ? below : all.filter(e => e.x < zx);
   const RL = !raidRun.raid.away && roadLook(raidRun, raidRun.t);      // (the first of those riding to the hall coming up the road, view/riderroad.js)
-  raidRun.cam = raidHold(RL || (pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice()), dt, zx, RL || raidCam.road); raidCam.road = !!RL;      // (to the road and back is a true cut, never a sweep over the whole grounds)
+  raidRun.cam = raidHold(RL || (pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice()), dt, zx, !!RL !== !!raidCam.road, RL); if (RL) hallView.cam = null; raidCam.road = !!RL;      // (to the road and back is a true cut, never a sweep over the whole grounds)
   // never locked to anyone (the user, 11 Nov): a drag looks around freely, a tap on someone follows them (iq-m5-203)
   if (raidCam.follow != null){ const u = raidRun.heroes.concat(raidRun.foes).find(e => e.id === raidCam.follow); if (u && (u.alive !== false || u.hero)) raidCam.free = [u.x, u.y]; else raidCam.follow = null; }
   if (raidCam.free) raidRun.cam = raidCam.free.slice();

@@ -16,6 +16,10 @@ export async function data(broken){
   is('an ordinary foe falls', B.bigSee(B.newBig(), R(four(), [dead(), F(8)], die(9))), null);
   is('the last foe falls to four', B.bigSee(B.newBig(), R(four(), [dead()], die(9))), null);
   is('the last foe falls to the last one standing', B.bigSee(B.newBig(), R([H(1, 9), H(2, 0, {downed: true}), H(3, 0, {downed: true})], [dead()], die(9))), 'last');
+  /* riders to a hall about to fall: the horn, the first up the road, as they go through the raiders; once a raid, the last */
+  { const S = B.newBig(), rider = H(5, 90, {rider: 'g:1', saddle: true}), run = R([H(1, 40), rider], [F(8, {face: 1})], [{type: 'horn'}], {raid: {waves: []}}), over = () => { for (let i = 0; i < 300; i++) B.bigTick(S, .05, true, false); };
+    is('a horn on the road', B.bigSee(S, run), 'horn'); if (!(B.bigK(S) > BIG.k)) bad('a horn on the road', 'as slow as a killing blow'); over(); run.events = [{type: 'ridein', key: 'g:1'}]; is('the first of them up the road', B.bigSee(S, run), 'ride'); if (B.bigLean(S) && B.bigLean(S).x !== rider.x) bad('up the road', 'the view is not with the riders');
+    run.events = [{type: 'charge', id: 5, x: 6, y: 6}]; is('the charge lands', B.bigSee(S, run), 'charge'); over(); is('the next of them jumping down', B.bigSee(S, run), null); }
   const twice = (a, b, foes, S = B.newBig()) => { const run = R([a], foes); B.bigSee(S, run); run.heroes = [b]; return B.bigSee(S, run); };
   is('healed at the last', twice(H(1, 6), H(1, 40), [F(8)]), 'saved');
   { const S = B.newBig(), run = R([H(1, 6)], [F(8)], [], {tick: 10}); B.bigSee(S, run); run.heroes = [H(1, 60)]; run.tick = 900; is('healed while another screen was up', B.bigSee(S, run), null); }
