@@ -11,6 +11,7 @@ import { faced } from '../world/catalogue.js';
 import { kickShake } from './stature.js';
 import { WEIGHT } from './weight.js';
 import { art, artReady, artSteps } from './propart.js';
+import { markLook, dressArt, partCols, momentFx, waitOf } from './scarmarks.js';
 
 export const ROOMSCARS = {fall: .85, budget: 3};
 /* who mends in which manner (view/more/dun.js dx_stump); the cold places in ice whoever lives there */
@@ -27,11 +28,11 @@ export function scarPlan(run){ const d = run && run.d; if (!d || !scarRun(run)) 
   const mark = (x, y, look) => { for (let k = 0; k < 9; k++){ const c = x + k % 3 - 1, r = y + Math.floor(k/3) - 1; if (r < 0 || c < 0 || c >= d.W || r >= d.H || d.tiles[r*d.W + c] !== T.FLOOR) continue; P.decals.push({type: 'g_scar', c, r, v: k + 9*look}); } };
   for (const s of L.list){ P.cells.set(s.y*d.W + s.x, s);
     if (s.k === 'great') mark(s.x, s.y, s.st > 1 ? 7 : 6);
-    else if (s.k === 'crack') mark(s.x, s.y, s.st);
-    else if (s.k === 'burn') mark(s.x, s.y, s.st ? 4 : 3);
-    else if (s.k === 'col' && !s.st){ mark(s.x, s.y, 0); if (s.n > 1) mark(s.x + s.dx*s.n, s.y + s.dy*s.n, 5); }      /* (the slabs it broke, and the chips where its head came down) */
-    else if (s.k === 'wall' && !s.st){ const [x, y] = s.f ? [s.x + 1, s.y] : [s.x, s.y + 1]; mark(x + (s.f ? 1 : 0), y + (s.f ? 0 : 1), 5); }
-    else if (s.st === 0) mark(s.x + (s.k === 'wall' && s.f ? 1 : 0), s.y + (s.k === 'wall' && !s.f ? 1 : 0), 5); }
+    else if (s.k === 'crack') mark(s.x, s.y, s.m ? markLook(s.m, s.st, s.a) : s.st);
+    else if (s.k === 'burn') mark(s.x, s.y, markLook(s.m || 1, s.st, s.a));
+    else if (s.k === 'col' && !s.st){ mark(s.x, s.y, s.m ? markLook(s.m, 0, s.a) : 0); if (s.n > 1) mark(s.x + s.dx*s.n, s.y + s.dy*s.n, 5); }      /* (the slabs it broke, and the chips where its head came down) */
+    else if (s.k === 'wall' && !s.st){ const [x, y] = s.f ? [s.x + 1, s.y] : [s.x, s.y + 1]; mark(x + (s.f ? 1 : 0), y + (s.f ? 0 : 1), s.m ? markLook(s.m, 0, s.a) : 5); }
+    else if (s.st === 0) mark(s.x + (s.k === 'wall' && s.f ? 1 : 0), s.y + (s.k === 'wall' && !s.f ? 1 : 0), s.m ? markLook(s.m, 0, s.a) : 5); }
   return P; }
 /* the marks on one piece of the ground, as a number: a chunk is painted again only when its own changes */
 export function scarKey(run, c0, r0, CH){ const P = scarPlan(run); if (!P.decals.length) return 0; const k = c0 + r0*4096; let v = P.chunks.get(k); if (v == null){ v = 0; for (const q of P.decals) if (q.c >= c0 && q.c < c0 + CH && q.r >= r0 && q.r < r0 + CH) v++; P.chunks.set(k, v); } return v; }
@@ -44,6 +45,8 @@ const PAINTING = new Map();
 /* the picture for a scar at a stage, painted a slice a frame; null until it is done (what stood there stays up meanwhile) */
 function pic(type, v, cond, t0){ if (artReady(type, v, cond)) return art(type, v, cond); const k = type + ':' + v + ':' + (cond || ''); let it = PAINTING.get(k); if (!it) PAINTING.set(k, it = artSteps(type, v, cond));
   while (performance.now() - t0 < ROOMSCARS.budget) if (it.next().done){ PAINTING.delete(k); break; } return artReady(type, v, cond) ? art(type, v, cond) : null; }
+/* and gone over by the skill that broke it, while it lies as it fell (view/scarmarks.js) */
+const picOf = (s, ...o) => { const A = pic(...o); return A && s.m > 1 && !s.st ? dressArt(A, s.m, s.a) : A; };
 const FORM = {f_table: 0, f_stool: 0, f_desk: 0, f_lectern: 0, f_bookcase_l: 2, f_bookcase_r: 2, f_cage: 4, f_rack_rust: 4};      /* (what is drawn flat, and which wreck it makes: dx_smashed, view/more/dun.js) */
 /* still on its way down (the drums are painted meanwhile, and lie there once it is) */
 const falling = (run, fx, s) => s.t != null && (!FELL.has(s) && run.t - s.t < 2 || !!fx && fx.some(f => f.k === 'topple' && f.sx === s.x && f.sy === s.y && f.t < f.life*.9));
@@ -53,13 +56,13 @@ export const scarBare = (run, c, r) => scarPlan(run).list.some(s => s.k === 'wal
 /* the floor's standing pieces (B, main.js) with the broken ones as they now are, and what leans on a cracked wall. A column
    coming down is seen to fall (fx 'topple'): the shaft tips the way the blow drove it, the stump standing under it */
 export function scarBuildings(run, B, fx){ const P = scarPlan(run); if (!P.list.length) return B; const d = run.d, t0 = performance.now(), vis = run.explored, put = [], add = [], D3 = d._d3 || [];
-  for (const s of P.list){ if (s.k === 'great' || s.k === 'crack' || s.st > 1 && s.k !== 'col' && s.k !== 'wall') continue;      /* (furniture made new since; only the floor remembers) */
-    if (s.k === 'wall'){ for (let k = 0; k < (s.st ? 1 : 2); k++){ const x = s.x + (s.f ? 1 : k), y = s.y + (s.f ? -k : 1); if (vis && !vis[y*d.W + x]) continue; const A = pic('dx_shore', faced(5*(s.st > 1 ? 2 + P.mn : s.st) + (s.st ? 0 : k), s.f ? 1 : 0), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); } continue; }
-    if (s.k === 'col' && !s.st && s.n > 1 && !falling(run, fx, s)) for (let k = 1; k <= s.n; k++){ const x = s.x + s.dx*k, y = s.y + s.dy*k; if (vis && !vis[y*d.W + x]) continue; const q = D3.find(q => { const c = cellOf(q); return c[0] === s.x && c[1] === s.y; }), A = q && pic('dx_drum', faced(matOf(q) + 5*(k === s.n ? 2 : k - 1), s.dx > 0 ? 0 : s.dy < 0 ? 1 : s.dx < 0 ? 2 : 3), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); }
+  for (const s of P.list){ if (s.t != null && run.t - s.t < waitOf(s)) continue;      /* (a cast lands a moment after it is loosed) */ if (s.k === 'great' || s.k === 'crack' || s.st > 1 && s.k !== 'col' && s.k !== 'wall') continue;      /* (furniture made new since; only the floor remembers) */
+    if (s.k === 'wall'){ for (let k = 0; k < (s.st ? 1 : 2); k++){ const x = s.x + (s.f ? 1 : k), y = s.y + (s.f ? -k : 1); if (vis && !vis[y*d.W + x]) continue; const A = picOf(s, 'dx_shore', faced(5*(s.st > 1 ? 2 + P.mn : s.st) + (s.st ? 0 : k), s.f ? 1 : 0), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); } continue; }
+    if (s.k === 'col' && !s.st && s.n > 1 && !falling(run, fx, s)) for (let k = 1; k <= s.n; k++){ const x = s.x + s.dx*k, y = s.y + s.dy*k; if (vis && !vis[y*d.W + x]) continue; const q = D3.find(q => { const c = cellOf(q); return c[0] === s.x && c[1] === s.y; }), A = q && picOf(s, 'dx_drum', faced(matOf(q) + 5*(k === s.n ? 2 : k - 1), s.dx > 0 ? 0 : s.dy < 0 ? 1 : s.dx < 0 ? 2 : 3), null, t0); if (A) add.push({x, y, B: A, a: 1, birds: 0}); }
     if (vis && !vis[s.y*d.W + s.x]) continue; const q = D3.find(q => { const c = cellOf(q); return c[0] === s.x && c[1] === s.y; });
-    if (!q && s.k !== 'col'){ const p = d.props.find(p => Math.floor(p.x) === s.x && Math.floor(p.y) === s.y && FORM[p.type] != null), A = p && pic('dx_smashed', faced(FORM[p.type] + (s.v & 1), s.v >> 1 & 3), s.k === 'burn' ? 'burned' : null, t0); if (A){ p.r3 = true; add.push({x: s.x, y: s.y, B: A, a: 1, birds: 0}); } continue; }      /* (one drawn flat till now: its wreck stands in for it) */
+    if (!q && s.k !== 'col'){ const p = d.props.find(p => Math.floor(p.x) === s.x && Math.floor(p.y) === s.y && FORM[p.type] != null), A = p && picOf(s, 'dx_smashed', faced(FORM[p.type] + (s.v & 1), s.v >> 1 & 3), s.k === 'burn' ? 'burned' : null, t0); if (A){ p.r3 = true; add.push({x: s.x, y: s.y, B: A, a: 1, birds: 0}); } continue; }      /* (one drawn flat till now: its wreck stands in for it) */
     if (!q) continue;
-    const A = s.k === 'col' ? pic('dx_stump', faced(matOf(q) + 5*(s.st > 1 ? 2 + P.mn : s.st), s.v & 3), null, t0) : pic(q.type, q.v, s.k === 'burn' ? 'burned' : 'ruined', t0); if (A) put.push([q, A, s]); }
+    const A = s.k === 'col' ? picOf(s, 'dx_stump', faced(matOf(q) + 5*(s.st > 1 ? 2 + P.mn : s.st), s.v & 3), null, t0) : picOf(s, q.type, q.v, s.k === 'burn' ? 'burned' : 'ruined', t0); if (A) put.push([q, A, s]); }
   if (B) for (const [q, A, s] of put){ const b = B.find(b => b.x === q.x && b.y === q.y); if (!b) continue; if (s.t != null && !FELL.has(s)){ FELL.add(s); if (s.k === 'col' && fx && run.t - s.t < 2) fx.push({k: 'topple', sx: s.x, sy: s.y, x: s.x + .5, y: s.y + .5, ang: Math.atan2(2*(s.dx - s.dy), -(s.dx + s.dy)), B: b.B, bx: b.x, by: b.y, t: 0, life: ROOMSCARS.fall}); } b.B = A; if (s.t != null && s.k === 'col' && falling(run, fx, s)) b.a = 0; }      /* (the heap lies there once the shaft is down) */
   return add.length ? (B || []).concat(add) : B; }
 /* a shaft on its way down: its own picture turned about its foot, faster as it goes, gone as the dust takes it */
@@ -69,9 +72,9 @@ export function drawTopple(g, f, S, now){ const u = Math.min(1, f.t/f.life), [tx
   if (cut > 0) g.drawImage(c, 0, 0, c.width, cut, Math.round(tx + f.B.ox - px), -cut, c.width, cut); g.restore(); }
 /* what is thrown up as a thing breaks: stone or splinters in the air, lumps that bounce and come to rest, and the dust, which
    rolls out low along where it fell, hangs, and comes down again */
-export function scarFx(e, fx){ if (e.k === 'blaze') return false; const tree = e.k === 'fell'; if (tree) e = {...e, k: 'fell', n: Math.max(2, e.n || 0) + .5}; const col = e.k === 'col', big = col || e.k === 'great', wait = col ? ROOMSCARS.fall*.9 : 0, n = big ? 26 : e.k === 'burn' ? 0 : 14, R = Math.random, parts = [], puffs = [], lumps = []; for (let i = 0; i < n; i++) parts.push([(R() - .5)*(big ? 4.2 : 2.6), -1 - R()*(big ? 2.4 : 1.6), R()]);
+export function scarFx(e, fx){ if (e.k === 'blaze'){ if (e.m === 3) momentFx(e, fx, 0, true); return false; } const tree = e.k === 'fell'; if (tree) e = {...e, k: 'fell', n: Math.max(2, e.n || 0) + .5}; const col = e.k === 'col', big = col || e.k === 'great', own = waitOf(e), wait = (col ? ROOMSCARS.fall*.9 : 0) + own, n = big ? 26 : e.k === 'burn' ? 0 : 14, R = Math.random, parts = [], puffs = [], lumps = []; for (let i = 0; i < n; i++) parts.push([(R() - .5)*(big ? 4.2 : 2.6), -1 - R()*(big ? 2.4 : 1.6), R()]);
   for (let i = 0; i < (big ? 18 : 9); i++) puffs.push([col ? R()*(e.n || 1.7) : 0, (R() - .5)*(big ? 26 : 12), (R() - .5)*(big ? 12 : 6), R()*.18, R()]); if (n && e.k !== 'smash') for (let i = 0; i < (big ? 9 : 4); i++) lumps.push([col ? R()*(e.n || 1.5) : 0, (R() - .5)*(big ? 34 : 20), (R() - .4)*(big ? 14 : 8), 9 + R()*12, R()]);
-  if (n) fx.push({k: 'smash', x: e.x + (col ? e.dx*(e.n || 1.1)*.6 : 0), y: e.y + (col ? e.dy*(e.n || 1.1)*.6 : 0), t: -wait, life: .8, parts, kind: e.k === 'smash' ? 'crate' : 'stone'}); fx.push({k: 'settle', x: e.x, y: e.y, dx: e.dx, dy: e.dy, t: -wait, life: big ? 2.6 : 1.4, puffs, lumps}); return e.k === 'great'; }
+  if (n) fx.push({k: 'smash', x: e.x + (col ? e.dx*(e.n || 1.1)*.6 : 0), y: e.y + (col ? e.dy*(e.n || 1.1)*.6 : 0), t: -wait, life: .8, parts, kind: e.k === 'smash' ? 'crate' : 'stone', cols: partCols(e.m, e.k === 'smash' ? '#9c6a3e' : '#7e787e')}); momentFx(e, fx, own, big); fx.push({k: 'settle', x: e.x, y: e.y, dx: e.dx, dy: e.dy, t: -wait, life: big ? 2.6 : 1.4, puffs, lumps}); return e.k === 'great'; }
 export function drawSettle(g, f, S){ const u = f.t/f.life; if (u < 0) return;
   for (const [a, vx, vy, up, c] of f.lumps){ const [x, y] = S(f.x + f.dx*a, f.y + f.dy*a), t = f.t/.5, h = t < 1 ? Math.sin(t*Math.PI)*up : t < 1.6 ? Math.sin((t - 1)/.6*Math.PI)*up*.25 : 0, w = c < .4 ? 3 : 2, k = Math.min(1, t/1.6), px = Math.round(x + vx*k), py = Math.round(y - 3 + vy*k); g.globalAlpha = Math.min(1, (1 - u)*4); g.fillStyle = 'rgba(20,16,22,.35)'; g.fillRect(px, py + 1, w, 1); g.fillStyle = '#6c665e'; g.fillRect(px, py - Math.round(h) - 1, w, 2); g.fillStyle = '#b0a896'; g.fillRect(px, py - Math.round(h) - 1, w - 1, 1); }
   for (const [a, vx, vy, lag, c] of f.puffs){ const q = Math.max(0, Math.min(1, (u - lag)/(1 - lag))); if (!q) continue; const [x, y] = S(f.x + f.dx*a, f.y + f.dy*a), o = 1 - (1 - q)**3, r = 2.5 + o*(5 + c*5); g.globalAlpha = Math.min(1, q*9)*(1 - q)*(.3 + c*.2); g.fillStyle = c < .5 ? '#8f8778' : '#b3aa98'; g.beginPath(); g.ellipse(Math.round(x + vx*o), Math.round(y - 4 + vy*o*.7 - Math.sin(q*Math.PI)*5), r, r*.55, 0, 0, 7); g.fill(); }

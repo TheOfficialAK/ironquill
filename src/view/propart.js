@@ -11,6 +11,7 @@
    signs, wayside shrines, stone benches, lamp posts, hitching rails (a horse tied up), tents and pavilions; and the
    guild's gear: weapon racks, armour stands, archery targets, training dummies, banner poles, the sparring ring's
    ropes, firewood, an anvil, a grindstone and long tables. Cosmetic only. */
+import { paintMark } from './scarmarks.js';
 import { boundProps } from './bounds.js';
 import { hashSeed } from '../sim/rng.js';
 import { northProps } from './northprops.js';
@@ -4689,7 +4690,7 @@ const GROUND = {
   /* what a fight leaves on a floor, over three tiles by three with its middle on the middle one (view/roomscars.js): h is the
      tile (0 to 8) + 9 x the look: 0 a crater, 1 swept, 2 filled in; 3 a scorch, 4 worn; 5 chips flung about; 6 the great
      scar, 7 worn. One drawing by the distance from its middle, so no tile's edge ever shows */
-  scar: (x, y, h) => { const L = Math.floor(h/9), X = x + h % 3 - 1.5, Y = y + Math.floor(h % 9/3) - 1.5, R = Math.hypot(X, Y), A = Math.atan2(Y, X), px = Math.floor((X + 2)*16), py = Math.floor((Y + 2)*16), n = hh(px, py, 7 + L), n2 = hh(px >> 1, py >> 1, 11), G = L > 5 ? 1.42 : 1.05, w = R/G + (n2 - .5)*.22 + .07*Math.sin(A*3 + 1);
+  scar: (x, y, h) => { const L = Math.floor(h/9), X = x + h % 3 - 1.5, Y = y + Math.floor(h % 9/3) - 1.5, R = Math.hypot(X, Y), A = Math.atan2(Y, X), px = Math.floor((X + 2)*16), py = Math.floor((Y + 2)*16), n = hh(px, py, 7 + L), n2 = hh(px >> 1, py >> 1, 11); if (L > 7) return paintMark(L, X, Y, px, py, n, n2); const G = L > 5 ? 1.42 : 1.05, w = R/G + (n2 - .5)*.22 + .07*Math.sin(A*3 + 1);
     if (L === 3 || L === 4){ if (w > .95 || n < w*(L === 3 ? .75 : .95) + (L === 4 ? .35 : 0)) return null; return n2 < .12 && L === 3 ? '#6a6468' : w < .5 && L === 3 ? '#1e1a1e' : '#332c30'; }
     if (L === 5){ if (R > 1.48) return null; const at = (a, b) => { const gx = Math.floor(a/5), gy = Math.floor(b/5), q = hh(gx, gy, 21), far = Math.hypot((gx + .5)*5/16 - 2, (gy + .5)*5/16 - 2); if (q < .2 + far*.42) return 0; const w = 1.1 + hh(gx, gy, 22)*1.3*(1.5 - far*.6), u = a - gx*5 - 1.6 - hh(gx, gy, 23)*1.8, v = b - gy*5 - 1.6 - hh(gx, gy, 24)*1.8; return Math.abs(u) + Math.abs(v)*.9 < w*1.25 ? 1 + (u + v < -.4 ? 1 : u + v > 1 ? -.5 : 0) : 0; };      // stones of every size, thinning outward, each with its lit side and its shade on the floor
       const m = at(px, py); return m >= 2 ? '#b4aeae' : m >= 1 ? '#8a848a' : m > 0 ? '#5c5660' : at(px - 1, py - 1) ? '#2c2832' : n > .965 ? '#7e787e' : null; }

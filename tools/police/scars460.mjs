@@ -7,6 +7,8 @@
 //   looks only     a contract played with it and without it is the same contract, a road fight the same fight
 //   seldom         an easy contract leaves nothing; only a fight that goes hard does (SCAR.hurt)
 //   out of doors   the same for trees a road fight burns or brings down: few, never burnt in the rain, green in a season
+//   whose mark     each strong skill marks a place as its own look says, every kind painted (fresh and worn), dressed and with its
+//                  own burst; rime gone in a day, a burn in weeks; the small marks gone within the visit
 // Its canary (canary()): scars that are never mended.
 import { F, ROOT } from './lib.mjs';
 const A = 'what fights break, and who mends it', FILE = 'src/sim/scars.js', imp = p => import(ROOT + '/' + p);
@@ -24,6 +26,13 @@ function judgeYear(R, gap, days, SCAR){ const out = [], q = Math.floor(days/4), 
   if (R.n[days + REST - 1]) out.push(`${who} still has ${R.n[days + REST - 1]} scars ${REST} days after the last fight.`);
   if (!R.great || R.great[0] !== 2) out.push(`${who} lost the mark where its master fell.`); return out; }
 export async function data(){ const SC = await imp('src/sim/scars.js'), out = []; for (const gap of [1, 3, 6, 14]) for (const t of judgeYear(await year(SC, gap, 360), gap, 360, SC.SCAR)) out.push(F('error', A, FILE, t)); return out; }
+const LOOK = {fire: 'fire', frost: 'frost', storm: 'storm', earth: 'earth', shadow: 'shadow', void: 'shadow', fel: 'shadow', soul: 'shadow', holy: 'holy', dawn: 'holy', poison: 'poison', steel: 'steel', blood: 'steel', wind: 'wind', song: 'wind', arcane: 'arcane', spirit: 'arcane', moon: 'arcane', nature: 'arcane'};
+export async function skills(){ if (typeof globalThis.Image === 'undefined') globalThis.Image = class {};      /* (before the imports: the view's art makes images when loaded) */
+  const K = await imp('src/sim/scarkinds.js'), {SPELLS} = await imp('src/view/spellbook.js'), M = await imp('src/view/scarmarks.js'), SC = await imp(FILE), out = [], bad = t => out.push(F('error', A, 'src/sim/scarkinds.js', t)), seen = new Set();
+  for (const [sid, m] of K.SKILL_MARK){ const q = SPELLS[sid]; seen.add(m); if (q && LOOK[q[0]] !== K.MARK[m]) bad(`${sid} is drawn as ${q[0]} but marks the place as ${K.MARK[m]}.`); }
+  K.MARK.forEach((name, m) => { if (!seen.has(m)) bad(`no skill leaves the ${name} mark.`); if (!m) return; let edge = 0; const pic = worn => { let n = 0; for (let i = 0; i < 1600; i++){ const X = (i % 40 - 19.5)/13, Y = (Math.floor(i/40) - 19.5)/13, c = M.paintMark(M.markLook(m, worn, 1), X, Y, i % 40, Math.floor(i/40), (i*37 % 101)/101, (i*53 % 97)/97); if (c){ n++; if (Math.max(Math.abs(X), Math.abs(Y)) > 1.42) edge++; } } return n; }; const a = pic(false), b = pic(true); if (a < 40 || b < 12) bad(`the ${name} mark hardly shows (${a} fresh, ${b} worn).`);
+    if (edge > 6) bad(`the ${name} mark is cut off straight at its square's edge (${edge} spots).`); const fx = []; M.momentFx({x: 1, y: 1, m, a: 1}, fx, 0, false); if (!fx.length) bad(`the ${name} blow breaks a thing without a burst of its own.`); if (!(M.LIGHTMARKS.life[m] <= 60)) bad(`the small ${name} mark outlasts the visit.`); });
+  const F2 = K.MARK.indexOf('frost'), day = (m, d) => (SC.scarsFor({scars: [[SC.KINDS.indexOf('col'), 0, 'guard', 0, 5, 5, 0, m]]}, d, 'undead') || {l: []}).l[0]; if (!day(F2, 0) || day(F2, 0)[7] !== F2) bad('rime is not there the day it is made.'); if (day(F2, 2) && day(F2, 2)[7]) bad('rime is still on the stone two days later.'); const st = day(K.MARK.indexOf('storm'), 6); if (!st || !st[7]) bad('a lightning burn is gone within the week.'); return out; }
 async function setup(id, seed, scars, more){ const [RU, RO, RL] = await Promise.all([imp('src/sim/run.js'), imp('tools/realopts.mjs'), imp('src/sim/realm.js')]); const s = RL.SITES.find(q => q.id === id); return RU.newRun(Object.assign(RO.realOpts(s, seed, 4), scars === undefined ? {} : {scars}, more)); }
 export async function floors(){ const SC = await imp('src/sim/scars.js'), {T} = await imp('src/sim/dungeon.js'), out = []; let laid = 0;
   for (const [id, seed] of [['blackwater', 173], ['hollowmere', 7], ['palewatch', 7], ['ashfen', 2000], ['gloamfen', 2001]]){ const S = {l: [[0, 0, 'guard', 0, 5, 5, 0], [1, 0, 'guard', 1, 0, 5, 1], [2, 0, 'loot', 0, 5, 5, 2], [3, 0, 'guard', 0, 2, 2, 0], [4, 0, 'shrine', 0, 5, 5, 1]], fam: 'undead'};

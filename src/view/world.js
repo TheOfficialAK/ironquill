@@ -74,7 +74,7 @@ import { fxFrame, fxGovern, takeGlow, crowdOpen, crowdNext, crowdClose, flashK }
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
 import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
 import { drawWild } from './wildscars.js';
-import { scarFx, scarBare, scarFaults, scarKey, drawTopple, drawSettle } from './roomscars.js';      // what a fight broke
+import { scarFx, scarBare, scarFaults, scarKey, drawTopple, drawSettle } from './roomscars.js'; import { drawMoment, drawLight, lightMarks, drawTouched } from './scarmarks.js';      // what a fight broke
 import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weight.js';      // fights with weight (iq-m5-342)      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
@@ -710,7 +710,7 @@ export class WorldView {
       if (kill && (u.boss || u.lt || u.kind === 'boss' || u.bspec) && (!run.home || run.siege)) kickShake(now + (d || 0), WEIGHT.shake.px, WEIGHT.shake.life); }      /* (a master or lieutenant falling: the world's small shake, through the one budget) */
     if (d > 0){ (this.waitHits || (this.waitHits = [])).push({e, sk, kill, at: now + d}); return; }
     dmgNum(this.nums, e, run, sk, kill); if (!e.immune && !e.image) hitFx(this.fx, e); }
-  ingest(run){
+  ingest(run){ lightMarks(run);
     if (this.heldHits && this.heldHits.length){ const nowH = performance.now(); this.heldHits = this.heldHits.filter(q => { if (q.at > nowH) return true; this.landBlow(q.e, run, q.sk, q.kill); return false; }); }      /* (a charge's blow, shown as the charger reaches the foe) */
     if (this.waitHits && this.waitHits.length){ const nowW = this.wNow || 0; this.waitHits = this.waitHits.filter(q => { if (q.at > nowW) return true; dmgNum(this.nums, q.e, run, q.sk, q.kill); if (!q.e.immune && !q.e.image) hitFx(this.fx, q.e); return false; }); }      /* (a blow whose drawn swing waited its turn, iq-m5-342) */
     // fights with weight (iq-m5-342): who swung this step and at whom (each swing's drawn wait, view/weight.js), and who
@@ -1500,7 +1500,7 @@ export class WorldView {
     // marked ground: the warning fills up as the hit gets closer; ash keeps burning
     gmark('marks');      // (the floor's marks, auras, the lights gathered)
     const ell = (cx, cy, r) => { const [x, y] = S(cx, cy); g.beginPath(); g.ellipse(x, y, r*22.6, r*11.3, 0, 0, 7); };
-    drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
+    drawLight(g, run, S, groundArt); drawMarks(g, S, now); drawGrandFloor(g, S, now, !!run.inFight);      // a grand cast's scar and the room dimming round it, on the floor under every figure and warning (view/stature.js, GR)
     for (const z of run.zones){ drawDanger(g, z, S, now, run); towerDanger(g, z, S, now); }      // red and orange, filling before it strikes (view/foefx.js, iq-m5-098)
     // auras on the floor (iq-m5-077): each bearer stands in its own light
     for (const f of run.foes) if (f.aura && f.alive && foeOn(f)){ const [ax, ay] = S(lerp(f, 'x'), lerp(f, 'y')), fa = foeA(f); if (fa < 1){ g.save(); g.globalAlpha *= fa; } drawAuraGround(g, f, ax, ay, f.big || 1, now); if (fa < 1) g.restore(); }
@@ -1589,7 +1589,7 @@ export class WorldView {
       if (p.type === 'f_rubble' && run.home){ const hv = (Math.floor(p.x)*73856093 ^ Math.floor(p.y)*19349663) >>> 0, sn = ['f_rubble', 'f_rocks', 'f_rubble', 'f_rock_moss', 'd_rubble'][hv % 5], fl = !!(hv & 8);      // (the ruin's fallen stones of more than one shape and either way about, iq-m5-116)
         add(p.x + p.y - .6, () => spr(g, sn, x, y, fl)); continue; }
       if (p.type === 'f_bunk' && run.where && !run.home){ const B = bunkAs(run.where); if (B){ const sn = B[(Math.floor(p.x) + Math.floor(p.y)) % B.length], k = giantK(run, sn); add(p.x + p.y, () => spr(g, sn, x, y, p.flip, k), boxOf(sn, x, y, k)); continue; } }      // (iq-m5-116; the audit: "neat bunks in tombs")
-      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ add(p.x + p.y - (flat ? .6 : 0) + (p.dk || 0), () => { if (p.wild) return drawWild(g, p, sn, x, y, now, (sx, sy, ph, age) => this.wisp(g, sx, sy, ph, now, age));      /* (a tree a fight burnt or felled: view/wildscars.js) */ spr(g, sn, x, y, p.flip, k); if (lit) lit(); if (FLm) FLm(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
+      if (p.type.startsWith('f_')){ const flat = !p.solid, sn = SEASON.month != null && d.map !== 'bivouac' && TREEY.has(p.type) ? seasonTree(spriteOf(p.type), SEASON.month, treeHash(p.x, p.y)) : spriteOf(p.type), k = giantK(run, p.type);      /* (a tree as the month has it, iq-m5-116; a giant's furniture at a giant's size, iq-m5-192) */ add(p.x + p.y - (flat ? .6 : 0) + (p.dk || 0), () => { if (p.wild) return drawWild(g, p, sn, x, y, now, (sx, sy, ph, age) => this.wisp(g, sx, sy, ph, now, age));      /* (a tree a fight burnt or felled: view/wildscars.js) */ spr(g, sn, x, y, p.flip, k); if (p.touched) drawTouched(g, p, sn, x, y, run.t); if (lit) lit(); if (FLm) FLm(); }, flat ? null : boxOf(sn, x, y, k)); continue; }      // flip: a mirrored sprite backs onto the other wall (src/world/place.js)
       const name = p.type === 'irack_l' ? 'rack' : p.type, k = giantK(run, p.type);
       const SMk = FLm && p.type === 'campfire';      /* (a lit campfire's thin smoke climbing from the flames, the user, 12 Dec: "things that should be animated, should be") */
       add(p.x + p.y + (p.dk || 0), () => { spr(g, name, x, y + 6, false, k); if (lit) lit(); if (FLm) FLm(); if (SMk) this.wisp(g, x + 1, y0 - FLc.lift - 12, (p.x*.37 + p.y*.11) % 1, now, 12); }, boxOf(name, x, y + 6, k));
@@ -2100,8 +2100,8 @@ export class WorldView {
       const k = f.t / f.life;
       if (f.k === 'burst'){ const [x, y] = S(f.x, f.y); drawBurst(g, f, x, y); }
       else if (f.k === 'chain' || f.k === 'pull' || f.k === 'shrinefx' || f.k === 'auramend' || f.k === 'vaultfx') drawLadderFx(g, f, S);
-      else if (f.k === 'topple') drawTopple(g, f, S, this.wNow || 0); else if (f.k === 'settle') drawSettle(g, f, S);
-      else if (f.k === 'smash'){ const [x, y] = S(f.x, f.y); const col = f.kind === 'stone' ? ['#7e787e', '#a8a2a4'] : f.kind === 'urn' ? ['#a8643a', '#d08a5a'] : ['#9c6a3e', '#c68e5a'];
+      else if (f.k === 'topple') drawTopple(g, f, S, this.wNow || 0); else if (f.k === 'settle') drawSettle(g, f, S); else if (f.k === 'markfx') drawMoment(g, f, S);
+      else if (f.k === 'smash'){ const [x, y] = S(f.x, f.y); const col = f.cols || (f.kind === 'stone' ? ['#7e787e', '#a8a2a4'] : f.kind === 'urn' ? ['#a8643a', '#d08a5a'] : ['#9c6a3e', '#c68e5a']);
         for (const [vx, vy, c] of f.parts){ const tt = f.t; const px = x + vx*tt*28, py = y - 8 + (vy*tt + 3.2*tt*tt)*22; g.globalAlpha = 1 - k*.8; g.fillStyle = c < .5 ? col[0] : col[1]; g.fillRect(Math.round(px), Math.round(py), 2, 1); } g.globalAlpha = 1; }
       else if (f.k === 'dust' || f.k === 'rise'){ const [x, y] = S(f.x, f.y);
         for (const [vx, vy, c] of f.parts){ const r0 = 3 + k*6 + c*3; g.globalAlpha = (1 - k)*.45; g.fillStyle = f.k === 'rise' ? '#d8d0bc' : '#a8a2ae'; g.beginPath(); g.ellipse(x + vx*k*14, y - 4 + vy*k*10 - k*6, r0, r0*.6, 0, 0, 7); g.fill(); }

@@ -2905,7 +2905,7 @@ function rareCast(run, h, q, X, P, inReach){
       return castOne(run, h, Object.assign({}, L.q, {rm: q.rm}), X); }
     case 'tomb': if (!inReach || great(tgt) || tgt.tomb) return false; tgt.stunT = t + 4; tgt.tomb = {at: t + 4, dm: blow()*P, src: h.id}; return true;
     case 'meteors': { if (near.length < 3) return false; const picks = near.slice().sort((a, b) => crowd(b.x, b.y, 1.8).length - crowd(a.x, a.y, 1.8).length).slice(0, q.n || 3);
-      picks.forEach((f, i) => (run.falls = run.falls || []).push({at: t + .8 + i, x: f.x, y: f.y, r: 1.8, dm: blow()*P, src: h.id})); return true; }
+      picks.forEach((f, i) => (run.falls = run.falls || []).push({at: t + .8 + i, x: f.x, y: f.y, r: 1.8, dm: blow()*P, src: h.id, sid: q.id})); return true; }
     case 'unmake': if (!inReach) return false; if (great(tgt)){ hurt(run, h, tgt, tgt.maxHp*q.power, 'mech'); return true; } if (tgt.hp < tgt.maxHp*.5){ hurt(run, h, tgt, tgt.hp + 1, 'mech'); return true; } return false;
     case 'raise': { if (h.raised) return false; const d = run.heroes.find(a => a.downed && !a.dead && dist(h, a) < prayR(h, 7)); if (!d) return false; X.at = d;
       d.downed = false; d.hp = Math.round(d.maxHp*q.power); h.raised = true; if (q.ward){ d.ward = Math.round((d.ward || 0) + d.maxHp*q.ward); d.wardT = 6; run.events.push({type: 'ward', id: d.id}); } if (q.burn) for (const f of near) if (dist(f, d) < (q.r || 2.5)) hurt(run, h, f, blow()*q.burn, 'holy'); run.events.push({type: 'heal', x: d.x, y: d.y, n: d.hp, id: d.id, src: h.id}); logLine(run, `${h.name} speaks the old words and ${d.name} rises!`, 'gold'); return true; }
@@ -3093,7 +3093,7 @@ function rareFx(run){
       if (z.hp) for (const a of run.heroes) if (a.alive && !a.downed && Math.hypot(a.x - z.x, a.y - z.y) < z.r){ const n = Math.round(z.hp); a.hp = Math.min(a.maxHp, a.hp + n); } } }
   for (const f of foesAlive) if (f.tomb && t >= f.tomb.at){ const T0 = f.tomb, src = run.heroes.find(q => q.id === T0.src); f.tomb = null; run.events.push({type: 'shatter', x: f.x, y: f.y});
     for (const o of foesAlive) if (o.alive && Math.hypot(o.x - f.x, o.y - f.y) < 1.8) hurt(run, src, o, T0.dm, 'fire'); }
-  if (run.falls && run.falls.length){ for (const m of run.falls) if (t >= m.at){ m.done = true; const src = run.heroes.find(q => q.id === m.src); run.events.push({type: 'impact', x: m.x, y: m.y, r: m.r});
+  if (run.falls && run.falls.length){ for (const m of run.falls) if (t >= m.at){ m.done = true; const src = run.heroes.find(q => q.id === m.src); run.events.push({type: 'impact', x: m.x, y: m.y, r: m.r, sid: m.sid});
       for (const f of run.foes) if (f.alive && f.kind !== 'cage' && Math.hypot(f.x - m.x, f.y - m.y) < m.r) hurt(run, src, f, m.dm, 'fire'); }
     run.falls = run.falls.filter(m => !m.done); }
 }

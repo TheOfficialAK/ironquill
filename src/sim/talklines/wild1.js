@@ -26,4 +26,11 @@ Don't step on it! / On what? / That's a tree, that is. / It's two leaves. / It's
 Is this the place? / I think so. / I remember it bigger. And louder. / It's only a wood again.
 Which stump was it you hid behind? / I didn't hide. I stood behind it. / Low down. / I stood behind it low down.
 My shoulder still knows this place. / Mine's forgotten. / Mine'll tell yours about it when it rains.
+# wild.split trees.new trees.split h.h any plain
+Straight down the middle. / Like kindling. / It was the tallest. / That'll be why. / Take your hat off, would you?
+You can see the rings, both halves. / How many? / I lost count at the year I was born. / So, not far in.
+Which of us was standing under it? / I'd moved. / When? / Just before. / Why? / My knee said to.
+# wild.splitold trees.split trees.old h.h any plain
+They've left that one standing. / Nobody burns a struck tree. / Why not? / Ask them. I only know nobody does.
+The leaves are gone brown on both halves. / Both, though. It stayed a pair. / ...That's a kind way to see it.
 `;
