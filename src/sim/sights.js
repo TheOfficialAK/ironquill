@@ -300,7 +300,7 @@ export const SIGHTS = [
   {id: 'whalestrand', name: 'The Whale Strand', kind: 'strandwhale', x: 4224, y: -1194, region: 'skerry', road: ['p_whalesend', 'n_whalestrand'], on: 'the shore track south of Whalesend', near: 'whalesend', act: 'look', keep: 'sg_baleencomb', legend: 'we-whale', scene: 'sight_whalestrand',
     asks: [
       {k: 'tide', by: ['Sidsel Corrin', 'net-mender'], who: 'A net-mender', short: 'a whale has come ashore alive on the Whale Strand, and the tide is hours off',
-        text: 'A whale has come ashore on the strand east of Whalesend, and it is alive. The tide left it there at first light and will not be back until evening. Sidsel Corrin and a handful of others are keeping it wet with buckets, and want backs, hands and anything that will hold water.',
+        text: 'A whale has come ashore on the strand south of Whalesend, and it is alive. The tide left it there at first light and will not be back until evening. Sidsel Corrin and a handful of others are keeping it wet with buckets, and want backs, hands and anything that will hold water.',
         say: 'My grandfather would have rung the bell and fetched the knives. I have fetched a bucket. There are five of us and one is seven years old, so I would be glad of you.',
         went: 'The Company comes over the dune and sees what is lying on the sand; {hero} is halfway down to it before anybody has said a word.',
         done: 'They kept it wet, dug it a pool to lie in, and when the water came back everybody put a shoulder to it. It went. The digging had opened the sand as well: under the strand is the old whalers\' slip, and an arch that goes back into the Old Whaling Hold.', gift: {way: 'whalesendhold', name: 'The Whalers\' Slip'}},
