@@ -8,6 +8,8 @@ import { wordAhead, giveWord } from '../sim/roadword.js';
 import { wordBack } from '../sim/takeback.js';
 import { onButton, backWords } from './takeback.js';
 const CREAM = '#f3e9d2', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#ffd76a';
+/* a question still open: no word given, time left, not folded away (a clean screen gives way to it, hud.js cleanDraw) */
+export function wordWaits(h){ const A = h.modal && h.modal.k !== 'road' || h.roadNow ? null : wordAhead(h.guild); return !!A && A.left > 0 && h.wordFold !== A.e && !wordBack(h.guild); }
 export function roadWord(h, g, W, foot){ const A = h.modal && h.modal.k !== 'road' || h.roadNow ? null : wordAhead(h.guild); if (!A) return foot; const U = wordBack(h.guild); if (A.left <= 0 && !U) return foot;
   const w = W - 8, x = 4, cw = Math.floor((w - 24)/2), Q = wrap(A.ask, w - 40), fold = h.wordFold === A.e, own = A.opts.find(o => o.k === A.own), on = A.opts.find(o => o.k === A.now);
   const head = 6 + Q.length*10 + 2; let ph = head + 4, body = null;

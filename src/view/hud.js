@@ -5,7 +5,7 @@ import { crumbBegin, crumb, lastProblem } from './crumb.js';      // where HEROE
 import { wholeSetOf } from './setfx.js';
 import { trophyChestTip } from './trophyplace.js';      // the chest of trophies with no place yet (iq-m5-337b)
 import { sightNow, sightAhead } from '../sim/sights.js';      // a sight on the way (iq-m5-309)
-import { roadWord } from './roadword.js';      // his word on what is ahead, under the walk
+import { roadWord, wordWaits } from './roadword.js';      // his word on what is ahead, under the walk
 import { TAP, swallow } from './tapslop.js';
 import { whole } from '../sim/numfmt.js';
 import { versionPlate } from './update.js';      // the version as a button (iq-m5-241)
@@ -640,7 +640,7 @@ export class Hud {
     this._wb = null; if (!this.clean && this.reserve && !this.note && !(this.sceneToast && this.mode !== 'scene') && this.worldOnly()){ const B = cornerButtons(this, g, W, H, this.reserve, !this.war && !this.watchCtl && !this.raidAgain); if (B){ this.reserve.push(B); this._wb = B; } }      // HIDE and DIRECTOR, over what stands at the foot
   }
   /* a world view with nothing over it: where the two buttons stand, and what a clean screen may cover */
-  worldOnly(){ const m = this._modal; return !(m && !['realm', 'hallmap', 'town', 'camp', 'bivouac', 'road'].includes(m.k)) && !this.deciding && !this.choosing && !this.ask && !this.undo && !this.tipOpen && !this.cardOpen && !this.npc && !this.trophy && !this.resBox && !this.peek && !this.follow && !this.catchUp && !this.arriving && !momentOn(); }      /* (a set's moment too: it was played out unseen under a clean screen) */
+  worldOnly(){ const m = this._modal; return !(m && !['realm', 'hallmap', 'town', 'camp', 'bivouac', 'road'].includes(m.k)) && !this.deciding && !this.choosing && !this.ask && !this.undo && !this.tipOpen && !this.cardOpen && !this.npc && !this.trophy && !this.resBox && !this.peek && !this.follow && !this.catchUp && !this.arriving && !momentOn() && !(this.mode === 'hall' && !this.raidRun && this.bout && this.bout.phase === 'part'); }      /* (a set's moment too: it was played out unseen under a clean screen; and the card at the close of a recruit's bout, iq-m5-463) */
   setClean(on){ this.clean = !!on; if (on){ this.follow = this.followSquad = this.peek = this.npc = this.trophy = this.tipOpen = null; this._waitAt = 0; this.hintT = this.hinted ? 0 : DIRECT.hint; this.hinted = true; } else { this.direct = null; this.waits4 = false; } }
   setDirect(on){ this.setClean(on); this.direct = on ? newDirect() : null; }
   /* the clean screen: true when it was drawn. A few times a second the screen is laid out unseen, and while one of its cards
@@ -648,7 +648,7 @@ export class Hud {
   cleanDraw(g, run, W, H, top, speed, cloud){ const now = performance.now(); if (this._modal && isSheet(this._modal)){ this.setClean(false); return false; }      // (a page opened: the buttons back for good)
     if (now - (this._waitAt || 0) > DIRECT.look){ this._waitAt = now; const AU = globalThis.__IQ_AUDIT; globalThis.__IQ_AUDIT = null;
       try { this.drawScreen(BLIND, run, W, H, top, speed, cloud); } finally { globalThis.__IQ_AUDIT = AU; }
-      this.waits4 = !!(this.deciding || !this.worldOnly() && !(this.direct && this.resBox) || ['realm', 'town', 'hall'].includes(this.mode) && this.modal && this.questAskGeom(W, H, 0)); this.deciding = false; }
+      this.waits4 = !!(this.deciding || !this.worldOnly() && !(this.direct && this.resBox) || ['realm', 'town', 'hall'].includes(this.mode) && this.modal && this.questAskGeom(W, H, 0) || !this.direct && this.mode === 'road' && wordWaits(this)); this.deciding = false; }      // (what to do about something ahead on the road too, while there is time to say; the director leaves it to the Steward)
     if (this.waits4) return false;
     if (globalThis.__IQ_AUDIT){ const U = globalThis.__IQ_AUDIT; U.texts.length = 0; U.boxes.length = 0; if (U.fills) U.fills.length = 0; }
     this.hits = []; this.reserve = null; this.headerB = this.footerT = this.resBox = this.meterBox = this.raidBox = this.runBoxes = null; this._navOn = false; this.scrollZone = null; if (this.realmMap) this.realmMap.keepOut = null;
