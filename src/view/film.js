@@ -12,6 +12,8 @@
 import { findPath, passable } from '../sim/path.js';
 import { hashSeed } from '../sim/rng.js';
 import { DAY } from '../sim/hall.js';
+import { doubled, doubledWidth } from '../gfx/bigtext.js';
+import { wrap } from '../gfx/font.js';
 import { soundUi, soundHush } from '../audio/sound.js';
 
 export const FILM = {look: .25, rest: 3, bars: .07, barT: .7, soft: 3, at: .54, chest: 14, out: .45, half: .4, step: 1/15};
@@ -79,7 +81,8 @@ export class Film {
   stop(u){ this.moves.delete(u); return this; }
   face(u, p){ const [x, y] = this.pt(p); u.facing = (x - u.x) - (y - u.y) >= 0 ? 1 : -1; return this; }
   do(u, pose){ u.anim.work = pose || 0; return this; }
-  say(u, text, secs){ this.R.bubbles = this.R.bubbles.filter(b => b.id !== u.id); this.R.bubbles.push({id: u.id, text, t: secs || Math.min(4.5, Math.max(1.8, 1.2 + text.length*.055)), carry: true}); return this; }
+  /* somebody speaks: a line at the foot of the picture in letters twice the game's, up long enough to read without hurry */
+  say(u, text, secs){ this.line = {text, t: 0, T: Math.max(secs || 0, 1.6 + text.length*.07)}; return this; }
   free(x, y){ return passable(this.run.d, Math.floor(x), Math.floor(y), this.run.gateOpen); }
   /* what is set on the floor for the film alone: a light {x, y, z, r, c, a, flick}, a piece {x, y, dk, draw} */
   light(o){ this.R.stageLights.push(o); return o; }
@@ -94,7 +97,7 @@ export class Film {
   /* the music and the place's own sounds let down to a share of themselves, till the film ends */
   hush(k){ soundHush(k); return this; }
 
-  tick(dt){ dt = Math.min(FILM.step, dt); this.t += dt; const t = this.t, R = this.R;
+  tick(dt){ dt = Math.min(FILM.step, dt); if (this.line) this.line.t += dt; this.t += dt; const t = this.t, R = this.R;
     for (const u of [...R.heroes, ...R.strangers, ...(R.qnpc ? [R.qnpc] : []), ...(this.extra || [])]){ u.px = u.x; u.py = u.y; }
     for (const c of this.cues) if (!c.did && t >= c.t){ c.did = true; c.fn(this); }
     for (const s of this.spans) if (t >= s.a && !(s.did && t > s.b)){ s.fn(Math.min(1, (t - s.a)/Math.max(.001, s.b - s.a)), dt); if (t >= s.b) s.did = true; }
@@ -130,5 +133,6 @@ export function filmRun(view){ const F = FM.F, R = F.R; R.cam = F.cam; view.cam 
 export function filmOver(g, w, h, after){ const F = FM.F, k = F ? F.barK : 0;
   if (k > .002){ const b = Math.round(h*FILM.bars*k), s = FILM.soft; g.fillStyle = '#050408'; g.fillRect(0, 0, w, b); g.fillRect(0, h - b, w, b);
     for (let i = 0; i < s; i++){ g.globalAlpha = (1 - (i + .5)/s)**1.6*k; g.fillRect(0, b + i, w, 1); g.fillRect(0, h - b - 1 - i, w, 1); } g.globalAlpha = 1; }
+  const L = F && F.line; if (L && L.t < L.T){ const R = wrap(L.text, w - 40, doubledWidth), y0 = Math.round(h*(1 - FILM.bars)) - 18 - R.length*20; g.globalAlpha = Math.min(1, L.t*5, (L.T - L.t)*4); R.forEach((r, i) => doubled(g, r, w >> 1, y0 + i*20, '#f4ecd8', 'center')); g.globalAlpha = 1; }
   const dark = Math.max(F ? F.blk : 0, F && FM.gone != null ? Math.min(1, FM.gone/FILM.out*1.15) : 0, after || 0); if (dark > .004){ g.fillStyle = `rgba(5,4,8,${Math.min(1, dark).toFixed(3)})`; g.fillRect(0, 0, w, h); } }
 export const FILM_TIPS = {filmMoments: {title: 'FILM MOMENTS', what: 'Once in a while, on a quest or deep in a dungeon, a few seconds play out like a film.', forWhat: 'So the road has moments of its own. Nothing in the contract changes, watched or not.', how: 'They come by themselves, seldom, and never the same one twice. A tap skips one. Turn them OFF or ON on SETTINGS.', page: 'watching'}};
