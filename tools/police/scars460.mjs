@@ -8,16 +8,18 @@
 // Its canary (canary()): scars that are never mended.
 import { F, ROOT } from './lib.mjs';
 const A = 'what fights break, and who mends it', FILE = 'src/sim/scars.js', imp = p => import(ROOT + '/' + p);
-async function year(SC, gap, days){ const st = {}, {SCAR, KINDS} = SC, n = [], raw = []; let k = 0; for (let d = 0; d < days + 60; d++){ const L = (st.scars || []).filter(q => SC.livedDays(st, q[6], d) < SCAR.last[KINDS[q[0]]]);
-    if (d < days && d % gap === 0) SC.mergeScars(st, {scar: Array.from({length: Math.min(SCAR.visit, Math.max(0, SCAR.place - L.length))}, () => ({rec: [k++ % KINDS.length, 0, 'guard', 0, 5, 5]}))}, d);
+const REST = 90;      // days it is then left alone
+async function year(SC, gap, days){ const st = {}, {SCAR, KINDS} = SC, n = [], raw = []; let k = 0; for (let d = 0; d < days + REST; d++){ const L = (st.scars || []).filter(q => SC.livedDays(st, q[6], d) < SCAR.last[KINDS[q[0]]]), open = L.filter(q => SC.stageOf(SC.livedDays(st, q[6], d)) < 2).length;
+    if (d < days && d % gap === 0) SC.mergeScars(st, {scar: Array.from({length: Math.min(SCAR.visit, Math.max(0, SCAR.open - open))}, () => ({rec: [k++ % KINDS.length, 0, 'guard', 0, 5, 5]}))}, d);
     const now = (SC.scarsFor(st, d, 'undead', 0) || {l: []}).l; n.push(now.length); raw.push(now.filter(q => q[6] < 2).length); }
-  return {n, raw, rows: (st.scars || []).length, great: (SC.scarsFor(st, days + 59, 'undead', 0) || {}).g}; }
+  return {n, raw, rows: (st.scars || []).length, great: (SC.scarsFor(st, days + REST - 1, 'undead', 0) || {}).g}; }
 /* the faults in a place's year (pure) */
 function judgeYear(R, gap, days, SCAR){ const out = [], q = Math.floor(days/4), sum = (L, a, b) => L.slice(a, b).reduce((x, y) => x + y, 0)/(b - a), who = `a place fought in every ${gap} days`;
   if (Math.max(...R.n) > SCAR.place) out.push(`${who} holds ${Math.max(...R.n)} scars, over its ${SCAR.place}.`);
+  if (Math.max(...R.raw) > SCAR.open) out.push(`${who} lies broken in ${Math.max(...R.raw)} places at once, over its ${SCAR.open}.`);
   if (sum(R.n, days - q, days) > sum(R.n, 0, q) + 1) out.push(`${who} grows worse: ${sum(R.n, 0, q).toFixed(1)} scars standing in its first quarter, ${sum(R.n, days - q, days).toFixed(1)} in its last.`);
   if (gap > SCAR.mend && R.raw.slice(0, days).filter(x => x).length > days*.6) out.push(`${who} lies broken most days, nobody mending it.`);
-  if (R.n[days + 59]) out.push(`${who} still has ${R.n[days + 59]} scars 60 days after the last fight.`);
+  if (R.n[days + REST - 1]) out.push(`${who} still has ${R.n[days + REST - 1]} scars ${REST} days after the last fight.`);
   if (R.great !== 2) out.push(`${who} lost the mark where its master fell.`); return out; }
 export async function data(){ const SC = await imp('src/sim/scars.js'), out = []; for (const gap of [1, 3, 6, 14]) for (const t of judgeYear(await year(SC, gap, 360), gap, 360, SC.SCAR)) out.push(F('error', A, FILE, t)); return out; }
 async function setup(id, seed, scars){ const [RU, RO, RL] = await Promise.all([imp('src/sim/run.js'), imp('tools/realopts.mjs'), imp('src/sim/realm.js')]); const s = RL.SITES.find(q => q.id === id); return RU.newRun(Object.assign(RO.realOpts(s, seed, 4), scars === undefined ? {} : {scars})); }
@@ -26,7 +28,8 @@ export async function floors(){ const SC = await imp('src/sim/scars.js'), {T} = 
     const run = await setup(id, seed, S), d = run.d, L = SC.laid(run).list, at = (x, y) => d.tiles[y*d.W + x], bad = t => out.push(F('error', A, FILE, `${id}: ${t}`)); laid += L.length; const seen = new Set(), rooms = {};
     for (const s of L){ const key = s.x + ',' + s.y; if (seen.has(key)) bad(`two scars on one spot (${key}).`); seen.add(key); if ((rooms[s.rm] = (rooms[s.rm] || 0) + 1) > SC.SCAR.room) bad('more broken in a room than it may hold.');
       if (s.k === 'col'){ const r = d.rooms.find(r => r.id === s.rm), n = d.props.filter(p => p.type === 'ipillar' && !p.part && d.roomOf[Math.floor(p.y)*d.W + Math.floor(p.x)] === r.id).length; if (n - 1 < SC.SCAR.stand) bad(`a column down in a room with ${n - 1} left to hold the roof.`); }
-      if (s.k === 'wall' && (at(s.x, s.y) !== T.VOID || at(s.x + s.f, s.y + 1 - s.f) !== T.FLOOR || (d.deco || []).some(q => q.c === s.x && q.r === s.y))) bad('a cracked wall at a doorway or behind something hung there.');
+      if (s.k === 'wall' && (at(s.x, s.y) !== T.VOID || at(s.x + s.f, s.y + 1 - s.f) !== T.FLOOR || [0, 1].some(k => (d.deco || []).some(q => /torch|sconce/.test(q.type) && q.c === s.x + (s.f ? 0 : k) && q.r === s.y - (s.f ? k : 0))))) bad('a wall broken at a doorway or under a light.');
+      if (s.n) for (let k = 1; k <= s.n; k++){ const x = s.x + s.dx*k, y = s.y + s.dy*k; if (at(x, y) !== T.FLOOR || d.roomOf[y*d.W + x] !== s.rm || d.props.some(p => Math.floor(p.x) === x && Math.floor(p.y) === y)) bad('a column lies across a doorway, a stair or something standing.'); }
       if (s.k === 'crack' && (at(s.x, s.y) !== T.FLOOR || d.elev && d.elev[s.y*d.W + s.x])) bad('a crater off the open floor.'); }
     const run2 = await setup(id, seed, S); if (JSON.stringify(SC.laid(run2).list) !== JSON.stringify(L)) bad('the same floor finds its scars elsewhere the second time.'); }
   if (laid < 10) out.push(F('error', A, FILE, `only ${laid} of 25 scars found a place on five floors: the check has nothing to look at.`)); return out; }

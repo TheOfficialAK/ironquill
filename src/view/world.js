@@ -72,7 +72,7 @@ import { marginOf, marginSprite, deepFill, estateMargin, townMargin, pastEdge } 
 import { fxFrame, fxGovern, takeGlow, crowdOpen, crowdNext, crowdClose, flashK } from './fxbudget.js';
 import { Q } from './quality.js';      // the battery saver (iq-m5-287)
 import { NUMS, dmgNum, healNum, numLook, riseOf, unitAt } from './floatnums.js';
-import { scarFx, scarFaults, scarKey, drawTopple, drawSettle } from './roomscars.js';      // what a fight broke
+import { scarFx, scarBare, scarFaults, scarKey, drawTopple, drawSettle } from './roomscars.js';      // what a fight broke
 import { WEIGHT, noteSwing, noteBlow, poseNow, hitFlash, isHeavy } from './weight.js';      // fights with weight (iq-m5-342)      // calmer numbers (iq-m5-287)
 const TREEY = new Set(['f_oak', 'f_tree', 'f_tree2', 'f_birch', 'f_poplar', 'f_sapling', 'f_autumn', 'f_autumn2']), treeHash = (x, y) => { const v = Math.sin(Math.floor(x)*12.9898 + Math.floor(y)*78.233)*43758.5453; return v - Math.floor(v); };
 import { drawChasm, drawBridgeSpan, pitLook } from './pitart.js';
@@ -1540,7 +1540,7 @@ export class WorldView {
       const GK = giantOf(run);      // (a giant's gate stands a giant's height, iq-m5-192)
       add(c + r + .9, () => { if (GK > 1){ g.save(); g.translate(0, y + 10); g.scale(1, GK); g.translate(0, -(y + 10)); } g.fillStyle = '#2a2d36'; for (let i = -12; i <= 12; i += 4){ g.fillRect(x + i, y - 18 + Math.abs(i)*0 + 8, 2, 20); } g.fillStyle = '#6a7180'; for (let i = -12; i <= 12; i += 4) g.fillRect(x + i, y - 10, 1, 20); g.fillStyle = '#4a4f5c'; g.fillRect(x - 13, y - 8, 27, 2); if (GK > 1) g.restore(); }, null, {ob: [x - 14, y + 10 - 22*GK, x + 14, y + 12]}); }
     // wall dressing on back walls only
-    for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c] || RSEC && RING.skip[r*d.W + c]) continue;
+    for (const dc of d.deco){ const {c, r} = dc; dc.shown = false; if (!exp[r*d.W + c] || hid && hid[r*d.W + c] || scarBare(run, c, r) || RSEC && RING.skip[r*d.W + c]) continue;
       const front = isFloor(c + 1, r) || isFloor(c, r + 1) || isFloor(c + 1, r + 1), behind = isFloor(c - 1, r) || isFloor(c, r - 1) || isFloor(c - 1, r - 1), bk = d.back && d.back[r*d.W + c];
       if (!bk && (!front || behind)) continue;
       dc.cut = !bk && !!((d.cut && d.cut[r*d.W + c]) || (OPEN && LK.cut[r*d.W + c]));

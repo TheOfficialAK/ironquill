@@ -120,5 +120,6 @@ export const DUN = {
   dx_eyriebones: D('nature', 1, [36, 48]),      // an eyrie's leavings (1x1): sticks, feathers and a lamb's bones on a ledge stone
   /* what a fight broke, and how it was put right (view/roomscars.js lays them; the look v: material + 5 x (0 as it fell, 1 dragged up, 2 on the holders' manner)) */
   dx_stump: Object.assign(D('decor', 1, [40, 380]), {turns: 0}),      // a column brought down (1x1): its stump and the drums it fell in; the drums rolled up against it; mended by whoever lives there
+  dx_drum: D('decor', 1, [15, 80]),      // a fallen column's drums across a floor (1x1): a length of the shaft, two drums rolled askew, its head
   dx_shore: D('decor', 1, [20, 330]),      // a cracked wall's foot (1x1): the stone shaken out of it pushed up against it, and later what holds it
 };

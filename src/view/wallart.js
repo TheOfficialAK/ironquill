@@ -121,10 +121,10 @@ export const FAULT = [null, {f: 'L'}, {f: 'R'}, {f: 'L', gap: 16}, {f: 'L', gap:
 export function wallBlock(style, c, r, tall, faceL, faceR, fixAt, fault = 0){
   const S = STYLES[style]; if (!S) return null; if (!tall || S.rock || S.strata || S.planks || S.ossuary || S.breach) fault = 0;
   const mk = ((r*4096 + c)*2 + (tall ? 1 : 0))*4 + (faceL ? 2 : 0) + (faceR ? 1 : 0), mkey = MEMO.get(mk);
-  if (mkey !== undefined && mkey.s === style){ const got = CACHE.get(mkey.k); if (got !== undefined) return got; }
+  if (mkey !== undefined && mkey.s === style && mkey.f === fault){ const got = CACHE.get(mkey.k); if (got !== undefined) return got; }
   const h = tall ? 44 : 8, pc = mod(c, PER), pr = mod(r, PER), dress = Math.floor(hh(c, r, 5, 7)*4);
   const fx = tall && !fault ? fixtureAt(style, c, r, faceL, faceR, fixAt) : null;
-  const key = style + (tall ? 'T' : 'l') + pc + pr + dress + (fx ? fx.k + fx.f : '') + (fault ? '!' + fault : ''); MEMO.set(mk, {s: style, k: key});
+  const key = style + (tall ? 'T' : 'l') + pc + pr + dress + (fx ? fx.k + fx.f : '') + (fault ? '!' + fault : ''); MEMO.set(mk, {s: style, k: key, f: fault});
   const got = CACHE.get(key); if (got !== undefined) return got;
   if (WALLART.left <= 0) return null;      // painted on a later frame: the old sprite stands in till then
   const t0 = performance.now(), cv = paint(S, style, pc, pr, h, dress, fx, null, FAULT[fault]), dt = performance.now() - t0;

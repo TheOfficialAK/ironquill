@@ -762,8 +762,15 @@ export function dunModels(MODELS, MAT, P){
     else if (st === 1){ if (wood){ drum(.5, .84, 3.4, 0, .9, 3.2); drum(.5, .74, 9, 0, .8, 3); } else { drum(.5, .84, 6, 0, .82, 5.8); drum(.86, .4, 5.8, 1.57, .6, 5.6); s.push(blk(.72, .72, 14, .32, .28, 6, .3, .1, m[2])); } scatter(s, sd, .08, .92, .76, .98, 5, [m[0], m[2]], 1.2); }      // rolled up against it, out of the way
     else { mendUp(s, sd, st - 2, z); if (![1, 2, 3, 5].includes(st - 2) && !wood) s.push(box(.2, .2, 51, .8, .8, 55, m[1])); }      // (its own head still up there)
     return {w: 1, h: 1, solids: s}; };
+  /* a column's shaft where it came down, cell by cell along x: q % 5 the stone, then 0 a length of it, 1 drums rolled askew, 2 its head */
+  M.dx_drum = (v) => { const q = (v | 0) % 15, m = SM[q % 5], n = Math.floor(q/5), wood = q % 5 > 2, R0 = wood ? 3.4 : 5.4, sd = 461 + q, s = [];
+    const drum = (x, y, z, a, L, tip = 0) => { const X = Math.cos(a)*L/2, Y = Math.sin(a)*L/2, P = t => [x + X*t, y + Y*t, z + tip*t]; s.push(rod(P(-1), P(1), R0, m[0])); if (!wood) for (const t of [-.97, L > .5 ? -.02 : null, .97]) if (t != null) s.push(rod(P(t - .035/L), P(t + .035/L), R0 + .35, m[2], {noLine: true})); };
+    if (n === 0){ drum(.46, .5, R0, .05, .86); s.push(blk(.86, .74, 2.2, .2, .18, 4.4, .5, .5, m[0])); }
+    else if (n === 1){ drum(.24, .46, R0, -.22, .4); drum(.72, .58, R0, .5, .38, wood ? 0 : 1.2); s.push(blk(.5, .84, 1.8, .22, .16, 3.6, -.5, .6, m[2])); }
+    else { drum(.2, .52, R0, .12, .32); if (wood) jag(s, sd, R0, .1, m[0], 5); else s.push(blk(.56, .5, 6.4, .2, .58, 13, .16, .24, m[0]), blk(.72, .52, 7, .1, .68, 14.4, .16, .24, m[1]), blk(.92, .8, 1.8, .18, .16, 3.4, .8, .3, m[0])); }
+    scatter(s, sd, 0, 1, .04, .98, 9, [m[0], m[2], 'mortar'], 1.4); return {w: 1, h: 1, solids: s}; };
   M.dx_shore = (v) => { const q = (v | 0) % 60, m = SM[q % 5][0], st = Math.floor(q/5), sd = 431 + q, s = [];
-    if (st === 0){ heap(s, sd, .04, .96, 0, .62, 8, .5, .1, 'mortar', [m, 'rstone2', m], 9); scatter(s, sd, .02, .98, .45, .96, 11, [m, 'mortar', 'rstone2'], 1.2); return {w: 1, h: 1, solids: s}; }
+    if (st === 0){ heap(s, sd, .02, .98, 0, .7, 12, .5, .06, 'mortar', [m, 'rstone2', m], 11); s.push(blk(.3, .78, 3, .34, .24, 6, .5, .3, m), blk(.74, .6, 9, .3, .24, 5.6, -.4, .5, 'rstone2')); scatter(s, sd, .02, .98, .55, .99, 11, [m, 'mortar', 'rstone2'], 1.6); if (q % 5 === 1) s.push(rod([.5, .97, 1.6], [.96, .82, 2.2], .8, 'oak'), ell(.99, .81, 2.6, .07, .06, 2, 'dark'), ell(.99, .81, 3.4, .04, .035, 1, 'ember', {noLine: true, noShadow: true})); return {w: 1, h: 1, solids: s}; }
     heap(s, sd, .06, .94, 0, .4, st === 1 ? 9 : 5, .5, .06, 'mortar', [m, 'rstone2'], st === 1 ? 9 : 5); if (st === 1) return {w: 1, h: 1, solids: s};
     const mn = st - 2;
     if (mn === 1 || mn === 3 || mn === 6 || mn === 8){ const w = mn === 3 ? 'iron' : mn === 6 ? 'rbasalt' : 'oak', t = mn === 3 ? 1.1 : 1.8; s.push(box(.18, 0, 22, .84, .08, 27, w)); for (const x of [.28, .74]) s.push(rod([x, .1, 26], [x + (x - .5)*.3, .46, 0], t, w), rod([x, .05, 40], [x, .05, 2], t*.8, w)); if (mn !== 3) for (const x of [.28, .74]) for (let k = 0; k < 2; k++) s.push(ell(x, .1, 23 + k*2, .07, .06, .8, 'rope', {noLine: true})); if (mn === 8) for (let k = 0; k < 6; k++) s.push(ell(.2 + k*.12, .05, 8 + k % 3*9, .12, .05, 4, 'earth', {noLine: true})); }
