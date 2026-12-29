@@ -14,8 +14,9 @@ const FIRS = new Set(['f_pine', 'f_pine_snow', 'f_spruce']), DEAL = [1, 5, 2, 6,
 export const TREES = /^f_(fir|lf_(?!charred))/;
 const hash = (x, y) => { let h = Math.imul(Math.floor(x) + 7, 374761393) ^ Math.imul(Math.floor(y) + 3, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 /* the picture of tree n standing at cell (x, y) of map d */
+const fall = () => SEASON.month == null ? '' : (REALM_SEASON[((SEASON.month | 0) % 12 + 12) % 12] || {}).leaf;
 export function treeName(n, d, x, y){ const fir = FIRS.has(n); if (!fir && !LEAF_LOOKS[n]) return n;
-  const X = Math.floor(x), Y = Math.floor(y), q = DEAL[(((X*3 + Y*5) % 13) + 13) % 13], snow = groundSnowLv(d) > .15 + hash(x, y)*.45, gold = n === 'f_birch' && SEASON.month != null && hash(x + 11, y) < ({autumn: .9, fall: .9, turn: .45}[(REALM_SEASON[((SEASON.month | 0) % 12 + 12) % 12] || {}).leaf] || 0), k = fir ? firName(q, n === 'f_pine_snow' || snow) : leafName(gold ? 'f_birchgold' : n, q, snow);      /* (a birch goes gold as its month has it) */ return META[k] ? k : n; }
+  const X = Math.floor(x), Y = Math.floor(y), q = DEAL[(((X*3 + Y*5) % 13) + 13) % 13], snow = groundSnowLv(d) > .15 + hash(x, y)*.45, L = fall(), gold = n === 'f_birch' && hash(x + 11, y) < (L === 'autumn' || L === 'fall' ? .9 : L === 'turn' ? .45 : 0), hips = n === 'f_bush_flower' && (snow || L === 'autumn' || L === 'fall' || L === 'turn'), k = fir ? firName(q, n === 'f_pine_snow' || snow) : leafName(gold ? 'f_birchgold' : hips ? 'f_bush_berry' : n, q, snow);      /* (a birch goes gold as its month has it; a flowering bush is in berry once summer is over) */ return META[k] ? k : n; }
 /* how far over the gust has it now: 0, or 1 at its height (wind: the eased sky's, view/wxmix.js) */
 export function gustAt(x, y, now, wind){ if (!SWAY.on || !(wind > 0)) return 0; const h = hash(x, y), u = (x*.8 - y*.6)/SWAY.len - now*SWAY.pace*(.6 + wind*.8)/SWAY.len + h*.05, s = Math.sin(u*6.283) + .35*Math.sin(u*2.4 + 1.7);
   return s > 1.02 - wind*.75 && Math.sin(now*(3.1 + h) + h*6.3) > -.35 ? 1 : 0; }

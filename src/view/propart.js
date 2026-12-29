@@ -1716,7 +1716,9 @@ export const MODELS = {
   flowerbed: (v) => { const s = [box(.06, .06, 0, .94, .94, 3, v % 2 ? 'stone' : 'oak', {cut: [box(.14, .14, 2, .86, .86, 9, 'stone')]}), box(.12, .12, 0, .88, .88, 3.4, 'flowers', {noShadow: true, noLine: true})];
     for (let k = 0; k < 6; k++){ const x = .22 + hh(k, v, 1)*.56, y = .22 + hh(k, v, 2)*.56; s.push(sph(x, y, 5, 1.8, 'flowers', {noLine: true})); }
     return {w: 1, h: 1, solids: s}; },
-  topiary: (v) => ({w: 1, h: 1, solids: [box(.22, .22, 0, .78, .78, 7, 'brick'), cyl(.5, .5, .06, 7, 11, 'oak'), v % 2 ? cone(.5, .5, .3, 0, 10, 32, 'hedge') : sph(.5, .5, 18, 7.4, 'hedge')]}),
+  topiary: (v) => { const S = [box(.22, .22, 0, .78, .78, 7, 'brick'), cyl(.5, .5, .06, 7, 11, 'oak'), v % 2 ? cone(.5, .5, .3, 0, 10, 32, 'hedge') : sph(.5, .5, 18, 6.8, 'hedge')];
+    for (let k = 0; k < 34; k++){ const a = k*2.4, u = (k + .5)/34, z = v % 2 ? 11 + u*18 : 18 + (1 - u*1.7)*6.6, r = (v % 2 ? .27*(1 - u*.9) : Math.sqrt(Math.max(0, 1 - Math.pow(1 - u*1.7, 2)))*6.6/16/1.35); S.push(sph(.5 + Math.cos(a)*r, .5 + Math.sin(a)*r, z, 1.5 + (k*7 % 5)*.16, k % 3 ? 'hedge' : 'oakleaf')); }      // clipped by hand: the shape, in tufts of leaf
+    return {w: 1, h: 1, solids: S}; },
   // a park bench two cells long (iq-m5-065, the user's point 13: "benches are tiny and not proportional to the heroes'
   // size"): room for two to sit, the seat at a sitter's hip (src/world/rules.js BODY), slats, a back to the shoulder blades,
   // iron ends and a middle leg; a settle is the one-cell bench by an inn's door or a camp's fire (the outdoor f_bench)
