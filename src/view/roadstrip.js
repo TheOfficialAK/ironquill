@@ -96,7 +96,7 @@ function byTheWay(A, S){ const L = BY[groundOf(S.region)] || BY.farm, r = rng(ha
     for (let i = A.props.length - 1; i >= 0; i--){ const p = A.props[i]; if (p.x >= x - .5 && p.x <= x + w + .5 && p.y >= y - .5 && p.y <= y + h + .5) A.props.splice(i, 1); }
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) A.block[yy*W + xx] = 1; A.objs.push({type, x, y, w, h, v}); return; } }
 /* the piece of the road a scene is played on: the long road itself, with that stretch's own places to stand */
-export function areaOf(R, S){ const a = Object.create(R.d); a.spots = S.spots; a.start = S.spots.start; a.map = S.map; a.props = []; a.vobjs = []; a._r3 = null; return a; }
+export function areaOf(R, S){ const a = Object.create(R.d); a.spots = S.spots; a.start = S.spots.start; a.map = S.map; a.x0 = S.x0; a.props = []; a.vobjs = []; a._r3 = null; return a; }
 
 export const ROAD_TIPS = {
   companyRoad: {title: 'ON THE ROAD WITH THEM', what: 'The Company between two places, walking or riding the road it is really on: the country, the season, the weather and the hour are those of the journey, and so are the people it passes.',
