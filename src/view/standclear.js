@@ -6,7 +6,7 @@
 import { META } from '../gfx/atlas-meta.js';
 export const STAND = {on: true, round: 8, verge: 4.5, far: 15, head: 13, wood: 60};      /* cells round where they meet, either side of the way they come and go, how far along it; how much of a person (px) has to show; how many trees make a wood */
 const LOW = {snow: ['f_deadbush', 'f_rock_snow', 'f_deadbush', 'f_stump'], ash: ['f_deadbush', 'f_rocks', 'f_stump'], fen: ['f_tallgrass', 'f_bush', 'f_reeds', 'f_stump'], green: ['f_bush', 'f_bracken', 'f_bush_berry', 'f_stump', 'f_rock_moss', 'f_bracken']};
-const TALL = /^(f_(pine|pine_snow|spruce|oak|tree|tree2|birch|birch_snow|willow|autumn2?|deadtree|charred|poplar)|fir|oak|larch)$/, MODEL = {w: 56, h: 64};
+const TALL = /^(f_(pine|pine_snow|spruce|oak|tree|tree2|birch|birch_snow|willow|autumn2?|deadtree|charred|poplar)|fir|oak|larch|yew)$/, MODEL = {w: 56, h: 64};
 export const isTall = t => TALL.test(t);
 export const countryOf = d => d.region === 'frostspine' || d.terrain === 'peaks' ? 'snow' : d.region === 'cinder' || d.terrain === 'ash' ? 'ash' : d.region === 'gloamfen' || d.terrain === 'marsh' ? 'fen' : 'green';
 /* does a tree stood in that cell lie over somebody stood at (x, y)? */
@@ -24,4 +24,6 @@ export function standClear(d, trod){ if (!STAND.on || !d || d._clear || d.under 
 /* no tall tree over any of these spots */
 export function standBack(d, G, k = countryOf(d)){ const L = LOW[k];
   for (const p of [...d.props, ...d.objs]) if (isTall(p.type) && G.some(([x, y]) => hides(p, x, y))){ p.was = p.type; p.type = L[(Math.floor(p.x)*7 + Math.floor(p.y)*13) % L.length]; }
+  // (a low thing is a drawn one, with no model of its own: it goes among those, or the scene could not be drawn)
+  if (d.objs.some(p => p.was)){ for (const p of d.objs) if (p.was) d.props.push(p); d.objs = d.objs.filter(p => !p.was); if (d.low) d.low = d.low.filter(p => !p.was); }
   return d; }
