@@ -2215,6 +2215,7 @@ export const FEATURES = {
   'iq-m5-289a': {what: 'healing, wards and songs that reach a friendly party fighting beside the Company, and their healers helping ours; a scouted raid met at the gate', battle: ['friendHeal', 'friendThanks'], raid: ['turnout', 'hold', 'rear', 'back']},
   'iq-m5-309': {what: 'the south filled: a city\'s own way into its dungeons (Highmoor\'s and Saltmere\'s), gone down and come up by; sights by the roads the Company stops at, and the hamlets of Stoneacre, Kellbridge, Saltcote, Hythe Cross, Westmarch End and Withy Holme', topics: ['city_way', 'sight', 'hamlet']}
 };
+FEATURES['riders-at-dawn'] = {what: 'those the guild once helped riding to a hall about to fall: who came and why, their hurt and their dead, the morning after, nobody on the road, and all of it remembered for weeks', topics: ['rode_for_us', 'fell_for_us'], wall: ['rode_hall', 'rode_dead']};
 FEATURES['R10c'] = {what: 'a master turning at a mark of its health into its next phase: the call as it turns and a friend\'s answer', topics: [], battle: ['phaseCall', 'phaseBack']};
 FEATURES['iq-m5-352'] = NORTH_FEATURE; FEATURES['iq-m5-426'] = NEW_FEATURE;
 FEATURES['m6-8'] = NORTH_DEEP_FEATURE;
@@ -2286,7 +2287,7 @@ TOPICS.push(
 export const SAMPLES = {
   night_orders: ['deep', 'one', 'build', 'rest', 'done', 'missed'].map(k => ({k, site: 'the Tidewall Forts'})),
   beast_held: [{k: 'theirs', beast: 'the Thornback', by: 'The Iron Wolves'}, {k: 'ours', beast: 'Greymaw', by: ''}],
-  squad_name: [{squad: 'No Quarter', chief: 'Halvard'}], squad_renamed: [{squad: 'Grave Tidings', was: 'No Quarter'}], old_doors: [{site: 'the Siege Cistern'}], far_door: [{site: 'the Refectory of Saint Oll', tale: 'there are still forty candles burning down that old lead mine'}], far_won: [{site: 'the Refectory of Saint Oll'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
+  squad_name: [{squad: 'No Quarter', chief: 'Halvard'}], rode_for_us: [{who: 'Millbrook'}, {who: 'the Lantern Wardens'}], fell_for_us: [{who: 'the Lantern Wardens', dead: 'Halvard'}], squad_renamed: [{squad: 'Grave Tidings', was: 'No Quarter'}], old_doors: [{site: 'the Siege Cistern'}], far_door: [{site: 'the Refectory of Saint Oll', tale: 'there are still forty candles burning down that old lead mine'}], far_won: [{site: 'the Refectory of Saint Oll'}], door_key: [{site: 'the Siege Cistern', key: 'key to the cistern lid'}],
   town_prosper: [{k: 'up', place: 'Saltmere'}, {k: 'rich', place: 'Saltmere'}, {k: 'new', place: 'Saltmere'}], work_beacon: [{place: 'Coldwater'}], work_priest: [{place: 'Fenwick'}], hall_finish: [{k: 'rest', thing: 'feather mattresses', room: 'barracks'}, {k: 'work', thing: 'great bellows', room: 'forge'}, {k: 'show', thing: 'watch bell', room: 'trophy hall'}],      // (iq-m5-341)
   ally_guest: [{}], ally_drill: [{}], ally_camp: [{}], ally_ball: [{}], tourney_soon: [{}], tourney_after: [{k: 'champ'}, {k: 'fair'}, {k: 'out'}], raid_force: [{}],      // (iq-m5-344)
   tourney_watch: ['on', 'onhere', 'won', 'wonhere'].map(k => ({k, foe: 'the Gilded Horn', round: 'the half-final'})),      // (iq-m5-349)
@@ -2561,6 +2562,17 @@ TOPICS.push(
     say: L('proud|{site}, done. I\'d like that on my stone.', 'calm|I dreamt I was still in {site}. Woke up and counted us all.', 'wry|I\'ll tell the story of {site} better with a drink in me.', 'grim|I felt a bit sorry for it, at the end. Only a bit.'),
     ex: L(['proud|We did it. {site}.', 'We did. Say it again tomorrow, I might believe it.'], ['calm|What do you remember of it?', 'Your back. I stayed behind it.']),
     folk: L('proud|The «G» walked back out of {site}. I\'d not have bet on it.', 'calm|It\'s quieter at night, since {site}. You notice it.')});
+/* those who rode for the hall when it was falling (29 Dec, sim/riders.js), remembered for weeks; and somebody they left here */
+const rodeDead = g => (((g.realm || {}).riders || {}).rode || []).slice().reverse().find(q => (q.dead || []).length && day(g) - q.day > 1 && day(g) - q.day < 40) || null;
+TOPICS.push(
+  {id: 'rode_for_us', feat: ['riders-at-dawn'], where: 'hall,camp', w: 1.1,
+    live: g => { const L = (((g.realm || {}).riders || {}).rode || []).filter(q => day(g) - q.day > 1 && day(g) - q.day < 28), q = L[day(g) % (L.length || 1)]; return q && !q.dead.length ? {who: q.name} : null; },
+    say: L('calm|I still listen for a horn, some nights.', 'proud|{who}. I hadn\'t thought of them in a year. They had thought of us.', 'wry|There are hoof marks by the road nobody will rake over.', 'calm|Somebody left a glove by the gate that morning. I\'m keeping it dry.', 'merry|The cook wants {who} back for supper. There are plans.'),
+    ex: L(['calm|Would we ride for {who}?', 'I\'ve kept my boots by the door since.'], ['wry|I waved at every rider on the road today.', 'Any of them ours?', 'They are now.'], ['calm|What did you think, when you heard it?', 'That it was somebody else\'s horn. Then I saw your face.'])},
+  {id: 'fell_for_us', feat: ['riders-at-dawn'], where: 'hall', w: 1.2,
+    live: g => { const q = rodeDead(g); return q ? {who: q.name, dead: q.dead[0]} : null; },
+    say: L('calm|{dead}, of {who}. I say it now and then, so it gets said here.', 'grim|I didn\'t know {dead}. I know the name of the horse.', 'calm|We ought to go and see them, at home. Not send a letter.'),
+    ex: L(['calm|Did you speak to {dead}?', 'Only to say left, look left.'], ['grim|They didn\'t have to come.', 'No. That\'s the whole of it, isn\'t it.'])});
 /* the squads' own names (433, sim/squadnames.js): how they came by them, and one lately earned by a great deed. Every line
    suits a name for many as well as a name for one ({squad} may be either) */
 const squadsNow = g => (((g.squads || {}).list) || []).filter(q => q.name && q.leader);

@@ -28,7 +28,9 @@ import { standWord } from '../sim/rivals.js';
 import { RELICS } from '../sim/relics.js';
 import { onDay } from '../sim/calendar.js';
 import { raidReplays } from '../sim/vault.js';
+import { rode, WHY } from '../sim/riders.js';
 import { whole, signed } from '../sim/numfmt.js';
+import { The } from '../sim/words.js';
 import { PERF, perfOf, perfFor, perfFrom, perfDays, ranked } from '../sim/guildperf.js';      // how every guild has done lately
 import { boards } from '../sim/rivals.js';      // the guilds ranked (GUILDS, the menu merges of 15 Dec)
 import { RANKS, rankIndex, provingSite, roman } from '../sim/realm.js';
@@ -243,6 +245,7 @@ export function raidAskCard(h, g, W, H, y){ const Q = raidAskGeom(h, W, y); if (
   if (globalThis.__IQ_AUDIT) globalThis.__IQ_AUDIT.boxes.push({n: 'raidask', x, y: y + 8, w, h: ch});
   return y + 8 + ch; }
 
+const rodeLine = (r, G) => { const n = r.dead || [], t = r.kind === 'town' ? `The people of ${r.name}` : r.kind === 'guild' ? The(r.name) : r.name; return `${onDay(r.day, G)}: ${t} rode for the hall. ${n.length ? `${n.join(' and ')} did not ride home.` : WHY[r.why] || ''}`.trim(); };
 /* THE GATE LODGE (iq-m5-382): the recent raids both ways, newest first, each with what was lost or taken and WATCH AGAIN
    where its replay is kept (sim/vault.js raidReplays, sim/warband.js warReplays); read only */
 export function gateSheet(h, g, x, y, w, ht, closeBtn){
@@ -259,6 +262,9 @@ export function gateSheet(h, g, x, y, w, ht, closeBtn){
   B.push(h.tbGo(g, 'The gold and treasures the raiders are after.', x + 10, w - 20, FAINT, 4, 'TREASURE ROOM', () => h.open({k: 'vault', prev: h.modal}), 'vault', 'room:vault'));
   for (const r of rows.slice(0, 12)){ const lb = 'WATCH AGAIN', bw = textWidth(lb) + 18, L = wrap(`${onDay(r.day, G)}: ${r.text}`, w - 20 - (r.watch ? bw + 6 : 0));
     B.push({h: Math.max(22, L.length*10 + 6), draw: by => { L.forEach((l, i) => T(g, l, x + 10, by + 3 + i*10, r.col)); if (r.watch) btn(h, g, x + w - 10 - bw, by, bw, lb, r.watch, GOLD, 'raidReplay'); }}); }
+  /* everyone who has ridden for the hall, newest first (29 Dec, sim/riders.js) */
+  const RO = rode(G); if (RO.length){ B.push(h.tb(g, 'WHO RODE FOR US', x + 10, w - 20, GOLD, 2, 'ridersCame'));
+    for (const r of RO.slice(0, 8)) B.push(h.tb(g, rodeLine(r, G), x + 10, w - 20, r.dead && r.dead.length ? FAINT : GREEN, 2, 'ridersCame')); }
   h.pagedBlocks(g, 'gate', B, x, y + 14, w, y + ht - 8);
   h.hits.push({x, y, w, h: ht, fn: () => {}});
 }

@@ -112,6 +112,7 @@ import { worldDay, postHour } from './sim/changes.js';
 import { roomT } from './sim/wreck.js';
 import { monPrep, monBehind } from './sim/monraid.js';
 import { RAIDROAD, Road, inPicture, lookAhead } from './view/raidroad.js';      // raiders seen the whole way up the road and off down it (28 Dec)
+import { ridersOn, roadLook } from './view/riderroad.js';      // those the guild once helped, riding to a hall about to fall
 import { roadOf } from './view/hallsiege.js';
 import { raidHour, vaultDay, fixVault, raidReplay, raidReplays, raidRoad, raidDue } from './sim/vault.js';
 import { warLive, warReplay, poss, warPrep, warEdge, WARPREP } from './sim/warband.js';      // our raids on rival halls (iq-m5-276)
@@ -307,7 +308,7 @@ const SAVE = 'ironquill.m1.run', HEARD = 'ironquill.heard';
 /* the standard game speed: "1x" on the speed bar runs the simulation at 1.5 times its base rate */
 const PACE = 1.5;
 /* big moments (view/bigmoment.js; at first a master's last moment alone, the user's yes, 11 Dec): only in the fight on the screen */
-const MOMENT = newBig(), bigOn = () => !(hud.modal && !['realm', 'hallmap', 'bivouac'].includes(hud.modal.k)) && !hud.deciding && !START.on && !SV.on && !!settingsOf(guild).big;
+const RODE = new Set(['horn', 'ride', 'charge']), MOMENT = newBig(), bigOn = () => !(hud.modal && !['realm', 'hallmap', 'bivouac'].includes(hud.modal.k)) && !hud.deciding && !START.on && !SV.on && !!settingsOf(guild).big;
 const bigIn = {run: () => onScreen === 'run' && bigOn(), scene: () => onScreen === 'scene' && bigOn(), hall: () => onScreen === 'hall' && !!hud.raidRun && bigOn()};
 const bigStep = (m, r) => { if (bigIn[m]() && bigSee(MOMENT, r)) MOMENT.in = m; };
 /* slowed, a scene's and a raid's people are drawn between two of the sim's steps, as a dungeon's always are; whoever is
@@ -533,7 +534,7 @@ const raidCam = {free: null, follow: null, at: null, glide: false};
    once it passes, glides to them, eased, and holds again when there. A move between the hall and the vault level below is
    a cut. View only: the raid itself (sim) never reads it */
 const RAID_CATCH = {gap: 100, ms: 24};      // a raid more than gap steps behind caught up ms a frame behind the cover (raidView)
-const RAID_HOLD = {mx: 72, my: 48, ease: 2.6, near: 4};      // the margin in world pixels across and down, the glide's pace a second, where it stops
+const RAID_HOLD = {mx: 72, my: 48, ease: 2.6, near: 4, ride: 9};      // the margin in world pixels across and down, the glide's pace a second, where it stops, its pace beside riders at the gallop
 /* a captain gives an order (sim/captains.js): the raid's own camera goes over to that squad for a moment, to see them move
    as one, then back; never from under his hand, and with BIG MOMENTS off it stays where it was. secs, gap: of the raid's
    clock, how long it looks and how long before the next; far: no further than this from where the fight is */
@@ -551,11 +552,11 @@ function raidFight(r, zx){ if (!r.raid.cap) return null; const up = u => u.alive
 /* a raid of squads is watched from nearer, so its people can be told apart: from the hall's usual zoom only (a zoom he chose
    himself stays), and back to it once the raid is over */
 let raidNear = false; function raidZoom(on){ if (on === raidNear) return; const d0 = ZOOM.hall[2]; if (on ? zoomT.hall === d0 : zoomT.hall === RAID_LOOK.zoom){ zoomT.hall = on ? RAID_LOOK.zoom : d0; focus.hall = [dev.W/2, dev.H/2]; } raidNear = on; }
-function raidHold(t, dt, zx, now, close){ if (now) raidCam.glide = true; const c = raidCam.at;
-  if (!c || (c[0] >= zx) !== (t[0] >= zx)){ raidCam.at = t.slice(); raidCam.glide = false; return t.slice(); }
+function raidHold(t, dt, zx, now, close, cut, with_){ if (now) raidCam.glide = true; const c = raidCam.at;
+  if (!c || (c[0] >= zx) !== (t[0] >= zx) || cut && Math.hypot(c[0] - t[0], c[1] - t[1]) > 14){ if (cut) hallView.cam = null; raidCam.at = t.slice(); raidCam.glide = false; return t.slice(); }
   const dc = t[0] - c[0], dr = t[1] - c[1], sx = (dc - dr)*16, sy = (dc + dr)*8;      // (the iso step: a cell is 32 across and 16 down, as panRaid)
   if (!raidCam.glide && (Math.abs(sx) > RAID_HOLD.mx*(close ? .4 : 1) || Math.abs(sy) > RAID_HOLD.my*(close ? .5 : 1))) raidCam.glide = true;
-  if (raidCam.glide){ const k = 1 - Math.exp(-Math.max(0, dt)*RAID_HOLD.ease); c[0] += dc*k; c[1] += dr*k; if (Math.hypot(sx, sy)*(1 - k) < RAID_HOLD.near) raidCam.glide = false; }
+  if (raidCam.glide || with_){ const k = 1 - Math.exp(-Math.max(0, dt)*(with_ ? RAID_HOLD.ride : RAID_HOLD.ease)); c[0] += dc*k; c[1] += dr*k; if (Math.hypot(sx, sy)*(1 - k) < RAID_HOLD.near) raidCam.glide = false; }
   return c.slice(); }
 function panRaid(sx, sy){ if (!raidRun) return; const d = raidRun.d, c = raidCam.free || (raidRun.cam || [d.W/2, d.H/2]).slice(), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
   raidCam.follow = null; raidCam.free = [Math.max(2, Math.min(d.W - 2, c[0] - dX)), Math.max(2, Math.min(d.H - 2, c[1] - dY))]; if (raidRun) raidRun.cam = raidCam.free.slice(); }
@@ -589,7 +590,7 @@ function replayBack(){ let N = null; try { N = JSON.parse(localStorage.getItem('
 function raidView(dt = 0){
   const L = guild.realm.raids && guild.realm.raids.live; if (L && raidAgain && raidAgain.live !== L.start) raidAgain = null;      // a raid that begins puts a replay away; one chosen while it was on plays on
   const src = raidAgain ? raidAgain.E.inputs : L ? L.inputs : null; hud.raidAgain = raidAgain ? raidAgain.E : null; hud.raidBack = raidAgain && raidAgain.back ? raidOver : null;
-  if (!src){ raidRun = null; hud.raidLook = null; hallView.on(null); return null; }
+  if (!src){ raidRun = null; hud.raidLook = null; hud.roadShown = false; hallView.on(null); return null; }
   if (!raidRun || raidRun.seed !== (src.seed >>> 0)){ raidRun = raidAgain && takeRide(src.seed >>> 0) || newRaid(src); if (raidRun.raid && raidRun.raid.away) dressRival(raidRun, guild);      /* (another guild's hall dressed before its first frame, iq-m5-276) */ if (!livingRaid(raidRun)) hallView.cam = null; hallView.dead = new Map(); raidCam.free = null; raidCam.follow = null; raidCam.at = null; }
   hallView.on(raidAgain ? raidRun : null);      /* (a replay's numbers and effects go with it, by whatever way it is left; view/world.js) */
   if (raidAgain){ if (raidAgain.t >= 0 || raidRun.prebaked) raidAgain.t += dt * (speed || 0) * PACE * fightK(FIGHT); if (raidRun.result && (raidAgain.over += dt) > (host && host.run === raidRun ? host.hold() : 4)){ raidOver(); return null; } }
@@ -607,11 +608,13 @@ function raidView(dt = 0){
   // the camera follows the raiders on whichever level holds most of them (the hall above or the vault level below)
   const zx = raidRun.d.raid.zoneX, all = raidRun.foes.filter(f => f.alive).length ? raidRun.foes.filter(f => f.alive) : raidRun.heroes.filter(h => !h.downed).length ? raidRun.heroes.filter(h => !h.downed) : raidRun.heroes;
   const below = all.filter(e => e.x >= zx), pool = below.length * 2 >= all.length && below.length ? below : all.filter(e => e.x < zx);
-  const mid = pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice(), thick = raidFight(raidRun, zx), look = raidLooks(raidRun, mid, zx); raidRun.cam = raidHold(look || thick || mid, dt, zx, look, thick);
+  const mid = pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice(), thick = raidFight(raidRun, zx), look = raidLooks(raidRun, mid, zx),
+    RL = !raidRun.raid.away && roadLook(raidRun, raidRun.t);      // (the first of those riding to the hall coming up the road, view/riderroad.js)
+  raidRun.cam = raidHold(RL || look || thick || mid, dt, zx, look, thick, !!RL !== !!raidCam.road, RL); if (RL) hallView.cam = null; raidCam.road = !!RL;      // (to the road and back is a true cut, never a sweep over the whole grounds)
   // never locked to anyone (the user, 11 Nov): a drag looks around freely, a tap on someone follows them (iq-m5-203)
   if (raidCam.follow != null){ const u = raidRun.heroes.concat(raidRun.foes).find(e => e.id === raidCam.follow); if (u && (u.alive !== false || u.hero)) raidCam.free = [u.x, u.y]; else raidCam.follow = null; }
   if (raidCam.free) raidRun.cam = raidCam.free.slice();
-  { const u = raidCam.follow != null && raidRun.heroes.concat(raidRun.foes).find(e => e.id === raidCam.follow); hud.raidLook = raidCam.free ? {who: u ? u.name || null : null} : null; }
+  { const u = raidCam.follow != null && raidRun.heroes.concat(raidRun.foes).find(e => e.id === raidCam.follow); hud.raidLook = raidCam.free ? {who: u ? u.name || null : null} : null; hud.roadShown = (!!RL || MOMENT.u > 0 && RODE.has(MOMENT.on)) && !raidCam.free; }
   return raidRun;
 }
 /* an event on the Company's road (sim/scene.js): settled when it set out, replayed here in step with the hall clock so
@@ -1221,7 +1224,7 @@ function frameBody(now){
   // the season the town, the hall or a scene is drawn in, by the calendar's month and the country (iq-m5-116; cosmetic)
   { const m = seasonAt(todayOf(guild)).month, P = mode === 'town' ? placeOf(hud.townPlace || 'town') : mode === 'camp' && hud.campWar ? placeOf('highmoor') : mode === 'camp' && theCamp(guild) ? placeOf(theCamp(guild).place) : null, reg = mode === 'scene' && sv && sv.d ? sv.d.region : mode === 'road' && roadWalk.R ? roadWalk.R.d.region : P ? P.region : 'vellmarch';
     SEASON.month = m; SEASON.region = reg; SEASON.now = mode === 'run' || mode === 'realm' || sv && sv.d && sv.d.map === 'bivouac' ? null : viewSeason(m, reg); }
-  const BM = MOMENT.in === mode, s = sceneScale(mode, dt) * (BM ? bigZ(MOMENT, zoomC[mode]) : 1), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s; view.lean = sceneWV.lean = hallView.lean = null; if (BM) ({run: view, scene: sceneWV, hall: hallView})[mode].lean = bigLean(MOMENT);
+  const BM = MOMENT.in === mode, s = sceneScale(mode, dt) * (BM ? bigZ(MOMENT, zoomC[mode]) : 1), k = s / dev.us, fitW = world.width, fitH = world.height; fitWorld(s); dev.s = s; view.lean = sceneWV.lean = hallView.lean = null; if (BM) ({run: view, scene: sceneWV, hall: hallView})[mode].lean = bigLean(MOMENT); hallView.hush = BM && RODE.has(MOMENT.on || hallView.rode) ? MOMENT.u : 0; hallView.rode = MOMENT.on || (MOMENT.u > 0 ? hallView.rode : null);      /* (the words over a fight step aside while the riders come: view/bigmoment.js) */
   if (mode !== 'hall' && raidAgain && !SV.on){ raidAgain = null; raidRun = null; hud.raidAgain = null; }      // a replay ends when the hall is left (iq-m5-136); the screensaver only covers it
   if (mode !== 'hall' && !raidAgain && hallView.nums.length + hallView.fx.length) hallView.forget();
   warOnward(WAR_SLICE);      // the war under way built again a slice a frame (412)
@@ -1271,7 +1274,7 @@ function frameBody(now){
     if (!rv) followIn('hall', [...hall.walkers.values()].filter(w => typeof w.id === 'string' && w.id.startsWith('h_')), w => hallDoing(w), w => null, dt, hall);
     if (!rv) rideCam(hud, guild, 'hall', hall, dt);      // a party riding out watched: the camera after it to the gate (view/ridenote.js)
     if (cold){ wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hallView.tagHits = []; }
-    else if (!hid){ const own = hv === rv && rv ? rv.foes : null; if (own) rv.foes = againFoes(rv);      /* (a raid on our hall watched again: its raiders on the road, for the drawing only) */
+    else if (!hid){ const own = hv === rv && rv ? rv.foes : null; if (rv && !rv.raid.away) ridersOn(hv, rv, raidAgain ? raidAgain.E.at + rv.t : guild.clock || 0, inPicture(rv.cam, world.width, world.height));      /* (those who ride to a hall about to fall) */ if (own) rv.foes = againFoes(rv);      /* (a raid on our hall watched again: its raiders on the road, for the drawing only) */
       try { hallView.draw(wg, hv, rv ? bigGlide(rv, hv) : 1, vt); } finally { if (own) rv.foes = own; } hallView.minLabelY = (hud.headerB || 0) + 2; hallView.maxLabelY = hud.footAhead(ui.width, ui.height); hallView.avoid = hud.reserve || null; hallView.drawLabels(ug, k, ui.width); } hud.tagHits = hallView.tagHits;
   } else if (mode === 'town' && arriving()){                 // a city opened for the first time: a dark cover while it is built and painted
     wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); hud.tagHits = [];

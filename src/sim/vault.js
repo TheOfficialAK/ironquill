@@ -30,6 +30,7 @@ import { hasTrait } from './people.js';
 import { sellPrice, makeItem, starterKit } from './items.js';
 import { bestiaryBonus } from './monsters.js';
 import { monHour, monInputs, monPrep, settleMon, monNeed } from './monraid.js';      // monsters at the hall (24 Dec)
+import { ridersFor, largeRaid, ridersAfter } from './riders.js';      // those the guild once helped (29 Dec)
 import { pickLine, fitted, raidNeed } from './defence.js';      // who holds the line (27 Dec)
 import { gateInputs, settleGate } from './gatebeast.js';
 import { northWait } from './northrivals.js';
@@ -381,6 +382,8 @@ function startRaid(g, hr, away){
     rival: Object.assign({id: q.id, name: q.name, cols: q.banner.cols, cult: !!q.cult, style: q.style}, P.joint ? {joint: P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols}))} : {}), scouted: true, wits: 1, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g, q, hr % 24)};
   inputs.wardens = globalThis.__IQ_NOWARD ? [] : wardensAt(g, hr % 24, !inputs.defenders.length);
   Object.assign(inputs, {relics: fixRelics(g).shown.slice(), heads: (g.trophies || []).length, tguards: trophyGuardsAt(g, hr % 24)});      // the trophy hall: what stands in it and who holds its door (iq-m5-403)
+  /* who would ride for this hall if it came to that (29 Dec, sim/riders.js): never the raiders or those already here */
+  { const RD = ridersFor(g, {large: largeRaid({raiders: raiders.length, last: P.last}), seen: P.seen, not: [q.id, ...(P.joint || []).map(x => x.id), ...(P.allies || []).map(A => A.id), ...help.map(h => h.ally)], names: help.concat(raiders).map(h => h.name)}); if (RD) inputs.riders = RD; }
   if (em) inputs.defenders.push(emParty(g));      /* Alastair, holding the great hall (sim/run.js turnOut, iq-m5-418; iq-m5-364: no counterweight) */
   inputs.home = stretched(inputs.home, inputs.defenders.length + inputs.wardens.length, raiders.length, P.joint ? 1 + P.joint.length : 1);      /* (every raid comes from a scouted plan: met at the gate, sim/run.js turnOut, 14 Nov) */
   R.live = {last: !!P.last, pend: true, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: q.id, name: q.name, cols: q.banner.cols, read: P.read || null, bells: P.bells || null, seen: P.seen != null ? P.seen : null, allies: P.allies || null, joint: P.joint ? P.joint.map(x => ({id: x.id, name: x.name, cols: x.cols, n: raiders.filter(z => z.guild === x.id).length})) : null, leadN: P.joint ? raiders.filter(z => z.guild === q.id).length : null};
@@ -401,6 +404,7 @@ function startMon(g, hr, away){
   const inputs = {seed, level: guildLevel(g), rank: g.realm.rank, rooms: {...(g.rooms || {})}, hall: hallTre(g), vt: vaultTier(g), defenders: raidDefenders(g, hr % 24, away, monNeed(g, P), guestDefenders(g)).concat(guestDefenders(g)), wardens: [], raiders: [],
     rival: {id: 'mon', name: P.name, cols: P.cols}, scouted: true, wits: 1, potions: 4, charter: clone(g.charter || {}), home: homeAdvantage(g), bestiary: clone(withRelics(g, bestiaryBonus(g))), mon: clone(P.beast ? gateInputs(g, P) : monInputs(P, seed))};
   inputs.wardens = wardensAt(g, hr % 24, !inputs.defenders.length); if (emJoins(g, 'raid')) inputs.defenders.push(emParty(g));
+  { const help = guestDefenders(g), RD = ridersFor(g, {large: largeRaid({beast: P.beast, horde: P.horde && P.horde.match}), seen: P.seen, not: help.map(h => h.ally), names: help.map(h => h.name)}); if (RD) inputs.riders = RD; }      /* (sim/riders.js) */
   R.live = {mon: true, harsh: !!P.harsh, pend: true, site: P.site, beast: P.beast || null, kind: P.kind || null, horde: P.horde, inputs, start: g.clock, end: g.clock + 1e6, result: null, by: 'mon', name: P.name, cols: P.cols, read: P.read || null, seen: P.seen, bells: null, allies: null, joint: null, leadN: null, last: false};
   feed(g, `${P.name} is at the gate!`, {bad: true, col: P.cols[0], replay: g.clock, site: P.site});
   { const hh = householdOf(g).filter(m => stateOf(g, m) === 'home'); if (hh.length) feed(g, `The household, ${hh.length} strong, runs for the ${shelterOf(g) === 'chapel' ? 'chapel' : 'household lodge'} and bars the door until it is over.`); }
@@ -491,7 +495,8 @@ export function settleRaid(g){
   out.wardens = (L.inputs.wardens || []).map(w => w.name);      // (the Steward's party fought too, iq-m5-218: the hall's talk after)
   // the damage seen on the Quarter after a raid (iq-m5-276, the M6 design's addition 31): a forced gate, scorched doors, the
   // household sweeping up, mended over a day or two with the masons at work (view/hallmap.js afterDress); view only
-  R.after = {at: g.clock, until: g.clock + (res.won ? 1 : 2)*DAY, lost: !res.won, door: !!res.door, by: L.name, ...(L.mon ? {mon: true, fam: ((res.slain || [])[0] || {}).fam || null, dead: (res.slain || []).length} : {})};      /* (whose dead lie about, for the mess: view/wreckart.js) */
+  const riders = ridersAfter(g, L, res); if (riders) out.riders = {lit: riders.lit, came: riders.came.map(c => ({key: c.key, name: c.name, n: c.n, dead: c.dead}))};      /* those who rode in (sim/riders.js) */
+  R.after = {at: g.clock, until: g.clock + (res.won ? 1 : 2)*DAY, lost: !res.won, door: !!res.door, by: L.name, ...(L.mon ? {mon: true, fam: ((res.slain || [])[0] || {}).fam || null, dead: (res.slain || []).length} : {}), ...(riders && riders.came.length ? {riders: riders.came} : riders && riders.lit ? {alone: true} : {})};      /* (whose dead lie about, for the mess: view/wreckart.js) */
   if (q && !q.cult) noteRaidOnUs(g, q, res.won);
   for (const z of jointOf(g, L)) noteRaidOnUs(g, z, res.won);
   if (L.joint) out.joint = L.joint.map(x => x.name);

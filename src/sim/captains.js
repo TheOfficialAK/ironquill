@@ -56,6 +56,16 @@ export function capRaid(run, o){
   const band = u => u.res ? 'later' : u.band;      /* (those kept back come out as squads of their own) */
   const side = (team, units) => { const s = {team, squads: [...new Set(units.map(band))].flatMap(b => deal(units.filter(u => band(u) === b))).map((L, i) => ({i, ids: L.map(u => u.id), lead: leads(L).id, tac: null, bigT: -9})), big: {}, on: new Map(), t: -1}; s.squads.forEach(q => q.ids.forEach(id => { const u = units.find(z => z.id === id); u.sq = q.i; })); return s; };
   run.raid.cap = [side(0, run.heroes.filter(h => !h.tguard && !h.tdef && h.post !== 'guard')), side(1, run.foes)]; if (run.raid.scouted && !o.mon) drawUp(run, run.raid.cap[0]); }
+/* help that comes in while it is being fought (riders at dawn, run.js dawnIn): a squad of its own under whoever leads it, in
+   its own colours; one who comes alone goes in with the squad that has the fewest left. In the saddle they are nobody's to
+   place (u.own); on their feet they take a place like any squad. Nobody new: nothing about them is made stronger */
+export function capJoin(run, units, cols){ const s = run.raid.cap && run.raid.cap[0]; if (!s || !units.length) return; let q = null;
+  if (units.length < 2) q = s.squads.filter(z => z.n).sort((a, b) => (b.help ? 1 : 0) - (a.help ? 1 : 0) || a.n - b.n || a.i - b.i)[0];
+  if (q) q.ids.push(units[0].id); else { q = {i: s.squads.length, ids: units.map(u => u.id), lead: units[0].id, tac: null, bigT: -9, job: 'press', help: true, cols}; s.squads.push(q); }
+  for (const u of units){ u.sq = q.i; if (u.saddle) u.own = true; } }
+/* a horn on the raiders' road: whole squads of theirs turn to hold it, their captains calling it, those not already sent for
+   the vault first, the soundest first (run.js faceHorn). L: who may go; n: how many are wanted */
+export function capHorn(run, L, n){ const s = run.raid.cap[1], out = []; for (const q of s.squads.slice().sort((a, b) => (a.job === 'vault' ? 1 : 0) - (b.job === 'vault' ? 1 : 0) || (b.hp || 0) - (a.hp || 0) || a.i - b.i)){ if (out.length >= n) break; const Q = L.filter(f => f.sq === q.i); if (!Q.length) continue; out.push(...Q); q.at = null; order(run, 1, q, 'line'); } return out; }
 /* who a unit answers of those in its reach (sim/fronts.js) */
 export const capNear = (run, u, L) => { const s = sideOf(run, u); return s ? answers(run, u, L, squadOf(run, u), run.raid.cap[1 - s.team]) : L; };
 export const capHolds = (run, u) => { const q = squadOf(run, u); return !!(q && q.at && !u.own); };
@@ -139,6 +149,8 @@ export function capOrders(run, side, mine, theirs, weigh){
   for (const [S, U] of [[s, mine], [o, theirs]]) for (const q of S.squads){ const L = U.filter(u => u.sq === q.i); q.n = L.length; if (!L.length) continue; const a = [0, 0]; for (const u of L){ a[0] += u.x; a[1] += u.y; } q.x = a[0]/L.length; q.y = a[1]/L.length;
     q.hp = L.reduce((n, u) => n + Math.max(0, u.hp), 0)/Math.max(1, q.ids.length)/(L.reduce((n, u) => n + u.maxHp, 0)/L.length); q.z = zone(run, L[0]); }
   if (!s.job){ s.job = true; jobs(run, side); }
+  /* help is among the raiders: whoever was holding the last door comes out to meet it */
+  if (side === 0 && s.line && s.line.length === 2 && mine.some(u => u.rider && !u.saddle && theirs.some(f => D(u, f) < 6))){ s.line = [0]; const q = s.squads.filter(q => q.n && !q.help).sort((a, b) => b.n - a.n || a.i - b.i)[0]; if (q) order(run, side, q, 'on'); }
   if (s.met == null && mine.some(u => theirs.some(f => D(u, f) < 5))) s.met = t;
   const load = {}, live = s.squads.filter(q => q.n), foes = o.squads.filter(q => q.n), left = foes.reduce((n, q) => n + q.n, 0)/Math.max(1, o.squads.reduce((n, q) => n + q.ids.length, 0));
   for (const q of live){
@@ -195,7 +207,7 @@ export function capGo(run, u, foes, reach){
   const pace = (gx, gy) => { if (q.n < 2 || q.z !== z) return 1; const me = Math.hypot(gx - u.x, gy - u.y), all = Math.hypot(gx - q.x, gy - q.y), a = all - me - (isFront(u) ? 1 : isBack(u) ? -1.2 : 0); return a > CAP.lead ? CAP.slow : a < -CAP.lag ? CAP.hurry : 1; };
   const at = (x, y, near) => ({x, y, near, k: pace(x, y)});
   if (q.backT > t && q.to) return Object.assign(at(q.to[0] + ((u.id % 3) - 1)*.9, q.to[1] + ((u.id >> 2) % 3 - 1)*.9, .5), {back: true});
-  if (s.line && s.line.length === 2 && u.team !== 1 && z === 0 && !u.warden && !u.emeritus){ const L = s.line, i = q.ids.indexOf(u.id), a = Math.hypot(u.x - L[0], u.y - L[1]), far = isBack(u) ? .5 : 2.5, x = L[0] + (((u.id*7) % 9) - 4)*.8, y = L[1] + far + (i % 2)*.8;
+  if (s.line && s.line.length === 2 && u.team !== 1 && z === 0 && !u.warden && !u.emeritus && !u.rider){ const L = s.line, i = q.ids.indexOf(u.id), a = Math.hypot(u.x - L[0], u.y - L[1]), far = isBack(u) ? .5 : 2.5, x = L[0] + (((u.id*7) % 9) - 4)*.8, y = L[1] + far + (i % 2)*.8;
     if (a > CAP.line.near + 2) return Object.assign(at(open(run, [x, y]) ? x : L[0], open(run, [x, y]) ? y : L[1], .6), {back: true, k: 1.05}); const e = foes.filter(f => up(f) && zone(run, f) === 0 && Math.hypot(f.x - L[0], f.y - L[1]) < CAP.line.reach).sort((a, b) => D(a, u) - D(b, u) || a.id - b.id)[0]; return e ? at(e.x, e.y, reach) : at(open(run, [x, y]) ? x : L[0], open(run, [x, y]) ? y : L[1], .6); }
   if (q.at && u.slot && !u.own && !(q.job === 'flank' && q.leg < 2)){ const g = at(u.slot[0], u.slot[1], .25); g.stand = Math.hypot(u.slot[0] - u.x, u.slot[1] - u.y) < .5; g.face = {x: q.at[0] + q.dir[0]*6, y: q.at[1] + q.dir[1]*6}; return g; }
   if (q.job === 'flank' && q.leg < 2 && G && z === 0){ const gx = G.x + G.w/2;

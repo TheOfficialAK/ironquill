@@ -18,7 +18,7 @@ const roomFor = (map, g, w) => { const R = map.L.rooms, sh = shelterOf(g); if (w
 export function siegeStart(map, run, still){
   map.sg = {run, of: new Map(run.heroes.map(h => [h.name, h])), in: new Set(), t: 0, still}; map.sgOut = null; map.bubbles = [];
   if (!still) for (const w of map.walkers.values()) if (!w.animal && !w.leave && map.sg.of.has(w.name) && !w.upstairs) map.leavePrep(w); }
-export function siegeEnd(map){ const S = map.sg; map.sg = null; if (!S) return;
+export function siegeEnd(map){ const S = map.sg; map.sg = null; if (!S) return; map.riderAt = new Map(S.run.heroes.filter(h => h.rider).map(h => [h.name, [h.x, h.y]]));      /* (those who rode in carry on from where they stand, view/riderhall.js) */
   for (const w of map.walkers.values()){ if (w.siegeGo){ w.siegeGo = null; w.path = null; } if (S.in.has(w.name)){ w.job = null; w.t = 0; w.path = null; }
     if (w.barred) w.barred = map.clock + .5 + Math.random()*SIEGE.out; }
   map.sgOut = map.clock + SIEGE.out + 1; }

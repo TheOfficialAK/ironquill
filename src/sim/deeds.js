@@ -112,6 +112,8 @@ export const DEEDS = [
   D('raid', 'battles', 'A raid on the hall held', 'Raiders or monsters came for the hall and were beaten off.', 'Keep guards in the treasure room and the hall manned; a raid that is held counts.', 'Raiders may yet test the hall.', g => raids(g).some(e => e && e.won)),
   D('raidclean', 'battles', 'A raid held with nobody down', 'A raid on the hall beaten off without a single defender knocked down.', 'Hold a raid with no guard downed: more guards, a higher treasure room and the Company at home help.', 'A raid could be held cleaner still.',
     g => raids(g).some(e => e && e.won && !(e.downed || []).length)),
+  D('riders', 'battles', 'Friends at the gate', 'The hall was all but lost when those the guild once helped rode in and turned the raid.', 'Stand by other guilds, hold and rebuild towns, and bring lost people home: when a large raid is about to take the hall, those who owe the guild may ride for it.', 'Somebody the guild helped could one day come back for it.',
+    g => ((g.realm && g.realm.riders && g.realm.riders.rode) || []).some(r => r && r.won)),
   D('cult', 'battles', 'The Cult driven from the hall', 'The Ashen Cult\'s assault on the hall was beaten back.', 'Hold the hall when the Cult\'s threat runs full and it marches on the Guild Quarter.', 'The Cult may one day march on the hall itself.',
     g => raids(g).some(e => e && e.won && /Cult/.test(e.by || ''))),
   /* the great beasts (iq-m5-277, M6.2, sim/beasts.js): one of each tier brought down by the guild, and a giant beyond a lair */

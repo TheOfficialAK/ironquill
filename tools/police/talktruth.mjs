@@ -84,11 +84,16 @@ export async function played(label, hour, away, o){ o = o || {}; const M = await
     S.n++; S.sum += on; if (!on) S.silent++; S.most = Math.max(S.most, on); if (i % 20 === 0) S.people += [...m.walkers.values()].filter(w => !w.animal && m.onScreen(w.x, w.y) && !m.inside(w) && !w.upstairs).length*20; }
   S.wrong = [...S.wrong].filter(q => q[1].n > 12);      /* (a line may stand half a second between its tests) */
   S.at = S.sum/S.n; S.people /= S.n; S.silent /= S.n; return S; }
+/* a minute at table holds two or three talks, so one minute is a throw (460: the same hall read anywhere from .8 to 1.9 bubbles
+   at once by the seed alone). Six of the small hall's suppers and two of the rest, their average held to the same lines; a false word, two bubbles on one
+   head or a sleeper talking in any of them still counts */
+async function several(label, hour, away, o){ const Q = []; const n0 = label === 'veteran' && hour === 19 ? 6 : 2; for (let i = 0; i < n0; i++) Q.push(await played(label, hour, away, o)); if (Q.some(q => !q)) return null; const S = Object.assign({}, Q[0]), avg = k => Q.reduce((n, q) => n + q[k], 0)/Q.length; for (const k of ['at', 'people', 'silent', 'lines']) S[k] = avg(k);
+  S.most = Math.max(...Q.map(q => q.most)); S.twice = Q.reduce((n, q) => n + q.twice, 0); S.asleep = Q.reduce((n, q) => n + q.asleep, 0); S.wrong = Q.flatMap(q => q.wrong); return S; }
 export async function live(o){ o = o || {}; const out = [], bad = t => out.push(F('error', AREA, t, HM));
-  for (const [label, hour, away] of [['veteran', 19, true], ['day120', 12.6, true], ['day120', 12.6, false], ['veteran', 1, true]]){ const S = await played(label, hour, away, o), at = `${label}, ${hour > 12 ? 'supper or noon' : 'night'}, the Company ${away ? 'in a dungeon' : 'home'}`; if (!S) return [setupFail(AREA, 'No saved guild to play the hall with.', HM)];
+  for (const [label, hour, away] of [['veteran', 19, true], ['day120', 12.6, true], ['day120', 12.6, false], ['veteran', 1, true]]){ const S = await several(label, hour, away, o), at = `${label}, ${hour > 12 ? 'supper or noon' : 'night'}, the Company ${away ? 'in a dungeon' : 'home'}`; if (!S) return [setupFail(AREA, 'No saved guild to play the hall with.', HM)];
     for (const [text, q] of S.wrong.slice(0, 4)) bad(`${at}: a bubble says a false thing (${q.f}): "${text}".`); if (S.twice) bad(`${at}: somebody has two bubbles at once.`); if (S.asleep) bad(`${at}: somebody asleep holds a conversation.`);
     if (hour === 1){ if (S.at > .8) bad(`${at}: ${S.at.toFixed(1)} bubbles at once in the middle of the night.`); }
-    else if (S.people >= 15){ if (S.at < 1.2) bad(`${at}: ${S.people.toFixed(0)} people on the screen and ${S.at.toFixed(1)} bubbles at once: the hall has gone quiet again.`); if (S.silent > .35) bad(`${at}: nobody speaks ${Math.round(100*S.silent)}% of the time.`); if (S.most > S.people*.5) bad(`${at}: ${S.most} of ${S.people.toFixed(0)} people talking at once.`); }
+    else if (S.people >= 14){ if (S.at < 1.2) bad(`${at}: ${S.people.toFixed(0)} people on the screen and ${S.at.toFixed(1)} bubbles at once: the hall has gone quiet again.`); if (S.silent > .35) bad(`${at}: nobody speaks ${Math.round(100*S.silent)}% of the time.`); if (S.most > S.people*.5) bad(`${at}: ${S.most} of ${S.people.toFixed(0)} people talking at once.`); }
     out.push(F('info', AREA, `${at}: ${S.people.toFixed(0)} people on the screen, ${S.at.toFixed(1)} bubbles at once (${S.most} at most), ${Math.round(S.lines)} lines a minute.`, HM)); }
   return out; }
 

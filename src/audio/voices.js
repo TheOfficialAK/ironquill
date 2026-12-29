@@ -121,6 +121,9 @@ export const FX = {
   anvil: (G, out, t, v) => ring(G, out, t, v*.45, 820 + hashT(t) % 120, [1, 2.41, 3.93, 5.3], .8),
   thunder: (G, out, t, v) => { burst(G, out, t, v*.9, 'lowpass', 220, .6, 2.4, 60); return burst(G, out, t + .05, v*.5, 'lowpass', 900, .5, .5, 120); },
   bell: (G, out, t, v) => ring(G, out, t, v*.4, 523 + hashT(t) % 60, [1, 2.76, 5.4, 8.93], 2.4),
+  /* a horn on the road: a low call and the same again a fifth up, breath in it, long enough to be listened to; near, their own answer to it */
+  horn: (G, out, t, v, o) => { const c = G.ctx, near = o && o.near, L = near ? [[0, .5, 196], [.55, 1.1, 294]] : [[0, 1.1, 147], [1.25, 1.9, 220]]; let last = null; for (const [at, len, f] of L) for (const k of [1, 2.003]){ const s = osc(c, 'sawtooth', f*k*.94, t + at, t + at + len + .3), lp = filt(c, 'lowpass', near ? 1300 : 720, .8), g = gainAt(c, 0);
+      s.frequency.linearRampToValueAtTime(f*k, t + at + .12); s.connect(lp); lp.connect(g); g.connect(out); g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(v*(k > 1 ? .1 : .26), t + at + .14); g.gain.setValueAtTime(v*(k > 1 ? .08 : .22), t + at + len*.7); g.gain.linearRampToValueAtTime(0, t + at + len + .25); last = s; } return last; },
   chirp: (G, out, t, v) => { const f = 2600 + hashT(t) % 1600; tone(G, out, t, v*.12, 'sine', f, .07, f*1.4); return tone(G, out, t + .1, v*.1, 'sine', f*1.1, .06, f*.8); },
   crackle: (G, out, t, v) => burst(G, out, t, v*.35, 'highpass', 2500 + hashT(t) % 2500, 1, .02),
   voice: (G, out, t, v) => { const c = G.ctx, f = 140 + hashT(t) % 140, o = osc(c, 'sawtooth', f, t, t + .4), bp = filt(c, 'bandpass', 600 + hashT(t*3) % 900, 5), g = gainAt(c, 0); o.frequency.linearRampToValueAtTime(f*(.85 + (hashT(t*7) % 30)/100), t + .3);
@@ -139,5 +142,5 @@ export const FX_KINDS = Object.keys(FX);
 export function sound(G, kind, t, v, o, at){ const R = FX[kind]; if (!R || !G) return false; if (!room('fx')){ A.dropped++; return false; }
   const c = G.ctx; let out = G.fx; if (at && c.createStereoPanner && at.pan){ const p = c.createStereoPanner(); p.pan.value = Math.max(-.85, Math.min(.85, at.pan)); p.connect(G.fx); out = p; }
   const src = R(G, out, t, v, o || {}); A.played[kind] = (A.played[kind] || 0) + 1;
-  track('fx', src, t + (kind === 'thunder' ? 2.6 : kind === 'levelup' || kind === 'loot' || kind === 'bell' ? 1.6 : .8));
+  track('fx', src, t + (kind === 'horn' ? 3.4 : kind === 'thunder' ? 2.6 : kind === 'levelup' || kind === 'loot' || kind === 'bell' ? 1.6 : .8));
   return true; }
