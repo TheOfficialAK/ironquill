@@ -119,7 +119,7 @@ export function capOrders(run, side, mine, theirs, weigh){
     // drawn back: badly hurt, with friends to stand behind
     const pal = live.filter(p => p !== q && p.hp > .5 && !(p.backT > t) && p.z === q.z).sort((a, b) => D(a, q) - D(b, q) || a.i - b.i)[0];
     if (!s.fearless && !s.cover && q.hp < CAP.back.hp && q.n >= 2 && pal && !(t - (q.backAt || -99) < CAP.back.gap) && !R.retreat && foes.some(e => D(e, q) < 8)){ q.backAt = t; q.backT = t + CAP.back.secs; order(run, side, q, 'back'); }
-    if (q.backT > t && pal){ const e = foes.slice().sort((a, b) => D(a, pal) - D(b, pal) || a.i - b.i)[0], l = e ? Math.max(.5, D(e, pal)) : 1; q.to = e ? [pal.x + (pal.x - e.x)/l*CAP.back.off, pal.y + (pal.y - e.y)/l*CAP.back.off] : null; if (q.to && !open(run, q.to)) q.to = [pal.x, pal.y]; } else { if (q.backT) order(run, side, q, 'again'); q.backT = 0; q.to = null; }
+    if (q.backT > t && pal){ const e = foes.slice().sort((a, b) => D(a, pal) - D(b, pal) || a.i - b.i)[0], l = e ? Math.max(.5, D(e, pal)) : 1; q.to = e ? [pal.x + (pal.x - e.x)/l*CAP.back.off, pal.y + (pal.y - e.y)/l*CAP.back.off] : null; if (q.to && !open(run, q.to)) q.to = [pal.x, pal.y]; } else { if (q.backT && q.backT <= t) order(run, side, q, 'again'); q.backT = 0; q.to = null; }
     // the enemy squad it goes for
     const cost = e => D(e, q) + 5*(load[e.i] || 0)/Math.max(1, e.n) - (q.foe === e.i ? 3 : 0) - (side === 0 && o.squads[e.i].job === 'vault' ? 4 : 0);
     const near = foes.filter(e => e.z === q.z && (side === 0 || D(e, q) < CAP.see)), e = near.sort((a, b) => cost(a) - cost(b) || a.i - b.i)[0]; q.foe = e ? e.i : null; if (e) load[e.i] = (load[e.i] || 0) + q.n; }
@@ -147,7 +147,7 @@ function jobs(run, side){
 const send = (q, job, hand = 1) => { q.job = job; q.hand = hand; q.leg = 0; q.goT = null; };
 
 /* an order given is seen: the captain's arm goes up, and someone's horn when the whole band turns (view: type 'order') */
-export function order(run, side, q, what){ const L = [...run.heroes, ...run.foes].find(u => u.id === q.lead && up(u)); q.order = what; q.orderT = run.t; if (L){ L.anim.order = 1.1; run.events.push({type: 'order', id: L.id, what, side}); } run.raid.cap[side].orders = (run.raid.cap[side].orders || 0) + 1; }
+export function order(run, side, q, what){ const L = [...run.heroes, ...run.foes].find(u => u.id === q.lead && up(u)); q.order = what; q.orderT = run.t; if (L){ L.anim.order = 1.1; run.events.push({type: 'order', id: L.id, what, side}); run.raid.cap[side].word = {id: L.id, what}; } run.raid.cap[side].orders = (run.raid.cap[side].orders || 0) + 1; }
 
 /* a blade whose foes in reach all have their fill, with one that has room not far off, goes on to that one */
 export function spare(run, u, near, foes){ const s = sideOf(run, u); if (!s || !near.length) return false; const shot = isBack(u), n = f => (s.on.get(f.id + (shot ? 's' : 'b')) || 0) - (u.target === f ? 1 : 0), cap = f => f.great ? 99 : f.kit || f.lt || f.master || f.emeritus ? CAP.on.great : shot ? CAP.on.shot : CAP.on.blade;

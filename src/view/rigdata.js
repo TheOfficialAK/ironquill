@@ -336,7 +336,7 @@ export const WORK_RATE = {flap: 2.1, laugh: 1.15, laughsit: 1.15, chuckle: 2.6, 
   yawn: .36, stretch: .31, shift: .12, sway: .18, chant: .3, mutter: .45, tend: .28, sniff: .35, groom: .5,
   mallet: 1.5, haul: .3, hoist: .7, saw: 1.6, fish: .3, pipe: .22, pipesit: .22, sweep: 1.1, cardsit: .3, crank: .55, pump: .9, sort: .3, wash: .8, wipe: .9, tap: .35, grind: 1.4, chop: .85, scatter: .7, mend: 1.6, leanon: .2, weavesit: .9, spinsit: 1.1};
 /* life engine activities and closing beats (anim.work) to their pose */
-export const WORK_POSE = {pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
+export const WORK_POSE = {raise: 'raise', pry: 'pry', hammer: 'pry', build: 'pry', smash: 'pry', rummage: 'rummage', search: 'rummage', browse: 'browse', study: 'browse',
   kneel: 'kneel', bind: 'bandage', bandage: 'bandage', light: 'kneel', mourn: 'mourn', sit: 'sit', pray: 'pray', wave: 'wave', salute: 'salute',
   cheer: 'cheer', lift: 'lift', give: 'give', carry: 'lift', play: 'play', juggle: 'juggle', serve: 'serve', toast: 'toast',
   // iq-m5-083 (view/perform.js): doing what they say

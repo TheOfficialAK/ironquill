@@ -34,7 +34,7 @@ import { MARKS, marksOf } from './ascension.js';
 /* level perks and Ascension's marks (half perks, R9), read alike */
 const perkList = h => (h.perks || []).map(k => [k, LV_PERKS]).concat((h.marks || marksOf(h)).map(k => [k, MARKS]));
 import { buildHall } from './hallgrid.js';
-import { WARD_SAY, WAR_SAY, MON_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
+import { WARD_SAY, WAR_SAY, MON_SAY, ORDER_SAY } from './talkbank.js';      // the Steward's party's words in a raid (iq-m5-218)
 import { ROLEBODY, statsFor, layersFor, monKey, champName, ELEMENT, AFFIX, FAMILIES, bossAdd, SIGS, LT_MOVES, LT_HP, MASTER_HP } from './monsters.js';
 import { isOpenAir } from './settings.js';      // (the forest spirits' sun, iq-m5-081)
 import { rollGem, gemName } from './forge.js';
@@ -4914,6 +4914,8 @@ function respond(run, h){
   return run.t >= h.resp;
 }
 /* our warband's words inside a rival's hall (iq-m5-276; sim/talkbank.js WAR_SAY, the lines private): the banter stream only */
+/* a captain's order, called out as the arm goes up (sim/captains.js; the lines private): the banter stream only */
+function orderSay(run, w){ const u = [...run.heroes, ...run.foes].find(q => q.id === w.id && q.alive && !q.downed), L = ORDER_SAY[w.what]; if (run.noTalk || !run.br || !u || !L) return; bubble(run, u, run.br.pick(inPlace(run, u, L, 'call')), 2.2); }
 function warSay(run, f, k){ if (run.noTalk || !run.br || !WAR_SAY[k] || run.bubbles.some(b => b.id === f.id)) return; bubble(run, f, run.br.pick(inPlace(run, f, WAR_SAY[k], 'war')), 2.2); }
 /* ---------------------------------------------------------------- the trophy hall in a raid (iq-m5-403; the user, 12 Dec:
    "since relics can be stolen shouldn't the raiders also attempt to break into the relic/trophy hall?", "it's not about
@@ -5148,7 +5150,7 @@ function raidCore(run){
   if (R.mon) monTick(run);
   const heroes = standing(run), raiders = run.foes.filter(f => f.alive && !f.safe);      /* (not Alastair, once he has left the fight) */
   if (R.mon && !run.bt && run.tick % 20 === 0) monHunters(run, heroes);
-  R.stepT = run.t; if (R.cap){ capTick(run, [...heroes, ...raiders]); if (run.tick % 10 === 1){ capOrders(run, 0, heroes, raiders, sideWeight); if (!R.mon) capOrders(run, 1, raiders, heroes, sideWeight); } }
+  R.stepT = run.t; if (R.cap){ capTick(run, [...heroes, ...raiders]); if (run.tick % 10 === 1){ capOrders(run, 0, heroes, raiders, sideWeight); if (!R.mon) capOrders(run, 1, raiders, heroes, sideWeight); for (const s of R.cap) if (s && s.word){ if (run.t - (s.saidT || -9) > 4){ s.saidT = run.t; orderSay(run, s.word); } s.word = null; } } }
   if (R.ours && !R.saidIn && raiders.length){ R.saidIn = true; warSay(run, raiders[0], 'in'); }
   if (R.ours && !R.saidLook && run.t > 8 && raiders.length > 1 && run.d.look){ R.saidLook = true; warSay(run, raiders[1], 'look_' + run.d.look.ways); }      // (their hall's own kind, iq-m5-276)
   if (raiders.length && run.br && !run.noTalk && !R.mon) raidTalk(run, heroes, (h, text) => { if (run.bubbles.some(b => b.id === h.id)) return; const t = voiceLine(run, h, text, 'tense'); bubble(run, h, t, 2); });      // the defenders' shouts (sim/talk.js, iq-m5-202; the raid's banter stream only)

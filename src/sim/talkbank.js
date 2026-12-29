@@ -2062,6 +2062,14 @@ export const WARD_SAY = {gate: L('Raiders on the road! Bar the gate!', 'To me! T
   hightable: L('Hold the high table!', 'Not past the high seat!', 'Over the tables, behind the pillars. Make them come.', 'Keep the dais. This is our hall.', 'Behind the board! Let them climb to us.', 'We stand where we eat. Hold!'),
   laststand: L('This door holds or nothing does.', 'Last stand. The treasure room stays ours.', 'Nobody touches the vault while I breathe.', 'Back to the door! All of you!', 'Here. We end it here.', 'The strongroom\'s behind me. Come on, then.')};
 /* monsters at the hall (sim/run.js MONRAID): turning out, waves, rooms torn up, the hunt through the grounds, their master */
+/* a squad's captain calling an order in a raid (sim/captains.js order, sim/run.js orderSay): any side's, so nobody's hall is named */
+export const ORDER_SAY = {
+  back: L('We\'re hurt. Out of the line!', 'Give them our place, we need a breath!', 'Back a little! Stay together!', 'Walk, don\'t run! Shields last!', 'Pull the hurt ones out!', 'Swap out! Let the others through!'),
+  again: L('Breath\'s back. In we go!', 'Up again, all of you!', 'Our turn. Close the gap!', 'They missed us. Go!', 'Patched up? Good. Forward!'),
+  flank: L('Round the side, quietly!', 'Leave the front to them. Follow the wall!', 'They\'re all looking that way. Go round!', 'Wide and quick! Hit them from the side!', 'Not through them. Past them!'),
+  vault: L('Never mind the fight. The gold!', 'We\'re through! Straight for the treasure!', 'Don\'t stop for anyone. The vault!', 'Leave them to it. With luck they won\'t look round!', 'You lot, the treasure door. Move!'),
+  line: L('Too many in the open. To the treasure door!', 'One door, all of us in it! Go!', 'Give them the yard. Keep the door!', 'Together at the last door! Nobody runs alone!', 'Close up! Let them come at us one at a time!'),
+  cover: L('Go! We\'ll hold them a moment!', 'Get the hurt out. We\'re the last ones out!', 'Shields up! Buy them the gate!', 'Not a rout! Slow them down!', 'We go when they\'re clear!')};
 export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the household inside, then meet me at the gate.', 'They followed the road right to our door.', 'Tanks up. Healers behind. You know this.'),
   more: L('There\'s more behind them!', 'Another lot coming up the road!', 'Catch your breath. Here come the rest.', 'Did anyone count these?'),
   hunt: L('They\'re in! Hunt them down!', 'Spread out, room by room!', 'After them! Don\'t let them settle!', 'In pairs! Nobody goes round a corner alone!'),
