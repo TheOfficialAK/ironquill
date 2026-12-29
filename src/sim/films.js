@@ -106,7 +106,7 @@ export function depthAt(run, x, y){ const F = run.flm; if (!F || !F.Z || F.floor
 export function filmPace(run, e){ const d = depthAt(run, e.x, e.y); const lo = run.flm && run.flm.ph === 'out' ? WATER.swim : WATER.floor; return d < .06 ? 1 : Math.max(lo, 1 - WATER.pace*Math.min(1, d*1.05)); }
 /* the last floor begins (sim/run.js enterFloor, before the quest's floor): where it breaks in, how long it takes */
 export function filmFloor(run, A){
-  const f = run.film, d = run.d; run.flm = null; if (!f || f.k !== 'water') return;
+  const f = run.turning, d = run.d; run.flm = null; if (!f || f.k !== 'water') return;
   const E = d.rooms[d.exit], S = d.rooms[d.entrance];
   if (!d.lastFloor){ if (run.floorIdx === run.floors - 2) A.log(f.why === 'sea' ? 'The stones are wet, and somewhere under them the sea is moving.' : 'Water is running down the steps ahead of them, and it has not stopped.', 'warn'); return; }
   const ok = d.rooms.filter(rm => rm.type !== 'vault' && rm.type !== 'secret' && rm !== S), H0 = heights(d, d.start[0], d.start[1]).rooms;
@@ -117,7 +117,7 @@ export function filmFloor(run, A){
   if (f.who && !run.quest) A.rescue({kind: 'rescue', film: true, npc: Object.assign({}, f.who)});
 }
 const SEEP = {sea: 'With a crack like a mast going, the sea comes in.', rain: 'A wall gives somewhere below, and the river comes in after it.', fen: 'The floor heaves, and the fen comes up through it, black and cold.', thaw: 'Meltwater bursts in through the low wall, and keeps coming.', works: 'Old workings let go behind the rock, and all their water with them.'};
-function breakIn(run, A){ const F = run.flm, f = run.film; F.t0 = run.t; F.ph = 'rise'; A.log(SEEP[f.why] || SEEP.rain, 'bad'); run.events.push({type: 'film', k: 'water', ph: 'in', x: F.src[0], y: F.src[1]}); A.told('in'); }
+function breakIn(run, A){ const F = run.flm, f = run.turning; F.t0 = run.t; F.ph = 'rise'; A.log(SEEP[f.why] || SEEP.rain, 'bad'); run.events.push({type: 'film', k: 'water', ph: 'in', x: F.src[0], y: F.src[1]}); A.told('in'); }
 /* does the party hurry now: somebody down there still, or it is past their knees */
 export const filmHurry = run => { const F = run.flm; return !!(F && F.t0 != null && F.floor === run.floorIdx && F.ph !== 'done' && (F.ph === 'out' || (run.qo && run.qo.state === 'shut') || waterLevel(run) > WATER.hurry)); };
 /* on the way back out, the way in is where they are going */
@@ -153,14 +153,14 @@ function douse(run, F){ const d = run.d, out = F.doused || (F.doused = []), hit 
   for (const c of d.deco) if (c.type === 'itorch' && !c.off){ const x = c.c + (c.face === 'L' ? .5 : 1.4), y = c.r + (c.face === 'L' ? 1.4 : .5); if (hit(x, y, LAMP.torch, 'w' + c.c + ',' + c.r, .3)){ c.off = true; put(x, y, 30); } } }
 /* back at the way in, with whoever they have: it is over */
 export function filmOut(run, A){ const F = run.flm; F.ph = 'done'; const C = run.qnpc; A.log(C && C.downed ? `They come up the last steps streaming, with ${C.name} over a shoulder.` : C ? `They come up the last steps streaming, all of them, and ${C.name} with them.` : 'They come up the last steps streaming, all of them.', 'gold'); A.won(); }
-export function filmResult(run){ const f = run.film; if (!f) return undefined; const F = run.flm, C = run.qnpc, Q = run.quest && run.quest.film ? run.quest : null;
+export function filmResult(run){ const f = run.turning; if (!f) return undefined; const F = run.flm, C = run.qnpc, Q = run.quest && run.quest.film ? run.quest : null;
   return {k: f.k, why: f.why, met: !!(F && F.t0 != null), turns: {from: f.from, end: f.end, at: f.at}, who: Q ? {name: Q.npc.name, role: Q.npc.role} : null, saved: !!(Q && run.qd.freed), hurt: !!(C && (C.downed || C.hp < .5)), swept: !!(F && F.swept), top: F && F.t0 != null ? Math.round(Math.max(F.fallL || 0, waterLevel(run))*100)/100 : 0}; }
 
 /* ---------------------------------------------------------------- what they say of it (cosmetic: the talk's own stream) */
 export const FILM_WORD = /^x\.(now|sign|water(\.(sign|in|wade|deep|surge|who|safe|gone|out|drain|sea|rain|fen|thaw|works))?)$/;
 export const filmOn = run => { const F = run.flm; return !!F && F.floor === run.floorIdx && F.t0 != null && F.ph !== 'done' && !(F.end === 'still' && F.t0 != null && run.t - F.t0 > F.rise); };
 /* the words true now, for the dungeon's own conversations (sim/deeptalk.js): the last thing that happened first */
-export function filmWords(run){ const f = run.film, F = run.flm; if (!f || run.scene) return []; if (!F || F.floor !== run.floorIdx) return run.floorIdx === run.floors - 2 ? [f.k + '.sign'] : []; if (!filmOn(run)) return [];
+export function filmWords(run){ const f = run.turning, F = run.flm; if (!f || run.scene) return []; if (!F || F.floor !== run.floorIdx) return run.floorIdx === run.floors - 2 ? [f.k + '.sign'] : []; if (!filmOn(run)) return [];
   const T = run.fmTold, W = ['now', f.k, `${f.k}.${f.why}`], C = run.qnpc, q = run.quest && run.quest.film; if (F.swept && run.t - F.sweptT < 70) W.push(`${f.k}.gone`); else if (F.ph === 'out') W.push(`${f.k}.${F.fall != null ? 'drain' : 'out'}`); else if (T && T.k !== 'swept') W.push(`${f.k}.${T.k}`);
   if (q && C && C.st === 'caged') W.push(`${f.k}.who`); if (q && run.qd && run.qd.freed) W.push(`${f.k}.safe`); return W; }
 /* lately, for the hall and the towns (view/lifetalk.js): w.water, w.water.saved, .swept or .alone */

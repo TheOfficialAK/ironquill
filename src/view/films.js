@@ -28,7 +28,7 @@ const vn = (x, y, s, q) => { x /= s; y /= s; const i = Math.floor(x), j = Math.f
 /* the floor's own table: its heights smoothed between cells, the walls the water runs down, what floats in each room */
 function tableOf(run){
   const d = run.d, F = run.flm; let M = T0.get(d); if (M && M.F === F) return M;
-  M = {F, W: d.W, H: d.H, Z: F.Z, lat: new Map(), shape: new Map(), key: -1, seed: (run.seed >>> 0) % 65521, ooze: null, hue: HUE[run.film && run.film.why] || HUE.rain}; T0.set(d, M);
+  M = {F, W: d.W, H: d.H, Z: F.Z, lat: new Map(), shape: new Map(), key: -1, seed: (run.seed >>> 0) % 65521, ooze: null, hue: HUE[run.turning && run.turning.why] || HUE.rain}; T0.set(d, M);
   const hung = new Set(d.deco.map(q => q.c + ',' + q.r)), at = (c, r) => !walkish(d.tiles[r*d.W + c]) && !hung.has(c + ',' + r) && !(d.chasm && d.chasm[r*d.W + c]), back = (c, r) => at(c, r - 1) ? 'r' : at(c - 1, r) ? 'c' : null;      /* (never through what hangs on a wall) */
   let best = 1e9, src = null; const [sx, sy] = F.src; for (let r = 1; r < d.H; r++) for (let c = 1; c < d.W; c++){ const i = r*d.W + c; if (!walkish(d.tiles[i]) || !(F.Z[i] >= 0)) continue; const s = back(c, r); if (!s) continue; const k = Math.hypot(c + .5 - sx, r + .5 - sy) + (d.roomOf[i] === F.room ? 0 : 6); if (k < best){ best = k; src = [c, r, s, 0]; } }
   M.ooze = []; if (src) M.ooze.push(src); const taken = new Set(src ? [src[1]*d.W + src[0]] : []);

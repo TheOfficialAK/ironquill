@@ -352,7 +352,7 @@ export function newRun(opts){
     Object.assign(run.supplies, P.n); run.plan = Object.assign({}, P.n, {casters: run.heroes.filter(usesMana).length}); run.packWhy = P.why; run.pkSupplied = true; }      /* the Steward's packing list: what this place and this party need, each with its reason (sim/itemuse.js, 15 Dec); it counts every head, so the party's size does not scale it again */
   run.tower = opts.tower || null;      /* (a floor of the Unending: the way and the wardens felled on it, G26) */
   run.allyShort = opts.allyShort || 0; run.allyLater = opts.allyLater || 1;      /* (a Rival or raiding guild beside the Company keeps a little more than its heads' share, R10 U6) */
-  run.film = opts.film || null; run.flm = null; run.filmMark = opts.filmMark || null;      /* (sim/films.js) */
+  run.turning = opts.film || null; run.flm = null; run.filmMark = opts.filmMark || null;      /* (sim/films.js) */
   if (opts.cow) cowInit(run); run.misfit = opts.misfit || null; run.denPick = opts.den || null; run.denAt = opts.denAt != null ? opts.denAt : null;      /* (a Company far above the place: sim/cowed.js) */
   run.graid = opts.graid || null; run.crowd = opts.crowd != null ? opts.crowd : run.allies ? crowdOf(run.heroes.length) : 0;      /* (the floors laid for the head count, sim/dungeon.js, iq-m5-330b) */
   run.formOn = run.heroes.some(h => h.fk);      // a higher form in the party (iq-m5-319): its always-on skills read in every blow
@@ -662,7 +662,7 @@ function enterFloor(run, idx){
   if (run.lad) ladderPre(run, idx, wxMods);      // the floor's condition and the weather it lays down (iq-m5-077)
   // how deep this floor counts for foes and bosses: a long dungeon is longer, not harder at the bottom than a 3-floor one
   run.depRaw = idx * Math.min(1, 2 / Math.max(1, run.floors - 1)); run.dep = run.depRaw*((GRADES[run.grade] || {}).depK || 1);      /* (Grade V's floors and their guardians a little softer, the master as it was: iq-m5-353, GRADES[5].depK) */
-  const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0, gen: run.gen}, run.crowd ? {crowd: run.crowd} : {}, run.red ? {red: run.red} : {}, run.film && idx === run.floors - 1 ? {film: run.film.k} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
+  const d = run.d = generateFloor(run.seed, idx, Object.assign({floors: run.floors, grade: run.grade, final: run.finalBoss, lts: run.lts, sprawl: run.sprawl, where: run.where, weather: run.weather, pzAvoid: run.pzAvoid, big: run.big || 0, grand: run.grand || 0, gen: run.gen}, run.crowd ? {crowd: run.crowd} : {}, run.red ? {red: run.red} : {}, run.turning && idx === run.floors - 1 ? {film: run.turning.k} : {}));      /* (a floor laid for the head count, iq-m5-330b) */
   run.share = (d.share || 1)/(run.where && run.where.wits ? 1 + HIGH.pack : 1); run.roomShare = d.roomShare || 1;      // (a deeper floor's ordinary kills and rooms share its usual pay: sim/dungeon.js worthOf)
   run.skipWing = new Set(); run.wingDone = new Set();
   run.explored = new Uint8Array(d.W*d.H); run.visible = new Uint8Array(d.W*d.H);
@@ -701,7 +701,7 @@ function enterFloor(run, idx){
   planPatrols(run, d, idx);      // some foes on their rounds (iq-m5-353, sim/patrol.js)
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5; h.leap = null; h.rush = null; h.leapZ = 0; h.spot = null; h.hoAt = null; h.dodge = null;      // (a leap begun on the floor above ends with it: a berserker struck down mid-leap flew on to the old floor's landing point into the new floor's rock and walked out through the walls, the policing's "nobody left behind" on main, iq-m5-225; struck down in the air she now comes down where she is)
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
-  if (run.film) filmFloor(run, fmApi(run));      /* (before the quest's floor: whoever is trapped down there is found as a rescue, sim/films.js) */
+  if (run.turning) filmFloor(run, fmApi(run));      /* (before the quest's floor: whoever is trapped down there is found as a rescue, sim/films.js) */
   if (run.quest) questFloor(run, qApi(run));
   if (run.meet) meetFloor(run, mApi(run));
   if (run.lad) ladderFloor(run, lApi(run));      // the mythic, the happening (iq-m5-077)      // the other party waits on its floor (sim/meet.js)      // the escort behind the party; on the last floor, the quest's aim
@@ -4526,7 +4526,7 @@ function finish(run){
     allies: run.allies ? run.allies.map(A => Object.assign({}, A, {down: run.heroes.filter(h => h.ally === A.id && h.downed).length})) : undefined, allyGold: run.allyGold || 0, squadGold: run.squadGold || undefined, allyFinds: run.allyFinds ? run.allyFinds.slice() : undefined, levers: run.levers ? run.levers.slice() : undefined,
     gems: (run.gems || []).slice(), gemsBack: (run.gemsBack || []).slice(), puzzles: (run.pzMet || []).slice(), doorBack: !!run.doorBack, fellBack: !!run.fellBack, backedOut: !!run.backedOut, stairBack: !!run.stairBack, noFault: !!((run.walkOut && run.walkOut.done) || (run.doorBack && run.graidShut)), boss: run.bosses && run.bosses.final && run.bossName === run.bosses.final.name ? {site: run.bosses.final.site, slain: run.state === 'won'} : null,
     monsters: run.roster ? {roster: run.roster.list.map(monKey), seen: [...run.mon.seen], slain: run.mon.slain.slice(), champion: run.mon.champion ? Object.assign({}, run.mon.champion, {downed: run.mon.champion.downed.slice()}) : null} : null,
-    film: run.film ? filmResult(run) : undefined, quest: run.quest && !run.quest.film ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run), nights: run.nights ? Object.assign({}, run.nights) : undefined,
+    film: run.turning ? filmResult(run) : undefined, quest: run.quest && !run.quest.film ? questResult(run) : undefined, meet: run.meet ? meetResult(run) : undefined, ladder: ladderResult(run), nights: run.nights ? Object.assign({}, run.nights) : undefined,
     stats: Object.assign({}, run.stats), grow: Object.fromEntries(ours(run.heroes).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: h.perks.slice()}])), squadGrow: run.heroes.some(h => h.sq != null) ? Object.fromEntries(run.heroes.filter(h => h.sq != null).map(h => [h.name, {lv: h.lv, xp: Math.round(h.xp), perks: (h.perks || []).slice(), down: !!h.downed}])) : undefined, moods: Object.fromEntries(ours(run.heroes).map(h => [h.name, Math.round(h.mood*100)/100])), memory: mem.slice(0, 4), stress: stressResult(run), mechs: mechResult(run)};
   run.events.push({type: 'end', result: run.result});
 }
