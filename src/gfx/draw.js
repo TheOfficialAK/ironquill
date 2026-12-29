@@ -14,10 +14,10 @@ export const HAS_PAGE2 = Object.values(META).some(m => m[6] === 1);
 export let painted = null;      // (page 2, painted as the first page loads: the lowered tables and the pieces' own looks, gfx/tabletop.js paintedSheet, iq-m5-418)
 /* the third page, the legendary dungeons' own people (assets/legend.png, tools/art/crucible.py): fetched only when a party
    makes for one (wantLegend), never at the start; a figure of theirs is not built until it is in (view/rig.js) */
-export let legend = null; let legendIn = null;
-export const wantLegend = () => legendIn || (legendIn = loadPage(legend = new Image(), 'assets/legend.png', PAGE_ROWS[3], () => {}).catch(() => { legendIn = null; }));
+export let legend = null; let legendIn = null, legendOK = false;
+export const wantLegend = () => legendIn || (legendIn = loadPage(legend = new Image(), 'assets/legend.png', PAGE_ROWS[3], () => {}).then(() => { legendOK = true; }).catch(() => { legendIn = null; }));
 export const pageImg = m => (m && m[6] ? m[6] === 3 ? legend || (wantLegend(), legend) : m[6] === 2 ? painted : atlas2 : atlas);
-export const pageIn = m => { const im = !m || pageImg(m); return !m || !!im && im.complete !== false && !!im.width; };
+export const pageIn = m => { const im = !m || pageImg(m); return !m || m[6] === 3 ? !m || legendOK : !!im && im.complete !== false && !!im.width; };
 /* a page shorter than its own entries need is a stale copy from the browser's own cache (iq-m5-344b: Brann drawn bare,
    his armour's new rows missing): fetched once more past every cache (the service worker lets __fresh through); each
    page against its own rows */

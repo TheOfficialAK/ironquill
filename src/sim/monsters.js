@@ -249,9 +249,9 @@ export function statsFor(m, slot){
   return st;
 }
 /* how a monster looks: sprite layers (bipeds: body, head, weapon; others: one sprite), and its element's tint */
-export function layersFor(m){
+export function layersFor(m, id){      // (id: the foe's own number, so a kind that comes in several bodies is never one body in ranks)
   const b = B[m.look]; if (b.sprite) return [b.sprite];
-  if (b.bodies) return [b.bodies[(m.head || 0) % b.bodies.length]];
+  if (b.bodies) return [b.bodies[((m.head || 0) + (b.crowd ? id | 0 : 0)) % b.bodies.length]];
   const head = b.heads[(m.head || 0) % b.heads.length];
   return [b.base, b.hp + head, b.wpn || WEAPON[m.role]];
 }
@@ -289,10 +289,11 @@ export const familyProgress = (g, fam) => { const B0 = g.bestiary || {}, kills =
 const SYL1 = ['Gra', 'Mor', 'Sketh', 'Vul', 'Ash', 'Kra', 'Ul', 'Dree', 'Thar', 'Nox', 'Bel', 'Gor', 'Ysk', 'Hal'];
 const SYL2 = ['kka', 'vul', 'ith', 'ra', 'gath', 'mor', 'ix', 'une', 'oth', 'ek', 'dra', 'zul'];
 const EPITHET = ['the Unburied', 'the Hollow', 'Skullcrown', 'the Grave-Glutton', 'Who Walks Twice', 'the Lantern-Eater', 'the Pale'];
+const FOURS = fam => fam === 'kept' || fam === 'poured' ? 3 : 2;      // (the Crucible's people come in four bodies a kind)
 function buildOne(r, fam, role, elWeights, recent){
   let best = null;
   for (let t = 0; t < 6; t++){
-    const look = r.pick(ROLEBODY[fam][role]), el0 = r.weighted(elWeights || FAMILIES[fam].elements), el = B[look].el || el0, head = r.int(0, 2);
+    const look = r.pick(ROLEBODY[fam][role]), el0 = r.weighted(elWeights || FAMILIES[fam].elements), el = B[look].el || el0, head = r.int(0, FOURS(fam));
     const m = {fam, look, role, el, head}; const k = monKey(m), seen = recent.filter(x => x === k).length;
     if (!best || seen < best.seen) best = {m, seen}; if (!seen) break;
   }
@@ -551,7 +552,7 @@ function moveNames0(frame, fam, look, el){
 /* its servants: monsters of its own family, built for the slot the hand-made boss's skeletons filled */
 const ADD_ROLE = {front: ['brute', 'skirmisher'], ranged: ['archer', 'caster'], elite: ['brute', 'skirmisher']};
 export function bossAdd(spec, slot, r){ const fam = spec.fam, roles = ADD_ROLE[slot].filter(q => ROLEBODY[fam][q] && ROLEBODY[fam][q].length), role = r.pick(roles.length ? roles : ['brute']);
-  return {fam, look: r.pick(ROLEBODY[fam][role]), role, el: spec.el, head: r.int(0, 2)}; }
+  return {fam, look: r.pick(ROLEBODY[fam][role]), role, el: spec.el, head: r.int(0, FOURS(fam))}; }
 /* signatures: a little reshaping, never a stronger boss (cd: its moves come round faster; mech: the share of health its
    moves take; hp, dmg: its health and plain blows; adds: one more servant each call, each a fifth weaker) */
 export const SIGS = {swift: {name: 'Swift', cd: 1.08, mech: .9, line: 'Its moves come round faster, and land a little lighter.'},
@@ -913,7 +914,7 @@ Object.assign(FAMILIES, {
     what: 'Families who lived over a foundry and were not let leave it. They still keep the shift, the stairs and the lamps.', how: 'Met in the legendary dungeon of the Cinder Reach. Bring down whoever carries the lamps, or the hurt get up again; stop the one beating a rail before the next landing hears it.'},
   poured: {name: 'The Poured', plural: 'Poured', elements: [['physical', 4], ['fire', 3]], weak: {}, grade: 9, trait: 'cast', x: 1.15,
     what: 'Workers cast in iron and white metal when the living ones ran out. The same few faces, over and over, and at last none.', how: 'Met in the legendary dungeon of the Cinder Reach. Cold, they turn most blows. Fire softens them, and frost cracks one that is still soft.'}});
-Object.assign(B, Object.fromEntries(['kept', 'lodger', 'caller', 'lampman', 'chainer', 'ladler', 'casting', 'blank'].map(k => ['cu_' + k, {body: 'biped', look: 'cu_' + k, bodies: [0, 1, 2, 3].map(v => 'cu_' + k + v), big: k === 'casting' ? 1.4 : k === 'chainer' ? 1.35 : 1.3}])));
+Object.assign(B, Object.fromEntries(['kept', 'lodger', 'caller', 'lampman', 'chainer', 'ladler', 'casting', 'blank'].map(k => ['cu_' + k, {body: 'biped', look: 'cu_' + k, bodies: [0, 1, 2, 3].map(v => 'cu_' + k + v), crowd: 1, big: k === 'casting' ? 1.4 : k === 'chainer' ? 1.35 : 1.3}])));
 ROLEBODY.kept = {brute: ['cu_kept'], skirmisher: ['cu_lodger'], archer: ['cu_chainer'], caster: ['cu_ladler'], healer: ['cu_lampman'], summoner: ['cu_caller']};
 ROLEBODY.poured = {brute: ['cu_casting'], skirmisher: ['cu_blank'], archer: ['cu_ladler'], caster: ['cu_ladler'], healer: ['cu_blank'], summoner: ['cu_blank']};
 Object.assign(NOUN, {cu_kept: {brute: 'Kept hand'}, cu_lodger: {skirmisher: 'Lodger'}, cu_caller: {summoner: 'Stair caller'}, cu_lampman: {healer: 'Lamp bearer'}, cu_chainer: {archer: 'Chain hand'}, cu_ladler: {archer: 'Ladler', caster: 'Ladler'}, cu_casting: {brute: 'Casting'}, cu_blank: {skirmisher: 'Blank', healer: 'Mending blank', summoner: 'Calling blank'}});

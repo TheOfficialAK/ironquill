@@ -11,7 +11,7 @@ const vastAt = run => { const d = run.d, h = d && d.vast && run.heroes.find(q =>
 /* live(run): the slots when it is going on, else null. a / b: who opens and who answers ('any', 'about' the hero it is
    about, 'other' anyone else) */
 import { NORTH_RUN } from './northdeeptalk.js';
-const HARD_FAMS = new Set(['stoked', 'petitioner', 'folded', 'wicker', 'donor', 'hauler', 'wrecker']), isHardFam = f => HARD_FAMS.has(f);      // (the harder dungeons' own people)
+const HARD_FAMS = new Set(['stoked', 'petitioner', 'folded', 'wicker', 'donor', 'hauler', 'wrecker', 'kept', 'poured']), isHardFam = f => HARD_FAMS.has(f);      // (the harder dungeons' own people)
 export const RUN_BANK = [
   /* another guild's squad that came in after the Company (sim/meet.js planMeet `late`, sim/others.js chaseStep): somebody
      behind before anyone is seen, one that only watches, and what is said of them once they are gone */

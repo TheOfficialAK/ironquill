@@ -782,7 +782,7 @@ function spawnMonster(run, slot, x, y, room, scale, base){
     st = statsFor(m, slot); }
   st.sprite = layersFor(m)[0];
   const f = spawnFoe(run, 'mon', x, y, room, {elite: rank !== 'normal', scale, k: st});
-  f.m = m; f.rank = rank; f.affixes = (m.affixes || []).slice(); f.layers = layersFor(m); f.tint = ELEMENT[m.el].tint; f.glow = ELEMENT[m.el].glow; f.role = m.role;
+  f.m = m; f.rank = rank; f.affixes = (m.affixes || []).slice(); f.layers = layersFor(m, f.id); f.tint = ELEMENT[m.el].tint; f.glow = ELEMENT[m.el].glow; f.role = m.role;
   f.name = rank === 'champion' ? champName(m) : (f.affixes.length ? AFFIX[f.affixes[0]] + ' ' + st.name.charAt(0).toLowerCase() + st.name.slice(1) : st.name);
   f.small = st.body === 'swarm' || st.body === 'crawl'; f.crown = rank === 'champion'; f.baseName = st.name;
   if (m.look === 'ember') f.ember = true;      // an Emberling: struck down it flares and may rise once (iq-m5-337e)
@@ -1146,7 +1146,7 @@ function bApi(run){ let A = BA.get(run); if (A) return A;
     if (!f.bspec){ const sc = (1 + .28*run.dep)*(f.gearF || 1), a = spawnFoe(run, 'skel_elite', at[0], at[1], f.room, {aware: true, elite: true, scale: sc}); a.hp = a.maxHp = Math.round(a.maxHp*hpK);      // (a master with no built spec, the Bone Warden: its own dead)
       Object.assign(a, {minion: true, summoned: f.id}, o || {}); run.events.push({type: 'summon', x: at[0], y: at[1]}); return a; } const m = bossAdd(f.bspec, slot, run.mr || run.r), st = statsFor(m, slot); st.hp = Math.round(st.hp*hpK); st.sprite = layersFor(m)[0];
     const sc = (1 + .28*run.dep)*(f.gearF || 1), a = spawnFoe(run, 'mon', at[0], at[1], f.room, {aware: true, elite: true, scale: sc, k: st});
-    Object.assign(a, {m, rank: 'elite', affixes: [], layers: layersFor(m), tint: ELEMENT[m.el].tint, glow: ELEMENT[m.el].glow, role: m.role, name: st.name, small: st.body === 'swarm' || st.body === 'crawl', roleCD: 3 + run.r()*2, blinkCD: 99, lastHit: 0, minion: true, summoned: f.id}, o || {});
+    Object.assign(a, {m, rank: 'elite', affixes: [], layers: layersFor(m, a.id), tint: ELEMENT[m.el].tint, glow: ELEMENT[m.el].glow, role: m.role, name: st.name, small: st.body === 'swarm' || st.body === 'crawl', roleCD: 3 + run.r()*2, blinkCD: 99, lastHit: 0, minion: true, summoned: f.id}, o || {});
     run.events.push({type: 'summon', x: at[0], y: at[1]}); return a; };
   A = {dt: DT, log: (t, k) => logLine(run, t, k), standing: () => standing(run), isTank, pick: L => run.r.pick(L), shuffle: L => run.r.shuffle(L), foe: id => run.foes.find(q => q.id === id),
     zone: z => addZone(run, z), hurt: (f, h, n) => hurt(run, f, h, n*tune(f.kit, 'mech'), 'mech'), save: (h, m, dc) => save(run, h, m, dc), adds: (f, n) => spawnAdds(run, f, n, ['skel', 'skel_archer']),
@@ -3564,7 +3564,7 @@ function spawnAdds(run, f, n, kinds){
       if (f.bspec){ // a built boss raises servants of its own family, each built for the slot its skeleton filled
         const slot = kind === 'skel_archer' ? 'ranged' : kind === 'skel_elite' ? 'elite' : 'front', m = bossAdd(f.bspec, slot, run.mr || run.r), st = statsFor(m, slot);
         if (f.addHp !== 1) st.hp = Math.round(st.hp*f.addHp); st.sprite = layersFor(m)[0];
-        a2 = spawnFoe(run, 'mon', x, y, f.room, {aware: true, elite: slot === 'elite', scale: sc, k: st}); Object.assign(a2, {m, rank: slot === 'elite' ? 'elite' : 'normal', affixes: [], layers: layersFor(m), tint: ELEMENT[m.el].tint, glow: ELEMENT[m.el].glow, role: m.role, name: st.name,
+        a2 = spawnFoe(run, 'mon', x, y, f.room, {aware: true, elite: slot === 'elite', scale: sc, k: st}); Object.assign(a2, {m, rank: slot === 'elite' ? 'elite' : 'normal', affixes: [], layers: layersFor(m, a2.id), tint: ELEMENT[m.el].tint, glow: ELEMENT[m.el].glow, role: m.role, name: st.name,
           small: st.body === 'swarm' || st.body === 'crawl', roleCD: 3 + run.r()*2, blinkCD: 6, lastHit: 0, minion: true}); }
       else a2 = spawnFoe(run, kind, x, y, f.room, {aware: true, elite: kind === 'skel_elite', scale: sc});
       a2.summoned = f.id; run.events.push({type: 'rise', x, y}); break; }

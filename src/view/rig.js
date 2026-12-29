@@ -84,6 +84,7 @@ const GBK = new Map();      // a great beast's back as its own layers (iq-m5-333
 function lookOf(layers){
   const key = keyOf(layers); let L = LOOKS.get(key); if (L !== undefined) return L;
   L = null; try { L = buildLook(layers, key, layers.build); } catch (e) { L = null; if (globalThis.__IQ_RIGERR) globalThis.__IQ_RIGERR.push(String(e && e.stack || e)); }      // (a tool may ask what failed)
+  if (!L && layers.some(n => META[n] && META[n][6] === 3 && !pageIn(META[n])))return undefined;      // (its page still on the way: asked again next frame, never kept as missing)
   LOOKS.set(key, L); ANIM.looks++; return L;
 }
 let LID = 0;      // a short name for each look (the frames' keys)
