@@ -3182,7 +3182,7 @@ function foeAct(run, f){
     const seeR = sightReach(run, f);
     if (f.seenAt == null){ const sr = partySees(seeR, run.scoutIn); for (const h of heroes){ const dd = dist(f, h); if (dd < sr && !(dd < seeR) && los(run.d, f.x, f.y, h.x, h.y)){ f.seenAt = run.t; f.seenBy = h.id; break; } } }      // the party sees a little further than it is seen (iq-m5-327)
     for (const h of heroes){ const dd = dist(f, h); if ((dd < seeR && los(run.d, f.x, f.y, h.x, h.y)) || (dd < NOTICE.hear*uniqueHear(run) && nearWalk(run.d, f.x, f.y, h.x, h.y, run.gateOpen, NOTICE.walk*uniqueHear(run)))){
-      if (run.d.vast && troopWaits(run, f, dd)) break;      // (sim/vast.js)
+      if (run.d.vast && troopWaits(run, f, dd)) continue;      // (sim/vast.js)
       const caught = f.seenAt != null && run.t - f.seenAt >= OPEN.first;
       f.aware = true; f.back = false; openBeat(run, f, caught); const G = [f]; for (const o of run.d.vast ? run.foes.slice().sort((a, b) => dist(a, f) - dist(b, f) || a.id - b.id) : run.foes){ const pa = patrolAlerts(f, o); if (o.alive && !o.aware && o !== f && !(run.d.vast && (pa != null ? pa : o.room === f.room) && troopWaits(run, o, 99)) && !(run.host && o.hostW > run.host.called) && (pa != null ? pa : o.room === f.room && f.room >= 0)){ o.aware = true; o.back = false; openBeat(run, o, caught); G.push(o); } }
       if (isHard(run.where)) hardMet(run, f, h);

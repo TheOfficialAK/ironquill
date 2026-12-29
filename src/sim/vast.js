@@ -17,7 +17,7 @@ export function troopWaits(run, f, near){
   run.vastUp++; return false; }
 /* how many are up who are not of the host: its first rank lets the party finish with them before it comes on */
 export const strays = run => { let n = 0; for (const o of run.foes) if (o.alive && o.aware && o.hostW == null) n++; return n; };
-export const VAST = {up: 12, reach: 3.2, press: 5, line: 3, calm: 10, gap: 7, most: 20, gen: 8, see: 14, file: 14, host: 56, rows: 7, margin: 4, tread: 3,
+export const VAST = {up: 12, reach: 4.4, press: 12, line: 3, calm: 10, gap: 7, most: 20, gen: 8, see: 14, file: 14, host: 56, rows: 7, margin: 4, tread: 3,
   hall: {step: 8, col: 3, aisle: [7, 30]},      // (see: cells of the hall known round a hero) the columns: how far apart down the hall, how thick, and how far in from each long side
   stairW: 10, bridge: 3};
 /* which floor of a contract is laid vast: the middle one, once, of a dungeon marked for it */
