@@ -5,7 +5,8 @@
      a moment    a word of momentsOf: fought, loot, rest, supper, morning, boss, near, down...; one with 'plain' may be said
                  while a friend is down or a master's door stands before them, and nothing else is
      f.<family>  the weather and how it goes by sim/talk.js runMood (f.flood, f.lowsupply); p.<kind> the kind of place
-                 (p.mine, p.crypt|barrow: any of them)
+                 (p.mine, p.crypt|barrow: any of them); site.<id> this very dungeon; hard, one of sim/harder.js's; again, the
+                 Company has cleared it before; lostbefore, it was driven out of it last time
      two people  own, friend, close, odds, strangers, samecls, samehome; three (A: B: C:), four, five, six (to F:); solo (nobody
                  answers); ally (b is of the guild that went in beside the Company)
      theirs      other guilds' people and treasure hunters met inside (28 Dec): met (b is one of them), theirs (all who speak
@@ -17,16 +18,16 @@
    Talk only: reads the run, draws from its own talk stream (run.br), and remembers in run.talk, which is never saved; a
    conversation heard is not heard again for a long while by the list the game already keeps (run.heard). To add lines:
    another file in FILES; something new to speak about: a word in momentsOf */
-import d1 from './talklines/deep1.js'; import d2 from './talklines/deep2.js'; import d3 from './talklines/deep3.js'; import d4 from './talklines/deep4.js';
-import d5 from './talklines/deep5.js'; import d6 from './talklines/deep6.js'; import d7 from './talklines/deep7.js'; import d8 from './talklines/deep8.js'; import d9 from './talklines/deep9.js'; import d10 from './talklines/deep10.js'; import d11 from './talklines/deep11.js'; import d12 from './talklines/deep12.js'; import d13 from './talklines/deep13.js';
+import { siteById } from './realm.js'; import d1 from './talklines/deep1.js'; import d2 from './talklines/deep2.js'; import d3 from './talklines/deep3.js'; import d4 from './talklines/deep4.js';
+import d5 from './talklines/deep5.js'; import d6 from './talklines/deep6.js'; import d7 from './talklines/deep7.js'; import d8 from './talklines/deep8.js'; import d9 from './talklines/deep9.js'; import d10 from './talklines/deep10.js'; import d11 from './talklines/deep11.js'; import d12 from './talklines/deep12.js'; import d13 from './talklines/deep13.js'; import d14 from './talklines/deep14.js';
 import { factsOf, parseTalk, first, CRITTER } from './lifefacts.js'; import { FOUNDER_PART } from './classes.js'; import { stageIn, isEarly } from './newtalk.js'; import { warmIn } from './fellows.js'; import { voiceFor, saidLately } from './voices.js'; import { traitsOf } from './people.js'; import { fits } from './wordfit.js'; import { los } from './path.js'; import { pickJoke, inOn, isOurs } from './jokes.js'; import { realmHour } from './dungeoncamp.js'; import { SETTINGS, isOpenAir } from './settings.js'; import { the } from './words.js';
-const FILES = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13];
+const FILES = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14];
 /* max: a bubble's length; back: seconds before a joke may come back; near: a foe in sight this close hushes them; chance: how
    often a lull is one of these (joined: while somebody new has their own first weeks to talk about); w: how much sooner a
    topic comes up that is about this very moment, this place, or a joke of theirs, or plain talk with no joke in it.
    met: how often a lull with another party close by goes to them, theirs: how much of that they say among themselves,
    hear: how near one of ours is to hear it */
-export const DEEP = {max: 84, back: 150, near: 7.5, chance: .7, joined: .35, crowd: .14, ally: .25, beside: 6, met: .65, theirs: .45, hear: 9, tries: 12, lately: 3, w: {camp: 40, now: 6, place: 1.6, back: 5, mine: 1.7, plain: 2.5}};
+export const DEEP = {max: 84, back: 150, near: 7.5, chance: .7, joined: .35, crowd: .14, ally: .25, beside: 6, met: .65, theirs: .45, hear: 9, tries: 12, lately: 3, w: {camp: 40, now: 6, site: 170, place: 1.6, back: 5, mine: 1.7, plain: 2.5}};
 let LIB = null;
 export function library(){ return LIB || (LIB = parseTalk(FILES)); }
 export const deepCounts = () => { const L = library(); return {topics: L.length, conversations: L.reduce((n, T) => n + T.lines.length, 0)}; };
@@ -34,7 +35,7 @@ export const deepCounts = () => { const L = library(); return {topics: L.length,
 /* ---------------------------------------------------------------- what is true now */
 /* the moments, each a word a topic may wait on. Those that call for a word about them at once are in NOW */
 export const NOW = new Set('fought loot found gold cache trapped spotted rose bossdead kills floor saved rest supper morning puzzle boss near lowpots nopots dark hungry down fell shaken hurtnow stew meal'.split(' '));
-export const WORDS = new Set([...NOW, ...'any plain solo alone two few many early long late deep first allies guest night day grand under three four five six ally'.split(' ')]);
+export const WORDS = new Set([...NOW, ...'any plain solo alone two few many early long late deep first allies guest hard again lostbefore night day grand under three four five six ally'.split(' ')]);
 const FAM = /^f\.(rain|storm|snow|fog|mist|night|ash|frost|flood|drip|draft|crypt|sewer|frostvault|forge|ruin|wreck|fey|mine|depths|hardfight|fallen|wounded|lowsupply|victory|bossdoor|rival|puzzle|elite|named)$/;
 export const hushed = run => (run.foes || []).some(f => f.alive && f.team !== 0 && !f.dormant && run.heroes.some(h => h.alive && !h.downed && Math.hypot(h.x - f.x, h.y - f.y) < DEEP.near && los(run.d, h.x, h.y, f.x, f.y)));
 /* the kind of place: its setting, or for the older sites (all of the crypt's setting) what the site itself is */
@@ -44,7 +45,7 @@ export function momentsOf(run, st, fams, down){ const M = new Set(['any', 'plain
   on('fought', tag('afterfight') || tag('hurt')); on('loot', tag('loot') || tag('equip')); on('found', bb('great_loot', 60) || bb('power_find', 60) || bb('set_find', 60)); on('gold', bb('gold', 40)); on('cache', bb('cache', 40)); on('trapped', bb('trap_hit', 40)); on('spotted', bb('trap_spotted', 30)); on('rose', bb('rise', 40)); on('bossdead', bb('boss_down', 90)); on('kills', bb('kills', 40)); on('floor', bb('new_floor', 35)); on('saved', bb('rescue', 60));
   on('rest', N && N.kind === 'camp'); on('supper', night && N.phase === 'pitch'); on('morning', night && N.phase === 'strike');  on('puzzle', N && N.kind === 'puzzle'); on('boss', fams.bossdoor); on('near', !night && hushed(run));
   on('nopots', !run.scene && S.pot_hp === 0); on('lowpots', !run.scene && S.pot_hp > 0 && S.pot_hp <= 2); on('dark', !run.scene && S.torch === 0); on('hungry', night && N.lit ? !!N.hungry : !run.scene && S.bread === 0); on('meal', night && N.phase === 'pitch' && N.lit && !N.hungry); on('stew', M.has('meal') && N.style === 'wild'); on('under', !isOpenAir(run.where) && !/^(tower|gate|canopy)$/.test(placeOf(run))); on('down', isDown(run)); on('fell', !M.has('down') && !!fams.fallen); on('shaken', st.some(h => h.shaken)); on('hurtnow', st.some(h => h.hp < h.maxHp*.45));
-  on('alone', st.length === 1); on('two', st.length === 2); on('few', st.length <= 3); on('many', st.length >= 5); on('early', run.t < 240 && !run.floorIdx); on('first', !run.floorIdx); on('long', run.t > 900); on('late', run.t > 2400 || run.nights && run.nights.n > 0); on('deep', run.floorIdx >= 2); on('grand', !!run.grand); on('allies', run.heroes.some(h => h.ally != null && !h.downed) || !!(run.meet && run.meet.joined && !run.meet.done)); on('guest', !!(run.qnpc && run.qnpc.alive !== false && run.qnpc.st !== 'caged'));
+  on('alone', st.length === 1); on('two', st.length === 2); on('few', st.length <= 3); on('many', st.length >= 5); on('early', run.t < 240 && !run.floorIdx); on('first', !run.floorIdx); on('long', run.t > 900); on('late', run.t > 2400 || run.nights && run.nights.n > 0); on('deep', run.floorIdx >= 2); on('grand', !!run.grand); on('hard', !!run.where && run.where.wits >= 3); on('again', !!run.metMaster); on('lostbefore', run.remember > 0); on('allies', run.heroes.some(h => h.ally != null && !h.downed) || !!(run.meet && run.meet.joined && !run.meet.done)); on('guest', !!(run.qnpc && run.qnpc.alive !== false && run.qnpc.st !== 'caged'));
   const hr = realmHour(run); on('night', hr != null && (hr >= 21 || hr < 5)); on('day', hr != null && hr >= 7 && hr < 18); return M; }
 const lead = h => !!FOUNDER_PART[h.name];
 const VOICES = {three: 'c', four: 'd', five: 'e', six: 'f'}, MORE = ['c', 'd', 'e', 'f'];
@@ -67,7 +68,7 @@ const VALUED = {t: (h, F, v) => traitsOf(h).includes(v), v: (h, F, v) => voiceFo
 /* a condition as a test of the moment X, or null when nobody knows the word (the check reads this) */
 const TESTS = new Map();
 export function condition(tok){ let T = TESTS.get(tok); if (T !== undefined) return T; const not = tok[0] === '!', k = not ? tok.slice(1) : tok; let m; T = null;
-  if (WORDS.has(k)) T = X => VOICES[k] ? !!X[VOICES[k]] : k === 'ally' ? !isTheirs(X.a) && isTheirs(X.b) : k === 'solo' ? !X.b : X.M.has(k); else if (THEM[k]) T = THEM[k]; else if ((m = /^m\.(\w+)$/.exec(k)) && TEMPERS.includes(m[1])){ const v = m[1]; T = X => (metBy(X) || {}).temper === v; } else if ((m = /^s\.(\w+)$/.exec(k)) && STYLES.includes(m[1])){ const v = m[1]; T = X => saidOf(X).s === v; } else if (PAIR[k]) T = X => !!X.b && PAIR[k](X); else if ((m = /^p\.([\w|]+)$/.exec(k)) && m[1].split('|').every(q => PLACES.includes(q))){ const L = m[1].split('|'); T = X => L.includes(placeOf(X.run)); } else if (FAM.test(k)) T = X => !!X.fams[k.slice(2)];
+  if (WORDS.has(k)) T = X => VOICES[k] ? !!X[VOICES[k]] : k === 'ally' ? !isTheirs(X.a) && isTheirs(X.b) : k === 'solo' ? !X.b : X.M.has(k); else if (THEM[k]) T = THEM[k]; else if ((m = /^m\.(\w+)$/.exec(k)) && TEMPERS.includes(m[1])){ const v = m[1]; T = X => (metBy(X) || {}).temper === v; } else if ((m = /^s\.(\w+)$/.exec(k)) && STYLES.includes(m[1])){ const v = m[1]; T = X => saidOf(X).s === v; } else if (PAIR[k]) T = X => !!X.b && PAIR[k](X); else if ((m = /^p\.([\w|]+)$/.exec(k)) && m[1].split('|').every(q => PLACES.includes(q))){ const L = m[1].split('|'); T = X => L.includes(placeOf(X.run)); } else if ((m = /^site\.(\w+)$/.exec(k)) && siteById(m[1])){ const v = m[1]; T = X => X.run.site === v; } else if (FAM.test(k)) T = X => !!X.fams[k.slice(2)];
   else if ((m = /^did\.([\w.]+)$/.exec(k))) T = X => !!X.b && didTalk(X, m[1]);
   else if ((m = /^([a-f])\.fear:(\w+)$/.exec(k))) T = X => !!X[m[1]] && (X.F[m[1]].fear || '').endsWith(m[2]);
   else if ((m = /^([a-f])\.([tvcn])\.(\w+)$/.exec(k))) T = X => !!X[m[1]] && VALUED[m[2]](X[m[1]], X.F[m[1]], m[3]);
@@ -82,7 +83,7 @@ function didTalk(X, id){ const t = memOf(X.run).of.get(id + '|' + pairKey(X.a, X
 /* a founder's family is told elsewhere; a brother or a sister only for one who has them; nobody speaks of themself by name */
 const KIN_WORD = /\b[Mm]y (?:old |big |little )?(mother|father|gran|sister|brother|uncle|aunt|cousin|mum|dad)\b/g, esc = s => s.replace(/[^\w ]/g, '\\$&');
 const anon = h => !!h.stranger && /^An? /.test(h.name);      /* ("A knight of the Lanterns": nobody calls them by it) */
-function mouthOk(h, F, t){ for (const m of t.matchAll(KIN_WORD)){ if (lead(h) && !(h.name === 'Brynja' && m[1] === 'gran')) return false; if ((m[1] === 'sister' || m[1] === 'brother') && F.kin !== m[1]) return false; }
+export function mouthOk(h, F, t){ for (const m of t.matchAll(KIN_WORD)){ if (lead(h) && !(h.name === 'Brynja' && m[1] === 'gran')) return false; if ((m[1] === 'sister' || m[1] === 'brother') && F.kin !== m[1]) return false; }
   return (anon(h) || !new RegExp('\\b' + esc(first(h.name)) + '\\b').test(t)) && fits(t, h); }
 function fill(t, X){ let miss = X.slots.fallen && t.includes('{fallen}') && [X.a, X.b, ...MORE.map(k => X[k])].some(h => h && h.name === X.slots.fallen); const out = t.replace(/\{([\w.]+)\}/g, (_, k) => { const m = /^([a-f])\.(\w+)$/.exec(k), h = m && X[m[1]], v = m ? h && (m[2] === 'name' ? !anon(h) && first(h.name) : m[2] === 'guild' ? h.stranger ? the(X.run.meet.name) : h.guild || GUILD : X.F[m[1]][m[2]]) : k === 'place' ? X.slots[k] : X.slots[k] && first(X.slots[k]); if (!v){ miss = true; return ''; } return v; });
   return miss ? null : out.replace(/(^['"]?|[.!?] ['"]?)([a-z])/g, (_, a, b) => a + b.toUpperCase()); }
@@ -123,7 +124,7 @@ export function deepTalk(run, B, st, mood, o){ o = o || {}; if (!st.length || ru
     const live = []; let sum = 0;
     for (const T of library()){ if (voices(T) !== n || !sorts.includes(sortOf(T)) || grave && !T.cond.includes('plain') || mem.lately.includes(T.id)) continue;
       const Y = ways.find(w => T.cond.every(k => condition(k)(w))); if (!Y) continue; const back = b && mem.of.has(T.id + '|' + pairKey(a, b)); if (back && !didTalk(Y, T.id)) continue;
-      const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[a-f]\.[tvcn]\./.test(k)) ? W.mine : T.id.startsWith('plain.') ? W.plain : 1; live.push([T, Y, w, back]); sum += w; }
+      const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.some(k => k.startsWith('site.') || k === 'hard') ? W.site : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[a-f]\.[tvcn]\./.test(k)) ? W.mine : T.id.startsWith('plain.') ? W.plain : 1; live.push([T, Y, w, back]); sum += w; }
     for (let i = 0; i < DEEP.tries && live.length; i++){ let r = B()*sum, j = 0; for (; j < live.length - 1; j++){ r -= live[j][2]; if (r <= 0) break; } const [T, Y, w, back] = live[j];
       const ok = T.lines.filter(l => !run.heard.has('deep:' + l.id) && l.cond.some(k => k.startsWith('did.')) === !!back && l.cond.every(k => condition(k)(Y)));
       if (ok.length){ const l = ok[B.int(0, ok.length - 1)], lines = sayAs(run, l, Y, o.room);

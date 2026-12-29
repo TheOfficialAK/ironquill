@@ -8273,3 +8273,12 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **Talk:** the rest of that day it is what people talk about (`talklines/life12.js`, conditions `mis.*`, slots `{mis}`, `{misto}`).
 - **Hall only.** View only: no gold, stats, renown, pace or save.
 - **Check:** `tools/police/mishaps461.mjs` (one by name: `node tools/police/mishaps461.mjs prank`) and its canary.
+
+## Talk that belongs to one place (29 Dec)
+- The user: "please ensure more unique, creative and naturally crafted conversations and dialogue is done for the new instances and places of visit etc. and then some." The words are private: counts and kinds only here.
+- Inside the seven roadside places' scenes: 377 conversations on 59 topics (the way in, at work, after, the way out), two to nine turns, ours with each other, ours with the people there, the people there among themselves. In the towns near them, on the road and back at the hall: 187 on 47 topics.
+- `src/sim/placetalk.js` picks by who is there (calling, traits, voice, age in the guild), the hour and weather, what the scene has done, and an earlier visit there, won or lost. A pair says a conversation once; quiet is allowed; no timer.
+- It draws from a stream of its own and is a run's only: nothing in the save, the same ends with and without it (`tools/police/placetalk.mjs`, 48 scenes both ways, and its canary).
+- The harder dungeons (each had none of its own): 221 conversations on 57 topics, `src/sim/talklines/deep14.js`, by the dungeon itself, its rooms and master, having cleared it before or been driven out last time. The check now asks that somebody could say every one of them.
+- The nine newer towns: 175 conversations on 28 topics, `src/sim/talklines/places2.js`: the people there among themselves, with a hero (a stranger, or one who has come often), and ours about it, some back at the hall by what they did there.
+- The White Downs (only with the Downs' own scenes, or the check says its scenes are not there): 200 conversations on 63 topics inside its eight sights, `place3.js`, and 107 on 24 topics in its five towns and back at the hall, `places3.js`. A scene's fourth local speaks as G.
