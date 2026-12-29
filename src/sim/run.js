@@ -4697,6 +4697,8 @@ function dawnIn(run, q, look){ const R = run.raid, d = run.d, [ex, ey] = d.raid.
 /* how a party looks, for the view to draw it on the road before the raid has it (view/riderroad.js): its people made exactly as
    dawnIn will make them, on a sheet of their own, so nothing of the raid is touched */
 export function dawnLooks(run, q){ const S = Object.assign(Object.create(run), {nextId: 9e5, events: [], log: [], heroes: [], foes: []}); dawnIn(S, {p: q.p, in: 0}, true); return S.heroes; }
+/* what one of them wore, for the morning after (view/riderhall.js): a guild's own kitted as defenderOf kits them */
+export const riderKit = (I, p) => p.whole ? raiderHero({name: p.name, cls: p.cls, lv: p.lv || 1, rank: p.rank || I.rank || 'F'}, rng(hashSeed(I.seed >>> 0, 'kit', p.name))).hero.gear : p.gear || {};
 const DAWN_WHY = {brought: 'the guild brought theirs home once.', held: 'the guild stood with them against the Cult.', lent: 'the guild lent them its own when they asked.', caravan: 'the guild rode their road with them.', fire: 'the guild stood on their firebreak.', boss: 'the guild stood beside them when it was worst.', hunt: 'the guild hunted beside them.', joint: 'the guild went down into the dark with them.', rebuilt: 'the guild raised their homes again.', quest: 'the guild mended what troubled them.', rescued: 'the guild came down into the dark for them.'};
 /* who rode, when, and who did not get up again. Of a guild's own, whoever lay longest with nobody able to reach them, DAWN.dead
    seconds or more, one of theirs in DAWN.lost at the most; a town's people and the one brought out of the dark are carried home hurt */

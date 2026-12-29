@@ -299,7 +299,7 @@ set('ipillar', {d3: ['column', 1]}); set('f_pillar_broken', {d3: ['column', 1, '
 // (a man's length, along its wall), a forge's coal bin, a frost vault's rimed urns, a wreck's ribs (two cells along its
 // wall), a coil of rope, a den's nest, a sewer's culvert and grate; placed by the view only, never on the sim's floor
 M('furniture', 'boneshelf bier coalbin rimeurn hullribs ropecoil nest culvert', {aff: ['dungeon']});
-set('bier', {foot: [2, 1], turn: 4}); M('furniture', 'coffin'); set('hullribs', {foot: [2, 1], turn: 4}); for (const id of ['ropecoil', 'nest']) set(id, {b: 'soft'});
+set('bier', {foot: [2, 1], turn: 4, aff: ['dungeon', 'hall']}); M('furniture', 'coffin'); set('hullribs', {foot: [2, 1], turn: 4}); for (const id of ['ropecoil', 'nest']) set(id, {b: 'soft'});
 // what a person lies on, in 3D at a person's scale (iq-m5-055, the user: "the beds' sizes are not proportionate to the
 // size of the persons"): two cells long, laid along the wall the sprite backs onto (inside3d); an anvil on its stump.
 // The sim's floor plan is unchanged: the bed's second cell is kept clear by the view that draws it

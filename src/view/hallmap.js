@@ -25,6 +25,7 @@ import { crowdStep } from './crowd.js';
 import { beginLeave, arriveGroups, beginArrive, cancelLeave, leaveTick, leaveWords, looking, LEAVE } from './leave.js';
 import { laneMid } from './ground.js';
 import { RAIDROAD } from './raidroad.js';
+import { RIDER_COLS, biersOf, layBiers, respectsJob, riderHall, riderInfo, riderJob, riderStage } from './riderhall.js';      // those who rode for the hall, still here in the morning (29 Dec)
 import { rideHall } from './ridehall.js';      // rides seen (15 Dec)
 import { squadOf } from '../sim/squads.js';      // the squads coming home and setting out each as their own group (iq-m5-410)      // setting out together by the gate (iq-m5-194)
 import { lettingGo } from '../sim/dismiss.js';      // a hero let go walks out by the gate (iq-m5-280, view only)
@@ -340,7 +341,7 @@ const FORCE_S = .9;      // the treasure room's door straining under a raider's 
 const SAY_AT = {where: 'hall'}, STAFF_ROLE = {s_steward: 'steward', s_smith: 'smith', s_cook: 'cook', s_messcook: 'cook', s_priest: 'priest', s_scribe: 'scribe', s_healer: 'healer', s_qm: 'quartermaster', s_maps: 'maps', s_garden: 'gardener'};
 const staffRole = s => STAFF_ROLE[s.id] || (s.hh ? s.hh === 'cook' ? 'kitchen' : s.hh : /^s_(nurse|spa)/.test(s.id) ? 'nurse' : /^s_ward/.test(s.id) ? 'gate' : /^s_(sold|[a-z]?patrol|[a-z]guard)/.test(s.id) ? 'guard' : null);
 /* somebody at the Quarter who does not live there: of another guild, or hired in */
-const callerOf = w => { const S = w.staff; return !S ? null : S.visitor ? 'visitor' : S.mason ? 'mason' : S.id === 's_trainer' ? 'trainer' : null; };
+const callerOf = w => { const S = w.staff; return !S ? null : S.rides ? 'rider' : S.visitor ? 'visitor' : S.mason ? 'mason' : S.id === 's_trainer' ? 'trainer' : null; };
 const TALK_ACT = {strike: 'train', spar: 'train', shoot: 'train', soldier: 'train', patrol: 'guard', watch: 'guard', doorguard: 'guard', pipe: 'pipe'};
 const raidOn = g => !!(g && g.realm && g.realm.raids && g.realm.raids.live);
 const MASONS = [['s_mason1', 'Hobb, a hired mason', 'hs_apprentice_b'], ['s_mason2', 'Garrick, a hired mason', 'hs_porter_b'], ['s_mason3', 'Tam, a mason\'s labourer', 'hs_porter']];
@@ -461,6 +462,7 @@ export class HallMap {
       const n = reach(); if (n < base - o.w*o.h){ PL.undo(o); return null; } base = n; for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.add(yy*W + xx); return o; };
     this.PL = PL;
     // a raid's aftermath (iq-m5-276, addition 31): the gate's leaf torn down and thrown aside by the gateway, until mended
+    layBiers(this, put);      // those who fell for this hall, till their own take them home (29 Dec)
     { const A = this.g && ((this.g.realm || {}).raids || {}).after; if (A && (this.g.clock || 0) < A.until && R.gate){ const G1 = R.gate; const C = [[G1.x + G1.w, G1.y + 3], [G1.x - 2, G1.y + 3], [G1.x + G1.w, G1.y + 4], [G1.x - 2, G1.y + 4]]; for (let dy = 1; dy <= 10; dy++) for (const x of [G1.x - 3, G1.x + G1.w + 1, G1.x - 5, G1.x + G1.w + 3, G1.x - 7]) C.push([x, G1.y - dy]); for (const [x, y] of C) if (put('gatewreck', x, y, 0)) break; } }
     const hv = (x, y, k) => { let h = Math.imul(x + 31, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul((k | 0) + 7, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     // along a room's walls (inside), the first free cell from a seeded start: for pots, racks and the like
@@ -778,6 +780,7 @@ export class HallMap {
     if (w.staff && w.staff.bowman){ const ys = (this.S.butt || []).map(q => q.at), c = ys.length ? ys[Math.floor(Math.random()*ys.length)] : this.spot('yard');      // the yard's hand between whiles
       return {spot: {at: this.famNear(w, c, 2)}, act: 'stand', pose: 'look', phase: 'work', dur: 12 + Math.random()*10, words: pick(['Gathering the spent arrows from the butts.', 'Restuffing a butt where the straw has thinned.', 'Raking the shooting line smooth.'])}; }
     const st = w.staff, hr = Math.floor(((g.clock || 0) % DAY) / (DAY/24)), S = this.S;
+    { const j = st ? st.rides && riderJob(this, g, w) : h && !w.animal && respectsJob(this, w); if (j) return j; }      // those who rode for the hall, and ours by their dead (29 Dec)
     if (st && st.act === 'visit') return this.workJob(g, w, h);
     if (st && st.fam) return this.famJob(g, w);      // the Master Emeritus's family, their guards and their man (iq-m5-321)
     if (st && st.act === 'patrol'){ const pj = this.patrolJob(g, w, hr); if (pj) return pj; }
@@ -1023,7 +1026,7 @@ export class HallMap {
       if (st.act === 'read'){ const ds = S.desk.filter(s => this.inRoom(s.at, room)); if (ds.length) return {spot: pick(ds), act: 'read', dur: 12}; }
       if (st.act === 'nurse'){
         // a wounded hero in a cot first: stand at the bedside and tend them
-        const ill = [...this.walkers.values()].filter(o => o.job && o.job.act === 'sleep' && o.job.spot && this.inRoom(o.job.spot.at, 'infirmary') && !o.staff);
+        const ill = [...this.walkers.values()].filter(o => o.job && o.job.act === 'sleep' && o.job.spot && this.inRoom(o.job.spot.at, 'infirmary') && (!o.staff || o.staff.rides));
         const busy = new Set([...this.walkers.values()].filter(o => o !== w && o.job && o.job.patient).map(o => o.job.patient));
         const p = ill.find(o => !busy.has(o.id)); if (p && Math.random() < .75){ const at = this.bedside(p.job.spot.face || {x: p.x, y: p.y}); if (at) return {spot: {at, face: {x: p.x, y: p.y}}, act: 'tend', patient: p.id, dur: 8 + Math.random()*8}; }
         const ws = S.ward.filter(s => this.inRoom(s.at, 'infirmary')); if (ws.length && Math.random() < .6) return {spot: pick(ws), act: 'tend', dur: 6 + Math.random()*6};
@@ -1357,7 +1360,7 @@ export class HallMap {
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const AF = ((g.realm && g.realm.raids) || {}).after, afterOn = !!(AF && (g.clock || 0) < AF.until), fortT = ((g.realm && g.realm.war) || {}).fort || 0;      // (the walls raised and a raid's damage redress the Quarter, iq-m5-276)
-    const key = JSON.stringify([seatCountry(g), mountHome(g), fortT, afterOn, wreckMark(g), g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), rootsMark(g), spireMark(g), liveryKey(g), SEASON.month | 0, vaultKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
+    const key = JSON.stringify([seatCountry(g), mountHome(g), fortT, afterOn, biersOf(g).length, wreckMark(g), g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), rootsMark(g), spireMark(g), liveryKey(g), SEASON.month | 0, vaultKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
     // a room's finishing touches past tier V (iq-m5-341): a new piece up re-hangs the back walls only
     { const fk = finishKey(g); if (fk !== this.finK){ this.finK = fk; setFinishes(Object.fromEntries(FINISH_ROOMS.map(r => [r, finishesOf(g, r)]))); if (key === this.key && this.L) this.rehang(); } }
     // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset
@@ -1453,6 +1456,7 @@ export class HallMap {
             /* (one alone too: up the road from outside, never popped in at the gate, 15 Dec) */ const co = new Set(((g.company || {}).members) || []);      // coming home: the Company and each squad in by the gate one after another, each to its own places (15 Dec)
         arriveGroups(this, this.leaveA(), fresh, w => co.has(of(w)) ? 'company' : (q => q ? 'sq' + q.id : 'guild')(squadOf(g, of(w))), {id: 'in:' + ((g.clock || 0) | 0), who: 'guild'}); } }
     for (const [n, h] of home){ const w = this.walkers.get(n); w.gear = h.gear; w.cls = h.cls; w.mood = h.mood; }
+    riderHall(this, g);      // those who rode for the hall: at its tables, by their dead, then home down the road (view/riderhall.js)
     rideHall(this, g, fresh);      // rides seen (15 Dec): the standard out through the gate, the homecoming worn, allies come to hold the hall (view/ridehall.js)
     // the first look at the Quarter (iq-m5-168): everyone found where their day has them now, asleep in their beds or up in
     // the loft at night, never all walking there at once; later arrivals walk in
@@ -1612,7 +1616,7 @@ export class HallMap {
                 else if (w.staff && !w.staff.visitor && this.famHeard(g, w)) return;      // someone of the Quarter speaking to them, and their answer
                 if (w.staff){ const qx = w.staff.id === 's_qm' && !atSite && !topic && Math.random() < .35 ? otherLine(g, 'qm', 'hall', {}, null, t => saidLately(null, t)) : null;      /* the quartermaster on what the treasure room holds (iq-m5-311) */ const cl = callerOf(w), x = qx || (!cl && !atSite && !topic && Math.random() < TALKBANK_TUNE.house ? otherLine(g, 'house', 'hall', {}, null, t => saidLately(null, t)) : null);      // the household on what is going on (sim/talkbank.js, iq-m5-202)
           let gk = null; const tl = (group, p) => { const e = Math.random() < p && groupLine(g, group, 'hall', {ctx: ctxOf(g)}, Math.random); if (!e) return ''; gk = e.kind; return e.text.replace(/^([a-z]+\|)+/, ''); };
-          text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (w.staff.visitor ? (Math.random() < EVERY.guild && guildLine(Math.random, ctxOf(g))) || pick(w.staff.say) : cl ? pick(w.staff.say) : staffGrow(g, w.staff) || tl('house', .35) || (Math.random() < EVERY.house && houseLine(Math.random, ctxOf(g))) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); kind = gk || x && x.topic || null; }
+          text = speak(w.staff, atSite && Math.random() < .55 ? siteSay(jobSite, Math.random()) : topic ? siteRemark(topic, null, Math.random()) : x ? x.text : (w.staff.visitor ? (Math.random() < EVERY.guild && guildLine(Math.random, ctxOf(g))) || pick(w.staff.say) : cl ? freshPick(w.staff.say) : staffGrow(g, w.staff) || tl('house', .35) || (Math.random() < EVERY.house && houseLine(Math.random, ctxOf(g))) || pick(w.staff.say)), null, topic ? SITE_MOOD[topic] : x ? x.mood : null); kind = gk || x && x.topic || null; }
         else { const h = g.heroes[w.name]; if (!h) return; if (this.famHeard(g, w)) return;      /* (to the Master Emeritus's family by them, iq-m5-321) */ const act = injured(g, h) ? 'hurt' : w.job && (w.job.act === 'strike' || w.job.act === 'spar' || w.job.act === 'shoot') ? 'train' : w.job && w.job.act === 'build' ? 'build' : w.job && (w.job.act === 'sit' || w.job.act === 'rest' || w.job.act === 'pray') ? 'rest' : 'idle';
           const who = {name: w.name, cls: h.cls || w.cls, traits: h.traits || []}, v = voiceFor(who);
           { const pool = (LINES[act][v] || LINES[act].stoic).filter(l => lineFits(l, h) && (!INDOOR_LINES.has(l) || this.inside(w))); text = atSite && Math.random() < .35 ? siteSay(jobSite, Math.random()) : freshPick(pool.length ? pool : LINES[act].stoic); } if ((act === 'idle' || act === 'rest') && Math.random() < .45) text = heroChat(g, w.name, 'hall', {mates: [...this.walkers.values()].filter(nigh).map(q => q.name)}) || text;      // (never a mate asleep in their bed, iq-m5-144)      // (sim/chitchat.js, iq-m5-064)
@@ -1643,7 +1647,7 @@ export class HallMap {
     const hr = this.hourF != null ? this.hourF : this.hour || 12;
     this.bubbles = T.tick({g, dt, bubbles: this.bubbles, quiet: hr >= 22 || hr < 5.5 || (this.low = sombre(g)), fit: id => { const w = this.walkers.get(id) || this.walkers.get(String(id).replace(/^h_/, '')); return can(w) ? w : null; }      /* (a hero is kept by name here) */,
       people: () => { const out = []; for (const w of this.walkers.values()) if (mine(w) && !(w.path && w.path.length) && !this.inside(w) && this.onScreen(w.x, w.y)){ const h = g.heroes[w.name], S = w.staff, J = w.job || {}, hurt = !S && injured(g, h), role = S ? staffRole(S) : null, C = callerOf(w);
-          out.push({w, k: this.talky(w), soft: hurt || !S && (h.mood || 0) < -.45, p: {name: w.name, cls: S ? S.cls : h.cls || w.cls, id: S ? S.id : null, h: S ? null : h, staff: !!S && !C, guild: C === 'visitor' ? w.gid : null, hand: C && C !== 'visitor', role: role || C, house: !!(S && S.hh), act: S && S.on || J.pose === 'cardsit' ? 'cards' : TALK_ACT[J.act] || J.act || null}}); } return out; },
+          out.push({w, k: this.talky(w), soft: hurt || !S && (h.mood || 0) < -.45, p: {name: w.name, cls: S ? S.cls : h.cls || w.cls, id: S ? S.id : null, h: S ? null : h, staff: !!S && !C, guild: C === 'visitor' || C === 'rider' ? w.gid : null, folk: C === 'rider' && w.gid == null, rides: C === 'rider' ? S : null, hand: C && C !== 'visitor' && C !== 'rider', role: role || C, house: !!(S && S.hh), act: S && S.on || J.pose === 'cardsit' ? 'cards' : TALK_ACT[J.act] || J.act || null}}); } return out; },
       near: (a, b) => this.roomAt(a.x, a.y) === this.roomAt(b.x, b.y),
       o: w => { const by = (id, R) => { for (const q of this.walkers.values()) if (q.animal && (id === 'dog' ? q.id === 'a_dog' : q.animal.kind === id) && Math.hypot(q.x - w.x, q.y - w.y) < R) return true; return false; };
         return {where: 'hall', meal: (w.job && w.job.meal) || null, dog: by('dog', 5), coop: by('chicken', 6), horses: by('horse', 6), nell: this.walkers.has('s_cook'), wx: this.sky && this.sky.k || null}; }}); }
@@ -1804,6 +1808,7 @@ export class HallMap {
   personInfo(id, g){ const w = this.walkers.get(id); if (!w || !w.staff) return null; const st = w.staff, J = w.job || {}, H = g.heroes || {};
     const out = {id, name: w.name, who: '', what: '', now: '', worth: false};
     const own = w.upstairs || /^(sleep|meal|free|wake)$/.test(J.phase || '') || J.spare;      // their own time, a meal, asleep (iq-m5-168): worth a card, in the words of what is seen
+    if (st.rides) return riderInfo(this, w, out);
     if (st.visitor){ out.who = `Of ${st.visitor}, another guild`; out.what = 'Visiting the Guild Quarter.'; out.now = w.leaving ? 'Leaving by the gate.' : `Here ${st.why}.`; out.worth = true; return out; }
     if (st.id === 's_trainer'){ out.who = `A famous ${st.cls} trainer, staying the week`; out.what = 'Gives each hero of that calling at home a lesson a day (two a hero at most).'; out.now = 'Teaching in the training field.'; out.worth = true; return out; }
     if (st.fam){ const [who, what] = WHO[st.id] || [w.name, '']; out.who = who; out.what = what; out.now = this.doingOf(w); const B = st.id === FAMILY.alastair.id && emBed(g); if (B && B.from <= (g.clock || 0)) out.now += ` Up again in about ${Math.max(1, Math.round((B.until - g.clock)/HOUR))} hour${Math.round((B.until - g.clock)/HOUR) > 1 ? 's' : ''}.`; out.worth = true; return out; }      // (iq-m5-321; how long he keeps to his bed, 456)
@@ -2025,7 +2030,7 @@ export class HallMap {
     const L = this.L, heroes = [...this.walkers.values()].filter(w => !w.upstairs && !this.inside(w)), d = L.d, co = new Set(((this.g && this.g.company) || {}).members || []);
     const nowS = performance.now()/1000; for (const w of heroes) w.hooded = !!(w.job && w.job.wet);      /* (hood up on the watch in the wet, view/world.js unitOver) */
     for (const w of heroes) w.nameTag = typeof w.id === 'string' && w.id.startsWith('h_') && co.has(w.name) || !!(w.staff && w.nameUntil && nowS < w.nameUntil);      // the Company is named over its heads; someone of the Quarter tapped, for a moment (iq-m5-143)
-    outTags(this, heroes, w => { const k = callerOf(w); if (!k) return null; w.tag = null; return w.nameTag ? null : k === 'visitor' ? {guild: w.rival, cols: w.banner} : k; });      // who is not of the guild (view/outtags.js)
+    outTags(this, heroes, w => { const k = callerOf(w); if (!k) return null; w.tag = null; return w.nameTag ? null : k === 'rider' ? {guild: w.staff.party, cols: w.banner || RIDER_COLS} : k === 'visitor' ? {guild: w.rival, cols: w.banner} : k; });      // who is not of the guild (view/outtags.js)
     heroes.push(...squiresFor(this, heroes, this.g));      // each hero's squire a step behind (round 6; view only)
     if (!this.cam){ const r = L.rooms.great; this.cam = [r.x + r.w/2, r.y + r.h - 3]; }
     if (focus && L.rooms[focus]){ const r = L.rooms[focus]; this.cam = [r.x + r.w/2, r.y + r.h/2]; }
@@ -2053,7 +2058,7 @@ export class HallMap {
       tags.push({id: B.id, name: B.name, tier: -1, tip: 'use:' + B.svc, x: r.x + r.w/2, y: r.y, lift: liftOf(B.id)}); }
     const buildings = shown.concat((this.objs || []).concat(this.r3 || []).filter(o => !d.hide[Math.floor(o.y)*d.W + Math.floor(o.x)]).map(o =>      // (a building stood whole hides its beds and anvils)
       ({x: o.x, y: o.y, B: o.type === 'bannerpole' && this.g ? guildPole(art(o.type, o.v), heraldryOf(this.g), guildCols(this.g)) : art(o.type, o.v, null, lookOf(o)), a: o.whole && o.part === 2 ? this.canA : 1, birds: 0, baked: !o.from, dk: o.dk || 0, nofade: (o.part || 0) >= 2, whole: !!o.whole})));      // (the Quarter's banner poles fly the guild's banner, iq-m5-066e)
-    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, sayTrue: L => !this.g || !L.src || keepTrue([L.src], this.g, SAY_AT).length > 0, gateOpen: true, home: true, still: true, guildN: this.g ? Object.keys(this.g.heroes).length : 0, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots(), spoils: this.spoilsSpots()};
+    return {buildings, d, explored: L.explored, visible: L.visible, heroes, foes: [], zones: [], shots: this.shots, drops: [], busy: null, bubbles: this.bubbles, sayTrue: L => !this.g || !L.src || keepTrue([L.src], this.g, SAY_AT).length > 0, gateOpen: true, home: true, still: true, guildN: this.g ? Object.keys(this.g.heroes).length : 0, cam: this.cam, tags, events: this.events, stage: (this.emStage() || []).concat(this.g ? quarterStage(this, this.g) : [], this.g ? riderStage(this, this.g) : []), ambient: this.ambient(), relics: this.podiumSpots(), trophies: this.trophySpots(), spoils: this.spoilsSpots()};
   }
   /* a raid on this hall fought in it (view/hallsiege.js): begun and ended as the run given comes and goes; the hall's view with the fight on it */
   siege(run){ if (this.sg && this.sg.run === run) return; if (this.sg) siegeEnd(this); if (run) siegeStart(this, run); }

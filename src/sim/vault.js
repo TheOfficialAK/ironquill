@@ -494,7 +494,7 @@ export function settleRaid(g){
   // the damage seen on the Quarter after a raid (iq-m5-276, the M6 design's addition 31): a forced gate, scorched doors, the
   // household sweeping up, mended over a day or two with the masons at work (view/hallmap.js afterDress); view only
   const riders = ridersAfter(g, L, res); if (riders) out.riders = {lit: riders.lit, came: riders.came.map(c => ({key: c.key, name: c.name, n: c.n, dead: c.dead}))};      /* those who rode in (sim/riders.js) */
-  R.after = {at: g.clock, until: g.clock + (res.won ? 1 : 2)*DAY, lost: !res.won, door: !!res.door, by: L.name, ...(L.mon ? {mon: true, fam: ((res.slain || [])[0] || {}).fam || null, dead: (res.slain || []).length} : {}), ...(riders && riders.came.length ? {riders: riders.came} : {})};      /* (whose dead lie about, for the mess: view/wreckart.js) */
+  R.after = {at: g.clock, until: g.clock + (res.won ? 1 : 2)*DAY, lost: !res.won, door: !!res.door, by: L.name, ...(L.mon ? {mon: true, fam: ((res.slain || [])[0] || {}).fam || null, dead: (res.slain || []).length} : {}), ...(riders && riders.came.length ? {riders: riders.came} : riders && riders.lit ? {alone: true} : {})};      /* (whose dead lie about, for the mess: view/wreckart.js) */
   if (q && !q.cult) noteRaidOnUs(g, q, res.won);
   for (const z of jointOf(g, L)) noteRaidOnUs(g, z, res.won);
   if (L.joint) out.joint = L.joint.map(x => x.name);
