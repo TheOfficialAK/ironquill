@@ -32,13 +32,13 @@ const dayOf = g => Math.floor((g.clock || 0)/DAY);
 /* most visits hold none, however many films there come to be: first whether this visit could hold one at all, then which */
 export const drawn = (def, run) => def.keep || hashSeed(run.seed, 'film') % 1000 < FILM.visit*1000 && hashSeed(run.seed, 'film', def.id) % 1000 < def.share*1000;
 /* the films this contract could hold at all, worked out once: most have none. run.noFilm: a visit with a shape of its own
-   (sim that plays a dungeon as a story sets it), which wants no second one */
+   (sim that plays a dungeon as a story sets it), which wants no second one; run.turning: a dungeon that turns as they go */
 const COULD = new WeakMap();
 function could(run, g){ let C = COULD.get(run); const n = seenOf(g).length;
   if (!C || C.n !== n) COULD.set(run, C = {n, at: C ? C.at : -9, L: !run.d || run.noFilm || run.epic || run.scene || run.raid || run.home || (g.films || {}).last === run.seed ? [] : filmsOf().filter(f => !seenOf(g).includes(f.id) && drawn(f, run))});
   return C; }
 /* a film whose moment is now, or null. Read only */
-export function filmDue(run, g, now){ if (!run || !run.d || run.result || run.inFight) return null; const C = could(run, g); if (!C.L.length || (g.films || {}).last === run.seed) return null;
+export function filmDue(run, g, now){ if (!run || !run.d || run.result || run.inFight || run.turning) return null; const C = could(run, g); if (!C.L.length || (g.films || {}).last === run.seed) return null;
   if (now - C.at < FILM.look && !run.door) return null; C.at = now;
   const rested = !(dayOf(g) - ((g.films || {}).day ?? -99) < FILM.rest);
   for (const f of C.L) if ((f.keep || rested) && f.when(run, g)) return f; return null; }
