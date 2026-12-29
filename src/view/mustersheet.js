@@ -43,6 +43,7 @@ import { callingLine } from './calling.js';
 import { drawPortrait } from './gearart.js';
 import { heroLayers } from './world.js';
 import { says, mid, whyLine } from '../sim/squadnames.js';
+import { nightLine } from '../sim/nightorders.js';
 
 const CREAM = '#e6e8ec', DIM = '#c8ccd4', FAINT = '#a2a8b4', GOLD = '#f2c55e', GREEN = '#8fd46a', AMBER = '#ffb070', RED = '#ff9a8a';
 const money = n => whole(n || 0);
@@ -193,6 +194,7 @@ export function musterSheet(h, g, x, y, w, ht){
     : why ? '' : 'Three heroes outside the Company on the Squads job form one.');
   let ly = y + 12; ly += headBox(h, g, x, ly, w, title, body, 'muster') + 4;
   { const cl = callLine(G); if (cl) B.push(h.tb(g, cl, x + 10, w - 20, GOLD, 6, 'raidCall')); }      // the Steward's call for a raid (iq-m5-197)
+  if (L.length) B.push(h.tbGo(g, nightLine(G) || 'Going away for a while? Give the squads one thing to go after.', x + 10, w - 20, nightLine(G) ? GREEN : DIM, 6, 'FOR THE NIGHT', () => h.open({k: 'night', prev: m}), 'night', 'nightOrders'));
   if (L.length) B.push(h.tbGo(g, `The Steward: ${stewardWanted(G).line}`, x + 10, w - 20, GOLD, 6, 'TAVERN', () => h.open({k: 'recruits', prev: m}), 'recruits', 'wanted'));      // the squads' wanted list (sim/wanted.js)
   for (const [, word, tip, qs] of musterGroups(G)){ B.push(groupTitle(h, g, x, word, tip));
     for (const q of qs) B.push(squadRow(h, g, x, w, q, () => h.open({k: 'squad', id: q.id, prev: m}))); }

@@ -26,7 +26,7 @@ import { beginLeave, arriveGroups, beginArrive, cancelLeave, leaveTick, leaveWor
 import { laneMid } from './ground.js';
 import { RAIDROAD } from './raidroad.js';
 import { rideHall } from './ridehall.js';      // rides seen (15 Dec)
-import { squadOf } from '../sim/squads.js';      // the squads coming home and setting out each as their own group (iq-m5-410)      // setting out together by the gate (iq-m5-194)
+import { squadOf } from '../sim/squads.js'; import { nightDuty } from '../sim/nightorders.js';      // the squads coming home and setting out each as their own group (iq-m5-410)      // setting out together by the gate (iq-m5-194)
 import { lettingGo } from '../sim/dismiss.js';      // a hero let go walks out by the gate (iq-m5-280, view only)
 import { seatBook, book as bookSeat, land, rise, unseat, seatStep, sweep, SIT } from './seating.js';
 import { decorOn, guildCols, liveryKey, heraldryOf, finishKey, finishesOf, FINISH_ROOMS } from '../sim/livery.js';      // the guild's livery and decor (Treasury II, H4: cosmetic)
@@ -1032,6 +1032,7 @@ export class HallMap {
         return {room: 'infirmary', act: 'idle', dur: 4 + Math.random()*4}; }
       if (st.act === 'stand'){ if (!w.post || !this.inRoom(w.post, room) || Math.random() < .15) w.post = this.spot(room); return {spot: {at: w.post}, act: 'stand', pose: 'look', dur: 30, words: room === 'gate' ? 'Keeping the gate: who comes and who goes.' : `Keeping watch in ${roomName(room)}.`}; }      // (at their post, a look up the road now and then; iq-m5-168)
       return {room, act: 'stand', pose: 'look', dur: 6 + Math.random()*8, words: `About their work in ${roomName(room)}.`}; }
+    const nd = h.duty === 'party' || !h.duty ? nightDuty(squadOf(g, w.name)) : null; if (nd && h.duty !== nd) h = Object.assign({}, h, {duty: nd});      /* (squads on orders for the night: at the building's work or in the yard, 28 Dec) */
     if (h.duty === 'smith' && built('forge') && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
     if (h.duty === 'build'){ const sj = g.project && this.siteJob(w, null, true); if (sj) return sj; return {room: g.project ? g.project.room : 'great', act: g.project ? 'build' : 'idle', dur: 6 + Math.random()*6}; }      // (at the site's work by its stage, iq-m5-198)
     if (!(this.L.cond > 0) && Math.random() < .7){ const uj = this.useJob(w, 'novice', null) || this.useJob(w, 'porter', null) || this.useJob(w, 'gardener', null); if (uj) return Object.assign(uj, {words: useWords(uj.spot.type, uj.pose).replace(/\.$/, ': the camp\'s chores, done by their own hands.')}); }      // the old seat in ruins: no staff to speak of, the founders do the camp's chores themselves (iq-m5-168)
