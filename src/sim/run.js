@@ -70,6 +70,7 @@ import { isGrand, isForm, grandLine, GRAND as GRAND_SAY } from './grandtalk.js';
 import { WD, watchTick } from './watchdog.js';      // the stillness watchdog: only reads, only while a check has it on (iq-m5-232)
 import { progressTick, studyStep, endOut } from './progress.js';
 import { scarStep } from './scars.js';
+import { treeStep, wildOf } from './treescars.js';
 import { fits as wordsFit } from './wordfit.js';      // words that fit the speaker: one gate for every bubble (iq-m5-232)      // the progress watchdog: something new every quarter hour, or the way forced (iq-m5-232)
 import { RED } from './redrift.js';      // Red Rifts (15 Dec)
 import { NORTH_TRAITS, northTrait, northHurt } from './northfoes.js';
@@ -5885,7 +5886,7 @@ function sceneSpawn(run, kind, x, y){ const F = SCENE_FOE[kind]; if (!F || !F.mo
 /* who healed most in a great beast's fight: every heal a hero gave another (or themselves) in the tick just played, read only */
 function beastHeals(run){ const B = run.bt; if (!run.events.length) return; const ids = new Set(run.heroes.map(h => h.id));
   for (const e of run.events) if (e.type === 'heal' && e.src != null && e.n > 0 && ids.has(e.src) && ids.has(e.id)){ const H = B.healed || (B.healed = {}); H[e.src] = (H[e.src] || 0) + e.n; } }
-export function sceneStep(run){ mendMark(run); sceneCore(run); mendCut(run); if (run.emOn) emTick(run); if (WD.on) watchTick(run); }
+export function sceneStep(run){ mendMark(run); sceneCore(run); mendCut(run); if (run.emOn) emTick(run); if (WD.on) watchTick(run); treeStep(run); }      /* (last, and read only: the trees it broke, sim/treescars.js) */
 function sceneCore(run){
   if (run.bt) beastHeals(run);      /* (the last tick's healing, read before its events are cleared: the fight's ranking, iq-m5-289) */
   talHeals(run);      /* (and the fight's meter's, sim/meter.js) */
@@ -5963,7 +5964,7 @@ function finishScene(run){
   const S = run.scene, hp = {}; let min = 1;
   for (const h of run.heroes){ const f = Math.round(h.hp/h.maxHp*100)/100; hp[h.name] = f; min = Math.min(min, f); }
   run.result = {meter: meterOut(run), id: S.id, hp, min, ...(run.emOut ? {emOut: true} : {}), downed: [...S.downed], lost: !!S.lost, duelWon: S.duelWon, slain: run.slain, fled: S.fled || 0, fought: !!S.fight, time: Math.round(run.t*10)/10,
-    beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack,
+    beasts: run.foes.filter(f => !f.alive && !f.fled && f.m).map(f => ({key: monKey(f.m), fam: f.m.fam, role: f.m.role})), bt: beastOut(run), fellBack: !!S.fellBack, ...(run.wild ? {wild: wildOf(run)} : {}),
     ...(S.buttT != null || S.straw != null ? {butt: S.buttT != null && S.fight ? Math.round((S.buttT - S.fight.start)*100)/100 : null, straw: S.buttT != null ? 0 : S.straw} : {})};      /* (the archery, 15 Dec: seconds from the herald's word to the butt down, and the straw left when it stood) */      // for the Bestiary (the places' own scenes); a great beast's hunt (iq-m5-277)
   run.events.push({type: 'end', result: run.result});
 }

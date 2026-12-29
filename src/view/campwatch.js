@@ -17,6 +17,8 @@ import { campWatch, routineOpts } from '../sim/campnight.js';
 import { landOf } from './openland.js';      // the country's own ground, for a word about it
 import { as3d, inside3d } from '../world/catalogue.js';
 import { art } from './propart.js';
+import { wildCamp, wildFrame } from './wildscars.js';      // trees a fight broke
+import { dayNo } from '../sim/realm.js';
 import { guildPole, liveryCloth } from './bannerart.js';
 import { campDress, CAMP_DRESS, CAMP_POOL } from './more/camp.js';      // twice the art (15 Dec): the camps' new pieces
 import { guildCols, heraldryOf } from '../sim/livery.js';
@@ -84,7 +86,8 @@ export class CampWatch {
   /* the camp's 3D things (bedrolls at a person's length, the banner in the guild's colours) */
   dress(g){ const d = this.run.d;
     if (!d._r3) d._r3 = as3d(d.props, () => true).concat(inside3d(d.props, (x, y) => x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1, {blocked: (x, y) => !!d.block[y*d.W + x]}));
-    this.allB = d.objs.filter(o => !o.low).concat(d._r3).map(o => ({x: o.x, y: o.y, B: o.type === 'bannerpole' ? guildPole(art('bannerpole', o.v), heraldryOf(g), guildCols(g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, ref: o}));
+    if (!d._wild) d._wild = wildCamp(g, this.W && this.W.rec, this.W && this.W.slot, d, dayNo(g));
+    this.allB = d.objs.filter(o => !o.low).concat(d._r3, d._wild).map(o => ({x: o.x, y: o.y, B: o.type === 'bannerpole' ? guildPole(art('bannerpole', o.v), heraldryOf(g), guildCols(g)) : art(o.type, o.v), a: 1, birds: 0, baked: !o.from, type: o.type, ref: o}));
     // twice the art (15 Dec): what a night's camp leaves standing at the clearing's edge and, when another guild has made
     // camp across the road, its tent, banner and gear in its colours (view only: placed on copies, the scene's grid untouched)
     const S0 = this.W && this.W.slot, rc = S0 && S0.id === 'rivalcamp' ? ((S0.o && S0.o.vars) || {}).rivalCols || ['#8a2a2a', '#d8b040'] : null, ck = (rc ? rc.join('') : '-');
@@ -141,7 +144,7 @@ export class CampWatch {
       return p; });
     const foes = run.foes.filter(f => !f.hidden), cam = this.cam || (this.cam = camHome(d));
     const fx = this.fx, P = this.pack, ground = P && P.flat.length ? [(G, now, HP) => drawStruck(G, HP.S, P)] : null;
-    return Object.assign(Object.create(run), {heroes: [...heroes, ...(fight ? [] : squiresFor(this, heroes, g, null, true)), ...(fight ? [] : this.retinue(g, d)), ...run.npcs],      /* squires a step behind, never in a fight (iq-m5-297) */ foes, home: true, bars: fight, cam, buildings: this.buildings, sky, ambient, overlay: (G, S, now) => drawFx(G, S, now, fx, run), stageGround: ground}); }
+    return Object.assign(Object.create(run), {heroes: [...heroes, ...(fight ? [] : squiresFor(this, heroes, g, null, true)), ...(fight ? [] : this.retinue(g, d)), ...run.npcs],      /* squires a step behind, never in a fight (iq-m5-297) */ foes, home: true, bars: fight, cam, buildings: run.wild ? this.buildings.concat(wildFrame(run)) : this.buildings, sky, ambient, overlay: (G, S, now) => drawFx(G, S, now, fx, run), stageGround: ground}); }
   /* the coach's retinue (iq-m5-375, the user: "where are the guards and whoever else follows the coach?"): outriders
      who ride with the guild's coach or mount, more by rank; by night one keeps watch at the fire's edge, the rest asleep
      in their bedrolls (never spoken to: not in run.heroes, sim/awake.js). View only, read from g.realm.stable and rank */

@@ -43,6 +43,7 @@ import { KINDS, TIERS, NEIGHBOURS, NORTH, kindsOf, spawnKinds, CLS_ANSWER, PRIZE
 import { PHOENIX, fixPhx, phxFell, nestOf, riseDue, firstMay, isPhx, homesOf, NEST_WORDS } from './phoenix.js';      // the phoenix, a fire beast that does not stay dead (iq-m5-337e)
 import { MOVES } from './beastfight.js';
 import { resolveScene } from './run.js';
+import { noteWild } from './treescars.js';
 import { partyOf, charterOf, woundOf } from './placescenes.js';
 import { pathBetween, legHours, placePt, fixCompany } from './company.js';
 import { fixSquads } from './squads.js';
@@ -310,6 +311,7 @@ export function huntBegin(g, T, o0){
     foes: [{kind: 'wb_' + b.kind, n: 1, at: 'set', bo: {learned: b.learned, answer: b.answer, remember: b.remember, parties: partiesOf(H), em: emJoins(g, 'beast') ? EMB.foe.beast[KINDS[b.kind].tier] || 1.5 : 0, ret: RET_K.beast}}].concat(retinueFoes(b.kind, emJoins(g, 'beast'))), vars:      /* (what runs with it, one more of the pack when Alastair rides: AL-RET) */ {hero: all[0], dest: P ? P.name : 'the wilds', beast: KINDS[b.kind].name},
     title: TIERS[b.tier].word === 'THE GREAT BEAST' ? 'THE GREAT BEAST AT BAY' : 'A GREAT BEAST AT BAY', sub: `${cap(beastName(b))}, near ${P ? P.name : 'the roads'}`, place: b.near, logTitle: `The hunt for ${beastName(b)}.`, ...(o0 || {})};
   const res = resolveScene(o).result, t = g.clock || 0;
+  if (res.wild && P) noteWild(g, [P.x, P.y], res.wild, dayNo(g));      /* (what the hunt did to the trees there: sim/treescars.js) */
   T.hunt = {k: 'beast', id: b.id, o, time: res.time, at: t, end: t + res.time, res: {hp: res.hp, downed: res.downed, lost: res.lost, slain: res.slain, bt: res.bt, fellBack: res.fellBack, ...(res.emOut ? {emOut: true} : {})}, names: all, squads: (H.called || []).map(s => s.id), allies: (H.allies || []).length ? {list: H.allies.map(x => ({id: x.id, name: x.name, n: x.heroes.length})), heroes: allied} : null, host: H.host || null};
   T.readyAt = Math.max(T.readyAt || 0, T.hunt.end + HOUR); T.why = `hunts ${beastName(b)}`;
   return T.hunt; }

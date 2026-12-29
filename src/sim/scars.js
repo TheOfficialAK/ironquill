@@ -1,6 +1,9 @@
 /* Fights that wreck the room, and who puts it right (the user, 29 Dec: "if 2 can be done realistically otherwise it'd
    always just be slowly destroyed till nothingness would also be weird"). Only a blow that would do it breaks something:
-   a master's or a giant's slam or rush, the earth thrown up, fire on wood. An ordinary blow breaks nothing.
+   a master's or a giant's slam or rush, his great body coming down, his fire on wood; and only in a fight that is going hard
+   (someone of the Company down or close to it, or all of them well worn down), so most contracts leave a place as they found it and a mark
+   means something (the same day: "these are some only right, NOT ALL, otherwise its gonna feel repetitive and rehearsed").
+   What gives way is by the blow and the room, never the same order twice (turnOf). An ordinary blow breaks nothing.
    Nothing here is read by a fight, a path or a reward: a broken column still stands as a stump in its own cell. It only
    reads the step's events, keeps what broke (run.scar, the floor's list in laid) and adds one event for the view and the
    sound ('scar'). No dice and no random stream: a column gives way once it has taken the weight.
@@ -8,15 +11,15 @@
    have a ceiling, and nothing broken breaks again. The site's record keeps them short: st.scars, a row each
    [kind, floor (-1 the last), room type, which of that type, u, v (0 to 9 across the room), day]. The floors are laid
    afresh each visit, so a scar is found its place again in the room of its kind (laid).
-   The one great scar, where the master first fell, stays: read from the Bestiary's record, so an older save has it too. */
+   The one great scar stays: where a master first fell, when that fight was a hard one (a row of its own, kind 5). */
 import { hashSeed } from './rng.js';
 import { T } from './dungeon.js';
 
-export const SCAR = {on: true, room: 3, raw: 2, floor: 1, visit: 3, place: 6, open: 4, stand: 2, weight: 2, heat: 3, wall: 2, shake: 5, reach: 3.2, near: 1.9, far: 2.6, crash: 2.2, fall: 3, drag: 4, mend: 8, last: {col: 84, wall: 84, crack: 70, burn: 56, smash: 9}, quiet: .5, worn: 5};
+export const SCAR = {on: true, room: 3, raw: 2, floor: 1, visit: 2, place: 6, open: 4, stand: 2, weight: 4, again: 6, reach: 3.2, near: 1.9, far: 2.6, crash: 2.2, fall: 3, drag: 4, mend: 8, last: {col: 84, wall: 84, crack: 70, burn: 56, smash: 9, great: Infinity}, hurt: .7, close: .35, hard: 45, quiet: .5, worn: 5};
 /* the days, by how the Company really returns to a place (half its returns within five days): it lies as
    it fell for four, is dragged aside by the eighth, and then stands mended till the season has turned (84 days). room,
    place: all the marks a room or a place may carry, the mended with them; raw, open: how many of those may still lie broken */
-export const KINDS = ['col', 'wall', 'crack', 'burn', 'smash'];
+export const KINDS = ['col', 'wall', 'crack', 'burn', 'smash', 'great'], GREAT = 5;
 /* the skills that shake the ground: sim/skills.js ids; what burns is read from the blow's own element or a ball of fire landing */
 export const QUAKE = new Set(['k_quake', 'k_titan', 'b_quake', 'b_skyfall', 'em_sky', 'cr_skyrend']);
 const WOOD = /^(f_rack|f_rack_rust|f_kegs|f_barrels|icrate|f_desk|f_lectern|f_bookcase_l|f_bookcase_r|f_table|f_stool|istand|f_dummy)$/, SMASH = /^(f_rack|f_rack_rust|f_kegs|f_desk|f_lectern|f_bookcase_l|f_bookcase_r|f_table|f_dummy|f_cage)$/;
@@ -28,10 +31,10 @@ export function livedDays(st, day, today){ const age = Math.max(0, today - day);
 export const stageOf = lived => lived < SCAR.drag ? 0 : lived < SCAR.mend ? 1 : 2;      // as it fell; dragged aside; mended in the holders' own way
 const alive = (st, q, today) => livedDays(st, q[6], today) < SCAR.last[KINDS[q[0]]];
 /* a contract's own copy (sim/trip.js contractOpts): each scar with its stage, who holds the place, and the great one */
-export function scarsFor(st, today, fam, first){ if (!SCAR.on) return undefined; const l = ((st && st.scars) || []).filter(q => alive(st, q, today)).map(q => q.slice(0, 6).concat(stageOf(livedDays(st, q[6], today))));
-  if (!l.length && first == null) return undefined; const o = {l, fam: fam || null}; if (first != null) o.g = today - first < SCAR.worn ? 1 : 2; return o; }
+export function scarsFor(st, today, fam){ if (!SCAR.on) return undefined; const L = (st && st.scars) || [], G = L.find(q => q[0] === GREAT), l = L.filter(q => q !== G && alive(st, q, today)).map(q => q.slice(0, 6).concat(stageOf(livedDays(st, q[6], today))));
+  if (!l.length && !G) return undefined; const o = {l, fam: fam || null}; if (G) o.g = [today - G[6] < SCAR.worn ? 1 : 2, G[4], G[5]]; return o; }
 /* what it leaves on the site's record (sim/guild.js settleSite): the old still unmended, the new, never past the ceiling */
-export function mergeScars(st, run, today){ const old = (st.scars || []).filter(q => alive(st, q, today)), N = run.scar ? run.scar.filter(q => q.rec).map(q => q.rec.concat(today)) : [], L = old.concat(N).slice(-SCAR.place);      /* (the oldest gives way first: long mended by then) */
+export function mergeScars(st, run, today){ const old = (st.scars || []).filter(q => alive(st, q, today)), N = run.scar ? run.scar.map(q => q.rec.concat(today)) : [], all = old.concat(N), G = all.find(q => q[0] === GREAT), L = (G ? [G] : []).concat(all.filter(q => q[0] !== GREAT).slice(-SCAR.place));      /* (the oldest gives way first: long mended by then) */
   if (L.length) st.scars = L; else delete st.scars; }
 
 /* ------------------------------------------------------------------ on the floor */
@@ -62,7 +65,7 @@ const openAt = (d, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <
 const groundsOf = (d, r) => { const L = []; for (let y = r.y + 1; y < r.y + r.h - 1; y++) for (let x = r.x + 1; x < r.x + r.w - 1; x++) if (openAt(d, x, y)) L.push([x, y]); return L; };
 const loose = (p, re) => re.test(p.type) && !p.part && !p.big && !p.opened && !p.key && !p.qd;      /* (a thing nobody needs: still unsearched ones are left out where a search is due, see breaks) */
 /* the floor's scars, those it came with found their places: {list: [{k, x, y, rm, st, f}]}, worked out once a floor, pure */
-export function laid(run){ const d = run.d; let L = LAID.get(d); if (L) return L; L = {list: [], n: 0, load: new Map(), heat: new Map()}; LAID.set(d, L);
+export function laid(run){ const d = run.d; let L = LAID.get(d); if (L) return L; L = {list: [], n: 0, load: new Map(), hard: -1e9}; LAID.set(d, L);
   const S = run.scars; if (!S || !scarRun(run)) return L; const f = d.lastFloor ? -1 : run.floorIdx;
   for (const q of S.l.slice().sort((a, b) => a[6] - b[6])) if (q[1] === f){ const k = KINDS[q[0]], of = d.rooms.filter(r => r.type === q[2]), first = of.length ? of[q[3] % of.length] : null, tries = (first ? [first] : []).concat(d.rooms.filter(r => r !== first && r.type !== 'vault' && !(r.type === 'boss' && q[2] !== 'boss')));
     for (const r of tries){ const H = L.list.filter(s => s.rm === r.id); if (H.length >= SCAR.room) continue; const px = r.x + (q[4] + .5)/10*r.w, py = r.y + (q[5] + .5)/10*r.h, near = c => (c[0] + .5 - px)**2 + (c[1] + .5 - py)**2, free = c => !L.list.some(s => s.x === c[0] && s.y === c[1]); let c = null;
@@ -71,41 +74,50 @@ export function laid(run){ const d = run.d; let L = LAID.get(d); if (L) return L
       else if (k === 'crack') c = best(groundsOf(d, r), near);
       else c = best(d.props.filter(p => loose(p, k === 'burn' ? WOOD : SMASH) && d.roomOf[at(p)[1]*d.W + at(p)[0]] === r.id).map(at).filter(free), near);
       if (c){ const v = hashSeed(d.seed || 0, c[0], c[1]) & 7, w = v*.7854 + .4; L.list.push(Object.assign({k, x: c[0], y: c[1], f: c[2] || 0, rm: r.id, st: q[6], v}, k === 'col' && !q[6] ? fallOf(d, c[0], c[1], r, Math.cos(w), Math.sin(w)) : null)); break; } } }
-  if (S.g && d.lastFloor){ const r = d.rooms.find(r => r.type === 'boss'), c = r && best(groundsOf(d, r), c => (c[0] + .5 - r.cx)**2 + (c[1] + .5 - r.cy)**2); if (c) L.list.push({k: 'great', x: c[0], y: c[1], f: 0, rm: r.id, st: S.g, v: 0}); }
+  if (S.g && d.lastFloor){ const r = d.rooms.find(r => r.type === 'boss'), c = r && best(groundsOf(d, r), c => (c[0] + .5 - r.x - (S.g[1] + .5)/10*r.w)**2 + (c[1] + .5 - r.y - (S.g[2] + .5)/10*r.h)**2); if (c) L.list.push({k: 'great', x: c[0], y: c[1], f: 0, rm: r.id, st: S.g[0], v: 0}); }
   L.n = L.list.length; return L; }
 
 /* ------------------------------------------------------------------ what a step's blows break */
 const strong = f => !!(f && (f.boss || f.lt || f.giant || f.champion));
-/* the step's blows with weight or fire: [x, y, reach, weight, fire?] */
-function blows(run){ let out = null; const add = (...b) => (out || (out = [])).push(b), foe = e => run.foes.find(f => f.id === e.id);
+/* the step's blows with weight or fire: [x, y, reach, weight, fire?, a master's or a giant's own?, a rush?] (sim/treescars.js reads them too) */
+export function blows(run){ let out = null; const add = (...b) => (out || (out = [])).push(b), foe = e => run.foes.find(f => f.id === e.id), great = f => !!(f && (f.boss || f.giant)), by = (e, m) => run.foes.some(f => great(f) && f.alive && Math.hypot(f.x - e.x, f.y - e.y) < m);
   for (const e of run.events){ const t = e.type;
-    if (t === 'slam'){ const big = run.foes.some(f => strong(f) && Math.hypot(f.x - e.x, f.y - e.y) < 3); add(e.x, e.y, SCAR.reach, big ? 2 : 1, 0); }
-    else if (t === 'zone_hit'){ const fx = String(e.fx || ''), f = foe(e); if (/^(stomp|slam)$/.test(e.kind) || /gslam|rockfall/.test(fx)) add(e.x, e.y, SCAR.reach, strong(f) || e.kind === 'stomp' ? 2 : 1, 0); else if (/breath|fire|flame|ember|pyre/.test(fx)) add(e.x, e.y, 2, 1, 1); }
-    else if (t === 'dash' && e.sk === 'rush' && strong(foe(e))) add(e.x1, e.y1, SCAR.near, 2, 0);
+    if (t === 'slam'){ const big = run.foes.some(f => strong(f) && Math.hypot(f.x - e.x, f.y - e.y) < 3); add(e.x, e.y, SCAR.reach, big ? 2 : 1, 0, by(e, 3)); }
+    else if (t === 'zone_hit'){ const fx = String(e.fx || ''); if (/^(stomp|slam)$/.test(e.kind) || /gslam|rockfall/.test(fx)) add(e.x, e.y, SCAR.reach, 2, 0, by(e, 9)); else if (/breath|fire|flame|ember|pyre/.test(fx)) add(e.x, e.y, 2, 1, 1, by(e, 9)); }
+    else if (t === 'dash' && e.sk === 'rush' && strong(foe(e))) add(e.x1, e.y1, SCAR.near, 2, 0, great(foe(e)), true);
     else if (t === 'land' && QUAKE.has(e.sid)) add(e.x, e.y, e.r || 2, 2, 0);
     else if (t === 'skill' && QUAKE.has(e.sid) && e.x != null) add(e.x, e.y, SCAR.reach, 2, 0);
     else if (t === 'impact') add(e.x, e.y, e.r || 2, 1, 1);
     else if (t === 'burst') add(e.x, e.y, SCAR.near, 1, 1);
-    else if (t === 'die'){ const f = foe(e); if (strong(f) && f.x != null) add(f.x, f.y, SCAR.crash, 2, 0); } }      /* (a great body coming down) */
+    else if (t === 'die'){ const f = foe(e); if (strong(f) && f.x != null) add(f.x, f.y, SCAR.crash, 2, 0, great(f)); } }      /* (a great body coming down) */
   return out; }
-function room4(run, L, r){ const N = run.scar || [], lair = r.type === 'boss', had = (run.scars ? run.scars.l.filter(q => q[6] < 2).length : 0) + N.length, H = L.list.filter(s => s.rm === r.id && s.k !== 'great');      /* (one kept back for the master's own fight) */
+function room4(run, L, r){ const N = (run.scar || []).filter(s => s.k !== 'great'), lair = r.type === 'boss', had = (run.scars ? run.scars.l.filter(q => q[6] < 2).length : 0) + N.length, H = L.list.filter(s => s.rm === r.id && s.k !== 'great');      /* (one kept back for the master's own fight) */
   if (!lair && L.list.filter(s => s.t != null && s.k !== 'great' && s.k !== 'smash').length >= SCAR.floor) return false;      /* (one new thing a floor outside the lair, a smashed rack beside it once a visit) */
   return H.length < SCAR.room && H.filter(s => s.st < 2).length < SCAR.raw && N.length < SCAR.visit - (lair ? 0 : 1) && had < SCAR.open - (lair ? 0 : 1); }
 function mark(run, L, k, x, y, r, o){ const d = run.d, s = Object.assign({k, x, y, f: 0, rm: r.id, st: 0, v: hashSeed(d.seed || 0, x, y) & 7, t: run.t}, o); L.list.push(s); L.n++;
   const e = {type: 'scar', k, x: x + .5, y: y + .5, dx: s.dx || 0, dy: s.dy || 0, n: s.n || 0, f: s.f}; run.events.push(e);
-  if (k !== 'great'){ const of = d.rooms.filter(q => q.type === r.type), [u, v] = uv(r, x + .5, y + .5); s.rec = [KINDS.indexOf(k), d.lastFloor ? -1 : run.floorIdx, r.type, of.indexOf(r), u, v]; } (run.scar || (run.scar = [])).push(s); return s; }
-export function scarStep(run){ if (!scarRun(run)) return; laid(run);      /* (found their places the step the floor is entered, before anything on it is searched) */
-  if (!run.events.length) return; const d = run.d, B = blows(run); if (B) for (const [x, y, reach, w, fire] of B){ const r = roomAt(d, x, y); if (!r || r.type === 'vault') continue; const L = laid(run); if (!room4(run, L, r)) continue;
-    const far = c => Math.hypot(c[0] + .5 - x, c[1] + .5 - y), taken = c => L.list.some(s => s.x === c[0] && s.y === c[1]), away = c => { const a = c[0] + .5 - x, b = c[1] + .5 - y, l = Math.hypot(a, b) || 1; return {dx: a/l, dy: b/l}; };
-    const fit = (re, reach) => best(d.props.filter(p => loose(p, re) && (p.searched || !p.search)).map(at).filter(c => far(c) <= reach && !taken(c) && d.roomOf[c[1]*d.W + c[0]] === r.id), far);
-    if (fire){ const c = fit(WOOD, SCAR.near); if (c){ const i = c[1]*d.W + c[0], h = (L.heat.get(i) || 0) + w; L.heat.set(i, h); if (h >= SCAR.heat){ mark(run, L, 'burn', c[0], c[1], r); continue; } } if (w < 2) continue; }
-    // the weight goes to the nearest column that still has others to hold the roof with it
-    const G4 = L.list.filter(s => s.k === 'col' && s.rm === r.id), C = G4.length > 1 || G4.some(s => s.st < 2) ? [] : colsOf(d, r).map(at).filter(c => !taken(c)), c = C.length > SCAR.stand ? best(C.filter(c => far(c) <= reach), far) : null;
-    if (c){ const i = c[1]*d.W + c[0], n = (L.load.get(i) || 0) + w; L.load.set(i, n); if (n > SCAR.weight){ { const a = away(c); mark(run, L, 'col', c[0], c[1], r, fallOf(d, c[0], c[1], r, a.dx, a.dy)); } continue; } }
-    if (w < 2) continue;
-    const W = best(wallsBy(d, r).filter(c => far(c) <= SCAR.crash && !L.list.some(s => s.k === 'wall' && s.rm === r.id)), far); if (W){ const k = 'w' + r.id, n = (L.load.get(k) || 0) + 1; L.load.set(k, n); if (n >= SCAR.wall){ mark(run, L, 'wall', W[0], W[1], r, {f: W[2]}); continue; } }
-    const q = (run.scar || []).some(s => s.k === 'smash') ? null : fit(SMASH, SCAR.far); if (q){ mark(run, L, 'smash', q[0], q[1], r, away(q)); continue; }
-    const hits = (L.load.get(r) || 0) + 1; L.load.set(r, hits); if (hits >= SCAR.shake && !(run.scar || []).some(s => s.k === 'crack') && !L.list.some(s => s.k === 'crack' && s.rm === r.id)){ const G = [Math.floor(x), Math.floor(y)]; if (openAt(d, G[0], G[1])) mark(run, L, 'crack', G[0], G[1], r); } }
-  // the master's first fall leaves the one mark that stays
-  if (d.lastFloor && !run.metMaster) for (const e of run.events) if (e.type === 'die'){ const f = run.foes.find(q => q.id === e.id); if (!f || !f.boss) continue; const L = laid(run), r = roomAt(d, f.x, f.y); if (!r || L.list.some(s => s.k === 'great')) continue;
+  { const of = d.rooms.filter(q => q.type === r.type), [u, v] = uv(r, x + .5, y + .5); s.rec = [KINDS.indexOf(k), d.lastFloor ? -1 : run.floorIdx, r.type, of.indexOf(r), u, v]; } (run.scar || (run.scar = [])).push(s); return s; }
+/* the fight is going hard: one of the Company down or not far from it, or all of them well worn down, now or a little while ago */
+export const trouble = (run, lim = SCAR.hurt) => { let n = 0, hp = 0; for (const h of run.heroes){ if (h.ally != null) continue; if (h.downed || !h.alive || h.hp < SCAR.close*h.maxHp) return true; n++; hp += h.hp/h.maxHp; } return n > 0 && hp < lim*n; };
+/* what a great blow could break where it landed, a kind each: () => made its mark, or null */
+const BREAK = {
+  // the nearest column that still has others to hold the roof with it
+  col: (run, L, r, B) => { const d = run.d, H = L.list.filter(s => s.k === 'col' && s.rm === r.id), C = H.length > 1 || H.some(s => s.st < 2) ? [] : colsOf(d, r).map(at).filter(B.free), c = C.length > SCAR.stand ? best(C.filter(c => B.far(c) <= SCAR.reach), B.far) : null; if (!c) return null; const a = B.away(c); return mark(run, L, 'col', c[0], c[1], r, fallOf(d, c[0], c[1], r, a.dx, a.dy)); },
+  wall: (run, L, r, B) => { const W = L.list.some(s => s.k === 'wall' && s.rm === r.id) ? null : best(wallsBy(run.d, r).filter(c => B.far(c) <= SCAR.crash), B.far); return W && mark(run, L, 'wall', W[0], W[1], r, {f: W[2]}); },
+  smash: (run, L, r, B) => { const q = B.fit(SMASH, SCAR.far); return q && mark(run, L, 'smash', q[0], q[1], r, B.away(q)); },
+  burn: (run, L, r, B) => { const q = B.fit(WOOD, SCAR.far); return q && mark(run, L, 'burn', q[0], q[1], r); },
+  // open floor gives last, under twice the weight: most great blows out in the middle leave nothing
+  crack: (run, L, r, B) => B.n < SCAR.weight*2 || L.list.some(s => s.k === 'crack' && s.rm === r.id) || !openAt(run.d, Math.floor(B.x), Math.floor(B.y)) ? null : mark(run, L, 'crack', Math.floor(B.x), Math.floor(B.y), r)};
+/* the order they are tried in: fire takes only wood, a rush goes on into the wall, any other blow by the room and the visit */
+const TURNS = [['col', 'wall', 'smash', 'crack'], ['smash', 'crack', 'wall', 'col'], ['wall', 'crack', 'col', 'smash'], ['crack', 'col', 'smash', 'wall']];
+const turnOf = (run, r, fire, rush) => fire ? ['burn'] : rush ? ['wall', 'smash', 'col', 'crack'] : TURNS[hashSeed(run.d.seed || 0, r.id, 'scar') & 3];
+export function scarStep(run){ if (!scarRun(run)) return; const L = laid(run);      /* (found their places the step the floor is entered, before anything on it is searched) */
+  if (trouble(run)) L.hard = run.t; if (!run.events.length || run.t - L.hard > SCAR.hard) return; const d = run.d, all = blows(run);
+  if (all) for (const [x, y, , w, fire, great, rush] of all){ const r = great && roomAt(d, x, y); if (!r || r.type === 'vault' || !room4(run, L, r)) continue;
+    const n = (L.load.get(r.id) || 0) + w; L.load.set(r.id, n); if (n < SCAR.weight) continue;
+    const far = c => Math.hypot(c[0] + .5 - x, c[1] + .5 - y), free = c => !L.list.some(s => s.x === c[0] && s.y === c[1]), B = {x, y, n, far, free, away: c => { const a = c[0] + .5 - x, b = c[1] + .5 - y, l = Math.hypot(a, b) || 1; return {dx: a/l, dy: b/l}; },
+      fit: (re, reach) => best(d.props.filter(p => loose(p, re) && (p.searched || !p.search)).map(at).filter(c => far(c) <= reach && free(c) && d.roomOf[c[1]*d.W + c[0]] === r.id), far)};
+    for (const k of turnOf(run, r, fire, rush)) if (BREAK[k](run, L, r, B)){ L.load.set(r.id, -SCAR.again); break; } }
+  // the one mark that stays, where a master first fell in a fight they had to dig deep for
+  if (d.lastFloor && !run.metMaster) for (const e of run.events) if (e.type === 'die'){ const f = run.foes.find(q => q.id === e.id); if (!f || !f.boss) continue; const r = roomAt(d, f.x, f.y); if (!r || L.list.some(s => s.k === 'great')) continue;
     const c = best(groundsOf(d, r), c => Math.hypot(c[0] + .5 - f.x, c[1] + .5 - f.y)); if (c) mark(run, L, 'great', c[0], c[1], r); } }

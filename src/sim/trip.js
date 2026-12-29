@@ -42,6 +42,7 @@ const hourOfDay = g => ((g.clock || 0) % DAY) / HOUR;
 import { directorRoster, championSpec, siteBosses, FAMILIES } from './monsters.js';
 import { tenantsOf, ownKind } from './refill.js';
 import { scarsFor } from './scars.js';
+import { noteWild } from './treescars.js'; import { lineAt } from './roadline.js';
 import { ashCursed } from './ashcult.js';      // the Cult's web (iq-m5-346)
 import { taleFor } from './tales.js';
 import { offerMaster } from './forge.js';
@@ -142,7 +143,7 @@ export function contractOpts(g, site, entK, noHeat){
     where: placeWhere(site), lightsUp: site.unique === 'lightwell' ? lightsShow(g) || undefined : undefined, pzAvoid: recentPuzzles(g).slice(-PZ.span),
     heat: HT, ladder: applyHeat(planLadder({grade: site.grade, floors: NF, seed, site: site.id, recent: ladderRecent(g), deep: !!site.deep}), HT, NF, seed),
     story: storyTagAt(g, site.id),      /* (the talk's only: a story step in between at this site, sim/talkrun.js, iq-m5-328) */
-    scars: quest || GRO || isRift(site) ? undefined : scarsFor((g.realm.sites || {})[site.id], dayNo(g), ten || ownKind(site), ((g.bestiary && g.bestiary.bosses || {})[site.id] || {}).first),      /* what earlier fights broke here, looks only (sim/scars.js) */
+    scars: quest || GRO || isRift(site) ? undefined : scarsFor((g.realm.sites || {})[site.id], dayNo(g), ten || ownKind(site)),      /* what earlier fights broke here, looks only (sim/scars.js) */
     tenants: ten || null,      // (the talk's only: new tenants on its floors, sim/talkrun.js, iq-m5-202)
     setNeed: setNeedMap(g),      /* (what each set still wants: the chronicle's SET COMPLETE!, iq-m5-305) */
     region: siteRegion(site), named: !quest ? planNamed(g, site, seed) : null, mwHeld: [...heldRenowned(g)],      /* the region's own uniques and masterworks, the master's own named piece (iq-m5-353, G12, G14, G15) */
@@ -700,7 +701,7 @@ export function mendTrip(g, place, hurt){
 }
 /* what happens on the road */
 /* a road event happening part way along: the Events and Quest Engine settles it (sim/events.js) */
-function roadEvent(g, T, e){ if (e.sight) return sightMet(g, T, e); fireRoad(g, T, e); }      // (a sight on the way: sim/sights.js)
+function roadEvent(g, T, e){ if (e.sight) return sightMet(g, T, e); if (e.wild){ const p = partyAt(g); if (p) noteWild(g, lineAt(p.p, p.f), e.wild, dayNo(g)); } fireRoad(g, T, e); }      /* (e.wild: the trees a hard fight there broke, sim/treescars.js) */      // (a sight on the way: sim/sights.js)
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'nobody';
 function note(g, text){ g.notes = g.notes || []; g.notes.push({t: Date.now(), text}); if (g.notes.length > 20) g.notes.shift(); }
 

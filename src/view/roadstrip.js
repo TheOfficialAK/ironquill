@@ -11,6 +11,8 @@ import { footOf } from '../world/catalogue.js';
 import { fieldDressOf } from '../world/scenedress209.js';
 import { REGIONS } from '../sim/world.js';
 import { regionAt } from '../sim/changes.js';
+import { dayNo } from '../sim/realm.js';
+import { wildDress, wildOn } from './wildscars.js';
 
 /* cells a second of the realm's clock, on foot and by coach; the stretches laid at once; the cells a told scene walks */
 export const ROADSTRIP = {sec: 46, n: 9, pace: {foot: 1, coach: 1.55}, span: 31, in: 7.5};
@@ -73,8 +75,8 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
     if (A.line && A.line.cross != null) d.line.cross = A.line.cross + dx;
     for (const c of A.ford || []) d.ford.push(Math.floor(c/SEC)*W + c % SEC + dx);
     for (const q of A.decals) d.decals.push(Object.assign({}, q, {c: q.c + dx}));
+    if (!S.e){ byTheWay(A, S); const w = (g.realm.wild || []).length && S.pt && wildOn(g, dayNo(g), S.pt, stretchOf(g, T, G, S.n - 1).pt, stretchOf(g, T, G, S.n + 1).pt); if (w) S.wild = wildHere(A, S, w); }      /* (trees a hard fight here broke: view/wildscars.js) */
     for (const q of A.props){ q.x += dx; d.props.push(q); }
-    if (!S.e) byTheWay(A, S);
     for (const q of fieldDressOf(A)) if (q.x >= 0 && q.x < SEC) d.dress.push(Object.assign({}, q, {x: q.x + dx}));
     for (const q of A.objs){ q.x += dx; d.objs.push(q); }
     for (const q of A.olights || []) d.olights.push(Object.assign({}, q, {x: q.x + dx}));
@@ -84,6 +86,8 @@ export function layRoad(g, T, G, n0){ const secs = []; let river = null, lk = nu
 /* the rock of a pass falls away towards either end of its stretch, never cut off straight */
 function openEnds(A){ const W = A.W; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const i = y*W + x; if (A.tiles[i] === 1) continue; const e = Math.min(x, W - 1 - x); if (e > 12) continue; let r = 99; for (let yy = 0; yy < H; yy++) if (A.road[yy*W + x]) r = Math.min(r, Math.abs(yy - y));
   if (r < 3 + (12 - e)*1.5 + (hashSeed('open', x >> 1, y >> 1) % 5)){ A.tiles[i] = 1; A.block[i] = 0; } } }
+const onRoad = A => { const ys = []; for (let x = 0; x < A.W; x++){ let a = -1, b = -1; for (let y = 0; y < H; y++) if (A.road[y*A.W + x]){ if (a < 0) a = y; b = y; } ys.push([a, b]); } return (x, y) => { const q = ys[Math.max(0, Math.min(A.W - 1, Math.floor(x)))]; return q[0] < 0 ? null : y < q[0] ? q[0] - y : y > q[1] ? y - q[1] : 0; }; };
+function wildHere(A, S, w){ const taken = (x, y) => A.objs.some(o => x >= o.x && y >= o.y && x < o.x + (o.w || 1) && y < o.y + (o.h || 1)), R = wildDress(A.props.filter(p => p.x > 3 && p.x < A.W - 3), w, S.seed, onRoad(A), (x, y) => { const i = y*A.W + x; return x > 0 && y > 0 && x < A.W && y < H && A.tiles[i] === 1 && !A.road[i] && !taken(x, y) && !A.props.some(p => p.solid && !p.wild && Math.floor(p.x) === x && Math.floor(p.y) === y); }); A.objs.push(...R.out); return R; }
 /* something standing by the way on a plain stretch, on ground nothing else has */
 function byTheWay(A, S){ const L = BY[groundOf(S.region)] || BY.farm, r = rng(hashSeed('bytheway', S.seed)); if (r() > .7) return; const type = L[Math.floor(r()*L.length)], v = Math.floor(r()*256), [w, h] = footOf(type, v), W = A.W;
   for (let k = 0; k < 24; k++){ const x = 6 + Math.floor(r()*(W - 12 - w)); let y0 = -1; for (let y = 0; y < H; y++) if (A.road[y*W + x]){ y0 = y; break; } if (y0 < 0) continue;
