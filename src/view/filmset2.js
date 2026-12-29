@@ -1,7 +1,7 @@
 /* More film moments (29 Dec; how they are filmed: view/film.js). SPOILERS: what each one holds is kept from the player, so
    nothing outside this file says more than how many there are. Each has a shape of its own: its way in, its shots, its end. */
 import { addFilm } from './film.js';
-import { folk, wetFloor, FLOOR, FOOT, oldHall } from './filmart.js';
+import { dab, folk, wetFloor, FLOOR, FOOT, oldHall } from './filmart.js';
 import { rigDraw } from './rig.js';
 import { glow } from '../gfx/draw.js';
 import { near, together, calm, frac, specks, smooth } from './filmset.js';
@@ -14,7 +14,6 @@ import { art } from './propart.js';
 
 const up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep), roomAt = (run, u) => run.d.roomOf[Math.floor(u.y)*run.d.W + Math.floor(u.x)];
 const known = (run, x, y) => !!run.explored[Math.floor(y)*run.d.W + Math.floor(x)];
-const dab = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 const model = (F, type, v, x, y, dk) => { const A = art(type, v); return F.piece({x, y, dk, draw: (g, X, Y) => g.drawImage(A.cv, Math.round(X + A.ox), Math.round(Y + A.oy))}); };
 /* the corner of a clear stretch of floor w by h in the room somebody stands in, the nearest one to them */
 function clearing(run, u, w, h){ const d = run.d, r = roomAt(run, u), q = d.rooms[r]; if (!q) return null; let best = null, b = 1e9;
