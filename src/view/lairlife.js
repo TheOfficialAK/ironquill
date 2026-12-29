@@ -55,7 +55,7 @@ const DEN = ['doze', 'doze', 'groom', 'doze', 'sniff', 'look'];
 export const MANNERS = {undead: COURT, barrow: COURT, giant: COURT, drowned: COURT, hallowed: COURT, gaunt: COURT, moonlost: COURT, finfolk: COURT,
   cultist: RITE, demon: RITE, crone: RITE, lightless: RITE, gloom: RITE, bound: RITE, aurora: RITE, wraith: RITE, hollowborn: RITE, storm: RITE, moon: RITE, fey: RITE,
   troll: FEED, beast: FEED, blight: FEED, fungal: FEED, sylvan: FEED, rootbound: FEED, lurker: FEED, brood: FEED, beetle: FEED, crag: FEED,
-  construct: MADE, clockwrought: MADE, watchstone: MADE, shard: MADE, rimeborn: MADE, stoked: MADE, petitioner: COURT, chalkborn: MADE, heronkin: FEED};
+  construct: MADE, clockwrought: MADE, watchstone: MADE, shard: MADE, rimeborn: MADE, stoked: MADE, petitioner: COURT, chalkborn: MADE, heronkin: FEED, nixen: COURT};
 const famOf = f => (f.bspec && f.bspec.fam) || (f.m && f.m.fam) || f.fam || 'undead';
 function manner(f, now, gait){ const len = LAIR.spell[0] + (LAIR.spell[1] - LAIR.spell[0])*hashOf(f.id, 'len'), n = Math.floor((now + hashOf(f.id, 'off')*60)/len), M = gait ? DEN : MANNERS[famOf(f)] || COURT;
   return {work: M[Math.floor(hashOf(f.id, 'at')*M.length + n) % M.length], r: hashOf(f.id, n)}; }
@@ -94,7 +94,7 @@ export function wonPose(run, h){
 
 /* the lair's own air: a few soft motes about its master, of a kind with it. Rising while it lives, quick for a moment as it
    looks up; once it is dead they stop where they are and sink */
-const AIR = {stoked: '255,150,70', petitioner: '205,232,255', chalkborn: '236,232,216', heronkin: '255,226,160', demon: '255,150,70', cultist: '255,150,70', storm: '150,200,255', rimeborn: '205,232,255', aurora: '150,240,210', wraith: '170,200,220', gloom: '150,120,200', lightless: '150,120,200', bound: '150,190,255', fungal: '180,220,120', blight: '170,200,90', sylvan: '170,220,130', rootbound: '170,220,130', fey: '190,230,190', brood: '215,215,205', shard: '170,230,255', moon: '200,215,255', moonlost: '200,215,255'}, DUST = '206,190,160';
+const AIR = {stoked: '255,150,70', petitioner: '205,232,255', chalkborn: '236,232,216', heronkin: '255,226,160', nixen: '170,230,206', demon: '255,150,70', cultist: '255,150,70', storm: '150,200,255', rimeborn: '205,232,255', aurora: '150,240,210', wraith: '170,200,220', gloom: '150,120,200', lightless: '150,120,200', bound: '150,190,255', fungal: '180,220,120', blight: '170,200,90', sylvan: '170,220,130', rootbound: '170,220,130', fey: '190,230,190', brood: '215,215,205', shard: '170,230,255', moon: '200,215,255', moonlost: '200,215,255'}, DUST = '206,190,160';
 /* the light a leader sits in: the lair's own, seen from its doorway, so nobody waits as a black shape in the dark. It sinks
    a little as the fight begins and goes out with its master. [foe, colour, strength 0 to 1, waiting] */
 export function lairLights(run, now, alphaOf, waits){ if (run.scene || run.raid || run.home || !run.d) return []; const out = [];

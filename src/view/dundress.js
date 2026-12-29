@@ -69,6 +69,9 @@ const KINDS = {
   seacave: {wall: [['d_puddle', 4], ['d_weeds', 3], ['f_rocks', 2], ['d_moss', 2]], open: [['d_puddle', 3], ['d_weeds', 1]], stand: [['m:creelheap', 2], ['f_rocks', 1]]},
   // the White Downs' two: chips and flints in the galleries; the banks' own turf, a molehill, what the sheep left
   chalk:  {wall: [['f_rubble', 3], ['d_rubble', 3], ['f_rocks', 2], ['d_crack', 2], ['f_bucket', 1]], open: [['d_rubble', 2], ['d_crack', 2]], stand: [['m:px_flintstack', 2], ['m:px_chalkheap', 2]]},
+  // the Hundred Meres' two: a house's things where the water left them, weed grown up through it; chips and offcuts, blades, stacks
+  undermere: {wall: [['d_weeds', 3], ['d_puddle', 2], ['d_moss', 2], ['f_rubble', 1]], open: [['d_puddle', 1], ['d_weeds', 1]], stand: [['m:px_weedpillar', 3], ['m:px_sunkdresser', 1], ['m:px_drownclock', 1]]},
+  logworks: {wall: [['d_rubble', 2], ['f_bucket', 1], ['d_crack', 1]], open: [['d_rubble', 1]], stand: [['m:px_logcrib', 3], ['m:px_sawstack', 2], ['m:px_bladerack', 1]]},
   // the Grey Sound's two: pools and weed under the boards, piles and creels; salt fallen in lumps, loaves as they were left
   staithe: {wall: [['d_puddle', 3], ['d_weeds', 3], ['d_moss', 2], ['f_rubble', 1]], open: [['d_puddle', 2], ['d_weeds', 1]], stand: [['m:px_tidepile', 3], ['m:creelheap', 1], ['f_barrels', 1]]},
   saltern: {wall: [['d_rubble', 3], ['f_rubble', 2], ['d_crack', 3], ['f_bucket', 1]], open: [['d_crack', 2], ['d_rubble', 1]], stand: [['m:px_saltloaves', 3], ['m:px_saltpillar', 1]]},
@@ -279,6 +282,16 @@ export const GROUPS = [
   G('banks', 'any', 3, ['m:px_bankpost', 'm:stonepile', 'm:px_bankpost@1']),
   G('banks', 'hall ante throne', 2, ['m:px_turfbeast']),
   G('chalk banks', 'boss', 1, ['f_bonepile', 'f_skulls']),
+  // the Hundred Meres' (sim/meres.js): a parlour, a dresser with its plates still up, a clock that stopped; the cribs, the saws and the stacks
+  G('undermere', 'any', 3, ['m:px_weedpillar', 'm:px_drownclock', 'm:px_weedpillar@2']),
+  G('undermere', 'any', 3, ['m:px_sunkdresser', 'm:px_weedpillar@1']),
+  G('undermere', 'hall store gallery', 2, ['m:px_undertable', 'm:px_drownclock@1']),
+  G('undermere', 'hall store gallery', 1, ['m:px_sunkdresser@1', 'm:px_undertable@2']),
+  G('logworks', 'any', 3, ['m:px_logcrib', 'm:px_sawstack', 'm:px_logcrib@2']),
+  G('logworks', 'any', 2, ['m:px_bladerack', 'm:px_sawstack@1']),
+  G('logworks', 'hall store gallery', 2, ['m:px_logpile', 'm:px_logcrib@1']),
+  G('logworks', 'hall store gallery', 1, ['m:px_barkbundle', 'm:px_bladerack@1']),
+  G('undermere logworks', 'boss', 1, ['f_bonepile', 'f_skulls']),
   // the Grey Sound's (sim/sound.js): a landing's piles and hoists, the boats that sank at their moorings; the salt works
   G('staithe', 'any', 3, ['m:px_tidepile', 'm:creelheap', 'm:px_tidepile@3']),
   G('staithe', 'any', 2, ['m:px_creelhoist', 'm:dx_rotcrates']),

@@ -39,6 +39,9 @@ export const CAVES = {
   chalk: {f: chalk, r: ['#e6e0cf', '#d2cbb8', '#bbb4a1', '#9f9988', '#7f7a6d'], s: [['#f2eddf', '#cfc8b6', '#8f897b'], ['#8f8d98', '#4c4a56', '#2c2a34'], ['#ddd6c4', '#b4ad9b', '#7c7669']], d: '#efe9da', w: '#6c7a80'},
   banks: {f: downturf, r: ['#8fa552', '#7b9345', '#69813b', '#576d33', '#46592b'], s: [['#efe9d8', '#c9c2ae', '#8a8472'], ['#7c7a84', '#4a4852', '#2e2c36']], d: '#d6cdb0', w: '#5a7078'},
   howe:  {f: howe, r: ['#85705a', '#6f5c49', '#5a4a3b', '#46392f', '#342b25'], s: [['#a0988e', '#787068', '#4c4642'], ['#8e8274', '#695f54', '#443c36']], d: '#7a6650', w: '#38342f'},
+  /* the Hundred Meres' two (sim/meres.js) */
+  undermere: {f: parlour, r: ['#b4a888', '#94896e', '#746a58', '#555048', '#3a3c3c'], s: [['#a8b0a0', '#76847a', '#48565a'], ['#8a9a78', '#647458', '#445042']], d: '#5c7466', w: '#1e3236'},
+  logworks: {f: logdeck, r: ['#e0bb84', '#c29a64', '#9c784c', '#745638', '#4c3828'], s: [['#d8b888', '#a88458', '#6a4e34'], ['#8a6a48', '#6a4e34', '#463424']], d: '#d0a86c', w: '#3a3a34'},
   /* the Grey Sound's two (sim/sound.js) */
   staithe: {f: boards, r: ['#a39a88', '#8a8272', '#70695c', '#565048', '#3e3a38'], s: [['#9aa4a2', '#6c7674', '#444c4e'], ['#a89c84', '#7a705e', '#4c463e']], d: '#7c7264', w: '#28363a'},
   saltern: {f: salt, r: ['#f0eae6', '#dcd4d2', '#c2b8ba', '#a2989e', '#7e747e'], s: [['#ffffff', '#e2dade', '#a89ea8'], ['#f0dcd6', '#cfb0ac', '#8e7478'], ['#b48c6c', '#84604c', '#523a34']], d: '#e8e0de', w: '#9ab0ae'}};
@@ -49,7 +52,7 @@ const PLATE = G3([['#a79edc', '#4a4578', '#2c2850', '#1c1936'], ['#8ab6d4', '#3d
 const WEED = R(['#7c9048', '#566e36', '#3a4e2c']), SHELL = R(['#f4ead8', '#d8b8a0']), BOARD = [['#a88a64', '#866a4a', '#5a4430'], ['#9a7e60', '#785e46', '#503c2c'], ['#b0946e', '#8e7252', '#604a34']].map(ramp), PITCH = P('#2a211c');
 
 /* which ground an unbuilt place has (null: built, under the sky, or its own already) */
-export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set === 'crater' && w.land === 'downs') return 'starbowl'; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'crater', eyrie: 'ledge', lightsring: 'heath', chalk: 'chalk', banks: 'banks', staithe: 'staithe', saltern: 'saltern'}[w.set] || null;
+export function caveFamily(w){ if (!w || w.rift) return null; const k = w.kind, t = w.terrain; if (w.set === 'crater' && w.land === 'downs') return 'starbowl'; if (w.set && w.set !== 'crypt') return {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'crater', eyrie: 'ledge', lightsring: 'heath', chalk: 'chalk', banks: 'banks', staithe: 'staithe', saltern: 'saltern', undermere: 'undermere', logworks: 'logworks'}[w.set] || null;
   return k === 'den' ? 'den' : k !== 'cave' ? null : t === 'ash' ? 'slag' : t === 'peaks' ? 'hoar' : t === 'wood' || t === 'marsh' || t === 'fen' ? 'glade' : 'cave'; }
 
 const di = (X, Y) => B4[(Y & 3)*4 + (X & 3)], tone = (F, v) => F.r[Math.max(0, Math.min(F.r.length - 1, Math.floor(v)))];
@@ -144,6 +147,22 @@ function boards(I, F, wc, wr, X, Y, i){ const s = I.seed, Q = I.pave, run = Q.ru
   if (h > .95) col = mix(col, P('#c69a64'), .45);      // (mended with what was to hand)
   const ne = Math.abs((o % 1 + 1) % 1 - .5); if (ne < .03 && (Math.abs(f - .35) < .06 || Math.abs(f - .7) < .06)) return F.r[4];
   const gr = near*.7 + vn(wc*1.3, wr*1.3, s + 915)*.6; if (gr > .82) col = mix(col, SLIME[gr > .98 ? 2 : h2(X, Y, s + 916) < .3 ? 0 : 1], .62);
+  return col; }
+/* the halls under the meres: a house's own floorboards, swept in the middle; a carpet down the way through, its border still
+   red, mud and weed drifted along the walls and the light coming down through water over all of it */
+const RUG = R(['#8e3c44', '#6c2c3a', '#4a2230']), RUGE = R(['#d0a85c', '#a47c40']);
+function parlour(I, F, wc, wr, X, Y, i){ const s = I.seed, Q = I.pave, run = Q.run[i], a = run ? wr : wc, o = run ? wc : wr, near = L(F_NEAR), g = o*3.6, n = Math.floor(g), f = g - n, lap = Math.floor(a*.4 + h2(n, 3, s + 931)*5), h = h2(n, lap, s + 932);
+  let col = tone(F, 1.5 + (h - .5)*1.5 + near*.9 + (f < .1 ? 2 : f > .86 ? -.5 : 0) + (L(F_STAIN) - .5)*1.2 + di(X, Y)*.35); if (Math.abs((a*.4 + h2(n, 3, s + 931)*5) % 1) < .025) col = F.r[4];
+  const rg = vn(wc*.13, wr*.13, s + 933); if (near < .34 && rg > .44){ const e = .34 - near, fr = vn(wc*3, wr*3, s + 934); if (e < .05) col = fr > .42 ? RUGE[fr > .6 ? 0 : 1] : col; else { const u = Math.floor(wc*7), v = Math.floor(wr*7), m = (u + v) % 6 === 0 && (u - v) % 6 === 0; col = m ? RUGE[1] : RUG[h2(X, Y, s + 935) < .16 ? 0 : (u + v) & 1 ? 1 : vn(wc*2, wr*2, s + 936) > .6 ? 2 : 1]; } }
+  const mud = near*.8 + vn(wc*1.2, wr*1.2, s + 937)*.62; if (mud > .92) col = mix(col, SLIME[mud > 1.08 ? 2 : h2(X, Y, s + 938) < .25 ? 0 : 1], .55);
+  vor(wc*1.3 + vn(wc*.8, wr*.8, s + 939)*.8, wr*1.3, s + 940); if (V2 - V1 < .045) col = mix(col, P('#bfe6cc'), .2);      // (the light through the water, in nets)
+  return col; }
+/* the timber halls: logs laid side by side and trodden flat, sawdust drifted in every joint and deep along the walls, chips */
+function logdeck(I, F, wc, wr, X, Y, i){ const s = I.seed, Q = I.pave, run = Q.run[i], a = run ? wr : wc, o = run ? wc : wr, near = L(F_NEAR), g = a*1.9 + (vn(o*.7, a*.3, s + 951) - .5)*.16, n = Math.floor(g), f = g - n, h = h2(n, 5, s + 952), lap = Math.abs((o*.22 + h2(n, 6, s + 953)*4) % 1);
+  const rd = Math.abs(f - .5)*2; let col = tone(F, .9 + (h - .5)*1.2 + rd*rd*2.1 + (f > .5 ? .5 : -.2) + near*.4 + (h2(Math.floor(o*2.6), Math.floor(g*7), s + 954) < .16 ? .7 : 0) + di(X, Y)*.4);
+  if (lap < .02) col = F.r[4]; else if (lap < .05) col = F.r[0];
+  const dust = near*.62 + vn(wc*1.1, wr*1.1, s + 955)*.7 + rd*.2; if (dust > .86) col = mix(col, h2(X, Y, s + 956) < .2 ? P('#f4dca8') : h2(X, Y, s + 957) < .14 ? P('#b88c50') : P('#e2be80'), dust > .98 ? .85 : .55);
+  if (h2(Math.floor(X/3), Math.floor(Y/2), s + 958) < .012) col = X % 3 ? P('#f0cc90') : F.r[3];      // (chips)
   return col; }
 /* the salt halls: a crust in plates that lift at the edge, crystals where nobody walks, brown brine dried in rings */
 function salt(I, F, wc, wr, X, Y){ const s = I.seed, n2 = vn(wc*1.8, wr*1.8, s + 921), near = L(F_NEAR); let col = tone(F, swell(I, wc, wr, X, Y, .8, 5) - .1 + near*.4);

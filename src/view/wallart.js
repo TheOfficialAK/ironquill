@@ -78,6 +78,9 @@ export const STYLES = {
   // grass hanging over a white face of rammed chalk held in here and there by old posts
   chalk:    {ramp: ['#f6f2e4', '#e2dccb', '#c4bdac', '#9a9488', '#6a665f'], chalk: true, cracks: .3, damp: .15, fx: {niche: 3}, fp: .16},
   banks:    {ramp: ['#ece6d2', '#cfc7b0', '#aba38c', '#7f7866', '#524d42'], chalk: true, turf: true, fx: {}},
+  // the Hundred Meres' two (sim/meres.js): a parlour with the lake standing over it, papered above and panelled below; cribs of whole logs
+  undermere: {ramp: ['#cfdcc6', '#a9bda9', '#81998b', '#586f69', '#364648'], house: true, damp: .5, moss: .3, fx: {sconce: 4, niche: 2}, fp: .2},
+  logworks:  {ramp: ['#e2b97c', '#c0935a', '#966e42', '#694a30', '#3e2c22'], logs: true, moss: .16, fx: {ring: 2, sconce: 3}, fp: .16},
   // the Grey Sound's two (sim/sound.js): a landing's piles and boards, green to the tide mark; salt cut in beds, white to rose
   staithe:  {ramp: ['#a29888', '#7f7566', '#5e564c', '#443e3a', '#2c2a2c'], planks: true, piles: true, damp: .4, moss: .35, fx: {ring: 4}, fp: .22},
   saltern:  {ramp: ['#fbf4f0', '#e6dad8', '#c8babe', '#a0949e', '#6e6472'], strata: true, cracks: .2, fx: {niche: 3, sconce: 4}, fp: .18},
@@ -93,7 +96,7 @@ const EPIC_WALL = {karrow: 'karrow', rimeice: 'ice', weald: 'weald', fells: 'fel
 /* which look a dungeon's walls take: the setting's walls, or a crypt-set site's by its kind and country; caves, dens and
    digs keep their rock (null here: view/cliffart.js); a barrow keeps its dry-stone (null) */
 const BY_WALLS = {sewer: 'sewer', mine: 'mine', fey: 'fey', forge: 'cult', frost: 'frost', fort: 'fort', quarry: 'quarry', temple: 'temple', wreck: 'wreck', giant: 'giant',
-  crater: 'crater', rootdeep: 'rootdeep', canopy: 'canopy', eyrie: 'eyrie', icecity: 'icecity', shiphowe: 'shiphowe', seacave: 'seacave', lightsring: 'lightsring', chalk: 'chalk', banks: 'banks', staithe: 'staithe', saltern: 'saltern'};      /* (the north's eight, M6.8) */
+  crater: 'crater', rootdeep: 'rootdeep', canopy: 'canopy', eyrie: 'eyrie', icecity: 'icecity', shiphowe: 'shiphowe', seacave: 'seacave', lightsring: 'lightsring', chalk: 'chalk', banks: 'banks', staithe: 'staithe', saltern: 'saltern', undermere: 'undermere', logworks: 'logworks'};      /* (the north's eight, M6.8) */
 /* a setting whose walls are only ever built here (the policing reads it in place of the old wall sprites) */
 export const builtWalls = (set, walls) => !!(BY_WALLS[walls] || EPIC_WALL[set]);
 export function wallStyle(where, setWalls){
@@ -126,7 +129,7 @@ export function wallFloor(d){ if (d !== MEMO_D){ MEMO_D = d; MEMO = new Map(); }
 export const FAULT = [null, {f: 'L'}, {f: 'R'}, {f: 'L', gap: 16}, {f: 'L', gap: 0}, {f: 'R', gap: 16}, {f: 'R', gap: 0},
   {f: 'L', gap: 16, mend: 1}, {f: 'L', gap: 0, mend: 1}, {f: 'R', gap: 16, mend: 1}, {f: 'R', gap: 0, mend: 1}];      /* (7 to 10: such a hole built up again in fresh stone, world growth 6) */
 export function wallBlock(style, c, r, tall, faceL, faceR, fixAt, fault = 0){
-  const S = STYLES[style]; if (!S) return null; if (!tall || S.rock || S.strata || S.planks || S.ossuary || S.breach || S.chalk) fault = 0;
+  const S = STYLES[style]; if (!S) return null; if (!tall || S.rock || S.strata || S.planks || S.house || S.logs || S.ossuary || S.breach || S.chalk) fault = 0;
   const mk = ((r*4096 + c)*2 + (tall ? 1 : 0))*4 + (faceL ? 2 : 0) + (faceR ? 1 : 0), mkey = MEMO.get(mk);
   if (mkey !== undefined && mkey.s === style){ const got = CACHE.get(mkey.k); if (got !== undefined) return got; }
   const h = tall ? 44 : 8, pc = mod(c, PER), pr = mod(r, PER), dress = Math.floor(hh(c, r, 5, 7)*4);
@@ -206,6 +209,21 @@ function paint(S, style, pc, pr, h, dress, fx, flat, FT){
         const post = mod(u0, 80) - 34; if (h > 10 && post >= 0 && post < 3 && F.v < h - 5) col = post === 0 ? [150, 116, 76] : post === 1 ? [118, 88, 56] : [70, 50, 34]; }
       else for (const [b, w] of [[12, .78], [28, .6]]){ const wob = b + Math.round(Math.sin(u0/RUN*Math.PI*6 + b)*1.6), d = F.v - wob; if (d < -1.5 || d > 3) continue; const cell = Math.floor((u0 + b)/4), a = mod(u0 + b, 4), on = hh(cell, b, 311, sL); if (on > w) continue; const H1 = 1 + Math.floor(hh(cell, b, 313, 1)*2.4), L1 = 2 + Math.floor(hh(cell, b, 315, 1)*2);
         if (d >= -.5 && d < H1 && a < L1) col = d >= H1 - 1 ? [118, 116, 126] : a === 0 ? [84, 82, 92] : [44, 42, 52]; else if (d < -.5 && a < L1) col = mix(col, R[4], .35); }      // a nodule: its top lit, its foot throwing a little shade on the chalk
+    } else if (S.house){      // a drowned house: panels to the height of a chair's back, paper above it, a picture still hung here and there, the damp risen up it all
+      const v = Math.floor(F.v), u0 = Math.floor(F.u), sL = F.f === 'L' ? 1 : 2, W0 = 15;
+      if (h < 12 || v < W0 - 1){ const p = mod(u0, 10), e = p === 0 || v < 3 || v > W0 - 4, in0 = p === 2 || v === W0 - 4, in1 = p === 9 || v === 3; col = mix(tone(base + (e ? 0 : in0 ? 1 : in1 ? -1 : hh(Math.floor(mod(u0, RUN)/10), 1, 321, sL) < .3 ? 1 : 0)), [52, 92, 84], .5); }
+      else if (v < W0 + 1) col = mix(tone(v === W0 ? base - 2 : base + 1), [70, 104, 90], .35);
+      else { const st = mod(u0, 8), z = v - W0, sp = mod(u0 + (Math.floor(z/7) % 2)*4, 8), zz = z % 7; col = tone(base + (st < 1 ? 1 : 0)); if (zz === 3 && (sp === 3 || sp === 5) || zz === 4 && sp === 4) col = mix(col, [150, 76, 84], .6); else if (zz === 2 && sp === 4 || zz === 1 && sp === 5) col = mix(col, [58, 96, 70], .6);      // (sprigs of something red, once)
+        const cell = Math.floor(mod(u0, RUN)/26), a = mod(mod(u0, RUN), 26) - 6 - Math.floor(hh(cell, 2, 323, sL)*6), w = 9 + Math.floor(hh(cell, 3, 325, sL)*3), b = z - 8 - Math.floor(hh(cell, 4, 327, sL)*3) - (hh(cell, 6, 327, sL) < .3 ? Math.floor(a/5) : 0), H2 = 9;
+        if (hh(cell, 5, 329, sL) < .46 && a >= -1 && a <= w && b >= -1 && b <= H2){ if (b === -1) col = mix(col, R[4], .5); else if (a <= 0 || a === w || b === 0 || b === H2) col = b === H2 || a <= 0 ? [214, 178, 96] : [138, 100, 52]; else { const k = hh(cell, 7, 331, sL), m = a - w/2, n = b - 4; col = k < .5 ? (Math.hypot(m, n - 1.4) < 1.9 ? [206, 172, 142] : n < 0 && Math.abs(m) < 3.2 ? [74, 56, 72] : [66, 78, 70]) : (n < Math.sin(a*.9)*1.1 ? [74, 108, 92] : n > 2.6 ? [178, 194, 176] : [138, 164, 158]); } }      // a face, or a view of a lake
+        const tide = 10 + Math.round(nz(u0, 3, 333)*7); if (z < tide) col = mix(col, [70, 92, 72], .16 + (z === tide - 1 ? .2 : 0)); }
+    } else if (S.logs){      // whole logs laid one on another, moss packed between; every so often the end of one that ties the crib through
+      const v = Math.floor(F.v), u0 = mod(F.u, RUN), sL = F.f === 'L' ? 1 : 2, LH = 6, c0 = Math.floor(v/LH), z = v - c0*LH, bow = hh(c0, Math.floor(u0/40), 341, sL), t = hh(c0, Math.floor(u0/40), 343, sL);
+      const tie = mod(u0 + 12, 40), dx = tie - 3, dz = z - 2.6; let i0 = [3.4, 1.6, .4, -.4, -.1, 1][z] + base - .6 + (t < .3 ? .7 : t > .72 ? -.6 : 0); if (z === 0 && bow > .5) i0 -= .8;
+      if (nz(u0*.5, c0*7 + z, 345) > .7) i0 += .8;      // bark and grain
+      col = tone(Math.round(i0)); if (z === 0) col = mix(col, hh(Math.floor(u0/2), c0, 347, sL) < .4 ? [104, 112, 62] : [58, 50, 40], .5);
+      if (h > 10 && c0 % 2 === 1 && dx*dx + dz*dz < 9.6){ const rr = Math.sqrt(dx*dx + dz*dz); col = rr > 2.6 ? [70, 48, 32] : rr > 1.7 ? [214, 170, 112] : rr > .8 ? [178, 130, 80] : [226, 186, 130]; }      // the cut end, its rings
+      else if (hh(Math.floor(u0), v, 349, dress) < .004) col = [232, 176, 74];      // a bead of resin
     } else if (S.strata){      // a quarry's face: beds of stone, each its own tone, the cut steps between them
       const band = Math.floor(F.v / 4), t = hh(band, F.f === 'L' ? 1 : 2, 51, 1); let i0 = base + (t < .3 ? -1 : t > .7 ? 1 : 0);
       if (F.v % 4 < .9) i0 = base + 2; else if (F.v % 4 > 3.1 && F.f === 'L') i0 -= 1;
