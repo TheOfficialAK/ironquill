@@ -4,12 +4,13 @@
 // puts the lamps out. A few polygons a cell for how deep it is, one small sheet of moving water laid over them (under a
 // megabyte, made while the place is still dry), and each thing standing in it drawn in two parts at the waterline, with its
 // own likeness broken up below.
+// It lies still, painted once a stretch of floor for each level, and moves only where something stirs it.
 import { hashSeed } from '../sim/rng.js';
 import { waterLevel } from '../sim/films.js';
 import { EL } from './puzzleart.js';
 import { lit } from '../gfx/depth.js';
 
-export const WET = {px: 21, sub: 3, step: 150, amp: .034, bands: [[0, .36, 0], [.13, .36, 0], [.3, .46, 0], [.5, .5, 1], [.74, .5, 1]], under: .4, stain: 5, per: 6, frames: 12, fps: 6};
+export const WET = {px: 21, sub: 3, step: 150, amp: .034, bands: [[0, .36, 0], [.13, .36, 0], [.3, .46, 0], [.5, .5, 1], [.74, .5, 1]], under: .4, stain: 5, per: 6, frames: 1, ch: 6, keep: 40, rush: 8, pour: 15, wake: 2.6};
 /* each water's own colours: its body, its edge of light, the dirt it leaves, and the dark of it where it is deep */
 const HUE = {sea: ['36,98,110', '176,226,222', '58,72,60', '10,44,56'], rain: ['50,88,104', '180,212,226', '64,56,44', '16,38,52'], fen: ['42,72,50', '156,188,142', '40,42,26', '16,32,22'], thaw: ['56,116,150', '210,238,252', '70,78,84', '18,54,84'], works: ['106,80,50', '222,192,150', '92,58,34', '52,34,18']};
 /* what a kind of light thing rides like: how far it still sits in the water */
@@ -42,25 +43,32 @@ function tableOf(run){
 function zAt(M, x, y){ const at = (c, r) => { const v = c < 0 || r < 0 || c >= M.W || r >= M.H ? -1 : M.Z[r*M.W + c]; return v; }, i = Math.floor(x - .5), j = Math.floor(y - .5), u = x - .5 - i, v = y - .5 - j; let s = 0, w = 0;
   for (const [a, b, k] of [[i, j, (1 - u)*(1 - v)], [i + 1, j, u*(1 - v)], [i, j + 1, (1 - u)*v], [i + 1, j + 1, u*v]]){ const z = at(a, b); if (z >= 0){ s += z*(k + 1e-4); w += k + 1e-4; } } return w ? s/w : -1; }
 
-/* the water's own surface, moving: a sheet of floor diamonds that join on every side and come round again, a row a frame while the
-   place is still dry. Light caught in thin crooked lines, troughs between them, a few bright chips where a line folds */
+/* the water's own surface, lying still (the user, 29 Dec: "it doesn't need to constant be animated since it's supposed pretty much
+   still water"): a sheet of floor diamonds that join on every side, made while the place is still dry. Light caught in thin crooked lines, troughs between them, a few bright chips where a line folds */
 const SHEET = {cv: null, hue: '', row: 0}, TAU = Math.PI*2;
 function sheetStep(hue){ const N = WET.per, n = N*N, key = hue.join(); if (!SHEET.cv){ SHEET.cv = document.createElement('canvas'); SHEET.cv.width = n*32; SHEET.cv.height = WET.frames*16; } if (SHEET.hue !== key){ SHEET.hue = key; SHEET.row = 0; } if (SHEET.row >= WET.frames) return;
   const f = SHEET.row++, g = SHEET.cv.getContext('2d'), I = g.createImageData(n*32, 16), P = I.data, t = f/WET.frames*TAU, L = hue[1].split(','), D = hue[3].split(','), k = TAU/N;
   const wave = (x, y, a, b, q, m) => Math.sin((a*x + b*y)*k + q + m*t);
   for (let c = 0; c < n; c++) for (let j = 0; j < 16; j++) for (let i = 0; i < 32; i++){ const sx = (i + .5 - 16)/16, sy = (j + .5)/8, u = (sx + sy)/2, v = (sy - sx)/2; if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
     const x0 = u + c % N, y0 = v + Math.floor(c/N), x = x0 + .2*wave(x0, y0, 1, 2, 0, 1) + .07*wave(x0, y0, 3, -2, 2, -1), y = y0 + .2*wave(x0, y0, 2, -1, 1, 1) + .07*wave(x0, y0, 2, 3, 4, 1);
-    const w = (wave(x, y, 7, 7, .7, 1) + wave(x, y, 9, 4, 2.1, -1)*.55 + wave(x, y, 3, 8, 3.3, 1)*.6 + wave(x, y, 2, -3, 1.2, 1)*.7)/2.85, sw = (wave(x, y, 1, 1, .4, 1) + wave(x, y, 2, -1, 2.9, -1))/2, r = 1 - Math.abs(w)*4.2, o = (j*n*32 + c*32 + i)*4;
-    if (r > 0 && sw > -.35){ P[o] = +L[0]; P[o + 1] = +L[1]; P[o + 2] = +L[2]; P[o + 3] = r > .55 && sw > .62 ? 190 : r > .4 ? 70 + sw*62 : 34; } else if (w < -.34){ P[o] = +D[0]; P[o + 1] = +D[1]; P[o + 2] = +D[2]; P[o + 3] = w < -.55 ? 130 : 78; } }
+    // (long flat gleams in loose patches, plain dark water between them)
+    const w = (wave(x, y, 6, 6, .7, 1) + wave(x, y, 8, 5, 2.1, 1)*.7 + wave(x, y, 4, 7, 3.3, 1)*.7 + wave(x, y, 11, 12, 1.2, 1)*.4)/2.8, sw = (wave(x0, y0, 1, 1, .4, 1) + wave(x0, y0, 2, -1, 2.9, 1) + wave(x0, y0, -1, 3, 1.1, 1)*.7)/2.7, o = (j*n*32 + c*32 + i)*4;
+    if (w > .62 - sw*.35 && sw > -.1){ P[o] = +L[0]; P[o + 1] = +L[1]; P[o + 2] = +L[2]; P[o + 3] = w > .8 && sw > .3 ? 120 : 34 + Math.max(0, sw)*50; } else if (w < -.5){ P[o] = +D[0]; P[o + 1] = +D[1]; P[o + 2] = +D[2]; P[o + 3] = w < -.68 ? 92 : 50; } }
   g.putImageData(I, 0, f*16); }
-const sheetAt = (g, now, c, r, x, y) => { const N = WET.per, f = Math.floor(now*WET.fps) % WET.frames; g.drawImage(SHEET.cv, (((c % N) + N) % N + N*(((r % N) + N) % N))*32, f*16, 32, 16, x - 16, y, 32, 16); };
+const sheetAt = (g, c, r, x, y) => { const N = WET.per; g.drawImage(SHEET.cv, (((c % N) + N) % N + N*(((r % N) + N) % N))*32, 0, 32, 16, x - 16, y, 32, 16); };
 
 /* this frame's water, or null: its level and what the pieces and the people ask of it */
 export function filmFrame(run, now){
   const F = run.flm; if (!F || F.k !== 'water' || F.floor !== run.floorIdx || !run.d) return null; const M = tableOf(run), L = waterLevel(run); sheetStep(M.hue);
   const depth = (x, y) => { if (L <= 0) return 0; const z = zAt(M, x, y); return z < 0 ? 0 : Math.max(0, Math.min(1.05, L - z)); };
   M.top = Math.max(M.top || 0, L); M.full = SHEET.row >= WET.frames;
-  return {M, L, run, now, on: L > 0, seep: F.t0 == null ? Math.max(0, 1 - (F.at - run.t)/70) : 1, depth, px: (x, y) => depth(x, y)*WET.px, hue: M.hue}; }
+  // what stirs it now: the break while it pours, whoever wades, strikes, is struck or falls, and a moment after each
+  const W = M.wake || (M.wake = new WeakMap()), on = L > 0, stirs = [], pours = on && (F.ph === 'rise' || F.ph === 'out') && F.fall == null && !(F.end === 'still' && run.t - F.t0 >= F.rise);
+  const wakeOf = e => { const t = e && W.get(e); return t == null ? 0 : Math.max(0, Math.min(1, 1 - (now - t)/WET.wake)); };
+  if (on) for (const A of [run.heroes, run.foes, run.qnpc ? [run.qnpc] : [], run.strangers || []]) for (const e of A){ if (Math.hypot(e.x - e.px, e.y - e.py) > .002 || e.anim && (e.anim.atk > 0 || e.anim.hit > 0)) W.set(e, now); const k = wakeOf(e); if (k > 0) stirs.push(e.x, e.y, k); }
+  const rush = (x, y, R) => pours ? Math.max(0, 1 - Math.hypot(x - F.src[0], y - F.src[1])/R) : 0;
+  const stir = (x, y) => { let k = rush(x, y, WET.rush); for (let i = 0; i < stirs.length; i += 3){ const q = stirs[i + 2]*(1.9 - Math.hypot(stirs[i] - x, stirs[i + 1] - y)); if (q > k) k = q; } return Math.min(1, k); };
+  return {M, L, run, now, on, stir, rush, wakeOf, seep: F.t0 == null ? Math.max(0, 1 - (F.at - run.t)/70) : 1, depth, px: (x, y) => depth(x, y)*WET.px, hue: M.hue}; }
 
 /* ---- the shore: marching squares on a fine lattice of the floor's heights, kept a cell until the level has moved a step */
 const FULL = {full: 1};
@@ -86,48 +94,80 @@ function endsOf(T, W, c, r, side){ const i = r*W + c, [a, b] = side === 'r' ? [1
 /* a strip along a wall's foot from top (t0, t1 above it) to bottom (b0, b1), melting into the open water where the wall stops, never cut off */
 function strip(g, x, y, s, t0, t1, b0, b1, col, a, ends){ if (!ends){ g.fillStyle = ink(col, a); poly(g, x, y, [0, -t0, 16*s, 8 - t1, 16*s, 8 - b1, 0, -b0]); return; }
   for (let i = 0; i < 16; i += 2){ const k = (i + 1)/16, u = Math.min(ends & 1 ? i + 1 : 16, ends & 2 ? 15 - i : 16)/12, q = Math.min(1, u)*Math.min(1, u); if (q < .03) continue; const top = t0 + (t1 - t0)*k, bot = b0 + (b1 - b0)*k; dot(ink(col, Math.round(a*q*20)/20), Math.round(x + (s > 0 ? i : -i - 2)), Math.round(y + k*8 - top), 2, Math.max(1, Math.round(top - bot))); } }
-/* the water itself, under everyone (after the ground): its bands, its edge, what moves on it */
+/* how far each cell of the floor lies from a wall, to four: the water darkens towards the middle of a room */
+function openOf(M, T){ if (M.open) return M.open; const {W, H} = M, D = new Uint8Array(W*H).fill(9); let q = []; for (let i = 0; i < W*H; i++) if (!walkish(T[i])){ D[i] = 0; q.push(i); }
+  for (let k = 1; k <= 4; k++){ const n = []; for (const i of q) for (const j of [i + 1, i - 1, i + W, i - W]) if (j >= 0 && j < W*H && D[j] > k){ D[j] = k; n.push(j); } q = n; } return M.open = D; }
+/* one piece of floor's water (WET.ch cells a side) painted once for how it stands now, and again only when its edge has crept on
+   or it has climbed the wall a pixel: its bands, the dark in the middle, the walls standing in it, its lines of light, its edge */
+function paintWater(g, W0, wet, lv, X, Y){
+  const {M, run} = W0, [body, light, , dark] = W0.hue, T = run.d.tiles, D = openOf(M, T), at = (c, r) => [X + (c - r)*16, Y + (c + r)*8];
+  WET.bands.forEach(([z, a, dk], b) => { if (lv - z <= 0) return; g.fillStyle = ink(dk ? dark : body, a); g.beginPath();
+    for (const [c, r] of wet){ const q = shapeAt(M, c, r, lv - z, b), [x, y] = at(c, r); if (!q) continue; if (q === FULL) trace(g, x, y, [0, 0, 16, 8, 0, 16, -16, 8]); else for (const P of q.polys) trace(g, x, y, P); } g.fill('nonzero'); });
+  // (darker away from the walls, in soft uneven patches)
+  for (const [c, r] of wet){ const i = r*M.W + c, dp = lv - M.Z[i], k = D[i]; if (k < 2 || dp < .14) continue; const [x, y] = at(c, r), n = vn(c + .5, r + .5, 2.6, M.seed + 3); g.fillStyle = ink(dark, Math.min(.2, dp*.3)*(k - 1)/3*(1 + n)); g.beginPath(); g.ellipse(x + n*9, y + 8, 24, 12, 0, 0, 7); g.fill(); }
+  // (the walls it stands against, dark in it)
+  for (const [c, r] of wet){ const i = r*M.W + c, dp = lv - M.Z[i]; if (dp < .1) continue; const [x, y] = at(c, r), h = dp*WET.px, a = Math.min(1, dp*1.8); for (const [q, on] of [[1, r > 0 && !walkish(T[i - M.W])], [-1, c > 0 && !walkish(T[i - 1])]]) if (on){ const e = endsOf(T, M.W, c, r, q > 0 ? 'r' : 'c'), J = (u, n) => Math.round(Math.sin(u*2.3 + n)*1.4); for (const [n, w] of [[9, .4], [17, .3], [25, .2]]) strip(g, x, y, q, h, h, h - n - J(c + r + 1, n), h - n - J(c + r, n), '5,10,14', a*w, e); } } dots(g);
+  const a0 = g.globalAlpha; if (M.full) for (const [c, r] of wet){ if (M.shape.get((r*M.W + c)*8) !== FULL) continue; g.globalAlpha = a0*Math.min(1, .6 + (lv - M.Z[r*M.W + c])*.8); sheetAt(g, c, r, ...at(c, r)); } g.globalAlpha = a0;
+  // (its edge: the soaked stone past it, then the light along it)
+  for (const [w, col] of [[4, 'rgba(12,18,24,.26)'], [1, ink(light, .5)]]){ g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (const [c, r] of wet){ const q = M.shape.get((r*M.W + c)*8); if (!q || q === FULL) continue; const [x, y] = at(c, r); for (const l of q.lines){ g.moveTo(x + l[0], y + l[1]); g.lineTo(x + l[2], y + l[3]); } } g.stroke(); }
+}
+/* the water itself, under everyone (after the ground): its still pictures, then only what stirs it */
 export function drawFilmGround(g, W0, cells, isFloor){
-  const {M, L, now, run} = W0; if (!W0.on) return; const st = Math.round(L*WET.step); if (M.key !== st){ M.key = st; M.shape.clear(); } const lv = st/WET.step, [body, light, , dark] = W0.hue, EV = run.d.elev, rise = run.flm.ph === 'rise' || run.flm.ph === 'out';
-  const wet = []; for (const q of cells) if (isFloor(q[0], q[1]) && M.Z[q[1]*M.W + q[0]] >= 0 && !(EV && EV[q[1]*M.W + q[0]])) wet.push(q);      /* (a dais or a gallery is laid later, and its water with it: filmPieces) */
-  WET.bands.forEach(([at, a, dk], b) => { if (lv - at <= 0) return; g.fillStyle = ink(dk ? dark : body, a); const rows = new Map(), one = !g.specks, lay = one ? trace : poly; if (one) g.beginPath();
-    for (const [c, r, x, y] of wet){ const s = shapeAt(M, c, r, lv - at, b); if (!s) continue; if (s === FULL){ let R = rows.get(r); if (!R) rows.set(r, R = []); R.push([c, x, y]); continue; } for (const P of s.polys) lay(g, x, y, P); }
-    for (const R of rows.values()){ R.sort((p, q) => p[0] - q[0]); for (let i = 0; i < R.length;){ let j = i; while (j + 1 < R.length && R[j + 1][0] === R[j][0] + 1 && R[j + 1][2] === R[j][2] + 8) j++; const [, x, y] = R[i], k = j - i + 1; lay(g, x, y, [0, 0, 16*k, 8*k, 16*k - 16, 8*k + 8, -16, 8]); i = j + 1; } } if (one) g.fill(); });      /* (whole cells beside one another laid as one piece) */
-  // the walls it stands against, dark in it, and then its own surface moving
-  for (const [c, r, x, y] of wet){ const i = r*M.W + c, dp = lv - M.Z[i]; if (dp < .1) continue; const h = dp*WET.px, a = Math.min(1, dp*1.8), T = run.d.tiles; for (const [s, on] of [[1, r > 0 && !walkish(T[i - M.W])], [-1, c > 0 && !walkish(T[i - 1])]]) if (on){ const e = endsOf(T, M.W, c, r, s > 0 ? 'r' : 'c'); for (const [n, q] of [[9, .4], [17, .3], [25, .2]]) strip(g, x, y, s, h, h, h - n - Math.round(Math.sin(now*1.7 + c + r + n + 1)), h - n - Math.round(Math.sin(now*1.7 + c + r + n)), '5,10,14', a*q, e); } } dots(g);
-  if (M.full){ const a0 = g.globalAlpha; for (const [c, r, x, y] of wet){ if (M.shape.get((r*M.W + c)*8) !== FULL) continue; const dp = lv - M.Z[r*M.W + c]; g.globalAlpha = a0*Math.min(1, .3 + dp*1.1); sheetAt(g, now, c, r, x, y); } g.globalAlpha = a0; }
-  // drops off the roof, and the ring each leaves
-  for (const [c, r, x, y] of wet){ const q = h01(c, r, M.seed + 21); if (q > .16 || lv - M.Z[r*M.W + c] < .08) continue; const t = (now*.42 + q*31) % 1, Y = y + 8 - (lv - M.Z[r*M.W + c])*WET.px; if (t < .1){ dot(ink(light, .8), x, Math.round(Y - (.1 - t)*340), 1, 4); continue; } for (const e of [0, .16]){ const u = (t - .1 - e)/.7; if (u > 0 && u < 1) ring(x, Y, u*11, .7*(1 - u), light); } }
-  // its edge: the soaked stone past it, then the light along it
-  const lap = .42 + .14*Math.sin(now*1.3); for (const [w, col] of [[4, 'rgba(12,18,24,.26)'], [1, ink(light, lap)]]){ g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let any = false; for (const [c, r, x, y] of wet){ const s = M.shape.get((r*M.W + c)*8); if (!s || s === FULL) continue; for (const l of s.lines){ g.moveTo(x + l[0], y + l[1]); g.lineTo(x + l[2], y + l[3]); any = true; } } if (any) g.stroke(); }
-  // light sliding over it, the way it runs: quick where it is thin and coming, slow where it lies deep
-  for (const [c, r, x, y] of wet){ const z = M.Z[r*M.W + c], dp = lv - z; if (dp <= .02) continue; const gx = zAt(M, c + 1.5, r + .5) - zAt(M, c - .5, r + .5), gy = zAt(M, c + .5, r + 1.5) - zAt(M, c + .5, r - .5), sl = Math.hypot(gx, gy), h = dp*WET.px, v = rise ? .35 + sl*9 : .22, ph = h01(c, r, M.seed); let ux = 1, uy = .5; if (sl > .004){ ux = (gx - gy)/sl; uy = (gx + gy)/sl*.5; }
-    for (let i = 0; i < 2; i++){ const t = (now*v + ph + i*.5) % 1, k = 1 - Math.abs(t - .5)*2, X = x + ux*(t - .5)*18 + (i ? 5 : -4), Y = y + 8 + uy*(t - .5)*18 - h + (i ? 3 : -2) + Math.round(Math.sin(now*1.4 + c*1.7 + i)); dot(ink(light, (dp < .3 && sl > .01 ? .5 : .3)*k), Math.round(X), Math.round(Y), dp < .3 ? 4 : 3, 1); }
-    if (sl > .03 && dp < .75 && rise) for (let i = 0; i < 3; i++){ const o = (h01(c + i, r, 31) - .5)*14, t = (now*(1.1 + sl*6) + h01(c, r + i, 32)) % 1, a = .75*Math.min(1, sl*14)*Math.sin(t*3.14); for (let k = 0; k < 5; k++) dot(ink(k < 2 ? '240,248,250' : light, a*(1 - k*.17)), Math.round(x + ux*(t*20 - 10 - k*2) - uy*o*1.2), Math.round(y + 8 - h + uy*(t*20 - 10 - k*2) + ux*o*.5), 2, 1); }      /* (a race of it down each stair and sloping way, room to room) */
-    if (sl > .02 && dp < .5 && rise && ph < .7){ const t = (now*1.7 + ph*3) % 1, col = ink('236,244,246', .5*(1 - t)); dot(col, Math.round(x + ux*t*12 + ph*8 - 4), Math.round(y + 6 + uy*t*12 + ph*5 - h), 2, 1); dot(col, Math.round(x + ux*t*9 - ph*9), Math.round(y + 9 + uy*t*9 - h), 1, 1); } }      /* (foam where it pours from one level to the next) */
+  const {M, L, now, run} = W0; if (!W0.on) return; const st = Math.round(L*WET.step), n = WET.ch, d = run.d, EV = d.elev, light = W0.hue[1]; if (M.key !== st){ M.key = st; M.shape.clear(); } const lv = st/WET.step;
+  const wet = [], C = M.chunks || (M.chunks = new Map()), on = new Map(), wets = (c, r) => c >= 0 && r >= 0 && c < M.W && r < M.H && isFloor(c, r) && M.Z[r*M.W + c] >= 0 && !(EV && EV[r*M.W + c]);      /* (a dais or a gallery is laid later, and its water with it: filmPieces) */
+  for (const [c, r, x, y] of cells){ const i = Math.floor(c/n), j = Math.floor(r/n), k = j*512 + i; if (!on.has(k)) on.set(k, [i*n, j*n, x - (c - i*n - r + j*n)*16, y - (c - i*n + r - j*n)*8]); if (wets(c, r) && lv - M.Z[r*M.W + c] > -.1) wet.push([c, r, x, y]); }
+  let left = M.ready ? 3 : 99; for (const [k, [c0, r0, X, Y]] of on){ let q = C.get(k);
+    if (!q || q.st !== st || q.ex !== run.d || Math.abs(run.t - q.t) > .4){ const S1 = []; let sig = M.full ? 1 : 0; for (let r = r0; r < r0 + n; r++) for (let c = c0; c < c0 + n; c++) if (wets(c, r) && lv - M.Z[r*M.W + c] > -.1){ S1.push([c, r]); sig = (Math.imul(sig, 31) + c + r*7) | 0; }
+      let part = false; if (S1.length) for (const [c, r] of S1){ const z = lv - M.Z[r*M.W + c]; for (const b of WET.bands) if (Math.abs(z - b[0]) < .09){ part = true; break; } if (part) break; }
+      sig = S1.length ? sig + ':' + (part ? st : 'h' + Math.round(lv*WET.px)) : ''; if (!q){ q = C.get(k) || {cv: null, sig: null}; C.set(k, q); }
+      if (q.sig !== sig){ if (left > 0){ left--; q.sig = sig; q.st = st; q.ex = run.d; q.t = run.t; q.any = S1.length > 0;
+          if (q.any){ if (!q.cv) q.cv = document.createElement('canvas'); const v = q.cv; if (v.width !== n*32) { v.width = n*32; v.height = n*16 + 34; } const p = v.getContext('2d'); p.clearRect(0, 0, v.width, v.height); paintWater(p, W0, S1, lv, n*16 - (c0 - r0)*16, 28 - (c0 + r0)*8); } } }
+      else { q.st = st; q.ex = run.d; q.t = run.t; } }
+    if (q.any && q.cv) g.drawImage(q.cv, X - n*16, Y - 28); }
+  M.ready = true; if (C.size > WET.keep) for (const [k, q] of C) if (!on.has(k)){ C.delete(k); if (C.size <= WET.keep) break; }
+  // where it is stirred: light sliding and breaking over it, foam where it pours from one level to the next, a race of it down each stair near the break
+  const rise = run.flm.ph === 'rise' || run.flm.ph === 'out';
+  for (const [c, r, x, y] of wet){ const z = M.Z[r*M.W + c], dp = lv - z; if (dp <= .02) continue; const ph = h01(c, r, M.seed), k0 = W0.stir(c + .5, r + .5), pour = rise ? W0.rush(c + .5, r + .5, WET.pour) : 0, h = dp*WET.px;
+    if (k0 < .05 && pour < .05){ if (ph < .05){ const a = Math.sin(now*.19 + ph*125); if (a > .55) dot(ink(light, (a - .55)*.8), Math.round(x - 5 + ph*90 + a*3), Math.round(y + 8 - h), 4, 1); } continue; }      /* (still: a glint now and then, turning over slowly) */
+    const gx = zAt(M, c + 1.5, r + .5) - zAt(M, c - .5, r + .5), gy = zAt(M, c + .5, r + 1.5) - zAt(M, c + .5, r - .5), sl = Math.hypot(gx, gy), v = .3 + sl*9; let ux = 1, uy = .5; if (sl > .004){ ux = (gx - gy)/sl; uy = (gx + gy)/sl*.5; }
+    if (k0 > .05) for (let i = 0; i < 2; i++){ const t = (now*v + ph + i*.5) % 1, k = 1 - Math.abs(t - .5)*2, X = x + ux*(t - .5)*18 + (i ? 5 : -4), Y = y + 8 + uy*(t - .5)*18 - h + (i ? 3 : -2); dot(ink(light, .5*k*k0), Math.round(X), Math.round(Y), dp < .3 ? 4 : 3, 1); }
+    if (sl > .03 && dp < .75 && pour > .05) for (let i = 0; i < 3; i++){ const o = (h01(c + i, r, 31) - .5)*14, t = (now*(1.1 + sl*6) + h01(c, r + i, 32)) % 1, a = .75*Math.min(1, sl*14, pour*2.4)*Math.sin(t*3.14); for (let k = 0; k < 5; k++) dot(ink(k < 2 ? '240,248,250' : light, a*(1 - k*.17)), Math.round(x + ux*(t*20 - 10 - k*2) - uy*o*1.2), Math.round(y + 8 - h + uy*(t*20 - 10 - k*2) + ux*o*.5), 2, 1); }
+    if (sl > .02 && dp < .5 && pour > .05 && ph < .7){ const t = (now*1.7 + ph*3) % 1, col = ink('236,244,246', .5*(1 - t)*Math.min(1, pour*2.4)); dot(col, Math.round(x + ux*t*12 + ph*8 - 4), Math.round(y + 6 + uy*t*12 + ph*5 - h), 2, 1); dot(col, Math.round(x + ux*t*9 - ph*9), Math.round(y + 9 + uy*t*9 - h), 1, 1); } }
   dots(g); }
 
 /* over the dark, once the light is laid: each lamp still burning by the water broken up in it, and the glints round it */
 export function drawFilmGlow(g, W0, S, lamps, hid){ if (!W0.on) return; const {now} = W0; g.save(); g.globalCompositeOperation = 'lighter';
-  for (const [X, Y, x, y, k, id] of lamps){ const dp = W0.depth(X, Y); if (dp < .1) continue; const a = Math.min(1, dp*3)*k; for (let i = 0; i < 14; i++){ const w = Math.sin(now*(2.1 + (i % 3)*.5) + i*1.9 + id), Yi = y + 4 + i*3 - W0.px(X, Y); if (hid(X + Y + .3, x, Yi)) continue; const n = 8 - i*.42 + w*2.2; dot(ink(EMBER[Math.min(8, i)], a*(.6 - i*.038)*(.7 + .3*w)), Math.round(x - n/2 + Math.sin(now*1.3 + i*1.3 + id)*(1 + i*.35)), Math.round(Yi), Math.max(1, Math.round(n)), 1); }
-    for (let i = 0; i < 7; i++){ const t = (now*.45 + h01(i, id, 1)) % 1, q = Math.floor(now*.45 + h01(i, id, 1)), U = X + (h01(i, q, id) - .5)*4.4, V = Y + (h01(q, i, id + 3) - .5)*4.4, dq = W0.depth(U, V); if (dq < .1 || !walkish(W0.run.d.tiles[Math.floor(V)*W0.M.W + Math.floor(U)])) continue; const [sx, sy] = S(U, V); dot(ink('255,216,160', .42*Math.sin(t*3.14)), Math.round(sx), Math.round(sy - dq*WET.px), 2 + (i & 1)*2, 1); } }
+  for (const [X, Y, x, y, k, id] of lamps){ const dp = W0.depth(X, Y); if (dp < .1) continue; const a = Math.min(1, dp*3)*k, q = W0.stir(X, Y); for (let i = 0; i < 14; i++){ const w = Math.sin(i*1.9 + id + now*.16)*(1 - q) + Math.sin(now*(2.1 + (i % 3)*.5) + i*1.9 + id)*q, Yi = y + 4 + i*3 - W0.px(X, Y); if (!walkish(W0.run.d.tiles[Math.floor(Y + (i + 1.4)*.19)*W0.M.W + Math.floor(X + (i + 1.4)*.19)])) break; if (hid(X + Y + .3, x, Yi)) continue; const n = 8 - i*.42 + w*2.2; dot(ink(EMBER[Math.min(8, i)], a*(.6 - i*.038)*(.7 + .3*w)), Math.round(x - n/2 + Math.sin(i*1.3 + id + now*1.3*q)*(1 + i*.35)), Math.round(Yi), Math.max(1, Math.round(n)), 1); }
+    for (let i = 0; i < 7; i++){ const U = X + (h01(i, 3, id) - .5)*4.4, V = Y + (h01(5, i, id + 3) - .5)*4.4, dq = W0.depth(U, V); if (dq < .1 || !walkish(W0.run.d.tiles[Math.floor(V)*W0.M.W + Math.floor(U)])) continue; const [sx, sy] = S(U, V); dot(ink('255,216,160', .26 + .14*Math.sin(now*.21 + i*2 + id)), Math.round(sx), Math.round(sy - dq*WET.px), 2 + (i & 1)*2, 1); } }
   dots(g); g.restore(); }
 
+/* the water up one stretch of wall, painted once for each pixel it climbs: the wet stone above it, the water's own colour, its
+   lines of light and its top edge; below its highest, the tide line it left */
+const FH = 38;
+function facePic(W0, c, r, s, h0, h1, t0, t1){ const {M} = W0, [, light, silt] = W0.hue, k = (r*M.W + c)*2 + (s > 0 ? 1 : 0), F = M.faces || (M.faces = new Map()), sig = h0 + h1*64 + t0*4096 + t1*262144; let q = F.get(k); if (q && q.sig === sig) return q.cv;
+  if (!q){ if (F.size > 400) F.clear(); F.set(k, q = {cv: null, sig: 0}); } if (!q.cv){ q.cv = document.createElement('canvas'); q.cv.width = 16; q.cv.height = FH + 9; } q.sig = sig; const g = q.cv.getContext('2d'), x = s > 0 ? 0 : 16, y = FH; g.clearRect(0, 0, 16, FH + 9);
+  const j0 = h01(c, r, 5)*2, j1 = h01(c + (s > 0 ? 1 : 0), r + (s > 0 ? 0 : 1), 5)*2; g.fillStyle = 'rgba(8,13,16,.5)'; poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - t1 - WET.stain - j1, 0, -t0 - WET.stain - j0]);
+  if (h0 > 0 || h1 > 0){ g.fillStyle = sheer(W0.hue, (h0 + h1)/2/WET.px); poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - h1, 0, -h0]);      /* (the very water of the floor before it, so the one runs into the other) */
+    for (let i = 0; i < 4; i++){ const u = h01(c*3 + i, r, 61), t = h01(c, r*3 + i, 62), v = u*(h0 + h1)/2; if (v > 3) dot(ink(light, t > .25 && t < .75 ? .32 : .16), Math.round(x + s*(2 + t*10) - 3), Math.round(y + 1 + t*5 - v), 5, 1); }
+    for (let i = 0; i < 16; i += 4){ const n = i/16; dot(ink(light, h01(c + i, r, 6) > .5 ? .6 : .38), Math.round(x + (s > 0 ? i : -i - 4)), Math.round(y + n*8 - (h0 + (h1 - h0)*n)), 4, 1); } dots(g); }
+  else { g.fillStyle = ink(silt, .4); poly(g, x, y, [0, -t0, 16*s, 8 - t1, 16*s, 7 - t1, 0, -t0 - 1]); } return q.cv; }
+
 /* one raised cell's water, laid with it: the step it hides below, and over its own top */
-function raised(g, W0, c, r, x, y){ const {M, now} = W0, d = W0.run.d, EV = d.elev, i = r*M.W + c, [body, light, , dark] = W0.hue, lv = Math.round(W0.L*WET.step)/WET.step, dp = lv - M.Z[i];
+function raised(g, W0, c, r, x, y){ const {M} = W0, d = W0.run.d, EV = d.elev, i = r*M.W + c, [body, light, , dark] = W0.hue, lv = Math.round(W0.L*WET.step)/WET.step, dp = lv - M.Z[i];
   for (const [s, j] of [[1, i + 1], [-1, i + M.W]]){ if (EV[j] || !walkish(d.tiles[j]) || !(M.Z[j] >= 0)) continue; const h = Math.min(EL, (lv - M.Z[j])*WET.px); if (h < .6) continue; const Q = [16*s, 8 - h, 0, 16 - h, 0, 16, 16*s, 8]; g.fillStyle = ink(body, .62); poly(g, x, y, Q); g.fillStyle = ink(dark, .5); poly(g, x, y, Q); if (dp <= 0) for (let q = 0; q < 16; q += 4) dot(ink(light, .5), Math.round(x + (s > 0 ? q : -q - 4)), Math.round(y + 16 - q/2 - h), 4, 1); }
-  if (dp > 0){ WET.bands.forEach(([at, a, dk], b) => { if (lv - at <= 0) return; const q = shapeAt(M, c, r, lv - at, b); if (!q) return; g.fillStyle = ink(dk ? dark : body, a); if (q === FULL) poly(g, x, y - EL, [0, 0, 16, 8, 0, 16, -16, 8]); else for (const P of q.polys) poly(g, x, y - EL, P); });
-    if (M.full && M.shape.get(i*8) === FULL){ const A = g.globalAlpha; g.globalAlpha = A*Math.min(1, .3 + dp*1.1); sheetAt(g, now, c, r, x, y - EL); g.globalAlpha = A; } }
+  const n = WET.bands.filter(b => lv - b[0] > 0).length, flat = n > 2 && shapeAt(M, c, r, lv, 0) === FULL && shapeAt(M, c, r, lv - WET.bands[n - 1][0], n - 1) === FULL;
+  if (dp > 0){ if (flat){ g.fillStyle = sheer(W0.hue, WET.bands[n - 1][0] + .001); poly(g, x, y - EL, [0, 0, 16, 8, 0, 16, -16, 8]); } else WET.bands.forEach(([at, a, dk], b) => { if (lv - at <= 0) return; const q = shapeAt(M, c, r, lv - at, b); if (!q) return; g.fillStyle = ink(dk ? dark : body, a); if (q === FULL) poly(g, x, y - EL, [0, 0, 16, 8, 0, 16, -16, 8]); else for (const P of q.polys) poly(g, x, y - EL, P); });
+    if (M.full && M.shape.get(i*8) === FULL){ const A = g.globalAlpha; g.globalAlpha = A*Math.min(1, .75 + dp*.5); sheetAt(g, c, r, x, y - EL); g.globalAlpha = A; } }
   dots(g); }
 
 /* the water up the walls, the wet line above it, the breaks it comes in by and what it carries: each in the depth order */
 export function filmPieces(W0, cells, isFloor, S, add, g, explored){
-  const {M, L, now, run} = W0, [body, light, silt] = W0.hue, d = run.d;
+  const {M, L, now, run} = W0, [body, light] = W0.hue, d = run.d;
   const face = (c, r, x, y, side) => { const s = side === 'r' ? 1 : -1, h0 = W0.px(c + .01, r + .01), h1 = side === 'r' ? W0.px(c + .99, r + .01) : W0.px(c + .01, r + .99), t0 = Math.max(h0, (Math.min(1.05, M.top - zAt(M, c, r)))*WET.px), t1 = Math.max(h1, t0 + h1 - h0);
-    if (t0 <= .4 && t1 <= .4) return; add(c + r + .006, () => { const j0 = h01(c, r, 5)*2, j1 = h01(c + (s > 0 ? 1 : 0), r + (s > 0 ? 0 : 1), 5)*2;
-      g.fillStyle = 'rgba(8,13,16,.5)'; poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - t1 - WET.stain - j1, 0, -t0 - WET.stain - j0]);
-      if (h0 > .4 || h1 > .4){ g.fillStyle = sheer(W0.hue, (h0 + h1)/2/WET.px); poly(g, x, y, [0, 0, 16*s, 8, 16*s, 8 - h1, 0, -h0]);      /* (the very water of the floor before it, so the one runs into the other) */ for (let i = 0; i < 4; i++){ const u = h01(c*3 + i, r, 61), t = (now*.13 + h01(c, r*3 + i, 62)) % 1, v = u*(h0 + h1)/2; if (v > 3) dot(ink(light, t > .25 && t < .75 ? .32 : .16), Math.round(x + s*(2 + t*10) - 3), Math.round(y + 1 + t*5 - v), 5, 1); } const w = Math.sin(now*1.5 + c + r); for (let i = 0; i < 16; i += 4){ const k = i/16; dot(ink(light, h01(c + i, r, 6) > .5 ? .6 : .38), Math.round(x + (s > 0 ? i : -i - 4)), Math.round(y + k*8 - (h0 + (h1 - h0)*k) + ((i >> 2) % 2 ? w*.6 : 0)), 4, 1); } if (h0 > 2 && side === 'r' && c > 0 && !walkish(d.tiles[r*M.W + c - 1])) for (let i = 0; i < 9; i++){ const t = (now*.5 + i/9) % 1; dot(ink('236,244,246', .75*(1 - t)), Math.round(x + (h01(i, c, 51) - .5)*18*(.4 + t)), Math.round(y - h0 + 1 + h01(i, r, 52)*7*(.4 + t)), t < .6 ? 2 : 1, 1); } dots(g); }      /* (froth turning in the corners) */
-      else { g.fillStyle = ink(silt, .4); poly(g, x, y, [0, -t0, 16*s, 8 - t1, 16*s, 7 - t1, 0, -t0 - 1]); } }); };
+    if (t0 <= .4 && t1 <= .4) return; const Q = facePic(W0, c, r, s, Math.round(h0), Math.round(h1), Math.round(t0), Math.round(t1)), qs = h0 > .4 ? W0.stir(c + .5, r + .5) : 0;
+    add(c + r + .006, () => { g.drawImage(Q, x - (s > 0 ? 0 : 16), y - FH); if (qs < .1) return; const w = Math.sin(now*1.5 + c + r)*qs;
+      for (let i = 4; i < 16; i += 8){ const k = i/16; dot(ink(light, .6*qs), Math.round(x + (s > 0 ? i : -i - 4)), Math.round(y + k*8 - (h0 + (h1 - h0)*k) + w), 4, 1); }
+      if (h0 > 2 && side === 'r' && c > 0 && !walkish(d.tiles[r*M.W + c - 1])) for (let i = 0; i < 9; i++){ const t = (now*.5 + i/9) % 1; dot(ink('236,244,246', .75*(1 - t)*qs), Math.round(x + (h01(i, c, 51) - .5)*18*(.4 + t)), Math.round(y - h0 + 1 + h01(i, r, 52)*7*(.4 + t)), t < .6 ? 2 : 1, 1); } dots(g); }); };      /* (froth turning in the corners near the break) */
   if (M.top > 0) for (const [c, r, x, y] of cells){ const i = r*M.W + c; if (!isFloor(c, r) || !(M.Z[i] >= 0) || M.top <= M.Z[i]) continue; if (r > 0 && !walkish(d.tiles[i - M.W])) face(c, r, x, y, 'r'); if (c > 0 && !walkish(d.tiles[i - 1])) face(c, r, x, y, 'c'); }
   if (W0.on && d.elev) for (const [c, r, x, y] of cells){ const i = r*M.W + c; if (d.elev[i] && isFloor(c, r) && M.Z[i] >= 0) add(c + r - .44, () => raised(g, W0, c, r, x, y)); }
   // where it comes in: the great break, and the seams of the other rooms, weeping first and then pouring
@@ -144,9 +184,9 @@ export function filmPieces(W0, cells, isFloor, S, add, g, explored){
       if (!small) for (let k2 = 0; k2 < 3; k2++){ const t = (now*.7 + k2/3) % 1, R = 10 + t*26; const col = ink(light, .5*(1 - t)); for (let a = 0; a < 14; a++){ const q = a/14*6.28 + k2; dot(col, Math.round(bx + Math.cos(q)*R), Math.round(by - dp + 5 + Math.sin(q)*R*.5), 3, 1); } }
       const n = small ? 5 : 26; for (let i = 0; i < n; i++){ const t = (now*(1.1 + h01(i, c, 6)*.8) + h01(i, r, 7)) % 1, a = h01(i, c + r, 9)*6.28, R = (small ? 5 : 24)*t; dot(ink('238,246,248', .75*(1 - t)), Math.round(bx + Math.cos(a)*R), Math.round(by - dp + 4 + Math.abs(Math.sin(a))*R*.5 - (1 - t)*t*(small ? 6 : 24)), t < .5 ? 2 : 1, 1); } dots(g); });
   }
-  if (L > .1) for (const [X, Y, s] of M.caught){ const dp = W0.depth(X, Y); if (dp < .2 || !explored(Math.floor(X), Math.floor(Y))) continue; const [x0, y0] = S(X, Y), x = Math.round(x0), y = Math.round(y0 - dp*WET.px); add(X + Y - .01, () => { g.drawImage(wedged(s), x - 12, y - 24 + Math.round(Math.sin(now*2.3 + X))); collar(g, x, y + 3, 9, now, X, light, [.3, .1]); }); }      /* (a table on its edge, its legs up, the water shoving at it) */
-  // what it has picked up off the floor and is carrying to the far side: splinters, a lid, straw, a bottle, a page, a boot; a barrel, a crate, a stool, a door, a bench, somebody long dead
-  if (L > .1) for (const q of M.drift){ const a = now*.12*q.w + q.p, u = Math.min(1, Math.max(0, W0.depth(q.x, q.y) - .12))*.62*q.w, X = q.x + (q.to[0] - q.x)*u*h01(q.k, Math.floor(q.p*99), 4) + Math.cos(a)*.5, Y = q.y + (q.to[1] - q.y)*u + Math.sin(a*1.3)*.4; const dp = W0.depth(X, Y); if (dp < (q.k > 5 ? .24 : .12)) continue; const ci = Math.floor(Y)*M.W + Math.floor(X); if (!walkish(d.tiles[ci]) || !explored(Math.floor(X), Math.floor(Y))) continue; const [x0, y0] = S(X, Y), x = Math.round(x0), y = Math.round(y0 - dp*WET.px + Math.sin(now*1.6 + q.p)*.8); add(X + Y - .02, () => flotsam(g, q.k, x, y, Math.sin(a*2) > 0, light)); }
+  if (L > .1) for (const [X, Y, s] of M.caught){ const dp = W0.depth(X, Y); if (dp < .2 || !explored(Math.floor(X), Math.floor(Y))) continue; const [x0, y0] = S(X, Y), x = Math.round(x0), y = Math.round(y0 - dp*WET.px); add(X + Y - .01, () => { g.drawImage(wedged(s), x - 12, y - 24 + Math.round(Math.sin(now*2.3 + X)*W0.stir(X, Y))); collar(g, x, y + 3, 9, now, X, light, null, W0.stir(X, Y)); }); }      /* (a table on its edge, its legs up, the water shoving at it) */
+  // what it has picked up off the floor, carried a little further as it climbs and lying where it is when it stops: splinters, a lid, straw, a bottle, a page, a boot; a barrel, a crate, a stool, a door, a bench, somebody long dead
+  if (L > .1) for (const q of M.drift){ const a = L*7*q.w + q.p, u = Math.min(1, Math.max(0, W0.depth(q.x, q.y) - .12))*.62*q.w, X = q.x + (q.to[0] - q.x)*u*h01(q.k, Math.floor(q.p*99), 4) + Math.cos(a)*.5, Y = q.y + (q.to[1] - q.y)*u + Math.sin(a*1.3)*.4; const dp = W0.depth(X, Y); if (dp < (q.k > 5 ? .24 : .12)) continue; const ci = Math.floor(Y)*M.W + Math.floor(X); if (!walkish(d.tiles[ci]) || !explored(Math.floor(X), Math.floor(Y))) continue; const [x0, y0] = S(X, Y), x = Math.round(x0), y = Math.round(y0 - dp*WET.px + Math.sin(now*1.6 + q.p)*.8*W0.stir(X, Y)); add(X + Y - .02, () => flotsam(g, q.k, x, y, q.p > 3.14, light)); }
 }
 const WEDGED = {};
 function wedged(s){ let o = WEDGED[s]; if (o) return o; if (!o) o = WEDGED[s] = document.createElement('canvas'); const p = o.getContext('2d'); o.width = 24; o.height = 34; p.translate(12, 24); for (let i = 0; i < 15; i++){ const q = -Math.round(i*.7); p.fillStyle = '#22170e'; p.fillRect((i - 7)*s, q - 5, 1, 13 + (i & 1)); p.fillStyle = i % 5 === 0 ? '#5a3f26' : '#7c5a36'; p.fillRect((i - 7)*s, q - 4, 1, 9); p.fillStyle = '#b08c5a'; p.fillRect((i - 7)*s, q - 5, 1, 1); }
@@ -165,35 +205,38 @@ function flotsam(g, k, x, y, flip, light){ const q = k*2 + (flip ? 1 : 0); let c
 
 /* a picture drawn in two parts at the waterline (cy, on the screen): whole above it, faint, swaying and going dark under it, with
    its likeness broken up in the water below (mir: how many rows of it, W0 the moment) */
-export function sunk(g, cy, sway, dy, fn, dp = .3, mir = 0, now = 0){
+export function sunk(g, cy, sway, dy, fn, dp = .3, mir = 0, now = 0, q0 = 0){
   const own = g.drawImage, lay = (...a) => own.apply(g, a); cy = Math.round(cy); const under = WET.under*Math.max(.12, 1 - dp*1.15), ma = Math.min(.42, dp*1.5);
   g.drawImage = function(im, a, b, c, d, e, f, w, h){ const n = arguments.length, iw = im.width, ih = im.height; let sx = 0, sy = 0, sw = iw, sh = ih, x, y, W, H; if (n <= 3){ x = a; y = b; W = iw; H = ih; } else if (n <= 5){ x = a; y = b; W = c; H = d; } else { sx = a; sy = b; sw = c; sh = d; x = e; y = f; W = w; H = h; }
     y += dy; if (y + H <= cy || !(H > 0) || !(W > 0)){ lay(im, sx, sy, sw, sh, x, y, W, H); return; } const up = Math.max(0, cy - y), k = up/H*sh, A = g.globalAlpha;
-    const st = mir > 20 ? 6 : 4; if (mir && up > 2) for (let q = 0; q*st < Math.min(mir, up); q++){ const h3 = Math.min(st, up - q*st); g.globalAlpha = A*ma*(1 - q*st/mir); lay(im, sx, sy + (up - q*st - h3)/H*sh, sw, h3/H*sh, x + Math.round(Math.sin(now*2.6 + q*1.9 + x*.1)*(1 + q*.3)), cy + q*st, W, h3); }
+    const st = mir > 20 ? 6 : 4; if (mir && up > 2) for (let q = 0; q*st < Math.min(mir, up); q++){ const h3 = Math.min(st, up - q*st); g.globalAlpha = A*ma*(1 - q*st/mir); lay(im, sx, sy + (up - q*st - h3)/H*sh, sw, h3/H*sh, x + Math.round(Math.sin(now*2.6*(q0 > .05 ? 1 : 0) + q*1.9 + dy)*(.8 + q*.3)), cy + q*st, W, h3); }
     g.globalAlpha = A*under; lay(im, sx, sy + k, sw, sh - k, x + sway, y + up, W, H - up); g.globalAlpha = A; if (up > 0) lay(im, sx, sy, sw, k, x, y, W, up); };
   try { fn(); } finally { delete g.drawImage; if (g.drawImage !== own) g.drawImage = own; } }
-/* the ring of broken light round whatever stands in it, and the rings going out from it */
-function collar(g, x, y, w, now, ph, light, go){
-  for (const e of [0, .5]){ const u = (now*(go ? 1.1 : .4) + ph + e) % 1; ring(x, y + 1, w + u*(go ? 13 : 9), u < .4 ? .38 : u < .75 ? .22 : .1, light); }
-  for (let i = 0; i < 7; i++){ const a = -.45 + (i + .5)/7*4.04, t = .6 + .4*Math.sin(now*(go ? 7 : 2.2) + i*1.7 + ph), X = Math.cos(a)*w, Y = Math.sin(a)*w*.42; dot(ink(light, t > .7 ? .8 : .45), Math.round(x + X - 1.5), Math.round(y + Y), 3, 1); }
+/* the broken light round whatever stands in it, lying still, and the rings going out from it while it is stirred (k) */
+function collar(g, x, y, w, now, ph, light, go, k = 0){
+  if (k > .04) for (const e of [0, .5]){ const u = (now*(go ? 1.1 : .7) + ph + e) % 1; ring(x, y + 1, w + u*(go ? 13 : 9), (u < .4 ? .38 : u < .75 ? .22 : .1)*k, light); }
+  for (let i = 0; i < 7; i++){ const a = -.45 + (i + .5)/7*4.04, t = .6 + .4*Math.sin((k > .04 ? now*(go ? 7 : 2.6) : 0) + i*1.7 + ph), X = Math.cos(a)*w, Y = Math.sin(a)*w*.42; dot(ink(light, t > .7 ? .8 : .45), Math.round(x + X - 1.5), Math.round(y + Y), 3, 1); }
   if (go){ /* (a wake: two lines opening behind, foam pushed up before) */ let vx = (go[0] - go[1])*2, vy = go[0] + go[1]; const n = Math.hypot(vx, vy) || 1; vx /= n; vy /= n;
     for (let i = 1; i <= 7; i++) for (const s of [1, -1]){ const q = i*4 - ((now*14) % 4), o = s*(w*.6 + q*.42); dot(ink('232,244,248', .7*(1 - i/8)), Math.round(x - vx*q*1.3 - vy*o - 1), Math.round(y - vy*q*.8 + vx*o*.5), i < 4 ? 3 : 2, 1); }
     for (let i = 0; i < 6; i++){ const t = (now*2.4 + i/6 + ph) % 1; dot(ink('240,248,250', .85*(1 - t)), Math.round(x + vx*(w + t*4) + (h01(i, 3, 1) - .5)*11), Math.round(y + vy*(w*.45 + t*3) + (h01(i, 5, 2) - .5)*5 - t*(1 - t)*7), t < .5 ? 2 : 1, 1); } }
   dots(g); }
 /* a person or a beast in it: X, Y where they stand (tiles), x, y the same on the screen, wide their width against a person's, go how they move (tiles) or null */
-export function inWater(W0, g, X, Y, x, y, wide, lying, go, fn){
+export function inWater(W0, g, X, Y, x, y, wide, lying, go, fn, e){
   const h = W0 ? W0.px(X, Y) : 0; if (h < 1.2){ fn(); return; } const now = W0.now, ph = (X*7 + Y*13) % 6.28, dp = h/WET.px;
-  if (lying){ const up = Math.max(0, h - 3), fx = Math.min(1, up/6); g.save(); g.translate(Math.round(Math.sin(now*.31 + ph)*5*fx), Math.round(-up + Math.sin(now*1.5 + ph)*.8)); fn(); g.restore(); collar(g, x + Math.round(Math.sin(now*.31 + ph)*5*fx), y - h + 1, 12*wide, now, ph, W0.hue[1], null); return; }
-  sunk(g, y - h, Math.round(Math.sin(now*2.1 + ph)*.9), 0, fn, dp, Math.min(18, dp*60)*Math.min(2, wide), now); collar(g, x, y - h, 6.5*wide, now, ph, W0.hue[1], go); }
+  const q = W0.wakeOf(e), k = Math.max(q, W0.stir(X, Y)), A = e && e.anim;
+  if (lying){ const up = Math.max(0, h - 3), fx = Math.min(1, up/6), sx = Math.round(Math.sin(ph)*4*fx); g.save(); g.translate(sx, Math.round(-up + Math.sin(now*1.5 + ph)*.8*k)); fn(); g.restore(); collar(g, x + sx, y - h + 1, 12*wide, now, ph, W0.hue[1], null, k); }
+  else { sunk(g, y - h, q > .05 ? Math.round(Math.sin(now*2.1 + ph)*.9) : 0, 0, fn, dp, Math.min(18, dp*60)*Math.min(2, wide), now, q); collar(g, x, y - h, 6.5*wide, now, ph, W0.hue[1], go, k); }
+  // (a blow struck or taken in it, or a fall: it leaps up and comes down again)
+  const hit = A ? Math.max(A.hit > 0 ? Math.min(1, A.hit*4) : 0, A.atk > 0 ? Math.min(1, A.atk*3)*.7 : 0) : 0; if (hit > .05){ for (let i = 0; i < 12; i++){ const t = ((1 - hit) + i*.037) % 1, a = i*2.4 + ph, R = (4 + (i % 4)*2.5 + t*9)*wide; dot(ink('236,246,248', .9*(1 - t)), Math.round(x + Math.cos(a)*R), Math.round(y - h + 2 + Math.sin(a)*R*.45 - t*(1 - t)*(26 + (i % 3)*12)*Math.min(1, dp*2)), t < .5 ? 2 : 1, t < .3 ? 2 : 1); } dots(g); } }
 /* a piece of furniture in it: what is light rides on it, the rest stands and is covered */
 export function pieceIn(W0, p, S, add, g){
   if (!W0 || !W0.on || p.type.startsWith('pz_') && p.type !== 'pz_stash') return add; const h = W0.px(p.x, p.y); if (h < 1.2) return add; const rides = LIGHT_THINGS[p.type], [, y] = S(p.x, p.y), now = W0.now, ph = (p.x*5 + p.y*11) % 6.28, base = y + (p.type.startsWith('f_') ? 3 : 7), up = rides != null && h > rides ? h - rides : 0;
-  return (k, fn, box, m) => add(k, () => { const bob = up ? Math.round(Math.sin(now*1.2 + ph)*Math.min(1.4, up*.3)) : 0; sunk(g, base - h, up ? 0 : Math.round(Math.sin(now*1.8 + ph)*.8), Math.round(-up) + bob, fn, h/WET.px, Math.min(p.type === 'ipillar' ? 36 : 15, h*3.4), now); if (p.type === 'ipillar'){ g.fillStyle = 'rgba(6,12,14,.4)'; g.fillRect(Math.round(S(p.x, p.y)[0]) - 4, Math.round(base - h) - WET.stain, 8, WET.stain); } collar(g, S(p.x, p.y)[0], base - h + 1, p.type === 'ipillar' ? 6 : 9, now, ph, W0.hue[1], null); }, box, m); }
+  return (k, fn, box, m) => add(k, () => { const q = W0.stir(p.x, p.y), bob = up ? Math.round(Math.sin(now*1.2 + ph)*Math.min(1.4, up*.3)*q) : 0; sunk(g, base - h, 0, Math.round(-up) + bob, fn, h/WET.px, Math.min(p.type === 'ipillar' ? 36 : 15, h*3.4), now, q); if (p.type === 'ipillar'){ g.fillStyle = 'rgba(6,12,14,.4)'; g.fillRect(Math.round(S(p.x, p.y)[0]) - 4, Math.round(base - h) - WET.stain, 8, WET.stain); } collar(g, S(p.x, p.y)[0], base - h + 1, p.type === 'ipillar' ? 6 : 9, now, ph, W0.hue[1], null, q); }, box, m); }
 
 /* the same for a thing built of solids (a pillar, a gate, a fallen beam): cut at the water where each part of it stands, one that lies lower than the water all under it */
 export function solidIn(W0, b, B, Y, S, add, g){
   if (!W0 || !W0.on) return add; const w = B.w || 1, d = B.h || 1, mx = b.x + w/2, my = b.y + d/2, h = W0.px(mx, my); if (h < 1.2) return add; const [x, y] = S(mx, my), now = W0.now, ph = (b.x*5 + b.y*11) % 6.28, low = y - Y - 4*(w + d) <= h, one = w + d <= 3;
-  return (k, fn, box, m) => add(k, () => { const c = one ? y + 3 : S(k/2, k/2)[1]; sunk(g, low ? Y - 1 : c - h, Math.round(Math.sin(now*1.8 + ph)*.8), 0, fn, h/WET.px, one && !low ? Math.min(24, h*3) : 0, now); if (one && !low) collar(g, x, c - h + 1, 4*(w + d) + 1, now, ph, W0.hue[1], null); }, box, m); }
+  return (k, fn, box, m) => add(k, () => { const c = one ? y + 3 : S(k/2, k/2)[1]; const q = W0.stir(mx, my); sunk(g, low ? Y - 1 : c - h, 0, 0, fn, h/WET.px, one && !low ? Math.min(24, h*3) : 0, now, q); if (one && !low) collar(g, x, c - h + 1, 4*(w + d) + 1, now, ph, W0.hue[1], null, q); }, box, m); }
 
 /* a brazier or a campfire put out: its own picture with the glow gone from its coals, made once a kind */
 const DEAD = new Map();

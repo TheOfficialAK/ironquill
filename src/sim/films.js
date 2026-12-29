@@ -146,7 +146,7 @@ export function filmTick(run, heroes, fighting, A){
 /* the lamps the water reaches, one after another: a fire as the water comes to its coals (FIRE: how deep that is, by what it
    burns in), candles at their foot, a wall's torch by the spray once the room is waist deep, each at a moment of its own */
 const LAMP = {candle: .2, lamp: .3, torch: .34, hearth: .2};
-const FIRE = {brazier: .42, f_brazier_stone: .46, campfire: .08, f_cookfire: .1, f_candles: .08, f_spa_candles: .12, shrine: .14, candles: .16};
+const FIRE = {brazier: .34, f_brazier_stone: .38, campfire: .08, f_cookfire: .1, f_candles: .08, f_spa_candles: .12, shrine: .14, candles: .16};
 function douse(run, F){ const d = run.d, out = F.doused || (F.doused = []), hit = (x, y, need, id, own) => depthAt(run, x, y) > need + (hashSeed(run.seed, id, 'lamp') % 100)/100*own;
   const put = (x, y, z, fire) => { out.push(fire ? {x, y, z, t: run.t, fire} : {x, y, z, t: run.t}); if (out.length > 24) out.shift(); run.events.push({type: 'film', k: 'water', ph: 'douse', x, y}); };
   for (const p of d.props) if (p.light && !p.off && p.light !== 'day' && hit(p.x, p.y, FIRE[p.type] || LAMP[p.light] || .2, 'p' + p.id, FIRE[p.type] || p.light === 1 || p.light === 'hearth' ? .04 : .3)){ p.off = true; const fire = p.light === 1 || p.light === 'hearth'; put(p.x, p.y, fire ? Math.round((FIRE[p.type] || .2)*21) : 14, fire); }
