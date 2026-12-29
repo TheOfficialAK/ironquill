@@ -20,13 +20,14 @@
 import d1 from './talklines/deep1.js'; import d2 from './talklines/deep2.js'; import d3 from './talklines/deep3.js'; import d4 from './talklines/deep4.js';
 import d5 from './talklines/deep5.js'; import d6 from './talklines/deep6.js'; import d7 from './talklines/deep7.js'; import d8 from './talklines/deep8.js'; import d9 from './talklines/deep9.js'; import d10 from './talklines/deep10.js'; import d11 from './talklines/deep11.js'; import d12 from './talklines/deep12.js'; import d13 from './talklines/deep13.js';
 import { factsOf, parseTalk, first, CRITTER } from './lifefacts.js'; import { FOUNDER_PART } from './classes.js'; import { stageIn, isEarly } from './newtalk.js'; import { warmIn } from './fellows.js'; import { voiceFor, saidLately } from './voices.js'; import { traitsOf } from './people.js'; import { fits } from './wordfit.js'; import { los } from './path.js'; import { pickJoke, inOn, isOurs } from './jokes.js'; import { realmHour } from './dungeoncamp.js'; import { SETTINGS, isOpenAir } from './settings.js'; import { the } from './words.js';
-const FILES = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13];
+import k1 from './talklines/crucible1.js';      // the Crucible Under Karn's own, a part a file
+const FILES = [k1, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13];
 /* max: a bubble's length; back: seconds before a joke may come back; near: a foe in sight this close hushes them; chance: how
    often a lull is one of these (joined: while somebody new has their own first weeks to talk about); w: how much sooner a
    topic comes up that is about this very moment, this place, or a joke of theirs, or plain talk with no joke in it.
    met: how often a lull with another party close by goes to them, theirs: how much of that they say among themselves,
    hear: how near one of ours is to hear it */
-export const DEEP = {max: 84, back: 150, near: 7.5, chance: .7, joined: .35, crowd: .14, ally: .25, beside: 6, met: .65, theirs: .45, hear: 9, tries: 12, lately: 3, w: {camp: 40, now: 6, place: 1.6, back: 5, mine: 1.7, plain: 2.5}};
+export const DEEP = {max: 84, back: 150, near: 7.5, chance: .7, joined: .35, crowd: .14, ally: .25, beside: 6, met: .65, theirs: .45, hear: 9, tries: 12, lately: 3, w: {camp: 40, now: 6, site: 170, place: 1.6, back: 5, mine: 1.7, plain: 2.5}};
 let LIB = null;
 export function library(){ return LIB || (LIB = parseTalk(FILES)); }
 export const deepCounts = () => { const L = library(); return {topics: L.length, conversations: L.reduce((n, T) => n + T.lines.length, 0)}; };
@@ -34,7 +35,7 @@ export const deepCounts = () => { const L = library(); return {topics: L.length,
 /* ---------------------------------------------------------------- what is true now */
 /* the moments, each a word a topic may wait on. Those that call for a word about them at once are in NOW */
 export const NOW = new Set('fought loot found gold cache trapped spotted rose bossdead kills floor saved rest supper morning puzzle boss near lowpots nopots dark hungry down fell shaken hurtnow stew meal'.split(' '));
-export const WORDS = new Set([...NOW, ...'any plain solo alone two few many early long late deep first allies guest night day grand under three four five six ally'.split(' ')]);
+export const WORDS = new Set([...NOW, ...'any plain solo alone two few many early long late deep first allies guest hard again lostbefore night day grand under three four five six ally'.split(' ')]);
 const FAM = /^f\.(rain|storm|snow|fog|mist|night|ash|frost|flood|drip|draft|crypt|sewer|frostvault|forge|ruin|wreck|fey|mine|depths|hardfight|fallen|wounded|lowsupply|victory|bossdoor|rival|puzzle|elite|named)$/;
 export const hushed = run => (run.foes || []).some(f => f.alive && f.team !== 0 && !f.dormant && run.heroes.some(h => h.alive && !h.downed && Math.hypot(h.x - f.x, h.y - f.y) < DEEP.near && los(run.d, h.x, h.y, f.x, f.y)));
 /* the kind of place: its setting, or for the older sites (all of the crypt's setting) what the site itself is */
@@ -44,7 +45,7 @@ export function momentsOf(run, st, fams, down){ const M = new Set(['any', 'plain
   on('fought', tag('afterfight') || tag('hurt')); on('loot', tag('loot') || tag('equip')); on('found', bb('great_loot', 60) || bb('power_find', 60) || bb('set_find', 60)); on('gold', bb('gold', 40)); on('cache', bb('cache', 40)); on('trapped', bb('trap_hit', 40)); on('spotted', bb('trap_spotted', 30)); on('rose', bb('rise', 40)); on('bossdead', bb('boss_down', 90)); on('kills', bb('kills', 40)); on('floor', bb('new_floor', 35)); on('saved', bb('rescue', 60));
   on('rest', N && N.kind === 'camp'); on('supper', night && N.phase === 'pitch'); on('morning', night && N.phase === 'strike');  on('puzzle', N && N.kind === 'puzzle'); on('boss', fams.bossdoor); on('near', !night && hushed(run));
   on('nopots', !run.scene && S.pot_hp === 0); on('lowpots', !run.scene && S.pot_hp > 0 && S.pot_hp <= 2); on('dark', !run.scene && S.torch === 0); on('hungry', night && N.lit ? !!N.hungry : !run.scene && S.bread === 0); on('meal', night && N.phase === 'pitch' && N.lit && !N.hungry); on('stew', M.has('meal') && N.style === 'wild'); on('under', !isOpenAir(run.where) && !/^(tower|gate|canopy)$/.test(placeOf(run))); on('down', isDown(run)); on('fell', !M.has('down') && !!fams.fallen); on('shaken', st.some(h => h.shaken)); on('hurtnow', st.some(h => h.hp < h.maxHp*.45));
-  on('alone', st.length === 1); on('two', st.length === 2); on('few', st.length <= 3); on('many', st.length >= 5); on('early', run.t < 240 && !run.floorIdx); on('first', !run.floorIdx); on('long', run.t > 900); on('late', run.t > 2400 || run.nights && run.nights.n > 0); on('deep', run.floorIdx >= 2); on('grand', !!run.grand); on('allies', run.heroes.some(h => h.ally != null && !h.downed) || !!(run.meet && run.meet.joined && !run.meet.done)); on('guest', !!(run.qnpc && run.qnpc.alive !== false && run.qnpc.st !== 'caged'));
+  on('alone', st.length === 1); on('two', st.length === 2); on('few', st.length <= 3); on('many', st.length >= 5); on('early', run.t < 240 && !run.floorIdx); on('first', !run.floorIdx); on('long', run.t > 900); on('late', run.t > 2400 || run.nights && run.nights.n > 0); on('deep', run.floorIdx >= 2); on('grand', !!run.grand); on('hard', !!run.where && run.where.wits >= 3); on('again', !!run.metMaster); on('lostbefore', run.remember > 0); on('allies', run.heroes.some(h => h.ally != null && !h.downed) || !!(run.meet && run.meet.joined && !run.meet.done)); on('guest', !!(run.qnpc && run.qnpc.alive !== false && run.qnpc.st !== 'caged'));
   const hr = realmHour(run); on('night', hr != null && (hr >= 21 || hr < 5)); on('day', hr != null && hr >= 7 && hr < 18); return M; }
 const lead = h => !!FOUNDER_PART[h.name];
 const VOICES = {three: 'c', four: 'd', five: 'e', six: 'f'}, MORE = ['c', 'd', 'e', 'f'];
@@ -123,7 +124,7 @@ export function deepTalk(run, B, st, mood, o){ o = o || {}; if (!st.length || ru
     const live = []; let sum = 0;
     for (const T of library()){ if (voices(T) !== n || !sorts.includes(sortOf(T)) || grave && !T.cond.includes('plain') || mem.lately.includes(T.id)) continue;
       const Y = ways.find(w => T.cond.every(k => condition(k)(w))); if (!Y) continue; const back = b && mem.of.has(T.id + '|' + pairKey(a, b)); if (back && !didTalk(Y, T.id)) continue;
-      const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[a-f]\.[tvcn]\./.test(k)) ? W.mine : T.id.startsWith('plain.') ? W.plain : 1; live.push([T, Y, w, back]); sum += w; }
+      const W = DEEP.w, w = back ? (T.lines.some(l => l.cond.some(k => k.startsWith('did.'))) ? W.back : .4) : T.cond.some(k => /^(supper|meal|stew|morning)$/.test(k)) ? W.camp : T.cond.includes('p.tenement') ? W.site : T.cond.some(k => NOW.has(k)) ? W.now : T.cond.some(k => /^[fp]\./.test(k)) ? W.place : T.cond.some(k => /^[a-f]\.[tvcn]\./.test(k)) ? W.mine : T.id.startsWith('plain.') ? W.plain : 1; live.push([T, Y, w, back]); sum += w; }
     for (let i = 0; i < DEEP.tries && live.length; i++){ let r = B()*sum, j = 0; for (; j < live.length - 1; j++){ r -= live[j][2]; if (r <= 0) break; } const [T, Y, w, back] = live[j];
       const ok = T.lines.filter(l => !run.heard.has('deep:' + l.id) && l.cond.some(k => k.startsWith('did.')) === !!back && l.cond.every(k => condition(k)(Y)));
       if (ok.length){ const l = ok[B.int(0, ok.length - 1)], lines = sayAs(run, l, Y, o.room);
