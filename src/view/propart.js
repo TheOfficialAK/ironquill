@@ -293,6 +293,36 @@ function roofPix(s, m, P, n, li, sd, soot, snowy){ const R = s.roof, ax = R.ax =
   let col = pack(...c[at(L)]);
   if (soot) for (const [sx, sy, sr = .9] of soot){ const d = Math.hypot(x - sx, y - sy); if (d < sr){ const k = (1 - d/sr)*.55; col = pack((col & 255)*(1 - k) + 26*k, ((col >> 8) & 255)*(1 - k) + 22*k, ((col >> 16) & 255)*(1 - k) + 28*k); break; } }
   return [col, at(L)]; }
+/* a town house's window painted pixel by pixel over its solid (s.win, view/rangeart.js light): the frame, the reveal's shade
+   at its head and side, then what fills it: small leaded quarrels of uneven greenish glass, a wooden cross with a few
+   panes, iron bars, oiled linen, bare bars; by day dark, a pane or two catching the sky; over it a drawn shutter or a
+   curtain. Returns [colour, 1 a pane that lights at night, 2 part of the opening that does not, 0 neither] */
+const PANE = [[20, 23, 26], [38, 50, 48], [56, 74, 66], [82, 106, 92], [140, 166, 156], [208, 226, 220]], LEAD = [30, 34, 36], LINEN = [[164, 144, 102], [142, 122, 84], [112, 94, 64]], DRAPE = [[172, 156, 126], [134, 118, 94]];
+function winPix(s, P, n, f){ const W = s.win, b = s.bb, A = Math.abs(n[1]) >= Math.abs(n[0]), x = P[0]/K, y = P[1]/K, z = P[2], lit = Math.min(1.05, f), out = (c, g, k = 1) => [pack(Math.min(255, c[0]*lit*k), Math.min(255, c[1]*lit*k), Math.min(255, c[2]*lit*k)), g], of = (m, i) => (MAT[m] || MAT.oak).r[i];
+  let u = A ? (x - b[0])*16 : (b[4] - y)*16, v = b[5] - z, L = (A ? b[3] - b[0] : b[4] - b[1])*16, H = b[5] - b[2]; const board = (m, i, j, h) => out(of(m, j === 1 || j === h - 2 ? 0 : i % 2 ? 2 : 1), 2, m === 'iron' ? .85 : 1.3);
+  if (Math.abs(n[2]) > .7) return out(of(W.f || s.m, 1), 0);
+  if (W.k === 'board') return board(s.m, Math.floor((A ? x : -y)*16), Math.floor(v), Math.round(H));
+  if (W.k === 'leaf'){ if (u < .9 || u > L - .9 || v < 1 || v > H - 1) return out(of(W.f, 2), 0); return out(PANE[Math.floor(v) % 3 === 2 ? 1 : v < H*.6 ? 5 : 4], 0, .92); }      /* (an open leaf, turned to the sky) */
+  const g = W.g; if (g){ if (v < g) return out(of(W.f, 1), 0); if (u < g) return out(of(W.f, 1), 0); if (u > L - g) return out(of(W.f, 2), 0); u -= g; v -= g; L -= 2*g; H -= g; }
+  const nu = Math.max(1, Math.round(L)), nv = Math.max(1, Math.round(H)), i = Math.min(nu - 1, Math.floor(u)), j = Math.min(nv - 1, Math.floor(v)), big = nu >= 7;
+  if (W.a && L > 3){ const r = L/2; if (v < r && Math.hypot(u - r, v - r) > r) return out(of(W.f, 2), 2); }
+  if (W.st === 1 && i >= nu/2 || W.st === 2 && i < nu/2) return board(W.sh, i, j, nv);
+  if (W.st === 3 && j >= nv*.5) return board(W.sh, i, j - Math.ceil(nv*.5), nv >> 1);
+  if (!g && big && (i === 0 || i === nu - 1 || j === 0 || j === nv - 1)) return out(of(W.f, i === 0 || j === 0 ? 1 : 2), 2);
+  if (j === (big ? 1 : 0) || nu > 3 && i === (big ? 1 : 0)) return out(PANE[0], 1);      /* (the reveal's shade) */
+  if (W.st === 5 && i >= nu - 1 - (j < nv*.45 ? 1 : 0)) return out(DRAPE[(i + j) % 3 ? 0 : 1], 1, .8);
+  if (W.k === 'bars') return i % 2 === 0 ? out(of('oak', 3), 2) : out(PANE[0], 1);
+  if (W.k === 'linen'){ if (i === nu >> 1 || j === Math.round(nv*.45)) return out(of('oak', 3), 2); return out(LINEN[hh(i, j, W.s) < .3 ? 1 : j > nv*.6 ? 2 : 0], 1, .9); }
+  if (W.st === 4 && i < nu/2) return out(PANE[0], 1);      /* (the half whose leaf stands open: the dark of the room) */
+  /* the panes: pw by ph pixels, a lead between them in a wide window; in a narrow one the panes' own tones tell them apart */
+  const cross = W.k === 'cross' || W.k === 'iron', lw = big ? Math.round(nu/Math.max(2, Math.round(nu/6))) : 0;
+  if (big && i % lw === 0) return out(of(W.f, 2), 2); if (big && nv > 9 && j === Math.round(nv*.36)) return out(of(W.f, 1), 2);
+  if (cross && !big && (i === nu >> 1 || j === Math.round(nv*.4))) return out(W.k === 'iron' ? of('iron', 3) : of(W.f, 2), i === nu >> 1 ? 2 : 1);      /* (by night the lit panes run on either side of the upright) */
+  let a, c; if (cross && !big){ a = i > nu >> 1 ? 1 : 0; c = j < nv*.4 ? 0 : 1 + Math.floor((j - nv*.4)/3); }
+  else if (big || nu > 5){ const d = (i + j) % 4, e = (i - j + 400) % 4; if (d === 0 || e === 0) return out(LEAD, 1); a = Math.floor((i + j)/4); c = Math.floor((i - j + 400)/4); }
+  else { a = Math.floor((i + (j >> 1))/2); c = j >> 1; if (j % 4 === 3) return out(LEAD, 1, .8); }
+  const q = hh(a + 3, c + 5, W.s), sky = hh(W.s, 9, 4) < .7 && (big ? q > .9 : a === (hh(W.s, 2, 8) < .5 ? 1 : 2) % (cross ? 2 : 3) && c === (hh(W.s, 5, 6) < .6 ? 1 : 0));
+  return out(PANE[sky ? (hh(i, j, W.s) < .5 ? 5 : 4) : q < .3 ? 1 : q < .72 ? 2 : 3], 1, W.k === 'iron' ? .85 : 1); }
 /* paints a model (a list of solids over a w x h footprint) into a canvas, with its strips for depth sorting, its shadow
    and the points its water jets and smoke come from */
 const NB4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -333,13 +363,13 @@ export function* modelPix(md){
   // a ray that misses a solid's box misses the solid: that is tested first, so the sun and shadow passes skip most solids cheaply
   for (const s of S){ const b = s.bb; s.mb = [b[0]*K - 1, b[1]*K - 1, b[2] - 1, b[3]*K + 1, b[4]*K + 1, b[5] + 1]; }
   const CAST = S.filter(s => !s.noShadow), sun = (P) => { for (const s of CAST){ if (!rayBox(s.mb, P, LS)) continue; const H = hit(s, P, LS); if (H && H[1] > .8 && H[0] < 1e8) return true; } return false; };
-  const buf = new Uint32Array(N), lvl = new Int8Array(N).fill(-1);
+  const buf = new Uint32Array(N), lvl = new Int8Array(N).fill(-1), WF = S.some(s => s.win) ? new Uint8Array(N) : null;
   for (let i = 0; i < N; i++){ if ((i & 255) === 255) yield; if (id[i] < 0) continue; const s = S[id[i]], m = MAT[s.m] || MAT.stone, px = i % CW, py = (i / CW) | 0, t = T[i];
     const sx = px + .5 + OX, sy = py + .5 + OY, P = [K*sx/32 + t*D[0], -K*sx/32 + t*D[1], -sy + t*D[2]], n = [NX[i], NY[i], NZ[i]];
     if (m.glow){ const k = hh(px, py, 3); buf[i] = pack(...m.r[k < .3 ? 0 : k < .7 ? 1 : 2]); lvl[i] = 0; continue; }
     let f = shade(n); if (!s.noSelf && (n[0]*LS[0] + n[1]*LS[1] + n[2]*LS[2] < .05 || sun([P[0] + n[0]*.6, P[1] + n[1]*.6, P[2] + n[2]*.6]))) f *= .8;
     if (SHADE.on && P[2] < 7 && n[2] < .6 && !s.noShadow) f *= .8 + .2*Math.max(0, P[2])/7;      // a darker foot, where it meets the ground
-    let li = f > 1.03 ? 0 : f > .93 ? 1 : f > .8 ? 2 : f > .66 ? 3 : 4;
+    let li = f > 1.03 ? 0 : f > .93 ? 1 : f > .8 ? 2 : f > .66 ? 3 : 4; if (s.win){ const [c, g] = winPix(s, P, n, f); buf[i] = c; WF[i] = g; lvl[i] = 2; continue; }
     const x = P[0]/K, y = P[1]/K, z = P[2];
     if (m.tex === 'flowers' && n[2] > .6 && hh(Math.floor(x*16), Math.floor(y*16), 11) < .42){ const c = FLOWERS[Math.floor(hh(Math.floor(x*16/2), Math.floor(y*16/2), 5)*FLOWERS.length)]; buf[i] = pack(c[0]*(li < 2 ? 1 : .82), c[1]*(li < 2 ? 1 : .82), c[2]*(li < 2 ? 1 : .82)); lvl[i] = li; continue; }
     if (s.dots && hh(Math.floor(x*16/1.5), Math.floor(y*16/1.5) + Math.floor(z/1.5)*7, 13) < s.dots[1]){ const c = MAT[s.dots[0]].r[li < 2 ? 1 : 2]; buf[i] = pack(...c); lvl[i] = li; continue; }
@@ -363,7 +393,7 @@ export function* modelPix(md){
     for (const j of [i - CW, i - 2*CW]) if (j >= 0 && id[j] >= 0 && S[id[j]].roof && T[j] >= T[i] - .3){ const c = out[i]; out[i] = pack((c & 255)*.72, ((c >> 8) & 255)*.72, ((c >> 16) & 255)*.78); break; } }
   yield;
   // window panes that light at night (a solid marked glass: R10b's ranges), and each pane's box for the street's glow
-  yield; const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if ((i & 32767) === 32767) yield; if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
+  yield; const glass = [], wr = new Map(); for (let i = 0; i < N; i++){ if ((i & 32767) === 32767) yield; if (id[i] < 0 || !out[i] || !S[id[i]].glass) continue; const w = S[id[i]].win ? WF[i] : 1; if (!w) continue; if (w === 1) glass.push(i); const x = i % CW, y = (i / CW) | 0, r = wr.get(id[i]);
     if (r){ r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } else wr.set(id[i], [x, y, x, y]); }
   const winRects = [...wr.values()].map(([x0, y0, x1, y1]) => [x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
   // the strips (as buildings: a tile-column wide, each sorted at its front-most footprint tile)
@@ -4762,7 +4792,7 @@ boundProps(MODELS, {box, cyl, cone, ell, rod, obox, hh, K});      /* (the yards'
 export const LONG_BUILD = longProps(MODELS, {box, cyl, cone, ell, rod, sph, hh, MAT, R5});
 /* a material from a colour of the guild's livery (R10b's banners, sim/livery.js guildCols): its five tones, made once */
 export function hexMat(hex){ const k = 'hx' + hex; if (!MAT[k]){ const [r, g, b] = hexRGB(hex); MAT[k] = {r: [1.18, 1, .82, .64, .46].map(f => [Math.min(255, r*f), Math.min(255, g*f), Math.min(255, b*f)])}; } return k; }
-export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, K, hexMat});
+export const RANGE_BUILD = rangeModels({box, cyl, cone, rod, polyOf, ell, obox, K, hexMat});
 export const NORTH_BUILD = northProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, obox, R5, hh, K});
 /* twice the art (15 Dec): every zone's new pieces, src/view/more/ */
 export const MORE_BUILD = moreProps(MODELS, MAT, {box, cyl, cone, ell, rod, sph, gable, pent, prismN, obox, wedge, gore, R5, hh, K, easeNext, easeLive});      /* (and the herders' felt and hide dwellings, view/buildart.js paintRound) */

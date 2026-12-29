@@ -15,7 +15,7 @@ export const COUNTRIES = {
 export const TRADE = {on: true};      // each trade its own model (iq-m5-403, M.shop's TR); off: the shared shop model, as before
 export const KINDS = ['house', 'inn', 'shop', 'temple', 'guildhall', 'greathall'];
 export const SZ = 28;      // a storey
-export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexMat} = P; const sph = (x, y, z, r, m, o) => ell(x, y, z, r/K, r/K, r, m, o); let X = {doors: [], chim: [], soot: []};
+export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, obox, K, hexMat} = P; const sph = (x, y, z, r, m, o) => ell(x, y, z, r/K, r/K, r, m, o); let X = {doors: [], chim: [], soot: [], framed: []};
   const flipXY = q => { const b = q.bb; q.bb = [b[1], b[0], b[2], b[4], b[3], b[5]];      /* (a solid mirrored across the diagonal x = y: its side street made its front) */
     if (q.k === 'poly') q.pl = q.pl.map(p => [p[1], p[0], p[2], p[3]]); else if (q.k === 'cone'){ const t = q.cx; q.cx = q.cy; q.cy = t; }
     else if (q.k === 'ell'){ q.c = [q.c[1], q.c[0], q.c[2]]; q.r = [q.r[1], q.r[0], q.r[2]]; } else if (q.k === 'rod'){ q.p = [q.p[1], q.p[0], q.p[2]]; q.a = [q.a[1], q.a[0], q.a[2]]; }
@@ -38,18 +38,49 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
   const pitch = (span, C) => Math.round(span*K*(C && /thatch$/.test(C.roof) ? 1.35 : 1.2));      // steep: about 50 degrees (thatch 53), low enough not to hide the street at zoom 1
   const hh = (a, b) => { let h = Math.imul(a + 7, 2654435761) ^ Math.imul(b + 3, 40503); h ^= h >>> 15; return ((h >>> 0) % 1000)/1000; };
   const nearDoor = (side, a0, a1) => X.doors.some(d => d.side === side && d.at > a0 - .45 && d.at < a1 + .45);      /* (a window never over a door) */
-  /* windows on the seen faces of a block: leaded panes with a sill and a lintel; the panes light at night (glass) */
-  const windows = (s, x0, y0, x1, y1, z, C, o = {}) => { const h = o.h || 9, gl = o.lit ? 'lampglass' : 'glass', st = o.step || .9, low = z < 20;
-    if (!o.noFront) for (let x = x0 + .4; x < x1 - .35; x += st){ if (low && nearDoor('A', x, x + .26)) continue; s.push(box(x, y1 - .01, z, x + .26, y1 + .02, z + h, gl, {noLine: true, glass: true}), box(x - .04, y1, z - 1, x + .3, y1 + .07, z, C.trim)); if (C.shutters) s.push(box(x - .14, y1, z, x - .02, y1 + .05, z + h, C.shutters, NL), box(x + .28, y1, z, x + .4, y1 + .05, z + h, C.shutters, NL)); if (low) s.push(box(x - .04, y1, z + h, x + .3, y1 + .06, z + h + 1.3, C.trim)); }      /* (a lintel over the ground floor's; above, the frame's rail is the lintel) */
-    if (!o.noSide) for (let y = y0 + .4; y < y1 - .35; y += st){ if (low && nearDoor('B', y, y + .26)) continue; s.push(box(x1 - .01, y, z, x1 + .02, y + .26, z + h, gl, {noLine: true, glass: true}), box(x1, y - .04, z - 1, x1 + .07, y + .3, z, C.trim)); if (C.shutters) s.push(box(x1, y - .14, z, x1 + .05, y - .02, z + h, C.shutters, NL), box(x1, y + .28, z, x1 + .05, y + .4, z + h, C.shutters, NL)); } };      /* (the Cinder Reach's iron shutters folded back either side, iq-m5-085's look) */
+  /* a house's own window habits, by its country, its means and its seed: how it is glazed (small leaded quarrels, a wooden
+     cross with a few panes, the soot town's iron bars, a poor house's oiled linen or bare bars), its frames, its shutters */
+  const SHUT = {heart: ['cgreen', 'oak', 'cred', 'wood', 'cblue'], coast: ['cblue', 'cgreen', 'cblue', 'cred'], north: ['oak', 'wood', 'cred'], fen: ['wood', 'cgreen', 'oak']};
+  const habits = C => { if (X.wh) return X.wh; const r = k => hh(X.sd % 9973 + k*131, k*17 + 3), L = X.land, poor = X.means < 0, home = !X.svc || X.svc === 'home', P = SHUT[L] || SHUT.heart;
+    const k = L === 'cinder' ? (poor ? 'bars' : 'iron') : poor ? (r(1) < .5 ? 'linen' : 'bars') : X.means > 0 || !home ? (r(2) < .7 ? 'lead' : 'cross') : r(3) < (L === 'north' || L === 'fen' ? .3 : .08) ? 'linen' : r(4) < .55 ? 'cross' : 'lead';
+    const f = L === 'cinder' ? 'trimstone' : poor ? (L === 'north' ? 'newwood' : 'oak') : X.means > 0 ? 'pale' : L === 'north' ? 'newwood' : L === 'coast' ? (r(5) < .5 ? 'cblue' : 'pale') : r(5) < .3 ? C.trim : 'oak';
+    return (X.wh = {k, f, sh: poor ? (r(6) < .5 ? 'wood' : 'grey') : P[Math.floor(r(7)*P.length)], has: r(8) < (poor ? .75 : L === 'north' ? .6 : home ? .55 : .35)}); };
+  /* one window in face side's wall (its plane p) from a0 to a1 along it, z0 to z1 up: set back in its frame, its panes, a
+     leaf standing open, a shutter back, drawn, ajar or hanging by one hinge, a curtain, a pot on the sill, each window its
+     own by its place (painted by view/propart.js winPix). The opening, what lights at night, is a0 to a1, z0 to z1 as it
+     was. The Guild Quarter's stay plain panes */
+  const light = (s, side, a0, a1, p, z0, z1, C, o = {}) => { const A = side === 'A', [q0, q1] = o.q || [-.01, .02], B = (u0, u1, g0, g1, c0, c1, m, e) => A ? box(u0, p + g0, c0, u1, p + g1, c1, m, e) : box(p + g0, u0, c0, p + g1, u1, c1, m, e);
+    if (X.land === 'quarter'){ s.push(B(a0, a1, q0, q1, z0, z1, o.lit ? 'lampglass' : 'glass', {noLine: true, glass: true})); return; }
+    const W = habits(C), id = Math.round(a0*37 + z0*5 + p*11) + (A ? 0 : 733), r = k => hh(id + k*61, X.sd % 9973 + k*7), framed = X.framed.some(q => q.side === side && Math.abs(q.p - p) < .1 && z0 > q.z0 - 2 && z0 < q.z1), h = z1 - z0, w = a1 - a0;
+    const sh = C.shutters || W.has && W.sh, out = sh && !framed && !o.bare, v = r(1), glazed = W.k !== 'linen' && W.k !== 'bars', e = {noLine: true};
+    /* a window close by on the same wall: no leaves between the two, they stand as one of two lights */
+    const by = X.lits.find(q => q.side === side && Math.abs(q.p - p) < .1 && Math.abs(q.z0 - z0) < 6 && Math.max(q.a0, a0) - Math.min(q.a1, a1) < .4), near = by ? (by.a0 < a0 ? 0 : 1) : -1, me = {side, p, z0, a0, a1, sh: []}; X.lits.push(me); if (by && by.sh[1 - near]) by.sh[1 - near].gone = true;
+    /* what it is doing: 1 or 2 a shutter drawn over one half, 3 over the lower half, 4 a leaf open, 5 a curtain, 0 shut */
+    const st = sh && v < (glazed ? .16 : .34) ? 1 + Math.floor(r(2)*2) : sh && v < (glazed ? .24 : .5) ? 3 : glazed && !o.bare && W.k !== 'iron' && v > .84 ? 4 : v > .66 && glazed ? 5 : 0, k1 = framed ? .05 : q1;
+    s.push(B(a0 - .065, a1 + .065, q0, k1, z0, z1 + 1, 'glass', {noLine: true, glass: true, win: {k: W.k, st, s: id*7 + X.sd % 997, f: W.f, sh: sh || 'wood', g: 1, a: W.k === 'lead' && X.means > 0 ? 1 : 0}}));
+    if (st === 4) s.push(B(a0 - .03, a0 - .005, k1, k1 + .2 + r(3)*.06, z0, z1, 'glass', {noLine: true, win: {k: 'leaf', s: id, f: W.f}}));
+    if (out){ const L = {noLine: true, win: {k: 'board'}}, sw = Math.min(.15, w*.55), t = .045, dir = (c, sn) => A ? [c, sn, 0] : [sn, c, 0], at = (u, q) => A ? [u, p + q] : [p + q, u], g = r(4);
+      for (const e1 of [0, 1]){ if (st === (e1 ? 1 : 2) || e1 === near) continue;      /* (the leaf drawn over the window is not on the wall too) */
+        const hinge = e1 ? a1 + .05 : a0 - .05, sg = e1 ? 1 : -1, bad = g < .1 && (r(5) < .5) === !!e1, ajar = !bad && g > .72 && (r(6) < .6) === !!e1;
+        if (g > .1 && g < .16 && (r(5) < .5) === !!e1) continue;      /* (one lost altogether) */
+        if (bad){ const c = Math.cos(.2), n = Math.sin(.2)*sg, [x, y] = at(hinge + sg*sw/2, t); s.push(obox([x, y, z0 + h/2 - 2], A ? [c, 0, -n] : [0, c, -n], A ? [0, 1, 0] : [1, 0, 0], A ? [n, 0, c] : [0, n, c], sw*K/2, .02*K, h/2, sh, L)); }      /* (hanging by its lower hinge) */
+        else if (ajar){ const c = .5, n = .866, [x, y] = at(hinge + sg*c*sw/2, .02 + n*sw/2); s.push(obox([x, y, z0 + h/2], dir(sg*c, n), dir(-n*sg, c), [0, 0, 1], sw*K/2, .012*K, h/2, sh, L)); }
+        else s.push(e1 ? B(hinge, hinge + sw, 0, t, z0, z1, sh, L) : B(hinge - sw, hinge, 0, t, z0, z1, sh, L)); me.sh[e1] = s[s.length - 1]; } }
+    if (o.pots && r(9) < .17 && X.means >= 0 && !X.cold && st !== 3 && st !== 4){ const m = (a0 + a1)/2, el = (u, q, z, a, b, c, mt, e2) => A ? ell(u, p + q, z, a, b, c, mt, e2) : ell(p + q, u, z, b, a, c, mt, e2), fl = ['apple', 'flowers', 'blossom', 'saffron'][Math.floor(r(10)*4)];
+      if (r(11) < .5) s.push(B(a0 - .04, a1 + .04, .05, .15, z0 - 2.5, z0 + .6, 'wood', e), el(m - .07, .1, z0 + 1.6, .1, .06, 1.7, 'leaf', {noLine: true, dots: [fl, .4]}), el(m + .08, .1, z0 + 1.4, .09, .06, 1.9, 'leaf', {noLine: true, dots: [fl, .3]}));
+      else { const u = r(12) < .5 ? a0 + .06 : a1 - .06; s.push(B(u - .05, u + .05, .01, .08, z0, z0 + 2, 'clay', e), el(u, .06, z0 + 3.2, .07, .05, 1.8, 'leaf', {noLine: true, dots: [fl, .3]})); } } };
+  /* windows on the seen faces of a block, each with a sill and a lintel; the panes light at night (glass) */
+  const windows = (s, x0, y0, x1, y1, z, C, o = {}) => { const h = o.h || 9, st = o.step || .9, low = z < 20, q = {lit: o.lit, pots: true};
+    if (!o.noFront) for (let x = x0 + .4; x < x1 - .35; x += st){ if (low && nearDoor('A', x, x + .26)) continue; light(s, 'A', x, x + .26, y1, z, z + h, C, q); s.push(box(x - .04, y1, z - 1, x + .3, y1 + .07, z, C.trim)); if (low) s.push(box(x - .04, y1, z + h, x + .3, y1 + .06, z + h + 1.3, C.trim)); }      /* (a lintel over the ground floor's; above, the frame's rail is the lintel) */
+    if (!o.noSide) for (let y = y0 + .4; y < y1 - .35; y += st){ if (low && nearDoor('B', y, y + .26)) continue; light(s, 'B', y, y + .26, x1, z, z + h, C, q); s.push(box(x1, y - .04, z - 1, x1 + .07, y + .3, z, C.trim)); } };
   /* a timber frame on the seen faces: posts, rails, a brace at each corner */
-  const frame = (s, x0, y0, x1, y1, z0, z1, C) => { const t = .05, nx = Math.max(2, Math.round((x1 - x0)/.75)), ny = Math.max(2, Math.round((y1 - y0)/.75));
+  const frame = (s, x0, y0, x1, y1, z0, z1, C) => { X.framed.push({side: 'A', p: y1, z0, z1}, {side: 'B', p: x1, z0, z1}); const t = .05, nx = Math.max(2, Math.round((x1 - x0)/.75)), ny = Math.max(2, Math.round((y1 - y0)/.75)), bw = X.land === 'quarter' ? .55 : .3;      /* (a brace never across a window) */
     for (let i = 0; i <= nx; i++){ const x = x0 + (x1 - x0)*i/nx; s.push(box(x - t, y1, z0, x + t, y1 + .04, z1, C.frame)); }
     for (let i = 0; i <= ny; i++){ const y = y0 + (y1 - y0)*i/ny; s.push(box(x1, y - t, z0, x1 + .04, y + t, z1, C.frame)); }
     for (const z of [z0, (z0 + z1)/2, z1 - 1.5]) s.push(box(x0, y1, z, x1, y1 + .045, z + 1.5, C.frame), box(x1, y0, z, x1 + .045, y1, z + 1.5, C.frame));
-    s.push(rod([x0 + .06, y1 + .03, z0 + 1], [x0 + .55, y1 + .03, (z0 + z1)/2], .7, C.frame), rod([x1 - .06, y1 + .03, z0 + 1], [x1 - .55, y1 + .03, (z0 + z1)/2], .7, C.frame)); };
+    s.push(rod([x0 + .06, y1 + .03, z0 + 1], [x0 + bw, y1 + .03, (z0 + z1)/2], .7, C.frame), rod([x1 - .06, y1 + .03, z0 + 1], [x1 - bw, y1 + .03, (z0 + z1)/2], .7, C.frame)); };
   const chimney = (s, x, y, z0, z1, C) => { z1 += Math.round(hh(Math.round(x*13), Math.round(y*7))*10) + 4; s.push(box(x, y, z0, x + .38, y + .38, z1, C.chim), box(x - .05, y - .05, z1, x + .43, y + .43, z1 + 2.5, C.trim), cyl(x + .12, y + .19, .07, z1 + 2.5, z1 + 7, 'tile'), cyl(x + .27, y + .19, .07, z1 + 2.5, z1 + 6, 'tile')); X.chim.push([x + .19, y + .19, z1 + 7, C.smoke || 0]); X.soot.push([x + .19, y + .19, C.grime || .9]); };      /* (stone stacks of their own heights, capped, two pots) */
-  const dormer = (s, x, y, z, C) => { s.push(box(x, y - .6, z - 6, x + .46, y + .36, z + 10, C.wall), box(x + .1, y + .35, z + 2, x + .36, y + .37, z + 8, 'glass', {noLine: true, glass: true})); roofOn(s, x - .06, y - .6, x + .52, y + .42, z + 10, z + 19, 'y', C, {noEnd: true}); };      /* (lit cheeks either side, its own little gabled roof and ridge) */
+  const dormer = (s, x, y, z, C) => { s.push(box(x, y - .6, z - 6, x + .46, y + .36, z + 10, C.wall)); light(s, 'A', x + .1, x + .36, y + .36, z + 2, z + 8, C, {q: [-.01, .01], bare: true}); roofOn(s, x - .06, y - .6, x + .52, y + .42, z + 10, z + 19, 'y', C, {noEnd: true}); };      /* (lit cheeks either side, its own little gabled roof and ridge) */
   const sign = (s, x, y, z, C) => s.push(rod([x, y, z], [x, y + .55, z], .8, 'iron'), box(x - .025, y + .24, z - 10, x + .025, y + .54, z - 1, C.sign), box(x - .035, y + .22, z - 10.5, x + .035, y + .56, z - 9.5, C.frame));
   /* the sim's doors (side A the front, B the east end), each under its lintel; w, h its size */
   const doors = (s, C, w, d, dw = .45, h = 22) => { for (const q of X.doors){ const a = q.at - dw/2;
@@ -89,7 +120,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     if (th) for (const v of [a - hw, a + hw]) s.push(rod(P(X0, v, z0 + 1.2), P(X1, v, z0 + 1.2), 1.8, C.roof));      /* (thatch's thick rounded eaves) */
     if (!o.h1 && !th && C.frame){ const ee = X1 + .03, zt = z1 - .5;      /* carved bargeboards and a finial on the gable seen (the east or the front) */
       s.push(rod(P(ee, a - hw, z0 + .5), P(ee, a, zt), .9, C.frame, NL), rod(P(ee, a, zt), P(ee, a + hw, z0 + .5), .9, C.frame, NL));
-      if (hw > .7){ const zw = z0 + rs*.28, [wx, wy] = ax === 'x' ? [ee - .02, a] : [a, ee - .02]; s.push(ax === 'x' ? box(wx, wy - .14, zw, wx + .03, wy + .14, zw + 9, 'glass', {noLine: true, glass: true}) : box(wx - .14, wy, zw, wx + .14, wy + .03, zw + 9, 'glass', {noLine: true, glass: true})); }      /* (a little window lights the loft in the gable) */
+      if (hw > .7){ light(s, ax === 'x' ? 'B' : 'A', a - .14, a + .14, ee, z0 + rs*.28, z0 + rs*.28 + 9, C, {q: [-.02, .01], bare: hw < 1}); }      /* (a little window lights the loft in the gable) */
       const [fx, fy] = ax === 'x' ? [ee, a] : [a, ee];
       if (C.dragon){ const lw = Math.min(.5, hw*.5), lz = zt + 9;      /* (the north's crossed bargeboards run on past the apex into carved dragon heads, snouts out) */
         for (const sg of [-1, 1]){ const hd = P(ee, a + sg*(lw + .06), lz + 2), [rx, ry] = ax === 'x' ? [.05, .16] : [.16, .05];      /* (a carved head: the neck, the head's swell, its snout out and the crest curling back) */
@@ -116,7 +147,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     if (o.street && ax === 'x' && n >= 2 && x1 - x0 >= 2.4 && !o.arch){ const k = Math.max(1, Math.floor((x1 - x0)/3.2));      /* to the street: a cross gable or dormers, each its own little roof */
       for (let i = 0; i < k; i++){ const cx = x0 + (x1 - x0)*(i + .5)/k;
         if (o.cross || !o.dorm && hh(Math.round(cx*11), n) < .5){ const cw = .85, cy0 = y1 - 1.5, ct = top + pitch(cw, C)*.5; s.push(box(cx - cw, cy0, zg, cx + cw, y1 + out, top, C.wall)); if (C.frame && C.wall !== C.base) frame(s, cx - cw, cy0, cx + cw, y1 + out, zg, top, C);
-          s.push(box(cx - .18, y1 + out - .01, top + 3, cx + .18, y1 + out + .02, top + 14, 'glass', {noLine: true, glass: true})); roofOn(s, cx - cw - .1, cy0, cx + cw + .1, y1 + out + .1, top, top + pitch(cw + .1, C), 'y', C); }
+          light(s, 'A', cx - .18, cx + .18, y1 + out, top + 3, top + 14, C); roofOn(s, cx - cw - .1, cy0, cx + cw + .1, y1 + out + .1, top, top + pitch(cw + .1, C), 'y', C); }
         else dormer(s, cx - .23, y1 - .55, top + 4, C); } }
     return {R, top, out}; };
   /* bays along the street: the frontage split into houses of their own widths, storeys and gables to the street */
@@ -319,7 +350,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     const R = h + pitch((ax === 'x' ? dd : ww)/2 + .2) + (v % 2)*6; s.push(gable(-.2, -.2, ww + .2, dd + .2, h - 5, R, ax, C.roof)); const fa = frontAt(w, .7); s.push(gable(fa - .5, dd - .2, fa + .5, dd + .3, h - 2, h + 7, 'y', C.roof));
     if (o === 'B' && w - ww > .2){ s.push(box(ww, .4, 0, w, dd - .4, 16, C.frame), pent(ww, .3, w, dd - .3, 20, 13, 'x', C.roof)); } chimney(s, ax === 'x' ? ww - .7 : .4, .3, h, R - 5, C);
     doors(s, C, ww, dd, .4, 18); return s; };
-  { const HM = homeModels({box, cyl, cone, rod, ell, K, SZ, NL, hh, X: () => X, range, roofOn, gable, pent, pitch, windows, frame, chimney, doors, tower, frontAt}); M.home = (C, o, w, d, v, st) => HM[o](C, w, d, v, st); }      /* (each home's own form, view/homeart.js) */
+  { const HM = homeModels({box, cyl, cone, rod, ell, K, SZ, NL, hh, X: () => X, range, roofOn, gable, pent, pitch, windows, light, frame, chimney, doors, tower, frontAt}); M.home = (C, o, w, d, v, st) => HM[o](C, w, d, v, st); }      /* (each home's own form, view/homeart.js) */
   /* the Guild Quarter (R10b, the main session, 1 Dec: "the Quarter's buildings too, through the same composer"), view only:
      the great hall as ranges (an aisled hall, its nave's ridge broken by louvres, a clerestory of tall traceried lights,
      buttresses, the porch its own range with a cross gable, lodging ranges either side, two towers by the porch rising
@@ -364,7 +395,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     else { const r = range(s, 0, 0, w, d, n, ax, C); if (w >= 4 && d >= 3){ const cg = Math.min(2.2, w*.35), cx = frontAt(w, w/2) > w/2 ? .3 : w - cg - .3; range(s, cx, d*.45, cx + cg, d, n, 'y', C); } chimney(s, .4, .4, r.top - 4, r.R + 4, C); }
     doors(s, C, w, d); return s; };
   /* the solids of a kind, a country and an option on a footprint w by d: x {doors [{side, at}], v (its own variety), st (storeys), roof (a material)} */
-  return (kind, land, o, w, d, x = {}) => { X = {doors: x.doors || [], chim: [], soot: [], d, land, own: !!(x.wall || x.roof), svc: x.svc, v: x.v || 0, tier: x.tier || 1, livery: x.livery || null}; const C = Object.assign({}, COUNTRIES[land] || COUNTRIES.heart);
+  return (kind, land, o, w, d, x = {}) => { X = {doors: x.doors || [], chim: [], soot: [], d, land, own: !!(x.wall || x.roof), svc: x.svc, v: x.v || 0, sd: x.sd ?? (x.v || 0)*131, means: x.means || 0, cold: !!x.winter, framed: [], lits: [], wh: null, tier: x.tier || 1, livery: x.livery || null}; const C = Object.assign({}, COUNTRIES[land] || COUNTRIES.heart);
     for (const k of ['wall', 'base', 'roof']) if (x[k]) C[k] = x[k];
     if (land === 'north' && (x.v || 0) % 3 === 0) C.roof = 'turf';
     if (land === 'cinder'){ for (const k of ['wall', 'base']) if (C[k] === 'basalt' || C[k] === 'stone') C[k] = 'cinderstone'; if (C.roof !== 'thatch') C.roof = 'cindertile'; }      /* (the soot town: its own blackened stone and near-black slate, whatever the plan's stone)*/      /* (a third of the north's roofs turf over birch bark) */
@@ -376,7 +407,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     const tp = kind === 'shop' && TRADE.on && !!TR[x.svc] && !X.doors.some(q => q.side === 'A') && X.doors.some(q => q.side === 'B');
     X.back = kind === 'shop' && !X.doors.length;
     if (tp){ X.doors = X.doors.map(q => Object.assign({}, q, {side: q.side === 'B' ? 'A' : 'B'})); X.d = w; }
-    const solids = tp ? M[kind](C, o, d, w, x.v || 0, x.st || 2).map(flipXY) : M[kind](C, o, w, d, x.v || 0, x.st || 2);
+    const solids = tp ? M[kind](C, o, d, w, x.v || 0, x.st || 2).map(flipXY) : M[kind](C, o, w, d, x.v || 0, x.st || 2); if (land !== 'quarter') for (let i = solids.length - 1; i >= 0; i--) if (solids[i].gone) solids.splice(i, 1);
     if (tp){ X.doors = x.doors || []; X.d = d; for (const q of [...X.chim, ...X.soot]){ const t = q[0]; q[0] = q[1]; q[1] = t; } if (X.furnAt) X.furnAt = [X.furnAt[1], X.furnAt[0], X.furnAt[2]]; }
     if (x.retier){ const zt = Math.min(Math.max(...solids.map(q => q.bb[5])) - 10, SZ*Math.max(1, x.st || 2) + 16);      /* (a new tier going on a standing building: scaffolding up its front, poles, ledgers and boards, iq-m5-198's stages) */
       for (let px = .3; px < w; px += 1.3) solids.push(rod([px, d + .12, 0], [px, d + .12, zt], .7, 'oak', NL));
@@ -384,6 +415,7 @@ export function rangeModels(P){ const {box, cyl, cone, rod, polyOf, ell, K, hexM
     const furn = X.furnAt ? [X.furnAt] : [];      /* (a hot trade's furnace mouth in its wall, x.furn {side, at}: a sooted brick arch round the glow, its point for the view's flicker) */
     if (x.furn){ const fr = X.fy && x.furn.side === 'A', side = fr ? 'B' : x.furn.side, at = fr ? X.fy/2 : x.furn.at, A = side === 'A', fy = d,      /* (a forge's front is its open bays under the lean-to: the mouth goes in its end wall) */ fb = (a0, a1, z0, z1, m, o, t = .09) => A ? box(a0, fy - .02, z0, a1, fy + t, z1, m, o) : box(w - .02, a0, z0, w + t, a1, z1, m, o);
       solids.push(fb(at - .62, at + .62, 0, 19, 'brick'), fb(at - .42, at + .42, 0, 14, 'ember', {noLine: true, noShadow: true, glass: true}, .13), fb(at - .7, at + .7, 19, 21, 'iron', NL)); furn.push(A ? [at, fy + .14, 7] : [w + .14, at, 7]); }
+    if (land !== 'quarter') for (const q of solids) if (q.glass && !q.win && (q.m === 'glass' || q.m === 'lampglass') && q.bb[5] - q.bb[2] > 5){ const W = habits(C); q.win = {k: W.k === 'iron' ? 'iron' : 'lead', st: 0, s: Math.round(q.bb[0]*37 + q.bb[1]*91 + q.bb[2]*5) + X.sd % 997, f: W.f, g: 0}; }      /* (the shop fronts, oriels, turret and hall lights: leaded too, never a flat sheet; a chandler's lanterns stay lanterns) */
     for (const q of solids){ const b = q.bb; if (Math.min(b[3] - b[0], b[4] - b[1]) < .2 || b[5] - b[2] < 3) q.noShadow = true; }      /* (panes, sills, posts and rails cast no sun shadow worth the test: the walls and roofs do) */
     return {w, h: d, solids, furn, chim: X.chim, soot: X.soot, noShadow: true, front: true, snowcap: !!(x.winter && x.winter.q >= 2)}; }; }      /* (its ground shadow is the building's own, view/buildart.js shadeOf) */
 /* which model a town building takes, by its kind and its place's country (the design's recommended options): a home in a

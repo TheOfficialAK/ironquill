@@ -17,7 +17,7 @@ export function homeForm(land, sp){ if (!HOMES.on) return null; const w = sp.w, 
   const fit = Object.keys(FORMS).filter(k => { const f = FORMS[k]; return f.who === who && f.land.includes(land) && w >= f.min[0] && d >= f.min[1] && (!f.max || w <= f.max[0] && d <= f.max[1]) && (!f.st || sp.storeys >= f.st[0] && sp.storeys <= f.st[1]) && (who || (f.deep ? d >= w - 1 : w >= d - 1)); });
   if (!who || !fit.length) fit.push(null);      /* (an ordinary home still the old house now and then) */
   return fit[(sp.seed >>> 5) % fit.length]; }
-export function homeModels(H){ const {box, cyl, cone, rod, ell, K, SZ, NL, hh, X, range, roofOn, gable, pent, pitch, windows, frame, chimney, doors, tower} = H, M = {};
+export function homeModels(H){ const {box, cyl, cone, rod, ell, K, SZ, NL, hh, X, range, roofOn, gable, pent, pitch, windows, light, frame, chimney, doors, tower} = H, M = {};
   /* the ground of a yard inside a home's footprint, its outer edge uneven (never a slab cut straight) */
   const yard = (s, x0, y0, x1, y1, m) => { const o = {noShadow: true, noLine: true}; s.push(box(x0, y0, 0, x1, y1, .8, m, o)); let k = 0; const v = X().v;
     for (let x = x0 + .2; x < x1; x += .45) s.push(cyl(x, y1 - .02, .14 + hh(k++, v)*.2, 0, .7, m, o));
@@ -93,7 +93,7 @@ export function homeModels(H){ const {box, cyl, cone, rod, ell, K, SZ, NL, hh, X
   /* a cruck cottage: low walls under a deep half-hipped roof, eyebrow lights in its eaves, a stack and a bread oven at its end */
   M.cruck = (C, w, d, v) => { const s = [], W = w - .45, h = 21, D = d - .1, ax = 'x'; yard(s, W - .1, 0, w, d, 'earth'); s.push(box(0, 0, 0, W, D, 5, C.base), box(0, 0, 5, W, D, h, C.wall)); if (C.frame) frame(s, 0, 0, W, D, 5, h, C); windows(s, 0, 0, W, D, 8, C, {h: 8, step: 1.15});
     const R = h + pitch(D/2 + .1, C)*(1 + (v % 3)*.07), z0 = h - 4; roofOn(s, -.12, -.12, W + .14, D + .16, z0, R, ax, C, {h0: .5, h1: .45}); const k = W >= 5 ? 2 : 1;
-    for (let i = 0; i < k; i++){ const x = W*(i + .5)/k + (v % 2 ? .25 : -.25); s.push(box(x - .34, D - 1, h - 2, x + .34, D - .14, h + 14, C.wall), box(x - .17, D - .15, h + 4, x + .17, D - .12, h + 12, 'glass', {noLine: true, glass: true})); roofOn(s, x - .48, D - 1.5, x + .48, D - .02, h + 12, h + 22, 'y', C, {noEnd: true}); }
+    for (let i = 0; i < k; i++){ const x = W*(i + .5)/k + (v % 2 ? .25 : -.25); s.push(box(x - .34, D - 1, h - 2, x + .34, D - .14, h + 14, C.wall)); light(s, 'A', x - .17, x + .17, D - .14, h + 4, h + 12, C, {bare: true}); roofOn(s, x - .48, D - 1.5, x + .48, D - .02, h + 12, h + 22, 'y', C, {noEnd: true}); }
     if (free('B', D*.3, D*.75)){ endStack(s, W, D*.45, R + 8, C); heap(s, W + .2, D*.45 + .62, .24, 14, 'clay'); } else chimney(s, .4, D/2 - .2, h, R + 6, C); doors(s, C, W, D, .45, 19); return s; };
   /* a hall house: two jettied end bays and the open hall between them set back under one long hipped roof, its tall window lit */
   M.wealden = (C, w, d, v) => { const s = [], h = 2*SZ - 4, D = d - .1, b0 = w*(.27 + (v % 3)*.03), b1 = w - w*(.29 - (v % 2)*.03), in0 = .34; s.push(box(0, 0, 0, w, D - in0, SZ - 6, C.base), box(0, 0, SZ - 6, w, D - in0, h, C.wall)); if (C.frame) frame(s, b0, 0, b1, D - in0, 7, h, C);
