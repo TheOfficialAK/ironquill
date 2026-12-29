@@ -8231,3 +8231,23 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **The climb:** renown and XP are an ordinary contract's (`payK`). Seed 4100, forty days with each order against none: see the ledger row.
 - **The reel:** `g.realm.night.last` {k, site, at, end, back, runs [{card, squad, name, siteName, grade, won, gold, purse, hurt, grave, finds, best}], met, mended, levels, room}.
 - **Checks:** `sim:orders for the night`, `data:orders for the night drawn`, the canary, the two taken-back checks. UI audit states `night-orders`, `night-one`, `night-on`.
+
+## Body language (28 Dec 2026, built on 457; the user: "i like 1, 8, 4, 3. 19, 20 21 to 24")
+
+- **What is seen:** whoever hears a joke laughs (head back, then doubled over), a grumpy one hardly; bad news bows the head, and somebody near puts a hand on a shoulder or, if close, holds them; a quarrel has arms flung up and folded; plain talk has a nod or a shake of the head now and then. Sat at table all but the standing ones are done sitting.
+- **By mood:** a hero low in spirits hangs their head on their own and as they walk; one in high spirits bounces on their toes.
+- **Coming home:** a close friend at their ease leaves what they were at, walks over and holds them (`hallmap.js welcome`), once a homecoming, never in hard rain or a raid.
+- **In a dungeon:** the party by its own talk, in lulls and stood still (`bodytalk.js inside`), and after a win, two stood close hold each other (`lairlife.js wonPose`).
+- **Arms free:** whoever hugs has their weapon slung behind them (`sl` in the pose) and their shield set down at the heel (`ob`), stood far enough apart (`HUG.side`) that both outlines are seen at the usual zoom.
+- **Sulking:** the back turned on whoever it was, the head down, the arms folded over the chest (`fold`, drawn in `rig.js` in the wearer's own sleeve and hand colours), a foot swung at a pebble now and then (`peb`); after cross words, and now and then in a low mood.
+- **What it touches:** the view alone. No stat, no bond, nothing in the save, no words; who is close is read from `sim/fellows.js` as the talk reads it. Two to four frames a pose, `lean` bending a figure at the hip row by row.
+- **Check:** `tools/police/bodytalk460.mjs` (each scene by name: `node tools/police/bodytalk460.mjs 100 supper`) and its canary.
+
+## Mishaps at the hall (28 Dec 2026, built on body language; the user's pick 20)
+- **Of a cause, never by a clock** (`view/mishaps.js`): one at a time, two or three in a day at most, likelier where he is looking; none in a raid, after a hall raid lost, on the wounded, the low, sleepers or Alastair's family.
+- **Burnt dinner:** a cook called off the pot (the mess, the tavern hearth) with a meal coming may find it has caught: smoke, a run back, a cloth flapped at it, the pot scraped; those at table in that room wait, then have bread and cheese carried round. The meal is late, never missed.
+- **Prank:** somebody with mischief in them fetches a pail out of doors on a mild dry day, a snowball where snow lies, or flour by a hearth, creeps up behind a friend at their ease and lets go; they laugh, sulk or give chase by who they are, then dry off by the fire.
+- **Lost bet:** a game of cards done, the poorer head for cards sweeps while the winner looks on, mug in hand. No gold changes hands.
+- **Talk:** the rest of that day it is what people talk about (`talklines/life12.js`, conditions `mis.*`, slots `{mis}`, `{misto}`).
+- **Hall only.** View only: no gold, stats, renown, pace or save.
+- **Check:** `tools/police/mishaps461.mjs` (one by name: `node tools/police/mishaps461.mjs prank`) and its canary.

@@ -1501,13 +1501,13 @@ function directPlaces(sv){ const G = guild, R = G.realm || {}, L = [], P = compa
   if ((R.raids || {}).live) L.push({k: 'hall', s: 100, go: hud.onWatchLive});
   else L.push({k: 'hall', s: 30 + (meal ? 8 : 0) - (night ? 14 : 0) + (P === 'hall' ? 5 : 0), go: () => hud.open({k: 'hallmap'})});
   const B = warLive(G); if (B) L.push({k: 'band', s: 96, go: () => watchWar(B.at, true)});
-  if (sv && !sv.result && hud.sceneLive) L.push({k: 'scene', s: 75, go: () => { hud.sceneBack = hud.scenePlace ? {k: 'town', place: hud.scenePlace} : {k: 'realm', co: true}; hud.modal = null; hud.watchScene = true; }});
+  if (sv && !sv.result && hud.sceneLive) L.push({k: 'scene', s: 75, go: () => { hud.sceneBack = hud.scenePlace ? {k: 'town', place: hud.scenePlace} : hud.onRoad() ? {k: 'road'} : {k: 'realm', co: true}; hud.modal = null; hud.watchScene = true; }});
   if (live()) L.push({k: 'co', s: run.inFight ? run.foes.some(f => f.alive && (f.kit || f.boss) && f.aware && f.hp < f.maxHp) ? 95 : 80 : nightPace(run) > 1 ? 14 : 42, go: () => hud.companyView()});
   else if (P && P !== 'hall'){ const T = towns.get(P), town = !!placeOf(P); if (!town || (T && T.ready)) L.push({k: 'co', s: town ? 34 + (happenNow(G, P).length ? 22 : 0) - (night ? 10 : 0) : 34, go: () => hud.companyView()}); }
-  else if (!P) L.push({k: 'co', s: 35, go: () => hud.companyView()});
+  else if (!P) L.push({k: 'co', s: !hud.onRoad() ? 35 : (R.trip.events || []).some(e => e.scene && !e.scene.fought && e.firedAt != null && G.clock >= e.firedAt && G.clock < e.firedAt + e.scene.time) ? 75 : 40, go: () => hud.companyView()});      // (on the road with them, view/roadwalk.js: whoever they meet there is a scene to be seen to its end)
   const H = hordePt(G); if (H) L.push({k: 'horde', s: 46, go: () => { hud.open({k: 'realm'}); realm.focus(H[0], H[1]); }, pt: H});
   return L; }
-const directKey = () => { const m = hud.modal; return hud.watchScene ? 'scene' : !m ? live() ? 'co' : null : m.k === 'hallmap' ? 'hall' : m.k === 'realm' ? m.co ? 'co' : null : ['town', 'camp', 'bivouac'].includes(m.k) ? 'co' : null; };
+const directKey = () => { const m = hud.modal; return hud.watchScene ? 'scene' : !m ? live() ? 'co' : null : m.k === 'hallmap' ? 'hall' : m.k === 'realm' ? m.co ? 'co' : null : ['town', 'camp', 'bivouac', 'road'].includes(m.k) ? 'co' : null; };
 function directTick(sv, dt){ const D = hud.direct; if (!D || hud.modal || hud.watchScene || !live()) view.aim = null; if (!D) return;
   if (START.on || FV.on || catchUp){ hud.setClean(false); return; }
   if (!dt || SV.on || hud.waits4 || hud.arriving || hud.war || forcedScene || raidAgain || hud.sceneFade || rideOn()) return;      // paused, or something is being watched already
@@ -1524,7 +1524,7 @@ function directTick(sv, dt){ const D = hud.direct; if (!D || hud.modal || hud.wa
   const M = md === 'hall' ? hall : curTown(); if (!M || !M.cam || !M.walkers) return;
   if (md === 'town'){ const q = happenNow(guild, M.place)[0], key = q && happenKey(q); if (key && M.stage.acts.has(key)){ if (D.ev !== key){ D.ev = key; pendingWatch = {key, place: M.place, n: 0}; D.shot = null; D.cap = {text: happenTitle(q), sub: placeOf(M.place).name, t: D.t}; } return; } D.ev = null; }
   const talk = new Set(((M.chatter || {}).live || []).flatMap(c => c.ids));
-  if (shotOver(D, talk.has((M.walkers.get(D.shot) || {}).id))){ const Z = Math.max(zoomT[md], DIRECT.zoom), P = [...M.walkers].filter(([, w]) => md === 'hall' || w.hero || talk.has(w.id)).map(([id, w]) => ({id, w, r: rate(w, {talking: talk.has(w.id), act: md === 'hall' ? (w.job || {}).act : w.pf ? w.pf.state === 'do' ? 'use' : null : null, moving: !!(w.path && w.path.length)})})), b = pickShot(D, P);
+  if (shotOver(D, talk.has((M.walkers.get(D.shot) || {}).id))){ const Z = Math.max(zoomT[md], DIRECT.zoom), P = [...M.walkers].filter(([, w]) => md === 'hall' || w.hero || talk.has(w.id)).map(([id, w]) => ({id, w, r: rate(w, {talking: talk.has(w.id) || !!(w.job || {}).mis, act: md === 'hall' ? (w.job || {}).act : w.pf ? w.pf.state === 'do' ? 'use' : null : null, moving: !!(w.path && w.path.length)})})), b = pickShot(D, P);
     if (b){ lean(md, Z);
       if (Math.hypot(b.w.x - M.cam[0], b.w.y - M.cam[1]) > DIRECT.far){ M.cam = [b.w.x, b.w.y]; hud.anim.mode = 0; }
       const n = b.w.name, doing = md === 'hall' ? hallDoing(b.w) : b.w.hero ? townDoing(M, b.w) : ''; if (n && !b.w.animal) D.cap = {text: n, sub: talk.has(b.w.id) ? null : doing, t: D.t}; } }

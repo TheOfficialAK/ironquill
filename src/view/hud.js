@@ -638,7 +638,7 @@ export class Hud {
     if (!this.clean && this.reserve && !this.note && this.worldOnly()){ const B = cornerButtons(this, g, W, H, this.reserve, !this.war && !this.watchCtl && !this.raidAgain); if (B) this.reserve.push(B); }      // HIDE and DIRECTOR, over what stands at the foot
   }
   /* a world view with nothing over it: where the two buttons stand, and what a clean screen may cover */
-  worldOnly(){ const m = this._modal; return !(m && !['realm', 'hallmap', 'town', 'camp', 'bivouac'].includes(m.k)) && !this.deciding && !this.choosing && !this.ask && !this.undo && !this.tipOpen && !this.cardOpen && !this.npc && !this.trophy && !this.resBox && !this.peek && !this.follow && !this.catchUp && !this.arriving; }
+  worldOnly(){ const m = this._modal; return !(m && !['realm', 'hallmap', 'town', 'camp', 'bivouac', 'road'].includes(m.k)) && !this.deciding && !this.choosing && !this.ask && !this.undo && !this.tipOpen && !this.cardOpen && !this.npc && !this.trophy && !this.resBox && !this.peek && !this.follow && !this.catchUp && !this.arriving; }
   setClean(on){ this.clean = !!on; if (on){ this.follow = this.followSquad = this.peek = this.npc = this.trophy = this.tipOpen = null; this._waitAt = 0; this.hintT = this.hinted ? 0 : DIRECT.hint; this.hinted = true; } else { this.direct = null; this.waits4 = false; } }
   setDirect(on){ this.setClean(on); this.direct = on ? newDirect() : null; }
   /* the clean screen: true when it was drawn. A few times a second the screen is laid out unseen, and while one of its cards
