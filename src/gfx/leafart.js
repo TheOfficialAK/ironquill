@@ -10,7 +10,7 @@ const hex = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), pars
 const LEAF = {oak: R('14221c 1b3021 274524 375c2a 4f7632 6f9240 97b155'), tree: R('12241f 183427 224c2b 316630 48813a 689d47 92ba5e'), tree2: R('15271c 1e3a22 2e5427 44702d 618c38 84a848 aec466'), birch: R('1f3120 2c4826 42652c 5d8234 7f9f40 a4ba54 cbd57a'),
   autumn: R('32161a 552020 7e2f20 a84624 cc682b e29040 f3bd62'), autumn2: R('33201a 583620 805322 aa7526 cc982f e3b94a f4da78'), willow: R('17271f 253c2c 3a5838 587a4a 7f9a5e a8b97a d0d8a2'), poplar: R('12251d 193525 254c2a 366532 4e7f3c 6f994a 98b466'),
   blossom: R('4a2a3c 6b3d55 945674 bd7694 dc9bb2 f1c0cf fce4ea'), wblossom: R('4c5058 6b717b 8f98a3 b4bdc6 d5dce1 ecf0f1 fdfdfb'),
-  larch: R('1b2c1c 284424 3c602b 577c33 789840 9db253 c3cb76'), yew: R('0c1a17 11251e 183426 23482d 325e36 497641 6a9050')};
+  larch: R('1b2c1c 284424 3c602b 577c33 789840 9db253 c3cb76'), yew: R('12241e 193327 234531 2f5839 426f42 5e8a50 84aa62')};
 /* bark from the shaded side to the lit one */
 const BARK = {oak: R('1e1616 35261f 503b2d 6f5540 8f7356'), tree: R('211a1b 3a2f2b 57483c 786553 998670'), dead: R('241f20 3e3633 5b504a 7b6e64 9d9084'), char: R('0b0a0c 161417 242125 38333a 575058'), birch: R('6f6a70 a39d9c cbc6bf e6e2da f8f5ee'), birchtwig: R('2b2226 403235 5a4844 756258 94826f'), deadtwig: R('2a1f1d 45332c 63493c 836551 a5876d'), yew: R('24130f 40221a 603527 834d38 a36b50')};
 const SNOW = R('6c83a8 93a9c6 bccde0 dde8f2 f6fafd'), LITTER = R('3a2a20 543a28 704e33');
