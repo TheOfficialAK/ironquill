@@ -10,7 +10,7 @@ import { DAY } from '../sim/hall.js';
 import { glow, META } from '../gfx/draw.js';
 import { rigDraw } from './rig.js';
 import { heroLayers } from './world.js';
-import { shaft, pathAt, SHAFT, folk, dab, smallOne, lowFloor, bigBoot } from './filmart.js';
+import { nearHand, dimWall, shaft, pathAt, SHAFT, folk, dab, smallOne, lowFloor, bigBoot } from './filmart.js';
 
 export const near = (a, x, y) => Math.hypot(a.x - x, a.y - y), up = run => run.heroes.filter(h => h.alive !== false && !h.downed && !h.asleep);
 const at = (run, x, y) => Math.floor(y)*run.d.W + Math.floor(x), seen = (run, x, y) => x >= 0 && y >= 0 && x < run.d.W && y < run.d.H && !!run.explored[at(run, x, y)];
@@ -73,19 +73,25 @@ addFilm({id: 'f2', keep: true,
     const MK = [[-46, 10], [62, -8], [-60, -30], [58, 30], [24, -46], [-20, 46]], POSE = ['kneel', 'look', 0, 'warm', 'stretch', 0], M0 = H.map((h, i) => F.mark(B, MK[i % 6][0], MK[i % 6][1], room));
     let k = 0; const L = F.light({x: B[0], y: B[1], z: 6, r: 92, c: col, a: 0}), rim = F.key(c, {dx: 0, dy: 0, z: 4, r: 40, c: col, a: 0});
     /* they are on their way; one of them stops. No cut: the camera finds why */
-    F.leave = 'flow'; F.hush(.45); F.cut(c, 8/3, [.42, .56]).hold(c, 2); const on = [B[0]*.35 + home[0]*.65, B[1]*.35 + home[1]*.65]; H.forEach((h, i) => { F.at(.2 + .35*i, () => F.walk(h, M0[i], 1.25, () => F.face(h, B))); });
+    F.leave = 'flow'; F.hush(.45); F.cut(c, 8/3, [.42, .56]).hold(c, 2); const on = [B[0]*.35 + home[0]*.65, B[1]*.35 + home[1]*.65]; H.forEach((h, i) => { F.at(.12*i, () => F.walk(h, M0[i], 1.4, () => F.face(h, B))); });
     F.walk(c, on, .7, () => F.face(c, B)); F.during(1.2, 5.4, u => { k = u; L.a = u; F.amb = 1 - .32*u; F.R.partyLight = 1 - .5*u; });
     F.at(2.2, () => { F.do(c, 'look'); F.sound('chirp', .35); F.pan(B, 2.6); }); F.at(3.6, () => F.walk(c, B, .5, () => { F.face(c, [B[0] + 1, B[1]]); F.do(c, 'look'); }));
-    /* close: the face turned up into it, long enough to read, then down on the floor as if at home */
-    F.at(6.4, () => { F.cut(c, 5, [.44, .56, 17]).push(16/3, 5, 'line'); F.ease(rim, 'a', 1, 1); F.sound('chirp', .3); }); F.at(8.4, () => F.do(c, 'stretch')); F.at(10.3, () => { F.do(c, 'sit'); });
-    F.at(11.6, () => { F.cut([B[0] - .2, B[1] - .1], 8/3, [.5, .55]); rim.a = .7; H.forEach((h, i) => { if (i) F.do(h, POSE[i % 6]); F.face(h, B); }); }); F.at(12, () => F.do(by, POSE[0])); F.at(12.6, () => F.say(by, 'Sit a while. There is no hurry now.', 2.8));
+    /* close: the face turned up into it; then a hand held out in it, to see whether it is really there; then down on the floor as if at home */
+    const Z = {}; F.at(1.4, () => { Z.hand = nearHand(run.seed); }); F.at(4.6, () => { Z.wall = dimWall(run.seed); });
+    F.at(6.4, () => { F.cut(c, 5, [.44, .56, 17]).push(16/3, 5, 'line'); F.ease(rim, 'a', 1, 1); F.sound('chirp', .3); }); F.at(8.1, () => F.do(c, 'stretch')); F.at(9, () => { F.cut(c, 5/2, [.5, .56]); F.hush(.12); }); F.at(11.7, () => { F.do(c, 'kneel'); F.hush(.45); });
+    F.at(12.9, () => { F.cut([B[0] - .2, B[1] - .1], 8/3, [.5, .55]); rim.a = .7; H.forEach((h, i) => { if (i) F.do(h, POSE[i % 6]); F.face(h, B); }); }); F.at(13.2, () => F.do(by, POSE[0])); F.at(13.7, () => F.say(by, 'Sit a while. There is no hurry now.', 2.8));
     /* and nobody moves: from far off, small, the one bright thing down here */
-    F.at(15.8, () => { F.cut(B, 4/3, [.5, .56, 0]); F.sound('chirp', .25); }); F.during(18.4, 20.2, u => { k = 1 - u; L.a = 1 - u; rim.a = .7*(1 - u); F.amb = .68 + .32*u; F.R.partyLight = .5 + .5*u; }); F.end(20.2);
-    F.R.overlay = (g, S, now, W, H2) => { if (k < .02) return; const [x, y] = S(B[0], B[1]), y0 = -6, n = 34;      /* the light falling: slats of it side by side, faint at the sides, leaning a little */
+    F.at(16.9, () => { F.cut(B, 2, [.5, .58, 0]).push(5/3, 3.4); F.sound('chirp', .25); }); F.during(18.9, 20.7, u => { k = 1 - u; L.a = 1 - u; rim.a = .7*(1 - u); F.amb = .8 + .2*u; F.R.partyLight = .7 + .3*u; }); F.at(12.9, () => { F.amb = .8; F.R.partyLight = .7; }); F.end(20.7);
+    F.R.overlay = (g, S, now, W, H2) => { if (F.t >= 9 && F.t < 12.9 && Z.hand){ held(g, W, H2, now, F.t - 9, Z, col); return; } if (k < .02) return; const [x, y] = S(B[0], B[1]), y0 = -6, n = 34;      /* the light falling: slats of it side by side, faint at the sides, leaning a little */
       g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgb(${col})`;
       for (let i = 0; i < n; i++){ const u = (i + .5)/n*2 - 1, a = k*.2*(1 - u*u)**1.5*(.8 + .2*Math.sin(now*.5 + i*.9)); if (a < .004) continue; const bx = x + u*21, tx = x + 46 + u*9, q = Math.sqrt(1 - u*u)*8; g.globalAlpha = a; g.beginPath(); g.moveTo(bx - .7, y + q*.6); g.lineTo(bx + .7, y + q*.6); g.lineTo(tx + .4, y0); g.lineTo(tx - .3, y0); g.closePath(); g.fill(); }
       const M = [[], [], []]; for (let i = 0; i < 16; i++){ const p = (now*(.018 + .02*frac(i, 's')) + frac(i)) % 1, h = p*(y - y0)*.8, u = frac(i, 'u')*2 - 1; M[Math.min(2, Math.sin(p*Math.PI)*(1 - Math.abs(u)*.7)*3 | 0)].push([x + u*(19 - 9*p) + 46*h/(y - y0) + Math.sin(now*.6 + i)*2, y - h]); }
       M.forEach((L, i) => { g.globalAlpha = k*(.1 + .2*i); specks(g, L); }); g.restore(); }; }});
+/* the hand in the light, and what drifts there settling in it */
+function held(g, W, H, now, t, Z, col){ const x = W/2 - 2, y = Math.round(H*.6), u = smooth(0, 1.5, t), hx = x - 70*(1 - u) + Math.sin(now*1.1), hy = y + 44*(1 - u) + Math.sin(now*1.7)*.8, o = t < 1.5 ? 0 : t < 1.75 ? 1 : 2; g.fillStyle = '#07080c'; g.fillRect(-2, -2, W + 4, H + 4); if (Z.wall){ g.globalAlpha = .5; const wh = Z.wall.height; for (let Y = y - 120 - wh*2; Y < H; Y += wh) if (Y > -wh) g.drawImage(Z.wall, Math.round(W/2 - 105), Y); g.globalAlpha = 1; }
+  const beam = a => { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgb(${col})`; for (let i = 0; i < 40; i++){ const v = (i + .5)/20 - 1, b = a*(1 - v*v)**1.4*(.75 + .25*Math.sin(now*.5 + i*.8)); g.globalAlpha = b; g.beginPath(); g.moveTo(x + v*44 - 1.2, H + 2); g.lineTo(x + v*44 + 1.2, H + 2); g.lineTo(x + 62 + v*34 + 1, -2); g.lineTo(x + 62 + v*34 - 1, -2); g.closePath(); g.fill(); } g.restore(); }; beam(.11); Z.hand(g, hx, hy, o); beam(.13); glow(g, x + 8, y - 8, 70, col, .3*u);
+  for (let i = 0; i < 46; i++){ const p = (now*(.03 + .04*frac(i, 's')) + frac(i, 'p')) % 1, v = frac(i, 'u')*2 - 1, Y = p*H, X = x + 62*(1 - Y/H) + v*42 + Math.sin(now*.8 + i)*4, n = frac(i, 'n') > .8 ? 2 : 1; if (Y > hy - 4 && Math.abs(X - hx) < 40) continue; g.globalAlpha = (1 - Math.abs(v)*.7)*Math.min(1, p*5, (1 - p)*5)*.9; dab(g, '#fffaf0', X, Y, n, n); }
+  for (let i = 0; i < 7; i++){ const q = (t - 1.8 - i*.24)/.9; if (q < 0) continue; const e = 1 - (1 - Math.min(1, q))**2, X = hx - 10 + i*5.2 + 5*Math.sin(i*2.4) + 14*(1 - e)*Math.sin(i + t*2), Y = hy - 5 + 4*Math.sin(i*3.1) - 60*(1 - e); g.globalAlpha = Math.min(1, q*3); dab(g, '#fffaf0', X, Y, 2, 1); glow(g, X + 1, Y, 4, col, .35); } g.globalAlpha = 1; }
 /* where it falls: open floor two or three steps from them, nothing on it */
 function spotOf(run, c){ const d = run.d, r = d.roomOf[at(run, c.x, c.y)], q = d.rooms[r]; if (!q) return null; let best = null, b = 9;
   for (let y = Math.floor(c.y) - 3; y <= c.y + 3; y++) for (let x = Math.floor(c.x) - 3; x <= c.x + 3; x++){ const X = x + .5, Y = y + .5, l = near(c, X, Y); if (l < 1.7 || l > 3.2 || d.roomOf[y*d.W + x] !== r || !seen(run, X, Y) || !passable(d, x, y) || run.heroes.some(h => near(h, X, Y) < 1.6) || !los(d, c.x, c.y, X, Y)) continue;
