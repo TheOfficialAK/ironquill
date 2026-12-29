@@ -1170,7 +1170,7 @@ export class WorldView {
     const LKO = this.lookStep(run, W, H);      /* a dungeon looked round by a drag, gliding back to the party once let go (iq-m5-338c) */
     const LITDBG = globalThis.__IQ_LIT;      // tools (tools/unitlight113.cjs): skip, a person left out; nounits, everyone; nomul, the light's multiply; nounit, people lit as before iq-m5-113; nopost, nothing drawn after the light; nobars, no health bars over heads; nofade, nothing in front of a person drawn faint (iq-m5-129: so the check finds the body's own pixels, not the bars or what is seen through)
     const SK = run.inFight ? shakeNow(now) : [0, 0], ox = Math.round(W/2 - this.cam[0] + LKO[0]) + SK[0], oy = Math.round(H*.47 - this.cam[1] + LKO[1]) + SK[1]; this.ox = ox; this.oy = oy;      // (the small shake moves the world only, view/stature.js)      // (tools: the screen's offset, tools/weathershots94.cjs)
-    const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy]; };
+    let deckUp = null; const S = (x, y) => { const [a, b] = this.iso(x, y); return [a + ox, b + oy - (deckUp ? deckUp(x, y) : 0)]; };      /* (deckUp: what is drawn over people lies on the deck under them, never on the water below it) */
     // the still frame (iq-m5-401, view/stillframe.js): the scene under the light recorded, and painted again only where it changed while the camera stands;
     // the guild hall only: a dungeon's camera follows the party (it barely stands) and the Unending's camp keeps too much moving, so both draw as before (measured 11 Dec)
     const gReal = g, AUW = globalThis.__IQ_AUDIT, WHOLE = !!(run.guildN >= STILL.crowd && g.__gpu); if (WHOLE) stillDrop(this);      // (a big guild's hall and grounds: STILL.crowd)
@@ -2065,6 +2065,7 @@ export class WorldView {
       if (personAfter(dc.c + dc.r + 1.02, fx, fy - 4)) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame
       spr(g, 'flame' + (Math.floor(now*(6 + (dc.c % 4)) + dc.c) & 1), fx + lean + (f > 1.08 ? 1 : f < .93 ? -1 : 0), fy - (f > 1.04 ? 1 : 0)); glow(g, fx, fy - 3, 9*f, '255,170,80', .5*f); this.ember(fx, fy - 5, .5); }
+    deckUp = run.deckAt || null;
     for (const dr of run.drops) if (!dr.taken && FLOOR_RAR[dr.rar]){ const [x, y] = S(dr.x, dr.y); drawBeam(g, dr, x, y, now); }      // a beam by rarity from rare up (view/floorloot.js, iq-m5-158)
     for (const f of this.fx) if (f.k === 'pickup' && CALL[f.it.rar] && f.lie > 0 && !f.called){ f.called = true; (this.calls = this.calls || []).push({it: f.it, x: f.x, y: f.y, t0: now}); }      // a fine piece found in a chest or a search: its call too
     if (this.calls){ this.calls = this.calls.filter(c => now - c.t0 < CALL_T && now >= c.t0); for (const c of this.calls){ const [x, y] = S(c.x, c.y); this.labels.push({kind: 'call', x, y, it: c.it, age: now - c.t0}); } }
