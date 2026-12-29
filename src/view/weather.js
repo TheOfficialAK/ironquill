@@ -11,6 +11,7 @@
    over. Crisp pixels, no blur. Cosmetic only: nothing here touches the simulation (its effects live in run.js). */
 import { drawMist } from './mist.js';
 import { waitAlpha, WAIT } from './waitfoes.js';      // a waiting foe the party does not see leaves no ripple (iq-m5-281)
+import { layStill } from './films.js';
 import { floodedRooms } from '../sim/run.js';
 import { tideRooms } from '../sim/northspecial.js';
 import { asMix, easeMix, flashAt, drawFlash } from './wxmix.js';
@@ -78,6 +79,9 @@ function fieldAt(M, run, X, Y){
   const v00 = val(i0, j0), v10 = val(i0 + 1, j0), v01 = val(i0, j0 + 1), v11 = val(i0 + 1, j0 + 1);
   const b = (v00 + (v10 - v00)*fx) + ((v01 + (v11 - v01)*fx) - (v00 + (v10 - v00)*fx))*fy, sd = (run.seed >>> 0) ^ 0x2c7b;
   return b - .5 + FLOOD.amp*(.55*vnoise(X, Y, 1.4, sd) + .45*vnoise(X, Y, .45, sd + 1)); }
+/* an ordinary flooded room, as films.js asks of a filling one: ankle water that lies still, so the lamps break up in it the same way (null: no such room) */
+export function floodFrame(run, now){ if (run.flm || !run.d) return null; const tide = tideRooms(run); if (!tide && kindOf(run.weather) !== 'flood') return null; const F = tide ? tide.set : floodedRooms(run); if (!F) return null; const M = floodOf(run, F);
+  return {on: true, run, now, M: {W: run.d.W}, px: () => 1, stir: () => .12, depth: (x, y) => wetAt(M, run, x, y) ? .22 : 0}; }
 /* is a body standing at (x, y) in the water */
 export const wetAt = (M, run, x, y) => fieldAt(M, run, x, y) > 0;
 /* a cell's water, kept: FULL, null (dry), or {polys, lines, mid}: the pieces under water as screen offsets from the cell's
@@ -113,10 +117,12 @@ export function drawGroundWeather(g, run, cells, now, isFloor, S){
   if (k === 'flood'){
     const F = tide ? tide.set : floodedRooms(run); if (!F) return;
     const M = floodOf(run, F), lap = .3 + .08*Math.sin(now*1.1);
-    g.fillStyle = 'rgba(38,70,96,.55)';
-    for (const [c, r, x, y] of cells){ if (!isFloor(c, r)) continue; const sh = shoreOf(M, run, c, r); if (!sh) continue;
-      if (sh === FULL){ dia(x, y); g.fill(); continue; }
+    const full = [];
+    g.fillStyle = 'rgba(30,62,84,.66)';
+    for (const q of cells){ const [c, r, x, y] = q; if (!isFloor(c, r)) continue; const sh = shoreOf(M, run, c, r); if (!sh) continue;
+      if (sh === FULL){ dia(x, y); g.fill(); full.push(q); continue; }
       for (const P of sh.polys){ g.beginPath(); g.moveTo(x + P[0], y + P[1]); for (let i = 2; i < P.length; i += 2) g.lineTo(x + P[i], y + P[i + 1]); g.closePath(); g.fill(); } }
+    if (!run.flm) layStill(g, full, .75);      /* (light caught in thin crooked lines on the still water: view/films.js) */
     // the ragged waterline: the damp stone just past it, then light lapping on it, one stroke each for the floor in view
     for (const [w, col] of [[3, 'rgba(18,26,36,.22)'], [1, `rgba(168,206,232,${lap.toFixed(2)})`]]){ g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let any = false;
       for (const [c, r, x, y] of cells){ const sh = M.shape.get(r*run.d.W + c); if (!sh || sh === FULL || !isFloor(c, r)) continue;

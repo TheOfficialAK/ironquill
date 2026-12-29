@@ -33,7 +33,7 @@ export const SPEECH = {near: 7, rise: 30, stagger: .2, fade: .15, lifts: [0, 4, 
 export function speechSpots(tw){ const K = speechSpots.kept || (speechSpots.kept = new Map()); if (K.has(tw)) return K.get(tw); if (K.size > 200) K.clear(); const out = [], r = Math.max(0, tw - 12), dir = off => Math.abs(off + tw/2) <= 4 ? 0 : off + tw/2 < 0 ? -1 : 1;
   for (const lift of SPEECH.lifts) for (const q of SPEECH.sides){ const off = Math.round(-6 - r*q); out.push({off, lift, dir: dir(off), cost: lift*1.2 + Math.abs(q - .5)*r*.6}); }
   out.sort((a, b) => a.cost - b.cost); K.set(tw, out); return out; }      // (kept by width: the same few widths come every frame)
-import { drawWeather, drawGroundWeather, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
+import { drawWeather, drawGroundWeather, floodFrame, drawSky, drawWetGround, skyIndoor, ashAir } from './weather.js';
 import { drawRelic } from './relicart.js';
 import { drawLoad, drawDrop, drawTrophyDoor, drawHeadStand, drawGapPlate, drawSpoils } from './raidload.js';      // what raiders carry out of the hall, and the trophy hall's door (iq-m5-403)
 import { drawUnseen } from './unseen.js';      // the floor out of the party's sight, softly dimmer (iq-m5-424)
@@ -2079,8 +2079,8 @@ export class WorldView {
       candleFlame(g, sx, sy, ww, now, sx + F.seed); glow(g, tx, sy - 2, 5, '255,190,90', .55); }
     if (camp){ const [x, y] = S(camp.x, camp.y), f = fire(camp.x + camp.y, 1.3); glow(g, x, y - 6, 18*f, '255,150,60', .4*f); this.ember(x, y - 8, 2); }
     drawCampGlow(run, S, g, now, (x, y, n) => this.ember(x, y, n));
-    if (FILM && FILM.on){ const L = []; let i = 0; for (const dc of d.deco){ i++; if (dc.type !== 'itorch' || !dc.shown || dc.off) continue; const X = dc.c + (dc.face === 'L' ? .5 : 1.2), Y = dc.r + (dc.face === 'L' ? 1.2 : .5), [x, y] = S(X, Y); L.push([X, Y, x, y, fire(dc.c*2.3 + dc.r*5.1)*.9, i]); }
-      for (const p of d.props) if (p.light && p.light !== 'day' && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); L.push([p.x, p.y, x, y + 5, fire(p.x*1.7 + p.y*3.3)*(p.light === 'candle' ? .5 : 1), 100 + i++]); } drawFilmGlow(g, FILM, S, L, coveredAfter); }      /* (what still burns, broken up in the water: view/films.js) */
+    const POOLED = FILM && FILM.on ? FILM : floodFrame(run, now); if (POOLED){ const L = []; let i = 0; for (const dc of d.deco){ i++; if (dc.type !== 'itorch' || !dc.shown || dc.off) continue; const X = dc.c + (dc.face === 'L' ? .5 : 1.2), Y = dc.r + (dc.face === 'L' ? 1.2 : .5), [x, y] = S(X, Y); L.push([X, Y, x, y, fire(dc.c*2.3 + dc.r*5.1)*.9, i]); }
+      for (const p of d.props) if (p.light && p.light !== 'day' && !p.off && exp[Math.floor(p.y)*d.W + Math.floor(p.x)]){ const [x, y] = S(p.x, p.y); L.push([p.x, p.y, x, y + 5, fire(p.x*1.7 + p.y*3.3)*(p.light === 'candle' ? .5 : 1), 100 + i++]); } drawFilmGlow(g, POOLED, S, L, coveredAfter); }      /* (what still burns, broken up in the water: view/films.js) */
     for (const dc of d.deco) if (dc.type === 'itorch' && dc.shown && !dc.off){ const [x, y] = S(dc.c, dc.r), [fx, fy] = torchCup(dc, x, y);
       if (personAfter(dc.c + dc.r + 1.02, fx, fy - 4)) continue;      /* (a wall torch's flame behind someone standing in front of it stays hidden, 13 Nov) */
       const f = fire(dc.c*2.3 + dc.r*5.1), lean = run.weather && /^(draft|wind)$/.test(run.weather.k) ? -1 - (Math.sin(now*2.6 + dc.c) > .3 ? 1 : 0) : 0;      // a draft bends the flame

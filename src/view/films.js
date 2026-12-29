@@ -55,6 +55,8 @@ function sheetStep(hue){ const N = WET.per, n = N*N, key = hue.join(); if (!SHEE
     const w = (wave(x, y, 6, 6, .7, 1) + wave(x, y, 8, 5, 2.1, 1)*.7 + wave(x, y, 4, 7, 3.3, 1)*.7 + wave(x, y, 11, 12, 1.2, 1)*.4)/2.8, sw = (wave(x0, y0, 1, 1, .4, 1) + wave(x0, y0, 2, -1, 2.9, 1) + wave(x0, y0, -1, 3, 1.1, 1)*.7)/2.7, o = (j*n*32 + c*32 + i)*4;
     if (w > .62 - sw*.35 && sw > -.1){ P[o] = +L[0]; P[o + 1] = +L[1]; P[o + 2] = +L[2]; P[o + 3] = w > .8 && sw > .3 ? 120 : 34 + Math.max(0, sw)*50; } else if (w < -.5){ P[o] = +D[0]; P[o + 1] = +D[1]; P[o + 2] = +D[2]; P[o + 3] = w < -.68 ? 92 : 50; } }
   g.putImageData(I, 0, f*16); }
+/* the same still light laid over an ordinary flooded room (view/weather.js); not while the place itself is filling, which has the sheet in its own colour */
+export function layStill(g, cells, a){ sheetStep(HUE.rain); if (SHEET.row < WET.frames) return; const a0 = g.globalAlpha; g.globalAlpha = a0*a; for (const q of cells) sheetAt(g, q[0], q[1], q[2], q[3]); g.globalAlpha = a0; }
 const sheetAt = (g, c, r, x, y) => { const N = WET.per; g.drawImage(SHEET.cv, (((c % N) + N) % N + N*(((r % N) + N) % N))*32, 0, 32, 16, x - 16, y, 32, 16); };
 
 /* this frame's water, or null: its level and what the pieces and the people ask of it */
@@ -138,7 +140,7 @@ export function drawFilmGround(g, W0, cells, isFloor){
 /* over the dark, once the light is laid: each lamp still burning by the water broken up in it, and the glints round it */
 export function drawFilmGlow(g, W0, S, lamps, hid){ if (!W0.on) return; const {now} = W0; g.save(); g.globalCompositeOperation = 'lighter';
   for (const [X, Y, x, y, k, id] of lamps){ const dp = W0.depth(X, Y); if (dp < .1) continue; const a = Math.min(1, dp*3)*k, q = W0.stir(X, Y); for (let i = 0; i < 14; i++){ const w = Math.sin(i*1.9 + id + now*.16)*(1 - q) + Math.sin(now*(2.1 + (i % 3)*.5) + i*1.9 + id)*q, Yi = y + 4 + i*3 - W0.px(X, Y); if (!walkish(W0.run.d.tiles[Math.floor(Y + (i + 1.4)*.19)*W0.M.W + Math.floor(X + (i + 1.4)*.19)])) break; if (hid(X + Y + .3, x, Yi)) continue; const n = 8 - i*.42 + w*2.2; dot(ink(EMBER[Math.min(8, i)], a*(.6 - i*.038)*(.7 + .3*w)), Math.round(x - n/2 + Math.sin(i*1.3 + id + now*1.3*q)*(1 + i*.35)), Math.round(Yi), Math.max(1, Math.round(n)), 1); }
-    for (let i = 0; i < 7; i++){ const U = X + (h01(i, 3, id) - .5)*4.4, V = Y + (h01(5, i, id + 3) - .5)*4.4, dq = W0.depth(U, V); if (dq < .1 || !walkish(W0.run.d.tiles[Math.floor(V)*W0.M.W + Math.floor(U)])) continue; const [sx, sy] = S(U, V); dot(ink('255,216,160', .26 + .14*Math.sin(now*.21 + i*2 + id)), Math.round(sx), Math.round(sy - dq*WET.px), 2 + (i & 1)*2, 1); } }
+    for (let i = 0; i < 7; i++){ const U = X + (h01(i, 3, id) - .5)*4.4, V = Y + (h01(5, i, id + 3) - .5)*4.4, dq = W0.depth(U, V); if (dq < .1 || !walkish(W0.run.d.tiles[Math.floor(V)*W0.M.W + Math.floor(U)])) continue; const [sx, sy] = S(U, V); dot(ink('255,216,160', .26 + .14*Math.sin(now*.21 + i*2 + id)), Math.round(sx), Math.round(sy - W0.px(U, V)), 2 + (i & 1)*2, 1); } }
   dots(g); g.restore(); }
 
 /* the water up one stretch of wall, painted once for each pixel it climbs: the wet stone above it, the water's own colour, its
