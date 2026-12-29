@@ -47,4 +47,4 @@ export function whiteAt(u, v){ const w = 5.7 + (u < 30 ? (30 - u)*.12 : 0) - Mat
 export const DEEPS = .62;
 export function waterAt(u, v){ const h = hillAt(u, v); if (h.P) return h.P.wet ? Math.min(-h.f - .12, (h.z - slopeAt(u, v))/5.7) : 0; for (const B of FOOTPOOLS){ const e = edgeOf(B, u, v); if (e < 0) return -e; } return 0; }
 /* the warm beck that runs out of the foot pool and down the moor: its middle and half its width */
-export const beckAt = u => [-1.9 - .3*(u - 43) + .5*Math.sin((u - 43)*.8), Math.min(.27 + .012*(u - 43) + .05*Math.sin(u*2.1), .5*(54 - u)/4)];
+export const beckAt = u => [-1.9 - .3*(u - 43) + .5*Math.sin((u - 43)*.8), Math.min(.27 + .018*(u - 43) + .05*Math.sin(u*2.1), .5*(56 - u)/4)];

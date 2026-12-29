@@ -1,4 +1,5 @@
 /* The live isometric view of a run. Reads the simulation, never changes it. */
+import { rimmed } from '../gfx/bigtext.js';
 import { drawMis, misParts, MIS_LIFE } from './mishaps.js';
 import { gmark, SHED, COUNT } from './frameguard.js';      // the frame guard's layers and what it sheds (iq-m5-405)
 import { phoenixFx } from './phoenixfx.js';      // the Phoenix Ember (iq-m5-353)
@@ -217,7 +218,7 @@ function mirrorEyes(g, RG, bx, by, sc, fc, now){ const hy = Math.round(by - 21*s
 export function heroLayers(h){
   if (h.layers) return h.layers;                                              // an animal, or anything else drawn from its own sprite
   if (h.emeritus) return emLayers(h, gearLayers);      // Alastair: his kit, Truehold drawn where it rests, never in his hand at home (iq-m5-321)
-  if (h.soaking) return undressed(h, gearLayers(h));      /* in a hot pool: in the shirt, armour and arms left on the bank (view/whitehill.js) */
+  if (h.soaking) return bathing(h);      /* in a hot pool: in a linen shift, armour and arms left on the bank (view/whitehill.js) */
   const L = h.raidKit ? raidLayers(h) : gearLayers(h);
   if (!h.armsOff) return L;      /* (a Quarter's guard with a halberd on the shoulder holds no blade or shield too: 11 Dec, the user, view/hallmap.js drawGuardKit) */
   if (h._aoOf !== L){ h._aoOf = L; h._ao = Array.from(L).filter(l => !/^h[wo]_/.test(l)); } return h._ao;
@@ -578,6 +579,10 @@ const SLEEPWEAR = new WeakMap();
 function undressed(e, layers){ if (!e.gear || e.layers) return layers; let L = SLEEPWEAR.get(e); if (!L){ const A = gearLayers(Object.assign({}, e, {gear: {}, sub: null, _lk: null, _layers: null}));
     L = A.filter(n => !/^(h[cow]|hpelt)_/.test(n)); L.build = A.build; L.brute = false; SLEEPWEAR.set(e, L); } return L; }
 
+/* what is worn into a hot pool: everyone the same undyed linen shift, their own head and hair over it */
+const BATHWEAR = new WeakMap();
+function bathing(e){ let L = BATHWEAR.get(e); if (!L){ const U = undressed(e, gearLayers(e)); L = U.map(n => /^hb_/.test(n) ? 'hb_cleric_unc' : n); L.build = U.build; L.brute = false; BATHWEAR.set(e, L); } return L; }
+
 /* asleep in a bed (iq-m5-285, the user: "they are clipping into it and not really 'in the bed'"): the bed a person lies in,
    or null. The figure is drawn along it from the pillow to the foot whatever cell the sleeper's own body stands on, and
    in the order bed, sleeper, blanket (sleeper below) */
@@ -881,7 +886,7 @@ export class WorldView {
         if (shut(x0, y0, tw, th)) continue;
         const cov = !l.keep && (under(x0, y0, tw, th, 1) || fl.some(q => on(x0, y0, tw, th, q)) || shownN.some(q => on(x0, y0, tw, th, q))), al = (l.alpha == null ? 1 : l.alpha)*this.coverA('n:' + (l.who || l.id || l.text), cov), seen = !cov && al > .3;
         if (seen){ rec('name tag', x0, y0, tw, th, l.text); tbox('name tag', x0, y0, tw, th, l.text); shownN.push({x: x0, y: y0, w: tw, h: th}); }      /* (a speaker's tag faded out: the bubble may cover where it was) */
-        if (seen) keep.push({x: x0, y: y0, w: tw, h: th}); if (l.out && al > .02) this.softTag(g, l, x0 + tw/2, y0 + 1, al); else { if (al < 1) g.globalAlpha = al; if (al > .02) T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); } if (al > .02 && l.bar) tagBar(g, l.bar, x0 + tw/2, y0 + 9, k); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
+        if (seen) keep.push({x: x0, y: y0, w: tw, h: th}); if (l.out && al > .02) this.softTag(g, l, x0 + tw/2, y0 + 1, al); else { if (al < 1) g.globalAlpha = al; if (al > .02){ if (this.pale) rimmed(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', {rim: '#1a0e08'}); else T(g, l.text, x0 + tw/2, y0 + 1, l.col, 'center', '#1a0e08'); } }      /* (pale: names over white stone keep a dark edge all round, the Whitecrown Pools) */ if (al > .02 && l.bar) tagBar(g, l.bar, x0 + tw/2, y0 + 9, k); g.globalAlpha = 1; if (l.who) (this.tagHits = this.tagHits || []).push({id: 'hero:' + l.who, x: x0, y: y0, w: tw, h: th}); } }
     // the marks over heads (iq-m5-111): a gold ! or a silver ? in a small plate; tapped, the keeper's card (hud.openTalk)
     for (const l of this.labels) if (l.kind === 'mark'){ const mx = Math.round(l.x*k), my = Math.round(l.y*k) - 14; if ((this.minLabelY && my < this.minLabelY) || (this.maxLabelY && my + 11 > this.maxLabelY)) continue;
       if (shut(mx - 5, my - 1, 11, 13)) continue; rec('mark', mx - 5, my - 1, 11, 13, l.mark);

@@ -35,7 +35,7 @@ const LOAM = ramp(['#2f231b', '#3d2d21', '#4d3929', '#5f4833']), NEEDLE = ramp([
 const MOSSY = ramp(['#80943a', '#647c30', '#4b642a', '#364a24']), PLOUGH = ramp(['#8a6440', '#6c4b31', '#523726', '#38261d']), STRAW = ramp(['#ecd488', '#cba858', '#97743c', '#6f5434']), FALLOW = ramp(['#8d7450', '#756042', '#5e4c36']);
 const SCREE = [['#b0aba6', '#8a8688', '#5d5b64'], ['#a49c98', '#7d777a', '#54515a'], ['#bcb4a8', '#968e86', '#66606a']].map(ramp), CHALK = [['#f4f1e4', '#d8d3c4', '#a7a49c'], ['#e9e4d2', '#c9c2b0', '#9a958e']].map(ramp);
 const HEATH = ramp(['#94688c', '#74506f', '#585244', '#404a32']), BLOOM = P('#c48ab8'), RUFF = ramp(['#c9b268', '#a08a4a', '#706036']);
-const FELL = ramp(['#a08f5e', '#7f744c', '#625a3e', '#494433']), BENT = ramp(['#8f8b56', '#716c3e', '#575432', '#434029']), LINGS = ramp(['#8e6470', '#684a56', '#4c3a42']);
+const FELL = ramp(['#b2a664', '#88884a', '#646a3a', '#464c30']), BENT = ramp(['#98a058', '#74803e', '#566032', '#3e4628']), LINGS = ramp(['#b07692', '#865470', '#5c3e50']);
 const PEAT = ramp(['#4e3e30', '#3b2e26', '#2a211e', '#1c1717']), SILT = ramp(['#94877a', '#7a6e63', '#61574f', '#4a4340']), POOL = ramp(['#8ea6a6', '#3c4a4c', '#26302f', '#1a2020']), WEED = ramp(['#a8bc4c', '#7c9636', '#54702c']);
 const ASHEN = ramp(['#3a353a', '#474146', '#554e52', '#625a5c', '#706768', '#7e7472']), CRUST = ramp(['#8a8381', '#746e6e', '#686264', '#464147']), BLACKS = ramp(['#5c5762', '#403c46', '#322e38']), BURNT = ramp(['#211b1b', '#2e2624', '#40332d', '#54453a', '#7a6c60']), SCORIA = [['#c65a3c', '#963a2c', '#5c2426'], ['#a84a34', '#7c3028', '#4a1f24'], ['#d2744a', '#a24630', '#662a28']].map(ramp), CHIP = [['#7a7a88', '#53535f', '#2f2e38'], ['#6c6c78', '#484853', '#292831']].map(ramp), EMBER = ramp(['#ffb04a', '#e8602a']);
 const GRIT = ramp(['#4a2a28', '#643630', '#804538', '#9c5a44', '#b67254', '#cb8c68']), GLASS = [['#8f8cc4', '#4a4578', '#2c2850', '#1c1936'], ['#79a2c2', '#3d5078', '#262c50', '#181a34'], ['#a884bc', '#5b3e74', '#352649', '#201830']].map(ramp);
@@ -174,7 +174,7 @@ export function over(I, i, m, col, wc, wr, X, Y){ cell(I, wc, wr); const G = I.l
         if (u < .42){ const t = h2(along ? X >> 1 : X >> 1, Math.floor(q), s + 412); if (z < .34 && t < .72) return STRAW[(Y & 1) ? 1 : 0]; if (z < .5 && t < .72) return STRAW[3]; return h < .1 ? STRAW[1] : FALLOW[h < .5 ? 1 : 0]; }      // stubble in its drills, chaff between
         const w = vn(wc*1.8, wr*1.8, s + 413); return w > .58 ? c : FALLOW[Math.min(2, Math.floor(w*3.4 + (h - .5)*.8))]; } } }      // fallow, the weeds coming back
   /* open moor: bent and cotton grass in tufts, brown and olive, ling between, bare peat here and there */
-  if (land === 'moor' && m === 4){ const big = vn(wc*.32 + wr*.3, (wc - wr)*.24, s + 471), t = h2(X, Y >> 2, s + 472)*.55 + vn(wc*2.6, wr*2.6, s + 473)*.6, h = h2(X, Y, s + 474), q = Math.max(0, Math.min(3, Math.floor(t*3.1 + (h - .5)*.9))); c = (big > .56 ? BENT : FELL)[3 - q]; const l = vn(wc*.5, wr*.5, s + 475)*.8 + vn(wc*2, wr*2, s + 476)*.2; if (l > .6) c = LINGS[t > .8 ? 0 : t > .42 ? 1 : 2]; else if (l < .2 && t < .5) c = PEAT[1]; }
+  if (land === 'moor' && m === 4){ const big = vn(wc*.32 + wr*.3, (wc - wr)*.24, s + 471), t = h2(X, Y >> 2, s + 472)*.55 + vn(wc*2.6, wr*2.6, s + 473)*.6, h = h2(X, Y, s + 474), q = Math.max(0, Math.min(3, Math.floor(t*3.1 + (h - .5)*.9))); c = (big > .56 ? BENT : FELL)[3 - q]; const l = vn(wc*.5, wr*.5, s + 475)*.8 + vn(wc*2, wr*2, s + 476)*.2; if (l + (t - .6)*.3 > .6) c = LINGS[t > .8 ? 0 : t > .42 ? 1 : 2]; else if (l < .2 && t < .5) c = PEAT[1]; }
   if (land === 'hills'){ const a = patch(0, wc, wr, .17, s + 421), h = h2(X, Y, s + 422);
     if (a > .6){ const p = cushion(wc, wr, (a - .6)*7, HEATH, X, Y, s + 423, 2.3); if (p >= 0) return h < .1 ? BLOOM : p; }      // heather in cushions
     else if (a < .34){ const n = vn(wc*1.9, wr*1.9, s + 425); if (n > .45 && h < .55) c = RUFF[(Y & 1) + (h < .2 ? 0 : 1)]; }
@@ -188,7 +188,7 @@ const SHALLOWGLINT = P('#c8c0a8'), SINGED = P('#5e5634');
 /* duckweed on a fen's still water, thick in the corners and by the banks */
 export function weedOn(I, col, wc, wr, X, Y){ if (I.land.land !== 'fen' || I.stream) return col; cell(I, wc, wr); const s = I.seed, e = I.wdist ? -near(6, I, I.wdist, wc, wr) : 1, k = patch(6, wc, wr, .42, s + 451) + Math.max(0, 1.4 - e)*.12; if (k < .6) return col; vor(wc*5.2, wr*5.2, s + 452); if (h2(VX, VY, s + 453) > (k - .56)*6) return col; return V1 > .42 ? col : WEED[VOX < -.05 ? 0 : V1 > .3 ? 2 : 1]; }
 /* the plain tone of a country's ground (its stand-in while a chunk is painted; null: the old one) */
-export const landTone = d => ({moor: '#675f42', ash: '#574f53', shatter: '#8a4c3c', burnt: '#3c312c'})[landOf(d)] || null;
+export const landTone = d => ({moor: '#666b3e', ash: '#574f53', shatter: '#8a4c3c', burnt: '#3c312c'})[landOf(d)] || null;
 setOpenLand({planLand, onSlab, slab, over, frost, weedOn, roadTone, landTone, lie});
 
 /* the lie of the land round a dungeon under the open sky (456; it was one flat sheet): low ledges wandering over the
