@@ -20,12 +20,12 @@ import { parseTalk, hash } from '../sim/lifefacts.js'; import { voiceFor } from 
 
 export const ENTER = {on: true, far: 17, run: 1.9, beast: 13, gap: .8, room: .7, late: 1.6};      // far: how far off they are first seen, run: a run against their walk; beast: how far off it comes from; gap: nobody nearer another than this on the way in; room: what two passing make for one another; late: the last of them in this long before the scene goes on (s)
 const HUNT = ['tracks', 'parted', 'cover', 'ring', 'bait', 'laid'];
-export const BEGINNINGS = {beasthunt: HUNT, beyond_beasthunt: HUNT, longhunt: HUNT, giantboss: ['parted', 'cover', 'laid', 'ring', 'tracks'], beyond_beast: ['parted', 'laid', 'bait', 'ring']};
+export const BEGINNINGS = {beasthunt: HUNT, beyond_beasthunt: HUNT, longhunt: HUNT, legend: HUNT, giantboss: ['parted', 'cover', 'laid', 'ring', 'tracks'], beyond_beast: ['parted', 'laid', 'bait', 'ring']};
 const LAST = [], MADE = new Map(), ENT = new WeakMap();      // the last few beginnings shown, and which each scene had, so one watched again begins as it did
 const KEPT = ['x', 'y', 'px', 'py', 'facing'];
 
 /* a scene's beginnings in the order to try them: from its own seed, one of the last two shown only when nothing else can be laid on its ground */
-export const entrances = o => { const L = BEGINNINGS[o.id]; if (!L) return []; const was = MADE.get(o.id + '|' + (o.seed >>> 0)); if (was) return [was]; return L.map(k => [k, LAST.lastIndexOf(k), hashSeed('enter', o.seed >>> 0, k)]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(k => k[0]); };
+export const entrances = o => { const L = BEGINNINGS[o.id]; if (!L || (o.id === 'legend' && !(o.foes || []).length)) return []; const was = MADE.get(o.id + '|' + (o.seed >>> 0)); if (was) return [was]; return L.map(k => [k, LAST.lastIndexOf(k), hashSeed('enter', o.seed >>> 0, k)]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(k => k[0]); };
 function choose(o){ for (const k of entrances(o)){ const P = planEntrance(o, k) || planEntrance(o, k, true); if (!P) continue; const key = o.id + '|' + (o.seed >>> 0); if (!MADE.has(key)){ MADE.set(key, k); LAST.push(k); if (LAST.length > 2) LAST.shift(); if (MADE.size > 60) MADE.delete(MADE.keys().next().value); } return P; } return null; }
 
 /* a way over open ground as a line with its lengths: straight where nothing stands between, corners taken wide */

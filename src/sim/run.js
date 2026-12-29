@@ -5466,7 +5466,7 @@ export function newScene(o){
     f.maxHp = f.hp = Math.round(f.hp*(hero && hero.cls === 'cleric' ? DUEL_HEALER : 1));      // (a cleric's blows are fewer than its strength says: its bout as long as a fighter's, iq-m5-116)
     if (o.duelK){ f.maxHp = f.hp = Math.round(f.hp*o.duelK); f.scale *= Math.sqrt(o.duelK); } }      // a champion higher on the King's Lists is a little harder
   if (o.foeK) for (const f of run.foes){ f.maxHp = f.hp = Math.round(f.hp*o.foeK); f.scale = (f.scale || 1)*Math.sqrt(o.foeK); }
-  if (o.stage){ run.scene.out = o.stage.out || null; setOpen(run, o.stage, stageApi(run)); if (run.scene.out && !run.scene.back){ const B = run.scene.beats, z = B[B.length - 1]; if (z && z[0] === 'walk' && z[1] === 'end') run.scene.beats = B.slice(0, -1); } }      // how it is staged (sim/staging.js); a scene without it plays as it always did
+  if (o.stage){ run.scene.out = o.stage.out || null; setOpen(run, o.stage, stageApi(run)); if (run.scene.out && !run.scene.back){ const B = run.scene.beats, z = B[B.length - 1]; if (z && z[0] === 'walk' && (z[1] === 'end' || o.id === 'beyond_cultraid')){ if (z[1] !== 'end') run.scene.backLost = true; run.scene.beats = B.slice(0, -1); } } }      // how it is staged (sim/staging.js); a scene without it plays as it always did
   run.scene.total = run.foes.length;
   logLine(run, o.logTitle || run.scene.title.charAt(0) + run.scene.title.slice(1).toLowerCase() + '.');      // (o.logTitle: a title with a name in it, kept as written: iq-m5-189)
   return run;

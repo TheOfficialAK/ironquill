@@ -52,7 +52,7 @@ import { standClear } from './view/standclear.js';
 import { newRun, step, DT, newRaid, raidStep, newScene, sceneStep, resolveScene, sceneSteps } from './sim/run.js';
 import { floorLook } from './view/settinglook.js';
 import { propsOf } from './view/dundress.js';      // (a dungeon's view-only dressing, for its pieces in 3D under the open sky, iq-m5-216)
-import { beyondScene } from './view/beyondscene.js';
+import { beyondScene, beyondAhead } from './view/beyondscene.js';
 import { newPace, paceTick, fightK } from './view/fightpace.js';      // watched fights at their natural pace (24 Dec)
 import { bossScene } from './view/bossreplay.js';      // a boss fight watched again (iq-m5-330)
 import { watchable, beyondList } from './sim/beyond.js'; import { workReel, reelable, autoReel } from './view/workreel.js'; import { frameCtl } from './view/watchframe.js';      // the work watched as a reel, and the one watch frame (2x, SKIP), the owner 15 Dec      // which happenings beyond the dungeon are offered to watch (iq-m5-289: never a squad's contract)      // what happened beyond the dungeon, staged to watch (iq-m5-067)
@@ -1124,7 +1124,7 @@ function frameBody(now){
   if (((guild.realm || {}).raids || {}).live && !fightSeen()) monPrep(guild, 5, true);      /* (a raid on the hall worked out ahead, 5 ms a frame: sim/monraid.js; watched, only as far as it is seen, so the frames are the fight's) */
   if (warEdge(guild) < Infinity) warPrep(guild, PREP_MS(dt, warEdge(guild) - (guild.clock || 0) < 5));      /* (the warband's raid worked out as it rides, a share of each frame) */
   else if (!held && readEdge(guild) < Infinity) readAhead(guild, PREP_MS(dt, readEdge(guild) - (guild.clock || 0) < 5), readEve);      /* (the Steward's readings of a raid just scouted, through the hour before he weighs it) */
-  huntAhead(guild, dt); stageAhead(guild, dt); tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
+  huntAhead(guild, dt); stageAhead(guild, dt); beyondAhead(guild, dt); tourneyPrep(guild, dt);      /* (the Guild Tourney's day fought ahead, a share of each live frame, so its hour holds no frame for a second: sim/tourneyprep.js) */
   // paused (speed 0 in the header's speed box; the user's point 7): the whole game stands still, not only the clock: the
   // scenes' people, carts, animals, bubbles, effects, clouds, weather and fire are drawn frozen at the moment of pausing.
   // Only the interface (sheets, notes, the camera) keeps moving. vdt and vt are the views' own time step and clock

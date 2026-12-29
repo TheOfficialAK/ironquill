@@ -615,6 +615,13 @@ export function stageAhead(g, dt){ const T = g && g.realm && g.realm.trip, e = T
     s.trod = AHEAD.tr.list(); C.o.stage = s; C.time = R.time; delete C.end; const ev = fixEvents(g); ev.staged = (ev.staged || []).concat({open: s.open, lay: s.lay, turn: s.turn}).slice(-STAGE.keep); }
   catch (x){ AHEAD.S = null; delete C.end; try { console.error('staging', x); } catch (_) {} }      /* (it is only how the scene looks: on a fault it plays as it always did) */
   return false; }
+/* a scene with nobody to fight (a legend looked into), settled there and then: the first staging that asks no more of the
+   hour, its time the only thing that moves (hour: a game hour's seconds) */
+export function stageQuiet(g, o, R, hour){ const ev = fixEvents(g); if (R.fought || (o.foes || []).length) return R;
+  for (const s of stagesFor(o, o.map, ev.staged).slice(0, 2)){ const tr = trodden(), S = sceneSteps(Object.assign({}, o, {stage: s}), tr.each); S.step(Infinity); const Q = S.run.result;
+    if (Q.time > R.time + STAGE.over || Math.ceil((Q.time + 4)/hour) > Math.max(2, Math.ceil((R.time + 4)/hour))) continue;
+    s.trod = tr.list(); o.stage = s; ev.staged = (ev.staged || []).concat({open: s.open, lay: s.lay, turn: s.turn}).slice(-STAGE.keep); return Object.assign({}, R, {time: Q.time}); }
+  return R; }
 /* space a journey's scenes so each finishes before the next begins, and before the Company arrives (span: the whole
    journey in clock seconds, halts included) */
 export function fitScenes(events, span){

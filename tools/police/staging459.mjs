@@ -8,7 +8,7 @@ import { F } from './lib.mjs';
 const imp = p => import(new URL('../../' + p, import.meta.url));
 const AREA = 'how scenes are staged', AT = 'src/sim/staging.js';
 const mods = async () => ({R: await imp('src/sim/run.js'), S: await imp('src/sim/scene.js'), G: await imp('src/sim/staging.js'), E: await imp('src/sim/events.js'), D: await imp('src/sim/dungeon.js'), N: await imp('src/sim/guild.js')});
-const BRANCH = {ambush: ['any'], wolves: ['ok', -1], bear: [-1], highwayman: ['any'], rivalblock: [1], deserters: [1], toll: ['fight'], banditcamp: ['ok'], wreck: ['any'], hurtknight: [1], poachers: ['fight'], waylay: ['ambush'], escort: [1], jointsledge: ['sledge'], jointfirebreak: ['line'], jointcaravan: ['caravan']};
+const BRANCH = {ambush: ['any'], wolves: ['ok', -1], bear: [-1], highwayman: ['any'], rivalblock: [1], deserters: [1], toll: ['fight'], banditcamp: ['ok'], wreck: ['any'], hurtknight: [1], poachers: ['fight'], waylay: ['ambush'], escort: [1], jointsledge: ['sledge'], jointfirebreak: ['line'], jointcaravan: ['caravan'], beyond_cultraid: ['ok'], beyond_rescue: ['any'], legend: ['find', 'way', 'relic', 'hoax', 'stranger']};
 const TROOP = [['Brann', 'paladin'], ['Wren', 'ranger'], ['Odrin', 'mage'], ['Brynja', 'berserker'], ['Sela', 'cleric'], ['Tam', 'rogue']];
 export function scene(M, id, seed, b, n = 5, lv = 20){ const S = M.S.sceneSpec(id), num = typeof b === 'number', c = {luck: b === -1 ? -1 : 1, branch: num ? (b < 0 ? null : b) : b, grade: Math.min(8, 1 + Math.floor(lv/12)), cult: false};
   return {seed, id, map: S.map, land: {terrain: 'farm', region: 'vellmarch'}, level: lv, party: TROOP.slice(0, n).map(([name, cls]) => ({name, cls, lv})), luck: c.luck, branch: c.branch, grade: c.grade,
@@ -26,7 +26,7 @@ export function opened(M, o, spoil){ const run = M.R.newScene(o), d = run.d, T =
   run._sum = run.heroes.map(h => h.x.toFixed(4) + ',' + h.y.toFixed(4)).join(' ') + ' ' + run.scene.open.t.toFixed(2); out.sum = run._sum; return out; }
 export function grounds(M, o = {}){ const out = [], e = m => out.push(F('error', AREA, m, AT)); let n = 0, k = 0;
   for (const id of o.ids || Object.keys(M.G.CAUSE)){ if (!BRANCH[id]){ e(`${id} has beginnings but no case here.`); continue; }
-    for (const b of BRANCH[id]) for (const open of M.G.CAUSE[id]){ const q = scene(M, id, 991*(++k), b), lays = Object.keys(M.G.LAYS).filter(L => M.G.LAYS[L].includes(q.map));
+    for (const b of BRANCH[id]) for (const open of M.G.CAUSE[id].filter(Boolean)){ const q = scene(M, id, 991*(++k), b), lays = Object.keys(M.G.LAYS).filter(L => M.G.LAYS[L].includes(q.map));
       for (const lay of open === 'water' ? ['pool'] : lays.filter((_, i) => i % 3 === k % 3 || lays.length < 3)){ n++; q.stage = {open, lay, turn: (k + n) % 4, from: null, out: 'off'}; const r = opened(M, q, o.spoil); for (const m of [...new Set(r)]) e(`${id}, begun "${open}" on "${lay}": ${m}.`);
         if (n % 9 === 0 && !o.spoil && opened(M, q).sum !== r.sum) e(`${id}, begun "${open}" on "${lay}", plays another way the second time.`); } } }
   if (n < 20 && !o.ids) e(`only ${n} stagings were played.`);
@@ -45,10 +45,20 @@ export function settled(M, o = {}){ const out = [], e = m => out.push(F('error',
     if (ev.scene.o.stage){ staged++; const S = M.R.resolveScene(ev.scene.o).result; if (!!S.lost !== !!R.lost || S.duelWon !== R.duelWon || Math.abs(S.downed.length - R.downed.length) > 1) e(`${id}: shown with another end than it settled.`); if (Math.abs(S.time - ev.scene.time) > .06) e(`${id}: its length on the map is not the scene's.`); } }
   if (staged < 3) e(`only ${staged} of ${n} fights found a staging of their own.`);
   return out; }
-export async function check(){ const M = await mods(); return [...grounds(M), ...repeats(M), ...settled(M)]; }
+/* what is watched beyond the road (src/view/beyondscene.js): a town's nights against the Cult, a fallen Company carried out.
+   Made ready ahead, each has a ground of its own, ends as its note says, and no note is touched */
+export async function beyond(M, o = {}){ const out = [], at = 'src/view/beyondscene.js', e = m => out.push(F('error', AREA, m, at)), BS = await imp('src/view/beyondscene.js'), list = []; let staged = 0;
+  for (let i = 0; i < 9; i++){ const lv = 14 + i*5, q = scene(M, 'beyond_cultraid', 3001*(i + 1), 'ok', 3 + i % 4, lv); q.night = true; q.luck = 0; q.land = {region: ['vellmarch', 'frostspine', 'gloamfen'][i % 3]}; const R = M.R.resolveScene(q).result; list.push({kind: 'cultraid', won: !R.lost, o: q, time: R.time, want: R}); }
+  for (let i = 0; i < 4; i++) list.push({kind: 'rescue', seed: 71*i, lv: 20, party: scene(M, 'bear', 1, -1, 4 + i % 3).party, by: i % 2 ? 'rival' : 'village', byName: 'The Gilded Horn', land: {region: 'vellmarch'}});
+  list.forEach((n, i) => { n.id = i + 1; const w = n.want; delete n.want; const was = JSON.stringify(n), g = {realm: {beyond: {n: 9, list: [n]}}}; let k = 0; while (BS.beyondAhead(g, .1) && k++ < 4000); if (k >= 4000) e(`a ${n.kind} is never made ready.`);
+    const S = BS.beyondScene(n); if (!S){ e(`a ${n.kind} has no scene.`); return; } if (JSON.stringify(n) !== was) e(`a ${n.kind}: its note was changed.`); if (S.o.stage) staged++; const R = M.R.resolveScene(S.o).result;
+    if (w && (!!R.lost !== (o.wrong ? !w.lost : !!w.lost) || Math.abs(R.downed.length - w.downed.length) > 1)) e(`a ${n.kind} is shown with another end than it had.`); if (!w && (R.lost || R.fought)) e('a rescue goes wrong.'); if (Math.abs(R.time - S.time) > .06) e(`a ${n.kind}: its length is not the scene's.`); });
+  if (staged < 9) e(`only ${staged} of ${list.length} found a staging of their own.`); return out; }
+export async function check(){ const M = await mods(); return [...grounds(M), ...repeats(M), ...settled(M), ...await beyond(M)]; }
 export async function canary(){ const M = await mods(), bad = L => L.some(q => q.sev === 'error'), out = [];
   if (!bad(grounds(M, {ids: ['wolves'], spoil: run => { const d = run.d, x0 = Math.floor((d.spots.start[0] + d.spots.mid[0])/2), y0 = Math.floor((d.spots.start[1] + d.spots.mid[1])/2), X = Math.abs(d.spots.start[0] - d.spots.mid[0]) > Math.abs(d.spots.start[1] - d.spots.mid[1]); for (let i = 0; i < (X ? d.H : d.W); i++) d.block[X ? i*d.W + x0 : y0*d.W + i] = 1; }}))) out.push('a wall across the ground was let through');
   if (!bad(grounds(M, {ids: ['bear'], spoil: run => { Object.defineProperty(run.scene.open, 't', {get: () => 0, set: () => {}}); for (const h of run.heroes) run.scene.open.P[h.id] = {i: 0, w: 0, t: 1e9, v: 1, pts: [[h.x, h.y, 0, 0]]}; }}))) out.push('a beginning that never ends was let through');
   if (!bad(repeats(M, {same: true}))) out.push('the last staging given again was let through');
   const L = settled(M, {wrong: true}); if (!bad(L)) out.push('stagings that end another way were let through');
+  if (!bad(await beyond(M, {wrong: true}))) out.push('a night on a town shown with another end was let through');
   return out; }

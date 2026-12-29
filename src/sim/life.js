@@ -34,7 +34,7 @@ import { like } from './classes.js';
 import { pilgrimStamp } from './pilgrims.js';
 import { lodgeWord } from './lodging.js';      // where a hero sleeps, inn or tavern (iq-m5-077)
 import { arcHour } from './arcs.js';
-import { streetEvent as evStreet, townEvent as evTown, feastHour as evFeast, TOWN_TITLE } from './events.js';
+import { stageQuiet, streetEvent as evStreet, townEvent as evTown, feastHour as evFeast, TOWN_TITLE } from './events.js';
 import { rng, hashSeed } from './rng.js';
 import { PLACES, placeById, SERVICES, REGIONS, regionsAt } from './world.js';
 /* a place's name, also for one that has gone (a fair packed up, a camp struck): remembered from the last time it stood */
@@ -1575,7 +1575,7 @@ function legendBegin(g, L, place, H, names){
     grade: Math.max(1, Math.min(8, gradeOfLevel(lv))), night: lg.map === 'fen' && branch === 'stranger', charter: g.charter ? {care: g.charter.care, edicts: (g.charter.edicts || []).slice()} : null,
     foes: branch === 'beast' ? [{kind: REGION_BEAST[region] || 'greyboar', n: 1, at: 'set', name: lg.dyn ? lg.name.replace(/ of .*$/, '') : beastName(lg)}] : [], foeK: 1.8, npcs: [],
     vars: {hero: names[0], legend: lg.name.replace(/^The /, 'the '), site: near ? siteById(near).name : 'the old places', dest: P ? P.name : 'the town'}, title: lg.name.toUpperCase(), sub: `A local legend of ${P ? P.name : 'the place'}`, place};
-  const run = resolveScene(o), R = run.result;
+  const R = stageQuiet(g, o, resolveScene(o).result, HOUR);
   return Object.assign(rec, {o, time: R.time, res: {hp: R.hp, downed: R.downed, lost: R.lost, slain: R.slain, beasts: R.beasts || []}});
 }
 const beastName = lg => ({'ch-slagking': 'The Slag King', 'rm-wyrm': 'The bog wyrm'})[lg.id] || lg.name;

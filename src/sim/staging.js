@@ -19,11 +19,12 @@ export const STAGE = {on: true, tries: 5, keep: 3, cap: 15, run: 1.5, over: 20};
 const FELL = ['rest', 'water', 'strung', 'scout', 'offroad', 'chased'], STAND = ['parley', 'scout', 'offroad', 'theycome', 'strung'], LAIR = ['creep', 'ringin', 'pincer', 'scout'], CRY = ['runin', 'pincer', 'offroad', 'burst'];
 export const CAUSE = {ambush: FELL, wolves: ['fireside', 'rest', 'chased', 'strung', 'water'], bear: ['rest', 'water', 'offroad', 'strung'], highwayman: STAND, rivalblock: STAND, deserters: STAND,
   toll: ['parley', 'offroad', 'strung'], banditcamp: LAIR, wreck: CRY, hurtknight: ['runin', 'offroad', 'scout', 'pincer'], poachers: ['scout', 'offroad', 'creep', 'burst'], waylay: ['hide'],
-  escort: ['column', 'vanguard'], jointsledge: ['column', 'vanguard'], jointfirebreak: ['column', 'pincer'], jointcaravan: ['column', 'vanguard']};
+  escort: ['column', 'vanguard'], jointsledge: ['column', 'vanguard'], jointfirebreak: ['column', 'pincer'], jointcaravan: ['column', 'vanguard'],
+  beyond_cultraid: ['runin', 'pincer', 'scout', 'hide', 'fireside', 'rest'], beyond_rescue: [''], legend: ['search', 'led', 'fanned', 'strung', 'offroad']};      // (watched beyond the road, view/beyondscene.js: a town's night against the Cult; whoever carries a fallen Company out, by its ground alone)
 const FROM = {rest: ['flank', 'both', 'round', 'ahead'], water: ['behind', 'round', 'ahead'], fireside: ['round', 'both', 'flank'], strung: ['behind', 'flank', 'both'], scout: ['ahead', 'flank'], offroad: ['ahead', 'both', 'behind'], chased: ['behind'], column: ['flank', 'both', 'ahead', 'behind'], vanguard: ['behind', 'flank', 'both'], pincer: ['ahead', 'round']};
 /* the grounds: which maps each suits */
 const OPEN = ['woods', 'camp', 'road', 'fen', 'ruin', 'shrine', 'battle'];
-export const LAYS = {slant: ['farm', 'pass', 'crossroads', ...OPEN], bend: ['pass', ...OPEN], tail: OPEN, glade: ['woods', 'camp', 'fen', 'battle'], rock: OPEN, pool: ['woods', 'camp', 'road', 'fen', 'ruin'], shore: ['camp', 'road', 'ruin', 'shrine', 'battle', 'woods']};      // (shore: only where the road runs by the sea)
+export const LAYS = {slant: ['farm', 'pass', 'crossroads', ...OPEN], bend: ['farm', 'pass', ...OPEN], tail: OPEN, glade: ['woods', 'camp', 'fen', 'battle'], rock: OPEN, pool: ['woods', 'camp', 'road', 'fen', 'ruin'], shore: ['camp', 'road', 'ruin', 'shrine', 'battle', 'woods']};      // (shore: only where the road runs by the sea)
 const NEEDS_ROAD = new Set(['toll', 'escort', 'jointsledge', 'jointcaravan', 'highwayman', 'wreck', 'rivalblock']);      // (a chain, wagons or somebody across the road: a road to be across)
 /* a ground by its name, its numbers from the scene's seed */
 export function layOf(key, seed){ const h = k => (hashSeed('lay', seed, k) % 1000)/1000, s = h(1) < .5 ? -1 : 1, L = {key, amp: 1.3, f: .21, m: s*(.1 + h(2)*.14), H: 44, side: h(3) < .5 ? -1 : 1};
@@ -44,8 +45,8 @@ export function stagesFor(o, map, recent, sea){
   const lays = order(Object.keys(LAYS).filter(k => LAYS[k].includes(map) && (k !== 'shore' || sea) && !(coach && (k === 'bend' || k === 'tail' || k === 'glade')) && !(NEEDS_ROAD.has(o.id) && (k === 'glade' || k === 'tail'))), 'layk', 'lay'); if (!lays.length) return []; if (lays.includes('shore') && was.lay !== 'shore') lays.sort((a, b) => (b === 'shore') - (a === 'shore'));
   const turns = order([0, 1, 2, 3], 'turn', 'turn');
   for (let i = 0; i < STAGE.tries; i++){ const open = opens[i % opens.length], lay = open === 'water' ? 'pool' : lays[i % lays.length]; if ((open === 'water' && !lays.includes('pool')) || (i && open === was.open && opens.length > 1)) continue;      // (never the last one again, even if nothing else fits)
-    const from = FROM[open] ? FROM[open][hashSeed('from', S, i) % FROM[open].length] : null, going = ['file', 'off', 'spread'];
-    out.push({open, lay, turn: turns[i % turns.length], from, out: coach || open === 'column' || open === 'vanguard' ? null : going[hashSeed('out', S, i) % 3]}); }
+    const F = FROM[open] || (o.id === 'beyond_cultraid' && open !== 'hide' ? ['ahead', 'both', 'round'] : null), from = F ? F[hashSeed('from', S, i) % F.length] : null, going = ['file', 'off', 'spread'];
+    out.push({open, lay, turn: turns[i % turns.length], from, out: coach || open === 'column' || open === 'vanguard' || !open ? null : going[hashSeed('out', S, i) % 3]}); }
   return out; }
 /* the same end, as anybody watching would tell it: won or lost alike, the duel alike, about as many knocked down */
 export const sameEnd = (a, b) => !!a && !!b && !!b.fought && !!a.lost === !!b.lost && a.duelWon === b.duelWon && Math.abs(a.downed.length - b.downed.length) <= 1;
@@ -62,7 +63,7 @@ function free(F, p, taken, gap = 1.35){ const d = F.d; let best = null, bd = 1e9
     const q = Math.floor(cx) === x && Math.floor(cy) === y ? [cx, cy] : [x + .5, y + .5], k = Math.hypot(q[0] - cx, q[1] - cy); if (k < bd && !taken.some(t => Math.hypot(t[0] - q[0], t[1] - q[1]) < gap)){ bd = k; best = q; } }
   best = best || [cx, cy]; taken.push(best); return best; }
 
-const REST = ['eatsit', 'sit', 'mend', 'sipsit', 'readsit', 'sit'], WATERSIDE = ['wash', 'sip', 'wash', 'sit', 'wash', 'sip'], BREATH = ['wipe', 'look', 'mend', 'sip', 'bandage', 'wipe'];
+const LOOKING = ['rummage', 'kneel', 'look', 'browse', 'pry'], REST = ['eatsit', 'sit', 'mend', 'sipsit', 'readsit', 'sit'], WATERSIDE = ['wash', 'sip', 'wash', 'sit', 'wash', 'sip'], BREATH = ['wipe', 'look', 'mend', 'sip', 'bandage', 'wipe'];
 /* where everybody is as the scene opens, and what each does until its own beats go on: a plan each, {at: where they
    start, pose, t: when they stir, v: pace, pts: [[x, y, pose there, seconds]]} */
 export function setOpen(run, stage, A){
@@ -85,6 +86,10 @@ export function setOpen(run, stage, A){
   else if (k === 'offroad') H.forEach((h, i) => go(h, from(at(-3 + i*1.7 - (N - 1)*.8, side*(10 + (i % 2)*1.5))), [[...from(at(-2 + i*1.5 - (N - 1)*.7, side*(5 + (i % 3)*.8))), i % 2 ? 'look' : 0, i % 2 ? .7 : .1], [...to(ring(i, 2.5, D, h01(4)*6)), 0, 0]], {t: i*.55}));
   else if (k === 'pincer') H.forEach((h, i) => { const g = i % 2, j = i >> 1; go(h, from(g ? at(4 + j*1.4, side*(9 + j*.6)) : at(-9 - j*1.4, -side*(1 + j*.5))), [[...to(g ? at(1.6 - j*1.6, side*2.8) : at(-2.6, (j - .5)*1.7)), 0, 0]], {t: g ? .4 + j*.4 : j*.4, v: 1.15}); });
   else if (k === 'runin') H.forEach((h, i) => go(h, from(at(-10 - i*1.5, (i % 2 ? .7 : -.7))), [[...to(line(i, -1.4)), 0, 0]], {t: i*.18, v: STAGE.run}));
+  /* nobody to fight: looking for something. Already at it all over the ground till one calls the rest; one ahead who stops, reads the ground and waves them on; or all in a wide line, closing in */
+  else if (k === 'search') H.forEach((h, i) => { const me = h === hero, r = 4.6 + (i % 3)*1.3, q = h01(4)*6 + i/N*Math.PI*2; go(h, from(me ? at(-.6, side*1.2) : ring(i, r, D, h01(4)*6)), [...(me ? [] : [[...from([D[0] + Math.cos(q + .5)*(r - .9), D[1] + Math.sin(q + .5)*(r - .9)]), LOOKING[(i + 2) % 5], 1.6 + (i*5 % 3)*.5]]), [...to(ring(i, 2.3, D, h01(4)*6)), me ? 'point' : 0, me ? 1.2 : 0]], {t: me ? 3.4 : 1.4 + i*.6, v: 1.05, pose: LOOKING[i % 5]}); });
+  else if (k === 'led'){ let j = 0; H.forEach(h => { if (h === hero) go(h, from(at(-6.4, side*1.4)), [[...from(at(-3.4, -side*1.1)), 'kneel', 2], [...from(at(-1.5, side*.9)), 'point', 1.3], [...to(at(-.2, 0)), 0, 0]], {t: .4, v: 1.1}); else { const i = j++; go(h, from(at(-10 - (i >> 1)*1.4, i % 2 ? .7 : -.7)), [[...from(at(-6.6 - (i >> 1)*1.2, i % 2 ? 1 : -1)), 'look', 2.1], [...to(ring(i, 2.5, D, h01(4)*6, N - 1)), 0, 0]], {t: .9 + i*.3}); } }); }
+  else if (k === 'fanned') H.forEach((h, i) => { const c = (i - (N - 1)/2)*3.6; go(h, from(at(-9 - Math.abs(c)*.25, c)), [[...from(at(-4.8, c*.85)), LOOKING[(i + 1) % 5], 1.3 + (i*7 % 3)*.4], [...to(ring(i, 2.5, D, h01(4)*6)), 0, 0]], {t: (i*3 % 4)*.3, v: .95}); });
   else if (k === 'parley'){ const coach = run.ride === 'coach'; let j = 0; H.forEach((h, i) => { if (h === lead || h === hero) go(h, coach ? null : from(at(-7, h === lead ? .5 : -.9)), [[...to(at(-.4, h === lead ? .5 : -1.1)), 0, 0]], {t: .5, v: .9}); else { const q = j++; go(h, coach ? null : from(at(-8.8 - q*1.25, q % 2 ? 1.3 : -1.3)), [[...to(at(-4 - (q % 2)*.5, (q % 2 ? 1 : -1)*(1.4 + (q >> 1)*1.6))), q ? 0 : 'look', q ? 0 : 1.2]], {t: q*.2}); } }); }
   else if (k === 'creep') H.forEach((h, i) => { const s = i % 2 ? 1 : -1, w = 1.2 + (i >> 1)*1.5; go(h, from(at(-8.5 - (i >> 1)*1.1, s*w)), [[...from(at(-5.8, s*(w + 1.6))), 'kneel', 1.1], [...from(at(-3, s*(w + .4))), 'kneel', .9], [...to(line(i, -.8, 1.5)), 0, 0]], {t: (i % 2)*.8 + (i >> 1)*.35, v: 1.05}); });
   else if (k === 'ringin' || k === 'hide'){ const Z = run.foes.length && k === 'ringin' ? [run.foes.reduce((q, f) => q + f.x, 0)/run.foes.length, run.foes.reduce((q, f) => q + f.y, 0)/run.foes.length] : D, ph = h01(5)*6;
@@ -114,7 +119,11 @@ export const SAY = {rest: HEARD, water: HEARD, fireside: HEARD.concat(['Wake up.
   pincer: ['Half of us round the side. Go quietly.', 'Split up. We meet in the middle.', 'You take that side, we take this one.'], creep: ['Low, and mind the twigs.', 'Tree to tree. Not a word.', 'Wait for them to look away.'], ringin: ['All the way round them. Nobody gets out.', 'Spread out. Leave no gap.', 'Quietly now. Close the ring.'],
   hide: ['Heads down. Here they come.', 'Not yet. Let them come to us.', 'Nobody breathes till I say.'], parley: ['Wait here. Let me talk to them.', 'Hands where they can see them.', 'Stay back a little. We will go and ask.'], burst: ['Help! Over here!', 'Please, help us!', 'Behind me! Help!']};
 const WATCH = new Set(['rest', 'water', 'fireside', 'theycome', 'scout']);
-function sayIt(run, V, A){ if (V.said || !SAY[V.kind]) return; const npc = V.kind === 'burst', e = npc ? run.npcs.find(w => V.P[w.id]) : WATCH.has(V.kind) ? V.eye : A.who('lead'), q = e && V.P[e.id]; if (!q) return;
+/* the same, where nobody means them harm */
+export const QUIET = {search: ['Over here! Come and look at this.', 'Everyone, here. I think this is it.', 'I have something. Leave that and come.'], led: ['Tracks, or somebody\'s old path. This way.', 'The ground is wrong here. Follow me.', 'Come up slowly. I want to see it first.'],
+  fanned: ['Spread out. Shout if you see anything.', 'An arm\'s length apart, and eyes down.', 'We will cover more ground this way.'], offroad: ['The road never goes near it. We must.', 'Through here. It is not far, they said.'], strung: ['Keep up, it is a fair walk yet.', 'Another hour of this and I sit down.']};
+function sayIt(run, V, A){ if (!V.said && !run.foes.length && QUIET[V.kind]){ const e = V.kind === 'search' || V.kind === 'led' ? A.who('hero') : A.who('lead'), q = V.P[e.id]; if (V.t > (V.kind === 'search' ? 3.1 : V.kind === 'led' ? 3 : .9) && q){ V.said = true; A.say(e, QUIET[V.kind]); } return; }
+  if (V.said || !SAY[V.kind]) return; const npc = V.kind === 'burst', e = npc ? run.npcs.find(w => V.P[w.id]) : WATCH.has(V.kind) ? V.eye : A.who('lead'), q = e && V.P[e.id]; if (!q) return;
   const now = V.kind === 'scout' ? q.i > 0 || q.there : V.t > (npc ? .9 : V.kind === 'theycome' || V.kind === 'rest' || V.kind === 'fireside' || V.kind === 'water' ? 1.7 : .7); if (!now) return;      // (the scout once back beside them; whoever hears something a moment before anybody stirs)
   V.said = true; A.say(e, SAY[V.kind]); }
 /* a step of everyone's plan; how many are not where they are to be yet. Whoever is there first looks about them */
