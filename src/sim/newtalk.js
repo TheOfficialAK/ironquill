@@ -1,12 +1,13 @@
 /* A newcomer's story in talk (iq-m5-147; the user, 7 Nov: "Once additional hero slots are unlocked I plan to hire a
    cleric. Please ensure conversations between the 4 founders and any additional heroes are accounted for in the
-   language engines"). Cosmetic only: it reads the guild and never changes it.
+   language engines"). Cosmetic only: nothing here is read by a fight, a reward or a screen, and all it writes down is who
+   has been greeted and the dungeons done together (h.met, h.ran).
    A hero who joins the founders in the Company (a fifth or sixth seat, sim/company.js promote) goes through a few weeks
    of talk of their own, each line cast to them in their own part (N) and said in their own voice:
-     welcome    the first contract or two: the founders take them in, tell them the rules that matter
-     settling   the first weeks: finding their feet, the hall's ways, small wins and small blunders
-     friends    bonds growing (sim/people.js bonds; iq-m5-093's settling-in bonds): one founder at a time
-     belong     later, once the bonds hold: "you're one of us now"
+     welcome    just joined, no dungeon behind them together: a hello, once from each founder, never again
+     settling   one dungeon behind them: finding their feet, small wins and small blunders
+     friends    from the second dungeon together, or somebody the guild has known a while
+     belong     later, after six of them and a fortnight: "you're one of us now"
    all the way through: the founders' shared history told to them (the ruin with a tent in it, the first winter, Oswin's
    oath), and the newcomer's own past (home, who taught them, why they came), drawn once from their name so a hero always
    tells the same story. Lines tagged n:<calling> or nt:<trait> fit only a newcomer of that calling or trait.
@@ -14,28 +15,46 @@
    Wren, M Odrin, B Brynja); the hall, the towns and the camp (sim/chitchat.js) say the two-line exchanges and the single
    lines below. Ids are a hash of the text, as the written library's. */
 import { FOUNDER_PART } from './classes.js';
+import { SETTLE } from './people.js';
 const DAY = 1800;      // (a day of game time, as sim/realm.js DAY: kept here so talk never imports the realm)
 
-/* when each stage begins and ends: days with the Company (h.joined, set by promote), contracts left settling in
-   (h.settling, from SETTLE.contracts down), and bonds with the founders; how often the newcomer's talk comes up */
-export const JOIN_TUNE = {welcome: {settling: 5, days: 2}, settling: {settling: 2, days: 8}, belong: {days: 14, warm: .25, warmN: 2}, until: 60,
+/* when each stage begins and ends (456; the user, of a hero greeted as the new one after several dungeons: "after a
+   couple of dungeons it shouldnt be so formal right? they should be friends now"): by the dungeons finished side by side
+   (ranWith), never by contracts left, days alone or a bond. welcome: no dungeon yet, for days after joining (or until a
+   hello is said, at most wait days: a long road to the Company); friends: from this many dungeons; known: this many days
+   in the guild before joining, and nobody greets them; warmed: this long into a first dungeon (seconds) they have fought
+   side by side; belong: the old hands. How often the newcomer's talk comes up */
+export const JOIN_TUNE = {welcome: {days: 3, wait: 14}, friends: 2, known: 7, warmed: 900, belong: {days: 14, ran: 6}, until: 60,
   dungeon: {welcome: .6, settling: .45, friends: .35, belong: .35}, views: {welcome: .45, settling: .32, friends: .22, belong: .22}};
 const isFounderName = n => !!FOUNDER_PART[n];
+/* the dungeons a hero has finished with the Company, the one number their talk goes by (456): h.ran, at most RAN, none for
+   a founder. A save from before has none: the contracts since the hero joined are read off what is left of their settling
+   in, so nobody is greeted afresh. Talk only: nothing in a fight or a reward reads it, and no screen shows it */
+export const RAN = 9;
+export const ranWith = (g, n) => { const h = g && g.heroes && g.heroes[n]; return isFounderName(n) ? RAN : !h ? 0 : h.ran != null ? h.ran : h.joined != null || h.settling > 0 ? Math.max(0, SETTLE.contracts - (h.settling || 0)) : 0; };
+/* written down before what it is read off changes: joining (again), a dungeon done */
+export function keepRan(g, n, more = 0){ if (isFounderName(n) || !g.heroes[n]) return; const h = g.heroes[n]; h.ran = Math.min(RAN, ranWith(g, n) + more); delete h.met; }
+/* a hello said in the hall, a town or a camp: that founder never says one again (h.met, let go once a dungeon is done) */
+export function noteMet(g, name, founder){ const h = g.heroes[name]; if (h) (h.met || (h.met = {}))[founder] = 1; }
+export const hasMet = (g, name, founder) => !!((g.heroes[name] || {}).met || {})[founder];
+/* somebody of the guild's before they joined the Company: out with a squad, at the same table */
+const knownBefore = h => h.joined != null && h.hired != null && h.joined/DAY + 1 - h.hired >= JOIN_TUNE.known;
 /* where a hero stands with the Company: 'welcome', 'settling', 'friends', 'belong', or null (a founder, not of the
-   Company, or long settled). An older save without h.joined counts only the contracts left settling in */
+   Company, or long settled) */
 export function joinStage(g, name){
   const h = g && g.heroes && g.heroes[name], C = g && g.company;
   if (!h || isFounderName(name) || !C || !(C.members || []).includes(name)) return null;
-  const T = JOIN_TUNE, s = h.settling || 0, days = h.joined != null ? ((g.clock || 0) - h.joined) / DAY : null;
-  if (s >= T.welcome.settling || (days != null && days < T.welcome.days)) return 'welcome';
-  if (s >= T.settling.settling || (days != null && days < T.settling.days)) return 'settling';
-  if (days == null) return s > 0 ? 'friends' : null;
+  const T = JOIN_TUNE, days = h.joined != null ? ((g.clock || 0) - h.joined) / DAY : null, ran = ranWith(g, name);
+  if (days == null && !(h.settling > 0)) return null;
   if (days > T.until) return null;
-  const warm = Object.keys(FOUNDER_PART).filter(f => ((g.bonds || {})[[name, f].sort().join('|')] || 0) >= T.belong.warm).length;
-  return s === 0 && days >= T.belong.days && warm >= T.belong.warmN ? 'belong' : 'friends';
+  if (ran < T.friends && !knownBefore(h)) return !ran && (days == null || days < T.welcome.days || h.ran != null && !h.met && days < T.welcome.wait) ? 'welcome' : 'settling';
+  return days != null && ran >= T.belong.ran && days >= T.belong.days ? 'belong' : 'friends';
 }
-/* the stages a conversation of each kind may come up in */
-export const STAGE_KINDS = {welcome: ['welcome', 'history', 'past'], settling: ['settling', 'history', 'past', 'welcome'], friends: ['friends', 'past', 'history', 'settling'], belong: ['belong', 'friends', 'history']};
+/* the same inside a dungeon, where the first hour side by side counts: greeted at the start, one of the party after */
+export const stageIn = (run, h) => h.join === 'welcome' && (run.t || 0) >= JOIN_TUNE.warmed ? 'settling' : h.join;
+export const isEarly = s => s === 'welcome' || s === 'settling';
+/* the stages a conversation of each kind may come up in; tagged 'first', only before any dungeon together */
+export const STAGE_KINDS = {welcome: ['welcome', 'history', 'past'], settling: ['settling', 'history', 'past'], friends: ['friends', 'past', 'history'], belong: ['belong', 'friends', 'history']};
 
 /* ---------------------------------------------------------------- the newcomer's own past, drawn from their name */
 const HOME = [
@@ -129,15 +148,15 @@ export const NEW_CONVOS = [
   C('history', 'K: The first night at the old seat, it rained through every roof but one.', 'N: And you all slept under the one?', 'K: Four of us under one roof the size of a door.', 'B: Best night\'s sleep I ever had.', 'M: You slept on my feet.'),
   C('history', 'N: Do you ever miss how it was? Just the four of you?', 'R: Sometimes.', 'K: Never for long.', 'B: It was cold, and we were hungry, and nobody laughed at Wren\'s jokes.', 'R: Nobody laughs at them now.'),
   // ---------------------------------------------------------------- the newcomer's own past
-  C('past', 'K: Where\'s home for you, {N}?', 'N: {home}', 'K: Long way from there to here.', 'N: {miss}'),
-  C('past', 'R: Who taught you all that?', 'N: {taught}', 'R: And here you are.'),
-  C('past', 'M: Why us, of all the guilds?', 'N: {why}', 'M: As good a reason as any. Better than mine.', 'B: His was the library.', 'M: It was a very good library.'),
-  C('past', 'B: What did you do before this?', 'N: {before}', 'B: Ha! And now you do this.', 'N: And now I do this.'),
+  C('past,first', 'K: Where\'s home for you, {N}?', 'N: {home}', 'K: Long way from there to here.', 'N: {miss}'),
+  C('past,first', 'R: Who taught you all that?', 'N: {taught}', 'R: And here you are.'),
+  C('past,first', 'M: Why us, of all the guilds?', 'N: {why}', 'M: As good a reason as any. Better than mine.', 'B: His was the library.', 'M: It was a very good library.'),
+  C('past,first', 'B: What did you do before this?', 'N: {before}', 'B: Ha! And now you do this.', 'N: And now I do this.'),
   C('past', 'N: You never asked where I learnt my trade.', 'K: I was waiting for you to tell me.', 'N: {taught}', 'K: It shows. In the good way.'),
   C('past', 'M: Do you ever think of home, down here?', 'N: All the time.', 'N: {miss}', 'M: Hold on to that. It keeps you climbing back up the stairs.'),
   C('past', 'R: You\'ve gone quiet.', 'N: Thinking about home.', 'R: Where\'s that?', 'N: {home}', 'R: Tell me about it on the way up.'),
   // ---------------------------------------------------------------- settling in: the first weeks
-  C('settling', 'N: Which bunk is mine? I\'ve slept in a different one every night.', 'R: Any that isn\'t Brann\'s.', 'K: Not the one by the door. It squeaks.', 'B: That\'s why nobody wants it.'),
+  C('past,first', 'N: Which bunk is mine? I\'ve slept in a different one every night.', 'R: Any that isn\'t Brann\'s.', 'K: Not the one by the door. It squeaks.', 'B: That\'s why nobody wants it.'),
   C('settling', 'B: You\'re getting the hang of it.', 'N: Of what?', 'B: Walking like you live down here.', 'N: I\'m not sure that\'s good news.'),
   C('settling', 'M: You\'ve stopped flinching at every noise.', 'N: Have I?', 'M: Only at the real ones now. Progress.'),
   C('settling', 'N: Do you always argue about the way?', 'K: Every time.', 'R: It\'s how we decide.', 'M: The loudest wins.', 'B: That\'s why I always win.'),
@@ -153,7 +172,7 @@ export const NEW_CONVOS = [
   C('settling', 'R: Your turn to choose the way.', 'N: Me?', 'R: Left or right. Even odds either way.', 'N: ...Left.', 'R: Good. I\'d have said left.'),
   C('settling', 'N: Odrin, what\'s that carving?', 'M: A warning, I believe. Or a shopping list. The old tongue is maddening.', 'N: Which would you bet on?', 'M: The shopping list. They always are.'),
   C('settling', 'B: You\'ve stopped saying sorry every time you bump into me.', 'N: You stopped falling over when I did.', 'B: Ha! Fair.'),
-  // ---------------------------------------------------------------- friends: bonds growing, one founder at a time
+  // ---------------------------------------------------------------- friends: being made, one founder at a time
   C('friends', 'K: You\'re steady at my back. I don\'t say that lightly.', 'N: You don\'t say much lightly.', 'K: No. So remember it.'),
   C('friends', 'N: Can I ask you something, Brann?', 'K: Go on.', 'N: Do you ever tire of standing at the front?', 'K: Every day. Then I look round and see who\'s behind me.'),
   C('friends', 'K: Spar with me when we\'re home. You drop your guard on the left.', 'N: Do I?', 'K: Only a little. Enough to get you killed. We\'ll fix it.'),
@@ -197,15 +216,15 @@ export const NEW_CONVOS = [
 ];
 const hash = s => hashStr(s).toString(36);
 NEW_CONVOS.forEach(c => { c.id = 'n' + hash(c.lines.map(l => l[1]).join('|')); c.cast = [...new Set(c.lines.map(l => l[0]))];
-  c.kind = c.tags.find(t => STAGE_KINDS.belong.concat(['welcome', 'settling', 'past']).includes(t)); c.cls = (c.tags.find(t => t.startsWith('n:')) || '').slice(2) || null; c.trait = (c.tags.find(t => t.startsWith('nt:')) || '').slice(3) || null; });
+  c.first = c.tags.includes('first'); c.kind = c.tags.find(t => STAGE_KINDS.belong.concat(['welcome', 'settling', 'past']).includes(t)); c.cls = (c.tags.find(t => t.startsWith('n:')) || '').slice(2) || null; c.trait = (c.tags.find(t => t.startsWith('nt:')) || '').slice(3) || null; });
 /* does a conversation fit this newcomer (their calling, their traits) at this stage? */
-export const fitsNew = (c, h, stage) => (STAGE_KINDS[stage] || []).includes(c.kind) && (!c.cls || c.cls === h.cls) && (!c.trait || (h.traits || []).includes(c.trait));
+export const fitsNew = (c, h, stage) => (STAGE_KINDS[stage] || []).includes(c.kind) && (stage === 'welcome' || !c.first) && (!c.cls || c.cls === h.cls) && (!c.trait || (h.traits || []).includes(c.trait));
 /* fill a newcomer conversation's slots */
 export function fillNew(text, h){ const P = pastOf(h); return text.replace(/\{(N|home|miss|taught|why|before)\}/g, (m, k) => k === 'N' ? h.name : P[k]); }
 
 /* ---------------------------------------------------------------- the hall, the towns and the camp (sim/chitchat.js)
    Two-line exchanges, each [who opens: 'F' a founder or 'N' the newcomer, the opening, the answer]; {new} the newcomer's
-   name, {place} the town. A founder answering or opening is chosen from those there (a friend first, once bonds grow) */
+   name, {place} the town. A founder answering or opening is chosen from those there (a friend first, once they have one) */
 const E = (w, by, a, b) => [by, a, b, w.split(',')];      // (w: where it may be said, hall, town or camp)
 export const NEW_EX = {
   welcome: [

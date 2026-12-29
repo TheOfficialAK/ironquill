@@ -9,6 +9,7 @@ import path from 'path';
 import { ROOT, F } from './lib.mjs';
 const imp = f => import(path.join(ROOT, f));
 const AT = 'src/sim/northdungeons.js';
+const HARDER = 5;      // (iq-m5-458: the harder dungeons that stand in the north)
 const WANT = {4: 18, 5: 20, 6: 20, 7: 20, 8: 22, 9: 8, 10: 2};      /* (the design's 58 and the 52 more, M6.10b) */
 /* what is wrong in a set of facts (pure: the data check and the canary share it) */
 export function judge(o){ const out = [];
@@ -22,8 +23,9 @@ export async function data(){
   const PZ = await imp('src/sim/puzzles.js'), WA = await imp('src/view/wallart.js'), SC = await imp('src/audio/scores.js'), TA = await imp('src/view/trophyart.js'), TC = await imp('src/sim/tactics.js');
   const DR = await imp('src/view/dundress.js'), EG = await imp('src/sim/endgame.js'), TB = await imp('src/sim/talkbank.js'), TR = await imp('src/sim/talkrun.js');
   const N = R.SITES.filter(s => s.north && !s.dyn), by = {};
-  for (const s of N) by[s.grade] = (by[s.grade] || 0) + 1;
+  for (const s of N) if (!s.late) by[s.grade] = (by[s.grade] || 0) + 1;      // (the north's own list; the high dungeons opened there since, src/sim/highdungeons.js, counted apart)
   for (const [g, n] of Object.entries(WANT)) if ((by[g] || 0) !== n) out.push(F('error', 'north', `Grade ${g} has ${by[g] || 0} northern dungeons, not ${n}.`, AT));
+  { const L = N.filter(s => s.late), n = L.filter(s => s.grade === 8 && s.wits >= 3).length; if (L.length !== HARDER || n !== HARDER) out.push(F('error', 'north', `The north has ${L.length} high dungeons, ${n} of them harder ones of Grade 8, not ${HARDER}.`, 'src/sim/highdungeons.js')); }
   const facts = {epicPlans: [], early: [], karrowOpen: []};
   for (const s of N){ const e = ST.SITE_SET[s.id], set = e && ST.SETTINGS[e.set];
     if (!set){ out.push(F('error', 'north', `${s.name} has no setting.`, AT)); continue; }

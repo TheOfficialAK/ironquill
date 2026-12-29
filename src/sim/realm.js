@@ -283,10 +283,10 @@ export const hiddenWays = (g, siteId) => (((g.realm || {}).sites || {})[siteId] 
 const HIDDEN_NAMES = {seam: ['The old miners\' tunnel', 'The flooded adit', 'The deep seam\'s breach'], legend: ['The legend\'s way', 'The forgotten stair', 'The secret door']};
 /* the guild finds a hidden way into a site (a breakthrough in the deep seam, a true legend): {k, name, from}, or null when
    the guild has not charted the site yet or already knows a way in from the same source */
-export function addHiddenWay(g, siteId, from, kind){
+export function addHiddenWay(g, siteId, from, kind, name){      /* (name: a way with a name of its own, sim/sightasks.js) */
   const R = g.realm, st = R && R.sites && R.sites[siteId], S = siteById(siteId); if (!st || !S) return null;
   const H = st.hidden || (st.hidden = []); if (H.some(w => w.from === from) || H.length >= 3) return null;
-  const names = HIDDEN_NAMES[kind] || HIDDEN_NAMES.legend, w = {k: 10 + H.length, name: names[H.length % names.length], from, day: dayNo(g)}; H.push(w); return w;
+  const names = HIDDEN_NAMES[kind] || HIDDEN_NAMES.legend, w = {k: 10 + H.length, name: name || names[H.length % names.length], from, day: dayNo(g)}; H.push(w); return w;
 }
 export function entState(g, site, k){ const st = g.realm.sites[site.id]; if (!st) return null; st.ents = st.ents || {}; return st.ents[k] || (st.ents[k] = {clears: 0, last: null, quietUntil: 0, grown: 0, by: null, byUntil: 0}); }
 /* the entrance the Steward goes in by: one nobody has cleared lately, a grown one by preference */

@@ -10,7 +10,7 @@
                                   fighters shine; a slip of the chisel costs an hour
        beating the bounds (out from the masons' yard, by day, once a stay)  a hero walks the parish bounds with the
                                   hamlet from stone to stone, the children bumped on each: regard, spirits, the whole
-                                  Company's bonds a little; now and then the legend of the stone that walks heard
+                                  Company's spirits a little; now and then the legend of the stone that walks heard
      Kellbridge, at the old packhorse bridge over the Kell south-east of the capital:
        the bridge lamp (the bridge chapel, by night, once a night)  a hero keeps the lamp in the little chapel on the
                                   bridge's end for the carriers still on the road: a late carrier's thanks and a coin or
@@ -75,7 +75,7 @@ function beatBounds(g, L, name, place, H, r, X){
   const T = HAMLET_TUNE.bounds, R = PU(g), done = []; R.boundsStay = L.since;
   if (r() < T.walker) hearOwn(g, X, 'sa-walker', done);
   if (r() < T.wand) keep(g, 'pz_boundwand', place, name, `Given to ${name} by the parish of ${X.P.name} after the bounds were beaten`, done);
-  return {fx: {regard: 3, mood: .05, bondAll: .01}, luck: 1, done, text: r.pick([
+  return {fx: {regard: 3, mood: .05}, luck: 1, done, text: r.pick([
     '{hero} walks the bounds of {place} with the whole hamlet behind, from stone to stone across the down, and stands by while the children are bumped on each one so they will remember it.',
     'The parish of {place} beats its bounds with willow wands, {hero} at the front, and finds one of its stones moved a yard into the next parish. Words are had.',
     '{hero} carries the hamlet\'s cross round the bounds of {place}; at the last stone the masons\' wives have bread and ale waiting, and the walk back is slower.'])};
@@ -170,7 +170,7 @@ function sheepWash(g, L, name, place, H, r, X){
   const T = HAMLET_TUNE.wash, R = PU(g), done = []; R.washStay = L.since;
   if (r() < T.shepherd) hearOwn(g, X, 'we-shepherd', done);
   if (r() < T.crook) keep(g, 'pz_crook', place, name, `Given to ${name} by the shepherds of ${X.P.name} after the wash`, done);
-  return {fx: {regard: 3, mood: .05, bondAll: .01}, luck: 1, done, text: r.pick([
+  return {fx: {regard: 3, mood: .05}, luck: 1, done, text: r.pick([
     '{hero} stands waist-deep in the dammed brook below {place} while the whole hamlet throws the flock in one by one, and ducks each sheep under as it swims past.',
     'The sheep wash at {place} is half work and half a feast: {hero} hauls ewes through the brook pool all morning and eats with the shepherds on the bank all afternoon.',
     '{hero} holds the hurdle gate at the brook pool below {place} as the flock comes through; a tup knocks {hero} into the water, and the shepherds\' cheers carry to the Grey.'])};

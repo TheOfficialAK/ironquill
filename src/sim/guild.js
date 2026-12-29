@@ -37,8 +37,8 @@ import { SLOTS, canUse, score, slotFor, sellPrice, salvageYield, gainText, lifte
 import { DAY, stashCap, chooseParty, focusOf, checkObjectives, injured, MEND, forgeFx } from './hall.js';
 import { traitsOf, FOUNDERS, PERSONA, SCARS } from './people.js';
 import { marksOf } from './ascension.js';
-import { jokesFor, keepJokes } from './jokes.js'; import { mergeRun } from './bonds.js';      // bonds for every member (iq-m5-332)
-import { joinStage } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
+import { jokesFor, keepJokes } from './jokes.js'; import { warmMap } from './fellows.js';      /* how warm the party sounds together, for the talk alone (28 Dec) */
+import { joinStage, ranWith, keepRan } from './newtalk.js';      // a newcomer's place in the Company, for their talk (iq-m5-147)
 import { entState, GRADES } from './realm.js'; import { emToBed } from './emrest.js';
 import { The, the } from './words.js';
 import { winBack } from './lostraid.js';
@@ -98,7 +98,7 @@ const VALUE_RANK = {com: 0, unc: 1, rar: 2, epi: 3, exa: 4, leg: 5, anc: 6};
 export function newGuild(apart = false){ return fixGuild(blank(), apart); }
 function blank(){
   return {v: 1, gold: 0, heroes: {}, stash: [], materials: {scrap: 0, dust: 0, essence: 0, ember: 0}, applied: null, nextItem: 1, notes: [],
-    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all', heat: 0, heatBar: [], finder: 'steward'}, bonds: {}, memory: [], contracts: 0,
+    charter: {temperament: 'Steady', purse: 'Arm', care: 'Balanced', edicts: [], stewardBuilds: true, fitGear: 'all', quests: 'all', heat: 0, heatBar: [], finder: 'steward'}, memory: [], contracts: 0,
     clock: 0, rooms: {}, project: null, recruits: [], perks: {}, realm: null};
 }
 export function fixGuild(g, apart = false){
@@ -106,6 +106,7 @@ export function fixGuild(g, apart = false){
   const d = blank(); n.materials = Object.assign(d.materials, n.materials || {}); n.charter = Object.assign(d.charter, n.charter || {});
   if (!Array.isArray(n.charter.edicts)) n.charter.edicts = [];
   brynja66c(n); brave66d(n); brann336e(n);
+  delete n.bonds; delete n.bondLog; if (n.realm){ delete n.realm.bondNote; delete n.realm.bondsDay; const W = n.realm.raids || {}; for (const q of [W.live, ...(W.replays || [])]) if (q && q.inputs) delete q.inputs.bonds; for (const c of [n.realm.cn, n.realm.cnLast]) if (c && c.fx) delete c.fx.bond; }      /* bonds between heroes are gone (28 Dec): an older save's are dropped, the rest of it as it was */
   n.rooms = n.rooms || {}; n.perks = n.perks || {}; if (!Array.isArray(n.hallQueue)) n.hallQueue = [];      // the player's build queue (iq-m5-144, point 15: sim/steward.js); an old save starts with an empty one
   n.recruits = n.recruits || []; n.clock = n.clock || 0;
   // a new guild starts from nothing: the four founders at level 1, in whatever rags the first contract hands them
@@ -132,7 +133,7 @@ export function fixGuild(g, apart = false){
   return n;
 }
 /* iq-m5-066c (the user, 1 Nov): the founder Sefa is Brynja now, a berserker with a voice of her own. A save from before
-   renames her once, everywhere the guild keeps her name: her hero, the Company, bonds (their keys sorted again), squads,
+   renames her once, everywhere the guild keeps her name: her hero, the Company, squads,
    the journeys home and back, the quest log, feuds, local names, friends, keepsakes, the feed and the journal. Anyone else
    whose first name is Brynja (a recruit, a hero, a rival's) takes another first, so no two people share it */
 export const RENAMED = [['Sefa', 'Brynja']];
@@ -177,7 +178,7 @@ function brann336e(n){
   const t = h.traits.filter(x => x !== 'grumpy'); for (const x of ['brave', 'rallying']) if (!t.includes(x)) t.push(x); h.traits = t;
 }
 /* round 11 (iq-m5-066): Brann becomes a paladin and Sefa a berserker. A save from before keeps everything else of theirs
-   (level, XP, perks, mood, bonds, traits, scars, rare deeds, the gear that still fits); what the new calling cannot wear
+   (level, XP, perks, mood, traits, scars, rare deeds, the gear that still fits); what the new calling cannot wear
    goes to the stash, kept (locked when a lock is free) for the player to give to someone else; the four skills they
    carried are chosen again from the new calling's (the Steward fills them, the player can change them on the hero page) */
 export const CALLING_MOVES = [['Brann', 'knight', 'paladin'], ['Brynja', 'cleric', 'berserker']];      // (Brynja was Sefa: renamed first, by brynja66c)
@@ -190,7 +191,7 @@ function callings66(n){
     note(n, `${nm} takes up a new calling: ${to === 'paladin' ? 'a paladin, who holds the front and heals' : 'a berserker, who leaps into the foe'}.${moved.length ? ` What a ${to} cannot use went to the stash: ${moved.join(', ')}.` : ''}`); }
 }
 /* one hero as a contract knows them */
-export function partyEntry(g, n, pay = 1){ const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), formNew: !!h.formNew, xk: xpK(g, n)*pay}; }
+export function partyEntry(g, n, pay = 1){ const h = g.heroes[n]; return {name: n, cls: h.cls, lv: h.lv, xp: h.xp || 0, perks: (h.perks || []).slice(), marks: marksOf(h), ascR: (h.asc && h.asc.rank) || 0, acumen: h.acumen, traits: h.traits, scars: (h.scars || []).slice(), drilled: h.drilled || 0, scarCare: Object.assign({}, h.scarCare || {}), books: Object.assign({}, h.books || {}), sub: h.sub || null, lessons: Object.assign({}, h.lessons || {}), granted: h.granted || 0, rare: rareFor(g, h), loadout: (h.loadout || []).slice(), join: joinStage(g, n), ran: ranWith(g, n), met: Object.keys(h.met || {}), formNew: !!h.formNew, xk: xpK(g, n)*pay}; }
 /* the part of the guild a contract starts from: the party the trip set out with, or the Steward's pick */
 export function startOf(g, site, names){
   names = names || chooseParty(g, site);
@@ -199,7 +200,7 @@ export function startOf(g, site, names){
   for (const p of party){ const TT = wornTitles(g, p.name); if (TT.length) p.titles = TT; }      // the titles the Hall of Fame and the Tourney give, worn into the contract (sim/fametitles.js)
   const woundedIn = names.filter(n => injured(g, g.heroes[n]));
   const best = Math.max(1, ...Object.values(g.heroes).map(h => h.lv || 1));
-  return {heroes: clone(g.heroes), charter: clone(g.charter), bonds: clone(g.bonds), memory: clone(g.memory.slice(-12)), jokes: jokesFor(g), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')) * 100) / 100,
+  return {heroes: clone(g.heroes), charter: clone(g.charter), warm: warmMap(g, names), memory: clone(g.memory.slice(-12)), jokes: jokesFor(g), party, focus: focusOf(g), woundedIn, best, bestiary: withRelics(g, bestiaryBonus(g)), mendDays: Math.round(MEND[(g.rooms || {}).infirmary || 0] * (1 - .2*((g.perks || {}).infirmary || 0)) * (1 - relicPower(g, 'mend')) * (1 - collBoon(g, 'mend')) * (1 - touchK(g, 'mend')) * 100) / 100,
     site: site ? site.id : null, mods: g.realm && g.realm.trip && g.realm.trip.mods ? clone(g.realm.trip.mods) : null};
 }
 
@@ -244,11 +245,10 @@ export function settle(g, run){
   // gravely wounded in a Deathmark battle (round 3: never killed): home for about a week, and a scar for good
   for (const h of run.heroes) if (h.grave && !h.dead && g.heroes[h.name]) graveWound(g, g.heroes[h.name], h.name, run);
   // fallen for good (nothing kills a hero any more; kept for old saves)
-  for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; for (const k of Object.keys(g.bonds)) if (k.split('|').includes(h.name)) delete g.bonds[k]; for (const k of Object.keys(g.bondLog || {})) if (k.split('|').includes(h.name)) delete g.bondLog[k]; }
-  // time at the hall: bonds settle a little, moods ease halfway back to normal
-  // (iq-m5-332: only the pairs the run could touch, two of its own heroes, take its value; the Company's eased 3% as before.
-  // Until then the whole guild's bonds were replaced by the run's copy and every bond eased each settle, a squad's too)
-  mergeRun(g, run, R); keepJokes(g, run);
+  for (const h of run.heroes) if (h.dead){ g.memory.push({text: `when we lost ${h.name}`, n: (g.contracts || 0) + 1}); delete g.heroes[h.name]; }
+  // time at the hall: moods ease halfway back to normal
+  keepJokes(g, run);
+  if (!run.squadName) for (const h of run.heroes || []) if (h.ally == null) keepRan(g, h.name, 1);      // a dungeon done side by side: how they talk to each other after (sim/newtalk.js)
   if (!run.squadName) for (const h of run.heroes || []){ const G = g.heroes[h.name]; if (G && G.settling > 0) G.settling--; }      // a newcomer settles in over a few of the Company's contracts (sim/people.js SETTLE)
   for (const h of run.heroes) if (g.heroes[h.name]) g.heroes[h.name].mood = Math.round((g.heroes[h.name].mood || 0)*.5*100)/100;
   setSettle(g, run);      // set pieces found, a set's quest run counted (sim/sets.js, iq-m5-217)

@@ -12,6 +12,7 @@ import { loanOf, loanWhere } from './loans.js';      // a hero lent to another g
 import { isFront, isHealer, lacking, fills, seatScore } from './classes.js';
 import { arcVisit } from './arcs.js';
 import { FOUNDERS, SETTLE } from './people.js';
+import { keepRan } from './newtalk.js';      // dungeons side by side, for how they talk (456)
 import { injured, postBound } from './hall.js';
 import { gearFor } from './items.js';
 import { powerAt, GONE, HOUR, SITES, GRADES, NODES, TOWN, HALL, siteById, route, pathLen, blocked, weatherAt, pickContract, pickSalt, siteLevel, rankIndex, STEWARD_PICK } from './realm.js';
@@ -25,6 +26,7 @@ import { priceScale } from './town.js';
 import { baseFor, campWork, campFirst, campHolds, theCamp, campReturn } from './camps.js';
 import { chapterOpen } from './chapter.js';
 import { gamesSteer } from './games.js';
+import { sightById } from './sights.js'; import { askSteer } from './sightasks.js';      // somebody near by asks for the guild at a sight
 import { rebuildSteer } from './works.js';
 import { cultSteer } from './cultwarn.js';      // a town the Cult means to fall on (iq-m5-327)
 import { ashSteer } from './ashcult.js';      // the Cult's web (iq-m5-346)
@@ -140,7 +142,8 @@ export function promote(g, n, out){
   if (out){ const i = C.members.indexOf(out); if (i < 0) return false; C.members[i] = n; }      // (in a Company not full too: CHANGE on a seat's row)
   else if (C.members.length < seatsFor(g)) C.members.push(n); else return false;
   const left = C.left || (C.left = {}); delete left[n]; if (out) left[out] = n; for (const k of Object.keys(left)) if (!g.heroes[k] || C.members.includes(k)) delete left[k];      // (who took whose place: the hand-over's words)
-  g.heroes[n].settling = SETTLE.contracts;      // settling in: bonds grow half again faster for a few contracts (sim/people.js)
+  keepRan(g, n);      // the dungeons already behind them with the Company (one swapped back in is no stranger: sim/newtalk.js)
+  g.heroes[n].settling = SETTLE.contracts;      // settling in over a few contracts (sim/people.js, read by sim/newtalk.js)
   g.heroes[n].joined = g.clock || 0;      // when they joined, for a newcomer's own talk over their first weeks (sim/newtalk.js joinStage, iq-m5-147)
   // the journeys follow: the newcomer comes to the Company (not home), the one leaving goes home (not to the Company)
   for (const q of RJ){ if (q.name === n) q.home = false; if (q.name === out) q.home = true; }
@@ -377,6 +380,7 @@ function nextFor(g, place, peek, far){
   const GS = gamesSteer(g, place); if (GS) return Object.assign({purpose: {k: 'games'}}, GS);      // the guild's own Games about to open in reach: the Company competes (sim/games.js)
   // a feast within reach (iq-m5-042; the user, 30 Oct: the Steward may steer the Company to a feast or signature event,
   // and must say what it is and what it is for): stay for one that is on or about to be, else go to one in time
+  { const A = askSteer(g, place); if (A) return A; }
   const F = stewardFeast(g, place); if (F){ const FP = {k: 'feast', name: F.q.name}; return F.here ? {place, wait: true, why: F.why, feast: F.q, purpose: FP} : {place: F.q.place, why: F.why, feast: F.q, purpose: FP}; }
   // a very hard fight wore the Company's gear: a smith close by has it mended sooner than the camp (sim/wear.js smithDetour,
   // iq-m5-069; the user, 2 Nov: "yes"), then on to a contract from there. Decided once, as the contract ends (T.smithGo)
@@ -428,7 +432,7 @@ export function stewardPreview(g){
   const Cc = fixCompany(g), s0 = Cc.since, arriving = T && T.phase !== 'home' && (isCampId(from) || chapterOpen(g, from));
   let sn; if (arriving) Cc.since = 0; try { sn = stewardNext(g, from, true); } finally { Cc.since = s0; }
   if (sn.place){ const why = sn.feast ? (sn.wait ? `stays in ${placeName(from)} for ${sn.feast.name}` : `for ${sn.feast.name}`) : sn.why;      // a feast in a few words; what it is for is in sn.why
-    return {place: sn.place, name: placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
+    return {place: sn.place, sight: sn.sight || null, name: sn.sight ? sightById(sn.sight).name : placeName(sn.wait ? from : sn.place), why, full: sn.why, stay: !!sn.wait}; }
   const names = companyParty(g).names; if (!names.length) return null;
   const lv = Math.round(names.reduce((a, n) => a + (g.heroes[n].lv || 1), 0) / names.length);
   const q = questSite(g, lv), cf = questWait(g, lv, q);

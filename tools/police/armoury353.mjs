@@ -81,7 +81,7 @@ export async function live(){
   const MIX = ['paladin', 'ranger', 'mage', 'cleric'], fired = {}; let tries = 0;
   const play = (gr, seed, party, heroes) => { const site = gradeSites(gr)[seed % 2] || gradeSites(gr)[0], NF = 2;
     const heat = {n: 2, mods: H.drawMods(H.heatPool(gr, [], NF), 2, NF, [], seed, site.id)};
-    const run = Run.newRun(Object.assign({seed, party, guild: {heroes, bonds: {}}}, realOpts(site, seed, 5), {floors: NF, heat})); tries++;
+    const run = Run.newRun(Object.assign({seed, party, guild: {heroes}}, realOpts(site, seed, 5), {floors: NF, heat})); tries++;
     while (!run.result && run.t < 5000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'power') fired[e.pid] = (fired[e.pid] || 0) + 1; } };
   const sets = D.SET_IDS.filter(id => !OLD.includes(id) && D.SETS[id].src !== 'beast');
   sets.forEach((id, k) => { const S = D.SETS[id], gr = (S.grades || [5])[0], home = S.type ? TY.TYPES[S.type].home : MIX, lv = gradeSites(gr)[0].level, r = Rg.rng(Rg.hashSeed('ar353', id)), heroes = {}, party = [];

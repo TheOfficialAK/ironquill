@@ -13,6 +13,16 @@ const vastAt = run => { const d = run.d, h = d && d.vast && run.heroes.find(q =>
 import { NORTH_RUN } from './northdeeptalk.js';
 const HARD_FAMS = new Set(['stoked', 'petitioner', 'folded', 'wicker', 'donor', 'hauler', 'wrecker']), isHardFam = f => HARD_FAMS.has(f);      // (the harder dungeons' own people)
 export const RUN_BANK = [
+  /* another guild's squad that came in after the Company (sim/meet.js planMeet `late`, sim/others.js chaseStep): somebody
+     behind before anyone is seen, one that only watches, and what is said of them once they are gone */
+  {id: 'followed', feat: ['late-squads'], a: 'any', b: 'other',
+    live: run => { const M = run.meet, O = M && M.O; if (!O || M.late == null || run.inFight || M.mode) return null;
+      if (O.phase === 'gone') return M.beaten ? {k: 'beaten'} : M.met ? {k: 'gone'} : null; if (O.phase !== 'here' || !O.chase) return null;
+      const L = run.heroes.find(h => h.alive && !h.downed), d = L ? Math.min(...(run.strangers || []).filter(s => s.alive).map(s => Math.hypot(s.x - L.x, s.y - L.y))) : 99; return d < 22 ? {k: M.met ? 'watched' : 'steps'} : null; },
+    ex: X(['steps|tense|Did you hear that? Back the way we came.', 'I heard it. Keep walking, keep listening.'], ['steps|There\'s a light behind us that isn\'t ours.', 'Then somebody\'s walking in our footprints.'], ['steps|wry|We left that last hall empty, didn\'t we?', 'We did. So who\'s in it?'],
+      ['steps|calm|Boots. More than one pair, I\'d say.', 'In no hurry, either.'], ['watched|wry|They\'re still watching.', 'Stand up straight, then.'], ['watched|calm|Never fought with an audience before.', 'Pretend they\'re pillars.'],
+      ['watched|Do you think they\'re taking notes?', 'I hope so. Somebody should.'], ['watched|lively|One of them nodded at me just now.', 'High praise, from that far back.'], ['beaten|weary|They followed us all that way for that.', 'They\'ll follow somebody slower next time.'],
+      ['beaten|wry|I nearly felt sorry for them.', 'Nearly is plenty.'], ['gone|calm|Quiet again without them.', 'I\'d got used to the extra boots.'], ['gone|Funny, having people come in after us.', 'Means we\'re worth following.'])},
   /* the ground of a place nobody built (view/cavefloor.js; world growth 5) */
   {id: 'bare_ground', feat: ['world-growth-5'], a: 'any', b: 'other',
     live: run => { const w = run.where; if (run.inFight || !w || w.rift || run.t < 40) return null; const k = {rimeice: 'ice', rootdeep: 'roots', seacave: 'sea', shiphowe: 'howe', crater: 'glass', eyrie: 'ledge', lightsring: 'ring'}[w.set] || (!w.set || w.set === 'crypt') && (w.kind === 'cave' || w.kind === 'den') && w.kind; return k ? {k} : null; },

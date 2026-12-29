@@ -6,7 +6,7 @@
        (sim/run.js newRun: `h.ally` the guild's id, `h.guild` its name), walking in the marching order, fighting to the
        same plan (sim/tactics.js heroPlan reads every hero), healed and healing, carried when down. Nothing is settled
        off the screen.
-     - What they keep: none of the guild's (no XP, mood, bonds, stress or gear carried home: sim/guild.js settle reads
+     - What they keep: none of the guild's (no XP, mood, stress or gear carried home: sim/guild.js settle reads
        the Company's heroes only, `ours`); the gold found is shared by heads as the contract ends (allyCut); a piece an
        ally of theirs picks up goes with their guild.
      - The foes: the floors' foes and the master grow with the heroes present, each party past the Company counting a

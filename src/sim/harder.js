@@ -75,7 +75,8 @@ export function hostHeld(run, f, say){
     if (!H.on && (up || run.foes.some(o => o.hostW === 0 && !o.alive))){ H.on = true; H.t = run.t; comeRound(run, run.foes.filter(o => o.alive && o.hostW === 0), 0); }
     if (run.d.vast && all > VAST.line) H.t = run.t;      // (across a vast hall a rank comes on once the one before it is all but down, and a moment after: it has a way to walk)
     if (H.on && size && run.t - H.t > (run.d.vast ? VAST.gap : 4) && all + size <= HARD.awake){ H.called = next; H.t = run.t; const who = run.foes.filter(o => o.alive && !o.aware && o.hostW === next); comeRound(run, who, next); say(next, who); return false; } }
-  const near = H.on ? Math.min(...run.heroes.map(h => { const q = h.downed || h.dead ? Infinity : Math.hypot(h.x - f.x, h.y - f.y); return q < HARD.reach && los(run.d, f.x, f.y, h.x, h.y) ? q : Infinity; })) : Infinity;
+  const near = Math.min(...run.heroes.map(h => { const q = h.downed || h.dead ? Infinity : Math.hypot(h.x - f.x, h.y - f.y); return q < HARD.reach && los(run.d, f.x, f.y, h.x, h.y) ? q : Infinity; }));
+  if (near < HARD.reach && !H.on){ H.on = true; H.t = run.t; }      // (the party come in behind it, by another way: whoever it passes turns on it, and the host with them)
   if (near < HARD.reach && (H.up < (run.d.vast ? VAST.most : HARD.most) || standDown(run, H, near + .6))){ H.up++; f.hostW = H.called; return false; }      // (a hero this near is met by whoever stands there, called or not; with the hall full it changes places with one who stands farther off)
   f.still = 'held in the host\'s back ranks'; f.stillT = run.t; return true; }
 

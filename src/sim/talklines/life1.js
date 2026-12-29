@@ -9,7 +9,7 @@ You're smiling at your plate. / It's nearly {b.food}. / It's nothing like it. / 
 [own] My mother made {a.food} on name days. / Good? / I've been chasing it ever since.
 If I go first, put {a.food} on the table and tell lies about me. / Big ones? / Enormous.
 Somebody mentioned {a.food} and now I can't think. / Who mentioned it? / Me. Just now.
-I could teach the kitchen to make {a.food}. / Could you? / I could stand there and be disappointed, anyway.
+[ours] I could teach the kitchen to make {a.food}. / Could you? / I could stand there and be disappointed, anyway.
 What's {b.food} like, where you're from? / Better. / That's all you've got? / Much better.
 {b.food} again, is it? In your head? / Is it that plain? / You licked your lips at a wall.
 You'd sell me for {a.food}. No, other way round. I'd sell you. / For how much of it? / One helping. A big one.
@@ -28,7 +28,7 @@ Try it. One bite. / I've tried it. / When? / Once. It was plenty.
 There's {b.hate} on the way, I can smell it. / I'm not here. / You're sat right there. / Tell them I left.
 You've pushed it all to one side. / I'm building something. / Out of {b.hate}? / A wall. To keep it out.
 [did.food.hate] No {b.hate} today. I checked for you. / That's the kindest thing anyone's done all week.
-[did.food.hate] Somebody told the kitchen about you and {b.hate}. / Was it you? / I may have shouted it.
+[did.food.hate ours] Somebody told the kitchen about you and {b.hate}. / Was it you? / I may have shouted it.
 # bread any plain
 Pass the bread? / There's one bit left. / Halves? / Halves. You cut, I choose.
 You always take the crust. / You always leave it. / So we're both happy. / First time for everything.
@@ -98,7 +98,7 @@ Someone was grinding their teeth all night. / It could've been the mice. / Big m
 How do you sleep on your back like that? / Like a good person. / Like a dropped plank.
 You talk in your sleep, you know. / What did I say? / You were very firm with a goose.
 You pulled my blanket off me. / You weren't using it. / I was under it!
-I sleep better when there's a bit of noise. / Then you'd like my bunk. / I've heard. We all have.
+[ours] I sleep better when there's a bit of noise. / Then you'd like my bunk. / I've heard. We all have.
 [did.sleep.snore] Did I snore last night? / Honestly? / Honestly. / I slept in the hay.
 [did.sleep.snore] I slept on my side for you. / I noticed. / Better? / It comes out of your ear now.
 # sleep.none any plain

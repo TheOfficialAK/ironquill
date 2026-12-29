@@ -31,7 +31,7 @@
                                               for a few days (sim/services.js priceK, sim/life.js)
      the hedge-laying match, drovers' night (Thornby, feasts)   regard and a billhook; word of northern dungeons charted,
                                               a paid stretch guarding the herds, rustlers settled by the dice
-     a thatching bee, the herb-wife (Fenwick)  bonds and regard; a fen tonic that clears a dungeon's fog once (sim/run.js)
+     a thatching bee, the herb-wife (Fenwick)  spirits and regard; a fen tonic that clears a dungeon's fog once (sim/run.js)
      the burners' tale, the cairns (Ashby)     a Cult cell broken up or its threat a little lower, rival news; after a dry,
                                               windy spell the ash roads a little quicker and safer for some days
      the pass log, the last hearth (Coldwater) the Frostspine's roads hold fewer surprises for a few days; a pedlar, a
@@ -167,12 +167,12 @@ function cutters(g, L, name, place, H, r, X){
 /* ------------------------------------------------------------------ Furnace Night (ch-furnace-night) */
 function furnaceNight(g, L, name, place, H, r, X){
   const T = PU_TUNE.furnace, h = g.heroes[name], done = [];
-  if (!firstThisFeast(g, L, name, place, H)) return {fx: {mood: .04, bondAll: .02}, luck: 0, done, text: '{hero} stays by the glowing channel in the square of {place} with a mug of something hot as the iron cools.'};
-  if (has(h, 'cautious') && r() < .5) return {fx: {mood: .08, bondAll: .03, regard: 1}, luck: 0, done, text: 'The great furnace of {place} is tapped and iron runs through the square; {hero} counts the bold across the fire-path with the rest of the town, and keeps their boots on.'};
+  if (!firstThisFeast(g, L, name, place, H)) return {fx: {mood: .04}, luck: 0, done, text: '{hero} stays by the glowing channel in the square of {place} with a mug of something hot as the iron cools.'};
+  if (has(h, 'cautious') && r() < .5) return {fx: {mood: .08, regard: 1}, luck: 0, done, text: 'The great furnace of {place} is tapped and iron runs through the square; {hero} counts the bold across the fire-path with the rest of the town, and keeps their boots on.'};
   const p = T.walk + (has(h, 'brave') ? T.brave : 0) + (has(h, 'cautious') ? T.cautious : 0);
   if (r() < p){ keep(g, 'pz_ember', place, name, `Won by ${name} on the fire-path at Furnace Night in ${X.P.name}`, done);
-    return {fx: {mood: .12, bondAll: .03, regard: 3}, luck: 1, done, text: 'UNSCATHED! {hero} walks the fire-path barefoot over the cooling slag at Furnace Night in {place} while the whole town counts, and steps off the end without a mark.'}; }
-  return {fx: {mood: -.02, bondAll: .02, regard: 2, wound: r.int(1, 2)}, luck: -1, done, text: '{hero} walks the fire-path at Furnace Night in {place} and gets two steps too far: scorched feet, and the town cheers them off it all the same.'};
+    return {fx: {mood: .12, regard: 3}, luck: 1, done, text: 'UNSCATHED! {hero} walks the fire-path barefoot over the cooling slag at Furnace Night in {place} while the whole town counts, and steps off the end without a mark.'}; }
+  return {fx: {mood: -.02, regard: 2, wound: r.int(1, 2)}, luck: -1, done, text: '{hero} walks the fire-path at Furnace Night in {place} and gets two steps too far: scorched feet, and the town cheers them off it all the same.'};
 }
 
 /* ------------------------------------------------------------------ ice-fishing (hg-ice-fishing) */
@@ -184,7 +184,7 @@ function iceFish(g, L, name, place, H, r, X){
   const Ld = fixLarder(g), add = Ld.n < CAMP_CAP.food ? 1 : 0; Ld.n += add;
   if (add) done.push('Fish for the larder: the Company eats it on its next contract.');
   if ((has(h, 'lazy') || has(h, 'cautious')) && r() < T.hook) keep(g, 'pz_icehook', place, name, `Carved for ${name} by an old fisher on the ice at ${X.P.name}`, done);
-  return {fx: {mood: .08 + (has(h, 'lazy') || has(h, 'cautious') ? .04 : 0), bondAll: .02, regard: 1}, luck: add ? 1 : 0, done, text: '{hero} sits over a hole in the lake ice at {place} with the hold\'s folk till the sun is up; patience, a pull, and a fish on the ice.'};
+  return {fx: {mood: .08 + (has(h, 'lazy') || has(h, 'cautious') ? .04 : 0), regard: 1}, luck: add ? 1 : 0, done, text: '{hero} sits over a hole in the lake ice at {place} with the hold\'s folk till the sun is up; patience, a pull, and a fish on the ice.'};
 }
 
 /* ------------------------------------------------------------------ holmgang (hg-holmgang) */
@@ -271,16 +271,16 @@ function drovers(g, L, name, place, H, r, X){
         : {fx: {gold: 1, xp: .004, mood: -.04, wound: 2}, luck: -1, done, text: 'Rustlers come out of a wood on the road north of {place} while {hero} guards the drovers\' herd and get away with a few head; {hero} comes back bruised, paid for the stretch and no more.'}; }
     if (r() < .2) keep(g, 'pz_drover', place, name, `Given to ${name} by a drover of ${X.P.name} whose herd ${name} guarded`, done);
     return {fx: {gold: 2, xp: .003, mood: .03, regard: 1}, luck: 0, done, text: '{hero} walks a stretch of the road north of {place} beside the drovers\' herd and comes back paid; not a rustler in sight.'}; }
-  return {fx: {mood: .07, bondAll: .02, regard: 1}, luck: 0, done, text: '{hero} drinks with the drovers in the drove yard of {place}, and hears how the Frostspine passes stand this year.'};
+  return {fx: {mood: .07, regard: 1}, luck: 0, done, text: '{hero} drinks with the drovers in the drove yard of {place}, and hears how the Frostspine passes stand this year.'};
 }
 
 /* ------------------------------------------------------------------ a thatching bee (fw-thatching-bee) */
 export const beeDay = (g, day) => hashSeed('thatchbee', g.realm.seed, day) % 1000 < PU_TUNE.bee.day*1000;
 function thatchBee(g, L, name, place, H, r, X){
   const h = g.heroes[name], done = [];
-  if (r() < PU_TUNE.bee.fall) return {fx: {wound: r.int(1, 2), mood: -.02, regard: 1, bondAll: .02}, luck: -1, done, text: '{hero} slips off the ladder at the thatching bee in {place} with a bundle of reed in their arms; bruised, and laughed at kindly over supper.'};
+  if (r() < PU_TUNE.bee.fall) return {fx: {wound: r.int(1, 2), mood: -.02, regard: 1}, luck: -1, done, text: '{hero} slips off the ladder at the thatching bee in {place} with a bundle of reed in their arms; bruised, and laughed at kindly over supper.'};
   if (r() < .12 + (has(h, 'strong') || has(h, 'cheerful') ? .1 : 0)) keep(g, 'pz_thatch', place, name, `Plaited for ${name} at a thatching bee in ${X.P.name}`, done);
-  return {fx: {mood: .08 + (has(h, 'cheerful') ? .03 : 0), bondAll: .03, regard: 2 + (has(h, 'strong') ? 1 : 0)}, luck: 0, done, text: '{hero} passes bundles of reed up the ladder at the thatching bee in {place} until the roof is done by sundown, and sits down to the supper in the reed store with the whole village.'};
+  return {fx: {mood: .08 + (has(h, 'cheerful') ? .03 : 0), regard: 2 + (has(h, 'strong') ? 1 : 0)}, luck: 0, done, text: '{hero} passes bundles of reed up the ladder at the thatching bee in {place} until the roof is done by sundown, and sits down to the supper in the reed store with the whole village.'};
 }
 
 /* ------------------------------------------------------------------ the herb-wife's round (fw-herb-wife) */

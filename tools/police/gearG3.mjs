@@ -136,7 +136,7 @@ export async function live(){
       for (let k = 0; k < 3 && anyLeft.length; k++){ const id = anyLeft.shift(); if (!place(id)) anyLeft.push(id); }
       heroes[name] = {gear}; party.push({name, cls: c, lv, loadout: load}); });
     const o = Object.assign(realOpts(site, seed, 5), {floors: 3});
-    const run = Run.newRun(Object.assign({seed, party, guild: {heroes, bonds: {}}}, o));
+    const run = Run.newRun(Object.assign({seed, party, guild: {heroes}}, o));
     while (!run.result && run.t < 9000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'power'){ fired[e.pid] = (fired[e.pid] || 0) + 1; if (e.nm) named[e.pid] = 1; looks[e.look] = 1; } } }
   // a second pass for any power that did not fire: worn alone by a hero of its calling (a knight for anyone's) who
   // carries its skill, in a party that fights close
@@ -145,7 +145,7 @@ export async function live(){
       party.forEach((cc, i) => { const name = ['Ash', 'Bree', 'Cole', 'Dara'][i], gear = I.starterKit(r, cc, lv), load = [];
         if (!i){ for (const g of P.POWERS[id][2]) { const sl = SLOT_G[g].find(z => gear[z] && I.canUse(cc, gear[z])); if (sl){ gear[sl].rar = 'leg'; gear[sl].pw = {id, v: P.POWERS[id][5][1]}; break; } } if (P.POWERS[id][4]) load.push(P.POWERS[id][4]); }
         heroes[name] = {gear}; P2.push({name, cls: cc, lv, loadout: load}); });
-      const run = Run.newRun(Object.assign({seed, party: P2, guild: {heroes, bonds: {}}}, realOpts(site, seed, 5), {floors: 3}));
+      const run = Run.newRun(Object.assign({seed, party: P2, guild: {heroes}}, realOpts(site, seed, 5), {floors: 3}));
       while (!run.result && run.t < 9000){ run.events.length = 0; Run.step(run); for (const e of run.events) if (e.type === 'power'){ fired[e.pid] = (fired[e.pid] || 0) + 1; if (e.nm) named[e.pid] = 1; } } } }
   const never = ids.filter(id => !fired[id]);
   if (never.length > 3) out.push(F('error', A, `${never.length} powers never fired in nine contracts with each worn by its calling, and three more alone: ${never.map(id => P.POWERS[id][0]).join(', ')}.`, 'src/sim/run.js'));

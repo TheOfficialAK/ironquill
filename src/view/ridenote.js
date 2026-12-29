@@ -36,7 +36,7 @@ export const RIDE_NOTE = {
   queue: 3,         // notices kept waiting at most
   gap: 45,          // s at least between two parties watched on their own (a busy morning is told, not shown back to back)
 };
-const WORLD = new Set(['realm', 'hallmap', 'town', 'camp', 'bivouac']);
+const WORLD = new Set(['realm', 'hallmap', 'town', 'camp', 'bivouac', 'road']);
 const S = {g: null, seen: null, last: 0, list: [], note: null, watch: null};
 const nowS = () => performance.now()/1000;
 
@@ -52,7 +52,7 @@ export const autoPlays = (g, kind, own) => !!kind && rideWatchOn(g, kind) && (!!
 export const REEL_SET = {lend: 'calls', finder: 'calls', roomhunt: 'hunts', squad: 'notices', allycall: 'calls'};
 
 /* the HUD's world views, with nothing over them (a page, a dungeon, a scene, a raid, the war, the catch-up) */
-function free(h){ const m = h._modal !== undefined ? h._modal : h.modal; return !h.war && !h.catchUp && !h.raidRun && !h.deciding && ['hall', 'realm', 'town', 'camp', 'bivouac'].includes(h.mode) && (!m || WORLD.has(m.k)); }
+function free(h){ const m = h._modal !== undefined ? h._modal : h.modal; return !h.war && !h.catchUp && !h.raidRun && !h.deciding && ['hall', 'realm', 'town', 'camp', 'bivouac', 'road'].includes(h.mode) && (!m || WORLD.has(m.k)); }
 const evT = P => P.phase === 'in' ? P.end : P.start || P.t0 || 0;
 
 /* ------------------------------------------------------------------ news */

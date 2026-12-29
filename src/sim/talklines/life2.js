@@ -72,7 +72,7 @@ Fancy us both being from {a.home}. / Two of us got out, then. / Don't let them h
 You say it like we say it at home. / Say what? / Everything. It's nice.
 Did you ever fall in that ditch by the lane? / Everyone fell in that ditch. / I miss that ditch.
 I think your aunt sold my mother a bad hen. / That hen was fine when it left us.
-# home.this @hall any plain
+# home.this @hall ours any plain
 Funny how this place gets to be home. / When did it? / When I knew which stair creaks.
 I've started saying home when I mean here. / So have I. / Don't tell my mother.
 I know everyone's cough now. / That's how you know you live somewhere.

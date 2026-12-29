@@ -1,8 +1,9 @@
 /* Sights (iq-m5-309, the south filled, SF1; the design docs/designs/south-design.html section 5, D4A, and section 7, D6A).
    Places that are neither towns nor dungeons: somewhere to stop on the way, an hour or two, with something to see or do.
    Each sight stands a short walk off a road the Company travels (a ring of standing stones, an old battlefield, a hermit's
-   cell, a white horse cut in a chalk down); the Steward stops at one only on the way to somewhere, never instead of a
-   contract or the player's pick.
+   cell, a white horse cut in a chalk down). The Steward stops at one on the way to somewhere; now and then somebody near by
+   asks for the guild at one, and you may send the Company there (457+, sim/sightasks.js). A row with a `scene` is played on
+   a map of its own (sim/sightmap.js, sim/sightscenes.js, view/sightview.js) at every stop.
 
    The stop, as the Steward reckons it when the Company sets out (sightOnWay, called from sim/trip.js beside the road's
    events and kept with them in T.events, so it is planned once and replays exactly):
@@ -34,6 +35,7 @@ import { legendById } from './legends.js';
 import { fixLife, hearLegendFrom } from './life.js';
 import { stageSight } from './events.js';      // an explorable sight's beasts (SF5, iq-m5-353)
 import { earn } from './ledger.js';
+import { ASK, askNow, sightAsk, askSettle, askDays, sightState as fixSights } from './sightasks.js';      // somebody near by asks for the guild there
 
 /* the knobs (D6A: the pace is held by how long a stop takes and how often the Steward stops, never by the rewards) */
 export const SIGHT = {
@@ -51,12 +53,35 @@ export const SIGHT = {
    (its regard, its tip); act: the set piece's verb; keep: its keepsake (sim/places.js PRIZES); legend: a local legend
    heard there (sim/legends.js); say: what the Company does there (the feed), {hero} one of them, {dest} where it is bound */
 export const SIGHTS = [
-  {id: 'ninemaids', name: 'The Ring of the Nine Maids', kind: 'stones', x: 2531, y: 1992, region: 'heartland', road: ['c_highmoor', 'w4'], on: 'the Saltmere road east of Highmoor', near: 'highmoor', act: 'look', keep: 'sg_maidspebble', legend: 'kb-maids',
+  {id: 'ninemaids', name: 'The Ring of the Nine Maids', kind: 'stones', x: 2531, y: 1992, region: 'heartland', road: ['c_highmoor', 'w4'], on: 'the Saltmere road east of Highmoor', near: 'highmoor', act: 'look', keep: 'sg_maidspebble', legend: 'kb-maids', scene: 'sight_ninemaids',
+    asks: [
+      {k: 'ram', by: ['Isolde Farrant', 'shepherd'], who: 'A shepherd', short: 'her flock will not cross the ring, and her best ram has gone missing beside it',
+        text: 'Isolde Farrant\'s flock will not cross the Ring of the Nine Maids any more, and her best ram has gone in the night. She can hear him, faintly, and cannot tell from where.',
+        say: 'They have grazed that rise since my mother\'s time and now not one will cross it. I can hear my ram. I walk toward him and he is behind me.',
+        went: 'The Company goes up to the Nine Maids after a lost ram; {hero} follows the sound to a tenth stone lying in the grass, and the turf fallen in beside her.',
+        done: 'The ram is home with his flock. Under the tenth stone he fell through on to old steps, and nobody living had known there were any.',
+        gift: {way: 'harrowgate', name: 'The Tenth Maid'}},
+      {k: 'wolves', again: true, by: ['Isolde Farrant', 'shepherd'], who: 'A shepherd', short: 'wolves are lying up among the Nine Maids and taking lambs',
+        text: 'Wolves have taken to lying up among the Nine Maids, where the stones hide them from the road, and they come down on the lambs from there.',
+        say: 'They lie behind the stones and wait for dusk. You cannot count them any better than you can count the stones.',
+        went: 'The Company climbs to the Nine Maids at a shepherd\'s asking; {hero} sees one of the shadows get up and walk.',
+        done: 'The rise is quiet and the flock is back on it. The shepherd shows them how to read ground that has been dug and laid back.', gift: {boon: 'warned'}}],
     what: 'Nine grey stones in a ring on a rise above the Saltmere road east of the capital, leaning as if they had stopped mid-dance. Nobody has ever counted nine twice running.',
     say: ['The Company leaves the Saltmere road for the Ring of the Nine Maids on the rise; {hero} walks round it counting, and gets eight, then nine, then eight again.',
       'On the way to {dest} the Company rests in the lee of the Nine Maids, backs to the warm stone, while {hero} goes from stone to stone with a hand on each.',
       'The Company climbs to the Ring of the Nine Maids and stands in its middle a while, saying nothing much; {hero} swears even the wind goes quiet there.']},
-  {id: 'ashlow', name: 'The Battle Field of Ashlow', kind: 'battlefield', x: 1790, y: 2013, region: 'heartland', road: ['w3', 'c_highmoor'], on: 'the Greywater road west of Highmoor', near: 'highmoor', act: 'rest', keep: 'sg_ashlowhead', legend: 'sa-ashlow',
+  {id: 'ashlow', name: 'The Battle Field of Ashlow', kind: 'battlefield', x: 1790, y: 2013, region: 'heartland', road: ['w3', 'c_highmoor'], on: 'the Greywater road west of Highmoor', near: 'highmoor', act: 'rest', keep: 'sg_ashlowhead', legend: 'sa-ashlow', scene: 'sight_ashlow',
+    asks: [
+      {k: 'ring', by: ['Hester Vane', 'widow'], who: 'A widow', short: 'she wants her husband\'s ring laid on his forefathers\' mound, and nobody can read her the stones',
+        text: 'Hester Vane\'s husband asked to have his ring laid with his forefathers on Ashlow field. She has the ring, and eyes too old for the marker stones, and there are a great many mounds.',
+        say: 'He said the third stone, or the third row. I walked it twice. All I could tell you is which of them are cold.',
+        went: 'The Company meets a widow on Ashlow field and goes along the grave mounds a row apiece; {hero} finds the name with a thumb before an eye can.',
+        done: 'The ring lies under the right stone. The widow tells them what the old soldiers knew of ground like that: where the pits were dug, and what grows over them.', gift: {boon: 'chart'}},
+      {k: 'robbers', again: true, by: ['Hester Vane', 'widow'], who: 'A widow', short: 'somebody is digging in the mounds on Ashlow field',
+        text: 'There are spades in the mounds on Ashlow field. Whoever it is works in broad daylight, and has strung something round the diggings for anybody who objects.',
+        say: 'They wished me good morning. They stood in him to their knees, and wished me good morning.',
+        went: 'The Company comes in on Ashlow field from both hedges at once; {hero} hears the spades before anyone looks up.',
+        done: 'The grave is filled and the turf trodden down. The Company keeps the wire that was strung round it, and what it taught them about where to put their feet.', gift: {boon: 'warned'}}],
     what: 'The long field west of the capital where the old kings broke the northern host, its grave mounds in rows and a broken standard still on its pole.',
     say: ['The Company walks the rows of grave mounds on Ashlow field; {hero} straightens the broken standard on its pole and they stand a while with their heads bowed.',
       'On the road to {dest} the Company stops at Ashlow and eats in the shade of the mounds; {hero} turns up a rusted arrowhead in the furrow by the hedge.',
@@ -66,7 +91,19 @@ export const SIGHTS = [
     say: ['The Company rings the bell on the post at the edge of Kell Wood, and the hermit comes out to sit with {hero} by his spring and talk of the road for an hour.',
       'On the way to {dest} the Company takes the hermit of Kell Wood bread and salt; he blesses their boots, every pair, and tells {hero} which inns on the road water their ale.',
       'The hermit of Kell Wood is chopping kindling when the Company comes up; {hero} takes over the axe, and he tells them old tales of the road while they rest.']},
-  {id: 'whitehorse', name: 'The White Horse on the Down', kind: 'chalk', x: 2598, y: 1726, region: 'heartland', road: ['h3', 'v_ashcombe'], on: 'the road to Ashcombe', near: 'ashcombe', act: 'climb', keep: 'sg_horsechalk', legend: 'ac-coach',
+  {id: 'whitehorse', name: 'The White Horse on the Down', kind: 'chalk', x: 2598, y: 1726, region: 'heartland', road: ['h3', 'v_ashcombe'], on: 'the road to Ashcombe', near: 'ashcombe', act: 'climb', keep: 'sg_horsechalk', legend: 'ac-coach', scene: 'sight_whitehorse',
+    asks: [
+      {k: 'hoof', by: ['Rosamund Thatcher', 'horse warden'], who: 'The horse warden', short: 'the turf has fallen in at the White Horse\'s hoof, and she wants to know what is under it',
+        text: 'The turf has dropped at the White Horse\'s forehoof, in the middle of the scouring. The warden has everyone off that leg and wants somebody with a lantern to look down it.',
+        say: 'We weed him, we chalk him, we leave him alone. In all that time he never once put a foot through.',
+        went: 'The Company comes down off the top of the down on to the White Horse\'s back; {hero} looks into the hole at its hoof and sees a stair.',
+        done: 'There are steps cut in the chalk under the White Horse\'s hoof, trodden hollow, going down towards the barrows. The warden means to turf them over again once the Company has been.',
+        gift: {way: 'barrowdown', name: 'The Horse\'s Hoof'}},
+      {k: 'scour', again: true, by: ['Rosamund Thatcher', 'horse warden'], who: 'The horse warden', short: 'half of Ashcombe is down with a cold and the White Horse wants scouring',
+        text: 'It is time the White Horse was scoured, and half of Ashcombe is in bed with a cold. The warden will take any hands that can hold a rake.',
+        say: 'There is cider and there is pie, and there is a hundred paces of chalk to tread. In that order, if you like.',
+        went: 'The Company walks in along the down and is handed rakes; {hero} is given the tail.',
+        done: 'The White Horse is white from ear to tail. Ashcombe will not hear of paying in thanks alone, and the Company goes off with a carter\'s basket of food and good torches.', gift: {boon: 'stores'}}],
     what: 'A great white horse cut in the turf of the down above the Ashcombe road, so old nobody knows who cut it. Ashcombe scours it clean each summer.',
     say: ['The Company climbs the down to the White Horse and walks the length of it; {hero} stands in its eye and waves down at the road.',
       'On the way to {dest} the Company stops below the White Horse and climbs up to help the Ashcombe folk scour the chalk; {hero} weeds the tail till dusk comes on.',
@@ -78,12 +115,36 @@ export const SIGHTS = [
     say: ['The Company leaves the coast road for Gullhaven Lighthouse; {hero} climbs the hundred steps to the gallery with the keeper and comes down saying the sea goes on for ever.',
       'On the way to {dest} the Company stops at the lighthouse on the cliff; the keeper shows {hero} how the great lens turns, and gives them all tea out of a tin pot.',
       'The Company sits in the lee of Gullhaven Lighthouse out of the wind, watching the fishing boats come round the point, while {hero} helps the keeper carry oil up the stair.']},
-  {id: 'blacksands', name: 'The Wreck on Black Sands', kind: 'wreck', x: 3731, y: 2045, region: 'heartland', road: ['c_saltmere', 'n_brine'], on: 'the strand road north of Saltmere', near: 'saltmere', act: 'look', keep: 'sg_blacknail', legend: 'sc-blackship',
+  {id: 'blacksands', name: 'The Wreck on Black Sands', kind: 'wreck', x: 3731, y: 2045, region: 'heartland', road: ['c_saltmere', 'n_brine'], on: 'the strand road north of Saltmere', near: 'saltmere', act: 'look', keep: 'sg_blacknail', legend: 'sc-blackship', scene: 'sight_blacksands',
+    asks: [
+      {k: 'hold', by: ['Maud Kettering', 'ship\'s chandler'], who: 'A ship\'s chandler', short: 'the storm has broken open the black wreck\'s hold, and there is a light moving in it',
+        text: 'The last storm broke open the hold of the wreck on Black Sands. A light has been moving in it after dark, and nobody in Saltmere will go and look but a chandler too old to walk there.',
+        say: 'Sixty years they told me not to ask what she carried. Now she is lying open and there is a lantern going up and down in her. So I am asking.',
+        went: 'The Company goes out across Black Sands to the open hold; {hero} sees the light stop moving, and then turn towards them.',
+        done: 'It was iron that carried the lantern, still keeping its watch over an empty hold. Behind it the Company found where everything had gone: down through her floor, and under the cliffs.',
+        gift: {way: 'brinecaves', name: 'The Black Hold'}},
+      {k: 'scavengers', again: true, by: ['Maud Kettering', 'ship\'s chandler'], who: 'A ship\'s chandler', short: 'men with knives are stripping the black wreck and robbing whoever walks the strand',
+        text: 'Men with knives have camped in the wreck on Black Sands. They strip her by night, and by day they rob whoever walks the strand road.',
+        say: 'They sell me her nails by the bucket and I know where they get them. Yesterday it was a carter\'s boots as well.',
+        went: 'The Company walks out to the wreck on Black Sands; {hero} counts the men getting up from behind her ribs.',
+        done: 'The strand road is open. What the scavengers had put by goes back to Saltmere, and the chandler fills the Company\'s packs from her own shelves.', gift: {boon: 'stores'}}],
     what: 'The black ribs of a great ship on a strand of dark sand below the road north of Saltmere, run aground long before anyone now living. Nobody in Saltmere will say what she carried.',
     say: ['The Company goes down from the strand road to the wreck on the black sands; {hero} walks the length of her keel and counts the ribs, and the tide comes in round their boots.',
       'On the way to {dest} the Company eats on the black sands in the shadow of the wreck, and {hero} climbs up into what is left of her bow to look out to sea.',
       'The Company stands a while by the wreck on Black Sands with the gulls crying over her; {hero} finds a name carved on her stern post, too worn to read.']},
-  {id: 'beaconhill', name: 'The Old Beacon Hill', kind: 'beacon', x: 1418, y: 2670, region: 'vellmarch', road: ['v_millbrook', 'w2'], on: 'the Highmoor road out of Millbrook', near: 'millbrook', act: 'climb', keep: 'sg_beaconcoal', legend: 'we-beacon',
+  {id: 'beaconhill', name: 'The Old Beacon Hill', kind: 'beacon', x: 1418, y: 2670, region: 'vellmarch', road: ['v_millbrook', 'w2'], on: 'the Highmoor road out of Millbrook', near: 'millbrook', act: 'climb', keep: 'sg_beaconcoal', legend: 'we-beacon', scene: 'sight_beaconhill',
+    asks: [
+      {k: 'fire', by: ['Osbert Pellam', 'miller'], who: 'A miller', short: 'the old beacon has been burning at night, and nobody will own to lighting it',
+        text: 'The Old Beacon Hill has had a fire on it three nights running. The march turned out for the first one. Nobody in Millbrook lit it, and nobody on the hill has been seen.',
+        say: 'If that is lit, you run for the mill and bar the door. That is what it is for. You cannot have it lit for nothing.',
+        went: 'The Company climbs the Old Beacon Hill from both sides; {hero} finds a great fire burning and not a soul beside it.',
+        done: 'The fire is out and the men who fed it are off the hill. They had been living in its cellar, and at the back of the cellar is a way down that they had been too frightened to try.',
+        gift: {way: 'mbhollows', name: 'The Beacon Cellar'}},
+      {k: 'watch', again: true, by: ['Osbert Pellam', 'miller'], who: 'A miller', short: 'the beacons are to be tried again, and his lad is up there alone',
+        text: 'The march means to try its beacons again, hill to hill, and Millbrook\'s is to be the first. The miller\'s lad has the watch. The miller would sleep better if he had company.',
+        say: 'He is a good boy. He will light the hill, or himself. I should like somebody to be there for whichever it is.',
+        went: 'The Company climbs the Old Beacon Hill with an armful of wood each; {hero} shows the miller\'s lad how to lay a fire that will take.',
+        done: 'Far off, one after another, the other hills answered. The Company sat up by the fire and drew every light on their chart, and what lies between them.', gift: {boon: 'chart'}}],
     what: 'A round green hill above the Highmoor road out of Millbrook, a ring of stones on its crown round the hearth where the march lit its warning fires. From the top you can see three counties.',
     say: ['The Company climbs the Old Beacon Hill above the Highmoor road; {hero} stands in the cold hearth on its crown and looks west to the Grey and east to the capital\'s smoke.',
       'On the way to {dest} the Company rests on the Old Beacon Hill, and {hero} rakes over the old beacon\'s hearth and finds it full of charred oak, as if lit not long ago.',
@@ -101,13 +162,42 @@ export const SIGHTS = [
   // the explorable sights (SF5, iq-m5-353): small places the Company walks through, like a dungeon of one room with no
   // master: sometimes a few beasts (fought on the spot as a road scene, sim/events.js stageSight), a cache of a few coins and
   // the place's keepsake; never a contract, never renown or experience. explore: the scene, its foes' family, the odds of them
-  {id: 'wykehall', name: 'The Ruin of Wyke Hall', kind: 'manor', x: 1389, y: 1783, region: 'heartland', road: ['v_thornby', 'w3'], on: 'the Thornby road', near: 'thornby', act: 'search', keep: 'sg_manorkey',
+  {id: 'wykehall', name: 'The Ruin of Wyke Hall', kind: 'manor', x: 1389, y: 1783, region: 'heartland', road: ['v_thornby', 'w3'], on: 'the Thornby road', near: 'thornby', act: 'search', keep: 'sg_manorkey', scene: 'sight_wykehall',
+    asks: [
+      {k: 'book', by: ['Edith Marlowe', 'seamstress'], who: 'The last steward\'s granddaughter', short: 'somebody is lighting the great hearth in Wyke Hall, and her family\'s house book is still in the cellar',
+        text: 'There has been a fire in the great hearth of Wyke Hall these past nights, with no roof over it and nobody living there. The last steward\'s granddaughter asks who, and whether the house book is still in the cellar where he left it.',
+        say: 'My grandfather went back in for the silver and always said he should have gone back for the book. Everybody who ever lived there is in it. And now somebody is lighting the fire.',
+        went: 'The Company goes up the drive to Wyke Hall and finds the hearth lit under the open sky; {hero} sees an old man get up from beside it and bow.',
+        done: 'The house book is home in Thornby, and so is Piers Oakley, who was a boy in that kitchen. He showed them the other end of the cellar: it runs out under the wood.',
+        gift: {way: 'hangingwood', name: 'The Wyke Cellars'}},
+      {k: 'beasts', again: true, by: ['Tobias Venn', 'carter'], who: 'A carter', short: 'something has denned in the cellars of Wyke Hall and comes out on the Thornby road',
+        text: 'Something has denned in the cellars of Wyke Hall again and comes out on the Thornby road at night. Two carts have been turned over within sight of the chimney.',
+        say: 'My horse stops at the end of that drive and will not go by. He has never been wrong about a dog or a man yet.',
+        went: 'The Company goes in under the broken front of Wyke Hall; {hero} smells them before anybody sees them.',
+        done: 'The cellars are empty and the doors are barred. The carter knows every bad board and pit on these roads, and tells them how he knows.', gift: {boon: 'warned'}}],
     explore: {scene: 'explore_manor', fam: 'beast', p: .55, coins: [4, 12]},
     what: 'A manor burnt out in the old wars on the Thornby road, its roof gone and its hall open to the sky, a chimney stack still standing. Things den in the cellars now.',
     say: ['The Company goes up the old drive to Wyke Hall and picks through the burnt rooms; {hero} finds the cellar stair and a draught coming up it.',
       'On the way to {dest} the Company walks through the shell of Wyke Hall, room by roofless room, while {hero} reads the crest over the broken door.',
       'The Company stops at the ruin of Wyke Hall; {hero} climbs the rubble to the great hearth and looks up the chimney at the sky.']},
-  {id: 'gullhole', name: 'Gull Hole', kind: 'seacave', x: 3389, y: 2937, region: 'heartland', road: ['n_wreckers', 'n_gulllight'], on: 'the lighthouse road', near: 'gullhaven', act: 'search', keep: 'sg_cavecoin',
+  {id: 'gullhole', name: 'Gull Hole', kind: 'seacave', x: 3389, y: 2937, region: 'heartland', road: ['n_wreckers', 'n_gulllight'], on: 'the lighthouse road', near: 'gullhaven', act: 'search', keep: 'sg_cavecoin', scene: 'sight_gullhole',
+    asks: [      // (what each is asked for, met and given: sim/sightasks.js; the scene's branch is its k)
+      {k: 'fisher', by: ['Hild Tarrow', 'netmaker'], who: 'A fisherman\'s sister', short: 'her brother went into Gull Hole for his pots and has not come home',
+        text: 'Col Tarrow rowed into Gull Hole for his pots and has not come home. His sister has seen a light in there at low water, and other things walking round it.',
+        say: 'My brother went in for his pots at low water and he has not come out. I have seen his light. He knows that rock better than the wreckers did.',
+        went: 'The Company goes into Gull Hole after a missing fisherman; {hero} sees his light on a shelf of rock, with the drowned walking under it.',
+        done: 'Col Tarrow is home in Gullhaven. He shows them what he sat beside for three days: a stair the wreckers cut, going up into the dark.',
+        gift: {way: 'gulllight', name: 'The Wreckers\' Stair'}},
+      {k: 'takings', by: ['Osmund Pike', 'reeve'], who: 'The harbour reeve', short: 'an old wreckers\' tally says a last load was never fetched out of Gull Hole',
+        text: 'The harbour reeve has an old wreckers\' tally. One load is written in at Gull Hole and never written out. He wants the ship\'s bell for the quay; the stores are the Company\'s to keep.',
+        say: 'The tally says one load went into that cave and never came out. Bring me her bell. Whatever else is dry, you keep.',
+        went: 'The Company searches Gull Hole at low water for the wreckers\' last load; {hero} finds the tarpaulin under a fall of net and weed.',
+        done: 'The bell goes back to Gullhaven\'s quay, and the dry stores go into the Company\'s packs.', gift: {boon: 'stores'}},
+      {k: 'drowned', again: true, by: ['Wat Sallis', 'shipwright'], who: 'A boat-builder', short: 'the drowned are walking out of Gull Hole on to the shingle again',
+        text: 'The drowned are coming out of Gull Hole on to the shingle after dark, and no boat will land there until somebody goes in and lays them down.',
+        say: 'They come up the shingle after dark. No crew will land. Lay them down, and the crews will tell you what they know of this coast.',
+        went: 'The Company goes into Gull Hole to lay the drowned to rest; {hero} is the first to hear the gulls stop.',
+        done: 'The boats land on the shingle again, and the crews tell the Company what they know of bad ground along this coast.', gift: {boon: 'warned'}}],
     explore: {scene: 'explore_seacave', fam: 'drowned', p: .5, coins: [3, 10]},
     what: 'A sea cave under the headland below the lighthouse road, its floor dry at low water. Wreckers hid their takings here once; the drowned walk in it now and then.',
     say: ['The Company climbs down to the shingle and into Gull Hole at low water; {hero} holds the lantern up to the roof and the whole cave glitters.',
@@ -121,7 +211,6 @@ export const SIGHTS = [
       'The Company shelters a while under the standing gable of St Brede\'s; {hero} finds a scrap of red glass in the grass where the window was.']}
 ];
 export const sightById = id => SIGHTS.find(s => s.id === id) || null;
-const fixSights = g => g.realm.sights || (g.realm.sights = {last: {}, log: []});
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* where the path passes nearest a point: {d, l} (d map pixels, l the share of the path's length there) */
@@ -146,34 +235,43 @@ export function mayStop(g, party, o = {}){ const R = g.realm, now = g.clock || 0
   if ((R.rejoin || []).some(q => C.includes(q.name) && (q.phase === 'mend' || q.phase === 'healers'))) return false;
   return true; }
 /* the sight the Steward stops at on this journey, as a road event to put with the others (or null). path: the planned
-   way (its points and legs, as sim/company.js pathBetween and sim/travel.js withNights give them) */
+   way (its points and legs, as sim/company.js pathBetween and sim/travel.js withNights give them). o.send: the sight the
+   Company was sent to (sim/sightasks.js), stopped at for certain; so is one somebody asks for them at, when the way passes */
 export function sightOnWay(g, path, party, o = {}){
-  if (!path || path.length < 2 || path.door || !(party || []).length || !mayStop(g, party, o)) return null;
+  if (!path || path.length < 2 || path.door || !(party || []).length || (!o.send && !mayStop(g, party, o))) return null;
   const S0 = fixSights(g), today = dayNo(g), care = (g.charter || {}).care || 'Balanced', p = SIGHT.p[care] != null ? SIGHT.p[care] : SIGHT.p.Balanced;
   const cands = [];
-  for (const S of SIGHTS){ const last = S0.last[S.id]; if (last != null && today - last < SIGHT.every) continue;
-    const N = nearest(path, S.x, S.y), det = 2*N.d/WALK_PX; if (det > SIGHT.detour || N.l < .04 || N.l > .96) continue;
-    const at = timeAt(path.legs, N.l); if (!at || at.t < .03 || at.t > .97) continue; cands.push({S, N, det, at}); }
+  const NA = askNow(g);
+  for (const S of SIGHTS){ if (o.send && S.id !== o.send) continue; const last = S0.last[S.id], ask = NA && NA.S === S; if (!o.send && !ask && last != null && today - last < SIGHT.every) continue;
+    const N = nearest(path, S.x, S.y), det = 2*N.d/WALK_PX; if (o.send){ if (path.via != null) N.l = path.via; } else if (det > (ask ? ASK.detour : SIGHT.detour) || N.l < .04 || N.l > .96) continue;
+    const at = timeAt(path.legs, N.l) || (o.send ? {t: N.l, mode: 'foot'} : null); if (!at || (!o.send && (at.t < .03 || at.t > .97))) continue; cands.push({S, N, det, at, sure: !!(o.send || ask)}); }
   if (!cands.length) return null;
-  cands.sort((a, b) => a.at.t - b.at.t);
+  cands.sort((a, b) => b.sure - a.sure || a.at.t - b.at.t);
   const c = cands[0], r = rng(hashSeed('sightstop', g.realm.seed, (g.clock || 0) | 0, c.S.id));
-  if (r() >= p) return null;
+  if (r() >= p && !c.sure) return null;
   const [h0, h1] = SIGHT.hours, stay = Math.round((h0 + r()*(h1 - h0))*4)/4, walk = Math.round(c.det/2*HOUR);
   const e = {id: 'sight', sight: c.S.id, at: c.at.t, mf: c.at.t, mode: c.at.mode, detour: 0, halt: Math.round(stay*HOUR) + walk*2, walk, stay: Math.round(stay*HOUR), to: o.to || null, res: {luck: 1}};
-  if (c.S.explore && r() < c.S.explore.p){ const X = stageSight(g, c.S, party, hashSeed('sightx', g.realm.seed, (g.clock || 0) | 0, c.S.id));      // an explorable sight's beasts, fought on the spot (SF5, iq-m5-353)
-    if (X){ e.scene = X.scene; e.vars = X.vars; e.won = X.won; e.halt = Math.max(e.halt, Math.round(X.scene.time) + walk*2); } }
+  const den = !!(c.S.explore && r() < c.S.explore.p), A = sightAsk(g, c.S), branch = A ? A.A.k : den ? 'den' : 'look';      // what is met there: the ask's own, beasts denning (SF5, iq-m5-353), or nobody
+  if (c.S.scene || den){ const X = stageSight(g, c.S, party, hashSeed('sightx', g.realm.seed, (g.clock || 0) | 0, c.S.id), branch);      // a place with a scene of its own is always seen, fight or no fight
+    if (X){ e.branch = branch; e.scene = X.scene; e.vars = X.vars; e.won = X.won; if (X.hpOf) e.hpOf = X.hpOf; e.halt = Math.max(e.halt, Math.round(X.scene.time) + walk*2 + 4); } }
   return e;
 }
 /* the stop's own place in the journey's events (sim/trip.js): put it in order by where it falls on the way */
 export function addSight(events, e){ if (!e) return events; events.push(e); events.sort((a, b) => (a.mf != null ? a.mf : a.at) - (b.mf != null ? b.mf : b.at)); return events; }
 const pick = (r, a) => a[Math.floor(r()*a.length)];
 const listNames = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || 'the Company';
-/* the Company reaches the sight (sim/trip.js roadEvent): the set piece, the lift, now and then one thing more */
+/* the Company reaches the sight (sim/trip.js roadEvent). Where the place has a scene to watch, what came of it is told once
+   the scene is over (sightsDue, each step of the journey), never before it has been seen */
+export function sightMet(g, T, e){ e.firedAt = g.clock; const S = sightById(e.sight); if (!S || !e.scene) return sightFire(g, T, e);
+  T.lastEvent = {text: `At ${S.name.replace(/^The /, 'the ')}`, at: g.clock}; return null; }
+export function sightsDue(g, T, all){ for (const e of T.events || []) if (e.sight && e.scene && e.firedAt != null && !e.told && !e.card && (all || g.clock >= e.firedAt + (e.walk || 0) + e.scene.time)) sightFire(g, T, e); }
+/* what came of the stop: the set piece, the lift, now and then one thing more, or what was asked for there (sim/sightasks.js) */
 export function sightFire(g, T, e){
-  e.firedAt = g.clock; const S = sightById(e.sight); if (!S) return null;
+  if (e.firedAt == null) e.firedAt = g.clock; e.told = true; const S = sightById(e.sight); if (!S) return null;
   const R = g.realm, S0 = fixSights(g), party = (T.party || []).filter(n => g.heroes[n]), r = rng(hashSeed('sightfire', R.seed, (T.start || 0) | 0, S.id));
   const hero = party.length ? pick(r, party) : null, dest = T.kind === 'move' ? ((placeById(T.dest) || {}).name || 'the hall') : 'the contract';
-  const text = pick(r, S.say).replace(/\{hero\}/g, hero || 'one of them').replace(/\{dest\}/g, dest), extra = [];
+  const NA = sightAsk(g, S), asked = !!(NA && e.branch === NA.A.k), lost = e.won === false;
+  const text = [pick(r, S.say)].map(t => asked ? NA.A.went : t)[0].replace(/\{hero\}/g, hero || 'one of them').replace(/\{dest\}/g, dest), extra = [];
   const lift = SIGHT.mood[0] + r()*(SIGHT.mood[1] - SIGHT.mood[0]); for (const n of party){ const h = g.heroes[n]; h.mood = clamp((h.mood || 0) + lift, -1, 1); }
   // one thing more, now and then: the keepsake (once), a legend heard (once), the nearest place's regard
   const what = [];
@@ -184,15 +282,19 @@ export function sightFire(g, T, e){
     if (k === 'keep'){ const c = findCurioId(g, S.keep, S.near, hero, `Found at ${S.name.replace(/^The /, 'the ')} by ${hero || 'the Company'}`); if (c){ extra.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); break; } }
     if (k === 'legend'){ const lg = legendById(S.legend, R.seed), P = lg && placeById(lg.place); if (lg && hearLegendFrom(g, lg, S.near)){ extra.push(`They hear there the tale of ${lg.name.replace(/^The /, 'the ')}${P ? ` from ${P.name}` : ''}: it is in the quest book's LEGENDS now.`); break; } }
     if (k === 'regard'){ const L = fixLife(g), rec = L.places[S.near] || (L.places[S.near] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); addRegard(rec, SIGHT.regard); extra.push(`${placeById(S.near).name} hears of it kindly.`); break; } }
-  if (S.explore){ const X = S.explore, lost = e.scene && e.won === false;      // walked through (SF5): the beasts, the cache, the keepsake
-    if (e.scene) extra.unshift(lost ? `Beasts were denning there and drove the Company out; they came back to the road bruised and empty-handed.` : `Beasts were denning there; the Company put them down and searched the place.`);
+  if (asked){ if (lost) extra.push('The Company was driven out and came back to the road bruised.'); extra.push(...askSettle(g, S, !lost));
+    if (!lost){ const L = fixLife(g), rec = L.places[S.near] || (L.places[S.near] = {visits: 0, regard: 0, price: 1, fest: -1, last: -1}); addRegard(rec, SIGHT.regard*2); } }
+  else if (S.explore){ const X = S.explore;      // walked through (SF5): the beasts, the cache, the keepsake
+    if (e.scene && e.branch !== 'look') extra.unshift(lost ? `Beasts were denning there and drove the Company out; they came back to the road bruised and empty-handed.` : `Beasts were denning there; the Company put them down and searched the place.`);
     if (!lost){ const coins = X.coins[0] + Math.floor(r()*(X.coins[1] - X.coins[0] + 1)); earn(g, coins, 'other'); extra.push(`A cache in the ruin: ${coins} gold in old coin.`);
       if (S.keep && !owned(g, S.keep) && !extra.some(t => /cabinet/.test(t)) && r() < .5){ const c = findCurioId(g, S.keep, S.near, hero, `Found at ${S.name.replace(/^The /, 'the ')} by ${hero || 'the Company'}`); if (c) extra.push(`${c.name.replace(/^./, m => m.toUpperCase())} goes in the Company's pack for the cabinet.`); } }
     else for (const n of party){ const h = g.heroes[n]; h.mood = clamp((h.mood || 0) - .05, -1, 1); } }
-  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
-  R.feed.push({day: dayNo(g), text: [text, ...extra].join(' '), good: true}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
+  S0.last[S.id] = dayNo(g); S0.log.push({id: S.id, day: dayNo(g), to: dest, hero, ...(asked ? {ask: e.branch, won: !lost} : {})}); if (S0.log.length > SIGHT.log) S0.log.splice(0, S0.log.length - SIGHT.log);
+  if (e.hpOf){ T.mods = T.mods || {}; const H = T.mods.hpOf = T.mods.hpOf || {}; for (const [n, f] of Object.entries(e.hpOf)) H[n] = Math.min(H[n] ?? 1, f); }      // hurt there, they carry it to the dungeon (as sim/events.js fireRoad)
+  R.feed.push({day: dayNo(g), text: [text, ...extra].join(' '), good: true, sight: S.id}); if (R.feed.length > 80) R.feed.splice(0, R.feed.length - 80);
   T.lastEvent = {text: `At ${S.name.replace(/^The /, 'the ')}`, at: g.clock};
-  e.card = {text, gold: 0, renown: 0, mood: lift, draughts: 0, hurt: [], detour: 0, luck: 1, lost: false, dest};
+  e.card = {text, gold: 0, renown: 0, mood: lift, draughts: 0, hurt: Object.entries(e.hpOf || {}).filter(([, f]) => f < .8).map(([n]) => n), detour: 0, luck: e.won === false ? -1 : 1, lost: e.won === false, dest, extra};
+  delete T.sight; if (S0.sent && S0.sent.id === S.id) delete S0.sent;
   if (globalThis.__IQ_SIGHT) globalThis.__IQ_SIGHT.push({day: dayNo(g), id: S.id, h: e.halt/HOUR, to: dest});      // (the tools count the stops)
   return text;
 }
@@ -209,21 +311,23 @@ export function sightPos(g, base){ const N = sightNow(g); if (!N || !base) retur
 /* the last stop the Company made, within a few days (the talk bank's) */
 export function lastSight(g, days = 3){ const S0 = g.realm && g.realm.sights; if (!S0 || !S0.log || !S0.log.length) return null; const q = S0.log[S0.log.length - 1];
   return dayNo(g) - q.day <= days ? Object.assign({S: sightById(q.id)}, q) : null; }
-/* the card's lines (view/groupsheet.js): what it is, where, when the Company last stopped there and when it may again */
-export function sightLines(g, S){ const out = [S.what], last = ((g.realm.sights || {}).last || {})[S.id], P = placeById(S.near);
+/* the card's lines (view/groupsheet.js): what it is, where, who asks for the guild there, when the Company last stopped */
+export function sightLines(g, S){ const out = [S.what], last = ((g.realm.sights || {}).last || {})[S.id], P = placeById(S.near), N = sightAsk(g, S);
+  if (N){ const d = askDays(g, N); out.push({ask: `${N.A.who} of ${P.name} asks for the guild. ${N.A.text}`}); out.push(`It can wait ${d === 1 ? 'one more day' : `${d} more days`}.`); }
   out.push(`Just off ${S.on}${P ? `, not far from ${P.name}` : ''}.`);
-  if (last != null){ const ago = dayNo(g) - last; out.push(ago < SIGHT.every ? `The Company stopped here ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`}; the Steward will not stop again until next month.` : `The Company has stopped here before.`); }
-  else out.push('The Company has not stopped here yet.');
+  if (last != null){ const ago = dayNo(g) - last; out.push(`The Company was last here ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`}.`); } else out.push('The Company has not been here yet.');
   return out; }
 const roadWords = S => `on ${S.on}`;
 /* where on the map (for the tools and the map) */
+/* the sight it was sent to and has not reached yet, or null */
+export const sightAhead = T => T && T.sight && (T.events || []).some(e => e.sight === T.sight && e.firedAt == null) ? T.sight : null;
 export const sightPt = S => [S.x, S.y];
 /* the policing's eyes: every sight's road stretch named by real nodes */
 export const sightRoadsKnown = () => SIGHTS.every(S => S.road.every(n => NODES[n]));
 /* the tips (view/tips.js adds them) */
 export const SIGHT_TIPS = Object.assign({
   sights: {title: 'Sights', what: 'Places by the roads that are neither towns nor dungeons: a stone ring, an old battlefield, a hermit\'s cell, a white horse cut in a down. A stop on the way, an hour or two.',
-    forWhat: 'The heroes look round, rest, climb or listen: spirits lift, and now and then a keepsake for the cabinet, a local legend heard, or the nearest town hears of it kindly. Never gold, renown or experience.',
-    how: 'The Steward stops at one on his own when the road passes close, now and then, once a month at most at each; never on the way to your pick or the healers, or while the hall is threatened. Tap one on the MAP.', page: 'sights'}},
+    forWhat: 'Spirits lift, and now and then a keepsake, a legend or a town\'s kind word. Now and then somebody near by asks for the guild at one: what comes of that is found nowhere else, a hidden way into a dungeon or a help carried into the next. Never renown or experience.',
+    how: 'Tap one on the MAP and SEND THE COMPANY, and take it back until it is there. The Steward stops at one himself when the road passes close, once a month at most, and goes on purpose when somebody asks and it is near; never while the hall is threatened or the wounded need the healers.', page: 'sights'}},
   Object.fromEntries(SIGHTS.map(S => ['sight:' + S.id, {title: S.name, what: S.what, forWhat: 'A stop on the way: the heroes\' spirits lift, and now and then a keepsake, a legend or the regard of ' + ((placeById(S.near) || {}).name || 'the town near by') + '.',
-    how: `The Steward stops here on his own when the Company passes ${roadWords(S)}, at most once a month. It is never a stop you pick: on the way to your own pick he goes straight there.`, page: 'sights'}])));
+    how: `Tap it on the MAP and SEND THE COMPANY. The Steward stops here himself now and then when the Company passes ${roadWords(S)}, at most once a month${S.asks ? ', and goes on purpose when somebody near by asks for the guild here' : ''}.`, page: 'sights'}])));

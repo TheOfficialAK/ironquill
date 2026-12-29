@@ -55,7 +55,7 @@ export async function check(fake = {}){
 const CL = ['knight', 'cleric', 'ranger', 'mage', 'rogue', 'berserker', 'bard', 'warlock', 'paladin'], TR = ['brave', 'cautious', 'curious', 'greedy', 'loyal', 'vigilant', 'lazy', 'strong', 'pious', 'bookish', 'grumpy', 'cheerful', 'glory', 'superstitious'];
 async function guildOf(n){ const GU = await imp('src/sim/guild.js'), now0 = Date.now; let g; Date.now = () => 1.7e12; try { g = GU.newGuild(); } finally { Date.now = now0; }
   g.clock = 40*1800; g.squads = {nextId: 1, list: []};
-  for (let i = 0; i < n*4; i++) g.heroes['Hand' + i] = {cls: CL[(i*7 + (i >> 2)) % 9], lv: 1 + (i*13) % 80, xp: 0, traits: [TR[(i*5) % 14], TR[(i*3 + 1) % 14]], gear: {}, duty: 'party', bonds: {}};
+  for (let i = 0; i < n*4; i++) g.heroes['Hand' + i] = {cls: CL[(i*7 + (i >> 2)) % 9], lv: 1 + (i*13) % 80, xp: 0, traits: [TR[(i*5) % 14], TR[(i*3 + 1) % 14]], gear: {}, duty: 'party'};
   return g; }
 const squad = (g, i, extra) => { const q = Object.assign({id: g.squads.nextId++, name: '', members: [0, 1, 2, 3].map(k => 'Hand' + (i*4 + k)), record: {won: 0, lost: 0, gold: 0, renown: 0}}, extra); q.leader = q.members[0]; g.squads.list.push(q); return q; };
 export async function saved(fake = {}){

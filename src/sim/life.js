@@ -15,10 +15,10 @@
 
    How it works. Each hour, each Company member in the place either carries on with what they are doing or, when it is
    done, takes its outcome and picks the next thing by need and character: rest, fun, coin, gear, faith, fame, lore,
-   bonds, training, healing, and the steps of any open quest. Activities come from a library (ACTIVITIES, 70 of them),
+   company, training, healing, and the steps of any open quest. Activities come from a library (ACTIVITIES, 70 of them),
    each set in a kind of building with one of the people who work there, and their stories are written from word pools
    (people, food, drink, songs, talk, games, sites, monsters), so no two stays read alike. Outcomes gently move the
-   guild's other systems: XP, mood, bonds, gold (about break-even over a stay), the smiths' tempering, gems, skill
+   guild's other systems: XP, mood, gold (about break-even over a stay), the smiths' tempering, gems, skill
    books, recruits, house standing, the Cult's threat, rumours of sites and named monsters, renown, the place's regard
    for the guild, and quests: chains of steps across people, places and dungeons (QUESTS, 12 kinds), a few with rare
    rewards, never certain. Once a day, the people of every place the guild knows get on with their own lives (trade,
@@ -189,7 +189,7 @@ const pick = (r, a) => a[Math.floor(r()*a.length)];
    need: weights on the hero's needs; trait / cls: likes; cond(ctx): may it happen; say: lines while at it;
    out: weighted outcomes [w, effects, text, luck]; luck 1 / -1 marks a lucky or unlucky turn of the dice (told in words).
    Effects: mood, xp (share of a level), gold (in units, the price of a draught at the guild's level), renown, rep
-   (house), regard (the place), bond (with another member), rel (with the person), book, gem, temper, item, recruit,
+   (house), regard (the place), rel (with the person), book, gem, temper, item, recruit,
    rumour, named, cult, wound (hours), quest (offer one), draughts, heal. */
 const A = [];
 const act = (id, title, at, h, when, need, out, o) => A.push(Object.assign({id, title, at, h, when, need, out}, o || {}));
@@ -198,7 +198,7 @@ act('sleep', 'asleep upstairs for the night', 'inn', [6, 8], 'night', {rest: 3},
   {say: ['Goodnight.', 'Wake me at dawn.', '*snores*', 'Proper bed. At last.', 'Not a single rat. Bliss.', 'Don\'t let me oversleep.', 'Who\'s on watch? Nobody? Lovely.', 'These sheets are almost clean.', 'Mm. Five more minutes.']});
 act('meal', 'eating at the inn', 'inn', [1, 2], 'any', {rest: .8, fun: .6}, [[1, {mood: .06, gold: -.3}, '{hero} eats {food} at the {inn}; {npc} keeps the plates coming.'], [.4, {mood: .08, rel: .08}, '{npc} saves {hero} {food} from the bottom of the pot, and won\'t take a penny for it.']],
   {say: ['Smells good.', 'More, please.', 'Best {food} this side of the Grey.', 'Pass the salt.', 'Hot food. Real hot food.', 'Better than trail rations.', 'I\'ll have {food}, twice.', 'Compliments to the cook!', 'Save me the crust.']});
-act('drink', 'drinking at the tavern', 'tavern', [2, 3], 'night', {fun: 1.2, bond: .4}, [[1, {mood: .1, gold: -.8, bondAll: .03}, '{hero} drinks {drink} with the Company at the {tavern}, and the talk turns to {topic}.'],
+act('drink', 'drinking at the tavern', 'tavern', [2, 3], 'night', {fun: 1.2, mates: .4}, [[1, {mood: .1, gold: -.8}, '{hero} drinks {drink} with the Company at the {tavern}, and the talk turns to {topic}.'],
   [.4, {mood: .06, gold: -.8, rumour: 1}, '{hero} buys {npc} a {drink}. In return, a tale: {rumour}'], [.15, {mood: -.08, gold: -1.2, wound: 2, regard: -1}, 'Too much {drink}. {hero} picks a fight with a carter and wakes with a split lip.', -1]],
   {say: ['To the guild!', 'Another round!', 'Here\'s to {site}.', 'To absent friends.', 'One more {drink}, then bed.', 'Who\'s paying? Not me.', 'This {drink} is criminal.', 'To the Company!', 'Here\'s mud in your eye.'], trait: {cheerful: .5, grumpy: -.2}});
 act('carouse', 'carousing', 'tavern', [3, 4], 'night', {fun: 1.5}, [[1, {mood: .15, gold: -1.5, renown: 1}, '{hero} dances on a table at the {tavern}; {place} will talk of it for a week.'], [.3, {mood: .05, gold: -2.5}, '{hero} stands the whole {tavern} a round. A costly kind of fame.']],
@@ -206,7 +206,7 @@ act('carouse', 'carousing', 'tavern', [3, 4], 'night', {fun: 1.5}, [[1, {mood: .
 act('bath', 'at the bathhouse', 'bathhouse', [1, 2], 'day', {rest: 1.2, heal: .6}, [[1, {mood: .1, gold: -.6, heal: 1}, '{hero} soaks the road out of their bones at the bathhouse; {npc} works the knots out of a shoulder.']], {say: ['Ahh.', 'Hotter.', 'Dungeon grime, be gone.', 'I can feel my toes again.', 'Pass the soap.', 'Scrub harder.']});
 // the places added with the town rework (28 Oct): the armourer, the spa, the tailor, the bakery, the counting house, the gardens, the churchyard
 act('spa', 'at the spa', 'spa', [2, 3], 'day', {rest: 1.5, heal: 1}, [[1, {mood: .12, heal: 1, gold: -.8}, '{hero} spends an afternoon in the hot pools of {place}; {npc} brings cold water and warm towels.'],
-  [.3, {mood: .14, bondAll: .03, gold: -.8}, 'The Company soaks together at the spa in {place} and, for once, nobody talks about dungeons.']], {say: ['Bliss.', 'I could stay here.', 'Hotter.', 'Every ache, melting.', 'No talking shop in the pool.', 'Somebody fetch cold water.', 'Wake me at supper.', 'Worth every coin.', 'Even my scars feel better.']});
+  [.3, {mood: .14, gold: -.8}, 'The Company soaks together at the spa in {place} and, for once, nobody talks about dungeons.']], {say: ['Bliss.', 'I could stay here.', 'Hotter.', 'Every ache, melting.', 'No talking shop in the pool.', 'Somebody fetch cold water.', 'Wake me at supper.', 'Worth every coin.', 'Even my scars feel better.']});
 act('fitting', 'at the armourer', 'armoury', [2, 3], 'day', {gear: 2}, [[1, {temper: 1, rel: .05}, '{npc} the {role} refits {hero}\'s straps and rivets at the armourer\'s in {place}; it sits better than it has in weeks.'],
   [.3, {temper: 1, rel: .1, mood: .05}, '{npc} takes one look at {hero}\'s kit and tuts, then puts it right properly: "for the guild that cleared {site}".', 1]], {cond: c => c.temperable, say: ['Too tight.', 'Better.', 'Mind the old dent.', 'Loosen the left strap a touch.', 'That buckle\'s new.', 'Feels like a second skin.']});
 act('racks', 'looking over the armourer\'s racks', 'armoury', [1, 2], 'day', {gear: .8, fun: .3}, [[1, {mood: .04}, '{hero} tries on a helm at the armourer\'s in {place} and decides it pinches.'],
@@ -217,8 +217,8 @@ act('bakery', 'at the bakery', 'bakery', [1, 1], 'day', {rest: .4, fun: .4}, [[1
   [.3, {mood: .06, rel: .1}, '{npc} slips {hero} a honey cake for the road and waves away the coin.']], {say: ['Still warm!', 'Two, please.', 'That smell!', 'One for now, one for later.', 'Is that honey on top?', 'Crumbs for the road.']});
 act('counting', 'at the counting house', 'bank', [1, 2], 'day', {coin: 1}, [[1, {gold: .4, rel: .03}, '{hero} changes the Company\'s foreign coin at the counting house; {npc} counts it twice and takes a fair cut.'],
   [.25, {gold: .8, rel: .06}, '{npc} at the counting house knows a buyer for the old coins the Company found at {site}.']]);
-act('gardens', 'walking in the gardens', 'gardens', [1, 2], 'day', {fun: .8, rest: .5, bond: .3}, [[1, {mood: .08}, '{hero} walks the gardens of {place} among the roses and the fountains.'],
-  [.4, {mood: .1, bondAll: .03}, '{hero} and {mate} sit by the fountain in the gardens of {place}, talking of nothing much.'], [.2, {mood: .1, rel: .1}, '{npc} the {role} shows {hero} the old lady\'s rose that blooms out of season.']], {say: ['Peaceful.', 'Smell that.', 'Look at those roses.', 'No monsters in here.', 'Listen to the fountain.', 'I could sit here all day.']});
+act('gardens', 'walking in the gardens', 'gardens', [1, 2], 'day', {fun: .8, rest: .5, mates: .3}, [[1, {mood: .08}, '{hero} walks the gardens of {place} among the roses and the fountains.'],
+  [.4, {mood: .1}, '{hero} and {mate} sit by the fountain in the gardens of {place}, talking of nothing much.'], [.2, {mood: .1, rel: .1}, '{npc} the {role} shows {hero} the old lady\'s rose that blooms out of season.']], {say: ['Peaceful.', 'Smell that.', 'Look at those roses.', 'No monsters in here.', 'Listen to the fountain.', 'I could sit here all day.']});
 act('graves', 'at the churchyard', 'cemetery', [1, 1], 'any', {faith: 1}, [[1, {mood: .04}, '{hero} stands a while in the churchyard of {place}, remembering the guild\'s dead.'],
   [.3, {mood: .03, rel: .06}, '{npc} the {role} tells {hero} who lies under each stone, and how most of them died.']], {say: ['Rest well.', 'We remember you.', 'Quiet now, friends.']});
 // town events (one a day at most in each place, see TOWN_EVENTS): the Company joins in while it is there
@@ -232,7 +232,7 @@ act('tend', 'tending the fevered', 'temple', [3, 4], 'any', {faith: 1.5, heal: .
   [.3, {regard: 5, mood: .08, rel: .12}, '{npc} thanks {hero} by name when the fever breaks in {place}. The temple lights a candle for the guild.']], {event: 'fever', cls: {cleric: 2}, say: ['Drink this.', 'Rest now.', 'The fever\'s breaking.', 'Cool cloth, quickly.', 'Keep them warm.', 'Slowly. Sip it slowly.']});
 // a town the guild pays to rebuild (sim/works.js W2): the Company lends a hand while it is there (round 6: the town's
 // recruit and its thank-you quest come only if the Company helped, sim/works.js rebuildHelpHour counts the hours)
-act('rebuild', 'helping rebuild the town', null, [3, 5], 'day', {fame: 1, faith: .6, bond: .5, quest: 1.2}, [[1, {regard: 2, mood: .04, xp: .002, bondAll: .02}, '{hero} hauls timber and stone with the builders of {place}; the burned street is rising again.'],
+act('rebuild', 'helping rebuild the town', null, [3, 5], 'day', {fame: 1, faith: .6, mates: .5, quest: 1.2}, [[1, {regard: 2, mood: .04, xp: .002}, '{hero} hauls timber and stone with the builders of {place}; the burned street is rising again.'],
   [.3, {regard: 3, mood: .06, rel: .08}, '{hero} works beside {npc} on a new roof in {district} until the light goes; {npc} will not hear a word against the guild after that.']], {cond: c => c.rebuilding && !c.hurt, say: ['Mind the beam!', 'Pass me that.', 'Up she goes!', 'Another course of stone.', 'Nearly there.', 'Steady on the ladder.']});
 act('procession', 'watching the procession', null, [1, 2], 'day', {fame: .8, fun: .6}, [[1, {rep: 4, mood: .05}, '{hero} watches {house}\'s procession pass through {district}; the herald nods to the guild\'s colours.'],
   [.3, {rep: 8, mood: .08, renown: 1}, 'A knight of {house} rides out of the procession to clasp {hero}\'s hand; the street sees it.']], {event: 'procession'});
@@ -281,7 +281,7 @@ act('yard', 'drilling at the training yard', 'yard', [1, 2], 'day', {train: 1.1}
   [.4, {xp: .003, drill: 1, mood: .03}, 'Children line the fence of the training yard in {place} to watch {hero} at the dummies.'], [.25, {xp: .004, drill: 1, regard: 1}, 'The young men of the watch in {place} come to the training yard to see how {hero} does it.']],
   {cond: c => !c.hurt, say: ['Again.', 'Feet first, then the blade.', 'One more set.', 'Mind the straw.', 'Keep the guard up.', 'Slower. Now faster.', 'Good practice, this.', 'Arms like lead.']});
 act('butts', 'at the butts', 'arms', [2, 3], 'day', {train: 1.5}, [[1, {xp: .007}, '{hero} shoots at the butts behind the hall of arms until their fingers are raw.'], [.3, {xp: .009, gold: 2}, '{hero} wins a shooting match at the butts and a purse with it.', 1]], {cls: {ranger: 1.2}, trait: {lazy: -.8}});
-act('spar', 'sparring with the Company', null, [1, 2], 'day', {train: 1.2, bond: .8}, [[1, {xp: .005, bond: .05}, '{hero} and {mate} spar in {district} as a crowd gathers.'], [.3, {xp: .006, bond: .08, mood: .05}, '{mate} lands one on {hero}; they laugh about it all evening.']],
+act('spar', 'sparring with the Company', null, [1, 2], 'day', {train: 1.2, mates: .8}, [[1, {xp: .005}, '{hero} and {mate} spar in {district} as a crowd gathers.'], [.3, {xp: .006, mood: .05}, '{mate} lands one on {hero}; they laugh about it all evening.']],
   {cond: c => c.mate, trait: {loyal: .5}});
 act('study', 'reading at the library', 'library', [3, 5], 'day', {lore: 2, train: .5}, [[1, {xp: .006, mood: .03}, '{hero} reads the old chronicles in the library of {place} with {npc} turning the pages.'], [.25, {xp: .006, book: .25}, '{npc} the {role} finds {hero} a rare treatise in the stacks.', 1], [.3, {xp: .004, rumour: 1}, 'In a margin, {hero} finds a note: {rumour}']],
   {cls: {mage: 1}, trait: {bookish: 1.5, curious: .6, lazy: -.3}, say: ['Fascinating.', 'Hm.', 'Who wrote in this margin?', 'The old maps were better.', 'More candles, please.', 'This explains a great deal.']});
@@ -292,19 +292,19 @@ act('hermit', 'sitting with the hermit', 'shrine', [2, 3], 'any', {lore: 1.2, fa
 // the people
 act('gossip', 'gossiping', 'market', [1, 2], 'day', {fun: .8, lore: .6}, [[1, {rumour: 1, rel: .05}, '{npc} the {role} tells {hero}: {rumour}'], [.6, {mood: .04, rel: .06}, '{hero} and {npc} talk of {topic} until the market closes.']], {trait: {curious: .6}});
 act('listen', 'listening at the inn', 'inn', [1, 2], 'night', {lore: .8, fun: .4}, [[1, {rumour: 1}, 'From the next table at the {inn}: {rumour}'], [.5, {mood: .03}, '{hero} listens to {npc} complain about {topic}.']]);
-act('court', 'courting', 'tavern', [2, 3], 'night', {fun: 1, bond: .4}, [[1, {mood: .15, rel: .2}, '{hero} spends the evening in close talk with {npc}. The {tavern} pretends not to notice.'], [.5, {mood: -.08, rel: -.1}, '{npc} laughs at {hero}\'s best line. Not kindly.', -1]],
+act('court', 'courting', 'tavern', [2, 3], 'night', {fun: 1, mates: .4}, [[1, {mood: .15, rel: .2}, '{hero} spends the evening in close talk with {npc}. The {tavern} pretends not to notice.'], [.5, {mood: -.08, rel: -.1}, '{npc} laughs at {hero}\'s best line. Not kindly.', -1]],
   {cond: c => c.mood > -.2, trait: {cheerful: .6, grumpy: -.4}});
-act('help', 'helping out', null, [2, 3], 'day', {fame: .5, faith: .5, bond: .3}, [[1, {regard: 2, rel: .15, mood: .06}, '{hero} helps {npc} the {role} {chore}.'], [.5, {regard: 2, rel: .15, gold: 1}, '{hero} helps {npc} {chore}, and is paid in coin and {food}.']], {trait: {loyal: .4, cheerful: .4, lazy: -.8}});
+act('help', 'helping out', null, [2, 3], 'day', {fame: .5, faith: .5, mates: .3}, [[1, {regard: 2, rel: .15, mood: .06}, '{hero} helps {npc} the {role} {chore}.'], [.5, {regard: 2, rel: .15, gold: 1}, '{hero} helps {npc} {chore}, and is paid in coin and {food}.']], {trait: {loyal: .4, cheerful: .4, lazy: -.8}});
 act('mediate', 'settling a quarrel', 'market', [1, 2], 'day', {fame: .6}, [[1, {regard: 3, rel: .1}, '{hero} settles a quarrel between {npc} and {npc2} before it comes to knives.'], [.4, {regard: -1, rel: -.1}, '{hero} tries to settle a quarrel between {npc} and {npc2}; both turn on {hero} instead.', -1]]);
 act('children', 'telling stories to children', null, [1, 1], 'day', {fun: .6, fame: .4}, [[1, {mood: .1, regard: 1}, '{hero} tells the children of {district} how the guild cleared {site}. It grows in the telling.']], {trait: {cheerful: .8, grumpy: -.6}});
-act('song', 'singing with the bard', 'stage', [1, 2], 'night', {fun: 1.2}, [[1, {mood: .12, bondAll: .02}, '{hero} sings {song} with {npc} the {role}; the whole house joins the chorus.'], [.3, {mood: .1, renown: 1}, '{npc} makes a new verse about {known} for {song}.', 1]], {trait: {cheerful: .8}});
+act('song', 'singing with the bard', 'stage', [1, 2], 'night', {fun: 1.2}, [[1, {mood: .12}, '{hero} sings {song} with {npc} the {role}; the whole house joins the chorus.'], [.3, {mood: .1, renown: 1}, '{npc} makes a new verse about {known} for {song}.', 1]], {trait: {cheerful: .8}});
 act('play', 'at the players\' stage', 'stage', [2, 3], 'night', {fun: 1.4}, [[1, {mood: .1, gold: -.5}, '{hero} watches the players do "The Fall of the Ashgate". {npc} plays a very fat Oswin.']]);
 act('noble', 'calling at a manor', 'manor', [2, 3], 'day', {fame: 1, coin: .3}, [[1, {rep: 6, regard: 1}, '{hero} calls on {npc} the {role} of {house} at the manor, and talks of {topic} over wine.'], [.3, {rep: 12, quest: 1}, '{npc} of {house} has work for the guild.', 1], [.3, {rep: -3}, '{npc} keeps {hero} waiting an hour and then talks only of hunting.', -1]],
   {cond: c => c.P.services.includes('manor'), trait: {glory: .5, proud: .5, grumpy: -.5}, say: ['My lady.', 'My lord.', 'An honour, truly.', 'Fine wine, my lord.', 'The guild is at your service.', 'Most kind of you.']});
 act('feast', 'at a feast', 'castle', [3, 4], 'night', {fame: 1, fun: 1}, [[1, {rep: 8, mood: .1, renown: 1}, 'The castellan of {place} feasts the guild in the great hall: {food} and {drink} until midnight.']], {cond: c => c.regard >= 10});
 act('guildhall', 'at a guild hall', 'guild', [1, 2], 'day', {fame: .6, lore: .4}, [[1, {rumour: 1}, 'At the guild hall of {place}, {npc} the {role} trades news with {hero}: {rumour}'], [.5, {quest: 1}, '{npc} at the guild hall has a job too small for a guild and too big for a farmer.'], [.3, {renown: 1}, '{hero} reads the guild hall\'s roll of honour: the Company is on it.']]);
 act('board', 'reading the notice board', 'board', [1, 1], 'day', {lore: .8, coin: .8, fame: .4}, [[1, {quest: 1}, '{hero} reads the notices in {place} and takes one down.'], [1, {rumour: 1}, 'A notice on the board in {place}: {rumour}']]);
-act('recruit', 'talking to a hopeful', 'tavern', [1, 2], 'any', {fame: .4, bond: .3}, [[1, {recruit: 1}, 'A young {cls} at the {tavern} asks {hero} how to join the guild. {hero} gives them the road to the hall.'], [1, {mood: .03}, '{hero} buys a would-be hero a drink and talks them out of it.']],
+act('recruit', 'talking to a hopeful', 'tavern', [1, 2], 'any', {fame: .4, mates: .3}, [[1, {recruit: 1}, 'A young {cls} at the {tavern} asks {hero} how to join the guild. {hero} gives them the road to the hall.'], [1, {mood: .03}, '{hero} buys a would-be hero a drink and talks them out of it.']],
   {cond: c => c.recruitRoom});
 act('watch', 'standing a watch', 'barracks', [3, 4], 'night', {fame: .4, train: .4}, [[1, {xp: .004, regard: 2, gold: 1.5}, '{hero} stands the night watch on the walls of {place} with {npc}, for a watchman\'s wage.'], [.15, {xp: .006, cult: -1, regard: 3}, 'On watch, {hero} and {npc} catch a cultist chalking the gate.', 1]],
   {cls: {knight: .5}, trait: {vigilant: 1, lazy: -1}});
@@ -315,15 +315,15 @@ act('docks', 'at the docks', 'docks', [2, 3], 'day', {coin: .8, lore: .4}, [[1, 
 act('fishing', 'fishing', 'fishmarket', [2, 3], 'day', {fun: .8, rest: .4}, [[1, {mood: .08, gold: .5}, '{hero} goes out with {npc} at dawn and comes back smelling of herring.']], {trait: {lazy: .4}});
 act('mine', 'down the mine', 'mine', [3, 4], 'day', {coin: 1, train: .5}, [[1, {gold: 3, xp: .004, mood: -.03}, '{hero} takes a shift down the mine with {npc}. Black lungs, honest pay.'], [.15, {gem: 1}, 'Deep in the mine, {hero} turns up a stone {npc} swears is worth cutting.', 1], [.1, {wound: 4, gold: 1}, 'A prop gives way; {hero} is dug out by {npc}, coughing.', -1]],
   {trait: {strong: .8, lazy: -1}});
-act('longhouse', 'in the longhouse', 'longhouse', [2, 4], 'night', {fun: 1, bond: .6}, [[1, {mood: .1, bondAll: .03}, 'The skald of {place} sings the Company into the saga of {site}.']]);
+act('longhouse', 'in the longhouse', 'longhouse', [2, 4], 'night', {fun: 1, mates: .6}, [[1, {mood: .1}, 'The skald of {place} sings the Company into the saga of {site}.']]);
 act('stables', 'at the stables', 'stables', [1, 2], 'day', {rest: .4, fun: .4}, [[1, {mood: .05}, '{hero} helps {npc} shoe a cart horse that bites.']]);
 act('market', 'buying supplies', 'market', [1, 1], 'day', {gear: .5}, [[1, {draughts: 1, gold: -1}, '{hero} buys draughts and bandages from {npc} for the road.']], {cond: c => c.draughts < 4});
 // with the Company
-act('talk', 'talking with the Company', 'inn', [1, 2], 'night', {bond: 1.5}, [[1, {bond: .08, mood: .05}, '{hero} and {mate} sit up late at the {inn}, talking about {topic}.'], [.4, {bond: .12}, '{hero} tells {mate} about home. {mate} listens.']], {cond: c => c.mate, trait: {loyal: .8}});
-act('quarrel', 'arguing', 'inn', [1, 1], 'any', {bond: -.3}, [[1, {bond: -.08, mood: -.06}, '{hero} and {mate} argue about who froze at {site}.']], {cond: c => c.mate && c.mood < -.1, trait: {grumpy: 1.5, cheerful: -1}});
-act('plan', 'planning the next contract', 'inn', [1, 2], 'day', {lore: .6, bond: .5}, [[1, {xp: .003, bondAll: .02}, 'The Company bends over a map at the {inn}: {hero} has ideas about {site}.']], {trait: {bookish: .5, vigilant: .5}});
-act('letters', 'writing letters', 'inn', [1, 1], 'any', {rest: .4, bond: .2}, [[1, {mood: .05}, '{hero} writes home from {place}.']], {trait: {loyal: .6}});
-act('gift', 'buying a gift', 'market', [1, 1], 'day', {bond: 1.2}, [[1, {bond: .1, gold: -.5, mood: .04}, '{hero} buys {ware} at the market for {mate}.']], {cond: c => c.mate, trait: {loyal: .6, cheerful: .4}});
+act('talk', 'talking with the Company', 'inn', [1, 2], 'night', {mates: 1.5}, [[1, {mood: .05}, '{hero} and {mate} sit up late at the {inn}, talking about {topic}.'], [.4, {mood: .03}, '{hero} tells {mate} about home. {mate} listens.']], {cond: c => c.mate, trait: {loyal: .8}});
+act('quarrel', 'arguing', 'inn', [1, 1], 'any', {mates: -.3}, [[1, {mood: -.06}, '{hero} and {mate} argue about who froze at {site}.']], {cond: c => c.mate && c.mood < -.1, trait: {grumpy: 1.5, cheerful: -1}});
+act('plan', 'planning the next contract', 'inn', [1, 2], 'day', {lore: .6, mates: .5}, [[1, {xp: .003}, 'The Company bends over a map at the {inn}: {hero} has ideas about {site}.']], {trait: {bookish: .5, vigilant: .5}});
+act('letters', 'writing letters', 'inn', [1, 1], 'any', {rest: .4, mates: .2}, [[1, {mood: .05}, '{hero} writes home from {place}.']], {trait: {loyal: .6}});
+act('gift', 'buying a gift', 'market', [1, 1], 'day', {mates: 1.2}, [[1, {gold: -.5, mood: .04}, '{hero} buys {ware} at the market for {mate}.']], {cond: c => c.mate, trait: {loyal: .6, cheerful: .4}});
 act('pilgrims', 'talking with pilgrims', 'temple', [1, 2], 'any', {lore: .8, faith: .5}, [[1, {rumour: 1, mood: .03}, 'Pilgrims on the temple steps tell {hero}: {rumour}']], {trait: {curious: .5, pious: .5}});
 act('hunt', 'hunting', null, [3, 5], 'day', {fun: .8, train: .6, coin: .4}, [[1, {xp: .005, gold: 1.5, mood: .08}, '{hero} hunts the hills above {place} with {npc} and brings back a stag.'], [.4, {xp: .004, mood: -.03}, '{hero} and {npc} walk the hills all day and see nothing but crows.', -1]],
   {cond: c => c.P.kind === 'hold' || c.P.kind === 'village', cls: {ranger: 1.2}});
@@ -332,17 +332,17 @@ act('smugglers', 'with smugglers', 'docks', [2, 3], 'night', {coin: 1.4}, [[1, {
   {cond: c => c.P.kind === 'port', trait: {greedy: 1.2, pious: -1.5, loyal: -.5}});
 act('race', 'at the horse races', 'stables', [2, 3], 'day', {fun: 1, coin: .6}, [[1, {gold: 2.5, mood: .1}, '{hero} backs a grey mare at the races; {npc} the {role} said she would win, and she does.', 1], [1.1, {gold: -2, mood: -.03}, 'The horse {hero} backs throws its rider at the first fence.', -1]], {cond: c => c.P.size >= 3});
 act('tattoo', 'getting a tattoo', 'docks', [2, 2], 'night', {fame: .6, fun: .6}, [[1, {mood: .08, gold: -1.5}, 'A sailor needles the guild\'s emblem into {hero}\'s arm. It mostly looks like a quill.']], {trait: {glory: .8, cheerful: .4, cautious: -1}});
-act('cook', 'cooking for the Company', 'inn', [2, 2], 'night', {bond: 1.2}, [[1, {bondAll: .05, mood: .06, gold: -.5}, '{hero} takes over the {inn}\'s kitchen and cooks {food} for the Company. {npc} pretends not to mind.'], [.3, {bondAll: -.02, mood: -.04}, '{hero} cooks {food} for the Company. Nobody finishes it.', -1]], {trait: {cheerful: .7, loyal: .4}});
+act('cook', 'cooking for the Company', 'inn', [2, 2], 'night', {mates: 1.2}, [[1, {mood: .06, gold: -.5}, '{hero} takes over the {inn}\'s kitchen and cooks {food} for the Company. {npc} pretends not to mind.'], [.3, {mood: -.04}, '{hero} cooks {food} for the Company. Nobody finishes it.', -1]], {trait: {cheerful: .7, loyal: .4}});
 act('vigil', 'keeping vigil', 'temple', [3, 4], 'night', {faith: 1.5}, [[1, {mood: .1, xp: .002}, '{hero} keeps a night vigil at the temple of {place} for those lost at {site}.']], {trait: {pious: 1.2, superstitious: .5}, cond: c => c.mood < .3});
-act('bonfire', 'at a bonfire', null, [2, 3], 'night', {fun: 1.2, bond: .5}, [[1, {mood: .1, bondAll: .02}, '{hero} sits at a bonfire in {district} with {npc} and a dozen strangers, singing {song}.']], {cond: c => c.P.size <= 2});
+act('bonfire', 'at a bonfire', null, [2, 3], 'night', {fun: 1.2, mates: .5}, [[1, {mood: .1}, '{hero} sits at a bonfire in {district} with {npc} and a dozen strangers, singing {song}.']], {cond: c => c.P.size <= 2});
 // quest work (chosen only when a quest needs it)
 act('quest', 'on a quest', null, [2, 3], 'day', {quest: 4}, [[1, {questStep: 1}, '{questline}']], {cond: c => c.questHere});
 act('search', 'searching the town', null, [2, 4], 'any', {quest: 4}, [[1, {questStep: 1}, '{questline}']], {cond: c => c.searchHere});
 // festivals (only on the days the people hold one)
-act('festival', 'at the festival', null, [2, 4], 'any', {fun: 2}, [[1, {mood: .2, gold: -1, bondAll: .03, regard: 1}, '{place} is holding {fest}: {hero} dances, eats {food} and loses a hat.']], {cond: c => c.fest});
+act('festival', 'at the festival', null, [2, 4], 'any', {fun: 2}, [[1, {mood: .2, gold: -1, regard: 1}, '{place} is holding {fest}: {hero} dances, eats {food} and loses a hat.']], {cond: c => c.fest});
 // the town's happenings that had nothing to do (iq-m5-404, sim/attend.js): gone to only while they are on, by those free
 // to go (attendOnly: never picked otherwise); what each gives beyond its story is the kind's in sim/attend.js ATTEND
-act('lanternfest', 'at the lantern festival', null, [3, 4], 'any', {fun: 2, bond: .5}, [[1, {mood: .14, gold: -.2}, '{hero} buys a paper lantern on the bank at {place}, lights it and lets it go down the river with a thousand others.'],
+act('lanternfest', 'at the lantern festival', null, [3, 4], 'any', {fun: 2, mates: .5}, [[1, {mood: .14, gold: -.2}, '{hero} buys a paper lantern on the bank at {place}, lights it and lets it go down the river with a thousand others.'],
   [.5, {mood: .16, rel: .08}, '{npc} shows {hero} how to fold a lantern the old way; they let them go together and watch them out of sight.']], {event: 'lanterns', attendOnly: true, say: ['Make a wish!', 'There goes mine!', 'Look how many!', 'For the ones we lost.', 'Watch them go.', 'Happy turning of the year!']});
 act('circus', 'at the circus', null, [2, 3], 'any', {fun: 2}, [[1, {mood: .12, gold: -.2}, '{hero} watches the fire-eater and the dancing bear in {district} and laughs until it hurts.'],
   [.4, {mood: .14, gold: -.2, renown: 1}, 'The ringmaster in {district} calls {hero} up to hold the hoop for the bear; the crowd cheers the guild.']], {event: 'circus', attendOnly: true, say: ['Look at the bear!', 'He swallowed it!', 'Again!', 'Is that fire real?', 'Ha!']});
@@ -360,14 +360,14 @@ act('bailing', 'bailing out flooded cellars', null, [2, 3], 'any', {fame: 1, fai
   [.3, {regard: 4, wound: 2}, '{hero} wades into a flooded cellar in {district} after an old man\'s goat, and comes out cut on something under the water.']], {event: 'flood', attendOnly: true, say: ['Keep them coming!', 'It\'s going down.', 'Mind the steps.']});
 act('ratting', 'ratting in the granaries', null, [2, 3], 'any', {coin: .5, fame: .6}, [[1, {regard: 2, gold: .3}, '{hero} clears a granary of {place} of rats with a lantern and a short sword; the miller pays in coin and bread.'],
   [.3, {regard: 3, wound: 2, gold: .3}, 'A rat the size of a dog bites {hero} in the granaries of {place}; the rest of the nest goes down all the same.']], {event: 'rats', attendOnly: true, say: ['There\'s one!', 'Under the sacks!', 'Bring the lantern.']});
-act('funeral', 'at a burial', null, [2, 2], 'any', {faith: 1, bond: .5}, [[1, {mood: -.02, rel: .05}, '{hero} stands bareheaded at the burial of {dead} in {place}; the family will remember who came.']], {attendOnly: true, say: ['Rest well.', 'Go gently.']});
+act('funeral', 'at a burial', null, [2, 2], 'any', {faith: 1, mates: .5}, [[1, {mood: -.02, rel: .05}, '{hero} stands bareheaded at the burial of {dead} in {place}; the family will remember who came.']], {attendOnly: true, say: ['Rest well.', 'Go gently.']});
 // ---- more to do in every place (iq-m5-042): the places' own things, the six signatures and their buildings
 // Greywater: yarns in the Drowned Lantern's tale room, the tale night each week, the bargemen on the quay
-act('yarns', 'swapping yarns in the tale room', 'taleroom', [1, 2], 'night', {fun: 1.1, bond: .5}, [[1, {mood: .06, bondAll: .02}, '{hero} trades yarns in the Drowned Lantern\'s tale room with {npc}; the one about {site} gets bigger every time.'],
+act('yarns', 'swapping yarns in the tale room', 'taleroom', [1, 2], 'night', {fun: 1.1, mates: .5}, [[1, {mood: .06}, '{hero} trades yarns in the Drowned Lantern\'s tale room with {npc}; the one about {site} gets bigger every time.'],
   [.4, {mood: .08, rel: .08}, '{npc} tells {hero} the tale of {song}, and swears every word of it is true.'], [.2, {mood: -.02}, '{hero} tells the tale of {site} to a room that has heard it twice already.', -1]],
   {say: ['And then, I swear...', 'Bigger than a cart, it was.', 'Let me tell it!', 'You had to be there.', 'No, the other dungeon.', 'This is a true story.']});
-act('talltales', 'telling a tale at the Drowned Lantern', 'taleroom', [3, 4], 'night', {fun: 2, fame: 1}, [[1, {mood: .14, bondAll: .03, renown: 1, tale: 1, curio: .3}, 'LUCKY! {hero} stands on the bench in the Drowned Lantern\'s tale room and tells {site} so well the house stands the round. Tomorrow the bard will sing of {known}.', 1],
-  [.9, {mood: .08, bondAll: .02}, '{hero} tells the tale of {site} on the tale night at the Drowned Lantern; {npc} tells a better one, and buys {hero} a drink for the trying.'],
+act('talltales', 'telling a tale at the Drowned Lantern', 'taleroom', [3, 4], 'night', {fun: 2, fame: 1}, [[1, {mood: .14, renown: 1, tale: 1, curio: .3}, 'LUCKY! {hero} stands on the bench in the Drowned Lantern\'s tale room and tells {site} so well the house stands the round. Tomorrow the bard will sing of {known}.', 1],
+  [.9, {mood: .08}, '{hero} tells the tale of {site} on the tale night at the Drowned Lantern; {npc} tells a better one, and buys {hero} a drink for the trying.'],
   [.45, {mood: -.06}, '{hero}\'s tale of {site} falls flat at the Drowned Lantern; the room jeers, kindly enough.', -1]],
   {feast: 'talltales', say: ['Quiet! Quiet, all of you!', 'It was a dark night...', 'Forty of them, at least!', 'Hear me out!', 'And THAT is how we got out.', 'Another round for the teller!']});
 act('quay', 'with the bargemen on the quay', null, [2, 3], 'day', {coin: .9, fun: .4}, [[1, {gold: .8, mood: .03, regard: 1}, '{hero} helps the bargemen of {place} warp a barge in to the quay; {npc} pays in coin and river gossip.'],
@@ -382,7 +382,7 @@ act('nightmarket', 'at the night fish market', 'fishhall', [2, 3], 'night', {coi
 act('weirs', 'tending the eel weirs', 'weirs', [2, 3], 'day', {coin: .8, fun: .5}, [[1, {gold: 1, regard: 1, mood: .02}, '{hero} helps {npc} lift the traps at the eel weirs of {place}: wet to the waist and paid in eels and coin.'],
   [.35, {gold: .8, wound: 1, mood: -.02}, 'An eel the length of a man bites {hero} at the weirs. {npc} laughs until they cry.', -1]],
   {say: ['Pull!', 'It\'s slippery!', 'Another one!', 'They\'re biting. Literally.', 'Where does it all go?']});
-act('eelrun', 'working the weirs at the Eel Run', 'weirs', [5, 7], 'night', {coin: 1, fun: 1.5, fame: .6}, [[1, {gold: 2.2, regard: 3, mood: .1, bondAll: .02, curio: .35}, 'The Eel Run! {hero} works the weirs of {place} all night with the stilt-folk, lanterns on the water and the nets heaving.', 1],
+act('eelrun', 'working the weirs at the Eel Run', 'weirs', [5, 7], 'night', {coin: 1, fun: 1.5, fame: .6}, [[1, {gold: 2.2, regard: 3, mood: .1, curio: .35}, 'The Eel Run! {hero} works the weirs of {place} all night with the stilt-folk, lanterns on the water and the nets heaving.', 1],
   [.4, {gold: 2, regard: 3, mood: .08, rumour: 1, curio: .35}, 'At the Eel Run something drowned and still moving comes up in {hero}\'s net and slides back into the dark. {npc} says it has a name: {rumour}'],
   [.2, {gold: 1.6, regard: 2, wound: 3, mood: -.02}, 'Cold, wet and bitten: {hero} slips off a weir at the Eel Run and is fished out by {npc}.', -1]],
   {feast: 'eelrun', say: ['Here they come!', 'Lanterns up!', 'The nets! The nets!', 'Hold the weir!', 'Thousands of them!', 'Mind your feet!']});
@@ -392,8 +392,8 @@ act('notables', 'in the travellers\' parlour', 'parlour', [2, 3], 'night', {fun:
 act('mill', 'at the mill', null, [2, 3], 'day', {coin: .8, fame: .3}, [[1, {gold: .8, regard: 2, mood: .03}, '{hero} hauls sacks for the miller of {place} while the wheel turns; paid in coin and new bread.'],
   [.3, {gold: .5, xp: .002, regard: 2}, 'The millrace jams with branches; {hero} wades in to free the wheel, and {place} cheers.', 1]], {cond: c => c.P.id === 'millbrook' || c.P.id === 'varrowmill'});
 // every village: Harvest Home in its harvest barn
-act('harvesthome', 'at Harvest Home', 'barn', [5, 7], 'day', {fun: 2, bond: 1, faith: .4}, [[1, {mood: .14, bondAll: .04, regard: 4, dolly: 1}, '{hero} works the last field of {place} with the village, cuts the last sheaf and stays for supper in the harvest barn; the corn dolly goes up over the door.', 1],
-  [.5, {mood: .12, bondAll: .04, regard: 3}, 'Harvest Home in {place}: the cart comes in with singing, and {hero} dances with {npc} in the harvest barn till the candles gutter.']],
+act('harvesthome', 'at Harvest Home', 'barn', [5, 7], 'day', {fun: 2, mates: 1, faith: .4}, [[1, {mood: .14, regard: 4, dolly: 1}, '{hero} works the last field of {place} with the village, cuts the last sheaf and stays for supper in the harvest barn; the corn dolly goes up over the door.', 1],
+  [.5, {mood: .12, regard: 3}, 'Harvest Home in {place}: the cart comes in with singing, and {hero} dances with {npc} in the harvest barn till the candles gutter.']],
   {feast: 'harvest', say: ['Last sheaf!', 'Bring her home!', 'Pass the cider.', 'Mind the scythe!', 'A dance, a dance!', 'To the harvest!']});
 // every fair: the fortune-teller's tent
 act('fortune', 'at the fortune-teller\'s tent', 'fortune', [1, 1], 'any', {lore: 1, fun: .8}, [[1, {gold: -.2, fortune: 1}, '{fortune}']], {cond: c => !c.readThisFair, say: ['Cross your palm with silver?', 'Is it good news?', 'Tell me true.', 'I don\'t believe in this. Much.']});
@@ -443,22 +443,22 @@ act('legend', 'looking into a local legend', null, [2, 3], 'any', {lore: 1.4, fu
 act('courtday', 'at court day in the Hall of Petitions', 'courthall', [3, 4], 'day', {fame: 1.4, faith: .4, lore: .4}, [[1, {pt: 1}, '{pt}']],
   {feast: 'courtday', cond: c => c.step >= 1, say: ['Petitions to the Crown!', 'Hear the poor, my lords.', 'Justice, that is all they ask.', 'The herald is calling.', 'Stand straight. Speak plain.']});
 // Saltmere: a ship's launch at the shipwrights' yard, now and then
-act('launch', 'at a ship\'s launch', 'shipwrights', [3, 4], 'day', {fun: 1.6, fame: .7, bond: .4}, [[1, {pt: 1}, '{pt}']],
+act('launch', 'at a ship\'s launch', 'shipwrights', [3, 4], 'day', {fun: 1.6, fame: .7, mates: .4}, [[1, {pt: 1}, '{pt}']],
   {feast: 'launch', say: ['Knock out the props!', 'There she goes!', 'Mind the ways!', 'Three cheers for the shipwrights!', 'What will they call her?']});
 // Cinderhold: the Anvil Trial in the Anvil Hall, each festival month
 act('anviltrial', 'at the Anvil Trial', 'anvilhall', [4, 5], 'day', {gear: 1.2, fame: 1, fun: .8}, [[1, {pt: 1}, '{pt}']],
   {feast: 'anviltrial', say: ['Hear those hammers!', 'Strike true.', 'The judges are watching.', 'More heat!', 'That is good steel.']});
 // Hrimgard: the skald's saga, each visit after deeds
-act('saga', 'at the skald\'s saga-house', 'sagahouse', [2, 3], 'night', {fun: 1.2, bond: .8, fame: .7}, [[1, {pt: 1}, '{pt}']],
+act('saga', 'at the skald\'s saga-house', 'sagahouse', [2, 3], 'night', {fun: 1.2, mates: .8, fame: .7}, [[1, {pt: 1}, '{pt}']],
   {cond: c => c.P.id === 'hrimgard' && c.pt.sagaOk, say: ['Sing it again!', 'Was it really that big?', 'Skoal!', 'Another verse!', 'He makes us sound like heroes.']});
 // Reedmarsh: the stilt races on its feast days
-act('stiltraces', 'racing on stilts', 'stiltloft', [2, 3], 'day', {fun: 1.8, fame: .4, bond: .3}, [[.2, {mood: .14, regard: 3, bondAll: .02, keep: 'pz_stilt'}, 'KEEPS THEIR FEET! {hero} races the stilt-folk of {place} across the channels and boardwalks and comes in first, to the town\'s astonishment.', 1],
-  [1, {mood: .08, regard: 2, bondAll: .02}, '{hero} totters across the boardwalks of {place} on borrowed stilts in the stilt races, and comes in dry, if not first.'],
-  [.8, {mood: -.02, regard: 2, bondAll: .03}, 'SPLASH! {hero} goes headlong into the channel in the stilt races at {place}; the whole town laughs, and so does the Company.', -1],
+act('stiltraces', 'racing on stilts', 'stiltloft', [2, 3], 'day', {fun: 1.8, fame: .4, mates: .3}, [[.2, {mood: .14, regard: 3, keep: 'pz_stilt'}, 'KEEPS THEIR FEET! {hero} races the stilt-folk of {place} across the channels and boardwalks and comes in first, to the town\'s astonishment.', 1],
+  [1, {mood: .08, regard: 2}, '{hero} totters across the boardwalks of {place} on borrowed stilts in the stilt races, and comes in dry, if not first.'],
+  [.8, {mood: -.02, regard: 2}, 'SPLASH! {hero} goes headlong into the channel in the stilt races at {place}; the whole town laughs, and so does the Company.', -1],
   [.15, {wound: 2, regard: 1, mood: -.04}, '{hero} comes off the stilts badly in the races at {place} and turns an ankle on the boardwalk.', -1]],
   {feast: 'stiltraces', cond: c => !c.hurt, trait: {cheerful: .6, strong: .3, cautious: -.6}, say: ['Whoa, whoa!', 'Do not look down.', 'Left, right, left.', 'It is further than it looks!', 'Help!']});
 // Greywater: the Grey regatta, each festival month
-act('regatta', 'rowing in the Grey regatta', 'boathouse', [3, 4], 'day', {fun: 1.6, fame: .8, bond: 1, train: .3}, [[1, {pt: 1}, '{pt}']],
+act('regatta', 'rowing in the Grey regatta', 'boathouse', [3, 4], 'day', {fun: 1.6, fame: .8, mates: 1, train: .3}, [[1, {pt: 1}, '{pt}']],
   {feast: 'regatta', cond: c => !c.hurt, say: ['Stroke! Stroke!', 'Pull together!', 'Mind the bargemen!', 'Faster!', 'Ship your oars!']});
 // Millbrook: the barrow watch, a turn a night
 act('barrowwatch', 'keeping the barrow watch', 'watchhut', [3, 4], 'night', {fame: .7, train: .5, lore: .6}, [[1, {pt: 1}, '{pt}']],
@@ -476,10 +476,10 @@ act('clamp', 'minding the clamp', 'bothy', [5, 7], 'night', {coin: .9, train: .3
 act('flock', 'bringing down the flock', 'fold', [2, 3], 'day', {fame: .6, fun: .5, train: .4}, [[1, {pt: 1}, '{pt}']],
   {cond: c => !c.hurt && c.stormDue && c.pt.flockOk, cls: {ranger: .6}, say: ['Come on, come on!', 'Get by, dog!', 'One is missing.', 'The storm is close.', 'Down to the fold!']});
 // Gullhaven: the lifeboat, in a storm (those of the Company free row with the fishers)
-act('lifeboat', 'rowing out with the lifeboat', 'lifeboathouse', [3, 4], 'any', {fame: 1.5, faith: .5, bond: .4}, [[1, {pt: 1}, '{pt}']],
+act('lifeboat', 'rowing out with the lifeboat', 'lifeboathouse', [3, 4], 'any', {fame: 1.5, faith: .5, mates: .4}, [[1, {pt: 1}, '{pt}']],
   {group: 'free', cond: c => !c.hurt && c.storm && c.pt.lifeboatOk, say: ['Pull! Pull for your lives!', 'She is breaking up!', 'There! In the water!', 'Hold on to the boat!', 'Together now!']});
 // every village: its wake, on its own saint's day
-act('wake', 'at the village wake', 'churchhouse', [4, 6], 'day', {fun: 1.8, faith: 1, bond: .6}, [[1, {pt: 1}, '{pt}']],
+act('wake', 'at the village wake', 'churchhouse', [4, 6], 'day', {fun: 1.8, faith: 1, mates: .6}, [[1, {pt: 1}, '{pt}']],
   {feast: 'wake', say: ['Heave!', 'To the saint!', 'Pass the ale.', 'They are pulling!', 'Hold the rope!']});
 // every fair: the prize ring, once a day for each hero
 act('prizering', 'in the prize ring', 'prizebooth', [1, 2], 'day', {fame: 1.2, coin: .8, fun: .6}, [[1, {pt: 1}, '{pt}']],
@@ -499,10 +499,10 @@ act('freetrade', 'on the night shore', 'customhouse', [3, 4], 'night', {coin: .8
 // Cinderhold: the cutters' marks; Furnace Night each festival month
 act('cutters', 'at the cutters\' benches', 'cuttershall', [2, 3], 'day', {gear: 1, train: .5, lore: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.pu.cutOk, trait: {cautious: .4, bookish: .3, lazy: -.6}, say: ['Steady hand.', 'Follow the grain.', 'Slower.', 'Hold it to the light.', 'That facet is off.']});
-act('furnacenight', 'at Furnace Night', 'furnacehouse', [3, 4], 'night', {fun: 1.6, fame: .6, bond: .5}, [[1, {pu: 1}, '{pu}']],
+act('furnacenight', 'at Furnace Night', 'furnacehouse', [3, 4], 'night', {fun: 1.6, fame: .6, mates: .5}, [[1, {pu: 1}, '{pu}']],
   {feast: 'furnace', say: ['Here it comes!', 'Feel that heat.', 'Who walks first?', 'Barefoot? You are mad.', 'Count! Count!']});
 // Hrimgard: ice-fishing on cold mornings; holmgang now and then
-act('icefish', 'ice-fishing on the lake', 'icehut', [2, 3], 'day', {fun: 1, bond: .5}, [[1, {pu: 1}, '{pu}']],
+act('icefish', 'ice-fishing on the lake', 'icehut', [2, 3], 'day', {fun: 1, mates: .5}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 5 && c.hr < 10 && c.pu.iceOk, trait: {lazy: .8, cautious: .4, glory: -.4}, say: ['Shh. Something bit.', 'My feet are ice.', 'Patience.', 'Mind the crack.', 'Pass the flask.']});
 act('holmgang', 'called to holmgang', 'lawhouse', [1, 2], 'day', {fame: 1.2, train: .6}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.holmOk, trait: {brave: .6, glory: .8, cautious: -.6}, say: ['First blood, then.', 'Inside the poles.', 'I accept.', 'Let them watch.', 'Come on, then.']});
@@ -523,7 +523,7 @@ act('hedgelay', 'at the hedge-laying match', 'hedgeshed', [4, 6], 'day', {fun: 1
 act('drovers', 'on drovers\' night', 'droveyard', [3, 4], 'night', {lore: .8, coin: .6, fun: .6}, [[1, {pu: 1}, '{pu}']],
   {feast: 'drovers', say: ['Where from, friend?', 'All the way from the north?', 'Another round.', 'How many head?', 'Rustlers, you say?']});
 // Fenwick: a thatching bee now and then; the herb-wife's round in the mornings
-act('thatchbee', 'at a thatching bee', 'reedstore', [4, 6], 'day', {bond: 1, fun: .8}, [[1, {pu: 1}, '{pu}']],
+act('thatchbee', 'at a thatching bee', 'reedstore', [4, 6], 'day', {mates: 1, fun: .8}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.beeOk, trait: {strong: .5, cheerful: .6, lazy: -.6}, say: ['Another bundle!', 'Pass it up.', 'Steady the ladder.', 'Nearly there.', 'Supper soon.']});
 act('herbround', 'on the herb-wife\'s round', 'herbhouse', [2, 3], 'day', {lore: .8, faith: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 5 && c.hr < 9 && c.pu.herbOk, trait: {curious: .5, pious: .3}, say: ['Which one is this?', 'Not that one, then.', 'A leech!', 'Smells like mint.', 'Basket is full.']});
@@ -535,7 +535,7 @@ act('cairns', 'raising the ash-road cairns', 'cartyard', [2, 3], 'day', {fame: .
 // Coldwater: reading the pass each stay; the last hearth now and then
 act('passlog', 'reading the pass', 'passhouse', [2, 3], 'day', {lore: .8, train: .5}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.passOk, cls: {ranger: .6}, trait: {vigilant: .6, lazy: -.6}, say: ['Look at that cornice.', 'Heavy on the north side.', 'Open, I think.', 'Mark it in the log.', 'Wind is turning.']});
-act('lasthearth', 'at the last hearth', 'refuge', [2, 3], 'night', {faith: .6, fame: .4, bond: .3}, [[1, {pu: 1}, '{pu}']],
+act('lasthearth', 'at the last hearth', 'refuge', [2, 3], 'night', {faith: .6, fame: .4, mates: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.pu.hearthOk, trait: {pious: .6, loyal: .4}, say: ['Bring them in!', 'Blankets!', 'Closer to the fire.', 'Easy now.', 'Something hot to drink.']});
 // Gullhaven: the moon tide each festival month; egging on the cliffs while the gulls nest
 act('moontide', 'beachcombing at the moon tide', 'driftstore', [3, 4], 'night', {fun: 1, coin: .6, lore: .4}, [[1, {pu: 1}, '{pu}']],
@@ -546,9 +546,9 @@ act('eggs', 'egging on the cliffs', 'eggerhut', [2, 3], 'day', {fun: .8, coin: .
 // lamp on dark nights; Fernhythe's woodcutters by day, the loaf to the Greenway at dawn or dusk once a stay, the Wealdkin's moot once a stay
 act('fellguide', 'out with the fell guides', 'guidehut', [3, 4], 'day', {lore: .6, train: .6}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.fellOk, cls: {ranger: .6}, trait: {vigilant: .5, brave: .3, lazy: -.6}, say: ['Test it first.', 'That one sags.', 'Mind the loose stone.', 'Long way round, then.', 'Mark it.']});
-act('mulestring', 'leading the mule string', 'mulefold', [3, 4], 'day', {coin: .8, bond: .3}, [[1, {pu: 1}, '{pu}']],
+act('mulestring', 'leading the mule string', 'mulefold', [3, 4], 'day', {coin: .8, mates: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 6 && c.hr < 16 && c.pu.muleOk, trait: {cheerful: .4, strong: .3, lazy: -.4}, say: ['Come on, you.', 'Easy on the bend.', 'Not that way.', 'Good lass.', 'Nearly at the top.']});
-act('felllamp', 'keeping the fell lamp', 'guidehut', [2, 4], 'night', {faith: .5, fame: .3, bond: .3}, [[1, {pu: 1}, '{pu}']],
+act('felllamp', 'keeping the fell lamp', 'guidehut', [2, 4], 'night', {faith: .5, fame: .3, mates: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 20 && c.pu.lampOk, trait: {vigilant: .6, pious: .3, loyal: .3}, say: ['Trim the wick.', 'Anyone out there?', 'Was that a light?', 'Cold tonight.', 'Keep it burning.']});
 act('felling', 'felling with the woodcutters', 'fellerslodge', [3, 5], 'day', {coin: .7, train: .6}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 7 && c.hr < 16 && c.pu.fellingOk, trait: {strong: .8, lazy: -.6}, say: ['Timber!', 'Stand clear.', 'Your turn on the saw.', 'Mind the kickback.', 'Not that one. It is old.']});
@@ -560,9 +560,9 @@ act('wealdmoot', 'at the Wealdkin\'s moot', 'mootlodge', [2, 3], 'day', {lore: 1
 // bridge lamp on the nights the carriers are late, and the carriers' ford by day
 act('dressstone', 'dressing stone with the masons', 'masonyard', [3, 5], 'day', {coin: .7, train: .6}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.stoneOk, trait: {strong: .7, lazy: -.6}, say: ['True to the line.', 'Mind your thumb.', 'Hear it ring?', 'Another face to do.', 'Pass the claw.']});
-act('bounds', 'beating the bounds', 'masonyard', [2, 3], 'day', {bond: .6, fame: .4}, [[1, {pu: 1}, '{pu}']],
+act('bounds', 'beating the bounds', 'masonyard', [2, 3], 'day', {mates: .6, fame: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 9 && c.hr < 16 && c.pu.boundsOk, trait: {cheerful: .5, loyal: .3}, say: ['Next stone!', 'Remember this one.', 'Is that stone moved?', 'Bump him gently.', 'Last one, then ale.']});
-act('bridgevigil', 'keeping the bridge lamp', 'bridgechapel', [2, 4], 'night', {faith: .6, fame: .3, bond: .3}, [[1, {pu: 1}, '{pu}']],
+act('bridgevigil', 'keeping the bridge lamp', 'bridgechapel', [2, 4], 'night', {faith: .6, fame: .3, mates: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 20 && c.pu.vigilOk, trait: {pious: .6, vigilant: .5}, say: ['Trim the wick.', 'Cart on the road.', 'This way, over the bridge!', 'Quiet water tonight.', 'Did you hear that?']});
 act('kellford', 'at the carriers\' ford', 'bridgechapel', [3, 4], 'day', {coin: .8, train: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.fordOk, trait: {strong: .6, lazy: -.5}, say: ['Heave!', 'Left, on the stones!', 'Steady the leader.', 'Mind the deep side.', 'Over she goes.']});
@@ -571,7 +571,7 @@ act('kellford', 'at the carriers\' ford', 'bridgechapel', [3, 4], 'day', {coin: 
 // Holme's withies by day and its basket house of an evening
 act('saltpan', 'at the salt pans', 'boilinghouse', [3, 5], 'day', {coin: .7, train: .5}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.panOk, trait: {cautious: .4, lazy: -.6}, say: ['Rake it gently.', 'Mind the boil!', 'Feel that heat.', 'More driftwood.', 'White as snow, look.']});
-act('firstsalt', 'carrying the first salt', 'boilinghouse', [1, 2], 'day', {faith: .7, fame: .4, bond: .3}, [[1, {pu: 1}, '{pu}']],
+act('firstsalt', 'carrying the first salt', 'boilinghouse', [1, 2], 'day', {faith: .7, fame: .4, mates: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 6 && c.hr < 11 && c.pu.saltOk, trait: {pious: .6, cheerful: .3}, say: ['Steady with the box.', 'Bless the pans.', 'Mind the gulls.', 'A pinch for luck.', 'Nearly there.']});
 act('crossmarket', 'at the cross market', 'crosshouse', [2, 4], 'day', {coin: .6, fame: .4, fun: .5}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 8 && c.hr < 16 && c.pu.marketOk, trait: {cheerful: .6, greedy: .4}, say: ['Fine heifers here!', 'What am I bid?', 'Fresh from the mere!', 'A fair price, friend.', 'Sold!']});
@@ -579,11 +579,11 @@ act('merepunt', 'poling the mere punt', 'crosshouse', [3, 4], 'day', {coin: .8, 
   {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.puntOk, trait: {strong: .6, lazy: -.5}, say: ['Push off!', 'Mind the weed.', 'Steady, sheep.', 'Far bank coming.', 'Pole up!']});
 act('shearing', 'at the shearing', 'shearbarn', [3, 5], 'day', {coin: .7, train: .6}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 7 && c.hr < 17 && c.pu.shearOk, trait: {cautious: .4, strong: .4, lazy: -.6}, say: ['Hold her still.', 'One long cut.', 'Roll the fleece.', 'Next ewe!', 'Mind her ears.']});
-act('sheepwash', 'at the sheep wash', 'shearbarn', [2, 3], 'day', {bond: .6, fame: .4, fun: .4}, [[1, {pu: 1}, '{pu}']],
+act('sheepwash', 'at the sheep wash', 'shearbarn', [2, 3], 'day', {mates: .6, fame: .4, fun: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 9 && c.hr < 16 && c.pu.washOk, trait: {cheerful: .5, loyal: .3}, say: ['In she goes!', 'Duck her under.', 'Cold, cold, cold!', 'Hold the hurdle!', 'Last one, then dinner.']});
 act('withycut', 'cutting withies', 'baskethouse', [3, 5], 'day', {coin: .7, train: .5}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 7 && c.hr < 16 && c.pu.withyOk, trait: {strong: .4, cautious: .3, lazy: -.6}, say: ['Cut at the stool.', 'Bundle of fifty.', 'Mind the dyke!', 'Good straight rods.', 'Tie it tight.']});
-act('basketweave', 'at the basket house', 'baskethouse', [2, 3], 'any', {fun: .7, coin: .3, bond: .3}, [[1, {pu: 1}, '{pu}']],
+act('basketweave', 'at the basket house', 'baskethouse', [2, 3], 'any', {fun: .7, coin: .3, mates: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 15 && c.hr < 22 && c.pu.basketOk, trait: {cautious: .4, bookish: .3}, say: ['Over, under.', 'Wet the rod.', 'Is that a creel?', 'Pass the bodkin.', 'Tell the willow one.']});
 // every fair: the mummers play the guild, once a fair; the beast show now and then
 act('mummers', 'watching the mummers play the guild', 'mummerscart', [2, 3], 'any', {fun: 1.4, fame: .4}, [[1, {pu: 1}, '{pu}']],
@@ -601,7 +601,7 @@ act('sortie', 'riding out on the house\'s sortie', 'commandtent', [5, 7], 'day',
 act('housedrill', 'drilling with the house\'s men', 'commandtent', [2, 3], 'day', {train: 1.2}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.hr >= 5 && c.hr < 10 && c.pu.drillOk, trait: {loyal: .4, lazy: -.8}, say: ['On my count!', 'Again.', 'Shields!', 'Better.', 'Watch the sergeant.']});
 // a new village: lending a hand in its first year
-act('firstyear', 'lending the settlers a hand', 'settlerhut', [3, 5], 'day', {fame: .6, bond: .5, faith: .3}, [[1, {pu: 1}, '{pu}']],
+act('firstyear', 'lending the settlers a hand', 'settlerhut', [3, 5], 'day', {fame: .6, mates: .5, faith: .3}, [[1, {pu: 1}, '{pu}']],
   {cond: c => !c.hurt && c.pu.firstOk, trait: {strong: .5, loyal: .4, cheerful: .4, lazy: -.8}, say: ['Where do you want it?', 'Dig here?', 'Lift on three.', 'Fine work.', 'That post is crooked.']});
 // five places: local crafts against the weather, a fitting for a piece of gear
 act('localfit', 'at the fitters\' shop', 'fitter', [2, 3], 'day', {gear: 1.2}, [[1, {pu: 1}, '{pu}']],
@@ -615,16 +615,16 @@ act('seatcourt', 'at the house\'s court', 'seathall', [2, 3], 'day', {fame: 1, l
   {cond: c => c.hr >= 9 && c.hr < 17 && c.pu.courtOk, trait: {glory: .5, proud: .4, grumpy: -.5}, say: ['My lord.', 'The guild sends its respects.', 'A fine hall.', 'Long wait.', 'They are calling us up.']});
 act('patronask', 'asking the house for work', 'manor', [1, 2], 'day', {coin: 1, fame: .4}, [[1, {pu: 1}, '{pu}']],
   {cond: c => c.hr >= 9 && c.hr < 16 && c.pu.askOk, trait: {greedy: .5, glory: .3}, say: ['Any work for the guild?', 'Show me the map.', 'Three days? Done.', 'We are the ones for it.', 'Name the place.']});
-act('loafmass', 'at Loaf Mass', 'seathall', [3, 4], 'any', {fun: 1.4, faith: .4, bond: .5}, [[1, {pu: 1}, '{pu}']],
+act('loafmass', 'at Loaf Mass', 'seathall', [3, 4], 'any', {fun: 1.4, faith: .4, mates: .5}, [[1, {pu: 1}, '{pu}']],
   {feast: 'loafmass', say: ['Smell that bread.', 'Pass the butter.', 'Bless the miller.', 'Another loaf!', 'Best flour in the land.']});
-act('roadfeast', 'at the Wayfarers\' Feast', 'seathall', [3, 4], 'night', {fun: 1.4, lore: .4, bond: .5}, [[1, {pu: 1}, '{pu}']],
+act('roadfeast', 'at the Wayfarers\' Feast', 'seathall', [3, 4], 'night', {fun: 1.4, lore: .4, mates: .5}, [[1, {pu: 1}, '{pu}']],
   {feast: 'roadfeast', say: ['Where are you bound?', 'Room on the bench?', 'To the road!', 'A song, someone.', 'Pass the jug.']});
-act('holdnight', 'at Hold Night', 'seathall', [3, 4], 'night', {fun: 1.2, fame: .6, bond: .5}, [[1, {pu: 1}, '{pu}']],
+act('holdnight', 'at Hold Night', 'seathall', [3, 4], 'night', {fun: 1.2, fame: .6, mates: .5}, [[1, {pu: 1}, '{pu}']],
   {feast: 'holdnight', say: ['To the north!', 'Fill the horns.', 'He remembers every name.', 'Hear, hear!', 'Another log on.']});
 act('seathunt', 'hunting with the house\'s huntsmen', null, [5, 7], 'day', {fun: 1, train: .8, fame: .4}, [[1, {pu: 1}, '{pu}']],
   {away: true, cond: c => !c.hurt && c.hr >= 6 && c.hr < 10 && c.pu.huntOk, cls: {ranger: 1, knight: .4}, trait: {brave: .4, cautious: -.4}, say: ['Hounds are on it!', 'Through the pines.', 'Spears ready.', 'Quiet now.', 'There! By the stream.']});
 // every place: walking with a friend (sim/friends.js), once a stay
-act('friendwalk', 'walking with a friend', null, [1, 2], 'day', {bond: .8, fun: .8}, [[1, {mood: .08, rel: .06}, '{hero} walks the lanes of {place} with {npc}, an old friend now, and hears all the news.'],
+act('friendwalk', 'walking with a friend', null, [1, 2], 'day', {mates: .8, fun: .8}, [[1, {mood: .08, rel: .06}, '{hero} walks the lanes of {place} with {npc}, an old friend now, and hears all the news.'],
   [.35, {mood: .06, rel: .05, rumour: 1}, '{npc} tells {hero}, as a friend and in confidence: {rumour}'], [.2, {mood: .1, rel: .04, item: 'trinket'}, '{npc} presses {ware} on {hero} for the road, and will not hear a word against it.']],
   {cond: c => !!c.friend && !c.friendDone, trait: {loyal: .6, cheerful: .4}, say: ['Good to see you!', 'How is the family?', 'You look well.', 'Same as ever.', 'I missed this place.']});
 /* the north's places (M6.7, iq-m5-352; sim/northplaces.js): each place's own thing, added after every older activity */
@@ -748,7 +748,7 @@ export const PURPOSE = {
   smith: {say: 'to have its gear mended', acts: ['temper', 'fitting', 'masterwork', 'whetstone']}};      // the Steward's detour to a smith (sim/wear.js smithDetour, iq-m5-069)
 /* why a hero does what they do, when it is not the visit's purpose: by the need it serves most */
 const NEED_WHY = {rest: 'to rest before the road', fun: 'to lift their spirits', coin: 'to earn the guild some coin', gear: 'to see to their gear', faith: 'to keep their faith', fame: 'to make the guild\'s name here',
-  lore: 'to learn what the town knows', bond: 'to be with the Company', train: 'to keep sharp', heal: 'to mend', quest: 'for a quest the Company has taken up'};
+  lore: 'to learn what the town knows', mates: 'to be with the Company', train: 'to keep sharp', heal: 'to mend', quest: 'for a quest the Company has taken up'};
 const OWN_WHY = 'for what this place is known for';
 function whyOf(a, own, N){ if (own) return OWN_WHY; let best = null, bv = 0; for (const k in a.need){ const v = (N[k] || 0)*a.need[k]; if (v > bv){ bv = v; best = k; } } return NEED_WHY[best] || NEED_WHY.fun; }
 /* the visit's purpose in words, as the stay begins: "to restock for the road", 'for "The Drowned Bell"' */
@@ -762,7 +762,7 @@ function needs(g, h, name, L, place, H, r){
   const best = SLOTS.map(s => h.gear && h.gear[s]).filter(Boolean), weak = best.length ? Math.min(...best.map(it => it.power)) / Math.max(1, powerCap(h.lv || 1)) : .5;
   return {rest: NIGHT(H % 24) ? 3 : .3, fun: clamp(.35 - m, 0, 1.2), coin: clamp(1 - g.gold / (U*60), 0, 1) + (tr.includes('greedy') ? .4 : 0), gear: clamp(.95 - weak, 0, .8)*2,
     faith: (tr.includes('pious') ? .6 : .1) + (like(h.cls, ['cleric']) ? .3*like(h.cls, ['cleric']) : 0), fame: (tr.includes('glory') ? .7 : .2), lore: (tr.includes('bookish') || tr.includes('curious') ? .6 : .15) + (like(h.cls, ['mage']) ? .3*like(h.cls, ['mage']) : 0),
-    bond: (tr.includes('loyal') || tr.includes('cheerful') ? .5 : .2), train: tr.includes('lazy') ? .1 : .5, heal: hurt ? 2 : 0, quest: 1};
+    mates: (tr.includes('loyal') || tr.includes('cheerful') ? .5 : .2), train: tr.includes('lazy') ? .1 : .5, heal: hurt ? 2 : 0, quest: 1};
 }
 function ctxFor(g, L, name, h, place, H){
   const P = placeById(place), T = g.realm.trip, party = (T && T.party) || [], mates = party.filter(n => n !== name && g.heroes[n]);
@@ -920,7 +920,7 @@ function notableTonight(g, L, place, H, h, r, v, top){
   const day = Math.floor((H + 6)/24), nr = rng(hashSeed('notable', g.realm.seed, place, day)), N = L.notable && L.notable.day === day ? L.notable : (L.notable = {day, k: nr.pick(NOTABLES), used: false});
   if (N.k === 'lord' && top) N.k = 'scholar';
   const first = !N.used, P = placeById(place); N.used = true;
-  if (!first) return {fx: {mood: .04, bondAll: .01}, text: {bishop: '{hero} listens to the bishop\'s pilgrim tales by the parlour fire at {place}.', smith: '{hero} talks steel with the master smith in the parlour until the fire burns low.', cartographer: '{hero} pores over the cartographer\'s maps in the parlour at {place}.',
+  if (!first) return {fx: {mood: .04}, text: {bishop: '{hero} listens to the bishop\'s pilgrim tales by the parlour fire at {place}.', smith: '{hero} talks steel with the master smith in the parlour until the fire burns low.', cartographer: '{hero} pores over the cartographer\'s maps in the parlour at {place}.',
     duellist: '{hero} watches the duellist hold court in the parlour, and learns a trick with a cup and a knife.', lord: '{hero} keeps away from the lord in the threadbare coat, who is selling shares again.', scholar: '{hero} reads over the travelling scholar\'s shoulder in the parlour.',
     hopeful: '{hero} buys the young hopeful in the parlour a pie.', quiet: '{hero} has a quiet pint by the parlour fire at {place}.'}[N.k]};
   switch (N.k){
@@ -985,7 +985,7 @@ function finish(g, L, name, a, H){
   if (fx.crown){ const C = (fixPS0(g).lists.crowned || []).slice(-1)[0], ours = C && C.day >= dayNo(g) - 1 ? C.top.filter(e => e.us) : [];
     text = !C ? '{hero} watches the crowning of the King\'s Lists in the tiltyard of {place}.' : ours.length ? `{hero} watches ${ours[0].name} crowned in ${ours[0].place === 1 ? 'first place, Champion of the Lists' : ours[0].place === 2 ? 'second place' : 'third place'} before the crowd at {place}; the guild's colours fly over the tiltyard.`
       : `{hero} watches the crowning of the King's Lists at {place}: ${C.top.map(e => e.name).join(', ')}. Next month, the Company says.`;
-    if (ours.length) fx = Object.assign({}, fx, {mood: .16, bondAll: .03}); luck2 = ours.length ? 1 : 0; }
+    if (ours.length) fx = Object.assign({}, fx, {mood: .16}); luck2 = ours.length ? 1 : 0; }
   // the second batch (iq-m5-047, sim/pastimes.js): court day, a launch, the Anvil Trial, the saga, the regatta, the barrow
   // watch, a colt, the wisps, the clamp, the flock, the lifeboat, a wake, the prize ring
   if (fx.pt){ const X = {P, U, step, top, party: ((T && T.party) || []).filter(n => g.heroes[n]), population, placeRec: id => placeRec(L, id), offerKind: kind => offerKind(g, L, place, kind, H, r),
@@ -1012,9 +1012,6 @@ function finish(g, L, name, a, H){
   if (fx.regard) addRegard(placeRec(L, place), fx.regard*(h.cls === 'bard' && fx.regard > 0 ? 1.3 : 1)*(fx.regard > 0 ? 1 + collBoon(g, 'standing', placeRegion(place)) + seasonStanding(g) : 1));      // the books' boon (iq-m5-191)
   if (fx.regard > 0) noteRegard(g, place, fx.regard, H, id => placeRec(L, id), t => feed(g, t));      // a great deed for a town cools its old rival (sim/wayfare.js, towns that compete, iq-m5-189)      // a bard wins a town's heart a third more (iq-m5-066)
   commAct(g, a.id, step, stepOf(placeRec(L, place).regard));      // a tavern's evening, a standing raised: the board's commissions (sim/commissions.js)
-  if (fx.bond && mate !== 'a stranger'){ const k = pairKey(name, mate); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bond, -1, 1); }
-  if (fx.bondWith) for (const m of fx.bondWith.who){ if (!g.heroes[m] || m === name) continue; const k = pairKey(name, m); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bondWith.v, -1, 1); }      // those who went together
-  if (fx.bondAll) for (const m of mates){ const k = pairKey(name, m); g.bonds[k] = clamp((g.bonds[k] || 0) + fx.bondAll, -1, 1); }
   if (fx.rel && npc){ const N0 = npcRec(L, npc.id); N0.rel[name] = clamp((N0.rel[name] || 0) + fx.rel, -1, 1); N0.met = N0.met || H; N0.last = H;
     const fl = friendCheck(g, L, name, place, npc, N0.rel[name], placeRec(L, place).friend, (t, good) => feed(g, t, good ? {good: true} : {})); if (fl) done.push(fl); }      // a friend made, or lost (sim/friends.js)
   else if (npc){ const N0 = npcRec(L, npc.id); N0.met = N0.met || H; N0.last = H; N0.rel[name] = N0.rel[name] || 0; }
@@ -1585,7 +1582,7 @@ function legendDone(g, L, sc, name, H, r){
   if (!lg) return null; const res = sc.res || {hp: {}, downed: [], lost: false, slain: 0, beasts: []}, w = sc.res ? woundOf(res, name) : 0; if (w) out.fx.wound = w;
   const site = sc.site && siteById(sc.site), txt = s => s.replace(/\{site\}/g, site ? site.name : 'an old site nearby');
   out.text = txt(lg.text[sc.truth] || lg.text.hoax);
-  if (sc.truth === 'hoax') Object.assign(out.fx, {mood: .07, regard: 1, bondAll: .02});
+  if (sc.truth === 'hoax') Object.assign(out.fx, {mood: .07, regard: 1});
   else if (sc.truth === 'stranger') Object.assign(out.fx, {mood: -.02, xp: .008});
   else Object.assign(out.fx, {mood: .1, xp: .01, regard: 2});
   out.luck = sc.truth === 'true' ? 1 : 0;

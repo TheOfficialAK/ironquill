@@ -8,10 +8,10 @@
       mood, and every line passes through speak() so each hero's own stamp (catchphrase, oath, pet word) shows now and then.
    4. Lines are built from pieces with slots (names, items, bosses, numbers), so the same moment rarely sounds the same.
    5. Turn-taking: two to four turns; a fight cuts a conversation off and it may pick back up afterwards.
-   6. Memory: heroes bring up earlier contracts. How they talk to each other nudges their bonds when the contract ends. */
+   6. Memory: heroes bring up earlier contracts. */
 import { EVERY, everydaySay, everydayEx, bare } from './everyday.js';
 import { pairEx, groupEx, FRIEND_TUNE } from './talklines/friends.js';      /* friends' talk (iq-m5-326) */      /* everyday small talk (TK, iq-m5-307) */
-import { runTopics } from './talkrun.js'; import { deepTalk, hushed, DEEP } from './deeptalk.js'; import { DCAMP } from './dungeoncamp.js';      /* friends talking (24 Dec) */
+import { runTopics } from './talkrun.js'; import { deepTalk, hushed, themNear, DEEP } from './deeptalk.js'; import { DCAMP } from './dungeoncamp.js';      /* friends talking (24 Dec) */
 import { linesFor, answersFor } from './talkhook.js';      // the dungeon's moments by their kind (TK3, iq-m5-307)
 import './talklines.js';      // the hook's banks, registered
 import { CONVOS, SOLO, THEMES, SOLO_CLS } from './banter.js';
@@ -21,8 +21,8 @@ import { POWER_TALK, POWER_FIERCE } from './powertalk.js';
 import { PHX_TALK, PHX_FIERCE } from './phoenixtalk.js';      // the Rising (iq-m5-353)      // legendary finds and powers going off (iq-m5-199)
 import { SET_TALK, SET_FIERCE } from './settalk.js';      // item sets (iq-m5-217)
 import { letterOf, castParts, partsOf, FOUNDER_PART } from './classes.js';
-import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew } from './newtalk.js';
-import { hasTrait } from './people.js';
+import { NEW_CONVOS, JOIN_TUNE, fitsNew, fillNew, stageIn } from './newtalk.js';
+import { hasTrait } from './people.js'; import { warmIn } from './fellows.js';
 import { voiceFor, speak, newTalkMem, saidLately, noteSaid } from './voices.js';
 import { moodExchange } from './mood.js';
 import { MECH_TALK } from './mechtalk.js';
@@ -923,7 +923,7 @@ function build(run, B, topic, sub, slots, speakers){
   const st = speakers.filter(h => h !== sub);
   if (!st.length) return null;
   // who opens: someone close to the subject if possible, else anyone
-  let a = st.slice().sort((x, y) => bondOf(run, y, sub) - bondOf(run, x, sub))[0];
+  let a = st.slice().sort((x, y) => warmIn(run, y, sub) - warmIn(run, x, sub))[0];
   if (B() < .4) a = pick(B, st);
   const va = voiceOf(a), oa = at(g.open, va), ia = fitAt(oa, B.int(0, oa.length - 1), a);
   const s = Object.assign({a: name(a), b: name(sub)}, slots);
@@ -937,7 +937,6 @@ function build(run, B, topic, sub, slots, speakers){
   if (c && g.chime && B() < .55) lines.push({h: c, text: voiced(B, c, fit(pick(B, inPlace(null, c, at(g.chime, voiceOf(c)), 'chime'))))});
   return {id: `g.${topic}.${va}${ia}.${ib}`, lines, topic, pair: b && b !== a ? [a, b] : null};
 }
-const bondOf = (run, a, b) => (a && b && run.bonds) ? (run.bonds[[a.name, b.name].sort().join('|')] || 0) : 0;
 const shortNoun = name => { const n = String(name || '').split(' of ')[0].trim().split(' ').pop(); return n ? n.toLowerCase() : 'that'; };
 const WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const numWord = n => (n >= 0 && n <= 12 && Number.isInteger(+n)) ? WORDS[n] : String(n);
@@ -973,10 +972,10 @@ function fromFacts(run, B, st){
 export const RECALL = {span: 30, chance: .55, pick: .15, matters: /\b(went down at depth|went down on floor|the retreat from|when we lost|nearly died|put down)\b/};
 const hashT = t => { let x = 2166136261; for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
 export function recallable(run, st){ const M = run.memory || []; if (!M.length || (run.talk && run.talk.recalled)) return [];
-  const cur = Math.max(0, ...M.map(m => m.n || 0)) + 1, here = String(run.name || '').replace(/^the /i, '').toLowerCase(), newcomer = (st || []).some(h => h.join);
+  const cur = Math.max(0, ...M.map(m => m.n || 0)) + 1, here = String(run.name || '').replace(/^the /i, '').toLowerCase(), newcomer = (st || []).filter(h => h.join);
   const scarred = (st || []).filter(h => (h.scars || []).length).map(h => h.name);
   return M.filter(m => { const t = String(m.text || ''); if (!RECALL.matters.test(t) || (hashT(t) + cur) % RECALL.span) return false;
-    return (here && t.toLowerCase().includes(here)) || newcomer || scarred.some(n => t.includes(n)); }); }
+    return (here && t.toLowerCase().includes(here)) || newcomer.some(h => (m.n || 0) < cur - (h.ran || 0)) /* (told to somebody who was not there, never one who was: 456) */ || scarred.some(n => t.includes(n)); }); }
 function recall(run, B, st){ const L = recallable(run, st); if (!L.length || B() >= RECALL.chance) return null;
   const c = build(run, B, 'memory', null, {mem: pick(B, L).text}, st); if (c){ run.talk.recalled = true; c.topic = 'memory'; } return c; }
 /* relationships, moods and memories fill the quieter moments */
@@ -986,7 +985,7 @@ function fromPeople(run, B, st){
   const shaken = st.find(h => (h.mood || 0) < -.45);
   if (shaken && r < .5) return build(run, B, 'shaken', shaken, {}, st);
   if (r < .6){
-    const pairs = []; for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) pairs.push([st[i], st[j], bondOf(run, st[i], st[j])]);
+    const pairs = []; for (let i = 0; i < st.length; i++) for (let j = i + 1; j < st.length; j++) pairs.push([st[i], st[j], warmIn(run, st[i], st[j])]);
     // a grumpy hero picks at people they are not yet close to
     const close = pairs.filter(p => p[2] > .35), cold = pairs.filter(p => p[2] < -.2 || (p[2] < .45 && (hasTrait(p[0], 'grumpy') || hasTrait(p[1], 'grumpy'))));
     if (cold.length && B() < .5){ let [a, b] = pick(B, cold); if (hasTrait(b, 'grumpy')) [a, b] = [b, a]; return build(run, B, 'odds', b, {}, [a, b]); }
@@ -1053,16 +1052,15 @@ function fromNewcomer(run, B, st){
   const news = st.filter(h => h.join && JOIN_TUNE.dungeon[h.join]); if (!news.length || st.length < 2) return null;
   // two newcomers take turns: the one who has had less of their own story so far (iq-m5-147)
   const told = run.talk.newTold || (run.talk.newTold = {}), least = Math.min(...news.map(h => told[h.name] || 0)), turn = news.filter(h => (told[h.name] || 0) === least);
-  const n = pick(B, turn), stage = n.join; if (B() >= JOIN_TUNE.dungeon[stage] && (told[n.name] || 0) > 0) return null;      // (a newcomer's own story comes up at the first chance in a contract, then now and then: a cleric in her first weeks went a whole Grade III contract without one, 12 Dec)
-  const here = new Set(st.map(h => h.name)), pool = NEW_CONVOS.filter(c => !run.heard.has(c.id) && fitsNew(c, n, stage) && c.cast.every(L => L === 'N' || here.has(FOUNDER_OF[L]))
+  const n = pick(B, turn), stage = stageIn(run, n); if (B() >= JOIN_TUNE.dungeon[stage] && (told[n.name] || 0) > 0) return null;      // (a newcomer's own story comes up at the first chance in a contract, then now and then: a cleric in her first weeks went a whole Grade III contract without one, 12 Dec)
+  // a hello once from each founder and never again
+  const met = run.talk.met || (run.talk.met = {}), seen = met[n.name] || (met[n.name] = (n.met || []).slice()), says = c => c.kind !== 'welcome' || !c.cast.some(L => seen.includes(FOUNDER_OF[L]));
+  const here = new Set(st.map(h => h.name)), pool = NEW_CONVOS.filter(c => !run.heard.has(c.id) && fitsNew(c, n, stage) && says(c) && c.cast.every(L => L === 'N' || here.has(FOUNDER_OF[L]))
     && FOUNDER_NAMES.every(f => here.has(f) || !c.lines.some(l => new RegExp('\\b' + f + '\\b').test(l[1]))));
   if (!pool.length) return null;
-  // once friends are made, a founder the newcomer is close to comes up first (sim/people.js bonds)
-  let use = pool; if (stage === 'friends' || stage === 'belong'){ const best = FOUNDER_NAMES.filter(f => here.has(f)).sort((a, b) => bondOf(run, n, {name: b}) - bondOf(run, n, {name: a}))[0];
-    const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[best])); if (mine.length && B() < .6) use = mine; }
-  else { const q = quietOne(run, st); if (q && FOUNDER_PART[q.name] && B() < FAIR_TUNE.pull){ const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[q.name])); if (mine.length) use = mine; } }      /* (412: before friends are made, a founder well behind the others in the talk is the one who answers, as the library's own conversations bring the quietest in: a newcomer's story at the first chance must not crowd the rest out) */
+  let use = pool; { const q = quietOne(run, st); if (q && FOUNDER_PART[q.name] && B() < FAIR_TUNE.pull){ const mine = pool.filter(c => c.cast.includes(FOUNDER_PART[q.name])); if (mine.length) use = mine; } }      /* (412: a founder well behind the others in the talk is the one who answers, as the library's own conversations bring the quietest in: a newcomer's story at the first chance must not crowd the rest out) */
   const c = pick(B, use), cast = {N: n}; for (const L of c.cast) if (L !== 'N') cast[L] = st.find(h => h.name === FOUNDER_OF[L]);
-  told[n.name] = (told[n.name] || 0) + 1;
+  told[n.name] = (told[n.name] || 0) + 1; if (c.kind === 'welcome') for (const L of c.cast) if (L !== 'N') seen.push(FOUNDER_OF[L]);
   return {id: c.id, pri: 0, newcomer: stage, nn: n.name, lines: c.lines.map(([L, t]) => ({h: cast[L], text: fillNew(fillNames(run, t, cast), n)}))};
 }
 function fromLibrary(run, B, st){
@@ -1173,9 +1171,9 @@ function fromBank(run, B, st){ if (st.length < 2) return null; const L = runTopi
 const HUSH = {}, NIGHT_ROOM = {pitch: DCAMP.pitch, strike: DCAMP.strike};
 export function chooseTalk(run, st){
   const B = run.br; run.ctx = run.ctx.filter(c => c.until > run.t);
-  const night = run.busy && run.busy.kind === 'night' ? run.busy : null, deep = () => deepTalk(run, B, st.filter(h => !h.asleep), runMood(run), {down: friendDown(run), room: night ? NIGHT_ROOM[night.phase] - night.pt : 0, beside: run.allies ? run.heroes.filter(h => h.ally != null && h.alive && !h.downed && !h.asleep && st.some(q => Math.hypot(q.x - h.x, q.y - h.y) <= DEEP.beside)) : null}), lull = !run.scene && !run.raid && B() < (st.some(h => h.join) ? DEEP.joined : DEEP.chance);
+  const night = run.busy && run.busy.kind === 'night' ? run.busy : null, them = night || run.scene || run.raid ? [] : themNear(run, st), near = them.length > 0 && B() < DEEP.met, deep = () => deepTalk(run, B, st.filter(h => !h.asleep), runMood(run), {them: near ? them : null, down: friendDown(run), room: night ? NIGHT_ROOM[night.phase] - night.pt : 0, beside: run.allies ? run.heroes.filter(h => h.ally != null && h.alive && !h.downed && !h.asleep && st.some(q => Math.hypot(q.x - h.x, q.y - h.y) <= DEEP.beside)) : null}), lull = !run.scene && !run.raid && B() < (st.some(h => h.join) ? DEEP.joined : DEEP.chance);
   /* at supper and as they get up only what belongs to it, short enough for the time there is; with a foe in sight a whisper or nothing */
-  const c = night ? deep() : fromFacts(run, B, st) || (!run.scene && !run.raid && hushed(run) ? deep() || HUSH : null) || (st.some(h => h.join && JOIN_TUNE.dungeon[h.join] && !((run.talk.newTold || {})[h.name])) ? fromNewcomer(run, B, st) : null)      /* (412: a newcomer's own story at the first chance in a contract, as fromNewcomer means it, not only once the bank, the people and the mood have passed: of two in their first weeks, a knight went a whole Grade III contract without hers) */
+  const c = night ? deep() : fromFacts(run, B, st) || (near ? deep() : null)      /* (another party close by: a word with them, or theirs overheard, 28 Dec) */ || (!run.scene && !run.raid && hushed(run) ? deep() || HUSH : null) || (st.some(h => h.join && JOIN_TUNE.dungeon[h.join] && !((run.talk.newTold || {})[h.name])) ? fromNewcomer(run, B, st) : null)      /* (412: a newcomer's own story at the first chance in a contract, as fromNewcomer means it, not only once the bank, the people and the mood have passed: of two in their first weeks, a knight went a whole Grade III contract without hers) */
     || (!run.talk.recalled && B() < RECALL.pick ? recall(run, B, st) : null) || (B() < BANK_RUN.chance ? fromBank(run, B, st) : null) || (B() < .35 ? fromPeople(run, B, st) : null) || (lull ? deep() : null) || (B() < .45 ? fromMood(run, B, st) : null) || (B() < EVERY.run && !st.some(h => h.join && JOIN_TUNE.dungeon[h.join]) ? fromEveryday(run, B, st) : null)      /* (a newcomer's first weeks keep their own story first) */ || fromLibrary(run, B, st) || fromPeople(run, B, st) || deep();
   if (!c || c === HUSH) return null;
   const down = friendDown(run), M = vmem(run);
@@ -1199,12 +1197,6 @@ export function freshBark(run, set, wider){ const M = vmem(run), R = run.shortBa
   const notRecent = L => L.filter(t => !(isShort(t) && R.includes(t))), w = wider ? notRecent(wider.filter(t => !saidLately(M, t))) : [], pool = notRecent(ok).length ? notRecent(ok) : w.length ? w : ok;
   const t = pick(run.br, pool); noteSaid(M, t); if (isShort(t)){ R.push(t); if (R.length > 12) R.shift(); } return t; }
 export function freshLine(run, h, text){ const M = vmem(run); if (saidLately(M, text)) return null; noteSaid(M, text); return inVoice(run, h, text); }
-/* how the way two heroes talked should move their bond, applied when the contract ends */
-export function talkBond(run, c){
-  if (!c || !c.pair) return; const [a, b] = c.pair, k = [a.name, b.name].sort().join('|');
-  const d = c.topic === 'odds' ? -.015 : c.topic === 'close' || c.topic === 'rescue' || c.topic === 'shaken' ? .015 : .004;
-  run.bondTalk = run.bondTalk || {}; run.bondTalk[k] = (run.bondTalk[k] || 0) + d;
-}
 /* ---------------------------------------------------------------- battle banter (iq-m5-114; the user, 3 Nov: "small
    talk during battle is fine", friendly rivalry and quips between heroes mid-fight). Short and punchy, in each voice,
    and fitting how the fight is going: keeping score of kills, a dry word after a kill, checking on a friend who took a

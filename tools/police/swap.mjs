@@ -80,11 +80,8 @@ export async function data(){
     A.arcAfterContract(g, 'hollowmere', true); if (Ar.on.own_touched.step !== 1) out.push(F('error', 'swap', `"The Touched One" moved on without ${n}, whose tale it is.`, 'src/sim/arcs.js'));
     const j = A.journal(g).open.find(x => x.id === 'own_touched'); if (!j || !j.now.includes(`waits for ${n}`)) out.push(F('error', 'swap', 'The journal does not say a hero\'s own tale waits for them.', 'src/sim/arcs.js'));
     const q = QL.questLog(g).find(x => x.key === 'arc:own_touched'); if (!q || !(q.target && q.target.wait && q.target.wait.includes(n))) out.push(F('error', 'swap', 'The quest log sends the Company on a hero\'s own tale without them.', 'src/sim/questlog.js')); }
-  // a newcomer settles in: bonds grow half again faster after shared fights, for a few contracts and only up to SETTLE.upTo
-  { const PE = await imp('src/sim/people.js'), run = {bonds: {}}, a = {name: 'A', traits: []}, b = {name: 'B', traits: [], settling: true}, c = {name: 'C', traits: []};
-    PE.bondEvent(run, a, b, .1); PE.bondEvent(run, a, c, .1); const ab = run.bonds['A|B'], ac = run.bonds['A|C'];
-    if (!(ab > ac*1.3 && ab < ac*1.7)) out.push(F('error', 'swap', `A newcomer's bond does not grow a little faster (${ab} against ${ac}).`, 'src/sim/people.js SETTLE'));
-    run.bonds['A|B'] = PE.SETTLE.upTo; PE.bondEvent(run, a, b, .1); if (Math.abs(run.bonds['A|B'] - PE.SETTLE.upTo - ac) > 1e-9) out.push(F('error', 'swap', 'A newcomer\'s faster bonds are not capped.', 'src/sim/people.js SETTLE'));
+  // a newcomer settles in for a few contracts (their own talk)
+  { const PE = await imp('src/sim/people.js');
     const g3 = G.newGuild(); g3.realm.rank = 'C'; g3.heroes['Ysolde Marr'] = {cls: 'cleric', lv: 1, xp: 0, perks: [], acumen: .6, traits: [], gear: {}, mood: 0, duty: 'party', came: {by: 'start'}};
     Co.promote(g3, 'Ysolde Marr', null); if (g3.heroes['Ysolde Marr'].settling !== PE.SETTLE.contracts) out.push(F('error', 'swap', 'A newcomer to a seat is not settling in.', at)); }
   // heroes travelling alone camp by the road at night like everyone else (sim/rejoin.js trek)

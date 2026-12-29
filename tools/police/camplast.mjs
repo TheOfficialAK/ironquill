@@ -16,8 +16,8 @@ export async function sim(bent = {}){
   const was = CA.CAMP_TUNE.idle; if (bent.idle) CA.CAMP_TUNE.idle = bent.idle;
   try {
     const {g, advance, M} = await player(4100), { HOUR, DAY, dayNo } = M.Re;
-    while (!CA.theCamp(g) && dayNo(g) < 40){ const Q = g.realm.campAsk; if (Q && !Q.answer) CA.answerCamp(g, true); advance(HOUR); }
-    const C = CA.theCamp(g); if (!C){ say('No forward camp went up in 40 days: the check cannot set up its case.'); return out; }
+    while (!CA.theCamp(g) && dayNo(g) < 60){ const Q = g.realm.campAsk; if (Q && !Q.answer) CA.answerCamp(g, true); advance(HOUR); }
+    const C = CA.theCamp(g); if (!C){ say('No forward camp went up in 60 days: the check cannot set up its case.'); return out; }
     for (const k of ['runs', 'stage', 'stageAt', 'up', 'dry', 'keep', 'lookDay']) delete C[k];      // (as an older save has it)
     // the Company sat at the hall for ten days, the camp's hour called on its own: it waits for them
     const T = Object.assign({}, g.realm.trip), clock = g.clock, day0 = dayNo(g); Object.assign(g.realm.trip, {phase: 'home', place: 'hall', dest: null, site: null, readyAt: clock + 60*DAY}); g.gold = 1e6;

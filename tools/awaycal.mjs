@@ -19,7 +19,7 @@ for (const gr of grades) for (const gap of gaps){
     const site = pool[s % pool.length], lv = Math.max(1, site.level + gap), seed = s*7919 + gr*31 + gap;
     const opts = MON ? realOpts(site, seed, s) : {level: site.level, grade: gr, floors: G.floors, finalBoss: G.final, deathmark: G.deathmark, lts: Array.from({length: G.floors}, (_, i) => i % 2 ? 'sentinel' : 'gravecaller'), name: site.name, site: site.id, where: placeWhere(site)};
     const party = names.map(([name, cls, acumen], i) => Object.assign({name, cls, lv, acumen}, process.env.SUBS ? {sub: (SUBS_OF[cls] || [])[process.env.SUBS === 'alt' ? 1 : process.env.SUBS === 'mix' ? i % 2 : 0] || null} : {}));      // SUBS=1|alt|mix: paths, so heroes past 40 fight in their higher forms (iq-m5-319); FORMOFF=1 leaves the forms out
-    const gs = {party, heroes: {}, bonds: {}, best: lv};
+    const gs = {party, heroes: {}, best: lv};
     const run = process.env.SUMONLY ? {result: null} : newRun(Object.assign({seed, know: K ? learned() : {}, party}, opts)); while (!run.result && run.t < 12000) step(run);      // SUMONLY=1: the summary side alone (quick)
     if (run.result){ const R = run.result; const a = acc.real; a[0] += R.won; a[1] += R.floors; a[2] += R.gold; a[3] += R.items.length; a[4] += R.stats.xp; a[5] += run.t; a[6] += R.fallen.length; }
     const S = resolveContract(gs, opts, seed + 5, K ? learned() : {}), R2 = S.result, b = acc.sum;

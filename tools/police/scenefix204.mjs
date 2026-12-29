@@ -84,12 +84,15 @@ export async function data(){
 export async function sim(o){
   o = o || {}; const out = [], TR = await imp('src/sim/travel.js'), tally = {}, bad = [];
   for (const seed of (o.seeds || [11, 22]).slice(0, o.guilds || 2)){ const P = await player(seed), g = P.g; g.gold += 4000; const seen = new Set();
-    for (let h = 0; h < 24*(o.days || 30); h++){ P.advance(75); const T = g.realm.trip; if (!T || !T.events) continue;
+    for (let h = 0; h < 24*(o.days || 30); h++){ const T0 = g.realm.trip, was = T0 && T0.events ? {start: T0.start, end: T0.end, legs: T0.legs, events: T0.events.slice()} : null; P.advance(75); const now = g.realm.trip; if (!now || !now.events) continue;
       // (where it is due: the player here steps an hour at a time, so an event fires up to an hour after it is due; the
       // game steps twenty times a second. Due: the share of the travelling done at its share of the clock, the halts of the
       // scenes before it left out, as sim/company.js movedFrac reckons it)
-      const span = Math.max(1, T.end - T.start), H = T.events.reduce((a, x) => a + (x.halt || 0), 0);
-      for (const e of T.events){ if (e.firedAt == null || seen.has(e)) continue; seen.add(e); const prev = T.events.filter(x => x !== e && x.at < e.at).reduce((a, x) => a + (x.halt || 0), 0), due = (e.at*span - prev)/Math.max(1, span - H);
+      for (const e of now.events){ if (e.firedAt == null || seen.has(e)) continue; seen.add(e);
+        // (a toll that turns the Company back starts the journey afresh as it fires, sim/trip.js tollRound: it is read
+        // against the way it was met on, not the new way round it)
+        const T = now.round && now.start === e.firedAt && was && was.events.includes(e) ? was : now, span = Math.max(1, T.end - T.start), H = T.events.reduce((a, x) => a + (x.halt || 0), 0);
+        const prev = T.events.filter(x => x !== e && x.at < e.at).reduce((a, x) => a + (x.halt || 0), 0), due = (e.at*span - prev)/Math.max(1, span - H);
         const m = T.legs ? TR.legAt(T.legs, Math.max(0, Math.min(1, due))).mode : 'foot', k = (e.mode || 'foot') + '>' + m; tally[k] = (tally[k] || 0) + 1;
         const afloat = e.mode === 'boat' || e.mode === 'ship';      /* (the water's own events, iq-m5-256, are staged on a boat or a ship and fire there) */
         if (afloat ? m !== e.mode : m === 'boat' || m === 'ship' || (e.mode === 'coach') !== (m === 'coach') && !(e.mode === 'coach' && m === 'camp')) bad.push(`${e.id} staged ${e.mode || 'foot'}, fired ${m}`); } } }

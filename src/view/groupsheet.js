@@ -9,6 +9,7 @@
    Drawn in the HUD's style by the UI engine's rules (one page when it fits, else pages with arrows; every line in full). */
 import { companyBack, loanBack, courierBack } from '../sim/takeback.js';
 import { backBlock, undoBlocks } from './takeback.js';
+import { sendBlocks } from './sightcard.js';
 import { gateAsk, answerGate } from '../sim/gatebeast.js';
 import { hordeAsk, callForHorde, SLIM } from '../sim/monraid.js';
 import { sheetHead } from './ironhead.js';
@@ -144,8 +145,8 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
   else if (U.k === 'sight'){ const S = sightById(U.id); title = 'A SIGHT BY THE ROAD';      // a sight (iq-m5-309, sim/sights.js)
     if (!S) B.push(h.tb(g, 'There is nothing to see here now.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, S.name, x + 10, w - 20, GOLD, 3, 'sight:' + S.id));
-      sightLines(G, S).forEach((l, i) => B.push(h.tb(g, l, x + 10, w - 20, i ? DIM : CREAM, 3)));
-      B.push(h.tb(g, `The Steward stops here on his own when the Company's road passes close, for an hour or two, at most once a month; never on the way to your pick, the healers or a hunt, or while the hall is threatened.`, x + 10, w - 20, FAINT, 2, 'sights')); } }
+      sightLines(G, S).forEach((l, i) => B.push(l.ask ? h.tb(g, l.ask, x + 10, w - 20, GOLD, 4, 'sights') : h.tb(g, l, x + 10, w - 20, i ? DIM : CREAM, 3)));
+      B.push(...sendBlocks(h, g, x, w, S)); } }
   else if (U.k === 'squad'){ const q = ((G.squads || {}).list || []).find(z => z.id === U.id); title = 'ONE OF THE GUILD\'S SQUADS';
     if (!q) B.push(h.tb(g, 'They are home again.', x + 10, w - 20, FAINT));
     else { B.push(h.tb(g, String(q.name), x + 10, w - 20, GOLD, 3)); B.push(h.tb(g, `${ledBy(G, q)}. ${squadLine(G, q)}.`, x + 10, w - 20, CREAM, 3));
@@ -170,6 +171,7 @@ export function groupSheet(h, g, x, y, w, ht, closeBtn){
     B.push(h.tb(g, U.mode === 'delve' && T0 && T0.phase === 'delve' ? `Inside ${(siteById(T0.site) || {}).name || 'a dungeon'} on a contract; its banner stands by the way in.` : T0 && T0.phase === 'home' ? `${T0.why ? 'The Company ' + T0.why : 'At rest'}.` : T0 ? `On the road to ${T0.kind === 'move' ? placeName(T0.dest) : (siteById(T0.site) || {}).name || 'a dungeon'}${U.mode === 'camp' ? ', camped by the road for the night' : U.mode && U.mode !== 'foot' ? `, by ${U.mode}` : ''}.` : 'On the road.', x + 10, w - 20, CREAM, 3));
     if (names.length) B.push(h.tb(g, listOf(names.map(n => `${n} (${G.heroes[n].cls}, level ${G.heroes[n].lv || 1})`)) + '.', x + 10, w - 20, DIM, 3));
     if (campWatch(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WATCH THE CAMP', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'bivouac'}); h.withTip('companyCamp'); }});      // (view/campwatch.js, iq-m5-100)
+    else if (h.onRoad(G)) B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'WALK WITH THEM', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'road'}); h.withTip('companyRoad'); }});
     B.push({h: 24, draw: by => { h.button(g, x + 10, by, w - 20, 'THE COMPANY', null); h.hits[h.hits.length - 1].fn = () => h.open({k: 'company', prev: m}); }}); }
   else if (U.k === 'ferry'){ title = String(U.name || 'A ferry').toUpperCase(); B.push(h.tb(g, `${U.name || 'A ferry'} over ${U.river || 'the river'}: a flat-bottomed ferry boat poled across on its rope between two landings, the ferryman's hut on one bank and a bell at each to call him over.`, x + 10, w - 20, CREAM, 3, 'ferries'));
     B.push(h.tb(g, 'When the Company\'s road crosses here, it rings for the ferryman and he takes it over.', x + 10, w - 20, DIM, 3)); }

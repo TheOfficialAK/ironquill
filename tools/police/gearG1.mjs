@@ -82,6 +82,13 @@ export async function data(){
         if (/nobody/i.test(v.line) && v.k === 'give') out.push(F('error', 'gear G1', `${it.name}'s verdict says nobody and names who it is for: "${v.line}".`, 'src/sim/verdict.js'));
         if (where === 'shop'){ const u = S.upgradeFor(g, it); if (!!u !== (v.k === 'give') || (u && u.name !== v.who)) out.push(F('error', 'gear G1', `The shop's row and the card disagree on ${it.name}: ${u ? 'better for ' + u.name : 'no one'} against "${v.line}".`, 'src/sim/services.js upgradeFor')); } }
       g.stash.pop(); }
+    /* the stash's groups weigh only the hero the Steward's plan names (view/gearlists.js upgradeFor): the same heroes and gains as the verdict's, piece by piece */
+    { const GL = await imp('src/view/gearlists.js'); for (let i = 0; i < 60; i++){ const it = I.makeItem(Rg.rng(900 + i), 4 + (i % 9), 1 + (i % 3), ['com', 'unc', 'rar', 'epi'][i % 4]); it.uid = 'w' + i; g.stash.push(it); }
+      for (const n of Object.keys(g.heroes)) g.heroes[n].lv = 12;
+      const up = new Map(GL.stashGroups(g, 'all').filter(q => q[0] === 'up').flatMap(q => q[3]).map(e => [e.it.uid, e])); let k = 0;
+      for (const it of g.stash){ const v = V.gearVerdict(g, it, 'stash'), u = up.get(it.uid), want = v.k === 'give' ? v : null; if (want) k++;
+        if (!!u !== !!want || (u && (u.who !== want.who || u.up !== want.gain))) out.push(F('error', 'gear G1', `The stash's list and the card disagree on ${it.name}: ${u ? u.who : 'no one'} against "${v.line}".`, 'src/view/gearlists.js upgradeFor')); }
+      if (!k || GL.upgradesWaiting(g) !== k) out.push(F('error', 'gear G1', `The stash says ${GL.upgradesWaiting(g)} upgrades wait; the cards say ${k}.`, 'src/view/gearlists.js upgradesWaiting')); g.stash.length = 0; }
     out.push(F('info', 'gear G1', `One verdict: ${n} readings of 60 pieces in a shop and the stash, ${give} better for someone; the card and the shop's row agree.`, 'src/sim/verdict.js')); }
   // tips and the handbook page
   for (const k of Object.keys(IR.READ_TIPS)){ const t = T.tipOf(k); if (!t || !t.how) out.push(F('error', 'gear G1', `The tip "${k}" has no HOW.`, 'src/sim/itemread.js READ_TIPS')); else if (!t.page) out.push(F('warn', 'gear G1', `The tip "${k}" leads to no handbook page.`, 'src/view/handbook.js KEY_PAGE')); }
@@ -110,13 +117,22 @@ export async function data(){
   // the Steward never fits a downgrade (the owner, 14 Dec: "it's either better or it's not"; his 12 Dec report, a mace worn
   // at -0.4% damage a second): over many pieces and heroes, no piece fitGain passes (ok, or the dungeon's gain above 0 and
   // not down) lowers the number its card leads with, and the Steward and the card read the same number
-  { const g = G.newGuild(), r = Rg.rng(31); let n = 0, bad = null, mism = null, held = 0;
+  { const g = G.newGuild(), r = Rg.rng(31); let n = 0, bad = null, mism = null, held = 0, swap = null;
     for (const lv of [5, 18, 34]) for (const h0 of Object.values(g.heroes)){ const h = Object.assign({}, h0, {lv, gear: I.starterKit(r, h0.cls, lv)});
       for (let i = 0; i < 120; i++){ const it = I.makeItem(r, lv + (i % 7) - 3, 2, ['unc', 'rar', 'epi', 'leg'][i % 4], i % 2 ? {slot: 'weapon'} : null); if (!I.canUse(h.cls, it, lv)) continue;      /* (weapons half the time: a front hero's weapon is where a blend can hide a fall in damage) */
         const sl = I.slotFor(h, it), Fg = Run.fitGain(h, it, sl), Rd = IR.readFor(h, it, sl), d = Rd.ch[Rd.main]; n++;
         if (Fg.cm !== Rd.main && !mism) mism = `${h.cls} ${it.slot}: the Steward reads ${Fg.cm}, the card ${Rd.main}`;
         if ((Fg.ok || (Fg.gain > 0 && !Fg.down)) && d < Run.FIT.down && !bad) bad = `${it.name} on a ${h.cls}: ${(d*100).toFixed(2)}% ${Rd.main}`;
-        if (Fg.gain > 0 && Fg.down) held++; } }
+        if (Fg.gain > 0 && Fg.down) held++;
+        // (458) with the piece on, the one it replaced is never the better one again: two chest pieces changed places every hour
+        if (Fg.ok && Fg.cur && !swap){ const h2 = Object.assign({}, h, {gear: Object.assign({}, h.gear, {[sl]: it})}); if (Run.fitGain(h2, Fg.cur, sl).ok) swap = `${it.name} and ${Fg.cur.name} on a ${h.cls}`; }
+      } }
+    // the pair itself, and many alike: a tough chest piece against a plain one that hits harder close by
+    { const plain = {slot: 'chest', kind: 'leather', rar: 'unc', name: 'Plain Brigandine', ic: 'chest', power: 556, affixes: [{st: 'close', v: .174, tier: 4}], at: 'studded'};
+      const bells = v => ({slot: 'chest', kind: 'leather', rar: 'epi', name: 'Brigandine of Quiet Bells', ic: 'chest', power: 786, affixes: [{st: 'shoulder', v: .089, tier: 5}, {st: 'armour', v: v, tier: 5}, {st: 'wind', v: .261, tier: 5}], at: 'studded'});
+      for (const h0 of Object.values(g.heroes)) for (const lv of [60, 92, 100]) for (let v = 0; v < .16 && !swap; v += .005){ const kit = I.starterKit(r, h0.cls, lv), a = bells(v), H = c => Object.assign({}, h0, {lv, gear: Object.assign({}, kit, {chest: c})});
+        if (Run.fitGain(H(plain), a, 'chest').ok && Run.fitGain(H(a), plain, 'chest').ok) swap = `${a.name} and ${plain.name} on a ${h0.cls}`; } }
+    if (swap) out.push(F('error', 'gear G1', `Two pieces each read as better than the other, so they change places for ever (${swap}).`, 'src/sim/run.js fitOf'));
     if (bad) out.push(F('error', 'gear G1', `The Steward would fit a piece whose card's number falls (${bad}).`, 'src/sim/run.js fitGain'));
     if (mism) out.push(F('error', 'gear G1', `The Steward and the card lead with different numbers (${mism}).`, 'src/sim/run.js cardMain'));
     out.push(F('info', 'gear G1', `Downgrades by the card: ${n} pieces read, ${held} with a blended gain but a falling card number held back.`, 'src/sim/run.js fitGain')); }

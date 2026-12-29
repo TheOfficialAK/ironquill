@@ -9,6 +9,7 @@
    All of it lives in g.realm.dyn and is seeded, like the rest of the sim. Dynamic sites and places are added to the
    shared SITES and PLACES lists (syncDyn); a site that goes stays listed as gone for a while, so any contract, notice
    or quest that names it still reads, and nothing ever picks it again (blocked() says it is gone). */
+import { asksDay } from './sightasks.js';
 import { says, mid, earnName } from './squadnames.js';
 import { unendingDay } from './unending.js';
 import { armsDay } from './rivalarms.js';
@@ -157,7 +158,7 @@ import { riftsDay } from './rifts.js';      // Hollow Rifts (M6.5)
 import { rivalDeed, rivalSays, touchRival, rivalBound } from './rivals.js';
 import { topGradeOf } from './ladder.js';
 import { rankIndex as rankIx } from './ranks.js';
-import { bondsDay } from './bonds.js';
+import { fellowsDay } from './fellows.js';
 import { northListed, northDay, northOpen } from './northways.js';
 import { applySeat, moveDay } from './newseat.js';      // Moving the Seat (29 Nov design)
 import { northTransientDay } from './northtransient.js';      // the north's short-lived dungeons (M6.10b)      // the north (M6.7, iq-m5-352)
@@ -177,9 +178,10 @@ export function worldDay(g){
   relicsDay(g);      // relics that rivals and the Cult lose go back out into the world (sim/relics.js, round 6)
   beastsDay(g); ashfallDay(g);      // the great beasts; the Ashfall War's host gathering (sim/ashfall.js): roaming, rivals' hunts, the next one (sim/beasts.js, iq-m5-277)
   RIFT_API.SITES = SITES; RIFT_API.GRADES = GRADES; RIFT_API.gradeOfLevel = gradeOfLevel; RIFT_API.busy = id => busySite(g, id); RIFT_API.rivals = () => (R.rivals && R.rivals.list) || []; RIFT_API.rivalDeed = (q, text) => rivalDeed(g, q, text, false); RIFT_API.rivalSays = (q, k, v, r2) => rivalSays(g, q, k, v, r2); RIFT_API.topGrade = g2 => Math.max(topGradeOf(g2.realm.rank || 'F', GRADES, rankIx), mythicTop(g2));
+  asksDay(g);      // somebody near by asks for the guild at a sight (sim/sightasks.js)
   mythicDay(g); graidDay(g); adaptDay(g); yearDay(g);      // (and the turning year's seasons told, sim/year.js, M6.4)      // the mythic grades opening; a guild raid set and never reached (M6.5)
   riftsDay(g, RIFT_API);      // Hollow Rifts: one torn open, others closed by rival guilds (sim/rifts.js, M6.5): its own stream
-  bondsDay(g);      // bonds for every member: who met at home, and the drift by time apart (sim/bonds.js, iq-m5-332)
+  fellowsDay(g);      // jokes pass between those who are together (sim/fellows.js)
   togetherDay(g); roomDay(g); tourneyDay(g);      /* (the Guild Tourney's heralds and the ride to Highmoor, iq-m5-344) */      // pacts and their calls, allies' joint runs posted (sim/together.js, sim/waitroom.js, iq-m5-291)
   ashDay(g, ashApi(g));      // the Cult's web (sim/ashcult.js, iq-m5-346): its own stream, before what has run its course goes, so a caravan it watches is still there
   const r = rng(hashSeed('worldday2', R.seed, day)); let changed = false;

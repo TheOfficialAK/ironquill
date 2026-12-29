@@ -143,7 +143,7 @@ I did a trick with a coin for the little ones. / Did it work? / I've lost the co
 Riddle. What gets wetter the more it dries? / You, after a bath. / A towel. But I like yours.
 What has teeth and can't bite? / My grandad. / A comb! / He'd one of those, too.
 Pull that face again. / What face? / That one. / This is just my face.
-Did you fall over in the yard? / Who saw? / Everyone. / I meant to do it. / Twice?
+[ours] Did you fall over in the yard? / Who saw? / Everyone. / I meant to do it. / Twice?
 I put a pea under your blanket. / That was you? / Did you feel it? / I thought it was my age.
 They laughed at my hat. / With you or at you? / At the hat. I happened to be under it.
 Say something funny. / I can't just do it. / That's a bit funny. / Is it? / No.
@@ -250,7 +250,7 @@ Rain always makes me sleepy. / Everything makes you sleepy. / Rain makes me good
 We used to run out in it, when I was small. / Now? / Now I think about drying things.
 It'll stop in a bit. / You said that at breakfast. / It's a long bit.
 There's a smell just when it starts. / Wet dog? / Before the wet dog. Earth.
-[@hall] There's a drip. / Where? / I put a cup under it. / That was my cup.
+[@hall ours] There's a drip. / Where? / I put a cup under it. / That was my cup.
 I'm not made of sugar. / No. You'd be better company.
 You're steaming. / I stood too near the fire. / You smell like a good breakfast.
 # weather.storm storm any plain
