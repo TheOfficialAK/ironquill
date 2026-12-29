@@ -23,32 +23,31 @@ def art(rows, line=True):
     return im
 # the Second Pour: a crucible bound to a haft for its head, still half full, the metal run down its face and set
 HAMMER = art('''
-.jjjjjjjjjjjjjj.
-YyiHHHHHHhhhhhij
-WYyhiiiiiiiiiiij
-WWyhiiiOyiiiiijj
-WWYhiiOYyOiiiijj
-WYyhiiiYOiiiiijj
-YyOhiiOYiiiiiijj
-yORhiiyOiiiiiijj
-ORjiiiOiiiijjjjj
-.jjjjCCQCCjjjjj.
-.....cCCCc......
-......BT........
-......bB........
-......BT........
-......bB........
-......BT........
-......bB........
-......cC........
-......bB........
-......ll........
-......lR........
-......ll........
-......lR........
-......bB........
-......cC........
-......CQ........
+..jjjjjjjjjj..
+.yHHHHhhhhhij.
+YWhiiiiiiiiij.
+WWhiiiOyiiijj.
+WYiiiOYyOiijj.
+YyhiiiYOiiijj.
+yOhiiOYiiijjj.
+ORjiiiOiijjjj.
+..jjCCQCCjjj..
+....cCCCc.....
+.....BT.......
+.....bB.......
+.....BT.......
+.....bB.......
+.....BT.......
+.....bB.......
+.....cC.......
+.....bB.......
+.....ll.......
+.....lR.......
+.....ll.......
+.....lR.......
+.....bB.......
+.....cC.......
+.....CQ.......
 ''')
 # Gaffer's Patience: a glassblower's iron, the gather still turning at its end; and the same iron bent to a bow
 STAFF = art('''
@@ -86,32 +85,32 @@ STAFF = art('''
 ..cCc..
 ''')
 BOW = art('''
-|..OY..
-|.yWyO.
-|..OhR.
-|...ih.
-|....h.
-|....Hi
-|.....h
-|.....h
-|.....H
-|.....i
-|....CQ
-|....TB
-|....BT
-|....TB
-|....BT
-|....cC
-|.....i
-|.....H
-|.....h
-|.....h
-|....Hi
-|....h.
-|...ih.
-|..OhR.
-|.yWyO.
-|..OY..
+...OY..
+..yWyO.
+..|OhR.
+..|.ih.
+..|..h.
+..|..Hi
+..|...h
+..|...h
+..|...H
+..|...i
+..|..CQ
+..|..TB
+..|..BT
+..|..TB
+..|..BT
+..|..cC
+..|...i
+..|...H
+..|...h
+..|...h
+..|..Hi
+..|..h.
+..|.ih.
+..|OhR.
+..yWyO.
+...OY..
 ''')
 # the Nightshift Lantern: a pit lamp, wire over its glass, somebody's tally hung from it
 LANTERN = art('''
@@ -314,21 +313,20 @@ jjjjjjjjjjjjjj
 ......wl......
 ''',
  'mothermould': '''
-...l......l...
-....l....l....
-.....l..l.....
-.....cCCc.....
-...wwwwvvvv...
-..wwvnYYnvvv..
-..wvnYWWYnvv..
-..wvnYWWYnvv..
-..wwvnYYnvvv..
-..wnyYWWYyniv.
-..wvnYWWYnvvv.
-..wvvnYYnvvvv.
-..wvnyY.Yynvv.
-..wvnyn.nynvv.
-...vvvvvvvvv..
+....R....R....
+.....R..R.....
+......RR......
+...vwwwYvvv...
+..vwwwvWvvvv..
+.vwwCCvYvCcvv.
+.wwwwwvWvvvvv.
+.RRRRRRYRRRRR.
+.vwwwwyWyvvvv.
+.vwwwvOYOvvvv.
+.RRRRRRWRRRRR.
+.vwCCwvYvCcvn.
+..vwwwvWvvvn..
+...nvvvYvnn...
 '''}
 def floor_of(ic):
     import math
@@ -343,7 +341,7 @@ def main():
     pg = {0: 'atlas.png', 1: 'atlas2.png', 3: 'legend.png'}; IM = {k: Image.open(os.path.join(repo, 'assets', f)).convert('RGBA') for k, f in pg.items()}
     def get(n): v = META[n]; return IM[v[6] if len(v) > 6 else 0].crop((v[0], v[1], v[0] + v[2], v[1] + v[3])), v[4], v[5]
     N = {}
-    for c in ('paladin', 'cleric'): N[f'hw_{c}_n_secondpour'] = (HAMMER, 1, 33)
+    for c in ('paladin', 'cleric'): N[f'hw_{c}_n_secondpour'] = (HAMMER, 1, 32)
     for c in ('mage', 'cleric', 'warlock'): N[f'hw_{c}_n_gaffer'] = (STAFF, -4, 35)
     N['hw_ranger_n_gafferbow'] = (BOW, -4, 27)
     for c in ('mage', 'cleric', 'warlock'): N[f'ho_{c}_n_nightlamp'] = (LANTERN, 10, 14)

@@ -180,6 +180,12 @@ const zOf = type => { const L = lightSpec(type); return L ? L.z : 20; };      //
 const WICKS = {f_candelabra: [[3, 6, 2], [9, 6, 2], [16, 6, 2]], f_candles: [[6, 7, 1], [12, 7, 1], [19, 7, 1]], candles: [[2, 5, 2], [6, 2, 2], [10, 6, 2]], f_spa_candles: []};
 /* the great beasts' and the giants' art (tools/art/beasts333b.py): drawn far taller than a person, so the bar over them
    follows the drawing (the canvas's height above the feet, about this share of it filled) */
+/* what is still hot in the Crucible's people shines past the dark: a blank's hollow face, a casting's crack, a full ladle, the lamps on a yoke ([across toward where it faces, up, radius, strength]); one small glow, painted once */
+const CU_HOT = {cu_blank: [[1, 49, 9, .7], [1, 34, 8, .35]], cu_casting: [[1, 28, 10, .5]], cu_ladler: [[10, 25, 12, .7]], cu_lampman: [[6, 48, 12, .65], [-18, 26, 9, .5], [14, 27, 9, .5]]}; let HOTDOT = null;
+function hotSpots(g, e, x, y, now){ const L = CU_HOT[(e.layers[0] || '').slice(0, -1)]; if (!L) return;
+  if (!HOTDOT){ const c = document.createElement('canvas') /* (drawlint: made once) */; c.width = c.height = 32; const q = c.getContext('2d'), gr = q.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,206,120,.95)'); gr.addColorStop(.3, 'rgba(255,150,60,.5)'); gr.addColorStop(1, 'rgba(190,60,20,0)'); q.fillStyle = gr; q.fillRect(0, 0, 32, 32); HOTDOT = c; }
+  const f = e.facing < 0 ? -1 : 1, u = .86 + .14*Math.sin(now*5.1 + (e.id || 0)*1.7), a0 = g.globalAlpha; g.save(); g.globalCompositeOperation = 'lighter';
+  for (const [dx, up, R, k] of L){ g.globalAlpha = a0*k*u; g.drawImage(HOTDOT, x + dx*f - R, y - up - R, R*2, R*2); } g.restore(); }
 const CU_TOP = {cu_kept: 52, cu_lodger: 52, cu_caller: 54, cu_lampman: 56, cu_chainer: 52, cu_ladler: 56, cu_casting: 64, cu_blank: 66};      // the Crucible's people stand taller than most: their bar over the head, not across the chest
 const GB_ART = /^(mgq_wb_|mgc_wb_|mg_gb_|mgc_gb_|mg_shard_heart|mg_storm_mother|mgc_beetle_elderstag|mgq_moon_greymother|mg_gaunt_jarl|mg_fin_wife|mg_aurora_crown|mg_stoked_overseer|mg_petitioner_usher|mg_folded_shepherd|mg_wicker_foster|mg_donor_patron|mg_hauler_jarl|mg_wrecker_keeper)/, GB_TOP = .9;
 const wickTips = (sn, x, y, flip) => { const m = META[sn], L = WICKS[sn]; if (!m || !L) return []; const [, , w, , ax, ay] = m, X = flip ? Math.round(x - (w - 1 - ax)) : Math.round(x - ax), Y = Math.round(y - ay);
@@ -1081,6 +1087,7 @@ export class WorldView {
     if (wa < 1){ if (wa <= WAIT.min) return; g.save(); g.globalAlpha = wa; try { this.unitTop0(run, e, foe, dead, x, y, g, now); } finally { g.restore(); } return; }
     this.unitTop0(run, e, foe, dead, x, y, g, now); }
   unitTop0(run, e, foe, dead, x, y, g, now){ let tg = null;
+        if (foe && !dead && e.layers) hotSpots(g, e, x, y, now);
         if (!dead){ const w = e.boss ? 28 : e.rank === 'champion' ? 22 : 14, pp = (!foe || e.person || e.stranger || e.npc) && !e.boss && !e.small ? headDrop() : 0, gb = foe && e.layers && GB_ART.test(e.layers[0]) && META[e.layers[0]], top = Math.round(Math.min(y - (e.boss ? 60 : e.rank === 'champion' ? 46 : e.small ? 28 : 36) + pp, gb ? y - gb[5]*(e.big || 1)*GB_TOP - (e.lift || 0) - 3 : foe && e.layers && CU_TOP[(e.layers[0] || '').slice(0, -1)] ? y - CU_TOP[e.layers[0].slice(0, -1)] : 1e9)),      /* (a great beast or a giant drawn at its own size: its bar over its back, iq-m5-333b) */      /* (a person's bar comes down with their crown, iq-m5-137) */ v = Math.max(0, e.hp / e.maxHp);      // (on a whole pixel, iq-m5-129: a moving hero's bar between two rows was smeared, half lit by the wall behind)
       if (foe && e.rank === 'champion' && e.aware && !run.home) this.labels.push({kind: 'text', x, y: top - 2, text: e.name, col: '#ffd36a', up: 2});      // only a champion is worth naming over its head
       const hasBar = (!run.home && run.bars !== false || run.bars) && !e.npc && (!foe || e.aware || e.hp < e.maxHp) && !(globalThis.__IQ_LIT && globalThis.__IQ_LIT.nobars);

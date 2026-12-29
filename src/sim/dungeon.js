@@ -542,7 +542,8 @@ function buildFloor(seed, floor, opts, attempt){
     switch (rm.set){
       case 'row': {      // the Long Row: a covered street. Lamps down its middle, washing hung across it, the pump, what was left out on the setts; the terrace itself is the wall's (view/karnstreet.js)
         const along = rm.w >= rm.h, L = along ? rm.w : rm.h, M = along ? rm.h : rm.w, cell = (a, b) => along ? [Wc + a, N + b] : [Wc + b, N + a], rot = along ? 0 : 1; let k = 0;
-        for (let a = 5; a < L - 4; a += 9) for (const b of [7, M - 6]){ const [x, y] = cell(a + ((k & 1) ? 4 : 0), b); bigPut(rm, doors, 'ipillar', x, y, 'kx_lamp', k, 0); k++; }
+        const LR = Math.max(1, Math.round((M - 11)/10));      // the lamps in rows about ten apart, each row's standing between the last one's
+        for (let q = 0; q <= LR; q++) for (let a = 5 + (q & 1)*6; a < L - 4; a += 12){ const [x, y] = cell(a, 6 + Math.round(q*(M - 11)/LR)); bigPut(rm, doors, 'ipillar', x, y, 'kx_lamp', k, 0); k++; }
         /* what people own stands by their own step, out of the way (b from the terrace's foot); the pump is where the street meets, its tubs and lines round it */
         const YARD = [['kx_garden', 2], ['kx_coal', 1], ['kx_pigeons', 2], ['kx_pram', 2], ['kx_garden', 2], ['kx_tub', 1], ['kx_coal', 1]], PUMP = [['kx_pump', 0, 0], ['kx_tub', 2, 1], ['kx_washline', -3, 3], ['kx_washline', 3, 4], ['kx_tub', -2, 0]];
         const lay = (id, a, b, v, slack) => { for (const [da, db] of slack){ const [x, y] = cell(a + da, Math.max(1, Math.min(M - 3, b + db))); if (bigPut(rm, doors, 'ipillar', x, y, id, v, rot)) return true; } return false; };
