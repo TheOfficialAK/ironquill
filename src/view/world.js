@@ -131,7 +131,7 @@ export function stackNames(names, k, tw0, minY, maxY, plates = []){ const placed
     placed.push({x: x0, y: y0, w: tw, h: th}); out.push({l, x0, y0, tw, th}); }
   return out; }
 /* a room's plate, its frame round it (UI px) */
-export function plateBox(l, k){ const w = Math.max(textWidth(l.text), 26) + 10, h = l.tier > 0 ? 19 : 13; return {x: Math.round(l.x*k - w/2), y: Math.round(l.y*k) - h, w, h}; }
+export function plateBox(l, k){ const w = Math.max(textWidth(l.text), l.sub ? textWidth(l.sub) : 0, 26) + 10, h = (l.tier > 0 ? 19 : 13) + (l.sub ? 9 : 0); return {x: Math.round(l.x*k - w/2), y: Math.round(l.y*k) - h, w, h}; }
 const KEEP_AT = [0, -10, 10, -20, 20, -30, 30, 40, -40, 50, 60];      // where a name that never fades tries, nearest first (UI px, 422)
 const NAME_SIDE = 10, NAME_ROW = 44;      // how far a name tag may step aside from over its hero (UI px) before it climbs instead (412); on a row it climbed to (417)
 /* (417) the guild's own heroes marked when another guild stands in the fight too: a raid on a hall, a hunt, a call answered
@@ -920,7 +920,8 @@ export class WorldView {
       if (shut(bx - 1, by - 1, tw + 2, th + 2)) continue; rec('plate', bx - 1, by - 1, tw + 2, th + 2, l.text);
       g.fillStyle = '#0c0a12'; g.fillRect(bx - 1, by - 1, tw + 2, th + 2); g.fillStyle = l.tier ? '#2a2436' : '#1a1722'; g.fillRect(bx, by, tw, th);
       T(g, l.text, bx + tw/2, by + 3, l.wreck ? '#ff8a7a' : l.busy ? '#f2c55e' : l.tier ? '#e8e2f2' : '#6f6888', 'center', false);
-      if (pips){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + 13, 5, 3); } }
+      if (l.sub) T(g, l.sub, bx + tw/2, by + 12, '#f2c55e', 'center', false);      /* (the path a room is given over to, sim/roomways.js) */
+      if (pips){ const n = l.max || 3; for (let i = 0; i < n; i++){ g.fillStyle = i < l.tier ? '#f2c55e' : '#3a3448'; g.fillRect(Math.round(bx + tw/2 - (n*7 - 2)/2 + i*7), by + (l.sub ? 22 : 13), 5, 3); } }
       if (l.busy){ g.fillStyle = '#f2c55e'; g.fillRect(bx, by + th - 1, tw, 1); }
       this.tagHits.push({id: l.id, x: bx, y: by, w: tw, h: th, tip: l.tip}); keep.push({x: bx - 1, y: by - 1, w: tw + 2, h: th + 2}); }
     // the numbers and words of a fight in front of the plates (434, the user's photo: GATE LODGE over a healing number), as laid above
@@ -959,7 +960,7 @@ export class WorldView {
     for (const [key, st] of [...ST]) if (!here.has(key)){ if (st.from == null && !st.late && st.who != null && !(st.src && st.src.c != null)){ const L = this._late || (this._late = []); L.push({src: st.src, id: st.who, text: st.text, left: Math.min(4, 1.4 + String(st.text).length*.04)}); if (L.length > SPEECH.late) L.shift(); } ST.delete(key); }
     // what speech keeps clear of: the HUD's own boxes, and the plates of the rooms and the pieces on the floor
     const obst = (this.avoid || []).slice();
-    for (const l of this.labels) if (l.kind === 'tag'){ const pips = !(l.tier < 0) && l.tier > 0, tw = Math.max(textWidth(l.text), 26) + 10, th = pips ? 19 : 13; obst.push({x: Math.round(l.x*k - tw/2) - 1, y: Math.round(l.y*k) - th - 1, w: tw + 2, h: th + 2}); }
+    for (const l of this.labels) if (l.kind === 'tag'){ const B = plateBox(l, k); obst.push({x: B.x - 1, y: B.y - 1, w: B.w + 2, h: B.h + 2}); }
       else if (l.kind === 'loot'){ const pw = textWidth(l.it.name || '') + 14; obst.push({x: Math.round(l.x*k - pw/2), y: Math.round(l.y*k), w: pw, h: 13}); }
     const out = [], taken = [], minY = Math.max(0, this.minLabelY || 0), maxY = this.maxLabelY || Hc;
     const meets = (a, q, m) => a.x < q.x + q.w + m && q.x - m < a.x + a.w && a.y < q.y + q.h + m && q.y - m < a.y + a.h;
@@ -2151,7 +2152,7 @@ export class WorldView {
       if (vc) g.drawImage(vc, 0, 0); else { const v = g.createRadialGradient(W/2, H*.47, Math.min(W, H)*.25, W/2, H*.47, Math.max(W, H)*.62); v.addColorStop(0, 'rgba(7,6,10,0)'); v.addColorStop(1, d.under ? 'rgba(22,18,17,.85)' : 'rgba(7,6,10,.85)'); g.fillStyle = v; g.fillRect(0, 0, W, H); } }
     // speech is drawn later on the UI layer (drawLabels) so it stays readable however far out the camera sits
     // the hall: a name plate on every room
-    for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip}); }
+    for (const t of run.tags || []){ const [x, y] = S(t.x, t.y); this.labels.push({kind: 'tag', x, y: y - 30 - (t.lift || 0), id: t.id, text: t.name.toUpperCase(), tier: t.tier, max: t.max, busy: t.busy, tip: t.tip, sub: t.sub}); }
     const spk = id => run.heroes.find(q => q.id === id) || (run.qnpc && run.qnpc.id === id ? run.qnpc : null) || (run.strangers || []).find(q => q.id === id && q.alive), talking = new Set();
     for (const b of run.bubbles){ talking.add(b.id); const h = spk(b.id); if (!h || h.downed && !h.talks || unheard(run, b, h)) continue; const [x, y] = S(lerp(h, 'x'), lerp(h, 'y'));
       this.labels.push({kind: 'bubble', x, y: y - 38 + headDrop(), text: b.text, t: b.t, hy: h.y, who: h.id, src: b}); }      /* (who: the speaker, for the bubble's own turn and place, 412) */

@@ -16,6 +16,7 @@ import { hasPerk } from './houses.js';
 import { the, The } from './words.js';
 import { spend } from './ledger.js';
 import { hhFx } from './household.js';
+import { wayK, wayTrain, waysTick } from './roomways.js';      /* a room given over to one of its two paths (29 Dec) */
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec; sim/touches.js)
 
 /* one in-game day is 30 minutes of simulation time, which is 20 minutes of play at 1x (the game runs 1.5x) */
@@ -248,16 +249,16 @@ export function focusOf(g){ const p = g.project; if (!p) return {}; const f = {}
 export function tickHall(g, secs, contractHeroes){
   if (secs <= 0) return; const before = g.clock || 0; g.clock = before + secs; const days = secs / DAY;
   if (g.project && !wrecked(g, g.project.room)){ g.project.done += days * buildSpeed(g); if (g.project.done >= g.project.days) finishProject(g); }
-  forgeTick(g, secs, contractHeroes);
+  forgeTick(g, secs, contractHeroes); waysTick(g, note);
   const away = new Set(contractHeroes || []), cookK = hhFx(g).mood*(wingOn(g, 'bathhouse') ? WING_TUNE.calm : 1), prideK = wingOn(g, 'heroes') ? WING_TUNE.mood : 0;
   // the finishing touches (sim/touches.js): the yard's targets, practice arms and water butt, the barracks' weapon rack and
   // hearth, the tavern's minstrels
-  const xpT = 1 + touchK(g, 'trainXp'), acuT = 1 + touchK(g, 'trainSharp'), trainCalm = .5*(1 + touchK(g, 'trainCalm')), guardT = 1 + touchK(g, 'guardXp'), calmT = 1 + touchK(g, 'calmHome'), liftT = touchK(g, 'moodLift');
+  const xpT = 1 + touchK(g, 'trainXp'), acuT = 1 + touchK(g, 'trainSharp'), trainCalm = .5*(1 + touchK(g, 'trainCalm')), guardT = 1 + touchK(g, 'guardXp'), calmT = 1 + touchK(g, 'calmHome'), liftT = touchK(g, 'moodLift') + wayK(g, 'mood');
   for (const [name, h] of Object.entries(g.heroes)){
     if (away.has(name)) continue;
     // at home: training sharpens, resting (and the chapel) settles the mood
     if (h.duty === 'train' && roomT(g, 'yard') > 0 && !injured(g, h)){ const f = 1 + .25*((g.perks || {}).yard || 0), per = yardFx(g.rooms.yard).acu * f * acuT; g.growthDue = g.growthDue || {}; g.growthDue[name] = (g.growthDue[name] || 0) + per*days;
-      const lv = h.lv || 1, gained = gainXp(h, name, yardFx(g.rooms.yard).xp * f * xpT * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
+      const lv = h.lv || 1, gained = gainXp(h, name, yardFx(g.rooms.yard).xp * f * xpT * wayTrain(g, h) * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} trains up to level ${h.lv}.`); }
     // on guard: a quiet shift earns a little XP
     if (h.duty === 'guard' && !injured(g, h)){ const lv = h.lv || 1, gained = gainXp(h, name, .015 * guardT * days * xpNeed(lv) / perLevel(lv), g); if (gained) note(g, `${name} reaches level ${h.lv} on guard duty.`); }
     const calm = chapelK(g.rooms.chapel || 0) * (1 + .2*((g.perks || {}).chapel || 0)) * (h.duty === 'rest' || h.duty === 'party' ? 1 : h.duty === 'train' ? trainCalm : .5) * cookK * calmT;      // the household's cooks (sim/household.js)
@@ -265,7 +266,7 @@ export function tickHall(g, secs, contractHeroes){
     h.mood = lift + ((h.mood || 0) - lift) * Math.max(0, 1 - .5*days*calm);
   }
   // the tavern brings new faces
-  if (roomT(g, 'tavern') > 0){ const every = tavernFx(g.rooms.tavern).every * DAY * (1 - touchK(g, 'recruitSoon'));      // (the tavern's wall of casks)
+  if (roomT(g, 'tavern') > 0){ const every = tavernFx(g.rooms.tavern).every * DAY * (1 - touchK(g, 'recruitSoon')) * (1 - wayK(g, 'soon'));      // (the tavern's wall of casks)
     if (!g.recruitAt || g.clock >= g.recruitAt){ g.recruitAt = g.clock + every; g.recruits = [...(g.recruits || []).filter(p => p.novice || p.wait && (p.wait = false, true)), ...freshRecruits(g)]; } }      // a novice of the household who asked to train stays on the list, and one he had out in the yard waits a round more for his answer (sim/tryout.js)
 }
 

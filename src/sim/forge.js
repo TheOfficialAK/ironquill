@@ -27,6 +27,7 @@ import { gearOrder } from './gearfirst.js';      // who the forge serves first (
 
 import { moveGems, gemSpent } from './gemkeep.js';
 import { DOWN, EMBER_GEM, isEmber, emberSeat, emberWhy, lineWhy, emberText, BRANN, linedOf, emberHeld as emberHeldNow } from './phoenixdown.js';      // the phoenix's down (iq-m5-353)      // gems never lost (iq-m5-353)
+import { wayForge } from './roomways.js';      /* a room given over to one of its two paths (29 Dec) */
 import { touchK } from './touches.js';      // the forge's finishing touches (the owner, 12 Dec)
 /* ---------------------------------------------------------------- gems */
 export const GEM_TIER = ['Chipped', 'Flawed', 'Perfect'];
@@ -368,7 +369,7 @@ export function forgeTick(g, secs, away){
   for (let lane = 0; lane < FX.lanes; lane++){
     let left = secs * smithSpeed(g, away) * FX.fast * craftK(g) * (1 + touchK(g, 'forgeFast')), job = first[lane];      // (and the forge's great bellows, sim/touches.js)      // (the craft halls' masters take on the guild's orders, iq-m5-341)
     while (left > 0 && job){
-      const d = Math.min(left, job.left); job.left -= d; left -= d;
+      const k = wayForge(g, job, findItem), d = Math.min(left*k, job.left); job.left -= d; left -= d/k;
       if (job.left > 0) break;
       F.queue.splice(F.queue.indexOf(job), 1); finish(g, job);
       job = F.queue.find(j => !taken.has(j) && ok(j)); if (job) taken.add(job);

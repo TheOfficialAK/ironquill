@@ -1298,6 +1298,20 @@ export const TOPICS = [
       ['done|How did it go?', 'As it was meant to, for once.'], ['missed|weary|What went wrong?', 'We weren\'t enough for it. Yet.']),
     folk: L('deep|Your people are off to the bad places again, I hear.', 'one|Is it true the whole guild is after {site}? Good.', 'build|Heroes carrying bricks! My children won\'t believe it.', 'rest|Quiet at the guild today. You can hear them snoring from the road.'),
     house: L('deep|Bread for the road, on the end of the table. Take two.', 'one|I\'ll keep supper back until they\'re home from {site}.', 'build|Boots off at the door. There\'s mortar all down the hall.', 'rest|Nobody touches the big pot. It\'s for everyone.', 'done|There\'s cake. Don\'t ask how much.')},
+  /* a room given over to one of two paths (29 Dec, sim/roomways.js): while the masons are at it, and the days after */
+  {id: 'room_ways', feat: ['room-ways'], where: 'hall', w: 1,
+    live: g => { let b = null; for (const [r, e] of Object.entries(g.ways || {})){ if (!e || !e.k) continue; const t = (g.clock || 0) - e.ready; if (t < 0) return {k: 'work', way: r + e.k}; if (e.ready && t < 5*1800 && (!b || t < b.t)) b = {t, k: r + e.k}; } return b && {k: b.k}; },
+    say: L('work|Mind the dust. They\'re changing things round again.', 'work|wry|I left my cup on that shelf. There is no shelf.', 'work|calm|It\'ll be good when it\'s done. It\'s always good when it\'s done.',
+      'yarda|triumphant|A proper ring! Somebody come and lose to me.', 'yarda|wry|That sandbag has a grudge against my ear.', 'yarda|weary|The archers have been sighing at us all morning.', 'yardb|You can hear the bowstrings from my bed now.', 'yardb|wry|I went to spar and nearly got feathered.', 'yardb|calm|Try the yew one. It draws like butter.',
+      'forgea|That hammer shakes my teeth from across the square.', 'forgea|triumphant|Have you seen the edge they put on these now?', 'forgeb|Somebody measured my head twice this morning.', 'forgeb|calm|I like the sound of mail being made. Like small rain.',
+      'infirmarya|wry|Quick hands, those surgeons. Cold ones, too.', 'infirmarya|I was stitched before I\'d finished complaining.', 'infirmaryb|calm|They let me lie there and look at the window. Nobody asked me anything.', 'infirmaryb|weary|I slept. Really slept.',
+      'taverna|triumphant|There\'s a whole joint on that table and nobody guarding it.', 'taverna|wry|I\'ve let my belt out. Don\'t tell the quartermaster.', 'tavernb|There\'s music every night now. I know all the words but one.', 'tavernb|wry|Who told the cook they could sing?', 'tavernb|calm|I sat down for one song. That was supper time.',
+      'archivea|I found my village on that chart. It\'s a dot, but it\'s there.', 'archivea|calm|Half the roads we walk were never drawn by anybody who walked them.', 'archiveb|wry|I said good morning to that skull. Habit, now.', 'archiveb|So that\'s how big the teeth are. I\'d wondered.',
+      'chapela|calm|I lit one for my old captain.', 'chapela|weary|I didn\'t think I\'d want to read the names. I did.', 'chapelb|calm|It\'s the only place here nobody shouts.', 'chapelb|I don\'t even pray, really. I just sit.'),
+    ex: L(['work|Is it staying like that?', 'With the wall open? I hope not.'], ['yarda|Best of three?', 'You said that three bouts ago.'], ['yardb|You\'re pulling left.', 'The wind is pulling left. I\'m perfect.'], ['forgea|Is my blade ready?', 'It was. Then I looked at it again.'], ['forgeb|Does it pinch?', 'Only when I breathe.'],
+      ['infirmarya|Did it hurt?', 'Ask me when I can feel it.'], ['infirmaryb|How was it?', 'Quiet. I\'d forgotten quiet.'], ['taverna|Are you eating that?', 'I\'m looking at it. Then I\'m eating it.'], ['tavernb|Do you play?', 'I used to. The harp was asked to forgive me.'], ['archivea|What\'s past the edge of the chart?', 'The next chart, if somebody comes home with it.'], ['archiveb|What was it like, alive?', 'Louder.'], ['chapela|Whose is that one?', 'I don\'t know. It had gone out, so I lit it.'], ['chapelb|Am I disturbing you?', 'No. Sit.']),
+    folk: L('tavernb|We can hear your minstrels from the lane, you know. No, don\'t stop them.', 'yardb|My lad\'s been finding arrows in the hedge.'),
+    house: L('work|Sheets over everything until the masons are gone.', 'taverna|If it\'s on the buffet, it\'s for everybody. If it\'s in my hand, it isn\'t.', 'infirmaryb|Soft shoes past the ward, please.', 'forgea|I\'ve moved the good cups away from the forge wall.')},
   /* a recruit tried in the yard before the fee was paid (29 Dec, sim/tryout.js) */
   {id: 'tryout', feat: ['tryout'], where: 'hall', w: 1.1,
     live: g => { const T = (g.realm || {}).tryout; if (!T || (g.clock || 0) - T.at > 1800 || (g.clock || 0) < T.at) return null; const f = n => String(n).split(' ')[0]; return {k: T.k, new: f(T.name), old: f(T.who)}; },
@@ -2055,6 +2069,7 @@ export const MON_SAY = {turnout: L('Everyone out! Blades in front!', 'Get the ho
 /* ---------------------------------------------------------------- what each build is answered by (the language engine) */
 const GROWN_STAGES = new Set(['lift', 'chains', 'matriarch', 'moot', 'keepers', 'skyiron', 'burrow', 'greatlamp', 'horns', 'cornice', 'eyrie', 'library', 'mate', 'summit', 'raft', 'honey', 'lanterns', 'firebreak', 'heartwood', 'herders', 'deerrun', 'lightsring', 'barrows', 'gale', 'blizzard', 'oldlevels', 'roots', 'ledge', 'stilts', 'shrine', 'cellars', 'barracks', 'avalanche', 'allycamp']);
 export const FEATURES = {
+  'room-ways': {what: 'a room given over to one of two paths: while the masons work, and the days after by the room and its path', topics: ['room_ways']},
   tryout: {what: 'a recruit tried in the training yard before the fee is paid: the day after, by who knelt or nobody', topics: ['tryout']},
   'night-orders': {what: 'orders for the night: the squads sent deep, at one dungeon, at the building or kept home to rest and drill, and the days after it went well or badly', topics: ['night_orders']},
   'iq-m5-454': {what: 'another guild, or squads of ours sent alone, driven off by a great beast', topics: ['beast_held']},
@@ -2248,6 +2263,7 @@ TOPICS.push(
     ex: L(['How many are coming?', 'Parties of them. More than we\'ve ever seen at the gate.'], ['Will the squads get back?', 'The ones near enough. Osric\'s sent riders.'], ['Can we hold that many?', 'We hold the gate. Nobody dies for a vault.'])});
 
 export const SAMPLES = {
+  room_ways: ['work', 'yarda', 'yardb', 'forgea', 'forgeb', 'infirmarya', 'infirmaryb', 'taverna', 'tavernb', 'archivea', 'archiveb', 'chapela', 'chapelb'].map(k => ({k})),
   tryout: ['won', 'lost', 'even'].map(k => ({k, new: 'Ivo', old: 'Hale'})),
   night_orders: ['deep', 'one', 'build', 'rest', 'done', 'missed'].map(k => ({k, site: 'the Tidewall Forts'})),
   beast_held: [{k: 'theirs', beast: 'the Thornback', by: 'The Iron Wolves'}, {k: 'ours', beast: 'Greymaw', by: ''}],

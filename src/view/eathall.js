@@ -19,7 +19,7 @@ function takeUp(L, b, {PL, held, objs, reach}){ const d = L.d, W = d.W, inB = (x
   for (const o of objs.filter(o => inB(o.x, o.y) && TAKE.test(o.type))) if (PL.clear(o, 'eatroom')) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++) held.delete(y*W + x);
   reach(); }
 const layer = (b, put) => (id, x, y, v, o) => { const f = o && o.face; return put(id, b.x + x, b.y + y, v || 0, f == null ? null : {face: Array.isArray(f) ? [b.x + f[0], b.y + f[1]] : f}); };
-function layTavern(L, b, {put}){ const K = EAT_ROOMS.tavern, at = layer(b, put), big = b.h >= 10, hy = big ? 5 : 4, X1 = b.w - 1;
+function layTavern(L, b, {put, way}){ const K = EAT_ROOMS.tavern, at = layer(b, put), big = b.h >= 10, hy = big ? 5 : 4, X1 = b.w - 1;
   // the bar at the east end by the doors: the back bar on the wall, the keeper's walk, the counter, the stools drawn up
   for (const [id, dx] of backBar(5, false)) at(id, 8 + dx, 0, id.startsWith('f_') ? 0 : faced(woodLook(WOOD, dx & 3), 0), id.startsWith('f_') ? null : {face: 0});
   at('barcounter4', 8, 2, 0, {face: 0}); for (let x = big ? X1 : X1 - 2; x >= 8; x -= K.stools) at('bx_barstool', x, 3, woodLook(WOOD, 0));
@@ -28,6 +28,7 @@ function layTavern(L, b, {put}){ const K = EAT_ROOMS.tavern, at = layer(b, put),
   at('hx_range', 1, 0, 0, {face: 0}); at('hx_bakeoven', 4, 0, 0, {face: 0}); at('hx_sink', 6, 0, 0, {face: 0}); if (big){ at('hx_kitchentable', 3, 2, 0, {face: 2}); at(['hx_hamrack', 'hx_choppingblock', 'hx_kneadtrough', 'hx_churn', 'hx_spit'][b.t % 5], 6, 2, 0, {face: 2}); } at('cookpot', 0, hy + 1, 0);
   // the inglenook: a high settle on the far side of the fire, a backless bench on the near one
   at('hx_inglesettle', 1, hy - 2, 0, {face: 0}); at('hx_hearthbench', 1, hy + 2, 0, {face: 2});
+  if (way) way('tavern');      /* (the common room's path, before its tables: view/roomways.js) */
   // booths down the front, each a settle with its board and a bench across; round tables on the floor between
   const by = b.h - 2, k0 = b.x*7 + b.y; for (let k = 0; k < (b.t >= 2 ? 3 : 2); k++) booth(at, 4 + k*3, by, WOOD, k0 + k);
   const seats = [[-1, 0], [1, 0], [0, 1], [0, -1]], chair = k => ((k*7 + k0*3) % 10) < K.chairs*10;

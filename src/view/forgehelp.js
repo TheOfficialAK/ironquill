@@ -21,6 +21,7 @@ import { fixSets, sealWhy, sealPiece, stewardPick, cutFor, renewWhy, renewPiece,
 import { forgeFx } from '../sim/hall.js';
 import { awayNames, fixCompany } from '../sim/company.js';
 import { DAY } from '../sim/realm.js';
+import { wayForge } from '../sim/roomways.js';
 import { fixForge, tierOf, RECIPES, MASTERS, costOf, order, whyNot, smithSpeed, temperTo, maxTempers, maxSockets, bestGemFor, setGem, gemName, gemShort, fixRoll, imprintFits, imprintOn, reforgePlan, saveForgeOn, commRar, commCost, commBusy, whyNotComm, kindFor, designsFor, designsTurn, whyNotNew, lineFull, rfWaiting, rfNew, rfChoose, masterFor, slotWord, findItem } from '../sim/forge.js';
 import { forgeBack } from '../sim/takeback.js';
 import { undoBlocks } from './takeback.js';
@@ -94,7 +95,7 @@ export function forgeHelp(G, n){
 export function whoDoesWhat(G){ const p = (G.charter || {}).purse || 'Arm', save = p === 'Save' && !saveForgeOn(G);
   return [save ? 'The Steward does nothing here while your Charter says Save.' : p === 'Build' ? 'The Steward sets and fuses gems by himself.' : 'The Steward sets and fuses gems, tempers, cuts sockets and renews sets by himself, the Company first.', `Only you can order ${save ? 'the rest' : 'reforges, imprints, new pieces and commissions'}.`]; }
 /* how long a job takes at the forge's pace now */
-export function timeWord(G, o){ if (o.days) return `about ${o.days} days`; if (!o.hours) return 'at once'; const sp = smithSpeed(G, awayNames(G)); if (!sp) return 'once a smith is at the anvil'; const q = o.hours/(sp*(forgeFx(tierOf(G)).fast || 1)); return q < 1 ? 'under an hour' : q >= 20 ? `about ${Math.round(q/24*10)/10 === 1 ? 'a day' : `${Math.round(q/24*10)/10} days`}` : `${Math.round(q)} h`; }
+export function timeWord(G, o){ if (o.days) return `about ${o.days} days`; if (!o.hours) return 'at once'; const sp = smithSpeed(G, awayNames(G)); if (!sp) return 'once a smith is at the anvil'; const q = o.hours/(sp*(forgeFx(tierOf(G)).fast || 1)*wayForge(G, {kind: o.k, slot: o.sl || (o.it || {}).slot || null}, () => null)); return q < 1 ? 'under an hour' : q >= 20 ? `about ${Math.round(q/24*10)/10 === 1 ? 'a day' : `${Math.round(q/24*10)/10} days`}` : `${Math.round(q)} h`; }
 const title = o => o.head ? o.head : o.k === 'gem' ? `${o.verb} in ${o.it.name}` : o.k === 'socket' ? `${o.verb} in ${o.it.name}` : o.k === 'imprint' ? `${o.verb} ${POWERS[o.pid][0]}` : o.k === 'new' ? `Forge ${['gloves', 'boots'].includes(o.sl) ? 'new' : 'a new'} ${SLOTW[o.sl]}` : o.k === 'comm' ? `Commission ${slotWord(o.sl)}` : `${o.verb} ${o.it.name}`;
 const gainWord = o => o.ward ? 'fire ward' : o.span ? `up to ${spct(o.span.hi)}` : `${o.about ? 'about ' : ''}${spct(o.gain)}`;
 

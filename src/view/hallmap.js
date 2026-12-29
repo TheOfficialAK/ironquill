@@ -64,6 +64,7 @@ const ascLook = (n, h, r) => { const L = lookOf(n, h.cls); return [ASC_CALL[h.cl
 import { furnishRooms, layRugs, hangWalls, setFinishes, setFameWall, setTakenWall, greatHall, lodgingExtras, wallHearths, sightBay, hxDress, hxPrune } from './hallrooms.js';
 import { feastHall } from './feasthall.js';
 import { eatRooms } from './eathall.js';
+import { waysNow, wayTypes, layWays, layField, fieldKeep, wayJob, wayStaff, wayRest, wayDoing, wayCloths, wayPlate } from './roomways.js';
 import { dressVault, vaultKey } from './vaultdress.js';      // the treasure room filled by what it truly holds (iq-m5-311)      // every room furnished, its back walls hung (iq-m5-073)
 import { wallOf, fameKey } from '../sim/fame.js';      // the Hall of Fame's honours on the walls (iq-m5-191)
 import { NATURE, SEASON, seasonOf } from '../world/rules.js';
@@ -483,13 +484,14 @@ export class HallMap {
       { const gaps = []; for (let x = X0; x <= X1; x++) for (let y = Y0; y <= Y1; y++) if (gateAt(x, y)) gaps.push([x, y]); PL.ring({x: X0, y: Y0, w: Y.w, h: Y.h}, 'fence', gaps); base = reach(); }      // (a run of fencing, each length its own, world/place.js RUN_RING)
       /* (iq-m5-358) on the sim's own spots (sim/hallgrid.js): the dummies in one row to the south, the butts down the east
          side with the shooting line before them, the tilt rail along the south, the rack and a bench just inside the gate */
-      const nd = [0, 2, 3, 4, 5, 6][yt], nb = [0, 1, 2, 3, 4, 5][yt];
+      const [nd, nb] = fieldKeep(L, [0, 2, 3, 4, 5, 6][yt], [0, 1, 2, 3, 4, 5][yt]);
       for (let k = 0; k < nd; k++) put('dummy', X0 + 2 + (k % 4)*2, Y1 - 3 - (k >> 2)*2, k % 3, {face: 'centre', why: 'drillground'});
       for (let k = 0; k < nb; k++) put('target', X1 - 1, Y0 + 2 + k*2, k % 3, {face: 3});      /* (their faces to the shooting line to the west, where the archers stand: the user, 12 Dec, "the archer boards are facing wrongly"; 'centre' had turned them north and south) */
       if (yt >= 3) for (let x = X0 + 2, n = Math.min([0, 0, 0, 4, 6, 7][yt], Y.w - 4), k = 0; k < n; k++) put('tiltrail', x + k, Y1 - 1, k % 2);      /* (iq-m5-359: longer at IV and V, red and gold lengths) */
       if (yt >= 5) for (const [dx, dy] of [[0, 0], [2, 0], [4, 0], [0, 2], [4, 2], [0, 4], [2, 4], [4, 4]]) put('ropepost', X0 + 2 + dx, Y0 + 1 + dy, 0);      /* (a roped sparring ring in the north-west, iq-m5-359) */
       { const [gx, gy] = gside === 'N' ? [gm - 1, Y0 + 1] : gside === 'S' ? [gm - 1, Y1 - 1] : gside === 'W' ? [X0 + 1, gm - 1] : [X1 - 1, gm - 1], [bx, by] = gside === 'N' || gside === 'S' ? [gm + 2, gy] : [gx, gm + 2];
         put('weaponrack', gx, gy, 1, {face: 'centre'}); put('f_bench', bx, by, 0); if (yt >= 2) put('armourstand', gside === 'N' || gside === 'S' ? gm + 3 : gx, gside === 'N' || gside === 'S' ? gy : gm + 3, 1, {face: 'centre'}); }
+      layField(L, put, X0, Y0, X1, Y1, yt);      /* (the yard's path, view/roomways.js) */
       for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++){ held.add(y*W + x); used[y*W + x] = 1; }      // (nothing of the estate's dressing, a tree or a bush, sown inside the drill ground after)
       if (yt >= 5 || c >= 2) put('bannerpole', gside === 'E' ? X1 - 1 : gside === 'W' ? X0 + 1 : gm - 1, gside === 'N' ? Y0 + 1 : gside === 'S' ? Y1 - 1 : gm - 1, 0); });
     else if (Y){ put('barrow', Y.x + 2, Y.y + 1, 1); put('firewood', Y.x + Y.w - 2, Y.y + Y.h - 1, 1); }
@@ -517,7 +519,8 @@ export class HallMap {
     for (const [id, v] of [['archive', 3], ['maproom', 1], ['infirmary', 0]]) if (t(id) >= 2) byWall(id, 'pot', v, 9);
     // every raised room furnished by its use and tier, rugs and straw on its floor, and its two back walls hung with the
     // room's pieces (iq-m5-073, view/hallrooms.js; the sim's old dressing on those walls taken down, so each is drawn one way)
-    eatRooms(L, {PL, put, held, objs, reach: () => { base = reach(); }});      /* (the tavern and the mess hall laid out as what they are, 437, view/eathall.js) */
+    const unput = o => { PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); }, reachNow = () => { base = reach(); }, way = r => layWays(L, put, {PL, objs, unput, held, reach: reachNow}, r); way();      /* (a room's path first, so its pieces always have their place, view/roomways.js) */
+    eatRooms(L, {way, PL, put, held, objs, reach: () => { base = reach(); }});      /* (the tavern and the mess hall laid out as what they are, 437, view/eathall.js) */
     wallHearths(L); sightBay(L); furnishRooms(L, put, d.decals, null, PL); layRugs(L, d);      /* (the great hall's second hearth onto a wall that stands first, its seats with it, the user, 28 Nov) */  lodgingExtras(L, put);      /* (the ward's lodgings lived in from outside, iq-m5-336b) */
     this.office = deskChairs(L, d, objs, PL, put, () => { base = reach(); });      /* (a desk faces its room's door, the user, 2 Dec) */      /* (the rooms whose carpets are whole pieces, the Master Emeritus's house, iq-m5-321) */
     if (d.back){ d.deco = d.deco.filter(q => !d.back[q.r*W + q.c]); for (const B of L.bld || []) if (B.state === 'built') hangWalls(d, B, Math.max(1, B.tier || 1));  hangLivery(L, d, this.g); }      /* (the standard behind the high seat, heraldic glass and a livery hanging in each room, iq-m5-345) */
@@ -532,7 +535,8 @@ export class HallMap {
     // the treasure room by what it truly holds (iq-m5-311, view/vaultdress.js): the reserve's coffers, the open gold, chests, the
     // locked pieces in their cages down in the chamber; the stash's best and the raids' spoils up in the treasure house
     const vaultR3 = dressVault(this, {L, d, W, used, held, keep, objs, put});
-    hxDress(L, put, PL, objs, o => { PL.undo(o); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) held.delete(yy*W + xx); }, this.g && this.g.realm ? this.g.realm.seed | 0 : 0);      // each raised room a few of its new pieces (twice the art, 15 Dec, view/hallrooms.js HX_EXTRA)
+    wayCloths(L, d, objs);      /* (a room's path: its cloth on the floor, view/roomways.js) */
+    hxDress(L, put, PL, objs, unput, this.g && this.g.realm ? this.g.realm.seed | 0 : 0);      // each raised room a few of its new pieces (twice the art, 15 Dec, view/hallrooms.js HX_EXTRA)
     // the treasure room's door in the great hall's back wall (the user, 2 Dec): shut, opened by whoever walks through it
     { const VB = (L.bld || []).find(b => b.id === 'vault'), GB = (L.bld || []).find(b => b.id === 'great'), D = VB && VB.state === 'built' && GB && (GB.doors || []).some(q => q[3] === -1) && VB.doors; this.tdoor = null;
       if (D && D.length){ this.tdoor = {type: 'treasuredoor', x: Math.min(...D.map(q => q[0])), y: D[0][1], w: 2, h: 2, v: 0}; this.objs.push(this.tdoor); } }
@@ -715,6 +719,7 @@ export class HallMap {
       if (o.type === 'grandhearth'){ const [fx, fy] = DIRS[frontOf('grandhearth', o.v) || 0], w = o.w || 1, h = o.h || 1, mx = o.x + Math.floor(w/2), my = o.y + Math.floor(h/2);      /* (413: the great hall's grand hearth a hearth of its own, its warmers and its settles' sitters at it; the sim's sprite hearth it stands for is gone, view/hallrooms.js grandHearth) */
         const x = fx > 0 ? o.x + w : fx < 0 ? o.x - 1 : mx, y = fy > 0 ? o.y + h : fy < 0 ? o.y - 1 : my; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[y*d.W + x] === 1) S.hearth.push({at: [x + .5, y + .5], face: {x: mx + .5, y: my + .5}, grand: true}); }
       if (o.type === 'dummy'){ const at = beside(c, [[1, 0], [0, 1], [1, 1], [-1, 1]]); if (at) S.dummy.push({at, face: c}); }
+      if (o.way && /^hx_(quintain|pellrow)$/.test(o.type)) for (const sp of useSpots(o, free, true)) S.dummy.push({at: sp.at, face: sp.face});      /* (the sparring ring's, view/roomways.js) */
       if (o.type === 'target'){ const [fx, fy] = DIRS[frontOf('target', o.v) || 0]; for (const k of [5, 4, 6]) if (free(o.x + fx*k, o.y + fy*k)){ S.butt.push({at: [o.x + fx*k + .5, o.y + fy*k + .5], face: c}); break; } } }
     // a healing cleric's place at a dummy (24 Dec): three or four cells off it in the same
     // yard, the ground between clear
@@ -951,6 +956,7 @@ export class HallMap {
     const who = w.staff ? {name: w.name, cls: w.cls, traits: []} : {name: w.name, cls: (h && h.cls) || w.cls, traits: (h && h.traits) || []};
     const has = {pond: Q.pond && Q.pond.length > 0, coop: !!this.coopAt, dog: this.walkers.has('a_dog'), paddock: Q.rail && Q.rail.length > 0 && [...this.walkers.values()].some(q => q.animal && q.animal.kind === 'horse' && !q.animal.colt), yard: Q.field && Q.field.length > 0, chapel: this.built('chapel'),
       tavern: this.built('tavern'), kegs: (this.L.d.props || []).some(p => p.type === 'f_kegs'), archive: this.built('archive'), bench: !!this.seats && this.seats.size > 0, table: this.S.table.length > 0};
+    if (!w.staff && Math.random() < .2){ const uj = wayRest(this, w); if (uj) return Object.assign(uj, {phase: 'free'}); }
     if (!w.staff && Math.random() < .2){ const uj = this.useJob(w, 'hero', ['great', 'tavern', 'lodge', 'barracks', 'trophy', 'archive', 'court', 'garden', 'yard', 'chapel', 'grounds'].filter(id => !wet || !OUT.has(id) && id !== 'grounds'));      /* (the heroes at their ease at the Quarter's new pieces: skittles, the harp, a reading carrel, the trophy case looked over, 15 Dec) */
       if (uj){ w.lastFree = 'use'; return Object.assign(uj, {kind: 'use', phase: 'free'}); } }
     for (let k = 0; k < 4; k++){ w.freeK = (w.freeK || 0) + 1; const kind = pickFree(w.id, who, day, w.freeK, {has, wet, hr, last: w.lastFree, cold: this.cold});
@@ -1016,6 +1022,7 @@ export class HallMap {
         if (sw && !w.metSteward){ const d = this.L.d; for (const [dx, dy] of [[1, 1], [1, 0], [0, 1], [-1, 1], [1, -1], [2, 1], [1, 2], [-1, 0], [0, -1]]){ const x = Math.floor(sw.x) + dx, y = Math.floor(sw.y) + dy, i = y*d.W + x; if (x >= 0 && y >= 0 && x < d.W && y < d.H && d.tiles[i] === 1 && !d.block[i]) return {spot: {at: [x + .5, y + .5], face: {x: sw.x, y: sw.y}}, act: 'stand', dur: 3}; }
           w.metSteward = true; }
         return {room: pick(['court', 'great', R.trophy && R.trophy.tier > 0 ? 'trophy' : 'court'].filter(id => R[id])), act: 'idle', dur: 8 + Math.random()*10}; }
+      if ((this.L.ways || {})[room] && Math.random() < .5){ const uj = wayStaff(this, w, room); if (uj) return uj; }      /* (at the pieces of their room's path, view/roomways.js) */
       { const key = STAFF_USE[st.id]; if (key && Math.random() < USE_TUNE.hallUse){ const uj = this.useJob(w, key, key === 'gardener' ? ['garden', 'orchard', 'court', 'pond', 'grounds'] : key === 'gate' ? ['gate', 'court'] : key === 'qm' ? ['vault', 'armoury', 'barracks'] : [room]); if (uj) return uj; } }      // at the other furniture of their work (iq-m5-155)
       if (st.act === 'hammer' && S.anvil.length) return {spot: any(S.anvil), act: 'hammer', dur: 12};
       if (st.act === 'hearth'){ const hs = S.hearth.filter(s => this.inRoom(s.at, 'tavern')); if (hs.length) return {spot: pick(hs), act: 'idle', dur: 10}; }
@@ -1040,6 +1047,7 @@ export class HallMap {
     if (h.duty === 'train' && cover) return {room: 'great', act: 'spar', dur: 8 + Math.random()*6};
     if (h.duty === 'train' && built('yard')){
       const LB = this.lightJob(w, h); if (LB) return LB;
+      if (Math.random() < .3){ const uj = wayJob(this, w, 'yard'); if (uj) return uj; }      /* (the yard's path, view/roomways.js) */
       const ranged = isRanged(w.cls);
       if (ranged && S.butt.length) return {spot: pick(S.butt), act: 'shoot', dur: 10 + Math.random()*8};
       // a sparring partner if another hero is training, otherwise a dummy
@@ -1048,7 +1056,9 @@ export class HallMap {
       if (S.dummy.length && Math.random() < .7) return {spot: w.dummy && Math.random() < .8 ? w.dummy : (w.dummy = pick(S.dummy)), act: 'strike', dur: 8 + Math.random()*8};
       return {room: 'yard', act: 'spar', dur: 8};
     }
+    if (h.duty === 'smith' && (this.L.ways || {}).forge && Math.random() < .5){ const uj = wayStaff(this, w, 'forge'); if (uj) return uj; }
     if (h.duty === 'rest'){
+      if (Math.random() < .35){ const uj = wayRest(this, w); if (uj) return uj; }      /* (what the rooms' paths brought, view/roomways.js) */
       if (Math.random() < FIRE_SEAT.rest){ const fj = this.fireSeat(w); if (fj) return fj; }      // (413: a while on the settles by the great fire)
       const opts = [['tavern', 'table'], ['chapel', 'bench'], ['garden', null], ['great', 'table'], ['court', null]].filter(([id]) => (id === 'garden' || id === 'court' ? !cover : id === 'great' || built(id)));
       const [room, kind] = pick(opts), seats = kind ? S[kind].filter(s => this.inRoom(s.at, room)) : [];
@@ -1358,7 +1368,7 @@ export class HallMap {
     this.tidy = hhFx(g).tidy;      // the household's gardeners keep the grounds tidy (sim/household.js)
     this.cabN = Math.min(12, shelf(g).length);      // the curios on the cabinet's shelves: the hall is dressed again as they come
     const AF = ((g.realm && g.realm.raids) || {}).after, afterOn = !!(AF && (g.clock || 0) < AF.until), fortT = ((g.realm && g.realm.war) || {}).fort || 0;      // (the walls raised and a raid's damage redress the Quarter, iq-m5-276)
-    const key = JSON.stringify([seatCountry(g), mountHome(g), fortT, afterOn, wreckMark(g), g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), rootsMark(g), spireMark(g), liveryKey(g), SEASON.month | 0, vaultKey(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
+    const key = JSON.stringify([seatCountry(g), mountHome(g), fortT, afterOn, wreckMark(g), g.rooms, g.project && g.project.room, sitesOf(g, null).map(q => q.room + q.stage).join(), g.realm && g.realm.rank, Math.round(this.tidy*4), this.cabN, wingsKey(g), memorialState(g), rootsMark(g), spireMark(g), liveryKey(g), SEASON.month | 0, vaultKey(g), waysNow(g)]);      // (the Treasury's wings, the memorial and the livery redress it)
     // a room's finishing touches past tier V (iq-m5-341): a new piece up re-hangs the back walls only
     { const fk = finishKey(g); if (fk !== this.finK){ this.finK = fk; setFinishes(Object.fromEntries(FINISH_ROOMS.map(r => [r, finishesOf(g, r)]))); if (key === this.key && this.L) this.rehang(); } }
     // the Hall of Fame's honours (iq-m5-191): a new honour re-hangs the back walls only, so nobody's day is reset
@@ -1372,7 +1382,7 @@ export class HallMap {
     // after a raid on the hall (iq-m5-276, addition 31): the damage seen until it is mended, with the masons at the gate and the household sweeping up
     { const A = ((g.realm && g.realm.raids) || {}).after; this.after = A && (g.clock || 0) < A.until ? A : null; }
     if (key !== this.key){ { const was = this.sites || [], now = sitesOf(g, null); if (was.some(q => !now.some(n => n.room === q.room)) && this.key) this.justDone = {until: (g.clock || 0) + DAY}; }      // a room, wing or the memorial just finished: talked about for a day (iq-m5-198)
-      const was = this.L; this.key = key; this.L = buildHall(g, seatCountry(g) ? {country: seatCountry(g), site: (g.realm.seat || {}).site, mirror: seatMirror(g)} : undefined);      /* (the new seat in its own country's stone, sim/newseat.js) */ this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.stands(); this.S = this.keepWalkable(this.spots()); this.U = this.uses(); this.QS = this.quarterSpots(); this.seatUp(); this.shots = []; this.keepOn(was); }
+      const was = this.L; this.key = key; this.L = buildHall(g, seatCountry(g) ? {country: seatCountry(g), site: (g.realm.seat || {}).site, mirror: seatMirror(g)} : undefined); this.L.ways = waysNow(g);      /* (the new seat in its own country's stone, sim/newseat.js) */ this.objs = (this.L.d.objs || []).slice(); this.coopAt = null; this.closeUp(); this.dress(); this.stands(); this.S = this.keepWalkable(this.spots()); this.U = this.uses(); this.QS = this.quarterSpots(); this.seatUp(); this.shots = []; this.keepOn(was); }
     this.folk(g, away); }
   seatUp(){ this.seats = seatBook(this.L.d, this.objs.concat(this.r3 || []), {walk: (x, y) => this.walkable(x, y)}); }
   staffOf(st){ return st; }      // (another guild's hall gives them names of its own, or leaves one out: view/rivallife.js)
@@ -2046,7 +2056,7 @@ export class HallMap {
       if (shut !== b.hidden){ b.hidden = shut; for (let y = b.y; y < b.y + b.h; y++) d.hide.fill(shut ? 1 : 0, y*d.W + b.x, y*d.W + b.x + b.w); } }
     const liftOf = id => { const b = (this.closed || []).find(q => q.id === id); return b && b.painted && b.openK < .5 ? Math.round(b.spec.hz*.9 + 14) : 0; };
     const tags = Object.values(L.rooms).filter(r => r.max).map(r => { const lift = liftOf(r.id), down = r.id === 'trophy' && !lift && (this.g && trophiesSeen(this.g).length);      /* (the trophy hall's plate over its front corner while its walls are down, so the grand piece on its far wall is seen, iq-m5-335l) */
-      return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, wreck: !!wreckStage(this.g || {}, r.id) || !!(this.sg && this.broke && this.broke.has(r.id)), x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift}; });
+      return {id: r.id, name: r.name, tier: r.tier, max: r.max, busy: r.busy, wreck: !!wreckStage(this.g || {}, r.id) || !!(this.sg && this.broke && this.broke.has(r.id)), x: down ? r.x + r.w - 1 : r.x + r.w/2, y: down ? r.y + r.h - 1 : r.y, lift, sub: wayPlate(L, r.id)}; });
     this.doorTick([...this.walkers.values()].filter(w => !w.upstairs), null);
     if (this.egate){ const G = this.egate, h = this.hourF || 0, cx = G.x + 2, cy = G.y + 1.5; G.v = estateGateV(G.st, h >= 6 && h < 20 || [...this.walkers.values()].some(w => Math.abs(w.x - cx) < 2.8 && Math.abs(w.y - cy) < 2.6)); }
     if (this.wgate){ const G = this.wgate, h = this.hourF || 0, cx = G.x + 1.5, cy = G.y + 2; G.v = h >= 6 && h < 20 || [...this.walkers.values()].some(w => Math.abs(w.x - cx) < 2.2 && Math.abs(w.y - cy) < 2.6) ? 1 : 0; }

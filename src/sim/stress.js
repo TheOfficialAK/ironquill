@@ -26,6 +26,7 @@ import { chapterOpen } from './chapter.js';
 import { wingOn } from './wings.js';
 import { chapelTier } from './hall.js';
 import { bedless, NO_BED } from './beds.js';      // who has no bed at home tonight (the player, 12 Dec): they rest more slowly
+import { wayK } from './roomways.js';      /* a room given over to one of its two paths (29 Dec) */
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec): feather mattresses, the infirmary's window, the chapel's
 
 export const STRESS = {
@@ -240,7 +241,7 @@ export function stressHour(g){
   const CH = FT && FT.phase === 'home' && FT.place && chapterOpen(g, FT.place) ? new Set([...(FT.party || []), ...(FT.carry || [])]) : null;      // (sim/chapter.js)
   // (the finishing touches: feather mattresses in the barracks, the infirmary's garden window for the wounded, the chapel's
   // rose window on its own easing, its carved saints on a fear's days; sim/touches.js)
-  const homeK = 1 + touchK(g, 'stressHome'), woundK = 1 + touchK(g, 'woundStress'), chapelX = 1 + touchK(g, 'chapelStress'), fearDays = STRESS.fear.days*(1 - touchK(g, 'fearFade'));
+  const homeK = 1 + touchK(g, 'stressHome'), woundK = 1 + touchK(g, 'woundStress') + wayK(g, 'ease'), chapelX = 1 + touchK(g, 'chapelStress') + wayK(g, 'calm'), fearDays = STRESS.fear.days*(1 - touchK(g, 'fearFade'))*(1 - wayK(g, 'fear'));
   // (where each is, once; the heroes at home with no bed tonight, sim/beds.js: on a pallet by the great hall's hearth they
   // let stress out at NO_BED of the rate)
   const WH = {}; for (const n of Object.keys(g.heroes)) WH[n] = heroWhere(g, n);

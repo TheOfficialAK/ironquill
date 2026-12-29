@@ -11,6 +11,7 @@
    same way every time. */
 
 /* the wall pieces two cells long (view/walldeco.js pieceSpan says the same; the policing holds them together) */
+import { wayLeft } from './roomways.js';
 import { wantsWall } from '../world/placerules.js';      // the atlas's wall pieces (place3)
 import { faced, DIRS, modelOf, lookOf, rotOf, frontOf, CATALOGUE } from '../world/catalogue.js';
 import { MODELS } from './propart.js';
@@ -296,19 +297,19 @@ const hxh = (x, y, k) => { let h = Math.imul(x + 41, 374761393) ^ Math.imul(y + 
 const frontFree = (d, o) => { const W = d.W, [dx, dy] = DIRS[(o.v >> 10) & 3], cells = [];
   if (dx) for (let y = o.y; y < o.y + o.h; y++) cells.push([dx > 0 ? o.x + o.w : o.x - 1, y]); else for (let x = o.x; x < o.x + o.w; x++) cells.push([x, dy > 0 ? o.y + o.h : o.y - 1]);
   return cells.some(([x, y]) => x >= 0 && y >= 0 && x < W && y < d.H && d.tiles[y*W + x] === 1 && !d.block[y*W + x]); };
-export function hxDress(L, put, PL, objs, unput, salt){ salt = salt | 0;      /* (salt: the realm's seed, so each guild's hall shows its own mix of the new pieces, never the same subset in every save; one hall the same on every visit) */
+export function hxDress(L, put, PL, objs, unput, salt, lists){      /* (lists: a room's path, its own pieces in their order and all of them, view/roomways.js) */  salt = salt | 0;      /* (salt: the realm's seed, so each guild's hall shows its own mix of the new pieces, never the same subset in every save; one hall the same on every visit) */
   let n = 0; const d = L.d, W = d.W, propAt = new Set();
   for (const p of d.props) if (p.type !== 'gone'){ const px = Math.floor(p.x), py = Math.floor(p.y), r = p.m3 || (CATALOGUE[p.type] && CATALOGUE[p.type].in3d) ? 1 : 0; for (let y = py - r; y <= py + r; y++) for (let x = px - r; x <= px + r; x++) propAt.add(y*W + x); }      // (a sprite made a 3D bed after, its length kept free too)      // (never over a sprite piece: a brazier, a pell, a lamp)
   for (const o of objs || []) if (/^loft/.test(o.type)) for (let y = o.y - 2; y <= o.y + o.h + 1; y++) for (let x = o.x - 2; x <= o.x + o.w + 1; x++) propAt.add(y*W + x);      // (the lodge's loft and its beds, laid after, kept their room)
   const onProp = o => { for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (propAt.has(y*W + x)) return true; return false; };
-  for (const B of L.bld || []){ const list = HX_EXTRA[B.id]; if (B.state !== 'built' || !list) continue; const want = HX_DENSITY[B.id] != null ? HX_DENSITY[B.id] : HX_DENSITY.per; if (!want) continue;
+  for (const B of L.bld || []){ const left = lists ? null : wayLeft(L, B.id), list = lists ? lists[B.id] : left && HX_EXTRA[B.id] ? HX_EXTRA[B.id].filter(q => !left.has(q[0])) : HX_EXTRA[B.id]; if (B.state !== 'built' || !list) continue; const want = lists ? list.length : HX_DENSITY[B.id] != null ? HX_DENSITY[B.id] : HX_DENSITY.per; if (!want) continue;
     const t = Math.max(1, B.tier || 1), x0 = B.ix, y0 = B.iy, w = B.iw, h = B.ih, cx = x0 + w/2, cy = y0 + h/2;
     const nearDoor = (x, y) => (B.doors || []).some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < 3);
-    const order = list.filter(q => (q[2] || 0) <= t).map((q, k) => [hxh(B.x + salt, B.y ^ (salt >>> 7), k), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let got = 0;
-    for (const [id, where0] of order){ if (got >= want) break; const cells = [], where = where0 === 'free' && wantsWall(id, 'town') ? 'wall' : where0;      // (place3: a piece the atlas sets against a wall is offered the wall)
-      const m = w < 8 || h < 6 ? 1 : 2, floor = []; for (let y = y0 + m; y < y0 + h - m; y++) for (let x = x0 + m; x < x0 + w - m; x++) if (B.id !== 'great' || ((x - x0 <= 6 || x - x0 >= w - 7) && y - y0 !== 12)) floor.push([x, y]);      // (the great hall's floor its side aisles: the feast's tables and the cross walk kept)
+    const order = lists ? list : list.filter(q => (q[2] || 0) <= t).map((q, k) => [hxh(B.x + salt, B.y ^ (salt >>> 7), k), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); let got = 0;
+    for (const [id, where0, , front] of order){ if (got >= want) break; const cells = [], where = where0 === 'free' && wantsWall(id, 'town') ? 'wall' : where0;      // (place3: a piece the atlas sets against a wall is offered the wall)
+      const m = lists || w < 8 || h < 6 ? 1 : 2, floor = []; for (let y = y0 + m; y < y0 + h - m; y++) for (let x = x0 + m; x < x0 + w - m; x++) if (B.id !== 'great' || ((x - x0 <= 6 || x - x0 >= w - 7) && y - y0 !== 12)) floor.push([x, y]);      // (the great hall's floor its side aisles: the feast's tables and the cross walk kept)
       if (where === 'wall'){ for (let x = x0; x < x0 + w; x++) cells.push([x, y0]); for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0, y]); } else { cells.push(...floor); if (m === 1 && /^hx_/.test(id) && (entryFoot(id) || 1) === 1) for (let y = y0 + 1; y < y0 + h - 1; y++) cells.push([x0 + w - 1, y]); }      /* (a small room's one-cell pieces may also stand along its far side wall, its floor so often filled by its own table) */
-      if (!cells.length) continue; const k0 = Math.floor(hxh(B.x + id.length, B.y, got)*cells.length);
+      if (!cells.length) continue; if (front){ const far = q => Math.hypot(q[0] - x0 - w + 5, q[1] - y0 - h + 7); cells.sort((a, b) => far(a) - far(b)); }      /* (clear of the low front wall) */ const k0 = front ? 0 : Math.floor(hxh(B.x + id.length, B.y, got)*cells.length);
       const FS = B.id === 'great' && L.fireside, inFS = (x, y) => FS && x >= FS.x0 && x <= FS.x1 && y >= FS.y0 && y <= FS.y1;      // (the fireside's floor its own, 414)
       for (let k = 0; k < cells.length; k++){ const [x, y] = cells[(k0 + k) % cells.length]; if (nearDoor(x, y) || inFS(x, y)) continue;
         const side = y === y0 ? 0 : 1, o = put(id, x, y, 0, {face: where === 'wall' ? side : [cx, cy]}); if (!o) continue;      /* (a wall piece turned straight out from its own wall and never end on to it, not to the room's middle: near a corner that stood a tool bench, a range or a sink with its back to the eye; the user, 24 Dec, of the forge) */
@@ -335,7 +336,7 @@ function hxCrowd(L, objs, PL, also){ const d = L.d, W = d.W; let n = 0;
       for (const o of objs.concat((also || []).filter(o => !objs.includes(o)))) for (let y = o.y; y < o.y + (o.h || 1); y++) for (let x = o.x; x < o.x + (o.w || 1); x++){ if (!inB(x, y)) continue; any.add(y*W + x); if (o.type === 'loftdeck' || o.type === 'loftbed') raised.add(y*W + x); }
       let tot = 0, full = 0; for (let y = B.iy; y < B.iy + B.ih; y++) for (let x = B.ix; x < B.ix + B.iw; x++){ const i = y*W + x; if (raised.has(i)) continue; tot++; if (any.has(i)) full++; }
       if (!tot || full/tot <= .52) break;
-      const mine = objs.filter(o => /^hx_/.test(o.type) && inB(o.x, o.y)).sort((a, b) => (b.w || 1)*(b.h || 1) - (a.w || 1)*(a.h || 1));
+      const mine = objs.filter(o => /^hx_/.test(o.type) && !o.way && inB(o.x, o.y)).sort((a, b) => (b.w || 1)*(b.h || 1) - (a.w || 1)*(a.h || 1));
       if (!mine.length) break; PL.undo(mine[0]); if (objs.includes(mine[0])) break; n++; } }
   return n; }
 /* every open cell of a room reached from its door (tools/police/hallrooms.mjs): a new piece that walls a cell off, alone or

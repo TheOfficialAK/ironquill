@@ -76,7 +76,7 @@ export function dressEstate(x, o){
   // lifting stones (its tier II) and the climbing wall (III)
   if (ESTATE_HX >= 1 && rk >= 1){ outside(bOf('stables'), 97, 'hx_dungheap', 0); if (R.garden && c >= 2) outside(R.garden, 98, 'hx_coldframe', 0); outside(bOf('lodge'), 99, 'hx_sawpit', 0) || outside(bOf('forge'), 100, 'hx_sawpit', 0);
     if (rk >= 2) outside(R.garden || bOf('tavern'), 101, 'hx_pigsty', 0); outside(bOf('menagerie'), 102, 'hx_beastpen', 0);
-    const Y = R.yard; if (Y && Y.tier > 0){ outside(Y, 103, 'hx_quintain', 0); outside(Y, 104, 'hx_pellrow', 0); if (Y.tier >= 2) outside(Y, 105, 'hx_liftstones', 0); if (Y.tier >= 3) outside(Y, 106, 'hx_climbwall', 0); } }
+    const Y = R.yard; if (Y && Y.tier > 0){ const own = L.ways && L.ways.yard && L.ways.yard.k; if (!own){ outside(Y, 103, 'hx_quintain', 0); outside(Y, 104, 'hx_pellrow', 0); }      /* (on a path of its own the yard has its own inside, view/roomways.js) */ if (Y.tier >= 2 && !own) outside(Y, 105, 'hx_liftstones', 0); if (Y.tier >= 3) outside(Y, 106, 'hx_climbwall', 0); } }
   // ---- the green: a well once the hall is kept; a seat under a tree; a dovecote with its birds by the garden at rank C
   const lawn = (k0, test) => { for (let k = 0; k < 60; k++){ const xx = 3 + Math.floor(hv(k0, k, 75)*(zx - 12)), yy = 3 + Math.floor(hv(k0 + 1, k, 75)*(H - 8));
     if (inB(xx, yy) || Object.values(R).some(q => q.grounds && xx >= q.x - 1 && xx < q.x + q.w + 1 && yy >= q.y - 1 && yy < q.y + q.h + 1)) continue; const got = test(xx, yy); if (got) return got; } return null; };

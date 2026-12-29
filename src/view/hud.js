@@ -90,7 +90,7 @@ import { runCardSheet } from './runcardsheet.js';
 import { lastRunLine, squadAwayLine } from './runcardwords.js';      // a squad's, a lent hero's or a Party Finder run's summary card (iq-m5-290)
 import { runById, runsOfHero, runsSince } from '../sim/runcards.js';      // the Muster board (iq-m5-173, the guild growth's G2)
 import { learnWaits, learnAt } from '../sim/learner.js'; import { graidSheet, GRAID_API } from './graidsheet.js'; import { bringSheet, bringLabel, learnLine, sizeWord, sizeTip, sizeFrame } from './bringsheet.js'; import { bringWhy, bringAt, bringWaits, roomFor, bringNames } from '../sim/bring.js';
-import { nightSheet } from './nightsheet.js'; import { nightLine, nightLast, nightSum, nightOn } from '../sim/nightorders.js';      // orders for the night (28 Dec)
+import { roomwaySheet, wayLine } from './roomway.js'; import { wayForge } from '../sim/roomways.js'; import { nightSheet } from './nightsheet.js'; import { nightLine, nightLast, nightSum, nightOn } from '../sim/nightorders.js';      // orders for the night (28 Dec)
 import { stirSheet, stirBar, stirChip } from './stirsheet.js'; import { stirNow } from '../sim/stirsquad.js';      // a dungeon stirring: its bar, its page, a squad sent (iq-m5-437)
 import { setShowSheet, setMoment, setKnown, openShow } from './setshow.js';      // a set's showpiece and its moments (24 Dec)
 import { questSetAt } from '../sim/sets.js';
@@ -1296,6 +1296,9 @@ export class Hud {
     this.button(g, x + 10, ly, w - 20, `PAY THE MASONS: ${whole(BL.cost.gold)} GOLD`, null, BL.why ? FAINT : GOLD); this.hits[this.hits.length - 1].fn = () => { if (BL.why){ this.note = {text: BL.why, t: 0}; return; }
       askFirst(this, {title: `Pay the masons for ${the(ROOMS[id].name)}?`, lines: [`${costWords(BL.cost)} now, and they work at their full pace on it.`, `The guild keeps ${whole(G.gold - BL.cost.gold)} gold.`], yes: 'PAY THEM', act: () => { if (payMasons(G, id, true)){ this.onGuild && this.onGuild(); this.note = {text: 'The masons are paid.', t: 0}; } }}); }; this.withTip('masonsBill'); return ly + 28; }
   /* one room: what it does now, what the next tier brings, and how to pay for it */
+  /* a big room's path and the way to choose one (view/roomway.js) */
+  wayRow(g, m, x, ly, w, para){ const W = wayLine(this.guild, m.id); if (!W) return ly; const lx = 16 + textWidth('PATH'); this.tipT(g, 'PATH', x + 10, ly, FAINT, 'left', 'roomWays'); ly = para(W.text, x + lx, ly, w - 10 - lx, W.col) + 4;
+    if (W.open){ this.button(g, x + 10, ly, w - 20, 'TWO PATHS', null); const H = this.hits[this.hits.length - 1]; H.fn = () => this.open({k: 'roomway', id: m.id, prev: m, back: m.back}); H.tip = 'roomWays'; ly += 26; } return ly; }
   roomSheet(g, run, x, y, w, h, closeBtn, para){
     const G = this.guild, m = this.modal, R = ROOMS[m.id], t = G.rooms[m.id] || 0, save = () => { this.onGuild && this.onGuild(); };
     panel(g, x, y, w, h, R.name.toUpperCase()); closeBtn();
@@ -1322,6 +1325,7 @@ export class Hud {
       const workers = Object.values(G.heroes).filter(hh => hh.duty === 'build').length;
       ly = this.goPara(g, `Hero labour: ${workers} on building duty (+30% speed each; Strong more, Lazy less).`, x + 10, ly + 4, w - 20, FAINT, 'SET DUTIES', () => this.open({k: 'roster', prev: m}), 'roster') + 4;
       { const U = roomBack(G); if (U && U.why) ly = para(`Too late to call it off. ${U.why}`, x + 10, ly, w - 20, FAINT) + 6; else if (U){ const bb = backBlock(this, g, x, w, 'BEING BUILT', U, 'The work is called off, and everything paid comes back.', 'building'); bb.draw(ly); ly += bb.h + 8; } }
+      ly = this.wayRow(g, m, x, ly, w, para);
       this.button(g, x + 10, ly, w - 20, 'ALL BUILDING', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'build', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'building';
       return; }
     let ly = y + 12; const tl = t ? `${m.id === 'vault' ? 'LEVEL' : 'TIER'} ${t} OF ${maxTier(m.id)}` : 'NOT BUILT'; T(g, tl, x + w - 30, ly, t ? GOLD : FAINT, 'right'); ly = para(R.what, x + 10, ly, w - 50 - textWidth(tl), DIM) + 4;
@@ -1331,6 +1335,7 @@ export class Hud {
     if ((G.perks || {})[m.id]) { this.tipT(g, 'PERK', x + 10, ly, FAINT, 'left', 'roomPerk'); ly = para(PERKS[m.id], x + 46, ly, w - 56, GREEN) + 4; }
     // a sleeping room's beds and who sleeps where tonight (the player, 12 Dec: view/lodgesheet.js bedLines)
     if (m.id === 'barracks' || R.lodging) for (const [lab, say, tip] of bedLines(G, m.id)){ const lx = Math.max(46, 16 + textWidth(lab)); this.tipT(g, lab, x + 10, ly, FAINT, 'left', tip); ly = para(say, x + lx, ly, w - 10 - lx, lab === 'NO BED' || lab === 'FULL' ? '#ffb070' : CREAM) + 4; }
+    ly = this.wayRow(g, m, x, ly, w, para);
     if (m.id === 'forge' && t){ this.button(g, x + 10, ly, w - 20, 'OPEN THE FORGE', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'forge', prev: m, back: m.back}); ly += 26; }
     if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'EVERY TROPHY AND WHERE IT HANGS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'trophies', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'trophyList'; ly += 26; }      // (iq-m5-335l)
     if (m.id === 'trophy'){ this.button(g, x + 10, ly, w - 20, 'RELICS ON THEIR PODIUMS', null); this.hits[this.hits.length - 1].fn = () => this.open({k: 'relics', prev: m, back: m.back}); this.hits[this.hits.length - 1].tip = 'relics'; ly += 26; }      // (the relics stand here; their sheet is also a tab of HEROES, iq-m5-172)
@@ -2191,6 +2196,7 @@ export class Hud {
     } else if (m.k === 'calendar'){ calendarSheet(this, g, x, y, w, h);      // THE CALENDAR (M6.4, view/calendarsheet.js)
     } else if (m.k === 'setshow'){ setShowSheet(this, g, x, y, w, h);      // a set's showpiece (view/setshow.js)
     } else if (m.k === 'night'){ nightSheet(this, g, x, y, w, h);
+    } else if (m.k === 'roomway'){ roomwaySheet(this, g, x, y, w, h);
     } else if (m.k === 'stirsquad'){ stirSheet(this, g, x, y, w, h);
     } else if (m.k === 'graid'){ graidSheet(this, g, x, y, w, h);      // a guild raid of three parties (M6.5, view/graidsheet.js)
     } else if (m.k === 'bring'){ bringSheet(this, g, x, y, w, h);      // who goes in beside the Company (438, view/bringsheet.js)
@@ -3690,7 +3696,7 @@ export class Hud {
       if (!F.queue.length) B.push(this.tb(g, 'Empty. Choose a piece on IMPROVE A PIECE, or make one on MAKE NEW; the Steward also fills the queue by the Purse (Arm: sets gems, then sockets and tempers the Company\'s best gear).', x + 10, w - 20, FAINT, 4, 'forgeQueue'));
       { const lanes = forgeFx(t).lanes || 1, work = F.queue.filter(j => !(j.fid && (at => at && away.has(at.where))(findItem(G, j.fid)))).slice(0, lanes);
         for (const j of F.queue){ const at = j.fid && findItem(G, j.fid), wait = at && away.has(at.where), pc = Math.round((1 - j.left/j.total)*100), now = work.includes(j), when = sp ? readyWord(G, (G.clock || 0) + j.left/(sp*fast)) : null;
-          B.push(frow({name: `${RECIPES[j.kind].name}: ${jobName(G, j)}`, sub: `${j.by === 'steward' ? 'the Steward\'s order' : 'your order'}  ·  ${wait ? `waits for ${first(at.where)} to come home` : !sp ? 'waits for a smith' : now ? `on the anvil, done ${when.startsWith('tomorrow') ? when : 'at ' + when}` : `next in line: ${hrsTxt(j.total/(DAY/24))} once it starts`}`, right: wait ? 'AWAY' : now ? `${pc}%` : 'QUEUED', rcol: now ? GOLD : DIM, mark: now ? GOLD : null, tip: 'forgeQueue'}));
+          B.push(frow({name: `${RECIPES[j.kind].name}: ${jobName(G, j)}`, sub: `${j.by === 'steward' ? 'the Steward\'s order' : 'your order'}  ·  ${wait ? `waits for ${first(at.where)} to come home` : !sp ? 'waits for a smith' : now ? `on the anvil, done ${when.startsWith('tomorrow') ? when : 'at ' + when}` : `next in line: ${hrsTxt(j.total/(DAY/24)/wayForge(G, j, findItem))} once it starts`}`, right: wait ? 'AWAY' : now ? `${pc}%` : 'QUEUED', rcol: now ? GOLD : DIM, mark: now ? GOLD : null, tip: 'forgeQueue'}));
           const U = forgeBack(G, j); if (U && U.why) B.push(this.tb(g, `Too late to take back. ${U.why}`, x + 14, w - 28, FAINT, 4, 'forgeQueue')); else if (U) B.push(backBlock(this, g, x, w, 'ORDERED', U, 'The order is taken back.', 'forgeQueue')); } }
       // SMITHS: who works the anvil, the journeyman, the Charter's saving, the masters and an offer
       { const S = smiths(G, [...away]), jw = journeymanWage(G);

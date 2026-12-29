@@ -9,6 +9,7 @@ import { gearVerdict } from '../sim/verdict.js';
 import { planNow } from '../sim/gearfirst.js';
 import { fitGain, fitPass } from '../sim/run.js';
 import { canUse, slotFor } from '../sim/items.js';
+import { wayForge } from '../sim/roomways.js';
 import { fixForge, findItem, smithSpeed, tierOf, RECIPES } from '../sim/forge.js';
 import { forgeFx } from '../sim/hall.js';
 import { awayNames, fixCompany, heroWhere } from '../sim/company.js';
@@ -88,6 +89,6 @@ export function anvilWords(G){
   const j = working[0], more = rest ? ` ${rest === 1 ? 'One more job' : rest + ' more jobs'} queued.` : '';
   if (!j) return {title: 'THE ANVIL WAITS', body: `Every job is for gear out with its wearer: the forge starts when they are home.${more}`};
   if (!sp) return {title: `ON THE ANVIL: ${VERB[j.kind] || RECIPES[j.kind].name.toUpperCase()} ${jobName(G, j).toUpperCase()}`, body: `Nobody works the anvil yet: a hero on Smith duty, a journeyman or a master would.${more}`};
-  const end = (G.clock || 0) + j.left/(sp*FX.fast), when = readyWord(G, end), two = working[1] ? ` The second hearth works ${jobName(G, working[1])}.` : '';
+  const end = (G.clock || 0) + j.left/(sp*FX.fast*wayForge(G, j, findItem)), when = readyWord(G, end), two = working[1] ? ` The second hearth works ${jobName(G, working[1])}.` : '';
   return {title: `ON THE ANVIL: ${VERB[j.kind] || RECIPES[j.kind].name.toUpperCase()} ${jobName(G, j).toUpperCase()}`, body: `Done ${when.startsWith('tomorrow') ? when : 'at ' + when}.${two}${more}`}; }
 

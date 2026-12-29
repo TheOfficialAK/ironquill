@@ -77,6 +77,7 @@ export const SHEETS = {
   commission: {name: 'THE COMMISSIONS', tab: 'guild', from: ['treasury']},
   // the hall (the HALL tab's card: BUILD, FORGE, TREASURE ROOM, TROPHIES)
   build: {name: 'BUILD', tab: 'hall', from: ['hallmap', 'buildq'], often: true},
+  roomway: {name: 'TWO PATHS', tab: 'hall', from: ['room']},      // a big room's two ways of working (29 Dec, view/roomway.js)
   room: {name: null, tab: 'hall', from: ['build', 'hallmap', 'lodgings', 'recruits', 'roster']},
   buildq: {name: 'YOUR BUILD QUEUE', tab: 'hall', from: ['build', 'room', 'guildgroup']},
   lodgings: {name: 'LODGINGS', tab: 'hall', from: ['build']},      // the beds and the lodgings (iq-m5-163)

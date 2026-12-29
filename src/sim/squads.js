@@ -45,6 +45,7 @@ import { callHour, callLine } from './callsquads.js';      // any squad may answ
 import { wayBack } from './squadway.js';      // a called-back squad's true way home (iq-m5-426)
 import { markOwn } from './sentby.js';      // a squad the player sends himself (412)
 import { nameSquad, freshNames, earnName, says, its, itOf, itIs, mid } from './squadnames.js';      // the squads' own names, and the words round them (the user, 25 Dec)
+import { wayTrain } from './roomways.js';      /* a room given over to one of its two paths (29 Dec) */
 import { touchK } from './touches.js';      // a room's finishing touches (the owner, 12 Dec)
 
 const PENNANT = [['#2a4a7a', '#e8d070'], ['#6a2a2a', '#f0e0c0'], ['#2a5a3a', '#e8e0b0'], ['#4a2a6a', '#e0c8f0'], ['#5a4a1a', '#f0d890'], ['#1a4a4a', '#c8f0e8']];
@@ -511,7 +512,7 @@ function restIfPoor(g, q){ if ((q.purse || 0) < PURSE.low*squadDaily(g, q, heroW
 function atHome(g, q, order){ if (q.night === 'rest') for (const n of q.members){ const h = g.heroes[n]; if (!h) continue; if ((h.injuredUntil || 0) > (g.clock || 0) && !((h.graveUntil || 0) > (g.clock || 0))) h.injuredUntil -= NIGHT.mend*HOUR; if (h.stress > 0) h.stress = Math.max(0, Math.round((h.stress - NIGHT.calm)*1000)/1000); }      /* (a night given to rest: the hurt mend a quarter sooner, and strain eases) */
   if (q.resting || q.night === 'build') return; const days = 1/24, yard = roomT(g, 'yard'), f = 1 + .25*((g.perks || {}).yard || 0), wc = withCompany(g);
   for (const n of q.members){ const h = g.heroes[n]; if (!h || injured(g, h) || wc.has(n)) continue; const lv = h.lv || 1;
-    const k = order === 'guard' ? .015*(1 + touchK(g, 'guardXp')) : yard ? yardFx(yard).xp*f*(1 + touchK(g, 'trainXp')) : .008;      // (the barracks' weapon rack, the yard's straw targets: sim/touches.js)
+    const k = order === 'guard' ? .015*(1 + touchK(g, 'guardXp')) : yard ? yardFx(yard).xp*f*(1 + touchK(g, 'trainXp'))*wayTrain(g, h) : .008;      // (the barracks' weapon rack, the yard's straw targets: sim/touches.js)
     if (gainXp(h, n, k*days*xpNeed(lv)/perLevel(lv), g)) feed(g, `${n} of ${mid(q.name)} reaches level ${h.lv} ${order === 'guard' ? 'on the hall\'s watch' : 'drilling at the hall'}.`); } }
 /* the Steward's standing orders (iq-m5-173, C1), each morning, by the Charter, for every squad whose order the player left
    to him (q.steward; the player's own, q.order, stands). With fewer than three squads every one takes contracts, as the
