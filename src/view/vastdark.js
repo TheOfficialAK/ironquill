@@ -22,7 +22,7 @@ export function darkMask(d, exp){
   // where the lit part of a wall ends its stone runs on unseen, so it sinks away along its length too
   if (any){ const wall = i => !d.tiles[i], by = [1, -1, W, -W], edge = []; for (let i = W + 1; i < N - W - 1; i++) if (wall(i) && exp[i] && by.some(k => !exp[i + k] && wall(i + k) && [1, -1, W, -W, W + 1, W - 1, 1 - W, -W - 1].some(q => d.tiles[i + k + q]))) edge.push(i);
     for (let at = edge, v = .8; v < 5; v += 1.2){ const next = []; for (const i of at) if (D[i] > v){ D[i] = v; for (const k of by) if (i + k > W && i + k < N - W && wall(i + k) && exp[i + k]) next.push(i + k); } at = next; } }
-  if (any){ const B = D.slice(); for (let i = 0; i < N; i++) if (!d.tiles[i] && exp[i]) for (let k = 1, j = i - W - 1; k < (d.vast && d.vast.kind === 'row' ? 15 : 4) && j >= 0; k++, j -= W + 1) if (!d.tiles[j]) D[j] = Math.min(D[j], B[i]); }
+  if (any){ const B = D.slice(); for (let i = 0; i < N; i++) if (!d.tiles[i] && exp[i]) for (let k = 1, j = i - W - 1; k < (d.vast && (d.vast.kind === 'row' || d.vast.galleries) ? 15 : 4) && j >= 0; k++, j -= W + 1) if (!d.tiles[j]) D[j] = Math.min(D[j], B[i]); }
   const px = K && K.px || new Uint8ClampedArray(N*4), cv = K && K.cv || document.createElement('canvas'); if (!K){ cv.width = W; cv.height = H; }
   for (let i = 0; i < N; i++){ const q = Math.max(0, Math.min(1, 1 - (D[i] - .5)/(VDARK.reach*(.75 + .5*vn(i % W/3.1, Math.floor(i/W)/3.1))))); px[i*4] = VDARK.rgb[0]; px[i*4 + 1] = VDARK.rgb[1]; px[i*4 + 2] = VDARK.rgb[2]; px[i*4 + 3] = any ? Math.round(255*q*q*(3 - 2*q)) : 0; }
   cv.getContext('2d').putImageData(new ImageData(px, W, H), 0, 0); KEPT.set(d, {n, cv, px, any}); return cv; }
@@ -69,7 +69,7 @@ export function drawFarFires(g, d, exp, ox, oy, now, W, H, far){ if (!d.vast) re
     K.seen = seen;
     K.fires = d.props.filter(p => (p.type === 'f_brazier_stone' || p.big === 'kx_lamp') && !d.tread[(p.y | 0)*d.W + (p.x | 0)] && !exp[(p.y | 0)*d.W + (p.x | 0)] && seen.has(d.roomOf[(p.y | 0)*d.W + (p.x | 0)])).map(p => ({c: p.x, r: p.y, lamp: p.big === 'kx_lamp', near: d.vast.cols.filter(q => Math.hypot(q[0] + 1.5 - p.x, q[1] + 1.5 - p.y) < 9).map(q => [q[0] + 1.5, q[1] + 1.5])})); }
   const at = (c, r) => [ox + (c - r)*TW, oy + (c + r)*TH];
-  farEdges(g, d, exp, K.seen, at, W, H); if (K.seen.has(d.vast.from) || K.stair) drawStairNight(g, d, exp, K.n, at, now);
+  if (!d.vast.galleries) farEdges(g, d, exp, K.seen, at, W, H); if (K.seen.has(d.vast.from) || K.stair) drawStairNight(g, d, exp, K.n, at, now);
   if (far) far(g, d, exp, K.seen, at, darkAt, now, W, H);
   g.save(); for (const f of K.fires){ const [x, y] = at(f.c, f.r); if (x < -160 || y < -140 || x > W + 160 || y > H + 90) continue;
     const fl = .82 + .18*Math.sin(now*7.3 + f.c*2.1)*Math.sin(now*4.1 + f.r);

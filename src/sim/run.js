@@ -49,6 +49,8 @@ import { bossOdds, bossKit, doorCall, fallbackChance, MOVES as BOSS_MOVES } from
 import { PUZZLES, PZ, STASH, pzKey, puzzleBegin, puzzleStep, wingCall, WING_GO, WING_SKIP, placeWhere } from './puzzles.js';
 import { siteById } from './realm.js';
 import { talHurt, talHeals, talFight, talFightEnd, talGuild, meterOut } from './meter.js';      // the fight's meter, read only (the owner, 14 Dec)
+import { splitFloor, splitGoal, splitStep } from './split.js';
+import { SPLIT_TALK } from './splittalk.js';
 import { BODY, BIG, bigBody, bodyR, hyp, stepAround, friends, RANK } from './bodies.js';
 import { questInit, questIntro, questFloor, questGoal, questHold, questArrive, questBreak, questBusy, questTick, questChip, questResult } from './questrun.js';
 import { meetInit, meetFloor, meetTick, meetResult, meetFoe, meetEnd } from './meet.js';
@@ -701,6 +703,7 @@ function enterFloor(run, idx){
   planPatrols(run, d, idx);      // some foes on their rounds (iq-m5-353, sim/patrol.js)
   run.heroes.forEach((h, i) => { const [sx, sy] = d.start; h.x = h.px = sx + (i % 2) - .5; h.y = h.py = sy + Math.floor(i / 2) - .5; h.leap = null; h.rush = null; h.leapZ = 0; h.spot = null; h.hoAt = null; h.dodge = null;      // (a leap begun on the floor above ends with it: a berserker struck down mid-leap flew on to the old floor's landing point into the new floor's rock and walked out through the walls, the policing's "nobody left behind" on main, iq-m5-225; struck down in the air she now comes down where she is)
     if (!passable(d, Math.floor(h.x), Math.floor(h.y))){ h.x = h.px = sx; h.y = h.py = sy; } h.path = null; h.act = null; });
+  splitFloor(run);      // (the parties part on a floor laid for it: sim/split.js)
   if (run.quest) questFloor(run, qApi(run));
   if (run.meet) meetFloor(run, mApi(run));
   if (run.lad) ladderFloor(run, lApi(run));      // the mythic, the happening (iq-m5-077)      // the other party waits on its floor (sim/meet.js)      // the escort behind the party; on the last floor, the quest's aim
@@ -1248,7 +1251,7 @@ function puzzleGoal(run, L, any){
 
 
 /* ------------------------------------------------------------------ deciding when this floor is done */
-function decide(run, force){
+function decide(run, force){ if (run.sp) return;      // (on a floor of two ways the end is behind both doors: sim/split.js)
   if (run.descending || run.engaging || run.door || run.toDoor || run.walkOut || run.fetch) return;
   const d = run.d, known = d.lastFloor ? run.arenaSeen : run.stairsSeen;
   if (!known && (!run.sprawl || run.pushOn)) return;      // (on a contract's floor the end is left till last: the party may decide before it has seen it, iq-m5-142)
@@ -1443,6 +1446,7 @@ function pickGoal(run){
   if (run.walkOut) return {x: d.start[0], y: d.start[1], why: 'out', near: 1.2};      // turned back on foot by the progress watchdog: out the way they came in (sim/progress.js, iq-m5-227)
   if (run.fetch){ const fg = fetchGoal(run, L); if (fg) return fg; }      /* back for the fallen before anything else */
   { const lg = lootGoal(run, L); if (lg) return lg; }      /* loot lying where we can see it */
+  if (run.sp){ const sg = splitGoal(run, L); if (sg) return sg === 'wait' ? null : sg; }      /* a floor of two ways (sim/split.js) */
   if (run.quest){ const qg = questGoal(run, L, qApi(run)); if (qg) return qg; }      // the quest's aim on the last floor (sim/questrun.js)
   { const tg = throughGoal(run, L); if (tg) return tg; }      /* through the door it has just opened, and into what lies behind it, before anything else (iq-m5-336h) */
   { const hg = handGoal(run, L); if (hg) return hg; }      /* a room at hand finished before moving on (iq-m5-336l) */
@@ -2233,7 +2237,7 @@ function hurt(run, src, tgt, amount, kind){
       if (tgt.caged){ const c = run.foes.find(q => q.id === tgt.caged); if (c) freeCage(run, c, false); }
       if (run.deathmark && cellRoom(run, tgt.x, tgt.y) === run.d.exit){ tgt.grave = true; logLine(run, `${tgt.name} falls in the Deathmark battle, gravely wounded: out of this fight, and home for a week.`, 'bad'); }
       else logLine(run, run.raid || run.scene ? `${tgt.name} is down.` : `${tgt.name} is down: out for ${(run.mendDays || 1) >= 1 ? 'a day' : `${Math.round((run.mendDays || 1)*24)} hours`} once home.`, 'bad');
-      if (!standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; logLine(run, 'The last of the Company falls. The dark goes quiet.', 'bad'); run.allDown = true; }
+      if (!standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; if (!run.part) logLine(run, 'The last of the Company falls. The dark goes quiet.', 'bad'); run.allDown = true; }
     }
     if (tgt.hp > 0) mendRise(tgt);      /* (stood again from a killing blow: that share is not cut as mending, both sides alike) */
   }
@@ -3008,7 +3012,7 @@ function emLeave(run, h){
   if (h.team === 1){ h.phase = 'out'; const D = run.raid && run.raid.drops; if (D && h.prize) D.push({kind: h.prize.kind, id: h.prize.id || null, x: h.x, y: h.y}); if (D && h.carry) D.push({kind: 'sack', id: null, x: h.x + .3, y: h.y + .2}); h.prize = null; h.carry = false; }      // (what he carried left for the others)
   else for (const f of run.foes) if (f.target === h){ f.target = null; f.taunt = 0; }
   logLine(run, `${h.name} is badly hurt and leaves the fight on his own feet.`, 'bad'); if (h.team === 0) emSay(run, h, run.heroes.find(z => z.name === BRANN && z.alive && !z.downed && z.ally == null), 'leave'); run.events.push({type: 'emleave', id: h.id, x: h.x, y: h.y});
-  if (h.team === 0 && !standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; logLine(run, 'Nobody is left standing. The dark goes quiet.', 'bad'); run.allDown = true; } }
+  if (h.team === 0 && !standing(run).length && !run.raid && !run.scene){ run.state = 'lost'; run.endT = 3; if (!run.part) logLine(run, 'Nobody is left standing. The dark goes quiet.', 'bad'); run.allDown = true; } }
 function emGoing(run, h){
   const sp = CLASSES[h.cls].speed*.75, S = run.scene, R = run.raid; h.still = 'badly hurt, out of the fight'; h.stillT = run.t; if (h.gone) return;
   if (R){ const Q = run.d.rooms.find(q => q.id === 'quarters'), to = Q ? [Q.x + Math.floor(Q.w/2) + .5, Q.y + Q.h - .5] : [R.entry ? R.entry[0] : h.home[0], R.entry ? R.entry[1] : h.home[1]]; if (hyp(to[0] - h.x, to[1] - h.y) < 1.2){ h.gone = true; if (Q) logLine(run, `${h.name} is home, and helped to his bed.`); return; } travel(run, h, to[0], to[1], sp, {near: .8}); return; }
@@ -3964,9 +3968,14 @@ function speak(run){
 }
 
 /* ------------------------------------------------------------------ the tick */
-export function step(run){ if (run.where && run.where.unique) uniqueTick(run, uqApi(run));      // the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c)
+/* what a floor of two ways asks of the run (sim/split.js) */
+const SPA = new WeakMap();
+function spApi(run){ let A = SPA.get(run); if (A) return A; A = {dt: DT, step, the: n => The(n), leader: p => leader(p), log: (p, t, k) => logLine(p, t, k), say: (p, h, kind, o, back) => { const [q, w] = [[h, kind], [o, back]].filter(z => z[0] && z[1] && !p.bubbles.some(b => b.id === z[0].id)).map(z => [z[0], freshBark(p, inPlace(p, z[0], SPLIT_TALK[z[1]][voiceOf(z[0])] || SPLIT_TALK[z[1]].stoic, z[1]))]); if (q && q[1]) bubble(p, q[0], voiceLine(p, q[0], q[1]), 1.8); if (w && w[1]) return [w[0], w[1]]; }}; SPA.set(run, A); return A; }
+export function step(run){ if (run.sp && !run.part){ if (run.split && run.ropts && run.ropts.joins) for (const J of run.ropts.joins) if (J.tick === run.tick + 1){ const h = joinRun(run.split.parts[0], J); if (h) run.heroes.push(h); }
+    if (splitStep(run, spApi(run))) return; }
+  if (run.where && run.where.unique) uniqueTick(run, uqApi(run));      // the north's one-of-a-kind dungeons (sim/northunique.js, M6.11c)
   if (auroraDawn(run)){ run.state = 'lost'; run.endT = 3; logLine(run, 'Dawn reaches the vault: the light goes out of the walls, and the party is standing in the snow with what it carries.', 'warn'); }      // the Aurora Vault's dawn (sim/northspecial.js, M6.11b)
-  mendMark(run); stepCore(run); mendCut(run); if (run.through) throughTick(run); rallyTick(run, DT); if (run.emOn) emTick(run); progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
+  mendMark(run); stepCore(run); mendCut(run); if (run.through) throughTick(run); rallyTick(run, DT); if (run.emOn) emTick(run); if (!(run.sp && (run.sp.wait || run.sp.gather != null))) progressTick(run, gApi(run)); if (WD.on) watchTick(run); }
 /* what the north's uniques may do (sim/northunique.js) */
 const UQA = new WeakMap();
 function uqApi(run){ let A = UQA.get(run); if (A) return A;
@@ -4088,7 +4097,7 @@ function stepCore(run){
       if (q.acc >= 1 && run.tick % 10 === 0){ const n = q.acc; q.acc = 0; hurt(run, null, h, n, 'mech'); }
       if (q.t <= 0) h[key] = null; } }
   if (!fighting && run.busy && (run.busy.kind === 'puzzle' || run.busy.kind === 'quest' || run.busy.kind === 'ladder' || run.busy.kind === 'bar')) run.floorStart += DT;      // time spent on a puzzle (or a quest's work) does not hurry the party off the floor
-  if (!fighting && !run.busy && run.tick % 20 === 0 && nightWant(run, nApi(run))) nightBegin(run, nApi(run));      // a day's waking hours inside: camp for the night (iq-m5-130)
+  if (!fighting && !run.busy && !run.sp && run.tick % 20 === 0 && nightWant(run, nApi(run))) nightBegin(run, nApi(run));      // a day's waking hours inside: camp for the night (iq-m5-130)
   if (!fighting && run.busy && run.busy.kind === 'night') nightStep(run, heroes, nApi(run));
   else if (!fighting && run.busy) (run.busy.kind === 'puzzle' ? puzzleStep(run, heroes, pzApi(run)) : run.busy.kind === 'quest' ? questBusy(run, heroes, qApi(run)) : run.busy.kind === 'ladder' ? ladderBusy(run, heroes, lApi(run)) : run.busy.kind === 'study' ? studyStep(run, heroes, gApi(run)) : run.busy.kind === 'bar' ? barStep(run, heroes, DT, cwApi(run)) : campStep(run, heroes));
   else if (!fighting) walkStep(run, heroes);

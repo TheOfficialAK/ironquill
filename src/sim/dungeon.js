@@ -768,7 +768,7 @@ function buildFloor(seed, floor, opts, attempt){
   /* (DUNGEON_GEN 2, the user: "likewise for any floor traps": a trap is laid right across its passage, one plate a cell over
      its width (three at most), so it fills the way and is not a single tile beside an open one; the plates are one trap,
      sim/run.js; the art pass of 11 Dec) */
-  const corr = (x, y) => at(x, y) === T.FLOOR && roomOf[y*W + x] < 0 && !(VP && x >= VP.span.x - 1 && x <= VP.span.x + VP.span.w && y >= VP.span.y - 1 && y <= VP.span.y + VP.span.h), trapped = new Set();
+  const corr = (x, y) => at(x, y) === T.FLOOR && roomOf[y*W + x] < 0 && !(VP && VP.span && x >= VP.span.x - 1 && x <= VP.span.x + VP.span.w && y >= VP.span.y - 1 && y <= VP.span.y + VP.span.h), trapped = new Set();
   if ((opts.gen || 1) >= TRAPS.gen) layTraps();
   else for (let k = 0; k < Math.min(corridor.length, 2 + floor); k++){ const [x, y] = corridor[k];
     if (SD < 2){ traps.push({type: 'spikes', x: x + .5, y: y + .5, seen: false, sprung: 0}); continue; }
