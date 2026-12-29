@@ -22,7 +22,7 @@ export const FIRS = [
   {h: 66, r: 15.5, z0: 8, n: 40, lean: 1, full: .92, bare: 3, snap: 47},                            // its top broken off
   {h: 57, r: 13, z0: 4, n: 40, lean: -2, full: 1, bare: 0, dx: -5, with: {h: 38, r: 9.5, z0: 3, n: 27, lean: 2, full: 1, bare: 0, dx: 9, dy: 2}},      // a close pair
   {h: 65, r: 10.5, z0: 5, n: 46, lean: 0, full: 1, bare: 2}];                                       // a slim spire
-export const firName = (look, snow) => 'f_fir' + (look % FIRS.length) + (snow ? 's' : '');
+export const firName = (look, snow) => `f_fir${look % FIRS.length}${snow ? 's' : ''}`;
 const FULLTURN = Math.PI*2;
 export function paintFir(look, snowy){
   const W = FIR_W, H = FIR_H, px = new Uint8ClampedArray(W*H*4), lev = new Int8Array(W*H).fill(-1);      // lev: how light a needle there is, -1 nothing, -2 not a needle

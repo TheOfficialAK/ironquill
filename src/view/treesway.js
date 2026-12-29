@@ -9,7 +9,7 @@ import { firName } from '../gfx/firart.js';
 import { LEAF_LOOKS, leafName } from '../gfx/leafart.js';
 import { groundSnowLv } from './ground.js';
 export const SWAY = {on: true, len: 26, pace: 5.2, drop: 41};      // (a gust's length and pace in cells; the seconds between one tree's falls of snow)
-const FIRS = new Set(['f_pine', 'f_pine_snow', 'f_spruce']), DEAL = [0, 6, 3, 2, 1, 0, 5, 6, 2, 4, 3, 1, 6];
+const FIRS = new Set(['f_pine', 'f_pine_snow', 'f_spruce']), DEAL = [1, 5, 2, 6, 3, 0, 4, 1, 2, 6, 6, 3, 0];      // (no two beside each other alike)
 export const TREES = /^f_(fir|lf_(?!charred))/;
 const hash = (x, y) => { let h = Math.imul(Math.floor(x) + 7, 374761393) ^ Math.imul(Math.floor(y) + 3, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
 /* the picture of tree n standing at cell (x, y) of map d */
@@ -25,7 +25,7 @@ export function drawTree(g, n, x, y, flip, k, over, now, cx, cy){
   if (!L) spr(g, n, x, y, flip, k); else { const m = META[n], s = k || 1, w = m[2], h = m[3], X = Math.round(x - L.ax*s), Y = Math.round(y - L.ay*s), a = Math.round(h*.3), b = Math.round(h*.62);
     if (L.sh) g.drawImage(L.sh, X - L.sp*s, Y - L.sp*s, L.sh.width*s, L.sh.height*s);
     g.drawImage(L.c, 0, b, w, h - b, X, Y + b*s, w*s, (h - b)*s); g.drawImage(L.c, 0, 0, w, a, X + 2*s, Y, w*s, a*s); g.drawImage(L.c, 0, a, w, b - a, X + s, Y + a*s, w*s, (b - a)*s); }
-  if (n.startsWith('f_fir') && n.endsWith('s') && cx != null) snowFall(g, x, y, now, hash(cx + 5, cy + 9)); }
+  if (/^f_fir\d+s$/.test(n) && cx != null) snowFall(g, x, y, now, hash(cx + 5, cy + 9)); }
 /* a tree of the solids' kind (view/propart.js), one picture without its shade: the same lean */
 export function leanArt(g, c, X, Y){ const w = c.width, h = c.height, a = Math.round(h*.3), b = Math.round(h*.62); g.drawImage(c, 0, b, w, h - b, X, Y + b, w, h - b); g.drawImage(c, 0, 0, w, a, X + 2, Y, w, a); g.drawImage(c, 0, a, w, b - a, X + 1, Y + a, w, b - a); }
 /* a bough lets go of its snow: a few flakes down past the boughs, and a puff where they land */

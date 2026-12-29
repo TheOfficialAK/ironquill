@@ -8290,3 +8290,13 @@ The user, 28 Dec, of ideas to make this a game to watch: "i like 1, 8, 4, 3". Th
 - **A long turn at a place, measured bubble by bubble** (`tools/police/talktruth.mjs`), as the game says it.
 - **Two faults mended**: talk at a sight counts as heard once the Company has been there, never when the stop is only planned (`src/sim/sights.js sightFire`); the roads the Treasury paves and names are read again when the seat moves in a game going on (`src/sim/roads.js`).
 - **Nobody lost from the walk** (a fault live in 459): the Company could be gone from the road after a good while on another screen; the road under them is laid again whenever they are not on it (`src/view/roadwalk.js lay`). The check of the road now looks away and comes back (`tools/police/roadwalk.mjs back`).
+
+## Trees that grow where they stand (29 Dec, for the build after 461)
+
+- The user, of the firs on a snowy road: "these trees look sticker". The road's firs were four smooth triangles on a post, alike both sides, bare of snow.
+- **Firs, spruces and pines** (`src/gfx/firart.js`): seven of them (grown, old, young, leaning, broken topped, a close pair, a slim spire), drawn bough by bough: drooping, uneven, lit from the left, dark inside, the sky through the gaps; laden and bent where the ground is white; roots, fallen needles or a drift at the foot.
+- **Every other tree and bush** the same way (`src/gfx/leafart.js`): oak, broad trees, birch, willow, poplar, autumn trees, larch, yew, fruit and blossom trees, saplings, dead and charred trees, bushes. The towns' and halls' solid trees are the same pictures (`src/view/propart.js`), the realm map's small ones redrawn (`src/view/realmart.js`).
+- **They move** (`src/view/treesway.js`): a gust leans a tree a pixel or two as it goes over, none on a still day; a laden fir lets go of a little snow now and then.
+- Left as they were: clipped hedges and topiary, junipers and dwarf pines, the storm, bone and giant trees, the map's forest masses, ferns and reeds.
+- Where trees stand, what they block and who is hidden by them: as before. The needle litter under evergreens no longer reads as brick (`src/view/openland.js`).
+- Check `tools/police/trees462.mjs` (world) and its canary, a flat triangle on a post.
