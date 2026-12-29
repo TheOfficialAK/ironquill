@@ -641,6 +641,8 @@ function snowFields(I){ if (I.snowFs) return I.snowFs; const d = I.d, W = I.W, H
 const SNOWST = new WeakMap(), OWN_KEY = 41;
 export function setGroundSnow(d, st){ if (!d) return; if (st) SNOWST.set(d, st); else SNOWST.delete(d); }
 const ownSnow = d => !!(d.snow || (LOOKS.get(d) || {}).snow);
+/* how much snow lies on this map's ground now, 0 to 1 */
+export function groundSnowLv(d){ const st = SNOWST.get(d); return st ? st.lv : ownSnow(d) ? 1 : 0; }
 export function groundSnowKey(d){ const st = SNOWST.get(d); return st ? st.key : ownSnow(d) ? OWN_KEY : 0; }
 function curSnow(I){ const st = SNOWST.get(I.d) || (I.snowOwn ? {lv: 1, slush: 0, key: OWN_KEY} : null); if (!st) return null; const Fs = snowFields(I); return {lv: st.lv, slush: st.slush, key: st.key, F: Fs.F, T: Fs.T, P: Fs.P, N: Fs.N, A: Fs.A}; }
 function water(I, wc, wr, X, Y, shallow){

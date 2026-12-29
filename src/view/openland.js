@@ -31,7 +31,7 @@ export function landOf(d){ if (!OPENLAND.on || !d || d.kind !== 'scene' || d.und
 
 const LITTER = {wood: [['#96623a', '#6e4429'], ['#ab7f45', '#7d5730'], ['#7c5232', '#573823'], ['#97843f', '#6c5c2e']], weald: [['#80603a', '#59402a'], ['#8f7a3e', '#64542c'], ['#684b31', '#463122'], ['#74753a', '#4f5128']]};
 for (const k in LITTER) LITTER[k] = LITTER[k].map(ramp);
-const LOAM = ramp(['#2f231b', '#3d2d21', '#4d3929', '#5f4833']), NEEDLE = ramp(['#4a2c1c', '#66402a', '#875636', '#a87246']), ROOT = ramp(['#8a7250', '#6e573c', '#4a3828']);
+const LOAM = ramp(['#2f231b', '#3d2d21', '#4d3929', '#5f4833']), NEEDLE = ramp(['#3e2a1c', '#553a27', '#6e4b32', '#8c6642']), ROOT = ramp(['#8a7250', '#6e573c', '#4a3828']);
 const MOSSY = ramp(['#80943a', '#647c30', '#4b642a', '#364a24']), PLOUGH = ramp(['#8a6440', '#6c4b31', '#523726', '#38261d']), STRAW = ramp(['#ecd488', '#cba858', '#97743c', '#6f5434']), FALLOW = ramp(['#8d7450', '#756042', '#5e4c36']);
 const SCREE = [['#b0aba6', '#8a8688', '#5d5b64'], ['#a49c98', '#7d777a', '#54515a'], ['#bcb4a8', '#968e86', '#66606a']].map(ramp), CHALK = [['#f4f1e4', '#d8d3c4', '#a7a49c'], ['#e9e4d2', '#c9c2b0', '#9a958e']].map(ramp);
 const HEATH = ramp(['#94688c', '#74506f', '#585244', '#404a32']), BLOOM = P('#c48ab8'), THYME = ramp(['#8a7a88', '#6c8444', '#4f6c34', '#3c5428']), COWSLIP = P('#ecd65a'), SCABIOUS = P('#a8a4dc'), FLAXWHITE = P('#f2f0e2'), RUFF = ramp(['#c9b268', '#a08a4a', '#706036']);
@@ -92,7 +92,7 @@ const moss = (col, wc, wr, k, X, Y, s) => { const c = cushion(wc, wr, k, MOSSY, 
 const treeFloor = (I, G, col, wc, wr, X, Y, s) => { const land = G.land, lf = near(1, I, G.leaf, wc, wr), pn = near(2, I, G.pine, wc, wr); if (lf + pn < .04) return col;
   const n = vn(wc*1.2, wr*1.2, s + 301) - .5;
   if (pn > lf){ const k = pn*1.05 + n*.8; if (k < .3) return h2(X, Y, s + 303) < pn*.3 ? NEEDLE[1] : col;      // needles: short strokes lying every way over their own brown
-    const a = h2(X >> 2, Y >> 1, s + 304), st = a < .5 ? (X + 2*Y) & 3 : (X - 2*Y) & 3, h = h2((X + (a < .5 ? 2 : -2)*Y) >> 2, Y >> 1, s + 305); if (k < .45 && h > .55) return col; return NEEDLE[st === 0 ? 0 : h < .16 ? 3 : h < .5 ? 2 : 1]; }
+    const h = h2((X + (Y & 1)) >> 1, Y, s + 304), g = vn(wc*3.1, wr*3.1, s + 305); if (h2(X >> 1, Y, s + 306) > (k - .3)*1.5 + (g - .5)*.5) return col; return NEEDLE[h < .3 - g*.2 ? 0 : h < .62 ? 1 : h < .95 ? 2 : 3]; }      /* (a thin brown scatter the grass shows through, thickest by the trunk, never laid like bricks) */
   const k = lf*(land === 'farm' ? .5 : .8) + n*.7, i = Math.floor(wr + I.P)*I.W + Math.floor(wc + I.P), t = G.trunk[i];
   if (t >= 0){ const [tx, ty] = G.trunks[t], dx = wc + I.P - tx, dy = wr + I.P - ty, q = Math.hypot(dx, dy); if (q < 1.3){ const u = (Math.atan2(dy, dx) + (vn(wc*1.5, wr*1.5, s + 306) - .5)*1.3)*1.115 + t, v = Math.abs(u - Math.round(u)), w = .2*(1 - q/1.3);      // roots: thick at the trunk, wandering out
       if (v < w) return ROOT[u < Math.round(u) ? 0 : 1]; if (v < w + .07 && q < 1.1) return ROOT[2]; } }

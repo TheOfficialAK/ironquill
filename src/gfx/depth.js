@@ -49,7 +49,7 @@ function build(n, m, flip, k){
   const lum = (x, y) => { const i = (y*w + x)*4; return .3*px[i] + .59*px[i + 1] + .11*px[i + 2]; };
   const dark = (x, y) => lum(x, y) < 42;                           // the outline: kept as it is
   const out = new Uint8ClampedArray(px), tint = (x, y, f) => { const i = (y*w + x)*4; for (let c = 0; c < 3; c++){ const v = out[i + c]; out[i + c] = f > 0 ? v + (255 - v)*f : v*(1 + f); } };
-  if (k === 'fig' || k === 'prop'){
+  if ((k === 'fig' || k === 'prop') && !/^f_(fir|lf_)/.test(n)){      // (the firs' light is painted, needle by needle: an edge laid over it was a pale rim, gfx/firart.js)
     const hi = k === 'fig' ? .26 : .2, lo = k === 'fig' ? -.26 : -.22, done = new Set();
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ if (!op(x, y)) continue;
       // the first coloured pixel in from an upper or left edge catches the light; in from a lower or right edge, the shade

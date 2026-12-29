@@ -282,7 +282,7 @@ for (const [id, m, v, n] of [['f_well', 'well', 1], ['f_bench', 'settle', 0], ['
 // cell; the road scenes and the camps keep their sprite woods (their dense forest reads as one, each tree with its own
 // soft shadow and contact shadow, src/gfx/depth.js); saplings, dead and charred trees have no 3D kind and stay sprites
 for (const [id, m, vs] of [['f_tree', 'oak', [0, 1, 2]], ['f_oak', 'oak', [0, 1, 2]], ['f_tree2', 'birch', [0, 1]], ['f_birch', 'birch', [0, 1]], ['f_birch_snow', 'birch', [0, 1]],
-  ['f_autumn', 'autumntree', [0, 1, 2]], ['f_autumn2', 'autumntree', [1, 2]], ['f_poplar', 'poplar', [0]], ['f_pine', 'fir', [0, 2]], ['f_spruce', 'fir', [2]], ['f_pine_snow', 'fir', [1, 3]], ['f_willow', 'willow', [0, 1]]])
+  ['f_autumn', 'autumntree', [0, 1, 2]], ['f_autumn2', 'autumntree', [1, 2]], ['f_poplar', 'poplar', [0]], ['f_pine', 'fir', [0, 2, 4, 6, 8, 10, 12]], ['f_spruce', 'fir', [2, 12, 0, 6]], ['f_pine_snow', 'fir', [1, 3, 5, 7, 9, 11, 13]], ['f_willow', 'willow', [0, 1]]])
   set(id, {as3d: [m, vs], tree3d: true, season3d: null});
 set('f_birch_snow', {season3d: 'winter'});
 // no flat sprite on any surface (iq-m5-216, the user's sign-off of the history audit, 11 Nov): where a sprite whose 3D
