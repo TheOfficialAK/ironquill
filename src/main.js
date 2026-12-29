@@ -535,10 +535,22 @@ const raidCam = {free: null, follow: null, at: null, glide: false};
    a cut. View only: the raid itself (sim) never reads it */
 const RAID_CATCH = {gap: 100, ms: 24};      // a raid more than gap steps behind caught up ms a frame behind the cover (raidView)
 const RAID_HOLD = {mx: 72, my: 48, ease: 2.6, near: 4, ride: 9};      // the margin in world pixels across and down, the glide's pace a second, where it stops, its pace beside riders at the gallop
-function raidHold(t, dt, zx, cut, with_){ const c = raidCam.at;
+/* a captain gives an order (sim/captains.js): the raid's own camera goes over to that squad for a moment, to see them move
+   as one, then back; never from under his hand, and with BIG MOMENTS off it stays where it was. secs, gap: of the raid's
+   clock, how long it looks and how long before the next; far: no further than this from where the fight is */
+const RAID_LOOK = {secs: 3.4, gap: 6, far: 26, near: 7, shift: 4, for: {flank: 3, up: 3, back: 2, again: 2, line: 3, on: 1, loose: 1}}, raidLook = {run: null, q: null, w: 0, to: 0, next: 0};
+function raidSee(r){ const L = raidLook; if (L.run !== r){ L.run = r; L.q = null; L.to = L.next = 0; } if (!r.raid.cap || !bigIn.hall()) return;
+  for (const e of r.events) if (e.type === 'order'){ const w = RAID_LOOK.for[e.what] || 0, q = r.raid.cap[e.side].squads.find(z => z.lead === e.id); if (w && q && (r.t >= L.next || w > L.w && r.t > L.to - RAID_LOOK.secs + 1)){ L.q = q; L.w = w; L.to = r.t + RAID_LOOK.secs; L.next = r.t + RAID_LOOK.gap; } } }
+const raidLooks = (r, at, zx) => { const q = raidLook.run === r && r.t < raidLook.to && raidLook.q; return q && q.n && (q.x >= zx) === (at[0] >= zx) && Math.hypot(q.x - at[0], q.y - at[1]) < RAID_LOOK.far ? [q.x, q.y] : null; };
+/* where squads are at it (a raid of squads): the thickest of the two or three places, kept until another has been thicker
+   by RAID_LOOK.shift people; null while nobody has met */
+function raidFight(r, zx){ if (!r.raid.cap) return null; const up = u => u.alive !== false && !u.downed && u.phase !== 'out', F = r.foes.filter(up), H = r.heroes.filter(h => up(h) && !h.res), N = RAID_LOOK.near, d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), L = raidLook; let best = null;
+  for (const f of F){ let n = 0, x = 0, y = 0, a = 0; for (const u of H) if (d(u, f) < N){ n++; a++; x += u.x; y += u.y; } if (!a) continue; for (const u of F) if (d(u, f) < N){ n++; x += u.x; y += u.y; } const s = n + (L.at && Math.hypot(x/n - L.at[0], y/n - L.at[1]) < 6 ? RAID_LOOK.shift : 0); if (!best || s > best.s) best = {s, at: [x/n, y/n]}; }
+  L.at = best && best.at; return L.at; }
+function raidHold(t, dt, zx, now, close, cut, with_){ if (now) raidCam.glide = true; const c = raidCam.at;
   if (!c || (c[0] >= zx) !== (t[0] >= zx) || cut && Math.hypot(c[0] - t[0], c[1] - t[1]) > 14){ if (cut) hallView.cam = null; raidCam.at = t.slice(); raidCam.glide = false; return t.slice(); }
   const dc = t[0] - c[0], dr = t[1] - c[1], sx = (dc - dr)*16, sy = (dc + dr)*8;      // (the iso step: a cell is 32 across and 16 down, as panRaid)
-  if (!raidCam.glide && (Math.abs(sx) > RAID_HOLD.mx || Math.abs(sy) > RAID_HOLD.my)) raidCam.glide = true;
+  if (!raidCam.glide && (Math.abs(sx) > RAID_HOLD.mx*(close ? .4 : 1) || Math.abs(sy) > RAID_HOLD.my*(close ? .5 : 1))) raidCam.glide = true;
   if (raidCam.glide || with_){ const k = 1 - Math.exp(-Math.max(0, dt)*(with_ ? RAID_HOLD.ride : RAID_HOLD.ease)); c[0] += dc*k; c[1] += dr*k; if (Math.hypot(sx, sy)*(1 - k) < RAID_HOLD.near) raidCam.glide = false; }
   return c.slice(); }
 function panRaid(sx, sy){ if (!raidRun) return; const d = raidRun.d, c = raidCam.free || (raidRun.cam || [d.W/2, d.H/2]).slice(), dX = (sx/16 + sy/8)/2, dY = (sy/8 - sx/16)/2;
@@ -584,7 +596,7 @@ function raidView(dt = 0){
   const now0 = performance.now(); if (!raidRun.catching && want - raidRun.tick > RAID_CATCH.gap && !raidRun.result) raidRun.catching = {t0: now0};
   const C = raidRun.catching, lim = C && (now0 - C.t0)/1000 < RAID_WARM.max ? now0 + RAID_CATCH.ms : Infinity;
   hallView.jump(raidRun, want);
-  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ if (n && performance.now() > lim) break; raidStep(raidRun); if (raidRun.tick > (raidRun.unseen || 0)){ hallView.ingest(raidRun); bigStep('hall', raidRun); soundHear(raidRun); } }
+  for (let n = 0; raidRun.tick < want && !raidRun.result && n < 4000; n++){ if (n && performance.now() > lim) break; raidStep(raidRun); if (raidRun.tick > (raidRun.unseen || 0)){ hallView.ingest(raidRun); bigStep('hall', raidRun); raidSee(raidRun); soundHear(raidRun); } }
   if (C && (want - raidRun.tick < 40 || raidRun.result || lim === Infinity)) raidRun.catching = null;
   for (const f of raidRun.foes) if (!f.alive && !hallView.dead.has(f.id)) hallView.dead.set(f.id, 2);          // fell while nobody was watching
   // the camera follows the raiders, or the defenders once the raiders are gone
@@ -592,7 +604,7 @@ function raidView(dt = 0){
   const zx = raidRun.d.raid.zoneX, all = raidRun.foes.filter(f => f.alive).length ? raidRun.foes.filter(f => f.alive) : raidRun.heroes.filter(h => !h.downed).length ? raidRun.heroes.filter(h => !h.downed) : raidRun.heroes;
   const below = all.filter(e => e.x >= zx), pool = below.length * 2 >= all.length && below.length ? below : all.filter(e => e.x < zx);
   const RL = !raidRun.raid.away && roadLook(raidRun, raidRun.t);      // (the first of those riding to the hall coming up the road, view/riderroad.js)
-  raidRun.cam = raidHold(RL || (pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice()), dt, zx, !!RL !== !!raidCam.road, RL); if (RL) hallView.cam = null; raidCam.road = !!RL;      // (to the road and back is a true cut, never a sweep over the whole grounds)
+  const mid = pool.length ? [pool.reduce((a, e) => a + e.x, 0) / pool.length, pool.reduce((a, e) => a + e.y, 0) / pool.length] : raidRun.raid.loot.slice(), thick = raidFight(raidRun, zx), look = raidLooks(raidRun, mid, zx); raidRun.cam = raidHold(RL || look || thick || mid, dt, zx, !RL && look, !RL && thick, !!RL !== !!raidCam.road, RL); if (RL) hallView.cam = null; raidCam.road = !!RL;      // (to the road and back is a true cut, never a sweep over the whole grounds)
   // never locked to anyone (the user, 11 Nov): a drag looks around freely, a tap on someone follows them (iq-m5-203)
   if (raidCam.follow != null){ const u = raidRun.heroes.concat(raidRun.foes).find(e => e.id === raidCam.follow); if (u && (u.alive !== false || u.hero)) raidCam.free = [u.x, u.y]; else raidCam.follow = null; }
   if (raidCam.free) raidRun.cam = raidCam.free.slice();

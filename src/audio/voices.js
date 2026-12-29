@@ -117,6 +117,7 @@ export const FX = {
     if (o.rar === 'leg' || o.rar === 'anc') burst(G, out, t, v*.25, 'highpass', 6000, .7, 1.2); return null; },
   door: (G, out, t, v) => { const c = G.ctx, o = osc(c, 'sawtooth', 95, t, t + .5), bp = filt(c, 'bandpass', 600, 6), g = gainAt(c, 0); o.frequency.setValueAtTime(95, t); o.frequency.linearRampToValueAtTime(130, t + .2); o.frequency.linearRampToValueAtTime(80, t + .45);
     o.connect(bp); bp.connect(g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v*.25, t + .05); g.gain.linearRampToValueAtTime(0, t + .45); g.connect(out); tone(G, out, t + .48, v*.5, 'sine', 80, .18, 45); return o; },
+  horn: (G, out, t, v, o) => { const f = o && o.side ? 165 : 196; tone(G, out, t, v*.34, 'triangle', f, .4); tone(G, out, t, v*.1, 'sawtooth', f*1.003, .36); tone(G, out, t + .34, v*.12, 'sawtooth', f*1.5, .8); return tone(G, out, t + .34, v*.4, 'triangle', f*1.498, .9); },
   anvil: (G, out, t, v) => ring(G, out, t, v*.45, 820 + hashT(t) % 120, [1, 2.41, 3.93, 5.3], .8),
   thunder: (G, out, t, v) => { burst(G, out, t, v*.9, 'lowpass', 220, .6, 2.4, 60); return burst(G, out, t + .05, v*.5, 'lowpass', 900, .5, .5, 120); },
   bell: (G, out, t, v) => ring(G, out, t, v*.4, 523 + hashT(t) % 60, [1, 2.76, 5.4, 8.93], 2.4),

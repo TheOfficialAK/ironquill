@@ -8,14 +8,15 @@
    Looks: wall (a ward's shield), crack (a foe laid open), echo (a cast's ghost), banner (a rally held), mend (a thread of
    light to an ally), hammer (a hammer falling again), ring (a wider sweep), blood, arrows, eye (the hunter's mark), roots,
    fang, venom, spark, frost (the ground slick), star (a second star), flame, drain, note, storm, bell. */
+import { squadRaid } from './floatnums.js';
 export const PW_LIFE = {wall: .8, crack: .7, echo: .6, banner: .9, mend: .8, hammer: .6, ring: .5, blood: .6, arrows: .45, eye: .8, roots: .8, fang: .4, venom: .8, spark: .45, frost: 1, star: .6, flame: .7, drain: .8, note: 1, storm: .45, bell: .8};
 /* each look's ramp, lightest first */
 const C = {gold: ['#fff2bc', '#ffcf5a', '#c08a2a'], orange: ['#ffdcaa', '#f39a48', '#b0582a'], red: ['#ff9a8a', '#c83a3a', '#6a1e22'], green: ['#d8ffc0', '#8fd46a', '#3a8a3e'],
   venom: ['#e0ffb0', '#9ad83a', '#4a7a1e'], blue: ['#e0f0ff', '#a8d0ff', '#4a7ad0'], violet: ['#f4d8ff', '#d08af0', '#8a4ab0'], ember: ['#ffe08a', '#f39a48', '#b0582a'], drain: ['#c8f0b0', '#5aa85a', '#2a4a3a'], bark: ['#c8b080', '#7a8a3a', '#4a3a22']};
 const LOOK_COL = {wall: 'gold', crack: 'orange', echo: 'violet', banner: 'gold', mend: 'gold', hammer: 'gold', ring: 'orange', blood: 'red', arrows: 'ember', eye: 'gold', roots: 'bark', fang: 'blue', venom: 'venom', spark: 'blue', frost: 'blue', star: 'ember', flame: 'ember', drain: 'drain', note: 'gold', storm: 'blue', bell: 'gold'};
 /* a 'power' event into the view: its name over the hero (orange), and its look */
-export function powerIngest(e, fx, nums){ if (e.type !== 'power') return false;
-  if (e.nm && nums){ if (nums.length > 12) nums.shift(); nums.push({id: e.id, x: 0, y: 0, t: 0, n: String(e.name || '').toUpperCase(), col: '#f39a48', dx: 0, dy: 22, follow: true, life: 1.5}); }
+export function powerIngest(e, fx, nums, run){ if (e.type !== 'power') return false;
+  if (e.nm && nums && !(squadRaid(run) && nums.some(m => m.skill || m.pw))){ if (nums.length > 12) nums.shift(); nums.push({id: e.id, x: 0, y: 0, t: 0, n: String(e.name || '').toUpperCase(), col: '#f39a48', dx: 0, dy: 22, follow: true, life: 1.5, pw: true}); }
   if (fx.filter(f => f.k === 'pw').length > 18) return true;      // (a busy fight: never a pile of looks)
   fx.push({k: 'pw', look: e.look, id: e.id, to: e.to, to2: e.to2, fid: e.fid, x: e.tx != null ? e.tx : e.x, y: e.ty != null ? e.ty : e.y, r: e.r || 0, t: 0, life: PW_LIFE[e.look] || .6, seed: (e.id || 1)*5.71 + (e.fid || 0)*2.3});
   return true; }
