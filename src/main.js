@@ -141,7 +141,6 @@ import { restFrame, restHeld } from './view/epicrest.js';      // the rests on a
 import { WarCamp, warSite } from './view/warcamp.js';      // the ground outside Highmoor before and after the Ashfall War (iq-m5-450)
 import { CampMap } from './view/campmap.js';
 import { leaveWords, settingOut } from './view/leave.js';      // (settingOut: the hall's count of those setting out, iq-m5-410)
-import { squadGuild, squadHead, squadSpot } from './view/squadwalk.js';
 import { RoadWalk } from './view/roadwalk.js';
 import { CampWatch } from './view/campwatch.js';
 import { visibleOf } from './view/campframe.js';      // the camp framed whole and held still (iq-m5-285)
@@ -613,7 +612,7 @@ function sceneView(){
   if (!sceneRun || sceneRun.key !== sceneKey){ sceneRun = enter(newScene(o), o); sceneRun.key = sceneKey; sceneWV.forget(); standClear(sceneRun.d, o.stage && o.stage.trod); sceneWV.cam = null; sceneWV.dead = new Map();
     if (N.epic){ sceneSeen = o.seed; if (epicWatched || !hud.modal){ hud.modal = null; hud.watchScene = true; sceneAuto = false; hud.sceneBack = {k: 'realm', co: true}; } }      // an epic's next scene follows on where the player watches it
     else if (sceneSeen !== o.seed){ sceneSeen = o.seed; const m = hud.modal, inTown = N.place && m && m.k === 'town' && (m.place || 'town') === N.place && !m.prev;
-      if (m && (((m.k === 'realm' || m.k === 'road' && m.sq == null) && !m.prev && !N.chip) || inTown)){      /* (the Guild Tourney's bouts only by the WATCH chip unless you are in Highmoor, iq-m5-349) */ hud.sceneBack = inTown ? {k: 'town', place: N.place} : m.k === 'road' ? {k: 'road'} : {k: 'realm', co: !!m.co}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
+      if (m && (((m.k === 'realm' || m.k === 'road') && !m.prev && !N.chip) || inTown)){      /* (the Guild Tourney's bouts only by the WATCH chip unless you are in Highmoor, iq-m5-349) */ hud.sceneBack = inTown ? {k: 'town', place: N.place} : m.k === 'road' ? {k: 'road'} : {k: 'realm', co: !!m.co}; hud.modal = null; hud.watchScene = true; sceneAuto = true; } } }
   const want = Math.floor(N.at / DT);
   sceneWV.jump(sceneRun, want);
   for (let n = 0; sceneRun.tick < want && !sceneRun.result && n < 4000; n++){ stepShown(sceneRun); if (sceneRun.tick > (sceneRun.unseen || 0)){ sceneWV.ingest(sceneRun); soundHear(sceneRun); } }
@@ -829,14 +828,10 @@ const FIGHT = newPace(); let onScreen = null;
 const fightSeen = () => onScreen === 'hall' ? !!((guild.realm.raids || {}).live || raidAgain) : onScreen === 'scene' ? !!(sceneRun && sceneRun.inFight && !sceneRun.result)
   : onScreen === 'bivouac' ? !!(bivouac.run && bivouac.run.inFight) : onScreen === 'run' && !!(live() && run.inFight);
 function campPace(){ const k = clockPace(), f = fightK(FIGHT); return f < 1 ? Math.min(k, 1)*f : k; }
-/* a squad's road watched to its end, or halted: their camp, else the map still following them, said why */
-function squadThere(id){ if (campWatch(squadGuild(guild, id))){ hud.open({k: 'bivouac', sq: id}); return; } const H = squadHead(guild, id); hud.open({k: 'realm'}); if (H){ hud.followSquadOn(id); hud.note = {text: `${H.name}: ${H.line.charAt(0).toLowerCase() + H.line.slice(1)}`, t: 0}; } }
-/* whose road or camp is watched: the Company's, or a squad's, whose leg is put in its place (view/squadwalk.js); the views start afresh when it changes */
-function walkG(){ const id = hud.walkSq; if (roadWalk.who !== id){ roadWalk.who = id; roadWalk.clear(); bivouac.run = bivouac.key = bivouac.tail = bivouac.playing = null; } return id == null ? guild : squadGuild(guild, id); }
 function clockPace(){
   if (guild.realm.raids && guild.realm.raids.live) return 1;      /* (a raid on the hall never runs by faster than the speed chosen, wherever it is heard of: time to go and watch) */
-  { const WG = walkG(), T = WG.realm.trip; if (hud.modal && hud.modal.k === 'bivouac' && T && speed && !hud.deciding && !live() && !(bivouac.run && bivouac.run.inFight)      /* (first, iq-m5-356: the camp by the road is a camp, not a scene, so a scene behind it never holds it at 1x) the camp by the road watched: its hours at the camp's pace too (iq-m5-355) */
-    && ((T.phase === 'out' || T.phase === 'back') && (partyAt(WG) || {}).mode === 'camp' || T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place))) return CAMP_PACE; }
+  { const T = trip(); if (hud.modal && hud.modal.k === 'bivouac' && T && speed && !hud.deciding && !live() && !(bivouac.run && bivouac.run.inFight)      /* (first, iq-m5-356: the camp by the road is a camp, not a scene, so a scene behind it never holds it at 1x) the camp by the road watched: its hours at the camp's pace too (iq-m5-355) */
+    && ((T.phase === 'out' || T.phase === 'back') && (partyAt(guild) || {}).mode === 'camp' || T.phase === 'home' && T.place && T.place !== 'hall' && siteById(T.place))) return CAMP_PACE; }
   if (watchingScene() && !(trip() && trip().phase === 'epic')) return 1;      /* (an epic's own quiet walking keeps its signed-off pace, iq-m5-187) */
   const T = trip(); if (T && T.phase === 'epic' && speed && !hud.deciding && !live()){ const O = epicOn(guild), C = O && O.cur;      // an epic (iq-m5-187): a haven's rest four times faster, a trek's quiet walking up to four times, anything happening at normal speed
     if (!C || O.held) return 1; if (C.k === 'rest') return CAMP_PACE; if (C.k !== 'scene' || !sceneRun) return 1; const S = sceneRun.scene, b = S.beats[S.bi];
@@ -1262,21 +1257,21 @@ function frameBody(now){
       if (!hid) campView.draw(wg, cv, 1, vt); campView.minLabelY = (hud.headerB || safeTop + 60) + 4; campView.avoid = hud.reserve || null; if (!hid) campView.drawLabels(ug, k, ui.width); }
     else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); } hud.tagHits = [];
   } else if (mode === 'bivouac'){                            // the Company's own camp by the road or at a dungeon (view/campwatch.js)
-    bivouac.seenT = performance.now(); const WG = walkG(), sq = hud.walkSq, sr = bivouac.sync(WG);
+    bivouac.seenT = performance.now(); const sr = bivouac.sync(guild);
     hud.campStrike = bivouac.run && bivouac.tail ? (bivouac.pack && !bivouac.pack.done ? 'pack' : 'go') : null;      /* (the card says what is seen as the camp is struck, iq-m5-290) */
-    if (!bivouac.tail) bivGo = null; else if (bivGo == null) bivGo = guild.clock; else if (guild.clock - bivGo > 40 && hud.modal && hud.modal.k === 'bivouac' && roadWalk.sync(WG)){ bivGo = null; viewNext = () => hud.open({k: 'road', sq}); }      /* (the camp struck, then on the road with them) */
-    if (sr){ bivouac.tick(WG, vdt, fightK(FIGHT)); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(WG, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
+    if (!bivouac.tail) bivGo = null; else if (bivGo == null) bivGo = guild.clock; else if (guild.clock - bivGo > 40 && hud.modal && hud.modal.k === 'bivouac' && roadWalk.sync(guild)){ bivGo = null; viewNext = () => hud.open({k: 'road'}); }      /* (the camp struck, then on the road with them) */
+    if (sr){ bivouac.tick(guild, vdt, fightK(FIGHT)); bivView.tick(vdt); const R0 = bivouac.W.rec, L = R0.land, sky = CN_TEST.rec ? Object.assign(asMix({k: L.wx === 'snow' ? 'rain' : L.wx, sev: L.sev}), {precip: L.wx === 'snow' ? 2 : 0}) : skyAt(null, [R0.pt[0], R0.pt[1], L.region]), v = bivouac.view(guild, sky, daylight(hourF(), sky));      // (the sky where the camp stands: snow or sleet by the map's month, view/wxmix.js)
       { const F = bivouac.cc.step(bivouac.key, sr.d, bivouac.buildings, v.heroes, visibleOf(dev, hud.headerB, hud.footerT), dev.ws, zoomC.bivouac, performance.now()); v.cam = F.cam; if (F.z != null && Math.abs(F.z - zoomC.bivouac) > 1e-3 && !pinch){ zoomT.bivouac = zoomC.bivouac = F.z; } }      // the camp framed whole and held still (view/campframe.js, iq-m5-285)
       if (!hid) bivView.draw(wg, v, 1, vt); bivView.minLabelY = (hud.headerB || safeTop + 60) + 4; bivView.maxLabelY = hud.footerT || 0; bivView.avoid = hud.reserve || null; if (!hid) bivView.drawLabels(ug, k, ui.width); }
-    else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac' && roadWalk.sync(WG)) viewNext = () => hud.open({k: 'road', sq}); else if (hud.modal && hud.modal.k === 'bivouac' && sq != null) viewNext = () => squadThere(sq); else if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
+    else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'bivouac' && roadWalk.sync(guild)) viewNext = () => hud.open({k: 'road'}); else if (hud.modal && hud.modal.k === 'bivouac'){ hud.open({k: 'realm'}); hud.note = {text: 'The Company has struck camp and moved on.', t: 0}; } }
     hud.tagHits = [];
   } else if (mode === 'road'){                               // on the road with the Company (view/roadwalk.js, 28 Dec)
-    const WG = walkG(), sq = hud.walkSq; if (roadWalk.sync(WG)){ roadWalk.tick(WG, vdt); roadView.tick(vdt); const n = roadWalk.laid, pp = sq != null ? squadSpot(guild, sq) : realm.partyPt(guild), sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null); if (roadView.laidN !== n){ roadView.laidN = n; roadView.forget(); }
+    if (roadWalk.sync(guild)){ roadWalk.tick(guild, vdt); roadView.tick(vdt); const n = roadWalk.laid, pp = realm.partyPt(guild), sky = skyAt(null, pp ? [pp[0], pp[1], regionAt(pp[0], pp[1])] : null); if (roadView.laidN !== n){ roadView.laidN = n; roadView.forget(); }
       { const P = roadWalk.playing, nar = !!(P && !P.over && P.S.gap); if (nar !== roadWalk.wide){ if (zoomT.road === (nar ? ZOOM.road[2] : 1.25)){ focus.road = null; zoomT.road = nar ? 1.25 : ZOOM.road[2]; } roadWalk.wide = nar; } }      /* (a narrow place is seen whole, from side to side; his own zoom is left alone) */
-      hud.roadNow = roadWalk.playing ? roadWalk.playing.e : null; const v = roadWalk.view(WG, {sky, ambient: daylight(hourF(), sky), vclock, real: performance.now()/1000, coach: Math.max(0, ['red', 'blue', 'green', 'black'].indexOf(coachBody())), wagon: 0, lap: withSceneLap});
+      hud.roadNow = roadWalk.playing ? roadWalk.playing.e : null; const v = roadWalk.view(guild, {sky, ambient: daylight(hourF(), sky), vclock, real: performance.now()/1000, coach: Math.max(0, ['red', 'blue', 'green', 'black'].indexOf(coachBody())), wagon: 0, lap: withSceneLap});
       if (!hid) roadView.draw(wg, v, 1, vt); roadView.minLabelY = (hud.headerB || safeTop + 60) + 4; roadView.maxLabelY = hud.footerT || 0; roadView.avoid = hud.reserve || null; if (!hid) roadView.drawLabels(ug, k, ui.width);
       if (roadWalk.dip > 0){ wg.globalAlpha = Math.min(1, roadWalk.dip); wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); wg.globalAlpha = 1; } }
-    else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'road') viewNext = () => sq != null ? squadThere(sq) : hud.companyView(); }      /* (night: their camp; there at last: the place, the dungeon or the boat on the map) */
+    else { wg.fillStyle = '#07060a'; wg.fillRect(0, 0, world.width, world.height); if (hud.modal && hud.modal.k === 'road') viewNext = () => hud.companyView(); }      /* (night: their camp; there at last: the place, the dungeon or the boat on the map) */
     hud.tagHits = [];
   } else if (mode === 'realm'){                               // the realm: the map of Vellmarch, alive
     const hour = ((guild.clock || 0) % DAY) / (DAY/24);

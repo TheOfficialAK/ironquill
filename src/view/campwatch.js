@@ -6,7 +6,7 @@
    the clock runs at the camp's (main.js campPace): watching never slows it. Cosmetic: nothing here changes the guild.
    Snores, the watch tending the fire, a word by the fire (sim/chitchat.js) and the night's small lights (beasts' eyes,
    a falling star, fireflies, marsh-light, the northern lights) are drawn here. */
-import { squadById, squadTalk } from './squadwalk.js'; import { lifeTalk } from './lifetalk.js'; import { lineTime, spell } from './chatter.js';      /* people talking of their lives (24 Dec) */
+import { lifeTalk } from './lifetalk.js'; import { lineTime, spell } from './chatter.js';      /* people talking of their lives (24 Dec) */
 import { isTrue } from '../sim/talktruth.js';
 import { squiresFor } from './squireview.js';
 import { rankIndex } from '../sim/ranks.js';
@@ -113,13 +113,12 @@ export class CampWatch {
     if (run.result || this.playing && this.playing.startsWith('q:')){ if ((this.chat -= dt) <= 0){ this.chat = spell(asleep.length ? 30 : 9); const aw = H.filter(h => !h.sleep && !h.downed && !run.bubbles.some(b => b.id === h.id)), awake = H.filter(h => !h.sleep).map(h => h.name);
         if (this.lifeChat(g, run, aw, asleep, H)) return;
         if (aw.length){ const h = aw[Math.floor(Math.random()*aw.length)], hero = g.heroes[h.name]; let text = null;
-          if (aw.length > 1 && g.squad == null) for (let k = 0; k < 4 && !text; k++){ const t = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name), land: landOf(run.d)}); if (t && hero){ const v = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, t); if (!talkFault(v, h.name, awake, asleep) && isTrue(g, {where: 'camp'})(v)) text = v; } }
+          if (aw.length > 1) for (let k = 0; k < 4 && !text; k++){ const t = heroChat(g, h.name, 'camp', {mates: aw.map(q => q.name), land: landOf(run.d)}); if (t && hero){ const v = speak({name: h.name, cls: hero.cls, traits: hero.traits || []}, t); if (!talkFault(v, h.name, awake, asleep) && isTrue(g, {where: 'camp'})(v)) text = v; } }
           if (h.rest === 'sit' && aw.length === 1 && Math.random() < .5){ h.anim.work = 'light'; h.workT = 2; }      // (a lone watch says nothing: there is nobody to hear it, iq-m5-431)
           if (text){ this.said(h.name, text, asleep, H); run.bubbles.push({id: h.id, text, t: Math.min(5, 2 + text.length*.05)}); } } } } }
   /* two or three of those awake talking a while (24 Dec, view/lifetalk.js): the opener now, the rest in their turn (tq) */
   lifeChat(g, run, aw, asleep, H){ if (aw.length < 2 || this.tq && this.tq.length || Math.random() > .7) return false; const L = aw.filter(h => g.heroes[h.name]).sort(() => Math.random() - .5).slice(0, 3); if (L.length < 2) return false;
-    const P = L.map(h => ({name: h.name, cls: g.heroes[h.name].cls, h: g.heroes[h.name]})), o = {where: 'camp', soft: L.some(h => h.carried || (g.heroes[h.name].injuredUntil || 0) > (g.clock || 0))}, RG = g.real || g, own = g.squad != null && Math.random() < .5 ? squadTalk(RG, squadById(RG, g.squad), P.map(p => p.name)) : null,      /* (a squad's own camp, view/squadwalk.js) */
-      T = own ? {turns: own.map(([n, t]) => [P.find(p => p.name === n), t])} : P[2] && Math.random() < .25 && lifeTalk(RG, P[0], P[1], P[2], o) || lifeTalk(RG, P[0], P[1], null, o); if (!T) return false;
+    const P = L.map(h => ({name: h.name, cls: g.heroes[h.name].cls, h: g.heroes[h.name]})), o = {where: 'camp', soft: L.some(h => h.carried || (g.heroes[h.name].injuredUntil || 0) > (g.clock || 0))}, T = P[2] && Math.random() < .25 && lifeTalk(g, P[0], P[1], P[2], o) || lifeTalk(g, P[0], P[1], null, o); if (!T) return false;
     let at = 0; this.tq = T.turns.map(([p, text]) => { const q = {at, id: L[P.indexOf(p)].id, name: p.name, text}; at += lineTime(text); return q; }); this.chat += at; return true; }
   lifeSay(dt, asleep, H){ const Q = this.tq; if (!Q || !Q.length) return; for (const q of Q) q.at -= dt; while (Q.length && Q[0].at <= 0){ const q = Q.shift(), h = H.find(z => z.id === q.id); if (!h || h.sleep || h.downed){ Q.length = 0; return; } this.run.bubbles = this.run.bubbles.filter(b => b.id !== q.id); this.said(q.name, q.text, asleep, H); this.run.bubbles.push({id: q.id, text: q.text, t: lineTime(q.text) + .8}); } }
   /* every line said at the camp, with who was awake and asleep (read by the policing: tools/police/camp144.mjs) */

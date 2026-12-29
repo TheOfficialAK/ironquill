@@ -583,13 +583,29 @@ function cart(o, out){ const {x0, len, y0, wid, kind, sd} = o, bz = o.bz || 12, 
     if (o.prop) out.push(rod([sx - .08, ym, ez], [sx + .02, ym, 0], 1, 'oak'), rod([sx - .08, ym - .27, ez], [sx - .08, ym + .27, ez], .8, 'oak', {noLine: true})); }
   if (o.horse){ horse(x1 + .25, ym, o.coat || 'bay', o.frame || 0, out);
     for (const y of [ym - .22, ym + .22]) out.push(rod([x1 + .9, y, 21], [x1 + .02, y, bz + 2], .55, 'leather', {noLine: true})); }         // the traces
-  if (o.driver){ const dx = x1 + (kind === 'cover' ? .1 : kind === 'hay' ? -.02 : -.16), z = top;       /* whoever drives it, sat on the board: boots on the footboard, a brimmed hat, the reins in both hands to the horse's bit */
-    out.push(box(dx - .16, ym - .27, z - 1, dx + .1, ym + .27, z + 1.4, 'wood'), ell(dx - .01, ym, z + 8, .15, .17, 7.2, o.driver), rod([dx - .01, ym - .12, z + 3.6], [dx - .01, ym + .12, z + 3.6], 2.5, 'leather', {noLine: true}),
-      sph(dx - .02, ym, z + 17.6, 3.3, 'leather', {noLine: true}), sph(dx + .04, ym, z + 17.2, 3.2, 'skin'), ell(dx + .01, ym, z + 20.2, .25, .25, 1, 'straw'), cyl(dx - .01, ym, .13, z + 20.4, z + 21.6, 'red', {noLine: true}), ell(dx - .01, ym, z + 21.8, .13, .13, 2.8, 'straw'));
-    for (const e of [-1, 1]){ const y = ym + e*.1; out.push(rod([dx + .02, y, z + 3], [dx + .27, y, z + 2.6], 1.7, 'soot', {noLine: true}), rod([dx + .27, y, z + 2.6], [dx + .32, y, z - 4.5], 1.5, 'soot'), rod([dx + .3, y, z - 5], [dx + .4, y, z - 5], 1.4, 'leather', {noLine: true}),
-      rod([dx + .01, ym + e*.19, z + 12], [dx + .1, ym + e*.2, z + 7.6], 1.5, o.driver), rod([dx + .1, ym + e*.2, z + 7.6], [dx + .3, ym + e*.09, z + 8.4], 1.3, o.driver, {noLine: true}), sph(dx + .32, ym + e*.08, z + 8.6, 1.3, 'skin', {noLine: true}));
-      if (o.horse) out.push(rod([dx + .33, ym + e*.08, z + 8.6], [x1 + 1.36, ym + e*.12, 30], .4, 'leather', {noLine: true})); } }
+  if (o.driver) carter(x1 + (kind === 'cover' ? .04 : kind === 'hay' ? -.04 : -.12), ym, top, x1, o, out);
 }
+/* who drives a cart (each their own, o.who): sat up on a sprung bench over the load, knees up before them and boots on the
+   footboard, the reins through their hands to the bit. 0 a carter in a straw hat; 1 an old man nodding, chin on his chest,
+   his cap over his eyes and the reins slack in his lap; 2 a woman in a headscarf with her child beside her; 3 a stout man
+   in a felt hat, his dog up beside him; 4 nobody: the bench empty, whoever drives it walking by the horse (view/roadwalk.js) */
+function carter(dx, ym, top, x1, o, out){ const w = o.who || 0, z = 24, coat = [o.driver, 'grey', o.driver === 'red' ? 'purple' : 'red', 'purple'][w % 4], legs = ['blue', 'soot', coat, 'soot'][w % 4], S = {noLine: true}, two = w === 2 || w === 3, my = two ? ym - .13 : ym;
+  for (const y of [ym - .24, ym + .24]) out.push(rod([dx - .1, y, top - 2], [dx - .04, y, z - 1], 1, 'iron', S), rod([dx + .1, y, top - 2], [dx + .02, y, z - 1], 1, 'iron', S));      /* the springs, the bench, the footboard */
+  out.push(box(dx - .17, ym - .3, z - 1.2, dx + .11, ym + .3, z + 1, 'wood'), box(dx - .2, ym - .3, z + 1, dx - .16, ym + .3, z + 6.5, 'oak'), box(x1 + .08, ym - .3, top - 2, x1 + .24, ym + .3, top - .6, 'oak'));
+  const nod = w === 1, hx = dx + (nod ? .1 : .02), hz = z + (nod ? 15 : 17.4);
+  if (w === 4) return void out.push(ell(dx, ym - .1, z + 2, .13, .16, 1.6, 'cloth'), rod([dx + .02, ym - .24, z + 1.4], [dx + .1, ym + .1, z + 1.4], .7, 'leather', S));      /* (a folded rug, the whip laid by) */
+  out.push(ell(dx - .02, my, z + 7.4, w === 3 ? .19 : .15, w === 3 ? .2 : .17, 7.2, coat)); if (nod) out.push(ell(dx + .04, my, z + 11, .13, .16, 3.4, coat, S));
+  out.push(sph(hx - .05, my, hz + .4, 3.3, ['mane', 'cream', 'black', 'rust'][w % 4], S), sph(hx + .02, my, hz, 3.2, 'skin'));
+  if (w === 0) out.push(ell(hx, my, hz + 2.8, .26, .26, 1, 'straw'), cyl(hx - .01, my, .13, hz + 3, hz + 4.2, 'red', S), ell(hx - .01, my, hz + 4.4, .13, .13, 2.6, 'straw'));
+  else if (nod) out.push(ell(hx + .06, my, hz - 3, .08, .1, 3, 'cream', S), ell(hx - .01, my, hz + 2.6, .17, .16, 2.3, 'bay'), ell(hx + .13, my, hz + 1.6, .09, .13, .8, 'bay', S));      /* (his beard, his cap tipped down) */
+  else if (w === 2) out.push(ell(hx - .05, my, hz + 1, .16, .18, 4, 'cream'), ell(hx - .02, my, hz - 4, .15, .19, 2, 'cream', S));      /* (the headscarf, its ends over her shoulders) */
+  else out.push(sph(hx + .06, my, hz - 1.8, 2.3, 'rust', S), ell(hx, my, hz + 2.4, .24, .24, 1, 'bay'), ell(hx - .01, my, hz + 3.8, .14, .14, 2.4, 'bay'), ell(hx + .02, my, hz + 3, .15, .15, .7, 'soot', S));
+  const hand = nod ? [dx + .17, z + 5.4] : [dx + .3, z + 8.6];
+  for (const e of [-1, 1]){ const y = my + e*.1, ky = my + e*(two ? .17 : .22); out.push(rod([dx + .02, y, z + 3], [dx + .23, ky, z + 6.6], w === 2 ? 2.8 : 2.4, legs), rod([dx + .23, ky, z + 6.4], [x1 + .16, ky, top + 1], w === 2 ? 2.5 : 1.9, legs), rod([x1 + .13, ky, top], [x1 + .24, ky, top], 1.4, 'leather', S),
+      rod([dx, my + e*.19, z + 11.6], [dx + .06, my + e*.22, z + 7.4], 1.6, coat), rod([dx + .06, my + e*.22, z + 7.4], [hand[0] - .02, my + e*.08, hand[1]], 1.4, coat, S), sph(hand[0], my + e*.07, hand[1], 1.4, 'skin', S));
+    if (o.horse){ const b = [x1 + 1.3, ym + e*.12, 29]; if (nod) out.push(rod([hand[0], my + e*.07, hand[1]], [x1 + .62, ym + e*.16, 27.6], .6, 'cream', S), rod([x1 + .62, ym + e*.16, 27.6], b, .6, 'cream', S)); else out.push(rod([hand[0], my + e*.07, hand[1]], b, .6, 'cream', S)); } }
+  if (w === 2){ const y = ym + .18; out.push(ell(dx, y, z + 5.4, .1, .1, 4.8, 'ochre'), sph(dx - .02, y, z + 12, 2.7, 'mane', S), sph(dx + .03, y, z + 11.6, 2.5, 'skin')); for (const e of [-1, 1]) out.push(rod([dx + .02, y + e*.05, z + 2.4], [dx + .2, y + e*.05, z + 3], 1.3, 'blue', S), rod([dx + .2, y + e*.05, z + 3], [dx + .22, y + e*.05, z - 2.4], 1.2, 'cream', S)); }      /* (too small for the footboard: the legs swing) */
+  if (w === 3){ const y = ym + .19; out.push(ell(dx - .04, y, z + 4.4, .13, .09, 4.4, 'cream'), rod([dx + .06, y - .04, z + 6], [dx + .08, y - .04, z + 1.4], 1, 'cream', S), rod([dx + .06, y + .04, z + 6], [dx + .08, y + .04, z + 1.4], 1, 'cream', S), sph(dx + .03, y, z + 10.4, 2.5, 'cream'), ell(dx + .15, y, z + 9.7, .08, .05, 1.2, 'cream', S), sph(dx + .22, y, z + 10, .7, 'black', S), ell(dx - .02, y - .09, z + 10.4, .05, .04, 2, 'bay', S), ell(dx - .02, y + .09, z + 10.4, .05, .04, 2, 'bay', S)); } }
 const xm0 = (x0, x1) => x0 + (x1 - x0)*.58;
 /* a striped awning on a frame over (x0, y0)-(x1, y1), high at the back (y0) and low at the front (y1), a scalloped
    valance along the front edge; colours m1 and m2 in stripes down the slope */
@@ -2444,7 +2460,7 @@ export const MODELS = {
     for (const y of [y0 - .02, y1 + .02]) s.push(sph(x1 - .1, y, 34, 1.6, 'lampglass'));                                       // the lamps by the box
     return {w: 4, h: 1, solids: s, noShadow: false}; },
   // a horse and cart on the move (frame: legs, and the wheels turned half a spoke), along +x; the caller turns it for the other ways
-  cartgo: (v, sd) => { const s = [], kind = ['hay', 'barrels', 'cover', 'produce', 'sacks', 'crates'][(v >> 1) % 6]; cart({x0: 0, len: 1.4, y0: .18, wid: .66, kind, four: kind === 'hay' || kind === 'cover', sd, bz: 12, wheel: 10, side: kind === 'hay' ? 3 : 5, horse: 1, coat: ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], frame: v & 1, driver: ['blue', 'red', 'green', 'ochre'][(v >> 2) % 4]}, s);
+  cartgo: (v, sd) => { const s = [], kind = ['hay', 'barrels', 'cover', 'produce', 'sacks', 'crates'][(v >> 1) % 6]; cart({x0: 0, len: 1.4, y0: .18, wid: .66, kind, four: kind === 'hay' || kind === 'cover', sd, bz: 12, wheel: 10, side: kind === 'hay' ? 3 : 5, horse: 1, coat: ['bay', 'chestnut', 'dapple', 'black'][(v >> 3) % 4], frame: v & 1, driver: ['blue', 'red', 'green', 'ochre'][(v >> 2) % 4], who: v >= 192 ? 4 : Math.floor(v/12) % 4}, s);      /* (v by twelves: whoever drives; from 192, cartArt's 96, the bench empty) */
     return {w: 4, h: 1, solids: s, noShadow: false}; },  /* ---- more variety (iq-m5-029): trees by kind, the street's and the yard's things, the guild's training gear ---- */
   // a broad oak: a stout trunk and boughs under a crown of lumpy foliage (2x2)
   oak: (v, sd) => { const s = [], c = 1, m = ['oakleaf', 'leaf', 'oakleaf', 'hedge'][v % 4], big = v % 2 === 0;
